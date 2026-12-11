@@ -94,14 +94,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const bulleOuverte = bulle.ouverte;
   const nBulle = bulle.n;
   useEffect(() => {
-    if (!bulleOuverte) return;
+    // Pendant l'aide, la bulle reste ouverte : elle se repliera une fois l'aide fermée.
+    if (!bulleOuverte || aideOuverte) return;
     const duree = nBulle === 0 ? DUREE_SALUTATION_MS : DUREE_BULLE_MS;
     const id = window.setTimeout(() => {
       setBulle((b) => ({ ...b, ouverte: false }));
       setAnnonce(null);
     }, duree);
     return () => window.clearTimeout(id);
-  }, [bulleOuverte, nBulle]);
+  }, [bulleOuverte, nBulle, aideOuverte]);
 
   const n = reaction?.n;
   useEffect(() => {
@@ -226,7 +227,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       : [];
   });
 
-  const nettoyer = () => lancer({ type: 'nettoyer' }, TI.animations.nettoyer);
+  /** Toucher la cabane (ou Nettoyer au clavier) : nettoie et referme le menu ouvert. */
+  const nettoyer = () => {
+    setSelectionId(null);
+    lancer({ type: 'nettoyer' }, TI.animations.nettoyer);
+  };
 
   const nourrir = (x: Nourriture) => {
     if (cochon) lancer({ type: 'nourrir', cochonId: cochon.id, nourriture: x.id }, x.emoji);

@@ -1,5 +1,4 @@
-import { VISAGES } from '@foliii/content';
-import { humeur, satisfaction, type Ferme } from '@foliii/game-core';
+import { satisfaction, type Ferme } from '@foliii/game-core';
 import { Etoile } from './BoutonAction';
 import { Jauge, MiniJauge } from './Jauge';
 import { A_AJOUTER_AU_CONTENU as AJ, remplir, TI } from './textes';
@@ -36,9 +35,6 @@ export function ChoixCochons({ ferme, selectionId, cochonConseille, onChoisir }:
               onClick={() => onChoisir(c.id)}
             >
               {conseille && <Etoile />}
-              <span className="visage" aria-hidden="true">
-                {VISAGES[humeur(c, ferme)]}
-              </span>
               <span className="jeton-nom">{c.nom}</span>
             </button>
             <MiniJauge
