@@ -127,30 +127,106 @@ export const VISAGES = { content: '😊', bof: '😐', triste: '😟' } as const
  * Textes de Piquou, le cactus kawaii mascotte (nom validé par Fabio), et des réactions. Courts, gentils, lisibles par un enfant.
  * `{nom}` est remplacé par le nom du cochon d'Inde.
  */
+/**
+ * Tous les textes du jeu. Public : 10-13 ans (décision de Fabio, 11 décembre 2026).
+ * Ton : gentil, vivant, un peu d'humour, phrases courtes (70 caractères au plus).
+ * Jamais d'adjectif accordé après {nom} (Mimou et Poupi n'ont pas forcément le même genre).
+ * Certains morceaux sont vérifiés par les tests e2e (« Bonjour ! Je suis Piquou le cactus »,
+ * « petit creux », « couic couic », « ventre plein », « déjà toute propre »...) et par
+ * game-core (« Glou glou ! {nom} a bien bu. ») : les changer demande de changer ces tests.
+ */
 export const TEXTES = {
   /** Piquou, le cactus kawaii mascotte (nom validé par Fabio). */
   nomCactus: 'Piquou',
   cactus: {
-    bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵. Voici Mimou et Poupi !',
-    retour: 'Re-bonjour ! Mimou et Poupi t’attendaient 🌵',
-    faim: '{nom} a un petit creux. Un peu de foin ? 🌾',
-    soif: '{nom} a soif. Un peu d’eau ? 💧',
-    sale: 'La cabane est sale. Un coup de balai ? 🧹',
-    triste: '{nom} a besoin d’un câlin 🤗',
-    toutVaBien: 'Tout le monde est content ! Bravo 🎉',
+    bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵 Mimou et Poupi t’attendaient !',
+    retour: 'Bonjour, te revoilà ! Mimou et Poupi guettaient la porte 🌵',
+    faim: '{nom} a un petit creux. Le foin, c’est le plat du jour ! 🌾',
+    soif: '{nom} a soif. Le bar à eau est ouvert ! 💧',
+    sale: 'Ça commence à sentir le vieux foin ici… Un coup de balai ? 🧹',
+    triste: '{nom} a le moral en baisse. Un câlin, ça répare tout 🤗',
+    toutVaBien: 'Ferme au top, tout le monde est heureux. Bien joué ! 🎉',
   },
   reactions: {
-    mange: 'Miam ! {nom} aime bien ça.',
-    mangeFoin: 'Miam ! {nom} adore le foin, c’est son préféré !',
-    mangeChampignon: 'Waouh ! {nom} saute de joie ✨',
+    mange: 'Crunch crunch ! {nom} se régale.',
+    mangeFoin: 'Du foin ! {nom} en mangerait matin, midi et soir 🌾',
+    mangeChampignon: '{nom} fait des bonds de kangourou ! Magique ✨',
     boit: 'Glou glou ! {nom} a bien bu.',
-    calin: '{nom} fait « couic couic » de bonheur 💕',
-    nettoye: 'Tout propre ! La cabane brille ✨',
-    plusFaim: '{nom} a le ventre plein 😊',
-    plusSoif: '{nom} a bien bu, merci ! 😊',
+    calin: '{nom} fait « couic couic » : c’est son merci 💕',
+    nettoye: 'Tout propre ! La cabane brille comme un sou neuf ✨',
+    plusFaim: '{nom} a le ventre plein. Plus une miette ne rentre ! 😊',
+    plusSoif: '{nom} n’a plus soif. Merci quand même ! 😊',
     calinTropTot: '{nom} a adoré ce câlin 💕 Encore un dans un petit moment !',
-    plusDeChampignons: 'Plus de champignons ! Un nouveau va bientôt pousser 🍄',
-    dejaPropre: 'La cabane est déjà toute propre !',
+    plusDeChampignons: 'Plus de champignons ! Le prochain pousse en cachette 🍄',
+    dejaPropre: 'La cabane est déjà toute propre ! Ton balai peut souffler.',
+  },
+  /**
+   * Libellés de l'écran (boutons, jauges, noms accessibles). 30 caractères au plus.
+   * Remplace apps/web/src/ui/libelles.ts. Les noms accessibles sont utilisés par les
+   * tests e2e : ne pas les changer sans prévenir le testeur.
+   * Modèles : {nom} = nom du cochon d'Inde, {n} = un nombre.
+   */
+  interface: {
+    titre: 'Guinea Pig Foliii',
+    /** Nom accessible du canvas 3D. */
+    scene: 'La prairie de Mimou et Poupi',
+    /** Nom accessible de la bulle de Piquou (role="status"). */
+    cactus: 'Le cactus',
+    /** Bouton rond (avatar) qui rouvre la bulle de Piquou. */
+    boutonCactus: 'Piquou',
+    /** Nom accessible du message de réaction (role="status"). */
+    reaction: 'Réaction',
+    choixCochon: 'Choisis un cochon d’Inde',
+    panneau: 'Soins',
+    /** Nom accessible du menu en cercle autour d'un cochon d'Inde. */
+    menuCochon: 'Soins de {nom}',
+    nourritures: 'À manger',
+    soins: 'Soigner',
+    eau: 'Eau',
+    calin: 'Câlin',
+    nettoyer: 'Nettoyer',
+    fermer: 'Fermer',
+    recentrer: 'Recentrer',
+    /** Texte visible (court) du bouton des champignons exotiques. */
+    champis: 'Champignons',
+    /** Description du stock (aria-describedby), ex. « 3 en stock ». */
+    enStock: '{n} en stock',
+    /** Noms accessibles des jauges (role="meter"). */
+    jauges: {
+      sante: 'Santé de {nom}',
+      satiete: 'Satiété de {nom}',
+      eau: 'Eau de {nom}',
+      bonheur: 'Bonheur de {nom}',
+      cabane: 'Propreté de la cabane',
+    },
+    /** Titres visibles des jauges (mots d'enfant). */
+    titresJauges: {
+      sante: 'Santé',
+      satiete: 'Ventre',
+      eau: 'Eau',
+      bonheur: 'Bonheur',
+      cabane: 'Cabane',
+    },
+    emojis: {
+      cactus: '🌵',
+      satiete: '🥕',
+      eau: '💧',
+      bonheur: '❤️',
+      cabane: '🏠',
+      calin: '🤗',
+      nettoyer: '🧹',
+      fermer: '✖️',
+      recentrer: '🎯',
+      /** Action conseillée par Piquou. */
+      conseil: '✨',
+      /** Cochon d'Inde choisi. */
+      choisi: '✓',
+      /** Jauge basse (signe doux, en plus de la couleur). */
+      bas: '!',
+      champiPlein: '🍄',
+    },
+    /** Émojis qui s'envolent au-dessus du cochon d'Inde dans la scène. */
+    animations: { eau: '💧', calin: '💕', nettoyer: '✨' },
   },
 } as const;
 

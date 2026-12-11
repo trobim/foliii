@@ -35,3 +35,28 @@ it('les textes sont courts (70 caractères au plus)', () => {
   const tous = [...Object.values(TEXTES.cactus), ...Object.values(TEXTES.reactions)];
   for (const t of tous) expect(t.length).toBeLessThanOrEqual(70);
 });
+
+/** Toutes les chaînes d'un objet, même imbriquées. */
+function chaines(o: object): string[] {
+  return Object.values(o).flatMap((v) => (typeof v === 'string' ? [v] : chaines(v as object)));
+}
+
+it('les libellés d’interface sont non vides et courts (30 caractères au plus)', () => {
+  const tous = chaines(TEXTES.interface);
+  expect(tous.length).toBeGreaterThan(20);
+  for (const t of tous) {
+    expect(t.trim().length).toBeGreaterThan(0);
+    expect(t.length).toBeLessThanOrEqual(30);
+  }
+});
+
+it('les noms accessibles utilisés par les parcours e2e ne changent pas', () => {
+  const i = TEXTES.interface;
+  expect(i.cactus).toBe('Le cactus');
+  expect(i.reaction).toBe('Réaction');
+  expect(i.scene).toBe('La prairie de Mimou et Poupi');
+  expect(i.choixCochon).toBe('Choisis un cochon d’Inde');
+  expect(i.jauges.satiete.replace('{nom}', 'Mimou')).toBe('Satiété de Mimou');
+  expect(i.jauges.cabane).toBe('Propreté de la cabane');
+  expect(i.titresJauges.satiete).toBe('Ventre');
+});
