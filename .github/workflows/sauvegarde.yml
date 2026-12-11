@@ -1,0 +1,29 @@
+name: Sauvegarde nocturne
+# Formule gratuite : pas de sauvegarde automatique chez Supabase.
+# Export de la base prod (schéma + données), gardé 30 jours comme artefact GitHub (privé).
+on:
+  schedule:
+    - cron: '43 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exporter:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL_PROD }}
+    steps:
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Exporter
+        run: |
+          mkdir -p sauvegarde
+          supabase db dump --db-url "$DB_URL" --role-only -f sauvegarde/roles.sql
+          supabase db dump --db-url "$DB_URL" -f sauvegarde/schema.sql
+          supabase db dump --db-url "$DB_URL" --data-only --use-copy -f sauvegarde/donnees.sql
+          ls -la sauvegarde
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-prod-${{ github.run_id }}
+          path: sauvegarde
+          retention-days: 30
