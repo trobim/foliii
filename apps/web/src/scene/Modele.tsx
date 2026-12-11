@@ -4,12 +4,14 @@ import {
   Box3,
   CanvasTexture,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   SRGBColorSpace,
   Vector3,
   type Object3D,
   type Texture,
 } from 'three';
+import { textureFibres } from './partage';
 import { recolorerPixels } from './recolorer';
 
 /**
@@ -60,19 +62,40 @@ export function cadrer(
   };
 }
 
-/** Matière mate « feutrine » : on retire tout effet métal ou brillant hérité du modèle. */
-function rendreMat(objet: Object3D) {
+/**
+ * Matière mate « feutrine » : on retire tout effet métal ou brillant hérité du modèle. Le décor
+ * (pas le cochon d'Inde, qui a déjà son duvet) reçoit en plus un velours clair (sheen) et un grain
+ * de fibres : bois, foin, toit et clôture ont l'air en feutre doux, comme les peluches.
+ */
+function rendreMat(objet: Object3D, velours: boolean) {
   objet.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     o.castShadow = true;
     o.receiveShadow = true;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of mats) {
-      if (m instanceof MeshStandardMaterial) {
+    const mats: unknown[] = Array.isArray(o.material) ? o.material : [o.material];
+    const nouveaux = mats.map((m) => {
+      if (!(m instanceof MeshStandardMaterial)) return m;
+      if (!velours || m instanceof MeshPhysicalMaterial) {
         m.metalness = 0;
         m.roughness = 0.92;
+        return m;
       }
-    }
+      const f = new MeshPhysicalMaterial({
+        map: m.map,
+        color: m.color,
+        normalMap: m.normalMap,
+        roughness: 0.95,
+        metalness: 0,
+        sheen: 1,
+        sheenColor: '#fff3df',
+        sheenRoughness: 0.5,
+        bumpMap: textureFibres(),
+        bumpScale: 0.6,
+      });
+      m.dispose();
+      return f;
+    });
+    o.material = Array.isArray(o.material) ? nouveaux : nouveaux[0];
   });
 }
 
@@ -127,14 +150,14 @@ function cloneTeint(scene: Object3D, pelage: string, taches: string): Object3D {
 function ModeleCharge({ nom, taille, axe = 'max', teinte }: PropsModele): JSX.Element {
   const { scene } = useGLTF(MODELES[nom], false, true);
   const { objet, echelle, decalage } = useMemo(() => {
-    rendreMat(scene);
+    rendreMat(scene, nom !== 'cochon');
     const boite = new Box3().setFromObject(scene);
     const v = (p: Vector3) => [p.x, p.y, p.z] as const;
     const cadre = cadrer(v(boite.min), v(boite.max), taille, axe);
     // Les clones partagent géométries et matières : un seul chargement par modèle.
     const objet = teinte ? cloneTeint(scene, teinte.pelage, teinte.taches) : scene.clone(true);
     return { objet, ...cadre };
-  }, [scene, taille, axe, teinte]);
+  }, [scene, taille, axe, teinte, nom]);
   return (
     <group position={decalage}>
       <primitive object={objet} scale={echelle} />

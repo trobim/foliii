@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Heros, VISAGES } from '@foliii/content';
+import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
 import { CameraLibre } from './CameraLibre';
 import {
@@ -127,7 +128,7 @@ export function Prairie({
     <>
       <CameraLibre recentrer={recentrer} mouvementReduit={mouvementReduit} />
       <Ciel palette={palette} />
-      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.7]} />
+      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.5]} />
       <directionalLight
         position={[-4, 10, 6]}
         intensity={2.5}
@@ -146,6 +147,7 @@ export function Prairie({
         shadow-intensity={0.6}
       />
       <Sol palette={palette} />
+      <Ambiance palette={palette} immobile={mouvementReduit} />
       <ClotureModele palette={palette} />
       <mesh
         geometry={GEO.cube}

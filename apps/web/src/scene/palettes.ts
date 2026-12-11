@@ -26,6 +26,8 @@ export interface Palette {
     terreFoncee: string;
     joint: string;
     herbeBord: string;
+    /** Velours (sheen) de l'herbe en feutre : la lumière claire qui accroche le bord des dalles. */
+    velours: string;
   };
   deco: { fleurs: readonly string[]; touffe: string };
   cabane: {
@@ -92,18 +94,34 @@ export interface Palette {
   salete: { crotte: string; brin: string };
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
+  /**
+   * Ambiance autour de la ferme : nuages, petits cailloux, champignons, papillons et grains de
+   * pollen dorés qui flottent dans la lumière du soir.
+   */
+  ambiance: {
+    nuage: string;
+    nuageOmbre: string;
+    caillou: readonly string[];
+    champignon: { pied: string; chapeau: readonly string[]; points: string };
+    papillons: readonly string[];
+    corpsPapillon: string;
+    pollen: string;
+    herbeHaute: readonly string[];
+  };
 }
 
 /** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
 const PRAIRIE: Palette = {
   lumiere: {
-    ciel: '#b4d6f7',
+    // Style Foliii : hémisphérique #7fb6f5 / #c88647, soleil pêche #ffd9b3,
+    // ciel en dégradé #a1cff5 → #fdf0d5 (lumière dorée de fin d'après-midi).
+    ciel: '#7fb6f5',
     sol: '#c88647',
-    soleil: '#ffdcb8',
+    soleil: '#ffd9b3',
     ombre: '#3a4a1c',
-    cielHaut: '#8fcdf5',
-    cielMilieu: '#cfe9f4',
-    cielBas: '#f1ead3',
+    cielHaut: '#a1cff5',
+    cielMilieu: '#d9ecf2',
+    cielBas: '#fdf0d5',
   },
   sol: {
     herbe: ['#9ad24d', '#84c23b'],
@@ -113,6 +131,7 @@ const PRAIRIE: Palette = {
     terreFoncee: '#7d4a2c',
     joint: '#73a92c',
     herbeBord: '#80b034',
+    velours: '#eaf7b0',
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#6fa332' },
   cabane: {
@@ -172,6 +191,16 @@ const PRAIRIE: Palette = {
   },
   salete: { crotte: '#7a4a2a', brin: '#e8c45a' },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
+  ambiance: {
+    nuage: '#fffaf2',
+    nuageOmbre: '#ffe9d2',
+    caillou: ['#d8d0c4', '#c7bdae', '#e4dccf'],
+    champignon: { pied: '#faf5ee', chapeau: ['#e8564a', '#f08a3c'], points: '#faf5ee' },
+    papillons: ['#ff8fc0', '#ffc93d', '#a98bff', '#6fd0ff'],
+    corpsPapillon: '#5a4636',
+    pollen: '#ffe7a0',
+    herbeHaute: ['#8ec63f', '#a3d155', '#7cb636'],
+  },
 };
 
 export const PALETTES = { prairie: PRAIRIE } as const satisfies Record<string, Palette>;
