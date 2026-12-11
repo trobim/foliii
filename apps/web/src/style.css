@@ -20,14 +20,14 @@
   --couleur-vert-fonce: #4f7d1c;
   --couleur-vert-clair: #e4f3c8;
   --couleur-focus: #2f6fd6;
-  /* Jauges : piste brun doux, remplissages chauds en dégradé brillant (≥ 3:1 contre la piste) */
+  /* Jauges : piste brun doux, remplissages chauds en dégradé brillant (≥ 3:1 contre la piste #eadfcd, vérifié au calcul) */
   --couleur-barre-fond: #eadfcd;
   --couleur-barre-contour: #ffffff;
-  --couleur-jauge-satiete: #d9661a;
-  --couleur-jauge-eau: #2f8fd0;
+  --couleur-jauge-satiete: #c25810;
+  --couleur-jauge-eau: #2778b5;
   --couleur-jauge-bonheur: #d94a78;
   --couleur-jauge-cabane: #9a6a3a;
-  --couleur-jauge-basse: #c77700;
+  --couleur-jauge-basse: #ad6200;
   /* Boutons du menu (fond pastel / liseré) */
   --couleur-bouton-fond: #fff1c7;
   --couleur-bouton-bord: #ecd08a;
@@ -47,13 +47,13 @@
   --couleur-reaction-bord: #ecd08a;
   --couleur-stock-fond: #c2563f;
   /* Santé (mêmes seuils et même idée que la barre au-dessus de la tête : jamais de rouge) */
-  --couleur-sante-bien: #5fae2a;
-  --couleur-sante-moyen: #e0a91a;
-  --couleur-sante-bas: #e07a1a;
-  /* Gros bouton « + » (orange cochon, comme sur les rendus) */
-  --couleur-plus-haut: #f29a4a;
-  --couleur-plus-fond: #e27a24;
-  --couleur-plus-bord: #b85a14;
+  --couleur-sante-bien: #47861c;
+  --couleur-sante-moyen: #9a7300;
+  --couleur-sante-bas: #b25e00;
+  /* Gros bouton « + » (orange cochon des rendus, assez foncé pour la croix blanche : ≥ 3,3:1) */
+  --couleur-plus-haut: #d86f22;
+  --couleur-plus-fond: #c25810;
+  --couleur-plus-bord: #94420a;
   /* Boutons ronds blancs : dégradé crème léger et épaisseur douce */
   --couleur-rond-haut: #ffffff;
   --couleur-rond-bas: #fdf3e2;
@@ -675,10 +675,15 @@ body,
   position: relative;
   display: block;
   height: 100%;
-  min-width: 8px;
   border-radius: var(--rayon-rond);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.12));
   transition: width 0.4s ease;
+}
+
+.jauge-rempli:not(.vide),
+.mini-rempli:not(.vide) {
+  /* Un bout arrondi reste visible dès qu'il y a un peu de remplissage (rien à 0). */
+  min-width: 8px;
 }
 
 .jauge-rempli::after,

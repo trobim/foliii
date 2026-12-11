@@ -40,7 +40,7 @@ export function Jauge({ nom, titre, emoji, valeur, couleur }: Props) {
         </span>
         <span className="jauge-barre">
           <span
-            className={`jauge-rempli jauge-${basse ? 'basse' : couleur}`}
+            className={`jauge-rempli jauge-${basse ? 'basse' : couleur}${v === 0 ? ' vide' : ''}`}
             style={{ width: `${v}%` }}
           />
         </span>
@@ -68,7 +68,10 @@ export function MiniJauge({ nom, valeur }: { nom: string; valeur: number }) {
       aria-valuemax={100}
       aria-valuenow={v}
     >
-      <span className={`mini-rempli sante-${teinteSante(v)}`} style={{ width: `${v}%` }} />
+      <span
+        className={`mini-rempli sante-${teinteSante(v)}${v === 0 ? ' vide' : ''}`}
+        style={{ width: `${v}%` }}
+      />
     </div>
   );
 }
