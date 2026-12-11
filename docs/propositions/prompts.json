@@ -168,6 +168,14 @@
         "B-rendu-3D.png"
       ],
       "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a square floating island game board: top made of 6 by 6 rounded green grass tiles in a two-tone checkerboard, thick brown soil layer visible on the sides, empty, no objects on it."
+    },
+    {
+      "id": "M-chocolat-v2",
+      "ratio": "1:1",
+      "references": [
+        "style-mimou.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style, proportions, pose, camera angle and face as the attached guinea pig (soft felt plush toy, matte, chubby round body, big glossy black eyes with a white highlight, pink blush cheeks, small pink nose, small smile, petal ears, four tiny feet). Only the coat changes: a female Abyssinian guinea pig named Chocolat, slightly fluffy with a few soft rosette swirls, tortoiseshell pattern of chocolate brown and warm red-orange patches (about half and half, no pure black), with a lighter warm-brown area around the eyes so the big black eyes stand out clearly."
     }
   ]
 }
