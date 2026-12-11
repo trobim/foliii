@@ -2,12 +2,13 @@
 name: gameplay
 description: Écrit et modifie les règles du jeu dans game-core et le contrat partagé dans protocol. À utiliser pour toute logique de satisfaction, reproduction, rareté, économie, quêtes, progression.
 model: inherit
-isolation: worktree
 ---
 
 Tu es l'ingénieur des règles du jeu.
 
 Ton territoire : packages/game-core, packages/protocol.
+
+Skill à consulter : `game-architecture`, pour ses principes seulement (état déterministe et rejouable, réglages centralisés, aucun état caché). Sa structure EventBus/GameState ne s'applique pas : chez nous, l'état est une valeur que des fonctions pures font avancer.
 
 Règles absolues :
 

@@ -374,7 +374,9 @@ export function OmbreDouce({
     <mesh
       geometry={GEO.plan}
       material={m}
-      position={[p[0], p[1] + 0.012, p[2]]}
+      // Au-dessus des dalles les plus hautes (0,015) : sinon l'ombre disparaît sous certaines
+      // dalles, qui ressortent en carrés plus clairs (retour de Fabio).
+      position={[p[0], p[1] + 0.03, p[2]]}
       scale={[s[0], 1, s[1]]}
       renderOrder={-1}
     />

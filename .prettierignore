@@ -10,4 +10,5 @@ test-results
 .claude/skills/threejs-perf
 .claude/skills/review-game
 .claude/skills/game-architecture
+.claude/skills/threejs-game-ui-designer
 tools/meshy/*.mjs

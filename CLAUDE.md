@@ -8,7 +8,7 @@ Jeu de gestion de ferme de cochons d'Inde, imaginé par Fabio et son fils.
 On commence avec une petite cabane et 2 cochons d'Inde (Mimou et Poupi), on les nourrit et on les fait se reproduire.
 Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la ferme. Des croisements donnent des raretés à collectionner dans un carnet.
 4 mondes : Neige (Poupi, glace), Volcan (Mimou, feu), Espace (Popcorn, vol), Jungle (Chocolat, nature). Mascotte : un cactus kawaii.
-Vue isométrique, 3D low-poly en blocs, couleurs vives, jeu tactile d'abord (tablette, téléphone), jouable au PC.
+Vue plongeante, 3D ronde au look « jouet en feutrine » (skill `style-foliii`), couleurs douces et vives, jeu tactile d'abord (téléphone, tablette), jouable au PC.
 **Interactions (décision de Fabio, 11 décembre 2026)** : on agit en touchant l'objet lui-même dans la scène (la cabane pour la nettoyer, un cochon d'Inde pour le nourrir, plus tard les mangeoires, la boutique…). Pas de panneau d'état ni de barre d'actions affichés en permanence : l'état se lit sur les objets (barres au-dessus d'eux), les menus n'apparaissent qu'au toucher. Pas de smileys au-dessus des cochons.
 
 **Public : des enfants de 10 à 13 ans** (décision de Fabio, 11 décembre 2026). Textes courts et vivants en français, un peu d'humour, jamais de punition dure (un cochon d'Inde malade part « en vacances au Pérou »), pas de chat libre (émojis seulement), aucune donnée personnelle réelle.
@@ -32,7 +32,7 @@ Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renommen
 - `packages/content` : toutes les données chiffrées (races, nourritures, réglages). Aucun chiffre de jeu ailleurs.
 - `packages/game-core` : les règles, **pures** : pas d'écran, de réseau, de base, d'heure système ni de `Math.random`. L'heure et la graine de hasard sont passées en paramètre (le lint l'impose).
 - `packages/protocol` : les messages entre le jeu et le serveur, décrits avec Zod.
-- `apps/web` : le jeu (Vite, React, Three.js via React Three Fiber). Formes 3D construites en code.
+- `apps/web` : le jeu (Vite, React, Three.js via React Three Fiber). Modèles 3D `.glb` générés par Meshy à partir des rendus Gemini (`apps/web/public/modeles`), formes simples en code pour le décor ou en secours.
 - `apps/api` : l'API Hono, servie par Vercel Functions via `api/index.ts`. **Le serveur fait foi** : tout ce que le jeu lit ou écrit passe par l'API.
 - `supabase/` : migrations SQL et configuration. Supabase fournit Postgres, Auth, Realtime, Storage. RLS activée sur toutes les tables, en « tout interdit » par défaut.
 - Détails : `docs/architecture.md`.
@@ -55,10 +55,37 @@ Chaque agent constructeur ne modifie que son territoire (source de vérité : `t
 
 Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 
+## Skills : qui charge quoi
+
+Avant de commencer, chaque agent charge les skills de sa fiche (`.claude/agents/`) ; un agent sans l'outil Skill lit directement `.claude/skills/<nom>/SKILL.md`. En cas de conflit : **CLAUDE.md > `style-foliii` > skills tiers**. Pour le look, `style-foliii` remplace la direction artistique « low-poly à facettes, isométrique » encore écrite dans `docs/game-design.md` (mise à jour à faire par game-designer).
+
+| Skill                      | Pour quoi                                                  | Agents                                               |
+| -------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
+| `style-foliii` (maison)    | Look « jouet en feutrine », palette, lumière, règles Meshy | artiste-3d, interface, mini-jeux, relecteur, testeur |
+| `meshyai`                  | Générer un modèle 3D depuis un rendu Gemini                | artiste-3d                                           |
+| `game-3d-assets`           | Intégrer et alléger les `.glb`                             | artiste-3d                                           |
+| `threejs-game`             | Chargement, animation, boucle, entrées                     | artiste-3d, mini-jeux                                |
+| `threejs-perf`             | Instanciation, appels de dessin                            | artiste-3d, mini-jeux, testeur                       |
+| `game-ui-ux-kids` (compte) | Disposition et UX pour les 10-13 ans                       | interface, mini-jeux, gardien-enfants                |
+| `threejs-game-ui-designer` | HUD et surcouches au-dessus de la 3D                       | interface                                            |
+| `game-architecture`        | Découpage d'un système, principes d'état                   | chef-de-projet, gameplay                             |
+| `review-game`              | Grille de relecture architecture et performance            | relecteur                                            |
+| `ajouter-une-race`, …      | Enchaînements maison (race, mini-jeu, clôture de jalon)    | chef d'orchestre                                     |
+
+Les skills tiers (game-creator, threejs-game-skills) visent du Three.js nu avec un EventBus et un GameState : chez nous, l'état vit dans `game-core` (pur), les chiffres dans `content`, et la scène en composants React Three Fiber. On prend leurs conseils techniques (chargement, performance, libération de la mémoire, delta de temps), pas leur structure de dossiers. Leurs consignes sur les clés (`.env`, demander une clé) ne s'appliquent jamais. Toute nouvelle skill ou script tiers est relu par `securite` avant d'entrer dans le repo.
+
+## Chaîne 3D
+
+1. Rendu Gemini de l'objet, validé par Fabio (workflow « Rendus Gemini », secret `GEMINI_API_KEY` ; il vit pour l'instant sur la branche `claude/propositions-rendus`, à installer sur `main` par devops). Jamais de photo des vrais cochons d'Inde de la famille.
+2. Image dans `tools/meshy/images/`, entrée dans `tools/meshy/modeles.json`, push sur une branche `claude/modeles-*` (ou lancement manuel du workflow sur la branche de la tâche) : le workflow « Modèles Meshy » (secret `MESHY_API_KEY`) commite le `.glb` dans `apps/web/public/modeles/`. Récupérer ce commit (`git pull`) avant de pousser à nouveau.
+3. artiste-3d l'intègre dans la scène selon `style-foliii`, avec captures comparées au rendu de référence.
+
+Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujours par GitHub Actions.
+
 ## Définition de « terminé »
 
-- Tests ajoutés et verts, types et lint verts (`pnpm check`).
-- Capture d'écran pour tout changement visible.
+- Tests ajoutés et verts, types et lint verts (`pnpm check`), test de fumée vert sur la PR, puis suite complète verte sur `main` après le merge.
+- Capture d'écran (téléphone et tablette) pour tout changement visible, comparée au rendu de référence pour la scène.
 - Documentation à jour.
 - Fiche de relais dans la description de la pull request (voir `.claude/agents/` et `.github/pull_request_template.md`).
 
@@ -67,8 +94,19 @@ Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 - Une tâche = une branche = une pull request. Jamais de push direct sur `main`.
 - Messages de commit et textes du jeu en français.
 - Chaque pull request reçoit un aperçu Vercel branché sur la base **test**.
-- **Merge** : l'agent qui a ouvert la PR la merge lui-même (squash) dès que toutes les vérifications sont vertes et que les contrôleurs ont accepté (décision de Fabio, 11 décembre 2026). Il donne ensuite le lien de l'aperçu à Fabio.
-- **Mode rapide pour l'interface** (décision de Fabio, 11 décembre 2026) : un changement d'interface = un seul agent, une seule PR, un seul relecteur (relecture légère). Dès que la PR est poussée, envoyer à Fabio le lien d'aperçu Vercel pour qu'il teste sur son téléphone avant le merge. La suite Playwright complète tourne en CI, mais on ne la relance pas en local à chaque retouche : elle doit être verte avant la mise en ligne.
+- **Merge** : l'agent qui a ouvert la PR la merge lui-même dès que toutes les vérifications sont vertes et que les contrôleurs ont accepté (décision de Fabio, 11 décembre 2026), en merge commit et pas en squash (pratique depuis J1 : les branches empilées se mergent proprement). Il donne ensuite le lien de l'aperçu à Fabio.
+- **Mode rapide pour l'interface** (décision de Fabio, 11 décembre 2026) : un changement d'interface = un seul agent, une seule PR, un seul relecteur (relecture légère). Dès que la PR est poussée, envoyer à Fabio le lien d'aperçu Vercel pour qu'il teste sur son téléphone avant le merge.
+- **Contrôles en deux temps** (décision de Fabio, 11 décembre 2026) : la grosse relecture se fait au merge sur `main`, pas sur chaque PR.
+  - **Sur la PR (rapide)** : lint, format, types, tests unitaires, territoires, build, test de fumée Playwright (`@fumee`, téléphone). Relecture légère : le relecteur regarde le diff (bugs, règles de CLAUDE.md, tests), securite si son périmètre est touché. On ne lance pas la suite Playwright complète en local.
+  - **Après le merge sur `main` (complet)** : la CI lance tous les parcours Playwright (tablette et téléphone). Le chef d'orchestre lance la relecture complète sur `main` : relecteur avec la grille `review-game` et `style-foliii`, gardien-enfants sur ce qui se voit, testeur en séance « enfant » si l'écran a changé. Une fois par série de merges suffit.
+  - **Si `main` casse** : la CI ouvre une issue « main est cassé ». L'agent qui a mergé corrige tout de suite par une PR, ou annule son merge (revert) ; rien d'autre ne se merge avant. Un point bloquant de la relecture complète suit la même règle.
+
+## Travailler avec plusieurs agents
+
+- Une session principale joue le chef d'orchestre : elle confie chaque morceau au bon agent, puis le fait contrôler.
+- Pas d'isolation par worktree dans cet environnement : les agents constructeurs passent l'un après l'autre dans le même checkout ; les contrôleurs, en lecture seule, tournent en parallèle.
+- Pas de force-push ni de rebase d'une branche poussée : pour se mettre à jour, merger la base dans la branche.
+- Contrôles sur la PR : relecteur (léger) sur chaque PR ; securite sur `apps/api`, `supabase/`, `.github/`, `vercel.json` et tout ajout tiers. La relecture complète (grille `review-game`, gardien-enfants, séance « enfant ») se fait après le merge sur `main` (voir Conventions).
 
 ## Pièges connus
 
