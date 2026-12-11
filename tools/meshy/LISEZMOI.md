@@ -21,3 +21,7 @@ Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs
 - Images sources : uniquement dans `tools/meshy/images/` (le script refuse tout autre chemin).
 - Correctif local : `meshy-generate.mjs` importait `fileURLToPath` depuis `node:path` (bug amont), corrigé en `node:url`.
 - Les scripts tiers sont exclus de lint/prettier : toute modification locale passe par une relecture sécurité. `@gltf-transform/cli` est figé en 4.5.1.
+
+## Cochon d'Inde : lissage
+
+`popcorn.glb` (le seul modèle de cochon, recoloré par robe dans `apps/web/src/scene/Modele.tsx`) passe par `lisser.mjs` : lissage de Taubin (30 passes) puis allègement à 40 k triangles conscient des coutures, pour des joues, un nez et une bouche sans pointes. Le pelage est entièrement dessiné par le shader (robes de `scene/variation.ts`) : la texture ne sert plus qu'aux yeux et aux roses.

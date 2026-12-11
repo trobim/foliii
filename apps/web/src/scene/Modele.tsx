@@ -1,19 +1,7 @@
 import { Component, Suspense, useMemo, type JSX, type ReactNode } from 'react';
 import { useGLTF } from '@react-three/drei';
-import {
-  Box3,
-  CanvasTexture,
-  Color,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  SRGBColorSpace,
-  Vector3,
-  type Object3D,
-  type Texture,
-} from 'three';
-import { recolorerPixels } from './recolorer';
-import { variationCochon, type Variation } from './variation';
+import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
+import { COULEURS_PELAGE, TYPES_ROBE, variationCochon, type Variation } from './variation';
 
 /**
  * Modèles 3D générés avec Meshy (image → 3D) à partir des images de référence Gemini,
@@ -85,21 +73,23 @@ interface PropsModele {
   taille: number;
   axe?: Axe;
   /**
-   * Cochon d'Inde : couleurs du pelage (le blanc et le gris-bleu du modèle sont remplacés) et
-   * graine de sa variation unique (taches en plus, proportions).
+   * Cochon d'Inde : couleurs du héros et graine de sa variation unique (robe, proportions).
+   * Une graine qui n'est pas celle d'un héros tire une robe au hasard.
    */
   cochon?: { pelage: string; taches: string; graine: string } | undefined;
 }
 
-/** Bruit 3D doux (valeur) pour dessiner les taches en plus, dans le repère du modèle. */
-const GLSL_BRUIT = `
+/** Bruit 3D doux (valeur) et robe du pelage, dans le repère du modèle. */
+const GLSL_ROBE = `
+uniform float uType;
+uniform vec3 uC1;
+uniform vec3 uC2;
+uniform vec3 uC3;
+uniform vec3 uBlanc;
+uniform float uListe;
 uniform vec3 uDecalage;
 uniform float uFrequence;
 uniform float uSeuil;
-uniform vec3 uCouleurMotif;
-uniform vec3 uPelage;
-uniform vec3 uTaches;
-uniform sampler2D uMapOrigine;
 uniform vec3 uOeil;
 uniform float uRayonOeil;
 varying vec3 vPosModele;
@@ -118,46 +108,76 @@ float bruit(vec3 x) {
     mix(mix(hachage(i + vec3(0, 0, 1)), hachage(i + vec3(1, 0, 1)), f.x),
         mix(hachage(i + vec3(0, 1, 1)), hachage(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
+float taches(vec3 p) { return 0.65 * bruit(p) + 0.35 * bruit(p * 2.3 + 7.1); }
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 robe(vec3 q) {
+  // Bords des zones ondulés, jamais des traits droits.
+  vec3 d = uDecalage;
+  vec3 w = q + 0.12 * (vec3(bruit(q * 2.0 + d), bruit(q * 2.0 + d + 11.0), bruit(q * 2.0 + d + 23.0)) - 0.5);
+  float n1 = taches(q * uFrequence + d);
+  float n2 = taches(q * uFrequence * 1.3 + d + 31.0);
+  float t1 = smoothstep(uSeuil, uSeuil + 0.06, n1);
+  vec3 c = uC1;
+  if (uType < 0.5) {
+    // unicolore
+  } else if (uType < 1.5) {
+    c = mix(uC1, uC2, t1);
+  } else if (uType < 2.5) {
+    c = mix(uC1, uC2, t1);
+    c = mix(c, uC3, smoothstep(uSeuil + 0.04, uSeuil + 0.1, n2) * (1.0 - t1));
+  } else if (uType < 3.5) {
+    // agouti : poil tiqueté, ventre clair
+    float tic = 0.6 * bruit(q * 70.0 + d) + 0.4 * bruit(q * 160.0 + d);
+    c = mix(mix(uC1, uC2, 0.55), uC1, smoothstep(0.25, 0.6, tic));
+    c = mix(c, uC3, smoothstep(-0.15, -0.55, w.y));
+  } else if (uType < 4.5) {
+    // masque : dessus de la tête et tour des yeux
+    float tete = smoothstep(0.28, 0.42, w.z) * smoothstep(-0.04, 0.1, w.y);
+    c = mix(uC1, uC2, tete);
+  } else if (uType < 5.5) {
+    // ceinture : couleur partout sauf une bande claire au milieu du corps
+    float bande = 1.0 - smoothstep(0.2, 0.28, abs(w.z + 0.05 - 0.3 * (uSeuil - 0.5)));
+    c = mix(uC2, uC1, bande);
+  } else {
+    // rouan : petits points blancs
+    float pt = smoothstep(0.7, 0.74, bruit(q * 26.0 + d));
+    c = mix(uC1, uC2, pt * 0.85);
+  }
+  // Liste blanche : du front au nez, au milieu.
+  // Plus fine entre les yeux, plus large sur le museau, pas au-delà du dessus de la tête.
+  float largeur = mix(0.13, 0.07, smoothstep(-0.1, 0.35, q.y));
+  float liste = uListe * (1.0 - smoothstep(largeur, largeur + 0.05, abs(w.x)))
+    * smoothstep(0.45, 0.62, q.z) * (1.0 - smoothstep(0.45, 0.6, q.y));
+  c = mix(c, uBlanc, liste);
+  // Légères variations de ton, comme un vrai pelage (jamais tout à fait uni).
+  return c * (0.94 + 0.12 * bruit(q * 3.0 + d + 47.0));
+}
 `;
 
-/**
- * Ajoute à la matière les taches propres à ce cochon d'Inde : un bruit 3D (graine = variation)
- * dessine des taches douces sur le duvet seulement (alpha 255 de la texture recolorée), en
- * gardant le grain du poil. Les yeux, les reflets et les roses (alpha 250) ne sont jamais couverts.
- */
 /**
  * Œil droit dans le repère de la géométrie de popcorn.glb (l'autre est symétrique en x),
  * mesuré sur les sommets dont la texture est noire. Rayon un peu plus grand que la pupille.
  */
 const OEIL = { centre: [0.37, 0.17, 0.82] as const, rayon: 0.16 };
 
-function ajouterTaches(
-  mat: MeshStandardMaterial,
-  origine: Texture,
-  v: Variation,
-  pelage: string,
-  taches: string,
-  tailleGeo: number,
-) {
-  const cP = new Color(pelage);
-  const cT = new Color(taches);
-  const motif =
-    v.motif.couleur === 'taches'
-      ? cT.clone()
-      : v.motif.couleur === 'pelage'
-        ? cP.clone().lerp(cT, 0.25)
-        : cP.clone().lerp(cT, 0.55);
-  // Si la couleur des taches est presque celle du pelage, on fonce un peu pour qu'on les voie.
-  if (v.motif.couleur === 'pelage') motif.multiplyScalar(0.8);
+/**
+ * Pelage entièrement dessiné par le shader (robe du cochon + grain du poil) : aucune couleur du
+ * pelage n'est lue dans la texture, donc aucun liseré ni contour hérité du modèle d'origine.
+ * La texture ne sert plus qu'aux « traits » : roses (oreilles, nez, joues, pattes), noir et reflet
+ * des yeux.
+ */
+function ajouterRobe(mat: MeshStandardMaterial, v: Variation, tailleGeo: number) {
+  const r = v.robe;
   const uniformes = {
-    uDecalage: { value: new Vector3(...v.motif.decalage) },
-    uFrequence: { value: v.motif.frequence / Math.max(tailleGeo, 1e-3) },
-    uSeuil: { value: v.motif.seuil },
-    uCouleurMotif: { value: motif },
-    uPelage: { value: cP },
-    uTaches: { value: cT },
-    uMapOrigine: { value: origine },
+    uType: { value: TYPES_ROBE.indexOf(r.type) },
+    uC1: { value: new Color(r.couleurs[0]) },
+    uC2: { value: new Color(r.couleurs[1]) },
+    uC3: { value: new Color(r.couleurs[2]) },
+    uBlanc: { value: new Color(COULEURS_PELAGE.blanc) },
+    uListe: { value: r.liste ? 1 : 0 },
+    uDecalage: { value: new Vector3(...r.decalage) },
+    uFrequence: { value: r.frequence / Math.max(tailleGeo / 2, 1e-3) },
+    uSeuil: { value: r.seuil },
     uOeil: { value: new Vector3(...OEIL.centre) },
     uRayonOeil: { value: OEIL.rayon },
   };
@@ -167,76 +187,45 @@ function ajouterTaches(
       .replace('#include <common>', '#include <common>\nvarying vec3 vPosModele;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosModele = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_BRUIT}`)
+      .replace('#include <common>', `#include <common>\n${GLSL_ROBE}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
         {
-          float duvet = step(0.99, sampledDiffuseColor.a);
-          vec3 p = vPosModele * uFrequence + uDecalage;
-          float b = 0.65 * bruit(p) + 0.35 * bruit(p * 2.3 + 7.1);
-          vec3 t = sampledDiffuseColor.rgb;
-          // Les taches en plus couvrent tout le duvet (pelage et taches d'origine) et gardent le
-          // grain du poil : la référence de luminance varie en continu (pas de liseré).
-          float w = smoothstep(uSeuil, uSeuil + 0.05, b) * duvet;
-          // Grain du poil dessiné par un bruit 3D très fin (et non lu dans la texture, dont les
-          // bords de zones et les coutures feraient des liserés).
-          vec3 pg = vPosModele * 80.0;
-          float relief = 1.0 + 0.3 * (0.6 * bruit(pg) + 0.4 * bruit(pg * 2.7) - 0.5);
-          diffuseColor.rgb = mix(diffuseColor.rgb, uCouleurMotif * relief, w);
-          // Les yeux gardent leurs couleurs d'origine (pupille noire, reflet blanc).
-          vec3 q = vec3(abs(vPosModele.x), vPosModele.yz);
-          if (distance(q, uOeil) < uRayonOeil) {
-            vec3 o = texture2D(uMapOrigine, vMapUv).rgb;
-            float lo = lum(o);
-            if (lo < 0.05 || lo > 0.6) diffuseColor.rgb = o * diffuse;
-          }
+          // Texture d'origine, ramenée en sRGB pour reconnaître les traits.
+          vec3 s = pow(max(sampledDiffuseColor.rgb, 0.0), vec3(1.0 / 2.2));
+          float l = lum(s);
+          float rose = smoothstep(0.08, 0.13, s.r - s.b) * smoothstep(0.05, 0.09, s.r - s.g)
+            * (1.0 - smoothstep(0.86, 0.93, l));
+          float sombre = 1.0 - smoothstep(0.14, 0.22, l);
+          float trait = max(rose, sombre);
+          vec3 q = vPosModele;
+          // L'œil (pupille et reflet blanc) garde les couleurs de la texture.
+          vec3 qo = vec3(abs(q.x), q.yz);
+          float dOeil = distance(qo, uOeil);
+          if (dOeil < uRayonOeil * 0.62 || (dOeil < uRayonOeil && l > 0.6)) trait = 1.0;
+          // Grain du poil : bruit 3D très fin (doux, pas de traits).
+          vec3 pg = q * 80.0;
+          float grain = 1.0 + 0.22 * (0.6 * bruit(pg) + 0.4 * bruit(pg * 2.7) - 0.5);
+          vec3 pelage = robe(q) * grain * diffuse;
+          diffuseColor.rgb = mix(pelage, diffuseColor.rgb, trait);
           diffuseColor.a = 1.0;
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'foliii-taches';
+  mat.customProgramCacheKey = () => 'foliii-robe';
 }
 
-/** Textures recolorées, une par jeu de couleurs (partagées entre tous les clones). */
-const TEXTURES = new Map<string, Texture>();
-
-function textureRecoloree(source: Texture, pelage: string, taches: string): Texture {
-  const cle = `${source.uuid}:${pelage}:${taches}`;
-  const deja = TEXTURES.get(cle);
-  if (deja) return deja;
-  const image = source.image as CanvasImageSource & { width: number; height: number };
-  const canvas = document.createElement('canvas');
-  canvas.width = image.width;
-  canvas.height = image.height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return source;
-  ctx.drawImage(image, 0, 0);
-  const donnees = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  recolorerPixels(donnees.data, pelage, taches, canvas.width, canvas.height);
-  ctx.putImageData(donnees, 0, 0);
-  const t = new CanvasTexture(canvas);
-  t.colorSpace = SRGBColorSpace;
-  t.flipY = source.flipY;
-  t.wrapS = source.wrapS;
-  t.wrapT = source.wrapT;
-  t.anisotropy = 4;
-  TEXTURES.set(cle, t);
-  return t;
-}
-
-/** Clone l'objet avec des matières recolorées et les taches propres à ce cochon d'Inde. */
-function cloneCochon(scene: Object3D, pelage: string, taches: string, v: Variation): Object3D {
+/** Clone l'objet avec une matière dont le pelage est la robe propre à ce cochon d'Inde. */
+function cloneCochon(scene: Object3D, v: Variation): Object3D {
   const o = scene.clone(true);
   o.traverse((m) => {
     if (!(m instanceof Mesh) || !(m.material instanceof MeshStandardMaterial)) return;
     const mat = m.material.clone();
-    const origine = mat.map;
-    if (!origine) return;
-    mat.map = textureRecoloree(origine, pelage, taches);
+    if (!mat.map) return;
     m.geometry.computeBoundingBox();
-    const g = m.geometry.boundingBox?.getSize(new Vector3()) ?? new Vector3(1, 1, 1);
-    ajouterTaches(mat, origine, v, pelage, taches, Math.max(g.x, g.y, g.z));
+    const g = m.geometry.boundingBox?.getSize(new Vector3()) ?? new Vector3(2, 2, 2);
+    ajouterRobe(mat, v, Math.max(g.x, g.y, g.z));
     m.material = mat;
   });
   return o;
@@ -252,12 +241,12 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     const boite = new Box3().setFromObject(scene);
     const v3 = (p: Vector3) => [p.x, p.y, p.z] as const;
     const { echelle, decalage } = cadrer(v3(boite.min), v3(boite.max), taille, axe);
-    const variation = graine !== undefined ? variationCochon(graine) : undefined;
+    const variation =
+      graine !== undefined
+        ? variationCochon(graine, pelage && taches ? { pelage, taches } : undefined)
+        : undefined;
     // Les clones partagent les géométries : un seul chargement par modèle.
-    const objet =
-      variation && pelage && taches
-        ? cloneCochon(scene, pelage, taches, variation)
-        : scene.clone(true);
+    const objet = variation ? cloneCochon(scene, variation) : scene.clone(true);
     objet.scale.setScalar(echelle);
     const cadre = new Group();
     cadre.position.set(...decalage);
