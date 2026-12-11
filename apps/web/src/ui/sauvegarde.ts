@@ -91,7 +91,10 @@ export function ecrireFerme(stockage: Stockage, ferme: Ferme): Ferme {
   const gardee = laPlusRecente(ferme, lue);
   if (gardee !== ferme) return gardee;
   try {
-    if (brut !== null && lue === null) stockage.setItem(CLE_SECOURS, brut);
+    // Ne remplace jamais une copie de secours déjà faite.
+    if (brut !== null && lue === null && lireBrut(stockage, CLE_SECOURS) === null) {
+      stockage.setItem(CLE_SECOURS, brut);
+    }
     stockage.setItem(CLE_SAUVEGARDE, JSON.stringify(ferme));
   } catch {
     // Tant pis : le jeu continue.
