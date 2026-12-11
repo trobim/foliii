@@ -396,7 +396,7 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
 
 ## 12 bis. Public 10-13 ans : le ton des textes
 
-**Règle :** on parle au joueur comme à un grand frère ou une grande sœur de 10 à 13 ans, pas à un tout-petit (décision de Fabio, 11 décembre 2026 ; son fils a 10 ans).
+**Règle :** on parle au joueur comme à un grand frère ou une grande sœur de 10 à 13 ans, pas à un tout-petit (décision de Fabio, 11 décembre 2026).
 
 - **Toujours gentil**, jamais de punition dure ni de moquerie du joueur ; un refus est une blague douce (« Ton balai peut souffler »).
 - **Vivant et un peu drôle** : bruitages (« Crunch crunch », « Glou glou »), images (« des bonds de kangourou »).

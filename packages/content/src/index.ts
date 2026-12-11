@@ -123,24 +123,19 @@ export const SOINS = {
 export const VISAGES = { content: '😊', bof: '😐', triste: '😟' } as const;
 
 /**
- * Règle d'écriture : jamais d'adjectif accordé après `{nom}` (on ne connaît pas le genre).
- * Textes de Piquou, le cactus kawaii mascotte (nom validé par Fabio), et des réactions. Courts, gentils, lisibles par un enfant.
- * `{nom}` est remplacé par le nom du cochon d'Inde.
- */
-/**
  * Tous les textes du jeu. Public : 10-13 ans (décision de Fabio, 11 décembre 2026).
  * Ton : gentil, vivant, un peu d'humour, phrases courtes (70 caractères au plus).
  * Jamais d'adjectif accordé après {nom} (Mimou et Poupi n'ont pas forcément le même genre).
  * Certains morceaux sont vérifiés par les tests e2e (« Bonjour ! Je suis Piquou le cactus »,
- * « petit creux », « couic couic », « ventre plein », « déjà toute propre »...) et par
+ * « petit creux », « couic couic », « ventre plein », « déjà toute propre », « Re-bonjour »...) et par
  * game-core (« Glou glou ! {nom} a bien bu. ») : les changer demande de changer ces tests.
  */
 export const TEXTES = {
   /** Piquou, le cactus kawaii mascotte (nom validé par Fabio). */
   nomCactus: 'Piquou',
   cactus: {
-    bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵 Mimou et Poupi t’attendaient !',
-    retour: 'Bonjour, te revoilà ! Mimou et Poupi guettaient la porte 🌵',
+    bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵. Voici Mimou et Poupi !',
+    retour: 'Re-bonjour ! Mimou et Poupi t’attendaient en guettant la porte 🌵',
     faim: '{nom} a un petit creux. Le foin, c’est le plat du jour ! 🌾',
     soif: '{nom} a soif. Le bar à eau est ouvert ! 💧',
     sale: 'Ça commence à sentir le vieux foin ici… Un coup de balai ? 🧹',
@@ -155,8 +150,8 @@ export const TEXTES = {
     calin: '{nom} fait « couic couic » : c’est son merci 💕',
     nettoye: 'Tout propre ! La cabane brille comme un sou neuf ✨',
     plusFaim: '{nom} a le ventre plein. Plus une miette ne rentre ! 😊',
-    plusSoif: '{nom} n’a plus soif. Merci quand même ! 😊',
-    calinTropTot: '{nom} a adoré ce câlin 💕 Encore un dans un petit moment !',
+    plusSoif: '{nom} n’a plus soif. Le bol d’eau peut attendre ! 😊',
+    calinTropTot: '{nom} a adoré ce câlin 💕. Encore un dans un petit moment !',
     plusDeChampignons: 'Plus de champignons ! Le prochain pousse en cachette 🍄',
     dejaPropre: 'La cabane est déjà toute propre ! Ton balai peut souffler.',
   },
