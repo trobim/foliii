@@ -26,4 +26,4 @@ Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs
 
 ## Cochon d'Inde : lissage
 
-`popcorn.glb` (le seul modèle de cochon, recoloré par robe dans `apps/web/src/scene/Modele.tsx`) passe par `lisser.mjs` : lissage de Taubin (30 passes) puis allègement à 40 k triangles conscient des coutures, pour des joues, un nez et une bouche sans pointes. Le pelage est entièrement dessiné par le shader (robes de `scene/variation.ts`) : la texture ne sert plus qu'aux yeux et aux roses.
+`popcorn.glb` (le seul modèle de cochon, recoloré par robe dans `apps/web/src/scene/Modele.tsx`) passe par `lisser.mjs` : lissage de Taubin (30 passes) puis allègement à 40 k triangles conscient des coutures, pour des joues, un nez et une bouche sans pointes. Il lit aussi les traits roses par sommet dans la texture (`echantillon.py`, Python avec Pillow et NumPy), les lisse sur le maillage et les range dans l'attribut `_TRAIT` : le shader dessine ces formes en aplats aux bords ronds. Le pelage est entièrement dessiné par le shader (robes de `scene/variation.ts`) : la texture ne sert plus qu'aux yeux et aux roses.

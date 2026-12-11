@@ -96,6 +96,7 @@ uniform float uFlou;
 uniform vec3 uRosePale;
 uniform vec3 uRoseJoue;
 varying vec3 vPosModele;
+varying vec3 vTrait;
 float hachage(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -161,7 +162,7 @@ vec3 robe(vec3 q) {
  * Œil droit dans le repère de la géométrie de popcorn.glb (l'autre est symétrique en x),
  * mesuré sur les sommets dont la texture est noire. Rayon un peu plus grand que la pupille.
  */
-/** Flou des traits roses (biais de mipmap : 3 ≈ 8 texels). */
+/** Flou de la texture pour reconnaître le tour des pupilles (biais de mipmap : 3 ≈ 8 texels). */
 const FLOU_TRAITS = 3.0;
 
 /** Roses des traits (nez, oreilles, pattes / joues), en aplats doux. */
@@ -172,8 +173,8 @@ const OEIL = { centre: [0.37, 0.17, 0.82] as const, rayon: 0.16 };
 /**
  * Pelage entièrement dessiné par le shader (robe du cochon + grain du poil) : aucune couleur du
  * pelage n'est lue dans la texture, donc aucun liseré ni contour hérité du modèle d'origine.
- * La texture ne sert plus qu'aux « traits » : roses (oreilles, nez, joues, pattes), noir et reflet
- * des yeux.
+ * Les traits roses viennent de l'attribut de sommet _TRAIT (aplats de deux roses) ; la texture ne
+ * sert plus qu'aux yeux (noir et reflet).
  */
 function ajouterRobe(mat: MeshStandardMaterial, v: Variation, tailleGeo: number) {
   const r = v.robe;
@@ -196,23 +197,28 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, tailleGeo: number)
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniformes);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPosModele;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosModele = position;');
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vPosModele;\nattribute vec3 _trait;\nvarying vec3 vTrait;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvPosModele = position;\nvTrait = _trait;',
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_ROBE}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
         {
-          // Texture d'origine floutée (niveau de mipmap plus petit) : les traits roses deviennent
-          // des aplats doux aux bords nets et ronds, sans le grain rugueux du modèle Meshy.
+          // Traits roses (nez, bouche, joues, oreilles, pattes) : lus une fois dans la texture par
+          // sommet, puis lissés sur le maillage (tools/meshy/lisser.mjs, attribut _TRAIT). Le
+          // seuil anticrénelé suit la surface : bords ronds, sans points ni bords rugueux.
+          float fw = max(fwidth(vTrait.x), 1e-4);
+          float rose = smoothstep(0.5 - fw, 0.5 + fw, vTrait.x);
+          // Texture floutée : seulement pour reconnaître le tour des pupilles.
           vec3 flou = texture2D(map, vMapUv, uFlou).rgb;
-          vec3 s = pow(max(flou, 0.0), vec3(1.0 / 2.2));
-          float l = lum(s);
-          float rose = smoothstep(0.035, 0.07, s.r - s.b) * smoothstep(0.015, 0.04, s.r - s.g);
-          // Les petits points roses isolés du modèle disparaissent dans un flou plus fort.
-          vec3 tf = pow(max(texture2D(map, vMapUv, uFlou + 1.5).rgb, 0.0), vec3(1.0 / 2.2));
-          rose *= smoothstep(0.02, 0.045, tf.r - tf.b);
+          float l = lum(pow(max(flou, 0.0), vec3(1.0 / 2.2)));
           // Pour les yeux, la texture nette (pupille noire bien découpée).
           vec3 sn = pow(max(sampledDiffuseColor.rgb, 0.0), vec3(1.0 / 2.2));
           float ln = lum(sn);

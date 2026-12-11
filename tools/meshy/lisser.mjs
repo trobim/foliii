@@ -1,19 +1,9 @@
-/**
- * lisser.mjs — modèle du cochon d'Inde : lissage et allègement sans pointes.
- *
- * Meshy rend 400 k triangles ; l'allègement standard (gltf-transform simplify) laissait des
- * pointes et des trous autour des joues, du nez et de la bouche (coutures de la texture).
- * Ici : soudure par position, lissage de Taubin (garde le volume), normales lisses, puis
- * allègement meshoptimizer conscient des coutures.
- *
- * À lancer hors du repo, avec @gltf-transform/core, /extensions, /functions et meshoptimizer :
- *   CIBLE=40000 node lisser.mjs popcorn-brut.glb sortie.glb 30
- * puis : gltf-transform resize (1024) → webp → meshopt.
- */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { weld, normals, dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import { execFileSync } from 'child_process';
+import fs from 'fs';
 const [,, entree, sortie, itStr] = process.argv;
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
@@ -50,18 +40,33 @@ for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) 
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx; for (const g of [a,b,c]) { N[g*3]+=nx;N[g*3+1]+=ny;N[g*3+2]+=nz; } }
   const na = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const g = groupe[i]; const l = Math.hypot(N[g*3],N[g*3+1],N[g*3+2]) || 1; na[i*3]=N[g*3]/l; na[i*3+1]=N[g*3+1]/l; na[i*3+2]=N[g*3+2]/l; }
   p.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(na).setBuffer(pos.getBuffer()));
+  // 2 bis) traits (roses, noir) lus une fois dans la texture, par sommet, puis lissés sur le
+  // maillage : bords ronds, sans les points ni les bords rugueux peints par Meshy.
+  const uvA = p.getAttribute('TEXCOORD_0'); const uvs = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { const e = uvA.getElement(i, []); uvs[i*2]=e[0]; uvs[i*2+1]=e[1]; }
+  const img = doc.getRoot().listTextures()[0];
+  fs.writeFileSync('/tmp/tex-brut.bin', img.getImage()); fs.writeFileSync('/tmp/uv.bin', Buffer.from(uvs.buffer));
+  console.log(execFileSync('python3', [new URL('./echantillon.py', import.meta.url).pathname, '/tmp/tex-brut.bin', '/tmp/uv.bin', '/tmp/trait.bin']).toString().trim());
+  const ech = new Float32Array(fs.readFileSync('/tmp/trait.bin').buffer.slice(0));
+  let T = new Float64Array(G * 3); const cpt = new Float64Array(G);
+  for (let i = 0; i < n; i++) { const g = groupe[i]; for (let c = 0; c < 3; c++) T[g*3+c] += ech[i*3+c]; cpt[g]++; }
+  for (let g = 0; g < G; g++) for (let c = 0; c < 3; c++) T[g*3+c] /= cpt[g] || 1;
+  const PASSES = Number(process.env.PASSES_TRAIT ?? 8);
+  for (let k = 0; k < PASSES; k++) { const U = new Float64Array(T); for (let i = 0; i < G; i++) { const v = V[i]; if (!v.length) continue; for (let c = 0; c < 3; c++) { let m = 0; for (const j of v) m += T[j*3+c]; U[i*3+c] = 0.5 * T[i*3+c] + 0.5 * m / v.length; } } T = U; }
+  const tr = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const g = groupe[i]; tr[i*3]=T[g*3]; tr[i*3+1]=T[g*3+1]; tr[i*3+2]=T[g*3+2]; }
+  p.setAttribute('_TRAIT', doc.createAccessor().setType('VEC3').setArray(tr).setBuffer(pos.getBuffer()));
   // 3) allègement maison, conscient des coutures (positions identiques), avec régularisation
   const CIBLE = Number(process.env.CIBLE ?? 0);
   if (CIBLE) { await MeshoptSimplifier.ready;
     const ix = Uint32Array.from(idx);
     const uv = p.getAttribute('TEXCOORD_0').getArray();
-    const attr = new Float32Array(n * 5); for (let i = 0; i < n; i++) { attr.set(na.subarray(i*3,i*3+3), i*5); attr[i*5+3]=uv[i*2]; attr[i*5+4]=uv[i*2+1]; }
+    const attr = new Float32Array(n * 6); for (let i = 0; i < n; i++) { attr.set(na.subarray(i*3,i*3+3), i*6); attr[i*6+3]=uv[i*2]; attr[i*6+4]=uv[i*2+1]; attr[i*6+5]=tr[i*3]; }
     const flags = (process.env.FLAGS ?? 'Regularize').split(',').filter(Boolean);
-    const [res, err] = MeshoptSimplifier.simplifyWithAttributes(ix, arr, 3, attr, 5, [0.3,0.3,0.3,1,1], null, CIBLE * 3, 0.05, flags);
+    const [res, err] = MeshoptSimplifier.simplifyWithAttributes(ix, arr, 3, attr, 6, [0.3,0.3,0.3,1,1,2], null, CIBLE * 3, 0.05, flags);
     console.log('triangles', res.length / 3, 'erreur', err);
     const map = new Int32Array(n).fill(-1); let m2 = 0; const ni = new Uint32Array(res.length);
     for (let k = 0; k < res.length; k++) { let v = map[res[k]]; if (v < 0) { v = map[res[k]] = m2++; } ni[k] = v; }
-    for (const [nom, a] of [['POSITION', p.getAttribute('POSITION')], ['NORMAL', p.getAttribute('NORMAL')], ['TEXCOORD_0', p.getAttribute('TEXCOORD_0')]]) {
+    for (const [nom, a] of [['POSITION', p.getAttribute('POSITION')], ['NORMAL', p.getAttribute('NORMAL')], ['TEXCOORD_0', p.getAttribute('TEXCOORD_0')], ['_TRAIT', p.getAttribute('_TRAIT')]]) {
       const src = a.getArray(), sz = a.getElementSize(); const dst = new Float32Array(m2 * sz);
       for (let i = 0; i < n; i++) if (map[i] >= 0) for (let c = 0; c < sz; c++) dst[map[i]*sz+c] = src[i*sz+c] / (a.getNormalized() && !(src instanceof Float32Array) ? (src instanceof Uint16Array ? 65535 : src instanceof Uint8Array ? 255 : 1) : 1);
       p.setAttribute(nom, doc.createAccessor().setType(a.getType()).setArray(dst).setBuffer(pos.getBuffer()));
