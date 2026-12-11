@@ -134,10 +134,10 @@ export function nouvelleVisite(ferme: Ferme, maintenant: number): Ferme {
  * et `nomHeros` (voir la fiche de relais gameplay J2).
  */
 const EN_ATTENDANT = {
-  perou: { groupe: 'reactions', cle: 'calin' },
-  refusPerouHeros: { groupe: 'reactions', cle: 'calin' },
-  refusPerouNid: { groupe: 'reproduction', cle: 'refusNidOccupe' },
-  nomHeros: { groupe: 'reproduction', cle: 'nomReserve' },
+  perou: { groupe: 'reproduction', cle: 'perou' },
+  refusPerouHeros: { groupe: 'reproduction', cle: 'refusPerouHeros' },
+  refusPerouNid: { groupe: 'reproduction', cle: 'refusPerouNid' },
+  nomHeros: { groupe: 'reproduction', cle: 'nomHeros' },
 } as const satisfies Record<string, Omit<Message, 'valeurs'>>;
 
 const message = (m: Omit<Message, 'valeurs'>, nom?: string): Message =>

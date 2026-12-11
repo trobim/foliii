@@ -293,6 +293,11 @@ export const TEXTES = {
     nomInvalide: 'Un nom, c’est 2 à 12 lettres, sans chiffres ni signes.',
     nomReserve: 'Ce nom est déjà pris par un héros. Trouve-lui le sien !',
     nomDonne: 'Bienvenue {nom} ! Joli nom, Piquou approuve 🌵',
+    /** Vacances au Pérou : seulement par choix du joueur, jamais forcé. */
+    perou: '{nom} part en vacances au Pérou. Carte postale promise ! ✈️',
+    refusPerouHeros: '{nom} reste à la ferme : c’est un héros !',
+    refusPerouNid: '{nom} est au nid. Les vacances attendront !',
+    nomHeros: '{nom} garde son nom de héros !',
   },
   /** J2 : messages du carnet (70 caractères au plus). {type}, {a}, {b} = noms de types. */
   carnet: {
