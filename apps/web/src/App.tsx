@@ -12,6 +12,7 @@ export function App() {
         shadows
         camera={{ position: [10, 10, 10], zoom: 70 }}
         style={{ position: 'absolute', inset: 0 }}
+        role="img"
         aria-label="Mimou et Poupi sur une tuile d'herbe"
       >
         <Ferme heros={heros} />
