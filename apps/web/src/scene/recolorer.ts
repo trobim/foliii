@@ -39,6 +39,9 @@ function sombre(px: Uint8ClampedArray, i: number): boolean {
   return 0.299 * (px[i] ?? 0) + 0.587 * (px[i + 1] ?? 0) + 0.114 * (px[i + 2] ?? 0) < 0.2 * 255;
 }
 
+/** Alpha des pixels à ne pas couvrir de taches (yeux, reflets, roses). Le modèle reste opaque. */
+export const ALPHA_GARDE = 250;
+
 /** Au-delà de cette taille (px), une zone claire n'est pas un reflet dans l'œil. */
 const TAILLE_MAX_REFLET = 4000;
 
@@ -92,7 +95,12 @@ export function recolorerPixels(
   const t = hexVersRvb(taches);
   const garder = refletsDesYeux(px, largeur, hauteur);
   for (let i = 0; i < px.length; i += 4) {
+    // L'alpha sert de masque pour les taches ajoutées (variation.ts) : 255 = duvet, 250 = à garder.
+    px[i + 3] = ALPHA_GARDE;
     if (garder[i / 4]) continue;
+    const lum = 0.299 * (px[i] ?? 0) + 0.587 * (px[i + 1] ?? 0) + 0.114 * (px[i + 2] ?? 0);
+    const rose = (px[i] ?? 0) > (px[i + 2] ?? 0) + 15 && (px[i] ?? 0) > (px[i + 1] ?? 0) + 10;
+    if (!rose && lum >= 0.2 * 255) px[i + 3] = 255;
     const [r, g, b] = recolorerPixel(
       (px[i] ?? 0) / 255,
       (px[i + 1] ?? 0) / 255,
