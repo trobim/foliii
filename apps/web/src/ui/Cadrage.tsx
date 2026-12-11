@@ -13,8 +13,11 @@ export function decalagePortrait(largeur: number, hauteur: number): number {
   return hauteur > largeur ? Math.round((hauteur - largeur) * 0.12) : 0;
 }
 
-/** En portrait, la Prairie déborde un peu sur les côtés (comme sur les rendus) : plus gros. */
-const AGRANDI_PORTRAIT = 1.1;
+/**
+ * En portrait, la Prairie tient tout entière en largeur : un agrandissement coupait Piquou et
+ * le biberon sur téléphone.
+ */
+const AGRANDI_PORTRAIT = 1;
 
 /** Zoom de départ de la caméra pour un canvas de cette taille (et seulement de cette taille). */
 export function zoomDepart(largeur: number, hauteur: number): number {

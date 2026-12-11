@@ -9,6 +9,9 @@ const ENTREES: readonly EntreePlus[] = ['construire', 'carnet', 'boutique'];
 /** Rayon de l'éventail autour du « + » (px CSS). */
 export const RAYON_EVENTAIL = 160;
 /**
+ * La dernière entrée (à gauche du « + », à sa hauteur) a son libellé au-dessus, pour ne pas
+ * pendre sous le bas de l'écran : le « + » reste aligné sur Recentrer.
+ *
  * L'éventail s'ouvre du haut (un peu à gauche, 350°, pour que le libellé du haut ne touche pas
  * le bord droit) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
  */
@@ -37,6 +40,7 @@ export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
               onClick={() => onEntree(e)}
               x={POINTS_EVENTAIL[i]?.x ?? 0}
               y={POINTS_EVENTAIL[i]?.y ?? 0}
+              dessus={i === ENTREES.length - 1}
             />
           ))}
         </div>

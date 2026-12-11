@@ -86,6 +86,8 @@
   /* Tailles tactiles */
   --toucher-min: 48px;
   --toucher-principal: 64px;
+  /* Les quatre boutons de coin (Piquou, Réglages, Recentrer, « + ») : même taille, mêmes marges. */
+  --taille-coin: 64px;
   /* Mise en page sans panneau : marge aux bords et colonne de la cabane */
   --marge-ecran: 12px;
   --largeur-jetons: 140px;
@@ -280,6 +282,24 @@ body,
   height: 28px;
 }
 
+/*
+ * Règle de mise en page : les quatre boutons de coin ont exactement la même taille et la même
+ * marge aux bords (zones sûres comprises) ; ils sont alignés deux à deux, en haut comme en bas.
+ */
+.piquou,
+.bouton-reglages,
+.recentrer,
+.plus {
+  width: var(--taille-coin);
+  height: var(--taille-coin);
+}
+
+.bouton-reglages .icone,
+.recentrer .icone {
+  width: 32px;
+  height: 32px;
+}
+
 .illustration {
   display: block;
   flex: none;
@@ -294,8 +314,6 @@ body,
 }
 
 .piquou {
-  width: 64px;
-  height: 64px;
   background: radial-gradient(circle at 50% 30%, #f7fdea, var(--couleur-vert-clair));
   box-shadow:
     inset 0 -4px 0 var(--couleur-nettoyer-bord),
@@ -927,13 +945,9 @@ body,
 
 .plus-zone {
   position: relative;
-  /* Le libellé de l'entrée de gauche de l'éventail pend sous le niveau du « + ». */
-  margin-bottom: 32px;
 }
 
 .plus {
-  width: 68px;
-  height: 68px;
   color: var(--couleur-blanc);
   background: linear-gradient(180deg, var(--couleur-plus-haut), var(--couleur-plus-fond));
   border-width: 4px;

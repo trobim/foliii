@@ -332,6 +332,39 @@ test.describe('Écran dégagé et cibles tactiles', () => {
         .filter((b) => b.l < 48 || b.h < 48),
     );
 
+  test('les quatre boutons de coin ont la même taille, les mêmes marges et sont alignés', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    const vue = page.viewportSize();
+    if (!vue) throw new Error('pas de taille d’écran');
+    const boite = async (nom: string) => {
+      const b = await bouton(page, nom).boundingBox();
+      if (!b) throw new Error(`${nom} invisible`);
+      return b;
+    };
+    const hg = await boite('Aide de Piquou');
+    const hd = await boite('Réglages');
+    const bg = await boite('Recentrer');
+    const bd = await boite('Plus d’actions');
+    // Même taille (au pixel près).
+    for (const b of [hd, bg, bd]) {
+      expect(Math.abs(b.width - hg.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.height - hg.height)).toBeLessThanOrEqual(1);
+    }
+    // Alignés deux à deux : même haut en haut, même bas en bas, mêmes colonnes.
+    expect(Math.abs(hg.y - hd.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bg.y - bd.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(hg.x - bg.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(hd.x - bd.x)).toBeLessThanOrEqual(1);
+    // Mêmes marges aux quatre bords, et rien de coupé.
+    const marges = [hg.x, hg.y, vue.width - (hd.x + hd.width), vue.height - (bd.y + bd.height)];
+    for (const m of marges) {
+      expect(m).toBeGreaterThanOrEqual(8);
+      expect(Math.abs(m - marges[0]!)).toBeLessThanOrEqual(1);
+    }
+  });
+
   test('cibles tactiles >= 48 px : au repos', async ({ page }) => {
     await ouvrir(page);
     await expect.poll(() => petitsBoutons(page)).toEqual([]);
