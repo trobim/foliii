@@ -66,8 +66,8 @@ export const PLACE_MENU = {
   /** Ligne du haut (Piquou, réglages) et marge du bas. */
   hautReserve: 80,
   margeBas: 8,
-  /** Diamètre maximal du cochon d'Inde à l'écran : il tient dans l'anneau de boutons. */
-  diametreCochon: 180,
+  /** Diamètre maximal du cochon d'Inde à l'écran : il tient bien dans l'anneau (vu par Fabio, 180 était trop gros). */
+  diametreCochon: 110,
 } as const;
 
 /** Diamètre du cochon d'Inde (unités de la scène, barre de santé comprise). */
