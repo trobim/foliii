@@ -394,6 +394,18 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
 
 ---
 
+## 12 bis. Public 10-13 ans : le ton des textes
+
+**Règle :** on parle au joueur comme à un grand frère ou une grande sœur de 10 à 13 ans, pas à un tout-petit (décision de Fabio, 11 décembre 2026).
+
+- **Toujours gentil**, jamais de punition dure ni de moquerie du joueur ; un refus est une blague douce (« Ton balai peut souffler »).
+- **Vivant et un peu drôle** : bruitages (« Crunch crunch », « Glou glou »), images (« des bonds de kangourou »).
+- **Court** : 70 caractères au plus par phrase de Piquou ou réaction, 30 au plus par libellé d'écran (vérifié par les tests de `packages/content`).
+- **Français correct**, tutoiement, pas d'adjectif accordé après le nom d'un cochon d'Inde (Mimou et Poupi n'ont pas forcément le même genre).
+- Tous les textes vivent dans `TEXTES` (`packages/content`) ; les libellés d'écran dans `TEXTES.interface`.
+
+---
+
 ## 13. Direction artistique
 
 **Référence :** photo d'un jeu mobile d'arène (fournie par Fabio).
