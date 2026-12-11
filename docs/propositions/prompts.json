@@ -80,6 +80,94 @@
         "B-choisi-telephone.png"
       ],
       "texte": "Starting from the attached chosen phone screen (direction B: full-screen 3D farm, radial action menu around a tapped guinea pig, no fixed panel), add the game's non guinea pig features: coins, player level with XP bar, quests, building mode, the collection notebook ('Carnet'), shop, and settings. Keep the 3D farm visible on at least 80% of the screen at rest. Big touch-friendly round icon buttons, short French labels, stylish for 10 to 13 year olds. Landscape tablet version of layout D1 'Four corners': top-left level badge with XP bar and Piquou avatar with a short speech bubble, top-right coins and gear, left middle a quests scroll button, bottom-right a big '+' button fanned open into Construire, Carnet, Boutique. One guinea pig tapped in the center with its radial menu of 6 round food and care icons and a small card with three slim bars."
+    },
+    {
+      "id": "M-mimou",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a chubby round guinea pig named Mimou, bright orange fur with cream-white patches (cream belt and cream face blaze), big shiny black eyes with white highlight, small petal ears, pink cheeks, standing on four tiny feet."
+    },
+    {
+      "id": "M-poupi",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a chubby round guinea pig named Poupi, white fur with one light brown patch over one eye and ear, big shiny black eyes with white highlight, small petal ears, pink cheeks, standing on four tiny feet."
+    },
+    {
+      "id": "M-popcorn",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a chubby round guinea pig named Popcorn, short smooth white fur, grey-blue patches on top of the head and around both eyes, pinkish ears, big shiny dark eyes, standing on four tiny feet."
+    },
+    {
+      "id": "M-chocolat",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a chubby round female Abyssinian guinea pig named Chocolat, fluffy rosette fur in tortoiseshell pattern, mostly very dark brown and black with red-orange patches, big shiny dark eyes, standing on four tiny feet."
+    },
+    {
+      "id": "M-piquou",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: Piquou, a kawaii green cactus mascot with two little arms, big shiny eyes, pink cheeks, a small pink flower on top, sitting in a terracotta pot."
+    },
+    {
+      "id": "M-cabane",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a small wooden garden shed for guinea pigs made of light wooden planks, rounded terracotta red roof, small round door and one small window, cute and chunky."
+    },
+    {
+      "id": "M-cloture",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: one straight section of a cute rounded light-wood fence: two posts and two horizontal rails."
+    },
+    {
+      "id": "M-foin",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a round bale of yellow hay tied with a string, chunky and cute."
+    },
+    {
+      "id": "M-gamelle",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a round blue ceramic food bowl filled with colorful guinea pig pellets."
+    },
+    {
+      "id": "M-biberon",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a small guinea pig water bottle with a metal spout, light blue water inside, on a little wooden stand."
+    },
+    {
+      "id": "M-ile",
+      "ratio": "1:1",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a square floating island game board: top made of 6 by 6 rounded green grass tiles in a two-tone checkerboard, thick brown soil layer visible on the sides, empty, no objects on it."
     }
   ]
 }
