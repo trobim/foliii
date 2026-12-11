@@ -59,6 +59,8 @@ export interface Palette {
     joues: string;
     pattes: string;
     oreillesInterieur: string;
+    /** Velours du pelage (feutrine) : la lumière claire qui accroche les bords des peluches. */
+    velours: string;
   };
   selection: string;
   /** Barre de santé au-dessus de chaque cochon d'Inde : vert, jaune, orange (jamais rouge). */
@@ -70,28 +72,28 @@ export interface Palette {
 
 /** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
 const PRAIRIE: Palette = {
-  lumiere: { ciel: '#e6f6ff', sol: '#8fcf5a', soleil: '#fff3dc', ombre: '#2f5a1e' },
+  lumiere: { ciel: '#b4d6f7', sol: '#c88647', soleil: '#ffdcb8', ombre: '#3a4a1c' },
   sol: {
-    herbe: ['#7fd34e', '#74c845', '#8bdc58', '#6fc243'],
-    chemin: ['#f3cf8a', '#ebc27a'],
-    terre: '#a8673a',
-    terreFoncee: '#8b5530',
-    joint: '#5fae3a',
-    herbeBord: '#62b83c',
+    herbe: ['#96ca4a', '#86bb36', '#a1d156', '#8ec241'],
+    chemin: ['#ecc98e', '#e2bb7c'],
+    terre: '#9c5a33',
+    terreFoncee: '#7d4a2c',
+    joint: '#72a42a',
+    herbeBord: '#80b034',
   },
-  deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#5fb83a' },
+  deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#6fa332' },
   cabane: {
-    murs: '#e0a15e',
-    planches: '#c98446',
-    toit: '#ff5d5d',
-    toitBord: '#e04848',
+    murs: '#d39d62',
+    planches: '#b9824c',
+    toit: '#d95a44',
+    toitBord: '#bb4a37',
     porte: '#9c5b2e',
     vitre: '#9fe3ff',
     cadre: '#fff4e0',
   },
-  cloture: { poteau: '#fff1d6', latte: '#ffe0a8' },
+  cloture: { poteau: '#e9c48f', latte: '#dfb47c' },
   repas: {
-    foin: '#f7d154',
+    foin: '#e9c75a',
     foinClair: '#ffe68a',
     gamelle: '#4aa8ff',
     gamelleBord: '#2f8ae6',
@@ -104,10 +106,10 @@ const PRAIRIE: Palette = {
     tetine: '#d6dde6',
   },
   cactus: {
-    corps: '#3fc46a',
-    corpsClair: '#5ad882',
-    pot: '#ff8f5a',
-    potBord: '#ffb27a',
+    corps: '#4cb554',
+    corpsClair: '#a8e59a',
+    pot: '#d9794a',
+    potBord: '#e8925e',
     yeux: '#2b2140',
     reflet: '#ffffff',
     joues: '#ff9fc4',
@@ -122,6 +124,7 @@ const PRAIRIE: Palette = {
     joues: '#ffb3c8',
     pattes: '#ffc2a8',
     oreillesInterieur: '#ffb3b3',
+    velours: '#fff0dc',
   },
   selection: '#ffde3b',
   sante: { fond: '#2b2140b8', bien: '#5ee04a', moyen: '#ffd23f', faible: '#ff9a2e' },

@@ -7,6 +7,7 @@ import {
   ConeGeometry,
   CylinderGeometry,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   RingGeometry,
@@ -41,7 +42,7 @@ export const GEO = {
   bloc: new RoundedBoxGeometry(1, 1, 1, 2, 0.12),
   /** Bloc très arrondi (galet, coussin). */
   galet: new RoundedBoxGeometry(1, 1, 1, 3, 0.3),
-  boule: new SphereGeometry(0.5, 22, 14),
+  boule: new SphereGeometry(0.5, 30, 18),
   /** Petite boule pour les détails (yeux, joues, pattes) : moins de triangles. */
   bille: new SphereGeometry(0.5, 12, 7),
   capsule: new CapsuleGeometry(0.5, 1, 4, 14),
@@ -80,12 +81,38 @@ export function boite(
 
 const materiaux = new Map<string, MeshStandardMaterial>();
 
-/** Matériau mat et doux (comme de la pâte à modeler), un seul par couleur dans toute la scène. */
+/**
+ * Matériau mat et doux (comme du bois peint ou de la pâte à modeler), sans reflet de plastique :
+ * un seul par couleur dans toute la scène.
+ */
 export function mat(couleur: string): MeshStandardMaterial {
   let m = materiaux.get(couleur);
   if (!m) {
-    m = new MeshStandardMaterial({ color: couleur, roughness: 0.78, metalness: 0 });
+    m = new MeshStandardMaterial({ color: couleur, roughness: 0.93, metalness: 0 });
     materiaux.set(couleur, m);
+  }
+  return m;
+}
+
+const pelages = new Map<string, MeshPhysicalMaterial>();
+
+/**
+ * Pelage en feutrine (cochons d'Inde, Piquou) : très mat, avec un « velours » (sheen) plus clair
+ * qui accroche la lumière sur les bords, comme une peluche. Un seul par couleur.
+ */
+export function matPelage(couleur: string, clair: string): MeshPhysicalMaterial {
+  const cle = `${couleur}|${clair}`;
+  let m = pelages.get(cle);
+  if (!m) {
+    m = new MeshPhysicalMaterial({
+      color: couleur,
+      roughness: 0.88,
+      metalness: 0,
+      sheen: 1,
+      sheenColor: melange(couleur, clair, 0.65),
+      sheenRoughness: 0.45,
+    });
+    pelages.set(cle, m);
   }
   return m;
 }
@@ -252,8 +279,10 @@ interface BlocProps {
   /** Forme partagée (bloc arrondi par défaut). */
   g?: keyof typeof GEO;
   ombre?: boolean;
-  /** Finition : mate (défaut), brillante ou lumineuse (sans ombrage). */
-  f?: 'mat' | 'brillant' | 'lumineux';
+  /** Finition : mate (défaut), brillante, lumineuse (sans ombrage) ou pelage (feutrine). */
+  f?: 'mat' | 'brillant' | 'lumineux' | 'pelage';
+  /** Pelage seulement : teinte claire du velours sur les bords (venue d'une palette). */
+  v?: string;
 }
 
 /** Un volume simple : la brique de base de tous les modèles. */
@@ -265,8 +294,16 @@ export function Bloc({
   g = 'bloc',
   ombre = false,
   f = 'mat',
+  v,
 }: BlocProps) {
-  const materiau = f === 'brillant' ? matBrillant(c) : f === 'lumineux' ? matLumineux(c) : mat(c);
+  const materiau =
+    f === 'brillant'
+      ? matBrillant(c)
+      : f === 'lumineux'
+        ? matLumineux(c)
+        : f === 'pelage'
+          ? matPelage(c, v ?? c)
+          : mat(c);
   return (
     <mesh
       geometry={GEO[g]}

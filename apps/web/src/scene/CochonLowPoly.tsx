@@ -132,9 +132,17 @@ export function CochonLowPoly({ heros, palette }: Props) {
   return (
     <group name={heros.nom}>
       {/* Corps et tête : une seule peluche toute ronde */}
-      <Bloc g="boule" c={pelage} p={CORPS.centre} s={echelle(CORPS)} ombre />
-      <Bloc g="boule" c={pelage} p={TETE.centre} s={echelle(TETE)} ombre />
-      <Bloc g="boule" c={museau} p={MUSEAU.centre} s={echelle(MUSEAU)} />
+      <Bloc
+        g="boule"
+        f="pelage"
+        v={c.velours}
+        c={pelage}
+        p={CORPS.centre}
+        s={echelle(CORPS)}
+        ombre
+      />
+      <Bloc g="boule" f="pelage" v={c.velours} c={pelage} p={TETE.centre} s={echelle(TETE)} ombre />
+      <Bloc g="boule" f="pelage" v={c.velours} c={museau} p={MUSEAU.centre} s={echelle(MUSEAU)} />
       <Bloc g="bille" c={c.nez} p={NEZ.p} r={NEZ.r} s={[0.09, 0.06, 0.05]} />
       {/* Petite bouche en « w » */}
       <group
@@ -151,6 +159,8 @@ export function CochonLowPoly({ heros, palette }: Props) {
           {/* Ceinture du pelage bicolore, comme une bande de couleur autour du ventre */}
           <Bloc
             g="boule"
+            f="pelage"
+            v={c.velours}
             c={taches}
             p={[CORPS.centre[0], CORPS.centre[1] + 0.01, -0.12]}
             s={[0.97, 0.83, 0.42]}
@@ -158,6 +168,8 @@ export function CochonLowPoly({ heros, palette }: Props) {
           {/* Tache d'un seul côté de la tête (oreille et tour de l'œil), qui affleure */}
           <Bloc
             g="boule"
+            f="pelage"
+            v={c.velours}
             c={taches}
             p={[TETE.centre[0] + 0.13, TETE.centre[1] + 0.06, TETE.centre[2] - 0.02]}
             s={echelle(TETE, 0.86)}
@@ -172,6 +184,8 @@ export function CochonLowPoly({ heros, palette }: Props) {
             <Bloc
               key={cote}
               g="boule"
+              f="pelage"
+              v={c.velours}
               c={taches}
               p={[cote * 0.14, 0.56, 0.3]}
               s={[0.56, 0.62, 0.62]}
@@ -184,12 +198,14 @@ export function CochonLowPoly({ heros, palette }: Props) {
       {chocolat && (
         <>
           {PLAQUES_CHOCOLAT.map((pl, k) => (
-            <Bloc key={k} g="boule" c={taches} p={pl.p} s={pl.s} />
+            <Bloc key={k} g="boule" f="pelage" v={c.velours} c={taches} p={pl.p} s={pl.s} />
           ))}
           {[...ROSETTES_CHOCOLAT, ...MECHE_CHOCOLAT].map((m, k) => (
             <Bloc
               key={k}
               g="capsule"
+              f="pelage"
+              v={c.velours}
               c={m.claire ? taches : melange(pelage, taches, 0.25)}
               p={m.pose.p}
               r={m.pose.r}
@@ -213,7 +229,7 @@ export function CochonLowPoly({ heros, palette }: Props) {
             >
               {/* Le pétale se relève un peu de la tête, comme une vraie oreille */}
               <group rotation={[-0.45, 0, 0]} position={[0, 0.01, 0.03]}>
-                <Bloc g="bille" c={oreille} s={[0.24, 0.2, 0.1]} />
+                <Bloc g="bille" f="pelage" v={c.velours} c={oreille} s={[0.24, 0.2, 0.1]} />
                 <Bloc g="bille" c={oreilleDedans} p={[0, -0.01, 0.035]} s={[0.15, 0.12, 0.05]} />
               </group>
             </group>

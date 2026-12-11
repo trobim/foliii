@@ -125,10 +125,10 @@ export function Prairie({
   return (
     <>
       <CameraLibre recentrer={recentrer} mouvementReduit={mouvementReduit} />
-      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.6]} />
+      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.5]} />
       <directionalLight
         position={[-4, 10, 6]}
-        intensity={1.9}
+        intensity={2.5}
         color={palette.lumiere.soleil}
         castShadow
         shadow-mapSize={[1024, 1024]}

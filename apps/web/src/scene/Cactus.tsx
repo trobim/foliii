@@ -36,7 +36,15 @@ export function Cactus({ palette, position, immobile = false }: Props) {
       <Bloc g="cylindre" c={c.potBord} p={[0, 0.5, 0]} s={[0.84, 0.1, 0.84]} />
       <group ref={corps} position={[0, 0.5, 0]}>
         {/* Corps en gélule toute ronde */}
-        <Bloc g="capsule" c={c.corps} p={[0, 0.62, 0]} s={[0.68, 0.5, 0.68]} ombre />
+        <Bloc
+          g="capsule"
+          c={c.corps}
+          f="pelage"
+          v={c.corpsClair}
+          p={[0, 0.62, 0]}
+          s={[0.68, 0.5, 0.68]}
+          ombre
+        />
         {/* Côtes plus claires, sur les côtés (le devant garde le visage) */}
         {[-2.5, -1.5, 1.5, 2.5].map((a) => (
           <Bloc
@@ -52,22 +60,40 @@ export function Cactus({ palette, position, immobile = false }: Props) {
           <Bloc
             g="capsule"
             c={c.corps}
+            f="pelage"
+            v={c.corpsClair}
             p={[-0.14, 0, 0]}
             s={[0.2, 0.16, 0.2]}
             r={[0, 0, Math.PI / 2]}
           />
-          <Bloc g="capsule" c={c.corps} p={[-0.24, 0.13, 0]} s={[0.2, 0.2, 0.2]} />
+          <Bloc
+            g="capsule"
+            c={c.corps}
+            f="pelage"
+            v={c.corpsClair}
+            p={[-0.24, 0.13, 0]}
+            s={[0.2, 0.2, 0.2]}
+          />
         </group>
         {/* Bras droit qui salue */}
         <group ref={bras} position={[0.3, 0.55, 0]}>
           <Bloc
             g="capsule"
             c={c.corps}
+            f="pelage"
+            v={c.corpsClair}
             p={[0.14, 0, 0]}
             s={[0.2, 0.16, 0.2]}
             r={[0, 0, Math.PI / 2]}
           />
-          <Bloc g="capsule" c={c.corps} p={[0.24, 0.13, 0]} s={[0.2, 0.2, 0.2]} />
+          <Bloc
+            g="capsule"
+            c={c.corps}
+            f="pelage"
+            v={c.corpsClair}
+            p={[0.24, 0.13, 0]}
+            s={[0.2, 0.2, 0.2]}
+          />
         </group>
         {/* Visage (vers +z, donc vers la caméra) : gros yeux brillants, joues, sourire */}
         {[-1, 1].map((cote) => (
