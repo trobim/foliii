@@ -351,6 +351,10 @@ class PasseMaquette {
     this.cible.dispose();
     this.cibleOcclusion.dispose();
     this.materiauOcclusion?.dispose();
+    this.quadOcclusion.geometry.dispose();
+    this.ecran.traverse((o) => {
+      if (o instanceof Mesh) o.geometry.dispose();
+    });
     this.materiau.dispose();
   }
 }

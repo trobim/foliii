@@ -15,30 +15,31 @@ export interface PoseSaut {
   vertical: number;
 }
 
-export function poseSaut(u: number): PoseSaut {
-  if (!(u >= 0) || u >= FIN_SAUT) return { hauteur: 0, vertical: 1 };
+/** `sortie` est réutilisé (aucune allocation par image) et renvoyé. */
+export function poseSaut(u: number, sortie: PoseSaut = { hauteur: 0, vertical: 1 }): PoseSaut {
+  sortie.hauteur = 0;
+  sortie.vertical = 1;
+  if (!(u >= 0) || u >= FIN_SAUT) return sortie;
   if (u < ELAN) {
     // Élan : il se tasse.
-    return { hauteur: 0, vertical: 1 - 0.16 * Math.sin((u / ELAN) * Math.PI * 0.5) };
-  }
-  if (u < ATTERRISSAGE) {
-    const p = (u - ELAN) / (ATTERRISSAGE - ELAN);
+    sortie.vertical = 1 - 0.16 * Math.sin((u / ELAN) * Math.PI * 0.5);
+  } else if (u < ATTERRISSAGE) {
     // En l'air : étiré quand il va vite (départ et arrivée), rond au sommet.
+    const p = (u - ELAN) / (ATTERRISSAGE - ELAN);
     const vitesse = Math.abs(Math.cos(p * Math.PI));
-    const sortie = Math.min(1, p * 6); // sort doucement du tassement
-    return {
-      hauteur: Math.sin(p * Math.PI),
-      vertical: 0.84 + 0.16 * sortie + 0.16 * vitesse * sortie,
-    };
+    const sortieElan = Math.min(1, p * 6); // sort doucement du tassement
+    sortie.hauteur = Math.sin(p * Math.PI);
+    sortie.vertical = 0.84 + 0.16 * sortieElan + 0.16 * vitesse * sortieElan;
+  } else {
+    // Atterrissage : écrasé, puis petit rebond amorti ; l'étirement de la chute se relâche.
+    const q = (u - ATTERRISSAGE) / (FIN_SAUT - ATTERRISSAGE);
+    const etire = 0.16 * Math.max(0, 1 - q * 5);
+    sortie.vertical = 1 + etire - 0.2 * Math.sin(q * Math.PI * 1.5) * (1 - q);
   }
-  // Atterrissage : écrasé, puis petit rebond amorti.
-  const q = (u - ATTERRISSAGE) / (FIN_SAUT - ATTERRISSAGE);
-  const etire = 0.16 * Math.max(0, 1 - q * 5); // l'étirement de la chute se relâche
-  return { hauteur: 0, vertical: 1 + etire - 0.2 * Math.sin(q * Math.PI * 1.5) * (1 - q) };
+  return sortie;
 }
 
-/** Échelle (x, y, z) qui garde le volume pour un étirement vertical donné. */
-export function echelleVolume(vertical: number): [number, number, number] {
-  const h = 1 / Math.sqrt(Math.max(vertical, 0.05));
-  return [h, vertical, h];
+/** Échelle horizontale (x et z) qui garde le volume pour un étirement vertical donné. */
+export function echelleVolume(vertical: number): number {
+  return 1 / Math.sqrt(Math.max(vertical, 0.05));
 }

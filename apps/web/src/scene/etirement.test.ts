@@ -27,7 +27,7 @@ describe('squash & stretch', () => {
   });
 
   it('garde le volume', () => {
-    const [x, y, z] = echelleVolume(0.8);
-    expect(x * y * z).toBeCloseTo(1, 6);
+    const h = echelleVolume(0.8);
+    expect(h * 0.8 * h).toBeCloseTo(1, 6);
   });
 });

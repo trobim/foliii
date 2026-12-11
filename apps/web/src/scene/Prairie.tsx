@@ -220,7 +220,8 @@ function Soleil({ palette }: { palette: Palette }) {
   }, [q.ombre]);
   return (
     <>
-      <SoftShadows size={q.rayonOmbre * 4} samples={q.echantillonsOmbre} focus={0.4} />
+      {/* Réglages fixes : les changer recompilerait tous les shaders (à-coup visible). */}
+      <SoftShadows size={24} samples={10} focus={0.4} />
       <directionalLight
         ref={lumiere}
         position={[-4, 10, 6]}
@@ -235,7 +236,6 @@ function Soleil({ palette }: { palette: Palette }) {
         shadow-camera-far={30}
         shadow-bias={-0.0005}
         shadow-normalBias={0.02}
-        shadow-radius={q.rayonOmbre}
         shadow-intensity={0.6}
       />
     </>

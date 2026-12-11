@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import {
   QUALITES,
@@ -27,7 +27,6 @@ function lireAppareil(): Appareil {
   return {
     tactile,
     petitCote: Math.min(screen.width, screen.height),
-    coeurs: navigator.hardwareConcurrency || 0,
   };
 }
 
@@ -39,7 +38,7 @@ function niveauImpose(): NiveauQualite | null {
 
 /**
  * Choisit la qualité du rendu d'après l'appareil, puis la baisse d'un cran si le jeu passe sous
- * 50 images/s (et la remonte s'il a de la marge, sans dépasser le plafond de l'appareil).
+ * 40 images/s sur un écran à 60 Hz (seuils de PerformanceMonitor ; et la remonte s'il a de la marge, sans dépasser le plafond de l'appareil).
  * Le niveau en cours est affiché sur `<html data-qualite>` pour les tests et les mesures.
  */
 export function GestionQualite({ children }: { children: ReactNode }) {
@@ -47,13 +46,18 @@ export function GestionQualite({ children }: { children: ReactNode }) {
   const impose = useMemo(() => niveauImpose(), []);
   const plafond = plafondQualite(appareil);
   const [niveau, setNiveau] = useState<NiveauQualite>(() => impose ?? qualiteDeDepart(appareil));
-  const setDpr = useThree((s) => s.setDpr);
   const reglages = QUALITES[niveau];
 
   useEffect(() => {
-    setDpr(Math.min(window.devicePixelRatio || 1, reglages.dpr));
     document.documentElement.dataset['qualite'] = niveau;
-  }, [setDpr, reglages.dpr, niveau]);
+  }, [niveau]);
+
+  // Le <Canvas> remet sa densité de pixels par défaut à chaque rendu de l'interface : on
+  // réapplique la nôtre dès qu'elle s'en écarte (une comparaison par image, rien d'autre).
+  useFrame(({ viewport, setDpr }) => {
+    const voulue = Math.min(window.devicePixelRatio || 1, reglages.dpr);
+    if (Math.abs(viewport.dpr - voulue) > 0.01) setDpr(voulue);
+  });
 
   return (
     <PerformanceMonitor

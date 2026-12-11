@@ -16,10 +16,6 @@ export interface ReglagesQualite {
   occlusionDemi: boolean;
   /** Taille de la carte d'ombre (côté, en pixels). */
   ombre: number;
-  /** Flou des bords d'ombre (rayon PCF). */
-  rayonOmbre: number;
-  /** Échantillons de flou des ombres. */
-  echantillonsOmbre: number;
 }
 
 export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
@@ -29,8 +25,6 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     occlusion: 12,
     occlusionDemi: false,
     ombre: 2048,
-    rayonOmbre: 7,
-    echantillonsOmbre: 16,
   },
   moyenne: {
     dpr: 1.5,
@@ -38,8 +32,6 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     occlusion: 8,
     occlusionDemi: true,
     ombre: 1024,
-    rayonOmbre: 5,
-    echantillonsOmbre: 10,
   },
   basse: {
     dpr: 1,
@@ -47,8 +39,6 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     occlusion: 0,
     occlusionDemi: true,
     ombre: 1024,
-    rayonOmbre: 4,
-    echantillonsOmbre: 8,
   },
 };
 
@@ -68,18 +58,14 @@ export interface Appareil {
   tactile: boolean;
   /** Plus petit côté de l'écran en px CSS. */
   petitCote: number;
-  /** Cœurs du processeur (navigator.hardwareConcurrency), 0 si inconnu. */
-  coeurs: number;
 }
 
 /**
- * Niveau de départ : un ordinateur démarre en haute qualité, une tablette ou un téléphone
- * récent en qualité moyenne, un petit appareil à peu de cœurs en basse qualité.
+ * Niveau de départ : un ordinateur démarre en haute qualité, une tablette ou un téléphone en
+ * qualité moyenne (le réglage automatique descend ensuite en basse s'il le faut).
  */
 export function qualiteDeDepart(a: Appareil): NiveauQualite {
-  if (!a.tactile) return 'haute';
-  if (a.coeurs > 0 && a.coeurs <= 4) return 'basse';
-  return 'moyenne';
+  return a.tactile ? 'moyenne' : 'haute';
 }
 
 /** Niveau le plus haut permis sur l'appareil (un téléphone ne monte jamais en haute). */
