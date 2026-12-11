@@ -20,15 +20,30 @@ function lisse(a: number, b: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Nouvelle couleur (0-1) d'un pixel de la texture de référence. */
-export function recolorerPixel(r: number, g: number, b: number, pelage: Rvb, taches: Rvb): Rvb {
+/**
+ * Nouvelle couleur (0-1) d'un pixel de la texture de référence. `flou` = luminance moyenne
+ * autour du pixel : elle choisit la zone (pelage ou taches), et l'écart du pixel à cette
+ * moyenne donne le grain du duvet. Sans flou, pas de grain (couleur unie).
+ */
+export function recolorerPixel(
+  r: number,
+  g: number,
+  b: number,
+  pelage: Rvb,
+  taches: Rvb,
+  flou?: number,
+): Rvb {
   const l = 0.299 * r + 0.587 * g + 0.114 * b;
   const rose = r > b + 0.06 && r > g + 0.04;
   if (rose || l < 0.2) return [r, g, b];
+  const moyenne = flou ?? l;
   // t = 1 dans le blanc, 0 dans le gris-bleu, fondu doux à la frontière.
-  const t = lisse(0.55, 0.72, l);
-  const ref = REF.gris + (REF.blanc - REF.gris) * t;
-  const relief = l / ref; // le grain du duvet, autour de 1
+  const t = lisse(0.55, 0.72, moyenne);
+  // Grain du duvet autour de 1 ; la frontière blanc/gris, elle, ne fait plus de liseré clair.
+  // Les petits écarts (grain du poil) sont gardés ; les grands (bord d'une zone) sont effacés.
+  const ecart = l - moyenne;
+  const grain = ecart * Math.exp(-((ecart / ECART_GRAIN) ** 2));
+  const relief = 1 + grain / Math.max(moyenne, 0.05);
   const c = (k: 0 | 1 | 2) =>
     Math.min(1, Math.max(0, ((taches[k] ?? 0) * (1 - t) + (pelage[k] ?? 0) * t) * relief));
   return [c(0), c(1), c(2)];
@@ -83,6 +98,60 @@ export function refletsDesYeux(
   return garder;
 }
 
+/** Écart de luminance typique du grain du duvet ; au-delà, c'est un bord de zone. */
+const ECART_GRAIN = 0.07;
+
+/** Rayon (px) de la moyenne locale qui sépare le grain du duvet des grandes zones de couleur. */
+const RAYON_FLOU = 5;
+
+/**
+ * Luminance moyenne (0-1) du duvet autour de chaque pixel, sur un carré de rayon `rayon`
+ * (images intégrales). Les yeux et les roses n'entrent pas dans la moyenne.
+ */
+export function luminanceFloue(
+  px: Uint8ClampedArray,
+  largeur: number,
+  hauteur: number,
+  rayon = RAYON_FLOU,
+): Float32Array {
+  const W = largeur + 1;
+  const integrale = new Float64Array(W * (hauteur + 1));
+  const poids = new Float64Array(W * (hauteur + 1));
+  const lum = new Float32Array(largeur * hauteur);
+  for (let y = 0; y < hauteur; y++) {
+    let ligne = 0;
+    let lignePoids = 0;
+    for (let x = 0; x < largeur; x++) {
+      const i = (y * largeur + x) * 4;
+      const r = px[i] ?? 0;
+      const g = px[i + 1] ?? 0;
+      const b = px[i + 2] ?? 0;
+      const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      lum[y * largeur + x] = l;
+      const duvet = l >= 0.2 && !(r > b + 15 && r > g + 10) ? 1 : 0;
+      ligne += l * duvet;
+      lignePoids += duvet;
+      integrale[(y + 1) * W + x + 1] = (integrale[y * W + x + 1] ?? 0) + ligne;
+      poids[(y + 1) * W + x + 1] = (poids[y * W + x + 1] ?? 0) + lignePoids;
+    }
+  }
+  const boite = (t: Float64Array, x0: number, y0: number, x1: number, y1: number) =>
+    (t[y1 * W + x1] ?? 0) - (t[y0 * W + x1] ?? 0) - (t[y1 * W + x0] ?? 0) + (t[y0 * W + x0] ?? 0);
+  const sortie = new Float32Array(largeur * hauteur);
+  for (let y = 0; y < hauteur; y++) {
+    const y0 = Math.max(0, y - rayon);
+    const y1 = Math.min(hauteur, y + rayon + 1);
+    for (let x = 0; x < largeur; x++) {
+      const x0 = Math.max(0, x - rayon);
+      const x1 = Math.min(largeur, x + rayon + 1);
+      const n = boite(poids, x0, y0, x1, y1);
+      sortie[y * largeur + x] =
+        n > 0 ? boite(integrale, x0, y0, x1, y1) / n : (lum[y * largeur + x] ?? 0);
+    }
+  }
+  return sortie;
+}
+
 /** Recolore en place des pixels RVBA (Uint8ClampedArray d'un canvas). */
 export function recolorerPixels(
   px: Uint8ClampedArray,
@@ -94,6 +163,7 @@ export function recolorerPixels(
   const p = hexVersRvb(pelage);
   const t = hexVersRvb(taches);
   const garder = refletsDesYeux(px, largeur, hauteur);
+  const flou = luminanceFloue(px, largeur, hauteur);
   for (let i = 0; i < px.length; i += 4) {
     // L'alpha sert de masque pour les taches ajoutées (variation.ts) : 255 = duvet, 250 = à garder.
     px[i + 3] = ALPHA_GARDE;
@@ -107,6 +177,7 @@ export function recolorerPixels(
       (px[i + 2] ?? 0) / 255,
       p,
       t,
+      flou[i / 4],
     );
     px[i] = Math.round(r * 255);
     px[i + 1] = Math.round(g * 255);

@@ -175,10 +175,14 @@ function ajouterTaches(
           float duvet = step(0.99, sampledDiffuseColor.a);
           vec3 p = vPosModele * uFrequence + uDecalage;
           float b = 0.65 * bruit(p) + 0.35 * bruit(p * 2.3 + 7.1);
-          float w = smoothstep(uSeuil, uSeuil + 0.05, b) * duvet;
           vec3 t = sampledDiffuseColor.rgb;
-          float ref = distance(t, uPelage) < distance(t, uTaches) ? lum(uPelage) : lum(uTaches);
-          float relief = clamp(lum(t) / max(ref, 0.02), 0.6, 1.4);
+          // Les taches en plus couvrent tout le duvet (pelage et taches d'origine) et gardent le
+          // grain du poil : la référence de luminance varie en continu (pas de liseré).
+          float w = smoothstep(uSeuil, uSeuil + 0.05, b) * duvet;
+          // Grain du poil dessiné par un bruit 3D très fin (et non lu dans la texture, dont les
+          // bords de zones et les coutures feraient des liserés).
+          vec3 pg = vPosModele * 80.0;
+          float relief = 1.0 + 0.3 * (0.6 * bruit(pg) + 0.4 * bruit(pg * 2.7) - 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, uCouleurMotif * relief, w);
           // Les yeux gardent leurs couleurs d'origine (pupille noire, reflet blanc).
           vec3 q = vec3(abs(vPosModele.x), vPosModele.yz);

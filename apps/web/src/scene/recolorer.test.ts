@@ -25,8 +25,8 @@ describe('recoloration du pelage', () => {
   });
 
   it('garde le grain du duvet : un blanc plus sombre donne un orange plus sombre', () => {
-    const clair = recolorerPixel(0.95, 0.95, 0.95, ORANGE, CREME);
-    const sombre = recolorerPixel(0.8, 0.8, 0.8, ORANGE, CREME);
+    const clair = recolorerPixel(0.95, 0.95, 0.95, ORANGE, CREME, 0.9);
+    const sombre = recolorerPixel(0.8, 0.8, 0.8, ORANGE, CREME, 0.9);
     expect(sombre[0]).toBeLessThan(clair[0]);
   });
 
@@ -55,5 +55,14 @@ describe('recoloration du pelage', () => {
     recolorerPixels(px, '#2e211b', '#c8662a', l, l);
     expect(px[(2 * l + 2) * 4]).toBe(230);
     expect(px[0]).toBeLessThan(80);
+  });
+
+  it('pas de liseré clair à la frontière blanc / gris-bleu', () => {
+    // Pixel de transition (luminance 0,5) au milieu d'une zone grise (moyenne 0,45) :
+    // (luminance 0,75 dans une zone de moyenne 0,45) : il prend la couleur des taches, sans liseré.
+    const [r] = recolorerPixel(0.75, 0.75, 0.75, ORANGE, CREME, 0.45);
+    expect(r).toBeCloseTo(CREME[0], 1);
+    const [r2] = recolorerPixel(0.5, 0.5, 0.5, ORANGE, CREME, 0.5);
+    expect(r2).toBeCloseTo(CREME[0], 2);
   });
 });
