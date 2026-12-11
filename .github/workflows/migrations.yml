@@ -20,7 +20,7 @@ jobs:
         with: { version: latest }
       - name: Appliquer les migrations
         if: env.DB_URL != ''
-        run: supabase db push --db-url "$DB_URL" --include-all
+        run: supabase db push --db-url "$DB_URL" --include-all --yes
       - name: Secret manquant
         if: env.DB_URL == ''
         run: echo "::warning::Le secret SUPABASE_DB_URL_PROD ou _TEST manque, migrations ignorées."
