@@ -73,7 +73,7 @@ export function zoomPrairie(largeur: number, hauteur: number, part = 0.72): numb
 }
 
 /** Sol invisible, plus grand que l'écran : un appui hors des cochons d'Inde le touche. */
-const TAILLE_SOL_APPUI = 80;
+const TAILLE_SOL_APPUI = 200;
 
 /**
  * La Prairie (à poser dans un `<Canvas orthographic shadows>`, caméra en [10, 10, 10] et zoom

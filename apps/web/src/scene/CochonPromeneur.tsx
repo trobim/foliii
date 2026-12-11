@@ -64,7 +64,7 @@ const TAILLE_EMOJI = 0.75;
 // Au plus ECART / 2 : la zone d'un cochon ne doit pas couvrir celui qui est derrière.
 const RAYON_APPUI = 0.8;
 /** Au-delà de ce déplacement (px) entre l'appui et le relâché, c'est un glissé : on tourne. */
-export const SEUIL_GLISSE = 6;
+export const SEUIL_GLISSE = 10;
 /** Seuil de changement (px) pour signaler une nouvelle position à l'écran. */
 const SEUIL_POSITION = 0.5;
 /** Vitesse à laquelle le cochon d'Inde immobile se tourne vers la caméra. */

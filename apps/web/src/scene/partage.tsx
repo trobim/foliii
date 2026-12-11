@@ -44,8 +44,7 @@ export function mat(couleur: string): MeshStandardMaterial {
  * le mesh reste `visible`, mais ne dessine rien et n'écrit pas dans la profondeur.
  */
 export const MAT_INVISIBLE = new MeshBasicMaterial({
-  transparent: true,
-  opacity: 0,
+  colorWrite: false,
   depthWrite: false,
 });
 
