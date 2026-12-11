@@ -111,15 +111,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const refMenu = useRef<HTMLDivElement>(null);
   const position = useRef<PositionEcran | null>(null);
   const surPosition = useCallback((id: string, p: PositionEcran) => {
-    position.current = p;
-    placerMenu(refMenu.current, p);
+    // Cochon sorti de l'écran (caméra tournée) : le menu se recentre au lieu de coller au bord.
+    position.current = p.visible ? p : null;
+    placerMenu(refMenu.current, position.current);
   }, []);
   const poserMenu = useCallback((el: HTMLDivElement | null) => {
     refMenu.current = el;
     placerMenu(el, position.current);
   }, []);
 
-  const fermerMenu = useCallback(() => setSelectionId(null), []);
+  /** Appui sur le sol ou hors de tout : ferme le menu du cochon, le « + » et les réglages. */
+  const fermerMenu = useCallback(() => {
+    setSelectionId(null);
+    setPlusOuvert(false);
+    setReglagesOuverts(false);
+  }, []);
 
   const cochons = ferme.cochons;
   /** Appui sur un cochon d'Inde (scène) → son menu ; appui sur le sol (`null`) → fermer. */
@@ -127,7 +133,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     (id: string | null) => {
       position.current = null;
       if (id === null) {
-        setSelectionId(null);
+        fermerMenu();
         return;
       }
       if (cochons.some((c) => c.id === id)) {
@@ -136,7 +142,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setReglagesOuverts(false);
       }
     },
-    [cochons],
+    [cochons, fermerMenu],
   );
 
   /** Choix au clavier : un appui ouvre le menu de ce cochon d'Inde, un second le referme. */

@@ -32,6 +32,7 @@ export function Piquou({ texte, ouverte, onBasculer, onFermer }: Props) {
       <div
         id={ID_BULLE}
         className={ouverte ? 'bulle' : 'bulle masque'}
+        data-evite-menu={ouverte ? '' : undefined}
         role="status"
         aria-label={TI.cactus}
         onClick={onFermer}
