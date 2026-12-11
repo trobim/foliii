@@ -50,7 +50,8 @@
  */
 
 import { writeFileSync, readFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
-import { resolve, join, basename, dirname, fileURLToPath } from 'node:path';
+import { resolve, join, basename, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 
 // ---------------------------------------------------------------------------

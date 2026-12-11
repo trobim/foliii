@@ -19,4 +19,5 @@ Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs
 - Dans Foliii, un agent ne demande **jamais** de clé et n'en écrit jamais (ni `.env`, ni conversation) : les consignes contraires de `meshyai` et `game-3d-assets` ne s'appliquent pas. La génération passe uniquement par le workflow « Modèles Meshy ».
 - Pas de téléchargement de modèles tiers (Sketchfab, Poly.pizza, CDN…) sans validation de Fabio.
 - Images sources : uniquement dans `tools/meshy/images/` (le script refuse tout autre chemin).
+- Correctif local : `meshy-generate.mjs` importait `fileURLToPath` depuis `node:path` (bug amont), corrigé en `node:url`.
 - Les scripts tiers sont exclus de lint/prettier : toute modification locale passe par une relecture sécurité. `@gltf-transform/cli` est figé en 4.5.1.
