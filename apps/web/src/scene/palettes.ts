@@ -54,6 +54,8 @@ export interface Palette {
   selection: string;
   /** Fond de la petite bulle du visage d'humeur. */
   bulle: string;
+  /** Barre de santé au-dessus de chaque cochon d'Inde : vert, jaune, orange (jamais rouge). */
+  sante: { fond: string; bien: string; moyen: string; faible: string };
   salete: { crotte: string; brin: string };
 }
 
@@ -112,6 +114,7 @@ const PRAIRIE: Palette = {
   },
   selection: '#ffde3b',
   bulle: '#ffffffe6',
+  sante: { fond: '#2b2140b8', bien: '#5ee04a', moyen: '#ffd23f', faible: '#ff9a2e' },
   salete: { crotte: '#7a4a2a', brin: '#e8c45a' },
 };
 

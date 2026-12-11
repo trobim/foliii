@@ -10,6 +10,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   RingGeometry,
+  SpriteMaterial,
 } from 'three';
 
 /**
@@ -97,6 +98,34 @@ export function textureEmoji(emoji: string, fond?: string): CanvasTexture {
     textures.set(cle, t);
   }
   return t;
+}
+
+const pilules = new Map<string, SpriteMaterial>();
+
+/**
+ * Matériau de sprite en forme de pilule (rectangle aux bouts arrondis) d'une couleur de palette :
+ * fond et remplissage des barres de santé. Un seul par couleur, partagé par toute la scène.
+ * Dessiné par-dessus le décor (jamais caché derrière la cabane).
+ */
+export function matPilule(couleur: string): SpriteMaterial {
+  let m = pilules.get(couleur);
+  if (!m) {
+    const toile = document.createElement('canvas');
+    toile.width = 64;
+    toile.height = 16;
+    const ctx = toile.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = couleur;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 64, 16, 8);
+      ctx.fill();
+    }
+    const t = new CanvasTexture(toile);
+    t.colorSpace = SRGBColorSpace;
+    m = new SpriteMaterial({ map: t, depthTest: false, toneMapped: false });
+    pilules.set(couleur, m);
+  }
+  return m;
 }
 
 type V3 = readonly [number, number, number];

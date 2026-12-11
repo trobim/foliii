@@ -1,17 +1,21 @@
 import { HEROS } from '@foliii/content';
+import { BarreSante } from './BarreSante';
 import { Cactus } from './Cactus';
+import { HAUT_COCHON } from './CochonPromeneur';
 import { CochonLowPoly } from './CochonLowPoly';
 import { Bloc } from './partage';
 import { PALETTES } from './palettes';
 
 /** Rotation de trois quarts des cochons d'Inde (radians, vers la droite de l'écran). */
 const TROIS_QUARTS = 0.4;
+/** Santés d'exemple pour montrer les trois couleurs de la barre (vert, jaune, orange). */
+const SANTES = [90, 55, 25, 100] as const;
 
 /**
  * Galerie des modèles de la scène, immobiles et tournés vers la caméra isométrique :
  * sert à les regarder de près et à les capturer (Playwright) après chaque changement.
  * Les cochons d'Inde sont tournés de trois quarts pour montrer le visage et le pelage
- * (calotte de Popcorn, rosettes de Chocolat).
+ * (calotte de Popcorn, rosettes de Chocolat), chacun avec une barre de santé d'exemple.
  * Caméra conseillée : orthographique, position [10, 10, 10], zoom 110 sur 1024 × 768.
  */
 export function Galerie() {
@@ -42,6 +46,11 @@ export function Galerie() {
             rotation={[0, Math.PI / 4 + TROIS_QUARTS, 0]}
           >
             <CochonLowPoly heros={heros} palette={palette} />
+            <BarreSante
+              sante={SANTES[k % SANTES.length] ?? 100}
+              palette={palette}
+              tete={HAUT_COCHON}
+            />
           </group>
         );
       })}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { VISAGES } from '@foliii/content';
-import type { Group, Mesh, Sprite, SpriteMaterial } from 'three';
+import { Vector3, type Group, type Mesh, type Sprite, type SpriteMaterial } from 'three';
+import { BarreSante, PX, PX_CENTRE_VISAGE, unitesParPixel } from './BarreSante';
 import { CochonLowPoly } from './CochonLowPoly';
 import { GEO, MAT_INVISIBLE, mat, textureEmoji } from './partage';
 import type { Palette } from './palettes';
@@ -27,6 +28,17 @@ interface Props {
   onSelection: (id: string) => void;
   positions: RefObject<Positions>;
   mouvementReduit: boolean;
+  /** Menu ouvert sur ce cochon d'Inde : il s'arrête et se tourne vers la caméra. */
+  immobile: boolean;
+  /** Position à l'écran du haut de la tête (seulement quand `immobile`). */
+  onPositionEcran?: ((id: string, p: PositionEcran) => void) | undefined;
+}
+
+/** Position à l'écran, en pixels CSS relatifs au canvas. */
+export interface PositionEcran {
+  x: number;
+  y: number;
+  visible: boolean;
 }
 
 interface Etat {
@@ -45,14 +57,18 @@ const PAUSES_REDUITES = 3; // mouvement réduit : pauses trois fois plus longues
 const DUREE_SAUT = 0.6;
 const DUREE_EMOJI = 1.4;
 const DUREE_EMOJI_IMMOBILE = 1;
-/** Taille du visage d'humeur : au moins ~44 px CSS à l'écran, jamais moins de 0,8 unité. */
-const PIXELS_VISAGE = 46;
-const TAILLE_VISAGE_MIN = 0.8;
-const HAUT_COCHON = 0.92; // le visage flotte juste au-dessus de la tête (et des épis)
+export const HAUT_COCHON = 0.92; // la barre et le visage flottent juste au-dessus de la tête (et des épis)
+const TAILLE_VISAGE_DEPART = 0.8;
 const TAILLE_EMOJI = 0.75;
 /** Zone d'appui invisible : un cylindre qui couvre le cochon d'Inde et sa bulle. */
 // Au plus ECART / 2 : la zone d'un cochon ne doit pas couvrir celui qui est derrière.
 const RAYON_APPUI = 0.8;
+/** Au-delà de ce déplacement (px) entre l'appui et le relâché, c'est un glissé : on tourne. */
+export const SEUIL_GLISSE = 6;
+/** Seuil de changement (px) pour signaler une nouvelle position à l'écran. */
+const SEUIL_POSITION = 0.5;
+/** Vitesse à laquelle le cochon d'Inde immobile se tourne vers la caméra. */
+const VITESSE_VERS_CAMERA = 6;
 
 function auHasard(min: number, max: number) {
   return min + Math.random() * (max - min);
@@ -99,8 +115,10 @@ export function CochonPromeneur({
   onSelection,
   positions,
   mouvementReduit,
+  immobile,
+  onPositionEcran,
 }: Props) {
-  const { heros, humeur, animation } = cochon;
+  const { heros, humeur, animation, sante } = cochon;
   const [departX, departZ] = depart;
 
   const racine = useRef<Group>(null);
@@ -108,6 +126,9 @@ export function CochonPromeneur({
   const anneau = useRef<Mesh>(null);
   const appuiZone = useRef<Mesh>(null);
   const visage = useRef<Sprite>(null);
+  const bulles = useRef<Group>(null);
+  const point = useRef(new Vector3());
+  const derniere = useRef({ x: Number.NaN, y: Number.NaN, visible: false });
   const envol = useRef<Group>(null);
   const envolMat = useRef<SpriteMaterial>(null);
   const etat = useRef<Etat | null>(null);
@@ -142,7 +163,12 @@ export function CochonPromeneur({
     [],
   );
 
-  useFrame(({ clock, camera }, delta) => {
+  // Devient immobile : la position à l'écran sera signalée à nouveau.
+  useEffect(() => {
+    if (immobile) derniere.current.x = Number.NaN;
+  }, [immobile]);
+
+  useFrame(({ clock, camera, size }, delta) => {
     const t = clock.elapsedTime;
     const dt = Math.min(delta, 0.1);
     const carte = positions.current;
@@ -165,7 +191,15 @@ export function CochonPromeneur({
       e.marche = false;
     }
 
-    if (!e.marche) {
+    if (immobile) {
+      // Menu ouvert : il s'arrête et regarde la caméra (dans l'axe de la vue).
+      e.marche = false;
+      e.attente = Math.max(e.attente, 0.8);
+      camera.getWorldDirection(point.current);
+      const visee = Math.atan2(-point.current.x, -point.current.z);
+      const ecart = Math.atan2(Math.sin(visee - e.angle), Math.cos(visee - e.angle));
+      e.angle += mouvementReduit ? ecart : ecart * Math.min(1, dt * VITESSE_VERS_CAMERA);
+    } else if (!e.marche) {
       e.attente -= dt;
       if (e.attente <= 0) {
         // Choisit un nouveau coin de l'enclos, loin des copains.
@@ -232,13 +266,15 @@ export function CochonPromeneur({
       anneau.current.scale.setScalar(mouvementReduit ? 1 : 1 + Math.sin(t * 4) * 0.06);
     }
 
-    // Visage d'humeur : assez gros à l'écran quel que soit le zoom, et il suit le saut.
-    const taille = Math.max(TAILLE_VISAGE_MIN, PIXELS_VISAGE / Math.max(camera.zoom, 1));
-    const hautVisage = HAUT_COCHON + taille / 2;
+    // Barre de santé et visage d'humeur : taille constante à l'écran, ils suivent le saut.
+    const k = unitesParPixel(camera.zoom);
+    const taille = PX.visage * k;
+    const hautVisage = HAUT_COCHON + (sante === undefined ? PX.visage / 2 : PX_CENTRE_VISAGE) * k;
     if (visage.current) {
       visage.current.scale.set(taille, taille, 1);
       visage.current.position.y = hautVisage + saut + dandine;
     }
+    if (bulles.current) bulles.current.position.y = saut + dandine;
     // Zone d'appui : du sol jusqu'en haut de la bulle.
     const hautZone = hautVisage + taille / 2;
     if (appuiZone.current) {
@@ -263,10 +299,33 @@ export function CochonPromeneur({
       }
       if (envolMat.current) envolMat.current.opacity = v < 1 ? 1 - v * v : 0;
     }
+
+    // Position à l'écran du haut de la tête (pour poser le menu autour), sans allocation.
+    if (immobile && onPositionEcran) {
+      const v = point.current.set(e.x, HAUT_COCHON, e.z).project(camera);
+      const x = ((v.x + 1) / 2) * size.width;
+      const y = ((1 - v.y) / 2) * size.height;
+      const visible =
+        v.z >= -1 && v.z <= 1 && x >= 0 && x <= size.width && y >= 0 && y <= size.height;
+      const d = derniere.current;
+      if (
+        Number.isNaN(d.x) ||
+        visible !== d.visible ||
+        Math.abs(x - d.x) > SEUIL_POSITION ||
+        Math.abs(y - d.y) > SEUIL_POSITION
+      ) {
+        d.x = x;
+        d.y = y;
+        d.visible = visible;
+        onPositionEcran(id, { x, y, visible });
+      }
+    }
   });
 
   const appui = (ev: ThreeEvent<MouseEvent>) => {
     ev.stopPropagation();
+    // Un glissé (rotation de la caméra) ne choisit rien.
+    if (ev.delta > SEUIL_GLISSE) return;
     onSelection(heros.id);
   };
 
@@ -298,11 +357,17 @@ export function CochonPromeneur({
       <group ref={modele}>
         <CochonLowPoly heros={heros} palette={palette} />
       </group>
+      {/* Barre de santé juste au-dessus de la tête (cachée si la santé n'est pas donnée) */}
+      {sante !== undefined && (
+        <group ref={bulles}>
+          <BarreSante sante={sante} palette={palette} tete={HAUT_COCHON} />
+        </group>
+      )}
       {/* Visage d'humeur : un sprite toujours tourné vers la caméra, jamais caché */}
       <sprite
         ref={visage}
-        position={[0, HAUT_COCHON + TAILLE_VISAGE_MIN / 2, 0]}
-        scale={[TAILLE_VISAGE_MIN, TAILLE_VISAGE_MIN, 1]}
+        position={[0, HAUT_COCHON + TAILLE_VISAGE_DEPART / 2, 0]}
+        scale={[TAILLE_VISAGE_DEPART, TAILLE_VISAGE_DEPART, 1]}
         renderOrder={10}
       >
         <spriteMaterial
