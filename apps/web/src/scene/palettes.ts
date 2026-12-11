@@ -1,0 +1,120 @@
+/**
+ * Palettes de couleurs par monde. Aucun composant de la scène n'écrit de couleur en dur :
+ * tout vient d'ici (sauf le pelage des héros, qui vient de @foliii/content).
+ * Couleurs vives et saturées, rien de sombre ni d'effrayant.
+ */
+
+export interface Palette {
+  lumiere: { ciel: string; sol: string; soleil: string };
+  sol: { herbe: readonly string[]; chemin: readonly string[]; terre: string; terreFoncee: string };
+  deco: { fleurs: readonly string[]; touffe: string };
+  cabane: {
+    murs: string;
+    planches: string;
+    toit: string;
+    toitBord: string;
+    porte: string;
+    vitre: string;
+    cadre: string;
+  };
+  cloture: { poteau: string; latte: string };
+  repas: {
+    foin: string;
+    foinClair: string;
+    gamelle: string;
+    gamelleBord: string;
+    carotte: string;
+    salade: string;
+    granule: string;
+    bouteille: string;
+    eau: string;
+    bouchon: string;
+    tetine: string;
+  };
+  cactus: {
+    corps: string;
+    corpsClair: string;
+    pot: string;
+    potBord: string;
+    yeux: string;
+    reflet: string;
+    joues: string;
+    bouche: string;
+    petale: string;
+    coeurFleur: string;
+  };
+  cochon: {
+    yeux: string;
+    reflet: string;
+    nez: string;
+    joues: string;
+    pattes: string;
+    oreillesInterieur: string;
+  };
+  selection: string;
+  /** Fond de la petite bulle du visage d'humeur. */
+  bulle: string;
+  salete: { crotte: string; brin: string };
+}
+
+/** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
+const PRAIRIE: Palette = {
+  lumiere: { ciel: '#dff3ff', sol: '#7fbf4a', soleil: '#fff6e0' },
+  sol: {
+    herbe: ['#7fd34e', '#74c845', '#8bdc58', '#6fc243'],
+    chemin: ['#f3cf8a', '#ebc27a'],
+    terre: '#a8673a',
+    terreFoncee: '#8b5530',
+  },
+  deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#5fb83a' },
+  cabane: {
+    murs: '#e0a15e',
+    planches: '#c98446',
+    toit: '#ff5d5d',
+    toitBord: '#e04848',
+    porte: '#9c5b2e',
+    vitre: '#9fe3ff',
+    cadre: '#fff4e0',
+  },
+  cloture: { poteau: '#fff1d6', latte: '#ffe0a8' },
+  repas: {
+    foin: '#f7d154',
+    foinClair: '#ffe68a',
+    gamelle: '#4aa8ff',
+    gamelleBord: '#2f8ae6',
+    carotte: '#ff8a1f',
+    salade: '#5ed65e',
+    granule: '#c98a4b',
+    bouteille: '#bfe9ff',
+    eau: '#47b8ff',
+    bouchon: '#ff6fa8',
+    tetine: '#d6dde6',
+  },
+  cactus: {
+    corps: '#3fc46a',
+    corpsClair: '#5ad882',
+    pot: '#ff8f5a',
+    potBord: '#ffb27a',
+    yeux: '#2b2140',
+    reflet: '#ffffff',
+    joues: '#ff9fc4',
+    bouche: '#2b2140',
+    petale: '#ff74b4',
+    coeurFleur: '#ffe14d',
+  },
+  cochon: {
+    yeux: '#2b2140',
+    reflet: '#ffffff',
+    nez: '#ff8fae',
+    joues: '#ffb3c8',
+    pattes: '#ffc2a8',
+    oreillesInterieur: '#ffb3b3',
+  },
+  selection: '#ffde3b',
+  bulle: '#ffffffe6',
+  salete: { crotte: '#7a4a2a', brin: '#e8c45a' },
+};
+
+export const PALETTES = { prairie: PRAIRIE } as const satisfies Record<string, Palette>;
+
+export type MondeScene = keyof typeof PALETTES;
