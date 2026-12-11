@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { HEROS, NOURRITURES, SOINS, TEXTES, VISAGES, type Nourriture } from '@foliii/content';
+import {
+  CHAMPIGNONS,
+  HEROS,
+  NOURRITURES,
+  SOINS,
+  TEXTES,
+  VISAGES,
+  type Nourriture,
+} from '@foliii/content';
 import {
   conseilDuCactus,
+  type ConseilCactus,
   humeur,
   remplirTexte,
   salutation,
@@ -12,7 +21,8 @@ import {
 import { Prairie, type CochonEnScene } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
 import { Jauge } from './Jauge';
-import { LIBELLES, nomJauge } from './libelles';
+import { LIBELLES, nomJauge, texteStock } from './libelles';
+import { useMouvementReduit } from './mouvementReduit';
 import type { Stockage } from './sauvegarde';
 import { useFerme } from './useFerme';
 
@@ -22,6 +32,79 @@ const DUREE_REACTION_MS = 3500;
 const DUREE_SALUTATION_MS = 10_000;
 
 type Animations = Record<string, { emoji: string; n: number }>;
+
+/** Bouton d'action qui répond au conseil de Piquou (aucun quand tout va bien). */
+type BoutonConseillable = 'foin' | 'eau' | 'nettoyer' | 'calin';
+const BOUTON_DU_CONSEIL: Record<ConseilCactus['cle'], BoutonConseillable | null> = {
+  faim: 'foin',
+  soif: 'eau',
+  sale: 'nettoyer',
+  triste: 'calin',
+  toutVaBien: null,
+};
+
+const ID_STOCK_CHAMPIS = 'stock-champis';
+
+/** Petite étoile qui signale l'action conseillée (en plus du contour et de l'animation). */
+function Etoile() {
+  return (
+    <span className="etoile" aria-hidden="true">
+      {LIBELLES.emojis.conseil}
+    </span>
+  );
+}
+
+interface BoutonActionProps {
+  classe: string;
+  emoji: string;
+  texte: string;
+  conseille: boolean;
+  onClick: () => void;
+  nomAccessible?: string;
+  decritPar?: string;
+  children?: ReactNode;
+}
+
+function BoutonAction({
+  classe,
+  emoji,
+  texte,
+  conseille,
+  onClick,
+  nomAccessible,
+  decritPar,
+  children,
+}: BoutonActionProps) {
+  return (
+    <button
+      type="button"
+      className={`bouton action ${classe}${conseille ? ' conseille' : ''}`}
+      aria-label={nomAccessible}
+      aria-describedby={decritPar}
+      onClick={onClick}
+    >
+      {conseille && <Etoile />}
+      <span className="action-emoji" aria-hidden="true">
+        {emoji}
+      </span>
+      <span className="action-texte">{texte}</span>
+      {children}
+    </button>
+  );
+}
+
+/** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
+function StockChampis({ n }: { n: number }) {
+  return (
+    <span className="badge-stock" aria-hidden="true">
+      {Array.from({ length: CHAMPIGNONS.stockMax }, (_, i) => (
+        <span key={i} className={i < n ? 'champi plein' : 'champi vide'}>
+          {i < n ? LIBELLES.emojis.champiPlein : ''}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 function texteDuCactus(ferme: Ferme, salue: boolean): string {
   if (salue) return TEXTES.cactus[salutation(ferme)];
@@ -64,6 +147,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [animations, setAnimations] = useState<Animations>({});
   const [refHaut, haut] = useHauteur<HTMLElement>();
   const [refBas, bas] = useHauteur<HTMLElement>();
+  const mouvementReduit = useMouvementReduit();
 
   useEffect(() => {
     const id = window.setTimeout(() => setSalue(false), DUREE_SALUTATION_MS);
@@ -104,6 +188,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     });
   }
 
+  // Une seule action mise en avant : choisir le bon cochon d'Inde d'abord, puis le bon soin.
+  const conseil = conseilDuCactus(ferme);
+  const cochonConseille =
+    conseil.cochonId && conseil.cochonId !== cochon.id ? conseil.cochonId : null;
+  const boutonConseille = cochonConseille ? null : BOUTON_DU_CONSEIL[conseil.cle];
+
   const nourrir = (x: Nourriture) =>
     lancer({ type: 'nourrir', cochonId: cochon.id, nourriture: x.id }, x.emoji);
 
@@ -128,12 +218,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           sale={ferme.proprete < SOINS.seuilSale}
           selectionId={cochon.id}
           onSelection={choisir}
+          mouvementReduit={mouvementReduit}
         />
       </Canvas>
 
       <header className="haut" ref={refHaut}>
         <h1 className="titre">{LIBELLES.titre}</h1>
-        <div className="bulle" role="status" aria-label="Le cactus">
+        <div className="bulle" role="status" aria-label={LIBELLES.cactus}>
           <span className="bulle-avatar" aria-hidden="true">
             {LIBELLES.emojis.cactus}
           </span>
@@ -149,7 +240,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           <p
             className={reaction ? 'reaction visible' : 'reaction'}
             role="status"
-            aria-label="Réaction"
+            aria-label={LIBELLES.reaction}
           >
             {reaction?.texte}
           </p>
@@ -157,26 +248,39 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
         <div className="fiche">
           <div className="choix" role="group" aria-label={LIBELLES.choixCochon}>
-            {ferme.cochons.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className="bouton choix-cochon"
-                aria-pressed={c.id === cochon.id}
-                onClick={() => choisir(c.id)}
-              >
-                <span className="visage" aria-hidden="true">
-                  {VISAGES[humeur(c, ferme)]}
-                </span>
-                {c.nom}
-              </button>
-            ))}
+            {ferme.cochons.map((c) => {
+              const choisi = c.id === cochon.id;
+              const conseille = c.id === cochonConseille;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`bouton choix-cochon${conseille ? ' conseille' : ''}`}
+                  aria-pressed={choisi}
+                  onClick={() => choisir(c.id)}
+                >
+                  {conseille && <Etoile />}
+                  <span className="visage" aria-hidden="true">
+                    {VISAGES[humeur(c, ferme)]}
+                  </span>
+                  {c.nom}
+                  {choisi && (
+                    <span className="coche" aria-hidden="true">
+                      {LIBELLES.emojis.choisi}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           <div className="jauges">
+            <p className="jauges-titre">
+              <span aria-hidden="true">{VISAGES[humeur(cochon, ferme)]}</span> {cochon.nom}
+            </p>
             <Jauge
               nom={nomJauge(LIBELLES.jauges.satiete, cochon.nom)}
-              titre={LIBELLES.jauges.satiete}
+              titre={LIBELLES.titresJauges.satiete}
               emoji={LIBELLES.emojis.satiete}
               valeur={cochon.satiete}
               couleur="satiete"
@@ -207,59 +311,59 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
         <div className="actions">
           <div className="nourritures" role="group" aria-label={LIBELLES.nourritures}>
-            {NOURRITURES.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                className={`bouton action nourriture${x.rare ? ' rare' : ''}`}
-                onClick={() => nourrir(x)}
-              >
-                <span className="action-emoji" aria-hidden="true">
-                  {x.emoji}
-                </span>
-                <span className="action-texte">{x.nom}</span>
-                {x.rare && (
-                  <span className="badge">
-                    {ferme.champignons}
-                    <span className="masque"> {LIBELLES.enStock}</span>
-                  </span>
-                )}
-              </button>
-            ))}
+            {NOURRITURES.map((x) =>
+              x.rare ? (
+                <BoutonAction
+                  key={x.id}
+                  classe="nourriture rare"
+                  emoji={x.emoji}
+                  texte={LIBELLES.champis}
+                  nomAccessible={x.nom}
+                  decritPar={ID_STOCK_CHAMPIS}
+                  conseille={false}
+                  onClick={() => nourrir(x)}
+                >
+                  <StockChampis n={ferme.champignons} />
+                </BoutonAction>
+              ) : (
+                <BoutonAction
+                  key={x.id}
+                  classe="nourriture"
+                  emoji={x.emoji}
+                  texte={x.nom}
+                  conseille={boutonConseille === x.id}
+                  onClick={() => nourrir(x)}
+                />
+              ),
+            )}
+            <span id={ID_STOCK_CHAMPIS} className="masque">
+              {texteStock(ferme.champignons)}
+            </span>
           </div>
-          <div className="soins">
-            <button
-              type="button"
-              className="bouton action eau"
+          <div className="soins" role="group" aria-label={LIBELLES.soins}>
+            <BoutonAction
+              classe="eau"
+              emoji={LIBELLES.emojis.eau}
+              texte={LIBELLES.eau}
+              conseille={boutonConseille === 'eau'}
               onClick={() => lancer({ type: 'eau', cochonId: cochon.id }, LIBELLES.animations.eau)}
-            >
-              <span className="action-emoji" aria-hidden="true">
-                {LIBELLES.emojis.eau}
-              </span>
-              <span className="action-texte">{LIBELLES.eau}</span>
-            </button>
-            <button
-              type="button"
-              className="bouton action calin"
+            />
+            <BoutonAction
+              classe="calin"
+              emoji={LIBELLES.emojis.calin}
+              texte={LIBELLES.calin}
+              conseille={boutonConseille === 'calin'}
               onClick={() =>
                 lancer({ type: 'calin', cochonId: cochon.id }, LIBELLES.animations.calin)
               }
-            >
-              <span className="action-emoji" aria-hidden="true">
-                {LIBELLES.emojis.calin}
-              </span>
-              <span className="action-texte">{LIBELLES.calin}</span>
-            </button>
-            <button
-              type="button"
-              className="bouton action nettoyer"
+            />
+            <BoutonAction
+              classe="nettoyer"
+              emoji={LIBELLES.emojis.nettoyer}
+              texte={LIBELLES.nettoyer}
+              conseille={boutonConseille === 'nettoyer'}
               onClick={() => lancer({ type: 'nettoyer' }, LIBELLES.animations.nettoyer)}
-            >
-              <span className="action-emoji" aria-hidden="true">
-                {LIBELLES.emojis.nettoyer}
-              </span>
-              <span className="action-texte">{LIBELLES.nettoyer}</span>
-            </button>
+            />
           </div>
         </div>
       </section>
