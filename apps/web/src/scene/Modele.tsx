@@ -1,6 +1,16 @@
 import { Component, Suspense, useMemo, type JSX, type ReactNode } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
+import {
+  Box3,
+  Color,
+  Group,
+  Mesh,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  Vector3,
+  type Object3D,
+} from 'three';
+import { textureFibres } from './partage';
 import { COULEURS_PELAGE, TYPES_ROBE, variationCochon, type Variation } from './variation';
 
 /**
@@ -51,19 +61,40 @@ export function cadrer(
   };
 }
 
-/** Matière mate « feutrine » : on retire tout effet métal ou brillant hérité du modèle. */
-function rendreMat(objet: Object3D) {
+/**
+ * Matière mate « feutrine » : on retire tout effet métal ou brillant hérité du modèle. Le décor
+ * (pas le cochon d'Inde, qui a déjà son duvet) reçoit en plus un velours clair (sheen) et un grain
+ * de fibres : bois, foin, toit et clôture ont l'air en feutre doux, comme les peluches.
+ */
+function rendreMat(objet: Object3D, velours: boolean) {
   objet.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     o.castShadow = true;
     o.receiveShadow = true;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of mats) {
-      if (m instanceof MeshStandardMaterial) {
+    const mats: unknown[] = Array.isArray(o.material) ? o.material : [o.material];
+    const nouveaux = mats.map((m) => {
+      if (!(m instanceof MeshStandardMaterial)) return m;
+      if (!velours || m instanceof MeshPhysicalMaterial) {
         m.metalness = 0;
         m.roughness = 0.92;
+        return m;
       }
-    }
+      const f = new MeshPhysicalMaterial({
+        map: m.map,
+        color: m.color,
+        normalMap: m.normalMap,
+        roughness: 0.95,
+        metalness: 0,
+        sheen: 1,
+        sheenColor: '#fff3df',
+        sheenRoughness: 0.5,
+        bumpMap: textureFibres(),
+        bumpScale: 0.6,
+      });
+      m.dispose();
+      return f;
+    });
+    o.material = Array.isArray(o.material) ? nouveaux : nouveaux[0];
   });
 }
 
@@ -273,7 +304,7 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
   const taches = cochon?.taches;
   const graine = cochon?.graine;
   const cadre = useMemo(() => {
-    rendreMat(scene);
+    rendreMat(scene, nom !== 'cochon');
     const boite = new Box3().setFromObject(scene);
     const v3 = (p: Vector3) => [p.x, p.y, p.z] as const;
     const { echelle, decalage } = cadrer(v3(boite.min), v3(boite.max), taille, axe);
@@ -290,7 +321,7 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     if (variation) cadre.scale.set(...variation.echelle);
     cadre.updateMatrixWorld(true);
     return cadre;
-  }, [scene, taille, axe, pelage, taches, graine]);
+  }, [scene, taille, axe, pelage, taches, graine, nom]);
   return <primitive object={cadre} />;
 }
 

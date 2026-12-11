@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Heros, VISAGES } from '@foliii/content';
+import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
+import { RenduMaquette } from './RenduMaquette';
 import { CameraLibre } from './CameraLibre';
 import {
   CochonPromeneur,
@@ -127,10 +129,11 @@ export function Prairie({
     <>
       <CameraLibre recentrer={recentrer} mouvementReduit={mouvementReduit} />
       <Ciel palette={palette} />
-      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.7]} />
+      <RenduMaquette palette={palette} />
+      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
       <directionalLight
         position={[-4, 10, 6]}
-        intensity={2.5}
+        intensity={2.0}
         color={palette.lumiere.soleil}
         castShadow
         shadow-mapSize={[1024, 1024]}
@@ -146,6 +149,7 @@ export function Prairie({
         shadow-intensity={0.6}
       />
       <Sol palette={palette} />
+      <Ambiance palette={palette} immobile={mouvementReduit} />
       <ClotureModele palette={palette} />
       <mesh
         geometry={GEO.cube}
