@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { HEROS, NOURRITURES, SOINS } from './index';
+import { HEROS, NOURRITURES, SOINS, TEXTES } from './index';
 
 it('les quatre héros sont là, chacun dans son monde', () => {
   expect(HEROS.map((h) => h.nom)).toEqual(['Mimou', 'Poupi', 'Popcorn', 'Chocolat']);
@@ -17,11 +17,21 @@ it('les quatre nourritures du fils de Fabio, aux identifiants uniques', () => {
 });
 
 it('les champignons exotiques rendent plus heureux que tout le reste', () => {
-  const champi = NOURRITURES.find((n) => n.rare)!;
+  const champi = NOURRITURES.find((n) => n.id === 'champignons-exotiques')!;
+  expect(champi.rare).toBe(true);
   for (const n of NOURRITURES) if (n !== champi) expect(champi.bonheur).toBeGreaterThan(n.bonheur);
 });
 
 it('les poids de la satisfaction font 1', () => {
   const total = Object.values(SOINS.poids).reduce((a, b) => a + b, 0);
-  expect(total).toBeCloseTo(1);
+  expect(total).toBeCloseTo(1, 10);
+});
+
+it('le temps seul ne rend jamais triste : le plancher garde au moins « bof »', () => {
+  expect(SOINS.plancher).toBeGreaterThanOrEqual(SOINS.humeur.bof);
+});
+
+it('les textes sont courts (70 caractères au plus)', () => {
+  const tous = [...Object.values(TEXTES.cactus), ...Object.values(TEXTES.reactions)];
+  for (const t of tous) expect(t.length).toBeLessThanOrEqual(70);
 });

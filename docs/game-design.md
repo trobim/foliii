@@ -166,9 +166,9 @@ Un cochon d'Inde heureux se reproduit **plus souvent** et donne **plus de chance
 Les chiffres exacts vivent dans `packages/content` (`SOINS`, `NOURRITURES`, `CHAMPIGNONS`). En résumé :
 
 - **4 besoins** sur 100 : satiété, hydratation (eau), bonheur, et la propreté de la cabane (commune aux deux cochons d'Inde).
-- **Le temps qui passe** : la satiété perd 15 points par heure, l'eau 20, la propreté 10, le bonheur 3 (10 si un besoin est sous 30). Le temps hors-jeu compte au plus **8 heures**, et il ne fait jamais descendre une valeur sous **15** : en revenant le lendemain, Mimou et Poupi ont faim, mais ils vont bien.
-- **Nourrir** : foin (le préféré), légumes, granulés, et les **champignons exotiques** (+40 de bonheur), en stock limité à 3, un champignon repousse toutes les 4 heures. Un cochon d'Inde rassasié (95 et plus) refuse gentiment.
-- **Eau** : +40. **Câlin** : +8 de bonheur, un toutes les 15 secondes par cochon d'Inde. **Nettoyer** : la cabane redevient propre, +5 de bonheur pour tous.
+- **Le temps qui passe** : la satiété perd 15 points par heure, l'eau 12, la propreté 10, le bonheur 3 (10 si un besoin est sous 30). Le temps hors-jeu compte au plus **8 heures**, et il ne fait jamais descendre une valeur sous **40** : en revenant le lendemain, Mimou et Poupi ont un petit creux (😐), mais **le temps seul ne les rend jamais tristes**, ni malades, ni ne les envoie au Pérou.
+- **Nourrir** : foin (le préféré), légumes, granulés, et les **champignons exotiques** (+40 de bonheur), en stock limité à 3, un champignon repousse toutes les 2 heures. Un cochon d'Inde rassasié (95 et plus) refuse gentiment.
+- **Eau** : +40. **Câlin** : +8 de bonheur, un toutes les 15 secondes par cochon d'Inde (entre-temps, il est content mais ça ne compte pas). **Nettoyer** : la cabane redevient propre (refusé si elle l'est déjà, 95 et plus), +5 de bonheur pour tous.
 - **Satisfaction** = 30 % satiété + 25 % eau + 30 % bonheur + 15 % propreté. Visage 😊 à partir de 65, 😐 à partir de 40, sinon 😟.
 - **Le cactus** dit bonjour à la première visite, re-bonjour ensuite, puis donne le conseil le plus utile (faim, soif, cabane sale, câlin) ou félicite quand tout va bien.
 

@@ -63,7 +63,7 @@ export interface Nourriture {
 export const NOURRITURES: readonly Nourriture[] = [
   { id: 'foin', nom: 'Foin', emoji: '🌾', rassasie: 25, bonheur: 8 },
   { id: 'legumes', nom: 'Légumes', emoji: '🥕', rassasie: 20, bonheur: 6 },
-  { id: 'granules', nom: 'Granulés', emoji: '🟤', rassasie: 35, bonheur: 2 },
+  { id: 'granules', nom: 'Granulés', emoji: '🥣', rassasie: 35, bonheur: 2 },
   {
     id: 'champignons-exotiques',
     nom: 'Champignons exotiques',
@@ -79,14 +79,14 @@ export const CHAMPIGNONS = {
   stockDepart: 3,
   stockMax: 3,
   /** Un champignon revient toutes les N heures. */
-  rechargeHeures: 4,
+  rechargeHeures: 2,
 } as const;
 
 /** Réglages des soins et du temps qui passe (valeurs sur 100). */
 export const SOINS = {
   /** Pertes par heure de jeu. */
   satieteParHeure: 15,
-  hydratationParHeure: 20,
+  hydratationParHeure: 12,
   propreteParHeure: 10,
   bonheurParHeure: 3,
   /** Le bonheur baisse plus vite si un besoin est sous le seuil. */
@@ -94,8 +94,11 @@ export const SOINS = {
   seuilBesoin: 30,
   /** Le temps hors-jeu est plafonné : la ferme ne s'effondre pas pendant les vacances. */
   plafondHeures: 8,
-  /** Le temps ne fait jamais descendre une valeur sous ce plancher (jamais de punition dure). */
-  plancher: 15,
+  /**
+   * Le temps ne fait jamais descendre une valeur sous ce plancher (jamais de punition dure).
+   * À 40 partout, la satisfaction reste à 40 : le temps seul ne rend jamais triste (😐 au pire).
+   */
+  plancher: 40,
   /** Au-dessus de ce niveau, le cochon d'Inde n'a plus faim (ou plus soif). */
   seuilRassasie: 95,
   eau: { hydratation: 40, bonheur: 2 },
@@ -103,6 +106,8 @@ export const SOINS = {
   nettoyage: { bonheur: 5 },
   /** En dessous, la cabane est sale. */
   seuilSale: 50,
+  /** À partir de ce niveau, la cabane est déjà propre : nettoyer ne sert à rien. */
+  seuilPropre: 95,
   /** Poids de chaque besoin dans la satisfaction (total = 1). */
   poids: { satiete: 0.3, hydratation: 0.25, bonheur: 0.3, proprete: 0.15 },
   /** Humeur : content à partir de `content`, bof à partir de `bof`, sinon triste. */
@@ -112,30 +117,31 @@ export const SOINS = {
 export const VISAGES = { content: '😊', bof: '😐', triste: '😟' } as const;
 
 /**
+ * Règle d'écriture : jamais d'adjectif accordé après `{nom}` (on ne connaît pas le genre).
  * Textes du cactus kawaii et des réactions. Courts, gentils, lisibles par un enfant.
  * `{nom}` est remplacé par le nom du cochon d'Inde.
  */
 export const TEXTES = {
   cactus: {
-    bienvenue: 'Bonjour ! Je suis le cactus 🌵 Voici Mimou et Poupi. Prends bien soin d’eux !',
-    retour: 'Re-bonjour ! Mimou et Poupi sont contents de te revoir 🌵',
+    bienvenue: 'Bonjour ! Je suis le cactus 🌵. Voici Mimou et Poupi !',
+    retour: 'Re-bonjour ! Mimou et Poupi t’attendaient 🌵',
     faim: '{nom} a un petit creux. Un peu de foin ? 🌾',
-    soif: '{nom} a soif. Donne-lui de l’eau 💧',
+    soif: '{nom} a soif. Un peu d’eau ? 💧',
     sale: 'La cabane est sale. Un coup de balai ? 🧹',
     triste: '{nom} a besoin d’un câlin 🤗',
     toutVaBien: 'Tout le monde est content ! Bravo 🎉',
   },
   reactions: {
     mange: 'Miam ! {nom} aime bien ça.',
-    mangeFoin: 'Miam ! Le foin, c’est son préféré !',
-    mangeChampignon: 'Waouh ! {nom} est super heureux ✨',
+    mangeFoin: 'Miam ! {nom} adore le foin, c’est son préféré !',
+    mangeChampignon: 'Waouh ! {nom} saute de joie ✨',
     boit: 'Glou glou ! {nom} a bien bu.',
     calin: '{nom} fait « couic couic » de bonheur 💕',
     nettoye: 'Tout propre ! La cabane brille ✨',
-    plusFaim: '{nom} n’a plus faim.',
-    plusSoif: '{nom} n’a plus soif.',
-    calinTropTot: '{nom} vient d’avoir un câlin. Attends un peu !',
-    plusDeChampignons: 'Plus de champignons ! Il en repousse avec le temps 🍄',
+    plusFaim: '{nom} a le ventre plein 😊',
+    plusSoif: '{nom} a bien bu, merci ! 😊',
+    calinTropTot: '{nom} a adoré ce câlin 💕 Encore un dans un petit moment !',
+    plusDeChampignons: 'Plus de champignons ! Un nouveau va bientôt pousser 🍄',
     dejaPropre: 'La cabane est déjà toute propre !',
   },
 } as const;
