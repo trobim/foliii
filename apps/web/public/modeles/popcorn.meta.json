@@ -1,0 +1,13 @@
+{
+  "slug": "popcorn",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/popcorn.png",
+  "aiModel": "latest",
+  "taskId": "01a266f9-d558-754a-8710-ef41e5a5b5ea",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 12000,
+  "modelPath": "popcorn.glb",
+  "createdAt": "2026-12-11T21:21:08.726Z"
+}

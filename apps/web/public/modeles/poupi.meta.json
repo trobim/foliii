@@ -1,0 +1,13 @@
+{
+  "slug": "poupi",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/poupi.png",
+  "aiModel": "latest",
+  "taskId": "01a266f8-8aa3-74f3-8d88-2a17c8524c4b",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 12000,
+  "modelPath": "poupi.glb",
+  "createdAt": "2026-12-11T21:19:38.707Z"
+}

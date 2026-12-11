@@ -1,0 +1,13 @@
+{
+  "slug": "biberon",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/biberon.png",
+  "aiModel": "latest",
+  "taskId": "01a26705-0955-7650-bab5-9bb220b299e5",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 6000,
+  "modelPath": "biberon.glb",
+  "createdAt": "2026-12-11T21:33:11.486Z"
+}

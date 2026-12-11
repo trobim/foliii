@@ -1,7 +1,7 @@
 {
   "game-designer": ["docs/game-design.md", "packages/content/", "tools/simulateur/"],
   "gameplay": ["packages/game-core/", "packages/protocol/"],
-  "artiste-3d": ["apps/web/src/scene/"],
+  "artiste-3d": ["apps/web/src/scene/", "apps/web/public/modeles/", "tools/meshy/"],
   "interface": [
     "apps/web/src/ui/",
     "apps/web/src/App.tsx",
