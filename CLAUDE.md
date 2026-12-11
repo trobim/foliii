@@ -67,6 +67,7 @@ Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 - Messages de commit et textes du jeu en français.
 - Chaque pull request reçoit un aperçu Vercel branché sur la base **test**.
 - **Merge** : l'agent qui a ouvert la PR la merge lui-même (squash) dès que toutes les vérifications sont vertes et que les contrôleurs ont accepté (décision de Fabio, 11 décembre 2026). Il donne ensuite le lien de l'aperçu à Fabio.
+- **Mode rapide pour l'interface** (décision de Fabio, 11 décembre 2026) : un changement d'interface = un seul agent, une seule PR, un seul relecteur (relecture légère). Dès que la PR est poussée, envoyer à Fabio le lien d'aperçu Vercel pour qu'il teste sur son téléphone avant le merge. La suite Playwright complète tourne en CI, mais on ne la relance pas en local à chaque retouche : elle doit être verte avant la mise en ligne.
 
 ## Pièges connus
 
