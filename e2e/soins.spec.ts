@@ -188,6 +188,8 @@ test.describe('Champignons exotiques', () => {
   });
 
   test('en alternant Mimou et Poupi, 3 acceptés puis le 4e refusé', async ({ page }) => {
+    // Beaucoup d'appuis sur une scène WebGL logicielle : lent sur les machines de CI.
+    test.slow();
     await ouvrir(page);
     const champi = champignons(page);
     const manger = async (cochon: string, reste: string) => {
@@ -220,6 +222,8 @@ test.describe('Le temps qui passe', () => {
   test('3 jours par paliers : le temps a bien avancé, rien ne passe sous le plancher de 40', async ({
     page,
   }) => {
+    // 9 sauts d'horloge, chacun rejoue quelques images WebGL : lent sur les machines de CI.
+    test.slow();
     await ouvrir(page);
     for (let i = 0; i < 9; i++) await passerLeTemps(page, 8);
     await verifierPlancher(page);
