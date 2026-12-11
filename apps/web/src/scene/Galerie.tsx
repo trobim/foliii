@@ -2,7 +2,7 @@ import { HEROS } from '@foliii/content';
 import { BarreSante } from './BarreSante';
 import { Cactus } from './Cactus';
 import { ECHELLE_COCHON, HAUT_COCHON } from './CochonPromeneur';
-import { CochonLowPoly } from './CochonLowPoly';
+import { CochonModele } from './CochonModele';
 import { Bloc, OmbreDouce } from './partage';
 import { PALETTES } from './palettes';
 
@@ -52,7 +52,7 @@ export function Galerie() {
             rotation={[0, Math.PI / 4 + TROIS_QUARTS, 0]}
           >
             <OmbreDouce c={palette.lumiere.ombre} s={[1.25, 1.25]} />
-            <CochonLowPoly heros={heros} palette={palette} />
+            <CochonModele heros={heros} palette={palette} />
             <BarreSante
               sante={SANTES[k % SANTES.length] ?? 100}
               palette={palette}

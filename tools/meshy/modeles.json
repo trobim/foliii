@@ -2,32 +2,8 @@
   "sortie": "apps/web/public/modeles",
   "modeles": [
     {
-      "slug": "mimou",
-      "image": "tools/meshy/images/mimou.png",
-      "options": {
-        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
-        "polycount": 12000
-      }
-    },
-    {
-      "slug": "poupi",
-      "image": "tools/meshy/images/poupi.png",
-      "options": {
-        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
-        "polycount": 12000
-      }
-    },
-    {
       "slug": "popcorn",
       "image": "tools/meshy/images/popcorn.png",
-      "options": {
-        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
-        "polycount": 12000
-      }
-    },
-    {
-      "slug": "chocolat",
-      "image": "tools/meshy/images/chocolat.png",
       "options": {
         "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
         "polycount": 12000

@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
 import { BarreSante, PX_HAUT_BARRE, unitesParPixel } from './BarreSante';
-import { CochonLowPoly } from './CochonLowPoly';
+import { CochonModele } from './CochonModele';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import type { Palette } from './palettes';
 import { ECART, ENCLOS, MARGE_ENCLOS } from './plan';
@@ -364,7 +364,7 @@ export function CochonPromeneur({
       {/* Ombre douce au sol : le cochon d'Inde est posé sur l'herbe */}
       <OmbreDouce c={palette.lumiere.ombre} s={[1.25 * ECHELLE_COCHON, 1.4 * ECHELLE_COCHON]} />
       <group ref={modele}>
-        <CochonLowPoly heros={heros} palette={palette} />
+        <CochonModele heros={heros} palette={palette} />
       </group>
       {/* Barre de santé juste au-dessus de la tête (cachée si la santé n'est pas donnée) */}
       {sante !== undefined && (

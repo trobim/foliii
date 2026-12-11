@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Heros, VISAGES } from '@foliii/content';
-import { Cactus } from './Cactus';
 import { Ciel } from './Ciel';
 import { CameraLibre } from './CameraLibre';
 import {
@@ -11,7 +10,8 @@ import {
   type Positions,
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
-import { Cabane, CoinRepas, Cloture, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
+import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
+import { CabaneModele, ClotureModele, CoinRepasModele, PiquouModele } from './DecorModeles';
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES } from './palettes';
 import { CABANE, CACTUS, TAILLE, departs } from './plan';
@@ -146,7 +146,7 @@ export function Prairie({
         shadow-intensity={0.6}
       />
       <Sol palette={palette} />
-      <Cloture palette={palette} />
+      <ClotureModele palette={palette} />
       <mesh
         geometry={GEO.cube}
         material={MAT_INVISIBLE}
@@ -167,7 +167,7 @@ export function Prairie({
           curseurCabane.current = false;
         }}
       >
-        <Cabane palette={palette} />
+        <CabaneModele palette={palette} />
         <mesh
           geometry={GEO.cube}
           material={MAT_INVISIBLE}
@@ -185,8 +185,12 @@ export function Prairie({
           </group>
         )}
       </group>
-      <CoinRepas palette={palette} />
-      <Cactus palette={palette} position={[CACTUS.x, 0, CACTUS.z]} immobile={mouvementReduit} />
+      <CoinRepasModele palette={palette} />
+      <PiquouModele
+        palette={palette}
+        position={[CACTUS.x, 0, CACTUS.z]}
+        immobile={mouvementReduit}
+      />
       {sale && <Saletes palette={palette} />}
       {sale && <Menage palette={palette} immobile={mouvementReduit} />}
       {cochons.map((cochon, index) => (
