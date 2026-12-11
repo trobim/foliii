@@ -1,0 +1,46 @@
+import { HEROS } from '@foliii/content';
+import { Cactus } from './Cactus';
+import { CochonLowPoly } from './CochonLowPoly';
+import { Bloc } from './partage';
+import { PALETTES } from './palettes';
+
+/**
+ * Galerie des modèles de la scène, immobiles et tournés vers la caméra isométrique :
+ * sert à les regarder de près et à les capturer (Playwright) après chaque changement.
+ * Caméra conseillée : orthographique, position [10, 10, 10], zoom 110 sur 1024 × 768.
+ */
+export function Galerie() {
+  const palette = PALETTES.prairie;
+  return (
+    <>
+      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.6]} />
+      <directionalLight
+        position={[-4, 10, 6]}
+        intensity={1.9}
+        color={palette.lumiere.soleil}
+        castShadow
+      />
+      <Bloc
+        c={palette.sol.herbe[0] ?? palette.sol.terre}
+        p={[0, -0.15, 0]}
+        s={[7.4, 0.3, 2.6]}
+        r={[0, Math.PI / 4, 0]}
+        ombre
+      />
+      {HEROS.map((heros, k) => {
+        // Alignés le long de l'axe gauche-droite de l'écran (x - z), tête vers la caméra.
+        const d = (k - (HEROS.length - 1) / 2) * 1.25 + 0.7;
+        return (
+          <group
+            key={heros.id}
+            position={[d * 0.707 + 0.3, 0, -d * 0.707 + 0.3]}
+            rotation={[0, Math.PI / 4, 0]}
+          >
+            <CochonLowPoly heros={heros} palette={palette} />
+          </group>
+        );
+      })}
+      <Cactus palette={palette} position={[-2.2 * 0.707, 0, 2.2 * 0.707]} />
+    </>
+  );
+}
