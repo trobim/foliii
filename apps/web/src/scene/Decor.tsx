@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Color, MeshStandardMaterial, Object3D, type InstancedMesh } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { Color, MeshStandardMaterial, Object3D, type Group, type InstancedMesh } from 'three';
 import { Bloc, GEO } from './partage';
 import type { Palette } from './palettes';
 import {
@@ -247,6 +248,55 @@ export function Saletes({ palette }: { palette: Palette }) {
           r={[0, angle, 0]}
         />
       ))}
+    </group>
+  );
+}
+
+/** Hauteur du haut du toit de la cabane (la barre de propreté flotte juste au-dessus). */
+export const HAUT_CABANE = 2.25;
+
+/** Étincelles autour de la cabane sale : [x, y, z] relatifs à la cabane, déphasage. */
+const ETINCELLES: ReadonlyArray<readonly [number, number, number, number]> = [
+  [1.35, 0.95, 0.95, 0],
+  [-1.2, 1.25, 0.9, 2.1],
+  [0.95, 1.75, 0.6, 4.2],
+];
+
+/**
+ * Ménage à faire : un balai coloré posé contre la cabane et trois étincelles qui pétillent,
+ * pour dire « touche la cabane pour la nettoyer ». Immobiles en mouvement réduit.
+ */
+export function Menage({ palette, immobile = false }: { palette: Palette; immobile?: boolean }) {
+  const c = palette.menage;
+  const etincelles = useRef<Group>(null);
+
+  useFrame(({ clock }) => {
+    const g = etincelles.current;
+    if (!g || immobile) return;
+    const t = clock.elapsedTime;
+    g.children.forEach((e, k) => {
+      const phase = ETINCELLES[k]?.[3] ?? 0;
+      const v = 0.6 + 0.4 * Math.abs(Math.sin(t * 2.4 + phase));
+      e.scale.setScalar(v);
+      e.rotation.y = t * 1.5 + phase;
+    });
+  });
+
+  return (
+    <group position={[CABANE.x, 0, CABANE.z]}>
+      {/* Balai penché contre la façade, à droite de la porte */}
+      <group position={[0.62, 0, 0.98]} rotation={[0, 0, -0.32]} scale={1.3}>
+        <Bloc g="cylindre" c={c.manche} p={[0, 0.72, 0]} s={[0.06, 1.2, 0.06]} ombre />
+        <Bloc c={c.lien} p={[0, 0.2, 0]} s={[0.24, 0.07, 0.14]} />
+        <Bloc c={c.brosse} p={[0, 0.08, 0]} s={[0.34, 0.18, 0.16]} ombre />
+      </group>
+      <group ref={etincelles}>
+        {ETINCELLES.map(([x, y, z], k) => (
+          <group key={k} position={[x, y, z]}>
+            <Bloc c={c.etincelle} s={[0.18, 0.18, 0.18]} r={[Math.PI / 4, 0, Math.PI / 4]} />
+          </group>
+        ))}
+      </group>
     </group>
   );
 }

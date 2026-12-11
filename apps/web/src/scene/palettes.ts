@@ -52,11 +52,11 @@ export interface Palette {
     oreillesInterieur: string;
   };
   selection: string;
-  /** Fond de la petite bulle du visage d'humeur. */
-  bulle: string;
   /** Barre de santé au-dessus de chaque cochon d'Inde : vert, jaune, orange (jamais rouge). */
   sante: { fond: string; bien: string; moyen: string; faible: string };
   salete: { crotte: string; brin: string };
+  /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
+  menage: { manche: string; brosse: string; lien: string; etincelle: string };
 }
 
 /** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
@@ -113,9 +113,9 @@ const PRAIRIE: Palette = {
     oreillesInterieur: '#ffb3b3',
   },
   selection: '#ffde3b',
-  bulle: '#ffffffe6',
   sante: { fond: '#2b2140b8', bien: '#5ee04a', moyen: '#ffd23f', faible: '#ff9a2e' },
   salete: { crotte: '#7a4a2a', brin: '#e8c45a' },
+  menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
 };
 
 export const PALETTES = { prairie: PRAIRIE } as const satisfies Record<string, Palette>;

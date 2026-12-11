@@ -9,14 +9,16 @@ import {
   type PositionEcran,
   type Positions,
 } from './CochonPromeneur';
-import { Cabane, CoinRepas, Cloture, Saletes, Sol } from './Decor';
+import { BarreSante } from './BarreSante';
+import { Cabane, CoinRepas, Cloture, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES } from './palettes';
-import { CACTUS, TAILLE, departs } from './plan';
+import { CABANE, CACTUS, TAILLE, departs } from './plan';
 
 export interface CochonEnScene {
   heros: Heros; // de @foliii/content (couleurs)
-  humeur: keyof typeof VISAGES; // 'content' | 'bof' | 'triste'
+  /** N'est plus affichée dans la scène (seule la barre de santé reste). */
+  humeur?: keyof typeof VISAGES | undefined;
   animation?: { emoji: string; n: number } | undefined; // n change à chaque action : petit saut + émoji qui s'envole
   /**
    * Santé de 0 à 100 (= `satisfaction()`) : petite barre au-dessus de la tête, verte, jaune
@@ -29,15 +31,13 @@ export type { PositionEcran };
 
 export interface PrairieProps {
   cochons: CochonEnScene[];
-  sale: boolean; // crottes / brins de foin par terre
+  sale: boolean; // crottes / brins de foin par terre, balai et étincelles près de la cabane
+  /** Propreté de la cabane de 0 à 100 : barre au-dessus du toit (mêmes couleurs que la santé). Cachée si absente. */
+  propreteCabane?: number | undefined;
   selectionId: string | null;
-  /**
-   * Appui sur un cochon d'Inde → son id ; appui sur le sol ou le décor → null. Un glissé ne
-   * choisit rien. (Écrit en méthode pour que l'ancien écran, qui attend `(id: string)`, compile
-   * encore le temps de sa refonte : il ignore un id inconnu, donc aussi null.)
-   */
-  onSelection(id: string | null): void;
-  /** Appui sur la cabane (sinon, la cabane compte comme le décor). */
+  /** Appui sur un cochon d'Inde → son id ; appui sur le sol ou le décor → null. Un glissé ne choisit rien. */
+  onSelection: (id: string | null) => void;
+  /** Appui sur la cabane (zone généreuse, barre comprise) : la nettoyer. Sinon, la cabane compte comme le décor. */
   onCabane?: (() => void) | undefined;
   /** Ce cochon d'Inde s'arrête et se tourne vers la caméra (menu ouvert). */
   immobileId?: string | null | undefined;
@@ -72,6 +72,11 @@ export function zoomPrairie(largeur: number, hauteur: number, part = 0.72): numb
   );
 }
 
+/** Zone d'appui invisible de la cabane, plus large que le modèle (doigts d'enfant). */
+const ZONE_CABANE = { largeur: 2.9, hauteur: 2.6, profondeur: 2.5 } as const;
+/** Largeur (px) de la barre de propreté, un peu plus large que celle des cochons d'Inde. */
+const LARGEUR_BARRE_CABANE = 64;
+
 /** Sol invisible, plus grand que l'écran : un appui hors des cochons d'Inde le touche. */
 const TAILLE_SOL_APPUI = 200;
 
@@ -83,6 +88,7 @@ const TAILLE_SOL_APPUI = 200;
 export function Prairie({
   cochons,
   sale,
+  propreteCabane,
   selectionId,
   onSelection,
   onCabane,
@@ -157,10 +163,27 @@ export function Prairie({
         }}
       >
         <Cabane palette={palette} />
+        <mesh
+          geometry={GEO.cube}
+          material={MAT_INVISIBLE}
+          scale={[ZONE_CABANE.largeur, ZONE_CABANE.hauteur, ZONE_CABANE.profondeur]}
+          position={[CABANE.x, ZONE_CABANE.hauteur / 2, CABANE.z + 0.15]}
+        />
+        {propreteCabane !== undefined && (
+          <group position={[CABANE.x, 0, CABANE.z]}>
+            <BarreSante
+              sante={propreteCabane}
+              palette={palette}
+              tete={HAUT_CABANE}
+              largeur={LARGEUR_BARRE_CABANE}
+            />
+          </group>
+        )}
       </group>
       <CoinRepas palette={palette} />
       <Cactus palette={palette} position={[CACTUS.x, 0, CACTUS.z]} immobile={mouvementReduit} />
       {sale && <Saletes palette={palette} />}
+      {sale && <Menage palette={palette} immobile={mouvementReduit} />}
       {cochons.map((cochon, index) => (
         <CochonPromeneur
           key={cochon.heros.id}
