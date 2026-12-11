@@ -60,11 +60,6 @@ export type ConseilCactus = {
 const HEURE = 3_600_000;
 const SECONDE = 1000;
 const MAX = 100;
-/**
- * Besoins des cochons d'Inde à la création.
- * TODO game-designer : à déplacer dans SOINS (packages/content), seul chiffre de jeu ici.
- */
-const BESOINS_DEPART = 80;
 const HEROS_DEPART = ['mimou', 'poupi'] as const;
 
 const borne = (v: number) => Math.min(MAX, Math.max(0, v));
@@ -88,9 +83,9 @@ export function creerFerme(maintenant: number): Ferme {
       return {
         id: heros.id,
         nom: heros.nom,
-        satiete: BESOINS_DEPART,
-        hydratation: BESOINS_DEPART,
-        bonheur: BESOINS_DEPART,
+        satiete: SOINS.depart,
+        hydratation: SOINS.depart,
+        bonheur: SOINS.depart,
         dernierCalinLe: 0,
       };
     }),
