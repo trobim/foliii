@@ -10,7 +10,7 @@ Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la fer
 4 mondes : Neige (Poupi, glace), Volcan (Mimou, feu), Espace (Popcorn, vol), Jungle (Chocolat, nature). Mascotte : un cactus kawaii.
 Vue isométrique, 3D low-poly en blocs, couleurs vives, jeu tactile d'abord (tablette, téléphone), jouable au PC.
 
-**Public : des enfants.** Textes courts en français, jamais de punition dure (un cochon d'Inde malade part « en vacances au Pérou »), pas de chat libre (émojis seulement), aucune donnée personnelle réelle.
+**Public : des enfants de 10 à 13 ans** (décision de Fabio, 11 décembre 2026). Textes courts et vivants en français, un peu d'humour, jamais de punition dure (un cochon d'Inde malade part « en vacances au Pérou »), pas de chat libre (émojis seulement), aucune donnée personnelle réelle.
 Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renomment jamais. Tout le contenu est 100 % original.
 
 ## Commandes
