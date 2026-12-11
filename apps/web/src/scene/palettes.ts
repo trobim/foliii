@@ -107,33 +107,35 @@ export interface Palette {
     corpsPapillon: string;
     pollen: string;
     herbeHaute: readonly string[];
+    /** Brume chaude et pastel qui adoucit le fond de l'île (effet maquette). */
+    brume: string;
   };
 }
 
 /** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
 const PRAIRIE: Palette = {
   lumiere: {
-    // Style Foliii : hémisphérique #7fb6f5 / #c88647, soleil pêche #ffd9b3,
-    // ciel en dégradé #a1cff5 → #fdf0d5 (lumière dorée de fin d'après-midi).
-    ciel: '#7fb6f5',
-    sol: '#c88647',
-    soleil: '#ffd9b3',
-    ombre: '#3a4a1c',
-    cielHaut: '#a1cff5',
-    cielMilieu: '#d9ecf2',
-    cielBas: '#fdf0d5',
+    // Pastel « bonbon » des rendus Gemini (retour de Fabio : trop lumineux) : lumière plus
+    // douce et plus chaude, ciel bleu poudré qui fond vers une pêche claire à l'horizon.
+    ciel: '#a9c8f0',
+    sol: '#c8906a',
+    soleil: '#ffd2ae',
+    ombre: '#4a4030',
+    cielHaut: '#b4d8f2',
+    cielMilieu: '#e4ecef',
+    cielBas: '#fbe3d2',
   },
   sol: {
-    herbe: ['#9ad24d', '#84c23b'],
-    chemin: ['#e6c08a', '#dcb57c'],
-    pierre: ['#d9d2c6', '#cbc3b5'],
-    terre: '#9c5a33',
-    terreFoncee: '#7d4a2c',
-    joint: '#73a92c',
-    herbeBord: '#80b034',
-    velours: '#eaf7b0',
+    herbe: ['#b6de7c', '#a7d36b'],
+    chemin: ['#efd5ad', '#e8cca0'],
+    pierre: ['#e2dbd2', '#d6cec3'],
+    terre: '#b07a58',
+    terreFoncee: '#946348',
+    joint: '#93c45e',
+    herbeBord: '#9fca68',
+    velours: '#f4f8d8',
   },
-  deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#6fa332' },
+  deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#8cba62' },
   cabane: {
     murs: '#e39a55',
     planches: '#c97f3e',
@@ -199,7 +201,8 @@ const PRAIRIE: Palette = {
     papillons: ['#ff8fc0', '#ffc93d', '#a98bff', '#6fd0ff'],
     corpsPapillon: '#5a4636',
     pollen: '#ffe7a0',
-    herbeHaute: ['#8ec63f', '#a3d155', '#7cb636'],
+    herbeHaute: ['#9fcb66', '#b0d67a', '#93c25c'],
+    brume: '#f6e3cf',
   },
 };
 
