@@ -35,6 +35,13 @@
   --couleur-reaction-fond: #fff3b0;
   --couleur-reaction-bord: #e2b93b;
   --couleur-stock-fond: #6a24b8;
+  /* Santé (mêmes seuils et même idée que la barre au-dessus de la tête : jamais de rouge) */
+  --couleur-sante-bien: #2f8a26;
+  --couleur-sante-moyen: #a87a00;
+  --couleur-sante-bas: #d06a00;
+  /* Gros bouton « + » */
+  --couleur-plus-fond: #2e8b2a;
+  --couleur-plus-bord: #1f5c14;
   /* Rayons */
   --rayon-1: 12px;
   --rayon-2: 18px;
@@ -57,6 +64,13 @@
   /* Tailles tactiles */
   --toucher-min: 48px;
   --toucher-principal: 64px;
+  /* Mise en page sans panneau : marge aux bords et colonne des jetons */
+  --marge-ecran: 12px;
+  --largeur-jetons: 144px;
+  --haut-ecran: max(var(--marge-ecran), env(safe-area-inset-top));
+  --bas-ecran: max(var(--marge-ecran), env(safe-area-inset-bottom));
+  --gauche-ecran: max(var(--marge-ecran), env(safe-area-inset-left));
+  --droite-ecran: max(var(--marge-ecran), env(safe-area-inset-right));
   /* Animation */
   --duree-appui: 0.08s;
   --duree-douce: 0.2s;
@@ -88,15 +102,33 @@ body,
   overscroll-behavior: none;
 }
 
+/* ---------- Écran : la 3D partout, l'interface aux quatre coins ---------- */
+
+/*
+ * Grille des coins (choix D1) : les places réservées (niveau, pièces, quêtes) existent déjà,
+ * vides tant que leur jalon n'est pas là. Seuls les boutons attrapent les appuis : le reste
+ * laisse passer les doigts jusqu'à la scène.
+ */
 .ecran {
   position: fixed;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'haut-gauche titre  haut-droite'
+    'bulle       bulle  jetons'
+    'quetes      .      jetons'
+    'bas-gauche  bas-centre bas-droite';
+  gap: var(--espace-2);
+  padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.ecran > * {
+  min-width: 0;
 }
 
 .scene {
@@ -105,51 +137,187 @@ body,
   pointer-events: auto;
 }
 
-/* ---------- En haut : titre et bulle de Piquou ---------- */
-
-.haut {
+.zone {
   position: relative;
+  z-index: 1;
   display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: var(--espace-2);
-  padding: max(var(--espace-3), env(safe-area-inset-top)) var(--espace-3) 0;
+}
+
+.zone-haut-gauche {
+  grid-area: haut-gauche;
+  align-items: flex-start;
+}
+
+.zone-haut-droite {
+  grid-area: haut-droite;
+  justify-content: flex-end;
+  align-items: flex-start;
+  z-index: 3;
+}
+
+.zone-jetons {
+  grid-area: jetons;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.zone-quetes {
+  grid-area: quetes;
+  align-self: center;
+}
+
+.zone-bas-gauche {
+  grid-area: bas-gauche;
+  align-items: flex-end;
+}
+
+.zone-bas-centre {
+  grid-area: bas-centre;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.zone-bas-droite {
+  grid-area: bas-droite;
+  justify-content: flex-end;
+  align-items: flex-end;
+  z-index: 3;
+}
+
+/* Places réservées (J3) : prévues dans la grille, rien d'affiché pour l'instant. */
+.place:empty {
+  display: none;
 }
 
 .titre {
+  grid-area: titre;
+  justify-self: center;
+  align-self: start;
   margin: 0;
   padding: var(--espace-1) var(--espace-4);
-  font-size: clamp(var(--texte-grand), 4.5vw, 1.7rem);
+  font-size: var(--texte-grand);
   font-weight: 900;
-  letter-spacing: 0.01em;
+  line-height: 1.6;
   color: var(--couleur-vert-fonce);
   background: var(--couleur-blanc);
   border-radius: var(--rayon-rond);
   box-shadow: 0 4px 0 var(--couleur-nettoyer-bord);
+  white-space: nowrap;
 }
 
-.bulle {
+/* Sur téléphone, le titre laisse la place au jeu (il reste lu par les lecteurs d'écran). */
+@media (max-width: 719px) {
+  .titre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------- Boutons ---------- */
+
+.bouton {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--espace-3);
-  width: 100%;
-  max-width: 620px;
-  padding: var(--espace-2) var(--espace-4) var(--espace-2) var(--espace-2);
+  justify-content: center;
+  gap: var(--espace-2);
+  min-height: var(--toucher-min);
+  padding: var(--espace-1) var(--espace-2);
+  font: inherit;
+  font-weight: 800;
+  color: var(--couleur-encre);
+  border: none;
+  border-radius: var(--rayon-2);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition:
+    transform var(--duree-appui),
+    box-shadow var(--duree-appui);
+}
+
+.bouton:active {
+  transform: translateY(3px);
+}
+
+.bouton:focus-visible {
+  outline: 4px solid var(--couleur-focus);
+  outline-offset: 2px;
+}
+
+/* Bouton rond blanc (Piquou, Réglages, Recentrer, Fermer). */
+.rond {
+  flex: none;
+  width: var(--toucher-min);
+  height: var(--toucher-min);
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+  background: var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--couleur-neutre-contour) inset,
+    0 4px 0 var(--couleur-neutre-bord);
+}
+
+.rond:active {
+  box-shadow:
+    0 0 0 3px var(--couleur-neutre-contour) inset,
+    var(--ombre-appuye) var(--couleur-neutre-bord);
+}
+
+.piquou {
+  width: 60px;
+  height: 60px;
+  font-size: 2rem;
+  background: var(--couleur-vert-clair);
+  box-shadow:
+    0 0 0 3px var(--couleur-blanc) inset,
+    0 4px 0 var(--couleur-nettoyer-bord);
+}
+
+.piquou[aria-expanded='true'] {
+  box-shadow:
+    0 0 0 4px var(--couleur-vert-fonce) inset,
+    0 4px 0 var(--couleur-nettoyer-bord);
+}
+
+/* ---------- Bulle de Piquou ---------- */
+
+.bulle {
+  position: absolute;
+  top: calc(100% + var(--espace-3));
+  left: 0;
+  width: max-content;
+  max-width: min(
+    380px,
+    calc(
+      100vw - var(--gauche-ecran) - var(--droite-ecran) - var(--largeur-jetons) - var(--espace-3)
+    )
+  );
+  padding: var(--espace-2) var(--espace-3);
   background: var(--couleur-blanc);
   border-radius: var(--rayon-2);
   box-shadow: var(--ombre-relief) var(--ombre-couleur);
   pointer-events: auto;
+  cursor: pointer;
+  animation: apparait var(--duree-douce) ease-out;
 }
 
-.bulle-avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: var(--toucher-min);
-  height: var(--toucher-min);
-  font-size: var(--texte-emoji);
-  background: var(--couleur-vert-clair);
-  border-radius: 50%;
+/* Petite pointe vers l'avatar. */
+.bulle::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 20px;
+  border: 10px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--couleur-blanc);
 }
 
 .bulle-texte {
@@ -165,87 +333,175 @@ body,
   color: var(--couleur-vert-fonce);
 }
 
-/* ---------- En bas : panneau de soins ---------- */
+/* ---------- Réglages ---------- */
 
-.panneau {
+.reglages {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-3);
-  width: 100%;
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: var(--espace-3) var(--espace-2) max(var(--espace-3), env(safe-area-inset-bottom));
-  background: var(--couleur-panneau);
-  border-radius: var(--rayon-3) var(--rayon-3) 0 0;
-  box-shadow: 0 -4px 0 var(--ombre-couleur);
-  pointer-events: auto;
 }
 
-.reaction-zone {
+.panneau-reglages {
   position: absolute;
-  left: 0;
+  top: calc(100% + var(--espace-2));
   right: 0;
-  bottom: calc(100% + var(--espace-3));
+  padding: var(--espace-2);
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow: var(--ombre-relief) var(--ombre-couleur);
+  pointer-events: auto;
+  animation: apparait var(--duree-douce) ease-out;
+}
+
+.interrupteur {
+  gap: var(--espace-3);
+  min-height: 56px;
+  padding: var(--espace-2) var(--espace-3);
+  font-size: var(--texte-normal);
+  white-space: nowrap;
+  background: var(--couleur-barre-fond);
+}
+
+.interrupteur:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.interrupteur-piste {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  background: var(--couleur-blanc);
+  border: 3px solid var(--couleur-encre);
+  border-radius: var(--rayon-rond);
+}
+
+.interrupteur-bouton {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: var(--couleur-encre);
+  border-radius: 50%;
+  transition: transform var(--duree-douce);
+}
+
+/* Activé : le rond passe à droite sur fond vert (position + couleur, jamais la couleur seule). */
+.interrupteur[aria-pressed='true'] .interrupteur-piste {
+  background: var(--couleur-jauge-satiete);
+}
+
+.interrupteur[aria-pressed='true'] .interrupteur-bouton {
+  background: var(--couleur-blanc);
+  transform: translateX(22px);
+}
+
+/* ---------- Jetons : Mimou, Poupi, la cabane ---------- */
+
+.jetons {
   display: flex;
-  justify-content: center;
-  padding: 0 var(--espace-3);
+  flex-direction: column;
+  gap: var(--espace-2);
+  width: var(--largeur-jetons);
+}
+
+.jetons-cochons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.jeton {
+  position: relative;
+}
+
+.jeton-bouton {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--espace-1) var(--espace-3) 18px var(--espace-2);
+  font-size: var(--texte-normal);
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    0 0 0 3px var(--couleur-neutre-contour) inset,
+    0 4px 0 var(--couleur-neutre-bord);
+}
+
+/* Cochon choisi (menu ouvert) : couleur + contour épais (jamais la couleur seule). */
+.jeton-bouton[aria-pressed='true'] {
+  background: var(--couleur-choisi-fond);
+  box-shadow:
+    0 0 0 4px var(--couleur-encre) inset,
+    0 4px 0 var(--couleur-choisi-bord);
+}
+
+.jeton-nom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visage {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+/* Mini barre de santé, posée dans le bas du jeton (le doigt passe au travers, vers le bouton). */
+.mini-jauge {
+  position: absolute;
+  left: 46px;
+  right: 16px;
+  bottom: 11px;
+  height: 10px;
+  background: var(--couleur-barre-fond);
+  border: 2px solid var(--couleur-barre-contour);
+  border-radius: var(--rayon-rond);
+  overflow: hidden;
   pointer-events: none;
 }
 
-.reaction {
-  margin: 0;
-  max-width: 560px;
-  padding: var(--espace-2) var(--espace-4);
-  font-size: var(--texte-normal);
-  line-height: 1.3;
-  text-align: center;
-  background: var(--couleur-reaction-fond);
+.mini-rempli {
+  display: block;
+  height: 100%;
   border-radius: var(--rayon-rond);
-  box-shadow: 0 4px 0 var(--couleur-reaction-bord);
-  opacity: 0;
-  transform: translateY(8px) scale(0.95);
-  transition:
-    opacity var(--duree-douce),
-    transform var(--duree-douce);
+  transition: width 0.4s ease;
 }
 
-.reaction.visible {
-  opacity: 1;
-  transform: none;
+.sante-bien {
+  background: var(--couleur-sante-bien);
+}
+.sante-moyen {
+  background: var(--couleur-sante-moyen);
+}
+.sante-bas {
+  background: var(--couleur-sante-bas);
 }
 
-.reaction:empty {
-  padding: 0;
-  box-shadow: none;
-}
-
-.fiche {
+.jeton-cabane {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-3);
+  gap: var(--espace-2);
+  padding: var(--espace-2);
+  background: var(--couleur-panneau);
+  border-radius: var(--rayon-2);
+  box-shadow: 0 4px 0 var(--ombre-couleur);
 }
 
-.choix {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--espace-3);
-  padding: 0 var(--espace-1);
-}
-
-.jauges {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--espace-2) var(--espace-4);
-  padding: 0 var(--espace-1);
-}
-
-.jauges-titre {
-  grid-column: 1 / -1;
-  margin: 0;
+.bouton-nettoyer {
+  width: 100%;
   font-size: var(--texte-normal);
-  font-weight: 900;
-  line-height: 1.2;
+  background: var(--couleur-nettoyer-fond);
+  box-shadow: 0 4px 0 var(--couleur-nettoyer-bord);
+}
+
+.bouton-nettoyer:active {
+  box-shadow: var(--ombre-appuye) var(--couleur-nettoyer-bord);
+}
+
+.action-emoji {
+  font-size: 1.4rem;
+  line-height: 1;
 }
 
 /* ---------- Jauges ---------- */
@@ -259,8 +515,8 @@ body,
 
 .jauge-emoji {
   flex: none;
-  width: 1.8rem;
-  font-size: 1.4rem;
+  width: 1.6rem;
+  font-size: 1.3rem;
   text-align: center;
 }
 
@@ -276,7 +532,7 @@ body,
   display: flex;
   align-items: center;
   gap: var(--espace-1);
-  font-size: var(--texte-normal);
+  font-size: var(--texte-petit);
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -299,7 +555,7 @@ body,
 }
 
 .jauge-barre {
-  height: 16px;
+  height: 14px;
   background: var(--couleur-barre-fond);
   border: 2px solid var(--couleur-barre-contour);
   border-radius: var(--rayon-rond);
@@ -329,125 +585,95 @@ body,
   background: var(--couleur-jauge-basse);
 }
 
-/* ---------- Boutons ---------- */
+/* ---------- Réaction ---------- */
 
-.bouton {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--espace-2);
-  min-height: var(--toucher-min);
-  padding: var(--espace-1) var(--espace-2);
-  font: inherit;
-  font-weight: 800;
-  color: var(--couleur-encre);
-  border: none;
+.reaction {
+  margin: 0;
+  max-width: 560px;
+  padding: var(--espace-2) var(--espace-4);
+  font-size: var(--texte-petit);
+  line-height: 1.3;
+  text-align: center;
+  background: var(--couleur-reaction-fond);
   border-radius: var(--rayon-2);
-  cursor: pointer;
-  touch-action: manipulation;
+  box-shadow: 0 4px 0 var(--couleur-reaction-bord);
+  opacity: 0;
+  transform: translateY(8px) scale(0.95);
+  transition:
+    opacity var(--duree-douce),
+    transform var(--duree-douce);
+}
+
+.reaction.visible {
+  opacity: 1;
+  transform: none;
+}
+
+.reaction:empty {
+  padding: 0;
+  box-shadow: none;
+}
+
+/* ---------- Boutons ronds avec libellé (menu en cercle, éventail) ---------- */
+
+/* Le point (left, top) est le centre du disque ; le libellé pend dessous. */
+.bouton-rond {
+  --fond: var(--couleur-bouton-fond);
+  --bord: var(--couleur-bouton-bord);
+  position: absolute;
+  flex-direction: column;
+  gap: 2px;
+  width: 124px;
+  min-height: 0;
+  margin: -32px 0 0 -62px;
+  padding: 0;
+  background: none;
+}
+
+.bouton-rond.libelle-dessus {
+  flex-direction: column-reverse;
+  /* Le libellé (24 px + 2 px de bord) et l'écart de 2 px passent au-dessus du disque. */
+  margin-top: -60px;
+}
+
+.bouton-rond:active {
+  transform: none;
+}
+
+.rond-disque {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--toucher-principal);
+  height: var(--toucher-principal);
+  background: var(--fond);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--bord);
   transition:
     transform var(--duree-appui),
     box-shadow var(--duree-appui);
 }
 
-.bouton:active {
+.bouton-rond:active .rond-disque {
   transform: translateY(3px);
-}
-
-.bouton:focus-visible {
-  outline: 4px solid var(--couleur-focus);
-  outline-offset: 2px;
-}
-
-.choix-cochon {
-  min-height: 60px;
-  font-size: var(--texte-grand);
-  background: var(--couleur-blanc);
-  box-shadow:
-    0 0 0 3px var(--couleur-neutre-contour) inset,
-    var(--ombre-relief) var(--couleur-neutre-bord);
-}
-
-/* Cochon choisi : couleur + contour épais + coche (jamais la couleur seule). */
-.choix-cochon[aria-pressed='true'] {
-  background: var(--couleur-choisi-fond);
-  box-shadow:
-    0 0 0 5px var(--couleur-encre) inset,
-    var(--ombre-relief) var(--couleur-choisi-bord);
-}
-
-.choix-cochon:active {
-  box-shadow: var(--ombre-appuye) var(--couleur-neutre-bord);
-}
-
-.coche {
-  display: grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  font-size: var(--texte-normal);
-  font-weight: 900;
-  color: var(--couleur-blanc);
-  background: var(--couleur-encre);
-  border-radius: 50%;
-}
-
-.visage {
-  font-size: var(--texte-emoji);
-  line-height: 1;
-}
-
-.actions {
-  --colonne-actions: calc((100% - 3 * var(--espace-2)) / 4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-3);
-}
-
-/* Grille régulière : tous les boutons d'action ont la même largeur. */
-.nourritures,
-.soins {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--espace-2);
-  padding: var(--espace-1) var(--espace-1) 0;
-}
-
-.soins {
-  grid-template-columns: repeat(3, calc((100% - 3 * var(--espace-2)) / 4));
-  justify-content: center;
-}
-
-.action {
-  --fond: var(--couleur-bouton-fond);
-  --bord: var(--couleur-bouton-bord);
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  min-height: 76px;
-  padding: var(--espace-1) 2px;
-  font-size: var(--texte-normal);
-  line-height: 1.1;
-  text-align: center;
-  background: var(--fond);
-  box-shadow: var(--ombre-relief) var(--bord);
-}
-
-.action:active {
   box-shadow: var(--ombre-appuye) var(--bord);
 }
 
-.action-emoji {
-  font-size: var(--texte-emoji);
-  line-height: 1.1;
+.rond-emoji {
+  font-size: 1.9rem;
+  line-height: 1;
 }
 
-.action-texte {
+.rond-texte {
   max-width: 100%;
-  overflow-wrap: normal;
-  hyphens: none;
-  letter-spacing: -0.01em;
+  padding: 1px var(--espace-2);
+  font-size: var(--texte-petit);
+  line-height: 24px;
+  white-space: nowrap;
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 0 var(--ombre-couleur);
 }
 
 .rare {
@@ -467,13 +693,128 @@ body,
   --bord: var(--couleur-nettoyer-bord);
 }
 
+/* ---------- Menu en cercle autour du cochon d'Inde ---------- */
+
+/* Posé par le code au centre du cercle (left, top), recalé pour ne jamais sortir de l'écran. */
+.menu-cochon {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Anneau clair qui relie les boutons (décor). */
+.menu-cochon::before {
+  content: '';
+  position: absolute;
+  left: -116px;
+  top: -116px;
+  width: 232px;
+  height: 232px;
+  border: 10px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  box-sizing: border-box;
+  animation: apparait var(--duree-douce) ease-out;
+}
+
+.menu-cochon > .bouton-rond {
+  animation: apparait var(--duree-douce) ease-out;
+}
+
+.menu-carte {
+  position: absolute;
+  left: 0;
+  width: 232px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding: var(--espace-2) var(--espace-3) var(--espace-3);
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow: var(--ombre-relief) var(--ombre-couleur);
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  animation: apparait-carte var(--duree-douce) ease-out;
+}
+
+.carte-nom {
+  margin: 0;
+  padding-right: 52px;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  line-height: 48px;
+}
+
+.fermer {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 1.1rem;
+}
+
+/* ---------- Gros « + » et son éventail ---------- */
+
+.plus-zone {
+  position: relative;
+  /* Le libellé de l'entrée de gauche de l'éventail pend sous le niveau du « + ». */
+  margin-bottom: var(--espace-4);
+}
+
+.plus {
+  width: var(--toucher-principal);
+  height: var(--toucher-principal);
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: var(--couleur-blanc);
+  background: var(--couleur-plus-fond);
+  box-shadow:
+    0 0 0 3px var(--couleur-blanc) inset,
+    0 5px 0 var(--couleur-plus-bord);
+}
+
+.plus:active {
+  box-shadow:
+    0 0 0 3px var(--couleur-blanc) inset,
+    var(--ombre-appuye) var(--couleur-plus-bord);
+}
+
+.plus > span {
+  display: block;
+  transition: transform var(--duree-douce);
+}
+
+/* Ouvert : le « + » tourne en « × » (forme, pas seulement couleur). */
+.plus.ouvert > span {
+  transform: rotate(45deg);
+}
+
+.eventail {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.entree-plus {
+  --fond: var(--couleur-blanc);
+  --bord: var(--couleur-neutre-bord);
+  animation: apparait var(--duree-douce) ease-out;
+}
+
+.entree-plus .rond-disque {
+  border-color: var(--couleur-neutre-contour);
+}
+
 /* ---------- Action conseillée par Piquou : une seule à la fois ---------- */
 
 .conseille {
   z-index: 1;
   outline: 4px solid var(--couleur-encre);
   outline-offset: 2px;
-  transform: scale(1.04);
 }
 
 /* Halo qui respire doucement autour du bouton (le bouton, lui, ne bouge pas). */
@@ -488,11 +829,37 @@ body,
   animation: respire 1.8s ease-in-out infinite;
 }
 
-.conseille:active {
-  transform: scale(1.04) translateY(3px);
+.jeton-bouton.conseille::after {
+  border-radius: var(--rayon-rond);
 }
 
-.conseille:focus-visible {
+/* Dans le menu en cercle, c'est le disque qui est mis en avant, pas le libellé. */
+.bouton-rond.conseille {
+  outline: none;
+}
+
+.bouton-rond.conseille::after {
+  content: none;
+}
+
+.bouton-rond.conseille .rond-disque {
+  outline: 4px solid var(--couleur-encre);
+  outline-offset: 2px;
+}
+
+.bouton-rond.conseille .rond-disque::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border: 3px solid var(--couleur-encre);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: respire 1.8s ease-in-out infinite;
+}
+
+.conseille:focus-visible,
+.bouton-rond.conseille:focus-visible .rond-disque {
   outline-color: var(--couleur-focus);
 }
 
@@ -500,11 +867,12 @@ body,
   position: absolute;
   top: -12px;
   left: -10px;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
-  font-size: var(--texte-normal);
+  font-size: var(--texte-petit);
   background: var(--couleur-blanc);
   border: 2px solid var(--couleur-encre);
   border-radius: 50%;
@@ -516,13 +884,19 @@ body,
 .badge-stock {
   position: absolute;
   top: -10px;
-  right: -6px;
+  right: -14px;
   display: flex;
   gap: 1px;
   padding: 2px 4px;
   background: var(--couleur-blanc);
   border: 2px solid var(--couleur-stock-fond);
   border-radius: var(--rayon-rond);
+}
+
+/* Libellé au-dessus du disque : le badge passe en bas, pour ne pas le cacher. */
+.libelle-dessus .badge-stock {
+  top: auto;
+  bottom: -10px;
 }
 
 .champi {
@@ -545,9 +919,25 @@ body,
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+  animation: none;
+}
+
+@keyframes apparait {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes apparait-carte {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -90%) scale(0.9);
+  }
 }
 
 @keyframes respire {
@@ -572,70 +962,29 @@ body,
   }
 }
 
-/* ---------- Écrans larges (tablette paysage, PC) ---------- */
+/* ---------- Écrans larges (tablette, PC) ---------- */
 
 @media (min-width: 720px) {
-  .haut {
-    flex-direction: row;
-    justify-content: center;
-    gap: var(--espace-4);
-    padding-top: max(var(--espace-4), env(safe-area-inset-top));
-  }
-
-  .panneau {
-    padding: var(--espace-4) var(--espace-4) max(var(--espace-4), env(safe-area-inset-bottom));
-  }
-
-  .fiche {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--espace-4);
-  }
-
-  .choix {
-    flex: none;
-    width: 320px;
-  }
-
-  .jauges {
-    flex: 1;
-  }
-
-  /* Une seule rangée de 7 boutons de même largeur. */
-  .actions {
-    --colonne-actions: calc((100% - 6 * var(--espace-2)) / 7);
-    flex-direction: row;
-    gap: var(--espace-2);
-  }
-
-  .nourritures,
-  .soins {
-    padding: var(--espace-1) 0 0;
-  }
-
-  .nourritures {
-    flex: 0 0 calc(4 * var(--colonne-actions) + 3 * var(--espace-2));
-  }
-
-  .soins {
-    flex: 0 0 calc(3 * var(--colonne-actions) + 2 * var(--espace-2));
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .action {
-    min-height: var(--toucher-principal);
+  :root {
+    --marge-ecran: 16px;
+    --largeur-jetons: 168px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .reaction,
-  .jauge-rempli,
-  .bouton {
-    transition: none;
-  }
+/* ---------- Mouvements réduits : réglage du système ou choix du joueur ---------- */
 
-  .conseille::after,
-  .jauge.basse .jauge-emoji {
-    animation: none;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
+}
+
+.mouvement-reduit *,
+.mouvement-reduit *::before,
+.mouvement-reduit *::after {
+  animation: none !important;
+  transition: none !important;
 }

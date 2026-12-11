@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import {
+  anglesSurArc,
+  basDeLaCarte,
+  boiteMenu,
+  chevauche,
+  rectsBoutonRond,
+  rectsMenu,
+  type Rect,
+  pointSurCercle,
+  pointsSurArc,
+  recalerDansEcran,
+  type Boite,
+} from './geometrie';
+import { NOURRITURES } from '@foliii/content';
+import {
+  ANGLES_MENU,
+  HAUT_RESERVE,
+  MESURES_MENU,
+  PLACE_DANS_LE_MENU,
+  type BoutonMenu,
+} from './MenuCochon';
+import { POINTS_EVENTAIL, RAYON_EVENTAIL } from './MenuPlus';
+import { A_AJOUTER_AU_CONTENU as AJ, TI } from './textes';
+
+/** Largeur d'un libellé de 16 px en gras, large (10 px par lettre + 16 px de bord). */
+const largeur = (texte: string) => texte.length * 10 + 16;
+
+/** Aucun disque ni libellé ne touche un autre élément (son propre libellé mis à part). */
+function sansChevauchement(rects: { disque: Rect; libelle: Rect }[], autres: Rect[] = []) {
+  for (let i = 0; i < rects.length; i++) {
+    const a = rects[i]!;
+    for (const o of autres) {
+      expect(chevauche(a.disque, o)).toBe(false);
+      expect(chevauche(a.libelle, o)).toBe(false);
+    }
+    for (let j = i + 1; j < rects.length; j++) {
+      const b = rects[j]!;
+      for (const x of [a.disque, a.libelle])
+        for (const y of [b.disque, b.libelle]) expect(chevauche(x, y), `${i} / ${j}`).toBe(false);
+    }
+  }
+}
+
+describe('pointSurCercle', () => {
+  it('0° en haut, 90° à droite, 180° en bas, 270° à gauche', () => {
+    expect(pointSurCercle(0, 10)).toEqual({ x: 0, y: -10 });
+    expect(pointSurCercle(90, 10)).toEqual({ x: 10, y: 0 });
+    expect(pointSurCercle(180, 10)).toEqual({ x: 0, y: 10 });
+    expect(pointSurCercle(270, 10)).toEqual({ x: -10, y: 0 });
+  });
+
+  it('ne donne jamais -0', () => {
+    expect(Object.is(pointSurCercle(180, 10).x, -0)).toBe(false);
+  });
+});
+
+describe('anglesSurArc', () => {
+  it('répartit les points bornes comprises', () => {
+    expect(anglesSurArc(3, 0, 90)).toEqual([0, 45, 90]);
+    expect(anglesSurArc(3, 360, 270)).toEqual([360, 315, 270]);
+  });
+
+  it('un seul point au milieu, aucun pour zéro', () => {
+    expect(anglesSurArc(1, 60, 300)).toEqual([180]);
+    expect(anglesSurArc(0, 0, 90)).toEqual([]);
+  });
+});
+
+describe('recalerDansEcran', () => {
+  const boite: Boite = { gauche: 100, droite: 100, haut: 200, bas: 150 };
+  const ecran = { largeur: 412, hauteur: 915 };
+
+  it('ne bouge pas une boîte qui tient déjà', () => {
+    expect(recalerDansEcran({ x: 206, y: 450 }, boite, ecran, 8)).toEqual({ x: 206, y: 450 });
+  });
+
+  it('la recale contre chaque bord, à la marge', () => {
+    expect(recalerDansEcran({ x: 10, y: 10 }, boite, ecran, 8)).toEqual({ x: 108, y: 208 });
+    expect(recalerDansEcran({ x: 500, y: 2000 }, boite, ecran, 8)).toEqual({ x: 304, y: 757 });
+  });
+
+  it('centre une boîte plus grande que l’écran', () => {
+    const p = recalerDansEcran(
+      { x: 0, y: 0 },
+      { gauche: 300, droite: 300, haut: 10, bas: 10 },
+      ecran,
+    );
+    expect(p.x).toBe(206);
+  });
+});
+
+describe('menu en cercle', () => {
+  it('six boutons, ouverture en haut pour la fiche, symétriques', () => {
+    expect(ANGLES_MENU).toHaveLength(6);
+    expect(ANGLES_MENU[0]).toBe(60);
+    expect(ANGLES_MENU[5]).toBe(300);
+    const points = ANGLES_MENU.map((a) => pointSurCercle(a, MESURES_MENU.rayon));
+    for (let i = 0; i < 3; i++) {
+      expect(points[i]?.x).toBeCloseTo(-(points[5 - i]?.x ?? 0), 5);
+      expect(points[i]?.y).toBeCloseTo(points[5 - i]?.y ?? 0, 5);
+    }
+  });
+
+  it('les boutons voisins ne se touchent pas (cibles de 64 px espacées de 8 px)', () => {
+    const points = ANGLES_MENU.map((a) => pointSurCercle(a, MESURES_MENU.rayon));
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]!;
+      const b = points[i]!;
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(MESURES_MENU.bouton + 8);
+    }
+  });
+
+  it('aucun libellé ne tombe sur un autre bouton, ni sur la fiche', () => {
+    const texte: Record<BoutonMenu, string> = {
+      foin: 'Foin',
+      legumes: 'Légumes',
+      granules: 'Granulés',
+      'champignons-exotiques': TI.champis,
+      eau: TI.eau,
+      calin: TI.calin,
+    };
+    expect(NOURRITURES.map((x) => x.id).every((id) => id in PLACE_DANS_LE_MENU)).toBe(true);
+    const largeurs: number[] = [];
+    for (const [b, i] of Object.entries(PLACE_DANS_LE_MENU))
+      largeurs[i] = largeur(texte[b as BoutonMenu]);
+    const rects = rectsMenu(ANGLES_MENU, MESURES_MENU, largeurs);
+    const bas = basDeLaCarte(ANGLES_MENU, MESURES_MENU);
+    const demi = MESURES_MENU.carte.largeur / 2;
+    sansChevauchement(rects, [{ gauche: -demi, droite: demi, haut: bas - 170, bas }]);
+  });
+
+  it('la fiche est au-dessus des boutons du haut', () => {
+    const bas = basDeLaCarte(ANGLES_MENU, MESURES_MENU);
+    const plusHaut = Math.min(...ANGLES_MENU.map((a) => pointSurCercle(a, MESURES_MENU.rayon).y));
+    expect(bas).toBeLessThan(plusHaut - MESURES_MENU.bouton / 2);
+  });
+
+  it.each([
+    { nom: 'téléphone', largeur: 412, hauteur: 915 },
+    { nom: 'tablette paysage', largeur: 1024, hauteur: 768 },
+  ])('tient en entier sur $nom, même autour d’un cochon au bord', ({ largeur, hauteur }) => {
+    const boite = boiteMenu(ANGLES_MENU, MESURES_MENU);
+    expect(boite.gauche + boite.droite).toBeLessThanOrEqual(largeur - 16);
+    expect(boite.haut + boite.bas).toBeLessThanOrEqual(hauteur - HAUT_RESERVE - 16);
+    for (const coin of [
+      { x: 0, y: 0 },
+      { x: largeur, y: hauteur },
+      { x: -50, y: hauteur / 2 },
+    ]) {
+      const c = recalerDansEcran(coin, boite, { largeur, hauteur }, 8);
+      expect(c.x - boite.gauche).toBeGreaterThanOrEqual(8);
+      expect(c.x + boite.droite).toBeLessThanOrEqual(largeur - 8);
+      expect(c.y - boite.haut).toBeGreaterThanOrEqual(8);
+      expect(c.y + boite.bas).toBeLessThanOrEqual(hauteur - 8);
+    }
+  });
+});
+
+describe('éventail du « + »', () => {
+  it('trois entrées, du haut vers la gauche, toutes au-dessus ou à gauche du « + »', () => {
+    expect(POINTS_EVENTAIL).toEqual(pointsSurArc(3, RAYON_EVENTAIL, 350, 270));
+    expect(POINTS_EVENTAIL[2]).toEqual({ x: -RAYON_EVENTAIL, y: 0 });
+    for (const p of POINTS_EVENTAIL) {
+      expect(p.x).toBeLessThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it('les entrées et leurs libellés ne se touchent pas, ni le « + »', () => {
+    const textes = [AJ.construire, AJ.carnet, AJ.boutique];
+    const rects = POINTS_EVENTAIL.map((p, i) =>
+      rectsBoutonRond(p, largeur(textes[i] ?? ''), false, 64, MESURES_MENU.hauteurLibelle),
+    );
+    sansChevauchement(rects, [{ gauche: -32, droite: 32, haut: -32, bas: 32 }]);
+    // Le « + » est à 12 px du bord droit : aucun libellé ne dépasse ce bord.
+    for (const r of rects) expect(r.libelle.droite).toBeLessThanOrEqual(32 + 12);
+  });
+});

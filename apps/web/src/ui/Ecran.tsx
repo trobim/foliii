@@ -1,110 +1,48 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import {
-  CHAMPIGNONS,
-  HEROS,
-  NOURRITURES,
-  SOINS,
-  TEXTES,
-  VISAGES,
-  type Nourriture,
-} from '@foliii/content';
+import { HEROS, SOINS, TEXTES, type Nourriture } from '@foliii/content';
 import {
   conseilDuCactus,
   type ConseilCactus,
   humeur,
   remplirTexte,
   salutation,
+  satisfaction,
   type Action,
   type Ferme,
 } from '@foliii/game-core';
-import { Prairie, type CochonEnScene } from '../scene/Prairie';
+import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
-import { Jauge } from './Jauge';
-import { LIBELLES, nomJauge, texteStock } from './libelles';
+import { Jetons } from './Jetons';
+import { MenuCochon, placerMenu, type BoutonMenu } from './MenuCochon';
+import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
+import { Piquou } from './Piquou';
+import { Reglages } from './Reglages';
 import type { Stockage } from './sauvegarde';
+import { A_AJOUTER_AU_CONTENU as AJ, TI } from './textes';
 import { useFerme } from './useFerme';
 
 /** Durée d'affichage du message de réaction. */
 const DUREE_REACTION_MS = 3500;
 /** Le cactus dit bonjour, puis donne ses conseils (ou dès la première action). */
 const DUREE_SALUTATION_MS = 10_000;
+/** La bulle d'un nouveau conseil se replie seule après ce temps. */
+const DUREE_BULLE_MS = 6000;
+
+/** Choix « Mouvements réduits » du joueur, gardé sur l'appareil. */
+export const CLE_REGLAGES = 'foliii.reglages.v1';
 
 type Animations = Record<string, { emoji: string; n: number }>;
 
-/** Bouton d'action qui répond au conseil de Piquou (aucun quand tout va bien). */
-type BoutonConseillable = 'foin' | 'eau' | 'nettoyer' | 'calin';
-const BOUTON_DU_CONSEIL: Record<ConseilCactus['cle'], BoutonConseillable | null> = {
+/** Bouton qui répond au conseil de Piquou (aucun quand tout va bien). */
+const BOUTON_DU_CONSEIL: Record<ConseilCactus['cle'], BoutonMenu | 'nettoyer' | null> = {
   faim: 'foin',
   soif: 'eau',
   sale: 'nettoyer',
   triste: 'calin',
   toutVaBien: null,
 };
-
-const ID_STOCK_CHAMPIS = 'stock-champis';
-
-/** Petite étoile qui signale l'action conseillée (en plus du contour et de l'animation). */
-function Etoile() {
-  return (
-    <span className="etoile" aria-hidden="true">
-      {LIBELLES.emojis.conseil}
-    </span>
-  );
-}
-
-interface BoutonActionProps {
-  classe: string;
-  emoji: string;
-  texte: string;
-  conseille: boolean;
-  onClick: () => void;
-  nomAccessible?: string;
-  decritPar?: string;
-  children?: ReactNode;
-}
-
-function BoutonAction({
-  classe,
-  emoji,
-  texte,
-  conseille,
-  onClick,
-  nomAccessible,
-  decritPar,
-  children,
-}: BoutonActionProps) {
-  return (
-    <button
-      type="button"
-      className={`bouton action ${classe}${conseille ? ' conseille' : ''}`}
-      aria-label={nomAccessible}
-      aria-describedby={decritPar}
-      onClick={onClick}
-    >
-      {conseille && <Etoile />}
-      <span className="action-emoji" aria-hidden="true">
-        {emoji}
-      </span>
-      <span className="action-texte">{texte}</span>
-      {children}
-    </button>
-  );
-}
-
-/** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
-function StockChampis({ n }: { n: number }) {
-  return (
-    <span className="badge-stock" aria-hidden="true">
-      {Array.from({ length: CHAMPIGNONS.stockMax }, (_, i) => (
-        <span key={i} className={i < n ? 'champi plein' : 'champi vide'}>
-          {i < n ? LIBELLES.emojis.champiPlein : ''}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 function texteDuCactus(ferme: Ferme, salue: boolean): string {
   if (salue) return TEXTES.cactus[salutation(ferme)];
@@ -113,46 +51,54 @@ function texteDuCactus(ferme: Ferme, salue: boolean): string {
   return remplirTexte(TEXTES.cactus[conseil.cle], nom);
 }
 
-/** Mesure la hauteur d'un bloc de l'interface (pour cadrer la Prairie autour). */
-function useHauteur<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [hauteur, setHauteur] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const mesurer = () => {
-      const r = el.getBoundingClientRect();
-      // Distance au bord de l'écran le plus proche, bloc compris.
-      setHauteur(
-        Math.round(r.top < window.innerHeight / 2 ? r.bottom : window.innerHeight - r.top),
-      );
-    };
-    mesurer();
-    const obs = new ResizeObserver(mesurer);
-    obs.observe(el);
-    window.addEventListener('resize', mesurer);
-    return () => {
-      obs.disconnect();
-      window.removeEventListener('resize', mesurer);
-    };
-  }, []);
-  return [ref, hauteur] as const;
+function lireReglage(stockage: Stockage): boolean {
+  try {
+    return JSON.parse(stockage.getItem(CLE_REGLAGES) ?? '{}')?.mouvementReduit === true;
+  } catch {
+    return false;
+  }
 }
 
 export function Ecran({ stockage }: { stockage: Stockage }) {
   const { ferme, faire } = useFerme(stockage);
-  const [selectionId, setSelectionId] = useState('mimou');
+  // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
+  const [selectionId, setSelectionId] = useState<string | null>(null);
   const [salue, setSalue] = useState(true);
   const [reaction, setReaction] = useState<{ texte: string; n: number } | null>(null);
   const [animations, setAnimations] = useState<Animations>({});
-  const [refHaut, haut] = useHauteur<HTMLElement>();
-  const [refBas, bas] = useHauteur<HTMLElement>();
-  const mouvementReduit = useMouvementReduit();
+  const [recentrer, setRecentrer] = useState(0);
+  const [plusOuvert, setPlusOuvert] = useState(false);
+  const [reglagesOuverts, setReglagesOuverts] = useState(false);
+  const systemeReduit = useMouvementReduit();
+  const [choixReduit, setChoixReduit] = useState(() => lireReglage(stockage));
+  const mouvementReduit = systemeReduit || choixReduit;
+
+  // Bulle de Piquou : ouverte au chargement, puis à chaque nouveau conseil (ou « Bientôt ! »).
+  const conseil = conseilDuCactus(ferme);
+  const cleConseil = `${conseil.cle}:${conseil.cochonId ?? ''}`;
+  const [bulle, setBulle] = useState({ ouverte: true, n: 0, cle: cleConseil });
+  const [annonce, setAnnonce] = useState<string | null>(null);
+  if (bulle.cle !== cleConseil) {
+    setBulle((b) => ({ ouverte: true, n: b.n + 1, cle: cleConseil }));
+    setAnnonce(null);
+  }
 
   useEffect(() => {
     const id = window.setTimeout(() => setSalue(false), DUREE_SALUTATION_MS);
     return () => window.clearTimeout(id);
   }, []);
+
+  const bulleOuverte = bulle.ouverte;
+  const nBulle = bulle.n;
+  useEffect(() => {
+    if (!bulleOuverte) return;
+    const duree = nBulle === 0 ? DUREE_SALUTATION_MS : DUREE_BULLE_MS;
+    const id = window.setTimeout(() => {
+      setBulle((b) => ({ ...b, ouverte: false }));
+      setAnnonce(null);
+    }, duree);
+    return () => window.clearTimeout(id);
+  }, [bulleOuverte, nBulle]);
 
   const n = reaction?.n;
   useEffect(() => {
@@ -161,26 +107,65 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     return () => window.clearTimeout(id);
   }, [n]);
 
-  const choisir = useCallback(
-    (id: string) => {
-      if (ferme.cochons.some((c) => c.id === id)) setSelectionId(id);
+  // Menu en cercle : posé directement dans le DOM à chaque image où le cochon d'Inde bouge.
+  const refMenu = useRef<HTMLDivElement>(null);
+  const position = useRef<PositionEcran | null>(null);
+  const surPosition = useCallback((id: string, p: PositionEcran) => {
+    position.current = p;
+    placerMenu(refMenu.current, p);
+  }, []);
+  const poserMenu = useCallback((el: HTMLDivElement | null) => {
+    refMenu.current = el;
+    placerMenu(el, position.current);
+  }, []);
+
+  const fermerMenu = useCallback(() => setSelectionId(null), []);
+
+  const cochons = ferme.cochons;
+  /** Appui sur un cochon d'Inde (scène) → son menu ; appui sur le sol (`null`) → fermer. */
+  const surSelection = useCallback(
+    (id: string | null) => {
+      position.current = null;
+      if (id === null) {
+        setSelectionId(null);
+        return;
+      }
+      if (cochons.some((c) => c.id === id)) {
+        setSelectionId(id);
+        setPlusOuvert(false);
+        setReglagesOuverts(false);
+      }
     },
-    [ferme.cochons],
+    [cochons],
   );
 
-  const cochon = ferme.cochons.find((c) => c.id === selectionId) ?? ferme.cochons[0];
-  if (!cochon) return null;
+  /** Jeton : un appui ouvre le menu de ce cochon d'Inde, un second le referme. */
+  const basculerCochon = (id: string) => surSelection(selectionId === id ? null : id);
+
+  // Échap ferme ce qui est ouvert (clavier, PC).
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setSelectionId(null);
+      setPlusOuvert(false);
+      setReglagesOuverts(false);
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, []);
+
+  const cochon = cochons.find((c) => c.id === selectionId) ?? null;
 
   function lancer(action: Action, emoji: string) {
     const r = faire(action);
-    const nom = ferme.cochons.find((c) => c.id === r.cochonId)?.nom;
+    const nom = cochons.find((c) => c.id === r.cochonId)?.nom;
     setSalue(false);
     setReaction((avant) => ({
       texte: remplirTexte(TEXTES.reactions[r.reaction], nom),
       n: (avant?.n ?? 0) + 1,
     }));
     if (!r.ok) return;
-    const cibles = r.cochonId ? [r.cochonId] : ferme.cochons.map((c) => c.id);
+    const cibles = r.cochonId ? [r.cochonId] : cochons.map((c) => c.id);
     setAnimations((a) => {
       const suite = { ...a };
       for (const id of cibles) suite[id] = { emoji, n: (a[id]?.n ?? 0) + 1 };
@@ -188,185 +173,167 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     });
   }
 
-  // Une seule action mise en avant : choisir le bon cochon d'Inde d'abord, puis le bon soin.
-  const conseil = conseilDuCactus(ferme);
+  // Une seule action mise en avant : aller voir le bon cochon d'Inde d'abord, puis le bon soin.
+  const boutonDuConseil = BOUTON_DU_CONSEIL[conseil.cle];
   const cochonConseille =
-    conseil.cochonId && conseil.cochonId !== cochon.id ? conseil.cochonId : null;
-  const boutonConseille = cochonConseille ? null : BOUTON_DU_CONSEIL[conseil.cle];
+    conseil.cochonId && conseil.cochonId !== cochon?.id ? conseil.cochonId : null;
+  const boutonMenuConseille =
+    cochon && conseil.cochonId === cochon.id && boutonDuConseil !== 'nettoyer'
+      ? boutonDuConseil
+      : null;
 
-  const nourrir = (x: Nourriture) =>
-    lancer({ type: 'nourrir', cochonId: cochon.id, nourriture: x.id }, x.emoji);
+  const ouvrirBulle = () => {
+    setBulle((b) => ({ ...b, ouverte: true, n: b.n + 1 }));
+  };
+  const fermerBulle = () => {
+    setBulle((b) => ({ ...b, ouverte: false }));
+    setAnnonce(null);
+  };
 
-  const enScene: CochonEnScene[] = ferme.cochons.flatMap((c) => {
+  const changerMouvementReduit = (oui: boolean) => {
+    setChoixReduit(oui);
+    try {
+      stockage.setItem(CLE_REGLAGES, JSON.stringify({ mouvementReduit: oui }));
+    } catch {
+      // Stockage plein ou refusé : le réglage vaut pour cette partie seulement.
+    }
+  };
+
+  const enScene: CochonEnScene[] = cochons.flatMap((c) => {
     const heros = HEROS.find((h) => h.id === c.id);
-    return heros ? [{ heros, humeur: humeur(c, ferme), animation: animations[c.id] }] : [];
+    return heros
+      ? [
+          {
+            heros,
+            humeur: humeur(c, ferme),
+            animation: animations[c.id],
+            sante: satisfaction(c, ferme),
+          },
+        ]
+      : [];
   });
 
+  const nourrir = (x: Nourriture) => {
+    if (cochon) lancer({ type: 'nourrir', cochonId: cochon.id, nourriture: x.id }, x.emoji);
+  };
+
   return (
-    <main className="ecran">
+    <main className={mouvementReduit ? 'ecran mouvement-reduit' : 'ecran'}>
       <Canvas
         className="scene"
         orthographic
         shadows="percentage"
         camera={{ position: [10, 10, 10], zoom: 40 }}
         role="img"
-        aria-label={LIBELLES.scene}
+        aria-label={TI.scene}
+        onPointerMissed={fermerMenu}
       >
-        <Cadrage haut={haut} bas={bas} />
+        <Cadrage />
         <Prairie
           cochons={enScene}
           sale={ferme.proprete < SOINS.seuilSale}
-          selectionId={cochon.id}
-          onSelection={choisir}
+          selectionId={selectionId}
+          onSelection={surSelection}
+          immobileId={selectionId}
+          onPositionEcran={surPosition}
+          recentrer={recentrer}
           mouvementReduit={mouvementReduit}
         />
       </Canvas>
 
-      <header className="haut" ref={refHaut}>
-        <h1 className="titre">{LIBELLES.titre}</h1>
-        <div className="bulle" role="status" aria-label={LIBELLES.cactus}>
-          <span className="bulle-avatar" aria-hidden="true">
-            {LIBELLES.emojis.cactus}
-          </span>
-          <p className="bulle-texte">
-            <strong className="bulle-nom">{TEXTES.nomCactus}</strong>
-            <span>{texteDuCactus(ferme, salue)}</span>
-          </p>
-        </div>
-      </header>
+      <h1 className="titre">{TI.titre}</h1>
 
-      <section className="panneau" ref={refBas} aria-label={LIBELLES.panneau}>
-        <div className="reaction-zone">
-          <p
-            className={reaction ? 'reaction visible' : 'reaction'}
-            role="status"
-            aria-label={LIBELLES.reaction}
-          >
-            {reaction?.texte}
-          </p>
-        </div>
+      <div className="zone zone-haut-gauche">
+        <Piquou
+          texte={annonce ?? texteDuCactus(ferme, salue)}
+          ouverte={bulle.ouverte}
+          onBasculer={bulle.ouverte ? fermerBulle : ouvrirBulle}
+          onFermer={fermerBulle}
+        />
+        {/* Place réservée : badge de niveau et barre d'XP (J3). */}
+        <div className="place place-niveau" aria-hidden="true" />
+      </div>
 
-        <div className="fiche">
-          <div className="choix" role="group" aria-label={LIBELLES.choixCochon}>
-            {ferme.cochons.map((c) => {
-              const choisi = c.id === cochon.id;
-              const conseille = c.id === cochonConseille;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`bouton choix-cochon${conseille ? ' conseille' : ''}`}
-                  aria-pressed={choisi}
-                  onClick={() => choisir(c.id)}
-                >
-                  {conseille && <Etoile />}
-                  <span className="visage" aria-hidden="true">
-                    {VISAGES[humeur(c, ferme)]}
-                  </span>
-                  {c.nom}
-                  {choisi && (
-                    <span className="coche" aria-hidden="true">
-                      {LIBELLES.emojis.choisi}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+      <div className="zone zone-haut-droite">
+        {/* Place réservée : pièces (J3). */}
+        <div className="place place-pieces" aria-hidden="true" />
+        <Reglages
+          ouvert={reglagesOuverts}
+          onBasculer={() => {
+            setReglagesOuverts((o) => !o);
+            setPlusOuvert(false);
+          }}
+          mouvementReduit={mouvementReduit}
+          imposeParSysteme={systemeReduit}
+          onMouvementReduit={changerMouvementReduit}
+        />
+      </div>
 
-          <div className="jauges">
-            <p className="jauges-titre">
-              <span aria-hidden="true">{VISAGES[humeur(cochon, ferme)]}</span> {cochon.nom}
-            </p>
-            <Jauge
-              nom={nomJauge(LIBELLES.jauges.satiete, cochon.nom)}
-              titre={LIBELLES.titresJauges.satiete}
-              emoji={LIBELLES.emojis.satiete}
-              valeur={cochon.satiete}
-              couleur="satiete"
-            />
-            <Jauge
-              nom={nomJauge(LIBELLES.jauges.eau, cochon.nom)}
-              titre={LIBELLES.jauges.eau}
-              emoji={LIBELLES.emojis.eau}
-              valeur={cochon.hydratation}
-              couleur="eau"
-            />
-            <Jauge
-              nom={nomJauge(LIBELLES.jauges.bonheur, cochon.nom)}
-              titre={LIBELLES.jauges.bonheur}
-              emoji={LIBELLES.emojis.bonheur}
-              valeur={cochon.bonheur}
-              couleur="bonheur"
-            />
-            <Jauge
-              nom={LIBELLES.propreteCabane}
-              titre={LIBELLES.jauges.cabane}
-              emoji={LIBELLES.emojis.cabane}
-              valeur={ferme.proprete}
-              couleur="cabane"
-            />
-          </div>
-        </div>
+      <div className="zone zone-jetons">
+        <Jetons
+          ferme={ferme}
+          selectionId={selectionId}
+          cochonConseille={cochonConseille}
+          nettoyerConseille={boutonDuConseil === 'nettoyer'}
+          onChoisir={basculerCochon}
+          onNettoyer={() => lancer({ type: 'nettoyer' }, TI.animations.nettoyer)}
+        />
+      </div>
 
-        <div className="actions">
-          <div className="nourritures" role="group" aria-label={LIBELLES.nourritures}>
-            {NOURRITURES.map((x) =>
-              x.rare ? (
-                <BoutonAction
-                  key={x.id}
-                  classe="nourriture rare"
-                  emoji={x.emoji}
-                  texte={LIBELLES.champis}
-                  nomAccessible={x.nom}
-                  decritPar={ID_STOCK_CHAMPIS}
-                  conseille={false}
-                  onClick={() => nourrir(x)}
-                >
-                  <StockChampis n={ferme.champignons} />
-                </BoutonAction>
-              ) : (
-                <BoutonAction
-                  key={x.id}
-                  classe="nourriture"
-                  emoji={x.emoji}
-                  texte={x.nom}
-                  conseille={boutonConseille === x.id}
-                  onClick={() => nourrir(x)}
-                />
-              ),
-            )}
-            <span id={ID_STOCK_CHAMPIS} className="masque">
-              {texteStock(ferme.champignons)}
-            </span>
-          </div>
-          <div className="soins" role="group" aria-label={LIBELLES.soins}>
-            <BoutonAction
-              classe="eau"
-              emoji={LIBELLES.emojis.eau}
-              texte={LIBELLES.eau}
-              conseille={boutonConseille === 'eau'}
-              onClick={() => lancer({ type: 'eau', cochonId: cochon.id }, LIBELLES.animations.eau)}
-            />
-            <BoutonAction
-              classe="calin"
-              emoji={LIBELLES.emojis.calin}
-              texte={LIBELLES.calin}
-              conseille={boutonConseille === 'calin'}
-              onClick={() =>
-                lancer({ type: 'calin', cochonId: cochon.id }, LIBELLES.animations.calin)
-              }
-            />
-            <BoutonAction
-              classe="nettoyer"
-              emoji={LIBELLES.emojis.nettoyer}
-              texte={LIBELLES.nettoyer}
-              conseille={boutonConseille === 'nettoyer'}
-              onClick={() => lancer({ type: 'nettoyer' }, LIBELLES.animations.nettoyer)}
-            />
-          </div>
-        </div>
-      </section>
+      {/* Place réservée : quêtes (J3), au milieu du bord gauche. */}
+      <div className="zone zone-quetes place" aria-hidden="true" />
+
+      <div className="zone zone-bas-gauche">
+        <button
+          type="button"
+          className="bouton rond recentrer"
+          aria-label={TI.recentrer}
+          onClick={() => setRecentrer((r) => r + 1)}
+        >
+          <span aria-hidden="true">{TI.emojis.recentrer}</span>
+        </button>
+      </div>
+
+      <div className="zone zone-bas-centre">
+        <p
+          className={reaction ? 'reaction visible' : 'reaction'}
+          role="status"
+          aria-label={TI.reaction}
+        >
+          {reaction?.texte}
+        </p>
+      </div>
+
+      <div className="zone zone-bas-droite">
+        <MenuPlus
+          ouvert={plusOuvert}
+          onBasculer={() => {
+            setPlusOuvert((o) => !o);
+            setReglagesOuverts(false);
+            // L'éventail s'ouvre là où la réaction s'affiche : elle s'efface.
+            setReaction(null);
+          }}
+          onEntree={() => {
+            setPlusOuvert(false);
+            setAnnonce(AJ.bientot);
+            ouvrirBulle();
+          }}
+        />
+      </div>
+
+      {cochon && (
+        <MenuCochon
+          key={cochon.id}
+          ref={poserMenu}
+          cochon={cochon}
+          ferme={ferme}
+          conseille={boutonMenuConseille}
+          onNourrir={nourrir}
+          onEau={() => lancer({ type: 'eau', cochonId: cochon.id }, TI.animations.eau)}
+          onCalin={() => lancer({ type: 'calin', cochonId: cochon.id }, TI.animations.calin)}
+          onFermer={fermerMenu}
+        />
+      )}
     </main>
   );
 }

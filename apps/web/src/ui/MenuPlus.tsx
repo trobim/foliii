@@ -1,0 +1,55 @@
+import { BoutonRond } from './BoutonAction';
+import { pointsSurArc } from './geometrie';
+import { A_AJOUTER_AU_CONTENU as AJ } from './textes';
+
+export type EntreePlus = 'construire' | 'carnet' | 'boutique';
+const ENTREES: readonly EntreePlus[] = ['construire', 'carnet', 'boutique'];
+
+/** Rayon de l'éventail autour du « + » (px CSS). */
+export const RAYON_EVENTAIL = 155;
+/**
+ * L'éventail s'ouvre du haut (un peu à gauche, 350°, pour que le libellé du haut ne touche pas
+ * le bord droit) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
+ */
+export const POINTS_EVENTAIL = pointsSurArc(ENTREES.length, RAYON_EVENTAIL, 350, 270);
+
+const ID_EVENTAIL = 'eventail-plus';
+
+interface Props {
+  ouvert: boolean;
+  onBasculer: () => void;
+  onEntree: (e: EntreePlus) => void;
+}
+
+/** Gros bouton « + » en bas à droite, qui s'ouvre en éventail : Construire, Carnet, Boutique. */
+export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
+  return (
+    <div className="plus-zone">
+      {ouvert && (
+        <div id={ID_EVENTAIL} className="eventail">
+          {ENTREES.map((e, i) => (
+            <BoutonRond
+              key={e}
+              classe={`entree-plus entree-${e}`}
+              emoji={AJ.emojis[e]}
+              texte={AJ[e]}
+              onClick={() => onEntree(e)}
+              x={POINTS_EVENTAIL[i]?.x ?? 0}
+              y={POINTS_EVENTAIL[i]?.y ?? 0}
+            />
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        className={ouvert ? 'bouton rond plus ouvert' : 'bouton rond plus'}
+        aria-label={AJ.plus}
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? ID_EVENTAIL : undefined}
+        onClick={onBasculer}
+      >
+        <span aria-hidden="true">{AJ.emojis.plus}</span>
+      </button>
+    </div>
+  );
+}
