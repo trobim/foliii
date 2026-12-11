@@ -212,6 +212,15 @@ export function matBarre(largeur: number, part: number, couleur: string) {
   return m;
 }
 
+/** Vitesse du glissement de la barre (par seconde) : ~0,5 s pour presque tout rattraper. */
+const VITESSE_GLISSEMENT = 6;
+
+/** Un pas du glissement amorti de `de` vers `vers` pour `delta` secondes. */
+export function vers(de: number, cible: number, delta: number): number {
+  const suite = de + (cible - de) * (1 - Math.exp(-VITESSE_GLISSEMENT * Math.min(delta, 0.1)));
+  return Math.abs(cible - suite) < 0.2 ? cible : suite;
+}
+
 interface Props {
   /** Santé de 0 à 100. */
   sante: number;
@@ -234,10 +243,23 @@ export function BarreSante({ sante, palette, tete, largeur = PX.barreLargeur }: 
   const ici = useRef(new Vector3());
   const taille = tailleBarre(largeur);
   const materiau = matBarre(largeur, partArrondie(sante), couleurSante(sante, palette));
+  // Valeur affichée : elle glisse vers la vraie santé (ressort amorti), sans saut.
+  const affichee = useRef(sante);
+  const partAffichee = useRef(partArrondie(sante));
+  const sansMouvement = useRef(
+    typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+  );
 
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size }, delta) => {
     const g = groupe.current;
     if (!g) return;
+    affichee.current = sansMouvement.current ? sante : vers(affichee.current, sante, delta);
+    const part = partArrondie(affichee.current);
+    if (barre.current && part !== partAffichee.current) {
+      partAffichee.current = part;
+      barre.current.material = matBarre(largeur, part, couleurSante(affichee.current, palette));
+    }
     const distance = g.getWorldPosition(ici.current).distanceTo(camera.position);
     const k = unitesParPixel(camera, size.height, distance);
     g.position.y = tete + PX_CENTRE_BARRE * k;

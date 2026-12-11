@@ -124,7 +124,6 @@ test.describe("Choix du cochon d'Inde", () => {
     await expect(cactus(page)).toBeVisible();
     await expect(reaction(page)).toBeAttached();
     await expect(page.getByRole('img', { name: 'La prairie de Mimou et Poupi' })).toBeVisible();
-    await expect(page.getByText('Ventre')).toBeVisible();
     for (const nom of ['Satiété', 'Eau', 'Bonheur']) {
       await expect(jauge(page, `${nom} de Mimou`)).toBeVisible();
     }
@@ -139,7 +138,6 @@ test.describe("Choix du cochon d'Inde", () => {
       'Eau',
       'Câlin',
       'Nettoyer',
-      'Fermer',
       'Recentrer',
       'Aide de Piquou',
     ]) {
@@ -536,7 +534,6 @@ test.describe('Accessibilité et capture', () => {
       'Nettoyer',
       'Mimou',
       'Poupi',
-      'Fermer',
       'Recentrer',
       'Aide de Piquou',
       'Réglages',

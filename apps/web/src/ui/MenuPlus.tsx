@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { refAvecSortie } from './sortieDouce';
 import { BoutonRond } from './BoutonAction';
 import { pointsSurArc } from './geometrie';
 import { IconePlus } from './Icones';
@@ -27,10 +29,11 @@ interface Props {
 
 /** Gros bouton « + » en bas à droite, qui s'ouvre en éventail : Construire, Carnet, Boutique. */
 export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
+  const refEventail = useMemo(() => refAvecSortie(), []);
   return (
     <div className="plus-zone" data-evite-menu="">
       {ouvert && (
-        <div id={ID_EVENTAIL} className="eventail">
+        <div ref={refEventail} id={ID_EVENTAIL} className="eventail">
           {ENTREES.map((e, i) => (
             <BoutonRond
               key={e}

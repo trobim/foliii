@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { refAvecSortie } from './sortieDouce';
 import { TEXTES } from '@foliii/content';
 import { IconeFermer, IconePiquou } from './Icones';
 import { Illustration } from './Illustrations';
@@ -29,6 +31,7 @@ export function Piquou({
   onAide,
   onFermerAide,
 }: Props) {
+  const refAide = useMemo(() => refAvecSortie(), []);
   const bulleMontree = bulleVisible && !aideOuverte;
   return (
     <>
@@ -60,6 +63,7 @@ export function Piquou({
       </div>
       {aideOuverte && (
         <div
+          ref={refAide}
           id={ID_AIDE}
           className="bulle aide"
           data-evite-menu=""

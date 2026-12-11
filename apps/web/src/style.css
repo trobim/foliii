@@ -99,6 +99,10 @@
   --duree-appui: 0.08s;
   --duree-douce: 0.22s;
   --rebond-doux: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Ressort doux des apparitions (léger dépassement, sans saut), remplacé par une vraie courbe de
+     ressort là où le navigateur connaît linear(). */
+  --ressort: cubic-bezier(0.3, 1.35, 0.6, 1);
+  --duree-ressort: 0.42s;
 
   font-family:
     'Nunito Variable',
@@ -111,6 +115,25 @@
   font-weight: 700;
   color: var(--couleur-encre);
   -webkit-text-size-adjust: 100%;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ressort: linear(
+      0,
+      0.06 3%,
+      0.24 8%,
+      0.52 15%,
+      0.78 23%,
+      0.95 31%,
+      1.03 39%,
+      1.05 46%,
+      1.04 54%,
+      1.01 66%,
+      0.998 80%,
+      1
+    );
+  }
 }
 
 * {
@@ -366,7 +389,7 @@ body,
   box-shadow: var(--ombre-carte);
   pointer-events: auto;
   cursor: pointer;
-  animation: apparait-bulle 0.32s var(--rebond-doux);
+  animation: apparait-bulle var(--duree-ressort) var(--ressort);
   transform-origin: 30px 0;
 }
 
@@ -460,7 +483,7 @@ body,
   border-radius: var(--rayon-3);
   box-shadow: var(--ombre-carte);
   pointer-events: auto;
-  animation: apparait var(--duree-douce) var(--rebond-doux);
+  animation: apparait var(--duree-ressort) var(--ressort);
 }
 
 .interrupteur {
@@ -874,27 +897,27 @@ body,
   border: 8px solid rgba(255, 255, 255, 0.5);
   border-radius: 50%;
   box-sizing: border-box;
-  animation: apparait var(--duree-douce) ease-out;
+  animation: apparait var(--duree-ressort) var(--ressort);
 }
 
 .menu-cochon > .bouton-rond {
-  animation: apparait var(--duree-douce) ease-out;
+  animation: apparait var(--duree-ressort) var(--ressort);
 }
 
 .menu-carte {
   position: absolute;
-  width: 220px;
+  width: 168px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--espace-1) var(--espace-3) var(--espace-3);
+  gap: 4px;
+  padding: 2px var(--espace-3) var(--espace-3);
   background: var(--couleur-creme);
   border: 3px solid var(--couleur-blanc);
   border-radius: 24px;
   box-shadow: var(--ombre-carte);
   transform: translate(-50%, -100%);
   pointer-events: auto;
-  animation: apparait-carte var(--duree-douce) ease-out;
+  animation: apparait-carte var(--duree-ressort) var(--ressort);
 }
 
 /* Petite pointe vers le cochon d'Inde. */
@@ -912,10 +935,9 @@ body,
 
 .carte-nom {
   margin: 0;
-  padding: 0 52px;
-  font-size: var(--texte-grand);
+  font-size: var(--texte-normal);
   font-weight: 900;
-  line-height: 48px;
+  line-height: 28px;
   letter-spacing: 0.01em;
   text-align: center;
   white-space: nowrap;
@@ -925,6 +947,24 @@ body,
 
 .menu-carte .jauge-barre {
   height: 14px;
+}
+
+/* Fiche compacte : une ligne icône + barre (+ « ! » doux si la jauge est basse). */
+.jauge.compacte {
+  gap: 6px;
+}
+
+.jauge.compacte .jauge-emoji {
+  width: 24px;
+  height: 24px;
+}
+
+.jauge.compacte .jauge-barre {
+  flex: 1;
+}
+
+.jauge.compacte .jauge-signe {
+  flex: none;
 }
 
 .fermer {
@@ -985,7 +1025,7 @@ body,
 .entree-plus {
   --fond: var(--couleur-creme-fonce);
   --bord: var(--couleur-rond-bord);
-  animation: apparait var(--duree-douce) ease-out;
+  animation: apparait var(--duree-ressort) var(--ressort);
 }
 
 /* ---------- Action conseillée par Piquou : une seule à la fois ---------- */
@@ -1112,6 +1152,41 @@ body,
   clip-path: inset(50%);
   white-space: nowrap;
   animation: none;
+}
+
+/* ---------- Sortie douce : copie inerte d'un panneau qui vient de se fermer ---------- */
+
+.fantome {
+  pointer-events: none !important;
+  animation: disparait 0.17s ease-in forwards !important;
+}
+
+/* La copie ne rejoue pas les apparitions de ses enfants. */
+.fantome * {
+  animation: none !important;
+}
+
+.menu-cochon.fantome {
+  transform-origin: 50% 50%;
+}
+
+.panneau-reglages.fantome {
+  transform-origin: 100% 0;
+}
+
+.eventail.fantome {
+  transform-origin: 0 0;
+}
+
+.bulle.fantome {
+  transform-origin: 30px 0;
+}
+
+@keyframes disparait {
+  to {
+    opacity: 0;
+    transform: scale(0.82);
+  }
 }
 
 @keyframes apparait {
