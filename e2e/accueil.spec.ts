@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 test("l'écran d'accueil montre Mimou et Poupi", async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Guinea Pig Foliii' })).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Mimou/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Poupi/ })).toBeVisible();
