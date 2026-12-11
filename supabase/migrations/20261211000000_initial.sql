@@ -1,6 +1,7 @@
 -- Schéma initial de Guinea Pig Foliii.
 -- Règle : RLS activée partout, sans aucune politique = tout interdit pour les clés publiques.
 -- Seule l'API (côté serveur) lit et écrit la base.
+-- Appliquée par GitHub Actions : base test sur pull request, base prod au merge.
 
 create table if not exists public.joueurs (
   id uuid primary key references auth.users (id) on delete cascade,

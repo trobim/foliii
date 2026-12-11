@@ -1,5 +1,6 @@
 name: Migrations Supabase
 on:
+  workflow_dispatch:
   pull_request:
     paths: ['supabase/migrations/**']
   push:

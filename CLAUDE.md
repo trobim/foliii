@@ -67,6 +67,12 @@ Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 - Messages de commit et textes du jeu en français.
 - Chaque pull request reçoit un aperçu Vercel branché sur la base **test** : Fabio l'essaie avant de merger.
 
+## Pièges connus
+
+- `api/index.ts` est compilé par Vercel en ESM : tout import relatif doit finir par `.js` (ex. `../apps/api/src/app.js`), sinon la fonction plante au démarrage (`FUNCTION_INVOKED_FAILED`).
+- Les paquets du workspace exportent du `.ts` : avant que `apps/api` importe du code exécutable d'un paquet (pas seulement des types), il faudra empaqueter l'API (esbuild) au build. Tâche de l'agent devops.
+- Les connexions à la base passent par le pooler partagé Supabase (IPv4) : port 6543 pour l'application, 5432 pour les migrations. La connexion directe est en IPv6 et ne marche ni depuis Vercel ni depuis GitHub Actions.
+
 ## Interdits
 
 - Aucun secret dans le repo. Aucune clé serveur Supabase dans le code du navigateur.
