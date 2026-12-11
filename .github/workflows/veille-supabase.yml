@@ -1,0 +1,22 @@
+name: Veille Supabase
+# Formule gratuite : Supabase met en pause un projet sans activité pendant 7 jours.
+# Une requête quotidienne garde les deux bases éveillées.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        base: [PROD, TEST]
+    steps:
+      - name: Installer le client PostgreSQL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Requête de réveil
+        env:
+          DB_URL: ${{ matrix.base == 'PROD' && secrets.SUPABASE_DB_URL_PROD || secrets.SUPABASE_DB_URL_TEST }}
+        run: psql "$DB_URL" -tAc "select 'foliii éveillé ' || now()"

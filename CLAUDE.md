@@ -65,7 +65,8 @@ Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 
 - Une tâche = une branche = une pull request. Jamais de push direct sur `main`.
 - Messages de commit et textes du jeu en français.
-- Chaque pull request reçoit un aperçu Vercel branché sur la base **test** : Fabio l'essaie avant de merger.
+- Chaque pull request reçoit un aperçu Vercel branché sur la base **test**.
+- **Merge** : l'agent qui a ouvert la PR la merge lui-même (squash) dès que toutes les vérifications sont vertes et que les contrôleurs ont accepté (décision de Fabio, 11 décembre 2026). Il donne ensuite le lien de l'aperçu à Fabio.
 
 ## Pièges connus
 
