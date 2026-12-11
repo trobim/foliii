@@ -50,25 +50,111 @@ export type NourritureId = 'foin' | 'legumes' | 'granules' | 'champignons-exotiq
 export interface Nourriture {
   id: NourritureId;
   nom: string;
-  /** Points de faim rendus (sur 100). */
+  emoji: string;
+  /** Points de satiété rendus (sur 100). */
   rassasie: number;
   /** Bonus de bonheur (sur 100). */
   bonheur: number;
+  /** Nourriture rare : en stock limité (voir CHAMPIGNONS). */
+  rare?: true;
 }
 
+/** Les 4 nourritures choisies par le fils de Fabio. Le foin est leur préféré. */
 export const NOURRITURES: readonly Nourriture[] = [
-  { id: 'foin', nom: 'Foin', rassasie: 25, bonheur: 5 },
-  { id: 'legumes', nom: 'Légumes', rassasie: 20, bonheur: 10 },
-  { id: 'granules', nom: 'Granulés', rassasie: 30, bonheur: 3 },
-  { id: 'champignons-exotiques', nom: 'Champignons exotiques', rassasie: 15, bonheur: 40 },
+  { id: 'foin', nom: 'Foin', emoji: '🌾', rassasie: 25, bonheur: 8 },
+  { id: 'legumes', nom: 'Légumes', emoji: '🥕', rassasie: 20, bonheur: 6 },
+  { id: 'granules', nom: 'Granulés', emoji: '🥣', rassasie: 35, bonheur: 2 },
+  {
+    id: 'champignons-exotiques',
+    nom: 'Champignons exotiques',
+    emoji: '🍄',
+    rassasie: 15,
+    bonheur: 40,
+    rare: true,
+  },
 ];
 
-/** Réglages du temps qui passe. */
-export const TEMPS = {
-  /** Points de faim perdus par heure. */
-  faimParHeure: 6,
+/** Stock de champignons exotiques : il se recharge tout seul avec le temps. */
+export const CHAMPIGNONS = {
+  stockDepart: 3,
+  stockMax: 3,
+  /** Un champignon revient toutes les N heures. */
+  rechargeHeures: 2,
+} as const;
+
+/** Réglages des soins et du temps qui passe (valeurs sur 100). */
+export const SOINS = {
+  /** Valeur de départ des besoins d'un nouveau cochon d'Inde (la cabane, elle, part à 100). */
+  depart: 80,
+  /** Pertes par heure de jeu. */
+  satieteParHeure: 15,
+  hydratationParHeure: 12,
+  propreteParHeure: 10,
+  bonheurParHeure: 3,
+  /** Le bonheur baisse plus vite si un besoin est sous le seuil. */
+  bonheurParHeureSiBesoin: 10,
+  seuilBesoin: 30,
   /** Le temps hors-jeu est plafonné : la ferme ne s'effondre pas pendant les vacances. */
   plafondHeures: 8,
-  /** En dessous de ce niveau de faim, le cochon d'Inde n'est plus content. */
+  /**
+   * Le temps ne fait jamais descendre une valeur sous ce plancher (jamais de punition dure).
+   * À 40 partout, la satisfaction reste à 40 : le temps seul ne rend jamais triste (😐 au pire).
+   */
+  plancher: 40,
+  /** Au-dessus de ce niveau, le cochon d'Inde n'a plus faim (ou plus soif). */
+  seuilRassasie: 95,
+  eau: { hydratation: 40, bonheur: 2 },
+  calin: { bonheur: 8, attenteSecondes: 15 },
+  nettoyage: { bonheur: 5 },
+  /** En dessous, la cabane est sale. */
+  seuilSale: 50,
+  /** À partir de ce niveau, la cabane est déjà propre : nettoyer ne sert à rien. */
+  seuilPropre: 95,
+  /** Poids de chaque besoin dans la satisfaction (total = 1). */
+  poids: { satiete: 0.3, hydratation: 0.25, bonheur: 0.3, proprete: 0.15 },
+  /** Humeur : content à partir de `content`, bof à partir de `bof`, sinon triste. */
+  humeur: { content: 65, bof: 40 },
+} as const;
+
+export const VISAGES = { content: '😊', bof: '😐', triste: '😟' } as const;
+
+/**
+ * Règle d'écriture : jamais d'adjectif accordé après `{nom}` (on ne connaît pas le genre).
+ * Textes de Piquou, le cactus kawaii mascotte (nom validé par Fabio), et des réactions. Courts, gentils, lisibles par un enfant.
+ * `{nom}` est remplacé par le nom du cochon d'Inde.
+ */
+export const TEXTES = {
+  /** Piquou, le cactus kawaii mascotte (nom validé par Fabio). */
+  nomCactus: 'Piquou',
+  cactus: {
+    bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵. Voici Mimou et Poupi !',
+    retour: 'Re-bonjour ! Mimou et Poupi t’attendaient 🌵',
+    faim: '{nom} a un petit creux. Un peu de foin ? 🌾',
+    soif: '{nom} a soif. Un peu d’eau ? 💧',
+    sale: 'La cabane est sale. Un coup de balai ? 🧹',
+    triste: '{nom} a besoin d’un câlin 🤗',
+    toutVaBien: 'Tout le monde est content ! Bravo 🎉',
+  },
+  reactions: {
+    mange: 'Miam ! {nom} aime bien ça.',
+    mangeFoin: 'Miam ! {nom} adore le foin, c’est son préféré !',
+    mangeChampignon: 'Waouh ! {nom} saute de joie ✨',
+    boit: 'Glou glou ! {nom} a bien bu.',
+    calin: '{nom} fait « couic couic » de bonheur 💕',
+    nettoye: 'Tout propre ! La cabane brille ✨',
+    plusFaim: '{nom} a le ventre plein 😊',
+    plusSoif: '{nom} a bien bu, merci ! 😊',
+    calinTropTot: '{nom} a adoré ce câlin 💕 Encore un dans un petit moment !',
+    plusDeChampignons: 'Plus de champignons ! Un nouveau va bientôt pousser 🍄',
+    dejaPropre: 'La cabane est déjà toute propre !',
+  },
+} as const;
+
+/**
+ * @deprecated Ancien réglage de la Phase 0, remplacé par SOINS. Retiré par la tâche gameplay J1.
+ */
+export const TEMPS = {
+  faimParHeure: 6,
+  plafondHeures: 8,
   seuilFaim: 30,
 } as const;
