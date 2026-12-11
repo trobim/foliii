@@ -1,0 +1,11 @@
+{
+  "images": [
+    "docs/propositions/rendus/B-rendu-3D.png",
+    "docs/propositions/rendus/D1-coins-tablette.png",
+    "docs/propositions/rendus/D1-coins-telephone.png",
+    "docs/propositions/consultation/actuel-ferme.jpg",
+    "docs/propositions/consultation/actuel-tablette.jpg",
+    "docs/propositions/consultation/actuel-gros-plan.jpg"
+  ],
+  "question": "You are a senior technical artist for stylized real-time 3D. The first three images are target concept renders (made by you) for an original kids' mobile game about guinea pigs. The last three images are our current real-time render, built entirely in code with three.js r187 through React Three Fiber 9 and drei 10 (procedural geometry only: spheres, capsules, rounded boxes, lathe; no external .glb models, no textures downloaded). It runs on phones and tablets, so performance matters (WebGL2, aim for 60 fps on a mid-range tablet). Explain precisely, as an actionable checklist with concrete numbers, how to make our real-time render look as close as possible to the target renders: 1) the overall look and what makes the target feel premium (lighting, color grading, ambient occlusion, shadows, sky/background, depth of field or not); 2) exact light setup (types, colors as hex, intensities for three.js physically-correct units, positions, shadow map settings); 3) materials (MeshStandardMaterial vs MeshToonMaterial vs MeshPhysicalMaterial, roughness/metalness/sheen/clearcoat values, gradient maps, fake fur or velvet for guinea pigs, rim light); 4) shape language and proportions for the guinea pigs, the cactus mascot, the wooden shed, grass tiles with dirt sides, fences, hay; how to build each from primitives (with sizes in units, the scene is about 10 units wide); 5) color palette as hex for grass, dirt, wood, roof, sky, guinea pig furs; 6) post-processing worth its cost on mobile (@react-three/postprocessing: N8AO/SSAO, bloom, tone mapping, vignette, SMAA) with settings, and cheaper alternatives (baked contact shadows, ContactShadows, AccumulativeShadows, Environment presets, Lightformers); 7) camera: orthographic vs perspective, field of view, framing so the farm fills a portrait phone screen like the target. Then list the 10 changes with the biggest visual impact per cost, in order. Answer in English with code snippets for R3F where helpful."
+}
