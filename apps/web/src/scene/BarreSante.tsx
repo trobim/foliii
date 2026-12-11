@@ -1,42 +1,202 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { SOINS } from '@foliii/content';
-import type { Group, Sprite } from 'three';
-import { matPilule } from './partage';
+import {
+  CanvasTexture,
+  Color,
+  SRGBColorSpace,
+  SpriteMaterial,
+  Vector3,
+  type Camera,
+  type Group,
+  type Sprite,
+} from 'three';
+import { melange } from './partage';
 import type { Palette } from './palettes';
 
 /**
- * Mesures au-dessus de la tête, en pixels CSS à l'écran (constantes quel que soit le zoom) :
- * la barre de santé juste au-dessus de la tête, le visage d'humeur au-dessus de la barre.
+ * Mesures de la barre juste au-dessus de la tête (ou du toit), en pixels CSS à l'écran
+ * (constantes quel que soit le zoom) : une pilule épaisse au contour blanc, et un petit cœur
+ * qui déborde à gauche.
  */
 export const PX = {
-  ecart: 3,
-  barreLargeur: 46,
-  barreHauteur: 11,
-  bordure: 2.5,
-  visage: 46,
+  ecart: 4,
+  /** Largeur de la pilule seule (sans le cœur qui dépasse à gauche). */
+  barreLargeur: 50,
+  barreHauteur: 14,
+  /** Épaisseur du contour blanc. */
+  contour: 2.5,
+  /** Diamètre du cœur, plus haut que la pilule. */
+  coeur: 20,
 } as const;
 
-/** Taille minimale du visage dans la scène (unités) : au zoom tablette, il grandit avec le cochon d'Inde. */
-const TAILLE_VISAGE_MIN = 0.8;
+/** Part du cœur qui dépasse à gauche de la pilule (le reste chevauche son bout arrondi). */
+const DEBORD_COEUR = 0.55;
 
-/** Taille d'un pixel CSS en unités de la scène pour ce zoom (avec un plancher). */
-export function unitesParPixel(zoom: number): number {
-  return Math.max(TAILLE_VISAGE_MIN / PX.visage, 1 / Math.max(zoom, 1));
+/** Taille totale du sprite (px CSS) pour une pilule de `largeur` px. */
+export function tailleBarre(largeur: number): { largeur: number; hauteur: number } {
+  return { largeur: largeur + PX.coeur * DEBORD_COEUR, hauteur: PX.coeur };
+}
+
+/** Plancher de la taille d'un pixel (unités) : très zoomé, la barre grandit avec la scène. */
+export const UNITE_PIXEL_MIN = 0.8 / 46;
+
+/**
+ * Taille d'un pixel CSS en unités de la scène, à `distance` de la caméra, pour un canvas de
+ * `hauteur` px (avec un plancher). Orthographique : 1 / zoom ; perspective : selon le champ.
+ */
+export function unitesParPixel(
+  camera: Pick<Camera, 'type'> & { zoom?: number; fov?: number },
+  hauteur: number,
+  distance: number,
+): number {
+  const zoom = Math.max(camera.zoom ?? 1, 1e-3);
+  const brut =
+    camera.type === 'PerspectiveCamera' && camera.fov !== undefined
+      ? (2 * distance * Math.tan((camera.fov * Math.PI) / 360)) / (zoom * Math.max(hauteur, 1))
+      : 1 / Math.max(zoom, 1);
+  return Math.max(UNITE_PIXEL_MIN, brut);
 }
 
 /** Hauteur du centre de la barre au-dessus du haut de la tête, en pixels. */
-export const PX_CENTRE_BARRE = PX.ecart + PX.barreHauteur / 2;
-/** Hauteur du centre du visage au-dessus du haut de la tête, en pixels. */
-export const PX_CENTRE_VISAGE = PX.ecart * 2 + PX.barreHauteur + PX.visage / 2;
-/** Hauteur du haut du visage au-dessus du haut de la tête, en pixels. */
-export const PX_HAUT_BULLES = PX_CENTRE_VISAGE + PX.visage / 2;
+export const PX_CENTRE_BARRE = PX.ecart + PX.coeur / 2;
+/** Hauteur du haut de la barre au-dessus du haut de la tête, en pixels. */
+export const PX_HAUT_BARRE = PX.ecart + PX.coeur;
 
-/** Couleur de la barre selon la santé : mêmes seuils que le visage d'humeur. */
+/** Couleur de la barre selon la santé (ou la propreté) : seuils de `SOINS.humeur`. */
 export function couleurSante(sante: number, palette: Palette): string {
   if (sante >= SOINS.humeur.content) return palette.sante.bien;
   if (sante >= SOINS.humeur.bof) return palette.sante.moyen;
   return palette.sante.faible;
+}
+
+const hsl = { h: 0, s: 0, l: 0 };
+
+/** Même teinte et même saturation (vues à l'écran), plus claire (ou plus sombre si `ecart` < 0). */
+function eclaircir(couleur: string, ecart: number): string {
+  new Color(couleur).getHSL(hsl, SRGBColorSpace);
+  return `#${new Color().setHSL(hsl.h, hsl.s, Math.min(0.92, Math.max(0, hsl.l + ecart)), SRGBColorSpace).getHexString(SRGBColorSpace)}`;
+}
+
+/** Les trois teintes du remplissage brillant : haut clair, milieu, bas plus soutenu. */
+export function teintesRemplissage(couleur: string): [string, string, string] {
+  return [
+    eclaircir(couleur, 0.14),
+    couleur,
+    // Bas plus soutenu : même teinte, un peu plus sombre (jamais vers le rouge).
+    eclaircir(couleur, -0.1),
+  ];
+}
+
+/** Remplissage arrondi au pas de 2 % : les barres de même valeur partagent leur texture. */
+export function partArrondie(sante: number): number {
+  return Math.round(Math.min(1, Math.max(0, sante / 100)) * 50) / 50;
+}
+
+/** Résolution de la texture (pixels de texture par pixel CSS) : nette sur écran Retina. */
+const DENSITE = 4;
+
+function pilule(ctx: CanvasRenderingContext2D, x: number, y: number, l: number, h: number) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, l, h, h / 2);
+}
+
+function coeur(ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number) {
+  // Cœur dodu : deux lobes ronds et une pointe douce (taille t = largeur).
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + t * 0.42);
+  ctx.bezierCurveTo(cx - t * 0.62, cy + t * 0.02, cx - t * 0.48, cy - t * 0.46, cx, cy - t * 0.2);
+  ctx.bezierCurveTo(cx + t * 0.48, cy - t * 0.46, cx + t * 0.62, cy + t * 0.02, cx, cy + t * 0.42);
+  ctx.closePath();
+}
+
+const barres = new Map<string, SpriteMaterial>();
+
+/**
+ * Matériau de la barre complète (contour blanc, fond sombre doux, remplissage en dégradé
+ * brillant avec reflet, cœur à gauche), dessiné une fois sur un canvas. Partagé par toutes les
+ * barres de même largeur, couleur et remplissage (au pas de 2 %).
+ */
+export function matBarre(largeur: number, part: number, couleur: string, palette: Palette) {
+  const s = palette.sante;
+  const cle = `${largeur}|${part}|${couleur}|${s.fond}`;
+  let m = barres.get(cle);
+  if (m) return m;
+  const taille = tailleBarre(largeur);
+  const toile = document.createElement('canvas');
+  toile.width = Math.ceil(taille.largeur * DENSITE);
+  toile.height = Math.ceil(taille.hauteur * DENSITE);
+  const ctx = toile.getContext('2d');
+  if (ctx) {
+    ctx.scale(DENSITE, DENSITE);
+    const x0 = PX.coeur * DEBORD_COEUR;
+    const y0 = (PX.coeur - PX.barreHauteur) / 2;
+    const h = PX.barreHauteur;
+    // Ombre portée très douce sous la pilule (elle se détache du décor).
+    ctx.save();
+    ctx.shadowColor = s.ombre;
+    ctx.shadowBlur = 2.5;
+    ctx.shadowOffsetY = 1;
+    ctx.fillStyle = s.contour;
+    pilule(ctx, x0, y0, largeur - 1, h);
+    ctx.fill();
+    ctx.restore();
+    // Fond sombre doux.
+    const c = PX.contour;
+    const hi = h - c * 2;
+    ctx.fillStyle = s.fond;
+    pilule(ctx, x0 + c, y0 + c, largeur - 1 - c * 2, hi);
+    ctx.fill();
+    // Remplissage : il garde au moins un bout rond visible.
+    // Le cœur couvre le bout gauche : le remplissage commence juste sous sa pointe droite,
+    // pour qu'une petite santé reste bien visible.
+    const debut = PX.coeur * 0.72;
+    const plein = x0 + largeur - 1 - c - debut;
+    const l = part > 0 ? Math.max(hi, plein * part) : 0;
+    if (l > 0) {
+      const [clair, milieu, fonce] = teintesRemplissage(couleur);
+      const g = ctx.createLinearGradient(0, y0 + c, 0, y0 + c + hi);
+      g.addColorStop(0, clair);
+      g.addColorStop(0.5, milieu);
+      g.addColorStop(1, fonce);
+      ctx.fillStyle = g;
+      pilule(ctx, debut, y0 + c, l, hi);
+      ctx.fill();
+      // Reflet : une fine pilule blanche translucide en haut.
+      if (l > hi * 1.2) {
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = s.reflet;
+        pilule(ctx, debut + hi * 0.45, y0 + c + hi * 0.14, l - hi * 0.9, hi * 0.3);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    // Petit cœur à gauche, cerclé de blanc, avec son reflet.
+    const cx = PX.coeur / 2;
+    const cy = PX.coeur / 2 + 0.5;
+    ctx.lineJoin = 'round';
+    coeur(ctx, cx, cy, PX.coeur * 0.92);
+    ctx.lineWidth = c * 1.4;
+    ctx.strokeStyle = s.contour;
+    ctx.stroke();
+    const gc = ctx.createLinearGradient(0, cy - PX.coeur * 0.4, 0, cy + PX.coeur * 0.4);
+    gc.addColorStop(0, melange(s.coeur, s.reflet, 0.35));
+    gc.addColorStop(1, s.coeur);
+    ctx.fillStyle = gc;
+    ctx.fill();
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = s.reflet;
+    ctx.beginPath();
+    ctx.ellipse(cx - PX.coeur * 0.19, cy - PX.coeur * 0.13, 1.8, 1.2, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  const t = new CanvasTexture(toile);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  m = new SpriteMaterial({ map: t, depthTest: false, toneMapped: false, transparent: true });
+  barres.set(cle, m);
+  return m;
 }
 
 interface Props {
@@ -45,46 +205,38 @@ interface Props {
   palette: Palette;
   /** Hauteur du haut de la tête (unités de la scène). */
   tete: number;
+  /** Largeur de la pilule en pixels CSS (par défaut celle des cochons d'Inde). */
+  largeur?: number;
 }
 
 /**
- * Petite barre de santé (fond foncé arrondi et remplissage coloré), toujours tournée vers
- * la caméra et dessinée par-dessus le décor. Deux sprites, matériaux partagés, aucune
- * allocation par image.
+ * Barre de santé dans le style des rendus : pilule épaisse au contour blanc, fond sombre doux,
+ * remplissage en dégradé brillant (vert, jaune ou orange, jamais rouge) et petit cœur à gauche.
+ * Toujours tournée vers la caméra, dessinée par-dessus le décor, taille constante à l'écran.
+ * Un seul sprite, texture partagée, aucune allocation par image.
  */
-export function BarreSante({ sante, palette, tete }: Props) {
+export function BarreSante({ sante, palette, tete, largeur = PX.barreLargeur }: Props) {
   const groupe = useRef<Group>(null);
-  const fond = useRef<Sprite>(null);
-  const remplissage = useRef<Sprite>(null);
-  const part = Math.min(1, Math.max(0, sante / 100));
-  const interieur = PX.barreLargeur - PX.bordure * 2;
+  const barre = useRef<Sprite>(null);
+  const ici = useRef(new Vector3());
+  const taille = tailleBarre(largeur);
+  const materiau = matBarre(largeur, partArrondie(sante), couleurSante(sante, palette), palette);
 
-  useFrame(({ camera }) => {
-    const k = unitesParPixel(camera.zoom);
-    if (groupe.current) groupe.current.position.y = tete + PX_CENTRE_BARRE * k;
-    if (fond.current) fond.current.scale.set(PX.barreLargeur * k, PX.barreHauteur * k, 1);
-    if (remplissage.current) {
-      const h = PX.barreHauteur - PX.bordure * 2;
-      remplissage.current.scale.set(Math.max(part * interieur, h) * k, h * k, 1);
-    }
+  useFrame(({ camera, size }) => {
+    const g = groupe.current;
+    if (!g) return;
+    const distance = g.getWorldPosition(ici.current).distanceTo(camera.position);
+    const k = unitesParPixel(camera, size.height, distance);
+    g.position.y = tete + PX_CENTRE_BARRE * k;
+    // Le cœur dépasse à gauche : le centre du sprite est décalé pour centrer la pilule.
+    if (barre.current) barre.current.scale.set(taille.largeur * k, taille.hauteur * k, 1);
   });
 
-  // Le remplissage part du bord gauche de la barre (à l'écran) : son point d'ancrage est
-  // décalé pour que son bord gauche reste collé à celui du fond.
-  const largeurRemplie = Math.max(part * interieur, PX.barreHauteur - PX.bordure * 2);
-  const ancre = interieur / (2 * largeurRemplie);
+  const centreX = (taille.largeur - largeur / 2) / taille.largeur;
 
   return (
     <group ref={groupe} position={[0, tete, 0]}>
-      <sprite ref={fond} material={matPilule(palette.sante.fond)} renderOrder={10} />
-      {part > 0 && (
-        <sprite
-          ref={remplissage}
-          material={matPilule(couleurSante(sante, palette))}
-          center={[ancre, 0.5]}
-          renderOrder={11}
-        />
-      )}
+      <sprite ref={barre} material={materiau} center={[centreX, 0.5]} renderOrder={10} />
     </group>
   );
 }

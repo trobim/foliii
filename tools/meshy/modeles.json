@@ -1,4 +1,61 @@
 {
   "sortie": "apps/web/public/modeles",
-  "modeles": []
+  "modeles": [
+    {
+      "slug": "popcorn",
+      "image": "tools/meshy/images/popcorn.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "piquou",
+      "image": "tools/meshy/images/piquou.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "cabane",
+      "image": "tools/meshy/images/cabane.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    },
+    {
+      "slug": "cloture",
+      "image": "tools/meshy/images/cloture.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    },
+    {
+      "slug": "foin",
+      "image": "tools/meshy/images/foin.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    },
+    {
+      "slug": "gamelle",
+      "image": "tools/meshy/images/gamelle.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    },
+    {
+      "slug": "biberon",
+      "image": "tools/meshy/images/biberon.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    }
+  ]
 }

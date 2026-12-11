@@ -1,0 +1,13 @@
+{
+  "slug": "foin",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/foin.png",
+  "aiModel": "latest",
+  "taskId": "01a26701-4b42-725f-ace9-08f81937471a",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 6000,
+  "modelPath": "foin.glb",
+  "createdAt": "2026-12-11T21:30:17.488Z"
+}

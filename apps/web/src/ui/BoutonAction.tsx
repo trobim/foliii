@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react';
+import { TI } from './textes';
+
+/** Petite étoile qui signale l'action conseillée (en plus du contour et de l'animation). */
+export function Etoile() {
+  return (
+    <span className="etoile" aria-hidden="true">
+      {TI.emojis.conseil}
+    </span>
+  );
+}
+
+interface BoutonRondProps {
+  classe: string;
+  emoji: string;
+  texte: string;
+  conseille?: boolean;
+  onClick: () => void;
+  nomAccessible?: string | undefined;
+  decritPar?: string | undefined;
+  /** Position dans un cercle ou un éventail (px depuis le centre). */
+  x: number;
+  y: number;
+  /** Libellé au-dessus du disque (sinon dessous). */
+  dessus?: boolean;
+  children?: ReactNode;
+}
+
+/** Bouton rond avec un libellé dessous, posé autour d'un centre (menu en cercle, éventail). */
+export function BoutonRond({
+  classe,
+  emoji,
+  texte,
+  conseille = false,
+  onClick,
+  nomAccessible,
+  decritPar,
+  x,
+  y,
+  dessus = false,
+  children,
+}: BoutonRondProps) {
+  return (
+    <button
+      type="button"
+      className={`bouton bouton-rond ${classe}${dessus ? ' libelle-dessus' : ''}${conseille ? ' conseille' : ''}`}
+      style={{ left: `${x}px`, top: `${y}px` }}
+      aria-label={nomAccessible}
+      aria-describedby={decritPar}
+      onClick={onClick}
+    >
+      <span className="rond-disque">
+        {conseille && <Etoile />}
+        <span className="rond-emoji" aria-hidden="true">
+          {emoji}
+        </span>
+        {children}
+      </span>
+      <span className="rond-texte">{texte}</span>
+    </button>
+  );
+}

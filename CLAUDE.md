@@ -9,6 +9,7 @@ On commence avec une petite cabane et 2 cochons d'Inde (Mimou et Poupi), on les 
 Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la ferme. Des croisements donnent des raretés à collectionner dans un carnet.
 4 mondes : Neige (Poupi, glace), Volcan (Mimou, feu), Espace (Popcorn, vol), Jungle (Chocolat, nature). Mascotte : un cactus kawaii.
 Vue plongeante, 3D ronde au look « jouet en feutrine » (skill `style-foliii`), couleurs douces et vives, jeu tactile d'abord (téléphone, tablette), jouable au PC.
+**Interactions (décision de Fabio, 11 décembre 2026)** : on agit en touchant l'objet lui-même dans la scène (la cabane pour la nettoyer, un cochon d'Inde pour le nourrir, plus tard les mangeoires, la boutique…). Pas de panneau d'état ni de barre d'actions affichés en permanence : l'état se lit sur les objets (barres au-dessus d'eux), les menus n'apparaissent qu'au toucher. Pas de smileys au-dessus des cochons.
 
 **Public : des enfants de 10 à 13 ans** (décision de Fabio, 11 décembre 2026). Textes courts et vivants en français, un peu d'humour, jamais de punition dure (un cochon d'Inde malade part « en vacances au Pérou »), pas de chat libre (émojis seulement), aucune donnée personnelle réelle.
 Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renomment jamais. Tout le contenu est 100 % original.

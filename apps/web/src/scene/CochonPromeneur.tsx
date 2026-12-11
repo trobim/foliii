@@ -1,10 +1,10 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { VISAGES } from '@foliii/content';
-import { Vector3, type Group, type Mesh, type Sprite, type SpriteMaterial } from 'three';
-import { BarreSante, PX, PX_CENTRE_VISAGE, unitesParPixel } from './BarreSante';
-import { CochonLowPoly } from './CochonLowPoly';
-import { GEO, MAT_INVISIBLE, mat, textureEmoji } from './partage';
+import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
+import { BarreSante, PX_HAUT_BARRE, unitesParPixel } from './BarreSante';
+import { CochonModele } from './CochonModele';
+import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
+import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import type { Palette } from './palettes';
 import { ECART, ENCLOS, MARGE_ENCLOS } from './plan';
 import type { CochonEnScene } from './Prairie';
@@ -57,12 +57,18 @@ const PAUSES_REDUITES = 3; // mouvement réduit : pauses trois fois plus longues
 const DUREE_SAUT = 0.6;
 const DUREE_EMOJI = 1.4;
 const DUREE_EMOJI_IMMOBILE = 1;
-export const HAUT_COCHON = 0.92; // la barre et le visage flottent juste au-dessus de la tête (et des épis)
-const TAILLE_VISAGE_DEPART = 0.8;
+/**
+ * Taille des cochons d'Inde dans la ferme : gros et ronds comme sur les rendus de référence
+ * (une fois et demie une dalle de long), le modèle de base mesure 1,2 unité.
+ */
+export const ECHELLE_COCHON = 1.35;
+export const HAUT_COCHON = 0.92 * ECHELLE_COCHON; // la barre flotte juste au-dessus de la tête
+/** Marge d'appui au-dessus de la tête quand il n'y a pas de barre (unités). */
+const MARGE_APPUI = 0.3;
 const TAILLE_EMOJI = 0.75;
-/** Zone d'appui invisible : un cylindre qui couvre le cochon d'Inde et sa bulle. */
+/** Zone d'appui invisible : un cylindre qui couvre le cochon d'Inde et sa barre. */
 // Au plus ECART / 2 : la zone d'un cochon ne doit pas couvrir celui qui est derrière.
-const RAYON_APPUI = 0.8;
+const RAYON_APPUI = 0.6 * ECHELLE_COCHON;
 /** Au-delà de ce déplacement (px) entre l'appui et le relâché, c'est un glissé : on tourne. */
 export const SEUIL_GLISSE = 10;
 /** Seuil de changement (px) pour signaler une nouvelle position à l'écran. */
@@ -105,7 +111,7 @@ function dansEnclos(v: number, min: number, max: number) {
   return Math.min(max - MARGE_ENCLOS, Math.max(min + MARGE_ENCLOS, v));
 }
 
-/** Un cochon d'Inde qui se promène dans l'enclos, avec son visage d'humeur au-dessus. */
+/** Un cochon d'Inde qui se promène dans l'enclos, avec sa barre de santé au-dessus. */
 export function CochonPromeneur({
   cochon,
   index,
@@ -118,14 +124,13 @@ export function CochonPromeneur({
   immobile,
   onPositionEcran,
 }: Props) {
-  const { heros, humeur, animation, sante } = cochon;
+  const { heros, animation, sante } = cochon;
   const [departX, departZ] = depart;
 
   const racine = useRef<Group>(null);
   const modele = useRef<Group>(null);
   const anneau = useRef<Mesh>(null);
   const appuiZone = useRef<Mesh>(null);
-  const visage = useRef<Sprite>(null);
   const bulles = useRef<Group>(null);
   const point = useRef(new Vector3());
   const derniere = useRef({ x: Number.NaN, y: Number.NaN, visible: false });
@@ -136,6 +141,7 @@ export function CochonPromeneur({
   const nPrecedent = useRef(animation?.n);
   const sautDemande = useRef(false);
   const sautDebut = useRef<number | null>(null);
+  const poseRef = useRef<PoseSaut>({ hauteur: 0, vertical: 1 });
   const curseurMis = useRef(false);
 
   // Une nouvelle action (animation.n change) : petit saut joyeux et émoji qui s'envole.
@@ -250,33 +256,38 @@ export function CochonPromeneur({
       sautDebut.current = t;
     }
     const ecoule = sautDebut.current === null ? Infinity : t - sautDebut.current;
-    const u = mouvementReduit ? 1 : ecoule / DUREE_SAUT;
-    const saut = u < 1 ? Math.sin(u * Math.PI) * 0.6 : 0;
-    const dandine = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) * 0.05 : 0;
+    const u = mouvementReduit ? FIN_SAUT : ecoule / DUREE_SAUT;
+    const pose = poseSaut(u, poseRef.current);
+    const saut = pose.hauteur * 0.6;
+    const appui = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) : 1;
+    const dandine = e.marche && !mouvementReduit ? appui * 0.05 : 0;
     const respire = mouvementReduit ? 1 : 1 + Math.sin(t * 3 + index) * 0.025;
+    // Squash & stretch : saut, petits rebonds de la marche (tassé quand la patte touche le
+    // sol) et respiration, toujours à volume constant.
+    const ey = pose.vertical * respire * (0.96 + 0.04 * appui);
+    const ex = echelleVolume(ey);
 
     if (racine.current) racine.current.position.set(e.x, 0, e.z);
     if (modele.current) {
       modele.current.position.y = saut + dandine;
       modele.current.rotation.y = e.angle;
       modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
-      modele.current.scale.set(1, respire * (u < 1 ? 1 + saut * 0.15 : 1), 1);
+      modele.current.scale.set(ECHELLE_COCHON * ex, ECHELLE_COCHON * ey, ECHELLE_COCHON * ex);
     }
     if (anneau.current) {
       anneau.current.scale.setScalar(mouvementReduit ? 1 : 1 + Math.sin(t * 4) * 0.06);
     }
 
-    // Barre de santé et visage d'humeur : taille constante à l'écran, ils suivent le saut.
-    const k = unitesParPixel(camera.zoom);
-    const taille = PX.visage * k;
-    const hautVisage = HAUT_COCHON + (sante === undefined ? PX.visage / 2 : PX_CENTRE_VISAGE) * k;
-    if (visage.current) {
-      visage.current.scale.set(taille, taille, 1);
-      visage.current.position.y = hautVisage + saut + dandine;
-    }
+    // Barre de santé : taille constante à l'écran, elle suit le saut.
+    const loin = Math.hypot(
+      camera.position.x - e.x,
+      camera.position.y - HAUT_COCHON,
+      camera.position.z - e.z,
+    );
+    const k = unitesParPixel(camera, size.height, loin);
     if (bulles.current) bulles.current.position.y = saut + dandine;
-    // Zone d'appui : du sol jusqu'en haut de la bulle.
-    const hautZone = hautVisage + taille / 2;
+    // Zone d'appui : du sol jusqu'en haut de la barre (ou un peu au-dessus de la tête).
+    const hautZone = HAUT_COCHON + (sante === undefined ? MARGE_APPUI : PX_HAUT_BARRE * k);
     if (appuiZone.current) {
       appuiZone.current.scale.set(RAYON_APPUI * 2, hautZone, RAYON_APPUI * 2);
       appuiZone.current.position.y = hautZone / 2;
@@ -354,8 +365,10 @@ export function CochonPromeneur({
           position={[0, 0.04, 0]}
         />
       )}
+      {/* Ombre douce au sol : le cochon d'Inde est posé sur l'herbe */}
+      <OmbreDouce c={palette.lumiere.ombre} s={[1.25 * ECHELLE_COCHON, 1.4 * ECHELLE_COCHON]} />
       <group ref={modele}>
-        <CochonLowPoly heros={heros} palette={palette} />
+        <CochonModele heros={heros} palette={palette} />
       </group>
       {/* Barre de santé juste au-dessus de la tête (cachée si la santé n'est pas donnée) */}
       {sante !== undefined && (
@@ -363,19 +376,6 @@ export function CochonPromeneur({
           <BarreSante sante={sante} palette={palette} tete={HAUT_COCHON} />
         </group>
       )}
-      {/* Visage d'humeur : un sprite toujours tourné vers la caméra, jamais caché */}
-      <sprite
-        ref={visage}
-        position={[0, HAUT_COCHON + TAILLE_VISAGE_DEPART / 2, 0]}
-        scale={[TAILLE_VISAGE_DEPART, TAILLE_VISAGE_DEPART, 1]}
-        renderOrder={10}
-      >
-        <spriteMaterial
-          map={textureEmoji(VISAGES[humeur], palette.bulle)}
-          depthTest={false}
-          toneMapped={false}
-        />
-      </sprite>
       {animation && (
         <group ref={envol} position={[0, 2, 0]} visible={false}>
           <sprite scale={[TAILLE_EMOJI, TAILLE_EMOJI, 1]} renderOrder={11}>

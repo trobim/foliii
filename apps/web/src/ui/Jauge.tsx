@@ -1,5 +1,5 @@
 import { SOINS } from '@foliii/content';
-import { LIBELLES } from './libelles';
+import { TI } from './textes';
 
 interface Props {
   /** Nom accessible, ex. « Satiété de Mimou ». */
@@ -15,8 +15,12 @@ interface Props {
 /** Sous le seuil « content », la barre devient orange avec un « ! » doux (jamais de rouge). */
 export const SEUIL_BAS = SOINS.humeur.content;
 
+export function borner(valeur: number): number {
+  return Math.round(Math.min(100, Math.max(0, valeur)));
+}
+
 export function Jauge({ nom, titre, emoji, valeur, couleur }: Props) {
-  const v = Math.round(Math.min(100, Math.max(0, valeur)));
+  const v = borner(valeur);
   const basse = v < SEUIL_BAS;
   return (
     <div
@@ -33,7 +37,7 @@ export function Jauge({ nom, titre, emoji, valeur, couleur }: Props) {
       <span className="jauge-corps">
         <span className="jauge-titre" aria-hidden="true">
           {titre}
-          {basse && <span className="jauge-signe">{LIBELLES.emojis.bas}</span>}
+          {basse && <span className="jauge-signe">{TI.emojis.bas}</span>}
         </span>
         <span className="jauge-barre">
           <span
@@ -42,6 +46,30 @@ export function Jauge({ nom, titre, emoji, valeur, couleur }: Props) {
           />
         </span>
       </span>
+    </div>
+  );
+}
+
+/** Teinte de la santé, comme la barre au-dessus de la tête dans la scène (jamais de rouge). */
+export function teinteSante(valeur: number): 'bien' | 'moyen' | 'bas' {
+  if (valeur >= SOINS.humeur.content) return 'bien';
+  if (valeur >= SOINS.humeur.bof) return 'moyen';
+  return 'bas';
+}
+
+/** Mini barre sans texte visible (jetons) : le nom accessible dit tout. */
+export function MiniJauge({ nom, valeur }: { nom: string; valeur: number }) {
+  const v = borner(valeur);
+  return (
+    <div
+      className="mini-jauge"
+      role="meter"
+      aria-label={nom}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={v}
+    >
+      <span className={`mini-rempli sante-${teinteSante(v)}`} style={{ width: `${v}%` }} />
     </div>
   );
 }

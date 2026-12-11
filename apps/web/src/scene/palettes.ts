@@ -5,8 +5,30 @@
  */
 
 export interface Palette {
-  lumiere: { ciel: string; sol: string; soleil: string };
-  sol: { herbe: readonly string[]; chemin: readonly string[]; terre: string; terreFoncee: string };
+  /** `ombre` : teinte des ombres douces posées au sol sous les objets. */
+  /** `cielHaut` → `cielBas` : dégradé du fond, du haut de l'écran vers l'horizon. */
+  lumiere: {
+    ciel: string;
+    sol: string;
+    soleil: string;
+    ombre: string;
+    cielHaut: string;
+    cielMilieu: string;
+    cielBas: string;
+  };
+  /** `joint` : la fente entre deux dalles d'herbe ; `herbeBord` : le bord de l'île. */
+  sol: {
+    herbe: readonly string[];
+    chemin: readonly string[];
+    /** Pierres plates posées sur le chemin. */
+    pierre: readonly string[];
+    terre: string;
+    terreFoncee: string;
+    joint: string;
+    herbeBord: string;
+    /** Velours (sheen) de l'herbe en feutre : la lumière claire qui accroche le bord des dalles. */
+    velours: string;
+  };
   deco: { fleurs: readonly string[]; touffe: string };
   cabane: {
     murs: string;
@@ -50,37 +72,82 @@ export interface Palette {
     joues: string;
     pattes: string;
     oreillesInterieur: string;
+    /** Velours du pelage (feutrine) : la lumière claire qui accroche les bords des peluches. */
+    velours: string;
   };
   selection: string;
-  /** Fond de la petite bulle du visage d'humeur. */
-  bulle: string;
-  /** Barre de santé au-dessus de chaque cochon d'Inde : vert, jaune, orange (jamais rouge). */
-  sante: { fond: string; bien: string; moyen: string; faible: string };
+  /**
+   * Barre de santé au-dessus de chaque cochon d'Inde : remplissage vert, jaune, orange (jamais
+   * rouge) ; pilule au `contour` blanc sur `fond` sombre doux, petit `coeur` à gauche, `reflet`
+   * brillant et `ombre` portée très légère.
+   */
+  sante: {
+    fond: string;
+    contour: string;
+    coeur: string;
+    reflet: string;
+    ombre: string;
+    bien: string;
+    moyen: string;
+    faible: string;
+  };
   salete: { crotte: string; brin: string };
+  /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
+  menage: { manche: string; brosse: string; lien: string; etincelle: string };
+  /**
+   * Ambiance autour de la ferme : nuages, petits cailloux, champignons, papillons et grains de
+   * pollen dorés qui flottent dans la lumière du soir.
+   */
+  ambiance: {
+    nuage: string;
+    nuageOmbre: string;
+    caillou: readonly string[];
+    champignon: { pied: string; chapeau: readonly string[]; points: string };
+    papillons: readonly string[];
+    corpsPapillon: string;
+    pollen: string;
+    herbeHaute: readonly string[];
+    /** Brume chaude et pastel qui adoucit le fond de l'île (effet maquette). */
+    brume: string;
+  };
 }
 
 /** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
 const PRAIRIE: Palette = {
-  lumiere: { ciel: '#dff3ff', sol: '#7fbf4a', soleil: '#fff6e0' },
-  sol: {
-    herbe: ['#7fd34e', '#74c845', '#8bdc58', '#6fc243'],
-    chemin: ['#f3cf8a', '#ebc27a'],
-    terre: '#a8673a',
-    terreFoncee: '#8b5530',
+  lumiere: {
+    // Pastel « bonbon » des rendus Gemini (retour de Fabio : trop lumineux) : lumière plus
+    // douce et plus chaude, ciel bleu poudré qui fond vers une pêche claire à l'horizon.
+    ciel: '#a9c8f0',
+    sol: '#c8906a',
+    soleil: '#ffd2ae',
+    ombre: '#4a4030',
+    cielHaut: '#b4d8f2',
+    cielMilieu: '#e4ecef',
+    cielBas: '#fbe3d2',
   },
-  deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#5fb83a' },
+  sol: {
+    herbe: ['#b6de7c', '#a7d36b'],
+    chemin: ['#efd5ad', '#e8cca0'],
+    pierre: ['#e2dbd2', '#d6cec3'],
+    terre: '#b07a58',
+    terreFoncee: '#946348',
+    joint: '#93c45e',
+    herbeBord: '#9fca68',
+    velours: '#f4f8d8',
+  },
+  deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#8cba62' },
   cabane: {
-    murs: '#e0a15e',
-    planches: '#c98446',
-    toit: '#ff5d5d',
-    toitBord: '#e04848',
+    murs: '#e39a55',
+    planches: '#c97f3e',
+    toit: '#e94b3c',
+    toitBord: '#c83b30',
     porte: '#9c5b2e',
     vitre: '#9fe3ff',
     cadre: '#fff4e0',
   },
-  cloture: { poteau: '#fff1d6', latte: '#ffe0a8' },
+  cloture: { poteau: '#e9c48f', latte: '#dfb47c' },
   repas: {
-    foin: '#f7d154',
+    foin: '#e9c75a',
     foinClair: '#ffe68a',
     gamelle: '#4aa8ff',
     gamelleBord: '#2f8ae6',
@@ -93,10 +160,10 @@ const PRAIRIE: Palette = {
     tetine: '#d6dde6',
   },
   cactus: {
-    corps: '#3fc46a',
-    corpsClair: '#5ad882',
-    pot: '#ff8f5a',
-    potBord: '#ffb27a',
+    corps: '#4cb554',
+    corpsClair: '#a8e59a',
+    pot: '#d9794a',
+    potBord: '#e8925e',
     yeux: '#2b2140',
     reflet: '#ffffff',
     joues: '#ff9fc4',
@@ -111,11 +178,32 @@ const PRAIRIE: Palette = {
     joues: '#ffb3c8',
     pattes: '#ffc2a8',
     oreillesInterieur: '#ffb3b3',
+    velours: '#fff0dc',
   },
   selection: '#ffde3b',
-  bulle: '#ffffffe6',
-  sante: { fond: '#2b2140b8', bien: '#5ee04a', moyen: '#ffd23f', faible: '#ff9a2e' },
+  sante: {
+    fond: '#4a3f5cd9',
+    contour: '#ffffff',
+    coeur: '#ff5f8f',
+    reflet: '#ffffff',
+    ombre: 'rgba(40,30,20,0.35)',
+    bien: '#5fd94a',
+    moyen: '#ffcf33',
+    faible: '#ff9a2e',
+  },
   salete: { crotte: '#7a4a2a', brin: '#e8c45a' },
+  menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
+  ambiance: {
+    nuage: '#fffaf2',
+    nuageOmbre: '#ffe9d2',
+    caillou: ['#d8d0c4', '#c7bdae', '#e4dccf'],
+    champignon: { pied: '#faf5ee', chapeau: ['#e8564a', '#f08a3c'], points: '#faf5ee' },
+    papillons: ['#ff8fc0', '#ffc93d', '#a98bff', '#6fd0ff'],
+    corpsPapillon: '#5a4636',
+    pollen: '#ffe7a0',
+    herbeHaute: ['#9fcb66', '#b0d67a', '#93c25c'],
+    brume: '#f6e3cf',
+  },
 };
 
 export const PALETTES = { prairie: PRAIRIE } as const satisfies Record<string, Palette>;
