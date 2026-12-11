@@ -1,4 +1,5 @@
 import { SOINS } from '@foliii/content';
+import { Illustration } from './Illustrations';
 import { TI } from './textes';
 
 interface Props {
@@ -31,9 +32,7 @@ export function Jauge({ nom, titre, emoji, valeur, couleur }: Props) {
       aria-valuemax={100}
       aria-valuenow={v}
     >
-      <span className="jauge-emoji" aria-hidden="true">
-        {emoji}
-      </span>
+      <Illustration emoji={emoji} classe="jauge-emoji" />
       <span className="jauge-corps">
         <span className="jauge-titre" aria-hidden="true">
           {titre}

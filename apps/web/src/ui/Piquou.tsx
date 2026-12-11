@@ -1,5 +1,6 @@
 import { TEXTES } from '@foliii/content';
 import { IconeFermer, IconePiquou } from './Icones';
+import { Illustration } from './Illustrations';
 import { A_AJOUTER_AU_CONTENU as AJ, TI } from './textes';
 
 const ID_AIDE = 'aide-piquou';
@@ -78,7 +79,7 @@ export function Piquou({
             {AJ.gestes.map((g) => (
               <li key={g.texte}>
                 <span className="aide-emoji" aria-hidden="true">
-                  {g.emoji}
+                  <Illustration emoji={g.emoji} />
                 </span>
                 {g.texte}
               </li>

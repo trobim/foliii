@@ -14,6 +14,7 @@ import {
   type Rect,
 } from './geometrie';
 import { IconeFermer } from './Icones';
+import { Illustration } from './Illustrations';
 import { Jauge } from './Jauge';
 import { A_AJOUTER_AU_CONTENU as AJ, remplir, TI } from './textes';
 
@@ -133,7 +134,7 @@ function StockChampis({ n }: { n: number }) {
     <span className="badge-stock" aria-hidden="true">
       {Array.from({ length: CHAMPIGNONS.stockMax }, (_, i) => (
         <span key={i} className={i < n ? 'champi plein' : 'champi vide'}>
-          {i < n ? TI.emojis.champiPlein : ''}
+          {i < n && <Illustration emoji={TI.emojis.champiPlein} />}
         </span>
       ))}
     </span>

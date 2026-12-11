@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
+import { Illustration } from './Illustrations';
 import { TI } from './textes';
 
 /** Petite étoile qui signale l'action conseillée (en plus du contour et de l'animation). */
 export function Etoile() {
   return (
     <span className="etoile" aria-hidden="true">
-      {TI.emojis.conseil}
+      <Illustration emoji={TI.emojis.conseil} />
     </span>
   );
 }
@@ -51,9 +52,7 @@ export function BoutonRond({
     >
       <span className="rond-disque">
         {conseille && <Etoile />}
-        <span className="rond-emoji" aria-hidden="true">
-          {emoji}
-        </span>
+        <Illustration emoji={emoji} classe="rond-emoji" />
         {children}
       </span>
       <span className="rond-texte">{texte}</span>
