@@ -12,6 +12,8 @@ deviennent de vrais modèles 3D (`.glb`) générés par Meshy à partir des imag
   car le conteneur des agents ne joint pas Meshy. Les `.glb` sont commités dans `apps/web/public/modeles/`.
 - **Jamais** les photos des vrais cochons d'Inde de la famille : seulement les rendus Gemini ou du texte.
 
+Skill `threejs-game-ui-designer` : https://github.com/majidmanzarpour/threejs-game-skills (MIT, commit def2d5b), relue (aucun script, aucun accès réseau).
+
 Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs-game`, `threejs-perf`, `review-game`, `game-architecture` viennent de game-creator (https://github.com/opusgamelabs/game-creator, MIT, commit 53676bd), relus avant import. `style-foliii` est notre skill de style maison.
 
 ## Règles de sécurité (relecture du 11 décembre 2026)
