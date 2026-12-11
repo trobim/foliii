@@ -58,7 +58,7 @@ export function distanceDepartDe(camera: Camera): number {
  */
 export const PLACE_MENU = {
   /** Au-dessus du centre du cercle : rayon + écart + fiche du cochon d'Inde. */
-  dessus: 140 + 22 + 160,
+  dessus: 140 + 22 + 132,
   /** Sous le centre : rayon + demi-bouton + libellé. */
   dessous: 140 + 32 + 30,
   /** Le centre du cercle est sous le haut de la tête de tant de px. */
