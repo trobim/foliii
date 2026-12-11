@@ -64,9 +64,9 @@
   /* Tailles tactiles */
   --toucher-min: 48px;
   --toucher-principal: 64px;
-  /* Mise en page sans panneau : marge aux bords et colonne des jetons */
+  /* Mise en page sans panneau : marge aux bords et colonne de la cabane */
   --marge-ecran: 12px;
-  --largeur-jetons: 144px;
+  --largeur-jetons: 140px;
   --haut-ecran: max(var(--marge-ecran), env(safe-area-inset-top));
   --bas-ecran: max(var(--marge-ecran), env(safe-area-inset-bottom));
   --gauche-ecran: max(var(--marge-ecran), env(safe-area-inset-left));
@@ -396,19 +396,28 @@ body,
   transform: translateX(22px);
 }
 
-/* ---------- Jetons : Mimou, Poupi, la cabane ---------- */
+/* ---------- Cabane, et choix des cochons d'Inde au clavier ---------- */
 
-.jetons {
+/*
+ * On choisit un cochon d'Inde en le touchant dans la scène (sa barre de santé est au-dessus de
+ * sa tête). Ce groupe sert au clavier et aux lecteurs d'écran : caché à l'œil, il apparaît sous
+ * la cabane dès qu'un de ses boutons a le focus, comme un lien d'évitement.
+ */
+.choix-cochons {
   display: flex;
   flex-direction: column;
   gap: var(--espace-2);
   width: var(--largeur-jetons);
 }
 
-.jetons-cochons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
+.choix-cochons:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .jeton {
@@ -417,7 +426,8 @@ body,
 
 .jeton-bouton {
   justify-content: flex-start;
-  width: 100%;
+  /* Largeur fixe : caché (groupe rogné), le bouton garde sa vraie taille tactile. */
+  width: var(--largeur-jetons);
   min-height: 56px;
   padding: var(--espace-1) var(--espace-3) 18px var(--espace-2);
   font-size: var(--texte-normal);
@@ -481,8 +491,9 @@ body,
 .jeton-cabane {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-2);
-  padding: var(--espace-2);
+  gap: var(--espace-1);
+  width: var(--largeur-jetons);
+  padding: var(--espace-1) var(--espace-2) var(--espace-2);
   background: var(--couleur-panneau);
   border-radius: var(--rayon-2);
   box-shadow: 0 4px 0 var(--ombre-couleur);
@@ -490,6 +501,8 @@ body,
 
 .bouton-nettoyer {
   width: 100%;
+  gap: var(--espace-1);
+  padding-inline: 6px;
   font-size: var(--texte-normal);
   background: var(--couleur-nettoyer-fond);
   box-shadow: 0 4px 0 var(--couleur-nettoyer-bord);
@@ -695,14 +708,16 @@ body,
 
 /* ---------- Menu en cercle autour du cochon d'Inde ---------- */
 
-/* Posé par le code au centre du cercle (left, top), recalé pour ne jamais sortir de l'écran. */
+/*
+ * Boîte de la taille de l'anneau, posée par le code (left, top) autour du cochon d'Inde, recalée
+ * pour ne jamais sortir de l'écran ni couvrir un contrôle fixe. La boîte laisse passer les
+ * appuis vers la scène : seuls la fiche et les boutons les attrapent.
+ */
 .menu-cochon {
   position: absolute;
   z-index: 2;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
+  left: 0;
+  top: 0;
   pointer-events: none;
 }
 
@@ -710,10 +725,7 @@ body,
 .menu-cochon::before {
   content: '';
   position: absolute;
-  left: -116px;
-  top: -116px;
-  width: 232px;
-  height: 232px;
+  inset: 0;
   border: 10px solid rgba(255, 255, 255, 0.45);
   border-radius: 50%;
   box-sizing: border-box;
@@ -726,7 +738,6 @@ body,
 
 .menu-carte {
   position: absolute;
-  left: 0;
   width: 232px;
   display: flex;
   flex-direction: column;
@@ -967,7 +978,7 @@ body,
 @media (min-width: 720px) {
   :root {
     --marge-ecran: 16px;
-    --largeur-jetons: 168px;
+    --largeur-jetons: 148px;
   }
 }
 

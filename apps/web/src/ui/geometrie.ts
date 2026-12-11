@@ -157,3 +157,96 @@ export function boiteMenu(angles: readonly number[], m: MesuresMenu): Boite {
 export function basDeLaCarte(angles: readonly number[], m: MesuresMenu): number {
   return -(hautDesBoutons(angles, m) + m.ecart);
 }
+
+/** Rectangle décalé de `p`. */
+export function decaler(r: Rect, p: Point): Rect {
+  return { gauche: r.gauche + p.x, droite: r.droite + p.x, haut: r.haut + p.y, bas: r.bas + p.y };
+}
+
+/** Rectangle agrandi de `marge` de chaque côté. */
+export function agrandir(r: Rect, marge: number): Rect {
+  return {
+    gauche: r.gauche - marge,
+    droite: r.droite + marge,
+    haut: r.haut - marge,
+    bas: r.bas + marge,
+  };
+}
+
+/** Rectangle d'une boîte, autour de son centre posé en (0, 0). */
+export function rectDeBoite(b: Boite): Rect {
+  return { gauche: -b.gauche, droite: b.droite, haut: -b.haut, bas: b.bas };
+}
+
+/**
+ * Les parties touchables du menu en cercle, autour de son centre (0, 0) : la fiche, puis chaque
+ * bouton entier (disque et libellé, sur toute la largeur du libellé : c'est la taille du bouton).
+ */
+export function piecesMenu(angles: readonly number[], m: MesuresMenu): Rect[] {
+  const basCarte = basDeLaCarte(angles, m);
+  const carte: Rect = {
+    gauche: -m.carte.largeur / 2,
+    droite: m.carte.largeur / 2,
+    haut: basCarte - m.carte.hauteur,
+    bas: basCarte,
+  };
+  const boutons = rectsMenu(angles, m).map(({ disque, libelle }) => ({
+    gauche: Math.min(disque.gauche, libelle.gauche),
+    droite: Math.max(disque.droite, libelle.droite),
+    haut: Math.min(disque.haut, libelle.haut),
+    bas: Math.max(disque.bas, libelle.bas),
+  }));
+  return [carte, ...boutons];
+}
+
+/** Valeurs de `min` à `max` tous les `pas`, `max` et `depart` compris (seul `depart` si min > max). */
+function valeursEntre(min: number, max: number, pas: number, depart: number): number[] {
+  if (min >= max) return [depart];
+  const res = [depart, max];
+  for (let v = min; v < max; v += pas) res.push(v);
+  return res;
+}
+
+/**
+ * Pose une boîte (le menu en cercle) au plus près du point voulu, dans l'écran, sans recouvrir
+ * les contrôles fixes (`obstacles`, en px d'écran) :
+ * 1. d'abord avec toute la boîte à l'écart des contrôles (le plus lisible) ;
+ * 2. sinon en gardant seulement chaque partie touchable (`pieces`) à l'écart ;
+ * 3. sinon (écran trop petit), simplement recalée dans l'écran.
+ * `pieces` sont données autour du centre (0, 0) ; `marge` sépare aussi des contrôles.
+ */
+export function placerEnEvitant(
+  voulu: Point,
+  boite: Boite,
+  pieces: readonly Rect[],
+  ecran: Ecran,
+  obstacles: readonly Rect[],
+  marge = 8,
+  pas = 8,
+): Point {
+  const base = recalerDansEcran(voulu, boite, ecran, marge);
+  if (obstacles.length === 0) return base;
+  const libre = (c: Point, rects: readonly Rect[]) =>
+    rects.every((r) => {
+      const ici = agrandir(decaler(r, c), marge);
+      return obstacles.every((o) => !chevauche(ici, o));
+    });
+  const xs = valeursEntre(marge + boite.gauche, ecran.largeur - marge - boite.droite, pas, base.x);
+  const ys = valeursEntre(marge + boite.haut, ecran.hauteur - marge - boite.bas, pas, base.y);
+  for (const rects of [[rectDeBoite(boite)], pieces]) {
+    if (libre(base, rects)) return base;
+    let meilleur: Point | null = null;
+    let distance = Infinity;
+    for (const x of xs) {
+      for (const y of ys) {
+        const d = (x - voulu.x) ** 2 + (y - voulu.y) ** 2;
+        if (d < distance && libre({ x, y }, rects)) {
+          meilleur = { x, y };
+          distance = d;
+        }
+      }
+    }
+    if (meilleur) return meilleur;
+  }
+  return base;
+}

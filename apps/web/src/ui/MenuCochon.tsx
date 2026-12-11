@@ -7,9 +7,11 @@ import {
   basDeLaCarte,
   boiteMenu,
   libelleAuDessus,
+  piecesMenu,
+  placerEnEvitant,
   pointSurCercle,
-  recalerDansEcran,
   type MesuresMenu,
+  type Rect,
 } from './geometrie';
 import { Jauge } from './Jauge';
 import { remplir, TI } from './textes';
@@ -53,10 +55,33 @@ export const HAUT_RESERVE = 80;
 
 const ID_STOCK = 'stock-champis';
 
+/** Attribut des contrôles fixes que le menu ne doit jamais recouvrir. */
+export const EVITE_MENU = 'data-evite-menu';
+
+/** Le menu est une boîte réelle de la taille de l'anneau : son centre est à `RAYON` du coin. */
+const RAYON = MESURES_MENU.rayon;
+
+/** Rectangles des contrôles fixes (Piquou, Réglages, cabane, Recentrer, « + »), en px du parent. */
+function obstacles(parent: HTMLElement): Rect[] {
+  const p = parent.getBoundingClientRect();
+  return [...parent.querySelectorAll<HTMLElement>(`[${EVITE_MENU}]`)].flatMap((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return [];
+    return [
+      {
+        gauche: r.left - p.left,
+        droite: r.right - p.left,
+        haut: r.top - p.top,
+        bas: r.bottom - p.top,
+      },
+    ];
+  });
+}
+
 /**
  * Pose le menu (directement dans le DOM, sans rendu React : appelé à chaque image où le cochon
- * d'Inde bouge à l'écran) autour du point donné, recalé pour ne jamais sortir de l'écran.
- * Sans point (pas encore de position), le menu est centré.
+ * d'Inde bouge à l'écran) autour du point donné, recalé pour ne jamais sortir de l'écran ni
+ * recouvrir un contrôle fixe. Sans point (pas encore de position), le menu est centré.
  */
 export function placerMenu(el: HTMLElement | null, point: { x: number; y: number } | null) {
   const parent = el?.offsetParent as HTMLElement | null | undefined;
@@ -70,18 +95,24 @@ export function placerMenu(el: HTMLElement | null, point: { x: number; y: number
       hauteur: carte?.offsetHeight || MESURES_MENU.carte.hauteur,
     },
   };
-  const boite = boiteMenu(ANGLES_MENU, mesures);
   const voulu = point
     ? { x: point.x, y: point.y + DECALAGE_CENTRE }
     : { x: ecran.largeur / 2, y: ecran.hauteur / 2 };
-  const c = recalerDansEcran(
+  // Calcul dans un écran qui commence sous la ligne du haut (HAUT_RESERVE).
+  const c = placerEnEvitant(
     { x: voulu.x, y: voulu.y - HAUT_RESERVE },
-    boite,
+    boiteMenu(ANGLES_MENU, mesures),
+    piecesMenu(ANGLES_MENU, mesures),
     { largeur: ecran.largeur, hauteur: ecran.hauteur - HAUT_RESERVE },
+    obstacles(parent).map((o) => ({
+      ...o,
+      haut: o.haut - HAUT_RESERVE,
+      bas: o.bas - HAUT_RESERVE,
+    })),
     MARGE_ECRAN,
   );
-  el.style.left = `${Math.round(c.x)}px`;
-  el.style.top = `${Math.round(c.y + HAUT_RESERVE)}px`;
+  el.style.left = `${Math.round(c.x - RAYON)}px`;
+  el.style.top = `${Math.round(c.y + HAUT_RESERVE - RAYON)}px`;
 }
 
 interface Props {
@@ -121,17 +152,22 @@ export function MenuCochon({
 }: Props) {
   const place = (b: BoutonMenu) => {
     const angle = ANGLES_MENU[PLACE_DANS_LE_MENU[b]] ?? 180;
-    return { ...pointSurCercle(angle, MESURES_MENU.rayon), dessus: libelleAuDessus(angle) };
+    const p = pointSurCercle(angle, MESURES_MENU.rayon);
+    return { x: p.x + RAYON, y: p.y + RAYON, dessus: libelleAuDessus(angle) };
   };
   const nom = cochon.nom;
   return (
     <div
       ref={ref}
       className="menu-cochon"
+      style={{ width: `${2 * RAYON}px`, height: `${2 * RAYON}px` }}
       role="group"
       aria-label={remplir(TI.menuCochon, { nom })}
     >
-      <div className="menu-carte" style={{ top: `${basDeLaCarte(ANGLES_MENU, MESURES_MENU)}px` }}>
+      <div
+        className="menu-carte"
+        style={{ left: `${RAYON}px`, top: `${RAYON + basDeLaCarte(ANGLES_MENU, MESURES_MENU)}px` }}
+      >
         <p className="carte-nom">
           <span aria-hidden="true">{VISAGES[humeur(cochon, ferme)]}</span> {nom}
         </p>

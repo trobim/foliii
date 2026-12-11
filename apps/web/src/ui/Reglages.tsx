@@ -21,7 +21,7 @@ export function Reglages({
   onMouvementReduit,
 }: Props) {
   return (
-    <div className="reglages">
+    <div className="reglages" data-evite-menu="">
       <button
         type="button"
         className="bouton rond bouton-reglages"

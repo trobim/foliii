@@ -21,6 +21,7 @@ export function Piquou({ texte, ouverte, onBasculer, onFermer }: Props) {
       <button
         type="button"
         className="bouton rond piquou"
+        data-evite-menu=""
         aria-label={TI.boutonCactus}
         aria-expanded={ouverte}
         aria-controls={ID_BULLE}

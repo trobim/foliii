@@ -13,7 +13,7 @@ import {
 } from '@foliii/game-core';
 import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
-import { Jetons } from './Jetons';
+import { Cabane, ChoixCochons } from './Jetons';
 import { MenuCochon, placerMenu, type BoutonMenu } from './MenuCochon';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
@@ -139,7 +139,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     [cochons],
   );
 
-  /** Jeton : un appui ouvre le menu de ce cochon d'Inde, un second le referme. */
+  /** Choix au clavier : un appui ouvre le menu de ce cochon d'Inde, un second le referme. */
   const basculerCochon = (id: string) => surSelection(selectionId === id ? null : id);
 
   // Échap ferme ce qui est ouvert (clavier, PC).
@@ -270,13 +270,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       </div>
 
       <div className="zone zone-jetons">
-        <Jetons
+        <Cabane
+          proprete={ferme.proprete}
+          nettoyerConseille={boutonDuConseil === 'nettoyer'}
+          onNettoyer={() => lancer({ type: 'nettoyer' }, TI.animations.nettoyer)}
+        />
+        {/* On choisit un cochon d'Inde en le touchant dans la scène : ce choix-ci est pour le
+            clavier et les lecteurs d'écran (visible seulement au focus). */}
+        <ChoixCochons
           ferme={ferme}
           selectionId={selectionId}
           cochonConseille={cochonConseille}
-          nettoyerConseille={boutonDuConseil === 'nettoyer'}
           onChoisir={basculerCochon}
-          onNettoyer={() => lancer({ type: 'nettoyer' }, TI.animations.nettoyer)}
         />
       </div>
 
@@ -287,6 +292,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <button
           type="button"
           className="bouton rond recentrer"
+          data-evite-menu=""
           aria-label={TI.recentrer}
           onClick={() => setRecentrer((r) => r + 1)}
         >

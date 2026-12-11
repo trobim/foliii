@@ -4,6 +4,9 @@ import {
   basDeLaCarte,
   boiteMenu,
   chevauche,
+  decaler,
+  piecesMenu,
+  placerEnEvitant,
   rectsBoutonRond,
   rectsMenu,
   type Rect,
@@ -175,5 +178,72 @@ describe('éventail du « + »', () => {
     sansChevauchement(rects, [{ gauche: -32, droite: 32, haut: -32, bas: 32 }]);
     // Le « + » est à 12 px du bord droit : aucun libellé ne dépasse ce bord.
     for (const r of rects) expect(r.libelle.droite).toBeLessThanOrEqual(32 + 12);
+  });
+});
+
+describe('placerEnEvitant (le menu ne couvre aucun contrôle fixe)', () => {
+  const boite = boiteMenu(ANGLES_MENU, MESURES_MENU);
+  const pieces = piecesMenu(ANGLES_MENU, MESURES_MENU);
+  /** Le menu posé en `c` : chaque partie dans l'écran et loin de chaque obstacle. */
+  function verifier(
+    c: { x: number; y: number },
+    ecran: { largeur: number; hauteur: number },
+    obstacles: Rect[],
+  ) {
+    for (const p of pieces.map((r) => decaler(r, c))) {
+      expect(p.gauche).toBeGreaterThanOrEqual(0);
+      expect(p.haut).toBeGreaterThanOrEqual(0);
+      expect(p.droite).toBeLessThanOrEqual(ecran.largeur);
+      expect(p.bas).toBeLessThanOrEqual(ecran.hauteur);
+      for (const o of obstacles) expect(chevauche(p, o), JSON.stringify({ p, o })).toBe(false);
+    }
+  }
+
+  it('sans obstacle, fait comme recalerDansEcran', () => {
+    const ecran = { largeur: 412, hauteur: 835 };
+    const voulu = { x: 380, y: 100 };
+    expect(placerEnEvitant(voulu, boite, pieces, ecran, [])).toEqual(
+      recalerDansEcran(voulu, boite, ecran, 8),
+    );
+  });
+
+  it('ne bouge pas un menu qui ne touche rien', () => {
+    const ecran = { largeur: 1024, hauteur: 688 };
+    const voulu = { x: 500, y: 330 };
+    expect(
+      placerEnEvitant(voulu, boite, pieces, ecran, [
+        { gauche: 0, droite: 60, haut: 600, bas: 688 },
+      ]),
+    ).toEqual(voulu);
+  });
+
+  it('bug du Pixel 7 (412 × 915) : la fiche de Poupi ne couvre plus Nettoyer', () => {
+    // Écran sous la ligne du haut (HAUT_RESERVE), obstacles dans ce repère.
+    const ecran = { largeur: 412, hauteur: 915 - HAUT_RESERVE };
+    const obstacles: Rect[] = [
+      { gauche: 268, droite: 400, haut: 72 - HAUT_RESERVE, bas: 200 - HAUT_RESERVE }, // cabane + Nettoyer
+      { gauche: 12, droite: 72, haut: 12 - HAUT_RESERVE, bas: 72 - HAUT_RESERVE }, // Piquou
+      { gauche: 352, droite: 400, haut: 12 - HAUT_RESERVE, bas: 60 - HAUT_RESERVE }, // Réglages
+      { gauche: 12, droite: 60, haut: 855 - HAUT_RESERVE, bas: 903 - HAUT_RESERVE }, // Recentrer
+      { gauche: 336, droite: 400, haut: 823 - HAUT_RESERVE, bas: 887 - HAUT_RESERVE }, // « + »
+    ];
+    // Poupi en haut à droite de la prairie : recalé seulement dans l'écran, la fiche couvrait la cabane.
+    const voulu = { x: 330, y: 260 };
+    const ancien = recalerDansEcran(voulu, boite, ecran, 8);
+    expect(pieces.some((p) => chevauche(decaler(p, ancien), obstacles[0]!))).toBe(true);
+    const c = placerEnEvitant(voulu, boite, pieces, ecran, obstacles);
+    verifier(c, ecran, obstacles);
+    // Et partout dans la prairie, le menu trouve une place.
+    for (let x = 0; x <= 412; x += 40)
+      for (let y = 0; y <= ecran.hauteur; y += 60)
+        verifier(placerEnEvitant({ x, y }, boite, pieces, ecran, obstacles), ecran, obstacles);
+  });
+
+  it('si la boîte entière ne peut pas passer, garde au moins chaque bouton et la fiche à l’écart', () => {
+    const ecran = { largeur: 412, hauteur: 600 };
+    // Un petit contrôle au milieu de l'écran : la boîte entière le couvre toujours.
+    const obstacles: Rect[] = [{ gauche: 196, droite: 216, haut: 290, bas: 310 }];
+    const c = placerEnEvitant({ x: 206, y: 300 }, boite, pieces, ecran, obstacles);
+    verifier(c, ecran, obstacles);
   });
 });

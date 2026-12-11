@@ -24,7 +24,7 @@ interface Props {
 /** Gros bouton « + » en bas à droite, qui s'ouvre en éventail : Construire, Carnet, Boutique. */
 export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
   return (
-    <div className="plus-zone">
+    <div className="plus-zone" data-evite-menu="">
       {ouvert && (
         <div id={ID_EVENTAIL} className="eventail">
           {ENTREES.map((e, i) => (
