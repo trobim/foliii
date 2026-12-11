@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Heros, VISAGES } from '@foliii/content';
-import { Cactus } from './Cactus';
+import { Ciel } from './Ciel';
 import { CameraLibre } from './CameraLibre';
 import {
   CochonPromeneur,
@@ -10,7 +10,8 @@ import {
   type Positions,
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
-import { Cabane, CoinRepas, Cloture, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
+import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
+import { CabaneModele, ClotureModele, CoinRepasModele, PiquouModele } from './DecorModeles';
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES } from './palettes';
 import { CABANE, CACTUS, TAILLE, departs } from './plan';
@@ -125,10 +126,11 @@ export function Prairie({
   return (
     <>
       <CameraLibre recentrer={recentrer} mouvementReduit={mouvementReduit} />
-      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.6]} />
+      <Ciel palette={palette} />
+      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.7]} />
       <directionalLight
         position={[-4, 10, 6]}
-        intensity={1.9}
+        intensity={2.5}
         color={palette.lumiere.soleil}
         castShadow
         shadow-mapSize={[1024, 1024]}
@@ -139,9 +141,12 @@ export function Prairie({
         shadow-camera-near={1}
         shadow-camera-far={30}
         shadow-bias={-0.0005}
+        shadow-normalBias={0.02}
+        shadow-radius={5}
+        shadow-intensity={0.6}
       />
       <Sol palette={palette} />
-      <Cloture palette={palette} />
+      <ClotureModele palette={palette} />
       <mesh
         geometry={GEO.cube}
         material={MAT_INVISIBLE}
@@ -162,7 +167,7 @@ export function Prairie({
           curseurCabane.current = false;
         }}
       >
-        <Cabane palette={palette} />
+        <CabaneModele palette={palette} />
         <mesh
           geometry={GEO.cube}
           material={MAT_INVISIBLE}
@@ -180,8 +185,12 @@ export function Prairie({
           </group>
         )}
       </group>
-      <CoinRepas palette={palette} />
-      <Cactus palette={palette} position={[CACTUS.x, 0, CACTUS.z]} immobile={mouvementReduit} />
+      <CoinRepasModele palette={palette} />
+      <PiquouModele
+        palette={palette}
+        position={[CACTUS.x, 0, CACTUS.z]}
+        immobile={mouvementReduit}
+      />
       {sale && <Saletes palette={palette} />}
       {sale && <Menage palette={palette} immobile={mouvementReduit} />}
       {cochons.map((cochon, index) => (

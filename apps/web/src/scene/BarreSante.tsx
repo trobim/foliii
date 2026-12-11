@@ -6,9 +6,12 @@ import {
   Color,
   SRGBColorSpace,
   SpriteMaterial,
+  Vector3,
+  type Camera,
   type Group,
   type Sprite,
 } from 'three';
+import { melange } from './partage';
 import type { Palette } from './palettes';
 
 /**
@@ -23,11 +26,6 @@ export const HABILLAGE = {
   reflet: '#ffffff',
   ombre: 'rgba(74, 59, 44, 0.45)',
 } as const;
-
-/** Mélange linéaire de deux couleurs (t = 0 : a, t = 1 : b). */
-function melange(a: string, b: string, t: number): string {
-  return `#${new Color(a).lerp(new Color(b), t).getHexString()}`;
-}
 
 /**
  * Mesures de la barre juste au-dessus de la tête (ou du toit), en pixels CSS à l'écran
@@ -56,9 +54,21 @@ export function tailleBarre(largeur: number): { largeur: number; hauteur: number
 /** Plancher de la taille d'un pixel (unités) : très zoomé, la barre grandit avec la scène. */
 export const UNITE_PIXEL_MIN = 0.8 / 46;
 
-/** Taille d'un pixel CSS en unités de la scène pour ce zoom (avec un plancher). */
-export function unitesParPixel(zoom: number): number {
-  return Math.max(UNITE_PIXEL_MIN, 1 / Math.max(zoom, 1));
+/**
+ * Taille d'un pixel CSS en unités de la scène, à `distance` de la caméra, pour un canvas de
+ * `hauteur` px (avec un plancher). Orthographique : 1 / zoom ; perspective : selon le champ.
+ */
+export function unitesParPixel(
+  camera: Pick<Camera, 'type'> & { zoom?: number; fov?: number },
+  hauteur: number,
+  distance: number,
+): number {
+  const zoom = Math.max(camera.zoom ?? 1, 1e-3);
+  const brut =
+    camera.type === 'PerspectiveCamera' && camera.fov !== undefined
+      ? (2 * distance * Math.tan((camera.fov * Math.PI) / 360)) / (zoom * Math.max(hauteur, 1))
+      : 1 / Math.max(zoom, 1);
+  return Math.max(UNITE_PIXEL_MIN, brut);
 }
 
 /** Hauteur du centre de la barre au-dessus du haut de la tête, en pixels. */
@@ -221,13 +231,15 @@ interface Props {
 export function BarreSante({ sante, palette, tete, largeur = PX.barreLargeur }: Props) {
   const groupe = useRef<Group>(null);
   const barre = useRef<Sprite>(null);
+  const ici = useRef(new Vector3());
   const taille = tailleBarre(largeur);
   const materiau = matBarre(largeur, partArrondie(sante), couleurSante(sante, palette));
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     const g = groupe.current;
     if (!g) return;
-    const k = unitesParPixel(camera.zoom);
+    const distance = g.getWorldPosition(ici.current).distanceTo(camera.position);
+    const k = unitesParPixel(camera, size.height, distance);
     g.position.y = tete + PX_CENTRE_BARRE * k;
     // Le cœur dépasse à gauche : le centre du sprite est décalé pour centrer la pilule.
     if (barre.current) barre.current.scale.set(taille.largeur * k, taille.hauteur * k, 1);

@@ -1,40 +1,214 @@
 import {
   BoxGeometry,
   CanvasTexture,
+  CapsuleGeometry,
   Color,
   SRGBColorSpace,
   ConeGeometry,
   CylinderGeometry,
-  DodecahedronGeometry,
-  IcosahedronGeometry,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
+  PlaneGeometry,
+  RepeatWrapping,
   RingGeometry,
+  SphereGeometry,
   SpriteMaterial,
+  TorusGeometry,
+  type BufferGeometry,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+/** Corolle de cinq pétales ronds fusionnés en une seule géométrie (un seul appel de dessin). */
+function corolle(): BufferGeometry {
+  const petales = [0, 1, 2, 3, 4].map((k) => {
+    const a = (k / 5) * Math.PI * 2;
+    return new SphereGeometry(0.5, 10, 6)
+      .scale(0.5, 0.25, 0.5)
+      .translate(Math.cos(a) * 0.32, 0, Math.sin(a) * 0.32);
+  });
+  return mergeGeometries(petales) ?? new SphereGeometry(0.5, 10, 6);
+}
 
 /**
  * Géométries et matériaux partagés par toute la scène : chaque forme simple n'existe
  * qu'une fois en mémoire et on la met à l'échelle. Bon pour les tablettes anciennes.
+ * Formes arrondies et lisses (assez de segments, normales lissées) : rendu « jouet doux ».
  */
 export const GEO = {
+  /** Cube brut : seulement pour les zones d'appui invisibles. */
   cube: new BoxGeometry(1, 1, 1),
-  boule: new IcosahedronGeometry(0.5, 1),
-  caillou: new DodecahedronGeometry(0.5, 0),
-  cylindre: new CylinderGeometry(0.5, 0.5, 1, 8),
-  pot: new CylinderGeometry(0.5, 0.38, 1, 8),
-  cone: new ConeGeometry(0.5, 1, 6),
-  anneau: new RingGeometry(0.62, 0.8, 24).rotateX(-Math.PI / 2),
-};
+  /** Bloc aux arêtes arrondies (rayon 0,12 pour un cube de 1). */
+  bloc: new RoundedBoxGeometry(1, 1, 1, 2, 0.12),
+  /** Bloc très arrondi (galet, coussin). */
+  galet: new RoundedBoxGeometry(1, 1, 1, 3, 0.3),
+  boule: new SphereGeometry(0.5, 30, 18),
+  /** Petite boule pour les détails (yeux, joues, pattes) : moins de triangles. */
+  bille: new SphereGeometry(0.5, 12, 7),
+  capsule: new CapsuleGeometry(0.5, 1, 4, 14),
+  cylindre: new CylinderGeometry(0.5, 0.5, 1, 16),
+  pot: new CylinderGeometry(0.5, 0.38, 1, 16),
+  cone: new ConeGeometry(0.5, 1, 10),
+  /** Demi-anneau (sourire), à plat dans le plan xy, ouvert vers le haut. */
+  sourire: new TorusGeometry(0.5, 0.16, 6, 14, Math.PI).rotateZ(Math.PI),
+  tore: new TorusGeometry(0.5, 0.12, 6, 20).rotateX(Math.PI / 2),
+  corolle: corolle(),
+  anneau: new RingGeometry(0.62, 0.8, 32).rotateX(-Math.PI / 2),
+  plan: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+} satisfies Record<string, BufferGeometry>;
+
+const boites = new Map<string, RoundedBoxGeometry>();
+
+/**
+ * Boîte arrondie à ses vraies mesures (l'arrondi ne se déforme pas) : murs, tuiles, planches.
+ * Une seule géométrie par jeu de mesures, partagée.
+ */
+export function boite(
+  l: number,
+  h: number,
+  p: number,
+  rayon: number,
+  segments = 2,
+): RoundedBoxGeometry {
+  const cle = `${l}|${h}|${p}|${rayon}|${segments}`;
+  let g = boites.get(cle);
+  if (!g) {
+    g = new RoundedBoxGeometry(l, h, p, segments, Math.min(rayon, l / 2, h / 2, p / 2) * 0.999);
+    boites.set(cle, g);
+  }
+  return g;
+}
 
 const materiaux = new Map<string, MeshStandardMaterial>();
 
-/** Matériau à facettes, un seul par couleur dans toute la scène. */
+/**
+ * Matériau mat et doux (comme du bois peint ou de la pâte à modeler), sans reflet de plastique :
+ * un seul par couleur dans toute la scène.
+ */
 export function mat(couleur: string): MeshStandardMaterial {
   let m = materiaux.get(couleur);
   if (!m) {
-    m = new MeshStandardMaterial({ color: couleur, flatShading: true, roughness: 0.85 });
+    m = new MeshStandardMaterial({ color: couleur, roughness: 0.93, metalness: 0 });
     materiaux.set(couleur, m);
+  }
+  return m;
+}
+
+let fibres: CanvasTexture | null = null;
+
+/**
+ * Petites fibres de feutrine (bruit fin, toujours le même) : relief très léger des peluches et
+ * de l'herbe en feutre. Une seule texture 128 × 128 pour toute la scène.
+ */
+export function textureFibres(): CanvasTexture {
+  if (fibres) return fibres;
+  const n = 128;
+  const toile = document.createElement('canvas');
+  toile.width = n;
+  toile.height = n;
+  const ctx = toile.getContext('2d');
+  if (ctx) {
+    const img = ctx.createImageData(n, n);
+    for (let k = 0; k < n * n; k++) {
+      // Hasard fixe (pas de Math.random) : le même grain à chaque chargement.
+      const v = Math.sin(k * 12.9898 + (k % n) * 78.233) * 43758.5453;
+      const g = 110 + Math.floor((v - Math.floor(v)) * 120);
+      img.data[k * 4] = g;
+      img.data[k * 4 + 1] = g;
+      img.data[k * 4 + 2] = g;
+      img.data[k * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  fibres = new CanvasTexture(toile);
+  fibres.wrapS = RepeatWrapping;
+  fibres.wrapT = RepeatWrapping;
+  fibres.repeat.set(3, 2);
+  return fibres;
+}
+
+const pelages = new Map<string, MeshPhysicalMaterial>();
+
+/**
+ * Pelage en feutrine (cochons d'Inde, Piquou) : très mat, avec un « velours » (sheen) plus clair
+ * qui accroche la lumière sur les bords, comme une peluche. Un seul par couleur.
+ */
+export function matPelage(couleur: string, clair: string): MeshPhysicalMaterial {
+  const cle = `${couleur}|${clair}`;
+  let m = pelages.get(cle);
+  if (!m) {
+    m = new MeshPhysicalMaterial({
+      color: couleur,
+      roughness: 0.88,
+      metalness: 0,
+      sheen: 1,
+      sheenColor: melange(couleur, clair, 0.65),
+      sheenRoughness: 0.45,
+      bumpMap: textureFibres(),
+      bumpScale: 0.8,
+    });
+    pelages.set(cle, m);
+  }
+  return m;
+}
+
+const brillants = new Map<string, MeshStandardMaterial>();
+
+/** Matériau brillant (yeux, vitres, gamelle vernie) : un seul par couleur. */
+export function matBrillant(couleur: string): MeshStandardMaterial {
+  let m = brillants.get(couleur);
+  if (!m) {
+    m = new MeshStandardMaterial({ color: couleur, roughness: 0.22, metalness: 0 });
+    brillants.set(couleur, m);
+  }
+  return m;
+}
+
+const lumineux = new Map<string, MeshBasicMaterial>();
+
+/** Matériau qui ne prend pas la lumière (reflets des yeux, étincelles) : toujours vif. */
+export function matLumineux(couleur: string): MeshBasicMaterial {
+  let m = lumineux.get(couleur);
+  if (!m) {
+    m = new MeshBasicMaterial({ color: couleur, toneMapped: false });
+    lumineux.set(couleur, m);
+  }
+  return m;
+}
+
+const ombres = new Map<string, MeshBasicMaterial>();
+
+/**
+ * Ombre douce posée au sol (fausse occlusion) : un disque flou, sans calcul de lumière.
+ * Un seul matériau par couleur, partagé par toute la scène.
+ */
+export function matOmbreDouce(couleur: string, opacite = 0.4): MeshBasicMaterial {
+  const cle = `${couleur}|${opacite}`;
+  let m = ombres.get(cle);
+  if (!m) {
+    const taille = 64;
+    const toile = document.createElement('canvas');
+    toile.width = taille;
+    toile.height = taille;
+    const ctx = toile.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.55, 'rgba(255,255,255,0.55)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, taille, taille);
+    }
+    const t = new CanvasTexture(toile);
+    m = new MeshBasicMaterial({
+      color: couleur,
+      alphaMap: t,
+      transparent: true,
+      depthWrite: false,
+      opacity: opacite,
+    });
+    ombres.set(cle, m);
   }
   return m;
 }
@@ -138,9 +312,13 @@ interface BlocProps {
   s?: V3;
   /** Rotation. */
   r?: V3;
-  /** Forme partagée (cube par défaut). */
+  /** Forme partagée (bloc arrondi par défaut). */
   g?: keyof typeof GEO;
   ombre?: boolean;
+  /** Finition : mate (défaut), brillante, lumineuse (sans ombrage) ou pelage (feutrine). */
+  f?: 'mat' | 'brillant' | 'lumineux' | 'pelage';
+  /** Pelage seulement : teinte claire du velours sur les bords (venue d'une palette). */
+  v?: string;
 }
 
 /** Un volume simple : la brique de base de tous les modèles. */
@@ -149,18 +327,56 @@ export function Bloc({
   p = [0, 0, 0],
   s = [1, 1, 1],
   r = [0, 0, 0],
-  g = 'cube',
+  g = 'bloc',
   ombre = false,
+  f = 'mat',
+  v,
 }: BlocProps) {
+  const materiau =
+    f === 'brillant'
+      ? matBrillant(c)
+      : f === 'lumineux'
+        ? matLumineux(c)
+        : f === 'pelage'
+          ? matPelage(c, v ?? c)
+          : mat(c);
   return (
     <mesh
       geometry={GEO[g]}
-      material={mat(c)}
+      material={materiau}
       position={p as [number, number, number]}
       scale={s as [number, number, number]}
       rotation={r as [number, number, number]}
       castShadow={ombre}
       receiveShadow={ombre}
+    />
+  );
+}
+
+/**
+ * Ombre douce au sol sous un objet (fausse occlusion ambiante) : un disque flou à plat,
+ * très peu coûteux, qui pose les objets sur l'herbe comme dans les rendus de référence.
+ */
+export function OmbreDouce({
+  c,
+  p = [0, 0, 0],
+  s = [1, 1],
+  opacite,
+}: {
+  c: string;
+  p?: V3;
+  /** Largeur (x) et profondeur (z). */
+  s?: readonly [number, number];
+  opacite?: number;
+}) {
+  const m = matOmbreDouce(c, opacite);
+  return (
+    <mesh
+      geometry={GEO.plan}
+      material={m}
+      position={[p[0], p[1] + 0.012, p[2]]}
+      scale={[s[0], 1, s[1]]}
+      renderOrder={-1}
     />
   );
 }

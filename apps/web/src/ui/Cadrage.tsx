@@ -1,6 +1,7 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import { zoomPrairie } from '../scene/Prairie';
+import { CLE_DISTANCE_DEPART, distancePourEchelle } from '../scene/CameraLibre';
 
 /** Part de la hauteur du canvas donnée à la Prairie (le haut de l'écran garde Piquou et les jetons). */
 export const PART_PRAIRIE = 0.86;
@@ -14,15 +15,31 @@ export function decalagePortrait(largeur: number, hauteur: number): number {
 }
 
 /**
- * En portrait, la Prairie tient tout entière en largeur : un agrandissement coupait Piquou et
- * le biberon sur téléphone.
+ * En portrait, la Prairie est un peu agrandie mais tient en largeur : Piquou, le biberon et le
+ * foin restent entiers à l'écran (2,25 les coupait sur téléphone).
  */
-const AGRANDI_PORTRAIT = 1;
+const AGRANDI_PORTRAIT = 1.3;
+
+/** En paysage aussi, la ferme est vue de plus près (le bas de l'île sort un peu de l'écran). */
+const AGRANDI_PAYSAGE = 1.22;
+
+/**
+ * Hauteur de la caméra de départ en portrait (x = z = 10) : vue un peu plus plongeante (50° depuis la
+ * verticale), la ferme en losange est plus haute et remplit mieux un écran en hauteur.
+ * En paysage, [10, 10, 10] (vue isométrique).
+ */
+export const HAUTEUR_CAMERA_PORTRAIT = (10 * Math.SQRT2) / Math.tan((50 * Math.PI) / 180);
+
+/** La Prairie vue à 50° est plus haute qu'en isométrique, dans ce rapport. */
+const HAUTEUR_PLONGEE = 1.1;
 
 /** Zoom de départ de la caméra pour un canvas de cette taille (et seulement de cette taille). */
 export function zoomDepart(largeur: number, hauteur: number): number {
   const portrait = hauteur > largeur;
-  return zoomPrairie(portrait ? largeur * AGRANDI_PORTRAIT : largeur, hauteur, PART_PRAIRIE);
+  // Vue plus plongeante en portrait : la ferme est plus haute à l'écran (≈ 1,25 fois).
+  return portrait
+    ? zoomPrairie(largeur * AGRANDI_PORTRAIT, hauteur / HAUTEUR_PLONGEE, PART_PRAIRIE)
+    : Math.round(zoomPrairie(largeur, hauteur, PART_PRAIRIE) * AGRANDI_PAYSAGE);
 }
 
 /**
@@ -34,10 +51,24 @@ export function Cadrage() {
   const lire = useThree((s) => s.get);
   const largeur = useThree((s) => s.size.width);
   const hauteur = useThree((s) => s.size.height);
+  const angleChoisi = useRef(false);
+
+  // Une seule fois, avant la première image : la caméra libre lit ensuite cette vue de départ.
+  useLayoutEffect(() => {
+    if (angleChoisi.current) return;
+    angleChoisi.current = true;
+    if (hauteur > largeur) lire().camera.position.set(10, HAUTEUR_CAMERA_PORTRAIT, 10);
+  }, [lire, largeur, hauteur]);
 
   useLayoutEffect(() => {
     const { camera } = lire();
-    camera.zoom = zoomDepart(largeur, hauteur);
+    // Caméra en perspective : la ferme garde la même taille à l'écran qu'avec l'ancien zoom
+    // orthographique (pixels par unité au niveau du centre), en reculant la caméra.
+    const distance = distancePourEchelle(zoomDepart(largeur, hauteur), hauteur);
+    const r = camera.position.length() || 1;
+    camera.position.multiplyScalar(distance / r);
+    camera.userData[CLE_DISTANCE_DEPART] = distance;
+    camera.zoom = 1;
     const d = decalagePortrait(largeur, hauteur);
     if (d === 0) camera.clearViewOffset();
     else camera.setViewOffset(largeur, hauteur, 0, -d, largeur, hauteur);

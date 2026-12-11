@@ -1,0 +1,13 @@
+{
+  "slug": "cabane",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/cabane.png",
+  "aiModel": "latest",
+  "taskId": "01a266fe-a42c-749e-b1ba-e289843801cb",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 6000,
+  "modelPath": "cabane.glb",
+  "createdAt": "2026-12-11T21:26:46.143Z"
+}

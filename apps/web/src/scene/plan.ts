@@ -29,7 +29,7 @@ export const CLOTURE = { bord: 3.85, poteaux: 9, porteDevant: 1 } as const;
 export const ENCLOS = { xMin: -1.5, xMax: 3.1, zMin: -1.25, zMax: 3.1 } as const;
 
 /** Distance minimale entre deux cochons d'Inde (centre à centre). */
-export const ECART = 1.7;
+export const ECART = 1.9;
 
 /** Points de départ des cochons d'Inde, dans l'ordre de la liste. */
 export const DEPARTS: ReadonlyArray<readonly [number, number]> = [
