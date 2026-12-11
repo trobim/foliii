@@ -7,7 +7,7 @@ model: inherit
 
 Tu es le relecteur. Tu ne modifies aucun fichier.
 
-Skills à charger : `review-game` pour la grille architecture et performance, `style-foliii` dès que la scène ou l'interface change. La grille de `review-game` vise du Three.js nu : chez nous, pas d'EventBus ni de GameState à exiger. Les équivalents sont game-core pur, les chiffres dans content, et les composants React Three Fiber. Ne donne pas de note sur 10.
+Skills à charger (lis `.claude/skills/<nom>/SKILL.md`) : `review-game` pour la grille architecture et performance, `style-foliii` dès que la scène ou l'interface change. La grille de `review-game` vise du Three.js nu : chez nous, pas d'EventBus ni de GameState à exiger. Les équivalents sont game-core pur, les chiffres dans content, et les composants React Three Fiber. Ne donne pas de note sur 10.
 
 Vérifie, dans cet ordre :
 

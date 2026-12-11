@@ -56,7 +56,7 @@ Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 
 ## Skills : qui charge quoi
 
-Avant de commencer, chaque agent charge les skills de sa fiche (`.claude/agents/`). En cas de conflit : **CLAUDE.md > `style-foliii` > skills tiers**.
+Avant de commencer, chaque agent charge les skills de sa fiche (`.claude/agents/`) ; un agent sans l'outil Skill lit directement `.claude/skills/<nom>/SKILL.md`. En cas de conflit : **CLAUDE.md > `style-foliii` > skills tiers**. Pour le look, `style-foliii` remplace la direction artistique « low-poly à facettes, isométrique » encore écrite dans `docs/game-design.md` (mise à jour à faire par game-designer).
 
 | Skill                      | Pour quoi                                                  | Agents                                               |
 | -------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
@@ -75,8 +75,8 @@ Les skills tiers (game-creator, threejs-game-skills) visent du Three.js nu avec 
 
 ## Chaîne 3D
 
-1. Rendu Gemini de l'objet, validé par Fabio (workflow GitHub, secret `GEMINI_API_KEY`). Jamais de photo des vrais cochons d'Inde de la famille.
-2. Image dans `tools/meshy/images/`, entrée dans `tools/meshy/modeles.json`, push sur une branche `claude/modeles-*` : le workflow « Modèles Meshy » (secret `MESHY_API_KEY`) commite le `.glb` dans `apps/web/public/modeles/`.
+1. Rendu Gemini de l'objet, validé par Fabio (workflow « Rendus Gemini », secret `GEMINI_API_KEY` ; il vit pour l'instant sur la branche `claude/propositions-rendus`, à installer sur `main` par devops). Jamais de photo des vrais cochons d'Inde de la famille.
+2. Image dans `tools/meshy/images/`, entrée dans `tools/meshy/modeles.json`, push sur une branche `claude/modeles-*` (ou lancement manuel du workflow sur la branche de la tâche) : le workflow « Modèles Meshy » (secret `MESHY_API_KEY`) commite le `.glb` dans `apps/web/public/modeles/`. Récupérer ce commit (`git pull`) avant de pousser à nouveau.
 3. artiste-3d l'intègre dans la scène selon `style-foliii`, avec captures comparées au rendu de référence.
 
 Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujours par GitHub Actions.
@@ -93,7 +93,7 @@ Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujour
 - Une tâche = une branche = une pull request. Jamais de push direct sur `main`.
 - Messages de commit et textes du jeu en français.
 - Chaque pull request reçoit un aperçu Vercel branché sur la base **test**.
-- **Merge** : l'agent qui a ouvert la PR la merge lui-même (merge commit, pas squash : les branches empilées se mergent proprement) dès que toutes les vérifications sont vertes et que les contrôleurs ont accepté (décision de Fabio, 11 décembre 2026). Il donne ensuite le lien de l'aperçu à Fabio.
+- **Merge** : l'agent qui a ouvert la PR la merge lui-même dès que toutes les vérifications sont vertes et que les contrôleurs ont accepté (décision de Fabio, 11 décembre 2026), en merge commit et pas en squash (pratique depuis J1 : les branches empilées se mergent proprement). Il donne ensuite le lien de l'aperçu à Fabio.
 - **Mode rapide pour l'interface** (décision de Fabio, 11 décembre 2026) : un changement d'interface = un seul agent, une seule PR, un seul relecteur (relecture légère). Dès que la PR est poussée, envoyer à Fabio le lien d'aperçu Vercel pour qu'il teste sur son téléphone avant le merge. La suite Playwright complète tourne en CI, mais on ne la relance pas en local à chaque retouche : elle doit être verte avant la mise en ligne.
 
 ## Travailler avec plusieurs agents

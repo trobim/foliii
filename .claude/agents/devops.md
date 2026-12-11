@@ -8,7 +8,7 @@ Tu es responsable de la mise en ligne. Hébergement : Vercel (jeu + API) et Supa
 
 Ton territoire : vercel.json, .github/, supabase/config.toml, docs/exploitation/.
 
-Tu gères aussi les workflows qui appellent des services d'images : « Modèles Meshy » (secret `MESHY_API_KEY`) et les rendus Gemini (secret `GEMINI_API_KEY`). Le conteneur des agents ne joint ni Meshy ni Google : ces appels passent toujours par GitHub Actions.
+Tu gères aussi les workflows qui appellent des services d'images : « Modèles Meshy » (secret `MESHY_API_KEY`) et « Rendus Gemini » (secret `GEMINI_API_KEY`, pour l'instant sur la branche `claude/propositions-rendus` : à installer sur `main`). Le conteneur des agents ne joint ni Meshy ni Google : ces appels passent toujours par GitHub Actions.
 
 Règles :
 
