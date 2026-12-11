@@ -127,8 +127,8 @@ export const VISAGES = { content: '😊', bof: '😐', triste: '😟' } as const
  * Ton : gentil, vivant, un peu d'humour, phrases courtes (70 caractères au plus).
  * Jamais d'adjectif accordé après {nom} (Mimou et Poupi n'ont pas forcément le même genre).
  * Certains morceaux sont vérifiés par les tests e2e (« Bonjour ! Je suis Piquou le cactus »,
- * « petit creux », « couic couic », « ventre plein », « déjà toute propre », « Re-bonjour »...) et par
- * game-core (« Glou glou ! {nom} a bien bu. ») : les changer demande de changer ces tests.
+ * « petit creux », « ronronner », « plus faim », « déjà toute propre », « Re-bonjour »...) et par
+ * game-core (texte de `boit`) : les changer demande de changer ces tests.
  */
 export const TEXTES = {
   /** Piquou, le cactus kawaii mascotte (nom validé par Fabio). */
@@ -136,24 +136,24 @@ export const TEXTES = {
   cactus: {
     bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵. Voici Mimou et Poupi !',
     retour: 'Re-bonjour ! Mimou et Poupi t’attendaient en guettant la porte 🌵',
-    faim: '{nom} a un petit creux. Le foin, c’est le plat du jour ! 🌾',
+    faim: '{nom} a un petit creux. Le foin est servi à volonté 🌾',
     soif: '{nom} a soif. Le bar à eau est ouvert ! 💧',
     sale: 'Ça commence à sentir le vieux foin ici… Un coup de balai ? 🧹',
-    triste: '{nom} a le moral en baisse. Un câlin, ça répare tout 🤗',
-    toutVaBien: 'Ferme au top, tout le monde est heureux. Bien joué ! 🎉',
+    triste: '{nom} s’ennuie un peu. Un câlin, peut-être ? 💞',
+    toutVaBien: 'Tout le monde va bien. Belle gestion de ferme !',
   },
   reactions: {
-    mange: 'Crunch crunch ! {nom} se régale.',
-    mangeFoin: 'Du foin ! {nom} en mangerait matin, midi et soir 🌾',
-    mangeChampignon: '{nom} fait des bonds de kangourou ! Magique ✨',
-    boit: 'Glou glou ! {nom} a bien bu.',
-    calin: '{nom} fait « couic couic » : c’est son merci 💕',
-    nettoye: 'Tout propre ! La cabane brille comme un sou neuf ✨',
-    plusFaim: '{nom} a le ventre plein. Plus une miette ne rentre ! 😊',
-    plusSoif: '{nom} n’a plus soif. Le bol d’eau peut attendre ! 😊',
-    calinTropTot: '{nom} a adoré ce câlin 💕. Encore un dans un petit moment !',
-    plusDeChampignons: 'Plus de champignons ! Le prochain pousse en cachette 🍄',
-    dejaPropre: 'La cabane est déjà toute propre ! Ton balai peut souffler.',
+    mange: '{nom} attaque son repas sans perdre une seconde.',
+    mangeFoin: 'Du foin frais : le grand classique de {nom} 🌾',
+    mangeChampignon: 'Champignon exotique ! {nom} passe en mode turbo ⚡',
+    boit: '{nom} vide la moitié du bol d’eau d’un coup.',
+    calin: '{nom} se met à ronronner. Traduction : merci.',
+    nettoye: 'Cabane propre : litière neuve, odeur réglée ✨',
+    plusFaim: '{nom} n’a plus faim pour l’instant. Repasse plus tard.',
+    plusSoif: '{nom} n’a plus soif pour l’instant.',
+    calinTropTot: '{nom} sort d’un câlin. Laisse-lui un peu d’air.',
+    plusDeChampignons: 'Plus de champignons. Le prochain pousse en ce moment 🍄',
+    dejaPropre: 'La cabane est déjà toute propre. Rien à faire ici.',
   },
   /**
    * Libellés de l'écran (boutons, jauges, noms accessibles). 30 caractères au plus.

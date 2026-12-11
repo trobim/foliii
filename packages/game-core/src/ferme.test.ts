@@ -386,7 +386,9 @@ describe('conseilDuCactus', () => {
 describe('remplirTexte', () => {
   it('remplace toutes les occurrences de {nom}', () => {
     expect(remplirTexte('{nom} et {nom}', 'Mimou')).toBe('Mimou et Mimou');
-    expect(remplirTexte(TEXTES.reactions.boit, 'Poupi')).toBe('Glou glou ! Poupi a bien bu.');
+    expect(remplirTexte(TEXTES.reactions.boit, 'Poupi')).toBe(
+      'Poupi vide la moitié du bol d’eau d’un coup.',
+    );
     expect(remplirTexte(TEXTES.cactus.sale)).toBe(TEXTES.cactus.sale);
   });
 });

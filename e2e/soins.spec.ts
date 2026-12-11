@@ -190,7 +190,7 @@ test.describe('Soins de base', () => {
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
     await bouton(page, 'Foin').click();
-    await expect(reaction(page)).toContainText(/ventre plein/);
+    await expect(reaction(page)).toContainText(/plus faim/);
     await attendreValeur(page, 'Satiété de Mimou', 100);
   });
 });
@@ -200,25 +200,25 @@ test.describe('Câlins', () => {
     await ouvrirMenu(page);
     const avant = await valeur(page, 'Bonheur de Mimou');
     await bouton(page, 'Câlin').click();
-    await expect(reaction(page)).toContainText(/couic couic/);
+    await expect(reaction(page)).toContainText(/ronronner/);
     await expect.poll(() => valeur(page, 'Bonheur de Mimou')).toBeGreaterThan(avant);
     const apres = await valeur(page, 'Bonheur de Mimou');
 
     await bouton(page, 'Câlin').click();
-    await expect(reaction(page)).toContainText(/a adoré ce câlin.*Encore un dans un petit moment/);
+    await expect(reaction(page)).toContainText(/sort d.un câlin/);
     await attendreValeur(page, 'Bonheur de Mimou', apres);
   });
 
   test('un câlin redevient possible après 15 secondes', async ({ page }) => {
     await ouvrirMenu(page);
     await bouton(page, 'Câlin').click();
-    await expect(reaction(page)).toContainText(/couic couic/);
+    await expect(reaction(page)).toContainText(/ronronner/);
     await page.clock.fastForward(20_000);
     await page.clock.runFor(200);
     const avant = await valeur(page, 'Bonheur de Mimou');
     await bouton(page, 'Câlin').click();
-    await expect(reaction(page)).toContainText(/couic couic/);
-    await expect(reaction(page)).not.toContainText(/Encore un dans un petit moment/);
+    await expect(reaction(page)).toContainText(/ronronner/);
+    await expect(reaction(page)).not.toContainText(/sort d.un câlin/);
     await expect.poll(() => valeur(page, 'Bonheur de Mimou')).toBeGreaterThan(avant);
   });
 });
