@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { refAvecSortie } from './sortieDouce';
 import { IconeReglages } from './Icones';
 import { A_AJOUTER_AU_CONTENU as AJ } from './textes';
 
@@ -24,6 +26,7 @@ export function Reglages({
   onMouvementReduit,
   onFermer,
 }: Props) {
+  const refPanneau = useMemo(() => refAvecSortie(), []);
   return (
     <div
       className="reglages"
@@ -44,7 +47,13 @@ export function Reglages({
         <IconeReglages />
       </button>
       {ouvert && (
-        <div id={ID_PANNEAU} className="panneau-reglages" role="region" aria-label={AJ.reglages}>
+        <div
+          ref={refPanneau}
+          id={ID_PANNEAU}
+          className="panneau-reglages"
+          role="region"
+          aria-label={AJ.reglages}
+        >
           <button
             type="button"
             className="bouton interrupteur"

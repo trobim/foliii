@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Color, OrthographicCamera, PerspectiveCamera, SRGBColorSpace } from 'three';
 import { SOINS } from '@foliii/content';
 import {
+  HABILLAGE,
   PX,
   PX_HAUT_BARRE,
   UNITE_PIXEL_MIN,
@@ -10,6 +11,7 @@ import {
   tailleBarre,
   teintesRemplissage,
   unitesParPixel,
+  vers,
 } from './BarreSante';
 import { FOV_PRAIRIE, distancePourEchelle } from './CameraLibre';
 import { PALETTES } from './palettes';
@@ -41,7 +43,7 @@ describe('barre de santé', () => {
   });
 
   it('a un contour blanc, une pilule épaisse et un cœur qui dépasse à gauche', () => {
-    expect(p.sante.contour.toLowerCase()).toBe('#ffffff');
+    expect(HABILLAGE.contour).toBe('#ffffff');
     expect(PX.barreHauteur).toBeGreaterThanOrEqual(12);
     const t = tailleBarre(PX.barreLargeur);
     expect(t.largeur).toBeGreaterThan(PX.barreLargeur);
@@ -75,5 +77,20 @@ describe('barre de santé', () => {
     expect(unitesParPixel(c, hauteur, d * 2)).toBeCloseTo(unitesParPixel(c, hauteur, d) * 2);
     // Très près : plancher, la barre grandit avec la scène.
     expect(unitesParPixel(c, hauteur, 0.1)).toBeCloseTo(UNITE_PIXEL_MIN);
+  });
+
+  it('glisse en douceur vers la nouvelle santé, sans saut ni dépassement', () => {
+    let v = 40;
+    const pas: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      v = vers(v, 90, 1 / 60);
+      pas.push(v);
+    }
+    // Chaque image avance un peu, jamais au-delà de la cible.
+    expect(pas[0]).toBeGreaterThan(40);
+    expect(pas[0]).toBeLessThan(50);
+    expect(Math.max(...pas)).toBeLessThanOrEqual(90);
+    // En une seconde, la barre est arrivée.
+    expect(v).toBe(90);
   });
 });

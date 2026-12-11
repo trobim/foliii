@@ -1,0 +1,342 @@
+/**
+ * Petites illustrations rondes et colorées, dans le style « jouet en feutrine » des rendus :
+ * formes dodues, contour brun chaud, ombre plus soutenue en bas et reflet clair en haut.
+ * Elles remplacent les émojis système dans les boutons et les jauges (même dessin sur tous les
+ * téléphones). Toutes décoratives : le nom est porté par le bouton ou la jauge.
+ */
+
+/** Contour commun : brun chaud, jamais noir pur. */
+const T = { stroke: '#6b4a2f', strokeWidth: 1.8, strokeLinejoin: 'round' as const };
+
+function Foin() {
+  return (
+    <>
+      <rect x="4" y="10" width="40" height="29" rx="9" fill="#f2c75c" {...T} />
+      <path d="M6 31c10 3.5 26 3.5 36 0v.5a8 8 0 0 1-8 6.5H14a8 8 0 0 1-8-6.5z" fill="#d9a53a" />
+      <path d="M14.5 10.8v27.4M33.5 10.8v27.4" stroke="#b9822c" strokeWidth="3.4" />
+      <path
+        d="M19 18q5-2.5 10 0M18.5 24.5q5.5-2.5 11 0M19 31q5-2 10 0"
+        fill="none"
+        stroke="#c99434"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path d="M8.5 15q2-2.5 4-3" stroke="#fff3c4" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Carotte() {
+  return (
+    <>
+      <path d="M24 13c3-5 7-7 10-6-1 3-4 6-8 8z" fill="#6dbb3c" {...T} />
+      <path d="M22 13c-3-5-7-6-10-5 1 3 4 6 8 7z" fill="#82cc4a" {...T} />
+      <path
+        d="M14 18c4-4 13-5 17-1 4 4 2 10-3 14-5 4-11 8-15 9-2 .5-3-1-2.5-3 1-5 0-15 3.5-19z"
+        fill="#f08a2c"
+        {...T}
+      />
+      <path d="M28 31c-5 4-11 8-15 9 4-3 9-7 12-12z" fill="#d96c16" />
+      <path
+        d="M19 24l4 1M17 30l4 1M23 19l3 1"
+        stroke="#c45f12"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path d="M17 20q3-3 7-3" stroke="#ffc48a" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Granules() {
+  return (
+    <>
+      <g {...T} fill="#a98a4a">
+        <ellipse cx="17" cy="20" rx="3.4" ry="2.6" />
+        <ellipse cx="24" cy="17.5" rx="3.4" ry="2.6" fill="#b89a55" />
+        <ellipse cx="31" cy="20" rx="3.4" ry="2.6" />
+        <ellipse cx="21" cy="22" rx="3.4" ry="2.6" fill="#9b7d3e" />
+        <ellipse cx="28" cy="22.5" rx="3.4" ry="2.6" fill="#b89a55" />
+      </g>
+      <path d="M6 23h36c0 9-7 15-18 15S6 32 6 23z" fill="#6fb3e8" {...T} />
+      <path d="M9 30c4 5 9 7 15 7s11-2 15-7c-2 5-7 8-15 8S11 35 9 30z" fill="#4f95cf" />
+      <path d="M11 26h9" stroke="#d6ecfb" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Champignon() {
+  return (
+    <>
+      <path d="M19 27h10l1.5 10a3 3 0 0 1-3 3.5h-7a3 3 0 0 1-3-3.5z" fill="#fbe9cf" {...T} />
+      <path
+        d="M6.5 26C7 15 15 8 24 8s17 7 17.5 18c0 2-1.5 3-3.5 3h-28C8 29 6.5 28 6.5 26z"
+        fill="#e5503f"
+        {...T}
+      />
+      <path d="M8 25c10 2 22 2 32 0v1c0 1.4-1 2-2.5 2h-27C9 28 8 27 8 25z" fill="#c63d2e" />
+      <g fill="#fffaf0">
+        <circle cx="24" cy="14" r="3.2" />
+        <circle cx="15" cy="19.5" r="2.6" />
+        <circle cx="33" cy="19.5" r="2.6" />
+        <circle cx="24" cy="23" r="1.8" />
+      </g>
+      <path d="M13 14q4-4 8-5" stroke="#ff9b8a" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Goutte() {
+  return (
+    <>
+      <path d="M24 6c6 9 13 16 13 24a13 13 0 0 1-26 0c0-8 7-15 13-24z" fill="#5bb7f0" {...T} />
+      <path d="M12.5 33a12 12 0 0 0 23 0c-2 5-6 8-11.5 8s-9.5-3-11.5-8z" fill="#3c97d6" />
+      <path d="M18 27q0-5 4-10" stroke="#e1f4ff" strokeWidth="3" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Coeur() {
+  return (
+    <>
+      <path
+        d="M24 40C14 33 7 27 7 19a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 8-7 14-17 21z"
+        fill="#f2607a"
+        {...T}
+      />
+      <path d="M9 24c3 6 8 10 15 15 7-5 12-9 15-15-3 7-8 11-15 16-7-5-12-9-15-16z" fill="#d6435f" />
+      <path d="M12 17q2-4 6-4" stroke="#ffd0da" strokeWidth="3" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Marteau() {
+  return (
+    <>
+      <rect
+        x="21.5"
+        y="16"
+        width="6"
+        height="26"
+        rx="3"
+        fill="#d19c60"
+        transform="rotate(-35 24 29)"
+        {...T}
+      />
+      <rect
+        x="10"
+        y="8"
+        width="24"
+        height="11"
+        rx="4"
+        fill="#9aa6b2"
+        transform="rotate(-35 22 13.5)"
+        {...T}
+      />
+      <path d="M14 13q4-3 8-5" stroke="#dfe6ec" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Carnet() {
+  return (
+    <>
+      <rect x="11" y="7" width="27" height="34" rx="5" fill="#8ab933" {...T} />
+      <rect x="16" y="11" width="18" height="26" rx="3" fill="#fdf0d5" />
+      <path d="M20 17h10M20 22h10M20 27h7" stroke="#c9b08a" strokeWidth="2" strokeLinecap="round" />
+      <g fill="#fffaf0" {...T} strokeWidth={1.4}>
+        <circle cx="11" cy="14" r="2.2" />
+        <circle cx="11" cy="21" r="2.2" />
+        <circle cx="11" cy="28" r="2.2" />
+        <circle cx="11" cy="35" r="2.2" />
+      </g>
+    </>
+  );
+}
+
+function Boutique() {
+  return (
+    <>
+      <rect x="10" y="20" width="28" height="19" rx="3" fill="#d19c60" {...T} />
+      <rect x="18" y="27" width="12" height="12" rx="2" fill="#a8743f" />
+      <path
+        d="M7 13a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3l1 7a4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0z"
+        fill="#fffaf0"
+        {...T}
+      />
+      <path d="M13 10l-2 10M24 10v10M35 10l2 10" stroke="#e5503f" strokeWidth="5" />
+      <path
+        d="M7 13a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3l1 7a4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0z"
+        fill="none"
+        {...T}
+      />
+    </>
+  );
+}
+
+function Balai() {
+  return (
+    <>
+      <rect
+        x="22"
+        y="4"
+        width="4.5"
+        height="24"
+        rx="2.2"
+        fill="#d19c60"
+        transform="rotate(20 24 16)"
+        {...T}
+      />
+      <path d="M14 27h18l4 12a2 2 0 0 1-2 2.5H12a2 2 0 0 1-2-2.5z" fill="#f2c75c" {...T} />
+      <path d="M15 33l-1 7M20 33v7M25 33v7M30 33l1 7" stroke="#d9a53a" strokeWidth="1.6" />
+      <rect x="13" y="25" width="20" height="5" rx="2.5" fill="#e5503f" {...T} />
+    </>
+  );
+}
+
+function Cabane() {
+  return (
+    <>
+      <rect x="11" y="21" width="26" height="19" rx="3" fill="#d19c60" {...T} />
+      <rect x="20" y="28" width="8" height="12" rx="2" fill="#a8743f" {...T} strokeWidth={1.4} />
+      <path
+        d="M5 23L24 8l19 15a2.5 2.5 0 0 1-3 4L24 14 8 27a2.5 2.5 0 0 1-3-4z"
+        fill="#d35b45"
+        {...T}
+      />
+      <path d="M13 20l9-7" stroke="#f29a86" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Etincelle() {
+  return (
+    <>
+      <path
+        d="M24 5c1.5 9 4 11.5 13 13-9 1.5-11.5 4-13 13-1.5-9-4-11.5-13-13 9-1.5 11.5-4 13-13z"
+        fill="#ffd34d"
+        {...T}
+      />
+      <path
+        d="M37 30c.7 4 2 5.3 6 6-4 .7-5.3 2-6 6-.7-4-2-5.3-6-6 4-.7 5.3-2 6-6z"
+        fill="#ffe58a"
+        {...T}
+      />
+    </>
+  );
+}
+
+function Toucher() {
+  return (
+    <>
+      <circle cx="20" cy="14" r="9" fill="none" stroke="#7fb6f5" strokeWidth="2.4" opacity="0.8" />
+      <path
+        d="M17 14a3 3 0 0 1 6 0v10l1-.5a3 3 0 0 1 3 0l5 2.5a4 4 0 0 1 2.2 4.4L33 37a6 6 0 0 1-6 5h-6a6 6 0 0 1-5-2.7l-5-7.5a2.6 2.6 0 0 1 4-3.3l2 2z"
+        fill="#ffd9b8"
+        {...T}
+      />
+      <path d="M19 17v6" stroke="#fff3e6" strokeWidth="2" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Tourner() {
+  return (
+    <>
+      <path
+        d="M38 22A14 14 0 0 0 12 16"
+        fill="none"
+        stroke="#6b4a2f"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M38 22A14 14 0 0 0 12 16"
+        fill="none"
+        stroke="#8ab933"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 26a14 14 0 0 0 26 6"
+        fill="none"
+        stroke="#6b4a2f"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 26a14 14 0 0 0 26 6"
+        fill="none"
+        stroke="#8ab933"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path d="M7 10l3 9 8-4z" fill="#8ab933" {...T} />
+      <path d="M41 38l-3-9-8 4z" fill="#8ab933" {...T} />
+    </>
+  );
+}
+
+function Pincer() {
+  return (
+    <>
+      <path d="M14 34L32 16" stroke="#6b4a2f" strokeWidth="7" strokeLinecap="round" />
+      <path d="M14 34L32 16" stroke="#7fb6f5" strokeWidth="4" strokeLinecap="round" />
+      <path d="M8 40l2-11 9 9z" fill="#7fb6f5" {...T} />
+      <path d="M40 8l-2 11-9-9z" fill="#7fb6f5" {...T} />
+      <circle cx="23" cy="25" r="4.5" fill="#ffd9b8" {...T} />
+    </>
+  );
+}
+
+/** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
+const DESSINS: Record<string, () => React.JSX.Element> = {
+  '🌾': Foin,
+  '🥕': Carotte,
+  '🥣': Granules,
+  '🍄': Champignon,
+  '💧': Goutte,
+  '💞': Coeur,
+  '💕': Coeur,
+  '❤️': Coeur,
+  '🤗': Coeur,
+  '🔨': Marteau,
+  '📒': Carnet,
+  '🏪': Boutique,
+  '🧹': Balai,
+  '🏠': Cabane,
+  '✨': Etincelle,
+  '👆': Toucher,
+  '🔄': Tourner,
+  '🤏': Pincer,
+};
+
+/** Vrai si l'émoji a son illustration. */
+export function aUneIllustration(emoji: string): boolean {
+  return emoji in DESSINS;
+}
+
+interface Props {
+  emoji: string;
+  classe?: string;
+}
+
+/**
+ * L'illustration d'un émoji du contenu, ou l'émoji lui-même s'il n'a pas encore de dessin.
+ */
+export function Illustration({ emoji, classe }: Props) {
+  const Dessin = DESSINS[emoji];
+  const nom = classe ? `illustration ${classe}` : 'illustration';
+  if (!Dessin) {
+    return (
+      <span className={`${nom} illustration-emoji`} aria-hidden="true">
+        {emoji}
+      </span>
+    );
+  }
+  return (
+    <svg className={nom} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <Dessin />
+    </svg>
+  );
+}

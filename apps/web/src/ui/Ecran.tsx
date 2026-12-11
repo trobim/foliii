@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { HEROS, SOINS, TEXTES, type Nourriture } from '@foliii/content';
 import {
@@ -15,12 +15,14 @@ import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
 import { IconeRecentrer } from './Icones';
+import { estDoubleAppui, type Appui } from './doubleAppui';
 import { CabaneClavier, ChoixCochons } from './Jetons';
 import { MenuCochon, placerMenu, type BoutonMenu } from './MenuCochon';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
 import { Piquou } from './Piquou';
 import { Reglages } from './Reglages';
+import { refAvecSortie } from './sortieDouce';
 import type { Stockage } from './sauvegarde';
 import { A_AJOUTER_AU_CONTENU as AJ, TI } from './textes';
 import { useFerme } from './useFerme';
@@ -120,10 +122,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     position.current = p.visible ? p : null;
     placerMenu(refMenu.current, position.current);
   }, []);
-  const poserMenu = useCallback((el: HTMLDivElement | null) => {
-    refMenu.current = el;
-    placerMenu(el, position.current);
-  }, []);
+  const poserMenu = useMemo(
+    () =>
+      refAvecSortie((el) => {
+        refMenu.current = el as HTMLDivElement | null;
+        placerMenu(refMenu.current, position.current);
+      }),
+    [],
+  );
 
   /** Appui sur le sol ou hors de tout : ferme le menu du cochon, le « + », les réglages et l'aide. */
   const fermerMenu = useCallback(() => {
@@ -134,11 +140,26 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   }, []);
 
   const cochons = ferme.cochons;
-  /** Appui sur un cochon d'Inde (scène) → son menu ; appui sur le sol (`null`) → fermer. */
+  const dernierAppui = useRef<Appui | null>(null);
+  /**
+   * Appui sur un cochon d'Inde (scène) → sa fiche ; double appui sur le cochon dont la fiche est
+   * ouverte, ou appui sur le sol (`null`) → fermer.
+   */
   const surSelection = useCallback(
     (id: string | null) => {
       position.current = null;
       if (id === null) {
+        dernierAppui.current = null;
+        fermerMenu();
+        return;
+      }
+      // Seuls les appuis sur la fiche déjà ouverte comptent : un double appui sur un cochon
+      // fermé l'ouvre (sans la refermer aussitôt).
+      const t = performance.now();
+      const ouverte = id === selectionId;
+      const double = ouverte && estDoubleAppui(dernierAppui.current, id, t);
+      dernierAppui.current = ouverte && !double ? { id, t } : null;
+      if (double) {
         fermerMenu();
         return;
       }
@@ -149,7 +170,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setAideOuverte(false);
       }
     },
-    [cochons, fermerMenu],
+    [cochons, fermerMenu, selectionId],
   );
 
   /** Choix au clavier : un appui ouvre le menu de ce cochon d'Inde, un second le referme. */
@@ -371,7 +392,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onNourrir={nourrir}
           onEau={() => lancer({ type: 'eau', cochonId: cochon.id }, TI.animations.eau)}
           onCalin={() => lancer({ type: 'calin', cochonId: cochon.id }, TI.animations.calin)}
-          onFermer={fermerMenu}
         />
       )}
     </main>

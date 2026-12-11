@@ -15,6 +15,19 @@ import { melange } from './partage';
 import type { Palette } from './palettes';
 
 /**
+ * Habillage de la barre, le même que l'interface (style.css, skill style-foliii) : contour blanc,
+ * piste brun doux translucide, petit cœur rose, ombre brune douce. Les couleurs de remplissage
+ * (bien, moyen, faible) restent celles de la palette du monde.
+ */
+export const HABILLAGE = {
+  fond: 'rgba(74, 59, 44, 0.72)',
+  contour: '#ffffff',
+  coeur: '#f2607a',
+  reflet: '#ffffff',
+  ombre: 'rgba(74, 59, 44, 0.45)',
+} as const;
+
+/**
  * Mesures de la barre juste au-dessus de la tête (ou du toit), en pixels CSS à l'écran
  * (constantes quel que soit le zoom) : une pilule épaisse au contour blanc, et un petit cœur
  * qui déborde à gauche.
@@ -117,9 +130,9 @@ const barres = new Map<string, SpriteMaterial>();
  * brillant avec reflet, cœur à gauche), dessiné une fois sur un canvas. Partagé par toutes les
  * barres de même largeur, couleur et remplissage (au pas de 2 %).
  */
-export function matBarre(largeur: number, part: number, couleur: string, palette: Palette) {
-  const s = palette.sante;
-  const cle = `${largeur}|${part}|${couleur}|${s.fond}`;
+export function matBarre(largeur: number, part: number, couleur: string) {
+  const s = HABILLAGE;
+  const cle = `${largeur}|${part}|${couleur}`;
   let m = barres.get(cle);
   if (m) return m;
   const taille = tailleBarre(largeur);
@@ -199,6 +212,15 @@ export function matBarre(largeur: number, part: number, couleur: string, palette
   return m;
 }
 
+/** Vitesse du glissement de la barre (par seconde) : ~0,5 s pour presque tout rattraper. */
+const VITESSE_GLISSEMENT = 6;
+
+/** Un pas du glissement amorti de `de` vers `vers` pour `delta` secondes. */
+export function vers(de: number, cible: number, delta: number): number {
+  const suite = de + (cible - de) * (1 - Math.exp(-VITESSE_GLISSEMENT * Math.min(delta, 0.1)));
+  return Math.abs(cible - suite) < 0.2 ? cible : suite;
+}
+
 interface Props {
   /** Santé de 0 à 100. */
   sante: number;
@@ -220,11 +242,24 @@ export function BarreSante({ sante, palette, tete, largeur = PX.barreLargeur }: 
   const barre = useRef<Sprite>(null);
   const ici = useRef(new Vector3());
   const taille = tailleBarre(largeur);
-  const materiau = matBarre(largeur, partArrondie(sante), couleurSante(sante, palette), palette);
+  const materiau = matBarre(largeur, partArrondie(sante), couleurSante(sante, palette));
+  // Valeur affichée : elle glisse vers la vraie santé (ressort amorti), sans saut.
+  const affichee = useRef(sante);
+  const partAffichee = useRef(partArrondie(sante));
+  const sansMouvement = useRef(
+    typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+  );
 
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size }, delta) => {
     const g = groupe.current;
     if (!g) return;
+    affichee.current = sansMouvement.current ? sante : vers(affichee.current, sante, delta);
+    const part = partArrondie(affichee.current);
+    if (barre.current && part !== partAffichee.current) {
+      partAffichee.current = part;
+      barre.current.material = matBarre(largeur, part, couleurSante(affichee.current, palette));
+    }
     const distance = g.getWorldPosition(ici.current).distanceTo(camera.position);
     const k = unitesParPixel(camera, size.height, distance);
     g.position.y = tete + PX_CENTRE_BARRE * k;

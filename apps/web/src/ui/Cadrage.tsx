@@ -15,10 +15,10 @@ export function decalagePortrait(largeur: number, hauteur: number): number {
 }
 
 /**
- * En portrait, la Prairie déborde sur les côtés (comme sur les rendus) : plus grosse, elle
- * remplit l'écran du téléphone au lieu de flotter au milieu du ciel.
+ * En portrait, la Prairie est un peu agrandie mais tient en largeur : Piquou, le biberon et le
+ * foin restent entiers à l'écran (2,25 les coupait sur téléphone).
  */
-const AGRANDI_PORTRAIT = 2.25;
+const AGRANDI_PORTRAIT = 1.3;
 
 /** En paysage aussi, la ferme est vue de plus près (le bas de l'île sort un peu de l'écran). */
 const AGRANDI_PAYSAGE = 1.22;

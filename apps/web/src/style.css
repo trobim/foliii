@@ -1,56 +1,72 @@
+/* Police ronde et grasse des rendus, servie par le jeu lui-même (aucune requête externe). */
+@import '@fontsource-variable/nunito';
+
 /* ---------- Jetons du design system ---------- */
 
+/*
+ * Direction artistique : la même que la 3D (skill style-foliii, rendus Gemini choisis par Fabio).
+ * Jouet en feutrine : tout est rond et dodu, couleurs pastel chaudes, ombres douces brunes
+ * (jamais de noir pur), texte brun chaud, fonds crème.
+ */
 :root {
   /* Couleurs de base */
-  --couleur-encre: #1d2b3a;
-  --couleur-ciel: #bfe6ff;
+  --couleur-encre: #4a3b2c;
+  --couleur-encre-douce: #7a6450;
+  --couleur-ciel: #a1cff5;
   --couleur-blanc: #ffffff;
-  --couleur-panneau: rgba(255, 255, 255, 0.94);
-  --couleur-vert-fonce: #1f5c14;
-  --couleur-vert-clair: #d7f5c4;
-  --couleur-focus: #1b5fd9;
-  /* Jauges : remplissages ≥ 3:1 contre le fond de barre */
-  --couleur-barre-fond: #f3f6f9;
-  --couleur-barre-contour: var(--couleur-encre);
-  --couleur-jauge-satiete: #2f8a26;
-  --couleur-jauge-eau: #1777c4;
-  --couleur-jauge-bonheur: #c92f74;
-  --couleur-jauge-cabane: #7445d1;
-  --couleur-jauge-basse: #d06a00;
-  /* Boutons (fond / bord en relief) */
-  --couleur-bouton-fond: #ffe98f;
-  --couleur-bouton-bord: #dcb33c;
-  --couleur-rare-fond: #ffd3ea;
-  --couleur-rare-bord: #dc7fae;
-  --couleur-eau-fond: #bde8ff;
-  --couleur-eau-bord: #5aaee0;
-  --couleur-calin-fond: #ffd9e6;
-  --couleur-calin-bord: #e38bab;
-  --couleur-nettoyer-fond: #c4f29a;
-  --couleur-nettoyer-bord: #6fb64a;
-  --couleur-neutre-contour: #d5dde5;
-  --couleur-neutre-bord: #c3ccd6;
-  --couleur-choisi-fond: #ffb057;
-  --couleur-choisi-bord: #c96a0c;
-  --couleur-reaction-fond: #fff3b0;
-  --couleur-reaction-bord: #e2b93b;
-  --couleur-stock-fond: #6a24b8;
+  --couleur-creme: #fffaf0;
+  --couleur-creme-fonce: #fdf0d5;
+  --couleur-panneau: rgba(255, 250, 240, 0.96);
+  --couleur-vert-fonce: #4f7d1c;
+  --couleur-vert-clair: #e4f3c8;
+  --couleur-focus: #2f6fd6;
+  /* Jauges : piste brun doux, remplissages chauds en dégradé brillant (≥ 3:1 contre la piste #eadfcd, vérifié au calcul) */
+  --couleur-barre-fond: #eadfcd;
+  --couleur-barre-contour: #ffffff;
+  --couleur-jauge-satiete: #c25810;
+  --couleur-jauge-eau: #2778b5;
+  --couleur-jauge-bonheur: #d94a78;
+  --couleur-jauge-cabane: #9a6a3a;
+  --couleur-jauge-basse: #ad6200;
+  /* Boutons du menu (fond pastel / liseré) */
+  --couleur-bouton-fond: #fff1c7;
+  --couleur-bouton-bord: #ecd08a;
+  --couleur-rare-fond: #ffe1d8;
+  --couleur-rare-bord: #f0b3a2;
+  --couleur-eau-fond: #dcf0ff;
+  --couleur-eau-bord: #a9d3f2;
+  --couleur-calin-fond: #ffe0e8;
+  --couleur-calin-bord: #f2b0c2;
+  --couleur-nettoyer-fond: #e4f3c8;
+  --couleur-nettoyer-bord: #b9d98a;
+  --couleur-neutre-contour: #eadfcd;
+  --couleur-neutre-bord: #ddcdb4;
+  --couleur-choisi-fond: #ffd6a8;
+  --couleur-choisi-bord: #e2a463;
+  --couleur-reaction-fond: #fff5d6;
+  --couleur-reaction-bord: #ecd08a;
+  --couleur-stock-fond: #c2563f;
   /* Santé (mêmes seuils et même idée que la barre au-dessus de la tête : jamais de rouge) */
-  --couleur-sante-bien: #2f8a26;
-  --couleur-sante-moyen: #a87a00;
-  --couleur-sante-bas: #d06a00;
-  /* Gros bouton « + » (corail, comme sur les rendus) */
-  --couleur-plus-haut: #ec6a2e;
-  --couleur-plus-fond: #d24c14;
-  --couleur-plus-bord: #a63a0c;
-  /* Boutons ronds blancs : dégradé léger et épaisseur */
+  --couleur-sante-bien: #47861c;
+  --couleur-sante-moyen: #9a7300;
+  --couleur-sante-bas: #b25e00;
+  /* Gros bouton « + » (orange cochon des rendus, assez foncé pour la croix blanche : ≥ 3,3:1) */
+  --couleur-plus-haut: #d86f22;
+  --couleur-plus-fond: #c25810;
+  --couleur-plus-bord: #94420a;
+  /* Boutons ronds blancs : dégradé crème léger et épaisseur douce */
   --couleur-rond-haut: #ffffff;
-  --couleur-rond-bas: #eef3f8;
-  --couleur-rond-bord: #c9d3de;
-  --ombre-douce: 0 6px 14px rgba(29, 43, 58, 0.2);
+  --couleur-rond-bas: #fdf3e2;
+  --couleur-rond-bord: #e6d6bd;
+  --ombre-douce: 0 6px 16px rgba(74, 59, 44, 0.22);
+  --ombre-carte: 0 10px 24px rgba(74, 59, 44, 0.22), 0 2px 4px rgba(74, 59, 44, 0.12);
+  /* Halo blanc des libellés posés sur la scène (comme sur le rendu du menu) */
+  --halo-texte:
+    0 0 1px #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff, 1.5px 1.5px 0 #fff,
+    -1.5px 1.5px 0 #fff, 1.5px -1.5px 0 #fff, -1.5px -1.5px 0 #fff, 0 3px 6px rgba(74, 59, 44, 0.35);
   /* Rayons */
   --rayon-1: 12px;
-  --rayon-2: 18px;
+  --rayon-2: 20px;
   --rayon-3: 28px;
   --rayon-rond: 999px;
   /* Espacements */
@@ -59,17 +75,19 @@
   --espace-3: 12px;
   --espace-4: 16px;
   /* Ombres */
-  --ombre-couleur: rgba(29, 43, 58, 0.18);
-  --ombre-relief: 0 5px 0;
-  --ombre-appuye: 0 2px 0;
+  --ombre-couleur: rgba(74, 59, 44, 0.18);
+  --ombre-relief: 0 4px 0;
+  --ombre-appuye: 0 1px 0;
   /* Textes */
   --texte-petit: 1rem; /* 16 px : nom de Piquou */
   --texte-normal: 1.125rem; /* 18 px : minimum des textes de jeu */
-  --texte-grand: 1.25rem;
+  --texte-grand: 1.375rem;
   --texte-emoji: 1.7rem;
   /* Tailles tactiles */
   --toucher-min: 48px;
   --toucher-principal: 64px;
+  /* Les quatre boutons de coin (Piquou, Réglages, Recentrer, « + ») : même taille, mêmes marges. */
+  --taille-coin: 64px;
   /* Mise en page sans panneau : marge aux bords et colonne de la cabane */
   --marge-ecran: 12px;
   --largeur-jetons: 140px;
@@ -79,9 +97,16 @@
   --droite-ecran: max(var(--marge-ecran), env(safe-area-inset-right));
   /* Animation */
   --duree-appui: 0.08s;
-  --duree-douce: 0.2s;
+  --duree-douce: 0.22s;
+  --rebond-doux: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Ressort doux des apparitions (léger dépassement, sans saut), remplacé par une vraie courbe de
+     ressort là où le navigateur connaît linear(). */
+  --ressort: cubic-bezier(0.3, 1.35, 0.6, 1);
+  --duree-ressort: 0.42s;
 
   font-family:
+    'Nunito Variable',
+    'Nunito',
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -90,6 +115,25 @@
   font-weight: 700;
   color: var(--couleur-encre);
   -webkit-text-size-adjust: 100%;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ressort: linear(
+      0,
+      0.06 3%,
+      0.24 8%,
+      0.52 15%,
+      0.78 23%,
+      0.95 31%,
+      1.03 39%,
+      1.05 46%,
+      1.04 54%,
+      1.01 66%,
+      0.998 80%,
+      1
+    );
+  }
 }
 
 * {
@@ -245,14 +289,14 @@ body,
   border: 3px solid var(--couleur-blanc);
   border-radius: 50%;
   box-shadow:
-    0 4px 0 var(--couleur-rond-bord),
+    inset 0 -3px 0 var(--couleur-rond-bord),
     var(--ombre-douce);
 }
 
 .rond:active {
   box-shadow:
-    var(--ombre-appuye) var(--couleur-rond-bord),
-    0 3px 8px rgba(29, 43, 58, 0.18);
+    inset 0 -1px 0 var(--couleur-rond-bord),
+    0 3px 8px rgba(74, 59, 44, 0.18);
 }
 
 .icone {
@@ -261,12 +305,41 @@ body,
   height: 28px;
 }
 
+/*
+ * Règle de mise en page : les quatre boutons de coin ont exactement la même taille et la même
+ * marge aux bords (zones sûres comprises) ; ils sont alignés deux à deux, en haut comme en bas.
+ */
+.piquou,
+.bouton-reglages,
+.recentrer,
+.plus {
+  width: var(--taille-coin);
+  height: var(--taille-coin);
+}
+
+.bouton-reglages .icone,
+.recentrer .icone {
+  width: 32px;
+  height: 32px;
+}
+
+.illustration {
+  display: block;
+  flex: none;
+}
+
+/* Repli tant qu'un émoji n'a pas son dessin. */
+.illustration-emoji {
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
 .piquou {
-  width: 64px;
-  height: 64px;
-  background: linear-gradient(180deg, #f2fde9, var(--couleur-vert-clair));
+  background: radial-gradient(circle at 50% 30%, #f7fdea, var(--couleur-vert-clair));
   box-shadow:
-    0 4px 0 var(--couleur-nettoyer-bord),
+    inset 0 -4px 0 var(--couleur-nettoyer-bord),
     var(--ombre-douce);
 }
 
@@ -291,13 +364,13 @@ body,
   background: var(--couleur-focus);
   border: 2px solid var(--couleur-blanc);
   border-radius: 50%;
-  box-shadow: 0 2px 0 rgba(29, 43, 58, 0.25);
+  box-shadow: 0 2px 0 rgba(74, 59, 44, 0.25);
 }
 
 .piquou[aria-expanded='true'] {
   box-shadow:
     0 0 0 4px var(--couleur-vert-fonce),
-    0 4px 0 var(--couleur-nettoyer-bord),
+    inset 0 -4px 0 var(--couleur-nettoyer-bord),
     var(--ombre-douce);
 }
 
@@ -310,14 +383,13 @@ body,
   width: max-content;
   max-width: min(380px, calc(100vw - var(--gauche-ecran) - var(--droite-ecran)));
   padding: var(--espace-2) var(--espace-4) var(--espace-3);
-  background: var(--couleur-blanc);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
   border-radius: var(--rayon-3);
-  box-shadow:
-    0 4px 0 var(--couleur-rond-bord),
-    var(--ombre-douce);
+  box-shadow: var(--ombre-carte);
   pointer-events: auto;
   cursor: pointer;
-  animation: apparait-bulle var(--duree-douce) ease-out;
+  animation: apparait-bulle var(--duree-ressort) var(--ressort);
   transform-origin: 30px 0;
 }
 
@@ -325,9 +397,9 @@ body,
 .bulle::before {
   content: '';
   position: absolute;
-  top: -10px;
-  left: 22px;
-  border: 10px solid transparent;
+  top: -12px;
+  left: 20px;
+  border: 11px solid transparent;
   border-top: 0;
   border-bottom-color: var(--couleur-blanc);
 }
@@ -371,6 +443,11 @@ body,
   line-height: 1.25;
 }
 
+.aide-emoji .illustration {
+  width: 30px;
+  height: 30px;
+}
+
 .aide-gestes li {
   display: flex;
   align-items: center;
@@ -381,11 +458,13 @@ body,
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   font-size: 1.4rem;
   background: var(--couleur-vert-clair);
+  border: 3px solid var(--couleur-blanc);
   border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.18);
 }
 
 /* ---------- Réglages ---------- */
@@ -399,13 +478,12 @@ body,
   top: calc(100% + var(--espace-2));
   right: 0;
   padding: var(--espace-2);
-  background: var(--couleur-blanc);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
   border-radius: var(--rayon-3);
-  box-shadow:
-    0 4px 0 var(--couleur-rond-bord),
-    var(--ombre-douce);
+  box-shadow: var(--ombre-carte);
   pointer-events: auto;
-  animation: apparait var(--duree-douce) ease-out;
+  animation: apparait var(--duree-ressort) var(--ressort);
 }
 
 .interrupteur {
@@ -414,7 +492,8 @@ body,
   padding: var(--espace-2) var(--espace-3);
   font-size: var(--texte-normal);
   white-space: nowrap;
-  background: var(--couleur-barre-fond);
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-2);
 }
 
 .interrupteur:disabled {
@@ -427,8 +506,8 @@ body,
   flex: none;
   width: 52px;
   height: 30px;
-  background: var(--couleur-blanc);
-  border: 3px solid var(--couleur-encre);
+  background: var(--couleur-barre-fond);
+  border: 3px solid var(--couleur-encre-douce);
   border-radius: var(--rayon-rond);
 }
 
@@ -438,14 +517,15 @@ body,
   left: 2px;
   width: 20px;
   height: 20px;
-  background: var(--couleur-encre);
+  background: var(--couleur-encre-douce);
   border-radius: 50%;
   transition: transform var(--duree-douce);
 }
 
 /* Activé : le rond passe à droite sur fond vert (position + couleur, jamais la couleur seule). */
 .interrupteur[aria-pressed='true'] .interrupteur-piste {
-  background: var(--couleur-jauge-satiete);
+  background: var(--couleur-vert-fonce);
+  border-color: var(--couleur-vert-fonce);
 }
 
 .interrupteur[aria-pressed='true'] .interrupteur-bouton {
@@ -521,29 +601,23 @@ body,
   left: 46px;
   right: 16px;
   bottom: 11px;
-  height: 10px;
+  height: 12px;
   background: var(--couleur-barre-fond);
   border: 2px solid var(--couleur-barre-contour);
+  box-shadow: inset 0 2px 3px rgba(74, 59, 44, 0.18);
   border-radius: var(--rayon-rond);
   overflow: hidden;
   pointer-events: none;
 }
 
-.mini-rempli {
-  display: block;
-  height: 100%;
-  border-radius: var(--rayon-rond);
-  transition: width 0.4s ease;
-}
-
 .sante-bien {
-  background: var(--couleur-sante-bien);
+  background-color: var(--couleur-sante-bien);
 }
 .sante-moyen {
-  background: var(--couleur-sante-moyen);
+  background-color: var(--couleur-sante-moyen);
 }
 .sante-bas {
-  background: var(--couleur-sante-bas);
+  background-color: var(--couleur-sante-bas);
 }
 
 .jeton-cabane {
@@ -572,8 +646,8 @@ body,
 }
 
 .action-emoji {
-  font-size: 1.4rem;
-  line-height: 1;
+  width: 28px;
+  height: 28px;
 }
 
 /* ---------- Jauges ---------- */
@@ -587,9 +661,8 @@ body,
 
 .jauge-emoji {
   flex: none;
-  width: 1.6rem;
-  font-size: 1.3rem;
-  text-align: center;
+  width: 28px;
+  height: 28px;
 }
 
 .jauge-corps {
@@ -631,30 +704,55 @@ body,
   background: var(--couleur-barre-fond);
   border: 2px solid var(--couleur-barre-contour);
   border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 2px 3px rgba(74, 59, 44, 0.18),
+    0 1px 2px rgba(74, 59, 44, 0.15);
   overflow: hidden;
 }
 
-.jauge-rempli {
+/* Remplissage brillant : dégradé haut clair, bas soutenu, et reflet en pilule. */
+.jauge-rempli,
+.mini-rempli {
+  position: relative;
   display: block;
   height: 100%;
   border-radius: var(--rayon-rond);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.12));
   transition: width 0.4s ease;
 }
 
+.jauge-rempli:not(.vide),
+.mini-rempli:not(.vide) {
+  /* Un bout arrondi reste visible dès qu'il y a un peu de remplissage (rien à 0). */
+  min-width: 8px;
+}
+
+.jauge-rempli::after,
+.mini-rempli::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 2px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: var(--rayon-rond);
+}
+
 .jauge-satiete {
-  background: var(--couleur-jauge-satiete);
+  background-color: var(--couleur-jauge-satiete);
 }
 .jauge-eau {
-  background: var(--couleur-jauge-eau);
+  background-color: var(--couleur-jauge-eau);
 }
 .jauge-bonheur {
-  background: var(--couleur-jauge-bonheur);
+  background-color: var(--couleur-jauge-bonheur);
 }
 .jauge-cabane {
-  background: var(--couleur-jauge-cabane);
+  background-color: var(--couleur-jauge-cabane);
 }
 .jauge-basse {
-  background: var(--couleur-jauge-basse);
+  background-color: var(--couleur-jauge-basse);
 }
 
 /* ---------- Réaction ---------- */
@@ -666,9 +764,10 @@ body,
   font-size: var(--texte-petit);
   line-height: 1.3;
   text-align: center;
-  background: var(--couleur-reaction-fond);
-  border-radius: var(--rayon-2);
-  box-shadow: 0 4px 0 var(--couleur-reaction-bord);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: var(--ombre-carte);
   opacity: 0;
   transform: translateY(8px) scale(0.95);
   transition:
@@ -720,12 +819,13 @@ body,
   width: var(--toucher-principal);
   height: var(--toucher-principal);
   background:
-    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.75) 0 30%, transparent 62%),
-    var(--fond);
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.9) 0 24%, transparent 60%), var(--fond);
   border: 4px solid var(--couleur-blanc);
   border-radius: 50%;
+  /* Jouet : liseré pastel plus soutenu en bas, épaisseur crème et ombre douce brune. */
   box-shadow:
-    0 4px 0 var(--bord),
+    inset 0 -5px 0 var(--bord),
+    0 3px 0 var(--couleur-rond-bord),
     var(--ombre-douce);
   transition:
     transform var(--duree-appui),
@@ -735,26 +835,26 @@ body,
 .bouton-rond:active .rond-disque {
   transform: translateY(3px);
   box-shadow:
-    var(--ombre-appuye) var(--bord),
-    0 3px 8px rgba(29, 43, 58, 0.18);
+    inset 0 -3px 0 var(--bord),
+    var(--ombre-appuye) var(--couleur-rond-bord),
+    0 3px 8px rgba(74, 59, 44, 0.18);
 }
 
 .rond-emoji {
-  font-size: 1.9rem;
-  line-height: 1;
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 1.5px 0 rgba(74, 59, 44, 0.18));
 }
 
-/* Libellé en pastille blanche. */
+/* Libellé gras posé sur la scène, détouré de blanc (comme sur le rendu du menu). */
 .rond-texte {
   max-width: 100%;
-  padding: 1px 10px;
-  font-size: var(--texte-petit);
+  padding: 0 4px;
+  font-size: 1.0625rem;
   font-weight: 900;
   line-height: 24px;
   white-space: nowrap;
-  background: var(--couleur-blanc);
-  border-radius: var(--rayon-rond);
-  box-shadow: 0 2px 6px rgba(29, 43, 58, 0.22);
+  text-shadow: var(--halo-texte);
 }
 
 .rare {
@@ -797,28 +897,27 @@ body,
   border: 8px solid rgba(255, 255, 255, 0.5);
   border-radius: 50%;
   box-sizing: border-box;
-  animation: apparait var(--duree-douce) ease-out;
+  animation: apparait var(--duree-ressort) var(--ressort);
 }
 
 .menu-cochon > .bouton-rond {
-  animation: apparait var(--duree-douce) ease-out;
+  animation: apparait var(--duree-ressort) var(--ressort);
 }
 
 .menu-carte {
   position: absolute;
-  width: 220px;
+  width: 168px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--espace-1) var(--espace-3) var(--espace-3);
-  background: var(--couleur-blanc);
-  border-radius: 22px;
-  box-shadow:
-    0 4px 0 var(--couleur-rond-bord),
-    var(--ombre-douce);
+  gap: 4px;
+  padding: 2px var(--espace-3) var(--espace-3);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 24px;
+  box-shadow: var(--ombre-carte);
   transform: translate(-50%, -100%);
   pointer-events: auto;
-  animation: apparait-carte var(--duree-douce) ease-out;
+  animation: apparait-carte var(--duree-ressort) var(--ressort);
 }
 
 /* Petite pointe vers le cochon d'Inde. */
@@ -830,15 +929,16 @@ body,
   margin-left: -10px;
   border: 10px solid transparent;
   border-bottom: 0;
-  border-top-color: var(--couleur-blanc);
+  border-top-color: var(--couleur-creme);
+  filter: drop-shadow(0 3px 0 var(--couleur-blanc));
 }
 
 .carte-nom {
   margin: 0;
-  padding: 0 52px;
-  font-size: var(--texte-grand);
+  font-size: var(--texte-normal);
   font-weight: 900;
-  line-height: 48px;
+  line-height: 28px;
+  letter-spacing: 0.01em;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -846,7 +946,25 @@ body,
 }
 
 .menu-carte .jauge-barre {
-  height: 12px;
+  height: 14px;
+}
+
+/* Fiche compacte : une ligne icône + barre (+ « ! » doux si la jauge est basse). */
+.jauge.compacte {
+  gap: 6px;
+}
+
+.jauge.compacte .jauge-emoji {
+  width: 24px;
+  height: 24px;
+}
+
+.jauge.compacte .jauge-barre {
+  flex: 1;
+}
+
+.jauge.compacte .jauge-signe {
+  flex: none;
 }
 
 .fermer {
@@ -867,31 +985,27 @@ body,
 
 .plus-zone {
   position: relative;
-  /* Le libellé de l'entrée de gauche de l'éventail pend sous le niveau du « + ». */
-  margin-bottom: 32px;
 }
 
 .plus {
-  width: 68px;
-  height: 68px;
   color: var(--couleur-blanc);
   background: linear-gradient(180deg, var(--couleur-plus-haut), var(--couleur-plus-fond));
   border-width: 4px;
   box-shadow:
-    0 5px 0 var(--couleur-plus-bord),
+    inset 0 -5px 0 var(--couleur-plus-bord),
     var(--ombre-douce);
 }
 
 .plus:active {
   box-shadow:
-    var(--ombre-appuye) var(--couleur-plus-bord),
-    0 3px 8px rgba(29, 43, 58, 0.18);
+    inset 0 -2px 0 var(--couleur-plus-bord),
+    0 3px 8px rgba(74, 59, 44, 0.18);
 }
 
 .plus .icone {
   width: 34px;
   height: 34px;
-  filter: drop-shadow(0 1.5px 0 rgba(120, 40, 5, 0.45));
+  filter: drop-shadow(0 2px 0 rgba(150, 70, 10, 0.5));
   transition: transform var(--duree-douce);
 }
 
@@ -909,9 +1023,9 @@ body,
 }
 
 .entree-plus {
-  --fond: var(--couleur-rond-bas);
+  --fond: var(--couleur-creme-fonce);
   --bord: var(--couleur-rond-bord);
-  animation: apparait var(--duree-douce) ease-out;
+  animation: apparait var(--duree-ressort) var(--ressort);
 }
 
 /* ---------- Action conseillée par Piquou : une seule à la fois ---------- */
@@ -977,11 +1091,16 @@ body,
   place-items: center;
   width: 30px;
   height: 30px;
-  font-size: var(--texte-petit);
-  background: var(--couleur-blanc);
-  border: 2px solid var(--couleur-encre);
+  background: var(--couleur-creme);
+  border: 2px solid var(--couleur-blanc);
   border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.3);
   pointer-events: none;
+}
+
+.etoile .illustration {
+  width: 22px;
+  height: 22px;
 }
 
 /* ---------- Stock de champignons ---------- */
@@ -993,9 +1112,10 @@ body,
   display: flex;
   gap: 1px;
   padding: 2px 4px;
-  background: var(--couleur-blanc);
-  border: 2px solid var(--couleur-stock-fond);
+  background: var(--couleur-creme);
+  border: 2px solid var(--couleur-blanc);
   border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 5px rgba(74, 59, 44, 0.3);
 }
 
 /* Libellé au-dessus du disque : le badge passe en bas, pour ne pas le cacher. */
@@ -1009,8 +1129,11 @@ body,
   place-items: center;
   width: 16px;
   height: 16px;
-  font-size: 13px;
-  line-height: 1;
+}
+
+.champi .illustration {
+  width: 16px;
+  height: 16px;
 }
 
 /* Champignon mangé : rond vide en pointillés (forme, pas seulement couleur). */
@@ -1029,6 +1152,41 @@ body,
   clip-path: inset(50%);
   white-space: nowrap;
   animation: none;
+}
+
+/* ---------- Sortie douce : copie inerte d'un panneau qui vient de se fermer ---------- */
+
+.fantome {
+  pointer-events: none !important;
+  animation: disparait 0.17s ease-in forwards !important;
+}
+
+/* La copie ne rejoue pas les apparitions de ses enfants. */
+.fantome * {
+  animation: none !important;
+}
+
+.menu-cochon.fantome {
+  transform-origin: 50% 50%;
+}
+
+.panneau-reglages.fantome {
+  transform-origin: 100% 0;
+}
+
+.eventail.fantome {
+  transform-origin: 0 0;
+}
+
+.bulle.fantome {
+  transform-origin: 30px 0;
+}
+
+@keyframes disparait {
+  to {
+    opacity: 0;
+    transform: scale(0.82);
+  }
 }
 
 @keyframes apparait {

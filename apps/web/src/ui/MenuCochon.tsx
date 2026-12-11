@@ -13,7 +13,7 @@ import {
   type MesuresMenu,
   type Rect,
 } from './geometrie';
-import { IconeFermer } from './Icones';
+import { Illustration } from './Illustrations';
 import { Jauge } from './Jauge';
 import { A_AJOUTER_AU_CONTENU as AJ, remplir, TI } from './textes';
 
@@ -26,7 +26,7 @@ export const MESURES_MENU: MesuresMenu = {
   bouton: 64,
   largeurLibelle: 124,
   hauteurLibelle: 30,
-  carte: { largeur: 220, hauteur: 160 },
+  carte: { largeur: 168, hauteur: 132 },
   ecart: 22,
 };
 
@@ -124,7 +124,6 @@ interface Props {
   onNourrir: (n: Nourriture) => void;
   onEau: () => void;
   onCalin: () => void;
-  onFermer: () => void;
 }
 
 /** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
@@ -133,7 +132,7 @@ function StockChampis({ n }: { n: number }) {
     <span className="badge-stock" aria-hidden="true">
       {Array.from({ length: CHAMPIGNONS.stockMax }, (_, i) => (
         <span key={i} className={i < n ? 'champi plein' : 'champi vide'}>
-          {i < n ? TI.emojis.champiPlein : ''}
+          {i < n && <Illustration emoji={TI.emojis.champiPlein} />}
         </span>
       ))}
     </span>
@@ -141,16 +140,7 @@ function StockChampis({ n }: { n: number }) {
 }
 
 /** Menu en cercle autour du cochon d'Inde choisi, avec sa fiche au-dessus. */
-export function MenuCochon({
-  ref,
-  cochon,
-  ferme,
-  conseille,
-  onNourrir,
-  onEau,
-  onCalin,
-  onFermer,
-}: Props) {
+export function MenuCochon({ ref, cochon, ferme, conseille, onNourrir, onEau, onCalin }: Props) {
   const place = (b: BoutonMenu) => {
     const angle = ANGLES_MENU[PLACE_DANS_LE_MENU[b]] ?? 180;
     const p = pointSurCercle(angle, MESURES_MENU.rayon);
@@ -170,19 +160,12 @@ export function MenuCochon({
         style={{ left: `${RAYON}px`, top: `${RAYON + basDeLaCarte(ANGLES_MENU, MESURES_MENU)}px` }}
       >
         <p className="carte-nom">{nom}</p>
-        <button
-          type="button"
-          className="bouton rond fermer"
-          aria-label={TI.fermer}
-          onClick={onFermer}
-        >
-          <IconeFermer />
-        </button>
         <Jauge
           nom={remplir(TI.jauges.satiete, { nom })}
           titre={TI.titresJauges.satiete}
           emoji={TI.emojis.satiete}
           valeur={cochon.satiete}
+          compacte
           couleur="satiete"
         />
         <Jauge
@@ -190,6 +173,7 @@ export function MenuCochon({
           titre={TI.titresJauges.eau}
           emoji={TI.emojis.eau}
           valeur={cochon.hydratation}
+          compacte
           couleur="eau"
         />
         <Jauge
@@ -197,6 +181,7 @@ export function MenuCochon({
           titre={TI.titresJauges.bonheur}
           emoji={TI.emojis.bonheur}
           valeur={cochon.bonheur}
+          compacte
           couleur="bonheur"
         />
       </div>

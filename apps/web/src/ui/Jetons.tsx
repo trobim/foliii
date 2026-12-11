@@ -1,5 +1,6 @@
 import { satisfaction, type Ferme } from '@foliii/game-core';
 import { Etoile } from './BoutonAction';
+import { Illustration } from './Illustrations';
 import { Jauge, MiniJauge } from './Jauge';
 import { A_AJOUTER_AU_CONTENU as AJ, remplir, TI } from './textes';
 
@@ -80,9 +81,7 @@ export function CabaneClavier({ proprete, nettoyerConseille, onNettoyer }: Caban
         onClick={onNettoyer}
       >
         {nettoyerConseille && <Etoile />}
-        <span className="action-emoji" aria-hidden="true">
-          {TI.emojis.nettoyer}
-        </span>
+        <Illustration emoji={TI.emojis.nettoyer} classe="action-emoji" />
         {TI.nettoyer}
       </button>
     </div>

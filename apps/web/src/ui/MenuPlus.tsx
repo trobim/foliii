@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { refAvecSortie } from './sortieDouce';
 import { BoutonRond } from './BoutonAction';
 import { pointsSurArc } from './geometrie';
 import { IconePlus } from './Icones';
@@ -9,6 +11,9 @@ const ENTREES: readonly EntreePlus[] = ['construire', 'carnet', 'boutique'];
 /** Rayon de l'éventail autour du « + » (px CSS). */
 export const RAYON_EVENTAIL = 160;
 /**
+ * La dernière entrée (à gauche du « + », à sa hauteur) a son libellé au-dessus, pour ne pas
+ * pendre sous le bas de l'écran : le « + » reste aligné sur Recentrer.
+ *
  * L'éventail s'ouvre du haut (un peu à gauche, 350°, pour que le libellé du haut ne touche pas
  * le bord droit) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
  */
@@ -24,10 +29,11 @@ interface Props {
 
 /** Gros bouton « + » en bas à droite, qui s'ouvre en éventail : Construire, Carnet, Boutique. */
 export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
+  const refEventail = useMemo(() => refAvecSortie(), []);
   return (
     <div className="plus-zone" data-evite-menu="">
       {ouvert && (
-        <div id={ID_EVENTAIL} className="eventail">
+        <div ref={refEventail} id={ID_EVENTAIL} className="eventail">
           {ENTREES.map((e, i) => (
             <BoutonRond
               key={e}
@@ -37,6 +43,7 @@ export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
               onClick={() => onEntree(e)}
               x={POINTS_EVENTAIL[i]?.x ?? 0}
               y={POINTS_EVENTAIL[i]?.y ?? 0}
+              dessus={i === ENTREES.length - 1}
             />
           ))}
         </div>

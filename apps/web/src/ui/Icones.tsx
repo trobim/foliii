@@ -103,8 +103,8 @@ export function IconePiquou({ classe }: Props) {
       </g>
       <circle cx="24" cy="7.3" r="1.7" fill="#ffd34d" />
       {/* Visage */}
-      <circle cx="20.5" cy="20" r="1.8" fill="#1d2b3a" />
-      <circle cx="27.5" cy="20" r="1.8" fill="#1d2b3a" />
+      <circle cx="20.5" cy="20" r="1.8" fill="#3a2a1c" />
+      <circle cx="27.5" cy="20" r="1.8" fill="#3a2a1c" />
       <circle cx="21" cy="19.4" r="0.6" fill="#fff" />
       <circle cx="28" cy="19.4" r="0.6" fill="#fff" />
       <ellipse cx="18.6" cy="23.4" rx="1.9" ry="1.2" fill="#ff9dbd" />
@@ -112,7 +112,7 @@ export function IconePiquou({ classe }: Props) {
       <path
         d="M22.6 23.2q1.4 1.4 2.8 0"
         fill="none"
-        stroke="#1d2b3a"
+        stroke="#3a2a1c"
         strokeWidth="1.3"
         strokeLinecap="round"
       />

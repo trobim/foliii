@@ -41,14 +41,14 @@ test.describe('Menu en cercle autour du cochon', () => {
     await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('le bouton Fermer ferme le menu', async ({ page }) => {
+  test('plus de bouton Fermer : Échap referme la fiche', async ({ page }) => {
     await ouvrir(page);
     await appuyer(bouton(page, 'Poupi'));
     await expect(menu(page, 'Poupi')).toBeAttached();
-    await bouton(page, 'Fermer').click();
+    await expect(bouton(page, 'Fermer')).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await expect(menus(page)).toHaveCount(0);
     await expect(bouton(page, 'Poupi')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('meter', { name: 'Satiété de Poupi' })).toHaveCount(0);
   });
 
   test('Échap ferme le menu', async ({ page }) => {
@@ -69,7 +69,6 @@ test.describe('Menu en cercle autour du cochon', () => {
     for (const nom of ['Satiété de Mimou', 'Eau de Mimou', 'Bonheur de Mimou']) {
       await expect(m.getByRole('meter', { name: nom })).toBeVisible();
     }
-    await expect(m.getByText('Ventre')).toBeVisible();
     for (const nom of ['Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin']) {
       await expect(m.getByRole('button', { name: nom, exact: true })).toBeVisible();
     }
@@ -81,15 +80,7 @@ test.describe('Menu en cercle autour du cochon', () => {
     await appuyer(bouton(page, 'Poupi'));
     await expect(menu(page, 'Poupi')).toBeAttached();
     const vue = page.viewportSize();
-    for (const nom of [
-      'Foin',
-      'Légumes',
-      'Granulés',
-      'Champignons exotiques',
-      'Eau',
-      'Câlin',
-      'Fermer',
-    ]) {
+    for (const nom of ['Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin']) {
       const b = await bouton(page, nom).boundingBox();
       expect(b, nom).not.toBeNull();
       expect(b?.x ?? -1, `${nom} gauche`).toBeGreaterThanOrEqual(0);
@@ -331,6 +322,39 @@ test.describe('Écran dégagé et cibles tactiles', () => {
         }))
         .filter((b) => b.l < 48 || b.h < 48),
     );
+
+  test('les quatre boutons de coin ont la même taille, les mêmes marges et sont alignés', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    const vue = page.viewportSize();
+    if (!vue) throw new Error('pas de taille d’écran');
+    const boite = async (nom: string) => {
+      const b = await bouton(page, nom).boundingBox();
+      if (!b) throw new Error(`${nom} invisible`);
+      return b;
+    };
+    const hg = await boite('Aide de Piquou');
+    const hd = await boite('Réglages');
+    const bg = await boite('Recentrer');
+    const bd = await boite('Plus d’actions');
+    // Même taille (au pixel près).
+    for (const b of [hd, bg, bd]) {
+      expect(Math.abs(b.width - hg.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.height - hg.height)).toBeLessThanOrEqual(1);
+    }
+    // Alignés deux à deux : même haut en haut, même bas en bas, mêmes colonnes.
+    expect(Math.abs(hg.y - hd.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bg.y - bd.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(hg.x - bg.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(hd.x - bd.x)).toBeLessThanOrEqual(1);
+    // Mêmes marges aux quatre bords, et rien de coupé.
+    const marges = [hg.x, hg.y, vue.width - (hd.x + hd.width), vue.height - (bd.y + bd.height)];
+    for (const m of marges) {
+      expect(m).toBeGreaterThanOrEqual(8);
+      expect(Math.abs(m - marges[0]!)).toBeLessThanOrEqual(1);
+    }
+  });
 
   test('cibles tactiles >= 48 px : au repos', async ({ page }) => {
     await ouvrir(page);

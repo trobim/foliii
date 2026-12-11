@@ -1,5 +1,8 @@
+import { useMemo } from 'react';
+import { refAvecSortie } from './sortieDouce';
 import { TEXTES } from '@foliii/content';
 import { IconeFermer, IconePiquou } from './Icones';
+import { Illustration } from './Illustrations';
 import { A_AJOUTER_AU_CONTENU as AJ, TI } from './textes';
 
 const ID_AIDE = 'aide-piquou';
@@ -28,6 +31,7 @@ export function Piquou({
   onAide,
   onFermerAide,
 }: Props) {
+  const refAide = useMemo(() => refAvecSortie(), []);
   const bulleMontree = bulleVisible && !aideOuverte;
   return (
     <>
@@ -59,6 +63,7 @@ export function Piquou({
       </div>
       {aideOuverte && (
         <div
+          ref={refAide}
           id={ID_AIDE}
           className="bulle aide"
           data-evite-menu=""
@@ -78,7 +83,7 @@ export function Piquou({
             {AJ.gestes.map((g) => (
               <li key={g.texte}>
                 <span className="aide-emoji" aria-hidden="true">
-                  {g.emoji}
+                  <Illustration emoji={g.emoji} />
                 </span>
                 {g.texte}
               </li>
