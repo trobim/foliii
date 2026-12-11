@@ -35,9 +35,9 @@ const EPAISSEUR_TUILE = 0.3;
  * Dalle d'herbe en coussin de feutre : bords bien arrondis, un peu plus petite que la case, les
  * joints se creusent comme une couette piquée.
  */
-const GEO_TUILE = boite(0.96, EPAISSEUR_TUILE, 0.96, 0.13, 3);
+const GEO_TUILE = boite(0.96, EPAISSEUR_TUILE, 0.96, 0.14, 5);
 /** Pierre plate du chemin (dalle de jardin), mise à l'échelle et tournée pour chaque pierre. */
-const GEO_PIERRE = boite(1, 0.1, 1, 0.05, 3);
+const GEO_PIERRE = boite(1, 0.1, 1, 0.05, 4);
 /** Deux grosses pierres par case de chemin, posées un peu en désordre (toujours le même). */
 const PIERRES = CHEMIN.flatMap(([i, j], k) =>
   [0, 1].map((n) => {
@@ -136,18 +136,18 @@ export function Sol({ palette }: { palette: Palette }) {
       />
       {/* Couche d'herbe sous les dalles (couleur des joints), puis la tranche de terre */}
       <mesh
-        geometry={boite(TAILLE + 0.06, 0.3, TAILLE + 0.06, 0.12)}
+        geometry={boite(TAILLE + 0.06, 0.3, TAILLE + 0.06, 0.15, 6)}
         material={mat(s.joint)}
         position={[0, -0.21, 0]}
         receiveShadow
       />
       <mesh
-        geometry={boite(TAILLE + 0.02, 0.55, TAILLE + 0.02, 0.14)}
+        geometry={boite(TAILLE + 0.02, 0.55, TAILLE + 0.02, 0.27, 6)}
         material={mat(s.terre)}
         position={[0, -0.6, 0]}
       />
       <mesh
-        geometry={boite(TAILLE - 0.16, 0.3, TAILLE - 0.16, 0.12)}
+        geometry={boite(TAILLE - 0.16, 0.3, TAILLE - 0.16, 0.15, 6)}
         material={mat(s.terreFoncee)}
         position={[0, -0.95, 0]}
       />
@@ -198,7 +198,7 @@ const GEO_PIGNON = (() => {
     bevelEnabled: true,
     bevelSize: 0.03,
     bevelThickness: 0.03,
-    bevelSegments: 2,
+    bevelSegments: 5,
   });
   g.translate(0, 0, -(PROFONDEUR - 0.12) / 2);
   return g;

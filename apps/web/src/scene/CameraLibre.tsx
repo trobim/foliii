@@ -17,6 +17,22 @@ export const ZOOM_MIN = 0.7;
 export const ZOOM_MAX = 2.5;
 /** Vitesse du retour doux de la distance quand on recentre (par seconde). */
 const VITESSE_RETOUR = 5;
+/** Vitesse du zoom amorti (molette, pincement) : le zoom glisse au lieu de sauter. */
+const VITESSE_ZOOM = 9;
+
+/**
+ * Prochaine distance de la caméra : elle rejoint `cible` en douceur (amorti exponentiel,
+ * indépendant du nombre d'images par seconde) et s'y pose quand l'écart devient invisible.
+ */
+export function distanceAmortie(
+  actuelle: number,
+  cible: number,
+  delta: number,
+  vitesse: number,
+): number {
+  const suivante = actuelle + (cible - actuelle) * (1 - Math.exp(-Math.min(delta, 0.1) * vitesse));
+  return Math.abs(cible - suivante) < 0.002 * Math.abs(cible) ? cible : suivante;
+}
 
 /**
  * Distance caméra-cible qui montre `pixelsParUnite` pixels CSS par unité de la scène au niveau
@@ -50,6 +66,9 @@ interface Etat {
   polaire: number;
   angles: boolean;
   retour: boolean;
+  /** Distance affichée (amortie) et distance visée par le joueur. NaN : à relire sur la caméra. */
+  lisse: number;
+  cible: number;
 }
 
 /**
@@ -67,6 +86,8 @@ export function CameraLibre({ recentrer, mouvementReduit }: Props) {
     polaire: 0,
     angles: false,
     retour: false,
+    lisse: Number.NaN,
+    cible: Number.NaN,
   });
 
   // Recentrer : seulement quand la valeur change (pas au premier affichage).
@@ -103,21 +124,34 @@ export function CameraLibre({ recentrer, mouvementReduit }: Props) {
       c.minDistance = d / ZOOM_MAX;
       c.maxDistance = d / ZOOM_MIN;
       e.retour = false;
+      // L'interface a replacé la caméra (nouvelle taille d'écran) : pas d'amorti pour ce saut.
+      e.lisse = Number.NaN;
     }
   }, -2);
 
-  // Après OrbitControls : retour doux de la distance de départ.
+  // Après OrbitControls : zoom amorti et retour doux de la distance de départ.
+  // OrbitControls applique le zoom d'un coup ; on note où le joueur veut aller (cible) et la
+  // caméra y glisse en douceur.
   useFrame(({ camera }, delta) => {
     const e = etat.current;
     const c = controles.current;
-    if (!e.retour || !c || !Number.isFinite(e.distanceDepart)) return;
+    if (!c) return;
     const actuelle = camera.position.distanceTo(c.target);
-    const ecart = e.distanceDepart - actuelle;
-    const suivante =
-      mouvementReduit || Math.abs(ecart) < 0.01 * e.distanceDepart
-        ? e.distanceDepart
-        : actuelle + ecart * (1 - Math.exp(-Math.min(delta, 0.1) * VITESSE_RETOUR));
-    if (suivante === e.distanceDepart) e.retour = false;
+    if (!Number.isFinite(e.lisse)) {
+      e.lisse = actuelle;
+      e.cible = actuelle;
+    }
+    if (Math.abs(actuelle - e.lisse) > 1e-6 * e.lisse) {
+      const voulue = e.cible * (actuelle / (e.lisse || 1));
+      e.cible = Math.min(Math.max(voulue, c.minDistance), c.maxDistance);
+    }
+    if (e.retour && Number.isFinite(e.distanceDepart)) e.cible = e.distanceDepart;
+    const suivante = mouvementReduit
+      ? e.cible
+      : distanceAmortie(e.lisse, e.cible, delta, e.retour ? VITESSE_RETOUR : VITESSE_ZOOM);
+    if (e.retour && suivante === e.cible) e.retour = false;
+    e.lisse = suivante;
+    if (Math.abs(suivante - actuelle) < 1e-6 * suivante) return;
     camera.position
       .sub(c.target)
       .multiplyScalar(suivante / (actuelle || 1))
@@ -131,7 +165,7 @@ export function CameraLibre({ recentrer, mouvementReduit }: Props) {
       makeDefault
       enablePan={false}
       enableDamping={!mouvementReduit}
-      dampingFactor={0.08}
+      dampingFactor={0.06}
       rotateSpeed={0.7}
       zoomSpeed={0.8}
       minPolarAngle={ANGLE_MIN}
