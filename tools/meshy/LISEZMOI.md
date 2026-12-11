@@ -27,3 +27,19 @@ Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs
 ## Cochon d'Inde : lissage
 
 `popcorn.glb` (le seul modèle de cochon, recoloré par robe dans `apps/web/src/scene/Modele.tsx`) passe par `lisser.mjs` : lissage de Taubin (30 passes) puis allègement à 40 k triangles conscient des coutures, pour des joues, un nez et une bouche sans pointes. Il lit aussi les traits roses par sommet dans la texture (`echantillon.py`, Python avec Pillow et NumPy), les lisse sur le maillage et les range dans l'attribut `_TRAIT` : le shader dessine ces formes en aplats aux bords ronds. Le pelage est entièrement dessiné par le shader (robes de `scene/variation.ts`) : la texture ne sert plus qu'aux yeux et aux roses.
+
+## Lissage du décor (11 décembre 2026)
+
+Les modèles bruts de Meshy (100 k à 1 M triangles) sont gardés dans l'historique git (commit `009b815`, « Modèles Meshy générés ») : pas besoin de relancer Meshy pour les retravailler.
+Le décor (cabane, Piquou, clôture, foin, gamelle, biberon) est relissé avec `lisser.mjs` (fil du cochon : écrêtage des pointes, Taubin, allègement conscient des coutures), puis `gltf-transform resize 1024 → webp (qualité 88) → meshopt` :
+
+| Modèle  | Triangles | Passes de Taubin |
+| ------- | --------- | ---------------- |
+| piquou  | 16 000    | 8                |
+| cabane  | 20 000    | 6                |
+| cloture | 8 000     | 6                |
+| foin    | 14 000    | 8                |
+| gamelle | 12 000    | 8                |
+| biberon | 9 000     | 6                |
+
+Exemple : `git show 009b815:apps/web/public/modeles/cabane.glb > cabane-brut.glb && CIBLE=20000 node lisser.mjs cabane-brut.glb cabane-lisse.glb 6`.

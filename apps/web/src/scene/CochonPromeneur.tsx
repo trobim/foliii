@@ -3,6 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
 import { BarreSante, PX_HAUT_BARRE, unitesParPixel } from './BarreSante';
 import { CochonModele } from './CochonModele';
+import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import type { Palette } from './palettes';
 import { ECART, ENCLOS, MARGE_ENCLOS } from './plan';
@@ -140,6 +141,7 @@ export function CochonPromeneur({
   const nPrecedent = useRef(animation?.n);
   const sautDemande = useRef(false);
   const sautDebut = useRef<number | null>(null);
+  const poseRef = useRef<PoseSaut>({ hauteur: 0, vertical: 1 });
   const curseurMis = useRef(false);
 
   // Une nouvelle action (animation.n change) : petit saut joyeux et émoji qui s'envole.
@@ -254,21 +256,23 @@ export function CochonPromeneur({
       sautDebut.current = t;
     }
     const ecoule = sautDebut.current === null ? Infinity : t - sautDebut.current;
-    const u = mouvementReduit ? 1 : ecoule / DUREE_SAUT;
-    const saut = u < 1 ? Math.sin(u * Math.PI) * 0.6 : 0;
-    const dandine = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) * 0.05 : 0;
+    const u = mouvementReduit ? FIN_SAUT : ecoule / DUREE_SAUT;
+    const pose = poseSaut(u, poseRef.current);
+    const saut = pose.hauteur * 0.6;
+    const appui = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) : 1;
+    const dandine = e.marche && !mouvementReduit ? appui * 0.05 : 0;
     const respire = mouvementReduit ? 1 : 1 + Math.sin(t * 3 + index) * 0.025;
+    // Squash & stretch : saut, petits rebonds de la marche (tassé quand la patte touche le
+    // sol) et respiration, toujours à volume constant.
+    const ey = pose.vertical * respire * (0.96 + 0.04 * appui);
+    const ex = echelleVolume(ey);
 
     if (racine.current) racine.current.position.set(e.x, 0, e.z);
     if (modele.current) {
       modele.current.position.y = saut + dandine;
       modele.current.rotation.y = e.angle;
       modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
-      modele.current.scale.set(
-        ECHELLE_COCHON,
-        ECHELLE_COCHON * respire * (u < 1 ? 1 + saut * 0.15 : 1),
-        ECHELLE_COCHON,
-      );
+      modele.current.scale.set(ECHELLE_COCHON * ex, ECHELLE_COCHON * ey, ECHELLE_COCHON * ex);
     }
     if (anneau.current) {
       anneau.current.scale.setScalar(mouvementReduit ? 1 : 1 + Math.sin(t * 4) * 0.06);
