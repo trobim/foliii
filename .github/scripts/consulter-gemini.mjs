@@ -7,7 +7,7 @@ if (!cle) {
   console.error('GEMINI_API_KEY absent.');
   process.exit(1);
 }
-const MODELES = ['gemini-3-pro-preview', 'gemini-2.5-pro', 'gemini-2.5-flash'];
+const MODELES = ['gemini-3.1-pro-preview', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 const dossier = 'docs/propositions/consultation';
 const { images, question } = JSON.parse(readFileSync(`${dossier}/question.json`, 'utf8'));
 const parts = [{ text: question }];
