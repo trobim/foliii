@@ -204,7 +204,9 @@ async function downloadFile(url, dest) {
 }
 
 function writeMeta(outPath, meta) {
-  writeFileSync(outPath, JSON.stringify(meta, null, 2) + '\n');
+  // Foliii : le repo est public, on ne garde pas les liens signés temporaires de Meshy.
+  const { modelUrls: _m, textureUrls: _t, thumbnail: _v, ...propre } = meta;
+  writeFileSync(outPath, JSON.stringify(propre, null, 2) + '\n');
   console.log(`  meta → ${outPath}`);
 }
 
