@@ -69,7 +69,11 @@ describe('creerFerme', () => {
     expect(f.champignonsMajLe).toBe(T0);
     expect(f.visites).toBe(1);
     for (const c of f.cochons) {
-      expect([c.satiete, c.hydratation, c.bonheur]).toEqual([80, 80, 80]);
+      expect([c.satiete, c.hydratation, c.bonheur]).toEqual([
+        SOINS.depart,
+        SOINS.depart,
+        SOINS.depart,
+      ]);
       expect(c.dernierCalinLe).toBe(0);
     }
   });
@@ -384,6 +388,31 @@ describe('remplirTexte', () => {
     expect(remplirTexte('{nom} et {nom}', 'Mimou')).toBe('Mimou et Mimou');
     expect(remplirTexte(TEXTES.reactions.boit, 'Poupi')).toBe('Glou glou ! Poupi a bien bu.');
     expect(remplirTexte(TEXTES.cactus.sale)).toBe(TEXTES.cactus.sale);
+  });
+});
+
+describe('horloge qui recule ou invalide', () => {
+  const H = 3_600_000;
+
+  it('un câlin reste possible si le dernier câlin est dans le futur', () => {
+    const f = creerFerme(0);
+    const enAvance = agir(f, { type: 'calin', cochonId: 'mimou' }, 24 * H).ferme;
+    const r = agir(enAvance, { type: 'calin', cochonId: 'mimou' }, 1 * H);
+    expect(r.ok).toBe(true);
+    expect(r.reaction).toBe('calin');
+  });
+
+  it('une base de recharge dans le futur ne bloque pas les champignons', () => {
+    const f = { ...creerFerme(0), champignons: 0, champignonsMajLe: 1000 * H };
+    const g = avancerFerme(f, 1 * H);
+    expect(g.champignonsMajLe).toBe(1 * H);
+    expect(avancerFerme(g, (1 + CHAMPIGNONS.rechargeHeures) * H).champignons).toBe(1);
+  });
+
+  it('une heure invalide ne change pas la ferme', () => {
+    const f = creerFerme(0);
+    expect(avancerFerme(f, Number.NaN)).toBe(f);
+    expect(() => agir(f, { type: 'nettoyer' }, Number.NaN)).toThrow();
   });
 });
 

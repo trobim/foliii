@@ -97,14 +97,16 @@ function rechargerChampignons(ferme: Ferme, maintenant: number) {
   if (ferme.champignons >= CHAMPIGNONS.stockMax) {
     return {
       champignons: ferme.champignons,
-      champignonsMajLe: Math.max(ferme.champignonsMajLe, maintenant),
+      champignonsMajLe: maintenant,
     };
   }
+  // Une base dans le futur (horloge corrigée, sauvegarde abîmée) est ramenée à maintenant.
+  const base = Math.min(ferme.champignonsMajLe, maintenant);
   const periode = CHAMPIGNONS.rechargeHeures * HEURE;
-  const gagnes = Math.floor(Math.max(0, maintenant - ferme.champignonsMajLe) / periode);
+  const gagnes = Math.floor((maintenant - base) / periode);
   const champignons = Math.min(CHAMPIGNONS.stockMax, ferme.champignons + gagnes);
   const champignonsMajLe =
-    champignons >= CHAMPIGNONS.stockMax ? maintenant : ferme.champignonsMajLe + gagnes * periode;
+    champignons >= CHAMPIGNONS.stockMax ? maintenant : base + gagnes * periode;
   return { champignons, champignonsMajLe };
 }
 
@@ -113,6 +115,8 @@ function rechargerChampignons(ferme: Ferme, maintenant: number) {
  * Le temps de soin est plafonné (SOINS.plafondHeures) ; la recharge des champignons ne l'est pas.
  */
 export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
+  // Une heure invalide ne doit jamais abîmer la sauvegarde.
+  if (!Number.isFinite(maintenant)) return ferme;
   const heures = Math.min(Math.max(0, maintenant - ferme.majLe) / HEURE, SOINS.plafondHeures);
   const cabaneSale = ferme.proprete < SOINS.seuilBesoin;
   return {
@@ -152,6 +156,7 @@ function modifierCochon(ferme: Ferme, cochonId: string, change: (c: Cochon) => C
 
 /** Applique une action du joueur. Avance d'abord le temps ; un refus est toujours gentil. */
 export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat {
+  if (!Number.isFinite(maintenant)) throw new Error(`Heure invalide : ${maintenant}`);
   const f = avancerFerme(ferme, maintenant);
 
   if (action.type === 'nettoyer') {
@@ -222,7 +227,9 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
     }
     case 'calin': {
       const dejaCaline = c.dernierCalinLe !== 0;
-      if (dejaCaline && maintenant - c.dernierCalinLe < SOINS.calin.attenteSecondes * SECONDE) {
+      const depuis = maintenant - c.dernierCalinLe;
+      // depuis < 0 : l'horloge a reculé, on ne bloque pas le câlin.
+      if (dejaCaline && depuis >= 0 && depuis < SOINS.calin.attenteSecondes * SECONDE) {
         return refus('calinTropTot');
       }
       return reussite(
