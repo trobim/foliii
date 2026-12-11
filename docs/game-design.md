@@ -170,7 +170,7 @@ Les chiffres exacts vivent dans `packages/content` (`SOINS`, `NOURRITURES`, `CHA
 - **Nourrir** : foin (le préféré), légumes, granulés, et les **champignons exotiques** (+40 de bonheur), en stock limité à 3, un champignon repousse toutes les 2 heures. Un cochon d'Inde rassasié (95 et plus) refuse gentiment.
 - **Eau** : +40. **Câlin** : +8 de bonheur, un toutes les 15 secondes par cochon d'Inde (entre-temps, il est content mais ça ne compte pas). **Nettoyer** : la cabane redevient propre (refusé si elle l'est déjà, 95 et plus), +5 de bonheur pour tous.
 - **Satisfaction** = 30 % satiété + 25 % eau + 30 % bonheur + 15 % propreté. Visage 😊 à partir de 65, 😐 à partir de 40, sinon 😟.
-- **Le cactus** dit bonjour à la première visite, re-bonjour ensuite, puis donne le conseil le plus utile (faim, soif, cabane sale, câlin) ou félicite quand tout va bien.
+- **Piquou, le cactus,** dit bonjour à la première visite, re-bonjour ensuite, puis donne le conseil le plus utile (faim, soif, cabane sale, câlin) ou félicite quand tout va bien.
 
 ### 5.1 Surpopulation, maladie et « départ pour le Pérou » (idée de Fabio)
 

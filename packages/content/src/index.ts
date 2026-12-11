@@ -120,12 +120,14 @@ export const VISAGES = { content: '😊', bof: '😐', triste: '😟' } as const
 
 /**
  * Règle d'écriture : jamais d'adjectif accordé après `{nom}` (on ne connaît pas le genre).
- * Textes du cactus kawaii et des réactions. Courts, gentils, lisibles par un enfant.
+ * Textes de Piquou, le cactus kawaii mascotte (nom validé par Fabio), et des réactions. Courts, gentils, lisibles par un enfant.
  * `{nom}` est remplacé par le nom du cochon d'Inde.
  */
 export const TEXTES = {
+  /** Piquou, le cactus kawaii mascotte (nom validé par Fabio). */
+  nomCactus: 'Piquou',
   cactus: {
-    bienvenue: 'Bonjour ! Je suis le cactus 🌵. Voici Mimou et Poupi !',
+    bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵. Voici Mimou et Poupi !',
     retour: 'Re-bonjour ! Mimou et Poupi t’attendaient 🌵',
     faim: '{nom} a un petit creux. Un peu de foin ? 🌾',
     soif: '{nom} a soif. Un peu d’eau ? 💧',
