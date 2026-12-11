@@ -1,8 +1,16 @@
-import { useMemo, useRef, type JSX } from 'react';
+import { useEffect, useMemo, useRef, type JSX } from 'react';
+import type { ThreeEvent } from '@react-three/fiber';
 import type { Heros, VISAGES } from '@foliii/content';
 import { Cactus } from './Cactus';
-import { CochonPromeneur, type Positions } from './CochonPromeneur';
+import { CameraLibre } from './CameraLibre';
+import {
+  CochonPromeneur,
+  SEUIL_GLISSE,
+  type PositionEcran,
+  type Positions,
+} from './CochonPromeneur';
 import { Cabane, CoinRepas, Cloture, Saletes, Sol } from './Decor';
+import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES } from './palettes';
 import { CACTUS, TAILLE, departs } from './plan';
 
@@ -10,13 +18,36 @@ export interface CochonEnScene {
   heros: Heros; // de @foliii/content (couleurs)
   humeur: keyof typeof VISAGES; // 'content' | 'bof' | 'triste'
   animation?: { emoji: string; n: number } | undefined; // n change à chaque action : petit saut + émoji qui s'envole
+  /**
+   * Santé de 0 à 100 (= `satisfaction()`) : petite barre au-dessus de la tête, verte, jaune
+   * ou orange (seuils de `SOINS.humeur`). Pas de barre si absente.
+   */
+  sante?: number | undefined;
 }
+
+export type { PositionEcran };
 
 export interface PrairieProps {
   cochons: CochonEnScene[];
   sale: boolean; // crottes / brins de foin par terre
   selectionId: string | null;
-  onSelection: (id: string) => void; // appui sur un cochon d'Inde
+  /**
+   * Appui sur un cochon d'Inde → son id ; appui sur le sol ou le décor → null. Un glissé ne
+   * choisit rien. (Écrit en méthode pour que l'ancien écran, qui attend `(id: string)`, compile
+   * encore le temps de sa refonte : il ignore un id inconnu, donc aussi null.)
+   */
+  onSelection(id: string | null): void;
+  /** Appui sur la cabane (sinon, la cabane compte comme le décor). */
+  onCabane?: (() => void) | undefined;
+  /** Ce cochon d'Inde s'arrête et se tourne vers la caméra (menu ouvert). */
+  immobileId?: string | null | undefined;
+  /**
+   * Position à l'écran (px CSS, relative au canvas) du haut de la tête du cochon d'Inde
+   * `immobileId`, appelée à chaque image où elle bouge de plus d'un demi-pixel.
+   */
+  onPositionEcran?: ((id: string, p: PositionEcran) => void) | undefined;
+  /** Change de valeur → la caméra revient doucement à la vue de départ. */
+  recentrer?: number | undefined;
   /**
    * Réduction des mouvements (à brancher sur `prefers-reduced-motion`) : pas de saut,
    * l'émoji de l'action reste immobile 1 s, Piquou ne se balance plus, et les cochons d'Inde
@@ -41,22 +72,53 @@ export function zoomPrairie(largeur: number, hauteur: number, part = 0.72): numb
   );
 }
 
+/** Sol invisible, plus grand que l'écran : un appui hors des cochons d'Inde le touche. */
+const TAILLE_SOL_APPUI = 200;
+
 /**
- * La Prairie du jalon J1 (à poser dans un `<Canvas orthographic shadows>`) : sol en tuiles,
- * cabane de jardin, clôture, coin repas, cactus kawaii, et les cochons d'Inde qui se promènent.
+ * La Prairie (à poser dans un `<Canvas orthographic shadows>`, caméra en [10, 10, 10] et zoom
+ * de `zoomPrairie`) : sol en tuiles, cabane de jardin, clôture, coin repas, cactus kawaii, les
+ * cochons d'Inde qui se promènent, et la caméra libre (tourner, zoomer, recentrer).
  */
 export function Prairie({
   cochons,
   sale,
   selectionId,
   onSelection,
+  onCabane,
+  immobileId = null,
+  onPositionEcran,
+  recentrer,
   mouvementReduit = false,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
   const points = useMemo(() => departs(cochons.length), [cochons.length]);
+  const curseurCabane = useRef(false);
+
+  useEffect(
+    () => () => {
+      if (curseurCabane.current) document.body.style.cursor = '';
+    },
+    [],
+  );
+
+  const appuiSol = (ev: ThreeEvent<MouseEvent>) => {
+    ev.stopPropagation();
+    if (ev.delta > SEUIL_GLISSE) return;
+    onSelection(null);
+  };
+
+  const appuiCabane = (ev: ThreeEvent<MouseEvent>) => {
+    ev.stopPropagation();
+    if (ev.delta > SEUIL_GLISSE) return;
+    if (onCabane) onCabane();
+    else onSelection(null);
+  };
+
   return (
     <>
+      <CameraLibre recentrer={recentrer} mouvementReduit={mouvementReduit} />
       <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.6]} />
       <directionalLight
         position={[-4, 10, 6]}
@@ -74,7 +136,28 @@ export function Prairie({
       />
       <Sol palette={palette} />
       <Cloture palette={palette} />
-      <Cabane palette={palette} />
+      <mesh
+        geometry={GEO.cube}
+        material={MAT_INVISIBLE}
+        scale={[TAILLE_SOL_APPUI, 0.01, TAILLE_SOL_APPUI]}
+        position={[0, -0.02, 0]}
+        onClick={appuiSol}
+      />
+      <group
+        onClick={appuiCabane}
+        onPointerOver={(ev) => {
+          if (!onCabane) return;
+          ev.stopPropagation();
+          document.body.style.cursor = 'pointer';
+          curseurCabane.current = true;
+        }}
+        onPointerOut={() => {
+          if (curseurCabane.current) document.body.style.cursor = '';
+          curseurCabane.current = false;
+        }}
+      >
+        <Cabane palette={palette} />
+      </group>
       <CoinRepas palette={palette} />
       <Cactus palette={palette} position={[CACTUS.x, 0, CACTUS.z]} immobile={mouvementReduit} />
       {sale && <Saletes palette={palette} />}
@@ -89,6 +172,8 @@ export function Prairie({
           onSelection={onSelection}
           positions={positions}
           mouvementReduit={mouvementReduit}
+          immobile={cochon.heros.id === immobileId}
+          onPositionEcran={onPositionEcran}
         />
       ))}
     </>
