@@ -214,6 +214,18 @@ class PasseMaquette {
   readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly nets: Object3D[] = [];
   private readonly couleurFond = new Color();
+  /** Vrai si la carte graphique est émulée (SwiftShader, llvmpipe…) : pas de flou, trop lent. */
+  private logiciel: boolean | null = null;
+
+  private estLogiciel(gl: WebGLRenderer): boolean {
+    if (this.logiciel === null) {
+      const ctx = gl.getContext();
+      const info = ctx.getExtension('WEBGL_debug_renderer_info');
+      const nom = String(info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+      this.logiciel = /swiftshader|llvmpipe|software|basic render/i.test(nom);
+    }
+    return this.logiciel;
+  }
 
   constructor() {
     this.ecran.add(new Mesh(new PlaneGeometry(2, 2), this.materiau));
@@ -222,10 +234,7 @@ class PasseMaquette {
 
   /** Règle la qualité : anticrénelage, occlusion (échantillons, 0 = coupée), demi-résolution. */
   regler(msaa: number, echantillons: number, demi: boolean) {
-    if (this.cible.samples !== msaa) {
-      this.cible.samples = msaa;
-      this.cible.dispose(); // recréé au prochain dessin avec le nouvel anticrénelage
-    }
+    this.msaa = msaa;
     this.demi = demi;
     if (echantillons !== this.echantillons) {
       this.echantillons = echantillons;
@@ -252,6 +261,16 @@ class PasseMaquette {
     this.materiau.uniforms['uOcclusion']!.value = echantillons > 0 ? 0.7 : 0;
   }
   private demi = true;
+  private msaa = 4;
+
+  /** Écrans très denses (téléphones) : pas d'anticrénelage en plus, il coûte cher. */
+  private reglerAnticrenelage(gl: WebGLRenderer) {
+    const voulu = gl.getPixelRatio() >= 2 ? 0 : this.msaa;
+    if (this.cible.samples !== voulu) {
+      this.cible.samples = voulu;
+      this.cible.dispose(); // recréé au prochain dessin avec le nouvel anticrénelage
+    }
+  }
 
   /** Couleurs lues telles quelles (sRGB), sans conversion : mélangées après le réglage. */
   reglerCiel(haut: string, milieu: string, bas: string) {
@@ -276,13 +295,14 @@ class PasseMaquette {
     this.brume.near = d - 2;
     this.brume.far = d + 42;
 
-    if (!flou) {
+    if (!flou || this.estLogiciel(gl)) {
       camera.layers.enable(CALQUE_NET);
       gl.render(scene, camera);
       camera.layers.disable(CALQUE_NET);
       return;
     }
 
+    this.reglerAnticrenelage(gl);
     gl.getDrawingBufferSize(this.taille);
     if (this.cible.width !== this.taille.x || this.cible.height !== this.taille.y) {
       this.cible.setSize(this.taille.x, this.taille.y);
