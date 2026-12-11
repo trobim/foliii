@@ -7,6 +7,8 @@ import type { Palette } from './palettes';
 interface Props {
   palette: Palette;
   position: readonly [number, number, number];
+  /** Mouvement réduit : Piquou reste immobile, le bras levé pour dire bonjour. */
+  immobile?: boolean;
 }
 
 /**
@@ -14,13 +16,13 @@ interface Props {
  * petits bras. Il se balance doucement et agite un bras pour dire bonjour.
  * Il regarde vers la caméra isométrique.
  */
-export function Cactus({ palette, position }: Props) {
+export function Cactus({ palette, position, immobile = false }: Props) {
   const corps = useRef<Group>(null);
   const bras = useRef<Group>(null);
   const c = palette.cactus;
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+    const t = immobile ? 0 : clock.elapsedTime;
     if (corps.current) corps.current.rotation.z = Math.sin(t * 1.6) * 0.07;
     if (bras.current) bras.current.rotation.z = -0.5 - Math.max(0, Math.sin(t * 2.2)) * 0.7;
   });

@@ -4,9 +4,14 @@ import { CochonLowPoly } from './CochonLowPoly';
 import { Bloc } from './partage';
 import { PALETTES } from './palettes';
 
+/** Rotation de trois quarts des cochons d'Inde (radians, vers la droite de l'écran). */
+const TROIS_QUARTS = 0.4;
+
 /**
  * Galerie des modèles de la scène, immobiles et tournés vers la caméra isométrique :
  * sert à les regarder de près et à les capturer (Playwright) après chaque changement.
+ * Les cochons d'Inde sont tournés de trois quarts pour montrer le visage et le pelage
+ * (calotte de Popcorn, rosettes de Chocolat).
  * Caméra conseillée : orthographique, position [10, 10, 10], zoom 110 sur 1024 × 768.
  */
 export function Galerie() {
@@ -23,24 +28,24 @@ export function Galerie() {
       <Bloc
         c={palette.sol.herbe[0] ?? palette.sol.terre}
         p={[0, -0.15, 0]}
-        s={[7.4, 0.3, 2.6]}
+        s={[8.2, 0.3, 2.6]}
         r={[0, Math.PI / 4, 0]}
         ombre
       />
       {HEROS.map((heros, k) => {
         // Alignés le long de l'axe gauche-droite de l'écran (x - z), tête vers la caméra.
-        const d = (k - (HEROS.length - 1) / 2) * 1.25 + 0.7;
+        const d = (k - (HEROS.length - 1) / 2) * 1.45 + 0.75;
         return (
           <group
             key={heros.id}
             position={[d * 0.707 + 0.3, 0, -d * 0.707 + 0.3]}
-            rotation={[0, Math.PI / 4, 0]}
+            rotation={[0, Math.PI / 4 + TROIS_QUARTS, 0]}
           >
             <CochonLowPoly heros={heros} palette={palette} />
           </group>
         );
       })}
-      <Cactus palette={palette} position={[-2.2 * 0.707, 0, 2.2 * 0.707]} />
+      <Cactus palette={palette} position={[-2.5 * 0.707, 0, 2.5 * 0.707]} />
     </>
   );
 }
