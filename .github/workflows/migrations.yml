@@ -11,9 +11,8 @@ jobs:
   migrer:
     runs-on: ubuntu-latest
     # Pull request -> base test ; merge sur main -> base prod.
-    environment: ${{ github.event_name == 'push' && 'production' || 'test' }}
     env:
-      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DB_URL: ${{ github.event_name == 'push' && secrets.SUPABASE_DB_URL_PROD || secrets.SUPABASE_DB_URL_TEST }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
@@ -23,4 +22,4 @@ jobs:
         run: supabase db push --db-url "$DB_URL" --include-all
       - name: Secret manquant
         if: env.DB_URL == ''
-        run: echo "::warning::SUPABASE_DB_URL n'est pas défini pour cet environnement, migrations ignorées."
+        run: echo "::warning::Le secret SUPABASE_DB_URL_PROD ou _TEST manque, migrations ignorées."
