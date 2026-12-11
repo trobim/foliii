@@ -7,14 +7,17 @@ test("l'écran d'accueil montre Mimou et Poupi", async ({ page }) => {
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mimou', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Poupi', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Mimou', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByRole('button', { name: 'Poupi', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
+  for (const nom of ['Mimou', 'Poupi']) {
+    await expect(page.getByRole('button', { name: nom, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await expect(page.getByRole('meter', { name: `Santé de ${nom}` })).toBeVisible();
+  }
+  await expect(page.getByRole('group', { name: /^Soins de/ })).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'La prairie de Mimou et Poupi' })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Le cactus' })).toContainText(/Bonjour/);
   await page.screenshot({ path: 'test-results/accueil.png' });
 });
 
