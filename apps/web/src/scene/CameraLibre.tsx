@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import type { Camera } from 'three';
+import { Vector3, type Camera, type PerspectiveCamera } from 'three';
+import { HAUT_COCHON, type Positions } from './CochonPromeneur';
 
 /** Angle vertical (depuis la verticale) : ni vue de dessus, ni vue rasante. */
 export const ANGLE_MIN = (25 * Math.PI) / 180;
@@ -51,15 +52,71 @@ export function distanceDepartDe(camera: Camera): number {
   return typeof d === 'number' ? d : Number.NaN;
 }
 
+/**
+ * Place du menu en cercle autour du cochon d'Inde choisi (px CSS), à garder d'accord avec
+ * `ui/MenuCochon.tsx` (MESURES_MENU, DECALAGE_CENTRE, HAUT_RESERVE) et `style.css`.
+ */
+export const PLACE_MENU = {
+  /** Au-dessus du centre du cercle : rayon + écart + fiche du cochon d'Inde. */
+  dessus: 140 + 22 + 160,
+  /** Sous le centre : rayon + demi-bouton + libellé. */
+  dessous: 140 + 32 + 30,
+  /** Le centre du cercle est sous le haut de la tête de tant de px. */
+  sousLaTete: 22,
+  /** Ligne du haut (Piquou, réglages) et marge du bas. */
+  hautReserve: 80,
+  margeBas: 8,
+  /** Diamètre maximal du cochon d'Inde à l'écran : il tient dans l'anneau de boutons. */
+  diametreCochon: 180,
+} as const;
+
+/** Diamètre du cochon d'Inde (unités de la scène, barre de santé comprise). */
+export const DIAMETRE_COCHON = 1.4;
+/** Vitesse du glissé de la caméra vers le cochon d'Inde choisi (par seconde). */
+const VITESSE_SUIVI = 4;
+
+/**
+ * Hauteur à l'écran (px depuis le haut du canvas) où poser le haut de la tête du cochon d'Inde
+ * choisi pour que tout le menu (fiche au-dessus, boutons autour) tienne à l'écran, centré sur lui.
+ * Si l'écran est trop bas pour tout montrer, la fiche (en haut) passe en premier.
+ */
+export function hauteurTeteVoulue(hauteur: number, place = PLACE_MENU): number {
+  const centreMin = place.hautReserve + place.dessus;
+  const centreMax = hauteur - place.margeBas - place.dessous;
+  const centre = centreMax >= centreMin ? (centreMin + centreMax) / 2 : centreMin;
+  return centre - place.sousLaTete;
+}
+
+/**
+ * Distance minimale de la caméra pour que le cochon d'Inde (diamètre `diametreMonde` unités)
+ * tienne dans l'anneau du menu (`diametrePx` px) sur un canvas de `hauteur` px.
+ */
+export function distancePourTenir(
+  diametreMonde: number,
+  diametrePx: number,
+  hauteur: number,
+  fov = FOV_PRAIRIE,
+): number {
+  return distancePourEchelle(diametrePx / diametreMonde, hauteur, fov);
+}
+
 type Controles = ComponentRef<typeof OrbitControls>;
 
 interface Props {
   /** Change de valeur → retour doux à la vue de départ (azimut, angle et distance initiaux). */
   recentrer?: number | undefined;
   mouvementReduit: boolean;
+  /**
+   * Cochon d'Inde choisi (menu ouvert) et positions de tous : la caméra glisse pour le poser au
+   * centre du menu en cercle, et recule si besoin pour qu'il tienne dans l'anneau. `null` :
+   * retour doux au centre de la ferme.
+   */
+  suivi?: { id: string | null; positions: { current: Positions } } | undefined;
 }
 
 interface Etat {
+  /** Centre de la ferme (cible de départ des contrôles). */
+  centre: Vector3 | null;
   /** Distance de référence, toujours celle que l'interface a posée (userData.distanceDepart). */
   distanceDepart: number;
   azimut: number;
@@ -78,9 +135,11 @@ interface Etat {
  * reste celle posée par l'interface : si l'interface la change (nouvelle taille d'écran), elle
  * devient la nouvelle référence.
  */
-export function CameraLibre({ recentrer, mouvementReduit }: Props) {
+export function CameraLibre({ recentrer, mouvementReduit, suivi }: Props) {
   const controles = useRef<Controles>(null);
+  const tmp = useRef({ voulue: new Vector3(), haut: new Vector3(), pas: new Vector3() });
   const etat = useRef<Etat>({
+    centre: null,
     distanceDepart: Number.NaN,
     azimut: 0,
     polaire: 0,
@@ -128,6 +187,44 @@ export function CameraLibre({ recentrer, mouvementReduit }: Props) {
       e.lisse = Number.NaN;
     }
   }, -2);
+
+  // Suivi du cochon d'Inde choisi : la cible des contrôles et la caméra glissent ensemble (les
+  // angles ne changent pas), jusqu'à poser le cochon au centre du menu en cercle.
+  useFrame(({ camera, size }, delta) => {
+    const c = controles.current;
+    if (!c) return;
+    const e = etat.current;
+    e.centre ??= c.target.clone();
+    const { voulue, haut, pas } = tmp.current;
+    const id = suivi?.id ?? null;
+    const p = id ? suivi?.positions.current.get(id) : undefined;
+    if (p) {
+      const fov = (camera as PerspectiveCamera).fov || FOV_PRAIRIE;
+      // Recule si le cochon d'Inde ne tiendrait pas dans l'anneau de boutons.
+      const dMin = distancePourTenir(DIAMETRE_COCHON, PLACE_MENU.diametreCochon, size.height, fov);
+      if (Number.isFinite(e.cible) && e.cible < dMin) {
+        e.cible = Math.min(dMin, c.maxDistance);
+        e.retour = false;
+      }
+      // La cible des contrôles est vue au centre du canvas (décalé vers le bas en portrait).
+      const vue = (camera as PerspectiveCamera).view;
+      const yCentre = size.height / 2 - (vue?.enabled ? vue.offsetY : 0);
+      const distance = Number.isFinite(e.cible) ? e.cible : camera.position.distanceTo(c.target);
+      const pxParUnite = size.height / (2 * Math.tan((fov * Math.PI) / 360) * distance);
+      // Monter la caméra (et sa cible) de s unités fait descendre la ferme de s × pxParUnite px.
+      haut.setFromMatrixColumn(camera.matrixWorld, 1);
+      const s = (hauteurTeteVoulue(size.height) - yCentre) / pxParUnite;
+      voulue.set(p.x, HAUT_COCHON, p.z).addScaledVector(haut, s);
+    } else {
+      voulue.copy(e.centre);
+    }
+    const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(delta, 0.1) * VITESSE_SUIVI);
+    pas.subVectors(voulue, c.target).multiplyScalar(k);
+    if (pas.lengthSq() < 1e-10) return;
+    c.target.add(pas);
+    camera.position.add(pas);
+    camera.updateMatrixWorld();
+  }, -1);
 
   // Après OrbitControls : zoom amorti et retour doux de la distance de départ.
   // OrbitControls applique le zoom d'un coup ; on note où le joueur veut aller (cible) et la

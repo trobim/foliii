@@ -129,7 +129,11 @@ export function Prairie({
 
   return (
     <GestionQualite>
-      <CameraLibre recentrer={recentrer} mouvementReduit={mouvementReduit} />
+      <CameraLibre
+        recentrer={recentrer}
+        mouvementReduit={mouvementReduit}
+        suivi={{ id: immobileId, positions }}
+      />
       <Ciel palette={palette} />
       <RenduMaquette palette={palette} />
       <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
