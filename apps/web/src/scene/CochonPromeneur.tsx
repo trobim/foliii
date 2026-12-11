@@ -3,7 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
 import { BarreSante, PX_HAUT_BARRE, unitesParPixel } from './BarreSante';
 import { CochonLowPoly } from './CochonLowPoly';
-import { GEO, MAT_INVISIBLE, mat, textureEmoji } from './partage';
+import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import type { Palette } from './palettes';
 import { ECART, ENCLOS, MARGE_ENCLOS } from './plan';
 import type { CochonEnScene } from './Prairie';
@@ -347,6 +347,8 @@ export function CochonPromeneur({
           position={[0, 0.04, 0]}
         />
       )}
+      {/* Ombre douce au sol : le cochon d'Inde est posé sur l'herbe */}
+      <OmbreDouce c={palette.lumiere.ombre} s={[1.25, 1.25]} />
       <group ref={modele}>
         <CochonLowPoly heros={heros} palette={palette} />
       </group>

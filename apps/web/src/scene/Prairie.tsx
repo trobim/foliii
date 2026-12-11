@@ -139,6 +139,9 @@ export function Prairie({
         shadow-camera-near={1}
         shadow-camera-far={30}
         shadow-bias={-0.0005}
+        shadow-normalBias={0.02}
+        shadow-radius={5}
+        shadow-intensity={0.6}
       />
       <Sol palette={palette} />
       <Cloture palette={palette} />

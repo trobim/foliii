@@ -3,7 +3,7 @@ import { BarreSante } from './BarreSante';
 import { Cactus } from './Cactus';
 import { HAUT_COCHON } from './CochonPromeneur';
 import { CochonLowPoly } from './CochonLowPoly';
-import { Bloc } from './partage';
+import { Bloc, OmbreDouce } from './partage';
 import { PALETTES } from './palettes';
 
 /** Rotation de trois quarts des cochons d'Inde (radians, vers la droite de l'écran). */
@@ -15,7 +15,7 @@ const SANTES = [90, 55, 25, 100] as const;
  * Galerie des modèles de la scène, immobiles et tournés vers la caméra isométrique :
  * sert à les regarder de près et à les capturer (Playwright) après chaque changement.
  * Les cochons d'Inde sont tournés de trois quarts pour montrer le visage et le pelage
- * (calotte de Popcorn, rosettes de Chocolat), chacun avec une barre de santé d'exemple.
+ * (calotte de Popcorn, écaille et rosettes de Chocolat), chacun avec une barre de santé d'exemple.
  * Caméra conseillée : orthographique, position [10, 10, 10], zoom 110 sur 1024 × 768.
  */
 export function Galerie() {
@@ -28,6 +28,10 @@ export function Galerie() {
         intensity={1.9}
         color={palette.lumiere.soleil}
         castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-radius={5}
+        shadow-intensity={0.6}
+        shadow-normalBias={0.02}
       />
       <Bloc
         c={palette.sol.herbe[0] ?? palette.sol.terre}
@@ -45,6 +49,7 @@ export function Galerie() {
             position={[d * 0.707 + 0.3, 0, -d * 0.707 + 0.3]}
             rotation={[0, Math.PI / 4 + TROIS_QUARTS, 0]}
           >
+            <OmbreDouce c={palette.lumiere.ombre} s={[1.25, 1.25]} />
             <CochonLowPoly heros={heros} palette={palette} />
             <BarreSante
               sante={SANTES[k % SANTES.length] ?? 100}

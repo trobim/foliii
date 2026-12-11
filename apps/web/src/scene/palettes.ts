@@ -5,8 +5,17 @@
  */
 
 export interface Palette {
-  lumiere: { ciel: string; sol: string; soleil: string };
-  sol: { herbe: readonly string[]; chemin: readonly string[]; terre: string; terreFoncee: string };
+  /** `ombre` : teinte des ombres douces posées au sol sous les objets. */
+  lumiere: { ciel: string; sol: string; soleil: string; ombre: string };
+  /** `joint` : la fente entre deux dalles d'herbe ; `herbeBord` : le bord de l'île. */
+  sol: {
+    herbe: readonly string[];
+    chemin: readonly string[];
+    terre: string;
+    terreFoncee: string;
+    joint: string;
+    herbeBord: string;
+  };
   deco: { fleurs: readonly string[]; touffe: string };
   cabane: {
     murs: string;
@@ -61,12 +70,14 @@ export interface Palette {
 
 /** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
 const PRAIRIE: Palette = {
-  lumiere: { ciel: '#dff3ff', sol: '#7fbf4a', soleil: '#fff6e0' },
+  lumiere: { ciel: '#e6f6ff', sol: '#8fcf5a', soleil: '#fff3dc', ombre: '#2f5a1e' },
   sol: {
     herbe: ['#7fd34e', '#74c845', '#8bdc58', '#6fc243'],
     chemin: ['#f3cf8a', '#ebc27a'],
     terre: '#a8673a',
     terreFoncee: '#8b5530',
+    joint: '#5fae3a',
+    herbeBord: '#62b83c',
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#5fb83a' },
   cabane: {
