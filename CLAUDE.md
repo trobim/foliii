@@ -1,0 +1,75 @@
+# Guinea Pig Foliii : mode d'emploi des agents
+
+Lis ce fichier en entier avant toute tâche.
+
+## Le jeu en 5 lignes
+
+Jeu de gestion de ferme de cochons d'Inde, imaginé par Fabio et son fils.
+On commence avec une petite cabane et 2 cochons d'Inde (Mimou et Poupi), on les nourrit et on les fait se reproduire.
+Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la ferme. Des croisements donnent des raretés à collectionner dans un carnet.
+4 mondes : Neige (Poupi, glace), Volcan (Mimou, feu), Espace (Popcorn, vol), Jungle (Chocolat, nature). Mascotte : un cactus kawaii.
+Vue isométrique, 3D low-poly en blocs, couleurs vives, jeu tactile d'abord (tablette, téléphone), jouable au PC.
+
+**Public : des enfants.** Textes courts en français, jamais de punition dure (un cochon d'Inde malade part « en vacances au Pérou »), pas de chat libre (émojis seulement), aucune donnée personnelle réelle.
+Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renomment jamais. Tout le contenu est 100 % original.
+
+## Commandes
+
+| But                      | Commande                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| Installer                | `pnpm install`                                                                        |
+| Lancer le jeu + l'API    | `pnpm dev` (jeu sur http://localhost:5173, API sur :8787)                             |
+| Tests unitaires          | `pnpm test` (ou `pnpm --filter @foliii/game-core test`)                               |
+| Types                    | `pnpm typecheck`                                                                      |
+| Lint                     | `pnpm lint`                                                                           |
+| Tout vérifier            | `pnpm check`                                                                          |
+| Parcours de bout en bout | `pnpm build && pnpm e2e`                                                              |
+| Territoires              | `pnpm territoires` (avec `AGENT=gameplay BASE=origin/main` pour vérifier une branche) |
+
+## Architecture
+
+- `packages/content` : toutes les données chiffrées (races, nourritures, réglages). Aucun chiffre de jeu ailleurs.
+- `packages/game-core` : les règles, **pures** : pas d'écran, de réseau, de base, d'heure système ni de `Math.random`. L'heure et la graine de hasard sont passées en paramètre (le lint l'impose).
+- `packages/protocol` : les messages entre le jeu et le serveur, décrits avec Zod.
+- `apps/web` : le jeu (Vite, React, Three.js via React Three Fiber). Formes 3D construites en code.
+- `apps/api` : l'API Hono, servie par Vercel Functions via `api/index.ts`. **Le serveur fait foi** : tout ce que le jeu lit ou écrit passe par l'API.
+- `supabase/` : migrations SQL et configuration. Supabase fournit Postgres, Auth, Realtime, Storage. RLS activée sur toutes les tables, en « tout interdit » par défaut.
+- Détails : `docs/architecture.md`.
+
+## Carte des territoires
+
+Chaque agent constructeur ne modifie que son territoire (source de vérité : `tools/territoires.json`, vérifiée en CI).
+
+| Agent          | Territoire                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------- |
+| game-designer  | `docs/game-design.md`, `packages/content`, `tools/simulateur`                                        |
+| gameplay       | `packages/game-core`, `packages/protocol`                                                            |
+| artiste-3d     | `apps/web/src/scene`                                                                                 |
+| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`                                              |
+| mini-jeux      | `apps/web/src/minigames`                                                                             |
+| backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                 |
+| devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation` |
+| testeur        | `e2e/`, `playwright.config.ts`                                                                       |
+| chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                         |
+
+Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
+
+## Définition de « terminé »
+
+- Tests ajoutés et verts, types et lint verts (`pnpm check`).
+- Capture d'écran pour tout changement visible.
+- Documentation à jour.
+- Fiche de relais dans la description de la pull request (voir `.claude/agents/` et `.github/pull_request_template.md`).
+
+## Conventions
+
+- Une tâche = une branche = une pull request. Jamais de push direct sur `main`.
+- Messages de commit et textes du jeu en français.
+- Chaque pull request reçoit un aperçu Vercel branché sur la base **test** : Fabio l'essaie avant de merger.
+
+## Interdits
+
+- Aucun secret dans le repo. Aucune clé serveur Supabase dans le code du navigateur.
+- Aucune table sans RLS. Aucun changement de base sans migration versionnée.
+- Ne jamais désactiver ou sauter un test pour faire passer les vérifications.
+- Ne jamais modifier la base prod à la main.

@@ -1,0 +1,22 @@
+{
+  "name": "@foliii/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "dev": "node --experimental-strip-types --watch src/dev.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@foliii/game-core": "workspace:*",
+    "@foliii/protocol": "workspace:*",
+    "hono": "^5.0.1"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.11"
+  }
+}

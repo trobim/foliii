@@ -1,0 +1,24 @@
+# Architecture
+
+```
+Tablette ──► Vercel : le jeu (apps/web, fichiers statiques)
+    │
+    ├──► Vercel Functions : /api/* → api/index.ts → apps/api (Hono) + game-core ──► Supabase Postgres
+    ├──► Supabase Auth : connexion (pseudo + code d'invitation)            ▲
+    └──► Supabase Realtime : notifications entre amis ─────────────────────┘
+```
+
+| Pièce        | Technologie                                                     | Pourquoi                                                             |
+| ------------ | --------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Organisation | Monorepo pnpm, TypeScript strict                                | Un agent voit tout ; une règle change jeu et serveur ensemble        |
+| Rendu        | React 19 + Three.js via React Three Fiber, Vite                 | Vraie 3D low-poly isométrique, formes en code, pas de graphiste      |
+| Règles       | `packages/game-core`, pur et testé (Vitest + fast-check)        | Le même code tourne côté jeu (prévision) et côté serveur (vérité)    |
+| Contrat      | `packages/protocol`, Zod                                        | Le jeu et le serveur ne peuvent pas diverger                         |
+| API          | Hono sur Vercel Functions (région fra1)                         | Démarrage rapide, TypeScript standard, même projet Vercel que le jeu |
+| Données      | Supabase Postgres (eu-central-1), migrations SQL versionnées    | Transactions solides, classements en une requête                     |
+| Comptes      | Supabase Auth avec e-mail technique dérivé du pseudo            | Aucune adresse réelle d'enfant                                       |
+| Temps réel   | Supabase Realtime (Broadcast)                                   | Les fonctions Vercel ne gardent pas de connexion ouverte             |
+| Tests        | Vitest, fast-check, Playwright + axe-core (tablette, téléphone) | Règles, invariants, parcours complets, accessibilité                 |
+| CI           | GitHub Actions ; aperçu Vercel par pull request                 | Une PR rouge ne se merge pas ; on essaie avant de merger             |
+
+Environnements : **prod** (domaine `foliii.fabioqueiros.ch`, base `foliii-prod`) et **test** (aperçus de PR, base `foliii-test`).

@@ -1,0 +1,43 @@
+{
+  "game-designer": ["docs/game-design.md", "packages/content/", "tools/simulateur/"],
+  "gameplay": ["packages/game-core/", "packages/protocol/"],
+  "artiste-3d": ["apps/web/src/scene/"],
+  "interface": [
+    "apps/web/src/ui/",
+    "apps/web/src/App.tsx",
+    "apps/web/src/style.css",
+    "apps/web/index.html"
+  ],
+  "mini-jeux": ["apps/web/src/minigames/"],
+  "devops": [
+    ".github/",
+    "vercel.json",
+    "package.json",
+    "pnpm-workspace.yaml",
+    "pnpm-lock.yaml",
+    "docs/exploitation/",
+    "tools/territoires.mjs",
+    "tools/territoires.json",
+    "supabase/config.toml"
+  ],
+  "backend": ["apps/api/", "api/", "supabase/", "drizzle.config.ts"],
+  "testeur": ["e2e/", "playwright.config.ts"],
+  "chef-de-projet": ["docs/roadmap.md", "docs/decisions/", "docs/architecture.md"],
+  "commun": [
+    "CLAUDE.md",
+    "README.md",
+    ".claude/",
+    "apps/web/package.json",
+    "apps/web/tsconfig.json",
+    "apps/web/vite.config.ts",
+    "apps/web/src/main.tsx",
+    "packages/content/package.json",
+    "eslint.config.js",
+    "tsconfig.base.json",
+    ".prettierrc.json",
+    ".prettierignore",
+    ".gitignore",
+    ".nvmrc",
+    "docs/"
+  ]
+}

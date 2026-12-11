@@ -1,0 +1,26 @@
+name: Migrations Supabase
+on:
+  pull_request:
+    paths: ['supabase/migrations/**']
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+permissions:
+  contents: read
+jobs:
+  migrer:
+    runs-on: ubuntu-latest
+    # Pull request -> base test ; merge sur main -> base prod.
+    environment: ${{ github.event_name == 'push' && 'production' || 'test' }}
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Appliquer les migrations
+        if: env.DB_URL != ''
+        run: supabase db push --db-url "$DB_URL" --include-all
+      - name: Secret manquant
+        if: env.DB_URL == ''
+        run: echo "::warning::SUPABASE_DB_URL n'est pas défini pour cet environnement, migrations ignorées."
