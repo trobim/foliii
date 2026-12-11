@@ -323,7 +323,7 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
           scale={b.taille}
           castShadow
         >
-          <meshStandardMaterial color={couleurEpi} roughness={0.95} metalness={0} />
+          <meshStandardMaterial color={couleurEpi ?? '#ffffff'} roughness={0.95} metalness={0} />
         </mesh>
       ))}
     </group>
