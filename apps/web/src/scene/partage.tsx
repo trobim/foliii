@@ -40,21 +40,21 @@ export const GEO = {
   /** Cube brut : seulement pour les zones d'appui invisibles. */
   cube: new BoxGeometry(1, 1, 1),
   /** Bloc aux arêtes arrondies (rayon 0,12 pour un cube de 1). */
-  bloc: new RoundedBoxGeometry(1, 1, 1, 2, 0.12),
+  bloc: new RoundedBoxGeometry(1, 1, 1, 4, 0.16),
   /** Bloc très arrondi (galet, coussin). */
-  galet: new RoundedBoxGeometry(1, 1, 1, 3, 0.3),
-  boule: new SphereGeometry(0.5, 30, 18),
+  galet: new RoundedBoxGeometry(1, 1, 1, 5, 0.3),
+  boule: new SphereGeometry(0.5, 36, 24),
   /** Petite boule pour les détails (yeux, joues, pattes) : moins de triangles. */
-  bille: new SphereGeometry(0.5, 12, 7),
-  capsule: new CapsuleGeometry(0.5, 1, 4, 14),
-  cylindre: new CylinderGeometry(0.5, 0.5, 1, 16),
-  pot: new CylinderGeometry(0.5, 0.38, 1, 16),
-  cone: new ConeGeometry(0.5, 1, 10),
+  bille: new SphereGeometry(0.5, 20, 14),
+  capsule: new CapsuleGeometry(0.5, 1, 8, 24),
+  cylindre: new CylinderGeometry(0.5, 0.5, 1, 28),
+  pot: new CylinderGeometry(0.5, 0.38, 1, 28),
+  cone: new ConeGeometry(0.5, 1, 24),
   /** Demi-anneau (sourire), à plat dans le plan xy, ouvert vers le haut. */
-  sourire: new TorusGeometry(0.5, 0.16, 6, 14, Math.PI).rotateZ(Math.PI),
-  tore: new TorusGeometry(0.5, 0.12, 6, 20).rotateX(Math.PI / 2),
+  sourire: new TorusGeometry(0.5, 0.16, 12, 24, Math.PI).rotateZ(Math.PI),
+  tore: new TorusGeometry(0.5, 0.12, 12, 36).rotateX(Math.PI / 2),
   corolle: corolle(),
-  anneau: new RingGeometry(0.62, 0.8, 32).rotateX(-Math.PI / 2),
+  anneau: new RingGeometry(0.62, 0.8, 64).rotateX(-Math.PI / 2),
   plan: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
 } satisfies Record<string, BufferGeometry>;
 
@@ -69,7 +69,7 @@ export function boite(
   h: number,
   p: number,
   rayon: number,
-  segments = 2,
+  segments = 4,
 ): RoundedBoxGeometry {
   const cle = `${l}|${h}|${p}|${rayon}|${segments}`;
   let g = boites.get(cle);

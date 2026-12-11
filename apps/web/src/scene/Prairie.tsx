@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
+import { SoftShadows } from '@react-three/drei';
+import type { DirectionalLight } from 'three';
 import type { Heros, VISAGES } from '@foliii/content';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
@@ -15,7 +17,8 @@ import { BarreSante } from './BarreSante';
 import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, CoinRepasModele, PiquouModele } from './DecorModeles';
 import { GEO, MAT_INVISIBLE } from './partage';
-import { PALETTES } from './palettes';
+import { PALETTES, type Palette } from './palettes';
+import { GestionQualite, useQualite } from './Qualite';
 import { CABANE, CACTUS, TAILLE, departs } from './plan';
 
 export interface CochonEnScene {
@@ -126,28 +129,12 @@ export function Prairie({
   };
 
   return (
-    <>
+    <GestionQualite>
       <CameraLibre recentrer={recentrer} mouvementReduit={mouvementReduit} />
       <Ciel palette={palette} />
       <RenduMaquette palette={palette} />
       <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
-      <directionalLight
-        position={[-4, 10, 6]}
-        intensity={2.0}
-        color={palette.lumiere.soleil}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-7}
-        shadow-camera-near={1}
-        shadow-camera-far={30}
-        shadow-bias={-0.0005}
-        shadow-normalBias={0.02}
-        shadow-radius={5}
-        shadow-intensity={0.6}
-      />
+      <Soleil palette={palette} />
       <Sol palette={palette} />
       <Ambiance palette={palette} immobile={mouvementReduit} />
       <ClotureModele palette={palette} />
@@ -212,6 +199,45 @@ export function Prairie({
           onPositionEcran={onPositionEcran}
         />
       ))}
+    </GestionQualite>
+  );
+}
+
+/**
+ * Soleil doux : ombres très floues (ombres douces « PCSS » : nettes au pied des objets, de plus
+ * en plus floues en s'éloignant), carte d'ombre et nombre d'échantillons selon la qualité.
+ */
+function Soleil({ palette }: { palette: Palette }) {
+  const q = useQualite();
+  const lumiere = useRef<DirectionalLight>(null);
+  useEffect(() => {
+    const l = lumiere.current;
+    if (!l) return;
+    // Nouvelle taille de carte d'ombre : l'ancienne est libérée, Three.js la recrée.
+    l.shadow.mapSize.set(q.ombre, q.ombre);
+    l.shadow.map?.dispose();
+    l.shadow.map = null;
+  }, [q.ombre]);
+  return (
+    <>
+      <SoftShadows size={q.rayonOmbre * 4} samples={q.echantillonsOmbre} focus={0.4} />
+      <directionalLight
+        ref={lumiere}
+        position={[-4, 10, 6]}
+        intensity={2.0}
+        color={palette.lumiere.soleil}
+        castShadow
+        shadow-camera-left={-7}
+        shadow-camera-right={7}
+        shadow-camera-top={7}
+        shadow-camera-bottom={-7}
+        shadow-camera-near={1}
+        shadow-camera-far={30}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.02}
+        shadow-radius={q.rayonOmbre}
+        shadow-intensity={0.6}
+      />
     </>
   );
 }

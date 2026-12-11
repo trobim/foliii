@@ -49,7 +49,7 @@ const GEO_TOUFFE = (() => {
     [0.02, 0.065, -0.09, 0.08],
     [0.03, 0.17, 0.01, 0.075],
   ].map(([x = 0, y = 0, z = 0, r = 0.1]) =>
-    new SphereGeometry(r, 12, 8).scale(1, 0.85, 1).translate(x, y, z),
+    new SphereGeometry(r, 16, 12).scale(1, 0.85, 1).translate(x, y, z),
   );
   return mergeGeometries(boules) ?? new SphereGeometry(0.12, 12, 8);
 })();
@@ -129,7 +129,7 @@ function HerbesHautes({ palette }: { palette: Palette }) {
 // Cailloux et champignons
 
 /** Chapeau de champignon : demi-boule bien ronde. */
-const GEO_CHAPEAU = new SphereGeometry(0.5, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2);
+const GEO_CHAPEAU = new SphereGeometry(0.5, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
 /** Pois blancs posés sur le chapeau (angle autour, hauteur sur la demi-boule). */
 const POIS: ReadonlyArray<readonly [number, number]> = [
   [0.3, 0.55],
@@ -240,7 +240,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
 // Papillons
 
 /** Aile : un pétale arrondi, accroché au corps par son bord (pivot en x = 0). */
-const GEO_AILE = new CircleGeometry(0.5, 16).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+const GEO_AILE = new CircleGeometry(0.5, 28).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
 
 /** Vol de chaque papillon : centre, rayons de la boucle, hauteur, vitesse, décalage. */
 const VOLS = [
