@@ -83,7 +83,7 @@ Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujour
 
 ## Définition de « terminé »
 
-- Tests ajoutés et verts, types et lint verts (`pnpm check`).
+- Tests ajoutés et verts, types et lint verts (`pnpm check`), test de fumée vert sur la PR, puis suite complète verte sur `main` après le merge.
 - Capture d'écran (téléphone et tablette) pour tout changement visible, comparée au rendu de référence pour la scène.
 - Documentation à jour.
 - Fiche de relais dans la description de la pull request (voir `.claude/agents/` et `.github/pull_request_template.md`).
@@ -94,14 +94,18 @@ Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujour
 - Messages de commit et textes du jeu en français.
 - Chaque pull request reçoit un aperçu Vercel branché sur la base **test**.
 - **Merge** : l'agent qui a ouvert la PR la merge lui-même dès que toutes les vérifications sont vertes et que les contrôleurs ont accepté (décision de Fabio, 11 décembre 2026), en merge commit et pas en squash (pratique depuis J1 : les branches empilées se mergent proprement). Il donne ensuite le lien de l'aperçu à Fabio.
-- **Mode rapide pour l'interface** (décision de Fabio, 11 décembre 2026) : un changement d'interface = un seul agent, une seule PR, un seul relecteur (relecture légère). Dès que la PR est poussée, envoyer à Fabio le lien d'aperçu Vercel pour qu'il teste sur son téléphone avant le merge. La suite Playwright complète tourne en CI, mais on ne la relance pas en local à chaque retouche : elle doit être verte avant la mise en ligne.
+- **Mode rapide pour l'interface** (décision de Fabio, 11 décembre 2026) : un changement d'interface = un seul agent, une seule PR, un seul relecteur (relecture légère). Dès que la PR est poussée, envoyer à Fabio le lien d'aperçu Vercel pour qu'il teste sur son téléphone avant le merge.
+- **Contrôles en deux temps** (décision de Fabio, 11 décembre 2026) : la grosse relecture se fait au merge sur `main`, pas sur chaque PR.
+  - **Sur la PR (rapide)** : lint, format, types, tests unitaires, territoires, build, test de fumée Playwright (`@fumee`, téléphone). Relecture légère : le relecteur regarde le diff (bugs, règles de CLAUDE.md, tests), securite si son périmètre est touché. On ne lance pas la suite Playwright complète en local.
+  - **Après le merge sur `main` (complet)** : la CI lance tous les parcours Playwright (tablette et téléphone). Le chef d'orchestre lance la relecture complète sur `main` : relecteur avec la grille `review-game` et `style-foliii`, gardien-enfants sur ce qui se voit, testeur en séance « enfant » si l'écran a changé. Une fois par série de merges suffit.
+  - **Si `main` casse** : la CI ouvre une issue « main est cassé ». L'agent qui a mergé corrige tout de suite par une PR, ou annule son merge (revert) ; rien d'autre ne se merge avant. Un point bloquant de la relecture complète suit la même règle.
 
 ## Travailler avec plusieurs agents
 
 - Une session principale joue le chef d'orchestre : elle confie chaque morceau au bon agent, puis le fait contrôler.
 - Pas d'isolation par worktree dans cet environnement : les agents constructeurs passent l'un après l'autre dans le même checkout ; les contrôleurs, en lecture seule, tournent en parallèle.
 - Pas de force-push ni de rebase d'une branche poussée : pour se mettre à jour, merger la base dans la branche.
-- Contrôles : relecteur sur chaque PR ; gardien-enfants sur ce qu'un enfant voit ou lit ; securite sur `apps/api`, `supabase/`, `.github/`, `vercel.json` et tout ajout tiers. En mode rapide pour l'interface, le relecteur seul suffit.
+- Contrôles sur la PR : relecteur (léger) sur chaque PR ; securite sur `apps/api`, `supabase/`, `.github/`, `vercel.json` et tout ajout tiers. La relecture complète (grille `review-game`, gardien-enfants, séance « enfant ») se fait après le merge sur `main` (voir Conventions).
 
 ## Pièges connus
 

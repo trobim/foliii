@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -24,7 +25,26 @@ jobs:
       - run: pnpm test
       - run: pnpm territoires
       - run: pnpm build
+  # Pull request : test de fumée seulement (téléphone), pour aller vite.
+  fumee:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    needs: verifier
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm e2e --grep @fumee --project=telephone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures-fumee, path: test-results, retention-days: 7 }
+  # Merge sur main (ou lancement manuel) : la suite complète, tablette et téléphone.
   e2e:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: verifier
     steps:
@@ -39,3 +59,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: captures, path: test-results, retention-days: 7 }
+  # Si main casse : une issue « main est cassé » pour que l'agent responsable corrige ou annule tout de suite.
+  alerte:
+    if: failure() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    needs: [verifier, e2e]
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$REPO" --title "main est cassé (${SHA:0:7})" \
+            --body "La suite complète a échoué après le merge de ${SHA}. Journal : ${RUN}. L'agent qui a mergé corrige tout de suite, ou annule son merge (revert)."
