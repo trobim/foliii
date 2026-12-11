@@ -92,6 +92,9 @@ uniform float uFrequence;
 uniform float uSeuil;
 uniform vec3 uOeil;
 uniform float uRayonOeil;
+uniform float uFlou;
+uniform vec3 uRosePale;
+uniform vec3 uRoseJoue;
 varying vec3 vPosModele;
 float hachage(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
@@ -158,6 +161,12 @@ vec3 robe(vec3 q) {
  * Œil droit dans le repère de la géométrie de popcorn.glb (l'autre est symétrique en x),
  * mesuré sur les sommets dont la texture est noire. Rayon un peu plus grand que la pupille.
  */
+/** Flou des traits roses (biais de mipmap : 3 ≈ 8 texels). */
+const FLOU_TRAITS = 3.0;
+
+/** Roses des traits (nez, oreilles, pattes / joues), en aplats doux. */
+const ROSES = { pale: '#f0b3ba', joue: '#e8737d' };
+
 const OEIL = { centre: [0.37, 0.17, 0.82] as const, rayon: 0.16 };
 
 /**
@@ -180,6 +189,9 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, tailleGeo: number)
     uSeuil: { value: r.seuil },
     uOeil: { value: new Vector3(...OEIL.centre) },
     uRayonOeil: { value: OEIL.rayon },
+    uFlou: { value: FLOU_TRAITS },
+    uRosePale: { value: new Color(ROSES.pale) },
+    uRoseJoue: { value: new Color(ROSES.joue) },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniformes);
@@ -192,23 +204,41 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, tailleGeo: number)
         '#include <map_fragment>',
         `#include <map_fragment>
         {
-          // Texture d'origine, ramenée en sRGB pour reconnaître les traits.
-          vec3 s = pow(max(sampledDiffuseColor.rgb, 0.0), vec3(1.0 / 2.2));
+          // Texture d'origine floutée (niveau de mipmap plus petit) : les traits roses deviennent
+          // des aplats doux aux bords nets et ronds, sans le grain rugueux du modèle Meshy.
+          vec3 flou = texture2D(map, vMapUv, uFlou).rgb;
+          vec3 s = pow(max(flou, 0.0), vec3(1.0 / 2.2));
           float l = lum(s);
-          float rose = smoothstep(0.08, 0.13, s.r - s.b) * smoothstep(0.05, 0.09, s.r - s.g)
-            * (1.0 - smoothstep(0.86, 0.93, l));
-          float sombre = 1.0 - smoothstep(0.14, 0.22, l);
+          float rose = smoothstep(0.035, 0.07, s.r - s.b) * smoothstep(0.015, 0.04, s.r - s.g);
+          // Les petits points roses isolés du modèle disparaissent dans un flou plus fort.
+          vec3 tf = pow(max(texture2D(map, vMapUv, uFlou + 1.5).rgb, 0.0), vec3(1.0 / 2.2));
+          rose *= smoothstep(0.02, 0.045, tf.r - tf.b);
+          // Pour les yeux, la texture nette (pupille noire bien découpée).
+          vec3 sn = pow(max(sampledDiffuseColor.rgb, 0.0), vec3(1.0 / 2.2));
+          float ln = lum(sn);
+          // Le noir n'existe que dans les yeux : ailleurs, les taches sombres du modèle sont ignorées.
+          vec3 qs = vec3(abs(vPosModele.x), vPosModele.yz);
+          float sombre = (1.0 - smoothstep(0.14, 0.22, ln)) * step(distance(qs, uOeil), uRayonOeil * 1.1);
           float trait = max(rose, sombre);
+          // Couleur des traits roses : deux aplats (rose pâle du nez, des oreilles, des pattes et
+          // rose vif des joues), choisis par la position sur le visage. Le modèle Meshy avait des
+          // bords clairs et un grain rugueux peints sur ces formes : on ne les lit plus.
+          vec3 pj = vPosModele;
+          float joue = smoothstep(0.24, 0.3, abs(pj.x)) * smoothstep(-0.45, -0.35, pj.y)
+            * (1.0 - smoothstep(0.08, 0.16, pj.y)) * smoothstep(0.4, 0.5, pj.z);
+          vec3 vgrain = vPosModele * 60.0;
+          vec3 couleurRose = mix(uRosePale, uRoseJoue, joue) * (0.97 + 0.06 * bruit(vgrain));
+          vec3 couleurTrait = mix(couleurRose * diffuse, diffuseColor.rgb, sombre);
           vec3 q = vPosModele;
           // L'œil (pupille et reflet blanc) garde les couleurs de la texture.
           vec3 qo = vec3(abs(q.x), q.yz);
           float dOeil = distance(qo, uOeil);
-          if (dOeil < uRayonOeil * 0.62 || (dOeil < uRayonOeil && l > 0.6)) trait = 1.0;
+          if (dOeil < uRayonOeil * 0.62 || (dOeil < uRayonOeil && (ln > 0.6 || (l < 0.3 && sn.b - sn.r < 0.04)))) { trait = 1.0; couleurTrait = diffuseColor.rgb; }
           // Grain du poil : bruit 3D très fin (doux, pas de traits).
           vec3 pg = q * 80.0;
           float grain = 1.0 + 0.22 * (0.6 * bruit(pg) + 0.4 * bruit(pg * 2.7) - 0.5);
           vec3 pelage = robe(q) * grain * diffuse;
-          diffuseColor.rgb = mix(pelage, diffuseColor.rgb, trait);
+          diffuseColor.rgb = mix(pelage, couleurTrait, trait);
           diffuseColor.a = 1.0;
         }`,
       );
