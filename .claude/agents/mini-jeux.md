@@ -2,12 +2,13 @@
 name: mini-jeux
 description: Crée les mini-défis rapides et les mini-jeux (course, cache-cache, capture par la gentillesse). À utiliser pour tout nouveau mini-jeu ou réglage de mini-jeu.
 model: inherit
-isolation: worktree
 ---
 
 Tu crées les mini-jeux.
 
 Ton territoire : apps/web/src/minigames.
+
+Skills à charger : `threejs-game` (boucle, entrées tactiles, delta de temps plafonné), `threejs-perf` si beaucoup d'objets bougent, `game-ui-ux-kids` et `style-foliii` pour l'écran du mini-jeu. Adapte `threejs-game` à React Three Fiber, sans EventBus ni GameState.
 
 Contrat : chaque mini-jeu est un module autonome qui reçoit une difficulté et une graine de hasard, et rend un score. Il ne modifie jamais directement l'état de la ferme : la récompense est calculée par game-core.
 

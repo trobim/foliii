@@ -12,6 +12,8 @@ deviennent de vrais modèles 3D (`.glb`) générés par Meshy à partir des imag
   car le conteneur des agents ne joint pas Meshy. Les `.glb` sont commités dans `apps/web/public/modeles/`.
 - **Jamais** les photos des vrais cochons d'Inde de la famille : seulement les rendus Gemini ou du texte.
 
+Skill `threejs-game-ui-designer` : https://github.com/majidmanzarpour/threejs-game-skills (MIT, commit def2d5b), relue (aucun script, aucun accès réseau).
+
 Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs-game`, `threejs-perf`, `review-game`, `game-architecture` viennent de game-creator (https://github.com/opusgamelabs/game-creator, MIT, commit 53676bd), relus avant import. `style-foliii` est notre skill de style maison.
 
 ## Règles de sécurité (relecture du 11 décembre 2026)
@@ -21,3 +23,7 @@ Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs
 - Images sources : uniquement dans `tools/meshy/images/` (le script refuse tout autre chemin).
 - Correctif local : `meshy-generate.mjs` importait `fileURLToPath` depuis `node:path` (bug amont), corrigé en `node:url`.
 - Les scripts tiers sont exclus de lint/prettier : toute modification locale passe par une relecture sécurité. `@gltf-transform/cli` est figé en 4.5.1.
+
+## Cochon d'Inde : lissage
+
+`popcorn.glb` (le seul modèle de cochon, recoloré par robe dans `apps/web/src/scene/Modele.tsx`) passe par `lisser.mjs` : lissage de Taubin (30 passes) puis allègement à 40 k triangles conscient des coutures, pour des joues, un nez et une bouche sans pointes. Il lit aussi les traits roses par sommet dans la texture (`echantillon.py`, Python avec Pillow et NumPy), les lisse sur le maillage et les range dans l'attribut `_TRAIT` : le shader dessine ces formes en aplats aux bords ronds. Le pelage est entièrement dessiné par le shader (robes de `scene/variation.ts`) : la texture ne sert plus qu'aux yeux et aux roses.

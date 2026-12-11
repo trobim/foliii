@@ -4,6 +4,7 @@ import {
   Color,
   ExtrudeGeometry,
   LatheGeometry,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Object3D,
   Shape,
@@ -30,8 +31,11 @@ import {
 type V3 = readonly [number, number, number];
 
 const EPAISSEUR_TUILE = 0.3;
-/** Dalle d'herbe aux bords arrondis, un peu plus petite que la case : les joints se voient. */
-const GEO_TUILE = boite(0.975, EPAISSEUR_TUILE, 0.975, 0.05, 1);
+/**
+ * Dalle d'herbe en coussin de feutre : bords bien arrondis, un peu plus petite que la case, les
+ * joints se creusent comme une couette piquée.
+ */
+const GEO_TUILE = boite(0.96, EPAISSEUR_TUILE, 0.96, 0.13, 3);
 /** Pierre plate du chemin (dalle de jardin), mise à l'échelle et tournée pour chaque pierre. */
 const GEO_PIERRE = boite(1, 0.1, 1, 0.05, 3);
 /** Deux grosses pierres par case de chemin, posées un peu en désordre (toujours le même). */
@@ -43,15 +47,32 @@ const PIERRES = CHEMIN.flatMap(([i, j], k) =>
     return { x, z, l: 0.5 + h * 0.14, p: 0.34 + h * 0.08, a: (h - 0.5) * 0.7, k: (k + n) % 2 };
   }),
 );
-/** Matériau neutre des dalles (créé au premier affichage : il a besoin d'un canvas) : la couleur de chaque dalle vient de la palette (instanceColor). */
-let materiauTuiles: MeshStandardMaterial | null = null;
-function materiauDesTuiles(): MeshStandardMaterial {
-  materiauTuiles ??= new MeshStandardMaterial({
+/**
+ * Matériau des dalles (créé au premier affichage : il a besoin d'un canvas) : feutre d'herbe
+ * avec un velours clair (sheen) qui accroche la lumière sur les bords arrondis, comme le duvet
+ * des cochons d'Inde. La couleur de chaque dalle vient de la palette (instanceColor).
+ */
+let materiauTuiles: MeshPhysicalMaterial | null = null;
+function materiauDesTuiles(velours: string): MeshPhysicalMaterial {
+  materiauTuiles ??= new MeshPhysicalMaterial({
+    roughness: 0.95,
+    metalness: 0,
+    sheen: 1,
+    sheenColor: velours,
+    sheenRoughness: 0.55,
+    bumpMap: textureFibres(),
+    bumpScale: 1.2,
+  });
+  return materiauTuiles;
+}
+let materiauPierres: MeshStandardMaterial | null = null;
+function materiauDesPierres(): MeshStandardMaterial {
+  materiauPierres ??= new MeshStandardMaterial({
     roughness: 0.92,
     bumpMap: textureFibres(),
     bumpScale: 0.8,
   });
-  return materiauTuiles;
+  return materiauPierres;
 }
 
 /**
@@ -104,13 +125,13 @@ export function Sol({ palette }: { palette: Palette }) {
     <group>
       <instancedMesh
         ref={ref}
-        args={[GEO_TUILE, materiauDesTuiles(), TAILLE * TAILLE]}
+        args={[GEO_TUILE, materiauDesTuiles(s.velours), TAILLE * TAILLE]}
         receiveShadow
       />
       {/* Pierres plates du chemin : un seul appel de dessin */}
       <instancedMesh
         ref={refPierres}
-        args={[GEO_PIERRE, materiauDesTuiles(), PIERRES.length]}
+        args={[GEO_PIERRE, materiauDesPierres(), PIERRES.length]}
         receiveShadow
       />
       {/* Couche d'herbe sous les dalles (couleur des joints), puis la tranche de terre */}
@@ -132,15 +153,14 @@ export function Sol({ palette }: { palette: Palette }) {
       />
       {FLEURS.map(([x, z], k) => (
         <group key={k} position={[x, 0, z]} rotation={[0, k * 1.3, 0]}>
-          {/* Touffe d'herbe en trois brins ronds */}
+          {/* Petit coussin de mousse en trois boules douces (pas de pointes) */}
           {[-1, 0, 1].map((b) => (
             <Bloc
               key={b}
-              g="cone"
+              g="bille"
               c={palette.deco.touffe}
-              p={[0.13 + b * 0.06, 0.09, 0.06 - b * 0.03]}
-              s={[0.08, 0.2 - Math.abs(b) * 0.05, 0.08]}
-              r={[0, 0, b * -0.35]}
+              p={[0.15 + b * 0.07, 0.05, 0.06 - b * 0.04]}
+              s={[0.13, 0.11 - Math.abs(b) * 0.02, 0.13]}
             />
           ))}
           {/* Fleur : couronne de pétales et cœur jaune */}
