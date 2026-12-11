@@ -1,2 +1,2 @@
-export * from './cochon';
+export * from './ferme';
 export * from './hasard';
