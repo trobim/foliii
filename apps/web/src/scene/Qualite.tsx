@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
+import { PerformanceMonitor, Stats } from '@react-three/drei';
 import {
   QUALITES,
   baisser,
@@ -44,6 +44,7 @@ function niveauImpose(): NiveauQualite | null {
 export function GestionQualite({ children }: { children: ReactNode }) {
   const appareil = useMemo(() => lireAppareil(), []);
   const impose = useMemo(() => niveauImpose(), []);
+  const montrerFps = useMemo(() => new URLSearchParams(location.search).has('fps'), []);
   const plafond = plafondQualite(appareil);
   const [niveau, setNiveau] = useState<NiveauQualite>(() => impose ?? qualiteDeDepart(appareil));
   const reglages = QUALITES[niveau];
@@ -72,6 +73,8 @@ export function GestionQualite({ children }: { children: ReactNode }) {
         if (!impose) setNiveau('basse');
       }}
     >
+      {/* `?fps` dans l'adresse : compteur d'images par seconde (mesures sur téléphone). */}
+      {montrerFps && <Stats />}
       <ContexteQualite.Provider value={reglages}>{children}</ContexteQualite.Provider>
     </PerformanceMonitor>
   );
