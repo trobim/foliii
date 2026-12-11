@@ -1,6 +1,6 @@
 # Guinea Pig Foliii : game design
 
-_Version 2, 8 décembre 2026. Idées de Fabio et de son fils, mises en forme pour la suite._
+_Version 3, 11 décembre 2026 (jalon J2 : naissances et carnet). Idées de Fabio et de son fils, mises en forme pour la suite._
 
 > **Titre du jeu : « Guinea Pig Foliii »** (choisi par le fils de Fabio).
 
@@ -24,6 +24,8 @@ Ses réponses font référence : elles remplacent les noms provisoires du reste 
 | 10  | La mascotte / le guide             | Un **cactus kawaii**                                                                                                                                                   |
 | 11  | Seul ou avec des amis              | **Avec des amis**                                                                                                                                                      |
 | 12  | Le nom du jeu                      | **« Guinea Pig Foliii »**                                                                                                                                              |
+
+> **Décision de Fabio (11 décembre 2026)** : le duo de départ devient **Popcorn (mâle) et Chocolat (femelle)**. Mimou et Poupi restent les héros du Volcan et de la Neige : on les trouvera plus tard dans leurs mondes (silhouettes dans le carnet en attendant). Les réponses ci-dessus ne changent pas, seul l'ordre d'apparition change.
 
 ---
 
@@ -70,7 +72,8 @@ En parallèle, chaque naissance a une chance de donner un **cochon d'Inde rare**
 
 ## 3. Le début de partie
 
-- Le joueur reçoit une **petite cabane de jardin** et **2 cochons d'Inde : Mimou et Poupi**. Ils ont l'air ordinaires au début ; on découvre plus tard qu'ils sont les **héros** du Volcan (Mimou, feu) et de la Neige (Poupi, glace).
+- Le joueur reçoit une **petite cabane de jardin** et **2 cochons d'Inde : Popcorn (mâle) et Chocolat (femelle)** (décision de Fabio, 11 décembre 2026). Ce sont des héros légendaires (Espace et Jungle) ; pour les naissances, Popcorn compte comme un Américain et Chocolat comme une Abyssine.
+- **Mimou** (Volcan, feu) et **Poupi** (Neige, glace) sont à retrouver plus tard dans leurs mondes.
 - Un petit tutoriel guidé : nourrir, nettoyer, lancer une première reproduction, vendre un premier bébé.
 - Objectif du premier niveau : avoir 5 cochons d'Inde et faire sa première vente.
 
@@ -99,21 +102,21 @@ En parallèle, chaque naissance a une chance de donner un **cochon d'Inde rare**
 | **Nom**           | L'enfant peut nommer ses cochons d'Inde préférés                                                     |
 | **Traits (idée)** | Petit bonus : « gourmand », « câlin », « rapide »…                                                   |
 
-### 4.2 Raretés (exemple de départ, à équilibrer)
+### 4.2 Raretés (réglage J2)
 
-| Rareté                                | Couleur du cadre | Chance de base à la naissance |
-| ------------------------------------- | ---------------- | ----------------------------- |
-| Commun                                | Gris             | 70 %                          |
-| Peu commun                            | Vert             | 20 %                          |
-| Rare                                  | Bleu             | 8 %                           |
-| Épique                                | Violet           | 1,8 %                         |
-| Légendaire (Popcorn, Chocolat, Doré…) | Or               | 0,2 %                         |
+| Rareté                                | Couleur du cadre      | Chance de base à la naissance |
+| ------------------------------------- | --------------------- | ----------------------------- |
+| Commun                                | Gris doux `#b9ae9f`   | 73 %                          |
+| Peu commun                            | Vert herbe `#8ab933`  | 20 %                          |
+| Rare                                  | Bleu ciel `#7fb6f5`   | 5 %                           |
+| Épique                                | Violet doux `#b48ad8` | 1,8 %                         |
+| Légendaire (Popcorn, Chocolat, Doré…) | Or doux `#e8b84a`     | 0,2 %                         |
 
-Les chances **augmentent** avec : la satisfaction des parents, la rareté des parents, les améliorations de la ferme et certains objets.
+Le rare passe de 8 % à 5 % : à 8 %, le simulateur donnait un Skinny dans 63 % des parties J2, trop facile pour un « rare ». Les chances **augmentent** avec la satisfaction des parents et le mini-défi (J2), plus tard avec la rareté des parents, les améliorations de la ferme et certains objets. Fonctionnement exact : section 6.5.
 
 ### 4.3 Les cochons d'Inde de base : de vraies races (idée de Fabio)
 
-Les types **communs et peu communs** sont basés sur des **races réelles**, avec leur vrai nom et leur vrai look (en low-poly). Ça rend le jeu un peu éducatif : l'enfant apprend les vraies races.
+Les types **communs et peu communs** sont basés sur des **races réelles**, avec leur vrai nom et leur vrai look (en « jouet en feutrine »). Ça rend le jeu un peu éducatif : l'enfant apprend les vraies races.
 
 | Race réelle                | Particularité                                 | Rareté proposée |
 | -------------------------- | --------------------------------------------- | --------------- |
@@ -127,6 +130,8 @@ Les types **communs et peu communs** sont basés sur des **races réelles**, ave
 | **Sheltie / Silkie**       | Longs poils lisses vers l'arrière             | Peu commun      |
 | **Coronet**                | Longs poils + couronne                        | Peu commun      |
 | **Skinny**                 | Presque sans poils                            | Rare            |
+
+En J2, 7 de ces races sont dans le jeu (section 6.5) ; Texel et Coronet viendront avec de nouvelles recettes.
 
 Les **couleurs** peuvent aussi suivre la réalité (agouti, crème, roux, noir, bicolore, tricolore, himalayen…), ce qui multiplie les variantes à collectionner.
 
@@ -166,7 +171,7 @@ Un cochon d'Inde heureux se reproduit **plus souvent** et donne **plus de chance
 Les chiffres exacts vivent dans `packages/content` (`SOINS`, `NOURRITURES`, `CHAMPIGNONS`). En résumé :
 
 - **4 besoins** sur 100 : satiété, hydratation (eau), bonheur, et la propreté de la cabane (commune aux deux cochons d'Inde).
-- **Le temps qui passe** : la satiété perd 15 points par heure, l'eau 12, la propreté 10, le bonheur 3 (10 si un besoin est sous 30). Le temps hors-jeu compte au plus **8 heures**, et il ne fait jamais descendre une valeur sous **40** : en revenant le lendemain, Mimou et Poupi ont un petit creux (😐), mais **le temps seul ne les rend jamais tristes**, ni malades, ni ne les envoie au Pérou.
+- **Le temps qui passe** : la satiété perd 15 points par heure, l'eau 12, la propreté 10, le bonheur 3 (10 si un besoin est sous 30). Le temps hors-jeu compte au plus **8 heures**, et il ne fait jamais descendre une valeur sous **40** : en revenant le lendemain, les cochons d'Inde ont un petit creux (😐), mais **le temps seul ne les rend jamais tristes**, ni malades, ni ne les envoie au Pérou.
 - **Nourrir** : foin (le préféré), légumes, granulés, et les **champignons exotiques** (+40 de bonheur), en stock limité à 3, un champignon repousse toutes les 2 heures. Un cochon d'Inde rassasié (95 et plus) refuse gentiment.
 - **Eau** : +40. **Câlin** : +8 de bonheur, un toutes les 15 secondes par cochon d'Inde (entre-temps, il est content mais ça ne compte pas). **Nettoyer** : la cabane redevient propre (refusé si elle l'est déjà, 95 et plus), +5 de bonheur pour tous.
 - **Satisfaction** = 30 % satiété + 25 % eau + 30 % bonheur + 15 % propreté. Visage 😊 à partir de 65, 😐 à partir de 40, sinon 😟.
@@ -228,6 +233,105 @@ Pour lancer une reproduction (ou d'autres actions), le joueur fait un **petit d�
 - Retrouver le cochon d'Inde caché sous les copeaux
 
 Bien réussir le défi = petit bonus (bébé en plus, chance de rareté un peu plus haute). Raté = on peut réessayer, jamais de punition dure (jeu pour enfant).
+
+---
+
+### 6.5 Réglages du jalon J2 : naissances et carnet
+
+**La règle pour un enfant :** « Un mâle et une femelle, adultes et contents, vont au nid douillet : 3 minutes plus tard, des bébés naissent. Parfois, c'est une race nouvelle, et ton carnet gagne une page. »
+
+Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `TYPES`, `RECETTES`, `MINI_DEFIS`, `SEXES`, `NOMS_BEBES`, `REGLES_NOM`, `DUO_DEPART`, textes dans `TEXTES.reproduction`, `TEXTES.carnet`, `TEXTES.miniDefis` et `TEXTES.interface`.
+
+**Les temps** (temps réel, le jeu ouvert ou fermé) :
+
+| Réglage                 | Valeur | Pourquoi                                                                 |
+| ----------------------- | ------ | ------------------------------------------------------------------------ |
+| Gestation (au nid)      | 3 min  | Une naissance dès les premières minutes de la séance                     |
+| Bébé → adulte           | 20 min | La 2e génération peut avoir des bébés pendant une séance d'une heure     |
+| Pause des parents après | 12 min | Une naissance toutes les ~15 min : la cabane ne se remplit pas d'un coup |
+| Place dans la cabane    | 8      | J3 l'agrandira                                                           |
+| Nid                     | 1      | Une naissance à la fois                                                  |
+| Taille d'un nouveau-né  | 0,55   | Il grandit jusqu'à 1 en 20 min                                           |
+
+**Les conditions** pour l'action « Bébés » (sinon Piquou explique gentiment, `TEXTES.reproduction.refus…`) : les deux sont adultes, de sexes opposés, au moins « contents » (satisfaction ≥ 65, le seuil du visage 😊), aucun des deux en pause, le nid est libre et la cabane a au moins une place.
+
+**La portée** : 1 bébé (55 %), 2 (35 %), 3 (10 %). Mini-défi réussi : 50 % de chances d'un bébé de plus (3 au plus). La portée est coupée pour ne jamais dépasser la place de la cabane. Chaque bébé est mâle ou femelle à 50 %, sa robe (parmi celles de son type) vient de sa graine.
+
+**Le type de chaque bébé**, tiré dans cet ordre :
+
+1. **Surprise** : chances rare 5 %, épique 1,8 %, légendaire 0,2 %, multipliées par 1,25 si les deux parents sont « très contents » (≥ 85) et par 1,5 si le mini-défi est réussi (total plafonné à 25 %). La surprise donne un type obtenable de cette rareté (rare = Skinny, légendaire = Doré). Épique n'a aucun type obtenable en J2 : la surprise n'a pas lieu (`repliRarete: false`), on passe à l'étape 2.
+2. **Recette** : si le couple a une recette (dans un sens ou dans l'autre), le bébé est du type de la recette avec sa chance.
+3. **Héritage** : 15 % d'un autre type commun que ceux des parents, sinon la race d'un des deux parents (50/50). Popcorn compte comme Américain, Chocolat comme Abyssin : leurs bébés ne sont jamais des Popcorn ni des Chocolat.
+
+**Hors-jeu** : la naissance en cours se termine et les bébés grandissent ; au plus une naissance par nid pendant l'absence, jamais plus que la place de la cabane. Les soins gardent leurs règles J1 (plafond 8 h, plancher 40).
+
+**Le nom** : 2 à 12 lettres (accents compris), sans chiffre, espace ni signe. Les noms des héros et de Piquou sont refusés gentiment. Le bouton dé tire dans `NOMS_BEBES` (42 noms originaux) ; un bébé reçoit un nom du dé à sa naissance.
+
+#### Les pages du carnet (17)
+
+| Type      | Rareté     | Monde   | Comment l'obtenir en J2                  | Nourriture préférée   | Poil (duvet 0-1)          |
+| --------- | ---------- | ------- | ---------------------------------------- | --------------------- | ------------------------- |
+| Américain | Commun     | Prairie | Héritage (bébés de Popcorn)              | Foin                  | Court et lisse (0,2)      |
+| Abyssin   | Commun     | Prairie | Héritage (bébés de Chocolat)             | Légumes               | Rosettes rondes (0,4)     |
+| Couronné  | Commun     | Prairie | Recette Américain × Abyssin, ou héritage | Granulés              | Court + couronne (0,2)    |
+| Teddy     | Commun     | Prairie | « Autre type commun » (15 %)             | Foin                  | Court frisé (0,3)         |
+| Rex       | Peu commun | Prairie | Recette Teddy × Abyssin                  | Granulés              | Court très frisé (0,3)    |
+| Péruvien  | Peu commun | Prairie | Recette Couronné × Abyssin               | Légumes               | Très long, frange (1)     |
+| Sheltie   | Peu commun | Prairie | Recette Couronné × Américain             | Foin                  | Long vers l'arrière (0,8) |
+| Skinny    | Rare       | Prairie | Surprise                                 | Légumes               | Presque nu (0,02)         |
+| Doré      | Légendaire | Prairie | Surprise (toute petite chance)           | Champignons exotiques | Court, doré (0,3)         |
+| Popcorn   | Légendaire | Espace  | Au départ (page dorée)                   | Foin                  | Court (0,2)               |
+| Chocolat  | Légendaire | Jungle  | Au départ (page dorée)                   | Légumes               | Rosettes (0,4)            |
+| Mimou     | Légendaire | Volcan  | Plus tard (silhouette)                   | Granulés              | Court (0,2)               |
+| Poupi     | Légendaire | Neige   | Plus tard (silhouette)                   | Foin                  | Court (0,3)               |
+| Givre     | Épique     | Neige   | Plus tard (silhouette)                   | Légumes               | 0,4                       |
+| Braise    | Épique     | Volcan  | Plus tard (silhouette)                   | Granulés              | 0,3                       |
+| Comète    | Épique     | Espace  | Plus tard (silhouette)                   | Champignons exotiques | 0,3                       |
+| Liane     | Épique     | Jungle  | Plus tard (silhouette)                   | Légumes               | 0,5                       |
+
+Chaque type a aussi ses robes possibles (unicolore, bicolore, tricolore, agouti, masque, ceinture, rouan), ses teintes et une **description visuelle courte** pour le rendu Gemini puis Meshy (`TYPES[].visuel`). Pas d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces. Complétion du carnet = pages obtenues / 17, arrondi à l'entier inférieur (11 % au départ avec Popcorn et Chocolat).
+
+#### Les recettes (4)
+
+| Parent A  | Parent B  | Résultat | Chance par bébé | Quand                                                   |
+| --------- | --------- | -------- | --------------- | ------------------------------------------------------- |
+| Américain | Abyssin   | Couronné | 30 %            | Dès la 1re portée (Popcorn × Chocolat)                  |
+| Couronné  | Américain | Sheltie  | 40 %            | Un bébé Couronné adulte avec Popcorn ou un Américain    |
+| Couronné  | Abyssin   | Péruvien | 40 %            | Un bébé Couronné adulte avec Chocolat ou un Abyssin     |
+| Teddy     | Abyssin   | Rex      | 40 %            | Plus long : il faut d'abord un Teddy (surtout après J2) |
+
+Dans le carnet, les recettes non découvertes s'affichent « ??? + ??? ». Une recette est découverte la première fois qu'elle donne son bébé.
+
+#### Les mini-défis (avant chaque naissance, un des deux au hasard)
+
+- **Biberon** : on appuie pour remplir, on lâche au trait. 8 s, trait à 70 % du biberon, ± 8 %, remplissage 35 % par seconde (le trait est atteint en 2 s).
+- **Tri des légumes** : 8 légumes (4 carottes à gauche, 4 salades à droite), 15 s, 2 erreurs permises.
+- Réussi : chances surprise × 1,5 et 50 % de chances d'un bébé de plus. Raté : pas de bonus, la naissance a lieu quand même (jamais de punition).
+
+#### Ce que dit le simulateur
+
+`node tools/simulateur/naissances.ts [parties] [minutes] [places]` (5 000 parties de 60 min, enfant qui relance en 1 min, mini-défi réussi 70 % du temps, parents très contents une fois sur deux) :
+
+- **1re naissance : 3 min.** Naissances suivantes vers 18 et 33 min ; premiers bébés adultes vers 23 min.
+- **Cabane pleine vers 33 min** (98 % des parties en moins d'une heure), après ~3,5 naissances et 6 bébés.
+- Bébés : 85 % communs, 6 % peu communs, 8,7 % rares, 0,4 % légendaires.
+- Chance d'obtenir chaque type dans l'heure : Couronné 87 %, Américain et Abyssin 78 %, Skinny 39 %, Teddy 25 %, Sheltie et Péruvien 14 %, Rex 2 %, Doré 2 %. Carnet médian à la fin : 5 pages sur 17 (29 %).
+- Avec une cabane sans limite (30 places, 3 h) : Sheltie et Péruvien 87 % (médiane 56 min), Teddy 71 %, Rex 36 %, Doré 8,5 %.
+
+**Point d'attention** : avec 8 places et rien pour libérer de la place en J2, les naissances s'arrêtent vers 33 min, avant que la 2e génération ait vraiment joué. Il faut une soupape au plus tôt (J3 : vente aux villageois, agrandissement de la cabane, ou départ en vacances au Pérou), sinon la séance suivante n'offre plus de naissance.
+
+#### Critères d'acceptation (pour gameplay, interface, artiste-3d)
+
+- Une nouvelle ferme contient Popcorn (mâle, race d'héritage Américain) et Chocolat (femelle, Abyssin), adultes ; le carnet contient leurs deux pages dorées (11 %).
+- Une ancienne sauvegarde v1 devient v2 : Mimou → Popcorn, Poupi → Chocolat, besoins gardés, adultes, carnet initial Popcorn + Chocolat.
+- L'action « Bébés » n'apparaît que si un partenaire possible existe ; chaque refus affiche le texte de `TEXTES.reproduction` qui correspond à la raison.
+- Avec la même graine et la même heure, une naissance donne toujours les mêmes bébés (type, sexe, robe, nom) ; les chances suivent l'ordre surprise → recette → héritage ci-dessus.
+- Jamais plus de 8 cochons d'Inde, jamais un bébé Popcorn, Chocolat, Mimou, Poupi ou d'un monde en J2.
+- Un toucher sur le nid affiche « Naissance dans {n} min » (arrondi au-dessus) ou « moins d'une minute ».
+- Un bébé mesure 0,55 à la naissance et 1 à 20 min ; il devient adulte à 20 min, Piquou l'annonce.
+- Un nom accepté fait 2 à 12 lettres, sans chiffre ni espace, pas un nom de héros ni Piquou ; le dé propose un nom de `NOMS_BEBES`.
+- Le carnet affiche 17 pages, silhouettes « ??? » pour les types jamais obtenus, cadre à la couleur de la rareté, monde, nourriture préférée, nombre obtenu, pourcentage, et les 4 recettes (« ??? + ??? » tant qu'elles ne sont pas découvertes).
+- Mini-défi raté : la naissance a lieu, sans bonus.
 
 ---
 
@@ -339,7 +443,7 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
 
 ### 11.2 La carte du monde (idée de Fabio)
 
-- On voyage entre les mondes sur une **grande carte illustrée** (vue de dessus, même style low-poly à blocs), avec des **chemins** qui relient des **étapes**.
+- On voyage entre les mondes sur une **grande carte illustrée** (vue de dessus, même style « jouet en feutrine »), avec des **chemins** qui relient des **étapes**.
 - Chaque monde est une région de la carte (prairie, neige, volcan, espace, jungle) et contient plusieurs étapes : **sa ferme**, des **lieux de quête**, des **zones de capture**, un **village**, des **mini-jeux**.
 - Notre petit personnage (ou une roulotte tirée par des cochons d'Inde ?) **avance d'étape en étape** sur le chemin.
 - Les chemins vers un nouveau monde sont **bloqués** au début et s'ouvrent quand on termine une quête clé ou qu'on atteint un niveau (pont à réparer, tunnel à creuser, bateau à construire).
@@ -401,33 +505,24 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
 - **Toujours gentil**, jamais de punition dure ni de moquerie du joueur ; un refus est une blague douce (« Ton balai peut souffler »).
 - **Vivant et un peu drôle** : bruitages (« Crunch crunch », « Glou glou »), images (« des bonds de kangourou »).
 - **Court** : 70 caractères au plus par phrase de Piquou ou réaction, 30 au plus par libellé d'écran (vérifié par les tests de `packages/content`).
-- **Français correct**, tutoiement, pas d'adjectif accordé après le nom d'un cochon d'Inde (Mimou et Poupi n'ont pas forcément le même genre).
+- **Français correct**, tutoiement, pas d'adjectif accordé après le nom d'un cochon d'Inde (Popcorn est un mâle, Chocolat une femelle, les bébés sont des deux sexes).
 - Tous les textes vivent dans `TEXTES` (`packages/content`) ; les libellés d'écran dans `TEXTES.interface`.
 
 ---
 
 ## 13. Direction artistique
 
-**Référence :** photo d'un jeu mobile d'arène (fournie par Fabio).
+**La référence est la skill `style-foliii`** (`.claude/skills/style-foliii/SKILL.md`). Elle remplace l'ancienne direction « low-poly à facettes, isométrique » de ce document. En bref :
 
-Ce qu'on garde de la référence :
-
-- **Vue isométrique / du dessus**, légèrement inclinée
-- **Low-poly** (« polymorphique ») : formes simples, facettes visibles
-- **Tuiles en gros blocs** au sol, style cubique façon jeu de blocs
-- **Couleurs vives et saturées**, ombres douces, look « jeu mobile » joyeux
-- Interface lisible : gros chiffres, badges de niveau, jauges colorées
-
-Appliqué à notre jeu :
-
-- Cochons d'Inde **ronds et mignons**, en low-poly, avec de grands yeux
-- Sol de la ferme en **tuiles d'herbe, de terre, de paille**
-- Chaque monde a sa palette (vert prairie, bleu glace, rouge volcan…)
-- Interface pensée **tactile** (téléphone / tablette), jouable aussi sur ordinateur
+- Look **« jouet en feutrine »** : tout est rond, dodu, mat, sans arête vive ni facette visible ; cochons d'Inde en « pain » très rond, grands yeux brillants, joues roses.
+- **Vue plongeante en 3D ronde** (caméra perspective à focale étroite, 35-45°), ferme sur une île carrée aux dalles d'herbe arrondies.
+- Couleurs douces et vives (palette de la skill), lumière chaude, ombres douces.
+- L'interface prolonge le même look (boutons « jouet », cartes crème arrondies) ; tactile d'abord, jouable au PC.
+- Modèles 3D : rendu Gemini validé par Fabio, puis modèle Meshy (CLAUDE.md, « Chaîne 3D »). Les descriptions visuelles des types (`TYPES[].visuel.description` dans `packages/content`) servent de consignes à ces rendus.
 
 ### 13.1 Portraits haute fidélité (idée de Fabio)
 
-- Dans le jeu, les cochons d'Inde restent en **low-poly**.
+- Dans le jeu, les cochons d'Inde restent en **« jouet en feutrine »** (modèles Meshy).
 - Quand on ouvre la **fiche profil** d'un cochon d'Inde (ou sa page dans le carnet), on voit un **portrait plus classe** : rendu 3D détaillé, pelage, lumière soignée.
 - Ces portraits seraient **générés par IA**, via un connecteur **Gemini** (génération d'images).
 - Pistes de fonctionnement :
@@ -444,7 +539,7 @@ Appliqué à notre jeu :
 - **Hébergement :** conteneurs **Docker** sur le **Synology** de Fabio.
 - **Adresse :** un sous-domaine de **fabioqueiroz.com** (ex. `cobayes.fabioqueiroz.com`), avec certificat HTTPS.
 - **Architecture envisagée :**
-  - _Frontend_ : le jeu (moteur 3D web léger pour l'isométrique low-poly, ex. Three.js / Babylon.js, ou un moteur 2D isométrique)
+  - _Frontend_ : le jeu (Three.js via React Three Fiber, voir `docs/architecture.md`)
   - _Backend_ : API pour les comptes, la sauvegarde, le leaderboard
   - _Base de données_ : comptes, cochons d'Inde, carnet, scores, feedbacks des joueurs
   - _Reverse proxy_ du Synology pour le sous-domaine
@@ -474,7 +569,7 @@ Appliqué à notre jeu :
 
 Pour avoir vite quelque chose de jouable avec l'enfant :
 
-- La Prairie avec Mimou et Poupi, 6 à 8 vraies races (avec quelques couleurs), le cactus kawaii comme guide
+- La Prairie avec Popcorn et Chocolat, 6 à 8 vraies races (avec quelques couleurs), le cactus kawaii comme guide
 - Foin, salade/légumes, granulés et champignons exotiques
 - 1 premier monde à débloquer (Neige ou Volcan), avec son héros
 - Cabane + 2 cochons d'Inde, nourrir, satisfaction, reproduction

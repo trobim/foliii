@@ -5,11 +5,15 @@
 
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 
+export type SexeId = 'male' | 'femelle';
+
 export interface Heros {
   id: string;
   nom: string;
   monde: MondeId;
   pouvoir: string;
+  /** Popcorn mâle et Chocolat femelle (décision de Fabio, contrat J2). */
+  sexe: SexeId;
   /** Couleurs du pelage pour le modèle low-poly (hexadécimal). */
   couleurs: { pelage: string; taches: string };
 }
@@ -17,6 +21,7 @@ export interface Heros {
 export const HEROS: readonly Heros[] = [
   {
     id: 'mimou',
+    sexe: 'femelle',
     nom: 'Mimou',
     monde: 'volcan',
     pouvoir: 'feu',
@@ -24,6 +29,7 @@ export const HEROS: readonly Heros[] = [
   },
   {
     id: 'poupi',
+    sexe: 'male',
     nom: 'Poupi',
     monde: 'neige',
     pouvoir: 'glace',
@@ -31,6 +37,7 @@ export const HEROS: readonly Heros[] = [
   },
   {
     id: 'popcorn',
+    sexe: 'male',
     nom: 'Popcorn',
     monde: 'espace',
     pouvoir: 'vol',
@@ -40,6 +47,7 @@ export const HEROS: readonly Heros[] = [
   },
   {
     id: 'chocolat',
+    sexe: 'femelle',
     nom: 'Chocolat',
     monde: 'jungle',
     pouvoir: 'nature',
@@ -125,7 +133,8 @@ export const VISAGES = { content: '😊', bof: '😐', triste: '😟' } as const
 /**
  * Tous les textes du jeu. Public : 10-13 ans (décision de Fabio, 11 décembre 2026).
  * Ton : gentil, vivant, un peu d'humour, phrases courtes (70 caractères au plus).
- * Jamais d'adjectif accordé après {nom} (Mimou et Poupi n'ont pas forcément le même genre).
+ * Jamais d'adjectif accordé après {nom} : Popcorn est un mâle, Chocolat une femelle, et les
+ * bébés sont des deux sexes.
  * Certains morceaux sont vérifiés par les tests e2e (« Bonjour ! Je suis Piquou le cactus »,
  * « petit creux », « ronronner », « plus faim », « déjà toute propre », « Re-bonjour »...) et par
  * game-core (texte de `boit`) : les changer demande de changer ces tests.
@@ -134,8 +143,8 @@ export const TEXTES = {
   /** Piquou, le cactus kawaii mascotte (nom validé par Fabio). */
   nomCactus: 'Piquou',
   cactus: {
-    bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵. Voici Mimou et Poupi !',
-    retour: 'Re-bonjour ! Mimou et Poupi t’attendaient en guettant la porte 🌵',
+    bienvenue: 'Bonjour ! Je suis Piquou le cactus 🌵. Voici Popcorn et Chocolat !',
+    retour: 'Re-bonjour ! Popcorn et Chocolat t’attendaient près de la porte 🌵',
     faim: '{nom} a un petit creux. Le foin est servi à volonté 🌾',
     soif: '{nom} a soif. Le bar à eau est ouvert ! 💧',
     sale: 'Ça commence à sentir le vieux foin ici… Un coup de balai ? 🧹',
@@ -164,7 +173,7 @@ export const TEXTES = {
   interface: {
     titre: 'Guinea Pig Foliii',
     /** Nom accessible du canvas 3D. */
-    scene: 'La prairie de Mimou et Poupi',
+    scene: 'Prairie de Popcorn et Chocolat',
     /** Nom accessible de la bulle de Piquou (role="status"). */
     cactus: 'Le cactus',
     /** Bouton rond (avatar) qui rouvre la bulle de Piquou. */
@@ -202,7 +211,45 @@ export const TEXTES = {
       bonheur: 'Bonheur',
       cabane: 'Cabane',
     },
+    /* --- J2 : naissances et carnet --- */
+    /** Action du menu en cercle (cœur) pour lancer une naissance. */
+    bebes: 'Bébés',
+    /** Entrée du « + » et titre de l'écran du carnet. */
+    carnet: 'Carnet',
+    /** Section du carnet. */
+    recettes: 'Recettes',
+    /** Nom d'une page encore jamais obtenue (silhouette). */
+    inconnu: '???',
+    /** Recette pas encore découverte. */
+    recetteInconnue: '??? + ???',
+    /** Modèle d'une recette découverte, ex. « Américain + Abyssin ». */
+    recette: '{a} + {b}',
+    completion: '{n} % du carnet',
+    /** Nombre d'exemplaires obtenus d'un type. */
+    obtenus: 'Obtenus : {n}',
+    rarete: 'Rareté',
+    monde: 'Monde',
+    nourriturePreferee: 'Nourriture préférée',
+    donnerNom: 'Donner un nom',
+    nomHasard: 'Nom au hasard',
+    /** Champ de saisie du nom (nom accessible). */
+    champNom: 'Nom du bébé',
+    valider: 'Valider',
+    /** Fiche d'un cochon d'Inde (nom accessible). */
+    fiche: 'Fiche de {nom}',
+    bebe: 'Bébé',
+    adulte: 'Adulte',
+    /** Nom accessible du nid douillet dans la scène. */
+    nid: 'Le nid douillet',
+    /** Page spéciale de Popcorn et Chocolat. */
+    pageHeros: 'Héros de la ferme',
     emojis: {
+      /* J2 */
+      bebes: '💞',
+      carnet: '📖',
+      de: '🎲',
+      crayon: '✏️',
+      nid: '🪺',
       cactus: '🌵',
       satiete: '🥕',
       eau: '💧',
@@ -221,7 +268,55 @@ export const TEXTES = {
       champiPlein: '🍄',
     },
     /** Émojis qui s'envolent au-dessus du cochon d'Inde dans la scène. */
-    animations: { eau: '💧', calin: '💕', nettoyer: '✨' },
+    animations: { eau: '💧', calin: '💕', nettoyer: '✨', bebes: '💞', naissance: '🍼' },
+  },
+  /**
+   * J2 : phrases de Piquou autour des naissances (70 caractères au plus).
+   * Modèles : {nom} et {nom2} = noms des parents ou du bébé, {n} = un nombre.
+   */
+  reproduction: {
+    refusPasAdulte: '{nom} est encore un bébé. Patience, ça pousse vite !',
+    refusPasContent: '{nom} n’a pas le cœur à ça. Un câlin ou un bon repas d’abord ?',
+    refusPasPartenaire: 'Il faut un autre adulte content, de l’autre sexe, pour des bébés.',
+    refusCabanePleine: 'La cabane est pleine à craquer ! Plus de place pour des bébés.',
+    refusEnPause: '{nom} récupère de la dernière naissance. Sieste obligatoire 😴',
+    refusNidOccupe: 'Le nid est déjà occupé. Une naissance à la fois !',
+    lancement: '{nom} et {nom2} filent au nid douillet 💞',
+    naissanceUn: 'Un bébé est né au nid ! Dis bonjour à {nom} 🍼',
+    naissancePlusieurs: '{n} bébés sont nés au nid ! Ça couine de partout 🍼',
+    /** Toucher le nid pendant une naissance. */
+    nid: 'Naissance dans {n} min',
+    nidBientot: 'Naissance dans moins d’une minute ! 🍼',
+    /** Toucher le nid quand il est vide. */
+    nidVide: 'Le nid douillet attend ses prochains bébés.',
+    devientAdulte: 'Le bébé {nom} est maintenant adulte. Que le temps passe vite !',
+    nomInvalide: 'Un nom, c’est 2 à 12 lettres, sans chiffres ni signes.',
+    nomReserve: 'Ce nom est déjà pris par un héros. Trouve-lui le sien !',
+    nomDonne: 'Bienvenue {nom} ! Joli nom, Piquou approuve 🌵',
+  },
+  /** J2 : messages du carnet (70 caractères au plus). {type}, {a}, {b} = noms de types. */
+  carnet: {
+    nouvellePage: 'Nouvelle page au carnet : {type} ! 📖',
+    nouvelleRecette: 'Recette découverte : {a} + {b} = {type} ! 📖',
+    rareteSurprise: 'Ooh, un bébé {type} ! Ça n’arrive pas tous les jours ✨',
+    complet: 'Toutes les pages de la prairie sont remplies. Bravo ! 🏆',
+  },
+  /** J2 : les deux mini-défis avant une naissance (70 caractères au plus). */
+  miniDefis: {
+    biberon: {
+      titre: 'Le biberon',
+      consigne: 'Remplis le biberon jusqu’au trait, pas une goutte de plus !',
+      reussi: 'Pile au trait ! Les bébés seront en pleine forme 🍼',
+      rate: 'Un peu à côté, pas grave : les bébés arrivent quand même !',
+    },
+    tri: {
+      titre: 'Le tri des légumes',
+      consigne: 'Carottes à gauche, salades à droite. Vite, vite !',
+      reussi: 'Tri parfait ! Tu peux ouvrir ton épicerie 🥕',
+      rate: 'Quelques légumes égarés, pas grave : les bébés arrivent quand même !',
+    },
+    /** Bouton pour commencer (30 caractères au plus). */
+    commencer: 'C’est parti !',
   },
 } as const;
 
@@ -238,4 +333,576 @@ export const TEMPS = {
   faimParHeure: 6,
   plafondHeures: 8,
   seuilFaim: 30,
+} as const;
+
+/* ============================================================================
+ * J2 : naissances et carnet (contrat du 11 décembre 2026).
+ * Règle pour un enfant : « Deux cochons d'Inde adultes et contents vont au nid :
+ * quelques minutes plus tard, des bébés naissent. Certains sont des races nouvelles
+ * qui remplissent ton carnet. »
+ * ========================================================================== */
+
+/** Le duo de départ (décision de Fabio, 11 décembre 2026) : Popcorn et Chocolat. */
+export const DUO_DEPART = ['popcorn', 'chocolat'] as const;
+
+export interface Sexe {
+  id: SexeId;
+  libelle: string;
+  symbole: string;
+}
+
+export const SEXES: readonly Sexe[] = [
+  { id: 'male', libelle: 'Mâle', symbole: '♂' },
+  { id: 'femelle', libelle: 'Femelle', symbole: '♀' },
+];
+
+export type RareteId = 'commun' | 'peu-commun' | 'rare' | 'epique' | 'legendaire';
+
+export interface Rarete {
+  id: RareteId;
+  libelle: string;
+  /** Couleur du cadre dans le carnet (palette douce style-foliii). */
+  couleur: string;
+  /**
+   * Chance de base à la naissance, en %. Seules les raretés « surprise » (rare et plus)
+   * sont tirées directement ; commun et peu commun = naissance normale (recette ou héritage).
+   */
+  chance: number;
+  /** Tirée au « tirage surprise » avant l'héritage normal. */
+  surprise: boolean;
+}
+
+/** Du plus courant au plus rare. La somme des chances fait 100. */
+export const RARETES: readonly Rarete[] = [
+  { id: 'commun', libelle: 'Commun', couleur: '#b9ae9f', chance: 73, surprise: false },
+  { id: 'peu-commun', libelle: 'Peu commun', couleur: '#8ab933', chance: 20, surprise: false },
+  { id: 'rare', libelle: 'Rare', couleur: '#7fb6f5', chance: 5, surprise: true },
+  { id: 'epique', libelle: 'Épique', couleur: '#b48ad8', chance: 1.8, surprise: true },
+  { id: 'legendaire', libelle: 'Légendaire', couleur: '#e8b84a', chance: 0.2, surprise: true },
+];
+
+/** Monde d'origine affiché dans le carnet. La Prairie est le monde de la ferme du début. */
+export type OrigineId = 'prairie' | MondeId;
+
+export const ORIGINES: Readonly<Record<OrigineId, { nom: string; emoji: string }>> = {
+  prairie: { nom: 'Prairie', emoji: '🌿' },
+  neige: { nom: 'Neige', emoji: '❄️' },
+  volcan: { nom: 'Volcan', emoji: '🌋' },
+  espace: { nom: 'Espace', emoji: '🚀' },
+  jungle: { nom: 'Jungle', emoji: '🌴' },
+};
+
+export type TypeId =
+  | 'americain'
+  | 'abyssin'
+  | 'couronne'
+  | 'teddy'
+  | 'rex'
+  | 'peruvien'
+  | 'sheltie'
+  | 'skinny'
+  | 'dore'
+  | 'popcorn'
+  | 'chocolat'
+  | 'mimou'
+  | 'poupi'
+  | 'givre'
+  | 'braise'
+  | 'comete'
+  | 'liane';
+
+/** Dessins de robe que sait faire scene/variation.ts (pas d'épi pointu : refusé par Fabio). */
+export type RobeId =
+  'unicolore' | 'bicolore' | 'tricolore' | 'agouti' | 'masque' | 'ceinture' | 'rouan';
+
+/**
+ * D'où vient un type :
+ * - `naissance` : peut naître à la ferme (héritage, recette ou tirage surprise) ;
+ * - `depart` : un héros reçu au début (Popcorn, Chocolat), jamais né d'un croisement ;
+ * - `monde` : se trouve dans un monde (plus tard), silhouette dans le carnet en J2.
+ */
+export type SourceType = 'naissance' | 'depart' | 'monde';
+
+export interface VisuelType {
+  /** Robes possibles ; la robe d'un bébé est tirée avec sa graine. */
+  robes: readonly RobeId[];
+  /** Teintes conseillées (hex), la première est la couleur dominante. Jamais #ffffff. */
+  teintes: readonly string[];
+  /** Longueur du poil, 0 = presque nu (Skinny), 0,2 = court, 1 = très long. */
+  duvet: number;
+  /** Poil qui tourne en rosettes rondes et douces (jamais en épi pointu). */
+  rosettes?: true;
+  /** Une rosette sur le front. */
+  couronne?: true;
+  /** Poil frisé ou bouclé. */
+  frise?: true;
+  /** Consigne courte pour le rendu Gemini puis Meshy (style « jouet en feutrine »). */
+  description: string;
+}
+
+export interface TypeCochon {
+  id: TypeId;
+  nom: string;
+  rarete: RareteId;
+  origine: OrigineId;
+  source: SourceType;
+  /** Peut-on l'obtenir pendant J2 ? Sinon, silhouette « ??? » dans le carnet. */
+  obtenable: boolean;
+  /** Une phrase pour le carnet (70 caractères au plus). */
+  particularite: string;
+  nourriturePreferee: NourritureId;
+  /** Pour l'héritage, un héros compte comme cette race (Popcorn = Américain…). */
+  heritage?: TypeId;
+  /** Page dorée spéciale dans le carnet. */
+  pageDoree?: true;
+  visuel: VisuelType;
+}
+
+/**
+ * Les pages du carnet, dans l'ordre d'affichage. Les vraies races sont de vraies races de
+ * cochons d'Inde (un peu éducatif) ; Skinny et Doré sont les surprises de J2.
+ */
+export const TYPES: readonly TypeCochon[] = [
+  {
+    id: 'americain',
+    nom: 'Américain',
+    rarete: 'commun',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'Poil court et lisse : le grand classique, toujours bien coiffé.',
+    nourriturePreferee: 'foin',
+    visuel: {
+      robes: ['unicolore', 'bicolore', 'tricolore', 'masque', 'ceinture'],
+      teintes: ['#e27a24', '#faf5ee', '#8a5a3c'],
+      duvet: 0.2,
+      description:
+        'Cochon d’Inde rond en feutrine, poil court et lisse, taches orange et blanc cassé.',
+    },
+  },
+  {
+    id: 'abyssin',
+    nom: 'Abyssin',
+    rarete: 'commun',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'Son poil tourne en rosettes : on dirait qu’il sort du lit.',
+    nourriturePreferee: 'legumes',
+    visuel: {
+      robes: ['unicolore', 'bicolore', 'tricolore', 'agouti', 'rouan'],
+      teintes: ['#8a5a3c', '#faf5ee', '#2e211b'],
+      duvet: 0.4,
+      rosettes: true,
+      description:
+        'Cochon d’Inde rond en feutrine, poil mi-long en rosettes rondes et douces, brun et crème.',
+    },
+  },
+  {
+    id: 'couronne',
+    nom: 'Couronné',
+    rarete: 'commun',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'Une rosette sur le front, comme une petite couronne.',
+    nourriturePreferee: 'granules',
+    visuel: {
+      robes: ['unicolore', 'bicolore', 'ceinture'],
+      teintes: ['#f3d9a4', '#faf5ee', '#c8662a'],
+      duvet: 0.2,
+      couronne: true,
+      description:
+        'Cochon d’Inde rond en feutrine, poil court crème, une rosette blanche ronde sur le front.',
+    },
+  },
+  {
+    id: 'teddy',
+    nom: 'Teddy',
+    rarete: 'commun',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'Poil court, dense et frisé : une vraie peluche vivante.',
+    nourriturePreferee: 'foin',
+    visuel: {
+      robes: ['unicolore', 'agouti', 'bicolore'],
+      teintes: ['#b07a4f', '#d9b48a', '#faf5ee'],
+      duvet: 0.3,
+      frise: true,
+      description:
+        'Cochon d’Inde très rond en feutrine bouclette, poil court frisé, agouti caramel.',
+    },
+  },
+  {
+    id: 'rex',
+    nom: 'Rex',
+    rarete: 'peu-commun',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'Poil frisé et rêche, et des oreilles qui tombent un peu.',
+    nourriturePreferee: 'granules',
+    visuel: {
+      robes: ['unicolore', 'agouti', 'rouan'],
+      teintes: ['#6b4a3a', '#c9a27e', '#faf5ee'],
+      duvet: 0.3,
+      frise: true,
+      description:
+        'Cochon d’Inde rond en feutrine, poil court très frisé brun chocolat, oreilles tombantes.',
+    },
+  },
+  {
+    id: 'peruvien',
+    nom: 'Péruvien',
+    rarete: 'peu-commun',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'De très longs poils devant les yeux : il voit à travers sa frange.',
+    nourriturePreferee: 'legumes',
+    visuel: {
+      robes: ['unicolore', 'bicolore', 'tricolore'],
+      teintes: ['#faf5ee', '#e2b77a', '#8a5a3c'],
+      duvet: 1,
+      description:
+        'Cochon d’Inde en feutrine aux très longs poils lisses qui tombent devant, frange sur les yeux.',
+    },
+  },
+  {
+    id: 'sheltie',
+    nom: 'Sheltie',
+    rarete: 'peu-commun',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'Longs poils lisses coiffés vers l’arrière, comme une cape.',
+    nourriturePreferee: 'foin',
+    visuel: {
+      robes: ['unicolore', 'bicolore', 'masque'],
+      teintes: ['#4a3b2c', '#e8c89a', '#faf5ee'],
+      duvet: 0.8,
+      description:
+        'Cochon d’Inde en feutrine, longs poils lisses vers l’arrière comme une cape, brun et sable.',
+    },
+  },
+  {
+    id: 'skinny',
+    nom: 'Skinny',
+    rarete: 'rare',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'Presque pas de poils : il adore les câlins pour rester au chaud.',
+    nourriturePreferee: 'legumes',
+    visuel: {
+      robes: ['unicolore', 'bicolore'],
+      teintes: ['#f2c2b0', '#8a5a3c'],
+      duvet: 0.02,
+      description:
+        'Cochon d’Inde rond presque sans poils, peau rose pêche toute douce, un peu de duvet sur le nez.',
+    },
+  },
+  {
+    id: 'dore',
+    nom: 'Doré',
+    rarete: 'legendaire',
+    origine: 'prairie',
+    source: 'naissance',
+    obtenable: true,
+    particularite: 'Un pelage d’or qui brille au soleil. On dit qu’il porte bonheur.',
+    nourriturePreferee: 'champignons-exotiques',
+    visuel: {
+      robes: ['unicolore'],
+      teintes: ['#e8b84a', '#fff1b8'],
+      duvet: 0.3,
+      description:
+        'Cochon d’Inde rond en feutrine dorée qui brille doucement, petites paillettes dans le poil.',
+    },
+  },
+  {
+    id: 'popcorn',
+    nom: 'Popcorn',
+    rarete: 'legendaire',
+    origine: 'espace',
+    source: 'depart',
+    obtenable: true,
+    particularite: 'Héros de l’Espace. Il bondit si haut qu’on dirait qu’il vole.',
+    nourriturePreferee: 'foin',
+    heritage: 'americain',
+    pageDoree: true,
+    visuel: {
+      robes: ['masque'],
+      teintes: ['#fbf8f2', '#8e9aae'],
+      duvet: 0.2,
+      description:
+        'Cochon d’Inde blanc en feutrine, poil court, taches gris-bleu sur la tête, oreilles rosées.',
+    },
+  },
+  {
+    id: 'chocolat',
+    nom: 'Chocolat',
+    rarete: 'legendaire',
+    origine: 'jungle',
+    source: 'depart',
+    obtenable: true,
+    particularite: 'Héroïne de la Jungle, aux rosettes couleur écaille de tortue.',
+    nourriturePreferee: 'legumes',
+    heritage: 'abyssin',
+    pageDoree: true,
+    visuel: {
+      robes: ['tricolore'],
+      teintes: ['#2e211b', '#c8662a'],
+      duvet: 0.4,
+      rosettes: true,
+      description:
+        'Cochon d’Inde abyssin en feutrine, rosettes rondes, brun très foncé et taches roux-orangé.',
+    },
+  },
+  {
+    id: 'mimou',
+    nom: 'Mimou',
+    rarete: 'legendaire',
+    origine: 'volcan',
+    source: 'monde',
+    obtenable: false,
+    particularite: 'Héroïne du Volcan, maîtresse du feu. Où se cache-t-elle ?',
+    nourriturePreferee: 'granules',
+    visuel: {
+      robes: ['bicolore'],
+      teintes: ['#d9893b', '#fff4e0'],
+      duvet: 0.2,
+      description: 'Cochon d’Inde orange et crème en feutrine, petites flammes douces sur le dos.',
+    },
+  },
+  {
+    id: 'poupi',
+    nom: 'Poupi',
+    rarete: 'legendaire',
+    origine: 'neige',
+    source: 'monde',
+    obtenable: false,
+    particularite: 'Héros de la Neige, maître de la glace. Où se cache-t-il ?',
+    nourriturePreferee: 'foin',
+    visuel: {
+      robes: ['bicolore'],
+      teintes: ['#f4f1ea', '#8a5a3c'],
+      duvet: 0.3,
+      description: 'Cochon d’Inde blanc et brun en feutrine, petits flocons brodés sur le dos.',
+    },
+  },
+  {
+    id: 'givre',
+    nom: 'Givre',
+    rarete: 'epique',
+    origine: 'neige',
+    source: 'monde',
+    obtenable: false,
+    particularite: 'Un pelage bleu glacé qui scintille comme la neige au soleil.',
+    nourriturePreferee: 'legumes',
+    visuel: {
+      robes: ['unicolore', 'rouan'],
+      teintes: ['#bfe3f7', '#faf5ee'],
+      duvet: 0.4,
+      description: 'Cochon d’Inde rond en feutrine bleu glacé, reflets blancs scintillants.',
+    },
+  },
+  {
+    id: 'braise',
+    nom: 'Braise',
+    rarete: 'epique',
+    origine: 'volcan',
+    source: 'monde',
+    obtenable: false,
+    particularite: 'Un pelage roux flamboyant, toujours bien au chaud.',
+    nourriturePreferee: 'granules',
+    visuel: {
+      robes: ['unicolore', 'bicolore'],
+      teintes: ['#d35b45', '#f2a03d'],
+      duvet: 0.3,
+      description: 'Cochon d’Inde rond en feutrine rouge-orangé, dégradé doré comme des braises.',
+    },
+  },
+  {
+    id: 'comete',
+    nom: 'Comète',
+    rarete: 'epique',
+    origine: 'espace',
+    source: 'monde',
+    obtenable: false,
+    particularite: 'Un pelage étoilé, comme un petit bout de ciel de nuit.',
+    nourriturePreferee: 'champignons-exotiques',
+    visuel: {
+      robes: ['unicolore'],
+      teintes: ['#3d4a7a', '#fff1b8'],
+      duvet: 0.3,
+      description: 'Cochon d’Inde rond en feutrine bleu nuit, petites étoiles jaune pâle brodées.',
+    },
+  },
+  {
+    id: 'liane',
+    nom: 'Liane',
+    rarete: 'epique',
+    origine: 'jungle',
+    source: 'monde',
+    obtenable: false,
+    particularite: 'Un pelage vert feuillu, parfait pour jouer à cache-cache.',
+    nourriturePreferee: 'legumes',
+    visuel: {
+      robes: ['bicolore', 'agouti'],
+      teintes: ['#8ab933', '#5e8a2b'],
+      duvet: 0.5,
+      description:
+        'Cochon d’Inde rond en feutrine vert tendre, petites feuilles douces dans le poil.',
+    },
+  },
+];
+
+export interface Recette {
+  /** Ordre sans importance : A × B = B × A. Un héros compte comme sa race d'héritage. */
+  parents: readonly [TypeId, TypeId];
+  resultat: TypeId;
+  /** Chance par bébé, en %, quand aucune surprise n'a eu lieu. */
+  chance: number;
+}
+
+/**
+ * Les croisements à découvrir. Popcorn × Chocolat = Américain × Abyssin : la première
+ * recette marche dès la première portée ; les deux suivantes demandent un bébé Couronné
+ * devenu adulte, avec Popcorn ou Chocolat.
+ */
+export const RECETTES: readonly Recette[] = [
+  { parents: ['americain', 'abyssin'], resultat: 'couronne', chance: 30 },
+  { parents: ['couronne', 'americain'], resultat: 'sheltie', chance: 40 },
+  { parents: ['couronne', 'abyssin'], resultat: 'peruvien', chance: 40 },
+  { parents: ['teddy', 'abyssin'], resultat: 'rex', chance: 40 },
+];
+
+/**
+ * Réglages des naissances. Pourcentages de 0 à 100, durées en minutes de temps réel.
+ * Ordre du tirage pour chaque bébé (voir docs/game-design.md, section 6.5) :
+ * 1. tirage surprise (rare et plus, chances de RARETES × bonus) ;
+ * 2. sinon recette du couple (chance de la recette) ;
+ * 3. sinon héritage : `chanceAutreCommun` % d'un autre type commun, sinon la race d'un parent.
+ */
+export const REPRODUCTION = {
+  /** Un bébé devient adulte au bout de 20 min. */
+  adulteMinutes: 20,
+  /** Temps passé au nid avant la naissance. */
+  gestationMinutes: 3,
+  /** Repos des deux parents après une naissance. */
+  pauseMinutes: 12,
+  /** Nombre de cochons d'Inde au plus dans la cabane (J3 l'agrandira). */
+  capaciteCabane: 8,
+  /** Une seule naissance à la fois (un seul nid). */
+  nids: 1,
+  /** Les deux parents doivent être au moins « contents » (SOINS.humeur.content). */
+  seuilSatisfaction: SOINS.humeur.content,
+  /** Taille de portée : chances en % (somme 100). Coupée pour ne pas dépasser la cabane. */
+  portee: [
+    { bebes: 1, chance: 55 },
+    { bebes: 2, chance: 35 },
+    { bebes: 3, chance: 10 },
+  ],
+  porteeMax: 3,
+  /** Si les deux parents sont « très contents », les chances surprise sont multipliées. */
+  tresContent: { seuil: 85, multiplicateurSurprise: 1.25 },
+  /** Mini-défi réussi : chances surprise multipliées, et chance d'un bébé de plus. */
+  miniDefiReussi: { multiplicateurSurprise: 1.5, chanceBebeEnPlus: 50 },
+  /** Les chances surprise ne dépassent jamais ce total (en %), bonus compris. */
+  plafondSurprise: 25,
+  /**
+   * Rareté surprise sans type obtenable (épique en J2) : `false` = la surprise n'a pas lieu,
+   * naissance normale (recette ou héritage). `true` = on prendrait la rareté du dessous.
+   */
+  repliRarete: false,
+  heritage: {
+    /** Petite chance d'un autre type commun que ceux des parents. */
+    chanceAutreCommun: 15,
+  },
+  /** Taille d'un nouveau-né (1 = adulte) ; il grandit jusqu'à 1 en `adulteMinutes`. */
+  tailleBebe: 0.55,
+  /**
+   * Hors-jeu : la naissance en cours se termine et les bébés grandissent en temps réel,
+   * sans plafond utile (tout est plus court que SOINS.plafondHeures). Jamais plus d'une
+   * naissance par nid pendant l'absence, jamais plus que la place de la cabane.
+   */
+  horsJeu: { naissancesMaxParNid: 1 },
+} as const;
+
+/** Règles du nom d'un bébé (bouton crayon). */
+export const REGLES_NOM = {
+  longueurMin: 2,
+  longueurMax: 12,
+  /** Lettres seulement (accents compris), pas de chiffre, d'espace ni de signe. */
+  motif: /^\p{L}+$/u,
+  /** Noms des héros et de Piquou : refusés gentiment (TEXTES.reproduction.nomReserve). */
+  reserves: ['Mimou', 'Poupi', 'Popcorn', 'Chocolat', 'Piquou'],
+} as const;
+
+/** Noms au hasard du bouton « dé » (et nom par défaut d'un bébé). 100 % originaux. */
+export const NOMS_BEBES: readonly string[] = [
+  'Biscotte',
+  'Noisette',
+  'Pistache',
+  'Gribouille',
+  'Patapouf',
+  'Brioche',
+  'Crumble',
+  'Cacahuète',
+  'Pompon',
+  'Frimousse',
+  'Guimauve',
+  'Tartine',
+  'Croquette',
+  'Bidule',
+  'Zigzag',
+  'Pirouette',
+  'Flocon',
+  'Grignote',
+  'Plumeau',
+  'Radis',
+  'Cornichon',
+  'Bouboule',
+  'Turbo',
+  'Paillette',
+  'Myrtille',
+  'Fripouille',
+  'Bretzel',
+  'Galipette',
+  'Gaufrette',
+  'Clafoutis',
+  'Praline',
+  'Tapioca',
+  'Coquillette',
+  'Ravioli',
+  'Muffin',
+  'Wasabi',
+  'Kiwi',
+  'Vermicelle',
+  'Truffe',
+  'Moustique',
+  'Nougatine',
+  'Petitpois',
+];
+
+/** J2 : les deux mini-défis lancés avant une naissance (un des deux au hasard). */
+export const MINI_DEFIS = {
+  biberon: {
+    /** Temps pour finir, en secondes. */
+    dureeSecondes: 8,
+    /** Le biberon se remplit tant qu'on appuie : fraction du biberon par seconde. */
+    vitesseRemplissage: 0.35,
+    /** Hauteur du trait (fraction du biberon, 0 à 1). */
+    trait: 0.7,
+    /** Écart accepté autour du trait (fraction du biberon). */
+    tolerance: 0.08,
+  },
+  tri: {
+    dureeSecondes: 15,
+    /** Légumes à trier (moitié carottes, moitié salades, mélangés avec la graine). */
+    legumes: 8,
+    /** Erreurs permises pour réussir quand même. */
+    erreursPermises: 2,
+  },
 } as const;
