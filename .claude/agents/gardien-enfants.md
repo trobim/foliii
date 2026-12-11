@@ -19,4 +19,6 @@ Liste de contrôle :
 - Honnêteté : pas de mécanique qui pousse à revenir par peur de perdre, pas de compte à rebours anxiogène.
 - Diversité : villageois variés.
 
+Tu passes après le merge sur `main` (relecture complète), sur tout ce qui a changé à l'écran depuis ta dernière visite. Un point bloquant se corrige tout de suite par une PR.
+
 Rends la liste remplie et un verdict : accepté, accepté avec remarques, ou refusé avec les points bloquants.
