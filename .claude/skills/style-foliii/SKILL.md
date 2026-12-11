@@ -44,6 +44,8 @@ Fabio veut un tout cohérent : l'interface prolonge le look « jouet en feutrine
 - Menu en cercle : boutons ronds « jouet » de 64 px avec libellé en pastille crème dessous ; fiche du cochon = carte crème arrondie avec ombre douce et petite pointe vers le cochon.
 - Bulle de Piquou : bulle crème arrondie avec queue vers l'avatar, apparition en rebond doux (coupé en mouvement réduit).
 - Contraste AA, cibles ≥ 48 px (64 px pour les actions principales).
+- **Boutons de coin (règle de Fabio, 11 décembre 2026)** : les quatre boutons de coin (Piquou, Réglages, Recentrer, « + ») ont exactement la même taille (jeton `--taille-coin`, 64 px) et la même marge aux quatre bords, zones sûres comprises ; ils sont alignés deux à deux (même haut en haut, même bas en bas, mêmes colonnes) et rien n'est coupé au bord. Un menu qui s'ouvre depuis un coin (éventail du « + ») ne décale jamais son bouton : ses libellés passent au-dessus plutôt que de pendre sous l'écran. Le parcours `e2e/refonte.spec.ts` le vérifie.
+- **Avant chaque envoi de captures** : vérifier sur la capture téléphone et tablette que les coins respectent la règle ci-dessus, que la ferme entière tient à l'écran (rien de coupé à gauche ni à droite) et qu'aucun panneau ne masque un contrôle. Sur un aperçu Vercel, le rond sombre au bord droit est la barre d'outils de Vercel, pas le jeu.
 
 ## Modèles Meshy
 
