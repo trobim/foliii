@@ -1,0 +1,41 @@
+{
+  "contexte": "Original mobile farming game called \"Guinea Pig Foliii\" (all characters and art are original). Players care for guinea pigs in a small garden-shed farm. Art style: colorful low-poly 3D made of chunky blocky tiles, soft lighting, bright saturated colors, cute but not babyish, aimed at players aged 10 to 13. Starting guinea pigs: Mimou (orange with cream patches) and Poupi (white with a light brown patch). Mascot: Piquou, a kawaii green cactus with big shiny eyes, pink cheeks and a small pink flower. UI text in French. No real brands, no logos of existing games.",
+  "rendus": [
+    {
+      "id": "A-plein-ecran-telephone",
+      "ratio": "9:16",
+      "references": ["ecran-actuel-telephone.png"],
+      "texte": "Redesign of the attached phone screen, direction A 'Full screen': portrait smartphone game UI mockup. The 3D farm fills the whole screen, seen from a 3/4 isometric camera, with the garden shed, a fenced grass area, hay pile, water bottle, and the two guinea pigs. Minimal HUD: top-left a small round Piquou avatar with a one-line speech bubble; top-right a compact row of three tiny circular gauges (belly, water, heart) for the selected guinea pig. Bottom: a floating bar with only 4 large round icon buttons (Feed, Water, Cuddle, Clean) with short French labels 'Nourrir', 'Eau', 'Câlin', 'Nettoyer'. A small pinch-to-zoom and rotate hint icon in a corner. Clean, airy, lots of 3D visible, at most 20% of the screen covered by UI."
+    },
+    {
+      "id": "B-menu-radial-telephone",
+      "ratio": "9:16",
+      "references": ["ecran-actuel-telephone.png"],
+      "texte": "Redesign of the attached phone screen, direction B 'Radial menu': portrait smartphone game UI mockup. Full-screen 3D farm, camera closer. The player has just tapped on Mimou the orange guinea pig: a ring of 5 round action icons appears around it (hay, carrot, water drop, heart, mushroom), plus a small floating card above it showing its name 'Mimou' and three slim progress bars. No fixed bottom panel at all; only a tiny Piquou avatar in a top corner and a small menu button. Stylish, modern mobile game feel for 10 to 13 year olds."
+    },
+    {
+      "id": "C-diorama-telephone",
+      "ratio": "9:16",
+      "references": ["heros-actuels.png"],
+      "texte": "Direction C 'Diorama': portrait smartphone game screen. The farm is a floating low-poly island diorama (grass blocks with visible dirt layers underneath, a detailed wooden garden shed with a red roof, a little pond, flowers, fences) shown in true 3D perspective that the player can orbit with two fingers. The guinea pigs from the attached image walk on it. A slim collapsible side drawer on the right edge with icon tabs (food, care, notebook), currently collapsed. Two subtle on-screen gesture hints: pinch to zoom, two-finger rotate. Soft sunset lighting, depth of field."
+    },
+    {
+      "id": "A-rendu-3D",
+      "ratio": "16:9",
+      "references": ["heros-actuels.png"],
+      "texte": "Hero render of the farm in direction A: chunky voxel-like low-poly 3D, isometric 3/4 view, a garden shed made of wooden planks, fenced lawn tiles, hay pile, water bottle, carrots in a bowl, Piquou the cactus waving, and the guinea pigs from the attached image (Mimou orange and cream, Poupi white with a brown patch) playing. Bright midday light, clean shadows."
+    },
+    {
+      "id": "B-rendu-3D",
+      "ratio": "16:9",
+      "references": ["heros-actuels.png"],
+      "texte": "Close-up 3D render for direction B: camera at guinea-pig eye level, smooth low-poly style with rounded shapes and soft materials, Mimou (orange and cream guinea pig from the attached image) in the foreground looking happy with a floating ring of cute round action icons around it, Poupi and the garden shed blurred in the background, Piquou the kawaii cactus peeking from the side."
+    },
+    {
+      "id": "C-rendu-3D",
+      "ratio": "16:9",
+      "references": ["heros-actuels.png"],
+      "texte": "Floating island diorama render for direction C: a small square island made of grass and dirt blocks hanging in a soft blue sky with a few clouds, detailed wooden garden shed with red roof and a tiny upper floor, a pond, flower patches, a fenced play area with tunnels and chew toys, the four guinea pigs from the attached image, and Piquou the kawaii cactus. True 3D perspective from a three-quarter elevated angle, warm golden-hour light."
+    }
+  ]
+}
