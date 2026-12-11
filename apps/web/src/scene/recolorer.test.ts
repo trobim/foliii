@@ -30,10 +30,12 @@ describe('recoloration du pelage', () => {
     expect(sombre[0]).toBeLessThan(clair[0]);
   });
 
-  it('recolore des pixels RVBA sans toucher à l’alpha', () => {
-    const px = new Uint8ClampedArray([230, 230, 230, 128]);
+  it('recolore des pixels RVBA et marque le duvet dans l’alpha (255), le reste à 250', () => {
+    const px = new Uint8ClampedArray([230, 230, 230, 255, 10, 10, 10, 255, 220, 120, 130, 255]);
     recolorerPixels(px, '#2e211b', '#c8662a');
-    expect(px[3]).toBe(128);
+    expect(px[3]).toBe(255);
+    expect(px[7]).toBe(250);
+    expect(px[11]).toBe(250);
     expect(px[0]).toBeLessThan(80);
   });
 
