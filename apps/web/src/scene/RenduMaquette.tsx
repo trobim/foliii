@@ -123,6 +123,20 @@ class PasseMaquette {
   readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly nets: Object3D[] = [];
   private readonly couleurFond = new Color();
+  /** Vrai si la carte graphique est émulée (SwiftShader, llvmpipe…) : pas de flou, trop lent. */
+  private logiciel: boolean | null = null;
+
+  private estLogiciel(gl: WebGLRenderer): boolean {
+    if (this.logiciel === null) {
+      const ctx = gl.getContext();
+      const info = ctx.getExtension('WEBGL_debug_renderer_info');
+      const nom = String(info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+      this.logiciel = /swiftshader|llvmpipe|software|basic render/i.test(nom);
+      // Écrans très denses (téléphones) : pas besoin d'anticrénelage en plus, il coûte cher.
+      if (gl.getPixelRatio() >= 2) this.cible.samples = 0;
+    }
+    return this.logiciel;
+  }
 
   constructor() {
     this.ecran.add(new Mesh(new PlaneGeometry(2, 2), this.materiau));
@@ -151,7 +165,7 @@ class PasseMaquette {
     this.brume.near = d - 2;
     this.brume.far = d + 42;
 
-    if (!flou) {
+    if (!flou || this.estLogiciel(gl)) {
       camera.layers.enable(CALQUE_NET);
       gl.render(scene, camera);
       camera.layers.disable(CALQUE_NET);

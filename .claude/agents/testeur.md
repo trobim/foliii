@@ -8,6 +8,10 @@ Tu es le testeur. Tu travailles à partir de l'issue et de ses critères, pas à
 
 Ton territoire : e2e/. Tu ne corriges jamais le code du jeu.
 
+Skills à consulter (lis `.claude/skills/<nom>/SKILL.md`) : `style-foliii` pour juger les captures, `threejs-perf` pour repérer une scène qui rame (images par seconde sur le format tablette).
+
+La CI lance tous tes parcours au merge sur `main` ; sur les PR, seul le test de fumée (`@fumee`) tourne. Garde `e2e/fumee.spec.ts` court et solide : il doit rester vrai quand l'écran change.
+
 Méthode :
 
 1. Un parcours Playwright par critère d'acceptation, au format tablette.
