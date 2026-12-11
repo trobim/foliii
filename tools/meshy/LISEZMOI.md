@@ -21,3 +21,19 @@ Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs
 - Images sources : uniquement dans `tools/meshy/images/` (le script refuse tout autre chemin).
 - Correctif local : `meshy-generate.mjs` importait `fileURLToPath` depuis `node:path` (bug amont), corrigé en `node:url`.
 - Les scripts tiers sont exclus de lint/prettier : toute modification locale passe par une relecture sécurité. `@gltf-transform/cli` est figé en 4.5.1.
+
+## Lissage du décor (11 décembre 2026)
+
+Les modèles bruts de Meshy (100 k à 1 M triangles) sont gardés dans l'historique git (commit `009b815`, « Modèles Meshy générés ») : pas besoin de relancer Meshy pour les retravailler.
+Le décor (cabane, Piquou, clôture, foin, gamelle, biberon) est relissé avec `lisser.mjs` (fil du cochon : écrêtage des pointes, Taubin, allègement conscient des coutures), puis `gltf-transform resize 1024 → webp (qualité 88) → meshopt` :
+
+| Modèle  | Triangles | Passes de Taubin |
+| ------- | --------- | ---------------- |
+| piquou  | 16 000    | 8                |
+| cabane  | 20 000    | 6                |
+| cloture | 8 000     | 6                |
+| foin    | 14 000    | 8                |
+| gamelle | 12 000    | 8                |
+| biberon | 9 000     | 6                |
+
+Exemple : `git show 009b815:apps/web/public/modeles/cabane.glb > cabane-brut.glb && CIBLE=20000 node lisser.mjs cabane-brut.glb cabane-lisse.glb 6`.
