@@ -3,3 +3,11 @@ dist
 coverage
 playwright-report
 test-results
+# Skills et scripts tiers (game-creator, MIT), gardés tels quels pour faciliter les mises à jour.
+.claude/skills/meshyai
+.claude/skills/game-3d-assets
+.claude/skills/threejs-game
+.claude/skills/threejs-perf
+.claude/skills/review-game
+.claude/skills/game-architecture
+tools/meshy/*.mjs

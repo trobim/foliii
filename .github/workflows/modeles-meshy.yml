@@ -1,0 +1,29 @@
+name: Modèles Meshy
+# Génère les modèles 3D listés dans tools/meshy/modeles.json et les commite sur la branche.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/modeles-*']
+    paths: ['tools/meshy/modeles.json']
+permissions:
+  contents: write
+concurrency:
+  group: meshy-${{ github.ref }}
+jobs:
+  modeles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/scripts/modeles-meshy.mjs
+        env:
+          MESHY_API_KEY: ${{ secrets.MESHY_API_KEY }}
+      - name: Commiter les modèles
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898271+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/public/modeles
+          git diff --cached --quiet || (git commit -m "Modèles Meshy générés" && git push)
