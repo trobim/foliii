@@ -2,7 +2,7 @@ import { VISAGES } from '@foliii/content';
 import { humeur, satisfaction, type Ferme } from '@foliii/game-core';
 import { Etoile } from './BoutonAction';
 import { Jauge, MiniJauge } from './Jauge';
-import { remplir, TI } from './textes';
+import { A_AJOUTER_AU_CONTENU as AJ, remplir, TI } from './textes';
 
 interface ChoixProps {
   ferme: Ferme;
@@ -19,7 +19,12 @@ interface ChoixProps {
  */
 export function ChoixCochons({ ferme, selectionId, cochonConseille, onChoisir }: ChoixProps) {
   return (
-    <div className="choix-cochons" role="group" aria-label={TI.choixCochon} data-evite-menu="">
+    <div
+      className="cache-focus choix-cochons"
+      role="group"
+      aria-label={TI.choixCochon}
+      data-evite-menu=""
+    >
       {ferme.cochons.map((c) => {
         const conseille = c.id === cochonConseille;
         return (
@@ -53,10 +58,19 @@ interface CabaneProps {
   onNettoyer: () => void;
 }
 
-/** En haut à droite, sous Réglages : la propreté de la cabane et le bouton Nettoyer. */
-export function Cabane({ proprete, nettoyerConseille, onNettoyer }: CabaneProps) {
+/**
+ * La cabane pour le clavier et les lecteurs d'écran. À l'œil, sa propreté est la barre au-dessus
+ * du toit et on la nettoie en touchant la cabane dans la scène : ce groupe reste caché et ne se
+ * montre qu'au focus clavier, comme le choix des cochons d'Inde.
+ */
+export function CabaneClavier({ proprete, nettoyerConseille, onNettoyer }: CabaneProps) {
   return (
-    <div className="jeton-cabane" data-evite-menu="">
+    <div
+      className="cache-focus jeton-cabane"
+      role="group"
+      aria-label={AJ.cabane}
+      data-evite-menu=""
+    >
       <Jauge
         nom={TI.jauges.cabane}
         titre={TI.titresJauges.cabane}

@@ -1,12 +1,13 @@
 import { BoutonRond } from './BoutonAction';
 import { pointsSurArc } from './geometrie';
+import { IconePlus } from './Icones';
 import { A_AJOUTER_AU_CONTENU as AJ } from './textes';
 
 export type EntreePlus = 'construire' | 'carnet' | 'boutique';
 const ENTREES: readonly EntreePlus[] = ['construire', 'carnet', 'boutique'];
 
 /** Rayon de l'éventail autour du « + » (px CSS). */
-export const RAYON_EVENTAIL = 155;
+export const RAYON_EVENTAIL = 160;
 /**
  * L'éventail s'ouvre du haut (un peu à gauche, 350°, pour que le libellé du haut ne touche pas
  * le bord droit) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
@@ -48,7 +49,7 @@ export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
         aria-controls={ouvert ? ID_EVENTAIL : undefined}
         onClick={onBasculer}
       >
-        <span aria-hidden="true">{AJ.emojis.plus}</span>
+        <IconePlus />
       </button>
     </div>
   );

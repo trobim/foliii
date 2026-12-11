@@ -13,7 +13,8 @@ import {
 } from '@foliii/game-core';
 import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
-import { Cabane, ChoixCochons } from './Jetons';
+import { IconeRecentrer } from './Icones';
+import { CabaneClavier, ChoixCochons } from './Jetons';
 import { MenuCochon, placerMenu, type BoutonMenu } from './MenuCochon';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
@@ -27,8 +28,8 @@ import { useFerme } from './useFerme';
 const DUREE_REACTION_MS = 3500;
 /** Le cactus dit bonjour, puis donne ses conseils (ou dès la première action). */
 const DUREE_SALUTATION_MS = 10_000;
-/** La bulle d'un nouveau conseil se replie seule après ce temps. */
-const DUREE_BULLE_MS = 6000;
+/** La bulle d'un nouveau message de Piquou se replie seule après ce temps. */
+const DUREE_BULLE_MS = 5000;
 
 /** Choix « Mouvements réduits » du joueur, gardé sur l'appareil. */
 export const CLE_REGLAGES = 'foliii.reglages.v1';
@@ -69,11 +70,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [recentrer, setRecentrer] = useState(0);
   const [plusOuvert, setPlusOuvert] = useState(false);
   const [reglagesOuverts, setReglagesOuverts] = useState(false);
+  const [aideOuverte, setAideOuverte] = useState(false);
   const systemeReduit = useMouvementReduit();
   const [choixReduit, setChoixReduit] = useState(() => lireReglage(stockage));
   const mouvementReduit = systemeReduit || choixReduit;
 
-  // Bulle de Piquou : ouverte au chargement, puis à chaque nouveau conseil (ou « Bientôt ! »).
+  // Bulle de Piquou : montrée d'elle-même au chargement, puis à chaque nouveau conseil (ou
+  // « Bientôt ! »), et repliée seule quelques secondes plus tard.
   const conseil = conseilDuCactus(ferme);
   const cleConseil = `${conseil.cle}:${conseil.cochonId ?? ''}`;
   const [bulle, setBulle] = useState({ ouverte: true, n: 0, cle: cleConseil });
@@ -120,11 +123,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     placerMenu(el, position.current);
   }, []);
 
-  /** Appui sur le sol ou hors de tout : ferme le menu du cochon, le « + » et les réglages. */
+  /** Appui sur le sol ou hors de tout : ferme le menu du cochon, le « + », les réglages et l'aide. */
   const fermerMenu = useCallback(() => {
     setSelectionId(null);
     setPlusOuvert(false);
     setReglagesOuverts(false);
+    setAideOuverte(false);
   }, []);
 
   const cochons = ferme.cochons;
@@ -140,6 +144,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setSelectionId(id);
         setPlusOuvert(false);
         setReglagesOuverts(false);
+        setAideOuverte(false);
       }
     },
     [cochons, fermerMenu],
@@ -155,6 +160,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       setSelectionId(null);
       setPlusOuvert(false);
       setReglagesOuverts(false);
+      setAideOuverte(false);
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
@@ -190,6 +196,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   const ouvrirBulle = () => {
     setBulle((b) => ({ ...b, ouverte: true, n: b.n + 1 }));
+    setAideOuverte(false);
   };
   const fermerBulle = () => {
     setBulle((b) => ({ ...b, ouverte: false }));
@@ -219,6 +226,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       : [];
   });
 
+  const nettoyer = () => lancer({ type: 'nettoyer' }, TI.animations.nettoyer);
+
   const nourrir = (x: Nourriture) => {
     if (cochon) lancer({ type: 'nourrir', cochonId: cochon.id, nourriture: x.id }, x.emoji);
   };
@@ -238,8 +247,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <Prairie
           cochons={enScene}
           sale={ferme.proprete < SOINS.seuilSale}
+          propreteCabane={ferme.proprete}
           selectionId={selectionId}
           onSelection={surSelection}
+          onCabane={nettoyer}
           immobileId={selectionId}
           onPositionEcran={surPosition}
           recentrer={recentrer}
@@ -247,14 +258,22 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       </Canvas>
 
-      <h1 className="titre">{TI.titre}</h1>
+      {/* Titre pour les lecteurs d'écran : à l'œil, la ferme suffit. */}
+      <h1 className="masque">{TI.titre}</h1>
 
       <div className="zone zone-haut-gauche">
         <Piquou
           texte={annonce ?? texteDuCactus(ferme, salue)}
-          ouverte={bulle.ouverte}
-          onBasculer={bulle.ouverte ? fermerBulle : ouvrirBulle}
-          onFermer={fermerBulle}
+          bulleVisible={bulle.ouverte}
+          onFermerBulle={fermerBulle}
+          aideOuverte={aideOuverte}
+          onAide={() => {
+            setAideOuverte(true);
+            setPlusOuvert(false);
+            setReglagesOuverts(false);
+            setSelectionId(null);
+          }}
+          onFermerAide={() => setAideOuverte(false)}
         />
         {/* Place réservée : badge de niveau et barre d'XP (J3). */}
         <div className="place place-niveau" aria-hidden="true" />
@@ -268,7 +287,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onBasculer={() => {
             setReglagesOuverts((o) => !o);
             setPlusOuvert(false);
+            setAideOuverte(false);
           }}
+          onFermer={() => setReglagesOuverts(false)}
           mouvementReduit={mouvementReduit}
           imposeParSysteme={systemeReduit}
           onMouvementReduit={changerMouvementReduit}
@@ -276,13 +297,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       </div>
 
       <div className="zone zone-jetons">
-        <Cabane
+        {/* On nettoie en touchant la cabane, et on choisit un cochon d'Inde en le touchant dans la
+            scène : ces deux groupes sont pour le clavier et les lecteurs d'écran (visibles
+            seulement au focus). */}
+        <CabaneClavier
           proprete={ferme.proprete}
           nettoyerConseille={boutonDuConseil === 'nettoyer'}
-          onNettoyer={() => lancer({ type: 'nettoyer' }, TI.animations.nettoyer)}
+          onNettoyer={nettoyer}
         />
-        {/* On choisit un cochon d'Inde en le touchant dans la scène : ce choix-ci est pour le
-            clavier et les lecteurs d'écran (visible seulement au focus). */}
         <ChoixCochons
           ferme={ferme}
           selectionId={selectionId}
@@ -302,7 +324,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           aria-label={TI.recentrer}
           onClick={() => setRecentrer((r) => r + 1)}
         >
-          <span aria-hidden="true">{TI.emojis.recentrer}</span>
+          <IconeRecentrer />
         </button>
       </div>
 
@@ -322,6 +344,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onBasculer={() => {
             setPlusOuvert((o) => !o);
             setReglagesOuverts(false);
+            setAideOuverte(false);
             // L'éventail s'ouvre là où la réaction s'affiche : elle s'efface.
             setReaction(null);
           }}

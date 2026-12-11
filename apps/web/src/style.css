@@ -18,14 +18,14 @@
   --couleur-jauge-cabane: #7445d1;
   --couleur-jauge-basse: #d06a00;
   /* Boutons (fond / bord en relief) */
-  --couleur-bouton-fond: #ffe066;
-  --couleur-bouton-bord: #d9a800;
-  --couleur-rare-fond: #ffc2e2;
-  --couleur-rare-bord: #d9649f;
-  --couleur-eau-fond: #9bdcff;
-  --couleur-eau-bord: #3c9ed9;
-  --couleur-calin-fond: #ffcfe0;
-  --couleur-calin-bord: #e07aa1;
+  --couleur-bouton-fond: #ffe98f;
+  --couleur-bouton-bord: #dcb33c;
+  --couleur-rare-fond: #ffd3ea;
+  --couleur-rare-bord: #dc7fae;
+  --couleur-eau-fond: #bde8ff;
+  --couleur-eau-bord: #5aaee0;
+  --couleur-calin-fond: #ffd9e6;
+  --couleur-calin-bord: #e38bab;
   --couleur-nettoyer-fond: #c4f29a;
   --couleur-nettoyer-bord: #6fb64a;
   --couleur-neutre-contour: #d5dde5;
@@ -39,9 +39,15 @@
   --couleur-sante-bien: #2f8a26;
   --couleur-sante-moyen: #a87a00;
   --couleur-sante-bas: #d06a00;
-  /* Gros bouton « + » */
-  --couleur-plus-fond: #2e8b2a;
-  --couleur-plus-bord: #1f5c14;
+  /* Gros bouton « + » (corail, comme sur les rendus) */
+  --couleur-plus-haut: #ec6a2e;
+  --couleur-plus-fond: #d24c14;
+  --couleur-plus-bord: #a63a0c;
+  /* Boutons ronds blancs : dégradé léger et épaisseur */
+  --couleur-rond-haut: #ffffff;
+  --couleur-rond-bas: #eef3f8;
+  --couleur-rond-bord: #c9d3de;
+  --ombre-douce: 0 6px 14px rgba(29, 43, 58, 0.2);
   /* Rayons */
   --rayon-1: 12px;
   --rayon-2: 18px;
@@ -116,7 +122,7 @@ body,
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'haut-gauche titre  haut-droite'
+    'haut-gauche .      haut-droite'
     'bulle       bulle  jetons'
     'quetes      .      jetons'
     'bas-gauche  bas-centre bas-droite';
@@ -190,34 +196,6 @@ body,
   display: none;
 }
 
-.titre {
-  grid-area: titre;
-  justify-self: center;
-  align-self: start;
-  margin: 0;
-  padding: var(--espace-1) var(--espace-4);
-  font-size: var(--texte-grand);
-  font-weight: 900;
-  line-height: 1.6;
-  color: var(--couleur-vert-fonce);
-  background: var(--couleur-blanc);
-  border-radius: var(--rayon-rond);
-  box-shadow: 0 4px 0 var(--couleur-nettoyer-bord);
-  white-space: nowrap;
-}
-
-/* Sur téléphone, le titre laisse la place au jeu (il reste lu par les lecteurs d'écran). */
-@media (max-width: 719px) {
-  .titre {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
 /* ---------- Boutons ---------- */
 
 .bouton {
@@ -250,41 +228,77 @@ body,
   outline-offset: 2px;
 }
 
-/* Bouton rond blanc (Piquou, Réglages, Recentrer, Fermer). */
+/*
+ * Bouton rond blanc (Piquou, Réglages, Recentrer, Fermer), comme sur les rendus : dégradé léger,
+ * contour blanc, épaisseur en dessous et ombre douce. L'icône SVG est centrée par la grille.
+ */
 .rond {
   flex: none;
-  width: var(--toucher-min);
-  height: var(--toucher-min);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
   padding: 0;
-  font-size: 1.5rem;
-  line-height: 1;
-  background: var(--couleur-blanc);
+  line-height: 0;
+  color: var(--couleur-encre);
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-rond-bas));
+  border: 3px solid var(--couleur-blanc);
   border-radius: 50%;
   box-shadow:
-    0 0 0 3px var(--couleur-neutre-contour) inset,
-    0 4px 0 var(--couleur-neutre-bord);
+    0 4px 0 var(--couleur-rond-bord),
+    var(--ombre-douce);
 }
 
 .rond:active {
   box-shadow:
-    0 0 0 3px var(--couleur-neutre-contour) inset,
-    var(--ombre-appuye) var(--couleur-neutre-bord);
+    var(--ombre-appuye) var(--couleur-rond-bord),
+    0 3px 8px rgba(29, 43, 58, 0.18);
+}
+
+.icone {
+  display: block;
+  width: 28px;
+  height: 28px;
 }
 
 .piquou {
-  width: 60px;
-  height: 60px;
-  font-size: 2rem;
-  background: var(--couleur-vert-clair);
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(180deg, #f2fde9, var(--couleur-vert-clair));
   box-shadow:
-    0 0 0 3px var(--couleur-blanc) inset,
-    0 4px 0 var(--couleur-nettoyer-bord);
+    0 4px 0 var(--couleur-nettoyer-bord),
+    var(--ombre-douce);
+}
+
+.piquou .piquou-avatar {
+  width: 48px;
+  height: 48px;
+}
+
+/* Petit « ? » : ce bouton ouvre l'aide (forme, pas seulement couleur). */
+.piquou-aide {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--couleur-blanc);
+  background: var(--couleur-focus);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 rgba(29, 43, 58, 0.25);
 }
 
 .piquou[aria-expanded='true'] {
   box-shadow:
-    0 0 0 4px var(--couleur-vert-fonce) inset,
-    0 4px 0 var(--couleur-nettoyer-bord);
+    0 0 0 4px var(--couleur-vert-fonce),
+    0 4px 0 var(--couleur-nettoyer-bord),
+    var(--ombre-douce);
 }
 
 /* ---------- Bulle de Piquou ---------- */
@@ -294,19 +308,17 @@ body,
   top: calc(100% + var(--espace-3));
   left: 0;
   width: max-content;
-  max-width: min(
-    380px,
-    calc(
-      100vw - var(--gauche-ecran) - var(--droite-ecran) - var(--largeur-jetons) - var(--espace-3)
-    )
-  );
-  padding: var(--espace-2) var(--espace-3);
+  max-width: min(380px, calc(100vw - var(--gauche-ecran) - var(--droite-ecran)));
+  padding: var(--espace-2) var(--espace-4) var(--espace-3);
   background: var(--couleur-blanc);
-  border-radius: var(--rayon-2);
-  box-shadow: var(--ombre-relief) var(--ombre-couleur);
+  border-radius: var(--rayon-3);
+  box-shadow:
+    0 4px 0 var(--couleur-rond-bord),
+    var(--ombre-douce);
   pointer-events: auto;
   cursor: pointer;
-  animation: apparait var(--duree-douce) ease-out;
+  animation: apparait-bulle var(--duree-douce) ease-out;
+  transform-origin: 30px 0;
 }
 
 /* Petite pointe vers l'avatar. */
@@ -314,7 +326,7 @@ body,
   content: '';
   position: absolute;
   top: -10px;
-  left: 20px;
+  left: 22px;
   border: 10px solid transparent;
   border-top: 0;
   border-bottom-color: var(--couleur-blanc);
@@ -333,6 +345,49 @@ body,
   color: var(--couleur-vert-fonce);
 }
 
+/* Bulle d'aide : les gestes du jeu. Elle reste ouverte jusqu'à ce qu'on la ferme. */
+.aide {
+  cursor: default;
+  padding: var(--espace-3) var(--espace-4) var(--espace-4);
+}
+
+.aide-titre {
+  margin: 0;
+  padding-right: 56px;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  line-height: 48px;
+  color: var(--couleur-vert-fonce);
+}
+
+.aide-gestes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: var(--espace-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--texte-normal);
+  line-height: 1.25;
+}
+
+.aide-gestes li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.aide-emoji {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-size: 1.4rem;
+  background: var(--couleur-vert-clair);
+  border-radius: 50%;
+}
+
 /* ---------- Réglages ---------- */
 
 .reglages {
@@ -345,8 +400,10 @@ body,
   right: 0;
   padding: var(--espace-2);
   background: var(--couleur-blanc);
-  border-radius: var(--rayon-2);
-  box-shadow: var(--ombre-relief) var(--ombre-couleur);
+  border-radius: var(--rayon-3);
+  box-shadow:
+    0 4px 0 var(--couleur-rond-bord),
+    var(--ombre-douce);
   pointer-events: auto;
   animation: apparait var(--duree-douce) ease-out;
 }
@@ -396,12 +453,13 @@ body,
   transform: translateX(22px);
 }
 
-/* ---------- Cabane, et choix des cochons d'Inde au clavier ---------- */
+/* ---------- Cabane et choix des cochons d'Inde, au clavier ---------- */
 
 /*
  * On choisit un cochon d'Inde en le touchant dans la scène (sa barre de santé est au-dessus de
- * sa tête). Ce groupe sert au clavier et aux lecteurs d'écran : caché à l'œil, il apparaît sous
- * la cabane dès qu'un de ses boutons a le focus, comme un lien d'évitement.
+ * sa tête), et on nettoie en touchant la cabane (sa barre de propreté est au-dessus du toit).
+ * Ces groupes servent au clavier et aux lecteurs d'écran : cachés à l'œil, ils apparaissent en
+ * haut à droite dès qu'un de leurs boutons a le focus, comme un lien d'évitement.
  */
 .choix-cochons {
   display: flex;
@@ -410,7 +468,7 @@ body,
   width: var(--largeur-jetons);
 }
 
-.choix-cochons:not(:focus-within) {
+.cache-focus:not(:focus-within) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -500,7 +558,8 @@ body,
 }
 
 .bouton-nettoyer {
-  width: 100%;
+  /* Largeur fixe : caché (groupe rogné), le bouton garde sa vraie taille tactile. */
+  width: calc(var(--largeur-jetons) - 2 * var(--espace-2));
   gap: var(--espace-1);
   padding-inline: 6px;
   font-size: var(--texte-normal);
@@ -635,7 +694,7 @@ body,
   --bord: var(--couleur-bouton-bord);
   position: absolute;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   width: 124px;
   min-height: 0;
   margin: -32px 0 0 -62px;
@@ -645,24 +704,29 @@ body,
 
 .bouton-rond.libelle-dessus {
   flex-direction: column-reverse;
-  /* Le libellé (24 px + 2 px de bord) et l'écart de 2 px passent au-dessus du disque. */
-  margin-top: -60px;
+  /* Le libellé (26 px) et l'écart de 4 px passent au-dessus du disque. */
+  margin-top: -62px;
 }
 
 .bouton-rond:active {
   transform: none;
 }
 
+/* Disque pastel : reflet en haut, contour blanc épais, épaisseur colorée et ombre douce. */
 .rond-disque {
   position: relative;
   display: grid;
   place-items: center;
   width: var(--toucher-principal);
   height: var(--toucher-principal);
-  background: var(--fond);
-  border: 3px solid var(--couleur-blanc);
+  background:
+    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.75) 0 30%, transparent 62%),
+    var(--fond);
+  border: 4px solid var(--couleur-blanc);
   border-radius: 50%;
-  box-shadow: 0 4px 0 var(--bord);
+  box-shadow:
+    0 4px 0 var(--bord),
+    var(--ombre-douce);
   transition:
     transform var(--duree-appui),
     box-shadow var(--duree-appui);
@@ -670,7 +734,9 @@ body,
 
 .bouton-rond:active .rond-disque {
   transform: translateY(3px);
-  box-shadow: var(--ombre-appuye) var(--bord);
+  box-shadow:
+    var(--ombre-appuye) var(--bord),
+    0 3px 8px rgba(29, 43, 58, 0.18);
 }
 
 .rond-emoji {
@@ -678,15 +744,17 @@ body,
   line-height: 1;
 }
 
+/* Libellé en pastille blanche. */
 .rond-texte {
   max-width: 100%;
-  padding: 1px var(--espace-2);
+  padding: 1px 10px;
   font-size: var(--texte-petit);
+  font-weight: 900;
   line-height: 24px;
   white-space: nowrap;
   background: var(--couleur-blanc);
   border-radius: var(--rayon-rond);
-  box-shadow: 0 2px 0 var(--ombre-couleur);
+  box-shadow: 0 2px 6px rgba(29, 43, 58, 0.22);
 }
 
 .rare {
@@ -726,7 +794,7 @@ body,
   content: '';
   position: absolute;
   inset: 0;
-  border: 10px solid rgba(255, 255, 255, 0.45);
+  border: 8px solid rgba(255, 255, 255, 0.5);
   border-radius: 50%;
   box-sizing: border-box;
   animation: apparait var(--duree-douce) ease-out;
@@ -738,32 +806,61 @@ body,
 
 .menu-carte {
   position: absolute;
-  width: 232px;
+  width: 220px;
   display: flex;
   flex-direction: column;
-  gap: var(--espace-1);
-  padding: var(--espace-2) var(--espace-3) var(--espace-3);
+  gap: 2px;
+  padding: var(--espace-1) var(--espace-3) var(--espace-3);
   background: var(--couleur-blanc);
-  border-radius: var(--rayon-2);
-  box-shadow: var(--ombre-relief) var(--ombre-couleur);
+  border-radius: 22px;
+  box-shadow:
+    0 4px 0 var(--couleur-rond-bord),
+    var(--ombre-douce);
   transform: translate(-50%, -100%);
   pointer-events: auto;
   animation: apparait-carte var(--duree-douce) ease-out;
 }
 
+/* Petite pointe vers le cochon d'Inde. */
+.menu-carte::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--couleur-blanc);
+}
+
 .carte-nom {
   margin: 0;
-  padding-right: 52px;
+  padding: 0 52px;
   font-size: var(--texte-grand);
   font-weight: 900;
   line-height: 48px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-carte .jauge-barre {
+  height: 12px;
 }
 
 .fermer {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  font-size: 1.1rem;
+  top: 2px;
+  right: 2px;
+  width: 48px;
+  height: 48px;
+  border-width: 2px;
+}
+
+.fermer .icone {
+  width: 20px;
+  height: 20px;
 }
 
 /* ---------- Gros « + » et son éventail ---------- */
@@ -771,34 +868,35 @@ body,
 .plus-zone {
   position: relative;
   /* Le libellé de l'entrée de gauche de l'éventail pend sous le niveau du « + ». */
-  margin-bottom: var(--espace-4);
+  margin-bottom: 32px;
 }
 
 .plus {
-  width: var(--toucher-principal);
-  height: var(--toucher-principal);
-  font-size: 2.6rem;
-  font-weight: 900;
+  width: 68px;
+  height: 68px;
   color: var(--couleur-blanc);
-  background: var(--couleur-plus-fond);
+  background: linear-gradient(180deg, var(--couleur-plus-haut), var(--couleur-plus-fond));
+  border-width: 4px;
   box-shadow:
-    0 0 0 3px var(--couleur-blanc) inset,
-    0 5px 0 var(--couleur-plus-bord);
+    0 5px 0 var(--couleur-plus-bord),
+    var(--ombre-douce);
 }
 
 .plus:active {
   box-shadow:
-    0 0 0 3px var(--couleur-blanc) inset,
-    var(--ombre-appuye) var(--couleur-plus-bord);
+    var(--ombre-appuye) var(--couleur-plus-bord),
+    0 3px 8px rgba(29, 43, 58, 0.18);
 }
 
-.plus > span {
-  display: block;
+.plus .icone {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 1.5px 0 rgba(120, 40, 5, 0.45));
   transition: transform var(--duree-douce);
 }
 
 /* Ouvert : le « + » tourne en « × » (forme, pas seulement couleur). */
-.plus.ouvert > span {
+.plus.ouvert .icone {
   transform: rotate(45deg);
 }
 
@@ -811,13 +909,9 @@ body,
 }
 
 .entree-plus {
-  --fond: var(--couleur-blanc);
-  --bord: var(--couleur-neutre-bord);
+  --fond: var(--couleur-rond-bas);
+  --bord: var(--couleur-rond-bord);
   animation: apparait var(--duree-douce) ease-out;
-}
-
-.entree-plus .rond-disque {
-  border-color: var(--couleur-neutre-contour);
 }
 
 /* ---------- Action conseillée par Piquou : une seule à la fois ---------- */
@@ -941,6 +1035,13 @@ body,
   from {
     opacity: 0;
     transform: scale(0.6);
+  }
+}
+
+@keyframes apparait-bulle {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
   }
 }
 

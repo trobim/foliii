@@ -101,21 +101,61 @@ test.describe('Menu en cercle autour du cochon', () => {
 });
 
 test.describe('Piquou', () => {
-  test('la bulle est ouverte au chargement, se replie et se rouvre, et reste dans la page', async ({
+  const aide = (page: Page) => bouton(page, 'Aide de Piquou');
+  const bulleAide = (page: Page) => page.getByRole('region', { name: 'Comment jouer ?' });
+
+  test('ses messages se montrent seuls puis se replient seuls ; le dernier reste dans la page', async ({
     page,
   }) => {
     await ouvrir(page);
-    await expect(bouton(page, 'Piquou')).toHaveAttribute('aria-expanded', 'true');
+    // Bonjour : montré sans rien toucher.
     await expect(cactus(page)).not.toHaveClass(/masque/);
-    await bouton(page, 'Piquou').click();
-    await expect(bouton(page, 'Piquou')).toHaveAttribute('aria-expanded', 'false');
+    await expect(cactus(page)).toContainText(/Bonjour/);
+    await page.clock.fastForward(11_000);
+    await page.clock.runFor(200);
     // Repliée, elle est toujours dans le DOM (lecteurs d'écran), pas à l'œil.
-    await expect(cactus(page)).toBeAttached();
-    await expect(cactus(page)).toContainText(/\S/);
     await expect(cactus(page)).toHaveClass(/masque/);
-    await bouton(page, 'Piquou').click();
-    await expect(bouton(page, 'Piquou')).toHaveAttribute('aria-expanded', 'true');
+    await expect(cactus(page)).toContainText(/\S/);
+    // Un nouveau conseil (le temps passe) rouvre la bulle, qui se replie seule ~5 s plus tard.
+    await page.clock.fastForward(3 * 3_600_000);
+    await page.clock.runFor(200);
+    await expect(cactus(page)).toContainText(/soif|petit creux/);
     await expect(cactus(page)).not.toHaveClass(/masque/);
+    await page.clock.fastForward(6_000);
+    await page.clock.runFor(200);
+    await expect(cactus(page)).toHaveClass(/masque/);
+    await expect(cactus(page)).toContainText(/soif|petit creux/);
+  });
+
+  test("toucher Piquou ouvre l'aide des gestes ; elle se ferme par son bouton, Échap ou un appui ailleurs", async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await expect(aide(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(bulleAide(page)).toHaveCount(0);
+    await aide(page).click();
+    await expect(aide(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(bulleAide(page)).toBeVisible();
+    for (const geste of ['cochon d’Inde', 'cabane', 'Un doigt', 'Deux doigts']) {
+      await expect(bulleAide(page)).toContainText(geste);
+    }
+    // L'aide prend la place de la bulle des messages (qui reste dans la page).
+    await expect(cactus(page)).toHaveClass(/masque/);
+    await bouton(page, 'Fermer l’aide').click();
+    await expect(bulleAide(page)).toHaveCount(0);
+    await expect(aide(page)).toHaveAttribute('aria-expanded', 'false');
+    // Un second appui sur Piquou referme aussi.
+    await aide(page).click();
+    await aide(page).click();
+    await expect(bulleAide(page)).toHaveCount(0);
+    await aide(page).click();
+    await page.keyboard.press('Escape');
+    await expect(bulleAide(page)).toHaveCount(0);
+    // Ouvrir un cochon d'Inde referme l'aide.
+    await aide(page).click();
+    await appuyer(bouton(page, 'Mimou'));
+    await expect(menu(page, 'Mimou')).toBeAttached();
+    await expect(bulleAide(page)).toHaveCount(0);
   });
 });
 
@@ -146,14 +186,16 @@ test.describe('Éventail « + »', () => {
       const erreurs: string[] = [];
       page.on('pageerror', (e) => erreurs.push(e.message));
       await ouvrir(page);
-      // On replie d'abord la bulle de bienvenue : « Bientôt ! » doit la rouvrir.
-      await bouton(page, 'Piquou').click();
-      await expect(bouton(page, 'Piquou')).toHaveAttribute('aria-expanded', 'false');
+      // On attend que la bulle de bienvenue se replie : « Bientôt ! » doit la rouvrir seul.
+      await page.clock.fastForward(11_000);
+      await page.clock.runFor(200);
+      await expect(cactus(page)).toHaveClass(/masque/);
       await bouton(page, 'Plus d’actions').click();
       await bouton(page, nom).click();
       await expect(cactus(page)).toContainText('Bientôt !');
       await expect(cactus(page)).not.toHaveClass(/masque/);
-      await expect(bouton(page, 'Piquou')).toHaveAttribute('aria-expanded', 'true');
+      // Ce n'est pas l'aide qui s'ouvre, seulement le message.
+      await expect(bouton(page, 'Aide de Piquou')).toHaveAttribute('aria-expanded', 'false');
       await expect(bouton(page, 'Plus d’actions')).toHaveAttribute('aria-expanded', 'false');
       // Le jeu reste jouable.
       await appuyer(bouton(page, 'Mimou'));
@@ -343,9 +385,9 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 });
 
 /** Contrôles fixes dont le centre est recouvert par autre chose (le menu ouvert, par exemple). */
-function recouverts(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const noms = ['Nettoyer', 'Recentrer', 'Piquou', 'Réglages', 'Plus d’actions'];
+const CONTROLES_FIXES = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+function recouverts(page: Page, noms: string[] = CONTROLES_FIXES): Promise<string[]> {
+  return page.evaluate((noms) => {
     const res: string[] = [];
     for (const nom of noms) {
       const b = [...document.querySelectorAll<HTMLElement>('button')].find((x) =>
@@ -364,12 +406,12 @@ function recouverts(page: Page): Promise<string[]> {
       }
     }
     return res;
-  });
+  }, noms);
 }
 
 test.describe('Menu ouvert : les autres contrôles restent atteignables', () => {
   for (const cochon of ['Mimou', 'Poupi']) {
-    test(`le menu de ${cochon} ne masque aucun contrôle fixe (Nettoyer, Recentrer, Piquou, Réglages, +)`, async ({
+    test(`le menu de ${cochon} ne masque aucun contrôle fixe (Recentrer, Aide de Piquou, Réglages, +)`, async ({
       page,
     }) => {
       // Cinq ouvertures de menu sur une scène WebGL logicielle : lent.
@@ -387,6 +429,35 @@ test.describe('Menu ouvert : les autres contrôles restent atteignables', () => 
       expect([...new Set(tous)]).toEqual([]);
     });
   }
+});
+
+test.describe('Panneaux ouverts : aucun ne recouvre un contrôle', () => {
+  test('Réglages, aide de Piquou et « + » ouverts tour à tour : les autres contrôles restent libres', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await bouton(page, 'Réglages').click();
+    await expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible();
+    expect(await recouverts(page)).toEqual([]);
+    await bouton(page, 'Aide de Piquou').click();
+    await expect(page.getByRole('region', { name: 'Comment jouer ?' })).toBeVisible();
+    expect(await recouverts(page)).toEqual([]);
+    await bouton(page, 'Plus d’actions').click();
+    await expect(bouton(page, 'Boutique')).toBeVisible();
+    expect(await recouverts(page)).toEqual([]);
+  });
+
+  test('au clavier, Nettoyer (caché, visible au focus) n’est jamais sous le panneau Réglages', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await bouton(page, 'Réglages').click();
+    await expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible();
+    // Le focus quitte les réglages : le panneau se replie.
+    await bouton(page, 'Nettoyer').focus();
+    await expect(page.getByRole('region', { name: 'Réglages' })).toHaveCount(0);
+    expect(await recouverts(page, ['Nettoyer'])).toEqual([]);
+  });
 });
 
 test.describe('Caméra libre', () => {

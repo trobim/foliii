@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   anglesSurArc,
+  agrandir,
   basDeLaCarte,
   boiteMenu,
   chevauche,
@@ -114,23 +115,45 @@ describe('menu en cercle', () => {
     }
   });
 
+  /** Largeur de chaque libellé du menu, à sa place sur le cercle. */
+  const texte: Record<BoutonMenu, string> = {
+    foin: 'Foin',
+    legumes: 'Légumes',
+    granules: 'Granulés',
+    'champignons-exotiques': TI.champis,
+    eau: TI.eau,
+    calin: TI.calin,
+  };
+  const largeurs: number[] = [];
+  for (const [b, i] of Object.entries(PLACE_DANS_LE_MENU))
+    largeurs[i] = largeur(texte[b as BoutonMenu]);
+
   it('aucun libellé ne tombe sur un autre bouton, ni sur la fiche', () => {
-    const texte: Record<BoutonMenu, string> = {
-      foin: 'Foin',
-      legumes: 'Légumes',
-      granules: 'Granulés',
-      'champignons-exotiques': TI.champis,
-      eau: TI.eau,
-      calin: TI.calin,
-    };
     expect(NOURRITURES.map((x) => x.id).every((id) => id in PLACE_DANS_LE_MENU)).toBe(true);
-    const largeurs: number[] = [];
-    for (const [b, i] of Object.entries(PLACE_DANS_LE_MENU))
-      largeurs[i] = largeur(texte[b as BoutonMenu]);
     const rects = rectsMenu(ANGLES_MENU, MESURES_MENU, largeurs);
     const bas = basDeLaCarte(ANGLES_MENU, MESURES_MENU);
     const demi = MESURES_MENU.carte.largeur / 2;
-    sansChevauchement(rects, [{ gauche: -demi, droite: demi, haut: bas - 170, bas }]);
+    sansChevauchement(rects, [
+      { gauche: -demi, droite: demi, haut: bas - MESURES_MENU.carte.hauteur, bas },
+    ]);
+  });
+
+  it('de l’air partout : disques et libellés à 8 px au moins les uns des autres et de la fiche', () => {
+    const rects = rectsMenu(ANGLES_MENU, MESURES_MENU, largeurs).map(({ disque, libelle }) => ({
+      disque: agrandir(disque, 4),
+      libelle: agrandir(libelle, 4),
+    }));
+    const bas = basDeLaCarte(ANGLES_MENU, MESURES_MENU);
+    const demi = MESURES_MENU.carte.largeur / 2;
+    sansChevauchement(rects, [
+      agrandir({ gauche: -demi, droite: demi, haut: bas - MESURES_MENU.carte.hauteur, bas }, 4),
+    ]);
+  });
+
+  it('le cochon d’Inde a de la place au milieu, et la fiche est bien au-dessus', () => {
+    // Retour de Fabio : les boutons chevauchaient le cochon d'Inde et la fiche.
+    expect(MESURES_MENU.rayon - MESURES_MENU.bouton / 2).toBeGreaterThanOrEqual(100);
+    expect(MESURES_MENU.ecart).toBeGreaterThanOrEqual(16);
   });
 
   it('la fiche est au-dessus des boutons du haut', () => {
@@ -217,15 +240,16 @@ describe('placerEnEvitant (le menu ne couvre aucun contrôle fixe)', () => {
     ).toEqual(voulu);
   });
 
-  it('bug du Pixel 7 (412 × 915) : la fiche de Poupi ne couvre plus Nettoyer', () => {
+  it('Pixel 7 (412 × 915) : la fiche ne couvre pas un contrôle en haut à droite', () => {
     // Écran sous la ligne du haut (HAUT_RESERVE), obstacles dans ce repère.
     const ecran = { largeur: 412, hauteur: 915 - HAUT_RESERVE };
     const obstacles: Rect[] = [
-      { gauche: 268, droite: 400, haut: 72 - HAUT_RESERVE, bas: 200 - HAUT_RESERVE }, // cabane + Nettoyer
-      { gauche: 12, droite: 72, haut: 12 - HAUT_RESERVE, bas: 72 - HAUT_RESERVE }, // Piquou
-      { gauche: 352, droite: 400, haut: 12 - HAUT_RESERVE, bas: 60 - HAUT_RESERVE }, // Réglages
-      { gauche: 12, droite: 60, haut: 855 - HAUT_RESERVE, bas: 903 - HAUT_RESERVE }, // Recentrer
-      { gauche: 336, droite: 400, haut: 823 - HAUT_RESERVE, bas: 887 - HAUT_RESERVE }, // « + »
+      // Panneau en haut à droite (comme l'ancienne carte de la cabane, ou Nettoyer au focus).
+      { gauche: 268, droite: 400, haut: 72 - HAUT_RESERVE, bas: 200 - HAUT_RESERVE },
+      { gauche: 12, droite: 76, haut: 12 - HAUT_RESERVE, bas: 76 - HAUT_RESERVE }, // Aide de Piquou
+      { gauche: 344, droite: 400, haut: 12 - HAUT_RESERVE, bas: 68 - HAUT_RESERVE }, // Réglages
+      { gauche: 12, droite: 68, haut: 847 - HAUT_RESERVE, bas: 903 - HAUT_RESERVE }, // Recentrer
+      { gauche: 332, droite: 400, haut: 803 - HAUT_RESERVE, bas: 887 - HAUT_RESERVE }, // « + »
     ];
     // Poupi en haut à droite de la prairie : recalé seulement dans l'écran, la fiche couvrait la cabane.
     const voulu = { x: 330, y: 260 };

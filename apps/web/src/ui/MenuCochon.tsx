@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
-import { CHAMPIGNONS, NOURRITURES, VISAGES, type Nourriture } from '@foliii/content';
-import { humeur, type Cochon, type Ferme } from '@foliii/game-core';
+import { CHAMPIGNONS, NOURRITURES, type Nourriture } from '@foliii/content';
+import type { Cochon, Ferme } from '@foliii/game-core';
 import { BoutonRond } from './BoutonAction';
 import {
   anglesSurArc,
@@ -13,20 +13,21 @@ import {
   type MesuresMenu,
   type Rect,
 } from './geometrie';
+import { IconeFermer } from './Icones';
 import { Jauge } from './Jauge';
-import { remplir, TI } from './textes';
+import { A_AJOUTER_AU_CONTENU as AJ, remplir, TI } from './textes';
 
 /** Les boutons du menu, dans l'ordre des aiguilles d'une montre. */
 export type BoutonMenu = Nourriture['id'] | 'eau' | 'calin';
 
 /** Mesures du menu (px CSS), à garder d'accord avec style.css (.menu-cochon). */
 export const MESURES_MENU: MesuresMenu = {
-  rayon: 116,
+  rayon: 140,
   bouton: 64,
   largeurLibelle: 124,
-  hauteurLibelle: 28,
-  carte: { largeur: 232, hauteur: 168 },
-  ecart: 10,
+  hauteurLibelle: 30,
+  carte: { largeur: 220, hauteur: 160 },
+  ecart: 22,
 };
 
 /** Six boutons sur le cercle, avec une ouverture en haut pour la fiche (de 60° à 300°). */
@@ -168,16 +169,14 @@ export function MenuCochon({
         className="menu-carte"
         style={{ left: `${RAYON}px`, top: `${RAYON + basDeLaCarte(ANGLES_MENU, MESURES_MENU)}px` }}
       >
-        <p className="carte-nom">
-          <span aria-hidden="true">{VISAGES[humeur(cochon, ferme)]}</span> {nom}
-        </p>
+        <p className="carte-nom">{nom}</p>
         <button
           type="button"
           className="bouton rond fermer"
           aria-label={TI.fermer}
           onClick={onFermer}
         >
-          <span aria-hidden="true">{TI.emojis.fermer}</span>
+          <IconeFermer />
         </button>
         <Jauge
           nom={remplir(TI.jauges.satiete, { nom })}
@@ -227,7 +226,7 @@ export function MenuCochon({
       />
       <BoutonRond
         classe="calin"
-        emoji={TI.emojis.calin}
+        emoji={AJ.emojis.calin}
         texte={TI.calin}
         conseille={conseille === 'calin'}
         onClick={onCalin}

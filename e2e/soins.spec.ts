@@ -141,7 +141,7 @@ test.describe("Choix du cochon d'Inde", () => {
       'Nettoyer',
       'Fermer',
       'Recentrer',
-      'Piquou',
+      'Aide de Piquou',
     ]) {
       await expect(bouton(page, nom)).toBeVisible();
     }
@@ -172,14 +172,15 @@ test.describe('Soins de base', () => {
     await ouvrir(page);
     await passerLeTemps(page, 3);
     await expect.poll(() => valeur(page, 'Propreté de la cabane')).toBeLessThan(100);
-    await bouton(page, 'Nettoyer').click();
+    // On nettoie en touchant la cabane ; au clavier, Nettoyer (caché, visible au focus).
+    await appuyer(bouton(page, 'Nettoyer'));
     await attendreValeur(page, 'Propreté de la cabane', 100);
     await expect(reaction(page)).toContainText(/propre/i);
   });
 
   test('nettoyer une cabane déjà propre est refusé gentiment', async ({ page }) => {
     await ouvrir(page);
-    await bouton(page, 'Nettoyer').click();
+    await appuyer(bouton(page, 'Nettoyer'));
     await expect(reaction(page)).toContainText(/déjà toute propre/);
     await attendreValeur(page, 'Propreté de la cabane', 100);
   });
@@ -385,7 +386,7 @@ test.describe('Conseil : cabane sale', () => {
     // On referme le menu : le chevauchement menu / Nettoyer est vérifié à part (refonte.spec.ts).
     await page.keyboard.press('Escape');
     await expect(bouton(page, 'Nettoyer')).toHaveClass(/conseille/);
-    await bouton(page, 'Nettoyer').click();
+    await appuyer(bouton(page, 'Nettoyer'));
     await attendreValeur(page, 'Propreté de la cabane', 100);
     await expect(bouton(page, 'Nettoyer')).not.toHaveClass(/conseille/);
   });
@@ -512,6 +513,13 @@ test.describe('Accessibilité et capture', () => {
     expect(await graves(page)).toEqual([]);
   });
 
+  test("l'écran avec l'aide de Piquou ouverte n'a aucune violation axe grave", async ({ page }) => {
+    await ouvrir(page);
+    await bouton(page, 'Aide de Piquou').click();
+    await expect(page.getByRole('region', { name: 'Comment jouer ?' })).toBeVisible();
+    expect(await graves(page)).toEqual([]);
+  });
+
   test("capture de l'écran de soin", async ({ page }) => {
     await ouvrirMenu(page);
     await passerLeTemps(page, 3);
@@ -532,7 +540,7 @@ test.describe('Accessibilité et capture', () => {
       'Poupi',
       'Fermer',
       'Recentrer',
-      'Piquou',
+      'Aide de Piquou',
       'Réglages',
       'Plus d’actions',
       'Champignons exotiques',

@@ -3,7 +3,10 @@ import AxeBuilder from '@axe-core/playwright';
 
 test("l'écran d'accueil montre Mimou et Poupi", async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Guinea Pig Foliii' })).toBeVisible();
+  // Le titre est pour les lecteurs d'écran : à l'œil, la ferme suffit (retour de Fabio).
+  const titre = page.getByRole('heading', { level: 1, name: 'Guinea Pig Foliii' });
+  await expect(titre).toBeAttached();
+  expect((await titre.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
   await expect(page.locator('canvas')).toBeVisible();
   // Plus de jetons visibles : on touche le cochon dans la scène. Les boutons restent pour le clavier.
   await expect(page.getByRole('button', { name: 'Mimou', exact: true })).toBeAttached();
