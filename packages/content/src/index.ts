@@ -34,14 +34,18 @@ export const HEROS: readonly Heros[] = [
     nom: 'Popcorn',
     monde: 'espace',
     pouvoir: 'vol',
-    couleurs: { pelage: '#f2d9a6', taches: '#ffffff' },
+    // D'après la photo du vrai Popcorn : poil court et lisse, corps blanc,
+    // taches gris-bleu sur le dessus de la tête et autour des yeux, oreilles rosées.
+    couleurs: { pelage: '#fbf8f2', taches: '#8e9aae' },
   },
   {
     id: 'chocolat',
     nom: 'Chocolat',
     monde: 'jungle',
     pouvoir: 'nature',
-    couleurs: { pelage: '#5b3a24', taches: '#c49a6c' },
+    // Chocolat est une femelle abyssine (poil en rosettes), écaille de tortue :
+    // surtout noir/brun foncé, avec des taches roux-orangé (précision de Fabio).
+    couleurs: { pelage: '#2e211b', taches: '#c8662a' },
   },
 ];
 
@@ -149,6 +153,12 @@ export const TEXTES = {
     dejaPropre: 'La cabane est déjà toute propre !',
   },
 } as const;
+
+/**
+ * Popcorn et Chocolat sont les vrais cochons d'Inde du fils de Fabio : les plus rares et
+ * les plus importants du jeu (héros, soin du détail, portraits spéciaux).
+ */
+export const HEROS_PREFERES = ['popcorn', 'chocolat'] as const;
 
 /**
  * @deprecated Ancien réglage de la Phase 0, remplacé par SOINS. Retiré par la tâche gameplay J1.
