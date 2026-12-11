@@ -84,6 +84,8 @@ export const CHAMPIGNONS = {
 
 /** Réglages des soins et du temps qui passe (valeurs sur 100). */
 export const SOINS = {
+  /** Valeur de départ des besoins d'un nouveau cochon d'Inde (la cabane, elle, part à 100). */
+  depart: 80,
   /** Pertes par heure de jeu. */
   satieteParHeure: 15,
   hydratationParHeure: 12,
