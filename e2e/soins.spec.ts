@@ -225,9 +225,7 @@ test.describe('Le temps qui passe', () => {
     await verifierPlancher(page);
   });
 
-  test("72 heures d'un coup : le plafond de 8 h s\u2019applique (satiété 80 - 8 x 15, plancher 40)", async ({
-    page,
-  }) => {
+  test("72 heures d'un coup : les jauges s\u2019arrêtent au plancher de 40", async ({ page }) => {
     await ouvrir(page);
     await attendreValeur(page, 'Satiété de Mimou', 80);
     await passerLeTemps(page, 72);
