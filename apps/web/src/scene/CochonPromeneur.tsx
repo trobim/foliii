@@ -46,12 +46,13 @@ const DUREE_SAUT = 0.6;
 const DUREE_EMOJI = 1.4;
 const DUREE_EMOJI_IMMOBILE = 1;
 /** Taille du visage d'humeur : au moins ~44 px CSS à l'écran, jamais moins de 0,8 unité. */
-const PIXELS_VISAGE = 44;
+const PIXELS_VISAGE = 46;
 const TAILLE_VISAGE_MIN = 0.8;
 const HAUT_COCHON = 0.92; // le visage flotte juste au-dessus de la tête (et des épis)
 const TAILLE_EMOJI = 0.75;
 /** Zone d'appui invisible : un cylindre qui couvre le cochon d'Inde et sa bulle. */
-const RAYON_APPUI = 0.9;
+// Au plus ECART / 2 : la zone d'un cochon ne doit pas couvrir celui qui est derrière.
+const RAYON_APPUI = 0.8;
 
 function auHasard(min: number, max: number) {
   return min + Math.random() * (max - min);
