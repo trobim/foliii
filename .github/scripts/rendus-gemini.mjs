@@ -33,13 +33,14 @@ async function generer(modele, rendu) {
     },
   );
   const json = await rep.json();
-  if (!rep.ok) throw new Error(`${modele} ${rep.status} ${JSON.stringify(json).slice(0, 300)}`);
+  if (!rep.ok) throw new Error(`${modele} ${rep.status} ${JSON.stringify(json).slice(0, 1200)}`);
   const image = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData || p.inline_data);
   const donnees = image?.inlineData?.data ?? image?.inline_data?.data;
-  if (!donnees) throw new Error(`${modele} : pas d'image (${JSON.stringify(json).slice(0, 300)})`);
+  if (!donnees) throw new Error(`${modele} : pas d'image (${JSON.stringify(json).slice(0, 1200)})`);
   return Buffer.from(donnees, 'base64');
 }
 
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 let echecs = 0;
 for (const rendu of rendus) {
   const sortie = `${dossier}/rendus/${rendu.id}.png`;
@@ -53,6 +54,7 @@ for (const rendu of rendus) {
       writeFileSync(sortie, await generer(modele, rendu));
       console.log(`ok : ${rendu.id} (${modele})`);
       fait = true;
+      await pause(4000); // reste sous la limite de requêtes par minute
       break;
     } catch (e) {
       console.warn(`échec : ${rendu.id} : ${e.message}`);
