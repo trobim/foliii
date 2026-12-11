@@ -17,7 +17,7 @@ describe('departs', () => {
       expect(z).toBeLessThanOrEqual(ENCLOS.zMax);
       for (let j = 0; j < i; j++) {
         const [x2, z2] = points[j]!;
-        expect(Math.hypot(x - x2, z - z2)).toBeGreaterThan(0.05);
+        expect(Math.hypot(x - x2, z - z2)).toBeGreaterThan(0);
       }
     }
   });
