@@ -258,18 +258,16 @@ test.describe('Champignons exotiques', () => {
 });
 
 test.describe('Le temps qui passe', () => {
-  test('3 heures : les jauges baissent et le visage change', async ({ page }) => {
+  test('3 heures : les jauges et la santé baissent', async ({ page }) => {
+    // Plus de visage d'humeur (décision de Fabio) : la santé suit la satisfaction.
     await ouvrir(page);
-    const mimou = bouton(page, 'Mimou');
-    await expect(mimou).toContainText('😊');
     const santeAvant = await valeur(page, 'Santé de Mimou');
     await choisir(page, 'Mimou');
     await passerLeTemps(page, 3);
     await expect.poll(() => valeur(page, 'Satiété de Mimou')).toBeLessThan(80);
     await expect.poll(() => valeur(page, 'Eau de Mimou')).toBeLessThan(80);
     await expect.poll(() => valeur(page, 'Propreté de la cabane')).toBeLessThan(100);
-    await expect(mimou).not.toContainText('😊');
-    // La santé affichée sur le jeton baisse aussi (elle suit la satisfaction).
+    // La santé affichée au-dessus du cochon baisse aussi (elle suit la satisfaction).
     await expect.poll(() => valeur(page, 'Santé de Mimou')).toBeLessThan(santeAvant);
     await expect(cactus(page)).toContainText(/soif|petit creux/);
   });
@@ -546,10 +544,14 @@ test.describe('Accessibilité et capture', () => {
       'Champignons exotiques',
     ];
     for (const nom of noms) {
-      const boite = await bouton(page, nom).boundingBox();
-      expect(boite, nom).not.toBeNull();
-      expect(boite?.width ?? 0, `${nom} largeur`).toBeGreaterThanOrEqual(48);
-      expect(boite?.height ?? 0, `${nom} hauteur`).toBeGreaterThanOrEqual(48);
+      // Taille finale, une fois l'animation d'ouverture du menu terminée.
+      const taille = async () => (await bouton(page, nom).boundingBox()) ?? { width: 0, height: 0 };
+      await expect
+        .poll(async () => (await taille()).width, `${nom} largeur`)
+        .toBeGreaterThanOrEqual(48);
+      await expect
+        .poll(async () => (await taille()).height, `${nom} hauteur`)
+        .toBeGreaterThanOrEqual(48);
     }
   });
 });
