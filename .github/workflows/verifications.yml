@@ -8,7 +8,8 @@ permissions:
   contents: read
 concurrency:
   group: verif-${{ github.ref }}
-  cancel-in-progress: true
+  # Sur main, chaque merge garde sa suite complète (pas d'annulation).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verifier:
     runs-on: ubuntu-latest
@@ -73,5 +74,8 @@ jobs:
           SHA: ${{ github.sha }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          if [ -n "$(gh issue list --repo "$REPO" --state open --search 'in:title "main est cassé"' --json number --jq '.[0].number')" ]; then
+            echo "Une issue « main est cassé » est déjà ouverte."; exit 0
+          fi
           gh issue create --repo "$REPO" --title "main est cassé (${SHA:0:7})" \
-            --body "La suite complète a échoué après le merge de ${SHA}. Journal : ${RUN}. L'agent qui a mergé corrige tout de suite, ou annule son merge (revert)."
+            --body "Les vérifications ont échoué après le merge de ${SHA} (lint, types, tests ou parcours Playwright). Journal : ${RUN}. L'agent qui a mergé corrige tout de suite, ou annule son merge (revert)."
