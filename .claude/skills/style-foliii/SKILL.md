@@ -30,10 +30,20 @@ Conseils détaillés de Gemini : `docs/propositions/consultation/reponse.md` (m�
 - Ombres de contact douces sous chaque objet (blob ou `ContactShadows` rendu une fois).
 - Caméra perspective à focale étroite (~30°), vue plongeante 35-45°.
 
-## Interface (rappel)
+## Interface (même direction artistique que la 3D)
 
-- On touche l'objet lui-même ; pas de panneau permanent ; pas de smileys au-dessus des cochons.
-- Barres de santé : pilule épaisse, contour blanc, remplissage brillant, vert → jaune → orange, jamais rouge.
+Fabio veut un tout cohérent : l'interface prolonge le look « jouet en feutrine ». À appliquer avec `game-ui-ux-kids` et `threejs-game-ui-designer`.
+
+- Rappels : on touche l'objet lui-même ; pas de panneau permanent ; pas de smileys au-dessus des cochons ; disposition D1 (Piquou et aide en haut à gauche, réglages en haut à droite, Recentrer en bas à gauche, gros « + » en bas à droite qui s'ouvre en éventail).
+- Formes : tout est rond et dodu, rayons généreux (pilules, cercles, cartes à coins ≥ 20 px), jamais d'angle vif.
+- Matière : boutons « jouet » avec épaisseur (ombre portée douce + liseré plus foncé en bas, 3-4 px), léger dégradé haut clair / bas plus soutenu, contour blanc de 3 px, reflet doux en haut. Appui : le bouton s'enfonce (translateY 2-3 px, ombre réduite).
+- Couleurs : crème `#fdf0d5` pour les fonds de cartes, texte brun chaud `#4a3b2c` (jamais noir pur), accents tirés de la 3D : vert herbe `#8ab933`, terracotta `#d35b45`, orange cochon `#e27a24`, bleu ciel `#7fb6f5`, bois `#d19c60`.
+- Typo : arrondie et grasse (Nunito ou Baloo 2 en 800 pour les titres, 700 pour le texte), au moins 16 px, jamais de capitales partout.
+- Icônes : dessinées comme des objets du jeu (petites illustrations rondes et colorées), pas d'émojis système ni de pictogrammes plats gris.
+- Barres (santé, propreté) : pilule épaisse, contour blanc, fond brun doux translucide, remplissage brillant en dégradé avec reflet, petit cœur à gauche ; vert → jaune → orange, jamais rouge.
+- Menu en cercle : boutons ronds « jouet » de 64 px avec libellé en pastille crème dessous ; fiche du cochon = carte crème arrondie avec ombre douce et petite pointe vers le cochon.
+- Bulle de Piquou : bulle crème arrondie avec queue vers l'avatar, apparition en rebond doux (coupé en mouvement réduit).
+- Contraste AA, cibles ≥ 48 px (64 px pour les actions principales).
 
 ## Modèles Meshy
 
