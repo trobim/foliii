@@ -15,7 +15,6 @@ import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
 import { IconeRecentrer } from './Icones';
-import { estDoubleAppui, type Appui } from './doubleAppui';
 import { CabaneClavier, ChoixCochons } from './Jetons';
 import { MenuCochon, placerMenu, type BoutonMenu } from './MenuCochon';
 import { MenuPlus } from './MenuPlus';
@@ -140,26 +139,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   }, []);
 
   const cochons = ferme.cochons;
-  const dernierAppui = useRef<Appui | null>(null);
   /**
-   * Appui sur un cochon d'Inde (scène) → sa fiche ; double appui sur le cochon dont la fiche est
-   * ouverte, ou appui sur le sol (`null`) → fermer.
+   * Appui sur un cochon d'Inde (scène) → sa fiche ; nouvel appui sur ce même cochon, ou appui sur
+   * le sol (`null`) → fermer.
    */
   const surSelection = useCallback(
     (id: string | null) => {
       position.current = null;
-      if (id === null) {
-        dernierAppui.current = null;
-        fermerMenu();
-        return;
-      }
-      // Seuls les appuis sur la fiche déjà ouverte comptent : un double appui sur un cochon
-      // fermé l'ouvre (sans la refermer aussitôt).
-      const t = performance.now();
-      const ouverte = id === selectionId;
-      const double = ouverte && estDoubleAppui(dernierAppui.current, id, t);
-      dernierAppui.current = ouverte && !double ? { id, t } : null;
-      if (double) {
+      if (id === null || id === selectionId) {
         fermerMenu();
         return;
       }
@@ -174,7 +161,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   );
 
   /** Choix au clavier : un appui ouvre le menu de ce cochon d'Inde, un second le referme. */
-  const basculerCochon = (id: string) => surSelection(selectionId === id ? null : id);
+  const basculerCochon = (id: string) => surSelection(id);
 
   // Échap ferme ce qui est ouvert (clavier, PC).
   useEffect(() => {
