@@ -17,7 +17,7 @@ export const LIBELLES = {
   calin: 'Câlin',
   nettoyer: 'Nettoyer',
   /** Texte visible (court) du bouton des champignons exotiques. */
-  champis: 'Champis',
+  champis: 'Champignons',
   /** Description du stock, ex. « 3 en stock ». */
   enStock: 'en stock',
   jauges: {
