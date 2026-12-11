@@ -10,6 +10,12 @@ const DEPART = new Date('2030-01-01T10:00:00');
 const CLE_REGLAGES = 'foliii.reglages.v1';
 
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
+
+/** Choisit un cochon d'Inde sans viser la 3D : son bouton caché (clavier, lecteur d'écran), focus puis Entrée. */
+async function appuyer(loc: import('@playwright/test').Locator) {
+  await loc.focus();
+  await loc.press('Enter');
+}
 const cactus = (page: Page) => page.getByRole('status', { name: 'Le cactus' });
 const reaction = (page: Page) => page.getByRole('status', { name: 'Réaction' });
 const menu = (page: Page, cochon: string) =>
@@ -19,25 +25,25 @@ const menus = (page: Page) => page.getByRole('group', { name: /^Soins de/ });
 async function ouvrir(page: Page) {
   await page.clock.install({ time: DEPART });
   await page.goto('/');
-  await expect(bouton(page, 'Mimou')).toBeVisible();
+  await expect(bouton(page, 'Mimou')).toBeAttached();
   await expect(page.locator('canvas')).toBeVisible();
 }
 
 test.describe('Menu en cercle autour du cochon', () => {
-  test('le jeton ouvre le menu, un second appui le ferme', async ({ page }) => {
+  test('le bouton du cochon ouvre le menu, un second appui le ferme', async ({ page }) => {
     await ouvrir(page);
     await expect(menus(page)).toHaveCount(0);
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     await expect(menu(page, 'Mimou')).toBeAttached();
     await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'true');
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     await expect(menus(page)).toHaveCount(0);
     await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('le bouton Fermer ferme le menu', async ({ page }) => {
     await ouvrir(page);
-    await bouton(page, 'Poupi').click();
+    await appuyer(bouton(page, 'Poupi'));
     await expect(menu(page, 'Poupi')).toBeAttached();
     await bouton(page, 'Fermer').click();
     await expect(menus(page)).toHaveCount(0);
@@ -47,7 +53,7 @@ test.describe('Menu en cercle autour du cochon', () => {
 
   test('Échap ferme le menu', async ({ page }) => {
     await ouvrir(page);
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     await expect(menu(page, 'Mimou')).toBeAttached();
     await page.keyboard.press('Escape');
     await expect(menus(page)).toHaveCount(0);
@@ -58,7 +64,7 @@ test.describe('Menu en cercle autour du cochon', () => {
     page,
   }) => {
     await ouvrir(page);
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     const m = menu(page, 'Mimou');
     for (const nom of ['Satiété de Mimou', 'Eau de Mimou', 'Bonheur de Mimou']) {
       await expect(m.getByRole('meter', { name: nom })).toBeVisible();
@@ -72,7 +78,7 @@ test.describe('Menu en cercle autour du cochon', () => {
 
   test("le menu reste dans l'écran", async ({ page }) => {
     await ouvrir(page);
-    await bouton(page, 'Poupi').click();
+    await appuyer(bouton(page, 'Poupi'));
     await expect(menu(page, 'Poupi')).toBeAttached();
     const vue = page.viewportSize();
     for (const nom of [
@@ -150,7 +156,7 @@ test.describe('Éventail « + »', () => {
       await expect(bouton(page, 'Piquou')).toHaveAttribute('aria-expanded', 'true');
       await expect(bouton(page, 'Plus d’actions')).toHaveAttribute('aria-expanded', 'false');
       // Le jeu reste jouable.
-      await bouton(page, 'Mimou').click();
+      await appuyer(bouton(page, 'Mimou'));
       await expect(menu(page, 'Mimou')).toBeAttached();
       expect(erreurs).toEqual([]);
     });
@@ -180,7 +186,7 @@ test.describe('Réglages', () => {
     ).toMatchObject({ mouvementReduit: true });
 
     await page.reload();
-    await expect(bouton(page, 'Mimou')).toBeVisible();
+    await expect(bouton(page, 'Mimou')).toBeAttached();
     await expect(page.locator('main.ecran')).toHaveClass(/mouvement-reduit/);
     await bouton(page, 'Réglages').click();
     await expect(
@@ -291,7 +297,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 
   test('cibles tactiles >= 48 px : menu du cochon ouvert', async ({ page }) => {
     await ouvrir(page);
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     await expect(bouton(page, 'Câlin')).toBeVisible();
     await expect.poll(() => petitsBoutons(page)).toEqual([]);
   });
@@ -312,7 +318,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 
   test('le texte visible fait au moins 16 px', async ({ page }) => {
     await ouvrir(page);
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     await expect(menu(page, 'Mimou')).toBeAttached();
     const petits = await page.evaluate(() => {
       const res: string[] = [];
@@ -339,15 +345,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 /** Contrôles fixes dont le centre est recouvert par autre chose (le menu ouvert, par exemple). */
 function recouverts(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const noms = [
-      'Nettoyer',
-      'Recentrer',
-      'Piquou',
-      'Réglages',
-      'Plus d’actions',
-      'Mimou',
-      'Poupi',
-    ];
+    const noms = ['Nettoyer', 'Recentrer', 'Piquou', 'Réglages', 'Plus d’actions'];
     const res: string[] = [];
     for (const nom of noms) {
       const b = [...document.querySelectorAll<HTMLElement>('button')].find((x) =>
@@ -371,7 +369,7 @@ function recouverts(page: Page): Promise<string[]> {
 
 test.describe('Menu ouvert : les autres contrôles restent atteignables', () => {
   for (const cochon of ['Mimou', 'Poupi']) {
-    test(`le menu de ${cochon} ne masque aucun contrôle fixe (Nettoyer, Recentrer, Piquou, Réglages, +, jetons)`, async ({
+    test(`le menu de ${cochon} ne masque aucun contrôle fixe (Nettoyer, Recentrer, Piquou, Réglages, +)`, async ({
       page,
     }) => {
       // Cinq ouvertures de menu sur une scène WebGL logicielle : lent.
@@ -380,7 +378,7 @@ test.describe('Menu ouvert : les autres contrôles restent atteignables', () => 
       // Le cochon se promène : on ouvre son menu à plusieurs endroits de la prairie.
       const tous: string[] = [];
       for (let essai = 0; essai < 5; essai++) {
-        await bouton(page, cochon).click();
+        await appuyer(bouton(page, cochon));
         await expect(bouton(page, 'Câlin')).toBeVisible();
         tous.push(...(await recouverts(page)));
         await page.keyboard.press('Escape');
@@ -414,7 +412,7 @@ test.describe('Caméra libre', () => {
     await expect(page.getByRole('img', { name: 'La prairie de Mimou et Poupi' })).toBeVisible();
     await expect(bouton(page, 'Recentrer')).toBeVisible();
     // Après recentrage : le menu s'ouvre encore et un soin marche.
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     await expect(menu(page, 'Mimou')).toBeAttached();
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
@@ -427,7 +425,7 @@ test.describe('Caméra libre', () => {
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await ouvrir(page);
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     for (let i = 0; i < 5; i++) await bouton(page, 'Recentrer').dispatchEvent('click');
     await expect(menu(page, 'Mimou')).toBeAttached();
     expect(erreurs).toEqual([]);

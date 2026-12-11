@@ -14,13 +14,13 @@ const CLE = 'foliii.ferme.v1';
 async function ouvrir(page: Page) {
   await page.clock.install({ time: DEPART });
   await page.goto('/');
-  await expect(bouton(page, 'Mimou')).toBeVisible();
+  await expect(bouton(page, 'Mimou')).toBeAttached();
 }
 
 /** Ouvre le menu d'un cochon d'Inde par son jeton (sans refermer s'il est déjà ouvert). */
 async function choisir(page: Page, cochon: string) {
   const jeton = bouton(page, cochon);
-  if ((await jeton.getAttribute('aria-pressed')) !== 'true') await jeton.click();
+  if ((await jeton.getAttribute('aria-pressed')) !== 'true') await appuyer(jeton);
   await expect(jeton).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('group', { name: `Soins de ${cochon}` })).toBeAttached();
 }
@@ -39,6 +39,12 @@ const attendreValeur = (page: Page, nom: string, v: number) =>
   expect(jauge(page, nom)).toHaveAttribute('aria-valuenow', String(v));
 /** Bouton par son nom accessible exact (contrat d'écran). */
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
+
+/** Choisit un cochon d'Inde sans viser la 3D : son bouton caché (clavier, lecteur d'écran), focus puis Entrée. */
+async function appuyer(loc: import('@playwright/test').Locator) {
+  await loc.focus();
+  await loc.press('Enter');
+}
 const champignons = (page: Page) => bouton(page, 'Champignons exotiques');
 const cactus = (page: Page) => page.getByRole('status', { name: 'Le cactus' });
 const reaction = (page: Page) => page.getByRole('status', { name: 'Réaction' });
@@ -98,14 +104,14 @@ test.describe("Choix du cochon d'Inde", () => {
     await expect(page.getByRole('group', { name: /^Soins de/ })).toHaveCount(0);
     await expect(jauge(page, 'Satiété de Mimou')).toHaveCount(0);
 
-    await bouton(page, 'Poupi').click();
+    await appuyer(bouton(page, 'Poupi'));
     await expect(bouton(page, 'Poupi')).toHaveAttribute('aria-pressed', 'true');
     await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByRole('group', { name: 'Soins de Poupi' })).toBeAttached();
     await expect(jauge(page, 'Satiété de Poupi')).toBeVisible();
     await expect(jauge(page, 'Satiété de Mimou')).toHaveCount(0);
 
-    await bouton(page, 'Mimou').click();
+    await appuyer(bouton(page, 'Mimou'));
     await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'true');
     await expect(bouton(page, 'Poupi')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByRole('group', { name: 'Soins de Mimou' })).toBeAttached();
@@ -321,7 +327,7 @@ test.describe('Le conseil de Piquou', () => {
     await expect(jetonConseille(page)).toHaveCount(1);
     const nom = ((await jetonConseille(page).innerText()) ?? '').match(/Mimou|Poupi/)?.[0] ?? '';
     expect(nom).not.toBe('');
-    await jetonConseille(page).click();
+    await appuyer(jetonConseille(page));
     // 2. Menu ouvert : c'est le bon soin qui est mis en avant, plus le jeton.
     await expect(page.getByRole('group', { name: `Soins de ${nom}` })).toBeAttached();
     await expect(jetonConseille(page)).toHaveCount(0);
@@ -350,7 +356,7 @@ test.describe('Le conseil de Piquou', () => {
       await page.clock.fastForward(1_000);
     }
     // Va voir le cochon conseillé (son jeton, ou déjà le menu ouvert).
-    if ((await jetonConseille(page).count()) === 1) await jetonConseille(page).click();
+    if ((await jetonConseille(page).count()) === 1) await appuyer(jetonConseille(page));
     const foin = bouton(page, 'Foin');
     await expect(foin).toHaveClass(/conseille/);
     for (let i = 0; i < 6 && /conseille/.test((await foin.getAttribute('class')) ?? ''); i++) {

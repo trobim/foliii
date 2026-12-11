@@ -5,15 +5,16 @@ test("l'écran d'accueil montre Mimou et Poupi", async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Guinea Pig Foliii' })).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Mimou', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Poupi', exact: true })).toBeVisible();
+  // Plus de jetons visibles : on touche le cochon dans la scène. Les boutons restent pour le clavier.
+  await expect(page.getByRole('button', { name: 'Mimou', exact: true })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Poupi', exact: true })).toBeAttached();
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
   for (const nom of ['Mimou', 'Poupi']) {
     await expect(page.getByRole('button', { name: nom, exact: true })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
-    await expect(page.getByRole('meter', { name: `Santé de ${nom}` })).toBeVisible();
+    await expect(page.getByRole('meter', { name: `Santé de ${nom}` })).toBeAttached();
   }
   await expect(page.getByRole('group', { name: /^Soins de/ })).toHaveCount(0);
   await expect(page.getByRole('img', { name: 'La prairie de Mimou et Poupi' })).toBeVisible();
