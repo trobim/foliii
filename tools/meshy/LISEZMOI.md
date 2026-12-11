@@ -13,3 +13,10 @@ deviennent de vrais modèles 3D (`.glb`) générés par Meshy à partir des imag
 - **Jamais** les photos des vrais cochons d'Inde de la famille : seulement les rendus Gemini ou du texte.
 
 Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs-game`, `threejs-perf`, `review-game`, `game-architecture` viennent de game-creator (https://github.com/opusgamelabs/game-creator, MIT, commit 53676bd), relus avant import. `style-foliii` est notre skill de style maison.
+
+## Règles de sécurité (relecture du 11 décembre 2026)
+
+- Dans Foliii, un agent ne demande **jamais** de clé et n'en écrit jamais (ni `.env`, ni conversation) : les consignes contraires de `meshyai` et `game-3d-assets` ne s'appliquent pas. La génération passe uniquement par le workflow « Modèles Meshy ».
+- Pas de téléchargement de modèles tiers (Sketchfab, Poly.pizza, CDN…) sans validation de Fabio.
+- Images sources : uniquement dans `tools/meshy/images/` (le script refuse tout autre chemin).
+- Les scripts tiers sont exclus de lint/prettier : toute modification locale passe par une relecture sécurité. `@gltf-transform/cli` est figé en 4.5.1.

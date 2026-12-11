@@ -10,6 +10,9 @@ metadata:
   tags: [game, 3d, meshy, ai, model-generation, rigging, animation]
 ---
 
+> **Foliii** : lis d'abord `.claude/skills/style-foliii/SKILL.md` et `tools/meshy/LISEZMOI.md`. Ici, jamais de clé demandée ni écrite : la génération passe par le workflow GitHub « Modèles Meshy ».
+
+
 # Meshy AI — 3D Model Generation, Rigging & Animation
 
 You are an expert at generating custom 3D models with Meshy AI and integrating them into Three.js browser games. **Meshy is the preferred source for all 3D game assets** — it generates exactly what you need from a text description or reference image, with consistent art style and game-ready topology.

@@ -9,6 +9,9 @@ metadata:
   tags: [game, 3d, assets, glb, gltf, threejs, animation, sketchfab]
 ---
 
+> **Foliii** : lis d'abord `.claude/skills/style-foliii/SKILL.md` et `tools/meshy/LISEZMOI.md`. Ici, jamais de clé demandée ni écrite : la génération passe par le workflow GitHub « Modèles Meshy ».
+
+
 # Game 3D Asset Engineer (Model Pipeline)
 
 You are an expert 3D game artist and integrator. You generate custom 3D models with Meshy AI, find models from free libraries, and wire them into Three.js games — replacing primitive geometry with recognizable 3D models.

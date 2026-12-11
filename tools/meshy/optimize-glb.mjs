@@ -84,7 +84,7 @@ function run(cmd) {
  */
 function checkGltfTransform() {
   try {
-    execSync('npx --yes @gltf-transform/cli --help', { stdio: 'pipe', timeout: 30_000 });
+    execSync('npx --yes @gltf-transform/cli@4.5.1 --help', { stdio: 'pipe', timeout: 30_000 });
     return true;
   } catch {
     return false;
@@ -128,7 +128,7 @@ export function optimizeGlb(filePath, options = {}) {
     return false;
   }
 
-  const npx = 'npx --yes @gltf-transform/cli';
+  const npx = 'npx --yes @gltf-transform/cli@4.5.1';
 
   // Step 1: Resize textures
   const resizeOk = run(`${npx} resize "${absPath}" "${tmpPath}" --width ${texSize} --height ${texSize}`);

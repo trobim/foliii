@@ -37,6 +37,8 @@ Conseils détaillés de Gemini : `docs/propositions/consultation/reponse.md` (m�
 
 ## Modèles Meshy
 
+- **Prioritaire sur les skills `meshyai` et `game-3d-assets`** : ne jamais demander ni écrire de clé (ni `.env`, ni conversation) ; générer uniquement via le workflow « Modèles Meshy » (ajouter une entrée dans `tools/meshy/modeles.json`, image dans `tools/meshy/images/`, pousser une branche `claude/modeles-*`) ; pas de modèles tiers téléchargés sans validation de Fabio.
+
 - Générer à partir des rendus Gemini (jamais des photos des vrais cochons de la famille) avec `tools/meshy/` (voir `tools/meshy/LISEZMOI.md`).
 - Prompt de texture : « soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges ».
 - Polycount cible : 5 000 à 15 000 triangles par cochon, textures 1024 max, `.glb` optimisés.
