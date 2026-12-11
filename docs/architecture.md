@@ -11,7 +11,7 @@ Tablette ──► Vercel : le jeu (apps/web, fichiers statiques)
 | Pièce        | Technologie                                                     | Pourquoi                                                             |
 | ------------ | --------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Organisation | Monorepo pnpm, TypeScript strict                                | Un agent voit tout ; une règle change jeu et serveur ensemble        |
-| Rendu        | React 19 + Three.js via React Three Fiber, Vite                 | Vraie 3D low-poly isométrique, formes en code, pas de graphiste      |
+| Rendu        | React 19 + Three.js via React Three Fiber, Vite                 | Vraie 3D orbitable ; modèles `.glb` Meshy issus des rendus Gemini    |
 | Règles       | `packages/game-core`, pur et testé (Vitest + fast-check)        | Le même code tourne côté jeu (prévision) et côté serveur (vérité)    |
 | Contrat      | `packages/protocol`, Zod                                        | Le jeu et le serveur ne peuvent pas diverger                         |
 | API          | Hono sur Vercel Functions (région fra1)                         | Démarrage rapide, TypeScript standard, même projet Vercel que le jeu |
