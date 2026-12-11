@@ -56,13 +56,18 @@ const PAUSES_REDUITES = 3; // mouvement réduit : pauses trois fois plus longues
 const DUREE_SAUT = 0.6;
 const DUREE_EMOJI = 1.4;
 const DUREE_EMOJI_IMMOBILE = 1;
-export const HAUT_COCHON = 0.92; // la barre flotte juste au-dessus de la tête (et des épis)
+/**
+ * Taille des cochons d'Inde dans la ferme : gros et ronds comme sur les rendus de référence
+ * (une fois et demie une dalle de long), le modèle de base mesure 1,2 unité.
+ */
+export const ECHELLE_COCHON = 1.35;
+export const HAUT_COCHON = 0.92 * ECHELLE_COCHON; // la barre flotte juste au-dessus de la tête
 /** Marge d'appui au-dessus de la tête quand il n'y a pas de barre (unités). */
 const MARGE_APPUI = 0.3;
 const TAILLE_EMOJI = 0.75;
 /** Zone d'appui invisible : un cylindre qui couvre le cochon d'Inde et sa barre. */
 // Au plus ECART / 2 : la zone d'un cochon ne doit pas couvrir celui qui est derrière.
-const RAYON_APPUI = 0.8;
+const RAYON_APPUI = 0.6 * ECHELLE_COCHON;
 /** Au-delà de ce déplacement (px) entre l'appui et le relâché, c'est un glissé : on tourne. */
 export const SEUIL_GLISSE = 10;
 /** Seuil de changement (px) pour signaler une nouvelle position à l'écran. */
@@ -259,14 +264,23 @@ export function CochonPromeneur({
       modele.current.position.y = saut + dandine;
       modele.current.rotation.y = e.angle;
       modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
-      modele.current.scale.set(1, respire * (u < 1 ? 1 + saut * 0.15 : 1), 1);
+      modele.current.scale.set(
+        ECHELLE_COCHON,
+        ECHELLE_COCHON * respire * (u < 1 ? 1 + saut * 0.15 : 1),
+        ECHELLE_COCHON,
+      );
     }
     if (anneau.current) {
       anneau.current.scale.setScalar(mouvementReduit ? 1 : 1 + Math.sin(t * 4) * 0.06);
     }
 
     // Barre de santé : taille constante à l'écran, elle suit le saut.
-    const k = unitesParPixel(camera.zoom);
+    const loin = Math.hypot(
+      camera.position.x - e.x,
+      camera.position.y - HAUT_COCHON,
+      camera.position.z - e.z,
+    );
+    const k = unitesParPixel(camera, size.height, loin);
     if (bulles.current) bulles.current.position.y = saut + dandine;
     // Zone d'appui : du sol jusqu'en haut de la barre (ou un peu au-dessus de la tête).
     const hautZone = HAUT_COCHON + (sante === undefined ? MARGE_APPUI : PX_HAUT_BARRE * k);
@@ -348,7 +362,7 @@ export function CochonPromeneur({
         />
       )}
       {/* Ombre douce au sol : le cochon d'Inde est posé sur l'herbe */}
-      <OmbreDouce c={palette.lumiere.ombre} s={[1.25, 1.25]} />
+      <OmbreDouce c={palette.lumiere.ombre} s={[1.25 * ECHELLE_COCHON, 1.4 * ECHELLE_COCHON]} />
       <group ref={modele}>
         <CochonLowPoly heros={heros} palette={palette} />
       </group>

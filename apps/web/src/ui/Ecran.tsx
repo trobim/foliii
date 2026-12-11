@@ -11,6 +11,7 @@ import {
   type Action,
   type Ferme,
 } from '@foliii/game-core';
+import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
 import { IconeRecentrer } from './Icones';
@@ -241,9 +242,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     <main className={mouvementReduit ? 'ecran mouvement-reduit' : 'ecran'}>
       <Canvas
         className="scene"
-        orthographic
         shadows="percentage"
-        camera={{ position: [10, 10, 10], zoom: 40 }}
+        camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
         role="img"
         aria-label={TI.scene}
         onPointerMissed={fermerMenu}

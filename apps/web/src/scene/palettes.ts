@@ -6,11 +6,22 @@
 
 export interface Palette {
   /** `ombre` : teinte des ombres douces posées au sol sous les objets. */
-  lumiere: { ciel: string; sol: string; soleil: string; ombre: string };
+  /** `cielHaut` → `cielBas` : dégradé du fond, du haut de l'écran vers l'horizon. */
+  lumiere: {
+    ciel: string;
+    sol: string;
+    soleil: string;
+    ombre: string;
+    cielHaut: string;
+    cielMilieu: string;
+    cielBas: string;
+  };
   /** `joint` : la fente entre deux dalles d'herbe ; `herbeBord` : le bord de l'île. */
   sol: {
     herbe: readonly string[];
     chemin: readonly string[];
+    /** Pierres plates posées sur le chemin. */
+    pierre: readonly string[];
     terre: string;
     terreFoncee: string;
     joint: string;
@@ -63,8 +74,21 @@ export interface Palette {
     velours: string;
   };
   selection: string;
-  /** Barre de santé au-dessus de chaque cochon d'Inde : vert, jaune, orange (jamais rouge). */
-  sante: { fond: string; bien: string; moyen: string; faible: string };
+  /**
+   * Barre de santé au-dessus de chaque cochon d'Inde : remplissage vert, jaune, orange (jamais
+   * rouge) ; pilule au `contour` blanc sur `fond` sombre doux, petit `coeur` à gauche, `reflet`
+   * brillant et `ombre` portée très légère.
+   */
+  sante: {
+    fond: string;
+    contour: string;
+    coeur: string;
+    reflet: string;
+    ombre: string;
+    bien: string;
+    moyen: string;
+    faible: string;
+  };
   salete: { crotte: string; brin: string };
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
@@ -72,21 +96,30 @@ export interface Palette {
 
 /** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
 const PRAIRIE: Palette = {
-  lumiere: { ciel: '#b4d6f7', sol: '#c88647', soleil: '#ffdcb8', ombre: '#3a4a1c' },
+  lumiere: {
+    ciel: '#b4d6f7',
+    sol: '#c88647',
+    soleil: '#ffdcb8',
+    ombre: '#3a4a1c',
+    cielHaut: '#8fcdf5',
+    cielMilieu: '#cfe9f4',
+    cielBas: '#f1ead3',
+  },
   sol: {
-    herbe: ['#96ca4a', '#86bb36', '#a1d156', '#8ec241'],
-    chemin: ['#ecc98e', '#e2bb7c'],
+    herbe: ['#9ad24d', '#84c23b'],
+    chemin: ['#e6c08a', '#dcb57c'],
+    pierre: ['#d9d2c6', '#cbc3b5'],
     terre: '#9c5a33',
     terreFoncee: '#7d4a2c',
-    joint: '#72a42a',
+    joint: '#73a92c',
     herbeBord: '#80b034',
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#6fa332' },
   cabane: {
-    murs: '#d39d62',
-    planches: '#b9824c',
-    toit: '#d95a44',
-    toitBord: '#bb4a37',
+    murs: '#e39a55',
+    planches: '#c97f3e',
+    toit: '#e94b3c',
+    toitBord: '#c83b30',
     porte: '#9c5b2e',
     vitre: '#9fe3ff',
     cadre: '#fff4e0',
@@ -127,7 +160,16 @@ const PRAIRIE: Palette = {
     velours: '#fff0dc',
   },
   selection: '#ffde3b',
-  sante: { fond: '#2b2140b8', bien: '#5ee04a', moyen: '#ffd23f', faible: '#ff9a2e' },
+  sante: {
+    fond: '#4a3f5cd9',
+    contour: '#ffffff',
+    coeur: '#ff5f8f',
+    reflet: '#ffffff',
+    ombre: 'rgba(40,30,20,0.35)',
+    bien: '#5fd94a',
+    moyen: '#ffcf33',
+    faible: '#ff9a2e',
+  },
   salete: { crotte: '#7a4a2a', brin: '#e8c45a' },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
 };

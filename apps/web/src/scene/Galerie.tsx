@@ -1,7 +1,7 @@
 import { HEROS } from '@foliii/content';
 import { BarreSante } from './BarreSante';
 import { Cactus } from './Cactus';
-import { HAUT_COCHON } from './CochonPromeneur';
+import { ECHELLE_COCHON, HAUT_COCHON } from './CochonPromeneur';
 import { CochonLowPoly } from './CochonLowPoly';
 import { Bloc, OmbreDouce } from './partage';
 import { PALETTES } from './palettes';
@@ -16,7 +16,9 @@ const SANTES = [90, 55, 25, 100] as const;
  * sert à les regarder de près et à les capturer (Playwright) après chaque changement.
  * Les cochons d'Inde sont tournés de trois quarts pour montrer le visage et le pelage
  * (calotte de Popcorn, écaille et rosettes de Chocolat), chacun avec une barre de santé d'exemple.
- * Caméra conseillée : orthographique, position [10, 10, 10], zoom 110 sur 1024 × 768.
+ * Caméra conseillée : perspective (champ FOV_PRAIRIE), en [10, 10, 10] vers l'origine, à la
+ * distance `distancePourEchelle(110, hauteur)` (1024 × 768). La barre de santé y est montrée
+ * aux trois couleurs (vert, jaune, orange).
  */
 export function Galerie() {
   const palette = PALETTES.prairie;
@@ -54,7 +56,7 @@ export function Galerie() {
             <BarreSante
               sante={SANTES[k % SANTES.length] ?? 100}
               palette={palette}
-              tete={HAUT_COCHON}
+              tete={HAUT_COCHON / ECHELLE_COCHON}
             />
           </group>
         );

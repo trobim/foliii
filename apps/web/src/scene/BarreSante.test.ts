@@ -1,32 +1,79 @@
 import { describe, expect, it } from 'vitest';
-import { Color, SRGBColorSpace } from 'three';
+import { Color, OrthographicCamera, PerspectiveCamera, SRGBColorSpace } from 'three';
 import { SOINS } from '@foliii/content';
-import { UNITE_PIXEL_MIN, couleurSante, unitesParPixel } from './BarreSante';
+import {
+  PX,
+  PX_HAUT_BARRE,
+  UNITE_PIXEL_MIN,
+  couleurSante,
+  partArrondie,
+  tailleBarre,
+  teintesRemplissage,
+  unitesParPixel,
+} from './BarreSante';
+import { FOV_PRAIRIE, distancePourEchelle } from './CameraLibre';
 import { PALETTES } from './palettes';
 
 const p = PALETTES.prairie;
 
+/** Teinte (degrés) d'une couleur de palette. */
+function teinte(c: string): number {
+  const hsl = { h: 0, s: 0, l: 0 };
+  new Color(c.slice(0, 7)).getHSL(hsl, SRGBColorSpace);
+  return hsl.h * 360;
+}
+
 describe('barre de santé', () => {
-  it('suit les seuils de SOINS.humeur, sans jamais de rouge', () => {
+  it('suit les seuils de SOINS.humeur, sans jamais de rouge (dégradé compris)', () => {
     expect(couleurSante(100, p)).toBe(p.sante.bien);
     expect(couleurSante(SOINS.humeur.content, p)).toBe(p.sante.bien);
     expect(couleurSante(SOINS.humeur.content - 1, p)).toBe(p.sante.moyen);
     expect(couleurSante(SOINS.humeur.bof, p)).toBe(p.sante.moyen);
     expect(couleurSante(SOINS.humeur.bof - 1, p)).toBe(p.sante.faible);
     expect(couleurSante(0, p)).toBe(p.sante.faible);
-    // Jamais de rouge : la teinte reste entre l'orange et le vert.
-    const hsl = { h: 0, s: 0, l: 0 };
+    // Jamais de rouge : toutes les teintes du dégradé brillant restent entre l'orange et le vert.
     for (const c of [p.sante.bien, p.sante.moyen, p.sante.faible]) {
-      new Color(c).getHSL(hsl, SRGBColorSpace);
-      expect(hsl.h * 360).toBeGreaterThanOrEqual(25);
-      expect(hsl.h * 360).toBeLessThanOrEqual(140);
+      for (const t of teintesRemplissage(c)) {
+        expect(teinte(t), t).toBeGreaterThanOrEqual(25);
+        expect(teinte(t)).toBeLessThanOrEqual(140);
+      }
     }
   });
 
-  it('garde une taille constante à l’écran (zoom téléphone), jamais sous 0,8 unité', () => {
-    expect(unitesParPixel(33) * 33).toBeCloseTo(1);
-    expect(unitesParPixel(50) * 50).toBeCloseTo(1);
-    // Très zoomé : la barre grandit avec la scène (plancher).
-    expect(unitesParPixel(100)).toBeCloseTo(UNITE_PIXEL_MIN);
+  it('a un contour blanc, une pilule épaisse et un cœur qui dépasse à gauche', () => {
+    expect(p.sante.contour.toLowerCase()).toBe('#ffffff');
+    expect(PX.barreHauteur).toBeGreaterThanOrEqual(12);
+    const t = tailleBarre(PX.barreLargeur);
+    expect(t.largeur).toBeGreaterThan(PX.barreLargeur);
+    expect(t.hauteur).toBe(PX.coeur);
+    expect(PX_HAUT_BARRE).toBe(PX.ecart + PX.coeur);
+  });
+
+  it('partage les textures : remplissage arrondi au pas de 2 %, borné entre 0 et 1', () => {
+    expect(partArrondie(100)).toBe(1);
+    expect(partArrondie(150)).toBe(1);
+    expect(partArrondie(-5)).toBe(0);
+    expect(partArrondie(55)).toBeCloseTo(0.56);
+    expect(partArrondie(55.4)).toBe(partArrondie(55));
+  });
+
+  it('garde une taille constante à l’écran en orthographique, jamais sous le plancher', () => {
+    const o = new OrthographicCamera();
+    o.zoom = 33;
+    expect(unitesParPixel(o, 915, 10) * 33).toBeCloseTo(1);
+    o.zoom = 100;
+    expect(unitesParPixel(o, 915, 10)).toBeCloseTo(UNITE_PIXEL_MIN);
+  });
+
+  it('garde une taille constante à l’écran en perspective, quelle que soit la distance', () => {
+    const c = new PerspectiveCamera(FOV_PRAIRIE);
+    const hauteur = 915;
+    const d = distancePourEchelle(33, hauteur);
+    // À la distance de départ : 1 px CSS = 1/33 unité, comme l'ancien zoom orthographique.
+    expect(unitesParPixel(c, hauteur, d) * 33).toBeCloseTo(1);
+    // Deux fois plus loin, un pixel couvre deux fois plus de scène : la barre garde sa taille.
+    expect(unitesParPixel(c, hauteur, d * 2)).toBeCloseTo(unitesParPixel(c, hauteur, d) * 2);
+    // Très près : plancher, la barre grandit avec la scène.
+    expect(unitesParPixel(c, hauteur, 0.1)).toBeCloseTo(UNITE_PIXEL_MIN);
   });
 });

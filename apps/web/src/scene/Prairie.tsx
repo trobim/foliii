@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Heros, VISAGES } from '@foliii/content';
 import { Cactus } from './Cactus';
+import { Ciel } from './Ciel';
 import { CameraLibre } from './CameraLibre';
 import {
   CochonPromeneur,
@@ -125,7 +126,8 @@ export function Prairie({
   return (
     <>
       <CameraLibre recentrer={recentrer} mouvementReduit={mouvementReduit} />
-      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.5]} />
+      <Ciel palette={palette} />
+      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.7]} />
       <directionalLight
         position={[-4, 10, 6]}
         intensity={2.5}

@@ -11,7 +11,7 @@ import {
   type Group,
   type InstancedMesh,
 } from 'three';
-import { Bloc, OmbreDouce, boite, mat, matBrillant, melange } from './partage';
+import { Bloc, OmbreDouce, boite, mat, matBrillant, melange, textureFibres } from './partage';
 import type { Palette } from './palettes';
 import {
   BIBERON,
@@ -31,9 +31,28 @@ type V3 = readonly [number, number, number];
 
 const EPAISSEUR_TUILE = 0.3;
 /** Dalle d'herbe aux bords arrondis, un peu plus petite que la case : les joints se voient. */
-const GEO_TUILE = boite(0.95, EPAISSEUR_TUILE, 0.95, 0.09, 1);
-/** Matériau neutre des dalles : la couleur de chaque dalle vient de la palette (instanceColor). */
-const MATERIAU_TUILES = new MeshStandardMaterial({ roughness: 0.85 });
+const GEO_TUILE = boite(0.975, EPAISSEUR_TUILE, 0.975, 0.05, 1);
+/** Pierre plate du chemin (dalle de jardin), mise à l'échelle et tournée pour chaque pierre. */
+const GEO_PIERRE = boite(1, 0.1, 1, 0.05, 3);
+/** Deux grosses pierres par case de chemin, posées un peu en désordre (toujours le même). */
+const PIERRES = CHEMIN.flatMap(([i, j], k) =>
+  [0, 1].map((n) => {
+    const h = hasardFixe(i * 7 + n, j * 3 + n);
+    const x = i - TAILLE / 2 + 0.5 + (n === 1 ? 0.17 : -0.15) + (h - 0.5) * 0.1;
+    const z = j - TAILLE / 2 + 0.5 + (n - 0.5) * 0.46 + (h - 0.5) * 0.06;
+    return { x, z, l: 0.5 + h * 0.14, p: 0.34 + h * 0.08, a: (h - 0.5) * 0.7, k: (k + n) % 2 };
+  }),
+);
+/** Matériau neutre des dalles (créé au premier affichage : il a besoin d'un canvas) : la couleur de chaque dalle vient de la palette (instanceColor). */
+let materiauTuiles: MeshStandardMaterial | null = null;
+function materiauDesTuiles(): MeshStandardMaterial {
+  materiauTuiles ??= new MeshStandardMaterial({
+    roughness: 0.92,
+    bumpMap: textureFibres(),
+    bumpScale: 0.8,
+  });
+  return materiauTuiles;
+}
 
 /**
  * Sol de l'île : 64 dalles d'herbe arrondies en un seul appel de dessin (teintes variées,
@@ -41,6 +60,7 @@ const MATERIAU_TUILES = new MeshStandardMaterial({ roughness: 0.85 });
  */
 export function Sol({ palette }: { palette: Palette }) {
   const ref = useRef<InstancedMesh>(null);
+  const refPierres = useRef<InstancedMesh>(null);
   const s = palette.sol;
 
   useLayoutEffect(() => {
@@ -54,21 +74,45 @@ export function Sol({ palette }: { palette: Palette }) {
         const chemin = CHEMIN.some(([ci, cj]) => ci === i && cj === j);
         const h = hasardFixe(i, j);
         const teintes = chemin ? s.chemin : s.herbe;
-        const hauteur = chemin ? -0.03 : Math.floor(h * 3) * 0.025;
+        // Herbe en damier à deux teintes (comme les rendus), à peine bosselée.
+        const hauteur = chemin ? -0.04 : Math.floor(h * 2) * 0.015;
+        const teinte = chemin ? Math.floor(h * 97) : (i + j) % 2;
         o.position.set(i - TAILLE / 2 + 0.5, hauteur - EPAISSEUR_TUILE / 2, j - TAILLE / 2 + 0.5);
         o.updateMatrix();
         tuiles.setMatrixAt(n, o.matrix);
-        tuiles.setColorAt(n, couleur.set(teintes[Math.floor(h * 97) % teintes.length] ?? s.terre));
+        tuiles.setColorAt(n, couleur.set(teintes[teinte % teintes.length] ?? s.terre));
         n++;
       }
     }
     tuiles.instanceMatrix.needsUpdate = true;
     if (tuiles.instanceColor) tuiles.instanceColor.needsUpdate = true;
+    const pierres = refPierres.current;
+    if (!pierres) return;
+    PIERRES.forEach((pi, k) => {
+      o.position.set(pi.x, 0.0, pi.z);
+      o.rotation.set(0, pi.a, 0);
+      o.scale.set(pi.l, 1, pi.p);
+      o.updateMatrix();
+      pierres.setMatrixAt(k, o.matrix);
+      pierres.setColorAt(k, couleur.set(s.pierre[pi.k] ?? s.terre));
+    });
+    pierres.instanceMatrix.needsUpdate = true;
+    if (pierres.instanceColor) pierres.instanceColor.needsUpdate = true;
   }, [s]);
 
   return (
     <group>
-      <instancedMesh ref={ref} args={[GEO_TUILE, MATERIAU_TUILES, TAILLE * TAILLE]} receiveShadow />
+      <instancedMesh
+        ref={ref}
+        args={[GEO_TUILE, materiauDesTuiles(), TAILLE * TAILLE]}
+        receiveShadow
+      />
+      {/* Pierres plates du chemin : un seul appel de dessin */}
+      <instancedMesh
+        ref={refPierres}
+        args={[GEO_PIERRE, materiauDesTuiles(), PIERRES.length]}
+        receiveShadow
+      />
       {/* Couche d'herbe sous les dalles (couleur des joints), puis la tranche de terre */}
       <mesh
         geometry={boite(TAILLE + 0.06, 0.3, TAILLE + 0.06, 0.12)}

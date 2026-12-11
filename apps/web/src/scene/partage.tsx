@@ -10,6 +10,7 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  RepeatWrapping,
   RingGeometry,
   SphereGeometry,
   SpriteMaterial,
@@ -94,6 +95,39 @@ export function mat(couleur: string): MeshStandardMaterial {
   return m;
 }
 
+let fibres: CanvasTexture | null = null;
+
+/**
+ * Petites fibres de feutrine (bruit fin, toujours le même) : relief très léger des peluches et
+ * de l'herbe en feutre. Une seule texture 128 × 128 pour toute la scène.
+ */
+export function textureFibres(): CanvasTexture {
+  if (fibres) return fibres;
+  const n = 128;
+  const toile = document.createElement('canvas');
+  toile.width = n;
+  toile.height = n;
+  const ctx = toile.getContext('2d');
+  if (ctx) {
+    const img = ctx.createImageData(n, n);
+    for (let k = 0; k < n * n; k++) {
+      // Hasard fixe (pas de Math.random) : le même grain à chaque chargement.
+      const v = Math.sin(k * 12.9898 + (k % n) * 78.233) * 43758.5453;
+      const g = 110 + Math.floor((v - Math.floor(v)) * 120);
+      img.data[k * 4] = g;
+      img.data[k * 4 + 1] = g;
+      img.data[k * 4 + 2] = g;
+      img.data[k * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  fibres = new CanvasTexture(toile);
+  fibres.wrapS = RepeatWrapping;
+  fibres.wrapT = RepeatWrapping;
+  fibres.repeat.set(3, 2);
+  return fibres;
+}
+
 const pelages = new Map<string, MeshPhysicalMaterial>();
 
 /**
@@ -111,6 +145,8 @@ export function matPelage(couleur: string, clair: string): MeshPhysicalMaterial 
       sheen: 1,
       sheenColor: melange(couleur, clair, 0.65),
       sheenRoughness: 0.45,
+      bumpMap: textureFibres(),
+      bumpScale: 0.8,
     });
     pelages.set(cle, m);
   }
