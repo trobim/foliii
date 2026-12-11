@@ -15,7 +15,7 @@ export function CochonModele({
 }: {
   heros: Heros;
   palette: Palette;
-  /** Graine de la variation unique (taches, proportions, épi) : l'identifiant du cochon d'Inde. */
+  /** Graine de la variation unique (taches, proportions) : l'identifiant du cochon d'Inde. */
   graine?: string;
 }): JSX.Element {
   return (

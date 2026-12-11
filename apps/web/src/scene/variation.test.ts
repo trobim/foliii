@@ -22,8 +22,6 @@ describe('variation de chaque cochon d’Inde', () => {
       }
       expect(v.motif.seuil).toBeGreaterThanOrEqual(0.42);
       expect(v.motif.seuil).toBeLessThanOrEqual(0.58);
-      expect(v.epi.nombre).toBeGreaterThanOrEqual(3);
-      expect(v.epi.nombre).toBeLessThanOrEqual(5);
     }
   });
 

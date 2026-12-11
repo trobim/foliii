@@ -1,7 +1,7 @@
 /**
  * Chaque cochon d'Inde est unique (demande de Fabio) : même modèle et même duvet pour tous, mais
- * une variation tirée d'une graine (l'identifiant du cochon) qui change les taches, les
- * proportions et un petit détail (épi de poils). Fonctions pures, testées.
+ * une variation tirée d'une graine (l'identifiant du cochon) qui change les taches et les
+ * proportions. Fonctions pures, testées.
  */
 
 /** Petit générateur pseudo-aléatoire reproductible (mulberry32) à partir d'un texte. */
@@ -35,16 +35,6 @@ export interface Variation {
     /** Couleur des nouvelles taches : celle des taches, celle du pelage (inversion) ou entre les deux. */
     couleur: CouleurMotif;
   };
-  /** Petit épi de poils sur le dos ou la tête. */
-  epi: {
-    /** Position sur le dessus (x de -1 à 1 sur la largeur, z de -1 à 1 sur la longueur). */
-    x: number;
-    z: number;
-    nombre: number;
-    taille: number;
-    angle: number;
-    couleur: 'pelage' | 'taches';
-  };
 }
 
 export function variationCochon(graine: string): Variation {
@@ -58,14 +48,6 @@ export function variationCochon(graine: string): Variation {
       frequence: entre(1.6, 3.2),
       seuil: entre(0.42, 0.58),
       couleur: couleurs[Math.floor(r() * couleurs.length)] ?? 'taches',
-    },
-    epi: {
-      x: entre(-0.35, 0.35),
-      z: entre(-0.5, 0.35),
-      nombre: 3 + Math.floor(r() * 3),
-      taille: entre(0.07, 0.12),
-      angle: entre(0, Math.PI * 2),
-      couleur: r() < 0.5 ? 'pelage' : 'taches',
     },
   };
 }

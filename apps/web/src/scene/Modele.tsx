@@ -4,10 +4,7 @@ import {
   Box3,
   CanvasTexture,
   Color,
-  ConeGeometry,
   Group,
-  Quaternion,
-  Raycaster,
   Mesh,
   MeshStandardMaterial,
   SRGBColorSpace,
@@ -89,7 +86,7 @@ interface PropsModele {
   axe?: Axe;
   /**
    * Cochon d'Inde : couleurs du pelage (le blanc et le gris-bleu du modèle sont remplacés) et
-   * graine de sa variation unique (taches en plus, proportions, épi de poils).
+   * graine de sa variation unique (taches en plus, proportions).
    */
   cochon?: { pelage: string; taches: string; graine: string } | undefined;
 }
@@ -197,48 +194,6 @@ function ajouterTaches(
   mat.customProgramCacheKey = () => 'foliii-taches';
 }
 
-interface Brin {
-  position: [number, number, number];
-  rotation: [number, number, number, number];
-  taille: number;
-}
-
-/** Brins de l'épi : posés sur le dessus du modèle (lancer de rayon vers le bas), penchés en tourbillon. */
-function brinsEpi(cadre: Group, v: Variation): Brin[] {
-  const boite = new Box3().setFromObject(cadre);
-  const taille = boite.getSize(new Vector3());
-  const centre = boite.getCenter(new Vector3());
-  const rayon = new Raycaster();
-  const brins: Brin[] = [];
-  const haut = new Vector3(0, 1, 0);
-  for (let k = 0; k < v.epi.nombre; k++) {
-    const a = v.epi.angle + (k / v.epi.nombre) * Math.PI * 2;
-    const r = v.epi.taille * 0.35;
-    const x = centre.x + (v.epi.x * taille.x) / 2 + Math.cos(a) * r;
-    const z = centre.z + (v.epi.z * taille.z) / 2 + Math.sin(a) * r;
-    rayon.set(new Vector3(x, boite.max.y + 1, z), new Vector3(0, -1, 0));
-    const touche = rayon.intersectObject(cadre, true)[0];
-    if (!touche) continue;
-    const normale =
-      touche.face?.normal.clone().transformDirection(touche.object.matrixWorld) ?? haut;
-    // Le brin sort de la surface puis se couche un peu dans le sens du tourbillon.
-    const dir = normale
-      .clone()
-      .add(new Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(0.8))
-      .normalize();
-    const q = new Quaternion().setFromUnitVectors(haut, dir);
-    brins.push({
-      position: [touche.point.x, touche.point.y, touche.point.z],
-      rotation: [q.x, q.y, q.z, q.w],
-      taille: v.epi.taille * (0.8 + (0.4 * ((k * 7919) % 5)) / 4),
-    });
-  }
-  return brins;
-}
-
-const GEO_BRIN = new ConeGeometry(0.32, 1, 7);
-GEO_BRIN.translate(0, 0.45, 0);
-
 /** Textures recolorées, une par jeu de couleurs (partagées entre tous les clones). */
 const TEXTURES = new Map<string, Texture>();
 
@@ -288,7 +243,7 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
   const pelage = cochon?.pelage;
   const taches = cochon?.taches;
   const graine = cochon?.graine;
-  const { cadre, brins, couleurEpi } = useMemo(() => {
+  const cadre = useMemo(() => {
     rendreMat(scene);
     const boite = new Box3().setFromObject(scene);
     const v3 = (p: Vector3) => [p.x, p.y, p.z] as const;
@@ -305,29 +260,9 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     cadre.add(objet);
     if (variation) cadre.scale.set(...variation.echelle);
     cadre.updateMatrixWorld(true);
-    return {
-      cadre,
-      brins: variation ? brinsEpi(cadre, variation) : [],
-      couleurEpi: variation?.epi.couleur === 'taches' ? taches : pelage,
-    };
+    return cadre;
   }, [scene, taille, axe, pelage, taches, graine]);
-  return (
-    <group>
-      <primitive object={cadre} />
-      {brins.map((b, k) => (
-        <mesh
-          key={k}
-          geometry={GEO_BRIN}
-          position={b.position}
-          quaternion={b.rotation}
-          scale={b.taille}
-          castShadow
-        >
-          <meshStandardMaterial color={couleurEpi ?? '#ffffff'} roughness={0.95} metalness={0} />
-        </mesh>
-      ))}
-    </group>
-  );
+  return <primitive object={cadre} />;
 }
 
 interface PropsSecours {
