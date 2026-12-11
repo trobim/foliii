@@ -16,6 +16,8 @@ export interface ReglagesQualite {
   occlusionDemi: boolean;
   /** Taille de la carte d'ombre (côté, en pixels). */
   ombre: number;
+  /** Flou des bords d'ombre (rayon PCF, en pixels de la carte d'ombre). */
+  rayonOmbre: number;
 }
 
 export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
@@ -25,13 +27,15 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     occlusion: 12,
     occlusionDemi: false,
     ombre: 2048,
+    rayonOmbre: 6,
   },
   moyenne: {
     dpr: 1.5,
     msaa: 4,
     occlusion: 8,
     occlusionDemi: true,
-    ombre: 1024,
+    ombre: 2048,
+    rayonOmbre: 6,
   },
   basse: {
     dpr: 1,
@@ -39,6 +43,7 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     occlusion: 0,
     occlusionDemi: true,
     ombre: 1024,
+    rayonOmbre: 3,
   },
 };
 

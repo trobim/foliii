@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { SoftShadows } from '@react-three/drei';
 import type { DirectionalLight } from 'three';
 import type { Heros, VISAGES } from '@foliii/content';
 import { Ambiance } from './Ambiance';
@@ -204,8 +203,9 @@ export function Prairie({
 }
 
 /**
- * Soleil doux : ombres très floues (ombres douces « PCSS » : nettes au pied des objets, de plus
- * en plus floues en s'éloignant), carte d'ombre et nombre d'échantillons selon la qualité.
+ * Soleil doux : ombres floues filtrées par la carte graphique (PCF, bords lisses, pas de
+ * gros pixels), carte d'ombre et flou selon la qualité. Les ombres « PCSS » ont été retirées :
+ * sur téléphone, elles laissaient des carrés clairs et des bords en escalier sous les cochons.
  */
 function Soleil({ palette }: { palette: Palette }) {
   const q = useQualite();
@@ -220,8 +220,6 @@ function Soleil({ palette }: { palette: Palette }) {
   }, [q.ombre]);
   return (
     <>
-      {/* Réglages fixes : les changer recompilerait tous les shaders (à-coup visible). */}
-      <SoftShadows size={24} samples={10} focus={0.4} />
       <directionalLight
         ref={lumiere}
         position={[-4, 10, 6]}
@@ -236,6 +234,7 @@ function Soleil({ palette }: { palette: Palette }) {
         shadow-camera-far={30}
         shadow-bias={-0.0005}
         shadow-normalBias={0.02}
+        shadow-radius={q.rayonOmbre}
         shadow-intensity={0.6}
       />
     </>
