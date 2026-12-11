@@ -1,11 +1,13 @@
 import {
   BoxGeometry,
   CanvasTexture,
+  Color,
   SRGBColorSpace,
   ConeGeometry,
   CylinderGeometry,
   DodecahedronGeometry,
   IcosahedronGeometry,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   RingGeometry,
 } from 'three';
@@ -32,6 +34,32 @@ export function mat(couleur: string): MeshStandardMaterial {
   if (!m) {
     m = new MeshStandardMaterial({ color: couleur, flatShading: true, roughness: 0.85 });
     materiaux.set(couleur, m);
+  }
+  return m;
+}
+
+/**
+ * Matériau invisible qui reçoit quand même les appuis (zones d'appui élargies) :
+ * le mesh reste `visible`, mais ne dessine rien et n'écrit pas dans la profondeur.
+ */
+export const MAT_INVISIBLE = new MeshBasicMaterial({
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+});
+
+const melanges = new Map<string, string>();
+
+/**
+ * Couleur intermédiaire entre deux couleurs de palette (t = 0 : `a`, t = 1 : `b`).
+ * Sert à adoucir une couleur sans en écrire une nouvelle en dur.
+ */
+export function melange(a: string, b: string, t: number): string {
+  const cle = `${a}|${b}|${t}`;
+  let m = melanges.get(cle);
+  if (!m) {
+    m = `#${new Color(a).lerp(new Color(b), t).getHexString()}`;
+    melanges.set(cle, m);
   }
   return m;
 }

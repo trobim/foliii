@@ -4,8 +4,11 @@ import { FermeSchema } from '@foliii/protocol';
 /** Clé de la sauvegarde locale (contrat d'écran J1). */
 export const CLE_SAUVEGARDE = 'foliii.ferme.v1';
 
-/** Les cochons d'Inde attendus dans une ferme J1. */
-const COCHONS_ATTENDUS = ['mimou', 'poupi'];
+/** Copie d'une sauvegarde illisible, gardée avant de la remplacer par une ferme neuve. */
+export const CLE_SECOURS = `${CLE_SAUVEGARDE}.secours`;
+
+/** Les héros toujours présents. D'autres cochons d'Inde pourront naître plus tard. */
+const COCHONS_OBLIGATOIRES = ['mimou', 'poupi'];
 
 /** Ce dont la sauvegarde a besoin : `localStorage` ou un faux stockage pour les tests. */
 export interface Stockage {
@@ -34,20 +37,32 @@ export function stockageNavigateur(): Stockage {
   return stockageEnMemoire();
 }
 
-/** Relit la ferme sauvegardée ; `null` si absente, illisible ou sans les bons cochons d'Inde. */
-export function lireFerme(stockage: Stockage): Ferme | null {
+/** Décode une sauvegarde ; `null` si illisible, hors schéma ou sans Mimou et Poupi. */
+export function decoderFerme(brut: string | null): Ferme | null {
+  if (brut === null) return null;
   try {
-    const brut = stockage.getItem(CLE_SAUVEGARDE);
-    if (brut === null) return null;
     const lu = FermeSchema.safeParse(JSON.parse(brut));
     if (!lu.success) return null;
-    const ids = lu.data.cochons.map((c) => c.id).sort();
-    const attendus = [...COCHONS_ATTENDUS].sort();
-    if (ids.length !== attendus.length || ids.some((id, i) => id !== attendus[i])) return null;
+    const ids = new Set(lu.data.cochons.map((c) => c.id));
+    if (ids.size !== lu.data.cochons.length) return null;
+    if (!COCHONS_OBLIGATOIRES.every((id) => ids.has(id))) return null;
     return lu.data;
   } catch {
     return null;
   }
+}
+
+function lireBrut(stockage: Stockage, cle: string): string | null {
+  try {
+    return stockage.getItem(cle);
+  } catch {
+    return null;
+  }
+}
+
+/** Relit la ferme sauvegardée ; `null` si absente ou illisible. */
+export function lireFerme(stockage: Stockage): Ferme | null {
+  return decoderFerme(lireBrut(stockage, CLE_SAUVEGARDE));
 }
 
 /**
@@ -59,11 +74,30 @@ export function ouvrirFerme(stockage: Stockage, maintenant: number): Ferme {
   return lue ? nouvelleVisite(lue, maintenant) : creerFerme(maintenant);
 }
 
-/** Sauvegarde la ferme. Une erreur (stockage plein, refusé) ne casse jamais le jeu. */
-export function ecrireFerme(stockage: Stockage, ferme: Ferme): void {
+/** La ferme lue (autre onglet) si elle est plus récente que la nôtre, sinon la nôtre. */
+export function laPlusRecente(notre: Ferme, lue: Ferme | null): Ferme {
+  return lue && lue.majLe > notre.majLe ? lue : notre;
+}
+
+/**
+ * Sauvegarde la ferme et rend celle à garder.
+ * - Si un autre onglet a écrit une ferme plus récente, on ne l'écrase pas : on la rend.
+ * - Une sauvegarde illisible est d'abord copiée sous `CLE_SECOURS`.
+ * Une erreur (stockage plein, refusé) ne casse jamais le jeu.
+ */
+export function ecrireFerme(stockage: Stockage, ferme: Ferme): Ferme {
+  const brut = lireBrut(stockage, CLE_SAUVEGARDE);
+  const lue = decoderFerme(brut);
+  const gardee = laPlusRecente(ferme, lue);
+  if (gardee !== ferme) return gardee;
   try {
+    // Ne remplace jamais une copie de secours déjà faite.
+    if (brut !== null && lue === null && lireBrut(stockage, CLE_SECOURS) === null) {
+      stockage.setItem(CLE_SECOURS, brut);
+    }
     stockage.setItem(CLE_SAUVEGARDE, JSON.stringify(ferme));
   } catch {
     // Tant pis : le jeu continue.
   }
+  return ferme;
 }

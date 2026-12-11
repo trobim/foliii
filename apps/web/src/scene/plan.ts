@@ -39,6 +39,45 @@ export const DEPARTS: ReadonlyArray<readonly [number, number]> = [
   [2.4, 2.4],
 ];
 
+/** Marge à garder entre un cochon d'Inde et la clôture de l'enclos. */
+export const MARGE_ENCLOS = 0.55;
+
+/**
+ * Points de départ distincts pour `n` cochons d'Inde : d'abord les places choisies à la main
+ * (DEPARTS), puis, s'il en faut plus, les points d'une grille de l'enclos les plus éloignés
+ * de ceux déjà pris. Deux cochons d'Inde ne partent jamais du même point.
+ */
+export function departs(n: number): Array<readonly [number, number]> {
+  const pris: Array<readonly [number, number]> = DEPARTS.slice(0, n);
+  if (pris.length >= n) return pris;
+  const pas = 0.5;
+  const candidats: Array<readonly [number, number]> = [];
+  for (let x = ENCLOS.xMin + MARGE_ENCLOS; x <= ENCLOS.xMax - MARGE_ENCLOS + 1e-6; x += pas) {
+    for (let z = ENCLOS.zMin + MARGE_ENCLOS; z <= ENCLOS.zMax - MARGE_ENCLOS + 1e-6; z += pas) {
+      candidats.push([x, z]);
+    }
+  }
+  while (pris.length < n) {
+    let meilleur: readonly [number, number] | undefined;
+    let loin = -1;
+    for (const c of candidats) {
+      let proche = Infinity;
+      for (const p of pris) proche = Math.min(proche, Math.hypot(p[0] - c[0], p[1] - c[1]));
+      if (proche > loin) {
+        loin = proche;
+        meilleur = c;
+      }
+    }
+    if (!meilleur || loin <= 0) {
+      // Plus de place sur la grille (beaucoup de cochons d'Inde) : petit décalage unique.
+      const k = pris.length;
+      meilleur = [0.8 + Math.cos(k * 2.4) * 0.02 * k, 0.9 + Math.sin(k * 2.4) * 0.02 * k];
+    }
+    pris.push(meilleur);
+  }
+  return pris;
+}
+
 /** Saleté fixe (crottes et brins de foin), toujours au même endroit. */
 export const CROTTES: ReadonlyArray<readonly [number, number]> = [
   [-0.9, 0.6],

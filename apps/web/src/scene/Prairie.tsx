@@ -1,10 +1,10 @@
-import { useRef, type JSX } from 'react';
+import { useMemo, useRef, type JSX } from 'react';
 import type { Heros, VISAGES } from '@foliii/content';
 import { Cactus } from './Cactus';
 import { CochonPromeneur, type Positions } from './CochonPromeneur';
 import { Cabane, CoinRepas, Cloture, Saletes, Sol } from './Decor';
 import { PALETTES } from './palettes';
-import { CACTUS, TAILLE } from './plan';
+import { CACTUS, TAILLE, departs } from './plan';
 
 export interface CochonEnScene {
   heros: Heros; // de @foliii/content (couleurs)
@@ -17,6 +17,12 @@ export interface PrairieProps {
   sale: boolean; // crottes / brins de foin par terre
   selectionId: string | null;
   onSelection: (id: string) => void; // appui sur un cochon d'Inde
+  /**
+   * Réduction des mouvements (à brancher sur `prefers-reduced-motion`) : pas de saut,
+   * l'émoji de l'action reste immobile 1 s, Piquou ne se balance plus, et les cochons d'Inde
+   * se déplacent moins souvent. Faux par défaut.
+   */
+  mouvementReduit?: boolean;
 }
 
 /** Encombrement à l'écran de la Prairie vue en isométrique, en unités de la scène. */
@@ -39,9 +45,16 @@ export function zoomPrairie(largeur: number, hauteur: number, part = 0.72): numb
  * La Prairie du jalon J1 (à poser dans un `<Canvas orthographic shadows>`) : sol en tuiles,
  * cabane de jardin, clôture, coin repas, cactus kawaii, et les cochons d'Inde qui se promènent.
  */
-export function Prairie({ cochons, sale, selectionId, onSelection }: PrairieProps): JSX.Element {
+export function Prairie({
+  cochons,
+  sale,
+  selectionId,
+  onSelection,
+  mouvementReduit = false,
+}: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
+  const points = useMemo(() => departs(cochons.length), [cochons.length]);
   return (
     <>
       <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.6]} />
@@ -63,17 +76,19 @@ export function Prairie({ cochons, sale, selectionId, onSelection }: PrairieProp
       <Cloture palette={palette} />
       <Cabane palette={palette} />
       <CoinRepas palette={palette} />
-      <Cactus palette={palette} position={[CACTUS.x, 0, CACTUS.z]} />
+      <Cactus palette={palette} position={[CACTUS.x, 0, CACTUS.z]} immobile={mouvementReduit} />
       {sale && <Saletes palette={palette} />}
       {cochons.map((cochon, index) => (
         <CochonPromeneur
           key={cochon.heros.id}
           cochon={cochon}
           index={index}
+          depart={points[index] ?? [0, 0]}
           palette={palette}
           selectionne={cochon.heros.id === selectionId}
           onSelection={onSelection}
           positions={positions}
+          mouvementReduit={mouvementReduit}
         />
       ))}
     </>

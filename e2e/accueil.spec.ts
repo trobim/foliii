@@ -5,8 +5,16 @@ test("l'écran d'accueil montre Mimou et Poupi", async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Guinea Pig Foliii' })).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Mimou/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Poupi/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mimou', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Poupi', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mimou', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Poupi', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
   await page.screenshot({ path: 'test-results/accueil.png' });
 });
 
