@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FermeSchema, FermeV1Schema, SanteSchema } from './index';
+import { ActionSchema, FermeSchema, FermeV1Schema, NidSchema, SanteSchema } from './index';
 
 it('valide une réponse de santé', () => {
   expect(
@@ -30,7 +30,7 @@ describe('FermeV1Schema (ancienne sauvegarde)', () => {
   });
 });
 
-describe('FermeSchema (v2)', () => {
+describe('FermeSchema (v3)', () => {
   const popcorn = {
     id: 'popcorn',
     nom: 'Popcorn',
@@ -56,7 +56,7 @@ describe('FermeSchema (v2)', () => {
     nomDonne: true,
   };
   const ferme = {
-    version: 2,
+    version: 3,
     creeLe: 1_000,
     majLe: 2_000,
     proprete: 100,
@@ -66,6 +66,7 @@ describe('FermeSchema (v2)', () => {
     cochons: [popcorn, chocolat, bebe],
     carnet: { types: { popcorn: 1, chocolat: 1, couronne: 1 }, recettes: ['americain+abyssin'] },
     nid: {
+      etat: 'occupe',
       parents: ['popcorn', 'chocolat'],
       debut: 2_000,
       finPrevue: 182_000,
@@ -78,7 +79,9 @@ describe('FermeSchema (v2)', () => {
 
   it('relit une sauvegarde valide', () => {
     expect(FermeSchema.parse(ferme)).toEqual(ferme);
-    expect(FermeSchema.parse({ ...ferme, nid: null }).nid).toBeNull();
+    expect(FermeSchema.parse({ ...ferme, nid: { etat: 'vide' } }).nid).toEqual({ etat: 'vide' });
+    const prepare = { etat: 'prepare', bonusMiniDefi: true, graine: 3 };
+    expect(FermeSchema.parse({ ...ferme, nid: prepare }).nid).toEqual(prepare);
   });
 
   it('retire les champs inconnus', () => {
@@ -91,6 +94,11 @@ describe('FermeSchema (v2)', () => {
       'ferme',
       {},
       { ...ferme, version: 1 },
+      { ...ferme, version: 2 },
+      { ...ferme, nid: null },
+      { ...ferme, nid: { etat: 'autre' } },
+      { ...ferme, nid: { etat: 'prepare', bonusMiniDefi: true } },
+      { ...ferme, nid: { etat: 'prepare', bonusMiniDefi: 1, graine: 3 } },
       { ...ferme, proprete: 101 },
       { ...ferme, proprete: -1 },
       { ...ferme, champignons: -1 },
@@ -112,5 +120,45 @@ describe('FermeSchema (v2)', () => {
       { ...ferme, nid: { ...ferme.nid, graine: 1.5 } },
     ];
     for (const a of abimees) expect(FermeSchema.safeParse(a).success).toBe(false);
+  });
+});
+
+describe('NidSchema', () => {
+  it('trois états : vide, préparé, occupé', () => {
+    expect(NidSchema.parse({ etat: 'vide' })).toEqual({ etat: 'vide' });
+    expect(NidSchema.parse({ etat: 'prepare', bonusMiniDefi: false, graine: -4 }).etat).toBe(
+      'prepare',
+    );
+    expect(NidSchema.safeParse({ etat: 'occupe' }).success).toBe(false);
+  });
+});
+
+describe('ActionSchema', () => {
+  it('accepte les actions du joueur, dont celles du nid', () => {
+    const actions = [
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: 'foin' },
+      { type: 'eau', cochonId: 'popcorn' },
+      { type: 'calin', cochonId: 'chocolat' },
+      { type: 'nettoyer' },
+      { type: 'preparerNid', miniDefiReussi: true, graine: 42 },
+      { type: 'defaireNid' },
+      { type: 'nommer', cochonId: 'bebe-1', nom: 'Biscotte' },
+      { type: 'perou', cochonId: 'bebe-1' },
+    ];
+    for (const a of actions) expect(ActionSchema.parse(a)).toEqual(a);
+  });
+
+  it('refuse l’ancienne action « reproduire » et les actions abîmées', () => {
+    const abimees: unknown[] = [
+      { type: 'reproduire', cochonId: 'popcorn', miniDefiReussi: true, graine: 1 },
+      { type: 'preparerNid', miniDefiReussi: true },
+      { type: 'preparerNid', miniDefiReussi: 'oui', graine: 1 },
+      { type: 'preparerNid', miniDefiReussi: true, graine: 1.5 },
+      { type: 'calin' },
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: '' },
+      { type: 'nommer', cochonId: 'bebe-1' },
+      null,
+    ];
+    for (const a of abimees) expect(ActionSchema.safeParse(a).success).toBe(false);
   });
 });

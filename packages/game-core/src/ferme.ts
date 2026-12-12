@@ -10,7 +10,7 @@ import {
   typeDe,
 } from './etat';
 import { evenementsEntre } from './evenements';
-import { lancerNaissance, naitre, peutReproduire } from './naissances';
+import { installerAuNid, messageNid, naitre } from './naissances';
 import { nettoyerNom, validerNom } from './noms';
 import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
@@ -32,7 +32,7 @@ const perdre = (avant: number, perte: number) =>
 
 export function creerFerme(maintenant: number): Ferme {
   return {
-    version: 2,
+    version: 3,
     creeLe: maintenant,
     majLe: maintenant,
     proprete: MAX,
@@ -55,7 +55,7 @@ export function creerFerme(maintenant: number): Ferme {
       };
     }),
     carnet: { types: Object.fromEntries(DUO_DEPART.map((id) => [id, 1])), recettes: [] },
-    nid: null,
+    nid: { etat: 'vide' },
     prochainId: 1,
   };
 }
@@ -101,17 +101,19 @@ function degrader(ferme: Ferme, heures: number, jusqua: number): Ferme {
 
 /**
  * Fait avancer la ferme de sa dernière mise à jour jusqu'à `maintenant`.
- * Le temps de soin est plafonné (SOINS.plafondHeures) ; la recharge des champignons, la naissance
- * au nid et la croissance des bébés suivent le temps réel (une seule naissance par nid).
- * Pour savoir quoi annoncer : `evenementsEntre(avant, apres)`.
+ * Le temps de soin est plafonné (SOINS.plafondHeures) ; la recharge des champignons, la sieste au
+ * nid et la croissance des bébés suivent le temps réel.
+ * Nid préparé : le duo s'installe au départ s'il le peut, sinon à `maintenant` s'il le peut
+ * (pas de simulation minute par minute). Un nid préparé donne au plus une portée, puis il
+ * redevient plat. Pour savoir quoi annoncer : `evenementsEntre(avant, apres)`.
  */
 export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   // Une heure invalide ne doit jamais abîmer la sauvegarde.
   if (!Number.isFinite(maintenant)) return ferme;
   const t = Math.max(ferme.majLe, maintenant);
-  let f = ferme;
+  let f = installerAuNid(ferme, ferme.majLe);
   let budget = SOINS.plafondHeures;
-  if (f.nid && f.nid.finPrevue <= t) {
+  if (f.nid.etat === 'occupe' && f.nid.finPrevue <= t) {
     // Les soins baissent jusqu'à la naissance, puis les bébés suivent le même temps.
     const fin = Math.max(f.majLe, f.nid.finPrevue);
     const heures = Math.min((fin - f.majLe) / HEURE, budget);
@@ -119,6 +121,7 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
     f = naitre(degrader(f, heures, fin));
   }
   f = degrader(f, Math.min((t - f.majLe) / HEURE, budget), t);
+  f = installerAuNid(f, t);
   return { ...f, ...rechargerChampignons(ferme, maintenant) };
 }
 
@@ -139,8 +142,19 @@ const MESSAGES_PEROU_NOM = {
 const message = (m: Omit<Message, 'valeurs'>, nom?: string): Message =>
   ({ ...m, valeurs: nom === undefined ? {} : { nom } }) as Message;
 
-/** Applique une action du joueur. Avance d'abord le temps ; un refus est toujours gentil. */
+/**
+ * Applique une action du joueur. Avance d'abord le temps ; un refus est toujours gentil.
+ * Après l'action, si le nid est préparé et qu'un duo peut venir, il s'installe : les
+ * `evenements` du résultat contiennent alors aussi l'`installation`.
+ */
 export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat {
+  const r = appliquer(ferme, action, maintenant);
+  const g = installerAuNid(r.ferme, r.ferme.majLe);
+  if (g === r.ferme) return r;
+  return { ...r, ferme: g, evenements: [...r.evenements, ...evenementsEntre(r.ferme, g)] };
+}
+
+function appliquer(ferme: Ferme, action: Action, maintenant: number): Resultat {
   if (!Number.isFinite(maintenant)) throw new Error(`Heure invalide : ${maintenant}`);
   const f = avancerFerme(ferme, maintenant);
   const evenements = evenementsEntre(ferme, f);
@@ -163,6 +177,39 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
         bonheur: borne(c.bonheur + SOINS.nettoyage.bonheur),
       })),
     });
+  }
+
+  /** Actions du nid : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
+  const auNid = (ok: boolean, m: Message, g: Ferme = f): Resultat => ({
+    ferme: g,
+    ok,
+    reaction: ok ? 'calin' : 'calinTropTot',
+    message: m,
+    evenements,
+  });
+  if (action.type === 'preparerNid') {
+    if (f.nid.etat !== 'vide') return auNid(false, messageNid(f, maintenant));
+    const cle = action.miniDefiReussi ? 'nidDore' : 'nidPrepare';
+    return auNid(
+      true,
+      { groupe: 'reproduction', cle, valeurs: {} },
+      {
+        ...f,
+        nid: {
+          etat: 'prepare',
+          bonusMiniDefi: action.miniDefiReussi,
+          graine: Math.trunc(action.graine) | 0,
+        },
+      },
+    );
+  }
+  if (action.type === 'defaireNid') {
+    if (f.nid.etat !== 'prepare') return auNid(false, messageNid(f, maintenant));
+    return auNid(
+      true,
+      { groupe: 'reproduction', cle: 'nidDefait', valeurs: {} },
+      { ...f, nid: { etat: 'vide' } },
+    );
   }
 
   const { cochonId } = action;
@@ -235,19 +282,6 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
         })),
       );
     }
-    case 'reproduire': {
-      const v = peutReproduire(f, cochonId, maintenant, action.partenaireId);
-      if (!v.ok || v.partenaireId === undefined) {
-        const cle = v.raison ?? 'refusPasPartenaire';
-        return j2(false, { groupe: 'reproduction', cle, valeurs: { nom: c.nom } });
-      }
-      const partenaire = trouverCochon(f, v.partenaireId);
-      return j2(
-        true,
-        { groupe: 'reproduction', cle: 'lancement', valeurs: { nom: c.nom, nom2: partenaire.nom } },
-        lancerNaissance(f, [c.id, partenaire.id], action.miniDefiReussi, action.graine, maintenant),
-      );
-    }
     case 'nommer': {
       if (typeDe(c.type).source !== 'naissance' || !c.parents) {
         return j2(false, message(MESSAGES_PEROU_NOM.nomHeros, c.nom));
@@ -266,7 +300,7 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
       if (typeDe(c.type).source !== 'naissance' || !c.parents) {
         return j2(false, message(MESSAGES_PEROU_NOM.refusPerouHeros, c.nom));
       }
-      if (f.nid?.parents.includes(cochonId)) {
+      if (f.nid.etat === 'occupe' && f.nid.parents.includes(cochonId)) {
         return j2(false, message(MESSAGES_PEROU_NOM.refusPerouNid, c.nom));
       }
       return j2(true, message(MESSAGES_PEROU_NOM.perou, c.nom), {

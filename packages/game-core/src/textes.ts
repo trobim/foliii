@@ -21,5 +21,6 @@ export function remplirTexte(modele: string, valeurs?: string | Valeurs): string
 /** Le texte prêt à afficher d'un message (résultat d'action, événement, nid). */
 export function texteDe(message: Message): string {
   const groupe = TEXTES[message.groupe] as Record<string, string>;
-  return remplirTexte(groupe[message.cle] ?? '', message.valeurs);
+  const texte = remplirTexte(groupe[message.cle] ?? '', message.valeurs);
+  return message.suite ? `${texte} ${texteDe(message.suite)}` : texte;
 }

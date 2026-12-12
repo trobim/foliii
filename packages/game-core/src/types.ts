@@ -23,8 +23,9 @@ export interface Cochon {
   nomDonne?: boolean | undefined;
 }
 
-/** La naissance en cours au nid douillet. */
-export interface Nid {
+/** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */
+export interface NidOccupe {
+  etat: 'occupe';
   parents: [string, string];
   debut: number;
   finPrevue: number;
@@ -35,6 +36,18 @@ export interface Nid {
   graine: number;
 }
 
+/** Nid préparé par le joueur : il attend, sans limite, qu'un duo puisse venir. */
+export interface NidPrepare {
+  etat: 'prepare';
+  /** Mini-défi réussi : nid doré (bonus de surprise, chance d'un bébé de plus). */
+  bonusMiniDefi: boolean;
+  /** Graine du tirage des bébés. */
+  graine: number;
+}
+
+/** Le nid douillet, en 3 états : plat (`vide`), préparé (`prepare`), sieste (`occupe`). */
+export type Nid = { etat: 'vide' } | NidPrepare | NidOccupe;
+
 export interface Carnet {
   /** Nombre de cochons d'Inde obtenus par type, depuis le début (un départ au Pérou ne l'efface pas). */
   types: Partial<Record<TypeId, number>>;
@@ -43,7 +56,7 @@ export interface Carnet {
 }
 
 export interface Ferme {
-  version: 2;
+  version: 3;
   /** ms */
   creeLe: number;
   majLe: number;
@@ -57,7 +70,7 @@ export interface Ferme {
   visites: number;
   cochons: Cochon[];
   carnet: Carnet;
-  nid: Nid | null;
+  nid: Nid;
   /** Numéro du prochain bébé : ids `bebe-1`, `bebe-2`… jamais réutilisés. */
   prochainId: number;
 }
@@ -67,14 +80,10 @@ export type Action =
   | { type: 'eau'; cochonId: string }
   | { type: 'calin'; cochonId: string }
   | { type: 'nettoyer' }
-  | {
-      type: 'reproduire';
-      cochonId: string;
-      /** Sinon, le meilleur partenaire possible est choisi. */
-      partenaireId?: string | undefined;
-      miniDefiReussi: boolean;
-      graine: number;
-    }
+  /** Prépare le nid plat après le mini-défi ; le duo s'y installe dès qu'il le peut. */
+  | { type: 'preparerNid'; miniDefiReussi: boolean; graine: number }
+  /** Le nid préparé (pas encore occupé) redevient plat, gratuitement. */
+  | { type: 'defaireNid' }
   | { type: 'nommer'; cochonId: string; nom: string }
   | { type: 'perou'; cochonId: string };
 
@@ -90,15 +99,23 @@ export interface Valeurs {
   b?: string;
 }
 
-/** Un texte de TEXTES à afficher, avec ses valeurs déjà connues. Voir `texteDe`. */
-export type Message =
+/**
+ * Un texte de TEXTES à afficher, avec ses valeurs déjà connues. Voir `texteDe`.
+ * `suite` : un second texte affiché après le premier (ex. le nid qui attend, puis la raison).
+ */
+export type Message = (
   | { groupe: 'reactions'; cle: keyof typeof TEXTES.reactions; valeurs: Valeurs }
   | { groupe: 'reproduction'; cle: keyof typeof TEXTES.reproduction; valeurs: Valeurs }
-  | { groupe: 'carnet'; cle: keyof typeof TEXTES.carnet; valeurs: Valeurs };
+  | { groupe: 'carnet'; cle: keyof typeof TEXTES.carnet; valeurs: Valeurs }
+) & { suite?: Message };
 
 /** Ce que Piquou doit annoncer après un passage du temps (voir `evenementsEntre`). */
 export type Evenement =
+  /** Le duo arrive au nid préparé et fait la sieste. */
+  | { type: 'installation'; parents: [string, string]; message: Message }
   | { type: 'naissance'; parents: [string, string]; bebes: string[]; message: Message }
+  /** Après une naissance, le nid redevient plat (à repréparer). */
+  | { type: 'nidDefait'; message: Message }
   | { type: 'rareteSurprise'; cochonId: string; typeId: TypeId; message: Message }
   | { type: 'nouvelleRecette'; recette: string; typeId: TypeId; message: Message }
   | { type: 'nouvellePage'; typeId: TypeId; message: Message }
@@ -119,11 +136,20 @@ export interface Resultat {
   cochonId?: string;
 }
 
-/** Raisons d'un refus de l'action « Bébés » (= clés de TEXTES.reproduction). */
-export type RaisonRefus =
-  | 'refusPasAdulte'
-  | 'refusEnPause'
-  | 'refusPasContent'
-  | 'refusPasPartenaire'
-  | 'refusCabanePleine'
-  | 'refusNidOccupe';
+/** Pourquoi le nid préparé attend (= clés de TEXTES.reproduction), dans l'ordre de priorité. */
+export type RaisonAttente =
+  | 'attenteCabanePleine'
+  | 'attentePasAdultes'
+  | 'attentePasContents'
+  | 'attenteEnPause'
+  | 'attentePasDeCopains';
+
+/** Le duo qui peut s'installer au nid, ou la raison de l'attente. Voir `coupleDuNid`. */
+export type DuoDuNid =
+  { ok: true; maleId: string; femelleId: string } | { ok: false; raison: RaisonAttente };
+
+/** Apparence du nid dans la scène (= clés de TEXTES.interface.etatsNid). */
+export type ApparenceNid = 'plat' | 'prepare' | 'dore' | 'occupe';
+
+/** Actions du menu en cercle du nid (= clés de TEXTES.interface). */
+export type ActionNid = 'preparerNid' | 'defaireNid';
