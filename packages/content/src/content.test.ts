@@ -365,8 +365,18 @@ describe('mini-défis', () => {
       const t = TEXTES.miniDefis[id];
       expect(t.titre.length).toBeLessThanOrEqual(30);
       for (const s of [t.consigne, t.reussi, t.rate]) expect(s.length).toBeGreaterThan(0);
-      expect(t.rate).toContain('pas grave');
+      // Depuis le 12/12 : raté = on rejoue, le nid n'est jamais « prêt quand même ».
+      expect(t.rate).toContain('Rejoue');
+      expect(t.rate).not.toMatch(/quand même/);
+      expect(t.rate.length).toBeLessThanOrEqual(70);
     }
+  });
+
+  it('un raté propose « Rejouer » ou « Passer » (un seul mot), et Piquou encourage', () => {
+    expect(TEXTES.miniDefis.rejouer).toBe('Rejouer');
+    expect(TEXTES.miniDefis.ecran.passer).toBe('Passer');
+    expect(TEXTES.reproduction.nidPasReussi).toMatch(/défi/);
+    expect(TEXTES.reproduction.nidPasReussi.length).toBeLessThanOrEqual(70);
   });
 });
 

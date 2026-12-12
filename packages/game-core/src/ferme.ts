@@ -220,16 +220,19 @@ function appliquer(ferme: Ferme, action: Action, maintenant: number): Resultat {
     evenements,
   });
   if (action.type === 'preparerNid') {
+    // Règle de Fabio (12/12) : un mini-défi raté ne fait rien, on rejoue jusqu'à réussir.
+    if (action.miniDefiReussi !== true) {
+      return auNid(false, { groupe: 'reproduction', cle: 'nidPasReussi', valeurs: {} });
+    }
     if (f.nid.etat !== 'vide') return auNid(false, messageNid(f, maintenant));
-    const cle = action.miniDefiReussi ? 'nidDore' : 'nidPrepare';
     return auNid(
       true,
-      { groupe: 'reproduction', cle, valeurs: {} },
+      { groupe: 'reproduction', cle: 'nidDore', valeurs: {} },
       {
         ...f,
         nid: {
           etat: 'prepare',
-          bonusMiniDefi: action.miniDefiReussi,
+          bonusMiniDefi: true,
           graine: Math.trunc(action.graine) | 0,
         },
       },

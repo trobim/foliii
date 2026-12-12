@@ -182,7 +182,10 @@ export type RaisonAttente =
 export type DuoDuNid =
   { ok: true; maleId: string; femelleId: string } | { ok: false; raison: RaisonAttente };
 
-/** Apparence du nid dans la scène (= clés de TEXTES.interface.etatsNid). */
+/**
+ * Apparence du nid dans la scène (= clés de TEXTES.interface.etatsNid). `prepare` n'est plus
+ * renvoyé depuis le 12/12 (tout nid préparé est doré) ; gardé pour ne pas casser l'interface.
+ */
 export type ApparenceNid = 'plat' | 'prepare' | 'dore' | 'occupe';
 
 /** Actions du menu en cercle du nid (= clés de TEXTES.interface). */

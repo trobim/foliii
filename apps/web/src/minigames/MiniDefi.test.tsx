@@ -4,6 +4,7 @@ import { MINI_DEFIS, TEXTES } from '@foliii/content';
 import { Biberon } from './Biberon';
 import { yNiveau } from './Dessins';
 import { MiniDefi } from './index';
+import { PanneauFin } from './MiniDefi';
 import { tirerTrait } from './logique';
 import { TriLegumes } from './TriLegumes';
 
@@ -62,4 +63,33 @@ describe('écrans de jeu', () => {
       expect(html).toContain(`M22 ${yNiveau(tirerTrait(graine))}h76`);
     }
   });
+});
+
+describe('fin de partie (règle de Fabio : raté = on rejoue)', () => {
+  const rien = () => {};
+  for (const id of ['biberon', 'tri'] as const) {
+    it(`${id} raté : message « rate » et un seul gros bouton « Rejouer », rien ne sort`, () => {
+      let sorties = 0;
+      const html = renderToStaticMarkup(
+        <PanneauFin id={id} reussi={false} onContinuer={() => sorties++} onRejouer={rien} />,
+      );
+      expect(html).toContain(t[id].rate);
+      expect(html).toContain('md-fin rate');
+      expect(html.match(/<button/g)).toHaveLength(1);
+      expect(html).toMatch(/<button[^>]*class="bouton md-rejouer"[^>]*>Rejouer<\/button>/);
+      expect(t.rejouer).toBe('Rejouer');
+      expect(html).not.toContain(t.ecran.continuer);
+      expect(sorties).toBe(0);
+    });
+
+    it(`${id} réussi : message « reussi », toucher pour continuer, pas de « Rejouer »`, () => {
+      const html = renderToStaticMarkup(
+        <PanneauFin id={id} reussi onContinuer={rien} onRejouer={rien} />,
+      );
+      expect(html).toContain(t[id].reussi);
+      expect(html).toContain('md-fin reussi');
+      expect(html).toContain(t.ecran.continuer);
+      expect(html).not.toContain('md-rejouer');
+    });
+  }
 });

@@ -7,6 +7,10 @@ import {
   biberonReussi,
   choisirMiniDefi,
   cibleDe,
+  DEBUT_MINI_DEFI,
+  derouler,
+  graineDeLEssai,
+  type DerouleMiniDefi,
   demarrerBiberon,
   demarrerTri,
   DT_MAX,
@@ -339,5 +343,62 @@ describe('tri : entrées (pièges du toucher)', () => {
   it('le verrou reste court (sous 150 ms)', () => {
     expect(VERROU_APPUI_MS).toBeGreaterThanOrEqual(100);
     expect(VERROU_APPUI_MS).toBeLessThanOrEqual(150);
+  });
+});
+
+describe('déroulé : raté = on rejoue jusqu’à réussir (règle de Fabio, 12/12)', () => {
+  const jeu = derouler(DEBUT_MINI_DEFI, { type: 'commencer' });
+
+  it('la démo ne passe qu’une fois, au lancement', () => {
+    expect(DEBUT_MINI_DEFI).toEqual({ phase: 'demo', essai: 0 });
+    expect(jeu).toEqual({ phase: 'jeu', essai: 0 });
+  });
+
+  it('raté : on reste sur place, rien ne sort ; « Rejouer » relance le jeu sans démo', () => {
+    const rate = derouler(jeu, { type: 'resultat', reussi: false });
+    expect(rate).toEqual({ phase: 'rate', essai: 0 });
+    const encore = derouler(rate, { type: 'rejouer' });
+    expect(encore).toEqual({ phase: 'jeu', essai: 1 });
+    const rateEncore = derouler(encore, { type: 'resultat', reussi: false });
+    expect(derouler(rateEncore, { type: 'rejouer' })).toEqual({ phase: 'jeu', essai: 2 });
+  });
+
+  it('réussi : phase finale, ni « Rejouer » ni second résultat ne la changent', () => {
+    const ok = derouler(jeu, { type: 'resultat', reussi: true });
+    expect(ok.phase).toBe('reussi');
+    expect(derouler(ok, { type: 'rejouer' })).toBe(ok);
+    expect(derouler(ok, { type: 'resultat', reussi: false })).toBe(ok);
+  });
+
+  it('les actions hors de leur phase sont ignorées', () => {
+    expect(derouler(DEBUT_MINI_DEFI, { type: 'rejouer' })).toBe(DEBUT_MINI_DEFI);
+    expect(derouler(DEBUT_MINI_DEFI, { type: 'resultat', reussi: true })).toBe(DEBUT_MINI_DEFI);
+    expect(derouler(jeu, { type: 'rejouer' })).toBe(jeu);
+  });
+
+  it('chaque essai a sa graine : la première est celle reçue, les suivantes sont reproductibles et neuves', () => {
+    expect(graineDeLEssai(42, 0)).toBe(42);
+    expect(graineDeLEssai(42, 1)).toBe(graineDeLEssai(42, 1));
+    const graines = [0, 1, 2, 3, 4].map((n) => graineDeLEssai(42, n));
+    expect(new Set(graines).size).toBe(5);
+    for (const g of graines) expect(Number.isInteger(g)).toBe(true);
+    // Une nouvelle partie se voit : un autre trait au biberon, une autre file au tri.
+    expect(tirerTrait(graineDeLEssai(42, 1))).not.toBeCloseTo(tirerTrait(42), 3);
+    expect(sequenceLegumes(graineDeLEssai(42, 1))).not.toEqual(sequenceLegumes(42));
+  });
+
+  it('un robot rate le tri, rejoue, puis réussit : seule la réussite termine le défi', () => {
+    const graine = 77;
+    let d: DerouleMiniDefi = jeu;
+    const sorties: boolean[] = [];
+    const robots = [() => 'centre' as Cible, parfait];
+    for (const robot of robots) {
+      const e = robotTri(graineDeLEssai(graine, d.essai), robot);
+      d = derouler(d, { type: 'resultat', reussi: e.reussi });
+      if (d.phase === 'reussi') sorties.push(true);
+      if (d.phase === 'rate') d = derouler(d, { type: 'rejouer' });
+    }
+    expect(d).toEqual({ phase: 'reussi', essai: 1 });
+    expect(sorties).toEqual([true]);
   });
 });
