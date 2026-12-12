@@ -175,19 +175,59 @@ async function nidSurEcran(page: Page, decalages: [number, number][] = [[0, 0]])
   }, decalages);
 }
 
-/** Piquou parle une annonce après l'autre : on fait avancer l'horloge jusqu'à voir la bonne. */
+/**
+ * Piquou parle une annonce après l'autre (4,5 s chacune) : on fait avancer l'horloge jusqu'à voir
+ * la bonne. On saute le temps (`fastForward`, minuteries seulement) plutôt que de dessiner chaque
+ * image (`runFor`) : en WebGL logiciel sur la CI, une seconde d'images prend plusieurs secondes,
+ * et la file d'annonces n'avançait plus assez vite (main cassé, issue #68).
+ */
 async function attendreAnnonce(page: Page, motif: RegExp) {
   await expect
     .poll(
       async () => {
         const texte = await cactus(page).innerText();
         if (motif.test(texte)) return texte;
-        await page.clock.runFor(1000);
+        await page.clock.fastForward(1000);
+        await page.clock.runFor(50);
         return '';
       },
-      { timeout: 20_000 },
+      { timeout: 60_000 },
     )
     .toMatch(motif);
+}
+
+/**
+ * Pendant la sieste, attend que les deux parents soient couchés dans le panier (ils trottinent
+ * jusqu'au nid image par image) : un parent encore en route devant le panier prendrait le toucher.
+ */
+async function attendreParentsAuNid(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        const loin = await page.evaluate(() => {
+          const scenes = (window as unknown as { __e2eScenes: Scene3D[] }).__e2eScenes;
+          let nid: Objet3D | null = null as Objet3D | null;
+          const parents: Objet3D[] = [];
+          for (const scene of scenes)
+            scene.traverse((o) => {
+              if (o.name === 'nid') nid = o;
+              if (o.name === 'cochon-popcorn' || o.name === 'cochon-chocolat') parents.push(o);
+            });
+          if (!nid || parents.length < 2) return Infinity;
+          const n = nid as Objet3D;
+          return Math.max(
+            ...parents.map((c) =>
+              Math.hypot(c.position.x - n.position.x, c.position.z - n.position.z),
+            ),
+          );
+        });
+        if (loin < 0.8) return true;
+        await page.clock.runFor(500);
+        return false;
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(true);
 }
 
 /**
@@ -570,6 +610,7 @@ test.describe('Le nid douillet à préparer', () => {
     await gagnerLeDefi(page);
     await passerLeTemps(page, 0.2);
     await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
+    await attendreParentsAuNid(page);
     // Les deux parents dorment au milieu du panier et prennent le toucher : on vise le bord
     // du panier côté caméra, loin de leurs places (le toucher d'un parent ouvre son menu).
     await toucherNid3D(page, BORD_DU_NID);
