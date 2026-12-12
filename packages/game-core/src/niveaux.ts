@@ -13,7 +13,7 @@ export interface NiveauJoueur {
 
 /**
  * Niveau, XP dans le niveau et XP qu'il faut pour le niveau entier (barre d'XP de la carte de
- * Piquou). Ex. 0 → niveau 1 (0 / 75), 75 → niveau 2 (0 / 110), 420 → niveau 5 (dernier).
+ * Piquou). Ex. 0 → niveau 1 (0 / 75), 75 → niveau 2 (0 / 110), 850 → niveau 7 (dernier du contenu).
  */
 export function niveauDe(xp: number): NiveauJoueur {
   const v = Number.isFinite(xp) ? Math.max(0, xp) : 0;

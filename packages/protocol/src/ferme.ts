@@ -227,7 +227,15 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** J3 : acheter une amélioration (id de ACHATS, vérifié par game-core). */
   z.object({
     type: z.literal('acheter'),
-    achat: z.enum(['mangeoire', 'abreuvoir', 'cabane', 'cachettes', 'enclos']),
+    achat: z.enum([
+      'mangeoire',
+      'abreuvoir',
+      'cabane',
+      'cachettes',
+      'enclos',
+      'cabaneEtage',
+      'cabaneManoir',
+    ]),
   }),
   /** J3 : garder (cœur cadenas) ou ne plus garder. */
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),

@@ -1,5 +1,7 @@
 import {
   ACHATS,
+  CABANE_NIVEAUX,
+  FERME_GRILLE,
   REPRODUCTION,
   SOINS,
   type Achat,
@@ -17,6 +19,8 @@ export type EtatAchat =
   | { etat: 'achete' }
   /** Pas encore construit dans ce jalon (« Bientôt ! »). */
   | { etat: 'bientot' }
+  /** Il faut d'abord cet autre achat (« D'abord : {nom}. »). */
+  | { etat: 'requiert'; achat: AchatId }
   /** Cadenas : il faut ce niveau. */
   | { etat: 'niveau'; niveau: number }
   /** Bouton grisé : « Encore {manque} pièces ». */
@@ -35,23 +39,62 @@ export function aAchete(ferme: Ferme, id: AchatId): boolean {
   return ferme.achats.includes(id);
 }
 
-/** Places de la cabane : REPRODUCTION.capaciteCabane (8), + 4 après l'agrandissement (12). */
+/**
+ * Vrai si cet achat est fait et compte vraiment : tout ce qu'il `requiert` est en place aussi.
+ * Une sauvegarde trouée (manoir sans cabane à étage) ne compte que jusqu'au premier trou.
+ */
+function enPlace(ferme: Ferme, id: AchatId): boolean {
+  if (!aAchete(ferme, id)) return false;
+  const requis = achatDe(id).requiert;
+  return requis === undefined || enPlace(ferme, requis);
+}
+
+/** Places de la cabane : REPRODUCTION.capaciteCabane (8), + celles de chaque évolution en place (12, 16, 20). */
 export function capaciteCabane(ferme: Ferme): number {
   let places: number = REPRODUCTION.capaciteCabane;
   for (const a of ACHATS) {
-    if (a.effet.genre === 'places' && aAchete(ferme, a.id)) places += a.effet.placesEnPlus;
+    if (a.effet.genre === 'places' && enPlace(ferme, a.id)) places += a.effet.placesEnPlus;
   }
   return places;
 }
 
 /**
- * L'état d'un achat, dans cet ordre : déjà acheté, bientôt (pas dans ce jalon), niveau trop bas,
- * pas assez de pièces (avec ce qui manque), disponible.
+ * Niveau de la cabane (1 à 4, section 9.1) : 1 + nombre d'achats de CABANE_NIVEAUX faits, dans
+ * l'ordre ; on s'arrête au premier qui manque (sauvegarde trouée). Une vieille sauvegarde avec
+ * seulement `cabane` est au niveau 2.
+ */
+export function niveauCabane(ferme: Ferme): number {
+  let niveau = 1;
+  for (const id of CABANE_NIVEAUX) {
+    if (!aAchete(ferme, id)) break;
+    niveau += 1;
+  }
+  return niveau;
+}
+
+/** Côté de la grille de la ferme, en cases : un anneau de plus par évolution (8, 10, 12, 14). */
+export function tailleGrille(ferme: Ferme): number {
+  return (
+    FERME_GRILLE.tailleDepart + 2 * FERME_GRILLE.rangeesParEvolution * (niveauCabane(ferme) - 1)
+  );
+}
+
+/** La prochaine évolution de la cabane à proposer, ou `null` quand le manoir est là. */
+export function prochaineCabane(ferme: Ferme): AchatId | null {
+  return CABANE_NIVEAUX[niveauCabane(ferme) - 1] ?? null;
+}
+
+/**
+ * L'état d'un achat, dans cet ordre : déjà acheté, bientôt (pas dans ce jalon), un autre achat
+ * requis d'abord, niveau trop bas, pas assez de pièces (avec ce qui manque), disponible.
  */
 export function etatAchat(ferme: Ferme, id: AchatId): EtatAchat {
   const a = achatDe(id);
   if (aAchete(ferme, id)) return { etat: 'achete' };
   if (a.effet.genre === 'bientot') return { etat: 'bientot' };
+  if (a.requiert !== undefined && !enPlace(ferme, a.requiert)) {
+    return { etat: 'requiert', achat: a.requiert };
+  }
   if (niveauDe(ferme.xp).niveau < a.niveau) return { etat: 'niveau', niveau: a.niveau };
   if (ferme.pieces < a.prix) return { etat: 'pasAssez', manque: a.prix - ferme.pieces };
   return { etat: 'disponible', prix: a.prix };
@@ -74,6 +117,12 @@ export function acheter(
       return refus({ groupe: 'marche', cle: 'libelles.dejaAchete', valeurs: {} });
     case 'bientot':
       return refus({ groupe: 'marche', cle: 'achats.bientot', valeurs: {} });
+    case 'requiert':
+      return refus({
+        groupe: 'marche',
+        cle: 'achats.requiert',
+        valeurs: { nom: achatDe(e.achat).nom },
+      });
     case 'niveau':
       return refus({ groupe: 'marche', cle: 'achats.niveauRequis', valeurs: { n: e.niveau } });
     case 'pasAssez':

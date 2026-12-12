@@ -27,7 +27,16 @@ export {
   type VerdictServir,
   type VillageoisALaBarriere,
 } from './marche';
-export { achatsEtats, aAchete, capaciteCabane, etatAchat, type EtatAchat } from './achats';
+export {
+  achatsEtats,
+  aAchete,
+  capaciteCabane,
+  etatAchat,
+  niveauCabane,
+  prochaineCabane,
+  tailleGrille,
+  type EtatAchat,
+} from './achats';
 export { envieDe, enviesEnCours, nourritureEnvie } from './envies';
 export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
 export { niveauDe, type NiveauJoueur } from './niveaux';
