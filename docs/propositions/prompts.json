@@ -176,6 +176,38 @@
         "style-mimou.png"
       ],
       "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style, proportions, pose, camera angle and face as the attached guinea pig (soft felt plush toy, matte, chubby round body, big glossy black eyes with a white highlight, pink blush cheeks, small pink nose, small smile, petal ears, four tiny feet). Only the coat changes: a female Abyssinian guinea pig named Chocolat, slightly fluffy with a few soft rosette swirls, tortoiseshell pattern of chocolate brown and warm red-orange patches (about half and half, no pure black), with a lighter warm-brown area around the eyes so the big black eyes stand out clearly."
+    },
+    {
+      "id": "M-mangeoire",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style as the attached object: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a big long wooden feeding trough (manger) for guinea pigs, twice as long as it is wide, rounded light-wood sides, filled with golden hay on one half and colorful pellets, carrot slices and green lettuce leaves on the other half, a small rounded hay rack arch on the back. Chunky, sturdy, clearly an upgrade from a simple bowl."
+    },
+    {
+      "id": "M-abreuvoir",
+      "ratio": "1:1",
+      "references": [
+        "style-biberon.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style as the attached object: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a large guinea pig water station, an upgrade from a small bottle: a big rounded light-blue water tank on a sturdy wooden stand with a wide shallow drinking bowl at the bottom, a small metal spout, visible light-blue water, a little wooden roof on top. Chunky, tall, friendly."
+    },
+    {
+      "id": "M-foin-petit",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style as the attached object: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a SMALL compact pile of yellow hay for guinea pigs, low and wide like a little cushion, fits on one floor tile, a few loose straws sticking out, tied with a thin string. Much smaller and lower than a full hay bale."
+    },
+    {
+      "id": "P-deplacer-objets",
+      "ratio": "9:16",
+      "references": [
+        "B-rendu-3D.png"
+      ],
+      "texte": "Portrait smartphone game screen, same soft felt plush toy art style as the attached render (matte, very rounded, pastel warm colors, kawaii). A floating square grass island farm seen from a 3/4 top-down camera: a small wooden shed with a red roof at the back left, a fenced lawn made of 8 by 8 rounded grass tiles, a big wooden feeding trough, a tall water station, a small hay pile, a round cushion nest, and several chubby round guinea pigs. The player is dragging the water station with one finger: it is lifted slightly above the ground with a soft shadow under it, the free grass tiles glow soft mint green, the tile under the finger is highlighted brighter, tiles under the shed are soft red. Minimal UI: nothing in the corners, one short message bubble at the top in French: 'Pose-le où tu veux !'. No other text."
     }
   ]
 }
