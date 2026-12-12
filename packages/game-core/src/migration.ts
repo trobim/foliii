@@ -1,6 +1,7 @@
 import {
   ACHATS,
   CARTES_POSTALES,
+  COMPTE,
   HEROS,
   NOURRITURES,
   QUETES,
@@ -187,6 +188,14 @@ function cochonV2(c: unknown): Cochon | null {
   if (c.garde !== undefined) {
     if (typeof c.garde !== 'boolean') return null;
     if (c.garde) cochon.garde = true;
+  }
+  // J5 : un pseudo abîmé ne fait pas perdre le cochon d'Inde, seulement la mention du cadeau.
+  if (
+    typeof c.offertPar === 'string' &&
+    c.offertPar.length > 0 &&
+    c.offertPar.length <= COMPTE.pseudo.max
+  ) {
+    cochon.offertPar = c.offertPar;
   }
   return cochon;
 }
