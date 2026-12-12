@@ -12,6 +12,7 @@ import {
   type Rect,
   pointSurAnneau,
   pointSurCercle,
+  pointsSurArc,
   rayonXPourLargeur,
   recalerDansEcran,
   type Boite,
@@ -27,7 +28,7 @@ import {
   RAYON_X_MIN,
   type BoutonMenu,
 } from './MenuCochon';
-import { PAS_EVENTAIL, POINTS_EVENTAIL } from './MenuPlus';
+import { POINTS_EVENTAIL, RAYON_EVENTAIL } from './MenuPlus';
 import { TI } from './textes';
 
 /** Largeur d'un libellé de 16 px en gras, large (10 px par lettre + 16 px de bord). */
@@ -252,47 +253,35 @@ describe.each([
   });
 });
 
-describe('colonne du « + »', () => {
-  it('trois entrées empilées au-dessus du « + », dans sa colonne', () => {
-    expect(POINTS_EVENTAIL).toHaveLength(3);
-    POINTS_EVENTAIL.forEach((p, i) => {
-      expect(p.x).toBe(0);
-      expect(p.y).toBe(-PAS_EVENTAIL * (i + 1));
-    });
+describe('éventail du « + »', () => {
+  it('trois entrées, du haut vers la gauche, toutes au-dessus ou à gauche du « + »', () => {
+    expect(POINTS_EVENTAIL).toEqual(pointsSurArc(3, RAYON_EVENTAIL, 350, 270));
+    expect(POINTS_EVENTAIL[2]).toEqual({ x: -RAYON_EVENTAIL, y: 0 });
+    for (const p of POINTS_EVENTAIL) {
+      expect(p.x).toBeLessThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(0);
+    }
   });
 
-  it('les entrées et leurs libellés (à gauche du disque) ne se touchent pas, ni le « + »', () => {
-    const textes = [TI.construire, TI.carnet, TI.boutique];
-    const disque = 64;
-    const rects = POINTS_EVENTAIL.flatMap((p, i) => {
-      const l = largeur(textes[i] ?? '');
-      const h = MESURES_MENU.hauteurLibelle;
-      return [
-        {
-          gauche: p.x - disque / 2,
-          droite: p.x + disque / 2,
-          haut: p.y - disque / 2,
-          bas: p.y + disque / 2,
-        },
-        {
-          gauche: p.x - disque / 2 - 12 - l,
-          droite: p.x - disque / 2 - 12,
-          haut: p.y - h / 2,
-          bas: p.y + h / 2,
-        },
-      ];
-    });
-    const plus = { gauche: -32, droite: 32, haut: -32, bas: 32 };
-    const tous = [...rects, plus];
-    for (let a = 0; a < tous.length; a++) {
-      for (let b = a + 1; b < tous.length; b++) {
-        const ra = tous[a];
-        const rb = tous[b];
+  it('les disques (icônes seules, sans libellé) ne se touchent pas, ni le « + »', () => {
+    const disques = [
+      ...POINTS_EVENTAIL.map((p) => ({
+        gauche: p.x - 32,
+        droite: p.x + 32,
+        haut: p.y - 32,
+        bas: p.y + 32,
+      })),
+      { gauche: -32, droite: 32, haut: -32, bas: 32 },
+    ];
+    for (let a = 0; a < disques.length; a++) {
+      for (let b = a + 1; b < disques.length; b++) {
+        const ra = disques[a];
+        const rb = disques[b];
         if (ra && rb) expect(chevauche(ra, rb), JSON.stringify({ ra, rb })).toBe(false);
       }
     }
-    // Même sur un téléphone de 320 px, les libellés restent dans l'écran (« + » à 12 px du bord).
-    for (const r of rects) expect(r.gauche).toBeGreaterThanOrEqual(-(320 - 12 - 32));
+    // Le « + » est à 12 px du bord droit : aucun disque ne dépasse ce bord.
+    for (const r of disques) expect(r.droite).toBeLessThanOrEqual(32 + 12);
   });
 });
 

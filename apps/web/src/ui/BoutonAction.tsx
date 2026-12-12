@@ -24,6 +24,8 @@ interface BoutonRondProps {
   y: number | string;
   /** Libellé au-dessus du disque (sinon dessous). */
   dessus?: boolean;
+  /** Icône seule : pas de libellé écrit, `texte` devient le nom accessible. */
+  sansTexte?: boolean;
   children?: ReactNode;
 }
 
@@ -39,17 +41,18 @@ export function BoutonRond({
   x,
   y,
   dessus = false,
+  sansTexte = false,
   children,
 }: BoutonRondProps) {
   return (
     <button
       type="button"
-      className={`bouton bouton-rond ${classe}${dessus ? ' libelle-dessus' : ''}${conseille ? ' conseille' : ''}`}
+      className={`bouton bouton-rond ${classe}${dessus ? ' libelle-dessus' : ''}${sansTexte ? ' sans-texte' : ''}${conseille ? ' conseille' : ''}`}
       style={{
         left: typeof x === 'number' ? `${x}px` : x,
         top: typeof y === 'number' ? `${y}px` : y,
       }}
-      aria-label={nomAccessible}
+      aria-label={nomAccessible ?? (sansTexte ? texte : undefined)}
       aria-describedby={decritPar}
       onClick={onClick}
     >
@@ -58,7 +61,7 @@ export function BoutonRond({
         <Illustration emoji={emoji} classe="rond-emoji" />
         {children}
       </span>
-      <span className="rond-texte">{texte}</span>
+      {!sansTexte && <span className="rond-texte">{texte}</span>}
     </button>
   );
 }
