@@ -240,6 +240,15 @@
         "scene-j3-telephone.png"
       ],
       "texte": "Portrait smartphone game screen, EXACT same camera, layout, farm and soft fluffy felt plush toy art style as the attached screenshot (matte, very rounded, pastel colors). Change only one thing: on the light path in front of the farm fence, at the LEFT end of the path, stands a free-standing magical door frame (round arched top, mint-green and cream felt wood, door leaf half open, the doorway filled with glowing swirling pastel pink and lilac magic light). It is just a door standing alone on the path, nothing behind it. A friendly villager (round chubby felt figure, grandmother with a straw hat) is stepping OUT of the glowing doorway onto the path, half of her body still inside the light, with a few soft sparkles around her. Keep all the other elements and the UI of the screenshot. No new text."
+    },
+    {
+      "id": "PORTE-chemin-tour-telephone",
+      "ratio": "9:16",
+      "references": [
+        "scene-j3-telephone.png",
+        "porte-A.png"
+      ],
+      "texte": "Portrait smartphone game screen, EXACT same camera, farm, UI corners and soft fluffy felt plush toy art style as the FIRST attached screenshot (matte, very rounded, pastel colors). Change only the village path outside the fence: the light beige stone path now wraps around the FRONT CORNER of the floating island, OUTSIDE the wooden fence: it runs along the whole front-left edge of the farm, turns around the front corner (bottom of the screen) and continues along the whole front-right edge. At EACH of the two tips of this path stands one magic door exactly like the SECOND attached image (mint green and cream felt arch, half-open rounded door, glowing pastel pink and lilac swirl inside), each door facing along the path. Left door: a friendly villager (round chubby felt grandmother with a straw hat) is stepping OUT of the glowing swirl onto the path, with soft sparkles. Right door: another villager (boy with a red scarf) is walking INTO the swirl, half of his body already gone, a small guinea pig trotting behind him. One more villager waits on the path near the wooden gate of the fence. Keep the shed, pigs and everything inside the fence unchanged. No new text."
     }
   ]
 }
