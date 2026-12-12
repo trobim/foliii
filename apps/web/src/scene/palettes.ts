@@ -4,6 +4,8 @@
  * Couleurs vives et saturées, rien de sombre ni d'effrayant.
  */
 
+import type { TeintesTuiles } from './tuiles';
+
 export interface Palette {
   /** `ombre` : teinte des ombres douces posées au sol sous les objets. */
   /** `cielHaut` → `cielBas` : dégradé du fond, du haut de l'écran vers l'horizon. */
@@ -32,6 +34,8 @@ export interface Palette {
     herbeBord: string;
     /** Velours (sheen) de l'herbe en feutre : la lumière claire qui accroche le bord des dalles. */
     velours: string;
+    /** Jeu de tuiles du sol en mosaïque (tuiles.ts) : deux teintes proches par genre. */
+    tuiles: TeintesTuiles;
   };
   deco: { fleurs: readonly string[]; touffe: string };
   cabane: {
@@ -231,6 +235,19 @@ const PRAIRIE: Palette = {
     joint: '#93c45e',
     herbeBord: '#9fca68',
     velours: '#f4f8d8',
+    tuiles: {
+      herbe: ['#b6de7c', '#a9d46d'],
+      chemin: ['#f8e4bf', '#f1d9b0'],
+      terre: ['#b98462', '#ae7957'],
+      sable: ['#f6dfb2', '#efd5a2'],
+      eau: ['#a3d8f2', '#96cfee'],
+      paille: ['#f2d97f', '#eacf72'],
+      plancher: ['#e2c29a', '#d9b88e'],
+      neige: ['#f8fafd', '#eef3f9'],
+      glace: ['#d2ecf9', '#c4e4f5'],
+      roche: ['#857282', '#7a6878'],
+      mousse: ['#86c46e', '#7bba63'],
+    },
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#8cba62' },
   cabane: {

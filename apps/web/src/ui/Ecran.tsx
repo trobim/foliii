@@ -1240,7 +1240,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setReaction(null);
     const t = heureDeLAppui();
     setVisite({ id: ami.id, pseudo: ami.pseudo, ferme: null, t });
-    const r = await chargerVisite(compte.api, ami.id);
+    const r = await chargerVisite(compte.api, ami.id, t);
     setVisite((v) =>
       !v || v.id !== ami.id || v.t !== t
         ? v
