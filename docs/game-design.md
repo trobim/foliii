@@ -260,7 +260,7 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | Gestation (au nid)      | 3 min  | Une naissance dès les premières minutes de la séance                     |
 | Bébé → adulte           | 20 min | La 2e génération peut avoir des bébés pendant une séance d'une heure     |
 | Pause des parents après | 12 min | Une naissance toutes les ~15 min : la cabane ne se remplit pas d'un coup |
-| Place dans la cabane    | 8      | J3 l'agrandira                                                           |
+| Place dans la cabane    | 8      | J3 l'agrandit (12, puis 16 et 20 : section 9.1)                          |
 | Nid                     | 1      | Une naissance à la fois                                                  |
 | Invitation au nid       | 10 min | Les cochons d'Inde câlinés depuis moins de 10 min passent en premier     |
 | Taille d'un nouveau-né  | 0,55   | Il grandit jusqu'à 1 en 20 min                                           |
@@ -405,6 +405,7 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 
 - « Des villageois viennent à la barrière avec une commande dessinée. Confie-leur un cochon d'Inde : tu gagnes des pièces, encore plus si tu remplis la commande. » On dit **confier**, jamais « vendre ».
 - « Avec tes pièces, achète une mangeoire, un abreuvoir, une cabane plus grande. »
+- « Ta cabane grandit en 4 étapes, jusqu'au manoir. À chaque étape, ta ferme gagne une rangée de cases tout autour. »
 - « Chaque bonne action donne de l'XP : assez d'XP, et tu passes au niveau suivant. »
 - « De temps en temps, un cochon d'Inde rêve de sa nourriture préférée. Donne-la-lui : il fait un saut de joie. »
 - « Piquou te donne une petite quête à la fois. Finie ? Touche Piquou pour ta récompense. »
@@ -413,25 +414,26 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 
 **Chiffres :**
 
-| Réglage                 | Valeur                                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| Arrivées                | un villageois toutes les 2 à 3 min, 3 au plus (tous différents), départ « À demain ! » après 8 min       |
-| Prix de base            | commun 10, peu commun 25, rare 60, épique 120, légendaire 300 pièces                                     |
-| Bonus                   | +50 % commande remplie, +20 % très content (≥ 85), multipliés, arrondis ; sinon prix de base             |
-| Commandes (poids)       | bébé 50, race du carnet née à la ferme 25, très content 15, peu commun ou plus 10                        |
-| Jamais confiés          | héros (Popcorn, Chocolat, plus tard Mimou, Poupi), cochons gardés (cœur cadenas), parents au nid         |
-| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), 2e enclos (N5, J6)  |
-| Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                    |
-| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5                                                            |
-| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420                                                                      |
-| Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)         |
-| Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25) |
+| Réglage                 | Valeur                                                                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrivées                | un villageois toutes les 2 à 3 min, 3 au plus (tous différents), départ « À demain ! » après 8 min                                                                    |
+| Prix de base            | commun 10, peu commun 25, rare 60, épique 120, légendaire 300 pièces                                                                                                  |
+| Bonus                   | +50 % commande remplie, +20 % très content (≥ 85), multipliés, arrondis ; sinon prix de base                                                                          |
+| Commandes (poids)       | bébé 50, race du carnet née à la ferme 25, très content 15, peu commun ou plus 10                                                                                     |
+| Jamais confiés          | héros (Popcorn, Chocolat, plus tard Mimou, Poupi), cochons gardés (cœur cadenas), parents au nid                                                                      |
+| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), 2e enclos (N5, J6), cabane à étage +4 places 300 (N6), manoir +4 places 500 (N7) |
+| Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                                                                                 |
+| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5                                                                                                                         |
+| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850                                                                                                                   |
+| Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)                                                                      |
+| Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25)                                                              |
 
 **Ce que dit le simulateur** (5 000 parties de 3 h de jeu continu ; l'enfant garde un bébé sur 4, sert en 30 s, satisfait 80 % des envies) :
 
 - 1re vente à **4 min** (le 1er bébé, commande « bébé ») ; **mangeoire vers 10 min** (25 % : 6 min, 75 % : 20 min, selon la taille de la 1re portée) ; abreuvoir vers 22 min ; cabane +4 vers 94 min.
-- Niveaux (médianes) : **N2 9,5 min**, N3 39 min, N4 79 min, **N5 124 min**.
-- Pièces : ~200 la 1re heure (dont 75 de quêtes), puis ~110 à 120 par heure.
+- Niveaux (médianes) : **N2 9,5 min**, N3 39 min, N4 79 min, **N5 124 min**, N6 184 min, N7 259 min (10 h simulées, l'enfant garde au plus 4 bébés).
+- Cabane : à étage vers **3 h 50** (25 % : 3 h 20, 75 % : 4 h 20), manoir vers **7 h** de jeu (25 % : 6 h 20, 75 % : 7 h 40 ; 99,9 % en 10 h). Le niveau joueur arrive avant les pièces : l'enfant voit le prochain étage débloqué et met de côté.
+- Pièces : ~200 la 1re heure (dont 75 de quêtes), puis ~130 à 160 par heure (chaque agrandissement fait de la place pour plus de bébés à confier).
 - 65 % des commandes sont faisables à l'arrivée du villageois (bébé 100 %, race 35 %, très content 33 %, rareté 10 %) : les autres sont de petits objectifs (un câlin ou un champignon rend très content).
 - Une récompense (vente, envie, quête, naissance) toutes les **2,3 min** en médiane ; 90 % des écarts sous 4,5 min.
 
@@ -450,6 +452,31 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 | **Automatisation**                   | Abreuvoir automatique, distributeur de foin, aide-fermier                                                                                                  |
 | **Décoration**                       | Clôtures, fleurs, chemins, lampions (augmente la satisfaction)                                                                                             |
 | **Boutique**                         | Un stand de vente qui attire plus de villageois                                                                                                            |
+
+### 9.1 La cabane qui grandit (décision de Fabio, 12 décembre 2026)
+
+**Règle pour un enfant :** « Ta cabane grandit en 4 étapes, une à la fois. Chaque étape donne 4 places de plus, et ta ferme gagne une rangée de cases tout autour. »
+
+Une seule cabane qui évolue (pas de nouveaux bâtiments). On l'agrandit en la touchant (menu de la cabane, `ou: 'cabane'`). Données : `ACHATS`, `CABANE_NIVEAUX`, `FERME_GRILLE` dans `packages/content/src/marche.ts`.
+
+| Niveau de cabane | Achat (id)                                 | Prix | Niveau joueur | Places | Grille | Ce qu'on voit                                                      |
+| ---------------- | ------------------------------------------ | ---- | ------------- | ------ | ------ | ------------------------------------------------------------------ |
+| 1                | petite cabane (départ, gratuite)           | 0    | 1             | 8      | 8×8    | la cabane en planches du début                                     |
+| 2                | Agrandir la cabane (`cabane`)              | 150  | 3             | 12     | 10×10  | une aile à droite, auvent, râtelier à foin, tunnel-cachette        |
+| 3                | Cabane à étage (`cabaneEtage`)             | 300  | 6             | 16     | 12×12  | étage avec balcon, rampe, hamac, jouets à ronger                   |
+| 4                | Manoir des cochons d'Inde (`cabaneManoir`) | 500  | 7             | 20     | 14×14  | deux étages, tourelles, toboggan, bac à sable, petit enclos de jeu |
+
+- **Ordre obligatoire** : chaque achat `requiert` le précédent (`cabaneEtage` requiert `cabane`, `cabaneManoir` requiert `cabaneEtage`). Refus gentil : `achats.requiert` (« D'abord : {nom}. Une étape à la fois ! »).
+- **Niveau de la cabane** = 1 + nombre d'achats de `CABANE_NIVEAUX` faits.
+- **Anneau de cases (règle de Fabio)** : côté de la grille = `tailleDepart` (8) + 2 × `rangeesParEvolution` (1) × (niveau de cabane − 1). La ferme grandit d'une case de chaque côté (haut, bas, gauche, droite), la cabane reste au même endroit par rapport au centre.
+- L'id `cabane` est gardé pour les vieilles sauvegardes : une sauvegarde qui l'a acheté est en cabane niveau 2.
+- Les niveaux joueur 6 et 7 arrivent avec ces achats ; J6 ajoutera les niveaux suivants après le 7.
+
+**Critères d'acceptation :**
+
+- gameplay : `etatAchat` refuse un achat dont le `requiert` n'est pas acheté (clé `achats.requiert`, `{nom}` = nom de l'achat requis), avant le contrôle de niveau et de pièces ; `capaciteCabane` = 8 / 12 / 16 / 20 selon les achats (déjà générique) ; une fonction `niveauCabane(ferme)` (1 à 4) et `tailleGrille(ferme)` (8, 10, 12, 14) lues dans `CABANE_NIVEAUX` et `FERME_GRILLE` ; `AchatId` du protocole (z.enum) accepte `cabaneEtage` et `cabaneManoir` ; une vieille sauvegarde avec `cabane` donne niveau 2 et grille 10×10.
+- interface : le menu de la cabane propose seulement la prochaine évolution (nom, prix, cadenas de niveau), « Déjà installé » une fois le manoir acheté ; un dessin pour chaque nouvel achat (`DESSIN_ACHAT`).
+- artiste-3d : 4 modèles de cabane (description dans `ACHATS[].visuel`), la grille passe à la taille de `tailleGrille` en ajoutant un anneau de cases autour de l'existant ; captures téléphone et tablette des 4 niveaux.
 
 **Construction en blocs :** à décider (voir questions ouvertes). Une version simple : on place des éléments sur une **grille de tuiles**, ce qui garde l'esprit « blocs » sans être un vrai jeu de construction libre.
 
