@@ -1,6 +1,15 @@
 import { QUETES, XP, type ObjectifQuete, type Quete } from '@foliii/content';
 import type { Evenement, Ferme, Message } from './types';
 
+/**
+ * Ce que la ferme a déjà fait pour cette quête avant qu'elle commence et qui se lit dans son état :
+ * un achat fait avant la quête « premier achat » la termine (Piquou ne propose pas la mangeoire
+ * à qui l'a déjà). Les autres objectifs ne laissent pas de trace : 0.
+ */
+function dejaFait(ferme: Ferme, quete: Quete): number {
+  return quete.objectif === 'acheter' ? ferme.achats.length : 0;
+}
+
 /** La quête « premiers pas » en cours, vue par la carte de Piquou. */
 export interface QueteEnCours {
   quete: Quete;
@@ -14,7 +23,7 @@ export interface QueteEnCours {
 export function queteEnCours(ferme: Ferme): QueteEnCours | null {
   const quete = QUETES[ferme.quete.index];
   if (!quete) return null;
-  const progres = Math.min(ferme.quete.progres, quete.nombre);
+  const progres = Math.min(Math.max(ferme.quete.progres, dejaFait(ferme, quete)), quete.nombre);
   return { quete, progres, finie: progres >= quete.nombre };
 }
 
