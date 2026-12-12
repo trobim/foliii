@@ -1288,6 +1288,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       <Canvas
         className="scene"
         shadows="percentage"
+        // Pas d'anticrénelage sur le canvas lui-même : la scène est lissée dans la passe maquette
+        // (RenduMaquette), le canvas ne reçoit qu'un quad plein écran et les barres. Avec
+        // l'anticrénelage, chaque image écrivait 4 échantillons par pixel puis les fusionnait
+        // (coûteux sur les cartes graphiques d'ordinateur portable).
+        gl={{ antialias: false }}
         // Jeu léger : le carnet et les mini-défis couvrent toute la ferme, la 3D se met en pause
         // derrière eux (dernière image gardée, redessinée seulement si l'écran change de taille).
         frameloop={carnet || defi ? 'demand' : 'always'}
