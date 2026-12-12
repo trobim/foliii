@@ -416,13 +416,13 @@ export const TEXTES = {
       rate: 'Quelques légumes égarés, pas grave : le nid est prêt quand même !',
     },
     /** Bouton pour commencer (30 caractères au plus). */
-    commencer: 'C’est parti !',
+    commencer: 'Jouer',
     /** Écran des mini-défis (repris de apps/web/src/minigames/textes.ts par l'agent interface). */
     ecran: {
       /** Petit bouton discret pour sortir du défi (compte comme raté, jamais bloquant). */
       passer: 'Passer',
       /** Gros bouton du biberon : on garde le doigt dessus. */
-      maintenir: 'Garde le doigt appuyé',
+      maintenir: 'Appuie',
       /** Bacs du tri (libellé sous l'icône). */
       gauche: 'Carottes',
       droite: 'Salades',
@@ -440,7 +440,7 @@ export const TEXTES = {
       /** Nom accessible de la démonstration. */
       demo: 'Regarde, c’est comme ça !',
       /** Sous le message de fin. */
-      continuer: 'Touche pour continuer',
+      continuer: 'Continuer',
       /** Nom accessible du biberon. */
       biberon: 'Biberon rempli à {n} %',
     },

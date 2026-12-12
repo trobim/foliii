@@ -183,7 +183,7 @@ const bacPour = (nom: string) =>
 /** Lance la partie de tri (après la démo) : 12 légumes, l'horloge est figée donc le tapis ne bouge pas. */
 async function lancerLeTri(page: Page) {
   await expect(defi(page)).toHaveAttribute('data-minidefi', 'tri');
-  await bouton(page, 'C’est parti !').click();
+  await bouton(page, 'Jouer').click();
   await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
   await expect(page.locator('.md-progression li')).toHaveCount(12);
 }
@@ -770,7 +770,7 @@ test.describe('Le nid douillet à préparer', () => {
       .click();
     await expect(defi(page)).toHaveAttribute('data-phase', 'demo');
     await expect(page.getByRole('img', { name: 'Regarde, c’est comme ça !' })).toBeVisible();
-    await bouton(page, 'C’est parti !').click();
+    await bouton(page, 'Jouer').click();
     await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
     // Rien n'est touché : le temps finit la partie, jamais de blocage.
     await expect(defi(page)).toHaveAttribute('data-phase', 'fin', { timeout: 90_000 });
