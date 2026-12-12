@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ACCES_FIXES, CASES_INTERDITES, GRILLE, OBJETS_DEPLACABLES } from '@foliii/content';
+import {
+  ACCES_FIXES_PAR_TAILLE,
+  CASES_INTERDITES,
+  CASES_INTERDITES_PAR_TAILLE,
+  DECOR_PAR_TAILLE,
+  GRILLE,
+  OBJETS_DEPLACABLES,
+  TAILLES_FERME,
+  bornesGrille,
+} from '@foliii/content';
 import {
   casesAcces,
   casesPossibles,
@@ -287,35 +296,39 @@ describe('poseObjet', () => {
 });
 
 describe('repère des poses dans une ferme qui grandit', () => {
-  const TAILLES = [8, 10, 12, 14] as const;
-
   it('la grille des poses reste au milieu : même centre de case à toutes les tailles', () => {
-    for (const t of TAILLES) {
+    for (const t of TAILLES_FERME) {
       expect(centreCase({ i: 0, j: 0 }, t)).toEqual([-3.5, -3.5]);
       expect(centreCase({ i: 6, j: 5 }, t)).toEqual([2.5, 1.5]);
       expect(centreObjet('mangeoire', { i: 5, j: 2, rotation: 0 }, t)).toEqual([2, -1.5]);
     }
   });
 
-  it('retrouve chaque case depuis son centre, à toutes les tailles', () => {
-    for (const t of TAILLES) {
-      for (let i = 0; i < GRILLE.colonnes; i++)
-        for (let j = 0; j < GRILLE.rangees; j++) {
+  it('retrouve chaque case de la ferme depuis son centre (de −d à 7 + d), à toutes les tailles', () => {
+    for (const t of TAILLES_FERME) {
+      const { min, max } = bornesGrille(t);
+      expect(max - min + 1).toBe(t);
+      for (let i = min; i <= max; i++)
+        for (let j = min; j <= max; j++) {
           const [x, z] = centreCase({ i, j }, t);
+          expect([x, z]).toEqual([i - 3.5, j - 3.5]);
           expect(caseSousPoint(x, z, t)).toEqual({ i, j });
           expect(caseSousPointLibre(x, z, t)).toEqual({ i, j });
         }
-      // Hors de la grille des poses mais dans la ferme : pas de case pour poser.
-      const d = (t - GRILLE.colonnes) / 2;
-      if (d > 0) expect(caseSousPoint(-t / 2 + 0.5, 0, t)).toBeNull();
+      // Juste hors de la ferme (au-delà de la clôture) : pas de case pour poser.
+      expect(caseSousPoint(-t / 2 - 0.5, 0, t)).toBeNull();
+      expect(caseSousPoint(0, t / 2 + 0.5, t)).toBeNull();
+      // Les cases de l'anneau extérieur n'existent pas dans une ferme plus petite.
+      if (min < 0) expect(caseSousPoint(...centreCase({ i: min, j: 0 }, t), 8)).toBeNull();
     }
   });
 
-  it('le panneau d’achat reste dans la clôture de la ferme, à toutes les tailles', () => {
-    for (const t of TAILLES) {
+  it('le panneau d’achat reste dans la clôture de la ferme, sur toutes ses cases', () => {
+    for (const t of TAILLES_FERME) {
       const bord = planDe(t).cloture.bord;
-      for (let i = 0; i < GRILLE.colonnes; i++)
-        for (let j = 0; j < GRILLE.rangees; j++) {
+      const { min, max } = bornesGrille(t);
+      for (let i = min; i <= max; i++)
+        for (let j = min; j <= max; j++) {
           const [px, pz] = panneauSur(...centreCase({ i, j }, t), t);
           expect(Math.abs(px) + 0.25).toBeLessThan(bord);
           expect(Math.abs(pz) + 0.25).toBeLessThan(bord);
@@ -323,21 +336,34 @@ describe('repère des poses dans une ferme qui grandit', () => {
     }
   });
 
-  it('ferme de départ : le décor de la scène prend exactement CASES_INTERDITES', () => {
-    const d = casesDuDecor(8);
-    const cle = (c: { i: number; j: number }) => `${c.i},${c.j}`;
-    const decor = new Set([...d.cabane, ...d.nid, ...d.chemin, ...d.cactus, ...d.boite].map(cle));
-    // La case devant la porte de la petite cabane, gardée libre en plus.
-    const interdites = new Set(CASES_INTERDITES.map(([i, j]) => `${i},${j}`));
-    for (const k of decor) expect(interdites.has(k), k).toBe(true);
+  // Garde-fou contre la dérive scène ↔ règles : DECOR_PAR_TAILLE est généré depuis casesDuDecor.
+  it.each(TAILLES_FERME)('ferme de %i : casesDuDecor est exactement DECOR_PAR_TAILLE', (t) => {
+    const d = casesDuDecor(t);
+    const attendu = DECOR_PAR_TAILLE[t]!;
+    const enPaires = (cs: readonly { i: number; j: number }[]) => cs.map((c) => [c.i, c.j]);
+    for (const k of ['cabane', 'nid', 'chemin', 'cactus', 'boite'] as const) {
+      // Élément par élément, ordre compris (l'ordre du chemin compte : porte puis portillon).
+      expect(enPaires(d[k]), k).toEqual(attendu[k].map(([i, j]) => [i, j]));
+    }
+    const porte = ACCES_FIXES_PAR_TAILLE[t]!.find((a) => a.id === 'porte-cabane');
     expect(d.porteCabane).not.toBeNull();
-    expect(
-      ACCES_FIXES.some(
-        (a) =>
-          a.id === 'porte-cabane' &&
-          a.case[0] === d.porteCabane!.i &&
-          a.case[1] === d.porteCabane!.j,
-      ),
-    ).toBe(true);
+    expect([d.porteCabane!.i, d.porteCabane!.j]).toEqual(porte && [...porte.case]);
   });
+
+  it.each(TAILLES_FERME)(
+    'ferme de %i : le décor de la scène prend exactement CASES_INTERDITES_PAR_TAILLE',
+    (t) => {
+      const d = casesDuDecor(t);
+      const cle = (c: { i: number; j: number }) => `${c.i},${c.j}`;
+      const decor = new Set([...d.cabane, ...d.nid, ...d.chemin, ...d.cactus, ...d.boite].map(cle));
+      const interdites = new Set(CASES_INTERDITES_PAR_TAILLE[t]!.map(([i, j]) => `${i},${j}`));
+      expect([...decor].sort()).toEqual([...interdites].sort());
+      // Tout le décor tient dans la ferme.
+      const { min, max } = bornesGrille(t);
+      for (const k of decor) {
+        const [i, j] = k.split(',').map(Number) as [number, number];
+        expect(i >= min && i <= max && j >= min && j <= max, k).toBe(true);
+      }
+    },
+  );
 });

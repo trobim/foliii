@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASES_INTERDITES, OBJETS_DEPLACABLES } from '@foliii/content';
+import { CASES_INTERDITES_PAR_TAILLE, OBJETS_DEPLACABLES, TAILLES_FERME } from '@foliii/content';
 import { ZONE_VILLAGEOIS } from './Villageois';
 import {
   ANGLE_BAISSE,
@@ -105,18 +105,16 @@ describe.each(TAILLES)('boîte aux lettres : sa place, ferme de %i cases', (t) =
   });
 });
 
-// Tant que CASES_INTERDITES est écrit pour la ferme de 8 (placement libre, J3), on ne le vérifie
-// que là.
-describe('boîte aux lettres et placement libre (ferme de départ)', () => {
+describe.each(TAILLES_FERME)('boîte aux lettres et placement libre, ferme de %i cases', (t) => {
   it('les cases de la boîte sont interdites aux objets déplaçables', () => {
-    const boite = planDe(8).boite;
-    // Toute case où la boîte empiète de plus de 5 cm est dans CASES_INTERDITES (elle frôle (6, j)
-    // de 2 cm, sans gêner : les objets restent dans leur case) : aucun objet ne peut s'y poser,
-    // et aucune case de départ ne la chevauche.
-    const interdites = new Set(CASES_INTERDITES.map(([i, j]) => `${i},${j}`));
+    const boite = planDe(t).boite;
+    // Toute case où la boîte empiète de plus de 5 cm est dans CASES_INTERDITES_PAR_TAILLE (elle
+    // frôle sa voisine de 2 cm, sans gêner : les objets restent dans leur case) : aucun objet ne
+    // peut s'y poser, et aucune case de départ ne la chevauche.
+    const interdites = new Set(CASES_INTERDITES_PAR_TAILLE[t]!.map(([i, j]) => `${i},${j}`));
     const r = boite.rayon - 0.05;
-    const { i: i0, j: j0 } = caseSousPointLibre(boite.x - r, boite.z - r, 8);
-    const { i: i1, j: j1 } = caseSousPointLibre(boite.x + r, boite.z + r, 8);
+    const { i: i0, j: j0 } = caseSousPointLibre(boite.x - r, boite.z - r, t);
+    const { i: i1, j: j1 } = caseSousPointLibre(boite.x + r, boite.z + r, t);
     for (let i = i0; i <= i1; i++)
       for (let j = j0; j <= j1; j++) {
         expect(interdites.has(`${i},${j}`), `${i},${j}`).toBe(true);

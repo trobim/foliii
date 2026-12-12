@@ -2,16 +2,22 @@
  * Placement libre des objets de la ferme vu par la scène (J3, décision de Fabio du
  * 12 décembre 2026). Module pur (pas de Three.js) : testé seul.
  *
- * Repère des poses (GRILLE dans @foliii/content) : 8 × 8 cases d'une unité, colonne i et rangée j
- * de 0 à 7. Provisoire, tant que GRILLE ne dépend pas de la taille de la ferme : dans une ferme
- * de côté T (8, 10, 12, 14), cette grille est au milieu, décalée de d = (T − 8) / 2 cases de
- * chaque côté ; centre de case x = i + d + 0,5 − T/2 (= i − 3,5 en 8 × 8). Seules
- * `centreCase`, `caseSousPointLibre` et `caseSousPoint` font cette conversion. La case
+ * Repère des poses (GRILLE et `bornesGrille` dans @foliii/content) : la grille 8 × 8 d'origine
+ * reste au milieu de toutes les fermes. Dans une ferme de côté T (TAILLES_FERME : 8, 10, 12, 14),
+ * avec d = (T − 8) / 2, les cases vont de −d à 7 + d (indices négatifs permis sur l'anneau
+ * extérieur), et le centre de la case (i, j) est toujours x = i − 3,5, z = j − 3,5, quelle que
+ * soit T. Seules `centreCase`, `caseSousPointLibre` et `caseSousPoint` font cette conversion. La case
  * d'un objet est son coin aux plus petits i et j ; sa rotation (0 à 3 quarts de tour horaires vus
  * de dessus) fait tourner son emprise (`casesDe` de game-core, seule source des cases) et le
  * modèle autour du centre de l'emprise : en Three.js, rotation.y = −rotation × π/2.
  */
-import { GRILLE, OBJETS_DEPLACABLES, type ObjetId, type Rotation } from '@foliii/content';
+import {
+  GRILLE,
+  OBJETS_DEPLACABLES,
+  bornesGrille,
+  type ObjetId,
+  type Rotation,
+} from '@foliii/content';
 import {
   casesDe,
   dispositionDepart,
@@ -125,7 +131,8 @@ export function centreObjet(
 }
 
 /**
- * La case sous un point du sol (x, z), ou `null` hors de l'île. Pour le doigt : intersecter le
+ * La case sous un point du sol (x, z), ou `null` hors de la ferme de côté `taille` (cases de
+ * `bornesGrille(taille)`, de −d à 7 + d). Pour le doigt : intersecter le
  * rayon de la caméra avec le plan y = 0 (le dessus de l'herbe), puis appeler cette fonction.
  */
 export function caseSousPoint(
@@ -135,7 +142,8 @@ export function caseSousPoint(
 ): CaseFerme | null {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   const { i, j } = caseSousPointLibre(x, z, taille);
-  if (i < 0 || j < 0 || i >= GRILLE.colonnes || j >= GRILLE.rangees) return null;
+  const { min, max } = bornesGrille(taille);
+  if (i < min || j < min || i > max || j > max) return null;
   return { i, j };
 }
 
