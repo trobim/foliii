@@ -19,6 +19,7 @@ import {
   nomObjet,
   objetSurCase,
   rotationSuivante,
+  tailleTournee,
   texteRefus,
   texteRetenu,
   TOLERANCE_PX,
@@ -333,5 +334,49 @@ describe('ferme agrandie : on pose sur tout l’anneau (repère des poses, indic
     expect(caseDansFerme({ i: 8, j: 2 }, 8)).toBe(false);
     expect(caseDansFerme({ i: 7, j: -1 }, 8)).toBe(false);
     expect(verifierPose(ferme8, 'gamelle', { i: 8, j: 2 }, 0).ok).toBe(false);
+  });
+});
+
+describe('la cabane se prend au doigt comme les autres objets (étape B)', () => {
+  const ferme8 = creerFerme(T0);
+  const ferme14: Ferme = {
+    ...creerFerme(T0),
+    achats: ['cabane', 'cabaneEtage', 'cabaneManoir'],
+  };
+
+  it('son emprise suit son niveau et tourne avec elle', () => {
+    expect(tailleTournee('cabane', 0, 8)).toEqual({ largeur: 3, profondeur: 3 });
+    expect(tailleTournee('cabane', 0, 14)).toEqual({ largeur: 7, profondeur: 6 });
+    expect(tailleTournee('cabane', 1, 14)).toEqual({ largeur: 6, profondeur: 7 });
+    expect(tailleTournee('mangeoire', 1)).toEqual({ largeur: 1, profondeur: 2 });
+  });
+
+  it('toutes ses cases la désignent, à toutes les tailles', () => {
+    for (const ferme of [ferme8, ferme14]) {
+      const t = tailleGrille(ferme);
+      const presents = objetsPresents(ferme);
+      expect(presents).toContain('cabane');
+      const cabane = ferme.disposition.cabane!;
+      const { largeur, profondeur } = tailleTournee('cabane', cabane.rotation, t);
+      for (let di = 0; di < largeur; di++) {
+        for (let dj = 0; dj < profondeur; dj++) {
+          const c = { i: cabane.i + di, j: cabane.j + dj };
+          expect(objetSurCase(c, presents, ferme.disposition, t)).toBe('cabane');
+        }
+      }
+    }
+  });
+
+  it('tenue par son milieu, elle reste où elle est (centre ↔ coin)', () => {
+    const t = tailleGrille(ferme14);
+    const pose = ferme14.disposition.cabane!;
+    const c = centreEmprise('cabane', pose, t);
+    expect(coinDepuisCentre('cabane', pose.rotation, c.x, c.z, t)).toEqual({
+      i: pose.i,
+      j: pose.j,
+    });
+    // Touchée par un coin : l'objet garde cet écart avec le doigt (pas de saut).
+    const a = ancrage('cabane', pose, { x: c.x - 3, z: c.z - 2.5 }, t);
+    expect(a).toEqual({ dx: -3, dz: -2.5 });
   });
 });

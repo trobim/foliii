@@ -71,6 +71,12 @@ function poserBoutons(
   el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 }
 
+/** L'objet 3D et tous ses parents sont visibles. */
+function estVu(o: Object3D): boolean {
+  for (let p: Object3D | null = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+
 /** Groupe `objet-<id>` qui contient cet objet 3D, ou `null`. */
 function objetDe(o: Object3D | null): ObjetId | null {
   for (let p = o; p; p = p.parent) {
@@ -128,10 +134,21 @@ export function GestePlacement(props: Props) {
       const modeles = p.presents
         .map((id) => scene.getObjectByName(`objet-${id}`))
         .filter((o): o is Object3D => o !== undefined);
-      const touche = objetDe(rayon.intersectObjects(modeles, true)[0]?.object ?? null);
+      // Matrices à jour avant le rayon : un modèle tout juste chargé (la cabane) peut ne pas
+      // encore avoir été dessiné, et ses matrices le mettraient ailleurs.
+      for (const m of modeles) m.updateWorldMatrix(true, true);
+      // Le rayon de three.js touche aussi les modèles cachés (la cabane du niveau suivant,
+      // préchargée) : seul un modèle vu compte.
+      const vu = rayon.intersectObjects(modeles, true).find((h) => estVu(h.object));
+      const touche = objetDe(vu?.object ?? null);
       if (touche && p.presents.includes(touche)) return touche;
       const s = pointSol();
-      return objetSurCase(s ? caseSousPoint(s.x, s.z, p.taille) : null, p.presents, p.disposition);
+      return objetSurCase(
+        s ? caseSousPoint(s.x, s.z, p.taille) : null,
+        p.presents,
+        p.disposition,
+        p.taille,
+      );
     };
 
     const appui = (e: PointerEvent) => {
