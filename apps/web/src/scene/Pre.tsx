@@ -8,7 +8,7 @@ import { rectZone, type RectZone } from './zonesPlan';
 /**
  * Le pré des copains (2e enclos devenu une zone de terrain, choix de Fabio du 12 décembre 2026) :
  * la même clôture basse que la ferme tout autour de sa zone, sauf le long de la clôture de la
- * ferme (côtés gauche et fond de l'île : pas de double clôture). Les copains s'y promènent
+ * ferme (pas de double clôture). Les copains s'y promènent
  * (`promenadePre`).
  */
 
@@ -44,10 +44,12 @@ export function sectionsPre(
 export function CloturePre({ zone, taille }: { zone: CaseZone; taille: number }): JSX.Element {
   const sections = useMemo(() => {
     const r = rectZone(zone, taille);
-    // Collé à gauche (−x) ou au fond (−z) de la ferme : la clôture de la ferme est déjà là.
+    // Côté collé à la ferme : la clôture de la ferme est déjà là (pas de double clôture).
     const sauf = {
       droite: zone.colonne === -1 && zone.rangee === 0,
+      gauche: zone.colonne === 1 && zone.rangee === 0,
       devant: zone.rangee === -1 && zone.colonne === 0,
+      fond: zone.rangee === 1 && zone.colonne === 0,
     };
     return sectionsPre(r, sauf);
   }, [zone, taille]);

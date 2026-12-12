@@ -40,6 +40,10 @@ describe('pré des copains dans la brume', () => {
     const p = r.zMax - r.zMin;
     expect(sectionsPre(r, {})).toHaveLength(2 * l + 2 * p);
     expect(sectionsPre(r, { droite: true })).toHaveLength(2 * l + p);
+    const d = rectZone({ colonne: 0, rangee: -1 }, 8);
+    const ld = d.xMax - d.xMin;
+    const pd = d.zMax - d.zMin;
+    expect(sectionsPre(d, { devant: true })).toHaveLength(ld + 2 * pd);
   });
 
   it('les copains se promènent dans le pré, et partent de dedans', () => {

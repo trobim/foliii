@@ -205,7 +205,7 @@ interface Props {
   /** Cœur cadenas de la fiche : garder (`true`) ou ne plus garder (`false`). */
   onGarder: (garde: boolean) => void;
   /**
-   * J6 : barrière de la fiche (« Enclos » / « Sortir », d'après `actions`) : entrer dans l'enclos
+   * J6 : barrière de la fiche (« Pré » / « Revenir », d'après `actions`) : entrer dans l'enclos
    * des copains (`true`) ou en sortir (`false`).
    */
   onEnclos?: ((dedans: boolean) => void) | undefined;
@@ -254,7 +254,7 @@ export function MenuCochon({
   const angles = ANGLES_MENU;
   const garde = actions.includes('nePlusGarder');
   const peutGarder = garde || actions.includes('garder');
-  // J6 : « Sortir » s'il est dans l'enclos des copains, « Enclos » s'il y reste une place.
+  // J6 : « Revenir » s'il est au pré des copains, « Pré » s'il y reste une place.
   const enclos = actions.includes('sortirEnclos')
     ? 'sortirEnclos'
     : actions.includes('enclos')

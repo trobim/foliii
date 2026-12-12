@@ -674,7 +674,7 @@ export function IconeAmi({ id, classe }: { id: keyof typeof DESSINS_AMIS; classe
 /** Vrai si ce dessin des copains existe (test : les 6 émojis du contenu sont dessinés). */
 export const aUnDessinAmi = (id: string): boolean => id in DESSINS_AMIS;
 
-/** Barrière de l'enclos des copains (bouton « Enclos » de la fiche) : deux poteaux à boule, deux lisses. */
+/** Barrière du pré des copains (bouton « Pré » de la fiche) : deux poteaux à boule, deux lisses. */
 function Barriere() {
   return (
     <>
@@ -690,7 +690,7 @@ function Barriere() {
   );
 }
 
-/** Flèche ronde qui sort (bouton « Sortir » de la fiche : retour avec la bande). */
+/** Flèche ronde qui sort (bouton « Revenir » de la fiche : retour à la ferme). */
 function FlecheSortie() {
   return (
     <>
