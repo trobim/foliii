@@ -138,9 +138,15 @@ test.describe("Choix du cochon d'Inde", () => {
       'Eau',
       'Câlin',
       'Nettoyer',
-      'Recentrer',
-      'Aide de Piquou',
     ]) {
+      await expect(bouton(page, nom)).toBeVisible();
+    }
+    // Mode concentration : menu ouvert, les coins s'effacent ; ils reviennent à la fermeture.
+    for (const nom of ['Recentrer', 'Aide de Piquou']) {
+      await expect(bouton(page, nom)).toBeHidden();
+    }
+    await page.keyboard.press('Escape');
+    for (const nom of ['Recentrer', 'Aide de Piquou']) {
       await expect(bouton(page, nom)).toBeVisible();
     }
   });
@@ -535,13 +541,12 @@ test.describe('Accessibilité et capture', () => {
       'Nettoyer',
       'Popcorn',
       'Chocolat',
-      'Recentrer',
-      'Aide de Piquou',
-      'Réglages',
-      'Plus d’actions',
       'Champignons exotiques',
     ];
-    for (const nom of noms) {
+    // Les coins (effacés pendant que le menu est ouvert) se mesurent menu fermé.
+    const coins = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+    for (const nom of [...noms, ...coins]) {
+      if (nom === coins[0]) await page.keyboard.press('Escape');
       // Taille finale, une fois l'animation d'ouverture du menu terminée.
       const taille = async () => (await bouton(page, nom).boundingBox()) ?? { width: 0, height: 0 };
       await expect
