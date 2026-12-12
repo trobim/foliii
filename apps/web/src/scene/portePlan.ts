@@ -7,8 +7,9 @@
  * du village, et la même porte servira pour voyager vers les mondes (Neige, J7). Module pur
  * (pas de Three.js) : testé seul.
  *
- * C'est une brique 1 × 1 (skill style-foliii, « Éléments du monde ») : ancrée au centre de sa
- * case, dessous à y = 0. Ses deux côtés d'accès sont l'avant et l'arrière.
+ * C'est une brique 2 × 2 (skill style-foliii, « Éléments du monde ») : ancrée au centre de son
+ * emprise, dessous à y = 0, assez haute pour un villageois. Ses deux côtés d'accès sont l'avant
+ * et l'arrière.
  */
 
 type Point = readonly [number, number];
@@ -23,10 +24,12 @@ export interface PosePorte {
 
 /** Dimensions de la porte (unités de la scène, 1 = une case). */
 export const PORTE = {
-  /** Largeur hors tout (moins d'une case : la brique ne déborde pas). */
-  largeur: 0.92,
-  /** Hauteur hors tout : un villageois (1,95) passe dessous sans baisser la tête. */
-  hauteur: 2.45,
+  /** Emprise : 2 × 2 cases. */
+  cases: 2,
+  /** Largeur hors tout (un peu moins que l'emprise : la brique ne déborde pas). */
+  largeur: 1.94,
+  /** Hauteur hors tout (le modèle est 1,33 fois plus haut que large) : un villageois (1,95) passe. */
+  hauteur: 2.58,
   /** Distance devant la porte où l'on a fini d'en sortir. */
   devant: 0.7,
   /** Distance derrière la porte où commence et finit un passage (bien caché). */

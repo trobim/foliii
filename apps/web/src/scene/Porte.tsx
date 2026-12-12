@@ -1,0 +1,201 @@
+import { useRef, type JSX, type RefObject } from 'react';
+import { useFrame } from '@react-three/fiber';
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  CanvasTexture,
+  CircleGeometry,
+  MeshBasicMaterial,
+  SRGBColorSpace,
+  type Mesh,
+} from 'three';
+import { Modele } from './Modele';
+import { Bloc, OmbreDouce } from './partage';
+import type { Palette } from './palettes';
+import { PORTE, presDe, type PosePorte } from './portePlan';
+
+/** Qui passe près des portes magiques en ce moment (clé → position au sol). */
+export type Passants = Map<string, { x: number; z: number }>;
+
+/**
+ * Ordres de dessin : le décor (0), puis le « monde caché » derrière une porte éveillée (1), qui
+ * n'écrit que la profondeur, puis ceux qui passent la porte (2) : la partie d'eux déjà derrière la
+ * porte est cachée par le monde caché. Le décor, dessiné avant, n'est jamais effacé.
+ */
+export const ORDRE_CACHE = 1;
+export const ORDRE_PASSANT = 2;
+
+/** Le monde caché : une boîte invisible qui n'écrit que la profondeur. */
+const MAT_CACHE = new MeshBasicMaterial({ colorWrite: false });
+const GEO_CACHE = new BoxGeometry(1, 1, 1);
+
+/** Ouverture de la porte dans le modèle (part de la largeur et de la hauteur de la porte). */
+const OUVERTURE = { x: 0.08, y: 0.4, rayon: 0.27 } as const;
+
+let tourbillon: CanvasTexture | null = null;
+
+/** Halo du tourbillon (rose et lilas, doux) : une seule texture 128 × 128 pour toutes les portes. */
+function textureTourbillon(): CanvasTexture {
+  if (tourbillon) return tourbillon;
+  const n = 128;
+  const toile = document.createElement('canvas');
+  toile.width = n;
+  toile.height = n;
+  const ctx = toile.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,190,235,0.85)');
+    g.addColorStop(0.7, 'rgba(200,170,255,0.35)');
+    g.addColorStop(1, 'rgba(200,170,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, n, n);
+    // Deux bras de spirale plus clairs : on voit le tourbillon tourner.
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    for (const depart of [0, Math.PI]) {
+      ctx.beginPath();
+      for (let k = 0; k <= 40; k++) {
+        const a = depart + k * 0.16;
+        const r = 4 + k * 1.2;
+        const x = n / 2 + Math.cos(a) * r;
+        const y = n / 2 + Math.sin(a) * r;
+        if (k === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  tourbillon = new CanvasTexture(toile);
+  tourbillon.colorSpace = SRGBColorSpace;
+  return tourbillon;
+}
+
+/** Porte de secours (pendant le chargement du modèle) : deux piliers et une arche en feutre. */
+function PorteSecours({ palette }: { palette: Palette }) {
+  const menthe = palette.porte.cadre;
+  const creme = palette.porte.creme;
+  const l = PORTE.largeur;
+  const h = PORTE.hauteur;
+  return (
+    <group>
+      {[-1, 1].map((cote) => (
+        <Bloc
+          key={cote}
+          g="capsule"
+          c={menthe}
+          f="pelage"
+          v={creme}
+          p={[cote * l * 0.36, h * 0.36, 0]}
+          s={[l * 0.22, h * 0.36, l * 0.22]}
+          ombre
+        />
+      ))}
+      <Bloc
+        g="tore"
+        c={creme}
+        f="pelage"
+        v={menthe}
+        p={[0, h * 0.72, 0]}
+        s={[l * 0.72, l * 0.72, l * 1.4]}
+        r={[Math.PI / 2, 0, 0]}
+        ombre
+      />
+      <Bloc g="galet" c={menthe} f="pelage" v={creme} p={[0, 0.06, 0]} s={[l, 0.12, l]} />
+    </group>
+  );
+}
+
+/**
+ * Porte magique (voir portePlan.ts) : le modèle Meshy de la porte A choisie par Fabio, un halo de
+ * tourbillon qui tourne doucement et s'illumine quand quelqu'un passe, et le « monde caché »
+ * derrière elle, qui efface ceux qui sont déjà passés de l'autre côté. Réutilisable pour les
+ * voyages vers les mondes : il suffit d'une pose et d'une carte des passants.
+ */
+export function Porte({
+  pose,
+  palette,
+  passants,
+  nom,
+  mouvementReduit = false,
+}: {
+  pose: PosePorte;
+  palette: Palette;
+  passants: RefObject<Passants>;
+  nom: string;
+  mouvementReduit?: boolean | undefined;
+}): JSX.Element {
+  const cache = useRef<Mesh>(null);
+  const halo = useRef<Mesh>(null);
+  const eveil = useRef(0);
+  const materiauHalo = useRef<MeshBasicMaterial>(null);
+
+  useFrame(({ clock }, delta) => {
+    let quelquun = false;
+    for (const q of passants.current.values()) {
+      if (presDe(pose, q.x, q.z)) {
+        quelquun = true;
+        break;
+      }
+    }
+    if (cache.current) cache.current.visible = quelquun;
+    // L'éveil monte vite et redescend doucement.
+    const cible = quelquun ? 1 : 0;
+    const k = 1 - Math.exp(-Math.min(delta, 0.1) * (quelquun ? 6 : 1.5));
+    eveil.current = mouvementReduit ? cible : eveil.current + (cible - eveil.current) * k;
+    const t = mouvementReduit ? 0 : clock.elapsedTime;
+    if (halo.current) {
+      halo.current.rotation.z = -t * (0.6 + eveil.current * 1.6);
+      const pouls = 1 + Math.sin(t * 2.4) * 0.04;
+      halo.current.scale.setScalar(pouls * (1 + eveil.current * 0.12));
+    }
+    if (materiauHalo.current) materiauHalo.current.opacity = 0.18 + eveil.current * 0.55;
+  });
+
+  const l = PORTE.largeur;
+  const h = PORTE.hauteur;
+  const c = PORTE.cache;
+  return (
+    <group name={nom} position={[pose.x, 0, pose.z]} rotation={[0, pose.angle, 0]}>
+      <OmbreDouce
+        c={palette.lumiere.ombre}
+        p={[0.05, 0, 0.1]}
+        s={[l * 1.05, l * 1.05]}
+        opacite={0.35}
+      />
+      <Modele nom="porte" taille={l} axe="x" secours={<PorteSecours palette={palette} />} />
+      {/* Halo du tourbillon, juste devant l'ouverture */}
+      <mesh
+        ref={halo}
+        geometry={GEO_HALO}
+        position={[OUVERTURE.x * l, OUVERTURE.y * h, 0.06]}
+        renderOrder={3}
+      >
+        <meshBasicMaterial
+          ref={materiauHalo}
+          map={textureTourbillon()}
+          transparent
+          depthWrite={false}
+          blending={AdditiveBlending}
+          toneMapped={false}
+          opacity={0.18}
+        />
+      </mesh>
+      {/* Le monde caché, derrière la porte (seulement quand quelqu'un passe) */}
+      <mesh
+        ref={cache}
+        geometry={GEO_CACHE}
+        material={MAT_CACHE}
+        visible={false}
+        scale={[c.demiLargeur * 2, c.hauteur, c.profondeur]}
+        position={[0, c.hauteur / 2, -c.profondeur / 2 - 0.02]}
+        renderOrder={ORDRE_CACHE}
+      />
+    </group>
+  );
+}
+
+/** Disque du halo (rayon en unités de la scène, proportionnel à la largeur de la porte). */
+const GEO_HALO = new CircleGeometry(OUVERTURE.rayon * PORTE.largeur * 1.4, 40);

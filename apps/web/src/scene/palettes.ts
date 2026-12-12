@@ -114,6 +114,8 @@ export interface Palette {
    * cheveux et vêtements viennent de VILLAGEOIS[].visuel), bulles dessinées, emplacements
    * d'achat (contour pointillé en feutrine, panneau, cadenas), mangeoire et abreuvoir.
    */
+  /** Porte magique des villageois (et des voyages) : arche menthe et crème. */
+  porte: { cadre: string; creme: string };
   marche: {
     arche: string;
     fleurs: readonly string[];
@@ -265,6 +267,7 @@ const PRAIRIE: Palette = {
     doreClair: '#fff1b8',
     lueur: '#ffe9a6',
   },
+  porte: { cadre: '#8fd6bd', creme: '#f6efd9' },
   marche: {
     arche: '#e9c48f',
     fleurs: ['#ff7eb6', '#ffd23f', '#b38bff'],

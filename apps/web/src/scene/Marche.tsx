@@ -1,14 +1,30 @@
-import { useCallback, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type JSX,
+  type RefObject,
+} from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { Group } from 'three';
+import { Color, Object3D, type Group, type InstancedMesh } from 'three';
 import type { VillageoisId } from '@foliii/content';
 import type { Positions } from './CochonPromeneur';
 import { Emplacement } from './Achats3D';
 import { VillageoisAuMarche } from './Villageois';
-import { Bloc, boite, mat, matPelage, melange } from './partage';
+import { Bloc, boite, matPelage, melange } from './partage';
 import type { Palette } from './palettes';
-import { ENCLOS } from './plan';
-import { MILIEU_PORTILLON, PARVIS, PORTILLON } from './marchePlan';
+import { ENCLOS, hasardFixe } from './plan';
+import { Porte, type Passants } from './Porte';
+import { PORTE } from './portePlan';
+import {
+  CHEMIN_VILLAGE,
+  MILIEU_PORTILLON,
+  PORTE_ARRIVEE,
+  PORTE_DEPART,
+  PORTILLON,
+} from './marchePlan';
 import {
   ACHATS_EMPLACEMENT,
   synchroniserAffiches,
@@ -18,35 +34,85 @@ import {
   type MarcheEnScene,
 } from './marcheScene';
 
+/** Pavé du chemin du village (galet de feutre plat), mis à l'échelle pour chaque pavé. */
+const GEO_PAVE = boite(1, 0.12, 1, 0.06, 4);
+/** Pas de la grille des pavés : 4 pavés par case, toujours alignés sur la grille de l'île. */
+const PAS_PAVE = 0.5;
+
+/** Vrai si (x, z) est sous une des deux portes (leur socle porte déjà son propre sol). */
+function sousUnePorte(x: number, z: number): boolean {
+  return [PORTE_ARRIVEE, PORTE_DEPART].some(
+    (p) => Math.abs(x - p.x) < PORTE.cases / 2 && Math.abs(z - p.z) < PORTE.cases / 2,
+  );
+}
+
+/** Pavés du chemin du village : centre, taille et petite rotation (toujours les mêmes). */
+export const PAVES: ReadonlyArray<{
+  x: number;
+  z: number;
+  l: number;
+  p: number;
+  a: number;
+  k: number;
+}> = (() => {
+  const res: Array<{ x: number; z: number; l: number; p: number; a: number; k: number }> = [];
+  const vus = new Set<string>();
+  for (const zone of [CHEMIN_VILLAGE.devant, CHEMIN_VILLAGE.cote]) {
+    for (let x = zone.xMin + PAS_PAVE / 2; x < zone.xMax; x += PAS_PAVE) {
+      for (let z = zone.zMin + PAS_PAVE / 2; z < zone.zMax; z += PAS_PAVE) {
+        const cle = `${x.toFixed(2)}|${z.toFixed(2)}`;
+        if (vus.has(cle) || sousUnePorte(x, z)) continue;
+        vus.add(cle);
+        const h = hasardFixe(x * 3.1 + 7, z * 2.3 + 11);
+        res.push({
+          x: x + (h - 0.5) * 0.05,
+          z: z + (hasardFixe(z * 1.7, x * 4.1) - 0.5) * 0.05,
+          l: 0.4 + h * 0.05,
+          p: 0.4 + (1 - h) * 0.05,
+          a: (h - 0.5) * 0.25,
+          k: Math.floor(h * 97) % 3,
+        });
+      }
+    }
+  }
+  return res;
+})();
+
 /**
- * Parvis du village : dalle de chemin aux bords arrondis collée à l'île devant le portillon,
- * avec sa tranche de terre (comme l'île). Les villageois y attendent.
+ * Chemin du village (sur la bande ajoutée à l'île) : des pavés de feutre crème, en un seul appel
+ * de dessin, du coin gauche au coin droit en passant par le coin de devant.
  */
-function Parvis({ palette }: { palette: Palette }) {
+function CheminVillage({ palette }: { palette: Palette }) {
+  const ref = useRef<InstancedMesh>(null);
   const m = palette.marche;
-  const l = PARVIS.xMax - PARVIS.xMin;
-  const p = PARVIS.zMax - PARVIS.zMin;
-  const cx = (PARVIS.xMin + PARVIS.xMax) / 2;
-  const cz = (PARVIS.zMin + PARVIS.zMax) / 2;
+  useLayoutEffect(() => {
+    const paves = ref.current;
+    if (!paves) return;
+    const o = new Object3D();
+    const couleur = new Color();
+    const teintes = [
+      m.parvis,
+      melange(m.parvis, m.lait, 0.35),
+      melange(m.parvis, m.parvisBord, 0.15),
+    ];
+    PAVES.forEach((pv, n) => {
+      o.position.set(pv.x, -0.02, pv.z);
+      o.rotation.set(0, pv.a, 0);
+      o.scale.set(pv.l, 1, pv.p);
+      o.updateMatrix();
+      paves.setMatrixAt(n, o.matrix);
+      paves.setColorAt(n, couleur.set(teintes[pv.k] ?? m.parvis));
+    });
+    paves.instanceMatrix.needsUpdate = true;
+    if (paves.instanceColor) paves.instanceColor.needsUpdate = true;
+  }, [m]);
   return (
-    <group position={[cx, 0, cz]}>
-      <mesh
-        geometry={boite(l, 0.3, p, 0.15, 6)}
-        material={matPelage(m.parvis, m.lait)}
-        position={[0, -0.17, 0]}
-        receiveShadow
-      />
-      <mesh
-        geometry={boite(l - 0.04, 0.5, p - 0.04, 0.24, 6)}
-        material={mat(m.parvisBord)}
-        position={[0, -0.56, -0.02]}
-      />
-      <mesh
-        geometry={boite(l - 0.3, 0.3, p - 0.3, 0.15, 6)}
-        material={mat(palette.sol.terreFoncee)}
-        position={[0, -0.9, -0.05]}
-      />
-    </group>
+    <instancedMesh
+      ref={ref}
+      name="chemin-village"
+      args={[GEO_PAVE, matPelage('#ffffff', m.lait), PAVES.length]}
+      receiveShadow
+    />
   );
 }
 
@@ -157,10 +223,11 @@ function Barriere({
 }
 
 /**
- * Le marché du village dans la Prairie (J3) : la barrière et son portillon, le parvis, les
+ * Le marché du village dans la Prairie (J3) : la barrière et son portillon, le chemin du village
+ * et ses deux portes magiques, les
  * villageois qui attendent avec leur bulle de commande (arrivée, attente, départ, seul ou avec
  * le cochon d'Inde confié), et les emplacements de la mangeoire et de l'abreuvoir.
- * Sans `marche`, seuls la barrière et le parvis (décor) sont dessinés.
+ * Sans `marche`, seuls la barrière, le chemin et les portes (décor) sont dessinés.
  */
 export function Marche({
   palette,
@@ -185,6 +252,7 @@ export function Marche({
   onAutre?: (() => void) | undefined;
 }): JSX.Element {
   const enRoute = useRef<Set<string>>(new Set());
+  const passants = useRef<Passants>(new Map());
   const numero = useRef(0);
   const [affiches, setAffiches] = useState<readonly Affiche[]>([]);
   const premier = useRef(true);
@@ -229,8 +297,22 @@ export function Marche({
 
   return (
     <group name="marche">
-      <Parvis palette={palette} />
+      <CheminVillage palette={palette} />
       <Barriere palette={palette} ouvert={enRoute} mouvementReduit={mouvementReduit} />
+      <Porte
+        nom="porte-arrivee"
+        pose={PORTE_ARRIVEE}
+        palette={palette}
+        passants={passants}
+        mouvementReduit={mouvementReduit}
+      />
+      <Porte
+        nom="porte-depart"
+        pose={PORTE_DEPART}
+        palette={palette}
+        passants={passants}
+        mouvementReduit={mouvementReduit}
+      />
       {affiches.map((a) => (
         <VillageoisAuMarche
           key={a.cle}
@@ -243,6 +325,7 @@ export function Marche({
           onAutre={onAutre}
           onFini={fini}
           enRoute={enRoute}
+          passants={passants}
         />
       ))}
       {marche &&

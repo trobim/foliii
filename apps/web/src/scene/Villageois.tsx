@@ -3,15 +3,16 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Group, SpriteMaterial } from 'three';
 import type { VillageoisId } from '@foliii/content';
 import { CochonModele } from './CochonModele';
-import { ECHELLE_COCHON, SEUIL_GLISSE, ressortApparition } from './CochonPromeneur';
+import { ECHELLE_COCHON, SEUIL_GLISSE } from './CochonPromeneur';
 import { textureCommande } from './iconesMarche';
 import { Bloc, GEO, MAT_INVISIBLE, OmbreDouce, melange } from './partage';
 import type { Palette } from './palettes';
 import {
   ALLEE,
-  ENTREE_VILLAGE,
   MARCHE_ANIM,
   PLACES_VILLAGEOIS,
+  PORTE_ARRIVEE,
+  PORTE_DEPART,
   longueur,
   pointSur,
   trajetArrivee,
@@ -20,6 +21,8 @@ import {
 } from './marchePlan';
 import type { Affiche, VillageoisEnScene } from './marcheScene';
 import { avancerTemps } from './tempsContinu';
+import { ORDRE_PASSANT, type Passants } from './Porte';
+import { distancePlan, entreeDans, presDe } from './portePlan';
 
 /**
  * Échelle des villageois au marché : le modèle fait 1,5 unité de haut, un peu petit à côté des
@@ -448,6 +451,7 @@ export function VillageoisAuMarche({
   onAutre,
   onFini,
   enRoute,
+  passants,
 }: {
   affiche: Affiche;
   palette: Palette;
@@ -460,6 +464,8 @@ export function VillageoisAuMarche({
   onFini: (cle: string) => void;
   /** Compteur partagé des cochons d'Inde en route vers le portillon (il s'ouvre). */
   enRoute: RefObject<Set<string>>;
+  /** Qui passe près des portes magiques (elles s'éveillent et cachent ce qui est derrière). */
+  passants: RefObject<Passants>;
 }): JSX.Element {
   const { villageois: v, etat, cochon } = affiche;
   const place = PLACES_VILLAGEOIS[affiche.place] ?? PLACES_VILLAGEOIS[0]!;
@@ -499,8 +505,10 @@ export function VillageoisAuMarche({
     () => () => {
       if (curseur.current) document.body.style.cursor = '';
       if (cleCochon) enRoute.current.delete(cleCochon);
+      passants.current.delete(affiche.cle);
+      passants.current.delete(`${affiche.cle}-porc`);
     },
-    [cleCochon, enRoute],
+    [cleCochon, enRoute, passants, affiche.cle],
   );
 
   useFrame((_, delta) => {
@@ -516,9 +524,9 @@ export function VillageoisAuMarche({
     if (ph === 'arrive') {
       const { points: chemin, l } = arrivee;
       const d = mouvementReduit ? l : tau * MARCHE_ANIM.pasVillageois;
+      // Il sort de la porte magique du coin gauche (plus de « pop » qui grandit depuis rien).
       pointSur(chemin, d, p);
       marche = d < l;
-      echelle = mouvementReduit ? 1 : ressortApparition(tau);
       if (d >= l) {
         phase.current = 'attend';
         debut.current = t;
@@ -543,36 +551,54 @@ export function VillageoisAuMarche({
         debut.current = t;
       }
     } else if (ph === 'part') {
-      // Vers le village, puis il disparaît en douceur au bout du parvis.
+      // Vers le coin de devant, puis le long du côté jusqu'à la porte magique du coin droit, dans
+      // laquelle il rentre : derrière elle, on ne le voit plus.
       const { points: chemin, l } = retour;
       const d = mouvementReduit ? l : tau * MARCHE_ANIM.pasVillageois;
       pointSur(chemin, d, p);
       marche = d < l;
+      let fin = l;
       if (cochon) {
-        // Le cochon d'Inde suit, un pas derrière, sur l'allée.
+        // Le cochon d'Inde suit, un pas derrière, sur l'allée, et passe la porte après lui.
         if (!suitePorc.current) {
-          const fin = trajetPorc.current?.points.at(-1) ?? [place[0] - 0.6, ALLEE];
+          const depuis = trajetPorc.current?.points.at(-1) ?? [place[0] - 0.6, ALLEE];
           suitePorc.current = avecLongueur([
-            fin,
-            [fin[0], ALLEE],
-            [ENTREE_VILLAGE[0] + 0.7, ALLEE],
+            depuis,
+            [depuis[0], ALLEE],
+            [ALLEE, ALLEE],
+            ...entreeDans(PORTE_DEPART),
           ]);
         }
         const suite = suitePorc.current;
         pointSur(suite.points, Math.min(d, suite.l), posePorc.current);
+        fin = Math.max(fin, suite.l);
       }
-      const reste = mouvementReduit
-        ? 1
-        : (tau - l / MARCHE_ANIM.pasVillageois) / MARCHE_ANIM.disparition;
-      if (d >= l) {
-        echelle = Math.max(0, 1 - Math.max(0, reste));
-        if (reste >= 1) {
-          phase.current = 'fini';
-          onFini(affiche.cle);
-        }
+      if (d >= fin) {
+        phase.current = 'fini';
+        onFini(affiche.cle);
       }
     } else if (ph === 'fini') {
       echelle = 0;
+    }
+
+    // Près d'une porte magique : la porte s'éveille, et ce qui est passé derrière elle est caché
+    // (dessiné après le « monde caché » de la porte, qui l'efface).
+    const porcPresent = cochon !== null && (ph === 'cochon' || ph === 'part');
+    const q = posePorc.current;
+    const pres =
+      presDe(PORTE_ARRIVEE, p.x, p.z) ||
+      presDe(PORTE_DEPART, p.x, p.z) ||
+      (porcPresent && presDe(PORTE_DEPART, q.x, q.z));
+    const carte = passants.current;
+    if (pres && ph !== 'fini') {
+      carte.set(affiche.cle, { x: p.x, z: p.z });
+      if (porcPresent) carte.set(`${affiche.cle}-porc`, { x: q.x, z: q.z });
+      racine.current?.traverse((o) => {
+        o.renderOrder = Math.max(o.renderOrder, ORDRE_PASSANT);
+      });
+    } else if (carte.size > 0) {
+      carte.delete(affiche.cle);
+      carte.delete(`${affiche.cle}-porc`);
     }
 
     // Petit dandinement en marchant, oscillation tranquille en attendant.
@@ -592,7 +618,9 @@ export function VillageoisAuMarche({
       corps.current.position.y = rebond;
       corps.current.scale.set(1, respire, 1);
     }
-    const bulleVisible = ph === 'arrive' || ph === 'attend';
+    // La bulle de commande attend qu'il soit sorti de la porte (elle se dessine par-dessus tout).
+    const bulleVisible =
+      ph === 'attend' || (ph === 'arrive' && distancePlan(PORTE_ARRIVEE, p.x, p.z) > 0.4);
     if (bulle.current) {
       bulle.current.visible = bulleVisible;
       bulle.current.position.y =
@@ -605,14 +633,12 @@ export function VillageoisAuMarche({
     if (porc.current) {
       porc.current.visible = avecPorc;
       if (avecPorc) {
-        const q = posePorc.current;
         // Position du monde ramenée dans le repère du villageois (qui n'est pas tourné).
         const k = Math.max(0.001, echelle);
         porc.current.position.set((q.x - p.x) / k, 0, (q.z - p.z) / k);
       }
     }
     if (porcModele.current && avecPorc) {
-      const q = posePorc.current;
       const trot = mouvementReduit ? 0 : Math.abs(Math.sin(t * 14)) * 0.08;
       porcModele.current.position.y = trot;
       porcModele.current.rotation.y = q.angle;
