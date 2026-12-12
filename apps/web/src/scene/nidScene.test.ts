@@ -7,10 +7,11 @@ const MIN = 60_000;
 const avec = (nid: Ferme['nid']): Ferme => ({ ...creerFerme(T0), nid });
 
 describe('nid douillet vu par la scène', () => {
-  it('suit les 3 états de ferme.nid (4 apparences)', () => {
+  it('suit les 3 états de ferme.nid (un nid préparé est toujours doré)', () => {
     expect(nidEnScene(avec({ etat: 'vide' }), T0)).toEqual({ apparence: 'plat' });
+    // Vieille sauvegarde (nid préparé après un défi raté) : doré aussi, comme tout nid préparé.
     expect(nidEnScene(avec({ etat: 'prepare', bonusMiniDefi: false, graine: 1 }), T0)).toEqual({
-      apparence: 'prepare',
+      apparence: 'dore',
     });
     expect(nidEnScene(avec({ etat: 'prepare', bonusMiniDefi: true, graine: 1 }), T0)).toEqual({
       apparence: 'dore',
