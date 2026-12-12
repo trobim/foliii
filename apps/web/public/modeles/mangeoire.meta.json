@@ -1,0 +1,13 @@
+{
+  "slug": "mangeoire",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/mangeoire.png",
+  "aiModel": "latest",
+  "taskId": "01a26b45-4d1c-7639-a3ea-dc05e390fd0b",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 5000,
+  "modelPath": "mangeoire.glb",
+  "createdAt": "2026-12-12T17:22:53.435Z"
+}
