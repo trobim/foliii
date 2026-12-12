@@ -113,7 +113,7 @@ describe('sauvegarde de la ferme', () => {
     };
     const s = avec(JSON.stringify(v1));
     const lue = lireFerme(s);
-    expect(lue?.version).toBe(3);
+    expect(lue?.version).toBe(4);
     expect(lue?.cochons.map((c) => c.id)).toEqual(['popcorn', 'chocolat']);
     expect(lue?.cochons[0]?.satiete).toBe(42);
     expect(lue?.carnet.types).toEqual({ popcorn: 1, chocolat: 1 });
@@ -121,7 +121,7 @@ describe('sauvegarde de la ferme', () => {
     const ouverte = ouvrirFerme(s, T0 + 1000);
     expect(ouverte.visites).toBe(4);
     ecrireFerme(s, ouverte);
-    expect(JSON.parse(s.getItem(CLE_SAUVEGARDE)!).version).toBe(3);
+    expect(JSON.parse(s.getItem(CLE_SAUVEGARDE)!).version).toBe(4);
     expect(s.getItem(CLE_SECOURS)).toBeNull();
   });
 
@@ -130,7 +130,7 @@ describe('sauvegarde de la ferme', () => {
     const v2 = { ...JSON.parse(JSON.stringify(f)), version: 2, nid: null };
     const s = avec(JSON.stringify(v2));
     const lue = lireFerme(s);
-    expect(lue?.version).toBe(3);
+    expect(lue?.version).toBe(4);
     expect(lue?.nid).toEqual({ etat: 'vide' });
     expect(lue?.cochons).toEqual(f.cochons);
     expect(lue?.carnet).toEqual(f.carnet);

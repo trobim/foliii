@@ -206,7 +206,7 @@ describe('migrerFerme', () => {
   it('v1 → v3 : Mimou devient Popcorn, Poupi devient Chocolat, besoins gardés', () => {
     const f = migrerFerme(v1)!;
     expect(f).not.toBeNull();
-    expect(f.version).toBe(3);
+    expect(f.version).toBe(4);
     expect([f.creeLe, f.majLe, f.proprete, f.champignons, f.champignonsMajLe, f.visites]).toEqual([
       T0,
       T0 + 5 * MIN,

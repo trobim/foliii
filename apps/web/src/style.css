@@ -2064,3 +2064,255 @@ body,
   animation: none !important;
   transition: none !important;
 }
+
+/* ---------- J2+ : carte « Pendant ton absence » (dans la pile des messages en haut) ---------- */
+.carte-absence {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  width: min(400px, calc(100vw - var(--gauche-ecran) - var(--droite-ecran)));
+  margin-top: var(--espace-2);
+  padding: var(--espace-3) var(--espace-4);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-3);
+  box-shadow: var(--ombre-carte);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: apparait-bulle var(--duree-ressort) var(--ressort);
+  transform-origin: 50% 0;
+}
+
+.absence-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--espace-3);
+  margin: 0;
+}
+
+.absence-titre {
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  color: var(--couleur-vert-fonce);
+}
+
+.absence-duree {
+  font-size: var(--texte-petit);
+  color: var(--couleur-encre-douce);
+}
+
+.absence-lignes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: var(--texte-normal);
+  line-height: 1.3;
+}
+
+.absence-lignes li {
+  padding-left: 1.1em;
+  text-indent: -1.1em;
+}
+
+.absence-lignes li::before {
+  content: '• ';
+  color: var(--couleur-vert-fonce);
+  font-weight: 900;
+}
+
+.absence-toucher {
+  align-self: flex-end;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 var(--espace-4);
+  font: inherit;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  color: var(--couleur-encre);
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: inset 0 -3px 0 var(--couleur-choisi-bord);
+  cursor: pointer;
+}
+
+.fiche-ouverte .carte-absence {
+  display: none;
+}
+
+/* ---------- J2+ : réglages (plusieurs interrupteurs) ---------- */
+.panneau-reglages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.panneau-reglages .interrupteur {
+  justify-content: space-between;
+}
+
+/* ---------- J2+ : carnet, pages des mondes à venir (cadenas) ---------- */
+.carnet-monde {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2) var(--espace-3);
+  margin-top: var(--espace-3);
+}
+
+.carnet-monde .carnet-grille.petite {
+  display: flex;
+  gap: var(--espace-2);
+  padding: 0;
+}
+
+.carnet-monde .carnet-grille.petite li {
+  width: 64px;
+}
+
+.carnet-monde-titre {
+  flex: 0 1 auto;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  color: var(--couleur-encre-douce);
+}
+
+.cadenas {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.page.verrouillee {
+  position: relative;
+  opacity: 0.85;
+}
+
+.cadenas-page {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 22px;
+  height: 22px;
+}
+
+.detail-bientot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  margin: 0;
+  font-weight: 900;
+  color: var(--couleur-encre);
+}
+
+/* ---------- J2+ : cartes postales du Pérou ---------- */
+.carnet-cartes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding-top: var(--espace-2);
+}
+
+.cartes-compte,
+.cartes-vide,
+.carte-en-route {
+  margin: 0;
+  font-size: var(--texte-normal);
+}
+
+.cartes-compte {
+  font-weight: 900;
+  color: var(--couleur-encre-douce);
+}
+
+.carte-en-route {
+  padding: var(--espace-2) var(--espace-3);
+  background: var(--couleur-eau-fond);
+  border: 3px dashed var(--couleur-eau-bord);
+  border-radius: var(--rayon-2);
+}
+
+.cartes-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte-postale {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 150px;
+  padding: var(--espace-2) var(--espace-2) var(--espace-3);
+  text-align: center;
+  background: var(--carte, var(--couleur-creme-fonce));
+  border: 4px solid var(--couleur-blanc);
+  border-radius: var(--rayon-1);
+  box-shadow:
+    inset 0 0 0 2px rgba(74, 59, 44, 0.08),
+    0 3px 8px rgba(74, 59, 44, 0.14);
+  transform: rotate(-1.2deg);
+}
+
+.carte-postale:nth-child(even) {
+  transform: rotate(1.2deg);
+}
+
+.carte-postale.cachee {
+  justify-content: center;
+  min-height: 72px;
+  background: var(--couleur-cache);
+  border-style: dashed;
+  border-color: var(--couleur-neutre-bord);
+}
+
+.carte-emoji {
+  width: 44px;
+  height: 44px;
+  font-size: 2rem;
+  line-height: 44px;
+  font-weight: 900;
+  color: var(--couleur-encre-douce);
+}
+
+.carte-lieu {
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.carte-texte {
+  font-size: var(--texte-petit);
+  line-height: 1.25;
+}
+
+.carte-fois {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  color: var(--couleur-encre-douce);
+}
+
+.mouvement-reduit .carte-absence {
+  animation: none;
+}

@@ -1,18 +1,28 @@
-import { HEROS, REPRODUCTION, SOINS, TYPES, type SexeId, type TypeId } from '@foliii/content';
-import type { Carnet, Cochon, Ferme, Nid, NidOccupe } from './types';
+import {
+  CARTES_POSTALES,
+  HEROS,
+  REPRODUCTION,
+  SOINS,
+  TYPES,
+  type CartePostaleId,
+  type SexeId,
+  type TypeId,
+} from '@foliii/content';
+import type { Carnet, Cochon, Ferme, Nid, NidOccupe, Voyage } from './types';
 
 /**
- * Relit une sauvegarde de n'importe quelle version et rend une ferme v3, ou `null` si elle est
- * abîmée. v1 → v3 : Mimou devient Popcorn, Poupi devient Chocolat (besoins, propreté,
+ * Relit une sauvegarde de n'importe quelle version et rend une ferme v4, ou `null` si elle est
+ * abîmée. v3 → v4 : aucun voyage au Pérou (les départs d'avant n'envoient pas de carte). v1 → v3 : Mimou devient Popcorn, Poupi devient Chocolat (besoins, propreté,
  * champignons et visites gardés), carnet de départ, nid plat. v2 → v3 : nid `null` → nid plat
- * (`vide`), naissance en cours → nid `occupe` (gardée telle quelle). Une v3 valide passe telle
+ * (`vide`), naissance en cours → nid `occupe` (gardée telle quelle). Une v4 valide passe telle
  * quelle. Ne fait pas avancer le temps.
  */
 export function migrerFerme(ancienne: unknown): Ferme | null {
   if (!estObjet(ancienne)) return null;
   if (ancienne.version === 1) return depuisV1(ancienne);
-  if (ancienne.version === 2) return verifier(ancienne, nidV2);
-  if (ancienne.version === 3) return verifier(ancienne, nidV3);
+  if (ancienne.version === 2) return verifier(ancienne, nidV2, sansVoyages);
+  if (ancienne.version === 3) return verifier(ancienne, nidV3, sansVoyages);
+  if (ancienne.version === 4) return verifier(ancienne, nidV3, voyagesV4);
   return null;
 }
 
@@ -104,7 +114,7 @@ function depuisV1(f: Objet): Ferme | null {
     return { ...base, satiete, hydratation, bonheur, dernierCalinLe };
   });
   return {
-    version: 3,
+    version: 4,
     creeLe: s.creeLe,
     majLe: s.majLe,
     proprete: s.proprete,
@@ -115,6 +125,7 @@ function depuisV1(f: Objet): Ferme | null {
     carnet: { types: { popcorn: 1, chocolat: 1 }, recettes: [] },
     nid: { etat: 'vide' },
     prochainId: 1,
+    voyages: [],
   };
 }
 
@@ -191,7 +202,39 @@ function nidV3(x: unknown): Nid | undefined {
   return undefined;
 }
 
-function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): Ferme | null {
+/** Avant la v4, aucun voyage n'est connu. */
+const sansVoyages = (): Voyage[] => [];
+
+const estCarte = (x: unknown): x is CartePostaleId => CARTES_POSTALES.some((c) => c.id === x);
+
+/** Voyages v4. `null` = abîmés. Une carte retirée du contenu devient la première carte. */
+function voyagesV4(x: unknown): Voyage[] | null {
+  if (!Array.isArray(x)) return null;
+  const voyages: Voyage[] = [];
+  for (const v of x) {
+    if (!estObjet(v) || !estId(v.cochonId) || !estId(v.nom) || !estInstant(v.parti)) return null;
+    if (typeof v.type !== 'string' || typeof v.carte !== 'string') return null;
+    const voyage: Voyage = {
+      cochonId: v.cochonId,
+      nom: v.nom,
+      type: estTypeId(v.type) ? v.type : REPRODUCTION.typeRepli,
+      parti: v.parti,
+      carte: estCarte(v.carte) ? v.carte : CARTES_POSTALES[0]!.id,
+    };
+    if (v.recueLe !== undefined) {
+      if (!estInstant(v.recueLe)) return null;
+      voyage.recueLe = v.recueLe;
+    }
+    voyages.push(voyage);
+  }
+  return voyages;
+}
+
+function verifier(
+  f: Objet,
+  lireNid: (x: unknown) => Nid | undefined,
+  lireVoyages: (x: unknown) => Voyage[] | null,
+): Ferme | null {
   const s = socle(f);
   if (!s) return null;
   const lus = s.cochons.map(cochonV2);
@@ -207,8 +250,10 @@ function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): Ferme | n
   if (nid.etat === 'occupe' && !nid.parents.every((id) => cochons.some((c) => c.id === id))) {
     return null;
   }
+  const voyages = lireVoyages(f.voyages);
+  if (!voyages) return null;
   return {
-    version: 3,
+    version: 4,
     creeLe: s.creeLe,
     majLe: s.majLe,
     proprete: s.proprete,
@@ -219,5 +264,6 @@ function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): Ferme | n
     carnet,
     nid,
     prochainId: f.prochainId,
+    voyages,
   };
 }
