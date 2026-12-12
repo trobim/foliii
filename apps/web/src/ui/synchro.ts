@@ -25,6 +25,8 @@ import { lireFerme, validerFerme, type Stockage } from './sauvegarde';
  *   doivent les voir en visite). En arrière-plan, envoi immédiat (`keepalive`).
  * - Au retour au premier plan, relecture : si le serveur a une révision plus récente et que rien
  *   n'attend d'être envoyé, sa ferme est adoptée (avancée à maintenant). Un 409 l'adopte aussi.
+ *   Page visible : relève aussi toutes les RELANCE_MS et au focus (`releve`), adoption sans
+ *   annonce (rien n'est perdu, Piquou ne le répète pas chaque minute).
  * - Copie de secours (compte.ts) seulement quand la ferme écartée porte de la progression qui
  *   n'est pas sur le serveur : 409 (une action attendait) ou choix « Quelle ferme garder ? ».
  *   Une relecture banale n'y touche pas.
@@ -48,7 +50,7 @@ export function fermeAdoptee(serveur: Ferme, maintenant: number, ...locales: Fer
 
 /** Délai entre une action du joueur et l'envoi (les actions de ce laps partent ensemble). */
 export const DELAI_ENVOI_MS = 3000;
-/** Tant que des actions attendent (hors ligne), nouvel essai à ce rythme. */
+/** Rythme de la relève (page visible) et des nouveaux essais quand des actions attendent. */
 export const RELANCE_MS = 60_000;
 
 /** Deux fermes en conflit à la connexion : le joueur choisit (carte « Quelle ferme garder ? »). */
@@ -101,6 +103,8 @@ export class Synchro {
   choix: ChoixFerme | null = null;
   /** J5 : un cadeau part ou s'ouvre (le serveur écrit la ferme) : aucun envoi en même temps. */
   private echangeEnCours = false;
+  /** Une relève lit déjà le serveur (focus + minuteur ensemble : une seule requête). */
+  private releveEnCours = false;
   /** Qui attend la fin de l'envoi en cours. */
   private finEnvoi: (() => void)[] = [];
   /** L'échange en cours, posé dès l'appel (avant les envois en attente) : un double appui le rejoint. */
@@ -285,11 +289,17 @@ export class Synchro {
   async releve(): Promise<void> {
     const c = this.compte;
     if (!c || c.revision === null || this.refuse || this.enCours || this.echangeEnCours) return;
-    return this.relire();
+    if (this.releveEnCours) return;
+    this.releveEnCours = true;
+    try {
+      await this.relire({ annoncer: false });
+    } finally {
+      this.releveEnCours = false;
+    }
   }
 
   /** Retour au premier plan (et démarrage) : relit la ferme du serveur. */
-  async relire(): Promise<void> {
+  async relire({ annoncer = true }: { annoncer?: boolean } = {}): Promise<void> {
     const c = this.compte;
     if (!c) return;
     if (c.revision === null) return this.rattacher();
@@ -307,12 +317,19 @@ export class Synchro {
     this.horsLigne = false;
     const { ferme, revision } = r.donnees;
     const revisionConnue = apres.revision ?? 0;
-    if (ferme && revision > revisionConnue && !apres.enAttente && !this.enCours) {
+    // Un échange (cadeau) en route écrit lui-même la nouvelle révision : il l'adopte.
+    if (
+      ferme &&
+      revision > revisionConnue &&
+      !apres.enAttente &&
+      !this.enCours &&
+      !this.echangeEnCours
+    ) {
       const serveur = validerFerme(ferme);
       // Rien n'attendait : la ferme de l'appareil est déjà sur le serveur, pas de copie.
       if (serveur) {
         this.adopter(serveur, revision, false);
-        this.d.onAnnonce?.('conflit');
+        if (annoncer) this.d.onAnnonce?.('conflit');
       }
     }
     this.signaler();

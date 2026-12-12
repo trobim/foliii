@@ -247,7 +247,14 @@ describe('synchro : conflit et relecture', () => {
     await m.synchro.releve();
     expect(m.locale().disposition[objet].i).toBe(ici.i + 1);
     expect(lireCompte(m.stockage)?.revision).toBe(5);
-    expect(m.annonces).toEqual(['conflit']);
+    // Rien n'était perdu : Piquou ne le répète pas à chaque relève.
+    expect(m.annonces).toEqual([]);
+  });
+
+  it('relève régulière : deux appels ensemble (focus + minuteur) → une seule lecture', async () => {
+    const m = monter();
+    await Promise.all([m.synchro.releve(), m.synchro.releve()]);
+    expect(m.api.lireFerme).toHaveBeenCalledTimes(1);
   });
 
   it('relève régulière : une action attend → elle part, rien n’est relu', async () => {

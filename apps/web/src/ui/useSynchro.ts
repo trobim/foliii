@@ -88,11 +88,15 @@ export function useSynchro(
     };
     const quitter = () => synchro.quandCache();
     // Ordinateur : la fenêtre reprend la main (on revient du téléphone) → relève.
-    const focus = () => void synchro.releve();
+    const releve = () => {
+      // Onglet caché : rien (le retour au premier plan relit de toute façon).
+      if (document.visibilityState !== 'hidden') void synchro.releve();
+    };
+    const focus = releve;
     document.addEventListener('visibilitychange', visibilite);
     window.addEventListener('pagehide', quitter);
     window.addEventListener('focus', focus);
-    const relance = window.setInterval(() => void synchro.releve(), RELANCE_MS);
+    const relance = window.setInterval(releve, RELANCE_MS);
     return () => {
       document.removeEventListener('visibilitychange', visibilite);
       window.removeEventListener('pagehide', quitter);
