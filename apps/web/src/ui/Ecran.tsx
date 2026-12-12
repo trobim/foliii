@@ -652,8 +652,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const r = faire({ type: 'recompenseQuete' });
     setSalue(false);
     setAideOuverte(false);
-    if (r.ok) dire(texteDe(r.message));
-    else reagir(texteDe(r.message));
+    if (r.ok) {
+      // « Quête finie ! Viens me voir… » encore en attente n'a plus de sens : la récompense passe
+      // devant, sans attendre la fin de cette annonce.
+      setAnnonces((file) => file.filter((a) => a.texte !== TEXTES_MARCHE.quetes.finie));
+      dire(texteDe(r.message));
+    } else reagir(texteDe(r.message));
   };
 
   const ouvrirAide = () => {
