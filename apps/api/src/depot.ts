@@ -1,4 +1,4 @@
-import type { Avis, Humeur } from '@foliii/protocol';
+import type { Avis, EmojiAmi, Humeur } from '@foliii/protocol';
 
 /**
  * Tout ce que l'API lit et écrit dans la base. L'implémentation réelle (depotSupabase.ts) passe
@@ -52,7 +52,114 @@ export interface Depot {
   listerAvis(): Promise<AvisLigne[]>;
   /** false si l'avis n'existe pas. */
   marquerAvisLu(id: number): Promise<boolean>;
+
+  /* ---------- J5 : les copains (migration 20261212180000_amis.sql) ---------- */
+
+  /** Amitiés et demandes en attente de ce joueur (dans les deux sens), avec le pseudo de l'autre. */
+  listerAmities(joueurId: string): Promise<AmitieLigne[]>;
+  /** Vrai seulement si les deux joueurs sont amis (une demande ne suffit pas). */
+  sontAmis(a: string, b: string): Promise<boolean>;
+  /**
+   * Demande d'ami (atomique, verrous des deux joueurs) : voir `ResultatDemande`. Une demande
+   * croisée rend les deux joueurs amis. Seule une nouvelle demande compte dans la limite du jour.
+   */
+  demanderAmi(
+    de: string,
+    pour: string,
+    jour: string,
+    maxAmis: number,
+    maxDemandesJour: number,
+  ): Promise<ResultatDemande>;
+  /** `moi` accepte la demande de `de` (atomique, limite d'amis des deux côtés). */
+  accepterAmi(
+    moi: string,
+    de: string,
+    maxAmis: number,
+  ): Promise<'amis' | 'pasDeDemande' | 'tropDAmis'>;
+  /** Efface la demande en attente entre les deux joueurs (reçue ou envoyée). false : aucune. */
+  refuserDemande(moi: string, autre: string): Promise<boolean>;
+  /** Efface l'amitié (ou la demande) entre les deux joueurs. false : aucune. */
+  retirerAmi(moi: string, autre: string): Promise<boolean>;
+
+  /** Émoji à un ami (atomique : amitié, puis limite du jour). */
+  envoyerEmoji(
+    de: string,
+    pour: string,
+    emoji: EmojiAmi,
+    jour: string,
+    maxParJour: number,
+  ): Promise<'ok' | 'pasAmis' | 'tropDEmojis'>;
+  /** Marque lus ceux de ces émojis qui sont adressés à ce joueur ; ménage des vieux émojis. */
+  marquerEmojisLus(joueurId: string, ids: number[]): Promise<void>;
+
+  /** Boîte aux lettres : cadeaux à ouvrir, émojis non lus, demandes reçues, cadeaux du jour. */
+  nouvelles(joueurId: string, jour: string): Promise<NouvellesLigne>;
+  /** Cadeau pas encore ouvert adressé à ce joueur, ou null. */
+  lireCadeau(id: number, pour: string): Promise<CadeauLigne | null>;
+  /**
+   * Enregistre la ferme du donneur ET crée le cadeau, ou rien (transaction, ferme verrouillée).
+   * Vérifie l'amitié, les cadeaux du jour (< maxParJour) puis la révision.
+   */
+  offrirCadeau(
+    o: OffrirLigne,
+  ): Promise<{ revision: number } | 'pasAmis' | 'cadeauDejaFait' | 'conflit'>;
+  /** Enregistre la ferme ET marque le cadeau ouvert, ou rien (transaction). */
+  ouvrirCadeau(o: OuvrirLigne): Promise<{ revision: number } | 'introuvable' | 'conflit'>;
+
+  /** Lignes du classement de ces joueurs (absentes : pas encore de sauvegarde depuis J5). */
+  classementDe(ids: string[]): Promise<Map<string, ClassementLigne>>;
+  /** Remplace la ligne du classement de ce joueur. */
+  ecrireClassement(joueurId: string, ligne: ClassementLigne): Promise<void>;
 }
+
+/** Une amitié ou une demande, vue du joueur : `autre` est l'autre joueur. */
+export type AmitieLigne = {
+  autreId: string;
+  autrePseudo: string;
+  etat: 'demande' | 'amis';
+  /** La demande vient de moi (sans objet une fois amis). */
+  demandeParMoi: boolean;
+};
+
+export type ResultatDemande =
+  'demande' | 'amis' | 'dejaDemande' | 'dejaAmis' | 'soiMeme' | 'tropDAmis' | 'tropDeDemandes';
+
+/** Valeurs retenues (décimales) ; `majLe` en ms. */
+export type ClassementLigne = { xp: number; carnet: number; niveau: number; majLe: number };
+
+/** Un cadeau en attente. `contenu` est revérifié par l'API ; `dePseudo` null : donneur supprimé. */
+export type CadeauLigne = { id: number; dePseudo: string | null; contenu: unknown; creeLe: string };
+
+export type EmojiLigne = { id: number; dePseudo: string; emoji: string; creeLe: string };
+
+export type NouvellesLigne = {
+  cadeaux: CadeauLigne[];
+  emojis: EmojiLigne[];
+  /** Demandes d'ami reçues en attente. */
+  demandes: number;
+  /** Cadeaux offerts par ce joueur ce jour-là. */
+  cadeauxDuJour: number;
+};
+
+export type OffrirLigne = {
+  donneur: string;
+  pour: string;
+  donnees: unknown;
+  version: number;
+  revisionAttendue: number;
+  contenu: unknown;
+  /** Jour de Zurich (AAAA-MM-JJ). */
+  jour: string;
+  maxParJour: number;
+};
+
+export type OuvrirLigne = {
+  joueurId: string;
+  cadeauId: number;
+  donnees: unknown;
+  version: number;
+  revisionAttendue: number;
+};
 
 export type JoueurLigne = { id: string; pseudo: string; admin: boolean };
 

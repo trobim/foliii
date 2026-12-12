@@ -6,6 +6,8 @@ import {
   type FermeServeur,
 } from '@foliii/protocol';
 import { erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import type { Ferme } from '@foliii/game-core';
+import { retenirClassement } from '../classement.ts';
 import { validerFerme } from '../validerFerme.ts';
 
 /** Ferme du joueur connecté (jamais celle d'un autre : l'id vient du jeton vérifié). */
@@ -22,7 +24,10 @@ ferme.get('/', async (c) => {
   return c.json(reponse, 200);
 });
 
-/** Sauvegarde si la révision n'a pas bougé ; sinon 409 avec la ferme du serveur. */
+/**
+ * Sauvegarde si la révision n'a pas bougé ; sinon 409 avec la ferme du serveur.
+ * Met aussi à jour la ligne du classement (J5).
+ */
 ferme.put('/', async (c) => {
   const { depot } = c.get('deps');
   const joueurId = c.get('joueur').id;
@@ -33,6 +38,8 @@ ferme.put('/', async (c) => {
 
   const revision = await depot.enregistrerFerme(joueurId, valide, valide.version, lu.data.revision);
   if (revision !== null) {
+    // Classement entre amis (plafonné) : ne fait jamais échouer la sauvegarde.
+    await retenirClassement(c.get('deps'), joueurId, valide as unknown as Ferme);
     const reponse: EnregistrerFermeReponse = { revision };
     return c.json(reponse, 200);
   }
