@@ -18,7 +18,7 @@ Découpage v5, validé par Fabio le 12 décembre 2026 après la revue de game de
 | **J7. Le chemin de la Neige**          | Chemin ouvert au niveau 10, décor de la Neige en briques, retrouver Poupi par la gentillesse, adopter des Givre (pas de 2e ferme en V1)                                                                                                                                                             | On adopte son premier cochon d'Inde sauvage                                                 | ⚪   |
 | **J8. La course et l'ouverture**       | Course avec Popcorn, équilibrage, wiki, corrections                                                                                                                                                                                                                                                 | La V1 est ouverte aux invités                                                               | ⚪   |
 
-Depuis J4, la partie se joue sans compte sur l’appareil, et passe sur le serveur dès qu’on crée son compte (invitation).
+Depuis J4, la ferme est sauvée sur le serveur avec le compte (invitation). Depuis le 12 décembre 2026, le compte est obligatoire : écran d’accueil, puis connexion avant le jeu.
 
 ## Plus tard
 

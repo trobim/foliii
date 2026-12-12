@@ -166,3 +166,15 @@ export function copierSecours(stockage: Stockage, ferme: Ferme, le: number): boo
     return false;
   }
 }
+
+/**
+ * Parcours automatiques (Playwright) : le compte est obligatoire pour jouer (décision de Fabio,
+ * 12 décembre 2026), mais les parcours du jeu lui-même commencent directement à la ferme.
+ * Cette clé, posée par `playwright.config.ts`, saute l'accueil et la connexion. Elle ne donne
+ * accès à rien sur le serveur : sans session, la ferme reste sur l'appareil.
+ */
+export const CLE_ESSAI_SANS_COMPTE = 'foliii.essai.sans-compte';
+
+export function essaiSansCompte(stockage: Stockage): boolean {
+  return lireBrut(stockage, CLE_ESSAI_SANS_COMPTE) === '1';
+}

@@ -57,6 +57,8 @@ import { Admin } from './Admin';
 import { Avis } from './Avis';
 import { ChoixFerme } from './ChoixFerme';
 import { Compte } from './Compte';
+import { EcranAccueil, PageConnexion } from './Accueil';
+import { essaiSansCompte } from './compte';
 import { Cadrage } from './Cadrage';
 import { Carnet } from './Carnet';
 import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
@@ -202,6 +204,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setBilan,
     annoncerSynchro,
   );
+  /**
+   * Écran d'accueil (chargement de la ferme), puis page de connexion tant qu'aucun compte n'est
+   * ouvert sur l'appareil : sans compte, on ne joue pas (décision de Fabio, 12 décembre 2026).
+   * Les parcours automatiques du jeu sautent les deux (voir `essaiSansCompte`).
+   */
+  const [essai] = useState(() => essaiSansCompte(stockage));
+  const [accueil, setAccueil] = useState(!essai);
+  const connexion = !essai && !accueil && compte.joueur === null;
   /** J4 : carte du compte, de l'avis ou page d'administration (ouvertes depuis Réglages). */
   const [carteCompte, setCarteCompte] = useState<'compte' | 'avis' | 'admin' | null>(null);
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
@@ -716,7 +726,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     aideOuverte ||
     carnet !== null ||
     carteCompte !== null ||
-    compte.choix !== null;
+    compte.choix !== null ||
+    accueil ||
+    connexion;
 
   /** J4 : ouvre une carte du compte depuis Réglages (le panneau se replie derrière elle). */
   const ouvrirCarteCompte = (carte: 'compte' | 'avis' | 'admin') => {
@@ -808,7 +820,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onAvis={() => ouvrirCarteCompte('avis')}
           onAdmin={() => ouvrirCarteCompte('admin')}
           onSortir={() => {
-            compte.sortir();
+            // Compte obligatoire : la ferme reste dans le compte, l'appareil repart à neuf.
+            compte.sortir({ viderAppareil: !essai });
             setReglagesOuverts(false);
             dire(TEXTES.compte.bienvenue.sortie);
           }}
@@ -1064,6 +1077,22 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onChoisir={(g) => void compte.choisir(g)}
         />
       )}
+
+      {connexion && (
+        <PageConnexion
+          api={compte.api}
+          fermeLocale={fermeLocale}
+          onCree={(r) => {
+            compte.compteCree(r.session, r.joueur, r.ferme, r.revision);
+            dire(remplir(TEXTES.compte.bienvenue.creation, { pseudo: r.joueur.pseudo }));
+          }}
+          onEntre={(r) => {
+            dire(remplir(TEXTES.compte.bienvenue.entree, { pseudo: r.joueur.pseudo }));
+            void compte.compteEntre(r.session, r.joueur);
+          }}
+        />
+      )}
+      {accueil && <EcranAccueil onJouer={() => setAccueil(false)} />}
 
       {carnet && (
         <Carnet ferme={ferme} maintenant={maintenant} nouvelles={carnet} onFermer={fermerCarnet} />

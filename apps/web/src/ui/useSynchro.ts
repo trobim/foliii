@@ -22,7 +22,7 @@ export interface CompteEcran {
   compteCree: (session: Session, joueur: Joueur, ferme: unknown, revision: number) => void;
   compteEntre: (session: Session, joueur: Joueur) => Promise<void>;
   choisir: (garder: 'compte' | 'appareil') => Promise<void>;
-  sortir: () => void;
+  sortir: (options?: { viderAppareil?: boolean }) => void;
   /** À appeler après chaque action du joueur (jamais pour un tic de l'horloge). */
   actionFaite: () => void;
 }
@@ -101,7 +101,7 @@ export function useSynchro(
     [synchro],
   );
   const choisir = useCallback<CompteEcran['choisir']>((g) => synchro.choisir(g), [synchro]);
-  const sortir = useCallback(() => synchro.sortir(), [synchro]);
+  const sortir = useCallback<CompteEcran['sortir']>((o) => synchro.sortir(o), [synchro]);
 
   return {
     joueur: synchro.joueur,

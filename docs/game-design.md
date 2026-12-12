@@ -545,7 +545,7 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
 
 ### 12.0 Comptes du jalon J4 (protection des enfants)
 
-- **Jouer sans compte reste possible** ; le compte (sur invitation) sert à retrouver sa ferme sur tous ses appareils. Il ne contient **aucune donnée réelle** : ni vrai nom, ni adresse e-mail, ni école.
+- **Compte obligatoire pour jouer** (décision de Fabio, 12 décembre 2026) : écran d'accueil, puis page de connexion (Entrer / Créer) ; créer un compte demande un code d'invitation. Le compte sert aussi à retrouver sa ferme sur tous ses appareils. « Sortir » range la ferme dans le compte et l'appareil repart d'une ferme neuve. Il ne contient **aucune donnée réelle** : ni vrai nom, ni adresse e-mail, ni école.
 - **Pseudo inventé** (« Pas ton vrai nom : invente un pseudo ! ») de 3 à 16 lettres, chiffres ou tirets, plus un code secret de 6 caractères au moins. Les mots grossiers et les noms réservés (héros, Piquou, admin, Fabio, foliii) sont refusés : liste `PSEUDOS_INTERDITS`.
 - **Avis** : 3 humeurs (j'adore / bof / bug) et 300 caractères au plus, 5 par jour ; ils sont **lus seulement par Fabio** sur la page d'administration, jamais montrés aux autres joueurs.
 - Chiffres dans `COMPTE`, textes dans `TEXTES.compte` (`packages/content/src/compte.ts`) : boutons d'un seul mot, pas d'émoji.

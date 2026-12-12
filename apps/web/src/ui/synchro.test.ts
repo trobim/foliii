@@ -307,6 +307,27 @@ describe('synchro : hors ligne', () => {
     expect(lireCompte(m.stockage)).toBeNull();
     expect(m.locale().pieces).toBe(52);
   });
+
+  it('Sortir en vidant l’appareil : ferme neuve pour le joueur suivant, rien de perdu', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 53 });
+    m.synchro.sortir({ viderAppareil: true });
+    await m.attendre();
+    expect(lireCompte(m.stockage)).toBeNull();
+    // Le dernier envoi part quand même (keepalive) avec la ferme jouée.
+    expect(m.envois).toEqual([expect.objectContaining({ keepalive: true })]);
+    expect(m.envois[0]!.ferme.pieces).toBe(53);
+    // L'action pas encore confirmée est aussi gardée en copie de secours sur l'appareil.
+    expect(lireSecours(m.stockage)[0]?.ferme).toMatchObject({ pieces: 53 });
+    expect(m.locale()).toEqual(creerFerme(m.synchro['d'].maintenant()));
+  });
+
+  it('Sortir en vidant l’appareil sans action en attente : pas de copie de secours', () => {
+    const m = monter();
+    m.synchro.sortir({ viderAppareil: true });
+    expect(lireSecours(m.stockage)).toEqual([]);
+    expect(m.locale().pieces).toBe(creerFerme(T0).pieces);
+  });
 });
 
 describe('synchro : connexion sur un appareil qui a déjà une ferme', () => {

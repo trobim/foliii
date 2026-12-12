@@ -1,4 +1,4 @@
-import { avancerFerme, type Ferme } from '@foliii/game-core';
+import { avancerFerme, creerFerme, type Ferme } from '@foliii/game-core';
 import type { Joueur, Session } from '@foliii/protocol';
 import type { Api } from './api';
 import {
@@ -348,17 +348,27 @@ export class Synchro {
     await this.rattacher();
   }
 
-  /** « Sortir » : dernier envoi s'il le faut (au mieux), puis la session est effacée. */
-  sortir() {
+  /**
+   * « Sortir » : dernier envoi s'il le faut (au mieux), puis la session est effacée.
+   * `viderAppareil` (compte obligatoire) : la ferme est rangée dans le compte, l'appareil repart
+   * d'une ferme neuve pour le joueur suivant (une action pas encore envoyée part aussi en copie
+   * de secours sur l'appareil).
+   */
+  sortir(options: { viderAppareil?: boolean } = {}) {
     const c = this.compte;
+    const locale = this.d.fermeLocale();
     if (c && c.enAttente && c.revision !== null && !this.enCours) {
-      void this.d.api.enregistrerFerme(this.d.fermeLocale(), c.revision, { keepalive: true });
+      void this.d.api.enregistrerFerme(locale, c.revision, { keepalive: true });
     }
     this.annulerMinuteur();
     effacerCompte(this.d.stockage);
     this.choix = null;
     this.horsLigne = false;
     this.refuse = false;
+    if (options.viderAppareil) {
+      if (c?.enAttente) copierSecours(this.d.stockage, locale, this.d.maintenant());
+      this.d.remplacerFerme(creerFerme(this.d.maintenant()));
+    }
     this.signaler();
   }
 
