@@ -1,0 +1,13 @@
+{
+  "slug": "porte-magique",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/porte-magique.png",
+  "aiModel": "latest",
+  "taskId": "01a26b48-826d-7649-846b-88abc62daff7",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 8000,
+  "modelPath": "porte-magique.glb",
+  "createdAt": "2026-12-12T17:25:48.404Z"
+}
