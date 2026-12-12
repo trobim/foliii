@@ -8,23 +8,13 @@
  * clôture de devant (z = cloture.bord), au milieu ; le chemin du village longe les deux côtés de
  * devant de l'île, sur la bande ajoutée. Tout dérive de la taille de la ferme : `marcheDe(taille)`.
  */
-import { BANDE_VILLAGE, hasardFixe, planDe, type PlanFerme } from './plan';
-import { PORTE, entreeDans, sortieDe, type PosePorte } from './portePlan';
+import { BANDE_VILLAGE, planDe, type PlanFerme } from './plan';
+import { entreeDans, sortieDe, type PosePorte } from './portePlan';
 
 type Point = readonly [number, number];
 
 /** Bordure d'herbe laissée entre le chemin pavé et le bord de l'île. */
 export const BORD_HERBE = 0.5;
-
-/** Un pavé du chemin du village : centre, largeur, profondeur, rotation, teinte (0 à 2). */
-export interface Pave {
-  x: number;
-  z: number;
-  l: number;
-  p: number;
-  a: number;
-  k: number;
-}
 
 /** Un rectangle du chemin pavé (x de, x à, z de, z à). */
 interface Zone {
@@ -57,16 +47,11 @@ export interface PlanMarche {
    */
   porteArrivee: PosePorte;
   porteDepart: PosePorte;
-  /** Pavés du chemin du village : centre, taille et petite rotation (toujours les mêmes). */
-  paves: ReadonlyArray<Pave>;
   /** Places des villageois qui attendent (voir PLACES_VILLAGEOIS_DEPART), puis une de secours. */
   placesVillageois: readonly Point[];
   /** Obstacles ronds du décor (x, z, rayon). */
   obstacles: ReadonlyArray<readonly [number, number, number]>;
 }
-
-/** Pas de la grille des pavés : 4 pavés par case, toujours alignés sur la grille de l'île. */
-const PAS_PAVE = 0.5;
 
 /**
  * Places des villageois qui attendent sur la ferme de départ, dans l'ordre d'arrivée (3 au plus,
@@ -116,32 +101,6 @@ function construireMarche(f: PlanFerme): PlanMarche {
   const porteArrivee: PosePorte = { x: ile.xMin + BANDE_VILLAGE / 2, z: allee, angle: Math.PI / 2 };
   const porteDepart: PosePorte = { x: allee, z: ile.zMin + BANDE_VILLAGE / 2, angle: 0 };
 
-  /** Vrai si (x, z) est sous une des deux portes (leur socle porte déjà son propre sol). */
-  const sousUnePorte = (x: number, z: number) =>
-    [porteArrivee, porteDepart].some(
-      (p) => Math.abs(x - p.x) < PORTE.cases / 2 && Math.abs(z - p.z) < PORTE.cases / 2,
-    );
-  const paves: Pave[] = [];
-  const vus = new Set<string>();
-  for (const zone of [cheminVillage.devant, cheminVillage.cote]) {
-    for (let x = zone.xMin + PAS_PAVE / 2; x < zone.xMax; x += PAS_PAVE) {
-      for (let z = zone.zMin + PAS_PAVE / 2; z < zone.zMax; z += PAS_PAVE) {
-        const cle = `${x.toFixed(2)}|${z.toFixed(2)}`;
-        if (vus.has(cle) || sousUnePorte(x, z)) continue;
-        vus.add(cle);
-        const h = hasardFixe(x * 3.1 + 7, z * 2.3 + 11);
-        paves.push({
-          x: x + (h - 0.5) * 0.05,
-          z: z + (hasardFixe(z * 1.7, x * 4.1) - 0.5) * 0.05,
-          l: 0.4 + h * 0.05,
-          p: 0.4 + (1 - h) * 0.05,
-          a: (h - 0.5) * 0.25,
-          k: Math.floor(h * 97) % 3,
-        });
-      }
-    }
-  }
-
   return {
     ferme: f,
     portillon,
@@ -150,7 +109,6 @@ function construireMarche(f: PlanFerme): PlanMarche {
     allee,
     porteArrivee,
     porteDepart,
-    paves,
     placesVillageois: PLACES_VILLAGEOIS_DEPART.map(([x, z]) => [x, z + d] as const),
     obstacles: [
       [f.cactus.x, f.cactus.z, 0.6],
