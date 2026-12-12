@@ -106,6 +106,13 @@ import {
 import { BandeauCommande, CarteAchat, CarteConfier } from './MarcheCartes';
 import { actionsCabane, MenuCabane, type ActionCabane, evolutionCabane } from './MenuCabane';
 import { BarreNiveau } from './BarreNiveau';
+import { CompteurCochons } from './CompteurCochons';
+
+/** Prototype de la barre du haut (choix de Fabio à venir) : `?haut=1` ou `?haut=2`. */
+const STYLE_HAUT =
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('haut') === '2'
+    ? '2'
+    : '1';
 import { MenuCochon, placerMenu, type BoutonMenu, CONCENTRATION, ZONE_ACTIVE } from './MenuCochon';
 import { MenuNid, placerMenuNid } from './MenuNid';
 import { MenuPlus } from './MenuPlus';
@@ -1360,8 +1367,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
       <div className={coin(false, 'haut-gauche')}>
         {/* Une seule ligne fine et discrète en haut (demande de Fabio) : niveau, XP, pièces. */}
-        <div className="barre-progres" data-testid="barre-progres" data-evite-menu="">
+        <div
+          className="barre-progres"
+          data-testid="barre-progres"
+          data-evite-menu=""
+          data-haut={STYLE_HAUT}
+        >
           <BarreNiveau niveau={niveauDe(ferme.xp)} />
+          <CompteurCochons nombre={cochons.length} places={capaciteCabane(ferme)} />
           <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
         </div>
       </div>

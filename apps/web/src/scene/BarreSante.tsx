@@ -37,7 +37,7 @@ export type IconeBarre = 'coeur' | 'biberon';
  * (constantes quel que soit le zoom) : une pilule épaisse au contour blanc, et un petit cœur
  * qui déborde à gauche.
  */
-export const PX = {
+export const PX: Gabarit = {
   ecart: 4,
   /** Largeur de la pilule seule (sans le cœur qui dépasse à gauche). */
   barreLargeur: 50,
@@ -48,12 +48,58 @@ export const PX = {
   coeur: 20,
 } as const;
 
+/** Mesures d'une barre (pixels CSS). */
+export type Gabarit = {
+  ecart: number;
+  barreLargeur: number;
+  barreHauteur: number;
+  contour: number;
+  coeur: number;
+};
+
+/**
+ * Barre fine (demande de Fabio, 12 décembre 2026 : les barres cachaient la scène) : environ
+ * deux fois plus petite que PX, contour fin, petit cœur.
+ */
+export const PX_FIN: Gabarit = {
+  ecart: 3,
+  barreLargeur: 30,
+  barreHauteur: 8,
+  contour: 1.5,
+  coeur: 12,
+};
+
+/**
+ * Comment les barres se montrent (prototype, choix de Fabio à venir, `?barres=a|b|c`) :
+ * - a : fines, toujours là ;
+ * - b : fines, seulement quand il faut s'en occuper (ou quand on touche le cochon d'Inde) ;
+ * - c : un petit cœur coloré seul, la barre fine n'apparaît qu'au toucher.
+ */
+export type ModeBarres = 'a' | 'b' | 'c';
+export function lireModeBarres(recherche: string): ModeBarres {
+  const m = new URLSearchParams(recherche).get('barres');
+  return m === 'a' || m === 'c' ? m : 'b';
+}
+const MODE: ModeBarres =
+  typeof window === 'undefined' ? 'b' : lireModeBarres(window.location.search);
+
+/** La barre est-elle montrée ? Mode b : seulement sous le seuil « content », ou au toucher. */
+export function barreVisible(mode: ModeBarres, sante: number, selectionne: boolean): boolean {
+  if (mode === 'b') return selectionne || sante < SOINS.humeur.content;
+  return true;
+}
+
+const PX_NORMAL = PX;
+
 /** Part du cœur qui dépasse à gauche de la pilule (le reste chevauche son bout arrondi). */
 const DEBORD_COEUR = 0.55;
 
 /** Taille totale du sprite (px CSS) pour une pilule de `largeur` px. */
-export function tailleBarre(largeur: number): { largeur: number; hauteur: number } {
-  return { largeur: largeur + PX.coeur * DEBORD_COEUR, hauteur: PX.coeur };
+export function tailleBarre(
+  largeur: number,
+  g: Gabarit = PX,
+): { largeur: number; hauteur: number } {
+  return { largeur: largeur + g.coeur * DEBORD_COEUR, hauteur: g.coeur };
 }
 
 /** Plancher de la taille d'un pixel (unités) : très zoomé, la barre grandit avec la scène. */
@@ -174,12 +220,13 @@ export function matBarre(
   part: number,
   couleur: string,
   icone: IconeBarre = 'coeur',
+  PX: Gabarit = PX_NORMAL,
 ) {
   const s = HABILLAGE;
-  const cle = `${largeur}|${part}|${couleur}|${icone}`;
+  const cle = `${largeur}|${part}|${couleur}|${icone}|${PX.coeur}`;
   let m = barres.get(cle);
   if (m) return m;
-  const taille = tailleBarre(largeur);
+  const taille = tailleBarre(largeur, PX);
   const toile = document.createElement('canvas');
   toile.width = Math.ceil(taille.largeur * DENSITE);
   toile.height = Math.ceil(taille.hauteur * DENSITE);
@@ -192,7 +239,7 @@ export function matBarre(
     // Ombre portée très douce sous la pilule (elle se détache du décor).
     ctx.save();
     ctx.shadowColor = s.ombre;
-    ctx.shadowBlur = 2.5;
+    ctx.shadowBlur = PX.contour;
     ctx.shadowOffsetY = 1;
     ctx.fillStyle = s.contour;
     pilule(ctx, x0, y0, largeur - 1, h);
@@ -250,7 +297,15 @@ export function matBarre(
     ctx.globalAlpha = 0.7;
     ctx.fillStyle = s.reflet;
     ctx.beginPath();
-    ctx.ellipse(cx - PX.coeur * 0.19, cy - PX.coeur * 0.13, 1.8, 1.2, -0.6, 0, Math.PI * 2);
+    ctx.ellipse(
+      cx - PX.coeur * 0.19,
+      cy - PX.coeur * 0.13,
+      PX.coeur * 0.09,
+      PX.coeur * 0.06,
+      -0.6,
+      0,
+      Math.PI * 2,
+    );
     ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -259,6 +314,41 @@ export function matBarre(
   t.anisotropy = 4;
   m = new SpriteMaterial({ map: t, depthTest: false, toneMapped: false, transparent: true });
   barres.set(cle, m);
+  return m;
+}
+
+const coeurs = new Map<string, SpriteMaterial>();
+
+/** Petit cœur seul (mode c), rempli de la couleur de la santé, cerclé de blanc. */
+export function matCoeur(couleur: string, taille: number) {
+  const cle = `${couleur}|${taille}`;
+  let m = coeurs.get(cle);
+  if (m) return m;
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = Math.ceil(taille * DENSITE);
+  const ctx = toile.getContext('2d');
+  if (ctx) {
+    ctx.scale(DENSITE, DENSITE);
+    const c = taille / 2;
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = HABILLAGE.ombre;
+    ctx.shadowBlur = 1.5;
+    coeur(ctx, c, c + 0.5, taille * 0.86);
+    ctx.lineWidth = taille * 0.14;
+    ctx.strokeStyle = HABILLAGE.contour;
+    ctx.stroke();
+    ctx.shadowColor = 'transparent';
+    const [clair, , fonce] = teintesRemplissage(couleur);
+    const g = ctx.createLinearGradient(0, c - taille * 0.35, 0, c + taille * 0.4);
+    g.addColorStop(0, clair);
+    g.addColorStop(1, fonce);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+  const t = new CanvasTexture(toile);
+  t.colorSpace = SRGBColorSpace;
+  m = new SpriteMaterial({ map: t, depthTest: false, toneMapped: false, transparent: true });
+  coeurs.set(cle, m);
   return m;
 }
 
@@ -277,17 +367,27 @@ interface Props {
   palette: Palette;
   /** Hauteur du haut de la tête (unités de la scène). */
   tete: number;
-  /** Largeur de la pilule en pixels CSS (par défaut celle des cochons d'Inde). */
+  /** Largeur de la pilule en pixels CSS pour la grande barre (par défaut celle des cochons). */
   largeur?: number;
   /** Icône à gauche : cœur (par défaut) ou biberon (nid douillet). */
   icone?: IconeBarre;
   /** Couleur fixe du remplissage (sinon vert, jaune ou orange selon la valeur). */
   couleur?: string | undefined;
+  /** Le cochon d'Inde est touché (fiche ouverte) : la barre se montre toujours. */
+  selectionne?: boolean;
+  /** Barre de progression (nid) : toujours montrée, en barre fine. */
+  progression?: boolean;
 }
 
+/** Taille du petit cœur seul (mode c), en pixels CSS. */
+const PX_COEUR_SEUL = 13;
+/** Vitesse d'apparition et de disparition de la barre (par seconde). */
+const VITESSE_APPARITION = 10;
+
 /**
- * Barre de santé dans le style des rendus : pilule épaisse au contour blanc, fond sombre doux,
+ * Barre de santé dans le style des rendus : pilule au contour blanc, fond sombre doux,
  * remplissage en dégradé brillant (vert, jaune ou orange, jamais rouge) et petit cœur à gauche.
+ * Fine et discrète ; selon le mode, elle ne se montre qu'au besoin (voir `ModeBarres`).
  * Toujours tournée vers la caméra, dessinée par-dessus le décor, taille constante à l'écran.
  * Un seul sprite, texture partagée, aucune allocation par image.
  */
@@ -298,42 +398,66 @@ export function BarreSante({
   largeur = PX.barreLargeur,
   icone = 'coeur',
   couleur,
+  selectionne = false,
+  progression = false,
 }: Props) {
+  const g = PX_FIN;
+  const l = Math.round((largeur * g.barreLargeur) / PX.barreLargeur);
+  const seulCoeur = MODE === 'c' && !selectionne && !progression;
   const teinte = (v: number) => couleur ?? couleurSante(v, palette);
   const groupe = useRef<Group>(null);
   const barre = useRef<Sprite>(null);
   const ici = useRef(new Vector3());
-  const taille = tailleBarre(largeur);
-  const materiau = matBarre(largeur, partArrondie(sante), teinte(sante), icone);
+  const taille = seulCoeur ? { largeur: PX_COEUR_SEUL, hauteur: PX_COEUR_SEUL } : tailleBarre(l, g);
+  const materiau = seulCoeur
+    ? matCoeur(teinte(sante), PX_COEUR_SEUL)
+    : matBarre(l, partArrondie(sante), teinte(sante), icone, g);
   // Valeur affichée : elle glisse vers la vraie santé (ressort amorti), sans saut.
   const affichee = useRef(sante);
   const partAffichee = useRef(partArrondie(sante));
+  const montre = progression || barreVisible(MODE, sante, selectionne);
+  const apparition = useRef(montre ? 1 : 0);
   const sansMouvement = useRef(
     typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
   );
 
   useFrame(({ camera, size }, delta) => {
-    const g = groupe.current;
-    if (!g) return;
+    const gr = groupe.current;
+    if (!gr) return;
     affichee.current = sansMouvement.current ? sante : vers(affichee.current, sante, delta);
     const part = partArrondie(affichee.current);
     if (barre.current && part !== partAffichee.current) {
       partAffichee.current = part;
-      barre.current.material = matBarre(largeur, part, teinte(affichee.current), icone);
+      barre.current.material = seulCoeur
+        ? matCoeur(teinte(affichee.current), PX_COEUR_SEUL)
+        : matBarre(l, part, teinte(affichee.current), icone, g);
     }
-    const distance = g.getWorldPosition(ici.current).distanceTo(camera.position);
+    const cible = montre ? 1 : 0;
+    apparition.current = sansMouvement.current
+      ? cible
+      : apparition.current +
+        (cible - apparition.current) * (1 - Math.exp(-VITESSE_APPARITION * Math.min(delta, 0.1)));
+    const a = apparition.current;
+    gr.visible = a > 0.02;
+    const distance = gr.getWorldPosition(ici.current).distanceTo(camera.position);
     const k = unitesParPixel(camera, size.height, distance);
-    g.position.y = tete + PX_CENTRE_BARRE * k;
+    gr.position.y = tete + (g.ecart + taille.hauteur / 2) * k;
     // Le cœur dépasse à gauche : le centre du sprite est décalé pour centrer la pilule.
-    if (barre.current) barre.current.scale.set(taille.largeur * k, taille.hauteur * k, 1);
+    if (barre.current) barre.current.scale.set(taille.largeur * k * a, taille.hauteur * k * a, 1);
   });
 
-  const centreX = (taille.largeur - largeur / 2) / taille.largeur;
+  const centreX = seulCoeur ? 0.5 : (taille.largeur - l / 2) / taille.largeur;
 
   return (
     <group ref={groupe} position={[0, tete, 0]}>
-      <sprite ref={barre} material={materiau} center={[centreX, 0.5]} renderOrder={10} />
+      <sprite
+        key={seulCoeur ? 'coeur' : 'barre'}
+        ref={barre}
+        material={materiau}
+        center={[centreX, 0.5]}
+        renderOrder={10}
+      />
     </group>
   );
 }

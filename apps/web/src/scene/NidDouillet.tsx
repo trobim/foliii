@@ -373,6 +373,7 @@ export function NidDouillet({
             tete={HAUT_COCHON * 0.92}
             largeur={LARGEUR_BARRE_NID}
             icone="biberon"
+            progression
             couleur={c.barre}
           />
         )}

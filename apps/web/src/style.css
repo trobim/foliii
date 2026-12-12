@@ -2328,6 +2328,72 @@ body,
   border-radius: var(--rayon-rond);
 }
 
+/* Compteur de cochons d'Inde (6/8) : entre le niveau et les pièces. */
+.compteur-cochons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+}
+
+.compteur-cochons-tete,
+.compteur-cochons-tete .illustration {
+  width: 20px;
+  height: 20px;
+}
+
+.compteur-cochons-nombre {
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--couleur-encre);
+  font-variant-numeric: tabular-nums;
+}
+
+.compteur-cochons.plein .compteur-cochons-nombre {
+  color: #c2571a;
+}
+
+/* Proposition 1 : sur téléphone, l'XP écrite se cache (la barre d'XP reste). */
+@media (max-width: 599px) {
+  .barre-progres[data-haut='1'] .barre-niveau-xp {
+    display: none;
+  }
+}
+
+/* Proposition 2 : le niveau s'écrit dans l'étoile, l'XP écrite reste en petit. */
+.barre-progres[data-haut='2'] {
+  gap: var(--espace-2);
+}
+
+.barre-progres[data-haut='2'] .barre-niveau-etoile {
+  position: relative;
+  width: 26px;
+  height: 26px;
+}
+
+.barre-progres[data-haut='2'] .barre-niveau-etoile .illustration {
+  width: 26px;
+  height: 26px;
+}
+
+.barre-progres[data-haut='2'] .barre-niveau-nombre {
+  position: relative;
+  padding-top: 2px;
+  min-width: 0;
+  margin-left: -27px;
+  padding-left: 1px;
+  width: 26px;
+  font-size: 11px;
+  text-align: center;
+  color: #6b4a12;
+}
+
+.barre-progres[data-haut='2'] .barre-niveau-xp {
+  font-size: 11px;
+}
+
 /* Les pièces, dans la barre : à la suite, sans pastille dorée à part. */
 .barre-progres .pastille-pieces {
   flex: none;

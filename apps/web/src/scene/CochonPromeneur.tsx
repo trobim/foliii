@@ -90,7 +90,7 @@ export const HAUT_COCHON = 0.92 * ECHELLE_COCHON; // la barre flotte juste au-de
 const MARGE_APPUI = 0.3;
 const TAILLE_EMOJI = 0.75;
 /** Bulle d'envie (J3) : petite, au-dessus de la barre, elle flotte doucement. */
-const ENVIE = { taille: 0.62, flotte: 0.05, vitesseFondu: 5 } as const;
+const ENVIE = { taille: 0.42, flotte: 0.05, vitesseFondu: 5 } as const;
 /**
  * Saut de joie (« popcorning ») : trois petits bonds de plus en plus bas et un tour rapide
  * sur lui-même au milieu, en DUREE_JOIE secondes.
@@ -522,7 +522,12 @@ export function CochonPromeneur({
       {/* Au nid, la barre du nid (biberon) suffit : celle des parents se cache. */}
       {sante !== undefined && !auNid && (
         <group ref={bulles}>
-          <BarreSante sante={sante} palette={palette} tete={HAUT_COCHON} />
+          <BarreSante
+            sante={sante}
+            palette={palette}
+            tete={HAUT_COCHON}
+            selectionne={selectionne}
+          />
         </group>
       )}
       {envieMontree !== null && (
