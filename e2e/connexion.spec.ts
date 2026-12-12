@@ -153,15 +153,24 @@ test('déjà connecté sur l’appareil : « Jouer » mène droit à la ferme ; 
   await expect(connexion(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Réglages' })).toBeVisible();
 
+  // Un câlin à Popcorn : la ferme de l'appareil garde sa trace.
+  const popcorn = page.getByRole('button', { name: 'Popcorn', exact: true });
+  await popcorn.focus();
+  await popcorn.press('Enter');
+  await page.getByRole('button', { name: 'Câlin', exact: true }).click();
+  const calin = () =>
+    page.evaluate(
+      (c) => JSON.parse(localStorage.getItem(c) ?? 'null')?.cochons?.[0]?.dernierCalinLe ?? 0,
+      CLE_FERME,
+    );
+  await expect.poll(calin).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+
   await page.getByRole('button', { name: 'Réglages' }).click();
   await page.getByRole('button', { name: 'Sortir', exact: true }).click();
   await expect(connexion(page)).toBeVisible();
-  // L'appareil repart d'une ferme neuve pour le joueur suivant.
-  const ferme = await page.evaluate(
-    (c) => JSON.parse(localStorage.getItem(c) ?? 'null'),
-    CLE_FERME,
-  );
-  expect(ferme?.pieces ?? 0).toBeLessThanOrEqual(20);
+  // L'appareil repart d'une ferme neuve pour le joueur suivant (la sienne est dans son compte).
+  expect(await calin()).toBe(0);
 });
 
 test('accueil et connexion : pas de problème d’accessibilité grave', async ({ page }) => {

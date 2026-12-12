@@ -4,6 +4,8 @@ import type { Api } from './api';
 import {
   aDeLaProgression,
   copierSecours,
+  ecrireDernierJoueur,
+  lireDernierJoueur,
   ecrireCompte,
   effacerCompte,
   lireCompte,
@@ -160,6 +162,8 @@ export class Synchro {
 
   private deconnecter() {
     this.annulerMinuteur();
+    const c = this.compte;
+    if (c) ecrireDernierJoueur(this.d.stockage, c.joueur.id);
     effacerCompte(this.d.stockage);
     this.choix = null;
     this.horsLigne = false;
@@ -327,6 +331,7 @@ export class Synchro {
   /** Compte créé : la ferme de l'appareil est devenue celle du compte (relue par le serveur). */
   compteCree(session: Session, joueur: Joueur, ferme: unknown, revision: number) {
     this.annulerMinuteur();
+    this.libererAppareil(joueur.id);
     ecrireCompte(this.d.stockage, { session, joueur, revision, enAttente: false });
     const serveur = validerFerme(ferme);
     // Le serveur rend notre propre ferme : pas de copie de secours.
@@ -337,9 +342,33 @@ export class Synchro {
     this.signaler();
   }
 
+  /**
+   * Ferme envoyée à la création d'un compte : celle de l'appareil, sauf si elle appartient à un
+   * joueur dont la session a expiré (voir `CLE_DERNIER_JOUEUR`) : alors une ferme neuve.
+   */
+  fermePourNouveauCompte(): Ferme {
+    return lireDernierJoueur(this.d.stockage) === null
+      ? this.d.fermeLocale()
+      : creerFerme(this.d.maintenant());
+  }
+
+  /**
+   * Un joueur entre (ou crée son compte) après l'expiration de la session d'un autre : la ferme
+   * de l'autre part en copie de secours, l'appareil repart d'une ferme neuve.
+   */
+  private libererAppareil(joueurId: string) {
+    const dernier = lireDernierJoueur(this.d.stockage);
+    if (dernier === null) return;
+    ecrireDernierJoueur(this.d.stockage, null);
+    if (dernier === joueurId) return;
+    copierSecours(this.d.stockage, this.d.fermeLocale(), this.d.maintenant());
+    this.d.remplacerFerme(creerFerme(this.d.maintenant()));
+  }
+
   /** Entrée dans un compte : on lit sa ferme pour décider (voir `rattacher`). */
   async compteEntre(session: Session, joueur: Joueur): Promise<void> {
     this.annulerMinuteur();
+    this.libererAppareil(joueur.id);
     ecrireCompte(this.d.stockage, { session, joueur, revision: null, enAttente: false });
     this.horsLigne = false;
     this.refuse = false;
@@ -366,7 +395,10 @@ export class Synchro {
     this.horsLigne = false;
     this.refuse = false;
     if (options.viderAppareil) {
-      if (c?.enAttente) copierSecours(this.d.stockage, locale, this.d.maintenant());
+      // Toujours une copie de secours (ignorée si la ferme est neuve ou déjà copiée) : la ferme
+      // n'est peut-être pas encore sur le serveur (rattachement raté, envoi pas confirmé).
+      copierSecours(this.d.stockage, locale, this.d.maintenant());
+      ecrireDernierJoueur(this.d.stockage, null);
       this.d.remplacerFerme(creerFerme(this.d.maintenant()));
     }
     this.signaler();

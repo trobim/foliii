@@ -1081,7 +1081,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {connexion && (
         <PageConnexion
           api={compte.api}
-          fermeLocale={fermeLocale}
+          fermeLocale={compte.fermePourNouveauCompte}
           onCree={(r) => {
             compte.compteCree(r.session, r.joueur, r.ferme, r.revision);
             dire(remplir(TEXTES.compte.bienvenue.creation, { pseudo: r.joueur.pseudo }));

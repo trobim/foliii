@@ -170,7 +170,7 @@ export function Compte({ onFermer, ...formulaire }: Props) {
 
 /**
  * Onglets Créer / Entrer et leur formulaire : dans la carte « Ton compte » (Réglages) et sur la
- * page de connexion d'avant le jeu (Connexion.tsx).
+ * page de connexion d'avant le jeu (`PageConnexion`, Accueil.tsx).
  */
 export function FormulaireCompte({
   api,
