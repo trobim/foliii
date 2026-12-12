@@ -137,9 +137,10 @@ async function ouvrirJeu(page: Page) {
 
 /** Réglages du format du projet (tablette ou téléphone) pour chaque contexte neuf. */
 function formatProjet() {
-  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL } =
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, storageState } =
     test.info().project.use;
-  return { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL };
+  // storageState : la clé qui saute l'accueil et la connexion (playwright.config.ts).
+  return { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, storageState };
 }
 
 /** Un appareil : un contexte neuf branché sur le faux serveur, avec une ferme locale facultative. */

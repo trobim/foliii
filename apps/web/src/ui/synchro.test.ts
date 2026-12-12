@@ -307,6 +307,33 @@ describe('synchro : hors ligne', () => {
     expect(lireCompte(m.stockage)).toBeNull();
     expect(m.locale().pieces).toBe(52);
   });
+
+  it('Sortir en vidant l’appareil : ferme neuve pour le joueur suivant, rien de perdu', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 53 });
+    m.synchro.sortir({ viderAppareil: true });
+    await m.attendre();
+    expect(lireCompte(m.stockage)).toBeNull();
+    // Le dernier envoi part quand même (keepalive) avec la ferme jouée.
+    expect(m.envois).toEqual([expect.objectContaining({ keepalive: true })]);
+    expect(m.envois[0]!.ferme.pieces).toBe(53);
+    // L'action pas encore confirmée est aussi gardée en copie de secours sur l'appareil.
+    expect(lireSecours(m.stockage)[0]?.ferme).toMatchObject({ pieces: 53 });
+    expect(m.locale()).toEqual(creerFerme(m.synchro['d'].maintenant()));
+  });
+
+  it('Sortir en vidant l’appareil, ferme neuve : pas de copie de secours inutile', () => {
+    const m = monter({ locale: creerFerme(T0) });
+    m.synchro.sortir({ viderAppareil: true });
+    expect(lireSecours(m.stockage)).toEqual([]);
+  });
+
+  it('Sortir en vidant l’appareil sans rattachement : la ferme part quand même en copie', () => {
+    const m = monter({ revision: null });
+    m.synchro.sortir({ viderAppareil: true });
+    expect(lireSecours(m.stockage)[0]?.ferme).toMatchObject({ pieces: 25 });
+    expect(m.locale().pieces).toBe(creerFerme(T0).pieces);
+  });
 });
 
 describe('synchro : connexion sur un appareil qui a déjà une ferme', () => {
@@ -404,5 +431,48 @@ describe('synchro : connexion sur un appareil qui a déjà une ferme', () => {
     expect(lireCompte(m.stockage)).toMatchObject({ revision: 1, enAttente: false });
     expect(m.locale().pieces).toBe(25);
     expect(m.synchro.etat).toBe('sauve');
+  });
+});
+
+describe('synchro : session expirée, compte obligatoire', () => {
+  const AUTRE = { ...JOUEUR, id: '0b1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Lou' };
+
+  async function expirer() {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'nonConnecte' });
+    m.jouer({ ...m.locale(), pieces: 61 });
+    await m.sonner();
+    expect(lireCompte(m.stockage)).toBeNull();
+    return m;
+  }
+
+  it('le même joueur revient : sa ferme reste sur l’appareil', async () => {
+    const m = await expirer();
+    expect(m.synchro.fermePourNouveauCompte().pieces).toBe(creerFerme(T0).pieces);
+    m.reponsesGet.push({ ok: true, donnees: { ferme: null, revision: 0 } });
+    await m.synchro.compteEntre(SESSION, JOUEUR);
+    expect(m.locale().pieces).toBe(61);
+    expect(lireSecours(m.stockage)).toEqual([]);
+  });
+
+  it('un autre joueur entre : la ferme du premier part en copie, l’appareil repart à neuf', async () => {
+    const m = await expirer();
+    m.reponsesGet.push({ ok: true, donnees: { ferme: null, revision: 0 } });
+    await m.synchro.compteEntre(SESSION, AUTRE);
+    expect(lireSecours(m.stockage)[0]?.ferme).toMatchObject({ pieces: 61 });
+    // Le nouveau compte reçoit une ferme neuve, jamais celle du premier joueur.
+    expect(m.envois.at(-1)!.ferme.pieces).toBe(creerFerme(T0).pieces);
+    expect(m.synchro.choix).toBeNull();
+  });
+
+  it('un autre joueur crée un compte : ferme neuve envoyée, celle du premier en copie', async () => {
+    const m = await expirer();
+    const envoyee = m.synchro.fermePourNouveauCompte();
+    expect(envoyee.pieces).toBe(creerFerme(T0).pieces);
+    m.synchro.compteCree(SESSION, AUTRE, json(envoyee), 1);
+    expect(lireSecours(m.stockage)[0]?.ferme).toMatchObject({ pieces: 61 });
+    expect(m.locale().pieces).toBe(creerFerme(T0).pieces);
+    // Sans session expirée, c'est bien la ferme de l'appareil qui part dans le compte.
+    expect(monter({ compte: false }).synchro.fermePourNouveauCompte().pieces).toBe(25);
   });
 });

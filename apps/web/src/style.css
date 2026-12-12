@@ -161,7 +161,8 @@ body,
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--couleur-ciel);
+  /* Même ciel que l'écran d'accueil : pas d'écran d'une autre couleur avant le jeu. */
+  background: linear-gradient(180deg, #a9ddeb 0%, #e4eade 52%, #f7ecd8 72%);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
@@ -3546,4 +3547,202 @@ body,
 .admin-redonner {
   flex: none;
   min-width: 140px;
+}
+
+/* ---------- Écran d'accueil et page de connexion (rendus Gemini « Accueil A », « Connexion A ») ---------- */
+
+/* Accueil : le fond Gemini (titre, île, héros) posé sur le même dégradé de ciel, sans bord visible. */
+.page-accueil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
+  background: linear-gradient(180deg, #a9ddeb 0%, #e4eade 52%, #f7ecd8 72%, #f7ecd8 100%);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.accueil-fond {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 72%;
+  width: 100%;
+  max-width: 560px;
+  object-fit: contain;
+  object-position: center top;
+  /* Les quatre bords se fondent dans le ciel (tablette : l'image ne remplit pas l'écran). */
+  mask-image:
+    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-composite: source-in;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+.accueil-bas {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-4);
+  width: min(100%, 360px);
+  padding: var(--espace-4) var(--espace-4) max(var(--espace-4), 4vh);
+}
+
+.accueil-barre {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  padding: 4px;
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 2px 4px rgba(74, 59, 44, 0.16),
+    var(--ombre-douce);
+}
+
+.accueil-barre-remplie {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-width: 14px;
+  border-radius: var(--rayon-rond);
+  background: linear-gradient(180deg, #9ccf5a, var(--couleur-principal));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35);
+  transition: width 0.4s ease-out;
+}
+
+/* Petite botte de foin qui glisse au bout du remplissage. */
+.accueil-foin {
+  position: absolute;
+  right: -14px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  transform: translateY(-50%) rotate(-8deg);
+  border-radius: 40% 40% 45% 45%;
+  background:
+    linear-gradient(180deg, transparent 44%, #9a6a3a 44%, #9a6a3a 58%, transparent 58%),
+    repeating-linear-gradient(90deg, #f2cf63 0 3px, #e0b545 3px 5px);
+  border: 2px solid var(--couleur-blanc);
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.25);
+}
+
+.accueil-chargement {
+  margin: 0;
+  min-height: var(--toucher-principal);
+  display: grid;
+  place-items: center;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  color: var(--couleur-encre-douce);
+}
+
+.accueil-jouer {
+  flex: none;
+  width: min(100%, 280px);
+  min-height: 72px;
+  font-size: 1.75rem;
+  font-weight: 900;
+  animation: apparait var(--duree-ressort) var(--ressort);
+}
+
+/* Connexion : la ferme floutée derrière, le titre, la carte avec les héros qui dépassent. */
+.page-connexion {
+  z-index: 55;
+  background: rgba(161, 207, 245, 0.45);
+  backdrop-filter: blur(6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+}
+
+.connexion-contenu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-3);
+  width: min(100%, 420px);
+  margin-block: auto;
+  padding-bottom: var(--espace-4);
+}
+
+.connexion-logo {
+  width: min(70%, 240px);
+  height: auto;
+  filter: drop-shadow(0 4px 8px rgba(74, 59, 44, 0.2));
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+/* Place en haut de la carte pour les deux héros posés sur son bord. */
+.carte-connexion {
+  margin-top: 76px;
+  padding-top: 40px;
+}
+
+.connexion-heros {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 200px;
+  height: auto;
+  transform: translate(-50%, -66%);
+  filter: drop-shadow(0 4px 6px rgba(74, 59, 44, 0.18));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.connexion-invitation {
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3);
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--couleur-encre);
+  background: rgba(255, 250, 240, 0.88);
+  border-radius: var(--rayon-2);
+}
+
+.connexion-piquou {
+  align-self: flex-end;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--espace-2);
+}
+
+.connexion-bulle {
+  padding: var(--espace-2) var(--espace-3);
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2) var(--rayon-2) 6px var(--rayon-2);
+  box-shadow: var(--ombre-douce);
+}
+
+.connexion-piquou-avatar {
+  width: 56px;
+  height: 56px;
+}
+
+/* Petit écran en paysage : le texte d'invitation et Piquou laissent la place au formulaire. */
+@media (max-height: 560px) {
+  .connexion-logo {
+    width: 150px;
+  }
+  .connexion-piquou {
+    display: none;
+  }
 }
