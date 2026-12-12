@@ -4,6 +4,8 @@ import { SOINS } from '@foliii/content';
 import {
   HABILLAGE,
   PX,
+  PX_FIN,
+  barreVisible,
   PX_HAUT_BARRE,
   UNITE_PIXEL_MIN,
   couleurSante,
@@ -92,5 +94,20 @@ describe('barre de santé', () => {
     expect(Math.max(...pas)).toBeLessThanOrEqual(90);
     // En une seconde, la barre est arrivée.
     expect(v).toBe(90);
+  });
+
+  it('fine et discrète : au plus deux tiers de la grande barre (demande de Fabio)', () => {
+    expect(PX_FIN.barreLargeur).toBeLessThanOrEqual((PX.barreLargeur * 2) / 3);
+    expect(PX_FIN.barreHauteur).toBeLessThanOrEqual((PX.barreHauteur * 2) / 3);
+    expect(PX_FIN.coeur).toBeLessThanOrEqual((PX.coeur * 2) / 3);
+    expect(tailleBarre(PX_FIN.barreLargeur, PX_FIN).hauteur).toBe(PX_FIN.coeur);
+  });
+
+  it('se montre seulement au besoin (choix B) ou quand on touche le cochon d’Inde', () => {
+    expect(barreVisible(100, false)).toBe(false);
+    expect(barreVisible(SOINS.humeur.content, false)).toBe(false);
+    expect(barreVisible(SOINS.humeur.content - 1, false)).toBe(true);
+    expect(barreVisible(10, false)).toBe(true);
+    expect(barreVisible(100, true)).toBe(true);
   });
 });

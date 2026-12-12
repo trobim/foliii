@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
-import { BarreSante, PX_HAUT_BARRE, unitesParPixel } from './BarreSante';
+import { BarreSante, PX_HAUT_BARRE, PX_HAUT_BARRE_FINE, unitesParPixel } from './BarreSante';
 import { CochonModele } from './CochonModele';
 import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
 import { avancerTemps } from './tempsContinu';
@@ -90,7 +90,7 @@ export const HAUT_COCHON = 0.92 * ECHELLE_COCHON; // la barre flotte juste au-de
 const MARGE_APPUI = 0.3;
 const TAILLE_EMOJI = 0.75;
 /** Bulle d'envie (J3) : petite, au-dessus de la barre, elle flotte doucement. */
-const ENVIE = { taille: 0.62, flotte: 0.05, vitesseFondu: 5 } as const;
+const ENVIE = { taille: 0.42, flotte: 0.05, vitesseFondu: 5 } as const;
 /**
  * Saut de joie (« popcorning ») : trois petits bonds de plus en plus bas et un tour rapide
  * sur lui-même au milieu, en DUREE_JOIE secondes.
@@ -450,9 +450,11 @@ export function CochonPromeneur({
     if (envieRef.current) {
       envieRef.current.visible = o > 0.01;
       const flotte = mouvementReduit ? 0 : Math.sin(t * 2.4 + index) * ENVIE.flotte;
-      envieRef.current.position.y = hautZone + saut + ENVIE.taille * 0.5 + 0.02 + flotte;
-      const k = ENVIE.taille * (0.6 + 0.4 * o);
-      envieRef.current.scale.set(k, k, 1);
+      // Juste au-dessus de la barre fine (la zone d'appui, elle, reste haute pour les doigts).
+      const dessus = haut + (barre ? PX_HAUT_BARRE_FINE * k : MARGE_APPUI);
+      envieRef.current.position.y = dessus + saut + ENVIE.taille * 0.5 + 0.02 + flotte;
+      const taille = ENVIE.taille * (0.6 + 0.4 * o);
+      envieRef.current.scale.set(taille, taille, 1);
     }
     if (envieMat.current) envieMat.current.opacity = o;
 
@@ -522,7 +524,12 @@ export function CochonPromeneur({
       {/* Au nid, la barre du nid (biberon) suffit : celle des parents se cache. */}
       {sante !== undefined && !auNid && (
         <group ref={bulles}>
-          <BarreSante sante={sante} palette={palette} tete={HAUT_COCHON} />
+          <BarreSante
+            sante={sante}
+            palette={palette}
+            tete={HAUT_COCHON}
+            selectionne={selectionne}
+          />
         </group>
       )}
       {envieMontree !== null && (

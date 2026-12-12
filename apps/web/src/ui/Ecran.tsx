@@ -109,6 +109,8 @@ import {
 import { BandeauCommande, CarteAchat, CarteConfier } from './MarcheCartes';
 import { actionsCabane, MenuCabane, type ActionCabane, evolutionCabane } from './MenuCabane';
 import { BarreNiveau } from './BarreNiveau';
+import { CompteurCochons } from './CompteurCochons';
+
 import { MenuCochon, placerMenu, type BoutonMenu, CONCENTRATION, ZONE_ACTIVE } from './MenuCochon';
 import { MenuNid, placerMenuNid } from './MenuNid';
 import { MenuPlus } from './MenuPlus';
@@ -1422,6 +1424,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         {/* Une seule ligne fine et discrète en haut (demande de Fabio) : niveau, XP, pièces. */}
         <div className="barre-progres" data-testid="barre-progres" data-evite-menu="">
           <BarreNiveau niveau={niveauDe(ferme.xp)} />
+          <CompteurCochons nombre={cochons.length} places={capaciteCabane(ferme)} />
           <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
         </div>
       </div>
