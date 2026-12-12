@@ -59,12 +59,35 @@ export const CASES_INTERDITES: readonly CaseGrille[] = [
 
 export type ObjetId = 'foin' | 'gamelle' | 'biberon' | 'mangeoire' | 'abreuvoir';
 
+/**
+ * Orientation d'un objet : nombre de quarts de tour dans le sens des aiguilles d'une montre, vu
+ * de dessus (fond de la ferme en haut, caméra en bas). Aux rotations 1 et 3, largeur et
+ * profondeur s'échangent (la mangeoire 2 × 1 devient 1 × 2). En Three.js (axe y vers le haut),
+ * c'est rotation.y = −rotation × π/2.
+ */
+export type Rotation = 0 | 1 | 2 | 3;
+
+/**
+ * Côté d'un objet à la rotation 0 : 'avant' = +j (vers la caméra), 'arriere' = −j (vers le fond),
+ * 'gauche' = −i, 'droite' = +i. Un quart de tour horaire fait passer avant → gauche → arriere →
+ * droite → avant. La case d'accès d'un côté est la case voisine de l'emprise de ce côté-là (une
+ * par case de bord : la mangeoire a deux cases d'accès devant et deux derrière).
+ */
+export type CoteAcces = 'avant' | 'arriere' | 'gauche' | 'droite';
+
 export interface ObjetDeplacable {
   id: ObjetId;
   /** Taille en cases : largeur selon i (x), profondeur selon j (z). */
   taille: { largeur: number; profondeur: number };
   /** Case de départ du coin haut-gauche de l'objet (plus petits i et j qu'il occupe). */
   caseDepart: { i: number; j: number };
+  /** Orientation de départ. */
+  rotationDepart: Rotation;
+  /**
+   * Côtés par où un cochon d'Inde mange ou boit, à la rotation 0 (ils tournent avec l'objet).
+   * Il suffit d'une case d'accès libre et atteignable.
+   */
+  acces: readonly CoteAcces[];
   /** Objets de départ que cet achat remplace (ils disparaissent à l'achat). */
   remplace?: readonly ObjetId[];
   /** Achat (id d'ACHATS) qui fait apparaître l'objet ; sans achat, l'objet est là dès le début. */
@@ -75,17 +98,28 @@ export interface ObjetDeplacable {
 
 /**
  * Les objets qu'on peut déplacer (J3). Ils partent au coin repas, au fond à droite :
- * foin (6, 1) et gamelle (5, 2) à côté ; biberon (5, 0) contre la clôture du fond.
- * La mangeoire prend la case du foin et sa voisine de gauche, (5, 1) et (6, 1) ; l'abreuvoir
- * prend la case du biberon. Le nid et la cabane ne bougent pas dans cette version ; les futures
- * cachettes et jouets (J6) s'ajouteront ici.
+ * gamelle (5, 2) et foin (6, 2) côte à côte ; biberon (5, 0) contre la clôture du fond, bec vers
+ * la caméra. La mangeoire prend la case du foin et sa voisine de gauche, (5, 2) et (6, 2) ;
+ * l'abreuvoir prend la case du biberon.
+ *
+ * Pourquoi le foin est en (6, 2) et pas en (6, 1) (rotation et « physique », 12 décembre 2026) :
+ * en (6, 1), la case devant le biberon, (5, 1), était enfermée entre le nid, le foin, la gamelle
+ * et le biberon, et la mangeoire (5, 1)-(6, 1) la bouchait. Avec la rangée 2, les cases (5, 1),
+ * (6, 0), (6, 1), (7, 0), (7, 1) restent reliées au reste de l'enclos par (7, 2) : aucun recoin
+ * fermé, et chaque objet garde un accès atteignable avant et après chaque achat.
+ *
+ * Le nid et la cabane ne bougent pas dans cette version ; les futures cachettes et jouets (J6)
+ * s'ajouteront ici.
  */
 export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
   {
     id: 'foin',
     taille: { largeur: 1, profondeur: 1 },
-    // Ancienne position FOIN (x 2,6 ; z −2,05).
-    caseDepart: { i: 6, j: 1 },
+    // Près de l'ancienne position FOIN (x 2,6 ; z −2,05), une rangée plus bas (voir plus haut).
+    caseDepart: { i: 6, j: 2 },
+    rotationDepart: 0,
+    // Le foin se grignote de tous les côtés.
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
     visuel:
       'Petite botte de foin basse, tient dans une case : feutre vert-jaune, une ficelle rouge.',
   },
@@ -94,6 +128,8 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     taille: { largeur: 1, profondeur: 1 },
     // Ancienne position GAMELLE (x 1,65 ; z −1,85).
     caseDepart: { i: 5, j: 2 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
     visuel: 'Gamelle ronde en feutre terracotta, granulés et un bout de carotte dedans.',
   },
   {
@@ -101,13 +137,19 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     taille: { largeur: 1, profondeur: 1 },
     // Ancienne position BIBERON (x 1,5 ; z −3,72), contre la clôture du fond.
     caseDepart: { i: 5, j: 0 },
+    rotationDepart: 0,
+    // Le bec est devant : la case (5, 1) doit rester libre.
+    acces: ['avant'],
     visuel: 'Petit biberon bleu ciel sur un poteau en bois, goutte d’eau au bout de la tétine.',
   },
   {
     id: 'mangeoire',
     taille: { largeur: 2, profondeur: 1 },
-    // Cases (5, 1) et (6, 1) : celle du foin et sa voisine libre (ancienne MANGEOIRE x 2,15).
-    caseDepart: { i: 5, j: 1 },
+    // Cases (5, 2) et (6, 2) : celle du foin et celle de la gamelle (ancienne MANGEOIRE x 2,15).
+    caseDepart: { i: 5, j: 2 },
+    rotationDepart: 0,
+    // Les deux longs côtés.
+    acces: ['avant', 'arriere'],
     remplace: ['foin', 'gamelle'],
     achat: 'mangeoire',
     visuel:
@@ -118,10 +160,46 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     taille: { largeur: 1, profondeur: 1 },
     // Case du biberon.
     caseDepart: { i: 5, j: 0 },
+    rotationDepart: 0,
+    // Le bol est devant.
+    acces: ['avant'],
     remplace: ['biberon'],
     achat: 'abreuvoir',
     visuel: 'Bouteille d’eau bleu ciel retournée sur un socle en bois rond, bol en dessous.',
   },
+];
+
+/**
+ * Points fixes qui doivent rester atteignables par les cochons d'Inde, quoi qu'on pose
+ * (« physique » du placement, 12 décembre 2026). Écrits en dur à partir de la scène
+ * (apps/web/src/scene/plan.ts, Decor.tsx, DecorModeles.tsx) : si elle bouge, recalculer.
+ *
+ * Pour savoir si une case est atteignable : remplissage par voisinage 4 directions depuis
+ * les cases libres de l'enclos, en traitant comme murs la cabane, le nid, Piquou et tous les
+ * objets posés. Les cases du chemin et du portillon sont interdites à la pose mais on y marche.
+ */
+export const ACCES_FIXES: ReadonlyArray<{
+  id: 'porte-cabane' | 'nid' | 'portillon' | 'chemin';
+  case: CaseGrille;
+}> = [
+  // Porte de la cabane : sur la façade +z (vers l'enclos et la caméra), au milieu, x = CABANE.x
+  // = −2,5 → i = 1 ; la façade est à z = −1,6 (case j = 2), donc la case devant est (1, 3),
+  // premier pavé visible du chemin. Le modèle Meshy est tourné d'un quart de tour (π/2) pour que
+  // sa porte regarde l'enclos ; le modèle de secours en code a sa porte en +z ; les captures J3
+  // montrent la porte au bout des pavés.
+  { id: 'porte-cabane', case: [1, 3] },
+  // Nid : centre (−0,15 ; −2,35) → i 3,35, j 1,15. Case libre voisine la plus proche du centre,
+  // côté caméra (là où les parents s'installent) : (3, 3). Loin du coin repas.
+  { id: 'nid', case: [3, 3] },
+  // Portillon de la barrière du village (x de 0 à 0,96 sur la clôture de devant) : dernier pavé.
+  { id: 'portillon', case: [4, 7] },
+  // Le chemin, de la porte de la cabane au portillon (le pavé (1, 2) est sous la cabane).
+  { id: 'chemin', case: [1, 4] },
+  { id: 'chemin', case: [1, 5] },
+  { id: 'chemin', case: [1, 6] },
+  { id: 'chemin', case: [1, 7] },
+  { id: 'chemin', case: [2, 7] },
+  { id: 'chemin', case: [3, 7] },
 ];
 
 /** Réglages du geste de déplacement. */
@@ -138,4 +216,8 @@ export const TEXTES_PLACEMENT = {
   pose: 'Hop, posé ! Ça te plaît comme ça ?',
   /** Lâché sur une case prise : l'objet revient à sa place. */
   refuse: 'Pas de place ici ! Essaie une case verte.',
+  /** Pose ou rotation qui boucherait un accès (objet, porte, nid, chemin) : l'objet revient. */
+  bloque: 'Les cochons ne pourraient plus y accéder !',
+  /** Bouton pendant que l'objet est soulevé : un quart de tour. */
+  tourner: 'Tourner',
 } as const;

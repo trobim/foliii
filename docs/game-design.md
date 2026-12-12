@@ -459,16 +459,28 @@ Fabio veut pouvoir mettre les objets où il veut, et la botte de foin prenait tr
 
 **Règle pour un enfant :** « Appuie longtemps sur un objet, glisse-le sur une case verte, lâche : il reste là. Sur une case prise, il revient à sa place. »
 
-Données : `packages/content/src/placement.ts` (`GRILLE`, `CASES_INTERDITES`, `OBJETS_DEPLACABLES`, `PLACEMENT`, `TEXTES_PLACEMENT`).
+Données : `packages/content/src/placement.ts` (`GRILLE`, `CASES_INTERDITES`, `OBJETS_DEPLACABLES`, `ACCES_FIXES`, `PLACEMENT`, `TEXTES_PLACEMENT`).
 
 | Réglage          | Valeur                                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Grille           | 8 × 8 cases d'une unité, case (i, j) de 0 à 7, centre x = i − 3,5, z = j − 3,5 (repère du chemin)                   |
 | Cases interdites | cabane et annexe (i 0-2, j 0-2), nid (i 3-4, j 0-2), chemin et portillon, Piquou (0,4) et (0,5) : 25 cases          |
-| Objets de départ | foin 1×1 en (6,1), gamelle 1×1 en (5,2), biberon 1×1 en (5,0)                                                       |
-| Objets achetés   | mangeoire 2×1 (couchée selon x) en (5,1)-(6,1), remplace foin et gamelle ; abreuvoir 1×1 en (5,0), remplace biberon |
+| Objets de départ | foin 1×1 en (6,2), gamelle 1×1 en (5,2), biberon 1×1 en (5,0)                                                       |
+| Objets achetés   | mangeoire 2×1 (couchée selon x) en (5,2)-(6,2), remplace foin et gamelle ; abreuvoir 1×1 en (5,0), remplace biberon |
 | Geste            | appui long de 450 ms pour soulever l'objet ; un toucher court garde son rôle                                        |
 | Textes           | « Appui long pour déplacer. » (une fois), « Hop, posé ! … », « Pas de place ici ! … »                               |
+
+**Rotation et « physique » (Fabio, 12 décembre 2026).** Règle pour un enfant : « Touche Tourner pour faire pivoter l'objet. Tu ne peux pas le poser là où il boucherait le passage des cochons. »
+
+| Réglage            | Valeur                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Rotation           | `Rotation` = 0 à 3 quarts de tour horaires vus de dessus ; aux rotations 1 et 3, largeur et profondeur s'échangent              |
+| Côtés d'accès (r0) | foin et gamelle : les 4 ; biberon et abreuvoir : `avant` (+j, côté caméra) ; mangeoire : `avant` et `arriere` (ses longs côtés) |
+| Tour horaire       | avant → gauche → arrière → droite → avant                                                                                       |
+| Points fixes       | porte de la cabane (1,3), nid (3,3), portillon (4,7), chemin (1,4) à (1,7) puis (2,7), (3,7) : libres et atteignables           |
+| Textes             | bouton « Tourner » ; refus « Les cochons ne pourraient plus y accéder ! »                                                       |
+
+Une pose (ou une rotation) est acceptée si l'emprise est dans la grille, sans case interdite ni chevauchement, si l'objet garde au moins une case d'accès libre et atteignable, si tous les autres objets gardent la leur, et si les points fixes restent libres et atteignables. « Atteignable » : remplissage 4 directions depuis le portillon ; murs = cabane, nid, Piquou et objets posés ; le chemin et le portillon sont interdits à la pose mais on y marche. Le foin part en (6,2) et non plus en (6,1) : sinon la case devant le biberon était enfermée. Avec ces cases de départ, chaque objet a un accès atteignable avant et après chaque achat, et aucun recoin n'est fermé.
 
 Le nid et la cabane ne bougent pas dans cette version. Les futures cachettes et jouets (J6) rejoindront `OBJETS_DEPLACABLES`. Aucune punition : un objet mal lâché revient simplement à sa place, et on peut le redéplacer autant qu'on veut, gratuitement.
 
@@ -477,6 +489,9 @@ Le nid et la cabane ne bougent pas dans cette version. Les futures cachettes et 
 - gameplay : ferme v6 avec `disposition` (case du coin aux plus petits i et j), migration v5 → v6 sur les `caseDepart` ; `deplacerObjet` refuse un objet pas encore là, une case hors grille, interdite ou déjà prise ; à l'achat, l'objet acheté prend la place de ce qu'il remplace (sinon la case libre la plus proche).
 - artiste-3d : objets posés selon `disposition`, foin nettement plus petit (une case) ; cases libres en vert doux, case refusée en rouge doux pendant le déplacement ; les cochons d'Inde contournent les cases occupées.
 - interface : appui long de `PLACEMENT.appuiLongMs`, l'objet suit le doigt de case en case, textes tirés de `TEXTES_PLACEMENT`.
+- gameplay (rotation) : `disposition` porte `rotation` (départ `rotationDepart`) ; emprise et côtés d'accès tournent ensemble ; pose et rotation refusées (raison « bloque ») si un objet perd tout accès atteignable ou si un point de `ACCES_FIXES` est occupé ou coupé ; les cases de départ du contenu passent toutes ces règles dans les quatre situations d'achat.
+- interface (rotation) : bouton `TEXTES_PLACEMENT.tourner` pendant que l'objet est soulevé ; un refus d'accès affiche `TEXTES_PLACEMENT.bloque` et l'objet revient à sa place.
+- artiste-3d (rotation) : l'objet tourne de −rotation × π/2 autour de y ; le bec du biberon, le bol de l'abreuvoir et les longs côtés de la mangeoire font face à `avant` à la rotation 0.
 
 ---
 
