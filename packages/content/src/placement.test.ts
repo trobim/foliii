@@ -229,10 +229,15 @@ describe('réglages et textes du placement', () => {
     expect(TEXTES_PLACEMENT.astuce).toBe('Appui long pour déplacer.');
     expect(TEXTES_PLACEMENT.tourner).toBe('Tourner');
     expect(TEXTES_PLACEMENT.bloque.length).toBeGreaterThan(0);
-    for (const t of Object.values(TEXTES_PLACEMENT)) {
+    const { objets, ...phrases } = TEXTES_PLACEMENT;
+    for (const t of [...Object.values(phrases), ...Object.values(objets)]) {
       expect(t.length, t).toBeLessThanOrEqual(70);
       expect(t, t).not.toMatch(emoji);
     }
+    // Boutons d'un seul mot (règle de Fabio) et un nom pour chaque objet déplaçable.
+    expect(TEXTES_PLACEMENT.ok).not.toMatch(/\s/);
+    expect(TEXTES_PLACEMENT.tourner).not.toMatch(/\s/);
+    for (const o of OBJETS_DEPLACABLES) expect(objets[o.id], o.id).toBeTruthy();
     for (const o of OBJETS_DEPLACABLES) expect(o.visuel.length, o.id).toBeLessThanOrEqual(100);
   });
 });

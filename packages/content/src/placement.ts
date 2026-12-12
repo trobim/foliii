@@ -220,4 +220,16 @@ export const TEXTES_PLACEMENT = {
   bloque: 'Les cochons ne pourraient plus y accéder !',
   /** Bouton pendant que l'objet est soulevé : un quart de tour. */
   tourner: 'Tourner',
+  /** Bouton qui valide la pose et sort du mode déplacement. */
+  ok: 'OK',
+  /** Jeton clavier caché (lecteur d'écran) : ouvre le mode déplacement de l'objet. */
+  deplacer: 'Déplacer {nom}',
+  /** Noms courts des objets déplaçables. */
+  objets: {
+    foin: 'Foin',
+    gamelle: 'Gamelle',
+    biberon: 'Biberon',
+    mangeoire: 'Mangeoire',
+    abreuvoir: 'Abreuvoir',
+  },
 } as const;
