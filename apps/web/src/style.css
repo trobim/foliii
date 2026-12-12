@@ -2838,3 +2838,535 @@ body,
 .mouvement-reduit .carte-absence {
   animation: none;
 }
+
+/* ---------- J4 : compte, choix de ferme, avis, administration ---------- */
+
+/* Réglages : les interrupteurs et la partie compte, empilés avec un petit écart. */
+.panneau-reglages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  width: max-content;
+  max-width: calc(100vw - var(--gauche-ecran) - var(--droite-ecran));
+}
+
+.reglage-compte {
+  flex: 1;
+  min-height: 56px;
+  padding: var(--espace-2) var(--espace-4);
+  font-size: var(--texte-normal);
+  white-space: nowrap;
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-bouton-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.reglage-compte:active {
+  box-shadow:
+    inset 0 -1px 0 var(--couleur-bouton-bord),
+    0 1px 3px rgba(74, 59, 44, 0.16);
+}
+
+.reglages-compte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding-top: var(--espace-2);
+  border-top: 2px dashed var(--couleur-neutre-contour);
+}
+
+.reglages-pseudo {
+  margin: 0;
+  padding: 0 var(--espace-2);
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.reglages-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+/* Pastille de sauvegarde : petit nuage + un mot (le signe dans le nuage porte l'état). */
+.pastille-sauvegarde {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--espace-1);
+  margin: 0 var(--espace-2);
+  padding: 2px var(--espace-3) 2px var(--espace-2);
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  background: var(--couleur-creme-fonce);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+.pastille-nuage {
+  width: 26px;
+  height: 26px;
+}
+
+/* Cartes du compte : calées en haut de la zone visible, au-dessus du clavier du téléphone. */
+.voile-haut {
+  bottom: auto;
+  top: var(--haut-visible, 0px);
+  height: var(--hauteur-visible, 100%);
+  grid-template-rows: auto;
+  place-items: start center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.voile-haut > .dialogue {
+  margin-block: auto;
+}
+
+.carte-compte,
+.carte-avis,
+.carte-choix-ferme {
+  position: relative;
+  width: min(100%, 420px);
+}
+
+.carte-choix-ferme {
+  width: min(100%, 520px);
+}
+
+/* Place pour la croix en haut à droite : le titre reste centré sans la toucher. */
+.carte-compte .dialogue-titre,
+.carte-avis .dialogue-titre {
+  padding: 0 52px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.dialogue-fermer {
+  top: 12px;
+  right: 12px;
+}
+
+.compte-onglets {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.compte-onglet {
+  flex: 1;
+  min-height: var(--toucher-min);
+  font-size: var(--texte-normal);
+  background: var(--couleur-cache);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+.compte-onglet[aria-selected='true'] {
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-choisi-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.compte-formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.champ-label {
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.champ-saisie {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--espace-2) 14px;
+  font: inherit;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  color: var(--couleur-encre);
+  background: var(--couleur-blanc);
+  border: 3px solid var(--couleur-rond-bord);
+  border-radius: var(--rayon-2);
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+}
+
+.champ-saisie:focus,
+.champ-saisie:focus-visible {
+  outline: 4px solid var(--couleur-focus);
+  outline-offset: 1px;
+}
+
+.champ-saisie::placeholder {
+  color: var(--couleur-encre-grise);
+  font-weight: 700;
+}
+
+.champ-aide {
+  margin: 0;
+  font-size: var(--texte-petit);
+  line-height: 1.3;
+  color: var(--couleur-encre-douce);
+}
+
+.compte-erreur {
+  margin: 0;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--couleur-erreur);
+  text-align: center;
+}
+
+.compte-erreur:empty {
+  display: none;
+}
+
+.compte-envoyer {
+  flex: none;
+}
+
+.dialogue-bouton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.compte-rassure {
+  text-align: center;
+}
+
+/* Quelle ferme garder ? : deux résumés côte à côte. */
+.choix-fermes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+.choix-colonne {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-1);
+  padding: var(--espace-3) var(--espace-2);
+  text-align: center;
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+}
+
+.choix-icone {
+  width: 48px;
+  height: 48px;
+}
+
+.choix-titre {
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.choix-resume,
+.choix-quand {
+  margin: 0;
+  font-size: var(--texte-petit);
+  line-height: 1.3;
+}
+
+.choix-quand {
+  color: var(--couleur-encre-douce);
+}
+
+.choix-bouton {
+  align-self: stretch;
+  margin-top: auto;
+  flex: none;
+}
+
+.choix-rassure {
+  font-size: var(--texte-petit);
+}
+
+/* Avis : trois humeurs dessinées (le choix se voit au contour épais et au relief, pas qu'à la couleur). */
+.avis-humeurs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-2);
+}
+
+.avis-humeur {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 96px;
+  padding: var(--espace-2) var(--espace-1);
+  font-size: var(--texte-petit);
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.12);
+}
+
+.avis-humeur[aria-checked='true'] {
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
+  border-color: var(--couleur-choisi-bord);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-choisi-bord),
+    0 0 0 3px var(--couleur-blanc),
+    0 4px 10px rgba(74, 59, 44, 0.2);
+}
+
+.avis-humeur[aria-checked='true'] .avis-humeur-texte {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+
+.icone-humeur {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.avis-texte {
+  min-height: 96px;
+  resize: none;
+  line-height: 1.35;
+}
+
+.avis-tete-champ {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--espace-2);
+  margin: 0;
+}
+
+.avis-avertissement {
+  font-weight: 800;
+}
+
+.avis-compteur {
+  flex: none;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  color: var(--couleur-encre-douce);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page d'administration : plein écran comme le carnet, croix en haut à droite. */
+.admin-tete {
+  grid-template-columns: var(--taille-coin) minmax(0, 1fr) var(--taille-coin);
+  grid-template-areas: '. titre fermer';
+}
+
+.admin-fermer {
+  grid-area: fermer;
+}
+
+/* Le titre tient entre les deux colonnes de 64 px, même sur un petit téléphone. */
+.admin-titre {
+  font-size: clamp(1.375rem, 6vw, 1.75rem);
+}
+
+.admin-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  max-width: 640px;
+  margin: 0 auto;
+  padding-top: var(--espace-2);
+}
+
+.admin-principal {
+  flex: none;
+  align-self: center;
+  min-width: 200px;
+}
+
+.admin-code {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  background: var(--couleur-or-haut);
+  border: 3px solid var(--couleur-or-bord);
+  border-radius: var(--rayon-2);
+}
+
+.admin-code-ligne,
+.admin-code-phrase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+}
+
+.admin-code-texte {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.admin-code-ligne .admin-code-texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-copier {
+  flex: none;
+  min-width: 120px;
+}
+
+.admin-vide {
+  margin: 0;
+  font-size: var(--texte-normal);
+  text-align: center;
+  color: var(--couleur-encre-douce);
+}
+
+.admin-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-1) var(--espace-3);
+  min-height: var(--toucher-min);
+  padding: var(--espace-2) var(--espace-3);
+  font-size: var(--texte-petit);
+  background: var(--couleur-creme-fonce);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+}
+
+.admin-apercu {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+}
+
+.admin-etat {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+}
+
+.invitation-expiree .admin-etat {
+  color: var(--couleur-encre-douce);
+}
+
+.admin-date {
+  color: var(--couleur-encre-douce);
+  font-weight: 700;
+}
+
+.admin-avis {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--espace-3);
+  padding: var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+}
+
+.admin-avis.lu {
+  background: var(--couleur-cache);
+}
+
+.admin-humeur {
+  width: 44px;
+  height: 44px;
+}
+
+.admin-avis-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-avis-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: 0;
+  font-size: var(--texte-petit);
+}
+
+.admin-avis-humeur {
+  margin: 0;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  color: var(--couleur-encre-douce);
+}
+
+.admin-avis-texte {
+  margin: 0;
+  font-size: var(--texte-petit);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.admin-nouveau {
+  padding: 0 var(--espace-2);
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  color: var(--couleur-blanc);
+  background: var(--couleur-nouveau);
+  border-radius: var(--rayon-rond);
+}
+
+.admin-lu {
+  flex: none;
+  min-width: 72px;
+  min-height: var(--toucher-min);
+}
+
+.admin-joueur-ligne {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.admin-joueur-ligne .champ-saisie {
+  flex: 1;
+}
+
+.admin-redonner {
+  flex: none;
+  min-width: 140px;
+}

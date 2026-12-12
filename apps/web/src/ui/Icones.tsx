@@ -162,3 +162,137 @@ export function IconeCadenas({ classe }: Props) {
     </svg>
   );
 }
+
+/**
+ * J4 : petit nuage de la sauvegarde. Le signe dedans porte l'état (jamais la couleur seule) :
+ * coche (sauvé), trois points (en attente), barre (hors ligne).
+ */
+export function IconeNuage({
+  classe,
+  etat,
+}: Props & { etat: 'sauve' | 'enAttente' | 'horsLigne' }) {
+  const fond = etat === 'sauve' ? '#dcf0ff' : etat === 'enAttente' ? '#fff1c7' : '#eadfcd';
+  return (
+    <svg {...base(classe)}>
+      <path
+        d="M7 19.5h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.6 11.1 4.2 4.2 0 0 0 7 19.5z"
+        fill={fond}
+        stroke="#6b4a2f"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      {etat === 'sauve' && (
+        <path
+          d="M9.2 14.8l2.2 2.1 3.9-4.2"
+          fill="none"
+          stroke="#2f6a12"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {etat === 'enAttente' && (
+        <g fill="#7a5a1a">
+          <circle cx="9" cy="15.2" r="1.3" />
+          <circle cx="12.2" cy="15.2" r="1.3" />
+          <circle cx="15.4" cy="15.2" r="1.3" />
+        </g>
+      )}
+      {etat === 'horsLigne' && (
+        <path d="M8.5 17.8l7.5-6" stroke="#6b4a2f" strokeWidth="2.2" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
+/** J4 : les trois humeurs de la carte Avis, dessinées (couleurs propres, viewBox 48). */
+export function IconeHumeur({ classe, humeur }: Props & { humeur: 'adore' | 'bof' | 'bug' }) {
+  const props = {
+    className: classe ? `icone-humeur ${classe}` : 'icone-humeur',
+    viewBox: '0 0 48 48',
+    'aria-hidden': true as const,
+    focusable: false as const,
+  };
+  const T = { stroke: '#6b4a2f', strokeWidth: 2, strokeLinejoin: 'round' as const };
+  if (humeur === 'bug') {
+    // Une petite coccinelle : « il y a un bug ».
+    return (
+      <svg {...props}>
+        <path d="M17 13l-4-5M31 13l4-5" fill="none" {...T} strokeLinecap="round" />
+        <circle cx="24" cy="15" r="7" fill="#4a3b2c" {...T} />
+        <ellipse cx="24" cy="29" rx="15" ry="14" fill="#e0573f" {...T} />
+        <path d="M24 16v27" {...T} />
+        <circle cx="16.5" cy="26" r="3" fill="#4a3b2c" />
+        <circle cx="31.5" cy="26" r="3" fill="#4a3b2c" />
+        <circle cx="18" cy="35" r="2.4" fill="#4a3b2c" />
+        <circle cx="30" cy="35" r="2.4" fill="#4a3b2c" />
+        <path
+          d="M13 22q2-4 6-5"
+          fill="none"
+          stroke="#ffb3a3"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <circle cx="21.5" cy="13.5" r="1.3" fill="#faf5ee" />
+        <circle cx="26.5" cy="13.5" r="1.3" fill="#faf5ee" />
+      </svg>
+    );
+  }
+  const fond = humeur === 'adore' ? '#ffd36b' : '#f3e3bf';
+  return (
+    <svg {...props}>
+      <circle cx="24" cy="25" r="18" fill={fond} {...T} />
+      <path d="M12 18q3-6 9-7" fill="none" stroke="#fff6dc" strokeWidth="3" strokeLinecap="round" />
+      {humeur === 'adore' ? (
+        <>
+          {/* Yeux en cœur et grand sourire. */}
+          <path
+            d="M17 21.5c-2.6-2-3.6-3.4-3.6-4.6a2 2 0 0 1 3.6-1.2 2 2 0 0 1 3.6 1.2c0 1.2-1 2.6-3.6 4.6z"
+            fill="#e0573f"
+          />
+          <path
+            d="M31 21.5c-2.6-2-3.6-3.4-3.6-4.6a2 2 0 0 1 3.6-1.2 2 2 0 0 1 3.6 1.2c0 1.2-1 2.6-3.6 4.6z"
+            fill="#e0573f"
+          />
+          <path d="M15.5 28q8.5 9 17 0" fill="#9b3b2b" {...T} strokeLinecap="round" />
+          <circle cx="13" cy="28" r="2.4" fill="#f29b9b" opacity="0.8" />
+          <circle cx="35" cy="28" r="2.4" fill="#f29b9b" opacity="0.8" />
+        </>
+      ) : (
+        <>
+          {/* Yeux mi-clos et bouche droite. */}
+          <path
+            d="M14.5 20.5h6M27.5 20.5h6"
+            fill="none"
+            {...T}
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <circle cx="17.5" cy="23" r="2" fill="#4a3b2c" />
+          <circle cx="30.5" cy="23" r="2" fill="#4a3b2c" />
+          <path d="M18 32h12" fill="none" {...T} strokeWidth="2.6" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** J4 : une tablette (la ferme de cet appareil). Couleurs propres. */
+export function IconeAppareil({ classe }: Props) {
+  return (
+    <svg {...base(classe)}>
+      <rect
+        x="5"
+        y="2.8"
+        width="14"
+        height="18.4"
+        rx="3"
+        fill="#fdf0d5"
+        stroke="#6b4a2f"
+        strokeWidth="1.8"
+      />
+      <rect x="7.4" y="5.4" width="9.2" height="11.6" rx="1.4" fill="#9dc44d" />
+      <circle cx="12" cy="19" r="1" fill="#6b4a2f" />
+    </svg>
+  );
+}

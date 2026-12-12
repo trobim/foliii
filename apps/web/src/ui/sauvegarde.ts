@@ -18,6 +18,8 @@ const COCHONS_OBLIGATOIRES = ['popcorn', 'chocolat'];
 export interface Stockage {
   getItem(cle: string): string | null;
   setItem(cle: string, valeur: string): void;
+  /** Facultatif (J4 : « Sortir » efface la session) ; sinon la clé reçoit une valeur vide. */
+  removeItem?(cle: string): void;
 }
 
 /** Stockage en mémoire, quand le navigateur refuse `localStorage` (navigation privée). */
@@ -27,6 +29,9 @@ export function stockageEnMemoire(): Stockage {
     getItem: (cle) => valeurs.get(cle) ?? null,
     setItem: (cle, valeur) => {
       valeurs.set(cle, valeur);
+    },
+    removeItem: (cle) => {
+      valeurs.delete(cle);
     },
   };
 }
@@ -48,7 +53,19 @@ export function stockageNavigateur(): Stockage {
 export function decoderFerme(brut: string | null): Ferme | null {
   if (brut === null) return null;
   try {
-    const ferme = migrerFerme(JSON.parse(brut));
+    return validerFerme(JSON.parse(brut));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Une ferme reçue (sauvegarde décodée, ferme du serveur) en ferme de la dernière version ;
+ * `null` si hors schéma ou sans Popcorn et Chocolat.
+ */
+export function validerFerme(donnees: unknown): Ferme | null {
+  try {
+    const ferme = migrerFerme(donnees);
     if (!ferme || !FermeSchema.safeParse(ferme).success) return null;
     const ids = new Set(ferme.cochons.map((c) => c.id));
     if (ids.size !== ferme.cochons.length) return null;
