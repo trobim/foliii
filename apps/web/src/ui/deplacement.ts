@@ -108,9 +108,11 @@ export function coinDepuisCentre(
   const demiJ = GRILLE.rangees / 2;
   if (x < -demiI || x >= demiI || z < -demiJ || z >= demiJ) return null;
   const { largeur, profondeur } = tailleTournee(objet, rotation);
+  // Collé au bord : une mangeoire tenue par son milieu se pose quand même contre la clôture.
+  const borne = (v: number, max: number) => Math.min(Math.max(v, 0), max);
   return {
-    i: Math.floor(x + demiI - largeur / 2 + 0.5),
-    j: Math.floor(z + demiJ - profondeur / 2 + 0.5),
+    i: borne(Math.floor(x + demiI - largeur / 2 + 0.5), GRILLE.colonnes - largeur),
+    j: borne(Math.floor(z + demiJ - profondeur / 2 + 0.5), GRILLE.rangees - profondeur),
   };
 }
 

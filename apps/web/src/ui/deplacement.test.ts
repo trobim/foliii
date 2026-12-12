@@ -48,6 +48,11 @@ describe('ancrage du doigt sur l’objet', () => {
     expect(coinDepuisCentre('mangeoire', 1, 0.5, 0)).toEqual({ i: 4, j: 3 });
   });
 
+  it('une mangeoire contre la clôture reste dans la grille (bord droit et bord du fond)', () => {
+    expect(coinDepuisCentre('mangeoire', 0, 3.9, 0.5)).toEqual({ i: 6, j: 4 });
+    expect(coinDepuisCentre('mangeoire', 1, 0.5, -3.9)).toEqual({ i: 4, j: 0 });
+  });
+
   it('l’écart est borné (doigt posé loin de l’objet)', () => {
     const ancre = ancrage('foin', { i: 6, j: 2, rotation: 0 }, { x: -3, z: 3 });
     expect(Math.abs(ancre.dx)).toBeLessThanOrEqual(2);
