@@ -315,8 +315,8 @@ Dans le carnet, les secrets non découverts s'affichent « ??? + ??? ». Un secr
 
 #### Les mini-défis (pour préparer le nid, un des deux au hasard)
 
-- **Biberon** : on appuie pour remplir, on lâche au trait. 8 s, trait à 70 % du biberon, ± 8 %, remplissage 35 % par seconde (le trait est atteint en 2 s).
-- **Tri des légumes** : 8 légumes (4 carottes à gauche, 4 salades à droite), 15 s, 2 erreurs permises.
+- **Biberon** (plus dur depuis le 12/12, retour de Fabio) : le trait change de place à chaque partie et le lait monte de plus en plus vite ; on lâche pile au trait. 11 s, un seul essai, trait au hasard entre 45 % et 85 % du biberon, ± 5 %, lait à 20 % par seconde quand le biberon est vide jusqu'à 70 % par seconde quand il est plein (le trait le plus haut est atteint en 2,3 s ; fenêtre « pile » de 0,16 à 0,23 s).
+- **Tri des légumes** (plus dur depuis le 12/12) : 12 légumes en 12 s sur un tapis qui accélère (1,2 s pour descendre au début, 0,8 s à la fin). Carottes à gauche, salades à droite, 2 ou 3 légumes pourris (jamais dans les 2 premiers) à la poubelle au centre. Un légume qui arrive en bas sans être trié compte comme une erreur ; 0 erreur permise (« tri parfait »).
 - Réussi : nid doré, chances surprise × 1,5 et 50 % de chances d'un bébé de plus. Raté : nid préparé sans bonus, la naissance aura lieu quand même (jamais de punition).
 
 #### Ce que dit le simulateur
