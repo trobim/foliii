@@ -1,4 +1,4 @@
-import type { NourritureId, SexeId, TEXTES, TypeId } from '@foliii/content';
+import type { CartePostaleId, NourritureId, SexeId, TEXTES, TypeId } from '@foliii/content';
 
 export interface Cochon {
   /** Unique et stable ; sert aussi de graine de robe à la scène. */
@@ -55,8 +55,24 @@ export interface Carnet {
   recettes: string[];
 }
 
+/**
+ * J2+ : un cochon d'Inde parti en vacances au Pérou. Sa carte postale (et un champignon) arrive
+ * `PEROU.carteApresMinutes` après le départ ; la carte reçue reste dans la collection.
+ */
+export interface Voyage {
+  cochonId: string;
+  nom: string;
+  type: TypeId;
+  /** Départ (ms). */
+  parti: number;
+  /** La carte qu'il enverra (dans l'ordre de CARTES_POSTALES). */
+  carte: CartePostaleId;
+  /** Arrivée de la carte (ms) ; absent tant qu'elle est en route. */
+  recueLe?: number | undefined;
+}
+
 export interface Ferme {
-  version: 3;
+  version: 4;
   /** ms */
   creeLe: number;
   majLe: number;
@@ -73,6 +89,8 @@ export interface Ferme {
   nid: Nid;
   /** Numéro du prochain bébé : ids `bebe-1`, `bebe-2`… jamais réutilisés. */
   prochainId: number;
+  /** J2+ : les vacances au Pérou, dans l'ordre des départs (cartes en route ou reçues). */
+  voyages: Voyage[];
 }
 
 export type Action =
@@ -89,7 +107,7 @@ export type Action =
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
-/** Valeurs des modèles de TEXTES : {nom}, {nom2}, {n}, {type}, {a}, {b}. */
+/** Valeurs des modèles de TEXTES : {nom}, {nom2}, {n}, {type}, {a}, {b}, {noms}, {duree}. */
 export interface Valeurs {
   nom?: string;
   nom2?: string;
@@ -97,6 +115,10 @@ export interface Valeurs {
   type?: string;
   a?: string;
   b?: string;
+  /** Liste de noms déjà jointe (« Pistache, Nougat et Biscotte »). */
+  noms?: string;
+  /** Durée déjà écrite (« 3 h », « 12 min », « 2 jours »). */
+  duree?: string;
 }
 
 /**
@@ -107,6 +129,7 @@ export type Message = (
   | { groupe: 'reactions'; cle: keyof typeof TEXTES.reactions; valeurs: Valeurs }
   | { groupe: 'reproduction'; cle: keyof typeof TEXTES.reproduction; valeurs: Valeurs }
   | { groupe: 'carnet'; cle: keyof typeof TEXTES.carnet; valeurs: Valeurs }
+  | { groupe: 'absence'; cle: keyof typeof TEXTES.absence; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Ce que Piquou doit annoncer après un passage du temps (voir `evenementsEntre`). */
@@ -120,7 +143,18 @@ export type Evenement =
   | { type: 'nouvelleRecette'; recette: string; typeId: TypeId; message: Message }
   | { type: 'nouvellePage'; typeId: TypeId; message: Message }
   | { type: 'carnetComplet'; message: Message }
-  | { type: 'devenuAdulte'; cochonId: string; message: Message };
+  | { type: 'devenuAdulte'; cochonId: string; message: Message }
+  /** J2+ : la carte postale d'un vacancier arrive du Pérou, avec un champignon. */
+  | { type: 'cartePostale'; cochonId: string; carte: CartePostaleId; message: Message };
+
+/**
+ * J2+ : la carte « Pendant ton absence », à l'ouverture du jeu. `duree` = temps passé loin de la
+ * ferme ; `lignes` = ce qui s'est passé, dans l'ordre des événements. Voir `bilanAbsence`.
+ */
+export interface BilanAbsence {
+  duree: Message;
+  lignes: Message[];
+}
 
 export interface Resultat {
   ferme: Ferme;

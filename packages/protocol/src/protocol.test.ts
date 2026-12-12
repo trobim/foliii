@@ -30,7 +30,7 @@ describe('FermeV1Schema (ancienne sauvegarde)', () => {
   });
 });
 
-describe('FermeSchema (v3)', () => {
+describe('FermeSchema (v4)', () => {
   const popcorn = {
     id: 'popcorn',
     nom: 'Popcorn',
@@ -56,7 +56,7 @@ describe('FermeSchema (v3)', () => {
     nomDonne: true,
   };
   const ferme = {
-    version: 3,
+    version: 4,
     creeLe: 1_000,
     majLe: 2_000,
     proprete: 100,
@@ -75,6 +75,17 @@ describe('FermeSchema (v3)', () => {
       graine: -12,
     },
     prochainId: 2,
+    voyages: [
+      { cochonId: 'bebe-0', nom: 'Nougat', type: 'teddy', parti: 1_500, carte: 'machu-picchu' },
+      {
+        cochonId: 'bebe-9',
+        nom: 'Pistache',
+        type: 'rex',
+        parti: 500,
+        carte: 'titicaca',
+        recueLe: 1_900,
+      },
+    ],
   };
 
   it('relit une sauvegarde valide', () => {
@@ -95,6 +106,10 @@ describe('FermeSchema (v3)', () => {
       {},
       { ...ferme, version: 1 },
       { ...ferme, version: 2 },
+      { ...ferme, version: 3 },
+      { ...ferme, voyages: undefined },
+      { ...ferme, voyages: [{ ...ferme.voyages[0], parti: -1 }] },
+      { ...ferme, voyages: [{ ...ferme.voyages[0], nom: '' }] },
       { ...ferme, nid: null },
       { ...ferme, nid: { etat: 'autre' } },
       { ...ferme, nid: { etat: 'prepare', bonusMiniDefi: true } },

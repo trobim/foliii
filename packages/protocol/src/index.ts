@@ -99,14 +99,27 @@ export const CarnetSchema = z.object({
   recettes: z.array(Id),
 });
 
+/** J2+ : un cochon d'Inde en vacances au Pérou et sa carte postale (même forme que `Voyage`). */
+export const VoyageSchema = z.object({
+  cochonId: Id,
+  nom: Id,
+  type: Id,
+  /** Départ (ms). */
+  parti: Instant,
+  /** Id d'une carte de CARTES_POSTALES (vérifié par game-core). */
+  carte: Id,
+  /** Arrivée de la carte (ms), absente tant qu'elle est en route. */
+  recueLe: Instant.optional(),
+});
+
 /**
- * La ferme sauvegardée, v3 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
+ * La ferme sauvegardée, v4 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
  * Pour une sauvegarde qui peut être une v1 ou une v2, passer d'abord par `migrerFerme` de
  * game-core.
  */
 export const FermeSchema = z
   .object({
-    version: z.literal(3),
+    version: z.literal(4),
     creeLe: Instant,
     majLe: Instant,
     proprete: Sur100,
@@ -118,6 +131,8 @@ export const FermeSchema = z
     nid: NidSchema,
     /** Numéro du prochain bébé (id `bebe-N`). */
     prochainId: z.number().int().min(1),
+    /** J2+ : vacances au Pérou (v4). */
+    voyages: z.array(VoyageSchema),
   })
   .refine(
     (f) =>
