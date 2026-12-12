@@ -6,7 +6,36 @@ import type { Session } from '@foliii/protocol';
 import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
-import type { AvisLigne, Depot, JoueurLigne } from './depot.ts';
+import type {
+  AmitieLigne,
+  AvisLigne,
+  ClassementLigne,
+  Depot,
+  JoueurLigne,
+  OffrirLigne,
+  OuvrirLigne,
+} from './depot.ts';
+
+type Amitie = { a: string; b: string; demandeur: string; etat: 'demande' | 'amis' };
+type CadeauFaux = {
+  id: number;
+  de: string | null;
+  pour: string;
+  contenu: unknown;
+  jour: string;
+  ouvertLe: number | null;
+  creeLe: number;
+};
+type EmojiFaux = {
+  id: number;
+  de: string;
+  pour: string;
+  emoji: string;
+  lu: boolean;
+  creeLe: number;
+};
+
+const paire = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
 
 type Invitation = {
   id: number;
@@ -31,6 +60,18 @@ export class FauxDepot implements Depot {
   private prochaineTentative = 1;
   /** Simule un autre enfant qui prend le pseudo pendant la création. */
   volerPseudoALaCreation = false;
+
+  /* J5 : imitent les fonctions SQL de 20261212180000_amis.sql. */
+  amities = new Map<string, Amitie>();
+  cadeaux: CadeauFaux[] = [];
+  emojis: EmojiFaux[] = [];
+  /** joueur|quoi|jour → envois comptés. */
+  limites = new Map<string, number>();
+  classement = new Map<string, ClassementLigne>();
+  /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
+  avantEcritureCadeau: (() => void) | null = null;
+  /** Simule une panne de la base sur le classement (la sauvegarde ne doit pas échouer). */
+  classementEnPanne = false;
 
   constructor(private readonly horloge: () => number) {}
 
@@ -183,6 +224,188 @@ export class FauxDepot implements Depot {
     const a = this.avis.find((x) => x.id === id);
     if (a) a.lu = true;
     return !!a;
+  }
+
+  /* ---------- J5 ---------- */
+
+  private pseudo(id: string | null) {
+    return id ? (this.joueurs.get(id)?.pseudo ?? null) : null;
+  }
+  private nombreAmis(id: string) {
+    return [...this.amities.values()].filter((x) => x.etat === 'amis' && (x.a === id || x.b === id))
+      .length;
+  }
+  private compterEnvoi(joueur: string, quoi: string, jour: string, max: number) {
+    const cle = `${joueur}|${quoi}|${jour}`;
+    const n = this.limites.get(cle) ?? 0;
+    if (n >= max) return false;
+    this.limites.set(cle, n + 1);
+    return true;
+  }
+  async listerAmities(id: string) {
+    return [...this.amities.values()]
+      .filter((x) => x.a === id || x.b === id)
+      .map((x): AmitieLigne => {
+        const autreId = x.a === id ? x.b : x.a;
+        return {
+          autreId,
+          autrePseudo: this.pseudo(autreId) ?? '?',
+          etat: x.etat,
+          demandeParMoi: x.demandeur === id,
+        };
+      });
+  }
+  async sontAmis(a: string, b: string) {
+    return this.amities.get(paire(a, b))?.etat === 'amis';
+  }
+  async demanderAmi(
+    de: string,
+    pseudoCle: string,
+    jour: string,
+    maxAmis: number,
+    maxDemandes: number,
+    maxRecherches: number,
+  ) {
+    if (!this.compterEnvoi(de, 'recherche', jour, maxRecherches)) return 'tropDeDemandes' as const;
+    const pour = (await this.joueurParCle(pseudoCle))?.id;
+    if (!pour) return 'joueurInconnu' as const;
+    if (de === pour) return 'soiMeme' as const;
+    const ligne = this.amities.get(paire(de, pour));
+    if (ligne) {
+      if (ligne.etat === 'amis') return 'dejaAmis' as const;
+      if (ligne.demandeur === de) return 'dejaDemande' as const;
+      if (this.nombreAmis(de) >= maxAmis || this.nombreAmis(pour) >= maxAmis) {
+        return 'tropDAmis' as const;
+      }
+      ligne.etat = 'amis';
+      return 'amis' as const;
+    }
+    if (this.nombreAmis(de) >= maxAmis) return 'tropDAmis' as const;
+    if (!this.compterEnvoi(de, 'demande', jour, maxDemandes)) return 'tropDeDemandes' as const;
+    const [a, b] = de < pour ? [de, pour] : [pour, de];
+    this.amities.set(paire(de, pour), { a, b, demandeur: de, etat: 'demande' });
+    return 'demande' as const;
+  }
+  async accepterAmi(moi: string, de: string, maxAmis: number) {
+    const ligne = this.amities.get(paire(moi, de));
+    if (moi === de || !ligne || ligne.etat !== 'demande' || ligne.demandeur !== de) {
+      return 'pasDeDemande' as const;
+    }
+    if (this.nombreAmis(moi) >= maxAmis || this.nombreAmis(de) >= maxAmis) {
+      return 'tropDAmis' as const;
+    }
+    ligne.etat = 'amis';
+    return 'amis' as const;
+  }
+  async refuserDemande(moi: string, autre: string) {
+    const cle = paire(moi, autre);
+    if (this.amities.get(cle)?.etat !== 'demande') return false;
+    return this.amities.delete(cle);
+  }
+  async retirerAmi(moi: string, autre: string) {
+    return this.amities.delete(paire(moi, autre));
+  }
+  async envoyerEmoji(de: string, pour: string, emoji: string, jour: string, max: number) {
+    if (!(await this.sontAmis(de, pour))) return 'pasAmis' as const;
+    if (!this.compterEnvoi(de, 'emoji', jour, max)) return 'tropDEmojis' as const;
+    this.emojis.push({
+      id: this.emojis.length + 1,
+      de,
+      pour,
+      emoji,
+      lu: false,
+      creeLe: this.horloge(),
+    });
+    return 'ok' as const;
+  }
+  async marquerEmojisLus(joueurId: string, ids: number[]) {
+    for (const e of this.emojis) if (e.pour === joueurId && ids.includes(e.id)) e.lu = true;
+  }
+  async nouvelles(joueurId: string, jour: string) {
+    const iso = (t: number) => new Date(t).toISOString();
+    return {
+      cadeaux: this.cadeaux
+        .filter((x) => x.pour === joueurId && x.ouvertLe === null)
+        .map((x) => ({
+          id: x.id,
+          dePseudo: this.pseudo(x.de),
+          contenu: structuredClone(x.contenu),
+          creeLe: iso(x.creeLe),
+        })),
+      emojis: this.emojis
+        .filter((x) => x.pour === joueurId && !x.lu)
+        .map((x) => ({
+          id: x.id,
+          dePseudo: this.pseudo(x.de) ?? '?',
+          emoji: x.emoji,
+          creeLe: iso(x.creeLe),
+        })),
+      demandes: [...this.amities.values()].filter(
+        (x) =>
+          x.etat === 'demande' &&
+          x.demandeur !== joueurId &&
+          (x.a === joueurId || x.b === joueurId),
+      ).length,
+      cadeauxDuJour: this.cadeaux.filter((x) => x.de === joueurId && x.jour === jour).length,
+    };
+  }
+  async lireCadeau(id: number, pour: string) {
+    const x = this.cadeaux.find((c) => c.id === id && c.pour === pour && c.ouvertLe === null);
+    return x
+      ? {
+          id: x.id,
+          dePseudo: this.pseudo(x.de),
+          contenu: structuredClone(x.contenu),
+          creeLe: new Date(x.creeLe).toISOString(),
+        }
+      : null;
+  }
+  async offrirCadeau(o: OffrirLigne) {
+    this.avantEcritureCadeau?.();
+    const f = this.fermes.get(o.donneur);
+    if (!f) return 'conflit' as const;
+    if (!(await this.sontAmis(o.donneur, o.pour))) return 'pasAmis' as const;
+    const duJour = this.cadeaux.filter((x) => x.de === o.donneur && x.jour === o.jour).length;
+    if (duJour >= o.maxParJour) return 'cadeauDejaFait' as const;
+    if (f.revision !== o.revisionAttendue) return 'conflit' as const;
+    f.donnees = structuredClone(o.donnees);
+    f.version = o.version;
+    f.revision += 1;
+    this.cadeaux.push({
+      id: this.cadeaux.length + 1,
+      de: o.donneur,
+      pour: o.pour,
+      contenu: structuredClone(o.contenu),
+      jour: o.jour,
+      ouvertLe: null,
+      creeLe: this.horloge(),
+    });
+    return { revision: f.revision };
+  }
+  async ouvrirCadeau(o: OuvrirLigne) {
+    this.avantEcritureCadeau?.();
+    const x = this.cadeaux.find((c) => c.id === o.cadeauId && c.pour === o.joueurId);
+    if (!x || x.ouvertLe !== null) return 'introuvable' as const;
+    const f = this.fermes.get(o.joueurId);
+    if (!f || f.revision !== o.revisionAttendue) return 'conflit' as const;
+    f.donnees = structuredClone(o.donnees);
+    f.version = o.version;
+    f.revision += 1;
+    x.ouvertLe = this.horloge();
+    return { revision: f.revision };
+  }
+  async classementDe(ids: string[]) {
+    if (this.classementEnPanne) throw new Error('base : classement (panne)');
+    return new Map(
+      ids.flatMap((id) => {
+        const l = this.classement.get(id);
+        return l ? [[id, { ...l }] as const] : [];
+      }),
+    );
+  }
+  async ecrireClassement(joueurId: string, ligne: ClassementLigne) {
+    if (this.classementEnPanne) throw new Error('base : classement (panne)');
+    this.classement.set(joueurId, { ...ligne });
   }
 }
 

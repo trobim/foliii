@@ -37,3 +37,11 @@ describe('Illustrations (style jouet des rendus, pas d’émojis système)', () 
       expect(aUneIllustration(emoji), emoji).toBe(true);
   });
 });
+
+describe('Dessins des copains (J5)', () => {
+  it('dessine les 6 émojis des copains, sans émoji système', async () => {
+    const { EMOJIS_AMIS } = await import('@foliii/content');
+    const { aUnDessinAmi } = await import('./Illustrations');
+    for (const e of EMOJIS_AMIS) expect(aUnDessinAmi(e), e).toBe(true);
+  });
+});

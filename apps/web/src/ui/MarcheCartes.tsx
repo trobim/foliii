@@ -1,4 +1,4 @@
-import { NOURRITURES, TEXTES_MARCHE, type Achat, type AchatId } from '@foliii/content';
+import { ACHATS, NOURRITURES, TEXTES_MARCHE, type Achat, type AchatId } from '@foliii/content';
 import type { EtatAchat, PrixConfier } from '@foliii/game-core';
 import { Dialogue } from './Dialogues';
 import { IconeFermer } from './Icones';
@@ -137,10 +137,12 @@ export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) 
  * ========================================================================== */
 
 /** Dessin de chaque achat sur sa carte. */
-const DESSIN_ACHAT: Record<AchatId, string> = {
+export const DESSIN_ACHAT: Record<AchatId, string> = {
   mangeoire: NOURRITURES.find((n) => n.id === 'foin')?.emoji ?? TI.emojis.satiete,
   abreuvoir: TI.emojis.eau,
   cabane: ICONES_MARCHE.cabane,
+  cabaneEtage: ICONES_MARCHE.cabaneEtage,
+  cabaneManoir: ICONES_MARCHE.manoir,
   cachettes: ICONES_MARCHE.cabane,
   enclos: ICONES_MARCHE.cabane,
 };
@@ -162,6 +164,13 @@ export function ligneEtatAchat(etat: EtatAchat): { texte: string; cadenas: boole
       return { texte: remplir(L.manque, { n: etat.manque }), cadenas: false };
     case 'niveau':
       return { texte: remplir(L.cadenasNiveau, { n: etat.niveau }), cadenas: true };
+    case 'requiert':
+      return {
+        texte: remplir(TEXTES_MARCHE.achats.requiert, {
+          nom: ACHATS.find((a) => a.id === etat.achat)?.nom ?? etat.achat,
+        }),
+        cadenas: true,
+      };
     case 'bientot':
       return { texte: L.bientot, cadenas: false };
     case 'achete':
@@ -185,7 +194,7 @@ export function CarteAchat({ achat, etat, onAcheter, onFermer }: AchatProps) {
     >
       <span className="carte-achat-dessin" aria-hidden="true">
         <Illustration emoji={DESSIN_ACHAT[achat.id]} classe="dialogue-illustration" />
-        {etat.etat === 'niveau' && (
+        {(etat.etat === 'niveau' || etat.etat === 'requiert') && (
           <Illustration emoji={ICONES_MARCHE.cadenas} classe="carte-achat-cadenas" />
         )}
       </span>

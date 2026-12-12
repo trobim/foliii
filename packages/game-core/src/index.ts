@@ -27,7 +27,32 @@ export {
   type VerdictServir,
   type VillageoisALaBarriere,
 } from './marche';
-export { achatsEtats, aAchete, capaciteCabane, etatAchat, type EtatAchat } from './achats';
+export {
+  achatsEtats,
+  aAchete,
+  capaciteCabane,
+  etatAchat,
+  niveauCabane,
+  prochaineCabane,
+  tailleGrille,
+  type EtatAchat,
+} from './achats';
 export { envieDe, enviesEnCours, nourritureEnvie } from './envies';
 export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
 export { niveauDe, type NiveauJoueur } from './niveaux';
+/* J5 : les copains (cadeaux entre fermes, classement entre amis). */
+export {
+  offrirCadeau,
+  peutOffrir,
+  recevoirCadeau,
+  retenirProgression,
+  scoreClassement,
+  type Cadeau,
+  type CochonCadeau,
+  type ContenuCadeau,
+  type ErreurOffrir,
+  type ErreurRecevoir,
+  type ProgressionRetenue,
+  type RaisonPasOffrir,
+  type ScoreClassement,
+} from './amis';

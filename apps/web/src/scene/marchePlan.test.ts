@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABREUVOIR,
-  ANNEXE,
   MANGEOIRE,
   MILIEU_PORTILLON,
   OBSTACLES,
@@ -21,7 +20,9 @@ import {
   trajetCochonConfie,
   trajetDepart,
   versLaDroite,
+  zoneEmplacement,
 } from './marchePlan';
+import { NIVEAUX_CABANE, empriseCabane, rectZoneCabane, type RectSol } from './cabaneScene';
 import { CLOTURE, ENCLOS, ILE, MARGE_ENCLOS, NID, TAILLE } from './plan';
 import { PORTE, distancePlan } from './portePlan';
 
@@ -152,12 +153,92 @@ describe('emplacements de la mangeoire et de l’abreuvoir', () => {
     }
     expect(Math.abs(MANGEOIRE.z - ABREUVOIR.z)).toBeGreaterThan(MANGEOIRE.dz + ABREUVOIR.dz);
   });
+});
 
-  it('l’annexe de la cabane agrandie ne touche pas le nid et reste dans la clôture', () => {
-    const px = Math.min(Math.max(NID.x, ANNEXE.x - ANNEXE.dx), ANNEXE.x + ANNEXE.dx);
-    const pz = Math.min(Math.max(NID.z, ANNEXE.z - ANNEXE.dz), ANNEXE.z + ANNEXE.dz);
-    expect(Math.hypot(px - NID.x, pz - NID.z)).toBeGreaterThan(NID.rayon);
-    expect(Math.abs(ANNEXE.z) + ANNEXE.dz).toBeLessThan(CLOTURE.bord);
+describe('la cabane, à tous ses niveaux, laisse libres les emplacements et le nid', () => {
+  /** Vrai si deux rectangles au sol (x de, x à, z de, z à) se coupent. */
+  const coupe = (a: RectSol, b: RectSol) =>
+    a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  /** Un emplacement élargi de sa zone d'appui (contour, panneau, marge). */
+  const elargi = (e: typeof MANGEOIRE | typeof ABREUVOIR): RectSol => {
+    const z = zoneEmplacement(e);
+    const r: RectSol = [
+      z.x - z.largeur / 2,
+      z.x + z.largeur / 2,
+      z.z - z.profondeur / 2,
+      z.z + z.profondeur / 2,
+    ];
+    // La zone couvre bien le contour et son panneau.
+    const [px, pz] = panneauDe(e);
+    expect(r[0]).toBeLessThanOrEqual(e.x - e.dx);
+    expect(r[1]).toBeGreaterThanOrEqual(Math.max(e.x + e.dx, px));
+    expect(r[2]).toBeLessThanOrEqual(Math.min(e.z - e.dz, pz));
+    expect(r[3]).toBeGreaterThanOrEqual(Math.max(e.z + e.dz, pz));
+    return r;
+  };
+  const sols = NIVEAUX_CABANE.flatMap((c, i) => [
+    { nom: `emprise du niveau ${i + 1}`, r: empriseCabane(c) },
+    { nom: `zone d'appui du niveau ${i + 1}`, r: rectZoneCabane(c) },
+  ]);
+
+  it('ni l’emprise ni la zone d’appui ne coupent la mangeoire ou l’abreuvoir', () => {
+    for (const [nomE, e] of [
+      ['mangeoire', MANGEOIRE],
+      ['abreuvoir', ABREUVOIR],
+    ] as const) {
+      const r = elargi(e);
+      for (const s of sols) expect(coupe(s.r, r), `${s.nom} / ${nomE}`).toBe(false);
+      expect(coupe(RECT_CABANE, r), `RECT_CABANE / ${nomE}`).toBe(false);
+    }
+  });
+
+  it('ni l’emprise ni la zone d’appui ne coupent le nid', () => {
+    for (const s of sols) {
+      const [x0, x1, z0, z1] = s.r;
+      const px = Math.min(Math.max(NID.x, x0), x1);
+      const pz = Math.min(Math.max(NID.z, z0), z1);
+      expect(Math.hypot(px - NID.x, pz - NID.z), s.nom).toBeGreaterThan(NID.rayon);
+    }
+  });
+
+  it('RECT_CABANE couvre toutes les emprises et zones d’appui', () => {
+    for (const { r } of sols) {
+      expect(RECT_CABANE[0]).toBeLessThanOrEqual(r[0]);
+      expect(RECT_CABANE[1]).toBeGreaterThanOrEqual(r[1]);
+      expect(RECT_CABANE[2]).toBeLessThanOrEqual(r[2]);
+      expect(RECT_CABANE[3]).toBeGreaterThanOrEqual(r[3]);
+    }
+  });
+
+  it('cabanes et emplacements restent hors du chemin du village et des portes magiques', () => {
+    const { devant, cote } = CHEMIN_VILLAGE;
+    const interdits: Array<{ nom: string; r: RectSol }> = [
+      { nom: 'chemin de devant', r: [devant.xMin, devant.xMax, devant.zMin, devant.zMax] },
+      { nom: 'chemin de côté', r: [cote.xMin, cote.xMax, cote.zMin, cote.zMax] },
+      ...[PORTE_ARRIVEE, PORTE_DEPART].map((p, i) => ({
+        nom: `porte ${i + 1}`,
+        r: [
+          p.x - PORTE.cases / 2,
+          p.x + PORTE.cases / 2,
+          p.z - PORTE.cases / 2,
+          p.z + PORTE.cases / 2,
+        ] as RectSol,
+      })),
+    ];
+    const occupes = [
+      ...sols,
+      { nom: 'RECT_CABANE', r: RECT_CABANE },
+      { nom: 'mangeoire', r: elargi(MANGEOIRE) },
+      { nom: 'abreuvoir', r: elargi(ABREUVOIR) },
+    ];
+    for (const o of occupes)
+      for (const i of interdits) expect(coupe(o.r, i.r), `${o.nom} / ${i.nom}`).toBe(false);
+    // Les emplacements restent dans la clôture (les villageois ne les frôlent jamais).
+    for (const e of [MANGEOIRE, ABREUVOIR]) {
+      const r = elargi(e);
+      expect(r[0]).toBeGreaterThan(-CLOTURE.bord);
+      expect(r[3]).toBeLessThan(CLOTURE.bord);
+    }
   });
 });
 

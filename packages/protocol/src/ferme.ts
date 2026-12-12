@@ -65,6 +65,8 @@ export const CochonSchema = z.object({
   nomDonne: z.boolean().optional(),
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde: z.boolean().optional(),
+  /** J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »). */
+  offertPar: z.string().min(1).max(16).optional(),
 });
 
 /** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */
@@ -227,7 +229,15 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** J3 : acheter une amélioration (id de ACHATS, vérifié par game-core). */
   z.object({
     type: z.literal('acheter'),
-    achat: z.enum(['mangeoire', 'abreuvoir', 'cabane', 'cachettes', 'enclos']),
+    achat: z.enum([
+      'mangeoire',
+      'abreuvoir',
+      'cabane',
+      'cachettes',
+      'enclos',
+      'cabaneEtage',
+      'cabaneManoir',
+    ]),
   }),
   /** J3 : garder (cœur cadenas) ou ne plus garder. */
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),

@@ -185,6 +185,8 @@ describe('ActionSchema', () => {
       { type: 'perou', cochonId: 'bebe-1' },
       { type: 'servirVillageois', villageoisId: 'mamie-rose', cochonId: 'bebe-1' },
       { type: 'acheter', achat: 'mangeoire' },
+      { type: 'acheter', achat: 'cabaneEtage' },
+      { type: 'acheter', achat: 'cabaneManoir' },
       { type: 'garder', cochonId: 'bebe-1', garde: true },
       { type: 'recompenseQuete' },
     ];

@@ -27,6 +27,8 @@ interface BoutonRondProps {
   /** Icône seule : pas de libellé écrit, `texte` devient le nom accessible. */
   sansTexte?: boolean;
   children?: ReactNode;
+  /** Après le libellé (lu après lui) : texte pour les lecteurs d'écran, pastille posée sur le disque. */
+  apres?: ReactNode;
 }
 
 /** Bouton rond avec un libellé dessous, posé autour d'un centre (menu en cercle, éventail). */
@@ -43,6 +45,7 @@ export function BoutonRond({
   dessus = false,
   sansTexte = false,
   children,
+  apres,
 }: BoutonRondProps) {
   return (
     <button
@@ -62,6 +65,7 @@ export function BoutonRond({
         {children}
       </span>
       {!sansTexte && <span className="rond-texte">{texte}</span>}
+      {apres}
     </button>
   );
 }

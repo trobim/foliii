@@ -1,3 +1,4 @@
 /** Messages entre le jeu et le serveur, décrits avec Zod. */
 export * from './ferme';
 export * from './compte';
+export * from './amis';
