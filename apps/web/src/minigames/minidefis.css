@@ -247,7 +247,8 @@
   transition: opacity 0.2s;
 }
 
-.md-voile[data-phase='fin'] .md-jeu {
+.md-voile[data-phase='reussi'] .md-jeu,
+.md-voile[data-phase='rate'] .md-jeu {
   opacity: 0.45;
 }
 

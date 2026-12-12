@@ -205,7 +205,7 @@ async function gagnerLeTriDejaLance(page: Page) {
     await expect(page.locator('.md-progression li.fait')).toHaveCount(i + 1);
     if (i < 11) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
   }
-  await expect(defi(page)).toHaveAttribute('data-phase', 'fin');
+  await expect(defi(page)).toHaveAttribute('data-phase', 'reussi');
   // Le message de fin reste un instant à l'écran, puis le nid est préparé.
   await page.clock.runFor(2000);
   await expect(defi(page)).toHaveCount(0);
@@ -225,7 +225,7 @@ async function trierAvecUneErreur(page: Page) {
     if (i < 11) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
   }
   // Raté : plus de sortie automatique, un seul gros « Rejouer » attend l'enfant.
-  await expect(defi(page)).toHaveAttribute('data-phase', 'fin');
+  await expect(defi(page)).toHaveAttribute('data-phase', 'rate');
   await expect(page.locator('.md-fin.rate')).toBeVisible();
   await page.clock.runFor(5000);
   await expect(defi(page)).toBeVisible();
@@ -646,7 +646,7 @@ test.describe('Le nid douillet à préparer', () => {
     const nid = (await lireSauvegarde(page)).nid;
     expect([...nid.parents].sort()).toEqual(['chocolat', 'pistache-v']);
     // Piquou annonce qui fait la sieste, sans mot interdit.
-    await expect(cactus(page)).toContainText(/font la sieste au nid 💤/);
+    await attendreAnnonce(page, /font la sieste au nid 💤/);
     await expect(page.locator('body')).not.toContainText(MOTS_INTERDITS);
     await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
   });
@@ -725,7 +725,7 @@ test.describe('Le nid douillet à préparer', () => {
     expect(await nomsDesCochons(page)).toHaveLength(8);
     await appuyer(nidClavier(page));
     await expect(cactus(page)).toContainText(/cabane est pleine/);
-    await expect(menuNid(page, 'Nid douillet préparé')).toBeVisible();
+    await expect(menuNid(page, 'Nid douillet doré')).toBeVisible();
     await passerLeTemps(page, 8 * 60);
     expect(await nomsDesCochons(page)).toHaveLength(8);
     expect((await lireSauvegarde(page)).nid.etat).toBe('prepare');
@@ -829,7 +829,7 @@ test.describe('Le nid douillet à préparer', () => {
     await bouton(page, 'Jouer').click();
     await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
     // Rien n'est touché : le temps finit la partie, jamais de blocage.
-    await expect(defi(page)).toHaveAttribute('data-phase', 'fin', { timeout: 90_000 });
+    await expect(defi(page)).toHaveAttribute('data-phase', 'rate', { timeout: 90_000 });
     // Rien n'a été trié : raté. Plus de sortie automatique, un gros « Rejouer » attend l'enfant.
     await expect(page.locator('.md-fin.rate')).toBeVisible();
     await expect(bouton(page, 'Rejouer')).toBeVisible();
