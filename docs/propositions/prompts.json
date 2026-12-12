@@ -208,6 +208,38 @@
         "B-rendu-3D.png"
       ],
       "texte": "Portrait smartphone game screen, same soft felt plush toy art style as the attached render (matte, very rounded, pastel warm colors, kawaii). A floating square grass island farm seen from a 3/4 top-down camera: a small wooden shed with a red roof at the back left, a fenced lawn made of 8 by 8 rounded grass tiles, a big wooden feeding trough, a tall water station, a small hay pile, a round cushion nest, and several chubby round guinea pigs. The player is dragging the water station with one finger: it is lifted slightly above the ground with a soft shadow under it, the free grass tiles glow soft mint green, the tile under the finger is highlighted brighter, tiles under the shed are soft red. Minimal UI: nothing in the corners, one short message bubble at the top in French: 'Pose-le où tu veux !'. No other text."
+    },
+    {
+      "id": "PORTE-A-bois-ronde",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same art style as the attached object: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii. The object is a modular game brick: it stands on a perfectly flat SQUARE base plate one tile wide, nothing sticks out of the square footprint, no ground around it. It is free-standing: you can walk through it from the front and from the back, there is no wall around it. It is about two and a half times taller than it is wide. The object: a magical free-standing door frame made of soft rounded mint-green and cream wood, round arched top, the rounded door leaf is swung half open toward the viewer, and inside the frame there is a glowing swirl of pastel pink, lilac and light blue magic light instead of the other side. A small round lantern with a star hangs on top, tiny felt flowers grow at the foot of the frame. Friendly, inviting, clearly magical."
+    },
+    {
+      "id": "PORTE-B-arche-fleurie",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same art style as the attached object: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii. The object is a modular game brick: it stands on a perfectly flat SQUARE base plate one tile wide, nothing sticks out of the square footprint, no ground around it. It is free-standing: you can walk through it from the front and from the back, there is no wall around it. It is about two and a half times taller than it is wide. The object: a free-standing round magic arch (no door leaf) made of chunky rounded felt blocks in warm cream and peach, wrapped in soft green vines with pastel pink and yellow felt flowers, the inside of the arch is filled with a gently glowing, swirling soft lilac and sky-blue magic portal surface with a few sparkles. Cozy garden feeling."
+    },
+    {
+      "id": "PORTE-C-etoiles-mondes",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same art style as the attached object: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii. The object is a modular game brick: it stands on a perfectly flat SQUARE base plate one tile wide, nothing sticks out of the square footprint, no ground around it. It is free-standing: you can walk through it from the front and from the back, there is no wall around it. It is about two and a half times taller than it is wide. The object: a free-standing magic travel door: a round-topped door frame in pale sky blue with a fluffy white cloud trim along the arch, a crescent moon and little stars on top, and four small round colored gems set in the arch (icy white-blue, warm orange-red, deep violet, leaf green) that hint at four different worlds. The door leaf is wide open toward the viewer and the doorway glows with a soft swirling pastel starry light."
+    },
+    {
+      "id": "PORTE-scene-telephone",
+      "ratio": "9:16",
+      "references": [
+        "scene-j3-telephone.png"
+      ],
+      "texte": "Portrait smartphone game screen, EXACT same camera, layout, farm and soft fluffy felt plush toy art style as the attached screenshot (matte, very rounded, pastel colors). Change only one thing: on the light path in front of the farm fence, at the LEFT end of the path, stands a free-standing magical door frame (round arched top, mint-green and cream felt wood, door leaf half open, the doorway filled with glowing swirling pastel pink and lilac magic light). It is just a door standing alone on the path, nothing behind it. A friendly villager (round chubby felt figure, grandmother with a straw hat) is stepping OUT of the glowing doorway onto the path, half of her body still inside the light, with a few soft sparkles around her. Keep all the other elements and the UI of the screenshot. No new text."
     }
   ]
 }
