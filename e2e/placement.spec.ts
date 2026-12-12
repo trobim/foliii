@@ -138,7 +138,7 @@ async function surEcran(page: Page, cible: Cible) {
       const camera = scene.__r3f?.root?.getState?.().camera;
       if (!camera || !canvas) continue;
       camera.updateMatrixWorld();
-      let monde: V3 | null = null;
+      let monde: V3;
       if ('nom' in c) {
         let trouve: O3 | null = null as O3 | null;
         scene.traverse((o) => {
@@ -147,7 +147,6 @@ async function surEcran(page: Page, cible: Cible) {
         if (!trouve) continue;
         const racine: O3 = trouve;
         racine.updateWorldMatrix(true, true);
-        monde = racine.getWorldPosition(racine.position.clone()).set(0, 0, 0);
         const p = racine.getWorldPosition(racine.position.clone());
         monde = p.set(p.x, c.hauteur, p.z);
       } else {
