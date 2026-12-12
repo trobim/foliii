@@ -111,10 +111,10 @@ export function unitesParPixel(
   return Math.max(UNITE_PIXEL_MIN, brut);
 }
 
-/** Hauteur du centre de la barre au-dessus du haut de la tête, en pixels. */
-export const PX_CENTRE_BARRE = PX.ecart + PX.coeur / 2;
 /** Hauteur du haut de la barre au-dessus du haut de la tête, en pixels. */
 export const PX_HAUT_BARRE = PX.ecart + PX.coeur;
+/** Haut de la barre fine au-dessus de la tête, en pixels (la bulle d'envie se pose dessus). */
+export const PX_HAUT_BARRE_FINE = PX_FIN.ecart + PX_FIN.coeur;
 
 /** Couleur de la barre selon la santé (ou la propreté) : seuils de `SOINS.humeur`. */
 export function couleurSante(sante: number, palette: Palette): string {
