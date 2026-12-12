@@ -3,8 +3,8 @@ import type { Evenement, Resultat } from '@foliii/game-core';
 import type { Action } from '@foliii/game-core';
 
 /**
- * J2+ : les premiers sons du jeu, joués avec Howler.js (fichiers MP3 de `public/sons/`, fabriqués
- * par `tools/sons/generer.mjs`). Howler est chargé à la demande, au premier son : il ne pèse rien
+ * Les sons du jeu, joués avec Howler.js (fichiers MP3 de `public/sons/` : vrais enregistrements
+ * libres, voir `tools/sons/SOURCES.md`, et quelques petits sons de `tools/sons/generer.mjs`). Howler est chargé à la demande, au premier son : il ne pèse rien
  * au démarrage et n'est jamais chargé si le joueur a coupé les sons. Aucune erreur de son
  * (navigateur muet, fichier absent) ne gêne le jeu.
  */
@@ -46,15 +46,15 @@ export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = 
   bravo: { fichier: '/sons/bravo.mp3', volume: 0.5 },
 };
 
-/** Les ambiances au choix, en boucle douce derrière le jeu. */
-export type Ambiance = 'prairie' | 'brise' | 'boite';
+/** Les ambiances au choix (vrais oiseaux des prés, très bas), en boucle douce derrière le jeu. */
+export type Ambiance = 'alouette' | 'pipit' | 'sturnelle';
 export const AMBIANCES: Readonly<Record<Ambiance, { fichier: string; volume: number }>> = {
-  prairie: { fichier: '/sons/ambiance-prairie.mp3', volume: 0.35 },
-  brise: { fichier: '/sons/ambiance-brise.mp3', volume: 0.35 },
-  boite: { fichier: '/sons/ambiance-boite.mp3', volume: 0.3 },
+  alouette: { fichier: '/sons/ambiance-alouette.mp3', volume: 0.35 },
+  pipit: { fichier: '/sons/ambiance-pipit.mp3', volume: 0.35 },
+  sturnelle: { fichier: '/sons/ambiance-sturnelle.mp3', volume: 0.35 },
 };
 /** L'ambiance jouée dans le jeu quand les sons sont activés. */
-export const AMBIANCE_DU_JEU: Ambiance = 'prairie';
+export const AMBIANCE_DU_JEU: Ambiance = 'pipit';
 
 /**
  * Le son d'une action réussie du joueur (aucun pour les autres). Une friandise rare ou une envie

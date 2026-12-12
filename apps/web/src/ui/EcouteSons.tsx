@@ -16,9 +16,9 @@ const NOMS: Record<Son, string> = {
 };
 
 const NOMS_AMBIANCES: Record<Ambiance, string> = {
-  prairie: 'Prairie (vent et oiseaux)',
-  brise: 'Brise (vent seul)',
-  boite: 'Boîte à musique',
+  alouette: 'Alouette des champs',
+  pipit: 'Pipit des prés',
+  sturnelle: 'Sturnelle des prés',
 };
 
 /**
