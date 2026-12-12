@@ -180,7 +180,7 @@ body,
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'haut-gauche haut-centre haut-droite'
+    'haut-gauche .          haut-droite'
     'messages    messages   messages'
     'quetes      .          jetons'
     'bas-gauche  .          bas-droite';
@@ -249,24 +249,51 @@ body,
 }
 
 /*
- * Fiche d'un cochon d'Inde ouverte : elle occupe tout l'écran sous la ligne des coins. Les
- * messages montent alors sur cette ligne, entre Piquou et Réglages, en version courte (deux
- * lignes au plus), pour rester lisibles sans toucher la fiche. Un seul message à la fois : la
- * réaction au geste passe avant la bulle de Piquou.
+ * Mode concentration (idée de Fabio, 12 décembre 2026) : dès qu'un menu est ouvert (fiche d'un
+ * cochon d'Inde, nid, Réglages, « + », aide de Piquou), tout le reste de l'interface s'efface en
+ * douceur (ne se touche plus, ne se lit plus) et revient en ressort à la fermeture. Seul reste le
+ * coin qui porte le menu (`.zone-active`). Pour la fiche et le nid, les messages restent, sur
+ * toute la ligne du haut ; pour les autres menus, ils s'effacent aussi.
  */
-.fiche-ouverte .zone-messages {
-  grid-area: haut-centre;
+.zone-coin,
+.zone-messages {
+  transition:
+    opacity var(--duree-ressort) var(--ressort),
+    transform var(--duree-ressort) var(--ressort),
+    visibility 0s;
+}
+
+.concentration .zone-coin:not(.zone-active),
+.concentration:not(.concentration-scene) .zone-messages {
+  opacity: 0;
+  transform: scale(0.85);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.17s ease-in,
+    transform 0.17s ease-in,
+    visibility 0s linear 0.17s;
+}
+
+/*
+ * La fiche occupe tout l'écran sous la ligne des coins : les messages prennent toute cette
+ * ligne, en version courte (deux lignes au plus), sans toucher la fiche. Un seul message à la
+ * fois : la réaction au geste passe avant la bulle de Piquou.
+ */
+.concentration-scene .zone-messages {
+  grid-row: 1;
+  grid-column: 1 / -1;
   align-items: stretch;
   justify-content: flex-start;
   align-self: start;
 }
 
-.fiche-ouverte .zone-messages:has(.reaction.visible) > .bulle {
+.concentration-scene .zone-messages:has(.reaction.visible) > .bulle {
   display: none;
 }
 
-.fiche-ouverte .zone-messages > .bulle:not(.masque),
-.fiche-ouverte .zone-messages > .reaction {
+.concentration-scene .zone-messages > .bulle:not(.masque),
+.concentration-scene .zone-messages > .reaction {
   width: auto;
   max-width: none;
   margin-top: 0;
@@ -274,13 +301,13 @@ body,
   border-radius: var(--rayon-3);
 }
 
-.fiche-ouverte .zone-messages > .bulle::before,
-.fiche-ouverte .zone-messages .bulle-nom {
+.concentration-scene .zone-messages > .bulle::before,
+.concentration-scene .zone-messages .bulle-nom {
   display: none;
 }
 
-.fiche-ouverte .zone-messages .bulle-texte,
-.fiche-ouverte .zone-messages > .reaction {
+.concentration-scene .zone-messages .bulle-texte,
+.concentration-scene .zone-messages > .reaction {
   display: -webkit-box;
   overflow: hidden;
   font-size: var(--texte-petit);
@@ -291,7 +318,7 @@ body,
 }
 
 /* Vide : rien à l'œil, mais toujours dans la page (statut lu par les lecteurs d'écran). */
-.fiche-ouverte .zone-messages > .reaction:empty {
+.concentration-scene .zone-messages > .reaction:empty {
   padding: 0;
   border-width: 0;
 }
