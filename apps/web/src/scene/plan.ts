@@ -6,6 +6,25 @@
 
 export const TAILLE = 8;
 
+/**
+ * Bande du village (décision de Fabio, 12 décembre 2026) : l'île est agrandie de deux rangées de
+ * cases le long de ses deux côtés de devant (z de 4 à 6 et x de 4 à 6), hors de la clôture. Le
+ * chemin des villageois y va du coin gauche au coin droit, avec une porte magique à chaque bout.
+ * La grille de la ferme (8 × 8, x et z de -4 à 4) ne change pas.
+ */
+export const BANDE_VILLAGE = 2;
+
+/** L'île entière (ferme + bande du village) : un carré de 10 × 10 cases. */
+export const ILE = {
+  xMin: -TAILLE / 2,
+  xMax: TAILLE / 2 + BANDE_VILLAGE,
+  zMin: -TAILLE / 2,
+  zMax: TAILLE / 2 + BANDE_VILLAGE,
+  cote: TAILLE + BANDE_VILLAGE,
+  /** Centre de l'île (x = z). */
+  centre: BANDE_VILLAGE / 2,
+} as const;
+
 /** Tuiles de chemin (indices de colonne i et de rangée j, de 0 à 7 ; x = i - 3.5). */
 export const CHEMIN: ReadonlyArray<readonly [number, number]> = [
   [1, 2],
