@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PLACEMENT, TEXTES_PLACEMENT, type Rotation } from '@foliii/content';
-import { creerFerme, verifierPose, type Pose } from '@foliii/game-core';
+import { creerFerme, tailleGrille, verifierPose, type Ferme, type Pose } from '@foliii/game-core';
 import {
   ancrage,
+  caseDansFerme,
   caseVoisine,
   centreEmprise,
   coinDepuisCentre,
@@ -190,5 +191,51 @@ describe('textes et clavier', () => {
     expect(caseVoisine({ i: 3, j: 3 }, 'ArrowUp')).toEqual({ i: 3, j: 2 });
     expect(caseVoisine({ i: 3, j: 3 }, 'ArrowDown')).toEqual({ i: 3, j: 4 });
     expect(caseVoisine({ i: 3, j: 3 }, 'a')).toBeNull();
+  });
+});
+
+describe('ferme agrandie : on pose sur tout l’anneau (repère des poses, indices négatifs)', () => {
+  const ferme12: Ferme = { ...creerFerme(T0), achats: ['cabane', 'cabaneEtage'] };
+  const ferme8 = creerFerme(T0);
+  /** Centre (x, z) de la case (i, j), à toutes les tailles. */
+  const centre = (i: number, j: number) => ({ x: i - 3.5, z: j - 3.5 });
+
+  it('ferme 12 : la gamelle glissée au doigt vers (7, −2) vise cette case, et elle est acceptée', () => {
+    expect(tailleGrille(ferme12)).toBe(12);
+    const { x, z } = centre(7, -2);
+    const coin = coinVise('gamelle', 0, { dx: 0, dz: 0 }, { x, z }, 12);
+    expect(coin).toEqual({ i: 7, j: -2 });
+    expect(verifierPose(ferme12, 'gamelle', coin!, 0).ok).toBe(true);
+  });
+
+  it('ferme 12 : au clavier, la flèche du haut mène la gamelle jusqu’en (7, −2)', () => {
+    let c = { i: 7, j: 0 };
+    for (let n = 0; n < 2; n++) {
+      const v = caseVoisine(c, 'ArrowUp')!;
+      expect(caseDansFerme(v, tailleGrille(ferme12))).toBe(true);
+      c = v;
+    }
+    expect(c).toEqual({ i: 7, j: -2 });
+    expect(verifierPose(ferme12, 'gamelle', c, 0).ok).toBe(true);
+    // Au bord de la ferme 12 (−2) : la flèche ne sort pas.
+    expect(caseDansFerme(caseVoisine(c, 'ArrowUp')!, 12)).toBe(false);
+  });
+
+  it('ferme 12 : les bords suivent ±6 et une mangeoire reste dans la ferme', () => {
+    expect(coinDepuisCentre('foin', 0, -5.9, 5.9, 12)).toEqual({ i: -2, j: 9 });
+    expect(coinDepuisCentre('foin', 0, 6.1, 0, 12)).toBeNull();
+    expect(coinDepuisCentre('mangeoire', 0, 5.9, 0.5, 12)).toEqual({ i: 8, j: 4 });
+    expect(coinDepuisCentre('mangeoire', 1, 0.5, -5.9, 12)).toEqual({ i: 4, j: -2 });
+  });
+
+  it('ferme 8 : (8, 2) et (7, −2) restent refusés, au doigt comme au clavier', () => {
+    expect(tailleGrille(ferme8)).toBe(8);
+    const a = centre(8, 2);
+    expect(coinDepuisCentre('gamelle', 0, a.x, a.z, 8)).toBeNull();
+    const b = centre(7, -2);
+    expect(coinDepuisCentre('gamelle', 0, b.x, b.z, 8)).toBeNull();
+    expect(caseDansFerme({ i: 8, j: 2 }, 8)).toBe(false);
+    expect(caseDansFerme({ i: 7, j: -1 }, 8)).toBe(false);
+    expect(verifierPose(ferme8, 'gamelle', { i: 8, j: 2 }, 0).ok).toBe(false);
   });
 });

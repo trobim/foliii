@@ -10,7 +10,6 @@ import {
 import { Canvas } from '@react-three/fiber';
 import {
   ACHATS,
-  GRILLE,
   SOINS,
   TEXTES,
   TEXTES_AMIS,
@@ -56,6 +55,7 @@ import {
   casesPossibles,
   objetsPresents,
   verifierPose,
+  tailleGrille,
   type CaseFerme,
   type Pose,
   evenementsEntre,
@@ -123,6 +123,7 @@ import {
   caseVoisine,
   centreEmprise,
   CLE_ASTUCE_PLACEMENT,
+  caseDansFerme,
   coinVise,
   memeCase,
   rotationSuivante,
@@ -937,7 +938,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const viser = (sol: PointSol | null) => {
     const d = refDeplacement.current;
     if (!d?.glisse) return;
-    const coin = coinVise(d.objet, d.rotation, d.ancre, sol);
+    const coin = coinVise(d.objet, d.rotation, d.ancre, sol, tailleGrille(ferme));
     if (!memeCase(coin, d.coin)) setDeplacement({ ...d, coin });
   };
 
@@ -1044,13 +1045,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const ici = ferme.disposition[objet];
     const voisine = caseVoisine(deplacement.coin ?? ici, touche);
     if (!voisine) return false;
-    if (
-      voisine.i < 0 ||
-      voisine.j < 0 ||
-      voisine.i >= GRILLE.colonnes ||
-      voisine.j >= GRILLE.rangees
-    )
-      return true;
+    // Au bord de la ferme (agrandie ou non) : la flèche ne fait rien de plus.
+    if (!caseDansFerme(voisine, tailleGrille(ferme))) return true;
     if (verifierPose(ferme, objet, voisine, rotation).ok) poserObjet(objet, voisine, rotation);
     setDeplacement({ ...deplacement, coin: voisine });
     return true;
@@ -1326,6 +1322,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           actif={gesteActif && !enVisite}
           presents={presents}
           disposition={ferme.disposition}
+          taille={tailleGrille(ferme)}
           choisi={deplacement?.ajuste ? deplacement.objet : null}
           onSoulever={soulever}
           onViser={viser}
