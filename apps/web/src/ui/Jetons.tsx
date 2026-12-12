@@ -3,6 +3,7 @@ import { satisfaction, type Ferme } from '@foliii/game-core';
 import { ACHATS_EMPLACEMENT, type AchatEmplacement } from '../scene/marcheScene';
 import { Etoile } from './BoutonAction';
 import { Illustration } from './Illustrations';
+import { nomAgrandir, type EvolutionCabane } from './MenuCabane';
 import { Jauge, MiniJauge } from './Jauge';
 import { remplir, TI } from './textes';
 
@@ -55,8 +56,10 @@ interface CabaneProps {
   proprete: number;
   nettoyerConseille: boolean;
   onNettoyer: () => void;
-  /** J3 : « Agrandir » (carte d'achat de la cabane) ; absent une fois la cabane agrandie. */
-  onAgrandir?: (() => void) | undefined;
+  /** Prochaine évolution de la cabane : bouton « Agrandir » ; null une fois le manoir construit. */
+  agrandir: EvolutionCabane | null;
+  /** Ouvre la carte d'achat de cette évolution. */
+  onAgrandir: () => void;
 }
 
 /**
@@ -68,6 +71,7 @@ export function CabaneClavier({
   proprete,
   nettoyerConseille,
   onNettoyer,
+  agrandir,
   onAgrandir,
 }: CabaneProps) {
   return (
@@ -93,8 +97,13 @@ export function CabaneClavier({
         <Illustration emoji={TI.emojis.nettoyer} classe="action-emoji" />
         {TI.nettoyer}
       </button>
-      {onAgrandir && (
-        <button type="button" className="bouton bouton-agrandir" onClick={onAgrandir}>
+      {agrandir && (
+        <button
+          type="button"
+          className="bouton bouton-agrandir"
+          aria-label={nomAgrandir(agrandir.achat)}
+          onClick={onAgrandir}
+        >
           {TEXTES_MARCHE.libelles.agrandir}
         </button>
       )}

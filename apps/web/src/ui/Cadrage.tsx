@@ -21,8 +21,11 @@ export function decalagePortrait(largeur: number, hauteur: number): number {
  */
 const AGRANDI_PORTRAIT = 1.12;
 
-/** En paysage aussi, la ferme est vue de plus près (le bas de l'île sort un peu de l'écran). */
-const AGRANDI_PAYSAGE = 1.05;
+/**
+ * En paysage (tablette, ordinateur), la ferme commence un peu en retrait : toute l'île de 10 cases et
+ * ses deux arches tiennent avec de la marge (Fabio, 12 décembre 2026 : 1,05 était bien trop près).
+ */
+const AGRANDI_PAYSAGE = 0.8;
 
 /**
  * Hauteur de la caméra de départ en portrait (x = z = 10) : vue un peu plus plongeante (50° depuis la

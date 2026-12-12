@@ -4,8 +4,8 @@ import { CACTUS, ENCLOS } from './plan';
 
 describe('détails d’ambiance', () => {
   it('pose assez de détails pour habiller la ferme, sans en mettre partout', () => {
-    // J3 : le chemin du portillon, la mangeoire et l'abreuvoir prennent une partie des coins libres.
-    // J5 : la boîte aux lettres aussi (22 → 20 touffes).
+    // J3 : le chemin du portillon, la mangeoire et l'abreuvoir prennent une partie des coins libres
+    // (l'abreuvoir, posé devant le cactus pour ne plus être sous les grandes cabanes, en prend un). J5 : la boîte aux lettres aussi.
     expect(HERBES_HAUTES.length).toBeGreaterThanOrEqual(18);
     expect(HERBES_HAUTES.length).toBeLessThan(120);
     expect(CAILLOUX.length).toBeGreaterThanOrEqual(3);

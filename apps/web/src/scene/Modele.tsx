@@ -29,6 +29,10 @@ export const MODELES = {
   cochon: '/modeles/popcorn.glb',
   piquou: '/modeles/piquou.glb',
   cabane: '/modeles/cabane.glb',
+  // La cabane qui grandit (niveaux 2 à 4, section 9.1) : chargées seulement au besoin.
+  cabane2: '/modeles/cabane-2.glb',
+  cabane3: '/modeles/cabane-3.glb',
+  cabane4: '/modeles/cabane-4.glb',
   cloture: '/modeles/cloture.glb',
   foin: '/modeles/foin.glb',
   gamelle: '/modeles/gamelle.glb',
@@ -48,6 +52,9 @@ const OMBRES: Partial<Record<NomModele, string>> = {
   cochon: '/modeles/popcorn-ombre.glb',
   piquou: '/modeles/piquou-ombre.glb',
   cabane: '/modeles/cabane-ombre.glb',
+  cabane2: '/modeles/cabane-2-ombre.glb',
+  cabane3: '/modeles/cabane-3-ombre.glb',
+  cabane4: '/modeles/cabane-4-ombre.glb',
   cloture: '/modeles/cloture-ombre.glb',
   porte: '/modeles/porte-arche-ombre.glb',
 };
@@ -85,10 +92,26 @@ function ajouterSilhouette(objet: Object3D, ombre: Object3D) {
   }
 }
 
-// Jeu léger : tous les modèles et leurs silhouettes se téléchargent dès le chargement du code,
+/**
+ * Modèles chargés seulement quand on en a besoin (les grandes cabanes : celle du niveau atteint
+ * et la suivante, voir `prechargerModele`), pas au démarrage.
+ */
+const A_LA_DEMANDE: ReadonlySet<NomModele> = new Set(['cabane2', 'cabane3', 'cabane4']);
+
+// Jeu léger : les autres modèles et leurs silhouettes se téléchargent dès le chargement du code,
 // en même temps (et pas l'un après l'autre au fil de l'affichage de la scène).
-for (const url of [...Object.values(MODELES), ...Object.values(OMBRES)]) {
-  useGLTF.preload(url, false, true);
+for (const nom of Object.keys(MODELES) as NomModele[]) {
+  if (A_LA_DEMANDE.has(nom)) continue;
+  useGLTF.preload(MODELES[nom], false, true);
+  const ombre = OMBRES[nom];
+  if (ombre) useGLTF.preload(ombre, false, true);
+}
+
+/** Télécharge un modèle (et sa silhouette) en avance, sans l'afficher. */
+export function prechargerModele(nom: NomModele): void {
+  useGLTF.preload(MODELES[nom], false, true);
+  const ombre = OMBRES[nom];
+  if (ombre) useGLTF.preload(ombre, false, true);
 }
 
 /** Fichier chargé pour la silhouette (le modèle lui-même s'il n'en a pas : rien de plus à charger). */

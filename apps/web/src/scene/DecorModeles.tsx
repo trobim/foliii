@@ -1,28 +1,103 @@
-import { useMemo, useRef, type JSX } from 'react';
+import { useEffect, useMemo, useRef, type JSX } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { Cactus } from './Cactus';
 import { Cabane, Cloture, CoinRepas } from './Decor';
-import { Modele, ModeleInstancie, type Placement } from './Modele';
+import { Modele, ModeleInstancie, prechargerModele, type Placement } from './Modele';
+import { MODELES_CABANE, NIVEAUX_CABANE, cabaneDeNiveau } from './cabaneScene';
 import { OmbreDouce } from './partage';
 import type { Palette } from './palettes';
 import { BIBERON, CABANE, CLOTURE, FOIN, GAMELLE } from './plan';
 
-/** Hauteur de la cabane Meshy (la barre de propreté flotte au-dessus, à HAUT_CABANE). */
-const HAUT_MODELE_CABANE = 2.05;
+/** Durée (s) du petit « pop » de feutre quand la cabane change de niveau. */
+const DUREE_POP = 0.7;
 
-/** Cabane Meshy : porte tournée vers l'enclos, fenêtre vers la caméra. */
-export function CabaneModele({ palette }: { palette: Palette }): JSX.Element {
+/**
+ * Rebond d'apparition : 0 → 1 avec un dépassement doux (la cabane gonfle un peu, puis se pose).
+ * `t` de 0 à 1 ; renvoie l'échelle (1 à la fin).
+ */
+export function rebondPop(t: number): number {
+  if (t <= 0) return 0.6;
+  if (t >= 1) return 1;
+  // Ressort amorti : part de 0,6, dépasse vers 1,12, revient à 1.
+  return 1 - 0.4 * Math.exp(-5 * t) * Math.cos(9 * t);
+}
+
+/**
+ * Cabane Meshy du niveau `niveau` (1 à 4, section 9.1) : porte devant à gauche, ancrée au
+ * centre de son emprise. Au changement de niveau, la nouvelle cabane apparaît avec un pop de
+ * feutre (pas en mouvement réduit). Seuls le modèle du niveau et le suivant sont chargés.
+ */
+export function CabaneModele({
+  palette,
+  niveau = 1,
+  immobile = false,
+}: {
+  palette: Palette;
+  niveau?: number;
+  immobile?: boolean;
+}): JSX.Element {
+  const c = cabaneDeNiveau(niveau);
+  const suivant = MODELES_CABANE[MODELES_CABANE.indexOf(c.modele) + 1];
+  useEffect(() => {
+    if (suivant) prechargerModele(suivant);
+  }, [suivant]);
+  // Pop seulement quand le niveau change pendant la partie (pas au premier affichage).
+  const premier = useRef(c.modele);
+  const pop = useRef<Group>(null);
+  const debut = useRef<number | null>(null);
+  useFrame(({ clock }) => {
+    const g = pop.current;
+    if (!g) return;
+    if (premier.current === c.modele || immobile) {
+      g.scale.setScalar(1);
+      premier.current = c.modele;
+      debut.current = null;
+      return;
+    }
+    debut.current ??= clock.elapsedTime;
+    const t = (clock.elapsedTime - debut.current) / DUREE_POP;
+    const e = rebondPop(t);
+    // Le feutre s'écrase un peu en largeur quand il monte (squash and stretch doux).
+    g.scale.set(e + (1 - e) * 0.5, e, e + (1 - e) * 0.5);
+    if (t >= 1) premier.current = c.modele;
+  });
+  const ombre = palette.lumiere.ombre;
   return (
     <Modele
-      nom="cabane"
-      taille={HAUT_MODELE_CABANE}
-      axe="y"
-      secours={<Cabane palette={palette} />}
+      key={c.modele}
+      nom={c.modele}
+      taille={c.taille}
+      axe={c.axe}
+      secours={
+        c.modele === 'cabane' ? (
+          <Cabane palette={palette} />
+        ) : (
+          // Pendant le chargement d'une grande cabane : la petite, à sa place habituelle.
+          <Modele
+            nom="cabane"
+            taille={NIVEAUX_CABANE[0]!.taille}
+            axe="y"
+            secours={<Cabane palette={palette} />}
+            enveloppe={(m) => (
+              <group position={[CABANE.x, 0, CABANE.z]}>
+                <group rotation={[0, NIVEAUX_CABANE[0]!.rotation, 0]}>{m}</group>
+              </group>
+            )}
+          />
+        )
+      }
       enveloppe={(m) => (
-        <group position={[CABANE.x, 0, CABANE.z]}>
-          <OmbreDouce c={palette.lumiere.ombre} p={[0.1, 0, 0.15]} s={[3.1, 2.7]} opacite={0.45} />
-          <group rotation={[0, Math.PI / 2, 0]}>{m}</group>
+        <group position={[c.x, 0, c.z]} name={`cabane-niveau-${niveau}`}>
+          <OmbreDouce
+            c={ombre}
+            p={[0.1, 0, 0.15]}
+            s={[c.largeur * 1.3, c.profondeur * 1.3]}
+            opacite={0.45}
+          />
+          <group ref={pop}>
+            <group rotation={[0, c.rotation, 0]}>{m}</group>
+          </group>
         </group>
       )}
     />

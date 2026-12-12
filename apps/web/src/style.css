@@ -2257,6 +2257,8 @@ body,
   align-items: center;
   gap: var(--espace-3);
   min-width: 0;
+  /* Sur grand écran (PC), la ligne ne s'étire pas sur toute la largeur (Fabio) : 420 px au plus. */
+  max-width: 420px;
   height: 32px;
   padding: 0 var(--espace-3) 0 6px;
   background: rgba(255, 250, 240, 0.8);
@@ -2720,6 +2722,35 @@ body,
 .rond-cadenas .illustration {
   width: 30px;
   height: 30px;
+}
+
+/* Prix de la prochaine évolution de la cabane : pastille crème posée sur le haut du disque
+   (après le libellé dans le bouton, pour être lue après « Agrandir »). */
+.rond-prix {
+  position: absolute;
+  top: -14px;
+  z-index: 1;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px 0 4px;
+  font-size: 0.9375rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--couleur-encre);
+  white-space: nowrap;
+  background: var(--couleur-creme);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.18);
+  transform: translateX(-50%);
+}
+
+.rond-prix .illustration {
+  width: 20px;
+  height: 20px;
 }
 
 /* ---------- Écrans larges (tablette, PC) ---------- */

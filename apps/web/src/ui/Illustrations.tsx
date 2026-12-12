@@ -211,6 +211,65 @@ function Cabane() {
   );
 }
 
+/** Cabane à étage (achat `cabaneEtage`) : la cabane, un étage en planches, balcon et hamac jaune. */
+function CabaneEtage() {
+  return (
+    <>
+      <rect x="9" y="27" width="30" height="14" rx="3" fill="#d19c60" {...T} />
+      <rect x="20" y="31" width="8" height="10" rx="2" fill="#a8743f" {...T} strokeWidth={1.4} />
+      <rect x="12" y="16" width="24" height="12" rx="3" fill="#e0b07a" {...T} />
+      <circle cx="24" cy="21.5" r="3" fill="#7fb6f5" {...T} strokeWidth={1.4} />
+      <path d="M6 28.5h36" stroke="#6b4a2f" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M8 28.5v-3M14 28.5v-3M34 28.5v-3M40 28.5v-3"
+        stroke="#a8743f"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path d="M31 25q3 3 6 0" fill="none" stroke="#f6c445" strokeWidth="2.4" />
+      <path
+        d="M7 17L24 5l17 12a2.4 2.4 0 0 1-2.8 3.9L24 11 9.8 20.9A2.4 2.4 0 0 1 7 17z"
+        fill="#d35b45"
+        {...T}
+      />
+      <path d="M14 15l8-6" stroke="#f29a86" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Manoir des cochons d'Inde (achat `cabaneManoir`) : deux tourelles à toit pointu rouge. */
+function Manoir() {
+  return (
+    <>
+      <rect x="5" y="20" width="10" height="21" rx="3" fill="#e0b07a" {...T} />
+      <rect x="33" y="20" width="10" height="21" rx="3" fill="#e0b07a" {...T} />
+      <rect x="13" y="18" width="22" height="23" rx="3" fill="#d19c60" {...T} />
+      <rect x="20" y="30" width="8" height="11" rx="2" fill="#a8743f" {...T} strokeWidth={1.4} />
+      <circle cx="24" cy="24" r="2.8" fill="#7fb6f5" {...T} strokeWidth={1.4} />
+      <path
+        d="M11 20q-4.5 0-6.5-1L10 6l5.5 13q-2 1-4.5 1zM37 20q-4.5 0-6.5-1L36 6l5.5 13q-2 1-4.5 1z"
+        fill="#d35b45"
+        {...T}
+      />
+      <path
+        d="M12 19.5L24 10l12 9.5a2 2 0 0 1-2.4 3.2L24 15l-9.6 7.7a2 2 0 0 1-2.4-3.2z"
+        fill="#d35b45"
+        {...T}
+      />
+      <circle cx="10" cy="5" r="2" fill="#f6c445" {...T} strokeWidth={1.2} />
+      <circle cx="36" cy="5" r="2" fill="#f6c445" {...T} strokeWidth={1.2} />
+      <path
+        d="M35 34q5 2 8 7"
+        fill="none"
+        stroke="#8ab933"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path d="M17 19l6-5" stroke="#f29a86" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  );
+}
+
 function Etincelle() {
   return (
     <>
@@ -635,6 +694,8 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '🏪': Boutique,
   '🧹': Balai,
   '🏠': Cabane,
+  '🏡': CabaneEtage,
+  '🏰': Manoir,
   '✨': Etincelle,
   '👆': Toucher,
   '🔄': Tourner,
@@ -657,6 +718,8 @@ export const ICONES_MARCHE = {
   etoile: '⭐',
   coeur: '❤️',
   cabane: '🏠',
+  cabaneEtage: '🏡',
+  manoir: '🏰',
   nettoyer: '🧹',
 } as const;
 

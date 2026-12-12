@@ -9,7 +9,9 @@
  * - `?vue=villageois` (J3) : les 4 villageois de près, avec chacune des bulles de commande et
  *   d'envie, la mangeoire et l'abreuvoir.
  * - `?vue=marche` (J3) : la Prairie avec 3 villageois à la barrière, une envie (Popcorn veut du
- *   foin) et les emplacements ; `&achats=mangeoire,abreuvoir,cabane` les installe,
+ *   foin) et les emplacements ; `&achats=mangeoire,abreuvoir,cabane,cabaneEtage,cabaneManoir`
+ *   les installe (niveau de cabane 1 à 4, ou `&cabane=3` ; `&evolue=1` : la cabane monte d'un
+ *   niveau après `?delai=` ms, avec son pop),
  *   `&niveau=1` met un cadenas sur l'abreuvoir. Après `?delai=` ms : saut de joie de Popcorn,
  *   Marius arrive, et Mamie Rose part avec le bébé Abyssin (`&depart=0` pour ne pas le faire).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
@@ -80,6 +82,11 @@ function useBoite() {
 
 const visuel = (id: VillageoisId) => VILLAGEOIS.find((v) => v.id === id)!.visuel;
 const achats = (params.get('achats')?.split(',') ?? []) as AchatId[];
+/** Niveau de la cabane : `&cabane=1..4`, sinon d'après les achats (`cabane,cabaneEtage,cabaneManoir`). */
+const niveauDeVitrine = params.has('cabane')
+  ? Number(params.get('cabane'))
+  : 1 +
+    (['cabane', 'cabaneEtage', 'cabaneManoir'] as const).filter((id) => achats.includes(id)).length;
 const DEBUT_MARCHE: VillageoisEnScene[] = [
   { id: 'mamie-rose', visuel: visuel('mamie-rose'), icone: 'race', race: 'abyssin' },
   { id: 'ines', visuel: visuel('ines'), icone: 'biberon' },
@@ -100,6 +107,12 @@ function Marche() {
   );
   const [villageois, setVillageois] = useState(DEBUT_MARCHE);
   const [departs, setDeparts] = useState<DepartEnScene[]>([]);
+  const [niveauCabane, setNiveauCabane] = useState(niveauDeVitrine);
+  useEffect(() => {
+    if (params.get('evolue') !== '1') return;
+    const t = setTimeout(() => setNiveauCabane((n) => Math.min(4, n + 1)), delai);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     const t = setTimeout(() => {
       setCochons((cs) =>
@@ -120,7 +133,7 @@ function Marche() {
   const marche: MarcheEnScene = {
     villageois,
     emplacements: { mangeoire: etatAchat('mangeoire'), abreuvoir: etatAchat('abreuvoir') },
-    cabaneAgrandie: achats.includes('cabane'),
+    niveauCabane,
   };
   return (
     <Prairie

@@ -198,7 +198,8 @@ export const MARCHE = {
  * Achats (en touchant leur emplacement dans la scène, ou la cabane)
  * ========================================================================== */
 
-export type AchatId = 'mangeoire' | 'abreuvoir' | 'cabane' | 'cachettes' | 'enclos';
+export type AchatId =
+  'mangeoire' | 'abreuvoir' | 'cabane' | 'cachettes' | 'enclos' | 'cabaneEtage' | 'cabaneManoir';
 
 /** Besoin d'un cochon d'Inde, comme dans game-core (`satiete`, `hydratation`). */
 export type BesoinAuto = 'satiete' | 'hydratation';
@@ -239,6 +240,11 @@ export interface Achat {
   /** Message après l'achat (70 caractères au plus). */
   achete: string;
   effet: EffetAchat;
+  /**
+   * Achat qu'il faut avoir avant (sinon refus `achats.requiert`). Ex. le manoir demande la
+   * cabane à étage. Absent : rien à avoir avant.
+   */
+  requiert?: AchatId;
   /** Consigne visuelle (formes en code feutrine, puis rendu Gemini et Meshy). */
   visuel: { couleurs: readonly string[]; description: string };
 }
@@ -318,10 +324,61 @@ export const ACHATS: readonly Achat[] = [
       description: 'Enclos carré à clôture en bois clair arrondie, herbe en damier dedans.',
     },
   },
+  {
+    id: 'cabaneEtage',
+    nom: 'Cabane à étage',
+    prix: 300,
+    niveau: 6,
+    ou: 'cabane',
+    pitch: 'Un étage avec balcon, rampe et hamac. 4 places de plus !',
+    achete: 'Cabane à étage ! Premier arrivé au hamac, premier servi',
+    effet: { genre: 'places', placesEnPlus: 4 },
+    requiert: 'cabane',
+    visuel: {
+      couleurs: ['#d19c60', '#d35b45', '#f6c445', '#7fb6f5'],
+      description:
+        'La cabane agrandie avec un étage en planches, balcon à barrière ronde, rampe, hamac jaune, bâtons à ronger.',
+    },
+  },
+  {
+    id: 'cabaneManoir',
+    nom: 'Manoir des cochons d’Inde',
+    prix: 500,
+    niveau: 7,
+    ou: 'cabane',
+    pitch: 'Deux étages, des tourelles et un toboggan. Le grand luxe !',
+    achete: 'Bienvenue au manoir ! Le toboggan est ouvert, pas de bousculade',
+    effet: { genre: 'places', placesEnPlus: 4 },
+    requiert: 'cabaneEtage',
+    visuel: {
+      couleurs: ['#d19c60', '#d35b45', '#f6c445', '#8ab933', '#f3d9a4'],
+      description:
+        'Manoir en bois à deux étages, deux tourelles à toit pointu rouge, toboggan, bac à sable, petit enclos de jeu.',
+    },
+  },
 ];
 
+/**
+ * Les 4 niveaux de la cabane (décision de Fabio, 12 décembre 2026 : une seule cabane qui grandit).
+ * Niveau 1 = petite cabane du départ (rien à acheter) ; ensuite, dans l'ordre, les achats
+ * ci-dessous. Niveau de la cabane = 1 + nombre de ces achats faits (chacun requiert le précédent).
+ */
+export const CABANE_NIVEAUX: readonly AchatId[] = ['cabane', 'cabaneEtage', 'cabaneManoir'];
+
+/**
+ * La grille de la ferme (règle de Fabio) : chaque évolution de la cabane ajoute une rangée de
+ * cases tout autour (un anneau). Taille du côté = tailleDepart + 2 × rangeesParEvolution ×
+ * (niveau de la cabane − 1) : 8×8, 10×10, 12×12, 14×14.
+ */
+export const FERME_GRILLE = {
+  /** Côté de la grille avec la petite cabane (niveau 1), en cases. */
+  tailleDepart: 8,
+  /** Rangées ajoutées de chaque côté à chaque évolution. */
+  rangeesParEvolution: 1,
+} as const;
+
 /* ============================================================================
- * XP et niveaux 1 à 5 (les niveaux 6 à 10 arrivent en J6)
+ * XP et niveaux 1 à 7 (les niveaux suivants arrivent en J6)
  * ========================================================================== */
 
 export type SourceXp = 'vente' | 'envie' | 'quete' | 'naissance';
@@ -344,7 +401,8 @@ export interface Niveau {
 
 /**
  * Cibles (revue de game design, changement 7) : niveau 2 vers 10 min, niveau 5 vers 2 h de jeu.
- * Après le niveau 5 en J3, l'XP continue de monter mais le niveau reste 5.
+ * Niveaux 6 et 7 (cabane à étage, manoir) : vers 3 h et 5 h de jeu (simulateur).
+ * Après le dernier niveau, l'XP continue de monter mais le niveau reste le même.
  */
 export const NIVEAUX: readonly Niveau[] = [
   { niveau: 1, xp: 0, debloque: 'mangeoire' },
@@ -352,6 +410,8 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 3, xp: 185, debloque: 'cabane' },
   { niveau: 4, xp: 300, debloque: 'cachettes' },
   { niveau: 5, xp: 420, debloque: 'enclos' },
+  { niveau: 6, xp: 600, debloque: 'cabaneEtage' },
+  { niveau: 7, xp: 850, debloque: 'cabaneManoir' },
 ];
 
 /* ============================================================================
@@ -519,6 +579,8 @@ export const TEXTES_MARCHE = {
   achats: {
     pasAssez: 'Encore {n} pièces. Les villageois passent souvent !',
     niveauRequis: 'Il faut le niveau {n}. Piquou te montre comment !',
+    /** Achat dont le `requiert` n'est pas encore fait. {nom} = nom de l'achat requis. */
+    requiert: 'D’abord : {nom}. Une étape à la fois !',
     bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
     mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
