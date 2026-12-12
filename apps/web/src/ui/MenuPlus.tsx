@@ -1,21 +1,23 @@
 import { useMemo } from 'react';
 import { refAvecSortie } from './sortieDouce';
 import { BoutonRond } from './BoutonAction';
+import { pointsSurArc } from './geometrie';
 import { IconePlus } from './Icones';
 import { TI } from './textes';
 
 export type EntreePlus = 'construire' | 'carnet' | 'boutique';
 const ENTREES: readonly EntreePlus[] = ['construire', 'carnet', 'boutique'];
 
-/** Pas vertical entre deux entrées empilées au-dessus du « + » (px CSS, centre à centre). */
-export const PAS_EVENTAIL = 80;
-
+/** Rayon de l'éventail autour du « + » (px CSS). */
+export const RAYON_EVENTAIL = 160;
 /**
- * Les entrées s'empilent en colonne juste au-dessus du « + » (Construire en bas, puis Carnet,
- * puis Boutique), chacune avec son libellé à gauche du disque : aucun libellé ne peut en
- * chevaucher un autre, quelle que soit la largeur de l'écran.
+ * Les entrées sont des icônes seules, sans libellé écrit (choix de Fabio : les libellés se
+ * chevauchaient sur téléphone) ; chacune garde son nom accessible.
+ *
+ * L'éventail s'ouvre du haut (un peu à gauche, 350°, pour que le libellé du haut ne touche pas
+ * le bord droit) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
  */
-export const POINTS_EVENTAIL = ENTREES.map((_, i) => ({ x: 0, y: -PAS_EVENTAIL * (i + 1) }));
+export const POINTS_EVENTAIL = pointsSurArc(ENTREES.length, RAYON_EVENTAIL, 350, 270);
 
 const ID_EVENTAIL = 'eventail-plus';
 
@@ -25,7 +27,7 @@ interface Props {
   onEntree: (e: EntreePlus) => void;
 }
 
-/** Gros bouton « + » en bas à droite, qui ouvre une colonne : Construire, Carnet, Boutique. */
+/** Gros bouton « + » en bas à droite, qui s'ouvre en éventail : Construire, Carnet, Boutique. */
 export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
   const refEventail = useMemo(() => refAvecSortie(), []);
   return (
@@ -41,6 +43,7 @@ export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
               onClick={() => onEntree(e)}
               x={POINTS_EVENTAIL[i]?.x ?? 0}
               y={POINTS_EVENTAIL[i]?.y ?? 0}
+              sansTexte
             />
           ))}
         </div>

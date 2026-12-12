@@ -215,7 +215,7 @@ test.describe('Piquou', () => {
 });
 
 test.describe('Éventail « + »', () => {
-  test('« + » ouvert : aucun libellé ni bouton ne se chevauche, tout reste dans l’écran', async ({
+  test('« + » ouvert : icônes seules, aucun bouton ne se chevauche, tout reste dans l’écran', async ({
     page,
   }) => {
     await ouvrir(page);
@@ -224,17 +224,21 @@ test.describe('Éventail « + »', () => {
     // Après l'animation d'ouverture.
     await page.waitForTimeout(600);
     const boites = await page.evaluate(() =>
-      [
-        ...document.querySelectorAll<HTMLElement>(
-          '#eventail-plus .rond-disque, #eventail-plus .rond-texte, .plus',
-        ),
-      ].map((e) => {
+      [...document.querySelectorAll<HTMLElement>('#eventail-plus .rond-disque, .plus')].map((e) => {
         const r = e.getBoundingClientRect();
-        return { nom: e.textContent ?? e.className, g: r.left, d: r.right, h: r.top, b: r.bottom };
+        return {
+          nom: e.closest('button')?.getAttribute('aria-label') ?? e.className,
+          g: r.left,
+          d: r.right,
+          h: r.top,
+          b: r.bottom,
+        };
       }),
     );
     const vue = page.viewportSize();
-    expect(boites.length).toBe(7);
+    // Pas de libellé écrit : les noms restent accessibles (aria-label).
+    await expect(page.locator('#eventail-plus .rond-texte')).toHaveCount(0);
+    expect(boites.length).toBe(4);
     for (const [i, a] of boites.entries()) {
       expect(a.g, a.nom).toBeGreaterThanOrEqual(0);
       expect(a.h, a.nom).toBeGreaterThanOrEqual(0);
