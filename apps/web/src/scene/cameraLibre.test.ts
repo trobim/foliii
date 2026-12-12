@@ -4,6 +4,7 @@ import {
   FOV_PRAIRIE,
   PLACE_MENU,
   dansBornes,
+  tournerVers,
   distanceAmortie,
   distancePourTenir,
   hauteurTeteVoulue,
@@ -60,5 +61,20 @@ describe('vue bornée au-dessus de l’île (monde plus grand)', () => {
   });
   it('sans bornes, rien ne change', () => {
     expect(dansBornes(99, -99)).toEqual({ x: 99, z: -99 });
+  });
+});
+
+describe('Recentrer : retour doux des angles', () => {
+  it('prend le plus court chemin autour de la ferme et finit par arriver', () => {
+    const a = tournerVers({ azimut: 3, polaire: 1 }, { azimut: -3, polaire: 0.8 }, 0.5);
+    // De 3 à −3 rad, le plus court passe par π (on monte), pas par 0.
+    expect(a.azimut).toBeGreaterThan(3);
+    let de = { azimut: 3, polaire: 1 };
+    for (let i = 0; i < 200; i++) {
+      const s = tournerVers(de, { azimut: -3, polaire: 0.8 }, 0.2);
+      de = s;
+      if (s.fini) break;
+    }
+    expect(tournerVers(de, { azimut: -3, polaire: 0.8 }, 0.2).fini).toBe(true);
   });
 });

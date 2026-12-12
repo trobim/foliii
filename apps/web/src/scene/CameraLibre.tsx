@@ -1,7 +1,7 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { MapControls } from '@react-three/drei';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3, type Camera, type PerspectiveCamera } from 'three';
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { HAUT_COCHON, type Positions } from './CochonPromeneur';
 
 /** Angle vertical (depuis la verticale) : ni vue de dessus, ni vue rasante. */
@@ -104,7 +104,7 @@ export function distancePourTenir(
   return distancePourEchelle(diametrePx / diametreMonde, hauteur, fov);
 }
 
-type Controles = ComponentRef<typeof MapControls>;
+type Controles = MapControls;
 
 interface Props {
   /**
@@ -183,6 +183,25 @@ interface Etat {
   glisse: boolean;
   /** Vrai pendant le suivi d'un cochon d'Inde (au moins une image). */
   suit: boolean;
+  /** Vrai tant que les angles reviennent à ceux de départ (Recentrer). */
+  retourAngles: boolean;
+}
+
+/**
+ * Prochains angles (azimut, polaire) en allant de `de` vers `vers` en douceur : l'azimut prend le
+ * plus court chemin (on ne fait jamais un tour entier). `fini` : arrivés.
+ */
+export function tournerVers(
+  de: { azimut: number; polaire: number },
+  vers: { azimut: number; polaire: number },
+  k: number,
+): { azimut: number; polaire: number; fini: boolean } {
+  let da = (vers.azimut - de.azimut) % (2 * Math.PI);
+  if (da > Math.PI) da -= 2 * Math.PI;
+  if (da < -Math.PI) da += 2 * Math.PI;
+  const dp = vers.polaire - de.polaire;
+  if (Math.abs(da) < 1e-3 && Math.abs(dp) < 1e-3) return { ...vers, fini: true };
+  return { azimut: de.azimut + da * k, polaire: de.polaire + dp * k, fini: false };
 }
 
 /**
@@ -209,6 +228,7 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
     repos: null,
     glisse: false,
     suit: false,
+    retourAngles: false,
   });
 
   // Recentrer : seulement quand la valeur change (pas au premier affichage).
@@ -219,9 +239,8 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
     const c = controles.current;
     const e = etat.current;
     if (!c || !e.angles) return;
-    // Avec l'amorti, OrbitControls rejoint ces angles en douceur ; sans, d'un coup.
-    c.setAzimuthalAngle(e.azimut);
-    c.setPolarAngle(e.polaire);
+    // Les angles de départ reviennent en douceur (voir `tournerVers`), la distance aussi.
+    e.retourAngles = true;
     e.retour = true;
     // La vue revient aussi sur la ferme (monde plus grand : on a pu glisser ailleurs).
     if (e.centre) {
@@ -238,7 +257,7 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
     if (!c) return;
     const z = vers.zone;
     const t = c.target;
-    if (z && t.x >= z.xMin && t.x <= z.xMax && t.z >= z.zMin && t.z <= z.zMax) return;
+    if (z && !e.suit && t.x >= z.xMin && t.x <= z.xMax && t.z >= z.zMin && t.z <= z.zMax) return;
     const p = dansBornes(vers.x, vers.z, bornes);
     e.repos = new Vector3(p.x, c.target.y, p.z);
     e.glisse = true;
@@ -286,6 +305,28 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
       if (Number.isFinite(e.cible))
         e.cible = Math.min(Math.max(e.cible * k, c.minDistance), c.maxDistance);
     }
+  }, -2);
+
+  // Recentrer : les angles de départ reviennent en douceur (avant les contrôles).
+  useFrame(({ camera }, delta) => {
+    const c = controles.current;
+    const e = etat.current;
+    if (!c || !e.retourAngles) return;
+    const ecart = camera.position.clone().sub(c.target);
+    const r = ecart.length() || 1;
+    const de = {
+      azimut: Math.atan2(ecart.x, ecart.z),
+      polaire: Math.acos(Math.min(1, Math.max(-1, ecart.y / r))),
+    };
+    const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(delta, 0.1) * VITESSE_RETOUR);
+    const a = tournerVers(de, { azimut: e.azimut, polaire: e.polaire }, k);
+    if (a.fini) e.retourAngles = false;
+    camera.position.set(
+      c.target.x + r * Math.sin(a.polaire) * Math.sin(a.azimut),
+      c.target.y + r * Math.cos(a.polaire),
+      c.target.z + r * Math.sin(a.polaire) * Math.cos(a.azimut),
+    );
+    camera.updateMatrixWorld();
   }, -2);
 
   // Suivi du cochon d'Inde choisi : la cible des contrôles et la caméra glissent ensemble (les
@@ -351,9 +392,9 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
     camera.updateMatrixWorld();
   }, -1);
 
-  // Après OrbitControls : zoom amorti et retour doux de la distance de départ.
-  // OrbitControls applique le zoom d'un coup ; on note où le joueur veut aller (cible) et la
-  // caméra y glisse en douceur.
+  // Après les contrôles : retour doux de la distance de départ, recul pour le menu en cercle.
+  // Le zoom du joueur (molette, pincé) est pris tel quel : il va vers l'endroit pincé, et le
+  // recaler autour du point regardé ferait glisser cet endroit sous les doigts.
   useFrame(({ camera }, delta) => {
     const e = etat.current;
     const c = controles.current;
@@ -364,8 +405,8 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
       e.cible = actuelle;
     }
     if (Math.abs(actuelle - e.lisse) > 1e-6 * e.lisse) {
-      const voulue = e.cible * (actuelle / (e.lisse || 1));
-      e.cible = Math.min(Math.max(voulue, c.minDistance), c.maxDistance);
+      e.lisse = actuelle;
+      e.cible = Math.min(Math.max(actuelle, c.minDistance), c.maxDistance);
     }
     if (e.retour && Number.isFinite(e.distanceDepart)) e.cible = e.distanceDepart;
     const suivante = mouvementReduit
@@ -381,26 +422,52 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
     camera.updateMatrixWorld();
   });
 
-  return (
-    <MapControls
-      ref={controles}
-      makeDefault
-      // Monde plus grand (prototype validé par Fabio) : un doigt (ou le clic gauche) glisse la
-      // vue au ras du sol ; deux doigts zooment vers l'endroit pincé et tournent à 360° (clic
-      // droit : tourner ; molette : zoomer vers le curseur).
-      screenSpacePanning={false}
-      zoomToCursor
-      enableDamping={!mouvementReduit}
-      dampingFactor={0.06}
-      rotateSpeed={0.7}
-      zoomSpeed={0.8}
-      minPolarAngle={ANGLE_MIN}
-      maxPolarAngle={ANGLE_MAX}
-      onStart={() => {
-        // Le joueur reprend la main : le retour automatique et les glissés s'arrêtent.
-        etat.current.retour = false;
-        etat.current.glisse = false;
-      }}
-    />
+  // Contrôles de three.js (MapControls) : celui de three-stdlib ne zoome pas vers l'endroit
+  // pincé, seulement vers la molette. Branchés sur le canvas, contrôles par défaut de la scène
+  // (GestePlacement les coupe pendant un déplacement d'objet).
+  const camera = useThree((st) => st.camera);
+  const dom = useThree(
+    (st) => (st.events.connected as HTMLElement | undefined) ?? st.gl.domElement,
   );
+  const set = useThree((st) => st.set);
+  const lire = useThree((st) => st.get);
+  const controles3 = useMemo(() => new MapControls(camera), [camera]);
+  controles.current = controles3;
+  useLayoutEffect(() => {
+    const c = controles3;
+    // Monde plus grand (prototype validé par Fabio) : un doigt (ou le clic gauche) glisse la vue
+    // au ras du sol ; deux doigts zooment vers l'endroit pincé et tournent à 360° (clic droit :
+    // tourner ; molette : zoomer vers le curseur).
+    c.screenSpacePanning = false;
+    c.zoomToCursor = true;
+    c.enableDamping = !mouvementReduit;
+    c.dampingFactor = 0.06;
+    c.rotateSpeed = 0.7;
+    c.zoomSpeed = 0.8;
+    c.minPolarAngle = ANGLE_MIN;
+    c.maxPolarAngle = ANGLE_MAX;
+  }, [controles3, mouvementReduit]);
+  useEffect(() => {
+    const c = controles3;
+    c.connect(dom);
+    const debut = () => {
+      // Le joueur reprend la main : le retour automatique et les glissés s'arrêtent.
+      etat.current.retour = false;
+      etat.current.glisse = false;
+      etat.current.retourAngles = false;
+    };
+    c.addEventListener('start', debut);
+    const avant = lire().controls;
+    set({ controls: c });
+    return () => {
+      c.removeEventListener('start', debut);
+      c.dispose();
+      set({ controls: avant });
+    };
+  }, [controles3, dom, set, lire]);
+  useFrame((_, delta) => {
+    if (controles3.enabled) controles3.update(delta);
+  }, -1);
+
+  return null;
 }
