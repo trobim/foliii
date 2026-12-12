@@ -58,14 +58,6 @@
       }
     },
     {
-      "slug": "porte-magique",
-      "image": "tools/meshy/images/porte-magique.png",
-      "options": {
-        "texture-prompt": "soft felt plush toy, matte, rounded, pastel mint green and cream, glowing pastel pink lilac swirl inside the doorway, kawaii, no harsh edges",
-        "polycount": 8000
-      }
-    },
-    {
       "slug": "porte-arche",
       "image": "tools/meshy/images/porte-arche.png",
       "options": {

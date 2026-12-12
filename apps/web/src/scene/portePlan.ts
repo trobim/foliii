@@ -28,8 +28,8 @@ export const PORTE = {
   cases: 2,
   /** Largeur hors tout (un peu moins que l'emprise : la brique ne déborde pas). */
   largeur: 1.94,
-  /** Hauteur hors tout (le modèle est 1,33 fois plus haut que large) : un villageois (1,95) passe. */
-  hauteur: 2.58,
+  /** Hauteur hors tout, lanterne comprise (le modèle est 1,43 fois plus haut que large). */
+  hauteur: 2.77,
   /** Distance devant la porte où l'on a fini d'en sortir. */
   devant: 0.7,
   /** Distance derrière la porte où commence et finit un passage (bien caché). */

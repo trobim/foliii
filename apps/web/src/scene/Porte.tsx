@@ -29,8 +29,11 @@ export const ORDRE_PASSANT = 2;
 const MAT_CACHE = new MeshBasicMaterial({ colorWrite: false });
 const GEO_CACHE = new BoxGeometry(1, 1, 1);
 
-/** Ouverture de la porte dans le modèle (part de la largeur et de la hauteur de la porte). */
-const OUVERTURE = { x: 0.08, y: 0.4, rayon: 0.27 } as const;
+/**
+ * Ouverture de l'arche dans le modèle (part de la largeur et de la hauteur de la porte) : centrée,
+ * un peu plus basse que le milieu, deux fois plus haute que large.
+ */
+const OUVERTURE = { x: 0, y: 0.45, rayon: 0.15, allonge: 1.8 } as const;
 
 let tourbillon: CanvasTexture | null = null;
 
@@ -73,7 +76,7 @@ function textureTourbillon(): CanvasTexture {
   return tourbillon;
 }
 
-/** Porte de secours (pendant le chargement du modèle) : deux piliers et une arche en feutre. */
+/** Arche de secours (pendant le chargement du modèle) : deux piliers et une arche en feutre. */
 function PorteSecours({ palette }: { palette: Palette }) {
   const menthe = palette.porte.cadre;
   const creme = palette.porte.creme;
@@ -109,7 +112,7 @@ function PorteSecours({ palette }: { palette: Palette }) {
 }
 
 /**
- * Porte magique (voir portePlan.ts) : le modèle Meshy de la porte A choisie par Fabio, un halo de
+ * Porte magique (voir portePlan.ts) : l'arche Meshy (porte A sans battant, choix de Fabio), un halo de
  * tourbillon qui tourne doucement et s'illumine quand quelqu'un passe, et le « monde caché »
  * derrière elle, qui efface ceux qui sont déjà passés de l'autre côté. Réutilisable pour les
  * voyages vers les mondes : il suffit d'une pose et d'une carte des passants.
@@ -167,23 +170,20 @@ export function Porte({
         opacite={0.35}
       />
       <Modele nom="porte" taille={l} axe="x" secours={<PorteSecours palette={palette} />} />
-      {/* Halo du tourbillon, juste devant l'ouverture */}
-      <mesh
-        ref={halo}
-        geometry={GEO_HALO}
-        position={[OUVERTURE.x * l, OUVERTURE.y * h, 0.06]}
-        renderOrder={3}
-      >
-        <meshBasicMaterial
-          ref={materiauHalo}
-          map={textureTourbillon()}
-          transparent
-          depthWrite={false}
-          blending={AdditiveBlending}
-          toneMapped={false}
-          opacity={0.18}
-        />
-      </mesh>
+      {/* Halo du tourbillon, juste devant l'ouverture (étiré en hauteur comme elle) */}
+      <group position={[OUVERTURE.x * l, OUVERTURE.y * h, 0.06]} scale={[1, OUVERTURE.allonge, 1]}>
+        <mesh ref={halo} geometry={GEO_HALO} renderOrder={3}>
+          <meshBasicMaterial
+            ref={materiauHalo}
+            map={textureTourbillon()}
+            transparent
+            depthWrite={false}
+            blending={AdditiveBlending}
+            toneMapped={false}
+            opacity={0.18}
+          />
+        </mesh>
+      </group>
       {/* Le monde caché, derrière la porte (seulement quand quelqu'un passe) */}
       <mesh
         ref={cache}
