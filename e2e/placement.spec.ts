@@ -383,14 +383,14 @@ test.describe('Placement libre des objets', () => {
     expect(erreurs).toEqual([]);
   });
 
-  test('refus : le foin lâché sur (3,3), devant le nid, revient en (6,2) avec le message « bloque »', async ({
+  test('refus : le foin lâché sur (5,1), devant le bol du biberon, revient en (6,2) avec le message « bloque »', async ({
     page,
   }) => {
     test.slow();
     await ouvrir(page);
     const cdp = await page.context().newCDPSession(page);
     await expect.poll(async () => (await disposition(page))?.foin).toMatchObject({ i: 6, j: 2 });
-    await deplacerAuDoigt(page, cdp, 'foin', 3, 3);
+    await deplacerAuDoigt(page, cdp, 'foin', 5, 1);
     await expect(reaction(page)).toContainText('Les cochons ne pourraient plus y accéder !');
     // Le message est en haut de l'écran.
     const b = await reaction(page).boundingBox();
@@ -423,6 +423,39 @@ test.describe('Placement libre des objets', () => {
     await carte.getByRole('button', { name: 'Plus tard' }).click();
     await expect(carte).toHaveCount(0);
     expect((await disposition(page)).biberon).toEqual({ i: 5, j: 0, rotation: 0 });
+    expect(erreurs).toEqual([]);
+  });
+
+  test('le nid, Piquou et la boîte se déplacent aussi (clavier) et restent après rechargement', async ({
+    page,
+  }) => {
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page);
+    await expect
+      .poll(async () => (await disposition(page))?.nid)
+      .toEqual({ i: 3, j: 0, rotation: 0 });
+    // Le nid descend d'une case, Piquou aussi, la boîte remonte d'une case.
+    for (const [objet, touche] of [
+      ['nid', 'ArrowDown'],
+      ['piquou', 'ArrowDown'],
+      ['boite', 'ArrowUp'],
+    ] as const) {
+      await appuyer(page.getByTestId(`deplacer-${objet}`));
+      await expect(barre(page)).toHaveAttribute('data-objet', objet);
+      await page.keyboard.press(touche);
+      await expect(barre(page)).toHaveAttribute('data-valide', 'true');
+      await page.getByTestId('placement-ok').click();
+      await expect(barre(page)).toHaveCount(0);
+    }
+    const attendu = {
+      nid: { i: 3, j: 1, rotation: 0 },
+      piquou: { i: 0, j: 5, rotation: 0 },
+      boite: { i: 7, j: 4, rotation: 0 },
+    };
+    await expect.poll(async () => (await disposition(page)) ?? {}).toMatchObject(attendu);
+    await page.reload();
+    await expect.poll(async () => (await disposition(page)) ?? {}).toMatchObject(attendu);
     expect(erreurs).toEqual([]);
   });
 
@@ -492,6 +525,10 @@ test.describe('Placement libre des objets', () => {
       // Les objets pas encore achetés ont déjà leur case (celle qu'ils prendront à l'achat).
       mangeoire: { i: 5, j: 2, rotation: 0 },
       abreuvoir: { i: 5, j: 0, rotation: 0 },
+      // Toujours présents : le nid, Piquou et la boîte aux lettres, à leur place de départ.
+      nid: { i: 3, j: 0, rotation: 0 },
+      piquou: { i: 0, j: 4, rotation: 0 },
+      boite: { i: 7, j: 5, rotation: 0 },
     });
     expect(erreurs).toEqual([]);
   });
