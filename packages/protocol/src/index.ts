@@ -63,6 +63,8 @@ export const CochonSchema = z.object({
   pauseJusquA: Instant.optional(),
   /** Le joueur a choisi ce nom (bouton crayon). */
   nomDonne: z.boolean().optional(),
+  /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
+  garde: z.boolean().optional(),
 });
 
 /** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */
@@ -99,14 +101,49 @@ export const CarnetSchema = z.object({
   recettes: z.array(Id),
 });
 
+/** J3 : un id de villageois récurrent (VILLAGEOIS de packages/content). */
+const VillageoisIdSchema = z.enum(['mamie-rose', 'ines', 'tao', 'marius']);
+
+/** J3 : la commande d'un villageois (bulle dessinée). Race et rareté vérifiées par game-core. */
+export const CommandeSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('type'), race: Id }),
+  z.object({ type: z.literal('bebe') }),
+  z.object({ type: z.literal('tresContent') }),
+  z.object({ type: z.literal('rarete'), rarete: Id }),
+]);
+
+/** J3 : un villageois qui attend à la barrière. */
+export const VillageoisAttenteSchema = z.object({
+  id: VillageoisIdSchema,
+  arriveLe: Instant,
+  commande: CommandeSchema,
+});
+
+/** J3 : l'envie en cours d'un cochon d'Inde (sa nourriture préférée, jusqu'à `fin`). */
+export const EnvieSchema = z.object({
+  cochonId: Id,
+  nourriture: Id,
+  debut: Instant,
+  fin: Instant,
+});
+
+/** J3 : le hasard et l'horloge du marché. */
+export const EtatMarcheSchema = z.object({
+  graine: z.number().int(),
+  arrivees: z.number().int().min(0),
+  envies: z.number().int().min(0),
+  prochaineArriveeLe: Instant,
+  prochaineEnvieLe: Instant,
+});
+
 /**
- * La ferme sauvegardée, v3 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
- * Pour une sauvegarde qui peut être une v1 ou une v2, passer d'abord par `migrerFerme` de
- * game-core.
+ * La ferme sauvegardée, v5 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
+ * Pour une sauvegarde qui peut être plus ancienne (v1, v2, v3), passer d'abord par `migrerFerme`
+ * de game-core.
  */
 export const FermeSchema = z
   .object({
-    version: z.literal(3),
+    version: z.literal(5),
     creeLe: Instant,
     majLe: Instant,
     proprete: Sur100,
@@ -118,6 +155,22 @@ export const FermeSchema = z
     nid: NidSchema,
     /** Numéro du prochain bébé (id `bebe-N`). */
     prochainId: z.number().int().min(1),
+    /** J3 : pièces (jamais négatives). */
+    pieces: z.number().int().min(0),
+    /** J3 : XP cumulée. */
+    xp: z.number().int().min(0),
+    /** J3 : achats faits (ids de ACHATS), sans doublon. */
+    achats: z.array(Id).refine((a) => new Set(a).size === a.length, {
+      message: 'Un achat est en double.',
+    }),
+    /** J3 : villageois à la barrière, tous différents. */
+    villageois: z.array(VillageoisAttenteSchema).refine(idsUniques, {
+      message: 'Un villageois est deux fois à la barrière.',
+    }),
+    envie: EnvieSchema.nullable(),
+    /** J3 : quête « premiers pas » en cours (indice dans QUETES) et son avancement. */
+    quete: z.object({ index: z.number().int().min(0), progres: z.number().int().min(0) }),
+    marche: EtatMarcheSchema,
   })
   .refine(
     (f) =>
@@ -125,7 +178,10 @@ export const FermeSchema = z
     {
       message: 'Un parent du nid n’est pas dans la ferme.',
     },
-  );
+  )
+  .refine((f) => f.envie === null || f.cochons.some((c) => c.id === f.envie?.cochonId), {
+    message: 'L’envie est celle d’un cochon d’Inde absent.',
+  });
 export type FermeSauvegardee = z.infer<typeof FermeSchema>;
 
 /**
@@ -148,5 +204,16 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('defaireNid') }),
   z.object({ type: z.literal('nommer'), cochonId: Id, nom: z.string() }),
   z.object({ type: z.literal('perou'), cochonId: Id }),
+  /** J3 : confier ce cochon d'Inde à ce villageois de la barrière. */
+  z.object({ type: z.literal('servirVillageois'), villageoisId: VillageoisIdSchema, cochonId: Id }),
+  /** J3 : acheter une amélioration (id de ACHATS, vérifié par game-core). */
+  z.object({
+    type: z.literal('acheter'),
+    achat: z.enum(['mangeoire', 'abreuvoir', 'cabane', 'cachettes', 'enclos']),
+  }),
+  /** J3 : garder (cœur cadenas) ou ne plus garder. */
+  z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),
+  /** J3 : récupérer la récompense de la quête finie. */
+  z.object({ type: z.literal('recompenseQuete') }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

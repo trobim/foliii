@@ -9,9 +9,13 @@ import {
   trouverCochon,
   typeDe,
 } from './etat';
+import { acheter } from './achats';
+import { satisfaireEnvie } from './envies';
 import { evenementsEntre } from './evenements';
+import { avancerMarche, champsJ3, evenementsProgression, garder, servirVillageois } from './marche';
 import { installerAuNid, messageNid, naitre } from './naissances';
 import { nettoyerNom, validerNom } from './noms';
+import { avancerQuete, recompenserQuete } from './quetes';
 import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
 export type { Action, Cochon, Ferme, Reaction, Resultat } from './types';
@@ -32,7 +36,7 @@ const perdre = (avant: number, perte: number) =>
 
 export function creerFerme(maintenant: number): Ferme {
   return {
-    version: 3,
+    version: 5,
     creeLe: maintenant,
     majLe: maintenant,
     proprete: MAX,
@@ -57,6 +61,7 @@ export function creerFerme(maintenant: number): Ferme {
     carnet: { types: Object.fromEntries(DUO_DEPART.map((id) => [id, 1])), recettes: [] },
     nid: { etat: 'vide' },
     prochainId: 1,
+    ...champsJ3(maintenant, maintenant),
   };
 }
 
@@ -105,7 +110,8 @@ function degrader(ferme: Ferme, heures: number, jusqua: number): Ferme {
  * nid et la croissance des bébés suivent le temps réel.
  * Nid préparé : le duo s'installe au départ s'il le peut, sinon à `maintenant` s'il le peut
  * (pas de simulation minute par minute). Un nid préparé donne au plus une portée, puis il
- * redevient plat. Pour savoir quoi annoncer : `evenementsEntre(avant, apres)`.
+ * redevient plat. J3 : mangeoire et abreuvoir, XP des naissances, villageois et envies
+ * (`avancerMarche`). Pour savoir quoi annoncer : `evenementsEntre(avant, apres)`.
  */
 export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   // Une heure invalide ne doit jamais abîmer la sauvegarde.
@@ -122,7 +128,7 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   }
   f = degrader(f, Math.min((t - f.majLe) / HEURE, budget), t);
   f = installerAuNid(f, t);
-  return { ...f, ...rechargerChampignons(ferme, maintenant) };
+  return avancerMarche(ferme, { ...f, ...rechargerChampignons(ferme, maintenant) });
 }
 
 /** Nouvelle visite du joueur : avance le temps puis compte la visite. */
@@ -148,16 +154,98 @@ const message = (m: Omit<Message, 'valeurs'>, nom?: string): Message =>
  * `evenements` du résultat contiennent alors aussi l'`installation`.
  */
 export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat {
-  const r = appliquer(ferme, action, maintenant);
-  const g = installerAuNid(r.ferme, r.ferme.majLe);
-  if (g === r.ferme) return r;
-  return { ...r, ferme: g, evenements: [...r.evenements, ...evenementsEntre(r.ferme, g)] };
-}
-
-function appliquer(ferme: Ferme, action: Action, maintenant: number): Resultat {
   if (!Number.isFinite(maintenant)) throw new Error(`Heure invalide : ${maintenant}`);
   const f = avancerFerme(ferme, maintenant);
   const evenements = evenementsEntre(ferme, f);
+  let r: Resultat;
+  if (estActionMarche(action)) {
+    r = agirMarche(f, action, maintenant, evenements);
+  } else {
+    const envie = nourrirEnvie(f, action, maintenant, evenements);
+    r = envie ?? appliquer(f, action, maintenant, evenements);
+    // J3 : un repas compte pour la quête « nourrir » (l'envie la compte déjà).
+    if (!envie && r.ok && action.type === 'nourrir') {
+      r = { ...r, ferme: avancerQuete(r.ferme, 'nourrir') };
+    }
+  }
+  // Une envie ne survit pas à son cochon d'Inde (parti au Pérou).
+  let apres = r.ferme;
+  if (apres.envie && !apres.cochons.some((c) => c.id === apres.envie!.cochonId)) {
+    apres = { ...apres, envie: null };
+  }
+  const progres = evenementsProgression(f, apres);
+  const g = installerAuNid(apres, apres.majLe);
+  const suite = g === apres ? [] : evenementsEntre(apres, g);
+  return { ...r, ferme: g, evenements: [...r.evenements, ...progres, ...suite] };
+}
+
+type ActionMarche = Extract<
+  Action,
+  { type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' }
+>;
+type ActionSoin = Exclude<Action, ActionMarche>;
+const estActionMarche = (a: Action): a is ActionMarche =>
+  a.type === 'servirVillageois' ||
+  a.type === 'acheter' ||
+  a.type === 'garder' ||
+  a.type === 'recompenseQuete';
+
+/** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
+const resultatJ3 = (
+  r: { ok: boolean; ferme: Ferme; message: Message },
+  evenements: Resultat['evenements'],
+  cochonId?: string,
+): Resultat => ({
+  ferme: r.ferme,
+  ok: r.ok,
+  reaction: r.ok ? 'calin' : 'calinTropTot',
+  message: r.message,
+  evenements,
+  ...(cochonId === undefined ? {} : { cochonId }),
+});
+
+/** La nourriture de l'envie en cours (voir `satisfaireEnvie`) ; `null` sinon. */
+function nourrirEnvie(
+  f: Ferme,
+  action: ActionSoin,
+  maintenant: number,
+  evenements: Resultat['evenements'],
+): Resultat | null {
+  if (action.type !== 'nourrir') return null;
+  const envie = satisfaireEnvie(f, action.cochonId, action.nourriture, maintenant);
+  return envie ? resultatJ3({ ok: true, ...envie }, evenements, action.cochonId) : null;
+}
+
+/** Actions J3 : marché, achats, quêtes, garder. `f` est déjà avancée jusqu'à `maintenant`. */
+function agirMarche(
+  f: Ferme,
+  action: ActionMarche,
+  maintenant: number,
+  evenements: Resultat['evenements'],
+): Resultat {
+  const resultat = (r: { ok: boolean; ferme: Ferme; message: Message }, cochonId?: string) =>
+    resultatJ3(r, evenements, cochonId);
+  switch (action.type) {
+    case 'servirVillageois':
+      return resultat(
+        servirVillageois(f, action.villageoisId, action.cochonId, maintenant),
+        action.cochonId,
+      );
+    case 'acheter':
+      return resultat(acheter(f, action.achat));
+    case 'garder':
+      return resultat(garder(f, action.cochonId, action.garde), action.cochonId);
+    case 'recompenseQuete':
+      return resultat(recompenserQuete(f));
+  }
+}
+
+function appliquer(
+  f: Ferme,
+  action: ActionSoin,
+  maintenant: number,
+  evenements: Resultat['evenements'],
+): Resultat {
   const soin = (ok: boolean, reaction: Reaction, g: Ferme, c?: Cochon): Resultat => ({
     ferme: g,
     ok,

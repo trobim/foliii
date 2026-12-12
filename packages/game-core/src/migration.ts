@@ -1,19 +1,59 @@
-import { HEROS, REPRODUCTION, SOINS, TYPES, type SexeId, type TypeId } from '@foliii/content';
-import type { Carnet, Cochon, Ferme, Nid, NidOccupe } from './types';
+import {
+  ACHATS,
+  HEROS,
+  NOURRITURES,
+  QUETES,
+  RARETES,
+  REPRODUCTION,
+  SOINS,
+  TYPES,
+  VILLAGEOIS,
+  type AchatId,
+  type SexeId,
+  type TypeId,
+} from '@foliii/content';
+import { champsJ3 } from './marche';
+import type {
+  Carnet,
+  Cochon,
+  Commande,
+  Envie,
+  Ferme,
+  Nid,
+  NidOccupe,
+  VillageoisAttente,
+} from './types';
+
+/** Champs ajoutés par J3 (marché du village). */
+type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 'marche';
+
+/** Une ferme d'avant J3 (v3, ou v4 du fil « voyages ») : tout sauf les champs J3. */
+export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | 'version'> & { version: 3 | 4 };
 
 /**
- * Relit une sauvegarde de n'importe quelle version et rend une ferme v3, ou `null` si elle est
+ * Relit une sauvegarde de n'importe quelle version et rend une ferme v5, ou `null` si elle est
  * abîmée. v1 → v3 : Mimou devient Popcorn, Poupi devient Chocolat (besoins, propreté,
  * champignons et visites gardés), carnet de départ, nid plat. v2 → v3 : nid `null` → nid plat
- * (`vide`), naissance en cours → nid `occupe` (gardée telle quelle). Une v3 valide passe telle
- * quelle. Ne fait pas avancer le temps.
+ * (`vide`), naissance en cours → nid `occupe` (gardée telle quelle). v3 → v5 : `versV5`.
+ * Une v5 valide passe telle quelle. Ne fait pas avancer le temps.
  */
 export function migrerFerme(ancienne: unknown): Ferme | null {
   if (!estObjet(ancienne)) return null;
-  if (ancienne.version === 1) return depuisV1(ancienne);
-  if (ancienne.version === 2) return verifier(ancienne, nidV2);
-  if (ancienne.version === 3) return verifier(ancienne, nidV3);
+  const avantJ3 = (f: FermeAvantJ3 | null) => (f ? versV5(f) : null);
+  if (ancienne.version === 1) return avantJ3(depuisV1(ancienne));
+  if (ancienne.version === 2) return avantJ3(verifier(ancienne, nidV2));
+  if (ancienne.version === 3) return avantJ3(verifier(ancienne, nidV3));
+  if (ancienne.version === 5) return lireV5(ancienne);
   return null;
+}
+
+/**
+ * Étape J3, isolée : une ferme v3 ou v4 devient une v5 sans rien toucher d'autre. 0 pièce, 0 XP,
+ * rien d'acheté, personne à la barrière, aucune envie, 1re quête, graine du marché tirée de
+ * `creeLe` ; premier villageois et première envie comptés depuis `majLe`.
+ */
+export function versV5(f: FermeAvantJ3): Ferme {
+  return { ...f, version: 5, ...champsJ3(f.creeLe, f.majLe) };
 }
 
 type Objet = Record<string, unknown>;
@@ -89,7 +129,7 @@ function heros(id: 'popcorn' | 'chocolat', neLe: number): Cochon {
   };
 }
 
-function depuisV1(f: Objet): Ferme | null {
+function depuisV1(f: Objet): FermeAvantJ3 | null {
   const s = socle(f);
   if (!s) return null;
   const lus = s.cochons.map(besoins);
@@ -137,6 +177,10 @@ function cochonV2(c: unknown): Cochon | null {
   if (c.nomDonne !== undefined) {
     if (typeof c.nomDonne !== 'boolean') return null;
     cochon.nomDonne = c.nomDonne;
+  }
+  if (c.garde !== undefined) {
+    if (typeof c.garde !== 'boolean') return null;
+    if (c.garde) cochon.garde = true;
   }
   return cochon;
 }
@@ -191,7 +235,7 @@ function nidV3(x: unknown): Nid | undefined {
   return undefined;
 }
 
-function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): Ferme | null {
+function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): FermeAvantJ3 | null {
   const s = socle(f);
   if (!s) return null;
   const lus = s.cochons.map(cochonV2);
@@ -219,5 +263,91 @@ function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): Ferme | n
     carnet,
     nid,
     prochainId: f.prochainId,
+  };
+}
+
+/* ============================================================================
+ * v5 (J3) : les champs du marché
+ * ========================================================================== */
+
+const estVillageoisId = (x: unknown) => VILLAGEOIS.some((v) => v.id === x);
+
+/** Commande relue ; `undefined` si la race ou la rareté n'existe plus (le villageois est oublié). */
+function commande(x: unknown): Commande | null | undefined {
+  if (!estObjet(x)) return null;
+  if (x.type === 'bebe' || x.type === 'tresContent') return { type: x.type };
+  if (x.type === 'type') {
+    if (typeof x.race !== 'string') return null;
+    return estTypeId(x.race) ? { type: 'type', race: x.race } : undefined;
+  }
+  if (x.type === 'rarete') {
+    if (typeof x.rarete !== 'string') return null;
+    const r = RARETES.find((y) => y.id === x.rarete);
+    return r ? { type: 'rarete', rarete: r.id } : undefined;
+  }
+  return null;
+}
+
+/** Relit une v5 : la base comme une v3, puis les champs J3 (abîmés → `null`). */
+function lireV5(x: Objet): Ferme | null {
+  const base = verifier(x, nidV3);
+  if (!base) return null;
+  if (!estEntier(x.pieces, 0) || !estEntier(x.xp, 0) || !Array.isArray(x.achats)) return null;
+  if (!x.achats.every((a) => typeof a === 'string')) return null;
+  // Un achat retiré du contenu est oublié ; jamais deux fois le même.
+  const achats = [...new Set(x.achats as string[])].filter((a): a is AchatId =>
+    ACHATS.some((y) => y.id === a),
+  );
+
+  if (!Array.isArray(x.villageois)) return null;
+  const villageois: VillageoisAttente[] = [];
+  for (const v of x.villageois) {
+    if (!estObjet(v) || typeof v.id !== 'string' || !estInstant(v.arriveLe)) return null;
+    const c = commande(v.commande);
+    if (c === null) return null;
+    if (c === undefined || !estVillageoisId(v.id)) continue;
+    if (villageois.some((w) => w.id === v.id)) return null;
+    villageois.push({ id: v.id as VillageoisAttente['id'], arriveLe: v.arriveLe, commande: c });
+  }
+
+  let envie: Envie | null = null;
+  if (x.envie !== null) {
+    const e = x.envie;
+    if (!estObjet(e) || typeof e.cochonId !== 'string' || typeof e.nourriture !== 'string') {
+      return null;
+    }
+    if (!estInstant(e.debut) || !estInstant(e.fin)) return null;
+    const n = NOURRITURES.find((y) => y.id === e.nourriture);
+    // L'envie d'un cochon d'Inde parti (ou d'une nourriture retirée) est simplement oubliée.
+    if (n && base.cochons.some((c) => c.id === e.cochonId)) {
+      envie = { cochonId: e.cochonId, nourriture: n.id, debut: e.debut, fin: e.fin };
+    }
+  }
+
+  const q = x.quete;
+  if (!estObjet(q) || !estEntier(q.index, 0) || !estEntier(q.progres, 0)) return null;
+  const index = Math.min(q.index, QUETES.length);
+
+  const m = x.marche;
+  if (!estObjet(m) || !estGraine(m.graine) || !estEntier(m.arrivees, 0)) return null;
+  if (!estEntier(m.envies, 0) || !estInstant(m.prochaineArriveeLe)) return null;
+  if (!estInstant(m.prochaineEnvieLe)) return null;
+
+  return {
+    ...base,
+    version: 5,
+    pieces: x.pieces,
+    xp: x.xp,
+    achats,
+    villageois,
+    envie,
+    quete: { index, progres: q.progres },
+    marche: {
+      graine: m.graine,
+      arrivees: m.arrivees,
+      envies: m.envies,
+      prochaineArriveeLe: m.prochaineArriveeLe,
+      prochaineEnvieLe: m.prochaineEnvieLe,
+    },
   };
 }

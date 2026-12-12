@@ -412,13 +412,16 @@ describe('evenementsEntre', () => {
   it('annonce un bébé devenu adulte', () => {
     const f = avec(heureuse(), ne({ id: 'bb', nom: 'Pompon', neLe: T0 }));
     const g = avancerFerme(f, T0 + ADULTE);
-    const ev = evenementsEntre(f, g);
+    // Le marché (J3) annonce aussi des villageois et des envies : ici, seuls les bébés comptent.
+    const j3 = ['villageoisArrive', 'villageoisParti', 'enviePropose', 'niveauGagne', 'queteFinie'];
+    const ev = evenementsEntre(f, g).filter((e) => !j3.includes(e.type));
     expect(ev).toHaveLength(1);
     expect(ev[0]).toMatchObject({ type: 'devenuAdulte', cochonId: 'bb' });
     expect(texteDe(ev[0]!.message)).toBe(
       'Le bébé Pompon est maintenant adulte. Que le temps passe vite !',
     );
-    expect(evenementsEntre(g, avancerFerme(g, T0 + 2 * ADULTE))).toEqual([]);
+    const plusTard = evenementsEntre(g, avancerFerme(g, T0 + 2 * ADULTE));
+    expect(plusTard.filter((e) => !j3.includes(e.type))).toEqual([]);
   });
 
   it('agir renvoie aussi les événements du temps écoulé', () => {

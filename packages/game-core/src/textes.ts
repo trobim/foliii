@@ -1,4 +1,4 @@
-import { TEXTES } from '@foliii/content';
+import { ACHATS, QUETES, TEXTES, TEXTES_MARCHE, VILLAGEOIS } from '@foliii/content';
 import type { Message, Valeurs } from './types';
 
 const CLES: readonly (keyof Valeurs)[] = ['nom', 'nom2', 'n', 'type', 'a', 'b'];
@@ -18,9 +18,36 @@ export function remplirTexte(modele: string, valeurs?: string | Valeurs): string
   return texte;
 }
 
-/** Le texte prêt à afficher d'un message (résultat d'action, événement, nid). */
+/** Suit un chemin pointé (`refus.heros`) dans un objet de textes imbriqués. */
+function parChemin(racine: unknown, chemin: string): string {
+  let x: unknown = racine;
+  for (const morceau of chemin.split('.')) {
+    if (typeof x !== 'object' || x === null) return '';
+    x = (x as Record<string, unknown>)[morceau];
+  }
+  return typeof x === 'string' ? x : '';
+}
+
+/** Le modèle (pas encore rempli) d'un message. */
+function modeleDe(message: Message): string {
+  switch (message.groupe) {
+    case 'marche':
+      return parChemin(TEXTES_MARCHE, message.cle);
+    case 'villageois': {
+      const [id, champ] = message.cle.split('.') as [string, 'accueil' | 'depart'];
+      return VILLAGEOIS.find((v) => v.id === id)?.[champ] ?? '';
+    }
+    case 'achat':
+      return ACHATS.find((a) => a.id === message.cle)?.achete ?? '';
+    case 'quete':
+      return QUETES.find((q) => q.id === message.cle)?.consigne ?? '';
+    default:
+      return (TEXTES[message.groupe] as Record<string, string>)[message.cle] ?? '';
+  }
+}
+
+/** Le texte prêt à afficher d'un message (résultat d'action, événement, nid, marché). */
 export function texteDe(message: Message): string {
-  const groupe = TEXTES[message.groupe] as Record<string, string>;
-  const texte = remplirTexte(groupe[message.cle] ?? '', message.valeurs);
+  const texte = remplirTexte(modeleDe(message), message.valeurs);
   return message.suite ? `${texte} ${texteDe(message.suite)}` : texte;
 }

@@ -30,7 +30,7 @@ describe('FermeV1Schema (ancienne sauvegarde)', () => {
   });
 });
 
-describe('FermeSchema (v3)', () => {
+describe('FermeSchema (v5)', () => {
   const popcorn = {
     id: 'popcorn',
     nom: 'Popcorn',
@@ -56,7 +56,7 @@ describe('FermeSchema (v3)', () => {
     nomDonne: true,
   };
   const ferme = {
-    version: 3,
+    version: 5,
     creeLe: 1_000,
     majLe: 2_000,
     proprete: 100,
@@ -75,6 +75,19 @@ describe('FermeSchema (v3)', () => {
       graine: -12,
     },
     prochainId: 2,
+    pieces: 15,
+    xp: 30,
+    achats: ['mangeoire'],
+    villageois: [{ id: 'ines', arriveLe: 2_000, commande: { type: 'type', race: 'abyssin' } }],
+    envie: { cochonId: 'bebe-1', nourriture: 'foin', debut: 2_000, fin: 92_000 },
+    quete: { index: 1, progres: 0 },
+    marche: {
+      graine: -7,
+      arrivees: 3,
+      envies: 2,
+      prochaineArriveeLe: 150_000,
+      prochaineEnvieLe: 200_000,
+    },
   };
 
   it('relit une sauvegarde valide', () => {
@@ -95,6 +108,18 @@ describe('FermeSchema (v3)', () => {
       {},
       { ...ferme, version: 1 },
       { ...ferme, version: 2 },
+      { ...ferme, version: 3 },
+      { ...ferme, pieces: -1 },
+      { ...ferme, pieces: 2.5 },
+      { ...ferme, xp: -1 },
+      { ...ferme, achats: ['mangeoire', 'mangeoire'] },
+      { ...ferme, villageois: [ferme.villageois[0], ferme.villageois[0]] },
+      { ...ferme, villageois: [{ id: 'inconnu', arriveLe: 0, commande: { type: 'bebe' } }] },
+      { ...ferme, villageois: [{ id: 'tao', arriveLe: 0, commande: { type: 'autre' } }] },
+      { ...ferme, envie: { ...ferme.envie, cochonId: 'fantome' } },
+      { ...ferme, quete: { index: -1, progres: 0 } },
+      { ...ferme, marche: { ...ferme.marche, graine: 0.5 } },
+      { ...ferme, marche: undefined },
       { ...ferme, nid: null },
       { ...ferme, nid: { etat: 'autre' } },
       { ...ferme, nid: { etat: 'prepare', bonusMiniDefi: true } },
@@ -144,6 +169,10 @@ describe('ActionSchema', () => {
       { type: 'defaireNid' },
       { type: 'nommer', cochonId: 'bebe-1', nom: 'Biscotte' },
       { type: 'perou', cochonId: 'bebe-1' },
+      { type: 'servirVillageois', villageoisId: 'mamie-rose', cochonId: 'bebe-1' },
+      { type: 'acheter', achat: 'mangeoire' },
+      { type: 'garder', cochonId: 'bebe-1', garde: true },
+      { type: 'recompenseQuete' },
     ];
     for (const a of actions) expect(ActionSchema.parse(a)).toEqual(a);
   });
@@ -157,6 +186,10 @@ describe('ActionSchema', () => {
       { type: 'calin' },
       { type: 'nourrir', cochonId: 'popcorn', nourriture: '' },
       { type: 'nommer', cochonId: 'bebe-1' },
+      { type: 'servirVillageois', villageoisId: 'inconnu', cochonId: 'bebe-1' },
+      { type: 'servirVillageois', villageoisId: 'tao' },
+      { type: 'acheter', achat: 'fusee' },
+      { type: 'garder', cochonId: 'bebe-1' },
       null,
     ];
     for (const a of abimees) expect(ActionSchema.safeParse(a).success).toBe(false);

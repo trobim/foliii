@@ -7,6 +7,7 @@ import {
   TYPES,
   type TypeId,
 } from '@foliii/content';
+import { capaciteCabane } from './achats';
 import { cleRecette } from './carnet';
 import { MINUTE, satisfaction, trouverCochon, typeDe } from './etat';
 import { creerHasard } from './hasard';
@@ -81,7 +82,7 @@ function paires(cochons: readonly Cochon[]): Paire[] {
 
 /**
  * Qui peut s'installer au nid préparé, maintenant ? Éligibles : adultes, contents
- * (REPRODUCTION.seuilSatisfaction), pas en pause, cabane pas pleine ; un mâle et une femelle
+ * (REPRODUCTION.seuilSatisfaction), pas en pause, cabane pas pleine (`capaciteCabane`) ; un mâle et une femelle
  * jamais de la même famille. Choix, toujours le même pour la même ferme et la même heure :
  * 1. les câlinés il y a moins de REPRODUCTION.invitationCalinMinutes : le duo dont le câlin le
  *    plus récent est le plus récent (puis le deuxième câlin) ;
@@ -93,7 +94,7 @@ function paires(cochons: readonly Cochon[]): Paire[] {
  */
 export function coupleDuNid(ferme: Ferme, maintenant: number): DuoDuNid {
   const attente = (raison: RaisonAttente): DuoDuNid => ({ ok: false, raison });
-  if (ferme.cochons.length >= REPRODUCTION.capaciteCabane) return attente('attenteCabanePleine');
+  if (ferme.cochons.length >= capaciteCabane(ferme)) return attente('attenteCabanePleine');
   // Chaque filtre retire des duos possibles : le premier qui les retire tous est la raison.
   const filtres: [RaisonAttente, (c: Cochon) => boolean][] = [
     ['attentePasAdultes', (c) => estAdulte(c, maintenant)],
@@ -335,7 +336,7 @@ export function naitre(ferme: Ferme): Ferme {
   const pb = ferme.cochons.find((c) => c.id === nid.parents[1]);
   if (!pa || !pb) return { ...ferme, nid: { etat: 'vide' } };
   const hasard = creerHasard(nid.graine);
-  const places = Math.max(0, REPRODUCTION.capaciteCabane - ferme.cochons.length);
+  const places = Math.max(0, capaciteCabane(ferme) - ferme.cochons.length);
   const nombre = Math.min(tirerTaillePortee(nid.bonusMiniDefi, hasard), places);
   const opts = { tresContents: nid.tresContents, miniDefi: nid.bonusMiniDefi };
   const types = { ...ferme.carnet.types };
