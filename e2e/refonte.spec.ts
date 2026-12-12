@@ -388,7 +388,8 @@ test.describe('Carnet depuis le « + »', () => {
     const carnet = page.getByRole('dialog', { name: 'Carnet' });
     await expect(carnet).toBeVisible();
     await expect(bouton(page, 'Plus d’actions')).toHaveAttribute('aria-expanded', 'false');
-    await expect(cactus(page)).not.toContainText('Bientôt !');
+    // Mode concentration : le carnet ouvert efface le reste (la bulle du cactus peut ne plus être dans la page).
+    await expect(page.locator('body')).not.toContainText('Bientôt !');
     await page.keyboard.press('Escape');
     await expect(carnet).toHaveCount(0);
     // Le jeu reste jouable.

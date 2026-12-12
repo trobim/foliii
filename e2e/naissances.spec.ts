@@ -190,6 +190,22 @@ async function attendreAnnonce(page: Page, motif: RegExp) {
     .toMatch(motif);
 }
 
+/**
+ * Attend l'état du nid dans la sauvegarde, en faisant avancer l'horloge : le duo trottine vers le
+ * nid et la CI est lente, 5 s d'attente sans faire avancer le temps ne suffisent pas toujours.
+ */
+async function attendreEtatDuNid(page: Page, etat: string) {
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(500);
+        return (await lireSauvegarde(page)).nid.etat;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(etat);
+}
+
 /** Points du bord du panier (x, z autour du centre), côté caméra d'abord : hors des places des parents. */
 const BORD_DU_NID: [number, number][] = [
   [0.5, 0.5],
@@ -455,7 +471,7 @@ test.describe('Le nid douillet à préparer', () => {
     await expect(reaction(page)).toContainText('Nid doré');
     // Le duo vient faire la sieste : barre de progression sur le nid, sauvegarde « occupe ».
     await passerLeTemps(page, 0.2);
-    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    await attendreEtatDuNid(page, 'occupe');
     const nid = (await lireSauvegarde(page)).nid;
     expect([...nid.parents].sort()).toEqual(['chocolat', 'popcorn']);
     expect(nid.finPrevue - nid.debut).toBe(3 * MIN);
@@ -573,7 +589,7 @@ test.describe('Le nid douillet à préparer', () => {
     await gagnerLeDefi(page);
     await expect(reaction(page)).toContainText('Nid doré');
     await passerLeTemps(page, 0.2);
-    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    await attendreEtatDuNid(page, 'occupe');
     expect((await lireSauvegarde(page)).nid.bonusMiniDefi).toBe(true);
     // La naissance a bien lieu avec le nid doré.
     await passerLeTemps(page, 4);
@@ -598,7 +614,7 @@ test.describe('Le nid douillet à préparer', () => {
     await gagnerLeTriDejaLance(page);
     await expect(reaction(page)).toContainText('Nid doré');
     await passerLeTemps(page, 0.2);
-    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    await attendreEtatDuNid(page, 'occupe');
     expect((await lireSauvegarde(page)).nid.bonusMiniDefi).toBe(true);
     await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
   });
@@ -613,8 +629,9 @@ test.describe('Le nid douillet à préparer', () => {
     await trierAvecUneErreur(page);
     await bouton(page, 'Passer').click();
     await expect(defi(page)).toHaveCount(0);
-    await expect(cactus(page)).toContainText(
-      'Le nid attend que tu réussisses le défi. Retente quand tu veux !',
+    await attendreAnnonce(
+      page,
+      /Le nid attend que tu réussisses le défi\. Retente quand tu veux !/,
     );
     await passerLeTemps(page, 5);
     expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
@@ -630,7 +647,8 @@ test.describe('Le nid douillet à préparer', () => {
     await ouvrirLeDefi(page);
     await bouton(page, 'Passer').click();
     await expect(defi(page)).toHaveCount(0);
-    await expect(cactus(page)).toContainText(/Le nid attend que tu réussisses le défi/);
+    // Piquou parle une annonce après l'autre : celle du toucher sur le nid passe d'abord.
+    await attendreAnnonce(page, /Le nid attend que tu réussisses le défi/);
     expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 
@@ -655,8 +673,7 @@ test.describe('Le nid douillet à préparer', () => {
 
     // Toucher le nid : Piquou dit gentiment pourquoi personne ne vient, « Défaire le nid ».
     await appuyer(nidClavier(page));
-    await expect(cactus(page)).toContainText(/prêt, mais personne ne vient/);
-    await expect(cactus(page)).toContainText(/contents/);
+    await attendreAnnonce(page, /prêt, mais personne ne vient[\s\S]*contents/);
     const m = menuNid(page, 'Nid douillet doré');
     await expect(m).toBeVisible();
     await expect(m.getByRole('button')).toHaveCount(1);
@@ -702,7 +719,7 @@ test.describe('Le nid douillet à préparer', () => {
       ),
     );
     await ouvrir(page);
-    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    await attendreEtatDuNid(page, 'occupe');
     const nid = (await lireSauvegarde(page)).nid;
     expect([...nid.parents].sort()).toEqual(['chocolat', 'pistache-v']);
     // Le duo s'est installé à l'ouverture, après une courte absence : Piquou l'annonce, ou, comme
@@ -763,7 +780,7 @@ test.describe('Le nid douillet à préparer', () => {
       }),
     );
     await ouvrir(page);
-    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    await attendreEtatDuNid(page, 'occupe');
     const parents = [...(await lireSauvegarde(page)).nid.parents].sort();
     // Seules paires sans lien : Nougat (femelle, enfant de Popcorn et Chocolat) × Pistache (mâle),
     // ou Chocolat × Pistache. Jamais Popcorn × Chocolat avec leur enfant, jamais Popcorn × Nougat.
@@ -811,7 +828,7 @@ test.describe('Le nid douillet à préparer', () => {
     );
     await ouvrir(page);
     await passerLeTemps(page, 8 * 60);
-    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('vide');
+    await attendreEtatDuNid(page, 'vide');
     const noms = await nomsDesCochons(page);
     expect(noms.length).toBeGreaterThan(6);
     expect(noms.length).toBeLessThanOrEqual(8);
@@ -826,7 +843,7 @@ test.describe('Le nid douillet à préparer', () => {
     await ouvrir(page);
     await preparerLeNid(page);
     await passerLeTemps(page, 0.2);
-    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    await attendreEtatDuNid(page, 'occupe');
     // « Quitte en plein milieu » : on recharge pendant la sieste, le nid est toujours là.
     await page.reload();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
@@ -995,7 +1012,7 @@ test.describe('Refus gentils', () => {
     expect((await lireSauvegarde(page)).nid.etat).toBe('prepare');
     // Le repos fini, le duo s'installe tout seul.
     await passerLeTemps(page, 13);
-    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    await attendreEtatDuNid(page, 'occupe');
   });
 });
 
@@ -1593,6 +1610,8 @@ test.describe('Séance « enfant » du nid', () => {
   test('« Défaire le nid » et « Préparer le nid » enchaînés très vite : toujours un nid cohérent', async ({
     page,
   }) => {
+    // Trois mini-défis de suite : long sur une machine de CI sans carte graphique.
+    test.slow();
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await injecter(
