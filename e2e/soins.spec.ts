@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 /**
  * Parcours de soins de J1 (issue #6), adaptés à la refonte d'écran (issue #17) : aucun cochon
- * choisi au départ, jetons Mimou / Poupi, menu en cercle autour du cochon (jauges et soins
+ * choisi au départ, jetons Popcorn / Chocolat (duo de départ de J2), menu en cercle autour du cochon (jauges et soins
  * n'existent que menu ouvert). Écrits à partir du contrat d'écran : noms accessibles, rôles ARIA
  * et clé localStorage `foliii.ferme.v1`.
  */
@@ -14,7 +14,7 @@ const CLE = 'foliii.ferme.v1';
 async function ouvrir(page: Page) {
   await page.clock.install({ time: DEPART });
   await page.goto('/');
-  await expect(bouton(page, 'Mimou')).toBeAttached();
+  await expect(bouton(page, 'Popcorn')).toBeAttached();
 }
 
 /** Ouvre le menu d'un cochon d'Inde par son jeton (sans refermer s'il est déjà ouvert). */
@@ -25,8 +25,8 @@ async function choisir(page: Page, cochon: string) {
   await expect(page.getByRole('group', { name: `Soins de ${cochon}` })).toBeAttached();
 }
 
-/** Ouvre la page puis le menu de Mimou. */
-async function ouvrirMenu(page: Page, cochon = 'Mimou') {
+/** Ouvre la page puis le menu de Popcorn. */
+async function ouvrirMenu(page: Page, cochon = 'Popcorn') {
   await ouvrir(page);
   await choisir(page, cochon);
 }
@@ -62,33 +62,33 @@ test.describe('Première visite et retour', () => {
   }) => {
     await ouvrir(page);
     await expect(cactus(page)).toContainText(/Bonjour ! Je suis Piquou le cactus/);
-    await expect(cactus(page)).toContainText('Mimou et Poupi');
+    await expect(cactus(page)).toContainText('Popcorn et Chocolat');
 
-    await choisir(page, 'Mimou');
+    await choisir(page, 'Popcorn');
     await bouton(page, 'Foin').click();
     await bouton(page, 'Eau').click();
-    await expect.poll(() => valeur(page, 'Satiété de Mimou')).toBeGreaterThan(80);
-    await expect.poll(() => valeur(page, 'Eau de Mimou')).toBeGreaterThanOrEqual(80);
-    const satiete = await valeur(page, 'Satiété de Mimou');
-    const eau = await valeur(page, 'Eau de Mimou');
+    await expect.poll(() => valeur(page, 'Satiété de Popcorn')).toBeGreaterThan(80);
+    await expect.poll(() => valeur(page, 'Eau de Popcorn')).toBeGreaterThanOrEqual(80);
+    const satiete = await valeur(page, 'Satiété de Popcorn');
+    const eau = await valeur(page, 'Eau de Popcorn');
     expect(await page.evaluate((c) => localStorage.getItem(c), CLE)).not.toBeNull();
 
     await page.reload();
     // Juste après le rechargement, avant toute action.
-    await expect(cactus(page)).toContainText(/Re-bonjour ! Mimou et Poupi t.attendaient/);
+    await expect(cactus(page)).toContainText(/Re-bonjour ! Popcorn et Chocolat t.attendaient/);
     await expect(cactus(page)).not.toContainText('Je suis Piquou');
     // Le menu est refermé après le rechargement : on le rouvre, les jauges sont gardées.
-    await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
-    await choisir(page, 'Mimou');
-    await attendreValeur(page, 'Satiété de Mimou', satiete);
-    await attendreValeur(page, 'Eau de Mimou', eau);
+    await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'false');
+    await choisir(page, 'Popcorn');
+    await attendreValeur(page, 'Satiété de Popcorn', satiete);
+    await attendreValeur(page, 'Eau de Popcorn', eau);
   });
 
   test('une sauvegarde invalide donne une nouvelle ferme, sans plantage', async ({ page }) => {
     await page.addInitScript((c) => localStorage.setItem(c, '{"n_importe":"quoi"}'), CLE);
     await ouvrirMenu(page);
     await expect(cactus(page)).toContainText(/Bonjour ! Je suis Piquou/);
-    await attendreValeur(page, 'Satiété de Mimou', 80);
+    await attendreValeur(page, 'Satiété de Popcorn', 80);
   });
 });
 
@@ -98,39 +98,40 @@ test.describe("Choix du cochon d'Inde", () => {
   }) => {
     await ouvrir(page);
     await expect(page.getByRole('group', { name: 'Choisis un cochon d’Inde' })).toBeVisible();
-    await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
-    await expect(bouton(page, 'Poupi')).toHaveAttribute('aria-pressed', 'false');
+    await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'false');
+    await expect(bouton(page, 'Chocolat')).toHaveAttribute('aria-pressed', 'false');
     // Pas de menu ouvert : ni soins, ni jauges de soin.
     await expect(page.getByRole('group', { name: /^Soins de/ })).toHaveCount(0);
-    await expect(jauge(page, 'Satiété de Mimou')).toHaveCount(0);
+    await expect(jauge(page, 'Satiété de Popcorn')).toHaveCount(0);
 
-    await appuyer(bouton(page, 'Poupi'));
-    await expect(bouton(page, 'Poupi')).toHaveAttribute('aria-pressed', 'true');
-    await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('group', { name: 'Soins de Poupi' })).toBeAttached();
-    await expect(jauge(page, 'Satiété de Poupi')).toBeVisible();
-    await expect(jauge(page, 'Satiété de Mimou')).toHaveCount(0);
+    await appuyer(bouton(page, 'Chocolat'));
+    await expect(bouton(page, 'Chocolat')).toHaveAttribute('aria-pressed', 'true');
+    await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('group', { name: 'Soins de Chocolat' })).toBeAttached();
+    await expect(jauge(page, 'Satiété de Chocolat')).toBeVisible();
+    await expect(jauge(page, 'Satiété de Popcorn')).toHaveCount(0);
 
-    await appuyer(bouton(page, 'Mimou'));
-    await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'true');
-    await expect(bouton(page, 'Poupi')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('group', { name: 'Soins de Mimou' })).toBeAttached();
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'true');
+    await expect(bouton(page, 'Chocolat')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('group', { name: 'Soins de Popcorn' })).toBeAttached();
     await expect(page.getByRole('group', { name: /^Soins de/ })).toHaveCount(1);
   });
 
   test("l'écran porte les groupes, statuts, jauges et l'image du contrat", async ({ page }) => {
     await ouvrirMenu(page);
-    await expect(page.getByRole('group', { name: 'Soins de Mimou' })).toBeAttached();
+    await expect(page.getByRole('group', { name: 'Soins de Popcorn' })).toBeAttached();
     await expect(cactus(page)).toBeVisible();
     await expect(reaction(page)).toBeAttached();
-    await expect(page.getByRole('img', { name: 'La prairie de Mimou et Poupi' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Prairie de Popcorn et Chocolat' })).toBeVisible();
     for (const nom of ['Satiété', 'Eau', 'Bonheur']) {
-      await expect(jauge(page, `${nom} de Mimou`)).toBeVisible();
+      await expect(jauge(page, `${nom} de Popcorn`)).toBeVisible();
     }
-    for (const nom of ['Santé de Mimou', 'Santé de Poupi', 'Propreté de la cabane']) {
+    for (const nom of ['Santé de Popcorn', 'Santé de Chocolat', 'Propreté de la cabane']) {
       await expect(jauge(page, nom)).toBeVisible();
     }
     for (const nom of [
+      'Bébés',
       'Foin',
       'Légumes',
       'Granulés',
@@ -147,23 +148,23 @@ test.describe("Choix du cochon d'Inde", () => {
 });
 
 test.describe('Soins de base', () => {
-  test('le foin fait monter la satiété de Mimou, pas celle de Poupi', async ({ page }) => {
+  test('le foin fait monter la satiété de Popcorn, pas celle de Chocolat', async ({ page }) => {
     await ouvrirMenu(page);
-    await attendreValeur(page, 'Satiété de Mimou', 80);
+    await attendreValeur(page, 'Satiété de Popcorn', 80);
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
-    await expect.poll(() => valeur(page, 'Satiété de Mimou')).toBeGreaterThan(80);
-    await choisir(page, 'Poupi');
-    await attendreValeur(page, 'Satiété de Poupi', 80);
+    await expect.poll(() => valeur(page, 'Satiété de Popcorn')).toBeGreaterThan(80);
+    await choisir(page, 'Chocolat');
+    await attendreValeur(page, 'Satiété de Chocolat', 80);
   });
 
   test("l'eau fait monter l'eau", async ({ page }) => {
     await ouvrirMenu(page);
     await passerLeTemps(page, 2);
-    await expect.poll(() => valeur(page, 'Eau de Mimou')).toBeLessThan(80);
-    const avant = await valeur(page, 'Eau de Mimou');
+    await expect.poll(() => valeur(page, 'Eau de Popcorn')).toBeLessThan(80);
+    const avant = await valeur(page, 'Eau de Popcorn');
     await bouton(page, 'Eau').click();
-    await expect.poll(() => valeur(page, 'Eau de Mimou')).toBeGreaterThan(avant);
+    await expect.poll(() => valeur(page, 'Eau de Popcorn')).toBeGreaterThan(avant);
   });
 
   test('nettoyer remet la propreté à 100', async ({ page }) => {
@@ -189,22 +190,22 @@ test.describe('Soins de base', () => {
     await expect(reaction(page)).toContainText(/\S/);
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/plus faim/);
-    await attendreValeur(page, 'Satiété de Mimou', 100);
+    await attendreValeur(page, 'Satiété de Popcorn', 100);
   });
 });
 
 test.describe('Câlins', () => {
   test('deux câlins de suite : le second est refusé gentiment', async ({ page }) => {
     await ouvrirMenu(page);
-    const avant = await valeur(page, 'Bonheur de Mimou');
+    const avant = await valeur(page, 'Bonheur de Popcorn');
     await bouton(page, 'Câlin').click();
     await expect(reaction(page)).toContainText(/ronronner/);
-    await expect.poll(() => valeur(page, 'Bonheur de Mimou')).toBeGreaterThan(avant);
-    const apres = await valeur(page, 'Bonheur de Mimou');
+    await expect.poll(() => valeur(page, 'Bonheur de Popcorn')).toBeGreaterThan(avant);
+    const apres = await valeur(page, 'Bonheur de Popcorn');
 
     await bouton(page, 'Câlin').click();
     await expect(reaction(page)).toContainText(/sort d.un câlin/);
-    await attendreValeur(page, 'Bonheur de Mimou', apres);
+    await attendreValeur(page, 'Bonheur de Popcorn', apres);
   });
 
   test('un câlin redevient possible après 15 secondes', async ({ page }) => {
@@ -213,11 +214,11 @@ test.describe('Câlins', () => {
     await expect(reaction(page)).toContainText(/ronronner/);
     await page.clock.fastForward(20_000);
     await page.clock.runFor(200);
-    const avant = await valeur(page, 'Bonheur de Mimou');
+    const avant = await valeur(page, 'Bonheur de Popcorn');
     await bouton(page, 'Câlin').click();
     await expect(reaction(page)).toContainText(/ronronner/);
     await expect(reaction(page)).not.toContainText(/sort d.un câlin/);
-    await expect.poll(() => valeur(page, 'Bonheur de Mimou')).toBeGreaterThan(avant);
+    await expect.poll(() => valeur(page, 'Bonheur de Popcorn')).toBeGreaterThan(avant);
   });
 });
 
@@ -228,15 +229,15 @@ test.describe('Champignons exotiques', () => {
     const champi = champignons(page);
     await expect(champi).toHaveAccessibleDescription('3 en stock');
     for (let i = 0; i < 3; i++) {
-      const avant = await valeur(page, 'Satiété de Mimou');
+      const avant = await valeur(page, 'Satiété de Popcorn');
       await champi.click();
-      await expect.poll(() => valeur(page, 'Satiété de Mimou')).toBeGreaterThan(avant);
+      await expect.poll(() => valeur(page, 'Satiété de Popcorn')).toBeGreaterThan(avant);
     }
     await champi.click();
     await expect(reaction(page)).toContainText(/Plus de champignons/);
   });
 
-  test('en alternant Mimou et Poupi, 3 acceptés puis le 4e refusé', async ({ page }) => {
+  test('en alternant Popcorn et Chocolat, 3 acceptés puis le 4e refusé', async ({ page }) => {
     // Beaucoup d'appuis sur une scène WebGL logicielle : lent sur les machines de CI.
     test.slow();
     await ouvrir(page);
@@ -246,10 +247,10 @@ test.describe('Champignons exotiques', () => {
       await champi.click();
       await expect(champi).toHaveAccessibleDescription(`${reste} en stock`);
     };
-    await manger('Mimou', '2');
-    await manger('Poupi', '1');
-    await manger('Mimou', '0');
-    await choisir(page, 'Poupi');
+    await manger('Popcorn', '2');
+    await manger('Chocolat', '1');
+    await manger('Popcorn', '0');
+    await choisir(page, 'Chocolat');
     await champi.click();
     await expect(reaction(page)).toContainText(/Plus de champignons/);
   });
@@ -259,14 +260,14 @@ test.describe('Le temps qui passe', () => {
   test('3 heures : les jauges et la santé baissent', async ({ page }) => {
     // Plus de visage d'humeur (décision de Fabio) : la santé suit la satisfaction.
     await ouvrir(page);
-    const santeAvant = await valeur(page, 'Santé de Mimou');
-    await choisir(page, 'Mimou');
+    const santeAvant = await valeur(page, 'Santé de Popcorn');
+    await choisir(page, 'Popcorn');
     await passerLeTemps(page, 3);
-    await expect.poll(() => valeur(page, 'Satiété de Mimou')).toBeLessThan(80);
-    await expect.poll(() => valeur(page, 'Eau de Mimou')).toBeLessThan(80);
+    await expect.poll(() => valeur(page, 'Satiété de Popcorn')).toBeLessThan(80);
+    await expect.poll(() => valeur(page, 'Eau de Popcorn')).toBeLessThan(80);
     await expect.poll(() => valeur(page, 'Propreté de la cabane')).toBeLessThan(100);
     // La santé affichée au-dessus du cochon baisse aussi (elle suit la satisfaction).
-    await expect.poll(() => valeur(page, 'Santé de Mimou')).toBeLessThan(santeAvant);
+    await expect.poll(() => valeur(page, 'Santé de Popcorn')).toBeLessThan(santeAvant);
     await expect(cactus(page)).toContainText(/soif|petit creux/);
   });
 
@@ -282,7 +283,7 @@ test.describe('Le temps qui passe', () => {
 
   test("72 heures d'un coup : les jauges s\u2019arrêtent au plancher de 40", async ({ page }) => {
     await ouvrirMenu(page);
-    await attendreValeur(page, 'Satiété de Mimou', 80);
+    await attendreValeur(page, 'Satiété de Popcorn', 80);
     await passerLeTemps(page, 72);
     await verifierPlancher(page);
   });
@@ -290,7 +291,7 @@ test.describe('Le temps qui passe', () => {
 
 /** Après beaucoup de temps : les jauges ont baissé (preuve), la satiété est au plancher, jamais plus bas. */
 async function verifierPlancher(page: Page) {
-  for (const cochon of ['Mimou', 'Poupi']) {
+  for (const cochon of ['Popcorn', 'Chocolat']) {
     await choisir(page, cochon);
     await attendreValeur(page, `Satiété de ${cochon}`, 40);
     for (const nom of ['Eau', 'Bonheur']) {
@@ -303,9 +304,9 @@ async function verifierPlancher(page: Page) {
   expect(p).toBeLessThan(100);
   expect(p).toBeGreaterThanOrEqual(40);
   // Jamais de punition dure : pas de visage triste rien qu'avec le temps.
-  await expect(bouton(page, 'Mimou')).not.toContainText('😟');
+  await expect(bouton(page, 'Popcorn')).not.toContainText('😟');
   // La santé affichée sur les jetons reste elle aussi au-dessus de 0 (jamais de punition dure).
-  for (const cochon of ['Mimou', 'Poupi']) {
+  for (const cochon of ['Popcorn', 'Chocolat']) {
     expect(await valeur(page, `Santé de ${cochon}`)).toBeGreaterThan(0);
   }
 }
@@ -322,7 +323,8 @@ test.describe('Le conseil de Piquou', () => {
     await passerLeTemps(page, 3);
     // 1. Aucun menu ouvert : le conseil désigne un jeton, pas un soin.
     await expect(jetonConseille(page)).toHaveCount(1);
-    const nom = ((await jetonConseille(page).innerText()) ?? '').match(/Mimou|Poupi/)?.[0] ?? '';
+    const nom =
+      ((await jetonConseille(page).innerText()) ?? '').match(/Popcorn|Chocolat/)?.[0] ?? '';
     expect(nom).not.toBe('');
     await appuyer(jetonConseille(page));
     // 2. Menu ouvert : c'est le bon soin qui est mis en avant, plus le jeton.
@@ -347,7 +349,7 @@ test.describe('Le conseil de Piquou', () => {
     await ouvrir(page);
     await passerLeTemps(page, 3);
     // On abreuve les deux cochons d'Inde : il reste la faim.
-    for (const cochon of ['Mimou', 'Poupi']) {
+    for (const cochon of ['Popcorn', 'Chocolat']) {
       await choisir(page, cochon);
       await bouton(page, 'Eau').click();
       await page.clock.fastForward(1_000);
@@ -371,7 +373,7 @@ test.describe('Conseil : cabane sale', () => {
     test.slow();
     await ouvrir(page);
     await passerLeTemps(page, 6);
-    for (const cochon of ['Mimou', 'Poupi']) {
+    for (const cochon of ['Popcorn', 'Chocolat']) {
       await choisir(page, cochon);
       for (const soin of ['Eau', 'Foin', 'Foin', 'Câlin']) {
         await bouton(page, soin).click();
@@ -397,11 +399,11 @@ test.describe('Mouvement réduit', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await ouvrirMenu(page);
     await passerLeTemps(page, 3);
-    await expect.poll(() => valeur(page, 'Eau de Mimou')).toBeLessThan(80);
-    const avant = await valeur(page, 'Eau de Mimou');
+    await expect.poll(() => valeur(page, 'Eau de Popcorn')).toBeLessThan(80);
+    const avant = await valeur(page, 'Eau de Popcorn');
     await bouton(page, 'Eau').click();
     await expect(reaction(page)).toContainText(/\S/);
-    await expect.poll(() => valeur(page, 'Eau de Mimou')).toBeGreaterThan(avant);
+    await expect.poll(() => valeur(page, 'Eau de Popcorn')).toBeGreaterThan(avant);
     expect(erreurs).toEqual([]);
   });
 });
@@ -414,13 +416,13 @@ test.describe('Séance enfant', () => {
     for (const nom of ['Foin', 'Foin', 'Eau', 'Eau', 'Câlin', 'Câlin', 'Nettoyer', 'Nettoyer']) {
       await bouton(page, nom).dispatchEvent('click');
     }
-    await bouton(page, 'Poupi').dispatchEvent('click');
-    await expect(page.getByRole('group', { name: 'Soins de Poupi' })).toBeAttached();
+    await bouton(page, 'Chocolat').dispatchEvent('click');
+    await expect(page.getByRole('group', { name: 'Soins de Chocolat' })).toBeAttached();
     await bouton(page, 'Câlin').dispatchEvent('click');
     await bouton(page, 'Câlin').dispatchEvent('click');
     await champignons(page).dispatchEvent('click');
     await champignons(page).dispatchEvent('click');
-    for (const cochon of ['Mimou', 'Poupi']) {
+    for (const cochon of ['Popcorn', 'Chocolat']) {
       await choisir(page, cochon);
       for (const nom of ['Satiété', 'Eau', 'Bonheur']) {
         await expect(jauge(page, `${nom} de ${cochon}`)).toBeVisible();
@@ -441,24 +443,24 @@ test.describe('Séance enfant', () => {
     page.on('pageerror', (e) => erreurs.push(e.message));
     const menus = page.getByRole('group', { name: /^Soins de/ });
     // Deux appuis de suite : ouvert puis refermé.
-    await bouton(page, 'Mimou').dispatchEvent('click');
-    await bouton(page, 'Mimou').dispatchEvent('click');
+    await bouton(page, 'Popcorn').dispatchEvent('click');
+    await bouton(page, 'Popcorn').dispatchEvent('click');
     await expect(menus).toHaveCount(0);
-    await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
+    await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'false');
     // Trois appuis : ouvert.
-    for (let i = 0; i < 3; i++) await bouton(page, 'Mimou').dispatchEvent('click');
+    for (let i = 0; i < 3; i++) await bouton(page, 'Popcorn').dispatchEvent('click');
     await expect(menus).toHaveCount(1);
-    // Dans le désordre : Poupi, Mimou, Poupi, Échap en plein milieu.
-    await bouton(page, 'Poupi').dispatchEvent('click');
-    await bouton(page, 'Mimou').dispatchEvent('click');
-    await bouton(page, 'Poupi').dispatchEvent('click');
+    // Dans le désordre : Chocolat, Popcorn, Chocolat, Échap en plein milieu.
+    await bouton(page, 'Chocolat').dispatchEvent('click');
+    await bouton(page, 'Popcorn').dispatchEvent('click');
+    await bouton(page, 'Chocolat').dispatchEvent('click');
     await page.keyboard.press('Escape');
     await expect(menus).toHaveCount(0);
-    for (const cochon of ['Mimou', 'Poupi']) {
+    for (const cochon of ['Popcorn', 'Chocolat']) {
       await expect(bouton(page, cochon)).toHaveAttribute('aria-pressed', 'false');
     }
     // Le jeu reste jouable.
-    await choisir(page, 'Mimou');
+    await choisir(page, 'Popcorn');
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
     expect(erreurs).toEqual([]);
@@ -467,15 +469,15 @@ test.describe('Séance enfant', () => {
   test('quitte en plein milieu, revient plus tard, met en veille', async ({ page }) => {
     await ouvrirMenu(page);
     await bouton(page, 'Foin').click();
-    await choisir(page, 'Poupi');
+    await choisir(page, 'Chocolat');
     // « Quitte » : on recharge en pleine action, puis le temps passe (veille, 5 h).
     await page.reload();
     await expect(cactus(page)).toContainText(/Re-bonjour/);
     await page.clock.fastForward(5 * 3_600_000);
     await page.clock.runFor(200);
-    await choisir(page, 'Poupi');
-    await expect.poll(() => valeur(page, 'Satiété de Poupi')).toBeLessThan(80);
-    expect(await valeur(page, 'Satiété de Poupi')).toBeGreaterThanOrEqual(40);
+    await choisir(page, 'Chocolat');
+    await expect.poll(() => valeur(page, 'Satiété de Chocolat')).toBeLessThan(80);
+    expect(await valeur(page, 'Satiété de Chocolat')).toBeGreaterThanOrEqual(40);
     // La ferme est toujours jouable.
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
@@ -485,8 +487,8 @@ test.describe('Séance enfant', () => {
     await ouvrir(page);
     await page.evaluate((c) => localStorage.setItem(c, 'pas du json'), CLE);
     await page.reload();
-    await choisir(page, 'Mimou');
-    await expect(page.getByRole('meter', { name: 'Satiété de Mimou' })).toBeVisible();
+    await choisir(page, 'Popcorn');
+    await expect(page.getByRole('meter', { name: 'Satiété de Popcorn' })).toBeVisible();
     await expect(cactus(page)).toContainText(/Bonjour/);
   });
 });
@@ -526,14 +528,15 @@ test.describe('Accessibilité et capture', () => {
   test('les boutons de soin sont assez grands pour des doigts', async ({ page }) => {
     await ouvrirMenu(page);
     const noms = [
+      'Bébés',
       'Foin',
       'Légumes',
       'Granulés',
       'Eau',
       'Câlin',
       'Nettoyer',
-      'Mimou',
-      'Poupi',
+      'Popcorn',
+      'Chocolat',
       'Recentrer',
       'Aide de Piquou',
       'Réglages',

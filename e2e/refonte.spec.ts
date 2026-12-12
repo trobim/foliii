@@ -25,7 +25,7 @@ const menus = (page: Page) => page.getByRole('group', { name: /^Soins de/ });
 async function ouvrir(page: Page) {
   await page.clock.install({ time: DEPART });
   await page.goto('/');
-  await expect(bouton(page, 'Mimou')).toBeAttached();
+  await expect(bouton(page, 'Popcorn')).toBeAttached();
   await expect(page.locator('canvas')).toBeVisible();
 }
 
@@ -33,61 +33,125 @@ test.describe('Menu en cercle autour du cochon', () => {
   test('le bouton du cochon ouvre le menu, un second appui le ferme', async ({ page }) => {
     await ouvrir(page);
     await expect(menus(page)).toHaveCount(0);
-    await appuyer(bouton(page, 'Mimou'));
-    await expect(menu(page, 'Mimou')).toBeAttached();
-    await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'true');
-    await appuyer(bouton(page, 'Mimou'));
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(menu(page, 'Popcorn')).toBeAttached();
+    await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'true');
+    await appuyer(bouton(page, 'Popcorn'));
     await expect(menus(page)).toHaveCount(0);
-    await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
+    await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('plus de bouton Fermer : Échap referme la fiche', async ({ page }) => {
     await ouvrir(page);
-    await appuyer(bouton(page, 'Poupi'));
-    await expect(menu(page, 'Poupi')).toBeAttached();
+    await appuyer(bouton(page, 'Chocolat'));
+    await expect(menu(page, 'Chocolat')).toBeAttached();
     await expect(bouton(page, 'Fermer')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(menus(page)).toHaveCount(0);
-    await expect(bouton(page, 'Poupi')).toHaveAttribute('aria-pressed', 'false');
+    await expect(bouton(page, 'Chocolat')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('Échap ferme le menu', async ({ page }) => {
     await ouvrir(page);
-    await appuyer(bouton(page, 'Mimou'));
-    await expect(menu(page, 'Mimou')).toBeAttached();
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(menu(page, 'Popcorn')).toBeAttached();
     await page.keyboard.press('Escape');
     await expect(menus(page)).toHaveCount(0);
-    await expect(bouton(page, 'Mimou')).toHaveAttribute('aria-pressed', 'false');
+    await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('le menu contient la fiche (Ventre, Eau, Bonheur) et les six soins, stock de champignons dit', async ({
+  test('le menu contient la fiche (Ventre, Eau, Bonheur, sexe) et les sept boutons d’un adulte, stock de champignons dit', async ({
     page,
   }) => {
     await ouvrir(page);
-    await appuyer(bouton(page, 'Mimou'));
-    const m = menu(page, 'Mimou');
-    for (const nom of ['Satiété de Mimou', 'Eau de Mimou', 'Bonheur de Mimou']) {
+    await appuyer(bouton(page, 'Popcorn'));
+    const m = menu(page, 'Popcorn');
+    for (const nom of ['Satiété de Popcorn', 'Eau de Popcorn', 'Bonheur de Popcorn']) {
       await expect(m.getByRole('meter', { name: nom })).toBeVisible();
     }
-    for (const nom of ['Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin']) {
+    for (const nom of [
+      'Bébés',
+      'Foin',
+      'Légumes',
+      'Granulés',
+      'Champignons exotiques',
+      'Eau',
+      'Câlin',
+    ]) {
       await expect(m.getByRole('button', { name: nom, exact: true })).toBeVisible();
     }
+    // Un adulte : exactement les sept boutons du cercle (les autres boutons sont dans la fiche).
+    await expect(m.locator(':scope > .bouton-rond')).toHaveCount(7);
+    // Popcorn est un mâle, Chocolat une femelle : le sexe se lit sur la fiche.
+    await expect(m.getByRole('img', { name: 'Mâle' })).toBeVisible();
     await expect(bouton(page, 'Champignons exotiques')).toHaveAccessibleDescription('3 en stock');
+    await appuyer(bouton(page, 'Chocolat'));
+    await expect(menu(page, 'Chocolat').getByRole('img', { name: 'Femelle' })).toBeVisible();
+  });
+
+  test('la fiche compacte fait environ 208 x 152 px et le cercle a un rayon de 148 px', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await appuyer(bouton(page, 'Popcorn'));
+    const m = menu(page, 'Popcorn');
+    await expect(m.getByRole('img', { name: 'Mâle' })).toBeVisible();
+    // Taille de mise en page (offsetWidth) : la boîte dessinée est réduite pendant le ressort d'ouverture.
+    const carte = await m
+      .locator('.menu-carte')
+      .evaluate((el: HTMLElement) => ({ largeur: el.offsetWidth, hauteur: el.offsetHeight }));
+    expect(carte.largeur).toBeGreaterThanOrEqual(190);
+    expect(carte.largeur).toBeLessThanOrEqual(225);
+    expect(carte.hauteur).toBeGreaterThanOrEqual(130);
+    expect(carte.hauteur).toBeLessThanOrEqual(175);
+    // Rayon : distance du centre du menu au centre de chaque bouton rond (le menu fait 2 x 148).
+    const boite = await m.boundingBox();
+    expect(boite?.width ?? 0).toBeCloseTo(296, -1);
+    const cx = (boite?.x ?? 0) + (boite?.width ?? 0) / 2;
+    const cy = (boite?.y ?? 0) + (boite?.height ?? 0) / 2;
+    const disques = m.locator(':scope > .bouton-rond .rond-disque');
+    expect(await disques.count()).toBe(7);
+    for (let i = 0; i < 7; i++) {
+      const d = await disques.nth(i).boundingBox();
+      const r = Math.hypot(
+        (d?.x ?? 0) + (d?.width ?? 0) / 2 - cx,
+        (d?.y ?? 0) + (d?.height ?? 0) / 2 - cy,
+      );
+      expect(r, `bouton ${i}`).toBeGreaterThan(130);
+      expect(r, `bouton ${i}`).toBeLessThan(166);
+    }
   });
 
   test("le menu reste dans l'écran", async ({ page }) => {
+    // Chaque mesure attend une image de la scène : lent sur un WebGL logiciel (CI).
+    test.slow();
     await ouvrir(page);
-    await appuyer(bouton(page, 'Poupi'));
-    await expect(menu(page, 'Poupi')).toBeAttached();
+    await appuyer(bouton(page, 'Chocolat'));
+    await expect(menu(page, 'Chocolat')).toBeAttached();
     const vue = page.viewportSize();
-    for (const nom of ['Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin']) {
-      const b = await bouton(page, nom).boundingBox();
-      expect(b, nom).not.toBeNull();
-      expect(b?.x ?? -1, `${nom} gauche`).toBeGreaterThanOrEqual(0);
-      expect(b?.y ?? -1, `${nom} haut`).toBeGreaterThanOrEqual(0);
-      expect((b?.x ?? 0) + (b?.width ?? 0), `${nom} droite`).toBeLessThanOrEqual(vue?.width ?? 0);
-      expect((b?.y ?? 0) + (b?.height ?? 0), `${nom} bas`).toBeLessThanOrEqual(vue?.height ?? 0);
-    }
+    const noms = ['Bébés', 'Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin'];
+    // Le menu s'ouvre en ressort et suit le cochon qui glisse au centre : on attend (nouvelle
+    // tentative) qu'il se pose, puis tout doit tenir dans l'écran.
+    await expect
+      .poll(
+        async () => {
+          const dehors: string[] = [];
+          for (const nom of noms) {
+            const b = await bouton(page, nom).boundingBox();
+            if (!b) {
+              dehors.push(`${nom} : invisible`);
+              continue;
+            }
+            if (b.x < 0) dehors.push(`${nom} gauche`);
+            if (b.y < 0) dehors.push(`${nom} haut`);
+            if (b.x + b.width > (vue?.width ?? 0)) dehors.push(`${nom} droite`);
+            if (b.y + b.height > (vue?.height ?? 0)) dehors.push(`${nom} bas`);
+          }
+          return dehors;
+        },
+        { timeout: 60_000 },
+      )
+      .toEqual([]);
   });
 });
 
@@ -144,8 +208,8 @@ test.describe('Piquou', () => {
     await expect(bulleAide(page)).toHaveCount(0);
     // Ouvrir un cochon d'Inde referme l'aide.
     await aide(page).click();
-    await appuyer(bouton(page, 'Mimou'));
-    await expect(menu(page, 'Mimou')).toBeAttached();
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(menu(page, 'Popcorn')).toBeAttached();
     await expect(bulleAide(page)).toHaveCount(0);
   });
 });
@@ -172,7 +236,7 @@ test.describe('Éventail « + »', () => {
     await expect(plus).toHaveAttribute('aria-expanded', 'false');
   });
 
-  for (const nom of ['Construire', 'Carnet', 'Boutique']) {
+  for (const nom of ['Construire', 'Boutique']) {
     test(`${nom} : Piquou répond « Bientôt ! », rien ne casse`, async ({ page }) => {
       const erreurs: string[] = [];
       page.on('pageerror', (e) => erreurs.push(e.message));
@@ -189,11 +253,33 @@ test.describe('Éventail « + »', () => {
       await expect(bouton(page, 'Aide de Piquou')).toHaveAttribute('aria-expanded', 'false');
       await expect(bouton(page, 'Plus d’actions')).toHaveAttribute('aria-expanded', 'false');
       // Le jeu reste jouable.
-      await appuyer(bouton(page, 'Mimou'));
-      await expect(menu(page, 'Mimou')).toBeAttached();
+      await appuyer(bouton(page, 'Popcorn'));
+      await expect(menu(page, 'Popcorn')).toBeAttached();
       expect(erreurs).toEqual([]);
     });
   }
+});
+
+test.describe('Carnet depuis le « + »', () => {
+  test('Carnet ouvre le vrai carnet (plus de « Bientôt ! »), Échap le referme', async ({
+    page,
+  }) => {
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page);
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Carnet').click();
+    const carnet = page.getByRole('dialog', { name: 'Carnet' });
+    await expect(carnet).toBeVisible();
+    await expect(bouton(page, 'Plus d’actions')).toHaveAttribute('aria-expanded', 'false');
+    await expect(cactus(page)).not.toContainText('Bientôt !');
+    await page.keyboard.press('Escape');
+    await expect(carnet).toHaveCount(0);
+    // Le jeu reste jouable.
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(menu(page, 'Popcorn')).toBeAttached();
+    expect(erreurs).toEqual([]);
+  });
 });
 
 test.describe('Réglages', () => {
@@ -219,7 +305,7 @@ test.describe('Réglages', () => {
     ).toMatchObject({ mouvementReduit: true });
 
     await page.reload();
-    await expect(bouton(page, 'Mimou')).toBeAttached();
+    await expect(bouton(page, 'Popcorn')).toBeAttached();
     await expect(page.locator('main.ecran')).toHaveClass(/mouvement-reduit/);
     await bouton(page, 'Réglages').click();
     await expect(
@@ -253,7 +339,7 @@ test.describe('Réglages', () => {
 test.describe('Premier lancement', () => {
   test('les deux santés sont au moins à 65', async ({ page }) => {
     await ouvrir(page);
-    for (const cochon of ['Mimou', 'Poupi']) {
+    for (const cochon of ['Popcorn', 'Chocolat']) {
       const m = page.getByRole('meter', { name: `Santé de ${cochon}` });
       await expect(m).toBeVisible();
       expect(Number(await m.getAttribute('aria-valuenow')), cochon).toBeGreaterThanOrEqual(65);
@@ -363,7 +449,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 
   test('cibles tactiles >= 48 px : menu du cochon ouvert', async ({ page }) => {
     await ouvrir(page);
-    await appuyer(bouton(page, 'Mimou'));
+    await appuyer(bouton(page, 'Popcorn'));
     await expect(bouton(page, 'Câlin')).toBeVisible();
     await expect.poll(() => petitsBoutons(page)).toEqual([]);
   });
@@ -384,8 +470,8 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 
   test('le texte visible fait au moins 16 px', async ({ page }) => {
     await ouvrir(page);
-    await appuyer(bouton(page, 'Mimou'));
-    await expect(menu(page, 'Mimou')).toBeAttached();
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(menu(page, 'Popcorn')).toBeAttached();
     const petits = await page.evaluate(() => {
       const res: string[] = [];
       const parcours = document.createTreeWalker(
@@ -434,7 +520,7 @@ function recouverts(page: Page, noms: string[] = CONTROLES_FIXES): Promise<strin
 }
 
 test.describe('Menu ouvert : les autres contrôles restent atteignables', () => {
-  for (const cochon of ['Mimou', 'Poupi']) {
+  for (const cochon of ['Popcorn', 'Chocolat']) {
     test(`le menu de ${cochon} ne masque aucun contrôle fixe (Recentrer, Aide de Piquou, Réglages, +)`, async ({
       page,
     }) => {
@@ -504,11 +590,11 @@ test.describe('Caméra libre', () => {
     await bouton(page, 'Recentrer').click();
     await page.clock.runFor(1500);
     await expect(page.locator('canvas')).toBeVisible();
-    await expect(page.getByRole('img', { name: 'La prairie de Mimou et Poupi' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Prairie de Popcorn et Chocolat' })).toBeVisible();
     await expect(bouton(page, 'Recentrer')).toBeVisible();
     // Après recentrage : le menu s'ouvre encore et un soin marche.
-    await appuyer(bouton(page, 'Mimou'));
-    await expect(menu(page, 'Mimou')).toBeAttached();
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(menu(page, 'Popcorn')).toBeAttached();
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
     expect(erreurs).toEqual([]);
@@ -520,9 +606,9 @@ test.describe('Caméra libre', () => {
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await ouvrir(page);
-    await appuyer(bouton(page, 'Mimou'));
+    await appuyer(bouton(page, 'Popcorn'));
     for (let i = 0; i < 5; i++) await bouton(page, 'Recentrer').dispatchEvent('click');
-    await expect(menu(page, 'Mimou')).toBeAttached();
+    await expect(menu(page, 'Popcorn')).toBeAttached();
     expect(erreurs).toEqual([]);
   });
 });
