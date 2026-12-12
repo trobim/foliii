@@ -1584,6 +1584,39 @@ body,
   }
 }
 
+/* Pages encore cachées : petite grille serrée, pour ne pas défiler sous des « ??? ». */
+.carnet-sous-titre {
+  margin: var(--espace-4) 0 0;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  color: var(--couleur-encre-douce);
+}
+
+.carnet-grille.petite {
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: var(--espace-2);
+}
+
+.carnet-grille.petite .page {
+  min-height: 56px;
+  padding: 4px;
+  border-width: 3px;
+}
+
+.carnet-grille.petite .vignette {
+  width: 40px;
+  height: 32px;
+}
+
+.carnet-grille.petite .page-nom {
+  /* « ??? » reste lu par le lecteur d'écran, mais ne prend pas de place. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* Une page : vignette, nom, compte ; le cadre a la couleur de la rareté. */
 .page {
   width: 100%;
