@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { MapControls } from '@react-three/drei';
 import { Vector3, type Camera, type PerspectiveCamera } from 'three';
 import { HAUT_COCHON, type Positions } from './CochonPromeneur';
 
@@ -104,7 +104,7 @@ export function distancePourTenir(
   return distancePourEchelle(diametrePx / diametreMonde, hauteur, fov);
 }
 
-type Controles = ComponentRef<typeof OrbitControls>;
+type Controles = ComponentRef<typeof MapControls>;
 
 interface Props {
   /**
@@ -122,6 +122,40 @@ interface Props {
    * retour doux au centre de la ferme.
    */
   suivi?: { id: string | null; positions: { current: Positions } } | undefined;
+  /**
+   * Monde plus grand : la vue glisse jusqu'à ce point du sol (x, z), sans changer le zoom ni
+   * l'angle (toucher une zone la centre). Un nouvel objet relance le glissé.
+   */
+  vers?:
+    | {
+        x: number;
+        z: number;
+        /** La zone touchée : si la vue la regarde déjà, elle ne bouge pas. */
+        zone?: { xMin: number; xMax: number; zMin: number; zMax: number } | undefined;
+      }
+    | null
+    | undefined;
+  /**
+   * Monde plus grand : rectangle du sol (île et zones) où doit rester le point regardé ; le
+   * glissé du doigt s'y arrête. Absent : pas de borne.
+   */
+  bornes?: { xMin: number; xMax: number; zMin: number; zMax: number } | undefined;
+}
+
+/**
+ * Le point (x, z) ramené dans le rectangle `bornes` (inchangé sans bornes). La vue peut aller
+ * jusqu'au bord de l'île, pas au-delà.
+ */
+export function dansBornes(
+  x: number,
+  z: number,
+  bornes?: { xMin: number; xMax: number; zMin: number; zMax: number },
+): { x: number; z: number } {
+  if (!bornes) return { x, z };
+  return {
+    x: Math.min(Math.max(x, bornes.xMin), bornes.xMax),
+    z: Math.min(Math.max(z, bornes.zMin), bornes.zMax),
+  };
 }
 
 interface Etat {
@@ -140,16 +174,25 @@ interface Etat {
   /** Distance affichée (amortie) et distance visée par le joueur. NaN : à relire sur la caméra. */
   lisse: number;
   cible: number;
+  /**
+   * Point regardé par le joueur hors du suivi d'un cochon d'Inde (là où il a glissé la vue) : la
+   * vue y revient quand le menu se ferme. `null` : à relire sur les contrôles.
+   */
+  repos: Vector3 | null;
+  /** Vrai tant que la vue revient à `repos` (après un suivi) ou glisse vers une zone touchée. */
+  glisse: boolean;
+  /** Vrai pendant le suivi d'un cochon d'Inde (au moins une image). */
+  suit: boolean;
 }
 
 /**
- * Caméra libre de la Prairie (caméra en perspective, focale étroite) : un doigt (ou la souris)
- * tourne autour de la ferme, deux doigts (ou la molette) rapprochent ou éloignent la caméra.
- * Pas de déplacement latéral, amorti doux, angles et distance bornés. La distance de départ
+ * Caméra libre de la Prairie (caméra en perspective, focale étroite) : un doigt (ou le clic
+ * gauche) glisse la vue, deux doigts (ou la molette) zooment vers l'endroit pincé et tournent à
+ * 360° (clic droit : tourner). Amorti doux, angles, distance et point regardé bornés. La distance de départ
  * reste celle posée par l'interface : si l'interface la change (nouvelle taille d'écran), elle
  * devient la nouvelle référence.
  */
-export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Props) {
+export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers, bornes }: Props) {
   const controles = useRef<Controles>(null);
   const tmp = useRef({ voulue: new Vector3(), haut: new Vector3(), pas: new Vector3() });
   const etat = useRef<Etat>({
@@ -163,6 +206,9 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
     retour: false,
     lisse: Number.NaN,
     cible: Number.NaN,
+    repos: null,
+    glisse: false,
+    suit: false,
   });
 
   // Recentrer : seulement quand la valeur change (pas au premier affichage).
@@ -177,7 +223,28 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
     c.setAzimuthalAngle(e.azimut);
     c.setPolarAngle(e.polaire);
     e.retour = true;
+    // La vue revient aussi sur la ferme (monde plus grand : on a pu glisser ailleurs).
+    if (e.centre) {
+      e.repos = e.centre.clone();
+      e.glisse = true;
+    }
   }, [recentrer]);
+
+  // Toucher une zone : la vue glisse jusqu'à son centre (même zoom, même angle).
+  useEffect(() => {
+    if (!vers) return;
+    const e = etat.current;
+    const c = controles.current;
+    if (!c) return;
+    const z = vers.zone;
+    const t = c.target;
+    if (z && t.x >= z.xMin && t.x <= z.xMax && t.z >= z.zMin && t.z <= z.zMax) return;
+    const p = dansBornes(vers.x, vers.z, bornes);
+    e.repos = new Vector3(p.x, c.target.y, p.z);
+    e.glisse = true;
+    // `bornes` est lu au moment du toucher.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vers]);
 
   // Avant OrbitControls : lit la vue de départ et repère une distance posée par l'interface.
   useFrame(({ camera }) => {
@@ -222,16 +289,25 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
   }, -2);
 
   // Suivi du cochon d'Inde choisi : la cible des contrôles et la caméra glissent ensemble (les
-  // angles ne changent pas), jusqu'à poser le cochon au centre du menu en cercle.
+  // angles ne changent pas), jusqu'à poser le cochon au centre du menu en cercle. Sans suivi, la
+  // vue reste où le joueur l'a glissée ; elle y revient quand le menu se ferme, et glisse vers
+  // une zone touchée (`vers`). Le point regardé reste dans `bornes`.
   useFrame(({ camera, size }, delta) => {
     const c = controles.current;
     if (!c) return;
     const e = etat.current;
     e.centre ??= c.target.clone();
+    e.repos ??= c.target.clone();
     const { voulue, haut, pas } = tmp.current;
     const id = suivi?.id ?? null;
     const p = id ? suivi?.positions.current.get(id) : undefined;
     if (p) {
+      if (!e.suit) {
+        // Début du suivi : on retiendra où était la vue (sauf si elle glissait déjà ailleurs).
+        if (!e.glisse) e.repos.copy(c.target);
+        e.glisse = true;
+        e.suit = true;
+      }
       const fov = (camera as PerspectiveCamera).fov || FOV_PRAIRIE;
       // Recule si le cochon d'Inde ne tiendrait pas dans l'anneau de boutons.
       const dMin = distancePourTenir(DIAMETRE_COCHON, PLACE_MENU.diametreCochon, size.height, fov);
@@ -249,11 +325,27 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
       const s = (hauteurTeteVoulue(size.height) - yCentre) / pxParUnite;
       voulue.set(p.x, HAUT_COCHON, p.z).addScaledVector(haut, s);
     } else {
-      voulue.copy(e.centre);
+      e.suit = false;
+      if (!e.glisse) {
+        // Le joueur glisse la vue : elle reste là, dans les bornes.
+        const b = dansBornes(c.target.x, c.target.z, bornes);
+        if (b.x !== c.target.x || b.z !== c.target.z) {
+          pas.set(b.x - c.target.x, 0, b.z - c.target.z);
+          c.target.add(pas);
+          camera.position.add(pas);
+          camera.updateMatrixWorld();
+        }
+        e.repos.copy(c.target);
+        return;
+      }
+      voulue.copy(e.repos);
     }
     const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(delta, 0.1) * VITESSE_SUIVI);
     pas.subVectors(voulue, c.target).multiplyScalar(k);
-    if (pas.lengthSq() < 1e-10) return;
+    if (pas.lengthSq() < 1e-10) {
+      if (!p) e.glisse = false;
+      return;
+    }
     c.target.add(pas);
     camera.position.add(pas);
     camera.updateMatrixWorld();
@@ -290,10 +382,14 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
   });
 
   return (
-    <OrbitControls
+    <MapControls
       ref={controles}
       makeDefault
-      enablePan={false}
+      // Monde plus grand (prototype validé par Fabio) : un doigt (ou le clic gauche) glisse la
+      // vue au ras du sol ; deux doigts zooment vers l'endroit pincé et tournent à 360° (clic
+      // droit : tourner ; molette : zoomer vers le curseur).
+      screenSpacePanning={false}
+      zoomToCursor
       enableDamping={!mouvementReduit}
       dampingFactor={0.06}
       rotateSpeed={0.7}
@@ -301,8 +397,9 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
       minPolarAngle={ANGLE_MIN}
       maxPolarAngle={ANGLE_MAX}
       onStart={() => {
-        // Le joueur reprend la main : le retour automatique s'arrête.
+        // Le joueur reprend la main : le retour automatique et les glissés s'arrêtent.
         etat.current.retour = false;
+        etat.current.glisse = false;
       }}
     />
   );

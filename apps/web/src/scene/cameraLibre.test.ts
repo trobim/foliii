@@ -3,6 +3,7 @@ import {
   DIAMETRE_COCHON,
   FOV_PRAIRIE,
   PLACE_MENU,
+  dansBornes,
   distanceAmortie,
   distancePourTenir,
   hauteurTeteVoulue,
@@ -47,5 +48,17 @@ describe('cadrage du cochon d’Inde choisi', () => {
     const pxParUnite = h / (2 * Math.tan((FOV_PRAIRIE * Math.PI) / 360) * d);
     expect(DIAMETRE_COCHON * pxParUnite).toBeCloseTo(PLACE_MENU.diametreCochon, 5);
     expect(distancePourTenir(DIAMETRE_COCHON, 90, h)).toBeGreaterThan(d);
+  });
+});
+
+describe('vue bornée au-dessus de l’île (monde plus grand)', () => {
+  const b = { xMin: -10, xMax: 6, zMin: -4, zMax: 6 };
+  it('un point dans l’île ne bouge pas, un point dehors revient au bord', () => {
+    expect(dansBornes(0, 0, b)).toEqual({ x: 0, z: 0 });
+    expect(dansBornes(-30, 9, b)).toEqual({ x: -10, z: 6 });
+    expect(dansBornes(7, -5, b)).toEqual({ x: 6, z: -4 });
+  });
+  it('sans bornes, rien ne change', () => {
+    expect(dansBornes(99, -99)).toEqual({ x: 99, z: -99 });
   });
 });
