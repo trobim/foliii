@@ -320,3 +320,40 @@ export function trierAvecVerrou(
   if (etat === v.etat) return v;
   return { etat, dernierAppui: maintenant };
 }
+
+/* ---------------------------------------------------------------- Déroulé d'un mini-défi */
+
+/**
+ * Règle de Fabio (12/12) : un mini-défi raté ne fait rien, on rejoue jusqu'à réussir.
+ * demo → jeu → reussi (message puis sortie avec succès) ou rate (« Rejouer » relance une partie).
+ * Seul « Passer » sort sans réussir ; la démonstration ne repasse jamais.
+ */
+export type PhaseMiniDefi = 'demo' | 'jeu' | 'reussi' | 'rate';
+
+export interface DerouleMiniDefi {
+  readonly phase: PhaseMiniDefi;
+  /** 0 pour la première partie, +1 à chaque « Rejouer ». */
+  readonly essai: number;
+}
+
+export type ActionMiniDefi =
+  { type: 'commencer' } | { type: 'resultat'; reussi: boolean } | { type: 'rejouer' };
+
+export const DEBUT_MINI_DEFI: DerouleMiniDefi = { phase: 'demo', essai: 0 };
+
+export function derouler(e: DerouleMiniDefi, a: ActionMiniDefi): DerouleMiniDefi {
+  switch (a.type) {
+    case 'commencer':
+      return e.phase === 'demo' ? { ...e, phase: 'jeu' } : e;
+    case 'resultat':
+      return e.phase === 'jeu' ? { ...e, phase: a.reussi ? 'reussi' : 'rate' } : e;
+    case 'rejouer':
+      return e.phase === 'rate' ? { phase: 'jeu', essai: e.essai + 1 } : e;
+  }
+}
+
+/** Graine de la partie n° `essai` : la première garde la graine reçue, les suivantes en dérivent. */
+export function graineDeLEssai(graine: number, essai: number): number {
+  if (essai === 0) return graine;
+  return (graine + Math.imul(essai, 0x9e3779b1)) >>> 0;
+}

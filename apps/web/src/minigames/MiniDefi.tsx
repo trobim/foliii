@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type Ref } from 'react';
 import { Biberon, DemoBiberon } from './Biberon';
 import { DessinRetour } from './Dessins';
-import type { MiniDefiId } from './logique';
+import { DEBUT_MINI_DEFI, derouler, graineDeLEssai, type MiniDefiId } from './logique';
 import { TM, TME as AJ } from './textes';
 import { DemoTri, TriLegumes } from './TriLegumes';
 import './minidefis.css';
@@ -9,19 +9,75 @@ import './minidefis.css';
 /** Contrat commun des mini-défis : une graine, un résultat. Rien d'autre ne sort. */
 export interface PropsMiniDefi {
   graine: number;
-  /** Appelé une seule fois : vrai si réussi. La récompense est calculée par game-core. */
+  /**
+   * Appelé une seule fois. `true` uniquement après une partie réussie ; `false` uniquement si
+   * l'enfant touche « Passer ». Une partie ratée n'appelle rien : l'enfant rejoue sur place.
+   * La récompense est calculée par game-core.
+   */
   onFini: (reussi: boolean) => void;
   mouvementReduit?: boolean;
 }
 
-/** Temps pendant lequel le message de fin reste affiché avant de rendre la main (ms). */
+/** Temps pendant lequel le message de réussite reste affiché avant de rendre la main (ms). */
 export const DUREE_MESSAGE_FIN = 1500;
 
-type Phase = 'demo' | 'jeu' | 'fin';
+/** Panneau de fin : réussite (toucher pour continuer) ou raté (gros « Rejouer »). */
+export function PanneauFin({
+  id,
+  reussi,
+  onContinuer,
+  onRejouer,
+  refBouton,
+}: {
+  id: MiniDefiId;
+  reussi: boolean;
+  onContinuer: () => void;
+  /** detail = 0 : activé au clavier. */
+  onRejouer: (detail: number) => void;
+  refBouton?: Ref<HTMLButtonElement>;
+}) {
+  const textes = TM[id];
+  if (reussi) {
+    return (
+      <button
+        ref={refBouton}
+        type="button"
+        className="md-fin reussi"
+        onClick={onContinuer}
+        aria-live="polite"
+      >
+        <span className="md-fin-icone" aria-hidden="true">
+          <DessinRetour bon />
+        </span>
+        <span className="md-fin-texte">{textes.reussi}</span>
+        <span className="md-fin-continuer">{AJ.continuer}</span>
+      </button>
+    );
+  }
+  return (
+    <div className="md-fin rate">
+      <span className="md-fin-icone" aria-hidden="true">
+        <DessinRetour bon={false} />
+      </span>
+      <p className="md-fin-texte" aria-live="polite">
+        {textes.rate}
+      </p>
+      <button
+        ref={refBouton}
+        type="button"
+        className="bouton md-rejouer"
+        onClick={(ev) => onRejouer(ev.detail)}
+      >
+        {TM.rejouer}
+      </button>
+    </div>
+  );
+}
 
 /**
  * Surcouche plein écran d'un mini-défi : démonstration animée + consigne + « C'est parti »,
- * puis la partie, puis un message gentil (réussi ou raté) avant de rendre la main.
+ * puis la partie. Réussie : un message puis on rend la main. Ratée : rien ne se passe, un gros
+ * « Rejouer » relance tout de suite une nouvelle partie (sans revoir la démo).
  * Un petit « Passer » est toujours là : un enfant n'est jamais bloqué.
  */
 export function MiniDefi({
@@ -30,9 +86,9 @@ export function MiniDefi({
   onFini,
   mouvementReduit = false,
 }: PropsMiniDefi & { id: MiniDefiId }) {
-  const [phase, setPhase] = useState<Phase>('demo');
-  const [reussi, setReussi] = useState(false);
+  const [{ phase, essai }, agir] = useReducer(derouler, DEBUT_MINI_DEFI);
   const textes = TM[id];
+  const grainePartie = graineDeLEssai(graine, essai);
 
   const rappel = useRef(onFini);
   useEffect(() => {
@@ -45,25 +101,23 @@ export function MiniDefi({
     rappel.current(r);
   }, []);
 
-  const resultat = useCallback((r: boolean) => {
-    setReussi(r);
-    setPhase('fin');
-  }, []);
+  const resultat = useCallback((r: boolean) => agir({ type: 'resultat', reussi: r }), []);
 
   useEffect(() => {
-    if (phase !== 'fin') return;
-    const t = window.setTimeout(() => terminer(reussi), DUREE_MESSAGE_FIN);
+    if (phase !== 'reussi') return;
+    const t = window.setTimeout(() => terminer(true), DUREE_MESSAGE_FIN);
     return () => window.clearTimeout(t);
-  }, [phase, reussi, terminer]);
+  }, [phase, terminer]);
 
   // Le focus suit la partie au clavier ; au doigt, pas d'anneau de focus qui surgit.
   const voile = useRef<HTMLDivElement>(null);
   const fin = useRef<HTMLButtonElement>(null);
   const [parClavier, setParClavier] = useState(false);
+  const finie = phase === 'reussi' || phase === 'rate';
   useEffect(() => {
     if (phase === 'demo') voile.current?.focus();
-    if (phase === 'fin' && parClavier) fin.current?.focus();
-  }, [phase, parClavier]);
+    if (finie && parClavier) fin.current?.focus();
+  }, [phase, finie, parClavier]);
 
   return (
     <div
@@ -75,6 +129,7 @@ export function MiniDefi({
       aria-label={textes.titre}
       data-minidefi={id}
       data-phase={phase}
+      data-essai={essai}
     >
       <div className="md-carte">
         <h2 className="md-titre">{textes.titre}</h2>
@@ -91,7 +146,7 @@ export function MiniDefi({
               onClick={(ev) => {
                 // detail = 0 : activé au clavier (Entrée ou Espace), pas au doigt.
                 setParClavier(ev.detail === 0);
-                setPhase('jeu');
+                agir({ type: 'commencer' });
               }}
             >
               {TM.commencer}
@@ -99,36 +154,40 @@ export function MiniDefi({
           </>
         )}
 
+        {/* key = essai : « Rejouer » remonte une partie neuve avec sa propre graine. */}
         {phase !== 'demo' &&
           (id === 'biberon' ? (
             <Biberon
-              graine={graine}
+              key={essai}
+              graine={grainePartie}
               actif={phase === 'jeu'}
               focusAuto={parClavier}
               onResultat={resultat}
             />
           ) : (
-            <TriLegumes graine={graine} actif={phase === 'jeu'} onResultat={resultat} />
+            <TriLegumes
+              key={essai}
+              graine={grainePartie}
+              actif={phase === 'jeu'}
+              onResultat={resultat}
+            />
           ))}
 
-        {phase === 'fin' && (
-          <button
-            ref={fin}
-            type="button"
-            className={`md-fin ${reussi ? 'reussi' : 'rate'}`}
-            onClick={() => terminer(reussi)}
-            aria-live="polite"
-          >
-            <span className="md-fin-icone" aria-hidden="true">
-              <DessinRetour bon={reussi} />
-            </span>
-            <span className="md-fin-texte">{reussi ? textes.reussi : textes.rate}</span>
-            <span className="md-fin-continuer">{AJ.continuer}</span>
-          </button>
+        {finie && (
+          <PanneauFin
+            id={id}
+            reussi={phase === 'reussi'}
+            refBouton={fin}
+            onContinuer={() => terminer(true)}
+            onRejouer={(detail) => {
+              setParClavier(detail === 0);
+              agir({ type: 'rejouer' });
+            }}
+          />
         )}
       </div>
 
-      {phase !== 'fin' && (
+      {phase !== 'reussi' && (
         <button type="button" className="bouton md-passer" onClick={() => terminer(false)}>
           {AJ.passer}
         </button>
