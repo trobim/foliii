@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   CodeTemporaireSchema,
   CreerCompteReponseSchema,
+  EntrerReponseSchema,
   InvitationCreeeSchema,
   ListeAvisSchema,
   ListeInvitationsSchema,
 } from '@foliii/protocol';
+import { AuthIndisponible } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { appeler, mondeDeTest } from './faux.ts';
 
@@ -167,5 +169,69 @@ describe('administration', () => {
       jeton: m.jetonAdmin,
     });
     expect(inconnu.statut).toBe(404);
+  });
+
+  it('jamais pour un compte admin : 403 pasAdmin, code inchangé', async () => {
+    const m = await monde();
+    const r = await appeler(m.app, 'POST', '/api/admin/joueurs/papa/code-secret', {
+      jeton: m.jetonAdmin,
+    });
+    expect(r.statut).toBe(403);
+    expect(r.corps).toEqual({ erreur: 'pasAdmin' });
+    const entrer = await appeler(m.app, 'POST', '/api/compte/entrer', {
+      corps: { pseudo: 'Papa', codeSecret: 'secret1' },
+    });
+    expect(entrer.statut).toBe(200);
+  });
+
+  it('ferme les anciennes sessions du joueur et oublie ses échecs de connexion', async () => {
+    const m = await monde();
+    for (let i = 0; i < 10; i += 1) {
+      await appeler(m.app, 'POST', '/api/compte/entrer', {
+        corps: { pseudo: 'Zoe', codeSecret: `mauvais${i}` },
+      });
+    }
+    m.avancer(2000);
+    const r = await appeler(m.app, 'POST', '/api/admin/joueurs/Zoe/code-secret', {
+      jeton: m.jetonAdmin,
+    });
+    expect(r.statut).toBe(200);
+    const { codeTemporaire } = CodeTemporaireSchema.parse(r.corps);
+    // Ancien jeton d'accès refusé par l'API, ancien jeton de rafraîchissement révoqué.
+    const moi = await appeler(m.app, 'GET', '/api/compte/moi', {
+      jeton: m.zoe.session.accessToken,
+    });
+    expect(moi.statut).toBe(401);
+    expect(moi.corps).toEqual({ erreur: 'nonConnecte' });
+    const rafraichir = await appeler(m.app, 'POST', '/api/compte/rafraichir', {
+      corps: { refreshToken: m.zoe.session.refreshToken },
+    });
+    expect(rafraichir.statut).toBe(401);
+    // Les 10 échecs sont oubliés : le code temporaire marche tout de suite.
+    m.avancer(2000);
+    const entrer = await appeler(m.app, 'POST', '/api/compte/entrer', {
+      corps: { pseudo: 'Zoe', codeSecret: codeTemporaire },
+    });
+    expect(entrer.statut).toBe(200);
+    const { session } = EntrerReponseSchema.parse(entrer.corps);
+    const moiNeuf = await appeler(m.app, 'GET', '/api/compte/moi', {
+      jeton: session.accessToken,
+    });
+    expect(moiNeuf.statut).toBe(200);
+    // L'admin, lui, garde sa session.
+    const admin = await appeler(m.app, 'GET', '/api/compte/moi', { jeton: m.jetonAdmin });
+    expect(admin.statut).toBe(200);
+  });
+
+  it('Auth en panne pendant la remise à zéro : 503 interne', async () => {
+    const m = await monde();
+    const jeton = m.jetonAdmin;
+    // La vérification du jeton admin passe, la fermeture des sessions tombe en panne.
+    m.auth.fermerSessions = async () => {
+      throw new AuthIndisponible('fermer sessions', 503);
+    };
+    const r = await appeler(m.app, 'POST', '/api/admin/joueurs/Zoe/code-secret', { jeton });
+    expect(r.statut).toBe(503);
+    expect(r.corps).toEqual({ erreur: 'interne' });
   });
 });

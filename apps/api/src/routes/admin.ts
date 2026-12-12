@@ -8,6 +8,7 @@ import {
   type ListeInvitations,
   type Ok,
 } from '@foliii/protocol';
+import { emailTechnique } from '../auth.ts';
 import { empreinte, nouveauCodeInvitation, nouveauCodeTemporaire } from '../codes.ts';
 import { erreur, exigerAdmin, exigerJoueur, type Env } from '../contexte.ts';
 import type { InvitationLigne } from '../depot.ts';
@@ -73,15 +74,26 @@ admin.post('/avis/:id/lu', async (c) => {
   return c.json(reponse, 200);
 });
 
-/** Code secret temporaire pour un joueur qui a oublié le sien (l'admin le lui donne). */
+/**
+ * Code secret temporaire pour un joueur qui a oublié le sien (l'admin le lui donne).
+ * Jamais pour un compte admin (403 `pasAdmin`). Ensuite : toutes les sessions du joueur sont
+ * fermées (jetons de rafraîchissement révoqués, anciens jetons d'accès refusés par l'API) et
+ * ses échecs de connexion sont oubliés.
+ */
 admin.post('/joueurs/:pseudo/code-secret', async (c) => {
   const { depot, auth } = c.get('deps');
-  const joueur = await depot.joueurParCle(clePseudo(c.req.param('pseudo')));
+  const pseudoCle = clePseudo(c.req.param('pseudo'));
+  const joueur = await depot.joueurParCle(pseudoCle);
   if (!joueur) return erreur(c, 'pseudoInvalide', 404);
+  if (joueur.admin) return erreur(c, 'pasAdmin', 403);
   const codeTemporaire = nouveauCodeTemporaire();
   if (!(await auth.changerMotDePasse(joueur.id, codeTemporaire))) {
     return erreur(c, 'interne', 500);
   }
+  // Révoquer d'abord, puis dater le refus : un jeton obtenu entre les deux est refusé aussi.
+  await auth.fermerSessions(emailTechnique(joueur.id), codeTemporaire);
+  await depot.refuserJetonsAnciens(joueur.id);
+  await depot.effacerEchecs(pseudoCle);
   const reponse: CodeTemporaire = { codeTemporaire };
   return c.json(reponse, 200);
 });

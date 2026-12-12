@@ -3,7 +3,7 @@
  * Ils imitent les règles des fonctions SQL (réservation atomique, révision, limite d'avis).
  */
 import type { Session } from '@foliii/protocol';
-import type { Authentification } from './auth.ts';
+import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
 import type { AvisLigne, Depot, JoueurLigne } from './depot.ts';
@@ -25,7 +25,10 @@ export class FauxDepot implements Depot {
   fermes = new Map<string, { donnees: unknown; version: number; revision: number }>();
   invitations: Invitation[] = [];
   avis: (Omit<AvisLigne, 'pseudo' | 'creeLe'> & { joueurId: string; creeLe: number })[] = [];
-  echecs: { pseudoCle: string; le: number }[] = [];
+  echecs: { id: number; pseudoCle: string; ip: string | null; le: number }[] = [];
+  /** Jetons d'accès émis avant cet instant refusés, par joueur. */
+  sessionsDepuis = new Map<string, number>();
+  private prochaineTentative = 1;
   /** Simule un autre enfant qui prend le pseudo pendant la création. */
   volerPseudoALaCreation = false;
 
@@ -49,7 +52,14 @@ export class FauxDepot implements Depot {
 
   async joueurParId(id: string) {
     const j = this.joueurs.get(id);
-    return j ? { id: j.id, pseudo: j.pseudo, admin: j.admin } : null;
+    return j
+      ? {
+          id: j.id,
+          pseudo: j.pseudo,
+          admin: j.admin,
+          sessionsDepuis: this.sessionsDepuis.get(id) ?? null,
+        }
+      : null;
   }
   async joueurParCle(cle: string) {
     const j = [...this.joueurs.values()].find((x) => x.pseudoCle === cle);
@@ -100,11 +110,26 @@ export class FauxDepot implements Depot {
     f.revision += 1;
     return f.revision;
   }
-  async compterEchecs(cle: string, depuis: Date) {
-    return this.echecs.filter((e) => e.pseudoCle === cle && e.le >= depuis.getTime()).length;
+  async noterTentative(cle: string, ip: string | null, depuis: Date) {
+    const t = this.horloge();
+    this.echecs = this.echecs.filter((e) => e.le >= t - 86_400_000);
+    const id = this.prochaineTentative++;
+    this.echecs.push({ id, pseudoCle: cle, ip, le: t });
+    const recents = this.echecs.filter((e) => e.le >= depuis.getTime());
+    return {
+      id,
+      echecsPseudo: recents.filter((e) => e.pseudoCle === cle).length,
+      echecsIp: ip === null ? 0 : recents.filter((e) => e.ip === ip).length,
+    };
   }
-  async noterEchec(cle: string) {
-    this.echecs.push({ pseudoCle: cle, le: this.horloge() });
+  async annulerTentative(id: number) {
+    this.echecs = this.echecs.filter((e) => e.id !== id);
+  }
+  async effacerEchecs(cle: string) {
+    this.echecs = this.echecs.filter((e) => e.pseudoCle !== cle);
+  }
+  async refuserJetonsAnciens(joueurId: string) {
+    this.sessionsDepuis.set(joueurId, this.horloge());
   }
   async ajouterAvis(joueurId: string, a: Parameters<Depot['ajouterAvis']>[1], max: number) {
     const t = this.horloge();
@@ -163,10 +188,15 @@ export class FauxDepot implements Depot {
 
 export class FausseAuth implements Authentification {
   utilisateurs = new Map<string, { email: string; motDePasse: string }>();
-  /** jeton d'accès ou de rafraîchissement → id. */
-  jetons = new Map<string, string>();
+  /** jeton d'accès → id et instant d'émission (ms, arrondi à la seconde comme `iat`). */
+  jetons = new Map<string, { id: string; emisLe: number }>();
+  /** jeton de rafraîchissement → id. */
   rafraichissements = new Map<string, string>();
   echouerCreation = false;
+  /** Simule Auth en panne (réseau, 5xx, 429) : les appels lèvent `AuthIndisponible`. */
+  enPanne = false;
+  /** E-mails essayés à la connexion (pour vérifier l'appel « fantôme »). */
+  essais: string[] = [];
   private n = 0;
 
   constructor(private readonly horloge: () => number) {}
@@ -175,7 +205,7 @@ export class FausseAuth implements Authentification {
     this.n += 1;
     const accessToken = `acces-${this.n}`;
     const refreshToken = `rafraichir-${this.n}`;
-    this.jetons.set(accessToken, id);
+    this.jetons.set(accessToken, { id, emisLe: Math.floor(this.horloge() / 1000) * 1000 });
     this.rafraichissements.set(refreshToken, id);
     return { accessToken, refreshToken, expireLe: this.horloge() + 3600_000 };
   }
@@ -189,26 +219,44 @@ export class FausseAuth implements Authentification {
   async supprimerUtilisateur(id: string) {
     this.utilisateurs.delete(id);
   }
+  private panne(quoi: string) {
+    if (this.enPanne) throw new AuthIndisponible(quoi, 503);
+  }
   async seConnecter(email: string, motDePasse: string) {
+    this.panne('connexion');
+    this.essais.push(email);
     const u = [...this.utilisateurs.entries()].find(
       ([, x]) => x.email === email && x.motDePasse === motDePasse,
     );
     return u ? this.session(u[0]) : null;
   }
   async rafraichir(refreshToken: string) {
+    this.panne('rafraîchir');
     const id = this.rafraichissements.get(refreshToken);
     if (!id) return null;
     this.rafraichissements.delete(refreshToken);
     return this.session(id);
   }
   async verifier(accessToken: string) {
-    const id = this.jetons.get(accessToken);
-    return id && this.utilisateurs.has(id) ? id : null;
+    this.panne('vérifier');
+    const j = this.jetons.get(accessToken);
+    return j && this.utilisateurs.has(j.id) ? j : null;
   }
   async changerMotDePasse(id: string, motDePasse: string) {
     const u = this.utilisateurs.get(id);
     if (u) u.motDePasse = motDePasse;
     return !!u;
+  }
+  async fermerSessions(email: string, motDePasse: string) {
+    this.panne('fermer sessions');
+    const u = [...this.utilisateurs.entries()].find(
+      ([, x]) => x.email === email && x.motDePasse === motDePasse,
+    );
+    if (!u) throw new AuthIndisponible('fermer sessions', 400);
+    // Révocation « global » : plus aucun jeton de rafraîchissement pour ce compte.
+    for (const [jeton, id] of this.rafraichissements) {
+      if (id === u[0]) this.rafraichissements.delete(jeton);
+    }
   }
 }
 
@@ -231,9 +279,14 @@ export async function appeler(
   app: ReturnType<typeof creerApp>,
   methode: string,
   chemin: string,
-  options: { corps?: unknown; jeton?: string; brut?: string } = {},
+  options: {
+    corps?: unknown;
+    jeton?: string;
+    brut?: string;
+    entetes?: Record<string, string>;
+  } = {},
 ) {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...options.entetes };
   if (options.corps !== undefined || options.brut !== undefined) {
     headers['Content-Type'] = 'application/json';
   }

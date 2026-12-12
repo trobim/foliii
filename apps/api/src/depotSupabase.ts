@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { HumeurSchema } from '@foliii/protocol';
-import type { AvisLigne, Depot, InvitationLigne, JoueurLigne } from './depot.ts';
+import type { AvisLigne, Depot, InvitationLigne, JoueurLigne, Tentative } from './depot.ts';
 
 /** Nombre maximal de lignes rendues par les listes de l'administration. */
 const LISTE_MAX = 200;
@@ -23,6 +23,20 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 
+  // L'adresse IP n'est jamais gardée en clair : HMAC-SHA-256 avec la clé secrète du serveur
+  // (une empreinte simple d'une IPv4 se retrouverait en essayant les 4 milliards d'adresses).
+  const cleHmac = crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(`foliii-ip:${cleSecrete}`),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  async function empreinteIp(ip: string): Promise<string> {
+    const sig = await crypto.subtle.sign('HMAC', await cleHmac, new TextEncoder().encode(ip));
+    return [...new Uint8Array(sig)].map((o) => o.toString(16).padStart(2, '0')).join('');
+  }
+
   async function pseudosDe(ids: string[]): Promise<Map<string, string>> {
     if (ids.length === 0) return new Map();
     const { data, error } = await db.from('joueurs').select('id, pseudo').in('id', ids);
@@ -37,11 +51,14 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async joueurParId(id) {
       const { data, error } = await db
         .from('joueurs')
-        .select('id, pseudo, admin')
+        .select('id, pseudo, admin, sessions_depuis')
         .eq('id', id)
         .maybeSingle();
       if (error) echec('joueur', error);
-      return joueur(data);
+      const j = joueur(data);
+      if (!j || !data) return null;
+      const depuis = data.sessions_depuis as string | null;
+      return { ...j, sessionsDepuis: depuis ? Date.parse(depuis) : null };
     },
 
     async joueurParCle(pseudoCle) {
@@ -101,22 +118,36 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return data === null || data === undefined ? null : Number(data);
     },
 
-    async compterEchecs(pseudoCle, depuis) {
-      const { count, error } = await db
-        .from('tentatives_connexion')
-        .select('id', { count: 'exact', head: true })
-        .eq('pseudo_cle', pseudoCle)
-        .gte('cree_le', depuis.toISOString());
-      if (error) echec('tentatives', error);
-      return count ?? 0;
-    },
-
-    async noterEchec(pseudoCle, depuis) {
-      const { error } = await db.rpc('noter_echec_connexion', {
+    async noterTentative(pseudoCle, ip, depuis) {
+      const { data, error } = await db.rpc('noter_tentative_connexion', {
         p_pseudo_cle: pseudoCle,
+        p_ip_cle: ip === null ? null : await empreinteIp(ip),
         p_depuis: depuis.toISOString(),
       });
-      if (error) echec('noter échec', error);
+      if (error) echec('noter tentative', error);
+      const l = (data as { id: number; echecs_pseudo: number; echecs_ip: number }[] | null)?.[0];
+      if (!l) throw new Error('base : noter tentative (vide)');
+      const t: Tentative = {
+        id: Number(l.id),
+        echecsPseudo: Number(l.echecs_pseudo),
+        echecsIp: Number(l.echecs_ip),
+      };
+      return t;
+    },
+
+    async annulerTentative(id) {
+      const { error } = await db.from('tentatives_connexion').delete().eq('id', id);
+      if (error) echec('annuler tentative', error);
+    },
+
+    async effacerEchecs(pseudoCle) {
+      const { error } = await db.from('tentatives_connexion').delete().eq('pseudo_cle', pseudoCle);
+      if (error) echec('effacer échecs', error);
+    },
+
+    async refuserJetonsAnciens(joueurId) {
+      const { error } = await db.rpc('refuser_jetons_anciens', { p_joueur: joueurId });
+      if (error) echec('refuser jetons', error);
     },
 
     async ajouterAvis(joueurId, avis, maxParJour) {

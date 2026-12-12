@@ -94,8 +94,20 @@ describe('POST /api/compte/creer', () => {
     const r = await creer(m, { pseudo: 'ZOE', invitation: 'WXYZ-2345-6789' });
     expect(r.statut).toBe(409);
     expect(r.corps).toEqual({ erreur: 'pseudoPris' });
-    // La 2e invitation n'a pas été touchée.
+    // La 2e invitation a été rendue, aucun utilisateur Auth en trop.
     expect(m.depot.invitations[1]!.reserveLe).toBeNull();
+    expect(m.depot.invitations[1]!.utiliseLe).toBeNull();
+    expect(m.auth.utilisateurs.size).toBe(1);
+  });
+
+  it('sans invitation valide, on ne peut pas savoir si un pseudo existe (pas d’énumération)', async () => {
+    const m = await monde();
+    expect((await creer(m, {})).statut).toBe(201);
+    const pris = await creer(m, { invitation: 'NONE-XIST-ANTE' });
+    const libre = await creer(m, { pseudo: 'Personne', invitation: 'NONE-XIST-ANTE' });
+    expect(pris.statut).toBe(400);
+    expect(pris.corps).toEqual({ erreur: 'invitationInvalide' });
+    expect(libre.corps).toEqual(pris.corps);
   });
 
   it('pseudo pris pendant la création : tout est annulé', async () => {
@@ -107,20 +119,50 @@ describe('POST /api/compte/creer', () => {
     expect(m.depot.invitations[0]!.reserveLe).toBeNull();
   });
 
-  it.each(['Popcorn', 'pou-pi', 'Admin', 'con', 'SuperMerde', 'm3', 'a b c', 'Зоя'])(
-    'pseudo refusé : %s',
+  it.each(['m3', 'a b c', 'Зоя', 'x'.repeat(17)])('pseudo mal formé : %s', async (pseudo) => {
+    const m = await monde();
+    const r = await creer(m, { pseudo });
+    expect(r.statut).toBe(400);
+    expect(r.corps).toEqual({ erreur: 'pseudoInvalide' });
+  });
+
+  it.each([
+    'Popcorn',
+    'pou-pi',
+    'P0UP1',
+    'Admin',
+    'con',
+    'C-O-N',
+    'SuperMerde',
+    'M3rd-e',
+    'xx-s4l0pe-xx',
+    'Nazi77',
+  ])('pseudo interdit : %s → pseudoRefuse, invitation intacte', async (pseudo) => {
+    const m = await monde();
+    const r = await creer(m, { pseudo });
+    expect(r.statut).toBe(400);
+    expect(r.corps).toEqual({ erreur: 'pseudoRefuse' });
+    expect(m.depot.invitations[0]!.reserveLe).toBeNull();
+  });
+
+  it.each(['Conan', 'Unique', 'Computer', 'Dickens', 'Poupinette'])(
+    'pseudo accepté même s’il contient un mot interdit seulement à l’égalité : %s',
     async (pseudo) => {
       const m = await monde();
-      const r = await creer(m, { pseudo });
-      expect(r.statut).toBe(400);
-      expect(r.corps).toEqual({ erreur: 'pseudoInvalide' });
+      expect((await creer(m, { pseudo })).statut).toBe(201);
     },
   );
 
-  it('pseudo accepté même s’il contient un mot court interdit (Conan)', async () => {
-    const m = await monde();
-    expect((await creer(m, { pseudo: 'Conan' })).statut).toBe(201);
-  });
+  it.each(['123456', 'AZERTY', 'Popcorn', 'motdepasse'])(
+    'code secret trop facile : %s → codeSecretFacile',
+    async (codeSecret) => {
+      const m = await monde();
+      const r = await creer(m, { codeSecret });
+      expect(r.statut).toBe(400);
+      expect(r.corps).toEqual({ erreur: 'codeSecretFacile' });
+      expect(m.auth.utilisateurs.size).toBe(0);
+    },
+  );
 
   it('code secret trop court : codeSecretCourt', async () => {
     const m = await monde();
@@ -203,17 +245,81 @@ describe('POST /api/compte/entrer', () => {
   it('10 échecs en 15 minutes : même le bon code est refusé, puis ça repasse', async () => {
     const m = await avecCompte();
     for (let i = 0; i < 10; i += 1) await entrer(m, 'Zoé', `mauvais${i}`);
+    const essais = m.auth.essais.length;
     const bloque = await entrer(m, 'ZOE', 'carotte');
     expect(bloque.statut).toBe(401);
     expect(bloque.corps).toEqual({ erreur: 'identifiantsFaux' });
+    // Bloqué avant d'appeler Auth.
+    expect(m.auth.essais).toHaveLength(essais);
     m.avancer(15 * 60_000 + 1);
     expect((await entrer(m, 'Zoé', 'carotte')).statut).toBe(200);
   });
 
-  it('la limite vaut aussi pour un pseudo qui n’existe pas', async () => {
+  it('connexion réussie : les échecs du pseudo sont oubliés', async () => {
     const m = await avecCompte();
+    for (let i = 0; i < 9; i += 1) await entrer(m, 'Zoé', `mauvais${i}`);
+    expect((await entrer(m, 'Zoé', 'carotte')).statut).toBe(200);
+    expect(m.depot.echecs.filter((e) => e.pseudoCle === 'zoe')).toHaveLength(0);
+    for (let i = 0; i < 9; i += 1) await entrer(m, 'Zoé', `encore${i}`);
+    expect((await entrer(m, 'Zoé', 'carotte')).statut).toBe(200);
+  });
+
+  it('la limite vaut aussi pour un pseudo inconnu, et Auth est appelé quand même', async () => {
+    const m = await avecCompte();
+    m.auth.essais = [];
     for (let i = 0; i < 10; i += 1) await entrer(m, 'Fantome', `mauvais${i}`);
     expect(m.depot.echecs.filter((e) => e.pseudoCle === 'fantome')).toHaveLength(10);
+    // Même durée qu'un vrai pseudo : un e-mail technique qui n'existe pas est essayé.
+    expect(m.auth.essais).toHaveLength(10);
+    expect(new Set(m.auth.essais).size).toBe(1);
+    expect([...m.auth.utilisateurs.values()].map((u) => u.email)).not.toContain(m.auth.essais[0]);
+    expect(m.auth.essais[0]).toMatch(/^j-.+@joueurs\.foliii\.invalid$/);
+  });
+
+  it('30 échecs par IP en 15 minutes, sur des pseudos différents : l’IP est bloquée', async () => {
+    const m = await avecCompte();
+    const depuis = (ip: string, pseudo: string, codeSecret: string) =>
+      appeler(m.app, 'POST', '/api/compte/entrer', {
+        corps: { pseudo, codeSecret },
+        entetes: { 'x-forwarded-for': `${ip}, 10.0.0.1` },
+      });
+    for (let i = 0; i < 30; i += 1) {
+      expect((await depuis('203.0.113.7', `Inconnu${i}`, 'mauvais')).statut).toBe(401);
+    }
+    const essais = m.auth.essais.length;
+    // La même IP ne passe plus, même avec le bon code ; une autre IP, si.
+    expect((await depuis('203.0.113.7', 'Zoé', 'carotte')).statut).toBe(401);
+    expect(m.auth.essais).toHaveLength(essais);
+    expect((await depuis('198.51.100.2', 'Zoé', 'carotte')).statut).toBe(200);
+    // x-real-ip compte pour la même IP quand x-forwarded-for manque.
+    const r = await appeler(m.app, 'POST', '/api/compte/entrer', {
+      corps: { pseudo: 'Zoé', codeSecret: 'carotte' },
+      entetes: { 'x-real-ip': '203.0.113.7' },
+    });
+    expect(r.statut).toBe(401);
+    m.avancer(15 * 60_000 + 1);
+    expect((await depuis('203.0.113.7', 'Zoé', 'carotte')).statut).toBe(200);
+  });
+
+  it('tentatives de plus d’un jour : effacées au passage (ménage global)', async () => {
+    const m = await avecCompte();
+    await entrer(m, 'Autre', 'mauvais');
+    m.avancer(24 * 3600_000 + 1);
+    await entrer(m, 'Zoé', 'mauvais');
+    expect(m.depot.echecs.map((e) => e.pseudoCle)).toEqual(['zoe']);
+  });
+
+  it('Auth en panne : 503 interne, et la tentative n’est pas comptée comme un échec', async () => {
+    const m = await avecCompte();
+    m.auth.enPanne = true;
+    for (let i = 0; i < 12; i += 1) {
+      const r = await entrer(m, 'Zoé', 'carotte');
+      expect(r.statut).toBe(503);
+      expect(r.corps).toEqual({ erreur: 'interne' });
+    }
+    expect(m.depot.echecs).toHaveLength(0);
+    m.auth.enPanne = false;
+    expect((await entrer(m, 'Zoé', 'carotte')).statut).toBe(200);
   });
 });
 
@@ -238,6 +344,22 @@ describe('POST /api/compte/rafraichir et GET /api/compte/moi', () => {
     });
     expect(r.statut).toBe(401);
     expect(r.corps).toEqual({ erreur: 'nonConnecte' });
+  });
+
+  it('Auth en panne : rafraîchir et vérifier un jeton répondent 503 interne', async () => {
+    const m = await monde();
+    const cree = CreerCompteReponseSchema.parse((await creer(m, {})).corps);
+    m.auth.enPanne = true;
+    const r = await appeler(m.app, 'POST', '/api/compte/rafraichir', {
+      corps: { refreshToken: cree.session.refreshToken },
+    });
+    expect(r.statut).toBe(503);
+    expect(r.corps).toEqual({ erreur: 'interne' });
+    const moi = await appeler(m.app, 'GET', '/api/compte/moi', {
+      jeton: cree.session.accessToken,
+    });
+    expect(moi.statut).toBe(503);
+    expect(moi.corps).toEqual({ erreur: 'interne' });
   });
 
   it('sans jeton ou jeton faux : 401 nonConnecte', async () => {

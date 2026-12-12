@@ -1,4 +1,8 @@
-import { PSEUDOS_INTERDITS } from '@foliii/content';
+import {
+  CODES_SECRETS_FACILES,
+  PSEUDOS_INTERDITS,
+  PSEUDOS_INTERDITS_PARTOUT,
+} from '@foliii/content';
 import { clePseudo } from '@foliii/protocol';
 
 /** Alphabet des codes générés : sans 0/O, 1/I/L, faciles à recopier par un enfant. */
@@ -32,11 +36,30 @@ export async function empreinte(code: string): Promise<string> {
   return [...new Uint8Array(hash)].map((o) => o.toString(16).padStart(2, '0')).join('');
 }
 
+/** Chiffres « leet » ramenés en lettres pour comparer aux mots interdits. */
+const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't' };
+
 /**
- * Pseudo autorisé ? Clé du pseudo sans les tirets : refusé s'il est égal à un mot interdit, ou
- * s'il contient un mot interdit de 4 lettres ou plus (« con » seul est refusé, « Conan » non).
+ * Clé de comparaison aux mots interdits : clé du pseudo (minuscules, sans accents), sans les
+ * tirets, chiffres « leet » ramenés en lettres (« M3rd-e » → « merde »).
+ */
+export const cleInterdits = (pseudo: string) =>
+  clePseudo(pseudo)
+    .replace(/-/g, '')
+    .replace(/[013457]/g, (ch) => LEET[ch] ?? ch);
+
+/**
+ * Pseudo autorisé ? Refusé si sa clé est ÉGALE à un mot de `PSEUDOS_INTERDITS` (noms réservés,
+ * mots courts : « con » refusé, « Conan » accepté), ou CONTIENT un mot de
+ * `PSEUDOS_INTERDITS_PARTOUT`.
  */
 export function pseudoAutorise(pseudo: string): boolean {
-  const cle = clePseudo(pseudo).replace(/-/g, '');
-  return !PSEUDOS_INTERDITS.some((mot) => cle === mot || (mot.length >= 4 && cle.includes(mot)));
+  const cle = cleInterdits(pseudo);
+  return (
+    !PSEUDOS_INTERDITS.includes(cle) && !PSEUDOS_INTERDITS_PARTOUT.some((m) => cle.includes(m))
+  );
 }
+
+/** Code secret trop facile à deviner (liste `CODES_SECRETS_FACILES`, comparée en minuscules). */
+export const codeSecretFacile = (code: string) =>
+  CODES_SECRETS_FACILES.includes(code.toLowerCase());

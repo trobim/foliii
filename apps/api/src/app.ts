@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { Sante } from '@foliii/protocol';
-import { creerAuthSupabase } from './auth.ts';
+import { AuthIndisponible, creerAuthSupabase } from './auth.ts';
 import { LIMITES, erreur, type Deps, type Env } from './contexte.ts';
 import { creerDepotSupabase } from './depotSupabase.ts';
 import { admin } from './routes/admin.ts';
@@ -68,6 +68,8 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   // Jamais le corps de la requête dans les journaux (codes, jetons).
   app.onError((err, c) => {
     console.error('[api] erreur :', err.message);
+    // Auth en panne (réseau, 5xx, 429, JWKS) : réessayer plus tard, rien n'est compté.
+    if (err instanceof AuthIndisponible) return erreur(c, 'interne', 503);
     return erreur(c, 'interne', 500);
   });
   return app;

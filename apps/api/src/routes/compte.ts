@@ -12,8 +12,8 @@ import {
   type RafraichirReponse,
 } from '@foliii/protocol';
 import { emailTechnique } from '../auth.ts';
-import { empreinte, pseudoAutorise } from '../codes.ts';
-import { LIMITES, erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
+import { codeSecretFacile, empreinte, pseudoAutorise } from '../codes.ts';
+import { LIMITES, adresseIp, erreur, exigerJoueur, lireJson, type Env } from '../contexte.ts';
 import { validerFerme } from '../validerFerme.ts';
 
 /** Champ refusé par CreerCompteSchema → code d'erreur montré à l'enfant (par priorité). */
@@ -26,9 +26,14 @@ const ERREUR_CHAMP: [string, CodeErreur][] = [
 
 export const compte = new Hono<Env>();
 
+/** E-mail qui n'existe pas : connexion « pour rien » si le pseudo est inconnu (même durée). */
+const EMAIL_FANTOME = emailTechnique('00000000-0000-4000-8000-000000000000');
+
 /**
  * Création d'un compte, seulement avec un code d'invitation. Ordre sûr : l'invitation est
  * réservée (atomique) avant de créer l'utilisateur Auth, et rendue si la suite échoue.
+ * « Pseudo déjà pris » n'est dit qu'après la réservation : sans code d'invitation valide, on
+ * ne peut pas tester quels pseudos existent.
  */
 compte.post('/creer', async (c) => {
   const { depot, auth, maintenant } = c.get('deps');
@@ -39,17 +44,30 @@ compte.post('/creer', async (c) => {
     return erreur(c, code, 400);
   }
   const { pseudo, codeSecret, invitation } = lu.data;
-  if (!pseudoAutorise(pseudo)) return erreur(c, 'pseudoInvalide', 400);
+  if (!pseudoAutorise(pseudo)) return erreur(c, 'pseudoRefuse', 400);
+  if (codeSecretFacile(codeSecret)) return erreur(c, 'codeSecretFacile', 400);
 
   const ferme =
     lu.data.ferme === undefined ? creerFerme(maintenant()) : validerFerme(lu.data.ferme);
   if (!ferme) return erreur(c, 'fermeInvalide', 400);
 
-  const pseudoCle = clePseudo(pseudo);
-  if (await depot.joueurParCle(pseudoCle)) return erreur(c, 'pseudoPris', 409);
-
   const reservee = await depot.utiliserInvitation(await empreinte(invitation));
   if (!reservee) return erreur(c, 'invitationInvalide', 400);
+
+  // Pseudo déjà pris : on le voit ici pour ne pas créer d'utilisateur Auth pour rien ;
+  // creer_joueur le revérifie (23505) si un autre enfant le prend entre-temps.
+  const pseudoCle = clePseudo(pseudo);
+  let dejaPris: boolean;
+  try {
+    dejaPris = (await depot.joueurParCle(pseudoCle)) !== null;
+  } catch (e) {
+    await depot.libererInvitation(reservee.id);
+    throw e;
+  }
+  if (dejaPris) {
+    await depot.libererInvitation(reservee.id);
+    return erreur(c, 'pseudoPris', 409);
+  }
 
   const id = crypto.randomUUID();
   const email = emailTechnique(id);
@@ -102,7 +120,9 @@ compte.post('/creer', async (c) => {
 
 /**
  * Connexion par pseudo + code secret. Toujours la même erreur (`identifiantsFaux`), que le
- * pseudo existe ou non, et au plus 10 échecs par pseudo sur 15 minutes.
+ * pseudo existe ou non. La tentative est notée AVANT d'appeler Auth (atomique) : au plus
+ * 10 échecs par pseudo et 30 par IP sur 15 minutes. Connexion réussie : les échecs du pseudo
+ * sont oubliés. Auth en panne : la tentative est retirée et l'API répond 503.
  */
 compte.post('/entrer', async (c) => {
   const { depot, auth, maintenant } = c.get('deps');
@@ -110,17 +130,31 @@ compte.post('/entrer', async (c) => {
   if (!lu.success) return erreur(c, 'identifiantsFaux', 401);
   const pseudoCle = clePseudo(lu.data.pseudo);
   const depuis = new Date(maintenant() - LIMITES.fenetreEchecsMs);
-  if ((await depot.compterEchecs(pseudoCle, depuis)) >= LIMITES.echecsConnexion) {
+  const tentative = await depot.noterTentative(pseudoCle, adresseIp(c), depuis);
+  if (
+    tentative.echecsPseudo > LIMITES.echecsConnexion ||
+    tentative.echecsIp > LIMITES.echecsConnexionIp
+  ) {
     return erreur(c, 'identifiantsFaux', 401);
   }
-  const joueur = await depot.joueurParCle(pseudoCle);
-  const session = joueur
-    ? await auth.seConnecter(emailTechnique(joueur.id), lu.data.codeSecret)
-    : null;
-  if (!joueur || !session) {
-    await depot.noterEchec(pseudoCle, depuis);
-    return erreur(c, 'identifiantsFaux', 401);
+
+  let joueur: Awaited<ReturnType<typeof depot.joueurParCle>>;
+  let session: Awaited<ReturnType<typeof auth.seConnecter>>;
+  try {
+    joueur = await depot.joueurParCle(pseudoCle);
+    // Pseudo inconnu : Auth est appelé quand même (e-mail fantôme), pour la même durée.
+    session = await auth.seConnecter(
+      joueur ? emailTechnique(joueur.id) : EMAIL_FANTOME,
+      lu.data.codeSecret,
+    );
+  } catch (e) {
+    // Panne (Auth ou base) : ce n'était pas un échec de l'enfant.
+    await depot.annulerTentative(tentative.id).catch(() => undefined);
+    throw e;
   }
+  if (!joueur || !session) return erreur(c, 'identifiantsFaux', 401);
+
+  await depot.effacerEchecs(pseudoCle);
   const reponse: EntrerReponse = { session, joueur };
   return c.json(reponse, 200);
 });

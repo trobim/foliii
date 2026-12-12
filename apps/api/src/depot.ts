@@ -7,7 +7,8 @@ import type { Avis, Humeur } from '@foliii/protocol';
  * (fonctions SQL de la migration 20261212150000_comptes.sql).
  */
 export interface Depot {
-  joueurParId(id: string): Promise<JoueurLigne | null>;
+  /** Joueur et instant (ms) avant lequel ses jetons d'accès sont refusés. */
+  joueurParId(id: string): Promise<JoueurSession | null>;
   /** Joueur dont la clé de pseudo (`clePseudo`) est celle-ci. */
   joueurParCle(pseudoCle: string): Promise<JoueurLigne | null>;
 
@@ -30,10 +31,18 @@ export interface Depot {
     revisionAttendue: number,
   ): Promise<number | null>;
 
-  /** Connexions ratées pour ce pseudo depuis `depuis`. */
-  compterEchecs(pseudoCle: string, depuis: Date): Promise<number>;
-  /** Note une connexion ratée. */
-  noterEchec(pseudoCle: string, depuis: Date): Promise<void>;
+  /**
+   * Note une tentative de connexion AVANT l'appel à Auth (atomique : verrou par pseudo et par
+   * IP) et rend les tentatives non effacées depuis `depuis`, celle-ci comprise. Fait aussi le
+   * ménage des lignes de plus d'un jour. `ip` null : seul le pseudo est compté.
+   */
+  noterTentative(pseudoCle: string, ip: string | null, depuis: Date): Promise<Tentative>;
+  /** Retire une tentative (Auth en panne : ce n'était pas un échec). */
+  annulerTentative(id: number): Promise<void>;
+  /** Oublie les tentatives de ce pseudo (connexion réussie ou code redonné par l'admin). */
+  effacerEchecs(pseudoCle: string): Promise<void>;
+  /** Refuse désormais les jetons d'accès de ce joueur émis avant maintenant (heure de la base). */
+  refuserJetonsAnciens(joueurId: string): Promise<void>;
 
   /** Ajoute l'avis si le joueur en a envoyé moins de `maxParJour` en 24 h (atomique). */
   ajouterAvis(joueurId: string, avis: Avis, maxParJour: number): Promise<boolean>;
@@ -46,6 +55,11 @@ export interface Depot {
 }
 
 export type JoueurLigne = { id: string; pseudo: string; admin: boolean };
+
+/** `sessionsDepuis` (ms) : jetons d'accès émis avant refusés ; null : aucun refus. */
+export type JoueurSession = JoueurLigne & { sessionsDepuis: number | null };
+
+export type Tentative = { id: number; echecsPseudo: number; echecsIp: number };
 
 export type NouveauJoueur = {
   id: string;

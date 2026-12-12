@@ -9,24 +9,27 @@ Les réponses portent `Cache-Control: no-store`. Corps limité à 300 Ko (sinon 
 
 ## Routes
 
-| Route                                         | Jeton | Réponse                                    | Erreurs                                                                                                  |
-| --------------------------------------------- | ----- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `GET /api/health`                             | non   | 200 `Sante`                                | (marche même sans variables Supabase)                                                                    |
-| `POST /api/compte/creer`                      | non   | 201 `{ session, joueur, ferme, revision }` | 400 `pseudoInvalide` / `codeSecretCourt` / `invitationInvalide` / `fermeInvalide`, 409 `pseudoPris`, 500 |
-| `POST /api/compte/entrer`                     | non   | 200 `{ session, joueur }`                  | 401 `identifiantsFaux` (aussi après 10 échecs en 15 min pour ce pseudo)                                  |
-| `POST /api/compte/rafraichir`                 | non   | 200 `{ session }`                          | 401 `nonConnecte`                                                                                        |
-| `GET /api/compte/moi`                         | oui   | 200 `{ joueur }`                           | 401 `nonConnecte`                                                                                        |
-| `GET /api/ferme`                              | oui   | 200 `{ ferme \| null, revision }`          | 401                                                                                                      |
-| `PUT /api/ferme`                              | oui   | 200 `{ revision }`                         | 400 `fermeInvalide`, 409 `{ erreur: 'conflit', ferme, revision }`, 401                                   |
-| `POST /api/avis`                              | oui   | 200 `{ ok: true }`                         | 400 `interne` (avis mal formé), 429 `tropDAvis` (5 par 24 h), 401                                        |
-| `POST /api/admin/invitations`                 | admin | 201 `{ code }` (montré une seule fois)     | 401, 403 `pasAdmin`                                                                                      |
-| `GET /api/admin/invitations`                  | admin | 200 `{ invitations }` (200 dernières)      | 401, 403                                                                                                 |
-| `GET /api/admin/avis`                         | admin | 200 `{ avis }` (200 derniers)              | 401, 403                                                                                                 |
-| `POST /api/admin/avis/:id/lu`                 | admin | 200 `{ ok: true }`                         | 404 `interne` (avis inconnu), 401, 403                                                                   |
-| `POST /api/admin/joueurs/:pseudo/code-secret` | admin | 200 `{ codeTemporaire }` (8 caractères)    | 404 `pseudoInvalide` (joueur inconnu), 401, 403                                                          |
+| Route                                         | Jeton | Réponse                                    | Erreurs                                                                                                                                                                                    |
+| --------------------------------------------- | ----- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`                             | non   | 200 `Sante`                                | (marche même sans variables Supabase)                                                                                                                                                      |
+| `POST /api/compte/creer`                      | non   | 201 `{ session, joueur, ferme, revision }` | 400 `pseudoInvalide` / `pseudoRefuse` / `codeSecretCourt` / `codeSecretFacile` / `invitationInvalide` / `fermeInvalide`, 409 `pseudoPris` (seulement avec une invitation valide), 500, 503 |
+| `POST /api/compte/entrer`                     | non   | 200 `{ session, joueur }`                  | 401 `identifiantsFaux` (aussi au-delà de 10 essais ratés en 15 min pour ce pseudo, ou 30 pour cette IP), 503                                                                               |
+| `POST /api/compte/rafraichir`                 | non   | 200 `{ session }`                          | 401 `nonConnecte`, 503                                                                                                                                                                     |
+| `GET /api/compte/moi`                         | oui   | 200 `{ joueur }`                           | 401 `nonConnecte`                                                                                                                                                                          |
+| `GET /api/ferme`                              | oui   | 200 `{ ferme \| null, revision }`          | 401                                                                                                                                                                                        |
+| `PUT /api/ferme`                              | oui   | 200 `{ revision }`                         | 400 `fermeInvalide`, 409 `{ erreur: 'conflit', ferme, revision }`, 401                                                                                                                     |
+| `POST /api/avis`                              | oui   | 200 `{ ok: true }`                         | 400 `interne` (avis mal formé), 429 `tropDAvis` (5 par 24 h), 401                                                                                                                          |
+| `POST /api/admin/invitations`                 | admin | 201 `{ code }` (montré une seule fois)     | 401, 403 `pasAdmin`                                                                                                                                                                        |
+| `GET /api/admin/invitations`                  | admin | 200 `{ invitations }` (200 dernières)      | 401, 403                                                                                                                                                                                   |
+| `GET /api/admin/avis`                         | admin | 200 `{ avis }` (200 derniers)              | 401, 403                                                                                                                                                                                   |
+| `POST /api/admin/avis/:id/lu`                 | admin | 200 `{ ok: true }`                         | 404 `interne` (avis inconnu), 401, 403                                                                                                                                                     |
+| `POST /api/admin/joueurs/:pseudo/code-secret` | admin | 200 `{ codeTemporaire }` (8 caractères)    | 404 `pseudoInvalide` (joueur inconnu), 403 `pasAdmin` (aussi si le joueur visé est admin), 401, 503                                                                                        |
 
 Sans `SUPABASE_URL` ou `SUPABASE_SECRET_KEY`, toutes les routes sauf `/api/health` répondent
-503 `{ erreur: 'interne' }`. Route inconnue : 404 `{ erreur: 'interne' }`.
+503 `{ erreur: 'interne' }`. Route inconnue : 404 `{ erreur: 'interne' }`. Supabase Auth en
+panne (réseau, 5xx, 429, JWKS injoignable) : 503 `{ erreur: 'interne' }` sur toute route ; seul
+un vrai refus d'Auth (400/401/403, jeton mal formé ou expiré) donne `identifiantsFaux` ou
+`nonConnecte`.
 
 ## Règles appliquées
 
@@ -34,8 +37,25 @@ Sans `SUPABASE_URL` ou `SUPABASE_SECRET_KEY`, toutes les routes sauf `/api/healt
   coup (fonction SQL) avant de créer l'utilisateur Auth, et rendue si la suite échoue. E-mail
   technique `j-<id du joueur>@joueurs.foliii.invalid`, confirmé d'office ; mot de passe Supabase
   = code secret. Le pseudo vit seulement dans `joueurs` (unicité sur `pseudo_cle` : minuscules
-  sans accents ; mots interdits de `PSEUDOS_INTERDITS`). Un code d'invitation `admin` (le code
-  fondateur) donne un compte admin.
+  sans accents). Mots interdits (`pseudoRefuse`) : clé sans tirets, chiffres « leet » ramenés en
+  lettres, refusée si égale à un mot de `PSEUDOS_INTERDITS` ou si elle contient un mot de
+  `PSEUDOS_INTERDITS_PARTOUT`. Code secret de `CODES_SECRETS_FACILES` : `codeSecretFacile`.
+  « Pseudo déjà pris » n'est répondu qu'après la réservation de l'invitation (pas
+  d'énumération sans code valide). Un code d'invitation `admin` (le code fondateur) donne un
+  compte admin.
+- **Connexion** : chaque essai est noté AVANT l'appel à Auth (fonction SQL
+  `noter_tentative_connexion`, verrous par pseudo puis par IP) ; refus au-delà de 10 essais par
+  pseudo ou 30 par IP sur 15 min. IP = premier élément de `x-forwarded-for`, sinon `x-real-ip`,
+  gardée seulement en HMAC-SHA-256 (clé secrète du serveur), lignes effacées au bout d'un jour.
+  Connexion réussie : essais du pseudo oubliés. Auth en panne : l'essai est retiré (503). Pseudo
+  inconnu : Auth est appelé quand même avec un e-mail fantôme (même durée).
+- **Code temporaire (admin)** : refusé pour un compte admin. Après le changement, les sessions
+  du joueur sont fermées : connexion avec le code temporaire puis déconnexion « global » (Auth
+  n'a pas de route d'administration pour fermer les sessions d'un utilisateur), ce qui révoque
+  tous ses jetons de rafraîchissement ; les jetons d'accès déjà émis (valables encore jusqu'à
+  1 h pour Supabase) sont refusés par l'API (`joueurs.sessions_depuis` comparé à `iat`).
+  Realtime n'est pas concerné (aucune politique RLS : rien n'y est lisible). Les essais ratés
+  du pseudo sont oubliés.
 - **Ferme** : relue par `migrerFerme` (game-core), puis `FermeSchema`, Popcorn et Chocolat
   présents, ≤ 256 Ko. Concurrence par numéro de révision (fonction SQL `enregistrer_ferme`).
 - **Codes** générés avec `crypto.getRandomValues`, alphabet sans 0/O/1/I/L ; seule l'empreinte
@@ -50,7 +70,8 @@ Sans `SUPABASE_URL` ou `SUPABASE_SECRET_KEY`, toutes les routes sauf `/api/healt
 - `auth.ts` (interface `Authentification` + implémentation supabase-js).
 - `routes/` : `compte`, `ferme`, `avis`, `admin`. `faux.ts` : faux dépôt et fausse
   authentification pour les tests.
-- Base : `supabase/migrations/20261212150000_comptes.sql` (RLS activée sans politique, fonctions
+- Base : `supabase/migrations/20261212150000_comptes.sql` et
+  `20261212170000_comptes_correctifs.sql` (RLS activée sans politique, fonctions
   `security definer` réservées à `service_role`).
 
 ## Variables d'environnement (serveur seulement)

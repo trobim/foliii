@@ -17,8 +17,10 @@ export type Env = { Variables: { deps: Deps; joueur: JoueurLigne } };
 export const LIMITES = {
   /** Taille maximale d'un corps de requête. */
   corpsMaxOctets: 300 * 1024,
-  /** Connexions ratées permises par pseudo… */
+  /** Tentatives de connexion ratées permises par pseudo… */
   echecsConnexion: 10,
+  /** …et par adresse IP (plusieurs enfants peuvent partager une box)… */
+  echecsConnexionIp: 30,
   /** …sur cette fenêtre glissante. */
   fenetreEchecsMs: 15 * 60 * 1000,
 } as const;
@@ -47,13 +49,27 @@ export const exigerJoueur: MiddlewareHandler<Env> = async (c, suite) => {
   const jeton = /^Bearer (\S+)$/.exec(entete)?.[1];
   if (!jeton) return erreur(c, 'nonConnecte', 401);
   const { auth, depot } = c.get('deps');
-  const id = await auth.verifier(jeton);
-  if (!id) return erreur(c, 'nonConnecte', 401);
-  const joueur = await depot.joueurParId(id);
+  const verifie = await auth.verifier(jeton);
+  if (!verifie) return erreur(c, 'nonConnecte', 401);
+  const joueur = await depot.joueurParId(verifie.id);
   if (!joueur) return erreur(c, 'nonConnecte', 401);
-  c.set('joueur', joueur);
+  // Sessions fermées par l'admin (code redonné) : les anciens jetons d'accès ne valent plus.
+  if (joueur.sessionsDepuis !== null && verifie.emisLe < joueur.sessionsDepuis) {
+    return erreur(c, 'nonConnecte', 401);
+  }
+  c.set('joueur', { id: joueur.id, pseudo: joueur.pseudo, admin: joueur.admin });
   await suite();
 };
+
+/**
+ * Adresse IP du client : premier élément de `x-forwarded-for` (posé par Vercel, qui écrase
+ * celui du client), sinon `x-real-ip`. null si absente ou illisible.
+ */
+export function adresseIp(c: Context): string | null {
+  const premiere = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
+  const ip = premiere || c.req.header('x-real-ip')?.trim();
+  return ip && ip.length <= 64 && /^[0-9a-fA-F.:]+$/.test(ip) ? ip : null;
+}
 
 /** Exige un joueur admin ; sinon 403 `pasAdmin`. À placer après `exigerJoueur`. */
 export const exigerAdmin: MiddlewareHandler<Env> = async (c, suite) => {
