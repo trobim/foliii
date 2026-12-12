@@ -164,6 +164,9 @@ export interface RenduMaquetteProps {
 }
 
 /** Tout ce qui change d'une image à l'autre (cible, brume, réglages) : un objet Three.js, pas un état React. */
+/** Écart minimal entre deux images dessinées en rendu logiciel (ms), quel que soit leur coût. */
+const INTERVALLE_LOGICIEL_MS = 100;
+
 class PasseMaquette {
   readonly cible = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
@@ -216,6 +219,11 @@ class PasseMaquette {
   private readonly couleurFond = new Color();
   /** Vrai si la carte graphique est émulée (SwiftShader, llvmpipe…) : pas de flou, trop lent. */
   private logiciel: boolean | null = null;
+  /** Heure du dernier dessin (ms), pour espacer les images en rendu logiciel. */
+  private dernierDessin = -Infinity;
+  /** Durée du dernier dessin en rendu logiciel (ms) et marque « on vient de dessiner ». */
+  private coutDessin = 0;
+  private vientDeDessiner = false;
 
   private estLogiciel(gl: WebGLRenderer): boolean {
     if (this.logiciel === null) {
@@ -292,7 +300,23 @@ class PasseMaquette {
     this.brume.near = d - 2;
     this.brume.far = d + 42;
 
-    if (!flou || this.estLogiciel(gl)) {
+    const logiciel = this.estLogiciel(gl);
+    if (logiciel) {
+      // Carte graphique émulée (CI, ordinateur sans pilote) : une image coûte des centaines de
+      // millisecondes et bloquait la page. On ne dessine plus que quand le dessin précédent a
+      // laissé à la page deux fois son coût de répit ; entre deux, le canvas garde l'image
+      // précédente et la boucle (caméra, menus, minuteries, gestes) reste fluide.
+      const maintenant = performance.now();
+      if (this.vientDeDessiner) {
+        this.coutDessin = maintenant - this.dernierDessin;
+        this.vientDeDessiner = false;
+      }
+      const ecart = Math.max(INTERVALLE_LOGICIEL_MS, 3 * this.coutDessin);
+      if (maintenant - this.dernierDessin < ecart) return;
+      this.dernierDessin = maintenant;
+      this.vientDeDessiner = true;
+    }
+    if (!flou || logiciel) {
       camera.layers.enable(CALQUE_NET);
       gl.render(scene, camera);
       camera.layers.disable(CALQUE_NET);

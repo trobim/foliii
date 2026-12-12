@@ -69,11 +69,14 @@ export function GestionQualite({ children }: { children: ReactNode }) {
     document.documentElement.dataset['qualite'] = niveau;
   }, [niveau]);
 
-  // Le <Canvas> remet sa densité de pixels par défaut à chaque rendu de l'interface : on
-  // réapplique la nôtre dès qu'elle s'en écarte (une comparaison par image, rien d'autre).
-  useFrame(({ viewport, setDpr }) => {
+  // Densité de pixels : posée directement sur le moteur de rendu. Passer par `setDpr` de R3F ne
+  // tient pas : le <Canvas> remet sa densité par défaut ([1, 2]) à chaque rendu de l'interface
+  // (une fois par seconde), et le canvas changeait alors de taille deux fois par seconde (très
+  // lent, surtout en rendu logiciel). R3F ne touche au moteur qu'au redimensionnement : on
+  // réapplique alors la nôtre (une comparaison par image, rien d'autre).
+  useFrame(({ gl }) => {
     const voulue = Math.min(window.devicePixelRatio || 1, reglages.dpr);
-    if (Math.abs(viewport.dpr - voulue) > 0.01) setDpr(voulue);
+    if (Math.abs(gl.getPixelRatio() - voulue) > 0.01) gl.setPixelRatio(voulue);
   });
 
   return (
