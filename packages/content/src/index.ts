@@ -903,6 +903,10 @@ export const REPRODUCTION = {
    * naissance normale (recette ou héritage). `true` = on prendrait la rareté du dessous.
    */
   repliRarete: false,
+  /** Chance (en %) qu'un bébé soit un mâle. */
+  chanceMale: 50,
+  /** Type donné à un cochon d'Inde dont le type n'existe plus (vieille sauvegarde). */
+  typeRepli: 'americain' as TypeId,
   heritage: {
     /** Petite chance d'un autre type commun que ceux des parents. */
     chanceAutreCommun: 15,

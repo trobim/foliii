@@ -128,12 +128,8 @@ export function nouvelleVisite(ferme: Ferme, maintenant: number): Ferme {
   return { ...f, visites: f.visites + 1 };
 }
 
-/**
- * Textes encore absents de packages/content : en attendant, une phrase proche existante.
- * À remplacer quand TEXTES.reproduction aura `perou`, `refusPerouHeros`, `refusPerouNid`
- * et `nomHeros` (voir la fiche de relais gameplay J2).
- */
-const EN_ATTENDANT = {
+/** Messages des vacances au Pérou et du nom des héros (TEXTES.reproduction). */
+const MESSAGES_PEROU_NOM = {
   perou: { groupe: 'reproduction', cle: 'perou' },
   refusPerouHeros: { groupe: 'reproduction', cle: 'refusPerouHeros' },
   refusPerouNid: { groupe: 'reproduction', cle: 'refusPerouNid' },
@@ -254,7 +250,7 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
     }
     case 'nommer': {
       if (typeDe(c.type).source !== 'naissance' || !c.parents) {
-        return j2(false, message(EN_ATTENDANT.nomHeros, c.nom));
+        return j2(false, message(MESSAGES_PEROU_NOM.nomHeros, c.nom));
       }
       const verdict = validerNom(action.nom);
       if (verdict !== 'ok') return j2(false, message({ groupe: 'reproduction', cle: verdict }));
@@ -268,12 +264,12 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
     case 'perou': {
       // Jamais Popcorn ni Chocolat (ni un cochon d'Inde reçu), jamais un parent au nid.
       if (typeDe(c.type).source !== 'naissance' || !c.parents) {
-        return j2(false, message(EN_ATTENDANT.refusPerouHeros, c.nom));
+        return j2(false, message(MESSAGES_PEROU_NOM.refusPerouHeros, c.nom));
       }
       if (f.nid?.parents.includes(cochonId)) {
-        return j2(false, message(EN_ATTENDANT.refusPerouNid, c.nom));
+        return j2(false, message(MESSAGES_PEROU_NOM.refusPerouNid, c.nom));
       }
-      return j2(true, message(EN_ATTENDANT.perou, c.nom), {
+      return j2(true, message(MESSAGES_PEROU_NOM.perou, c.nom), {
         ...f,
         cochons: f.cochons.filter((x) => x.id !== cochonId),
       });

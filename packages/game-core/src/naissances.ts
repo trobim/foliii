@@ -258,7 +258,7 @@ export function naitre(ferme: Ferme): Ferme {
   let numero = ferme.prochainId;
   for (let i = 0; i < nombre; i++) {
     const tirage = tirerBebe(pa.type, pb.type, opts, hasard);
-    const sexe = hasard() < 0.5 ? 'male' : 'femelle';
+    const sexe = hasard() * 100 < REPRODUCTION.chanceMale ? 'male' : 'femelle';
     const graineNom = Math.floor(hasard() * 2 ** 32);
     while (ids.has(`bebe-${numero}`)) numero += 1;
     const id = `bebe-${numero}`;

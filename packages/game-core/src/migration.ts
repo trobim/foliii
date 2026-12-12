@@ -1,4 +1,4 @@
-import { HEROS, SOINS, TYPES, type SexeId, type TypeId } from '@foliii/content';
+import { HEROS, REPRODUCTION, SOINS, TYPES, type SexeId, type TypeId } from '@foliii/content';
 import type { Carnet, Cochon, Ferme, Nid } from './types';
 
 /**
@@ -119,8 +119,11 @@ function depuisV1(f: Objet): Ferme | null {
 function cochonV2(c: unknown): Cochon | null {
   const b = besoins(c);
   if (!b || !estObjet(c)) return null;
-  if (!estTypeId(c.type) || !estSexe(c.sexe) || !estInstant(c.neLe)) return null;
-  const cochon: Cochon = { ...b, type: c.type, sexe: c.sexe, neLe: c.neLe };
+  if (typeof c.type !== 'string' || !estSexe(c.sexe) || !estInstant(c.neLe)) return null;
+  // Un type renommé ou retiré du contenu ne doit jamais faire perdre la partie :
+  // le cochon d'Inde garde sa place avec le type de repli.
+  const type = estTypeId(c.type) ? c.type : REPRODUCTION.typeRepli;
+  const cochon: Cochon = { ...b, type, sexe: c.sexe, neLe: c.neLe };
   if (c.parents !== undefined) {
     if (!estPaire(c.parents)) return null;
     cochon.parents = [c.parents[0], c.parents[1]];
@@ -140,8 +143,9 @@ function carnetV2(x: unknown): Carnet | null {
   if (!estObjet(x) || !estObjet(x.types) || !Array.isArray(x.recettes)) return null;
   const types: Carnet['types'] = {};
   for (const [id, n] of Object.entries(x.types)) {
-    if (!estTypeId(id) || !estEntier(n, 0)) return null;
-    types[id] = n;
+    if (!estEntier(n, 0)) return null;
+    // Page d'un type retiré du contenu : ignorée, le reste du carnet est gardé.
+    if (estTypeId(id)) types[id] = n;
   }
   if (!x.recettes.every(estId)) return null;
   return { types, recettes: [...x.recettes] };

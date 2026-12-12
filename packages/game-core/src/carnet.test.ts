@@ -265,6 +265,26 @@ describe('migrerFerme', () => {
     expect(relue).toEqual(g);
   });
 
+  it('garde la partie si un type a disparu du contenu', () => {
+    const f = creerFerme(T0);
+    const ancienne = JSON.parse(JSON.stringify(f)) as Record<string, unknown> & {
+      cochons: Record<string, unknown>[];
+      carnet: { types: Record<string, number> };
+    };
+    ancienne.cochons.push({
+      ...ancienne.cochons[0],
+      id: 'bebe-1',
+      type: 'type-retire',
+      parents: ['popcorn', 'chocolat'],
+    });
+    ancienne.carnet.types['type-retire'] = 2;
+    const relue = migrerFerme(ancienne)!;
+    expect(relue).not.toBeNull();
+    expect(relue.cochons.find((c) => c.id === 'bebe-1')!.type).toBe(REPRODUCTION.typeRepli);
+    expect(Object.keys(relue.carnet.types)).not.toContain('type-retire');
+    expect(relue.carnet.types.popcorn).toBe(f.carnet.types.popcorn);
+  });
+
   it('refuse une sauvegarde abîmée', () => {
     const f = creerFerme(T0);
     const abimees: unknown[] = [
@@ -280,7 +300,7 @@ describe('migrerFerme', () => {
       { ...v1, cochons: [{ ...v1.cochons[0], satiete: -1 }] },
       { ...v1, cochons: [v1.cochons[0], v1.cochons[0]] },
       { ...f, cochons: [...f.cochons, f.cochons[0]] },
-      { ...f, cochons: [{ ...f.cochons[0], type: 'licorne' }, f.cochons[1]] },
+      { ...f, cochons: [{ ...f.cochons[0], type: 42 }, f.cochons[1]] },
       { ...f, cochons: [{ ...f.cochons[0], sexe: 'autre' }, f.cochons[1]] },
       { ...f, cochons: [f.cochons[1]] },
       { ...f, carnet: null },

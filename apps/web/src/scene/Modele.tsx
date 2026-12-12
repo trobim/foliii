@@ -1,4 +1,4 @@
-import { Component, Suspense, useMemo, type JSX, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useMemo, type JSX, type ReactNode } from 'react';
 import { useGLTF } from '@react-three/drei';
 import {
   Box3,
@@ -410,6 +410,7 @@ function cloneCochon(scene: Object3D, v: Variation): Object3D {
     m.geometry.computeBoundingBox();
     const boite = m.geometry.boundingBox ?? new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1));
     ajouterRobe(mat, v, boite);
+    mat.userData.robePropre = true;
     m.material = mat;
   });
   return o;
@@ -435,6 +436,19 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     cadre.updateMatrixWorld(true);
     return cadre;
   }, [scene, taille, axe, graine, type, nom]);
+  // Les matières clonées par cochon d'Inde (robe) sont libérées quand il quitte la scène
+  // (vacances au Pérou) ou change de robe : sinon elles s'accumulent au fil des naissances.
+  useEffect(() => {
+    if (graine === undefined) return;
+    return () => {
+      cadre.traverse((m) => {
+        // Seulement les matières propres à ce cochon : les autres sont partagées.
+        if (m instanceof Mesh && m.material instanceof MeshStandardMaterial) {
+          if (m.material.userData.robePropre) m.material.dispose();
+        }
+      });
+    };
+  }, [cadre, graine]);
   return <primitive object={cadre} />;
 }
 
