@@ -193,6 +193,8 @@ async function gagnerLeDefi(page: Page) {
   await lancerLeTri(page);
   for (let i = 0; i < 12; i++) {
     const nom = (await page.locator('.md-tapis').getAttribute('aria-label')) ?? '';
+    // Le jeu ignore un 2e appui à moins de 130 ms (anti-rebond) : on laisse passer ce délai.
+    await page.clock.runFor(150);
     await page.locator(`.md-bac.${bacPour(nom)}`).click();
     await expect(page.locator('.md-progression li.fait')).toHaveCount(i + 1);
     if (i < 11) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
@@ -210,6 +212,8 @@ async function trierAvecUneErreur(page: Page) {
     const nom = (await page.locator('.md-tapis').getAttribute('aria-label')) ?? '';
     const juste = bacPour(nom);
     const cote = i === 0 ? (juste === 'centre' ? 'gauche' : 'centre') : juste;
+    // Le jeu ignore un 2e appui à moins de 130 ms (anti-rebond) : on laisse passer ce délai.
+    await page.clock.runFor(150);
     await page.locator(`.md-bac.${cote}`).click();
     if (i < 11) await expect(page.locator('.md-progression li.fait')).toHaveCount(i + 1);
     if (i < 11) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
