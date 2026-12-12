@@ -6,6 +6,10 @@
 /* J3 : marché du village, achats, niveaux, envies, quêtes (voir marche.ts). */
 export * from './marche';
 
+/* J4 : comptes, sauvegarde, avis et administration (voir compte.ts). */
+export * from './compte';
+import { TEXTES_COMPTE } from './compte';
+
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 
 export type SexeId = 'male' | 'femelle';
@@ -451,6 +455,8 @@ export const TEXTES = {
     /** Onglet des cartes postales, vide. */
     aucuneCarte: 'Pas encore de courrier.',
   },
+  /** J4 : comptes, sauvegarde, avis et administration (voir compte.ts). */
+  compte: TEXTES_COMPTE,
   /** J2 : les deux mini-défis pour préparer le nid (70 caractères au plus). */
   miniDefis: {
     biberon: {
