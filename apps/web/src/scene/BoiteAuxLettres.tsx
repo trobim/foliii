@@ -42,11 +42,26 @@ export interface BoiteAuxLettresProps {
   onAutre?: (() => void) | undefined;
   /** Drapeau immobile : il passe d'une position à l'autre sans ressort. */
   mouvementReduit?: boolean | undefined;
+  /**
+   * Dessine ses ombres douces au sol (vrai par défaut). Faux quand un `ObjetPose` les dessine à
+   * sa place (`OmbresBoite`), pour qu'elles restent au sol quand la boîte est soulevée.
+   */
+  ombres?: boolean | undefined;
+}
+
+/** Ombres douces de la boîte au sol : sous le poteau, et celle de la boîte poussée par le soleil. */
+export function OmbresBoite({ palette }: { palette: Palette }): JSX.Element {
+  return (
+    <group scale={ECHELLE_BOITE}>
+      <OmbreDouce c={palette.lumiere.ombre} s={[0.42, 0.42]} opacite={0.45} />
+      <OmbreDouce c={palette.lumiere.ombre} p={[0.22, 0, -0.26]} s={[0.75, 0.6]} opacite={0.22} />
+    </group>
+  );
 }
 
 /**
- * Boîte aux lettres en feutrine (J5) : une boîte bleue toute ronde sur un poteau en bois, posée
- * au bord du chemin (BOITE dans plan.ts). Formes en code (élément de décor) : rien ne porte
+ * Boîte aux lettres en feutrine (J5) : une boîte bleue toute ronde sur un poteau en bois, dessinée
+ * au centre de sa case (la scène la pose à sa pose courante, case de départ : BOITE dans plan.ts). Formes en code (élément de décor) : rien ne porte
  * d'ombre en direct, une ombre douce posée au sol tient lieu de lumière cuite. Les parties fixes
  * sont fusionnées (Fige) ; seuls le drapeau et la lettre bougent.
  */
@@ -56,6 +71,7 @@ export function BoiteAuxLettres({
   onToucher,
   onAutre,
   mouvementReduit = false,
+  ombres = true,
 }: BoiteAuxLettresProps): JSX.Element {
   const b = palette.boite;
   const pivot = useRef<Group>(null);
@@ -92,10 +108,13 @@ export function BoiteAuxLettres({
 
   const matCorps = matPelage(b.corps, b.corpsClair);
   return (
-    <group position={[BOITE.x, 0, BOITE.z]} scale={ECHELLE_BOITE}>
+    <group name="boite-aux-lettres" scale={ECHELLE_BOITE}>
       {/* Lumière cuite : ombre douce sous le poteau, et celle de la boîte poussée par le soleil. */}
-      <OmbreDouce c={palette.lumiere.ombre} s={[0.42, 0.42]} opacite={0.45} />
-      <OmbreDouce c={palette.lumiere.ombre} p={[0.22, 0, -0.26]} s={[0.75, 0.6]} opacite={0.22} />
+      {ombres && (
+        <group scale={1 / ECHELLE_BOITE}>
+          <OmbresBoite palette={palette} />
+        </group>
+      )}
       {/* La boîte tournée de BOITE.angle (les ombres, poussées par le soleil, restent en place). */}
       <group rotation={[0, BOITE.angle, 0]}>
         <Fige>

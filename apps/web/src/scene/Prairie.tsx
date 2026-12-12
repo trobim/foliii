@@ -16,10 +16,11 @@ import {
 import { BarreSante } from './BarreSante';
 import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, PiquouModele } from './DecorModeles';
-import { ObjetsRepas, Surbrillance } from './Placement3D';
+import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import {
   casesOccupees,
   placementDepart,
+  poseObjet,
   type DeplacementEnScene,
   type PlacementEnScene,
 } from './placementScene';
@@ -30,9 +31,9 @@ import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
 import { dormeurs, type NidEnScene } from './nidScene';
-import { CACTUS, ILE, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
+import { ILE, TAILLE, departs, echelleFoule, placesNid } from './plan';
 import { Marche } from './Marche';
-import { BoiteAuxLettres } from './BoiteAuxLettres';
+import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { NIVEAUX_CABANE, cabaneDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
@@ -142,7 +143,7 @@ export interface PrairieProps {
    */
   deplacement?: DeplacementEnScene | null | undefined;
   /**
-   * J5 : la boîte aux lettres au bord du chemin (BOITE dans plan.ts). `drapeau` vrai : un cadeau
+   * J5 : la boîte aux lettres, à sa pose (`placement`, case de départ : BOITE dans plan.ts). `drapeau` vrai : un cadeau
    * attend, le drapeau rouge se lève en ressort doux et une lettre dépasse de la fente.
    * `null` ou absent : pas de boîte.
    */
@@ -219,6 +220,9 @@ export function Prairie({
     setPresents(new Set(cochons.map((c) => identite(c).id)));
   }
   const parents = dormeurs(nid);
+  // Places des parents dans le nid, à sa pose courante (le nid occupé ne se déplace pas).
+  const { x: xNid, z: zNid } = poseObjet('nid', placement, null);
+  const places = useMemo(() => placesNid(xNid, zNid), [xNid, zNid]);
   const foule = echelleFoule(cochons.length);
   const curseurCabane = useRef(false);
   const niveauCabane = marche?.niveauCabane ?? 1;
@@ -307,11 +311,21 @@ export function Prairie({
         mouvementReduit={mouvementReduit}
       />
       <Surbrillance palette={palette} deplacement={deplacement} />
-      <PiquouModele
+      <ObjetPose
+        objet="piquou"
+        ombre={[1.3, 1.3]}
         palette={palette}
-        position={[CACTUS.x, 0, CACTUS.z]}
-        immobile={mouvementReduit}
-      />
+        placement={placement}
+        deplacement={deplacement}
+        mouvementReduit={mouvementReduit}
+      >
+        <PiquouModele
+          palette={palette}
+          position={[0, 0, 0]}
+          immobile={mouvementReduit}
+          ombre={false}
+        />
+      </ObjetPose>
       {sale && <Saletes palette={palette} />}
       {sale && <Menage palette={palette} immobile={mouvementReduit} />}
       <NidDouillet
@@ -319,16 +333,28 @@ export function Prairie({
         nid={nid}
         onToucher={onToucherNid}
         onAutre={() => onSelection(null)}
+        placement={placement}
+        deplacement={deplacement}
         mouvementReduit={mouvementReduit}
       />
       {boite && (
-        <BoiteAuxLettres
+        <ObjetPose
+          objet="boite"
+          sol={<OmbresBoite palette={palette} />}
           palette={palette}
-          drapeau={boite.drapeau}
-          onToucher={onToucherBoite}
-          onAutre={() => onSelection(null)}
+          placement={placement}
+          deplacement={deplacement}
           mouvementReduit={mouvementReduit}
-        />
+        >
+          <BoiteAuxLettres
+            palette={palette}
+            drapeau={boite.drapeau}
+            onToucher={onToucherBoite}
+            onAutre={() => onSelection(null)}
+            mouvementReduit={mouvementReduit}
+            ombres={false}
+          />
+        </ObjetPose>
       )}
       <Marche
         palette={palette}
@@ -359,7 +385,7 @@ export function Prairie({
             mouvementReduit={mouvementReduit}
             immobile={id === immobileId}
             onPositionEcran={onPositionEcran}
-            auNid={place === 0 || place === 1 ? PLACES_NID[place] : null}
+            auNid={place === 0 || place === 1 ? places[place] : null}
             apparition={presents !== null && !presents.has(id)}
             foule={foule}
             obstacles={prises}

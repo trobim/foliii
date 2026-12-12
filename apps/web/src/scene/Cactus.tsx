@@ -9,6 +9,8 @@ interface Props {
   position: readonly [number, number, number];
   /** Mouvement réduit : Piquou reste immobile, le bras levé pour dire bonjour. */
   immobile?: boolean;
+  /** Faux : pas d'ombre douce (un `ObjetPose` la dessine au sol à sa place). */
+  ombre?: boolean;
 }
 
 /**
@@ -16,7 +18,7 @@ interface Props {
  * petits bras. Il se balance doucement et agite un bras pour dire bonjour.
  * Il regarde vers la caméra isométrique.
  */
-export function Cactus({ palette, position, immobile = false }: Props) {
+export function Cactus({ palette, position, immobile = false, ombre = true }: Props) {
   const corps = useRef<Group>(null);
   const bras = useRef<Group>(null);
   const c = palette.cactus;
@@ -29,7 +31,7 @@ export function Cactus({ palette, position, immobile = false }: Props) {
 
   return (
     <group position={position as [number, number, number]} rotation={[0, Math.PI / 4, 0]}>
-      <OmbreDouce c={palette.lumiere.ombre} s={[1.3, 1.3]} />
+      {ombre && <OmbreDouce c={palette.lumiere.ombre} s={[1.3, 1.3]} />}
       {/* Pot en terre cuite, rebord arrondi */}
       <Bloc g="pot" c={c.pot} p={[0, 0.25, 0]} s={[0.8, 0.5, 0.8]} ombre />
       <Bloc g="tore" c={c.potBord} p={[0, 0.5, 0]} s={[0.84, 1.1, 0.84]} />

@@ -20,10 +20,11 @@ import {
   placementDepart,
   poseObjet,
   surCaseOccupee,
+  type Rotation,
 } from './placementScene';
-import { OBSTACLES, RECT_CABANE, versLaDroite } from './marchePlan';
+import { RECT_CABANE, versLaDroite } from './marchePlan';
 import { marcheEnScene } from './marcheScene';
-import { CHEMIN, CLOTURE, TAILLE } from './plan';
+import { BOITE, CACTUS, CHEMIN, CLOTURE, NID, PLACES_NID, TAILLE, placesNid } from './plan';
 
 describe('centreObjet', () => {
   it('met un objet d’une case au centre de sa case (x = i − 3,5, z = j − 3,5)', () => {
@@ -112,7 +113,8 @@ describe('placement de départ', () => {
     const p = placementDepart();
     expect(p.disposition).toEqual(dispositionDepart());
     expect(p.presents).toEqual(objetsPresents(ferme));
-    expect(p.presents).toEqual(['foin', 'gamelle', 'biberon']);
+    // Le nid, Piquou et la boîte aux lettres sont toujours là (12 décembre 2026 : tout se déplace).
+    expect(p.presents).toEqual(['foin', 'gamelle', 'biberon', 'nid', 'piquou', 'boite']);
     expect(marcheEnScene(ferme).placement).toEqual(p);
   });
 
@@ -120,10 +122,16 @@ describe('placement de départ', () => {
     expect(placementDepart({ mangeoire: 'achete', abreuvoir: 'niveau' }).presents).toEqual([
       'biberon',
       'mangeoire',
+      'nid',
+      'piquou',
+      'boite',
     ]);
     expect(placementDepart({ mangeoire: 'achete', abreuvoir: 'achete' }).presents).toEqual([
       'mangeoire',
       'abreuvoir',
+      'nid',
+      'piquou',
+      'boite',
     ]);
     expect(REMPLACE_PAR).toEqual({ mangeoire: 'foin', abreuvoir: 'biberon' });
   });
@@ -157,15 +165,12 @@ describe('cases où l’on peut poser un objet', () => {
     for (let j = 0; j < GRILLE.rangees; j++) if (!interdite(i, j)) libres.push([i, j]);
   }
 
-  it('aucune case libre ne touche la cabane (à tous ses niveaux), le nid, le cactus ou le chemin', () => {
+  it('aucune case libre ne touche la cabane (à tous ses niveaux) ou le chemin', () => {
+    // Le nid, Piquou et la boîte aux lettres ne sont plus des obstacles fixes : ce sont des objets
+    // déplaçables, leurs cases sont prises par leur pose (`casesOccupees`).
     for (const [i, j] of libres) {
       const c = [i - 4, i - 3, j - 4, j - 3] as const;
       expect(recouvre(c, RECT_CABANE), `${i},${j}`).toBe(false);
-      for (const [cx, cz, r] of OBSTACLES) {
-        const px = Math.min(Math.max(cx, c[0]), c[1]);
-        const pz = Math.min(Math.max(cz, c[2]), c[3]);
-        expect(Math.hypot(px - cx, pz - cz), `${i},${j}`).toBeGreaterThanOrEqual(r - 1e-9);
-      }
       expect(CHEMIN.some(([a, b]) => a === i && b === j)).toBe(false);
       // Dans la clôture.
       expect(Math.max(Math.abs(c[0]), Math.abs(c[1]))).toBeLessThanOrEqual(TAILLE / 2);
@@ -275,5 +280,87 @@ describe('poseObjet', () => {
     expect(vu.leve).toBe(true);
     // Posée (rien ne bouge) : rotation 0, longue selon x.
     expect(poseObjet('mangeoire', pm, null)).toEqual({ x: 2, z: -1.5, angle: 0, leve: false });
+  });
+});
+
+describe('le nid, Piquou et la boîte aux lettres se déplacent (tout se déplace)', () => {
+  const depart = placementDepart();
+  const pose = (
+    objet: 'nid' | 'piquou' | 'boite',
+    i: number,
+    j: number,
+    rotation: Rotation = 0,
+  ) => ({
+    ...depart,
+    disposition: { ...depart.disposition, [objet]: { i, j, rotation } },
+  });
+
+  it('à leur case de départ, ils restent là où la scène les montrait (NID, CACTUS, BOITE)', () => {
+    expect(poseObjet('nid', depart, null)).toEqual({ x: 0, z: -3, angle: 0, leve: false });
+    expect([NID.x, NID.z]).toEqual([0, -3]);
+    expect(poseObjet('piquou', depart, null)).toEqual({ x: -3.5, z: 0.5, angle: 0, leve: false });
+    expect([CACTUS.x, CACTUS.z]).toEqual([-3.5, 0.5]);
+    expect(poseObjet('boite', depart, null)).toEqual({ x: 3.5, z: 1.5, angle: 0, leve: false });
+    expect([BOITE.x, BOITE.z]).toEqual([3.5, 1.5]);
+  });
+
+  it('le nid de 2 × 2 cases est centré sur son emprise et y tient', () => {
+    const p = pose('nid', 5, 5);
+    expect(casesObjet('nid', p.disposition.nid)).toEqual([
+      { i: 5, j: 5 },
+      { i: 6, j: 5 },
+      { i: 5, j: 6 },
+      { i: 6, j: 6 },
+    ]);
+    expect(poseObjet('nid', p, null)).toEqual({ x: 2, z: 2, angle: 0, leve: false });
+    const { dx, dz } = empriseObjet('nid', p.disposition.nid);
+    expect(NID.rayon).toBeLessThanOrEqual(Math.min(dx, dz));
+    // Tourné, il reste sur ses 4 cases (il est rond : seul son angle change).
+    const tourne = pose('nid', 5, 5, 1);
+    expect(poseObjet('nid', tourne, null)).toMatchObject({ x: 2, z: 2 });
+    expect(poseObjet('nid', tourne, null).angle).toBeCloseTo(-Math.PI / 2);
+  });
+
+  it('nid déplacé : les places des deux parents le suivent, dans le panier', () => {
+    const { x, z } = poseObjet('nid', pose('nid', 5, 5), null);
+    const places = placesNid(x, z);
+    for (const [k, [px, pz, angle]] of places.entries()) {
+      expect(Math.hypot(px - x, pz - z)).toBeLessThan(NID.rayon);
+      // Même place, relativement au nid, qu'au départ ; toujours tournés vers la caméra.
+      expect(px - x).toBeCloseTo(PLACES_NID[k]![0] - NID.x);
+      expect(pz - z).toBeCloseTo(PLACES_NID[k]![1] - NID.z);
+      expect(angle).toBe(PLACES_NID[k]![2]);
+    }
+  });
+
+  it('le nid levé suit la case visée pendant un déplacement', () => {
+    const d = {
+      objet: 'nid' as const,
+      rotation: 0 as const,
+      coin: { i: 5, j: 5 },
+      valide: true,
+      possibles: [],
+    };
+    expect(poseObjet('nid', depart, d)).toEqual({ x: 2, z: 2, angle: 0, leve: true });
+  });
+
+  it('Piquou et la boîte déplacés : au centre de leur nouvelle case, tournés avec elle', () => {
+    expect(poseObjet('piquou', pose('piquou', 6, 1), null)).toEqual({
+      x: 2.5,
+      z: -2.5,
+      angle: 0,
+      leve: false,
+    });
+    expect(poseObjet('boite', pose('boite', 0, 6, 2), null)).toMatchObject({ x: -3.5, z: 2.5 });
+    expect(poseObjet('boite', pose('boite', 0, 6, 2), null).angle).toBeCloseTo(-Math.PI);
+  });
+
+  it('leurs cases sont des obstacles des promenades, là où ils sont', () => {
+    expect(surCaseOccupee(casesOccupees(depart), NID.x, NID.z)).toBe(true);
+    const ailleurs = casesOccupees(pose('nid', 5, 5));
+    expect(surCaseOccupee(ailleurs, NID.x, NID.z)).toBe(false);
+    expect(surCaseOccupee(ailleurs, 2, 2)).toBe(true);
+    expect(surCaseOccupee(casesOccupees(pose('piquou', 6, 1)), 2.5, -2.5)).toBe(true);
+    expect(surCaseOccupee(casesOccupees(pose('piquou', 6, 1)), CACTUS.x, CACTUS.z)).toBe(false);
   });
 });

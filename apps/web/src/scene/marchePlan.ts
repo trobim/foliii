@@ -9,7 +9,7 @@
  * deux côtés de devant de l'île, sur la bande ajoutée (ILE).
  */
 import { rectCabanes } from './cabaneScene';
-import { BANDE_VILLAGE, CACTUS, CLOTURE, ILE, NID, TAILLE, hasardFixe } from './plan';
+import { BANDE_VILLAGE, CLOTURE, ILE, TAILLE, hasardFixe } from './plan';
 import { PORTE, entreeDans, sortieDe, type PosePorte } from './portePlan';
 
 type Point = readonly [number, number];
@@ -150,12 +150,6 @@ export function versLaDroite(p: Point): number {
  * z à) : les objets posés restent en dehors.
  */
 export const RECT_CABANE = rectCabanes();
-
-/** Obstacles ronds du décor (x, z, rayon). */
-export const OBSTACLES: ReadonlyArray<readonly [number, number, number]> = [
-  [CACTUS.x, CACTUS.z, 0.6],
-  [NID.x, NID.z, NID.rayon],
-];
 
 /* ============================================================================
  * Trajets (marche des villageois, cochon d'Inde confié)

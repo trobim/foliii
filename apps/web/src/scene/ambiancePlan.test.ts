@@ -7,7 +7,8 @@ import {
   detailVisible,
   estLibre,
 } from './ambiancePlan';
-import { CACTUS, ENCLOS } from './plan';
+import { CACTUS, ENCLOS, NID } from './plan';
+import { casesOccupees, placementDepart } from './placementScene';
 
 describe('détails d’ambiance', () => {
   it('pose assez de détails pour habiller la ferme, sans en mettre partout', () => {
@@ -27,8 +28,11 @@ describe('détails d’ambiance', () => {
     }
   });
 
-  it('laisse libres le cactus, le chemin et la cabane', () => {
-    expect(estLibre(CACTUS.x, CACTUS.z)).toBe(false);
+  it('laisse libres le cactus, le nid, le chemin et la cabane', () => {
+    // Piquou et le nid se déplacent : leurs cases cachent les détails (`detailVisible`).
+    const prises = casesOccupees(placementDepart());
+    expect(detailVisible(CACTUS, prises)).toBe(false);
+    expect(detailVisible(NID, prises)).toBe(false);
     expect(estLibre(-2.5, 1.5)).toBe(false); // chemin
     expect(estLibre(-2.5, -2.85)).toBe(false); // cabane
     expect(estLibre(3.4, 2.4, 0.05)).toBe(true); // coin libre devant

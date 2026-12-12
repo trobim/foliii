@@ -3,6 +3,8 @@
  * La caméra isométrique regarde depuis (+x, +y, +z) : le coin (4, 4) est devant,
  * le coin (-4, -4) au fond. Un seul endroit pour placer les choses.
  */
+import { dispositionDepart } from '@foliii/game-core';
+import { centreObjet, type ObjetId } from './placementScene';
 
 export const TAILLE = 8;
 
@@ -40,19 +42,28 @@ export const CHEMIN: ReadonlyArray<readonly [number, number]> = [
 ];
 
 export const CABANE = { x: -2.5, z: -2.85 } as const;
-/** Piquou, le cactus : au bord gauche, à côté du chemin. */
-export const CACTUS = { x: -3.15, z: 0.75 } as const;
 /**
- * Boîte aux lettres (J5, cadeaux des copains) : contre la clôture de droite, sur la bande d'herbe
- * libre entre le coin repas et le coin de devant. Vue de la caméra, elle est à droite du milieu
- * de l'écran (et non plus contre le bord gauche, où la tablette la coupait) : entière et facile à
- * toucher sur téléphone comme sur tablette, sans rien sur le parvis ni sur le chemin devant elle.
- * Hors de portée des cochons d'Inde (ils s'arrêtent à MARGE_ENCLOS du bord de l'enclos), loin du
- * portillon, du nid et des villageois. `rayon` : son encombrement au sol (poteau, boîte et
- * drapeau baissé). `angle` : rotation autour de y ; π/4 tourne le côté du drapeau face à la
- * caméra, la porte de profil vers la droite de l'écran.
+ * Centre de la case de départ d'un objet déplaçable (`caseDepart` de @foliii/content). Le nid,
+ * Piquou et la boîte aux lettres se déplacent comme les autres objets (décision de Fabio du
+ * 12 décembre 2026) : la scène les pose à leur pose courante (`poseObjet`), ces positions ne
+ * servent que de repère de départ (tests, galerie).
  */
-export const BOITE = { x: 3.4, z: 1.25, rayon: 0.42, angle: Math.PI / 4 } as const;
+function centreDepart(objet: ObjetId): { x: number; z: number } {
+  const [x, z] = centreObjet(objet, dispositionDepart()[objet]);
+  return { x, z };
+}
+
+/** Piquou, le cactus, à sa case de départ : au bord gauche, à côté du chemin. */
+export const CACTUS = centreDepart('piquou');
+/**
+ * Boîte aux lettres (J5, cadeaux des copains), à sa case de départ : contre la clôture de droite,
+ * sur la bande d'herbe libre entre le coin repas et le coin de devant, à droite du milieu de
+ * l'écran (entière et facile à toucher sur téléphone comme sur tablette). `rayon` : son
+ * encombrement au sol (poteau, boîte et drapeau baissé), il tient dans sa case. `angle` :
+ * orientation du modèle à la rotation 0 ; π/4 tourne le côté du drapeau face à la caméra, la
+ * porte de profil vers la droite de l'écran.
+ */
+export const BOITE = { ...centreDepart('boite'), rayon: 0.42, angle: Math.PI / 4 } as const;
 
 /**
  * Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin.
@@ -62,22 +73,29 @@ export const BOITE = { x: 3.4, z: 1.25, rayon: 0.42, angle: Math.PI / 4 } as con
 export const CLOTURE = { bord: 3.85, poteaux: 9, porteDevant: 4 } as const;
 
 /**
- * Nid douillet (J2) : un panier rond en feutre juste à droite de la cabane, entre elle et le
- * coin repas. Pendant une naissance, les deux parents s'y blottissent côte à côte.
+ * Nid douillet (J2) : un panier rond en feutre de 2 × 2 cases, à sa case de départ juste à droite
+ * de la cabane, entre elle et le coin repas. Il se déplace comme les autres objets (sauf pendant
+ * une sieste). `rayon` : le panier tient dans ses 2 × 2 cases (bord à 5 cm du bord de l'emprise).
  */
-export const NID = { x: -0.15, z: -2.35, rayon: 0.95 } as const;
+export const NID = { ...centreDepart('nid'), rayon: 0.95 } as const;
+
+/** Une place d'un parent dans le nid : x, z, angle. */
+export type PlaceNid = readonly [number, number, number];
 
 /**
- * Places des deux parents dans le nid : côte à côte, tournés vers la caméra (x, z, angle).
- * La caméra regarde depuis (+x, +z) : l'angle π/4 tourne la tête vers elle.
+ * Places des deux parents dans le nid de centre (x, z) : côte à côte, tournés vers la caméra
+ * (x, z, angle), quelle que soit la rotation du nid (il est rond). La caméra regarde depuis
+ * (+x, +z) : l'angle π/4 tourne la tête vers elle.
  */
-export const PLACES_NID: readonly [
-  readonly [number, number, number],
-  readonly [number, number, number],
-] = [
-  [NID.x - 0.42, NID.z + 0.42, Math.PI / 4 - 0.25],
-  [NID.x + 0.42, NID.z - 0.42, Math.PI / 4 + 0.25],
-];
+export function placesNid(x: number, z: number): readonly [PlaceNid, PlaceNid] {
+  return [
+    [x - 0.42, z + 0.42, Math.PI / 4 - 0.25],
+    [x + 0.42, z - 0.42, Math.PI / 4 + 0.25],
+  ];
+}
+
+/** Places des parents dans le nid à sa case de départ. */
+export const PLACES_NID = placesNid(NID.x, NID.z);
 
 /**
  * Zone où les cochons d'Inde se promènent (rectangle sans obstacle). Assez grande pour 12
@@ -176,8 +194,8 @@ export const BRINS: ReadonlyArray<readonly [number, number, number]> = [
 
 /** Petites fleurs décoratives hors de l'enclos. */
 export const FLEURS: ReadonlyArray<readonly [number, number]> = [
-  // J5 : poussée vers le devant pour laisser sa place à la boîte aux lettres.
-  [3.45, 2.05],
+  // J5 : poussée vers le devant pour laisser sa place à la boîte aux lettres (case (7, 5)).
+  [3.15, 2.05],
   [3.4, -0.6],
   [-0.9, 3.5],
   [1.4, 3.45],

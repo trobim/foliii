@@ -1,25 +1,24 @@
 /**
  * Où poser les petits détails d'ambiance (herbes hautes, cailloux, champignons) : uniquement
  * dans les coins libres de la Prairie, jamais dans l'enclos où marchent les cochons d'Inde, ni
- * sur le chemin, la cabane ou le cactus. Toujours au même endroit (pas de Math.random) : la
- * ferme garde le même visage d'une visite à l'autre. Les objets déplaçables (foin, gamelle,
- * biberon, mangeoire, abreuvoir) bougent : la scène cache les détails des cases qu'ils occupent
- * (`detailVisible`).
+ * sur le chemin ou la cabane. Toujours au même endroit (pas de Math.random) : la ferme garde le
+ * même visage d'une visite à l'autre. Les objets déplaçables (foin, gamelle, biberon, mangeoire,
+ * abreuvoir, et aussi le nid, Piquou et la boîte aux lettres) bougent : la scène cache les
+ * détails des cases qu'ils occupent (`detailVisible`).
  */
 import { rectCabanes } from './cabaneScene';
-import { BOITE, CACTUS, CHEMIN, ENCLOS, FLEURS, NID, TAILLE, hasardFixe } from './plan';
+import { CHEMIN, ENCLOS, FLEURS, TAILLE, hasardFixe } from './plan';
 
 /** Bord intérieur utilisable (la clôture est à 3,85 : on reste juste devant). */
 export const BORD_AMBIANCE = 3.68;
 
-/** Obstacles ronds : centre et rayon. */
-const RONDS: ReadonlyArray<readonly [number, number, number]> = [
-  [CACTUS.x, CACTUS.z, 0.72],
-  [NID.x, NID.z, NID.rayon],
-  ...FLEURS.map(([x, z]) => [x, z, 0.3] as const),
-  // J5 : la boîte aux lettres.
-  [BOITE.x, BOITE.z, BOITE.rayon],
-];
+/**
+ * Obstacles ronds fixes : centre et rayon (les fleurs). Le nid, Piquou et la boîte aux lettres se
+ * déplacent : leurs cases cachent les détails comme celles des autres objets (`detailVisible`).
+ */
+const RONDS: ReadonlyArray<readonly [number, number, number]> = FLEURS.map(
+  ([x, z]) => [x, z, 0.3] as const,
+);
 
 /** Rectangle de la cabane à tous ses niveaux (zone d'appui comprise) : x de, x à, z de, z à. */
 const RECT_CABANE = rectCabanes();
