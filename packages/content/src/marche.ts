@@ -233,6 +233,9 @@ export type ConstructionId = (typeof CONSTRUCTIONS)[number];
  * s'il est plus bas (achat récent, nouveau-né), il remonte de `remonteeParHeure` jusque-là.
  * Avec mangeoire, abreuvoir et tout le confort, la bande reste « très contente » (85).
  */
+/** Le 2e enclos (enclos des copains) : nombre de cochons d'Inde qu'il accueille. */
+export const ENCLOS_COPAINS = { places: 2 } as const;
+
 export const CONFORT = {
   max: 45,
   remonteeParHeure: 30,
@@ -263,6 +266,8 @@ export type EffetAchat =
        */
       genre: 'confort';
       points: number;
+      /** Places en plus pour la bande (le 2e enclos : +4, choix de Fabio). */
+      placesEnPlus?: number;
     }
   | {
       /** Pas encore construit en J3 : emplacement « Bientôt ». */
@@ -437,9 +442,9 @@ export const ACHATS: readonly Achat[] = [
     prix: 200,
     niveau: 5,
     ou: 'construire',
-    pitch: 'Un deuxième enclos, rien que pour deux copains.',
+    pitch: 'Deux copains au calme, et 4 places de plus pour la bande.',
     achete: 'Deuxième enclos construit ! Qui va l’inaugurer ?',
-    effet: { genre: 'confort', points: 4 },
+    effet: { genre: 'confort', points: 4, placesEnPlus: 4 },
     visuel: {
       couleurs: ['#f0d8c0', '#9dc44d', '#f5b8c8', '#a8c8f0'],
       description:
@@ -664,6 +669,9 @@ export const TEXTES_MARCHE = {
     /** Menu du cochon d'Inde (cœur cadenas). */
     garder: 'Garder',
     nePlusGarder: 'Ne plus garder',
+    /** J6 : bouton du menu du cochon d'Inde (un mot). */
+    enclos: 'Enclos',
+    sortirEnclos: 'Sortir',
     /** Nom accessible du cœur cadenas au-dessus d'un cochon d'Inde gardé. */
     gardeIcone: '{nom} reste à la ferme',
     /** Menu de la cabane. */
@@ -708,11 +716,20 @@ export const TEXTES_MARCHE = {
     bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
     /** J6 : aucune case libre pour poser la construction. */
     pasDePlace: 'Plus de place ! Agrandis la cabane pour gagner des cases.',
+    /** J6 : action « Enclos » sans 2e enclos (ne devrait pas arriver : le bouton n'est pas là). */
+    pasEncoreEnclos: 'Il faut d’abord construire le deuxième enclos.',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
     mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
     abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',
   },
   /** Garder ou ne plus garder (menu du cochon d'Inde). */
+  /** J6 : le 2e enclos, l'enclos des copains. */
+  enclos: {
+    entre: '{nom} entre dans l’enclos des copains.',
+    duo: '{nom} et {nom2} : premiers invités au nid !',
+    sort: '{nom} retourne avec la bande.',
+    plein: 'L’enclos est plein : deux copains au plus.',
+  },
   garder: {
     garde: '{nom} reste à la ferme pour toujours.',
     libre: '{nom} peut de nouveau partir avec un villageois.',

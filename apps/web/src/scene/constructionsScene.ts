@@ -60,14 +60,14 @@ export const REGLAGES: Readonly<Record<ConstructionId, ReglageConstruction>> = {
   cachetteMaison: {
     modele: 'cachetteMaison',
     marge: MARGE,
-    hauteurMax: 0.9,
+    hauteurMax: 1.4,
     etirementMax: 1,
     ombre: 0.4,
   },
   cachetteFoin: {
     modele: 'cachetteFoin',
     marge: MARGE,
-    hauteurMax: 0.9,
+    hauteurMax: 1.4,
     etirementMax: 1,
     ombre: 0.4,
   },

@@ -52,8 +52,10 @@ describe('constructions de J6 dans la scène', () => {
     }
   });
 
-  it('emprises en cases : 1×1, 2×1 (tunnel), 2×2, 3×3 (2e enclos)', () => {
-    expect(empriseConstruction('cachetteMaison')).toEqual({ largeur: 1, profondeur: 1 });
+  it('emprises en cases : 1×1 (jouets), 2×1 (tunnel), 2×2, 3×3 (2e enclos)', () => {
+    expect(empriseConstruction('jouets')).toEqual({ largeur: 1, profondeur: 1 });
+    expect(empriseConstruction('cachetteMaison')).toEqual({ largeur: 2, profondeur: 2 });
+    expect(empriseConstruction('cachetteFoin')).toEqual({ largeur: 2, profondeur: 2 });
     expect(empriseConstruction('tunnel')).toEqual({ largeur: 2, profondeur: 1 });
     expect(empriseConstruction('solDoux')).toEqual({ largeur: 2, profondeur: 2 });
     expect(empriseConstruction('aireJeu')).toEqual({ largeur: 2, profondeur: 2 });

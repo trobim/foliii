@@ -514,18 +514,19 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
    */
   {
     id: 'cachetteMaison',
-    taille: { largeur: 1, profondeur: 1 },
-    caseDepart: { i: 7, j: 6 },
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 5, j: 5 },
     rotationDepart: 0,
+    // Deux cases sur deux : plus grande qu'un cochon d'Inde, qui en sort la tête (rendu J6-FERME).
     // Une porte devant et une derrière.
     acces: ['avant', 'arriere'],
     achat: 'cachetteMaison',
-    visuel: 'Maisonnette en bois miel, porte ronde devant et derrière, toit de mousse verte.',
+    visuel: 'Maisonnette en bois miel (2 × 2), porte ronde devant et derrière, toit de mousse.',
   },
   {
     id: 'cachetteFoin',
-    taille: { largeur: 1, profondeur: 1 },
-    caseDepart: { i: 2, j: 6 },
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 2, j: 5 },
     rotationDepart: 0,
     acces: ['avant'],
     achat: 'cachetteFoin',

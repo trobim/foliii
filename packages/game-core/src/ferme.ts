@@ -21,7 +21,14 @@ import {
 import { acheter } from './achats';
 import { satisfaireEnvie } from './envies';
 import { evenementsEntre } from './evenements';
-import { avancerMarche, champsJ3, evenementsProgression, garder, servirVillageois } from './marche';
+import {
+  avancerMarche,
+  champsJ3,
+  evenementsProgression,
+  garder,
+  mettreEnclos,
+  servirVillageois,
+} from './marche';
 import { installerAuNid, messageNid, naitre } from './naissances';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
@@ -221,13 +228,17 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
 
 type ActionMarche = Extract<
   Action,
-  { type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' | 'deplacerObjet' }
+  {
+    type:
+      'servirVillageois' | 'acheter' | 'garder' | 'enclos' | 'recompenseQuete' | 'deplacerObjet';
+  }
 >;
 type ActionSoin = Exclude<Action, ActionMarche>;
 const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'servirVillageois' ||
   a.type === 'acheter' ||
   a.type === 'garder' ||
+  a.type === 'enclos' ||
   a.type === 'recompenseQuete' ||
   a.type === 'deplacerObjet';
 
@@ -276,6 +287,8 @@ function agirMarche(
       return resultat(acheter(f, action.achat));
     case 'garder':
       return resultat(garder(f, action.cochonId, action.garde), action.cochonId);
+    case 'enclos':
+      return resultat(mettreEnclos(f, action.cochonId, action.dedans), action.cochonId);
     case 'recompenseQuete':
       return resultat(recompenserQuete(f));
     case 'deplacerObjet':
