@@ -64,6 +64,38 @@ describe('carte Copains', () => {
   });
 });
 
+describe('boîte : dessins des derniers jours', () => {
+  const QUAND = '2026-12-12T10:00:00.000Z';
+  const html = renderToStaticMarkup(
+    <Copains
+      api={api}
+      nouvelles={{
+        cadeaux: [],
+        emojis: [
+          { id: 1, dePseudo: 'Tom', emoji: 'bravo', creeLe: QUAND, lu: false },
+          { id: 2, dePseudo: 'Zoe', emoji: 'coeur', creeLe: QUAND, lu: true },
+          { id: 3, dePseudo: 'Zoe', emoji: 'rire', creeLe: QUAND, lu: true },
+        ],
+        demandes: 0,
+        cadeauDuJourFait: false,
+      }}
+      onglet="boite"
+      onOnglet={rien}
+      onFermer={rien}
+      onVisiter={rien}
+      onOffrir={rien}
+      onOuvrir={async () => null}
+      onRelever={rien}
+    />,
+  );
+
+  it('les dessins déjà vus restent, seul le nouveau est bordé et compté', () => {
+    expect(html.match(/courrier-emoji/g)).toHaveLength(3);
+    expect(html.match(/courrier-nouveau/g)).toHaveLength(1);
+    expect(html).toMatch(/onglet-pastille[^>]*>1</);
+  });
+});
+
 describe('sans compte', () => {
   it('petite carte et bouton « Compte »', () => {
     const html = renderToStaticMarkup(<CarteSansCompte onCompte={rien} onFermer={rien} />);

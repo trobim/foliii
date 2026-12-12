@@ -130,6 +130,8 @@ export const EmojiRecuSchema = z.object({
   dePseudo: PseudoAmi,
   emoji: EmojiAmiSchema,
   creeLe: HorodatageSchema,
+  /** Déjà vu dans la boîte : il y reste (AMIS.dessinsGardesJours) sans lever le drapeau. */
+  lu: z.boolean(),
 });
 export type EmojiRecu = z.infer<typeof EmojiRecuSchema>;
 
