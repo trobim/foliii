@@ -33,17 +33,8 @@ export const CASES_INTERDITES: readonly CaseGrille[] = [
   // Devant la porte des cabanes de niveau 2 à 4 (porte devant à gauche, x ≈ −3,3) : (0, 3).
   // On n'y pose rien, pour que la porte ne soit jamais bouchée (voir ACCES_FIXES).
   [0, 3],
-  // Boîte aux lettres (J5) : BOITE = (3,4 ; 1,25), rayon 0,42 → i 7, j 4 et 5.
-  [7, 4],
-  [7, 5],
-  // Nid : NID = cercle de centre (−0,15 ; −2,35), rayon 0,95 → i 3 et 4, j 0 à 2
-  // (il touche aussi (2, 1) et (2, 2), déjà pris par la cabane ; pas (2, 0)).
-  [3, 0],
-  [4, 0],
-  [3, 1],
-  [4, 1],
-  [3, 2],
-  [4, 2],
+  // Le nid, Piquou et la boîte aux lettres ne sont plus ici : ils se déplacent (« tout se
+  // déplace », Fabio, 12 décembre 2026 ; voir OBJETS_DEPLACABLES).
   // Chemin : CHEMIN, tel quel. Son dernier pavé (4, 7) est aussi la case devant le portillon
   // (PORTILLON, x de 0 à 0,96 sur la clôture z = 3,85). Le parvis des villageois (PARVIS,
   // z ≥ 3,85) est hors de la clôture : aucune autre case de la grille. Le premier pavé, (1, 2),
@@ -56,13 +47,10 @@ export const CASES_INTERDITES: readonly CaseGrille[] = [
   [2, 7],
   [3, 7],
   [4, 7],
-  // Piquou le cactus : CACTUS = (−3,15 ; 0,75), rayon 0,6 (OBSTACLES) → (0, 4), (1, 4), (0, 5),
-  // (1, 5) ; les cases (1, 4) et (1, 5) sont déjà sur le chemin.
-  [0, 4],
-  [0, 5],
 ];
 
-export type ObjetId = 'foin' | 'gamelle' | 'biberon' | 'mangeoire' | 'abreuvoir';
+export type ObjetId =
+  'foin' | 'gamelle' | 'biberon' | 'mangeoire' | 'abreuvoir' | 'nid' | 'piquou' | 'boite';
 
 /**
  * Orientation d'un objet : nombre de quarts de tour dans le sens des aiguilles d'une montre, vu
@@ -90,7 +78,8 @@ export interface ObjetDeplacable {
   rotationDepart: Rotation;
   /**
    * Côtés par où un cochon d'Inde mange ou boit, à la rotation 0 (ils tournent avec l'objet).
-   * Il suffit d'une case d'accès libre et atteignable.
+   * Il suffit d'une case d'accès libre et atteignable. Vide : aucun accès exigé (Piquou, la boîte
+   * aux lettres) ; l'objet compte quand même comme un mur.
    */
   acces: readonly CoteAcces[];
   /** Objets de départ que cet achat remplace (ils disparaissent à l'achat). */
@@ -113,7 +102,17 @@ export interface ObjetDeplacable {
  * (6, 0), (6, 1), (7, 0), (7, 1) restent reliées au reste de l'enclos par (7, 2) : aucun recoin
  * fermé, et chaque objet garde un accès atteignable avant et après chaque achat.
  *
- * Le nid et la cabane ne bougent pas dans cette version ; les futures cachettes et jouets (J6)
+ * Le nid, Piquou et la boîte aux lettres (« tout se déplace », Fabio, 12 décembre 2026) sont
+ * toujours là, sans achat. Ils partent là où la scène les mettait avant :
+ * - nid 2 × 2 en (3, 0)-(4, 1) : l'ancien NID couvrait i 3-4, j 0-2 ; on garde les rangées 0 et 1,
+ *   contre la clôture du fond, pour ne pas laisser de recoin fermé derrière lui ((3, 0) et (4, 0)
+ *   seraient enfermés entre la cabane, le nid et le biberon s'il partait en (3, 1)) ;
+ * - Piquou en (0, 4) : ancien CACTUS (−3,15 ; 0,75), j ≈ 4,25 ;
+ * - boîte en (7, 5) : ancienne BOITE (3,4 ; 1,25), j ≈ 4,75.
+ * Ils restent en fin de liste : en relisant une ancienne sauvegarde, les objets déjà déplacés par
+ * le joueur gardent leur place et ce sont eux qui s'écartent si besoin.
+ *
+ * La cabane ne bouge pas encore (étape suivante) ; les futures cachettes et jouets (J6)
  * s'ajouteront ici.
  */
 export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
@@ -172,6 +171,33 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     achat: 'abreuvoir',
     visuel: 'Bouteille d’eau bleu ciel retournée sur un socle en bois rond, bol en dessous.',
   },
+  {
+    id: 'nid',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 3, j: 0 },
+    rotationDepart: 0,
+    // Les parents y entrent par n'importe quel côté.
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    visuel: 'Nid rond et douillet en feutre paille, bord épais, petit coussin crème au fond.',
+  },
+  {
+    id: 'piquou',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 4 },
+    rotationDepart: 0,
+    // Aucun accès cochon exigé : il ne doit juste rien boucher.
+    acces: [],
+    visuel: 'Piquou, petit cactus kawaii en feutre vert, joues roses, dans un pot terracotta.',
+  },
+  {
+    id: 'boite',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 5 },
+    rotationDepart: 0,
+    // Seul le joueur la touche : aucun accès cochon exigé.
+    acces: [],
+    visuel: 'Boîte aux lettres en bois sur un piquet, toit arrondi rouge, petit drapeau jaune.',
+  },
 ];
 
 /**
@@ -180,11 +206,11 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
  * (apps/web/src/scene/plan.ts, Decor.tsx, DecorModeles.tsx) : si elle bouge, recalculer.
  *
  * Pour savoir si une case est atteignable : remplissage par voisinage 4 directions depuis
- * les cases libres de l'enclos, en traitant comme murs la cabane, le nid, Piquou et tous les
- * objets posés. Les cases du chemin et du portillon sont interdites à la pose mais on y marche.
+ * les cases libres de l'enclos, en traitant comme murs la cabane et tous les objets posés (dont le
+ * nid, Piquou et la boîte). Les cases du chemin et du portillon sont interdites à la pose mais on y marche.
  */
 export const ACCES_FIXES: ReadonlyArray<{
-  id: 'porte-cabane' | 'nid' | 'portillon' | 'chemin';
+  id: 'porte-cabane' | 'portillon' | 'chemin';
   case: CaseGrille;
 }> = [
   // Porte de la cabane : sur la façade +z (vers l'enclos et la caméra), au milieu, x = CABANE.x
@@ -195,9 +221,7 @@ export const ACCES_FIXES: ReadonlyArray<{
   { id: 'porte-cabane', case: [1, 3] },
   // Cabanes de niveau 2 à 4 (sans rotation) : la porte est devant à gauche, case devant (0, 3).
   { id: 'porte-cabane', case: [0, 3] },
-  // Nid : centre (−0,15 ; −2,35) → i 3,35, j 1,15. Case libre voisine la plus proche du centre,
-  // côté caméra (là où les parents s'installent) : (3, 3). Loin du coin repas.
-  { id: 'nid', case: [3, 3] },
+  // Le nid n'est plus un point fixe : c'est un objet déplaçable (accès des 4 côtés).
   // Portillon de la barrière du village (x de 0 à 0,96 sur la clôture de devant) : dernier pavé.
   { id: 'portillon', case: [4, 7] },
   // Le chemin, de la porte de la cabane au portillon (le pavé (1, 2) est sous la cabane).
@@ -223,8 +247,10 @@ export const TEXTES_PLACEMENT = {
   pose: 'Hop, posé ! Ça te plaît comme ça ?',
   /** Lâché sur une case prise : l'objet revient à sa place. */
   refuse: 'Pas de place ici ! Essaie une case verte.',
-  /** Pose ou rotation qui boucherait un accès (objet, porte, nid, chemin) : l'objet revient. */
+  /** Pose ou rotation qui boucherait un accès (objet, nid, porte, chemin) : l'objet revient. */
   bloque: 'Les cochons ne pourraient plus y accéder !',
+  /** On essaie de déplacer le nid pendant la sieste (naissance en cours) : il reste là. */
+  nidOccupe: 'Chut, le nid est occupé !',
   /** Bouton pendant que l'objet est soulevé : un quart de tour. */
   tourner: 'Tourner',
   /** Bouton qui valide la pose et sort du mode déplacement. */
@@ -238,5 +264,8 @@ export const TEXTES_PLACEMENT = {
     biberon: 'Biberon',
     mangeoire: 'Mangeoire',
     abreuvoir: 'Abreuvoir',
+    nid: 'Nid',
+    piquou: 'Piquou',
+    boite: 'Boîte',
   },
 } as const;
