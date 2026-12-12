@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import { ZONE_VILLAGEOIS } from './Villageois';
+import {
+  ANGLE_BAISSE,
+  ANGLE_LEVE,
+  angleDrapeau,
+  avancerDrapeau,
+  type EtatDrapeau,
+} from './boiteScene';
+import { CHAMPIGNONS, BUISSONS, CAILLOUX, HERBES_HAUTES, estLibre } from './ambiancePlan';
+import {
+  ABREUVOIR,
+  MANGEOIRE,
+  OBSTACLES,
+  PARVIS,
+  PLACES_VILLAGEOIS,
+  PORTILLON,
+  RECT_CABANE,
+  panneauDe,
+  trajetCochonConfie,
+  versLaDroite,
+} from './marchePlan';
+import {
+  BIBERON,
+  BOITE,
+  CACTUS,
+  CHEMIN,
+  CLOTURE,
+  ENCLOS,
+  FLEURS,
+  FOIN,
+  GAMELLE,
+  MARGE_ENCLOS,
+  TAILLE,
+} from './plan';
+
+const loin = (x: number, z: number, r: number) =>
+  Math.hypot(BOITE.x - x, BOITE.z - z) > BOITE.rayon + r;
+
+describe('boîte aux lettres : sa place (BOITE)', () => {
+  it('reste dans la clôture', () => {
+    expect(Math.abs(BOITE.x) + BOITE.rayon).toBeLessThan(CLOTURE.bord);
+    expect(Math.abs(BOITE.z) + BOITE.rayon).toBeLessThan(CLOTURE.bord);
+  });
+
+  it('ne touche pas le chemin', () => {
+    for (const [i, j] of CHEMIN) {
+      const cx = i - TAILLE / 2 + 0.5;
+      const cz = j - TAILLE / 2 + 0.5;
+      const dehors =
+        Math.abs(BOITE.x - cx) >= 0.5 + BOITE.rayon || Math.abs(BOITE.z - cz) >= 0.5 + BOITE.rayon;
+      expect(dehors).toBe(true);
+    }
+  });
+
+  it('reste hors de l’enclos où se promènent les cochons d’Inde', () => {
+    // Un cochon d'Inde s'approche jusqu'à MARGE_ENCLOS du bord de l'enclos : la boîte est au-delà.
+    expect(BOITE.x + BOITE.rayon).toBeLessThan(ENCLOS.xMin - MARGE_ENCLOS);
+  });
+
+  it('ne chevauche ni la cabane, ni le coin repas, ni le cactus, ni le nid', () => {
+    const [x0, x1, z0, z1] = RECT_CABANE;
+    const dansCabane =
+      BOITE.x > x0 - BOITE.rayon &&
+      BOITE.x < x1 + BOITE.rayon &&
+      BOITE.z > z0 - BOITE.rayon &&
+      BOITE.z < z1 + BOITE.rayon;
+    expect(dansCabane).toBe(false);
+    for (const [x, z, r] of OBSTACLES) expect(loin(x, z, r)).toBe(true);
+    expect(loin(CACTUS.x, CACTUS.z, 0.6)).toBe(true);
+    expect(loin(FOIN.x, FOIN.z, 0.95)).toBe(true);
+    expect(loin(GAMELLE.x, GAMELLE.z, 0.6)).toBe(true);
+    expect(loin(BIBERON.x, BIBERON.z, 0.4)).toBe(true);
+  });
+
+  it('laisse la place aux achats (mangeoire, abreuvoir et leurs panneaux)', () => {
+    for (const e of [MANGEOIRE, ABREUVOIR]) {
+      expect(loin(e.x, e.z, Math.hypot(e.dx, e.dz))).toBe(true);
+      const [px, pz] = panneauDe(e);
+      expect(loin(px, pz, 0.25)).toBe(true);
+    }
+  });
+
+  it('ne gêne ni le portillon, ni le parvis, ni les villageois, ni le cochon d’Inde confié', () => {
+    expect(BOITE.z + BOITE.rayon).toBeLessThan(PARVIS.zMin);
+    expect(BOITE.x + BOITE.rayon).toBeLessThan(PORTILLON.x0 - 1);
+    // Vue de la caméra (droite de l'écran = versLaDroite), la boîte elle-même (0,35 de part et
+    // d'autre une fois grandie) n'est jamais cachée par la zone d'appui d'un villageois (0,62).
+    for (const p of PLACES_VILLAGEOIS) {
+      const ecart = Math.abs(versLaDroite(p) - versLaDroite([BOITE.x, BOITE.z]));
+      expect(ecart - ZONE_VILLAGEOIS.rayon).toBeGreaterThan(0.35);
+      expect(Math.hypot(p[0] - BOITE.x, p[1] - BOITE.z)).toBeGreaterThan(3);
+    }
+    for (const place of PLACES_VILLAGEOIS) {
+      for (const [x, z] of trajetCochonConfie([0, 0], place)) expect(loin(x, z, 0.5)).toBe(true);
+    }
+  });
+
+  it('n’a ni fleur ni détail d’ambiance planté dedans', () => {
+    for (const [x, z] of FLEURS) expect(loin(x, z, 0.15)).toBe(true);
+    expect(estLibre(BOITE.x, BOITE.z)).toBe(false);
+    for (const d of [...HERBES_HAUTES, ...CAILLOUX, ...CHAMPIGNONS]) {
+      expect(loin(d.x, d.z, 0)).toBe(true);
+    }
+    for (const b of BUISSONS) expect(loin(b.x, b.z, 0.4 * b.taille)).toBe(true);
+  });
+});
+
+describe('boîte aux lettres : le drapeau', () => {
+  const etat = (angle: number): EtatDrapeau => ({ angle, vitesse: 0 });
+
+  it('est baissé sans lettre, levé quand une lettre attend', () => {
+    expect(angleDrapeau(false)).toBe(ANGLE_BAISSE);
+    expect(angleDrapeau(true)).toBe(ANGLE_LEVE);
+  });
+
+  it('se lève avec un ressort doux : un petit rebond, puis il se pose', () => {
+    const e = etat(ANGLE_BAISSE);
+    let max = -Infinity;
+    for (let k = 0; k < 120; k++) {
+      avancerDrapeau(e, ANGLE_LEVE, 1 / 60, false);
+      max = Math.max(max, e.angle);
+    }
+    // Il dépasse un peu la verticale (ressort), sans faire de grand tour.
+    expect(max).toBeGreaterThan(ANGLE_LEVE);
+    expect(max).toBeLessThan(ANGLE_LEVE + 0.35);
+    // Après 2 s, il est posé et immobile.
+    expect(e.angle).toBe(ANGLE_LEVE);
+    expect(e.vitesse).toBe(0);
+  });
+
+  it('se baisse de la même façon', () => {
+    const e = etat(ANGLE_LEVE);
+    for (let k = 0; k < 120; k++) avancerDrapeau(e, ANGLE_BAISSE, 1 / 60, false);
+    expect(e.angle).toBe(ANGLE_BAISSE);
+  });
+
+  it('ne s’emballe pas après une longue pause (onglet en arrière-plan)', () => {
+    const e = etat(ANGLE_BAISSE);
+    avancerDrapeau(e, ANGLE_LEVE, 5, false);
+    expect(Number.isFinite(e.angle)).toBe(true);
+    expect(e.angle).toBe(ANGLE_LEVE);
+  });
+
+  it('saute à sa place sans bouger en mouvement réduit', () => {
+    const e = etat(ANGLE_BAISSE);
+    avancerDrapeau(e, ANGLE_LEVE, 1 / 60, true);
+    expect(e).toEqual({ angle: ANGLE_LEVE, vitesse: 0 });
+  });
+});

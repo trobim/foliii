@@ -153,6 +153,22 @@ export interface Palette {
     auge: string;
     augeBord: string;
   };
+  /**
+   * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
+   * petite porte plus claire, drapeau rouge qui se lève quand une lettre attend, et la lettre
+   * (enveloppe crème au cœur rose) qui dépasse de la fente.
+   */
+  boite: {
+    corps: string;
+    corpsClair: string;
+    poteau: string;
+    poteauBord: string;
+    drapeau: string;
+    tige: string;
+    bouton: string;
+    lettre: string;
+    cachet: string;
+  };
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
   /**
@@ -300,6 +316,17 @@ const PRAIRIE: Palette = {
     cadenasAnse: '#8f9aa8',
     auge: '#d19c60',
     augeBord: '#b07a48',
+  },
+  boite: {
+    corps: '#8cc4f5',
+    corpsClair: '#fdf0d5',
+    poteau: '#e9c48f',
+    poteauBord: '#d19c60',
+    drapeau: '#e94b3c',
+    tige: '#faf5ee',
+    bouton: '#ffd23f',
+    lettre: '#fdf0d5',
+    cachet: '#ff5f8f',
   },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
   ambiance: {

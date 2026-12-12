@@ -27,6 +27,14 @@ export const GAMELLE = { x: 1.55, z: -2.35 } as const;
 export const BIBERON = { x: 0.35, z: -3.72 } as const;
 
 /**
+ * Boîte aux lettres (J5, cadeaux des copains) : sur la colonne de gauche, au bord du chemin qui
+ * vient du portillon, juste après son virage. Hors de l'enclos des cochons d'Inde, loin du coin
+ * repas, du nid et du parvis où attendent les villageois. `rayon` : son encombrement au sol
+ * (poteau, boîte et drapeau baissé).
+ */
+export const BOITE = { x: -3.43, z: 2.6, rayon: 0.4 } as const;
+
+/**
  * Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin.
  * J3 : la porte est le portillon de la barrière du village (section 4, x de 0 à 0,96), bien au
  * milieu de l'écran : les villageois attendent juste devant (voir marchePlan.ts).
@@ -152,7 +160,8 @@ export const FLEURS: ReadonlyArray<readonly [number, number]> = [
   [3.4, -0.6],
   [-0.9, 3.5],
   [1.4, 3.45],
-  [-3.5, 2.6],
+  // J5 : déplacée un peu plus loin pour laisser sa place à la boîte aux lettres.
+  [-3.55, 1.6],
   [-1.6, -3.4],
   [3.3, 3.3],
   [3.45, -1.95],
