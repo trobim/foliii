@@ -46,13 +46,18 @@ export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = 
   bravo: { fichier: '/sons/bravo.mp3', volume: 0.5 },
 };
 
-/** Les ambiances au choix (vrais oiseaux des prés, très bas), en boucle douce derrière le jeu. */
+/**
+ * Les ambiances au choix : un court chant d'oiseau des prés (5 s, très bas), de temps en temps
+ * seulement (toutes les 1 à 2 minutes), jamais en continu.
+ */
 export type Ambiance = 'alouette' | 'pipit' | 'sturnelle';
 export const AMBIANCES: Readonly<Record<Ambiance, { fichier: string; volume: number }>> = {
-  alouette: { fichier: '/sons/ambiance-alouette.mp3', volume: 0.35 },
-  pipit: { fichier: '/sons/ambiance-pipit.mp3', volume: 0.35 },
-  sturnelle: { fichier: '/sons/ambiance-sturnelle.mp3', volume: 0.35 },
+  alouette: { fichier: '/sons/oiseaux-alouette.mp3', volume: 0.2 },
+  pipit: { fichier: '/sons/oiseaux-pipit.mp3', volume: 0.2 },
+  sturnelle: { fichier: '/sons/oiseaux-sturnelle.mp3', volume: 0.2 },
 };
+/** Attente entre deux chants d'oiseau, en millisecondes (au hasard entre les deux). */
+export const ATTENTE_OISEAUX: readonly [number, number] = [60_000, 120_000];
 /** L'ambiance jouée dans le jeu quand les sons sont activés. */
 export const AMBIANCE_DU_JEU: Ambiance = 'pipit';
 
@@ -130,36 +135,65 @@ export function jouer(son: Son | null) {
 }
 
 let ambianceVoulue: Ambiance | null = null;
-const boucles = new Map<Ambiance, Howl>();
+let prochainChant: ReturnType<typeof setTimeout> | null = null;
+const chants = new Map<Ambiance, Howl>();
 
-/** Arrête l'ambiance quand la page est cachée, la reprend au retour. */
+function arreterChants() {
+  if (prochainChant) clearTimeout(prochainChant);
+  prochainChant = null;
+  for (const h of chants.values()) h.stop();
+}
+
+/** Programme le prochain chant d'oiseau, s'il y a toujours une ambiance voulue. */
+function programmerChant(id: Ambiance, attente: number) {
+  if (prochainChant) clearTimeout(prochainChant);
+  prochainChant = setTimeout(() => {
+    prochainChant = null;
+    if (ambianceVoulue !== id) return;
+    const [min, max] = ATTENTE_OISEAUX;
+    if (!document.hidden) chanter(id);
+    programmerChant(id, min + Math.random() * (max - min));
+  }, attente);
+}
+
+function chanter(id: Ambiance, toujours = false) {
+  howler()
+    .then(({ Howl }) => {
+      if ((!toujours && ambianceVoulue !== id) || !actifs) return;
+      let h = chants.get(id);
+      if (!h) {
+        const { fichier, volume } = AMBIANCES[id];
+        h = new Howl({ src: [fichier], volume, preload: true });
+        chants.set(id, h);
+      }
+      h.play();
+    })
+    .catch(() => {
+      // Pas d'oiseau, tant pis : le jeu continue.
+    });
+}
+
+/** Coupe le chant en cours quand la page est cachée. */
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    for (const [id, h] of boucles) {
-      if (document.hidden || id !== ambianceVoulue) h.pause();
-      else if (!h.playing()) h.play();
-    }
+    if (document.hidden) for (const h of chants.values()) h.stop();
   });
 }
 
-/** Lance une ambiance en boucle (ou l'arrête avec null). Une seule à la fois. Jamais d'erreur. */
+/**
+ * Lance l'ambiance (ou l'arrête avec null) : un chant d'oiseau de temps en temps, le premier
+ * au bout de 20 s environ. Une seule ambiance à la fois. Jamais d'erreur.
+ */
 export function jouerAmbiance(id: Ambiance | null) {
-  ambianceVoulue = id && actifs ? id : null;
-  for (const [autre, h] of boucles) if (autre !== ambianceVoulue) h.pause();
-  const voulue = ambianceVoulue;
+  const voulue = id && actifs ? id : null;
+  if (voulue === ambianceVoulue && (voulue === null || prochainChant)) return;
+  ambianceVoulue = voulue;
+  arreterChants();
   if (!voulue || typeof window === 'undefined') return;
-  howler()
-    .then(({ Howl }) => {
-      if (ambianceVoulue !== voulue) return;
-      let h = boucles.get(voulue);
-      if (!h) {
-        const { fichier, volume } = AMBIANCES[voulue];
-        h = new Howl({ src: [fichier], volume, loop: true, preload: true });
-        boucles.set(voulue, h);
-      }
-      if (!h.playing() && !document.hidden) h.play();
-    })
-    .catch(() => {
-      // Pas d'ambiance, tant pis : le jeu continue.
-    });
+  programmerChant(voulue, 20_000);
+}
+
+/** Pour la page d'écoute : un chant tout de suite. */
+export function ecouterAmbiance(id: Ambiance) {
+  chanter(id, true);
 }

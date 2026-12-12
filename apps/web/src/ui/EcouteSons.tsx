@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { AMBIANCES, SONS, jouer, jouerAmbiance, type Ambiance, type Son } from './sons';
+import { AMBIANCES, SONS, ecouterAmbiance, jouer, type Ambiance, type Son } from './sons';
 
 const NOMS: Record<Son, string> = {
   crunch: 'Grignoter (toutes les nourritures)',
@@ -26,11 +25,6 @@ const NOMS_AMBIANCES: Record<Ambiance, string> = {
  * ait faim. Rien n'est sauvegardé, rien ne touche à la ferme.
  */
 export function EcouteSons() {
-  const [ambiance, setAmbiance] = useState<Ambiance | null>(null);
-  const choisir = (id: Ambiance | null) => {
-    setAmbiance(id);
-    jouerAmbiance(id);
-  };
   return (
     <main className="ecoute-sons">
       <h1>Les sons de la ferme</h1>
@@ -39,15 +33,10 @@ export function EcouteSons() {
           🔊 {NOMS[son]}
         </button>
       ))}
-      <h2>Ambiances</h2>
+      <h2>Oiseaux (de temps en temps dans le jeu)</h2>
       {(Object.keys(AMBIANCES) as Ambiance[]).map((id) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={ambiance === id}
-          onClick={() => choisir(ambiance === id ? null : id)}
-        >
-          {ambiance === id ? '⏹' : '▶'} {NOMS_AMBIANCES[id]}
+        <button key={id} type="button" onClick={() => ecouterAmbiance(id)}>
+          🐦 {NOMS_AMBIANCES[id]}
         </button>
       ))}
       <a href="/">Retour au jeu</a>
