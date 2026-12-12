@@ -3986,6 +3986,12 @@ body,
   justify-content: start;
 }
 
+/* « Vider » : sous la liste, à droite. */
+.boite-vider {
+  display: block;
+  margin: var(--espace-2) 0 0 auto;
+}
+
 /* Un dessin pas encore vu : bordé, pour le repérer parmi ceux des derniers jours. */
 .courrier-emoji.courrier-nouveau {
   box-shadow: inset 0 0 0 2px var(--couleur-choisi-bord);

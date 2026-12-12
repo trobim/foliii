@@ -232,6 +232,45 @@ describe('synchro : conflit et relecture', () => {
     expect(lireFerme(m.stockage)!.majLe).toBeLessThan(m.locale().majLe);
   });
 
+  it('relève régulière : un autre appareil a déplacé un objet → cette page l’adopte', async () => {
+    const m = monter();
+    const depart = creerFerme(T0);
+    const objet = Object.keys(depart.disposition)[0] as keyof Ferme['disposition'];
+    const ici = depart.disposition[objet];
+    // Sur le téléphone, l'objet a changé de place (même ferme sinon).
+    const ailleurs: Ferme = {
+      ...depart,
+      pieces: 25,
+      disposition: { ...depart.disposition, [objet]: { ...ici, i: ici.i + 1 } },
+    };
+    m.reponsesGet.push({ ok: true, donnees: { ferme: json(ailleurs), revision: 5 } });
+    await m.synchro.releve();
+    expect(m.locale().disposition[objet].i).toBe(ici.i + 1);
+    expect(lireCompte(m.stockage)?.revision).toBe(5);
+    // Rien n'était perdu : Piquou ne le répète pas à chaque relève.
+    expect(m.annonces).toEqual([]);
+  });
+
+  it('relève régulière : deux appels ensemble (focus + minuteur) → une seule lecture', async () => {
+    const m = monter();
+    await Promise.all([m.synchro.releve(), m.synchro.releve()]);
+    expect(m.api.lireFerme).toHaveBeenCalledTimes(1);
+  });
+
+  it('relève régulière : une action attend → elle part, rien n’est relu', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 33 });
+    await m.synchro.releve();
+    expect(m.api.lireFerme).not.toHaveBeenCalled();
+    expect(m.envois).toHaveLength(1);
+  });
+
+  it('relève régulière : pas encore rattaché → rien', async () => {
+    const m = monter({ revision: null });
+    await m.synchro.releve();
+    expect(m.api.lireFerme).not.toHaveBeenCalled();
+  });
+
   it('même révision : la ferme de l’appareil reste', async () => {
     const m = monter();
     m.reponsesGet.push({

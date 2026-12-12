@@ -259,6 +259,7 @@ class FauxCopains {
       return ok;
     }
     if (chemin === '/amis/emojis/lus') return ok;
+    if (chemin === '/amis/emojis/vider') return ok;
     const emoji = /^\/amis\/([^/]+)\/emoji$/.exec(chemin);
     if (emoji && m === 'POST') return ok;
     const cadeau = /^\/amis\/([^/]+)\/cadeau$/.exec(chemin);

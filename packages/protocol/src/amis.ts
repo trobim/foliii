@@ -130,7 +130,7 @@ export const EmojiRecuSchema = z.object({
   dePseudo: PseudoAmi,
   emoji: EmojiAmiSchema,
   creeLe: HorodatageSchema,
-  /** Déjà vu dans la boîte : il y reste (AMIS.dessinsGardesJours) sans lever le drapeau. */
+  /** Déjà vu dans la boîte : il y reste (AMIS.dessinsGardesHeures) sans lever le drapeau. */
   lu: z.boolean(),
 });
 export type EmojiRecu = z.infer<typeof EmojiRecuSchema>;
@@ -155,6 +155,8 @@ export const EmojisLusSchema = z.strictObject({
   ids: z.array(IdLigneSchema).min(1).max(EMOJIS_LUS_MAX),
 });
 export type EmojisLus = z.infer<typeof EmojisLusSchema>;
+
+/** `POST /api/amis/emojis/vider` (sans corps) → `OkSchema` : efface mes dessins déjà vus. */
 
 /* ---------- Cadeaux ---------- */
 

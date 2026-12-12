@@ -33,11 +33,11 @@ export const AMIS = {
   /** Fuseau qui définit « aujourd'hui » pour les limites du jour. */
   fuseau: 'Europe/Zurich',
   /**
-   * Les dessins reçus restent dans la boîte aux lettres N jours, même déjà vus (on aime les
-   * revoir) ; seuls ceux pas encore vus lèvent le drapeau. Le ménage de la base efface les vus
-   * après 30 jours.
+   * Un dessin déjà vu reste N heures dans la boîte aux lettres, puis part tout seul (choix de
+   * Fabio, 12/12) ; « Vider » les enlève tout de suite. Seuls les pas-encore-vus lèvent le
+   * drapeau, et ils restent jusqu'à ce qu'on les voie.
    */
-  dessinsGardesJours: 7,
+  dessinsGardesHeures: 24,
   /** Le jeu relève la boîte aux lettres toutes les N secondes quand il est visible. */
   releveSecondes: 60,
   /**
@@ -95,6 +95,8 @@ export const TEXTES_AMIS = {
     /** Sans compte : ouvre Réglages, Compte. */
     compte: 'Compte',
     fermer: 'Fermer',
+    /** Boîte : enlève les dessins déjà vus. */
+    vider: 'Vider',
   },
   /** Onglets de la carte Copains (un mot). */
   onglets: { amis: 'Amis', boite: 'Boîte', top: 'Top' },
@@ -141,6 +143,8 @@ export const TEXTES_AMIS = {
     emoji: '{pseudo} :',
     /** Nom accessible d'un dessin reçu, ex. « Lulu t'envoie Cœur ». */
     emojiAccessible: '{pseudo} t’envoie {nom}',
+    /** Après « Vider ». */
+    videe: 'Dessins déjà vus rangés !',
     demande: '{pseudo} veut être ton ami',
     demandeAcceptee: '{pseudo} et toi, vous êtes amis !',
     demandeRefusee: 'Demande refusée. Pas de souci !',
