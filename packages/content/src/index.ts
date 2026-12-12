@@ -447,31 +447,34 @@ export const TEXTES = {
   miniDefis: {
     biberon: {
       titre: 'Le biberon',
-      consigne: 'Remplis le biberon jusqu’au trait, pas une goutte de plus !',
+      consigne: 'Trait au hasard, lait qui accélère : lâche pile au trait !',
       reussi: 'Pile au trait ! Le nid est doré ✨',
       rate: 'Un peu à côté, pas grave : le nid est prêt quand même !',
     },
     tri: {
       titre: 'Le tri des légumes',
-      consigne: 'Carottes à gauche, salades à droite. Vite, vite !',
+      consigne: 'Carottes à gauche, salades à droite, pourris à la poubelle !',
       reussi: 'Tri parfait ! Le nid est doré, tu peux ouvrir ton épicerie 🥕',
       rate: 'Quelques légumes égarés, pas grave : le nid est prêt quand même !',
     },
     /** Bouton pour commencer (30 caractères au plus). */
-    commencer: 'C’est parti !',
+    commencer: 'Jouer',
     /** Écran des mini-défis (repris de apps/web/src/minigames/textes.ts par l'agent interface). */
     ecran: {
       /** Petit bouton discret pour sortir du défi (compte comme raté, jamais bloquant). */
       passer: 'Passer',
       /** Gros bouton du biberon : on garde le doigt dessus. */
-      maintenir: 'Garde le doigt appuyé',
+      maintenir: 'Appuie',
       /** Bacs du tri (libellé sous l'icône). */
       gauche: 'Carottes',
       droite: 'Salades',
+      /** Poubelle au centre, en bas : pour les légumes pourris. */
+      centre: 'Poubelle',
       /** Nom accessible de la zone où arrive le légume (glisser à gauche ou à droite). */
       legume: 'Légume à trier : {nom}. Glisse-le, ou touche un bac.',
       carotte: 'carotte',
       salade: 'salade',
+      pourri: 'légume pourri',
       /** Nom accessible de la jauge de temps. */
       temps: 'Temps qui reste',
       /** Nom accessible du compteur de légumes triés. */
@@ -479,7 +482,7 @@ export const TEXTES = {
       /** Nom accessible de la démonstration. */
       demo: 'Regarde, c’est comme ça !',
       /** Sous le message de fin. */
-      continuer: 'Touche pour continuer',
+      continuer: 'Continuer',
       /** Nom accessible du biberon. */
       biberon: 'Biberon rempli à {n} %',
     },
@@ -1072,20 +1075,50 @@ export const NOMS_BEBES: readonly string[] = [
 
 /** J2+ : les deux mini-défis lancés pour préparer le nid (un des deux au hasard). */
 export const MINI_DEFIS = {
+  /**
+   * Biberon (retour de Fabio, 12/12 : plus dur pour les 10-13 ans).
+   * Règle : on garde le doigt appuyé, le lait monte de plus en plus vite ; on lâche pile au trait.
+   * Un seul biberon, un seul essai : lâcher = verdict.
+   */
   biberon: {
-    /** Temps pour finir, en secondes. */
-    dureeSecondes: 8,
-    /** Le biberon se remplit tant qu'on appuie : fraction du biberon par seconde. */
-    vitesseRemplissage: 0.35,
-    /** Hauteur du trait (fraction du biberon, 0 à 1). */
-    trait: 0.7,
-    /** Écart accepté autour du trait (fraction du biberon). */
-    tolerance: 0.08,
+    /** Temps pour finir, en secondes (au-delà, on juge le niveau atteint). */
+    dureeSecondes: 11,
+    /** Le trait est placé au hasard (graine de la partie) entre traitMin et traitMax (fraction du biberon). */
+    traitMin: 0.45,
+    traitMax: 0.85,
+    /**
+     * Le lait accélère : vitesse (fraction du biberon par seconde) = vitesseDebut quand le biberon
+     * est vide, vitesseFin quand il est plein, en ligne droite entre les deux selon le niveau.
+     * Vide → trait à 0,85 en 2,3 s ; vitesse au trait : 0,43/s (trait bas) à 0,63/s (trait haut).
+     */
+    vitesseDebut: 0.2,
+    vitesseFin: 0.7,
+    /** Écart accepté autour du trait (fraction du biberon) : fenêtre de 0,16 s à 0,23 s. */
+    tolerance: 0.05,
+    /** Trait de la démonstration (le trait de la partie vient de traitMin/traitMax). */
+    trait: 0.65,
   },
+  /**
+   * Tri des légumes (retour de Fabio, 12/12 : plus dur).
+   * Règle : les légumes descendent sur un tapis qui accélère ; carottes à gauche, salades à droite,
+   * légumes pourris dans la poubelle au centre. Un légume qui arrive en bas sans être trié = erreur.
+   */
   tri: {
-    dureeSecondes: 15,
-    /** Légumes à trier (moitié carottes, moitié salades, mélangés avec la graine). */
-    legumes: 8,
+    /** Temps total, en secondes. */
+    dureeSecondes: 12,
+    /** Légumes de la partie, pourris compris (le reste : moitié carottes, moitié salades). */
+    legumes: 12,
+    /** Nombre de légumes pourris, tiré avec la graine entre min et max (inclus). */
+    pourris: { min: 2, max: 3 },
+    /** Aucun pourri parmi les premiers légumes : on comprend le jeu avant la surprise. */
+    pourrisPasAvant: 2,
+    /**
+     * Le tapis accélère : temps (s) pour qu'un légume descende du haut jusqu'en bas.
+     * Premier légume : tempsDescenteDebut ; dernier : tempsDescenteFin ; en ligne droite entre les deux.
+     * Somme sur 12 légumes = 12 s = dureeSecondes (un enfant qui ne touche à rien finit pile à la fin).
+     */
+    tempsDescenteDebut: 1.2,
+    tempsDescenteFin: 0.8,
     /** Erreurs permises pour réussir : 0, car le bonus récompense un « tri parfait » (retour de Fabio, 12/12). */
     erreursPermises: 0,
   },

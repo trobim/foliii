@@ -15,11 +15,14 @@ import { useBoucle } from './useBoucle';
 
 const R = MINI_DEFIS.biberon;
 
-/** Démonstration : la main appuie, le lait monte jusqu'au trait, la main se lève. */
+/**
+ * Démonstration : la main appuie, le lait monte de plus en plus vite (comme en partie) et
+ * s'arrête pile au trait, la main se lève. Le trait de la démo est fixe (R.trait).
+ */
 export function DemoBiberon() {
   return (
     <div className="md-demo md-demo-biberon">
-      <DessinBiberon niveau={R.trait} classe="demo" />
+      <DessinBiberon niveau={R.trait} trait={R.trait} classe="demo" />
       <span className="md-main md-main-biberon">
         <Illustration emoji="👆" />
       </span>
@@ -28,15 +31,17 @@ export function DemoBiberon() {
 }
 
 interface Props {
+  /** Graine de la partie : place le trait (entre traitMin et traitMax). */
+  graine: number;
   actif: boolean;
   /** Met le focus sur le gros bouton (partie lancée au clavier : Espace pour remplir). */
   focusAuto?: boolean;
   onResultat: (reussi: boolean) => void;
 }
 
-/** On garde le doigt appuyé pour remplir, on lâche au trait. Un seul essai. */
-export function Biberon({ actif, focusAuto = false, onResultat }: Props) {
-  const [etat, setEtat] = useState(demarrerBiberon);
+/** On garde le doigt appuyé pour remplir (le lait accélère), on lâche au trait. Un seul essai. */
+export function Biberon({ graine, actif, focusAuto = false, onResultat }: Props) {
+  const [etat, setEtat] = useState(() => demarrerBiberon(graine));
   const bouton = useRef<HTMLButtonElement>(null);
 
   useBoucle(actif && etat.verdict === null, (dt) => setEtat((e) => avancerBiberon(e, dt)));
@@ -78,7 +83,7 @@ export function Biberon({ actif, focusAuto = false, onResultat }: Props) {
         role="img"
         aria-label={remplir(AJ.biberon, { n: pourcent })}
       >
-        <DessinBiberon niveau={etat.niveau} />
+        <DessinBiberon niveau={etat.niveau} trait={etat.trait} />
         {etat.verdict === 'deborde' && (
           <span className="md-gouttes" aria-hidden="true">
             <i />
