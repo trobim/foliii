@@ -1,16 +1,29 @@
 import { useMemo } from 'react';
 import { refAvecSortie } from './sortieDouce';
-import { TEXTES } from '@foliii/content';
+import { TEXTES, TEXTES_MARCHE } from '@foliii/content';
+import type { NiveauJoueur, QueteEnCours } from '@foliii/game-core';
 import { IconeFermer, IconePiquou } from './Icones';
-import { Illustration } from './Illustrations';
+import { ICONES_MARCHE, Illustration } from './Illustrations';
+import { ProgressionPiquou } from './QuetesPiquou';
 import { TI } from './textes';
 
 const ID_AIDE = 'aide-piquou';
 
 interface Props {
   aideOuverte: boolean;
+  /**
+   * Toucher Piquou (carte fermée) : l'écran donne la récompense d'une quête finie, ou ouvre la
+   * carte.
+   */
   onAide: () => void;
   onFermerAide: () => void;
+  /** `niveauDe(ferme.xp)` : niveau et barre d'XP en haut de la carte. */
+  niveau: NiveauJoueur;
+  /** `queteEnCours(ferme)`. */
+  quete: QueteEnCours | null;
+  /** Petit badge sur Piquou : une récompense de quête attend (`queteATerminer`). */
+  badge: boolean;
+  onRecompense: () => void;
 }
 
 interface PropsBulle {
@@ -42,8 +55,20 @@ export function BullePiquou({ texte, visible, onFermer }: PropsBulle) {
   );
 }
 
-/** Piquou en haut à gauche. Le toucher ouvre l'aide : les gestes du jeu. */
-export function Piquou({ aideOuverte, onAide, onFermerAide }: Props) {
+/**
+ * Piquou en haut à gauche. Le toucher ouvre sa carte : niveau, barre d'XP, quête en cours, puis
+ * l'aide (les gestes du jeu). Un badge montre qu'une quête est finie : le toucher donne alors la
+ * récompense (géré par l'écran).
+ */
+export function Piquou({
+  aideOuverte,
+  onAide,
+  onFermerAide,
+  niveau,
+  quete,
+  badge,
+  onRecompense,
+}: Props) {
   const refAide = useMemo(() => refAvecSortie(), []);
   return (
     <>
@@ -60,17 +85,22 @@ export function Piquou({ aideOuverte, onAide, onFermerAide }: Props) {
         <span className="piquou-aide" aria-hidden="true">
           ?
         </span>
+        {badge && (
+          <span className="piquou-badge" data-testid="badge-quete">
+            <Illustration emoji={ICONES_MARCHE.etoile} />
+            <span className="masque">{TEXTES_MARCHE.libelles.queteFinie}</span>
+          </span>
+        )}
       </button>
       {aideOuverte && (
         <div
           ref={refAide}
           id={ID_AIDE}
-          className="bulle aide"
+          className="bulle aide carte-piquou"
           data-evite-menu=""
           role="region"
-          aria-label={TI.aideTitre}
+          aria-label={TEXTES_MARCHE.libelles.carteCactus}
         >
-          <p className="aide-titre">{TI.aideTitre}</p>
           <button
             type="button"
             className="bouton rond fermer"
@@ -79,16 +109,20 @@ export function Piquou({ aideOuverte, onAide, onFermerAide }: Props) {
           >
             <IconeFermer />
           </button>
-          <ul className="aide-gestes">
-            {TEXTES.aide.gestes.map((g) => (
-              <li key={g.texte}>
-                <span className="aide-emoji" aria-hidden="true">
-                  <Illustration emoji={g.emoji} />
-                </span>
-                {g.texte}
-              </li>
-            ))}
-          </ul>
+          <ProgressionPiquou niveau={niveau} quete={quete} onRecompense={onRecompense} />
+          <section className="aide-section" role="region" aria-label={TI.aideTitre}>
+            <p className="aide-titre">{TI.aideTitre}</p>
+            <ul className="aide-gestes">
+              {TEXTES.aide.gestes.map((g) => (
+                <li key={g.texte}>
+                  <span className="aide-emoji" aria-hidden="true">
+                    <Illustration emoji={g.emoji} />
+                  </span>
+                  {g.texte}
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       )}
     </>

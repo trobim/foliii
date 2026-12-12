@@ -1,6 +1,13 @@
 import type { CSSProperties, Ref } from 'react';
-import { CHAMPIGNONS, NOURRITURES, SEXES, TYPES, type Nourriture } from '@foliii/content';
-import type { Cochon, Ferme } from '@foliii/game-core';
+import {
+  CHAMPIGNONS,
+  NOURRITURES,
+  SEXES,
+  TEXTES_MARCHE,
+  TYPES,
+  type Nourriture,
+} from '@foliii/content';
+import type { ActionCochon, Cochon, Ferme } from '@foliii/game-core';
 import { BoutonRond } from './BoutonAction';
 import {
   anglesSurArc,
@@ -14,7 +21,7 @@ import {
   type MesuresMenu,
   type Rect,
 } from './geometrie';
-import { Illustration } from './Illustrations';
+import { ICONES_MARCHE, Illustration } from './Illustrations';
 import { Jauge } from './Jauge';
 import { remplir, TI } from './textes';
 
@@ -50,9 +57,17 @@ export const ORDRE_MENU: readonly BoutonMenu[] = [
 /** Six boutons de soin, avec une ouverture en haut pour la fiche (de 60° à 300°). */
 export const ANGLES_MENU = anglesSurArc(6, 60, 300);
 
-/** Les boutons montrés et leurs angles (les mêmes pour un bébé et pour un adulte). */
-export function dispositionMenu(): { bouton: BoutonMenu; angle: number }[] {
-  return ORDRE_MENU.map((bouton, i) => ({ bouton, angle: ANGLES_MENU[i] ?? 180 }));
+/**
+ * Les boutons et leurs angles (les mêmes pour un bébé et pour un adulte). Avec `actions`
+ * (`actionsCochon` de game-core), seuls ceux qui restent sont montrés, chacun à sa place
+ * habituelle : après la mangeoire, Câlin ne saute pas ailleurs, il garde son angle.
+ */
+export function dispositionMenu(
+  actions?: readonly ActionCochon[],
+): { bouton: BoutonMenu; angle: number }[] {
+  return ORDRE_MENU.map((bouton, i) => ({ bouton, angle: ANGLES_MENU[i] ?? 180 })).filter(
+    (d) => !actions || actions.includes(d.bouton),
+  );
 }
 
 /** Le centre du cercle est un peu sous le haut de la tête (au milieu du cochon d'Inde). */
@@ -133,6 +148,7 @@ export function placerMenu(el: HTMLElement | null, point: { x: number; y: number
       hauteur: carte?.offsetHeight || MESURES_MENU.carte.hauteur,
     },
   };
+  // Toujours les six places : le menu se pose de la même façon, quels que soient les boutons.
   const angles = dispositionMenu().map((d) => d.angle);
   const largeurs = [...el.querySelectorAll<HTMLElement>(':scope > .bouton-rond .rond-texte')].map(
     (t) => Math.max(MESURES_MENU.bouton, t.offsetWidth || MESURES_MENU.largeurLibelle),
@@ -180,6 +196,13 @@ interface Props {
   onNommer?: (() => void) | undefined;
   /** Avion de la fiche (nés à la ferme, cabane pleine) : ouvre la confirmation. */
   onPerou?: (() => void) | undefined;
+  /**
+   * J3 : `actionsCochon(ferme, id)` de game-core : les boutons du cercle (plus de Foin, Légumes,
+   * Granulés après la mangeoire, sauf l'envie ; plus d'Eau après l'abreuvoir) et Garder.
+   */
+  actions: readonly ActionCochon[];
+  /** Cœur cadenas de la fiche : garder (`true`) ou ne plus garder (`false`). */
+  onGarder: (garde: boolean) => void;
 }
 
 /** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
@@ -217,9 +240,13 @@ export function MenuCochon({
   onCalin,
   onNommer,
   onPerou,
+  actions,
+  onGarder,
 }: Props) {
-  const disposition = dispositionMenu();
-  const angles = disposition.map((d) => d.angle);
+  const disposition = dispositionMenu(actions);
+  const angles = ANGLES_MENU;
+  const garde = actions.includes('nePlusGarder');
+  const peutGarder = garde || actions.includes('garder');
   const nom = cochon.nom;
   const { sexe, race, etat } = identiteCochon(cochon, bebe, auNid);
 
@@ -340,16 +367,31 @@ export function MenuCochon({
           compacte
           couleur="bonheur"
         />
-        {onPerou && (
-          <button
-            type="button"
-            className="bouton carte-perou"
-            aria-label={TI.vacancesPerou}
-            onClick={onPerou}
-          >
-            <Illustration emoji={TI.emojis.perou} classe="carte-perou-emoji" />
-            {TI.perou}
-          </button>
+        {(peutGarder || onPerou) && (
+          <div className="carte-actions">
+            {peutGarder && (
+              <button
+                type="button"
+                className={garde ? 'bouton carte-garder garde' : 'bouton carte-garder'}
+                aria-pressed={garde}
+                onClick={() => onGarder(!garde)}
+              >
+                <Illustration emoji={ICONES_MARCHE.garder} classe="carte-perou-emoji" />
+                {garde ? TEXTES_MARCHE.libelles.nePlusGarder : TEXTES_MARCHE.libelles.garder}
+              </button>
+            )}
+            {onPerou && (
+              <button
+                type="button"
+                className="bouton carte-perou"
+                aria-label={TI.vacancesPerou}
+                onClick={onPerou}
+              >
+                <Illustration emoji={TI.emojis.perou} classe="carte-perou-emoji" />
+                {TI.perou}
+              </button>
+            )}
+          </div>
         )}
       </div>
 

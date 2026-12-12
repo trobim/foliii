@@ -6,16 +6,28 @@
  *   `&nid=plat|prepare|dore|occupe` choisit l'apparence du nid (`&dore=1` : sieste dans un nid doré) ;
  *   toucher le nid passe à l'apparence suivante ;
  * - `?vue=naissance` : la Prairie, puis un bébé (Doré) qui apparaît avec un ressort (`?delai=` ms).
+ * - `?vue=villageois` (J3) : les 4 villageois de près, avec chacune des bulles de commande et
+ *   d'envie, la mangeoire et l'abreuvoir.
+ * - `?vue=marche` (J3) : la Prairie avec 3 villageois à la barrière, une envie (Popcorn veut du
+ *   foin) et les emplacements ; `&achats=mangeoire,abreuvoir,cabane` les installe,
+ *   `&niveau=1` met un cadenas sur l'abreuvoir. Après `?delai=` ms : saut de joie de Popcorn,
+ *   Marius arrive, et Mamie Rose part avec le bébé Abyssin (`&depart=0` pour ne pas le faire).
  */
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
-import type { TypeId } from '@foliii/content';
+import { VILLAGEOIS, type AchatId, type TypeId, type VillageoisId } from '@foliii/content';
 import { Cadrage } from '../ui/Cadrage';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
+import { VillageoisModele } from './Villageois';
+import { Abreuvoir, Mangeoire } from './Achats3D';
+import { textureCommande, textureEnvie } from './iconesMarche';
+import { PALETTES } from './palettes';
+import { OmbreDouce } from './partage';
 import { Prairie, type CochonEnScene } from './Prairie';
 import type { NidEnScene } from './nidScene';
+import type { DepartEnScene, MarcheEnScene, VillageoisEnScene } from './marcheScene';
 import '@fontsource-variable/nunito';
 
 const params = new URLSearchParams(location.search);
@@ -52,6 +64,62 @@ const FERME: CochonEnScene[] = [
   bebe(6, 'skinny', 0.7),
 ];
 
+const visuel = (id: VillageoisId) => VILLAGEOIS.find((v) => v.id === id)!.visuel;
+const achats = (params.get('achats')?.split(',') ?? []) as AchatId[];
+const DEBUT_MARCHE: VillageoisEnScene[] = [
+  { id: 'mamie-rose', visuel: visuel('mamie-rose'), icone: 'race', race: 'abyssin' },
+  { id: 'ines', visuel: visuel('ines'), icone: 'biberon' },
+  { id: 'tao', visuel: visuel('tao'), icone: 'etoile' },
+];
+const MARIUS: VillageoisEnScene = { id: 'marius', visuel: visuel('marius'), icone: 'coeur' };
+const etatAchat = (id: 'mangeoire' | 'abreuvoir') =>
+  achats.includes(id)
+    ? 'achete'
+    : id === 'abreuvoir' && params.get('niveau') === '1'
+      ? 'niveau'
+      : 'disponible';
+
+/** Démonstration du marché du village (J3). */
+function Marche() {
+  const [cochons, setCochons] = useState<CochonEnScene[]>(
+    FERME.slice(0, 6).map((c) => (c.id === 'popcorn' ? { ...c, envie: 'foin' } : c)),
+  );
+  const [villageois, setVillageois] = useState(DEBUT_MARCHE);
+  const [departs, setDeparts] = useState<DepartEnScene[]>([]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setCochons((cs) =>
+        cs
+          .filter((c) => params.get('depart') === '0' || c.id !== 'bebe-3')
+          .map((c) => (c.id === 'popcorn' ? { ...c, envie: null, joie: 1 } : c)),
+      );
+      if (params.get('depart') !== '0') {
+        setVillageois((vs) => vs.filter((v) => v.id !== 'mamie-rose').concat(MARIUS));
+        setDeparts([
+          { cochonId: 'bebe-3', type: 'abyssin', villageoisId: 'mamie-rose', taille: 0.55 },
+        ]);
+      } else setVillageois((vs) => vs.concat(MARIUS));
+    }, delai);
+    return () => clearTimeout(t);
+  }, []);
+  const marche: MarcheEnScene = {
+    villageois,
+    emplacements: { mangeoire: etatAchat('mangeoire'), abreuvoir: etatAchat('abreuvoir') },
+    cabaneAgrandie: achats.includes('cabane'),
+  };
+  return (
+    <Prairie
+      cochons={cochons}
+      sale={false}
+      propreteCabane={80}
+      selectionId={null}
+      onSelection={() => {}}
+      marche={marche}
+      departs={departs}
+    />
+  );
+}
+
 function Ferme() {
   const naissance = vue === 'naissance';
   const [cochons, setCochons] = useState(naissance ? FERME.slice(0, 6) : FERME);
@@ -81,7 +149,57 @@ function Ferme() {
 /** En portrait, la caméra de la galerie recule pour que toute la largeur tienne. */
 const recul = (races ? 6.5 : 10) * Math.max(1, (1.25 * innerHeight) / innerWidth);
 
+const BULLES = [
+  textureCommande('race', 'abyssin', PALETTES.prairie),
+  textureCommande('biberon', undefined, PALETTES.prairie),
+  textureCommande('coeur', undefined, PALETTES.prairie),
+  textureCommande('etoile', undefined, PALETTES.prairie),
+  textureEnvie('foin', PALETTES.prairie),
+  textureEnvie('legumes', PALETTES.prairie),
+  textureEnvie('granules', PALETTES.prairie),
+  textureEnvie('champignons-exotiques', PALETTES.prairie),
+];
+
+/** Les villageois de près (J3), tournés vers la caméra, et les bulles dessinées. */
+function Villageois() {
+  const p = PALETTES.prairie;
+  const ids: VillageoisId[] = ['mamie-rose', 'ines', 'tao', 'marius'];
+  return (
+    <group rotation={[0, Math.PI / 4, 0]}>
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.4]} />
+      <directionalLight position={[-4, 10, 6]} intensity={2} color={p.lumiere.soleil} />
+      {ids.map((id, k) => (
+        <group key={id} position={[(k - 1.5) * 1.1, 0, 0]}>
+          <OmbreDouce c={p.lumiere.ombre} s={[0.85, 0.75]} />
+          <VillageoisModele v={{ id, visuel: visuel(id), icone: 'coeur' }} palette={p} />
+        </group>
+      ))}
+      {BULLES.map((map, k) => (
+        <sprite key={k} position={[(k - 3.5) * 0.62, 2.1, 0]} scale={[0.58, 0.58, 1]}>
+          <spriteMaterial map={map} transparent toneMapped={false} />
+        </sprite>
+      ))}
+      <group position={[-1.2, 0, 1.4]}>
+        <Mangeoire palette={p} />
+      </group>
+      <group position={[1.2, 0, 1.4]}>
+        <Abreuvoir palette={p} />
+      </group>
+    </group>
+  );
+}
+
 function Vitrine() {
+  if (vue === 'villageois') {
+    return (
+      <Canvas shadows="percentage" camera={{ position: [0, 3.2, 9], fov: 30 }}>
+        <color attach="background" args={['#e4ecef']} />
+        <group position={[0, -1.1, 0]} rotation={[0, -Math.PI / 4, 0]}>
+          <Villageois />
+        </group>
+      </Canvas>
+    );
+  }
   if (vue === 'types') {
     return (
       <Canvas shadows="percentage" camera={{ position: [recul, recul, recul], fov: 30 }}>
@@ -96,7 +214,7 @@ function Vitrine() {
       camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
     >
       <Cadrage />
-      <Ferme />
+      {vue === 'marche' ? <Marche /> : <Ferme />}
     </Canvas>
   );
 }

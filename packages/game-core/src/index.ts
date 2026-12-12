@@ -8,3 +8,26 @@ export * from './evenements';
 export * from './bilan';
 export { texteDe } from './textes';
 export type * from './types';
+/* J3 : marché du village, achats, envies, quêtes, niveaux (lecture pour la scène et l'interface). */
+export {
+  actionsCochon,
+  chancesCommandes,
+  commandeDe,
+  commandeRemplie,
+  estHeros,
+  estTresContent,
+  messageCommande,
+  peutServir,
+  prixDe,
+  recompenseCommande,
+  villageoisALaBarriere,
+  type ActionCochon,
+  type PrixConfier,
+  type RaisonRefus,
+  type VerdictServir,
+  type VillageoisALaBarriere,
+} from './marche';
+export { achatsEtats, aAchete, capaciteCabane, etatAchat, type EtatAchat } from './achats';
+export { envieDe, enviesEnCours, nourritureEnvie } from './envies';
+export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
+export { niveauDe, type NiveauJoueur } from './niveaux';

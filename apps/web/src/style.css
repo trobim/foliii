@@ -12,6 +12,7 @@
   /* Couleurs de base */
   --couleur-encre: #4a3b2c;
   --couleur-encre-douce: #7a6450;
+  --couleur-encre-grise: #6b5644;
   --couleur-ciel: #a1cff5;
   --couleur-blanc: #ffffff;
   --couleur-creme: #fffaf0;
@@ -654,7 +655,8 @@ body,
   width: var(--largeur-jetons);
 }
 
-.cache-focus:not(:focus-within) {
+/* Visible au focus clavier seulement (:focus-visible) : jamais après un toucher ou un clic. */
+.cache-focus:not(:has(:focus-visible)) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -754,6 +756,37 @@ body,
   background: var(--couleur-bebes-fond);
   border-radius: var(--rayon-rond);
   box-shadow: 0 4px 0 var(--couleur-bebes-bord);
+}
+
+/* J3 : Agrandir, villageois et emplacements (clavier). Largeur fixe, comme Nettoyer : caché, le
+   bouton garde sa vraie taille tactile. */
+.bouton-agrandir {
+  width: calc(var(--largeur-jetons) - 2 * var(--espace-2));
+  font-size: var(--texte-normal);
+  background: var(--couleur-or-bas);
+  box-shadow: 0 4px 0 var(--couleur-or-bord);
+}
+
+.jeton-villageois,
+.jeton-emplacements {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.bouton-villageois,
+.bouton-emplacement {
+  width: var(--largeur-jetons);
+  min-height: 56px;
+  font-size: var(--texte-petit);
+  line-height: 1.15;
+  background: var(--couleur-creme);
+  border-radius: var(--rayon-2);
+  box-shadow: 0 4px 0 var(--couleur-neutre-bord);
+}
+
+.bouton-villageois[aria-pressed='true'] {
+  background: var(--couleur-choisi-fond);
 }
 
 .bouton-nettoyer:active {
@@ -1003,6 +1036,15 @@ body,
 .defaire-nid {
   --fond: var(--couleur-neutre-contour);
   --bord: var(--couleur-neutre-bord);
+}
+/* J3 : menu de la cabane. */
+.nettoyer-cabane {
+  --fond: var(--couleur-nettoyer-fond);
+  --bord: var(--couleur-nettoyer-bord);
+}
+.agrandir-cabane {
+  --fond: var(--couleur-or-bas);
+  --bord: #e0b54f;
 }
 
 /* ---------- Menu en cercle autour du cochon d'Inde ---------- */
@@ -2036,6 +2078,486 @@ body,
   50% {
     transform: translateY(-3px);
   }
+}
+
+/* ---------- J3 : pastille de pièces (haut à droite, à gauche de Réglages) ---------- */
+
+/*
+ * Seul affichage permanent (validé par Fabio). Même hauteur que les boutons de coin et alignée
+ * sur eux (même haut, même bas) ; posée à gauche de Réglages, elle ne pousse jamais le coin.
+ * Elle ne se touche pas : le doigt passe à la scène.
+ */
+.pastille-pieces {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--taille-coin);
+  min-width: var(--taille-coin);
+  padding: 0 var(--espace-4) 0 8px;
+  color: var(--couleur-encre);
+  background: linear-gradient(180deg, var(--couleur-or-haut), var(--couleur-creme-fonce));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-or-bord),
+    var(--ombre-douce);
+  pointer-events: none;
+}
+
+.pastille-piece {
+  display: grid;
+  place-items: center;
+}
+
+.pastille-piece .illustration {
+  width: 40px;
+  height: 40px;
+}
+
+.pastille-piece.rebondit {
+  animation: piece-gagnee 0.6s var(--rebond-doux);
+}
+
+.pastille-nombre {
+  min-width: 2ch;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes piece-gagnee {
+  0% {
+    transform: scale(1) rotate(0);
+  }
+  40% {
+    transform: scale(1.25) rotate(-12deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* ---------- J3 : badge de quête finie sur Piquou ---------- */
+
+.piquou-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: #d35b45;
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 rgba(74, 59, 44, 0.3);
+  animation: badge-quete 1.4s ease-in-out infinite;
+}
+
+@keyframes badge-quete {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+.piquou-badge .illustration {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- J3 : carte de Piquou (niveau, XP, quête, puis l'aide) ---------- */
+
+.carte-piquou {
+  width: min(360px, calc(100vw - var(--gauche-ecran) - var(--droite-ecran)));
+  max-height: calc(100dvh - var(--haut-ecran) - var(--bas-ecran) - var(--taille-coin) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.progression-piquou {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  padding-bottom: var(--espace-3);
+  margin-bottom: var(--espace-2);
+  border-bottom: 2px dashed var(--couleur-neutre-bord);
+}
+
+.niveau-ligne {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'badge barre'
+    'badge texte';
+  align-items: center;
+  column-gap: var(--espace-3);
+  padding-right: 52px;
+}
+
+.niveau-badge {
+  grid-area: badge;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  color: var(--couleur-vert-fonce);
+  white-space: nowrap;
+}
+
+.niveau-etoile {
+  width: 34px;
+  height: 34px;
+}
+
+.xp-barre {
+  grid-area: barre;
+  position: relative;
+  display: block;
+  height: 18px;
+  overflow: hidden;
+  background: var(--couleur-barre-fond);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 1px 3px rgba(74, 59, 44, 0.2);
+}
+
+.xp-rempli {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  background: linear-gradient(180deg, #ffe07a, #e8a21e);
+  border-radius: var(--rayon-rond);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55);
+}
+
+.xp-texte {
+  grid-area: texte;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  color: var(--couleur-encre);
+}
+
+.quete {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 20px;
+}
+
+.quete-titre {
+  margin: 0;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  /* Plus foncé que --couleur-vert-fonce : contraste AA sur le fond crème soutenu. */
+  color: var(--couleur-principal-bord);
+}
+
+.quete-finie {
+  background: var(--couleur-vert-clair);
+}
+
+.quete-consigne {
+  margin: 0;
+  font-size: var(--texte-normal);
+  line-height: 1.25;
+}
+
+.quete-bas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.quete-progres,
+.quete-recompense {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quete-points {
+  display: flex;
+  gap: 4px;
+}
+
+.quete-points .point {
+  width: 14px;
+  height: 14px;
+  background: var(--couleur-barre-fond);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(74, 59, 44, 0.25);
+}
+
+.quete-points .point.plein {
+  background: var(--couleur-sante-bien);
+}
+
+.quete-piece {
+  width: 28px;
+  height: 28px;
+}
+
+.quete-bouton {
+  min-height: var(--toucher-principal);
+  font-size: var(--texte-normal);
+  color: var(--couleur-blanc);
+  background: linear-gradient(180deg, #6a9a2c, var(--couleur-principal));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-principal-bord),
+    var(--ombre-douce);
+}
+
+.quete-toutes {
+  font-size: var(--texte-normal);
+}
+
+.aide-section .aide-titre {
+  padding-right: 0;
+  line-height: 40px;
+}
+
+/* ---------- J3 : bandeau du mode confier (commande du villageois, en haut) ---------- */
+
+.bandeau-confier {
+  position: relative;
+  align-self: stretch;
+  /* Deux lignes : « Prénom : commande » à côté de la croix, puis pièce + nombre et consigne. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'commande annuler'
+    'ligne    ligne';
+  align-items: center;
+  column-gap: var(--espace-2);
+  row-gap: 4px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 4px 4px 6px 10px;
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-3);
+  box-shadow: var(--ombre-carte);
+  pointer-events: auto;
+  animation: apparait-bulle var(--duree-ressort) var(--ressort);
+}
+
+.bandeau-commande {
+  grid-area: commande;
+  margin: 0;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.bandeau-nom {
+  font-weight: 900;
+  color: var(--couleur-vert-fonce);
+  white-space: nowrap;
+}
+
+.bandeau-ligne {
+  grid-area: ligne;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+
+.bandeau-recompense {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.bandeau-piece {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.bandeau-aide {
+  min-width: 0;
+  padding: 3px 10px;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  line-height: 1.2;
+  background: var(--couleur-reaction-fond);
+  border-radius: var(--rayon-rond);
+}
+
+/* Croix plus discrète, mais zone d'appui de 44 px au moins (le bord blanc compte). */
+.bandeau-annuler {
+  grid-area: annuler;
+  align-self: start;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-width: 2px;
+}
+
+.bandeau-annuler .icone {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- J3 : cartes du marché (confirmation, achat) ---------- */
+
+.carte-marche {
+  width: min(100%, 340px);
+  align-items: center;
+  text-align: center;
+}
+
+.carte-marche .dialogue-boutons {
+  align-self: stretch;
+}
+
+.carte-prix {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  margin: 0;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+}
+
+.carte-prix-piece {
+  width: 40px;
+  height: 40px;
+}
+
+.carte-bonus {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--texte-normal);
+}
+
+.carte-bonus li,
+.carte-etat-achat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.bonus-icone {
+  width: 28px;
+  height: 28px;
+}
+
+.carte-note {
+  font-size: var(--texte-petit);
+  color: var(--couleur-encre-douce);
+}
+
+.carte-achat-dessin {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.carte-achat-cadenas {
+  position: absolute;
+  right: -10px;
+  bottom: -6px;
+  width: 34px;
+  height: 34px;
+}
+
+.carte-etat-achat {
+  margin: 0;
+  padding: 6px var(--espace-3);
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-rond);
+}
+
+.dialogue-bouton:disabled {
+  cursor: default;
+  /* Grisé mais lisible : brun moyen sur crème grisé, contraste ≥ 4.5:1. */
+  color: var(--couleur-encre-grise);
+  background: var(--couleur-cache);
+  box-shadow: inset 0 -4px 0 var(--couleur-neutre-bord);
+}
+
+.dialogue-bouton:disabled:active {
+  transform: none;
+}
+
+/* ---------- J3 : fiche du cochon d'Inde (Garder) et menu de la cabane ---------- */
+
+.carte-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.carte-actions > .bouton {
+  flex: 1;
+  min-width: 0;
+}
+
+.carte-garder {
+  margin-top: 4px;
+  min-height: var(--toucher-min);
+  padding: var(--espace-1) var(--espace-2);
+  font-size: var(--texte-petit);
+  line-height: 1.1;
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-calin-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-calin-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.carte-garder.garde {
+  box-shadow:
+    0 0 0 3px var(--couleur-femelle),
+    inset 0 -3px 0 var(--couleur-calin-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.rond-cadenas {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  width: 30px;
+  height: 30px;
+}
+
+.rond-cadenas .illustration {
+  width: 30px;
+  height: 30px;
 }
 
 /* ---------- Écrans larges (tablette, PC) ---------- */

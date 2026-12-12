@@ -88,9 +88,9 @@ function sansMotInterdit(m: Message) {
 }
 
 describe('le nid à 3 états', () => {
-  it('une nouvelle ferme a un nid vide (plat), en version 3', () => {
+  it('une nouvelle ferme a un nid vide (plat), en version 5', () => {
     const f = creerFerme(T0);
-    expect(f.version).toBe(4);
+    expect(f.version).toBe(5);
     expect(f.nid).toEqual({ etat: 'vide' });
     expect(apparenceNid(f)).toBe('plat');
     expect(actionsNid(f)).toEqual(['preparerNid']);
@@ -182,7 +182,9 @@ describe('le nid à 3 états', () => {
     expect(texteDe(messageNid(g, T0))).toContain(TEXTES.reproduction.attenteEnPause);
     const h = avancerFerme(g, T0 + PAUSE + MIN);
     expect(h.nid).toMatchObject({ etat: 'occupe', debut: T0 + PAUSE + MIN });
-    const ev = evenementsEntre(g, h);
+    // Le marché (J3) annonce aussi des villageois et des envies : ici, seul le nid compte.
+    const j3 = ['villageoisArrive', 'villageoisParti', 'enviePropose', 'niveauGagne', 'queteFinie'];
+    const ev = evenementsEntre(g, h).filter((e) => !j3.includes(e.type));
     expect(ev.map((e) => e.type)).toEqual(['installation']);
   });
 
@@ -578,7 +580,7 @@ describe('sauvegarde v2 → v3', () => {
     const ancienne = v2(null);
     const f = migrerFerme(ancienne)!;
     expect(f).not.toBeNull();
-    expect(f.version).toBe(4);
+    expect(f.version).toBe(5);
     expect(f.nid).toEqual({ etat: 'vide' });
     expect({ ...f, version: 2, nid: null }).toEqual(ancienne);
     expect(FermeSchema.parse(f)).toEqual(f);
@@ -629,7 +631,7 @@ describe('sauvegarde v2 → v3', () => {
     ]) {
       expect(migrerFerme({ ...f, nid })).toBeNull();
     }
-    expect(migrerFerme({ ...f, version: 5 })).toBeNull();
+    expect(migrerFerme({ ...f, version: 6 })).toBeNull();
   });
 });
 

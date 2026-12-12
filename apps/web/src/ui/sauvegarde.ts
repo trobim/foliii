@@ -2,8 +2,9 @@ import { creerFerme, migrerFerme, nouvelleVisite, type Ferme } from '@foliii/gam
 import { FermeSchema } from '@foliii/protocol';
 
 /**
- * Clé de la sauvegarde locale (contrat d'écran J1). Gardée en J2 : la ferme v1 qui s'y trouve est
- * migrée en v2 à la lecture (`migrerFerme`), puis réécrite en v2 à la première sauvegarde.
+ * Clé de la sauvegarde locale (contrat d'écran J1). Gardée depuis : une ferme plus ancienne (v1 à
+ * v4) qui s'y trouve est migrée à la lecture (`migrerFerme`, jusqu'à la v5 du marché J3), puis
+ * réécrite dans la dernière version à la première sauvegarde.
  */
 export const CLE_SAUVEGARDE = 'foliii.ferme.v1';
 
@@ -41,7 +42,7 @@ export function stockageNavigateur(): Stockage {
 }
 
 /**
- * Décode une sauvegarde (v1 ou v2) en ferme v2 ; `null` si illisible, abîmée, hors schéma ou
+ * Décode une sauvegarde (toute version connue) en ferme de la dernière version ; `null` si illisible, abîmée, hors schéma ou
  * sans Popcorn et Chocolat.
  */
 export function decoderFerme(brut: string | null): Ferme | null {

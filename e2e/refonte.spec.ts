@@ -391,8 +391,8 @@ test.describe('Carnet depuis le « + »', () => {
     const carnet = page.getByRole('dialog', { name: 'Carnet' });
     await expect(carnet).toBeVisible();
     await expect(bouton(page, 'Plus d’actions')).toHaveAttribute('aria-expanded', 'false');
-    // Mode concentration : le carnet ouvert efface le reste (la bulle du cactus peut ne plus être dans la page).
-    await expect(page.locator('body')).not.toContainText('Bientôt !');
+    // La bulle de Piquou peut être cachée pendant le carnet : on vérifie seulement l'absence de « Bientôt ! ».
+    await expect(page.getByText('Bientôt !')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(carnet).toHaveCount(0);
     // Le jeu reste jouable.
@@ -694,8 +694,14 @@ test.describe('Panneaux ouverts : aucun ne recouvre un contrôle', () => {
     await ouvrir(page);
     await bouton(page, 'Réglages').click();
     await expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible();
-    // Le focus quitte les réglages : le panneau se replie.
-    await bouton(page, 'Nettoyer').focus();
+    // Le focus quitte les réglages au clavier (Tab) : le panneau se replie. Un focus posé par
+    // programme après un clic souris ne compte pas comme du clavier (:focus-visible).
+    const nettoyer = bouton(page, 'Nettoyer');
+    for (let i = 0; i < 60; i++) {
+      if (await nettoyer.evaluate((el) => el === document.activeElement)) break;
+      await page.keyboard.press('Tab');
+    }
+    await expect(nettoyer).toBeFocused();
     await expect(page.getByRole('region', { name: 'Réglages' })).toHaveCount(0);
     expect(await recouverts(page, ['Nettoyer'])).toEqual([]);
   });

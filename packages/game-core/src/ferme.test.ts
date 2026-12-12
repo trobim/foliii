@@ -28,6 +28,7 @@ import {
   type Cochon,
   type Ferme,
 } from './index';
+import type { Voyage } from './types';
 
 const HEURE = 3_600_000;
 const T0 = 1_000 * HEURE;
@@ -66,7 +67,7 @@ const popcorn = (f: Ferme) => f.cochons.find((c) => c.id === 'popcorn') as Cocho
 describe('creerFerme', () => {
   it('crée Popcorn et Chocolat, propreté maximale, stock de départ, première visite', () => {
     const f = creerFerme(T0);
-    expect(f.version).toBe(4);
+    expect(f.version).toBe(5);
     expect(f.creeLe).toBe(T0);
     expect(f.majLe).toBe(T0);
     expect(f.cochons.map((c) => c.id)).toEqual([...DUO_DEPART]);
@@ -470,20 +471,28 @@ describe('invariants (propriétés)', () => {
       sexe: fc.constant(sexe),
       neLe: instant,
     });
-  const arbFerme: fc.Arbitrary<Ferme> = fc.record({
-    version: fc.constant(4 as const),
-    creeLe: instant,
-    majLe: instant,
-    proprete: valeur,
-    champignons: fc.integer({ min: 0, max: CHAMPIGNONS.stockMax }),
-    champignonsMajLe: instant,
-    visites: fc.integer({ min: 1, max: 1000 }),
-    cochons: fc.tuple(arbCochon('popcorn', 'male'), arbCochon('chocolat', 'femelle')),
-    carnet: fc.constant({ types: { popcorn: 1, chocolat: 1 }, recettes: [] }),
-    nid: fc.constant({ etat: 'vide' as const }),
-    prochainId: fc.constant(1),
-    voyages: fc.constant([]),
-  });
+  const arbFerme: fc.Arbitrary<Ferme> = fc
+    .record({
+      version: fc.constant(5 as const),
+      creeLe: instant,
+      majLe: instant,
+      proprete: valeur,
+      champignons: fc.integer({ min: 0, max: CHAMPIGNONS.stockMax }),
+      champignonsMajLe: instant,
+      visites: fc.integer({ min: 1, max: 1000 }),
+      cochons: fc.tuple(arbCochon('popcorn', 'male'), arbCochon('chocolat', 'femelle')),
+      carnet: fc.constant({ types: { popcorn: 1, chocolat: 1 }, recettes: [] }),
+      nid: fc.constant({ etat: 'vide' as const }),
+      prochainId: fc.constant(1),
+      voyages: fc.constant<Voyage[]>([]),
+    })
+    // J3 : champs du marché de départ, comme une ferme neuve créée à `creeLe`.
+    .map((f): Ferme => {
+      const neuve = creerFerme(f.creeLe);
+      const { pieces, xp, achats, villageois, envie, quete } = neuve;
+      const carnet = { ...f.carnet, recettes: [...f.carnet.recettes] };
+      return { ...f, carnet, pieces, xp, achats, villageois, envie, quete, marche: neuve.marche };
+    });
   const cochonId = fc.constantFrom('popcorn', 'chocolat');
   const arbAction: fc.Arbitrary<Action> = fc.oneof(
     fc.record({
