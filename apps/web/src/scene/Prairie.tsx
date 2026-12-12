@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { DirectionalLight } from 'three';
-import type { AchatId, Heros, NourritureId, TypeId, VillageoisId, VISAGES } from '@foliii/content';
+import type {
+  AchatId,
+  CaseZone,
+  ZoneId,
+  Heros,
+  NourritureId,
+  TypeId,
+  VillageoisId,
+  VISAGES,
+} from '@foliii/content';
 import { identite } from './identite';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
@@ -19,6 +28,8 @@ import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorM
 import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import { Constructions } from './Constructions3D';
 import { SolZones } from './SolZones';
+import { CloturePre, departsPre, promenadePre } from './Pre';
+import { Brume } from './Brume';
 import { centreRect, englobant, rectZone, type RectZone } from './zonesPlan';
 import {
   casesOccupees,
@@ -82,6 +93,11 @@ interface DetailsCochonEnScene {
    * bonds et un tour rapide. À changer quand l'envie est satisfaite. Rien au premier affichage.
    */
   joie?: number | undefined;
+  /**
+   * Monde plus grand : il vit au pré des copains (zone `enclos`, `marche.pre`) et s'y promène.
+   * Il y apparaît (ou en revient) avec un petit ressort.
+   */
+  enclos?: boolean | undefined;
 }
 
 export type { PositionEcran };
@@ -160,6 +176,11 @@ export interface PrairieProps {
    * pas). Absent : la boîte compte comme le décor.
    */
   onToucherBoite?: (() => void) | undefined;
+  /**
+   * Monde plus grand : appui sur la brume (`marche.brume`) : l'interface ouvre la carte d'achat
+   * de la zone, collée sur cette case. Absent : la brume se voit mais ne se touche pas.
+   */
+  onToucherBrume?: ((id: ZoneId, zone: CaseZone) => void) | undefined;
 }
 
 export type { NidEnScene, DepartEnScene, MarcheEnScene, DeplacementEnScene, PlacementEnScene };
@@ -240,6 +261,7 @@ export function Prairie({
   deplacement = null,
   boite = null,
   onToucherBoite,
+  onToucherBrume,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
@@ -264,7 +286,18 @@ export function Prairie({
     () => [{ colonne: 0, rangee: 0 }, ...zones].map((z) => rectZone(z, plan.taille)),
     [zones, plan.taille],
   );
-  const bornes = useMemo(() => englobant(rectsIle), [rectsIle]);
+  // La vue peut aussi aller au-dessus de la brume (la prochaine zone à acheter).
+  const brumeCol = marche?.brume?.zone.colonne;
+  const brumeRang = marche?.brume?.zone.rangee;
+  const bornes = useMemo(
+    () =>
+      englobant(
+        brumeCol === undefined || brumeRang === undefined
+          ? rectsIle
+          : [...rectsIle, rectZone({ colonne: brumeCol, rangee: brumeRang }, plan.taille)],
+      ),
+    [rectsIle, brumeCol, brumeRang, plan.taille],
+  );
   const [vers, setVers] = useState<{ x: number; z: number; zone: RectZone } | null>(null);
   const placement = marche?.placement ?? placementDepart(marche?.emplacements, plan.taille);
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les
@@ -295,6 +328,16 @@ export function Prairie({
     setPresents(new Set(cochons.map((c) => identite(c).id)));
   }
   const parents = dormeurs(nid);
+  // Monde plus grand : le pré des copains (zone `enclos`), s'il est acheté.
+  const pre = marche?.pre ?? null;
+  const promenadePreZone = pre ? promenadePre(pre, plan.taille) : null;
+  const copainsPre = cochons
+    .filter((c) => c.enclos === true && !(parents?.includes(identite(c).id) ?? false))
+    .map((c) => identite(c).id);
+  // Qui était au pré au premier affichage : ceux qui y vont (ou en reviennent) ensuite y
+  // apparaissent avec un petit ressort.
+  const [preDepart, setPreDepart] = useState<ReadonlySet<string> | null>(null);
+  if (preDepart === null && cochons.length > 0) setPreDepart(new Set(pre ? copainsPre : []));
   // Places des parents dans le nid, à sa pose courante (le nid occupé ne se déplace pas).
   const poseNid = poseObjet('nid', placement, null, plan.taille);
   const places = placesNid(poseNid.x, poseNid.z);
@@ -489,15 +532,38 @@ export function Prairie({
           placement={placement}
           deplacement={deplacement}
         />
+        {pre && <CloturePre zone={pre} taille={plan.taille} />}
+        {marche?.brume && (
+          <Brume
+            brume={marche.brume}
+            taille={plan.taille}
+            palette={palette}
+            onToucher={
+              onToucherBrume && marche.brume
+                ? () => onToucherBrume(marche.brume!.id, marche.brume!.zone)
+                : undefined
+            }
+          />
+        )}
         {cochons.map((cochon, index) => {
           const { id } = identite(cochon);
           const place = parents ? parents.indexOf(id) : -1;
+          const auNid = place === 0 || place === 1 ? places[place] : null;
+          // Monde plus grand : les copains du pré s'y promènent (au nid, ils sont à la ferme).
+          const auPre = promenadePreZone !== null && cochon.enclos === true && auNid === null;
+          const rangPre = auPre ? copainsPre.indexOf(id) : -1;
+          const nouveau = presents !== null && !presents.has(id);
+          const changeDeCoin = presents !== null && auPre !== (preDepart?.has(id) ?? false);
           return (
             <CochonPromeneur
-              key={id}
+              key={auPre ? `${id}|pre` : id}
               cochon={cochon}
               index={index}
-              depart={points[index] ?? [0, 0]}
+              depart={
+                auPre && promenadePreZone
+                  ? (departsPre(promenadePreZone, copainsPre.length)[rangPre] ?? [0, 0])
+                  : (points[index] ?? [0, 0])
+              }
               palette={palette}
               selectionne={id === selectionId}
               onSelection={onSelection}
@@ -505,10 +571,11 @@ export function Prairie({
               mouvementReduit={mouvementReduit}
               immobile={id === immobileId}
               onPositionEcran={onPositionEcran}
-              auNid={place === 0 || place === 1 ? places[place] : null}
-              apparition={presents !== null && !presents.has(id)}
+              auNid={auNid}
+              apparition={nouveau || changeDeCoin}
               foule={foule}
-              obstacles={prises}
+              obstacles={auPre ? undefined : prises}
+              promenade={auPre ? promenadePreZone! : undefined}
             />
           );
         })}

@@ -15,6 +15,7 @@ import {
   TEXTES_AMIS,
   TEXTES_MARCHE,
   type AchatId,
+  type CaseZone,
   type ConstructionId,
   type EmojiAmiId,
   type Nourriture,
@@ -25,6 +26,8 @@ import {
 } from '@foliii/content';
 import {
   actionsCochon,
+  aLaZone,
+  estZone,
   actionsNid,
   capaciteCabane,
   etatAchat,
@@ -369,6 +372,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   } | null>(null);
   /** J3 : carte d'achat ouverte (emplacement touché, ou « Agrandir » de la cabane). */
   const [achatOuvert, setAchatOuvert] = useState<AchatId | null>(null);
+  /** Monde plus grand : la case de zone touchée dans la brume (achat d'une zone). */
+  const [zoneChoisie, setZoneChoisie] = useState<CaseZone | null>(null);
   /** J3 : menu en cercle de la cabane (Nettoyer, Agrandir), ouvert là où on l'a touchée. */
   const [menuCabane, setMenuCabane] = useState<{ point: { x: number; y: number } | null } | null>(
     null,
@@ -732,6 +737,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     sante: satisfaction(c, fermeVue),
     envie: chezMoi ? (envieDe(ferme, c.id, maintenant)?.nourriture ?? null) : null,
     joie: chezMoi ? joie[c.id] : undefined,
+    // Monde plus grand : il vit au pré des copains (une zone de terrain), s'il est acheté.
+    enclos: c.enclos === true && aLaZone(fermeVue, 'enclos'),
   }));
   const nid = nidEnScene(fermeVue, tVue);
   const actionsDuNid = actionsNid(ferme);
@@ -843,8 +850,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   const acheterOuvert = () => {
     if (!achatOuvert) return;
-    const r = faire({ type: 'acheter', achat: achatOuvert });
+    const r = faire(
+      zoneChoisie && estZone(achatOuvert)
+        ? { type: 'acheter', achat: achatOuvert, zone: zoneChoisie }
+        : { type: 'acheter', achat: achatOuvert },
+    );
     setAchatOuvert(null);
+    setZoneChoisie(null);
     // J6 : une construction achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
     // Piquou dit le message d'achat.
     if (r.ok && estConstruction(achatOuvert)) {
@@ -1433,6 +1445,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           departs={enVisite ? [] : departs}
           onToucherVillageois={enVisite ? undefined : toucherVillageois}
           onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
+          onToucherBrume={
+            enVisite
+              ? undefined
+              : (id, zone) => {
+                  fermerMenu();
+                  setSalue(false);
+                  setZoneChoisie(zone);
+                  setAchatOuvert(id);
+                }
+          }
           boite={{ drapeau: !enVisite && amis.drapeau }}
           onToucherBoite={enVisite ? undefined : toucherBoite}
           deplacement={enVisite ? null : deplacementScene}
@@ -1677,6 +1699,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onGarder={(garde) =>
             lancer({ type: 'garder', cochonId: cochon.id, garde }, TI.animations.calin)
           }
+          onEnclos={(dedans) => {
+            // Pas d'émoji au-dessus : le cochon d'Inde va (ou revient) à pied, la fiche se ferme.
+            const r = faire({ type: 'enclos', cochonId: cochon.id, dedans });
+            setSalue(false);
+            reagir(texteDe(r.message));
+            if (r.ok) setSelectionId(null);
+          }}
           onNourrir={nourrir}
           onEau={() => lancer({ type: 'eau', cochonId: cochon.id }, TI.animations.eau)}
           onCalin={() => lancer({ type: 'calin', cochonId: cochon.id }, TI.animations.calin)}
@@ -1742,7 +1771,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           achat={ACHATS.find((a) => a.id === achatOuvert) ?? ACHATS[0]!}
           etat={etatAchat(ferme, achatOuvert)}
           onAcheter={acheterOuvert}
-          onFermer={() => setAchatOuvert(null)}
+          onFermer={() => {
+            setAchatOuvert(null);
+            setZoneChoisie(null);
+          }}
         />
       )}
 

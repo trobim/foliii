@@ -14,10 +14,15 @@ import {
   objetsPresents,
   tailleGrille,
   villageoisALaBarriere,
+  aLaZone,
+  casesZoneLibres,
+  etatAchat,
   zonesIle,
   type Ferme,
 } from '@foliii/game-core';
+import { ACHATS, ZONES_ACHETABLES } from '@foliii/content';
 import type { PlacementEnScene } from './placementScene';
+import type { BrumeEnScene } from './Pre';
 import { estConstruction, type ConstructionId } from './constructionsScene';
 
 /**
@@ -70,6 +75,27 @@ export interface MarcheEnScene {
    * zones, game-core `zonesIle` sans la ferme). Absent ou vide : la ferme seule.
    */
   zones?: readonly CaseZone[] | undefined;
+  /** Le pré des copains (zone `enclos`), s'il est acheté : sa case de zone. */
+  pre?: CaseZone | null | undefined;
+  /** La brume : la prochaine zone à acheter, où elle irait et à quel prix. `null` : rien. */
+  brume?: BrumeEnScene | null | undefined;
+}
+
+/**
+ * La brume de la prochaine zone à acheter (ZONES_ACHETABLES, dans l'ordre) : sa première place
+ * libre (`casesZoneLibres` : sa case de départ si elle est libre) et l'état de son achat.
+ */
+export function brumeDe(ferme: Ferme): BrumeEnScene | null {
+  for (const z of ZONES_ACHETABLES) {
+    if (aLaZone(ferme, z.id)) continue;
+    const zone = casesZoneLibres(ferme, z.id)[0];
+    const achat = ACHATS.find((a) => a.id === z.id);
+    const e = etatAchat(ferme, z.id);
+    if (!zone || !achat) continue;
+    if (e.etat !== 'disponible' && e.etat !== 'pasAssez' && e.etat !== 'niveau') continue;
+    return { id: z.id, zone, emoji: z.emoji, etat: e.etat, prix: achat.prix, niveau: achat.niveau };
+  }
+  return null;
 }
 
 /**
@@ -109,6 +135,8 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
     zones: zonesIle(ferme)
       .filter((z) => z.id !== 'cabane')
       .map(({ colonne, rangee }) => ({ colonne, rangee })),
+    pre: aLaZone(ferme, 'enclos') ? { ...ferme.zones.enclos } : null,
+    brume: brumeDe(ferme),
   };
 }
 

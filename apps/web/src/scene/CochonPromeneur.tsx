@@ -8,7 +8,7 @@ import { avancerTemps } from './tempsContinu';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import { textureEnvie } from './iconesMarche';
 import type { Palette } from './palettes';
-import { MARGE_ENCLOS } from './plan';
+import { MARGE_ENCLOS, type Enclos } from './plan';
 import { usePlan } from './planContexte';
 import { pasBloque, superpose, tropPres, type Position, type Positions } from './voisins';
 import { identite } from './identite';
@@ -45,6 +45,11 @@ interface Props {
    * n'y choisit jamais sa destination et s'arrête avant d'y entrer.
    */
   obstacles?: ReadonlySet<string> | undefined;
+  /**
+   * Monde plus grand : rectangle où il se promène, s'il n'est pas dans l'enclos de la ferme (les
+   * copains au pré). Absent : l'enclos de la ferme.
+   */
+  promenade?: Enclos | undefined;
 }
 
 /** Distance (unités) entre le centre d'un cochon d'Inde et le bord d'une case prise par un objet. */
@@ -152,6 +157,7 @@ export function CochonPromeneur({
   apparition = false,
   foule = 1,
   obstacles = SANS_OBSTACLE,
+  promenade,
 }: Props) {
   const { animation, sante, envie = null, joie } = cochon;
   const { id, type } = identite(cochon);
@@ -159,7 +165,9 @@ export function CochonPromeneur({
   const taille = (cochon.taille ?? 1) * foule;
   const [departX, departZ] = depart;
 
-  const { enclos: ENCLOS, taille: tailleFerme } = usePlan();
+  const plan = usePlan();
+  const ENCLOS = promenade ?? plan.enclos;
+  const tailleFerme = plan.taille;
   const racine = useRef<Group>(null);
   const modele = useRef<Group>(null);
   const corps = useRef<Group>(null);

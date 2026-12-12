@@ -118,6 +118,20 @@ const ZONES_VITRINE = (params.get('zones') ?? '')
   .filter(([c, r]) => Number.isInteger(c) && Number.isInteger(r))
   .map(([colonne, rangee]) => ({ colonne: colonne!, rangee: rangee! }));
 
+const BRUME_VITRINE = (() => {
+  const [c, r, etat] = (params.get('brume') ?? '').split(',');
+  if (c === undefined || r === undefined || !Number.isInteger(Number(c))) return null;
+  return {
+    id: 'enclos' as const,
+    zone: { colonne: Number(c), rangee: Number(r) },
+    emoji: '🐹',
+    etat: etat === 'niveau' ? ('niveau' as const) : ('disponible' as const),
+    prix: 200,
+    niveau: 5,
+  };
+})();
+const PRE_VITRINE = params.has('pre') && ZONES_VITRINE.length > 0;
+
 const visuel = (id: VillageoisId) => VILLAGEOIS.find((v) => v.id === id)!.visuel;
 const achats = (params.get('achats')?.split(',') ?? []) as AchatId[];
 /** Niveau de la cabane : `&cabane=1..4`, sinon d'après les achats (`cabane,cabaneEtage,cabaneManoir`). */
@@ -262,6 +276,12 @@ function Marche() {
     return () => clearTimeout(t);
   }, []);
   const boite = useBoite();
+  const [auPreTard, setAuPreTard] = useState(false);
+  useEffect(() => {
+    if (params.get('pre') !== '2') return;
+    const t = setTimeout(() => setAuPreTard(true), delai);
+    return () => clearTimeout(t);
+  }, []);
   const emplacements: MarcheEnScene['emplacements'] = {
     mangeoire: etatAchat('mangeoire'),
     abreuvoir: etatAchat('abreuvoir'),
@@ -274,11 +294,20 @@ function Marche() {
     tailleGrille: tailleDeNiveau(niveauCabane),
     placement: placementVitrine(FERME_CONSTRUCTIONS ?? ferme),
     zones: ZONES_VITRINE,
+    // `&pre=1` : la 1re zone de `&zones` est le pré des copains, Chocolat et un copain y vivent
+    // (`&pre=2` : ils y vont après `?delai=` ms).
+    // `&brume=-1,0` : la brume du pré des copains sur cette case (`&brume=-1,0,niveau` : cadenas).
+    brume: BRUME_VITRINE,
+    pre: PRE_VITRINE && (params.get('pre') === '1' || auPreTard) ? ZONES_VITRINE[0] : null,
   };
   const apparence = nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : 'plat';
   return (
     <Prairie
-      cochons={cochons}
+      cochons={
+        marche.pre
+          ? cochons.map((c, k) => (k === 1 || k === 3 ? { ...c, enclos: true } : c))
+          : cochons
+      }
       sale={false}
       propreteCabane={80}
       selectionId={null}
