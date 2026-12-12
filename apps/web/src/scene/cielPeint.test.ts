@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cadrageFond, FENETRE_FOND, HORIZON } from './cielPeint';
+import {
+  cadrageFond,
+  cadrageTour,
+  FENETRE_FOND,
+  HAUTEUR_FOND,
+  HORIZON,
+  planNuages,
+} from './cielPeint';
 
 /** Haut de la fenêtre montrée, en part de la texture depuis le haut. */
 const hautFenetre = (plongee: number) => {
@@ -23,5 +30,22 @@ describe('fond de la Prairie', () => {
       expect(decalageY).toBeGreaterThanOrEqual(0);
       expect(decalageY + repetitionY).toBeLessThanOrEqual(1 + 1e-9);
     }
+  });
+
+  it('les nuages restent dans le ciel, au-dessus de l’horizon : jamais vus de dessus', () => {
+    const nuages = planNuages();
+    expect(nuages.length).toBeGreaterThan(3);
+    for (const boules of nuages) {
+      for (const b of boules) expect(b.y + b.r).toBeLessThan(HAUTEUR_FOND * HORIZON);
+    }
+    // Vue de dessus, le haut de la fenêtre est sous tous les nuages.
+    const bas = Math.max(...nuages.flat().map((b) => b.y + b.r));
+    expect(hautFenetre(1) * HAUTEUR_FOND).toBeGreaterThan(bas);
+  });
+
+  it('un tour complet de caméra ramène le même ciel', () => {
+    expect(cadrageTour(0.5, 0.4).decalage).toBeCloseTo(
+      cadrageTour(0.5, 0.4 + 2 * Math.PI).decalage,
+    );
   });
 });
