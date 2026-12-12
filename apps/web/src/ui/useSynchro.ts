@@ -27,6 +27,8 @@ export interface CompteEcran {
   fermePourNouveauCompte: () => Ferme;
   /** À appeler après chaque action du joueur (jamais pour un tic de l'horloge). */
   actionFaite: () => void;
+  /** L'horloge a fait naître, grandir, ou une carte du Pérou est arrivée : envoi au compte. */
+  evenementHorloge: () => void;
   /** J5 : offrir ou ouvrir un cadeau (voir `Synchro.echanger`). */
   echanger: Synchro['echanger'];
 }
@@ -96,6 +98,7 @@ export function useSynchro(
   }, [synchro]);
 
   const actionFaite = useCallback(() => synchro.actionFaite(), [synchro]);
+  const evenementHorloge = useCallback(() => synchro.evenementHorloge(), [synchro]);
   const compteCree = useCallback<CompteEcran['compteCree']>(
     (...a) => synchro.compteCree(...a),
     [synchro],
@@ -120,6 +123,7 @@ export function useSynchro(
     sortir,
     fermePourNouveauCompte,
     actionFaite,
+    evenementHorloge,
     echanger,
   };
 }

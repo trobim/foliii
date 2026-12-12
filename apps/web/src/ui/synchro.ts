@@ -20,7 +20,9 @@ import { lireFerme, validerFerme, type Stockage } from './sauvegarde';
  *
  * - Le jeu continue de simuler la ferme sur l'appareil (cache hors ligne, écrit comme avant).
  * - Une action du joueur part 3 s plus tard (les actions rapprochées partent ensemble) ; les
- *   tics de l'horloge seuls n'envoient rien. En arrière-plan, envoi immédiat (`keepalive`).
+ *   tics de l'horloge seuls n'envoient rien, sauf une naissance, un bébé devenu adulte ou une
+ *   carte du Pérou (`evenementHorloge`, voir `aEnvoyerAuCompte` dans useFerme.ts : les copains
+ *   doivent les voir en visite). En arrière-plan, envoi immédiat (`keepalive`).
  * - Au retour au premier plan, relecture : si le serveur a une révision plus récente et que rien
  *   n'attend d'être envoyé, sa ferme est adoptée (avancée à maintenant). Un 409 l'adopte aussi.
  * - Copie de secours (compte.ts) seulement quand la ferme écartée porte de la progression qui
@@ -188,6 +190,19 @@ export class Synchro {
       this.minuteur = null;
       void this.envoyer();
     }, ms);
+  }
+
+  /**
+   * L'horloge a changé ce que les copains voient (naissance…) : envoi comme une action, mais une
+   * ferme refusée par le serveur le reste (seul un geste du joueur lui redonne une chance).
+   */
+  evenementHorloge() {
+    const c = this.compte;
+    if (!c || this.refuse) return;
+    this.actions += 1;
+    if (!c.enAttente) this.changer({ enAttente: true });
+    if (c.revision !== null) this.planifier(DELAI_ENVOI_MS);
+    this.signaler();
   }
 
   /** Une action du joueur a changé la ferme : envoi dans DELAI_ENVOI_MS (regroupé). */

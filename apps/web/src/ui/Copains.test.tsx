@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { EMOJIS_AMIS, TEXTES_AMIS } from '@foliii/content';
-import { creerFerme, type Ferme } from '@foliii/game-core';
+import { avancerFerme, creerFerme, type Ferme } from '@foliii/game-core';
 import { actionsCochon } from '@foliii/game-core';
 import { CarteSansCompte, Copains, texteErreurAmis } from './Copains';
 import { bebe, T0 } from './marcheTest';
@@ -139,10 +139,39 @@ describe('visite chez un copain (lecture seule)', () => {
       ok: true as const,
       donnees: { pseudo: 'Lulu', ferme: JSON.parse(JSON.stringify(sienne)) as Ferme },
     }));
-    const r = await chargerVisite({ fermeAmi }, AMI.id);
+    const r = await chargerVisite({ fermeAmi }, AMI.id, T0);
     expect(fermeAmi).toHaveBeenCalledWith(AMI.id);
     expect(r).toMatchObject({ ok: true, pseudo: 'Lulu', ferme: { pieces: 77 } });
     expect(ecrire).not.toHaveBeenCalled();
+  });
+
+  it('les bébés nés chez le copain depuis son dernier envoi sont là pendant la visite', async () => {
+    const depart = creerFerme(T0);
+    const [a, b] = depart.cochons;
+    const HEURE = 3_600_000;
+    // Sauvée sur le serveur pendant la sieste au nid : la naissance a eu lieu chez lui depuis.
+    const sauvee: Ferme = {
+      ...depart,
+      nid: {
+        etat: 'occupe',
+        parents: [a!.id, b!.id],
+        debut: T0,
+        finPrevue: T0 + HEURE,
+        bonusMiniDefi: true,
+        tresContents: false,
+        graine: 42,
+      },
+    };
+    const fermeAmi = async () => ({
+      ok: true as const,
+      donnees: { pseudo: 'Lulu', ferme: JSON.parse(JSON.stringify(sauvee)) as Ferme },
+    });
+    const chezLui = avancerFerme(sauvee, T0 + 2 * HEURE);
+    expect(chezLui.cochons.length).toBeGreaterThan(depart.cochons.length);
+    const r = await chargerVisite({ fermeAmi }, AMI.id, T0 + 2 * HEURE);
+    if (!r.ok) throw new Error('visite refusée');
+    expect(r.ferme.cochons.map((c) => c.id)).toEqual(chezLui.cochons.map((c) => c.id));
+    expect(r.ferme.nid.etat).not.toBe('occupe');
   });
 
   it('une ferme illisible ou une erreur : pas de visite', async () => {
@@ -154,10 +183,11 @@ describe('visite chez un copain (lecture seule)', () => {
         }),
       },
       AMI.id,
+      T0,
     );
     expect(illisible).toEqual({ ok: false, erreur: 'interne' });
     expect(
-      await chargerVisite({ fermeAmi: async () => ({ ok: false, erreur: 'pasAmis' }) }, AMI.id),
+      await chargerVisite({ fermeAmi: async () => ({ ok: false, erreur: 'pasAmis' }) }, AMI.id, T0),
     ).toEqual({ ok: false, erreur: 'pasAmis' });
   });
 });
