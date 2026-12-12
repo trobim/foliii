@@ -53,8 +53,9 @@ const VERTEX = /* glsl */ `
 `;
 
 /*
- * Passe finale, une seule lecture de la scène par pixel dans les zones unies : réglage des
- * couleurs, ciel posé derrière, et anticrénelage FXAA (9 lectures seulement sur les bords).
+ * Passe finale : deux lectures de la scène par pixel dans les zones nettes et unies (couleur et
+ * lueur), réglage des couleurs, ciel posé derrière, anticrénelage FXAA (jusqu'à 9 lectures sur
+ * les bords) et, en haut et en bas de l'écran, flou de maquette (5 lectures, sans FXAA).
  */
 const FRAGMENT = /* glsl */ `
   uniform sampler2D tScene;
@@ -100,7 +101,8 @@ const FRAGMENT = /* glsl */ `
   // Lueur (calculée une fois par pixel, ajoutée à chaque lecture du FXAA).
   vec3 gLueur;
   vec3 couleur(vec2 uv, vec3 fond) {
-    vec4 c = texture2D(tScene, uv);
+    // Niveau 0 explicite : lu après des sorties anticipées, les dérivées n'y sont pas fiables.
+    vec4 c = textureLod(tScene, uv, 0.0);
     c.rgb += gLueur;
     return finir(c, fond);
   }
