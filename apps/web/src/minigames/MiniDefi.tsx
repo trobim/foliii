@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Biberon, DemoBiberon } from './Biberon';
 import { DessinRetour } from './Dessins';
 import type { MiniDefiId } from './logique';
-import { TM, A_AJOUTER_AU_CONTENU as AJ } from './textes';
+import { TM, TME as AJ } from './textes';
 import { DemoTri, TriLegumes } from './TriLegumes';
 import './minidefis.css';
 

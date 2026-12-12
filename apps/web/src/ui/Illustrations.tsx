@@ -289,6 +289,72 @@ function Pincer() {
   );
 }
 
+/** Deux cœurs serrés : l'action « Bébés » (différente du câlin, un seul cœur). */
+function DeuxCoeurs() {
+  return (
+    <>
+      <path
+        d="M17 36C10 31 5 27 5 21a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 6-5 10-12 15z"
+        fill="#ffb3c4"
+        {...T}
+      />
+      <path
+        d="M30 42c-8-5.5-13-10-13-16.5a6.8 6.8 0 0 1 13-2.6 6.8 6.8 0 0 1 13 2.6C43 32 38 36.5 30 42z"
+        fill="#f2607a"
+        {...T}
+      />
+      <path d="M21 25q1.5-3 4.5-3" stroke="#ffd0da" strokeWidth="2.6" strokeLinecap="round" />
+      <path
+        d="M33 9l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z"
+        fill="#ffd34d"
+        {...T}
+        strokeWidth={1.2}
+      />
+    </>
+  );
+}
+
+function Crayon() {
+  return (
+    <g transform="rotate(45 24 24)">
+      <rect x="18" y="4" width="12" height="30" rx="3" fill="#ffc94d" {...T} />
+      <rect x="18" y="4" width="12" height="7" rx="3" fill="#f2879a" {...T} />
+      <path d="M18 34h12l-6 10z" fill="#f3d9a4" {...T} />
+      <path d="M22.2 41h3.6L24 44z" fill="#4a3b2c" />
+      <path d="M22 13v18" stroke="#fff1c7" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function De() {
+  return (
+    <>
+      <rect x="8" y="8" width="32" height="32" rx="9" fill="#fffaf0" {...T} />
+      <path d="M11 33q0 4 6 4h14q6 0 6-4" stroke="#e6d6bd" strokeWidth="3" fill="none" />
+      <g fill="#d35b45">
+        <circle cx="17" cy="17" r="3" />
+        <circle cx="31" cy="17" r="3" />
+        <circle cx="24" cy="24" r="3" />
+        <circle cx="17" cy="31" r="3" />
+        <circle cx="31" cy="31" r="3" />
+      </g>
+    </>
+  );
+}
+
+function Avion() {
+  return (
+    <g transform="rotate(-30 24 24)">
+      <path d="M21 22L8 28l1 4 13-3z" fill="#7fb6f5" {...T} />
+      <path d="M27 22l13 6-1 4-13-3z" fill="#7fb6f5" {...T} />
+      <rect x="19" y="5" width="10" height="38" rx="5" fill="#fffaf0" {...T} />
+      <path d="M20 40l-5 4h18l-5-4z" fill="#d35b45" {...T} />
+      <circle cx="24" cy="12" r="2.4" fill="#7fb6f5" />
+      <path d="M22 18v16" stroke="#e6d6bd" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  );
+}
+
 /** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
 const DESSINS: Record<string, () => React.JSX.Element> = {
   '🌾': Foin,
@@ -296,12 +362,16 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '🥣': Granules,
   '🍄': Champignon,
   '💧': Goutte,
-  '💞': Coeur,
+  '💞': DeuxCoeurs,
   '💕': Coeur,
   '❤️': Coeur,
   '🤗': Coeur,
   '🔨': Marteau,
   '📒': Carnet,
+  '📖': Carnet,
+  '✏️': Crayon,
+  '🎲': De,
+  '✈️': Avion,
   '🏪': Boutique,
   '🧹': Balai,
   '🏠': Cabane,

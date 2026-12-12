@@ -150,6 +150,8 @@ export const TEXTES = {
     sale: 'Ça commence à sentir le vieux foin ici… Un coup de balai ? 🧹',
     triste: '{nom} s’ennuie un peu. Un câlin, peut-être ? 💞',
     toutVaBien: 'Tout le monde va bien. Belle gestion de ferme !',
+    /** Pour ce qui n'existe pas encore (Construire, Boutique). */
+    bientot: 'Bientôt ! Ça se prépare en coulisses 🌵',
   },
   reactions: {
     mange: '{nom} attaque son repas sans perdre une seconde.',
@@ -266,9 +268,59 @@ export const TEXTES = {
       /** Jauge basse (signe doux, en plus de la couleur). */
       bas: '!',
       champiPlein: '🍄',
+      construire: '🔨',
+      boutique: '🏪',
+      perou: '✈️',
     },
     /** Émojis qui s'envolent au-dessus du cochon d'Inde dans la scène. */
     animations: { eau: '💧', calin: '💕', nettoyer: '✨', bebes: '💞', naissance: '🍼' },
+    /* --- Écran (repris de apps/web/src/ui/textes.ts par l'agent interface, J2) --- */
+    /** Bouton des réglages en haut à droite (nom accessible et titre du panneau). */
+    reglages: 'Réglages',
+    mouvementsReduits: 'Mouvements réduits',
+    /** Gros bouton « + » en bas à droite (nom accessible). */
+    plus: 'Plus d’actions',
+    construire: 'Construire',
+    boutique: 'Boutique',
+    /** Bouton de Piquou en haut à gauche : il ouvre l'aide des gestes. */
+    aide: 'Aide de Piquou',
+    aideTitre: 'Comment jouer ?',
+    fermerAide: 'Fermer l’aide',
+    /** Groupe caché (clavier, lecteur d'écran) : la cabane et son ménage. */
+    cabane: 'La cabane',
+    /* --- J2 : fiche du cochon d'Inde, nom, Pérou --- */
+    /** Fiche d'un parent pendant la naissance. */
+    auNid: 'Au nid douillet',
+    /** Bouton court de la fiche (avion), quand la cabane est pleine. */
+    perou: 'Pérou',
+    /** Nom accessible du bouton et titre de la confirmation. */
+    vacancesPerou: 'Vacances au Pérou',
+    perouOui: 'Bon voyage !',
+    perouNon: '{nom} reste ici',
+    annuler: 'Annuler',
+    /** Sous le champ du nom. */
+    nomAide: '2 à 12 lettres',
+    /* --- J2 : carnet --- */
+    pages: 'Pages',
+    fermerCarnet: 'Fermer le carnet',
+    retourPages: 'Retour aux pages',
+    /** Pastille d'une page débloquée depuis la dernière visite du carnet. */
+    nouveau: 'Nouveau !',
+    /** Nombre obtenu sur une vignette, ex. « ×3 ». */
+    compte: '×{n}',
+    /** Nom accessible d'une page encore cachée. */
+    pageCachee: 'Page cachée ({nom})',
+    /** Nom accessible d'une recette, ex. « Américain + Abyssin = Couronné ». */
+    recetteComplete: '{a} + {b} = {c}',
+  },
+  /** Aide de Piquou : les gestes du jeu, une ligne chacun (70 caractères au plus). */
+  aide: {
+    gestes: [
+      { emoji: '👆', texte: 'Touche un cochon d’Inde pour t’en occuper' },
+      { emoji: '🧹', texte: 'Touche la cabane pour la nettoyer' },
+      { emoji: '🔄', texte: 'Un doigt pour tourner la ferme' },
+      { emoji: '🤏', texte: 'Deux doigts pour zoomer' },
+    ],
   },
   /**
    * J2 : phrases de Piquou autour des naissances (70 caractères au plus).
@@ -298,6 +350,8 @@ export const TEXTES = {
     refusPerouHeros: '{nom} reste à la ferme : c’est un héros !',
     refusPerouNid: '{nom} est au nid. Les vacances attendront !',
     nomHeros: '{nom} garde son nom de héros !',
+    /** Confirmation du départ au Pérou (jamais par erreur). */
+    perouQuestion: '{nom} s’envole pour le Pérou et libère une place. Aller simple !',
   },
   /** J2 : messages du carnet (70 caractères au plus). {type}, {a}, {b} = noms de types. */
   carnet: {
@@ -305,6 +359,10 @@ export const TEXTES = {
     nouvelleRecette: 'Recette découverte : {a} + {b} = {type} ! 📖',
     rareteSurprise: 'Ooh, un bébé {type} ! Ça n’arrive pas tous les jours ✨',
     complet: 'Toutes les pages de la prairie sont remplies. Bravo ! 🏆',
+    /** Page cachée d'un type qui peut naître à la ferme. */
+    cacheNaissance: 'Pas encore né à la ferme. Peut-être à la prochaine portée ?',
+    /** Page cachée d'un type des mondes ({monde} = nom du monde). */
+    cacheMonde: 'Il se cache quelque part dans le monde {monde}.',
   },
   /** J2 : les deux mini-défis avant une naissance (70 caractères au plus). */
   miniDefis: {
@@ -322,6 +380,30 @@ export const TEXTES = {
     },
     /** Bouton pour commencer (30 caractères au plus). */
     commencer: 'C’est parti !',
+    /** Écran des mini-défis (repris de apps/web/src/minigames/textes.ts par l'agent interface). */
+    ecran: {
+      /** Petit bouton discret pour sortir du défi (compte comme raté, jamais bloquant). */
+      passer: 'Passer',
+      /** Gros bouton du biberon : on garde le doigt dessus. */
+      maintenir: 'Garde le doigt appuyé',
+      /** Bacs du tri (libellé sous l'icône). */
+      gauche: 'Carottes',
+      droite: 'Salades',
+      /** Nom accessible de la zone où arrive le légume (glisser à gauche ou à droite). */
+      legume: 'Légume à trier : {nom}. Glisse-le, ou touche un bac.',
+      carotte: 'carotte',
+      salade: 'salade',
+      /** Nom accessible de la jauge de temps. */
+      temps: 'Temps qui reste',
+      /** Nom accessible du compteur de légumes triés. */
+      progression: '{n} légumes triés',
+      /** Nom accessible de la démonstration. */
+      demo: 'Regarde, c’est comme ça !',
+      /** Sous le message de fin. */
+      continuer: 'Touche pour continuer',
+      /** Nom accessible du biberon. */
+      biberon: 'Biberon rempli à {n} %',
+    },
   },
 } as const;
 

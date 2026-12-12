@@ -28,7 +28,7 @@ describe('sauvegarde de la ferme', () => {
   it('relit une sauvegarde valide et compte une nouvelle visite', () => {
     const { ferme } = agir(
       creerFerme(T0),
-      { type: 'nourrir', cochonId: 'mimou', nourriture: 'foin' },
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: 'foin' },
       T0,
     );
     const s = stockageEnMemoire();
@@ -38,7 +38,7 @@ describe('sauvegarde de la ferme', () => {
     const ouverte = ouvrirFerme(s, T0 + 1000);
     expect(ouverte.visites).toBe(2);
     expect(salutation(ouverte)).toBe('retour');
-    expect(ouverte.cochons.find((c) => c.id === 'mimou')?.satiete).toBeGreaterThan(80);
+    expect(ouverte.cochons.find((c) => c.id === 'popcorn')?.satiete).toBeGreaterThan(80);
   });
 
   it('crée une ferme neuve si rien n’est sauvegardé', () => {
@@ -62,32 +62,80 @@ describe('sauvegarde de la ferme', () => {
     expect(ouvrirFerme(s, T0).visites).toBe(1);
   });
 
-  it('crée une ferme neuve si Mimou manque', () => {
+  it('crée une ferme neuve si Popcorn manque', () => {
     const f = creerFerme(T0);
-    const sansMimou = { ...f, cochons: f.cochons.filter((c) => c.id !== 'mimou') };
-    const s = avec(JSON.stringify(sansMimou));
+    const sansPopcorn = { ...f, cochons: f.cochons.filter((c) => c.id !== 'popcorn') };
+    const s = avec(JSON.stringify(sansPopcorn));
     expect(lireFerme(s)).toBeNull();
-    expect(ouvrirFerme(s, T0).cochons.map((c) => c.id)).toEqual(['mimou', 'poupi']);
+    expect(ouvrirFerme(s, T0).cochons.map((c) => c.id)).toEqual(['popcorn', 'chocolat']);
   });
 
-  it('crée une ferme neuve si Poupi manque', () => {
+  it('crée une ferme neuve si Chocolat manque', () => {
     const f = creerFerme(T0);
     const intrus = {
       ...f,
-      cochons: f.cochons.map((c) => (c.id === 'poupi' ? { ...c, id: 'intrus' } : c)),
+      cochons: f.cochons.map((c) => (c.id === 'chocolat' ? { ...c, id: 'intrus' } : c)),
     };
     expect(lireFerme(avec(JSON.stringify(intrus)))).toBeNull();
   });
 
-  it('accepte d’autres cochons d’Inde nés plus tard, tant que Mimou et Poupi sont là', () => {
+  it('accepte les bébés nés à la ferme, tant que Popcorn et Chocolat sont là', () => {
     const f = creerFerme(T0);
-    const bebe = { ...f.cochons[0]!, id: 'bebe-1', nom: 'Bébé' };
-    const agrandie = { ...f, cochons: [...f.cochons, bebe] };
+    const bebe = {
+      ...f.cochons[0]!,
+      id: 'bebe-1',
+      nom: 'Pistache',
+      type: 'couronne' as const,
+      neLe: T0,
+      parents: ['popcorn', 'chocolat'] as [string, string],
+    };
+    const agrandie = { ...f, cochons: [...f.cochons, bebe], prochainId: 2 };
     expect(lireFerme(avec(JSON.stringify(agrandie)))?.cochons.map((c) => c.id)).toEqual([
-      'mimou',
-      'poupi',
+      'popcorn',
+      'chocolat',
       'bebe-1',
     ]);
+  });
+
+  it('migre une ancienne ferme v1 (Mimou et Poupi) sous la même clé', () => {
+    const v1 = {
+      version: 1,
+      creeLe: T0,
+      majLe: T0,
+      proprete: 70,
+      champignons: 2,
+      champignonsMajLe: T0,
+      visites: 3,
+      cochons: [
+        { id: 'mimou', nom: 'Mimou', satiete: 42, hydratation: 50, bonheur: 60, dernierCalinLe: 0 },
+        { id: 'poupi', nom: 'Poupi', satiete: 80, hydratation: 81, bonheur: 82, dernierCalinLe: 0 },
+      ],
+    };
+    const s = avec(JSON.stringify(v1));
+    const lue = lireFerme(s);
+    expect(lue?.version).toBe(2);
+    expect(lue?.cochons.map((c) => c.id)).toEqual(['popcorn', 'chocolat']);
+    expect(lue?.cochons[0]?.satiete).toBe(42);
+    expect(lue?.carnet.types).toEqual({ popcorn: 1, chocolat: 1 });
+    // Réécrite en v2 à la première sauvegarde, sans copie de secours.
+    const ouverte = ouvrirFerme(s, T0 + 1000);
+    expect(ouverte.visites).toBe(4);
+    ecrireFerme(s, ouverte);
+    expect(JSON.parse(s.getItem(CLE_SAUVEGARDE)!).version).toBe(2);
+    expect(s.getItem(CLE_SECOURS)).toBeNull();
+  });
+
+  it('garde la naissance en cours au nid', () => {
+    const f = creerFerme(T0);
+    const lancee = agir(
+      f,
+      { type: 'reproduire', cochonId: 'popcorn', miniDefiReussi: true, graine: 7 },
+      T0,
+    ).ferme;
+    expect(lancee.nid).not.toBeNull();
+    const s = stockageEnMemoire();
+    ecrireFerme(s, lancee);
+    expect(lireFerme(s)?.nid).toEqual(lancee.nid);
   });
 
   it('refuse deux cochons d’Inde avec le même identifiant', () => {
@@ -144,7 +192,7 @@ describe('sauvegarde de la ferme', () => {
 });
 
 describe('deux onglets ouverts', () => {
-  const foin = { type: 'nourrir', cochonId: 'mimou', nourriture: 'foin' } as const;
+  const foin = { type: 'nourrir', cochonId: 'popcorn', nourriture: 'foin' } as const;
 
   it('n’écrase pas la ferme plus récente écrite par l’autre onglet, et la rend', () => {
     const s = stockageEnMemoire();

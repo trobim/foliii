@@ -46,6 +46,20 @@
   --couleur-reaction-fond: #fff5d6;
   --couleur-reaction-bord: #ecd08a;
   --couleur-stock-fond: #c2563f;
+  /* J2 : naissances et carnet */
+  --couleur-bebes-fond: #ffd6e2;
+  --couleur-bebes-bord: #f29bb5;
+  --couleur-male: #2768a5;
+  --couleur-femelle: #b8355f;
+  --couleur-voile: rgba(74, 59, 44, 0.38);
+  --couleur-principal: #4f7d1c;
+  --couleur-principal-bord: #365812;
+  --couleur-nouveau: #b8452f;
+  --couleur-cache: #f1e8da;
+  --couleur-or-haut: #fff4cf;
+  --couleur-or-bas: #f6d98a;
+  --couleur-or-bord: #e8b84a;
+  --couleur-erreur: #9a4a00;
   /* Santé (mêmes seuils et même idée que la barre au-dessus de la tête : jamais de rouge) */
   --couleur-sante-bien: #47861c;
   --couleur-sante-moyen: #9a7300;
@@ -641,6 +655,15 @@ body,
   box-shadow: 0 4px 0 var(--couleur-nettoyer-bord);
 }
 
+.bouton-nid {
+  width: var(--largeur-jetons);
+  min-height: 56px;
+  font-size: var(--texte-normal);
+  background: var(--couleur-bebes-fond);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 4px 0 var(--couleur-bebes-bord);
+}
+
 .bouton-nettoyer:active {
   box-shadow: var(--ombre-appuye) var(--couleur-nettoyer-bord);
 }
@@ -874,6 +897,19 @@ body,
   --bord: var(--couleur-nettoyer-bord);
 }
 
+/* Action « Bébés » du menu (deux cœurs). En attente : grisée, Piquou dit pourquoi au toucher. */
+.bebes {
+  --fond: var(--couleur-bebes-fond);
+  --bord: var(--couleur-bebes-bord);
+}
+.bebes.en-attente .rond-disque {
+  --fond: var(--couleur-neutre-contour);
+  --bord: var(--couleur-neutre-bord);
+}
+.bebes.en-attente .rond-emoji {
+  filter: grayscale(0.85) opacity(0.6);
+}
+
 /* ---------- Menu en cercle autour du cochon d'Inde ---------- */
 
 /*
@@ -906,7 +942,7 @@ body,
 
 .menu-carte {
   position: absolute;
-  width: 168px;
+  width: 208px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -943,6 +979,118 @@ body,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Nom, puis sexe et race (et « Bébé » ou « Au nid ») ; le crayon à droite sur ces deux lignes. */
+.carte-tete {
+  position: relative;
+  min-height: 48px;
+}
+
+/* Place pour l'étiquette « Bébé » / « Au nid douillet » au-dessus du nom. */
+.menu-carte.avec-etiquette {
+  padding-top: 12px;
+}
+
+.carte-tete.avec-crayon {
+  padding-right: 40px;
+}
+
+.carte-identite {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--texte-petit);
+  line-height: 20px;
+  color: var(--couleur-encre-douce);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.carte-race {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.carte-sexe {
+  font-weight: 900;
+}
+.sexe-male {
+  color: var(--couleur-male);
+}
+.sexe-femelle {
+  color: var(--couleur-femelle);
+}
+
+.carte-etat {
+  /* Petite étiquette collée en haut à gauche de la fiche : « Bébé » ou « Au nid douillet ». */
+  position: absolute;
+  top: -14px;
+  left: 6px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 22px;
+  color: var(--couleur-encre);
+  background: var(--couleur-bebes-fond);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.16);
+  transform: rotate(-4deg);
+}
+
+/* Crayon « Donner un nom » : petit disque jouet, zone d'appui de 48 px. */
+.carte-crayon {
+  position: absolute;
+  top: 0;
+  right: -10px;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+
+.carte-crayon-disque {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-bouton-bord),
+    var(--ombre-douce);
+}
+
+.carte-crayon-disque .illustration {
+  width: 24px;
+  height: 24px;
+}
+
+.carte-crayon:active {
+  transform: translateY(2px);
+}
+
+/* « Pérou » (cabane pleine, nés à la ferme) : pilule discrète en bas de la fiche. */
+.carte-perou {
+  margin-top: 4px;
+  min-height: var(--toucher-min);
+  font-size: var(--texte-petit);
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-eau-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-eau-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.carte-perou-emoji {
+  width: 28px;
+  height: 28px;
 }
 
 .menu-carte .jauge-barre {
@@ -1152,6 +1300,526 @@ body,
   clip-path: inset(50%);
   white-space: nowrap;
   animation: none;
+}
+
+/* ---------- Dialogues (nom, Pérou) ---------- */
+
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
+  background: var(--couleur-voile);
+  pointer-events: auto;
+  animation: apparait-voile var(--duree-douce) ease-out;
+}
+
+.dialogue {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--espace-3);
+  width: min(100%, 380px);
+  padding: var(--espace-4) 20px 20px;
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-3);
+  box-shadow: var(--ombre-carte);
+  animation: apparait var(--duree-ressort) var(--ressort);
+}
+
+.dialogue:focus {
+  outline: none;
+}
+
+.dialogue-titre {
+  margin: 0;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  text-align: center;
+}
+
+.dialogue-texte {
+  margin: 0;
+  font-size: var(--texte-normal);
+  line-height: 1.35;
+  text-align: center;
+}
+
+.dialogue-illustration {
+  width: 64px;
+  height: 64px;
+  align-self: center;
+}
+
+.dialogue-boutons {
+  display: flex;
+  gap: var(--espace-3);
+}
+
+/* Pérou : « {nom} reste ici » en grand d'abord, le départ en dessous. */
+.dialogue-perou .dialogue-boutons {
+  flex-direction: column;
+}
+
+.dialogue-bouton {
+  flex: 1;
+  min-height: var(--toucher-principal);
+  padding: var(--espace-2) var(--espace-3);
+  font-size: var(--texte-normal);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+.dialogue-bouton.principal {
+  color: var(--couleur-blanc);
+  background: linear-gradient(180deg, #6a9a2c, var(--couleur-principal));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-principal-bord),
+    var(--ombre-douce);
+}
+
+.dialogue-bouton.secondaire {
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-bouton-bord),
+    var(--ombre-douce);
+}
+
+.nom-formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.nom-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.nom-champ {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--texte-grand);
+  font-weight: 800;
+  color: var(--couleur-encre);
+  background: var(--couleur-blanc);
+  border: 3px solid var(--couleur-rond-bord);
+  border-radius: var(--rayon-2);
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+}
+
+.nom-champ:focus-visible,
+.nom-champ:focus {
+  outline: 4px solid var(--couleur-focus);
+  outline-offset: 1px;
+}
+
+.nom-de {
+  width: 56px;
+  height: 56px;
+}
+
+.nom-de .illustration {
+  width: 34px;
+  height: 34px;
+}
+
+.nom-aide {
+  margin: 0 0 var(--espace-2);
+  min-height: 24px;
+  font-size: var(--texte-petit);
+  color: var(--couleur-encre-douce);
+  text-align: center;
+}
+
+.nom-aide.erreur {
+  color: var(--couleur-erreur);
+}
+
+/* ---------- Carnet (écran plein, carte crème) ---------- */
+
+.voile-carnet {
+  z-index: 40;
+}
+
+.carnet {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 980px);
+  height: 100%;
+  overflow: hidden;
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-3);
+  box-shadow: var(--ombre-carte);
+  animation: apparait-voile var(--duree-douce) ease-out;
+}
+
+.carnet:focus {
+  outline: none;
+}
+
+.carnet-tete {
+  display: grid;
+  grid-template-columns: var(--taille-coin) minmax(0, 1fr) var(--taille-coin);
+  grid-template-areas:
+    'fermer titre .'
+    'completion completion completion';
+  align-items: center;
+  gap: var(--espace-2) var(--espace-3);
+  padding: var(--espace-3) var(--espace-3) var(--espace-2);
+}
+
+.carnet-fermer {
+  grid-area: fermer;
+  width: var(--taille-coin);
+  height: var(--taille-coin);
+}
+
+.carnet-titre {
+  grid-area: titre;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.carnet-titre-icone {
+  width: 40px;
+  height: 40px;
+}
+
+.carnet-completion {
+  grid-area: completion;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.carnet-completion-texte {
+  flex: none;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.carnet-completion .jauge-barre {
+  flex: 1;
+  height: 18px;
+}
+
+.jauge-carnet {
+  background: var(--couleur-sante-bien);
+}
+
+.carnet-onglets {
+  display: flex;
+  gap: var(--espace-2);
+  padding: 0 var(--espace-3) var(--espace-2);
+}
+
+.carnet-onglet {
+  flex: 1;
+  min-height: var(--toucher-min);
+  font-size: var(--texte-normal);
+  background: var(--couleur-cache);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+.carnet-onglet[aria-selected='true'] {
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-choisi-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.carnet-panneau {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--espace-2) var(--espace-3) var(--espace-4);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.carnet-grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+  margin: 0;
+  padding: var(--espace-2) 0 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .carnet-grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .carnet-grille {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Une page : vignette, nom, compte ; le cadre a la couleur de la rareté. */
+.page {
+  width: 100%;
+  min-height: 148px;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--espace-2) var(--espace-2) var(--espace-3);
+  background: var(--couleur-blanc);
+  border: 4px solid var(--rarete);
+  border-radius: var(--rayon-2);
+  box-shadow:
+    inset 0 -4px 0 rgba(74, 59, 44, 0.08),
+    0 3px 8px rgba(74, 59, 44, 0.14);
+}
+
+.page.cachee {
+  background: var(--couleur-cache);
+  border-style: dashed;
+}
+
+.page.doree,
+.carnet-detail.doree .detail-portrait {
+  background: linear-gradient(180deg, var(--couleur-or-haut), var(--couleur-or-bas));
+  border-color: var(--couleur-or-bord);
+}
+
+.vignette {
+  display: block;
+  width: 84px;
+  height: 68px;
+}
+
+.page-nom {
+  max-width: 100%;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.page-compte {
+  font-size: var(--texte-petit);
+  color: var(--couleur-encre-douce);
+}
+
+.page-nouveau {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  padding: 2px 8px;
+  font-size: 0.875rem;
+  font-weight: 900;
+  color: var(--couleur-blanc);
+  background: var(--couleur-nouveau);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: var(--ombre-douce);
+  transform: rotate(6deg);
+  animation: nouveau 1.4s var(--ressort) both;
+}
+
+@keyframes nouveau {
+  0% {
+    opacity: 0;
+    transform: rotate(6deg) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: rotate(6deg) scale(1.15);
+  }
+  45%,
+  100% {
+    transform: rotate(6deg) scale(1);
+  }
+}
+
+/* Détail d'une page. */
+.carnet-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+  max-width: 560px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.carnet-retour {
+  align-self: flex-start;
+  padding: var(--espace-1) var(--espace-4) var(--espace-1) var(--espace-2);
+  font-size: var(--texte-normal);
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-bouton-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.detail-portrait {
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 140px;
+  background: var(--couleur-blanc);
+  border: 5px solid var(--rarete);
+  border-radius: var(--rayon-3);
+  box-shadow: var(--ombre-douce);
+}
+
+.detail-portrait .vignette {
+  width: 136px;
+  height: 110px;
+}
+
+.detail-nom {
+  margin: var(--espace-1) 0 0;
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.detail-rarete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 2px 12px;
+  font-size: var(--texte-petit);
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+.pastille-rarete {
+  width: 14px;
+  height: 14px;
+  background: var(--rarete);
+  border: 2px solid var(--couleur-encre-douce);
+  border-radius: 50%;
+}
+
+.detail-texte {
+  margin: 0;
+  font-size: var(--texte-normal);
+  line-height: 1.4;
+}
+
+.detail-fiche {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-2);
+  width: 100%;
+  margin: var(--espace-2) 0 0;
+}
+
+.detail-fiche > div {
+  padding: var(--espace-2);
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+}
+
+.detail-fiche dt {
+  font-size: var(--texte-petit);
+  color: var(--couleur-encre-douce);
+}
+
+.detail-fiche dd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.detail-emoji {
+  width: 28px;
+  height: 28px;
+}
+
+.detail-compte {
+  margin: 0;
+  font-size: var(--texte-normal);
+}
+
+/* Recettes : A + B = C, en petites vignettes. */
+.carnet-recettes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: var(--espace-2) 0 0;
+  list-style: none;
+}
+
+.recette {
+  padding: var(--espace-2);
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow: 0 3px 8px rgba(74, 59, 44, 0.12);
+}
+
+.recette.cachee {
+  background: var(--couleur-cache);
+}
+
+.recette-parents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.recette-type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recette-type .vignette {
+  width: 60px;
+  height: 48px;
+}
+
+.recette-signe {
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  color: var(--couleur-encre-douce);
+}
+
+@keyframes apparait-voile {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- Sortie douce : copie inerte d'un panneau qui vient de se fermer ---------- */

@@ -1,14 +1,17 @@
-import { creerFerme, nouvelleVisite, type Ferme } from '@foliii/game-core';
+import { creerFerme, migrerFerme, nouvelleVisite, type Ferme } from '@foliii/game-core';
 import { FermeSchema } from '@foliii/protocol';
 
-/** Clé de la sauvegarde locale (contrat d'écran J1). */
+/**
+ * Clé de la sauvegarde locale (contrat d'écran J1). Gardée en J2 : la ferme v1 qui s'y trouve est
+ * migrée en v2 à la lecture (`migrerFerme`), puis réécrite en v2 à la première sauvegarde.
+ */
 export const CLE_SAUVEGARDE = 'foliii.ferme.v1';
 
 /** Copie d'une sauvegarde illisible, gardée avant de la remplacer par une ferme neuve. */
 export const CLE_SECOURS = `${CLE_SAUVEGARDE}.secours`;
 
-/** Les héros toujours présents. D'autres cochons d'Inde pourront naître plus tard. */
-const COCHONS_OBLIGATOIRES = ['mimou', 'poupi'];
+/** Le duo de départ, toujours présent (les bébés vont et viennent). */
+const COCHONS_OBLIGATOIRES = ['popcorn', 'chocolat'];
 
 /** Ce dont la sauvegarde a besoin : `localStorage` ou un faux stockage pour les tests. */
 export interface Stockage {
@@ -37,16 +40,19 @@ export function stockageNavigateur(): Stockage {
   return stockageEnMemoire();
 }
 
-/** Décode une sauvegarde ; `null` si illisible, hors schéma ou sans Mimou et Poupi. */
+/**
+ * Décode une sauvegarde (v1 ou v2) en ferme v2 ; `null` si illisible, abîmée, hors schéma ou
+ * sans Popcorn et Chocolat.
+ */
 export function decoderFerme(brut: string | null): Ferme | null {
   if (brut === null) return null;
   try {
-    const lu = FermeSchema.safeParse(JSON.parse(brut));
-    if (!lu.success) return null;
-    const ids = new Set(lu.data.cochons.map((c) => c.id));
-    if (ids.size !== lu.data.cochons.length) return null;
+    const ferme = migrerFerme(JSON.parse(brut));
+    if (!ferme || !FermeSchema.safeParse(ferme).success) return null;
+    const ids = new Set(ferme.cochons.map((c) => c.id));
+    if (ids.size !== ferme.cochons.length) return null;
     if (!COCHONS_OBLIGATOIRES.every((id) => ids.has(id))) return null;
-    return lu.data;
+    return ferme;
   } catch {
     return null;
   }

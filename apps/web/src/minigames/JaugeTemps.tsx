@@ -1,4 +1,4 @@
-import { A_AJOUTER_AU_CONTENU as AJ } from './textes';
+import { TME as AJ } from './textes';
 
 /** Pilule du temps qui reste : elle se vide doucement, jamais de rouge ni de compte à rebours. */
 export function JaugeTemps({ temps, duree }: { temps: number; duree: number }) {

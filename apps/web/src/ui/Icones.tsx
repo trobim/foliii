@@ -119,3 +119,19 @@ export function IconePiquou({ classe }: Props) {
     </svg>
   );
 }
+
+/** Flèche de retour (écrans plein écran : carnet). */
+export function IconeRetour({ classe }: Props) {
+  return (
+    <svg {...base(classe)}>
+      <path
+        d="M14.5 5.5L8 12l6.5 6.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

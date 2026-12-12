@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { refAvecSortie } from './sortieDouce';
 import { IconeReglages } from './Icones';
-import { A_AJOUTER_AU_CONTENU as AJ } from './textes';
+import { TI } from './textes';
 
 const ID_PANNEAU = 'panneau-reglages';
 
@@ -39,7 +39,7 @@ export function Reglages({
       <button
         type="button"
         className="bouton rond bouton-reglages"
-        aria-label={AJ.reglages}
+        aria-label={TI.reglages}
         aria-expanded={ouvert}
         aria-controls={ouvert ? ID_PANNEAU : undefined}
         onClick={onBasculer}
@@ -52,7 +52,7 @@ export function Reglages({
           id={ID_PANNEAU}
           className="panneau-reglages"
           role="region"
-          aria-label={AJ.reglages}
+          aria-label={TI.reglages}
         >
           <button
             type="button"
@@ -61,7 +61,7 @@ export function Reglages({
             disabled={imposeParSysteme}
             onClick={() => onMouvementReduit(!mouvementReduit)}
           >
-            <span className="interrupteur-texte">{AJ.mouvementsReduits}</span>
+            <span className="interrupteur-texte">{TI.mouvementsReduits}</span>
             <span className="interrupteur-piste" aria-hidden="true">
               <span className="interrupteur-bouton" />
             </span>

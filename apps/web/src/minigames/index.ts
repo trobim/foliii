@@ -8,4 +8,4 @@
  */
 export { MiniDefi, DUREE_MESSAGE_FIN, type PropsMiniDefi } from './MiniDefi';
 export { choisirMiniDefi, type MiniDefiId } from './logique';
-export { A_AJOUTER_AU_CONTENU } from './textes';
+export { TME } from './textes';

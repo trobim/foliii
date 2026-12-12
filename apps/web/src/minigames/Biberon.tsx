@@ -3,7 +3,7 @@ import { MINI_DEFIS } from '@foliii/content';
 import { Illustration } from '../ui/Illustrations';
 import { DessinBiberon } from './Dessins';
 import { JaugeTemps } from './JaugeTemps';
-import { A_AJOUTER_AU_CONTENU as AJ, remplir } from './textes';
+import { TME as AJ, remplir } from './textes';
 import {
   appuyerBiberon,
   avancerBiberon,
