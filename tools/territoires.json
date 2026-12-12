@@ -6,7 +6,9 @@
     "apps/web/src/ui/",
     "apps/web/src/App.tsx",
     "apps/web/src/style.css",
-    "apps/web/index.html"
+    "apps/web/index.html",
+    "apps/web/public/sons/",
+    "tools/sons/"
   ],
   "mini-jeux": ["apps/web/src/minigames/"],
   "devops": [
