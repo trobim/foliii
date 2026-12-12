@@ -6,8 +6,12 @@
  * Ancrage (Fabio, 12 décembre 2026) : la ferme grandit d'un anneau de cases à chaque niveau
  * (8 × 8, 10 × 10, 12 × 12, 14 × 14, centrée sur l'origine) et la cabane reste collée au coin
  * du fond à gauche (x et z = -T/2) : elle suit ce coin, ce qui lui donne la place de grandir.
- * Emprises : niveau 1 comme au début (≈ 2,3 × 2 cases), niveaux 2 et 3 sur 3 × 3 cases (même
- * échelle de planche), manoir sur 4 × 4 cases. La porte reste devant à gauche.
+ * Emprises (Fabio, 12 décembre 2026 : « la cabane devrait aussi être plus grosse à chaque
+ * étape ») : niveau 1 comme au début (≈ 2,3 × 2 cases), puis ≈ 3,4 × 3, 4 × 4 et 6 × 6 cases,
+ * toujours à l'échelle uniforme du modèle. La caméra recule avec l'île (`reculPourTaille`, qui
+ * ne peut pas reculer moins : sur téléphone, l'île touche déjà les deux bords) ; ces emprises
+ * font gagner à la cabane ≈ 21 % de hauteur à l'écran à chaque niveau, recul compris (79, 96,
+ * 116 puis 141 px sur un téléphone de 390 × 844). La porte reste devant à gauche.
  */
 import { FERME_GRILLE } from '@foliii/content';
 
@@ -48,10 +52,8 @@ export interface NiveauCabaneScene {
   hauteur: number;
 }
 
-/** Largeur du plancher des niveaux 2 et 3 (3 cases, clôture comprise : même échelle de planche). */
-export const PLANCHER = 2.9;
-/** Largeur du plancher du manoir (4 cases). */
-export const PLANCHER_MANOIR = 3.9;
+/** Largeur (x) du plancher des grandes cabanes, niveaux 2 à 4 (indice 0 : la petite, mise à l'échelle en hauteur). */
+export const LARGEURS_PLANCHER = [0, 3.4, 4, 6.05] as const;
 /**
  * Distance entre le bord de la ferme (fond et gauche) et le plancher des grandes cabanes : le
  * plancher frôle les poteaux de la clôture (demi-largeur 0,075) sans les traverser.
@@ -95,9 +97,9 @@ const REGLAGES: ReadonlyArray<{
   rotation: number;
 }> = [
   { modele: 'cabane', taille: 2.05, axe: 'y', rotation: Math.PI / 2 },
-  { modele: 'cabane2', taille: PLANCHER, axe: 'x', rotation: 0 },
-  { modele: 'cabane3', taille: PLANCHER, axe: 'x', rotation: 0 },
-  { modele: 'cabane4', taille: PLANCHER_MANOIR, axe: 'x', rotation: 0 },
+  { modele: 'cabane2', taille: LARGEURS_PLANCHER[1], axe: 'x', rotation: 0 },
+  { modele: 'cabane3', taille: LARGEURS_PLANCHER[2], axe: 'x', rotation: 0 },
+  { modele: 'cabane4', taille: LARGEURS_PLANCHER[3], axe: 'x', rotation: 0 },
 ];
 
 /** Centre de la petite cabane (niveau 1), depuis le coin du fond à gauche de la ferme. */

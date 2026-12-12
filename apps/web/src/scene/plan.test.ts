@@ -116,14 +116,18 @@ describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
     }
   });
 
-  it('l’enclos grandit avec la ferme (jamais plus petit)', () => {
+  it('l’enclos grandit avec la ferme (jamais plus petit ni moins profond)', () => {
     for (let k = 1; k < TAILLES.length; k++) {
       const a = planDe(TAILLES[k - 1]!).enclos;
       const b = planDe(TAILLES[k]!).enclos;
       expect(b.xMin).toBeLessThanOrEqual(a.xMin);
-      expect(b.zMin).toBeLessThanOrEqual(a.zMin + 1e-9);
       expect(b.xMax).toBeGreaterThan(a.xMax);
       expect(b.zMax).toBeGreaterThan(a.zMax);
+      // La cabane grandit elle aussi (elle avance vers le devant) : l'enclos reste au moins aussi
+      // profond, et sa surface augmente.
+      expect(b.zMax - b.zMin).toBeGreaterThanOrEqual(a.zMax - a.zMin);
+      const surface = (e: typeof a) => (e.xMax - e.xMin) * (e.zMax - e.zMin);
+      expect(surface(b)).toBeGreaterThan(surface(a));
     }
   });
 

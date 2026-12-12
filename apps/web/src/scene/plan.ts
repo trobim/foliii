@@ -79,6 +79,11 @@ export interface PlanFerme {
   /** Tuiles du chemin intérieur (colonne i et rangée j, de 0 à T - 1 ; x = i - T/2 + 0,5). */
   chemin: ReadonlyArray<Point>;
   cactus: { x: number; z: number };
+  /**
+   * De combien le long de la clôture de gauche (cactus, mangeoire, abreuvoir et leurs voisins)
+   * avance vers le devant, pour laisser la place à une grande cabane (0 tant qu'elle tient).
+   */
+  avanceGauche: number;
   foin: { x: number; z: number };
   gamelle: { x: number; z: number };
   biberon: { x: number; z: number };
@@ -112,6 +117,9 @@ const BOITE_DEPART = { x: 3.4, z: 1.25, rayon: 0.42, angle: Math.PI / 4 } as con
 const ECART_NID = 0.26;
 /** Marge entre le devant de la cabane et la zone de promenade (avant MARGE_ENCLOS). */
 const DEVANT_CABANE = 0.6;
+/** Ferme de départ : centre du nid (x) et devant de la cabane, zone d'appui comprise (z). */
+const NID_DEPART_X = -0.15;
+const DEVANT_DEPART = -1.75;
 
 /** Petites fleurs de la ferme de départ ; elles suivent le bord le plus proche. */
 const FLEURS_DEPART: ReadonlyArray<Point> = [
@@ -152,12 +160,18 @@ function construirePlan(taille: number): PlanFerme {
   for (let j = debut; j < t; j++) chemin.push([1, j]);
   for (let i = 2; i <= demi; i++) chemin.push([i, t - 1]);
 
-  const foin = { x: 2.75 + d, z: -demi + 1.25 };
-  const gamelle = { x: 1.55, z: -demi + 1.65 };
-  const biberon = { x: 0.35, z: -demi + 0.28 };
-  const cactus = { x: -demi + 0.85, z: 0.75 };
-  const boite = { ...BOITE_DEPART, x: BOITE_DEPART.x + d, z: BOITE_DEPART.z + d };
+  // Coin repas le long du fond : il garde sa place, sauf si la cabane (et donc le nid) a poussé
+  // jusque-là ; il glisse alors vers la droite pour rester à la même distance du nid.
+  const pousseFond = Math.max(0, nid.x - NID_DEPART_X);
+  const gamelle = { x: 1.55 + pousseFond, z: -demi + 1.65 };
+  const biberon = { x: 0.35 + pousseFond, z: -demi + 0.28 };
+  const foin = { x: Math.max(2.75 + d, gamelle.x + 1.2), z: -demi + 1.25 };
   const rect = rectCabane(cabane);
+  // Le long de la clôture de gauche : le cactus (et autour de lui la mangeoire et l'abreuvoir,
+  // marchePlan.ts) avance vers le devant d'autant que le devant de la cabane.
+  const avanceGauche = Math.max(0, rect[3] - DEVANT_DEPART);
+  const cactus = { x: -demi + 0.85, z: 0.75 + avanceGauche };
+  const boite = { ...BOITE_DEPART, x: BOITE_DEPART.x + d, z: BOITE_DEPART.z + d };
   const surChemin = (x: number, z: number) =>
     chemin.some(
       ([i, j]) => Math.abs(x - (i - demi + 0.5)) < 0.7 && Math.abs(z - (j - demi + 0.5)) < 0.7,
@@ -165,7 +179,12 @@ function construirePlan(taille: number): PlanFerme {
 
   // Les fleurs ne se posent ni sur la cabane, ni sur le nid, ni sur le coin repas, ni sur le chemin.
   const fleurs = FLEURS_DEPART.map(
-    ([x, z]) => [versLeBord(x, d), versLeBord(z, d)] as const,
+    ([x, z]) =>
+      [
+        versLeBord(x, d),
+        // Le long de la clôture de gauche, devant la cabane : elle avance avec le cactus.
+        x <= -2.5 && Math.abs(z) < 2.5 ? z + avanceGauche : versLeBord(z, d),
+      ] as const,
   ).filter(
     ([x, z]) =>
       !(x > rect[0] - 0.3 && x < rect[1] + 0.3 && z > rect[2] - 0.3 && z < rect[3] + 0.3) &&
@@ -186,6 +205,7 @@ function construirePlan(taille: number): PlanFerme {
     rectCabane: rect,
     chemin,
     cactus,
+    avanceGauche,
     foin,
     gamelle,
     biberon,

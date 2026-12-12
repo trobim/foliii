@@ -163,7 +163,8 @@ function construireAmbiance(taille: number): PlanAmbiance {
   ];
   const champignons = COINS_CHAMPIGNONS.flatMap(([x0, z0], k) => {
     const cx = versLeBord(x0, d);
-    const cz = versLeBord(z0, d);
+    // Le long de la clôture de gauche, devant la cabane : ils avancent avec le cactus.
+    const cz = x0 <= -2.5 && Math.abs(z0) < 2.5 ? z0 + f.avanceGauche : versLeBord(z0, d);
     return voisins
       .slice(0, k % 2 === 0 ? 3 : 2)
       .map(([dx, dz, t], n) => ({

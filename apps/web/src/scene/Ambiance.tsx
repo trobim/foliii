@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   AdditiveBlending,
@@ -212,6 +212,14 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
 
   const matCailloux = useMemo(() => new MeshStandardMaterial({ roughness: 0.9 }), []);
   const matChapeaux = useMemo(() => new MeshStandardMaterial({ roughness: 0.75 }), []);
+  // Matières propres à ce composant (remonté à chaque taille de ferme) : libérées au démontage.
+  useEffect(
+    () => () => {
+      matCailloux.dispose();
+      matChapeaux.dispose();
+    },
+    [matCailloux, matChapeaux],
+  );
 
   return (
     <group raycast={() => null}>

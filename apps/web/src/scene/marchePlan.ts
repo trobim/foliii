@@ -166,8 +166,9 @@ function construireMarche(f: PlanFerme): PlanMarche {
     porteDepart,
     paves,
     placesVillageois: PLACES_VILLAGEOIS_DEPART.map(([x, z]) => [x, z + d] as const),
-    mangeoire: { x: -demi + 0.68, z: -0.42, dx: 0.36, dz: 0.5 },
-    abreuvoir: { x: -demi + 0.68, z: 1.63, dx: 0.3, dz: 0.26 },
+    // Autour du cactus (qui avance avec le devant de la cabane quand elle grandit).
+    mangeoire: { x: -demi + 0.68, z: f.cactus.z - 1.17, dx: 0.36, dz: 0.5 },
+    abreuvoir: { x: -demi + 0.68, z: f.cactus.z + 0.88, dx: 0.3, dz: 0.26 },
     obstacles: [
       [f.cactus.x, f.cactus.z, 0.6],
       [f.nid.x, f.nid.z, f.nid.rayon],

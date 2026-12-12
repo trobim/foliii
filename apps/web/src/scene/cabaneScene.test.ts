@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MODELES_CABANE,
   NIVEAUX_CABANE,
-  PLANCHER,
-  PLANCHER_MANOIR,
+  LARGEURS_PLANCHER,
   cabaneDeNiveau,
   empriseCabane,
   niveauDeTaille,
@@ -26,31 +25,43 @@ describe('la cabane qui grandit', () => {
     expect(cabaneDeNiveau(9).modele).toBe('cabane4');
   });
 
-  it('grandit vraiment : chaque niveau plus large et plus profond, l’étage et le manoir plus hauts', () => {
+  it('grandit vraiment : chaque niveau plus large, plus profond et plus haut que le précédent', () => {
     for (let n = 1; n < NIVEAUX_CABANE.length; n++) {
-      expect(NIVEAUX_CABANE[n]!.largeur).toBeGreaterThanOrEqual(NIVEAUX_CABANE[n - 1]!.largeur);
-      expect(NIVEAUX_CABANE[n]!.profondeur).toBeGreaterThan(NIVEAUX_CABANE[n - 1]!.profondeur);
+      const [a, b] = [NIVEAUX_CABANE[n - 1]!, NIVEAUX_CABANE[n]!];
+      expect(b.largeur).toBeGreaterThan(a.largeur);
+      expect(b.profondeur).toBeGreaterThan(a.profondeur);
+      expect(b.hauteur).toBeGreaterThan(a.hauteur);
     }
-    expect(cabaneDeNiveau(3).hauteur).toBeGreaterThan(cabaneDeNiveau(1).hauteur);
-    expect(cabaneDeNiveau(4).hauteur).toBeGreaterThan(cabaneDeNiveau(3).hauteur);
     // Le manoir couvre bien plus de sol que la petite cabane.
     const surface = (n: number) => cabaneDeNiveau(n).largeur * cabaneDeNiveau(n).profondeur;
-    expect(surface(4)).toBeGreaterThan(2.5 * surface(1));
+    expect(surface(4)).toBeGreaterThan(6 * surface(1));
   });
 
-  it('emprises : niveaux 2 et 3 sur 3 × 3 cases (même échelle de planche), manoir sur 4 × 4', () => {
-    for (const n of [2, 3]) {
+  it('grossit à l’écran malgré le recul de la caméra : nettement plus grosse à chaque niveau', async () => {
+    // Taille apparente ≈ (hauteur vue + emprise vue de haut) / recul de la caméra. Mesure fine
+    // (sommets projetés, téléphone 390 × 844) : +21 %, +20 %, +21 %.
+    const { reculPourTaille } = await import('./Prairie');
+    const apparente = (n: number) => {
       const c = cabaneDeNiveau(n);
-      expect(c.largeur).toBeCloseTo(PLANCHER);
-      expect(c.largeur).toBeGreaterThan(2.8);
-      expect(c.largeur).toBeLessThanOrEqual(3);
-      expect(c.profondeur).toBeLessThanOrEqual(3);
-    }
-    const m = cabaneDeNiveau(4);
-    expect(m.largeur).toBeCloseTo(PLANCHER_MANOIR);
-    expect(m.largeur).toBeGreaterThan(3.8);
-    expect(m.largeur).toBeLessThanOrEqual(4);
-    expect(m.profondeur).toBeLessThanOrEqual(4);
+      const vue = 0.77 * c.hauteur + (0.64 * (c.largeur + c.profondeur)) / Math.SQRT2;
+      return vue / reculPourTaille(tailleDeNiveau(n));
+    };
+    for (let n = 2; n <= 4; n++) expect(apparente(n) / apparente(n - 1)).toBeGreaterThan(1.12);
+  });
+
+  it('emprises : ≈ 2 × 2, 3,5 × 3, 4 × 4 et 6 × 6 cases (même échelle dans les deux sens)', () => {
+    const cases = [
+      [2, 2.4],
+      [3, 3.6],
+      [3.8, 4.05],
+      [5.7, 6.1],
+    ] as const;
+    cases.forEach(([min, max], i) => {
+      const c = cabaneDeNiveau(i + 1);
+      expect(Math.max(c.largeur, c.profondeur)).toBeGreaterThan(min);
+      expect(Math.max(c.largeur, c.profondeur)).toBeLessThanOrEqual(max);
+      if (i > 0) expect(c.largeur).toBeCloseTo(LARGEURS_PLANCHER[i]!);
+    });
   });
 
   it('taille de la ferme et niveau vont ensemble : 8, 10, 12, 14', () => {
