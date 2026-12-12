@@ -1,14 +1,43 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { TEXTES } from '@foliii/content';
 import type { Joueur } from '@foliii/protocol';
 import { refAvecSortie } from './sortieDouce';
 import { IconeNuage, IconeReglages } from './Icones';
 import type { EtatSynchro } from './synchro';
+import { LISTE_MUSIQUES, MUSIQUES, type Musique } from './sons';
 import { remplir, TI } from './textes';
 
 const TC = TEXTES.compte;
 
 const ID_PANNEAU = 'panneau-reglages';
+const ID_SONS = 'reglages-sons';
+
+/** Un curseur de volume (0 à 100 %, par pas de 10), enregistré entre 0 et 1. */
+function Curseur({
+  texte,
+  valeur,
+  onChange,
+}: {
+  texte: string;
+  valeur: number;
+  onChange: (v: number) => void;
+}) {
+  const pourcent = Math.round(valeur * 100);
+  return (
+    <label className="curseur-volume">
+      <span className="curseur-texte">{texte}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={10}
+        value={pourcent}
+        aria-valuetext={`${pourcent} %`}
+        onChange={(e) => onChange(Number(e.currentTarget.value) / 100)}
+      />
+    </label>
+  );
+}
 
 interface Props {
   ouvert: boolean;
@@ -18,12 +47,15 @@ interface Props {
   /** Le système impose déjà les mouvements réduits : l'interrupteur est verrouillé. */
   imposeParSysteme: boolean;
   onMouvementReduit: (oui: boolean) => void;
-  /** J2+ : sons du jeu activés. */
-  sons: boolean;
-  onSons: (oui: boolean) => void;
-  /** Musique de fond activée (bouton montré seulement s'il y a une musique). */
-  musique: boolean;
-  onMusique?: ((oui: boolean) => void) | undefined;
+  /** Volume des effets (0 à 1, 0 = coupés). */
+  effets: number;
+  onEffets: (v: number) => void;
+  /** Volume de la musique (0 à 1). */
+  volumeMusique: number;
+  onVolumeMusique: (v: number) => void;
+  /** Musique de fond choisie (null : aucune). Choix montré seulement s'il y a des musiques. */
+  musique: Musique | null;
+  onMusique?: ((m: Musique | null) => void) | undefined;
   /** Le focus clavier quitte les réglages : le panneau se replie (il ne cache rien derrière lui). */
   onFermer: () => void;
   /** J4 : le joueur connecté (null : pas de compte, seul « Compte » est proposé). */
@@ -62,8 +94,10 @@ export function Reglages({
   mouvementReduit,
   imposeParSysteme,
   onMouvementReduit,
-  sons,
-  onSons,
+  effets,
+  onEffets,
+  volumeMusique,
+  onVolumeMusique,
   musique,
   onMusique,
   onFermer,
@@ -75,6 +109,7 @@ export function Reglages({
   onAdmin,
 }: Props) {
   const refPanneau = useMemo(() => refAvecSortie(), []);
+  const [sonsOuverts, setSonsOuverts] = useState(false);
   return (
     <div
       className="reglages"
@@ -116,27 +151,38 @@ export function Reglages({
           </button>
           <button
             type="button"
-            className="bouton interrupteur"
-            aria-pressed={sons}
-            onClick={() => onSons(!sons)}
+            className="bouton interrupteur reglages-sons-bouton"
+            aria-expanded={sonsOuverts}
+            aria-controls={sonsOuverts ? ID_SONS : undefined}
+            onClick={() => setSonsOuverts(!sonsOuverts)}
           >
             <span className="interrupteur-texte">{TI.sons}</span>
-            <span className="interrupteur-piste" aria-hidden="true">
-              <span className="interrupteur-bouton" />
+            <span className="reglages-sons-fleche" aria-hidden="true">
+              {sonsOuverts ? '▾' : '▸'}
             </span>
           </button>
-          {onMusique && (
-            <button
-              type="button"
-              className="bouton interrupteur"
-              aria-pressed={musique}
-              onClick={() => onMusique(!musique)}
-            >
-              <span className="interrupteur-texte">{TI.musique}</span>
-              <span className="interrupteur-piste" aria-hidden="true">
-                <span className="interrupteur-bouton" />
-              </span>
-            </button>
+          {sonsOuverts && (
+            <section id={ID_SONS} className="reglages-sons" aria-label={TI.sons}>
+              <Curseur texte={TI.effets} valeur={effets} onChange={onEffets} />
+              {onMusique && LISTE_MUSIQUES.length > 0 && (
+                <>
+                  <Curseur texte={TI.musique} valeur={volumeMusique} onChange={onVolumeMusique} />
+                  <div className="choix-musique" role="group" aria-label={TI.musique}>
+                    {[null, ...LISTE_MUSIQUES].map((m) => (
+                      <button
+                        key={m ?? 'aucune'}
+                        type="button"
+                        className="bouton choix-musique-bouton"
+                        aria-pressed={musique === m}
+                        onClick={() => onMusique(m)}
+                      >
+                        {m === null ? TI.aucuneMusique : MUSIQUES[m].nom}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
           )}
           {joueur === null && onCompte && (
             <button type="button" className="bouton reglage-compte" onClick={onCompte}>

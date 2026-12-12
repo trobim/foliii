@@ -2988,6 +2988,59 @@ body,
   justify-content: space-between;
 }
 
+/* Section « Sons » : volumes des effets et de la musique, choix du morceau. */
+.reglages-sons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  max-width: 20rem;
+  padding: var(--espace-2) var(--espace-3) var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-2);
+}
+
+.reglages-sons-fleche {
+  font-size: var(--texte-normal);
+}
+
+.curseur-volume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  min-height: 44px;
+  font-size: var(--texte-normal);
+}
+
+.curseur-volume input {
+  flex: 1;
+  max-width: 10rem;
+  min-height: 44px;
+  accent-color: var(--couleur-vert-fonce);
+}
+
+/* Choix du morceau : « Aucune » ou un morceau, une seule pastille cochée (contour + fond). */
+.choix-musique {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.choix-musique-bouton {
+  min-height: 44px;
+  padding: var(--espace-1) var(--espace-3);
+  font-size: var(--texte-petit);
+  background: var(--couleur-blanc);
+  border: 3px solid transparent;
+  border-radius: var(--rayon-rond);
+}
+
+.choix-musique-bouton[aria-pressed='true'] {
+  color: var(--couleur-blanc);
+  background: var(--couleur-vert-fonce);
+  border-color: var(--couleur-vert-fonce);
+}
+
 /* ---------- J2+ : carnet, pages des mondes à venir (cadenas) ---------- */
 .carnet-monde {
   display: flex;

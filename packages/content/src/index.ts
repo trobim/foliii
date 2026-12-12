@@ -355,10 +355,14 @@ export const TEXTES = {
     carteDe: '{lieu}, de {nom}',
     /** Nom accessible du cadenas d'une page (en plus de « Monde Neige, bientôt »). */
     cadenas: 'Verrouillé',
-    /** Réglage : sons du jeu. */
+    /** Réglages : la section des sons (volumes, choix de la musique). */
     sons: 'Sons',
+    /** Réglage : volume des effets (gestes, cochons d'Inde). */
+    effets: 'Effets',
     /** Réglage : musique de fond. */
     musique: 'Musique',
+    /** Réglage : pas de musique de fond. */
+    aucuneMusique: 'Aucune',
     /** Carte « Pendant ton absence » (nom accessible et bouton). */
     fermerAbsence: 'Fermer le bilan',
   },

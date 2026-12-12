@@ -119,10 +119,16 @@ import { PastillePieces } from './PastillePieces';
 import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
 import {
-  MUSIQUE_DU_JEU,
-  activerSons,
+  EFFETS_PAR_DEFAUT,
+  MUSIQUE_PAR_DEFAUT,
+  VOLUME_MUSIQUE_PAR_DEFAUT,
+  estMusique,
+  bornerVolume,
+  reglerEffets,
+  reglerMusique,
   jouer,
   jouerMusique,
+  type Musique,
   sonDeLAction,
   sonDesEvenements,
 } from './sons';
@@ -173,10 +179,12 @@ type Depart = DepartEnScene & { fin: number };
 
 interface ReglagesJoueur {
   mouvementReduit: boolean;
-  /** J2+ : sons activés (oui par défaut). */
-  sons: boolean;
-  /** Musique de fond (oui par défaut). */
-  musique: boolean;
+  /** Volume des effets, 0 à 1 (EFFETS_PAR_DEFAUT ; 0 = coupés). */
+  effets: number;
+  /** Volume de la musique, 0 à 1 (VOLUME_MUSIQUE_PAR_DEFAUT). */
+  volumeMusique: number;
+  /** Musique de fond choisie (null : aucune ; la première de la liste par défaut). */
+  musique: Musique | null;
 }
 
 type Animations = Record<string, { emoji: string; n: number }>;
@@ -230,11 +238,22 @@ function lireReglages(stockage: Stockage): ReglagesJoueur {
     const r = (typeof lu === 'object' && lu !== null ? lu : {}) as Record<string, unknown>;
     return {
       mouvementReduit: r.mouvementReduit === true,
-      sons: r.sons !== false,
-      musique: r.musique !== false,
+      // Ancien interrupteur « Sons » coupé : effets à 0.
+      effets: r.sons === false ? 0 : bornerVolume(r.effets, EFFETS_PAR_DEFAUT),
+      volumeMusique: bornerVolume(r.volumeMusique, VOLUME_MUSIQUE_PAR_DEFAUT),
+      musique: estMusique(r.musique)
+        ? r.musique
+        : r.musique === null || r.musique === false
+          ? null
+          : MUSIQUE_PAR_DEFAUT,
     };
   } catch {
-    return { mouvementReduit: false, sons: true, musique: true };
+    return {
+      mouvementReduit: false,
+      effets: EFFETS_PAR_DEFAUT,
+      volumeMusique: VOLUME_MUSIQUE_PAR_DEFAUT,
+      musique: MUSIQUE_PAR_DEFAUT,
+    };
   }
 }
 
@@ -370,11 +389,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const choixReduit = reglages.mouvementReduit;
   const mouvementReduit = systemeReduit || choixReduit;
   useEffect(() => {
-    activerSons(reglages.sons);
-  }, [reglages.sons]);
+    reglerEffets(reglages.effets);
+  }, [reglages.effets]);
   useEffect(() => {
-    jouerMusique(reglages.musique ? MUSIQUE_DU_JEU : null);
-  }, [reglages.musique]);
+    reglerMusique(reglages.volumeMusique);
+  }, [reglages.volumeMusique]);
+  useEffect(() => {
+    jouerMusique(reglages.volumeMusique > 0 ? reglages.musique : null);
+  }, [reglages.musique, reglages.volumeMusique]);
 
   // Bulle de Piquou : montrée d'elle-même au chargement, puis repliée seule quelques secondes
   // plus tard. Piquou parle peu (demande de Fabio, 12 décembre 2026) : un conseil ne rouvre la
@@ -1461,12 +1483,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           mouvementReduit={mouvementReduit}
           imposeParSysteme={systemeReduit}
           onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
-          sons={reglages.sons}
-          onSons={(oui) => changerReglage({ sons: oui })}
+          effets={reglages.effets}
+          onEffets={(v) => changerReglage({ effets: v })}
+          volumeMusique={reglages.volumeMusique}
+          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
           musique={reglages.musique}
-          onMusique={
-            MUSIQUE_DU_JEU === null ? undefined : (oui) => changerReglage({ musique: oui })
-          }
+          onMusique={(m) => changerReglage({ musique: m })}
           joueur={compte.joueur}
           sauvegarde={compte.etat}
           onCompte={() => ouvrirCarteCompte('compte')}

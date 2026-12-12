@@ -47,14 +47,23 @@ export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = 
 };
 
 /**
- * Les musiques de fond (réglage « Musique »), jouées en boucle, bas, en flux. Vide pour
- * l'instant : Fabio choisira lui-même la musique plus tard. Ajouter le fichier dans
- * `public/sons/`, une entrée ici et son crédit dans tools/sons/SOURCES.md.
+ * Les musiques de fond, choisies dans Réglages (ou « Aucune »), jouées en boucle, bas, en flux.
+ * Choisies par Fabio (12 décembre 2026). L'ordre ici est celui des choix ; la première est
+ * celle par défaut. Crédits dans tools/sons/SOURCES.md.
  */
-export type Musique = string;
-export const MUSIQUES: Readonly<Record<Musique, { fichier: string; volume: number }>> = {};
-/** La musique jouée dans le jeu quand le réglage « Musique » est activé (aucune pour l'instant). */
-export const MUSIQUE_DU_JEU: Musique | null = null;
+export const MUSIQUES = {
+  fatCat: { nom: 'Fat Cat', fichier: '/sons/musique-fat-cat.mp3', volume: 0.25 },
+  funFair: { nom: 'Fun Fair', fichier: '/sons/musique-fun-fair.mp3', volume: 0.25 },
+  playdate: { nom: 'Playdate', fichier: '/sons/musique-playdate.mp3', volume: 0.25 },
+  rabbitRun: { nom: 'Rabbit Run', fichier: '/sons/musique-rabbit-run.mp3', volume: 0.25 },
+} as const satisfies Readonly<Record<string, { nom: string; fichier: string; volume: number }>>;
+export type Musique = keyof typeof MUSIQUES & string;
+/** Les choix de musique, dans l'ordre. */
+export const LISTE_MUSIQUES = Object.keys(MUSIQUES) as Musique[];
+/** La musique jouée par défaut (la première de la liste, ou aucune). */
+export const MUSIQUE_PAR_DEFAUT: Musique | null = LISTE_MUSIQUES[0] ?? null;
+export const estMusique = (x: unknown): x is Musique =>
+  typeof x === 'string' && Object.hasOwn(MUSIQUES, x);
 
 /**
  * Le son d'une action réussie du joueur (aucun pour les autres). Une friandise rare ou une envie
@@ -90,17 +99,24 @@ export function sonDesEvenements(evenements: readonly Evenement[]): Son | null {
 
 type Howl = import('howler').Howl;
 
-let actifs = true;
+/** Volumes de départ des curseurs de Réglages (choisis par Fabio, 12 décembre 2026). */
+export const EFFETS_PAR_DEFAUT = 0.3;
+export const VOLUME_MUSIQUE_PAR_DEFAUT = 0.1;
+
+/** Volume des effets choisi par le joueur (0 à 1, 0 = coupés). */
+let effets = EFFETS_PAR_DEFAUT;
 let chargement: Promise<typeof import('howler')> | null = null;
 const prets = new Map<Son, Howl>();
 
-/** Le réglage « Sons » du joueur. Couper arrête aussi les sons en cours. */
-export function activerSons(oui: boolean) {
-  actifs = oui;
-  if (!oui) for (const h of prets.values()) h.stop();
-}
+/** Ramène un volume de réglage entre 0 et 1. */
+export const bornerVolume = (v: unknown, defaut = 1): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : defaut;
 
-export const sonsActifs = () => actifs;
+/** Le volume des effets choisi dans Réglages (0 à 1). À 0, les sons en cours s'arrêtent. */
+export function reglerEffets(v: number) {
+  effets = bornerVolume(v);
+  if (effets === 0) for (const h of prets.values()) h.stop();
+}
 
 function howler() {
   chargement ??= import('howler');
@@ -109,16 +125,17 @@ function howler() {
 
 /** Joue un son, s'ils sont activés. Ne lève jamais d'erreur. */
 export function jouer(son: Son | null) {
-  if (!son || !actifs || typeof window === 'undefined') return;
+  if (!son || effets === 0 || typeof window === 'undefined') return;
   howler()
     .then(({ Howl }) => {
-      if (!actifs) return;
+      if (effets === 0) return;
       let h = prets.get(son);
       if (!h) {
         const { fichier, volume } = SONS[son];
         h = new Howl({ src: [fichier], volume, preload: true });
         prets.set(son, h);
       }
+      h.volume(SONS[son].volume * effets);
       h.play();
     })
     .catch(() => {
@@ -127,7 +144,15 @@ export function jouer(son: Son | null) {
 }
 
 let musiqueVoulue: Musique | null = null;
+/** Volume de la musique choisi dans Réglages (0 à 1). */
+let volumeMusique = VOLUME_MUSIQUE_PAR_DEFAUT;
 const morceaux = new Map<Musique, Howl>();
+
+/** Règle le volume de la musique (0 à 1) ; s'applique tout de suite au morceau en cours. */
+export function reglerMusique(v: number) {
+  volumeMusique = bornerVolume(v);
+  for (const [id, h] of morceaux) h.volume(MUSIQUES[id].volume * volumeMusique);
+}
 
 /** Met la musique en pause quand la page est cachée, la reprend au retour. */
 if (typeof document !== 'undefined') {
@@ -146,16 +171,19 @@ if (typeof document !== 'undefined') {
 export function jouerMusique(id: Musique | null) {
   musiqueVoulue = id;
   for (const [autre, h] of morceaux) if (autre !== id) h.pause();
-  if (!id || !MUSIQUES[id] || typeof window === 'undefined') return;
+  if (!id || !estMusique(id) || typeof window === 'undefined') return;
   howler()
     .then(({ Howl }) => {
       if (musiqueVoulue !== id) return;
       let h = morceaux.get(id);
       if (!h) {
-        const morceau = MUSIQUES[id];
-        if (!morceau) return;
-        const { fichier, volume } = morceau;
-        const nouveau = new Howl({ src: [fichier], volume, loop: true, html5: true });
+        const { fichier, volume } = MUSIQUES[id];
+        const nouveau = new Howl({
+          src: [fichier],
+          volume: volume * volumeMusique,
+          loop: true,
+          html5: true,
+        });
         nouveau.on('playerror', () => {
           nouveau.once('unlock', () => {
             if (musiqueVoulue === id && !document.hidden) nouveau.play();

@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, statSync } from 'node:fs';
 import type { Action, Evenement, Message } from '@foliii/game-core';
-import { MUSIQUES, SONS, sonDeLAction, sonDesEvenements } from './sons';
+import {
+  LISTE_MUSIQUES,
+  MUSIQUES,
+  MUSIQUE_PAR_DEFAUT,
+  SONS,
+  bornerVolume,
+  estMusique,
+  sonDeLAction,
+  sonDesEvenements,
+} from './sons';
 
 const m: Message = { groupe: 'carnet', cle: 'complet', valeurs: {} };
 
@@ -63,6 +72,22 @@ describe('sons (J2+)', () => {
       rotation: 0,
     } as Action;
     expect(sonDeLAction(poser, { ok: true })).toBe('pose');
+  });
+
+  it('la musique par défaut est la première du choix, « Aucune » reste possible', () => {
+    expect(MUSIQUE_PAR_DEFAUT).toBe(LISTE_MUSIQUES[0]);
+    expect(LISTE_MUSIQUES).toHaveLength(4);
+    expect(estMusique('fatCat')).toBe(true);
+    expect(estMusique('toString')).toBe(false);
+    expect(estMusique(null)).toBe(false);
+  });
+
+  it('un volume de réglage reste entre 0 et 1, 1 par défaut', () => {
+    expect(bornerVolume(0.4)).toBe(0.4);
+    expect(bornerVolume(3)).toBe(1);
+    expect(bornerVolume(-1)).toBe(0);
+    expect(bornerVolume(undefined)).toBe(1);
+    expect(bornerVolume('x')).toBe(1);
   });
 
   it('chaque musique a son fichier (moins de 2 Mo) et un volume bas', () => {
