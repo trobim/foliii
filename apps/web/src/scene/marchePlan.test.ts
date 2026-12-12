@@ -157,7 +157,8 @@ describe('emplacements de la mangeoire et de l’abreuvoir', () => {
 
 describe('la cabane, à tous ses niveaux, laisse libres les emplacements et le nid', () => {
   /** Vrai si deux rectangles au sol (x de, x à, z de, z à) se coupent. */
-  const coupe = (a: RectSol, b: RectSol) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  const coupe = (a: RectSol, b: RectSol) =>
+    a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
   /** Un emplacement élargi de sa zone d'appui (contour, panneau, marge). */
   const elargi = (e: typeof MANGEOIRE | typeof ABREUVOIR): RectSol => {
     const z = zoneEmplacement(e);

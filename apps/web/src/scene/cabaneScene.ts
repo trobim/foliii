@@ -101,12 +101,7 @@ export type RectSol = readonly [number, number, number, number];
 
 /** Emprise au sol du modèle affiché. */
 export function empriseCabane(c: NiveauCabaneScene): RectSol {
-  return [
-    c.x - c.largeur / 2,
-    c.x + c.largeur / 2,
-    c.z - c.profondeur / 2,
-    c.z + c.profondeur / 2,
-  ];
+  return [c.x - c.largeur / 2, c.x + c.largeur / 2, c.z - c.profondeur / 2, c.z + c.profondeur / 2];
 }
 
 /**
