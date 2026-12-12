@@ -3,6 +3,9 @@
  * Les noms des héros viennent du fils de Fabio : ne jamais les renommer.
  */
 
+/* J3 : marché du village, achats, niveaux, envies, quêtes (voir marche.ts). */
+export * from './marche';
+
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 
 export type SexeId = 'male' | 'femelle';

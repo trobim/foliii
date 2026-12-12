@@ -388,6 +388,46 @@ Un **wiki consultable** dans le jeu (et aussi sur une page web à part), pour to
 - 🪙 **Pièces** : gagnées en vendant, servent à tout acheter.
 - (Optionnel) 🌟 **Étoiles** : gagnées en quêtes et mini-jeux, pour des objets spéciaux. Pas d'achat avec de l'argent réel.
 
+### 8.1 Marché du village (J3)
+
+Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `XP`, `NIVEAUX`, `ENVIES`, `QUETES`, `TEXTES_MARCHE`). Simulateur : `node tools/simulateur/marche.ts [parties] [minutes]`.
+
+**Règles pour un enfant :**
+
+- « Des villageois viennent à la barrière avec une commande dessinée. Confie-leur un cochon d'Inde : tu gagnes des pièces, encore plus si tu remplis la commande. » On dit **confier**, jamais « vendre ».
+- « Avec tes pièces, achète une mangeoire, un abreuvoir, une cabane plus grande. »
+- « Chaque bonne action donne de l'XP : assez d'XP, et tu passes au niveau suivant. »
+- « De temps en temps, un cochon d'Inde rêve de sa nourriture préférée. Donne-la-lui : il fait un saut de joie. »
+- « Piquou te donne une petite quête à la fois. Finie ? Touche Piquou pour ta récompense. »
+
+**Villageois récurrents (100 % originaux) :** Mamie Rose (jardinière, peau claire, chignon blanc, chapeau de paille, arrosoir), Inès (fille de 10 ans, peau brun foncé, couettes bouclées, salopette bleue, carnet à dessin), Tao (garçon collectionneur, peau beige doré, coupe au bol, sweat terracotta, loupe), Marius (boulanger, peau brune, barbe courte, tablier fariné, baguette). Descriptions visuelles complètes dans `VILLAGEOIS[].visuel` (formes feutrine en code pour J3, rendus Gemini puis Meshy plus tard).
+
+**Chiffres :**
+
+| Réglage                 | Valeur                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Arrivées                | un villageois toutes les 2 à 3 min, 3 au plus (tous différents), départ « À demain ! » après 8 min       |
+| Prix de base            | commun 10, peu commun 25, rare 60, épique 120, légendaire 300 pièces                                     |
+| Bonus                   | +50 % commande remplie, +20 % très content (≥ 85), multipliés, arrondis ; sinon prix de base             |
+| Commandes (poids)       | bébé 50, race du carnet née à la ferme 25, très content 15, peu commun ou plus 10                        |
+| Jamais confiés          | héros (Popcorn, Chocolat, plus tard Mimou, Poupi), cochons gardés (cœur cadenas), parents au nid         |
+| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), 2e enclos (N5, J6)  |
+| Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                    |
+| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5                                                            |
+| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420                                                                      |
+| Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)         |
+| Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25) |
+
+**Ce que dit le simulateur** (5 000 parties de 3 h de jeu continu ; l'enfant garde un bébé sur 4, sert en 30 s, satisfait 80 % des envies) :
+
+- 1re vente à **4 min** (le 1er bébé, commande « bébé ») ; **mangeoire vers 10 min** (25 % : 6 min, 75 % : 20 min, selon la taille de la 1re portée) ; abreuvoir vers 22 min ; cabane +4 vers 94 min.
+- Niveaux (médianes) : **N2 9,5 min**, N3 39 min, N4 79 min, **N5 124 min**.
+- Pièces : ~200 la 1re heure (dont 75 de quêtes), puis ~110 à 120 par heure.
+- 65 % des commandes sont faisables à l'arrivée du villageois (bébé 100 %, race 35 %, très content 33 %, rareté 10 %) : les autres sont de petits objectifs (un câlin ou un champignon rend très content).
+- Une récompense (vente, envie, quête, naissance) toutes les **2,3 min** en médiane ; 90 % des écarts sous 4,5 min.
+
+**Points d'attention :** entre la 1re portée (4 min) et la 2e (~20 min), il n'y a souvent qu'un bébé à confier : les envies et les quêtes comblent ce creux. Les naissances viennent toutes de Popcorn × Chocolat (une seule famille) ; un villageois qui apporte un cochon d'Inde d'une autre famille (idée pour J5/J6) relancerait les secrets de 2e génération. Si l'enfant garde beaucoup de bébés, la cabane se remplit vers la 2e heure : c'est le moment où l'agrandir (N3, 150 pièces) prend tout son sens.
+
 ---
 
 ## 9. Améliorer sa ferme

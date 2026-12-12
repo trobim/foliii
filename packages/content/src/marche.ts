@@ -1,0 +1,552 @@
+/**
+ * J3 : le marché du village (contrat du 12 décembre 2026).
+ * Toutes les données chiffrées et tous les textes du marché, des achats, des niveaux,
+ * des envies et des quêtes « premiers pas » de Piquou. Aucun chiffre de jeu ailleurs.
+ *
+ * Règles pour un enfant :
+ * - « Des villageois viennent à la barrière avec une commande. Confie-leur un cochon d'Inde :
+ *   tu gagnes des pièces, encore plus si tu remplis la commande. »
+ * - « Avec tes pièces, achète une mangeoire, un abreuvoir, une cabane plus grande. »
+ * - « Chaque bonne action donne de l'XP. Assez d'XP, et tu passes au niveau suivant. »
+ * - « De temps en temps, un cochon d'Inde a envie de sa nourriture préférée. Donne-la-lui ! »
+ * - « Piquou te donne une petite quête à la fois. Finie ? Touche Piquou pour ta récompense. »
+ *
+ * Équilibrage vérifié par `node tools/simulateur/marche.ts` (voir docs/game-design.md, section 8.1).
+ *
+ * Ce fichier n'importe que des types de ./index (pas de valeur) : index.ts le réexporte,
+ * et un import de valeur créerait une boucle d'import.
+ */
+import type { NourritureId, RareteId, TypeId } from './index';
+
+/* ============================================================================
+ * Villageois
+ * ========================================================================== */
+
+export type VillageoisId = 'mamie-rose' | 'ines' | 'tao' | 'marius';
+
+export interface VisuelVillageois {
+  /** Teinte de la peau (hex). */
+  peau: string;
+  cheveux: { couleur: string; forme: string };
+  vetements: { haut: string; bas: string; detail: string };
+  accessoire: string;
+  /**
+   * Consigne courte pour les formes en code (feutrine) puis le rendu Gemini et Meshy :
+   * tête ronde, corps en pilule, look « jouet en feutrine » (skill style-foliii).
+   */
+  description: string;
+}
+
+export interface Villageois {
+  id: VillageoisId;
+  /** Prénom original affiché (« Confier Biscotte à Mamie Rose ? »). */
+  prenom: string;
+  /** Qui c'est, en quelques mots (fiche, accessibilité). */
+  role: string;
+  /** Phrase quand on touche le villageois, avant sa commande (70 caractères au plus). */
+  accueil: string;
+  /**
+   * Départ joyeux du cochon d'Inde confié (70 caractères au plus). {nom} = le cochon.
+   * Jamais triste : on dit où il va vivre.
+   */
+  depart: string;
+  visuel: VisuelVillageois;
+}
+
+/**
+ * 4 villageois récurrents, 100 % originaux, variés comme de vraies personnes (idée 9 du fils
+ * de Fabio : « tout le monde ») : une mamie jardinière, une fille, un garçon, un homme.
+ */
+export const VILLAGEOIS: readonly Villageois[] = [
+  {
+    id: 'mamie-rose',
+    prenom: 'Mamie Rose',
+    role: 'Jardinière du village',
+    accueil: 'Bonjour mon petit ! Mes salades se sentent un peu seules.',
+    depart: '{nom} part vivre chez Mamie Rose. Elle a un grand jardin !',
+    visuel: {
+      peau: '#f1c6a8',
+      cheveux: { couleur: '#ece6dc', forme: 'chignon rond tout blanc sur le dessus de la tête' },
+      vetements: { haut: '#8ab933', bas: '#7a5c8e', detail: 'tablier vert à grande poche' },
+      accessoire: 'chapeau de paille à fleur rose et petit arrosoir bleu ciel',
+      description:
+        'Mamie ronde en feutrine, joues roses, chignon blanc, tablier vert, chapeau de paille, arrosoir bleu.',
+    },
+  },
+  {
+    id: 'ines',
+    prenom: 'Inès',
+    role: 'Fille du village, 10 ans, fan de dessin',
+    accueil: 'Salut ! J’ai préparé un coussin tout doux, regarde !',
+    depart: '{nom} part vivre chez Inès. Elle va faire son portrait !',
+    visuel: {
+      peau: '#6b4430',
+      cheveux: { couleur: '#2a1d17', forme: 'deux couettes bouclées toutes rondes' },
+      vetements: {
+        haut: '#f6c445',
+        bas: '#7fb6f5',
+        detail: 'salopette bleu ciel sur t-shirt jaune',
+      },
+      accessoire: 'carnet à dessin et crayon orange glissé derrière l’oreille',
+      description:
+        'Fille ronde en feutrine, peau brun foncé, deux couettes bouclées, salopette bleue, carnet à dessin.',
+    },
+  },
+  {
+    id: 'tao',
+    prenom: 'Tao',
+    role: 'Garçon du village, collectionneur de tout',
+    accueil: 'Coucou ! Je collectionne les cailloux, les billes… et bientôt toi ?',
+    depart: '{nom} part vivre chez Tao. Il lui a construit un château !',
+    visuel: {
+      peau: '#e0b48a',
+      cheveux: { couleur: '#1f1a1a', forme: 'coupe au bol lisse avec une mèche qui rebique' },
+      vetements: { haut: '#d35b45', bas: '#4a5a7a', detail: 'sweat terracotta à capuche' },
+      accessoire: 'grosse loupe ronde et sacoche à badges',
+      description:
+        'Garçon rond en feutrine, peau beige doré, coupe au bol noire, sweat terracotta, grosse loupe.',
+    },
+  },
+  {
+    id: 'marius',
+    prenom: 'Marius',
+    role: 'Boulanger du village',
+    accueil: 'Bonjour ! J’ai senti l’odeur du foin frais depuis ma boulangerie.',
+    depart: '{nom} part vivre chez Marius. Miettes de pain à volonté !',
+    visuel: {
+      peau: '#9a6440',
+      cheveux: { couleur: '#2e211b', forme: 'cheveux courts frisés et petite barbe ronde' },
+      vetements: { haut: '#faf5ee', bas: '#d19c60', detail: 'tablier crème avec trace de farine' },
+      accessoire: 'baguette sous le bras et foulard rouge au cou',
+      description:
+        'Homme rond en feutrine, peau brune, barbe courte, tablier crème fariné, baguette sous le bras.',
+    },
+  },
+];
+
+/* ============================================================================
+ * Marché : arrivées, commandes et prix
+ * ========================================================================== */
+
+/**
+ * Types de commande (bulle dessinée au-dessus du villageois) :
+ * - `type` : une race déjà dans le carnet, née à la ferme (`source: 'naissance'`) ;
+ * - `bebe` : un cochon d'Inde pas encore adulte ;
+ * - `tresContent` : un cochon d'Inde très content (≥ REPRODUCTION.tresContent.seuil) ;
+ * - `rarete` : un cochon d'Inde de rareté `MARCHE.rareteMinCommande` ou plus.
+ */
+export type TypeCommande = 'type' | 'bebe' | 'tresContent' | 'rarete';
+
+/** Icône dessinée de la bulle de commande (pas de texte en 3D, pas de smiley). */
+export type IconeCommande = 'race' | 'biberon' | 'coeur' | 'etoile';
+
+export const MARCHE = {
+  /** Un villageois arrive toutes les 2 à 3 min (tirage uniforme avec la graine du marché). */
+  arriveeMinutes: { min: 2, max: 3 },
+  /** Au plus 3 villageois attendent à la barrière, en jeu comme au retour d'une absence. */
+  maxQuiAttendent: 3,
+  /** Pas servi au bout de 8 min : il repart en disant « À demain ! », sans aucune pénalité. */
+  attenteMinutes: 8,
+  /** Prix de base (en pièces) par rareté. Un cochon d'Inde peut toujours être confié à ce prix. */
+  prix: {
+    commun: 10,
+    'peu-commun': 25,
+    rare: 60,
+    epique: 120,
+    legendaire: 300,
+  } satisfies Record<RareteId, number>,
+  /** Bonus en % si le cochon d'Inde remplit la commande. */
+  bonusCommandePourcent: 50,
+  /**
+   * Bonus en % si le cochon d'Inde est très content (≥ REPRODUCTION.tresContent.seuil),
+   * cumulé (multiplié) avec le bonus de commande. Prix final arrondi à l'entier le plus proche.
+   */
+  bonusTresContentPourcent: 20,
+  /**
+   * Poids du tirage du type de commande. Si la commande tirée n'a pas de sens (« type » sans
+   * race née à la ferme dans le carnet), on retire parmi les autres types.
+   * Réglés au simulateur : environ 2 commandes sur 3 faisables avec la ferme du moment.
+   */
+  poidsCommandes: {
+    type: 25,
+    bebe: 50,
+    tresContent: 15,
+    rarete: 10,
+  } satisfies Record<TypeCommande, number>,
+  /** Rareté minimum d'une commande « rareté ». */
+  rareteMinCommande: 'peu-commun' as RareteId,
+  /** Icône de la bulle de commande pour chaque type. */
+  icones: {
+    type: 'race',
+    bebe: 'biberon',
+    tresContent: 'coeur',
+    rarete: 'etoile',
+  } satisfies Record<TypeCommande, IconeCommande>,
+  /**
+   * Les villageois qui attendent sont tous différents : le suivant est tiré parmi ceux qui ne
+   * sont pas déjà à la barrière.
+   */
+  villageoisDifferents: true,
+  /**
+   * Jamais confiés à un villageois : les héros (Popcorn et Chocolat, plus tard Mimou et Poupi).
+   * Aussi jamais : un cochon d'Inde gardé (cœur cadenas) ou en sieste au nid.
+   */
+  jamaisConfies: ['popcorn', 'chocolat', 'mimou', 'poupi'] as readonly TypeId[],
+} as const;
+
+/* ============================================================================
+ * Achats (en touchant leur emplacement dans la scène, ou la cabane)
+ * ========================================================================== */
+
+export type AchatId = 'mangeoire' | 'abreuvoir' | 'cabane' | 'cachettes' | 'enclos';
+
+/** Besoin d'un cochon d'Inde, comme dans game-core (`satiete`, `hydratation`). */
+export type BesoinAuto = 'satiete' | 'hydratation';
+
+export type EffetAchat =
+  | {
+      /** Le besoin de tous les cochons d'Inde reste haut tout seul. */
+      genre: 'besoinAuto';
+      besoin: BesoinAuto;
+      /** La valeur ne descend plus sous ce niveau (sur 100). */
+      maintenu: number;
+      /** Si elle est en dessous (achat, nouveau-né), elle remonte de tant par heure jusqu'à `maintenu`. */
+      remonteeParHeure: number;
+    }
+  | {
+      /** La cabane accueille plus de cochons d'Inde. */
+      genre: 'places';
+      placesEnPlus: number;
+    }
+  | {
+      /** Pas encore construit en J3 : emplacement « Bientôt ». */
+      genre: 'bientot';
+      jalon: string;
+    };
+
+export interface Achat {
+  id: AchatId;
+  /** Nom court (30 caractères au plus). */
+  nom: string;
+  /** Prix en pièces (0 pour un achat « bientôt », jamais achetable). */
+  prix: number;
+  /** Niveau du joueur qui le débloque. */
+  niveau: number;
+  /** Où on l'achète : son emplacement dans la scène, ou le menu de la cabane. */
+  ou: 'emplacement' | 'cabane';
+  /** Pitch de la carte d'achat (70 caractères au plus). */
+  pitch: string;
+  /** Message après l'achat (70 caractères au plus). */
+  achete: string;
+  effet: EffetAchat;
+  /** Consigne visuelle (formes en code feutrine, puis rendu Gemini et Meshy). */
+  visuel: { couleurs: readonly string[]; description: string };
+}
+
+/** Dans l'ordre des niveaux. Un seul exemplaire de chaque achat. */
+export const ACHATS: readonly Achat[] = [
+  {
+    id: 'mangeoire',
+    nom: 'Mangeoire',
+    prix: 60,
+    niveau: 1,
+    ou: 'emplacement',
+    pitch: 'Plus besoin de donner le foin un par un !',
+    achete: 'Mangeoire installée ! Foin, légumes et granulés à volonté 🌾',
+    effet: { genre: 'besoinAuto', besoin: 'satiete', maintenu: 85, remonteeParHeure: 120 },
+    visuel: {
+      couleurs: ['#d19c60', '#9dc44d', '#e27a24'],
+      description:
+        'Mangeoire ronde en bois clair, pleine de foin vert tendre, petites carottes qui dépassent.',
+    },
+  },
+  {
+    id: 'abreuvoir',
+    nom: 'Abreuvoir',
+    prix: 60,
+    niveau: 2,
+    ou: 'emplacement',
+    pitch: 'De l’eau fraîche pour tout le monde, tout le temps.',
+    achete: 'Abreuvoir installé ! Le bar à eau ne ferme plus jamais 💧',
+    effet: { genre: 'besoinAuto', besoin: 'hydratation', maintenu: 85, remonteeParHeure: 120 },
+    visuel: {
+      couleurs: ['#7fb6f5', '#d19c60', '#faf5ee'],
+      description:
+        'Petite bouteille d’eau bleu ciel retournée sur un socle en bois rond, bol en dessous.',
+    },
+  },
+  {
+    id: 'cabane',
+    nom: 'Agrandir la cabane',
+    prix: 150,
+    niveau: 3,
+    ou: 'cabane',
+    pitch: '4 places de plus pour toute la bande !',
+    achete: 'Cabane agrandie ! Il y a de la place pour de nouveaux bébés 🏠',
+    effet: { genre: 'places', placesEnPlus: 4 },
+    visuel: {
+      couleurs: ['#d19c60', '#d35b45'],
+      description:
+        'La même cabane en planches, un peu plus large, avec une petite aile et une 2e fenêtre ronde.',
+    },
+  },
+  {
+    id: 'cachettes',
+    nom: 'Cachettes',
+    prix: 0,
+    niveau: 4,
+    ou: 'emplacement',
+    pitch: 'Des cachettes pour jouer à cache-cache. Bientôt !',
+    achete: 'Cachettes installées !',
+    effet: { genre: 'bientot', jalon: 'J6' },
+    visuel: {
+      couleurs: ['#d19c60', '#8ab933'],
+      description: 'Petites maisons-tunnels en bois arrondies, entrée ronde, mousse verte dessus.',
+    },
+  },
+  {
+    id: 'enclos',
+    nom: 'Deuxième enclos',
+    prix: 0,
+    niveau: 5,
+    ou: 'emplacement',
+    pitch: 'Un deuxième enclos pour choisir les copains du nid. Bientôt !',
+    achete: 'Deuxième enclos construit !',
+    effet: { genre: 'bientot', jalon: 'J6' },
+    visuel: {
+      couleurs: ['#d19c60', '#9dc44d'],
+      description: 'Enclos carré à clôture en bois clair arrondie, herbe en damier dedans.',
+    },
+  },
+];
+
+/* ============================================================================
+ * XP et niveaux 1 à 5 (les niveaux 6 à 10 arrivent en J6)
+ * ========================================================================== */
+
+export type SourceXp = 'vente' | 'envie' | 'quete' | 'naissance';
+
+/** XP gagnée par action. `naissance` : par bébé né (une portée de 2 = 10 XP). */
+export const XP = {
+  vente: 10,
+  envie: 5,
+  quete: 15,
+  naissance: 5,
+} as const satisfies Record<SourceXp, number>;
+
+export interface Niveau {
+  niveau: number;
+  /** XP cumulée pour atteindre ce niveau (0 pour le niveau 1). */
+  xp: number;
+  /** Achat débloqué en atteignant ce niveau. */
+  debloque: AchatId;
+}
+
+/**
+ * Cibles (revue de game design, changement 7) : niveau 2 vers 10 min, niveau 5 vers 2 h de jeu.
+ * Après le niveau 5 en J3, l'XP continue de monter mais le niveau reste 5.
+ */
+export const NIVEAUX: readonly Niveau[] = [
+  { niveau: 1, xp: 0, debloque: 'mangeoire' },
+  { niveau: 2, xp: 75, debloque: 'abreuvoir' },
+  { niveau: 3, xp: 185, debloque: 'cabane' },
+  { niveau: 4, xp: 300, debloque: 'cachettes' },
+  { niveau: 5, xp: 420, debloque: 'enclos' },
+];
+
+/* ============================================================================
+ * Envies : un cochon d'Inde montre l'icône de sa nourriture préférée
+ * ========================================================================== */
+
+export const ENVIES = {
+  /** Une nouvelle envie toutes les 2 à 4 min (tirage avec la graine). */
+  intervalleMinutes: { min: 2, max: 4 },
+  /** L'icône reste 90 s, puis disparaît sans rien enlever. */
+  dureeSecondes: 90,
+  /** Bonheur en plus (sur 100) quand on donne la bonne nourriture pendant l'envie. */
+  bonheur: 15,
+  /** Une seule envie à la fois dans la ferme. */
+  maxEnMeme: 1,
+  /**
+   * Nourritures qui peuvent faire une envie. Les champignons exotiques (stock limité) n'en
+   * font pas : un cochon d'Inde qui préfère les champignons (Doré) a envie de foin.
+   */
+  nourrituresPossibles: ['foin', 'legumes', 'granules'] as readonly NourritureId[],
+  nourritureRepli: 'foin' as NourritureId,
+} as const;
+
+/* ============================================================================
+ * Quêtes « premiers pas » de Piquou (une à la fois, dans l'ordre)
+ * ========================================================================== */
+
+export type QueteId = 'nourrir' | 'naissance' | 'vente' | 'achat' | 'envie';
+
+/** Ce qui fait avancer une quête (compté par game-core). */
+export type ObjectifQuete =
+  'nourrir' | 'voirNaissance' | 'confierVillageois' | 'acheter' | 'satisfaireEnvie';
+
+export interface Quete {
+  id: QueteId;
+  objectif: ObjectifQuete;
+  /** Nombre de fois à faire. */
+  nombre: number;
+  /** Récompense en pièces (10 à 30) ; l'XP est XP.quete pour toutes. */
+  pieces: number;
+  /** Consigne affichée sur la carte de Piquou (70 caractères au plus). */
+  consigne: string;
+}
+
+export const QUETES: readonly Quete[] = [
+  {
+    id: 'nourrir',
+    objectif: 'nourrir',
+    nombre: 3,
+    pieces: 10,
+    consigne: 'Donne à manger 3 fois à tes cochons d’Inde.',
+  },
+  {
+    id: 'naissance',
+    objectif: 'voirNaissance',
+    nombre: 1,
+    pieces: 10,
+    consigne: 'Prépare le nid et attends une naissance.',
+  },
+  {
+    id: 'vente',
+    objectif: 'confierVillageois',
+    nombre: 1,
+    pieces: 10,
+    consigne: 'Confie un cochon d’Inde à un villageois de la barrière.',
+  },
+  {
+    id: 'achat',
+    objectif: 'acheter',
+    nombre: 1,
+    pieces: 20,
+    consigne: 'Achète ta première amélioration. La mangeoire, peut-être ?',
+  },
+  {
+    id: 'envie',
+    objectif: 'satisfaireEnvie',
+    nombre: 1,
+    pieces: 25,
+    consigne: 'Un cochon d’Inde a une envie ? Donne-lui sa nourriture préférée !',
+  },
+];
+
+/* ============================================================================
+ * Textes du marché. Public 10-13 ans : courts, vivants, jamais de punition.
+ * Messages : 70 caractères au plus. Libellés : 30 caractères au plus.
+ * Modèles : {nom} = cochon d'Inde (ou achat), {nom2} = villageois, {n} = nombre,
+ * {type} = nom de race ou de rareté.
+ * Jamais d'adjectif accordé après {nom} (mâles, femelles, bébés).
+ * Jamais le mot « vendre » à l'écran : on « confie » un cochon d'Inde.
+ * ========================================================================== */
+
+export const TEXTES_MARCHE = {
+  /** Libellés d'interface (boutons, noms accessibles), 30 caractères au plus. */
+  libelles: {
+    /** Nom accessible de la pastille de pièces (role="status"). */
+    pieces: '{n} pièces',
+    /** Nom accessible de la barrière dans la scène. */
+    barriere: 'La barrière du village',
+    /** Nom accessible d'un villageois dans la scène. */
+    villageois: '{nom2} à la barrière',
+    /** Carte de Piquou. */
+    carteCactus: 'Carte de Piquou',
+    niveau: 'Niveau {n}',
+    /** Barre d'XP, ex. « 40 / 120 XP » est construit par l'interface : ici l'unité seule. */
+    xp: '{n} XP',
+    queteEnCours: 'Quête en cours',
+    queteFinie: 'Quête finie !',
+    recupererRecompense: 'Ma récompense !',
+    toutesQuetesFinies: 'Premiers pas réussis !',
+    /** Carte de confirmation. */
+    confier: 'Confier',
+    oui: 'Oui',
+    non: 'Non',
+    prix: '{n} pièces',
+    bonusCommande: 'Commande remplie +{n} %',
+    bonusTresContent: 'Très content +{n} %',
+    /** Carte d'achat. */
+    acheter: 'Acheter',
+    plusTard: 'Plus tard',
+    manque: 'Encore {n} pièces',
+    cadenasNiveau: 'Niveau {n}',
+    bientot: 'Bientôt !',
+    dejaAchete: 'Déjà installé',
+    /** Nom accessible d'un emplacement d'achat dans la scène. */
+    emplacement: 'Emplacement : {nom}',
+    /** Menu du cochon d'Inde (cœur cadenas). */
+    garder: 'Garder',
+    nePlusGarder: 'Ne plus garder',
+    /** Nom accessible du cœur cadenas au-dessus d'un cochon d'Inde gardé. */
+    gardeIcone: '{nom} reste à la ferme',
+    /** Menu de la cabane. */
+    agrandir: 'Agrandir',
+    /** Nom accessible de l'icône d'envie au-dessus d'un cochon d'Inde. */
+    envieIcone: '{nom} a envie de {type}',
+  },
+  /** Commande, en haut de l'écran quand on touche le villageois. */
+  commandes: {
+    type: 'Un {type}, s’il te plaît !',
+    bebe: 'Un bébé tout neuf, s’il te plaît !',
+    tresContent: 'Un cochon d’Inde très très content, s’il te plaît !',
+    rarete: 'Un cochon d’Inde {type}, ou encore plus rare !',
+    /** Juste après la commande. {n} = récompense si la commande est remplie. */
+    recompense: 'Je te donne {n} pièces pour lui. Promis !',
+    aide: 'Touche le cochon d’Inde à lui confier.',
+  },
+  /** Carte de confirmation, puis départ. */
+  confier: {
+    question: 'Confier {nom} à {nom2} ?',
+    /** Sous-titre si le cochon d'Inde ne remplit pas la commande (prix de base). */
+    pasLaCommande: 'Pas tout à fait la commande, mais {nom2} dit merci quand même.',
+    gagne: '+{n} pièces ! Merci, à bientôt !',
+    non: 'Pas de souci, {nom} reste ici.',
+  },
+  /** Refus gentils (la raison, toujours). */
+  refus: {
+    heros: 'Les héros restent toujours à la ferme. {nom} aussi !',
+    garde: 'Tu gardes {nom} à la ferme : cœur cadenas 🔒',
+    nid: '{nom} fait la sieste au nid. On ne réveille pas !',
+  },
+  /** Villageois pas servi à temps : il repart, sans pénalité. */
+  aDemain: '{nom2} : « À demain ! »',
+  /** Un villageois arrive (petit message, sans bloquer). */
+  arrivee: '{nom2} attend à la barrière.',
+  /** Achats. */
+  achats: {
+    pasAssez: 'Encore {n} pièces. Un villageois attend peut-être ?',
+    niveauRequis: 'Il faut le niveau {n}. Piquou te montre comment !',
+    bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent 🔨',
+    /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
+    mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
+    abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',
+  },
+  /** Garder ou ne plus garder (menu du cochon d'Inde). */
+  garder: {
+    garde: '{nom} reste à la ferme pour toujours. Cœur cadenas 🔒',
+    libre: '{nom} peut de nouveau partir avec un villageois.',
+  },
+  /** Passage de niveau, annoncé par Piquou. {n} = niveau, {nom} = achat débloqué. */
+  niveaux: {
+    gagne: 'Niveau {n} ! Tu débloques : {nom} 🎉',
+    bientot: 'Niveau {n} ! {nom} arrive bientôt, patience 🌵',
+    max: 'Niveau {n}, le plus haut pour l’instant. Chapeau bas !',
+  },
+  /** Quêtes de Piquou (les consignes sont dans QUETES). */
+  quetes: {
+    finie: 'Quête finie ! Viens me voir pour ta récompense 🌵',
+    bravo: 'Bravo ! +{n} pièces',
+    suivante: 'Prochaine quête : on continue ?',
+    toutesFinies: 'Premiers pas réussis ! Ta ferme tourne comme une horloge 🌵',
+  },
+  /** Envies (icône de la nourriture préférée). {type} = nom de la nourriture, en minuscules. */
+  envies: {
+    propose: '{nom} rêve de {type}…',
+    satisfaite: 'Pile ce qu’il fallait ! {nom} fait un saut de joie !',
+    /** L'envie s'efface sans rien enlever. */
+    passee: '{nom} a oublié son envie. Ce sera pour la prochaine fois !',
+  },
+} as const;

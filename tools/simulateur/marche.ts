@@ -1,0 +1,452 @@
+/**
+ * Simulateur J3 : le marché du village (naissances avec le nid + villageois + envies + quêtes).
+ * Lance : node tools/simulateur/marche.ts [parties] [minutes]
+ * Tous les chiffres de jeu viennent de packages/content (MARCHE, ACHATS, NIVEAUX, XP, ENVIES,
+ * QUETES, REPRODUCTION) ; seul le « comportement de l'enfant » (JOUEUR ci-dessous) est une
+ * hypothèse du simulateur. La vraie règle vit dans packages/game-core.
+ *
+ * Résultats (5 000 parties de 180 min de jeu continu, 12 décembre 2026, chiffres finaux) :
+ * - 1re vente : 4 min (le 1er bébé, à une commande « bébé ») ; mangeoire achetée vers 10 min
+ *   (25 % : 6 min, 75 % : 20 min ; après 1 à 3 ventes et 3 quêtes) ; abreuvoir vers 22 min ;
+ *   cabane +4 vers 94 min (86 % des parties en 3 h).
+ * - Niveaux (médianes) : N2 9,5 min, N3 39 min, N4 79 min, N5 124 min (~2 h ; 97 % en 3 h).
+ *   XP médiane : 150 à 30 min, 235 à 1 h, 400 à 2 h, 565 à 3 h.
+ * - Pièces gagnées : ~200 la 1re heure (dont 75 de quêtes), puis ~110 à 120 par heure.
+ * - Commandes faisables à l'arrivée du villageois : 65 % (bébé 100 %, race 35 %,
+ *   très content 33 %, rareté 10 %) ; 93 % des cochons d'Inde confiés remplissent la commande.
+ *   ~41 villageois repartent « À demain ! » en 3 h, sans pénalité.
+ * - XP : envies 39 %, ventes 29 %, naissances 19 %, quêtes 13 %.
+ * - Une récompense (vente, envie, quête, naissance) toutes les 2,3 min en médiane, 90 % des
+ *   écarts sous 4,5 min.
+ * (Relancer le simulateur après tout changement de chiffres et mettre à jour ce bloc et
+ * docs/game-design.md, section 8.1).
+ */
+import type { RareteId, TypeCommande, TypeId } from '../../packages/content/src/index.ts';
+import { contenu } from './contenu.ts';
+import {
+  enFamille,
+  hasard,
+  recette,
+  taillePortee,
+  typeDe,
+  typeDuBebe,
+  type Cochon as CochonBase,
+} from './tirage.ts';
+
+const {
+  ACHATS,
+  DUO_DEPART,
+  ENVIES,
+  HEROS,
+  MARCHE,
+  NIVEAUX,
+  QUETES,
+  RARETES,
+  REPRODUCTION: R,
+} = contenu;
+const { XP } = contenu;
+
+/* Hypothèses sur l'enfant qui joue (pas des chiffres de jeu). */
+const JOUEUR = {
+  /** Prépare le nid 1 min après qu'il se vide ; mini-défi réussi 70 % du temps. */
+  delaiNidMinutes: 1,
+  reussiteMiniDefi: 0.7,
+  /** Chance qu'un cochon d'Inde soit « très content » (retirée toutes les 5 min). */
+  tresContent: 0.35,
+  /** Garde (cœur cadenas) un bébé sur 4, jamais le tout premier (il veut sa 1re vente). */
+  garde: 0.25,
+  /** Temps pour servir un villageois quand il a le bon cochon d'Inde. */
+  delaiServiceMinutes: 0.5,
+  /**
+   * Sans le bon cochon d'Inde : au bout de 4 min d'attente, il en confie un autre (prix de base)
+   * une fois sur deux, si la ferme en a un à confier.
+   */
+  confieQuandMemeApresMinutes: 4,
+  confieQuandMeme: 0.5,
+  /** Satisfait 80 % des envies, 30 s après leur apparition. */
+  satisfaitEnvie: 0.8,
+  delaiEnvieMinutes: 0.5,
+  /** Va chercher la récompense de quête 30 s après le badge. */
+  delaiQueteMinutes: 0.5,
+  /** Nourrit 3 fois dans la première minute. */
+  nourritA: 0.5,
+};
+
+const [parties = 5000, dureeMinutes = 180] = process.argv.slice(2).map(Number);
+const PAS = 0.25;
+
+interface Cochon extends CochonBase {
+  garde: boolean;
+  tresContent: boolean;
+}
+interface Villageois {
+  arrive: number;
+  commande: TypeCommande;
+  type?: TypeId;
+  faisable: boolean;
+  decide?: boolean;
+}
+
+const ordreRarete = RARETES.map((r) => r.id);
+const rangRarete = (r: RareteId) => ordreRarete.indexOf(r);
+const heros = new Set<TypeId>(MARCHE.jamaisConfies);
+
+const uniforme = (h: () => number, i: { min: number; max: number }) =>
+  i.min + h() * (i.max - i.min);
+const niveauDe = (xp: number) => NIVEAUX.filter((n) => xp >= n.xp).length;
+
+function prix(c: Cochon, remplit: boolean): number {
+  let p: number = MARCHE.prix[typeDe(c.type).rarete];
+  if (remplit) p *= 1 + MARCHE.bonusCommandePourcent / 100;
+  if (c.tresContent) p *= 1 + MARCHE.bonusTresContentPourcent / 100;
+  return Math.round(p);
+}
+
+function remplit(c: Cochon, v: Villageois, t: number): boolean {
+  switch (v.commande) {
+    case 'type':
+      return c.type === v.type;
+    case 'bebe':
+      return t - c.neLe < R.adulteMinutes;
+    case 'tresContent':
+      return c.tresContent;
+    case 'rarete':
+      return rangRarete(typeDe(c.type).rarete) >= rangRarete(MARCHE.rareteMinCommande);
+  }
+}
+
+interface Resultat {
+  premiereVente?: number;
+  achats: Partial<Record<string, number>>;
+  niveaux: (number | undefined)[];
+  piecesParHeure: number[];
+  ventes: number;
+  ventesRemplies: number;
+  commandes: Record<TypeCommande, number>;
+  faisables: number;
+  faisablesPar: Record<TypeCommande, [number, number]>;
+  xpA: number[];
+  arriveesAvecStock: number;
+  aDemain: number;
+  xpSources: Record<string, number>;
+  ecartsRecompense: number[];
+  bebes: number;
+  piecesFin: number;
+}
+
+function partie(graine: number): Resultat {
+  const h = hasard(graine);
+  const cochons: Cochon[] = DUO_DEPART.map((id, i) => ({
+    id: i,
+    parents: [],
+    type: id,
+    sexe: HEROS.find((x) => x.id === id)!.sexe,
+    neLe: -1e9,
+    pauseJusque: 0,
+    garde: false,
+    tresContent: false,
+  }));
+  let prochainId = cochons.length;
+  const carnet = new Set<TypeId>(DUO_DEPART);
+  const res: Resultat = {
+    achats: {},
+    niveaux: NIVEAUX.map((n) => (n.xp === 0 ? 0 : undefined)),
+    piecesParHeure: [],
+    ventes: 0,
+    ventesRemplies: 0,
+    commandes: { type: 0, bebe: 0, tresContent: 0, rarete: 0 },
+    faisables: 0,
+    faisablesPar: { type: [0, 0], bebe: [0, 0], tresContent: [0, 0], rarete: [0, 0] },
+    xpA: [],
+    arriveesAvecStock: 0,
+    aDemain: 0,
+    xpSources: { vente: 0, envie: 0, quete: 0, naissance: 0 },
+    ecartsRecompense: [],
+    bebes: 0,
+    piecesFin: 0,
+  };
+  let pieces = 0;
+  let xp = 0;
+  let derniereRecompense = 0;
+  const recompense = (t: number) => {
+    res.ecartsRecompense.push(t - derniereRecompense);
+    derniereRecompense = t;
+  };
+  const gagneXp = (source: keyof typeof XP, t: number, fois = 1) => {
+    const avant = niveauDe(xp);
+    xp += XP[source] * fois;
+    res.xpSources[source]! += XP[source] * fois;
+    const apres = niveauDe(xp);
+    for (let n = avant + 1; n <= apres; n++) res.niveaux[n - 1] ??= t;
+  };
+  const gagnePieces = (n: number, t: number) => {
+    pieces += n;
+    const heure = Math.floor(t / 60);
+    while (res.piecesParHeure.length <= heure) res.piecesParHeure.push(0);
+    res.piecesParHeure[heure]! += n;
+  };
+  const achetes = new Set<string>();
+  const capacite = () =>
+    R.capaciteCabane +
+    (achetes.has('cabane')
+      ? ACHATS.filter((a) => a.id === 'cabane').reduce(
+          (s, a) => s + (a.effet.genre === 'places' ? a.effet.placesEnPlus : 0),
+          0,
+        )
+      : 0);
+
+  // Quêtes : une à la fois ; `finieA` = badge sur Piquou.
+  let quete = 0;
+  let queteFinieA: number | undefined;
+  const avanceQuete = (objectif: string, t: number) => {
+    const q = QUETES[quete];
+    if (q && queteFinieA === undefined && q.objectif === objectif) queteFinieA = t;
+  };
+
+  // Nid et naissances (comme tools/simulateur/naissances.ts).
+  let nidPrepareA = JOUEUR.delaiNidMinutes;
+  let bonusNid: boolean | undefined;
+  let enCours: { a: Cochon; b: Cochon; fin: number; bonus: boolean; mult: number } | undefined;
+  const auNid = (c: Cochon) => enCours !== undefined && (enCours.a === c || enCours.b === c);
+  const confiable = (c: Cochon) => !heros.has(c.type) && !c.garde && !auNid(c);
+
+  // Villageois et envies.
+  const attente: Villageois[] = [];
+  let prochaineArrivee = uniforme(h, MARCHE.arriveeMinutes);
+  let envie: { cochon: Cochon; fin: number; satisfaitA?: number } | undefined;
+  let prochaineEnvie = uniforme(h, ENVIES.intervalleMinutes);
+
+  for (let t = 0; t <= dureeMinutes; t += PAS) {
+    if (Math.abs(t % 30) < 1e-9) res.xpA.push(xp);
+    if (Math.abs(t % 5) < 1e-9) for (const c of cochons) c.tresContent = h() < JOUEUR.tresContent;
+
+    // Quête « nourrir 3 fois ».
+    if (t >= JOUEUR.nourritA && t - PAS < JOUEUR.nourritA) avanceQuete('nourrir', t);
+    // Récompense de quête (toucher Piquou).
+    if (queteFinieA !== undefined && t >= queteFinieA + JOUEUR.delaiQueteMinutes) {
+      gagnePieces(QUETES[quete]!.pieces, t);
+      gagneXp('quete', t);
+      recompense(t);
+      quete++;
+      queteFinieA = undefined;
+    }
+
+    // Naissance.
+    if (enCours && t >= enCours.fin) {
+      const { a, b, bonus, mult } = enCours;
+      const n = Math.min(taillePortee(bonus, h), capacite() - cochons.length);
+      for (let i = 0; i < n; i++) {
+        const type = typeDuBebe(a.type, b.type, mult, h);
+        const garde = res.bebes > 0 && h() < JOUEUR.garde;
+        cochons.push({
+          id: prochainId++,
+          parents: [a.id, b.id],
+          type,
+          sexe: h() < 0.5 ? 'male' : 'femelle',
+          neLe: t,
+          pauseJusque: 0,
+          garde,
+          tresContent: h() < JOUEUR.tresContent,
+        });
+        carnet.add(type);
+        res.bebes++;
+      }
+      if (n > 0) {
+        gagneXp('naissance', t, n);
+        recompense(t);
+        avanceQuete('voirNaissance', t);
+      }
+      a.pauseJusque = b.pauseJusque = t + R.pauseMinutes;
+      enCours = undefined;
+      nidPrepareA = t + JOUEUR.delaiNidMinutes;
+    }
+    if (!enCours) {
+      if (bonusNid === undefined && t >= nidPrepareA) bonusNid = h() < JOUEUR.reussiteMiniDefi;
+      if (bonusNid !== undefined && cochons.length < capacite()) {
+        const dispo = cochons.filter((c) => t - c.neLe >= R.adulteMinutes && t >= c.pauseJusque);
+        const duos: [Cochon, Cochon][] = [];
+        for (const m of dispo.filter((c) => c.sexe === 'male'))
+          for (const f of dispo.filter((c) => c.sexe === 'femelle'))
+            if (!enFamille(m, f)) duos.push([m, f]);
+        if (duos.length) {
+          const malin = duos.filter(([m, f]) => {
+            const r = recette(m.type, f.type);
+            return r && !carnet.has(r.resultat);
+          });
+          const liste = malin.length ? malin : duos;
+          const [a, b] = liste[Math.floor(h() * liste.length)]!;
+          const mult =
+            (bonusNid ? R.miniDefiReussi.multiplicateurSurprise : 1) *
+            (a.tresContent && b.tresContent ? R.tresContent.multiplicateurSurprise : 1);
+          enCours = { a, b, fin: t + R.gestationMinutes, bonus: bonusNid, mult };
+          bonusNid = undefined;
+        }
+      }
+    }
+
+    // Villageois : départs, arrivées.
+    for (let i = attente.length - 1; i >= 0; i--)
+      if (t - attente[i]!.arrive >= MARCHE.attenteMinutes) {
+        attente.splice(i, 1);
+        res.aDemain++;
+      }
+    if (t >= prochaineArrivee) {
+      prochaineArrivee = t + uniforme(h, MARCHE.arriveeMinutes);
+      if (attente.length < MARCHE.maxQuiAttendent) {
+        const typesCarnet = [...carnet].filter((id) => typeDe(id).source === 'naissance');
+        const poids = Object.entries(MARCHE.poidsCommandes).filter(
+          ([c]) => c !== 'type' || typesCarnet.length > 0,
+        ) as [TypeCommande, number][];
+        let u = h() * poids.reduce((s, [, p]) => s + p, 0);
+        let commande = poids[0]![0];
+        for (const [c, p] of poids) {
+          if (u < p) {
+            commande = c;
+            break;
+          }
+          u -= p;
+        }
+        const v: Villageois = { arrive: t, commande, faisable: false };
+        if (commande === 'type') v.type = typesCarnet[Math.floor(h() * typesCarnet.length)]!;
+        const stock = cochons.filter(confiable);
+        v.faisable = stock.some((c) => remplit(c, v, t));
+        res.commandes[commande]++;
+        if (stock.length) {
+          res.arriveesAvecStock++;
+          res.faisablesPar[commande][1]++;
+          if (v.faisable) {
+            res.faisables++;
+            res.faisablesPar[commande][0]++;
+          }
+        }
+        attente.push(v);
+      }
+    }
+    // L'enfant sert les villageois.
+    for (let i = 0; i < attente.length; i++) {
+      const v = attente[i]!;
+      if (t - v.arrive < JOUEUR.delaiServiceMinutes) continue;
+      const stock = cochons.filter(confiable);
+      let choisi = stock.find((c) => remplit(c, v, t));
+      const bon = choisi !== undefined;
+      if (!choisi && !v.decide && t - v.arrive >= JOUEUR.confieQuandMemeApresMinutes) {
+        v.decide = true;
+        if (stock.length && h() < JOUEUR.confieQuandMeme) choisi = stock[0];
+      }
+      if (!choisi) continue;
+      gagnePieces(prix(choisi, bon), t);
+      gagneXp('vente', t);
+      recompense(t);
+      res.ventes++;
+      if (bon) res.ventesRemplies++;
+      res.premiereVente ??= t;
+      avanceQuete('confierVillageois', t);
+      if (envie?.cochon === choisi) envie = undefined;
+      cochons.splice(cochons.indexOf(choisi), 1);
+      attente.splice(i, 1);
+      i--;
+    }
+
+    // Envies.
+    if (envie && t >= envie.fin) envie = undefined;
+    if (!envie && t >= prochaineEnvie) {
+      prochaineEnvie = t + uniforme(h, ENVIES.intervalleMinutes);
+      const libres = cochons.filter((c) => !auNid(c));
+      const c = libres[Math.floor(h() * libres.length)];
+      if (c)
+        envie = {
+          cochon: c,
+          fin: t + ENVIES.dureeSecondes / 60,
+          ...(h() < JOUEUR.satisfaitEnvie ? { satisfaitA: t + JOUEUR.delaiEnvieMinutes } : {}),
+        };
+    }
+    if (envie?.satisfaitA !== undefined && t >= envie.satisfaitA) {
+      gagneXp('envie', t);
+      recompense(t);
+      avanceQuete('satisfaireEnvie', t);
+      envie = undefined;
+    }
+
+    // Achats, dans l'ordre, dès que possible.
+    for (const a of ACHATS) {
+      if (achetes.has(a.id) || a.effet.genre === 'bientot') continue;
+      if (niveauDe(xp) < a.niveau || pieces < a.prix) break;
+      pieces -= a.prix;
+      achetes.add(a.id);
+      res.achats[a.id] = t;
+      avanceQuete('acheter', t);
+    }
+  }
+  res.piecesFin = pieces;
+  return res;
+}
+
+const runs = Array.from({ length: parties }, (_, i) => partie(i + 1));
+const quantile = (xs: number[], q: number) => {
+  if (!xs.length) return NaN;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(s.length * q))]!;
+};
+const mediane = (xs: number[]) => quantile(xs, 0.5);
+const pct = (x: number) => `${(x * 100).toFixed(1)} %`;
+const min = (x: number) => (Number.isNaN(x) ? '-' : `${x.toFixed(1)} min`);
+const def = <T>(xs: (T | undefined)[]) => xs.filter((x): x is T => x !== undefined);
+const somme = (f: (r: Resultat) => number) => runs.reduce((a, r) => a + f(r), 0);
+
+console.log(`Simulation J3 (marché du village) : ${parties} parties de ${dureeMinutes} min de jeu`);
+console.log(
+  `Enfant supposé : garde ${pct(JOUEUR.garde)} des bébés, sert en ${JOUEUR.delaiServiceMinutes} min, satisfait ${pct(JOUEUR.satisfaitEnvie)} des envies, très content ${pct(JOUEUR.tresContent)}`,
+);
+const ventes = def(runs.map((r) => r.premiereVente));
+console.log(
+  `\n1re vente : ${min(mediane(ventes))} (25 % : ${min(quantile(ventes, 0.25))}, 75 % : ${min(quantile(ventes, 0.75))})`,
+);
+for (const a of ACHATS.filter((x) => x.effet.genre !== 'bientot')) {
+  const ts = def(runs.map((r) => r.achats[a.id]));
+  console.log(
+    `Achat ${a.nom.padEnd(20)} ${pct(ts.length / parties).padStart(7)} des parties, médiane ${min(mediane(ts))} (25 % : ${min(quantile(ts, 0.25))}, 75 % : ${min(quantile(ts, 0.75))})`,
+  );
+}
+console.log('\nNiveaux (médiane, 25 % / 75 %) :');
+NIVEAUX.forEach((n, i) => {
+  const ts = def(runs.map((r) => r.niveaux[i]));
+  console.log(
+    `  Niveau ${n.niveau} (${String(n.xp).padStart(3)} XP) : ${pct(ts.length / parties).padStart(7)}  ${min(mediane(ts))}  (${min(quantile(ts, 0.25))} / ${min(quantile(ts, 0.75))})`,
+  );
+});
+const heures = Math.ceil(dureeMinutes / 60);
+console.log('\nPièces gagnées par heure (moyenne, quêtes comprises) :');
+for (let i = 0; i < heures; i++)
+  console.log(
+    `  Heure ${i + 1} : ${(somme((r) => r.piecesParHeure[i] ?? 0) / parties).toFixed(0)}`,
+  );
+console.log(`Pièces en poche à la fin (médiane) : ${mediane(runs.map((r) => r.piecesFin))}`);
+console.log(
+  `\nVentes par partie : ${(somme((r) => r.ventes) / parties).toFixed(1)}, dont commande remplie ${pct(somme((r) => r.ventesRemplies) / somme((r) => r.ventes))}`,
+);
+console.log(
+  `Bébés par partie : ${(somme((r) => r.bebes) / parties).toFixed(1)} ; villageois repartis « À demain ! » : ${(somme((r) => r.aDemain) / parties).toFixed(1)}`,
+);
+const totalCommandes = somme((r) => Object.values(r.commandes).reduce((a, b) => a + b, 0));
+console.log(
+  `Commandes faisables à l'arrivée (ferme avec au moins un cochon à confier) : ${pct(somme((r) => r.faisables) / somme((r) => r.arriveesAvecStock))}`,
+);
+console.log(
+  `Types de commande : ${(Object.keys(MARCHE.poidsCommandes) as TypeCommande[]).map((c) => `${c} ${pct(somme((r) => r.commandes[c]) / totalCommandes)}`).join(', ')}`,
+);
+console.log(
+  `Faisables par type : ${(Object.keys(MARCHE.poidsCommandes) as TypeCommande[]).map((c) => `${c} ${pct(somme((r) => r.faisablesPar[c][0]) / somme((r) => r.faisablesPar[c][1]))}`).join(', ')}`,
+);
+console.log(
+  `XP médiane toutes les 30 min : ${runs[0]!.xpA.map((_, i) => mediane(runs.map((r) => r.xpA[i] ?? 0))).join(', ')}`,
+);
+const xpTotal = somme((r) => Object.values(r.xpSources).reduce((a, b) => a + b, 0));
+console.log(
+  `XP par source : ${Object.keys(XP)
+    .map((s) => `${s} ${pct(somme((r) => r.xpSources[s]!) / xpTotal)}`)
+    .join(', ')}`,
+);
+const ecarts = runs.flatMap((r) => r.ecartsRecompense);
+console.log(
+  `Écart entre deux récompenses : médiane ${min(mediane(ecarts))}, 90 % sous ${min(quantile(ecarts, 0.9))}`,
+);
