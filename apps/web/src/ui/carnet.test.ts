@@ -6,13 +6,19 @@ import { identiteCochon } from './MenuCochon';
 
 const T0 = 1_800_000_000_000;
 
-/** Une ferme où Popcorn et Chocolat ont eu leur première portée. */
+/** Une ferme où le premier duo, venu au nid préparé, a eu sa première portée. */
 function apresNaissance(): Ferme {
+  const f = creerFerme(T0);
+  const contente = {
+    ...f,
+    cochons: f.cochons.map((c) => ({ ...c, satiete: 100, hydratation: 100, bonheur: 100 })),
+  };
   const lancee = agir(
-    creerFerme(T0),
-    { type: 'reproduire', cochonId: 'popcorn', miniDefiReussi: true, graine: 12 },
+    contente,
+    { type: 'preparerNid', miniDefiReussi: true, graine: 12 },
     T0,
   ).ferme;
+  expect(lancee.nid.etat).toBe('occupe');
   return avancerFerme(lancee, T0 + 4 * 60_000);
 }
 

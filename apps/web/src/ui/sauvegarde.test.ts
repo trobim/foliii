@@ -113,26 +113,51 @@ describe('sauvegarde de la ferme', () => {
     };
     const s = avec(JSON.stringify(v1));
     const lue = lireFerme(s);
-    expect(lue?.version).toBe(2);
+    expect(lue?.version).toBe(3);
     expect(lue?.cochons.map((c) => c.id)).toEqual(['popcorn', 'chocolat']);
     expect(lue?.cochons[0]?.satiete).toBe(42);
     expect(lue?.carnet.types).toEqual({ popcorn: 1, chocolat: 1 });
-    // Réécrite en v2 à la première sauvegarde, sans copie de secours.
+    // Réécrite en v3 à la première sauvegarde, sans copie de secours.
     const ouverte = ouvrirFerme(s, T0 + 1000);
     expect(ouverte.visites).toBe(4);
     ecrireFerme(s, ouverte);
-    expect(JSON.parse(s.getItem(CLE_SAUVEGARDE)!).version).toBe(2);
+    expect(JSON.parse(s.getItem(CLE_SAUVEGARDE)!).version).toBe(3);
     expect(s.getItem(CLE_SECOURS)).toBeNull();
   });
 
-  it('garde la naissance en cours au nid', () => {
+  it('charge une sauvegarde v2 sans perte : nid null devient un nid plat', () => {
+    const f = avancerFerme(creerFerme(T0), T0 + 5000);
+    const v2 = { ...JSON.parse(JSON.stringify(f)), version: 2, nid: null };
+    const s = avec(JSON.stringify(v2));
+    const lue = lireFerme(s);
+    expect(lue?.version).toBe(3);
+    expect(lue?.nid).toEqual({ etat: 'vide' });
+    expect(lue?.cochons).toEqual(f.cochons);
+    expect(lue?.carnet).toEqual(f.carnet);
+  });
+
+  it('garde le nid préparé, puis la sieste en cours au nid', () => {
     const f = creerFerme(T0);
-    const lancee = agir(
-      f,
-      { type: 'reproduire', cochonId: 'popcorn', miniDefiReussi: true, graine: 7 },
+    const triste = { ...f, cochons: f.cochons.map((c) => ({ ...c, bonheur: 0, satiete: 40 })) };
+    const prepare = agir(
+      triste,
+      { type: 'preparerNid', miniDefiReussi: true, graine: 7 },
       T0,
     ).ferme;
-    expect(lancee.nid).not.toBeNull();
+    expect(prepare.nid).toEqual({ etat: 'prepare', bonusMiniDefi: true, graine: 7 });
+    const s1 = stockageEnMemoire();
+    ecrireFerme(s1, prepare);
+    expect(lireFerme(s1)?.nid).toEqual(prepare.nid);
+    const contente = {
+      ...f,
+      cochons: f.cochons.map((c) => ({ ...c, satiete: 100, hydratation: 100, bonheur: 100 })),
+    };
+    const lancee = agir(
+      contente,
+      { type: 'preparerNid', miniDefiReussi: true, graine: 7 },
+      T0,
+    ).ferme;
+    expect(lancee.nid.etat).toBe('occupe');
     const s = stockageEnMemoire();
     ecrireFerme(s, lancee);
     expect(lireFerme(s)?.nid).toEqual(lancee.nid);
