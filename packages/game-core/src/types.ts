@@ -251,7 +251,7 @@ export type Message = (
   | { groupe: 'quete'; cle: QueteId; valeurs: Valeurs }
   | { groupe: 'absence'; cle: keyof typeof TEXTES.absence; valeurs: Valeurs }
   /** v6 : TEXTES_PLACEMENT (objet posé ou refusé). */
-  | { groupe: 'placement'; cle: keyof typeof TEXTES_PLACEMENT; valeurs: Valeurs }
+  | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */
