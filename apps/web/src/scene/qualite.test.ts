@@ -30,24 +30,26 @@ describe('qualité du rendu', () => {
   });
 
   it('chaque cran coûte moins que le précédent', () => {
-    expect(QUALITES.basse.occlusion).toBe(0);
     expect(QUALITES.moyenne.dpr).toBeLessThan(QUALITES.haute.dpr);
-    expect(QUALITES.moyenne.occlusion).toBeLessThan(QUALITES.haute.occlusion);
+    expect(QUALITES.basse.dpr).toBeLessThan(QUALITES.moyenne.dpr);
+    expect(QUALITES.basse.ombre).toBeLessThan(QUALITES.moyenne.ombre);
   });
 
-  it('l’occlusion est toujours calculée en demi-résolution (elle est relue floue)', () => {
-    expect(QUALITES.haute.occlusionDemi).toBe(true);
-    expect(QUALITES.moyenne.occlusionDemi).toBe(true);
+  it('l’anticrénelage est le FXAA à chaque cran (plus de MSAA ni d’occlusion en direct)', () => {
+    for (const n of ['haute', 'moyenne', 'basse'] as const) {
+      expect(QUALITES[n].fxaa).toBe(true);
+      expect(QUALITES[n]).not.toHaveProperty('msaa');
+      expect(QUALITES[n]).not.toHaveProperty('occlusion');
+    }
   });
 
   it('sur ordinateur, les crans plus bas gardent les effets et baissent la netteté 3D', () => {
     const moyenne = reglagesPour('moyenne', ORDINATEUR);
     const basse = reglagesPour('basse', ORDINATEUR);
-    expect(moyenne.msaa).toBe(2);
     expect(moyenne.echelle).toBe(0.8);
     expect(basse.echelle).toBeLessThan(moyenne.echelle);
     for (const r of [moyenne, basse]) {
-      expect(r.occlusion).toBeGreaterThan(0);
+      expect(r.fxaa).toBe(true);
       expect(r.ombre).toBe(QUALITES.haute.ombre);
       expect(r.rayonOmbre).toBe(QUALITES.haute.rayonOmbre);
     }

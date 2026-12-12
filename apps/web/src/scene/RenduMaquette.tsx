@@ -3,10 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import {
   Fog,
   Color,
-  DepthTexture,
   HalfFloatType,
   LinearFilter,
-  UnsignedByteType,
   LinearMipmapLinearFilter,
   Mesh,
   OrthographicCamera,
@@ -19,7 +17,6 @@ import {
   Texture,
   WebGLRenderTarget,
   type Camera,
-  type PerspectiveCamera,
   type Object3D,
   type WebGLRenderer,
 } from 'three';
@@ -27,20 +24,21 @@ import type { Palette } from './palettes';
 import { estRenduLogiciel, useQualite } from './Qualite';
 
 /*
- * Rendu « maquette » (style Foliii, rendus Gemini choisis par Fabio) :
- * - une brume chaude et pastel qui adoucit le fond de l'île et les nuages lointains ;
- * - un flou de profondeur bon marché (effet tilt-shift / maquette photographiée de près) : le
- *   haut de l'écran (le fond de la scène) et un peu le bas sont flous, le milieu reste net.
+ * Rendu « maquette » (style Foliii, rendus Gemini choisis par Fabio), version légère
+ * (décembre 2026, fil « Remplacer les effets coûteux par des équivalents légers ») :
+ * - une brume chaude et pastel, calculée dans les matières selon la distance (Fog de Three.js),
+ *   qui adoucit le fond de l'île et l'horizon ;
+ * - le flou de maquette (tilt-shift) en haut et en bas de l'écran, lu dans les mipmaps de la
+ *   scène, et une petite lueur sur les zones claires. Le milieu de l'écran (net) ne paie qu'une
+ *   lecture par pixel ;
+ * - les creux d'ombre au contact des objets sont cuits d'avance : disques d'ombre douce sous
+ *   chaque objet et chaque cochon d'Inde (`OmbreDouce`), plus d'occlusion ambiante calculée à
+ *   chaque image depuis la profondeur ;
+ * - un anticrénelage FXAA dans la passe finale au lieu du MSAA ×4.
  *
- * - une occlusion ambiante douce (là où deux formes se touchent, un léger creux d'ombre qui
- *   les « fond » l'une dans l'autre), calculée depuis la profondeur, en demi-résolution sur
- *   téléphone, coupée en qualité basse ;
- * - une petite lueur (bloom) tirée des niveaux de mipmap déjà calculés : presque gratuite.
- *
- * Pensé pour les téléphones : pas de bibliothèque de post-traitement, une ou deux passes en plus.
- * La scène est dessinée dans une texture avec ses niveaux de mipmap ; la passe finale lit un
- * niveau plus ou moins flou selon la hauteur à l'écran (5 lectures par pixel).
- * Les barres de santé (sprites) sont redessinées nettes par-dessus, sans brume.
+ * Deux passes seulement : la scène dans une texture (fond transparent), puis un quad plein écran
+ * qui floute le haut et le bas, règle les couleurs, pose le ciel derrière et lisse les bords. Les barres de santé (sprites)
+ * sont redessinées nettes par-dessus, sans brume.
  */
 
 /** Calque réservé aux sprites (barres de santé, émojis) pendant la dernière passe. */
@@ -54,21 +52,24 @@ const VERTEX = /* glsl */ `
   }
 `;
 
+/*
+ * Passe finale : deux lectures de la scène par pixel dans les zones nettes et unies (couleur et
+ * lueur), réglage des couleurs, ciel posé derrière, anticrénelage FXAA (jusqu'à 9 lectures sur
+ * les bords) et, en haut et en bas de l'écran, flou de maquette (5 lectures, sans FXAA).
+ */
 const FRAGMENT = /* glsl */ `
   uniform sampler2D tScene;
-  uniform vec2 uTaille;
+  uniform vec2 uTexel; // 1 / taille de la texture de la scène
+  uniform float uFxaa; // 1 = anticrénelage FXAA, 0 = aucun (écrans très denses)
   uniform vec4 uZone; // début du flou en haut, fin, début en bas, force en bas
   uniform float uForce;
+  uniform float uLueur;
   uniform vec3 uCielHaut;
   uniform vec3 uCielMilieu;
   uniform vec3 uCielBas;
   uniform sampler2D tCiel;
   uniform mat3 uCielUv;
   uniform float uCielPeint; // 1 = ciel peint (texture de Ciel.tsx), 0 = dégradé seul
-  uniform sampler2D tOcclusion;
-  uniform vec2 uTailleOcclusion;
-  uniform float uOcclusion; // 0 = pas d'occlusion
-  uniform float uLueur;
   varying vec2 vUv;
 
   // Même dégradé que Ciel.tsx (haut, milieu à 55 % depuis le haut, horizon), en sRGB.
@@ -84,94 +85,82 @@ const FRAGMENT = /* glsl */ `
       : mix(uCielBas, uCielMilieu, y / 0.45);
   }
 
-  vec4 lire(vec2 uv, float niveau) {
-    return textureLod(tScene, uv, niveau);
-  }
-
-  void main() {
-    float haut = smoothstep(uZone.x, uZone.y, vUv.y);
-    float bas = smoothstep(uZone.z, 0.0, vUv.y) * uZone.w;
-    float k = max(haut, bas);
-    float niveau = k * uForce;
-    // 5 lectures écartées de la taille d'un texel du niveau lu : flou rond, sans « gros pixels ».
-    vec2 pas = exp2(niveau) / uTaille;
-    vec4 c = lire(vUv, niveau) * 0.36;
-    c += lire(vUv + vec2(pas.x, pas.y) * 0.75, niveau) * 0.16;
-    c += lire(vUv + vec2(-pas.x, pas.y) * 0.75, niveau) * 0.16;
-    c += lire(vUv + vec2(pas.x, -pas.y) * 0.75, niveau) * 0.16;
-    c += lire(vUv + vec2(-pas.x, -pas.y) * 0.75, niveau) * 0.16;
-    // Occlusion ambiante, adoucie par un petit flou (5 lectures).
-    if (uOcclusion > 0.0) {
-      // Lu dans un niveau de mipmap flou (le grain des échantillons disparaît), 5 lectures.
-      vec2 o = 2.0 / uTailleOcclusion;
-      float ao = textureLod(tOcclusion, vUv, 1.5).r * 0.36;
-      ao += textureLod(tOcclusion, vUv + vec2(o.x, o.y), 1.5).r * 0.16;
-      ao += textureLod(tOcclusion, vUv + vec2(-o.x, o.y), 1.5).r * 0.16;
-      ao += textureLod(tOcclusion, vUv + vec2(o.x, -o.y), 1.5).r * 0.16;
-      ao += textureLod(tOcclusion, vUv + vec2(-o.x, -o.y), 1.5).r * 0.16;
-      c.rgb *= mix(1.0, ao, uOcclusion);
-      #ifdef VOIR_AO
-      c = vec4(vec3(ao), 1.0);
-      #endif
-    }
-    // Lueur douce : les zones claires « débordent » un peu (niveau de mipmap très flou).
-    vec4 l = lire(vUv, 4.5);
-    vec3 clair = l.a > 0.001 ? l.rgb / l.a : vec3(0.0);
-    c.rgb += max(clair - 0.8, 0.0) * uLueur * l.a;
-    // La scène est dessinée sur un fond transparent : le ciel est posé ici, après les réglages
-    // de couleur, pour qu'il garde ses teintes pastel exactes (comme scene.background).
+  // La scène est dessinée sur un fond transparent (couleurs prémultipliées) : réglage des
+  // couleurs (tonemapping, sRGB) puis ciel posé derrière, pour qu'il garde ses teintes pastel
+  // exactes (comme scene.background). Le ciel est lu une fois par pixel : il ne varie pas d'un
+  // pixel à son voisin.
+  vec3 finir(vec4 c, vec3 fond) {
     float a = clamp(c.a, 0.0, 1.0);
-    gl_FragColor = vec4(a > 0.001 ? c.rgb / c.a : vec3(0.0), 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    gl_FragColor.rgb = mix(ciel(vUv), gl_FragColor.rgb, a);
+    vec3 rgb = a > 0.001 ? c.rgb / c.a : vec3(0.0);
+    #if defined( TONE_MAPPING )
+      rgb = toneMapping(rgb);
+    #endif
+    rgb = linearToOutputTexel(vec4(rgb, 1.0)).rgb;
+    return mix(fond, rgb, a);
   }
-`;
+  // Lueur (calculée une fois par pixel, ajoutée à chaque lecture du FXAA).
+  vec3 gLueur;
+  vec3 couleur(vec2 uv, vec3 fond) {
+    // Niveau 0 explicite : lu après des sorties anticipées, les dérivées n'y sont pas fiables.
+    vec4 c = textureLod(tScene, uv, 0.0);
+    c.rgb += gLueur;
+    return finir(c, fond);
+  }
 
-/** Occlusion ambiante (façon SAO) : profondeur → position, échantillons en spirale autour du pixel. */
-const FRAGMENT_OCCLUSION = /* glsl */ `
-  uniform sampler2D tProfondeur;
-  uniform mat4 uProjInv;
-  uniform vec2 uEchelle; // projection[0][0], projection[1][1]
-  uniform float uRayon;
-  uniform float uForce;
-  varying vec2 vUv;
+  float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
-  vec3 posVue(vec2 uv) {
-    float d = texture2D(tProfondeur, uv).x;
-    vec4 c = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
-    return c.xyz / c.w;
+  // Lueur douce : les zones claires « débordent » un peu (niveau de mipmap très flou).
+  vec3 lueur() {
+    vec4 l = textureLod(tScene, vUv, 4.5);
+    vec3 clair = l.a > 0.001 ? l.rgb / l.a : vec3(0.0);
+    return max(clair - 0.8, 0.0) * uLueur * l.a;
   }
 
   void main() {
-    float d = texture2D(tProfondeur, vUv).x;
-    if (d >= 0.99999) { gl_FragColor = vec4(1.0); return; }
-    vec3 P = posVue(vUv);
-    vec3 N = normalize(cross(dFdx(P), dFdy(P)));
-    // Bruit entrelacé : chaque pixel tourne sa spirale, le flou final efface le grain.
-    float bruit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    vec2 rayonEcran = uEchelle * uRayon / max(-P.z, 0.1) * 0.5;
-    float somme = 0.0;
-    for (int i = 0; i < NB; i++) {
-      float a = (float(i) + 0.5) / float(NB);
-      float angle = float(i) * 2.3999632 + bruit * 6.2831853; // angle d'or
-      vec2 dir = vec2(cos(angle), sin(angle));
-      vec3 Q = posVue(vUv + dir * rayonEcran * sqrt(a));
-      vec3 v = Q - P;
-      float dist = length(v) + 1e-4;
-      // Creux large et doux (pas de trait sur les contours) : on ignore les pentes faibles et
-      // l'effet s'éteint en douceur avec la distance.
-      somme += max(dot(v, N) / dist - 0.12, 0.0) * (1.0 - smoothstep(0.35 * uRayon, uRayon, dist));
+    vec3 fond = ciel(vUv);
+    gLueur = lueur();
+    // Flou de maquette (tilt-shift) en haut et en bas de l'écran : 5 lectures dans un niveau de
+    // mipmap, seulement là où il se voit. Le milieu de l'écran, net, n'en paie rien.
+    float k = max(smoothstep(uZone.x, uZone.y, vUv.y), smoothstep(uZone.z, 0.0, vUv.y) * uZone.w);
+    if (k > 0.01) {
+      float niveau = k * uForce;
+      vec2 pas = exp2(niveau) * uTexel * 0.75;
+      vec4 c = textureLod(tScene, vUv, niveau) * 0.36;
+      c += textureLod(tScene, vUv + vec2(pas.x, pas.y), niveau) * 0.16;
+      c += textureLod(tScene, vUv + vec2(-pas.x, pas.y), niveau) * 0.16;
+      c += textureLod(tScene, vUv + vec2(pas.x, -pas.y), niveau) * 0.16;
+      c += textureLod(tScene, vUv + vec2(-pas.x, -pas.y), niveau) * 0.16;
+      c.rgb += gLueur;
+      gl_FragColor = vec4(finir(c, fond), 1.0);
+      return;
     }
-    float ao = 1.0 - clamp(somme * uForce / float(NB), 0.0, 1.0);
-    gl_FragColor = vec4(vec3(ao), 1.0);
+    vec3 m = couleur(vUv, fond);
+    if (uFxaa < 0.5) { gl_FragColor = vec4(m, 1.0); return; }
+    // FXAA (version « console » de T. Lottes) : 4 voisins en diagonale, et si le bord est net,
+    // 4 lectures de plus le long du bord.
+    vec3 nw = couleur(vUv + vec2(-1.0, 1.0) * uTexel, fond);
+    vec3 ne = couleur(vUv + vec2(1.0, 1.0) * uTexel, fond);
+    vec3 sw = couleur(vUv + vec2(-1.0, -1.0) * uTexel, fond);
+    vec3 se = couleur(vUv + vec2(1.0, -1.0) * uTexel, fond);
+    float lNW = luma(nw), lNE = luma(ne), lSW = luma(sw), lSE = luma(se), lM = luma(m);
+    float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+    float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+    // Zone unie (presque tout l'écran) : rien à lisser.
+    if (lMax - lMin < max(0.0312, lMax * 0.125)) { gl_FragColor = vec4(m, 1.0); return; }
+    vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+    float reduit = max((lNW + lNE + lSW + lSE) * (0.25 / 8.0), 1.0 / 128.0);
+    float inv = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduit);
+    dir = clamp(dir * inv, vec2(-8.0), vec2(8.0)) * uTexel;
+    vec3 a = 0.5 * (couleur(vUv + dir * (1.0 / 3.0 - 0.5), fond)
+      + couleur(vUv + dir * (2.0 / 3.0 - 0.5), fond));
+    vec3 b = a * 0.5 + 0.25 * (couleur(vUv - dir * 0.5, fond) + couleur(vUv + dir * 0.5, fond));
+    float lB = luma(b);
+    gl_FragColor = vec4((lB < lMin || lB > lMax) ? a : b, 1.0);
   }
 `;
 
 export interface RenduMaquetteProps {
   palette: Palette;
-  /** Faux : rendu direct, sans flou (mouvements réduits n'y change rien, c'est une image fixe). */
-  flou?: boolean;
 }
 
 /** Tout ce qui change d'une image à l'autre (cible, brume, réglages) : un objet Three.js, pas un état React. */
@@ -179,26 +168,20 @@ export interface RenduMaquetteProps {
 const INTERVALLE_LOGICIEL_MS = 100;
 
 class PasseMaquette {
+  /**
+   * La scène, en couleurs à virgule (pas de bandes dans les ombres), sans anticrénelage matériel
+   * ni mipmaps : le FXAA de la passe finale lisse les bords. Le MSAA ×4 sur cette cible coûtait
+   * près de la moitié de l'image sur une carte graphique d'ordinateur portable.
+   */
   readonly cible = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
-    samples: 4,
-    generateMipmaps: true,
-    minFilter: LinearMipmapLinearFilter,
-    depthTexture: new DepthTexture(1, 1),
-  });
-  /** Occlusion ambiante (pleine ou demi-résolution). */
-  readonly cibleOcclusion = new WebGLRenderTarget(1, 1, {
-    type: UnsignedByteType,
+    samples: 0,
+    // Mipmaps : relues par le flou de maquette et la lueur (peu coûteuses à calculer).
     generateMipmaps: true,
     minFilter: LinearMipmapLinearFilter,
     magFilter: LinearFilter,
-    depthBuffer: false,
   });
-  readonly tailleOcclusion = new Vector2(1, 1);
-  private echantillons = 0;
-  private materiauOcclusion: ShaderMaterial | null = null;
-  private readonly ecranOcclusion = new Scene();
-  private readonly quadOcclusion = new Mesh(new PlaneGeometry(2, 2));
+  readonly texel = new Vector2(1, 1);
   readonly taille = new Vector2(1, 1);
   readonly cielHaut = new Color();
   readonly cielMilieu = new Color();
@@ -209,23 +192,20 @@ class PasseMaquette {
     fragmentShader: FRAGMENT,
     uniforms: {
       tScene: { value: this.cible.texture },
-      uTaille: { value: this.taille },
+      uTexel: { value: this.texel },
+      uFxaa: { value: 1 },
       uZone: { value: [0.66, 1.0, 0.24, 0.55] },
       uForce: { value: 3.0 },
+      uLueur: { value: 0.2 },
       uCielHaut: { value: this.cielHaut },
       uCielMilieu: { value: this.cielMilieu },
       uCielBas: { value: this.cielBas },
       tCiel: { value: null as Texture | null },
       uCielUv: { value: new Matrix3() },
       uCielPeint: { value: 0 },
-      tOcclusion: { value: this.cibleOcclusion.texture },
-      uTailleOcclusion: { value: this.tailleOcclusion },
-      uOcclusion: { value: 0 },
-      uLueur: { value: 0.2 },
     },
     depthTest: false,
     depthWrite: false,
-    defines: location.search.includes('voir=ao') ? { VOIR_AO: 1 } : {},
   });
   readonly ecran = new Scene();
   readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -248,51 +228,12 @@ class PasseMaquette {
 
   constructor() {
     this.ecran.add(new Mesh(new PlaneGeometry(2, 2), this.materiau));
-    this.ecranOcclusion.add(this.quadOcclusion);
   }
 
-  /** Règle la qualité : anticrénelage, occlusion (échantillons, 0 = coupée), demi-résolution. */
-  regler(msaa: number, echantillons: number, demi: boolean) {
-    this.msaa = msaa;
-    this.demi = demi;
-    if (echantillons !== this.echantillons) {
-      this.echantillons = echantillons;
-      this.materiauOcclusion?.dispose();
-      this.materiauOcclusion =
-        echantillons > 0
-          ? new ShaderMaterial({
-              vertexShader: VERTEX,
-              fragmentShader: FRAGMENT_OCCLUSION,
-              defines: { NB: echantillons },
-              uniforms: {
-                tProfondeur: { value: this.cible.depthTexture },
-                uProjInv: { value: null },
-                uEchelle: { value: new Vector2() },
-                uRayon: { value: 0.9 },
-                uForce: { value: 3.5 },
-              },
-              depthTest: false,
-              depthWrite: false,
-            })
-          : null;
-      if (this.materiauOcclusion) this.quadOcclusion.material = this.materiauOcclusion;
-    }
-    this.materiau.uniforms['uOcclusion']!.value = echantillons > 0 ? 0.7 : 0;
-    // La profondeur n'est relue que par l'occlusion : sans elle, la fusion de l'anticrénelage
-    // ne recopie plus que la couleur (la recopie de la profondeur coûtait ~2 ms en plein écran
-    // sur une carte graphique Intel).
-    this.cible.resolveDepthBuffer = echantillons > 0;
-  }
-  private demi = true;
-  private msaa = 4;
-
-  /** Écrans très denses (téléphones) : pas d'anticrénelage en plus, il coûte cher. */
-  private reglerAnticrenelage(gl: WebGLRenderer) {
-    const voulu = gl.getPixelRatio() >= 2 ? 0 : this.msaa;
-    if (this.cible.samples !== voulu) {
-      this.cible.samples = voulu;
-      this.cible.dispose(); // recréé au prochain dessin avec le nouvel anticrénelage
-    }
+  /** Anticrénelage FXAA voulu par la qualité (coupé sur les écrans très denses, voir plus bas). */
+  private fxaa = true;
+  regler(fxaa: boolean) {
+    this.fxaa = fxaa;
   }
 
   /** Couleurs lues telles quelles (sRGB), sans conversion : mélangées après le réglage. */
@@ -312,7 +253,7 @@ class PasseMaquette {
     };
   }
 
-  dessiner(gl: WebGLRenderer, scene: Scene, camera: Camera, flou: boolean) {
+  dessiner(gl: WebGLRenderer, scene: Scene, camera: Camera) {
     // Brume : commence juste devant l'île, épaisse loin derrière (nuages, horizon).
     const d = camera.position.length();
     this.brume.near = d - 2;
@@ -334,18 +275,21 @@ class PasseMaquette {
       this.dernierDessin = maintenant;
       this.vientDeDessiner = true;
     }
-    if (!flou || logiciel) {
+    if (logiciel) {
       camera.layers.enable(CALQUE_NET);
       gl.render(scene, camera);
       camera.layers.disable(CALQUE_NET);
       return;
     }
 
-    this.reglerAnticrenelage(gl);
     gl.getDrawingBufferSize(this.taille);
     if (this.cible.width !== this.taille.x || this.cible.height !== this.taille.y) {
       this.cible.setSize(this.taille.x, this.taille.y);
     }
+    this.texel.set(1 / this.taille.x, 1 / this.taille.y);
+    // Écrans très denses (téléphones, densité 2 et plus) : les bords sont déjà fins, pas
+    // d'anticrénelage (comme avant avec le MSAA).
+    this.materiau.uniforms['uFxaa']!.value = this.fxaa && gl.getPixelRatio() < 2 ? 1 : 0;
 
     // Les sprites (barres, émojis) passent sur un calque à part : ils seront dessinés nets.
     const nets = this.nets;
@@ -367,27 +311,10 @@ class PasseMaquette {
     gl.clear();
     gl.render(scene, camera);
 
-    // 1 bis. Occlusion ambiante depuis la profondeur.
-    const mo = this.materiauOcclusion;
-    if (mo) {
-      const f = this.demi ? 0.5 : 1;
-      const w = Math.max(1, Math.round(this.taille.x * f));
-      const h = Math.max(1, Math.round(this.taille.y * f));
-      if (this.cibleOcclusion.width !== w || this.cibleOcclusion.height !== h) {
-        this.cibleOcclusion.setSize(w, h);
-      }
-      this.tailleOcclusion.set(w, h);
-      const pc = camera as PerspectiveCamera;
-      mo.uniforms['uProjInv']!.value = pc.projectionMatrixInverse;
-      const e = pc.projectionMatrix.elements;
-      (mo.uniforms['uEchelle']!.value as Vector2).set(e[0] ?? 1, e[5] ?? 1);
-      gl.setRenderTarget(this.cibleOcclusion);
-      gl.render(this.ecranOcclusion, this.camera);
-    }
     gl.setRenderTarget(null);
     gl.setClearColor(this.couleurFond, alpha);
 
-    // 2. Composition floue à l'écran (avec le ciel, peint par Ciel.tsx s'il est posé).
+    // 2. Composition à l'écran, anticrénelage FXAA (avec le ciel, peint par Ciel.tsx s'il est posé).
     const u = this.materiau.uniforms;
     if (fond instanceof Texture) {
       u['tCiel']!.value = fond;
@@ -415,11 +342,7 @@ class PasseMaquette {
   }
 
   liberer() {
-    this.cible.depthTexture?.dispose();
     this.cible.dispose();
-    this.cibleOcclusion.dispose();
-    this.materiauOcclusion?.dispose();
-    this.quadOcclusion.geometry.dispose();
     this.ecran.traverse((o) => {
       if (o instanceof Mesh) o.geometry.dispose();
     });
@@ -428,20 +351,17 @@ class PasseMaquette {
 }
 
 /**
- * Brume pastel et flou de maquette. À poser une seule fois dans la scène : il prend la main sur
- * le dessin (priorité 1 de `useFrame`).
+ * Brume pastel, ciel et anticrénelage. À poser une seule fois dans la scène : il prend la main
+ * sur le dessin (priorité 1 de `useFrame`).
  */
-export function RenduMaquette({ palette, flou = true }: RenduMaquetteProps) {
+export function RenduMaquette({ palette }: RenduMaquetteProps) {
   // La scène est lue dans les effets (via get) : c'est un objet Three.js qu'on règle, pas un état React.
   const lire = useThree((s) => s.get);
   const { brume } = palette.ambiance;
   const { cielHaut, cielMilieu, cielBas } = palette.lumiere;
   const passe = useMemo(() => new PasseMaquette(), []);
-  const { msaa, occlusion, occlusionDemi } = useQualite();
-  useEffect(
-    () => passe.regler(msaa, occlusion, occlusionDemi),
-    [passe, msaa, occlusion, occlusionDemi],
-  );
+  const { fxaa } = useQualite();
+  useEffect(() => passe.regler(fxaa), [passe, fxaa]);
 
   useEffect(() => () => passe.liberer(), [passe]);
   useEffect(() => passe.poserBrume(lire().scene, brume), [passe, lire, brume]);
@@ -450,7 +370,7 @@ export function RenduMaquette({ palette, flou = true }: RenduMaquetteProps) {
     [passe, cielHaut, cielMilieu, cielBas],
   );
 
-  useFrame(({ gl, scene, camera }) => passe.dessiner(gl, scene, camera, flou), 1);
+  useFrame(({ gl, scene, camera }) => passe.dessiner(gl, scene, camera), 1);
 
   return null;
 }
