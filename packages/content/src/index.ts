@@ -335,7 +335,7 @@ export const TEXTES = {
     recetteComplete: '{a} + {b} = {c}',
     /* --- J2+ : cartes postales du Pérou, bilan d'absence, sons --- */
     /** Onglet du carnet : les cartes postales reçues. */
-    cartes: 'Cartes postales',
+    cartes: 'Cartes',
     /** Nombre de cartes reçues sur toutes les cartes possibles. */
     cartesRecues: '{n} sur {total} cartes',
     /** Carte reçue (nom accessible), ex. « Machu Picchu, de Pistache ». */
