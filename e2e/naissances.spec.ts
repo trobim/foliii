@@ -1135,6 +1135,21 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     await expect(bilan(page)).toHaveCount(0);
   });
 
+  test('carnet ouvert : mode concentration, les quatre coins s’effacent puis reviennent', async ({
+    page,
+  }) => {
+    const COINS = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+    await ouvrir(page);
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Carnet').click();
+    await expect(carnet(page)).toBeVisible();
+    await expect(page.locator('main.ecran')).toHaveClass(/concentration/);
+    for (const nom of COINS) await expect(bouton(page, nom), nom).toBeHidden();
+    await bouton(page, 'Fermer le carnet').click();
+    await expect(carnet(page)).toHaveCount(0);
+    for (const nom of COINS) await expect(bouton(page, nom), nom).toBeVisible();
+  });
+
   test('carnet : les pages des mondes ont un cadenas « Monde Neige, bientôt »', async ({
     page,
   }) => {
