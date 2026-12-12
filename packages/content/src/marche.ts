@@ -517,8 +517,8 @@ export const TEXTES_MARCHE = {
     niveau: 'Niveau {n}',
     /** Barre d'XP, ex. « 40 / 120 XP » est construit par l'interface : ici l'unité seule. */
     xp: '{n} XP',
-    /** Compteur de la barre du haut : cochons d'Inde de la ferme sur les places de la cabane. */
-    cochons: '{n} cochons d’Inde sur {max} places',
+    /** Compteur de la barre du haut ; l'interface construit {n}, ex. « 6 sur 8 » (places). */
+    cochons: 'Cochons d’Inde : {n}',
     queteEnCours: 'Quête en cours',
     queteFinie: 'Quête finie !',
     recupererRecompense: 'Ma récompense !',

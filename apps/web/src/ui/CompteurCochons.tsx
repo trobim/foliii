@@ -21,7 +21,7 @@ export function CompteurCochons({ nombre, places }: Props) {
       data-testid="compteur-cochons"
       data-evite-menu=""
       role="status"
-      aria-label={remplir(TEXTES_MARCHE.libelles.cochons, { n: nombre, max: places })}
+      aria-label={remplir(TEXTES_MARCHE.libelles.cochons, { n: `${nombre} sur ${places}` })}
     >
       <span className="compteur-cochons-tete" aria-hidden="true">
         <IconeAmi id="cochon" />
