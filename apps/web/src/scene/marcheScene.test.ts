@@ -23,7 +23,7 @@ describe('marcheEnScene', () => {
     expect(m.villageois).toEqual([]);
     expect(m.emplacements.mangeoire).toBe('pasAssez');
     expect(m.emplacements.abreuvoir).toBe('niveau');
-    expect(m.cabaneAgrandie).toBe(false);
+    expect(m.niveauCabane).toBe(1);
   });
 
   it('montre les villageois (avec la race demandée) et les achats faits', () => {
@@ -45,7 +45,7 @@ describe('marcheEnScene', () => {
       ['ines', 'biberon', undefined],
     ]);
     expect(m.emplacements.mangeoire).toBe('achete');
-    expect(m.cabaneAgrandie).toBe(true);
+    expect(m.niveauCabane).toBe(2);
   });
 });
 

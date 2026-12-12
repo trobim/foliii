@@ -14,7 +14,7 @@ import {
   melange,
 } from './partage';
 import type { Palette } from './palettes';
-import { ABREUVOIR, ANNEXE, MANGEOIRE, panneauDe } from './marchePlan';
+import { ABREUVOIR, MANGEOIRE, panneauDe, zoneEmplacement } from './marchePlan';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
 /** Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). */
@@ -336,8 +336,7 @@ export function Emplacement({
   };
   const achete = etat === 'achete';
   // Zone d'appui : le contour et le panneau, un peu plus large.
-  const zx = Math.max(e.x + e.dx, px + 0.38) - (e.x - e.dx) + 0.2;
-  const zz = e.dz * 2 + 0.3;
+  const zone = zoneEmplacement(e);
   return (
     <group
       name={`emplacement-${achat}`}
@@ -396,58 +395,9 @@ export function Emplacement({
       <mesh
         geometry={GEO.cube}
         material={MAT_INVISIBLE}
-        scale={[zx, HAUT_ZONE_EMPLACEMENT, zz]}
-        position={[e.x - e.dx - 0.1 + zx / 2, HAUT_ZONE_EMPLACEMENT / 2, e.z]}
+        scale={[zone.largeur, HAUT_ZONE_EMPLACEMENT, zone.profondeur]}
+        position={[zone.x, HAUT_ZONE_EMPLACEMENT / 2, zone.z]}
       />
-    </group>
-  );
-}
-
-/**
- * Annexe de la cabane agrandie : petite aile ronde en planches collée à droite de la cabane,
- * toit terracotta en appentis et fenêtre ronde (2e fenêtre). À poser dans le groupe touchable
- * de la cabane (toucher l'annexe = toucher la cabane).
- */
-export function AnnexeCabane({ palette }: { palette: Palette }): JSX.Element {
-  const c = palette.cabane;
-  const { dx, dz, hauteur } = ANNEXE;
-  return (
-    <group position={[ANNEXE.x, 0, ANNEXE.z]} name="annexe-cabane">
-      <OmbreDouce c={palette.lumiere.ombre} s={[dx * 2 + 0.5, dz * 2 + 0.5]} opacite={0.4} />
-      <Bloc
-        g="galet"
-        c={c.murs}
-        f="pelage"
-        v={c.cadre}
-        p={[0, hauteur / 2 + 0.04, 0]}
-        s={[dx * 2, hauteur, dz * 2]}
-        ombre
-      />
-      {[0.24, 0.46].map((y) => (
-        <Bloc
-          key={y}
-          g="galet"
-          c={c.planches}
-          p={[0.01, y, 0]}
-          s={[dx * 2 + 0.03, 0.04, dz * 2 + 0.03]}
-        />
-      ))}
-      {/* Toit en appentis, qui descend vers la droite */}
-      <Bloc
-        g="galet"
-        c={c.toit}
-        f="pelage"
-        v={melange(c.toit, c.cadre, 0.5)}
-        p={[0.02, hauteur + 0.12, 0]}
-        s={[dx * 2 + 0.26, 0.16, dz * 2 + 0.24]}
-        r={[0, 0, -0.32]}
-        ombre
-      />
-      {/* Fenêtre ronde vers la caméra (+x) */}
-      <group position={[dx + 0.01, hauteur * 0.55, 0.05]} rotation={[0, 0, Math.PI / 2]}>
-        <Bloc g="cylindre" c={c.cadre} s={[0.32, 0.04, 0.32]} />
-        <Bloc g="cylindre" c={c.vitre} f="brillant" p={[0, 0.02, 0]} s={[0.24, 0.03, 0.24]} />
-      </group>
     </group>
   );
 }

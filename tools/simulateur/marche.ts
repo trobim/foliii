@@ -18,6 +18,11 @@
  * - XP : envies 39 %, ventes 29 %, naissances 19 %, quêtes 13 %.
  * - Une récompense (vente, envie, quête, naissance) toutes les 2,3 min en médiane, 90 % des
  *   écarts sous 4,5 min.
+ * Cabane en 4 niveaux (12 décembre 2026, 5 000 parties de 600 min, l'enfant garde au plus
+ * 4 bébés) : N6 vers 184 min, N7 vers 259 min ; cabane à étage (300 pièces) achetée vers
+ * 229 min (~3 h 50, 25 % : 199, 75 % : 259), manoir (500 pièces) vers 424 min (~7 h, 25 % : 379,
+ * 75 % : 457 ; 99,9 % en 10 h). Pièces : ~130 à 160 par heure après la 1re heure (plus de
+ * places = plus de bébés à confier). Récompense toutes les 2,3 min en médiane.
  * (Relancer le simulateur après tout changement de chiffres et mettre à jour ce bloc et
  * docs/game-design.md, section 8.1).
  */
@@ -55,6 +60,8 @@ const JOUEUR = {
   tresContent: 0.35,
   /** Garde (cœur cadenas) un bébé sur 4, jamais le tout premier (il veut sa 1re vente). */
   garde: 0.25,
+  /** Mais pas plus de 4 gardés en tout : au-delà, il confie (sinon la ferme se bouche en 10 h). */
+  gardeMax: 4,
   /** Temps pour servir un villageois quand il a le bon cochon d'Inde. */
   delaiServiceMinutes: 0.5,
   /**
@@ -188,12 +195,10 @@ function partie(graine: number): Resultat {
   const achetes = new Set<string>();
   const capacite = () =>
     R.capaciteCabane +
-    (achetes.has('cabane')
-      ? ACHATS.filter((a) => a.id === 'cabane').reduce(
-          (s, a) => s + (a.effet.genre === 'places' ? a.effet.placesEnPlus : 0),
-          0,
-        )
-      : 0);
+    ACHATS.filter((a) => achetes.has(a.id)).reduce(
+      (s, a) => s + (a.effet.genre === 'places' ? a.effet.placesEnPlus : 0),
+      0,
+    );
 
   // Quêtes : une à la fois ; `finieA` = badge sur Piquou.
   let quete = 0;
@@ -237,7 +242,10 @@ function partie(graine: number): Resultat {
       const n = Math.min(taillePortee(bonus, h), capacite() - cochons.length);
       for (let i = 0; i < n; i++) {
         const type = typeDuBebe(a.type, b.type, mult, h);
-        const garde = res.bebes > 0 && h() < JOUEUR.garde;
+        const garde =
+          res.bebes > 0 &&
+          cochons.filter((c) => c.garde).length < JOUEUR.gardeMax &&
+          h() < JOUEUR.garde;
         cochons.push({
           id: prochainId++,
           parents: [a.id, b.id],
@@ -370,6 +378,7 @@ function partie(graine: number): Resultat {
     // Achats, dans l'ordre, dès que possible.
     for (const a of ACHATS) {
       if (achetes.has(a.id) || a.effet.genre === 'bientot') continue;
+      if (a.requiert && !achetes.has(a.requiert)) break;
       if (niveauDe(xp) < a.niveau || pieces < a.prix) break;
       pieces -= a.prix;
       achetes.add(a.id);

@@ -58,6 +58,30 @@
       }
     },
     {
+      "slug": "cabane-2",
+      "image": "tools/meshy/images/cabane-2.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 10000
+      }
+    },
+    {
+      "slug": "cabane-3",
+      "image": "tools/meshy/images/cabane-3.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 10000
+      }
+    },
+    {
+      "slug": "cabane-4",
+      "image": "tools/meshy/images/cabane-4.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 10000
+      }
+    },
+    {
       "slug": "porte-arche",
       "image": "tools/meshy/images/porte-arche.png",
       "options": {

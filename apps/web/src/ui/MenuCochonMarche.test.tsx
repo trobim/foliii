@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TEXTES_MARCHE } from '@foliii/content';
-import { actionsCochon, etatAchat, type Ferme } from '@foliii/game-core';
-import { actionsCabane, MenuCabane } from './MenuCabane';
+import { actionsCochon, type Ferme } from '@foliii/game-core';
+import {
+  actionsCabane,
+  descriptionEvolution,
+  evolutionCabane,
+  evolutionVerrouillee,
+  MenuCabane,
+  nomAgrandir,
+} from './MenuCabane';
 import { dispositionMenu, MenuCochon } from './MenuCochon';
 import { fermeDuMarche, T0 } from './marcheTest';
 import { TI } from './textes';
@@ -73,11 +80,9 @@ describe('menu du cochon d’Inde filtré par actionsCochon (J3)', () => {
 });
 
 describe('menu de la cabane', () => {
-  it('Nettoyer et Agrandir (cadenas tant que le niveau 3 n’est pas atteint)', () => {
-    const f = fermeDuMarche();
-    const e = etatAchat(f, 'cabane');
-    expect(actionsCabane(e)).toEqual(['nettoyer', 'agrandir']);
-    const html = renderToStaticMarkup(
+  function menuCabane(f: Ferme) {
+    const e = evolutionCabane(f);
+    return renderToStaticMarkup(
       <MenuCabane
         ref={null}
         actions={actionsCabane(e)}
@@ -86,14 +91,45 @@ describe('menu de la cabane', () => {
         onAction={rien}
       />,
     );
+  }
+
+  it('niveau 1 : Agrandir la cabane, 150 pièces, cadenas tant que le niveau 3 n’est pas atteint', () => {
+    const f = fermeDuMarche();
+    const e = evolutionCabane(f);
+    expect(e?.achat.id).toBe('cabane');
+    expect(actionsCabane(e)).toEqual(['nettoyer', 'agrandir']);
+    const html = menuCabane(f);
     expect(html).toContain(`aria-label="${TI.cabane}"`);
     expect(html).toContain(`>${TI.nettoyer}<`);
     expect(html).toContain(`>${TEXTES_MARCHE.libelles.agrandir}<`);
+    expect(html).toContain(`>${descriptionEvolution(e!.achat)}<`);
+    expect(nomAgrandir(e!.achat)).toBe('Agrandir, Agrandir la cabane, 150 pièces');
+    expect(html).toContain('>150</span>');
     expect(html).toContain('rond-cadenas');
   });
 
-  it('cabane agrandie : Nettoyer seul', () => {
-    const e = etatAchat(fermeDuMarche({ achats: ['cabane'] }), 'cabane');
-    expect(actionsCabane(e)).toEqual(['nettoyer']);
+  it('cabane agrandie : propose la cabane à étage (300 pièces), disponible sans cadenas', () => {
+    const f = fermeDuMarche({ achats: ['cabane'], xp: 1000, pieces: 1000 });
+    const e = evolutionCabane(f);
+    expect(e?.achat.id).toBe('cabaneEtage');
+    expect(e?.etat.etat).toBe('disponible');
+    const html = menuCabane(f);
+    expect(html).toContain('>300</span>');
+    expect(html).not.toContain('rond-cadenas');
+  });
+
+  it('cabane à étage : propose le manoir ; manoir construit : Nettoyer seul', () => {
+    expect(evolutionCabane(fermeDuMarche({ achats: ['cabane', 'cabaneEtage'] }))?.achat.id).toBe(
+      'cabaneManoir',
+    );
+    const max = fermeDuMarche({ achats: ['cabane', 'cabaneEtage', 'cabaneManoir'] });
+    expect(evolutionCabane(max)).toBeNull();
+    expect(actionsCabane(evolutionCabane(max))).toEqual(['nettoyer']);
+    expect(menuCabane(max)).not.toContain('agrandir-cabane');
+  });
+
+  it('verrouillé aussi quand l’étape d’avant manque (requiert)', () => {
+    expect(evolutionVerrouillee({ etat: 'requiert', achat: 'cabane' })).toBe(true);
+    expect(evolutionVerrouillee({ etat: 'pasAssez', manque: 3 })).toBe(false);
   });
 });
