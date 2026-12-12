@@ -38,11 +38,6 @@ export interface Cochon {
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde?: boolean | undefined;
   /**
-   * J6 : dans le 2e enclos (enclos des copains, 2 au plus). Le nid y invite ce duo en priorité.
-   * Ne compte que si le 2e enclos est acheté.
-   */
-  enclos?: boolean | undefined;
-  /**
    * J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »), 16 caractères au plus.
    * Un bébé reçu porte des parents factices (`ami:<cadeauId>:a` et `:b`) : il grandit comme un
    * bébé né ici et n'est de la famille de personne à la ferme (voir `recevoirCadeau`).
@@ -223,8 +218,6 @@ export type Action =
   | { type: 'acheter'; achat: AchatId }
   /** J3 : garder (cœur cadenas) ou ne plus garder un cochon d'Inde. */
   | { type: 'garder'; cochonId: string; garde: boolean }
-  /** J6 : mettre dans le 2e enclos (enclos des copains) ou l'en faire sortir. */
-  | { type: 'enclos'; cochonId: string; dedans: boolean }
   /** J3 : récupérer la récompense de la quête finie. */
   | { type: 'recompenseQuete' }
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */

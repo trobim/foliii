@@ -18,11 +18,7 @@
  *   soulevé sur la case visée, en rouge doux si elle est refusée) ; aussi `deplacer=nid`,
  *   `piquou` ou `boite`. `&poser=nid:5,5;piquou:6,1:2` pose des objets ailleurs (coin i,j et
  *   rotation facultative, sans vérification) ; `&nid=occupe` y met le duo en sieste.
- * - J6 : `&constructions=1` (vue `marche`) pose les 7 constructions (avec `&cabane=3` : 12 × 12).
- *   `&copains=1` met Popcorn et Chocolat dans l'enclos des copains ; `&copains=entrent` : ils y
- *   entrent (par le portillon) après `?delai=` ms ; `&copains=sortent` : ils en sortent.
- *   `&suivre=popcorn` : la caméra suit ce cochon d'Inde (il s'arrête, comme menu ouvert), pour
- *   zoomer sur lui à la molette.
+ * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
  */
@@ -147,12 +143,11 @@ function deplacementDemande(): DeplacementEnScene | null {
 }
 
 /**
- * J6 : `&constructions=1` (vue `marche`) achète et pose les 7 constructions, chacune sur la case
+ * J6 : `&constructions=1` (vue `marche`) achète et pose les 6 constructions, chacune sur la case
  * possible la plus proche de sa place d'exemple (`casesPossibles` de game-core, rotation 0), dans
- * la ferme de la cabane demandée (`&cabane=3` : 12 × 12). `&constructions=tunnel,enclos` : celles-là.
+ * la ferme de la cabane demandée (`&cabane=3` : 12 × 12). `&constructions=tunnel,jouets` : celles-là.
  */
 const PLACES_CONSTRUCTIONS: ReadonlyArray<[ObjetId, number, number]> = [
-  ['enclos', -2, 5],
   ['solDoux', 2, 7],
   ['aireJeu', 6, 6],
   ['tunnel', 2, 4],
@@ -183,12 +178,6 @@ function fermeConstructions(): Ferme | null {
 }
 const FERME_CONSTRUCTIONS = fermeConstructions();
 
-/** J6 : `&copains=1|entrent|sortent` (vue `marche`, avec l'enclos posé). */
-const copainsDemandes = params.get('copains');
-const COPAINS = ['popcorn', 'chocolat'];
-const avecCopains = (cs: CochonEnScene[], dedans: boolean) =>
-  cs.map((c) => (c.id !== undefined && COPAINS.includes(c.id) ? { ...c, enclos: dedans } : c));
-
 /**
  * `&poser=nid:5,5;piquou:6,1:2` : les objets posés ailleurs que sur leur case de départ (coin i,j
  * et rotation facultative), sans vérification. `undefined` sans `poser`.
@@ -216,20 +205,9 @@ function placementDemande(
 
 /** Démonstration du marché du village (J3). */
 function Marche() {
-  const [cochons, setCochons] = useState<CochonEnScene[]>(() =>
-    avecCopains(
-      FERME.slice(0, 6).map((c) => (c.id === 'popcorn' ? { ...c, envie: 'foin' } : c)),
-      copainsDemandes === '1' || copainsDemandes === 'sortent',
-    ),
+  const [cochons, setCochons] = useState<CochonEnScene[]>(
+    FERME.slice(0, 6).map((c) => (c.id === 'popcorn' ? { ...c, envie: 'foin' } : c)),
   );
-  useEffect(() => {
-    if (copainsDemandes !== 'entrent' && copainsDemandes !== 'sortent') return;
-    const t = setTimeout(
-      () => setCochons((cs) => avecCopains(cs, copainsDemandes === 'entrent')),
-      delai,
-    );
-    return () => clearTimeout(t);
-  }, []);
   const [villageois, setVillageois] = useState(DEBUT_MARCHE);
   const [departs, setDeparts] = useState<DepartEnScene[]>([]);
   const [niveauCabane, setNiveauCabane] = useState(niveauDeVitrine);
@@ -279,7 +257,6 @@ function Marche() {
       propreteCabane={80}
       selectionId={null}
       onSelection={() => {}}
-      immobileId={params.get('suivre')}
       marche={marche}
       departs={departs}
       deplacement={deplacementDemande()}

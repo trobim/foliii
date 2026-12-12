@@ -208,7 +208,6 @@ export type AchatId =
   | 'tunnel'
   | 'solDoux'
   | 'aireJeu'
-  | 'enclos'
   | 'cabaneEtage'
   | 'cabaneManoir';
 
@@ -223,16 +222,8 @@ export const CONSTRUCTIONS = [
   'tunnel',
   'solDoux',
   'aireJeu',
-  'enclos',
 ] as const satisfies readonly AchatId[];
 export type ConstructionId = (typeof CONSTRUCTIONS)[number];
-
-/**
- * Le confort de la ferme (J6) : somme des points des constructions achetées, au plus `max`.
- * Le bonheur de chaque cochon d'Inde ne descend plus sous SOINS.plancher + confort (40 → 85) ;
- * s'il est plus bas (achat récent, nouveau-né), il remonte de `remonteeParHeure` jusque-là.
-/** Le 2e enclos (enclos des copains) : nombre de cochons d'Inde qu'il accueille. */
-export const ENCLOS_COPAINS = { places: 2 } as const;
 
 /**
  * Le confort de la ferme (J6) : somme des points des constructions achetées, au plus `max`.
@@ -270,8 +261,6 @@ export type EffetAchat =
        */
       genre: 'confort';
       points: number;
-      /** Places en plus pour la bande (le 2e enclos : +4, choix de Fabio). */
-      placesEnPlus?: number;
     }
   | {
       /** Pas encore construit en J3 : emplacement « Bientôt ». */
@@ -434,25 +423,10 @@ export const ACHATS: readonly Achat[] = [
     ou: 'construire',
     pitch: 'Pont, tunnel et rampe : le grand terrain de jeu !',
     achete: 'Aire de jeu ouverte ! On grimpe, on court, on roule',
-    effet: { genre: 'confort', points: 10 },
+    effet: { genre: 'confort', points: 14 },
     visuel: {
       couleurs: ['#e8b060', '#a8e0d0', '#f08a7a'],
       description: 'Pont arqué, tunnel menthe, rampe à taquets vers une plateforme ronde basse.',
-    },
-  },
-  {
-    id: 'enclos',
-    nom: 'Deuxième enclos',
-    prix: 200,
-    niveau: 5,
-    ou: 'construire',
-    pitch: 'Deux copains au calme, et 4 places de plus pour la bande.',
-    achete: 'Deuxième enclos construit ! Qui va l’inaugurer ?',
-    effet: { genre: 'confort', points: 4, placesEnPlus: 4 },
-    visuel: {
-      couleurs: ['#f0d8c0', '#9dc44d', '#f5b8c8', '#a8c8f0'],
-      description:
-        'Clôture basse en bois clair, poteaux à boules pastel, portillon, herbe en damier.',
     },
   },
   {
@@ -540,7 +514,7 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 2, xp: 75, debloque: 'abreuvoir' },
   { niveau: 3, xp: 185, debloque: 'cabane' },
   { niveau: 4, xp: 300, debloque: 'cachetteMaison' },
-  { niveau: 5, xp: 420, debloque: 'enclos' },
+  { niveau: 5, xp: 420, debloque: 'tunnel' },
   { niveau: 6, xp: 600, debloque: 'cabaneEtage' },
   { niveau: 7, xp: 850, debloque: 'cabaneManoir' },
 ];
@@ -673,9 +647,6 @@ export const TEXTES_MARCHE = {
     /** Menu du cochon d'Inde (cœur cadenas). */
     garder: 'Garder',
     nePlusGarder: 'Ne plus garder',
-    /** J6 : bouton du menu du cochon d'Inde (un mot). */
-    enclos: 'Enclos',
-    sortirEnclos: 'Sortir',
     /** Nom accessible du cœur cadenas au-dessus d'un cochon d'Inde gardé. */
     gardeIcone: '{nom} reste à la ferme',
     /** Menu de la cabane. */
@@ -720,28 +691,14 @@ export const TEXTES_MARCHE = {
     bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
     /** J6 : aucune case libre pour poser la construction. */
     pasDePlace: 'Plus de place ! Agrandis la cabane pour gagner des cases.',
-    /** J6 : action « Enclos » sans 2e enclos (ne devrait pas arriver : le bouton n'est pas là). */
-    pasEncoreEnclos: 'Il faut d’abord construire le deuxième enclos.',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
     mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
     abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',
-  },
-  /** J6 : le 2e enclos, l'enclos des copains. */
-  enclos: {
-    entre: '{nom} entre dans l’enclos des copains.',
-    /** Un mâle et une femelle hors famille : le nid les invitera en premier. */
-    duo: '{nom} et {nom2} : premiers invités au nid !',
-    /** Deux copains qui ne pourront pas aller au nid ensemble. */
-    copains: '{nom} et {nom2} : deux copains au calme.',
-    sort: '{nom} retourne avec la bande.',
-    plein: 'L’enclos est plein : deux copains au plus.',
   },
   /** J6 : catalogue « Construire » et carte d'une construction posée. */
   constructions: {
     confort: '+{n} confort',
     deplacer: 'Déplacer',
-    copains: 'Copains',
-    personne: 'Personne pour l’instant',
   },
   /** Garder ou ne plus garder (menu du cochon d'Inde). */
   garder: {

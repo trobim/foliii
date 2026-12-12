@@ -2,13 +2,12 @@ import { useEffect, useId, useRef } from 'react';
 import {
   ACHATS,
   CONSTRUCTIONS,
-  ENCLOS_COPAINS,
   TEXTES_MARCHE,
   type Achat,
   type AchatId,
   type ConstructionId,
 } from '@foliii/content';
-import { etatAchat, type Cochon, type EtatAchat, type Ferme } from '@foliii/game-core';
+import { etatAchat, type EtatAchat, type Ferme } from '@foliii/game-core';
 import { Dialogue } from './Dialogues';
 import { IconeFermer } from './Icones';
 import { ICONES_MARCHE, Illustration } from './Illustrations';
@@ -25,8 +24,6 @@ export const TC = {
   /** « +5 confort ». */
   confort: (n: number) => remplir(EN_PLUS.confort, { n }),
   deplacer: EN_PLUS.deplacer,
-  copains: EN_PLUS.copains,
-  personne: EN_PLUS.personne,
 } as const;
 
 /** L'achat d'une construction (toutes sont dans ACHATS, vérifié par les tests). */
@@ -191,19 +188,15 @@ export function Catalogue({ ferme, onChoisir, onFermer }: CatalogueProps) {
 
 interface CarteConstructionProps {
   id: ConstructionId;
-  /** Les copains dans l'enclos (`copainsEnclos`), pour la carte du 2e enclos. */
-  copains: readonly Cochon[];
   onDeplacer: () => void;
   onFermer: () => void;
 }
 
 /**
- * Petite carte crème : vignette, nom, pitch, « +N confort » ; pour le 2e enclos, les places des
- * copains (leur nom, ou une place vide). Boutons d'un mot : Fermer, Déplacer.
+ * Petite carte crème : vignette, nom, pitch, « +N confort ». Boutons d'un mot : Fermer, Déplacer.
  */
-export function CarteConstruction({ id, copains, onDeplacer, onFermer }: CarteConstructionProps) {
+export function CarteConstruction({ id, onDeplacer, onFermer }: CarteConstructionProps) {
   const achat = achatConstruction(id);
-  const vides = Math.max(0, ENCLOS_COPAINS.places - copains.length);
   return (
     <Dialogue titre={achat.nom} onAnnuler={onFermer} classe="carte-marche carte-construction">
       <img
@@ -216,25 +209,6 @@ export function CarteConstruction({ id, copains, onDeplacer, onFermer }: CarteCo
       />
       <p className="dialogue-texte">{achat.pitch}</p>
       <Confort points={pointsConfort(achat)} />
-      {id === 'enclos' && (
-        <div className="enclos-copains" data-testid="enclos-copains">
-          <h3 className="enclos-titre">
-            <Illustration emoji={ICONES_MARCHE.enclos} classe="construction-coeur" />
-            {TC.copains}
-          </h3>
-          <ul className="enclos-places">
-            {copains.map((c) => (
-              <li key={c.id} className="enclos-place pleine">
-                {c.nom}
-              </li>
-            ))}
-            {Array.from({ length: vides }, (_, i) => (
-              <li key={`vide-${i}`} className="enclos-place vide" aria-hidden="true" />
-            ))}
-          </ul>
-          {copains.length === 0 && TC.personne && <p className="carte-note">{TC.personne}</p>}
-        </div>
-      )}
       <div className="dialogue-boutons">
         <button
           type="button"

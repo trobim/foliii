@@ -49,7 +49,6 @@ export const MODELES = {
   tunnel: '/modeles/cachette-tunnel.glb',
   solDoux: '/modeles/sol-doux.glb',
   aireJeu: '/modeles/aire-jeu.glb',
-  enclos: '/modeles/enclos.glb',
 } as const;
 
 export type NomModele = keyof typeof MODELES;
@@ -118,7 +117,6 @@ const A_LA_DEMANDE: ReadonlySet<NomModele> = new Set([
   'tunnel',
   'solDoux',
   'aireJeu',
-  'enclos',
 ]);
 
 // Jeu léger : les autres modèles et leurs silhouettes se téléchargent dès le chargement du code,

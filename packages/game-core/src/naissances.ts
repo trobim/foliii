@@ -84,7 +84,6 @@ function paires(cochons: readonly Cochon[]): Paire[] {
  * Qui peut s'installer au nid préparé, maintenant ? Éligibles : adultes, contents
  * (REPRODUCTION.seuilSatisfaction), pas en pause, cabane pas pleine (`capaciteCabane`) ; un mâle et une femelle
  * jamais de la même famille. Choix, toujours le même pour la même ferme et la même heure :
- * 0. J6 : un duo dont les deux sont dans le 2e enclos (enclos des copains) passe avant tout ;
  * 1. les câlinés il y a moins de REPRODUCTION.invitationCalinMinutes : le duo dont le câlin le
  *    plus récent est le plus récent (puis le deuxième câlin) ;
  * 2. puis la satisfaction des deux (somme) ;
@@ -109,9 +108,6 @@ export function coupleDuNid(ferme: Ferme, maintenant: number): DuoDuNid {
     if (paires(eligibles).length === 0) return attente(raison);
   }
   const rang = new Map(ferme.cochons.map((c, i) => [c.id, i]));
-  const enclos = new Set(
-    ferme.achats.includes('enclos') ? ferme.cochons.filter((c) => c.enclos).map((c) => c.id) : [],
-  );
   const calinRecent = (c: Cochon) => {
     const depuis = maintenant - c.dernierCalinLe;
     return c.dernierCalinLe !== 0 && depuis >= 0 && depuis < INVITATION_MS
@@ -121,7 +117,6 @@ export function coupleDuNid(ferme: Ferme, maintenant: number): DuoDuNid {
   const cle = ({ male, femelle }: Paire) => {
     const [cm, cf] = [calinRecent(male), calinRecent(femelle)];
     return [
-      enclos.has(male.id) && enclos.has(femelle.id) ? 1 : 0,
       Math.max(cm, cf),
       Math.min(cm, cf),
       satisfaction(male, ferme) + satisfaction(femelle, ferme),

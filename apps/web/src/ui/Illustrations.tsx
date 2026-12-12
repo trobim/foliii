@@ -674,52 +674,6 @@ export function IconeAmi({ id, classe }: { id: keyof typeof DESSINS_AMIS; classe
 /** Vrai si ce dessin des copains existe (test : les 6 émojis du contenu sont dessinés). */
 export const aUnDessinAmi = (id: string): boolean => id in DESSINS_AMIS;
 
-/** Barrière de l'enclos des copains (bouton « Enclos » de la fiche) : deux poteaux à boule, deux lisses. */
-function Barriere() {
-  return (
-    <>
-      <path d="M6 41h36" stroke="#8ab933" strokeWidth="4" strokeLinecap="round" />
-      <rect x="6" y="18" width="36" height="6" rx="3" fill="#e8c9a0" {...T} />
-      <rect x="6" y="29" width="36" height="6" rx="3" fill="#e8c9a0" {...T} />
-      <rect x="9" y="14" width="8" height="27" rx="3" fill="#d19c60" {...T} />
-      <rect x="31" y="14" width="8" height="27" rx="3" fill="#d19c60" {...T} />
-      <circle cx="13" cy="11" r="4.5" fill="#f5b8c8" {...T} />
-      <circle cx="35" cy="11" r="4.5" fill="#a8c8f0" {...T} />
-      <path d="M11 20v8M33 20v8" stroke="#f3dcb8" strokeWidth="2" strokeLinecap="round" />
-    </>
-  );
-}
-
-/** Flèche ronde qui sort (bouton « Sortir » de la fiche : retour avec la bande). */
-function FlecheSortie() {
-  return (
-    <>
-      <path
-        d="M30 12H18a11 11 0 0 0 0 22h4"
-        fill="none"
-        stroke="#6b4a2f"
-        strokeWidth="9"
-        strokeLinecap="round"
-      />
-      <path
-        d="M30 12H18a11 11 0 0 0 0 22h4"
-        fill="none"
-        stroke="#8ab933"
-        strokeWidth="5.4"
-        strokeLinecap="round"
-      />
-      <path d="M28 3l13 9-13 9z" fill="#8ab933" {...T} />
-      <path
-        d="M12 18q2-3 5-3.5"
-        stroke="#d6efa6"
-        strokeWidth="2"
-        strokeLinecap="round"
-        fill="none"
-      />
-    </>
-  );
-}
-
 /** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
 const DESSINS: Record<string, () => React.JSX.Element> = {
   '🌾': Foin,
@@ -751,9 +705,6 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '🔒': Cadenas,
   '💝': CoeurCadenas,
   '⭐': EtoileDodue,
-  /* J6 : enclos des copains (clés internes, voir ICONES_MARCHE). */
-  '🚧': Barriere,
-  '↩️': FlecheSortie,
 };
 
 /**
@@ -770,9 +721,6 @@ export const ICONES_MARCHE = {
   cabaneEtage: '🏡',
   manoir: '🏰',
   nettoyer: '🧹',
-  /** J6 : entrer dans l'enclos des copains, en sortir. */
-  enclos: '🚧',
-  sortirEnclos: '↩️',
   /** J6 : le confort d'une construction (cœur). */
   confort: '❤️',
 } as const;

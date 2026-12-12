@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ACHATS, CONSTRUCTIONS, TEXTES_MARCHE, type Achat } from '@foliii/content';
-import { actionsCochon, agir, copainsEnclos, etatAchat, type Ferme } from '@foliii/game-core';
+import { agir, etatAchat, type Ferme } from '@foliii/game-core';
 import { achatConstruction, CarteConstruction, Catalogue, pointsConfort, TC } from './Construire';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 import { CarteAchat } from './MarcheCartes';
-import { MenuCochon } from './MenuCochon';
 import { fermeDuMarche, T0 } from './marcheTest';
 import { TI } from './textes';
 
@@ -35,8 +34,8 @@ const carte = (html: string, id: string) =>
   html.match(new RegExp(`<li[^>]*data-testid="construction-${id}"[\\s\\S]*?</li>`))?.[0] ?? '';
 
 describe('catalogue « Construire » (J6)', () => {
-  it('les 7 constructions, dans l’ordre de CONSTRUCTIONS, chacune avec sa vignette', () => {
-    expect(CONSTRUCTIONS).toHaveLength(7);
+  it('les 6 constructions, dans l’ordre de CONSTRUCTIONS, chacune avec sa vignette', () => {
+    expect(CONSTRUCTIONS).toHaveLength(6);
     const html = catalogue(niveau5(1000));
     const ordre = [...html.matchAll(/data-testid="construction-([a-zA-Z]+)"/g)].map((m) => m[1]);
     expect(ordre).toEqual([...CONSTRUCTIONS]);
@@ -59,7 +58,7 @@ describe('catalogue « Construire » (J6)', () => {
       expect(pointsConfort(a)).toBeGreaterThan(0);
     }
     const html = catalogue(niveau5(1000));
-    expect(carte(html, 'aireJeu')).toContain(TC.confort(10));
+    expect(carte(html, 'aireJeu')).toContain(TC.confort(14));
   });
 
   it('disponible : prix et Acheter actif ; un seul mot par bouton', () => {
@@ -75,9 +74,9 @@ describe('catalogue « Construire » (J6)', () => {
 
   it('pas assez de pièces : « Encore N pièces » et Acheter grisé', () => {
     const html = catalogue(niveau5(45));
-    const c = carte(html, 'enclos');
+    const c = carte(html, 'aireJeu');
     expect(c).toContain('data-etat="pasAssez"');
-    expect(c).toContain('Encore 155 pièces');
+    expect(c).toContain('Encore 75 pièces');
     expect(c).toMatch(/<button[^>]*disabled[^>]*>Acheter<\/button>/);
   });
 
@@ -92,10 +91,16 @@ describe('catalogue « Construire » (J6)', () => {
     expect(carte(catalogue(f), 'cachetteMaison')).toContain('data-etat="disponible"');
   });
 
-  it('plus de place (petite ferme, enclos 3 × 3) : « Plus de place », pas de bouton', () => {
-    const f = fermeDuMarche({ xp: 420, pieces: 1000 });
-    expect(etatAchat(f, 'enclos').etat).toBe('pasDePlace');
-    const c = carte(catalogue(f), 'enclos');
+  it('plus de place (petite ferme pleine) : « Plus de place », pas de bouton', () => {
+    let f = fermeDuMarche({ xp: 420, pieces: 1000 });
+    let pleine: (typeof CONSTRUCTIONS)[number] | null = null;
+    for (const id of CONSTRUCTIONS) {
+      const e = etatAchat(f, id).etat;
+      if (e === 'disponible') f = acheter(f, id);
+      else if (e === 'pasDePlace') pleine ??= id;
+    }
+    expect(pleine).not.toBeNull();
+    const c = carte(catalogue(f), pleine!);
     expect(c).toContain(L.pasDePlace);
     expect(c).not.toContain('<button');
   });
@@ -127,7 +132,7 @@ describe('catalogue « Construire » (J6)', () => {
 describe('carte d’une construction posée (J6)', () => {
   it('vignette, nom, pitch, confort, puis Fermer et Déplacer (un mot chacun)', () => {
     const html = renderToStaticMarkup(
-      <CarteConstruction id="tunnel" copains={[]} onDeplacer={rien} onFermer={rien} />,
+      <CarteConstruction id="tunnel" onDeplacer={rien} onFermer={rien} />,
     );
     expect(html).toContain('role="dialog"');
     expect(html).toContain(achatConstruction('tunnel').nom);
@@ -136,82 +141,5 @@ describe('carte d’une construction posée (J6)', () => {
     expect(html).toContain(`>${TI.fermer}</button>`);
     expect(html).toContain(`>${TC.deplacer}</button>`);
     expect(TC.deplacer.split(' ')).toHaveLength(1);
-    expect(html).not.toContain('enclos-copains');
-  });
-
-  it('2e enclos vide : deux places libres', () => {
-    const f = acheter(niveau5(1000), 'enclos');
-    const html = renderToStaticMarkup(
-      <CarteConstruction
-        id="enclos"
-        copains={copainsEnclos(f)}
-        onDeplacer={rien}
-        onFermer={rien}
-      />,
-    );
-    expect(html).toContain('enclos-copains');
-    expect(html.match(/enclos-place vide/g)).toHaveLength(2);
-    if (TC.personne) expect(html).toContain(TC.personne);
-  });
-
-  it('2e enclos avec un copain : son nom et une place libre', () => {
-    let f = acheter(niveau5(1000), 'enclos');
-    const r = agir(f, { type: 'enclos', cochonId: 'bebe-1', dedans: true }, T0);
-    expect(r.ok).toBe(true);
-    f = r.ferme;
-    const html = renderToStaticMarkup(
-      <CarteConstruction
-        id="enclos"
-        copains={copainsEnclos(f)}
-        onDeplacer={rien}
-        onFermer={rien}
-      />,
-    );
-    expect(html).toContain('enclos-place pleine">Biscotte<');
-    expect(html.match(/enclos-place vide/g)).toHaveLength(1);
-  });
-});
-
-describe('fiche du cochon d’Inde : Enclos / Sortir (J6)', () => {
-  function menu(f: Ferme, id: string) {
-    const cochon = f.cochons.find((c) => c.id === id)!;
-    return renderToStaticMarkup(
-      <MenuCochon
-        ref={null}
-        cochon={cochon}
-        ferme={f}
-        bebe={false}
-        auNid={false}
-        conseille={null}
-        onNourrir={rien}
-        onEau={rien}
-        onCalin={rien}
-        actions={actionsCochon(f, id)}
-        onGarder={rien}
-        onEnclos={rien}
-      />,
-    );
-  }
-
-  it('sans 2e enclos : pas de bouton', () => {
-    expect(menu(niveau5(1000), 'bebe-1')).not.toContain('fiche-enclos');
-  });
-
-  it('2e enclos acheté : « Enclos », puis « Sortir » une fois dedans', () => {
-    const f = acheter(niveau5(1000), 'enclos');
-    const avant = menu(f, 'bebe-1');
-    expect(avant).toContain('data-testid="fiche-enclos"');
-    expect(avant).toMatch(new RegExp(`fiche-enclos"[\\s\\S]*?${L.enclos}</button>`));
-    // Les six places du cercle ne bougent pas : le bouton est dans la fiche, comme Garder.
-    expect(avant).toContain(`>${L.garder}<`);
-    const r = agir(f, { type: 'enclos', cochonId: 'bebe-1', dedans: true }, T0);
-    const apres = menu(r.ferme, 'bebe-1');
-    expect(apres).toMatch(new RegExp(`fiche-enclos"[\\s\\S]*?${L.sortirEnclos}</button>`));
-  });
-
-  it('un héros (pas de Garder) a aussi le bouton Enclos', () => {
-    const f = acheter(niveau5(1000), 'enclos');
-    const html = menu(f, 'popcorn');
-    expect(html).toContain('fiche-enclos');
   });
 });

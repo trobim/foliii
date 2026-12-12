@@ -27,7 +27,6 @@ import {
   actionsCochon,
   actionsNid,
   capaciteCabane,
-  copainsEnclos,
   etatAchat,
   messageCommande,
   niveauDe,
@@ -701,7 +700,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     sante: satisfaction(c, fermeVue),
     envie: chezMoi ? (envieDe(ferme, c.id, maintenant)?.nourriture ?? null) : null,
     joie: chezMoi ? joie[c.id] : undefined,
-    enclos: c.enclos === true,
   }));
   const nid = nidEnScene(fermeVue, tVue);
   const actionsDuNid = actionsNid(ferme);
@@ -1633,13 +1631,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onGarder={(garde) =>
             lancer({ type: 'garder', cochonId: cochon.id, garde }, TI.animations.calin)
           }
-          onEnclos={(dedans) => {
-            // Pas d'émoji au-dessus : le cochon d'Inde va (ou revient) à pied, la fiche se ferme.
-            const r = faire({ type: 'enclos', cochonId: cochon.id, dedans });
-            setSalue(false);
-            reagir(texteDe(r.message));
-            if (r.ok) setSelectionId(null);
-          }}
           onNourrir={nourrir}
           onEau={() => lancer({ type: 'eau', cochonId: cochon.id }, TI.animations.eau)}
           onCalin={() => lancer({ type: 'calin', cochonId: cochon.id }, TI.animations.calin)}
@@ -1690,7 +1681,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {carteConstruction && (
         <CarteConstruction
           id={carteConstruction}
-          copains={copainsEnclos(ferme)}
           onFermer={() => setCarteConstruction(null)}
           onDeplacer={() => {
             const objet = carteConstruction;

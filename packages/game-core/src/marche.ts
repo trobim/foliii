@@ -1,5 +1,4 @@
 import {
-  ENCLOS_COPAINS,
   MARCHE,
   NOURRITURES,
   RARETES,
@@ -15,11 +14,11 @@ import {
   type Villageois,
   type VillageoisId,
 } from '@foliii/content';
-import { aAchete, appliquerBesoinsAuto, besoinsAuto } from './achats';
+import { appliquerBesoinsAuto, besoinsAuto } from './achats';
 import { HEURE, MINUTE, satisfaction, typeDe } from './etat';
 import { avancerEnvies, envieDe, evenementsEnvie, intervalleEnvie, FLUX_ENVIES } from './envies';
 import { hasardNumero } from './hasard';
-import { estAdulte, memeFamille } from './naissances';
+import { estAdulte } from './naissances';
 import { evenementsNiveau } from './niveaux';
 import { avancerQuete, evenementsQuete } from './quetes';
 import type {
@@ -401,8 +400,7 @@ export function peutServir(ferme: Ferme, cochonId: string): VerdictServir {
 }
 
 /** Boutons du menu d'un cochon d'Inde (= clés de TEXTES.interface et TEXTES_MARCHE.libelles). */
-export type ActionCochon =
-  NourritureId | 'eau' | 'calin' | 'garder' | 'nePlusGarder' | 'enclos' | 'sortirEnclos';
+export type ActionCochon = NourritureId | 'eau' | 'calin' | 'garder' | 'nePlusGarder';
 
 /**
  * Les boutons du menu de ce cochon d'Inde, dans cet ordre : nourritures (ordre de NOURRITURES),
@@ -421,11 +419,6 @@ export function actionsCochon(ferme: Ferme, cochonId: string): ActionCochon[] {
   if (!auto.has('hydratation')) actions.push('eau');
   actions.push('calin');
   if (!estHeros(c)) actions.push(c.garde ? 'nePlusGarder' : 'garder');
-  // J6 : le 2e enclos. « Sortir » s'il y est ; « Enclos » s'il reste une place.
-  if (aAchete(ferme, 'enclos')) {
-    if (c.enclos) actions.push('sortirEnclos');
-    else if (copainsEnclos(ferme).length < ENCLOS_COPAINS.places) actions.push('enclos');
-  }
   return actions;
 }
 
@@ -501,65 +494,5 @@ export function garder(
       cle: garde ? 'garder.garde' : 'garder.libre',
       valeurs: { nom: c.nom },
     },
-  };
-}
-
-/* ============================================================================
- * J6 : le 2e enclos, l'enclos des copains
- * ========================================================================== */
-
-/** Les cochons d'Inde dans le 2e enclos (ordre de la ferme) ; aucun si l'enclos n'est pas acheté. */
-export function copainsEnclos(ferme: Ferme): Cochon[] {
-  if (!aAchete(ferme, 'enclos')) return [];
-  return ferme.cochons.filter((c) => c.enclos === true);
-}
-
-/**
- * Mettre ce cochon d'Inde dans le 2e enclos (`dedans`) ou l'en faire sortir. Refus gentil si
- * l'enclos n'est pas acheté ou déjà plein (ENCLOS_COPAINS.places). Le nid invite en priorité un
- * duo de l'enclos (voir `coupleDuNid`).
- */
-export function mettreEnclos(
-  ferme: Ferme,
-  cochonId: string,
-  dedans: boolean,
-): { ok: boolean; ferme: Ferme; message: Message } {
-  const c = ferme.cochons.find((x) => x.id === cochonId);
-  if (!c) throw new Error(`Cochon d'Inde inconnu : ${cochonId}`);
-  if (!aAchete(ferme, 'enclos')) {
-    return {
-      ok: false,
-      ferme,
-      message: { groupe: 'marche', cle: 'achats.pasEncoreEnclos', valeurs: {} },
-    };
-  }
-  if (dedans && !c.enclos && copainsEnclos(ferme).length >= ENCLOS_COPAINS.places) {
-    return { ok: false, ferme, message: { groupe: 'marche', cle: 'enclos.plein', valeurs: {} } };
-  }
-  const cochons = ferme.cochons.map((x) => {
-    if (x.id !== cochonId) return x;
-    const copie: Cochon = { ...x, enclos: true };
-    if (!dedans) delete copie.enclos;
-    return copie;
-  });
-  const g = { ...ferme, cochons };
-  if (!dedans) {
-    return {
-      ok: true,
-      ferme: g,
-      message: { groupe: 'marche', cle: 'enclos.sort', valeurs: { nom: c.nom } },
-    };
-  }
-  const autre = copainsEnclos(g).find((x) => x.id !== cochonId);
-  return {
-    ok: true,
-    ferme: g,
-    message: autre
-      ? {
-          groupe: 'marche',
-          cle: c.sexe !== autre.sexe && !memeFamille(c, autre) ? 'enclos.duo' : 'enclos.copains',
-          valeurs: { nom: c.nom, nom2: autre.nom },
-        }
-      : { groupe: 'marche', cle: 'enclos.entre', valeurs: { nom: c.nom } },
   };
 }

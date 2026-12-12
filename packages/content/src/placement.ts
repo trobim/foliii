@@ -303,7 +303,6 @@ export type ObjetId =
   | 'tunnel'
   | 'solDoux'
   | 'aireJeu'
-  | 'enclos'
   // Nid, Piquou, boîte aux lettres : toujours là, déplaçables.
   | 'nid'
   | 'piquou'
@@ -496,16 +495,6 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Pont arqué, tunnel menthe, rampe à taquets vers une plateforme ronde basse.',
   },
   {
-    id: 'enclos',
-    // 3 × 3 cases, portillon au milieu du côté avant.
-    taille: { largeur: 3, profondeur: 3 },
-    caseDepart: { i: 4, j: 3 },
-    rotationDepart: 0,
-    acces: ['avant'],
-    achat: 'enclos',
-    visuel: 'Clôture basse en bois clair, poteaux à boules pastel, portillon, herbe en damier.',
-  },
-  {
     id: 'nid',
     taille: { largeur: 2, profondeur: 2 },
     caseDepart: { i: 4, j: 3 },
@@ -574,7 +563,6 @@ export const TEXTES_PLACEMENT = {
     tunnel: 'Tunnel étoilé',
     solDoux: 'Sol tout doux',
     aireJeu: 'Aire de jeu',
-    enclos: 'Deuxième enclos',
     nid: 'Nid',
     piquou: 'Piquou',
     boite: 'Boîte',

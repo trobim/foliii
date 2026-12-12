@@ -209,10 +209,6 @@ function cochonV2(c: unknown): Cochon | null {
     if (typeof c.garde !== 'boolean') return null;
     if (c.garde) cochon.garde = true;
   }
-  if (c.enclos !== undefined) {
-    if (typeof c.enclos !== 'boolean') return null;
-    if (c.enclos) cochon.enclos = true;
-  }
   // J5 : un pseudo abîmé ne fait pas perdre le cochon d'Inde, seulement la mention du cadeau.
   if (
     typeof c.offertPar === 'string' &&

@@ -57,8 +57,7 @@ function enPlace(ferme: Ferme, id: AchatId): boolean {
 export function capaciteCabane(ferme: Ferme): number {
   let places: number = REPRODUCTION.capaciteCabane;
   for (const a of ACHATS) {
-    if ((a.effet.genre === 'places' || a.effet.genre === 'confort') && enPlace(ferme, a.id))
-      places += a.effet.placesEnPlus ?? 0;
+    if (a.effet.genre === 'places' && enPlace(ferme, a.id)) places += a.effet.placesEnPlus;
   }
   return places;
 }

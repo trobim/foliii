@@ -14,7 +14,6 @@ export {
   chancesCommandes,
   commandeDe,
   commandeRemplie,
-  copainsEnclos,
   estHeros,
   estTresContent,
   messageCommande,

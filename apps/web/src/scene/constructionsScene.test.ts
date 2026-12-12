@@ -26,7 +26,6 @@ const DIMS: Record<(typeof CONSTRUCTIONS)[number], [number, number, number]> = {
   tunnel: [1.898, 0.904, 1.055],
   solDoux: [1.903, 0.981, 1.899],
   aireJeu: [1.903, 0.557, 1.903],
-  enclos: [1.903, 0.602, 1.861],
 };
 
 const EPS = 1e-9;
@@ -52,14 +51,13 @@ describe('constructions de J6 dans la scène', () => {
     }
   });
 
-  it('emprises en cases : 1×1 (jouets), 2×1 (tunnel), 2×2, 3×3 (2e enclos)', () => {
+  it('emprises en cases : 1×1 (jouets), 2×1 (tunnel), 2×2', () => {
     expect(empriseConstruction('jouets')).toEqual({ largeur: 1, profondeur: 1 });
     expect(empriseConstruction('cachetteMaison')).toEqual({ largeur: 2, profondeur: 2 });
     expect(empriseConstruction('cachetteFoin')).toEqual({ largeur: 2, profondeur: 2 });
     expect(empriseConstruction('tunnel')).toEqual({ largeur: 2, profondeur: 1 });
     expect(empriseConstruction('solDoux')).toEqual({ largeur: 2, profondeur: 2 });
     expect(empriseConstruction('aireJeu')).toEqual({ largeur: 2, profondeur: 2 });
-    expect(empriseConstruction('enclos')).toEqual({ largeur: 3, profondeur: 3 });
   });
 
   it('chaque modèle tient dans son emprise moins la marge, sous sa hauteur maximale', () => {
@@ -92,10 +90,10 @@ describe('constructions de J6 dans la scène', () => {
     expect(sy).toBeLessThanOrEqual(sz + EPS);
   });
 
-  it('un modèle trop haut est tassé en hauteur (clôture du 2e enclos plus basse qu’un cochon d’Inde)', () => {
-    const r = REGLAGES.enclos;
-    const [, sy, sz] = cadrerEmprise(DIMS.enclos, 3, 3, r);
-    expect(DIMS.enclos[1] * sy).toBeCloseTo(r.hauteurMax, 9);
+  it('un modèle trop haut est tassé en hauteur (cachette pas plus haute que sa limite)', () => {
+    const r = REGLAGES.cachetteMaison;
+    const [, sy, sz] = cadrerEmprise(DIMS.cachetteMaison, 2, 2, r);
+    expect(DIMS.cachetteMaison[1] * sy).toBeCloseTo(r.hauteurMax, 9);
     expect(sy).toBeLessThan(sz);
   });
 
@@ -116,18 +114,18 @@ describe('constructions de J6 dans la scène', () => {
   it('les cases d’une construction posée sont des obstacles pour les cochons d’Inde', () => {
     const disposition = {
       ...dispositionDepart(),
-      enclos: { i: 0, j: 4, rotation: 0 as const },
+      aireJeu: { i: 0, j: 4, rotation: 0 as const },
       tunnel: { i: 4, j: 5, rotation: 1 as const },
     };
-    const prises = casesOccupees({ disposition, presents: ['enclos', 'tunnel'] });
-    // 3 × 3 pour le 2e enclos, 2 cases (tournées : selon j) pour le tunnel.
-    expect(prises.size).toBe(9 + 2);
-    for (const c of casesDe('enclos', disposition.enclos, 0))
+    const prises = casesOccupees({ disposition, presents: ['aireJeu', 'tunnel'] });
+    // 2 × 2 pour l'aire de jeu, 2 cases (tournées : selon j) pour le tunnel.
+    expect(prises.size).toBe(4 + 2);
+    for (const c of casesDe('aireJeu', disposition.aireJeu, 0))
       expect(prises.has(`${c.i},${c.j}`)).toBe(true);
     expect(prises.has('4,5')).toBe(true);
     expect(prises.has('4,6')).toBe(true);
     // Au centre de l'emprise : bloqué ; loin : libre.
-    const e = empriseObjet('enclos', disposition.enclos);
+    const e = empriseObjet('aireJeu', disposition.aireJeu);
     expect(surCaseOccupee(prises, e.x, e.z, 0.3)).toBe(true);
     expect(surCaseOccupee(prises, e.x + 3, e.z - 3, 0.3)).toBe(false);
   });
@@ -135,7 +133,7 @@ describe('constructions de J6 dans la scène', () => {
   it('précharge seulement les constructions présentes ou achetables', () => {
     expect(modelesAPrecharger([])).toEqual([]);
     expect(modelesAPrecharger(['foin', 'mangeoire'])).toEqual([]);
-    expect(modelesAPrecharger(['enclos'], ['tunnel', 'mangeoire'])).toEqual(['tunnel', 'enclos']);
+    expect(modelesAPrecharger(['aireJeu'], ['tunnel', 'mangeoire'])).toEqual(['tunnel', 'aireJeu']);
   });
 
   it('achetables : niveau atteint, pas encore achetées, constructions seulement', () => {
@@ -145,9 +143,9 @@ describe('constructions de J6 dans la scène', () => {
       etat('cachetteFoin', 'pasAssez'),
       etat('tunnel', 'niveau'),
       etat('jouets', 'achete'),
-      etat('enclos', 'pasDePlace'),
+      etat('aireJeu', 'pasDePlace'),
       etat('mangeoire', 'disponible'),
     ] as Parameters<typeof constructionsAchetables>[0]);
-    expect(liste).toEqual<ObjetId[]>(['cachetteMaison', 'cachetteFoin', 'enclos']);
+    expect(liste).toEqual<ObjetId[]>(['cachetteMaison', 'cachetteFoin', 'aireJeu']);
   });
 });

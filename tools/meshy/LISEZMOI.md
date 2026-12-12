@@ -93,7 +93,7 @@ Dans la scène (`apps/web/src/scene/cabaneScene.ts`) : porte devant à gauche sa
 
 ## Constructions J6 (12 décembre 2026)
 
-Cachettes, tunnel, jouets, sol tout doux, aire de jeu et 2e enclos (rendus Gemini J6, contrat du jalon) : bruts Meshy de 460 k à 3,4 M triangles (2,9 à 20 Mo), gardés dans l'historique (commit `f5a08cd`, « Modèles Meshy générés »). Même chaîne que la mangeoire, **sans** `Permissive` : en traversant les coutures, l'allègement laissait des éclats de texture clairs sur le toit de la cachette et le bois de la caisse à ronger.
+Cachettes, tunnel, jouets, sol tout doux, aire de jeu et 2e enclos (rendus Gemini J6 ; l'enclos n'est pas en jeu : il deviendra une zone de terrain, choix de Fabio, contrat du jalon) : bruts Meshy de 460 k à 3,4 M triangles (2,9 à 20 Mo), gardés dans l'historique (commit `f5a08cd`, « Modèles Meshy générés »). Même chaîne que la mangeoire, **sans** `Permissive` : en traversant les coutures, l'allègement laissait des éclats de texture clairs sur le toit de la cachette et le bois de la caisse à ronger.
 
 ```sh
 git show f5a08cd:apps/web/public/modeles/enclos.glb > enclos-brut.glb
@@ -116,4 +116,4 @@ gltf-transform meshopt e4.glb enclos.glb
 
 (¹) Cible 10 000 : sans `Permissive`, l'allègement s'arrête à 12 270 (coutures de la paille).
 
-Tous regardent vers +z (porte, entrée, portillon devant). Pas de silhouette d'ombre : comme la mangeoire, ce sont des objets déplaçables (ombre douce au sol seulement). Dans la scène (`apps/web/src/scene/constructionsScene.ts`, `Constructions3D.tsx`) : chaque modèle remplit son emprise moins 0,06 de marge (`cadrerEmprise`), sous une hauteur maximale (clôture du 2e enclos tassée à 0,65), le tunnel étiré d'au plus 20 % en longueur. Chargés seulement s'ils sont dans la ferme ou si leur niveau est atteint (`constructionsAchetables`).
+Tous regardent vers +z (porte, entrée, portillon devant). Pas de silhouette d'ombre : comme la mangeoire, ce sont des objets déplaçables (ombre douce au sol seulement). Dans la scène (`apps/web/src/scene/constructionsScene.ts`, `Constructions3D.tsx`) : chaque modèle remplit son emprise moins 0,06 de marge (`cadrerEmprise`), sous une hauteur maximale (cachettes tassées à 1,4), le tunnel étiré d'au plus 20 % en longueur. Chargés seulement s'ils sont dans la ferme ou si leur niveau est atteint (`constructionsAchetables`).

@@ -1,5 +1,5 @@
 /**
- * Les constructions de J6 (cachettes, tunnel, jouets, sol tout doux, aire de jeu, 2e enclos) vues
+ * Les constructions de J6 (cachettes, tunnel, jouets, sol tout doux, aire de jeu) vues
  * par la scène. Module pur (pas de Three.js) : testé seul.
  *
  * Chaque construction est une brique de la grille (skill `style-foliii`) : son modèle Meshy est
@@ -19,7 +19,6 @@ export const CONSTRUCTIONS = [
   'tunnel',
   'solDoux',
   'aireJeu',
-  'enclos',
 ] as const satisfies readonly ObjetId[];
 
 export type ConstructionId = (typeof CONSTRUCTIONS)[number];
@@ -53,8 +52,7 @@ const MARGE = 0.06;
 
 /**
  * Réglages de chaque construction. Hauteurs : un cochon d'Inde fait environ 1 unité ; les briques
- * plates (sol tout doux, aire de jeu, 2e enclos) restent basses pour qu'on voie les cochons
- * d'Inde derrière, la clôture du 2e enclos plus basse qu'eux.
+ * plates (sol tout doux, aire de jeu) restent basses pour qu'on voie les cochons d'Inde derrière.
  */
 export const REGLAGES: Readonly<Record<ConstructionId, ReglageConstruction>> = {
   cachetteMaison: {
@@ -75,7 +73,6 @@ export const REGLAGES: Readonly<Record<ConstructionId, ReglageConstruction>> = {
   tunnel: { modele: 'tunnel', marge: MARGE, hauteurMax: 0.8, etirementMax: 1.2, ombre: 0.4 },
   solDoux: { modele: 'solDoux', marge: MARGE, hauteurMax: 0.8, etirementMax: 1, ombre: 0.3 },
   aireJeu: { modele: 'aireJeu', marge: MARGE, hauteurMax: 0.7, etirementMax: 1, ombre: 0.3 },
-  enclos: { modele: 'enclos', marge: MARGE, hauteurMax: 0.65, etirementMax: 1, ombre: 0.25 },
 };
 
 /**

@@ -65,8 +65,6 @@ export const CochonSchema = z.object({
   nomDonne: z.boolean().optional(),
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde: z.boolean().optional(),
-  /** J6 : dans le 2e enclos (enclos des copains, 2 au plus). */
-  enclos: z.boolean().optional(),
   /** J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »). */
   offertPar: z.string().min(1).max(16).optional(),
 });
@@ -209,7 +207,6 @@ export const DispositionSchema = z.object({
   tunnel: PoseSchema.optional(),
   solDoux: PoseSchema.optional(),
   aireJeu: PoseSchema.optional(),
-  enclos: PoseSchema.optional(),
 });
 
 /**
@@ -302,15 +299,12 @@ export const ActionSchema = z.discriminatedUnion('type', [
       'tunnel',
       'solDoux',
       'aireJeu',
-      'enclos',
       'cabaneEtage',
       'cabaneManoir',
     ]),
   }),
   /** J3 : garder (cœur cadenas) ou ne plus garder. */
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),
-  /** J6 : mettre dans le 2e enclos ou l'en faire sortir. */
-  z.object({ type: z.literal('enclos'), cochonId: Id, dedans: z.boolean() }),
   /** J3 : récupérer la récompense de la quête finie. */
   z.object({ type: z.literal('recompenseQuete') }),
   /**

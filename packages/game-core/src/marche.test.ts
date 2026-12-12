@@ -515,7 +515,7 @@ describe('prix et confier', () => {
       }),
       fc.record({
         type: fc.constant('acheter' as const),
-        achat: fc.constantFrom('mangeoire', 'abreuvoir', 'cabane', 'cachetteMaison', 'enclos'),
+        achat: fc.constantFrom('mangeoire', 'abreuvoir', 'cabane', 'cachetteMaison', 'aireJeu'),
       }),
       fc.record({
         type: fc.constant('garder' as const),
