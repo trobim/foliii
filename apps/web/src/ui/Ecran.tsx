@@ -30,7 +30,7 @@ import { CabaneClavier, ChoixCochons, NidClavier } from './Jetons';
 import { MenuCochon, placerMenu, type BoutonMenu, type EtatBebes } from './MenuCochon';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
-import { Piquou } from './Piquou';
+import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
 import { refAvecSortie } from './sortieDouce';
 import type { Stockage } from './sauvegarde';
@@ -412,9 +412,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
       <div className="zone zone-haut-gauche">
         <Piquou
-          texte={annonce?.texte ?? texteDuCactus(ferme, salue)}
-          bulleVisible={bulle.ouverte || annonce !== null}
-          onFermerBulle={fermerBulle}
           aideOuverte={aideOuverte}
           onAide={() => {
             setAideOuverte(true);
@@ -463,6 +460,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       </div>
 
+      {/* Tous les messages en haut, sous les boutons de coin (règle de Fabio) : la bulle de
+          Piquou, puis la réaction au dernier geste, empilées sans se chevaucher. */}
+      <div className="zone zone-messages">
+        <BullePiquou
+          texte={annonce?.texte ?? texteDuCactus(ferme, salue)}
+          visible={(bulle.ouverte || annonce !== null) && !aideOuverte}
+          onFermer={fermerBulle}
+        />
+        <p
+          className={reaction ? 'reaction visible' : 'reaction'}
+          role="status"
+          aria-label={TI.reaction}
+        >
+          {reaction?.texte}
+        </p>
+      </div>
+
       {/* Place réservée : quêtes (J3), au milieu du bord gauche. */}
       <div className="zone zone-quetes place" aria-hidden="true" />
 
@@ -478,16 +492,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         </button>
       </div>
 
-      <div className="zone zone-bas-centre">
-        <p
-          className={reaction ? 'reaction visible' : 'reaction'}
-          role="status"
-          aria-label={TI.reaction}
-        >
-          {reaction?.texte}
-        </p>
-      </div>
-
       <div className="zone zone-bas-droite">
         <MenuPlus
           ouvert={plusOuvert}
@@ -495,8 +499,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setPlusOuvert((o) => !o);
             setReglagesOuverts(false);
             setAideOuverte(false);
-            // L'éventail s'ouvre là où la réaction s'affiche : elle s'efface.
-            setReaction(null);
           }}
           onEntree={(entree) => {
             setPlusOuvert(false);
