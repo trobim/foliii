@@ -229,7 +229,7 @@ export const TEXTES = {
     /** Entrée du « + » et titre de l'écran du carnet. */
     carnet: 'Carnet',
     /** Section du carnet (identifiant de code « recettes », à l'écran « secrets »). */
-    recettes: 'Secrets du carnet',
+    recettes: 'Secrets',
     /** Nom d'une page encore jamais obtenue (silhouette). */
     inconnu: '???',
     /** Titre de la petite grille des pages encore cachées du carnet. */
@@ -337,7 +337,7 @@ export const TEXTES = {
     /** Onglet du carnet : les cartes postales reçues. */
     cartes: 'Cartes',
     /** Nombre de cartes reçues sur toutes les cartes possibles. */
-    cartesRecues: '{n} sur {total} cartes',
+    cartesRecues: '{n}/{total} cartes',
     /** Carte reçue (nom accessible), ex. « Machu Picchu, de Pistache ». */
     carteDe: '{lieu}, de {nom}',
     /** Nom accessible du cadenas d'une page (en plus de « Monde Neige, bientôt »). */
@@ -353,20 +353,20 @@ export const TEXTES = {
    */
   absence: {
     titre: 'Pendant ton absence',
-    duree: '{duree} sans toi à la ferme',
-    naissanceUn: 'Né au nid : {nom} 🍼',
-    naissancePlusieurs: '{n} bébés au nid : {noms} 🍼',
-    devientAdulte: '{nom} a fini de grandir',
-    devenusAdultes: '{n} bébés ont fini de grandir',
-    rareteSurprise: 'Un bébé {type}, quelle surprise ✨',
-    cartePostale: 'Carte postale de {nom}, avec un champignon 🍄',
-    cartesPostales: '{n} cartes postales, avec {n} champignons 🍄',
-    installation: '{a} et {b} font la sieste au nid 💤',
-    nouvellePage: 'Nouvelle page au carnet : {type} 📖',
-    nouvelleRecette: 'Secret découvert : {a} + {b} = {type}',
-    complet: 'Carnet de la prairie complet ! 🏆',
+    duree: '{duree} sans toi',
+    naissanceUn: 'Nouveau bébé : {nom} 🍼',
+    naissancePlusieurs: '{n} bébés : {noms} 🍼',
+    devientAdulte: '{nom} a grandi',
+    devenusAdultes: '{n} bébés ont grandi',
+    rareteSurprise: 'Bébé {type} ✨',
+    cartePostale: 'Carte de {nom} +1 🍄',
+    cartesPostales: '{n} cartes postales +{n} 🍄',
+    installation: '{a} et {b} au nid 💤',
+    nouvellePage: 'Page : {type} 📖',
+    nouvelleRecette: 'Secret : {a} + {b} = {type}',
+    complet: 'Prairie complète 🏆',
     /** Bas de la carte. */
-    toucher: 'Touche pour continuer',
+    toucher: 'OK',
   },
   /** Aide de Piquou : les gestes du jeu, une ligne chacun (70 caractères au plus). */
   aide: {
@@ -417,9 +417,9 @@ export const TEXTES = {
     nomReserve: 'Ce nom est déjà pris par un héros. Trouve-lui le sien !',
     nomDonne: 'Bienvenue {nom} ! Joli nom, Piquou approuve 🌵',
     /** Vacances au Pérou : seulement par choix du joueur, jamais forcé. */
-    perou: '{nom} part en vacances au Pérou. Carte postale dans 1 h ! ✈️',
+    perou: '{nom} part au Pérou. Carte postale dans 1 h ✈️',
     /** J2+ : la carte postale arrive ({nom} = le voyageur), avec un champignon. */
-    cartePostale: 'Courrier du Pérou ! {nom} t’envoie une carte et un champignon 🍄',
+    cartePostale: 'Carte postale de {nom} ! +1 champignon 🍄',
     refusPerouHeros: '{nom} reste à la ferme : c’est un héros !',
     refusPerouNid: '{nom} est au nid. Les vacances attendront !',
     nomHeros: '{nom} garde son nom de héros !',
@@ -439,9 +439,9 @@ export const TEXTES = {
     /** J2+ : cadenas sur une page qu'on ne peut pas encore obtenir ({monde} = nom du monde). */
     bientotMonde: 'Monde {monde}, bientôt',
     /** J2+ : carte postale encore en route ({nom} = voyageur, {n} = minutes). */
-    carteEnRoute: '{nom} est au Pérou. Carte dans {n} min ✈️',
+    carteEnRoute: '✈️ {nom} : carte dans {n} min',
     /** Onglet des cartes postales, vide. */
-    aucuneCarte: 'Pas de courrier. Les vacanciers du Pérou écrivent !',
+    aucuneCarte: 'Pas encore de courrier.',
   },
   /** J2 : les deux mini-défis pour préparer le nid (70 caractères au plus). */
   miniDefis: {
@@ -1135,55 +1135,55 @@ export const CARTES_POSTALES: readonly CartePostale[] = [
     lieu: 'Machu Picchu',
     emoji: '⛰️',
     couleur: '#cfe8c4',
-    texte: '{nom} a grimpé jusqu’à la cité perdue des Incas. Quelle vue !',
+    texte: '{nom} a vu la cité des Incas !',
   },
   {
     id: 'titicaca',
     lieu: 'Lac Titicaca',
     emoji: '🛶',
     couleur: '#c6e0f5',
-    texte: '{nom} fait du bateau sur une île flottante en roseaux.',
+    texte: '{nom} vogue vers une île en roseaux.',
   },
   {
     id: 'arc-en-ciel',
     lieu: 'Montagne arc-en-ciel',
     emoji: '🌈',
     couleur: '#f6d6e4',
-    texte: 'Une montagne à rayures de toutes les couleurs. {nom} adore !',
+    texte: 'Une montagne à rayures ! {nom} adore.',
   },
   {
     id: 'nazca',
     lieu: 'Lignes de Nazca',
     emoji: '🦜',
     couleur: '#f3e2c0',
-    texte: '{nom} a vu un oiseau géant dessiné dans le désert.',
+    texte: '{nom} a vu un oiseau géant dans le sable.',
   },
   {
     id: 'cusco',
     lieu: 'Marché de Cusco',
     emoji: '🧺',
     couleur: '#f8dcc4',
-    texte: '{nom} a goûté 12 sortes de maïs. Le violet est le meilleur.',
+    texte: '{nom} a goûté du maïs violet. Miam !',
   },
   {
     id: 'amazonie',
     lieu: 'Forêt amazonienne',
     emoji: '🌳',
     couleur: '#cde6d2',
-    texte: '{nom} a croisé un paresseux. Il dit bonjour (très lentement).',
+    texte: '{nom} a salué un paresseux… lentement.',
   },
   {
     id: 'huacachina',
     lieu: 'Oasis de Huacachina',
     emoji: '🏜️',
     couleur: '#f5e6b8',
-    texte: '{nom} a glissé sur une dune géante. Encore une fois !',
+    texte: '{nom} a glissé sur une dune géante !',
   },
   {
     id: 'lama',
     lieu: 'Les Andes',
     emoji: '🦙',
     couleur: '#e4dcf2',
-    texte: '{nom} s’est fait un ami lama. Il crache, mais il est gentil.',
+    texte: '{nom} a un nouvel ami lama 🦙',
   },
 ];

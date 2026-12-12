@@ -361,7 +361,7 @@ it('les textes de naissance et du nid gardent leurs modèles', () => {
   for (const t of [r.naissanceUn, r.naissancePlusieurs]) expect(t).toMatch(/^Surprise dans le nid/);
   expect(TEXTES.interface.completion).toContain('{n}');
   expect(TEXTES.carnet.nouvellePage).toContain('{type}');
-  expect(TEXTES.interface.recettes).toBe('Secrets du carnet');
+  expect(TEXTES.interface.recettes).toBe('Secrets');
   expect(TEXTES.reproduction.perouQuestion).toContain('Bon voyage !');
 });
 

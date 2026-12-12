@@ -84,7 +84,7 @@ describe('vacances au Pérou : la carte postale', () => {
     expect(apres.champignons).toBe(champis + PEROU.champignonsParCarte);
     const evts = evenementsEntre(avant, apres).filter((e) => e.type === 'cartePostale');
     expect(evts).toHaveLength(1);
-    expect(texteDe(evts[0]!.message)).toContain('Courrier du Pérou');
+    expect(texteDe(evts[0]!.message)).toContain('Carte postale de');
     expect(texteDe(evts[0]!.message)).toContain(f.voyages[0]!.nom);
 
     const encore = avancerFerme(apres, T0 + 5 * CARTE);
@@ -232,11 +232,11 @@ describe('bilan « Pendant ton absence »', () => {
     const evts = evenementsEntre(f, g);
     const bilan = bilanAbsence(f, g, evts);
     expect(bilan).not.toBeNull();
-    expect(texteDe(bilan!.duree)).toBe('2 h sans toi à la ferme');
+    expect(texteDe(bilan!.duree)).toBe('2 h sans toi');
     const lignes = bilan!.lignes.map(texteDe);
-    expect(lignes.some((l) => /bébé|Né au nid/.test(l))).toBe(true);
-    expect(lignes).toContain(`Carte postale de ${f.voyages[0]!.nom}, avec un champignon 🍄`);
-    expect(lignes).toContain(`${petit.nom} a fini de grandir`);
+    expect(lignes.some((l) => /bébé/.test(l))).toBe(true);
+    expect(lignes).toContain(`Carte de ${f.voyages[0]!.nom} +1 🍄`);
+    expect(lignes).toContain(`${petit.nom} a grandi`);
     // Le nid redevenu plat n'est pas une nouvelle.
     expect(lignes.some((l) => /plat/.test(l))).toBe(false);
     for (const l of lignes) expect(l).not.toMatch(/\{|\}/);
@@ -248,7 +248,7 @@ describe('bilan « Pendant ton absence »', () => {
     const a = { ...f, cochons: [...f.cochons, ...petits] };
     const g = nouvelleVisite(a, T0 + HEURE);
     const lignes = bilanAbsence(a, g, evenementsEntre(a, g))!.lignes.map(texteDe);
-    expect(lignes).toEqual(['3 bébés ont fini de grandir']);
+    expect(lignes).toEqual(['3 bébés ont grandi']);
   });
 
   it('plusieurs cartes postales arrivées : une seule ligne', () => {
@@ -258,7 +258,7 @@ describe('bilan « Pendant ton absence »', () => {
     }
     const g = nouvelleVisite(f, T0 + 2 * HEURE);
     const lignes = bilanAbsence(f, g, evenementsEntre(f, g))!.lignes.map(texteDe);
-    expect(lignes).toEqual(['3 cartes postales, avec 3 champignons 🍄']);
+    expect(lignes).toEqual(['3 cartes postales +3 🍄']);
   });
 
   it('durées : minutes, heures, jours', () => {
