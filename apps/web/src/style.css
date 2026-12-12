@@ -2174,10 +2174,25 @@ body,
 /* ---------- J3 : carte de Piquou (niveau, XP, quête, puis l'aide) ---------- */
 
 .carte-piquou {
+  display: flex;
+  flex-direction: column;
   width: min(360px, calc(100vw - var(--gauche-ecran) - var(--droite-ecran)));
   max-height: calc(100dvh - var(--haut-ecran) - var(--bas-ecran) - var(--taille-coin) - 24px);
+  /* La carte ne défile pas elle-même : rien ne dépasse de ses coins arrondis (retour de Fabio). */
+  overflow: hidden;
+}
+
+.carte-piquou > .fermer {
+  top: var(--espace-2);
+  right: var(--espace-2);
+  z-index: 1;
+}
+
+.carte-piquou-defile {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .progression-piquou {

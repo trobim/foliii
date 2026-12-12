@@ -109,20 +109,23 @@ export function Piquou({
           >
             <IconeFermer />
           </button>
-          <ProgressionPiquou niveau={niveau} quete={quete} onRecompense={onRecompense} />
-          <section className="aide-section" role="region" aria-label={TI.aideTitre}>
-            <p className="aide-titre">{TI.aideTitre}</p>
-            <ul className="aide-gestes">
-              {TEXTES.aide.gestes.map((g) => (
-                <li key={g.texte}>
-                  <span className="aide-emoji" aria-hidden="true">
-                    <Illustration emoji={g.emoji} />
-                  </span>
-                  {g.texte}
-                </li>
-              ))}
-            </ul>
-          </section>
+          {/* Le défilement vit à l'intérieur de la carte : sa barre reste dans le coin arrondi. */}
+          <div className="carte-piquou-defile">
+            <ProgressionPiquou niveau={niveau} quete={quete} onRecompense={onRecompense} />
+            <section className="aide-section" role="region" aria-label={TI.aideTitre}>
+              <p className="aide-titre">{TI.aideTitre}</p>
+              <ul className="aide-gestes">
+                {TEXTES.aide.gestes.map((g) => (
+                  <li key={g.texte}>
+                    <span className="aide-emoji" aria-hidden="true">
+                      <Illustration emoji={g.emoji} />
+                    </span>
+                    {g.texte}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </div>
       )}
     </>
