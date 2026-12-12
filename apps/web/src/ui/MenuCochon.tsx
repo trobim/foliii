@@ -66,6 +66,12 @@ const ID_STOCK = 'stock-champis';
 
 /** Attribut des contrôles fixes que le menu ne doit jamais recouvrir. */
 export const EVITE_MENU = 'data-evite-menu';
+/**
+ * Mode concentration (idée de Fabio) : classe de l'écran quand un menu est ouvert. Les coins
+ * s'effacent, sauf celui qui porte le menu (`ZONE_ACTIVE`).
+ */
+export const CONCENTRATION = 'concentration';
+export const ZONE_ACTIVE = 'zone-active';
 
 /**
  * Le menu est une boîte réelle de la taille de l'anneau : son centre est à un rayon du coin.
@@ -94,6 +100,8 @@ function surAnneau(angle: number): { x: string; y: number } {
 export function obstaclesDuMenu(parent: HTMLElement): Rect[] {
   const p = parent.getBoundingClientRect();
   return [...parent.querySelectorAll<HTMLElement>(`[${EVITE_MENU}]`)].flatMap((el) => {
+    // Mode concentration : les coins s'effacent pendant que la fiche est ouverte.
+    if (el.closest(`.${CONCENTRATION} .zone-coin:not(.${ZONE_ACTIVE})`)) return [];
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return [];
     return [

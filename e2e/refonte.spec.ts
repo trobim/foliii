@@ -248,20 +248,25 @@ test.describe('Messages en haut', () => {
   });
 });
 
-test.describe('Messages avec la fiche ouverte', () => {
-  test('fiche ouverte : le message monte entre les coins et ne touche ni la fiche ni les coins', async ({
+test.describe('Mode concentration (fiche ouverte)', () => {
+  test('fiche ouverte : les coins s’effacent, le message prend le haut sans toucher la fiche', async ({
     page,
   }) => {
     await ouvrir(page);
     await appuyer(bouton(page, 'Popcorn'));
     await expect(menu(page, 'Popcorn')).toBeAttached();
+    for (const nom of ['Plus d’actions', 'Recentrer']) {
+      await expect(bouton(page, nom)).toBeHidden();
+    }
+    await expect(page.locator('.piquou')).toBeHidden();
+    await expect(page.locator('.bouton-reglages')).toBeHidden();
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
     await page.waitForTimeout(500);
     const boites = await page.evaluate(() =>
       [
         ...document.querySelectorAll<HTMLElement>(
-          '.zone-messages .bulle:not(.masque), .reaction.visible, .menu-carte, .piquou, .bouton-reglages',
+          '.zone-messages .bulle:not(.masque), .reaction.visible, .menu-carte',
         ),
       ]
         .filter((e) => getComputedStyle(e).display !== 'none')
@@ -270,18 +275,22 @@ test.describe('Messages avec la fiche ouverte', () => {
           return { nom: e.className, g: r.left, d: r.right, h: r.top, b: r.bottom };
         }),
     );
-    // Un seul message (la réaction), la fiche et les deux coins du haut.
+    // Un seul message (la réaction) et la fiche.
     expect(boites.map((b) => b.nom).filter((n) => /reaction|bulle/.test(n))).toHaveLength(1);
-    expect(boites.length).toBe(4);
+    expect(boites.length).toBe(2);
     const vue = page.viewportSize();
-    for (const [i, a] of boites.entries()) {
-      expect(a.g, a.nom).toBeGreaterThanOrEqual(0);
-      expect(a.d, a.nom).toBeLessThanOrEqual(vue?.width ?? 0);
-      for (const b of boites.slice(i + 1)) {
-        const touche = a.g < b.d && b.g < a.d && a.h < b.b && b.h < a.b;
-        expect(touche, `${a.nom} / ${b.nom}`).toBe(false);
-      }
+    const [a, b] = boites;
+    if (!a || !b) throw new Error('boîtes manquantes');
+    for (const x of boites) {
+      expect(x.g, x.nom).toBeGreaterThanOrEqual(0);
+      expect(x.d, x.nom).toBeLessThanOrEqual(vue?.width ?? 0);
     }
+    const touche = a.g < b.d && b.g < a.d && a.h < b.b && b.h < a.b;
+    expect(touche, `${a.nom} / ${b.nom}`).toBe(false);
+    // Fiche refermée (Échap) : les coins reviennent.
+    await page.keyboard.press('Escape');
+    await expect(bouton(page, 'Plus d’actions')).toBeVisible();
+    await expect(bouton(page, 'Recentrer')).toBeVisible();
   });
 });
 
@@ -624,44 +633,57 @@ function recouverts(page: Page, noms: string[] = CONTROLES_FIXES): Promise<strin
   }, noms);
 }
 
-test.describe('Menu ouvert : les autres contrôles restent atteignables', () => {
+test.describe('Mode concentration : un menu ouvert efface le reste', () => {
+  const COINS = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+
   for (const cochon of ['Popcorn', 'Chocolat']) {
-    test(`le menu de ${cochon} ne masque aucun contrôle fixe (Recentrer, Aide de Piquou, Réglages, +)`, async ({
+    test(`le menu de ${cochon} efface les quatre coins, qui reviennent à la fermeture`, async ({
       page,
     }) => {
-      // Cinq ouvertures de menu sur une scène WebGL logicielle : lent.
+      // Plusieurs ouvertures de menu sur une scène WebGL logicielle : lent.
       test.slow();
       await ouvrir(page);
-      // Le cochon se promène : on ouvre son menu à plusieurs endroits de la prairie.
-      const tous: string[] = [];
-      for (let essai = 0; essai < 5; essai++) {
+      for (let essai = 0; essai < 2; essai++) {
         await appuyer(bouton(page, cochon));
         await expect(bouton(page, 'Câlin')).toBeVisible();
-        tous.push(...(await recouverts(page)));
+        for (const nom of COINS) await expect(bouton(page, nom), nom).toBeHidden();
         await page.keyboard.press('Escape');
+        for (const nom of COINS) await expect(bouton(page, nom), nom).toBeVisible();
+        expect(await recouverts(page)).toEqual([]);
         await page.clock.runFor(1000);
       }
-      expect([...new Set(tous)]).toEqual([]);
     });
   }
-});
 
-test.describe('Panneaux ouverts : aucun ne recouvre un contrôle', () => {
-  test('Réglages, aide de Piquou et « + » ouverts tour à tour : les autres contrôles restent libres', async ({
+  test('Réglages, aide de Piquou et « + » ouverts tour à tour : seul leur coin reste, rien n’est recouvert', async ({
     page,
   }) => {
     await ouvrir(page);
-    await bouton(page, 'Réglages').click();
-    await expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible();
-    expect(await recouverts(page)).toEqual([]);
-    await bouton(page, 'Aide de Piquou').click();
-    await expect(page.getByRole('region', { name: 'Comment jouer ?' })).toBeVisible();
-    expect(await recouverts(page)).toEqual([]);
-    await bouton(page, 'Plus d’actions').click();
-    await expect(bouton(page, 'Boutique')).toBeVisible();
-    expect(await recouverts(page)).toEqual([]);
+    // Au départ, Piquou salue : sa bulle s'efface avec le reste dès qu'un panneau s'ouvre.
+    await expect(cactus(page)).toBeVisible();
+    const panneaux: [string, () => Promise<void>][] = [
+      ['Réglages', () => expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible()],
+      [
+        'Aide de Piquou',
+        () => expect(page.getByRole('region', { name: 'Comment jouer ?' })).toBeVisible(),
+      ],
+      ['Plus d’actions', () => expect(bouton(page, 'Boutique')).toBeVisible()],
+    ];
+    for (const [nom, ouvert] of panneaux) {
+      await bouton(page, nom).click();
+      await ouvert();
+      await expect(page.locator('.zone-messages')).toBeHidden();
+      for (const autre of COINS.filter((c) => c !== nom)) {
+        await expect(bouton(page, autre), autre).toBeHidden();
+      }
+      expect(await recouverts(page, [nom])).toEqual([]);
+      await bouton(page, nom).click();
+      for (const c of COINS) await expect(bouton(page, c), c).toBeVisible();
+    }
   });
+});
 
+test.describe('Panneaux ouverts : aucun ne recouvre un contrôle', () => {
   test('au clavier, Nettoyer (caché, visible au focus) n’est jamais sous le panneau Réglages', async ({
     page,
   }) => {
@@ -705,14 +727,15 @@ test.describe('Caméra libre', () => {
     expect(erreurs).toEqual([]);
   });
 
-  test('Recentrer appuyé plusieurs fois très vite, menu ouvert : rien ne casse', async ({
+  test('Recentrer appuyé plusieurs fois très vite, puis menu ouvert : rien ne casse', async ({
     page,
   }) => {
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await ouvrir(page);
-    await appuyer(bouton(page, 'Popcorn'));
+    // Menu ouvert, Recentrer est effacé (mode concentration) : on le presse juste avant.
     for (let i = 0; i < 5; i++) await bouton(page, 'Recentrer').dispatchEvent('click');
+    await appuyer(bouton(page, 'Popcorn'));
     await expect(menu(page, 'Popcorn')).toBeAttached();
     expect(erreurs).toEqual([]);
   });

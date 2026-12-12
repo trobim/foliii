@@ -31,7 +31,7 @@ import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
 import { DialogueNom, DialoguePerou } from './Dialogues';
 import { IconeRecentrer } from './Icones';
 import { CabaneClavier, ChoixCochons, NidClavier } from './Jetons';
-import { MenuCochon, placerMenu, type BoutonMenu } from './MenuCochon';
+import { MenuCochon, placerMenu, type BoutonMenu, CONCENTRATION, ZONE_ACTIVE } from './MenuCochon';
 import { MenuNid, placerMenuNid } from './MenuNid';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
@@ -427,13 +427,24 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (cochon) lancer({ type: 'nourrir', cochonId: cochon.id, nourriture: x.id }, x.emoji);
   };
 
+  /** Fiche d'un cochon d'Inde ou menu du nid ouverts (menus posés dans la scène). */
+  const menuScene =
+    (cochon !== null && !dialogue) || (nidOuvert && actionsDuNid.length > 0 && !defi);
+  /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
+  const menuOuvert = menuScene || reglagesOuverts || plusOuvert || aideOuverte;
+  /** Coin qui porte le menu ouvert : il reste affiché en mode concentration. */
+  const coin = (actif: boolean, zone: string) =>
+    `zone zone-coin zone-${zone}${actif ? ` ${ZONE_ACTIVE}` : ''}`;
+
   return (
     <main
       className={[
         'ecran',
         mouvementReduit ? 'mouvement-reduit' : '',
-        // Fiche d'un cochon d'Inde ouverte : les messages passent sur la ligne des coins.
-        cochon && !dialogue ? 'fiche-ouverte' : '',
+        // Mode concentration (idée de Fabio) : un menu ouvert efface le reste de l'interface.
+        menuOuvert ? CONCENTRATION : '',
+        // Fiche d'un cochon d'Inde ou menu du nid : les messages prennent la ligne du haut.
+        menuScene ? 'concentration-scene' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -467,7 +478,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {/* Titre pour les lecteurs d'écran : à l'œil, la ferme suffit. */}
       <h1 className="masque">{TI.titre}</h1>
 
-      <div className="zone zone-haut-gauche">
+      <div className={coin(aideOuverte, 'haut-gauche')}>
         <Piquou
           aideOuverte={aideOuverte}
           onAide={() => {
@@ -485,7 +496,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <div className="place place-niveau" aria-hidden="true" />
       </div>
 
-      <div className="zone zone-haut-droite">
+      <div className={coin(reglagesOuverts, 'haut-droite')}>
         {/* Place réservée : pièces (J3). */}
         <div className="place place-pieces" aria-hidden="true" />
         <Reglages
@@ -552,7 +563,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {/* Place réservée : quêtes (J3), au milieu du bord gauche. */}
       <div className="zone zone-quetes place" aria-hidden="true" />
 
-      <div className="zone zone-bas-gauche">
+      <div className={coin(false, 'bas-gauche')}>
         <button
           type="button"
           className="bouton rond recentrer"
@@ -564,7 +575,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         </button>
       </div>
 
-      <div className="zone zone-bas-droite">
+      <div className={coin(plusOuvert, 'bas-droite')}>
         <MenuPlus
           ouvert={plusOuvert}
           onBasculer={() => {

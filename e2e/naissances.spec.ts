@@ -404,7 +404,9 @@ test.describe('Le nid douillet à préparer', () => {
     await passerLeTemps(page, 60);
     expect(await nomsDesCochons(page)).toHaveLength(apres.length);
 
-    // Le carnet a une nouvelle page, annoncée par « Nouveau ! ».
+    // Le carnet a une nouvelle page, annoncée par « Nouveau ! ». La fiche de Popcorn est encore
+    // ouverte (mode concentration : coins effacés) : Échap la referme d'abord.
+    await page.keyboard.press('Escape');
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
     await expect(carnet(page)).toBeVisible();
