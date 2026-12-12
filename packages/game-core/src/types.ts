@@ -1,5 +1,6 @@
 import type {
   AchatId,
+  CaseZone,
   CartePostaleId,
   NourritureId,
   ObjetId,
@@ -12,6 +13,7 @@ import type {
   TEXTES_PLACEMENT,
   TypeId,
   VillageoisId,
+  ZoneId,
 } from '@foliii/content';
 
 export interface Cochon {
@@ -37,6 +39,11 @@ export interface Cochon {
   nomDonne?: boolean | undefined;
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde?: boolean | undefined;
+  /**
+   * Vit dans le pré des copains (2e enclos, une zone de terrain ; 2 au plus). Le nid y invite ce
+   * duo en priorité. Ne compte que si le pré est acheté.
+   */
+  enclos?: boolean | undefined;
   /**
    * J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »), 16 caractères au plus.
    * Un bébé reçu porte des parents factices (`ami:<cadeauId>:a` et `:b`) : il grandit comme un
@@ -164,6 +171,12 @@ export interface Pose extends CaseFerme {
  */
 export type Disposition = Record<ObjetId, Pose>;
 
+/**
+ * Monde plus grand : la case de zone de chaque zone achetable (ZONES_ACHETABLES), achetée ou
+ * pas encore (sa place proposée). La ferme elle-même est toujours en (0, 0) (voir zones.ts).
+ */
+export type ZonesFerme = Record<ZoneId, CaseZone>;
+
 export interface Ferme {
   version: 6;
   /** ms */
@@ -199,6 +212,11 @@ export interface Ferme {
   marche: EtatMarche;
   /** v6 : où sont posés les objets déplaçables (voir placement.ts). */
   disposition: Disposition;
+  /**
+   * Monde plus grand : où sont collées les zones de terrain (voir zones.ts). Facultatif dans la
+   * sauvegarde v6 (`migrerFerme` l'ajoute) ; la zone existe seulement si son achat est fait.
+   */
+  zones: ZonesFerme;
 }
 
 export type Action =
@@ -215,13 +233,22 @@ export type Action =
   /** J3 : confier ce cochon d'Inde à ce villageois de la barrière. */
   | { type: 'servirVillageois'; villageoisId: VillageoisId; cochonId: string }
   /** J3 : acheter une amélioration (une seule fois). */
-  | { type: 'acheter'; achat: AchatId }
+  | {
+      type: 'acheter';
+      achat: AchatId;
+      /** Pour une zone (ACHATS dont `ou` vaut 'zone') : la case de zone choisie dans la brume. */
+      zone?: CaseZone | undefined;
+    }
   /** J3 : garder (cœur cadenas) ou ne plus garder un cochon d'Inde. */
   | { type: 'garder'; cochonId: string; garde: boolean }
+  /** Mettre au pré des copains (2e enclos) ou l'en faire revenir. */
+  | { type: 'enclos'; cochonId: string; dedans: boolean }
   /** J3 : récupérer la récompense de la quête finie. */
   | { type: 'recompenseQuete' }
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
-  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation };
+  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
+  /** Monde plus grand : coller une zone achetée ailleurs autour de la ferme. */
+  | { type: 'deplacerZone'; zone: ZoneId; vers: CaseZone };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 

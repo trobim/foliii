@@ -65,6 +65,8 @@ export const CochonSchema = z.object({
   nomDonne: z.boolean().optional(),
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde: z.boolean().optional(),
+  /** Vit au pré des copains (2e enclos, une zone de terrain ; 2 au plus). */
+  enclos: z.boolean().optional(),
   /** J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »). */
   offertPar: z.string().min(1).max(16).optional(),
 });
@@ -219,6 +221,21 @@ export const DispositionSchema = z.object({
 });
 
 /**
+ * Monde plus grand : une case de la grille des zones (ZONES de packages/content, ferme en (0, 0),
+ * portée 2). game-core vérifie qu'une zone touche la ferme sans en recouvrir une autre.
+ */
+export const CaseZoneSchema = z.object({
+  colonne: z.number().int().min(-2).max(2),
+  rangee: z.number().int().min(-2).max(2),
+});
+
+/**
+ * Monde plus grand : la case de chaque zone achetable (ZONES_ACHETABLES). Facultatif à la lecture
+ * (fermes d'avant les zones) : `migrerFerme` l'ajoute toujours.
+ */
+export const ZonesSchema = z.object({ enclos: CaseZoneSchema.optional() });
+
+/**
  * La ferme sauvegardée, v6 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
  * Pour une sauvegarde qui peut être plus ancienne (v1 à v5), passer d'abord par `migrerFerme`
  * de game-core.
@@ -257,6 +274,8 @@ export const FermeSchema = z
     marche: EtatMarcheSchema,
     /** v6 : où sont posés les objets déplaçables. */
     disposition: DispositionSchema,
+    /** Monde plus grand : où sont collées les zones de terrain (facultatif à la lecture). */
+    zones: ZonesSchema.optional(),
   })
   .refine(
     (f) =>
@@ -308,12 +327,17 @@ export const ActionSchema = z.discriminatedUnion('type', [
       'tunnel',
       'solDoux',
       'aireJeu',
+      'enclos',
       'cabaneEtage',
       'cabaneManoir',
     ]),
+    /** Monde plus grand : la case de zone choisie dans la brume (achat d'une zone). */
+    zone: CaseZoneSchema.optional(),
   }),
   /** J3 : garder (cœur cadenas) ou ne plus garder. */
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),
+  /** Mettre au pré des copains (2e enclos, une zone) ou l'en faire revenir. */
+  z.object({ type: z.literal('enclos'), cochonId: Id, dedans: z.boolean() }),
   /** J3 : récupérer la récompense de la quête finie. */
   z.object({ type: z.literal('recompenseQuete') }),
   /**
@@ -326,5 +350,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
     vers: CaseFermeSchema,
     rotation: RotationSchema,
   }),
+  /** Monde plus grand : coller une zone achetée ailleurs autour de la ferme. */
+  z.object({ type: z.literal('deplacerZone'), zone: z.enum(['enclos']), vers: CaseZoneSchema }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

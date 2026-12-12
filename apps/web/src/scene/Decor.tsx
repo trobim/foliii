@@ -22,12 +22,12 @@ import { usePlan } from './planContexte';
 
 type V3 = readonly [number, number, number];
 
-const EPAISSEUR_TUILE = 0.3;
+export const EPAISSEUR_TUILE = 0.3;
 /**
  * Tuile du sol en mosaïque (choix de Fabio, 12 décembre 2026) : un carré tout plat qui remplit
  * exactement sa case, sans biseau ni joint, collé à ses voisines (jeu de tuiles : tuiles.ts).
  */
-const GEO_TUILE = new BoxGeometry(1, EPAISSEUR_TUILE, 1);
+export const GEO_TUILE = new BoxGeometry(1, EPAISSEUR_TUILE, 1);
 
 /** Durée (s) de la pousse d'une dalle quand la ferme gagne un anneau de cases. */
 export const DUREE_POUSSE = 0.55;
@@ -57,7 +57,7 @@ export function retardPousse(i: number, j: number, cote: number): number {
  * l'ombre de ce qui bouge (cochons d'Inde, villageois).
  */
 let materiauTuiles: MeshLambertMaterial | null = null;
-function materiauDesTuiles(): MeshLambertMaterial {
+export function materiauDesTuiles(): MeshLambertMaterial {
   materiauTuiles ??= new MeshLambertMaterial();
   return materiauTuiles;
 }

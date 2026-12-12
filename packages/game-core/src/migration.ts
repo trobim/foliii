@@ -19,6 +19,7 @@ import {
 import { champsJ3 } from './marche';
 import { tailleGrille } from './achats';
 import { dispositionDepart, estRotation, reparerDisposition } from './placement';
+import { estCaseZone, reparerZones, zonesDepart } from './zones';
 import type {
   Carnet,
   Cochon,
@@ -30,16 +31,19 @@ import type {
   NidOccupe,
   VillageoisAttente,
   Voyage,
+  ZonesFerme,
 } from './types';
 
 /** Champs ajoutés par J3 (marché du village). */
 type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 'marche';
 
 /** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3 et v6. */
-export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | 'disposition' | 'version'> & { version: 4 };
+export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | 'disposition' | 'zones' | 'version'> & {
+  version: 4;
+};
 
 /** Une ferme v5 (J3) : tout sauf la disposition des objets (v6). */
-export type FermeV5 = Omit<Ferme, 'disposition' | 'version'> & { version: 5 };
+export type FermeV5 = Omit<Ferme, 'disposition' | 'zones' | 'version'> & { version: 5 };
 
 /**
  * Relit une sauvegarde de n'importe quelle version et rend une ferme v6, ou `null` si elle est
@@ -81,8 +85,10 @@ export function versV5(f: FermeAvantJ3): FermeV5 {
 export function versV6(f: FermeV5): Ferme {
   // Une v5 peut avoir agrandi sa cabane : la cabane part au coin de sa taille, et les poses de
   // départ sont reprises si elles gênent.
-  const g: Ferme = { ...f, version: 6, disposition: dispositionDepart() };
-  return reparerDisposition({ ...g, disposition: dispositionDepart(tailleGrille(g)) });
+  const g: Ferme = { ...f, version: 6, disposition: dispositionDepart(), zones: zonesDepart() };
+  return reparerZones(
+    reparerDisposition({ ...g, disposition: dispositionDepart(tailleGrille(g)) }),
+  );
 }
 
 type Objet = Record<string, unknown>;
@@ -211,6 +217,10 @@ function cochonV2(c: unknown): Cochon | null {
   if (c.garde !== undefined) {
     if (typeof c.garde !== 'boolean') return null;
     if (c.garde) cochon.garde = true;
+  }
+  if (c.enclos !== undefined) {
+    if (typeof c.enclos !== 'boolean') return null;
+    if (c.enclos) cochon.enclos = true;
   }
   // J5 : un pseudo abîmé ne fait pas perdre le cochon d'Inde, seulement la mention du cadeau.
   if (
@@ -458,7 +468,7 @@ function lireV6(x: Objet): Ferme | null {
   if (!v5 || !estObjet(x.disposition)) return null;
   const lue = x.disposition;
   const disposition: Disposition = dispositionDepart(
-    tailleGrille({ ...v5, version: 6, disposition: dispositionDepart() }),
+    tailleGrille({ ...v5, version: 6, disposition: dispositionDepart(), zones: zonesDepart() }),
   );
   for (const id of Object.keys(disposition) as (keyof Disposition)[]) {
     const c = lue[id];
@@ -466,5 +476,21 @@ function lireV6(x: Objet): Ferme | null {
     const r = (c as { rotation?: unknown }).rotation;
     disposition[id] = { i: c.i, j: c.j, rotation: estRotation(r) ? r : disposition[id].rotation };
   }
-  return reparerDisposition({ ...v5, version: 6, disposition });
+  return reparerZones(reparerDisposition({ ...v5, version: 6, disposition, zones: lireZones(x) }));
+}
+
+/**
+ * Monde plus grand : les cases de zone d'une v6. Absentes (v6 d'avant les zones, ou ancien jeu qui
+ * ne les connaît pas) ou abîmées : cases de départ. La place de chaque zone achetée est ensuite
+ * vérifiée par `reparerZones` (l'achat, lui, est dans `achats` : la zone n'est jamais perdue).
+ */
+function lireZones(x: Objet): ZonesFerme {
+  const zones = zonesDepart();
+  const lues = x.zones;
+  if (!estObjet(lues)) return zones;
+  for (const id of Object.keys(zones) as (keyof ZonesFerme)[]) {
+    const c = lues[id];
+    if (estCaseZone(c)) zones[id] = { colonne: c.colonne, rangee: c.rangee };
+  }
+  return zones;
 }

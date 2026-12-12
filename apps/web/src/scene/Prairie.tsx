@@ -18,6 +18,7 @@ import { Fleurs, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorModeles';
 import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import { Constructions } from './Constructions3D';
+import { SolZones } from './SolZones';
 import {
   casesOccupees,
   cheminEnScene,
@@ -245,6 +246,18 @@ export function Prairie({
   // Côté de la grille : `tailleGrille(ferme)` (via marcheEnScene), sinon celui du niveau de cabane.
   const taille = marche?.tailleGrille ?? tailleDeNiveau(niveauCabane);
   const plan = planDe(taille);
+  // Zones de terrain achetées (monde plus grand) : même référence tant qu'elles ne changent pas.
+  const cleZones = (marche?.zones ?? []).map((z) => `${z.colonne},${z.rangee}`).join(';');
+  const zones = useMemo(
+    () =>
+      cleZones === ''
+        ? []
+        : cleZones.split(';').map((k) => {
+            const [colonne, rangee] = k.split(',').map(Number);
+            return { colonne: colonne!, rangee: rangee! };
+          }),
+    [cleZones],
+  );
   const placement = marche?.placement ?? placementDepart(marche?.emplacements, plan.taille);
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les
   // contournent), et pavés du chemin de la porte de la cabane au portillon (game-core
@@ -324,6 +337,10 @@ export function Prairie({
             chemin={tuilesChemin}
             immobile={mouvementReduit}
           />
+        </Fige>
+        {/* Monde plus grand : le sol des zones collées à la ferme, refait si elles changent. */}
+        <Fige key={`zones|${plan.taille}|${cleZones}`}>
+          <SolZones palette={palette} zones={zones} taille={plan.taille} />
         </Fige>
         {/* Fleurs : refusionnées quand un objet ou le chemin les cache ailleurs. */}
         <Fige key={`${plan.taille}|${cleCaches}`}>

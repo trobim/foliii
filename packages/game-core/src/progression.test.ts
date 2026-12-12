@@ -275,8 +275,11 @@ describe('cabane en 4 niveaux (section 9.1)', () => {
         const prochaine = prochaineCabane(f);
         expect(prochaine).toBe(CABANE_NIVEAUX[niv - 1] ?? null);
         if (prochaine) expect(achats).not.toContain(prochaine);
-        // Places : 8 + celles de la chaîne réelle, jamais plus de 24.
-        const attendu = REPRODUCTION.capaciteCabane + chaine.reduce((s, id) => s + PLACES(id), 0);
+        // Places : 8 + celles de la chaîne réelle, + 4 pour le pré des copains, jamais plus de 24.
+        const attendu =
+          REPRODUCTION.capaciteCabane +
+          chaine.reduce((s, id) => s + PLACES(id), 0) +
+          (achats.includes('enclos') ? 4 : 0);
         expect(capaciteCabane(f)).toBe(attendu);
         // On ne peut acheter que la prochaine étape de la cabane.
         for (const id of CABANE_NIVEAUX) {
@@ -373,6 +376,66 @@ describe('J6 : plus de place pour une construction', () => {
       }
     }
     expect(refus).toBeGreaterThan(0);
+  });
+});
+
+describe('le pré des copains (2e enclos, une zone)', () => {
+  const avecEnclos = (f: Ferme): Ferme => ({ ...f, achats: [...f.achats, 'enclos'] });
+
+  it('le 2e enclos donne 4 places de plus', () => {
+    const f = calme();
+    expect(capaciteCabane(avecEnclos(f))).toBe(capaciteCabane(f) + 4);
+  });
+
+  it('les boutons Enclos / Sortir n’apparaissent qu’avec le 2e enclos, deux copains au plus', () => {
+    const f = avec(calme(), ne({ id: 'm', sexe: 'male' }));
+    expect(actionsCochon(f, 'popcorn')).not.toContain('enclos');
+    const g = avecEnclos(f);
+    expect(actionsCochon(g, 'popcorn')).toContain('enclos');
+    const r1 = agir(g, { type: 'enclos', cochonId: 'popcorn', dedans: true }, T0);
+    expect(r1.ok).toBe(true);
+    expect(actionsCochon(r1.ferme, 'popcorn')).toContain('sortirEnclos');
+    const r2 = agir(r1.ferme, { type: 'enclos', cochonId: 'chocolat', dedans: true }, T0);
+    expect(r2.ok).toBe(true);
+    expect(texteDe(r2.message)).toContain('premiers invités au nid');
+    expect(actionsCochon(r2.ferme, 'm')).not.toContain('enclos');
+    const plein = agir(r2.ferme, { type: 'enclos', cochonId: 'm', dedans: true }, T0);
+    expect(plein.ok).toBe(false);
+    expect(plein.ferme.cochons.find((c) => c.id === 'm')!.enclos).toBeUndefined();
+    const sort = agir(r2.ferme, { type: 'enclos', cochonId: 'popcorn', dedans: false }, T0);
+    expect(sort.ok).toBe(true);
+    expect(sort.ferme.cochons.find((c) => c.id === 'popcorn')!.enclos).toBeUndefined();
+    expect(FermeSchema.safeParse(r2.ferme).success).toBe(true);
+  });
+
+  it('refusé sans 2e enclos', () => {
+    const r = agir(calme(), { type: 'enclos', cochonId: 'popcorn', dedans: true }, T0);
+    expect(r.ok).toBe(false);
+  });
+
+  it('le nid invite en priorité le duo de l’enclos, même si un autre duo a eu un câlin', () => {
+    const heureux = { satiete: 100, hydratation: 100, bonheur: 100, neLe: T0 - ADULTE };
+    const m = ne({ id: 'm2', sexe: 'male', ...heureux, parents: undefined });
+    const fe = ne({ id: 'f2', sexe: 'femelle', ...heureux, parents: undefined, enclos: true });
+    const mE = ne({ id: 'm3', sexe: 'male', ...heureux, parents: undefined, enclos: true });
+    let f = avecEnclos(avec(calme(), m, fe, mE));
+    f = {
+      ...f,
+      proprete: 100,
+      cochons: f.cochons.map((c) => ({
+        ...c,
+        ...heureux,
+        dernierCalinLe: c.id === 'm2' ? T0 - MIN : 0,
+      })),
+    };
+    f = {
+      ...f,
+      cochons: f.cochons.map((c) => (c.id === 'f2' || c.id === 'm3' ? { ...c, enclos: true } : c)),
+    };
+    expect(coupleDuNid(f, T0)).toEqual({ ok: true, maleId: 'm3', femelleId: 'f2' });
+    // Sans l'enclos acheté, le drapeau ne compte pas.
+    const sans = { ...f, achats: [] };
+    expect(coupleDuNid(sans, T0)).not.toEqual({ ok: true, maleId: 'm3', femelleId: 'f2' });
   });
 });
 
