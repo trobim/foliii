@@ -14,6 +14,8 @@
  *   niveau après `?delai=` ms, avec son pop),
  *   `&niveau=1` met un cadenas sur l'abreuvoir. Après `?delai=` ms : saut de joie de Popcorn,
  *   Marius arrive, et Mamie Rose part avec le bébé Abyssin (`&depart=0` pour ne pas le faire).
+ * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
+ *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
  */
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -24,6 +26,8 @@ import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
 import { VillageoisModele } from './Villageois';
 import { Abreuvoir, Mangeoire } from './Achats3D';
+import { BoiteAuxLettres } from './BoiteAuxLettres';
+import { planDe } from './plan';
 import { textureCommande, textureEnvie } from './iconesMarche';
 import { PALETTES } from './palettes';
 import { OmbreDouce } from './partage';
@@ -65,6 +69,16 @@ const FERME: CochonEnScene[] = [
   bebe(5, 'peruvien', 1),
   bebe(6, 'skinny', 0.7),
 ];
+
+/** J5 : `&boite=0|1` pose la boîte aux lettres ; la toucher lève ou baisse son drapeau. */
+const boiteDemandee = params.get('boite');
+function useBoite() {
+  const [drapeau, setDrapeau] = useState(boiteDemandee === '1');
+  return {
+    boite: boiteDemandee === null ? null : { drapeau },
+    onToucherBoite: () => setDrapeau((d) => !d),
+  };
+}
 
 const visuel = (id: VillageoisId) => VILLAGEOIS.find((v) => v.id === id)!.visuel;
 const achats = (params.get('achats')?.split(',') ?? []) as AchatId[];
@@ -115,6 +129,7 @@ function Marche() {
     }, delai);
     return () => clearTimeout(t);
   }, []);
+  const boite = useBoite();
   const marche: MarcheEnScene = {
     villageois,
     emplacements: { mangeoire: etatAchat('mangeoire'), abreuvoir: etatAchat('abreuvoir') },
@@ -129,12 +144,14 @@ function Marche() {
       onSelection={() => {}}
       marche={marche}
       departs={departs}
+      {...boite}
     />
   );
 }
 
 function Ferme() {
   const naissance = vue === 'naissance';
+  const boite = useBoite();
   const [cochons, setCochons] = useState(naissance ? FERME.slice(0, 6) : FERME);
   const [apparence, setApparence] = useState<Apparence>(
     nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : naissance ? 'plat' : 'occupe',
@@ -155,6 +172,7 @@ function Ferme() {
       onToucherNid={() =>
         setApparence((a) => APPARENCES[(APPARENCES.indexOf(a) + 1) % APPARENCES.length]!)
       }
+      {...boite}
     />
   );
 }
@@ -202,7 +220,55 @@ function Villageois() {
   );
 }
 
+/** Place de la boîte aux lettres sur la ferme de départ (la vue `boite` la ramène au centre). */
+const BOITE = planDe().boite;
+
+/** En portrait, la caméra de la vue `boite` recule aussi pour garder les deux boîtes. */
+const reculBoite = Math.max(1, (0.75 * innerHeight) / innerWidth);
+
+/** J5 : la boîte aux lettres de près, drapeau baissé (à gauche) et levé (à droite). */
+function Boites() {
+  const p = PALETTES.prairie;
+  const [leve, setLeve] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLeve(true), delai);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <>
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.4]} />
+      <directionalLight position={[-4, 10, 6]} intensity={2} color={p.lumiere.soleil} />
+      {[false, true].map((d, k) => (
+        // Vue de trois quarts comme dans la Prairie (porte et drapeau visibles) ; BoiteAuxLettres
+        // se pose en BOITE, tournée de BOITE.angle : on la ramène au centre, de face.
+        <group
+          key={k}
+          position={[(k - 0.5) * 1.5, 0, 0]}
+          rotation={[0, -Math.PI / 4 - BOITE.angle, 0]}
+        >
+          <group position={[-BOITE.x, 0, -BOITE.z]}>
+            <BoiteAuxLettres palette={p} drapeau={d && leve} onToucher={() => setLeve((l) => !l)} />
+          </group>
+        </group>
+      ))}
+    </>
+  );
+}
+
 function Vitrine() {
+  if (vue === 'boite') {
+    return (
+      <Canvas
+        shadows="percentage"
+        camera={{ position: [0, 2.4 * reculBoite, 6 * reculBoite], fov: 30 }}
+      >
+        <color attach="background" args={['#e4ecef']} />
+        <group position={[0, -0.6, 0]}>
+          <Boites />
+        </group>
+      </Canvas>
+    );
+  }
   if (vue === 'villageois') {
     return (
       <Canvas shadows="percentage" camera={{ position: [0, 3.2, 9], fov: 30 }}>

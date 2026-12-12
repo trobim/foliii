@@ -65,6 +65,8 @@ export const CochonSchema = z.object({
   nomDonne: z.boolean().optional(),
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde: z.boolean().optional(),
+  /** J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »). */
+  offertPar: z.string().min(1).max(16).optional(),
 });
 
 /** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */

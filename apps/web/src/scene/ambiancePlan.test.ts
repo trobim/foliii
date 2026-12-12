@@ -27,13 +27,14 @@ describe.each(TAILLES)('détails d’ambiance, ferme de %i cases', (t) => {
     }
   });
 
-  it('laisse libres le cactus, le chemin, la cabane et le nid', () => {
+  it('laisse libres le cactus, le chemin, la cabane, le nid et la boîte aux lettres', () => {
     const demi = t / 2;
     expect(a.estLibre(f.cactus.x, f.cactus.z)).toBe(false);
     const [i, j] = f.chemin[2]!;
     expect(a.estLibre(i - demi + 0.5, j - demi + 0.5)).toBe(false); // chemin
     expect(a.estLibre(f.cabane.x, f.cabane.z)).toBe(false); // cabane
     expect(a.estLibre(f.nid.x, f.nid.z)).toBe(false); // nid
+    expect(a.estLibre(f.boite.x, f.boite.z)).toBe(false); // boîte aux lettres (J5)
     expect(a.estLibre(demi - 0.6, demi - 1.6, 0.05)).toBe(true); // coin libre devant
   });
 

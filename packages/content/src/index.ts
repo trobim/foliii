@@ -10,6 +10,9 @@ export * from './marche';
 export * from './compte';
 import { TEXTES_COMPTE } from './compte';
 
+/* J5 : les copains (amis, cadeaux, émojis, classement ; voir amis.ts). */
+export * from './amis';
+
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 
 export type SexeId = 'male' | 'femelle';

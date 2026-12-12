@@ -94,6 +94,16 @@ describe('erreurs', () => {
         'pasAdmin',
         'reseau',
         'interne',
+        'pasAmis',
+        'dejaAmis',
+        'joueurInconnu',
+        'soiMeme',
+        'tropDAmis',
+        'tropDeDemandes',
+        'cadeauDejaFait',
+        'cadeauImpossible',
+        'cabanePleine',
+        'tropDEmojis',
       ].sort(),
     );
     for (const code of CODES_ERREUR) {

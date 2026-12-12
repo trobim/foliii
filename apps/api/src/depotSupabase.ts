@@ -1,9 +1,24 @@
 import { createClient } from '@supabase/supabase-js';
 import { HumeurSchema } from '@foliii/protocol';
-import type { AvisLigne, Depot, InvitationLigne, JoueurLigne, Tentative } from './depot.ts';
+import type {
+  AmitieLigne,
+  AvisLigne,
+  ClassementLigne,
+  Depot,
+  InvitationLigne,
+  JoueurLigne,
+  ResultatDemande,
+  Tentative,
+} from './depot.ts';
 
 /** Nombre maximal de lignes rendues par les listes de l'administration. */
 const LISTE_MAX = 200;
+/** Cadeaux et émojis rendus au plus par la boîte aux lettres (les plus anciens cadeaux, les
+ * émojis les plus récents). */
+const BOITE_MAX = 50;
+
+/** Clé de la paire d'amis (joueur_a < joueur_b, comme la contrainte de la table). */
+const paire = (x: string, y: string) => (x < y ? { a: x, b: y } : { a: y, b: x });
 
 /** Instant renvoyé par la base → ISO 8601 en UTC (`…Z`). */
 const iso = (x: string) => new Date(x).toISOString();
@@ -221,6 +236,264 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       const { data, error } = await db.from('avis').update({ lu: true }).eq('id', id).select('id');
       if (error) echec('marquer lu', error);
       return (data ?? []).length > 0;
+    },
+
+    /* ---------- J5 : les copains ---------- */
+
+    async listerAmities(joueurId) {
+      const { data, error } = await db
+        .from('amities')
+        .select('joueur_a, joueur_b, demandeur, etat')
+        .or(`joueur_a.eq.${joueurId},joueur_b.eq.${joueurId}`);
+      if (error) echec('amitiés', error);
+      const lignes = data ?? [];
+      const autre = (l: { joueur_a: string; joueur_b: string }) =>
+        l.joueur_a === joueurId ? l.joueur_b : l.joueur_a;
+      const pseudos = await pseudosDe(lignes.map(autre));
+      return lignes.map((l): AmitieLigne => ({
+        autreId: autre(l),
+        autrePseudo: pseudos.get(autre(l)) ?? '?',
+        etat: l.etat === 'amis' ? 'amis' : 'demande',
+        demandeParMoi: l.demandeur === joueurId,
+      }));
+    },
+
+    async sontAmis(x, y) {
+      const { a, b } = paire(x, y);
+      const { data, error } = await db
+        .from('amities')
+        .select('etat')
+        .eq('joueur_a', a)
+        .eq('joueur_b', b)
+        .maybeSingle();
+      if (error) echec('amitié', error);
+      return data?.etat === 'amis';
+    },
+
+    async demanderAmi(de, pseudoCle, jour, maxAmis, maxDemandesJour, maxRecherchesJour) {
+      const { data, error } = await db.rpc('demander_ami', {
+        p_de: de,
+        p_pseudo_cle: pseudoCle,
+        p_jour: jour,
+        p_max_amis: maxAmis,
+        p_max_demandes: maxDemandesJour,
+        p_max_recherches: maxRecherchesJour,
+      });
+      if (error) echec('demande d’ami', error);
+      const permis: ResultatDemande[] = [
+        'joueurInconnu',
+        'demande',
+        'amis',
+        'dejaDemande',
+        'dejaAmis',
+        'soiMeme',
+        'tropDAmis',
+        'tropDeDemandes',
+      ];
+      const r = permis.find((x) => x === data);
+      if (!r) throw new Error('base : demande d’ami (réponse inattendue)');
+      return r;
+    },
+
+    async accepterAmi(moi, de, maxAmis) {
+      const { data, error } = await db.rpc('accepter_ami', {
+        p_moi: moi,
+        p_de: de,
+        p_max_amis: maxAmis,
+      });
+      if (error) echec('accepter ami', error);
+      if (data === 'amis' || data === 'pasDeDemande' || data === 'tropDAmis') return data;
+      throw new Error('base : accepter ami (réponse inattendue)');
+    },
+
+    async refuserDemande(moi, autre) {
+      const { a, b } = paire(moi, autre);
+      const { data, error } = await db
+        .from('amities')
+        .delete()
+        .eq('joueur_a', a)
+        .eq('joueur_b', b)
+        .eq('etat', 'demande')
+        .select('joueur_a');
+      if (error) echec('refuser demande', error);
+      return (data ?? []).length > 0;
+    },
+
+    async retirerAmi(moi, autre) {
+      const { a, b } = paire(moi, autre);
+      const { data, error } = await db
+        .from('amities')
+        .delete()
+        .eq('joueur_a', a)
+        .eq('joueur_b', b)
+        .select('joueur_a');
+      if (error) echec('retirer ami', error);
+      return (data ?? []).length > 0;
+    },
+
+    async envoyerEmoji(de, pour, emoji, jour, maxParJour) {
+      const { data, error } = await db.rpc('envoyer_emoji', {
+        p_de: de,
+        p_pour: pour,
+        p_emoji: emoji,
+        p_jour: jour,
+        p_max: maxParJour,
+      });
+      if (error) echec('émoji', error);
+      if (data === 'ok' || data === 'pasAmis' || data === 'tropDEmojis') return data;
+      throw new Error('base : émoji (réponse inattendue)');
+    },
+
+    async marquerEmojisLus(joueurId, ids) {
+      const { error } = await db.rpc('marquer_emojis_lus', { p_joueur: joueurId, p_ids: ids });
+      if (error) echec('émojis lus', error);
+    },
+
+    async nouvelles(joueurId, jour) {
+      const [cadeaux, emojis, demandes, duJour] = await Promise.all([
+        db
+          .from('cadeaux')
+          .select('id, de, contenu, cree_le')
+          .eq('pour', joueurId)
+          .is('ouvert_le', null)
+          .order('cree_le', { ascending: true })
+          .limit(BOITE_MAX),
+        db
+          .from('emojis_amis')
+          .select('id, de, emoji, cree_le')
+          .eq('pour', joueurId)
+          .eq('lu', false)
+          .order('cree_le', { ascending: false })
+          .limit(BOITE_MAX),
+        db
+          .from('amities')
+          .select('joueur_a', { count: 'exact', head: true })
+          .eq('etat', 'demande')
+          .neq('demandeur', joueurId)
+          .or(`joueur_a.eq.${joueurId},joueur_b.eq.${joueurId}`),
+        db
+          .from('cadeaux')
+          .select('id', { count: 'exact', head: true })
+          .eq('de', joueurId)
+          .eq('jour', jour),
+      ]);
+      if (cadeaux.error) echec('nouvelles (cadeaux)', cadeaux.error);
+      if (emojis.error) echec('nouvelles (émojis)', emojis.error);
+      if (demandes.error) echec('nouvelles (demandes)', demandes.error);
+      if (duJour.error) echec('nouvelles (cadeaux du jour)', duJour.error);
+      const c = cadeaux.data ?? [];
+      const e = emojis.data ?? [];
+      const pseudos = await pseudosDe([
+        ...new Set([
+          ...c.map((x) => x.de as string | null).filter((x): x is string => !!x),
+          ...e.map((x) => x.de as string),
+        ]),
+      ]);
+      return {
+        cadeaux: c.map((x) => ({
+          id: Number(x.id),
+          dePseudo: x.de ? (pseudos.get(x.de as string) ?? null) : null,
+          contenu: x.contenu as unknown,
+          creeLe: iso(x.cree_le as string),
+        })),
+        emojis: e.map((x) => ({
+          id: Number(x.id),
+          dePseudo: pseudos.get(x.de as string) ?? '?',
+          emoji: x.emoji as string,
+          creeLe: iso(x.cree_le as string),
+        })),
+        demandes: demandes.count ?? 0,
+        cadeauxDuJour: duJour.count ?? 0,
+      };
+    },
+
+    async lireCadeau(id, pour) {
+      const { data, error } = await db
+        .from('cadeaux')
+        .select('id, de, contenu, cree_le')
+        .eq('id', id)
+        .eq('pour', pour)
+        .is('ouvert_le', null)
+        .maybeSingle();
+      if (error) echec('lire cadeau', error);
+      if (!data) return null;
+      const de = data.de as string | null;
+      const pseudo = de ? ((await pseudosDe([de])).get(de) ?? null) : null;
+      return {
+        id: Number(data.id),
+        dePseudo: pseudo,
+        contenu: data.contenu as unknown,
+        creeLe: iso(data.cree_le as string),
+      };
+    },
+
+    async offrirCadeau(o) {
+      const { data, error } = await db.rpc('offrir_cadeau', {
+        p_donneur: o.donneur,
+        p_pour: o.pour,
+        p_donnees: o.donnees,
+        p_version: o.version,
+        p_revision_attendue: o.revisionAttendue,
+        p_contenu: o.contenu,
+        p_jour: o.jour,
+        p_max: o.maxParJour,
+      });
+      if (error) echec('offrir cadeau', error);
+      const l = (data as { statut: string; revision: number | null }[] | null)?.[0];
+      if (l?.statut === 'ok' && l.revision !== null) return { revision: Number(l.revision) };
+      if (l?.statut === 'pasAmis' || l?.statut === 'cadeauDejaFait' || l?.statut === 'conflit') {
+        return l.statut;
+      }
+      throw new Error('base : offrir cadeau (réponse inattendue)');
+    },
+
+    async ouvrirCadeau(o) {
+      const { data, error } = await db.rpc('ouvrir_cadeau', {
+        p_joueur: o.joueurId,
+        p_cadeau: o.cadeauId,
+        p_donnees: o.donnees,
+        p_version: o.version,
+        p_revision_attendue: o.revisionAttendue,
+      });
+      if (error) echec('ouvrir cadeau', error);
+      const l = (data as { statut: string; revision: number | null }[] | null)?.[0];
+      if (l?.statut === 'ok' && l.revision !== null) return { revision: Number(l.revision) };
+      if (l?.statut === 'introuvable' || l?.statut === 'conflit') return l.statut;
+      throw new Error('base : ouvrir cadeau (réponse inattendue)');
+    },
+
+    async classementDe(ids) {
+      if (ids.length === 0) return new Map();
+      const { data, error } = await db
+        .from('classement')
+        .select('joueur_id, xp, carnet, niveau, maj_le')
+        .in('joueur_id', ids);
+      if (error) echec('classement', error);
+      return new Map(
+        (data ?? []).map((l): [string, ClassementLigne] => [
+          l.joueur_id as string,
+          {
+            xp: Number(l.xp),
+            carnet: Number(l.carnet),
+            niveau: Number(l.niveau),
+            majLe: Date.parse(l.maj_le as string),
+          },
+        ]),
+      );
+    },
+
+    async ecrireClassement(joueurId, l) {
+      const { error } = await db.from('classement').upsert(
+        {
+          joueur_id: joueurId,
+          xp: l.xp,
+          carnet: l.carnet,
+          niveau: l.niveau,
+          maj_le: new Date(l.majLe).toISOString(),
+        },
+        { onConflict: 'joueur_id' },
+      );
+      if (error) echec('écrire classement', error);
     },
   };
 }

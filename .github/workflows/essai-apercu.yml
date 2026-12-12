@@ -1,0 +1,55 @@
+name: Essai de l'aperçu
+# Joue J5 à deux comptes sur le VRAI aperçu Vercel de la branche (base test) et garde les captures.
+# Les codes d'invitation sont créés ici, à usage unique, valables 1 h, et ne sont jamais affichés.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['e2e/apercu/**', '.github/workflows/essai-apercu.yml']
+permissions:
+  contents: read
+concurrency:
+  group: essai-apercu-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL_TEST }}
+      # Aperçus protégés par la connexion Vercel : Settings → Deployment Protection →
+      # Protection Bypass for Automation, copié dans ce secret GitHub.
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Adresse de l'aperçu, attendre le déploiement de ce commit
+        run: |
+          BRANCHE=$(echo "${GITHUB_REF_NAME}" | tr '/' '-')
+          URL="https://foliii-git-${BRANCHE}-trobims-projects.vercel.app"
+          echo "E2E_BASE_URL=$URL" >> "$GITHUB_ENV"
+          for i in $(seq 1 60); do
+            V=$(curl -s -H "x-vercel-protection-bypass: ${VERCEL_AUTOMATION_BYPASS_SECRET}" "$URL/api/health" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch{console.log('')}})")
+            echo "essai $i : version '$V'"
+            [ "$V" = "${GITHUB_SHA:0:7}" ] && exit 0
+            sleep 15
+          done
+          echo "::error::L'aperçu de ce commit n'a pas répondu à temps ($URL)"; exit 1
+      - name: Deux codes d'invitation sur la base test
+        run: |
+          for N in A B; do
+            CODE=$(node -e "const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const r=require('crypto').randomBytes(12);console.log([0,4,8].map(i=>[...r.subarray(i,i+4)].map(b=>a[b%a.length]).join('')).join('-'))")
+            echo "::add-mask::$CODE"
+            HASH=$(printf '%s' "$CODE" | sha256sum | cut -d' ' -f1)
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "insert into public.invitations (code_hash, apercu, expire_le) values ('$HASH', 'ESSA', now() + interval '1 hour')"
+            echo "INVITATION_$N=$CODE" >> "$GITHUB_ENV"
+          done
+      - name: Parcours à deux joueurs
+        run: pnpm exec playwright test -c e2e/apercu/playwright.apercu.config.ts --trace off
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: essai-apercu, path: test-results/apercu, retention-days: 7 }

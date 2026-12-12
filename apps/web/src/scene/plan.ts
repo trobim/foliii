@@ -89,10 +89,25 @@ export interface PlanFerme {
   enclos: Enclos;
   /** Petites fleurs décoratives hors de l'enclos. */
   fleurs: ReadonlyArray<Point>;
+  /**
+   * Boîte aux lettres (J5, cadeaux des copains) : contre la clôture de droite, sur la bande d'herbe
+   * libre entre le coin repas et le coin de devant. Vue de la caméra, elle est à droite du milieu
+   * de l'écran (et non plus contre le bord gauche, où la tablette la coupait) : entière et facile
+   * à toucher sur téléphone comme sur tablette, sans rien sur le parvis ni sur le chemin devant
+   * elle. Hors de portée des cochons d'Inde (ils s'arrêtent à MARGE_ENCLOS du bord de l'enclos),
+   * loin du portillon, du nid et des villageois. Quand la ferme grandit, elle suit la clôture de
+   * droite (x + d) et glisse d'autant vers le devant (z + d) : elle reste au même endroit de
+   * l'écran, sur la diagonale du centre, toujours à la même distance de l'enclos.
+   * `rayon` : son encombrement au sol (poteau, boîte et drapeau baissé). `angle` : rotation
+   * autour de y ; π/4 tourne le côté du drapeau face à la caméra, la porte de profil.
+   */
+  boite: { x: number; z: number; rayon: number; angle: number };
 }
 
 /** Rayon du nid douillet. */
 export const RAYON_NID = 0.95;
+/** Boîte aux lettres sur la ferme de départ (voir `PlanFerme.boite`). */
+const BOITE_DEPART = { x: 3.4, z: 1.25, rayon: 0.42, angle: Math.PI / 4 } as const;
 /** Écart entre la cabane (son bord droit) et le panier du nid. */
 const ECART_NID = 0.26;
 /** Marge entre le devant de la cabane et la zone de promenade (avant MARGE_ENCLOS). */
@@ -100,11 +115,12 @@ const DEVANT_CABANE = 0.6;
 
 /** Petites fleurs de la ferme de départ ; elles suivent le bord le plus proche. */
 const FLEURS_DEPART: ReadonlyArray<Point> = [
-  [3.45, 1.7],
+  // J5 : poussée vers le devant pour laisser sa place à la boîte aux lettres.
+  [3.45, 2.05],
   [3.4, -0.6],
   [-0.9, 3.5],
   [1.4, 3.45],
-  [-3.5, 2.6],
+  [-3.55, 1.6],
   [-1.6, -3.4],
   [3.3, 3.3],
   [3.45, -1.95],
@@ -140,6 +156,7 @@ function construirePlan(taille: number): PlanFerme {
   const gamelle = { x: 1.55, z: -demi + 1.65 };
   const biberon = { x: 0.35, z: -demi + 0.28 };
   const cactus = { x: -demi + 0.85, z: 0.75 };
+  const boite = { ...BOITE_DEPART, x: BOITE_DEPART.x + d, z: BOITE_DEPART.z + d };
   const rect = rectCabane(cabane);
   const surChemin = (x: number, z: number) =>
     chemin.some(
@@ -155,7 +172,8 @@ function construirePlan(taille: number): PlanFerme {
       Math.hypot(x - nid.x, z - nid.z) > nid.rayon + 0.35 &&
       Math.hypot(x - foin.x, z - foin.z) > 1.2 &&
       Math.hypot(x - gamelle.x, z - gamelle.z) > 0.8 &&
-      !surChemin(x, z),
+      !surChemin(x, z) &&
+      Math.hypot(x - boite.x, z - boite.z) > boite.rayon + 0.15,
   );
 
   return {
@@ -183,6 +201,7 @@ function construirePlan(taille: number): PlanFerme {
       zMax: demi - 0.9,
     },
     fleurs,
+    boite,
   };
 }
 

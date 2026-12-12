@@ -406,6 +406,32 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
       expect(loin(x, z, promenade), `${nom} / enclos`).toBeGreaterThan(r * 0.8);
   });
 
+  it('la boîte aux lettres (J5) reste hors de la cabane, des chemins, du portillon et des achats', () => {
+    const b = f.boite;
+    const r = rond(b.x, b.z, b.rayon);
+    expect(coupe(r, f.rectCabane)).toBe(false);
+    for (const c of f.chemin) expect(coupe(r, tuile(c))).toBe(false);
+    const { devant, cote } = m.cheminVillage;
+    expect(coupe(r, [devant.xMin, devant.xMax, devant.zMin, devant.zMax])).toBe(false);
+    expect(coupe(r, [cote.xMin, cote.xMax, cote.zMin, cote.zMax])).toBe(false);
+    const p = m.portillon;
+    expect(coupe(r, [p.x0 - 0.2, p.x1 + 0.2, p.z - 1, p.z + 0.5])).toBe(false);
+    for (const porte of [m.porteArrivee, m.porteDepart])
+      expect(coupe(r, rond(porte.x, porte.z, PORTE.cases / 2))).toBe(false);
+    for (const e of [m.mangeoire, m.abreuvoir])
+      expect(coupe(r, [e.x - e.dx, e.x + e.dx, e.z - e.dz, e.z + e.dz])).toBe(false);
+    // Hors de portée des cochons d'Inde : la demi-largeur d'un cochon d'Inde (0,4) au moins entre
+    // la boîte et les centres possibles (enclos moins MARGE_ENCLOS).
+    const e = f.enclos;
+    const centres: RectSol = [
+      e.xMin + MARGE_ENCLOS,
+      e.xMax - MARGE_ENCLOS,
+      e.zMin + MARGE_ENCLOS,
+      e.zMax - MARGE_ENCLOS,
+    ];
+    expect(loin(b.x, b.z, centres) - b.rayon).toBeGreaterThanOrEqual(0.4);
+  });
+
   it('les emplacements et leurs zones d’appui restent sur l’île et hors de l’enclos', () => {
     for (const e of [m.mangeoire, m.abreuvoir]) {
       const z = zoneEmplacement(e);

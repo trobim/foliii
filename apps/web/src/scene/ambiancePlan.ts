@@ -42,7 +42,8 @@ export interface PlanAmbiance {
 
 /** Gros buissons de la ferme de départ (x, z, taille) ; ils suivent le bord le plus proche. */
 const COINS_BUISSONS: ReadonlyArray<readonly [number, number, number]> = [
-  [-3.3, 3.3, 1.1],
+  // J5 : poussé dans le coin et un peu plus petit, pour laisser sa place à la boîte aux lettres.
+  [-3.35, 3.45, 0.8],
   [-3.35, -0.6, 0.85],
   [3.35, -3.35, 0.9],
   [-0.55, 3.4, 0.8],
@@ -86,6 +87,8 @@ function construireAmbiance(taille: number): PlanAmbiance {
     [m.abreuvoir.x, m.abreuvoir.z, Math.hypot(m.abreuvoir.dx, m.abreuvoir.dz) + 0.05],
     [...panneauDe(m.mangeoire), 0.25] as const,
     [...panneauDe(m.abreuvoir), 0.25] as const,
+    // J5 : la boîte aux lettres.
+    [f.boite.x, f.boite.z, f.boite.rayon],
   ];
 
   /** Le chemin : tuiles du chemin intérieur, avec une petite marge. */

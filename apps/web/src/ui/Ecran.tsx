@@ -4,8 +4,10 @@ import {
   ACHATS,
   SOINS,
   TEXTES,
+  TEXTES_AMIS,
   TEXTES_MARCHE,
   type AchatId,
+  type EmojiAmiId,
   type Nourriture,
   type TypeId,
   type VillageoisId,
@@ -40,7 +42,10 @@ import {
   type Evenement,
   type Ferme,
   envieDe,
+  evenementsEntre,
+  type ContenuCadeau,
 } from '@foliii/game-core';
+import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { nidEnScene } from '../scene/nidScene';
@@ -60,11 +65,22 @@ import { Compte } from './Compte';
 import { EcranAccueil, PageConnexion } from './Accueil';
 import { essaiSansCompte } from './compte';
 import { Cadrage } from './Cadrage';
+import {
+  CarteSansCompte,
+  Copains,
+  texteErreurAmis,
+  type AmiChoisi,
+  type OngletCopains,
+} from './Copains';
+import { Offrir } from './Offrir';
+import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
+import { useAmis } from './useAmis';
 import { Carnet } from './Carnet';
 import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
 import { DialogueNom, DialoguePerou } from './Dialogues';
 import { IconeRecentrer } from './Icones';
 import {
+  BoiteClavier,
   CabaneClavier,
   ChoixCochons,
   EmplacementsClavier,
@@ -198,12 +214,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     (a: AnnonceSynchro) => dire(TEXTES.compte.erreurs[a]),
     [dire],
   );
-  const { ferme, faire, maintenant, compte, fermeLocale } = useFerme(
+  const { ferme, faire, maintenant, compte } = useFerme(
     stockage,
     annoncer,
     setBilan,
     annoncerSynchro,
   );
+  /** J5 : la boîte aux lettres (relevée par l'API, drapeau levé s'il y a du nouveau). */
+  const amis = useAmis(compte.api, compte.joueur?.id ?? null);
+  /** J5 : carte « Copains » ouverte (avec son onglet). */
+  const [copains, setCopains] = useState<OngletCopains | null>(null);
+  /** J5 : carte « Offrir à Lulu » (par-dessus la carte Copains, qui revient après « Non »). */
+  const [offrirA, setOffrirA] = useState<AmiChoisi | null>(null);
+  /** J5 : boîte touchée sans compte : « Crée un compte pour jouer avec tes copains ! ». */
+  const [sansCompte, setSansCompte] = useState(false);
+  /** J5 : visite chez un copain (sa ferme en lecture seule dans la scène). */
+  const [visite, setVisite] = useState<EtatVisite | null>(null);
+  const [envoiEmoji, setEnvoiEmoji] = useState(false);
   /**
    * Écran d'accueil (chargement de la ferme), puis page de connexion tant qu'aucun compte n'est
    * ouvert sur l'appareil : sans compte, on ne joue pas (décision de Fabio, 12 décembre 2026).
@@ -279,16 +306,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   }
   const annonce = annonces[0] ?? null;
   const idAnnonce = annonce?.id;
+  const enVisite = visite !== null;
   /** L'annonce affichée laisse la place à la suivante (ou au conseil, bulle repliée ensuite). */
   const passerAnnonce = useCallback(() => {
     setAnnonces((file) => file.slice(1));
     setBulle((b) => ({ ...b, ouverte: true, n: b.n + 1 }));
   }, []);
   useEffect(() => {
-    if (idAnnonce === undefined || aideOuverte) return;
+    // Pendant une visite, les nouvelles de ma ferme attendent le retour.
+    if (idAnnonce === undefined || aideOuverte || enVisite) return;
     const id = window.setTimeout(passerAnnonce, DUREE_ANNONCE_MS);
     return () => window.clearTimeout(id);
-  }, [idAnnonce, aideOuverte, passerAnnonce]);
+  }, [idAnnonce, aideOuverte, enVisite, passerAnnonce]);
 
   useEffect(() => {
     const id = window.setTimeout(() => setSalue(false), DUREE_SALUTATION_MS);
@@ -377,6 +406,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setPlusOuvert(false);
     setReglagesOuverts(false);
     setAideOuverte(false);
+    setCopains(null);
+    setOffrirA(null);
+    setSansCompte(false);
   }, []);
 
   /** Ferme le carnet et retient ses pages comme vues (plus de « Nouveau ! »). */
@@ -389,6 +421,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       // Stockage refusé : les pastilles reviendront, rien de grave.
     }
   }, [ferme, stockage]);
+
+  /* ---------- J5 : les copains ---------- */
+
+  const relever = amis.relever;
+  /** Ferme la carte Copains ; la boîte est relue (les dessins lus ne relèvent plus le drapeau). */
+  const fermerCopains = useCallback(() => {
+    setCopains(null);
+    setOffrirA(null);
+    void relever();
+  }, [relever]);
+
+  /** Retour chez moi : la scène retrouve ma ferme, la caméra revient à la vue de départ. */
+  const quitterVisite = useCallback(() => {
+    setVisite(null);
+    setReaction(null);
+    setRecentrer((r) => r + 1);
+  }, []);
 
   const cochons = ferme.cochons;
   /**
@@ -431,6 +480,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       if (e.key !== 'Escape') return;
       // Pendant un mini-défi, c'est « Passer » qui sort : Échap ne ferme rien derrière lui.
       if (defi) return;
+      // J5 : Offrir revient à la carte Copains ; Copains, la petite carte et la visite se ferment.
+      if (offrirA) {
+        setOffrirA(null);
+        return;
+      }
+      if (copains) {
+        fermerCopains();
+        return;
+      }
+      if (sansCompte) {
+        setSansCompte(false);
+        return;
+      }
+      if (visite) {
+        quitterVisite();
+        return;
+      }
       if (dialogue) {
         setDialogue(null);
         return;
@@ -462,7 +528,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
-  }, [defi, dialogue, carnet, fermerCarnet, carteCompte, confirmation, achatOuvert]);
+  }, [
+    defi,
+    dialogue,
+    carnet,
+    fermerCarnet,
+    carteCompte,
+    confirmation,
+    achatOuvert,
+    offrirA,
+    copains,
+    fermerCopains,
+    sansCompte,
+    visite,
+    quitterVisite,
+  ]);
 
   const cochon = cochons.find((c) => c.id === selectionId) ?? null;
 
@@ -516,17 +596,22 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     }
   };
 
-  const enScene: CochonEnScene[] = cochons.map((c) => ({
+  // J5 : en visite, la scène montre la ferme du copain, figée à l'heure de l'arrivée, sans
+  // aucune animation ni envie (lecture seule). Ma ferme continue de vivre à part.
+  const fermeVue = visite?.ferme ?? ferme;
+  const tVue = visite?.ferme ? visite.t : maintenant;
+  const chezMoi = fermeVue === ferme;
+  const enScene: CochonEnScene[] = fermeVue.cochons.map((c) => ({
     id: c.id,
     type: c.type,
-    taille: tailleCochon(c, maintenant),
-    humeur: humeur(c, ferme),
-    animation: animations[c.id],
-    sante: satisfaction(c, ferme),
-    envie: envieDe(ferme, c.id, maintenant)?.nourriture ?? null,
-    joie: joie[c.id],
+    taille: tailleCochon(c, tVue),
+    humeur: humeur(c, fermeVue),
+    animation: chezMoi ? animations[c.id] : undefined,
+    sante: satisfaction(c, fermeVue),
+    envie: chezMoi ? (envieDe(ferme, c.id, maintenant)?.nourriture ?? null) : null,
+    joie: chezMoi ? joie[c.id] : undefined,
   }));
-  const nid = nidEnScene(ferme, maintenant);
+  const nid = nidEnScene(fermeVue, tVue);
   const actionsDuNid = actionsNid(ferme);
   // Le duo s'est installé pendant que le menu était ouvert : plus rien à faire, il se ferme.
   if (nidOuvert && actionsDuNid.length === 0) setMenuNid(null);
@@ -736,8 +821,108 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carnet !== null ||
     carteCompte !== null ||
     compte.choix !== null ||
+    copains !== null ||
+    offrirA !== null ||
+    sansCompte ||
     accueil ||
     connexion;
+
+  /** J5 : toucher la boîte aux lettres : la carte Copains (ou, sans compte, la petite carte). */
+  const toucherBoite = () => {
+    fermerMenu();
+    setSalue(false);
+    if (!compte.joueur) {
+      setSansCompte(true);
+      return;
+    }
+    // La carte « Quelle ferme garder ? » passe d'abord.
+    if (compte.choix) return;
+    setCopains(amis.drapeau ? 'boite' : 'amis');
+    void relever();
+  };
+
+  /** Ouvrir un cadeau : le serveur l'ajoute à ma ferme, qui remplace celle de l'appareil. */
+  const ouvrirCadeau = async (c: CadeauRecu): Promise<CodeErreur | null> => {
+    const r = await compte.echanger((revision) => compte.api.ouvrirCadeau(c.id, revision));
+    if (!r.ok) return r.erreur;
+    setCopains(null);
+    setSalue(false);
+    // game-core n'annonce pas un bébé reçu comme une naissance : on le dit ici.
+    const recu = r.apres.cochons.find(
+      (x) => x.offertPar && !r.avant.cochons.some((a) => a.id === x.id),
+    );
+    dire(
+      recu
+        ? remplir(TEXTES_AMIS.boite.ouvert, { nom: recu.nom })
+        : remplir(TEXTES_AMIS.boite.ouvertChampignon, { pseudo: c.dePseudo }),
+    );
+    annoncer(evenementsEntre(r.avant, r.apres));
+    void relever();
+    return null;
+  };
+
+  /** Offrir (après le « Oui ») : le serveur retire le bébé ou le champignon de ma ferme. */
+  const offrir = async (contenu: ContenuCadeau): Promise<CodeErreur | null> => {
+    if (!offrirA) return null;
+    const ami = offrirA;
+    const nom =
+      contenu.type === 'cochon'
+        ? ferme.cochons.find((x) => x.id === contenu.cochonId)?.nom
+        : undefined;
+    const r = await compte.echanger((revision) =>
+      compte.api.offrirCadeau(ami.id, contenu, revision),
+    );
+    void relever();
+    if (!r.ok) return r.erreur;
+    setOffrirA(null);
+    setCopains(null);
+    setSelectionId(null);
+    setSalue(false);
+    dire(
+      contenu.type === 'cochon'
+        ? remplir(TEXTES_AMIS.offrir.parti, { nom, pseudo: ami.pseudo })
+        : remplir(TEXTES_AMIS.offrir.partiChampignon, { pseudo: ami.pseudo }),
+    );
+    return null;
+  };
+
+  /** Visiter : la scène montre la ferme du copain (lecture seule), mes coins se cachent. */
+  const visiter = async (ami: AmiChoisi) => {
+    fermerMenu();
+    setReaction(null);
+    const t = heureDeLAppui();
+    setVisite({ id: ami.id, pseudo: ami.pseudo, ferme: null, t });
+    const r = await chargerVisite(compte.api, ami.id);
+    setVisite((v) =>
+      !v || v.id !== ami.id || v.t !== t
+        ? v
+        : r.ok
+          ? { ...v, pseudo: r.pseudo, ferme: r.ferme }
+          : null,
+    );
+    if (r.ok) setRecentrer((x) => x + 1);
+    else dire(texteErreurAmis(r.erreur));
+  };
+
+  /** En visite, toucher un cochon d'Inde du copain dit juste son nom. */
+  const toucherCochonVisite = (id: string | null) => {
+    const c = id && visite?.ferme ? visite.ferme.cochons.find((x) => x.id === id) : undefined;
+    if (c && visite)
+      reagir(remplir(TEXTES_AMIS.visite.nomCochon, { nom: c.nom, pseudo: visite.pseudo }));
+  };
+
+  /** Un dessin pour le copain qu'on visite. */
+  const emojiVisite = async (e: EmojiAmiId) => {
+    if (!visite || envoiEmoji) return;
+    setEnvoiEmoji(true);
+    const r = await compte.api.envoyerEmoji(visite.id, e);
+    setEnvoiEmoji(false);
+    reagir(
+      r.ok
+        ? remplir(TEXTES_AMIS.visite.motLaisse, { pseudo: visite.pseudo })
+        : texteErreurAmis(r.erreur),
+    );
+  };
 
   /** J4 : ouvre une carte du compte depuis Réglages (le panneau se replie derrière elle). */
   const ouvrirCarteCompte = (carte: 'compte' | 'avis' | 'admin') => {
@@ -757,6 +942,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         menuOuvert ? CONCENTRATION : '',
         // Fiche d'un cochon d'Inde ou menu du nid : les messages prennent la ligne du haut.
         menuScene ? 'concentration-scene' : '',
+        // J5 : chez un copain, mes coins se cachent ; le bandeau « Chez Lulu » prend le haut.
+        enVisite ? 'en-visite' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -776,21 +963,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <Cadrage />
         <Prairie
           cochons={enScene}
-          sale={ferme.proprete < SOINS.seuilSale}
-          propreteCabane={ferme.proprete}
-          selectionId={selectionId}
-          onSelection={surSelection}
-          onCabane={toucherCabane}
-          immobileId={selectionId}
+          sale={fermeVue.proprete < SOINS.seuilSale}
+          propreteCabane={fermeVue.proprete}
+          selectionId={enVisite ? null : selectionId}
+          onSelection={enVisite ? toucherCochonVisite : surSelection}
+          onCabane={enVisite ? undefined : toucherCabane}
+          immobileId={enVisite ? null : selectionId}
           onPositionEcran={surPosition}
           recentrer={recentrer}
           mouvementReduit={mouvementReduit}
           nid={nid}
-          onToucherNid={toucherNid}
-          marche={marcheEnScene(ferme)}
-          departs={departs}
-          onToucherVillageois={toucherVillageois}
-          onToucherEmplacement={toucherEmplacement}
+          onToucherNid={enVisite ? undefined : toucherNid}
+          marche={marcheEnScene(fermeVue)}
+          departs={enVisite ? [] : departs}
+          onToucherVillageois={enVisite ? undefined : toucherVillageois}
+          onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
+          boite={{ drapeau: !enVisite && amis.drapeau }}
+          onToucherBoite={enVisite ? undefined : toucherBoite}
         />
       </Canvas>
 
@@ -836,7 +1025,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       </div>
 
-      <div className="zone zone-jetons">
+      <div className="zone zone-jetons" hidden={enVisite}>
         {/* On nettoie en touchant la cabane, et on choisit un cochon d'Inde en le touchant dans la
             scène : ces deux groupes sont pour le clavier et les lecteurs d'écran (visibles
             seulement au focus). */}
@@ -852,6 +1041,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           }}
         />
         <NidClavier ouvert={nidOuvert} onToucher={() => ouvrirNid(null)} />
+        <BoiteClavier drapeau={amis.drapeau} onToucher={toucherBoite} />
         <VillageoisClavier
           villageois={villageois}
           actifId={confier}
@@ -868,8 +1058,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
       {/* Tous les messages en haut, sous les boutons de coin (règle de Fabio) : la bulle de
           Piquou, puis la réaction au dernier geste, empilées sans se chevaucher. */}
+      {visite && (
+        <BandeauVisite
+          pseudo={visite.pseudo}
+          chargement={visite.ferme === null}
+          onRetour={quitterVisite}
+          onEmoji={(e) => void emojiVisite(e)}
+          envoi={envoiEmoji}
+        />
+      )}
+
       <div className="zone zone-messages">
-        {bilan && !aideOuverte && (
+        {bilan && !aideOuverte && !enVisite && (
           <CarteAbsence
             bilan={bilan}
             onFermer={() => {
@@ -882,7 +1082,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           texte={annonce?.texte ?? texteDuCactus(ferme, salue)}
           // En mode confier, la commande passe avant le conseil (une annonce reste montrée).
           visible={
-            (annonce !== null || (bulle.ouverte && !villageoisActif)) && !aideOuverte && !bilan
+            (annonce !== null || (bulle.ouverte && !villageoisActif)) &&
+            !aideOuverte &&
+            !bilan &&
+            !enVisite
           }
           onFermer={fermerBulle}
         />
@@ -1049,7 +1252,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {carteCompte === 'compte' && (
         <Compte
           api={compte.api}
-          fermeLocale={fermeLocale}
+          fermeLocale={compte.fermePourNouveauCompte}
           onFermer={() => setCarteCompte(null)}
           onCree={(r) => {
             compte.compteCree(r.session, r.joueur, r.ferme, r.revision);
@@ -1085,6 +1288,38 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       )}
 
+      {/* « Quelle ferme garder ? » attend : pas de cadeau avant (la ferme n'est pas rattachée). */}
+      {copains && !offrirA && !compte.choix && (
+        <Copains
+          api={compte.api}
+          nouvelles={amis.nouvelles}
+          onglet={copains}
+          onOnglet={setCopains}
+          onFermer={fermerCopains}
+          onVisiter={(ami) => void visiter(ami)}
+          onOffrir={setOffrirA}
+          onOuvrir={ouvrirCadeau}
+          onRelever={() => void relever()}
+        />
+      )}
+      {offrirA && !compte.choix && (
+        <Offrir
+          ami={offrirA}
+          ferme={ferme}
+          maintenant={maintenant}
+          onOffrir={offrir}
+          onRetour={() => {
+            setOffrirA(null);
+            setCopains('amis');
+          }}
+        />
+      )}
+      {sansCompte && (
+        <CarteSansCompte
+          onCompte={() => ouvrirCarteCompte('compte')}
+          onFermer={() => setSansCompte(false)}
+        />
+      )}
       {connexion && (
         <PageConnexion
           api={compte.api}

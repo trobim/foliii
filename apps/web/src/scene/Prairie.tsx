@@ -26,6 +26,7 @@ import { dormeurs, type NidEnScene } from './nidScene';
 import { TAILLE_DEPART, departs, echelleFoule, ileDeTaille, planDe } from './plan';
 import { ContexteTaille } from './planContexte';
 import { Marche } from './Marche';
+import { BoiteAuxLettres } from './BoiteAuxLettres';
 import { NIVEAUX_CABANE, cabaneDeNiveau, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
@@ -126,6 +127,17 @@ export interface PrairieProps {
    * une fois acheté). Absent : il compte comme le décor.
    */
   onToucherEmplacement?: ((achat: Extract<AchatId, 'mangeoire' | 'abreuvoir'>) => void) | undefined;
+  /**
+   * J5 : la boîte aux lettres contre la clôture de droite (`planDe(taille).boite`). `drapeau` vrai : un cadeau
+   * attend, le drapeau rouge se lève en ressort doux et une lettre dépasse de la fente.
+   * `null` ou absent : pas de boîte.
+   */
+  boite?: { drapeau: boolean } | null | undefined;
+  /**
+   * J5 : appui sur la boîte aux lettres (zone généreuse, drapeau compris ; un glissé ne touche
+   * pas). Absent : la boîte compte comme le décor.
+   */
+  onToucherBoite?: (() => void) | undefined;
 }
 
 export type { NidEnScene, DepartEnScene, MarcheEnScene };
@@ -195,6 +207,8 @@ export function Prairie({
   departs: departsEnCours,
   onToucherVillageois,
   onToucherEmplacement,
+  boite = null,
+  onToucherBoite,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
@@ -314,6 +328,15 @@ export function Prairie({
           onAutre={() => onSelection(null)}
           mouvementReduit={mouvementReduit}
         />
+        {boite && (
+          <BoiteAuxLettres
+            palette={palette}
+            drapeau={boite.drapeau}
+            onToucher={onToucherBoite}
+            onAutre={() => onSelection(null)}
+            mouvementReduit={mouvementReduit}
+          />
+        )}
         <Marche
           palette={palette}
           marche={marche}
