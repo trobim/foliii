@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   DIAMETRE_COCHON,
+  SEUIL_CLE,
+  suivreCle,
   FOV_PRAIRIE,
   PLACE_MENU,
+  dansBornes,
+  tournerVers,
   distanceAmortie,
   distancePourTenir,
   hauteurTeteVoulue,
@@ -47,5 +51,52 @@ describe('cadrage du cochon d’Inde choisi', () => {
     const pxParUnite = h / (2 * Math.tan((FOV_PRAIRIE * Math.PI) / 360) * d);
     expect(DIAMETRE_COCHON * pxParUnite).toBeCloseTo(PLACE_MENU.diametreCochon, 5);
     expect(distancePourTenir(DIAMETRE_COCHON, 90, h)).toBeGreaterThan(d);
+  });
+});
+
+describe('vue bornée au-dessus de l’île (monde plus grand)', () => {
+  const b = { xMin: -10, xMax: 6, zMin: -4, zMax: 6 };
+  it('un point dans l’île ne bouge pas, un point dehors revient au bord', () => {
+    expect(dansBornes(0, 0, b)).toEqual({ x: 0, z: 0 });
+    expect(dansBornes(-30, 9, b)).toEqual({ x: -10, z: 6 });
+    expect(dansBornes(7, -5, b)).toEqual({ x: 6, z: -4 });
+  });
+  it('sans bornes, rien ne change', () => {
+    expect(dansBornes(99, -99)).toEqual({ x: 99, z: -99 });
+  });
+});
+
+describe('Recentrer : retour doux des angles', () => {
+  it('prend le plus court chemin autour de la ferme et finit par arriver', () => {
+    const a = tournerVers({ azimut: 3, polaire: 1 }, { azimut: -3, polaire: 0.8 }, 0.5);
+    // De 3 à −3 rad, le plus court passe par π (on monte), pas par 0.
+    expect(a.azimut).toBeGreaterThan(3);
+    let de = { azimut: 3, polaire: 1 };
+    for (let i = 0; i < 200; i++) {
+      const s = tournerVers(de, { azimut: -3, polaire: 0.8 }, 0.2);
+      de = s;
+      if (s.fini) break;
+    }
+    expect(tournerVers(de, { azimut: -3, polaire: 0.8 }, 0.2).fini).toBe(true);
+  });
+});
+
+describe('suivreCle', () => {
+  const deg = (d: number) => (d * Math.PI) / 180;
+  it('ne tourne pas tant que les doigts ne tournent pas vraiment', () => {
+    let e = { cumul: 0, tourne: false, angle: 0 };
+    for (let i = 0; i < 6; i++) {
+      e = suivreCle(e.cumul, e.tourne, deg(2));
+      expect(e.angle).toBe(0);
+    }
+    expect(e.tourne).toBe(false);
+  });
+  it('tourne sans sursaut une fois le seuil franchi, dans les deux sens', () => {
+    const e = suivreCle(deg(SEUIL_CLE - 1), false, deg(3));
+    expect(e.tourne).toBe(true);
+    expect(e.angle).toBeCloseTo(deg(2));
+    const f = suivreCle(deg(-SEUIL_CLE + 1), false, deg(-3));
+    expect(f.angle).toBeCloseTo(deg(-2));
+    expect(suivreCle(f.cumul, true, deg(5)).angle).toBeCloseTo(deg(5));
   });
 });

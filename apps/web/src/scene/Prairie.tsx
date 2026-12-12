@@ -19,6 +19,7 @@ import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorM
 import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import { Constructions } from './Constructions3D';
 import { SolZones } from './SolZones';
+import { centreRect, englobant, rectZone, type RectZone } from './zonesPlan';
 import {
   casesOccupees,
   cheminEnScene,
@@ -258,6 +259,13 @@ export function Prairie({
           }),
     [cleZones],
   );
+  // L'île entière (ferme et zones) : la vue reste au-dessus, toucher une zone la centre.
+  const rectsIle = useMemo(
+    () => [{ colonne: 0, rangee: 0 }, ...zones].map((z) => rectZone(z, plan.taille)),
+    [zones, plan.taille],
+  );
+  const bornes = useMemo(() => englobant(rectsIle), [rectsIle]);
+  const [vers, setVers] = useState<{ x: number; z: number; zone: RectZone } | null>(null);
   const placement = marche?.placement ?? placementDepart(marche?.emplacements, plan.taille);
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les
   // contournent), et pavés du chemin de la porte de la cabane au portillon (game-core
@@ -307,6 +315,15 @@ export function Prairie({
     ev.stopPropagation();
     if (ev.delta > SEUIL_GLISSE) return;
     onSelection(null);
+    // Monde plus grand : toucher une zone (ou la ferme) la centre, sans changer le zoom.
+    const zone = rectsIle.find(
+      (r) =>
+        ev.point.x >= r.xMin &&
+        ev.point.x <= r.xMax &&
+        ev.point.z >= r.zMin &&
+        ev.point.z <= r.zMax,
+    );
+    if (zone && zones.length > 0) setVers({ ...centreRect(zone), zone });
   };
 
   const appuiCabane = (ev: ThreeEvent<MouseEvent>) => {
@@ -324,6 +341,8 @@ export function Prairie({
           recentrer={recentrer}
           mouvementReduit={mouvementReduit}
           suivi={{ id: immobileId, positions }}
+          vers={vers}
+          bornes={bornes}
         />
         <Ciel palette={palette} />
         <RenduMaquette palette={palette} />

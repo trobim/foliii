@@ -1,7 +1,7 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
-import { Vector3, type Camera, type PerspectiveCamera } from 'three';
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { TOUCH, Vector3, type Camera, type PerspectiveCamera } from 'three';
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { HAUT_COCHON, type Positions } from './CochonPromeneur';
 
 /** Angle vertical (depuis la verticale) : ni vue de dessus, ni vue rasante. */
@@ -104,7 +104,7 @@ export function distancePourTenir(
   return distancePourEchelle(diametrePx / diametreMonde, hauteur, fov);
 }
 
-type Controles = ComponentRef<typeof OrbitControls>;
+type Controles = MapControls;
 
 interface Props {
   /**
@@ -122,6 +122,40 @@ interface Props {
    * retour doux au centre de la ferme.
    */
   suivi?: { id: string | null; positions: { current: Positions } } | undefined;
+  /**
+   * Monde plus grand : la vue glisse jusqu'à ce point du sol (x, z), sans changer le zoom ni
+   * l'angle (toucher une zone la centre). Un nouvel objet relance le glissé.
+   */
+  vers?:
+    | {
+        x: number;
+        z: number;
+        /** La zone touchée : si la vue la regarde déjà, elle ne bouge pas. */
+        zone?: { xMin: number; xMax: number; zMin: number; zMax: number } | undefined;
+      }
+    | null
+    | undefined;
+  /**
+   * Monde plus grand : rectangle du sol (île et zones) où doit rester le point regardé ; le
+   * glissé du doigt s'y arrête. Absent : pas de borne.
+   */
+  bornes?: { xMin: number; xMax: number; zMin: number; zMax: number } | undefined;
+}
+
+/**
+ * Le point (x, z) ramené dans le rectangle `bornes` (inchangé sans bornes). La vue peut aller
+ * jusqu'au bord de l'île, pas au-delà.
+ */
+export function dansBornes(
+  x: number,
+  z: number,
+  bornes?: { xMin: number; xMax: number; zMin: number; zMax: number },
+): { x: number; z: number } {
+  if (!bornes) return { x, z };
+  return {
+    x: Math.min(Math.max(x, bornes.xMin), bornes.xMax),
+    z: Math.min(Math.max(z, bornes.zMin), bornes.zMax),
+  };
 }
 
 interface Etat {
@@ -140,16 +174,44 @@ interface Etat {
   /** Distance affichée (amortie) et distance visée par le joueur. NaN : à relire sur la caméra. */
   lisse: number;
   cible: number;
+  /**
+   * Point regardé par le joueur hors du suivi d'un cochon d'Inde (là où il a glissé la vue) : la
+   * vue y revient quand le menu se ferme. `null` : à relire sur les contrôles.
+   */
+  repos: Vector3 | null;
+  /** Vrai tant que la vue revient à `repos` (après un suivi) ou glisse vers une zone touchée. */
+  glisse: boolean;
+  /** Vrai pendant le suivi d'un cochon d'Inde (au moins une image). */
+  suit: boolean;
+  /** Vrai tant que les angles reviennent à ceux de départ (Recentrer). */
+  retourAngles: boolean;
 }
 
 /**
- * Caméra libre de la Prairie (caméra en perspective, focale étroite) : un doigt (ou la souris)
- * tourne autour de la ferme, deux doigts (ou la molette) rapprochent ou éloignent la caméra.
- * Pas de déplacement latéral, amorti doux, angles et distance bornés. La distance de départ
+ * Prochains angles (azimut, polaire) en allant de `de` vers `vers` en douceur : l'azimut prend le
+ * plus court chemin (on ne fait jamais un tour entier). `fini` : arrivés.
+ */
+export function tournerVers(
+  de: { azimut: number; polaire: number },
+  vers: { azimut: number; polaire: number },
+  k: number,
+): { azimut: number; polaire: number; fini: boolean } {
+  let da = (vers.azimut - de.azimut) % (2 * Math.PI);
+  if (da > Math.PI) da -= 2 * Math.PI;
+  if (da < -Math.PI) da += 2 * Math.PI;
+  const dp = vers.polaire - de.polaire;
+  if (Math.abs(da) < 1e-3 && Math.abs(dp) < 1e-3) return { ...vers, fini: true };
+  return { azimut: de.azimut + da * k, polaire: de.polaire + dp * k, fini: false };
+}
+
+/**
+ * Caméra libre de la Prairie (caméra en perspective, focale étroite) : un doigt (ou le clic
+ * gauche) glisse la vue, deux doigts (ou la molette) zooment vers l'endroit pincé et tournent à
+ * 360° (clic droit : tourner). Amorti doux, angles, distance et point regardé bornés. La distance de départ
  * reste celle posée par l'interface : si l'interface la change (nouvelle taille d'écran), elle
  * devient la nouvelle référence.
  */
-export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Props) {
+export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers, bornes }: Props) {
   const controles = useRef<Controles>(null);
   const tmp = useRef({ voulue: new Vector3(), haut: new Vector3(), pas: new Vector3() });
   const etat = useRef<Etat>({
@@ -163,6 +225,10 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
     retour: false,
     lisse: Number.NaN,
     cible: Number.NaN,
+    repos: null,
+    glisse: false,
+    suit: false,
+    retourAngles: false,
   });
 
   // Recentrer : seulement quand la valeur change (pas au premier affichage).
@@ -173,11 +239,31 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
     const c = controles.current;
     const e = etat.current;
     if (!c || !e.angles) return;
-    // Avec l'amorti, OrbitControls rejoint ces angles en douceur ; sans, d'un coup.
-    c.setAzimuthalAngle(e.azimut);
-    c.setPolarAngle(e.polaire);
+    // Les angles de départ reviennent en douceur (voir `tournerVers`), la distance aussi.
+    e.retourAngles = true;
     e.retour = true;
+    // La vue revient aussi sur la ferme (monde plus grand : on a pu glisser ailleurs).
+    if (e.centre) {
+      e.repos = e.centre.clone();
+      e.glisse = true;
+    }
   }, [recentrer]);
+
+  // Toucher une zone : la vue glisse jusqu'à son centre (même zoom, même angle).
+  useEffect(() => {
+    if (!vers) return;
+    const e = etat.current;
+    const c = controles.current;
+    if (!c) return;
+    const z = vers.zone;
+    const t = c.target;
+    if (z && !e.suit && t.x >= z.xMin && t.x <= z.xMax && t.z >= z.zMin && t.z <= z.zMax) return;
+    const p = dansBornes(vers.x, vers.z, bornes);
+    e.repos = new Vector3(p.x, c.target.y, p.z);
+    e.glisse = true;
+    // `bornes` est lu au moment du toucher.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vers]);
 
   // Avant OrbitControls : lit la vue de départ et repère une distance posée par l'interface.
   useFrame(({ camera }) => {
@@ -221,17 +307,48 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
     }
   }, -2);
 
+  // Recentrer : les angles de départ reviennent en douceur (avant les contrôles).
+  useFrame(({ camera }, delta) => {
+    const c = controles.current;
+    const e = etat.current;
+    if (!c || !e.retourAngles) return;
+    const ecart = camera.position.clone().sub(c.target);
+    const r = ecart.length() || 1;
+    const de = {
+      azimut: Math.atan2(ecart.x, ecart.z),
+      polaire: Math.acos(Math.min(1, Math.max(-1, ecart.y / r))),
+    };
+    const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(delta, 0.1) * VITESSE_RETOUR);
+    const a = tournerVers(de, { azimut: e.azimut, polaire: e.polaire }, k);
+    if (a.fini) e.retourAngles = false;
+    camera.position.set(
+      c.target.x + r * Math.sin(a.polaire) * Math.sin(a.azimut),
+      c.target.y + r * Math.cos(a.polaire),
+      c.target.z + r * Math.sin(a.polaire) * Math.cos(a.azimut),
+    );
+    camera.updateMatrixWorld();
+  }, -2);
+
   // Suivi du cochon d'Inde choisi : la cible des contrôles et la caméra glissent ensemble (les
-  // angles ne changent pas), jusqu'à poser le cochon au centre du menu en cercle.
+  // angles ne changent pas), jusqu'à poser le cochon au centre du menu en cercle. Sans suivi, la
+  // vue reste où le joueur l'a glissée ; elle y revient quand le menu se ferme, et glisse vers
+  // une zone touchée (`vers`). Le point regardé reste dans `bornes`.
   useFrame(({ camera, size }, delta) => {
     const c = controles.current;
     if (!c) return;
     const e = etat.current;
     e.centre ??= c.target.clone();
+    e.repos ??= c.target.clone();
     const { voulue, haut, pas } = tmp.current;
     const id = suivi?.id ?? null;
     const p = id ? suivi?.positions.current.get(id) : undefined;
     if (p) {
+      if (!e.suit) {
+        // Début du suivi : on retiendra où était la vue (sauf si elle glissait déjà ailleurs).
+        if (!e.glisse) e.repos.copy(c.target);
+        e.glisse = true;
+        e.suit = true;
+      }
       const fov = (camera as PerspectiveCamera).fov || FOV_PRAIRIE;
       // Recule si le cochon d'Inde ne tiendrait pas dans l'anneau de boutons.
       const dMin = distancePourTenir(DIAMETRE_COCHON, PLACE_MENU.diametreCochon, size.height, fov);
@@ -249,19 +366,35 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
       const s = (hauteurTeteVoulue(size.height) - yCentre) / pxParUnite;
       voulue.set(p.x, HAUT_COCHON, p.z).addScaledVector(haut, s);
     } else {
-      voulue.copy(e.centre);
+      e.suit = false;
+      if (!e.glisse) {
+        // Le joueur glisse la vue : elle reste là, dans les bornes.
+        const b = dansBornes(c.target.x, c.target.z, bornes);
+        if (b.x !== c.target.x || b.z !== c.target.z) {
+          pas.set(b.x - c.target.x, 0, b.z - c.target.z);
+          c.target.add(pas);
+          camera.position.add(pas);
+          camera.updateMatrixWorld();
+        }
+        e.repos.copy(c.target);
+        return;
+      }
+      voulue.copy(e.repos);
     }
     const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(delta, 0.1) * VITESSE_SUIVI);
     pas.subVectors(voulue, c.target).multiplyScalar(k);
-    if (pas.lengthSq() < 1e-10) return;
+    if (pas.lengthSq() < 1e-10) {
+      if (!p) e.glisse = false;
+      return;
+    }
     c.target.add(pas);
     camera.position.add(pas);
     camera.updateMatrixWorld();
   }, -1);
 
-  // Après OrbitControls : zoom amorti et retour doux de la distance de départ.
-  // OrbitControls applique le zoom d'un coup ; on note où le joueur veut aller (cible) et la
-  // caméra y glisse en douceur.
+  // Après les contrôles : retour doux de la distance de départ, recul pour le menu en cercle.
+  // Le zoom du joueur (molette, pincé) est pris tel quel : il va vers l'endroit pincé, et le
+  // recaler autour du point regardé ferait glisser cet endroit sous les doigts.
   useFrame(({ camera }, delta) => {
     const e = etat.current;
     const c = controles.current;
@@ -272,8 +405,8 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
       e.cible = actuelle;
     }
     if (Math.abs(actuelle - e.lisse) > 1e-6 * e.lisse) {
-      const voulue = e.cible * (actuelle / (e.lisse || 1));
-      e.cible = Math.min(Math.max(voulue, c.minDistance), c.maxDistance);
+      e.lisse = actuelle;
+      e.cible = Math.min(Math.max(actuelle, c.minDistance), c.maxDistance);
     }
     if (e.retour && Number.isFinite(e.distanceDepart)) e.cible = e.distanceDepart;
     const suivante = mouvementReduit
@@ -289,21 +422,153 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Pr
     camera.updateMatrixWorld();
   });
 
-  return (
-    <OrbitControls
-      ref={controles}
-      makeDefault
-      enablePan={false}
-      enableDamping={!mouvementReduit}
-      dampingFactor={0.06}
-      rotateSpeed={0.7}
-      zoomSpeed={0.8}
-      minPolarAngle={ANGLE_MIN}
-      maxPolarAngle={ANGLE_MAX}
-      onStart={() => {
-        // Le joueur reprend la main : le retour automatique s'arrête.
-        etat.current.retour = false;
-      }}
-    />
+  // Contrôles de three.js (MapControls) : celui de three-stdlib ne zoome pas vers l'endroit
+  // pincé, seulement vers la molette. Branchés sur le canvas, contrôles par défaut de la scène
+  // (GestePlacement les coupe pendant un déplacement d'objet).
+  const camera = useThree((st) => st.camera);
+  const dom = useThree(
+    (st) => (st.events.connected as HTMLElement | undefined) ?? st.gl.domElement,
   );
+  const set = useThree((st) => st.set);
+  const lire = useThree((st) => st.get);
+  useEffect(() => {
+    const c = new MapControls(camera, dom);
+    // Gestes « comme une carte » (retour de Fabio, 12 décembre 2026 : le zoom et le 360° se
+    // mélangeaient) : un doigt glisse la vue au ras du sol ; deux doigts pincent pour zoomer vers
+    // l'endroit pincé et glissent ensemble ; la rotation ne vient que d'un vrai geste de clé (voir
+    // gesteCle), et deux doigts ne penchent plus jamais la vue. Souris : clic gauche glisse, clic
+    // droit tourne, molette zoome vers le curseur.
+    c.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN };
+    c.screenSpacePanning = false;
+    c.zoomToCursor = true;
+    c.dampingFactor = 0.06;
+    c.rotateSpeed = 0.7;
+    c.zoomSpeed = 0.8;
+    c.minPolarAngle = ANGLE_MIN;
+    c.maxPolarAngle = ANGLE_MAX;
+    const debut = () => {
+      // Le joueur reprend la main : le retour automatique et les glissés s'arrêtent.
+      etat.current.retour = false;
+      etat.current.glisse = false;
+      etat.current.retourAngles = false;
+    };
+    c.addEventListener('start', debut);
+    const arreterCle = gesteCle(dom, (angle) => {
+      if (!c.enabled) return;
+      debut();
+      tournerAutour(camera, c.target, angle);
+    });
+    const avant = lire().controls;
+    controles.current = c;
+    set({ controls: c });
+    return () => {
+      c.removeEventListener('start', debut);
+      arreterCle();
+      c.dispose();
+      controles.current = null;
+      set({ controls: avant });
+    };
+  }, [camera, dom, set, lire]);
+  useEffect(() => {
+    const c = controles.current;
+    if (c) c.enableDamping = !mouvementReduit;
+  });
+  useFrame((_, delta) => {
+    const c = controles.current;
+    if (c?.enabled) c.update(delta);
+  }, -1);
+
+  return null;
+}
+
+/** Angle (en degrés) qu'il faut tourner les deux doigts avant que la vue se mette à pivoter. */
+export const SEUIL_CLE = 14;
+
+/**
+ * Geste de clé à deux doigts : renvoie l'angle à appliquer à chaque mouvement, une fois le seuil
+ * franchi (avant, un pincement un peu de travers ne fait jamais tourner). Remis à zéro dès qu'un
+ * doigt se lève. Fonction pure, testée.
+ */
+export function suivreCle(
+  cumul: number,
+  tourne: boolean,
+  delta: number,
+): { cumul: number; tourne: boolean; angle: number } {
+  if (tourne) return { cumul: cumul + delta, tourne, angle: delta };
+  const total = cumul + delta;
+  if (Math.abs(total) < (SEUIL_CLE * Math.PI) / 180) return { cumul: total, tourne, angle: 0 };
+  // Seuil franchi : on part de là, sans sursaut (seul le dépassement est appliqué).
+  const seuil = (Math.sign(total) * SEUIL_CLE * Math.PI) / 180;
+  return { cumul: total, tourne: true, angle: total - seuil };
+}
+
+/** Écart d'angle ramené entre -π et π. */
+function ecart(a: number, b: number): number {
+  let d = a - b;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
+
+/** Écoute deux doigts posés sur l'écran et appelle `tourner` avec l'angle de clé. */
+function gesteCle(dom: HTMLElement, tourner: (angle: number) => void): () => void {
+  const doigts = new Map<number, { x: number; y: number }>();
+  let dernier: number | null = null;
+  let cumul = 0;
+  let tourne = false;
+  const angleDoigts = (): number | null => {
+    if (doigts.size !== 2) return null;
+    const [a, b] = [...doigts.values()];
+    if (!a || !b) return null;
+    return Math.atan2(b.y - a.y, b.x - a.x);
+  };
+  const remettre = () => {
+    dernier = angleDoigts();
+    cumul = 0;
+    tourne = false;
+  };
+  const pose = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    remettre();
+  };
+  const bouge = (e: PointerEvent) => {
+    if (!doigts.has(e.pointerId)) return;
+    doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const a = angleDoigts();
+    if (a === null || dernier === null) return;
+    const suite = suivreCle(cumul, tourne, ecart(a, dernier));
+    dernier = a;
+    cumul = suite.cumul;
+    tourne = suite.tourne;
+    if (suite.angle !== 0) tourner(suite.angle);
+  };
+  const leve = (e: PointerEvent) => {
+    if (!doigts.delete(e.pointerId)) return;
+    remettre();
+  };
+  dom.addEventListener('pointerdown', pose);
+  dom.addEventListener('pointermove', bouge);
+  dom.addEventListener('pointerup', leve);
+  dom.addEventListener('pointercancel', leve);
+  return () => {
+    dom.removeEventListener('pointerdown', pose);
+    dom.removeEventListener('pointermove', bouge);
+    dom.removeEventListener('pointerup', leve);
+    dom.removeEventListener('pointercancel', leve);
+  };
+}
+
+const axeY = new Vector3(0, 1, 0);
+const decalage = new Vector3();
+
+/**
+ * Fait pivoter la caméra autour du point visé : les doigts tournent dans le sens des aiguilles
+ * d'une montre, la ferme aussi (vue de dessus). Les contrôles relisent la position au prochain
+ * update, la hauteur et la distance ne changent pas.
+ */
+function tournerAutour(camera: Camera, cible: Vector3, angle: number): void {
+  decalage.copy(camera.position).sub(cible).applyAxisAngle(axeY, angle);
+  camera.position.copy(cible).add(decalage);
+  camera.lookAt(cible);
 }
