@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANNEXE,
   MILIEU_PORTILLON,
   ALLEE,
   CHEMIN_VILLAGE,
@@ -10,6 +9,7 @@ import {
   ECART_ECRAN_VILLAGEOIS,
   PLACES_VILLAGEOIS,
   PORTILLON,
+  RECT_CABANE,
   longueur,
   pointSur,
   trajetArrivee,
@@ -17,6 +17,7 @@ import {
   trajetDepart,
   versLaDroite,
 } from './marchePlan';
+import { NIVEAUX_CABANE, empriseCabane, rectZoneCabane, type RectSol } from './cabaneScene';
 import { CLOTURE, ILE, NID, TAILLE } from './plan';
 import { PORTE, distancePlan } from './portePlan';
 
@@ -119,12 +120,51 @@ describe('villageois côte à côte vus de la caméra', () => {
   });
 });
 
-describe('cabane agrandie', () => {
-  it('l’annexe de la cabane agrandie ne touche pas le nid et reste dans la clôture', () => {
-    const px = Math.min(Math.max(NID.x, ANNEXE.x - ANNEXE.dx), ANNEXE.x + ANNEXE.dx);
-    const pz = Math.min(Math.max(NID.z, ANNEXE.z - ANNEXE.dz), ANNEXE.z + ANNEXE.dz);
-    expect(Math.hypot(px - NID.x, pz - NID.z)).toBeGreaterThan(NID.rayon);
-    expect(Math.abs(ANNEXE.z) + ANNEXE.dz).toBeLessThan(CLOTURE.bord);
+describe('la cabane, à tous ses niveaux, laisse libre le nid', () => {
+  /** Vrai si deux rectangles au sol (x de, x à, z de, z à) se coupent. */
+  const coupe = (a: RectSol, b: RectSol) =>
+    a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  const sols = NIVEAUX_CABANE.flatMap((c, i) => [
+    { nom: `emprise du niveau ${i + 1}`, r: empriseCabane(c) },
+    { nom: `zone d'appui du niveau ${i + 1}`, r: rectZoneCabane(c) },
+  ]);
+
+  it('ni l’emprise ni la zone d’appui ne coupent le nid', () => {
+    for (const s of sols) {
+      const [x0, x1, z0, z1] = s.r;
+      const px = Math.min(Math.max(NID.x, x0), x1);
+      const pz = Math.min(Math.max(NID.z, z0), z1);
+      expect(Math.hypot(px - NID.x, pz - NID.z), s.nom).toBeGreaterThan(NID.rayon);
+    }
+  });
+
+  it('RECT_CABANE couvre toutes les emprises et zones d’appui', () => {
+    for (const { r } of sols) {
+      expect(RECT_CABANE[0]).toBeLessThanOrEqual(r[0]);
+      expect(RECT_CABANE[1]).toBeGreaterThanOrEqual(r[1]);
+      expect(RECT_CABANE[2]).toBeLessThanOrEqual(r[2]);
+      expect(RECT_CABANE[3]).toBeGreaterThanOrEqual(r[3]);
+    }
+  });
+
+  it('les cabanes restent hors du chemin du village et des portes magiques', () => {
+    const { devant, cote } = CHEMIN_VILLAGE;
+    const interdits: Array<{ nom: string; r: RectSol }> = [
+      { nom: 'chemin de devant', r: [devant.xMin, devant.xMax, devant.zMin, devant.zMax] },
+      { nom: 'chemin de côté', r: [cote.xMin, cote.xMax, cote.zMin, cote.zMax] },
+      ...[PORTE_ARRIVEE, PORTE_DEPART].map((p, i) => ({
+        nom: `porte ${i + 1}`,
+        r: [
+          p.x - PORTE.cases / 2,
+          p.x + PORTE.cases / 2,
+          p.z - PORTE.cases / 2,
+          p.z + PORTE.cases / 2,
+        ] as RectSol,
+      })),
+    ];
+    const occupes = [...sols, { nom: 'RECT_CABANE', r: RECT_CABANE }];
+    for (const o of occupes)
+      for (const i of interdits) expect(coupe(o.r, i.r), `${o.nom} / ${i.nom}`).toBe(false);
   });
 });
 

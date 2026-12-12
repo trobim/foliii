@@ -3,18 +3,8 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { CapsuleGeometry, type BufferGeometry, type Group, type Mesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SEUIL_GLISSE } from './CochonPromeneur';
-import {
-  Bloc,
-  GEO,
-  MAT_INVISIBLE,
-  OmbreDouce,
-  boite,
-  matOmbreDouce,
-  matPelage,
-  melange,
-} from './partage';
+import { Bloc, GEO, MAT_INVISIBLE, boite, matOmbreDouce, matPelage, melange } from './partage';
 import type { Palette } from './palettes';
-import { ANNEXE } from './marchePlan';
 import { Modele } from './Modele';
 import { ObjetPose } from './Placement3D';
 import {
@@ -622,55 +612,6 @@ export function Emplacement({
         scale={[x1 - x0, HAUT_ZONE_EMPLACEMENT, z1 - z0]}
         position={[(x0 + x1) / 2, HAUT_ZONE_EMPLACEMENT / 2, (z0 + z1) / 2]}
       />
-    </group>
-  );
-}
-
-/**
- * Annexe de la cabane agrandie : petite aile ronde en planches collée à droite de la cabane,
- * toit terracotta en appentis et fenêtre ronde (2e fenêtre). À poser dans le groupe touchable
- * de la cabane (toucher l'annexe = toucher la cabane).
- */
-export function AnnexeCabane({ palette }: { palette: Palette }): JSX.Element {
-  const c = palette.cabane;
-  const { dx, dz, hauteur } = ANNEXE;
-  return (
-    <group position={[ANNEXE.x, 0, ANNEXE.z]} name="annexe-cabane">
-      <OmbreDouce c={palette.lumiere.ombre} s={[dx * 2 + 0.5, dz * 2 + 0.5]} opacite={0.4} />
-      <Bloc
-        g="galet"
-        c={c.murs}
-        f="pelage"
-        v={c.cadre}
-        p={[0, hauteur / 2 + 0.04, 0]}
-        s={[dx * 2, hauteur, dz * 2]}
-        ombre
-      />
-      {[0.24, 0.46].map((y) => (
-        <Bloc
-          key={y}
-          g="galet"
-          c={c.planches}
-          p={[0.01, y, 0]}
-          s={[dx * 2 + 0.03, 0.04, dz * 2 + 0.03]}
-        />
-      ))}
-      {/* Toit en appentis, qui descend vers la droite */}
-      <Bloc
-        g="galet"
-        c={c.toit}
-        f="pelage"
-        v={melange(c.toit, c.cadre, 0.5)}
-        p={[0.02, hauteur + 0.12, 0]}
-        s={[dx * 2 + 0.26, 0.16, dz * 2 + 0.24]}
-        r={[0, 0, -0.32]}
-        ombre
-      />
-      {/* Fenêtre ronde vers la caméra (+x) */}
-      <group position={[dx + 0.01, hauteur * 0.55, 0.05]} rotation={[0, 0, Math.PI / 2]}>
-        <Bloc g="cylindre" c={c.cadre} s={[0.32, 0.04, 0.32]} />
-        <Bloc g="cylindre" c={c.vitre} f="brillant" p={[0, 0.02, 0]} s={[0.24, 0.03, 0.24]} />
-      </group>
     </group>
   );
 }

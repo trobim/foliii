@@ -6,7 +6,8 @@
  * biberon, mangeoire, abreuvoir) bougent : la scène cache les détails des cases qu'ils occupent
  * (`detailVisible`).
  */
-import { CABANE, CACTUS, CHEMIN, ENCLOS, FLEURS, NID, TAILLE, hasardFixe } from './plan';
+import { rectCabanes } from './cabaneScene';
+import { CACTUS, CHEMIN, ENCLOS, FLEURS, NID, TAILLE, hasardFixe } from './plan';
 
 /** Bord intérieur utilisable (la clôture est à 3,85 : on reste juste devant). */
 export const BORD_AMBIANCE = 3.68;
@@ -18,8 +19,8 @@ const RONDS: ReadonlyArray<readonly [number, number, number]> = [
   ...FLEURS.map(([x, z]) => [x, z, 0.3] as const),
 ];
 
-/** Rectangle de la cabane (zone d'appui comprise) : x de, x à, z de, z à. */
-const RECT_CABANE = [CABANE.x - 1.45, CABANE.x + 1.45, CABANE.z - 1.25, CABANE.z + 1.25] as const;
+/** Rectangle de la cabane à tous ses niveaux (zone d'appui comprise) : x de, x à, z de, z à. */
+const RECT_CABANE = rectCabanes();
 
 /** Le chemin : colonne(s) de tuiles de CHEMIN, avec une petite marge. */
 function surChemin(x: number, z: number, marge: number): boolean {

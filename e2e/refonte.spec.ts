@@ -590,9 +590,11 @@ test.describe('Écran dégagé et cibles tactiles', () => {
     expect(Math.abs(bg.y - bd.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(hg.x - bg.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(hd.x - bd.x)).toBeLessThanOrEqual(1);
-    // La barre s'étend jusqu'à Réglages, sans le toucher.
+    // La barre s'étend jusqu'à Réglages (téléphone), sans le toucher.
     expect(hg.x + hg.width).toBeLessThanOrEqual(hd.x - 4);
-    expect(hg.x + hg.width).toBeGreaterThanOrEqual(hd.x - 24);
+    // … sans dépasser 420 px de large sur grand écran (Fabio, 12/12/2026).
+    expect(hg.width).toBeLessThanOrEqual(421);
+    if (hd.x - hg.x < 420) expect(hg.x + hg.width).toBeGreaterThanOrEqual(hd.x - 24);
     // Recentrer : dans la colonne du « + », juste au-dessus, sans le toucher.
     expect(Math.abs(recentrer.x - bd.x)).toBeLessThanOrEqual(1);
     expect(recentrer.y + recentrer.height).toBeLessThanOrEqual(bd.y - 4);

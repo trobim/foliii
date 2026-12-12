@@ -30,9 +30,9 @@ import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
 import { dormeurs, type NidEnScene } from './nidScene';
-import { CABANE, CACTUS, ILE, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
+import { CACTUS, ILE, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
 import { Marche } from './Marche';
-import { AnnexeCabane } from './Achats3D';
+import { NIVEAUX_CABANE, cabaneDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
 /**
@@ -116,7 +116,7 @@ export interface PrairieProps {
   /**
    * J3 : le marché du village, `marcheEnScene(ferme)` (marcheScene.ts) : villageois à la
    * barrière avec leur bulle de commande, emplacements de la mangeoire et de l'abreuvoir (ou
-   * les objets achetés), cabane agrandie. Absent : barrière et parvis seuls (décor).
+   * les objets achetés), niveau de la cabane (1 à 4). Absent : barrière et parvis seuls (décor).
    */
   marche?: MarcheEnScene | null | undefined;
   /**
@@ -160,8 +160,6 @@ export function zoomPrairie(largeur: number, hauteur: number, part = 0.72): numb
   );
 }
 
-/** Zone d'appui invisible de la cabane, plus large que le modèle (doigts d'enfant). */
-const ZONE_CABANE = { largeur: 2.9, hauteur: 2.6, profondeur: 2.5 } as const;
 /** Largeur (px) de la barre de propreté, un peu plus large que celle des cochons d'Inde. */
 const LARGEUR_BARRE_CABANE = 64;
 
@@ -209,6 +207,9 @@ export function Prairie({
   const parents = dormeurs(nid);
   const foule = echelleFoule(cochons.length);
   const curseurCabane = useRef(false);
+  const niveauCabane = marche?.niveauCabane ?? 1;
+  const cabane = cabaneDeNiveau(niveauCabane);
+  const zone = zoneCabane(cabane);
 
   useEffect(
     () => () => {
@@ -266,20 +267,20 @@ export function Prairie({
           curseurCabane.current = false;
         }}
       >
-        <CabaneModele palette={palette} />
-        {marche?.cabaneAgrandie && <AnnexeCabane palette={palette} />}
+        <CabaneModele palette={palette} niveau={niveauCabane} immobile={mouvementReduit} />
+        {/* Zone d'appui invisible : l'emprise du modèle affiché, plus large (doigts d'enfant). */}
         <mesh
           geometry={GEO.cube}
           material={MAT_INVISIBLE}
-          scale={[ZONE_CABANE.largeur, ZONE_CABANE.hauteur, ZONE_CABANE.profondeur]}
-          position={[CABANE.x, ZONE_CABANE.hauteur / 2, CABANE.z + 0.15]}
+          scale={[zone.largeur, zone.hauteur, zone.profondeur]}
+          position={[zone.x, zone.hauteur / 2, zone.z]}
         />
         {propreteCabane !== undefined && (
-          <group position={[CABANE.x, 0, CABANE.z]}>
+          <group position={[cabane.x, 0, cabane.z]}>
             <BarreSante
               sante={propreteCabane}
               palette={palette}
-              tete={HAUT_CABANE}
+              tete={cabane.hauteur + HAUT_CABANE - NIVEAUX_CABANE[0]!.hauteur}
               largeur={LARGEUR_BARRE_CABANE}
             />
           </group>

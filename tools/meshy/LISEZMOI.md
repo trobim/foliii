@@ -33,14 +33,17 @@ Skills tiers (dossier `.claude/skills/`) : `meshyai`, `game-3d-assets`, `threejs
 Les modèles bruts de Meshy (100 k à 1 M triangles) sont gardés dans l'historique git (commit `009b815`, « Modèles Meshy générés ») : pas besoin de relancer Meshy pour les retravailler.
 Le décor (cabane, Piquou, clôture, foin, gamelle, biberon) est relissé avec `lisser.mjs` (fil du cochon : écrêtage des pointes, Taubin, allègement conscient des coutures), puis `gltf-transform resize 1024 → webp (qualité 88) → meshopt` :
 
-| Modèle  | Triangles | Passes de Taubin |
-| ------- | --------- | ---------------- |
-| piquou  | 16 000    | 8                |
-| cabane  | 20 000    | 6                |
-| cloture | 8 000     | 6                |
-| foin    | 14 000    | 8                |
-| gamelle | 12 000    | 8                |
-| biberon | 9 000     | 6                |
+| Modèle   | Triangles | Passes de Taubin |
+| -------- | --------- | ---------------- |
+| piquou   | 16 000    | 8                |
+| cabane   | 20 000    | 6                |
+| cloture  | 8 000     | 6                |
+| foin     | 14 000    | 8                |
+| gamelle  | 12 000    | 8                |
+| biberon  | 9 000     | 6                |
+| cabane-2 | 24 000    | 6                |
+| cabane-3 | 28 000    | 6                |
+| cabane-4 | 32 000    | 6                |
 
 Exemple : `git show 009b815:apps/web/public/modeles/cabane.glb > cabane-brut.glb && CIBLE=20000 node lisser.mjs cabane-brut.glb cabane-lisse.glb 6`.
 
@@ -70,11 +73,20 @@ Pas de silhouette d'ombre : les objets déplaçables ne portent pas d'ombre en d
 
 `ombre.mjs` fabrique `<slug>-ombre.glb` : le même modèle allégé (10 à 25 % des triangles, écart de forme sous 0,2 %), sans texture ni normales. Le soleil dessine ces silhouettes dans sa carte d'ombre (calque 1, `CALQUE_OMBRE` dans `apps/web/src/scene/Modele.tsx`) ; à l'écran, on voit toujours le modèle complet. Captures avant/après identiques au pixel près (hors cochons qui bougent).
 
-| Silhouette    | Triangles      |
-| ------------- | -------------- |
-| popcorn-ombre | 40 000 → 4 000 |
-| cabane-ombre  | 20 000 → 5 116 |
-| piquou-ombre  | 16 000 → 3 502 |
-| cloture-ombre | 8 000 → 1 408  |
+| Silhouette     | Triangles      |
+| -------------- | -------------- |
+| popcorn-ombre  | 40 000 → 4 000 |
+| cabane-ombre   | 20 000 → 5 116 |
+| piquou-ombre   | 16 000 → 3 502 |
+| cloture-ombre  | 8 000 → 1 408  |
+| cabane-2-ombre | 24 000 → 3 135 |
+| cabane-3-ombre | 28 000 → 4 710 |
+| cabane-4-ombre | 32 000 → 5 305 |
 
 À refaire après chaque nouveau modèle : `node tools/meshy/ombre.mjs apps/web/public/modeles/<slug>.glb apps/web/public/modeles/<slug>-ombre.glb 0.15`, puis ajouter le fichier dans `OMBRES`.
+
+## La cabane qui grandit (12 décembre 2026)
+
+Niveaux 2 à 4 (`cabane-2`, `cabane-3`, `cabane-4`, section 9.1 du game design) : bruts Meshy de 275 k à 410 k triangles (5 à 7 Mo, commit `aa18cd3`), passés par la même chaîne que la cabane : `CIBLE=24000|28000|32000 node lisser.mjs <brut> <lisse> 6`, attribut `_TRAIT` retiré (inutile hors cochon) puis `prune`, `gltf-transform resize 1024 → webp (qualité 88) → meshopt` ; silhouettes d'ombre avec `ombre.mjs … 0.2`. Résultat : 290 à 385 Ko par cabane, 25 à 41 Ko par silhouette. Lancer `lisser.mjs` un modèle à la fois (il écrit ses fichiers de travail dans `/tmp`).
+
+Dans la scène (`apps/web/src/scene/cabaneScene.ts`) : porte devant à gauche sans rotation, plancher des niveaux 2 à 4 à la même largeur (`PLANCHER`). Ces trois modèles ne se téléchargent qu'au besoin : celui du niveau atteint et le suivant.

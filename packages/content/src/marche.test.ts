@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACHATS,
+  CABANE_NIVEAUX,
   ENVIES,
+  FERME_GRILLE,
   MARCHE,
   NIVEAUX,
   NOURRITURES,
@@ -111,6 +113,26 @@ describe('achats et niveaux', () => {
     expect(a('enclos').effet.genre).toBe('bientot');
   });
 
+  it('la cabane grandit en 4 niveaux : agrandie, à étage, manoir, chacun requiert le précédent', () => {
+    const a = (id: string) => ACHATS.find((x) => x.id === id)!;
+    expect(CABANE_NIVEAUX).toEqual(['cabane', 'cabaneEtage', 'cabaneManoir']);
+    expect(a('cabane').requiert).toBeUndefined();
+    expect(a('cabaneEtage').requiert).toBe('cabane');
+    expect(a('cabaneManoir').requiert).toBe('cabaneEtage');
+    expect(a('cabaneEtage')).toMatchObject({ prix: 300, niveau: 6, ou: 'cabane' });
+    expect(a('cabaneManoir')).toMatchObject({ prix: 500, niveau: 7, ou: 'cabane' });
+    for (const id of CABANE_NIVEAUX)
+      expect(a(id).effet).toEqual({ genre: 'places', placesEnPlus: 4 });
+    // Un `requiert` pointe toujours vers un achat d'un niveau plus bas.
+    for (const x of ACHATS) if (x.requiert) expect(a(x.requiert).niveau).toBeLessThan(x.niveau);
+  });
+
+  it('la grille de la ferme : 8×8, puis un anneau de cases par évolution (10, 12, 14)', () => {
+    const taille = (niveauCabane: number) =>
+      FERME_GRILLE.tailleDepart + 2 * FERME_GRILLE.rangeesParEvolution * (niveauCabane - 1);
+    expect([1, 2, 3, 4].map(taille)).toEqual([8, 10, 12, 14]);
+  });
+
   it('les achats sont rangés par niveau, prix qui ne baissent jamais', () => {
     expect(new Set(ACHATS.map((a) => a.id)).size).toBe(ACHATS.length);
     for (let i = 1; i < ACHATS.length; i++)
@@ -146,8 +168,8 @@ describe('achats et niveaux', () => {
     }
   });
 
-  it('niveaux 1 à 5, XP cumulée croissante, un déblocage chacun dans l’ordre des achats', () => {
-    expect(NIVEAUX.map((n) => n.niveau)).toEqual([1, 2, 3, 4, 5]);
+  it('niveaux 1 à 7, XP cumulée croissante, un déblocage chacun dans l’ordre des achats', () => {
+    expect(NIVEAUX.map((n) => n.niveau)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(NIVEAUX[0]!.xp).toBe(0);
     for (let i = 1; i < NIVEAUX.length; i++) {
       expect(NIVEAUX[i]!.xp).toBeGreaterThan(NIVEAUX[i - 1]!.xp);
@@ -253,6 +275,7 @@ describe('textes du marché', () => {
     expect(TEXTES_MARCHE.aDemain).toContain('À demain !');
     expect(TEXTES_MARCHE.libelles.manque).toBe('Encore {n} pièces');
     expect(TEXTES_MARCHE.libelles.cadenasNiveau).toBe('Niveau {n}');
+    expect(TEXTES_MARCHE.achats.requiert).toContain('{nom}');
     expect(VILLAGEOIS.find((v) => v.id === 'mamie-rose')!.depart).toBe(
       '{nom} part vivre chez Mamie Rose. Elle a un grand jardin !',
     );

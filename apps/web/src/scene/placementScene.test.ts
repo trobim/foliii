@@ -21,7 +21,7 @@ import {
   poseObjet,
   surCaseOccupee,
 } from './placementScene';
-import { ANNEXE, OBSTACLES, RECT_CABANE, versLaDroite } from './marchePlan';
+import { OBSTACLES, RECT_CABANE, versLaDroite } from './marchePlan';
 import { marcheEnScene } from './marcheScene';
 import { CHEMIN, CLOTURE, TAILLE } from './plan';
 
@@ -157,17 +157,10 @@ describe('cases où l’on peut poser un objet', () => {
     for (let j = 0; j < GRILLE.rangees; j++) if (!interdite(i, j)) libres.push([i, j]);
   }
 
-  it('aucune case libre ne touche la cabane, son annexe, le nid, le cactus ou le chemin', () => {
-    const annexe = [
-      ANNEXE.x - ANNEXE.dx,
-      ANNEXE.x + ANNEXE.dx,
-      ANNEXE.z - ANNEXE.dz,
-      ANNEXE.z + ANNEXE.dz,
-    ] as const;
+  it('aucune case libre ne touche la cabane (à tous ses niveaux), le nid, le cactus ou le chemin', () => {
     for (const [i, j] of libres) {
       const c = [i - 4, i - 3, j - 4, j - 3] as const;
       expect(recouvre(c, RECT_CABANE), `${i},${j}`).toBe(false);
-      expect(recouvre(c, annexe), `${i},${j}`).toBe(false);
       for (const [cx, cz, r] of OBSTACLES) {
         const px = Math.min(Math.max(cx, c[0]), c[1]);
         const pz = Math.min(Math.max(cz, c[2]), c[3]);

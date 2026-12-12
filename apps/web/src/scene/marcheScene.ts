@@ -6,8 +6,8 @@ import type {
   VisuelVillageois,
 } from '@foliii/content';
 import {
-  aAchete,
   achatsEtats,
+  niveauCabane,
   objetsPresents,
   villageoisALaBarriere,
   type Ferme,
@@ -34,14 +34,15 @@ export type AchatEmplacement = Extract<AchatId, 'mangeoire' | 'abreuvoir'>;
 export const ACHATS_EMPLACEMENT: readonly AchatEmplacement[] = ['mangeoire', 'abreuvoir'];
 
 /** État d'un emplacement : contour et panneau, cadenas (niveau), ou l'objet installé (achete). */
-export type EtatEmplacement = 'achete' | 'disponible' | 'pasAssez' | 'niveau' | 'bientot';
+export type EtatEmplacement =
+  'achete' | 'disponible' | 'pasAssez' | 'niveau' | 'bientot' | 'requiert';
 
 export interface MarcheEnScene {
   /** Dans l'ordre d'arrivée (3 au plus). */
   villageois: readonly VillageoisEnScene[];
   emplacements: Readonly<Record<AchatEmplacement, EtatEmplacement>>;
-  /** La cabane a son annexe (achat « cabane »). */
-  cabaneAgrandie: boolean;
+  /** Niveau de la cabane (1 à 4, section 9.1) : la scène affiche le modèle de ce niveau. */
+  niveauCabane: number;
   /**
    * Placement libre (ferme v6) : où sont le foin, la gamelle, le biberon, la mangeoire et
    * l'abreuvoir, et lesquels sont là. Absent : cases de départ (`placementDepart`).
@@ -75,7 +76,7 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
       race: v.commande.type === 'type' ? v.commande.race : undefined,
     })),
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
-    cabaneAgrandie: aAchete(ferme, 'cabane'),
+    niveauCabane: niveauCabane(ferme),
     placement: { disposition: ferme.disposition, presents: objetsPresents(ferme) },
   };
 }

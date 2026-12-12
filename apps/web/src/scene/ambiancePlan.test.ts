@@ -11,8 +11,8 @@ import { CACTUS, ENCLOS } from './plan';
 
 describe('détails d’ambiance', () => {
   it('pose assez de détails pour habiller la ferme, sans en mettre partout', () => {
-    // J3 : le chemin du portillon prend une partie des coins libres ; les objets déplaçables
-    // cachent les détails de leurs cases (detailVisible).
+    // J3 : le chemin du portillon et la place des grandes cabanes prennent une partie des coins
+    // libres ; les objets déplaçables cachent les détails de leurs cases (detailVisible).
     expect(HERBES_HAUTES.length).toBeGreaterThanOrEqual(18);
     expect(HERBES_HAUTES.length).toBeLessThan(120);
     expect(CAILLOUX.length).toBeGreaterThanOrEqual(3);

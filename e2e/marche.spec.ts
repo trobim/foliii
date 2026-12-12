@@ -502,7 +502,7 @@ test.describe('Le marché du village', () => {
     await expect(carte.getByRole('button', { name: 'Acheter' })).toBeDisabled();
   });
 
-  test('la cabane au niveau 3 avec 150 pièces : Agrandir l’achète, le bouton disparaît', async ({
+  test('la cabane au niveau 3 avec 150 pièces : Agrandir l’achète, puis propose la cabane à étage', async ({
     page,
   }) => {
     await ouvrir(page, fermeV5({ pieces: 150, xp: 200 }));
@@ -514,7 +514,12 @@ test.describe('Le marché du village', () => {
     await expect.poll(() => pieces(page)).toBe(0);
     expect((await lireSauvegarde(page)).achats).toEqual(['cabane']);
     await expect(m.getByRole('button', { name: 'Nettoyer' })).toBeAttached();
-    await expect(m.getByRole('button', { name: 'Agrandir' })).toHaveCount(0);
+    // Étape suivante : la cabane à étage, verrouillée tant qu'on n'a pas le niveau 6.
+    await appuyer(m.getByRole('button', { name: 'Agrandir' }));
+    const etage = carteDe(page, 'Cabane à étage');
+    await expect(etage).toBeVisible();
+    await expect(etage.getByTestId('etat-achat')).toHaveText(/Niveau 6/);
+    await expect(etage.getByRole('button', { name: 'Acheter' })).toBeDisabled();
   });
 
   test('la carte de Piquou : niveau, XP, quête en cours ; badge quand la quête est finie, +pièces au toucher', async ({

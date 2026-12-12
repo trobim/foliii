@@ -1,13 +1,15 @@
 /**
  * Plan du marché du village (J3) : la barrière et son portillon, le chemin où attendent les
- * villageois, les emplacements de la mangeoire et de l'abreuvoir, l'annexe de la cabane
- * agrandie, et le trajet d'un cochon d'Inde confié. Module pur (pas de Three.js) : testé seul.
+ * villageois, la place de la cabane (à tous ses niveaux) et le trajet d'un cochon d'Inde
+ * confié. Module pur (pas de Three.js) : testé seul. La mangeoire et l'abreuvoir n'ont plus de
+ * place fixe : ils suivent `ferme.disposition` (placementScene.ts).
  *
  * Repères (voir plan.ts) : la caméra regarde depuis (+x, +y, +z). Le portillon est sur la
  * clôture de devant (z = CLOTURE.bord), au milieu de l'écran ; le chemin du village longe les
  * deux côtés de devant de l'île, sur la bande ajoutée (ILE).
  */
-import { BANDE_VILLAGE, CABANE, CACTUS, CLOTURE, ILE, NID, TAILLE, hasardFixe } from './plan';
+import { rectCabanes } from './cabaneScene';
+import { BANDE_VILLAGE, CACTUS, CLOTURE, ILE, NID, TAILLE, hasardFixe } from './plan';
 import { PORTE, entreeDans, sortieDe, type PosePorte } from './portePlan';
 
 type Point = readonly [number, number];
@@ -144,24 +146,10 @@ export function versLaDroite(p: Point): number {
 }
 
 /**
- * Annexe de la cabane agrandie : petite aile ronde collée au côté droit de la cabane, entre
- * elle et le nid (centre, demi-largeur, demi-profondeur, hauteur des murs).
+ * Rectangle occupé par la cabane, à tous ses niveaux et zone d'appui comprise (x de, x à, z de,
+ * z à) : les objets posés restent en dehors.
  */
-export const ANNEXE = {
-  x: CABANE.x + 1.2,
-  z: CABANE.z - 0.45,
-  dx: 0.3,
-  dz: 0.46,
-  hauteur: 0.72,
-} as const;
-
-/** Rectangle occupé par la cabane (comme dans ambiancePlan) : x de, x à, z de, z à. */
-export const RECT_CABANE = [
-  CABANE.x - 1.45,
-  CABANE.x + 1.45,
-  CABANE.z - 1.25,
-  CABANE.z + 1.25,
-] as const;
+export const RECT_CABANE = rectCabanes();
 
 /** Obstacles ronds du décor (x, z, rayon). */
 export const OBSTACLES: ReadonlyArray<readonly [number, number, number]> = [

@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   ACHATS,
+  CABANE_NIVEAUX,
   ENVIES,
+  FERME_GRILLE,
   NIVEAUX,
   QUETES,
   REPRODUCTION,
@@ -13,7 +15,7 @@ import {
   XP,
   type AchatId,
 } from '@foliii/content';
-import { FermeSchema } from '../../protocol/src/index';
+import { ActionSchema, FermeSchema } from '../../protocol/src/index';
 import {
   achatsEtats,
   actionsCochon,
@@ -26,9 +28,13 @@ import {
   enviesEnCours,
   etatAchat,
   evenementsEntre,
+  migrerFerme,
+  niveauCabane,
   niveauDe,
+  prochaineCabane,
   queteATerminer,
   queteEnCours,
+  tailleGrille,
   texteDe,
   type Cochon,
   type Ferme,
@@ -125,6 +131,165 @@ describe('achats', () => {
     };
     expect(coupleDuNid(pleine, T0)).toEqual({ ok: false, raison: 'attenteCabanePleine' });
     expect(coupleDuNid({ ...pleine, achats: ['cabane'] }, T0).ok).toBe(true);
+  });
+});
+
+describe('cabane en 4 niveaux (section 9.1)', () => {
+  const RICHE = { pieces: 10_000, xp: 99_999 };
+  const PLACES = (id: AchatId) => {
+    const e = achat(id).effet;
+    return e.genre === 'places' ? e.placesEnPlus : 0;
+  };
+  const cote = (niveau: number) =>
+    FERME_GRILLE.tailleDepart + 2 * FERME_GRILLE.rangeesParEvolution * (niveau - 1);
+
+  it('la chaîne des achats de la cabane : chacun requiert le précédent', () => {
+    expect(CABANE_NIVEAUX[0]).toBe('cabane');
+    expect(achat(CABANE_NIVEAUX[0]!).requiert).toBeUndefined();
+    for (let i = 1; i < CABANE_NIVEAUX.length; i++) {
+      expect(achat(CABANE_NIVEAUX[i]!).requiert).toBe(CABANE_NIVEAUX[i - 1]);
+    }
+  });
+
+  it('etatAchat : « requiert » avant le niveau et les pièces, après « acheté » et « bientôt »', () => {
+    const f = calme();
+    // Ni niveau ni pièces ni cabane agrandie : c'est le requiert qui est dit d'abord.
+    expect(etatAchat(f, 'cabaneEtage')).toEqual({ etat: 'requiert', achat: 'cabane' });
+    expect(etatAchat({ ...f, ...RICHE }, 'cabaneEtage')).toEqual({
+      etat: 'requiert',
+      achat: 'cabane',
+    });
+    expect(etatAchat({ ...f, ...RICHE }, 'cabaneManoir')).toEqual({
+      etat: 'requiert',
+      achat: 'cabaneEtage',
+    });
+    // Le requiert fait : on revient aux contrôles habituels.
+    const g = { ...f, achats: ['cabane' as const] };
+    expect(etatAchat(g, 'cabaneEtage')).toEqual({ etat: 'niveau', niveau: 6 });
+    expect(etatAchat({ ...g, xp: 600 }, 'cabaneEtage')).toEqual({ etat: 'pasAssez', manque: 300 });
+    expect(etatAchat({ ...g, xp: 600, pieces: 300 }, 'cabaneEtage')).toEqual({
+      etat: 'disponible',
+      prix: 300,
+    });
+    // Déjà acheté passe avant le requiert (sauvegarde trouée) : jamais racheté.
+    const trou = { ...f, ...RICHE, achats: ['cabaneManoir' as const] };
+    expect(etatAchat(trou, 'cabaneManoir')).toEqual({ etat: 'achete' });
+  });
+
+  it('acheter refuse gentiment un achat dont le requiert manque (achats.requiert)', () => {
+    const f = { ...calme(), ...RICHE };
+    const r = agir(f, { type: 'acheter', achat: 'cabaneManoir' }, T0);
+    expect(r.ok).toBe(false);
+    expect(r.message).toEqual({
+      groupe: 'marche',
+      cle: 'achats.requiert',
+      valeurs: { nom: achat('cabaneEtage').nom },
+    });
+    expect(texteDe(r.message)).toBe(
+      TEXTES_MARCHE.achats.requiert.replace('{nom}', achat('cabaneEtage').nom),
+    );
+    expect(r.ferme.pieces).toBe(f.pieces);
+    expect(r.ferme.achats).toEqual([]);
+  });
+
+  it('on gravit les 4 niveaux dans l’ordre : places 8/12/16/20, grille 8/10/12/14', () => {
+    let f: Ferme = { ...calme(), ...RICHE };
+    expect(niveauCabane(f)).toBe(1);
+    expect(capaciteCabane(f)).toBe(REPRODUCTION.capaciteCabane);
+    expect(tailleGrille(f)).toBe(FERME_GRILLE.tailleDepart);
+    expect(prochaineCabane(f)).toBe('cabane');
+    let places: number = REPRODUCTION.capaciteCabane;
+    for (const [i, id] of CABANE_NIVEAUX.entries()) {
+      const r = agir(f, { type: 'acheter', achat: id }, T0);
+      expect(r.ok).toBe(true);
+      f = r.ferme;
+      places += PLACES(id);
+      expect(niveauCabane(f)).toBe(i + 2);
+      expect(capaciteCabane(f)).toBe(places);
+      expect(tailleGrille(f)).toBe(cote(i + 2));
+      expect(prochaineCabane(f)).toBe(CABANE_NIVEAUX[i + 1] ?? null);
+    }
+    // Les chiffres de la section 9.1, lus du contenu.
+    expect([1, 2, 3, 4].map(cote)).toEqual([8, 10, 12, 14]);
+    expect(places).toBe(20);
+    expect(niveauCabane(f)).toBe(4);
+    expect(etatAchat(f, 'cabaneManoir')).toEqual({ etat: 'achete' });
+  });
+
+  it('capaciteCabane : 8 / 12 / 16 / 20 selon les achats', () => {
+    const f = calme();
+    const avecAchats = (achats: AchatId[]) => capaciteCabane({ ...f, achats });
+    expect(avecAchats([])).toBe(8);
+    expect(avecAchats(['cabane'])).toBe(12);
+    expect(avecAchats(['cabane', 'cabaneEtage'])).toBe(16);
+    expect(avecAchats(['cabane', 'cabaneEtage', 'cabaneManoir'])).toBe(20);
+    // L'ordre de la liste ne compte pas.
+    expect(avecAchats(['cabaneManoir', 'mangeoire', 'cabane', 'cabaneEtage'])).toBe(20);
+  });
+
+  it('vieille sauvegarde avec seulement « cabane » : niveau 2, grille 10×10, 12 places', () => {
+    const f = { ...calme(), achats: ['mangeoire' as const, 'cabane' as const] };
+    const relue = migrerFerme(JSON.parse(JSON.stringify(f)))!;
+    expect(relue).not.toBeNull();
+    expect(niveauCabane(relue)).toBe(2);
+    expect(tailleGrille(relue)).toBe(10);
+    expect(capaciteCabane(relue)).toBe(12);
+    expect(prochaineCabane(relue)).toBe('cabaneEtage');
+  });
+
+  it('sauvegarde trouée (manoir sans étage) : ne compte que la chaîne réelle', () => {
+    const f = calme();
+    const manoirSeul = { ...f, achats: ['cabaneManoir' as const] };
+    expect(niveauCabane(manoirSeul)).toBe(1);
+    expect(tailleGrille(manoirSeul)).toBe(8);
+    expect(capaciteCabane(manoirSeul)).toBe(8);
+    expect(prochaineCabane(manoirSeul)).toBe('cabane');
+    const sansEtage = { ...f, achats: ['cabane' as const, 'cabaneManoir' as const] };
+    expect(niveauCabane(sansEtage)).toBe(2);
+    expect(tailleGrille(sansEtage)).toBe(10);
+    expect(capaciteCabane(sansEtage)).toBe(12);
+    expect(prochaineCabane(sansEtage)).toBe('cabaneEtage');
+    // Relue depuis le stockage, la même ferme garde les mêmes règles.
+    const relue = migrerFerme(JSON.parse(JSON.stringify(sansEtage)))!;
+    expect(niveauCabane(relue)).toBe(2);
+    expect(capaciteCabane(relue)).toBe(12);
+  });
+
+  it('propriétés : niveau 1 à 4, grille = règle de l’anneau, places cohérentes', () => {
+    const ids = ACHATS.map((a) => a.id);
+    fc.assert(
+      fc.property(fc.subarray(ids), fc.boolean(), (achats, melange) => {
+        const f = { ...calme(), achats: melange ? [...achats].reverse() : achats };
+        const niv = niveauCabane(f);
+        expect(niv).toBeGreaterThanOrEqual(1);
+        expect(niv).toBeLessThanOrEqual(CABANE_NIVEAUX.length + 1);
+        expect(tailleGrille(f)).toBe(cote(niv));
+        // Les niveaux comptés sont exactement le début de la chaîne.
+        const chaine = CABANE_NIVEAUX.slice(0, niv - 1);
+        for (const id of chaine) expect(achats).toContain(id);
+        const prochaine = prochaineCabane(f);
+        expect(prochaine).toBe(CABANE_NIVEAUX[niv - 1] ?? null);
+        if (prochaine) expect(achats).not.toContain(prochaine);
+        // Places : 8 + celles de la chaîne réelle, jamais plus de 20.
+        const attendu = REPRODUCTION.capaciteCabane + chaine.reduce((s, id) => s + PLACES(id), 0);
+        expect(capaciteCabane(f)).toBe(attendu);
+        // On ne peut acheter que la prochaine étape de la cabane.
+        for (const id of CABANE_NIVEAUX) {
+          if (achats.includes(id)) continue;
+          const e = etatAchat({ ...f, ...RICHE }, id);
+          if (id === prochaine) expect(e.etat).toBe('disponible');
+          else expect(e.etat).toBe('requiert');
+        }
+      }),
+    );
+  });
+
+  it('protocole : chaque achat du contenu est une action « acheter » valide', () => {
+    for (const a of ACHATS) {
+      expect(ActionSchema.safeParse({ type: 'acheter', achat: a.id }).success).toBe(true);
+    }
+    const f = { ...calme(), achats: [...CABANE_NIVEAUX] };
+    expect(FermeSchema.safeParse(f).success).toBe(true);
   });
 });
 
@@ -344,8 +509,22 @@ describe('XP et niveaux', () => {
     expect(niveauDe(0)).toEqual({ niveau: 1, xpDansNiveau: 0, xpPourSuivant: 75 });
     expect(niveauDe(74)).toEqual({ niveau: 1, xpDansNiveau: 74, xpPourSuivant: 75 });
     expect(niveauDe(75)).toEqual({ niveau: 2, xpDansNiveau: 0, xpPourSuivant: 110 });
-    expect(niveauDe(420)).toEqual({ niveau: 5, xpDansNiveau: 0, xpPourSuivant: null });
-    expect(niveauDe(9999)).toEqual({ niveau: 5, xpDansNiveau: 9579, xpPourSuivant: null });
+    expect(niveauDe(420)).toEqual({ niveau: 5, xpDansNiveau: 0, xpPourSuivant: 180 });
+    expect(niveauDe(600)).toEqual({ niveau: 6, xpDansNiveau: 0, xpPourSuivant: 250 });
+    // Le dernier niveau du contenu (7 aujourd'hui) : plus de « suivant », l'XP continue.
+    const dernier = NIVEAUX[NIVEAUX.length - 1]!;
+    expect(dernier.niveau).toBe(NIVEAUX.length);
+    expect(niveauDe(dernier.xp)).toEqual({
+      niveau: dernier.niveau,
+      xpDansNiveau: 0,
+      xpPourSuivant: null,
+    });
+    expect(niveauDe(dernier.xp - 1).niveau).toBe(dernier.niveau - 1);
+    expect(niveauDe(9999)).toEqual({
+      niveau: dernier.niveau,
+      xpDansNiveau: 9999 - dernier.xp,
+      xpPourSuivant: null,
+    });
   });
 
   it('niveauDe est croissant et toujours dans les niveaux connus (propriété)', () => {
@@ -391,9 +570,21 @@ describe('XP et niveaux', () => {
     const g = { ...f, xp: 0 };
     const h = { ...g, xp: 9999 };
     const tous = evenementsEntre(g, h).filter((e) => e.type === 'niveauGagne');
-    expect(tous.map((e) => e.type === 'niveauGagne' && e.niveau)).toEqual([2, 3, 4, 5]);
-    const cinq = tous[3]!;
+    // Un événement par niveau franchi, jusqu'au dernier du contenu, chacun avec son déblocage.
+    expect(tous.map((e) => e.type === 'niveauGagne' && e.niveau)).toEqual(
+      NIVEAUX.slice(1).map((x) => x.niveau),
+    );
+    expect(tous.map((e) => e.type === 'niveauGagne' && e.debloque)).toEqual(
+      NIVEAUX.slice(1).map((x) => x.debloque),
+    );
+    // Le niveau 5 débloque l'enclos, pas encore construit : « arrive bientôt ».
+    const cinq = tous.find((e) => e.type === 'niveauGagne' && e.niveau === 5)!;
     expect(texteDe(cinq.message)).toContain('arrive bientôt');
+    // Les niveaux 6 et 7 débloquent la cabane à étage et le manoir : vrais achats.
+    const six = tous.find((e) => e.type === 'niveauGagne' && e.niveau === 6)!;
+    expect(texteDe(six.message)).toBe(`Niveau 6 ! Tu débloques : ${achat('cabaneEtage').nom}`);
+    const sept = tous.find((e) => e.type === 'niveauGagne' && e.niveau === 7)!;
+    expect(texteDe(sept.message)).toBe(`Niveau 7 ! Tu débloques : ${achat('cabaneManoir').nom}`);
   });
 });
 
