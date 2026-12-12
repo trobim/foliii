@@ -21,7 +21,7 @@ const HAUT_PANIER = 0.36;
 /** Largeur (px) de la barre du nid : comme celle de la cabane. */
 const LARGEUR_BARRE_NID = 64;
 /** Zone d'appui : un peu plus large que le panier, et haute pour couvrir la barre. */
-const ZONE_NID = { rayon: NID.rayon + 0.2, hauteur: HAUT_COCHON + 0.5 } as const;
+export const ZONE_NID = { rayon: NID.rayon + 0.2, hauteur: HAUT_COCHON + 0.5 } as const;
 
 let geoPanier: BufferGeometry | null = null;
 
