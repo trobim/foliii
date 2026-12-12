@@ -479,9 +479,10 @@ describe('peutPoser et verifierPose', () => {
   });
 
   it('la porte de la cabane reste toujours atteignable : le chemin n’est jamais posable', () => {
-    // La porte (1, 3) donne sur le pavé (1, 4) ; foin et gamelle de chaque côté ne la ferment pas.
-    let g = bouge(f, 'foin', { i: 0, j: 3 });
-    g = bouge(g, 'gamelle', { i: 2, j: 3 });
+    // Les portes (1, 3) (cabane 1) et (0, 3) (cabanes 2 à 4) restent libres ; foin et gamelle
+    // juste à côté ne les ferment pas.
+    let g = bouge(f, 'foin', { i: 2, j: 3 });
+    g = bouge(g, 'gamelle', { i: 0, j: 6 });
     expect(verifieTout(g)).toBe(true);
     for (const a of ACCES_FIXES.filter((x) => x.id !== 'nid')) {
       expect(verifierPose(g, 'biberon', { i: a.case[0], j: a.case[1] }, 0)).toEqual({
@@ -696,8 +697,8 @@ describe('acheter : l’objet acheté prend la place (et la rotation) de ce qu�
   });
 
   it('place du foin trop étroite : celle de la gamelle', () => {
-    // Foin en (0, 3) : (0, 3)+(1, 3) touche le chemin, (−1, 3) sort. La gamelle est en (5, 2).
-    const f = bouge(riche(calme()), 'foin', { i: 0, j: 3 });
+    // Foin en (0, 6) : (0, 6)+(1, 6) touche le chemin, (−1, 6) sort. La gamelle est en (5, 2).
+    const f = bouge(riche(calme()), 'foin', { i: 0, j: 6 });
     const r = acheter(f, 'mangeoire');
     expect(r.ferme.disposition.mangeoire).toEqual({ i: 5, j: 2, rotation: 0 });
     expect(verifieTout(r.ferme)).toBe(true);
