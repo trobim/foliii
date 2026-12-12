@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { VILLAGEOIS, type VillageoisId } from '@foliii/content';
+import { creerFerme } from '@foliii/game-core';
+import {
+  NB_PLACES,
+  marcheEnScene,
+  synchroniserAffiches,
+  type Affiche,
+  type VillageoisEnScene,
+} from './marcheScene';
+import { PLACES_VILLAGEOIS } from './marchePlan';
+import { poseJoie } from './CochonPromeneur';
+
+const v = (id: VillageoisId): VillageoisEnScene => ({
+  id,
+  visuel: VILLAGEOIS.find((x) => x.id === id)!.visuel,
+  icone: 'biberon',
+});
+
+describe('marcheEnScene', () => {
+  it('ferme neuve : personne à la barrière, mangeoire pas encore payable, abreuvoir au cadenas', () => {
+    const m = marcheEnScene(creerFerme(0));
+    expect(m.villageois).toEqual([]);
+    expect(m.emplacements.mangeoire).toBe('pasAssez');
+    expect(m.emplacements.abreuvoir).toBe('niveau');
+    expect(m.cabaneAgrandie).toBe(false);
+  });
+
+  it('montre les villageois (avec la race demandée) et les achats faits', () => {
+    const ferme = {
+      ...creerFerme(0),
+      achats: ['mangeoire' as const, 'cabane' as const],
+      villageois: [
+        {
+          id: 'tao' as const,
+          arriveLe: 0,
+          commande: { type: 'type' as const, race: 'abyssin' as const },
+        },
+        { id: 'ines' as const, arriveLe: 0, commande: { type: 'bebe' as const } },
+      ],
+    };
+    const m = marcheEnScene(ferme);
+    expect(m.villageois.map((x) => [x.id, x.icone, x.race])).toEqual([
+      ['tao', 'race', 'abyssin'],
+      ['ines', 'biberon', undefined],
+    ]);
+    expect(m.emplacements.mangeoire).toBe('achete');
+    expect(m.cabaneAgrandie).toBe(true);
+  });
+});
+
+describe('synchroniserAffiches', () => {
+  let n = 0;
+  const numero = () => ++n;
+
+  it('au premier affichage, les villageois sont déjà là ; ensuite, ils arrivent', () => {
+    const a = synchroniserAffiches([], [v('tao')], [], true, numero);
+    expect(a.map((x) => [x.villageois.id, x.etat, x.place])).toEqual([['tao', 'present', 0]]);
+    const b = synchroniserAffiches(a, [v('tao'), v('ines')], [], false, numero);
+    expect(b.map((x) => [x.villageois.id, x.etat, x.place])).toEqual([
+      ['tao', 'present', 0],
+      ['ines', 'arrive', 1],
+    ]);
+  });
+
+  it('ne change rien (même tableau) si rien ne change', () => {
+    const a = synchroniserAffiches([], [v('tao')], [], true, numero);
+    expect(synchroniserAffiches(a, [v('tao')], [], false, numero)).toBe(a);
+  });
+
+  it('un villageois servi part avec le cochon d’Inde confié ; sa place reste prise', () => {
+    const a = synchroniserAffiches([], [v('tao'), v('ines'), v('marius')], [], true, numero);
+    const depart = { cochonId: 'bebe-3', type: 'abyssin' as const, villageoisId: 'tao' as const };
+    const b = synchroniserAffiches(
+      a,
+      [v('ines'), v('marius'), v('mamie-rose')],
+      [depart],
+      false,
+      numero,
+    );
+    const tao = b.find((x) => x.villageois.id === 'tao')!;
+    expect(tao.etat).toBe('part');
+    expect(tao.cochon).toEqual(depart);
+    // La nouvelle venue prend la place de secours (les 3 autres sont prises).
+    const mamie = b.find((x) => x.villageois.id === 'mamie-rose')!;
+    expect(mamie.place).toBe(3);
+    expect(new Set(b.map((x) => x.place)).size).toBe(4);
+    expect(NB_PLACES).toBe(PLACES_VILLAGEOIS.length);
+  });
+
+  it('un villageois pas servi repart seul (« À demain ! »), sa place se libère', () => {
+    const a = synchroniserAffiches([], [v('tao')], [], true, numero);
+    const b = synchroniserAffiches(a, [], [], false, numero);
+    expect(b[0]).toMatchObject({ etat: 'part', cochon: null });
+    const c = synchroniserAffiches(b, [v('ines')], [], false, numero);
+    expect(c.find((x: Affiche) => x.villageois.id === 'ines')!.place).toBe(0);
+  });
+
+  it('le départ du cochon d’Inde peut arriver un rendu plus tard', () => {
+    const a = synchroniserAffiches([], [v('tao')], [], true, numero);
+    const b = synchroniserAffiches(a, [], [], false, numero);
+    const depart = { cochonId: 'bebe-1', type: 'americain' as const, villageoisId: 'tao' as const };
+    const c = synchroniserAffiches(b, [], [depart], false, numero);
+    expect(c[0]!.cochon).toEqual(depart);
+  });
+});
+
+describe('saut de joie (popcorning)', () => {
+  it('trois petits bonds et un tour complet, posé avant et après, jamais NaN', () => {
+    expect(poseJoie(-1)).toEqual({ hauteur: 0, tour: 0 });
+    expect(poseJoie(1)).toEqual({ hauteur: 0, tour: 0 });
+    expect(poseJoie(Number.NaN)).toEqual({ hauteur: 0, tour: 0 });
+    let max = 0;
+    for (let u = 0; u < 1; u += 0.01) {
+      const p = poseJoie(u);
+      expect(Number.isFinite(p.hauteur) && Number.isFinite(p.tour)).toBe(true);
+      max = Math.max(max, p.hauteur);
+    }
+    expect(max).toBeGreaterThan(0.2);
+    expect(poseJoie(0.99).tour).toBeCloseTo(Math.PI * 2);
+  });
+});

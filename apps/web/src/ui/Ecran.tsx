@@ -18,10 +18,12 @@ import {
   type ActionNid,
   type Evenement,
   type Ferme,
+  envieDe,
 } from '@foliii/game-core';
 import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { nidEnScene } from '../scene/nidScene';
+import { marcheEnScene } from '../scene/marcheScene';
 import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
 import { Carnet } from './Carnet';
@@ -333,6 +335,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     humeur: humeur(c, ferme),
     animation: animations[c.id],
     sante: satisfaction(c, ferme),
+    envie: envieDe(ferme, c.id, maintenant)?.nourriture ?? null,
   }));
   const nid = nidEnScene(ferme, maintenant);
   const actionsDuNid = actionsNid(ferme);
@@ -434,6 +437,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           mouvementReduit={mouvementReduit}
           nid={nid}
           onToucherNid={toucherNid}
+          marche={marcheEnScene(ferme)}
         />
       </Canvas>
 

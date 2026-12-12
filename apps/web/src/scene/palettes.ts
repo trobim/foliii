@@ -109,6 +109,46 @@ export interface Palette {
     doreClair: string;
     lueur: string;
   };
+  /**
+   * Marché du village (J3) : portillon, parvis, visages et accessoires des villageois (peau,
+   * cheveux et vêtements viennent de VILLAGEOIS[].visuel), bulles dessinées, emplacements
+   * d'achat (contour pointillé en feutrine, panneau, cadenas), mangeoire et abreuvoir.
+   */
+  marche: {
+    arche: string;
+    fleurs: readonly string[];
+    parvis: string;
+    parvisBord: string;
+    yeux: string;
+    reflet: string;
+    joues: string;
+    paille: string;
+    arrosoir: string;
+    carnet: string;
+    crayon: string;
+    loupe: string;
+    verre: string;
+    sacoche: string;
+    baguette: string;
+    foulard: string;
+    bulle: string;
+    bulleBord: string;
+    bulleOmbre: string;
+    /** Trait brun chaud des petits dessins des bulles (jamais noir pur). */
+    trait: string;
+    coeur: string;
+    etoile: string;
+    etoileBord: string;
+    lait: string;
+    pointille: string;
+    panneau: string;
+    piece: string;
+    pieceBord: string;
+    cadenas: string;
+    cadenasAnse: string;
+    auge: string;
+    augeBord: string;
+  };
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
   /**
@@ -220,6 +260,40 @@ const PRAIRIE: Palette = {
     dore: '#f2b93b',
     doreClair: '#fff1b8',
     lueur: '#ffe9a6',
+  },
+  marche: {
+    arche: '#e9c48f',
+    fleurs: ['#ff7eb6', '#ffd23f', '#b38bff'],
+    parvis: '#efd5ad',
+    parvisBord: '#b07a58',
+    yeux: '#2b2140',
+    reflet: '#ffffff',
+    joues: '#ffa8bf',
+    paille: '#f3d98a',
+    arrosoir: '#7fb6f5',
+    carnet: '#ff9fc4',
+    crayon: '#e27a24',
+    loupe: '#4a5a7a',
+    verre: '#cdeeff',
+    sacoche: '#a8744a',
+    baguette: '#e2a85c',
+    foulard: '#d35b45',
+    bulle: '#fdf0d5',
+    bulleBord: '#ffffff',
+    bulleOmbre: 'rgba(74,59,44,0.28)',
+    trait: '#4a3b2c',
+    coeur: '#ff5f8f',
+    etoile: '#ffd23f',
+    etoileBord: '#f2a93b',
+    lait: '#faf5ee',
+    pointille: '#faf5ee',
+    panneau: '#d19c60',
+    piece: '#ffd23f',
+    pieceBord: '#e8a92e',
+    cadenas: '#b9c3cf',
+    cadenasAnse: '#8f9aa8',
+    auge: '#d19c60',
+    augeBord: '#b07a48',
   },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
   ambiance: {

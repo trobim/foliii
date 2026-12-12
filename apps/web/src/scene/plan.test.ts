@@ -51,7 +51,8 @@ describe('8 cochons d’Inde (capacité de la cabane)', () => {
     expect(echelleFoule(4)).toBe(1);
     expect(echelleFoule(6)).toBeCloseTo(0.9);
     expect(echelleFoule(8)).toBeCloseTo(0.8);
-    expect(echelleFoule(30)).toBe(0.8);
+    expect(echelleFoule(10)).toBeCloseTo(0.7);
+    expect(echelleFoule(30)).toBe(0.7);
   });
 
   it('tiennent à 8 adultes dans l’enclos, chacun à sa distance des autres', () => {
@@ -61,6 +62,15 @@ describe('8 cochons d’Inde (capacité de la cabane)', () => {
     const profondeur = ENCLOS.zMax - ENCLOS.zMin - 2 * MARGE_ENCLOS;
     expect((Math.floor(largeur / e) + 1) * (Math.floor(profondeur / e) + 1)).toBeGreaterThanOrEqual(
       9,
+    );
+  });
+
+  it('tiennent à 12 adultes dans l’enclos (cabane agrandie, J3)', () => {
+    const e = ecartEntre(echelleFoule(12), echelleFoule(12));
+    const largeur = ENCLOS.xMax - ENCLOS.xMin - 2 * MARGE_ENCLOS;
+    const profondeur = ENCLOS.zMax - ENCLOS.zMin - 2 * MARGE_ENCLOS;
+    expect((Math.floor(largeur / e) + 1) * (Math.floor(profondeur / e) + 1)).toBeGreaterThanOrEqual(
+      12,
     );
   });
 
