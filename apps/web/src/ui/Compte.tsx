@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { CODES_SECRETS_FACILES, COMPTE, TEXTES } from '@foliii/content';
+import { CODES_SECRETS_FACILES, COMPTE, TEXTES, TEXTES_AMIS } from '@foliii/content';
 import type { Ferme } from '@foliii/game-core';
 import {
   InvitationSchema,
@@ -16,7 +16,15 @@ const T = TEXTES.compte;
 /** Erreur montrée sous le formulaire : un code de l'API, ou les deux codes secrets différents. */
 export type ErreurCompte = CodeErreur | 'codesDifferents';
 
-export const texteErreur = (e: ErreurCompte): string => T.erreurs[e];
+/** Codes des copains (J5) : leurs textes sont dans TEXTES_AMIS. */
+const ERREURS_AMIS: Readonly<Record<string, string>> = TEXTES_AMIS.erreurs;
+
+/**
+ * Texte d'un code d'erreur : ceux du compte (J4) d'abord (« reseau » garde son texte J4 ici),
+ * puis ceux des copains (J5).
+ */
+export const texteErreur = (e: ErreurCompte): string =>
+  e in T.erreurs ? T.erreurs[e as keyof typeof T.erreurs] : (ERREURS_AMIS[e] ?? T.erreurs.interne);
 
 type Onglet = 'creer' | 'entrer';
 
