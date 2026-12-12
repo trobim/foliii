@@ -1,5 +1,5 @@
 import { TEXTES_AMIS, type EmojiAmiId } from '@foliii/content';
-import type { Ferme } from '@foliii/game-core';
+import { avancerFerme, type Ferme } from '@foliii/game-core';
 import type { CodeErreur } from '@foliii/protocol';
 import type { Api } from './api';
 import { RangeeEmojis } from './Copains';
@@ -21,16 +21,22 @@ export interface EtatVisite {
  * Va chercher la ferme d'un copain (`GET /api/amis/:id/ferme`). Lecture seule : rien n'est écrit
  * sur l'appareil, rien ne part vers le serveur. La ferme est relue comme une sauvegarde
  * (`validerFerme`) avant d'entrer dans la scène.
+ *
+ * La copie du serveur date du dernier envoi du copain : depuis, le temps a pu faire naître des
+ * bébés (nid), grandir des bébés, arriver des cartes du Pérou. On l'avance donc jusqu'à `t`
+ * (l'heure de l'arrivée) avec les mêmes règles que chez lui (`avancerFerme`, hasard tiré de la
+ * graine du nid) : on voit les mêmes cochons d'Inde que lui. Rien n'est renvoyé au serveur.
  */
 export async function chargerVisite(
   api: Pick<Api, 'fermeAmi'>,
   id: string,
+  t: number,
 ): Promise<{ ok: true; pseudo: string; ferme: Ferme } | { ok: false; erreur: CodeErreur }> {
   const r = await api.fermeAmi(id);
   if (!r.ok) return { ok: false, erreur: r.erreur };
   const ferme = validerFerme(r.donnees.ferme);
   if (!ferme) return { ok: false, erreur: 'interne' };
-  return { ok: true, pseudo: r.donnees.pseudo, ferme };
+  return { ok: true, pseudo: r.donnees.pseudo, ferme: avancerFerme(ferme, t) };
 }
 
 interface Props {

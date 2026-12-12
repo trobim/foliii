@@ -24,6 +24,21 @@ import {
 import type { AnnonceSynchro } from './synchro';
 import { useSynchro } from './useSynchro';
 
+/**
+ * Ce que l'horloge change et que les copains voient (nouveaux cochons d'Inde, bébé devenu
+ * adulte, carte du Pérou) : la ferme part vers le compte comme après une action, sinon la copie
+ * du serveur (visite, cadeaux) resterait en retard jusqu'au prochain geste du joueur.
+ */
+const EVENEMENTS_A_ENVOYER: ReadonlySet<Evenement['type']> = new Set([
+  'naissance',
+  'devenuAdulte',
+  'cartePostale',
+]);
+
+/** Un tic de l'horloge dont le compte doit être prévenu (voir EVENEMENTS_A_ENVOYER). */
+export const aEnvoyerAuCompte = (evenements: readonly Evenement[]) =>
+  evenements.some((e) => EVENEMENTS_A_ENVOYER.has(e.type));
+
 /** L'horloge avance la ferme toutes les 5 secondes (contrat d'écran J1) : nid, bébés qui grandissent. */
 export const TIC_MS = 5000;
 
@@ -67,6 +82,8 @@ export function useFerme(
   const refFerme = useRef(ferme);
   const refAnnonce = useRef(onEvenements);
   const refBilan = useRef(onBilan);
+  // Rempli plus bas (la synchro a besoin de `changer`) : l'horloge s'en sert après une naissance.
+  const refActionFaite = useRef<() => void>(() => {});
   useEffect(() => {
     refAnnonce.current = onEvenements;
     refBilan.current = onBilan;
@@ -99,7 +116,9 @@ export function useFerme(
       const t = Date.now();
       const base = laPlusRecente(refFerme.current, lireFerme(stockage));
       const suivante = avancerFerme(base, t);
-      changer(suivante, t, evenementsEntre(base, suivante));
+      const evenements = evenementsEntre(base, suivante);
+      changer(suivante, t, evenements);
+      if (aEnvoyerAuCompte(evenements)) refActionFaite.current();
     }, TIC_MS);
     return () => window.clearInterval(id);
   }, [stockage, changer]);
@@ -126,13 +145,16 @@ export function useFerme(
   );
   const compte = useSynchro(stockage, fermeLocale, remplacer, onSynchro);
   const { actionFaite } = compte;
+  useEffect(() => {
+    refActionFaite.current = actionFaite;
+  });
 
   const faire = useCallback(
     (action: Action): Resultat => {
       const t = Date.now();
       const resultat = agir(refFerme.current, action, t);
       changer(resultat.ferme, t, resultat.evenements);
-      // Seules les actions du joueur partent vers le compte (jamais les tics de l'horloge).
+      // Les actions du joueur partent vers le compte (et, à l'horloge, EVENEMENTS_A_ENVOYER).
       if (resultat.ok) actionFaite();
       return resultat;
     },
