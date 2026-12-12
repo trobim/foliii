@@ -5,9 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const TAUX = 44100;
-const sortie = new URL('../../apps/web/public/sons/', import.meta.url).pathname;
+const sortie = fileURLToPath(new URL('../../apps/web/public/sons/', import.meta.url));
 
 // Hasard reproductible : les mêmes sons à chaque génération.
 let graine = 20261212;
@@ -106,7 +107,7 @@ function courrier() {
 }
 
 function wav(echantillons) {
-  const max = Math.max(...echantillons.map(Math.abs)) || 1;
+  const max = echantillons.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
   const gain = 0.85 / max;
   const donnees = Buffer.alloc(echantillons.length * 2);
   echantillons.forEach((v, i) => {
@@ -132,21 +133,24 @@ function wav(echantillons) {
 
 mkdirSync(sortie, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'sons-'));
-for (const [nom, fabriquer] of Object.entries({ crunch, glouglou, cri, courrier })) {
-  const fichierWav = join(tmp, `${nom}.wav`);
-  writeFileSync(fichierWav, wav(Array.from(fabriquer())));
-  execFileSync('ffmpeg', [
-    '-y',
-    '-loglevel',
-    'error',
-    '-i',
-    fichierWav,
-    '-ac',
-    '1',
-    '-b:a',
-    '64k',
-    join(sortie, `${nom}.mp3`),
-  ]);
-  console.log(`${nom}.mp3`);
+try {
+  for (const [nom, fabriquer] of Object.entries({ crunch, glouglou, cri, courrier })) {
+    const fichierWav = join(tmp, `${nom}.wav`);
+    writeFileSync(fichierWav, wav(Array.from(fabriquer())));
+    execFileSync('ffmpeg', [
+      '-y',
+      '-loglevel',
+      'error',
+      '-i',
+      fichierWav,
+      '-ac',
+      '1',
+      '-b:a',
+      '64k',
+      join(sortie, `${nom}.mp3`),
+    ]);
+    console.log(`${nom}.mp3`);
+  }
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
 }
-rmSync(tmp, { recursive: true, force: true });

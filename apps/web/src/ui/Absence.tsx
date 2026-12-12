@@ -31,7 +31,7 @@ export function CarteAbsence({ bilan, onFermer }: Props) {
           <li key={i}>{texteDe(l)}</li>
         ))}
       </ul>
-      <button type="button" className="absence-toucher" aria-label={TI.fermerAbsence}>
+      <button type="button" className="absence-toucher" title={TI.fermerAbsence}>
         {TEXTES.absence.toucher}
       </button>
     </section>

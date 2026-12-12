@@ -43,14 +43,14 @@ function ouvrir(stockage: Stockage, maintenant: number) {
  * La ferme du joueur : chargée au démarrage, avancée par l'horloge, sauvegardée à chaque changement.
  * `onEvenements` reçoit ce que Piquou doit annoncer (naissances, pages du carnet…), au chargement,
  * à chaque tic et après chaque action. Au chargement, s'il y a un bilan d'absence, c'est
- * `onBilan` qui le reçoit à la place (avec les mêmes événements, pour les sons). `maintenant` est l'heure du dernier tic ou de la dernière
+ * `onBilan` qui le reçoit à la place (sans son : le navigateur n'en joue pas avant un geste). `maintenant` est l'heure du dernier tic ou de la dernière
  * action : l'écran s'en sert pour la taille des bébés et la barre du nid.
  * Deux onglets ouverts : chacun adopte la ferme de l'autre dès qu'elle est plus récente.
  */
 export function useFerme(
   stockage: Stockage,
   onEvenements?: (e: Evenement[]) => void,
-  onBilan?: (bilan: BilanAbsence, evenements: Evenement[]) => void,
+  onBilan?: (bilan: BilanAbsence) => void,
 ) {
   const [depart] = useState(() => {
     const t = Date.now();
@@ -78,7 +78,7 @@ export function useFerme(
   useEffect(() => {
     if (annonceDepart.current) return;
     annonceDepart.current = true;
-    if (depart.bilan) refBilan.current?.(depart.bilan, depart.evenements);
+    if (depart.bilan) refBilan.current?.(depart.bilan);
     else if (depart.evenements.length > 0) refAnnonce.current?.(depart.evenements);
   }, [depart]);
 

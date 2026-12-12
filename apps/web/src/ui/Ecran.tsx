@@ -117,15 +117,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       return suite;
     });
   }, []);
+  /** J2+ : la carte « Pendant ton absence », montrée à l'ouverture jusqu'au premier toucher. */
+  const [bilan, setBilan] = useState<BilanAbsence | null>(null);
   const annoncer = useCallback(
     (evenements: Evenement[]) => {
+      // Une nouvelle arrive pendant le bilan d'absence : il laisse la place à l'annonce.
+      setBilan(null);
       dire(...evenements.map((e) => texteDe(e.message)));
       jouer(sonDesEvenements(evenements));
     },
     [dire],
   );
-  /** J2+ : la carte « Pendant ton absence », montrée à l'ouverture jusqu'au premier toucher. */
-  const [bilan, setBilan] = useState<BilanAbsence | null>(null);
   const { ferme, faire, maintenant } = useFerme(stockage, annoncer, setBilan);
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
   const [selectionId, setSelectionId] = useState<string | null>(null);
