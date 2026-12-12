@@ -696,7 +696,7 @@ test.describe('Le nid douillet à préparer', () => {
     await ouvrir(page);
     await expect.poll(async () => (await nomsDesCochons(page)).length).toBeGreaterThan(2);
     // Nés avant l'ouverture : c'est la carte « Pendant ton absence » qui l'annonce.
-    await expect(bilan(page)).toContainText(/Né au nid|bébés au nid/);
+    await expect(bilan(page)).toContainText(/Nouveau bébé|bébés :/);
     const nouveaux = (await nomsDesCochons(page)).slice(2);
     await choisir(page, nouveaux[0]!);
     const m = menu(page, nouveaux[0]!);
@@ -764,7 +764,7 @@ test.describe('Textes du nid', () => {
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
     await sain();
-    await carnet(page).getByRole('tab', { name: 'Secrets du carnet' }).click();
+    await carnet(page).getByRole('tab', { name: 'Secrets' }).click();
     await sain();
   });
 });
@@ -1029,17 +1029,17 @@ test.describe('Vacances au Pérou', () => {
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
     await carnet(page).getByRole('tab', { name: 'Cartes' }).click();
-    await expect(carnet(page)).toContainText('Brioche est au Pérou. Carte dans 60 min');
-    await expect(carnet(page)).toContainText('0 sur 8 cartes');
+    await expect(carnet(page)).toContainText('Brioche : carte dans 60 min');
+    await expect(carnet(page)).toContainText('0/8 cartes');
     await bouton(page, 'Fermer le carnet').click();
 
     await passerLeTemps(page, 61);
-    await attendreAnnonce(page, /Courrier du Pérou ! Brioche/);
+    await attendreAnnonce(page, /Carte postale de Brioche/);
     expect((await lireSauvegarde(page)).champignons).toBe(avant + 1);
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
     await carnet(page).getByRole('tab', { name: 'Cartes' }).click();
-    await expect(carnet(page)).toContainText('1 sur 8 cartes');
+    await expect(carnet(page)).toContainText('1/8 cartes');
     await expect(carnet(page).getByLabel('Machu Picchu, de Brioche')).toBeVisible();
   });
 });
@@ -1064,12 +1064,12 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     });
     await ouvrir(page);
     await expect(bilan(page)).toBeVisible();
-    await expect(bilan(page)).toContainText('3 h sans toi à la ferme');
-    await expect(bilan(page)).toContainText(/Né au nid|bébés au nid/);
+    await expect(bilan(page)).toContainText('3 h sans toi');
+    await expect(bilan(page)).toContainText(/Nouveau bébé|bébés :/);
     // Tout en haut, sous les coins, comme les autres messages.
     const boite = (await bilan(page).boundingBox())!;
     expect(boite.y).toBeLessThan(page.viewportSize()!.height / 2);
-    await bouton(page, 'Touche pour continuer').click();
+    await bouton(page, 'OK').click();
     await expect(bilan(page)).toHaveCount(0);
     // Un rechargement juste après : rien de nouveau, pas de carte.
     await page.reload();
@@ -1312,11 +1312,8 @@ test.describe('Le carnet', () => {
 
     // Secrets du carnet : aucun découvert au départ, et plus de mot « Recettes » à l'écran.
     await expect(c.getByRole('tab', { name: 'Recettes' })).toHaveCount(0);
-    await c.getByRole('tab', { name: 'Secrets du carnet' }).click();
-    await expect(c.getByRole('tab', { name: 'Secrets du carnet' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    await c.getByRole('tab', { name: 'Secrets' }).click();
+    await expect(c.getByRole('tab', { name: 'Secrets' })).toHaveAttribute('aria-selected', 'true');
     await expect(c).not.toContainText(/recette/i);
     await expect(c.locator('.recette.cachee').first()).toBeVisible();
     await expect(c.locator('.recette:not(.cachee)')).toHaveCount(0);
