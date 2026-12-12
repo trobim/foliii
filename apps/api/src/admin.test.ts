@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CodeTemporaireSchema,
+  CreerCompteReponseSchema,
+  InvitationCreeeSchema,
+  ListeAvisSchema,
+  ListeInvitationsSchema,
+} from '@foliii/protocol';
+import { empreinte } from './codes.ts';
+import { appeler, mondeDeTest } from './faux.ts';
+
+/** Un admin (code fondateur) et un joueur simple. */
+async function monde() {
+  const m = mondeDeTest();
+  await m.depot.ajouterInvitation('FOND-ATEU-R234', { admin: true });
+  await m.depot.ajouterInvitation('JOUE-URSI-MPLE');
+  const creer = async (pseudo: string, invitation: string) =>
+    CreerCompteReponseSchema.parse(
+      (
+        await appeler(m.app, 'POST', '/api/compte/creer', {
+          corps: { pseudo, codeSecret: 'secret1', invitation },
+        })
+      ).corps,
+    );
+  const papa = await creer('Papa', 'FOND-ATEU-R234');
+  const zoe = await creer('Zoe', 'JOUE-URSI-MPLE');
+  return { ...m, papa, zoe, jetonAdmin: papa.session.accessToken };
+}
+
+describe('POST /api/avis', () => {
+  it('5 avis par jour, le 6e est refusé (429 tropDAvis), puis ça repasse', async () => {
+    const m = await monde();
+    const envoyer = () =>
+      appeler(m.app, 'POST', '/api/avis', {
+        jeton: m.zoe.session.accessToken,
+        corps: { humeur: 'adore', texte: 'Trop bien', ecran: 'ferme', version: 'abc1234' },
+      });
+    for (let i = 0; i < 5; i += 1) {
+      const r = await envoyer();
+      expect(r.statut).toBe(200);
+      expect(r.corps).toEqual({ ok: true });
+    }
+    const r = await envoyer();
+    expect(r.statut).toBe(429);
+    expect(r.corps).toEqual({ erreur: 'tropDAvis' });
+    m.avancer(24 * 3600_000 + 1);
+    expect((await envoyer()).statut).toBe(200);
+  });
+
+  it('texte trop long ou humeur inconnue : 400 ; non connecté : 401', async () => {
+    const m = await monde();
+    const jeton = m.zoe.session.accessToken;
+    const long = await appeler(m.app, 'POST', '/api/avis', {
+      jeton,
+      corps: { humeur: 'bof', texte: 'x'.repeat(301) },
+    });
+    expect(long.statut).toBe(400);
+    const humeur = await appeler(m.app, 'POST', '/api/avis', { jeton, corps: { humeur: 'grr' } });
+    expect(humeur.statut).toBe(400);
+    const anonyme = await appeler(m.app, 'POST', '/api/avis', { corps: { humeur: 'bof' } });
+    expect(anonyme.statut).toBe(401);
+    expect(m.depot.avis).toHaveLength(0);
+  });
+});
+
+describe('administration', () => {
+  it.each([
+    ['POST', '/api/admin/invitations'],
+    ['GET', '/api/admin/invitations'],
+    ['GET', '/api/admin/avis'],
+    ['POST', '/api/admin/avis/1/lu'],
+    ['POST', '/api/admin/joueurs/Papa/code-secret'],
+  ])('%s %s : 403 pasAdmin pour un joueur simple, 401 sans jeton', async (methode, chemin) => {
+    const m = await monde();
+    const simple = await appeler(m.app, methode, chemin, { jeton: m.zoe.session.accessToken });
+    expect(simple.statut).toBe(403);
+    expect(simple.corps).toEqual({ erreur: 'pasAdmin' });
+    const anonyme = await appeler(m.app, methode, chemin);
+    expect(anonyme.statut).toBe(401);
+    expect(anonyme.corps).toEqual({ erreur: 'nonConnecte' });
+  });
+
+  it('crée un code XXXX-XXXX-XXXX montré une fois, seule l’empreinte est gardée', async () => {
+    const m = await monde();
+    const r = await appeler(m.app, 'POST', '/api/admin/invitations', { jeton: m.jetonAdmin });
+    expect(r.statut).toBe(201);
+    const { code } = InvitationCreeeSchema.parse(r.corps);
+    expect(code).toMatch(/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
+    const gardee = m.depot.invitations.at(-1)!;
+    expect(gardee.codeHash).toBe(await empreinte(code));
+    expect(JSON.stringify(gardee)).not.toContain(code);
+    expect(gardee.apercu).toBe(code.slice(0, 4));
+    expect(gardee.admin).toBe(false);
+    // Expire dans 30 jours.
+    expect(gardee.expireLe).toBe(m.horloge() + 30 * 24 * 3600_000);
+
+    // Le code marche pour créer un compte, une seule fois.
+    const creer = (pseudo: string) =>
+      appeler(m.app, 'POST', '/api/compte/creer', {
+        corps: { pseudo, codeSecret: 'secret1', invitation: code },
+      });
+    expect((await creer('Lou')).statut).toBe(201);
+    expect((await creer('Max')).corps).toEqual({ erreur: 'invitationInvalide' });
+  });
+
+  it('liste les codes : utilisé par, libre, expiré (dates ISO)', async () => {
+    const m = await monde();
+    await appeler(m.app, 'POST', '/api/admin/invitations', { jeton: m.jetonAdmin });
+    await m.depot.ajouterInvitation('VIEU-XXXX-XXXX', { expireLe: m.horloge() - 1 });
+    const r = await appeler(m.app, 'GET', '/api/admin/invitations', { jeton: m.jetonAdmin });
+    expect(r.statut).toBe(200);
+    const { invitations } = ListeInvitationsSchema.parse(r.corps);
+    expect(invitations.map((i) => [i.etat, i.utiliseePar ?? null])).toEqual([
+      ['utilisee', 'Papa'],
+      ['utilisee', 'Zoe'],
+      ['libre', null],
+      ['expiree', null],
+    ]);
+    expect(invitations[0]!.expireLe).toBeNull();
+  });
+
+  it('lit les avis et les marque lus', async () => {
+    const m = await monde();
+    await appeler(m.app, 'POST', '/api/avis', {
+      jeton: m.zoe.session.accessToken,
+      corps: { humeur: 'bug', texte: 'Le nid clignote' },
+    });
+    const liste = async () =>
+      ListeAvisSchema.parse(
+        (await appeler(m.app, 'GET', '/api/admin/avis', { jeton: m.jetonAdmin })).corps,
+      ).avis;
+    const [avis] = await liste();
+    expect(avis).toMatchObject({
+      pseudo: 'Zoe',
+      humeur: 'bug',
+      texte: 'Le nid clignote',
+      lu: false,
+    });
+    const lu = await appeler(m.app, 'POST', `/api/admin/avis/${avis!.id}/lu`, {
+      jeton: m.jetonAdmin,
+    });
+    expect(lu.corps).toEqual({ ok: true });
+    expect((await liste())[0]!.lu).toBe(true);
+    for (const id of ['999', 'abc', '-1']) {
+      const r = await appeler(m.app, 'POST', `/api/admin/avis/${id}/lu`, { jeton: m.jetonAdmin });
+      expect(r.statut).toBe(404);
+    }
+  });
+
+  it('redonne un code secret temporaire (8 caractères) qui permet d’entrer', async () => {
+    const m = await monde();
+    const r = await appeler(m.app, 'POST', '/api/admin/joueurs/zoé/code-secret', {
+      jeton: m.jetonAdmin,
+    });
+    expect(r.statut).toBe(200);
+    const { codeTemporaire } = CodeTemporaireSchema.parse(r.corps);
+    expect(codeTemporaire).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+    const ancien = await appeler(m.app, 'POST', '/api/compte/entrer', {
+      corps: { pseudo: 'Zoe', codeSecret: 'secret1' },
+    });
+    expect(ancien.statut).toBe(401);
+    const entrer = await appeler(m.app, 'POST', '/api/compte/entrer', {
+      corps: { pseudo: 'Zoe', codeSecret: codeTemporaire },
+    });
+    expect(entrer.statut).toBe(200);
+    const inconnu = await appeler(m.app, 'POST', '/api/admin/joueurs/Personne/code-secret', {
+      jeton: m.jetonAdmin,
+    });
+    expect(inconnu.statut).toBe(404);
+  });
+});
