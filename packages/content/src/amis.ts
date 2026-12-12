@@ -202,7 +202,7 @@ export const TEXTES_AMIS = {
     joueurInconnu: 'Pseudo inconnu. Vérifie chaque lettre !',
     soiMeme: 'C’est ton pseudo ! Tu es déjà ton meilleur ami.',
     tropDAmis: 'Déjà 30 amis ! Retire-en un pour en ajouter un autre.',
-    tropDeDemandes: 'Déjà 10 demandes aujourd’hui. La suite demain !',
+    tropDeDemandes: 'Assez de demandes pour aujourd’hui. La suite demain !',
     cadeauDejaFait: 'Un cadeau par jour : reviens demain !',
     cadeauImpossible: 'Ce cadeau ne peut pas partir. Choisis un bébé ou un champignon.',
     cabanePleine: 'Fais de la place dans la cabane d’abord !',

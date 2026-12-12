@@ -172,7 +172,7 @@ describe('textes des copains (J5)', () => {
   it('les limites écrites dans les textes suivent AMIS', () => {
     expect(TEXTES_AMIS.erreurs.tropDAmis).toContain(`${AMIS.maxAmis} amis`);
     expect(TEXTES_AMIS.amis.compteur).toContain(`/${AMIS.maxAmis}`);
-    expect(TEXTES_AMIS.erreurs.tropDeDemandes).toContain(`${AMIS.demandesParJour} demandes`);
+    expect(TEXTES_AMIS.erreurs.tropDeDemandes).toContain("demain");
     expect(TEXTES_AMIS.erreurs.tropDEmojis).toContain(`${AMIS.emojisParJour} dessins`);
     expect(AMIS.cadeauxParJour).toBe(1);
     expect(TEXTES_AMIS.erreurs.cadeauDejaFait).toContain('Un cadeau par jour');
