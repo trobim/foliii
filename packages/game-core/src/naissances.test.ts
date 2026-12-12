@@ -74,14 +74,14 @@ function ne(p: Partial<Cochon> = {}): Cochon {
 
 const avec = (f: Ferme, ...cs: Cochon[]): Ferme => ({ ...f, cochons: [...f.cochons, ...cs] });
 
-const preparer = (graine = 1, miniDefiReussi = false): Action => ({
+const preparer = (graine = 1, miniDefiReussi = true): Action => ({
   type: 'preparerNid',
   miniDefiReussi,
   graine,
 });
 
 /** Prépare le nid : Popcorn et Chocolat s'y installent tout de suite. */
-function enNaissance(f: Ferme, graine = 1, miniDefiReussi = false): Ferme {
+function enNaissance(f: Ferme, graine = 1, miniDefiReussi = true): Ferme {
   const r = agir(f, preparer(graine, miniDefiReussi), f.majLe);
   expect(r.ok).toBe(true);
   expect(r.ferme.nid.etat).toBe('occupe');

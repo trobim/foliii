@@ -247,7 +247,8 @@
   transition: opacity 0.2s;
 }
 
-.md-voile[data-phase='fin'] .md-jeu {
+.md-voile[data-phase='reussi'] .md-jeu,
+.md-voile[data-phase='rate'] .md-jeu {
   opacity: 0.45;
 }
 
@@ -559,6 +560,39 @@
   font-size: var(--texte-grand, 1.375rem);
   font-weight: 800;
   line-height: 1.3;
+}
+
+/* Raté : rien ne se passe, la carte n'est pas un bouton ; le gros « Rejouer » est la seule action. */
+.md-fin.rate {
+  cursor: default;
+}
+
+.md-fin.rate .md-fin-texte {
+  margin: 0;
+}
+
+.md-voile .md-rejouer {
+  min-width: 200px;
+  min-height: 64px;
+  padding: 0 32px;
+  font-size: var(--texte-grand, 1.375rem);
+  background: linear-gradient(180deg, #c3e584, #9fcf4f);
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-rond, 999px);
+  box-shadow:
+    inset 0 -4px 0 #74a32c,
+    var(--ombre-douce, 0 6px 16px rgba(74, 59, 44, 0.22));
+}
+
+.md-voile .md-rejouer:active {
+  box-shadow:
+    inset 0 -1px 0 #74a32c,
+    0 2px 6px rgba(74, 59, 44, 0.2);
+}
+
+.md-voile .md-rejouer:focus-visible {
+  outline: 4px solid var(--couleur-focus, #2f6fd6);
+  outline-offset: 3px;
 }
 
 .md-fin-continuer {

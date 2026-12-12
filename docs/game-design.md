@@ -243,7 +243,7 @@ Pour préparer le nid (ou d'autres actions), le joueur fait un **petit défi rap
 - Brancher la lampe chauffante (relier les fils de même couleur)
 - Retrouver le cochon d'Inde caché sous les copeaux
 
-Bien réussir le défi = nid **doré**, petit bonus (bébé en plus, chance de rareté un peu plus haute). Raté = nid préparé quand même, sans bonus : jamais de punition dure (jeu pour enfant).
+**Règle de Fabio (12 décembre 2026) : « si on rate un mini-défi, on doit recommencer, et rien ne se passe tant qu'on ne l'a pas réussi. »** Réussir le défi = nid **doré**, petit bonus (bébé en plus, chance de rareté un peu plus haute). Raté = le nid reste **plat** : un message encourageant, puis « Rejouer » (on retente tout de suite) ou « Passer » (on sort, le nid attend, on retente quand on veut). Pas de punition : rien n'est perdu, aucun essai n'est limité, on peut rejouer autant de fois qu'on veut. Un nid préparé l'est donc toujours après une réussite, et il est toujours doré.
 
 ---
 
@@ -267,8 +267,8 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 
 **Le nid, en trois états** (textes dans `TEXTES.reproduction`, libellés dans `TEXTES.interface`) :
 
-1. **Plat** (au départ et après chaque naissance). Toucher le nid → menu en cercle « Préparer le nid » → un mini-défi au hasard (biberon ou tri). Réussi : nid **doré** (`nidDore`), avec le bonus. Raté : nid **préparé** (`nidPrepare`), sans bonus.
-2. **Préparé ou doré** : il attend sans limite et ne se gâte jamais. Dès qu'un duo est possible, il trottine au nid et s'installe (`installation` : « {a} et {b} font la sieste au nid 💤 »). Tant que personne ne peut venir, toucher le nid affiche `nidAttend` puis **une** raison, la première qui bloque : `attenteCabanePleine`, `attentePasAdultes`, `attentePasContents`, `attenteEnPause`, `attentePasDeCopains`. Le menu propose aussi « Défaire le nid » (gratuit, retour à plat, `nidDefait`).
+1. **Plat** (au départ et après chaque naissance). Toucher le nid → menu en cercle « Préparer le nid » → un mini-défi au hasard (biberon ou tri). Réussi : nid **doré** (`nidDore`), avec le bonus. Raté (depuis le 12/12) : le nid reste **plat**, message `TEXTES.miniDefis.<défi>.rate` et deux boutons, `TEXTES.miniDefis.rejouer` (« Rejouer », relance le **même** défi) et `TEXTES.miniDefis.ecran.passer` (« Passer », sortie : Piquou dit `nidPasReussi`). L'état « préparé sans dorure » (`nidPrepare`) ne se crée plus ; il ne reste que dans les anciennes sauvegardes et se comporte comme avant.
+2. **Doré** (ou préparé, vieilles sauvegardes) : il attend sans limite et ne se gâte jamais. Dès qu'un duo est possible, il trottine au nid et s'installe (`installation` : « {a} et {b} font la sieste au nid 💤 »). Tant que personne ne peut venir, toucher le nid affiche `nidAttend` puis **une** raison, la première qui bloque : `attenteCabanePleine`, `attentePasAdultes`, `attentePasContents`, `attenteEnPause`, `attentePasDeCopains`. Le menu propose aussi « Défaire le nid » (gratuit, retour à plat, `nidDefait`).
 3. **Occupé** (sieste, 3 min) : barre de progression au-dessus du nid ; toucher → `nidSieste` (« Chut, sieste au nid 💤 Bébés dans {n} min ») ou `nidSiesteBientot`. Puis naissance (`naissanceUn` / `naissancePlusieurs` : « Surprise dans le nid ! … ») et le nid redevient **plat** (`nidApresNaissance`).
 
 **Qui vient au nid** : un mâle et une femelle **adultes**, au moins « contents » (satisfaction ≥ 65, le seuil du visage 😊), aucun des deux en pause, la cabane a au moins une place, et **pas de la même famille** (aucun n'est le parent de l'autre, ils n'ont aucun parent en commun). Parmi les duos possibles : d'abord ceux dont un cochon d'Inde a été câliné il y a moins de `invitationCalinMinutes` (10 min), le câlin le plus récent gagne (départage : satisfaction, puis le plus ancien) ; sinon le duo le plus content (somme des satisfactions), puis le plus ancien. Même ferme, même heure : même duo.
@@ -277,7 +277,7 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 
 **Le type de chaque bébé**, tiré dans cet ordre :
 
-1. **Surprise** : chances rare 3 %, épique 1,8 %, légendaire 0,2 %, multipliées par 1,25 si les deux parents sont « très contents » (≥ 85) et par 1,5 si le mini-défi est réussi (total plafonné à 25 %). La surprise donne un type obtenable de cette rareté (rare = Skinny, légendaire = Doré). Épique n'a aucun type obtenable en J2 : la surprise n'a pas lieu (`repliRarete: false`), on passe à l'étape 2.
+1. **Surprise** : chances rare 3 %, épique 1,8 %, légendaire 0,2 %, multipliées par 1,25 si les deux parents sont « très contents » (≥ 85) et par 1,25 si le mini-défi est réussi, donc pour tout nid doré (total plafonné à 25 %). Le bonus du mini-défi est passé de 1,5 à 1,25 le 12/12 : depuis que tout nid préparé est doré, 1,5 rapprochait trop le rare (5,1 %) du peu commun (6,6 %). La surprise donne un type obtenable de cette rareté (rare = Skinny, légendaire = Doré). Épique n'a aucun type obtenable en J2 : la surprise n'a pas lieu (`repliRarete: false`), on passe à l'étape 2.
 2. **Secret du carnet** (`RECETTES`) : si le duo a un secret (dans un sens ou dans l'autre), le bébé est du type du secret avec sa chance.
 3. **Héritage** : 10 % d'un type **peu commun** au hasard (Rex, Péruvien ou Sheltie, `heritage.chancePeuCommun`), sinon 15 % d'un autre type commun que ceux des parents, sinon la race d'un des deux parents (50/50). Popcorn compte comme Américain, Chocolat comme Abyssin : leurs bébés ne sont jamais des Popcorn ni des Chocolat.
 
@@ -324,17 +324,18 @@ Dans le carnet, les secrets non découverts s'affichent « ??? + ??? ». Un secr
 
 - **Biberon** (plus dur depuis le 12/12, retour de Fabio) : le trait change de place à chaque partie et le lait monte de plus en plus vite ; on lâche pile au trait. 11 s, un seul essai, trait au hasard entre 45 % et 85 % du biberon, ± 5 %, lait à 20 % par seconde quand le biberon est vide jusqu'à 70 % par seconde quand il est plein (le trait le plus haut est atteint en 2,3 s ; fenêtre « pile » de 0,16 à 0,23 s).
 - **Tri des légumes** (plus dur depuis le 12/12) : 12 légumes en 12 s sur un tapis qui accélère (1,2 s pour descendre au début, 0,8 s à la fin). Carottes à gauche, salades à droite, 2 ou 3 légumes pourris (jamais dans les 2 premiers) à la poubelle au centre. Un légume qui arrive en bas sans être trié compte comme une erreur ; 0 erreur permise (« tri parfait »).
-- Réussi : nid doré, chances surprise × 1,5 et 50 % de chances d'un bébé de plus. Raté : nid préparé sans bonus, la naissance aura lieu quand même (jamais de punition).
+- Réussi : nid doré, chances surprise × 1,25 et 50 % de chances d'un bébé de plus. Raté : le nid reste plat, « Rejouer » (même défi, tout de suite) ou « Passer » (on retente plus tard). Rien n'est perdu, essais illimités.
 
 #### Ce que dit le simulateur
 
-`node tools/simulateur/naissances.ts [parties] [minutes] [places]` (5 000 parties de 60 min, enfant qui prépare le nid 1 min après qu'il se vide, mini-défi réussi 70 % du temps, parents très contents une fois sur deux, jamais de duo en famille) :
+`node tools/simulateur/naissances.ts [parties] [minutes] [places]` (5 000 parties de 60 min, enfant qui prépare le nid 1 min après qu'il se vide, mini-défi réussi 70 % des essais, après un raté il rejoue (15 s par essai) ou passe une fois sur cinq (il revient 1 min plus tard), parents très contents une fois sur deux, jamais de duo en famille ; résultats du 12/12, règle « raté = on rejoue ») :
 
 - **1re naissance : 4 min** (1 min pour préparer le nid, 3 min de sieste). Ensuite une naissance toutes les ~15 min : les frères et sœurs ne vont pas au nid ensemble, c'est surtout Popcorn × Chocolat qui revient après sa pause.
-- **Cabane pleine vers 34 min** (91 % des parties en moins d'une heure), après ~3,4 naissances et 5,9 bébés. Nid prêt mais « pas de copains possibles » : ~6 min par partie.
-- Bébés : 88,3 % communs, **6,7 % peu communs, 4,7 % rares** (le peu commun repasse devant le rare), 0,3 % légendaires. Avec 5 % de peu commun au hasard comme proposé dans la revue, on aurait eu 3,3 % peu communs contre 4,7 % rares : d'où 10 %.
-- Chance d'obtenir chaque type dans l'heure : Couronné 90 %, Américain 81 %, Abyssin 83 %, Skinny 25 %, Teddy 23 %, Sheltie 13 %, Péruvien 13 %, Rex 12 %, Doré 2 %. Carnet médian à la fin : 5 pages sur 17 (29 %).
-- Avec une cabane sans limite (30 places, 3 h) : Sheltie, Péruvien et Rex ~40 % (médiane 79 min), Teddy et Skinny ~65 %, Doré 6 %, carnet médian 8/17.
+- **Essais** : ~6 mini-défis par heure, dont ~1,8 ratés. Un enfant qui ne réussit qu'un essai sur trois fait ~14 essais (10 ratés) et n'attend sa 1re naissance que 30 s de plus (4,5 min) : rater ne bloque jamais longtemps, puisque le nid attend de toute façon la fin de la pause des parents (12 min).
+- **Cabane pleine vers 34 min** (96 % des parties en moins d'une heure), après ~3,3 naissances et 6 bébés. Nid prêt mais « pas de copains possibles » : ~5 min par partie.
+- Bébés : 88,8 % communs, **6,7 % peu communs, 4,2 % rares**, 0,3 % légendaires. Si on avait gardé × 1,5 pour tout nid doré : 6,6 % peu communs contre 5,1 % rares et 0,4 % légendaires (écart trop mince) ; d'où × 1,25. Le bébé en plus reste à 50 % : c'est la récompense visible de la réussite.
+- Chance d'obtenir chaque type dans l'heure : Couronné 91 %, Américain 82 %, Abyssin 84 %, Skinny 23 %, Teddy 24 %, Sheltie 13 %, Péruvien 13 %, Rex 12 %, Doré 2 %. Carnet médian à la fin : 5 pages sur 17 (29 %).
+- Avec une cabane sans limite (30 places, 3 h) : Sheltie, Péruvien et Rex ~41 % (médiane 79 min), Teddy et Skinny ~65 %, Doré 6,5 %, carnet médian 8/17 (47 %).
 
 **Point d'attention** : avec 8 places et rien pour libérer de la place en J2, les naissances s'arrêtent vers 34 min. Le Pérou (par choix) libère une place ; la vraie soupape arrive en J3 (vente aux villageois, cabane agrandie). La règle « jamais en famille » ralentit les secrets de 2e génération tant que la ferme n'a qu'une famille : J3 (villageois) devra apporter des cochons d'Inde d'autres familles.
 
@@ -354,7 +355,8 @@ Dans le carnet, les secrets non découverts s'affichent « ??? + ??? ». Un secr
 - Un bébé mesure 0,55 à la naissance et 1 à 20 min ; il devient adulte à 20 min, Piquou l'annonce.
 - Un nom accepté fait 2 à 12 lettres, sans chiffre ni espace, pas un nom de héros ni Piquou ; le dé propose un nom de `NOMS_BEBES`.
 - Le carnet affiche 17 pages, silhouettes « ??? » pour les types jamais obtenus, cadre à la couleur de la rareté, monde, nourriture préférée, nombre obtenu, pourcentage, et les 4 secrets dans l'onglet « Secrets du carnet » (« ??? + ??? » tant qu'ils ne sont pas découverts).
-- Mini-défi raté : nid préparé sans bonus, la naissance a lieu quand même.
+- Mini-défi raté (règle du 12/12) : le nid reste plat, aucune naissance ; l'écran de fin montre `rate` et les boutons « Rejouer » (`TEXTES.miniDefis.rejouer`, même défi, essais illimités) et « Passer » (Piquou : `nidPasReussi`). Un nid ne devient préparé qu'après une réussite, et il est alors doré (bonus × 1,25 et 50 % de bébé en plus).
+- Une vieille sauvegarde avec un nid « préparé » sans dorure le garde tel quel (sans bonus) jusqu'à la prochaine naissance.
 - Sauvegarde v2 chargée sans perte (migration v3 : nid absent → plat, nid occupé gardé).
 
 ---

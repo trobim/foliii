@@ -24,8 +24,15 @@ const { DUO_DEPART, HEROS, RARETES, REPRODUCTION: R, TYPES } = contenu;
 const JOUEUR = {
   /** Temps avant de préparer le nid quand il est plat (au début, puis après chaque naissance). */
   delaiMinutes: 1,
-  /** Chance de réussir le mini-défi. */
+  /** Chance de réussir le mini-défi à chaque essai. */
   reussiteMiniDefi: 0.7,
+  /**
+   * Depuis le 12/12 (règle de Fabio) : raté = on rejoue, le nid reste plat tant que le
+   * défi n'est pas réussi. Durée d'un essai (défi + écran de fin), en minutes.
+   */
+  essaiMinutes: 0.25,
+  /** Après un raté, chance que l'enfant appuie sur « Passer » au lieu de « Rejouer ». */
+  passeApresRate: 0.2,
   /** Chance que les deux parents soient « très contents ». */
   tresContent: 0.5,
 };
@@ -43,6 +50,9 @@ interface Resultat {
   naissances: number;
   /** Minutes où le nid préparé attend faute de duo possible hors famille (cabane non pleine). */
   attenteSansCopains: number;
+  /** Essais de mini-défi et essais ratés. */
+  essais: number;
+  rates: number;
 }
 
 function partie(graine: number): Resultat {
@@ -60,11 +70,14 @@ function partie(graine: number): Resultat {
     bebes: 0,
     naissances: 0,
     attenteSansCopains: 0,
+    essais: 0,
+    rates: 0,
     raretes: { commun: 0, 'peu-commun': 0, rare: 0, epique: 0, legendaire: 0 },
   };
   // Le nid est plat au départ : l'enfant le prépare au bout de `delaiMinutes`.
   let nidPrepareA = JOUEUR.delaiMinutes;
-  let bonusNid: boolean | undefined;
+  /** Nid préparé (toujours après une réussite, donc toujours avec le bonus). */
+  let nidPrepare = false;
   let enCours: { a: Cochon; b: Cochon; fin: number; bonus: boolean; mult: number } | undefined;
   for (let t = 0; t <= dureeMinutes; t += 0.25) {
     if (enCours && t >= enCours.fin) {
@@ -93,10 +106,17 @@ function partie(graine: number): Resultat {
       nidPrepareA = t + JOUEUR.delaiMinutes;
     }
     if (enCours) continue;
-    // L'enfant prépare le nid (mini-défi) dès qu'il le peut.
-    if (bonusNid === undefined) {
+    // L'enfant prépare le nid (mini-défi) dès qu'il le peut. Raté : il rejoue (un essai
+    // plus tard) ou passe (le nid reste plat, il revient au bout de `delaiMinutes`).
+    if (!nidPrepare) {
       if (t < nidPrepareA) continue;
-      bonusNid = h() < JOUEUR.reussiteMiniDefi;
+      res.essais++;
+      if (h() < JOUEUR.reussiteMiniDefi) nidPrepare = true;
+      else {
+        res.rates++;
+        nidPrepareA = t + (h() < JOUEUR.passeApresRate ? JOUEUR.delaiMinutes : JOUEUR.essaiMinutes);
+        continue;
+      }
     }
     if (cochons.length >= capacite) continue;
     const dispo = cochons.filter((c) => t - c.neLe >= R.adulteMinutes && t >= c.pauseJusque);
@@ -117,8 +137,8 @@ function partie(graine: number): Resultat {
       return r && !res.obtenu.has(r.resultat);
     });
     const choix = (malin.length ? malin : duos)[Math.floor(h() * (malin.length || duos.length))]!;
-    const bonus = bonusNid;
-    bonusNid = undefined;
+    const bonus = true;
+    nidPrepare = false;
     const mult =
       (bonus ? R.miniDefiReussi.multiplicateurSurprise : 1) *
       (h() < JOUEUR.tresContent ? R.tresContent.multiplicateurSurprise : 1);
@@ -140,7 +160,10 @@ console.log(
   `Simulation J2+ (nid à préparer, jamais en famille) : ${parties} parties de ${dureeMinutes} min, cabane de ${capacite} places`,
 );
 console.log(
-  `Joueur supposé : prépare le nid ${JOUEUR.delaiMinutes} min après qu'il se vide, mini-défi réussi ${pct(JOUEUR.reussiteMiniDefi)}, très content ${pct(JOUEUR.tresContent)}`,
+  `Joueur supposé : prépare le nid ${JOUEUR.delaiMinutes} min après qu'il se vide, mini-défi réussi ${pct(JOUEUR.reussiteMiniDefi)} par essai (raté : rejoue, ou passe ${pct(JOUEUR.passeApresRate)}), très content ${pct(JOUEUR.tresContent)}`,
+);
+console.log(
+  `Essais de mini-défi par partie : ${(runs.reduce((a, r) => a + r.essais, 0) / parties).toFixed(2)}, dont ratés : ${(runs.reduce((a, r) => a + r.rates, 0) / parties).toFixed(2)}`,
 );
 console.log(
   `1re naissance (médiane) : ${min(mediane(runs.map((r) => r.premiereNaissance ?? NaN)))}`,

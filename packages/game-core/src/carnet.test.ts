@@ -180,7 +180,7 @@ describe('agir : perou', () => {
       m,
       fe,
     );
-    const auNid = agir(g, { type: 'preparerNid', miniDefiReussi: false, graine: 1 }, T0);
+    const auNid = agir(g, { type: 'preparerNid', miniDefiReussi: true, graine: 1 }, T0);
     expect(auNid.ferme.nid).toMatchObject({ etat: 'occupe', parents: ['m', 'fe'] });
     const r = agir(auNid.ferme, { type: 'perou', cochonId: 'fe' }, T0);
     expect(r.ok).toBe(false);

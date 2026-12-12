@@ -209,7 +209,10 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('eau'), cochonId: Id }),
   z.object({ type: z.literal('calin'), cochonId: Id }),
   z.object({ type: z.literal('nettoyer') }),
-  /** Prépare le nid plat après le mini-défi ; `graine` = hasard des bébés. */
+  /**
+   * Prépare le nid plat après le mini-défi ; `graine` = hasard des bébés. `miniDefiReussi` reste
+   * un booléen (compatibilité) mais game-core refuse `false` : ferme inchangée, `nidPasReussi`.
+   */
   z.object({
     type: z.literal('preparerNid'),
     miniDefiReussi: z.boolean(),
