@@ -266,7 +266,7 @@ test.describe('Le marché du village', () => {
     await expect.poll(() => page.locator('[data-villageois]').count()).toBeGreaterThan(0);
     expect(await page.locator('[data-villageois]').count()).toBeLessThanOrEqual(3);
     const s = await lireSauvegarde(page);
-    expect(s.version).toBe(5);
+    expect(s.version).toBe(6);
     expect(s.villageois.length).toBeGreaterThan(0);
     expect(s.pieces).toBe(0);
     // Longtemps plus tard : jamais plus de 3 qui attendent.
@@ -574,7 +574,7 @@ test.describe('Le marché du village', () => {
       prochainId: 1,
     });
     await expect(pastille(page)).toHaveAttribute('data-pieces', '0');
-    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(5);
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(6);
     const s = await lireSauvegarde(page);
     expect(s).toMatchObject({ pieces: 0, xp: 0, achats: [], villageois: [] });
     expect(s.quete).toEqual({ index: 0, progres: 0 });

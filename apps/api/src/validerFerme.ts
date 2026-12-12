@@ -7,7 +7,7 @@ const HEROS_TOUJOURS_LA = ['popcorn', 'chocolat'];
 /**
  * Le serveur ne croit pas la ferme envoyée : il la relit avec `migrerFerme` (toute version,
  * types existants), la revérifie avec `FermeSchema`, exige Popcorn et Chocolat et limite sa
- * taille. Rend la ferme v5 à enregistrer, ou null (`fermeInvalide`).
+ * taille. Rend la ferme v6 à enregistrer, ou null (`fermeInvalide`).
  */
 export function validerFerme(brute: unknown): FermeSauvegardee | null {
   const migree = migrerFerme(brute);
