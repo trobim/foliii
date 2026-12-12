@@ -17,6 +17,7 @@ import { BarreSante } from './BarreSante';
 import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, PiquouModele } from './DecorModeles';
 import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
+import { Constructions } from './Constructions3D';
 import {
   casesOccupees,
   placementDepart,
@@ -343,6 +344,13 @@ export function Prairie({
           placement={placement}
           deplacement={deplacement}
           mouvementReduit={mouvementReduit}
+        />
+        <Constructions
+          palette={palette}
+          placement={placement}
+          deplacement={deplacement}
+          mouvementReduit={mouvementReduit}
+          achetables={marche?.constructionsAchetables}
         />
         <Surbrillance palette={palette} deplacement={deplacement} />
         <ObjetPose

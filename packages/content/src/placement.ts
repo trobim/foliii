@@ -291,7 +291,22 @@ export const ACCES_FIXES_PAR_TAILLE: Readonly<Record<number, readonly AccesFixe[
 export const CASES_INTERDITES: readonly CaseGrille[] = CASES_INTERDITES_PAR_TAILLE[8]!;
 
 export type ObjetId =
-  'foin' | 'gamelle' | 'biberon' | 'mangeoire' | 'abreuvoir' | 'nid' | 'piquou' | 'boite';
+  | 'foin'
+  | 'gamelle'
+  | 'biberon'
+  | 'mangeoire'
+  | 'abreuvoir'
+  // J6 : les constructions (un objet par achat, même id que l'achat).
+  | 'cachetteMaison'
+  | 'cachetteFoin'
+  | 'jouets'
+  | 'tunnel'
+  | 'solDoux'
+  | 'aireJeu'
+  // Nid, Piquou, boîte aux lettres : toujours là, déplaçables.
+  | 'nid'
+  | 'piquou'
+  | 'boite';
 
 /**
  * Orientation d'un objet : nombre de quarts de tour dans le sens des aiguilles d'une montre, vu
@@ -356,8 +371,8 @@ export interface ObjetDeplacable {
  * Ils restent en fin de liste : en relisant une ancienne sauvegarde, les objets déjà déplacés par
  * le joueur gardent leur place et ce sont eux qui s'écartent si besoin.
  *
- * La cabane ne bouge pas encore (étape suivante) ; les futures cachettes et jouets (J6)
- * s'ajouteront ici.
+ * J6 : les constructions (une par achat, id = id de l'achat) viennent avant eux : ce sont des
+ * objets posés par le joueur. La cabane ne bouge pas encore.
  */
 export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
   {
@@ -414,6 +429,70 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     remplace: ['biberon'],
     achat: 'abreuvoir',
     visuel: 'Bouteille d’eau bleu ciel retournée sur un socle en bois rond, bol en dessous.',
+  },
+  /*
+   * J6 : les constructions (rendus Gemini J6-*, modèles Meshy du même nom). Leur case de départ
+   * n'est qu'un repère : à l'achat, l'objet prend la pose valide la plus proche
+   * (`caseApparition`), et l'achat est refusé s'il n'y a plus de place (« Plus de place ! »).
+   * Ensuite l'interface ouvre le déplacement pour que l'enfant choisisse sa place.
+   */
+  {
+    id: 'cachetteMaison',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 5, j: 5 },
+    rotationDepart: 0,
+    // Deux cases sur deux : plus grande qu'un cochon d'Inde, qui en sort la tête (rendu J6-FERME).
+    // Une porte devant et une derrière.
+    acces: ['avant', 'arriere'],
+    achat: 'cachetteMaison',
+    visuel: 'Maisonnette en bois miel (2 × 2), porte ronde devant et derrière, toit de mousse.',
+  },
+  {
+    id: 'cachetteFoin',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 2, j: 5 },
+    rotationDepart: 0,
+    acces: ['avant'],
+    achat: 'cachetteFoin',
+    visuel: 'Dôme de foin tressé, grande entrée ronde devant, nœud corail sur le dessus.',
+  },
+  {
+    id: 'jouets',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 6, j: 0 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'jouets',
+    visuel: 'Caisse basse en bois clair : balle en rotin, anneau de saule, fraise en bois.',
+  },
+  {
+    id: 'tunnel',
+    // Deux cases de long, ouvert aux deux bouts (gauche et droite à la rotation 0).
+    taille: { largeur: 2, profondeur: 1 },
+    caseDepart: { i: 5, j: 6 },
+    rotationDepart: 0,
+    acces: ['gauche', 'droite'],
+    achat: 'tunnel',
+    visuel: 'Tube de feutre lilas à étoiles crème, ouvert aux deux bouts, un peu courbé.',
+  },
+  {
+    id: 'solDoux',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 2, j: 4 },
+    rotationDepart: 0,
+    // On s'y couche par n'importe quel bord.
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'solDoux',
+    visuel: 'Tapis matelassé en damier rose et crème, deux coussins ronds, petit sac douillet.',
+  },
+  {
+    id: 'aireJeu',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 5, j: 4 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'aireJeu',
+    visuel: 'Pont arqué, tunnel menthe, rampe à taquets vers une plateforme ronde basse.',
   },
   {
     id: 'nid',
@@ -478,6 +557,12 @@ export const TEXTES_PLACEMENT = {
     biberon: 'Biberon',
     mangeoire: 'Mangeoire',
     abreuvoir: 'Abreuvoir',
+    cachetteMaison: 'Cachette',
+    cachetteFoin: 'Hutte de foin',
+    jouets: 'Jouets à ronger',
+    tunnel: 'Tunnel étoilé',
+    solDoux: 'Sol tout doux',
+    aireJeu: 'Aire de jeu',
     nid: 'Nid',
     piquou: 'Piquou',
     boite: 'Boîte',

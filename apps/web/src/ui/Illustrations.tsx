@@ -721,6 +721,8 @@ export const ICONES_MARCHE = {
   cabaneEtage: '🏡',
   manoir: '🏰',
   nettoyer: '🧹',
+  /** J6 : le confort d'une construction (cœur). */
+  confort: '❤️',
 } as const;
 
 /** Vrai si l'émoji a son illustration. */

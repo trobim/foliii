@@ -200,6 +200,13 @@ export const DispositionSchema = z.object({
   nid: PoseSchema.optional(),
   piquou: PoseSchema.optional(),
   boite: PoseSchema.optional(),
+  // J6 : les constructions, facultatives à la lecture comme le nid (ajoutées par migrerFerme).
+  cachetteMaison: PoseSchema.optional(),
+  cachetteFoin: PoseSchema.optional(),
+  jouets: PoseSchema.optional(),
+  tunnel: PoseSchema.optional(),
+  solDoux: PoseSchema.optional(),
+  aireJeu: PoseSchema.optional(),
 });
 
 /**
@@ -286,8 +293,12 @@ export const ActionSchema = z.discriminatedUnion('type', [
       'mangeoire',
       'abreuvoir',
       'cabane',
-      'cachettes',
-      'enclos',
+      'cachetteMaison',
+      'cachetteFoin',
+      'jouets',
+      'tunnel',
+      'solDoux',
+      'aireJeu',
       'cabaneEtage',
       'cabaneManoir',
     ]),

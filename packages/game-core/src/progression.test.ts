@@ -4,6 +4,8 @@ import fc from 'fast-check';
 import {
   ACHATS,
   CABANE_NIVEAUX,
+  CONFORT,
+  CONSTRUCTIONS,
   ENVIES,
   FERME_GRILLE,
   NIVEAUX,
@@ -22,8 +24,10 @@ import {
   agir,
   avancerFerme,
   capaciteCabane,
+  confortFerme,
   coupleDuNid,
   creerFerme,
+  dispositionValide,
   envieDe,
   enviesEnCours,
   etatAchat,
@@ -76,15 +80,18 @@ function calme(t = T0): Ferme {
 }
 
 describe('achats', () => {
-  it('etatAchat dans l’ordre : acheté, bientôt, niveau, pas assez, disponible', () => {
+  it('etatAchat dans l’ordre : acheté, niveau, pas assez, disponible', () => {
     const f = calme();
     expect(etatAchat(f, 'mangeoire')).toEqual({ etat: 'pasAssez', manque: 60 });
     expect(etatAchat({ ...f, pieces: 48 }, 'mangeoire')).toEqual({ etat: 'pasAssez', manque: 12 });
     expect(etatAchat({ ...f, pieces: 60 }, 'mangeoire')).toEqual({ etat: 'disponible', prix: 60 });
     expect(etatAchat({ ...f, pieces: 60 }, 'abreuvoir')).toEqual({ etat: 'niveau', niveau: 2 });
     expect(etatAchat({ ...f, pieces: 0 }, 'abreuvoir')).toEqual({ etat: 'niveau', niveau: 2 });
-    expect(etatAchat({ ...f, pieces: 999, xp: 9999 }, 'cachettes')).toEqual({ etat: 'bientot' });
-    expect(etatAchat(f, 'cachettes')).toEqual({ etat: 'bientot' });
+    expect(etatAchat({ ...f, pieces: 999, xp: 9999 }, 'cachetteMaison')).toEqual({
+      etat: 'disponible',
+      prix: 40,
+    });
+    expect(etatAchat(f, 'cachetteMaison')).toEqual({ etat: 'niveau', niveau: 4 });
     expect(etatAchat({ ...f, achats: ['mangeoire'] }, 'mangeoire')).toEqual({ etat: 'achete' });
     expect(achatsEtats(f).map((x) => x.achat.id)).toEqual(ACHATS.map((a) => a.id));
   });
@@ -103,16 +110,14 @@ describe('achats', () => {
     expect(r2.ferme.achats).toEqual(['mangeoire']);
   });
 
-  it('refus gentils : pas assez, niveau, bientôt', () => {
+  it('refus gentils : pas assez, niveau', () => {
     const f = calme();
     const pasAssez = agir({ ...f, pieces: 48 }, { type: 'acheter', achat: 'mangeoire' }, T0);
     expect(pasAssez.ok).toBe(false);
     expect(texteDe(pasAssez.message)).toBe(TEXTES_MARCHE.achats.pasAssez.replace('{n}', '12'));
     const niveau = agir({ ...f, pieces: 500 }, { type: 'acheter', achat: 'cabane' }, T0);
     expect(texteDe(niveau.message)).toBe(TEXTES_MARCHE.achats.niveauRequis.replace('{n}', '3'));
-    const bientot = agir({ ...f, pieces: 500, xp: 9999 }, { type: 'acheter', achat: 'enclos' }, T0);
-    expect(texteDe(bientot.message)).toBe(TEXTES_MARCHE.achats.bientot);
-    for (const r of [pasAssez, niveau, bientot]) expect(r.ferme.achats).toEqual([]);
+    for (const r of [pasAssez, niveau]) expect(r.ferme.achats).toEqual([]);
   });
 
   it('capaciteCabane : 8, puis 12 après l’agrandissement ; le nid s’en sert', () => {
@@ -270,7 +275,7 @@ describe('cabane en 4 niveaux (section 9.1)', () => {
         const prochaine = prochaineCabane(f);
         expect(prochaine).toBe(CABANE_NIVEAUX[niv - 1] ?? null);
         if (prochaine) expect(achats).not.toContain(prochaine);
-        // Places : 8 + celles de la chaîne réelle, jamais plus de 20.
+        // Places : 8 + celles de la chaîne réelle, jamais plus de 24.
         const attendu = REPRODUCTION.capaciteCabane + chaine.reduce((s, id) => s + PLACES(id), 0);
         expect(capaciteCabane(f)).toBe(attendu);
         // On ne peut acheter que la prochaine étape de la cabane.
@@ -290,6 +295,84 @@ describe('cabane en 4 niveaux (section 9.1)', () => {
     }
     const f = { ...calme(), achats: [...CABANE_NIVEAUX] };
     expect(FermeSchema.safeParse(f).success).toBe(true);
+  });
+});
+
+describe('J6 : le confort des constructions', () => {
+  it('confortFerme : 0 sans construction, la somme des points, CONFORT.max avec tout', () => {
+    const f = calme();
+    expect(confortFerme(f)).toBe(0);
+    expect(confortFerme({ ...f, achats: ['cachetteMaison'] })).toBe(5);
+    expect(confortFerme({ ...f, achats: ['cachetteMaison', 'aireJeu', 'mangeoire'] })).toBe(19);
+    expect(confortFerme({ ...f, achats: [...CONSTRUCTIONS] })).toBe(CONFORT.max);
+  });
+
+  it('sans construction, le bonheur descend jusqu’au plancher comme avant', () => {
+    const f = calme();
+    const g = avancerFerme(
+      { ...f, cochons: f.cochons.map((c) => ({ ...c, bonheur: 100, satiete: 20 })) },
+      T0 + 30 * HEURE,
+    );
+    for (const c of g.cochons) expect(c.bonheur).toBe(SOINS.plancher);
+  });
+
+  it('avec des constructions, le bonheur ne descend plus sous plancher + confort', () => {
+    const f = { ...calme(), achats: ['cachetteMaison', 'jouets'] as AchatId[] };
+    const g = avancerFerme(
+      { ...f, cochons: f.cochons.map((c) => ({ ...c, bonheur: 100, satiete: 20 })) },
+      T0 + 30 * HEURE,
+    );
+    for (const c of g.cochons) expect(c.bonheur).toBe(SOINS.plancher + 13);
+  });
+
+  it('un bonheur plus bas remonte de CONFORT.remonteeParHeure jusqu’au plancher + confort', () => {
+    const f = { ...calme(), achats: [...CONSTRUCTIONS] as AchatId[] };
+    const bas = { ...f, cochons: f.cochons.map((c) => ({ ...c, bonheur: 40 })) };
+    const g = avancerFerme(bas, T0 + 30 * MIN);
+    for (const c of g.cochons) expect(c.bonheur).toBeCloseTo(40 + CONFORT.remonteeParHeure / 2, 5);
+    const h = avancerFerme(bas, T0 + 3 * HEURE);
+    for (const c of h.cochons) expect(c.bonheur).toBe(SOINS.plancher + CONFORT.max);
+  });
+
+  it('tout le confort + mangeoire + abreuvoir + cabane propre : la bande reste « très contente »', () => {
+    const f = {
+      ...calme(),
+      achats: ['mangeoire', 'abreuvoir', ...CONSTRUCTIONS] as AchatId[],
+    };
+    const g = avancerFerme(f, T0 + 4 * HEURE);
+    const nettoye = { ...g, proprete: 100 };
+    for (const c of nettoye.cochons) {
+      const s =
+        c.satiete * SOINS.poids.satiete +
+        c.hydratation * SOINS.poids.hydratation +
+        c.bonheur * SOINS.poids.bonheur +
+        nettoye.proprete * SOINS.poids.proprete;
+      expect(s).toBeGreaterThanOrEqual(REPRODUCTION.tresContent.seuil);
+    }
+  });
+});
+
+describe('J6 : plus de place pour une construction', () => {
+  it('sur une petite ferme, une construction finit par ne plus tenir : refus sans rien payer', () => {
+    let f: Ferme = { ...calme(), pieces: 5000, xp: 9999 };
+    let refus = 0;
+    for (const id of CONSTRUCTIONS) {
+      const e = etatAchat(f, id);
+      const r = agir(f, { type: 'acheter', achat: id }, T0);
+      if (e.etat === 'pasDePlace') {
+        refus += 1;
+        expect(r.ok).toBe(false);
+        expect(texteDe(r.message)).toBe(TEXTES_MARCHE.achats.pasDePlace);
+        expect(r.ferme.pieces).toBe(f.pieces);
+        expect(r.ferme.achats).toEqual(f.achats);
+      } else {
+        expect(e.etat).toBe('disponible');
+        expect(r.ok).toBe(true);
+        expect(dispositionValide(r.ferme)).toBe(true);
+        f = r.ferme;
+      }
+    }
+    expect(refus).toBeGreaterThan(0);
   });
 });
 
@@ -577,9 +660,10 @@ describe('XP et niveaux', () => {
     expect(tous.map((e) => e.type === 'niveauGagne' && e.debloque)).toEqual(
       NIVEAUX.slice(1).map((x) => x.debloque),
     );
-    // Le niveau 5 débloque l'enclos, pas encore construit : « arrive bientôt ».
+    // Le niveau 5 débloque le tunnel étoilé (J6) : il s'achète maintenant.
     const cinq = tous.find((e) => e.type === 'niveauGagne' && e.niveau === 5)!;
-    expect(texteDe(cinq.message)).toContain('arrive bientôt');
+    expect(texteDe(cinq.message)).toContain('Tunnel étoilé');
+    expect(texteDe(cinq.message)).not.toContain('arrive bientôt');
     // Les niveaux 6 et 7 débloquent la cabane à étage et le manoir : vrais achats.
     const six = tous.find((e) => e.type === 'niveauGagne' && e.niveau === 6)!;
     expect(texteDe(six.message)).toBe(`Niveau 6 ! Tu débloques : ${achat('cabaneEtage').nom}`);

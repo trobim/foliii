@@ -15,6 +15,7 @@ import {
   TEXTES_AMIS,
   TEXTES_MARCHE,
   type AchatId,
+  type ConstructionId,
   type EmojiAmiId,
   type Nourriture,
   type ObjetId,
@@ -92,6 +93,8 @@ import { Offrir } from './Offrir';
 import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
 import { Carnet } from './Carnet';
+import { CarteConstruction, Catalogue } from './Construire';
+import { estConstruction } from './constructions';
 import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
 import { DialogueNom, DialoguePerou } from './Dialogues';
 import { IconeRecentrer } from './Icones';
@@ -348,6 +351,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [departs, setDeparts] = useState<Depart[]>([]);
   /** J3 : compteur de sauts de joie par cochon d'Inde (envie satisfaite). */
   const [joie, setJoie] = useState<Record<string, number>>({});
+  /** J6 : catalogue « Construire » (« + » → Construire), plein écran. */
+  const [catalogue, setCatalogue] = useState(false);
+  /** J6 : carte d'une construction posée (toucher court dans la scène). */
+  const [carteConstruction, setCarteConstruction] = useState<ConstructionId | null>(null);
   /** Carnet ouvert, avec les pages nouvelles depuis la dernière visite (figées à l'ouverture). */
   const [carnet, setCarnet] = useState<ReadonlySet<TypeId> | null>(null);
   const systemeReduit = useMouvementReduit();
@@ -592,6 +599,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setAchatOuvert(null);
         return;
       }
+      if (carteConstruction) {
+        setCarteConstruction(null);
+        return;
+      }
+      if (catalogue) {
+        setCatalogue(false);
+        return;
+      }
       setSelectionId(null);
       setMenuNid(null);
       setMenuCabane(null);
@@ -610,6 +625,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carteCompte,
     confirmation,
     achatOuvert,
+    carteConstruction,
+    catalogue,
     offrirA,
     copains,
     fermerCopains,
@@ -796,6 +813,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (!achatOuvert) return;
     const r = faire({ type: 'acheter', achat: achatOuvert });
     setAchatOuvert(null);
+    // J6 : une construction achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
+    // Piquou dit le message d'achat.
+    if (r.ok && estConstruction(achatOuvert)) {
+      setCatalogue(false);
+      setSalue(false);
+      dire(texteDe(r.message));
+      retenirAstuce();
+      ouvrirDeplacement(achatOuvert, r.ferme.disposition[achatOuvert], false);
+      return;
+    }
     reagir(texteDe(r.message));
     // Premier objet acheté : on peut le déplacer (astuce de Piquou, une seule fois).
     if (r.ok && achatOuvert !== 'cabane') direAstuce();
@@ -1054,10 +1081,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       reagir(retenu);
       return;
     }
-    const ici = ferme.disposition[objet];
     fermerMenu();
     setSalue(false);
     retenirAstuce();
+    ouvrirDeplacement(objet, ferme.disposition[objet], true);
+  };
+
+  /** Ouvre l'objet « posé mais ajustable » (Tourner, OK), sans le soulever. */
+  const ouvrirDeplacement = (objet: ObjetId, ici: Pose, clavier: boolean) => {
     setDeplacement({
       objet,
       rotation: ici.rotation,
@@ -1066,7 +1097,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       glisse: false,
       ajuste: true,
       ancre: { dx: 0, dz: 0 },
-      clavier: true,
+      clavier,
       secousse: 0,
     });
   };
@@ -1123,7 +1154,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * carte d'achat d'un emplacement (posé sur le foin, la gamelle ou le biberon avant l'achat, puis
    * sur l'objet acheté), l'astuce attend (elle viendra après le premier achat).
    */
-  const toucherObjet = () => {
+  const toucherObjet = (objet: ObjetId) => {
+    // J6 : une construction posée ouvre sa petite carte (sauf pendant son déplacement).
+    if (estConstruction(objet) && !refDeplacement.current) {
+      dernierEmplacement.current = performance.now();
+      fermerMenu();
+      setSalue(false);
+      setCarteConstruction(objet);
+      return;
+    }
     if (astuceDite()) return;
     window.setTimeout(() => {
       if (performance.now() - dernierEmplacement.current > ATTENTE_CLIC_MS) direAstuce();
@@ -1167,7 +1206,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carteCompte === null &&
     compte.choix === null &&
     !confirmation &&
-    !achatOuvert;
+    !achatOuvert &&
+    !catalogue &&
+    carteConstruction === null;
 
   /** Fiche d'un cochon d'Inde, menu du nid ou de la cabane ouverts (menus posés dans la scène). */
   const menuScene =
@@ -1182,6 +1223,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     plusOuvert ||
     aideOuverte ||
     carnet !== null ||
+    catalogue ||
+    carteConstruction !== null ||
     carteCompte !== null ||
     compte.choix !== null ||
     copains !== null ||
@@ -1325,7 +1368,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         shadows="percentage"
         // Jeu léger : le carnet et les mini-défis couvrent toute la ferme, la 3D se met en pause
         // derrière eux (dernière image gardée, redessinée seulement si l'écran change de taille).
-        frameloop={carnet || defi ? 'demand' : 'always'}
+        frameloop={carnet || defi || catalogue ? 'demand' : 'always'}
         camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
         role="img"
         aria-label={TI.scene}
@@ -1547,6 +1590,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
               return;
             }
             setAideOuverte(false);
+            if (entree === 'construire') {
+              setSelectionId(null);
+              setCatalogue(true);
+              return;
+            }
             dire(TEXTES.cactus.bientot);
           }}
         />
@@ -1623,6 +1671,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           prix={prixDe(ferme, confirmation.villageoisId, cochonAConfier.id, maintenant)}
           onOui={confierOui}
           onNon={confierNon}
+        />
+      )}
+
+      {catalogue && (
+        <Catalogue ferme={ferme} onChoisir={setAchatOuvert} onFermer={() => setCatalogue(false)} />
+      )}
+
+      {carteConstruction && (
+        <CarteConstruction
+          id={carteConstruction}
+          onFermer={() => setCarteConstruction(null)}
+          onDeplacer={() => {
+            const objet = carteConstruction;
+            setCarteConstruction(null);
+            retenirAstuce();
+            ouvrirDeplacement(objet, ferme.disposition[objet], false);
+          }}
         />
       )}
 

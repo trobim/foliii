@@ -1,6 +1,7 @@
 import {
   ACHATS,
   CABANE_NIVEAUX,
+  CONFORT,
   FERME_GRILLE,
   REPRODUCTION,
   SOINS,
@@ -10,7 +11,7 @@ import {
 } from '@foliii/content';
 import { HEURE, MAX } from './etat';
 import { niveauDe } from './niveaux';
-import { poserAchat } from './placement';
+import { aDeLaPlacePour, poserAchat } from './placement';
 import { avancerQuete } from './quetes';
 import type { Ferme, Message } from './types';
 
@@ -24,6 +25,8 @@ export type EtatAchat =
   | { etat: 'requiert'; achat: AchatId }
   /** Cadenas : il faut ce niveau. */
   | { etat: 'niveau'; niveau: number }
+  /** J6 : construction sans place libre sur la grille (« Plus de place »). */
+  | { etat: 'pasDePlace' }
   /** Bouton grisé : « Encore {manque} pièces ». */
   | { etat: 'pasAssez'; manque: number }
   /** On peut l'acheter, à ce prix. */
@@ -97,6 +100,7 @@ export function etatAchat(ferme: Ferme, id: AchatId): EtatAchat {
     return { etat: 'requiert', achat: a.requiert };
   }
   if (niveauDe(ferme.xp).niveau < a.niveau) return { etat: 'niveau', niveau: a.niveau };
+  if (a.ou === 'construire' && !aDeLaPlacePour(ferme, id)) return { etat: 'pasDePlace' };
   if (ferme.pieces < a.prix) return { etat: 'pasAssez', manque: a.prix - ferme.pieces };
   return { etat: 'disponible', prix: a.prix };
 }
@@ -129,6 +133,8 @@ export function acheter(
       });
     case 'niveau':
       return refus({ groupe: 'marche', cle: 'achats.niveauRequis', valeurs: { n: e.niveau } });
+    case 'pasDePlace':
+      return refus({ groupe: 'marche', cle: 'achats.pasDePlace', valeurs: {} });
     case 'pasAssez':
       return refus({ groupe: 'marche', cle: 'achats.pasAssez', valeurs: { n: e.manque } });
     case 'disponible': {
@@ -146,21 +152,50 @@ export function acheter(
   }
 }
 
-/** Les besoins tenus hauts par un achat (mangeoire : satiété ; abreuvoir : hydratation). */
+/**
+ * Confort de la ferme (J6) : somme des points des constructions achetées, au plus CONFORT.max.
+ * 0 sans construction.
+ */
+export function confortFerme(ferme: Ferme): number {
+  let points = 0;
+  for (const a of ACHATS) {
+    if (a.effet.genre === 'confort' && aAchete(ferme, a.id)) points += a.effet.points;
+  }
+  return Math.min(CONFORT.max, points);
+}
+
+/**
+ * Les besoins tenus hauts par un achat (mangeoire : satiété ; abreuvoir : hydratation ; J6 : le
+ * bonheur, tenu à SOINS.plancher + confort dès qu'il y a une construction).
+ */
 export function besoinsAuto(
   ferme: Ferme,
-): { besoin: BesoinAuto; maintenu: number; remonteeParHeure: number }[] {
-  return ACHATS.flatMap((a) =>
-    a.effet.genre === 'besoinAuto' && aAchete(ferme, a.id)
+): { besoin: BesoinAuto | 'bonheur'; maintenu: number; remonteeParHeure: number }[] {
+  const confort = confortFerme(ferme);
+  const bonheur =
+    confort > 0
       ? [
           {
-            besoin: a.effet.besoin,
-            maintenu: a.effet.maintenu,
-            remonteeParHeure: a.effet.remonteeParHeure,
+            besoin: 'bonheur' as const,
+            maintenu: SOINS.plancher + confort,
+            remonteeParHeure: CONFORT.remonteeParHeure,
           },
         ]
-      : [],
-  );
+      : [];
+  return [
+    ...bonheur,
+    ...ACHATS.flatMap((a) =>
+      a.effet.genre === 'besoinAuto' && aAchete(ferme, a.id)
+        ? [
+            {
+              besoin: a.effet.besoin,
+              maintenu: a.effet.maintenu,
+              remonteeParHeure: a.effet.remonteeParHeure,
+            },
+          ]
+        : [],
+    ),
+  ];
 }
 
 /**
