@@ -1044,7 +1044,7 @@ export const MINI_DEFIS = {
     dureeSecondes: 15,
     /** Légumes à trier (moitié carottes, moitié salades, mélangés avec la graine). */
     legumes: 8,
-    /** Erreurs permises pour réussir quand même. */
-    erreursPermises: 2,
+    /** Erreurs permises pour réussir : 0, car le bonus récompense un « tri parfait » (retour de Fabio, 12/12). */
+    erreursPermises: 0,
   },
 } as const;
