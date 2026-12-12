@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABREUVOIR,
-  ENTREE_VILLAGE,
   MANGEOIRE,
   MILIEU_PORTILLON,
   OBSTACLES,
-  PARVIS,
+  ALLEE,
+  CHEMIN_VILLAGE,
+  PORTE_ARRIVEE,
+  PORTE_DEPART,
+  PAVES,
   ECART_ECRAN_VILLAGEOIS,
   PLACES_VILLAGEOIS,
   PORTILLON,
@@ -20,7 +23,8 @@ import {
   zoneEmplacement,
 } from './marchePlan';
 import { NIVEAUX_CABANE, empriseCabane, rectZoneCabane, type RectSol } from './cabaneScene';
-import { CLOTURE, ENCLOS, MARGE_ENCLOS, NID, TAILLE } from './plan';
+import { CLOTURE, ENCLOS, ILE, MARGE_ENCLOS, NID, TAILLE } from './plan';
+import { PORTE, distancePlan } from './portePlan';
 
 const fini = (...v: number[]) => v.every((x) => Number.isFinite(x));
 
@@ -35,21 +39,62 @@ describe('barrière du village et parvis', () => {
     expect(PORTILLON.x1).toBeLessThan(CLOTURE.bord - pas);
   });
 
-  it('le parvis est collé à l’île, devant le portillon, sans dépasser ses côtés', () => {
-    expect(PARVIS.zMin).toBeLessThanOrEqual(TAILLE / 2);
-    expect(PARVIS.xMin).toBeGreaterThanOrEqual(-TAILLE / 2);
-    expect(PARVIS.xMax).toBeLessThanOrEqual(TAILLE / 2);
-    expect(PARVIS.xMin).toBeLessThan(PORTILLON.x0);
-    expect(PARVIS.xMax).toBeGreaterThan(PORTILLON.x1);
+  it('le chemin du village couvre la bande ajoutée à l’île, d’un coin à l’autre', () => {
+    const { devant, cote } = CHEMIN_VILLAGE;
+    expect(ILE.cote).toBe(TAILLE + 2);
+    expect([devant.xMin, devant.xMax, devant.zMin, devant.zMax]).toEqual([-4, 5.5, 4, 5.5]);
+    expect([cote.xMin, cote.xMax, cote.zMin, cote.zMax]).toEqual([4, 5.5, -4, 5.5]);
+    // Le portillon donne sur le chemin.
+    expect(devant.xMin).toBeLessThan(PORTILLON.x0);
+    expect(devant.xMax).toBeGreaterThan(PORTILLON.x1);
+    expect(PORTILLON.z).toBeLessThanOrEqual(devant.zMin);
   });
 
-  it('les places des villageois sont sur le parvis, bien écartées, et le portillon reste libre', () => {
-    for (const [x, z] of [...PLACES_VILLAGEOIS, ENTREE_VILLAGE]) {
+  it('les pavés couvrent le chemin sans doublon, sur l’île, jamais sous une porte', () => {
+    const cles = new Set(PAVES.map((p) => `${Math.round(p.x * 4)}|${Math.round(p.z * 4)}`));
+    expect(cles.size).toBe(PAVES.length);
+    expect(PAVES.length).toBeGreaterThan(70);
+    for (const p of PAVES) {
+      expect(p.x - p.l / 2).toBeGreaterThanOrEqual(ILE.xMin);
+      expect(p.x + p.l / 2).toBeLessThanOrEqual(ILE.xMax);
+      expect(p.z - p.p / 2).toBeGreaterThanOrEqual(ILE.zMin);
+      expect(p.z + p.p / 2).toBeLessThanOrEqual(ILE.zMax);
+      // Hors de la ferme (grille 8 × 8) : sur la bande du village.
+      expect(p.x > TAILLE / 2 || p.z > TAILLE / 2).toBe(true);
+      for (const porte of [PORTE_ARRIVEE, PORTE_DEPART]) {
+        const dedans =
+          Math.abs(p.x - porte.x) < PORTE.cases / 2 - 0.1 &&
+          Math.abs(p.z - porte.z) < PORTE.cases / 2 - 0.1;
+        expect(dedans).toBe(false);
+      }
+    }
+  });
+
+  it('une porte magique sur chaque coin, alignée sur la grille, tournée le long du chemin', () => {
+    for (const p of [PORTE_ARRIVEE, PORTE_DEPART]) {
+      // Brique 2 × 2 : son centre est sur un coin de case, son emprise reste sur l'île.
+      expect(Number.isInteger(p.x)).toBe(true);
+      expect(Number.isInteger(p.z)).toBe(true);
+      expect(p.x - PORTE.cases / 2).toBeGreaterThanOrEqual(ILE.xMin);
+      expect(p.x + PORTE.cases / 2).toBeLessThanOrEqual(ILE.xMax);
+      expect(p.z - PORTE.cases / 2).toBeGreaterThanOrEqual(ILE.zMin);
+      expect(p.z + PORTE.cases / 2).toBeLessThanOrEqual(ILE.zMax);
+    }
+    // Arrivée au coin gauche (son avant vers +x), départ au coin droit (son avant vers +z).
+    expect([PORTE_ARRIVEE.x, PORTE_ARRIVEE.z]).toEqual([ILE.xMin + 1, ALLEE]);
+    expect([PORTE_DEPART.x, PORTE_DEPART.z]).toEqual([ALLEE, ILE.zMin + 1]);
+    expect(distancePlan(PORTE_ARRIVEE, 0, ALLEE)).toBeGreaterThan(0);
+    expect(distancePlan(PORTE_DEPART, ALLEE, ALLEE)).toBeGreaterThan(0);
+  });
+
+  it('les places des villageois sont sur le chemin, bien écartées, et le portillon reste libre', () => {
+    const { devant } = CHEMIN_VILLAGE;
+    for (const [x, z] of PLACES_VILLAGEOIS) {
       expect(fini(x, z)).toBe(true);
-      expect(x).toBeGreaterThan(PARVIS.xMin + 0.25);
-      expect(x).toBeLessThan(PARVIS.xMax - 0.25);
+      expect(x).toBeGreaterThan(PORTE_ARRIVEE.x + PORTE.cases / 2);
+      expect(x).toBeLessThan(devant.xMax - 0.25);
       expect(z).toBeGreaterThan(TAILLE / 2 + 0.25);
-      expect(z).toBeLessThan(PARVIS.zMax - 0.2);
+      expect(z).toBeLessThan(devant.zMax - 0.2);
     }
     for (const [x] of PLACES_VILLAGEOIS)
       expect(Math.abs(x - MILIEU_PORTILLON)).toBeGreaterThan(0.6);
@@ -163,6 +208,37 @@ describe('la cabane, à tous ses niveaux, laisse libres les emplacements et le n
       expect(RECT_CABANE[3]).toBeGreaterThanOrEqual(r[3]);
     }
   });
+
+  it('cabanes et emplacements restent hors du chemin du village et des portes magiques', () => {
+    const { devant, cote } = CHEMIN_VILLAGE;
+    const interdits: Array<{ nom: string; r: RectSol }> = [
+      { nom: 'chemin de devant', r: [devant.xMin, devant.xMax, devant.zMin, devant.zMax] },
+      { nom: 'chemin de côté', r: [cote.xMin, cote.xMax, cote.zMin, cote.zMax] },
+      ...[PORTE_ARRIVEE, PORTE_DEPART].map((p, i) => ({
+        nom: `porte ${i + 1}`,
+        r: [
+          p.x - PORTE.cases / 2,
+          p.x + PORTE.cases / 2,
+          p.z - PORTE.cases / 2,
+          p.z + PORTE.cases / 2,
+        ] as RectSol,
+      })),
+    ];
+    const occupes = [
+      ...sols,
+      { nom: 'RECT_CABANE', r: RECT_CABANE },
+      { nom: 'mangeoire', r: elargi(MANGEOIRE) },
+      { nom: 'abreuvoir', r: elargi(ABREUVOIR) },
+    ];
+    for (const o of occupes)
+      for (const i of interdits) expect(coupe(o.r, i.r), `${o.nom} / ${i.nom}`).toBe(false);
+    // Les emplacements restent dans la clôture (les villageois ne les frôlent jamais).
+    for (const e of [MANGEOIRE, ABREUVOIR]) {
+      const r = elargi(e);
+      expect(r[0]).toBeGreaterThan(-CLOTURE.bord);
+      expect(r[3]).toBeLessThan(CLOTURE.bord);
+    }
+  });
 });
 
 describe('trajets', () => {
@@ -212,11 +288,26 @@ describe('trajets', () => {
     }
   });
 
-  it('les villageois arrivent et repartent par le bout du parvis', () => {
+  it('les villageois sortent de la porte du coin gauche et rentrent dans celle du coin droit', () => {
     for (const place of PLACES_VILLAGEOIS) {
-      expect(trajetArrivee(place)[0]).toEqual(ENTREE_VILLAGE);
-      expect(trajetArrivee(place).at(-1)).toEqual(place);
-      expect(trajetDepart(place).at(-1)).toEqual(ENTREE_VILLAGE);
+      const arrivee = trajetArrivee(place);
+      const depart = trajetDepart(place);
+      // Ils commencent et finissent cachés derrière une porte, et passent par son milieu.
+      const debut = arrivee[0]!;
+      expect(distancePlan(PORTE_ARRIVEE, debut[0], debut[1])).toBeLessThan(
+        -PORTE.cache.profondeur / 2,
+      );
+      expect(debut[1]).toBe(PORTE_ARRIVEE.z);
+      expect(arrivee.at(-1)).toEqual(place);
+      const fin = depart.at(-1)!;
+      expect(distancePlan(PORTE_DEPART, fin[0], fin[1])).toBeLessThan(-PORTE.cache.profondeur / 2);
+      expect(fin[0]).toBe(PORTE_DEPART.x);
+      expect(depart[0]).toEqual(place);
+      // Tout le reste du trajet est sur l'île.
+      for (const [x, z] of [...arrivee.slice(1), ...depart.slice(0, -1)]) {
+        expect(x).toBeGreaterThanOrEqual(ILE.xMin);
+        expect(z).toBeGreaterThanOrEqual(ILE.zMin);
+      }
     }
   });
 });
