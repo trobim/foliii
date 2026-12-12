@@ -119,7 +119,9 @@ import { PastillePieces } from './PastillePieces';
 import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
 import {
+  EFFETS_PAR_DEFAUT,
   MUSIQUE_PAR_DEFAUT,
+  VOLUME_MUSIQUE_PAR_DEFAUT,
   estMusique,
   bornerVolume,
   reglerEffets,
@@ -177,9 +179,9 @@ type Depart = DepartEnScene & { fin: number };
 
 interface ReglagesJoueur {
   mouvementReduit: boolean;
-  /** Volume des effets, 0 à 1 (1 par défaut ; 0 = coupés). */
+  /** Volume des effets, 0 à 1 (EFFETS_PAR_DEFAUT ; 0 = coupés). */
   effets: number;
-  /** Volume de la musique, 0 à 1 (1 par défaut). */
+  /** Volume de la musique, 0 à 1 (VOLUME_MUSIQUE_PAR_DEFAUT). */
   volumeMusique: number;
   /** Musique de fond choisie (null : aucune ; la première de la liste par défaut). */
   musique: Musique | null;
@@ -237,8 +239,8 @@ function lireReglages(stockage: Stockage): ReglagesJoueur {
     return {
       mouvementReduit: r.mouvementReduit === true,
       // Ancien interrupteur « Sons » coupé : effets à 0.
-      effets: r.sons === false ? 0 : bornerVolume(r.effets),
-      volumeMusique: bornerVolume(r.volumeMusique),
+      effets: r.sons === false ? 0 : bornerVolume(r.effets, EFFETS_PAR_DEFAUT),
+      volumeMusique: bornerVolume(r.volumeMusique, VOLUME_MUSIQUE_PAR_DEFAUT),
       musique: estMusique(r.musique)
         ? r.musique
         : r.musique === null || r.musique === false
@@ -246,7 +248,12 @@ function lireReglages(stockage: Stockage): ReglagesJoueur {
           : MUSIQUE_PAR_DEFAUT,
     };
   } catch {
-    return { mouvementReduit: false, effets: 1, volumeMusique: 1, musique: MUSIQUE_PAR_DEFAUT };
+    return {
+      mouvementReduit: false,
+      effets: EFFETS_PAR_DEFAUT,
+      volumeMusique: VOLUME_MUSIQUE_PAR_DEFAUT,
+      musique: MUSIQUE_PAR_DEFAUT,
+    };
   }
 }
 

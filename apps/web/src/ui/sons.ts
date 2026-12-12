@@ -100,9 +100,13 @@ export function sonDesEvenements(evenements: readonly Evenement[]): Son | null {
 type Howl = import('howler').Howl;
 
 /** Volume des effets choisi par le joueur (0 à 1, 0 = coupés). */
-let effets = 1;
+let effets = EFFETS_PAR_DEFAUT;
 let chargement: Promise<typeof import('howler')> | null = null;
 const prets = new Map<Son, Howl>();
+
+/** Volumes de départ des curseurs de Réglages (choisis par Fabio, 12 décembre 2026). */
+export const EFFETS_PAR_DEFAUT = 0.3;
+export const VOLUME_MUSIQUE_PAR_DEFAUT = 0.1;
 
 /** Ramène un volume de réglage entre 0 et 1. */
 export const bornerVolume = (v: unknown, defaut = 1): number =>
@@ -141,7 +145,7 @@ export function jouer(son: Son | null) {
 
 let musiqueVoulue: Musique | null = null;
 /** Volume de la musique choisi dans Réglages (0 à 1). */
-let volumeMusique = 1;
+let volumeMusique = VOLUME_MUSIQUE_PAR_DEFAUT;
 const morceaux = new Map<Musique, Howl>();
 
 /** Règle le volume de la musique (0 à 1) ; s'applique tout de suite au morceau en cours. */
