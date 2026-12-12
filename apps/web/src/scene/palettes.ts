@@ -51,6 +51,9 @@ export interface Palette {
     gamelleBord: string;
     carotte: string;
     salade: string;
+    /** Pomme rouge douce et tranche de concombre de la grande mangeoire. */
+    pomme: string;
+    concombre: string;
     granule: string;
     bouteille: string;
     eau: string;
@@ -160,6 +163,12 @@ export interface Palette {
     augeBord: string;
   };
   /**
+   * Déplacer un objet (placement libre) : dalles de feutrine translucides sur les cases où il
+   * peut aller (vert menthe doux), case visée acceptée (menthe plus franc) ou refusée (rouge doux,
+   * jamais agressif).
+   */
+  placement: { libre: string; visee: string; refus: string };
+  /**
    * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
    * petite porte plus claire, drapeau rouge qui se lève quand une lettre attend, et la lettre
    * (enveloppe crème au cœur rose) qui dépasse de la fente.
@@ -241,6 +250,8 @@ const PRAIRIE: Palette = {
     gamelleBord: '#2f8ae6',
     carotte: '#ff8a1f',
     salade: '#5ed65e',
+    pomme: '#ff6b5e',
+    concombre: '#9fe07a',
     granule: '#c98a4b',
     bouteille: '#bfe9ff',
     eau: '#47b8ff',
@@ -329,6 +340,7 @@ const PRAIRIE: Palette = {
     auge: '#d19c60',
     augeBord: '#b07a48',
   },
+  placement: { libre: '#6fe0ac', visee: '#3fcf8e', refus: '#f28a80' },
   boite: {
     corps: '#8cc4f5',
     corpsClair: '#fdf0d5',

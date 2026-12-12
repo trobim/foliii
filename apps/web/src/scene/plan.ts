@@ -40,11 +40,8 @@ export const CHEMIN: ReadonlyArray<readonly [number, number]> = [
 ];
 
 export const CABANE = { x: -2.5, z: -2.85 } as const;
+/** Piquou, le cactus : au bord gauche, à côté du chemin. */
 export const CACTUS = { x: -3.15, z: 0.75 } as const;
-export const FOIN = { x: 2.75, z: -2.75 } as const;
-export const GAMELLE = { x: 1.55, z: -2.35 } as const;
-export const BIBERON = { x: 0.35, z: -3.72 } as const;
-
 /**
  * Boîte aux lettres (J5, cadeaux des copains) : contre la clôture de droite, sur la bande d'herbe
  * libre entre le coin repas et le coin de devant. Vue de la caméra, elle est à droite du milieu
@@ -187,7 +184,7 @@ export const FLEURS: ReadonlyArray<readonly [number, number]> = [
   [-3.55, 1.6],
   [-1.6, -3.4],
   [3.3, 3.3],
-  [3.45, -1.95],
+  [3.45, -3.1],
 ];
 
 /** Petit hasard fixe (toujours le même) pour varier les tuiles sans Math.random. */

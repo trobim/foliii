@@ -2,11 +2,14 @@ import type {
   AchatId,
   CartePostaleId,
   NourritureId,
+  ObjetId,
   QueteId,
   RareteId,
+  Rotation,
   SexeId,
   TEXTES,
   TEXTES_MARCHE,
+  TEXTES_PLACEMENT,
   TypeId,
   VillageoisId,
 } from '@foliii/content';
@@ -140,8 +143,29 @@ export interface Voyage {
   recueLe?: number | undefined;
 }
 
+/** Une case de la grille de la ferme (GRILLE de packages/content) : colonne i, rangée j. */
+export interface CaseFerme {
+  i: number;
+  j: number;
+}
+
+/**
+ * v6 : la pose d'un objet déplaçable : la case de son coin aux plus petits i et j, et sa rotation
+ * (quarts de tour horaires vus de dessus, voir `Rotation` dans packages/content).
+ */
+export interface Pose extends CaseFerme {
+  rotation: Rotation;
+}
+
+/**
+ * v6 : la pose de chaque objet déplaçable (coin aux plus petits i et j qu'il occupe, rotation). Tous les
+ * objets ont une case, même ceux pas encore là (mangeoire avant l'achat) ou partis (foin après la
+ * mangeoire) ; seuls les objets présents (`objetsPresents`) comptent pour la place prise.
+ */
+export type Disposition = Record<ObjetId, Pose>;
+
 export interface Ferme {
-  version: 5;
+  version: 6;
   /** ms */
   creeLe: number;
   majLe: number;
@@ -173,6 +197,8 @@ export interface Ferme {
   envie: Envie | null;
   quete: AvancementQuetes;
   marche: EtatMarche;
+  /** v6 : où sont posés les objets déplaçables (voir placement.ts). */
+  disposition: Disposition;
 }
 
 export type Action =
@@ -193,7 +219,9 @@ export type Action =
   /** J3 : garder (cœur cadenas) ou ne plus garder un cochon d'Inde. */
   | { type: 'garder'; cochonId: string; garde: boolean }
   /** J3 : récupérer la récompense de la quête finie. */
-  | { type: 'recompenseQuete' };
+  | { type: 'recompenseQuete' }
+  /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
+  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
@@ -228,6 +256,8 @@ export type Message = (
   /** J3 : consigne d'une quête de Piquou (QUETES[].consigne). */
   | { groupe: 'quete'; cle: QueteId; valeurs: Valeurs }
   | { groupe: 'absence'; cle: keyof typeof TEXTES.absence; valeurs: Valeurs }
+  /** v6 : TEXTES_PLACEMENT (objet posé ou refusé). */
+  | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */

@@ -67,7 +67,7 @@ const popcorn = (f: Ferme) => f.cochons.find((c) => c.id === 'popcorn') as Cocho
 describe('creerFerme', () => {
   it('crée Popcorn et Chocolat, propreté maximale, stock de départ, première visite', () => {
     const f = creerFerme(T0);
-    expect(f.version).toBe(5);
+    expect(f.version).toBe(6);
     expect(f.creeLe).toBe(T0);
     expect(f.majLe).toBe(T0);
     expect(f.cochons.map((c) => c.id)).toEqual([...DUO_DEPART]);
@@ -473,7 +473,7 @@ describe('invariants (propriétés)', () => {
     });
   const arbFerme: fc.Arbitrary<Ferme> = fc
     .record({
-      version: fc.constant(5 as const),
+      version: fc.constant(6 as const),
       creeLe: instant,
       majLe: instant,
       proprete: valeur,
@@ -486,12 +486,13 @@ describe('invariants (propriétés)', () => {
       prochainId: fc.constant(1),
       voyages: fc.constant<Voyage[]>([]),
     })
-    // J3 : champs du marché de départ, comme une ferme neuve créée à `creeLe`.
+    // J3 et v6 : champs du marché et disposition de départ, comme une ferme neuve créée à `creeLe`.
     .map((f): Ferme => {
       const neuve = creerFerme(f.creeLe);
-      const { pieces, xp, achats, villageois, envie, quete } = neuve;
+      const { pieces, xp, achats, villageois, envie, quete, disposition } = neuve;
       const carnet = { ...f.carnet, recettes: [...f.carnet.recettes] };
-      return { ...f, carnet, pieces, xp, achats, villageois, envie, quete, marche: neuve.marche };
+      const marche = neuve.marche;
+      return { ...f, carnet, pieces, xp, achats, villageois, envie, quete, marche, disposition };
     });
   const cochonId = fc.constantFrom('popcorn', 'chocolat');
   const arbAction: fc.Arbitrary<Action> = fc.oneof(

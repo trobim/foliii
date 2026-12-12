@@ -1,7 +1,8 @@
 /**
  * Plan du marché du village (J3) : la barrière et son portillon, le chemin où attendent les
- * villageois, les emplacements de la mangeoire et de l'abreuvoir, la place de la cabane (à tous
- * ses niveaux) et le trajet d'un cochon d'Inde confié. Module pur (pas de Three.js) : testé seul.
+ * villageois, la place de la cabane (à tous ses niveaux) et le trajet d'un cochon d'Inde
+ * confié. Module pur (pas de Three.js) : testé seul. La mangeoire et l'abreuvoir n'ont plus de
+ * place fixe : ils suivent `ferme.disposition` (placementScene.ts).
  *
  * Repères (voir plan.ts) : la caméra regarde depuis (+x, +y, +z). Le portillon est sur la
  * clôture de devant (z = CLOTURE.bord), au milieu de l'écran ; le chemin du village longe les
@@ -145,41 +146,12 @@ export function versLaDroite(p: Point): number {
 }
 
 /**
- * Emplacements des achats, sur la bande libre à gauche du chemin (hors de l'enclos) : centre,
- * demi-largeur (x), demi-profondeur (z). La mangeoire entre la cabane et le cactus, l'abreuvoir
- * juste devant le cactus : les grandes cabanes (niveaux 2 à 4) avancent jusqu'à z ≈ -1,3 et
- * recouvraient l'ancienne place de l'abreuvoir (z = -1,3) et sa zone d'appui.
- */
-export const MANGEOIRE = { x: -3.32, z: -0.42, dx: 0.36, dz: 0.5 } as const;
-export const ABREUVOIR = { x: -3.32, z: 1.63, dx: 0.3, dz: 0.26 } as const;
-
-/** Petit panneau en bois de chaque emplacement : devant à droite du contour (vers la caméra). */
-export function panneauDe(e: { x: number; z: number; dx: number; dz: number }): Point {
-  return [e.x + e.dx + 0.2, e.z + e.dz * 0.4];
-}
-
-/**
- * Zone d'appui au sol d'un emplacement : le contour et son panneau, un peu plus larges (doigts
- * d'enfant). Centre (x, z), largeur (x) et profondeur (z).
- */
-export function zoneEmplacement(e: { x: number; z: number; dx: number; dz: number }): {
-  x: number;
-  z: number;
-  largeur: number;
-  profondeur: number;
-} {
-  const [px] = panneauDe(e);
-  const largeur = Math.max(e.x + e.dx, px + 0.38) - (e.x - e.dx) + 0.2;
-  return { x: e.x - e.dx - 0.1 + largeur / 2, z: e.z, largeur, profondeur: e.dz * 2 + 0.3 };
-}
-
-/**
  * Rectangle occupé par la cabane, à tous ses niveaux et zone d'appui comprise (x de, x à, z de,
- * z à) : les emplacements restent en dehors.
+ * z à) : les objets posés restent en dehors.
  */
 export const RECT_CABANE = rectCabanes();
 
-/** Obstacles ronds du décor que les achats ne doivent pas chevaucher (x, z, rayon). */
+/** Obstacles ronds du décor (x, z, rayon). */
 export const OBSTACLES: ReadonlyArray<readonly [number, number, number]> = [
   [CACTUS.x, CACTUS.z, 0.6],
   [NID.x, NID.z, NID.rayon],

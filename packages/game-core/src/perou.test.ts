@@ -145,16 +145,16 @@ describe('vacances au Pérou : la carte postale', () => {
   });
 });
 
-describe('sauvegarde v4 (voyages) et v5', () => {
-  it('une v3 devient une v5 sans voyage', () => {
+describe('sauvegarde v4 (voyages), v5 et v6', () => {
+  it('une v3 devient une v6 sans voyage', () => {
     const v3: Record<string, unknown> = { ...creerFerme(T0), version: 3 };
     delete v3.voyages;
     const f = migrerFerme(v3);
-    expect(f?.version).toBe(5);
+    expect(f?.version).toBe(6);
     expect(f?.voyages).toEqual([]);
   });
 
-  it('une v4 avec voyages devient une v5 qui garde ses voyages, champs J3 de départ', () => {
+  it('une v4 avec voyages devient une v6 qui garde ses voyages, champs J3 de départ', () => {
     let f = avecBebes(2);
     f = agir(f, { type: 'perou', cochonId: f.cochons[2]!.id }, T0).ferme;
     f = avancerFerme(f, T0 + CARTE);
@@ -167,7 +167,7 @@ describe('sauvegarde v4 (voyages) et v5', () => {
     }
     const relue = migrerFerme(v4)!;
     expect(relue).not.toBeNull();
-    expect(relue.version).toBe(5);
+    expect(relue.version).toBe(6);
     expect(relue.voyages).toEqual(f.voyages);
     expect(relue.cochons).toEqual(f.cochons);
     const neuve = creerFerme(f.creeLe);
@@ -181,7 +181,7 @@ describe('sauvegarde v4 (voyages) et v5', () => {
     expect(FermeSchema.parse(relue)).toEqual(relue);
   });
 
-  it('une v5 avec voyages passe telle quelle, et FermeSchema l’accepte', () => {
+  it('une v6 avec voyages passe telle quelle, et FermeSchema l’accepte', () => {
     let f = avecBebes(2);
     f = agir(f, { type: 'perou', cochonId: f.cochons[2]!.id }, T0).ferme;
     f = avancerFerme(f, T0 + CARTE);

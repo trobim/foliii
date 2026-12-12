@@ -18,6 +18,7 @@ import type { Palette } from './palettes';
 import { ENCLOS } from './plan';
 import { Porte, type Passants } from './Porte';
 import { PAVES, MILIEU_PORTILLON, PORTE_ARRIVEE, PORTE_DEPART, PORTILLON } from './marchePlan';
+import type { DeplacementEnScene, PlacementEnScene } from './placementScene';
 import {
   ACHATS_EMPLACEMENT,
   synchroniserAffiches,
@@ -190,9 +191,15 @@ export function Marche({
   onToucherVillageois,
   onToucherEmplacement,
   onAutre,
+  placement,
+  deplacement,
 }: {
   palette: Palette;
   marche: MarcheEnScene | null | undefined;
+  /** Où sont les objets (la mangeoire, l'abreuvoir, et le foin et le biberon qu'ils remplacent). */
+  placement: PlacementEnScene;
+  /** Déplacement en cours (l'objet acheté levé suit la case visée). */
+  deplacement?: DeplacementEnScene | null | undefined;
   departs?: readonly DepartEnScene[] | undefined;
   /** Positions partagées des cochons d'Inde (d'où part un cochon d'Inde confié). */
   positions: RefObject<Positions>;
@@ -286,6 +293,8 @@ export function Marche({
             achat={achat}
             etat={marche.emplacements[achat]}
             palette={palette}
+            placement={placement}
+            deplacement={deplacement}
             mouvementReduit={mouvementReduit}
             onToucher={onToucherEmplacement}
             onAutre={onAutre}

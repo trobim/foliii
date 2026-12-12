@@ -88,9 +88,9 @@ function sansMotInterdit(m: Message) {
 }
 
 describe('le nid à 3 états', () => {
-  it('une nouvelle ferme a un nid vide (plat), en version 5', () => {
+  it('une nouvelle ferme a un nid vide (plat), en version 6', () => {
     const f = creerFerme(T0);
-    expect(f.version).toBe(5);
+    expect(f.version).toBe(6);
     expect(f.nid).toEqual({ etat: 'vide' });
     expect(apparenceNid(f)).toBe('plat');
     expect(actionsNid(f)).toEqual(['preparerNid']);
@@ -580,7 +580,7 @@ describe('sauvegarde v2 → v3', () => {
     const ancienne = v2(null);
     const f = migrerFerme(ancienne)!;
     expect(f).not.toBeNull();
-    expect(f.version).toBe(5);
+    expect(f.version).toBe(6);
     expect(f.nid).toEqual({ etat: 'vide' });
     expect({ ...f, version: 2, nid: null }).toEqual(ancienne);
     expect(FermeSchema.parse(f)).toEqual(f);
@@ -631,7 +631,7 @@ describe('sauvegarde v2 → v3', () => {
     ]) {
       expect(migrerFerme({ ...f, nid })).toBeNull();
     }
-    expect(migrerFerme({ ...f, version: 6 })).toBeNull();
+    expect(migrerFerme({ ...f, version: 7 })).toBeNull();
   });
 });
 
