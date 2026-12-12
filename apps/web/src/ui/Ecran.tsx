@@ -364,7 +364,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setReaction((avant) => ({ texte: texteDe(r.message), n: (avant?.n ?? 0) + 1 }));
   };
 
-  /** « Préparer le nid » lance un mini-défi ; « Défaire le nid » le remet à plat (gratuit). */
+  /** « Préparer le nid » lance un mini-défi (préparé seulement s'il est réussi) ; « Défaire le nid » le remet à plat (gratuit). */
   const actionNid = (action: ActionNid) => {
     setMenuNid(null);
     if (action === 'defaireNid') {
@@ -375,11 +375,19 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setDefi({ id: choisirMiniDefi(graine), graine });
   };
 
-  /** Mini-défi fini (réussi : nid doré ; raté ou passé : nid préparé quand même). */
+  /**
+   * Fin du mini-défi. Réussi : le nid est préparé (toujours doré). Un raté se rejoue dans le
+   * défi lui-même ; on n'arrive ici avec `false` que par « Passer » : le défi se ferme sans
+   * rien changer, le nid reste plat et Piquou dit qu'on peut retenter (règle de Fabio, 12/12).
+   */
   const finDuDefi = (reussi: boolean) => {
     if (!defi) return;
     setDefi(null);
-    agirSurNid({ type: 'preparerNid', miniDefiReussi: reussi, graine: defi.graine });
+    if (!reussi) {
+      dire(TEXTES.reproduction.nidPasReussi);
+      return;
+    }
+    agirSurNid({ type: 'preparerNid', miniDefiReussi: true, graine: defi.graine });
   };
 
   // Fiche du cochon d'Inde choisi : crayon du nom, avion du Pérou.

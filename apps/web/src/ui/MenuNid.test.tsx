@@ -35,8 +35,9 @@ const triste = (f: Ferme): Ferme => ({
   ...f,
   cochons: f.cochons.map((c) => ({ ...c, bonheur: 0, satiete: 40 })),
 });
-const preparer = (f: Ferme, reussi = true) =>
-  agir(f, { type: 'preparerNid', miniDefiReussi: reussi, graine: 3 }, T0).ferme;
+/** Le nid ne se prépare qu'après un mini-défi réussi (règle de Fabio, 12/12). */
+const preparer = (f: Ferme) =>
+  agir(f, { type: 'preparerNid', miniDefiReussi: true, graine: 3 }, T0).ferme;
 
 /** Les trois états du nid tels que l'écran les reçoit de game-core. */
 const PLAT = creerFerme(T0);
@@ -71,6 +72,15 @@ describe('menu du nid : ce que le toucher propose (actionsNid de game-core)', ()
     const message = texteDe(messageNid(PRET, T0));
     expect(message.startsWith(TEXTES.reproduction.nidAttend)).toBe(true);
     expect(message.length).toBeGreaterThan(TEXTES.reproduction.nidAttend.length);
+  });
+
+  it('défi passé : le nid reste plat, on peut retenter, Piquou le dit sans gronder', () => {
+    const r = agir(PLAT, { type: 'preparerNid', miniDefiReussi: false, graine: 3 }, T0);
+    expect(r.ferme.nid).toEqual(PLAT.nid);
+    expect(apparenceNid(r.ferme)).toBe('plat');
+    expect(actionsNid(r.ferme)).toEqual(['preparerNid']);
+    expect(TEXTES.reproduction.nidPasReussi).not.toMatch(/quand même/);
+    expect(TEXTES.reproduction.nidPasReussi).not.toMatch(MOTS_INTERDITS);
   });
 
   it('sieste au nid : aucun bouton (pas de menu), Piquou dit « Chut » et le temps restant', () => {
