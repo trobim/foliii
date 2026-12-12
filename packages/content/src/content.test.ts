@@ -118,6 +118,11 @@ describe('raretés', () => {
     }
   });
 
+  it('le peu commun au hasard de l’héritage dépasse la surprise rare (peu commun > rare)', () => {
+    const rare = RARETES.find((r) => r.id === 'rare')!;
+    expect(REPRODUCTION.heritage.chancePeuCommun).toBeGreaterThan(rare.chance);
+  });
+
   it('les surprises (rare et plus) restent sous le plafond, même avec tous les bonus', () => {
     const surprise = RARETES.filter((r) => r.surprise).reduce((a, r) => a + r.chance, 0);
     const max =
@@ -236,6 +241,10 @@ describe('reproduction', () => {
     expect(REPRODUCTION.pauseMinutes).toBeLessThan(REPRODUCTION.adulteMinutes);
   });
 
+  it('le nid invite d’abord les cochons d’Inde câlinés il y a moins de 10 min', () => {
+    expect(REPRODUCTION.invitationCalinMinutes).toBe(10);
+  });
+
   it('il faut être content (même seuil que le visage 😊)', () => {
     expect(REPRODUCTION.seuilSatisfaction).toBe(SOINS.humeur.content);
     expect(REPRODUCTION.tresContent.seuil).toBeGreaterThan(SOINS.humeur.content);
@@ -260,6 +269,7 @@ describe('reproduction', () => {
     const pourcents = [
       REPRODUCTION.miniDefiReussi.chanceBebeEnPlus,
       REPRODUCTION.heritage.chanceAutreCommun,
+      REPRODUCTION.heritage.chancePeuCommun,
       REPRODUCTION.plafondSurprise,
     ];
     for (const p of pourcents) {
@@ -319,13 +329,39 @@ describe('noms des bébés', () => {
   });
 });
 
-it('les textes de naissance gardent leurs modèles', () => {
+it('les textes de naissance et du nid gardent leurs modèles', () => {
   const r = TEXTES.reproduction;
-  expect(r.nid).toContain('{n}');
+  expect(r.nidSieste).toContain('{n}');
   expect(r.naissancePlusieurs).toContain('{n}');
-  expect(r.lancement).toContain('{nom}');
-  expect(r.lancement).toContain('{nom2}');
-  expect(r.lancement).toContain('filent au nid');
+  expect(r.naissanceUn).toContain('{nom}');
+  expect(r.installation).toBe('{a} et {b} font la sieste au nid 💤');
+  for (const t of [r.naissanceUn, r.naissancePlusieurs]) expect(t).toMatch(/^Surprise dans le nid/);
   expect(TEXTES.interface.completion).toContain('{n}');
   expect(TEXTES.carnet.nouvellePage).toContain('{type}');
+  expect(TEXTES.interface.recettes).toBe('Secrets du carnet');
+  expect(TEXTES.reproduction.perouQuestion).toContain('Bon voyage !');
+});
+
+it('la raison « pas de copains possibles » reste neutre', () => {
+  const t = TEXTES.reproduction.attentePasDeCopains.toLowerCase();
+  expect(t).toContain('copains');
+  for (const mot of ['famille', 'frère', 'sœur', 'parent', 'mâle', 'femelle', 'sexe'])
+    expect(t).not.toContain(mot);
+});
+
+it('aucun texte du jeu ne parle de couple, de sexe, de partenaire, de recette, ni de 💞', () => {
+  // Les émojis `bebes` (dépréciés) ne s'affichent plus : on vérifie les phrases et libellés.
+  const libelles = Object.entries(TEXTES.interface)
+    .filter(([cle]) => cle !== 'emojis' && cle !== 'animations')
+    .map(([, v]) => v);
+  const tous = [
+    ...chaines(TEXTES.cactus),
+    ...chaines(TEXTES.reactions),
+    ...chaines(TEXTES.reproduction),
+    ...chaines(TEXTES.carnet),
+    ...chaines(TEXTES.miniDefis),
+    ...chaines(libelles),
+  ];
+  expect(tous).toContain(TEXTES.interface.recettes);
+  for (const t of tous) expect(t).not.toMatch(/couple|sexe|partenaire|recette|💞/i);
 });
