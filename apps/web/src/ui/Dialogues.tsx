@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { TEXTES } from '@foliii/content';
+import { REGLES_NOM, TEXTES } from '@foliii/content';
 import { nomAuHasard, texteDe, validerNom, type Cochon, type Ferme } from '@foliii/game-core';
 import { Illustration } from './Illustrations';
 import { remplir, TI } from './textes';
@@ -79,7 +79,7 @@ export function DialogueNom({ cochon, ferme, onValider, onAnnuler }: NommerProps
             className="nom-champ"
             type="text"
             value={nom}
-            maxLength={12}
+            maxLength={REGLES_NOM.longueurMax}
             autoComplete="off"
             autoCapitalize="words"
             spellCheck={false}

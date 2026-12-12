@@ -77,14 +77,20 @@
     var(--ombre-douce, 0 6px 16px rgba(74, 59, 44, 0.22));
 }
 
+/* style.css (.bouton, 48 px) est chargé après : l'action principale garde ses 64 px. */
+.md-voile .md-commencer {
+  min-height: 64px;
+}
+
 .md-commencer:active {
   box-shadow:
     inset 0 -1px 0 #74a32c,
     0 2px 6px rgba(74, 59, 44, 0.2);
 }
 
-/* « Passer » : discret, en bas, mais toujours une vraie cible de 48 px. */
-.md-passer {
+/* « Passer » : discret, en bas, mais toujours une vraie cible de 48 px. Sélecteur à deux classes :
+   style.css (.bouton, position relative) est chargé après et le décalait sur la droite. */
+.md-voile .md-passer {
   position: absolute;
   bottom: calc(16px + env(safe-area-inset-bottom));
   left: 50%;
@@ -507,6 +513,125 @@
 .md-fin-continuer {
   font-size: 1rem;
   color: var(--couleur-encre-douce, #7a6450);
+}
+
+/* ---------- Écrans bas (téléphone en paysage) ----------
+ * Toute hauteur à partir de 360 px : « Passer » quitte le bas de l'écran et se range sous la
+ * carte (plus de réserve de 80 px), marges réduites aux zones sûres, et la carte passe en deux
+ * colonnes quand la largeur le permet (dessin à gauche, consigne et bouton à droite).
+ */
+
+@media (max-height: 560px) {
+  .md-voile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--espace-2, 8px);
+    padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    /* Dernier recours (écran plus bas que prévu) : on fait défiler plutôt que de couper. */
+    overflow-y: auto;
+  }
+
+  .md-carte {
+    flex: 0 1 auto;
+    min-height: 0;
+    gap: var(--espace-2, 8px);
+    padding: 12px var(--espace-4, 16px) 14px;
+  }
+
+  .md-titre {
+    font-size: 1.25rem;
+  }
+
+  /* Dans le flux, sous la carte (le décalage du mode portrait est annulé). */
+  .md-voile .md-passer {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    translate: none;
+    flex: none;
+  }
+
+  .md-tapis {
+    height: min(40dvh, 220px);
+  }
+}
+
+@media (max-height: 560px) and (min-width: 560px) {
+  .md-carte {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    column-gap: 20px;
+    width: min(760px, 100%);
+  }
+
+  .md-titre {
+    grid-column: 1 / -1;
+  }
+
+  /* Démonstration : le dessin à gauche, le titre, la consigne et « C'est parti ! » à droite. */
+  .md-voile[data-phase='demo'] .md-titre {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .md-scene-demo {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .md-consigne {
+    grid-column: 2;
+  }
+
+  .md-commencer {
+    grid-column: 2;
+    align-self: start;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Partie : la zone de jeu à gauche, les commandes à droite. */
+  .md-jeu {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    column-gap: 20px;
+    row-gap: var(--espace-2, 8px);
+  }
+
+  .md-jeu-biberon .md-temps {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .md-jeu-biberon .md-biberon-zone {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .md-jeu-biberon .md-bouton-maintenir {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .md-jeu-tri > * {
+    grid-column: 1;
+  }
+
+  .md-jeu-tri .md-bacs {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
 }
 
 /* ---------- Animations ---------- */

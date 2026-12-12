@@ -937,6 +937,12 @@ body,
 }
 
 .menu-cochon > .bouton-rond {
+  /* Le bouton a la largeur de son libellé (au moins le disque), centré sur son point de
+     l'anneau : c'est la place que compte placerMenu, sans marge invisible qui dépasserait. */
+  width: max-content;
+  min-width: var(--toucher-principal);
+  margin-left: 0;
+  translate: -50% 0;
   animation: apparait var(--duree-ressort) var(--ressort);
 }
 

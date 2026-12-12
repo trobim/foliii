@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import { CHAMPIGNONS, NOURRITURES, SEXES, TYPES, type Nourriture } from '@foliii/content';
 import type { Cochon, Ferme } from '@foliii/game-core';
 import { BoutonRond } from './BoutonAction';
@@ -9,6 +9,7 @@ import {
   libelleAuDessus,
   piecesMenu,
   placerEnEvitant,
+  rayonXPourLargeur,
   pointSurCercle,
   type MesuresMenu,
   type Rect,
@@ -72,8 +73,28 @@ const ID_STOCK = 'stock-champis';
 /** Attribut des contrôles fixes que le menu ne doit jamais recouvrir. */
 export const EVITE_MENU = 'data-evite-menu';
 
-/** Le menu est une boîte réelle de la taille de l'anneau : son centre est à `RAYON` du coin. */
+/**
+ * Le menu est une boîte réelle de la taille de l'anneau : son centre est à un rayon du coin.
+ * Le rayon horizontal vit dans la variable CSS `--rayon-x-menu` : `placerMenu` le resserre sur un
+ * petit téléphone (de `MESURES_MENU.rayon` jusqu'à `RAYON_X_MIN`) sans rendu React ; l'anneau
+ * devient alors une ellipse, les hauteurs ne changent pas.
+ */
+const VAR_RAYON_X = '--rayon-x-menu';
 const RAYON = MESURES_MENU.rayon;
+/**
+ * Rayon horizontal minimal : il reste 100 px entre le centre et le bord intérieur des disques de
+ * côté (le cochon d'Inde tient dans l'anneau), et rien ne se chevauche (vérifié par les tests).
+ */
+export const RAYON_X_MIN = 132;
+
+/** Position CSS d'un point de l'anneau (angle en degrés, 0 = en haut), qui suit `--rayon-x-menu`. */
+function surAnneau(angle: number): { x: string; y: number } {
+  const sinus = Math.round(Math.sin((angle * Math.PI) / 180) * 1e4) / 1e4;
+  return {
+    x: `calc(var(${VAR_RAYON_X}) * ${(1 + sinus).toString()})`,
+    y: pointSurCercle(angle, RAYON).y + RAYON,
+  };
+}
 
 /** Rectangles des contrôles fixes (Piquou, Réglages, cabane, Recentrer, « + »), en px du parent. */
 function obstacles(parent: HTMLElement): Rect[] {
@@ -115,14 +136,20 @@ export function placerMenu(el: HTMLElement | null, point: { x: number; y: number
     (t) => Math.max(MESURES_MENU.bouton, t.offsetWidth || MESURES_MENU.largeurLibelle),
   );
   const mesurees = largeurs.length === angles.length ? largeurs : undefined;
+  // Petit téléphone : l'anneau se resserre en largeur pour que disques et libellés tiennent.
+  const rx = rayonXPourLargeur(angles, mesures, ecran.largeur, RAYON_X_MIN, mesurees, MARGE_ECRAN);
+  if (el.style.getPropertyValue(VAR_RAYON_X) !== `${rx}px`) {
+    el.style.setProperty(VAR_RAYON_X, `${rx}px`);
+  }
+  const m: MesuresMenu = { ...mesures, rayonX: rx };
   const voulu = point
     ? { x: point.x, y: point.y + DECALAGE_CENTRE }
     : { x: ecran.largeur / 2, y: ecran.hauteur / 2 };
   // Calcul dans un écran qui commence sous la ligne du haut (HAUT_RESERVE).
   const c = placerEnEvitant(
     { x: voulu.x, y: voulu.y - HAUT_RESERVE },
-    boiteMenu(angles, mesures, mesurees),
-    piecesMenu(angles, mesures, mesurees),
+    boiteMenu(angles, m, mesurees),
+    piecesMenu(angles, m, mesurees),
     { largeur: ecran.largeur, hauteur: ecran.hauteur - HAUT_RESERVE },
     obstacles(parent).map((o) => ({
       ...o,
@@ -131,7 +158,7 @@ export function placerMenu(el: HTMLElement | null, point: { x: number; y: number
     })),
     MARGE_ECRAN,
   );
-  el.style.left = `${Math.round(c.x - RAYON)}px`;
+  el.style.left = `${Math.round(c.x - rx)}px`;
   el.style.top = `${Math.round(c.y + HAUT_RESERVE - RAYON)}px`;
 }
 
@@ -202,8 +229,7 @@ export function MenuCochon({
   const { sexe, race, etat } = identiteCochon(cochon, bebe, auNid);
 
   const bouton = (b: BoutonMenu, angle: number) => {
-    const p = pointSurCercle(angle, RAYON);
-    const place = { x: p.x + RAYON, y: p.y + RAYON, dessus: libelleAuDessus(angle) };
+    const place = { ...surAnneau(angle), dessus: libelleAuDessus(angle) };
     if (b === 'eau') {
       return (
         <BoutonRond
@@ -266,13 +292,23 @@ export function MenuCochon({
       ref={ref}
       className="menu-cochon"
       data-bebes={bebes === 'absent' ? 'non' : 'oui'}
-      style={{ width: `${2 * RAYON}px`, height: `${2 * RAYON}px` }}
+      style={
+        {
+          // Valeur de départ ; placerMenu la resserre au besoin (React n'y retouche plus).
+          [VAR_RAYON_X]: `${RAYON}px`,
+          width: `calc(2 * var(${VAR_RAYON_X}))`,
+          height: `${2 * RAYON}px`,
+        } as CSSProperties
+      }
       role="group"
       aria-label={remplir(TI.menuCochon, { nom })}
     >
       <div
         className={etat ? 'menu-carte avec-etiquette' : 'menu-carte'}
-        style={{ left: `${RAYON}px`, top: `${RAYON + basDeLaCarte(angles, MESURES_MENU)}px` }}
+        style={{
+          left: `var(${VAR_RAYON_X})`,
+          top: `${RAYON + basDeLaCarte(angles, MESURES_MENU)}px`,
+        }}
       >
         {etat && <span className="carte-etat">{etat}</span>}
         <div className={onNommer ? 'carte-tete avec-crayon' : 'carte-tete'}>

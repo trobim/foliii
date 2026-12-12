@@ -11,8 +11,10 @@ import {
   rectsBoutonRond,
   rectsMenu,
   type Rect,
+  pointSurAnneau,
   pointSurCercle,
   pointsSurArc,
+  rayonXPourLargeur,
   recalerDansEcran,
   type Boite,
 } from './geometrie';
@@ -24,6 +26,7 @@ import {
   HAUT_RESERVE,
   MESURES_MENU,
   ORDRE_MENU,
+  RAYON_X_MIN,
   type BoutonMenu,
 } from './MenuCochon';
 import { POINTS_EVENTAIL, RAYON_EVENTAIL } from './MenuPlus';
@@ -193,6 +196,61 @@ describe.each([
       expect(c.y - boite.haut).toBeGreaterThanOrEqual(8);
       expect(c.y + boite.bas).toBeLessThanOrEqual(hauteur - 8);
     }
+  });
+  describe('anneau resserré pour les petits téléphones', () => {
+    const SERRE = { ...MESURES_MENU, rayonX: RAYON_X_MIN };
+
+    it('au rayon minimal : cochon d’Inde à l’aise, voisins espacés, rien ne se chevauche', () => {
+      expect(RAYON_X_MIN - SERRE.bouton / 2).toBeGreaterThanOrEqual(100);
+      const points = ANGLES_MENU.map((a) => pointSurAnneau(a, SERRE));
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1]!;
+        const b = points[i]!;
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(SERRE.bouton + 8);
+      }
+      const rects = rectsMenu(ANGLES_MENU, SERRE, largeurs).map(({ disque, libelle }) => ({
+        disque: agrandir(disque, 4),
+        libelle: agrandir(libelle, 4),
+      }));
+      const bas = basDeLaCarte(ANGLES_MENU, SERRE);
+      const demi = SERRE.carte.largeur / 2;
+      sansChevauchement(rects, [
+        agrandir({ gauche: -demi, droite: demi, haut: bas - SERRE.carte.hauteur, bas }, 4),
+      ]);
+    });
+
+    it.each([
+      { largeur: 360, hauteur: 740 },
+      { largeur: 390, hauteur: 844 },
+      { largeur: 412, hauteur: 915 },
+      { largeur: 768, hauteur: 1024 },
+      { largeur: 1024, hauteur: 768 },
+    ])(
+      '$largeur px de large : disques et libellés tiennent à 8 px des bords',
+      ({ largeur, hauteur }) => {
+        const rayonX = rayonXPourLargeur(
+          ANGLES_MENU,
+          MESURES_MENU,
+          largeur,
+          RAYON_X_MIN,
+          largeurs,
+          8,
+        );
+        expect(rayonX).toBeGreaterThanOrEqual(RAYON_X_MIN);
+        expect(rayonX).toBeLessThanOrEqual(MESURES_MENU.rayon);
+        // Le rayon prévu est gardé dès qu'il tient (tablette, grands téléphones).
+        if (largeur >= 412) expect(rayonX).toBe(MESURES_MENU.rayon);
+        const boite = boiteMenu(ANGLES_MENU, { ...MESURES_MENU, rayonX }, largeurs);
+        for (const coin of [
+          { x: 0, y: 0 },
+          { x: largeur, y: hauteur },
+        ]) {
+          const c = recalerDansEcran(coin, boite, { largeur, hauteur }, 8);
+          expect(c.x - boite.gauche).toBeGreaterThanOrEqual(8);
+          expect(c.x + boite.droite).toBeLessThanOrEqual(largeur - 8);
+        }
+      },
+    );
   });
 });
 

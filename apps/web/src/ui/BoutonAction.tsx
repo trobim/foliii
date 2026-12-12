@@ -19,9 +19,9 @@ interface BoutonRondProps {
   onClick: () => void;
   nomAccessible?: string | undefined;
   decritPar?: string | undefined;
-  /** Position dans un cercle ou un éventail (px depuis le centre). */
-  x: number;
-  y: number;
+  /** Position dans un cercle ou un éventail (px depuis le centre, ou longueur CSS). */
+  x: number | string;
+  y: number | string;
   /** Libellé au-dessus du disque (sinon dessous). */
   dessus?: boolean;
   children?: ReactNode;
@@ -45,7 +45,10 @@ export function BoutonRond({
     <button
       type="button"
       className={`bouton bouton-rond ${classe}${dessus ? ' libelle-dessus' : ''}${conseille ? ' conseille' : ''}`}
-      style={{ left: `${x}px`, top: `${y}px` }}
+      style={{
+        left: typeof x === 'number' ? `${x}px` : x,
+        top: typeof y === 'number' ? `${y}px` : y,
+      }}
       aria-label={nomAccessible}
       aria-describedby={decritPar}
       onClick={onClick}
