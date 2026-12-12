@@ -105,6 +105,8 @@ export class Releve {
   private readonly d: Required<DepsReleve>;
   private minuteur: unknown = null;
   private enCours = false;
+  /** Une relève demandée pendant la relève en cours : elle repart juste après. */
+  private encore = false;
 
   constructor(deps: DepsReleve) {
     this.d = {
@@ -126,8 +128,17 @@ export class Releve {
     void this.relever();
   }
 
+  /**
+   * Une relève. Si une autre tourne déjà, celle-ci repart juste après (la réponse en route a pu
+   * partir avant un cadeau ouvert ou un dessin lu : sinon le drapeau resterait levé jusqu'à la
+   * relève suivante).
+   */
   async relever(): Promise<void> {
-    if (this.enCours || !this.d.connecte() || !this.d.visible()) return;
+    if (!this.d.connecte() || !this.d.visible()) return;
+    if (this.enCours) {
+      this.encore = true;
+      return;
+    }
     this.enCours = true;
     try {
       const r = await this.d.lire();
@@ -136,6 +147,10 @@ export class Releve {
       else if (r.erreur === 'nonConnecte') this.d.onNouvelles(null);
     } finally {
       this.enCours = false;
+    }
+    if (this.encore) {
+      this.encore = false;
+      await this.relever();
     }
   }
 

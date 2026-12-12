@@ -149,12 +149,25 @@ describe('relève de la boîte aux lettres', () => {
     expect(m.lire).not.toHaveBeenCalled();
   });
 
-  it('une seule relève à la fois', async () => {
+  it('une seule relève à la fois ; celles demandées pendant repartent une fois, juste après', async () => {
     const m = monter();
+    const fins: (() => void)[] = [];
+    m.lire.mockImplementation(
+      () => new Promise((ok) => fins.push(() => ok({ ok: true as const, donnees: VIDE }))),
+    );
+    const premiere = m.releve.relever();
     void m.releve.relever();
     void m.releve.relever();
     await m.attendre();
     expect(m.lire).toHaveBeenCalledTimes(1);
+    fins.shift()!();
+    await m.attendre();
+    // La réponse en route a pu partir avant un cadeau ouvert : une relève repart tout de suite.
+    expect(m.lire).toHaveBeenCalledTimes(2);
+    fins.shift()!();
+    await premiere;
+    expect(m.lire).toHaveBeenCalledTimes(2);
+    expect(m.recues).toEqual([VIDE, VIDE]);
   });
 
   it('pas de réseau : les dernières nouvelles restent ; session refusée : plus rien', async () => {

@@ -211,7 +211,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     (a: AnnonceSynchro) => dire(TEXTES.compte.erreurs[a]),
     [dire],
   );
-  const { ferme, faire, maintenant, compte, fermeLocale } = useFerme(
+  const { ferme, faire, maintenant, compte } = useFerme(
     stockage,
     annoncer,
     setBilan,
@@ -813,6 +813,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       setSansCompte(true);
       return;
     }
+    // La carte « Quelle ferme garder ? » passe d'abord.
+    if (compte.choix) return;
     setCopains(amis.drapeau ? 'boite' : 'amis');
     void relever();
   };
@@ -1223,7 +1225,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {carteCompte === 'compte' && (
         <Compte
           api={compte.api}
-          fermeLocale={fermeLocale}
+          fermeACreer={compte.fermePourCreation}
           onFermer={() => setCarteCompte(null)}
           onCree={(r) => {
             compte.compteCree(r.session, r.joueur, r.ferme, r.revision);
@@ -1259,7 +1261,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       )}
 
-      {copains && !offrirA && (
+      {/* « Quelle ferme garder ? » attend : pas de cadeau avant (la ferme n'est pas rattachée). */}
+      {copains && !offrirA && !compte.choix && (
         <Copains
           api={compte.api}
           nouvelles={amis.nouvelles}
@@ -1272,7 +1275,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onRelever={() => void relever()}
         />
       )}
-      {offrirA && (
+      {offrirA && !compte.choix && (
         <Offrir
           ami={offrirA}
           ferme={ferme}

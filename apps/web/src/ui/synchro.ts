@@ -108,6 +108,8 @@ export class Synchro {
   private echangeEnCours = false;
   /** Qui attend la fin de l'envoi en cours. */
   private finEnvoi: (() => void)[] = [];
+  /** L'échange en cours, posé dès l'appel (avant les envois en attente) : un double appui le rejoint. */
+  private echangeCourant: ReturnType<Synchro['echangerUneFois']> | null = null;
 
   constructor(deps: DepsSynchro) {
     this.d = {
@@ -364,14 +366,28 @@ export class Synchro {
     await this.envoyer();
   }
 
-  /** Compte créé : la ferme de l'appareil est devenue celle du compte (relue par le serveur). */
+  /**
+   * La ferme à envoyer pour créer un compte. Si l'appareil a déjà servi à un compte (J5, deux
+   * comptes sur la même tablette, la ferme est celle d'un autre joueur) : une ferme neuve, celle
+   * de l'appareil partira en copie de secours quand le compte sera créé (`compteCree`). Sinon, la
+   * ferme de l'appareil devient celle du compte (comme en J4).
+   */
+  fermePourCreation(): Ferme {
+    return lireProprietaire(this.d.stockage) !== null
+      ? creerFerme(this.d.maintenant())
+      : this.d.fermeLocale();
+  }
+
+  /** Compte créé : la ferme envoyée (`fermePourCreation`) est devenue celle du compte. */
   compteCree(session: Session, joueur: Joueur, ferme: unknown, revision: number) {
     this.annulerMinuteur();
+    // Ferme de l'appareil sauvée par un autre compte : elle part en secours, jamais chez ce compte.
+    const etrangere = lireProprietaire(this.d.stockage) !== null;
     ecrireCompte(this.d.stockage, { session, joueur, revision, enAttente: false });
     marquerProprietaire(this.d.stockage, joueur.id);
     const serveur = validerFerme(ferme);
-    // Le serveur rend notre propre ferme : pas de copie de secours.
-    if (serveur) this.adopter(serveur, revision, false);
+    // Sinon le serveur rend notre propre ferme : pas de copie de secours.
+    if (serveur) this.adopter(serveur, revision, etrangere);
     this.horsLigne = false;
     this.refuse = false;
     this.choix = null;
@@ -415,8 +431,20 @@ export class Synchro {
    * avec la révision connue ; sur 409, la ferme du serveur est adoptée et la requête repart une
    * fois ; la ferme rendue remplace celle de l'appareil (copie de secours d'abord). Aucun envoi
    * de la synchro pendant ce temps. Rend la ferme d'avant et celle d'après (pour les annonces).
+   * Un seul échange à la fois : un double appui reçoit la réponse du premier, rien ne repart.
    */
-  async echanger(
+  echanger(
+    requete: (revision: number) => Promise<Reponse<{ ferme: unknown; revision: number }>>,
+  ): ReturnType<Synchro['echangerUneFois']> {
+    if (this.echangeCourant) return this.echangeCourant;
+    const courant = this.echangerUneFois(requete).finally(() => {
+      if (this.echangeCourant === courant) this.echangeCourant = null;
+    });
+    this.echangeCourant = courant;
+    return courant;
+  }
+
+  private async echangerUneFois(
     requete: (revision: number) => Promise<Reponse<{ ferme: unknown; revision: number }>>,
   ): Promise<{ ok: true; avant: Ferme; apres: Ferme } | { ok: false; erreur: CodeErreur }> {
     // 1. Les actions en attente d'abord (deux tours au plus : une action a pu tomber pendant).

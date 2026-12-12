@@ -20,7 +20,7 @@ describe('carte du compte', () => {
   const html = renderToStaticMarkup(
     <Compte
       api={api}
-      fermeLocale={() => creerFerme(T0)}
+      fermeACreer={() => creerFerme(T0)}
       onCree={rien}
       onEntre={rien}
       onFermer={rien}

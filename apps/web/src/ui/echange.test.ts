@@ -220,6 +220,23 @@ describe('offrir / ouvrir un cadeau (Synchro.echanger)', () => {
     expect(m.locale()).toBe(avant);
   });
 
+  it('double appui : un seul échange part, le second reçoit la même réponse', async () => {
+    const m = monter();
+    // Une action attend : le drapeau doit être posé avant ses envois (phase 1).
+    m.jouer({ ...m.locale(), pieces: 42 });
+    const serveur = fermeAvecCadeau({ ...m.locale(), majLe: T0 + 10_000 });
+    const q = requete([{ ok: true, donnees: { ferme: json(serveur), revision: 6 } }]);
+    const un = m.synchro.echanger(q.fn);
+    const deux = m.synchro.echanger(q.fn);
+    expect(deux).toBe(un);
+    expect((await un).ok).toBe(true);
+    expect(q.fn).toHaveBeenCalledTimes(1);
+    expect(m.envois).toHaveLength(1);
+    // Fini : un nouvel échange peut partir.
+    const q2 = requete([{ ok: false, erreur: 'cadeauDejaFait' }]);
+    expect(await m.synchro.echanger(q2.fn)).toEqual({ ok: false, erreur: 'cadeauDejaFait' });
+  });
+
   it('sans compte : rien ne part', async () => {
     const stockage = stockageEnMemoire();
     const m = monter({ stockage });
@@ -269,6 +286,32 @@ describe('deux comptes sur la même tablette', () => {
     expect(m.envois.slice(avant).map((e) => e.ferme.pieces)).toEqual([0]);
     expect(lireSecours(m.stockage)[0]!.ferme).toMatchObject({ pieces: 301 });
     expect(lireProprietaire(m.stockage)).toBe(B.id);
+  });
+
+  it('B CRÉE un compte après la sortie de A : ferme neuve chez B, celle de A en secours', async () => {
+    const m = await apresSortieDeA();
+    const envoyee = m.synchro.fermePourCreation();
+    // La ferme de A ne part jamais dans le compte de B (ni ses bébés en cadeau).
+    expect(envoyee.pieces).not.toBe(301);
+    expect(envoyee).toEqual(creerFerme(T0 + 60_000));
+    // Le serveur rend la ferme envoyée : elle remplace celle de A, qui part en secours.
+    m.synchro.compteCree(SESSION, B, json(envoyee), 1);
+    expect(m.locale().pieces).toBe(envoyee.pieces);
+    expect(m.locale().xp).toBe(0);
+    expect(lireSecours(m.stockage)[0]!.ferme).toMatchObject({ pieces: 301 });
+    expect(lireProprietaire(m.stockage)).toBe(B.id);
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 1, enAttente: false });
+  });
+
+  it('premier compte de l’appareil (pas de marque) : sa ferme part dans le compte, sans secours', () => {
+    const stockage = stockageEnMemoire();
+    const m = monter({ stockage, locale: fermeDeA });
+    const envoyee = m.synchro.fermePourCreation();
+    expect(envoyee).toBe(fermeDeA);
+    m.synchro.compteCree(SESSION, A, json({ ...envoyee, majLe: T0 + 2000 }), 1);
+    expect(m.locale().pieces).toBe(300);
+    expect(lireSecours(m.stockage)).toEqual([]);
+    expect(lireProprietaire(m.stockage)).toBe(A.id);
   });
 
   it('A revient : la question « Quelle ferme garder ? » reste (sa propre ferme)', async () => {

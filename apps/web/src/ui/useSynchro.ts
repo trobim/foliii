@@ -19,6 +19,8 @@ export interface CompteEcran {
   /** Deux fermes en conflit à la connexion : la carte « Quelle ferme garder ? ». */
   choix: ChoixFerme | null;
   api: Api;
+  /** La ferme à envoyer pour créer un compte (voir `Synchro.fermePourCreation`). */
+  fermePourCreation: () => Ferme;
   compteCree: (session: Session, joueur: Joueur, ferme: unknown, revision: number) => void;
   compteEntre: (session: Session, joueur: Joueur) => Promise<void>;
   choisir: (garder: 'compte' | 'appareil') => Promise<void>;
@@ -94,6 +96,7 @@ export function useSynchro(
   }, [synchro]);
 
   const actionFaite = useCallback(() => synchro.actionFaite(), [synchro]);
+  const fermePourCreation = useCallback(() => synchro.fermePourCreation(), [synchro]);
   const compteCree = useCallback<CompteEcran['compteCree']>(
     (...a) => synchro.compteCree(...a),
     [synchro],
@@ -111,6 +114,7 @@ export function useSynchro(
     etat: synchro.etat,
     choix: synchro.choix,
     api,
+    fermePourCreation,
     compteCree,
     compteEntre,
     choisir,

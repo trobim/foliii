@@ -143,8 +143,11 @@ function Champ({
 
 interface Props {
   api: Pick<Api, 'creer' | 'entrer'>;
-  /** La ferme de l'appareil : elle part dans le compte à la création. */
-  fermeLocale: () => Ferme;
+  /**
+   * La ferme qui part dans le compte à la création : celle de l'appareil, ou une ferme neuve si
+   * l'appareil a déjà servi à un autre compte (`Synchro.fermePourCreation`).
+   */
+  fermeACreer: () => Ferme;
   onCree: (r: CreerCompteReponse) => void;
   onEntre: (r: EntrerReponse) => void;
   onFermer: () => void;
@@ -155,7 +158,7 @@ interface Props {
  * code d'invitation ; aucune donnée réelle. Erreurs courtes sous le formulaire, bouton grisé
  * pendant l'envoi, carte calée en haut pour rester au-dessus du clavier du téléphone.
  */
-export function Compte({ api, fermeLocale, onCree, onEntre, onFermer }: Props) {
+export function Compte({ api, fermeACreer, onCree, onEntre, onFermer }: Props) {
   useZoneVisible();
   const [onglet, setOnglet] = useState<Onglet>('creer');
   const [pseudo, setPseudo] = useState('');
@@ -192,7 +195,7 @@ export function Compte({ api, fermeLocale, onCree, onEntre, onFermer }: Props) {
         pseudo: pseudo.trim(),
         codeSecret,
         invitation: invitation.trim().toUpperCase(),
-        ferme: fermeLocale() as unknown as Record<string, unknown>,
+        ferme: fermeACreer() as unknown as Record<string, unknown>,
       });
       setEnvoi(false);
       if (r.ok) onCree(r.donnees);

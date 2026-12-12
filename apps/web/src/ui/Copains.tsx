@@ -128,6 +128,8 @@ interface Props {
   onRelever: () => void;
 }
 
+const AUCUN_EMOJI: Nouvelles['emojis'] = [];
+
 /**
  * Carte « Copains » (on l'ouvre en touchant la boîte aux lettres) : onglets Amis, Boîte, Top.
  * Mode concentration (l'écran l'ajoute à `menuOuvert`), carte crème calée en haut pour rester
@@ -149,8 +151,13 @@ export function Copains({
   const [classement, setClassement] = useState<Classement | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [occupe, setOccupe] = useState(false);
-  /** Dessins reçus montrés à l'ouverture (marqués lus, mais gardés à l'écran jusqu'à la fermeture). */
-  const [emojisVus] = useState(() => nouvelles?.emojis ?? []);
+  /**
+   * Dessins reçus montrés à l'ouverture (marqués lus, mais gardés à l'écran jusqu'à la fermeture).
+   * Figés sur les premières nouvelles reçues : la boîte peut s'ouvrir avant la première relève.
+   */
+  const [emojisFiges, setEmojisFiges] = useState(() => nouvelles?.emojis ?? null);
+  if (emojisFiges === null && nouvelles) setEmojisFiges(nouvelles.emojis);
+  const emojisVus = emojisFiges ?? AUCUN_EMOJI;
   const emojisMarques = useRef(false);
 
   const dire = (texte: string, erreur = false) => setMessage({ texte, erreur });
