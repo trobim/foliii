@@ -24,12 +24,20 @@ import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
  * « Atteignable » (docs/game-design.md 9.1) : remplissage 4 directions depuis le portillon ;
  * murs = cases interdites sauf ACCES_FIXES (chemin, portillon : on y marche), plus les cases des
  * objets présents. Une disposition est valide si chaque emprise est dans la grille, sans case
- * interdite ni chevauchement, si chaque objet présent a une case d'accès atteignable, et si tous
- * les points de ACCES_FIXES sont atteignables (donc libres).
+ * interdite ni chevauchement, si chaque objet présent a une case d'accès atteignable (un objet
+ * sans côté d'accès, comme Piquou ou la boîte aux lettres, n'en exige aucune mais reste un mur),
+ * et si tous les points de ACCES_FIXES sont atteignables (donc libres).
+ *
+ * « Tout se déplace » (Fabio, 12 décembre 2026) : le nid, Piquou et la boîte aux lettres sont des
+ * objets comme les autres, toujours présents. Seule règle en plus : on ne déplace pas le nid
+ * pendant la sieste (naissance en cours), raison 'nidOccupe'.
  */
 
-/** Pourquoi une pose ne va pas : hors de la grille, sur une case prise, ou accès coupé. */
-export type RaisonPose = 'hors' | 'occupe' | 'bloque';
+/**
+ * Pourquoi une pose ne va pas : hors de la grille, sur une case prise, accès coupé, ou nid en
+ * pleine sieste (on ne le déplace pas, même sur place).
+ */
+export type RaisonPose = 'hors' | 'occupe' | 'bloque' | 'nidOccupe';
 export type VerdictPose = { ok: true } | { ok: false; raison: RaisonPose };
 
 const ROTATIONS: readonly Rotation[] = [0, 1, 2, 3];
@@ -61,7 +69,7 @@ const PORTILLON = (() => {
   if (!p) throw new Error('ACCES_FIXES sans portillon');
   return indice({ i: p.case[0], j: p.case[1] });
 })();
-/** Murs du décor : cases interdites où l'on ne marche pas (cabane, nid, Piquou). */
+/** Murs du décor : cases interdites où l'on ne marche pas (la cabane). */
 const MURS_DECOR: readonly boolean[] = Array.from(
   { length: COLONNES * RANGEES },
   (_, k) => INTERDITES.has(k) && !FIXES.includes(k),
@@ -106,7 +114,8 @@ function estPresent(achats: readonly AchatId[], o: ObjetDeplacable): boolean {
 
 /**
  * Les objets visibles maintenant, dans l'ordre de OBJETS_DEPLACABLES : foin et gamelle tant que la
- * mangeoire n'est pas achetée, puis la mangeoire ; le biberon, puis l'abreuvoir.
+ * mangeoire n'est pas achetée, puis la mangeoire ; le biberon, puis l'abreuvoir ; toujours le nid,
+ * Piquou et la boîte aux lettres (ni achat ni remplacement).
  */
 export function objetsPresents(ferme: Ferme): ObjetId[] {
   return OBJETS_DEPLACABLES.filter((o) => estPresent(ferme.achats, o)).map((o) => o.id);
@@ -198,7 +207,11 @@ function accesOuverts(posees: readonly Posee[]): boolean {
   }
   const vu = atteignables(murs);
   if (!FIXES.every((k) => vu[k])) return false;
-  return posees.every((p) => casesAcces(p.id, p.pose, p.pose.rotation).some((c) => vu[indice(c)]));
+  return posees.every(
+    (p) =>
+      objetDe(p.id).acces.length === 0 ||
+      casesAcces(p.id, p.pose, p.pose.rotation).some((c) => vu[indice(c)]),
+  );
 }
 
 /** Vérifie la pose de `objet` parmi `autres` (déjà bien posés) : la disposition complète obtenue. */
@@ -229,7 +242,8 @@ function verifierParmi(
  * - 'hors' : une case sort de la grille (ou case, rotation pas entières) ;
  * - 'occupe' : une case interdite ou déjà prise par un autre objet ;
  * - 'bloque' : un objet (celui-ci ou un autre) n'a plus d'accès atteignable, ou un point de
- *   ACCES_FIXES (porte de la cabane, nid, chemin, portillon) est pris ou coupé.
+ *   ACCES_FIXES (porte de la cabane, chemin, portillon) est pris ou coupé ;
+ * - 'nidOccupe' : c'est le nid et il est en pleine sieste (`ferme.nid.etat === 'occupe'`).
  * Ne regarde pas si l'objet lui-même est présent (voir `deplacerObjet`).
  */
 export function verifierPose(
@@ -238,8 +252,13 @@ export function verifierPose(
   coin: CaseFerme,
   rotation: Rotation,
 ): VerdictPose {
+  if (nidEnSieste(ferme, objet)) return { ok: false, raison: 'nidOccupe' };
   return verifierParmi(autresPresents(ferme, objet), objet, coin, rotation);
 }
+
+/** Le nid ne bouge pas pendant la sieste : les parents y sont, les bébés arrivent. */
+const nidEnSieste = (ferme: Ferme, objet: ObjetId) =>
+  objet === 'nid' && ferme.nid.etat === 'occupe';
 
 /** `verifierPose(...).ok`. */
 export function peutPoser(
@@ -268,9 +287,10 @@ export function dispositionValide(ferme: Ferme): boolean {
 
 /**
  * Toutes les cases de coin où l'objet peut aller avec cette rotation (surbrillance verte), rangée
- * par rangée (j, puis i). Au plus 64 remplissages de 64 cases.
+ * par rangée (j, puis i). Au plus 64 remplissages de 64 cases. Aucune pour le nid en sieste.
  */
 export function casesPossibles(ferme: Ferme, objet: ObjetId, rotation: Rotation): CaseFerme[] {
+  if (nidEnSieste(ferme, objet)) return [];
   const autres = autresPresents(ferme, objet);
   const cases: CaseFerme[] = [];
   for (let j = 0; j < RANGEES; j++) {
@@ -281,7 +301,7 @@ export function casesPossibles(ferme: Ferme, objet: ObjetId, rotation: Rotation)
   return cases;
 }
 
-const message = (cle: 'pose' | 'refuse' | 'bloque'): Message => ({
+const message = (cle: 'pose' | 'refuse' | 'bloque' | 'nidOccupe'): Message => ({
   groupe: 'placement',
   cle,
   valeurs: {},
@@ -289,8 +309,8 @@ const message = (cle: 'pose' | 'refuse' | 'bloque'): Message => ({
 
 /**
  * Pose (ou tourne) un objet présent. Refuse, ferme inchangée, si l'objet n'est pas dans la scène
- * ou si la pose ne va pas : TEXTES_PLACEMENT.bloque si un accès serait coupé, sinon
- * TEXTES_PLACEMENT.refuse.
+ * ou si la pose ne va pas : TEXTES_PLACEMENT.bloque si un accès serait coupé,
+ * TEXTES_PLACEMENT.nidOccupe pour le nid en pleine sieste, sinon TEXTES_PLACEMENT.refuse.
  */
 export function deplacerObjet(
   ferme: Ferme,
@@ -302,8 +322,10 @@ export function deplacerObjet(
     return { ok: false, ferme, message: message('refuse') };
   }
   const v = verifierPose(ferme, objet, vers, rotation);
-  if (!v.ok)
-    return { ok: false, ferme, message: message(v.raison === 'bloque' ? 'bloque' : 'refuse') };
+  if (!v.ok) {
+    const cle = v.raison === 'bloque' || v.raison === 'nidOccupe' ? v.raison : 'refuse';
+    return { ok: false, ferme, message: message(cle) };
+  }
   return {
     ok: true,
     ferme: {
@@ -364,20 +386,27 @@ export function poserAchat(ferme: Ferme, achat: AchatId): Ferme {
 
 /**
  * Relecture d'une sauvegarde : si la disposition n'est pas valide (contenu changé, sauvegarde
- * d'avant la rotation, bricolée), les objets présents sont repris dans l'ordre de
- * OBJETS_DEPLACABLES ; chacun garde sa pose si elle va avec ceux déjà repris, sinon il prend la
- * pose valide la plus proche (`plusProche`, sa rotation d'abord). Si un objet ne trouve aucune
- * pose : disposition de départ pour tous.
+ * d'avant la rotation ou d'avant « tout se déplace », bricolée), on la reprend en deux temps.
+ * 1. Dans l'ordre de OBJETS_DEPLACABLES, chaque objet présent garde sa pose si elle va avec ceux
+ *    déjà gardés ; sinon il attend.
+ * 2. Ceux qui attendent, dans le même ordre, prennent la pose valide la plus proche de la leur
+ *    (`plusProche`, leur rotation d'abord).
+ * Ainsi, seuls les objets mal posés bougent, et pas un objet bien posé qui passerait après eux.
+ * Si un objet ne trouve aucune pose : disposition de départ pour tous.
  */
 export function reparerDisposition(ferme: Ferme): Ferme {
   if (dispositionValide(ferme)) return ferme;
   const disposition: Disposition = { ...ferme.disposition };
   const posees: Posee[] = [];
+  const enAttente: ObjetId[] = [];
   for (const id of objetsPresents(ferme)) {
     const ici = disposition[id];
-    const pose = verifierParmi(posees, id, ici, ici.rotation).ok
-      ? ici
-      : plusProche(posees, id, ici, rotationsDepuis(ici.rotation));
+    if (verifierParmi(posees, id, ici, ici.rotation).ok) posees.push({ id, pose: ici });
+    else enAttente.push(id);
+  }
+  for (const id of enAttente) {
+    const ici = disposition[id];
+    const pose = plusProche(posees, id, ici, rotationsDepuis(ici.rotation));
     if (!pose) return { ...ferme, disposition: dispositionDepart() };
     disposition[id] = pose;
     posees.push({ id, pose });

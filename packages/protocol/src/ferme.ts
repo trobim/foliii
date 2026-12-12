@@ -158,7 +158,16 @@ export const CaseFermeSchema = z.object({
 });
 
 /** v6 : un objet déplaçable (OBJETS_DEPLACABLES de packages/content). */
-export const ObjetIdSchema = z.enum(['foin', 'gamelle', 'biberon', 'mangeoire', 'abreuvoir']);
+export const ObjetIdSchema = z.enum([
+  'foin',
+  'gamelle',
+  'biberon',
+  'mangeoire',
+  'abreuvoir',
+  'nid',
+  'piquou',
+  'boite',
+]);
 
 /** v6 : orientation d'un objet, en quarts de tour horaires vus de dessus (`Rotation` de content). */
 export const RotationSchema = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
@@ -173,6 +182,9 @@ export const PoseSchema = CaseFermeSchema.extend({ rotation: RotationSchema.opti
 /**
  * v6 : la pose de chaque objet déplaçable, présent ou non. Cases interdites, chevauchements et
  * accès (« physique ») vérifiés par game-core (`migrerFerme`, `verifierPose`).
+ * Le nid, Piquou et la boîte (« tout se déplace », 12 décembre 2026) sont facultatifs à la
+ * lecture : des fermes v6 sont sauvegardées sans eux. `migrerFerme` les ajoute toujours (pose de
+ * départ), donc une ferme migrée les a.
  */
 export const DispositionSchema = z.object({
   foin: PoseSchema,
@@ -180,6 +192,9 @@ export const DispositionSchema = z.object({
   biberon: PoseSchema,
   mangeoire: PoseSchema,
   abreuvoir: PoseSchema,
+  nid: PoseSchema.optional(),
+  piquou: PoseSchema.optional(),
+  boite: PoseSchema.optional(),
 });
 
 /**

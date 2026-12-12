@@ -435,7 +435,9 @@ const estCase = (x: unknown): x is { i: number; j: number } =>
 
 /**
  * Relit une v6 : la base comme une v5, puis la disposition. Pas un objet → abîmée (`null`).
- * Une case absente, abîmée ou hors de la grille reprend sa pose de départ ; une rotation absente
+ * Une case absente, abîmée ou hors de la grille reprend sa pose de départ (c'est le cas du nid,
+ * de Piquou et de la boîte dans une v6 d'avant « tout se déplace » ; s'ils gênent, ce sont eux,
+ * derniers de OBJETS_DEPLACABLES, qui s'écartent) ; une rotation absente
  * (v6 d'avant la rotation) ou abîmée reprend `rotationDepart` ; un objet retiré du contenu est
  * oublié. Une disposition invalide (hors grille, case interdite, chevauchement, accès coupé) est
  * réparée par `reparerDisposition`.
