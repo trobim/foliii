@@ -751,7 +751,7 @@ test.describe('Les copains', () => {
 
   test('dessins reçus : « Lulu : » et son dessin, marqués lus', async ({ page }) => {
     const serveur = new FauxCopains({
-      emojis: [{ id: 6, dePseudo: 'Lulu', emoji: 'waouh', creeLe: QUAND }],
+      emojis: [{ id: 6, dePseudo: 'Lulu', emoji: 'waouh', creeLe: QUAND, lu: false }],
     });
     await monter(page, serveur);
     await ouvrirBoite(page);
@@ -968,7 +968,7 @@ test.describe('CSP de vercel.json', () => {
     const { violations, erreurs } = await servirAvecCsp(page);
     const serveur = new FauxCopains({
       cadeaux: [{ id: 12, dePseudo: 'Lulu', cadeau: CADEAU_NOISETTE, creeLe: QUAND }],
-      emojis: [{ id: 5, dePseudo: 'Tom', emoji: 'coeur', creeLe: QUAND }],
+      emojis: [{ id: 5, dePseudo: 'Tom', emoji: 'coeur', creeLe: QUAND, lu: false }],
     });
     await monter(page, serveur);
     const c = await ouvrirCopains(page, 'Boîte');
