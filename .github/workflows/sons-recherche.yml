@@ -14,8 +14,9 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - run: python3 tools/sons/chercher.py
+      - run: python3 -u tools/sons/chercher.py
       - name: Commiter les candidats
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

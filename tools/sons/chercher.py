@@ -6,7 +6,8 @@ import json, os, re, subprocess, time, urllib.error, urllib.parse, urllib.reques
 
 UA = {"User-Agent": "foliii-sons/1.1 (https://github.com/trobim/foliii; jeu libre, quelques fichiers seulement)"}
 OUT = "tools/sons/candidats"
-PAR_THEME = 6
+PAR_THEME = 4
+FIN = time.time() + 11 * 60  # on s'arrête à temps et on garde ce qu'on a
 
 THEMES = {
     "manger": ["guinea pig eating", "rabbit eating", "hamster eating", "chewing carrot", "munching lettuce"],
@@ -19,15 +20,15 @@ THEMES = {
     "ambiance": ["meadow birds ambience", "countryside morning birds", "gentle wind grass", "farm ambience calm"],
 }
 
-def get(url, essais=4):
+def get(url, essais=2):
     for n in range(essais):
         try:
             time.sleep(1.5)  # poli avec les serveurs
-            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read()
         except urllib.error.HTTPError as e:
             if e.code != 429 or n == essais - 1:
                 raise
-            time.sleep(15 * (n + 1))
+            time.sleep(10)
 
 def convertir(src, dst, secondes):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-t", str(secondes), "-ac", "1",
@@ -41,7 +42,7 @@ for theme, requetes in THEMES.items():
     vus = set()
     duree = 30 if theme == "ambiance" else 8
     for q in requetes:
-        if len(trouves) >= PAR_THEME:
+        if len(trouves) >= PAR_THEME or time.time() > FIN:
             break
         u = "https://freesound.org/search/?" + urllib.parse.urlencode(
             {"q": q, "f": 'license:"Creative Commons 0"', "s": "Rating highest first"})
@@ -53,7 +54,7 @@ for theme, requetes in THEMES.items():
         for m in re.finditer(r'https://cdn\.freesound\.org/previews/\d+/(\d+)_\d+-(?:hq|lq)\.mp3', html):
             sid = m.group(1)
             apercu = m.group(0).replace("-lq.mp3", "-hq.mp3")
-            if sid in vus or len(trouves) >= PAR_THEME:
+            if sid in vus or len(trouves) >= PAR_THEME or time.time() > FIN:
                 continue
             vus.add(sid)
             mt = re.search(r'/people/([^/"]+)/sounds/' + sid + r'/"[^>]*>\s*([^<]*?)\s*<', html)
@@ -108,6 +109,7 @@ for theme, requetes in THEMES.items():
                 except Exception as e:
                     print("commons fichier", p["title"], e)
     index[theme] = trouves
-    print(theme, len(trouves))
+    print(theme, len(trouves), flush=True)
+    json.dump(index, open(os.path.join(OUT, "index-freesound.json"), "w"), ensure_ascii=False, indent=1)
 
 json.dump(index, open(os.path.join(OUT, "index-freesound.json"), "w"), ensure_ascii=False, indent=1)
