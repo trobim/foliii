@@ -84,7 +84,7 @@ describe('fiche compacte', () => {
     const popcorn = creerFerme(T0).cochons.find((c) => c.id === 'popcorn')!;
     const { sexe, race, etat } = identiteCochon(popcorn, false, false);
     expect(sexe?.symbole).toBe('♂');
-    expect(race).toBe('Héros de la ferme');
+    expect(race).toBe('Héros');
     expect(etat).toBeNull();
   });
 

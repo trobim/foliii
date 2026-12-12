@@ -402,7 +402,7 @@ test.describe('Réglages', () => {
     await expect(reglages).toHaveAttribute('aria-expanded', 'true');
     const panneau = page.getByRole('region', { name: 'Réglages' });
     await expect(panneau).toBeVisible();
-    const interrupteur = panneau.getByRole('button', { name: 'Mouvements réduits' });
+    const interrupteur = panneau.getByRole('button', { name: 'Calme' });
     await expect(interrupteur).toHaveAttribute('aria-pressed', 'false');
     await interrupteur.click();
     await expect(interrupteur).toHaveAttribute('aria-pressed', 'true');
@@ -416,15 +416,13 @@ test.describe('Réglages', () => {
     await expect(page.locator('main.ecran')).toHaveClass(/mouvement-reduit/);
     await bouton(page, 'Réglages').click();
     await expect(
-      page
-        .getByRole('region', { name: 'Réglages' })
-        .getByRole('button', { name: 'Mouvements réduits' }),
+      page.getByRole('region', { name: 'Réglages' }).getByRole('button', { name: 'Calme' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
     // Et on peut le défaire.
     await page
       .getByRole('region', { name: 'Réglages' })
-      .getByRole('button', { name: 'Mouvements réduits' })
+      .getByRole('button', { name: 'Calme' })
       .click();
     await expect(page.locator('main.ecran')).not.toHaveClass(/mouvement-reduit/);
     expect(
@@ -571,7 +569,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
   test('cibles tactiles >= 48 px : réglages ouverts', async ({ page }) => {
     await ouvrir(page);
     await bouton(page, 'Réglages').click();
-    await expect(bouton(page, 'Mouvements réduits')).toBeVisible();
+    await expect(bouton(page, 'Calme')).toBeVisible();
     await expect.poll(() => petitsBoutons(page)).toEqual([]);
   });
 

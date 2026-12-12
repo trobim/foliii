@@ -949,7 +949,7 @@ test.describe('Vacances au Pérou', () => {
     await expect(dialogue).toBeVisible();
     await expect(dialogue).toContainText('Brioche');
     // Jamais de départ par erreur : le bouton qui garde le cochon a le focus.
-    await expect(dialogue.getByRole('button', { name: 'Brioche reste ici' })).toBeFocused();
+    await expect(dialogue.getByRole('button', { name: 'Rester' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialogue).toHaveCount(0);
     expect(await nomsDesCochons(page)).toHaveLength(8);
@@ -957,7 +957,7 @@ test.describe('Vacances au Pérou', () => {
     // Cette fois, il part.
     await choisir(page, 'Brioche');
     await bouton(page, 'Vacances au Pérou').click();
-    await dialogue.getByRole('button', { name: 'Bon voyage !' }).click();
+    await dialogue.getByRole('button', { name: 'Partir' }).click();
     await expect(dialogue).toHaveCount(0);
     await expect(reaction(page)).toContainText(/Pérou/);
     await expect(menus(page)).toHaveCount(0);
@@ -1020,7 +1020,7 @@ test.describe('Vacances au Pérou', () => {
     await bouton(page, 'Vacances au Pérou').click();
     await page
       .getByRole('dialog', { name: 'Vacances au Pérou' })
-      .getByRole('button', { name: 'Bon voyage !' })
+      .getByRole('button', { name: 'Partir' })
       .click();
     await expect(reaction(page)).toContainText('Carte postale dans 1 h');
     const avant = (await lireSauvegarde(page)).champignons;
@@ -1300,15 +1300,15 @@ test.describe('Le carnet', () => {
     // Détail d'une page obtenue, puis retour aux pages.
     await c.locator('[data-page="popcorn"]').click();
     await expect(c.getByRole('heading', { name: 'Popcorn' })).toBeVisible();
-    await expect(c.getByText('Héros de la ferme')).toBeVisible();
+    await expect(c.getByText('Légendaire · Héros')).toBeVisible();
     await expect(c.getByText('Obtenus : 1')).toBeVisible();
-    await bouton(page, 'Retour aux pages').click();
+    await bouton(page, 'Retour').click();
     await expect(c.locator('[data-page="popcorn"]')).toBeVisible();
 
     // Détail d'une page cachée : pas de nom, un indice.
     await cachees.first().click();
     await expect(c.getByRole('heading', { name: '???' })).toBeVisible();
-    await bouton(page, 'Retour aux pages').click();
+    await bouton(page, 'Retour').click();
 
     // Secrets du carnet : aucun découvert au départ, et plus de mot « Recettes » à l'écran.
     await expect(c.getByRole('tab', { name: 'Recettes' })).toHaveCount(0);
