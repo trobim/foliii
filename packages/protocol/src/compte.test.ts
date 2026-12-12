@@ -40,9 +40,9 @@ const heros = (id: string, sexe: 'male' | 'femelle') => ({
   sexe,
   neLe: 1_000,
 });
-/** Une ferme v5 valide, minimale. */
+/** Une ferme v6 valide, minimale. */
 const ferme = {
-  version: 5,
+  version: 6,
   creeLe: 1_000,
   majLe: 2_000,
   proprete: 100,
@@ -61,6 +61,13 @@ const ferme = {
   envie: null,
   quete: { index: 0, progres: 0 },
   marche: { graine: 1, arrivees: 0, envies: 0, prochaineArriveeLe: 0, prochaineEnvieLe: 0 },
+  disposition: {
+    foin: { i: 6, j: 1 },
+    gamelle: { i: 5, j: 2 },
+    biberon: { i: 5, j: 0 },
+    mangeoire: { i: 5, j: 1 },
+    abreuvoir: { i: 5, j: 0 },
+  },
 };
 
 const UUID = '5b0c3a8e-2f4d-4c1a-9e7b-1d2c3b4a5f60';
@@ -106,7 +113,7 @@ describe('erreurs', () => {
   it('un conflit porte la ferme et la révision du serveur', () => {
     const c = ConflitSchema.parse({ erreur: 'conflit', ferme, revision: 4 });
     expect(c.revision).toBe(4);
-    expect(c.ferme.version).toBe(5);
+    expect(c.ferme.version).toBe(6);
     expect(ConflitSchema.safeParse({ erreur: 'interne', ferme, revision: 4 }).success).toBe(false);
     expect(ConflitSchema.safeParse({ erreur: 'conflit', ferme, revision: -1 }).success).toBe(false);
     expect(
@@ -228,7 +235,7 @@ describe('créer un compte', () => {
     expect(CreerCompteSchema.safeParse({ ...base, invitation: '' }).success).toBe(false);
   });
 
-  it('réponse : session, joueur, ferme v5 et révision', () => {
+  it('réponse : session, joueur, ferme v6 et révision', () => {
     const r = CreerCompteReponseSchema.parse({ session, joueur, ferme, revision: 1 });
     expect(r.joueur.pseudo).toBe('Cactus-42');
     expect(
@@ -269,7 +276,7 @@ describe('ferme sur le serveur', () => {
     expect(FermeServeurSchema.safeParse({ ferme: null, revision: -1 }).success).toBe(false);
   });
 
-  it('enregistrement : ferme v5 obligatoire, réponse avec la nouvelle révision', () => {
+  it('enregistrement : ferme v6 obligatoire, réponse avec la nouvelle révision', () => {
     expect(EnregistrerFermeSchema.parse({ ferme, revision: 2 }).revision).toBe(2);
     expect(EnregistrerFermeSchema.safeParse({ ferme: null, revision: 2 }).success).toBe(false);
     expect(

@@ -149,14 +149,35 @@ export const VoyageSchema = z.object({
   recueLe: Instant.optional(),
 });
 
+/** v6 : une case de la grille 8 × 8 de la ferme (GRILLE de packages/content), coin d'un objet. */
+export const CaseFermeSchema = z.object({
+  i: z.number().int().min(0).max(7),
+  j: z.number().int().min(0).max(7),
+});
+
+/** v6 : un objet déplaçable (OBJETS_DEPLACABLES de packages/content). */
+export const ObjetIdSchema = z.enum(['foin', 'gamelle', 'biberon', 'mangeoire', 'abreuvoir']);
+
 /**
- * La ferme sauvegardée, v5 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
- * Pour une sauvegarde qui peut être plus ancienne (v1 à v4), passer d'abord par `migrerFerme`
+ * v6 : la case de chaque objet déplaçable, présent ou non. Cases interdites et chevauchements
+ * vérifiés par game-core (`migrerFerme`, `peutPoser`).
+ */
+export const DispositionSchema = z.object({
+  foin: CaseFermeSchema,
+  gamelle: CaseFermeSchema,
+  biberon: CaseFermeSchema,
+  mangeoire: CaseFermeSchema,
+  abreuvoir: CaseFermeSchema,
+});
+
+/**
+ * La ferme sauvegardée, v6 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
+ * Pour une sauvegarde qui peut être plus ancienne (v1 à v5), passer d'abord par `migrerFerme`
  * de game-core.
  */
 export const FermeSchema = z
   .object({
-    version: z.literal(5),
+    version: z.literal(6),
     creeLe: Instant,
     majLe: Instant,
     proprete: Sur100,
@@ -186,6 +207,8 @@ export const FermeSchema = z
     /** J3 : quête « premiers pas » en cours (indice dans QUETES) et son avancement. */
     quete: z.object({ index: z.number().int().min(0), progres: z.number().int().min(0) }),
     marche: EtatMarcheSchema,
+    /** v6 : où sont posés les objets déplaçables. */
+    disposition: DispositionSchema,
   })
   .refine(
     (f) =>
@@ -233,5 +256,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),
   /** J3 : récupérer la récompense de la quête finie. */
   z.object({ type: z.literal('recompenseQuete') }),
+  /** v6 : poser un objet présent sur une autre case (refus gentil si elle ne va pas). */
+  z.object({ type: z.literal('deplacerObjet'), objet: ObjetIdSchema, vers: CaseFermeSchema }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

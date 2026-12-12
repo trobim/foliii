@@ -1,6 +1,7 @@
 import {
   ACHATS,
   CARTES_POSTALES,
+  GRILLE,
   HEROS,
   NOURRITURES,
   QUETES,
@@ -15,10 +16,12 @@ import {
   type TypeId,
 } from '@foliii/content';
 import { champsJ3 } from './marche';
+import { dispositionDepart, reparerDisposition } from './placement';
 import type {
   Carnet,
   Cochon,
   Commande,
+  Disposition,
   Envie,
   Ferme,
   Nid,
@@ -30,25 +33,33 @@ import type {
 /** Champs ajoutés par J3 (marché du village). */
 type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 'marche';
 
-/** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3. */
-export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | 'version'> & { version: 4 };
+/** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3 et v6. */
+export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | 'disposition' | 'version'> & { version: 4 };
+
+/** Une ferme v5 (J3) : tout sauf la disposition des objets (v6). */
+export type FermeV5 = Omit<Ferme, 'disposition' | 'version'> & { version: 5 };
 
 /**
- * Relit une sauvegarde de n'importe quelle version et rend une ferme v5, ou `null` si elle est
+ * Relit une sauvegarde de n'importe quelle version et rend une ferme v6, ou `null` si elle est
  * abîmée. v1 → v3 : Mimou devient Popcorn, Poupi devient Chocolat (besoins, propreté,
  * champignons et visites gardés), carnet de départ, nid plat. v2 → v3 : nid `null` → nid plat
  * (`vide`), naissance en cours → nid `occupe` (gardée telle quelle). v3 → v4 : aucun voyage au
- * Pérou (les départs d'avant n'envoient pas de carte). v4 → v5 : `versV5`. Une v5 valide passe
- * telle quelle. Ne fait pas avancer le temps.
+ * Pérou (les départs d'avant n'envoient pas de carte). v4 → v5 : `versV5`. v5 → v6 : `versV6`.
+ * Une v6 valide passe telle quelle (un objet mal posé est reposé : `reparerDisposition`).
+ * Ne fait pas avancer le temps.
  */
 export function migrerFerme(ancienne: unknown): Ferme | null {
   if (!estObjet(ancienne)) return null;
-  const avantJ3 = (f: FermeAvantJ3 | null) => (f ? versV5(f) : null);
+  const avantJ3 = (f: FermeAvantJ3 | null) => (f ? versV6(versV5(f)) : null);
   if (ancienne.version === 1) return avantJ3(depuisV1(ancienne));
   if (ancienne.version === 2) return avantJ3(verifier(ancienne, nidV2, sansVoyages));
   if (ancienne.version === 3) return avantJ3(verifier(ancienne, nidV3, sansVoyages));
   if (ancienne.version === 4) return avantJ3(verifier(ancienne, nidV3, voyagesV4));
-  if (ancienne.version === 5) return lireV5(ancienne);
+  if (ancienne.version === 5) {
+    const v5 = lireV5(ancienne);
+    return v5 ? versV6(v5) : null;
+  }
+  if (ancienne.version === 6) return lireV6(ancienne);
   return null;
 }
 
@@ -57,8 +68,16 @@ export function migrerFerme(ancienne: unknown): Ferme | null {
  * rien d'acheté, personne à la barrière, aucune envie, 1re quête, graine du marché tirée de
  * `creeLe` ; premier villageois et première envie comptés depuis `majLe`.
  */
-export function versV5(f: FermeAvantJ3): Ferme {
+export function versV5(f: FermeAvantJ3): FermeV5 {
   return { ...f, version: 5, ...champsJ3(f.creeLe, f.majLe) };
+}
+
+/**
+ * Étape v6 (placement libre), isolée : chaque objet sur sa case de départ (OBJETS_DEPLACABLES),
+ * rien d'autre ne bouge.
+ */
+export function versV6(f: FermeV5): Ferme {
+  return { ...f, version: 6, disposition: dispositionDepart() };
 }
 
 type Objet = Record<string, unknown>;
@@ -330,7 +349,7 @@ function commande(x: unknown): Commande | null | undefined {
 }
 
 /** Relit une v5 : la base comme une v4 (voyages compris), puis les champs J3 (abîmés → `null`). */
-function lireV5(x: Objet): Ferme | null {
+function lireV5(x: Objet): FermeV5 | null {
   const base = verifier(x, nidV3, voyagesV4);
   if (!base) return null;
   if (!estEntier(x.pieces, 0) || !estEntier(x.xp, 0) || !Array.isArray(x.achats)) return null;
@@ -391,4 +410,33 @@ function lireV5(x: Objet): Ferme | null {
       prochaineEnvieLe: m.prochaineEnvieLe,
     },
   };
+}
+
+/* ============================================================================
+ * v6 : la disposition des objets déplaçables
+ * ========================================================================== */
+
+/** Une case de la grille (coin d'un objet) : entiers, de 0 à GRILLE.colonnes − 1 et rangees − 1. */
+const estCase = (x: unknown): x is { i: number; j: number } =>
+  estObjet(x) &&
+  estEntier(x.i, 0) &&
+  estEntier(x.j, 0) &&
+  x.i < GRILLE.colonnes &&
+  x.j < GRILLE.rangees;
+
+/**
+ * Relit une v6 : la base comme une v5, puis la disposition. Pas un objet → abîmée (`null`).
+ * Une case absente, abîmée ou hors de la grille reprend sa case de départ, un objet retiré du contenu est oublié,
+ * un objet présent mal posé (hors grille, case interdite, chevauchement) est reposé au plus près.
+ */
+function lireV6(x: Objet): Ferme | null {
+  const v5 = lireV5(x);
+  if (!v5 || !estObjet(x.disposition)) return null;
+  const lue = x.disposition;
+  const disposition: Disposition = dispositionDepart();
+  for (const id of Object.keys(disposition) as (keyof Disposition)[]) {
+    const c = lue[id];
+    if (estCase(c)) disposition[id] = { i: c.i, j: c.j };
+  }
+  return reparerDisposition({ ...v5, version: 6, disposition });
 }

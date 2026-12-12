@@ -31,3 +31,13 @@ export { achatsEtats, aAchete, capaciteCabane, etatAchat, type EtatAchat } from 
 export { envieDe, enviesEnCours, nourritureEnvie } from './envies';
 export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
 export { niveauDe, type NiveauJoueur } from './niveaux';
+/* v6 : placement libre des objets de la ferme (surbrillance, glisser-poser, achats). */
+export {
+  caseApparition,
+  casesDe,
+  casesPossibles,
+  deplacerObjet,
+  dispositionDepart,
+  objetsPresents,
+  peutPoser,
+} from './placement';

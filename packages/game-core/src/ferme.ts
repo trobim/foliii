@@ -24,6 +24,7 @@ import { evenementsEntre } from './evenements';
 import { avancerMarche, champsJ3, evenementsProgression, garder, servirVillageois } from './marche';
 import { installerAuNid, messageNid, naitre } from './naissances';
 import { nettoyerNom, validerNom } from './noms';
+import { deplacerObjet, dispositionDepart } from './placement';
 import { avancerQuete, recompenserQuete } from './quetes';
 import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
@@ -45,7 +46,7 @@ const perdre = (avant: number, perte: number) =>
 
 export function creerFerme(maintenant: number): Ferme {
   return {
-    version: 5,
+    version: 6,
     creeLe: maintenant,
     majLe: maintenant,
     proprete: MAX,
@@ -72,6 +73,7 @@ export function creerFerme(maintenant: number): Ferme {
     prochainId: 1,
     voyages: [],
     ...champsJ3(maintenant, maintenant),
+    disposition: dispositionDepart(),
   };
 }
 
@@ -219,14 +221,15 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
 
 type ActionMarche = Extract<
   Action,
-  { type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' }
+  { type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' | 'deplacerObjet' }
 >;
 type ActionSoin = Exclude<Action, ActionMarche>;
 const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'servirVillageois' ||
   a.type === 'acheter' ||
   a.type === 'garder' ||
-  a.type === 'recompenseQuete';
+  a.type === 'recompenseQuete' ||
+  a.type === 'deplacerObjet';
 
 /** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
 const resultatJ3 = (
@@ -254,7 +257,7 @@ function nourrirEnvie(
   return envie ? resultatJ3({ ok: true, ...envie }, evenements, action.cochonId) : null;
 }
 
-/** Actions J3 : marché, achats, quêtes, garder. `f` est déjà avancée jusqu'à `maintenant`. */
+/** Actions J3 : marché, achats, quêtes, garder ; v6 : déplacer un objet. `f` est déjà avancée jusqu'à `maintenant`. */
 function agirMarche(
   f: Ferme,
   action: ActionMarche,
@@ -275,6 +278,8 @@ function agirMarche(
       return resultat(garder(f, action.cochonId, action.garde), action.cochonId);
     case 'recompenseQuete':
       return resultat(recompenserQuete(f));
+    case 'deplacerObjet':
+      return resultat(deplacerObjet(f, action.objet, action.vers));
   }
 }
 
