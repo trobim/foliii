@@ -242,6 +242,11 @@ body,
   align-self: center;
 }
 
+.zone-messages > .bulle::before {
+  /* Piquou est en bas : plus de pointe vers le haut à gauche. */
+  display: none;
+}
+
 .zone-messages > .bulle:not(.masque) {
   position: relative;
   top: auto;
@@ -2172,6 +2177,82 @@ body,
 }
 
 /* ---------- J3 : carte de Piquou (niveau, XP, quête, puis l'aide) ---------- */
+
+/* Piquou est en bas à gauche, à côté de Recentrer : sa carte s'ouvre vers le haut. */
+.zone-bas-gauche .carte-piquou {
+  top: auto;
+  bottom: calc(100% + var(--espace-3));
+  transform-origin: 30px 100%;
+}
+
+.zone-bas-gauche .carte-piquou::before {
+  display: none;
+}
+
+/* Carte de Piquou ouverte (mode concentration) : Recentrer, voisin de Piquou, s'efface aussi. */
+.concentration .zone-bas-gauche.zone-active > .recentrer {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/*
+ * Barre de niveau, toujours affichée en haut à gauche (demande de Fabio, 12 décembre 2026) :
+ * même hauteur que les boutons de coin, étoile avec le numéro du niveau, puis la barre d'XP.
+ */
+.barre-niveau {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  width: clamp(136px, 38vw, 240px);
+  height: var(--taille-coin);
+  padding: 0 var(--espace-4) 0 6px;
+  background: linear-gradient(180deg, var(--couleur-creme), var(--couleur-creme-fonce));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-rond-bord),
+    var(--ombre-douce);
+  pointer-events: none;
+}
+
+.barre-niveau-etoile {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.barre-niveau-etoile .illustration {
+  width: 48px;
+  height: 48px;
+}
+
+.barre-niveau-nombre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 4px;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  color: var(--couleur-encre);
+}
+
+.barre-niveau-piste {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  overflow: hidden;
+  background: var(--couleur-barre-fond);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 1px 3px rgba(74, 59, 44, 0.2);
+}
 
 .carte-piquou {
   display: flex;

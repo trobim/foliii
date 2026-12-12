@@ -4,6 +4,7 @@ import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
 import { BarreSante, PX_HAUT_BARRE, unitesParPixel } from './BarreSante';
 import { CochonModele } from './CochonModele';
 import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
+import { avancerTemps } from './tempsContinu';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import { textureEnvie } from './iconesMarche';
 import type { Palette } from './palettes';
@@ -173,6 +174,8 @@ export function CochonPromeneur({
   const moi = useRef<Position>({ x: departX, z: departZ, taille });
   const nPrecedent = useRef(animation?.n);
   const sautDemande = useRef(false);
+  /** Temps d'animation de ce cochon d'Inde (s) : ne recule jamais (voir tempsContinu). */
+  const temps = useRef(0);
   const sautDebut = useRef<number | null>(null);
   const poseRef = useRef<PoseSaut>({ hauteur: 0, vertical: 1 });
   const curseurMis = useRef(false);
@@ -223,8 +226,9 @@ export function CochonPromeneur({
     if (immobile) derniere.current.x = Number.NaN;
   }, [immobile]);
 
-  useFrame(({ clock, camera, size }, delta) => {
-    const t = clock.elapsedTime;
+  useFrame(({ camera, size }, delta) => {
+    temps.current = avancerTemps(temps.current, delta);
+    const t = temps.current;
     const dt = Math.min(delta, 0.1);
     const carte = positions.current;
     const ici = moi.current;
