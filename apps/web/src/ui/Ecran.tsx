@@ -251,13 +251,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     activerSons(reglages.sons);
   }, [reglages.sons]);
 
-  // Bulle de Piquou : montrée d'elle-même au chargement, puis à chaque nouveau conseil (ou
-  // « Bientôt ! »), et repliée seule quelques secondes plus tard.
+  // Bulle de Piquou : montrée d'elle-même au chargement, puis repliée seule quelques secondes
+  // plus tard. Piquou parle peu (demande de Fabio, 12 décembre 2026) : un conseil ne rouvre la
+  // bulle que s'il annonce un NOUVEAU genre de besoin (soif, faim, cabane sale, tristesse) ; ni
+  // le passage d'un cochon d'Inde à l'autre, ni le retour au calme ne le font parler. Les barres
+  // au-dessus des cochons montrent le reste, et toucher Piquou donne le conseil du moment.
   const conseil = conseilDuCactus(ferme);
-  const cleConseil = `${conseil.cle}:${conseil.cochonId ?? ''}`;
+  const cleConseil = conseil.cle;
   const [bulle, setBulle] = useState({ ouverte: true, n: 0, cle: cleConseil });
   if (bulle.cle !== cleConseil) {
-    setBulle((b) => ({ ouverte: true, n: b.n + 1, cle: cleConseil }));
+    const parle = cleConseil !== 'toutVaBien';
+    setBulle((b) => ({
+      ouverte: parle || b.ouverte,
+      n: parle ? b.n + 1 : b.n,
+      cle: cleConseil,
+    }));
   }
   const annonce = annonces[0] ?? null;
   const idAnnonce = annonce?.id;
@@ -777,8 +785,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       <h1 className="masque">{TI.titre}</h1>
 
       <div className={coin(false, 'haut-gauche')}>
-        {/* Une seule barre fine en haut (demande de Fabio) : niveau et XP, puis les pièces,
-            l'un au-dessus de l'autre, les nombres au début. */}
+        {/* Une seule ligne fine et discrète en haut (demande de Fabio) : niveau, XP, pièces. */}
         <div className="barre-progres" data-testid="barre-progres" data-evite-menu="">
           <BarreNiveau niveau={niveauDe(ferme.xp)} />
           <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
@@ -897,6 +904,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           quete={queteEnCours(ferme)}
           badge={queteATerminer(ferme)}
           onRecompense={recompenseQuete}
+          conseil={texteDuCactus(ferme, false)}
         />
       </div>
 

@@ -2180,11 +2180,52 @@ body,
 
 /* ---------- J3 : carte de Piquou (niveau, XP, quête, puis l'aide) ---------- */
 
-/* Piquou est en bas à gauche, à côté de Recentrer : sa carte s'ouvre vers le haut. */
+/*
+ * Toucher Piquou ouvre sa carte en plein écran (demande de Fabio, 12 décembre 2026) : un grand
+ * panneau crème par-dessus la scène, contenu centré (560 px au plus sur tablette), qui défile.
+ * Elle se ferme par la croix ou par Échap (Piquou est dessous).
+ */
 .zone-bas-gauche .carte-piquou {
-  top: auto;
-  bottom: calc(100% + var(--espace-3));
-  transform-origin: 30px 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  padding: calc(var(--haut-ecran) + var(--espace-3))
+    max(var(--droite-ecran), calc((100vw - 560px) / 2)) calc(var(--bas-ecran) + var(--espace-4))
+    max(var(--gauche-ecran), calc((100vw - 560px) / 2));
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform-origin: 40px calc(100% - 40px);
+}
+
+.zone-bas-gauche .carte-piquou > .fermer {
+  position: fixed;
+  top: var(--haut-ecran);
+  right: var(--droite-ecran);
+  z-index: 1;
+}
+
+/* En-tête : Piquou et son conseil du moment (il ne le dit plus de lui-même à chaque fois). */
+.piquou-entete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-height: 56px;
+  padding-right: 56px;
+  margin-bottom: var(--espace-3);
+}
+
+.piquou-entete .piquou-avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+
+.piquou-entete .bulle-texte {
+  font-size: var(--texte-normal);
 }
 
 .zone-bas-gauche .carte-piquou::before {
@@ -2199,25 +2240,26 @@ body,
 }
 
 /*
- * Barre du haut, toujours affichée (demande de Fabio, 12 décembre 2026) : un seul élément fin et
- * long, de la gauche jusqu'à Réglages, avec une ligne par progression (niveau et XP, puis
- * pièces), l'une au-dessus de l'autre. Les nombres au début ; l'XP aussi à la fin.
+ * Barre du haut, toujours affichée (demandes de Fabio, 12 décembre 2026) : une seule ligne fine
+ * et discrète, de la gauche jusqu'à Réglages : niveau, barre d'XP, XP, puis les pièces. Pas de
+ * cadre ni d'ombre, juste un voile crème léger pour rester lisible sur la scène. Centrée sur la
+ * hauteur des coins.
  */
+.zone-haut-gauche {
+  align-items: center;
+  height: var(--taille-coin);
+}
+
 .barre-progres {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
+  align-items: center;
+  gap: var(--espace-3);
   min-width: 0;
-  height: var(--taille-coin);
-  padding: 2px var(--espace-4) 2px var(--espace-3);
-  background: linear-gradient(180deg, var(--couleur-creme), var(--couleur-creme-fonce));
-  border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-3);
-  box-shadow:
-    inset 0 -3px 0 var(--couleur-rond-bord),
-    var(--ombre-douce);
+  height: 32px;
+  padding: 0 var(--espace-3) 0 6px;
+  background: rgba(255, 250, 240, 0.8);
+  border-radius: var(--rayon-rond);
   pointer-events: none;
 }
 
@@ -2225,9 +2267,17 @@ body,
 .barre-progres .pastille-pieces {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   height: 24px;
   min-width: 0;
+}
+
+.barre-niveau {
+  flex: 1;
+  /* Si la place manque (grands nombres, petit écran), l'XP écrite passe à la ligne et se cache :
+     la barre d'XP reste, les pièces ne sont jamais recouvertes. */
+  flex-wrap: wrap;
+  overflow: hidden;
 }
 
 .barre-niveau-etoile,
@@ -2235,14 +2285,14 @@ body,
   display: grid;
   flex: none;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
 }
 
 .barre-niveau-etoile .illustration,
 .barre-progres .pastille-piece .illustration {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
 }
 
 .barre-niveau-nombre,
@@ -2258,6 +2308,7 @@ body,
 }
 
 .barre-niveau-xp {
+  min-width: 0;
   font-weight: 800;
 }
 
@@ -2266,15 +2317,16 @@ body,
   display: block;
   flex: 1;
   min-width: 24px;
-  height: 10px;
+  height: 6px;
   overflow: hidden;
   background: var(--couleur-barre-fond);
   border-radius: var(--rayon-rond);
-  box-shadow: inset 0 1px 2px rgba(74, 59, 44, 0.25);
 }
 
-/* Les pièces, dans la barre : une simple ligne (plus de pastille dorée à part). */
+/* Les pièces, dans la barre : à la suite, sans pastille dorée à part. */
 .barre-progres .pastille-pieces {
+  flex: none;
+  min-width: 0;
   padding: 0;
   background: none;
   border: 0;
