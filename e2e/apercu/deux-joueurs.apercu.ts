@@ -118,9 +118,20 @@ async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 
     if (m.type() === 'error' && !m.text().includes('vercel.live')) erreurs.push(m.text());
   });
   await page.goto('/');
+  await passerAccueil(page);
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
   return { page, erreurs };
+}
+
+/** Depuis la connexion obligatoire (PR 69), l'écran d'accueil s'affiche à chaque ouverture. */
+async function passerAccueil(page: Page) {
+  const accueil = page.getByTestId('accueil');
+  await expect(accueil).toHaveAttribute('data-pret', '', { timeout: 60_000 });
+  await accueil.locator('.accueil-jouer').click();
+  await expect(accueil).toHaveCount(0);
+  // Connecté : jamais la page de connexion.
+  await expect(page.locator('.page-connexion')).toHaveCount(0);
 }
 
 const boite = (page: Page) => page.locator('.jeton-boite button');
@@ -131,6 +142,7 @@ const ligneAmi = (page: Page, pseudo: string) =>
 async function ouvrirCopains(page: Page, onglet: 'Amis' | 'Boîte' | 'Top') {
   // La relève a lieu à l'ouverture : on recharge pour voir les nouveautés tout de suite.
   await page.reload();
+  await passerAccueil(page);
   await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
   await page.waitForTimeout(2500);
   const b = boite(page).first();
