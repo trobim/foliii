@@ -1,8 +1,9 @@
 /* ============================================================================
  * J4 : comptes, sauvegarde sur le serveur, avis et page d'administration
  * (contrat J4, section « Ce que voit l'enfant »).
- * Règle pour un enfant : « Tu peux jouer sans compte. Avec un code d'invitation, tu crées
- * un compte (un pseudo inventé + un code secret) et ta ferme te suit sur tous tes appareils. »
+ * Règle pour un enfant : « Pour jouer, il faut un compte. Avec le code d'invitation donné par
+ * un adulte, tu crées ton compte (un pseudo inventé + un code secret) et ta ferme te suit sur
+ * tous tes appareils. » (décision de Fabio, 12 décembre 2026 : plus de jeu sans compte).
  * Pas de données réelles : ni vrai nom, ni adresse e-mail, ni école.
  * Ton 10-13 ans, pas d'émoji système, tous les boutons en un seul mot (règle de Fabio).
  * Modèles : {pseudo}, {n}, {code}, {cochons}, {pieces}, {niveau}, {quand}.
@@ -196,6 +197,24 @@ export const TEXTES_COMPTE = {
     entree: 'Re-bonjour {pseudo} ! Ta ferme t’attendait, foin compris.',
     /** Après « Sortir ». */
     sortie: 'À bientôt ! Ton compte garde ta ferme au chaud.',
+  },
+  /**
+   * Écran d'accueil (titre, héros, chargement de la 3D) puis page de connexion, avant le jeu.
+   * Compte obligatoire (décision de Fabio, 12 décembre 2026).
+   */
+  accueil: {
+    /** Bouton de l'écran d'accueil, une fois la ferme chargée (un mot). */
+    jouer: 'Jouer',
+    /** Sous la barre de chargement, pendant le chargement. */
+    chargement: 'Chargement…',
+    /** Nom accessible de la barre de chargement. */
+    barre: 'Chargement de la ferme',
+    /** Titre (nom accessible) de la page de connexion. */
+    connexion: 'Connexion',
+    /** Bulle de Piquou sur la page de connexion. */
+    bulle: 'Ta ferme t’attend !',
+    /** Sous la carte de connexion : pas de compte sans invitation. */
+    sansInvitation: 'Pas encore de code ? Demande-le à l’adulte qui t’invite.',
   },
   /** Deux fermes en conflit : on choisit, l'autre reste en copie sur l'appareil. */
   choixFerme: {

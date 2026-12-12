@@ -14,7 +14,7 @@ import {
 } from 'three';
 import { Bloc, OmbreDouce, boite, mat, matBrillant, melange, textureFibres } from './partage';
 import type { Palette } from './palettes';
-import { BRINS, CABANE, CHEMIN, CLOTURE, CROTTES, FLEURS, TAILLE, hasardFixe } from './plan';
+import { BRINS, CABANE, CHEMIN, CLOTURE, CROTTES, FLEURS, ILE, TAILLE, hasardFixe } from './plan';
 
 type V3 = readonly [number, number, number];
 
@@ -64,7 +64,7 @@ function materiauDesPierres(): MeshStandardMaterial {
 }
 
 /**
- * Sol de l'île : 64 dalles d'herbe arrondies en un seul appel de dessin (teintes variées,
+ * Sol de l'île : 100 dalles d'herbe arrondies (ferme 8 × 8 et bande du village) en un seul appel de dessin (teintes variées,
  * un peu de chemin), posées sur une couche d'herbe, puis la tranche de terre en dessous.
  */
 export function Sol({ palette }: { palette: Palette }) {
@@ -78,9 +78,12 @@ export function Sol({ palette }: { palette: Palette }) {
     const o = new Object3D();
     const couleur = new Color();
     let n = 0;
-    for (let i = 0; i < TAILLE; i++) {
-      for (let j = 0; j < TAILLE; j++) {
-        const chemin = CHEMIN.some(([ci, cj]) => ci === i && cj === j);
+    for (let i = 0; i < ILE.cote; i++) {
+      for (let j = 0; j < ILE.cote; j++) {
+        // Bande du village (hors de la grille 8 × 8) : la rangée contre la ferme porte le chemin
+        // pavé des villageois, la rangée du bord reste en herbe (les pavés n'en couvrent qu'une partie).
+        const bande = (i === TAILLE && j <= TAILLE) || (j === TAILLE && i <= TAILLE);
+        const chemin = bande || CHEMIN.some(([ci, cj]) => ci === i && cj === j);
         const h = hasardFixe(i, j);
         const teintes = chemin ? s.chemin : s.herbe;
         // Herbe en damier à deux teintes (comme les rendus), à peine bosselée.
@@ -113,7 +116,7 @@ export function Sol({ palette }: { palette: Palette }) {
     <group>
       <instancedMesh
         ref={ref}
-        args={[GEO_TUILE, materiauDesTuiles(s.velours), TAILLE * TAILLE]}
+        args={[GEO_TUILE, materiauDesTuiles(s.velours), ILE.cote * ILE.cote]}
         receiveShadow
       />
       {/* Pierres plates du chemin : un seul appel de dessin */}
@@ -124,20 +127,20 @@ export function Sol({ palette }: { palette: Palette }) {
       />
       {/* Couche d'herbe sous les dalles (couleur des joints), puis la tranche de terre */}
       <mesh
-        geometry={boite(TAILLE + 0.06, 0.3, TAILLE + 0.06, 0.15, 6)}
+        geometry={boite(ILE.cote + 0.06, 0.3, ILE.cote + 0.06, 0.15, 6)}
         material={mat(s.joint)}
-        position={[0, -0.21, 0]}
+        position={[ILE.centre, -0.21, ILE.centre]}
         receiveShadow
       />
       <mesh
-        geometry={boite(TAILLE + 0.02, 0.55, TAILLE + 0.02, 0.27, 6)}
+        geometry={boite(ILE.cote + 0.02, 0.55, ILE.cote + 0.02, 0.27, 6)}
         material={mat(s.terre)}
-        position={[0, -0.6, 0]}
+        position={[ILE.centre, -0.6, ILE.centre]}
       />
       <mesh
-        geometry={boite(TAILLE - 0.16, 0.3, TAILLE - 0.16, 0.15, 6)}
+        geometry={boite(ILE.cote - 0.16, 0.3, ILE.cote - 0.16, 0.15, 6)}
         material={mat(s.terreFoncee)}
-        position={[0, -0.95, 0]}
+        position={[ILE.centre, -0.95, ILE.centre]}
       />
       {FLEURS.map(([x, z], k) => (
         <group key={k} position={[x, 0, z]} rotation={[0, k * 1.3, 0]}>

@@ -35,6 +35,8 @@ export const MODELES = {
   biberon: '/modeles/biberon.glb',
   mangeoire: '/modeles/mangeoire.glb',
   abreuvoir: '/modeles/abreuvoir.glb',
+  // Porte magique des villageois (et plus tard des voyages vers les mondes).
+  porte: '/modeles/porte-arche.glb',
 } as const;
 
 export type NomModele = keyof typeof MODELES;
@@ -49,6 +51,7 @@ const OMBRES: Partial<Record<NomModele, string>> = {
   piquou: '/modeles/piquou-ombre.glb',
   cabane: '/modeles/cabane-ombre.glb',
   cloture: '/modeles/cloture-ombre.glb',
+  porte: '/modeles/porte-arche-ombre.glb',
 };
 
 /** Calque des silhouettes d'ombre : la caméra ne le voit pas (ni les appuis), le soleil si. */

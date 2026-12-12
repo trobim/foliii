@@ -952,6 +952,10 @@ test.describe('Textes du nid', () => {
     await gagnerLeDefi(page);
     await sain();
     await appuyer(nidClavier(page));
+    // Le duo doit être installé au nid avant d'avancer l'horloge : sur la CI lente, le tic qui
+    // l'installe peut arriver après, et la naissance tombe alors hors de l'attente de l'annonce.
+    // On lit l'état sauvegardé (Piquou peut encore être en train d'annoncer autre chose).
+    await attendreEtatDuNid(page, 'occupe');
     await sain();
     await passerLeTemps(page, 4);
     await attendreAnnonce(page, /Surprise dans le nid/);

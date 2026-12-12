@@ -166,3 +166,37 @@ export function copierSecours(stockage: Stockage, ferme: Ferme, le: number): boo
     return false;
   }
 }
+
+/**
+ * Parcours automatiques (Playwright) : le compte est obligatoire pour jouer (décision de Fabio,
+ * 12 décembre 2026), mais les parcours du jeu lui-même commencent directement à la ferme.
+ * Cette clé, posée par `playwright.config.ts`, saute l'accueil et la connexion. Elle ne donne
+ * accès à rien sur le serveur : sans session, la ferme reste sur l'appareil.
+ */
+export const CLE_ESSAI_SANS_COMPTE = 'foliii.essai.sans-compte';
+
+export function essaiSansCompte(stockage: Stockage): boolean {
+  return lireBrut(stockage, CLE_ESSAI_SANS_COMPTE) === '1';
+}
+
+/**
+ * Compte obligatoire : quand une session expire, la ferme du joueur reste sur l'appareil et la
+ * page de connexion revient. On garde ici l'identifiant de ce joueur : s'il revient, rien ne
+ * change ; si un autre joueur entre ou crée un compte, la ferme du premier part en copie de
+ * secours et l'appareil repart d'une ferme neuve (jamais la ferme d'un autre dans son compte).
+ */
+export const CLE_DERNIER_JOUEUR = `${CLE_COMPTE}.dernier`;
+
+export function lireDernierJoueur(stockage: Stockage): string | null {
+  return lireBrut(stockage, CLE_DERNIER_JOUEUR) || null;
+}
+
+export function ecrireDernierJoueur(stockage: Stockage, id: string | null): void {
+  try {
+    if (id !== null) stockage.setItem(CLE_DERNIER_JOUEUR, id);
+    else if (stockage.removeItem) stockage.removeItem(CLE_DERNIER_JOUEUR);
+    else stockage.setItem(CLE_DERNIER_JOUEUR, '');
+  } catch {
+    // Rien de grave : sans cette clé, on retombe sur « Quelle ferme garder ? ».
+  }
+}

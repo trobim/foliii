@@ -72,6 +72,14 @@
         "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
         "polycount": 4000
       }
+    },
+    {
+      "slug": "porte-arche",
+      "image": "tools/meshy/images/porte-arche.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel mint green and cream, open arch without door, glowing pastel pink lilac swirl inside the opening, kawaii, no harsh edges",
+        "polycount": 8000
+      }
     }
   ]
 }
