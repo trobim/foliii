@@ -9,6 +9,13 @@ import { devices } from '@playwright/test';
  */
 
 const DOSSIER = 'test-results/apercu/captures';
+/** Aperçus protégés par la connexion Vercel : jeton « Protection Bypass for Automation ». */
+const CONTOURNEMENT = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+  ? {
+      'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+      'x-vercel-set-bypass-cookie': 'true',
+    }
+  : undefined;
 const CLE_FERME = 'foliii.ferme.v1';
 const CLE_COMPTE = 'foliii.compte.v1';
 const CLE_COMPTE_FERME = 'foliii.ferme.v1.compte';
@@ -81,6 +88,7 @@ async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 
   const contexte = await browser.newContext({
     ...devices[appareil],
     baseURL: process.env.E2E_BASE_URL,
+    extraHTTPHeaders: CONTOURNEMENT,
   });
   await contexte.addInitScript(
     ([cf, cc, ccf, c]) => {

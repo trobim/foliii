@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 30
     env:
       DB_URL: ${{ secrets.SUPABASE_DB_URL_TEST }}
+      # Aperçus protégés par la connexion Vercel : Settings → Deployment Protection →
+      # Protection Bypass for Automation, copié dans ce secret GitHub.
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,7 +33,7 @@ jobs:
           URL="https://foliii-git-${BRANCHE}-trobims-projects.vercel.app"
           echo "E2E_BASE_URL=$URL" >> "$GITHUB_ENV"
           for i in $(seq 1 60); do
-            V=$(curl -s "$URL/api/health" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch{console.log('')}})")
+            V=$(curl -s -H "x-vercel-protection-bypass: ${VERCEL_AUTOMATION_BYPASS_SECRET}" "$URL/api/health" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch{console.log('')}})")
             echo "essai $i : version '$V'"
             [ "$V" = "${GITHUB_SHA:0:7}" ] && exit 0
             sleep 15

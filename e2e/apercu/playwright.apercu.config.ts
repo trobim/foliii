@@ -12,5 +12,11 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   outputDir: '../../test-results/apercu',
-  use: { baseURL: process.env.E2E_BASE_URL, ...devices['Pixel 7'] },
+  use: {
+    baseURL: process.env.E2E_BASE_URL,
+    ...devices['Pixel 7'],
+    extraHTTPHeaders: process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+      ? { 'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET }
+      : {},
+  },
 });
