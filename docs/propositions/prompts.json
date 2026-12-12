@@ -413,12 +413,112 @@
       "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same object, colors and soft fluffy felt plush toy style as the attached image (mint green and cream felt blocks, round arched top, star keystone, star keystone, tiny felt flowers at the feet, square base of mint felt tiles), BUT WITHOUT THE DOOR LEAF AND WITHOUT ANY LANTERN INSIDE THE OPENING (the small round star lantern now sits ON TOP of the keystone, outside the opening): there is no door at all, only the free-standing open arch. The whole opening is filled with the glowing swirling pastel pink, lilac and light blue magic light. The opening is wide and clear from the base to the top of the arch, nothing blocks it, so a character can walk straight through the middle. Perfectly symmetrical arch."
     },
     {
-      "id": "PORTE-A3-arche-sans-battant",
+      "id": "J6-CACHETTE-A",
       "ratio": "1:1",
       "references": [
-        "porte-A.png"
+        "style-foin.png",
+        "cabane-actuelle.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same object, colors and soft fluffy felt plush toy style as the attached image (mint green and cream felt blocks, round arched top, star keystone, star keystone, tiny felt flowers at the feet, square base of mint felt tiles), BUT WITHOUT THE DOOR LEAF AND WITHOUT ANY LANTERN INSIDE THE OPENING (the small round star lantern now sits ON TOP of the keystone, outside the opening): there is no door at all, only the free-standing open arch. The whole opening is filled with the glowing swirling pastel pink, lilac and light blue magic light. The opening is wide and clear from the base to the top of the arch, nothing blocks it, so a character can walk straight through the middle. Perfectly symmetrical arch."
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 1 by 1 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a small rounded wooden hideout hut for guinea pigs that works as a tunnel house: a round arched entrance on the front and a second round exit on the back, light honey wood planks with rounded edges, a curved roof covered with soft green felt moss, a tiny red felt mushroom on the roof."
+    },
+    {
+      "id": "J6-CACHETTE-B",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 1 by 1 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a dome-shaped hideout woven from hay (an edible hay hut, like a little igloo of hay): golden and soft green hay felt texture, one big round entrance in front, a small coral ribbon bow on top."
+    },
+    {
+      "id": "J6-CACHETTE-C",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 2 by 1 (long side left to right) square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a soft fabric play tunnel for guinea pigs lying on the ground: a plump padded felt tube, pastel lilac with tiny cream stars, open at both ends, gently curved like a banana, stitched seams visible."
+    },
+    {
+      "id": "J6-JOUET-A",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 1 by 1 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a chew-toy corner: a low rounded wooden stand with a woven willow ball hanging from it, a carrot-shaped wooden chew stick leaning on it, and two or three small natural wood chew blocks on the ground."
+    },
+    {
+      "id": "J6-JOUET-B",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 1 by 1 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a small low wooden tray holding chew toys: a big woven rattan ball, a willow ring, a strawberry-shaped wooden chew and a little apple-wood stick bundle tied with a ribbon."
+    },
+    {
+      "id": "J6-AIRE-A",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 2 by 2 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a guinea pig playground: a low arched wooden bridge, a short padded felt tunnel, a gentle wooden ramp with cleats up to a LOW round platform, small felt flowers, everything low because guinea pigs cannot jump high, pastel mint, honey wood and coral accents."
+    },
+    {
+      "id": "J6-AIRE-B",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 2 by 2 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a guinea pig play pit: a shallow rounded wooden box filled with soft pastel paper-ball confetti, a very low gentle slide, three round tree-stump stepping stones of different heights, a tiny pastel pinwheel at one corner."
+    },
+    {
+      "id": "J6-SOL-A",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 2 by 2 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a super soft comfy floor: a thick quilted fleece mat with rounded puffy edges, pastel pink and cream checker pattern, two plump round cushions and a small fleece snuggle sack (a cozy pouch a guinea pig can crawl into)."
+    },
+    {
+      "id": "J6-SOL-B",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 2 by 2 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a cozy nap corner: a thick round bed of soft moss and clover felt with tiny daisies, a very low pastel striped hammock hanging between two short rounded wooden posts just above the moss."
+    },
+    {
+      "id": "J6-ENCLOS-A",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 3 by 3 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a second small enclosure seen empty: a square LOW fence of light rounded wooden planks with round posts topped by soft felt balls, a little swinging gate in the middle of the front side, inside 3 by 3 tiles of soft green felt grass in a checker of two greens, tiny flowers in the corners."
+    },
+    {
+      "id": "J6-ENCLOS-B",
+      "ratio": "1:1",
+      "references": [
+        "style-foin.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid: footprint exactly 3 by 3 square tiles, nothing sticks out of that footprint, flat bottom resting on the ground, NO ground plate, NO grass base. Scale: a guinea pig is about half a tile long, so entrances are guinea-pig sized. The object: a cozy garden enclosure seen empty: a square low hedge of round fluffy felt bushes, an arched flower gate in the middle of the front side, inside 3 by 3 tiles of soft clover grass, a small water bowl and a little pile of hay in one corner."
+    },
+    {
+      "id": "J6-FERME",
+      "ratio": "9:16",
+      "references": [
+        "ferme-niveau-3.png",
+        "style-foin.png"
+      ],
+      "texte": "Mobile game screenshot, portrait phone screen, NO user interface, no text, no health bars. EXACT same scene, camera angle, colors and soft fluffy felt plush toy style as the FIRST attached image (a floating square island farm of guinea pigs seen from above at three-quarter view, pastel sky). IMPORTANT art style (ignore any low-poly or blocky wording above): soft needle-felt, matte, very rounded, pastel candy colors. Keep the wooden shed with its second floor at the back corner, the round nest, the fence, the cobblestone path, the two magic arch doors and the cactus. NEW: the inside of the fence is now decorated with guinea pig constructions placed on the square tiles of the grass grid: two small wooden hideout huts with moss roofs, a dome hut of hay, a pastel lilac fabric tunnel, a chew-toy corner with a willow ball, a 2 by 2 playground with a low bridge, a felt tunnel and a ramp, a 2 by 2 pink and cream quilted fleece mat with cushions, and a small fenced second enclosure of 3 by 3 tiles. Six cute round felt guinea pigs (white with blue-grey patches, dark tortoiseshell, orange and cream, white and brown) play among them: one peeks out of a hut, one runs through the tunnel, one naps on the fleece mat. The farm feels cozy and full but still readable."
     }
   ]
 }
