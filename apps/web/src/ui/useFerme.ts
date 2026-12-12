@@ -83,7 +83,7 @@ export function useFerme(
   const refAnnonce = useRef(onEvenements);
   const refBilan = useRef(onBilan);
   // Rempli plus bas (la synchro a besoin de `changer`) : l'horloge s'en sert après une naissance.
-  const refActionFaite = useRef<() => void>(() => {});
+  const refHorloge = useRef<() => void>(() => {});
   useEffect(() => {
     refAnnonce.current = onEvenements;
     refBilan.current = onBilan;
@@ -118,7 +118,7 @@ export function useFerme(
       const suivante = avancerFerme(base, t);
       const evenements = evenementsEntre(base, suivante);
       changer(suivante, t, evenements);
-      if (aEnvoyerAuCompte(evenements)) refActionFaite.current();
+      if (aEnvoyerAuCompte(evenements)) refHorloge.current();
     }, TIC_MS);
     return () => window.clearInterval(id);
   }, [stockage, changer]);
@@ -144,9 +144,9 @@ export function useFerme(
     [stockage, changer],
   );
   const compte = useSynchro(stockage, fermeLocale, remplacer, onSynchro);
-  const { actionFaite } = compte;
+  const { actionFaite, evenementHorloge } = compte;
   useEffect(() => {
-    refActionFaite.current = actionFaite;
+    refHorloge.current = evenementHorloge;
   });
 
   const faire = useCallback(

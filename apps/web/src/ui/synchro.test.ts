@@ -126,6 +126,28 @@ describe('synchro : envoi après une action', () => {
     expect(m.minuteurs).toHaveLength(0);
   });
 
+  it('une naissance à l’horloge part comme une action (les copains la voient en visite)', async () => {
+    const m = monter();
+    m.synchro.evenementHorloge();
+    expect(m.synchro.etat).toBe('enAttente');
+    expect(await m.sonner()).toBe(DELAI_ENVOI_MS);
+    expect(m.envois).toHaveLength(1);
+    expect(m.synchro.etat).toBe('sauve');
+  });
+
+  it('une ferme refusée le reste à l’horloge : seule une action du joueur relance', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'fermeInvalide' });
+    m.jouer({ ...m.locale(), pieces: 60 });
+    await m.sonner();
+    expect(m.synchro.etat).toBe('refuse');
+    m.synchro.evenementHorloge();
+    await m.attendre();
+    expect(m.minuteurs).toHaveLength(0);
+    expect(m.envois).toHaveLength(1);
+    expect(m.synchro.etat).toBe('refuse');
+  });
+
   it('sans compte, rien ne part (jeu hors ligne comme avant)', async () => {
     const m = monter({ compte: false });
     m.jouer({ ...m.locale(), pieces: 30 });
