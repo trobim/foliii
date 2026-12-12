@@ -333,6 +333,39 @@ export const TEXTES = {
     pageCachee: 'Page cachée ({nom})',
     /** Nom accessible d'un secret du carnet, ex. « Américain + Abyssin = Couronné ». */
     recetteComplete: '{a} + {b} = {c}',
+    /* --- J2+ : cartes postales du Pérou, bilan d'absence, sons --- */
+    /** Onglet du carnet : les cartes postales reçues. */
+    cartes: 'Cartes postales',
+    /** Nombre de cartes reçues sur toutes les cartes possibles. */
+    cartesRecues: '{n} sur {total} cartes',
+    /** Carte reçue (nom accessible), ex. « Machu Picchu, de Pistache ». */
+    carteDe: '{lieu}, de {nom}',
+    /** Nom accessible du cadenas d'une page (en plus de « Monde Neige, bientôt »). */
+    cadenas: 'Verrouillé',
+    /** Réglage : sons du jeu. */
+    sons: 'Sons',
+    /** Carte « Pendant ton absence » (nom accessible et bouton). */
+    fermerAbsence: 'Fermer le bilan',
+  },
+  /**
+   * J2+ : la carte « Pendant ton absence », montrée à l'ouverture quand il s'est passé quelque
+   * chose (60 caractères au plus par ligne). {duree} = « 3 h » ou « 12 min ».
+   */
+  absence: {
+    titre: 'Pendant ton absence',
+    duree: '{duree} sans toi à la ferme',
+    naissanceUn: 'Né au nid : {nom} 🍼',
+    naissancePlusieurs: '{n} bébés au nid : {noms} 🍼',
+    devientAdulte: '{nom} a fini de grandir',
+    devenusAdultes: '{n} bébés ont fini de grandir',
+    rareteSurprise: 'Un bébé {type}, quelle surprise ✨',
+    cartePostale: 'Carte postale de {nom}, avec un champignon 🍄',
+    installation: '{a} et {b} font la sieste au nid 💤',
+    nouvellePage: 'Nouvelle page au carnet : {type} 📖',
+    nouvelleRecette: 'Secret découvert : {a} + {b} = {type}',
+    complet: 'Carnet de la prairie complet ! 🏆',
+    /** Bas de la carte. */
+    toucher: 'Touche pour continuer',
   },
   /** Aide de Piquou : les gestes du jeu, une ligne chacun (70 caractères au plus). */
   aide: {
@@ -383,7 +416,9 @@ export const TEXTES = {
     nomReserve: 'Ce nom est déjà pris par un héros. Trouve-lui le sien !',
     nomDonne: 'Bienvenue {nom} ! Joli nom, Piquou approuve 🌵',
     /** Vacances au Pérou : seulement par choix du joueur, jamais forcé. */
-    perou: '{nom} part en vacances au Pérou. Carte postale promise ! ✈️',
+    perou: '{nom} part en vacances au Pérou. Carte postale dans 1 h ! ✈️',
+    /** J2+ : la carte postale arrive ({nom} = le voyageur), avec un champignon. */
+    cartePostale: 'Courrier du Pérou ! {nom} t’envoie une carte et un champignon 🍄',
     refusPerouHeros: '{nom} reste à la ferme : c’est un héros !',
     refusPerouNid: '{nom} est au nid. Les vacances attendront !',
     nomHeros: '{nom} garde son nom de héros !',
@@ -400,6 +435,12 @@ export const TEXTES = {
     cacheNaissance: 'Pas encore né à la ferme. Peut-être à la prochaine portée ?',
     /** Page cachée d'un type des mondes ({monde} = nom du monde). */
     cacheMonde: 'Il se cache quelque part dans le monde {monde}.',
+    /** J2+ : cadenas sur une page qu'on ne peut pas encore obtenir ({monde} = nom du monde). */
+    bientotMonde: 'Monde {monde}, bientôt',
+    /** J2+ : carte postale encore en route ({nom} = voyageur, {n} = minutes). */
+    carteEnRoute: '{nom} est au Pérou. Carte dans {n} min ✈️',
+    /** Onglet des cartes postales, vide. */
+    aucuneCarte: 'Pas de courrier. Les vacanciers du Pérou écrivent !',
   },
   /** J2 : les deux mini-défis pour préparer le nid (70 caractères au plus). */
   miniDefis: {
@@ -1048,3 +1089,100 @@ export const MINI_DEFIS = {
     erreursPermises: 0,
   },
 } as const;
+
+/* ============================================================================
+ * J2+ : vacances au Pérou et cartes postales (revue du game design, changement 2).
+ * Règle pour un enfant : « Un cochon d'Inde parti en vacances au Pérou t'envoie une carte
+ * postale 1 h plus tard, avec un champignon exotique. Collectionne toutes les cartes ! »
+ * ========================================================================== */
+
+export const PEROU = {
+  /** La carte postale arrive ce temps après le départ (temps réel, même hors jeu). */
+  carteApresMinutes: 60,
+  /** Champignons offerts avec chaque carte (ils peuvent dépasser le stock maximal). */
+  champignonsParCarte: 1,
+} as const;
+
+export type CartePostaleId =
+  | 'machu-picchu'
+  | 'titicaca'
+  | 'arc-en-ciel'
+  | 'nazca'
+  | 'cusco'
+  | 'amazonie'
+  | 'huacachina'
+  | 'lama';
+
+export interface CartePostale {
+  id: CartePostaleId;
+  /** Nom du lieu (30 caractères au plus). */
+  lieu: string;
+  emoji: string;
+  /** Teinte du fond de la carte (pastel). */
+  couleur: string;
+  /** Le mot du voyageur ({nom}), 70 caractères au plus. Lieux réels du Pérou : un peu éducatif. */
+  texte: string;
+}
+
+/**
+ * Les cartes à collectionner, dans l'ordre d'arrivée : le 1er voyage rapporte la 1re carte, et
+ * ainsi de suite, puis on recommence (doubles). Pas de hasard : 8 voyages = collection complète.
+ */
+export const CARTES_POSTALES: readonly CartePostale[] = [
+  {
+    id: 'machu-picchu',
+    lieu: 'Machu Picchu',
+    emoji: '⛰️',
+    couleur: '#cfe8c4',
+    texte: '{nom} a grimpé jusqu’à la cité perdue des Incas. Quelle vue !',
+  },
+  {
+    id: 'titicaca',
+    lieu: 'Lac Titicaca',
+    emoji: '🛶',
+    couleur: '#c6e0f5',
+    texte: '{nom} fait du bateau sur une île flottante en roseaux.',
+  },
+  {
+    id: 'arc-en-ciel',
+    lieu: 'Montagne arc-en-ciel',
+    emoji: '🌈',
+    couleur: '#f6d6e4',
+    texte: 'Une montagne à rayures de toutes les couleurs. {nom} adore !',
+  },
+  {
+    id: 'nazca',
+    lieu: 'Lignes de Nazca',
+    emoji: '🦜',
+    couleur: '#f3e2c0',
+    texte: '{nom} a vu un oiseau géant dessiné dans le désert.',
+  },
+  {
+    id: 'cusco',
+    lieu: 'Marché de Cusco',
+    emoji: '🧺',
+    couleur: '#f8dcc4',
+    texte: '{nom} a goûté 12 sortes de maïs. Le violet est le meilleur.',
+  },
+  {
+    id: 'amazonie',
+    lieu: 'Forêt amazonienne',
+    emoji: '🌳',
+    couleur: '#cde6d2',
+    texte: '{nom} a croisé un paresseux. Il dit bonjour (très lentement).',
+  },
+  {
+    id: 'huacachina',
+    lieu: 'Oasis de Huacachina',
+    emoji: '🏜️',
+    couleur: '#f5e6b8',
+    texte: '{nom} a glissé sur une dune géante. Encore une fois !',
+  },
+  {
+    id: 'lama',
+    lieu: 'Les Andes',
+    emoji: '🦙',
+    couleur: '#e4dcf2',
+    texte: '{nom} s’est fait un ami lama. Il crache, mais il est gentil.',
+  },
+];
