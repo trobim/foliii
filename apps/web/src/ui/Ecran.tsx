@@ -70,7 +70,7 @@ import {
   VillageoisClavier,
 } from './Jetons';
 import { BandeauCommande, CarteAchat, CarteConfier } from './MarcheCartes';
-import { actionsCabane, MenuCabane, type ActionCabane } from './MenuCabane';
+import { actionsCabane, MenuCabane, type ActionCabane, evolutionCabane } from './MenuCabane';
 import { BarreNiveau } from './BarreNiveau';
 import { MenuCochon, placerMenu, type BoutonMenu, CONCENTRATION, ZONE_ACTIVE } from './MenuCochon';
 import { MenuNid, placerMenuNid } from './MenuNid';
@@ -581,8 +581,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   /* ---------- J3 : marché, achats, quêtes ---------- */
 
-  const etatAgrandir = etatAchat(ferme, 'cabane');
-  const actionsDeLaCabane = actionsCabane(etatAgrandir);
+  /** Prochaine évolution de la cabane (une à la fois : agrandie, à étage, manoir) ; null au max. */
+  const evolution = evolutionCabane(ferme);
+  const actionsDeLaCabane = actionsCabane(evolution);
 
   /** Toucher la cabane dans la scène : son menu (Nettoyer, Agrandir) ; un second toucher le ferme. */
   const toucherCabane = () => {
@@ -598,7 +599,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const actionCabane = (action: ActionCabane) => {
     setMenuCabane(null);
     if (action === 'nettoyer') nettoyer();
-    else setAchatOuvert('cabane');
+    else if (evolution) setAchatOuvert(evolution.achat.id);
   };
 
   /** Toucher un emplacement (mangeoire, abreuvoir), dans tous ses états : sa carte d'achat. */
@@ -823,14 +824,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           proprete={ferme.proprete}
           nettoyerConseille={boutonDuConseil === 'nettoyer'}
           onNettoyer={nettoyer}
-          onAgrandir={
-            etatAgrandir.etat === 'achete'
-              ? undefined
-              : () => {
-                  fermerMenu();
-                  setAchatOuvert('cabane');
-                }
-          }
+          agrandir={actionsDeLaCabane.includes('agrandir') ? evolution : null}
+          onAgrandir={() => {
+            if (!evolution) return;
+            fermerMenu();
+            setAchatOuvert(evolution.achat.id);
+          }}
         />
         <NidClavier ouvert={nidOuvert} onToucher={() => ouvrirNid(null)} />
         <VillageoisClavier
@@ -978,7 +977,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <MenuCabane
           ref={poserMenuCabane}
           actions={actionsDeLaCabane}
-          agrandir={etatAgrandir}
+          agrandir={evolution}
           nettoyerConseille={boutonDuConseil === 'nettoyer'}
           onAction={actionCabane}
         />

@@ -2669,6 +2669,35 @@ body,
   height: 30px;
 }
 
+/* Prix de la prochaine évolution de la cabane : pastille crème posée sur le haut du disque
+   (après le libellé dans le bouton, pour être lue après « Agrandir »). */
+.rond-prix {
+  position: absolute;
+  top: -14px;
+  z-index: 1;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px 0 4px;
+  font-size: 0.9375rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--couleur-encre);
+  white-space: nowrap;
+  background: var(--couleur-creme);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.18);
+  transform: translateX(-50%);
+}
+
+.rond-prix .illustration {
+  width: 20px;
+  height: 20px;
+}
+
 /* ---------- Écrans larges (tablette, PC) ---------- */
 
 @media (min-width: 720px) {

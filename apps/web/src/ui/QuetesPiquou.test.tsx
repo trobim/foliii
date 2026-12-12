@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { QUETES, TEXTES, TEXTES_MARCHE } from '@foliii/content';
+import { NIVEAUX, QUETES, TEXTES, TEXTES_MARCHE } from '@foliii/content';
 import { niveauDe, queteEnCours, queteATerminer } from '@foliii/game-core';
 import { Piquou } from './Piquou';
 import { pourcentXp, ProgressionPiquou } from './QuetesPiquou';
@@ -50,7 +50,7 @@ describe('carte de Piquou : niveau, XP et quête en cours', () => {
       <ProgressionPiquou niveau={niveauDe(999)} quete={null} onRecompense={rien} />,
     );
     expect(html).toContain(TEXTES_MARCHE.libelles.toutesQuetesFinies);
-    expect(html).toContain('Niveau 5');
+    expect(html).toContain(`Niveau ${NIVEAUX[NIVEAUX.length - 1]!.niveau}`);
     expect(pourcentXp(niveauDe(999))).toBe(100);
   });
 
