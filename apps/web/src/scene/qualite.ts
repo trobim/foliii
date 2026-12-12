@@ -25,7 +25,10 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     dpr: 2,
     msaa: 4,
     occlusion: 12,
-    occlusionDemi: false,
+    // Demi-résolution aussi en haute : l'occlusion est relue floue (niveau de mipmap 1,5, soit
+    // déjà une demi-résolution), le calcul en pleine résolution ne se voyait pas et coûtait
+    // quatre fois plus (mesuré sur un ordinateur à carte graphique Intel).
+    occlusionDemi: true,
     ombre: 2048,
     rayonOmbre: 6,
   },
@@ -46,6 +49,28 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     rayonOmbre: 3,
   },
 };
+
+/**
+ * Réglages d'un niveau pour un appareil. Sur un ordinateur (souris), la qualité moyenne garde
+ * l'occlusion et les ombres mais passe l'anticrénelage de 4 à 2 échantillons : sur une carte
+ * graphique d'ordinateur portable, l'anticrénelage ×4 de la passe de rendu coûtait près de la
+ * moitié de l'image, alors que sur téléphone (cartes « par tuiles ») il est presque gratuit.
+ */
+export function reglagesPour(niveau: NiveauQualite, a: Appareil): ReglagesQualite {
+  const r = QUALITES[niveau];
+  return !a.tactile && niveau === 'moyenne' ? { ...r, msaa: 2 } : r;
+}
+
+/**
+ * Seuils du réglage automatique (images/s, d'après la fréquence d'écran mesurée) : en dessous
+ * du premier on baisse d'un cran, au-dessus du second on peut remonter. Téléphones et tablettes
+ * gardent ceux de PerformanceMonitor. Sur un ordinateur à 60 Hz, son seuil bas (40) laissait le
+ * jeu à 43 images/s en haute qualité sans jamais rien alléger.
+ */
+export function seuilsFluidite(frequence: number, a: Appareil): [number, number] {
+  if (frequence > 100) return [60, 100];
+  return a.tactile ? [40, 60] : [50, 58];
+}
 
 const ORDRE: readonly NiveauQualite[] = ['basse', 'moyenne', 'haute'];
 
