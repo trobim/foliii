@@ -777,13 +777,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       <h1 className="masque">{TI.titre}</h1>
 
       <div className={coin(false, 'haut-gauche')}>
-        {/* Niveau et XP : toujours affichés en haut (demande de Fabio). */}
-        <BarreNiveau niveau={niveauDe(ferme.xp)} />
+        {/* Une seule barre fine en haut (demande de Fabio) : niveau et XP, puis les pièces,
+            l'un au-dessus de l'autre, les nombres au début. */}
+        <div className="barre-progres" data-testid="barre-progres" data-evite-menu="">
+          <BarreNiveau niveau={niveauDe(ferme.xp)} />
+          <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
+        </div>
       </div>
 
       <div className={coin(reglagesOuverts, 'haut-droite')}>
-        {/* Pièces : seul affichage permanent (validé par Fabio), à gauche de Réglages. */}
-        <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
         <Reglages
           ouvert={reglagesOuverts}
           onBasculer={() => {
@@ -886,16 +888,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       <div className="zone zone-quetes place" aria-hidden="true" />
 
       <div className={coin(aideOuverte, 'bas-gauche')}>
-        {/* Recentrer dans le coin, Piquou juste à côté (demande de Fabio) : sa carte s'ouvre vers le haut. */}
-        <button
-          type="button"
-          className="bouton rond recentrer"
-          data-evite-menu=""
-          aria-label={TI.recentrer}
-          onClick={() => setRecentrer((r) => r + 1)}
-        >
-          <IconeRecentrer />
-        </button>
+        {/* Piquou dans le coin (demande de Fabio) : sa carte s'ouvre vers le haut. */}
         <Piquou
           aideOuverte={aideOuverte}
           onAide={ouvrirAide}
@@ -908,6 +901,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       </div>
 
       <div className={coin(plusOuvert, 'bas-droite')}>
+        {/* Recentrer au-dessus du « + » (demande de Fabio). */}
+        <button
+          type="button"
+          className="bouton rond recentrer"
+          data-evite-menu=""
+          aria-label={TI.recentrer}
+          onClick={() => setRecentrer((r) => r + 1)}
+        >
+          <IconeRecentrer />
+        </button>
         <MenuPlus
           ouvert={plusOuvert}
           onBasculer={() => {
