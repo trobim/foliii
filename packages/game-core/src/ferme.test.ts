@@ -28,6 +28,7 @@ import {
   type Cochon,
   type Ferme,
 } from './index';
+import type { Voyage } from './types';
 
 const HEURE = 3_600_000;
 const T0 = 1_000 * HEURE;
@@ -483,6 +484,7 @@ describe('invariants (propriétés)', () => {
       carnet: fc.constant({ types: { popcorn: 1, chocolat: 1 }, recettes: [] }),
       nid: fc.constant({ etat: 'vide' as const }),
       prochainId: fc.constant(1),
+      voyages: fc.constant<Voyage[]>([]),
     })
     // J3 : champs du marché de départ, comme une ferme neuve créée à `creeLe`.
     .map((f): Ferme => {

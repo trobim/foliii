@@ -95,7 +95,8 @@ describe('ferme v5 (J3)', () => {
   it('une ferme v3 devient une v5 avec les champs J3 de départ, sans rien toucher d’autre', () => {
     const v5 = avec(creerFerme(T0), ne({ id: 'bebe-1', garde: true }));
     const v3: Record<string, unknown> = { ...v5, version: 3 };
-    for (const cle of ['pieces', 'xp', 'achats', 'villageois', 'envie', 'quete', 'marche']) {
+    const champsJ3 = ['pieces', 'xp', 'achats', 'villageois', 'envie', 'quete', 'marche'];
+    for (const cle of [...champsJ3, 'voyages']) {
       delete v3[cle];
     }
     const lue = migrerFerme(JSON.parse(JSON.stringify(v3)))!;

@@ -31,6 +31,7 @@ const menu = (page: Page, cochon: string) =>
 const menus = (page: Page) => page.getByRole('group', { name: /^Soins de/ });
 const defi = (page: Page) => page.locator('[data-minidefi]');
 const carnet = (page: Page) => page.getByRole('dialog', { name: 'Carnet' });
+const bilan = (page: Page) => page.getByRole('status', { name: 'Pendant ton absence' });
 const completion = async (page: Page) =>
   Number(await page.getByRole('meter', { name: /% du carnet$/ }).getAttribute('aria-valuenow'));
 /** Les boutons cachés des cochons d'Inde de la ferme. */
@@ -745,7 +746,8 @@ test.describe('Le nid douillet à préparer', () => {
     );
     await ouvrir(page);
     await expect.poll(async () => (await nomsDesCochons(page)).length).toBeGreaterThan(2);
-    await attendreAnnonce(page, /Surprise dans le nid/);
+    // Nés avant l'ouverture : c'est la carte « Pendant ton absence » qui l'annonce.
+    await expect(bilan(page)).toContainText(/Nouveau bébé|bébés :/);
     const nouveaux = (await nomsDesCochons(page)).slice(2);
     await choisir(page, nouveaux[0]!);
     const m = menu(page, nouveaux[0]!);
@@ -813,7 +815,7 @@ test.describe('Textes du nid', () => {
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
     await sain();
-    await carnet(page).getByRole('tab', { name: 'Secrets du carnet' }).click();
+    await carnet(page).getByRole('tab', { name: 'Secrets' }).click();
     await sain();
   });
 });
@@ -998,7 +1000,7 @@ test.describe('Vacances au Pérou', () => {
     await expect(dialogue).toBeVisible();
     await expect(dialogue).toContainText('Brioche');
     // Jamais de départ par erreur : le bouton qui garde le cochon a le focus.
-    await expect(dialogue.getByRole('button', { name: 'Brioche reste ici' })).toBeFocused();
+    await expect(dialogue.getByRole('button', { name: 'Rester' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialogue).toHaveCount(0);
     expect(await nomsDesCochons(page)).toHaveLength(8);
@@ -1006,7 +1008,7 @@ test.describe('Vacances au Pérou', () => {
     // Cette fois, il part.
     await choisir(page, 'Brioche');
     await bouton(page, 'Vacances au Pérou').click();
-    await dialogue.getByRole('button', { name: 'Bon voyage !' }).click();
+    await dialogue.getByRole('button', { name: 'Partir' }).click();
     await expect(dialogue).toHaveCount(0);
     await expect(reaction(page)).toContainText(/Pérou/);
     await expect(menus(page)).toHaveCount(0);
@@ -1058,6 +1060,141 @@ test.describe('Vacances au Pérou', () => {
     await choisir(page, 'Nougat');
     await expect(menu(page, 'Nougat')).toContainText('Au nid douillet');
     await expect(bouton(page, 'Vacances au Pérou')).toHaveCount(0);
+  });
+
+  test('la carte postale arrive 1 h après, avec un champignon, et se range au carnet', async ({
+    page,
+  }) => {
+    await injecter(page, pleine());
+    await ouvrir(page);
+    await choisir(page, 'Brioche');
+    await bouton(page, 'Vacances au Pérou').click();
+    await page
+      .getByRole('dialog', { name: 'Vacances au Pérou' })
+      .getByRole('button', { name: 'Partir' })
+      .click();
+    await expect(reaction(page)).toContainText('Carte postale dans 1 h');
+    const avant = (await lireSauvegarde(page)).champignons;
+
+    // En route : le carnet le dit, avec les minutes qui restent.
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Carnet').click();
+    await carnet(page).getByRole('tab', { name: 'Cartes' }).click();
+    await expect(carnet(page)).toContainText('Brioche : carte dans 60 min');
+    await expect(carnet(page)).toContainText('0/8 cartes');
+    await bouton(page, 'Fermer le carnet').click();
+
+    await passerLeTemps(page, 61);
+    await attendreAnnonce(page, /Carte postale de Brioche/);
+    expect((await lireSauvegarde(page)).champignons).toBe(avant + 1);
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Carnet').click();
+    await carnet(page).getByRole('tab', { name: 'Cartes' }).click();
+    await expect(carnet(page)).toContainText('1/8 cartes');
+    await expect(carnet(page).getByLabel('Machu Picchu, de Brioche')).toBeVisible();
+  });
+});
+
+test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
+  test('la carte « Pendant ton absence » raconte la naissance et se ferme d’un toucher', async ({
+    page,
+  }) => {
+    await injecter(page, {
+      ...fermeV3([POPCORN, CHOCOLAT], {
+        nid: {
+          etat: 'occupe',
+          parents: ['popcorn', 'chocolat'],
+          debut: T0 - 3 * 60 * MIN,
+          finPrevue: T0 - 3 * 60 * MIN + 3 * MIN,
+          bonusMiniDefi: false,
+          tresContents: false,
+          graine: 12345,
+        },
+      }),
+      majLe: T0 - 3 * 60 * MIN,
+    });
+    await ouvrir(page);
+    await expect(bilan(page)).toBeVisible();
+    await expect(bilan(page)).toContainText('3 h sans toi');
+    await expect(bilan(page)).toContainText(/Nouveau bébé|bébés :/);
+    // Tout en haut, sous les coins, comme les autres messages.
+    const boite = (await bilan(page).boundingBox())!;
+    expect(boite.y).toBeLessThan(page.viewportSize()!.height / 2);
+    await bouton(page, 'OK').click();
+    await expect(bilan(page)).toHaveCount(0);
+    // Un rechargement juste après : rien de nouveau, pas de carte.
+    await page.reload();
+    await expect(bouton(page, 'Popcorn')).toBeAttached();
+    await expect(bilan(page)).toHaveCount(0);
+  });
+
+  test('rien de neuf pendant l’absence : pas de carte, Piquou dit bonjour', async ({ page }) => {
+    await injecter(page, { ...fermeV3([POPCORN, CHOCOLAT]), majLe: T0 - 5 * 60 * MIN });
+    await ouvrir(page);
+    await expect(cactus(page)).toContainText('Re-bonjour');
+    await expect(bilan(page)).toHaveCount(0);
+  });
+
+  test('carnet ouvert : mode concentration, les quatre coins s’effacent puis reviennent', async ({
+    page,
+  }) => {
+    const COINS = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+    await ouvrir(page);
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Carnet').click();
+    await expect(carnet(page)).toBeVisible();
+    await expect(page.locator('main.ecran')).toHaveClass(/concentration/);
+    for (const nom of COINS) await expect(bouton(page, nom), nom).toBeHidden();
+    await bouton(page, 'Fermer le carnet').click();
+    await expect(carnet(page)).toHaveCount(0);
+    for (const nom of COINS) await expect(bouton(page, nom), nom).toBeVisible();
+  });
+
+  test('carnet : les pages des mondes ont un cadenas « Monde Neige, bientôt »', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Carnet').click();
+    await expect(carnet(page).getByText('Monde Neige, bientôt', { exact: true })).toBeVisible();
+    await expect(carnet(page).getByText('Monde Volcan, bientôt', { exact: true })).toBeVisible();
+    await carnet(page)
+      .getByRole('button', { name: /Monde Neige, bientôt/ })
+      .first()
+      .click();
+    await expect(carnet(page).locator('.detail-bientot')).toHaveText('Monde Neige, bientôt');
+  });
+
+  test('réglage « Sons » : activé par défaut, gardé après un rechargement', async ({ page }) => {
+    await ouvrir(page);
+    await bouton(page, 'Réglages').click();
+    const sons = page.getByRole('region', { name: 'Réglages' }).getByRole('button', {
+      name: 'Sons',
+    });
+    await expect(sons).toHaveAttribute('aria-pressed', 'true');
+    await sons.click();
+    await expect(sons).toHaveAttribute('aria-pressed', 'false');
+    await page.reload();
+    await expect(bouton(page, 'Popcorn')).toBeAttached();
+    await bouton(page, 'Réglages').click();
+    await expect(
+      page.getByRole('region', { name: 'Réglages' }).getByRole('button', { name: 'Sons' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('nourrir joue le « crunch » sans aucune erreur', async ({ page }) => {
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    const sons: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/sons/')) sons.push(new URL(r.url()).pathname);
+    });
+    await injecter(page, fermeV3([{ ...POPCORN, satiete: 40 }, CHOCOLAT]));
+    await ouvrir(page);
+    await choisir(page, 'Popcorn');
+    await bouton(page, 'Foin').click();
+    await expect.poll(() => sons).toContain('/sons/crunch.mp3');
+    expect(erreurs).toEqual([]);
   });
 });
 
@@ -1115,7 +1252,7 @@ test.describe('Migration de la sauvegarde v1', () => {
     await expect(menu(page, 'Chocolat').getByRole('img', { name: 'Femelle' })).toBeVisible();
 
     // La ferme est réécrite en v3, avec le carnet de départ et un nid plat.
-    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(3);
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(4);
     const s = await lireSauvegarde(page);
     expect(s.cochons.map((c: { id: string }) => c.id)).toEqual(['popcorn', 'chocolat']);
     expect(s.carnet.types).toMatchObject({ popcorn: 1, chocolat: 1 });
@@ -1159,7 +1296,7 @@ test.describe('Migration de la sauvegarde v2 vers v3', () => {
     );
     await ouvrir(page);
     expect(await nomsDesCochons(page)).toEqual(['Popcorn', 'Chocolat', 'Nougat']);
-    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(3);
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(4);
     const s = await lireSauvegarde(page);
     expect(s.nid).toEqual({ etat: 'vide' });
     expect(s.carnet.types).toMatchObject({ popcorn: 1, chocolat: 1, abyssin: 2 });
@@ -1185,7 +1322,7 @@ test.describe('Migration de la sauvegarde v2 vers v3', () => {
       }),
     );
     await ouvrir(page);
-    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(3);
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(4);
     expect((await lireSauvegarde(page)).nid).toMatchObject({
       etat: 'occupe',
       parents: ['popcorn', 'chocolat'],
@@ -1229,23 +1366,20 @@ test.describe('Le carnet', () => {
     // Détail d'une page obtenue, puis retour aux pages.
     await c.locator('[data-page="popcorn"]').click();
     await expect(c.getByRole('heading', { name: 'Popcorn' })).toBeVisible();
-    await expect(c.getByText('Héros de la ferme')).toBeVisible();
+    await expect(c.getByText('Légendaire · Héros')).toBeVisible();
     await expect(c.getByText('Obtenus : 1')).toBeVisible();
-    await bouton(page, 'Retour aux pages').click();
+    await bouton(page, 'Retour').click();
     await expect(c.locator('[data-page="popcorn"]')).toBeVisible();
 
     // Détail d'une page cachée : pas de nom, un indice.
     await cachees.first().click();
     await expect(c.getByRole('heading', { name: '???' })).toBeVisible();
-    await bouton(page, 'Retour aux pages').click();
+    await bouton(page, 'Retour').click();
 
     // Secrets du carnet : aucun découvert au départ, et plus de mot « Recettes » à l'écran.
     await expect(c.getByRole('tab', { name: 'Recettes' })).toHaveCount(0);
-    await c.getByRole('tab', { name: 'Secrets du carnet' }).click();
-    await expect(c.getByRole('tab', { name: 'Secrets du carnet' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    await c.getByRole('tab', { name: 'Secrets' }).click();
+    await expect(c.getByRole('tab', { name: 'Secrets' })).toHaveAttribute('aria-selected', 'true');
     await expect(c).not.toContainText(/recette/i);
     await expect(c.locator('.recette.cachee').first()).toBeVisible();
     await expect(c.locator('.recette:not(.cachee)')).toHaveCount(0);

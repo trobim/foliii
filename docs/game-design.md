@@ -183,6 +183,13 @@ Les chiffres exacts vivent dans `packages/content` (`SOINS`, `NOURRITURES`, `CHA
 - **Maladie** : un cochon d'Inde négligé (sale, mal nourri, trop serré) peut tomber malade. On peut le soigner (infirmerie, vétérinaire, remède à acheter), sinon il ne se reproduit plus.
 - **Le voyage au Pérou** : quand il y a trop de cochons d'Inde ou qu'un cochon d'Inde va mal, on peut l'**envoyer au Pérou**, le pays d'origine des cochons d'Inde. Dans le jeu, c'est présenté comme un **départ en vacances / une retraite heureuse** : un petit avion ou bateau, une carte postale envoyée plus tard (« Coucou de la montagne ! »).
 - Intérêt de jeu : c'est la **régulation de la population**, ça libère de la place et peut donner une petite récompense (souvenirs, points de collection, carte postale à collectionner).
+- **Fait en J2+** : le départ est toujours un choix du joueur (jamais Popcorn ni Chocolat, jamais un parent au nid). **1 h** (temps réel, même hors jeu) après le départ, une **carte postale** arrive avec **1 champignon exotique** (cadeau qui peut dépasser le stock de 3). Huit cartes de vrais lieux du Pérou (Machu Picchu, lac Titicaca, montagne arc-en-ciel, lignes de Nazca, marché de Cusco, Amazonie, oasis de Huacachina, les Andes), dans l'ordre : 8 voyages = collection complète, puis des doubles (« ×2 »). Elles se rangent dans l'onglet « Cartes » du carnet, avec les cartes encore en route (« Brioche est au Pérou. Carte dans 40 min »). Chiffres : `PEROU` et `CARTES_POSTALES` dans `packages/content`.
+
+### 5.2 Le retour à la ferme et les sons (J2+)
+
+- **« Pendant ton absence »** : à l'ouverture du jeu, s'il s'est passé quelque chose (naissance, bébé qui a grandi, carte postale, sieste au nid, page ou secret du carnet), une carte en haut de l'écran le raconte (« 3 h sans toi à la ferme », une ligne par nouvelle). Elle se ferme d'un toucher (sur elle, sur un cochon d'Inde ou sur le sol). Rien de neuf : pas de carte, Piquou dit bonjour.
+- **Premiers sons** (Howler.js, fichiers fabriqués par `tools/sons/generer.mjs`) : « crunch » quand on nourrit, « glou glou » quand on donne à boire, petit cri quand un bébé naît, carillon quand une carte postale arrive. Réglage « Sons » (activé par défaut) dans les réglages.
+- **Cadenas des mondes** : dans le carnet, les pages qu'on ne peut pas encore obtenir sont rangées par monde sous un cadenas « Monde Neige, bientôt » (puis Volcan, Espace, Jungle).
 
 ---
 

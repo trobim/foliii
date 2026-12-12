@@ -46,7 +46,7 @@ Chaque agent constructeur ne modifie que son territoire (source de vérité : `t
 | game-designer  | `docs/game-design.md`, `packages/content`, `tools/simulateur`                                        |
 | gameplay       | `packages/game-core`, `packages/protocol`                                                            |
 | artiste-3d     | `apps/web/src/scene`, `apps/web/public/modeles`, `tools/meshy`                                       |
-| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`                                              |
+| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`, sons (`apps/web/public/sons`, `tools/sons`) |
 | mini-jeux      | `apps/web/src/minigames`                                                                             |
 | backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                 |
 | devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation` |

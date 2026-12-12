@@ -88,6 +88,17 @@ describe('FermeSchema (v5)', () => {
       prochaineArriveeLe: 150_000,
       prochaineEnvieLe: 200_000,
     },
+    voyages: [
+      { cochonId: 'bebe-0', nom: 'Nougat', type: 'teddy', parti: 1_500, carte: 'machu-picchu' },
+      {
+        cochonId: 'bebe-9',
+        nom: 'Pistache',
+        type: 'rex',
+        parti: 500,
+        carte: 'titicaca',
+        recueLe: 1_900,
+      },
+    ],
   };
 
   it('relit une sauvegarde valide', () => {
@@ -120,6 +131,9 @@ describe('FermeSchema (v5)', () => {
       { ...ferme, quete: { index: -1, progres: 0 } },
       { ...ferme, marche: { ...ferme.marche, graine: 0.5 } },
       { ...ferme, marche: undefined },
+      { ...ferme, voyages: undefined },
+      { ...ferme, voyages: [{ ...ferme.voyages[0], parti: -1 }] },
+      { ...ferme, voyages: [{ ...ferme.voyages[0], nom: '' }] },
       { ...ferme, nid: null },
       { ...ferme, nid: { etat: 'autre' } },
       { ...ferme, nid: { etat: 'prepare', bonusMiniDefi: true } },

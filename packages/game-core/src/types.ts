@@ -1,5 +1,6 @@
 import type {
   AchatId,
+  CartePostaleId,
   NourritureId,
   QueteId,
   RareteId,
@@ -117,6 +118,22 @@ export interface AvancementQuetes {
   progres: number;
 }
 
+/**
+ * J2+ : un cochon d'Inde parti en vacances au Pérou. Sa carte postale (et un champignon) arrive
+ * `PEROU.carteApresMinutes` après le départ ; la carte reçue reste dans la collection.
+ */
+export interface Voyage {
+  cochonId: string;
+  nom: string;
+  type: TypeId;
+  /** Départ (ms). */
+  parti: number;
+  /** La carte qu'il enverra (dans l'ordre de CARTES_POSTALES). */
+  carte: CartePostaleId;
+  /** Arrivée de la carte (ms) ; absent tant qu'elle est en route. */
+  recueLe?: number | undefined;
+}
+
 export interface Ferme {
   version: 5;
   /** ms */
@@ -135,6 +152,8 @@ export interface Ferme {
   nid: Nid;
   /** Numéro du prochain bébé : ids `bebe-1`, `bebe-2`… jamais réutilisés. */
   prochainId: number;
+  /** J2+ : les vacances au Pérou, dans l'ordre des départs (cartes en route ou reçues). */
+  voyages: Voyage[];
   /* J3 : marché du village (voir marche.ts, achats.ts, envies.ts, quetes.ts, niveaux.ts). */
   /** Pièces (entier, jamais négatif). */
   pieces: number;
@@ -172,7 +191,7 @@ export type Action =
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
-/** Valeurs des modèles de TEXTES : {nom}, {nom2}, {n}, {type}, {a}, {b}. */
+/** Valeurs des modèles de TEXTES : {nom}, {nom2}, {n}, {type}, {a}, {b}, {noms}, {duree}. */
 export interface Valeurs {
   nom?: string;
   nom2?: string;
@@ -180,6 +199,10 @@ export interface Valeurs {
   type?: string;
   a?: string;
   b?: string;
+  /** Liste de noms déjà jointe (« Pistache, Nougat et Biscotte »). */
+  noms?: string;
+  /** Durée déjà écrite (« 3 h », « 12 min », « 2 jours »). */
+  duree?: string;
 }
 
 /**
@@ -198,6 +221,7 @@ export type Message = (
   | { groupe: 'achat'; cle: AchatId; valeurs: Valeurs }
   /** J3 : consigne d'une quête de Piquou (QUETES[].consigne). */
   | { groupe: 'quete'; cle: QueteId; valeurs: Valeurs }
+  | { groupe: 'absence'; cle: keyof typeof TEXTES.absence; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */
@@ -229,7 +253,18 @@ export type Evenement =
   /** J3 : un niveau franchi (un événement par niveau), avec l'achat qu'il débloque. */
   | { type: 'niveauGagne'; niveau: number; debloque: AchatId; message: Message }
   /** J3 : la quête est finie, la récompense attend sur Piquou (badge). */
-  | { type: 'queteFinie'; quete: QueteId; message: Message };
+  | { type: 'queteFinie'; quete: QueteId; message: Message }
+  /** J2+ : la carte postale d'un vacancier arrive du Pérou, avec un champignon. */
+  | { type: 'cartePostale'; cochonId: string; carte: CartePostaleId; message: Message };
+
+/**
+ * J2+ : la carte « Pendant ton absence », à l'ouverture du jeu. `duree` = temps passé loin de la
+ * ferme ; `lignes` = ce qui s'est passé, dans l'ordre des événements. Voir `bilanAbsence`.
+ */
+export interface BilanAbsence {
+  duree: Message;
+  lignes: Message[];
+}
 
 export interface Resultat {
   ferme: Ferme;

@@ -36,6 +36,7 @@ import {
   texteDe,
   type Action,
   type ActionNid,
+  type BilanAbsence,
   type Evenement,
   type Ferme,
   envieDe,
@@ -51,6 +52,7 @@ import {
   type DepartEnScene,
   type PositionEcran,
 } from '../scene/Prairie';
+import { CarteAbsence } from './Absence';
 import { Cadrage } from './Cadrage';
 import { Carnet } from './Carnet';
 import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
@@ -72,6 +74,7 @@ import { useMouvementReduit } from './mouvementReduit';
 import { PastillePieces } from './PastillePieces';
 import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
+import { activerSons, jouer, sonDeLAction, sonDesEvenements } from './sons';
 import { refAvecSortie } from './sortieDouce';
 import type { Stockage } from './sauvegarde';
 import { remplir, TI } from './textes';
@@ -91,11 +94,17 @@ const graineAuHasard = () => Math.floor(Math.random() * 2 ** 31);
 /** L'heure exacte d'un appui (les gestionnaires d'appui seulement, jamais pendant le rendu). */
 const heureDeLAppui = () => Date.now();
 
-/** Choix « Mouvements réduits » du joueur, gardé sur l'appareil. */
+/** Réglages du joueur (« Mouvements réduits », « Sons »), gardés sur l'appareil. */
 export const CLE_REGLAGES = 'foliii.reglages.v1';
 
 /** Un cochon d'Inde confié qui part avec son villageois, gardé DUREE_DEPART_MS pour la scène. */
 type Depart = DepartEnScene & { fin: number };
+
+interface ReglagesJoueur {
+  mouvementReduit: boolean;
+  /** J2+ : sons activés (oui par défaut). */
+  sons: boolean;
+}
 
 type Animations = Record<string, { emoji: string; n: number }>;
 
@@ -123,11 +132,13 @@ function lireStockage(stockage: Stockage, cle: string): string | null {
   }
 }
 
-function lireReglage(stockage: Stockage): boolean {
+function lireReglages(stockage: Stockage): ReglagesJoueur {
   try {
-    return JSON.parse(stockage.getItem(CLE_REGLAGES) ?? '{}')?.mouvementReduit === true;
+    const lu: unknown = JSON.parse(stockage.getItem(CLE_REGLAGES) ?? '{}');
+    const r = (typeof lu === 'object' && lu !== null ? lu : {}) as Record<string, unknown>;
+    return { mouvementReduit: r.mouvementReduit === true, sons: r.sons !== false };
   } catch {
-    return false;
+    return { mouvementReduit: false, sons: true };
   }
 }
 
@@ -147,6 +158,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     });
   }, []);
   const [reaction, setReaction] = useState<{ texte: string; n: number } | null>(null);
+  /** J2+ : la carte « Pendant ton absence », montrée à l'ouverture jusqu'au premier toucher. */
+  const [bilan, setBilan] = useState<BilanAbsence | null>(null);
   const reagir = useCallback(
     (texte: string) => setReaction((avant) => ({ texte, n: (avant?.n ?? 0) + 1 })),
     [],
@@ -155,21 +168,24 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * Ce que Piquou annonce. Les arrivées de villageois et les envies, fréquentes, ne font pas
    * parler Piquou : la scène les montre (villageois et bulle de commande, icône d'envie), et ses
    * quêtes « premiers pas » apprennent à s'en servir. « À demain ! » est discret (ligne de
-   * réaction). Niveaux gagnés et quêtes finies : toujours annoncés.
+   * réaction). Niveaux gagnés, quêtes finies, cartes postales : toujours annoncés.
+   * Une nouvelle montrée pendant le bilan d'absence lui fait laisser la place.
    */
   const annoncer = useCallback(
     (evenements: Evenement[]) => {
       const textes: string[] = [];
       for (const e of evenements) {
         if (e.type === 'villageoisArrive' || e.type === 'enviePropose') continue;
+        setBilan(null);
         if (e.type === 'villageoisParti') reagir(texteDe(e.message));
         else textes.push(texteDe(e.message));
       }
       if (textes.length > 0) dire(...textes);
+      jouer(sonDesEvenements(evenements));
     },
     [dire, reagir],
   );
-  const { ferme, faire, maintenant } = useFerme(stockage, annoncer);
+  const { ferme, faire, maintenant } = useFerme(stockage, annoncer, setBilan);
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
   const [selectionId, setSelectionId] = useState<string | null>(null);
   const [salue, setSalue] = useState(true);
@@ -210,8 +226,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** Carnet ouvert, avec les pages nouvelles depuis la dernière visite (figées à l'ouverture). */
   const [carnet, setCarnet] = useState<ReadonlySet<TypeId> | null>(null);
   const systemeReduit = useMouvementReduit();
-  const [choixReduit, setChoixReduit] = useState(() => lireReglage(stockage));
+  const [reglages, setReglages] = useState(() => lireReglages(stockage));
+  const choixReduit = reglages.mouvementReduit;
   const mouvementReduit = systemeReduit || choixReduit;
+  useEffect(() => {
+    activerSons(reglages.sons);
+  }, [reglages.sons]);
 
   // Bulle de Piquou : montrée d'elle-même au chargement, puis à chaque nouveau conseil (ou
   // « Bientôt ! »), et repliée seule quelques secondes plus tard.
@@ -313,6 +333,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * et l'aide, et annule le mode confier.
    */
   const fermerMenu = useCallback(() => {
+    setBilan(null);
     setSelectionId(null);
     setMenuNid(null);
     setMenuCabane(null);
@@ -353,6 +374,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         return;
       }
       if (cochons.some((c) => c.id === id)) {
+        setBilan(null);
         setSelectionId(id);
         setMenuNid(null);
         setMenuCabane(null);
@@ -407,7 +429,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   function lancer(action: Action, emoji: string) {
     const r = faire(action);
     setSalue(false);
+    setBilan(null);
     reagir(texteDe(r.message));
+    jouer(sonDeLAction(action, r));
     if (!r.ok) return;
     // Envie satisfaite : saut de joie (« popcorning ») dans la scène.
     const enJoie = r.message.groupe === 'marche' && r.message.cle === 'envies.satisfaite';
@@ -442,10 +466,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     else setBulle((b) => ({ ...b, ouverte: false }));
   };
 
-  const changerMouvementReduit = (oui: boolean) => {
-    setChoixReduit(oui);
+  const changerReglage = (change: Partial<ReglagesJoueur>) => {
+    const suite = { ...reglages, ...change };
+    setReglages(suite);
     try {
-      stockage.setItem(CLE_REGLAGES, JSON.stringify({ mouvementReduit: oui }));
+      stockage.setItem(CLE_REGLAGES, JSON.stringify(suite));
     } catch {
       // Stockage plein ou refusé : le réglage vaut pour cette partie seulement.
     }
@@ -650,7 +675,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     (nidOuvert && actionsDuNid.length > 0 && !defi) ||
     cabaneOuverte;
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
-  const menuOuvert = menuScene || reglagesOuverts || plusOuvert || aideOuverte;
+  const menuOuvert = menuScene || reglagesOuverts || plusOuvert || aideOuverte || carnet !== null;
   /** Coin qui porte le menu ouvert : il reste affiché en mode concentration. */
   const coin = (actif: boolean, zone: string) =>
     `zone zone-coin zone-${zone}${actif ? ` ${ZONE_ACTIVE}` : ''}`;
@@ -729,7 +754,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onFermer={() => setReglagesOuverts(false)}
           mouvementReduit={mouvementReduit}
           imposeParSysteme={systemeReduit}
-          onMouvementReduit={changerMouvementReduit}
+          onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
+          sons={reglages.sons}
+          onSons={(oui) => changerReglage({ sons: oui })}
         />
       </div>
 
@@ -768,10 +795,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {/* Tous les messages en haut, sous les boutons de coin (règle de Fabio) : la bulle de
           Piquou, puis la réaction au dernier geste, empilées sans se chevaucher. */}
       <div className="zone zone-messages">
+        {bilan && !aideOuverte && (
+          <CarteAbsence
+            bilan={bilan}
+            onFermer={() => {
+              setBilan(null);
+              setSalue(false);
+            }}
+          />
+        )}
         <BullePiquou
           texte={annonce?.texte ?? texteDuCactus(ferme, salue)}
           // En mode confier, la commande passe avant le conseil (une annonce reste montrée).
-          visible={(annonce !== null || (bulle.ouverte && !villageoisActif)) && !aideOuverte}
+          visible={
+            (annonce !== null || (bulle.ouverte && !villageoisActif)) && !aideOuverte && !bilan
+          }
           onFermer={fermerBulle}
         />
         {villageoisActif && commandeActive && (
@@ -922,7 +960,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       )}
 
-      {carnet && <Carnet ferme={ferme} nouvelles={carnet} onFermer={fermerCarnet} />}
+      {carnet && (
+        <Carnet ferme={ferme} maintenant={maintenant} nouvelles={carnet} onFermer={fermerCarnet} />
+      )}
 
       {defi && (
         <MiniDefi

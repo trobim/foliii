@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CARTES_POSTALES,
   DUO_DEPART,
   HEROS,
   MINI_DEFIS,
   NOMS_BEBES,
   NOURRITURES,
   ORIGINES,
+  PEROU,
   RARETES,
   RECETTES,
   REGLES_NOM,
@@ -53,8 +55,29 @@ it('les textes sont courts (70 caractères au plus)', () => {
     ...chaines(TEXTES.reproduction),
     ...chaines(TEXTES.carnet),
     ...chaines(TEXTES.miniDefis),
+    ...chaines(TEXTES.absence),
+    ...CARTES_POSTALES.map((c) => c.texte),
   ];
   for (const t of tous) expect(t.length).toBeLessThanOrEqual(70);
+});
+
+describe('J2+ : Pérou et cartes postales', () => {
+  it('la carte arrive 1 h après le départ, avec un champignon', () => {
+    expect(PEROU.carteApresMinutes).toBe(60);
+    expect(PEROU.champignonsParCarte).toBe(1);
+  });
+  it('les cartes ont des ids uniques, un lieu court et un texte avec le nom du voyageur', () => {
+    expect(CARTES_POSTALES.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(CARTES_POSTALES.map((c) => c.id)).size).toBe(CARTES_POSTALES.length);
+    for (const c of CARTES_POSTALES) {
+      expect(c.lieu.length).toBeLessThanOrEqual(30);
+      expect(c.texte).toContain('{nom}');
+      expect(c.couleur).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+  it('le texte du départ ne promet plus une carte qui n’existe pas : il dit quand', () => {
+    expect(TEXTES.reproduction.perou).toMatch(/1 h/);
+  });
 });
 
 /** Toutes les chaînes d'un objet, même imbriquées. */
@@ -380,7 +403,7 @@ it('les textes de naissance et du nid gardent leurs modèles', () => {
   for (const t of [r.naissanceUn, r.naissancePlusieurs]) expect(t).toMatch(/^Surprise dans le nid/);
   expect(TEXTES.interface.completion).toContain('{n}');
   expect(TEXTES.carnet.nouvellePage).toContain('{type}');
-  expect(TEXTES.interface.recettes).toBe('Secrets du carnet');
+  expect(TEXTES.interface.recettes).toBe('Secrets');
   expect(TEXTES.reproduction.perouQuestion).toContain('Bon voyage !');
 });
 

@@ -591,7 +591,7 @@ describe('sauvegarde v2 → v3', () => {
     ]) {
       expect(migrerFerme({ ...f, nid })).toBeNull();
     }
-    expect(migrerFerme({ ...f, version: 4 })).toBeNull();
+    expect(migrerFerme({ ...f, version: 6 })).toBeNull();
   });
 });
 

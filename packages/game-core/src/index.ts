@@ -5,6 +5,7 @@ export * from './carnet';
 export * from './noms';
 export * from './migration';
 export * from './evenements';
+export * from './bilan';
 export { texteDe } from './textes';
 export type * from './types';
 /* J3 : marché du village, achats, envies, quêtes, niveaux (lecture pour la scène et l'interface). */

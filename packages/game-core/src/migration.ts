@@ -1,5 +1,6 @@
 import {
   ACHATS,
+  CARTES_POSTALES,
   HEROS,
   NOURRITURES,
   QUETES,
@@ -9,6 +10,7 @@ import {
   TYPES,
   VILLAGEOIS,
   type AchatId,
+  type CartePostaleId,
   type SexeId,
   type TypeId,
 } from '@foliii/content';
@@ -22,33 +24,36 @@ import type {
   Nid,
   NidOccupe,
   VillageoisAttente,
+  Voyage,
 } from './types';
 
 /** Champs ajoutés par J3 (marché du village). */
 type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 'marche';
 
-/** Une ferme d'avant J3 (v3, ou v4 du fil « voyages ») : tout sauf les champs J3. */
-export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | 'version'> & { version: 3 | 4 };
+/** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3. */
+export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | 'version'> & { version: 4 };
 
 /**
  * Relit une sauvegarde de n'importe quelle version et rend une ferme v5, ou `null` si elle est
  * abîmée. v1 → v3 : Mimou devient Popcorn, Poupi devient Chocolat (besoins, propreté,
  * champignons et visites gardés), carnet de départ, nid plat. v2 → v3 : nid `null` → nid plat
- * (`vide`), naissance en cours → nid `occupe` (gardée telle quelle). v3 → v5 : `versV5`.
- * Une v5 valide passe telle quelle. Ne fait pas avancer le temps.
+ * (`vide`), naissance en cours → nid `occupe` (gardée telle quelle). v3 → v4 : aucun voyage au
+ * Pérou (les départs d'avant n'envoient pas de carte). v4 → v5 : `versV5`. Une v5 valide passe
+ * telle quelle. Ne fait pas avancer le temps.
  */
 export function migrerFerme(ancienne: unknown): Ferme | null {
   if (!estObjet(ancienne)) return null;
   const avantJ3 = (f: FermeAvantJ3 | null) => (f ? versV5(f) : null);
   if (ancienne.version === 1) return avantJ3(depuisV1(ancienne));
-  if (ancienne.version === 2) return avantJ3(verifier(ancienne, nidV2));
-  if (ancienne.version === 3) return avantJ3(verifier(ancienne, nidV3));
+  if (ancienne.version === 2) return avantJ3(verifier(ancienne, nidV2, sansVoyages));
+  if (ancienne.version === 3) return avantJ3(verifier(ancienne, nidV3, sansVoyages));
+  if (ancienne.version === 4) return avantJ3(verifier(ancienne, nidV3, voyagesV4));
   if (ancienne.version === 5) return lireV5(ancienne);
   return null;
 }
 
 /**
- * Étape J3, isolée : une ferme v3 ou v4 devient une v5 sans rien toucher d'autre. 0 pièce, 0 XP,
+ * Étape J3, isolée : une ferme v4 devient une v5 sans rien toucher d'autre. 0 pièce, 0 XP,
  * rien d'acheté, personne à la barrière, aucune envie, 1re quête, graine du marché tirée de
  * `creeLe` ; premier villageois et première envie comptés depuis `majLe`.
  */
@@ -144,7 +149,7 @@ function depuisV1(f: Objet): FermeAvantJ3 | null {
     return { ...base, satiete, hydratation, bonheur, dernierCalinLe };
   });
   return {
-    version: 3,
+    version: 4,
     creeLe: s.creeLe,
     majLe: s.majLe,
     proprete: s.proprete,
@@ -155,6 +160,7 @@ function depuisV1(f: Objet): FermeAvantJ3 | null {
     carnet: { types: { popcorn: 1, chocolat: 1 }, recettes: [] },
     nid: { etat: 'vide' },
     prochainId: 1,
+    voyages: [],
   };
 }
 
@@ -235,7 +241,39 @@ function nidV3(x: unknown): Nid | undefined {
   return undefined;
 }
 
-function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): FermeAvantJ3 | null {
+/** Avant la v4, aucun voyage n'est connu. */
+const sansVoyages = (): Voyage[] => [];
+
+const estCarte = (x: unknown): x is CartePostaleId => CARTES_POSTALES.some((c) => c.id === x);
+
+/** Voyages v4. `null` = abîmés. Une carte retirée du contenu devient la première carte. */
+function voyagesV4(x: unknown): Voyage[] | null {
+  if (!Array.isArray(x)) return null;
+  const voyages: Voyage[] = [];
+  for (const v of x) {
+    if (!estObjet(v) || !estId(v.cochonId) || !estId(v.nom) || !estInstant(v.parti)) return null;
+    if (typeof v.type !== 'string' || typeof v.carte !== 'string') return null;
+    const voyage: Voyage = {
+      cochonId: v.cochonId,
+      nom: v.nom,
+      type: estTypeId(v.type) ? v.type : REPRODUCTION.typeRepli,
+      parti: v.parti,
+      carte: estCarte(v.carte) ? v.carte : CARTES_POSTALES[0]!.id,
+    };
+    if (v.recueLe !== undefined) {
+      if (!estInstant(v.recueLe)) return null;
+      voyage.recueLe = v.recueLe;
+    }
+    voyages.push(voyage);
+  }
+  return voyages;
+}
+
+function verifier(
+  f: Objet,
+  lireNid: (x: unknown) => Nid | undefined,
+  lireVoyages: (x: unknown) => Voyage[] | null,
+): FermeAvantJ3 | null {
   const s = socle(f);
   if (!s) return null;
   const lus = s.cochons.map(cochonV2);
@@ -251,8 +289,10 @@ function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): FermeAvan
   if (nid.etat === 'occupe' && !nid.parents.every((id) => cochons.some((c) => c.id === id))) {
     return null;
   }
+  const voyages = lireVoyages(f.voyages);
+  if (!voyages) return null;
   return {
-    version: 3,
+    version: 4,
     creeLe: s.creeLe,
     majLe: s.majLe,
     proprete: s.proprete,
@@ -263,6 +303,7 @@ function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): FermeAvan
     carnet,
     nid,
     prochainId: f.prochainId,
+    voyages,
   };
 }
 
@@ -288,9 +329,9 @@ function commande(x: unknown): Commande | null | undefined {
   return null;
 }
 
-/** Relit une v5 : la base comme une v3, puis les champs J3 (abîmés → `null`). */
+/** Relit une v5 : la base comme une v4 (voyages compris), puis les champs J3 (abîmés → `null`). */
 function lireV5(x: Objet): Ferme | null {
-  const base = verifier(x, nidV3);
+  const base = verifier(x, nidV3, voyagesV4);
   if (!base) return null;
   if (!estEntier(x.pieces, 0) || !estEntier(x.xp, 0) || !Array.isArray(x.achats)) return null;
   if (!x.achats.every((a) => typeof a === 'string')) return null;
