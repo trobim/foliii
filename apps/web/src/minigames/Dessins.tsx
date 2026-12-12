@@ -16,12 +16,14 @@ export const yNiveau = (niveau: number) => BAS - Math.min(1, Math.max(0, niveau)
 interface PropsBiberon {
   /** 0 à 1. En démonstration, la CSS fait monter le lait de 0 jusqu'à ce niveau. */
   niveau: number;
+  /** Hauteur du trait (0 à 1), tirée avec la graine de la partie. */
+  trait: number;
   classe?: string | undefined;
 }
 
 /** Le biberon : verre bleu ciel, lait crème, trait du bon niveau avec un cœur sur le côté. */
-export function DessinBiberon({ niveau, classe }: PropsBiberon) {
-  const { trait, tolerance } = MINI_DEFIS.biberon;
+export function DessinBiberon({ niveau, trait, classe }: PropsBiberon) {
+  const { tolerance } = MINI_DEFIS.biberon;
   const yTrait = yNiveau(trait);
   const hBande = yNiveau(trait - tolerance) - yNiveau(trait + tolerance);
   const y = yNiveau(niveau);
@@ -205,6 +207,103 @@ export function DessinRetour({ bon }: { bon: boolean }) {
         strokeWidth="3"
         strokeLinecap="round"
       />
+    </svg>
+  );
+}
+
+/**
+ * Légume pourri : une patate fripée vert-brun (ni cône comme la carotte, ni boule à feuilles
+ * comme la salade), de grosses taches brunes, deux petits traits d'odeur et une petite mouche.
+ * Forme ET couleur différentes : on le reconnaît même sans voir les couleurs.
+ */
+export function DessinPourri({ classe }: { classe?: string | undefined }) {
+  return (
+    <svg className={classe} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      {/* Traits d'odeur */}
+      <path
+        d="M30 30q-5-6 0-12t0-12M44 26q-5-6 0-12"
+        fill="none"
+        stroke="#a3a06a"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      {/* Corps fripé, un peu affaissé */}
+      <path
+        d="M18 66c-4-14 6-26 18-28 6-6 18-7 26-2 12-1 24 8 23 22 4 8-1 20-12 22-8 6-26 7-36 2-12 1-21-6-19-16z"
+        fill="#9c8f4a"
+        {...T}
+      />
+      <path d="M22 80c12 8 44 9 58 0-3 6-14 11-30 11S25 86 22 80z" fill="#7a6c33" />
+      {/* Plis de la peau fripée */}
+      <path
+        d="M36 52q6 4 4 10M60 46q-2 6 3 10M48 70q6-2 10 2"
+        fill="none"
+        stroke="#7a6c33"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      {/* Taches brunes */}
+      <ellipse cx="30" cy="66" rx="8" ry="6" fill="#6b4a2f" />
+      <ellipse cx="66" cy="66" rx="10" ry="7" fill="#6b4a2f" />
+      <ellipse cx="52" cy="44" rx="5" ry="4" fill="#6b4a2f" />
+      <circle cx="68" cy="64" r="2.4" fill="#8f6a46" />
+      {/* Reflet doux */}
+      <path
+        d="M32 46q6-5 14-5"
+        stroke="#c9c08a"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      {/* Petite mouche : ailes claires, corps brun, trajet en pointillé */}
+      <path
+        d="M58 22q10-10 18-2"
+        fill="none"
+        stroke="#8f7a62"
+        strokeWidth="1.8"
+        strokeDasharray="2 3"
+        strokeLinecap="round"
+      />
+      <ellipse
+        cx="80"
+        cy="16"
+        rx="6"
+        ry="4"
+        fill="#e6f3ff"
+        {...T}
+        strokeWidth="1.6"
+        transform="rotate(-30 80 16)"
+      />
+      <ellipse
+        cx="88"
+        cy="16"
+        rx="6"
+        ry="4"
+        fill="#e6f3ff"
+        {...T}
+        strokeWidth="1.6"
+        transform="rotate(30 88 16)"
+      />
+      <ellipse cx="84" cy="23" rx="5" ry="6" fill="#4a3b2c" />
+      <circle cx="82.5" cy="21" r="1.2" fill="#faf5ee" />
+    </svg>
+  );
+}
+
+/** Poubelle de feutrine (au centre, pour les légumes pourris) : cuve bleu-gris et couvercle. */
+export function DessinPoubelle({ classe }: { classe?: string | undefined }) {
+  return (
+    <svg className={classe} viewBox="0 0 100 60" aria-hidden="true" focusable="false">
+      <path d="M24 16h52l-5 38a6 6 0 0 1-6 5H35a6 6 0 0 1-6-5z" fill="#8fa9c4" {...T} />
+      <path
+        d="M40 24v28M50 24v30M60 24v28"
+        stroke="#6f8aa6"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <rect x="18" y="8" width="64" height="10" rx="5" fill="#a9c2db" {...T} />
+      <rect x="42" y="2" width="16" height="8" rx="4" fill="#a9c2db" {...T} />
+      <path d="M24 11h20" stroke="#e1ecf7" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }
