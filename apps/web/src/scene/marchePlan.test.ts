@@ -17,8 +17,10 @@ import {
   trajetCochonConfie,
   trajetDepart,
   versLaDroite,
+  zoneEmplacement,
 } from './marchePlan';
-import { CLOTURE, ENCLOS, MARGE_ENCLOS, TAILLE } from './plan';
+import { NIVEAUX_CABANE, empriseCabane, rectZoneCabane, type RectSol } from './cabaneScene';
+import { CLOTURE, ENCLOS, MARGE_ENCLOS, NID, TAILLE } from './plan';
 
 const fini = (...v: number[]) => v.every((x) => Number.isFinite(x));
 
@@ -105,6 +107,61 @@ describe('emplacements de la mangeoire et de l’abreuvoir', () => {
       expect(fini(px, pz)).toBe(true);
     }
     expect(Math.abs(MANGEOIRE.z - ABREUVOIR.z)).toBeGreaterThan(MANGEOIRE.dz + ABREUVOIR.dz);
+  });
+});
+
+describe('la cabane, à tous ses niveaux, laisse libres les emplacements et le nid', () => {
+  /** Vrai si deux rectangles au sol (x de, x à, z de, z à) se coupent. */
+  const coupe = (a: RectSol, b: RectSol) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  /** Un emplacement élargi de sa zone d'appui (contour, panneau, marge). */
+  const elargi = (e: typeof MANGEOIRE | typeof ABREUVOIR): RectSol => {
+    const z = zoneEmplacement(e);
+    const r: RectSol = [
+      z.x - z.largeur / 2,
+      z.x + z.largeur / 2,
+      z.z - z.profondeur / 2,
+      z.z + z.profondeur / 2,
+    ];
+    // La zone couvre bien le contour et son panneau.
+    const [px, pz] = panneauDe(e);
+    expect(r[0]).toBeLessThanOrEqual(e.x - e.dx);
+    expect(r[1]).toBeGreaterThanOrEqual(Math.max(e.x + e.dx, px));
+    expect(r[2]).toBeLessThanOrEqual(Math.min(e.z - e.dz, pz));
+    expect(r[3]).toBeGreaterThanOrEqual(Math.max(e.z + e.dz, pz));
+    return r;
+  };
+  const sols = NIVEAUX_CABANE.flatMap((c, i) => [
+    { nom: `emprise du niveau ${i + 1}`, r: empriseCabane(c) },
+    { nom: `zone d'appui du niveau ${i + 1}`, r: rectZoneCabane(c) },
+  ]);
+
+  it('ni l’emprise ni la zone d’appui ne coupent la mangeoire ou l’abreuvoir', () => {
+    for (const [nomE, e] of [
+      ['mangeoire', MANGEOIRE],
+      ['abreuvoir', ABREUVOIR],
+    ] as const) {
+      const r = elargi(e);
+      for (const s of sols) expect(coupe(s.r, r), `${s.nom} / ${nomE}`).toBe(false);
+      expect(coupe(RECT_CABANE, r), `RECT_CABANE / ${nomE}`).toBe(false);
+    }
+  });
+
+  it('ni l’emprise ni la zone d’appui ne coupent le nid', () => {
+    for (const s of sols) {
+      const [x0, x1, z0, z1] = s.r;
+      const px = Math.min(Math.max(NID.x, x0), x1);
+      const pz = Math.min(Math.max(NID.z, z0), z1);
+      expect(Math.hypot(px - NID.x, pz - NID.z), s.nom).toBeGreaterThan(NID.rayon);
+    }
+  });
+
+  it('RECT_CABANE couvre toutes les emprises et zones d’appui', () => {
+    for (const { r } of sols) {
+      expect(RECT_CABANE[0]).toBeLessThanOrEqual(r[0]);
+      expect(RECT_CABANE[1]).toBeGreaterThanOrEqual(r[1]);
+      expect(RECT_CABANE[2]).toBeLessThanOrEqual(r[2]);
+      expect(RECT_CABANE[3]).toBeGreaterThanOrEqual(r[3]);
+    }
   });
 });
 

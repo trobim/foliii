@@ -14,7 +14,7 @@ import {
   melange,
 } from './partage';
 import type { Palette } from './palettes';
-import { ABREUVOIR, MANGEOIRE, panneauDe } from './marchePlan';
+import { ABREUVOIR, MANGEOIRE, panneauDe, zoneEmplacement } from './marchePlan';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
 /** Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). */
@@ -336,8 +336,7 @@ export function Emplacement({
   };
   const achete = etat === 'achete';
   // Zone d'appui : le contour et le panneau, un peu plus large.
-  const zx = Math.max(e.x + e.dx, px + 0.38) - (e.x - e.dx) + 0.2;
-  const zz = e.dz * 2 + 0.3;
+  const zone = zoneEmplacement(e);
   return (
     <group
       name={`emplacement-${achat}`}
@@ -396,8 +395,8 @@ export function Emplacement({
       <mesh
         geometry={GEO.cube}
         material={MAT_INVISIBLE}
-        scale={[zx, HAUT_ZONE_EMPLACEMENT, zz]}
-        position={[e.x - e.dx - 0.1 + zx / 2, HAUT_ZONE_EMPLACEMENT / 2, e.z]}
+        scale={[zone.largeur, HAUT_ZONE_EMPLACEMENT, zone.profondeur]}
+        position={[zone.x, HAUT_ZONE_EMPLACEMENT / 2, zone.z]}
       />
     </group>
   );

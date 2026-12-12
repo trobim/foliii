@@ -5,9 +5,10 @@
  *
  * Même « échelle de planche » d'un niveau à l'autre : les niveaux 2 à 4 sont posés sur un
  * plancher en bois, mis à la même largeur ; la cabane grandit en hauteur et en détails.
- * Emprise visée : 3 × 3 cases. Sur la grille 8 × 8 actuelle, l'abreuvoir (devant) et le nid
- * (à droite) bornent la cabane : le plancher fait 2,8 cases de large, le manoir aussi (son coin avant frôle l'abreuvoir) (4 × 4 quand
- * la grille grandira, voir la PR qui ajoute les anneaux de cases).
+ * Emprise visée : 3 × 3 cases. Sur la grille 8 × 8 actuelle, la mangeoire (devant) et le nid
+ * (à droite) bornent la cabane : le plancher fait 2,8 cases de large, le manoir aussi (4 × 4
+ * quand la grille grandira, voir la PR qui ajoute les anneaux de cases). L'abreuvoir est posé
+ * devant le cactus (voir marchePlan.ts) : aucun niveau ne le recouvre.
  */
 import { CABANE } from './plan';
 
@@ -71,7 +72,7 @@ function niveau(
   };
 }
 
-/** Centre des niveaux 2 à 4 : le plancher touche le fond de l'île sans gêner l'abreuvoir ni le nid. */
+/** Centre des niveaux 2 à 4 : le plancher touche le fond de l'île sans gêner la mangeoire ni le nid. */
 const CENTRE_GRAND = { x: -2.55, z: -2.7 } as const;
 
 /** Les 4 niveaux (indice 0 = niveau 1). */
@@ -89,8 +90,28 @@ export function cabaneDeNiveau(n: number): NiveauCabaneScene {
 }
 
 /**
- * Zone d'appui invisible de la cabane : l'emprise du modèle affiché, un peu plus large
- * (doigts d'enfant), et la hauteur du toit (barre comprise). Centre au sol.
+ * Marges de la zone d'appui autour de l'emprise (doigts d'enfant) : larges là où il n'y a rien
+ * (fond et gauche, vers la clôture), minces devant (la mangeoire) et à droite (le nid), pour ne
+ * jamais déborder sur un autre objet qu'on touche.
+ */
+export const MARGES_ZONE_CABANE = { gauche: 0.3, droite: 0.02, fond: 0.3, devant: 0.1 } as const;
+
+/** Rectangle au sol (x de, x à, z de, z à). */
+export type RectSol = readonly [number, number, number, number];
+
+/** Emprise au sol du modèle affiché. */
+export function empriseCabane(c: NiveauCabaneScene): RectSol {
+  return [
+    c.x - c.largeur / 2,
+    c.x + c.largeur / 2,
+    c.z - c.profondeur / 2,
+    c.z + c.profondeur / 2,
+  ];
+}
+
+/**
+ * Zone d'appui invisible de la cabane : l'emprise du modèle affiché, élargie de
+ * MARGES_ZONE_CABANE, et la hauteur du toit (barre comprise). Centre au sol.
  */
 export function zoneCabane(c: NiveauCabaneScene): {
   x: number;
@@ -99,11 +120,34 @@ export function zoneCabane(c: NiveauCabaneScene): {
   profondeur: number;
   hauteur: number;
 } {
+  const [x0, x1, z0, z1] = empriseCabane(c);
+  const m = MARGES_ZONE_CABANE;
+  const [a, b, d, e] = [x0 - m.gauche, x1 + m.droite, z0 - m.fond, z1 + m.devant];
   return {
-    x: c.x,
-    z: c.z + 0.1,
-    largeur: c.largeur + 0.6,
-    profondeur: c.profondeur + 0.5,
+    x: (a + b) / 2,
+    z: (d + e) / 2,
+    largeur: b - a,
+    profondeur: e - d,
     hauteur: c.hauteur + 0.5,
   };
+}
+
+/** Rectangle au sol de la zone d'appui (x de, x à, z de, z à). */
+export function rectZoneCabane(c: NiveauCabaneScene): RectSol {
+  const z = zoneCabane(c);
+  return [z.x - z.largeur / 2, z.x + z.largeur / 2, z.z - z.profondeur / 2, z.z + z.profondeur / 2];
+}
+
+/**
+ * Le plus petit rectangle qui couvre la cabane à tous ses niveaux, zone d'appui comprise :
+ * ce qui est fixe dans le décor (emplacements, détails) se pose en dehors.
+ */
+export function rectCabanes(): RectSol {
+  let r = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const c of NIVEAUX_CABANE) {
+    for (const [x0, x1, z0, z1] of [empriseCabane(c), rectZoneCabane(c)]) {
+      r = [Math.min(r[0]!, x0), Math.max(r[1]!, x1), Math.min(r[2]!, z0), Math.max(r[3]!, z1)];
+    }
+  }
+  return [r[0]!, r[1]!, r[2]!, r[3]!];
 }

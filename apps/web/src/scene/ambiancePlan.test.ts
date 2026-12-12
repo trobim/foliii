@@ -4,8 +4,9 @@ import { CACTUS, ENCLOS } from './plan';
 
 describe('détails d’ambiance', () => {
   it('pose assez de détails pour habiller la ferme, sans en mettre partout', () => {
-    // J3 : le chemin du portillon, la mangeoire et l'abreuvoir prennent une partie des coins libres.
-    expect(HERBES_HAUTES.length).toBeGreaterThan(20);
+    // J3 : le chemin du portillon, la mangeoire et l'abreuvoir prennent une partie des coins libres
+    // (l'abreuvoir, posé devant le cactus pour ne plus être sous les grandes cabanes, en prend un).
+    expect(HERBES_HAUTES.length).toBeGreaterThanOrEqual(20);
     expect(HERBES_HAUTES.length).toBeLessThan(120);
     expect(CAILLOUX.length).toBeGreaterThanOrEqual(3);
     expect(CHAMPIGNONS.length).toBeGreaterThanOrEqual(10);

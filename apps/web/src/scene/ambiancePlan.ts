@@ -4,10 +4,9 @@
  * sur le chemin, la cabane, le cactus ou le coin repas. Toujours au même endroit (pas de
  * Math.random) : la ferme garde le même visage d'une visite à l'autre.
  */
-import { NIVEAUX_CABANE } from './cabaneScene';
+import { rectCabanes } from './cabaneScene';
 import {
   BIBERON,
-  CABANE,
   CACTUS,
   CHEMIN,
   ENCLOS,
@@ -38,25 +37,8 @@ const RONDS: ReadonlyArray<readonly [number, number, number]> = [
   [...panneauDe(ABREUVOIR), 0.25] as const,
 ];
 
-/** Rectangle de la cabane (zone d'appui comprise) : x de, x à, z de, z à. */
+/** Rectangle de la cabane à tous ses niveaux (zone d'appui comprise) : x de, x à, z de, z à. */
 const RECT_CABANE = rectCabanes();
-
-/**
- * Le plus petit rectangle qui couvre la cabane à tous ses niveaux (et la petite cabane avec sa
- * zone d'appui) : les détails du décor sont fixes, ils ne poussent jamais sous une cabane.
- */
-function rectCabanes(): readonly [number, number, number, number] {
-  let r = [CABANE.x - 1.45, CABANE.x + 1.45, CABANE.z - 1.25, CABANE.z + 1.25];
-  for (const c of NIVEAUX_CABANE) {
-    r = [
-      Math.min(r[0]!, c.x - c.largeur / 2),
-      Math.max(r[1]!, c.x + c.largeur / 2),
-      Math.min(r[2]!, c.z - c.profondeur / 2),
-      Math.max(r[3]!, c.z + c.profondeur / 2),
-    ];
-  }
-  return [r[0]!, r[1]!, r[2]!, r[3]!];
-}
 
 /** Le chemin : colonne(s) de tuiles de CHEMIN, avec une petite marge. */
 function surChemin(x: number, z: number, marge: number): boolean {
