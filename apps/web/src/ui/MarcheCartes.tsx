@@ -150,6 +150,7 @@ export const DESSIN_ACHAT: Record<AchatId, string> = {
   tunnel: ICONES_MARCHE.cabane,
   solDoux: ICONES_MARCHE.cabane,
   aireJeu: ICONES_MARCHE.cabane,
+  enclos: '🐹',
 };
 
 interface AchatProps {

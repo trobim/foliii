@@ -208,6 +208,7 @@ export type AchatId =
   | 'tunnel'
   | 'solDoux'
   | 'aireJeu'
+  | 'enclos'
   | 'cabaneEtage'
   | 'cabaneManoir';
 
@@ -280,7 +281,7 @@ export interface Achat {
    * Où on l'achète : son emplacement dans la scène, le menu de la cabane, ou « + » → Construire
    * (J6 : les constructions).
    */
-  ou: 'emplacement' | 'cabane' | 'construire';
+  ou: 'emplacement' | 'cabane' | 'construire' | 'zone';
   /** Pitch de la carte d'achat (70 caractères au plus). */
   pitch: string;
   /** Message après l'achat (70 caractères au plus). */
@@ -427,6 +428,26 @@ export const ACHATS: readonly Achat[] = [
     visuel: {
       couleurs: ['#e8b060', '#a8e0d0', '#f08a7a'],
       description: 'Pont arqué, tunnel menthe, rampe à taquets vers une plateforme ronde basse.',
+    },
+  },
+  /*
+   * Monde plus grand (Fabio, 12 décembre 2026) : le 2e enclos n'est pas un objet posé dans la
+   * ferme, c'est un terrain neuf collé à l'île (on gagne de la terre). On l'achète dans la brume,
+   * sur la case de zone choisie (ZONES, packages/content/src/zones.ts).
+   */
+  {
+    id: 'enclos',
+    nom: 'Pré des copains',
+    prix: 200,
+    niveau: 5,
+    ou: 'zone',
+    pitch: 'Un pré tout neuf collé à la ferme : 4 places de plus !',
+    achete: 'Le pré des copains est à toi ! Qui va l’inaugurer ?',
+    effet: { genre: 'places', placesEnPlus: 4 },
+    visuel: {
+      couleurs: ['#f0d8c0', '#9dc44d', '#f5b8c8', '#a8c8f0'],
+      description:
+        'Terrain d’herbe en damier collé à l’île, clôture basse en bois clair, poteaux à boules pastel.',
     },
   },
   {
@@ -649,6 +670,9 @@ export const TEXTES_MARCHE = {
     /** Menu du cochon d'Inde (cœur cadenas). */
     garder: 'Garder',
     nePlusGarder: 'Ne plus garder',
+    /** Bouton du menu du cochon d'Inde (un mot) : aller au pré des copains, ou en revenir. */
+    enclos: 'Pré',
+    sortirEnclos: 'Revenir',
     /** Nom accessible du cœur cadenas au-dessus d'un cochon d'Inde gardé. */
     gardeIcone: '{nom} reste à la ferme',
     /** Menu de la cabane. */
@@ -693,9 +717,23 @@ export const TEXTES_MARCHE = {
     bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
     /** J6 : aucune case libre pour poser la construction. */
     pasDePlace: 'Plus de place ! Agrandis la cabane pour gagner des cases.',
+    /** Action « Pré » sans le pré des copains (le bouton n'est pas là d'habitude). */
+    pasEncoreEnclos: 'Il faut d’abord acheter le pré des copains.',
+    /** Zone posée là où elle ne touche pas la ferme, ou sur une autre zone. */
+    zoneRefusee: 'Ce terrain doit toucher ta ferme, sans rien recouvrir.',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
     mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
     abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',
+  },
+  /** Le pré des copains (2e enclos, une zone de terrain collée à la ferme). */
+  enclos: {
+    entre: '{nom} file au pré des copains.',
+    /** Un mâle et une femelle hors famille : le nid les invitera en premier. */
+    duo: '{nom} et {nom2} : premiers invités au nid !',
+    /** Deux copains qui ne pourront pas aller au nid ensemble. */
+    copains: '{nom} et {nom2} : deux copains au calme.',
+    sort: '{nom} retourne avec la bande.',
+    plein: 'Le pré est plein : deux copains au plus.',
   },
   /** J6 : catalogue « Construire » et carte d'une construction posée. */
   constructions: {

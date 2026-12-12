@@ -8,11 +8,13 @@ import {
   type Achat,
   type AchatId,
   type BesoinAuto,
+  type CaseZone,
 } from '@foliii/content';
 import { HEURE, MAX } from './etat';
 import { niveauDe } from './niveaux';
 import { aDeLaPlacePour, poserAchat } from './placement';
 import { avancerQuete } from './quetes';
+import { aDeLaPlacePourZone, casesZoneLibres, estZone, peutPoserZone } from './zones';
 import type { Ferme, Message } from './types';
 
 /** Où en est un achat pour le joueur (carte d'achat, emplacement dans la scène). */
@@ -101,6 +103,7 @@ export function etatAchat(ferme: Ferme, id: AchatId): EtatAchat {
   }
   if (niveauDe(ferme.xp).niveau < a.niveau) return { etat: 'niveau', niveau: a.niveau };
   if (a.ou === 'construire' && !aDeLaPlacePour(ferme, id)) return { etat: 'pasDePlace' };
+  if (estZone(id) && !aDeLaPlacePourZone(ferme, id)) return { etat: 'pasDePlace' };
   if (ferme.pieces < a.prix) return { etat: 'pasAssez', manque: a.prix - ferme.pieces };
   return { etat: 'disponible', prix: a.prix };
 }
@@ -112,11 +115,15 @@ export function achatsEtats(ferme: Ferme): { achat: Achat; etat: EtatAchat }[] {
 
 /**
  * Achète (prix retiré une seule fois, quête « acheter », objet posé à la place de ce qu'il
- * remplace : `caseApparition`) ; sinon un refus gentil avec la raison.
+ * remplace : `caseApparition`) ; sinon un refus gentil avec la raison. Une zone (monde plus
+ * grand) se colle sur la case de zone `zone` choisie dans la brume (refus `zoneRefusee` si elle
+ * ne va pas, voir `peutPoserZone`), ou, sans case, sur la première place libre
+ * (`casesZoneLibres` : sa case de départ si elle est libre).
  */
 export function acheter(
   ferme: Ferme,
   id: AchatId,
+  zone?: CaseZone,
 ): { ok: boolean; ferme: Ferme; message: Message } {
   const e = etatAchat(ferme, id);
   const refus = (message: Message) => ({ ok: false, ferme, message });
@@ -138,9 +145,17 @@ export function acheter(
     case 'pasAssez':
       return refus({ groupe: 'marche', cle: 'achats.pasAssez', valeurs: { n: e.manque } });
     case 'disponible': {
+      let zones = ferme.zones;
+      if (estZone(id)) {
+        if (zone !== undefined && !peutPoserZone(ferme, id, zone)) {
+          return refus({ groupe: 'marche', cle: 'achats.zoneRefusee', valeurs: {} });
+        }
+        const place = zone ?? casesZoneLibres(ferme, id)[0]!;
+        zones = { ...zones, [id]: { colonne: place.colonne, rangee: place.rangee } };
+      }
       // v6 : l'objet acheté (mangeoire, abreuvoir) prend la place de ce qu'il remplace.
       const g = poserAchat(
-        { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id] },
+        { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id], zones },
         id,
       );
       return {
