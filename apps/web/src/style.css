@@ -3238,8 +3238,16 @@ body,
 }
 
 .admin-code-ligne .admin-code-texte {
-  flex: 1;
+  /* Le code tient sur une seule ligne ; « Copier » passe dessous s'il manque de place. */
+  flex: 1 1 100%;
   min-width: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  text-align: center;
+}
+
+.admin-code-ligne {
+  justify-content: center;
 }
 
 .admin-copier {
