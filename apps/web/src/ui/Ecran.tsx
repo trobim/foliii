@@ -53,6 +53,10 @@ import {
   type PositionEcran,
 } from '../scene/Prairie';
 import { CarteAbsence } from './Absence';
+import { Admin } from './Admin';
+import { Avis } from './Avis';
+import { ChoixFerme } from './ChoixFerme';
+import { Compte } from './Compte';
 import { Cadrage } from './Cadrage';
 import { Carnet } from './Carnet';
 import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
@@ -79,6 +83,7 @@ import { refAvecSortie } from './sortieDouce';
 import type { Stockage } from './sauvegarde';
 import { remplir, TI } from './textes';
 import { useFerme } from './useFerme';
+import type { AnnonceSynchro } from './synchro';
 
 /** Durée d'affichage du message de réaction. */
 const DUREE_REACTION_MS = 3500;
@@ -185,7 +190,19 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     },
     [dire, reagir],
   );
-  const { ferme, faire, maintenant } = useFerme(stockage, annoncer, setBilan);
+  // J4 : la synchro du compte parle par Piquou (conflit, session expirée).
+  const annoncerSynchro = useCallback(
+    (a: AnnonceSynchro) => dire(TEXTES.compte.erreurs[a]),
+    [dire],
+  );
+  const { ferme, faire, maintenant, compte, fermeLocale } = useFerme(
+    stockage,
+    annoncer,
+    setBilan,
+    annoncerSynchro,
+  );
+  /** J4 : carte du compte, de l'avis ou page d'administration (ouvertes depuis Réglages). */
+  const [carteCompte, setCarteCompte] = useState<'compte' | 'avis' | 'admin' | null>(null);
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
   const [selectionId, setSelectionId] = useState<string | null>(null);
   const [salue, setSalue] = useState(true);
@@ -403,6 +420,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         fermerCarnet();
         return;
       }
+      if (carteCompte) {
+        setCarteCompte(null);
+        return;
+      }
       // Une carte du marché se ferme seule (le mode confier continue après « Non »).
       if (confirmation) {
         setConfirmation(null);
@@ -422,7 +443,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
-  }, [defi, dialogue, carnet, fermerCarnet, confirmation, achatOuvert]);
+  }, [defi, dialogue, carnet, fermerCarnet, carteCompte, confirmation, achatOuvert]);
 
   const cochon = cochons.find((c) => c.id === selectionId) ?? null;
 
@@ -687,7 +708,20 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     (nidOuvert && actionsDuNid.length > 0 && !defi) ||
     cabaneOuverte;
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
-  const menuOuvert = menuScene || reglagesOuverts || plusOuvert || aideOuverte || carnet !== null;
+  const menuOuvert =
+    menuScene ||
+    reglagesOuverts ||
+    plusOuvert ||
+    aideOuverte ||
+    carnet !== null ||
+    carteCompte !== null ||
+    compte.choix !== null;
+
+  /** J4 : ouvre une carte du compte depuis Réglages (le panneau se replie derrière elle). */
+  const ouvrirCarteCompte = (carte: 'compte' | 'avis' | 'admin') => {
+    fermerMenu();
+    setCarteCompte(carte);
+  };
   /** Coin qui porte le menu ouvert : il reste affiché en mode concentration. */
   const coin = (actif: boolean, zone: string) =>
     `zone zone-coin zone-${zone}${actif ? ` ${ZONE_ACTIVE}` : ''}`;
@@ -772,6 +806,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
           sons={reglages.sons}
           onSons={(oui) => changerReglage({ sons: oui })}
+          joueur={compte.joueur}
+          sauvegarde={compte.etat}
+          onCompte={() => ouvrirCarteCompte('compte')}
+          onAvis={() => ouvrirCarteCompte('avis')}
+          onAdmin={() => ouvrirCarteCompte('admin')}
+          onSortir={() => {
+            compte.sortir();
+            setReglagesOuverts(false);
+            dire(TEXTES.compte.bienvenue.sortie);
+          }}
         />
       </div>
 
@@ -972,6 +1016,45 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setSelectionId(null);
             lancer({ type: 'perou', cochonId: cochonDialogue.id }, TI.emojis.perou);
           }}
+        />
+      )}
+
+      {carteCompte === 'compte' && (
+        <Compte
+          api={compte.api}
+          fermeLocale={fermeLocale}
+          onFermer={() => setCarteCompte(null)}
+          onCree={(r) => {
+            compte.compteCree(r.session, r.joueur, r.ferme, r.revision);
+            setCarteCompte(null);
+            dire(remplir(TEXTES.compte.bienvenue.creation, { pseudo: r.joueur.pseudo }));
+          }}
+          onEntre={(r) => {
+            setCarteCompte(null);
+            dire(remplir(TEXTES.compte.bienvenue.entree, { pseudo: r.joueur.pseudo }));
+            void compte.compteEntre(r.session, r.joueur);
+          }}
+        />
+      )}
+      {carteCompte === 'avis' && (
+        <Avis
+          api={compte.api}
+          onFermer={() => setCarteCompte(null)}
+          onEnvoye={() => {
+            setCarteCompte(null);
+            dire(TEXTES.compte.avis.merci);
+          }}
+        />
+      )}
+      {carteCompte === 'admin' && compte.joueur?.admin && (
+        <Admin api={compte.api} onFermer={() => setCarteCompte(null)} />
+      )}
+      {compte.choix && (
+        <ChoixFerme
+          locale={ferme}
+          serveur={compte.choix.serveur}
+          maintenant={maintenant}
+          onChoisir={(g) => void compte.choisir(g)}
         />
       )}
 

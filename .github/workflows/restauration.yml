@@ -1,0 +1,87 @@
+name: Restauration de la base
+# Lancement manuel uniquement. Restaure une sauvegarde nocturne (chiffrée) dans la base test (défaut) ou prod.
+# Démarche : on vide le schéma public de la cible (DROP SCHEMA public CASCADE, puis recréation),
+# puis on rejoue roles.sql (erreurs tolérées : les rôles existent déjà), schema.sql et donnees.sql
+# (produits par `supabase db dump`). Rien n'est écrit en clair dans les journaux ni en artefact.
+# La phrase de déchiffrement vient toujours de SUPABASE_DB_URL_PROD, même pour restaurer sur test.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Numéro du run « Sauvegarde nocturne » à restaurer'
+        required: true
+        type: string
+      cible:
+        description: 'Base à écraser'
+        required: true
+        default: test
+        type: choice
+        options: [test, prod]
+      confirmer:
+        description: 'Pour prod : écrire RESTAURER'
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: restauration
+  cancel-in-progress: false
+jobs:
+  restaurer:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
+      DB_URL_TEST: ${{ secrets.SUPABASE_DB_URL_TEST }}
+      CIBLE: ${{ inputs.cible }}
+      CONFIRMER: ${{ inputs.confirmer }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - name: Vérifier les entrées
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUN_ID" in ''|*[!0-9]*) echo "::error::run_id doit être un nombre."; exit 1;; esac
+          if [ "$CIBLE" = "prod" ] && [ "$CONFIRMER" != "RESTAURER" ]; then
+            echo "::error::Pour restaurer sur prod, écrire exactement RESTAURER dans « confirmer »."
+            exit 1
+          fi
+          if [ -z "$DB_URL_PROD" ]; then echo "::error::SUPABASE_DB_URL_PROD manque."; exit 1; fi
+          if [ "$CIBLE" = "test" ] && [ -z "$DB_URL_TEST" ]; then echo "::error::SUPABASE_DB_URL_TEST manque."; exit 1; fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: sauvegarde-prod-${{ inputs.run_id }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: telechargement
+      - name: Déchiffrer et restaurer
+        shell: bash
+        run: |
+          set -euo pipefail
+          PHRASE=$(printf 'foliii-sauvegarde-v1:%s' "$DB_URL_PROD" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$PHRASE"
+          export PHRASE
+
+          if [ "$CIBLE" = "prod" ]; then CIBLE_URL="$DB_URL_PROD"; else CIBLE_URL="$DB_URL_TEST"; fi
+
+          mkdir -p clair
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:PHRASE -in telechargement/sauvegarde.tar.gz.enc \
+            | tar xz -C clair
+          test -s clair/sauvegarde/schema.sql
+          test -s clair/sauvegarde/donnees.sql
+
+          echo "Restauration sur : $CIBLE"
+          # 1. Vider les données publiques de la cible.
+          psql "$CIBLE_URL" -v ON_ERROR_STOP=1 -q \
+            -c 'DROP SCHEMA IF EXISTS public CASCADE;' \
+            -c 'CREATE SCHEMA public;' \
+            -c 'GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;'
+          # 2. Rôles : ils existent déjà chez Supabase, les erreurs « existe déjà » sont attendues.
+          psql "$CIBLE_URL" -q -f clair/sauvegarde/roles.sql > /dev/null 2>&1 || echo "::notice::roles.sql rejoué avec des avertissements (attendu)."
+          # 3. Schéma puis données (triggers et clés étrangères suspendus pendant le chargement).
+          psql "$CIBLE_URL" -v ON_ERROR_STOP=1 -q -f clair/sauvegarde/schema.sql > /dev/null
+          PGOPTIONS='-c session_replication_role=replica' \
+            psql "$CIBLE_URL" -v ON_ERROR_STOP=1 -q -f clair/sauvegarde/donnees.sql > /dev/null
+
+          rm -rf clair telechargement
+          echo "Restauration terminée sur $CIBLE."

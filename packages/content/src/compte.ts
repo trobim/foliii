@@ -1,0 +1,267 @@
+/* ============================================================================
+ * J4 : comptes, sauvegarde sur le serveur, avis et page d'administration
+ * (contrat J4, section « Ce que voit l'enfant »).
+ * Règle pour un enfant : « Tu peux jouer sans compte. Avec un code d'invitation, tu crées
+ * un compte (un pseudo inventé + un code secret) et ta ferme te suit sur tous tes appareils. »
+ * Pas de données réelles : ni vrai nom, ni adresse e-mail, ni école.
+ * Ton 10-13 ans, pas d'émoji système, tous les boutons en un seul mot (règle de Fabio).
+ * Modèles : {pseudo}, {n}, {code}, {cochons}, {pieces}, {niveau}, {quand}.
+ * ========================================================================== */
+
+/** Réglages chiffrés des comptes (l'API et le jeu les lisent ici, jamais ailleurs). */
+export const COMPTE = {
+  pseudo: {
+    min: 3,
+    max: 16,
+    /** Lettres (accents compris), chiffres et tiret. */
+    motif: /^[\p{L}0-9-]{3,16}$/u,
+  },
+  codeSecret: { min: 6 },
+  avis: { maxCaracteres: 300, parJour: 5 },
+  /** Un code d'invitation expire au bout de N jours (sauf le code fondateur). */
+  invitationJours: 30,
+} as const;
+
+/**
+ * Pseudos refusés (erreur `pseudoInvalide`). En minuscules, sans accents.
+ * Usage conseillé côté API : mettre le pseudo en minuscules, retirer les accents et les
+ * tirets, puis refuser s'il est égal à un mot de la liste ou s'il contient un mot de
+ * 4 lettres ou plus (les mots courts comme « con » ou « pd » seulement à l'égalité, pour
+ * ne pas bloquer « Conan » ou « Spdx »).
+ * Les noms réservés (héros, Piquou, admin, Fabio, foliii) ne sont jamais donnés à un joueur.
+ */
+/**
+ * Pseudos refusés quand la clé du pseudo (minuscules, sans accents ni tirets, chiffres « leet »
+ * ramenés en lettres : 0→o, 1→i, 3→e, 4→a, 5→s, 7→t) est ÉGALE à un de ces mots.
+ */
+export const PSEUDOS_INTERDITS: readonly string[] = [
+  // Noms réservés.
+  'popcorn',
+  'chocolat',
+  'mimou',
+  'poupi',
+  'piquou',
+  'admin',
+  'fabio',
+  'foliii',
+  // Mots courts ou ambigus : seulement à l'égalité (« Unique », « Computer », « Dickens » passent).
+  'con',
+  'conne',
+  'pute',
+  'nique',
+  'bite',
+  'pd',
+  'fdp',
+  'dick',
+  'sexe',
+  'sex',
+  'zizi',
+  'cul',
+  'abruti',
+  'debile',
+  'cretin',
+  'idiot',
+  'stupid',
+  'loser',
+  'bordel',
+  'chier',
+  'gueule',
+];
+
+/** Pseudos refusés quand la clé (même calcul) CONTIENT un de ces mots, n'importe où. */
+export const PSEUDOS_INTERDITS_PARTOUT: readonly string[] = [
+  'merde',
+  'putain',
+  'salope',
+  'salaud',
+  'connard',
+  'connasse',
+  'encule',
+  'batard',
+  'couille',
+  'niquer',
+  'niquetamere',
+  'pede',
+  'tapette',
+  'gouine',
+  'negre',
+  'bougnoul',
+  'porno',
+  'nichon',
+  'nazi',
+  'hitler',
+  'fuck',
+  'shit',
+  'bitch',
+  'asshole',
+  'cunt',
+  'bastard',
+  'slut',
+  'whore',
+  'nigger',
+  'nigga',
+  'faggot',
+  'pussy',
+  'penis',
+  'vagin',
+];
+
+/** Codes secrets trop faciles à deviner (comparés en minuscules), refusés à la création. */
+export const CODES_SECRETS_FACILES: readonly string[] = [
+  '123456',
+  '1234567',
+  '12345678',
+  '123456789',
+  '654321',
+  '111111',
+  '000000',
+  '121212',
+  '123123',
+  'azerty',
+  'azertyuiop',
+  'qwerty',
+  'qwertz',
+  'password',
+  'motdepasse',
+  'abcdef',
+  'abc123',
+  'soleil',
+  'cochon',
+  'foliii',
+  'popcorn',
+  'chocolat',
+  'piquou',
+];
+
+export const TEXTES_COMPTE = {
+  /** Tous les boutons : un seul mot chacun (vérifié par les tests). */
+  boutons: {
+    /** Bouton des Réglages qui ouvre la carte du compte. */
+    compte: 'Compte',
+    creer: 'Créer',
+    entrer: 'Entrer',
+    sortir: 'Sortir',
+    avis: 'Avis',
+    admin: 'Admin',
+    envoyer: 'Envoyer',
+    /** Carte « Quelle ferme garder ? » : garder la ferme du compte. */
+    garderCompte: 'Compte',
+    /** Carte « Quelle ferme garder ? » : garder la ferme de l'appareil. */
+    garderAppareil: 'Appareil',
+    copier: 'Copier',
+    fermer: 'Fermer',
+    /** Admin : créer un nouveau code d'invitation (nom accessible : `admin.nouveauCode`). */
+    generer: 'Générer',
+    /** Admin : marquer un avis comme lu (nom accessible : `admin.marquerLu`). */
+    lu: 'Lu',
+    /** Admin : donner un code secret temporaire (nom accessible : `admin.redonnerCode`). */
+    redonner: 'Redonner',
+  },
+  /** Onglets de la carte du compte (un mot chacun). */
+  onglets: { creer: 'Créer', entrer: 'Entrer' },
+  /** Titre de la carte du compte (nom accessible). */
+  titre: 'Ton compte',
+  /** Réglages, une fois connecté. */
+  connecte: 'Ferme de {pseudo}',
+  /** Libellés des champs (30 caractères au plus). */
+  champs: {
+    pseudo: 'Pseudo',
+    codeSecret: 'Code secret',
+    confirmation: 'Encore une fois',
+    invitation: 'Code d’invitation',
+  },
+  /** Lignes d'aide sous les champs (70 caractères au plus). */
+  aides: {
+    pseudo: 'Pas ton vrai nom : invente un pseudo !',
+    reglesPseudo: '3 à 16 lettres, chiffres ou tirets',
+    codeSecret: '6 caractères au moins. Garde-le pour toi !',
+    invitation: 'Le code donné par l’adulte qui t’a invité',
+    codeOublie: 'Code oublié ? Demande à l’adulte qui t’a invité.',
+    /** Sous le bouton Créer : la ferme de l'appareil n'est jamais perdue. */
+    rienPerdu: 'Ta ferme actuelle part avec toi dans le compte. Rien n’est perdu !',
+  },
+  /** Pastille de sauvegarde (Réglages), un mot ou deux. */
+  sauvegarde: {
+    /** Nom accessible de la pastille (role="status"). */
+    titre: 'Sauvegarde',
+    sauve: 'Sauvé',
+    enAttente: 'En attente…',
+    horsLigne: 'Hors ligne',
+  },
+  /** Messages de Piquou (70 caractères au plus). */
+  bienvenue: {
+    /** Après la création du compte. */
+    creation: 'Bienvenue {pseudo} ! Ta ferme est rangée au chaud dans ton compte.',
+    /** Après l'entrée dans le compte. */
+    entree: 'Re-bonjour {pseudo} ! Ta ferme t’attendait, foin compris.',
+    /** Après « Sortir ». */
+    sortie: 'À bientôt ! Ton compte garde ta ferme au chaud.',
+  },
+  /** Deux fermes en conflit : on choisit, l'autre reste en copie sur l'appareil. */
+  choixFerme: {
+    titre: 'Quelle ferme garder ?',
+    compte: 'Ferme du compte',
+    appareil: 'Ferme de cet appareil',
+    /** Résumé d'une ferme. */
+    resume: '{cochons} cochons d’Inde, {pieces} pièces, niveau {niveau}',
+    /** Dernière visite, ex. « Vue il y a 2 jours ». */
+    quand: 'Vue {quand}',
+    /** Valeur de `{quand}` : « il y a 2 jours » ({duree} = TEXTES.absence durée). */
+    ilYA: 'il y a {duree}',
+    rassure: 'L’autre ferme reste en copie sur cet appareil : rien n’est effacé.',
+  },
+  /** Un texte par code d'erreur de l'API (et `codesDifferents`, vérifié dans le jeu). */
+  erreurs: {
+    pseudoPris: 'Ce pseudo est déjà pris. Invente-en un autre !',
+    pseudoInvalide: 'Ce pseudo ne passe pas : 3 à 16 lettres, chiffres ou tirets.',
+    pseudoRefuse: 'Ce pseudo n’est pas possible. Invente-en un autre !',
+    codeSecretCourt: 'Code secret trop court : 6 caractères au moins.',
+    codeSecretFacile: 'Ce code secret se devine trop vite. Mélange lettres et chiffres !',
+    codesDifferents: 'Les deux codes secrets ne sont pas pareils.',
+    invitationInvalide: 'Ce code d’invitation ne marche pas.',
+    identifiantsFaux: 'Pseudo ou code secret faux.',
+    nonConnecte: 'Ta session a filé. Entre à nouveau dans ton compte.',
+    fermeInvalide: 'Ta ferme n’a pas pu être sauvée. Elle reste sur cet appareil.',
+    conflit: 'Ta ferme a bougé sur un autre appareil. On reprend la plus récente.',
+    tropDAvis: 'Déjà 5 avis aujourd’hui ! Garde les suivants pour demain.',
+    pasAdmin: 'Cette page est réservée à l’équipe de la ferme.',
+    reseau: 'Pas de réseau : ta ferme reste sur cet appareil.',
+    interne: 'Petit souci de notre côté. Réessaie dans un moment !',
+  },
+  /** Carte Avis (Réglages, compte requis). */
+  avis: {
+    titre: 'Ton avis',
+    /** Nom accessible du groupe des 3 humeurs. */
+    humeur: 'Ton humeur',
+    /** Libellés des 3 humeurs dessinées (un mot chacun). */
+    humeurs: { adore: 'J’adore', bof: 'Bof', bug: 'Bug' },
+    champ: 'Raconte-nous',
+    /** Texte gris dans le champ vide. */
+    exemple: 'Une idée, un souci, un truc génial ?',
+    avertissement: 'N’écris pas ton nom, ton adresse ni ton école.',
+    compteur: '{n}/300',
+    merci: 'Merci ! Piquou a glissé ton avis dans la boîte aux lettres.',
+  },
+  /** Page d'administration (compte admin seulement). */
+  admin: {
+    titre: 'Administration',
+    invitations: 'Invitations',
+    avis: 'Avis',
+    joueurs: 'Joueurs',
+    /** Nom accessible du bouton `boutons.generer`. */
+    nouveauCode: 'Nouveau code',
+    /** Sous le code tout neuf. */
+    codeUneFois: 'Copie-le maintenant : il ne sera plus jamais montré.',
+    copie: 'Copié !',
+    etats: { libre: 'Libre', utilise: 'Utilisé par {pseudo}', expire: 'Expiré' },
+    aucuneInvitation: 'Aucun code pour l’instant.',
+    /** Nom accessible du bouton `boutons.lu`. */
+    marquerLu: 'Marquer lu',
+    aucunAvis: 'Aucun avis pour l’instant.',
+    nonLu: 'Nouveau',
+    /** Nom accessible du bouton `boutons.redonner`. */
+    redonnerCode: 'Nouveau code secret pour {pseudo}',
+    codeTemporaire: 'Code secret temporaire de {pseudo} : {code}',
+    codeTemporaireAide: 'À donner à {pseudo} en main propre. Montré une seule fois.',
+  },
+} as const;

@@ -1,0 +1,243 @@
+import {
+  CodeTemporaireSchema,
+  ConflitSchema,
+  CreerCompteReponseSchema,
+  EnregistrerFermeReponseSchema,
+  EntrerReponseSchema,
+  ErreurSchema,
+  FermeServeurSchema,
+  InvitationCreeeSchema,
+  ListeAvisSchema,
+  ListeInvitationsSchema,
+  MoiSchema,
+  OkSchema,
+  RafraichirReponseSchema,
+  type Avis,
+  type CodeErreur,
+  type CodeTemporaire,
+  type Conflit,
+  type CreerCompte,
+  type CreerCompteReponse,
+  type EnregistrerFermeReponse,
+  type Entrer,
+  type EntrerReponse,
+  type FermeServeur,
+  type InvitationCreee,
+  type ListeAvis,
+  type ListeInvitations,
+  type Moi,
+  type Ok,
+  type Session,
+} from '@foliii/protocol';
+import type { Ferme } from '@foliii/game-core';
+
+/**
+ * J4 : client de l'API du jeu (routes du contrat J4, préfixe /api). Chaque réponse est relue avec
+ * son schéma de @foliii/protocol : rien de ce qui vient du réseau n'entre dans le jeu sans être
+ * vérifié. Les erreurs sont des codes (`CodeErreur`) que l'écran traduit avec TEXTES.compte.
+ */
+
+/** Au-delà, la requête est abandonnée : code `reseau` (le jeu continue sur l'appareil). */
+export const DELAI_MAX_MS = 10_000;
+
+/**
+ * Taille au-delà de laquelle le navigateur refuse un `fetch` en `keepalive` (64 Ko pour toutes
+ * les requêtes en cours). Plus gros, l'envoi part en requête normale (au mieux).
+ */
+const KEEPALIVE_MAX_OCTETS = 60_000;
+
+const octets = (texte: string | undefined) =>
+  texte === undefined ? 0 : new TextEncoder().encode(texte).length;
+
+/** Réponse de l'API : la donnée relue, ou un code d'erreur (avec la ferme du serveur en conflit). */
+export type Reponse<T> =
+  { ok: true; donnees: T } | { ok: false; erreur: CodeErreur; conflit?: Conflit };
+
+interface Schema<T> {
+  safeParse(v: unknown): { success: true; data: T } | { success: false };
+}
+
+export interface OptionsApi {
+  /** Session en cours (null : pas de compte). Relue à chaque requête. */
+  lireSession: () => Session | null;
+  /**
+   * Nouvelle session après un rafraîchissement, ou `null` si elle est refusée (le joueur doit
+   * entrer à nouveau). `ancienne` permet d'ignorer une réponse arrivée après « Sortir ».
+   */
+  ecrireSession: (session: Session | null, ancienne: Session) => void;
+  /** Pour les tests : un faux `fetch`. */
+  fetch?: typeof fetch;
+  /** Préfixe des routes (`/api` par défaut). */
+  base?: string;
+  delaiMs?: number;
+}
+
+interface Requete {
+  methode: 'GET' | 'POST' | 'PUT';
+  chemin: string;
+  corps?: unknown;
+  /** Avec le jeton du joueur (et rafraîchissement automatique une fois sur 401). */
+  auth?: boolean;
+  keepalive?: boolean;
+}
+
+/** Statut HTTP et corps JSON (statut 0 : pas de réponse, réseau ou délai). */
+interface Brute {
+  statut: number;
+  json: unknown;
+}
+
+export function creerApi(options: OptionsApi) {
+  const base = options.base ?? '/api';
+  const delai = options.delaiMs ?? DELAI_MAX_MS;
+  const leFetch = options.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  /** Un seul rafraîchissement à la fois, partagé par les requêtes qui reçoivent un 401. */
+  let rafraichissement: Promise<Session | null> | null = null;
+
+  async function brute(r: Requete, session: Session | null): Promise<Brute> {
+    const corps = r.corps === undefined ? undefined : JSON.stringify(r.corps);
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (corps !== undefined) headers['Content-Type'] = 'application/json';
+    if (session) headers.Authorization = `Bearer ${session.accessToken}`;
+    const controleur = new AbortController();
+    const minuteur = setTimeout(() => controleur.abort(), delai);
+    try {
+      const reponse = await leFetch(`${base}${r.chemin}`, {
+        method: r.methode,
+        headers,
+        body: corps ?? null,
+        signal: controleur.signal,
+        keepalive: r.keepalive === true && octets(corps) <= KEEPALIVE_MAX_OCTETS,
+      });
+      let json: unknown = null;
+      try {
+        json = await reponse.json();
+      } catch {
+        json = null;
+      }
+      return { statut: reponse.status, json };
+    } catch {
+      // Hors ligne, délai dépassé, requête refusée par le navigateur.
+      return { statut: 0, json: null };
+    } finally {
+      clearTimeout(minuteur);
+    }
+  }
+
+  async function rafraichir(ancienne: Session): Promise<Session | null> {
+    const r = await brute(
+      {
+        methode: 'POST',
+        chemin: '/compte/rafraichir',
+        corps: { refreshToken: ancienne.refreshToken },
+      },
+      null,
+    );
+    if (r.statut === 0) throw new Error('reseau');
+    // Seul un 401 veut dire « session refusée » (jeton périmé, compte disparu) : elle est effacée.
+    // Une panne (5xx), une réponse illisible ou tout autre statut la garde : code `interne`.
+    if (r.statut === 401) {
+      options.ecrireSession(null, ancienne);
+      return null;
+    }
+    const lu = r.statut === 200 ? RafraichirReponseSchema.safeParse(r.json) : null;
+    if (!lu?.success) throw new Error('interne');
+    options.ecrireSession(lu.data.session, ancienne);
+    return lu.data.session;
+  }
+
+  function lire<T>(r: Brute, schema: Schema<T>): Reponse<T> {
+    if (r.statut === 0) return { ok: false, erreur: 'reseau' };
+    if (r.statut >= 200 && r.statut < 300) {
+      const lu = schema.safeParse(r.json);
+      return lu.success ? { ok: true, donnees: lu.data } : { ok: false, erreur: 'interne' };
+    }
+    if (r.statut === 409) {
+      const conflit = ConflitSchema.safeParse(r.json);
+      if (conflit.success) return { ok: false, erreur: 'conflit', conflit: conflit.data };
+    }
+    const erreur = ErreurSchema.safeParse(r.json);
+    // `nonConnecte` (qui efface la session) seulement avec un vrai 401 : jamais sur une panne.
+    if (erreur.success && (erreur.data.erreur !== 'nonConnecte' || r.statut === 401)) {
+      return { ok: false, erreur: erreur.data.erreur };
+    }
+    // 409 dont la ferme du serveur est illisible : un conflit quand même (la synchro arrête
+    // d'envoyer au lieu de réessayer sans fin).
+    if (r.statut === 409) return { ok: false, erreur: 'conflit' };
+    // Trop gros pour le serveur (même sans corps lisible, ex. la plateforme qui coupe).
+    if (r.statut === 413) return { ok: false, erreur: 'fermeInvalide' };
+    return { ok: false, erreur: r.statut === 401 ? 'nonConnecte' : 'interne' };
+  }
+
+  async function appel<T>(r: Requete, schema: Schema<T>): Promise<Reponse<T>> {
+    const session = r.auth ? options.lireSession() : null;
+    if (r.auth && !session) return { ok: false, erreur: 'nonConnecte' };
+    const premiere = await brute(r, session);
+    if (!(r.auth && session && premiere.statut === 401)) return lire(premiere, schema);
+    // Jeton expiré : un seul rafraîchissement, puis la requête est rejouée une fois.
+    rafraichissement ??= rafraichir(session).finally(() => {
+      rafraichissement = null;
+    });
+    let nouvelle: Session | null;
+    try {
+      nouvelle = await rafraichissement;
+    } catch (e) {
+      return {
+        ok: false,
+        erreur: e instanceof Error && e.message === 'reseau' ? 'reseau' : 'interne',
+      };
+    }
+    if (!nouvelle) return { ok: false, erreur: 'nonConnecte' };
+    return lire(await brute(r, nouvelle), schema);
+  }
+
+  return {
+    creer: (corps: CreerCompte): Promise<Reponse<CreerCompteReponse>> =>
+      appel({ methode: 'POST', chemin: '/compte/creer', corps }, CreerCompteReponseSchema),
+    entrer: (corps: Entrer): Promise<Reponse<EntrerReponse>> =>
+      appel({ methode: 'POST', chemin: '/compte/entrer', corps }, EntrerReponseSchema),
+    moi: (): Promise<Reponse<Moi>> =>
+      appel({ methode: 'GET', chemin: '/compte/moi', auth: true }, MoiSchema),
+    lireFerme: (): Promise<Reponse<FermeServeur>> =>
+      appel({ methode: 'GET', chemin: '/ferme', auth: true }, FermeServeurSchema),
+    enregistrerFerme: (
+      ferme: Ferme,
+      revision: number,
+      opts: { keepalive?: boolean } = {},
+    ): Promise<Reponse<EnregistrerFermeReponse>> =>
+      appel(
+        {
+          methode: 'PUT',
+          chemin: '/ferme',
+          corps: { ferme, revision },
+          auth: true,
+          keepalive: opts.keepalive === true,
+        },
+        EnregistrerFermeReponseSchema,
+      ),
+    envoyerAvis: (avis: Avis): Promise<Reponse<Ok>> =>
+      appel({ methode: 'POST', chemin: '/avis', corps: avis, auth: true }, OkSchema),
+    creerInvitation: (): Promise<Reponse<InvitationCreee>> =>
+      appel({ methode: 'POST', chemin: '/admin/invitations', auth: true }, InvitationCreeeSchema),
+    listerInvitations: (): Promise<Reponse<ListeInvitations>> =>
+      appel({ methode: 'GET', chemin: '/admin/invitations', auth: true }, ListeInvitationsSchema),
+    listerAvis: (): Promise<Reponse<ListeAvis>> =>
+      appel({ methode: 'GET', chemin: '/admin/avis', auth: true }, ListeAvisSchema),
+    marquerLu: (id: string | number): Promise<Reponse<Ok>> =>
+      appel(
+        { methode: 'POST', chemin: `/admin/avis/${encodeURIComponent(String(id))}/lu`, auth: true },
+        OkSchema,
+      ),
+    redonnerCode: (pseudo: string): Promise<Reponse<CodeTemporaire>> =>
+      appel(
+        {
+          methode: 'POST',
+          chemin: `/admin/joueurs/${encodeURIComponent(pseudo.trim())}/code-secret`,
+          auth: true,
+        },
+        CodeTemporaireSchema,
+      ),
+  };
+}
+
+export type Api = ReturnType<typeof creerApi>;

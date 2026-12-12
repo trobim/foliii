@@ -16,10 +16,13 @@ import {
   CLE_SAUVEGARDE,
   decoderFerme,
   ecrireFerme,
+  ecrireFermeForcee,
   laPlusRecente,
   lireFerme,
   type Stockage,
 } from './sauvegarde';
+import type { AnnonceSynchro } from './synchro';
+import { useSynchro } from './useSynchro';
 
 /** L'horloge avance la ferme toutes les 5 secondes (contrat d'écran J1) : nid, bébés qui grandissent. */
 export const TIC_MS = 5000;
@@ -46,11 +49,14 @@ function ouvrir(stockage: Stockage, maintenant: number) {
  * `onBilan` qui le reçoit à la place (sans son : le navigateur n'en joue pas avant un geste). `maintenant` est l'heure du dernier tic ou de la dernière
  * action : l'écran s'en sert pour la taille des bébés et la barre du nid.
  * Deux onglets ouverts : chacun adopte la ferme de l'autre dès qu'elle est plus récente.
+ * J4 : avec un compte, la ferme suit le compte (`compte`, voir useSynchro.ts) ; sans compte, rien
+ * ne change. `onSynchro` reçoit ce que Piquou doit dire (conflit, session expirée).
  */
 export function useFerme(
   stockage: Stockage,
   onEvenements?: (e: Evenement[]) => void,
   onBilan?: (bilan: BilanAbsence) => void,
+  onSynchro?: (a: AnnonceSynchro) => void,
 ) {
   const [depart] = useState(() => {
     const t = Date.now();
@@ -109,15 +115,29 @@ export function useFerme(
     return () => window.removeEventListener('storage', ecouter);
   }, [changer]);
 
+  // J4 : la ferme du compte (serveur) remplace celle de l'appareil, sans annonce d'événements.
+  const fermeLocale = useCallback(() => refFerme.current, []);
+  const remplacer = useCallback(
+    (suivante: Ferme) => {
+      ecrireFermeForcee(stockage, suivante);
+      changer(suivante, Date.now(), []);
+    },
+    [stockage, changer],
+  );
+  const compte = useSynchro(stockage, fermeLocale, remplacer, onSynchro);
+  const { actionFaite } = compte;
+
   const faire = useCallback(
     (action: Action): Resultat => {
       const t = Date.now();
       const resultat = agir(refFerme.current, action, t);
       changer(resultat.ferme, t, resultat.evenements);
+      // Seules les actions du joueur partent vers le compte (jamais les tics de l'horloge).
+      if (resultat.ok) actionFaite();
       return resultat;
     },
-    [changer],
+    [changer, actionFaite],
   );
 
-  return { ferme, faire, maintenant };
+  return { ferme, faire, maintenant, compte, fermeLocale };
 }

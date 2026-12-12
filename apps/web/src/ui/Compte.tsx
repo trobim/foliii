@@ -1,0 +1,322 @@
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { CODES_SECRETS_FACILES, COMPTE, TEXTES } from '@foliii/content';
+import type { Ferme } from '@foliii/game-core';
+import {
+  InvitationSchema,
+  PseudoSchema,
+  type CodeErreur,
+  type CreerCompteReponse,
+  type EntrerReponse,
+} from '@foliii/protocol';
+import type { Api } from './api';
+import { Dialogue } from './Dialogues';
+
+const T = TEXTES.compte;
+
+/** Erreur montrée sous le formulaire : un code de l'API, ou les deux codes secrets différents. */
+export type ErreurCompte = CodeErreur | 'codesDifferents';
+
+export const texteErreur = (e: ErreurCompte): string => T.erreurs[e];
+
+type Onglet = 'creer' | 'entrer';
+
+export interface ChampsCreer {
+  pseudo: string;
+  codeSecret: string;
+  confirmation: string;
+  invitation: string;
+}
+
+/** Vérification locale avant l'envoi (le serveur revérifie tout). */
+export function verifierCreer(c: ChampsCreer): ErreurCompte | null {
+  if (!PseudoSchema.safeParse(c.pseudo).success) return 'pseudoInvalide';
+  if (c.codeSecret.length < COMPTE.codeSecret.min) return 'codeSecretCourt';
+  if (CODES_SECRETS_FACILES.includes(c.codeSecret.toLowerCase())) return 'codeSecretFacile';
+  if (c.codeSecret !== c.confirmation) return 'codesDifferents';
+  if (!InvitationSchema.safeParse(c.invitation).success) return 'invitationInvalide';
+  return null;
+}
+
+export function verifierEntrer(pseudo: string, codeSecret: string): ErreurCompte | null {
+  if (!PseudoSchema.safeParse(pseudo).success) return 'identifiantsFaux';
+  if (codeSecret.length < COMPTE.codeSecret.min) return 'identifiantsFaux';
+  return null;
+}
+
+/**
+ * Le clavier du téléphone ne cache jamais la carte : la zone visible (visualViewport) est
+ * recopiée dans --haut-visible / --hauteur-visible, que le voile `voile-haut` suit.
+ */
+function useZoneVisible() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const racine = document.documentElement;
+    const suivre = () => {
+      racine.style.setProperty('--haut-visible', `${vv.offsetTop}px`);
+      racine.style.setProperty('--hauteur-visible', `${vv.height}px`);
+    };
+    suivre();
+    vv.addEventListener('resize', suivre);
+    vv.addEventListener('scroll', suivre);
+    return () => {
+      vv.removeEventListener('resize', suivre);
+      vv.removeEventListener('scroll', suivre);
+      racine.style.removeProperty('--haut-visible');
+      racine.style.removeProperty('--hauteur-visible');
+    };
+  }, []);
+}
+
+/** Le champ touché reste en vue quand le clavier s'ouvre. */
+const garderEnVue = (e: { currentTarget: HTMLElement }) => {
+  const el = e.currentTarget;
+  window.setTimeout(() => el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 250);
+};
+
+interface ChampProps {
+  label: string;
+  /** Une ou plusieurs lignes d'aide sous le champ (toutes lues avec lui). */
+  aide?: string | readonly string[];
+  type?: 'text' | 'password';
+  autoComplete: string;
+  valeur: string;
+  onChange: (v: string) => void;
+  focusDepart?: boolean;
+  maxLength?: number;
+  nom: string;
+}
+
+/** Un champ avec son libellé visible au-dessus et sa ligne d'aide dessous. */
+function Champ({
+  label,
+  aide,
+  type = 'text',
+  autoComplete,
+  valeur,
+  onChange,
+  focusDepart,
+  maxLength,
+  nom,
+}: ChampProps) {
+  const id = useId();
+  const idAide = useId();
+  const aides = aide === undefined ? [] : typeof aide === 'string' ? [aide] : aide;
+  const idsAides = aides.map((_, i) => `${idAide}-${i}`);
+  return (
+    <div className="champ">
+      <label className="champ-label" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        name={nom}
+        className="champ-saisie"
+        type={type}
+        value={valeur}
+        autoComplete={autoComplete}
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        maxLength={maxLength}
+        aria-describedby={idsAides.length > 0 ? idsAides.join(' ') : undefined}
+        data-focus-depart={focusDepart ? '' : undefined}
+        onFocus={garderEnVue}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {aides.map((ligne, i) => (
+        <p key={i} id={idsAides[i]} className="champ-aide">
+          {ligne}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+interface Props {
+  api: Pick<Api, 'creer' | 'entrer'>;
+  /** La ferme de l'appareil : elle part dans le compte à la création. */
+  fermeLocale: () => Ferme;
+  onCree: (r: CreerCompteReponse) => void;
+  onEntre: (r: EntrerReponse) => void;
+  onFermer: () => void;
+}
+
+/**
+ * Carte « Ton compte » (Réglages → Compte) : onglets Créer / Entrer. Pseudo inventé, code secret,
+ * code d'invitation ; aucune donnée réelle. Erreurs courtes sous le formulaire, bouton grisé
+ * pendant l'envoi, carte calée en haut pour rester au-dessus du clavier du téléphone.
+ */
+export function Compte({ api, fermeLocale, onCree, onEntre, onFermer }: Props) {
+  useZoneVisible();
+  const [onglet, setOnglet] = useState<Onglet>('creer');
+  const [pseudo, setPseudo] = useState('');
+  const [codeSecret, setCodeSecret] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [invitation, setInvitation] = useState('');
+  const [erreur, setErreur] = useState<ErreurCompte | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const idErreur = useId();
+  const idPanneau = useId();
+
+  const changerOnglet = (o: Onglet) => {
+    setOnglet(o);
+    setErreur(null);
+    setCodeSecret('');
+    setConfirmation('');
+  };
+
+  const envoyer = async (e: FormEvent) => {
+    e.preventDefault();
+    if (envoi) return;
+    const locale =
+      onglet === 'creer'
+        ? verifierCreer({ pseudo, codeSecret, confirmation, invitation })
+        : verifierEntrer(pseudo, codeSecret);
+    if (locale) {
+      setErreur(locale);
+      return;
+    }
+    setErreur(null);
+    setEnvoi(true);
+    if (onglet === 'creer') {
+      const r = await api.creer({
+        pseudo: pseudo.trim(),
+        codeSecret,
+        invitation: invitation.trim().toUpperCase(),
+        ferme: fermeLocale() as unknown as Record<string, unknown>,
+      });
+      setEnvoi(false);
+      if (r.ok) onCree(r.donnees);
+      else setErreur(r.erreur);
+      return;
+    }
+    const r = await api.entrer({ pseudo: pseudo.trim(), codeSecret });
+    setEnvoi(false);
+    if (r.ok) onEntre(r.donnees);
+    else setErreur(r.erreur);
+  };
+
+  const onglets: { id: Onglet; texte: string }[] = [
+    { id: 'creer', texte: T.onglets.creer },
+    { id: 'entrer', texte: T.onglets.entrer },
+  ];
+
+  let champs: ReactNode;
+  if (onglet === 'creer') {
+    champs = (
+      <>
+        <Champ
+          nom="pseudo"
+          label={T.champs.pseudo}
+          aide={[T.aides.pseudo, T.aides.reglesPseudo]}
+          autoComplete="username"
+          valeur={pseudo}
+          onChange={setPseudo}
+          maxLength={COMPTE.pseudo.max}
+          focusDepart
+        />
+        <Champ
+          nom="code-secret"
+          label={T.champs.codeSecret}
+          aide={T.aides.codeSecret}
+          type="password"
+          autoComplete="new-password"
+          valeur={codeSecret}
+          onChange={setCodeSecret}
+        />
+        <Champ
+          nom="confirmation"
+          label={T.champs.confirmation}
+          type="password"
+          autoComplete="new-password"
+          valeur={confirmation}
+          onChange={setConfirmation}
+        />
+        <Champ
+          nom="invitation"
+          label={T.champs.invitation}
+          aide={T.aides.invitation}
+          autoComplete="off"
+          valeur={invitation}
+          onChange={setInvitation}
+        />
+      </>
+    );
+  } else {
+    champs = (
+      <>
+        <Champ
+          nom="pseudo"
+          label={T.champs.pseudo}
+          autoComplete="username"
+          valeur={pseudo}
+          onChange={setPseudo}
+          maxLength={COMPTE.pseudo.max}
+          focusDepart
+        />
+        <Champ
+          nom="code-secret"
+          label={T.champs.codeSecret}
+          aide={T.aides.codeOublie}
+          type="password"
+          autoComplete="current-password"
+          valeur={codeSecret}
+          onChange={setCodeSecret}
+        />
+      </>
+    );
+  }
+
+  return (
+    <Dialogue
+      titre={T.titre}
+      onAnnuler={onFermer}
+      fermer={T.boutons.fermer}
+      classe="carte-compte"
+      classeVoile="voile-haut"
+    >
+      <div className="compte-onglets" role="tablist" aria-label={T.titre}>
+        {onglets.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="tab"
+            id={`${idPanneau}-${o.id}`}
+            className="bouton compte-onglet"
+            aria-selected={onglet === o.id}
+            aria-controls={idPanneau}
+            onClick={() => changerOnglet(o.id)}
+          >
+            {o.texte}
+          </button>
+        ))}
+      </div>
+      <form
+        id={idPanneau}
+        key={onglet}
+        role="tabpanel"
+        aria-labelledby={`${idPanneau}-${onglet}`}
+        className="compte-formulaire"
+        data-testid={`compte-${onglet}`}
+        onSubmit={(e) => void envoyer(e)}
+        noValidate
+        aria-describedby={erreur ? idErreur : undefined}
+      >
+        {champs}
+        <p id={idErreur} className="compte-erreur" role="alert">
+          {erreur ? texteErreur(erreur) : ''}
+        </p>
+        <button
+          type="submit"
+          className="bouton dialogue-bouton principal compte-envoyer"
+          disabled={envoi}
+          aria-busy={envoi}
+        >
+          {onglet === 'creer' ? T.boutons.creer : T.boutons.entrer}
+        </button>
+        {onglet === 'creer' && <p className="champ-aide compte-rassure">{T.aides.rienPerdu}</p>}
+      </form>
+    </Dialogue>
+  );
+}
