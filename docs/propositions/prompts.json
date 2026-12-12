@@ -312,6 +312,50 @@
         "style-foin.png"
       ],
       "texte": "Game design sheet, plain pure white background, soft even studio lighting, no text, no numbers. Alternative direction for the evolution of a guinea pig farm: instead of one building that grows, the attached small shed stays the same and the player adds MODULAR felt room bricks that snap next to it and on top of it on a square grid, seamlessly. Show FOUR stages in one row from left to right, same three-quarter view from slightly above, same scale, small soft pastel arrows between them, each on a flat square felt grass base made of visible square tiles. Stage 1: the attached shed alone on 3 by 3 tiles. Stage 2: the shed plus one attached square room brick on its right (hay storage with a round window) and one tunnel brick (a half-buried soft felt tube used as a hiding spot). Stage 3: a second-floor room brick stacked on top of the shed with a balcony, joined by a gentle ramp brick, plus a hammock brick. Stage 4: a little village of joined bricks on 4 by 4 tiles: tower brick with cone roof, slide brick, sand pit brick, play yard brick with seesaw, all touching without gaps. EXACT same art style, wood and terracotta roof as the attached image: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13. A few tiny cute felt guinea pigs around for scale."
+    },
+    {
+      "id": "ACCUEIL-A-ile",
+      "ratio": "9:16",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-piquou.png",
+        "B-choisi-telephone.png"
+      ],
+      "texte": "Splash / loading screen of the game. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Composition: pastel sky gradient light blue to cream with soft felt clouds. At the top third, the big game logo 'Guinea Pig Foliii' made of puffy felt letters (cream letters with orange and green outlines, the three i of Foliii dotted with tiny pink flowers), exact spelling: Guinea Pig Foliii. In the middle, a small round floating felt grass island with a tiny wooden shed in the background, and in the front, BIG and hero-sized, Popcorn and Chocolat sitting side by side, cheek to cheek, looking at the viewer, happy. Piquou the cactus stands slightly behind them on the right, waving one arm. Near the bottom: a thick pill-shaped loading bar (cream track, green glossy fill at 70 percent, a tiny felt hay bundle sliding at the end of the fill) and below it one big rounded green toy button with the single word 'Jouer'. Lots of breathing room, nothing else on screen."
+    },
+    {
+      "id": "ACCUEIL-B-coussin",
+      "ratio": "9:16",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-piquou.png",
+        "B-choisi-telephone.png"
+      ],
+      "texte": "Alternative splash / loading screen of the game. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Composition: close-up warm cosy scene. Popcorn and Chocolat fill the lower half of the screen, very big, cuddled on a round pastel pink felt cushion, Chocolat nibbling a hay strand, Popcorn looking up curiously. Piquou peeks from the left edge in his pot, smiling. Behind them a blurred pastel farm with green felt tiles. At the top, the logo 'Guinea Pig Foliii' (exact spelling) on a cream felt ribbon banner with stitched edges, the word Foliii bigger. Between the logo and the heroes, a small line of text 'Chargement…' and a row of five felt hay bundles that fill in one by one as a loading indicator (three filled, two faded). No button yet."
+    },
+    {
+      "id": "CONNEXION-A-carte",
+      "ratio": "9:16",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-piquou.png",
+        "B-choisi-telephone.png"
+      ],
+      "texte": "Login screen of the game, shown after the splash. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Background: the same pastel sky and blurred felt farm island, slightly dimmed. Small logo 'Guinea Pig Foliii' (exact spelling) at the top. In the center a big cream rounded card (corner radius large, soft shadow). Popcorn and Chocolat peek over the top edge of the card, their front paws resting on it. Inside the card: a two-tab pill switch at the top with the words 'Entrer' (selected, green) and 'Créer'; a text field labelled 'Pseudo' with placeholder 'Ton pseudo'; a text field labelled 'Code secret' with dots and a small eye icon; one big green toy button 'Entrer'. Under the card, a smaller cream outlined button with the single word 'Invité' and a tiny caption 'Jouer sans compte'. Piquou sits at the bottom right corner with a small speech bubble 'Ta ferme t'attend !'. French text exactly as written, nothing else."
+    },
+    {
+      "id": "CONNEXION-B-profils",
+      "ratio": "9:16",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-piquou.png",
+        "B-choisi-telephone.png"
+      ],
+      "texte": "Alternative login screen of the game, shown after the splash. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Idea: like choosing a save slot on a family tablet. Background: pastel sky and blurred felt farm. Logo 'Guinea Pig Foliii' (exact spelling) at the top. Title in brown 'Qui joue ?'. Below, a vertical list of two big rounded cream profile cards: each card has a round felt guinea pig avatar (one is Popcorn, one is Chocolat) and a pseudo ('Trobim', 'Léo') and a small level badge (a green felt leaf with the number 12, an orange one with 5). Under the list, a round dashed cream card with a big '+' and the word 'Nouveau'. Tapping a card would ask the secret code. At the bottom, a soft cream outlined button 'Invité'. Piquou stands at the bottom left waving. Popcorn and Chocolat also sit at the bottom right corner, big, looking at the viewer. French text exactly as written, nothing else."
     }
   ]
 }
