@@ -431,7 +431,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const menuScene =
     (cochon !== null && !dialogue) || (nidOuvert && actionsDuNid.length > 0 && !defi);
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
-  const menuOuvert = menuScene || reglagesOuverts || plusOuvert || aideOuverte;
+  const menuOuvert = menuScene || reglagesOuverts || plusOuvert || aideOuverte || carnet !== null;
   /** Coin qui porte le menu ouvert : il reste affiché en mode concentration. */
   const coin = (actif: boolean, zone: string) =>
     `zone zone-coin zone-${zone}${actif ? ` ${ZONE_ACTIVE}` : ''}`;
