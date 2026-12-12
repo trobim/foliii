@@ -36,8 +36,8 @@ interface Props {
   /** Position à l'écran du haut de la tête (seulement quand `immobile`). */
   onPositionEcran?: ((id: string, p: PositionEcran) => void) | undefined;
   /**
-   * Place au nid douillet (x, z, angle) pendant une naissance : le cochon d'Inde y va, s'y
-   * blottit et ne se promène plus. `null` ou absent : il se promène dans l'enclos.
+   * Place au nid douillet (x, z, angle) pendant la sieste : le cochon d'Inde y trottine, s'y
+   * blottit et dort (respiration lente, pas de saut ni d'émoji) sans se promener. `null` ou absent : il se promène dans l'enclos.
    */
   auNid?: readonly [number, number, number] | null | undefined;
   /** Vient d'arriver (naissance) : il apparaît avec un petit ressort doux. */
@@ -183,6 +183,8 @@ export function CochonPromeneur({
   const sautDebut = useRef<number | null>(null);
   const poseRef = useRef<PoseSaut>({ hauteur: 0, vertical: 1 });
   const curseurMis = useRef(false);
+  /** Arrivé à sa place au nid : il dort. */
+  const endormi = useRef(false);
 
   // Une nouvelle action (animation.n change) : petit saut joyeux et émoji qui s'envole.
   const n = animation?.n;
@@ -259,6 +261,7 @@ export function CochonPromeneur({
       const dz = nz0 - e.z;
       const distance = Math.hypot(dx, dz);
       if (distance < 0.05 || mouvementReduit) {
+        endormi.current = true;
         e.x = nx0;
         e.z = nz0;
         e.marche = false;
@@ -277,6 +280,7 @@ export function CochonPromeneur({
       e.cibleZ = e.z;
       e.attente = auHasard(0.5, 1.5);
     } else if (immobile) {
+      endormi.current = false;
       // Menu ouvert : il s'arrête et regarde la caméra (dans l'axe de la vue).
       e.marche = false;
       e.attente = Math.max(e.attente, 0.8);
@@ -326,10 +330,12 @@ export function CochonPromeneur({
         e.angle += ecart * Math.min(1, dt * 8);
       }
     }
+    if (!auNid) endormi.current = false;
     ici.x = e.x;
     ici.z = e.z;
 
-    // Saut joyeux (jamais en mouvement réduit).
+    // Saut joyeux (jamais en mouvement réduit, ni pendant la sieste au nid).
+    if (sautDemande.current && auNid) sautDemande.current = false;
     if (sautDemande.current) {
       sautDemande.current = false;
       sautDebut.current = t;
@@ -340,7 +346,12 @@ export function CochonPromeneur({
     const saut = pose.hauteur * 0.6 * ta;
     const appui = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) : 1;
     const dandine = e.marche && !mouvementReduit ? appui * 0.05 * ta : 0;
-    const respire = mouvementReduit ? 1 : 1 + Math.sin(t * 3 + index) * 0.025;
+    // Respiration ; au nid, la sieste : lente et un peu plus ample.
+    const respire = mouvementReduit
+      ? 1
+      : endormi.current
+        ? 1 + Math.sin(t * 1.4 + index) * 0.03
+        : 1 + Math.sin(t * 3 + index) * 0.025;
     // Squash & stretch : saut, petits rebonds de la marche (tassé quand la patte touche le
     // sol) et respiration, toujours à volume constant.
     const ey = pose.vertical * respire * (0.96 + 0.04 * appui);

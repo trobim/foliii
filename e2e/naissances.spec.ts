@@ -1,11 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
- * Parcours de J2 (naissances et carnet), écrits à partir du contrat J2 et des noms accessibles
- * de TEXTES.interface : menu « Bébés » → mini-défi → nid douillet → naissance annoncée → bébé dans
- * la ferme → page du carnet débloquée ; nom d'un bébé ; migration d'une ferme v1 ; Pérou quand la
- * cabane est pleine. Le temps passe avec page.clock ; les fermes particulières sont injectées dans
- * localStorage (`foliii.ferme.v1`, ferme v2).
+ * Parcours du nid douillet à préparer (contrat J2+) : toucher le nid → « Préparer le nid » →
+ * mini-défi (réussi : nid doré ; raté : nid préparé quand même) → le duo trottine au nid et y fait
+ * la sieste → naissance surprise → nid défait. Aussi : jamais de duo en famille, nid qui attend
+ * (cabane pleine…), carnet (« Secrets du carnet »), migration des sauvegardes v1 et v2, séance
+ * « enfant ». Le temps passe avec page.clock ; les fermes particulières sont injectées dans
+ * localStorage (`foliii.ferme.v1`, ferme v3).
+ *
+ * Le nid se touche de trois façons : le bouton caché (clavier, lecteur d'écran), et un VRAI toucher
+ * sur la scène 3D (`toucherNid3D` : on projette le nid à l'écran avec la caméra de la scène, puis
+ * `touchscreen.tap`), seul moyen d'attraper un bug de zone d'appui ou de superposition.
  */
 
 const DEPART = new Date('2030-01-01T10:00:00');
@@ -34,7 +39,41 @@ const jetons = (page: Page) =>
 const nomsDesCochons = async (page: Page) =>
   (await jetons(page).locator('.jeton-nom').allTextContents()).map((n) => n.trim());
 
+/** Le menu en cercle du nid : son nom dit l'état du nid. */
+type EtatDuNid = 'Nid douillet tout plat' | 'Nid douillet préparé' | 'Nid douillet doré';
+const menuNid = (page: Page, nom?: EtatDuNid) =>
+  nom ? page.getByRole('group', { name: nom }) : page.locator('.menu-nid');
+const nidClavier = (page: Page) =>
+  page.getByRole('button', { name: 'Le nid douillet', exact: true });
+
+/**
+ * Deux astuces posées avant le chargement, sans toucher au code du jeu :
+ * - la scène 3D annonce ses objets au « crochet » des outils Three.js (`__THREE_DEVTOOLS__`),
+ *   ce qui permet de retrouver le nid et la caméra pour viser le nid avec un vrai toucher ;
+ * - le tirage du mini-défi : pendant un clic, `Math.random` rend 0,5 (graine qui donne le tri des
+ *   légumes, gagnable à coup sûr) ; hors d'un clic, le hasard reste le vrai.
+ */
+async function poserLesAstuces(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const crochet = new EventTarget();
+    const scenes: unknown[] = [];
+    w.__THREE_DEVTOOLS__ = crochet;
+    w.__e2eScenes = scenes;
+    crochet.addEventListener('observe', (e) => {
+      const o = (e as CustomEvent).detail as { isScene?: boolean } | undefined;
+      if (o?.isScene) scenes.push(o);
+    });
+    const vrai = Math.random.bind(Math);
+    let dansUnClic = false;
+    window.addEventListener('click', () => (dansUnClic = true), true);
+    window.addEventListener('click', () => (dansUnClic = false), false);
+    Math.random = () => (dansUnClic ? 0.5 : vrai());
+  });
+}
+
 async function ouvrir(page: Page) {
+  await poserLesAstuces(page);
   await page.clock.install({ time: DEPART });
   await page.goto('/');
   await expect(bouton(page, 'Popcorn')).toBeAttached();
@@ -53,6 +92,119 @@ async function passerLeTemps(page: Page, minutes: number) {
   await page.clock.runFor(200);
 }
 
+/* ------------------------------------------------------------------------- toucher en 3D */
+
+/** Ce que le test lit d'un objet Three.js (sans importer three dans les parcours). */
+interface Vecteur3D {
+  clone(): Vecteur3D;
+  setY(y: number): Vecteur3D;
+  project(camera: unknown): { x: number; y: number; z: number };
+}
+interface Objet3D {
+  name: string;
+  position: Vecteur3D;
+  userData: Record<string, unknown>;
+}
+interface Scene3D {
+  traverse(f: (o: Objet3D) => void): void;
+  __r3f?: { root?: { getState?: () => { camera?: { updateMatrixWorld(): void } } } };
+}
+
+/** Où le nid est à l'écran (px de la page) et comment il se présente, lu dans la scène 3D. */
+async function nidSurEcran(page: Page) {
+  return page.evaluate(() => {
+    const scenes = (window as unknown as { __e2eScenes: Scene3D[] }).__e2eScenes;
+    for (const scene of scenes) {
+      let nid: Objet3D | null = null as Objet3D | null;
+      scene.traverse((o) => {
+        if (o.name === 'nid') nid = o;
+      });
+      const camera = scene.__r3f?.root?.getState?.().camera;
+      const canvas = document.querySelector('canvas');
+      if (!nid || !camera || !canvas) continue;
+      camera.updateMatrixWorld();
+      // Le centre du panier, un peu au-dessus du sol.
+      const point = nid.position.clone().setY(0.25).project(camera);
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: r.left + ((point.x + 1) / 2) * r.width,
+        y: r.top + ((1 - point.y) / 2) * r.height,
+        apparence: nid.userData.apparence as string,
+        devant: point.z < 1,
+      };
+    }
+    return null;
+  });
+}
+
+/** Piquou parle une annonce après l'autre : on fait avancer l'horloge jusqu'à voir la bonne. */
+async function attendreAnnonce(page: Page, motif: RegExp) {
+  await expect
+    .poll(
+      async () => {
+        const texte = await cactus(page).innerText();
+        if (motif.test(texte)) return texte;
+        await page.clock.runFor(1000);
+        return '';
+      },
+      { timeout: 20_000 },
+    )
+    .toMatch(motif);
+}
+
+/** Un vrai toucher du doigt sur le nid dans la scène (pas le bouton caché). */
+async function toucherNid3D(page: Page) {
+  let cible = await nidSurEcran(page);
+  // La caméra glisse un instant au départ : on attend que le nid ne bouge plus.
+  await expect
+    .poll(async () => {
+      const avant = cible;
+      cible = await nidSurEcran(page);
+      return (
+        !!avant && !!cible && Math.abs(avant.x - cible.x) < 1 && Math.abs(avant.y - cible.y) < 1
+      );
+    })
+    .toBe(true);
+  expect(cible?.devant, 'le nid est devant la caméra').toBe(true);
+  const vue = page.viewportSize()!;
+  expect(cible!.x, 'le nid est dans l’écran (x)').toBeGreaterThan(0);
+  expect(cible!.x).toBeLessThan(vue.width);
+  expect(cible!.y, 'le nid est dans l’écran (y)').toBeGreaterThan(0);
+  expect(cible!.y).toBeLessThan(vue.height);
+  await page.touchscreen.tap(cible!.x, cible!.y);
+}
+
+/* ------------------------------------------------------------------------------- mini-défi */
+
+/** Joue le tri des légumes sans une erreur (le tirage est forcé par `poserLesAstuces`). */
+async function gagnerLeDefi(page: Page) {
+  await expect(defi(page)).toHaveAttribute('data-minidefi', 'tri');
+  await bouton(page, 'C’est parti !').click();
+  await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
+  for (let i = 0; i < 8; i++) {
+    const nom = (await page.locator('.md-tapis').getAttribute('aria-label')) ?? '';
+    const cote = nom.includes('carotte') ? 'gauche' : 'droite';
+    await page.locator(`.md-bac.${cote}`).click();
+    await expect(page.locator('.md-progression li.fait')).toHaveCount(i + 1);
+    if (i < 7) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
+  }
+  await expect(defi(page)).toHaveAttribute('data-phase', 'fin');
+  // Le message de fin reste un instant à l'écran, puis le nid est préparé.
+  await page.clock.runFor(2000);
+  await expect(defi(page)).toHaveCount(0);
+}
+
+/** Toucher le nid (bouton caché), « Préparer le nid », puis « Passer » : mini-défi raté. */
+async function preparerLeNid(page: Page) {
+  await appuyer(nidClavier(page));
+  await menuNid(page, 'Nid douillet tout plat')
+    .getByRole('button', { name: 'Préparer le nid' })
+    .click();
+  await expect(defi(page)).toBeVisible();
+  await bouton(page, 'Passer').click();
+  await expect(defi(page)).toHaveCount(0);
+}
+
 /* ---------------------------------------------------------------------------------- fermes */
 
 interface CochonInjecte {
@@ -63,6 +215,11 @@ interface CochonInjecte {
   neLe?: number;
   parents?: [string, string];
   nomDonne?: boolean;
+  dernierCalinLe?: number;
+  pauseJusquA?: number;
+  satiete?: number;
+  hydratation?: number;
+  bonheur?: number;
 }
 
 const cochonInjecte = (c: CochonInjecte) => ({
@@ -81,6 +238,13 @@ const CHOCOLAT: CochonInjecte = {
   type: 'chocolat',
   sexe: 'femelle',
 };
+/** Un adulte venu d'ailleurs (sans parents à la ferme) : sans lien de famille avec les autres. */
+const PISTACHE: CochonInjecte = {
+  id: 'pistache-v',
+  nom: 'Pistache',
+  type: 'americain',
+  sexe: 'male',
+};
 
 /** Un bébé né à la ferme, déjà adulte (né il y a une heure) sauf précision. */
 const bebe = (n: number, nom: string, extra: Partial<CochonInjecte> = {}): CochonInjecte => ({
@@ -93,13 +257,26 @@ const bebe = (n: number, nom: string, extra: Partial<CochonInjecte> = {}): Cocho
   ...extra,
 });
 
-/** Une ferme v2 à la date de départ ; `nid` et le carnet peuvent être précisés. */
-function fermeV2(
+type NidInjecte =
+  | { etat: 'vide' }
+  | { etat: 'prepare'; bonusMiniDefi: boolean; graine: number }
+  | {
+      etat: 'occupe';
+      parents: [string, string];
+      debut: number;
+      finPrevue: number;
+      bonusMiniDefi: boolean;
+      tresContents: boolean;
+      graine: number;
+    };
+
+/** Une ferme v3 à la date de départ ; `nid` (plat par défaut) et le carnet peuvent être précisés. */
+function fermeV3(
   cochons: CochonInjecte[],
-  extra: { nid?: unknown; types?: Record<string, number>; prochainId?: number } = {},
+  extra: { nid?: NidInjecte; types?: Record<string, number>; prochainId?: number } = {},
 ) {
   return {
-    version: 2,
+    version: 3,
     creeLe: T0,
     majLe: T0,
     proprete: 100,
@@ -108,10 +285,21 @@ function fermeV2(
     visites: 1,
     cochons: cochons.map(cochonInjecte),
     carnet: { types: extra.types ?? { popcorn: 1, chocolat: 1 }, recettes: [] },
-    nid: extra.nid ?? null,
+    nid: extra.nid ?? { etat: 'vide' },
     prochainId: extra.prochainId ?? 1,
   };
 }
+
+/** Une ancienne ferme v2 (nid absent = `null`), pour la migration. */
+function fermeV2(
+  cochons: CochonInjecte[],
+  extra: { nid?: unknown; types?: Record<string, number>; prochainId?: number } = {},
+) {
+  return { ...fermeV3(cochons, extra), version: 2, nid: extra.nid ?? null };
+}
+
+/** Un nid préparé qu'un duo (Pistache et Chocolat, câlinés hier) peut occuper tout de suite. */
+const NID_PRET: NidInjecte = { etat: 'prepare', bonusMiniDefi: false, graine: 4242 };
 
 /**
  * Pose une sauvegarde avant le premier chargement seulement (un drapeau en sessionStorage évite
@@ -131,44 +319,65 @@ async function injecter(page: Page, sauvegarde: unknown) {
 const lireSauvegarde = (page: Page) =>
   page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? 'null'), CLE);
 
+/** Mots qui ne doivent jamais apparaître à l'écran (contrat du nid). */
+const MOTS_INTERDITS = /couple|sexe|partenaire|recette|💞/i;
+
 /* --------------------------------------------------------------------------------- parcours */
 
-test.describe('Une naissance, de « Bébés » au carnet', () => {
-  test('@fumee un bébé naît au nid et sa page se débloque dans le carnet', async ({ page }) => {
+test.describe('Le nid douillet à préparer', () => {
+  test('un bébé naît après la sieste au nid et sa page se débloque dans le carnet', async ({
+    page,
+  }) => {
     test.slow();
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await ouvrir(page);
-    const avant = await nomsDesCochons(page);
-    expect(avant).toEqual(['Popcorn', 'Chocolat']);
-
-    // 1. Bébés → mini-défi (on le passe : raté, mais la naissance a quand même lieu).
+    expect(await nomsDesCochons(page)).toEqual(['Popcorn', 'Chocolat']);
+    // Pas de bouton « Bébés » : le menu d'un cochon a six soins.
     await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
-    await expect(defi(page)).toBeVisible();
-    await expect(defi(page)).toHaveAttribute('data-phase', 'demo');
-    await bouton(page, 'Passer').click();
-    await expect(defi(page)).toHaveCount(0);
+    await expect(bouton(page, 'Bébés')).toHaveCount(0);
+    await expect(menu(page, 'Popcorn').locator(':scope > .bouton-rond')).toHaveCount(6);
+    // Aucune naissance sans nid préparé : le temps passe, personne ne naît.
+    await passerLeTemps(page, 30);
+    expect(await nomsDesCochons(page)).toHaveLength(2);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
 
-    // 2. Le nid est occupé : toucher le nid dit où en est la naissance.
-    await expect(menus(page)).toHaveCount(0);
-    await appuyer(bouton(page, 'Le nid douillet'));
-    await expect(cactus(page)).toContainText('Naissance dans 3 min');
+    // Préparer le nid (mini-défi passé : raté, le nid est préparé quand même).
+    await preparerLeNid(page);
+    await expect(reaction(page)).toContainText('Nid préparé');
+    // Le duo vient faire la sieste : barre de progression sur le nid, sauvegarde « occupe ».
+    await passerLeTemps(page, 0.2);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    const nid = (await lireSauvegarde(page)).nid;
+    expect([...nid.parents].sort()).toEqual(['chocolat', 'popcorn']);
+    expect(nid.finPrevue - nid.debut).toBe(3 * MIN);
+    expect(nid.bonusMiniDefi).toBe(false);
+    // Sieste : toucher le nid dit de chuchoter, avec le temps restant.
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/Chut, sieste au nid/);
+    await expect(cactus(page)).toContainText(/Bébés dans [123] min|moins d’une minute/);
+    // Pendant la sieste, le nid n'a plus de menu (rien à défaire), et la fiche le dit.
+    await expect(menuNid(page)).toHaveCount(0);
+    await choisir(page, 'Popcorn');
+    await expect(menu(page, 'Popcorn')).toContainText('Au nid douillet');
 
-    // 3. Le temps passe : le bébé naît, Piquou l'annonce, il est dans la ferme.
+    // La naissance : Piquou annonce la surprise, les bébés sont dans la ferme.
     await passerLeTemps(page, 4);
-    await expect(cactus(page)).toContainText(/né|nés/);
+    await attendreAnnonce(page, /Surprise dans le nid/);
+    await expect(cactus(page)).toContainText(/🍼/);
     const apres = await nomsDesCochons(page);
     expect(apres.length).toBeGreaterThan(2);
     expect(apres.length).toBeLessThanOrEqual(5);
     expect(apres.slice(0, 2)).toEqual(['Popcorn', 'Chocolat']);
-    expect((await lireSauvegarde(page)).nid).toBeNull();
+    // Le nid est défait : il faut le repréparer pour une autre portée.
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+    await passerLeTemps(page, 60);
+    expect(await nomsDesCochons(page)).toHaveLength(apres.length);
 
-    // 4. Le carnet a une nouvelle page, annoncée par « Nouveau ! » et plus de complétion.
+    // Le carnet a une nouvelle page, annoncée par « Nouveau ! ».
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
     await expect(carnet(page)).toBeVisible();
-    // Au départ, seules les pages dorées de Popcorn et Chocolat sont obtenues (2 pages).
     expect(await completion(page)).toBeGreaterThan(0);
     const pagesObtenues = carnet(page).locator('[data-page]:not(.cachee)');
     expect(await pagesObtenues.count()).toBeGreaterThan(2);
@@ -176,12 +385,304 @@ test.describe('Une naissance, de « Bébés » au carnet', () => {
     expect(erreurs).toEqual([]);
   });
 
-  test('le bébé est petit, nommé « Bébé » sur sa fiche, sans bouton Bébés', async ({ page }) => {
-    // Un nid dont la fin prévue est passée : la naissance a lieu dès l'ouverture.
+  test('le menu du nid plat ne propose que « Préparer le nid », le vrai toucher le referme', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await appuyer(nidClavier(page));
+    await expect(nidClavier(page)).toHaveAttribute('aria-expanded', 'true');
+    const m = menuNid(page, 'Nid douillet tout plat');
+    await expect(m).toBeVisible();
+    await expect(m.getByRole('button', { name: 'Préparer le nid' })).toBeVisible();
+    await expect(m.getByRole('button')).toHaveCount(1);
+    await expect(cactus(page)).toContainText(/Nid tout plat/);
+    // Les cibles du menu font au moins 48 px et restent dans l'écran.
+    const vue = page.viewportSize()!;
+    await expect
+      .poll(async () => {
+        const r = await m.getByRole('button', { name: 'Préparer le nid' }).boundingBox();
+        return !!r && r.width >= 48 && r.height >= 48 && r.x >= 0 && r.x + r.width <= vue.width;
+      })
+      .toBe(true);
+    // Rappuyer sur le nid referme son menu.
+    await appuyer(nidClavier(page));
+    await expect(menuNid(page)).toHaveCount(0);
+    await expect(nidClavier(page)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('un VRAI toucher sur le nid dans la scène 3D ouvre son menu, un second le referme', async ({
+    page,
+  }) => {
+    test.slow();
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page);
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('plat');
+
+    await toucherNid3D(page);
+    const m = menuNid(page, 'Nid douillet tout plat');
+    await expect(m).toBeVisible();
+    await expect(m.getByRole('button', { name: 'Préparer le nid' })).toBeVisible();
+    await expect(cactus(page)).toContainText(/Nid tout plat/);
+    // Aucun cochon n'a été choisi par erreur, la cabane n'a pas été nettoyée.
+    await expect(menus(page)).toHaveCount(0);
+    // Le menu s'ouvre autour de l'endroit touché : le bouton est tout près du nid.
+    const cible = (await nidSurEcran(page))!;
+    const b = (await m.getByRole('button', { name: 'Préparer le nid' }).boundingBox())!;
+    expect(Math.hypot(b.x + b.width / 2 - cible.x, b.y + b.height / 2 - cible.y)).toBeLessThan(200);
+
+    // Second toucher : le menu se referme.
+    await toucherNid3D(page);
+    await expect(menuNid(page)).toHaveCount(0);
+
+    // Le vrai toucher mène jusqu'au bout : préparer, puis sieste, puis toucher la sieste.
+    await toucherNid3D(page);
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
+    await expect(defi(page)).toBeVisible();
+    await bouton(page, 'Passer').click();
+    await expect(defi(page)).toHaveCount(0);
+    await passerLeTemps(page, 0.2);
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
+    await toucherNid3D(page);
+    await attendreAnnonce(page, /Chut, sieste au nid/);
+    await expect(menuNid(page)).toHaveCount(0);
+    expect(erreurs).toEqual([]);
+  });
+
+  test('mini-défi réussi : nid doré, bonus gardé jusqu’à la naissance', async ({ page }) => {
+    test.slow();
+    await injecter(page, fermeV3([POPCORN, CHOCOLAT], { nid: { etat: 'vide' } }));
+    await ouvrir(page);
+    await appuyer(nidClavier(page));
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
+    await gagnerLeDefi(page);
+    await expect(reaction(page)).toContainText('Nid doré');
+    await passerLeTemps(page, 0.2);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    expect((await lireSauvegarde(page)).nid.bonusMiniDefi).toBe(true);
+    // La naissance a bien lieu avec le nid doré.
+    await passerLeTemps(page, 4);
+    await attendreAnnonce(page, /Surprise dans le nid/);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+  });
+
+  test('mini-défi raté : nid préparé quand même, sans bonus ; on peut le défaire', async ({
+    page,
+  }) => {
+    // Pas de duo possible (Popcorn pas content) : le nid reste préparé, on peut le lire et le défaire.
     await injecter(
       page,
-      fermeV2([POPCORN, CHOCOLAT], {
+      fermeV3([{ ...POPCORN, satiete: 30, hydratation: 30, bonheur: 30 }, CHOCOLAT], {
+        nid: { etat: 'vide' },
+      }),
+    );
+    await ouvrir(page);
+    await preparerLeNid(page);
+    await expect(reaction(page)).toContainText('Nid préparé');
+    expect((await lireSauvegarde(page)).nid).toMatchObject({
+      etat: 'prepare',
+      bonusMiniDefi: false,
+    });
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('prepare');
+
+    // Toucher le nid préparé : Piquou dit gentiment pourquoi personne ne vient, « Défaire le nid ».
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/prêt, mais personne ne vient/);
+    await expect(cactus(page)).toContainText(/contents/);
+    const m = menuNid(page, 'Nid douillet préparé');
+    await expect(m).toBeVisible();
+    await expect(m.getByRole('button')).toHaveCount(1);
+    await m.getByRole('button', { name: 'Défaire le nid' }).click();
+    await expect(menuNid(page)).toHaveCount(0);
+    await expect(reaction(page)).toContainText('Nid défait');
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('plat');
+    // Défait gratuitement : le menu propose de nouveau « Préparer le nid ».
+    await appuyer(nidClavier(page));
+    await expect(menuNid(page, 'Nid douillet tout plat')).toBeVisible();
+  });
+
+  test('un nid doré qui attend se lit « doré » et se défait aussi', async ({ page }) => {
+    await injecter(
+      page,
+      fermeV3([{ ...POPCORN, bonheur: 20, satiete: 20, hydratation: 20 }, CHOCOLAT], {
+        nid: { etat: 'prepare', bonusMiniDefi: true, graine: 1 },
+      }),
+    );
+    await ouvrir(page);
+    await appuyer(nidClavier(page));
+    const m = menuNid(page, 'Nid douillet doré');
+    await expect(m).toBeVisible();
+    await expect(cactus(page)).toContainText(/personne ne vient/);
+    await m.getByRole('button', { name: 'Défaire le nid' }).click();
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+  });
+
+  test('les câlinés en dernier font la sieste : le duo récent passe avant les plus contents', async ({
+    page,
+  }) => {
+    // Popcorn et Chocolat sont les plus contents, mais Pistache et Chocolat ont eu un câlin il y a 2 min.
+    await injecter(
+      page,
+      fermeV3(
+        [
+          POPCORN,
+          { ...CHOCOLAT, dernierCalinLe: T0 - 2 * MIN },
+          { ...PISTACHE, dernierCalinLe: T0 - 1 * MIN },
+        ],
+        { nid: NID_PRET, types: { popcorn: 1, chocolat: 1, americain: 1 } },
+      ),
+    );
+    await ouvrir(page);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    const nid = (await lireSauvegarde(page)).nid;
+    expect([...nid.parents].sort()).toEqual(['chocolat', 'pistache-v']);
+    // Piquou annonce qui fait la sieste, sans mot interdit.
+    await expect(cactus(page)).toContainText(/font la sieste au nid 💤/);
+    await expect(page.locator('body')).not.toContainText(MOTS_INTERDITS);
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
+  });
+
+  test('jamais de duo en famille : parents et enfants, frères et sœurs restent hors du nid', async ({
+    page,
+  }) => {
+    // Deux mâles parents (Popcorn et Chocolat, ici mâle) et leurs bébés adultes (femelles Nougat et
+    // Brioche, mâle Praline) : parent × enfant et frère × sœur sont tous interdits.
+    await injecter(
+      page,
+      fermeV3(
+        [
+          POPCORN,
+          { ...CHOCOLAT, sexe: 'male' as const },
+          bebe(1, 'Nougat'),
+          bebe(2, 'Praline'),
+          bebe(3, 'Brioche'),
+        ],
+        {
+          nid: NID_PRET,
+          prochainId: 4,
+          types: { popcorn: 1, chocolat: 1, abyssin: 2, americain: 1 },
+        },
+      ),
+    );
+    await ouvrir(page);
+    await passerLeTemps(page, 60);
+    expect((await lireSauvegarde(page)).nid.etat).toBe('prepare');
+    expect(await nomsDesCochons(page)).toHaveLength(5);
+    // Le nid attend et l'explique sans parler de famille ni de sexe.
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/Pas de copains possibles/);
+    await expect(page.locator('body')).not.toContainText(MOTS_INTERDITS);
+    await expect(page.locator('body')).not.toContainText(/famille|frère|sœur|parent/i);
+  });
+
+  test('un nouveau copain sans lien de famille permet la sieste, jamais avec un parent ou un enfant', async ({
+    page,
+  }) => {
+    await injecter(
+      page,
+      fermeV3([POPCORN, CHOCOLAT, bebe(1, 'Nougat'), PISTACHE], {
+        nid: NID_PRET,
+        prochainId: 2,
+        types: { popcorn: 1, chocolat: 1, abyssin: 1, americain: 1 },
+      }),
+    );
+    await ouvrir(page);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    const parents = [...(await lireSauvegarde(page)).nid.parents].sort();
+    // Seules paires sans lien : Nougat (femelle, enfant de Popcorn et Chocolat) × Pistache (mâle),
+    // ou Chocolat × Pistache. Jamais Popcorn × Chocolat avec leur enfant, jamais Popcorn × Nougat.
+    expect(['bebe-1,pistache-v', 'chocolat,pistache-v']).toContain(parents.join(','));
+  });
+
+  test('nid préparé sans copains : il attend sans se gâter, huit heures après comme tout de suite', async ({
+    page,
+  }) => {
+    await injecter(page, fermeV3([POPCORN, { ...CHOCOLAT, sexe: 'male' }], { nid: NID_PRET }));
+    await ouvrir(page);
+    await passerLeTemps(page, 8 * 60);
+    expect((await lireSauvegarde(page)).nid).toMatchObject({ etat: 'prepare', graine: 4242 });
+    expect(await nomsDesCochons(page)).toHaveLength(2);
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/Pas de copains possibles/);
+  });
+
+  test('cabane pleine : le nid préparé attend, personne ne naît, même après huit heures', async ({
+    page,
+  }) => {
+    const noms = ['Nougat', 'Praline', 'Brioche', 'Biscotte', 'Pistache', 'Noisette'];
+    const cochons = [POPCORN, CHOCOLAT, ...noms.map((nom, i) => bebe(i + 1, nom))];
+    await injecter(page, fermeV3(cochons, { nid: NID_PRET, prochainId: 7 }));
+    await ouvrir(page);
+    expect(await nomsDesCochons(page)).toHaveLength(8);
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/cabane est pleine/);
+    await expect(menuNid(page, 'Nid douillet préparé')).toBeVisible();
+    await passerLeTemps(page, 8 * 60);
+    expect(await nomsDesCochons(page)).toHaveLength(8);
+    expect((await lireSauvegarde(page)).nid.etat).toBe('prepare');
+  });
+
+  test('huit heures d’absence avec un nid préparé : au plus une portée, jamais plus de huit cochons', async ({
+    page,
+  }) => {
+    test.slow();
+    await injecter(
+      page,
+      fermeV3(
+        [POPCORN, CHOCOLAT, PISTACHE, bebe(1, 'Nougat'), bebe(2, 'Praline'), bebe(3, 'Brioche')],
+        { nid: NID_PRET, prochainId: 4 },
+      ),
+    );
+    await ouvrir(page);
+    await passerLeTemps(page, 8 * 60);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('vide');
+    const noms = await nomsDesCochons(page);
+    expect(noms.length).toBeGreaterThan(6);
+    expect(noms.length).toBeLessThanOrEqual(8);
+    // Une seule portée : au plus quatre bébés (trois et un de plus avec le nid doré), puis plat.
+    expect(noms.length - 6).toBeLessThanOrEqual(4);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+  });
+
+  test('retour après des heures avec une sieste en cours : la naissance a eu lieu, le nid est plat', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await preparerLeNid(page);
+    await passerLeTemps(page, 0.2);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    // « Quitte en plein milieu » : on recharge pendant la sieste, le nid est toujours là.
+    await page.reload();
+    await expect(bouton(page, 'Popcorn')).toBeAttached();
+    expect((await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/Bébés dans [123] min|moins d’une minute/);
+    // Il revient plus tard (veille de 3 h) : les bébés sont nés, ont grandi (adultes), le nid est plat.
+    await passerLeTemps(page, 180);
+    await expect.poll(async () => (await nomsDesCochons(page)).length).toBeGreaterThan(2);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+    const nouveaux = (await nomsDesCochons(page)).slice(2);
+    await choisir(page, nouveaux[0]!);
+    // Adulte (20 min) : la fiche n'affiche plus « Bébé ».
+    await expect(menu(page, nouveaux[0]!).locator('.carte-etat')).toHaveCount(0);
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/tout plat/);
+  });
+
+  test('le bébé est petit, nommé « Bébé » sur sa fiche, avec six soins seulement', async ({
+    page,
+  }) => {
+    // Une sieste dont la fin prévue est passée : la naissance a lieu dès l'ouverture.
+    await injecter(
+      page,
+      fermeV3([POPCORN, CHOCOLAT], {
         nid: {
+          etat: 'occupe',
           parents: ['popcorn', 'chocolat'],
           debut: T0 - 10 * MIN,
           finPrevue: T0 - 5 * MIN,
@@ -193,21 +694,20 @@ test.describe('Une naissance, de « Bébés » au carnet', () => {
     );
     await ouvrir(page);
     await expect.poll(async () => (await nomsDesCochons(page)).length).toBeGreaterThan(2);
-    // Annoncé par Piquou dès le retour.
-    await expect(cactus(page)).toContainText(/né|nés/);
+    await attendreAnnonce(page, /Surprise dans le nid/);
     const nouveaux = (await nomsDesCochons(page)).slice(2);
     await choisir(page, nouveaux[0]!);
     const m = menu(page, nouveaux[0]!);
     await expect(m.locator('.carte-etat')).toHaveText('Bébé');
-    // Un bébé n'a pas encore « Bébés » : six boutons ronds seulement.
     await expect(bouton(page, 'Bébés')).toHaveCount(0);
     await expect(m.locator(':scope > .bouton-rond')).toHaveCount(6);
     // Né à la ferme : il peut recevoir un nom (le crayon), pas de Pérou tant que la place ne manque.
     await expect(bouton(page, 'Donner un nom')).toBeVisible();
     await expect(bouton(page, 'Vacances au Pérou')).toHaveCount(0);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 
-  test('un mini-défi lancé et laissé en route : démonstration, partie, message de fin, nid', async ({
+  test('un mini-défi lancé et laissé en route : démonstration, partie, message de fin, nid préparé', async ({
     page,
   }) => {
     // Temps réel (les défis durent 8 ou 15 s) : une horloge truquée rejouerait des centaines d'images.
@@ -215,8 +715,10 @@ test.describe('Une naissance, de « Bébés » au carnet', () => {
     test.setTimeout(120_000);
     await page.goto('/');
     await expect(bouton(page, 'Chocolat')).toBeAttached();
-    await choisir(page, 'Chocolat');
-    await bouton(page, 'Bébés').click();
+    await appuyer(nidClavier(page));
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
     await expect(defi(page)).toHaveAttribute('data-phase', 'demo');
     await expect(page.getByRole('img', { name: 'Regarde, c’est comme ça !' })).toBeVisible();
     await bouton(page, 'C’est parti !').click();
@@ -225,58 +727,43 @@ test.describe('Une naissance, de « Bébés » au carnet', () => {
     await expect(defi(page)).toHaveAttribute('data-phase', 'fin', { timeout: 90_000 });
     await expect(bouton(page, 'Passer')).toHaveCount(0);
     await expect(defi(page)).toHaveCount(0, { timeout: 5000 });
-    expect((await lireSauvegarde(page)).nid).not.toBeNull();
+    expect((await lireSauvegarde(page)).nid.etat).not.toBe('vide');
     await expect(reaction(page)).toContainText(/nid/i);
   });
+});
 
-  test('Passer fait aussi partir les deux parents au nid, et « Bébés » est alors refusé gentiment', async ({
+test.describe('Textes du nid', () => {
+  test('aucun mot interdit à l’écran, du nid plat à la naissance, ni dans le carnet', async ({
     page,
   }) => {
+    test.slow();
     await ouvrir(page);
-    await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
+    const sain = async () => {
+      await expect(page.locator('body')).not.toContainText(MOTS_INTERDITS);
+      const cachés = await page
+        .locator('[aria-label]')
+        .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+      expect(cachés.filter((t) => MOTS_INTERDITS.test(t))).toEqual([]);
+    };
+    await sain();
+    await appuyer(nidClavier(page));
+    await sain();
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
     await bouton(page, 'Passer').click();
     await expect(defi(page)).toHaveCount(0);
-    const nid = (await lireSauvegarde(page)).nid;
-    expect(nid.parents.sort()).toEqual(['chocolat', 'popcorn']);
-    expect(nid.finPrevue - nid.debut).toBe(3 * MIN);
-    // Un parent au nid : sa fiche le dit, et Bébés répond par une raison, sans mini-défi.
-    await choisir(page, 'Popcorn');
-    await expect(menu(page, 'Popcorn')).toContainText('Au nid douillet');
-    await bouton(page, 'Bébés').click();
-    await expect(defi(page)).toHaveCount(0);
-    await expect(cactus(page)).toContainText(/nid/i);
-  });
-
-  test('une naissance a lieu même quand le jeu est resté fermé : retour après des heures', async ({
-    page,
-  }) => {
-    await ouvrir(page);
-    await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
-    await bouton(page, 'Passer').click();
-    await expect(defi(page)).toHaveCount(0);
-    // « Quitte en plein milieu » : on recharge pendant la gestation, le nid est toujours là.
-    await page.reload();
-    await expect(bouton(page, 'Popcorn')).toBeAttached();
-    expect((await lireSauvegarde(page)).nid).not.toBeNull();
-    await appuyer(bouton(page, 'Le nid douillet'));
-    await expect(cactus(page)).toContainText(/Naissance dans [123] min|moins d’une minute/);
-    // Il revient plus tard (veille de 3 h) : les bébés sont nés, ont grandi (adultes), le nid est libre.
-    await passerLeTemps(page, 180);
-    await expect.poll(async () => (await nomsDesCochons(page)).length).toBeGreaterThan(2);
-    expect((await lireSauvegarde(page)).nid).toBeNull();
-    const nouveaux = (await nomsDesCochons(page)).slice(2);
-    await choisir(page, nouveaux[0]!);
-    // Adulte (20 min) : la fiche n'affiche plus « Bébé » et l'action Bébés revient.
-    await expect(menu(page, nouveaux[0]!).locator('.carte-etat')).toHaveCount(0);
-    await expect(bouton(page, 'Bébés')).toBeVisible();
-  });
-
-  test('le nid douillet vide répond gentiment', async ({ page }) => {
-    await ouvrir(page);
-    await appuyer(bouton(page, 'Le nid douillet'));
-    await expect(cactus(page)).toContainText(/nid douillet attend/);
+    await sain();
+    await appuyer(nidClavier(page));
+    await sain();
+    await passerLeTemps(page, 4);
+    await attendreAnnonce(page, /Surprise dans le nid/);
+    await sain();
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Carnet').click();
+    await sain();
+    await carnet(page).getByRole('tab', { name: 'Secrets du carnet' }).click();
+    await sain();
   });
 });
 
@@ -286,44 +773,55 @@ test.describe('Refus gentils', () => {
   }) => {
     await injecter(
       page,
-      fermeV2([POPCORN, { ...CHOCOLAT, id: 'bouclette', nom: 'Bouclette', sexe: 'male' }]),
+      fermeV3([POPCORN, { ...CHOCOLAT, id: 'bouclette', nom: 'Bouclette', sexe: 'male' }]),
     );
     await ouvrir(page);
     await choisir(page, 'Popcorn');
     expect(await nomsDesCochons(page)).toEqual(['Popcorn', 'Chocolat']);
   });
 
-  test('un cochon pas content : Bébés est en attente et Piquou dit pourquoi', async ({ page }) => {
+  test('un cochon pas content : le nid préparé attend et Piquou dit pourquoi', async ({ page }) => {
     await injecter(page, {
-      ...fermeV2([POPCORN, CHOCOLAT]),
+      ...fermeV3([POPCORN, CHOCOLAT], { nid: NID_PRET }),
       cochons: [
         { ...cochonInjecte(POPCORN), satiete: 40, hydratation: 40, bonheur: 40 },
         cochonInjecte(CHOCOLAT),
       ],
     });
     await ouvrir(page);
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/contents/);
+    // Un bon repas et des câlins : le duo vient (le nid n'a pas bougé pendant l'attente).
     await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
-    await expect(defi(page)).toHaveCount(0);
-    await expect(cactus(page)).toContainText(/cœur|content/);
+    for (const soin of ['Légumes', 'Eau', 'Câlin']) await bouton(page, soin).click();
+    await passerLeTemps(page, 0.2);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).not.toBe('vide');
   });
 
-  test('cabane pleine : Bébés est refusé gentiment', async ({ page }) => {
-    const noms = ['Nougat', 'Praline', 'Brioche', 'Biscotte', 'Pistache', 'Noisette'];
-    const cochons = [POPCORN, CHOCOLAT, ...noms.map((nom, i) => bebe(i + 1, nom))];
-    await injecter(page, fermeV2(cochons, { prochainId: 7 }));
+  test('en repos après une portée : le nid préparé attend la fin du repos', async ({ page }) => {
+    await injecter(
+      page,
+      fermeV3(
+        [
+          { ...POPCORN, pauseJusquA: T0 + 12 * MIN },
+          { ...CHOCOLAT, pauseJusquA: T0 + 12 * MIN },
+        ],
+        { nid: NID_PRET },
+      ),
+    );
     await ouvrir(page);
-    expect(await nomsDesCochons(page)).toHaveLength(8);
-    await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
-    await expect(defi(page)).toHaveCount(0);
-    await expect(cactus(page)).toContainText(/cabane est pleine/);
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/Sieste ! 😴|récupère/);
+    expect((await lireSauvegarde(page)).nid.etat).toBe('prepare');
+    // Le repos fini, le duo s'installe tout seul.
+    await passerLeTemps(page, 13);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
   });
 });
 
 test.describe('Le nom d’un bébé', () => {
   const ferme = () =>
-    fermeV2([POPCORN, CHOCOLAT, bebe(1, 'Nougat')], {
+    fermeV3([POPCORN, CHOCOLAT, bebe(1, 'Nougat')], {
       types: { popcorn: 1, chocolat: 1, abyssin: 1 },
     });
 
@@ -419,13 +917,13 @@ test.describe('Le nom d’un bébé', () => {
 test.describe('Vacances au Pérou', () => {
   const NOMS = ['Nougat', 'Praline', 'Brioche', 'Biscotte', 'Pistache', 'Noisette'];
   const pleine = () =>
-    fermeV2([POPCORN, CHOCOLAT, ...NOMS.map((nom, i) => bebe(i + 1, nom))], {
+    fermeV3([POPCORN, CHOCOLAT, ...NOMS.map((nom, i) => bebe(i + 1, nom))], {
       types: { popcorn: 1, chocolat: 1, americain: 3, abyssin: 3 },
       prochainId: 7,
     });
 
   test('pas de Pérou tant que la cabane a de la place', async ({ page }) => {
-    await injecter(page, fermeV2([POPCORN, CHOCOLAT, bebe(1, 'Nougat')]));
+    await injecter(page, fermeV3([POPCORN, CHOCOLAT, bebe(1, 'Nougat')]));
     await ouvrir(page);
     await choisir(page, 'Nougat');
     await expect(bouton(page, 'Vacances au Pérou')).toHaveCount(0);
@@ -463,12 +961,15 @@ test.describe('Vacances au Pérou', () => {
     await expect(menus(page)).toHaveCount(0);
     expect(await nomsDesCochons(page)).toHaveLength(7);
     expect(await nomsDesCochons(page)).not.toContain('Brioche');
-    // Une place est libre : Bébés relance un mini-défi.
-    await choisir(page, 'Chocolat');
-    await bouton(page, 'Bébés').click();
+    // Une place est libre : le nid peut se préparer (mini-défi puis nid préparé).
+    await appuyer(nidClavier(page));
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
     await expect(defi(page)).toBeVisible();
     await bouton(page, 'Passer').click();
     await expect(defi(page)).toHaveCount(0);
+    expect((await lireSauvegarde(page)).nid.etat).not.toBe('vide');
     // Le carnet garde les pages obtenues : un départ ne les efface jamais.
     const s = await lireSauvegarde(page);
     expect(s.carnet.types.americain).toBe(3);
@@ -489,9 +990,10 @@ test.describe('Vacances au Pérou', () => {
     // Le nid est occupé par deux bébés adultes : ils sont les parents, ils restent.
     await injecter(
       page,
-      fermeV2([POPCORN, CHOCOLAT, ...NOMS.map((nom, i) => bebe(i + 1, nom))], {
+      fermeV3([POPCORN, CHOCOLAT, ...NOMS.map((nom, i) => bebe(i + 1, nom))], {
         prochainId: 7,
         nid: {
+          etat: 'occupe',
           parents: ['bebe-1', 'bebe-2'],
           debut: T0,
           finPrevue: T0 + 3 * MIN,
@@ -561,19 +1063,19 @@ test.describe('Migration de la sauvegarde v1', () => {
     // Le sexe vient du héros, pas de la v1.
     await expect(menu(page, 'Chocolat').getByRole('img', { name: 'Femelle' })).toBeVisible();
 
-    // La ferme est réécrite en v2, avec le carnet de départ.
-    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(2);
+    // La ferme est réécrite en v3, avec le carnet de départ et un nid plat.
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(3);
     const s = await lireSauvegarde(page);
     expect(s.cochons.map((c: { id: string }) => c.id)).toEqual(['popcorn', 'chocolat']);
     expect(s.carnet.types).toMatchObject({ popcorn: 1, chocolat: 1 });
-    expect(s.nid).toBeNull();
+    expect(s.nid).toEqual({ etat: 'vide' });
     // Les anciens noms ne reviennent jamais, même après un rechargement.
     await page.reload();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
     await expect(bouton(page, 'Mimou')).toHaveCount(0);
   });
 
-  test('une ferme migrée peut avoir des bébés tout de suite', async ({ page }) => {
+  test('une ferme migrée peut préparer son nid tout de suite', async ({ page }) => {
     await injecter(page, {
       version: 1,
       creeLe: T0,
@@ -588,11 +1090,61 @@ test.describe('Migration de la sauvegarde v1', () => {
       ],
     });
     await ouvrir(page);
-    await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
-    await expect(defi(page)).toBeVisible();
-    await bouton(page, 'Passer').click();
-    await expect.poll(async () => (await lireSauvegarde(page)).nid).not.toBeNull();
+    await preparerLeNid(page);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).not.toBe('vide');
+  });
+});
+
+test.describe('Migration de la sauvegarde v2 vers v3', () => {
+  test('une ferme v2 sans nid (null) devient v3 avec un nid plat, sans rien perdre', async ({
+    page,
+  }) => {
+    await injecter(
+      page,
+      fermeV2([POPCORN, CHOCOLAT, bebe(1, 'Nougat', { nomDonne: true })], {
+        types: { popcorn: 1, chocolat: 1, abyssin: 2 },
+        prochainId: 2,
+      }),
+    );
+    await ouvrir(page);
+    expect(await nomsDesCochons(page)).toEqual(['Popcorn', 'Chocolat', 'Nougat']);
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(3);
+    const s = await lireSauvegarde(page);
+    expect(s.nid).toEqual({ etat: 'vide' });
+    expect(s.carnet.types).toMatchObject({ popcorn: 1, chocolat: 1, abyssin: 2 });
+    expect(s.prochainId).toBe(2);
+    await appuyer(nidClavier(page));
+    await expect(menuNid(page, 'Nid douillet tout plat')).toBeVisible();
+  });
+
+  test('une ferme v2 avec une naissance en cours garde sa naissance (nid occupé)', async ({
+    page,
+  }) => {
+    await injecter(
+      page,
+      fermeV2([POPCORN, CHOCOLAT], {
+        nid: {
+          parents: ['popcorn', 'chocolat'],
+          debut: T0 - 1 * MIN,
+          finPrevue: T0 + 2 * MIN,
+          bonusMiniDefi: true,
+          tresContents: false,
+          graine: 99,
+        },
+      }),
+    );
+    await ouvrir(page);
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(3);
+    expect((await lireSauvegarde(page)).nid).toMatchObject({
+      etat: 'occupe',
+      parents: ['popcorn', 'chocolat'],
+      bonusMiniDefi: true,
+    });
+    await appuyer(nidClavier(page));
+    await expect(cactus(page)).toContainText(/Chut, sieste au nid/);
+    await passerLeTemps(page, 4);
+    await attendreAnnonce(page, /Surprise dans le nid/);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 });
 
@@ -603,7 +1155,7 @@ test.describe('Le carnet', () => {
     await expect(carnet(page)).toBeVisible();
   };
 
-  test('pages, pourcentage, détail d’une page, recettes, fermeture', async ({ page }) => {
+  test('pages, pourcentage, détail d’une page, secrets du carnet, fermeture', async ({ page }) => {
     await ouvrir(page);
     await ouvrirCarnet(page);
     const c = carnet(page);
@@ -636,9 +1188,14 @@ test.describe('Le carnet', () => {
     await expect(c.getByRole('heading', { name: '???' })).toBeVisible();
     await bouton(page, 'Retour aux pages').click();
 
-    // Recettes : aucune découverte au départ.
-    await c.getByRole('tab', { name: 'Recettes' }).click();
-    await expect(c.getByRole('tab', { name: 'Recettes' })).toHaveAttribute('aria-selected', 'true');
+    // Secrets du carnet : aucun découvert au départ, et plus de mot « Recettes » à l'écran.
+    await expect(c.getByRole('tab', { name: 'Recettes' })).toHaveCount(0);
+    await c.getByRole('tab', { name: 'Secrets du carnet' }).click();
+    await expect(c.getByRole('tab', { name: 'Secrets du carnet' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(c).not.toContainText(/recette/i);
     await expect(c.locator('.recette.cachee').first()).toBeVisible();
     await expect(c.locator('.recette:not(.cachee)')).toHaveCount(0);
 
@@ -646,8 +1203,8 @@ test.describe('Le carnet', () => {
     await expect(carnet(page)).toHaveCount(0);
   });
 
-  test('une page obtenue montre son nom, une recette découverte se lit', async ({ page }) => {
-    const f = fermeV2([POPCORN, CHOCOLAT, bebe(1, 'Nougat')], {
+  test('une page obtenue montre son nom, la page d’un bébé se lit', async ({ page }) => {
+    const f = fermeV3([POPCORN, CHOCOLAT, bebe(1, 'Nougat')], {
       types: { popcorn: 1, chocolat: 1, abyssin: 2 },
     });
     await injecter(page, f);
@@ -674,43 +1231,97 @@ test.describe('Le carnet', () => {
   });
 });
 
-test.describe('Séance « enfant » de J2', () => {
-  test('appuis très rapides sur Bébés, Passer et le nid : un seul nid, aucune erreur', async ({
+test.describe('Séance « enfant » du nid', () => {
+  test('appuis très rapides sur le nid, « Préparer le nid » et Passer : un seul nid, aucune erreur', async ({
     page,
   }) => {
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await ouvrir(page);
-    await choisir(page, 'Popcorn');
-    // Deux appuis de suite, dans le même instant : un seul mini-défi.
-    await bouton(page, 'Bébés').evaluate((el: HTMLElement) => {
+    // Trois appuis de suite sur le nid, dans le même instant : le menu est ouvert ou fermé, jamais cassé.
+    await nidClavier(page).evaluate((el: HTMLElement) => {
+      el.click();
       el.click();
       el.click();
     });
+    await expect(menuNid(page)).toHaveCount(1);
+    // Deux appuis de suite sur « Préparer le nid » : un seul mini-défi.
+    await menuNid(page)
+      .getByRole('button', { name: 'Préparer le nid' })
+      .evaluate((el: HTMLElement) => {
+        el.click();
+        el.click();
+      });
     await expect(defi(page)).toHaveCount(1);
-    // Deux appuis de suite sur Passer : une seule naissance lancée.
+    // Deux appuis de suite sur Passer : un seul nid préparé.
     await bouton(page, 'Passer').evaluate((el: HTMLElement) => {
       el.click();
       el.click();
     });
     await expect(defi(page)).toHaveCount(0);
+    await passerLeTemps(page, 0.2);
     const nid = (await lireSauvegarde(page)).nid;
-    expect(nid).not.toBeNull();
-    // On retape le nid et Bébés dans le désordre.
-    await bouton(page, 'Le nid douillet').dispatchEvent('click');
+    expect(['prepare', 'occupe']).toContain(nid.etat);
+    // On retape le nid et un cochon dans le désordre : rien ne se défait, rien ne se double.
+    await nidClavier(page).dispatchEvent('click');
     await choisir(page, 'Chocolat');
-    await bouton(page, 'Bébés').dispatchEvent('click');
-    await expect(defi(page)).toHaveCount(0);
+    await nidClavier(page).dispatchEvent('click');
     expect((await lireSauvegarde(page)).nid.debut).toBe(nid.debut);
+    expect(await nomsDesCochons(page)).toHaveLength(2);
     expect(erreurs).toEqual([]);
+  });
+
+  test('« Défaire le nid » et « Préparer le nid » enchaînés très vite : toujours un nid cohérent', async ({
+    page,
+  }) => {
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await injecter(
+      page,
+      fermeV3([{ ...POPCORN, satiete: 30, hydratation: 30, bonheur: 30 }, CHOCOLAT], {
+        nid: NID_PRET,
+      }),
+    );
+    await ouvrir(page);
+    for (let i = 0; i < 3; i++) {
+      await appuyer(nidClavier(page));
+      await menuNid(page, 'Nid douillet préparé')
+        .getByRole('button', { name: 'Défaire le nid' })
+        .click();
+      await expect(reaction(page)).toContainText('Nid défait');
+      await appuyer(nidClavier(page));
+      await menuNid(page, 'Nid douillet tout plat')
+        .getByRole('button', { name: 'Préparer le nid' })
+        .click();
+      await bouton(page, 'Passer').click();
+      await expect(defi(page)).toHaveCount(0);
+    }
+    expect((await lireSauvegarde(page)).nid.etat).toBe('prepare');
+    expect(erreurs).toEqual([]);
+  });
+
+  test('quitter en plein mini-défi : le nid reste plat, rien n’est perdu', async ({ page }) => {
+    await ouvrir(page);
+    await appuyer(nidClavier(page));
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
+    await expect(defi(page)).toBeVisible();
+    await page.reload();
+    await expect(bouton(page, 'Popcorn')).toBeAttached();
+    await expect(defi(page)).toHaveCount(0);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+    expect(await nomsDesCochons(page)).toEqual(['Popcorn', 'Chocolat']);
   });
 
   test('pendant un mini-défi : Échap et appuis à côté ne sortent pas, le carnet est inatteignable', async ({
     page,
   }) => {
     await ouvrir(page);
-    await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
+    await appuyer(nidClavier(page));
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
     await expect(defi(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(defi(page)).toBeVisible();
@@ -728,8 +1339,10 @@ test.describe('Séance « enfant » de J2', () => {
   }) => {
     test.slow();
     await ouvrir(page);
-    await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
+    await appuyer(nidClavier(page));
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
     await expect(defi(page)).toBeVisible();
     const vue = page.viewportSize()!;
     await page.setViewportSize({ width: vue.height, height: vue.width });
@@ -739,7 +1352,7 @@ test.describe('Séance « enfant » de J2', () => {
     expect((passer?.x ?? -1) + (passer?.width ?? 0)).toBeLessThanOrEqual(vue.height);
     expect((passer?.y ?? -1) + (passer?.height ?? 0)).toBeLessThanOrEqual(vue.width);
     await bouton(page, 'Passer').click();
-    // Menu et carnet après la rotation.
+    // Menu du cochon après la rotation.
     await page.setViewportSize(vue);
     await page.clock.runFor(500);
     await choisir(page, 'Chocolat');
@@ -748,6 +1361,23 @@ test.describe('Séance « enfant » de J2', () => {
       expect(r?.x ?? -1).toBeGreaterThanOrEqual(0);
       expect((r?.x ?? 0) + (r?.width ?? 0)).toBeLessThanOrEqual(vue.width);
     }
+  });
+
+  test('le menu du nid reste dans l’écran, même touché au bord (vrai toucher)', async ({
+    page,
+  }) => {
+    test.slow();
+    await ouvrir(page);
+    await toucherNid3D(page);
+    const b = await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .boundingBox();
+    const vue = page.viewportSize()!;
+    expect(b).not.toBeNull();
+    expect(b!.x).toBeGreaterThanOrEqual(0);
+    expect(b!.y).toBeGreaterThanOrEqual(0);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(vue.width);
+    expect(b!.y + b!.height).toBeLessThanOrEqual(vue.height);
   });
 
   test('le carnet reste lisible dans l’écran, sur toute la largeur de l’appareil', async ({
@@ -770,32 +1400,40 @@ test.describe('Séance « enfant » de J2', () => {
     }
   });
 
-  test('deux jeux ouverts : une naissance dans un onglet, l’autre la voit', async ({
+  test('deux jeux ouverts : un nid préparé dans un onglet, l’autre le voit', async ({
     page,
     context,
   }) => {
     await ouvrir(page);
-    await choisir(page, 'Popcorn');
-    await bouton(page, 'Bébés').click();
-    await bouton(page, 'Passer').click();
-    await expect(defi(page)).toHaveCount(0);
+    await preparerLeNid(page);
+    await passerLeTemps(page, 0.2);
     const autre = await context.newPage();
     await autre.clock.install({ time: DEPART });
     await autre.goto('/');
     await expect(autre.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
     await appuyer(autre.getByRole('button', { name: 'Le nid douillet', exact: true }));
     await expect(autre.getByRole('status', { name: 'Le cactus' })).toContainText(
-      /Naissance dans|moins d’une minute/,
+      /Chut, sieste au nid|Nid préparé|prêt/,
     );
     await autre.close();
   });
 
-  test('la sauvegarde v2 cassée ou sans le duo ne plante pas : ferme neuve et copie de secours', async ({
+  test('la sauvegarde cassée ou sans le duo ne plante pas : ferme neuve et copie de secours', async ({
     page,
   }) => {
-    await injecter(page, { ...fermeV2([POPCORN, CHOCOLAT]), cochons: 'cassé' });
+    await injecter(page, { ...fermeV3([POPCORN, CHOCOLAT]), cochons: 'cassé' });
     await ouvrir(page);
     expect(await nomsDesCochons(page)).toEqual(['Popcorn', 'Chocolat']);
     await expect(cactus(page)).toContainText(/Bonjour/);
+  });
+
+  test('un nid d’une sauvegarde abîmée (état inconnu) ne plante pas le jeu', async ({ page }) => {
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await injecter(page, fermeV3([POPCORN, CHOCOLAT], { nid: { etat: 'inconnu' } as never }));
+    await ouvrir(page);
+    expect(await nomsDesCochons(page)).toEqual(['Popcorn', 'Chocolat']);
+    await appuyer(nidClavier(page));
+    expect(erreurs).toEqual([]);
   });
 });

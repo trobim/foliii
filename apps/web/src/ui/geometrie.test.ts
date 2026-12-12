@@ -19,8 +19,7 @@ import {
 } from './geometrie';
 import { NOURRITURES } from '@foliii/content';
 import {
-  ANGLES_ADULTE,
-  ANGLES_BEBE,
+  ANGLES_MENU as ANGLES_SOINS,
   dispositionMenu,
   HAUT_RESERVE,
   MESURES_MENU,
@@ -106,20 +105,16 @@ const texteBouton: Record<BoutonMenu, string> = {
   'champignons-exotiques': TI.champis,
   eau: TI.eau,
   calin: TI.calin,
-  bebes: TI.bebes,
 };
 
-describe.each([
-  { cas: 'adulte (sept boutons, avec Bébés)', avecBebes: true, angles: ANGLES_ADULTE },
-  { cas: 'bébé (six boutons de soin)', avecBebes: false, angles: ANGLES_BEBE },
-])('menu en cercle : $cas', ({ avecBebes, angles }) => {
-  const disposition = dispositionMenu(avecBebes);
+describe('menu en cercle du cochon d’Inde (six soins, bébé ou adulte)', () => {
+  const disposition = dispositionMenu();
   const ANGLES_MENU = disposition.map((d) => d.angle);
   const largeurs = disposition.map((d) => largeur(texteBouton[d.bouton]));
 
   it('ouverture en haut pour la fiche, symétrique', () => {
-    expect(ANGLES_MENU).toEqual(angles);
-    expect(ANGLES_MENU).toHaveLength(avecBebes ? 7 : 6);
+    expect(ANGLES_MENU).toEqual(ANGLES_SOINS);
+    expect(ANGLES_MENU).toHaveLength(6);
     const n = ANGLES_MENU.length;
     const points = ANGLES_MENU.map((a) => pointSurCercle(a, MESURES_MENU.rayon));
     for (let i = 0; i < n; i++) {
@@ -128,12 +123,13 @@ describe.each([
     }
   });
 
-  it('tous les soins sont là, et « Bébés » seulement pour un adulte', () => {
+  it('tous les soins sont là, et plus de bouton « Bébés » (les bébés se font au nid)', () => {
     const boutons = disposition.map((d) => d.bouton);
     expect(NOURRITURES.every((x) => boutons.includes(x.id))).toBe(true);
     expect(boutons.includes('eau') && boutons.includes('calin')).toBe(true);
-    expect(boutons.includes('bebes')).toBe(avecBebes);
-    expect(boutons).toEqual(ORDRE_MENU.filter((b) => avecBebes || b !== 'bebes'));
+    expect(boutons).toHaveLength(6);
+    expect(boutons as string[]).not.toContain('bebes');
+    expect(boutons).toEqual(ORDRE_MENU);
   });
 
   it('les boutons voisins ne se touchent pas (cibles de 64 px espacées de 8 px)', () => {
@@ -295,7 +291,7 @@ describe('éventail du « + »', () => {
 });
 
 describe('placerEnEvitant (le menu ne couvre aucun contrôle fixe)', () => {
-  const disposition = dispositionMenu(true);
+  const disposition = dispositionMenu();
   const angles = disposition.map((d) => d.angle);
   const largeurs = disposition.map((d) => largeur(texteBouton[d.bouton]));
   const boite = boiteMenu(angles, MESURES_MENU, largeurs);

@@ -1,25 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { REPRODUCTION, SOINS, TEXTES, type Nourriture, type TypeId } from '@foliii/content';
 import {
+  actionsNid,
+  apparenceNid,
   conseilDuCactus,
   type ConseilCactus,
   estAdulte,
   humeur,
   messageNid,
-  peutReproduire,
-  progressionNid,
   remplirTexte,
   salutation,
   satisfaction,
   tailleCochon,
   texteDe,
   type Action,
+  type ActionNid,
   type Evenement,
   type Ferme,
 } from '@foliii/game-core';
 import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
+import { nidEnScene } from '../scene/nidScene';
 import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
 import { Carnet } from './Carnet';
@@ -27,7 +29,8 @@ import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
 import { DialogueNom, DialoguePerou } from './Dialogues';
 import { IconeRecentrer } from './Icones';
 import { CabaneClavier, ChoixCochons, NidClavier } from './Jetons';
-import { MenuCochon, placerMenu, type BoutonMenu, type EtatBebes } from './MenuCochon';
+import { MenuCochon, placerMenu, type BoutonMenu } from './MenuCochon';
+import { MenuNid, placerMenuNid } from './MenuNid';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
 import { BullePiquou, Piquou } from './Piquou';
@@ -46,7 +49,7 @@ const DUREE_BULLE_MS = 5000;
 /** Chaque annonce de Piquou (naissance, page du carnet…) reste ce temps, puis laisse la suivante. */
 const DUREE_ANNONCE_MS = 4500;
 
-/** Graine de hasard d'une naissance (l'interface la tire, game-core s'en sert). */
+/** Graine de hasard du nid préparé (l'interface la tire, game-core s'en sert). */
 const graineAuHasard = () => Math.floor(Math.random() * 2 ** 31);
 /** L'heure exacte d'un appui (les gestionnaires d'appui seulement, jamais pendant le rendu). */
 const heureDeLAppui = () => Date.now();
@@ -93,10 +96,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [annonces, setAnnonces] = useState<{ texte: string; id: number }[]>([]);
   const numeroAnnonce = useRef(0);
   const dire = useCallback((...textes: string[]) => {
-    setAnnonces((file) => [
-      ...file,
-      ...textes.map((texte) => ({ texte, id: ++numeroAnnonce.current })),
-    ]);
+    setAnnonces((file) => {
+      const suite = [...file];
+      for (const texte of textes) {
+        // Toucher deux fois le nid ne fait pas répéter Piquou : la même phrase n'attend qu'une fois.
+        if (suite.at(-1)?.texte === texte) continue;
+        suite.push({ texte, id: ++numeroAnnonce.current });
+      }
+      return suite;
+    });
   }, []);
   const annoncer = useCallback(
     (evenements: Evenement[]) => dire(...evenements.map((e) => texteDe(e.message))),
@@ -112,12 +120,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [plusOuvert, setPlusOuvert] = useState(false);
   const [reglagesOuverts, setReglagesOuverts] = useState(false);
   const [aideOuverte, setAideOuverte] = useState(false);
-  const [defi, setDefi] = useState<{
-    id: MiniDefiId;
-    graine: number;
-    cochonId: string;
-    partenaireId: string;
-  } | null>(null);
+  /**
+   * Menu en cercle du nid douillet, ouvert autour de l'endroit touché (`point` nul : ouvert au
+   * clavier, au milieu de l'écran). Un toucher sur le nid l'ouvre, un autre le ferme.
+   */
+  const [menuNid, setMenuNid] = useState<{ point: { x: number; y: number } | null } | null>(null);
+  const nidOuvert = menuNid !== null;
+  /** Mini-défi lancé par « Préparer le nid ». */
+  const [defi, setDefi] = useState<{ id: MiniDefiId; graine: number } | null>(null);
   const [dialogue, setDialogue] = useState<{ type: 'nom' | 'perou'; cochonId: string } | null>(
     null,
   );
@@ -187,9 +197,26 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     [],
   );
 
-  /** Appui sur le sol ou hors de tout : ferme le menu du cochon, le « + », les réglages et l'aide. */
+  // Menu du nid : posé autour de l'endroit touché (au milieu de l'écran s'il est ouvert au clavier).
+  const dernierAppui = useRef<{ x: number; y: number } | null>(null);
+  const pointNid = menuNid?.point ?? null;
+  const poserMenuNid = useMemo(
+    () =>
+      refAvecSortie((el) => {
+        placerMenuNid(el, pointNid);
+      }),
+    [pointNid],
+  );
+  /** Retient où le doigt s'est posé (pour ouvrir le menu du nid à cet endroit). */
+  const retenirAppui = (e: PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    dernierAppui.current = { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  /** Appui sur le sol ou hors de tout : ferme les menus (cochon, nid, « + »), les réglages et l'aide. */
   const fermerMenu = useCallback(() => {
     setSelectionId(null);
+    setMenuNid(null);
     setPlusOuvert(false);
     setReglagesOuverts(false);
     setAideOuverte(false);
@@ -220,6 +247,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       }
       if (cochons.some((c) => c.id === id)) {
         setSelectionId(id);
+        setMenuNid(null);
         setPlusOuvert(false);
         setReglagesOuverts(false);
         setAideOuverte(false);
@@ -246,6 +274,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         return;
       }
       setSelectionId(null);
+      setMenuNid(null);
       setPlusOuvert(false);
       setReglagesOuverts(false);
       setAideOuverte(false);
@@ -256,14 +285,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   const cochon = cochons.find((c) => c.id === selectionId) ?? null;
 
-  function lancer(action: Action, emoji: string, autres: readonly string[] = []) {
+  function lancer(action: Action, emoji: string) {
     const r = faire(action);
     setSalue(false);
     setReaction((avant) => ({ texte: texteDe(r.message), n: (avant?.n ?? 0) + 1 }));
     if (!r.ok) return;
-    const cibles = r.cochonId
-      ? [r.cochonId, ...autres].filter((id) => r.ferme.cochons.some((c) => c.id === id))
-      : cochons.map((c) => c.id);
+    // Le duo qui fait la sieste au nid garde sa seule animation (💤) : pas d'émoji par-dessus.
+    const auLit: readonly string[] = r.ferme.nid.etat === 'occupe' ? r.ferme.nid.parents : [];
+    const cibles = (r.cochonId ? [r.cochonId] : cochons.map((c) => c.id)).filter(
+      (id) => r.ferme.cochons.some((c) => c.id === id) && !auLit.includes(id),
+    );
     setAnimations((a) => {
       const suite = { ...a };
       for (const id of cibles) suite[id] = { emoji, n: (a[id]?.n ?? 0) + 1 };
@@ -303,70 +334,59 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     animation: animations[c.id],
     sante: satisfaction(c, ferme),
   }));
-  const avancement = progressionNid(ferme, maintenant);
-  const nid =
-    ferme.nid && avancement
-      ? { parents: ferme.nid.parents, progression: avancement.progression }
-      : null;
+  const nid = nidEnScene(ferme, maintenant);
+  const actionsDuNid = actionsNid(ferme);
+  // Le duo s'est installé pendant que le menu était ouvert : plus rien à faire, il se ferme.
+  if (nidOuvert && actionsDuNid.length === 0) setMenuNid(null);
 
-  /** Toucher le nid : Piquou dit où en est la naissance. */
-  const toucherNid = () => {
+  /**
+   * Toucher le nid (scène : à l'endroit touché ; clavier : `point` nul). Menu ouvert : il se ferme.
+   * Sinon Piquou dit où en est le nid (plat, prêt et pourquoi personne ne vient, sieste et temps
+   * restant), et le menu en cercle s'ouvre s'il y a quelque chose à faire (préparer, défaire).
+   */
+  const ouvrirNid = (point: { x: number; y: number } | null) => {
+    if (nidOuvert) {
+      setMenuNid(null);
+      return;
+    }
     fermerMenu();
     setSalue(false);
     dire(texteDe(messageNid(ferme, heureDeLAppui())));
+    if (actionsNid(ferme).length === 0) return;
+    setMenuNid({ point });
+  };
+  const toucherNid = () => ouvrirNid(dernierAppui.current);
+
+  /** Une action du nid, sans émoji au-dessus des cochons : le nid change d'apparence lui-même. */
+  const agirSurNid = (action: Action) => {
+    const r = faire(action);
+    setSalue(false);
+    setReaction((avant) => ({ texte: texteDe(r.message), n: (avant?.n ?? 0) + 1 }));
   };
 
-  // Fiche du cochon d'Inde choisi : action « Bébés », crayon du nom, avion du Pérou.
-  const auNid = cochon !== null && (ferme.nid?.parents.includes(cochon.id) ?? false);
-  const etatBebes: EtatBebes =
-    !cochon || !estAdulte(cochon, maintenant)
-      ? 'absent'
-      : peutReproduire(ferme, cochon.id, maintenant).ok
-        ? 'possible'
-        : 'attente';
-  const neALaFerme = cochon?.parents !== undefined;
-  const cabanePleine = cochons.length >= REPRODUCTION.capaciteCabane;
-
-  /** « Bébés » : le mini-défi si c'est possible, sinon Piquou explique pourquoi. */
-  const bebes = () => {
-    if (!cochon) return;
-    const verdict = peutReproduire(ferme, cochon.id, heureDeLAppui());
-    if (!verdict.ok || verdict.partenaireId === undefined) {
-      setSalue(false);
-      dire(
-        texteDe({
-          groupe: 'reproduction',
-          cle: verdict.raison ?? 'refusPasPartenaire',
-          valeurs: { nom: cochon.nom },
-        }),
-      );
+  /** « Préparer le nid » lance un mini-défi ; « Défaire le nid » le remet à plat (gratuit). */
+  const actionNid = (action: ActionNid) => {
+    setMenuNid(null);
+    if (action === 'defaireNid') {
+      agirSurNid({ type: 'defaireNid' });
       return;
     }
     const graine = graineAuHasard();
-    setSelectionId(null);
-    setDefi({
-      id: choisirMiniDefi(graine),
-      graine,
-      cochonId: cochon.id,
-      partenaireId: verdict.partenaireId,
-    });
+    setDefi({ id: choisirMiniDefi(graine), graine });
   };
 
+  /** Mini-défi fini (réussi : nid doré ; raté ou passé : nid préparé quand même). */
   const finDuDefi = (reussi: boolean) => {
     if (!defi) return;
     setDefi(null);
-    lancer(
-      {
-        type: 'reproduire',
-        cochonId: defi.cochonId,
-        partenaireId: defi.partenaireId,
-        miniDefiReussi: reussi,
-        graine: defi.graine,
-      },
-      TI.animations.bebes,
-      [defi.partenaireId],
-    );
+    agirSurNid({ type: 'preparerNid', miniDefiReussi: reussi, graine: defi.graine });
   };
+
+  // Fiche du cochon d'Inde choisi : crayon du nom, avion du Pérou.
+  const auNid =
+    cochon !== null && ferme.nid.etat === 'occupe' && ferme.nid.parents.includes(cochon.id);
+  const neALaFerme = cochon?.parents !== undefined;
+  const cabanePleine = cochons.length >= REPRODUCTION.capaciteCabane;
 
   const cochonDialogue = dialogue ? cochons.find((c) => c.id === dialogue.cochonId) : undefined;
 
@@ -390,6 +410,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       ]
         .filter(Boolean)
         .join(' ')}
+      onPointerDownCapture={retenirAppui}
     >
       <Canvas
         className="scene"
@@ -429,6 +450,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setPlusOuvert(false);
             setReglagesOuverts(false);
             setSelectionId(null);
+            setMenuNid(null);
           }}
           onFermerAide={() => setAideOuverte(false)}
         />
@@ -445,6 +467,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setReglagesOuverts((o) => !o);
             setPlusOuvert(false);
             setAideOuverte(false);
+            setMenuNid(null);
           }}
           onFermer={() => setReglagesOuverts(false)}
           mouvementReduit={mouvementReduit}
@@ -462,7 +485,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           nettoyerConseille={boutonDuConseil === 'nettoyer'}
           onNettoyer={nettoyer}
         />
-        <NidClavier onToucher={toucherNid} />
+        <NidClavier ouvert={nidOuvert} onToucher={() => ouvrirNid(null)} />
         <ChoixCochons
           ferme={ferme}
           selectionId={selectionId}
@@ -510,6 +533,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setPlusOuvert((o) => !o);
             setReglagesOuverts(false);
             setAideOuverte(false);
+            setMenuNid(null);
           }}
           onEntree={(entree) => {
             setPlusOuvert(false);
@@ -533,12 +557,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           ferme={ferme}
           bebe={!estAdulte(cochon, maintenant)}
           auNid={auNid}
-          bebes={etatBebes}
           conseille={boutonMenuConseille}
           onNourrir={nourrir}
           onEau={() => lancer({ type: 'eau', cochonId: cochon.id }, TI.animations.eau)}
           onCalin={() => lancer({ type: 'calin', cochonId: cochon.id }, TI.animations.calin)}
-          onBebes={bebes}
           onNommer={
             neALaFerme ? () => setDialogue({ type: 'nom', cochonId: cochon.id }) : undefined
           }
@@ -547,6 +569,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
               ? () => setDialogue({ type: 'perou', cochonId: cochon.id })
               : undefined
           }
+        />
+      )}
+
+      {nidOuvert && actionsDuNid.length > 0 && !defi && (
+        <MenuNid
+          ref={poserMenuNid}
+          actions={actionsDuNid}
+          apparence={apparenceNid(ferme)}
+          onAction={actionNid}
         />
       )}
 

@@ -92,10 +92,15 @@ export function CabaneClavier({ proprete, nettoyerConseille, onNettoyer }: Caban
  * Le nid douillet pour le clavier et les lecteurs d'écran (à l'œil, on touche le nid dans la
  * scène) : caché, il n'apparaît qu'au focus, comme la cabane.
  */
-export function NidClavier({ onToucher }: { onToucher: () => void }) {
+export function NidClavier({ ouvert, onToucher }: { ouvert: boolean; onToucher: () => void }) {
   return (
     <div className="cache-focus jeton-nid" data-evite-menu="">
-      <button type="button" className="bouton bouton-nid" onClick={onToucher}>
+      <button
+        type="button"
+        className="bouton bouton-nid"
+        aria-expanded={ouvert}
+        onClick={onToucher}
+      >
         {TI.nid}
       </button>
     </div>

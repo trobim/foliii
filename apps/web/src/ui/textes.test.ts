@@ -18,7 +18,8 @@ describe('remplir', () => {
 
 describe('textes de l’interface J2', () => {
   it('viennent tous du contenu, et l’aide garde ses quatre gestes', () => {
-    expect(TI.bebes).toBe('Bébés');
+    expect(TI.preparerNid).toBe('Préparer le nid');
+    expect(TI.defaireNid).toBe('Défaire le nid');
     expect(TI.carnet).toBe('Carnet');
     expect(TI.donnerNom).toBe('Donner un nom');
     expect(TI.vacancesPerou).toBe('Vacances au Pérou');

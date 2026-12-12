@@ -1,16 +1,18 @@
 import { HEROS, REPRODUCTION, SOINS, TYPES, type SexeId, type TypeId } from '@foliii/content';
-import type { Carnet, Cochon, Ferme, Nid } from './types';
+import type { Carnet, Cochon, Ferme, Nid, NidOccupe } from './types';
 
 /**
- * Relit une sauvegarde de n'importe quelle version et rend une ferme v2, ou `null` si elle est
- * abîmée. v1 → v2 : Mimou devient Popcorn, Poupi devient Chocolat (besoins, propreté,
- * champignons et visites gardés), carnet de départ. Une v2 valide passe telle quelle.
- * Ne fait pas avancer le temps.
+ * Relit une sauvegarde de n'importe quelle version et rend une ferme v3, ou `null` si elle est
+ * abîmée. v1 → v3 : Mimou devient Popcorn, Poupi devient Chocolat (besoins, propreté,
+ * champignons et visites gardés), carnet de départ, nid plat. v2 → v3 : nid `null` → nid plat
+ * (`vide`), naissance en cours → nid `occupe` (gardée telle quelle). Une v3 valide passe telle
+ * quelle. Ne fait pas avancer le temps.
  */
 export function migrerFerme(ancienne: unknown): Ferme | null {
   if (!estObjet(ancienne)) return null;
   if (ancienne.version === 1) return depuisV1(ancienne);
-  if (ancienne.version === 2) return verifierV2(ancienne);
+  if (ancienne.version === 2) return verifier(ancienne, nidV2);
+  if (ancienne.version === 3) return verifier(ancienne, nidV3);
   return null;
 }
 
@@ -102,7 +104,7 @@ function depuisV1(f: Objet): Ferme | null {
     return { ...base, satiete, hydratation, bonheur, dernierCalinLe };
   });
   return {
-    version: 2,
+    version: 3,
     creeLe: s.creeLe,
     majLe: s.majLe,
     proprete: s.proprete,
@@ -111,7 +113,7 @@ function depuisV1(f: Objet): Ferme | null {
     visites: s.visites,
     cochons,
     carnet: { types: { popcorn: 1, chocolat: 1 }, recettes: [] },
-    nid: null,
+    nid: { etat: 'vide' },
     prochainId: 1,
   };
 }
@@ -151,12 +153,16 @@ function carnetV2(x: unknown): Carnet | null {
   return { types, recettes: [...x.recettes] };
 }
 
-function nidV2(x: unknown): Nid | null {
-  if (!estObjet(x) || !estPaire(x.parents)) return null;
+const estGraine = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x);
+
+/** Nid occupé (la « naissance en cours » de la v2, avec ou sans `etat`). */
+function nidOccupe(x: Objet): NidOccupe | null {
+  if (!estPaire(x.parents)) return null;
   if (!estInstant(x.debut) || !estInstant(x.finPrevue)) return null;
   if (typeof x.bonusMiniDefi !== 'boolean' || typeof x.tresContents !== 'boolean') return null;
-  if (typeof x.graine !== 'number' || !Number.isInteger(x.graine)) return null;
+  if (!estGraine(x.graine)) return null;
   return {
+    etat: 'occupe',
     parents: [x.parents[0], x.parents[1]],
     debut: x.debut,
     finPrevue: x.finPrevue,
@@ -166,7 +172,26 @@ function nidV2(x: unknown): Nid | null {
   };
 }
 
-function verifierV2(f: Objet): Ferme | null {
+/** Nid v2 : `null` = nid plat ; sinon la naissance en cours, gardée. `undefined` = abîmé. */
+function nidV2(x: unknown): Nid | undefined {
+  if (x === null) return { etat: 'vide' };
+  if (!estObjet(x)) return undefined;
+  return nidOccupe(x) ?? undefined;
+}
+
+/** Nid v3, en 3 états. `undefined` = abîmé. */
+function nidV3(x: unknown): Nid | undefined {
+  if (!estObjet(x)) return undefined;
+  if (x.etat === 'vide') return { etat: 'vide' };
+  if (x.etat === 'prepare') {
+    if (typeof x.bonusMiniDefi !== 'boolean' || !estGraine(x.graine)) return undefined;
+    return { etat: 'prepare', bonusMiniDefi: x.bonusMiniDefi, graine: x.graine };
+  }
+  if (x.etat === 'occupe') return nidOccupe(x) ?? undefined;
+  return undefined;
+}
+
+function verifier(f: Objet, lireNid: (x: unknown) => Nid | undefined): Ferme | null {
   const s = socle(f);
   if (!s) return null;
   const lus = s.cochons.map(cochonV2);
@@ -177,13 +202,13 @@ function verifierV2(f: Objet): Ferme | null {
   if (!['popcorn', 'chocolat'].every((id) => cochons.some((c) => c.id === id))) return null;
   const carnet = carnetV2(f.carnet);
   if (!carnet || !estEntier(f.prochainId, 1)) return null;
-  let nid: Nid | null = null;
-  if (f.nid !== null) {
-    nid = nidV2(f.nid);
-    if (!nid || !nid.parents.every((id) => cochons.some((c) => c.id === id))) return null;
+  const nid = lireNid(f.nid);
+  if (!nid) return null;
+  if (nid.etat === 'occupe' && !nid.parents.every((id) => cochons.some((c) => c.id === id))) {
+    return null;
   }
   return {
-    version: 2,
+    version: 3,
     creeLe: s.creeLe,
     majLe: s.majLe,
     proprete: s.proprete,

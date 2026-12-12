@@ -16,10 +16,10 @@ import {
   agir,
   completionCarnet,
   creerFerme,
+  coupleDuNid,
   migrerFerme,
   nomAuHasard,
   pagesCarnet,
-  peutReproduire,
   recettesCarnet,
   texteDe,
   validerNom,
@@ -160,9 +160,9 @@ describe('agir : perou', () => {
       bebe({ id: `b${i}` }),
     );
     const plein = avec(heureux, ...autres);
-    expect(peutReproduire(plein, 'popcorn', T0).raison).toBe('refusCabanePleine');
+    expect(coupleDuNid(plein, T0)).toEqual({ ok: false, raison: 'attenteCabanePleine' });
     const r = agir(plein, { type: 'perou', cochonId: 'b0' }, T0);
-    expect(peutReproduire(r.ferme, 'popcorn', T0).ok).toBe(true);
+    expect(coupleDuNid(r.ferme, T0).ok).toBe(true);
   });
 
   it('jamais pour Popcorn ni Chocolat, ni pour un parent au nid', () => {
@@ -172,15 +172,16 @@ describe('agir : perou', () => {
       expect(r.ok).toBe(false);
       expect(r.ferme.cochons).toHaveLength(2);
     }
-    const m = bebe({ id: 'm', sexe: 'male', neLe: T0 - 100 * MIN });
+    const m = bebe({ id: 'm', sexe: 'male', neLe: T0 - 100 * MIN, parents: ['p1', 'p2'] });
     const fe = bebe({ id: 'fe', sexe: 'femelle', neLe: T0 - 100 * MIN });
-    const g = avec(f, m, fe);
-    const auNid = agir(
-      g,
-      { type: 'reproduire', cochonId: 'm', partenaireId: 'fe', miniDefiReussi: false, graine: 1 },
-      T0,
+    // Popcorn et Chocolat se reposent : le duo du nid sera m et fe (sans lien de famille).
+    const g = avec(
+      { ...f, cochons: f.cochons.map((c) => ({ ...c, pauseJusquA: T0 + MIN })) },
+      m,
+      fe,
     );
-    expect(auNid.ok).toBe(true);
+    const auNid = agir(g, { type: 'preparerNid', miniDefiReussi: false, graine: 1 }, T0);
+    expect(auNid.ferme.nid).toMatchObject({ etat: 'occupe', parents: ['m', 'fe'] });
     const r = agir(auNid.ferme, { type: 'perou', cochonId: 'fe' }, T0);
     expect(r.ok).toBe(false);
     expect(r.ferme.cochons.map((c) => c.id)).toContain('fe');
@@ -202,10 +203,10 @@ describe('migrerFerme', () => {
     ],
   };
 
-  it('v1 → v2 : Mimou devient Popcorn, Poupi devient Chocolat, besoins gardés', () => {
+  it('v1 → v3 : Mimou devient Popcorn, Poupi devient Chocolat, besoins gardés', () => {
     const f = migrerFerme(v1)!;
     expect(f).not.toBeNull();
-    expect(f.version).toBe(2);
+    expect(f.version).toBe(3);
     expect([f.creeLe, f.majLe, f.proprete, f.champignons, f.champignonsMajLe, f.visites]).toEqual([
       T0,
       T0 + 5 * MIN,
@@ -239,7 +240,7 @@ describe('migrerFerme', () => {
       },
     ]);
     expect(f.carnet).toEqual({ types: { popcorn: 1, chocolat: 1 }, recettes: [] });
-    expect(f.nid).toBeNull();
+    expect(f.nid).toEqual({ etat: 'vide' });
     expect(f.prochainId).toBe(1);
     expect(FermeSchema.parse(f)).toEqual(f);
   });
@@ -250,7 +251,7 @@ describe('migrerFerme', () => {
     expect(f.cochons[1]!.satiete).toBe(SOINS.depart);
   });
 
-  it('v2 passe telle quelle', () => {
+  it('v3 passe telle quelle', () => {
     const f = creerFerme(T0);
     expect(migrerFerme(f)).toEqual(f);
     const g = agir(
@@ -258,7 +259,7 @@ describe('migrerFerme', () => {
         ...f,
         cochons: f.cochons.map((c) => ({ ...c, satiete: 100, hydratation: 100, bonheur: 100 })),
       },
-      { type: 'reproduire', cochonId: 'popcorn', miniDefiReussi: true, graine: 4 },
+      { type: 'preparerNid', miniDefiReussi: true, graine: 4 },
       T0,
     ).ferme;
     const relue = migrerFerme(JSON.parse(JSON.stringify(g)));
@@ -293,7 +294,7 @@ describe('migrerFerme', () => {
       'ferme',
       42,
       {},
-      { ...v1, version: 3 },
+      { ...v1, version: 4 },
       { ...v1, proprete: 101 },
       { ...v1, majLe: Number.NaN },
       { ...v1, cochons: 'aucun' },
@@ -310,6 +311,7 @@ describe('migrerFerme', () => {
       {
         ...f,
         nid: {
+          etat: 'occupe',
           parents: ['popcorn', 'fantome'],
           debut: 0,
           finPrevue: 1,
@@ -321,6 +323,7 @@ describe('migrerFerme', () => {
       {
         ...f,
         nid: {
+          etat: 'occupe',
           parents: ['popcorn'],
           debut: 0,
           finPrevue: 1,
@@ -333,7 +336,7 @@ describe('migrerFerme', () => {
     for (const a of abimees) expect(migrerFerme(a)).toBeNull();
   });
 
-  it('toute v1 valide devient une v2 acceptée par FermeSchema', () => {
+  it('toute v1 valide devient une v3 acceptée par FermeSchema', () => {
     const valeur = fc.double({ min: 0, max: 100, noNaN: true });
     const instant = fc.integer({ min: 0, max: 1e13 });
     const cochon = (id: string, nom: string) =>

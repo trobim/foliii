@@ -131,7 +131,7 @@ Les types **communs et peu communs** sont basés sur des **races réelles**, ave
 | **Coronet**                | Longs poils + couronne                        | Peu commun      |
 | **Skinny**                 | Presque sans poils                            | Rare            |
 
-En J2, 7 de ces races sont dans le jeu (section 6.5) ; Texel et Coronet viendront avec de nouvelles recettes.
+En J2, 7 de ces races sont dans le jeu (section 6.5) ; Texel et Coronet viendront avec de nouveaux secrets du carnet.
 
 Les **couleurs** peuvent aussi suivre la réalité (agouti, crème, roux, noir, bicolore, tricolore, himalayen…), ce qui multiplie les variantes à collectionner.
 
@@ -188,15 +188,19 @@ Les chiffres exacts vivent dans `packages/content` (`SOINS`, `NOURRITURES`, `CHA
 
 ## 6. La reproduction et les croisements
 
-### 6.1 Principe
+### 6.1 Principe (J2+ : le nid à préparer, décision de Fabio du 12 décembre 2026)
 
-- On place un mâle et une femelle adultes dans un **enclos de reproduction**.
-- Après un temps d'attente, un ou plusieurs bébés naissent.
-- La **satisfaction** et les **améliorations** réduisent le temps et augmentent le nombre de bébés.
+**La règle pour un enfant :** « Prépare le nid douillet : les deux cochons d'Inde que tu as câlinés en dernier viendront y faire la sieste, et des bébés arriveront. Pas de nid préparé, pas de bébés. »
+
+- Plus de bouton « Bébés » : on **touche le nid** (à côté de la cabane) et on choisit « Préparer le nid ».
+- Un duo (un mâle et une femelle adultes, contents, reposés) vient seul au nid et fait la sieste 💤 ; 3 minutes plus tard, surprise : des bébés.
+- **Jamais en famille** : un parent ne va pas au nid avec son enfant, ni deux cochons d'Inde qui ont un parent en commun (frères, sœurs, demi-frères, demi-sœurs). À l'écran, Piquou dit seulement « pas de copains possibles ».
+- Plus tard (J6), un nid par enclos : on choisit les colocataires pour viser un secret du carnet. La **satisfaction** et les **améliorations** pourront réduire le temps et augmenter le nombre de bébés.
+- À l'écran, on dit « duo » ou « copains », jamais « couple », « sexe » ni « partenaire ».
 
 ### 6.2 Les combos de croisement (idée clé de Fabio)
 
-Croiser certains types précis donne des types rares précis. C'est une **recette à découvrir**.
+Croiser certains types précis donne des types rares précis. C'est un **secret à découvrir** (dans le code : `RECETTES` ; à l'écran : « Secrets du carnet », jamais « recette »).
 
 Exemples (à inventer ensemble) :
 
@@ -219,12 +223,12 @@ Certains croisements donnent un **bébé magique** avec un **pouvoir** :
 - ❄️ **Glace**, 🔥 **Feu**, 🌿 **Nature** : les pouvoirs des héros des mondes
   Les pouvoirs servent dans les mini-jeux, les expéditions (ouvrir un chemin, faire fondre la glace…) et rendent le bébé très recherché sur la marketplace.
 
-- Les recettes découvertes s'inscrivent dans le **carnet**.
+- Les secrets découverts s'inscrivent dans le **carnet** (« Secrets du carnet »).
 - Des indices peuvent être donnés par les villageois ou gagnés dans les quêtes (« On dit que le froid et le feu donnent quelque chose d'étonnant… »).
 
 ### 6.3 Le mini-défi de reproduction
 
-Pour lancer une reproduction (ou d'autres actions), le joueur fait un **petit défi rapide** de quelques secondes, façon « tâche » :
+Pour préparer le nid (ou d'autres actions), le joueur fait un **petit défi rapide** de quelques secondes, façon « tâche » :
 
 - Remplir le biberon d'eau jusqu'au trait
 - Trier les légumes (carottes à gauche, salades à droite)
@@ -232,13 +236,13 @@ Pour lancer une reproduction (ou d'autres actions), le joueur fait un **petit d�
 - Brancher la lampe chauffante (relier les fils de même couleur)
 - Retrouver le cochon d'Inde caché sous les copeaux
 
-Bien réussir le défi = petit bonus (bébé en plus, chance de rareté un peu plus haute). Raté = on peut réessayer, jamais de punition dure (jeu pour enfant).
+Bien réussir le défi = nid **doré**, petit bonus (bébé en plus, chance de rareté un peu plus haute). Raté = nid préparé quand même, sans bonus : jamais de punition dure (jeu pour enfant).
 
 ---
 
-### 6.5 Réglages du jalon J2 : naissances et carnet
+### 6.5 Réglages du jalon J2+ : le nid, les naissances et le carnet
 
-**La règle pour un enfant :** « Un mâle et une femelle, adultes et contents, vont au nid douillet : 3 minutes plus tard, des bébés naissent. Parfois, c'est une race nouvelle, et ton carnet gagne une page. »
+**La règle pour un enfant :** « Prépare le nid : deux copains contents viennent y faire la sieste, 3 minutes plus tard des bébés naissent. Parfois, c'est une race nouvelle, et ton carnet gagne une page. »
 
 Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `TYPES`, `RECETTES`, `MINI_DEFIS`, `SEXES`, `NOMS_BEBES`, `REGLES_NOM`, `DUO_DEPART`, textes dans `TEXTES.reproduction`, `TEXTES.carnet`, `TEXTES.miniDefis` et `TEXTES.interface`.
 
@@ -251,19 +255,26 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | Pause des parents après | 12 min | Une naissance toutes les ~15 min : la cabane ne se remplit pas d'un coup |
 | Place dans la cabane    | 8      | J3 l'agrandira                                                           |
 | Nid                     | 1      | Une naissance à la fois                                                  |
+| Invitation au nid       | 10 min | Les cochons d'Inde câlinés depuis moins de 10 min passent en premier     |
 | Taille d'un nouveau-né  | 0,55   | Il grandit jusqu'à 1 en 20 min                                           |
 
-**Les conditions** pour l'action « Bébés » (sinon Piquou explique gentiment, `TEXTES.reproduction.refus…`) : les deux sont adultes, de sexes opposés, au moins « contents » (satisfaction ≥ 65, le seuil du visage 😊), aucun des deux en pause, le nid est libre et la cabane a au moins une place.
+**Le nid, en trois états** (textes dans `TEXTES.reproduction`, libellés dans `TEXTES.interface`) :
+
+1. **Plat** (au départ et après chaque naissance). Toucher le nid → menu en cercle « Préparer le nid » → un mini-défi au hasard (biberon ou tri). Réussi : nid **doré** (`nidDore`), avec le bonus. Raté : nid **préparé** (`nidPrepare`), sans bonus.
+2. **Préparé ou doré** : il attend sans limite et ne se gâte jamais. Dès qu'un duo est possible, il trottine au nid et s'installe (`installation` : « {a} et {b} font la sieste au nid 💤 »). Tant que personne ne peut venir, toucher le nid affiche `nidAttend` puis **une** raison, la première qui bloque : `attenteCabanePleine`, `attentePasAdultes`, `attentePasContents`, `attenteEnPause`, `attentePasDeCopains`. Le menu propose aussi « Défaire le nid » (gratuit, retour à plat, `nidDefait`).
+3. **Occupé** (sieste, 3 min) : barre de progression au-dessus du nid ; toucher → `nidSieste` (« Chut, sieste au nid 💤 Bébés dans {n} min ») ou `nidSiesteBientot`. Puis naissance (`naissanceUn` / `naissancePlusieurs` : « Surprise dans le nid ! … ») et le nid redevient **plat** (`nidApresNaissance`).
+
+**Qui vient au nid** : un mâle et une femelle **adultes**, au moins « contents » (satisfaction ≥ 65, le seuil du visage 😊), aucun des deux en pause, la cabane a au moins une place, et **pas de la même famille** (aucun n'est le parent de l'autre, ils n'ont aucun parent en commun). Parmi les duos possibles : d'abord ceux dont un cochon d'Inde a été câliné il y a moins de `invitationCalinMinutes` (10 min), le câlin le plus récent gagne (départage : satisfaction, puis le plus ancien) ; sinon le duo le plus content (somme des satisfactions), puis le plus ancien. Même ferme, même heure : même duo.
 
 **La portée** : 1 bébé (55 %), 2 (35 %), 3 (10 %). Mini-défi réussi : 50 % de chances d'un bébé de plus (3 au plus). La portée est coupée pour ne jamais dépasser la place de la cabane. Chaque bébé est mâle ou femelle à 50 %, sa robe (parmi celles de son type) vient de sa graine.
 
 **Le type de chaque bébé**, tiré dans cet ordre :
 
-1. **Surprise** : chances rare 5 %, épique 1,8 %, légendaire 0,2 %, multipliées par 1,25 si les deux parents sont « très contents » (≥ 85) et par 1,5 si le mini-défi est réussi (total plafonné à 25 %). La surprise donne un type obtenable de cette rareté (rare = Skinny, légendaire = Doré). Épique n'a aucun type obtenable en J2 : la surprise n'a pas lieu (`repliRarete: false`), on passe à l'étape 2.
-2. **Recette** : si le couple a une recette (dans un sens ou dans l'autre), le bébé est du type de la recette avec sa chance.
-3. **Héritage** : 15 % d'un autre type commun que ceux des parents, sinon la race d'un des deux parents (50/50). Popcorn compte comme Américain, Chocolat comme Abyssin : leurs bébés ne sont jamais des Popcorn ni des Chocolat.
+1. **Surprise** : chances rare 3 %, épique 1,8 %, légendaire 0,2 %, multipliées par 1,25 si les deux parents sont « très contents » (≥ 85) et par 1,5 si le mini-défi est réussi (total plafonné à 25 %). La surprise donne un type obtenable de cette rareté (rare = Skinny, légendaire = Doré). Épique n'a aucun type obtenable en J2 : la surprise n'a pas lieu (`repliRarete: false`), on passe à l'étape 2.
+2. **Secret du carnet** (`RECETTES`) : si le duo a un secret (dans un sens ou dans l'autre), le bébé est du type du secret avec sa chance.
+3. **Héritage** : 10 % d'un type **peu commun** au hasard (Rex, Péruvien ou Sheltie, `heritage.chancePeuCommun`), sinon 15 % d'un autre type commun que ceux des parents, sinon la race d'un des deux parents (50/50). Popcorn compte comme Américain, Chocolat comme Abyssin : leurs bébés ne sont jamais des Popcorn ni des Chocolat.
 
-**Hors-jeu** : la naissance en cours se termine et les bébés grandissent ; au plus une naissance par nid pendant l'absence, jamais plus que la place de la cabane. Les soins gardent leurs règles J1 (plafond 8 h, plancher 40).
+**Hors-jeu** : la naissance en cours se termine et les bébés grandissent. Un nid préparé accueille au plus **une** portée pendant l'absence : le duo est choisi au moment où il devient possible (au départ s'il l'était, sinon au retour), sans simulation minute par minute. Jamais plus que la place de la cabane. Les soins gardent leurs règles J1 (plafond 8 h, plancher 40).
 
 **Le nom** : 2 à 12 lettres (accents compris), sans chiffre, espace ni signe. Les noms des héros et de Piquou sont refusés gentiment. Le bouton dé tire dans `NOMS_BEBES` (42 noms originaux) ; un bébé reçoit un nom du dé à sa naissance.
 
@@ -273,11 +284,11 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | --------- | ---------- | ------- | ---------------------------------------- | --------------------- | ------------------------- |
 | Américain | Commun     | Prairie | Héritage (bébés de Popcorn)              | Foin                  | Court et lisse (0,2)      |
 | Abyssin   | Commun     | Prairie | Héritage (bébés de Chocolat)             | Légumes               | Rosettes rondes (0,4)     |
-| Couronné  | Commun     | Prairie | Recette Américain × Abyssin, ou héritage | Granulés              | Court + couronne (0,2)    |
+| Couronné  | Commun     | Prairie | Secret Américain × Abyssin, ou héritage  | Granulés              | Court + couronne (0,2)    |
 | Teddy     | Commun     | Prairie | « Autre type commun » (15 %)             | Foin                  | Court frisé (0,3)         |
-| Rex       | Peu commun | Prairie | Recette Teddy × Abyssin                  | Granulés              | Court très frisé (0,3)    |
-| Péruvien  | Peu commun | Prairie | Recette Couronné × Abyssin               | Légumes               | Très long, frange (1)     |
-| Sheltie   | Peu commun | Prairie | Recette Couronné × Américain             | Foin                  | Long vers l'arrière (0,8) |
+| Rex       | Peu commun | Prairie | Secret Teddy × Abyssin, héritage 10 %    | Granulés              | Court très frisé (0,3)    |
+| Péruvien  | Peu commun | Prairie | Secret Couronné × Abyssin, héritage 10 % | Légumes               | Très long, frange (1)     |
+| Sheltie   | Peu commun | Prairie | Secret Couronné × Américain, hérit. 10 % | Foin                  | Long vers l'arrière (0,8) |
 | Skinny    | Rare       | Prairie | Surprise                                 | Légumes               | Presque nu (0,02)         |
 | Doré      | Légendaire | Prairie | Surprise (toute petite chance)           | Champignons exotiques | Court, doré (0,3)         |
 | Popcorn   | Légendaire | Espace  | Au départ (page dorée)                   | Foin                  | Court (0,2)               |
@@ -291,47 +302,53 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 
 Chaque type a aussi ses robes possibles (unicolore, bicolore, tricolore, agouti, masque, ceinture, rouan), ses teintes et une **description visuelle courte** pour le rendu Gemini puis Meshy (`TYPES[].visuel`). Pas d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces. Complétion du carnet = pages obtenues / 17, arrondi à l'entier inférieur (11 % au départ avec Popcorn et Chocolat).
 
-#### Les recettes (4)
+#### Les secrets du carnet (4, `RECETTES` dans le code)
 
 | Parent A  | Parent B  | Résultat | Chance par bébé | Quand                                                   |
 | --------- | --------- | -------- | --------------- | ------------------------------------------------------- |
 | Américain | Abyssin   | Couronné | 30 %            | Dès la 1re portée (Popcorn × Chocolat)                  |
-| Couronné  | Américain | Sheltie  | 40 %            | Un bébé Couronné adulte avec Popcorn ou un Américain    |
-| Couronné  | Abyssin   | Péruvien | 40 %            | Un bébé Couronné adulte avec Chocolat ou un Abyssin     |
+| Couronné  | Américain | Sheltie  | 40 %            | Un Couronné adulte avec un Américain **hors famille**   |
+| Couronné  | Abyssin   | Péruvien | 40 %            | Un Couronné adulte avec un Abyssin **hors famille**     |
 | Teddy     | Abyssin   | Rex      | 40 %            | Plus long : il faut d'abord un Teddy (surtout après J2) |
 
-Dans le carnet, les recettes non découvertes s'affichent « ??? + ??? ». Une recette est découverte la première fois qu'elle donne son bébé.
+Dans le carnet, les secrets non découverts s'affichent « ??? + ??? ». Un secret est découvert la première fois qu'il donne son bébé (« Secret découvert : … »). Avec la règle « jamais en famille », un bébé Couronné ne va plus au nid avec Popcorn ou Chocolat (ses parents) : Sheltie et Péruvien par secret attendent un Américain ou un Abyssin d'une autre famille (J3 et plus) ; d'ici là, le peu commun de l'héritage (10 %) les fait apparaître.
 
-#### Les mini-défis (avant chaque naissance, un des deux au hasard)
+#### Les mini-défis (pour préparer le nid, un des deux au hasard)
 
 - **Biberon** : on appuie pour remplir, on lâche au trait. 8 s, trait à 70 % du biberon, ± 8 %, remplissage 35 % par seconde (le trait est atteint en 2 s).
 - **Tri des légumes** : 8 légumes (4 carottes à gauche, 4 salades à droite), 15 s, 2 erreurs permises.
-- Réussi : chances surprise × 1,5 et 50 % de chances d'un bébé de plus. Raté : pas de bonus, la naissance a lieu quand même (jamais de punition).
+- Réussi : nid doré, chances surprise × 1,5 et 50 % de chances d'un bébé de plus. Raté : nid préparé sans bonus, la naissance aura lieu quand même (jamais de punition).
 
 #### Ce que dit le simulateur
 
-`node tools/simulateur/naissances.ts [parties] [minutes] [places]` (5 000 parties de 60 min, enfant qui relance en 1 min, mini-défi réussi 70 % du temps, parents très contents une fois sur deux) :
+`node tools/simulateur/naissances.ts [parties] [minutes] [places]` (5 000 parties de 60 min, enfant qui prépare le nid 1 min après qu'il se vide, mini-défi réussi 70 % du temps, parents très contents une fois sur deux, jamais de duo en famille) :
 
-- **1re naissance : 3 min.** Naissances suivantes vers 18 et 33 min ; premiers bébés adultes vers 23 min.
-- **Cabane pleine vers 33 min** (98 % des parties en moins d'une heure), après ~3,5 naissances et 6 bébés.
-- Bébés : 85 % communs, 6 % peu communs, 8,7 % rares, 0,4 % légendaires.
-- Chance d'obtenir chaque type dans l'heure : Couronné 87 %, Américain et Abyssin 78 %, Skinny 39 %, Teddy 25 %, Sheltie et Péruvien 14 %, Rex 2 %, Doré 2 %. Carnet médian à la fin : 5 pages sur 17 (29 %).
-- Avec une cabane sans limite (30 places, 3 h) : Sheltie et Péruvien 87 % (médiane 56 min), Teddy 71 %, Rex 36 %, Doré 8,5 %.
+- **1re naissance : 4 min** (1 min pour préparer le nid, 3 min de sieste). Ensuite une naissance toutes les ~15 min : les frères et sœurs ne vont pas au nid ensemble, c'est surtout Popcorn × Chocolat qui revient après sa pause.
+- **Cabane pleine vers 34 min** (91 % des parties en moins d'une heure), après ~3,4 naissances et 5,9 bébés. Nid prêt mais « pas de copains possibles » : ~6 min par partie.
+- Bébés : 88,3 % communs, **6,7 % peu communs, 4,7 % rares** (le peu commun repasse devant le rare), 0,3 % légendaires. Avec 5 % de peu commun au hasard comme proposé dans la revue, on aurait eu 3,3 % peu communs contre 4,7 % rares : d'où 10 %.
+- Chance d'obtenir chaque type dans l'heure : Couronné 90 %, Américain 81 %, Abyssin 83 %, Skinny 25 %, Teddy 23 %, Sheltie 13 %, Péruvien 13 %, Rex 12 %, Doré 2 %. Carnet médian à la fin : 5 pages sur 17 (29 %).
+- Avec une cabane sans limite (30 places, 3 h) : Sheltie, Péruvien et Rex ~40 % (médiane 79 min), Teddy et Skinny ~65 %, Doré 6 %, carnet médian 8/17.
 
-**Point d'attention** : avec 8 places et rien pour libérer de la place en J2, les naissances s'arrêtent vers 33 min, avant que la 2e génération ait vraiment joué. Il faut une soupape au plus tôt (J3 : vente aux villageois, agrandissement de la cabane, ou départ en vacances au Pérou), sinon la séance suivante n'offre plus de naissance.
+**Point d'attention** : avec 8 places et rien pour libérer de la place en J2, les naissances s'arrêtent vers 34 min. Le Pérou (par choix) libère une place ; la vraie soupape arrive en J3 (vente aux villageois, cabane agrandie). La règle « jamais en famille » ralentit les secrets de 2e génération tant que la ferme n'a qu'une famille : J3 (villageois) devra apporter des cochons d'Inde d'autres familles.
 
 #### Critères d'acceptation (pour gameplay, interface, artiste-3d)
 
 - Une nouvelle ferme contient Popcorn (mâle, race d'héritage Américain) et Chocolat (femelle, Abyssin), adultes ; le carnet contient leurs deux pages dorées (11 %).
 - Une ancienne sauvegarde v1 devient v2 : Mimou → Popcorn, Poupi → Chocolat, besoins gardés, adultes, carnet initial Popcorn + Chocolat.
-- L'action « Bébés » n'apparaît que si un partenaire possible existe ; chaque refus affiche le texte de `TEXTES.reproduction` qui correspond à la raison.
-- Avec la même graine et la même heure, une naissance donne toujours les mêmes bébés (type, sexe, robe, nom) ; les chances suivent l'ordre surprise → recette → héritage ci-dessus.
+- Plus d'action « Bébés » dans le menu du cochon ; le nid a trois états (plat, préparé ou doré, occupé) et ne donne aucune naissance sans avoir été préparé ; un nid préparé donne au plus une portée puis redevient plat.
+- Jamais de duo parent × enfant ni avec un parent commun ; le mâle et la femelle câlinés il y a moins de 10 min passent avant les plus contents ; même câlins + même graine + même heure → même duo et mêmes bébés.
+- Nid préparé sans duo possible : toucher → `nidAttend` + une raison de `TEXTES.reproduction` (`attente…`) ; « Défaire le nid » le remet à plat, gratuitement.
+- 8 h d'absence avec un nid préparé : au plus une naissance, jamais plus de 8 cochons d'Inde.
+- Héritage : 10 % d'un peu commun au hasard avant les 15 % d'autre commun ; surprise rare 3 %.
+- Aucun texte à l'écran ne contient « couple », « sexe », « partenaire », « recette » ni « 💞 » (vérifié par `content.test.ts`).
+- Avec la même graine et la même heure, une naissance donne toujours les mêmes bébés (type, sexe, robe, nom) ; les chances suivent l'ordre surprise → secret → héritage ci-dessus.
 - Jamais plus de 8 cochons d'Inde, jamais un bébé Popcorn, Chocolat, Mimou, Poupi ou d'un monde en J2.
-- Un toucher sur le nid affiche « Naissance dans {n} min » (arrondi au-dessus) ou « moins d'une minute ».
+- Un toucher sur le nid occupé affiche « Chut, sieste au nid 💤 Bébés dans {n} min » (arrondi au-dessus) ou « moins d'une minute ».
 - Un bébé mesure 0,55 à la naissance et 1 à 20 min ; il devient adulte à 20 min, Piquou l'annonce.
 - Un nom accepté fait 2 à 12 lettres, sans chiffre ni espace, pas un nom de héros ni Piquou ; le dé propose un nom de `NOMS_BEBES`.
-- Le carnet affiche 17 pages, silhouettes « ??? » pour les types jamais obtenus, cadre à la couleur de la rareté, monde, nourriture préférée, nombre obtenu, pourcentage, et les 4 recettes (« ??? + ??? » tant qu'elles ne sont pas découvertes).
-- Mini-défi raté : la naissance a lieu, sans bonus.
+- Le carnet affiche 17 pages, silhouettes « ??? » pour les types jamais obtenus, cadre à la couleur de la rareté, monde, nourriture préférée, nombre obtenu, pourcentage, et les 4 secrets dans l'onglet « Secrets du carnet » (« ??? + ??? » tant qu'ils ne sont pas découverts).
+- Mini-défi raté : nid préparé sans bonus, la naissance a lieu quand même.
+- Sauvegarde v2 chargée sans perte (migration v3 : nid absent → plat, nid occupé gardé).
 
 ---
 
@@ -339,7 +356,7 @@ Dans le carnet, les recettes non découvertes s'affichent « ??? + ??? ». Une r
 
 - Une page par type de cochon d'Inde : dessin, nom, rareté, monde d'origine, nourriture préférée.
 - Les types jamais obtenus apparaissent en **silhouette** avec « ??? ».
-- Section **Recettes** : les croisements découverts.
+- Section **Secrets du carnet** : les croisements découverts (jamais le mot « recette » à l'écran).
 - Récompenses de complétion : compléter une page / un monde débloque des décorations, de l'argent ou un nouveau monde.
 - Pourcentage de complétion affiché (et visible dans le leaderboard ?).
 
@@ -404,7 +421,7 @@ Chaque niveau propose quelques quêtes :
 - « Fais naître 3 bébés »
 - « Vends un cochon d'Inde peu commun »
 - « Atteins 80 % de satisfaction dans un enclos »
-- « Découvre une nouvelle recette de croisement »
+- « Découvre un nouveau secret du carnet »
 - Quêtes du jour / de la semaine pour revenir régulièrement.
 
 ### 10.3 Mini-jeux
@@ -504,6 +521,7 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
 
 - **Toujours gentil**, jamais de punition dure ni de moquerie du joueur ; un refus est une blague douce (« Ton balai peut souffler »).
 - **Vivant et un peu drôle** : bruitages (« Crunch crunch », « Glou glou »), images (« des bonds de kangourou »).
+- **Des mots de copains** : « duo », « copains », « sieste au nid », jamais « couple », « sexe », « partenaire » ; « Secrets du carnet », jamais « recette » ; le Pérou, c'est « Bon voyage ! », jamais « Aller simple ».
 - **Court** : 70 caractères au plus par phrase de Piquou ou réaction, 30 au plus par libellé d'écran (vérifié par les tests de `packages/content`).
 - **Français correct**, tutoiement, pas d'adjectif accordé après le nom d'un cochon d'Inde (Popcorn est un mâle, Chocolat une femelle, les bébés sont des deux sexes).
 - Tous les textes vivent dans `TEXTES` (`packages/content`) ; les libellés d'écran dans `TEXTES.interface`.

@@ -968,17 +968,14 @@ body,
   --bord: var(--couleur-nettoyer-bord);
 }
 
-/* Action « Bébés » du menu (deux cœurs). En attente : grisée, Piquou dit pourquoi au toucher. */
-.bebes {
-  --fond: var(--couleur-bebes-fond);
-  --bord: var(--couleur-bebes-bord);
+/* Menu du nid : « Préparer le nid » doré (comme le nid réussi), « Défaire le nid » paille. */
+.preparer-nid {
+  --fond: var(--couleur-or-bas);
+  --bord: #e0b54f;
 }
-.bebes.en-attente .rond-disque {
+.defaire-nid {
   --fond: var(--couleur-neutre-contour);
   --bord: var(--couleur-neutre-bord);
-}
-.bebes.en-attente .rond-emoji {
-  filter: grayscale(0.85) opacity(0.6);
 }
 
 /* ---------- Menu en cercle autour du cochon d'Inde ---------- */
@@ -988,7 +985,8 @@ body,
  * pour ne jamais sortir de l'écran ni couvrir un contrôle fixe. La boîte laisse passer les
  * appuis vers la scène : seuls la fiche et les boutons les attrapent.
  */
-.menu-cochon {
+.menu-cochon,
+.menu-nid {
   position: absolute;
   z-index: 2;
   left: 0;
@@ -996,8 +994,9 @@ body,
   pointer-events: none;
 }
 
-/* Anneau clair qui relie les boutons (décor). */
-.menu-cochon::before {
+/* Anneau clair qui relie les boutons (décor) ; autour du nid, il entoure le nid touché. */
+.menu-cochon::before,
+.menu-nid::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1007,7 +1006,8 @@ body,
   animation: apparait var(--duree-ressort) var(--ressort);
 }
 
-.menu-cochon > .bouton-rond {
+.menu-cochon > .bouton-rond,
+.menu-nid > .bouton-rond {
   /* Le bouton a la largeur de son libellé (au moins le disque), centré sur son point de
      l'anneau : c'est la place que compte placerMenu, sans marge invisible qui dépasserait. */
   width: max-content;
@@ -1944,7 +1944,8 @@ body,
   animation: none !important;
 }
 
-.menu-cochon.fantome {
+.menu-cochon.fantome,
+.menu-nid.fantome {
   transform-origin: 50% 50%;
 }
 

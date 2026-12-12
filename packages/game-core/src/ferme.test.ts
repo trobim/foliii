@@ -66,7 +66,7 @@ const popcorn = (f: Ferme) => f.cochons.find((c) => c.id === 'popcorn') as Cocho
 describe('creerFerme', () => {
   it('crée Popcorn et Chocolat, propreté maximale, stock de départ, première visite', () => {
     const f = creerFerme(T0);
-    expect(f.version).toBe(2);
+    expect(f.version).toBe(3);
     expect(f.creeLe).toBe(T0);
     expect(f.majLe).toBe(T0);
     expect(f.cochons.map((c) => c.id)).toEqual([...DUO_DEPART]);
@@ -81,7 +81,7 @@ describe('creerFerme', () => {
     expect(f.champignons).toBe(CHAMPIGNONS.stockDepart);
     expect(f.champignonsMajLe).toBe(T0);
     expect(f.visites).toBe(1);
-    expect(f.nid).toBeNull();
+    expect(f.nid).toEqual({ etat: 'vide' });
     expect(f.carnet).toEqual({ types: { popcorn: 1, chocolat: 1 }, recettes: [] });
     for (const c of f.cochons) {
       expect([c.satiete, c.hydratation, c.bonheur]).toEqual([
@@ -410,13 +410,21 @@ describe('remplirTexte', () => {
   });
 
   it('remplit aussi {nom2}, {n}, {type}, {a} et {b}', () => {
-    expect(remplirTexte(TEXTES.reproduction.lancement, { nom: 'Popcorn', nom2: 'Chocolat' })).toBe(
-      'Popcorn et Chocolat filent au nid douillet 💞',
+    expect(remplirTexte('{nom} et {nom2}', { nom: 'Popcorn', nom2: 'Chocolat' })).toBe(
+      'Popcorn et Chocolat',
+    );
+    expect(remplirTexte(TEXTES.reproduction.installation, { a: 'Popcorn', b: 'Chocolat' })).toBe(
+      'Popcorn et Chocolat font la sieste au nid 💤',
     );
     expect(remplirTexte(TEXTES.carnet.nouvelleRecette, { a: 'A', b: 'B', type: 'C' })).toBe(
-      'Recette découverte : A + B = C ! 📖',
+      'Secret découvert : A + B = C ! 📖',
     );
-    expect(remplirTexte(TEXTES.reproduction.nid, { n: 3 })).toBe('Naissance dans 3 min');
+    expect(remplirTexte(TEXTES.reproduction.nidSieste, { n: 3 })).toBe(
+      'Chut, sieste au nid 💤 Bébés dans 3 min',
+    );
+    expect(remplirTexte(TEXTES.reproduction.naissancePlusieurs, { n: 2 })).toBe(
+      'Surprise dans le nid ! 2 bébés 🍼',
+    );
     // Une valeur absente laisse le modèle tel quel.
     expect(remplirTexte('{nom} {n}', { n: 2 })).toBe('{nom} 2');
   });
@@ -463,7 +471,7 @@ describe('invariants (propriétés)', () => {
       neLe: instant,
     });
   const arbFerme: fc.Arbitrary<Ferme> = fc.record({
-    version: fc.constant(2 as const),
+    version: fc.constant(3 as const),
     creeLe: instant,
     majLe: instant,
     proprete: valeur,
@@ -472,7 +480,7 @@ describe('invariants (propriétés)', () => {
     visites: fc.integer({ min: 1, max: 1000 }),
     cochons: fc.tuple(arbCochon('popcorn', 'male'), arbCochon('chocolat', 'femelle')),
     carnet: fc.constant({ types: { popcorn: 1, chocolat: 1 }, recettes: [] }),
-    nid: fc.constant(null),
+    nid: fc.constant({ etat: 'vide' as const }),
     prochainId: fc.constant(1),
   });
   const cochonId = fc.constantFrom('popcorn', 'chocolat');

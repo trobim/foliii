@@ -8,15 +8,16 @@ const PRAIRIE = TYPES.filter((t) => t.origine === 'prairie' && t.obtenable).map(
 
 /**
  * Ce que Piquou doit annoncer entre deux états de la même ferme (après `avancerFerme` ou `agir`) :
- * naissances, raretés surprise, recettes et pages nouvelles, carnet de la prairie complet,
- * bébés devenus adultes. Dans cet ordre ; liste vide si rien de neuf.
+ * naissances (« surprise dans le nid »), raretés surprise, nid redevenu plat après la naissance,
+ * secrets (recettes) et pages nouvelles, carnet de la prairie complet, bébés devenus adultes,
+ * duo qui s'installe au nid. Dans cet ordre ; liste vide si rien de neuf.
  */
 export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
   const evenements: Evenement[] = [];
   const anciens = new Set(avant.cochons.map((c) => c.id));
   const nouveaux = apres.cochons.filter((c) => !anciens.has(c.id) && c.parents);
 
-  // Naissances, groupées par couple.
+  // Naissances, groupées par duo de parents.
   const portees = new Map<string, typeof nouveaux>();
   for (const b of nouveaux) {
     const cle = b.parents!.join('+');
@@ -44,6 +45,13 @@ export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
         message: { groupe: 'carnet', cle: 'rareteSurprise', valeurs: { type: type.nom } },
       });
     }
+  }
+
+  if (portees.size > 0 && avant.nid.etat === 'occupe' && apres.nid.etat === 'vide') {
+    evenements.push({
+      type: 'nidDefait',
+      message: { groupe: 'reproduction', cle: 'nidApresNaissance', valeurs: {} },
+    });
   }
 
   // Carnet.
@@ -94,6 +102,22 @@ export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
         message: { groupe: 'reproduction', cle: 'devientAdulte', valeurs: { nom: c.nom } },
       });
     }
+  }
+
+  // Un duo s'installe au nid (nouvelle sieste).
+  const nid = apres.nid;
+  const ancien = avant.nid;
+  if (nid.etat === 'occupe' && !(ancien.etat === 'occupe' && ancien.debut === nid.debut)) {
+    const nom = (id: string) => apres.cochons.find((c) => c.id === id)?.nom ?? '';
+    evenements.push({
+      type: 'installation',
+      parents: nid.parents,
+      message: {
+        groupe: 'reproduction',
+        cle: 'installation',
+        valeurs: { a: nom(nid.parents[0]), b: nom(nid.parents[1]) },
+      },
+    });
   }
   return evenements;
 }

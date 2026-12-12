@@ -123,6 +123,8 @@ describe('tri : règles', () => {
     expect(jugerTri(0)).toBe(true);
     expect(jugerTri(T.erreursPermises)).toBe(true);
     expect(jugerTri(T.erreursPermises + 1)).toBe(false);
+    // Retour de Fabio : une seule erreur et le tri n'est plus « parfait ».
+    expect(jugerTri(1)).toBe(false);
   });
 
   it('les légumes pas triés à temps comptent comme des erreurs', () => {

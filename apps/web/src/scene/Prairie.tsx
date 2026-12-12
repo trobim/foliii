@@ -19,7 +19,8 @@ import { CabaneModele, ClotureModele, CoinRepasModele, PiquouModele } from './De
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES, type Palette } from './palettes';
 import { GestionQualite, useQualite } from './Qualite';
-import { NidDouillet, type NidEnScene } from './NidDouillet';
+import { NidDouillet } from './NidDouillet';
+import { dormeurs, type NidEnScene } from './nidScene';
 import { CABANE, CACTUS, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
 
 /**
@@ -80,12 +81,15 @@ export interface PrairieProps {
    */
   mouvementReduit?: boolean;
   /**
-   * Naissance en cours (`ferme.nid`) : les deux parents se blottissent au nid douillet et une
-   * barre de progression (0 à 1, `progressionNid(ferme, maintenant).progression`) flotte
-   * au-dessus. `null` ou absent : nid vide.
+   * Le nid douillet : `nidEnScene(ferme, maintenant)` (nidScene.ts). Plat, préparé, doré, ou
+   * occupé : le duo trottine au nid et y fait la sieste 💤, une barre de progression flotte
+   * au-dessus. `null` ou absent : nid plat.
    */
   nid?: NidEnScene | null | undefined;
-  /** Appui sur le nid douillet (zone généreuse, barre comprise) : l'interface affiche son message. */
+  /**
+   * Appui sur le nid douillet, dans tous ses états (zone généreuse, barre comprise) :
+   * l'interface ouvre le menu du nid. Absent : le nid compte comme le décor.
+   */
   onToucherNid?: (() => void) | undefined;
 }
 
@@ -143,7 +147,7 @@ export function Prairie({
   if (presents === null && cochons.length > 0) {
     setPresents(new Set(cochons.map((c) => identite(c).id)));
   }
-  const parents = nid?.parents;
+  const parents = dormeurs(nid);
   const foule = echelleFoule(cochons.length);
   const curseurCabane = useRef(false);
 
@@ -232,6 +236,7 @@ export function Prairie({
         nid={nid}
         onToucher={onToucherNid}
         onAutre={() => onSelection(null)}
+        mouvementReduit={mouvementReduit}
       />
       {cochons.map((cochon, index) => {
         const { id } = identite(cochon);

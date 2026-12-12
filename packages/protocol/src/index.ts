@@ -65,8 +65,9 @@ export const CochonSchema = z.object({
   nomDonne: z.boolean().optional(),
 });
 
-/** La naissance en cours au nid douillet. */
-export const NidSchema = z.object({
+/** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */
+export const NidOccupeSchema = z.object({
+  etat: z.literal('occupe'),
   parents: z.tuple([Id, Id]),
   debut: Instant,
   finPrevue: Instant,
@@ -76,6 +77,22 @@ export const NidSchema = z.object({
   graine: z.number().int(),
 });
 
+/**
+ * Le nid douillet, en 3 états (v3) : `vide` (plat), `prepare` (attend un duo ; doré si
+ * `bonusMiniDefi`), `occupe` (sieste en cours).
+ */
+export const NidSchema = z.discriminatedUnion('etat', [
+  z.object({ etat: z.literal('vide') }),
+  z.object({
+    etat: z.literal('prepare'),
+    /** Mini-défi réussi : nid doré, bonus de surprise et chance d'un bébé de plus. */
+    bonusMiniDefi: z.boolean(),
+    /** Graine du tirage des bébés, gardée jusqu'à l'installation du duo. */
+    graine: z.number().int(),
+  }),
+  NidOccupeSchema,
+]);
+
 /** Le carnet : nombre obtenu par type, et clés des recettes découvertes (« a+b »). */
 export const CarnetSchema = z.object({
   types: z.record(Id, z.number().int().min(0)),
@@ -83,12 +100,13 @@ export const CarnetSchema = z.object({
 });
 
 /**
- * La ferme sauvegardée, v2 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
- * Pour une sauvegarde qui peut être une v1, passer d'abord par `migrerFerme` de game-core.
+ * La ferme sauvegardée, v3 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
+ * Pour une sauvegarde qui peut être une v1 ou une v2, passer d'abord par `migrerFerme` de
+ * game-core.
  */
 export const FermeSchema = z
   .object({
-    version: z.literal(2),
+    version: z.literal(3),
     creeLe: Instant,
     majLe: Instant,
     proprete: Sur100,
@@ -97,11 +115,38 @@ export const FermeSchema = z
     visites: z.number().int().min(1),
     cochons: z.array(CochonSchema).refine(idsUniques, MESSAGE_IDS),
     carnet: CarnetSchema,
-    nid: NidSchema.nullable(),
+    nid: NidSchema,
     /** Numéro du prochain bébé (id `bebe-N`). */
     prochainId: z.number().int().min(1),
   })
-  .refine((f) => !f.nid || f.nid.parents.every((id) => f.cochons.some((c) => c.id === id)), {
-    message: 'Un parent du nid n’est pas dans la ferme.',
-  });
+  .refine(
+    (f) =>
+      f.nid.etat !== 'occupe' || f.nid.parents.every((id) => f.cochons.some((c) => c.id === id)),
+    {
+      message: 'Un parent du nid n’est pas dans la ferme.',
+    },
+  );
 export type FermeSauvegardee = z.infer<typeof FermeSchema>;
+
+/**
+ * Une action du joueur (même forme que `Action` dans game-core). Les ids et la nourriture sont
+ * vérifiés par game-core (`agir`), qui refuse gentiment ou lève une erreur.
+ * J2+ : `preparerNid` et `defaireNid` remplacent l'ancienne action `reproduire`.
+ */
+export const ActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('nourrir'), cochonId: Id, nourriture: Id }),
+  z.object({ type: z.literal('eau'), cochonId: Id }),
+  z.object({ type: z.literal('calin'), cochonId: Id }),
+  z.object({ type: z.literal('nettoyer') }),
+  /** Prépare le nid plat après le mini-défi ; `graine` = hasard des bébés. */
+  z.object({
+    type: z.literal('preparerNid'),
+    miniDefiReussi: z.boolean(),
+    graine: z.number().int(),
+  }),
+  /** Le nid préparé redevient plat (gratuit). */
+  z.object({ type: z.literal('defaireNid') }),
+  z.object({ type: z.literal('nommer'), cochonId: Id, nom: z.string() }),
+  z.object({ type: z.literal('perou'), cochonId: Id }),
+]);
+export type ActionJoueur = z.infer<typeof ActionSchema>;

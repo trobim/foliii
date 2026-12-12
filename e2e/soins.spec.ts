@@ -131,7 +131,6 @@ test.describe("Choix du cochon d'Inde", () => {
       await expect(jauge(page, nom)).toBeVisible();
     }
     for (const nom of [
-      'Bébés',
       'Foin',
       'Légumes',
       'Granulés',
@@ -528,7 +527,6 @@ test.describe('Accessibilité et capture', () => {
   test('les boutons de soin sont assez grands pour des doigts', async ({ page }) => {
     await ouvrirMenu(page);
     const noms = [
-      'Bébés',
       'Foin',
       'Légumes',
       'Granulés',

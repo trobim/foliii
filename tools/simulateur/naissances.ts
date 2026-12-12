@@ -1,5 +1,5 @@
 /**
- * Simulateur J2 : naissances et carnet.
+ * Simulateur J2+ : le nid à préparer, les naissances et le carnet.
  * Lance : node tools/simulateur/naissances.ts [parties] [minutes] [capacite]
  * Tous les chiffres viennent de packages/content ; seul le « comportement du joueur »
  * (délais, réussite au mini-défi) est une hypothèse du simulateur, notée ci-dessous.
@@ -20,7 +20,7 @@ import {
 
 /* Hypothèses sur l'enfant qui joue (pas des chiffres de jeu). */
 const JOUEUR = {
-  /** Temps moyen avant de relancer une naissance quand c'est possible (minutes). */
+  /** Temps avant de préparer le nid quand il est plat (au début, puis après chaque naissance). */
   delaiMinutes: 1,
   /** Chance de réussir le mini-défi. */
   reussiteMiniDefi: 0.7,
@@ -44,6 +44,9 @@ function hasard(graine: number): () => number {
 }
 
 interface Cochon {
+  id: number;
+  /** Identifiants des deux parents (vide pour le duo de départ). */
+  parents: number[];
   type: TypeId;
   sexe: SexeId;
   neLe: number;
@@ -55,7 +58,16 @@ const raceHeritage = (id: TypeId): TypeId => typeDe(id).heritage ?? id;
 const communs = TYPES.filter(
   (t) => t.rarete === 'commun' && t.source === 'naissance' && t.obtenable,
 );
+const peuCommuns = TYPES.filter(
+  (t) => t.rarete === 'peu-commun' && t.source === 'naissance' && t.obtenable,
+);
 const ordreRarete = RARETES.map((r) => r.id);
+
+/** Jamais en famille : ni parent × enfant, ni un parent en commun. */
+const enFamille = (a: Cochon, b: Cochon) =>
+  a.parents.includes(b.id) ||
+  b.parents.includes(a.id) ||
+  a.parents.some((p) => b.parents.includes(p));
 
 function recette(a: TypeId, b: TypeId) {
   const [x, y] = [raceHeritage(a), raceHeritage(b)].sort();
@@ -88,7 +100,9 @@ function typeDuBebe(a: TypeId, b: TypeId, mult: number, h: () => number): TypeId
   // 2. Recette.
   const rec = recette(a, b);
   if (rec && h() * 100 < rec.chance) return rec.resultat;
-  // 3. Héritage.
+  // 3. Héritage : peu commun au hasard, puis autre commun, puis race d'un parent.
+  if (h() * 100 < R.heritage.chancePeuCommun && peuCommuns.length)
+    return peuCommuns[Math.floor(h() * peuCommuns.length)]!.id;
   const parents = [raceHeritage(a), raceHeritage(b)];
   if (h() * 100 < R.heritage.chanceAutreCommun) {
     const autres = communs.filter((t) => !parents.includes(t.id));
@@ -118,11 +132,15 @@ interface Resultat {
   bebes: number;
   raretes: Record<RareteId, number>;
   naissances: number;
+  /** Minutes où le nid préparé attend faute de duo possible hors famille (cabane non pleine). */
+  attenteSansCopains: number;
 }
 
 function partie(graine: number): Resultat {
   const h = hasard(graine);
-  const cochons: Cochon[] = DUO_DEPART.map((id) => ({
+  const cochons: Cochon[] = DUO_DEPART.map((id, i) => ({
+    id: i,
+    parents: [],
     type: id,
     sexe: HEROS.find((x) => x.id === id)!.sexe,
     neLe: -1e9,
@@ -132,9 +150,12 @@ function partie(graine: number): Resultat {
     obtenu: new Map(DUO_DEPART.map((id) => [id, 0])),
     bebes: 0,
     naissances: 0,
+    attenteSansCopains: 0,
     raretes: { commun: 0, 'peu-commun': 0, rare: 0, epique: 0, legendaire: 0 },
   };
-  let nidLibreA = 0;
+  // Le nid est plat au départ : l'enfant le prépare au bout de `delaiMinutes`.
+  let nidPrepareA = JOUEUR.delaiMinutes;
+  let bonusNid: boolean | undefined;
   let enCours: { a: Cochon; b: Cochon; fin: number; bonus: boolean; mult: number } | undefined;
   for (let t = 0; t <= dureeMinutes; t += 0.25) {
     if (enCours && t >= enCours.fin) {
@@ -142,7 +163,14 @@ function partie(graine: number): Resultat {
       const n = Math.min(taillePortee(bonus, h), capacite - cochons.length);
       for (let i = 0; i < n; i++) {
         const type = typeDuBebe(a.type, b.type, mult, h);
-        cochons.push({ type, sexe: h() < 0.5 ? 'male' : 'femelle', neLe: t, pauseJusque: 0 });
+        cochons.push({
+          id: cochons.length,
+          parents: [a.id, b.id],
+          type,
+          sexe: h() < 0.5 ? 'male' : 'femelle',
+          neLe: t,
+          pauseJusque: 0,
+        });
         res.bebes++;
         res.raretes[typeDe(type).rarete]++;
         if (!res.obtenu.has(type)) res.obtenu.set(type, t);
@@ -152,23 +180,36 @@ function partie(graine: number): Resultat {
       if (cochons.length >= capacite) res.pleine ??= t;
       a.pauseJusque = b.pauseJusque = t + R.pauseMinutes;
       enCours = undefined;
-      nidLibreA = t + JOUEUR.delaiMinutes;
+      // Le nid redevient plat : l'enfant le repréparera.
+      nidPrepareA = t + JOUEUR.delaiMinutes;
     }
-    if (enCours || t < nidLibreA || cochons.length >= capacite) continue;
+    if (enCours) continue;
+    // L'enfant prépare le nid (mini-défi) dès qu'il le peut.
+    if (bonusNid === undefined) {
+      if (t < nidPrepareA) continue;
+      bonusNid = h() < JOUEUR.reussiteMiniDefi;
+    }
+    if (cochons.length >= capacite) continue;
     const dispo = cochons.filter((c) => t - c.neLe >= R.adulteMinutes && t >= c.pauseJusque);
-    const couples: [Cochon, Cochon][] = [];
+    const duos: [Cochon, Cochon][] = [];
     for (const m of dispo.filter((c) => c.sexe === 'male'))
-      for (const f of dispo.filter((c) => c.sexe === 'femelle')) couples.push([m, f]);
-    if (!couples.length) continue;
-    // L'enfant préfère un couple qui a une recette encore inconnue.
-    const malin = couples.filter(([m, f]) => {
+      for (const f of dispo.filter((c) => c.sexe === 'femelle'))
+        if (!enFamille(m, f)) duos.push([m, f]);
+    if (!duos.length) {
+      // Bloqué par la famille seulement si, sans cette règle, un duo aurait été possible.
+      const males = dispo.filter((c) => c.sexe === 'male').length;
+      const femelles = dispo.filter((c) => c.sexe === 'femelle').length;
+      if (males && femelles) res.attenteSansCopains += 0.25;
+      continue;
+    }
+    // L'enfant câline un duo qui a une recette encore inconnue (priorité du câlin récent).
+    const malin = duos.filter(([m, f]) => {
       const r = recette(m.type, f.type);
       return r && !res.obtenu.has(r.resultat);
     });
-    const choix = (malin.length ? malin : couples)[
-      Math.floor(h() * (malin.length || couples.length))
-    ]!;
-    const bonus = h() < JOUEUR.reussiteMiniDefi;
+    const choix = (malin.length ? malin : duos)[Math.floor(h() * (malin.length || duos.length))]!;
+    const bonus = bonusNid;
+    bonusNid = undefined;
     const mult =
       (bonus ? R.miniDefiReussi.multiplicateurSurprise : 1) *
       (h() < JOUEUR.tresContent ? R.tresContent.multiplicateurSurprise : 1);
@@ -187,10 +228,10 @@ const pct = (x: number) => `${(x * 100).toFixed(1)} %`;
 const min = (x: number) => (Number.isNaN(x) ? '-' : `${x.toFixed(1)} min`);
 
 console.log(
-  `Simulation J2 : ${parties} parties de ${dureeMinutes} min, cabane de ${capacite} places`,
+  `Simulation J2+ (nid à préparer, jamais en famille) : ${parties} parties de ${dureeMinutes} min, cabane de ${capacite} places`,
 );
 console.log(
-  `Joueur supposé : relance en ${JOUEUR.delaiMinutes} min, mini-défi réussi ${pct(JOUEUR.reussiteMiniDefi)}, très content ${pct(JOUEUR.tresContent)}`,
+  `Joueur supposé : prépare le nid ${JOUEUR.delaiMinutes} min après qu'il se vide, mini-défi réussi ${pct(JOUEUR.reussiteMiniDefi)}, très content ${pct(JOUEUR.tresContent)}`,
 );
 console.log(
   `1re naissance (médiane) : ${min(mediane(runs.map((r) => r.premiereNaissance ?? NaN)))}`,
@@ -202,6 +243,9 @@ console.log(
 const totalBebes = runs.reduce((a, r) => a + r.bebes, 0);
 console.log(
   `Naissances par partie : ${(runs.reduce((a, r) => a + r.naissances, 0) / parties).toFixed(2)}, bébés : ${(totalBebes / parties).toFixed(2)}`,
+);
+console.log(
+  `Nid prêt mais sans copains possibles (famille) : ${(runs.reduce((a, r) => a + r.attenteSansCopains, 0) / parties).toFixed(1)} min par partie en moyenne`,
 );
 console.log('\nRaretés des bébés :');
 for (const r of RARETES) {

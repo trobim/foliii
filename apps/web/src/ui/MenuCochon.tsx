@@ -18,8 +18,8 @@ import { Illustration } from './Illustrations';
 import { Jauge } from './Jauge';
 import { remplir, TI } from './textes';
 
-/** Les boutons du menu en cercle. */
-export type BoutonMenu = Nourriture['id'] | 'eau' | 'calin' | 'bebes';
+/** Les boutons du menu en cercle (les soins ; les bébés se font au nid, plus ici). */
+export type BoutonMenu = Nourriture['id'] | 'eau' | 'calin';
 
 /**
  * Mesures du menu (px CSS), à garder d'accord avec style.css (.menu-cochon, .menu-carte) et
@@ -36,11 +36,9 @@ export const MESURES_MENU: MesuresMenu = {
 
 /**
  * Ordre des boutons sur le cercle, dans le sens des aiguilles d'une montre depuis le haut à
- * droite. « Bébés » (adultes seulement) ouvre le cercle en haut à droite ; les libellés les plus
- * courts (Câlin, Eau) vont là où deux libellés se font face.
+ * droite ; les libellés les plus courts (Câlin, Eau) vont là où deux libellés se font face.
  */
 export const ORDRE_MENU: readonly BoutonMenu[] = [
-  'bebes',
   'foin',
   'granules',
   'champignons-exotiques',
@@ -49,16 +47,12 @@ export const ORDRE_MENU: readonly BoutonMenu[] = [
   'legumes',
 ];
 
-/** Adulte : sept boutons, avec une ouverture en haut pour la fiche (de 54° à 306°). */
-export const ANGLES_ADULTE = anglesSurArc(7, 54, 306);
-/** Bébé : six boutons de soin (pas encore de « Bébés »), de 60° à 300°. */
-export const ANGLES_BEBE = anglesSurArc(6, 60, 300);
+/** Six boutons de soin, avec une ouverture en haut pour la fiche (de 60° à 300°). */
+export const ANGLES_MENU = anglesSurArc(6, 60, 300);
 
-/** Les boutons montrés et leurs angles, selon que le cochon d'Inde a l'action « Bébés ». */
-export function dispositionMenu(avecBebes: boolean): { bouton: BoutonMenu; angle: number }[] {
-  const boutons = avecBebes ? ORDRE_MENU : ORDRE_MENU.filter((b) => b !== 'bebes');
-  const angles = avecBebes ? ANGLES_ADULTE : ANGLES_BEBE;
-  return boutons.map((bouton, i) => ({ bouton, angle: angles[i] ?? 180 }));
+/** Les boutons montrés et leurs angles (les mêmes pour un bébé et pour un adulte). */
+export function dispositionMenu(): { bouton: BoutonMenu; angle: number }[] {
+  return ORDRE_MENU.map((bouton, i) => ({ bouton, angle: ANGLES_MENU[i] ?? 180 }));
 }
 
 /** Le centre du cercle est un peu sous le haut de la tête (au milieu du cochon d'Inde). */
@@ -97,7 +91,7 @@ function surAnneau(angle: number): { x: string; y: number } {
 }
 
 /** Rectangles des contrôles fixes (Piquou, Réglages, cabane, Recentrer, « + »), en px du parent. */
-function obstacles(parent: HTMLElement): Rect[] {
+export function obstaclesDuMenu(parent: HTMLElement): Rect[] {
   const p = parent.getBoundingClientRect();
   return [...parent.querySelectorAll<HTMLElement>(`[${EVITE_MENU}]`)].flatMap((el) => {
     const r = el.getBoundingClientRect();
@@ -131,7 +125,7 @@ export function placerMenu(el: HTMLElement | null, point: { x: number; y: number
       hauteur: carte?.offsetHeight || MESURES_MENU.carte.hauteur,
     },
   };
-  const angles = dispositionMenu(el.dataset.bebes === 'oui').map((d) => d.angle);
+  const angles = dispositionMenu().map((d) => d.angle);
   const largeurs = [...el.querySelectorAll<HTMLElement>(':scope > .bouton-rond .rond-texte')].map(
     (t) => Math.max(MESURES_MENU.bouton, t.offsetWidth || MESURES_MENU.largeurLibelle),
   );
@@ -151,7 +145,7 @@ export function placerMenu(el: HTMLElement | null, point: { x: number; y: number
     boiteMenu(angles, m, mesurees),
     piecesMenu(angles, m, mesurees),
     { largeur: ecran.largeur, hauteur: ecran.hauteur - HAUT_RESERVE },
-    obstacles(parent).map((o) => ({
+    obstaclesDuMenu(parent).map((o) => ({
       ...o,
       haut: o.haut - HAUT_RESERVE,
       bas: o.bas - HAUT_RESERVE,
@@ -162,23 +156,18 @@ export function placerMenu(el: HTMLElement | null, point: { x: number; y: number
   el.style.top = `${Math.round(c.y + HAUT_RESERVE - RAYON)}px`;
 }
 
-/** L'action « Bébés » : absente (bébé), possible, ou en attente (Piquou dit pourquoi). */
-export type EtatBebes = 'absent' | 'possible' | 'attente';
-
 interface Props {
   ref: Ref<HTMLDivElement>;
   cochon: Cochon;
   ferme: Ferme;
   /** Encore un bébé (taille et mention « Bébé » dans la fiche). */
   bebe: boolean;
-  /** Ce cochon d'Inde est au nid douillet (naissance en cours). */
+  /** Ce cochon d'Inde fait la sieste au nid douillet (naissance en cours). */
   auNid: boolean;
-  bebes: EtatBebes;
   conseille: BoutonMenu | null;
   onNourrir: (n: Nourriture) => void;
   onEau: () => void;
   onCalin: () => void;
-  onBebes: () => void;
   /** Crayon de la fiche (cochons d'Inde nés à la ferme seulement). */
   onNommer?: (() => void) | undefined;
   /** Avion de la fiche (nés à la ferme, cabane pleine) : ouvre la confirmation. */
@@ -214,16 +203,14 @@ export function MenuCochon({
   ferme,
   bebe,
   auNid,
-  bebes,
   conseille,
   onNourrir,
   onEau,
   onCalin,
-  onBebes,
   onNommer,
   onPerou,
 }: Props) {
-  const disposition = dispositionMenu(bebes !== 'absent');
+  const disposition = dispositionMenu();
   const angles = disposition.map((d) => d.angle);
   const nom = cochon.nom;
   const { sexe, race, etat } = identiteCochon(cochon, bebe, auNid);
@@ -256,18 +243,6 @@ export function MenuCochon({
         />
       );
     }
-    if (b === 'bebes') {
-      return (
-        <BoutonRond
-          key={b}
-          classe={bebes === 'possible' ? 'bebes' : 'bebes en-attente'}
-          emoji={TI.emojis.bebes}
-          texte={TI.bebes}
-          onClick={onBebes}
-          {...place}
-        />
-      );
-    }
     const x = NOURRITURES.find((n) => n.id === b);
     if (!x) return null;
     return (
@@ -291,7 +266,6 @@ export function MenuCochon({
     <div
       ref={ref}
       className="menu-cochon"
-      data-bebes={bebes === 'absent' ? 'non' : 'oui'}
       style={
         {
           // Valeur de départ ; placerMenu la resserre au besoin (React n'y retouche plus).

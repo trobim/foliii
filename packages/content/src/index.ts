@@ -148,7 +148,7 @@ export const TEXTES = {
     faim: '{nom} a un petit creux. Le foin est servi à volonté 🌾',
     soif: '{nom} a soif. Le bar à eau est ouvert ! 💧',
     sale: 'Ça commence à sentir le vieux foin ici… Un coup de balai ? 🧹',
-    triste: '{nom} s’ennuie un peu. Un câlin, peut-être ? 💞',
+    triste: '{nom} s’ennuie un peu. Un câlin, peut-être ? 🤗',
     toutVaBien: 'Tout le monde va bien. Belle gestion de ferme !',
     /** Pour ce qui n'existe pas encore (Construire, Boutique). */
     bientot: 'Bientôt ! Ça se prépare en coulisses 🌵',
@@ -214,19 +214,29 @@ export const TEXTES = {
       cabane: 'Cabane',
     },
     /* --- J2 : naissances et carnet --- */
-    /** Action du menu en cercle (cœur) pour lancer une naissance. */
-    bebes: 'Bébés',
+    /* --- J2+ : le nid à préparer (menu en cercle au toucher du nid) --- */
+    /** Action du menu du nid : lance un mini-défi puis prépare le nid. */
+    preparerNid: 'Préparer le nid',
+    /** Action du menu du nid préparé : il redevient plat (gratuit). */
+    defaireNid: 'Défaire le nid',
+    /** Noms accessibles du nid selon son état (en plus de `nid`). */
+    etatsNid: {
+      plat: 'Nid douillet tout plat',
+      prepare: 'Nid douillet préparé',
+      dore: 'Nid douillet doré',
+      occupe: 'Sieste au nid douillet',
+    },
     /** Entrée du « + » et titre de l'écran du carnet. */
     carnet: 'Carnet',
-    /** Section du carnet. */
-    recettes: 'Recettes',
+    /** Section du carnet (identifiant de code « recettes », à l'écran « secrets »). */
+    recettes: 'Secrets du carnet',
     /** Nom d'une page encore jamais obtenue (silhouette). */
     inconnu: '???',
     /** Titre de la petite grille des pages encore cachées du carnet. */
     aDecouvrir: '{n} à découvrir',
-    /** Recette pas encore découverte. */
+    /** Secret (recette) pas encore découvert. */
     recetteInconnue: '??? + ???',
-    /** Modèle d'une recette découverte, ex. « Américain + Abyssin ». */
+    /** Modèle d'un secret découvert, ex. « Américain + Abyssin ». */
     recette: '{a} + {b}',
     completion: '{n} % du carnet',
     /** Nombre d'exemplaires obtenus d'un type. */
@@ -249,7 +259,9 @@ export const TEXTES = {
     pageHeros: 'Héros de la ferme',
     emojis: {
       /* J2 */
-      bebes: '💞',
+      /** J2+ : menu du nid. */
+      preparerNid: '✨',
+      defaireNid: '🧹',
       carnet: '📖',
       de: '🎲',
       crayon: '✏️',
@@ -275,7 +287,14 @@ export const TEXTES = {
       perou: '✈️',
     },
     /** Émojis qui s'envolent au-dessus du cochon d'Inde dans la scène. */
-    animations: { eau: '💧', calin: '💕', nettoyer: '✨', bebes: '💞', naissance: '🍼' },
+    animations: {
+      eau: '💧',
+      calin: '💕',
+      nettoyer: '✨',
+      naissance: '🍼',
+      /** J2+ : le duo dort au nid (seule animation du duo pendant la sieste). */
+      sieste: '💤',
+    },
     /* --- Écran (repris de apps/web/src/ui/textes.ts par l'agent interface, J2) --- */
     /** Bouton des réglages en haut à droite (nom accessible et titre du panneau). */
     reglages: 'Réglages',
@@ -312,7 +331,7 @@ export const TEXTES = {
     compte: '×{n}',
     /** Nom accessible d'une page encore cachée. */
     pageCachee: 'Page cachée ({nom})',
-    /** Nom accessible d'une recette, ex. « Américain + Abyssin = Couronné ». */
+    /** Nom accessible d'un secret du carnet, ex. « Américain + Abyssin = Couronné ». */
     recetteComplete: '{a} + {b} = {c}',
   },
   /** Aide de Piquou : les gestes du jeu, une ligne chacun (70 caractères au plus). */
@@ -320,8 +339,11 @@ export const TEXTES = {
     gestes: [
       { emoji: '👆', texte: 'Touche un cochon d’Inde pour t’en occuper' },
       { emoji: '🧹', texte: 'Touche la cabane pour la nettoyer' },
-      { emoji: '🔄', texte: 'Un doigt pour tourner la ferme' },
-      { emoji: '🤏', texte: 'Deux doigts pour zoomer' },
+      {
+        emoji: '✨',
+        texte: 'Touche le nid pour le préparer : tes derniers câlinés y font la sieste',
+      },
+      { emoji: '🔄', texte: 'Un doigt pour tourner la ferme. Deux doigts pour zoomer' },
     ],
   },
   /**
@@ -329,20 +351,33 @@ export const TEXTES = {
    * Modèles : {nom} et {nom2} = noms des parents ou du bébé, {n} = un nombre.
    */
   reproduction: {
-    refusPasAdulte: '{nom} est encore un bébé. Patience, ça pousse vite !',
-    refusPasContent: '{nom} n’a pas le cœur à ça. Un câlin ou un bon repas d’abord ?',
-    refusPasPartenaire: 'Il faut un autre adulte content, de l’autre sexe, pour des bébés.',
-    refusCabanePleine: 'La cabane est pleine à craquer ! Plus de place pour des bébés.',
-    refusEnPause: '{nom} récupère de la dernière naissance. Sieste obligatoire 😴',
-    refusNidOccupe: 'Le nid est déjà occupé. Une naissance à la fois !',
-    lancement: '{nom} et {nom2} filent au nid douillet 💞',
-    naissanceUn: 'Un bébé est né au nid ! Dis bonjour à {nom} 🍼',
-    naissancePlusieurs: '{n} bébés sont nés au nid ! Ça couine de partout 🍼',
-    /** Toucher le nid pendant une naissance. */
-    nid: 'Naissance dans {n} min',
-    nidBientot: 'Naissance dans moins d’une minute ! 🍼',
-    /** Toucher le nid quand il est vide. */
-    nidVide: 'Le nid douillet attend ses prochains bébés.',
+    /* --- J2+ : le nid à préparer (voir docs/game-design.md, section 6.5) --- */
+    /** Toucher le nid plat (état « vide »). */
+    nidPlat: 'Nid tout plat. Prépare-le : tes derniers câlinés y feront la sieste !',
+    /** Après le mini-défi raté : nid préparé, sans bonus (jamais de punition). */
+    nidPrepare: 'Nid préparé ! Deux copains vont venir y faire la sieste.',
+    /** Après le mini-défi réussi : nid doré, avec le bonus. */
+    nidDore: 'Nid doré ! Les bébés seront encore plus surprenants ✨',
+    /** Toucher le nid préparé quand personne ne peut venir : suivi d'une raison. */
+    nidAttend: 'Le nid est prêt, mais personne ne vient pour l’instant.',
+    /** Raisons de l'attente (une seule, la première qui bloque, dans cet ordre). */
+    attenteCabanePleine: 'La cabane est pleine à craquer : plus de place pour des bébés.',
+    attentePasAdultes: 'Les petits sont encore des bébés. Patience, ça pousse vite !',
+    attentePasContents: 'Il faut des cochons d’Inde bien contents. Un câlin, un bon repas ?',
+    attenteEnPause: 'Tout le monde récupère de la dernière portée. Sieste ! 😴',
+    attentePasDeCopains: 'Pas de copains possibles pour le nid. Patience, ça viendra !',
+    /** Le duo arrive au nid ({a} et {b} = noms). */
+    installation: '{a} et {b} font la sieste au nid 💤',
+    /** Toucher le nid pendant la sieste. */
+    nidSieste: 'Chut, sieste au nid 💤 Bébés dans {n} min',
+    nidSiesteBientot: 'Chut, sieste au nid 💤 Bébés dans moins d’une minute !',
+    /** Le joueur défait le nid préparé (gratuit). */
+    nidDefait: 'Nid défait, tout plat. Tu pourras le repréparer !',
+    /** Après une naissance : le nid redevient plat. */
+    nidApresNaissance: 'Le nid est tout plat. Prépare-le pour une autre portée !',
+    /** Naissance (surprise dans le nid). */
+    naissanceUn: 'Surprise dans le nid ! Dis bonjour à {nom} 🍼',
+    naissancePlusieurs: 'Surprise dans le nid ! {n} bébés 🍼',
     devientAdulte: 'Le bébé {nom} est maintenant adulte. Que le temps passe vite !',
     nomInvalide: 'Un nom, c’est 2 à 12 lettres, sans chiffres ni signes.',
     nomReserve: 'Ce nom est déjà pris par un héros. Trouve-lui le sien !',
@@ -353,12 +388,12 @@ export const TEXTES = {
     refusPerouNid: '{nom} est au nid. Les vacances attendront !',
     nomHeros: '{nom} garde son nom de héros !',
     /** Confirmation du départ au Pérou (jamais par erreur). */
-    perouQuestion: '{nom} s’envole pour le Pérou et libère une place. Aller simple !',
+    perouQuestion: '{nom} s’envole pour le Pérou et libère une place. Bon voyage !',
   },
   /** J2 : messages du carnet (70 caractères au plus). {type}, {a}, {b} = noms de types. */
   carnet: {
     nouvellePage: 'Nouvelle page au carnet : {type} ! 📖',
-    nouvelleRecette: 'Recette découverte : {a} + {b} = {type} ! 📖',
+    nouvelleRecette: 'Secret découvert : {a} + {b} = {type} ! 📖',
     rareteSurprise: 'Ooh, un bébé {type} ! Ça n’arrive pas tous les jours ✨',
     complet: 'Toutes les pages de la prairie sont remplies. Bravo ! 🏆',
     /** Page cachée d'un type qui peut naître à la ferme. */
@@ -366,19 +401,19 @@ export const TEXTES = {
     /** Page cachée d'un type des mondes ({monde} = nom du monde). */
     cacheMonde: 'Il se cache quelque part dans le monde {monde}.',
   },
-  /** J2 : les deux mini-défis avant une naissance (70 caractères au plus). */
+  /** J2 : les deux mini-défis pour préparer le nid (70 caractères au plus). */
   miniDefis: {
     biberon: {
       titre: 'Le biberon',
       consigne: 'Remplis le biberon jusqu’au trait, pas une goutte de plus !',
-      reussi: 'Pile au trait ! Les bébés seront en pleine forme 🍼',
-      rate: 'Un peu à côté, pas grave : les bébés arrivent quand même !',
+      reussi: 'Pile au trait ! Le nid est doré ✨',
+      rate: 'Un peu à côté, pas grave : le nid est prêt quand même !',
     },
     tri: {
       titre: 'Le tri des légumes',
       consigne: 'Carottes à gauche, salades à droite. Vite, vite !',
-      reussi: 'Tri parfait ! Tu peux ouvrir ton épicerie 🥕',
-      rate: 'Quelques légumes égarés, pas grave : les bébés arrivent quand même !',
+      reussi: 'Tri parfait ! Le nid est doré, tu peux ouvrir ton épicerie 🥕',
+      rate: 'Quelques légumes égarés, pas grave : le nid est prêt quand même !',
     },
     /** Bouton pour commencer (30 caractères au plus). */
     commencer: 'C’est parti !',
@@ -463,9 +498,9 @@ export interface Rarete {
 
 /** Du plus courant au plus rare. La somme des chances fait 100. */
 export const RARETES: readonly Rarete[] = [
-  { id: 'commun', libelle: 'Commun', couleur: '#b9ae9f', chance: 73, surprise: false },
+  { id: 'commun', libelle: 'Commun', couleur: '#b9ae9f', chance: 75, surprise: false },
   { id: 'peu-commun', libelle: 'Peu commun', couleur: '#8ab933', chance: 20, surprise: false },
-  { id: 'rare', libelle: 'Rare', couleur: '#7fb6f5', chance: 5, surprise: true },
+  { id: 'rare', libelle: 'Rare', couleur: '#7fb6f5', chance: 3, surprise: true },
   { id: 'epique', libelle: 'Épique', couleur: '#b48ad8', chance: 1.8, surprise: true },
   { id: 'legendaire', libelle: 'Légendaire', couleur: '#e8b84a', chance: 0.2, surprise: true },
 ];
@@ -871,8 +906,9 @@ export const RECETTES: readonly Recette[] = [
  * Réglages des naissances. Pourcentages de 0 à 100, durées en minutes de temps réel.
  * Ordre du tirage pour chaque bébé (voir docs/game-design.md, section 6.5) :
  * 1. tirage surprise (rare et plus, chances de RARETES × bonus) ;
- * 2. sinon recette du couple (chance de la recette) ;
- * 3. sinon héritage : `chanceAutreCommun` % d'un autre type commun, sinon la race d'un parent.
+ * 2. sinon recette du duo (chance de la recette) ;
+ * 3. sinon héritage : `chancePeuCommun` % d'un type peu commun au hasard, sinon
+ *    `chanceAutreCommun` % d'un autre type commun, sinon la race d'un parent.
  */
 export const REPRODUCTION = {
   /** Un bébé devient adulte au bout de 20 min. */
@@ -885,6 +921,11 @@ export const REPRODUCTION = {
   capaciteCabane: 8,
   /** Une seule naissance à la fois (un seul nid). */
   nids: 1,
+  /**
+   * J2+ : le nid préparé accueille en priorité le mâle et la femelle câlinés il y a moins
+   * de ce temps (le câlin le plus récent gagne) ; sinon le duo le plus content.
+   */
+  invitationCalinMinutes: 10,
   /** Les deux parents doivent être au moins « contents » (SOINS.humeur.content). */
   seuilSatisfaction: SOINS.humeur.content,
   /** Taille de portée : chances en % (somme 100). Coupée pour ne pas dépasser la cabane. */
@@ -896,7 +937,10 @@ export const REPRODUCTION = {
   porteeMax: 3,
   /** Si les deux parents sont « très contents », les chances surprise sont multipliées. */
   tresContent: { seuil: 85, multiplicateurSurprise: 1.25 },
-  /** Mini-défi réussi : chances surprise multipliées, et chance d'un bébé de plus. */
+  /**
+   * Mini-défi réussi en préparant le nid (nid doré) : chances surprise multipliées, et chance
+   * d'un bébé de plus. Raté : nid préparé quand même, sans bonus.
+   */
   miniDefiReussi: { multiplicateurSurprise: 1.5, chanceBebeEnPlus: 50 },
   /** Les chances surprise ne dépassent jamais ce total (en %), bonus compris. */
   plafondSurprise: 25,
@@ -910,6 +954,11 @@ export const REPRODUCTION = {
   /** Type donné à un cochon d'Inde dont le type n'existe plus (vieille sauvegarde). */
   typeRepli: 'americain' as TypeId,
   heritage: {
+    /**
+     * J2+ : chance (en %) d'un type peu commun obtenable au hasard (Rex, Péruvien, Sheltie),
+     * tirée en premier dans l'héritage : le peu commun reste plus fréquent que le rare.
+     */
+    chancePeuCommun: 10,
     /** Petite chance d'un autre type commun que ceux des parents. */
     chanceAutreCommun: 15,
   },
@@ -917,8 +966,8 @@ export const REPRODUCTION = {
   tailleBebe: 0.55,
   /**
    * Hors-jeu : la naissance en cours se termine et les bébés grandissent en temps réel,
-   * sans plafond utile (tout est plus court que SOINS.plafondHeures). Jamais plus d'une
-   * naissance par nid pendant l'absence, jamais plus que la place de la cabane.
+   * sans plafond utile (tout est plus court que SOINS.plafondHeures). Un nid préparé
+   * accueille au plus une portée pendant l'absence, jamais plus que la place de la cabane.
    */
   horsJeu: { naissancesMaxParNid: 1 },
 } as const;
@@ -979,7 +1028,7 @@ export const NOMS_BEBES: readonly string[] = [
   'Petitpois',
 ];
 
-/** J2 : les deux mini-défis lancés avant une naissance (un des deux au hasard). */
+/** J2+ : les deux mini-défis lancés pour préparer le nid (un des deux au hasard). */
 export const MINI_DEFIS = {
   biberon: {
     /** Temps pour finir, en secondes. */
@@ -995,7 +1044,7 @@ export const MINI_DEFIS = {
     dureeSecondes: 15,
     /** Légumes à trier (moitié carottes, moitié salades, mélangés avec la graine). */
     legumes: 8,
-    /** Erreurs permises pour réussir quand même. */
-    erreursPermises: 2,
+    /** Erreurs permises pour réussir : 0, car le bonus récompense un « tri parfait » (retour de Fabio, 12/12). */
+    erreursPermises: 0,
   },
 } as const;

@@ -21,7 +21,6 @@ import {
   estAdulte,
   evenementsEntre,
   messageNid,
-  peutReproduire,
   progressionNid,
   satisfaction,
   tailleCochon,
@@ -75,24 +74,21 @@ function ne(p: Partial<Cochon> = {}): Cochon {
 
 const avec = (f: Ferme, ...cs: Cochon[]): Ferme => ({ ...f, cochons: [...f.cochons, ...cs] });
 
-const reproduire = (
-  cochonId = 'popcorn',
-  graine = 1,
-  miniDefiReussi = false,
-  partenaireId?: string,
-): Action => ({
-  type: 'reproduire',
-  cochonId,
+const preparer = (graine = 1, miniDefiReussi = false): Action => ({
+  type: 'preparerNid',
   miniDefiReussi,
   graine,
-  ...(partenaireId ? { partenaireId } : {}),
 });
 
+/** Prépare le nid : Popcorn et Chocolat s'y installent tout de suite. */
 function enNaissance(f: Ferme, graine = 1, miniDefiReussi = false): Ferme {
-  const r = agir(f, reproduire('popcorn', graine, miniDefiReussi), f.majLe);
+  const r = agir(f, preparer(graine, miniDefiReussi), f.majLe);
   expect(r.ok).toBe(true);
+  expect(r.ferme.nid.etat).toBe('occupe');
   return r.ferme;
 }
+
+const VIDE = { etat: 'vide' };
 
 describe('estAdulte et tailleCochon', () => {
   it('les cochons d’Inde du départ sont toujours adultes et de taille 1', () => {
@@ -122,128 +118,13 @@ describe('estAdulte et tailleCochon', () => {
   });
 });
 
-describe('peutReproduire', () => {
-  it('Popcorn et Chocolat contents : oui, avec l’autre comme partenaire', () => {
-    expect(peutReproduire(heureuse(), 'popcorn', T0)).toEqual({
-      ok: true,
-      partenaireId: 'chocolat',
-    });
-    expect(peutReproduire(heureuse(), 'chocolat', T0)).toEqual({
-      ok: true,
-      partenaireId: 'popcorn',
-    });
-  });
-
-  it('refuse un bébé', () => {
-    const f = avec(heureuse(), ne({ id: 'bb', neLe: T0 }));
-    expect(peutReproduire(f, 'bb', T0)).toEqual({ ok: false, raison: 'refusPasAdulte' });
-  });
-
-  it('refuse un cochon d’Inde en pause, puis accepte après la pause', () => {
-    const f = heureuse();
-    const g = { ...f, cochons: f.cochons.map((c) => ({ ...c, pauseJusquA: T0 + PAUSE })) };
-    expect(peutReproduire(g, 'popcorn', T0)).toEqual({ ok: false, raison: 'refusEnPause' });
-    expect(peutReproduire(g, 'popcorn', T0 + PAUSE).ok).toBe(true);
-  });
-
-  it('refuse un cochon d’Inde pas assez content', () => {
-    const f = creerFerme(T0);
-    const g = {
-      ...f,
-      cochons: f.cochons.map((c) => (c.id === 'popcorn' ? { ...c, bonheur: 0, satiete: 40 } : c)),
-    };
-    expect(satisfaction(g.cochons[0]!, g)).toBeLessThan(REPRODUCTION.seuilSatisfaction);
-    expect(peutReproduire(g, 'popcorn', T0)).toEqual({ ok: false, raison: 'refusPasContent' });
-  });
-
-  it('sans partenaire adulte, content, de l’autre sexe : refus', () => {
-    const f = heureuse();
-    const triste = {
-      ...f,
-      cochons: f.cochons.map((c) => (c.id === 'chocolat' ? { ...c, bonheur: 0, satiete: 0 } : c)),
-    };
-    expect(peutReproduire(triste, 'popcorn', T0)).toEqual({
-      ok: false,
-      raison: 'refusPasPartenaire',
-    });
-    const males = avec(heureuse(), ne({ id: 'm', sexe: 'male' }));
-    expect(peutReproduire(males, 'popcorn', T0, 'm')).toEqual({
-      ok: false,
-      raison: 'refusPasPartenaire',
-    });
-    const enPause = {
-      ...f,
-      cochons: f.cochons.map((c) => (c.id === 'chocolat' ? { ...c, pauseJusquA: T0 + 1 } : c)),
-    };
-    expect(peutReproduire(enPause, 'popcorn', T0).raison).toBe('refusPasPartenaire');
-    const bebe = avec(heureuse(), ne({ id: 'bf', sexe: 'femelle', neLe: T0 }));
-    expect(peutReproduire(bebe, 'popcorn', T0, 'bf').raison).toBe('refusPasPartenaire');
-  });
-
-  it('refuse quand la cabane est pleine', () => {
-    const autres = Array.from({ length: CAPACITE - 2 }, () => ne({ neLe: T0 }));
-    const f = avec(heureuse(), ...autres);
-    expect(f.cochons).toHaveLength(CAPACITE);
-    expect(peutReproduire(f, 'popcorn', T0)).toEqual({ ok: false, raison: 'refusCabanePleine' });
-  });
-
-  it('refuse quand le nid est occupé', () => {
-    const f = avec(heureuse(), ne({ id: 'm2' }), ne({ id: 'f2', sexe: 'femelle' }));
-    const g = enNaissance(f);
-    expect(peutReproduire(g, 'm2', T0)).toEqual({ ok: false, raison: 'refusNidOccupe' });
-  });
-
-  it('chaque raison est une clé de TEXTES.reproduction', () => {
-    for (const r of [
-      'refusPasAdulte',
-      'refusEnPause',
-      'refusPasContent',
-      'refusPasPartenaire',
-      'refusCabanePleine',
-      'refusNidOccupe',
-    ]) {
-      expect(Object.keys(TEXTES.reproduction)).toContain(r);
-    }
-  });
-});
-
-describe('agir : reproduire', () => {
-  it('remplit le nid et annonce le départ des parents', () => {
-    const r = agir(heureuse(), reproduire('popcorn', 42, true), T0);
-    expect(r.ok).toBe(true);
-    expect(r.cochonId).toBe('popcorn');
-    expect(r.ferme.nid).toEqual({
-      parents: ['popcorn', 'chocolat'],
-      debut: T0,
-      finPrevue: T0 + GESTATION,
-      bonusMiniDefi: true,
-      tresContents: true,
-      graine: 42,
-    });
-    expect(texteDe(r.message)).toBe('Popcorn et Chocolat filent au nid douillet 💞');
-    expect(r.ferme.cochons).toHaveLength(2);
-  });
-
-  it('refus gentil avec le texte de la raison, la ferme ne bouge pas', () => {
-    const f = { ...heureuse(), nid: null };
-    const bebe = avec(f, ne({ id: 'bb', nom: 'Bidule', neLe: T0 }));
-    const r = agir(bebe, reproduire('bb'), T0);
-    expect(r.ok).toBe(false);
-    expect(r.ferme.nid).toBeNull();
-    expect(texteDe(r.message)).toBe('Bidule est encore un bébé. Patience, ça pousse vite !');
-  });
-
+describe('preparerNid : très contents ou non', () => {
   it('pas « très contents » sous le seuil', () => {
     const f = creerFerme(T0); // SOINS.depart partout
     expect(satisfaction(f.cochons[0]!, f)).toBeLessThan(REPRODUCTION.tresContent.seuil);
-    const r = agir(f, reproduire(), T0);
-    expect(r.ok).toBe(true);
-    expect(r.ferme.nid?.tresContents).toBe(false);
-  });
-
-  it('lève une erreur pour un cochon d’Inde inconnu', () => {
-    expect(() => agir(heureuse(), reproduire('personne'), T0)).toThrow();
-    expect(() => agir(heureuse(), reproduire('popcorn', 1, false, 'personne'), T0)).toThrow();
+    const r = agir(f, preparer(), T0);
+    expect(r.ferme.nid).toMatchObject({ etat: 'occupe', tresContents: false });
+    expect(agir(heureuse(), preparer(), T0).ferme.nid).toMatchObject({ tresContents: true });
   });
 });
 
@@ -252,13 +133,13 @@ describe('naissance', () => {
     const f = enNaissance(heureuse());
     const g = avancerFerme(f, T0 + GESTATION - 1);
     expect(g.cochons).toHaveLength(2);
-    expect(g.nid).not.toBeNull();
+    expect(g.nid.etat).toBe('occupe');
   });
 
   it('les bébés naissent à finPrevue, le nid se vide, les parents se reposent', () => {
     const f = enNaissance(heureuse(), 7);
     const g = avancerFerme(f, T0 + GESTATION);
-    expect(g.nid).toBeNull();
+    expect(g.nid).toEqual(VIDE);
     const bebes = g.cochons.slice(2);
     expect(bebes.length).toBeGreaterThanOrEqual(1);
     expect(bebes.length).toBeLessThanOrEqual(REPRODUCTION.porteeMax);
@@ -295,7 +176,7 @@ describe('naissance', () => {
     const f = enNaissance(heureuse(), 3);
     const loin = T0 + 30 * 24 * 60 * MIN;
     const g = avancerFerme(f, loin);
-    expect(g.nid).toBeNull();
+    expect(g.nid).toEqual(VIDE);
     expect(g.cochons.length).toBeGreaterThan(2);
     for (const b of g.cochons.slice(2)) expect(estAdulte(b, loin)).toBe(true);
     // Une seule naissance pendant l'absence, et les soins restent au plancher au pire.
@@ -325,7 +206,7 @@ describe('naissance', () => {
     const f = enNaissance(heureuse());
     const abime = { ...f, cochons: f.cochons.filter((c) => c.id !== 'chocolat') };
     const g = avancerFerme(abime, T0 + GESTATION);
-    expect(g.nid).toBeNull();
+    expect(g.nid).toEqual(VIDE);
     expect(g.cochons).toHaveLength(1);
   });
 
@@ -368,12 +249,18 @@ describe('tirage du type', () => {
     const surprise = chance('rare') + chance('legendaire');
     const recette = RECETTES.find((r) => r.resultat === 'couronne')!.chance / 100;
     const autre = REPRODUCTION.heritage.chanceAutreCommun / 100;
+    const peuCommun = REPRODUCTION.heritage.chancePeuCommun / 100;
     const reste = 1 - surprise;
+    const heritage = reste * (1 - recette);
     expect(c.skinny).toBeCloseTo(chance('rare'));
     expect(c.dore).toBeCloseTo(chance('legendaire'));
-    expect(c.couronne).toBeCloseTo(reste * (recette + (1 - recette) * (autre / 2)));
-    expect(c.teddy).toBeCloseTo(reste * (1 - recette) * (autre / 2));
-    expect(c.americain).toBeCloseTo(reste * (1 - recette) * (1 - autre) * 0.5);
+    for (const id of ['rex', 'peruvien', 'sheltie'] as const) {
+      expect(c[id]).toBeCloseTo(heritage * (peuCommun / 3));
+    }
+    const apres = heritage * (1 - peuCommun);
+    expect(c.couronne).toBeCloseTo(reste * recette + apres * (autre / 2));
+    expect(c.teddy).toBeCloseTo(apres * (autre / 2));
+    expect(c.americain).toBeCloseTo(apres * (1 - autre) * 0.5);
     expect(c.abyssin).toBeCloseTo(c.americain!);
     expect(c.popcorn).toBeUndefined();
     expect(c.chocolat).toBeUndefined();
@@ -441,7 +328,7 @@ describe('tirage du type', () => {
 describe('progressionNid et messageNid', () => {
   it('nid vide', () => {
     expect(progressionNid(heureuse(), T0)).toBeNull();
-    expect(texteDe(messageNid(heureuse(), T0))).toBe(TEXTES.reproduction.nidVide);
+    expect(texteDe(messageNid(heureuse(), T0))).toBe(TEXTES.reproduction.nidPlat);
   });
 
   it('progression de 0 à 1 et minutes restantes arrondies au-dessus', () => {
@@ -464,8 +351,10 @@ describe('progressionNid et messageNid', () => {
       minutesRestantes: 3,
       msRestantes: GESTATION,
     });
-    expect(texteDe(messageNid(f, T0))).toBe('Naissance dans 3 min');
-    expect(texteDe(messageNid(f, T0 + GESTATION - 30_000))).toBe(TEXTES.reproduction.nidBientot);
+    expect(texteDe(messageNid(f, T0))).toBe('Chut, sieste au nid 💤 Bébés dans 3 min');
+    expect(texteDe(messageNid(f, T0 + GESTATION - 30_000))).toBe(
+      TEXTES.reproduction.nidSiesteBientot,
+    );
   });
 });
 
@@ -499,7 +388,7 @@ describe('evenementsEntre', () => {
       if (g.carnet.recettes.length === 0) continue;
       expect(g.carnet.recettes).toEqual(['americain+abyssin']);
       const e = evenementsEntre(f, g).find((x) => x.type === 'nouvelleRecette');
-      expect(texteDe(e!.message)).toBe('Recette découverte : Américain + Abyssin = Couronné ! 📖');
+      expect(texteDe(e!.message)).toBe('Secret découvert : Américain + Abyssin = Couronné ! 📖');
       expect(g.cochons.some((c) => c.type === 'couronne')).toBe(true);
       return;
     }
@@ -543,8 +432,7 @@ describe('invariants des naissances (propriétés)', () => {
   /** Suite d'actions au hasard, cochons choisis parmi ceux présents. */
   const pas = fc.record({
     choix: fc.nat(),
-    partenaire: fc.nat(),
-    genre: fc.constantFrom('reproduire', 'perou', 'nommer', 'calin', 'attendre'),
+    genre: fc.constantFrom('preparer', 'defaire', 'perou', 'nommer', 'calin', 'attendre'),
     graine: fc.integer(),
     defi: fc.boolean(),
     dt: fc.integer({ min: 0, max: 30 * MIN }),
@@ -559,11 +447,13 @@ describe('invariants des naissances (propriétés)', () => {
         for (const p of suite) {
           t += p.dt;
           const c = f.cochons[p.choix % f.cochons.length]!;
-          const autre = f.cochons[p.partenaire % f.cochons.length]!;
           let action: Action;
           switch (p.genre) {
-            case 'reproduire':
-              action = reproduire(c.id, p.graine, p.defi, p.partenaire % 2 ? autre.id : undefined);
+            case 'preparer':
+              action = preparer(p.graine, p.defi);
+              break;
+            case 'defaire':
+              action = { type: 'defaireNid' };
               break;
             case 'perou':
               action = { type: 'perou', cochonId: c.id };
@@ -596,7 +486,7 @@ describe('invariants des naissances (propriétés)', () => {
           }
           expect(f.cochons.some((x) => x.id === 'popcorn')).toBe(true);
           expect(f.cochons.some((x) => x.id === 'chocolat')).toBe(true);
-          if (f.nid) for (const id of f.nid.parents) expect(ids).toContain(id);
+          if (f.nid.etat === 'occupe') for (const id of f.nid.parents) expect(ids).toContain(id);
           // Le carnet ne perd jamais de page.
           for (const [id, k] of Object.entries(avant.carnet.types)) {
             expect(f.carnet.types[id as TypeId]).toBeGreaterThanOrEqual(k ?? 0);
