@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { COMPTE, PSEUDOS_INTERDITS, TEXTES, TEXTES_COMPTE } from './index';
+import {
+  COMPTE,
+  PSEUDOS_INTERDITS,
+  PSEUDOS_INTERDITS_PARTOUT,
+  TEXTES,
+  TEXTES_COMPTE,
+} from './index';
 
 function chaines(o: object): string[] {
   return Object.values(o).flatMap((v) =>
@@ -63,7 +69,9 @@ describe('textes du compte (J4)', () => {
       [
         'pseudoPris',
         'pseudoInvalide',
+        'pseudoRefuse',
         'codeSecretCourt',
+        'codeSecretFacile',
         'codesDifferents',
         'invitationInvalide',
         'identifiantsFaux',
@@ -113,9 +121,21 @@ describe('pseudos', () => {
   });
 
   it('la liste interdite : minuscules sans accents, sans doublon, noms réservés inclus', () => {
-    expect(PSEUDOS_INTERDITS.length).toBeGreaterThanOrEqual(38);
-    expect(new Set(PSEUDOS_INTERDITS).size).toBe(PSEUDOS_INTERDITS.length);
-    for (const m of PSEUDOS_INTERDITS) expect(m).toMatch(/^[a-z]+$/);
+    const tous = [...PSEUDOS_INTERDITS, ...PSEUDOS_INTERDITS_PARTOUT];
+    expect(tous.length).toBeGreaterThanOrEqual(50);
+    expect(new Set(tous).size).toBe(tous.length);
+    for (const m of tous) expect(m).toMatch(/^[a-z]+$/);
+    // Les mots cherchés partout ne bloquent pas des mots courants.
+    for (const ok of [
+      'unique',
+      'piquenique',
+      'computer',
+      'dispute',
+      'connexion',
+      'dickens',
+      'technique',
+    ])
+      expect(PSEUDOS_INTERDITS_PARTOUT.some((m) => ok.includes(m))).toBe(false);
     for (const r of ['popcorn', 'chocolat', 'mimou', 'poupi', 'piquou', 'admin', 'fabio', 'foliii'])
       expect(PSEUDOS_INTERDITS).toContain(r);
   });

@@ -30,6 +30,10 @@ export const COMPTE = {
  * ne pas bloquer « Conan » ou « Spdx »).
  * Les noms réservés (héros, Piquou, admin, Fabio, foliii) ne sont jamais donnés à un joueur.
  */
+/**
+ * Pseudos refusés quand la clé du pseudo (minuscules, sans accents ni tirets, chiffres « leet »
+ * ramenés en lettres : 0→o, 1→i, 3→e, 4→a, 5→s, 7→t) est ÉGALE à un de ces mots.
+ */
 export const PSEUDOS_INTERDITS: readonly string[] = [
   // Noms réservés.
   'popcorn',
@@ -40,46 +44,93 @@ export const PSEUDOS_INTERDITS: readonly string[] = [
   'admin',
   'fabio',
   'foliii',
-  // Mots grossiers ou insultants (français).
+  // Mots courts ou ambigus : seulement à l'égalité (« Unique », « Computer », « Dickens » passent).
+  'con',
+  'conne',
+  'pute',
+  'nique',
+  'bite',
+  'pd',
+  'fdp',
+  'dick',
+  'sexe',
+  'sex',
+  'zizi',
+  'cul',
+  'abruti',
+  'debile',
+  'cretin',
+  'idiot',
+  'stupid',
+  'loser',
+  'bordel',
+  'chier',
+  'gueule',
+];
+
+/** Pseudos refusés quand la clé (même calcul) CONTIENT un de ces mots, n'importe où. */
+export const PSEUDOS_INTERDITS_PARTOUT: readonly string[] = [
   'merde',
   'putain',
-  'pute',
   'salope',
   'salaud',
   'connard',
   'connasse',
-  'con',
-  'conne',
   'encule',
   'batard',
-  'bite',
   'couille',
-  'chier',
-  'nique',
   'niquer',
-  'fdp',
-  'pd',
+  'niquetamere',
   'pede',
-  'abruti',
-  'debile',
-  'cretin',
-  'gueule',
-  'bordel',
+  'tapette',
+  'gouine',
+  'negre',
+  'bougnoul',
+  'porno',
+  'nichon',
   'nazi',
   'hitler',
-  // Mots grossiers ou insultants (anglais).
   'fuck',
   'shit',
   'bitch',
   'asshole',
-  'dick',
   'cunt',
   'bastard',
   'slut',
   'whore',
-  'idiot',
-  'stupid',
-  'loser',
+  'nigger',
+  'nigga',
+  'faggot',
+  'pussy',
+  'penis',
+  'vagin',
+];
+
+/** Codes secrets trop faciles à deviner (comparés en minuscules), refusés à la création. */
+export const CODES_SECRETS_FACILES: readonly string[] = [
+  '123456',
+  '1234567',
+  '12345678',
+  '123456789',
+  '654321',
+  '111111',
+  '000000',
+  '121212',
+  '123123',
+  'azerty',
+  'azertyuiop',
+  'qwerty',
+  'qwertz',
+  'password',
+  'motdepasse',
+  'abcdef',
+  'abc123',
+  'soleil',
+  'cochon',
+  'foliii',
+  'popcorn',
+  'chocolat',
+  'piquou',
 ];
 
 export const TEXTES_COMPTE = {
@@ -155,13 +206,17 @@ export const TEXTES_COMPTE = {
     resume: '{cochons} cochons d’Inde, {pieces} pièces, niveau {niveau}',
     /** Dernière visite, ex. « Vue il y a 2 jours ». */
     quand: 'Vue {quand}',
+    /** Valeur de `{quand}` : « il y a 2 jours » ({duree} = TEXTES.absence durée). */
+    ilYA: 'il y a {duree}',
     rassure: 'L’autre ferme reste en copie sur cet appareil : rien n’est effacé.',
   },
   /** Un texte par code d'erreur de l'API (et `codesDifferents`, vérifié dans le jeu). */
   erreurs: {
     pseudoPris: 'Ce pseudo est déjà pris. Invente-en un autre !',
     pseudoInvalide: 'Ce pseudo ne passe pas : 3 à 16 lettres, chiffres ou tirets.',
+    pseudoRefuse: 'Ce pseudo n’est pas possible. Invente-en un autre !',
     codeSecretCourt: 'Code secret trop court : 6 caractères au moins.',
+    codeSecretFacile: 'Ce code secret se devine trop vite. Mélange lettres et chiffres !',
     codesDifferents: 'Les deux codes secrets ne sont pas pareils.',
     invitationInvalide: 'Ce code d’invitation ne marche pas.',
     identifiantsFaux: 'Pseudo ou code secret faux.',

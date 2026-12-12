@@ -23,7 +23,9 @@ export const FERME_MAX_OCTETS = 256 * 1024;
 export const CODES_ERREUR = [
   'pseudoPris',
   'pseudoInvalide',
+  'pseudoRefuse',
   'codeSecretCourt',
+  'codeSecretFacile',
   'invitationInvalide',
   'identifiantsFaux',
   'nonConnecte',
