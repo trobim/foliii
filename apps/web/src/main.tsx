@@ -6,10 +6,16 @@ import { App } from './App';
 import './style.css';
 import { installerServiceWorker } from './serviceWorker';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
-
-installerServiceWorker();
+// PROTOTYPE (fil « Explorer un autre rendu pour un monde plus grand ») : `?proto=archipel`.
+if (new URLSearchParams(location.search).get('proto') === 'archipel') {
+  void import('./prototype/ArchipelProto').then(({ lancerPrototype }) =>
+    lancerPrototype(document.getElementById('root')!),
+  );
+} else {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  installerServiceWorker();
+}
