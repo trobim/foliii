@@ -96,7 +96,7 @@ export const VILLAGEOIS: readonly Villageois[] = [
     id: 'tao',
     prenom: 'Tao',
     role: 'Garçon du village, collectionneur de tout',
-    accueil: 'Coucou ! J’ai des billes, des cailloux… il me manque un copain à poils !',
+    accueil: 'Coucou ! J’ai des billes, des cailloux… il me manque un ami à poils !',
     depart: '{nom} part vivre chez Tao. Il lui a construit un château !',
     visuel: {
       peau: '#e0b48a',
@@ -112,7 +112,7 @@ export const VILLAGEOIS: readonly Villageois[] = [
     prenom: 'Marius',
     role: 'Boulanger du village',
     accueil: 'Bonjour ! J’ai senti l’odeur du foin frais depuis ma boulangerie.',
-    depart: '{nom} part vivre chez Marius. Il lui garde toutes ses fanes de carottes !',
+    depart: '{nom} part chez Marius. Fanes de carottes à volonté !',
     visuel: {
       peau: '#9a6440',
       cheveux: { couleur: '#2e211b', forme: 'cheveux courts frisés et petite barbe ronde' },
