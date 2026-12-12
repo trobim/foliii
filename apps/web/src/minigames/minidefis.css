@@ -1,0 +1,708 @@
+/*
+ * Mini-défis (J2) : même direction artistique que le reste de l'interface (skill style-foliii) :
+ * carte crème arrondie, contour blanc, ombres brunes douces, Nunito grasse, texte brun chaud,
+ * boutons « jouet » qui s'enfoncent à l'appui. Jetons repris de style.css (:root).
+ */
+
+.md-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    calc(80px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  font-family: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  font-weight: 700;
+  color: var(--couleur-encre, #4a3b2c);
+  background: rgba(74, 59, 44, 0.38);
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: md-fondu 0.2s ease-out;
+  outline: none;
+}
+
+.md-carte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-3, 12px);
+  width: min(440px, 100%);
+  max-height: 100%;
+  padding: var(--espace-4, 16px) var(--espace-4, 16px) 20px;
+  background: linear-gradient(
+    180deg,
+    var(--couleur-creme, #fffaf0),
+    var(--couleur-creme-fonce, #fdf0d5)
+  );
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-3, 28px);
+  box-shadow: var(--ombre-carte, 0 10px 24px rgba(74, 59, 44, 0.22));
+  animation: md-ressort 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.md-titre {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.md-consigne {
+  margin: 0;
+  max-width: 22em;
+  font-size: var(--texte-normal, 1.125rem);
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* ---------- Boutons ---------- */
+
+.md-commencer {
+  min-width: 220px;
+  min-height: 64px;
+  padding: 0 32px;
+  font-size: var(--texte-grand, 1.375rem);
+  background: linear-gradient(180deg, #c3e584, #9fcf4f);
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-rond, 999px);
+  box-shadow:
+    inset 0 -4px 0 #74a32c,
+    var(--ombre-douce, 0 6px 16px rgba(74, 59, 44, 0.22));
+}
+
+.md-commencer:active {
+  box-shadow:
+    inset 0 -1px 0 #74a32c,
+    0 2px 6px rgba(74, 59, 44, 0.2);
+}
+
+/* « Passer » : discret, en bas, mais toujours une vraie cible de 48 px. */
+.md-passer {
+  position: absolute;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  min-width: 112px;
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--couleur-encre, #4a3b2c);
+  background: rgba(255, 250, 240, 0.85);
+  border: 2px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-rond, 999px);
+  box-shadow: 0 3px 8px rgba(74, 59, 44, 0.18);
+}
+
+/* ---------- Démonstration (3 s, en boucle) ---------- */
+
+.md-scene-demo {
+  position: relative;
+  width: 100%;
+  height: 230px;
+  background: radial-gradient(ellipse at 50% 40%, #fff 0%, rgba(255, 255, 255, 0) 70%);
+  border-radius: var(--rayon-2, 20px);
+}
+
+.md-demo {
+  position: absolute;
+  inset: 0;
+}
+
+.md-main {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 4px 4px rgba(74, 59, 44, 0.25));
+}
+
+.md-main .illustration {
+  width: 100%;
+  height: 100%;
+}
+
+.md-demo-biberon .dessin-biberon {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  height: 214px;
+  translate: -62% 0;
+}
+
+.dessin-biberon.demo .biberon-lait,
+.dessin-biberon.demo .biberon-surface {
+  animation: md-remplir 3s ease-in-out infinite;
+}
+
+.md-main-biberon {
+  left: calc(50% + 34px);
+  top: 120px;
+  animation: md-appui 3s ease-in-out infinite;
+}
+
+.md-demo-bac {
+  position: absolute;
+  bottom: 6px;
+  width: 110px;
+}
+
+.md-demo-bac.gauche {
+  left: 6%;
+}
+
+.md-demo-bac.droite {
+  right: 6%;
+}
+
+.md-demo-legume {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  top: 64px;
+}
+
+/* Sans animation, chaque légume est posé au-dessus de son bac : l'image reste parlante. */
+.md-demo-legume.carotte {
+  left: calc(6% + 13px);
+  animation: md-vers-gauche 3s ease-in-out infinite;
+}
+
+.md-demo-legume.salade {
+  right: calc(6% + 13px);
+  animation: md-vers-droite 3s ease-in-out infinite;
+}
+
+.md-main-tri {
+  left: calc(50% - 20px);
+  top: 110px;
+  animation: md-main-glisse 3s ease-in-out infinite;
+}
+
+/* ---------- Jauge du temps ---------- */
+
+.md-temps {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2, 8px);
+  width: 100%;
+}
+
+.md-temps-sablier svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.md-temps-piste {
+  flex: 1;
+  height: 18px;
+  overflow: hidden;
+  background: var(--couleur-barre-fond, #eadfcd);
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-rond, 999px);
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.15);
+}
+
+.md-temps-rempli {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, #ffd48a, #e8a23c);
+  border-radius: inherit;
+  transform-origin: left center;
+}
+
+/* ---------- Biberon ---------- */
+
+.md-jeu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-3, 12px);
+  width: 100%;
+  transition: opacity 0.2s;
+}
+
+.md-voile[data-phase='fin'] .md-jeu {
+  opacity: 0.45;
+}
+
+.md-biberon-zone {
+  position: relative;
+  height: min(46dvh, 340px);
+}
+
+.md-biberon-zone .dessin-biberon {
+  height: 100%;
+  filter: drop-shadow(0 6px 8px rgba(74, 59, 44, 0.2));
+}
+
+.md-biberon-zone.remplit .dessin-biberon {
+  animation: md-frisson 0.3s ease-in-out infinite;
+}
+
+.md-gouttes i {
+  position: absolute;
+  top: 18%;
+  width: 14px;
+  height: 18px;
+  background: #fffdf6;
+  border: 2px solid #c9b48f;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  animation: md-goutte 0.9s ease-in infinite;
+}
+
+.md-gouttes i:nth-child(1) {
+  left: 12%;
+}
+
+.md-gouttes i:nth-child(2) {
+  left: 78%;
+  animation-delay: 0.25s;
+}
+
+.md-gouttes i:nth-child(3) {
+  left: 30%;
+  animation-delay: 0.5s;
+}
+
+.md-bouton-maintenir {
+  width: 100%;
+  min-height: 88px;
+  font-size: var(--texte-grand, 1.375rem);
+  background: linear-gradient(180deg, #ffe3c2, var(--couleur-choisi-fond, #ffd6a8));
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-3, 28px);
+  box-shadow:
+    inset 0 -5px 0 var(--couleur-choisi-bord, #e2a463),
+    var(--ombre-douce, 0 6px 16px rgba(74, 59, 44, 0.22));
+  touch-action: none;
+}
+
+.md-bouton-maintenir.appuye {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 -2px 0 var(--couleur-choisi-bord, #e2a463),
+    0 2px 6px rgba(74, 59, 44, 0.2);
+}
+
+.md-bouton-maintenir:disabled {
+  cursor: default;
+}
+
+.md-bouton-icone {
+  width: 48px;
+  height: 48px;
+}
+
+/* ---------- Tri des légumes ---------- */
+
+.md-progression {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-progression li {
+  width: 30px;
+  height: 30px;
+  background: var(--couleur-barre-fond, #eadfcd);
+  border: 2px solid var(--couleur-blanc, #fff);
+  border-radius: 50%;
+}
+
+.md-progression li.courant {
+  background: #fff;
+  border-color: var(--couleur-choisi-bord, #e2a463);
+}
+
+.md-progression li.fait {
+  background: #fff;
+}
+
+.md-progression svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.md-tapis {
+  position: relative;
+  width: 100%;
+  height: min(30dvh, 220px);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.35) 0 14px,
+      rgba(255, 255, 255, 0) 14px 28px
+    ),
+    linear-gradient(180deg, #f3e2c4, #e9d2ad);
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-3, 28px);
+  box-shadow: inset 0 -5px 0 rgba(176, 122, 64, 0.35);
+  touch-action: none;
+  cursor: grab;
+}
+
+.md-legume,
+.md-legume-part {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(150px, 22dvh);
+  height: min(150px, 22dvh);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.md-legume svg,
+.md-legume-part svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 6px rgba(74, 59, 44, 0.25));
+}
+
+.md-legume {
+  animation: md-arrive 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.md-legume-part {
+  opacity: 0;
+}
+
+.md-legume-part.gauche {
+  animation: md-part-gauche 0.3s ease-in;
+}
+
+.md-legume-part.droite {
+  animation: md-part-droite 0.3s ease-in;
+}
+
+.md-bacs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espace-3, 12px);
+  width: 100%;
+}
+
+.md-bac {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 136px;
+  padding: 10px 8px 12px;
+  font-size: var(--texte-normal, 1.125rem);
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-3, 28px);
+  box-shadow:
+    inset 0 -5px 0 var(--bord-bac),
+    var(--ombre-douce, 0 6px 16px rgba(74, 59, 44, 0.22));
+}
+
+.md-bac.gauche {
+  --bord-bac: var(--couleur-choisi-bord, #e2a463);
+  background: linear-gradient(180deg, #ffe7cc, var(--couleur-choisi-fond, #ffd6a8));
+}
+
+.md-bac.droite {
+  --bord-bac: var(--couleur-nettoyer-bord, #b9d98a);
+  background: linear-gradient(180deg, #f1f9e2, var(--couleur-nettoyer-fond, #e4f3c8));
+}
+
+.md-bac:disabled {
+  cursor: default;
+}
+
+.md-bac-dessin {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 84px;
+}
+
+.md-bac-legume {
+  position: absolute;
+  left: 18px;
+  top: 0;
+  width: 60px;
+  height: 60px;
+}
+
+.md-bac-panier {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 96px;
+}
+
+.md-bac-dessin.bon {
+  animation: md-hop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.md-bac-dessin.oups {
+  animation: md-hesite 0.4s ease-in-out;
+}
+
+.md-retour {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  width: 40px;
+  height: 40px;
+  animation: md-pop 0.5s ease-out forwards;
+}
+
+/* ---------- Fin ---------- */
+
+.md-fin {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2, 8px);
+  padding: 20px 16px 16px;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  background: var(--couleur-creme, #fffaf0);
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: var(--rayon-3, 28px);
+  box-shadow: var(--ombre-carte, 0 10px 24px rgba(74, 59, 44, 0.22));
+  cursor: pointer;
+  animation: md-ressort 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.md-fin:focus-visible {
+  outline: 4px solid var(--couleur-focus, #2f6fd6);
+  outline-offset: 2px;
+}
+
+.md-fin-icone {
+  width: 64px;
+  height: 64px;
+}
+
+.md-fin-icone svg {
+  width: 100%;
+  height: 100%;
+}
+
+.md-fin-texte {
+  font-size: var(--texte-grand, 1.375rem);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.md-fin-continuer {
+  font-size: 1rem;
+  color: var(--couleur-encre-douce, #7a6450);
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes md-fondu {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes md-ressort {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes md-remplir {
+  0%,
+  12% {
+    transform: translateY(var(--decal));
+  }
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes md-appui {
+  0%,
+  8% {
+    transform: translate(10px, -14px) scale(1);
+  }
+  14%,
+  70% {
+    transform: translate(0, 0) scale(0.9);
+  }
+  80%,
+  100% {
+    transform: translate(10px, -18px) scale(1);
+  }
+}
+
+@keyframes md-vers-gauche {
+  0%,
+  8% {
+    left: calc(50% - 42px);
+    opacity: 1;
+  }
+  38% {
+    left: calc(6% + 13px);
+    opacity: 1;
+  }
+  46%,
+  100% {
+    left: calc(6% + 13px);
+    opacity: 0;
+  }
+}
+
+@keyframes md-vers-droite {
+  0%,
+  48% {
+    right: calc(50% - 42px);
+    opacity: 0;
+  }
+  54% {
+    right: calc(50% - 42px);
+    opacity: 1;
+  }
+  86% {
+    right: calc(6% + 13px);
+    opacity: 1;
+  }
+  94%,
+  100% {
+    right: calc(6% + 13px);
+    opacity: 0;
+  }
+}
+
+@keyframes md-main-glisse {
+  0%,
+  8% {
+    transform: translate(0, 0);
+  }
+  38% {
+    transform: translate(-110px, 0);
+  }
+  46%,
+  54% {
+    transform: translate(0, 0);
+  }
+  86% {
+    transform: translate(110px, 0);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes md-frisson {
+  50% {
+    transform: rotate(1deg);
+  }
+}
+
+@keyframes md-goutte {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(160px);
+  }
+}
+
+@keyframes md-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.6);
+  }
+}
+
+@keyframes md-part-gauche {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-120px, 140px) scale(0.4);
+  }
+}
+
+@keyframes md-part-droite {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(120px, 140px) scale(0.4);
+  }
+}
+
+@keyframes md-hop {
+  40% {
+    transform: translateY(-10px) scale(1.08);
+  }
+}
+
+@keyframes md-hesite {
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes md-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* Mouvements réduits (système ou réglage du joueur) : tout s'arrête sur une image parlante. */
+.md-calme,
+.md-calme *,
+.md-calme *::before,
+.md-calme *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-voile,
+  .md-voile *,
+  .md-voile *::before,
+  .md-voile *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
