@@ -231,11 +231,15 @@ export type ConstructionId = (typeof CONSTRUCTIONS)[number];
  * Le confort de la ferme (J6) : somme des points des constructions achetées, au plus `max`.
  * Le bonheur de chaque cochon d'Inde ne descend plus sous SOINS.plancher + confort (40 → 85) ;
  * s'il est plus bas (achat récent, nouveau-né), il remonte de `remonteeParHeure` jusque-là.
- * Avec mangeoire, abreuvoir et tout le confort, la bande reste « très contente » (85).
- */
 /** Le 2e enclos (enclos des copains) : nombre de cochons d'Inde qu'il accueille. */
 export const ENCLOS_COPAINS = { places: 2 } as const;
 
+/**
+ * Le confort de la ferme (J6) : somme des points des constructions achetées, au plus `max`.
+ * Le bonheur de chaque cochon d'Inde ne descend plus sous SOINS.plancher + confort (40 → 85) ;
+ * s'il est plus bas (achat récent, nouveau-né), il remonte de `remonteeParHeure` jusque-là.
+ * Avec mangeoire, abreuvoir et tout le confort, la bande reste « très contente » (85).
+ */
 export const CONFORT = {
   max: 45,
   remonteeParHeure: 30,
@@ -722,14 +726,24 @@ export const TEXTES_MARCHE = {
     mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
     abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',
   },
-  /** Garder ou ne plus garder (menu du cochon d'Inde). */
   /** J6 : le 2e enclos, l'enclos des copains. */
   enclos: {
     entre: '{nom} entre dans l’enclos des copains.',
+    /** Un mâle et une femelle hors famille : le nid les invitera en premier. */
     duo: '{nom} et {nom2} : premiers invités au nid !',
+    /** Deux copains qui ne pourront pas aller au nid ensemble. */
+    copains: '{nom} et {nom2} : deux copains au calme.',
     sort: '{nom} retourne avec la bande.',
     plein: 'L’enclos est plein : deux copains au plus.',
   },
+  /** J6 : catalogue « Construire » et carte d'une construction posée. */
+  constructions: {
+    confort: '+{n} confort',
+    deplacer: 'Déplacer',
+    copains: 'Copains',
+    personne: 'Personne pour l’instant',
+  },
+  /** Garder ou ne plus garder (menu du cochon d'Inde). */
   garder: {
     garde: '{nom} reste à la ferme pour toujours.',
     libre: '{nom} peut de nouveau partir avec un villageois.',

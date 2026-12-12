@@ -4,7 +4,6 @@ import {
   CONSTRUCTIONS,
   ENCLOS_COPAINS,
   TEXTES_MARCHE,
-  TEXTES_PLACEMENT,
   type Achat,
   type AchatId,
   type ConstructionId,
@@ -19,36 +18,15 @@ import { VIGNETTES_CONSTRUCTION } from './constructions';
 
 const L = TEXTES_MARCHE.libelles;
 
-/*
- * Textes des constructions : tous dans @foliii/content. `TEXTES_MARCHE.constructions` est demandé
- * à game-designer ; on l'y lit dès qu'il existe et, en attendant, on reprend des textes déjà dans
- * le contenu (même principe que `TP` dans deplacement.ts).
- */
-type TextesConstructions = Partial<{
-  /** « +{n} confort ». */
-  confort: string;
-  /** Bouton d'un mot de la carte d'une construction posée. */
-  deplacer: string;
-  /** Titre des places de l'enclos des copains. */
-  copains: string;
-  /** Enclos des copains vide. */
-  personne: string;
-}>;
-const EN_PLUS =
-  (TEXTES_MARCHE as typeof TEXTES_MARCHE & { constructions?: TextesConstructions }).constructions ??
-  {};
+const EN_PLUS = TEXTES_MARCHE.constructions;
 
-/** Les textes des constructions, avec les repli tirés du contenu existant. */
+/** Les textes des constructions (tous dans @foliii/content). */
 export const TC = {
-  /** « +5 confort » ; en attendant le contenu : « +5 Bonheur » (titre de la jauge). */
-  confort: (n: number) => remplir(EN_PLUS.confort ?? `+{n} ${TI.titresJauges.bonheur}`, { n }),
-  /** « Déplacer » (premier mot de « Déplacer {nom} » en attendant le contenu). */
-  deplacer:
-    EN_PLUS.deplacer ??
-    (TEXTES_PLACEMENT as { deplacer?: string }).deplacer?.split(' ')[0] ??
-    TEXTES_PLACEMENT.tourner,
-  copains: EN_PLUS.copains ?? L.enclos,
-  personne: EN_PLUS.personne ?? null,
+  /** « +5 confort ». */
+  confort: (n: number) => remplir(EN_PLUS.confort, { n }),
+  deplacer: EN_PLUS.deplacer,
+  copains: EN_PLUS.copains,
+  personne: EN_PLUS.personne,
 } as const;
 
 /** L'achat d'une construction (toutes sont dans ACHATS, vérifié par les tests). */

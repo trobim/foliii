@@ -27,6 +27,7 @@ import {
   confortFerme,
   coupleDuNid,
   creerFerme,
+  dispositionValide,
   envieDe,
   enviesEnCours,
   etatAchat,
@@ -351,6 +352,30 @@ describe('J6 : le confort des constructions', () => {
         nettoye.proprete * SOINS.poids.proprete;
       expect(s).toBeGreaterThanOrEqual(REPRODUCTION.tresContent.seuil);
     }
+  });
+});
+
+describe('J6 : plus de place pour une construction', () => {
+  it('sur une petite ferme, une construction finit par ne plus tenir : refus sans rien payer', () => {
+    let f: Ferme = { ...calme(), pieces: 5000, xp: 9999 };
+    let refus = 0;
+    for (const id of CONSTRUCTIONS) {
+      const e = etatAchat(f, id);
+      const r = agir(f, { type: 'acheter', achat: id }, T0);
+      if (e.etat === 'pasDePlace') {
+        refus += 1;
+        expect(r.ok).toBe(false);
+        expect(texteDe(r.message)).toBe(TEXTES_MARCHE.achats.pasDePlace);
+        expect(r.ferme.pieces).toBe(f.pieces);
+        expect(r.ferme.achats).toEqual(f.achats);
+      } else {
+        expect(e.etat).toBe('disponible');
+        expect(r.ok).toBe(true);
+        expect(dispositionValide(r.ferme)).toBe(true);
+        f = r.ferme;
+      }
+    }
+    expect(refus).toBeGreaterThan(0);
   });
 });
 

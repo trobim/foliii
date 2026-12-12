@@ -19,7 +19,7 @@ import { aAchete, appliquerBesoinsAuto, besoinsAuto } from './achats';
 import { HEURE, MINUTE, satisfaction, typeDe } from './etat';
 import { avancerEnvies, envieDe, evenementsEnvie, intervalleEnvie, FLUX_ENVIES } from './envies';
 import { hasardNumero } from './hasard';
-import { estAdulte } from './naissances';
+import { estAdulte, memeFamille } from './naissances';
 import { evenementsNiveau } from './niveaux';
 import { avancerQuete, evenementsQuete } from './quetes';
 import type {
@@ -555,7 +555,11 @@ export function mettreEnclos(
     ok: true,
     ferme: g,
     message: autre
-      ? { groupe: 'marche', cle: 'enclos.duo', valeurs: { nom: c.nom, nom2: autre.nom } }
+      ? {
+          groupe: 'marche',
+          cle: c.sexe !== autre.sexe && !memeFamille(c, autre) ? 'enclos.duo' : 'enclos.copains',
+          valeurs: { nom: c.nom, nom2: autre.nom },
+        }
       : { groupe: 'marche', cle: 'enclos.entre', valeurs: { nom: c.nom } },
   };
 }
