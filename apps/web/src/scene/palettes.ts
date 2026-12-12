@@ -109,13 +109,13 @@ export interface Palette {
     doreClair: string;
     lueur: string;
   };
+  /** Porte magique des villageois (et des voyages) : arche menthe et crème. */
+  porte: { cadre: string; creme: string };
   /**
    * Marché du village (J3) : portillon, parvis, visages et accessoires des villageois (peau,
    * cheveux et vêtements viennent de VILLAGEOIS[].visuel), bulles dessinées, emplacements
    * d'achat (contour pointillé en feutrine, panneau, cadenas), mangeoire et abreuvoir.
    */
-  /** Porte magique des villageois (et des voyages) : arche menthe et crème. */
-  porte: { cadre: string; creme: string };
   marche: {
     arche: string;
     fleurs: readonly string[];

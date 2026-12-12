@@ -35,7 +35,7 @@ export const PORTE = {
   /** Distance derrière la porte où commence et finit un passage (bien caché). */
   derriere: 1.1,
   /** Le « monde caché » derrière la porte : profondeur, demi-largeur et hauteur. */
-  cache: { profondeur: 1.35, demiLargeur: 0.62, hauteur: 2.6 },
+  cache: { profondeur: 1.75, demiLargeur: 0.62, hauteur: 2.6 },
   /** Distance de la porte (de part et d'autre) où elle s'illumine pour quelqu'un qui passe. */
   eveil: 1.6,
 } as const;

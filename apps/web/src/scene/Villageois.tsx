@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import type { Group, SpriteMaterial } from 'three';
+import type { Group, Object3D, SpriteMaterial } from 'three';
 import type { VillageoisId } from '@foliii/content';
 import { CochonModele } from './CochonModele';
 import { ECHELLE_COCHON, SEUIL_GLISSE } from './CochonPromeneur';
@@ -435,6 +435,11 @@ interface Pose {
   angle: number;
 }
 
+/** Dessine un objet après le « monde caché » des portes magiques (voir Porte.tsx). */
+function passerDevant(o: Object3D) {
+  o.renderOrder = Math.max(o.renderOrder, ORDRE_PASSANT);
+}
+
 /**
  * Un villageois au marché : il arrive en marchant le long du parvis, attend à sa place en se
  * dandinant (bulle de commande qui flotte au-dessus), puis repart vers le village, seul ou
@@ -490,6 +495,8 @@ export function VillageoisAuMarche({
   const trajetPorc = useRef<Trajet | null>(null);
   const suitePorc = useRef<Trajet | null>(null);
   const curseur = useRef(false);
+  /** Marque du dernier passage à l'ordre de dessin « passant » (voir Porte.tsx). */
+  const ordonne = useRef(-1);
   const cleCochon = cochon?.cochonId ?? null;
 
   // Il part : seul, ou d'abord il attend son cochon d'Inde.
@@ -500,6 +507,14 @@ export function VillageoisAuMarche({
     trajetPorc.current = null;
     suitePorc.current = null;
   }, [etat, cleCochon]);
+
+  // Dès le montage (avant la première image) : un villageois qui arrive est déjà derrière la
+  // porte, elle doit le cacher tout de suite.
+  useLayoutEffect(() => {
+    if (etat !== 'arrive' || mouvementReduit) return;
+    const [x, z] = arrivee.points[0] ?? place;
+    passants.current.set(affiche.cle, { x, z });
+  }, [etat, mouvementReduit, arrivee, place, passants, affiche.cle]);
 
   useEffect(
     () => () => {
@@ -554,7 +569,8 @@ export function VillageoisAuMarche({
       // Vers le coin de devant, puis le long du côté jusqu'à la porte magique du coin droit, dans
       // laquelle il rentre : derrière elle, on ne le voit plus.
       const { points: chemin, l } = retour;
-      const d = mouvementReduit ? l : tau * MARCHE_ANIM.pasVillageois;
+      // Mouvement réduit : tout de suite au bout (le cochon d'Inde aussi, son trajet est plus long).
+      const d = mouvementReduit ? Number.POSITIVE_INFINITY : tau * MARCHE_ANIM.pasVillageois;
       pointSur(chemin, d, p);
       marche = d < l;
       let fin = l;
@@ -593,9 +609,12 @@ export function VillageoisAuMarche({
     if (pres && ph !== 'fini') {
       carte.set(affiche.cle, { x: p.x, z: p.z });
       if (porcPresent) carte.set(`${affiche.cle}-porc`, { x: q.x, z: q.z });
-      racine.current?.traverse((o) => {
-        o.renderOrder = Math.max(o.renderOrder, ORDRE_PASSANT);
-      });
+      // Une seule fois par état (le modèle du cochon d'Inde confié arrive un peu plus tard).
+      const marque = (racine.current?.children.length ?? 0) + (porcPresent ? 1000 : 0);
+      if (ordonne.current !== marque) {
+        ordonne.current = marque;
+        racine.current?.traverse(passerDevant);
+      }
     } else if (carte.size > 0) {
       carte.delete(affiche.cle);
       carte.delete(`${affiche.cle}-porc`);

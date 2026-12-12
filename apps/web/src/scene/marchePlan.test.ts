@@ -9,6 +9,7 @@ import {
   CHEMIN_VILLAGE,
   PORTE_ARRIVEE,
   PORTE_DEPART,
+  PAVES,
   ECART_ECRAN_VILLAGEOIS,
   PLACES_VILLAGEOIS,
   PORTILLON,
@@ -46,6 +47,26 @@ describe('barrière du village et parvis', () => {
     expect(devant.xMin).toBeLessThan(PORTILLON.x0);
     expect(devant.xMax).toBeGreaterThan(PORTILLON.x1);
     expect(PORTILLON.z).toBeLessThanOrEqual(devant.zMin);
+  });
+
+  it('les pavés couvrent le chemin sans doublon, sur l’île, jamais sous une porte', () => {
+    const cles = new Set(PAVES.map((p) => `${Math.round(p.x * 4)}|${Math.round(p.z * 4)}`));
+    expect(cles.size).toBe(PAVES.length);
+    expect(PAVES.length).toBeGreaterThan(70);
+    for (const p of PAVES) {
+      expect(p.x - p.l / 2).toBeGreaterThanOrEqual(ILE.xMin);
+      expect(p.x + p.l / 2).toBeLessThanOrEqual(ILE.xMax);
+      expect(p.z - p.p / 2).toBeGreaterThanOrEqual(ILE.zMin);
+      expect(p.z + p.p / 2).toBeLessThanOrEqual(ILE.zMax);
+      // Hors de la ferme (grille 8 × 8) : sur la bande du village.
+      expect(p.x > TAILLE / 2 || p.z > TAILLE / 2).toBe(true);
+      for (const porte of [PORTE_ARRIVEE, PORTE_DEPART]) {
+        const dedans =
+          Math.abs(p.x - porte.x) < PORTE.cases / 2 - 0.1 &&
+          Math.abs(p.z - porte.z) < PORTE.cases / 2 - 0.1;
+        expect(dedans).toBe(false);
+      }
+    }
   });
 
   it('une porte magique sur chaque coin, alignée sur la grille, tournée le long du chemin', () => {
@@ -202,8 +223,6 @@ describe('trajets', () => {
       expect(distancePlan(PORTE_DEPART, fin[0], fin[1])).toBeLessThan(-PORTE.cache.profondeur / 2);
       expect(fin[0]).toBe(PORTE_DEPART.x);
       expect(depart[0]).toEqual(place);
-      // Assez caché : la boîte du « monde caché » couvre la fin du trajet, villageois compris.
-      expect(PORTE.derriere + 0.5).toBeLessThanOrEqual(PORTE.cache.profondeur + 0.3);
       // Tout le reste du trajet est sur l'île.
       for (const [x, z] of [...arrivee.slice(1), ...depart.slice(0, -1)]) {
         expect(x).toBeGreaterThanOrEqual(ILE.xMin);

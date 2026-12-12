@@ -15,16 +15,9 @@ import { Emplacement } from './Achats3D';
 import { VillageoisAuMarche } from './Villageois';
 import { Bloc, boite, matPelage, melange } from './partage';
 import type { Palette } from './palettes';
-import { ENCLOS, hasardFixe } from './plan';
+import { ENCLOS } from './plan';
 import { Porte, type Passants } from './Porte';
-import { PORTE } from './portePlan';
-import {
-  CHEMIN_VILLAGE,
-  MILIEU_PORTILLON,
-  PORTE_ARRIVEE,
-  PORTE_DEPART,
-  PORTILLON,
-} from './marchePlan';
+import { PAVES, MILIEU_PORTILLON, PORTE_ARRIVEE, PORTE_DEPART, PORTILLON } from './marchePlan';
 import {
   ACHATS_EMPLACEMENT,
   synchroniserAffiches,
@@ -36,48 +29,6 @@ import {
 
 /** Pavé du chemin du village (galet de feutre plat), mis à l'échelle pour chaque pavé. */
 const GEO_PAVE = boite(1, 0.12, 1, 0.06, 4);
-/** Pas de la grille des pavés : 4 pavés par case, toujours alignés sur la grille de l'île. */
-const PAS_PAVE = 0.5;
-
-/** Vrai si (x, z) est sous une des deux portes (leur socle porte déjà son propre sol). */
-function sousUnePorte(x: number, z: number): boolean {
-  return [PORTE_ARRIVEE, PORTE_DEPART].some(
-    (p) => Math.abs(x - p.x) < PORTE.cases / 2 && Math.abs(z - p.z) < PORTE.cases / 2,
-  );
-}
-
-/** Pavés du chemin du village : centre, taille et petite rotation (toujours les mêmes). */
-export const PAVES: ReadonlyArray<{
-  x: number;
-  z: number;
-  l: number;
-  p: number;
-  a: number;
-  k: number;
-}> = (() => {
-  const res: Array<{ x: number; z: number; l: number; p: number; a: number; k: number }> = [];
-  const vus = new Set<string>();
-  for (const zone of [CHEMIN_VILLAGE.devant, CHEMIN_VILLAGE.cote]) {
-    for (let x = zone.xMin + PAS_PAVE / 2; x < zone.xMax; x += PAS_PAVE) {
-      for (let z = zone.zMin + PAS_PAVE / 2; z < zone.zMax; z += PAS_PAVE) {
-        const cle = `${x.toFixed(2)}|${z.toFixed(2)}`;
-        if (vus.has(cle) || sousUnePorte(x, z)) continue;
-        vus.add(cle);
-        const h = hasardFixe(x * 3.1 + 7, z * 2.3 + 11);
-        res.push({
-          x: x + (h - 0.5) * 0.05,
-          z: z + (hasardFixe(z * 1.7, x * 4.1) - 0.5) * 0.05,
-          l: 0.4 + h * 0.05,
-          p: 0.4 + (1 - h) * 0.05,
-          a: (h - 0.5) * 0.25,
-          k: Math.floor(h * 97) % 3,
-        });
-      }
-    }
-  }
-  return res;
-})();
-
 /**
  * Chemin du village (sur la bande ajoutée à l'île) : des pavés de feutre crème, en un seul appel
  * de dessin, du coin gauche au coin droit en passant par le coin de devant.

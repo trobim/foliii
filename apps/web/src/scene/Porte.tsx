@@ -159,10 +159,11 @@ export function Porte({
   const c = PORTE.cache;
   return (
     <group name={nom} position={[pose.x, 0, pose.z]} rotation={[0, pose.angle, 0]}>
+      {/* Ombre douce seulement devant la porte : derrière, le monde caché l'effacerait. */}
       <OmbreDouce
         c={palette.lumiere.ombre}
-        p={[0.05, 0, 0.1]}
-        s={[l * 1.05, l * 1.05]}
+        p={[0.05, 0, l * 0.3]}
+        s={[l * 1.05, l * 0.5]}
         opacite={0.35}
       />
       <Modele nom="porte" taille={l} axe="x" secours={<PorteSecours palette={palette} />} />
