@@ -356,6 +356,33 @@
         "B-choisi-telephone.png"
       ],
       "texte": "Alternative login screen of the game, shown after the splash. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Idea: like choosing a save slot on a family tablet. Background: pastel sky and blurred felt farm. Logo 'Guinea Pig Foliii' (exact spelling) at the top. Title in brown 'Qui joue ?'. Below, a vertical list of two big rounded cream profile cards: each card has a round felt guinea pig avatar (one is Popcorn, one is Chocolat) and a pseudo ('Trobim', 'Léo') and a small level badge (a green felt leaf with the number 12, an orange one with 5). Under the list, a round dashed cream card with a big '+' and the word 'Nouveau'. Tapping a card would ask the secret code. At the bottom, a soft cream outlined button 'Invité'. Piquou stands at the bottom left waving. Popcorn and Chocolat also sit at the bottom right corner, big, looking at the viewer. French text exactly as written, nothing else."
+    },
+    {
+      "id": "CABANE-BRIQUE-2",
+      "ratio": "1:1",
+      "references": [
+        "cabane-etape-2.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the attached image), plain pure white background, soft even studio lighting, no cast shadow, no text, no characters, no guinea pigs. Reproduce EXACTLY the building of the FIRST attached image (same shape, same parts, same wood and terracotta roof colors, same soft fluffy felt plush toy look, matte, very rounded, no sharp edges), with only one change: REMOVE the green grass base plate and all the grass tiles. The building now stands directly on the white background, its bottom is a perfectly flat square wooden floor plate of the same light wood, nothing around it, no ground, no grass. Keep every accessory that touches the building (ramp, hammock, slide, sand pit, small fence, toys) sitting on that same flat wooden floor plate. The second attached image shows the wood and roof style to match."
+    },
+    {
+      "id": "CABANE-BRIQUE-3",
+      "ratio": "1:1",
+      "references": [
+        "cabane-etape-3.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the attached image), plain pure white background, soft even studio lighting, no cast shadow, no text, no characters, no guinea pigs. Reproduce EXACTLY the building of the FIRST attached image (same shape, same parts, same wood and terracotta roof colors, same soft fluffy felt plush toy look, matte, very rounded, no sharp edges), with only one change: REMOVE the green grass base plate and all the grass tiles. The building now stands directly on the white background, its bottom is a perfectly flat square wooden floor plate of the same light wood, nothing around it, no ground, no grass. Keep every accessory that touches the building (ramp, hammock, slide, sand pit, small fence, toys) sitting on that same flat wooden floor plate. The second attached image shows the wood and roof style to match."
+    },
+    {
+      "id": "CABANE-BRIQUE-4",
+      "ratio": "1:1",
+      "references": [
+        "cabane-etape-4.png",
+        "cabane-actuelle.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the attached image), plain pure white background, soft even studio lighting, no cast shadow, no text, no characters, no guinea pigs. Reproduce EXACTLY the building of the FIRST attached image (same shape, same parts, same wood and terracotta roof colors, same soft fluffy felt plush toy look, matte, very rounded, no sharp edges), with only one change: REMOVE the green grass base plate and all the grass tiles. The building now stands directly on the white background, its bottom is a perfectly flat square wooden floor plate of the same light wood, nothing around it, no ground, no grass. Keep every accessory that touches the building (ramp, hammock, slide, sand pit, small fence, toys) sitting on that same flat wooden floor plate. The second attached image shows the wood and roof style to match."
     }
   ]
 }
