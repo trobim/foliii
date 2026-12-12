@@ -4356,3 +4356,24 @@ body,
     display: none;
   }
 }
+
+/* Page d'écoute des sons (?sons) */
+.ecoute-sons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  font-family: inherit;
+}
+.ecoute-sons button {
+  min-height: 56px;
+  font: inherit;
+  font-size: 1.1rem;
+  border: 0;
+  border-radius: 16px;
+  background: #fff4e6;
+  box-shadow: 0 2px 0 #e8cfae;
+  cursor: pointer;
+}
