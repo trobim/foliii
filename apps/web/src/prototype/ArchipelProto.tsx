@@ -50,11 +50,11 @@ interface Ile {
 /** L'archipel de la Prairie : la maison (14 cases, cabane au niveau 4) et ses îles voisines. */
 const ILES: readonly Ile[] = [
   { id: 'maison', nom: 'La cabane', emoji: '🏠', x: 0, z: 0, cote: 14, genre: 'maison', cochons: 8 },
-  { id: 'potager', nom: 'Le potager', emoji: '🥕', x: 20, z: -4, cote: 8, genre: 'potager', cochons: 2 },
-  { id: 'foin', nom: 'Le champ de foin', emoji: '🌾', x: -4, z: -20, cote: 8, genre: 'foin', cochons: 2 },
-  { id: 'jeux', nom: 'Le parc de jeux', emoji: '🎈', x: 17, z: -22, cote: 7, genre: 'jeux', cochons: 3 },
-  { id: 'village', nom: 'Le village', emoji: '🚪', x: -3, z: 19, cote: 7, genre: 'village', cochons: 0 },
-  { id: 'brume', nom: 'Île dans la brume', emoji: '🔒', x: -21, z: 2, cote: 8, genre: 'brume', cochons: 0 },
+  { id: 'potager', nom: 'Le potager', emoji: '🥕', x: 13.5, z: -1, cote: 8, genre: 'potager', cochons: 2 },
+  { id: 'foin', nom: 'Le champ de foin', emoji: '🌾', x: -1, z: -13.5, cote: 8, genre: 'foin', cochons: 2 },
+  { id: 'jeux', nom: 'Le parc de jeux', emoji: '🎈', x: 12, z: -12, cote: 7, genre: 'jeux', cochons: 3 },
+  { id: 'village', nom: 'Le village', emoji: '🚪', x: -1, z: 13, cote: 7, genre: 'village', cochons: 0 },
+  { id: 'brume', nom: 'Île dans la brume', emoji: '🔒', x: -13.5, z: 1, cote: 8, genre: 'brume', cochons: 0 },
 ];
 const PONTS: ReadonlyArray<readonly [string, string]> = [
   ['maison', 'potager'],
@@ -67,9 +67,9 @@ const ile = (id: string) => ILES.find((i) => i.id === id)!;
 
 /** Largeur de sol visible (unités) en dessous de laquelle on passe au niveau suivant. */
 const SEUIL_ENCLOS = 10;
-const SEUIL_ILE = 30;
+const SEUIL_ILE = 24;
 const LARGEUR_MIN = 5;
-const LARGEUR_MAX = 90;
+const LARGEUR_MAX = 50;
 type Niveau = 'monde' | 'ile' | 'enclos';
 const NOMS_NIVEAU: Record<Niveau, string> = { monde: 'Monde', ile: 'Île', enclos: 'Enclos' };
 
@@ -394,7 +394,7 @@ function Monde({
     }
     // Garde la vue au-dessus de l'archipel.
     const t = c.target;
-    const borne = 30;
+    const borne = 20;
     if (Math.abs(t.x) > borne || Math.abs(t.z - 0) > borne) {
       const avant = t.clone();
       t.x = Math.max(-borne, Math.min(borne, t.x));
@@ -436,8 +436,9 @@ function Monde({
         enableDamping
         dampingFactor={0.12}
         screenSpacePanning={false}
-        minPolarAngle={(35 * Math.PI) / 180}
-        maxPolarAngle={(60 * Math.PI) / 180}
+        // Pas de rotation (choix de Fabio) : angle fixe, le zoom va vers l'endroit pincé.
+        enableRotate={false}
+        zoomToCursor
         onStart={() => setVol(null)}
       />
       <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.5]} />
@@ -535,7 +536,7 @@ function ArchipelProto(): JSX.Element {
         <button
           type="button"
           className={niveau === 'monde' ? 'actif' : ''}
-          onClick={() => setVol({ cible: new Vector3(-1, 0, -1), largeur: 46 })}
+          onClick={() => setVol({ cible: new Vector3(1.5, 0, -1.5), largeur: 40 })}
         >
           🗺️ Carte
         </button>
