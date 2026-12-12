@@ -144,7 +144,8 @@
 
 .dessin-biberon.demo .biberon-lait,
 .dessin-biberon.demo .biberon-surface {
-  animation: md-remplir 3s ease-in-out infinite;
+  /* ease-in : le lait part doucement puis accélère, comme en partie. */
+  animation: md-remplir 3s cubic-bezier(0.6, 0, 0.9, 0.7) infinite;
 }
 
 .md-main-biberon {
@@ -156,38 +157,49 @@
 .md-demo-bac {
   position: absolute;
   bottom: 6px;
-  width: 110px;
+  width: 84px;
 }
 
 .md-demo-bac.gauche {
-  left: 6%;
+  left: 4%;
+}
+
+.md-demo-bac.centre {
+  left: 50%;
+  translate: -50% 0;
 }
 
 .md-demo-bac.droite {
-  right: 6%;
+  right: 4%;
 }
 
 .md-demo-legume {
   position: absolute;
-  width: 84px;
-  height: 84px;
-  top: 64px;
+  width: 64px;
+  height: 64px;
+  top: 92px;
+  opacity: 1;
 }
 
-/* Sans animation, chaque légume est posé au-dessus de son bac : l'image reste parlante. */
+/* Sans animation, chaque légume est posé au-dessus de sa cible : l'image reste parlante. */
 .md-demo-legume.carotte {
-  left: calc(6% + 13px);
+  left: calc(4% + 10px);
   animation: md-vers-gauche 3s ease-in-out infinite;
 }
 
 .md-demo-legume.salade {
-  right: calc(6% + 13px);
+  right: calc(4% + 10px);
   animation: md-vers-droite 3s ease-in-out infinite;
 }
 
+.md-demo-legume.pourri {
+  left: calc(50% - 32px);
+  animation: md-vers-poubelle 3s ease-in infinite;
+}
+
 .md-main-tri {
-  left: calc(50% - 20px);
-  top: 110px;
+  left: calc(50% + 12px);
+  top: 40px;
   animation: md-main-glisse 3s ease-in-out infinite;
 }
 
@@ -311,15 +323,17 @@
 
 .md-progression {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .md-progression li {
-  width: 30px;
-  height: 30px;
+  width: 20px;
+  height: 20px;
   background: var(--couleur-barre-fond, #eadfcd);
   border: 2px solid var(--couleur-blanc, #fff);
   border-radius: 50%;
@@ -341,31 +355,43 @@
 }
 
 .md-tapis {
+  /* Taille du légume sur le tapis : il descend de haut (--p = 0) en bas (--p = 1). */
+  --taille: min(92px, 13dvh);
   position: relative;
-  width: 100%;
-  height: min(30dvh, 220px);
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.35) 0 14px,
-      rgba(255, 255, 255, 0) 14px 28px
-    ),
-    linear-gradient(180deg, #f3e2c4, #e9d2ad);
+  overflow: hidden;
+  width: min(100%, 300px);
+  height: min(36dvh, 270px);
+  background: linear-gradient(90deg, #e9d2ad, #f3e2c4 30%, #f3e2c4 70%, #e9d2ad);
   border: 3px solid var(--couleur-blanc, #fff);
   border-radius: var(--rayon-3, 28px);
-  box-shadow: inset 0 -5px 0 rgba(176, 122, 64, 0.35);
+  box-shadow:
+    inset 0 -5px 0 rgba(176, 122, 64, 0.35),
+    inset 0 6px 10px rgba(74, 59, 44, 0.12);
   touch-action: none;
   cursor: grab;
+}
+
+/* Bandes du tapis qui défilent vers le bas (arrêtées en mouvement réduit). */
+.md-tapis-bande {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.4) 0 12px,
+    rgba(255, 255, 255, 0) 12px 28px
+  );
+  animation: md-defile 0.9s linear infinite;
+  pointer-events: none;
 }
 
 .md-legume,
 .md-legume-part {
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: min(150px, 22dvh);
-  height: min(150px, 22dvh);
-  translate: -50% -50%;
+  top: calc(var(--p, 0) * (100% - var(--taille)));
+  width: var(--taille);
+  height: var(--taille);
+  translate: -50% 0;
   pointer-events: none;
 }
 
@@ -377,7 +403,7 @@
 }
 
 .md-legume {
-  animation: md-arrive 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: md-arrive 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .md-legume-part {
@@ -392,19 +418,33 @@
   animation: md-part-droite 0.3s ease-in;
 }
 
+.md-legume-part.centre,
+.md-legume-part.tombe {
+  animation: md-part-bas 0.3s ease-in;
+}
+
+.md-retour.md-retour-tombe {
+  top: auto;
+  right: auto;
+  bottom: 6px;
+  left: 50%;
+  translate: -50% 0;
+}
+
 .md-bacs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--espace-3, 12px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-2, 8px);
   width: 100%;
 }
 
 .md-bac {
   flex-direction: column;
   gap: 2px;
-  min-height: 136px;
-  padding: 10px 8px 12px;
-  font-size: var(--texte-normal, 1.125rem);
+  min-width: 0;
+  min-height: 112px;
+  padding: 8px 4px 10px;
+  font-size: 1rem;
   border: 3px solid var(--couleur-blanc, #fff);
   border-radius: var(--rayon-3, 28px);
   box-shadow:
@@ -415,6 +455,11 @@
 .md-bac.gauche {
   --bord-bac: var(--couleur-choisi-bord, #e2a463);
   background: linear-gradient(180deg, #ffe7cc, var(--couleur-choisi-fond, #ffd6a8));
+}
+
+.md-bac.centre {
+  --bord-bac: #a9c2db;
+  background: linear-gradient(180deg, #f2f7fc, #dfeaf5);
 }
 
 .md-bac.droite {
@@ -429,23 +474,29 @@
 .md-bac-dessin {
   position: relative;
   display: block;
-  width: 96px;
-  height: 84px;
+  width: min(84px, 100%);
+  aspect-ratio: 96 / 84;
 }
 
 .md-bac-legume {
   position: absolute;
-  left: 18px;
+  left: 19%;
   top: 0;
-  width: 60px;
-  height: 60px;
+  width: 62%;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .md-bac-panier {
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 96px;
+  width: 100%;
+}
+
+.md-bac-texte {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .md-bac-dessin.bon {
@@ -555,7 +606,12 @@
   }
 
   .md-tapis {
-    height: min(40dvh, 220px);
+    --taille: min(76px, 17dvh);
+    height: min(60dvh, 240px);
+  }
+
+  .md-bac {
+    min-height: 96px;
   }
 }
 
@@ -624,12 +680,13 @@
     align-self: start;
   }
 
+  /* Tri : le tapis seul à gauche ; le temps, les pastilles et les trois cibles à droite. */
   .md-jeu-tri > * {
-    grid-column: 1;
+    grid-column: 2;
   }
 
-  .md-jeu-tri .md-bacs {
-    grid-column: 2;
+  .md-jeu-tri .md-tapis {
+    grid-column: 1;
     grid-row: 1 / span 3;
   }
 }
@@ -675,58 +732,94 @@
   }
 }
 
+/* Démo du tri en trois temps d'une seconde : carotte à gauche, salade à droite, pourri en bas. */
 @keyframes md-vers-gauche {
   0%,
-  8% {
-    left: calc(50% - 42px);
+  4% {
+    left: calc(50% - 32px);
+    top: 30px;
     opacity: 1;
   }
-  38% {
-    left: calc(6% + 13px);
+  26% {
+    left: calc(4% + 10px);
+    top: 92px;
     opacity: 1;
   }
-  46%,
+  32%,
   100% {
-    left: calc(6% + 13px);
+    left: calc(4% + 10px);
+    top: 120px;
     opacity: 0;
   }
 }
 
 @keyframes md-vers-droite {
   0%,
-  48% {
-    right: calc(50% - 42px);
+  33% {
+    right: calc(50% - 32px);
+    top: 30px;
     opacity: 0;
   }
-  54% {
-    right: calc(50% - 42px);
+  36% {
+    right: calc(50% - 32px);
+    top: 30px;
     opacity: 1;
   }
-  86% {
-    right: calc(6% + 13px);
+  59% {
+    right: calc(4% + 10px);
+    top: 92px;
     opacity: 1;
   }
-  94%,
+  65%,
   100% {
-    right: calc(6% + 13px);
+    right: calc(4% + 10px);
+    top: 120px;
+    opacity: 0;
+  }
+}
+
+@keyframes md-vers-poubelle {
+  0%,
+  66% {
+    top: 30px;
+    opacity: 0;
+  }
+  69% {
+    top: 30px;
+    opacity: 1;
+  }
+  92% {
+    top: 120px;
+    opacity: 1;
+  }
+  97%,
+  100% {
+    top: 140px;
     opacity: 0;
   }
 }
 
 @keyframes md-main-glisse {
   0%,
-  8% {
+  4% {
     transform: translate(0, 0);
   }
-  38% {
-    transform: translate(-110px, 0);
+  26% {
+    transform: translate(-100px, 0);
   }
-  46%,
-  54% {
+  33%,
+  36% {
     transform: translate(0, 0);
   }
-  86% {
-    transform: translate(110px, 0);
+  59% {
+    transform: translate(100px, 0);
+  }
+  66%,
+  69% {
+    transform: translate(0, 0);
+  }
+  92% {
+    transform: translate(0, 70px);
   }
   100% {
     transform: translate(0, 0);
@@ -765,6 +858,23 @@
   to {
     opacity: 0;
     transform: translate(-120px, 140px) scale(0.4);
+  }
+}
+
+@keyframes md-part-bas {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(110px) scale(0.5);
+  }
+}
+
+@keyframes md-defile {
+  to {
+    background-position: 0 28px;
   }
 }
 

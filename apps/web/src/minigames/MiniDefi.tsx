@@ -101,7 +101,12 @@ export function MiniDefi({
 
         {phase !== 'demo' &&
           (id === 'biberon' ? (
-            <Biberon actif={phase === 'jeu'} focusAuto={parClavier} onResultat={resultat} />
+            <Biberon
+              graine={graine}
+              actif={phase === 'jeu'}
+              focusAuto={parClavier}
+              onResultat={resultat}
+            />
           ) : (
             <TriLegumes graine={graine} actif={phase === 'jeu'} onResultat={resultat} />
           ))}

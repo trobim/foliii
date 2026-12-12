@@ -176,20 +176,49 @@ async function toucherNid3D(page: Page) {
 
 /* ------------------------------------------------------------------------------- mini-défi */
 
+/** Le bac juste pour le légume sur le tapis : carotte à gauche, salade à droite, pourri au centre. */
+const bacPour = (nom: string) =>
+  nom.includes('pourri') ? 'centre' : nom.includes('carotte') ? 'gauche' : 'droite';
+
+/** Lance la partie de tri (après la démo) : 12 légumes, l'horloge est figée donc le tapis ne bouge pas. */
+async function lancerLeTri(page: Page) {
+  await expect(defi(page)).toHaveAttribute('data-minidefi', 'tri');
+  await bouton(page, 'Jouer').click();
+  await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
+  await expect(page.locator('.md-progression li')).toHaveCount(12);
+}
+
 /** Joue le tri des légumes sans une erreur (le tirage est forcé par `poserLesAstuces`). */
 async function gagnerLeDefi(page: Page) {
-  await expect(defi(page)).toHaveAttribute('data-minidefi', 'tri');
-  await bouton(page, 'C’est parti !').click();
-  await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
-  for (let i = 0; i < 8; i++) {
+  await lancerLeTri(page);
+  for (let i = 0; i < 12; i++) {
     const nom = (await page.locator('.md-tapis').getAttribute('aria-label')) ?? '';
-    const cote = nom.includes('carotte') ? 'gauche' : 'droite';
-    await page.locator(`.md-bac.${cote}`).click();
+    // Le jeu ignore un 2e appui à moins de 130 ms (anti-rebond) : on laisse passer ce délai.
+    await page.clock.runFor(150);
+    await page.locator(`.md-bac.${bacPour(nom)}`).click();
     await expect(page.locator('.md-progression li.fait')).toHaveCount(i + 1);
-    if (i < 7) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
+    if (i < 11) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
   }
   await expect(defi(page)).toHaveAttribute('data-phase', 'fin');
   // Le message de fin reste un instant à l'écran, puis le nid est préparé.
+  await page.clock.runFor(2000);
+  await expect(defi(page)).toHaveCount(0);
+}
+
+/** Tri avec une seule erreur (le premier légume dans le mauvais bac), puis tout le reste juste. */
+async function trierAvecUneErreur(page: Page) {
+  await lancerLeTri(page);
+  for (let i = 0; i < 12; i++) {
+    const nom = (await page.locator('.md-tapis').getAttribute('aria-label')) ?? '';
+    const juste = bacPour(nom);
+    const cote = i === 0 ? (juste === 'centre' ? 'gauche' : 'centre') : juste;
+    // Le jeu ignore un 2e appui à moins de 130 ms (anti-rebond) : on laisse passer ce délai.
+    await page.clock.runFor(150);
+    await page.locator(`.md-bac.${cote}`).click();
+    if (i < 11) await expect(page.locator('.md-progression li.fait')).toHaveCount(i + 1);
+    if (i < 11) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
+  }
+  await expect(defi(page)).toHaveAttribute('data-phase', 'fin');
   await page.clock.runFor(2000);
   await expect(defi(page)).toHaveCount(0);
 }
@@ -470,6 +499,26 @@ test.describe('Le nid douillet à préparer', () => {
     expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 
+  test('une seule erreur au tri = raté : le nid est préparé, sans dorure et sans bonus', async ({
+    page,
+  }) => {
+    test.slow();
+    await injecter(page, fermeV3([POPCORN, CHOCOLAT], { nid: { etat: 'vide' } }));
+    await ouvrir(page);
+    await appuyer(nidClavier(page));
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
+    await trierAvecUneErreur(page);
+    await expect(reaction(page)).toContainText('Nid préparé');
+    await expect(reaction(page)).not.toContainText('Nid doré');
+    // Le duo est content : il vient aussitôt, mais le nid n'a jamais été doré.
+    await passerLeTemps(page, 0.2);
+    await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
+    expect((await lireSauvegarde(page)).nid.bonusMiniDefi).toBe(false);
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
+  });
+
   test('mini-défi raté : nid préparé quand même, sans bonus ; on peut le défaire', async ({
     page,
   }) => {
@@ -721,7 +770,7 @@ test.describe('Le nid douillet à préparer', () => {
       .click();
     await expect(defi(page)).toHaveAttribute('data-phase', 'demo');
     await expect(page.getByRole('img', { name: 'Regarde, c’est comme ça !' })).toBeVisible();
-    await bouton(page, 'C’est parti !').click();
+    await bouton(page, 'Jouer').click();
     await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
     // Rien n'est touché : le temps finit la partie, jamais de blocage.
     await expect(defi(page)).toHaveAttribute('data-phase', 'fin', { timeout: 90_000 });

@@ -1,43 +1,61 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MINI_DEFIS } from '@foliii/content';
 import { Illustration } from '../ui/Illustrations';
-import { DessinCarotte, DessinPanier, DessinRetour, DessinSalade } from './Dessins';
+import {
+  DessinCarotte,
+  DessinPanier,
+  DessinPoubelle,
+  DessinPourri,
+  DessinRetour,
+  DessinSalade,
+} from './Dessins';
 import { JaugeTemps } from './JaugeTemps';
 import { TME as AJ, remplir } from './textes';
 import {
   avancerTri,
   demarrerTri,
+  gesteTapis,
   legumeCourant,
-  trierLegume,
-  type Cote,
+  trierAvecVerrou,
+  type Cible,
   type Legume,
+  type TriVerrouille,
 } from './logique';
 import { useBoucle } from './useBoucle';
 
 const R = MINI_DEFIS.tri;
-/** Distance (px) à partir de laquelle un glissé compte comme un geste vers un bac. */
-const SEUIL_GLISSE = 36;
+
+const CIBLES: readonly { cible: Cible; legume: Legume }[] = [
+  { cible: 'gauche', legume: 'carotte' },
+  { cible: 'centre', legume: 'pourri' },
+  { cible: 'droite', legume: 'salade' },
+];
 
 function DessinLegume({ legume, classe }: { legume: Legume; classe?: string }) {
-  return legume === 'carotte' ? (
-    <DessinCarotte classe={classe} />
-  ) : (
-    <DessinSalade classe={classe} />
-  );
+  if (legume === 'carotte') return <DessinCarotte classe={classe} />;
+  if (legume === 'salade') return <DessinSalade classe={classe} />;
+  return <DessinPourri classe={classe} />;
 }
 
-/** Démonstration : une carotte file à gauche, puis une salade à droite, la main suit. */
+/**
+ * Démonstration (3 s) : une carotte file dans le bac de gauche, une salade dans celui de droite,
+ * puis un légume pourri tombe dans la poubelle au centre ; la main fait chaque geste.
+ */
 export function DemoTri() {
   return (
     <div className="md-demo md-demo-tri">
       <span className="md-demo-bac gauche">
         <DessinPanier />
       </span>
+      <span className="md-demo-bac centre">
+        <DessinPoubelle />
+      </span>
       <span className="md-demo-bac droite">
         <DessinPanier />
       </span>
       <DessinCarotte classe="md-demo-legume carotte" />
       <DessinSalade classe="md-demo-legume salade" />
+      <DessinPourri classe="md-demo-legume pourri" />
       <span className="md-main md-main-tri">
         <Illustration emoji="👆" />
       </span>
@@ -46,33 +64,37 @@ export function DemoTri() {
 }
 
 function Bac({
-  cote,
+  cible,
   legume,
   retour,
   actif,
   onTrier,
 }: {
-  cote: Cote;
+  cible: Cible;
   legume: Legume;
   retour: { bon: boolean; cle: number } | null;
   actif: boolean;
-  onTrier: (c: Cote) => void;
+  onTrier: (c: Cible) => void;
 }) {
   return (
     <button
       type="button"
-      className={`bouton md-bac ${cote}`}
+      className={`bouton md-bac ${cible}`}
       disabled={!actif}
-      onClick={() => onTrier(cote)}
+      onClick={() => onTrier(cible)}
     >
       <span
         className={`md-bac-dessin${retour ? (retour.bon ? ' bon' : ' oups') : ''}`}
         key={`dessin-${retour?.cle ?? 'repos'}`}
       >
         <DessinLegume legume={legume} classe="md-bac-legume" />
-        <DessinPanier classe="md-bac-panier" />
+        {cible === 'centre' ? (
+          <DessinPoubelle classe="md-bac-panier" />
+        ) : (
+          <DessinPanier classe="md-bac-panier" />
+        )}
       </span>
-      <span className="md-bac-texte">{cote === 'gauche' ? AJ.gauche : AJ.droite}</span>
+      <span className="md-bac-texte">{AJ[cible]}</span>
       {retour && (
         <span className="md-retour" key={`retour-${retour.cle}`} aria-hidden="true">
           <DessinRetour bon={retour.bon} />
@@ -88,12 +110,21 @@ interface Props {
   onResultat: (reussi: boolean) => void;
 }
 
-/** Les légumes arrivent un par un : on les glisse ou on touche le bon bac. */
+/**
+ * Les légumes descendent le tapis un par un, de plus en plus vite. On touche une cible (bac des
+ * carottes, poubelle, bac des salades), ou on glisse le légume (gauche, droite, vers le bas pour
+ * la poubelle). Toucher le tapis sans glisser ne trie rien. Un légume qui arrive en bas sans être
+ * trié est une erreur. Un 2e appui trop rapproché (double appui) est ignoré.
+ */
 export function TriLegumes({ graine, actif, onResultat }: Props) {
-  const [etat, setEtat] = useState(() => demarrerTri(graine));
-  const depart = useRef<number | null>(null);
+  const [jeu, setJeu] = useState<TriVerrouille>(() => ({
+    etat: demarrerTri(graine),
+    dernierAppui: null,
+  }));
+  const etat = jeu.etat;
+  const depart = useRef<{ x: number; y: number } | null>(null);
 
-  useBoucle(actif && !etat.fini, (dt) => setEtat((e) => avancerTri(e, dt)));
+  useBoucle(actif && !etat.fini, (dt) => setJeu((j) => ({ ...j, etat: avancerTri(j.etat, dt) })));
 
   const signale = useRef(false);
   useEffect(() => {
@@ -103,40 +134,50 @@ export function TriLegumes({ graine, actif, onResultat }: Props) {
     }
   }, [etat, onResultat]);
 
-  const trier = (cote: Cote) => {
-    if (actif) setEtat((e) => trierLegume(e, cote));
+  const trier = (cible: Cible) => {
+    if (!actif) return;
+    const maintenant = performance.now();
+    setJeu((j) => trierAvecVerrou(j, cible, maintenant));
   };
 
   useEffect(() => {
     if (!actif) return;
-    const clavier = (ev: globalThis.KeyboardEvent) => {
-      if (ev.key === 'ArrowLeft') trierClavier('gauche');
-      if (ev.key === 'ArrowRight') trierClavier('droite');
+    const touches: Record<string, Cible> = {
+      ArrowLeft: 'gauche',
+      ArrowRight: 'droite',
+      ArrowDown: 'centre',
     };
-    const trierClavier = (cote: Cote) => setEtat((e) => trierLegume(e, cote));
+    const clavier = (ev: globalThis.KeyboardEvent) => {
+      const cible = touches[ev.key];
+      if (!cible) return;
+      ev.preventDefault();
+      // Touche gardée enfoncée : la répétition automatique ne trie pas toute la file.
+      if (ev.repeat) return;
+      const maintenant = performance.now();
+      setJeu((j) => trierAvecVerrou(j, cible, maintenant));
+    };
     window.addEventListener('keydown', clavier);
     return () => window.removeEventListener('keydown', clavier);
   }, [actif]);
 
   const surAppui = (ev: PointerEvent<HTMLDivElement>) => {
-    depart.current = ev.clientX;
+    depart.current = { x: ev.clientX, y: ev.clientY };
     ev.currentTarget.setPointerCapture?.(ev.pointerId);
   };
   const surLacher = (ev: PointerEvent<HTMLDivElement>) => {
     if (depart.current === null) return;
-    const dx = ev.clientX - depart.current;
+    const dx = ev.clientX - depart.current.x;
+    const dy = ev.clientY - depart.current.y;
     depart.current = null;
-    if (Math.abs(dx) >= SEUIL_GLISSE) trier(dx < 0 ? 'gauche' : 'droite');
-    else {
-      // Un simple toucher sur le légume : le côté de l'écran où l'on a touché.
-      const r = ev.currentTarget.getBoundingClientRect();
-      trier(ev.clientX < r.left + r.width / 2 ? 'gauche' : 'droite');
-    }
+    // Seul un vrai glissé trie ; un toucher court sur le tapis ou le légume ne fait rien.
+    const cible = gesteTapis(dx, dy);
+    if (cible) trier(cible);
   };
 
   const legume = legumeCourant(etat);
   const d = etat.dernier;
-  const retourDe = (c: Cote) => (d && d.cote === c ? { bon: d.bon, cle: etat.index } : null);
+  const retourDe = (c: Cible) => (d && d.cible === c ? { bon: d.bon, cle: etat.index } : null);
+  const parti = etat.sequence[etat.index - 1];
 
   return (
     <div className="md-jeu md-jeu-tri">
@@ -152,42 +193,54 @@ export function TriLegumes({ graine, actif, onResultat }: Props) {
         className="md-tapis"
         role="img"
         aria-label={legume ? remplir(AJ.legume, { nom: AJ[legume] }) : undefined}
+        data-legume={legume ?? undefined}
         onPointerDown={surAppui}
         onPointerUp={surLacher}
         onPointerCancel={() => {
           depart.current = null;
         }}
       >
+        <span className="md-tapis-bande" aria-hidden="true" />
         {legume && (
-          <span className={`md-legume ${legume}`} key={etat.index}>
+          <span
+            className={`md-legume ${legume}`}
+            key={etat.index}
+            style={{ ['--p' as string]: etat.position.toFixed(4) }}
+          >
             <DessinLegume legume={legume} />
           </span>
         )}
-        {d && (
+        {d && parti && (
           <span
-            className={`md-legume-part ${d.cote}`}
+            className={`md-legume-part ${d.cible ?? 'tombe'}`}
             key={`part-${etat.index}`}
+            style={{ ['--p' as string]: d.position.toFixed(4) }}
             aria-hidden="true"
           >
-            <DessinLegume legume={etat.sequence[etat.index - 1] ?? 'carotte'} />
+            <DessinLegume legume={parti} />
+          </span>
+        )}
+        {d && d.cible === null && (
+          <span
+            className="md-retour md-retour-tombe"
+            key={`tombe-${etat.index}`}
+            aria-hidden="true"
+          >
+            <DessinRetour bon={false} />
           </span>
         )}
       </div>
       <div className="md-bacs">
-        <Bac
-          cote="gauche"
-          legume="carotte"
-          retour={retourDe('gauche')}
-          actif={actif && !!legume}
-          onTrier={trier}
-        />
-        <Bac
-          cote="droite"
-          legume="salade"
-          retour={retourDe('droite')}
-          actif={actif && !!legume}
-          onTrier={trier}
-        />
+        {CIBLES.map(({ cible, legume: l }) => (
+          <Bac
+            key={cible}
+            cible={cible}
+            legume={l}
+            retour={retourDe(cible)}
+            actif={actif && !!legume}
+            onTrier={trier}
+          />
+        ))}
       </div>
     </div>
   );
