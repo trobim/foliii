@@ -278,6 +278,10 @@ class PasseMaquette {
       if (this.materiauOcclusion) this.quadOcclusion.material = this.materiauOcclusion;
     }
     this.materiau.uniforms['uOcclusion']!.value = echantillons > 0 ? 0.7 : 0;
+    // La profondeur n'est relue que par l'occlusion : sans elle, la fusion de l'anticrénelage
+    // ne recopie plus que la couleur (la recopie de la profondeur coûtait ~2 ms en plein écran
+    // sur une carte graphique Intel).
+    this.cible.resolveDepthBuffer = echantillons > 0;
   }
   private demi = true;
   private msaa = 4;

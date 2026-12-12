@@ -21,6 +21,9 @@ interface Props {
   /** J2+ : sons du jeu activés. */
   sons: boolean;
   onSons: (oui: boolean) => void;
+  /** Musique de fond activée (bouton montré seulement s'il y a une musique). */
+  musique: boolean;
+  onMusique?: ((oui: boolean) => void) | undefined;
   /** Le focus clavier quitte les réglages : le panneau se replie (il ne cache rien derrière lui). */
   onFermer: () => void;
   /** J4 : le joueur connecté (null : pas de compte, seul « Compte » est proposé). */
@@ -61,6 +64,8 @@ export function Reglages({
   onMouvementReduit,
   sons,
   onSons,
+  musique,
+  onMusique,
   onFermer,
   joueur = null,
   sauvegarde = 'sauve',
@@ -120,6 +125,19 @@ export function Reglages({
               <span className="interrupteur-bouton" />
             </span>
           </button>
+          {onMusique && (
+            <button
+              type="button"
+              className="bouton interrupteur"
+              aria-pressed={musique}
+              onClick={() => onMusique(!musique)}
+            >
+              <span className="interrupteur-texte">{TI.musique}</span>
+              <span className="interrupteur-piste" aria-hidden="true">
+                <span className="interrupteur-bouton" />
+              </span>
+            </button>
+          )}
           {joueur === null && onCompte && (
             <button type="button" className="bouton reglage-compte" onClick={onCompte}>
               {TC.boutons.compte}

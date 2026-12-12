@@ -37,13 +37,15 @@ Le décor (cabane, Piquou, clôture, foin, gamelle, biberon) est relissé avec `
 | -------- | --------- | ---------------- |
 | piquou   | 16 000    | 8                |
 | cabane   | 20 000    | 6                |
-| cloture  | 8 000     | 6                |
+| cloture  | 2 648 (*) | 6                |
 | foin     | 14 000    | 8                |
 | gamelle  | 12 000    | 8                |
 | biberon  | 9 000     | 6                |
 | cabane-2 | 24 000    | 6                |
 | cabane-3 | 28 000    | 6                |
 | cabane-4 | 32 000    | 6                |
+
+(*) La clôture est posée 31 fois ou plus (une section par côté de case) : à 8 000 triangles, elle faisait à elle seule 40 % des triangles de l'image. Allégée ensuite sans changer sa forme (écart sous 0,2 %, bords verrouillés) : `gltf-transform simplify cloture.glb cloture.glb --ratio 0.25 --error 0.002 --lock-border` (compression meshopt gardée). Captures avant/après identiques à l'œil. Le cochon ne passe pas par là : même allégé « conscient des UV », ses yeux et sa bouche bougeaient.
 
 Exemple : `git show 009b815:apps/web/public/modeles/cabane.glb > cabane-brut.glb && CIBLE=20000 node lisser.mjs cabane-brut.glb cabane-lisse.glb 6`.
 
