@@ -1,0 +1,75 @@
+import { TEXTES_AMIS, type EmojiAmiId } from '@foliii/content';
+import type { Ferme } from '@foliii/game-core';
+import type { CodeErreur } from '@foliii/protocol';
+import type { Api } from './api';
+import { RangeeEmojis } from './Copains';
+import { validerFerme } from './sauvegarde';
+import { remplir } from './textes';
+
+const TA = TEXTES_AMIS;
+
+/** Une visite chez un copain : sa ferme (nulle pendant le chargement), lecture seule. */
+export interface EtatVisite {
+  id: string;
+  pseudo: string;
+  ferme: Ferme | null;
+  /** Heure de l'arrivée (taille des bébés, barre du nid) : la ferme ne bouge pas pendant la visite. */
+  t: number;
+}
+
+/**
+ * Va chercher la ferme d'un copain (`GET /api/amis/:id/ferme`). Lecture seule : rien n'est écrit
+ * sur l'appareil, rien ne part vers le serveur. La ferme est relue comme une sauvegarde
+ * (`validerFerme`) avant d'entrer dans la scène.
+ */
+export async function chargerVisite(
+  api: Pick<Api, 'fermeAmi'>,
+  id: string,
+): Promise<{ ok: true; pseudo: string; ferme: Ferme } | { ok: false; erreur: CodeErreur }> {
+  const r = await api.fermeAmi(id);
+  if (!r.ok) return { ok: false, erreur: r.erreur };
+  const ferme = validerFerme(r.donnees.ferme);
+  if (!ferme) return { ok: false, erreur: 'interne' };
+  return { ok: true, pseudo: r.donnees.pseudo, ferme };
+}
+
+interface Props {
+  pseudo: string;
+  chargement: boolean;
+  onRetour: () => void;
+  onEmoji: (e: EmojiAmiId) => void;
+  /** Un dessin part : la rangée attend la réponse. */
+  envoi: boolean;
+}
+
+/**
+ * Bandeau du haut pendant une visite : « Chez Lulu », « Retour », et les dessins pour lui
+ * laisser un mot. Les coins de ma ferme sont cachés (l'écran s'en charge).
+ */
+export function BandeauVisite({ pseudo, chargement, onRetour, onEmoji, envoi }: Props) {
+  return (
+    <section className="zone bandeau-visite" aria-label={remplir(TA.visite.bandeau, { pseudo })}>
+      <div className="bandeau-visite-ligne">
+        <button
+          type="button"
+          className="bouton dialogue-bouton principal bandeau-retour"
+          onClick={onRetour}
+        >
+          {TA.boutons.retour}
+        </button>
+        <h2 className="bandeau-titre">
+          {chargement
+            ? remplir(TA.visite.chargement, { pseudo })
+            : remplir(TA.visite.bandeau, { pseudo })}
+        </h2>
+      </div>
+      {!chargement && (
+        <RangeeEmojis
+          nom={remplir(TA.visite.laisserUnMot, { pseudo })}
+          desactive={envoi}
+          onEnvoyer={onEmoji}
+        />
+      )}
+    </section>
+  );
+}

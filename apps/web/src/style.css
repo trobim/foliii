@@ -3386,3 +3386,505 @@ body,
   flex: none;
   min-width: 140px;
 }
+
+/* ---------- J5 : les copains (boîte aux lettres, carte Copains, Offrir, visite) ---------- */
+
+.zone[hidden] {
+  display: none;
+}
+
+/* Fiche d'un cochon d'Inde reçu en cadeau : une ligne discrète sous la race. */
+.carte-cadeau {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  color: var(--couleur-encre-douce);
+}
+
+/* La carte tient dans la hauteur visible : seule la liste défile, le champ reste en bas. */
+.carte-copains {
+  width: min(100%, 480px);
+  padding-inline: 14px;
+  max-height: calc(var(--hauteur-visible, 100dvh) - var(--haut-ecran) - var(--bas-ecran));
+}
+
+.compte-onglet .onglet-pastille {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--couleur-blanc);
+  background: var(--couleur-nouveau);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+/* Message d'un geste fait dans la carte : en haut, sous les onglets. */
+.copains-message {
+  margin: 0;
+  padding: 6px var(--espace-3);
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  background: var(--couleur-reaction-fond);
+  border: 2px solid var(--couleur-reaction-bord);
+  border-radius: var(--rayon-2);
+  animation: apparait var(--duree-ressort) var(--ressort);
+}
+
+.copains-message.erreur {
+  color: var(--couleur-erreur);
+}
+
+/* Vide : rien à l'œil, mais toujours dans la page (statut lu par les lecteurs d'écran). */
+.copains-message:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.copains-panneau {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.copains-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.copains-vide,
+.copains-attente {
+  margin: 0;
+  font-size: var(--texte-normal);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--couleur-encre-douce);
+}
+
+.copains-attente {
+  font-size: var(--texte-petit);
+}
+
+.ami,
+.courrier,
+.top-ligne {
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.12);
+}
+
+.ami {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: 10px var(--espace-2);
+}
+
+.ami-tete {
+  display: flex;
+  padding: 0 4px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--espace-2);
+  margin: 0;
+}
+
+.ami-pseudo {
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.ami-infos {
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  color: var(--couleur-encre-douce);
+}
+
+.ami-actions {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.ami-bouton {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--toucher-min);
+  padding: var(--espace-1) var(--espace-3);
+  font-size: var(--texte-normal);
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-bouton-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.ami-bouton.principal {
+  color: var(--couleur-blanc);
+  background: linear-gradient(180deg, #6a9a2c, var(--couleur-principal));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-principal-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+/* « Retirer » : discret, plus petit, jamais en vert (la confirmation suit). */
+.ami-bouton.discret {
+  flex: 0 1 auto;
+  font-size: var(--texte-petit);
+  color: var(--couleur-encre-grise);
+  background: var(--couleur-cache);
+  box-shadow: inset 0 -3px 0 var(--couleur-neutre-bord);
+}
+
+/* Cadeau du jour déjà fait : « Offrir » reste touchable (il explique), mais en retrait. */
+.ami-bouton.fait {
+  background: var(--couleur-cache);
+  box-shadow: inset 0 -3px 0 var(--couleur-neutre-bord);
+}
+
+.ami-bouton:disabled,
+.emoji-ami:disabled,
+.offrir-choix:disabled {
+  cursor: default;
+  filter: saturate(0.4);
+}
+
+.ami-icone {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.ami-confirmer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.ami-question {
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  text-align: center;
+}
+
+.ami-confirmer .dialogue-bouton {
+  min-height: var(--toucher-min);
+}
+
+/*
+ * Les 6 dessins : une rangée de cibles d'au moins 48 px ; trop étroit (petit téléphone), deux
+ * rangées de trois plutôt qu'un dessin coupé au bord.
+ */
+.emojis-rangee {
+  container-type: inline-size;
+}
+
+.emojis-grille {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(var(--toucher-min), var(--toucher-principal)));
+  justify-content: space-between;
+  gap: 4px;
+}
+
+@container (max-width: 307px) {
+  .emojis-grille {
+    grid-template-columns: repeat(3, minmax(var(--toucher-min), 1fr));
+    justify-content: stretch;
+  }
+}
+
+.emoji-ami {
+  min-width: 0;
+  height: 52px;
+  padding: 2px;
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-rond-bas));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-rond-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.emoji-ami .illustration {
+  width: 36px;
+  height: 36px;
+}
+
+.copains-ajout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding-top: var(--espace-2);
+  border-top: 2px dashed var(--couleur-neutre-bord);
+}
+
+.copains-ajout .champ-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--espace-2);
+}
+
+.copains-compteur {
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  color: var(--couleur-encre-douce);
+}
+
+.copains-ajout-ligne {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.copains-ajout-ligne .champ-saisie {
+  flex: 1 1 auto;
+}
+
+.copains-ajouter {
+  flex: 0 0 auto;
+  min-height: 56px;
+  padding: 0 20px;
+}
+
+/* Onglet Boîte : un courrier par ligne (demande, cadeau, dessin). */
+.courrier {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espace-2) var(--espace-3);
+  padding: var(--espace-2) var(--espace-3);
+}
+
+.courrier-icone,
+.courrier-dessin {
+  width: 44px;
+  height: 44px;
+}
+
+.courrier-texte {
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.courrier-boutons {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.courrier-boutons .ami-bouton {
+  min-width: 88px;
+}
+
+/* Deux boutons (demande d'ami) : sous le texte, sur toute la largeur. */
+.courrier-boutons:has(> :nth-child(2)) {
+  grid-column: 1 / -1;
+}
+
+.courrier-emoji {
+  grid-template-columns: auto auto;
+  justify-content: start;
+}
+
+/* Onglet Top. */
+.top-tris {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.top-tri[aria-pressed='true'] {
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-choisi-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.top-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-ligne {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: var(--toucher-min);
+  padding: var(--espace-1) var(--espace-3);
+}
+
+.top-ligne.moi {
+  background: var(--couleur-choisi-fond);
+  border-color: var(--couleur-choisi-bord);
+}
+
+.top-rang {
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  text-align: center;
+}
+
+.top-pseudo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.top-moi {
+  padding: 0 8px;
+  font-size: 0.875rem;
+  line-height: 22px;
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+.top-valeur {
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--couleur-encre-douce);
+}
+
+.top-valeur.fort {
+  font-weight: 900;
+  color: var(--couleur-encre);
+}
+
+/* Offrir. */
+.carte-offrir {
+  width: min(100%, 440px);
+}
+
+.carte-offrir-question .dialogue-titre {
+  overflow-wrap: anywhere;
+}
+
+.offrir-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offrir-choix {
+  width: 100%;
+  min-height: var(--toucher-principal);
+  justify-content: flex-start;
+  gap: var(--espace-3);
+  padding: var(--espace-1) var(--espace-4);
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-bouton-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.offrir-icone {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.offrir-nom {
+  font-size: var(--texte-grand);
+  font-weight: 900;
+}
+
+.offrir-race {
+  margin-left: auto;
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  color: var(--couleur-encre-douce);
+}
+
+/* Visite chez un copain : mes coins se cachent, le bandeau prend toute la ligne du haut. */
+.en-visite .zone-coin {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bandeau-visite {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  z-index: 4;
+  flex-direction: column;
+  align-self: start;
+  justify-self: center;
+  width: min(100%, 560px);
+  padding: var(--espace-2);
+  background: var(--couleur-panneau);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-3);
+  box-shadow: var(--ombre-carte);
+  pointer-events: auto;
+  animation: apparait var(--duree-ressort) var(--ressort);
+}
+
+.bandeau-visite-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.bandeau-retour {
+  flex: 0 0 auto;
+  min-height: var(--toucher-principal);
+  padding: 0 22px;
+}
+
+.bandeau-titre {
+  flex: 1;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Ma ligne (fond orangé) : valeurs en brun foncé pour garder le contraste. */
+.top-ligne.moi .top-valeur {
+  color: var(--couleur-encre);
+}

@@ -1,4 +1,4 @@
-import { ACHATS, TEXTES_MARCHE, type VillageoisId } from '@foliii/content';
+import { ACHATS, TEXTES_AMIS, TEXTES_MARCHE, type VillageoisId } from '@foliii/content';
 import { satisfaction, type Ferme } from '@foliii/game-core';
 import { ACHATS_EMPLACEMENT, type AchatEmplacement } from '../scene/marcheScene';
 import { Etoile } from './BoutonAction';
@@ -116,6 +116,20 @@ export function NidClavier({ ouvert, onToucher }: { ouvert: boolean; onToucher: 
         onClick={onToucher}
       >
         {TI.nid}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * J5 : la boîte aux lettres pour le clavier et les lecteurs d'écran (à l'œil, on la touche dans
+ * la scène). Son nom dit s'il y a du nouveau (drapeau levé).
+ */
+export function BoiteClavier({ drapeau, onToucher }: { drapeau: boolean; onToucher: () => void }) {
+  return (
+    <div className="cache-focus jeton-boite" data-evite-menu="">
+      <button type="button" className="bouton bouton-nid" onClick={onToucher}>
+        {drapeau ? TEXTES_AMIS.boiteAuxLettres.nouveau : TEXTES_AMIS.boiteAuxLettres.nom}
       </button>
     </div>
   );

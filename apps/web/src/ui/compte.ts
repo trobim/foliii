@@ -166,3 +166,26 @@ export function copierSecours(stockage: Stockage, ferme: Ferme, le: number): boo
     return false;
   }
 }
+
+/**
+ * J5 : id du compte à qui appartient la ferme de l'appareil (le dernier compte qui l'a sauvée
+ * ou reçue du serveur). Après « Sortir », si un autre compte entre sur cette tablette, la ferme
+ * de l'appareil n'est pas la sienne : elle part en copie de secours et il retrouve sa ferme,
+ * sans question (sinon « Garder celle-ci » donnerait la ferme de A au compte B).
+ */
+export const CLE_PROPRIETAIRE = `${CLE_SAUVEGARDE}.compte`;
+
+export function lireProprietaire(stockage: Stockage): string | null {
+  const id = lireBrut(stockage, CLE_PROPRIETAIRE);
+  return id ? id : null;
+}
+
+export function marquerProprietaire(stockage: Stockage, joueurId: string): void {
+  try {
+    if (lireBrut(stockage, CLE_PROPRIETAIRE) !== joueurId) {
+      stockage.setItem(CLE_PROPRIETAIRE, joueurId);
+    }
+  } catch {
+    // Stockage refusé : la question « Quelle ferme garder ? » reste le garde-fou.
+  }
+}

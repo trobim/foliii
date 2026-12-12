@@ -30,6 +30,7 @@ import {
   type Session,
 } from '@foliii/protocol';
 import type { Ferme } from '@foliii/game-core';
+import { routesAmis } from './amis';
 
 /**
  * J4 : client de l'API du jeu (routes du contrat J4, préfixe /api). Chaque réponse est relue avec
@@ -53,7 +54,7 @@ const octets = (texte: string | undefined) =>
 export type Reponse<T> =
   { ok: true; donnees: T } | { ok: false; erreur: CodeErreur; conflit?: Conflit };
 
-interface Schema<T> {
+export interface Schema<T> {
   safeParse(v: unknown): { success: true; data: T } | { success: false };
 }
 
@@ -72,8 +73,8 @@ export interface OptionsApi {
   delaiMs?: number;
 }
 
-interface Requete {
-  methode: 'GET' | 'POST' | 'PUT';
+export interface Requete {
+  methode: 'GET' | 'POST' | 'PUT' | 'DELETE';
   chemin: string;
   corps?: unknown;
   /** Avec le jeton du joueur (et rafraîchissement automatique une fois sur 401). */
@@ -237,6 +238,8 @@ export function creerApi(options: OptionsApi) {
         },
         CodeTemporaireSchema,
       ),
+    /* J5 : les copains (routes dans amis.ts). */
+    ...routesAmis(appel),
   };
 }
 

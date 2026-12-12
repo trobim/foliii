@@ -25,6 +25,8 @@ export interface CompteEcran {
   sortir: () => void;
   /** À appeler après chaque action du joueur (jamais pour un tic de l'horloge). */
   actionFaite: () => void;
+  /** J5 : offrir ou ouvrir un cadeau (voir `Synchro.echanger`). */
+  echanger: Synchro['echanger'];
 }
 
 /** Le client de l'API (jetons du compte de l'appareil) et la synchro qui s'en sert. */
@@ -102,6 +104,7 @@ export function useSynchro(
   );
   const choisir = useCallback<CompteEcran['choisir']>((g) => synchro.choisir(g), [synchro]);
   const sortir = useCallback(() => synchro.sortir(), [synchro]);
+  const echanger = useCallback<CompteEcran['echanger']>((r) => synchro.echanger(r), [synchro]);
 
   return {
     joueur: synchro.joueur,
@@ -113,5 +116,6 @@ export function useSynchro(
     choisir,
     sortir,
     actionFaite,
+    echanger,
   };
 }
