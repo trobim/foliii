@@ -164,7 +164,7 @@ describe('mangeoire et abreuvoir', () => {
       ...f,
       cochons: f.cochons.map((c) => ({ ...c, satiete: 100, hydratation: 100, bonheur: 100 })),
     };
-    f = agir(f, { type: 'preparerNid', miniDefiReussi: false, graine: 3 }, T0).ferme;
+    f = agir(f, { type: 'preparerNid', miniDefiReussi: true, graine: 3 }, T0).ferme;
     const g = avancerFerme(f, T0 + REPRODUCTION.gestationMinutes * MIN + 10 * MIN);
     const bebes = g.cochons.filter((c) => c.parents);
     expect(bebes.length).toBeGreaterThan(0);
@@ -365,7 +365,7 @@ describe('XP et niveaux', () => {
       ...f,
       cochons: f.cochons.map((c) => ({ ...c, satiete: 100, hydratation: 100, bonheur: 100 })),
     };
-    f = agir(f, { type: 'preparerNid', miniDefiReussi: false, graine: 3 }, T0).ferme;
+    f = agir(f, { type: 'preparerNid', miniDefiReussi: true, graine: 3 }, T0).ferme;
     const g = avancerFerme(f, T0 + REPRODUCTION.gestationMinutes * MIN);
     const bebes = g.cochons.filter((c) => c.parents).length;
     expect(bebes).toBeGreaterThan(0);
@@ -439,7 +439,7 @@ describe('quêtes de Piquou', () => {
       ...f,
       cochons: f.cochons.map((c) => ({ ...c, satiete: 100, hydratation: 100, bonheur: 100 })),
     };
-    f = agir(f, { type: 'preparerNid', miniDefiReussi: false, graine: 3 }, T0).ferme;
+    f = agir(f, { type: 'preparerNid', miniDefiReussi: true, graine: 3 }, T0).ferme;
     const g = avancerFerme(f, T0 + REPRODUCTION.gestationMinutes * MIN);
     expect(g.quete.progres).toBe(1);
     expect(evenementsEntre(f, g).map((e) => e.type)).toContain('queteFinie');

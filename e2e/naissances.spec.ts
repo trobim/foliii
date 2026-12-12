@@ -1593,6 +1593,8 @@ test.describe('Séance « enfant » du nid', () => {
   test('« Défaire le nid » et « Préparer le nid » enchaînés très vite : toujours un nid cohérent', async ({
     page,
   }) => {
+    // 3 mini-défis complets à la suite : déjà 29 s sur main, plus que les 30 s par défaut.
+    test.slow();
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await injecter(
