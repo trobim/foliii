@@ -25,12 +25,19 @@ describe('réglages des copains (J5)', () => {
     expect(AMIS).toMatchObject({
       maxAmis: 30,
       demandesParJour: 10,
+      recherchesParJour: 20,
       cadeauxParJour: 1,
       emojisParJour: 30,
       fuseau: 'Europe/Zurich',
       releveSecondes: 60,
     });
     expect(EMOJIS_AMIS).toEqual(['coeur', 'bravo', 'rire', 'waouh', 'cochon', 'champignon']);
+  });
+
+  it('assez de recherches de pseudo pour toutes les demandes du jour, mais pas une rafale', () => {
+    expect(Number.isInteger(AMIS.recherchesParJour)).toBe(true);
+    expect(AMIS.recherchesParJour).toBeGreaterThanOrEqual(AMIS.demandesParJour);
+    expect(AMIS.recherchesParJour).toBeLessThanOrEqual(50);
   });
 
   it('le fuseau est reconnu par Intl', () => {

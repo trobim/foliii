@@ -258,7 +258,17 @@ export class FauxDepot implements Depot {
   async sontAmis(a: string, b: string) {
     return this.amities.get(paire(a, b))?.etat === 'amis';
   }
-  async demanderAmi(de: string, pour: string, jour: string, maxAmis: number, maxDemandes: number) {
+  async demanderAmi(
+    de: string,
+    pseudoCle: string,
+    jour: string,
+    maxAmis: number,
+    maxDemandes: number,
+    maxRecherches: number,
+  ) {
+    if (!this.compterEnvoi(de, 'recherche', jour, maxRecherches)) return 'tropDeDemandes' as const;
+    const pour = (await this.joueurParCle(pseudoCle))?.id;
+    if (!pour) return 'joueurInconnu' as const;
     if (de === pour) return 'soiMeme' as const;
     const ligne = this.amities.get(paire(de, pour));
     if (ligne) {

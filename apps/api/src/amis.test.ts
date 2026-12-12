@@ -184,6 +184,27 @@ describe('amis et demandes', () => {
     ).toHaveLength(1);
   });
 
+  it('recherches de pseudo comptées, connues ou non : au-delà de la limite, tropDeDemandes', async () => {
+    const { m, zoe } = await zoeEtTom();
+    await creer(m, 'Lea');
+    const cle = `${zoe.id}|recherche|${jourDe(m.horloge())}`;
+    expect(m.depot.limites.get(cle)).toBe(1); // la demande de zoeEtTom
+    for (let i = 1; i < AMIS.recherchesParJour; i++) {
+      const r = await post(m, zoe, '/api/amis/demandes', { pseudo: `Fantome${i}` });
+      expect(r.statut).toBe(404);
+    }
+    expect(m.depot.limites.get(cle)).toBe(AMIS.recherchesParJour);
+    // Même un pseudo qui existe ne se cherche plus aujourd'hui.
+    const lea = await post(m, zoe, '/api/amis/demandes', { pseudo: 'Lea' });
+    expect([lea.statut, lea.corps]).toEqual([429, { erreur: 'tropDeDemandes' }]);
+    const fantome = await post(m, zoe, '/api/amis/demandes', { pseudo: 'Fantome99' });
+    expect([fantome.statut, fantome.corps]).toEqual([429, { erreur: 'tropDeDemandes' }]);
+    expect(m.depot.limites.get(cle)).toBe(AMIS.recherchesParJour);
+    // Le lendemain (jour de Zurich), ça repart.
+    m.avancer(24 * 3600_000);
+    expect((await post(m, zoe, '/api/amis/demandes', { pseudo: 'Lea' })).statut).toBe(200);
+  });
+
   it('accepter sans demande, ou une demande que j’ai moi-même envoyée : joueurInconnu', async () => {
     const m = mondeDeTest();
     const zoe = await creer(m, 'Zoe');
@@ -535,6 +556,18 @@ describe('cadeaux', () => {
     const course = await post(m, tom, '/api/cadeaux/1/ouvrir', { revision: 1 });
     expect(course.statut).toBe(409);
     expect(m.depot.cadeaux[0]!.ouvertLe).toBeNull();
+
+    // Ferme effacée entre la lecture et l'écriture : cadeauImpossible, pas une panne.
+    m.depot.avantEcritureCadeau = () => {
+      m.depot.fermes.delete(tom.id);
+      m.depot.avantEcritureCadeau = null;
+    };
+    const sansFerme = await post(m, tom, '/api/cadeaux/1/ouvrir', { revision: 2 });
+    expect([sansFerme.statut, sansFerme.corps]).toEqual([400, { erreur: 'cadeauImpossible' }]);
+    expect(m.depot.cadeaux[0]!.ouvertLe).toBeNull();
+    // Sans ferme du tout : pareil.
+    const encore = await post(m, tom, '/api/cadeaux/1/ouvrir', { revision: 2 });
+    expect([encore.statut, encore.corps]).toEqual([400, { erreur: 'cadeauImpossible' }]);
   });
 
   it('un nom douteux n’est jamais envoyé à l’ami', async () => {
@@ -604,6 +637,20 @@ describe('visite', () => {
     expect(douteux.nom).not.toBe('Va voir ici www');
     expect(douteux.offertPar).toBeUndefined();
     expect(visite.ferme.cochons.find((c) => c.id === 'bebe-2')!.nom).toBe('Noisette');
+  });
+
+  it('en visite, « Cadeau de … » est toujours retiré : pas de pseudo d’un tiers', async () => {
+    const m = mondeDeTest();
+    const t = m.horloge();
+    const zoe = await creer(m, 'Zoe', fermeAvec(t, bebe(t, { offertPar: 'Lea' })));
+    const tom = await creer(m, 'Tom');
+    await devenirAmis(m, zoe, tom);
+    const r = await get(m, tom, `/api/amis/${zoe.id}/ferme`);
+    const visite = FermeAmiSchema.parse(r.corps);
+    expect(visite.ferme.cochons.every((c) => c.offertPar === undefined)).toBe(true);
+    expect(JSON.stringify(r.corps)).not.toContain('Lea');
+    // Zoé, elle, garde le nom de son amie sur sa propre ferme.
+    expect((fermeDe(m, zoe).donnees as Ferme).cochons[2]?.offertPar).toBe('Lea');
   });
 });
 

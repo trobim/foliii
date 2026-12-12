@@ -60,15 +60,18 @@ export interface Depot {
   /** Vrai seulement si les deux joueurs sont amis (une demande ne suffit pas). */
   sontAmis(a: string, b: string): Promise<boolean>;
   /**
-   * Demande d'ami (atomique, verrous des deux joueurs) : voir `ResultatDemande`. Une demande
-   * croisée rend les deux joueurs amis. Seule une nouvelle demande compte dans la limite du jour.
+   * Demande d'ami au joueur de cette clé de pseudo (atomique, verrous des deux joueurs) : voir
+   * `ResultatDemande`. Chaque recherche, pseudo connu ou non, compte d'abord dans
+   * `maxRecherchesJour` (au-delà : `tropDeDemandes`). Une demande croisée rend les deux joueurs
+   * amis. Seule une nouvelle demande compte dans `maxDemandesJour`.
    */
   demanderAmi(
     de: string,
-    pour: string,
+    pseudoCle: string,
     jour: string,
     maxAmis: number,
     maxDemandesJour: number,
+    maxRecherchesJour: number,
   ): Promise<ResultatDemande>;
   /** `moi` accepte la demande de `de` (atomique, limite d'amis des deux côtés). */
   accepterAmi(
@@ -122,7 +125,14 @@ export type AmitieLigne = {
 };
 
 export type ResultatDemande =
-  'demande' | 'amis' | 'dejaDemande' | 'dejaAmis' | 'soiMeme' | 'tropDAmis' | 'tropDeDemandes';
+  | 'joueurInconnu'
+  | 'demande'
+  | 'amis'
+  | 'dejaDemande'
+  | 'dejaAmis'
+  | 'soiMeme'
+  | 'tropDAmis'
+  | 'tropDeDemandes';
 
 /** Valeurs retenues (décimales) ; `majLe` en ms. */
 export type ClassementLigne = { xp: number; carnet: number; niveau: number; majLe: number };

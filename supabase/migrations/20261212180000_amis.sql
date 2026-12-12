@@ -63,13 +63,14 @@ create index emojis_amis_pour_non_lus on public.emojis_amis (pour, cree_le) wher
 create index emojis_amis_cree_le on public.emojis_amis (cree_le);
 
 -- ---------------------------------------------------------------------------
--- limites_jour : compteurs des envois du jour (demandes d'ami, émojis) par joueur.
+-- limites_jour : compteurs du jour par joueur : demandes d'ami, émojis, et recherches de
+-- pseudo (chaque demande par pseudo, connu ou non : on ne devine pas les pseudos en rafale).
 -- Un compteur plutôt qu'un comptage de lignes : une demande refusée (ligne effacée) compte
 -- quand même. Lignes de plus de 7 jours effacées au passage.
 -- ---------------------------------------------------------------------------
 create table public.limites_jour (
   joueur_id uuid not null references public.joueurs (id) on delete cascade,
-  quoi text not null check (quoi in ('demande', 'emoji')),
+  quoi text not null check (quoi in ('demande', 'emoji', 'recherche')),
   jour date not null,
   nombre integer not null check (nombre >= 0),
   primary key (joueur_id, quoi, jour)
@@ -156,17 +157,20 @@ $$;
 -- Fonctions appelées par l'API (atomiques, réservées à service_role).
 -- ---------------------------------------------------------------------------
 
--- Demande d'ami de p_de à p_pour. Rend :
---   'demande'      demande enregistrée (comptée dans la limite du jour) ;
---   'amis'         p_pour avait déjà demandé p_de : ils deviennent amis (non compté) ;
+-- Demande d'ami de p_de au joueur de pseudo_cle p_pseudo_cle. Toute recherche est d'abord
+-- comptée (limite p_max_recherches, pseudo connu ou non) : au-delà, 'tropDeDemandes'. Rend :
+--   'joueurInconnu' aucun joueur n'a ce pseudo ;
+--   'demande'      demande enregistrée (comptée dans la limite p_max_demandes du jour) ;
+--   'amis'         l'autre avait déjà demandé p_de : ils deviennent amis (non compté) ;
 --   'dejaDemande'  demande déjà envoyée (rien ne change, non compté) ;
 --   'dejaAmis', 'soiMeme', 'tropDAmis', 'tropDeDemandes'.
 create or replace function public.demander_ami(
   p_de uuid,
-  p_pour uuid,
+  p_pseudo_cle text,
   p_jour date,
   p_max_amis integer,
-  p_max_demandes integer
+  p_max_demandes integer,
+  p_max_recherches integer
 )
 returns text
 language plpgsql
@@ -174,15 +178,26 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_a uuid := least(p_de, p_pour);
-  v_b uuid := greatest(p_de, p_pour);
+  v_pour uuid;
+  v_a uuid;
+  v_b uuid;
   v_etat text;
   v_demandeur uuid;
 begin
-  if p_de = p_pour then
+  -- Chaque recherche compte, pseudo connu ou non, avant même de chercher.
+  if not public.compter_envoi(p_de, 'recherche', p_jour, p_max_recherches) then
+    return 'tropDeDemandes';
+  end if;
+  select j.id into v_pour from public.joueurs j where j.pseudo_cle = p_pseudo_cle;
+  if v_pour is null then
+    return 'joueurInconnu';
+  end if;
+  v_a := least(p_de, v_pour);
+  v_b := greatest(p_de, v_pour);
+  if p_de = v_pour then
     return 'soiMeme';
   end if;
-  perform public.verrouiller_paire(p_de, p_pour);
+  perform public.verrouiller_paire(p_de, v_pour);
 
   select a.etat, a.demandeur into v_etat, v_demandeur
     from public.amities a
@@ -195,7 +210,7 @@ begin
       return 'dejaDemande';
     end if;
     -- Demande croisée : l'autre m'avait déjà demandé.
-    if public.nombre_amis(p_de) >= p_max_amis or public.nombre_amis(p_pour) >= p_max_amis then
+    if public.nombre_amis(p_de) >= p_max_amis or public.nombre_amis(v_pour) >= p_max_amis then
       return 'tropDAmis';
     end if;
     update public.amities a
@@ -432,7 +447,7 @@ revoke all on function public.compter_envoi(uuid, text, date, integer)
   from public, anon, authenticated, service_role;
 revoke all on function public.verrouiller_paire(uuid, uuid)
   from public, anon, authenticated, service_role;
-revoke all on function public.demander_ami(uuid, uuid, date, integer, integer)
+revoke all on function public.demander_ami(uuid, text, date, integer, integer, integer)
   from public, anon, authenticated;
 revoke all on function public.accepter_ami(uuid, uuid, integer) from public, anon, authenticated;
 revoke all on function public.envoyer_emoji(uuid, uuid, text, date, integer)
@@ -443,7 +458,7 @@ revoke all on function public.offrir_cadeau(uuid, uuid, jsonb, integer, bigint, 
 revoke all on function public.ouvrir_cadeau(uuid, bigint, jsonb, integer, bigint)
   from public, anon, authenticated;
 
-grant execute on function public.demander_ami(uuid, uuid, date, integer, integer) to service_role;
+grant execute on function public.demander_ami(uuid, text, date, integer, integer, integer) to service_role;
 grant execute on function public.accepter_ami(uuid, uuid, integer) to service_role;
 grant execute on function public.envoyer_emoji(uuid, uuid, text, date, integer) to service_role;
 grant execute on function public.marquer_emojis_lus(uuid, bigint[]) to service_role;

@@ -17,7 +17,6 @@ import {
   IdLigneSchema,
   OffrirCadeauSchema,
   OuvrirCadeauSchema,
-  PseudoSchema,
   clePseudo,
   type CadeauMessage,
   type CadeauReponse,
@@ -80,7 +79,8 @@ function nomMontrable(nom: string): boolean {
 
 /**
  * La ferme d'un ami telle qu'on la montre en visite : un nom douteux est remplacé par un nom
- * de NOMS_BEBES, un « Cadeau de … » douteux est retiré. Aucun autre texte libre n'y est.
+ * de NOMS_BEBES, et le « Cadeau de … » est toujours retiré (c'est le pseudo d'un tiers, que le
+ * visiteur n'a pas à connaître). Aucun autre texte libre n'y est.
  */
 function fermePourVisite(ferme: FermeSauvegardee): FermeSauvegardee {
   return {
@@ -91,12 +91,7 @@ function fermePourVisite(ferme: FermeSauvegardee): FermeSauvegardee {
         cochon.nom = nomAuHasard(graine(cochon.id), ferme as unknown as Ferme);
         delete cochon.nomDonne;
       }
-      if (
-        cochon.offertPar !== undefined &&
-        (!PseudoSchema.safeParse(cochon.offertPar).success || !pseudoAutorise(cochon.offertPar))
-      ) {
-        delete cochon.offertPar;
-      }
+      delete cochon.offertPar;
       return cochon;
     }),
   };
@@ -110,11 +105,14 @@ function cadeauMontrable(cadeau: CadeauMessage, ferme: Ferme, graineTexte: strin
   return { type: 'cochon' as const, cochon };
 }
 
-/** 409 : la ferme du serveur, que le jeu adopte avant de réessayer. */
+/**
+ * 409 : la ferme du serveur, que le jeu adopte avant de réessayer. Plus de ferme lisible sur le
+ * serveur (effacée entre la lecture et l'écriture) : 400 `cadeauImpossible`, pas une panne.
+ */
 async function conflit(c: Context<Env>, joueurId: string) {
   const serveur = await c.get('deps').depot.lireFerme(joueurId);
   const fermeServeur = serveur ? validerFerme(serveur.donnees) : null;
-  if (!serveur || !fermeServeur) throw new Error('conflit sans ferme lisible sur le serveur');
+  if (!serveur || !fermeServeur) return erreur(c, 'cadeauImpossible', 400);
   const corps: Conflit = { erreur: 'conflit', ferme: fermeServeur, revision: serveur.revision };
   return c.json(corps, 409);
 }
@@ -160,17 +158,19 @@ amis.post('/demandes', async (c) => {
   const moi = c.get('joueur');
   const lu = DemandeAmiSchema.safeParse(await lireJson(c));
   if (!lu.success) return erreur(c, 'joueurInconnu', 404);
-  const autre = await depot.joueurParCle(clePseudo(lu.data.pseudo));
-  if (!autre) return erreur(c, 'joueurInconnu', 404);
-  if (autre.id === moi.id) return erreur(c, 'soiMeme', 400);
+  // Recherche du pseudo dans la même transaction que la demande, comptée chaque fois (connu
+  // ou non) : AMIS.recherchesParJour au plus, pour qu'on ne devine pas les pseudos en rafale.
   const r = await depot.demanderAmi(
     moi.id,
-    autre.id,
+    clePseudo(lu.data.pseudo),
     jourDe(maintenant()),
     AMIS.maxAmis,
     AMIS.demandesParJour,
+    AMIS.recherchesParJour,
   );
   switch (r) {
+    case 'joueurInconnu':
+      return erreur(c, 'joueurInconnu', 404);
     case 'demande':
     case 'amis':
     case 'dejaDemande':

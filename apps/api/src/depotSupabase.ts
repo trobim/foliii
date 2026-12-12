@@ -270,16 +270,18 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return data?.etat === 'amis';
     },
 
-    async demanderAmi(de, pour, jour, maxAmis, maxDemandesJour) {
+    async demanderAmi(de, pseudoCle, jour, maxAmis, maxDemandesJour, maxRecherchesJour) {
       const { data, error } = await db.rpc('demander_ami', {
         p_de: de,
-        p_pour: pour,
+        p_pseudo_cle: pseudoCle,
         p_jour: jour,
         p_max_amis: maxAmis,
         p_max_demandes: maxDemandesJour,
+        p_max_recherches: maxRecherchesJour,
       });
       if (error) echec('demande d’ami', error);
       const permis: ResultatDemande[] = [
+        'joueurInconnu',
         'demande',
         'amis',
         'dejaDemande',

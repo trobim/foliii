@@ -21,6 +21,11 @@ export const AMIS = {
   maxAmis: 30,
   /** Demandes d'ami envoyées par jour au plus. */
   demandesParJour: 10,
+  /**
+   * Recherches de pseudo par jour au plus (chaque « Ajouter », pseudo connu ou non) : on ne
+   * peut pas deviner les pseudos des autres en rafale. Au-delà : `tropDeDemandes`.
+   */
+  recherchesParJour: 20,
   /** Cadeaux offerts par jour au plus (tous amis confondus). */
   cadeauxParJour: 1,
   /** Émojis envoyés par jour au plus (tous amis confondus). */
