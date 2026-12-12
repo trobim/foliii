@@ -24,7 +24,9 @@ export function cleFusion(m: Mesh): string | null {
  * Décor figé : tout ce qui est dessiné dedans et ne bouge jamais (fleurs, mousses, panneaux…)
  * est fusionné, après le premier affichage, en un maillage par matière. Mêmes formes, mêmes
  * matières, mêmes ombres, donc la même image, mais un appel de dessin par couleur au lieu d'un
- * par petite boule. À ne pas utiliser autour de ce qui bouge, se touche ou change d'aspect.
+ * par petite boule. À ne pas utiliser autour de ce qui bouge, se touche ou change d'aspect :
+ * la fusion est faite une seule fois, au montage (un changement de palette ou d'enfant ensuite
+ * ne serait pas vu). Pour la refaire, changer la `key` du Fige.
  */
 export function Fige({ children }: { children: ReactNode }): JSX.Element {
   const ref = useRef<Group>(null);

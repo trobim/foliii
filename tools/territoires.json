@@ -8,6 +8,8 @@
     "apps/web/src/style.css",
     "apps/web/index.html",
     "apps/web/public/sons/",
+    "apps/web/public/sw.js",
+    "apps/web/src/serviceWorker.ts",
     "tools/sons/"
   ],
   "mini-jeux": ["apps/web/src/minigames/"],

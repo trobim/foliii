@@ -6,6 +6,10 @@
  * - API et tout le reste : jamais mis en cache.
  */
 const CACHE = 'foliii-v1';
+/** Au-delà, les plus anciens fichiers de code (versions précédentes du jeu) sont oubliés. */
+const MAX_ASSETS = 40;
+/** Page d'accueil : au-delà de ce délai sans réponse du réseau, on prend celle du cache. */
+const DELAI_RESEAU_MS = 4000;
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -22,7 +26,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
   // Lecture d'un son par morceaux (Range) : laissée au réseau, une réponse partielle ne se garde pas.
   if (req.headers.has('range')) return;
 
@@ -40,15 +45,28 @@ async function depuisLeCache(req) {
   const trouve = await cache.match(req);
   if (trouve) return trouve;
   const rep = await fetch(req);
-  if (rep.status === 200) cache.put(req, rep.clone());
+  if (rep.status === 200) {
+    await cache.put(req, rep.clone());
+    await oublierVieuxAssets(cache);
+  }
   return rep;
+}
+
+async function oublierVieuxAssets(cache) {
+  const cles = (await cache.keys()).filter((r) => new URL(r.url).pathname.startsWith('/assets/'));
+  for (const r of cles.slice(0, Math.max(0, cles.length - MAX_ASSETS))) await cache.delete(r);
+}
+
+/** Un modèle ou un son absent revient en page HTML (repli de l'appli) : on ne le garde pas. */
+function estFichierDuJeu(rep) {
+  return rep.status === 200 && !(rep.headers.get('content-type') ?? '').includes('text/html');
 }
 
 async function cacheEtRafraichir(event, req) {
   const cache = await caches.open(CACHE);
   const trouve = await cache.match(req);
   const frais = fetch(req).then((rep) => {
-    if (rep.status === 200) cache.put(req, rep.clone());
+    if (estFichierDuJeu(rep)) cache.put(req, rep.clone());
     return rep;
   });
   if (trouve) {
@@ -61,7 +79,10 @@ async function cacheEtRafraichir(event, req) {
 async function reseauDAbord(req) {
   const cache = await caches.open(CACHE);
   try {
-    const rep = await fetch(req);
+    const rep = await Promise.race([
+      fetch(req),
+      new Promise((_, rejet) => setTimeout(() => rejet(new Error('lent')), DELAI_RESEAU_MS)),
+    ]);
     if (rep.status === 200) cache.put('/', rep.clone());
     return rep;
   } catch (e) {
