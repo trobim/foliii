@@ -7,20 +7,12 @@ import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import { textureEnvie } from './iconesMarche';
 import type { Palette } from './palettes';
-import { ENCLOS, MARGE_ENCLOS, ecartEntre } from './plan';
+import { ENCLOS, MARGE_ENCLOS } from './plan';
+import { pasBloque, superpose, tropPres, type Position, type Positions } from './voisins';
 import { identite } from './identite';
 import type { CochonEnScene } from './Prairie';
 
-/** Une position partagée : chaque cochon d'Inde garde le même objet et le modifie. */
-export interface Position {
-  x: number;
-  z: number;
-  /** Taille affichée (1 = adulte) : un bébé laisse approcher ses copains de plus près. */
-  taille?: number;
-}
-
-/** Positions de tous les cochons d'Inde, partagées pour ne jamais se chevaucher. */
-export type Positions = Map<string, Position>;
+export type { Position, Positions } from './voisins';
 
 interface Props {
   cochon: CochonEnScene;
@@ -126,36 +118,6 @@ export function ressortApparition(t: number): number {
   if (t <= 0) return 0;
   if (t >= RESSORT.duree) return 1;
   return 1 - Math.exp(-RESSORT.amorti * t) * Math.cos(RESSORT.pulsation * t);
-}
-
-const ecart = (a: Position, b: Position) => ecartEntre(a.taille ?? 1, b.taille ?? 1);
-
-/** Vrai si un autre cochon d'Inde (que `moi`) est trop près du point (x, z). */
-function tropPres(positions: Positions, moi: Position, x: number, z: number): boolean {
-  for (const p of positions.values()) {
-    if (p !== moi && Math.hypot(p.x - x, p.z - z) < ecart(p, moi)) return true;
-  }
-  return false;
-}
-
-/** Vrai si aller en (nx, nz) rapproche `moi` d'un copain déjà trop près. */
-function seRapproche(positions: Positions, moi: Position, nx: number, nz: number): boolean {
-  for (const p of positions.values()) {
-    if (p === moi) continue;
-    const loin = Math.max(ecart(p, moi), Math.hypot(p.x - moi.x, p.z - moi.z));
-    if (Math.hypot(p.x - nx, p.z - nz) < loin) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/** Un copain exactement au même endroit que `moi` (cas rare) ? */
-function superpose(positions: Positions, moi: Position): boolean {
-  for (const p of positions.values()) {
-    if (p !== moi && Math.hypot(p.x - moi.x, p.z - moi.z) < 0.01) return true;
-  }
-  return false;
 }
 
 function dansEnclos(v: number, min: number, max: number) {
@@ -351,7 +313,7 @@ export function CochonPromeneur({
         const pas = Math.min(distance, vitesse * dt);
         const nx = e.x + (dx / distance) * pas;
         const nz = e.z + (dz / distance) * pas;
-        if (tropPres(carte, ici, nx, nz) && seRapproche(carte, ici, nx, nz)) {
+        if (pasBloque(carte, ici, nx, nz)) {
           // Un copain sur le chemin : on s'arrête poliment et on repart ailleurs.
           e.marche = false;
           e.attente = auHasard(0.3, 1) * pauses;
@@ -498,6 +460,7 @@ export function CochonPromeneur({
   return (
     <group
       ref={racine}
+      name={`cochon-${id}`}
       position={[departX, 0, departZ]}
       onClick={appui}
       onPointerOver={(ev) => {

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { REGLES_NOM, TEXTES } from '@foliii/content';
 import { nomAuHasard, texteDe, validerNom, type Cochon, type Ferme } from '@foliii/game-core';
+import { IconeFermer } from './Icones';
 import { Illustration } from './Illustrations';
 import { remplir, TI } from './textes';
 
@@ -9,6 +10,10 @@ interface DialogueProps {
   /** Appui sur le voile autour de la carte, ou Échap (géré par l'écran) : on annule. */
   onAnnuler: () => void;
   classe?: string;
+  /** Nom accessible d'une croix en haut à droite (qui annule aussi). */
+  fermer?: string;
+  /** Classe en plus sur le voile (`voile-haut` : carte calée en haut, au-dessus du clavier). */
+  classeVoile?: string;
   children: ReactNode;
 }
 
@@ -16,7 +21,14 @@ interface DialogueProps {
  * Petite carte crème au milieu de l'écran, sur un voile doux : les questions importantes
  * (nom, départ au Pérou). Toujours un bouton pour annuler.
  */
-export function Dialogue({ titre, onAnnuler, classe, children }: DialogueProps) {
+export function Dialogue({
+  titre,
+  onAnnuler,
+  classe,
+  fermer,
+  classeVoile,
+  children,
+}: DialogueProps) {
   const idTitre = useId();
   const carte = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -25,7 +37,7 @@ export function Dialogue({ titre, onAnnuler, classe, children }: DialogueProps) 
   }, []);
   return (
     <div
-      className="voile"
+      className={classeVoile ? `voile ${classeVoile}` : 'voile'}
       onClick={(e) => {
         if (e.target === e.currentTarget) onAnnuler();
       }}
@@ -41,6 +53,16 @@ export function Dialogue({ titre, onAnnuler, classe, children }: DialogueProps) 
         <h2 id={idTitre} className="dialogue-titre">
           {titre}
         </h2>
+        {fermer && (
+          <button
+            type="button"
+            className="bouton rond fermer dialogue-fermer"
+            aria-label={fermer}
+            onClick={onAnnuler}
+          >
+            <IconeFermer />
+          </button>
+        )}
         {children}
       </div>
     </div>

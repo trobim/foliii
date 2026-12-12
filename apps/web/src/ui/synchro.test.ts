@@ -1,0 +1,408 @@
+import { describe, expect, it, vi } from 'vitest';
+import { creerFerme, type Ferme } from '@foliii/game-core';
+import type { Reponse } from './api';
+import { ecrireCompte, lireCompte, lireSecours } from './compte';
+import { lireFerme, stockageEnMemoire } from './sauvegarde';
+import {
+  DELAI_ENVOI_MS,
+  RELANCE_MS,
+  Synchro,
+  decisionConnexion,
+  fermeAdoptee,
+  type AnnonceSynchro,
+} from './synchro';
+import type { EnregistrerFermeReponse, FermeServeur } from '@foliii/protocol';
+
+const T0 = 1_800_000_000_000;
+const SESSION = { accessToken: 'a', refreshToken: 'r', expireLe: T0 };
+const JOUEUR = { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Zoe', admin: false };
+
+/** Ferme en JSON (comme elle revient du réseau). */
+const json = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+function monter(opts: { revision?: number | null; locale?: Ferme; compte?: boolean } = {}) {
+  const stockage = stockageEnMemoire();
+  if (opts.compte !== false) {
+    ecrireCompte(stockage, {
+      session: SESSION,
+      joueur: JOUEUR,
+      revision: opts.revision === undefined ? 4 : opts.revision,
+      enAttente: false,
+    });
+  }
+  let locale = opts.locale ?? { ...creerFerme(T0), pieces: 25 };
+  let t = T0 + 60_000;
+  const minuteurs: { fn: () => void; ms: number; id: number }[] = [];
+  let n = 0;
+  const envois: { ferme: Ferme; revision: number; keepalive: boolean | undefined }[] = [];
+  const reponsesPut: Reponse<EnregistrerFermeReponse>[] = [];
+  const reponsesGet: Reponse<FermeServeur>[] = [];
+  const annonces: AnnonceSynchro[] = [];
+  const api = {
+    enregistrerFerme: vi.fn(async (ferme: Ferme, revision: number, o?: { keepalive?: boolean }) => {
+      envois.push({ ferme, revision, keepalive: o?.keepalive });
+      return reponsesPut.shift() ?? { ok: true as const, donnees: { revision: revision + 1 } };
+    }),
+    lireFerme: vi.fn(
+      async () =>
+        reponsesGet.shift() ?? {
+          ok: true as const,
+          donnees: { ferme: null, revision: 0 },
+        },
+    ),
+  };
+  const synchro = new Synchro({
+    api,
+    stockage,
+    fermeLocale: () => locale,
+    remplacerFerme: (f) => {
+      locale = f;
+    },
+    maintenant: () => t,
+    poser: (fn, ms) => {
+      const id = ++n;
+      minuteurs.push({ fn, ms, id });
+      return id;
+    },
+    annuler: (id) => {
+      const i = minuteurs.findIndex((m) => m.id === id);
+      if (i >= 0) minuteurs.splice(i, 1);
+    },
+    onAnnonce: (a) => annonces.push(a),
+  });
+  /** Déclenche les minuteurs posés (et ceux qu'ils posent) ; laisse les promesses finir. */
+  const attendre = async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  };
+  const sonner = async () => {
+    const m = minuteurs.shift();
+    if (!m) return null;
+    t += m.ms;
+    m.fn();
+    await attendre();
+    return m.ms;
+  };
+  return {
+    synchro,
+    stockage,
+    api,
+    envois,
+    reponsesPut,
+    reponsesGet,
+    annonces,
+    minuteurs,
+    sonner,
+    attendre,
+    locale: () => locale,
+    jouer: (f: Ferme) => {
+      locale = f;
+      synchro.actionFaite();
+    },
+  };
+}
+
+describe('synchro : envoi après une action', () => {
+  it('regroupe les actions rapprochées en un seul envoi 3 s plus tard', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 26 });
+    m.jouer({ ...m.locale(), pieces: 27 });
+    m.jouer({ ...m.locale(), pieces: 28 });
+    expect(m.synchro.etat).toBe('enAttente');
+    expect(m.minuteurs).toHaveLength(1);
+    expect(await m.sonner()).toBe(DELAI_ENVOI_MS);
+    expect(m.envois).toHaveLength(1);
+    expect(m.envois[0]!.revision).toBe(4);
+    expect(m.envois[0]!.ferme.pieces).toBe(28);
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 5, enAttente: false });
+    expect(m.synchro.etat).toBe('sauve');
+  });
+
+  it('les tics de l’horloge seuls n’envoient rien', async () => {
+    const m = monter();
+    await m.synchro.envoyer();
+    m.synchro.quandCache();
+    await m.attendre();
+    expect(m.api.enregistrerFerme).not.toHaveBeenCalled();
+    expect(m.minuteurs).toHaveLength(0);
+  });
+
+  it('sans compte, rien ne part (jeu hors ligne comme avant)', async () => {
+    const m = monter({ compte: false });
+    m.jouer({ ...m.locale(), pieces: 30 });
+    await m.synchro.relire();
+    m.synchro.quandCache();
+    await m.attendre();
+    expect(m.api.enregistrerFerme).not.toHaveBeenCalled();
+    expect(m.api.lireFerme).not.toHaveBeenCalled();
+    expect(m.minuteurs).toHaveLength(0);
+  });
+
+  it('en arrière-plan, envoi tout de suite en keepalive', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 31 });
+    m.synchro.quandCache();
+    await m.attendre();
+    expect(m.envois).toEqual([expect.objectContaining({ keepalive: true, revision: 4 })]);
+    expect(m.minuteurs).toHaveLength(0);
+  });
+
+  it('une action pendant l’envoi repart ensuite', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 40 });
+    const envoi = m.synchro.envoyer();
+    m.jouer({ ...m.locale(), pieces: 41 });
+    await envoi;
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 5, enAttente: true });
+    await m.sonner();
+    expect(m.envois.map((e) => e.ferme.pieces)).toEqual([40, 41]);
+    expect(m.envois[1]!.revision).toBe(5);
+    expect(m.synchro.etat).toBe('sauve');
+  });
+});
+
+describe('synchro : conflit et relecture', () => {
+  it('409 : adopte la ferme du serveur (avancée à maintenant) et garde la nôtre en secours', async () => {
+    const m = monter();
+    const serveur = json({ ...creerFerme(T0), pieces: 500 });
+    m.reponsesPut.push({
+      ok: false,
+      erreur: 'conflit',
+      conflit: { erreur: 'conflit', ferme: serveur, revision: 9 },
+    });
+    const notre = { ...m.locale(), pieces: 26 };
+    m.jouer(notre);
+    await m.sonner();
+    expect(m.locale().pieces).toBe(500);
+    expect(m.locale().majLe).toBeGreaterThanOrEqual(T0 + 60_000);
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 9, enAttente: false });
+    expect(lireSecours(m.stockage)[0]!.ferme).toEqual(json(notre));
+    expect(m.annonces).toEqual(['conflit']);
+    expect(m.synchro.etat).toBe('sauve');
+  });
+
+  it('retour au premier plan : révision du serveur plus récente → sa ferme, sans copie', async () => {
+    const m = monter();
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 77 }), revision: 6 },
+    });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(77);
+    expect(lireCompte(m.stockage)?.revision).toBe(6);
+    // Rien n'attendait d'être envoyé : la ferme de l'appareil était déjà sur le serveur.
+    expect(lireSecours(m.stockage)).toEqual([]);
+  });
+
+  it('horloge décalée : la ferme adoptée reste plus récente que celle de l’appareil', async () => {
+    // Cet appareil avance de 2 h : sa ferme (et sa sauvegarde) a un majLe dans le futur.
+    const enAvance = { ...creerFerme(T0), pieces: 25, majLe: T0 + 7_200_000 };
+    const m = monter({ locale: enAvance });
+    m.stockage.setItem('foliii.ferme.v1', JSON.stringify(enAvance));
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 77 }), revision: 6 },
+    });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(77);
+    expect(m.locale().majLe).toBeGreaterThan(enAvance.majLe);
+    expect(fermeAdoptee(creerFerme(T0), T0, enAvance).majLe).toBe(enAvance.majLe + 1);
+    // Au tic suivant, `laPlusRecente` garde bien la ferme du compte.
+    expect(lireFerme(m.stockage)!.majLe).toBeLessThan(m.locale().majLe);
+  });
+
+  it('même révision : la ferme de l’appareil reste', async () => {
+    const m = monter();
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 77 }), revision: 4 },
+    });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(25);
+  });
+
+  it('une action en attente part d’abord au lieu d’adopter', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 33 });
+    await m.synchro.relire();
+    expect(m.api.lireFerme).not.toHaveBeenCalled();
+    expect(m.envois).toHaveLength(1);
+  });
+});
+
+describe('synchro : hors ligne', () => {
+  it('pas de réseau : la ferme reste, état hors ligne, nouvel essai, puis sauvé', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'reseau' });
+    m.jouer({ ...m.locale(), pieces: 50 });
+    await m.sonner();
+    expect(m.synchro.etat).toBe('horsLigne');
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 4, enAttente: true });
+    expect(m.locale().pieces).toBe(50);
+    expect(await m.sonner()).toBe(RELANCE_MS);
+    expect(m.envois).toHaveLength(2);
+    expect(m.synchro.etat).toBe('sauve');
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 5, enAttente: false });
+  });
+
+  it('ferme refusée (fermeInvalide) : plus d’essai toutes les 60 s, état refuse, reprise à la prochaine action', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'fermeInvalide' });
+    m.jouer({ ...m.locale(), pieces: 60 });
+    await m.sonner();
+    expect(m.synchro.etat).toBe('refuse');
+    expect(m.minuteurs).toHaveLength(0);
+    // La relance de l'écran (toutes les 60 s), le retour au premier plan, l'arrière-plan : rien.
+    await m.synchro.envoyer();
+    await m.synchro.relire();
+    m.synchro.quandCache();
+    await m.attendre();
+    expect(m.envois).toHaveLength(1);
+    expect(m.api.lireFerme).not.toHaveBeenCalled();
+    expect(m.locale().pieces).toBe(60);
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 4, enAttente: true });
+    // Nouvelle action du joueur : un nouvel essai.
+    m.jouer({ ...m.locale(), pieces: 61 });
+    expect(m.synchro.etat).toBe('enAttente');
+    await m.sonner();
+    expect(m.envois).toHaveLength(2);
+    expect(m.synchro.etat).toBe('sauve');
+  });
+
+  it('409 avec une ferme du serveur illisible : refuse, la ferme de l’appareil reste', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'conflit' });
+    m.jouer({ ...m.locale(), pieces: 62 });
+    await m.sonner();
+    expect(m.synchro.etat).toBe('refuse');
+    expect(m.minuteurs).toHaveLength(0);
+    expect(m.locale().pieces).toBe(62);
+  });
+
+  it('panne du serveur (interne) : hors ligne, le compte n’est jamais effacé', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'interne' });
+    m.jouer({ ...m.locale(), pieces: 63 });
+    await m.sonner();
+    expect(m.synchro.etat).toBe('horsLigne');
+    expect(lireCompte(m.stockage)).not.toBeNull();
+    expect(m.minuteurs.map((x) => x.ms)).toEqual([RELANCE_MS]);
+  });
+
+  it('session refusée : compte effacé, la ferme reste, Piquou prévient', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'nonConnecte' });
+    m.jouer({ ...m.locale(), pieces: 51 });
+    await m.sonner();
+    expect(lireCompte(m.stockage)).toBeNull();
+    expect(m.locale().pieces).toBe(51);
+    expect(m.annonces).toEqual(['nonConnecte']);
+  });
+
+  it('« Sortir » pendant un envoi : la réponse est ignorée', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 52 });
+    const envoi = m.synchro.envoyer();
+    m.synchro.sortir();
+    await envoi;
+    expect(lireCompte(m.stockage)).toBeNull();
+    expect(m.locale().pieces).toBe(52);
+  });
+});
+
+describe('synchro : connexion sur un appareil qui a déjà une ferme', () => {
+  it('decisionConnexion', () => {
+    const neuve = creerFerme(T0);
+    const jouee = { ...neuve, pieces: 3 };
+    expect(decisionConnexion(jouee, null)).toBe('envoyer');
+    expect(decisionConnexion(neuve, jouee)).toBe('adopter');
+    expect(decisionConnexion(jouee, jouee)).toBe('choisir');
+  });
+
+  it('compte sans ferme : la ferme de l’appareil y part', async () => {
+    const m = monter({ compte: false });
+    m.reponsesGet.push({ ok: true, donnees: { ferme: null, revision: 0 } });
+    await m.synchro.compteEntre(SESSION, JOUEUR);
+    expect(m.envois).toEqual([expect.objectContaining({ revision: 0 })]);
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 1, enAttente: false });
+  });
+
+  it('ferme de l’appareil neuve : celle du compte, sans question', async () => {
+    const m = monter({ compte: false, locale: creerFerme(T0) });
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 8 }), revision: 3 },
+    });
+    await m.synchro.compteEntre(SESSION, JOUEUR);
+    expect(m.synchro.choix).toBeNull();
+    expect(m.locale().pieces).toBe(8);
+    expect(lireCompte(m.stockage)?.revision).toBe(3);
+  });
+
+  it('deux fermes jouées : choix ; « Appareil » envoie la nôtre et garde l’autre en secours', async () => {
+    const m = monter({ compte: false });
+    const serveur = json({ ...creerFerme(T0), pieces: 300 });
+    m.reponsesGet.push({ ok: true, donnees: { ferme: serveur, revision: 7 } });
+    await m.synchro.compteEntre(SESSION, JOUEUR);
+    expect(m.synchro.choix?.revision).toBe(7);
+    expect(m.synchro.etat).toBe('enAttente');
+    // Rien ne part tant que le joueur n'a pas choisi, même après une action.
+    m.jouer({ ...m.locale(), pieces: 26 });
+    expect(m.minuteurs).toHaveLength(0);
+    await m.synchro.choisir('appareil');
+    expect(m.envois).toEqual([expect.objectContaining({ revision: 7 })]);
+    expect(m.envois[0]!.ferme.pieces).toBe(26);
+    expect(lireSecours(m.stockage).map((c) => (c.ferme as Ferme).pieces)).toEqual([300]);
+    expect(m.synchro.choix).toBeNull();
+    expect(m.synchro.etat).toBe('sauve');
+  });
+
+  it('« Compte » : la ferme du compte, et celle de l’appareil en secours (aucune perte)', async () => {
+    const m = monter({ compte: false });
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 300 }), revision: 7 },
+    });
+    await m.synchro.compteEntre(SESSION, JOUEUR);
+    await m.synchro.choisir('compte');
+    expect(m.locale().pieces).toBe(300);
+    expect(lireSecours(m.stockage).map((c) => (c.ferme as Ferme).pieces)).toEqual([25]);
+    expect(m.envois).toHaveLength(0);
+  });
+
+  it('choix Compte, puis relecture avec une révision plus récente : la ferme écartée est toujours en secours', async () => {
+    const m = monter({ compte: false });
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 300 }), revision: 7 },
+    });
+    await m.synchro.compteEntre(SESSION, JOUEUR);
+    await m.synchro.choisir('compte');
+    // Plus tard, l'autre appareil a joué : relecture banale au retour au premier plan.
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 410 }), revision: 9 },
+    });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(410);
+    expect(lireSecours(m.stockage).map((c) => (c.ferme as Ferme).pieces)).toEqual([25]);
+  });
+
+  it('choix pas encore fait au rechargement : la question revient', async () => {
+    const m = monter({ revision: null });
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 300 }), revision: 7 },
+    });
+    await m.synchro.relire();
+    expect(m.synchro.choix).not.toBeNull();
+  });
+
+  it('création de compte : la ferme rendue par le serveur devient la nôtre', () => {
+    const m = monter({ compte: false });
+    const rendue = json({ ...m.locale(), pieces: 25 });
+    m.synchro.compteCree(SESSION, JOUEUR, rendue, 1);
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 1, enAttente: false });
+    expect(m.locale().pieces).toBe(25);
+    expect(m.synchro.etat).toBe('sauve');
+  });
+});

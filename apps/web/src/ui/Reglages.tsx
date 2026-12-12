@@ -1,7 +1,12 @@
 import { useMemo } from 'react';
+import { TEXTES } from '@foliii/content';
+import type { Joueur } from '@foliii/protocol';
 import { refAvecSortie } from './sortieDouce';
-import { IconeReglages } from './Icones';
-import { TI } from './textes';
+import { IconeNuage, IconeReglages } from './Icones';
+import type { EtatSynchro } from './synchro';
+import { remplir, TI } from './textes';
+
+const TC = TEXTES.compte;
 
 const ID_PANNEAU = 'panneau-reglages';
 
@@ -18,6 +23,33 @@ interface Props {
   onSons: (oui: boolean) => void;
   /** Le focus clavier quitte les réglages : le panneau se replie (il ne cache rien derrière lui). */
   onFermer: () => void;
+  /** J4 : le joueur connecté (null : pas de compte, seul « Compte » est proposé). */
+  joueur?: Joueur | null;
+  sauvegarde?: EtatSynchro;
+  onCompte?: () => void;
+  onAvis?: () => void;
+  onSortir?: () => void;
+  onAdmin?: () => void;
+}
+
+/** Mot de la pastille ; ferme refusée par le serveur : la phrase qui rassure (elle reste ici). */
+const texteSauvegarde = (etat: EtatSynchro) =>
+  etat === 'refuse' ? TC.erreurs.fermeInvalide : TC.sauvegarde[etat];
+
+/** J4 : petite pastille de sauvegarde (nuage + un mot), lue comme un statut. */
+export function PastilleSauvegarde({ etat }: { etat: EtatSynchro }) {
+  return (
+    <p
+      className={`pastille-sauvegarde sauvegarde-${etat}`}
+      role="status"
+      aria-label={`${TC.sauvegarde.titre} : ${texteSauvegarde(etat)}`}
+      data-testid="pastille-sauvegarde"
+      data-etat={etat}
+    >
+      <IconeNuage etat={etat} classe="pastille-nuage" />
+      <span aria-hidden="true">{texteSauvegarde(etat)}</span>
+    </p>
+  );
 }
 
 /** Bouton ⚙️ en haut à droite et son petit panneau : mouvements réduits, sons. */
@@ -30,6 +62,12 @@ export function Reglages({
   sons,
   onSons,
   onFermer,
+  joueur = null,
+  sauvegarde = 'sauve',
+  onCompte,
+  onAvis,
+  onSortir,
+  onAdmin,
 }: Props) {
   const refPanneau = useMemo(() => refAvecSortie(), []);
   return (
@@ -82,6 +120,36 @@ export function Reglages({
               <span className="interrupteur-bouton" />
             </span>
           </button>
+          {joueur === null && onCompte && (
+            <button type="button" className="bouton reglage-compte" onClick={onCompte}>
+              {TC.boutons.compte}
+            </button>
+          )}
+          {joueur !== null && (
+            <section className="reglages-compte" aria-label={TC.titre}>
+              <p className="reglages-pseudo" data-testid="pseudo-connecte">
+                {remplir(TC.connecte, { pseudo: joueur.pseudo })}
+              </p>
+              <PastilleSauvegarde etat={sauvegarde} />
+              <div className="reglages-boutons">
+                {onAvis && (
+                  <button type="button" className="bouton reglage-compte" onClick={onAvis}>
+                    {TC.boutons.avis}
+                  </button>
+                )}
+                {joueur.admin && onAdmin && (
+                  <button type="button" className="bouton reglage-compte" onClick={onAdmin}>
+                    {TC.boutons.admin}
+                  </button>
+                )}
+                {onSortir && (
+                  <button type="button" className="bouton reglage-compte" onClick={onSortir}>
+                    {TC.boutons.sortir}
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>

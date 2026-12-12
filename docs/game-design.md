@@ -543,6 +543,13 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
   - Score aux mini-jeux
 - **Idées pour plus tard :** visiter la ferme d'un ami, offrir un cadeau.
 
+### 12.0 Comptes du jalon J4 (protection des enfants)
+
+- **Jouer sans compte reste possible** ; le compte (sur invitation) sert à retrouver sa ferme sur tous ses appareils. Il ne contient **aucune donnée réelle** : ni vrai nom, ni adresse e-mail, ni école.
+- **Pseudo inventé** (« Pas ton vrai nom : invente un pseudo ! ») de 3 à 16 lettres, chiffres ou tirets, plus un code secret de 6 caractères au moins. Les mots grossiers et les noms réservés (héros, Piquou, admin, Fabio, foliii) sont refusés : liste `PSEUDOS_INTERDITS`.
+- **Avis** : 3 humeurs (j'adore / bof / bug) et 300 caractères au plus, 5 par jour ; ils sont **lus seulement par Fabio** sur la page d'administration, jamais montrés aux autres joueurs.
+- Chiffres dans `COMPTE`, textes dans `TEXTES.compte` (`packages/content/src/compte.ts`) : boutons d'un seul mot, pas d'émoji.
+
 ### 12.1 Marketplace entre joueurs (idée de Fabio)
 
 - Un **marché** où chaque joueur peut **mettre en vente** ou **proposer à l'échange** ses cochons d'Inde.

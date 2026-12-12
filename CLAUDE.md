@@ -112,7 +112,9 @@ Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujour
 ## Pièges connus
 
 - `api/index.ts` est compilé par Vercel en ESM : tout import relatif doit finir par `.js` (ex. `../apps/api/src/app.js`), sinon la fonction plante au démarrage (`FUNCTION_INVOCATION_FAILED`).
-- Les paquets du workspace exportent du `.ts` : avant que `apps/api` importe du code exécutable d'un paquet (pas seulement des types), il faudra empaqueter l'API (esbuild) au build. Tâche de l'agent devops.
+- Les paquets du workspace exportent du `.ts` : l'API est empaquetée par esbuild (`pnpm build:api` → `apps/api/dist/app.js`, ignoré par git) et `api/index.ts` importe ce fichier. Le bundle est généré à l'installation et au build (`vercel.json`), car la doc Vercel ne garantit pas l'ordre build/fonctions. Après un changement de dépendance de l'API, relancer `pnpm build:api`.
+- Une migration poussée sur une PR est appliquée tout de suite à la base test (workflow « Migrations Supabase ») : elle est figée, on corrige par une nouvelle migration.
+- Le repo GitHub est **public** : rien de sensible dans les artefacts d'Actions (les sauvegardes sont chiffrées).
 - Les connexions à la base passent par le pooler partagé Supabase (IPv4) : port 6543 pour l'application, 5432 pour les migrations. La connexion directe est en IPv6 et ne marche ni depuis Vercel ni depuis GitHub Actions.
 
 ## Interdits

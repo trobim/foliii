@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @foliii/web --filter @foliii/api dev",
-    "build": "pnpm --filter @foliii/web build",
+    "build:api": "esbuild apps/api/src/app.ts --bundle --platform=node --format=esm --target=node22 --outfile=apps/api/dist/app.js --log-level=warning --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+    "build": "pnpm build:api && pnpm --filter @foliii/web build",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "eslint .",
@@ -24,6 +25,7 @@
     "@eslint/js": "^10.0.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
