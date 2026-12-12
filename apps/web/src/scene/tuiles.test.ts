@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTES } from './palettes';
-import { ileDeTaille, planDe } from './plan';
+import { ileDeTaille } from './plan';
+import { placementDepart, tuilesDuChemin } from './placementScene';
 import { GENRES_TUILE, couleurTuile, genreDeCase, teinteDamier } from './tuiles';
 
 describe('jeu de tuiles du sol en mosaïque', () => {
@@ -34,7 +35,10 @@ describe('jeu de tuiles du sol en mosaïque', () => {
   it.each([8, 10, 12, 14])(
     'île de %i cases : chemin sur la bande et le chemin intérieur, herbe ailleurs',
     (t) => {
-      const plan = planDe(t);
+      const plan = {
+        taille: t,
+        chemin: tuilesDuChemin(placementDepart(undefined, t).chemin ?? [], t),
+      };
       const ile = ileDeTaille(t);
       for (let i = 0; i < ile.cote; i++) {
         for (let j = 0; j < ile.cote; j++) {

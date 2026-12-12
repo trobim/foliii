@@ -1,8 +1,12 @@
 import {
   ACCES_FIXES_PAR_TAILLE,
+  CABANE_DEPART_PAR_TAILLE,
+  CABANE_NIVEAUX,
+  CABANE_PAR_NIVEAU,
   CASES_INTERDITES_PAR_TAILLE,
   FERME_GRILLE,
   OBJETS_DEPLACABLES,
+  TAILLES_FERME,
   bornesGrille,
   type AchatId,
   type CoteAcces,
@@ -30,11 +34,18 @@ import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
  * ferme (`plateauDe`).
  *
  * « Atteignable » (docs/game-design.md 9.1) : remplissage 4 directions depuis le portillon ;
- * murs = cases interdites sauf les points fixes (chemin, portillon : on y marche), plus les cases
- * des objets présents. Une disposition est valide si chaque emprise est dans la grille, sans case
- * interdite ni chevauchement, si chaque objet présent a une case d'accès atteignable (un objet
- * sans côté d'accès, comme Piquou ou la boîte aux lettres, n'en exige aucune mais reste un mur),
- * et si tous les points fixes sont atteignables (donc libres).
+ * murs = les cases des objets présents (la cabane comprise). Une disposition est valide si chaque
+ * emprise est dans la grille, sans case interdite (le portillon) ni chevauchement, si chaque objet
+ * présent a une case d'accès atteignable (un objet sans côté d'accès, comme Piquou ou la boîte
+ * aux lettres, n'en exige aucune mais reste un mur), si le portillon est atteignable, et si la case
+ * devant la porte de la cabane est dans la grille, libre, pas sur le portillon, et atteignable.
+ *
+ * La cabane se déplace (étape B, 12 décembre 2026) : c'est un objet toujours présent, en tête de
+ * OBJETS_DEPLACABLES, dont l'emprise et la porte suivent le niveau (CABANE_PAR_NIVEAU, lu selon la
+ * taille de la ferme). La case devant sa porte tourne avec elle (`porteCabane`) ; on ne pose rien
+ * dessus. Le chemin n'est plus du décor : `cheminCabane` le calcule (plus court chemin de la porte
+ * au portillon) ; on peut poser un objet sur ses cases, il passe alors ailleurs, et une pose qui ne
+ * laisse plus aucun chemin est refusée ('bloque').
  *
  * « Tout se déplace » (Fabio, 12 décembre 2026) : le nid, Piquou et la boîte aux lettres sont des
  * objets comme les autres, toujours présents. Seule règle en plus : on ne déplace pas le nid
@@ -65,6 +76,8 @@ export const estRotation = (r: unknown): r is Rotation => r === 0 || r === 1 || 
  */
 interface Plateau {
   taille: number;
+  /** Niveau de la cabane qui va avec cette taille (1 à 4) : son emprise et sa porte. */
+  niveau: number;
   min: number;
   max: number;
   cote: number;
@@ -88,8 +101,13 @@ function construirePlateau(taille: number): Plateau {
   const fixes = accesContenu.map((a) => indiceDe(a.case[0], a.case[1]));
   const p = accesContenu.find((a) => a.id === 'portillon');
   if (!p) throw new Error('Points fixes sans portillon');
+  const niveau = TAILLES_FERME.indexOf(taille) + 1;
+  if (niveau < 1 || !CABANE_PAR_NIVEAU[niveau - 1]) {
+    throw new Error(`Pas de cabane pour la taille ${taille}`);
+  }
   return {
     taille,
+    niveau,
     min,
     max,
     cote,
@@ -137,22 +155,42 @@ const DIRECTION: Record<CoteAcces, { di: number; dj: number }> = {
 const coteTourne = (cote: CoteAcces, r: Rotation): CoteAcces =>
   ORDRE_COTES[(ORDRE_COTES.indexOf(cote) + r) % 4]!;
 
+/** Taille d'un objet à la rotation 0 dans le plateau : celle de la cabane suit son niveau. */
+function tailleSur(pl: Plateau, o: ObjetDeplacable): { largeur: number; profondeur: number } {
+  if (o.id !== 'cabane') return o.taille;
+  const c = CABANE_PAR_NIVEAU[pl.niveau - 1]!;
+  return { largeur: c.largeur, profondeur: c.profondeur };
+}
+
 /** Taille de l'objet tourné : largeur selon i, profondeur selon j. */
-function tailleTournee(o: ObjetDeplacable, r: Rotation): { largeur: number; profondeur: number } {
-  const { largeur, profondeur } = o.taille;
+function tailleTournee(
+  pl: Plateau,
+  o: ObjetDeplacable,
+  r: Rotation,
+): { largeur: number; profondeur: number } {
+  const { largeur, profondeur } = tailleSur(pl, o);
   return r % 2 === 0 ? { largeur, profondeur } : { largeur: profondeur, profondeur: largeur };
 }
 
-/** Pose de départ d'un objet (case et rotation du contenu). */
-const poseDepart = (o: ObjetDeplacable): Pose => ({
-  i: o.caseDepart.i,
-  j: o.caseDepart.j,
-  rotation: o.rotationDepart,
-});
+/**
+ * Pose de départ d'un objet (case et rotation du contenu) dans une ferme de côté `taille` : la
+ * cabane part au coin du fond à gauche de chaque ferme (CABANE_DEPART_PAR_TAILLE).
+ */
+function poseDepart(o: ObjetDeplacable, taille: number = FERME_GRILLE.tailleDepart): Pose {
+  const cabane = o.id === 'cabane' ? CABANE_DEPART_PAR_TAILLE[taille] : undefined;
+  if (cabane) return { ...cabane };
+  return { i: o.caseDepart.i, j: o.caseDepart.j, rotation: o.rotationDepart };
+}
 
-/** Chaque objet sur sa pose de départ (nouvelle ferme, migration v5 → v6). */
-export function dispositionDepart(): Disposition {
-  return Object.fromEntries(OBJETS_DEPLACABLES.map((o) => [o.id, poseDepart(o)])) as Disposition;
+/**
+ * Chaque objet sur sa pose de départ dans une ferme de côté `taille` (8 par défaut ;
+ * `tailleGrille(ferme)` pour une ferme) : nouvelle ferme, migration v5 → v6, cabane absente d'une
+ * v6. Seule la pose de la cabane dépend de la taille.
+ */
+export function dispositionDepart(taille: number = FERME_GRILLE.tailleDepart): Disposition {
+  return Object.fromEntries(
+    OBJETS_DEPLACABLES.map((o) => [o.id, poseDepart(o, taille)]),
+  ) as Disposition;
 }
 
 /** L'objet est-il dans la scène maintenant ? (acheté s'il s'achète, pas remplacé par un achat). */
@@ -173,16 +211,64 @@ export function objetsPresents(ferme: Ferme): ObjetId[] {
 }
 
 /**
- * Les cases couvertes par cet objet, coin sur `coin`, tourné de `rotation` (selon i, puis selon j).
- * Aux rotations 1 et 3, largeur et profondeur s'échangent (la mangeoire 2 × 1 devient 1 × 2).
+ * Les cases couvertes par cet objet, coin sur `coin`, tourné de `rotation` (selon i, puis selon j),
+ * dans une ferme de côté `taille` (8 par défaut ; `tailleGrille(ferme)` pour une ferme : seule la
+ * cabane en dépend, son emprise suit son niveau). Aux rotations 1 et 3, largeur et profondeur
+ * s'échangent (la mangeoire 2 × 1 devient 1 × 2, le manoir 7 × 6 devient 6 × 7).
  */
-export function casesDe(objet: ObjetId, coin: CaseFerme, rotation: Rotation): CaseFerme[] {
-  const { largeur, profondeur } = tailleTournee(objetDe(objet), rotation);
+export function casesDe(
+  objet: ObjetId,
+  coin: CaseFerme,
+  rotation: Rotation,
+  taille: number = FERME_GRILLE.tailleDepart,
+): CaseFerme[] {
+  return casesSur(plateauDeTaille(taille), objet, coin, rotation);
+}
+
+function casesSur(pl: Plateau, objet: ObjetId, coin: CaseFerme, rotation: Rotation): CaseFerme[] {
+  const { largeur, profondeur } = tailleTournee(pl, objetDe(objet), rotation);
   const cases: CaseFerme[] = [];
   for (let dj = 0; dj < profondeur; dj++) {
     for (let di = 0; di < largeur; di++) cases.push({ i: coin.i + di, j: coin.j + dj });
   }
   return cases;
+}
+
+/**
+ * La porte de la cabane posée avec son coin sur `coin`, tournée de `rotation`, dans une ferme de
+ * côté `taille` (8 par défaut ; `tailleGrille(ferme)` pour une ferme) : `porte`, la case de
+ * l'emprise où est la porte, et `devant`, la case voisine par où l'on entre (qui doit rester libre
+ * et atteignable). À la rotation 0, la porte est sur la façade avant (+j) ; elle tourne avec la
+ * cabane (avant → gauche → arrière → droite). `devant` peut sortir de la grille (pose refusée).
+ */
+export function porteCabane(
+  coin: CaseFerme,
+  rotation: Rotation,
+  taille: number = FERME_GRILLE.tailleDepart,
+): { porte: CaseFerme; devant: CaseFerme } {
+  return porteSur(plateauDeTaille(taille), coin, rotation);
+}
+
+function porteSur(
+  pl: Plateau,
+  coin: CaseFerme,
+  rotation: Rotation,
+): { porte: CaseFerme; devant: CaseFerme } {
+  const c = CABANE_PAR_NIVEAU[pl.niveau - 1]!;
+  // Un quart de tour horaire envoie la case (a, b) d'un rectangle l × p sur (p − 1 − b, a) dans
+  // le rectangle tourné p × l ; la case devant la porte (b = p) suit la même règle.
+  let [l, p] = [c.largeur, c.profondeur];
+  let porte = { a: c.porte.di, b: c.porte.dj };
+  let devant = { a: c.porte.di, b: c.porte.dj + 1 };
+  for (let k = 0; k < rotation; k++) {
+    porte = { a: p - 1 - porte.b, b: porte.a };
+    devant = { a: p - 1 - devant.b, b: devant.a };
+    [l, p] = [p, l];
+  }
+  return {
+    porte: { i: coin.i + porte.a, j: coin.j + porte.b },
+    devant: { i: coin.i + devant.a, j: coin.j + devant.b },
+  };
 }
 
 /**
@@ -207,7 +293,7 @@ function casesAccesSur(
   rotation: Rotation,
 ): CaseFerme[] {
   const o = objetDe(objet);
-  const emprise = casesDe(objet, coin, rotation);
+  const emprise = casesSur(pl, objet, coin, rotation);
   const dedans = new Set(emprise.map((c) => `${c.i},${c.j}`));
   const vues = new Set<string>();
   const cases: CaseFerme[] = [];
@@ -262,18 +348,36 @@ function atteignables(pl: Plateau, murs: readonly boolean[]): boolean[] {
   return vu;
 }
 
-/**
- * La « physique » d'une disposition dont les emprises sont déjà bonnes (grille, cases interdites,
- * chevauchements) : vrai si chaque objet a une case d'accès atteignable et si chaque point fixe
- * est atteignable.
- */
-function accesOuverts(pl: Plateau, posees: readonly Posee[]): boolean {
+/** Murs d'une disposition : le décor (rien, depuis l'étape B) et les cases des objets posés. */
+function mursDe(pl: Plateau, posees: readonly Posee[]): boolean[] {
   const murs = pl.mursDecor.slice();
   for (const p of posees) {
-    for (const c of casesDe(p.id, p.pose, p.pose.rotation)) murs[indice(pl, c)] = true;
+    for (const c of casesSur(pl, p.id, p.pose, p.pose.rotation)) murs[indice(pl, c)] = true;
   }
-  const vu = atteignables(pl, murs);
+  return murs;
+}
+
+/** La case devant la porte de la cabane, si la cabane est parmi ces objets. */
+function devantCabane(pl: Plateau, posees: readonly Posee[]): CaseFerme | null {
+  const cabane = posees.find((p) => p.id === 'cabane');
+  return cabane ? porteSur(pl, cabane.pose, cabane.pose.rotation).devant : null;
+}
+
+/**
+ * La « physique » d'une disposition dont les emprises sont déjà bonnes (grille, cases interdites,
+ * chevauchements) : vrai si chaque objet a une case d'accès atteignable, si chaque point fixe est
+ * atteignable, et si la case devant la porte de la cabane (si elle est posée) est dans la grille,
+ * pas sur le portillon, libre et atteignable (donc un chemin existe jusqu'au portillon).
+ */
+function accesOuverts(pl: Plateau, posees: readonly Posee[]): boolean {
+  const vu = atteignables(pl, mursDe(pl, posees));
   if (!pl.fixes.every((k) => vu[k])) return false;
+  const devant = devantCabane(pl, posees);
+  if (devant) {
+    if (!dansLaGrille(pl, devant)) return false;
+    const k = indice(pl, devant);
+    if (k === pl.portillon || !vu[k]) return false;
+  }
   return posees.every(
     (p) =>
       objetDe(p.id).acces.length === 0 ||
@@ -290,12 +394,19 @@ function verifierParmi(
   rotation: Rotation,
 ): VerdictPose {
   if (!estRotation(rotation)) return { ok: false, raison: 'hors' };
-  const cases = casesDe(objet, coin, rotation);
+  const cases = casesSur(pl, objet, coin, rotation);
   if (!cases.every((c) => dansLaGrille(pl, c))) return { ok: false, raison: 'hors' };
+  // La cabane dont la porte donnerait sur la clôture : hors de la grille.
+  if (objet === 'cabane' && !dansLaGrille(pl, porteSur(pl, coin, rotation).devant)) {
+    return { ok: false, raison: 'hors' };
+  }
   const prises = new Set<number>();
   for (const p of autres) {
-    for (const c of casesDe(p.id, p.pose, p.pose.rotation)) prises.add(indice(pl, c));
+    for (const c of casesSur(pl, p.id, p.pose, p.pose.rotation)) prises.add(indice(pl, c));
   }
+  // Devant la porte de la cabane (déjà posée), on ne pose rien : « accès strict ».
+  const devant = devantCabane(pl, autres);
+  if (devant && dansLaGrille(pl, devant)) prises.add(indice(pl, devant));
   if (cases.some((c) => pl.interdites.has(indice(pl, c)) || prises.has(indice(pl, c)))) {
     return { ok: false, raison: 'occupe' };
   }
@@ -308,10 +419,12 @@ function verifierParmi(
  * Peut-on poser `objet` avec son coin sur `coin`, tourné de `rotation` ? Teste la disposition
  * complète obtenue (les AUTRES objets présents restent où ils sont) :
  * - 'hors' : une case sort de la grille de cette ferme (`tailleGrille`), ou case, rotation pas
- *   entières ;
- * - 'occupe' : une case interdite ou déjà prise par un autre objet ;
- * - 'bloque' : un objet (celui-ci ou un autre) n'a plus d'accès atteignable, ou un point de
- *   ACCES_FIXES_PAR_TAILLE (porte de la cabane, chemin, portillon) est pris ou coupé ;
+ *   entières, ou (cabane) la case devant sa porte sort de la grille ;
+ * - 'occupe' : une case interdite (le portillon), déjà prise par un autre objet, ou la case devant
+ *   la porte de la cabane ;
+ * - 'bloque' : un objet (celui-ci ou un autre) n'a plus d'accès atteignable, le portillon est
+ *   coupé, ou la case devant la porte de la cabane est prise, sur le portillon ou sans chemin
+ *   jusqu'au portillon (`cheminCabane` vide) ;
  * - 'nidOccupe' : c'est le nid et il est en pleine sieste (`ferme.nid.etat === 'occupe'`).
  * Ne regarde pas si l'objet lui-même est présent (voir `deplacerObjet`).
  */
@@ -339,14 +452,17 @@ export function peutPoser(
   return verifierPose(ferme, objet, coin, rotation).ok;
 }
 
-/** La disposition des objets présents est-elle valide (emprises, accès, points fixes) ? */
+/**
+ * La disposition des objets présents est-elle valide (emprises, accès, points fixes, porte et
+ * chemin de la cabane) ?
+ */
 export function dispositionValide(ferme: Ferme): boolean {
   const pl = plateauDe(ferme);
   const posees = autresPresents(ferme, null);
   const prises = new Set<number>();
   for (const p of posees) {
     if (!estRotation(p.pose.rotation)) return false;
-    for (const c of casesDe(p.id, p.pose, p.pose.rotation)) {
+    for (const c of casesSur(pl, p.id, p.pose, p.pose.rotation)) {
       if (!dansLaGrille(pl, c)) return false;
       const k = indice(pl, c);
       if (pl.interdites.has(k) || prises.has(k)) return false;
@@ -354,6 +470,73 @@ export function dispositionValide(ferme: Ferme): boolean {
     }
   }
   return accesOuverts(pl, posees);
+}
+
+/** Distance (en pas) de chaque case au portillon, 4 directions, murs exclus ; −1 : pas de chemin. */
+function distancesAuPortillon(pl: Plateau, murs: readonly boolean[]): number[] {
+  const dist = new Array<number>(murs.length).fill(-1);
+  if (murs[pl.portillon]) return dist;
+  dist[pl.portillon] = 0;
+  const file = [pl.portillon];
+  const n = pl.cote;
+  for (let t = 0; t < file.length; t++) {
+    const k = file[t]!;
+    const i = k % n;
+    const j = (k - i) / n;
+    const voisins: number[] = [];
+    if (i > 0) voisins.push(k - 1);
+    if (i < n - 1) voisins.push(k + 1);
+    if (j > 0) voisins.push(k - n);
+    if (j < n - 1) voisins.push(k + n);
+    for (const v of voisins) {
+      if (dist[v]! >= 0 || murs[v]) continue;
+      dist[v] = dist[k]! + 1;
+      file.push(v);
+    }
+  }
+  return dist;
+}
+
+/**
+ * Le chemin de la cabane : un plus court chemin (4 directions) sur les cases sans objet, de la case
+ * devant la porte de la cabane (premier pavé) jusqu'au portillon (dernier pavé), bouts compris.
+ * Départage déterministe, pour un chemin avec peu de virages : à chaque pas, on continue tout
+ * droit si c'est encore un plus court chemin (au départ : dans le sens où regarde la porte), sinon
+ * on prend la première direction qui l'est dans l'ordre avant (+j), gauche (−i), arrière (−j),
+ * droite (+i). Dans la ferme de départ : (1, 3) à (1, 7), puis (2, 7) à (4, 7), comme l'ancien
+ * chemin fixe. Vide si la porte est bouchée ou si aucun chemin n'existe (une disposition valide en
+ * a toujours un).
+ */
+export function cheminCabane(ferme: Ferme): CaseFerme[] {
+  const pl = plateauDe(ferme);
+  const posees = autresPresents(ferme, null);
+  const cabane = posees.find((p) => p.id === 'cabane');
+  if (!cabane || !estRotation(cabane.pose.rotation)) return [];
+  const devant = porteSur(pl, cabane.pose, cabane.pose.rotation).devant;
+  if (!dansLaGrille(pl, devant)) return [];
+  const murs = mursDe(
+    pl,
+    posees.filter((p) => estRotation(p.pose.rotation)),
+  );
+  const dist = distancesAuPortillon(pl, murs);
+  if (dist[indice(pl, devant)]! < 0) return [];
+  const chemin: CaseFerme[] = [devant];
+  let ici = devant;
+  let sens = coteTourne('avant', cabane.pose.rotation);
+  while (dist[indice(pl, ici)]! > 0) {
+    const reste = dist[indice(pl, ici)]!;
+    for (const cote of [sens, ...ORDRE_COTES]) {
+      const { di, dj } = DIRECTION[cote];
+      const n = { i: ici.i + di, j: ici.j + dj };
+      if (dansLaGrille(pl, n) && dist[indice(pl, n)] === reste - 1) {
+        ici = n;
+        sens = cote;
+        break;
+      }
+    }
+    chemin.push(ici);
+  }
+  return chemin;
 }
 
 /**
@@ -433,10 +616,12 @@ export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
   const remplaces = (o.remplace ?? []).map(objetDe);
   const reperes = remplaces.map((r) => ferme.disposition[r.id]);
   const rotations = rotationsDepuis(reperes[0]?.rotation ?? o.rotationDepart);
-  const rienBouge = remplaces.every((r) => memePose(ferme.disposition[r.id], poseDepart(r)));
-  const candidats: Pose[] = rienBouge ? [poseDepart(o)] : [];
+  const rienBouge = remplaces.every((r) =>
+    memePose(ferme.disposition[r.id], poseDepart(r, pl.taille)),
+  );
+  const candidats: Pose[] = rienBouge ? [poseDepart(o, pl.taille)] : [];
   for (const rotation of rotations) {
-    const { largeur, profondeur } = tailleTournee(o, rotation);
+    const { largeur, profondeur } = tailleTournee(pl, o, rotation);
     for (const r of reperes) {
       for (let dj = 0; dj < profondeur; dj++) {
         for (let di = 0; di < largeur; di++) candidats.push({ i: r.i - di, j: r.j - dj, rotation });
@@ -445,7 +630,40 @@ export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
   }
   const reprise = candidats.find((c) => verifierParmi(pl, autres, objet, c, c.rotation).ok);
   if (reprise) return reprise;
-  return plusProche(pl, autres, objet, reperes[0] ?? o.caseDepart, rotations) ?? poseDepart(o);
+  return (
+    plusProche(pl, autres, objet, reperes[0] ?? o.caseDepart, rotations) ?? poseDepart(o, pl.taille)
+  );
+}
+
+/**
+ * La cabane qui vient d'évoluer (`ferme.achats` à jour : niveau + 1, la ferme a gagné un anneau) :
+ * - encore à sa pose de départ de la taille d'avant : la pose de départ de la nouvelle taille
+ *   (elle suit le coin du fond à gauche) ;
+ * - sinon, elle garde son coin et sa rotation si la nouvelle emprise tient seule (dans la grille,
+ *   hors du portillon, porte dans la grille et pas sur le portillon) ;
+ * - sinon, la pose valide (seule) la plus proche avec la même rotation (la porte regarde toujours
+ *   du même côté), puis avec n'importe quelle rotation (`plusProche`) ;
+ * - sinon (impossible avec le contenu actuel), la pose de départ.
+ * Les objets que la nouvelle emprise recouvre ou gêne sont relogés ensuite (`reparerDisposition`) :
+ * l'achat n'est jamais bloqué.
+ */
+function evoluerCabane(ferme: Ferme): Ferme {
+  const pl = plateauDe(ferme);
+  const cabane = objetDe('cabane');
+  const depart = poseDepart(cabane, pl.taille);
+  const avant = TAILLES_FERME[TAILLES_FERME.indexOf(pl.taille) - 1];
+  const ici = ferme.disposition.cabane;
+  let pose: Pose;
+  if (avant !== undefined && memePose(ici, poseDepart(cabane, avant))) pose = depart;
+  else if (verifierParmi(pl, [], 'cabane', ici, ici.rotation).ok) pose = ici;
+  else {
+    const rotation = estRotation(ici.rotation) ? ici.rotation : 0;
+    pose =
+      plusProche(pl, [], 'cabane', ici, [rotation]) ??
+      plusProche(pl, [], 'cabane', ici, rotationsDepuis(rotation)) ??
+      depart;
+  }
+  return { ...ferme, disposition: { ...ferme.disposition, cabane: pose } };
 }
 
 /**
@@ -464,12 +682,13 @@ export function aDeLaPlacePour(ferme: Ferme, achat: AchatId): boolean {
 }
 
 /**
- * Après un achat : pose chaque objet que cet achat fait apparaître (`caseApparition`), puis
- * reloge les objets que l'achat gêne (`reparerDisposition`) : une évolution de cabane agrandit la
- * cabane et le chemin, et peut recouvrir un objet (le nid compris) ou boucher un accès.
+ * Après un achat : une évolution de cabane pose d'abord la cabane agrandie (`evoluerCabane`) ;
+ * puis chaque objet que cet achat fait apparaître est posé (`caseApparition`) ; enfin les objets
+ * que l'achat gêne sont relogés (`reparerDisposition`) : la cabane agrandie peut recouvrir un
+ * objet (le nid compris), boucher un accès ou couper le chemin.
  */
 export function poserAchat(ferme: Ferme, achat: AchatId): Ferme {
-  let f = ferme;
+  let f = CABANE_NIVEAUX.includes(achat) ? evoluerCabane(ferme) : ferme;
   for (const o of OBJETS_DEPLACABLES) {
     if (o.achat !== achat) continue;
     f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id) } };
@@ -487,14 +706,17 @@ export function poserAchat(ferme: Ferme, achat: AchatId): Ferme {
  *    proche de la sienne (`plusProche` : distance du coin, sa rotation d'abord à égalité, puis
  *    les autres rotations, puis le plus petit j, puis le plus petit i) ;
  * 3. si un objet ne trouve aucune pose, ou si le résultat ne va toujours pas : la disposition de
- *    départ pour tous, réparée de la même façon si elle-même ne va pas.
+ *    départ pour tous (`dispositionDepart(tailleGrille(ferme))`), réparée de la même façon si
+ *    elle-même ne va pas.
+ * La cabane, en tête de OBJETS_DEPLACABLES, garde sa pose d'abord : ce sont les autres objets qui
+ * s'écartent.
  * Une disposition déjà valide est rendue telle quelle.
  */
 export function reparerDisposition(ferme: Ferme): Ferme {
   if (dispositionValide(ferme)) return ferme;
   const repare = reloger(ferme);
   if (repare) return repare;
-  const depart = { ...ferme, disposition: dispositionDepart() };
+  const depart = { ...ferme, disposition: dispositionDepart(plateauDe(ferme).taille) };
   if (dispositionValide(depart)) return depart;
   return reloger(depart) ?? depart;
 }

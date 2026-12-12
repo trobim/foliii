@@ -4,7 +4,7 @@ import type { Group } from 'three';
 import { Cactus } from './Cactus';
 import { Cabane, Cloture } from './Decor';
 import { Modele, ModeleInstancie, prechargerModele, type Placement } from './Modele';
-import { MODELES_CABANE, cabaneDeNiveau } from './cabaneScene';
+import { MODELES_CABANE, cabaneLocale, casesCabane, type NiveauCabaneScene } from './cabaneScene';
 import { OmbreDouce } from './partage';
 import type { Palette } from './palettes';
 import { usePlan } from './planContexte';
@@ -24,9 +24,34 @@ export function rebondPop(t: number): number {
 }
 
 /**
- * Cabane Meshy du niveau `niveau` (1 à 4, section 9.1) : porte devant à gauche, ancrée au
- * centre de son emprise. Au changement de niveau, la nouvelle cabane apparaît avec un pop de
- * feutre (pas en mouvement réduit). Seuls le modèle du niveau et le suivant sont chargés.
+ * Ombre douce posée au sol sous la cabane du niveau `niveau`, dans le repère de son emprise
+ * (`cabaneLocale`) : à donner en `sol` à l'`ObjetPose` de la cabane (elle reste au sol quand la
+ * cabane se soulève, et tourne avec elle).
+ */
+export function OmbreCabane({
+  palette,
+  cabane,
+}: {
+  palette: Palette;
+  cabane: NiveauCabaneScene;
+}): JSX.Element {
+  return (
+    <OmbreDouce
+      c={palette.lumiere.ombre}
+      p={[cabane.x + 0.1, 0, cabane.z + 0.15]}
+      s={[cabane.largeur * 1.3, cabane.profondeur * 1.3]}
+      opacite={0.45}
+    />
+  );
+}
+
+/**
+ * Cabane Meshy du niveau `niveau` (1 à 4, section 9.1), dessinée dans le repère de son emprise en
+ * cases (`cabaneLocale` : origine au centre de l'emprise, rotation 0, porte devant à gauche sur la
+ * case de porte). Un `ObjetPose` la pose et la tourne (la cabane se déplace, étape B). Au
+ * changement de niveau, la nouvelle cabane apparaît avec un pop de feutre (pas en mouvement
+ * réduit). Seuls le modèle du niveau et le suivant sont chargés. Pas d'ombre douce ici
+ * (`OmbreCabane`, posée au sol par l'`ObjetPose`).
  */
 export function CabaneModele({
   palette,
@@ -37,9 +62,17 @@ export function CabaneModele({
   niveau?: number;
   immobile?: boolean;
 }): JSX.Element {
-  const { taille } = usePlan();
-  const c = cabaneDeNiveau(niveau, taille);
-  const petite = cabaneDeNiveau(1, taille);
+  const c = cabaneLocale(niveau);
+  // Secours (la petite cabane) : sa porte sur la case de porte de la cabane affichée.
+  const petite = cabaneLocale(1);
+  const { largeur, profondeur } = casesCabane(niveau);
+  const sx = petite.x + 1.5 - largeur / 2;
+  const sz = petite.z + profondeur / 2 - 1.5;
+  const secoursCode = (
+    <group position={[sx, 0, sz]}>
+      <Cabane palette={palette} />
+    </group>
+  );
   const suivant = MODELES_CABANE[MODELES_CABANE.indexOf(c.modele) + 1];
   useEffect(() => {
     if (suivant) prechargerModele(suivant);
@@ -64,7 +97,6 @@ export function CabaneModele({
     g.scale.set(e + (1 - e) * 0.5, e, e + (1 - e) * 0.5);
     if (t >= 1) premier.current = c.modele;
   });
-  const ombre = palette.lumiere.ombre;
   return (
     <Modele
       key={c.modele}
@@ -73,16 +105,16 @@ export function CabaneModele({
       axe={c.axe}
       secours={
         c.modele === 'cabane' ? (
-          <Cabane palette={palette} />
+          secoursCode
         ) : (
-          // Pendant le chargement d'une grande cabane : la petite, à sa place habituelle.
+          // Pendant le chargement d'une grande cabane : la petite, porte sur la même case.
           <Modele
             nom="cabane"
             taille={petite.taille}
             axe="y"
-            secours={<Cabane palette={palette} />}
+            secours={secoursCode}
             enveloppe={(m) => (
-              <group position={[petite.x, 0, petite.z]}>
+              <group position={[sx, 0, sz]}>
                 <group rotation={[0, petite.rotation, 0]}>{m}</group>
               </group>
             )}
@@ -91,12 +123,6 @@ export function CabaneModele({
       }
       enveloppe={(m) => (
         <group position={[c.x, 0, c.z]} name={`cabane-niveau-${niveau}`}>
-          <OmbreDouce
-            c={ombre}
-            p={[0.1, 0, 0.15]}
-            s={[c.largeur * 1.3, c.profondeur * 1.3]}
-            opacite={0.45}
-          />
           <group ref={pop}>
             <group rotation={[0, c.rotation, 0]}>{m}</group>
           </group>

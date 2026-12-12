@@ -6,13 +6,15 @@
  *
  * Anneau de cases (Fabio, 12 décembre 2026) : à chaque évolution de la cabane, la ferme gagne une
  * rangée de cases tout autour (d = (T - 8) / 2 de chaque côté). Chaque élément fixe suit le
- * bord dont il est voisin : la cabane le coin du fond à gauche, les fleurs le bord le plus proche ;
- * l'enclos des cochons d'Inde s'agrandit de tous les côtés, en restant devant la cabane.
- * Les objets déplaçables (foin, gamelle, biberon, mangeoire, abreuvoir, et aussi le nid, Piquou et
- * la boîte aux lettres : « tout se déplace », Fabio, 12 décembre 2026) suivent leurs poses
- * (placementScene.ts) ; NID, CACTUS et BOITE ne donnent que leur place de départ.
+ * bord dont il est voisin : les fleurs le bord le plus proche ; l'enclos des cochons d'Inde
+ * s'agrandit de tous les côtés, en restant devant la cabane de départ.
+ * Tous les objets déplaçables (la cabane depuis l'étape B, le foin, la gamelle, le biberon, la
+ * mangeoire, l'abreuvoir, le nid, Piquou et la boîte aux lettres : « tout se déplace », Fabio,
+ * 12 décembre 2026) suivent leurs poses (placementScene.ts), et le chemin les suit (`cheminCabane`
+ * de game-core) ; `cabane`, NID, CACTUS et BOITE ne donnent que leur place de départ. Les fleurs
+ * et les détails d'ambiance se cachent sous les objets et le chemin, là où ils sont.
  */
-import { OBJETS_DEPLACABLES, type ObjetId } from '@foliii/content';
+import { type ObjetId } from '@foliii/content';
 import { casesDe, dispositionDepart } from '@foliii/game-core';
 import {
   RETRAIT_CLOTURE,
@@ -77,14 +79,13 @@ export interface PlanFerme {
   ile: Ile;
   /** Clôture basse : distance au centre, nombre de poteaux par côté, ouverture devant (portillon). */
   cloture: { bord: number; poteaux: number; porteDevant: number };
+  /** La cabane à sa pose de départ (coin du fond à gauche) ; elle se déplace ensuite. */
   cabane: NiveauCabaneScene;
-  /** Rectangle de la cabane, zone d'appui comprise : le décor fixe se pose en dehors. */
+  /** Rectangle de la cabane de départ, zone d'appui comprise. */
   rectCabane: RectSol;
-  /** Tuiles du chemin intérieur (colonne i et rangée j, de 0 à T - 1 ; x = i - T/2 + 0,5). */
-  chemin: ReadonlyArray<Point>;
   /**
    * De combien le long de la clôture de gauche (fleurs et champignons voisins) avance vers le
-   * devant, pour laisser la place à une grande cabane (0 tant qu'elle tient).
+   * devant, pour rester visible devant une grande cabane à sa pose de départ (0 tant qu'elle tient).
    */
   avanceGauche: number;
   enclos: Enclos;
@@ -100,7 +101,7 @@ export interface PlanFerme {
  * courante (`poseObjet`), ces positions ne servent que de repère de départ (tests, galerie, fleurs).
  */
 function centreDepart(objet: ObjetId): { x: number; z: number } {
-  const cases = casesDe(objet, dispositionDepart()[objet], 0);
+  const cases = casesDe(objet, dispositionDepart()[objet], 0, TAILLE_DEPART);
   const moyenne = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
   return { x: moyenne(cases.map((c) => c.i)) - 3.5, z: moyenne(cases.map((c) => c.j)) - 3.5 };
 }
@@ -144,18 +145,6 @@ export function placesNid(x: number, z: number): readonly [PlaceNid, PlaceNid] {
 /** Places des parents dans le nid à sa case de départ. */
 export const PLACES_NID = placesNid(NID.x, NID.z);
 
-/**
- * Emprises (x de, x à, z de, z à) des objets toujours présents (nid, Piquou, boîte aux lettres) à
- * leur case de départ : les fleurs ne s'y posent pas.
- */
-const EMPRISES_DEPART: ReadonlyArray<readonly [number, number, number, number]> =
-  OBJETS_DEPLACABLES.filter((o) => o.achat === undefined && o.remplace === undefined).map((o) => {
-    const cases = casesDe(o.id, dispositionDepart()[o.id], 0);
-    const is = cases.map((c) => c.i - 4);
-    const js = cases.map((c) => c.j - 4);
-    return [Math.min(...is), Math.max(...is) + 1, Math.min(...js), Math.max(...js) + 1] as const;
-  });
-
 /** Marge entre le devant de la cabane et la zone de promenade (avant MARGE_ENCLOS). */
 const DEVANT_CABANE = 0.6;
 /** Ferme de départ : devant de la cabane, zone d'appui comprise (z). */
@@ -187,24 +176,13 @@ function construirePlan(taille: number): PlanFerme {
   const cabane = cabaneDeNiveau(niveau, t);
   const devantCabane = cabane.z + cabane.profondeur / 2;
 
-  // Chemin intérieur : de la porte de la cabane (colonne 1) jusqu'à la rangée de devant, puis
-  // vers le portillon (colonne T/2, au milieu de la clôture de devant).
-  const chemin: Point[] = [];
-  const debut = Math.round(devantCabane + demi);
-  for (let j = debut; j < t; j++) chemin.push([1, j]);
-  for (let i = 2; i <= demi; i++) chemin.push([i, t - 1]);
-
   const rect = rectCabane(cabane);
   // Le long de la clôture de gauche : fleurs et champignons (ambiancePlan.ts) avancent vers le
-  // devant d'autant que le devant de la cabane.
+  // devant d'autant que le devant de la cabane de départ.
   const avanceGauche = Math.max(0, rect[3] - DEVANT_DEPART);
-  const surChemin = (x: number, z: number) =>
-    chemin.some(
-      ([i, j]) => Math.abs(x - (i - demi + 0.5)) < 0.7 && Math.abs(z - (j - demi + 0.5)) < 0.7,
-    );
 
-  // Les fleurs ne se posent ni sur la cabane, ni sur le chemin, ni sur le nid, Piquou ou la boîte
-  // aux lettres à leur case de départ.
+  // Les fleurs suivent le bord le plus proche. Elles se cachent sous la cabane, le chemin et les
+  // autres objets, là où ils sont (`detailVisible`, Prairie) : rien n'est retiré ici.
   const fleurs = FLEURS_DEPART.map(
     ([x, z]) =>
       [
@@ -212,13 +190,6 @@ function construirePlan(taille: number): PlanFerme {
         // Le long de la clôture de gauche, devant la cabane : elle avance avec la cabane.
         x <= -2.5 && Math.abs(z) < 2.5 ? z + avanceGauche : versLeBord(z, d),
       ] as const,
-  ).filter(
-    ([x, z]) =>
-      !(x > rect[0] - 0.3 && x < rect[1] + 0.3 && z > rect[2] - 0.3 && z < rect[3] + 0.3) &&
-      !surChemin(x, z) &&
-      EMPRISES_DEPART.every(
-        ([x0, x1, z0, z1]) => !(x > x0 - 0.15 && x < x1 + 0.15 && z > z0 - 0.15 && z < z1 + 0.15),
-      ),
   );
 
   return {
@@ -229,11 +200,11 @@ function construirePlan(taille: number): PlanFerme {
     cloture: { bord: demi - RETRAIT_CLOTURE, poteaux: t + 1, porteDevant: demi },
     cabane,
     rectCabane: rect,
-    chemin,
     avanceGauche,
     // Assez grande pour 12 cochons d'Inde dès le départ, avec ECART et l'échelle de foule : elle
-    // déborde un peu sur le chemin à gauche (les cochons d'Inde y trottinent volontiers), et
-    // reste devant la cabane (les cochons d'Inde ne la traversent jamais).
+    // déborde un peu sur le chemin de départ à gauche (les cochons d'Inde y trottinent volontiers),
+    // et reste devant la cabane de départ. Une cabane déplacée dans l'enclos est contournée comme
+    // les autres objets (ses cases sont dans `casesOccupees`).
     enclos: {
       xMin: -2 - d,
       xMax: demi - 0.9,
@@ -281,13 +252,14 @@ export function ecartEntre(a: number, b: number): number {
 
 /**
  * Points de départ des cochons d'Inde, dans l'ordre de la liste : autour du nid à sa case de
- * départ (x de 0 à 2, z de −1 à 1), sans être dessus.
+ * départ (x de 0 à 2, z de −1 à 1), sans être dessus, et jamais devant la gamelle, le foin ou la
+ * place de la mangeoire (x de 1,5 à 2,5, z ≈ −1,5) : le toucher irait au cochon d'Inde.
  */
 export const DEPARTS: ReadonlyArray<readonly [number, number]> = [
   [0.1, 1.65],
-  [2.6, -0.4],
-  [-0.8, -0.4],
   [2.4, 2.4],
+  [-0.8, -0.4],
+  [-1.0, 1.0],
 ];
 
 /** Marge à garder entre un cochon d'Inde et la clôture de l'enclos. */

@@ -75,18 +75,30 @@ export const TP = {
 
 /* ------------------------------------------------------------------ cases et objets */
 
-/** Taille d'un objet tourné (largeur selon i, profondeur selon j). */
+/**
+ * Taille d'un objet tourné (largeur selon i, profondeur selon j), dans une ferme de côté `taille`
+ * (`tailleGrille(ferme)`) : l'emprise de la cabane suit son niveau. Lue dans game-core (`casesDe`).
+ */
 export function tailleTournee(
   objet: ObjetId,
   rotation: Rotation,
+  taille: number = GRILLE.colonnes,
 ): { largeur: number; profondeur: number } {
-  const t = OBJETS_DEPLACABLES.find((o) => o.id === objet)?.taille ?? { largeur: 1, profondeur: 1 };
-  return rotation % 2 === 0 ? t : { largeur: t.profondeur, profondeur: t.largeur };
+  const cases = casesDe(objet, { i: 0, j: 0 }, rotation, taille);
+  if (cases.length === 0) return { largeur: 1, profondeur: 1 };
+  return {
+    largeur: Math.max(...cases.map((c) => c.i)) + 1,
+    profondeur: Math.max(...cases.map((c) => c.j)) + 1,
+  };
 }
 
-/** Centre (x, z) de l'emprise d'un objet ainsi posé. */
-export function centreEmprise(objet: ObjetId, pose: Pose): { x: number; z: number } {
-  const { largeur, profondeur } = tailleTournee(objet, pose.rotation);
+/** Centre (x, z) de l'emprise d'un objet ainsi posé (ferme de côté `taille`). */
+export function centreEmprise(
+  objet: ObjetId,
+  pose: Pose,
+  taille: number = GRILLE.colonnes,
+): { x: number; z: number } {
+  const { largeur, profondeur } = tailleTournee(objet, pose.rotation, taille);
   return {
     x: pose.i + largeur / 2 - GRILLE.colonnes / 2,
     z: pose.j + profondeur / 2 - GRILLE.rangees / 2,
@@ -111,7 +123,7 @@ export function coinDepuisCentre(
   const demi = taille / 2;
   if (x < -demi || x >= demi || z < -demi || z >= demi) return null;
   const { min, max } = bornesGrille(taille);
-  const { largeur, profondeur } = tailleTournee(objet, rotation);
+  const { largeur, profondeur } = tailleTournee(objet, rotation, taille);
   // Collé au bord : une mangeoire tenue par son milieu se pose quand même contre la clôture.
   const borne = (v: number, haut: number) => Math.min(Math.max(v, min), haut);
   return {
@@ -131,9 +143,17 @@ export interface Ancrage {
  * doigt pendant tout le glissé (il ne saute pas sous le doigt, même la mangeoire de deux cases,
  * même touchée par le haut). Écart borné à deux cases (un doigt posé loin de l'objet).
  */
-export function ancrage(objet: ObjetId, pose: Pose, sol: { x: number; z: number }): Ancrage {
-  const c = centreEmprise(objet, pose);
-  const borne = (v: number) => Math.max(-2, Math.min(2, v));
+export function ancrage(
+  objet: ObjetId,
+  pose: Pose,
+  sol: { x: number; z: number },
+  taille: number = GRILLE.colonnes,
+): Ancrage {
+  const c = centreEmprise(objet, pose, taille);
+  // Borné à deux cases, ou à la demi-emprise pour un grand objet (la cabane touchée par un coin).
+  const { largeur, profondeur } = tailleTournee(objet, pose.rotation, taille);
+  const limite = Math.max(2, largeur / 2, profondeur / 2);
+  const borne = (v: number) => Math.max(-limite, Math.min(limite, v));
   return { dx: borne(sol.x - c.x), dz: borne(sol.z - c.z) };
 }
 
@@ -149,16 +169,18 @@ export function coinVise(
   return coinDepuisCentre(objet, rotation, sol.x - ancre.dx, sol.z - ancre.dz, taille);
 }
 
-/** L'objet présent qui occupe cette case (`casesDe` de game-core), ou `null`. */
+/** L'objet présent qui occupe cette case (`casesDe` de game-core, ferme de côté `taille`), ou `null`. */
 export function objetSurCase(
   c: CaseFerme | null,
   presents: readonly ObjetId[],
-  disposition: Readonly<Record<ObjetId, Pose>>,
+  disposition: Readonly<Partial<Record<ObjetId, Pose>>>,
+  taille: number = GRILLE.colonnes,
 ): ObjetId | null {
   if (!c) return null;
   for (const id of presents) {
     const pose = disposition[id];
-    if (casesDe(id, pose, pose.rotation).some((k) => k.i === c.i && k.j === c.j)) return id;
+    if (!pose) continue;
+    if (casesDe(id, pose, pose.rotation, taille).some((k) => k.i === c.i && k.j === c.j)) return id;
   }
   return null;
 }

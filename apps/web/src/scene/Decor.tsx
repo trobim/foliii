@@ -16,7 +16,8 @@ import { Bloc, OmbreDouce, boite, mat, matBrillant, melange } from './partage';
 import type { Palette } from './palettes';
 import { BRINS, CROTTES, hasardFixe, ileDeTaille } from './plan';
 import { couleurTuile, genreDeCase } from './tuiles';
-import { cabaneDeNiveau } from './cabaneScene';
+import type { NiveauCabaneScene } from './cabaneScene';
+import { detailVisible } from './ambiancePlan';
 import { usePlan } from './planContexte';
 
 type V3 = readonly [number, number, number];
@@ -61,18 +62,26 @@ function materiauDesTuiles(): MeshLambertMaterial {
   return materiauTuiles;
 }
 
+/** Aucun pavé (le chemin n'est pas encore connu). */
+const SANS_CHEMIN: ReadonlyArray<readonly [number, number]> = [];
+
 /**
  * Sol de l'île : une mosaïque de tuiles plates (ferme et bande du village) en un seul appel de
  * dessin, posée sur la tranche de terre. `depuis` : côté de la ferme d'avant (elle vient de grandir) : les dalles de
  * l'anneau neuf poussent en vague et le socle s'élargit (pas en mouvement réduit).
+ * `chemin` : les pavés du chemin intérieur, en tuiles (`tuilesDuChemin`) ; il suit la cabane et
+ * les objets (game-core `cheminCabane`) : seules les couleurs des tuiles changent, pas de
+ * géométrie en plus.
  */
 export function Sol({
   palette,
   depuis,
+  chemin = SANS_CHEMIN,
   immobile = false,
 }: {
   palette: Palette;
   depuis?: number | undefined;
+  chemin?: ReadonlyArray<readonly [number, number]> | undefined;
   immobile?: boolean;
 }) {
   const ref = useRef<InstancedMesh>(null);
@@ -91,7 +100,6 @@ export function Sol({
     const tuiles = ref.current;
     if (!tuiles) return;
     const o = new Object3D();
-    const couleur = new Color();
     neuves.current = [];
     let n = 0;
     for (let i = 0; i < ile.cote; i++) {
@@ -106,16 +114,35 @@ export function Sol({
         o.updateMatrix();
         if (neuve) neuves.current.push({ n, x, y, z, retard: retardPousse(i, j, ile.cote) });
         tuiles.setMatrixAt(n, o.matrix);
-        tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genreDeCase(plan, i, j), x, z)));
         n++;
       }
     }
     tuiles.instanceMatrix.needsUpdate = true;
-    if (tuiles.instanceColor) tuiles.instanceColor.needsUpdate = true;
     debut.current = null;
     const r = anime ? avant.cote / ile.cote : 1;
     socle.current?.scale.set(r, 1, r);
-  }, [palette, plan, ile, demi, anime, avant.xMin, avant.xMax, avant.zMin, avant.zMax, avant.cote]);
+  }, [plan, ile, demi, anime, avant.xMin, avant.xMax, avant.zMin, avant.zMax, avant.cote]);
+
+  // Couleurs des tuiles : herbe, bande du village et pavés du chemin, qui suit la cabane.
+  const cleChemin = chemin.map(([a, b]) => `${a},${b}`).join(';');
+  useLayoutEffect(() => {
+    const tuiles = ref.current;
+    if (!tuiles) return;
+    const couleur = new Color();
+    const pave = { taille, chemin };
+    let n = 0;
+    for (let i = 0; i < ile.cote; i++) {
+      for (let j = 0; j < ile.cote; j++) {
+        const x = i - demi + 0.5;
+        const z = j - demi + 0.5;
+        tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genreDeCase(pave, i, j), x, z)));
+        n++;
+      }
+    }
+    if (tuiles.instanceColor) tuiles.instanceColor.needsUpdate = true;
+    // `chemin` est lu par sa clé (un nouveau tableau au même contenu ne refait rien).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [palette, taille, ile.cote, demi, cleChemin]);
 
   // Pousse de l'anneau neuf : seulement pendant la transition (rien à faire ensuite).
   const tampon = useMemo(() => new Object3D(), []);
@@ -176,28 +203,46 @@ export function Sol({
           position={[0, -0.95, 0]}
         />
       </group>
-      {plan.fleurs.map(([x, z], k) => (
-        <group key={k} position={[x, 0, z]} rotation={[0, k * 1.3, 0]}>
-          {/* Petit coussin de mousse en trois boules douces (pas de pointes) */}
-          {[-1, 0, 1].map((b) => (
+    </group>
+  );
+}
+
+/** Rayon d'une petite fleur au sol : elle se cache dès qu'elle déborde sur une case cachée. */
+const RAYON_FLEUR = 0.2;
+
+/**
+ * Les petites fleurs de la ferme (`plan.fleurs`), sauf celles qui tomberaient sous un objet posé
+ * ou sur un pavé du chemin (`caches`, clés « i,j » du repère des poses). Décor qui ne bouge pas :
+ * à poser dans un `Fige` dont la clé change avec les fleurs cachées.
+ */
+export function Fleurs({ palette, caches }: { palette: Palette; caches: ReadonlySet<string> }) {
+  const plan = usePlan();
+  return (
+    <group name="fleurs">
+      {plan.fleurs.map(([x, z], k) =>
+        !detailVisible({ x, z }, caches, RAYON_FLEUR, plan.taille) ? null : (
+          <group key={k} position={[x, 0, z]} rotation={[0, k * 1.3, 0]}>
+            {/* Petit coussin de mousse en trois boules douces (pas de pointes) */}
+            {[-1, 0, 1].map((b) => (
+              <Bloc
+                key={b}
+                g="bille"
+                c={palette.deco.touffe}
+                p={[0.15 + b * 0.07, 0.05, 0.06 - b * 0.04]}
+                s={[0.13, 0.11 - Math.abs(b) * 0.02, 0.13]}
+              />
+            ))}
+            {/* Fleur : couronne de pétales et cœur jaune */}
             <Bloc
-              key={b}
-              g="bille"
-              c={palette.deco.touffe}
-              p={[0.15 + b * 0.07, 0.05, 0.06 - b * 0.04]}
-              s={[0.13, 0.11 - Math.abs(b) * 0.02, 0.13]}
+              g="corolle"
+              c={palette.deco.fleurs[k % palette.deco.fleurs.length] ?? palette.deco.touffe}
+              p={[0, 0.1, 0]}
+              s={[0.3, 0.3, 0.3]}
             />
-          ))}
-          {/* Fleur : couronne de pétales et cœur jaune */}
-          <Bloc
-            g="corolle"
-            c={palette.deco.fleurs[k % palette.deco.fleurs.length] ?? palette.deco.touffe}
-            p={[0, 0.1, 0]}
-            s={[0.3, 0.3, 0.3]}
-          />
-          <Bloc g="bille" c={palette.repas.foinClair} p={[0, 0.11, 0]} s={[0.08, 0.05, 0.08]} />
-        </group>
-      ))}
+            <Bloc g="bille" c={palette.repas.foinClair} p={[0, 0.11, 0]} s={[0.08, 0.05, 0.08]} />
+          </group>
+        ),
+      )}
     </group>
   );
 }
@@ -229,13 +274,14 @@ const GEO_PIGNON = (() => {
   return g;
 })();
 
-/** Petite cabane de jardin en planches, toit rouge arrondi, porte vers l'enclos. */
+/**
+ * Petite cabane de jardin en planches, toit rouge arrondi, porte vers l'enclos (secours du modèle
+ * Meshy), centrée sur l'origine : celui qui la pose la place (repère de son emprise).
+ */
 export function Cabane({ palette }: { palette: Palette }) {
   const c = palette.cabane;
-  // À la place de la petite cabane (niveau 1), dans la ferme affichée (coin du fond à gauche).
-  const place = cabaneDeNiveau(1, usePlan().taille);
   return (
-    <group position={[place.x, 0, place.z]}>
+    <group>
       <OmbreDouce c={palette.lumiere.ombre} p={[0.1, 0, 0.15]} s={[3.1, 2.7]} opacite={0.45} />
       {/* Socle */}
       <mesh
@@ -555,30 +601,48 @@ export function BiberonCode({ palette }: { palette: Palette }) {
   );
 }
 
-/** Saleté visible quand la cabane est sale : petites crottes et brins de foin. */
-export function Saletes({ palette }: { palette: Palette }) {
+/** Aucune case cachée. */
+const AUCUNE_CASE: ReadonlySet<string> = new Set();
+
+/**
+ * Saleté visible quand la cabane est sale : petites crottes et brins de foin, sauf sous un objet
+ * posé (`caches`, clés « i,j » du repère des poses : la cabane déplacée, la mangeoire…).
+ */
+export function Saletes({
+  palette,
+  caches = AUCUNE_CASE,
+}: {
+  palette: Palette;
+  caches?: ReadonlySet<string> | undefined;
+}) {
+  const { taille } = usePlan();
+  const visible = (x: number, z: number) => detailVisible({ x, z }, caches, 0.1, taille);
   return (
     <group>
-      {CROTTES.map(([x, z], k) => (
-        <Bloc
-          key={k}
-          g="bille"
-          c={palette.salete.crotte}
-          p={[x, 0.05, z]}
-          s={[0.12, 0.09, 0.17]}
-          r={[0, k, 0]}
-        />
-      ))}
-      {BRINS.map(([x, z, angle], k) => (
-        <Bloc
-          key={k}
-          g="capsule"
-          c={palette.salete.brin}
-          p={[x, 0.03, z]}
-          s={[0.04, 0.3, 0.04]}
-          r={[Math.PI / 2, 0, angle]}
-        />
-      ))}
+      {CROTTES.map(([x, z], k) =>
+        !visible(x, z) ? null : (
+          <Bloc
+            key={k}
+            g="bille"
+            c={palette.salete.crotte}
+            p={[x, 0.05, z]}
+            s={[0.12, 0.09, 0.17]}
+            r={[0, k, 0]}
+          />
+        ),
+      )}
+      {BRINS.map(([x, z, angle], k) =>
+        !visible(x, z) ? null : (
+          <Bloc
+            key={k}
+            g="capsule"
+            c={palette.salete.brin}
+            p={[x, 0.03, z]}
+            s={[0.04, 0.3, 0.04]}
+            r={[Math.PI / 2, 0, angle]}
+          />
+        ),
+      )}
     </group>
   );
 }
@@ -600,14 +664,23 @@ const ETINCELLES: ReadonlyArray<readonly [number, number, number, number]> = [
 
 /**
  * Ménage à faire : un balai coloré posé contre la cabane et trois étincelles qui pétillent,
- * pour dire « touche la cabane pour la nettoyer ». Immobiles en mouvement réduit.
+ * pour dire « touche la cabane pour la nettoyer ». Immobiles en mouvement réduit. `cabane` : la
+ * cabane affichée dans le repère de son emprise (`cabaneLocale`) ; le ménage se pose dans ce
+ * repère, à côté du modèle, et tourne avec lui.
  */
-export function Menage({ palette, immobile = false }: { palette: Palette; immobile?: boolean }) {
+export function Menage({
+  palette,
+  cabane,
+  immobile = false,
+}: {
+  palette: Palette;
+  cabane: NiveauCabaneScene;
+  immobile?: boolean;
+}) {
   const c = palette.menage;
   const etincelles = useRef<Group>(null);
   // Le balai et les étincelles suivent la cabane affichée (posés pour la petite, à l'échelle de
   // la grande) : contre sa façade, à droite de la porte.
-  const cabane = usePlan().cabane;
   const kx = cabane.largeur / LARGEUR_PETITE;
   const kz = cabane.profondeur / PROFONDEUR_PETITE;
   const ky = cabane.hauteur / HAUTEUR_PETITE;

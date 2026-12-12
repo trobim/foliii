@@ -993,7 +993,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       origine: d?.objet === objet ? d.origine : ici,
       glisse: true,
       ajuste: d?.objet === objet ? d.ajuste : false,
-      ancre: ancrage(objet, ici, sol),
+      ancre: ancrage(objet, ici, sol, tailleGrille(ferme)),
       clavier: false,
       secousse: d?.objet === objet ? d.secousse : 0,
     });
@@ -1203,10 +1203,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const refBarre = useRef<HTMLDivElement>(null);
   const centreBarre =
     deplacement && !deplacement.glisse
-      ? centreEmprise(deplacement.objet, {
-          ...(deplacement.coin ?? ferme.disposition[deplacement.objet]),
-          rotation: deplacement.rotation,
-        })
+      ? centreEmprise(
+          deplacement.objet,
+          {
+            ...(deplacement.coin ?? ferme.disposition[deplacement.objet]),
+            rotation: deplacement.rotation,
+          },
+          tailleGrille(ferme),
+        )
       : null;
   /** Pas de geste de déplacement derrière une carte, un dialogue, le carnet ou un mini-défi. */
   const gesteActif =

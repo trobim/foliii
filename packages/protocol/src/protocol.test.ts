@@ -129,6 +129,16 @@ describe('FermeSchema (v5)', () => {
     }
   });
 
+  it('la cabane : clé facultative à la lecture, une pose comme les autres objets', () => {
+    // Une v6 d'avant l'étape B n'a pas la clé : migrerFerme (game-core) la pose à son départ.
+    expect(FermeSchema.parse(ferme).disposition.cabane).toBeUndefined();
+    const cabane = { i: -3, j: -3, rotation: 3 };
+    const f = { ...ferme, disposition: { ...ferme.disposition, cabane } };
+    expect(FermeSchema.parse(f).disposition.cabane).toEqual(cabane);
+    const hors = { ...ferme, disposition: { ...ferme.disposition, cabane: { i: -4, j: 0 } } };
+    expect(FermeSchema.safeParse(hors).success).toBe(false);
+  });
+
   it('refuse une sauvegarde abîmée', () => {
     const abimees: unknown[] = [
       null,
@@ -203,6 +213,7 @@ describe('ActionSchema', () => {
       { type: 'calin', cochonId: 'chocolat' },
       { type: 'nettoyer' },
       { type: 'preparerNid', miniDefiReussi: true, graine: 42 },
+      { type: 'deplacerObjet', objet: 'cabane', vers: { i: 0, j: 0 }, rotation: 3 },
       { type: 'defaireNid' },
       { type: 'nommer', cochonId: 'bebe-1', nom: 'Biscotte' },
       { type: 'perou', cochonId: 'bebe-1' },

@@ -12,19 +12,28 @@
  * modèle autour du centre de l'emprise : en Three.js, rotation.y = −rotation × π/2.
  */
 import {
+  CABANE_NIVEAUX,
   GRILLE,
   OBJETS_DEPLACABLES,
   bornesGrille,
+  type AchatId,
   type ObjetId,
   type Rotation,
 } from '@foliii/content';
 import {
   casesDe,
+  cheminCabane,
+  creerFerme,
   dispositionDepart,
+  objetsPresents,
+  porteCabane,
   type CaseFerme,
   type Disposition,
+  type Ferme,
   type Pose,
 } from '@foliii/game-core';
+import { niveauDeTaille } from './cabaneScene';
+import { marcheDe } from './marchePlan';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 import { TAILLE_DEPART, planDe } from './plan';
 
@@ -36,6 +45,11 @@ export interface PlacementEnScene {
   disposition: Readonly<Disposition>;
   /** Objets présents (`objetsPresents(ferme)`), dans l'ordre de OBJETS_DEPLACABLES. */
   presents: readonly ObjetId[];
+  /**
+   * Pavés du chemin, de la case devant la porte de la cabane au portillon (`cheminCabane(ferme)`).
+   * Absent : la scène le recalcule depuis la disposition (`cheminEnScene`).
+   */
+  chemin?: readonly CaseFerme[] | undefined;
 }
 
 /**
@@ -51,6 +65,11 @@ export interface DeplacementEnScene {
   coin: CaseFerme | null;
   valide: boolean;
   possibles: readonly CaseFerme[];
+  /**
+   * Facultatif : le chemin tel qu'il serait si l'objet était posé là (`cheminCabane` de la ferme
+   * avec cette pose). Absent : la scène le calcule elle-même quand la pose est acceptée.
+   */
+  chemin?: readonly CaseFerme[] | undefined;
 }
 
 /** Hauteur à laquelle l'objet déplacé flotte au-dessus de l'herbe. */
@@ -104,7 +123,7 @@ export function empriseObjet(
   pose: Pose,
   taille: number = TAILLE_DEPART,
 ): { x: number; z: number; dx: number; dz: number } {
-  const cases = casesDe(objet, pose, pose.rotation);
+  const cases = casesDe(objet, pose, pose.rotation, taille);
   const is = cases.map((c) => c.i);
   const js = cases.map((c) => c.j);
   const i0 = Math.min(...is);
@@ -147,19 +166,26 @@ export function caseSousPoint(
   return { i, j };
 }
 
-/** Les cases couvertes par l'objet ainsi posé (`casesDe` de game-core). */
-export function casesObjet(objet: ObjetId, pose: Pose): CaseFerme[] {
-  return casesDe(objet, pose, pose.rotation);
+/**
+ * Les cases couvertes par l'objet ainsi posé dans une ferme de côté `taille` (`casesDe` de
+ * game-core : celles de la cabane dépendent de la taille).
+ */
+export function casesObjet(
+  objet: ObjetId,
+  pose: Pose,
+  taille: number = TAILLE_DEPART,
+): CaseFerme[] {
+  return casesDe(objet, pose, pose.rotation, taille);
 }
 
 /** Clé d'une case (« i,j »). */
 export const cleCase = (c: CaseFerme): string => `${c.i},${c.j}`;
 
-/** Les cases prises par les objets présents (clés « i,j »). */
-export function casesOccupees(p: PlacementEnScene): Set<string> {
+/** Les cases prises par les objets présents (clés « i,j »), la cabane comprise. */
+export function casesOccupees(p: PlacementEnScene, taille: number = TAILLE_DEPART): Set<string> {
   const prises = new Set<string>();
   for (const id of p.presents) {
-    for (const c of casesObjet(id, p.disposition[id])) prises.add(cleCase(c));
+    for (const c of casesObjet(id, p.disposition[id], taille)) prises.add(cleCase(c));
   }
   return prises;
 }
@@ -222,29 +248,85 @@ export function panneauSur(x: number, z: number, taille: number = TAILLE_DEPART)
 }
 
 /**
- * Placement quand l'interface n'en donne pas : chaque objet sur sa case de départ, présents
- * selon les achats faits (`emplacements` du marché, ou aucun achat).
+ * Placement quand l'interface n'en donne pas : chaque objet sur sa case de départ dans une ferme
+ * de côté `taille` (la cabane au coin du fond à gauche), présents selon les achats faits
+ * (`emplacements` du marché, ou aucun achat), et le chemin de départ.
  */
 export function placementDepart(
   emplacements?: Readonly<Record<AchatEmplacement, EtatEmplacement>>,
+  taille: number = TAILLE_DEPART,
 ): PlacementEnScene {
-  const achetes = new Set(
-    (Object.keys(emplacements ?? {}) as AchatEmplacement[]).filter(
-      (a) => emplacements?.[a] === 'achete',
-    ),
+  const achetes = (Object.keys(emplacements ?? {}) as AchatEmplacement[]).filter(
+    (a) => emplacements?.[a] === 'achete',
   );
-  const remplaces = new Set(
-    OBJETS_DEPLACABLES.filter(
-      (o) => o.achat !== undefined && achetes.has(o.achat as AchatEmplacement),
-    ).flatMap((o) => o.remplace ?? []),
-  );
+  const ferme = fermeDeScene(dispositionDepart(taille), achetes, taille);
   return {
-    disposition: dispositionDepart(),
-    presents: OBJETS_DEPLACABLES.filter(
-      (o) =>
-        (o.achat === undefined || achetes.has(o.achat as AchatEmplacement)) && !remplaces.has(o.id),
-    ).map((o) => o.id),
+    disposition: ferme.disposition,
+    presents: objetsPresents(ferme),
+    chemin: cheminCabane(ferme),
   };
+}
+
+let fermeVide: Ferme | null = null;
+
+/**
+ * Une ferme qui suffit aux règles de placement de game-core (`cheminCabane`) : ces achats
+ * d'emplacement (mangeoire, abreuvoir), les évolutions de cabane de la taille `taille` et cette
+ * disposition. Seuls les achats, la taille et la disposition comptent pour le placement.
+ */
+function fermeDeScene(
+  disposition: Readonly<Disposition>,
+  emplacements: readonly AchatId[],
+  taille: number,
+): Ferme {
+  fermeVide ??= creerFerme(0);
+  const achats = [...CABANE_NIVEAUX.slice(0, niveauDeTaille(taille) - 1), ...emplacements];
+  return { ...fermeVide, achats, disposition: { ...disposition } };
+}
+
+/** Achats d'emplacement qui font apparaître ces objets (la mangeoire, l'abreuvoir). */
+function achatsDesPresents(presents: readonly ObjetId[]): AchatId[] {
+  return OBJETS_DEPLACABLES.filter((o) => o.achat !== undefined && presents.includes(o.id)).map(
+    (o) => o.achat!,
+  );
+}
+
+/**
+ * Les pavés du chemin à dessiner (repère des poses) : la case de la porte de la cabane (sous le
+ * seuil, pour que le chemin touche la porte), puis le chemin de game-core, de la case devant la
+ * porte au portillon. Pendant un déplacement accepté, le chemin tel qu'il serait avec cette pose
+ * (`deplacement.chemin`, sinon recalculé) ; sinon `placement.chemin` (`cheminCabane(ferme)`), ou,
+ * s'il manque, recalculé depuis la disposition (même règle : `cheminCabane`). Vide si aucun chemin.
+ */
+export function cheminEnScene(
+  placement: PlacementEnScene,
+  deplacement: DeplacementEnScene | null | undefined,
+  taille: number = TAILLE_DEPART,
+): readonly CaseFerme[] {
+  const achats = achatsDesPresents(placement.presents);
+  let disposition: Readonly<Disposition> = placement.disposition;
+  let chemin: readonly CaseFerme[] | undefined = placement.chemin;
+  if (deplacement?.valide && deplacement.coin) {
+    const { objet, coin, rotation } = deplacement;
+    disposition = { ...disposition, [objet]: { i: coin.i, j: coin.j, rotation } };
+    chemin = deplacement.chemin;
+  }
+  chemin ??= cheminCabane(fermeDeScene(disposition, achats, taille));
+  if (chemin.length === 0 || !placement.presents.includes('cabane')) return chemin;
+  const cabane = disposition.cabane;
+  return [porteCabane(cabane, cabane.rotation, taille).porte, ...chemin];
+}
+
+/**
+ * Les pavés du chemin en tuiles du sol (colonne a et rangée b, de 0 à T − 1, comme `Sol` et
+ * `genreDeCase` : x = a − T/2 + 0,5).
+ */
+export function tuilesDuChemin(
+  chemin: readonly CaseFerme[],
+  taille: number = TAILLE_DEPART,
+): Array<readonly [number, number]> {
+  const { di, dj } = decalageGrille(taille);
+  return chemin.map((c) => [c.i + di, c.j + dj] as const);
 }
 
 /**
@@ -273,54 +355,22 @@ export function poseObjet(
 }
 
 /**
- * Ce que la scène pose elle-même sur la ferme (le décor fixe : la cabane et le chemin), en cases
- * de la grille des poses. Le nid, Piquou et la boîte aux lettres n'en font plus partie : ils
- * suivent leurs poses comme les autres objets (« tout se déplace », Fabio, 12 décembre 2026).
+ * Ce que la scène pose elle-même sur la ferme et qui ne bouge jamais, en cases de la grille des
+ * poses : le portillon, au milieu de la clôture de devant (dernière rangée). La cabane, le chemin
+ * (calculé par game-core, `cheminCabane`) et tous les autres objets se déplacent (étape B,
+ * 12 décembre 2026).
  */
 export interface CasesDuDecor {
-  cabane: CaseFerme[];
-  chemin: CaseFerme[];
-  /** Case devant la porte de la cabane : le premier pavé du chemin hors de la cabane. */
-  porteCabane: CaseFerme | null;
+  portillon: CaseFerme;
 }
 
-/** Débord toléré (bord contre bord) : ne prend pas la case. */
-const FROLE = 0.05;
-
 /**
- * Les cases du décor fixe d'une ferme de côté `taille`, dans le repère des poses (i et j peuvent
- * sortir de 0 à 7 quand la ferme est plus grande que la grille) : une case est prise dès qu'un
- * élément déborde dessus de plus de FROLE (même règle que CASES_INTERDITES de @foliii/content).
- * Sert à vérifier, puis à calculer, les cases interdites pour chaque taille.
+ * Le décor fixe d'une ferme de côté `taille`, dans le repère des poses : la case juste derrière
+ * l'ouverture du portillon que dessine la scène (`marcheDe(taille).portillon`). Sert à vérifier
+ * DECOR_PAR_TAILLE de content.
  */
 export function casesDuDecor(taille: number = TAILLE_DEPART): CasesDuDecor {
-  const f = planDe(taille);
-  const { di, dj } = decalageGrille(taille);
-  const demi = f.taille / 2;
-  // Toutes les cases de la ferme, dans le repère des poses.
-  const toutes: CaseFerme[] = [];
-  for (let a = 0; a < f.taille; a++)
-    for (let b = 0; b < f.taille; b++) toutes.push({ i: a - di, j: b - dj });
-  const rect = (c: CaseFerme) => {
-    const [x, z] = centreCase(c, taille);
-    return [x - 0.5, x + 0.5, z - 0.5, z + 0.5] as const;
-  };
-  const sousRect = (r: readonly [number, number, number, number]) =>
-    toutes.filter((c) => {
-      const [x0, x1, z0, z1] = rect(c);
-      return (
-        Math.min(x1, r[1]) - Math.max(x0, r[0]) > FROLE &&
-        Math.min(z1, r[3]) - Math.max(z0, r[2]) > FROLE
-      );
-    });
-  const cabane = sousRect(f.rectCabane);
-  const chemin = f.chemin.map(([a, b]) =>
-    caseSousPointLibre(a - demi + 0.5, b - demi + 0.5, taille),
-  );
-  const dansCabane = (c: CaseFerme) => cabane.some((k) => k.i === c.i && k.j === c.j);
-  return {
-    cabane,
-    chemin,
-    porteCabane: chemin.find((c) => !dansCabane(c)) ?? null,
-  };
+  const { portillon } = marcheDe(taille);
+  const demi = planDe(taille).taille / 2;
+  return { portillon: caseSousPointLibre((portillon.x0 + portillon.x1) / 2, demi - 0.5, taille) };
 }

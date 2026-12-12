@@ -4,8 +4,9 @@
  * Three.js) : plan.ts, Prairie, DecorModeles et les tests le lisent.
  *
  * Ancrage (Fabio, 12 décembre 2026) : la ferme grandit d'un anneau de cases à chaque niveau
- * (8 × 8, 10 × 10, 12 × 12, 14 × 14, centrée sur l'origine) et la cabane reste collée au coin
- * du fond à gauche (x et z = -T/2) : elle suit ce coin, ce qui lui donne la place de grandir.
+ * (8 × 8, 10 × 10, 12 × 12, 14 × 14, centrée sur l'origine). La cabane part collée au coin du
+ * fond à gauche (x et z = -T/2, `cabaneDeNiveau`), puis se déplace comme les autres objets
+ * (étape B) : la scène la dessine dans le repère de son emprise (`cabaneLocale`).
  * Emprises (Fabio, 12 décembre 2026 : « la cabane devrait aussi être plus grosse à chaque
  * étape ») : niveau 1 comme au début (≈ 2,3 × 2 cases), puis ≈ 3,4 × 3, 4 × 4 et 6 × 6 cases,
  * toujours à l'échelle uniforme du modèle. La caméra recule avec l'île (`reculPourTaille`, qui
@@ -13,7 +14,7 @@
  * font gagner à la cabane ≈ 21 % de hauteur à l'écran à chaque niveau, recul compris (79, 96,
  * 116 puis 141 px sur un téléphone de 390 × 844). La porte reste devant à gauche.
  */
-import { FERME_GRILLE } from '@foliii/content';
+import { CABANE_PAR_NIVEAU, FERME_GRILLE } from '@foliii/content';
 
 /** Modèles de cabane, du niveau 1 au niveau 4 (clés de MODELES dans Modele.tsx). */
 export const MODELES_CABANE = ['cabane', 'cabane2', 'cabane3', 'cabane4'] as const;
@@ -117,6 +118,28 @@ export function cabaneDeNiveau(n: number, taille = tailleDeNiveau(n)): NiveauCab
   const x = i === 0 ? coin + DEPUIS_COIN_PETITE.x : coin + BORD_PLANCHER + m.largeur / 2;
   const z = i === 0 ? coin + DEPUIS_COIN_PETITE.z : coin + BORD_PLANCHER + m.profondeur / 2;
   return { ...r, ...m, x, z };
+}
+
+/** Emprise en cases de la cabane du niveau `n` (1 à 4, borné), à la rotation 0 (CABANE_PAR_NIVEAU). */
+export function casesCabane(n: number): { largeur: number; profondeur: number } {
+  const i = Math.min(Math.max(Math.round(n), 1), CABANE_PAR_NIVEAU.length) - 1;
+  const { largeur, profondeur } = CABANE_PAR_NIVEAU[i]!;
+  return { largeur, profondeur };
+}
+
+/**
+ * La cabane du niveau `n` dans le repère de son emprise en cases (étape B, 12 décembre 2026 : la
+ * cabane se déplace) : origine au centre de l'emprise, rotation 0 (porte sur la façade +z, à
+ * gauche). `x` et `z` sont le décalage du modèle par rapport à ce centre, le même qu'à la pose
+ * de départ (collée au coin du fond à gauche) : la porte du modèle tombe sur la case de porte de
+ * CABANE_PAR_NIVEAU. Un `ObjetPose` la pose ensuite au centre de son emprise et la tourne.
+ */
+export function cabaneLocale(n: number): NiveauCabaneScene {
+  const t = tailleDeNiveau(n);
+  const c = cabaneDeNiveau(n, t);
+  const { largeur, profondeur } = casesCabane(n);
+  const coin = -t / 2;
+  return { ...c, x: c.x - (coin + largeur / 2), z: c.z - (coin + profondeur / 2) };
 }
 
 /** Les 4 niveaux (indice 0 = niveau 1), chacun dans la ferme de son niveau. */

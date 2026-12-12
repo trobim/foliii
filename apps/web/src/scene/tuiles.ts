@@ -9,7 +9,7 @@
  * reliefs sont des objets posés par-dessus, jamais dans la tuile.
  */
 import type { Palette } from './palettes';
-import { BANDE_VILLAGE, type PlanFerme } from './plan';
+import { BANDE_VILLAGE } from './plan';
 
 /** Les genres de tuiles, du monde de départ (prairie, ferme) aux mondes à venir. */
 export const GENRES_TUILE = [
@@ -31,10 +31,16 @@ export type GenreTuile = (typeof GENRES_TUILE)[number];
 export type TeintesTuiles = Readonly<Record<GenreTuile, readonly [string, string]>>;
 
 /**
- * Genre de la case (colonne i, rangée j) d'une île de ferme : les deux rangées de la bande du
- * village et le chemin intérieur sont en chemin, le reste en herbe.
+ * Genre de la case (colonne i, rangée j) d'une île de ferme de côté `taille` : les deux rangées
+ * de la bande du village et les pavés du chemin intérieur (`chemin`, en tuiles : `tuilesDuChemin`
+ * de placementScene.ts, calculé par game-core depuis la porte de la cabane) sont en chemin, le
+ * reste en herbe.
  */
-export function genreDeCase(plan: Pick<PlanFerme, 'taille' | 'chemin'>, i: number, j: number) {
+export function genreDeCase(
+  plan: { taille: number; chemin: ReadonlyArray<readonly [number, number]> },
+  i: number,
+  j: number,
+) {
   const { taille, chemin } = plan;
   const bande =
     (i >= taille && i < taille + BANDE_VILLAGE) || (j >= taille && j < taille + BANDE_VILLAGE);

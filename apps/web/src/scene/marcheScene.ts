@@ -8,6 +8,7 @@ import type {
 } from '@foliii/content';
 import {
   achatsEtats,
+  cheminCabane,
   niveauCabane,
   objetsPresents,
   tailleGrille,
@@ -52,8 +53,9 @@ export interface MarcheEnScene {
    */
   tailleGrille?: number | undefined;
   /**
-   * Placement libre (ferme v6) : où sont le foin, la gamelle, le biberon, la mangeoire et
-   * l'abreuvoir, et lesquels sont là. Absent : cases de départ (`placementDepart`).
+   * Placement libre (ferme v6) : où sont la cabane, le foin, la gamelle, le biberon, la mangeoire,
+   * l'abreuvoir, le nid, Piquou et la boîte, lesquels sont là, et le chemin de la porte de la
+   * cabane au portillon. Absent : cases de départ (`placementDepart`).
    */
   placement?: PlacementEnScene | undefined;
   /**
@@ -91,7 +93,11 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
     niveauCabane: niveauCabane(ferme),
     tailleGrille: tailleGrille(ferme),
-    placement: { disposition: ferme.disposition, presents: objetsPresents(ferme) },
+    placement: {
+      disposition: ferme.disposition,
+      presents: objetsPresents(ferme),
+      chemin: cheminCabane(ferme),
+    },
     constructionsAchetables: constructionsAchetables(etats),
   };
 }

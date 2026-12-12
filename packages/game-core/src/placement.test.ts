@@ -2,11 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  ACCES_FIXES,
   ACCES_FIXES_PAR_TAILLE,
+  CABANE_DEPART_PAR_TAILLE,
+  CABANE_PAR_NIVEAU,
   CASES_INTERDITES,
   CASES_INTERDITES_PAR_TAILLE,
   GRILLE,
+  TAILLES_FERME,
   bornesGrille,
   OBJETS_DEPLACABLES,
   TEXTES_PLACEMENT,
@@ -21,6 +23,7 @@ import {
   casesAcces,
   casesDe,
   casesPossibles,
+  cheminCabane,
   creerFerme,
   deplacerObjet,
   dispositionDepart,
@@ -28,6 +31,7 @@ import {
   migrerFerme,
   objetsPresents,
   peutPoser,
+  porteCabane,
   texteDe,
   verifierPose,
   type CaseFerme,
@@ -92,13 +96,30 @@ const bouge = (f: Ferme, id: ObjetId, c: CaseFerme, rotation: Rotation = 0): Fer
   return r.ferme;
 };
 
+/**
+ * Case devant la porte de la cabane ainsi posée dans une ferme de côté `taille`, calculée à part
+ * de placement.ts : la case devant la porte (rotation 0) tournée d'un quart de tour horaire à la
+ * fois autour du centre de l'emprise ((x, y) → (−y, x) en demi-cases depuis le centre).
+ */
+function devantPorte(p: Pose, taille: number): CaseFerme {
+  const c = CABANE_PAR_NIVEAU[TAILLES_FERME.indexOf(taille)]!;
+  let [l, h] = [c.largeur, c.profondeur];
+  let x = 2 * c.porte.di - (l - 1);
+  let y = 2 * (c.porte.dj + 1) - (h - 1);
+  for (let k = 0; k < p.rotation; k++) {
+    [x, y] = [-y, x];
+    [l, h] = [h, l];
+  }
+  return { i: p.i + (x + l - 1) / 2, j: p.j + (y + h - 1) / 2 };
+}
+
 /*
  * Vérification indépendante de l'invariant « physique », écrite à part de placement.ts :
- * emprises dans la grille de la ferme (bornes de sa taille), hors cases interdites de sa taille,
- * sans chevauchement ; remplissage 4 directions depuis le portillon (murs : cases interdites sauf
- * les points fixes, et objets présents) ; chaque objet présent a une case d'accès atteignable
- * (sauf s'il n'en exige aucune : Piquou, la boîte) ;
- * chaque point fixe est atteignable.
+ * emprises dans la grille de la ferme (bornes de sa taille), hors cases interdites de sa taille
+ * (le portillon), sans chevauchement ; remplissage 4 directions depuis le portillon (murs : les
+ * objets présents, la cabane comprise) ; chaque objet présent a une case d'accès atteignable
+ * (sauf s'il n'en exige aucune : Piquou, la boîte) ; chaque point fixe est atteignable ; la case
+ * devant la porte de la cabane est dans la grille, libre, pas sur le portillon, et atteignable.
  */
 function verifieTout(f: Ferme): boolean {
   const taille = tailleGrille(f);
@@ -106,18 +127,21 @@ function verifieTout(f: Ferme): boolean {
   const dedans = (c: CaseFerme) => c.i >= min && c.j >= min && c.i <= max && c.j <= max;
   const interdites = new Set(CASES_INTERDITES_PAR_TAILLE[taille]!.map(([i, j]) => `${i},${j}`));
   const presents = objetsPresents(f);
+  if (presents[0] !== 'cabane') return false;
   const occupees = presents.flatMap((id) => {
     const p = f.disposition[id];
-    return casesDe(id, p, p.rotation).map(cle);
+    return casesDe(id, p, p.rotation, taille).map(cle);
   });
   if (new Set(occupees).size !== occupees.length) return false;
   for (const id of presents) {
     const p = f.disposition[id];
-    for (const c of casesDe(id, p, p.rotation)) {
+    for (const c of casesDe(id, p, p.rotation, taille)) {
       if (!dedans(c)) return false;
       if (interdites.has(cle(c))) return false;
     }
   }
+  const devant = devantPorte(f.disposition.cabane, taille);
+  if (!dedans(devant) || interdites.has(cle(devant))) return false;
   const acces = ACCES_FIXES_PAR_TAILLE[taille]!;
   const fixes = new Set(acces.map((a) => `${a.case[0]},${a.case[1]}`));
   const murs = new Set([...[...interdites].filter((k) => !fixes.has(k)), ...occupees]);
@@ -134,6 +158,7 @@ function verifieTout(f: Ferme): boolean {
     pile.push({ i: c.i, j: c.j - 1 });
   }
   if (![...fixes].every((k) => vus.has(k))) return false;
+  if (!vus.has(cle(devant))) return false;
   return presents.every((id) => {
     if (objet(id).acces.length === 0) return true;
     const p = f.disposition[id];
@@ -362,31 +387,34 @@ describe('ferme v6 : disposition avec rotation', () => {
 
 describe('objetsPresents', () => {
   it('foin, gamelle et biberon au départ, plus le nid, Piquou et la boîte', () => {
-    expect(objetsPresents(calme())).toEqual(['foin', 'gamelle', 'biberon', ...TOUJOURS]);
+    expect(objetsPresents(calme())).toEqual(['cabane', 'foin', 'gamelle', 'biberon', ...TOUJOURS]);
   });
   it('la mangeoire remplace foin et gamelle ; l’abreuvoir remplace le biberon', () => {
     expect(objetsPresents(avecAchats(calme(), 'mangeoire'))).toEqual([
+      'cabane',
       'biberon',
       'mangeoire',
       ...TOUJOURS,
     ]);
     expect(objetsPresents(avecAchats(calme(), 'abreuvoir'))).toEqual([
+      'cabane',
       'foin',
       'gamelle',
       'abreuvoir',
       ...TOUJOURS,
     ]);
     expect(objetsPresents(avecAchats(calme(), 'mangeoire', 'abreuvoir', 'cabane'))).toEqual([
+      'cabane',
       'mangeoire',
       'abreuvoir',
       ...TOUJOURS,
     ]);
   });
 
-  it('le nid, Piquou et la boîte sont toujours là, nid occupé compris', () => {
+  it('la cabane, le nid, Piquou et la boîte sont toujours là, nid occupé compris', () => {
     for (const achats of [[], ['mangeoire', 'abreuvoir', 'cabane']] as AchatId[][]) {
       for (const f of [avecAchats(calme(), ...achats), nidOccupe(avecAchats(calme(), ...achats))]) {
-        for (const id of TOUJOURS) expect(objetsPresents(f)).toContain(id);
+        for (const id of ['cabane', ...TOUJOURS]) expect(objetsPresents(f)).toContain(id);
       }
     }
   });
@@ -473,10 +501,13 @@ describe('peutPoser et verifierPose', () => {
     expect(peutPoser(f, 'foin', depart('foin'), 0)).toBe(true);
   });
 
-  it('jamais sur une case interdite (cabane, porte, chemin) : « occupe »', () => {
-    for (const [i, j] of CASES_INTERDITES) {
-      expect(peutPoser(f, 'foin', { i, j }, 0)).toBe(false);
-      expect(verifierPose(f, 'foin', { i, j }, 0)).toEqual({ ok: false, raison: 'occupe' });
+  it('jamais sur le portillon, la cabane ou la case devant sa porte : « occupe »', () => {
+    expect(CASES_INTERDITES).toEqual([[4, 7]]);
+    const cabane = casesDe('cabane', depart('cabane'), 0);
+    const cases = [...CASES_INTERDITES.map(([i, j]) => ({ i, j })), ...cabane, { i: 1, j: 3 }];
+    for (const c of cases) {
+      expect(peutPoser(f, 'foin', c, 0)).toBe(false);
+      expect(verifierPose(f, 'foin', c, 0)).toEqual({ ok: false, raison: 'occupe' });
     }
   });
 
@@ -512,7 +543,7 @@ describe('peutPoser et verifierPose', () => {
 
   it('mangeoire : refusée si sa 2e case est interdite ou prise', () => {
     const g = avecAchats(calme(), 'mangeoire');
-    // (0, 3)+(1, 3) touche le chemin ; (2, 4)+(3, 4) sont libres.
+    // (0, 3)+(1, 3) touche la case devant la porte ; (2, 4)+(3, 4) sont libres.
     expect(peutPoser(g, 'mangeoire', { i: 0, j: 3 }, 0)).toBe(false);
     expect(peutPoser(g, 'mangeoire', { i: 2, j: 4 }, 0)).toBe(true);
     // Le biberon est en (5, 0) : (5, 0)+(6, 0) le touche ; (6, 0)+(7, 0) sont libres.
@@ -574,7 +605,7 @@ describe('peutPoser et verifierPose', () => {
       expect(verifierPose(f, 'nid', { i: 4, j: 4 }, r)).toEqual({ ok: true });
     }
     expect(peutPoser(f, 'nid', { i: 6, j: 6 }, 0)).toBe(true);
-    // Sur la cabane, le chemin, un autre objet : non. Hors de la grille : non.
+    // Sur la cabane, Piquou, un autre objet : non. Hors de la grille : non.
     expect(verifierPose(f, 'nid', { i: 2, j: 2 }, 0)).toEqual({ ok: false, raison: 'occupe' });
     expect(verifierPose(f, 'nid', { i: 1, j: 5 }, 0)).toEqual({ ok: false, raison: 'occupe' });
     expect(verifierPose(f, 'nid', { i: 5, j: 1 }, 0)).toEqual({ ok: false, raison: 'occupe' });
@@ -633,18 +664,16 @@ describe('peutPoser et verifierPose', () => {
     expect(peutPoser(p, 'nid', { i: 4, j: 4 }, 0)).toBe(true);
   });
 
-  it('la porte de la cabane reste toujours atteignable : le chemin n’est jamais posable', () => {
-    // Les portes (1, 3) (cabane 1) et (0, 3) (cabanes 2 à 4) restent libres ; foin et gamelle
-    // juste à côté ne les ferment pas.
-    let g = bouge(f, 'foin', { i: 2, j: 3 });
-    g = bouge(g, 'gamelle', { i: 0, j: 6 });
-    expect(verifieTout(g)).toBe(true);
-    for (const a of ACCES_FIXES) {
-      expect(verifierPose(g, 'biberon', { i: a.case[0], j: a.case[1] }, 0)).toEqual({
-        ok: false,
-        raison: 'occupe',
-      });
+  it('l’ancien chemin se pose ; la case devant la porte jamais', () => {
+    // Les anciens pavés (1, 4) à (3, 7) : on peut y poser, le chemin passe ailleurs.
+    for (const c of [
+      { i: 1, j: 5 },
+      { i: 1, j: 7 },
+      { i: 3, j: 7 },
+    ]) {
+      expect(verifierPose(f, 'biberon', c, 2), cle(c)).toEqual({ ok: true });
     }
+    expect(verifierPose(f, 'biberon', { i: 1, j: 3 }, 0)).toEqual({ ok: false, raison: 'occupe' });
   });
 });
 
@@ -880,8 +909,9 @@ describe('acheter : l’objet acheté prend la place (et la rotation) de ce qu�
   });
 
   it('place du foin trop étroite : celle de la gamelle', () => {
-    // Foin en (0, 6) : (0, 6)+(1, 6) touche le chemin, (−1, 6) sort. La gamelle est en (5, 2).
-    const f = bouge(riche(calme()), 'foin', { i: 0, j: 6 });
+    // Foin en (0, 3) : (0, 3)+(1, 3) touche la case devant la porte, (−1, 3) sort. La gamelle est
+    // en (5, 2).
+    const f = bouge(riche(calme()), 'foin', { i: 0, j: 3 });
     const r = acheter(f, 'mangeoire');
     expect(r.ferme.disposition.mangeoire).toEqual({ i: 5, j: 2, rotation: 0 });
     expect(verifieTout(r.ferme)).toBe(true);
@@ -944,11 +974,12 @@ describe('acheter : l’objet acheté prend la place (et la rotation) de ce qu�
     );
   });
 
-  it('une évolution de cabane ne touche pas une disposition encore valide', () => {
+  it('une évolution de cabane ne touche pas les objets d’une disposition encore valide', () => {
     const f = riche(calme());
     const r = acheter(f, 'cabane');
     expect(r.ok).toBe(true);
-    expect(r.ferme.disposition).toEqual(f.disposition);
+    // La cabane, à sa pose de départ, suit le coin de la ferme ; les autres ne bougent pas.
+    expect(r.ferme.disposition).toEqual({ ...f.disposition, cabane: CABANE_DEPART_PAR_TAILLE[10] });
   });
 });
 
@@ -968,7 +999,7 @@ const OBJETS_ACHETES: AchatId[][] = [[], ['mangeoire'], ['abreuvoir'], ['mangeoi
 /** Une ferme calme de cette taille, avec ces objets achetés. */
 const deTaille = (taille: number, ...objets: AchatId[]): Ferme => {
   const cabanes = CABANES.find(([t]) => t === taille)![1];
-  return avecAchats(calme(), ...cabanes, ...objets);
+  return { ...avecAchats(calme(), ...cabanes, ...objets), disposition: dispositionDepart(taille) };
 };
 
 describe('la ferme qui grandit : bornes et cases par taille', () => {
@@ -979,7 +1010,10 @@ describe('la ferme qui grandit : bornes et cases par taille', () => {
   it.each(CABANES)('taille %i : les poses de départ valides dans les 4 situations', (t) => {
     for (const objets of OBJETS_ACHETES) {
       const f = deTaille(t, ...objets);
-      expect(f.disposition).toEqual(dispositionDepart());
+      expect(f.disposition).toEqual({
+        ...dispositionDepart(),
+        cabane: CABANE_DEPART_PAR_TAILLE[t],
+      });
       expect(dispositionValide(f), objets.join('+')).toBe(true);
       expect(verifieTout(f), objets.join('+')).toBe(true);
     }
@@ -1151,7 +1185,7 @@ describe('la cabane grandit : les objets gênés sont relogés au plus près', (
             // Un objet n'est jamais à deux endroits : les emprises ne se chevauchent pas.
             const prises = objetsPresents(r.ferme).flatMap((id) => {
               const p = r.ferme.disposition[id];
-              return casesDe(id, p, p.rotation).map(cle);
+              return casesDe(id, p, p.rotation, tailleGrille(r.ferme)).map(cle);
             });
             expect(new Set(prises).size).toBe(prises.length);
             f = r.ferme;
@@ -1237,6 +1271,320 @@ describe('sauvegardes et ferme qui grandit', () => {
         },
       ),
       { numRuns: 60 },
+    );
+  });
+});
+
+/* ============================================================================
+ * Étape B : la cabane se déplace (12 décembre 2026). Emprise selon son niveau, porte qui tourne
+ * avec elle, chemin calculé de la case devant la porte jusqu'au portillon.
+ * ========================================================================== */
+
+/** Plus court chemin (nombre de cases, bouts compris) entre deux cases, murs = objets présents. */
+function longueurPlusCourte(f: Ferme, de: CaseFerme, a: CaseFerme): number {
+  const taille = tailleGrille(f);
+  const { min, max } = bornesGrille(taille);
+  const murs = new Set(
+    objetsPresents(f).flatMap((id) => {
+      const p = f.disposition[id];
+      return casesDe(id, p, p.rotation, taille).map(cle);
+    }),
+  );
+  const dist = new Map([[cle(de), 1]]);
+  const file = [de];
+  while (file.length > 0) {
+    const c = file.shift()!;
+    if (cle(c) === cle(a)) return dist.get(cle(c))!;
+    for (const [di, dj] of [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ] as const) {
+      const n = { i: c.i + di, j: c.j + dj };
+      if (n.i < min || n.j < min || n.i > max || n.j > max) continue;
+      if (murs.has(cle(n)) || dist.has(cle(n))) continue;
+      dist.set(cle(n), dist.get(cle(c))! + 1);
+      file.push(n);
+    }
+  }
+  return 0;
+}
+
+/** Le chemin de la cabane est un plus court chemin valide, de la porte au portillon. */
+function cheminValide(f: Ferme): boolean {
+  const taille = tailleGrille(f);
+  const chemin = cheminCabane(f);
+  const portillon = ACCES_FIXES_PAR_TAILLE[taille]!.find((a) => a.id === 'portillon')!.case;
+  const devant = devantPorte(f.disposition.cabane, taille);
+  if (chemin.length === 0) return false;
+  if (cle(chemin[0]!) !== cle(devant)) return false;
+  if (cle(chemin[chemin.length - 1]!) !== `${portillon[0]},${portillon[1]}`) return false;
+  const prises = new Set(
+    objetsPresents(f).flatMap((id) => {
+      const p = f.disposition[id];
+      return casesDe(id, p, p.rotation, taille).map(cle);
+    }),
+  );
+  if (chemin.some((c) => prises.has(cle(c)))) return false;
+  for (let k = 1; k < chemin.length; k++) {
+    const [a, b] = [chemin[k - 1]!, chemin[k]!];
+    if (Math.abs(a.i - b.i) + Math.abs(a.j - b.j) !== 1) return false;
+  }
+  return chemin.length === longueurPlusCourte(f, devant, { i: portillon[0], j: portillon[1] });
+}
+
+describe('la cabane se déplace', () => {
+  const f = calme();
+  const ok = { ok: true };
+
+  it('emprise selon le niveau : 3 × 3, 4 × 4, 5 × 5, 7 × 6 (6 × 7 tournée)', () => {
+    expect(casesDe('cabane', { i: 0, j: 0 }, 0)).toHaveLength(9);
+    expect(casesDe('cabane', { i: 0, j: 0 }, 0, 10)).toHaveLength(16);
+    expect(casesDe('cabane', { i: 0, j: 0 }, 0, 12)).toHaveLength(25);
+    const manoir = casesDe('cabane', { i: -3, j: -3 }, 0, 14);
+    expect(new Set(manoir.map((c) => c.i)).size).toBe(7);
+    expect(new Set(manoir.map((c) => c.j)).size).toBe(6);
+    const tourne = casesDe('cabane', { i: -3, j: -3 }, 1, 14);
+    expect(new Set(tourne.map((c) => c.i)).size).toBe(6);
+    expect(new Set(tourne.map((c) => c.j)).size).toBe(7);
+  });
+
+  it.each(TAILLES_FERME)('taille %i : porte et chemin de départ, comme l’ancien décor', (t) => {
+    const g = deTaille(t);
+    const d = (t - 8) / 2;
+    const p = porteCabane(CABANE_DEPART_PAR_TAILLE[t]!, 0, t);
+    // Deuxième colonne de la cabane, sur sa dernière rangée (j = 2 à toutes les tailles).
+    expect(p.porte).toEqual({ i: 1 - d, j: 2 });
+    expect(p.devant).toEqual({ i: 1 - d, j: 3 });
+    expect(p.devant).toEqual(devantPorte(g.disposition.cabane, t));
+    // Le chemin : tout droit vers la caméra, puis à droite jusqu'au portillon.
+    const chemin = cheminCabane(g);
+    const attendu: CaseFerme[] = [];
+    for (let j = 3; j <= 7 + d; j++) attendu.push({ i: 1 - d, j });
+    for (let i = 2 - d; i <= 4; i++) attendu.push({ i, j: 7 + d });
+    expect(chemin).toEqual(attendu);
+    expect(cheminValide(g)).toBe(true);
+  });
+
+  it('déplacer la cabane : son emprise, sa porte et le chemin suivent', () => {
+    // Trois rangées plus bas, contre la clôture de gauche : (0, 3)-(2, 5), porte vers (1, 6).
+    const r = deplacerObjet(f, 'cabane', { i: 0, j: 3 }, 0);
+    expect(r.ok).toBe(true);
+    expect(texteDe(r.message)).toBe(TEXTES_PLACEMENT.pose);
+    expect(r.ferme.disposition.cabane).toEqual({ i: 0, j: 3, rotation: 0 });
+    expect(porteCabane({ i: 0, j: 3 }, 0)).toEqual({
+      porte: { i: 1, j: 5 },
+      devant: { i: 1, j: 6 },
+    });
+    expect(cheminCabane(r.ferme)).toEqual([
+      { i: 1, j: 6 },
+      { i: 1, j: 7 },
+      { i: 2, j: 7 },
+      { i: 3, j: 7 },
+      { i: 4, j: 7 },
+    ]);
+    expect(verifieTout(r.ferme)).toBe(true);
+    // Son ancienne place est libre : le foin s'y pose.
+    expect(peutPoser(r.ferme, 'foin', { i: 1, j: 1 }, 0)).toBe(true);
+    expect(peutPoser(f, 'foin', { i: 1, j: 1 }, 0)).toBe(false);
+  });
+
+  it('tourner la cabane : la porte tourne avec elle', () => {
+    // Un quart de tour : porte à gauche, contre la clôture ; un demi-tour : contre le fond.
+    expect(porteCabane({ i: 0, j: 0 }, 1).devant).toEqual({ i: -1, j: 1 });
+    expect(porteCabane({ i: 0, j: 0 }, 2).devant).toEqual({ i: 1, j: -1 });
+    // Trois quarts de tour : la porte regarde à droite, vers (3, 1).
+    expect(porteCabane({ i: 0, j: 0 }, 3)).toEqual({
+      porte: { i: 2, j: 1 },
+      devant: { i: 3, j: 1 },
+    });
+    for (const r of ROTATIONS) {
+      expect(porteCabane({ i: 2, j: 1 }, r).devant).toEqual(
+        devantPorte({ i: 2, j: 1, rotation: r }, 8),
+      );
+      expect(porteCabane({ i: -3, j: -3 }, r, 14).devant).toEqual(
+        devantPorte({ i: -3, j: -3, rotation: r }, 14),
+      );
+    }
+    const r = deplacerObjet(f, 'cabane', { i: 0, j: 0 }, 3);
+    expect(r.ok).toBe(true);
+    expect(r.ferme.disposition.cabane).toEqual({ i: 0, j: 0, rotation: 3 });
+    expect(cheminCabane(r.ferme)[0]).toEqual({ i: 3, j: 1 });
+    expect(verifieTout(r.ferme)).toBe(true);
+    expect(cheminValide(r.ferme)).toBe(true);
+  });
+
+  it('porte contre la clôture : « hors »', () => {
+    expect(verifierPose(f, 'cabane', { i: 0, j: 0 }, 1)).toEqual({ ok: false, raison: 'hors' });
+    expect(verifierPose(f, 'cabane', { i: 0, j: 0 }, 2)).toEqual({ ok: false, raison: 'hors' });
+    // Devant, porte vers la caméra sur la dernière rangée : sa case de devant sort.
+    let g = bouge(f, 'piquou', { i: 7, j: 0 });
+    g = bouge(g, 'boite', { i: 6, j: 0 });
+    expect(verifierPose(g, 'cabane', { i: 0, j: 5 }, 0)).toEqual({ ok: false, raison: 'hors' });
+    expect(deplacerObjet(g, 'cabane', { i: 0, j: 5 }, 0).ok).toBe(false);
+    // Une rangée plus haut, la porte donne sur (1, 7).
+    expect(verifierPose(g, 'cabane', { i: 0, j: 4 }, 0)).toEqual(ok);
+  });
+
+  it('un objet sur la case devant la porte : refusé (objet « occupe », cabane « bloque »)', () => {
+    for (const id of ['foin', 'piquou', 'boite', 'nid'] as const) {
+      expect(verifierPose(f, id, { i: 1, j: 3 }, 0), id).toEqual({ ok: false, raison: 'occupe' });
+    }
+    // La gamelle en (3, 1) : la cabane ne peut pas tourner sa porte vers elle.
+    const g = bouge(f, 'gamelle', { i: 3, j: 1 });
+    expect(verifierPose(g, 'cabane', { i: 0, j: 0 }, 3)).toEqual({ ok: false, raison: 'bloque' });
+    const r = deplacerObjet(g, 'cabane', { i: 0, j: 0 }, 3);
+    expect(r.ok).toBe(false);
+    expect(r.ferme).toBe(g);
+    expect(texteDe(r.message)).toBe(TEXTES_PLACEMENT.bloque);
+  });
+
+  it('la porte ne donne jamais sur le portillon', () => {
+    // Cabane en (3, 4) : sa porte donnerait sur (4, 7), le portillon.
+    let g = bouge(f, 'nid', { i: 6, j: 6 });
+    g = bouge(g, 'piquou', { i: 0, j: 7 });
+    g = bouge(g, 'boite', { i: 7, j: 1 });
+    expect(porteCabane({ i: 3, j: 4 }, 0).devant).toEqual({ i: 4, j: 7 });
+    expect(verifierPose(g, 'cabane', { i: 3, j: 4 }, 0)).toEqual({ ok: false, raison: 'bloque' });
+    expect(verifierPose(g, 'cabane', { i: 2, j: 4 }, 0)).toEqual(ok);
+  });
+
+  it('un objet qui coupe le seul chemin : « bloque »', () => {
+    // Le nid à droite de la porte, Piquou en (0, 5) : il ne reste que (1, 5) pour sortir.
+    let g = bouge(f, 'nid', { i: 2, j: 3 });
+    g = bouge(g, 'piquou', { i: 0, j: 5 });
+    expect(cheminCabane(g).map(cle)).toContain('1,5');
+    expect(verifierPose(g, 'boite', { i: 1, j: 5 }, 0)).toEqual({ ok: false, raison: 'bloque' });
+    const r = deplacerObjet(g, 'boite', { i: 1, j: 5 }, 0);
+    expect(r.ok).toBe(false);
+    expect(texteDe(r.message)).toBe(TEXTES_PLACEMENT.bloque);
+    // Une case plus bas, le chemin passe encore.
+    expect(verifierPose(g, 'boite', { i: 1, j: 6 }, 0)).toEqual(ok);
+  });
+
+  it('un objet sur l’ancien chemin, quand un autre chemin existe : posé, le chemin passe ailleurs', () => {
+    const avant = cheminCabane(f);
+    expect(avant.map(cle)).toContain('1,5');
+    const g = bouge(f, 'foin', { i: 1, j: 5 });
+    const apres = cheminCabane(g);
+    expect(apres.map(cle)).not.toContain('1,5');
+    expect(apres[0]).toEqual({ i: 1, j: 3 });
+    expect(apres[apres.length - 1]).toEqual({ i: 4, j: 7 });
+    expect(cheminValide(g)).toBe(true);
+    expect(verifieTout(g)).toBe(true);
+  });
+
+  it('cheminCabane : vide si la porte est bouchée (disposition forcée)', () => {
+    expect(cheminCabane(pose(f, 'foin', { i: 1, j: 3 }))).toEqual([]);
+  });
+
+  it('évolution : la cabane déplacée garde son coin si la nouvelle emprise tient', () => {
+    // Porte tournée vers la droite, au coin de départ : ce n'est plus sa pose de départ.
+    const g = bouge(riche(f), 'cabane', { i: 0, j: 0 }, 3);
+    const r = acheter(g, 'cabane');
+    expect(r.ok).toBe(true);
+    expect(r.ferme.disposition.cabane).toEqual({ i: 0, j: 0, rotation: 3 });
+    // 4 × 4 en (0, 0)-(3, 3), porte vers (4, 2).
+    expect(porteCabane({ i: 0, j: 0 }, 3, 10).devant).toEqual({ i: 4, j: 2 });
+    expect(verifieTout(r.ferme)).toBe(true);
+    expect(cheminValide(r.ferme)).toBe(true);
+  });
+
+  it('évolution : la cabane déplacée se décale si la nouvelle emprise ne tient pas', () => {
+    // Ferme de 12, cabane au fond à droite (5, −2)-(9, 2) : le manoir (7 de large) dépasserait.
+    let g = riche(deTaille(12));
+    g = bouge(g, 'biberon', { i: -2, j: 5 }, 0);
+    g = bouge(g, 'gamelle', { i: 0, j: 5 });
+    g = bouge(g, 'foin', { i: 2, j: 5 });
+    g = bouge(g, 'cabane', { i: 5, j: -2 }, 0);
+    expect(verifieTout(g)).toBe(true);
+    const r = acheter(g, 'cabaneManoir');
+    expect(r.ok).toBe(true);
+    // La pose valide la plus proche : une case à gauche ; le nid recouvert est relogé.
+    expect(r.ferme.disposition.cabane).toEqual({ i: 4, j: -2, rotation: 0 });
+    expect(r.ferme.disposition.nid).not.toEqual(g.disposition.nid);
+    expect(verifieTout(r.ferme)).toBe(true);
+    expect(cheminValide(r.ferme)).toBe(true);
+  });
+
+  it('depuis le départ, les trois évolutions : la cabane suit le coin, rien d’autre ne bouge', () => {
+    for (const objets of [[], ['mangeoire', 'abreuvoir']] as AchatId[][]) {
+      let g = riche(calme());
+      for (const a of objets) g = acheter(riche(g), a).ferme;
+      const avant = g.disposition;
+      for (const [t, evolution] of [
+        [10, 'cabane'],
+        [12, 'cabaneEtage'],
+        [14, 'cabaneManoir'],
+      ] as const) {
+        const r = acheter(riche(g), evolution);
+        expect(r.ok).toBe(true);
+        g = r.ferme;
+        expect(g.disposition).toEqual({ ...avant, cabane: CABANE_DEPART_PAR_TAILLE[t] });
+        expect(verifieTout(g)).toBe(true);
+        expect(cheminValide(g)).toBe(true);
+      }
+    }
+  });
+
+  it.each(TAILLES_FERME)('taille %i : une v6 sans la clé cabane reçoit sa pose de départ', (t) => {
+    const g = deTaille(t, 'mangeoire');
+    const brute = JSON.parse(JSON.stringify(g));
+    delete brute.disposition.cabane;
+    expect(FermeSchema.safeParse(brute).success).toBe(true);
+    const lue = migrerFerme(brute)!;
+    expect(lue.disposition.cabane).toEqual(CABANE_DEPART_PAR_TAILLE[t]);
+    expect(lue).toEqual(g);
+    expect(verifieTout(lue)).toBe(true);
+  });
+
+  it('une v5 de 12 reçoit la cabane de 12 à sa pose de départ', () => {
+    const g = deTaille(12);
+    const v5: Record<string, unknown> = { ...g, version: 5 };
+    delete v5.disposition;
+    const lue = migrerFerme(JSON.parse(JSON.stringify(v5)))!;
+    expect(lue.disposition).toEqual(dispositionDepart(12));
+    expect(lue.disposition.cabane).toEqual(CABANE_DEPART_PAR_TAILLE[12]);
+  });
+
+  it('protocol : la cabane se déplace par l’action « deplacerObjet »', () => {
+    const action = {
+      type: 'deplacerObjet' as const,
+      objet: 'cabane' as const,
+      vers: { i: 0, j: 0 },
+      rotation: 3 as const,
+    };
+    expect(ActionSchema.parse(action)).toEqual(action);
+    const r = agir(calme(), action, T0);
+    expect(r.ok).toBe(true);
+    expect(r.ferme.disposition.cabane).toEqual({ i: 0, j: 0, rotation: 3 });
+  });
+
+  it('le chemin est toujours un plus court chemin valide, quels que soient les gestes (propriété)', () => {
+    const ids = OBJETS_DEPLACABLES.map((o) => o.id);
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...TAILLES_FERME),
+        fc.array(
+          fc.record({
+            objet: fc.constantFrom(...ids),
+            i: fc.integer({ min: -3, max: 10 }),
+            j: fc.integer({ min: -3, max: 10 }),
+            rotation: fc.constantFrom(...ROTATIONS),
+          }),
+          { maxLength: 25 },
+        ),
+        (t, coups) => {
+          let g = deTaille(t);
+          for (const c of coups) {
+            g = deplacerObjet(g, c.objet, { i: c.i, j: c.j }, c.rotation).ferme;
+            expect(verifieTout(g)).toBe(true);
+            expect(cheminValide(g)).toBe(true);
+          }
+        },
+      ),
+      { numRuns: 80 },
     );
   });
 });
