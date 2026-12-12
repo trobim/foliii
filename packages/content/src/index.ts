@@ -214,8 +214,6 @@ export const TEXTES = {
       cabane: 'Cabane',
     },
     /* --- J2 : naissances et carnet --- */
-    /** @deprecated plus de bouton « Bébés » ; gardé tant que des parcours e2e citent ce texte. */
-    bebes: 'Bébés',
     /* --- J2+ : le nid à préparer (menu en cercle au toucher du nid) --- */
     /** Action du menu du nid : lance un mini-défi puis prépare le nid. */
     preparerNid: 'Préparer le nid',
@@ -341,7 +339,10 @@ export const TEXTES = {
     gestes: [
       { emoji: '👆', texte: 'Touche un cochon d’Inde pour t’en occuper' },
       { emoji: '🧹', texte: 'Touche la cabane pour la nettoyer' },
-      { emoji: '✨', texte: 'Touche le nid pour le préparer : tes derniers câlinés y font la sieste' },
+      {
+        emoji: '✨',
+        texte: 'Touche le nid pour le préparer : tes derniers câlinés y font la sieste',
+      },
       { emoji: '🔄', texte: 'Un doigt pour tourner la ferme. Deux doigts pour zoomer' },
     ],
   },
@@ -377,11 +378,6 @@ export const TEXTES = {
     /** Naissance (surprise dans le nid). */
     naissanceUn: 'Surprise dans le nid ! Dis bonjour à {nom} 🍼',
     naissancePlusieurs: 'Surprise dans le nid ! {n} bébés 🍼',
-    /* --- Anciennes clés J2, gardées tant que des parcours e2e citent leur texte --- */
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir nidSieste. */
-    nid: 'Naissance dans {n} min',
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir nidSiesteBientot. */
-    nidBientot: 'Naissance dans moins d’une minute ! 🍼',
     devientAdulte: 'Le bébé {nom} est maintenant adulte. Que le temps passe vite !',
     nomInvalide: 'Un nom, c’est 2 à 12 lettres, sans chiffres ni signes.',
     nomReserve: 'Ce nom est déjà pris par un héros. Trouve-lui le sien !',

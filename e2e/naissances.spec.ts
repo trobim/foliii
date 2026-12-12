@@ -94,13 +94,29 @@ async function passerLeTemps(page: Page, minutes: number) {
 
 /* ------------------------------------------------------------------------- toucher en 3D */
 
+/** Ce que le test lit d'un objet Three.js (sans importer three dans les parcours). */
+interface Vecteur3D {
+  clone(): Vecteur3D;
+  setY(y: number): Vecteur3D;
+  project(camera: unknown): { x: number; y: number; z: number };
+}
+interface Objet3D {
+  name: string;
+  position: Vecteur3D;
+  userData: Record<string, unknown>;
+}
+interface Scene3D {
+  traverse(f: (o: Objet3D) => void): void;
+  __r3f?: { root?: { getState?: () => { camera?: { updateMatrixWorld(): void } } } };
+}
+
 /** Où le nid est à l'écran (px de la page) et comment il se présente, lu dans la scène 3D. */
 async function nidSurEcran(page: Page) {
   return page.evaluate(() => {
-    const scenes = (window as unknown as { __e2eScenes: any[] }).__e2eScenes;
+    const scenes = (window as unknown as { __e2eScenes: Scene3D[] }).__e2eScenes;
     for (const scene of scenes) {
-      let nid: any = null;
-      scene.traverse((o: any) => {
+      let nid: Objet3D | null = null as Objet3D | null;
+      scene.traverse((o) => {
         if (o.name === 'nid') nid = o;
       });
       const camera = scene.__r3f?.root?.getState?.().camera;
