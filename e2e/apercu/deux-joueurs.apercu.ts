@@ -114,7 +114,8 @@ async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => {
-    if (m.type() === 'error') erreurs.push(m.text());
+    // La barre d'outils vercel.live des aperçus est bloquée par notre CSP : attendu, pas le jeu.
+    if (m.type() === 'error' && !m.text().includes('vercel.live')) erreurs.push(m.text());
   });
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
