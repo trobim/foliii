@@ -2322,9 +2322,12 @@ body,
   display: block;
   flex: 1;
   min-width: 24px;
-  height: 6px;
+  /* Bien visible (retour de Fabio) : piste plus épaisse, contour blanc, creux doux. */
+  height: 10px;
   overflow: hidden;
   background: var(--couleur-barre-fond);
+  border: 2px solid var(--couleur-barre-contour);
+  box-shadow: inset 0 1px 2px rgba(74, 59, 44, 0.25);
   border-radius: var(--rayon-rond);
 }
 
@@ -2355,43 +2358,11 @@ body,
   color: #c2571a;
 }
 
-/* Proposition 1 : sur téléphone, l'XP écrite se cache (la barre d'XP reste). */
+/* Sur téléphone, l'XP écrite se cache : la barre d'XP suffit (Fabio, 12 décembre 2026). */
 @media (max-width: 599px) {
-  .barre-progres[data-haut='1'] .barre-niveau-xp {
+  .barre-progres .barre-niveau-xp {
     display: none;
   }
-}
-
-/* Proposition 2 : le niveau s'écrit dans l'étoile, l'XP écrite reste en petit. */
-.barre-progres[data-haut='2'] {
-  gap: var(--espace-2);
-}
-
-.barre-progres[data-haut='2'] .barre-niveau-etoile {
-  position: relative;
-  width: 26px;
-  height: 26px;
-}
-
-.barre-progres[data-haut='2'] .barre-niveau-etoile .illustration {
-  width: 26px;
-  height: 26px;
-}
-
-.barre-progres[data-haut='2'] .barre-niveau-nombre {
-  position: relative;
-  padding-top: 2px;
-  min-width: 0;
-  margin-left: -27px;
-  padding-left: 1px;
-  width: 26px;
-  font-size: 11px;
-  text-align: center;
-  color: #6b4a12;
-}
-
-.barre-progres[data-haut='2'] .barre-niveau-xp {
-  font-size: 11px;
 }
 
 /* Les pièces, dans la barre : à la suite, sans pastille dorée à part. */
