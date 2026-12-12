@@ -49,6 +49,19 @@ describe('marcheEnScene', () => {
   });
 });
 
+describe('marcheEnScene : zones de terrain', () => {
+  it('donne les zones achetées, sans la ferme', () => {
+    const f = creerFerme(0);
+    expect(marcheEnScene(f).zones).toEqual([]);
+    const g = {
+      ...f,
+      achats: [...f.achats, 'enclos' as const],
+      zones: { enclos: { colonne: 0, rangee: -1 } },
+    };
+    expect(marcheEnScene(g).zones).toEqual([{ colonne: 0, rangee: -1 }]);
+  });
+});
+
 describe('synchroniserAffiches', () => {
   let n = 0;
   const numero = () => ++n;
