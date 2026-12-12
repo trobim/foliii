@@ -27,7 +27,6 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
     allee: ALLEE,
     porteArrivee: PORTE_ARRIVEE,
     porteDepart: PORTE_DEPART,
-    paves: PAVES,
     placesVillageois: PLACES_VILLAGEOIS,
   } = m;
   const { cloture: CLOTURE, ile: ILE, nid: NID } = f;
@@ -63,26 +62,6 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
       expect(devant.xMin).toBeLessThan(PORTILLON.x0);
       expect(devant.xMax).toBeGreaterThan(PORTILLON.x1);
       expect(PORTILLON.z).toBeLessThanOrEqual(devant.zMin);
-    });
-
-    it('les pavés couvrent le chemin sans doublon, sur l’île, jamais sous une porte', () => {
-      const cles = new Set(PAVES.map((p) => `${Math.round(p.x * 4)}|${Math.round(p.z * 4)}`));
-      expect(cles.size).toBe(PAVES.length);
-      expect(PAVES.length).toBeGreaterThan(70);
-      for (const p of PAVES) {
-        expect(p.x - p.l / 2).toBeGreaterThanOrEqual(ILE.xMin);
-        expect(p.x + p.l / 2).toBeLessThanOrEqual(ILE.xMax);
-        expect(p.z - p.p / 2).toBeGreaterThanOrEqual(ILE.zMin);
-        expect(p.z + p.p / 2).toBeLessThanOrEqual(ILE.zMax);
-        // Hors de la ferme : sur la bande du village.
-        expect(p.x > TAILLE / 2 || p.z > TAILLE / 2).toBe(true);
-        for (const porte of [PORTE_ARRIVEE, PORTE_DEPART]) {
-          const dedans =
-            Math.abs(p.x - porte.x) < PORTE.cases / 2 - 0.1 &&
-            Math.abs(p.z - porte.z) < PORTE.cases / 2 - 0.1;
-          expect(dedans).toBe(false);
-        }
-      }
     });
 
     it('une porte magique sur chaque coin, alignée sur la grille, tournée le long du chemin', () => {

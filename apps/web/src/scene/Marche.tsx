@@ -1,14 +1,6 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type JSX,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Color, Object3D, type Group, type InstancedMesh } from 'three';
+import type { Group } from 'three';
 import type { VillageoisId } from '@foliii/content';
 import type { Positions } from './CochonPromeneur';
 import { Emplacement } from './Achats3D';
@@ -26,47 +18,6 @@ import {
   type DepartEnScene,
   type MarcheEnScene,
 } from './marcheScene';
-
-/** Pavé du chemin du village (galet de feutre plat), mis à l'échelle pour chaque pavé. */
-const GEO_PAVE = boite(1, 0.12, 1, 0.06, 4);
-/**
- * Chemin du village (sur la bande ajoutée à l'île) : des pavés de feutre crème, en un seul appel
- * de dessin, du coin gauche au coin droit en passant par le coin de devant.
- */
-function CheminVillage({ palette }: { palette: Palette }) {
-  const ref = useRef<InstancedMesh>(null);
-  const m = palette.marche;
-  const { paves: listePaves } = usePlanMarche();
-  useLayoutEffect(() => {
-    const paves = ref.current;
-    if (!paves) return;
-    const o = new Object3D();
-    const couleur = new Color();
-    const teintes = [
-      m.parvis,
-      melange(m.parvis, m.lait, 0.35),
-      melange(m.parvis, m.parvisBord, 0.15),
-    ];
-    listePaves.forEach((pv, n) => {
-      o.position.set(pv.x, -0.02, pv.z);
-      o.rotation.set(0, pv.a, 0);
-      o.scale.set(pv.l, 1, pv.p);
-      o.updateMatrix();
-      paves.setMatrixAt(n, o.matrix);
-      paves.setColorAt(n, couleur.set(teintes[pv.k] ?? m.parvis));
-    });
-    paves.instanceMatrix.needsUpdate = true;
-    if (paves.instanceColor) paves.instanceColor.needsUpdate = true;
-  }, [m, listePaves]);
-  return (
-    <instancedMesh
-      ref={ref}
-      name="chemin-village"
-      args={[GEO_PAVE, matPelage('#ffffff', m.lait), listePaves.length]}
-      receiveShadow
-    />
-  );
-}
 
 /** Vitesse d'ouverture du portillon (par seconde). */
 const VITESSE_PORTILLON = 4;
@@ -261,7 +212,6 @@ export function Marche({
 
   return (
     <group name="marche">
-      <CheminVillage palette={palette} />
       <Barriere palette={palette} ouvert={enRoute} mouvementReduit={mouvementReduit} />
       <Porte
         nom="porte-arrivee"

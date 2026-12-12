@@ -1,20 +1,21 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
+  BoxGeometry,
   Color,
   ExtrudeGeometry,
   LatheGeometry,
-  MeshPhysicalMaterial,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   Object3D,
   Shape,
   Vector2,
   type Group,
   type InstancedMesh,
 } from 'three';
-import { Bloc, OmbreDouce, boite, mat, matBrillant, melange, textureFibres } from './partage';
+import { Bloc, OmbreDouce, boite, mat, matBrillant, melange } from './partage';
 import type { Palette } from './palettes';
-import { BRINS, CROTTES, hasardFixe, ileDeTaille, type PlanFerme } from './plan';
+import { BRINS, CROTTES, hasardFixe, ileDeTaille } from './plan';
+import { couleurTuile, genreDeCase } from './tuiles';
 import { cabaneDeNiveau } from './cabaneScene';
 import { usePlan } from './planContexte';
 
@@ -22,24 +23,10 @@ type V3 = readonly [number, number, number];
 
 const EPAISSEUR_TUILE = 0.3;
 /**
- * Dalle d'herbe en coussin de feutre : bords bien arrondis, un peu plus petite que la case, les
- * joints se creusent comme une couette piquée.
+ * Tuile du sol en mosaïque (choix de Fabio, 12 décembre 2026) : un carré tout plat qui remplit
+ * exactement sa case, sans biseau ni joint, collé à ses voisines (jeu de tuiles : tuiles.ts).
  */
-const GEO_TUILE = boite(0.96, EPAISSEUR_TUILE, 0.96, 0.14, 5);
-/** Pierre plate du chemin (dalle de jardin), mise à l'échelle et tournée pour chaque pierre. */
-const GEO_PIERRE = boite(1, 0.1, 1, 0.05, 4);
-/** Deux grosses pierres par case de chemin, posées un peu en désordre (toujours le même). */
-function pierresDe(plan: PlanFerme) {
-  const demi = plan.taille / 2;
-  return plan.chemin.flatMap(([i, j], k) =>
-    [0, 1].map((n) => {
-      const h = hasardFixe(i * 7 + n, j * 3 + n);
-      const x = i - demi + 0.5 + (n === 1 ? 0.17 : -0.15) + (h - 0.5) * 0.1;
-      const z = j - demi + 0.5 + (n - 0.5) * 0.46 + (h - 0.5) * 0.06;
-      return { x, z, l: 0.5 + h * 0.14, p: 0.34 + h * 0.08, a: (h - 0.5) * 0.7, k: (k + n) % 2 };
-    }),
-  );
-}
+const GEO_TUILE = new BoxGeometry(1, EPAISSEUR_TUILE, 1);
 
 /** Durée (s) de la pousse d'une dalle quand la ferme gagne un anneau de cases. */
 export const DUREE_POUSSE = 0.55;
@@ -64,37 +51,19 @@ export function retardPousse(i: number, j: number, cote: number): number {
   return (VAGUE_POUSSE * (i + j)) / Math.max(1, 2 * cote - 2) + 0.06 * hasardFixe(j, i);
 }
 /**
- * Matériau des dalles (créé au premier affichage : il a besoin d'un canvas) : feutre d'herbe
- * avec un velours clair (sheen) qui accroche la lumière sur les bords arrondis, comme le duvet
- * des cochons d'Inde. La couleur de chaque dalle vient de la palette (instanceColor).
+ * Matériau des tuiles : feutre mat, sans relief ni velours (aucun reflet ni ombre cuite sur le
+ * sol). La couleur de chaque tuile vient du jeu de tuiles (instanceColor). Le sol reçoit encore
+ * l'ombre de ce qui bouge (cochons d'Inde, villageois).
  */
-let materiauTuiles: MeshPhysicalMaterial | null = null;
-function materiauDesTuiles(velours: string): MeshPhysicalMaterial {
-  materiauTuiles ??= new MeshPhysicalMaterial({
-    roughness: 0.95,
-    metalness: 0,
-    sheen: 1,
-    sheenColor: velours,
-    sheenRoughness: 0.55,
-    bumpMap: textureFibres(),
-    bumpScale: 1.2,
-  });
+let materiauTuiles: MeshLambertMaterial | null = null;
+function materiauDesTuiles(): MeshLambertMaterial {
+  materiauTuiles ??= new MeshLambertMaterial();
   return materiauTuiles;
-}
-let materiauPierres: MeshStandardMaterial | null = null;
-function materiauDesPierres(): MeshStandardMaterial {
-  materiauPierres ??= new MeshStandardMaterial({
-    roughness: 0.92,
-    bumpMap: textureFibres(),
-    bumpScale: 0.8,
-  });
-  return materiauPierres;
 }
 
 /**
- * Sol de l'île : les dalles d'herbe arrondies (ferme et bande du village) en un seul appel de
- * dessin (teintes variées, un peu de chemin), posées sur une couche d'herbe, puis la tranche de
- * terre en dessous. `depuis` : côté de la ferme d'avant (elle vient de grandir) : les dalles de
+ * Sol de l'île : une mosaïque de tuiles plates (ferme et bande du village) en un seul appel de
+ * dessin, posée sur la tranche de terre. `depuis` : côté de la ferme d'avant (elle vient de grandir) : les dalles de
  * l'anneau neuf poussent en vague et le socle s'élargit (pas en mouvement réduit).
  */
 export function Sol({
@@ -107,13 +76,11 @@ export function Sol({
   immobile?: boolean;
 }) {
   const ref = useRef<InstancedMesh>(null);
-  const refPierres = useRef<InstancedMesh>(null);
   const socle = useRef<Group>(null);
   const s = palette.sol;
   const plan = usePlan();
-  const { ile, taille, chemin } = plan;
+  const { ile, taille } = plan;
   const demi = taille / 2;
-  const pierresChemin = useMemo(() => pierresDe(plan), [plan]);
   const avant = ileDeTaille(depuis !== undefined && depuis < taille ? depuis : taille);
   const anime = !immobile && avant.cote < ile.cote;
   /** Dalles neuves : indice d'instance, matrice finale et retard. */
@@ -129,24 +96,9 @@ export function Sol({
     let n = 0;
     for (let i = 0; i < ile.cote; i++) {
       for (let j = 0; j < ile.cote; j++) {
-        // Bande du village (hors de la grille de la ferme) : la rangée contre la ferme porte le
-        // chemin pavé des villageois, la rangée du bord reste en herbe (les pavés n'en couvrent
-        // qu'une partie).
-        const bande = (i === taille && j <= taille) || (j === taille && i <= taille);
-        const surChemin = bande || chemin.some(([ci, cj]) => ci === i && cj === j);
-        const h = hasardFixe(i, j);
-        const teintes = surChemin ? s.chemin : s.herbe;
-        // Herbe en damier à deux teintes (comme les rendus), à peine bosselée. Le damier et le
-        // hasard suivent le repère du monde (pas l'indice) : une dalle garde sa teinte quand la
-        // ferme grandit.
         const x = i - demi + 0.5;
         const z = j - demi + 0.5;
-        const iw = Math.round(x - 0.5) + 100;
-        const jw = Math.round(z - 0.5) + 100;
-        const hw = hasardFixe(iw, jw);
-        const hauteur = surChemin ? -0.04 : Math.floor(hw * 2) * 0.015;
-        const teinte = surChemin ? Math.floor(h * 97) : (iw + jw) % 2;
-        const y = hauteur - EPAISSEUR_TUILE / 2;
+        const y = -EPAISSEUR_TUILE / 2;
         const neuve =
           anime && (x < avant.xMin || x > avant.xMax || z < avant.zMin || z > avant.zMax);
         o.position.set(x, neuve ? -1 : y, z);
@@ -154,7 +106,7 @@ export function Sol({
         o.updateMatrix();
         if (neuve) neuves.current.push({ n, x, y, z, retard: retardPousse(i, j, ile.cote) });
         tuiles.setMatrixAt(n, o.matrix);
-        tuiles.setColorAt(n, couleur.set(teintes[teinte % teintes.length] ?? s.terre));
+        tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genreDeCase(plan, i, j), x, z)));
         n++;
       }
     }
@@ -163,32 +115,7 @@ export function Sol({
     debut.current = null;
     const r = anime ? avant.cote / ile.cote : 1;
     socle.current?.scale.set(r, 1, r);
-    const pierres = refPierres.current;
-    if (!pierres) return;
-    pierresChemin.forEach((pi, k) => {
-      o.position.set(pi.x, 0.0, pi.z);
-      o.rotation.set(0, pi.a, 0);
-      o.scale.set(pi.l, 1, pi.p);
-      o.updateMatrix();
-      pierres.setMatrixAt(k, o.matrix);
-      pierres.setColorAt(k, couleur.set(s.pierre[pi.k] ?? s.terre));
-    });
-    pierres.instanceMatrix.needsUpdate = true;
-    if (pierres.instanceColor) pierres.instanceColor.needsUpdate = true;
-  }, [
-    s,
-    ile,
-    taille,
-    chemin,
-    demi,
-    pierresChemin,
-    anime,
-    avant.xMin,
-    avant.xMax,
-    avant.zMin,
-    avant.zMax,
-    avant.cote,
-  ]);
+  }, [palette, plan, ile, demi, anime, avant.xMin, avant.xMax, avant.zMin, avant.zMax, avant.cote]);
 
   // Pousse de l'anneau neuf : seulement pendant la transition (rien à faire ensuite).
   const tampon = useMemo(() => new Object3D(), []);
@@ -227,16 +154,10 @@ export function Sol({
     <group>
       <instancedMesh
         ref={ref}
-        args={[GEO_TUILE, materiauDesTuiles(s.velours), ile.cote * ile.cote]}
+        args={[GEO_TUILE, materiauDesTuiles(), ile.cote * ile.cote]}
         receiveShadow
       />
-      {/* Pierres plates du chemin : un seul appel de dessin */}
-      <instancedMesh
-        ref={refPierres}
-        args={[GEO_PIERRE, materiauDesPierres(), pierresChemin.length]}
-        receiveShadow
-      />
-      {/* Couche d'herbe sous les dalles (couleur des joints), puis la tranche de terre */}
+      {/* Couche d'herbe sous les tuiles, puis la tranche de terre */}
       <group ref={socle} position={[ile.centre, 0, ile.centre]}>
         <mesh
           geometry={boite(ile.cote + 0.06, 0.3, ile.cote + 0.06, 0.15, 6)}
