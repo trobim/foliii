@@ -1,6 +1,10 @@
 name: Sauvegarde nocturne
 # Formule gratuite : pas de sauvegarde automatique chez Supabase.
-# Export de la base prod (schéma + données), gardé 30 jours comme artefact GitHub (privé).
+# Export de la base prod (schéma + données), gardé 30 jours comme artefact GitHub.
+# Le dépôt est PUBLIC : les artefacts sont téléchargeables par n'importe quel compte GitHub.
+# L'export est donc chiffré (AES-256) avant l'envoi ; seul le fichier chiffré part en artefact.
+# La phrase de chiffrement est dérivée du secret SUPABASE_DB_URL_PROD (aucune clé de plus à garder).
+# Restauration : workflow « Restauration de la base » (restauration.yml).
 on:
   schedule:
     - cron: '43 2 * * *'
@@ -15,15 +19,34 @@ jobs:
     steps:
       - uses: supabase/setup-cli@v1
         with: { version: latest }
-      - name: Exporter
+      - name: Exporter et chiffrer
+        shell: bash
         run: |
+          set -euo pipefail
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Le secret SUPABASE_DB_URL_PROD manque : pas de sauvegarde."
+            exit 1
+          fi
+          PHRASE=$(printf 'foliii-sauvegarde-v1:%s' "$DB_URL" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$PHRASE"
+          export PHRASE
+
           mkdir -p sauvegarde
           supabase db dump --db-url "$DB_URL" --role-only -f sauvegarde/roles.sql
           supabase db dump --db-url "$DB_URL" -f sauvegarde/schema.sql
           supabase db dump --db-url "$DB_URL" --data-only --use-copy -f sauvegarde/donnees.sql
-          ls -la sauvegarde
+
+          mkdir -p sortie
+          tar czf - sauvegarde \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:PHRASE -out sortie/sauvegarde.tar.gz.enc
+          # Contrôle : le fichier chiffré se relit bien, avant de supprimer le clair.
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:PHRASE -in sortie/sauvegarde.tar.gz.enc | tar tz > /dev/null
+
+          rm -rf sauvegarde
+          ls -la sortie
       - uses: actions/upload-artifact@v4
         with:
           name: sauvegarde-prod-${{ github.run_id }}
-          path: sauvegarde
+          path: sortie/sauvegarde.tar.gz.enc
+          if-no-files-found: error
           retention-days: 30
