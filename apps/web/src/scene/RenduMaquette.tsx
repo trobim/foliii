@@ -390,6 +390,7 @@ class PasseMaquette {
       (u['uCielUv']!.value as Matrix3).copy(fond.matrix);
       u['uCielPeint']!.value = 1;
     } else {
+      u['tCiel']!.value = null;
       u['uCielPeint']!.value = 0;
     }
     gl.render(this.ecran, this.camera);

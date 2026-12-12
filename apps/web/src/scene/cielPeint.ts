@@ -50,7 +50,7 @@ function boulesNuage(largeur: number, alea: () => number): Boule[] {
 
 /**
  * Les nuages du ciel. Les grands, au premier plan, flottent dans la bande au-dessus de la ferme
- * (entre 14 % et 40 % de la hauteur de l'écran) ; les petits, plus pâles, plus bas vers l'horizon.
+ * (entre 16 % et 38 % de la hauteur de l'écran) ; les petits, plus pâles, plus bas vers l'horizon.
  */
 export function planNuages(graine = 7): NuagePeint[] {
   const alea = hasard(graine);
