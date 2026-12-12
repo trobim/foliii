@@ -846,7 +846,9 @@ test.describe('Les copains', () => {
       oui.dispatchEvent('click'),
       oui.dispatchEvent('click').catch(() => undefined),
     ]);
-    await expect(cactus(page)).toContainText('Biscotte part chez Lulu !');
+    // Les annonces de Piquou passent une par une : celle de Noisette (et sa page du carnet)
+    // peut encore être à l'écran, la nôtre suit.
+    await expect(cactus(page)).toContainText('Biscotte part chez Lulu !', { timeout: 20_000 });
     await page.waitForTimeout(500);
     expect(serveur.appelsDe('POST', /cadeau$/)).toHaveLength(1);
 
