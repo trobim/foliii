@@ -15,12 +15,6 @@ const NOMS: Record<Son, string> = {
   bravo: 'Récompense de quête',
 };
 
-const NOMS_MUSIQUES: Record<Musique, string> = {
-  calme: 'Calme (douce, évolue lentement, 4 min)',
-  cidre: 'Cidre (guitare et flûte, 3 min)',
-  plaines: 'Plaines au coucher du soleil (guitare, 3 min)',
-};
-
 /**
  * Page d'écoute des sons (adresse `?sons`), pour les essayer sans attendre qu'un cochon d'Inde
  * ait faim. Rien n'est sauvegardé, rien ne touche à la ferme.
@@ -39,15 +33,15 @@ export function EcouteSons() {
           🔊 {NOMS[son]}
         </button>
       ))}
-      <h2>Musiques</h2>
-      {(Object.keys(MUSIQUES) as Musique[]).map((id) => (
+      {Object.keys(MUSIQUES).length > 0 && <h2>Musiques</h2>}
+      {Object.keys(MUSIQUES).map((id) => (
         <button
           key={id}
           type="button"
           aria-pressed={musique === id}
           onClick={() => choisir(musique === id ? null : id)}
         >
-          {musique === id ? '⏹' : '▶'} {NOMS_MUSIQUES[id]}
+          {musique === id ? '⏹' : '▶'} {id}
         </button>
       ))}
       <a href="/">Retour au jeu</a>

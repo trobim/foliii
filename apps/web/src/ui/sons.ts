@@ -47,17 +47,14 @@ export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = 
 };
 
 /**
- * Les musiques de fond au choix : de vrais morceaux calmes sous licence libre (voir
- * tools/sons/SOURCES.md), joués en boucle, bas, et en flux (le fichier n'est pas décodé d'un bloc).
+ * Les musiques de fond (réglage « Musique »), jouées en boucle, bas, en flux. Vide pour
+ * l'instant : Fabio choisira lui-même la musique plus tard. Ajouter le fichier dans
+ * `public/sons/`, une entrée ici et son crédit dans tools/sons/SOURCES.md.
  */
-export type Musique = 'calme' | 'cidre' | 'plaines';
-export const MUSIQUES: Readonly<Record<Musique, { fichier: string; volume: number }>> = {
-  calme: { fichier: '/sons/musique-calme.mp3', volume: 0.3 },
-  cidre: { fichier: '/sons/musique-cidre.mp3', volume: 0.3 },
-  plaines: { fichier: '/sons/musique-plaines.mp3', volume: 0.3 },
-};
-/** La musique jouée dans le jeu quand le réglage « Musique » est activé. */
-export const MUSIQUE_DU_JEU: Musique = 'calme';
+export type Musique = string;
+export const MUSIQUES: Readonly<Record<Musique, { fichier: string; volume: number }>> = {};
+/** La musique jouée dans le jeu quand le réglage « Musique » est activé (aucune pour l'instant). */
+export const MUSIQUE_DU_JEU: Musique | null = null;
 
 /**
  * Le son d'une action réussie du joueur (aucun pour les autres). Une friandise rare ou une envie
@@ -149,13 +146,15 @@ if (typeof document !== 'undefined') {
 export function jouerMusique(id: Musique | null) {
   musiqueVoulue = id;
   for (const [autre, h] of morceaux) if (autre !== id) h.pause();
-  if (!id || typeof window === 'undefined') return;
+  if (!id || !MUSIQUES[id] || typeof window === 'undefined') return;
   howler()
     .then(({ Howl }) => {
       if (musiqueVoulue !== id) return;
       let h = morceaux.get(id);
       if (!h) {
-        const { fichier, volume } = MUSIQUES[id];
+        const morceau = MUSIQUES[id];
+        if (!morceau) return;
+        const { fichier, volume } = morceau;
         const nouveau = new Howl({ src: [fichier], volume, loop: true, html5: true });
         nouveau.on('playerror', () => {
           nouveau.once('unlock', () => {

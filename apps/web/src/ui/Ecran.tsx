@@ -1409,7 +1409,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           sons={reglages.sons}
           onSons={(oui) => changerReglage({ sons: oui })}
           musique={reglages.musique}
-          onMusique={(oui) => changerReglage({ musique: oui })}
+          onMusique={
+            MUSIQUE_DU_JEU === null ? undefined : (oui) => changerReglage({ musique: oui })
+          }
           joueur={compte.joueur}
           sauvegarde={compte.etat}
           onCompte={() => ouvrirCarteCompte('compte')}

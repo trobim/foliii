@@ -13,14 +13,6 @@ fabriqués par `generer.mjs`.
 | `glouglou.mp3`                    | [lapping up water](https://freesound.org/s/506294/)                                              | FartMuffin (Freesound)       | CC0            |
 | `piece.mp3`                       | [Coins 1 (Gravity Sound)](<https://commons.wikimedia.org/wiki/File:Coins_1_(Gravity_Sound).mp3>) | Gravity Sound                | CC BY 4.0      |
 
-## Musiques de fond (réglage « Musique »)
-
-| Fichier               | Source                                                                                       | Auteur                          | Licence |
-| --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------- | ------- |
-| `musique-calme.mp3`   | [Calm track (version en boucle)](https://opengameart.org/content/calm-track)                 | pmiller (OpenGameArt)           | CC0     |
-| `musique-cidre.mp3`   | [Apple Cider](https://opengameart.org/content/apple-cider)                                   | Zane Little Music (OpenGameArt) | CC0     |
-| `musique-plaines.mp3` | [Sunset Plains](https://opengameart.org/content/sunset-plains) (3 premières minutes, fondus) | Yoiyami (OpenGameArt)           | CC0     |
-
-Musiques converties en MP3 mono 40 kb/s et remises au même niveau. Trouvés avec
+Trouvés avec
 `chercher.py` (GitHub Actions, accord de Fabio le 12 décembre 2026 ; outil retiré ensuite, voir
 l'historique de la PR #79).
