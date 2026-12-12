@@ -19,17 +19,7 @@ import {
   trajetDepart,
   versLaDroite,
 } from './marchePlan';
-import {
-  BIBERON,
-  CHEMIN,
-  CLOTURE,
-  ENCLOS,
-  FOIN,
-  GAMELLE,
-  MARGE_ENCLOS,
-  NID,
-  TAILLE,
-} from './plan';
+import { BIBERON, CHEMIN, CLOTURE, ENCLOS, FOIN, GAMELLE, MARGE_ENCLOS, NID, TAILLE } from './plan';
 
 const fini = (...v: number[]) => v.every((x) => Number.isFinite(x));
 
@@ -130,7 +120,12 @@ describe('emplacements de la mangeoire et de l’abreuvoir (coin repas)', () => 
         expect(Math.hypot(qx - cx, qz - cz)).toBeGreaterThan(r + 0.35);
       }
       for (const [i, j] of CHEMIN) {
-        const tuile = [i - TAILLE / 2, i - TAILLE / 2 + 1, j - TAILLE / 2, j - TAILLE / 2 + 1] as const;
+        const tuile = [
+          i - TAILLE / 2,
+          i - TAILLE / 2 + 1,
+          j - TAILLE / 2,
+          j - TAILLE / 2 + 1,
+        ] as const;
         expect(recouvre(rect(e), tuile)).toBe(false);
       }
     }
