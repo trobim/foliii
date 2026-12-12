@@ -62,9 +62,7 @@ export function Brume({
   };
   const T = TEXTES_MARCHE.libelles;
   const texte =
-    brume.etat === 'niveau'
-      ? T.niveau.replace('{n}', String(brume.niveau))
-      : String(brume.prix);
+    brume.etat === 'niveau' ? T.niveau.replace('{n}', String(brume.niveau)) : String(brume.prix);
   return (
     <group name="brume" position={[x, 0, z]} onClick={appui}>
       {boules.map((b, k) => (
