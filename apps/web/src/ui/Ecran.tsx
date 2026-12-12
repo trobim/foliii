@@ -1,8 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { REPRODUCTION, SOINS, TEXTES, type Nourriture, type TypeId } from '@foliii/content';
 import {
+  ACHATS,
+  SOINS,
+  TEXTES,
+  TEXTES_MARCHE,
+  type AchatId,
+  type Nourriture,
+  type TypeId,
+  type VillageoisId,
+} from '@foliii/content';
+import {
+  actionsCochon,
   actionsNid,
+  capaciteCabane,
+  etatAchat,
+  messageCommande,
+  niveauDe,
+  peutServir,
+  prixDe,
+  queteATerminer,
+  queteEnCours,
+  recompenseCommande,
+  villageoisALaBarriere,
   apparenceNid,
   conseilDuCactus,
   type ConseilCactus,
@@ -23,23 +43,38 @@ import {
 import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { nidEnScene } from '../scene/nidScene';
-import { marcheEnScene } from '../scene/marcheScene';
-import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
+import { marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
+import { DUREE_DEPART_MS } from '../scene/marchePlan';
+import {
+  Prairie,
+  type CochonEnScene,
+  type DepartEnScene,
+  type PositionEcran,
+} from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
 import { Carnet } from './Carnet';
 import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
 import { DialogueNom, DialoguePerou } from './Dialogues';
 import { IconeRecentrer } from './Icones';
-import { CabaneClavier, ChoixCochons, NidClavier } from './Jetons';
+import {
+  CabaneClavier,
+  ChoixCochons,
+  EmplacementsClavier,
+  NidClavier,
+  VillageoisClavier,
+} from './Jetons';
+import { BandeauCommande, CarteAchat, CarteConfier } from './MarcheCartes';
+import { actionsCabane, MenuCabane, type ActionCabane } from './MenuCabane';
 import { MenuCochon, placerMenu, type BoutonMenu, CONCENTRATION, ZONE_ACTIVE } from './MenuCochon';
 import { MenuNid, placerMenuNid } from './MenuNid';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
+import { PastillePieces } from './PastillePieces';
 import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
 import { refAvecSortie } from './sortieDouce';
 import type { Stockage } from './sauvegarde';
-import { TI } from './textes';
+import { remplir, TI } from './textes';
 import { useFerme } from './useFerme';
 
 /** Durée d'affichage du message de réaction. */
@@ -58,6 +93,9 @@ const heureDeLAppui = () => Date.now();
 
 /** Choix « Mouvements réduits » du joueur, gardé sur l'appareil. */
 export const CLE_REGLAGES = 'foliii.reglages.v1';
+
+/** Un cochon d'Inde confié qui part avec son villageois, gardé DUREE_DEPART_MS pour la scène. */
+type Depart = DepartEnScene & { fin: number };
 
 type Animations = Record<string, { emoji: string; n: number }>;
 
@@ -108,15 +146,33 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       return suite;
     });
   }, []);
+  const [reaction, setReaction] = useState<{ texte: string; n: number } | null>(null);
+  const reagir = useCallback(
+    (texte: string) => setReaction((avant) => ({ texte, n: (avant?.n ?? 0) + 1 })),
+    [],
+  );
+  /**
+   * Ce que Piquou annonce. Les arrivées de villageois et les envies, fréquentes, ne font pas
+   * parler Piquou : la scène les montre (villageois et bulle de commande, icône d'envie), et ses
+   * quêtes « premiers pas » apprennent à s'en servir. « À demain ! » est discret (ligne de
+   * réaction). Niveaux gagnés et quêtes finies : toujours annoncés.
+   */
   const annoncer = useCallback(
-    (evenements: Evenement[]) => dire(...evenements.map((e) => texteDe(e.message))),
-    [dire],
+    (evenements: Evenement[]) => {
+      const textes: string[] = [];
+      for (const e of evenements) {
+        if (e.type === 'villageoisArrive' || e.type === 'enviePropose') continue;
+        if (e.type === 'villageoisParti') reagir(texteDe(e.message));
+        else textes.push(texteDe(e.message));
+      }
+      if (textes.length > 0) dire(...textes);
+    },
+    [dire, reagir],
   );
   const { ferme, faire, maintenant } = useFerme(stockage, annoncer);
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
   const [selectionId, setSelectionId] = useState<string | null>(null);
   const [salue, setSalue] = useState(true);
-  const [reaction, setReaction] = useState<{ texte: string; n: number } | null>(null);
   const [animations, setAnimations] = useState<Animations>({});
   const [recentrer, setRecentrer] = useState(0);
   const [plusOuvert, setPlusOuvert] = useState(false);
@@ -133,6 +189,24 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [dialogue, setDialogue] = useState<{ type: 'nom' | 'perou'; cochonId: string } | null>(
     null,
   );
+  /** J3 : mode « confier » (villageois touché : on touche ensuite le cochon d'Inde à lui confier). */
+  const [confier, setConfier] = useState<VillageoisId | null>(null);
+  /** J3 : carte « Confier Biscotte à Mamie Rose ? » Oui / Non. */
+  const [confirmation, setConfirmation] = useState<{
+    villageoisId: VillageoisId;
+    cochonId: string;
+  } | null>(null);
+  /** J3 : carte d'achat ouverte (emplacement touché, ou « Agrandir » de la cabane). */
+  const [achatOuvert, setAchatOuvert] = useState<AchatId | null>(null);
+  /** J3 : menu en cercle de la cabane (Nettoyer, Agrandir), ouvert là où on l'a touchée. */
+  const [menuCabane, setMenuCabane] = useState<{ point: { x: number; y: number } | null } | null>(
+    null,
+  );
+  const cabaneOuverte = menuCabane !== null;
+  /** J3 : cochons d'Inde confiés en train de partir (scène). */
+  const [departs, setDeparts] = useState<Depart[]>([]);
+  /** J3 : compteur de sauts de joie par cochon d'Inde (envie satisfaite). */
+  const [joie, setJoie] = useState<Record<string, number>>({});
   /** Carnet ouvert, avec les pages nouvelles depuis la dernière visite (figées à l'ouverture). */
   const [carnet, setCarnet] = useState<ReadonlySet<TypeId> | null>(null);
   const systemeReduit = useMouvementReduit();
@@ -182,6 +256,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     return () => window.clearTimeout(id);
   }, [n]);
 
+  // Un départ reste DUREE_DEPART_MS dans la scène, puis s'en va.
+  const prochaineFin = departs.length > 0 ? Math.min(...departs.map((d) => d.fin)) : null;
+  useEffect(() => {
+    if (prochaineFin === null) return;
+    const id = window.setTimeout(
+      () => setDeparts((d) => d.filter((x) => x.fin > Date.now())),
+      Math.max(0, prochaineFin - Date.now()),
+    );
+    return () => window.clearTimeout(id);
+  }, [prochaineFin]);
+
   // Menu en cercle : posé directement dans le DOM à chaque image où le cochon d'Inde bouge.
   const refMenu = useRef<HTMLDivElement>(null);
   const position = useRef<PositionEcran | null>(null);
@@ -209,16 +294,29 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       }),
     [pointNid],
   );
+  const pointCabane = menuCabane?.point ?? null;
+  const poserMenuCabane = useMemo(
+    () =>
+      refAvecSortie((el) => {
+        placerMenuNid(el, pointCabane);
+      }),
+    [pointCabane],
+  );
   /** Retient où le doigt s'est posé (pour ouvrir le menu du nid à cet endroit). */
   const retenirAppui = (e: PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     dernierAppui.current = { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
-  /** Appui sur le sol ou hors de tout : ferme les menus (cochon, nid, « + »), les réglages et l'aide. */
+  /**
+   * Appui sur le sol ou hors de tout : ferme les menus (cochon, nid, cabane, « + »), les réglages
+   * et l'aide, et annule le mode confier.
+   */
   const fermerMenu = useCallback(() => {
     setSelectionId(null);
     setMenuNid(null);
+    setMenuCabane(null);
+    setConfier(null);
     setPlusOuvert(false);
     setReglagesOuverts(false);
     setAideOuverte(false);
@@ -243,6 +341,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const surSelection = useCallback(
     (id: string | null) => {
       position.current = null;
+      // Mode confier : toucher un cochon d'Inde ouvre la confirmation (ou un refus gentil).
+      if (id !== null && confier && cochons.some((c) => c.id === id)) {
+        const verdict = peutServir(ferme, id);
+        if (verdict.ok) setConfirmation({ villageoisId: confier, cochonId: id });
+        else reagir(texteDe(verdict.message));
+        return;
+      }
       if (id === null || id === selectionId) {
         fermerMenu();
         return;
@@ -250,12 +355,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       if (cochons.some((c) => c.id === id)) {
         setSelectionId(id);
         setMenuNid(null);
+        setMenuCabane(null);
         setPlusOuvert(false);
         setReglagesOuverts(false);
         setAideOuverte(false);
       }
     },
-    [cochons, fermerMenu, selectionId],
+    [cochons, confier, ferme, fermerMenu, reagir, selectionId],
   );
 
   /** Choix au clavier : un appui ouvre le menu de ce cochon d'Inde, un second le referme. */
@@ -275,23 +381,40 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         fermerCarnet();
         return;
       }
+      // Une carte du marché se ferme seule (le mode confier continue après « Non »).
+      if (confirmation) {
+        setConfirmation(null);
+        return;
+      }
+      if (achatOuvert) {
+        setAchatOuvert(null);
+        return;
+      }
       setSelectionId(null);
       setMenuNid(null);
+      setMenuCabane(null);
+      setConfier(null);
       setPlusOuvert(false);
       setReglagesOuverts(false);
       setAideOuverte(false);
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
-  }, [defi, dialogue, carnet, fermerCarnet]);
+  }, [defi, dialogue, carnet, fermerCarnet, confirmation, achatOuvert]);
 
   const cochon = cochons.find((c) => c.id === selectionId) ?? null;
 
   function lancer(action: Action, emoji: string) {
     const r = faire(action);
     setSalue(false);
-    setReaction((avant) => ({ texte: texteDe(r.message), n: (avant?.n ?? 0) + 1 }));
+    reagir(texteDe(r.message));
     if (!r.ok) return;
+    // Envie satisfaite : saut de joie (« popcorning ») dans la scène.
+    const enJoie = r.message.groupe === 'marche' && r.message.cle === 'envies.satisfaite';
+    if (enJoie && r.cochonId) {
+      const id = r.cochonId;
+      setJoie((j) => ({ ...j, [id]: (j[id] ?? 0) + 1 }));
+    }
     // Le duo qui fait la sieste au nid garde sa seule animation (💤) : pas d'émoji par-dessus.
     const auLit: readonly string[] = r.ferme.nid.etat === 'occupe' ? r.ferme.nid.parents : [];
     const cibles = (r.cochonId ? [r.cochonId] : cochons.map((c) => c.id)).filter(
@@ -336,6 +459,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     animation: animations[c.id],
     sante: satisfaction(c, ferme),
     envie: envieDe(ferme, c.id, maintenant)?.nourriture ?? null,
+    joie: joie[c.id],
   }));
   const nid = nidEnScene(ferme, maintenant);
   const actionsDuNid = actionsNid(ferme);
@@ -364,7 +488,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const agirSurNid = (action: Action) => {
     const r = faire(action);
     setSalue(false);
-    setReaction((avant) => ({ texte: texteDe(r.message), n: (avant?.n ?? 0) + 1 }));
+    reagir(texteDe(r.message));
   };
 
   /** « Préparer le nid » lance un mini-défi ; « Défaire le nid » le remet à plat (gratuit). */
@@ -389,23 +513,142 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const auNid =
     cochon !== null && ferme.nid.etat === 'occupe' && ferme.nid.parents.includes(cochon.id);
   const neALaFerme = cochon?.parents !== undefined;
-  const cabanePleine = cochons.length >= REPRODUCTION.capaciteCabane;
+  const cabanePleine = cochons.length >= capaciteCabane(ferme);
 
   const cochonDialogue = dialogue ? cochons.find((c) => c.id === dialogue.cochonId) : undefined;
 
-  /** Toucher la cabane (ou Nettoyer au clavier) : nettoie et referme le menu ouvert. */
+  /** Nettoyer (menu de la cabane, ou au clavier) : nettoie et referme le menu ouvert. */
   const nettoyer = () => {
     setSelectionId(null);
+    setMenuCabane(null);
     lancer({ type: 'nettoyer' }, TI.animations.nettoyer);
+  };
+
+  /* ---------- J3 : marché, achats, quêtes ---------- */
+
+  const etatAgrandir = etatAchat(ferme, 'cabane');
+  const actionsDeLaCabane = actionsCabane(etatAgrandir);
+
+  /** Toucher la cabane dans la scène : son menu (Nettoyer, Agrandir) ; un second toucher le ferme. */
+  const toucherCabane = () => {
+    if (cabaneOuverte) {
+      setMenuCabane(null);
+      return;
+    }
+    fermerMenu();
+    setSalue(false);
+    setMenuCabane({ point: dernierAppui.current });
+  };
+
+  const actionCabane = (action: ActionCabane) => {
+    setMenuCabane(null);
+    if (action === 'nettoyer') nettoyer();
+    else setAchatOuvert('cabane');
+  };
+
+  /** Toucher un emplacement (mangeoire, abreuvoir), dans tous ses états : sa carte d'achat. */
+  const toucherEmplacement = (achat: AchatEmplacement) => {
+    fermerMenu();
+    setSalue(false);
+    setAchatOuvert(achat);
+  };
+
+  const acheterOuvert = () => {
+    if (!achatOuvert) return;
+    const r = faire({ type: 'acheter', achat: achatOuvert });
+    setAchatOuvert(null);
+    reagir(texteDe(r.message));
+  };
+
+  /** Toucher un villageois : sa commande en haut et le mode confier ; le retoucher l'annule. */
+  const toucherVillageois = (id: VillageoisId) => {
+    if (confier === id) {
+      setConfier(null);
+      return;
+    }
+    fermerMenu();
+    setSalue(false);
+    setConfier(id);
+  };
+
+  const villageois = villageoisALaBarriere(ferme);
+  const villageoisActif = villageois.find((v) => v.id === confier) ?? null;
+  // Le villageois est reparti (« À demain ! ») pendant le mode confier : on en sort.
+  if (confier && !villageoisActif) setConfier(null);
+  const commandeActive = villageoisActif ? messageCommande(ferme, villageoisActif.id) : null;
+
+  const cochonAConfier = confirmation
+    ? (cochons.find((c) => c.id === confirmation.cochonId) ?? null)
+    : null;
+  const prenomConfirmation = confirmation
+    ? (villageois.find((v) => v.id === confirmation.villageoisId)?.prenom ?? null)
+    : null;
+  // Le cochon d'Inde ou le villageois n'est plus là : la carte se ferme d'elle-même.
+  if (confirmation && (!cochonAConfier || !prenomConfirmation)) setConfirmation(null);
+
+  /** « Oui » : le cochon d'Inde part avec le villageois (scène), les pièces comptent. */
+  const confierOui = () => {
+    if (!confirmation || !cochonAConfier) return;
+    // Taille notée avant l'action : le cochon d'Inde quitte la ferme dans ce même rendu.
+    const taille = tailleCochon(cochonAConfier, heureDeLAppui());
+    const r = faire({ type: 'servirVillageois', ...confirmation });
+    setConfirmation(null);
+    setConfier(null);
+    setSelectionId(null);
+    setSalue(false);
+    reagir(texteDe(r.message));
+    if (!r.ok) return;
+    const depart: Depart = {
+      cochonId: cochonAConfier.id,
+      type: cochonAConfier.type,
+      villageoisId: confirmation.villageoisId,
+      taille,
+      fin: heureDeLAppui() + DUREE_DEPART_MS,
+    };
+    setDeparts((d) => [...d.filter((x) => x.cochonId !== depart.cochonId), depart]);
+  };
+
+  /** « Non » : rien ne part, on reste en mode confier pour en choisir un autre. */
+  const confierNon = () => {
+    if (cochonAConfier) reagir(remplir(TEXTES_MARCHE.confier.non, { nom: cochonAConfier.nom }));
+    setConfirmation(null);
+  };
+
+  /** Récompense de la quête finie : « Bravo ! +n pièces », puis la quête suivante. */
+  const recompenseQuete = () => {
+    const r = faire({ type: 'recompenseQuete' });
+    setSalue(false);
+    setAideOuverte(false);
+    if (r.ok) dire(texteDe(r.message));
+    else reagir(texteDe(r.message));
+  };
+
+  const ouvrirAide = () => {
+    // Une quête finie : le toucher donne la récompense (la carte s'ouvrira au toucher suivant).
+    if (queteATerminer(ferme)) {
+      recompenseQuete();
+      return;
+    }
+    setAideOuverte(true);
+    // La carte prend la place du haut : la réaction en cours s'efface.
+    setReaction(null);
+    setPlusOuvert(false);
+    setReglagesOuverts(false);
+    setSelectionId(null);
+    setMenuNid(null);
+    setMenuCabane(null);
+    setConfier(null);
   };
 
   const nourrir = (x: Nourriture) => {
     if (cochon) lancer({ type: 'nourrir', cochonId: cochon.id, nourriture: x.id }, x.emoji);
   };
 
-  /** Fiche d'un cochon d'Inde ou menu du nid ouverts (menus posés dans la scène). */
+  /** Fiche d'un cochon d'Inde, menu du nid ou de la cabane ouverts (menus posés dans la scène). */
   const menuScene =
-    (cochon !== null && !dialogue) || (nidOuvert && actionsDuNid.length > 0 && !defi);
+    (cochon !== null && !dialogue) ||
+    (nidOuvert && actionsDuNid.length > 0 && !defi) ||
+    cabaneOuverte;
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
   const menuOuvert = menuScene || reglagesOuverts || plusOuvert || aideOuverte;
   /** Coin qui porte le menu ouvert : il reste affiché en mode concentration. */
@@ -441,7 +684,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           propreteCabane={ferme.proprete}
           selectionId={selectionId}
           onSelection={surSelection}
-          onCabane={nettoyer}
+          onCabane={toucherCabane}
           immobileId={selectionId}
           onPositionEcran={surPosition}
           recentrer={recentrer}
@@ -449,6 +692,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           nid={nid}
           onToucherNid={toucherNid}
           marche={marcheEnScene(ferme)}
+          departs={departs}
+          onToucherVillageois={toucherVillageois}
+          onToucherEmplacement={toucherEmplacement}
         />
       </Canvas>
 
@@ -458,24 +704,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       <div className={coin(aideOuverte, 'haut-gauche')}>
         <Piquou
           aideOuverte={aideOuverte}
-          onAide={() => {
-            setAideOuverte(true);
-            // L'aide prend la place du haut : la réaction en cours s'efface.
-            setReaction(null);
-            setPlusOuvert(false);
-            setReglagesOuverts(false);
-            setSelectionId(null);
-            setMenuNid(null);
-          }}
+          onAide={ouvrirAide}
           onFermerAide={() => setAideOuverte(false)}
+          niveau={niveauDe(ferme.xp)}
+          quete={queteEnCours(ferme)}
+          badge={queteATerminer(ferme)}
+          onRecompense={recompenseQuete}
         />
-        {/* Place réservée : badge de niveau et barre d'XP (J3). */}
-        <div className="place place-niveau" aria-hidden="true" />
       </div>
 
       <div className={coin(reglagesOuverts, 'haut-droite')}>
-        {/* Place réservée : pièces (J3). */}
-        <div className="place place-pieces" aria-hidden="true" />
+        {/* Pièces : seul affichage permanent (validé par Fabio), à gauche de Réglages. */}
+        <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
         <Reglages
           ouvert={reglagesOuverts}
           onBasculer={() => {
@@ -483,6 +723,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setPlusOuvert(false);
             setAideOuverte(false);
             setMenuNid(null);
+            setMenuCabane(null);
+            setConfier(null);
           }}
           onFermer={() => setReglagesOuverts(false)}
           mouvementReduit={mouvementReduit}
@@ -499,8 +741,22 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           proprete={ferme.proprete}
           nettoyerConseille={boutonDuConseil === 'nettoyer'}
           onNettoyer={nettoyer}
+          onAgrandir={
+            etatAgrandir.etat === 'achete'
+              ? undefined
+              : () => {
+                  fermerMenu();
+                  setAchatOuvert('cabane');
+                }
+          }
         />
         <NidClavier ouvert={nidOuvert} onToucher={() => ouvrirNid(null)} />
+        <VillageoisClavier
+          villageois={villageois}
+          actifId={confier}
+          onToucher={toucherVillageois}
+        />
+        <EmplacementsClavier onToucher={toucherEmplacement} />
         <ChoixCochons
           ferme={ferme}
           selectionId={selectionId}
@@ -514,9 +770,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       <div className="zone zone-messages">
         <BullePiquou
           texte={annonce?.texte ?? texteDuCactus(ferme, salue)}
-          visible={(bulle.ouverte || annonce !== null) && !aideOuverte}
+          // En mode confier, la commande passe avant le conseil (une annonce reste montrée).
+          visible={(annonce !== null || (bulle.ouverte && !villageoisActif)) && !aideOuverte}
           onFermer={fermerBulle}
         />
+        {villageoisActif && commandeActive && (
+          <BandeauCommande
+            prenom={villageoisActif.prenom}
+            commande={texteDe(commandeActive)}
+            recompense={recompenseCommande(ferme, villageoisActif.id)}
+            onAnnuler={() => setConfier(null)}
+          />
+        )}
         <p
           className={reaction ? 'reaction visible' : 'reaction'}
           role="status"
@@ -549,6 +814,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setReglagesOuverts(false);
             setAideOuverte(false);
             setMenuNid(null);
+            setMenuCabane(null);
+            setConfier(null);
           }}
           onEntree={(entree) => {
             setPlusOuvert(false);
@@ -572,7 +839,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           ferme={ferme}
           bebe={!estAdulte(cochon, maintenant)}
           auNid={auNid}
-          conseille={boutonMenuConseille}
+          // Le conseil de Piquou passe d'abord ; sinon l'envie du moment est mise en avant.
+          conseille={
+            boutonMenuConseille ?? envieDe(ferme, cochon.id, maintenant)?.nourriture ?? null
+          }
+          actions={actionsCochon(ferme, cochon.id)}
+          onGarder={(garde) =>
+            lancer({ type: 'garder', cochonId: cochon.id, garde }, TI.animations.calin)
+          }
           onNourrir={nourrir}
           onEau={() => lancer({ type: 'eau', cochonId: cochon.id }, TI.animations.eau)}
           onCalin={() => lancer({ type: 'calin', cochonId: cochon.id }, TI.animations.calin)}
@@ -593,6 +867,35 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           actions={actionsDuNid}
           apparence={apparenceNid(ferme)}
           onAction={actionNid}
+        />
+      )}
+
+      {cabaneOuverte && (
+        <MenuCabane
+          ref={poserMenuCabane}
+          actions={actionsDeLaCabane}
+          agrandir={etatAgrandir}
+          nettoyerConseille={boutonDuConseil === 'nettoyer'}
+          onAction={actionCabane}
+        />
+      )}
+
+      {confirmation && cochonAConfier && prenomConfirmation && (
+        <CarteConfier
+          nom={cochonAConfier.nom}
+          prenom={prenomConfirmation}
+          prix={prixDe(ferme, confirmation.villageoisId, cochonAConfier.id, maintenant)}
+          onOui={confierOui}
+          onNon={confierNon}
+        />
+      )}
+
+      {achatOuvert && (
+        <CarteAchat
+          achat={ACHATS.find((a) => a.id === achatOuvert) ?? ACHATS[0]!}
+          etat={etatAchat(ferme, achatOuvert)}
+          onAcheter={acheterOuvert}
+          onFermer={() => setAchatOuvert(null)}
         />
       )}
 

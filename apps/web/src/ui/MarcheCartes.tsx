@@ -1,0 +1,218 @@
+import { NOURRITURES, TEXTES_MARCHE, type Achat, type AchatId } from '@foliii/content';
+import type { EtatAchat, PrixConfier } from '@foliii/game-core';
+import { Dialogue } from './Dialogues';
+import { IconeFermer } from './Icones';
+import { ICONES_MARCHE, Illustration } from './Illustrations';
+import { remplir, TI } from './textes';
+
+/** Les libellés du marché (tous dans @foliii/content). */
+const L = TEXTES_MARCHE.libelles;
+
+/* ============================================================================
+ * Bandeau du mode « confier » (en haut, dans la pile des messages)
+ * ========================================================================== */
+
+interface BandeauProps {
+  /** Prénom du villageois touché. */
+  prenom: string;
+  /** Sa commande, prête à afficher (`texteDe(messageCommande(...))`). */
+  commande: string;
+  /** Pièces promises si la commande est remplie (`recompenseCommande`). */
+  recompense: number | null;
+  /** Croix : sortir du mode confier (comme un toucher sur le sol ou Échap). */
+  onAnnuler: () => void;
+}
+
+/**
+ * La commande du villageois touché et la consigne « Touche le cochon d'Inde à lui confier », en
+ * haut sous les coins. Reste tant que le mode confier dure (pas de minuterie) ; la croix, un
+ * toucher sur le sol ou Échap l'annulent.
+ */
+export function BandeauCommande({ prenom, commande, recompense, onAnnuler }: BandeauProps) {
+  return (
+    <div className="bandeau-confier" data-testid="bandeau-confier" role="status">
+      <div className="bandeau-texte">
+        <p className="bandeau-commande">
+          <strong className="bandeau-nom">{prenom}</strong> {commande}
+        </p>
+        {recompense !== null && (
+          <p className="bandeau-recompense">
+            <Illustration emoji={ICONES_MARCHE.piece} classe="bandeau-piece" />
+            {remplir(TEXTES_MARCHE.commandes.recompense, { n: recompense })}
+          </p>
+        )}
+        <p className="bandeau-aide">{TEXTES_MARCHE.commandes.aide}</p>
+      </div>
+      <button
+        type="button"
+        className="bouton rond bandeau-annuler"
+        aria-label={TI.annuler}
+        onClick={onAnnuler}
+      >
+        <IconeFermer />
+      </button>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * Carte de confirmation : « Confier Biscotte à Mamie Rose ? » Oui / Non
+ * ========================================================================== */
+
+interface ConfierProps {
+  nom: string;
+  prenom: string;
+  prix: PrixConfier;
+  onOui: () => void;
+  onNon: () => void;
+}
+
+/**
+ * Petite carte crème : le prix (pièce dessinée), les bonus en icônes, puis Oui / Non. Le focus
+ * part sur « Non » : un Entrée ou un doigt pressé par erreur ne fait jamais partir le cochon d'Inde.
+ */
+export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) {
+  return (
+    <Dialogue
+      titre={remplir(TEXTES_MARCHE.confier.question, { nom, nom2: prenom })}
+      onAnnuler={onNon}
+      classe="carte-marche carte-confier"
+    >
+      <p className="carte-prix" data-testid="prix-confier">
+        <Illustration emoji={ICONES_MARCHE.piece} classe="carte-prix-piece" />
+        {remplir(L.prix, { n: prix.prix })}
+      </p>
+      {(prix.commandeRemplie || prix.tresContent) && (
+        <ul className="carte-bonus">
+          {prix.commandeRemplie && (
+            <li className="bonus-commande">
+              <Illustration emoji={ICONES_MARCHE.etoile} classe="bonus-icone" />
+              {remplir(L.bonusCommande, { n: prix.bonusCommandePourcent })}
+            </li>
+          )}
+          {prix.tresContent && (
+            <li className="bonus-content">
+              <Illustration emoji={ICONES_MARCHE.coeur} classe="bonus-icone" />
+              {remplir(L.bonusTresContent, { n: prix.bonusTresContentPourcent })}
+            </li>
+          )}
+        </ul>
+      )}
+      {!prix.commandeRemplie && (
+        <p className="dialogue-texte carte-note">
+          {remplir(TEXTES_MARCHE.confier.pasLaCommande, { nom2: prenom })}
+        </p>
+      )}
+      <div className="dialogue-boutons">
+        <button
+          type="button"
+          className="bouton dialogue-bouton secondaire"
+          data-focus-depart=""
+          onClick={onNon}
+        >
+          {L.non}
+        </button>
+        <button type="button" className="bouton dialogue-bouton principal" onClick={onOui}>
+          {L.oui}
+        </button>
+      </div>
+    </Dialogue>
+  );
+}
+
+/* ============================================================================
+ * Carte d'achat (emplacement de la mangeoire, de l'abreuvoir ; « Agrandir » de la cabane)
+ * ========================================================================== */
+
+/** Dessin de chaque achat sur sa carte. */
+const DESSIN_ACHAT: Record<AchatId, string> = {
+  mangeoire: NOURRITURES.find((n) => n.id === 'foin')?.emoji ?? TI.emojis.satiete,
+  abreuvoir: TI.emojis.eau,
+  cabane: ICONES_MARCHE.cabane,
+  cachettes: ICONES_MARCHE.cabane,
+  enclos: ICONES_MARCHE.cabane,
+};
+
+interface AchatProps {
+  achat: Achat;
+  /** `etatAchat(ferme, achat.id)` de game-core. */
+  etat: EtatAchat;
+  onAcheter: () => void;
+  onFermer: () => void;
+}
+
+/** Ce que dit la carte sous le prix, selon l'état (rien quand on peut l'acheter). */
+export function ligneEtatAchat(etat: EtatAchat): { texte: string; cadenas: boolean } | null {
+  switch (etat.etat) {
+    case 'disponible':
+      return null;
+    case 'pasAssez':
+      return { texte: remplir(L.manque, { n: etat.manque }), cadenas: false };
+    case 'niveau':
+      return { texte: remplir(L.cadenasNiveau, { n: etat.niveau }), cadenas: true };
+    case 'bientot':
+      return { texte: L.bientot, cadenas: false };
+    case 'achete':
+      return { texte: L.dejaAchete, cadenas: false };
+  }
+}
+
+/**
+ * Petite carte d'achat : nom, pitch, prix, puis Acheter / Plus tard. Pas assez de pièces :
+ * Acheter grisé et « Encore 12 pièces » ; niveau trop bas : cadenas et « Niveau 2 » ; déjà
+ * acheté : « Déjà installé ». Les règles viennent toutes de `etatAchat` (game-core).
+ */
+export function CarteAchat({ achat, etat, onAcheter, onFermer }: AchatProps) {
+  const ligne = ligneEtatAchat(etat);
+  const fini = etat.etat === 'achete' || etat.etat === 'bientot';
+  return (
+    <Dialogue
+      titre={achat.nom}
+      onAnnuler={onFermer}
+      classe={`carte-marche carte-achat etat-${etat.etat}`}
+    >
+      <span className="carte-achat-dessin" aria-hidden="true">
+        <Illustration emoji={DESSIN_ACHAT[achat.id]} classe="dialogue-illustration" />
+        {etat.etat === 'niveau' && (
+          <Illustration emoji={ICONES_MARCHE.cadenas} classe="carte-achat-cadenas" />
+        )}
+      </span>
+      <p className="dialogue-texte">{achat.pitch}</p>
+      {!fini && (
+        <p className="carte-prix">
+          <Illustration emoji={ICONES_MARCHE.piece} classe="carte-prix-piece" />
+          {remplir(L.prix, { n: achat.prix })}
+        </p>
+      )}
+      {ligne && (
+        <p
+          className={`carte-etat-achat${ligne.cadenas ? ' avec-cadenas' : ''}`}
+          data-testid="etat-achat"
+        >
+          {ligne.cadenas && <Illustration emoji={ICONES_MARCHE.cadenas} classe="bonus-icone" />}
+          {ligne.texte}
+        </p>
+      )}
+      <div className="dialogue-boutons">
+        <button
+          type="button"
+          className="bouton dialogue-bouton secondaire"
+          data-focus-depart=""
+          onClick={onFermer}
+        >
+          {fini ? TI.fermer : L.plusTard}
+        </button>
+        {!fini && (
+          <button
+            type="button"
+            className="bouton dialogue-bouton principal"
+            disabled={etat.etat !== 'disponible'}
+            onClick={onAcheter}
+          >
+            {L.acheter}
+          </button>
+        )}
+      </div>
+    </Dialogue>
+  );
+}
