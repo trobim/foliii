@@ -224,8 +224,12 @@ function Boites() {
       <directionalLight position={[-4, 10, 6]} intensity={2} color={p.lumiere.soleil} />
       {[false, true].map((d, k) => (
         // Vue de trois quarts comme dans la Prairie (porte et drapeau visibles) ; BoiteAuxLettres
-        // se pose en BOITE : on la ramène au centre.
-        <group key={k} position={[(k - 0.5) * 1.5, 0, 0]} rotation={[0, -Math.PI / 4, 0]}>
+        // se pose en BOITE, tournée de BOITE.angle : on la ramène au centre, de face.
+        <group
+          key={k}
+          position={[(k - 0.5) * 1.5, 0, 0]}
+          rotation={[0, -Math.PI / 4 - BOITE.angle, 0]}
+        >
           <group position={[-BOITE.x, 0, -BOITE.z]}>
             <BoiteAuxLettres palette={p} drapeau={d && leve} onToucher={() => setLeve((l) => !l)} />
           </group>

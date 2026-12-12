@@ -53,9 +53,18 @@ describe('boîte aux lettres : sa place (BOITE)', () => {
     }
   });
 
-  it('reste hors de l’enclos où se promènent les cochons d’Inde', () => {
-    // Un cochon d'Inde s'approche jusqu'à MARGE_ENCLOS du bord de l'enclos : la boîte est au-delà.
-    expect(BOITE.x + BOITE.rayon).toBeLessThan(ENCLOS.xMin - MARGE_ENCLOS);
+  it('reste hors de portée des cochons d’Inde', () => {
+    // Le centre d'un cochon d'Inde reste à MARGE_ENCLOS du bord de l'enclos ; entre ce rectangle
+    // et la boîte, il reste au moins la demi-largeur d'un cochon d'Inde (0,4).
+    const x = Math.min(ENCLOS.xMax - MARGE_ENCLOS, Math.max(ENCLOS.xMin + MARGE_ENCLOS, BOITE.x));
+    const z = Math.min(ENCLOS.zMax - MARGE_ENCLOS, Math.max(ENCLOS.zMin + MARGE_ENCLOS, BOITE.z));
+    expect(Math.hypot(BOITE.x - x, BOITE.z - z) - BOITE.rayon).toBeGreaterThanOrEqual(0.4);
+  });
+
+  it('se voit entière dès l’arrivée : près du milieu de l’écran, pas contre un bord', () => {
+    // Droite de l'écran = versLaDroite ; l'île va de -5,66 (coin gauche) à 5,66 (coin droit), et
+    // la tablette coupe déjà vers ±4,3. La boîte reste dans le tiers du milieu, à ±2.
+    expect(Math.abs(versLaDroite([BOITE.x, BOITE.z]))).toBeLessThan(2);
   });
 
   it('ne chevauche ni la cabane, ni le coin repas, ni le cactus, ni le nid', () => {
@@ -83,12 +92,13 @@ describe('boîte aux lettres : sa place (BOITE)', () => {
 
   it('ne gêne ni le portillon, ni le parvis, ni les villageois, ni le cochon d’Inde confié', () => {
     expect(BOITE.z + BOITE.rayon).toBeLessThan(PARVIS.zMin);
-    expect(BOITE.x + BOITE.rayon).toBeLessThan(PORTILLON.x0 - 1);
-    // Vue de la caméra (droite de l'écran = versLaDroite), la boîte elle-même (0,35 de part et
+    const milieu = (PORTILLON.x0 + PORTILLON.x1) / 2;
+    expect(Math.hypot(BOITE.x - milieu, BOITE.z - PORTILLON.z)).toBeGreaterThan(3);
+    // Vue de la caméra (droite de l'écran = versLaDroite), la boîte elle-même (0,4 de part et
     // d'autre une fois grandie) n'est jamais cachée par la zone d'appui d'un villageois (0,62).
     for (const p of PLACES_VILLAGEOIS) {
       const ecart = Math.abs(versLaDroite(p) - versLaDroite([BOITE.x, BOITE.z]));
-      expect(ecart - ZONE_VILLAGEOIS.rayon).toBeGreaterThan(0.35);
+      expect(ecart - ZONE_VILLAGEOIS.rayon).toBeGreaterThan(0.4);
       expect(Math.hypot(p[0] - BOITE.x, p[1] - BOITE.z)).toBeGreaterThan(3);
     }
     for (const place of PLACES_VILLAGEOIS) {

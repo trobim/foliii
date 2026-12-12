@@ -8,8 +8,8 @@ import type { Palette } from './palettes';
 import { BOITE } from './plan';
 import { ANGLE_BAISSE, angleDrapeau, avancerDrapeau, type EtatDrapeau } from './boiteScene';
 
-/** Taille de toute la boîte : assez grosse pour se voir sur téléphone, au bord de la ferme. */
-export const ECHELLE_BOITE = 1.25;
+/** Taille de toute la boîte : assez grosse pour se voir et se toucher sur téléphone. */
+export const ECHELLE_BOITE = 1.4;
 /** Hauteur du poteau (le dessous de la boîte). */
 const HAUT_POTEAU = 0.56;
 /** Boîte dodue : longueur (x, de l'arrière vers la porte), hauteur, largeur (z). */
@@ -18,10 +18,10 @@ const CORPS = { l: 0.56, h: 0.38, p: 0.4 } as const;
 const Y_CORPS = HAUT_POTEAU + CORPS.h / 2;
 /**
  * Zone d'appui invisible (cylindre, comme les villageois), bien plus large que la boîte (doigts
- * d'enfant), drapeau levé compris. En unités de la boîte (avant ECHELLE_BOITE) : 1,2 unité de
- * large dans la scène.
+ * d'enfant), drapeau levé compris. En unités de la boîte (avant ECHELLE_BOITE) : 1,4 unité de
+ * large dans la scène, soit environ 48 px sur un téléphone de 390 px au cadrage de départ.
  */
-export const ZONE_BOITE = { rayon: 0.48, hauteur: 1.3 } as const;
+export const ZONE_BOITE = { rayon: 0.5, hauteur: 1.3 } as const;
 /** Drapeau : longueur de la tige et taille du fanion. */
 const TIGE = 0.36;
 const FANION = { l: 0.16, h: 0.13 } as const;
@@ -96,69 +96,72 @@ export function BoiteAuxLettres({
       {/* Lumière cuite : ombre douce sous le poteau, et celle de la boîte poussée par le soleil. */}
       <OmbreDouce c={palette.lumiere.ombre} s={[0.42, 0.42]} opacite={0.45} />
       <OmbreDouce c={palette.lumiere.ombre} p={[0.22, 0, -0.26]} s={[0.75, 0.6]} opacite={0.22} />
-      <Fige>
-        {/* Pied rond et poteau en bois clair */}
-        <mesh
-          geometry={GEO.galet}
-          material={mat(b.poteauBord)}
-          position={[0, 0.05, 0]}
-          scale={[0.24, 0.1, 0.24]}
-        />
-        <mesh
-          geometry={GEO.cylindre}
-          material={mat(b.poteau)}
-          position={[0, HAUT_POTEAU / 2, 0]}
-          scale={[0.13, HAUT_POTEAU, 0.13]}
-        />
-        <mesh
-          geometry={GEO_PLATEAU}
-          material={mat(b.poteauBord)}
-          position={[0, HAUT_POTEAU - 0.01, 0]}
-        />
-        {/* La boîte dodue, sa porte plus claire et son bouton */}
-        <mesh geometry={GEO_CORPS} material={matCorps} position={[0, Y_CORPS + 0.02, 0]} />
-        <mesh
-          geometry={GEO_PORTE}
-          material={matPelage(b.corpsClair, b.tige)}
-          position={[CORPS.l / 2 - 0.005, Y_CORPS + 0.02, 0]}
-        />
-        <mesh
-          geometry={GEO.bille}
-          material={mat(b.bouton)}
-          position={[CORPS.l / 2 + 0.03, Y_CORPS + 0.04, 0.09]}
-          scale={0.07}
-        />
-        {/* Petit axe du drapeau */}
-        <mesh
-          geometry={GEO.bille}
-          material={mat(b.tige)}
-          position={[-0.1, Y_CORPS + 0.02, CORPS.p / 2 + 0.01]}
-          scale={0.07}
-        />
-      </Fige>
-      {/* La lettre qui dépasse de la fente, tournée vers la caméra */}
-      <group ref={lettre} position={[0.06, 0, 0]} rotation={[0, Math.PI / 4, 0.18]}>
-        <mesh geometry={GEO_LETTRE} material={mat(b.lettre)} />
-        <mesh
-          geometry={GEO.bille}
-          material={mat(b.cachet)}
-          position={[0, 0.01, 0.018]}
-          scale={[0.07, 0.07, 0.025]}
-        />
-      </group>
-      {/* Le drapeau : couché le long du côté, ou dressé quand une lettre attend */}
-      <group ref={pivot} position={[-0.1, Y_CORPS + 0.02, CORPS.p / 2 + 0.035]}>
-        <mesh
-          geometry={GEO.cylindre}
-          material={mat(b.tige)}
-          position={[0, TIGE / 2, 0]}
-          scale={[0.04, TIGE, 0.04]}
-        />
-        <mesh
-          geometry={GEO_FANION}
-          material={matPelage(b.drapeau, b.lettre)}
-          position={[FANION.l / 2 - 0.01, TIGE - FANION.h / 2, 0]}
-        />
+      {/* La boîte tournée de BOITE.angle (les ombres, poussées par le soleil, restent en place). */}
+      <group rotation={[0, BOITE.angle, 0]}>
+        <Fige>
+          {/* Pied rond et poteau en bois clair */}
+          <mesh
+            geometry={GEO.galet}
+            material={mat(b.poteauBord)}
+            position={[0, 0.05, 0]}
+            scale={[0.24, 0.1, 0.24]}
+          />
+          <mesh
+            geometry={GEO.cylindre}
+            material={mat(b.poteau)}
+            position={[0, HAUT_POTEAU / 2, 0]}
+            scale={[0.13, HAUT_POTEAU, 0.13]}
+          />
+          <mesh
+            geometry={GEO_PLATEAU}
+            material={mat(b.poteauBord)}
+            position={[0, HAUT_POTEAU - 0.01, 0]}
+          />
+          {/* La boîte dodue, sa porte plus claire et son bouton */}
+          <mesh geometry={GEO_CORPS} material={matCorps} position={[0, Y_CORPS + 0.02, 0]} />
+          <mesh
+            geometry={GEO_PORTE}
+            material={matPelage(b.corpsClair, b.tige)}
+            position={[CORPS.l / 2 - 0.005, Y_CORPS + 0.02, 0]}
+          />
+          <mesh
+            geometry={GEO.bille}
+            material={mat(b.bouton)}
+            position={[CORPS.l / 2 + 0.03, Y_CORPS + 0.04, 0.09]}
+            scale={0.07}
+          />
+          {/* Petit axe du drapeau */}
+          <mesh
+            geometry={GEO.bille}
+            material={mat(b.tige)}
+            position={[-0.1, Y_CORPS + 0.02, CORPS.p / 2 + 0.01]}
+            scale={0.07}
+          />
+        </Fige>
+        {/* La lettre qui dépasse de la fente, tournée vers la caméra (quelle que soit BOITE.angle) */}
+        <group ref={lettre} position={[0.06, 0, 0]} rotation={[0, Math.PI / 4 - BOITE.angle, 0.18]}>
+          <mesh geometry={GEO_LETTRE} material={mat(b.lettre)} />
+          <mesh
+            geometry={GEO.bille}
+            material={mat(b.cachet)}
+            position={[0, 0.01, 0.018]}
+            scale={[0.07, 0.07, 0.025]}
+          />
+        </group>
+        {/* Le drapeau : couché le long du côté, ou dressé quand une lettre attend */}
+        <group ref={pivot} position={[-0.1, Y_CORPS + 0.02, CORPS.p / 2 + 0.035]}>
+          <mesh
+            geometry={GEO.cylindre}
+            material={mat(b.tige)}
+            position={[0, TIGE / 2, 0]}
+            scale={[0.04, TIGE, 0.04]}
+          />
+          <mesh
+            geometry={GEO_FANION}
+            material={matPelage(b.drapeau, b.lettre)}
+            position={[FANION.l / 2 - 0.01, TIGE - FANION.h / 2, 0]}
+          />
+        </group>
       </group>
       <mesh
         geometry={GEO.cylindre}

@@ -27,12 +27,16 @@ export const GAMELLE = { x: 1.55, z: -2.35 } as const;
 export const BIBERON = { x: 0.35, z: -3.72 } as const;
 
 /**
- * Boîte aux lettres (J5, cadeaux des copains) : sur la colonne de gauche, au bord du chemin qui
- * vient du portillon, juste après son virage. Hors de l'enclos des cochons d'Inde, loin du coin
- * repas, du nid et du parvis où attendent les villageois. `rayon` : son encombrement au sol
- * (poteau, boîte et drapeau baissé).
+ * Boîte aux lettres (J5, cadeaux des copains) : contre la clôture de droite, sur la bande d'herbe
+ * libre entre le coin repas et le coin de devant. Vue de la caméra, elle est à droite du milieu
+ * de l'écran (et non plus contre le bord gauche, où la tablette la coupait) : entière et facile à
+ * toucher sur téléphone comme sur tablette, sans rien sur le parvis ni sur le chemin devant elle.
+ * Hors de portée des cochons d'Inde (ils s'arrêtent à MARGE_ENCLOS du bord de l'enclos), loin du
+ * portillon, du nid et des villageois. `rayon` : son encombrement au sol (poteau, boîte et
+ * drapeau baissé). `angle` : rotation autour de y ; π/4 tourne le côté du drapeau face à la
+ * caméra, la porte de profil vers la droite de l'écran.
  */
-export const BOITE = { x: -3.43, z: 2.6, rayon: 0.4 } as const;
+export const BOITE = { x: 3.4, z: 1.25, rayon: 0.42, angle: Math.PI / 4 } as const;
 
 /**
  * Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin.
@@ -156,11 +160,11 @@ export const BRINS: ReadonlyArray<readonly [number, number, number]> = [
 
 /** Petites fleurs décoratives hors de l'enclos. */
 export const FLEURS: ReadonlyArray<readonly [number, number]> = [
-  [3.45, 1.7],
+  // J5 : poussée vers le devant pour laisser sa place à la boîte aux lettres.
+  [3.45, 2.05],
   [3.4, -0.6],
   [-0.9, 3.5],
   [1.4, 3.45],
-  // J5 : déplacée un peu plus loin pour laisser sa place à la boîte aux lettres.
   [-3.55, 1.6],
   [-1.6, -3.4],
   [3.3, 3.3],
