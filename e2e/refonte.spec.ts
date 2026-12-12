@@ -386,7 +386,26 @@ test.describe('Éventail « + »', () => {
     await expect(plus).toHaveAttribute('aria-expanded', 'false');
   });
 
-  for (const nom of ['Construire', 'Boutique']) {
+  test('Construire ouvre le catalogue des constructions (J6), Fermer le referme', async ({
+    page,
+  }) => {
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page);
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Construire').click();
+    const catalogue = page.getByRole('dialog', { name: 'Construire' });
+    await expect(catalogue).toBeVisible();
+    await expect(bouton(page, 'Plus d’actions')).toHaveAttribute('aria-expanded', 'false');
+    await catalogue.getByRole('button', { name: 'Fermer' }).click();
+    await expect(catalogue).toHaveCount(0);
+    // Le jeu reste jouable.
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(menu(page, 'Popcorn')).toBeAttached();
+    expect(erreurs).toEqual([]);
+  });
+
+  for (const nom of ['Boutique']) {
     test(`${nom} : Piquou répond « Bientôt ! », rien ne casse`, async ({ page }) => {
       const erreurs: string[] = [];
       page.on('pageerror', (e) => erreurs.push(e.message));
