@@ -7,7 +7,8 @@ import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import type { Palette } from './palettes';
 import { ENCLOS, MARGE_ENCLOS, ecartEntre } from './plan';
-import { identite, type CochonEnScene } from './Prairie';
+import { identite } from './identite';
+import type { CochonEnScene } from './Prairie';
 
 /** Une position partagée : chaque cochon d'Inde garde le même objet et le modifie. */
 export interface Position {

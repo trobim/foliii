@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { DirectionalLight } from 'three';
-import { TYPES, type Heros, type TypeId, type VISAGES } from '@foliii/content';
+import type { Heros, TypeId, VISAGES } from '@foliii/content';
+import { identite } from './identite';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
 import { RenduMaquette } from './RenduMaquette';
@@ -31,12 +32,9 @@ export type CochonEnScene = DetailsCochonEnScene &
     | { heros: Heros; id?: undefined; type?: TypeId | undefined }
   );
 
-/** Identifiant et race d'un cochon d'Inde de la scène, quelle que soit sa forme. */
-export function identite(c: CochonEnScene): { id: string; type: TypeId | undefined } {
-  if (c.id !== undefined) return { id: c.id, type: c.type };
-  const id = c.heros.id;
-  return { id, type: c.type ?? TYPES.find((t) => t.id === id)?.id };
-}
+// `identite` vit dans identite.ts : CochonPromeneur l'importait d'ici, ce qui faisait une boucle
+// d'imports (Prairie → NidDouillet → CochonPromeneur → Prairie) et cassait le toucher des cochons.
+export { identite } from './identite';
 
 interface DetailsCochonEnScene {
   /**
