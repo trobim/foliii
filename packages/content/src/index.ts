@@ -243,7 +243,7 @@ export const TEXTES = {
     obtenus: 'Obtenus : {n}',
     rarete: 'Rareté',
     monde: 'Monde',
-    nourriturePreferee: 'Nourriture préférée',
+    nourriturePreferee: 'Favori',
     donnerNom: 'Donner un nom',
     nomHasard: 'Nom au hasard',
     /** Champ de saisie du nom (nom accessible). */
@@ -256,7 +256,7 @@ export const TEXTES = {
     /** Nom accessible du nid douillet dans la scène. */
     nid: 'Le nid douillet',
     /** Page spéciale de Popcorn et Chocolat. */
-    pageHeros: 'Héros de la ferme',
+    pageHeros: 'Héros',
     emojis: {
       /* J2 */
       /** J2+ : menu du nid. */
@@ -298,7 +298,7 @@ export const TEXTES = {
     /* --- Écran (repris de apps/web/src/ui/textes.ts par l'agent interface, J2) --- */
     /** Bouton des réglages en haut à droite (nom accessible et titre du panneau). */
     reglages: 'Réglages',
-    mouvementsReduits: 'Mouvements réduits',
+    mouvementsReduits: 'Calme',
     /** Gros bouton « + » en bas à droite (nom accessible). */
     plus: 'Plus d’actions',
     construire: 'Construire',
@@ -316,15 +316,15 @@ export const TEXTES = {
     perou: 'Pérou',
     /** Nom accessible du bouton et titre de la confirmation. */
     vacancesPerou: 'Vacances au Pérou',
-    perouOui: 'Bon voyage !',
-    perouNon: '{nom} reste ici',
+    perouOui: 'Partir',
+    perouNon: 'Rester',
     annuler: 'Annuler',
     /** Sous le champ du nom. */
     nomAide: '2 à 12 lettres',
     /* --- J2 : carnet --- */
     pages: 'Pages',
     fermerCarnet: 'Fermer le carnet',
-    retourPages: 'Retour aux pages',
+    retourPages: 'Retour',
     /** Pastille d'une page débloquée depuis la dernière visite du carnet. */
     nouveau: 'Nouveau !',
     /** Nombre obtenu sur une vignette, ex. « ×3 ». */
