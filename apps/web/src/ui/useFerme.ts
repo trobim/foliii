@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   agir,
   avancerFerme,
+  bilanAbsence,
   creerFerme,
   evenementsEntre,
   nouvelleVisite,
   type Action,
+  type BilanAbsence,
   type Evenement,
   type Ferme,
   type Resultat,
@@ -22,22 +24,34 @@ import {
 /** L'horloge avance la ferme toutes les 5 secondes (contrat d'écran J1) : nid, bébés qui grandissent. */
 export const TIC_MS = 5000;
 
-/** Ouverture : la ferme sauvegardée (comptée comme une visite) et ce qui s'est passé pendant l'absence. */
+/**
+ * Ouverture : la ferme sauvegardée (comptée comme une visite) et ce qui s'est passé pendant
+ * l'absence. S'il s'est passé quelque chose de notable, c'est la carte « Pendant ton absence »
+ * (`bilan`) qui le raconte, au lieu des annonces de Piquou une par une.
+ */
 function ouvrir(stockage: Stockage, maintenant: number) {
   const lue = lireFerme(stockage);
-  if (!lue) return { ferme: creerFerme(maintenant), evenements: [] as Evenement[] };
+  if (!lue) {
+    return { ferme: creerFerme(maintenant), evenements: [] as Evenement[], bilan: null };
+  }
   const ferme = nouvelleVisite(lue, maintenant);
-  return { ferme, evenements: evenementsEntre(lue, ferme) };
+  const evenements = evenementsEntre(lue, ferme);
+  return { ferme, evenements, bilan: bilanAbsence(lue, ferme, evenements) };
 }
 
 /**
  * La ferme du joueur : chargée au démarrage, avancée par l'horloge, sauvegardée à chaque changement.
  * `onEvenements` reçoit ce que Piquou doit annoncer (naissances, pages du carnet…), au chargement,
- * à chaque tic et après chaque action. `maintenant` est l'heure du dernier tic ou de la dernière
+ * à chaque tic et après chaque action. Au chargement, s'il y a un bilan d'absence, c'est
+ * `onBilan` qui le reçoit à la place (avec les mêmes événements, pour les sons). `maintenant` est l'heure du dernier tic ou de la dernière
  * action : l'écran s'en sert pour la taille des bébés et la barre du nid.
  * Deux onglets ouverts : chacun adopte la ferme de l'autre dès qu'elle est plus récente.
  */
-export function useFerme(stockage: Stockage, onEvenements?: (e: Evenement[]) => void) {
+export function useFerme(
+  stockage: Stockage,
+  onEvenements?: (e: Evenement[]) => void,
+  onBilan?: (bilan: BilanAbsence, evenements: Evenement[]) => void,
+) {
   const [depart] = useState(() => {
     const t = Date.now();
     return { t, ...ouvrir(stockage, t) };
@@ -46,8 +60,10 @@ export function useFerme(stockage: Stockage, onEvenements?: (e: Evenement[]) => 
   const [maintenant, setMaintenant] = useState(depart.t);
   const refFerme = useRef(ferme);
   const refAnnonce = useRef(onEvenements);
+  const refBilan = useRef(onBilan);
   useEffect(() => {
     refAnnonce.current = onEvenements;
+    refBilan.current = onBilan;
   });
 
   const changer = useCallback((suivante: Ferme, t: number, evenements: Evenement[]) => {
@@ -62,7 +78,8 @@ export function useFerme(stockage: Stockage, onEvenements?: (e: Evenement[]) => 
   useEffect(() => {
     if (annonceDepart.current) return;
     annonceDepart.current = true;
-    if (depart.evenements.length > 0) refAnnonce.current?.(depart.evenements);
+    if (depart.bilan) refBilan.current?.(depart.bilan, depart.evenements);
+    else if (depart.evenements.length > 0) refAnnonce.current?.(depart.evenements);
   }, [depart]);
 
   // N'écrase jamais une ferme plus récente écrite par un autre onglet (voir `ecrireFerme`).

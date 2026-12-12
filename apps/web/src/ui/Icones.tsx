@@ -135,3 +135,30 @@ export function IconeRetour({ classe }: Props) {
     </svg>
   );
 }
+
+/** Cadenas doré (pages des mondes pas encore ouverts). Couleurs propres : posé sur une vignette. */
+export function IconeCadenas({ classe }: Props) {
+  return (
+    <svg {...base(classe)}>
+      <path
+        d="M7.5 11V8.5a4.5 4.5 0 0 1 9 0V11"
+        fill="none"
+        stroke="#8a6a2e"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <rect
+        x="4.5"
+        y="10.5"
+        width="15"
+        height="11"
+        rx="3"
+        fill="#e8b84a"
+        stroke="#8a6a2e"
+        strokeWidth="1.8"
+      />
+      <circle cx="12" cy="15.4" r="1.7" fill="#6b4a2f" />
+      <path d="M12 16.5v2.2" stroke="#6b4a2f" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}

@@ -13,17 +13,22 @@ interface Props {
   /** Le système impose déjà les mouvements réduits : l'interrupteur est verrouillé. */
   imposeParSysteme: boolean;
   onMouvementReduit: (oui: boolean) => void;
+  /** J2+ : sons du jeu activés. */
+  sons: boolean;
+  onSons: (oui: boolean) => void;
   /** Le focus clavier quitte les réglages : le panneau se replie (il ne cache rien derrière lui). */
   onFermer: () => void;
 }
 
-/** Bouton ⚙️ en haut à droite et son petit panneau (un seul réglage pour l'instant). */
+/** Bouton ⚙️ en haut à droite et son petit panneau : mouvements réduits, sons. */
 export function Reglages({
   ouvert,
   onBasculer,
   mouvementReduit,
   imposeParSysteme,
   onMouvementReduit,
+  sons,
+  onSons,
   onFermer,
 }: Props) {
   const refPanneau = useMemo(() => refAvecSortie(), []);
@@ -62,6 +67,17 @@ export function Reglages({
             onClick={() => onMouvementReduit(!mouvementReduit)}
           >
             <span className="interrupteur-texte">{TI.mouvementsReduits}</span>
+            <span className="interrupteur-piste" aria-hidden="true">
+              <span className="interrupteur-bouton" />
+            </span>
+          </button>
+          <button
+            type="button"
+            className="bouton interrupteur"
+            aria-pressed={sons}
+            onClick={() => onSons(!sons)}
+          >
+            <span className="interrupteur-texte">{TI.sons}</span>
             <span className="interrupteur-piste" aria-hidden="true">
               <span className="interrupteur-bouton" />
             </span>

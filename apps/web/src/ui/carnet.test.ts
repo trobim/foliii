@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { TYPES } from '@foliii/content';
 import { agir, avancerFerme, creerFerme, type Ferme } from '@foliii/game-core';
-import { indicePageCachee, lireVues, precisionPage, pagesEnOrdre, pagesNouvelles } from './carnet';
+import {
+  bientotMonde,
+  groupesVerrouilles,
+  indicePageCachee,
+  lireVues,
+  precisionPage,
+  pagesEnOrdre,
+  pagesNouvelles,
+} from './carnet';
 import { identiteCochon } from './MenuCochon';
 
 const T0 = 1_800_000_000_000;
@@ -89,5 +97,20 @@ describe('fiche compacte', () => {
     const chocolat = f.cochons.find((c) => c.id === 'chocolat')!;
     expect(identiteCochon(chocolat, false, true).etat).toBe('Au nid douillet');
     expect(identiteCochon(chocolat, false, true).sexe?.symbole).toBe('♀');
+  });
+});
+
+describe('J2+ : cadenas « Monde Neige, bientôt »', () => {
+  it('les pages des mondes sont groupées par monde, Neige d’abord, avec leur cadenas', () => {
+    const groupes = groupesVerrouilles(pagesEnOrdre(creerFerme(T0)));
+    expect(groupes[0]?.origine).toBe('neige');
+    expect(bientotMonde('neige')).toBe('Monde Neige, bientôt');
+    const ids = groupes.flatMap((g) => g.pages.map((p) => p.type.id));
+    expect(ids.sort()).toEqual(
+      TYPES.filter((t) => !t.obtenable)
+        .map((t) => t.id)
+        .sort(),
+    );
+    for (const g of groupes) for (const p of g.pages) expect(p.type.origine).toBe(g.origine);
   });
 });
