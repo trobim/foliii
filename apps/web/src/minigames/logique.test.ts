@@ -10,6 +10,7 @@ import {
   demarrerBiberon,
   demarrerTri,
   DT_MAX,
+  gesteTapis,
   jugerBiberon,
   jugerTri,
   legumeCourant,
@@ -19,7 +20,10 @@ import {
   sequenceLegumes,
   tempsDescente,
   tirerTrait,
+  trierAvecVerrou,
   trierLegume,
+  VERROU_APPUI_MS,
+  SEUIL_GLISSE,
   vitesseLait,
   type Cible,
   type EtatBiberon,
@@ -286,5 +290,54 @@ describe('tri : robots', () => {
     expect(e.fini).toBe(true);
     expect(e.erreurs).toBe(T.legumes);
     expect(e.reussi).toBe(false);
+  });
+});
+
+describe('tri : entrées (pièges du toucher)', () => {
+  it('un toucher court sur le tapis (même au centre, sur le légume) ne trie rien', () => {
+    for (const [dx, dy] of [
+      [0, 0],
+      [5, 3],
+      [-10, 12],
+      [SEUIL_GLISSE - 1, 0],
+      [0, SEUIL_GLISSE - 1],
+      [0, -80], // vers le haut : pas un geste de tri
+    ] as const)
+      expect(gesteTapis(dx, dy)).toBeNull();
+  });
+
+  it('un vrai glissé trie : gauche, droite, ou vers le bas pour la poubelle', () => {
+    expect(gesteTapis(-60, 5)).toBe('gauche');
+    expect(gesteTapis(60, -5)).toBe('droite');
+    expect(gesteTapis(10, 70)).toBe('centre');
+  });
+
+  it('un double appui plus rapide que le verrou ne trie qu’un seul légume', () => {
+    const depart = { etat: demarrerTri(1), dernierAppui: null };
+    const cible = cibleDe(legumeCourant(depart.etat)!);
+    const un = trierAvecVerrou(depart, cible, 1000);
+    const deux = trierAvecVerrou(un, cible, 1000 + VERROU_APPUI_MS - 1);
+    expect(un.etat.index).toBe(1);
+    expect(deux).toBe(un);
+    expect(deux.etat.erreurs).toBe(0);
+  });
+
+  it('un enfant rapide (appuis espacés du verrou) n’est jamais freiné', () => {
+    let v: { etat: EtatTri; dernierAppui: number | null } = {
+      etat: demarrerTri(1),
+      dernierAppui: null,
+    };
+    let t = 0;
+    while (!v.etat.fini) {
+      v = trierAvecVerrou(v, cibleDe(legumeCourant(v.etat)!), t);
+      t += VERROU_APPUI_MS;
+    }
+    expect(v.etat.index).toBe(T.legumes);
+    expect(v.etat.reussi).toBe(true);
+  });
+
+  it('le verrou reste court (sous 150 ms)', () => {
+    expect(VERROU_APPUI_MS).toBeGreaterThanOrEqual(100);
+    expect(VERROU_APPUI_MS).toBeLessThanOrEqual(150);
   });
 });

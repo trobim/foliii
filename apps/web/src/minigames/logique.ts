@@ -274,3 +274,49 @@ export function avancerTri(e: EtatTri, dt: number, reglage: ReglageTri = MINI_DE
   const erreurs = etat.erreurs + (etat.sequence.length - etat.index);
   return { ...etat, erreurs, fini: true, reussi: jugerTri(erreurs, reglage) };
 }
+
+/* ---------------------------------------------------------------- Tri : entrées */
+
+/**
+ * Distance (px) à partir de laquelle un glissé sur le tapis compte comme un geste vers une cible.
+ * Constante d'interface (taille du doigt), pas un réglage de jeu.
+ */
+export const SEUIL_GLISSE = 36;
+
+/**
+ * Le geste fait sur le tapis : un glissé surtout vers le bas = poubelle, sinon le côté.
+ * Un toucher court ne trie rien : l'enfant qui touche le légume pour « l'attraper » ne fait
+ * pas d'erreur ; pour la poubelle, il y a le bouton poubelle entre les deux bacs.
+ */
+export function gesteTapis(dx: number, dy: number, seuil: number = SEUIL_GLISSE): Cible | null {
+  if (Math.max(Math.abs(dx), dy) < seuil) return null;
+  return dy > Math.abs(dx) ? 'centre' : dx < 0 ? 'gauche' : 'droite';
+}
+
+/**
+ * Verrou anti-rebond (ms) : un 2e appui à moins de VERROU_APPUI_MS du tri précédent est ignoré,
+ * sinon un double appui sur un bac y envoie aussi le légume suivant. 130 ms reste sous le
+ * temps de réaction d'un enfant (voir le nouveau légume puis toucher prend bien plus) : un
+ * joueur rapide n'est jamais freiné. Constante d'interface, pas un réglage de jeu.
+ */
+export const VERROU_APPUI_MS = 130;
+
+export interface TriVerrouille {
+  readonly etat: EtatTri;
+  /** Heure (ms) du dernier tri accepté, ou null avant le premier. */
+  readonly dernierAppui: number | null;
+}
+
+/** Trie le légume courant, sauf si l'appui arrive trop vite après le tri précédent. */
+export function trierAvecVerrou(
+  v: TriVerrouille,
+  cible: Cible,
+  maintenant: number,
+  verrou: number = VERROU_APPUI_MS,
+  reglage: ReglageTri = MINI_DEFIS.tri,
+): TriVerrouille {
+  if (v.dernierAppui !== null && maintenant - v.dernierAppui < verrou) return v;
+  const etat = trierLegume(v.etat, cible, reglage);
+  if (etat === v.etat) return v;
+  return { etat, dernierAppui: maintenant };
+}

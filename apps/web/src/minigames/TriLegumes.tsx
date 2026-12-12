@@ -14,16 +14,16 @@ import { TME as AJ, remplir } from './textes';
 import {
   avancerTri,
   demarrerTri,
+  gesteTapis,
   legumeCourant,
-  trierLegume,
+  trierAvecVerrou,
   type Cible,
   type Legume,
+  type TriVerrouille,
 } from './logique';
 import { useBoucle } from './useBoucle';
 
 const R = MINI_DEFIS.tri;
-/** Distance (px) à partir de laquelle un glissé compte comme un geste vers une cible. */
-const SEUIL_GLISSE = 36;
 
 const CIBLES: readonly { cible: Cible; legume: Legume }[] = [
   { cible: 'gauche', legume: 'carotte' },
@@ -111,15 +111,20 @@ interface Props {
 }
 
 /**
- * Les légumes descendent le tapis un par un, de plus en plus vite. On les glisse (gauche,
- * droite, ou vers le bas pour la poubelle), on touche le tapis du côté voulu, ou on touche une
- * cible. Un légume qui arrive en bas sans être trié est une erreur.
+ * Les légumes descendent le tapis un par un, de plus en plus vite. On touche une cible (bac des
+ * carottes, poubelle, bac des salades), ou on glisse le légume (gauche, droite, vers le bas pour
+ * la poubelle). Toucher le tapis sans glisser ne trie rien. Un légume qui arrive en bas sans être
+ * trié est une erreur. Un 2e appui trop rapproché (double appui) est ignoré.
  */
 export function TriLegumes({ graine, actif, onResultat }: Props) {
-  const [etat, setEtat] = useState(() => demarrerTri(graine));
+  const [jeu, setJeu] = useState<TriVerrouille>(() => ({
+    etat: demarrerTri(graine),
+    dernierAppui: null,
+  }));
+  const etat = jeu.etat;
   const depart = useRef<{ x: number; y: number } | null>(null);
 
-  useBoucle(actif && !etat.fini, (dt) => setEtat((e) => avancerTri(e, dt)));
+  useBoucle(actif && !etat.fini, (dt) => setJeu((j) => ({ ...j, etat: avancerTri(j.etat, dt) })));
 
   const signale = useRef(false);
   useEffect(() => {
@@ -130,7 +135,9 @@ export function TriLegumes({ graine, actif, onResultat }: Props) {
   }, [etat, onResultat]);
 
   const trier = (cible: Cible) => {
-    if (actif) setEtat((e) => trierLegume(e, cible));
+    if (!actif) return;
+    const maintenant = performance.now();
+    setJeu((j) => trierAvecVerrou(j, cible, maintenant));
   };
 
   useEffect(() => {
@@ -144,7 +151,10 @@ export function TriLegumes({ graine, actif, onResultat }: Props) {
       const cible = touches[ev.key];
       if (!cible) return;
       ev.preventDefault();
-      setEtat((e) => trierLegume(e, cible));
+      // Touche gardée enfoncée : la répétition automatique ne trie pas toute la file.
+      if (ev.repeat) return;
+      const maintenant = performance.now();
+      setJeu((j) => trierAvecVerrou(j, cible, maintenant));
     };
     window.addEventListener('keydown', clavier);
     return () => window.removeEventListener('keydown', clavier);
@@ -159,15 +169,9 @@ export function TriLegumes({ graine, actif, onResultat }: Props) {
     const dx = ev.clientX - depart.current.x;
     const dy = ev.clientY - depart.current.y;
     depart.current = null;
-    if (Math.max(Math.abs(dx), dy) >= SEUIL_GLISSE) {
-      // Glissé : surtout vers le bas = poubelle, sinon le côté.
-      trier(dy > Math.abs(dx) ? 'centre' : dx < 0 ? 'gauche' : 'droite');
-      return;
-    }
-    // Un simple toucher : le tiers du tapis où l'on a touché (gauche, milieu, droite).
-    const r = ev.currentTarget.getBoundingClientRect();
-    const f = (ev.clientX - r.left) / r.width;
-    trier(f < 1 / 3 ? 'gauche' : f > 2 / 3 ? 'droite' : 'centre');
+    // Seul un vrai glissé trie ; un toucher court sur le tapis ou le légume ne fait rien.
+    const cible = gesteTapis(dx, dy);
+    if (cible) trier(cible);
   };
 
   const legume = legumeCourant(etat);
