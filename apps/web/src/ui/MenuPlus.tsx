@@ -14,8 +14,8 @@ export const RAYON_EVENTAIL = 160;
  * Les entrées sont des icônes seules, sans libellé écrit (choix de Fabio : les libellés se
  * chevauchaient sur téléphone) ; chacune garde son nom accessible.
  *
- * L'éventail s'ouvre du haut (un peu à gauche, 350°, pour que le libellé du haut ne touche pas
- * le bord droit) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
+ * L'éventail s'ouvre du haut (un peu à gauche, 350°, pour que le disque du haut garde sa marge
+ * à droite) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
  */
 export const POINTS_EVENTAIL = pointsSurArc(ENTREES.length, RAYON_EVENTAIL, 350, 270);
 
