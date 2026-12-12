@@ -3,6 +3,7 @@ import type { EtatAchat, PrixConfier } from '@foliii/game-core';
 import { Dialogue } from './Dialogues';
 import { IconeFermer } from './Icones';
 import { ICONES_MARCHE, Illustration } from './Illustrations';
+import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 import { remplir, TI } from './textes';
 
 /** Les libellés du marché (tous dans @foliii/content). */
@@ -200,7 +201,18 @@ export function CarteAchat({ achat, etat, onAcheter, onFermer }: AchatProps) {
       classe={`carte-marche carte-achat etat-${etat.etat}`}
     >
       <span className="carte-achat-dessin" aria-hidden="true">
-        <Illustration emoji={DESSIN_ACHAT[achat.id]} classe="dialogue-illustration" />
+        {estConstruction(achat.id) ? (
+          <img
+            className="carte-construction-vignette"
+            src={VIGNETTES_CONSTRUCTION[achat.id]}
+            alt=""
+            width={256}
+            height={256}
+            draggable={false}
+          />
+        ) : (
+          <Illustration emoji={DESSIN_ACHAT[achat.id]} classe="dialogue-illustration" />
+        )}
         {(etat.etat === 'niveau' || etat.etat === 'requiert') && (
           <Illustration emoji={ICONES_MARCHE.cadenas} classe="carte-achat-cadenas" />
         )}

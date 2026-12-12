@@ -204,6 +204,11 @@ interface Props {
   actions: readonly ActionCochon[];
   /** Cœur cadenas de la fiche : garder (`true`) ou ne plus garder (`false`). */
   onGarder: (garde: boolean) => void;
+  /**
+   * J6 : barrière de la fiche (« Enclos » / « Sortir », d'après `actions`) : entrer dans l'enclos
+   * des copains (`true`) ou en sortir (`false`).
+   */
+  onEnclos?: ((dedans: boolean) => void) | undefined;
 }
 
 /** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
@@ -243,11 +248,18 @@ export function MenuCochon({
   onPerou,
   actions,
   onGarder,
+  onEnclos,
 }: Props) {
   const disposition = dispositionMenu(actions);
   const angles = ANGLES_MENU;
   const garde = actions.includes('nePlusGarder');
   const peutGarder = garde || actions.includes('garder');
+  // J6 : « Sortir » s'il est dans l'enclos des copains, « Enclos » s'il y reste une place.
+  const enclos = actions.includes('sortirEnclos')
+    ? 'sortirEnclos'
+    : actions.includes('enclos')
+      ? 'enclos'
+      : null;
   const nom = cochon.nom;
   const { sexe, race, etat } = identiteCochon(cochon, bebe, auNid);
 
@@ -373,7 +385,7 @@ export function MenuCochon({
           compacte
           couleur="bonheur"
         />
-        {(peutGarder || onPerou) && (
+        {(peutGarder || onPerou || (enclos && onEnclos)) && (
           <div className="carte-actions">
             {peutGarder && (
               <button
@@ -384,6 +396,17 @@ export function MenuCochon({
               >
                 <Illustration emoji={ICONES_MARCHE.garder} classe="carte-perou-emoji" />
                 {garde ? TEXTES_MARCHE.libelles.nePlusGarder : TEXTES_MARCHE.libelles.garder}
+              </button>
+            )}
+            {enclos && onEnclos && (
+              <button
+                type="button"
+                className={`bouton carte-enclos ${enclos}`}
+                data-testid="fiche-enclos"
+                onClick={() => onEnclos(enclos === 'enclos')}
+              >
+                <Illustration emoji={ICONES_MARCHE[enclos]} classe="carte-perou-emoji" />
+                {TEXTES_MARCHE.libelles[enclos]}
               </button>
             )}
             {onPerou && (
