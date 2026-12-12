@@ -555,7 +555,8 @@ test.describe('Placement libre des objets', () => {
     await page.getByTestId('placement-tourner').click();
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await lireSauvegarde(page)).version).toBe(6);
-    expect(await disposition(page)).toEqual({
+    // Les constructions J6 pas encore achetées ont aussi leur case de départ (non vérifiée ici).
+    expect(await disposition(page)).toMatchObject({
       foin: { i: 6, j: 2, rotation: 0 },
       gamelle: { i: 5, j: 2, rotation: 0 },
       biberon: { i: 5, j: 0, rotation: 0 },
