@@ -705,6 +705,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       <Canvas
         className="scene"
         shadows="percentage"
+        // Jeu léger : le carnet et les mini-défis couvrent toute la ferme, la 3D se met en pause
+        // derrière eux (dernière image gardée, redessinée seulement si l'écran change de taille).
+        frameloop={carnet || defi ? 'demand' : 'always'}
         camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
         role="img"
         aria-label={TI.scene}

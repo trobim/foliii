@@ -3,8 +3,13 @@ import { useGLTF } from '@react-three/drei';
 import {
   Box3,
   Color,
+  Euler,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
+  Quaternion,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Vector3,
@@ -31,6 +36,62 @@ export const MODELES = {
 } as const;
 
 export type NomModele = keyof typeof MODELES;
+
+/**
+ * Jeu léger : silhouettes d'ombre allégées (`tools/meshy/ombre.mjs`, 10 à 25 % des triangles,
+ * écart de forme sous 0,2 %). Le soleil dessine celles-ci dans sa carte d'ombre (floue) au lieu
+ * des modèles complets ; à l'écran, on voit toujours le modèle complet.
+ */
+const OMBRES: Partial<Record<NomModele, string>> = {
+  cochon: '/modeles/popcorn-ombre.glb',
+  piquou: '/modeles/piquou-ombre.glb',
+  cabane: '/modeles/cabane-ombre.glb',
+  cloture: '/modeles/cloture-ombre.glb',
+};
+
+/** Calque des silhouettes d'ombre : la caméra ne le voit pas (ni les appuis), le soleil si. */
+export const CALQUE_OMBRE = 1;
+/** Calques vus par la caméra d'ombre du soleil : la scène (0) et les silhouettes (1). */
+export const CALQUES_SOLEIL = 0b11;
+/** Matière des silhouettes : jamais dessinée à l'écran (le passage d'ombre prend la sienne). */
+const MAT_SILHOUETTE = new MeshBasicMaterial();
+
+/** Maillages d'une silhouette d'ombre, avec leur place dans le modèle. */
+function lireSilhouette(ombre: Object3D): Array<{ mesh: Mesh; matrice: Matrix4 }> {
+  ombre.updateMatrixWorld(true);
+  const liste: Array<{ mesh: Mesh; matrice: Matrix4 }> = [];
+  ombre.traverse((o) => {
+    if (o instanceof Mesh) liste.push({ mesh: o, matrice: o.matrixWorld.clone() });
+  });
+  return liste;
+}
+
+/** Le modèle ne porte plus d'ombre lui-même : sa silhouette allégée la porte à sa place. */
+function ajouterSilhouette(objet: Object3D, ombre: Object3D) {
+  objet.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = false;
+  });
+  for (const { mesh, matrice } of lireSilhouette(ombre)) {
+    const s = new Mesh(mesh.geometry, MAT_SILHOUETTE);
+    s.matrixAutoUpdate = false;
+    s.matrix.copy(matrice);
+    s.layers.set(CALQUE_OMBRE);
+    s.castShadow = true;
+    s.name = 'silhouette-ombre';
+    objet.add(s);
+  }
+}
+
+// Jeu léger : tous les modèles et leurs silhouettes se téléchargent dès le chargement du code,
+// en même temps (et pas l'un après l'autre au fil de l'affichage de la scène).
+for (const url of [...Object.values(MODELES), ...Object.values(OMBRES)]) {
+  useGLTF.preload(url, false, true);
+}
+
+/** Fichier chargé pour la silhouette (le modèle lui-même s'il n'en a pas : rien de plus à charger). */
+function urlSilhouette(nom: NomModele): string {
+  return OMBRES[nom] ?? MODELES[nom];
+}
 
 export function estModele(nom: string): nom is NomModele {
   return Object.hasOwn(MODELES, nom);
@@ -418,6 +479,8 @@ function cloneCochon(scene: Object3D, v: Variation): Object3D {
 
 function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.Element {
   const { scene } = useGLTF(MODELES[nom], false, true);
+  const { scene: ombre } = useGLTF(urlSilhouette(nom), false, true);
+  const silhouette = OMBRES[nom] ? ombre : null;
   const graine = cochon?.graine;
   const type = cochon?.type;
   const cadre = useMemo(() => {
@@ -428,6 +491,7 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     const variation = graine !== undefined ? variationCochon(graine, type) : undefined;
     // Les clones partagent les géométries : un seul chargement par modèle.
     const objet = variation ? cloneCochon(scene, variation) : scene.clone(true);
+    if (silhouette) ajouterSilhouette(objet, silhouette);
     objet.scale.setScalar(echelle);
     const cadre = new Group();
     cadre.position.set(...decalage);
@@ -435,7 +499,7 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     if (variation) cadre.scale.set(...variation.echelle);
     cadre.updateMatrixWorld(true);
     return cadre;
-  }, [scene, taille, axe, graine, type, nom]);
+  }, [scene, silhouette, taille, axe, graine, type, nom]);
   // Les matières clonées par cochon d'Inde (robe) sont libérées quand il quitte la scène
   // (vacances au Pérou) ou change de robe : sinon elles s'accumulent au fil des naissances.
   useEffect(() => {
@@ -450,6 +514,81 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     };
   }, [cadre, graine]);
   return <primitive object={cadre} />;
+}
+
+/** Place d'un exemplaire d'un modèle répété : position au sol et rotation autour de y. */
+export interface Placement {
+  p: readonly [number, number, number];
+  r: number;
+}
+
+/**
+ * Le même modèle posé à plusieurs endroits (sections de clôture…) : un seul maillage instancié,
+ * donc un seul appel de dessin (et un seul pour l'ombre) au lieu d'un par exemplaire. Même
+ * géométrie, même matière, mêmes ombres : l'image est la même qu'avec des copies séparées.
+ */
+function ModeleInstancieCharge({
+  nom,
+  taille,
+  axe = 'max',
+  placements,
+}: Omit<PropsModele, 'cochon'> & { placements: readonly Placement[] }): JSX.Element {
+  const { scene } = useGLTF(MODELES[nom], false, true);
+  const { scene: ombre } = useGLTF(urlSilhouette(nom), false, true);
+  const silhouette = OMBRES[nom] ? ombre : null;
+  const groupe = useMemo(() => {
+    rendreMat(scene, nom !== 'cochon');
+    scene.updateMatrixWorld(true);
+    const boite = new Box3().setFromObject(scene);
+    const v3 = (p: Vector3) => [p.x, p.y, p.z] as const;
+    const { echelle, decalage } = cadrer(v3(boite.min), v3(boite.max), taille, axe);
+    const cadre = new Matrix4()
+      .makeTranslation(...decalage)
+      .multiply(new Matrix4().makeScale(echelle, echelle, echelle));
+    const g = new Group();
+    const place = new Matrix4();
+    const tourne = new Quaternion();
+    const un = new Vector3(1, 1, 1);
+    const instancier = (mesh: Mesh, matrice: Matrix4, material: Mesh['material']) => {
+      const inst = new InstancedMesh(mesh.geometry, material, placements.length);
+      // Matrice d'un exemplaire = sa place × le cadrage du modèle × la place du maillage dans le modèle.
+      const local = cadre.clone().multiply(matrice);
+      placements.forEach((pl, i) => {
+        tourne.setFromEuler(new Euler(0, pl.r, 0));
+        place.compose(new Vector3(...pl.p), tourne, un);
+        inst.setMatrixAt(i, place.clone().multiply(local));
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      inst.computeBoundingSphere();
+      g.add(inst);
+      return inst;
+    };
+    scene.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      const inst = instancier(o, o.matrixWorld, o.material);
+      inst.castShadow = !silhouette;
+      inst.receiveShadow = true;
+    });
+    if (silhouette) {
+      for (const { mesh, matrice } of lireSilhouette(silhouette)) {
+        const inst = instancier(mesh, matrice, MAT_SILHOUETTE);
+        inst.layers.set(CALQUE_OMBRE);
+        inst.castShadow = true;
+        inst.name = 'silhouette-ombre';
+      }
+    }
+    return g;
+  }, [scene, silhouette, taille, axe, nom, placements]);
+  // Seul l'objet instancié est à nous : géométrie et matière restent partagées avec le modèle.
+  useEffect(
+    () => () => {
+      groupe.traverse((o) => {
+        if (o instanceof InstancedMesh) o.dispose();
+      });
+    },
+    [groupe],
+  );
+  return <primitive object={groupe} />;
 }
 
 interface PropsSecours {
@@ -491,3 +630,20 @@ export function Modele({
 
 /** Hauteur du cochon d'Inde Meshy, dans le repère du modèle construit en code (avant ECHELLE_COCHON). */
 export const HAUT_MODELE_COCHON = 0.78;
+
+/** Un modèle Meshy répété à plusieurs places, dessiné en une fois (voir ModeleInstancieCharge). */
+export function ModeleInstancie({
+  secours,
+  ...props
+}: Omit<PropsModele, 'cochon'> & {
+  placements: readonly Placement[];
+  secours: ReactNode;
+}): JSX.Element {
+  return (
+    <SecoursSiErreur secours={secours}>
+      <Suspense fallback={secours}>
+        <ModeleInstancieCharge {...props} />
+      </Suspense>
+    </SecoursSiErreur>
+  );
+}

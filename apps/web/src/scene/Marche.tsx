@@ -1,3 +1,4 @@
+import { Fige } from './Fige';
 import { useCallback, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
@@ -229,7 +230,9 @@ export function Marche({
 
   return (
     <group name="marche">
-      <Parvis palette={palette} />
+      <Fige>
+        <Parvis palette={palette} />
+      </Fige>
       <Barriere palette={palette} ouvert={enRoute} mouvementReduit={mouvementReduit} />
       {affiches.map((a) => (
         <VillageoisAuMarche
