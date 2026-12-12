@@ -661,6 +661,8 @@ test.describe('Mode concentration : un menu ouvert efface le reste', () => {
     page,
   }) => {
     await ouvrir(page);
+    // Au départ, Piquou salue : sa bulle s'efface avec le reste dès qu'un panneau s'ouvre.
+    await expect(cactus(page)).toBeVisible();
     const panneaux: [string, () => Promise<void>][] = [
       ['Réglages', () => expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible()],
       [
@@ -672,6 +674,7 @@ test.describe('Mode concentration : un menu ouvert efface le reste', () => {
     for (const [nom, ouvert] of panneaux) {
       await bouton(page, nom).click();
       await ouvert();
+      await expect(page.locator('.zone-messages')).toBeHidden();
       for (const autre of COINS.filter((c) => c !== nom)) {
         await expect(bouton(page, autre), autre).toBeHidden();
       }
