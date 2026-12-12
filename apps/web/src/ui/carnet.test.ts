@@ -17,12 +17,14 @@ function apresNaissance(): Ferme {
 }
 
 describe('carnet', () => {
-  it('une page par type, les pages dorées de Popcorn et Chocolat en dernier', () => {
+  it('une page par type : les pages obtenues d’abord (dorées en tête), les cachées ensuite', () => {
     const pages = pagesEnOrdre(creerFerme(T0));
     expect(pages).toHaveLength(TYPES.length);
     const dorees = pages.filter((p) => p.type.pageDoree).map((p) => p.type.id);
     expect(dorees).toEqual(['popcorn', 'chocolat']);
-    expect(pages.slice(-2).map((p) => p.type.id)).toEqual(dorees);
+    expect(pages.slice(0, 2).map((p) => p.type.id)).toEqual(dorees);
+    const premiereCachee = pages.findIndex((p) => !p.obtenu);
+    expect(pages.slice(premiereCachee).every((p) => !p.obtenu)).toBe(true);
   });
 
   it('au départ, seules les pages de Popcorn et Chocolat sont obtenues', () => {

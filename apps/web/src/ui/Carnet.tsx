@@ -62,6 +62,8 @@ export function Carnet({ ferme, nouvelles, onFermer }: Props) {
   const [onglet, setOnglet] = useState<Onglet>('pages');
   const [detail, setDetail] = useState<TypeId | null>(null);
   const pages = pagesEnOrdre(ferme);
+  const obtenues = pages.filter((p) => p.obtenu);
+  const cachees = pages.filter((p) => !p.obtenu);
   const completion = completionCarnet(ferme);
   const page = pages.find((p) => p.type.id === detail) ?? null;
   const carte = useRef<HTMLDivElement>(null);
@@ -153,29 +155,65 @@ export function Carnet({ ferme, nouvelles, onFermer }: Props) {
               className="carnet-panneau"
             >
               {onglet === 'pages' ? (
-                <ul className="carnet-grille">
-                  {pages.map((p) => (
-                    <li key={p.type.id}>
-                      <button
-                        type="button"
-                        data-page={p.type.id}
-                        className={`bouton page${p.obtenu ? '' : ' cachee'}${p.type.pageDoree ? ' doree' : ''}`}
-                        style={{ '--rarete': rareteDe(p.type).couleur } as CSSProperties}
-                        onClick={() => setDetail(p.type.id)}
-                      >
-                        {nouvelles.has(p.type.id) && (
-                          <span className="page-nouveau">{TI.nouveau}</span>
-                        )}
-                        <Vignette type={p.type} obtenu={p.obtenu} />
-                        <span className="page-nom">{p.obtenu ? p.type.nom : TI.inconnu}</span>
-                        <span className="masque">{precisionPage(p)}</span>
-                        {p.obtenu && (
-                          <span className="page-compte">{remplir(TI.compte, { n: p.compte })}</span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul className="carnet-grille">
+                    {obtenues.map((p) => (
+                      <li key={p.type.id}>
+                        <button
+                          type="button"
+                          data-page={p.type.id}
+                          className={`bouton page${p.obtenu ? '' : ' cachee'}${p.type.pageDoree ? ' doree' : ''}`}
+                          style={{ '--rarete': rareteDe(p.type).couleur } as CSSProperties}
+                          onClick={() => setDetail(p.type.id)}
+                        >
+                          {nouvelles.has(p.type.id) && (
+                            <span className="page-nouveau">{TI.nouveau}</span>
+                          )}
+                          <Vignette type={p.type} obtenu={p.obtenu} />
+                          <span className="page-nom">{p.obtenu ? p.type.nom : TI.inconnu}</span>
+                          <span className="masque">{precisionPage(p)}</span>
+                          {p.obtenu && (
+                            <span className="page-compte">
+                              {remplir(TI.compte, { n: p.compte })}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {cachees.length > 0 && (
+                    <>
+                      <h3 className="carnet-sous-titre">
+                        {remplir(TI.aDecouvrir, { n: cachees.length })}
+                      </h3>
+                      <ul className="carnet-grille petite">
+                        {cachees.map((p) => (
+                          <li key={p.type.id}>
+                            <button
+                              type="button"
+                              data-page={p.type.id}
+                              className={`bouton page${p.obtenu ? '' : ' cachee'}${p.type.pageDoree ? ' doree' : ''}`}
+                              style={{ '--rarete': rareteDe(p.type).couleur } as CSSProperties}
+                              onClick={() => setDetail(p.type.id)}
+                            >
+                              {nouvelles.has(p.type.id) && (
+                                <span className="page-nouveau">{TI.nouveau}</span>
+                              )}
+                              <Vignette type={p.type} obtenu={p.obtenu} />
+                              <span className="page-nom">{p.obtenu ? p.type.nom : TI.inconnu}</span>
+                              <span className="masque">{precisionPage(p)}</span>
+                              {p.obtenu && (
+                                <span className="page-compte">
+                                  {remplir(TI.compte, { n: p.compte })}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </>
               ) : (
                 <Recettes ferme={ferme} />
               )}

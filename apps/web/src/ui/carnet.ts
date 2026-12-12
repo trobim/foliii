@@ -7,12 +7,18 @@ import { TEXTES } from '@foliii/content';
 export const CLE_CARNET_VU = 'foliii.carnet.vu.v1';
 
 /**
- * Les pages dans l'ordre d'affichage : les races d'abord (ordre de TYPES), et les pages dorées
- * de Popcorn et Chocolat en dernier, comme la plus belle page d'un album.
+ * Les pages dans l'ordre d'affichage (retour de Fabio, 12 décembre 2026 : trop de défilement) :
+ * d'abord ce qu'on a trouvé, pages dorées de Popcorn et Chocolat en tête, puis les races dans
+ * l'ordre de TYPES ; les pages encore cachées viennent après, dans une petite grille à part.
  */
 export function pagesEnOrdre(ferme: Ferme): PageCarnet[] {
   const pages = pagesCarnet(ferme);
-  return [...pages.filter((p) => !p.type.pageDoree), ...pages.filter((p) => p.type.pageDoree)];
+  const obtenues = pages.filter((p) => p.obtenu);
+  return [
+    ...obtenues.filter((p) => p.type.pageDoree),
+    ...obtenues.filter((p) => !p.type.pageDoree),
+    ...pages.filter((p) => !p.obtenu),
+  ];
 }
 
 /** Pages obtenues que le joueur n'a pas encore vues au carnet. */
