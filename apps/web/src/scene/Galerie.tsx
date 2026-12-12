@@ -5,6 +5,7 @@ import { ECHELLE_COCHON, HAUT_COCHON } from './CochonPromeneur';
 import { CochonModele } from './CochonModele';
 import { Bloc, OmbreDouce } from './partage';
 import { PALETTES } from './palettes';
+import { CALQUES_SOLEIL } from './Modele';
 
 /** Rotation de trois quarts des cochons d'Inde (radians, vers la droite de l'écran). */
 const TROIS_QUARTS = 0.4;
@@ -76,6 +77,7 @@ export function Galerie({
         intensity={2.5}
         color={palette.lumiere.soleil}
         castShadow
+        shadow-camera-layers-mask={CALQUES_SOLEIL}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-8}
         shadow-camera-right={8}

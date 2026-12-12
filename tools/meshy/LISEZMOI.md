@@ -43,3 +43,16 @@ Le décor (cabane, Piquou, clôture, foin, gamelle, biberon) est relissé avec `
 | biberon | 9 000     | 6                |
 
 Exemple : `git show 009b815:apps/web/public/modeles/cabane.glb > cabane-brut.glb && CIBLE=20000 node lisser.mjs cabane-brut.glb cabane-lisse.glb 6`.
+
+## Silhouettes d'ombre (jeu léger, 12 décembre 2026)
+
+`ombre.mjs` fabrique `<slug>-ombre.glb` : le même modèle allégé (10 à 25 % des triangles, écart de forme sous 0,2 %), sans texture ni normales. Le soleil dessine ces silhouettes dans sa carte d'ombre (calque 1, `CALQUE_OMBRE` dans `apps/web/src/scene/Modele.tsx`) ; à l'écran, on voit toujours le modèle complet. Captures avant/après identiques au pixel près (hors cochons qui bougent).
+
+| Silhouette    | Triangles      |
+| ------------- | -------------- |
+| popcorn-ombre | 40 000 → 4 000 |
+| cabane-ombre  | 20 000 → 5 116 |
+| piquou-ombre  | 16 000 → 3 502 |
+| cloture-ombre | 8 000 → 1 408  |
+
+À refaire après chaque nouveau modèle : `node tools/meshy/ombre.mjs apps/web/public/modeles/<slug>.glb apps/web/public/modeles/<slug>-ombre.glb 0.15`, puis ajouter le fichier dans `OMBRES`.

@@ -1,9 +1,9 @@
-import { useRef, type JSX } from 'react';
+import { useMemo, useRef, type JSX } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { Cactus } from './Cactus';
 import { Cabane, Cloture, CoinRepas } from './Decor';
-import { Modele } from './Modele';
+import { Modele, ModeleInstancie, type Placement } from './Modele';
 import { OmbreDouce } from './partage';
 import type { Palette } from './palettes';
 import { BIBERON, CABANE, CLOTURE, FOIN, GAMELLE } from './plan';
@@ -91,39 +91,35 @@ export function CoinRepasModele({ palette }: { palette: Palette }): JSX.Element 
 export function ClotureModele({ palette }: { palette: Palette }): JSX.Element {
   const { bord, poteaux, porteDevant } = CLOTURE;
   const pas = (2 * bord) / (poteaux - 1);
-  const sections: Array<{ p: [number, number, number]; r: number }> = [];
-  const cotes = [
-    { long: 'x', fixe: -bord, porte: -1 },
-    { long: 'x', fixe: bord, porte: porteDevant },
-    { long: 'z', fixe: -bord, porte: -1 },
-    { long: 'z', fixe: bord, porte: -1 },
-  ] as const;
-  for (const cote of cotes) {
-    for (let k = 0; k < poteaux - 1; k++) {
-      if (k === cote.porte) continue;
-      const t = -bord + (k + 0.5) * pas;
-      sections.push(
-        cote.long === 'x'
-          ? { p: [t, 0, cote.fixe], r: 0 }
-          : { p: [cote.fixe, 0, t], r: Math.PI / 2 },
-      );
+  const sections = useMemo(() => {
+    const liste: Placement[] = [];
+    const cotes = [
+      { long: 'x', fixe: -bord, porte: -1 },
+      { long: 'x', fixe: bord, porte: porteDevant },
+      { long: 'z', fixe: -bord, porte: -1 },
+      { long: 'z', fixe: bord, porte: -1 },
+    ] as const;
+    for (const cote of cotes) {
+      for (let k = 0; k < poteaux - 1; k++) {
+        if (k === cote.porte) continue;
+        const t = -bord + (k + 0.5) * pas;
+        liste.push(
+          cote.long === 'x'
+            ? { p: [t, 0, cote.fixe], r: 0 }
+            : { p: [cote.fixe, 0, t], r: Math.PI / 2 },
+        );
+      }
     }
-  }
+    return liste;
+  }, [bord, poteaux, porteDevant, pas]);
+  // Toutes les sections en un seul maillage instancié : 1 appel de dessin au lieu de 31.
   return (
-    <Modele
+    <ModeleInstancie
       nom="cloture"
       taille={pas + 0.16}
       axe="x"
+      placements={sections}
       secours={<Cloture palette={palette} />}
-      enveloppe={(m) => (
-        <group>
-          {sections.map((s, i) => (
-            <group key={i} position={s.p} rotation={[0, s.r, 0]}>
-              {i === 0 ? m : <Modele nom="cloture" taille={pas + 0.16} axe="x" secours={null} />}
-            </group>
-          ))}
-        </group>
-      )}
     />
   );
 }

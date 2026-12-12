@@ -18,6 +18,8 @@ import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, CoinRepasModele, PiquouModele } from './DecorModeles';
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES, type Palette } from './palettes';
+import { Fige } from './Fige';
+import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
 import { dormeurs, type NidEnScene } from './nidScene';
@@ -218,7 +220,9 @@ export function Prairie({
       <RenduMaquette palette={palette} />
       <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
       <Soleil palette={palette} />
-      <Sol palette={palette} />
+      <Fige>
+        <Sol palette={palette} />
+      </Fige>
       <Ambiance palette={palette} immobile={mouvementReduit} />
       <ClotureModele palette={palette} />
       <mesh
@@ -336,6 +340,7 @@ function Soleil({ palette }: { palette: Palette }) {
         intensity={2.0}
         color={palette.lumiere.soleil}
         castShadow
+        shadow-camera-layers-mask={CALQUES_SOLEIL}
         shadow-camera-left={-7}
         shadow-camera-right={7}
         shadow-camera-top={7}
