@@ -279,7 +279,7 @@ function agirMarche(
     case 'recompenseQuete':
       return resultat(recompenserQuete(f));
     case 'deplacerObjet':
-      return resultat(deplacerObjet(f, action.objet, action.vers));
+      return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
   }
 }
 

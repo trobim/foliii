@@ -5,6 +5,7 @@ import type {
   ObjetId,
   QueteId,
   RareteId,
+  Rotation,
   SexeId,
   TEXTES,
   TEXTES_MARCHE,
@@ -143,11 +144,19 @@ export interface CaseFerme {
 }
 
 /**
- * v6 : la case de chaque objet déplaçable (coin aux plus petits i et j qu'il occupe). Tous les
+ * v6 : la pose d'un objet déplaçable : la case de son coin aux plus petits i et j, et sa rotation
+ * (quarts de tour horaires vus de dessus, voir `Rotation` dans packages/content).
+ */
+export interface Pose extends CaseFerme {
+  rotation: Rotation;
+}
+
+/**
+ * v6 : la pose de chaque objet déplaçable (coin aux plus petits i et j qu'il occupe, rotation). Tous les
  * objets ont une case, même ceux pas encore là (mangeoire avant l'achat) ou partis (foin après la
  * mangeoire) ; seuls les objets présents (`objetsPresents`) comptent pour la place prise.
  */
-export type Disposition = Record<ObjetId, CaseFerme>;
+export type Disposition = Record<ObjetId, Pose>;
 
 export interface Ferme {
   version: 6;
@@ -205,8 +214,8 @@ export type Action =
   | { type: 'garder'; cochonId: string; garde: boolean }
   /** J3 : récupérer la récompense de la quête finie. */
   | { type: 'recompenseQuete' }
-  /** v6 : poser un objet présent sur une autre case (coin aux plus petits i et j). */
-  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme };
+  /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
+  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 

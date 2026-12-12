@@ -16,7 +16,7 @@ import {
   type TypeId,
 } from '@foliii/content';
 import { champsJ3 } from './marche';
-import { dispositionDepart, reparerDisposition } from './placement';
+import { dispositionDepart, estRotation, reparerDisposition } from './placement';
 import type {
   Carnet,
   Cochon,
@@ -426,8 +426,10 @@ const estCase = (x: unknown): x is { i: number; j: number } =>
 
 /**
  * Relit une v6 : la base comme une v5, puis la disposition. Pas un objet → abîmée (`null`).
- * Une case absente, abîmée ou hors de la grille reprend sa case de départ, un objet retiré du contenu est oublié,
- * un objet présent mal posé (hors grille, case interdite, chevauchement) est reposé au plus près.
+ * Une case absente, abîmée ou hors de la grille reprend sa pose de départ ; une rotation absente
+ * (v6 d'avant la rotation) ou abîmée reprend `rotationDepart` ; un objet retiré du contenu est
+ * oublié. Une disposition invalide (hors grille, case interdite, chevauchement, accès coupé) est
+ * réparée par `reparerDisposition`.
  */
 function lireV6(x: Objet): Ferme | null {
   const v5 = lireV5(x);
@@ -436,7 +438,9 @@ function lireV6(x: Objet): Ferme | null {
   const disposition: Disposition = dispositionDepart();
   for (const id of Object.keys(disposition) as (keyof Disposition)[]) {
     const c = lue[id];
-    if (estCase(c)) disposition[id] = { i: c.i, j: c.j };
+    if (!estCase(c)) continue;
+    const r = (c as { rotation?: unknown }).rotation;
+    disposition[id] = { i: c.i, j: c.j, rotation: estRotation(r) ? r : disposition[id].rotation };
   }
   return reparerDisposition({ ...v5, version: 6, disposition });
 }

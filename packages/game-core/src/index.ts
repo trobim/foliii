@@ -34,10 +34,16 @@ export { niveauDe, type NiveauJoueur } from './niveaux';
 /* v6 : placement libre des objets de la ferme (surbrillance, glisser-poser, achats). */
 export {
   caseApparition,
+  casesAcces,
   casesDe,
   casesPossibles,
   deplacerObjet,
   dispositionDepart,
+  dispositionValide,
+  estRotation,
   objetsPresents,
   peutPoser,
+  verifierPose,
+  type RaisonPose,
+  type VerdictPose,
 } from './placement';
