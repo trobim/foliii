@@ -6,10 +6,9 @@ import json, os, re, subprocess, time, urllib.error, urllib.parse, urllib.reques
 
 UA = {"User-Agent": "foliii-sons/1.1 (https://github.com/trobim/foliii; jeu libre, quelques fichiers seulement)"}
 OUT = "tools/sons/candidats"
-PAR_THEME = 8
+PAR_THEME = 6
 
 THEMES = {
-    "cochon-couic": ["guinea pig wheek", "guinea pig squeak", "guinea pig", "cavia"],
     "manger": ["guinea pig eating", "rabbit eating", "hamster eating", "chewing carrot", "munching lettuce"],
     "boire": ["water bottle drinking pet", "drinking water small animal"],
     "balai": ["broom sweep", "sweeping straw", "brushing hay"],
@@ -48,19 +47,24 @@ for theme, requetes in THEMES.items():
             {"q": q, "f": 'license:"Creative Commons 0"', "s": "Rating highest first"})
         try:
             html = get(u).decode("utf-8", "replace")
-            print("freesound", q, len(html), html.count("cdn.freesound.org"), html[:200].replace("\n", " "))
         except Exception as e:
             print("freesound", q, e)
             continue
-        for m in re.finditer(r'https://cdn\.freesound\.org/previews/\d+/(\d+)_\d+-hq\.mp3', html):
+        for m in re.finditer(r'https://cdn\.freesound\.org/previews/\d+/(\d+)_\d+-(?:hq|lq)\.mp3', html):
             sid = m.group(1)
+            apercu = m.group(0).replace("-lq.mp3", "-hq.mp3")
             if sid in vus or len(trouves) >= PAR_THEME:
                 continue
             vus.add(sid)
             mt = re.search(r'/people/([^/"]+)/sounds/' + sid + r'/"[^>]*>\s*([^<]*?)\s*<', html)
             try:
+                # Vérifie la licence sur la page du son (CC0 seulement).
+                page = get(f"https://freesound.org/s/{sid}/").decode("utf-8", "replace")
+                if "publicdomain/zero" not in page:
+                    print("pas CC0", sid)
+                    continue
                 src = f"/tmp/{sid}.mp3"
-                open(src, "wb").write(get(m.group(0)))
+                open(src, "wb").write(get(apercu))
                 nom = f"freesound-{sid}.mp3"
                 convertir(src, os.path.join(dossier, nom), duree)
                 trouves.append({"fichier": f"{theme}/{nom}", "source": f"https://freesound.org/s/{sid}/",
@@ -76,7 +80,7 @@ for theme, requetes in THEMES.items():
         "pieces": ["coins sound"],
         "ambiance": ["birds meadow", "birdsong morning"],
     }
-    if theme in COMMONS:
+    if False and theme in COMMONS:
         for q in COMMONS[theme]:
             u = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
                 "action": "query", "generator": "search", "gsrsearch": q + " filetype:audio",
@@ -106,4 +110,4 @@ for theme, requetes in THEMES.items():
     index[theme] = trouves
     print(theme, len(trouves))
 
-json.dump(index, open(os.path.join(OUT, "index.json"), "w"), ensure_ascii=False, indent=1)
+json.dump(index, open(os.path.join(OUT, "index-freesound.json"), "w"), ensure_ascii=False, indent=1)
