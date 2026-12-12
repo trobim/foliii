@@ -47,19 +47,17 @@ export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = 
 };
 
 /**
- * Les ambiances au choix : un court chant d'oiseau des prés (5 s, très bas), de temps en temps
- * seulement (toutes les 1 à 2 minutes), jamais en continu.
+ * Les musiques de fond au choix : de vrais morceaux calmes sous licence libre (voir
+ * tools/sons/SOURCES.md), joués en boucle, bas, et en flux (le fichier n'est pas décodé d'un bloc).
  */
-export type Ambiance = 'alouette' | 'pipit' | 'sturnelle';
-export const AMBIANCES: Readonly<Record<Ambiance, { fichier: string; volume: number }>> = {
-  alouette: { fichier: '/sons/oiseaux-alouette.mp3', volume: 0.2 },
-  pipit: { fichier: '/sons/oiseaux-pipit.mp3', volume: 0.2 },
-  sturnelle: { fichier: '/sons/oiseaux-sturnelle.mp3', volume: 0.2 },
+export type Musique = 'calme' | 'cidre' | 'plaines';
+export const MUSIQUES: Readonly<Record<Musique, { fichier: string; volume: number }>> = {
+  calme: { fichier: '/sons/musique-calme.mp3', volume: 0.3 },
+  cidre: { fichier: '/sons/musique-cidre.mp3', volume: 0.3 },
+  plaines: { fichier: '/sons/musique-plaines.mp3', volume: 0.3 },
 };
-/** Attente entre deux chants d'oiseau, en millisecondes (au hasard entre les deux). */
-export const ATTENTE_OISEAUX: readonly [number, number] = [60_000, 120_000];
-/** L'ambiance jouée dans le jeu quand les sons sont activés. */
-export const AMBIANCE_DU_JEU: Ambiance = 'pipit';
+/** La musique jouée dans le jeu quand le réglage « Musique » est activé. */
+export const MUSIQUE_DU_JEU: Musique = 'calme';
 
 /**
  * Le son d'une action réussie du joueur (aucun pour les autres). Une friandise rare ou une envie
@@ -102,10 +100,7 @@ const prets = new Map<Son, Howl>();
 /** Le réglage « Sons » du joueur. Couper arrête aussi les sons en cours. */
 export function activerSons(oui: boolean) {
   actifs = oui;
-  if (!oui) {
-    for (const h of prets.values()) h.stop();
-    jouerAmbiance(null);
-  }
+  if (!oui) for (const h of prets.values()) h.stop();
 }
 
 export const sonsActifs = () => actifs;
@@ -134,66 +129,45 @@ export function jouer(son: Son | null) {
     });
 }
 
-let ambianceVoulue: Ambiance | null = null;
-let prochainChant: ReturnType<typeof setTimeout> | null = null;
-const chants = new Map<Ambiance, Howl>();
+let musiqueVoulue: Musique | null = null;
+const morceaux = new Map<Musique, Howl>();
 
-function arreterChants() {
-  if (prochainChant) clearTimeout(prochainChant);
-  prochainChant = null;
-  for (const h of chants.values()) h.stop();
-}
-
-/** Programme le prochain chant d'oiseau, s'il y a toujours une ambiance voulue. */
-function programmerChant(id: Ambiance, attente: number) {
-  if (prochainChant) clearTimeout(prochainChant);
-  prochainChant = setTimeout(() => {
-    prochainChant = null;
-    if (ambianceVoulue !== id) return;
-    const [min, max] = ATTENTE_OISEAUX;
-    if (!document.hidden) chanter(id);
-    programmerChant(id, min + Math.random() * (max - min));
-  }, attente);
-}
-
-function chanter(id: Ambiance, toujours = false) {
-  howler()
-    .then(({ Howl }) => {
-      if ((!toujours && ambianceVoulue !== id) || !actifs) return;
-      let h = chants.get(id);
-      if (!h) {
-        const { fichier, volume } = AMBIANCES[id];
-        h = new Howl({ src: [fichier], volume, preload: true });
-        chants.set(id, h);
-      }
-      h.play();
-    })
-    .catch(() => {
-      // Pas d'oiseau, tant pis : le jeu continue.
-    });
-}
-
-/** Coupe le chant en cours quand la page est cachée. */
+/** Met la musique en pause quand la page est cachée, la reprend au retour. */
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) for (const h of chants.values()) h.stop();
+    for (const [id, h] of morceaux) {
+      if (document.hidden || id !== musiqueVoulue) h.pause();
+      else if (!h.playing()) h.play();
+    }
   });
 }
 
 /**
- * Lance l'ambiance (ou l'arrête avec null) : un chant d'oiseau de temps en temps, le premier
- * au bout de 20 s environ. Une seule ambiance à la fois. Jamais d'erreur.
+ * Lance une musique en boucle (ou l'arrête avec null). Une seule à la fois. Si le navigateur
+ * refuse le son avant le premier toucher, elle démarre dès que le joueur touche l'écran.
  */
-export function jouerAmbiance(id: Ambiance | null) {
-  const voulue = id && actifs ? id : null;
-  if (voulue === ambianceVoulue && (voulue === null || prochainChant)) return;
-  ambianceVoulue = voulue;
-  arreterChants();
-  if (!voulue || typeof window === 'undefined') return;
-  programmerChant(voulue, 20_000);
-}
-
-/** Pour la page d'écoute : un chant tout de suite. */
-export function ecouterAmbiance(id: Ambiance) {
-  chanter(id, true);
+export function jouerMusique(id: Musique | null) {
+  musiqueVoulue = id;
+  for (const [autre, h] of morceaux) if (autre !== id) h.pause();
+  if (!id || typeof window === 'undefined') return;
+  howler()
+    .then(({ Howl }) => {
+      if (musiqueVoulue !== id) return;
+      let h = morceaux.get(id);
+      if (!h) {
+        const { fichier, volume } = MUSIQUES[id];
+        const nouveau = new Howl({ src: [fichier], volume, loop: true, html5: true });
+        nouveau.on('playerror', () => {
+          nouveau.once('unlock', () => {
+            if (musiqueVoulue === id && !document.hidden) nouveau.play();
+          });
+        });
+        morceaux.set(id, nouveau);
+        h = nouveau;
+      }
+      if (!h.playing() && !document.hidden) h.play();
+    })
+    .catch(() => {
+      // Pas de musique, tant pis : le jeu continue.
+    });
 }

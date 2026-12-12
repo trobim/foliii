@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, statSync } from 'node:fs';
 import type { Action, Evenement, Message } from '@foliii/game-core';
-import { AMBIANCES, ATTENTE_OISEAUX, SONS, sonDeLAction, sonDesEvenements } from './sons';
+import { MUSIQUES, SONS, sonDeLAction, sonDesEvenements } from './sons';
 
 const m: Message = { groupe: 'carnet', cle: 'complet', valeurs: {} };
 
@@ -65,14 +65,13 @@ describe('sons (J2+)', () => {
     expect(sonDeLAction(poser, { ok: true })).toBe('pose');
   });
 
-  it('chaque ambiance est un court chant (moins de 30 Ko), très bas, rare (au moins 1 min)', () => {
-    for (const { fichier, volume } of Object.values(AMBIANCES)) {
+  it('chaque musique a son fichier (moins de 2 Mo) et un volume bas', () => {
+    for (const { fichier, volume } of Object.values(MUSIQUES)) {
       const chemin = new URL(`../../public${fichier}`, import.meta.url);
       expect(existsSync(chemin)).toBe(true);
-      expect(statSync(chemin).size).toBeLessThan(30_000);
-      expect(volume).toBeLessThanOrEqual(0.25);
+      expect(statSync(chemin).size).toBeLessThan(2_000_000);
+      expect(volume).toBeLessThanOrEqual(0.35);
     }
-    expect(ATTENTE_OISEAUX[0]).toBeGreaterThanOrEqual(60_000);
   });
 
   it('chaque son a son fichier, petit (moins de 30 Ko), et un volume doux', () => {

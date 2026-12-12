@@ -357,6 +357,8 @@ export const TEXTES = {
     cadenas: 'Verrouillé',
     /** Réglage : sons du jeu. */
     sons: 'Sons',
+    /** Réglage : musique de fond. */
+    musique: 'Musique',
     /** Carte « Pendant ton absence » (nom accessible et bouton). */
     fermerAbsence: 'Fermer le bilan',
   },
