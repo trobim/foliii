@@ -1,0 +1,26 @@
+name: Sons (recherche)
+# Temporaire : télécharge des musiques libres et les commite sur la branche du fil.
+on:
+  push:
+    branches: ['claude/project-thread-rrnz5v']
+    paths: ['tools/sons/chercher-musique.py']
+permissions:
+  contents: write
+jobs:
+  sons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python3 -u tools/sons/chercher-musique.py
+      - name: Commiter les candidats
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898271+github-actions[bot]@users.noreply.github.com"
+          git add tools/sons/musiques-candidates
+          git diff --cached --quiet || (git commit -m "Musiques candidates (libres) téléchargées" && git push "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" "HEAD:${{ github.ref_name }}")
