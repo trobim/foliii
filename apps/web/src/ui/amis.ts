@@ -1,0 +1,161 @@
+import { AMIS } from '@foliii/content';
+import {
+  CadeauReponseSchema,
+  ClassementSchema,
+  FermeAmiSchema,
+  ListeAmisSchema,
+  NouvellesSchema,
+  OkSchema,
+  type CadeauReponse,
+  type Classement,
+  type ContenuCadeauMessage,
+  type EmojiAmi,
+  type FermeAmi,
+  type LigneClassement,
+  type ListeAmis,
+  type Nouvelles,
+  type Ok,
+} from '@foliii/protocol';
+import type { Reponse, Requete, Schema } from './api';
+
+/**
+ * J5 « Les copains » : client des routes des amis (contrat J5, section « API »), branché sur le
+ * client J4 (`api.ts` : jeton du joueur, rafraîchissement sur 401, réponses relues avec leur
+ * schéma), et la relève de la boîte aux lettres (`Releve`, sans navigateur, testée seule).
+ */
+
+type Appel = <T>(r: Requete, schema: Schema<T>) => Promise<Reponse<T>>;
+
+const id = (v: string | number) => encodeURIComponent(String(v));
+
+/** Les routes des copains, toutes avec le jeton du joueur (rien ne part sans compte). */
+export function routesAmis(appel: Appel) {
+  const get = <T>(chemin: string, schema: Schema<T>) =>
+    appel({ methode: 'GET', chemin, auth: true }, schema);
+  const post = <T>(chemin: string, schema: Schema<T>, corps?: unknown) =>
+    appel(
+      { methode: 'POST', chemin, auth: true, ...(corps === undefined ? {} : { corps }) },
+      schema,
+    );
+  return {
+    listeAmis: (): Promise<Reponse<ListeAmis>> => get('/amis', ListeAmisSchema),
+    demanderAmi: (pseudo: string): Promise<Reponse<Ok>> =>
+      post('/amis/demandes', OkSchema, { pseudo: pseudo.trim() }),
+    accepterAmi: (ami: string): Promise<Reponse<Ok>> =>
+      post(`/amis/demandes/${id(ami)}/accepter`, OkSchema),
+    refuserAmi: (ami: string): Promise<Reponse<Ok>> =>
+      post(`/amis/demandes/${id(ami)}/refuser`, OkSchema),
+    retirerAmi: (ami: string): Promise<Reponse<Ok>> =>
+      appel({ methode: 'DELETE', chemin: `/amis/${id(ami)}`, auth: true }, OkSchema),
+    nouvelles: (): Promise<Reponse<Nouvelles>> => get('/amis/nouvelles', NouvellesSchema),
+    envoyerEmoji: (ami: string, emoji: EmojiAmi): Promise<Reponse<Ok>> =>
+      post(`/amis/${id(ami)}/emoji`, OkSchema, { emoji }),
+    emojisLus: (ids: readonly (string | number)[]): Promise<Reponse<Ok>> =>
+      post('/amis/emojis/lus', OkSchema, { ids }),
+    offrirCadeau: (
+      ami: string,
+      contenu: ContenuCadeauMessage,
+      revision: number,
+    ): Promise<Reponse<CadeauReponse>> =>
+      post(`/amis/${id(ami)}/cadeau`, CadeauReponseSchema, { contenu, revision }),
+    ouvrirCadeau: (cadeau: string | number, revision: number): Promise<Reponse<CadeauReponse>> =>
+      post(`/cadeaux/${id(cadeau)}/ouvrir`, CadeauReponseSchema, { revision }),
+    fermeAmi: (ami: string): Promise<Reponse<FermeAmi>> =>
+      get(`/amis/${id(ami)}/ferme`, FermeAmiSchema),
+    classement: (): Promise<Reponse<Classement>> => get('/amis/classement', ClassementSchema),
+  };
+}
+
+/** Du nouveau dans la boîte aux lettres (le drapeau se lève) ? */
+export function aDuNouveau(n: Nouvelles | null): boolean {
+  return n !== null && (n.cadeaux.length > 0 || n.emojis.length > 0 || n.demandes > 0);
+}
+
+/** Les deux tris du classement : niveau (puis XP), ou pages du carnet (puis niveau). */
+export function trierClassement(
+  lignes: readonly LigneClassement[],
+  tri: 'niveau' | 'carnet',
+): LigneClassement[] {
+  const parNiveau = (a: LigneClassement, b: LigneClassement) => b.niveau - a.niveau || b.xp - a.xp;
+  return [...lignes].sort((a, b) =>
+    tri === 'niveau' ? parNiveau(a, b) : b.carnet - a.carnet || parNiveau(a, b),
+  );
+}
+
+export interface DepsReleve {
+  /** `GET /api/amis/nouvelles`. */
+  lire: () => Promise<Reponse<Nouvelles>>;
+  /** Un compte est-il connecté ? Sans compte, rien ne part. */
+  connecte: () => boolean;
+  /** Le jeu est-il au premier plan ? Caché, la relève attend. */
+  visible: () => boolean;
+  /** Nouvelles reçues ; `null` : plus de compte (session refusée). */
+  onNouvelles: (n: Nouvelles | null) => void;
+  /** Minuteur répété (pour les tests). */
+  repeter?: (fn: () => void, ms: number) => unknown;
+  arreterRepetition?: (id: unknown) => void;
+}
+
+/**
+ * Relève de la boîte aux lettres : à l'ouverture, au retour au premier plan, et toutes les
+ * `AMIS.releveSecondes` tant que le jeu est visible et connecté. Une seule relève à la fois.
+ * Pas de réseau : les dernières nouvelles restent (le drapeau ne retombe pas pour rien).
+ */
+export class Releve {
+  private readonly d: Required<DepsReleve>;
+  private minuteur: unknown = null;
+  private enCours = false;
+  /** Une relève demandée pendant la relève en cours : elle repart juste après. */
+  private encore = false;
+
+  constructor(deps: DepsReleve) {
+    this.d = {
+      repeter: (fn, ms) => setInterval(fn, ms),
+      arreterRepetition: (i) => clearInterval(i as ReturnType<typeof setInterval>),
+      ...deps,
+    };
+  }
+
+  /** Ouverture du jeu (ou entrée dans un compte) : relève tout de suite, puis à intervalles. */
+  demarrer() {
+    this.arreter();
+    this.minuteur = this.d.repeter(() => void this.relever(), AMIS.releveSecondes * 1000);
+    void this.relever();
+  }
+
+  /** Retour au premier plan. */
+  premierPlan() {
+    void this.relever();
+  }
+
+  /**
+   * Une relève. Si une autre tourne déjà, celle-ci repart juste après (la réponse en route a pu
+   * partir avant un cadeau ouvert ou un dessin lu : sinon le drapeau resterait levé jusqu'à la
+   * relève suivante).
+   */
+  async relever(): Promise<void> {
+    if (!this.d.connecte() || !this.d.visible()) return;
+    if (this.enCours) {
+      this.encore = true;
+      return;
+    }
+    this.enCours = true;
+    try {
+      const r = await this.d.lire();
+      if (!this.d.connecte()) return;
+      if (r.ok) this.d.onNouvelles(r.donnees);
+      else if (r.erreur === 'nonConnecte') this.d.onNouvelles(null);
+    } finally {
+      this.enCours = false;
+    }
+    if (this.encore) {
+      this.encore = false;
+      await this.relever();
+    }
+  }
+
+  arreter() {
+    if (this.minuteur !== null) this.d.arreterRepetition(this.minuteur);
+    this.minuteur = null;
+  }
+}

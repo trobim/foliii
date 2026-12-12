@@ -7,6 +7,7 @@
 import { rectCabanes } from './cabaneScene';
 import {
   BIBERON,
+  BOITE,
   CACTUS,
   CHEMIN,
   ENCLOS,
@@ -35,6 +36,8 @@ const RONDS: ReadonlyArray<readonly [number, number, number]> = [
   [ABREUVOIR.x, ABREUVOIR.z, Math.hypot(ABREUVOIR.dx, ABREUVOIR.dz) + 0.05],
   [...panneauDe(MANGEOIRE), 0.25] as const,
   [...panneauDe(ABREUVOIR), 0.25] as const,
+  // J5 : la boîte aux lettres.
+  [BOITE.x, BOITE.z, BOITE.rayon],
 ];
 
 /** Rectangle de la cabane à tous ses niveaux (zone d'appui comprise) : x de, x à, z de, z à. */
@@ -103,7 +106,8 @@ function semer(pas: number, graine: number, densite: number, marge: number): Det
 
 /** Gros buissons ronds dans les coins libres (pompons de feutre, 3 fois plus grands). */
 const COINS_BUISSONS: ReadonlyArray<readonly [number, number, number]> = [
-  [-3.3, 3.3, 1.1],
+  // J5 : poussé dans le coin et un peu plus petit, pour laisser sa place à la boîte aux lettres.
+  [-3.35, 3.45, 0.8],
   [-3.35, -0.6, 0.85],
   [3.35, -3.35, 0.9],
   [-0.55, 3.4, 0.8],

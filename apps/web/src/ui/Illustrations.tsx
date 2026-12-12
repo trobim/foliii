@@ -1,3 +1,5 @@
+import type { EmojiAmiId } from '@foliii/content';
+
 /**
  * Petites illustrations rondes et colorées, dans le style « jouet en feutrine » des rendus :
  * formes dodues, contour brun chaud, ombre plus soutenue en bas et reflet clair en haut.
@@ -506,6 +508,171 @@ function EtoileDodue() {
     </>
   );
 }
+
+/* ---------- J5 : les dessins qu'on s'envoie entre copains (jamais d'émoji système) ---------- */
+
+/** Pouce levé en feutrine orange (bravo). */
+function Bravo() {
+  return (
+    <>
+      <path d="M17 21h-6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h6z" fill="#7fb6f5" {...T} />
+      <path
+        d="M17 21l6-11c1.5-2.5 5.5-2 5.5 1.5V18h8.5a4 4 0 0 1 3.9 4.8l-2.6 12A5 5 0 0 1 33.4 39H17z"
+        fill="#f6b25c"
+        {...T}
+      />
+      <path d="M18 34h18.5l-.6 2.6A3 3 0 0 1 33 39H18z" fill="#e08f2f" />
+      <path d="M22 19q2-4 4-7" stroke="#ffe1b3" strokeWidth="2.4" strokeLinecap="round" />
+      <path
+        d="M6 9l2 3M42 8l-2 3M24 3v3"
+        stroke="#e8b84a"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+/** Visage rond jaune qui rit aux larmes. */
+function Rire() {
+  return (
+    <>
+      <circle cx="24" cy="24" r="17" fill="#f9d45c" {...T} />
+      <path d="M9 30a16 16 0 0 0 30 0 17 17 0 0 1-30 0z" fill="#e8b23a" />
+      <path
+        d="M14.5 20q3-4 6 0M27.5 20q3-4 6 0"
+        fill="none"
+        stroke="#6b4a2f"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path d="M14 26h20a10 10 0 0 1-20 0z" fill="#a8423a" {...T} />
+      <path d="M19 32.5a6 4 0 0 1 10 0 9 9 0 0 1-10 0z" fill="#f2899a" />
+      <path d="M10 22q-3 3-2 6 3 0 3.5-3z" fill="#7fc8f5" {...T} strokeWidth={1.2} />
+      <path d="M38 22q3 3 2 6-3 0-3.5-3z" fill="#7fc8f5" {...T} strokeWidth={1.2} />
+      <path d="M15 13q3-3 7-3.5" stroke="#fff3c4" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Visage étonné, bouche en « o » et petites étincelles (waouh). */
+function Waouh() {
+  return (
+    <>
+      <circle cx="24" cy="26" r="16" fill="#ffc4d2" {...T} />
+      <path d="M9.5 31a15 15 0 0 0 29 0 16 16 0 0 1-29 0z" fill="#f29bb5" />
+      <circle cx="18" cy="23" r="3.4" fill="#fffaf0" {...T} strokeWidth={1.4} />
+      <circle cx="30" cy="23" r="3.4" fill="#fffaf0" {...T} strokeWidth={1.4} />
+      <circle cx="18.4" cy="23.4" r="1.6" fill="#4a3b2c" />
+      <circle cx="30.4" cy="23.4" r="1.6" fill="#4a3b2c" />
+      <ellipse cx="24" cy="32" rx="3.4" ry="4.2" fill="#a8423a" {...T} strokeWidth={1.4} />
+      <path
+        d="M40 5l1.4 3.6L45 10l-3.6 1.4L40 15l-1.4-3.6L35 10l3.6-1.4zM7 6l1 2.4 2.4 1-2.4 1L7 13l-1-2.6L3.6 9.4 6 8.4z"
+        fill="#f6c445"
+        {...T}
+        strokeWidth={1.2}
+      />
+      <path d="M14 17q3-3 7-3.5" stroke="#fff0f4" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Tête de cochon d'Inde en feutrine (orange et crème, oreilles roses). */
+function TeteCochon() {
+  return (
+    <>
+      <ellipse cx="12.5" cy="15" rx="5" ry="4.2" fill="#f2a0a8" {...T} />
+      <ellipse cx="35.5" cy="15" rx="5" ry="4.2" fill="#f2a0a8" {...T} />
+      <ellipse cx="24" cy="26" rx="17" ry="14.5" fill="#e27a24" {...T} />
+      <path d="M24 12c-5 0-8 5-8 11 0 7 3.5 12 8 12s8-5 8-12c0-6-3-11-8-11z" fill="#fdf0d5" />
+      <path d="M9 31a17 14 0 0 0 30 0 17 14.5 0 0 1-30 0z" fill="#c25e14" />
+      <circle cx="16" cy="24" r="2.4" fill="#4a3b2c" />
+      <circle cx="32" cy="24" r="2.4" fill="#4a3b2c" />
+      <circle cx="16.8" cy="23.2" r=".8" fill="#fffaf0" />
+      <circle cx="32.8" cy="23.2" r=".8" fill="#fffaf0" />
+      <ellipse cx="24" cy="29" rx="2.6" ry="1.8" fill="#d9607a" />
+      <path
+        d="M24 31v1.5M21 33q3 2 6 0"
+        fill="none"
+        stroke="#6b4a2f"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path d="M13 17q4-4 8-4.5" stroke="#ffc48a" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Paquet cadeau rose au ruban vert (cadeau reçu d'un copain). */
+function PaquetCadeau() {
+  return (
+    <>
+      <rect x="8" y="20" width="32" height="21" rx="5" fill="#f29bb5" {...T} />
+      <rect x="6" y="14" width="36" height="9" rx="4" fill="#f7b8c9" {...T} />
+      <path d="M21 14h6v27h-6z" fill="#8ab933" {...T} />
+      <path
+        d="M24 14c-4-7-12-7-11-2 1 3 7 2 11 2zM24 14c4-7 12-7 11-2-1 3-7 2-11 2z"
+        fill="#8ab933"
+        {...T}
+      />
+      <path d="M9 36c8 2 22 2 30 0v1a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z" fill="#d9738f" />
+      <path d="M10 18h8" stroke="#ffe4ec" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Boîte aux lettres (carte « Crée un compte », titre de la carte Copains). */
+function Lettre() {
+  return (
+    <>
+      <rect x="6" y="12" width="36" height="25" rx="6" fill="#fffaf0" {...T} />
+      <path d="M7.5 14.5L24 27l16.5-12.5" fill="none" {...T} strokeLinecap="round" />
+      <path
+        d="M8 34l11-9M40 34l-11-9"
+        fill="none"
+        stroke="#d9c4a4"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M24 36c-5-3.5-8-6-8-9a3.6 3.6 0 0 1 8-1.6 3.6 3.6 0 0 1 8 1.6c0 3-3 5.5-8 9z"
+        fill="#f2607a"
+        {...T}
+        strokeWidth={1.4}
+      />
+    </>
+  );
+}
+
+/** Les 6 dessins des copains (EMOJIS_AMIS), et deux icônes de la boîte aux lettres. */
+const DESSINS_AMIS = {
+  coeur: Coeur,
+  bravo: Bravo,
+  rire: Rire,
+  waouh: Waouh,
+  cochon: TeteCochon,
+  champignon: Champignon,
+  cadeau: PaquetCadeau,
+  lettre: Lettre,
+} as const satisfies Record<EmojiAmiId | 'cadeau' | 'lettre', () => React.JSX.Element>;
+
+/** Un dessin des copains (décoratif : le nom est porté par le bouton). */
+export function IconeAmi({ id, classe }: { id: keyof typeof DESSINS_AMIS; classe?: string }) {
+  const Dessin = DESSINS_AMIS[id];
+  return (
+    <svg
+      className={classe ? `illustration ${classe}` : 'illustration'}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Dessin />
+    </svg>
+  );
+}
+
+/** Vrai si ce dessin des copains existe (test : les 6 émojis du contenu sont dessinés). */
+export const aUnDessinAmi = (id: string): boolean => id in DESSINS_AMIS;
 
 /** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
 const DESSINS: Record<string, () => React.JSX.Element> = {

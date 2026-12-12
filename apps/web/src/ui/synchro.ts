@@ -1,6 +1,6 @@
 import { avancerFerme, creerFerme, type Ferme } from '@foliii/game-core';
-import type { Joueur, Session } from '@foliii/protocol';
-import type { Api } from './api';
+import type { CodeErreur, Joueur, Session } from '@foliii/protocol';
+import type { Api, Reponse } from './api';
 import {
   aDeLaProgression,
   copierSecours,
@@ -97,6 +97,12 @@ export class Synchro {
   private refuse = false;
   /** Choix de ferme en attente (connexion sur un appareil qui a déjà une ferme). */
   choix: ChoixFerme | null = null;
+  /** J5 : un cadeau part ou s'ouvre (le serveur écrit la ferme) : aucun envoi en même temps. */
+  private echangeEnCours = false;
+  /** Qui attend la fin de l'envoi en cours. */
+  private finEnvoi: (() => void)[] = [];
+  /** L'échange en cours, posé dès l'appel (avant les envois en attente) : un double appui le rejoint. */
+  private echangeCourant: ReturnType<Synchro['echangerUneFois']> | null = null;
 
   constructor(deps: DepsSynchro) {
     this.d = {
@@ -203,7 +209,7 @@ export class Synchro {
   async envoyer(opts: { keepalive?: boolean } = {}): Promise<void> {
     const c = this.compte;
     if (!c || c.revision === null || !c.enAttente || this.refuse) return;
-    if (this.enCours) {
+    if (this.enCours || this.echangeEnCours) {
       this.relancer = true;
       return;
     }
@@ -211,8 +217,13 @@ export class Synchro {
     this.enCours = true;
     const actionsAvant = this.actions;
     this.signaler();
-    const r = await this.d.api.enregistrerFerme(this.d.fermeLocale(), c.revision, opts);
-    this.enCours = false;
+    let r: Awaited<ReturnType<Api['enregistrerFerme']>>;
+    try {
+      r = await this.d.api.enregistrerFerme(this.d.fermeLocale(), c.revision, opts);
+    } finally {
+      this.enCours = false;
+      for (const fin of this.finEnvoi.splice(0)) fin();
+    }
     // Sorti pendant l'envoi : rien à noter.
     if (this.compte?.session.refreshToken !== c.session.refreshToken) {
       this.signaler();
@@ -328,7 +339,7 @@ export class Synchro {
     await this.envoyer();
   }
 
-  /** Compte créé : la ferme de l'appareil est devenue celle du compte (relue par le serveur). */
+  /** Compte créé : la ferme envoyée (`fermePourNouveauCompte`) est devenue celle du compte. */
   compteCree(session: Session, joueur: Joueur, ferme: unknown, revision: number) {
     this.annulerMinuteur();
     this.libererAppareil(joueur.id);
@@ -402,6 +413,82 @@ export class Synchro {
       this.d.remplacerFerme(creerFerme(this.d.maintenant()));
     }
     this.signaler();
+  }
+
+  /** Attend la fin de l'envoi en cours (s'il y en a un). */
+  private attendreEnvoi(): Promise<void> {
+    if (!this.enCours) return Promise.resolve();
+    return new Promise((fin) => this.finEnvoi.push(fin));
+  }
+
+  /**
+   * J5 : offrir ou ouvrir un cadeau. Le serveur relit la ferme, applique la règle et rend la
+   * ferme enregistrée. Dans l'ordre : les actions en attente partent d'abord ; la requête part
+   * avec la révision connue ; sur 409, la ferme du serveur est adoptée et la requête repart une
+   * fois ; la ferme rendue remplace celle de l'appareil (copie de secours d'abord). Aucun envoi
+   * de la synchro pendant ce temps. Rend la ferme d'avant et celle d'après (pour les annonces).
+   * Un seul échange à la fois : un double appui reçoit la réponse du premier, rien ne repart.
+   */
+  echanger(
+    requete: (revision: number) => Promise<Reponse<{ ferme: unknown; revision: number }>>,
+  ): ReturnType<Synchro['echangerUneFois']> {
+    if (this.echangeCourant) return this.echangeCourant;
+    const courant = this.echangerUneFois(requete).finally(() => {
+      if (this.echangeCourant === courant) this.echangeCourant = null;
+    });
+    this.echangeCourant = courant;
+    return courant;
+  }
+
+  private async echangerUneFois(
+    requete: (revision: number) => Promise<Reponse<{ ferme: unknown; revision: number }>>,
+  ): Promise<{ ok: true; avant: Ferme; apres: Ferme } | { ok: false; erreur: CodeErreur }> {
+    // 1. Les actions en attente d'abord (deux tours au plus : une action a pu tomber pendant).
+    for (let tour = 0; tour < 3; tour++) {
+      await this.attendreEnvoi();
+      const c = this.compte;
+      if (!c || !c.enAttente || c.revision === null || this.refuse) break;
+      await this.envoyer();
+      // Pas de réseau ou ferme refusée : inutile d'insister, le cadeau attendra.
+      if (this.horsLigne || this.refuse) break;
+    }
+    const c = this.compte;
+    if (!c) return { ok: false, erreur: 'nonConnecte' };
+    if (c.revision === null) return { ok: false, erreur: 'reseau' };
+    if (c.enAttente) return { ok: false, erreur: this.refuse ? 'interne' : 'reseau' };
+    const pareil = () => this.compte?.session.refreshToken === c.session.refreshToken;
+
+    this.echangeEnCours = true;
+    this.signaler();
+    try {
+      let r = await requete(c.revision);
+      if (!pareil()) return { ok: false, erreur: 'nonConnecte' };
+      // 2. L'autre appareil a joué : sa ferme d'abord (rien n'attendait ici), puis un seul nouvel essai.
+      if (!r.ok && r.erreur === 'conflit' && r.conflit) {
+        const serveur = validerFerme(r.conflit.ferme);
+        if (!serveur) return { ok: false, erreur: 'interne' };
+        this.adopter(serveur, r.conflit.revision, false);
+        r = await requete(r.conflit.revision);
+        if (!pareil()) return { ok: false, erreur: 'nonConnecte' };
+      }
+      if (!r.ok) {
+        if (r.erreur === 'nonConnecte') this.deconnecter();
+        return { ok: false, erreur: r.erreur };
+      }
+      const serveur = validerFerme(r.donnees.ferme);
+      if (!serveur) return { ok: false, erreur: 'interne' };
+      // 3. La ferme du serveur fait foi : celle de l'appareil part en secours avant.
+      const avant = this.d.fermeLocale();
+      this.adopter(serveur, r.donnees.revision, true);
+      return { ok: true, avant, apres: this.d.fermeLocale() };
+    } finally {
+      this.echangeEnCours = false;
+      this.signaler();
+      if (this.relancer) {
+        this.relancer = false;
+        void this.envoyer();
+      }
+    }
   }
 
   /** La page passe en arrière-plan (ou se ferme) : envoi tout de suite, en `keepalive`. */

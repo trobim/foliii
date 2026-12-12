@@ -18,7 +18,8 @@ const PRAIRIE = TYPES.filter((t) => t.origine === 'prairie' && t.obtenable).map(
 export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
   const evenements: Evenement[] = [];
   const anciens = new Set(avant.cochons.map((c) => c.id));
-  const nouveaux = apres.cochons.filter((c) => !anciens.has(c.id) && c.parents);
+  // Un bébé reçu d'un copain (`offertPar`) n'est pas une naissance : l'interface l'annonce elle-même.
+  const nouveaux = apres.cochons.filter((c) => !anciens.has(c.id) && c.parents && !c.offertPar);
 
   // Naissances, groupées par duo de parents.
   const portees = new Map<string, typeof nouveaux>();

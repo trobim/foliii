@@ -1,0 +1,258 @@
+import { mkdirSync } from 'node:fs';
+import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { devices } from '@playwright/test';
+
+/**
+ * J5 sur le vrai aperçu : deux comptes de test (codes d'invitation créés par le workflow sur la
+ * base test), demande d'ami, cadeau d'un bébé, ouverture, visite, dessin, classement.
+ * Captures dans test-results/apercu/captures (artefact du workflow).
+ */
+
+const DOSSIER = 'test-results/apercu/captures';
+/** Aperçus protégés par la connexion Vercel : jeton « Protection Bypass for Automation ». */
+const CONTOURNEMENT = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+  ? {
+      'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+      'x-vercel-set-bypass-cookie': 'true',
+    }
+  : undefined;
+const CLE_FERME = 'foliii.ferme.v1';
+const CLE_COMPTE = 'foliii.compte.v1';
+const CLE_COMPTE_FERME = 'foliii.ferme.v1.compte';
+const NOM_BEBE = 'Noisette';
+
+type Corps = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const suffixe = Date.now().toString(36).slice(-4);
+const A = { pseudo: `Essai-A-${suffixe}`, invitation: process.env.INVITATION_A ?? '' };
+const B = { pseudo: `Essai-B-${suffixe}`, invitation: process.env.INVITATION_B ?? '' };
+const codeSecret = () => `cs-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+
+async function json(r: Awaited<ReturnType<APIRequestContext['get']>>): Promise<Corps> {
+  const corps = (await r.json()) as Corps;
+  if (!r.ok()) throw new Error(`${r.url()} → ${r.status()} ${JSON.stringify(corps)}`);
+  return corps;
+}
+
+/** Crée le compte par l'API ; pour A, ajoute un bébé à sa ferme serveur (pour pouvoir l'offrir). */
+async function creerCompte(api: APIRequestContext, j: typeof A, avecBebe: boolean) {
+  const cree = await json(
+    await api.post('/api/compte/creer', {
+      data: { pseudo: j.pseudo, codeSecret: codeSecret(), invitation: j.invitation },
+    }),
+  );
+  let ferme = cree.ferme as Corps;
+  let revision = cree.revision as number;
+  if (avecBebe) {
+    const maintenant = Date.now();
+    const id = `bebe-${ferme.prochainId}`;
+    const papa = ferme.cochons.find((c: Corps) => c.id === 'popcorn') ?? ferme.cochons[0];
+    ferme = {
+      ...ferme,
+      majLe: maintenant,
+      prochainId: ferme.prochainId + 1,
+      cochons: [
+        ...ferme.cochons,
+        {
+          ...papa,
+          id,
+          nom: NOM_BEBE,
+          type: 'americain',
+          sexe: 'femelle',
+          neLe: maintenant - 60_000,
+          parents: ['popcorn', 'chocolat'],
+          nomDonne: true,
+          satiete: 90,
+          hydratation: 90,
+          bonheur: 90,
+          dernierCalinLe: 0,
+        },
+      ],
+      carnet: {
+        ...ferme.carnet,
+        types: { ...ferme.carnet.types, americain: (ferme.carnet.types.americain ?? 0) + 1 },
+      },
+    };
+    const sauve = await json(
+      await api.put('/api/ferme', {
+        data: { ferme, revision },
+        headers: { authorization: `Bearer ${cree.session.accessToken}` },
+      }),
+    );
+    revision = sauve.revision;
+  }
+  return { session: cree.session, joueur: cree.joueur, ferme, revision };
+}
+
+async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 'iPad (gen 7)') {
+  const contexte = await browser.newContext({
+    ...devices[appareil],
+    baseURL: process.env.E2E_BASE_URL,
+    extraHTTPHeaders: CONTOURNEMENT,
+  });
+  await contexte.addInitScript(
+    ([cf, cc, ccf, c]) => {
+      if (sessionStorage.getItem('monte')) return;
+      sessionStorage.setItem('monte', '1');
+      const compte = JSON.parse(c as string);
+      localStorage.clear();
+      localStorage.setItem(cf as string, JSON.stringify(compte.ferme));
+      localStorage.setItem(
+        cc as string,
+        JSON.stringify({
+          session: compte.session,
+          joueur: compte.joueur,
+          revision: compte.revision,
+          enAttente: false,
+        }),
+      );
+      localStorage.setItem(ccf as string, compte.joueur.id);
+    },
+    [CLE_FERME, CLE_COMPTE, CLE_COMPTE_FERME, JSON.stringify(compte)],
+  );
+  const page = await contexte.newPage();
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  page.on('console', (m) => {
+    // La barre d'outils vercel.live des aperçus est bloquée par notre CSP : attendu, pas le jeu.
+    if (m.type() === 'error' && !m.text().includes('vercel.live')) erreurs.push(m.text());
+  });
+  await page.goto('/');
+  await passerAccueil(page);
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
+  return { page, erreurs };
+}
+
+/** Depuis la connexion obligatoire (PR 69), l'écran d'accueil s'affiche à chaque ouverture. */
+async function passerAccueil(page: Page) {
+  const accueil = page.getByTestId('accueil');
+  await expect(accueil).toHaveAttribute('data-pret', '', { timeout: 60_000 });
+  await accueil.locator('.accueil-jouer').click();
+  await expect(accueil).toHaveCount(0);
+  // Connecté : jamais la page de connexion.
+  await expect(page.locator('.page-connexion')).toHaveCount(0);
+}
+
+const boite = (page: Page) => page.locator('.jeton-boite button');
+const carte = (page: Page, titre: string) => page.getByRole('dialog', { name: titre });
+const ligneAmi = (page: Page, pseudo: string) =>
+  page.locator('.ami').filter({ has: page.locator('.ami-pseudo', { hasText: pseudo }) });
+
+async function ouvrirCopains(page: Page, onglet: 'Amis' | 'Boîte' | 'Top') {
+  // La relève a lieu à l'ouverture : on recharge pour voir les nouveautés tout de suite.
+  await page.reload();
+  await passerAccueil(page);
+  await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
+  await page.waitForTimeout(2500);
+  const b = boite(page).first();
+  await b.focus();
+  await b.press('Enter');
+  const c = carte(page, 'Copains');
+  await expect(c).toBeVisible();
+  await c.getByRole('tab', { name: onglet, exact: true }).click();
+  return c;
+}
+
+async function capture(page: Page, nom: string) {
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${DOSSIER}/${nom}.png` });
+}
+
+test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', async ({
+  browser,
+  request,
+}) => {
+  expect(A.invitation, 'INVITATION_A manque').not.toBe('');
+  expect(B.invitation, 'INVITATION_B manque').not.toBe('');
+  mkdirSync(DOSSIER, { recursive: true });
+
+  const compteA = await creerCompte(request, A, true);
+  const compteB = await creerCompte(request, B, false);
+  const a = await ouvrirJeu(browser, compteA, 'Pixel 7');
+  const b = await ouvrirJeu(browser, compteB, 'iPad (gen 7)');
+  await capture(a.page, '01-A-ferme-telephone');
+
+  // 1. A demande B en ami.
+  let c = await ouvrirCopains(a.page, 'Amis');
+  await c.getByLabel(/Pseudo de ton copain/).fill(B.pseudo);
+  await c.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(c.getByText(`Demande envoyée à ${B.pseudo} !`).first()).toBeVisible();
+  await capture(a.page, '02-A-demande-envoyee');
+
+  // 2. B accepte.
+  c = await ouvrirCopains(b.page, 'Boîte');
+  await expect(c.getByText(new RegExp(`${A.pseudo} veut être ton ami`)).first()).toBeVisible();
+  await capture(b.page, '03-B-demande-recue-tablette');
+  await c.getByRole('button', { name: 'Oui', exact: true }).click();
+  await c.getByRole('tab', { name: 'Amis', exact: true }).click();
+  await expect(ligneAmi(b.page, A.pseudo)).toBeVisible();
+
+  // 3. A offre Noisette à B (Popcorn et Chocolat ne sont jamais proposés).
+  await ouvrirCopains(a.page, 'Amis');
+  await ligneAmi(a.page, B.pseudo).getByRole('button', { name: 'Offrir', exact: true }).click();
+  const choix = carte(a.page, `Offrir à ${B.pseudo}`);
+  await expect(choix).toBeVisible();
+  for (const heros of ['Popcorn', 'Chocolat']) {
+    await expect(choix.locator('.offrir-nom').filter({ hasText: heros })).toHaveCount(0);
+  }
+  await capture(a.page, '04-A-offrir-choix');
+  await choix.locator('.offrir-choix', { hasText: NOM_BEBE }).click();
+  await carte(a.page, `Offrir ${NOM_BEBE} à ${B.pseudo} ?`)
+    .getByRole('button', { name: 'Oui', exact: true })
+    .click();
+  await expect(a.page.getByText(`${NOM_BEBE} part chez ${B.pseudo} !`).first()).toBeVisible();
+  await capture(a.page, '05-A-cadeau-parti');
+  await expect(a.page.getByRole('button', { name: NOM_BEBE, exact: true })).toHaveCount(0);
+
+  // 4. B ouvre le cadeau : Noisette arrive dans sa cabane.
+  c = await ouvrirCopains(b.page, 'Boîte');
+  await expect(c.getByText(`${A.pseudo} t’offre ${NOM_BEBE} !`).first()).toBeVisible();
+  await capture(b.page, '06-B-cadeau-recu-tablette');
+  await c.getByRole('button', { name: 'Ouvrir', exact: true }).click();
+  await expect(b.page.getByText(`${NOM_BEBE} arrive dans ta cabane !`).first()).toBeVisible();
+  await expect(b.page.getByRole('button', { name: NOM_BEBE, exact: true })).toBeAttached();
+  await capture(b.page, '07-B-cadeau-ouvert-tablette');
+
+  // 5. B visite la ferme de A et lui laisse un dessin.
+  await ouvrirCopains(b.page, 'Amis');
+  await ligneAmi(b.page, A.pseudo).getByRole('button', { name: 'Visiter', exact: true }).click();
+  const bandeau = b.page.getByRole('region', { name: `Chez ${A.pseudo}` });
+  await expect(bandeau).toBeVisible();
+  await b.page.waitForTimeout(3000);
+  await capture(b.page, '08-B-visite-chez-A-tablette');
+  await bandeau.getByRole('button', { name: 'Waouh', exact: true }).click();
+  await expect(
+    b.page.getByText(new RegExp(`${A.pseudo} trouvera ton dessin`)).first(),
+  ).toBeVisible();
+  await bandeau.getByRole('button', { name: 'Retour', exact: true }).click();
+  await expect(bandeau).toHaveCount(0);
+
+  // 6. A voit le dessin, puis le classement.
+  c = await ouvrirCopains(a.page, 'Boîte');
+  await expect(c.getByText(new RegExp(`${B.pseudo} :`)).first()).toBeVisible();
+  await capture(a.page, '09-A-dessin-recu');
+  await c.getByRole('tab', { name: 'Top', exact: true }).click();
+  const lignes = c.locator('.top-ligne');
+  await expect(lignes).toHaveCount(2);
+  await expect(c.locator('.top-ligne.moi')).toContainText(A.pseudo);
+  await capture(a.page, '10-A-classement');
+
+  // 7. Le serveur dit la même chose : Noisette est chez B, plus chez A.
+  const fermeA = await json(
+    await request.get('/api/ferme', {
+      headers: { authorization: `Bearer ${compteA.session.accessToken}` },
+    }),
+  );
+  const fermeB = await json(
+    await request.get('/api/ferme', {
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  expect(fermeA.ferme.cochons.map((x: Corps) => x.nom)).not.toContain(NOM_BEBE);
+  const recue = fermeB.ferme.cochons.find((x: Corps) => x.nom === NOM_BEBE);
+  expect(recue?.offertPar).toBe(A.pseudo);
+
+  expect(a.erreurs, 'erreurs console chez A').toEqual([]);
+  expect(b.erreurs, 'erreurs console chez B').toEqual([]);
+});

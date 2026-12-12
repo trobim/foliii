@@ -3,6 +3,7 @@ import {
   CHAMPIGNONS,
   NOURRITURES,
   SEXES,
+  TEXTES_AMIS,
   TEXTES_MARCHE,
   TYPES,
   type Nourriture,
@@ -330,6 +331,11 @@ export function MenuCochon({
             )}
             <span className="carte-race">{race}</span>
           </p>
+          {cochon.offertPar && (
+            <p className="carte-cadeau">
+              {remplir(TEXTES_AMIS.fiche.cadeauDe, { pseudo: cochon.offertPar })}
+            </p>
+          )}
           {onNommer && (
             <button
               type="button"
