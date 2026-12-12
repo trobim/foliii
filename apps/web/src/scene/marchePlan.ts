@@ -49,8 +49,6 @@ export interface PlanMarche {
   porteDepart: PosePorte;
   /** Places des villageois qui attendent (voir PLACES_VILLAGEOIS_DEPART), puis une de secours. */
   placesVillageois: readonly Point[];
-  /** Obstacles ronds du décor (x, z, rayon). */
-  obstacles: ReadonlyArray<readonly [number, number, number]>;
 }
 
 /**
@@ -110,10 +108,6 @@ function construireMarche(f: PlanFerme): PlanMarche {
     porteArrivee,
     porteDepart,
     placesVillageois: PLACES_VILLAGEOIS_DEPART.map(([x, z]) => [x, z + d] as const),
-    obstacles: [
-      [f.cactus.x, f.cactus.z, 0.6],
-      [f.nid.x, f.nid.z, f.nid.rayon],
-    ],
   };
 }
 

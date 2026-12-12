@@ -1,10 +1,10 @@
 /**
  * Où poser les petits détails d'ambiance (herbes hautes, cailloux, champignons) : uniquement
  * dans les coins libres de la Prairie, jamais dans l'enclos où marchent les cochons d'Inde, ni
- * sur le chemin, la cabane ou le cactus. Toujours au même endroit (pas de Math.random) : la
- * ferme garde le même visage d'une visite à l'autre. Les objets déplaçables (foin, gamelle,
- * biberon, mangeoire, abreuvoir) bougent : la scène cache les détails des cases qu'ils occupent
- * (`detailVisible`).
+ * sur le chemin ou la cabane. Toujours au même endroit (pas de Math.random) : la ferme garde le
+ * même visage d'une visite à l'autre. Les objets déplaçables (foin, gamelle, biberon, mangeoire,
+ * abreuvoir, et aussi le nid, Piquou et la boîte aux lettres) bougent : la scène cache les
+ * détails des cases qu'ils occupent (`detailVisible`).
  */
 import { hasardFixe, planDe } from './plan';
 import { caseSousPointLibre } from './placementScene';
@@ -75,14 +75,13 @@ function construireAmbiance(taille: number): PlanAmbiance {
   const { enclos, chemin, rectCabane } = f;
   const demi = f.taille / 2;
 
-  /** Obstacles ronds : centre et rayon. */
-  const ronds: ReadonlyArray<readonly [number, number, number]> = [
-    [f.cactus.x, f.cactus.z, 0.72],
-    [f.nid.x, f.nid.z, f.nid.rayon],
-    ...f.fleurs.map(([x, z]) => [x, z, 0.3] as const),
-    // J5 : la boîte aux lettres.
-    [f.boite.x, f.boite.z, f.boite.rayon],
-  ];
+  /**
+   * Obstacles ronds fixes : centre et rayon (les fleurs). Le nid, Piquou et la boîte aux lettres
+   * se déplacent : leurs cases cachent les détails comme celles des autres objets (`detailVisible`).
+   */
+  const ronds: ReadonlyArray<readonly [number, number, number]> = f.fleurs.map(
+    ([x, z]) => [x, z, 0.3] as const,
+  );
 
   /** Le chemin : tuiles du chemin intérieur, avec une petite marge. */
   const surChemin = (x: number, z: number, marge: number) =>
@@ -156,7 +155,7 @@ function construireAmbiance(taille: number): PlanAmbiance {
   ];
   const champignons = COINS_CHAMPIGNONS.flatMap(([x0, z0], k) => {
     const cx = versLeBord(x0, d);
-    // Le long de la clôture de gauche, devant la cabane : ils avancent avec le cactus.
+    // Le long de la clôture de gauche, devant la cabane : ils avancent avec la cabane.
     const cz = x0 <= -2.5 && Math.abs(z0) < 2.5 ? z0 + f.avanceGauche : versLeBord(z0, d);
     return voisins
       .slice(0, k % 2 === 0 ? 3 : 2)

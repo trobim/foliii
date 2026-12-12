@@ -15,7 +15,9 @@
  *   `&niveau=1` met un cadenas sur l'abreuvoir. Après `?delai=` ms : saut de joie de Popcorn,
  *   Marius arrive, et Mamie Rose part avec le bébé Abyssin (`&depart=0` pour ne pas le faire).
  *   `&deplacer=foin&vers=4,5` montre un déplacement en cours (cases possibles en vert, objet
- *   soulevé sur la case visée, en rouge doux si elle est refusée).
+ *   soulevé sur la case visée, en rouge doux si elle est refusée) ; aussi `deplacer=nid`,
+ *   `piquou` ou `boite`. `&poser=nid:5,5;piquou:6,1:2` pose des objets ailleurs (coin i,j et
+ *   rotation facultative, sans vérification) ; `&nid=occupe` y met le duo en sieste.
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
  */
@@ -36,14 +38,14 @@ import { Galerie } from './Galerie';
 import { VillageoisModele } from './Villageois';
 import { Abreuvoir, Mangeoire } from './Achats3D';
 import { BoiteAuxLettres } from './BoiteAuxLettres';
-import { planDe } from './plan';
+import { BOITE } from './plan';
 import { textureCommande, textureEnvie } from './iconesMarche';
 import { PALETTES } from './palettes';
 import { OmbreDouce } from './partage';
 import { Prairie, type CochonEnScene } from './Prairie';
 import type { NidEnScene } from './nidScene';
 import type { DepartEnScene, MarcheEnScene, VillageoisEnScene } from './marcheScene';
-import type { DeplacementEnScene } from './placementScene';
+import { placementDepart, type DeplacementEnScene, type PlacementEnScene } from './placementScene';
 import '@fontsource-variable/nunito';
 
 const params = new URLSearchParams(location.search);
@@ -131,6 +133,31 @@ function deplacementDemande(): DeplacementEnScene | null {
   };
 }
 
+/**
+ * `&poser=nid:5,5;piquou:6,1:2` : les objets posés ailleurs que sur leur case de départ (coin i,j
+ * et rotation facultative), sans vérification. `undefined` sans `poser`.
+ */
+function placementDemande(
+  emplacements: MarcheEnScene['emplacements'],
+): PlacementEnScene | undefined {
+  const poser = params.get('poser');
+  if (!poser) return undefined;
+  const depart = placementDepart(emplacements);
+  const disposition = { ...depart.disposition };
+  for (const morceau of poser.split(';')) {
+    const [objet, coin, r] = morceau.split(':') as [
+      ObjetId,
+      string | undefined,
+      string | undefined,
+    ];
+    const [i, j] = (coin ?? '').split(',').map(Number);
+    if (!(objet in disposition) || !Number.isInteger(i) || !Number.isInteger(j)) continue;
+    const rotation = Number(r ?? 0);
+    disposition[objet] = { i: i!, j: j!, rotation: estRotation(rotation) ? rotation : 0 };
+  }
+  return { ...depart, disposition };
+}
+
 /** Démonstration du marché du village (J3). */
 function Marche() {
   const [cochons, setCochons] = useState<CochonEnScene[]>(
@@ -161,11 +188,17 @@ function Marche() {
     return () => clearTimeout(t);
   }, []);
   const boite = useBoite();
+  const emplacements: MarcheEnScene['emplacements'] = {
+    mangeoire: etatAchat('mangeoire'),
+    abreuvoir: etatAchat('abreuvoir'),
+  };
   const marche: MarcheEnScene = {
     villageois,
-    emplacements: { mangeoire: etatAchat('mangeoire'), abreuvoir: etatAchat('abreuvoir') },
+    emplacements,
     niveauCabane,
+    placement: placementDemande(emplacements),
   };
+  const apparence = nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : 'plat';
   return (
     <Prairie
       cochons={cochons}
@@ -176,6 +209,7 @@ function Marche() {
       marche={marche}
       departs={departs}
       deplacement={deplacementDemande()}
+      nid={apparence === 'occupe' ? sieste(0.62) : { apparence }}
       {...boite}
     />
   );
@@ -252,9 +286,6 @@ function Villageois() {
   );
 }
 
-/** Place de la boîte aux lettres sur la ferme de départ (la vue `boite` la ramène au centre). */
-const BOITE = planDe().boite;
-
 /**
  * Gros plan des objets achetés (`vue=objets`), vus sous l'angle du jeu (depuis +x, +z) : la
  * mangeoire et l'abreuvoir à la rotation 0, puis la mangeoire tournée d'un quart de tour.
@@ -303,15 +334,13 @@ function Boites() {
       <directionalLight position={[-4, 10, 6]} intensity={2} color={p.lumiere.soleil} />
       {[false, true].map((d, k) => (
         // Vue de trois quarts comme dans la Prairie (porte et drapeau visibles) ; BoiteAuxLettres
-        // se pose en BOITE, tournée de BOITE.angle : on la ramène au centre, de face.
+        // est tournée de BOITE.angle : on la ramène de face.
         <group
           key={k}
           position={[(k - 0.5) * 1.5, 0, 0]}
           rotation={[0, -Math.PI / 4 - BOITE.angle, 0]}
         >
-          <group position={[-BOITE.x, 0, -BOITE.z]}>
-            <BoiteAuxLettres palette={p} drapeau={d && leve} onToucher={() => setLeve((l) => !l)} />
-          </group>
+          <BoiteAuxLettres palette={p} drapeau={d && leve} onToucher={() => setLeve((l) => !l)} />
         </group>
       ))}
     </>

@@ -43,37 +43,28 @@ export function bornesGrille(taille: number): { min: number; max: number } {
 /** Bornes de la plus grande ferme : toute case lue dans une sauvegarde doit y tenir (−3 à 10). */
 export const BORNES_GRILLE_MAX = bornesGrille(Math.max(...TAILLES_FERME));
 
-/** Le décor fixe d'une ferme, en cases du repère des poses. */
+/**
+ * Le décor fixe d'une ferme, en cases du repère des poses : la cabane et le chemin. Le nid, Piquou
+ * et la boîte aux lettres n'en font plus partie : ils se déplacent (« tout se déplace », Fabio,
+ * 12 décembre 2026 ; voir OBJETS_DEPLACABLES).
+ */
 export interface DecorFerme {
   /** La cabane de ce niveau, zone d'appui comprise. */
   cabane: readonly CaseGrille[];
-  /** Le nid douillet, à droite de la cabane. */
-  nid: readonly CaseGrille[];
-  /**
-   * Case où les parents rejoignent le nid : la case du centre du nid, poussée vers la caméra
-   * (+j) jusqu'à sortir du nid. Libre à la pose, doit rester atteignable.
-   */
-  accesNid: CaseGrille;
   /**
    * Le chemin intérieur, dans l'ordre : de la porte de la cabane (les premiers paves peuvent être
    * sous la cabane) jusqu'au portillon (le dernier pavé). On y marche, on n'y pose rien.
    */
   chemin: readonly CaseGrille[];
-  /** Piquou le cactus (contre la clôture de gauche). */
-  cactus: readonly CaseGrille[];
-  /** La boîte aux lettres (J5), contre la clôture de droite. */
-  boite: readonly CaseGrille[];
 }
 
 /**
  * Décor fixe pour chaque côté de ferme. GÉNÉRÉ (12 décembre 2026) à partir de
  * `casesDuDecor(taille)` de apps/web/src/scene/placementScene.ts (même règle que la scène : une
  * case est prise dès qu'un élément déborde dessus de plus de 5 cm ; bord contre bord ne compte
- * pas), et `accesNid` à partir de `planDe(taille).nid`. Ne pas taper à la main : si la scène
- * bouge un élément, régénérer (script : esbuild de casesDuDecor, puis copie), et le test de la
- * scène qui compare `casesDuDecor(taille)` à DECOR_PAR_TAILLE passera de nouveau.
- *
- * Le cactus touche les paves du chemin voisins : ils restent des cases où l'on marche (ACCES_FIXES).
+ * pas). Ne pas taper à la main : si la scène bouge un élément, régénérer (script : esbuild de
+ * casesDuDecor, puis copie), et le test de la scène qui compare `casesDuDecor(taille)` à
+ * DECOR_PAR_TAILLE passera de nouveau.
  */
 export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
   8: {
@@ -88,16 +79,6 @@ export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
       [2, 1],
       [2, 2],
     ],
-    nid: [
-      [2, 1],
-      [3, 0],
-      [3, 1],
-      [3, 2],
-      [4, 0],
-      [4, 1],
-      [4, 2],
-    ],
-    accesNid: [3, 3],
     chemin: [
       [1, 2],
       [1, 3],
@@ -108,16 +89,6 @@ export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
       [2, 7],
       [3, 7],
       [4, 7],
-    ],
-    cactus: [
-      [0, 4],
-      [0, 5],
-      [1, 4],
-      [1, 5],
-    ],
-    boite: [
-      [7, 4],
-      [7, 5],
     ],
   },
   10: {
@@ -139,17 +110,6 @@ export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
       [2, 1],
       [2, 2],
     ],
-    nid: [
-      [2, 0],
-      [2, 1],
-      [3, -1],
-      [3, 0],
-      [3, 1],
-      [4, -1],
-      [4, 0],
-      [4, 1],
-    ],
-    accesNid: [3, 2],
     chemin: [
       [0, 2],
       [0, 3],
@@ -162,16 +122,6 @@ export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
       [2, 8],
       [3, 8],
       [4, 8],
-    ],
-    cactus: [
-      [-1, 4],
-      [-1, 5],
-      [0, 4],
-      [0, 5],
-    ],
-    boite: [
-      [8, 5],
-      [8, 6],
     ],
   },
   12: {
@@ -202,17 +152,6 @@ export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
       [2, 1],
       [2, 2],
     ],
-    nid: [
-      [2, -2],
-      [2, -1],
-      [2, 0],
-      [3, -2],
-      [3, -1],
-      [3, 0],
-      [4, -1],
-      [4, 0],
-    ],
-    accesNid: [3, 1],
     chemin: [
       [-1, 2],
       [-1, 3],
@@ -227,16 +166,6 @@ export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
       [2, 9],
       [3, 9],
       [4, 9],
-    ],
-    cactus: [
-      [-2, 4],
-      [-2, 5],
-      [-1, 4],
-      [-1, 5],
-    ],
-    boite: [
-      [9, 6],
-      [9, 7],
     ],
   },
   14: {
@@ -284,18 +213,6 @@ export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
       [3, 1],
       [3, 2],
     ],
-    nid: [
-      [3, -3],
-      [3, -2],
-      [3, -1],
-      [4, -3],
-      [4, -2],
-      [4, -1],
-      [5, -3],
-      [5, -2],
-      [5, -1],
-    ],
-    accesNid: [4, 0],
     chemin: [
       [-2, 3],
       [-2, 4],
@@ -312,17 +229,6 @@ export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
       [3, 10],
       [4, 10],
     ],
-    cactus: [
-      [-3, 4],
-      [-3, 5],
-      [-3, 6],
-      [-2, 5],
-      [-2, 6],
-    ],
-    boite: [
-      [10, 7],
-      [10, 8],
-    ],
   },
 };
 
@@ -335,10 +241,10 @@ export function decorDeTaille(taille: number): DecorFerme {
 
 const memeCase = (a: CaseGrille, b: CaseGrille) => a[0] === b[0] && a[1] === b[1];
 
-/** Cases où l'on ne pose jamais rien : tout le décor, sans doublon (cabane, nid, chemin, Piquou, boîte). */
+/** Cases où l'on ne pose jamais rien : tout le décor fixe, sans doublon (cabane, chemin). */
 function interditesDe(d: DecorFerme): CaseGrille[] {
   const cases: CaseGrille[] = [];
-  for (const c of [...d.cabane, ...d.nid, ...d.chemin, ...d.cactus, ...d.boite]) {
+  for (const c of [...d.cabane, ...d.chemin]) {
     if (!cases.some((k) => memeCase(k, c))) cases.push(c);
   }
   return cases;
@@ -346,13 +252,14 @@ function interditesDe(d: DecorFerme): CaseGrille[] {
 
 /** Un point fixe qui doit rester libre et atteignable par les cochons d'Inde. */
 export interface AccesFixe {
-  id: 'porte-cabane' | 'nid' | 'portillon' | 'chemin';
+  id: 'porte-cabane' | 'portillon' | 'chemin';
   case: CaseGrille;
 }
 
 /**
  * Points fixes d'un décor : la porte de la cabane (premier pavé du chemin hors de la cabane), le
- * nid (`accesNid`), le portillon (dernier pavé), et les autres paves hors de la cabane.
+ * portillon (dernier pavé), et les autres paves hors de la cabane. Le nid n'est plus un point
+ * fixe : c'est un objet déplaçable, son accès se vérifie comme celui des autres objets.
  */
 function accesFixesDe(d: DecorFerme): AccesFixe[] {
   const sousCabane = (c: CaseGrille) => d.cabane.some((k) => memeCase(k, c));
@@ -362,7 +269,6 @@ function accesFixesDe(d: DecorFerme): AccesFixe[] {
   if (!porte || !portillon) throw new Error('Chemin sans porte ni portillon');
   return [
     { id: 'porte-cabane', case: porte },
-    { id: 'nid', case: d.accesNid },
     { id: 'portillon', case: portillon },
     ...paves.slice(1, -1).map((c) => ({ id: 'chemin' as const, case: c })),
   ];
@@ -373,10 +279,10 @@ export const CASES_INTERDITES_PAR_TAILLE: Readonly<Record<number, readonly CaseG
   Object.fromEntries(TAILLES_FERME.map((t) => [t, interditesDe(decorDeTaille(t))]));
 
 /**
- * Points fixes (porte de la cabane, nid, portillon, chemin) pour chaque côté de ferme. Pour savoir
- * si une case est atteignable : remplissage par voisinage 4 directions depuis le portillon, en
- * traitant comme murs la cabane, le nid, Piquou, la boîte et tous les objets posés. Les cases du
- * chemin et du portillon sont interdites à la pose mais on y marche.
+ * Points fixes (porte de la cabane, portillon, chemin) pour chaque côté de ferme. Pour savoir si
+ * une case est atteignable : remplissage par voisinage 4 directions depuis le portillon, en
+ * traitant comme murs la cabane et tous les objets posés (dont le nid, Piquou et la boîte). Les
+ * cases du chemin et du portillon sont interdites à la pose mais on y marche.
  */
 export const ACCES_FIXES_PAR_TAILLE: Readonly<Record<number, readonly AccesFixe[]>> =
   Object.fromEntries(TAILLES_FERME.map((t) => [t, accesFixesDe(decorDeTaille(t))]));
@@ -384,7 +290,8 @@ export const ACCES_FIXES_PAR_TAILLE: Readonly<Record<number, readonly AccesFixe[
 /** Cases interdites de la ferme de départ (8 × 8). */
 export const CASES_INTERDITES: readonly CaseGrille[] = CASES_INTERDITES_PAR_TAILLE[8]!;
 
-export type ObjetId = 'foin' | 'gamelle' | 'biberon' | 'mangeoire' | 'abreuvoir';
+export type ObjetId =
+  'foin' | 'gamelle' | 'biberon' | 'mangeoire' | 'abreuvoir' | 'nid' | 'piquou' | 'boite';
 
 /**
  * Orientation d'un objet : nombre de quarts de tour dans le sens des aiguilles d'une montre, vu
@@ -412,7 +319,8 @@ export interface ObjetDeplacable {
   rotationDepart: Rotation;
   /**
    * Côtés par où un cochon d'Inde mange ou boit, à la rotation 0 (ils tournent avec l'objet).
-   * Il suffit d'une case d'accès libre et atteignable.
+   * Il suffit d'une case d'accès libre et atteignable. Vide : aucun accès exigé (Piquou, la boîte
+   * aux lettres) ; l'objet compte quand même comme un mur.
    */
   acces: readonly CoteAcces[];
   /** Objets de départ que cet achat remplace (ils disparaissent à l'achat). */
@@ -430,12 +338,25 @@ export interface ObjetDeplacable {
  * l'abreuvoir prend la case du biberon.
  *
  * Pourquoi le foin est en (6, 2) et pas en (6, 1) (rotation et « physique », 12 décembre 2026) :
- * en (6, 1), la case devant le biberon, (5, 1), était enfermée entre le nid, le foin, la gamelle
- * et le biberon, et la mangeoire (5, 1)-(6, 1) la bouchait. Avec la rangée 2, les cases (5, 1),
- * (6, 0), (6, 1), (7, 0), (7, 1) restent reliées au reste de l'enclos par (7, 2) : aucun recoin
- * fermé, et chaque objet garde un accès atteignable avant et après chaque achat.
+ * en (6, 1), la case devant le biberon, (5, 1), était enfermée entre l'ancien nid, le foin, la
+ * gamelle et le biberon, et la mangeoire (5, 1)-(6, 1) la bouchait. Avec la rangée 2, les cases
+ * (5, 1), (6, 0), (6, 1), (7, 0), (7, 1) restent reliées au reste de l'enclos par (7, 2) : aucun
+ * recoin fermé, et chaque objet garde un accès atteignable avant et après chaque achat.
  *
- * Le nid et la cabane ne bougent pas dans cette version ; les futures cachettes et jouets (J6)
+ * Le nid, Piquou et la boîte aux lettres (« tout se déplace », Fabio, 12 décembre 2026) sont
+ * toujours là, sans achat. Leurs poses de départ vont dans les fermes de toutes les tailles
+ * (8 à 14, la cabane qui grandit ne les recouvre jamais) et avec tous les achats :
+ * - nid 2 × 2 en (4, 3)-(5, 4), au milieu de la ferme, devant le coin repas : son ancienne place,
+ *   (3, 0)-(4, 2) à droite de la cabane, est sous la cabane du manoir (ferme de 14) ; au fond à
+ *   droite, il serait coupé au bord de l'écran. La colonne 3 reste libre devant la cabane : le
+ *   fond de la ferme reste relié au devant des deux côtés du nid ;
+ * - Piquou en (2, 6), à droite du coude du chemin, au même endroit de l'écran (à gauche) que son
+ *   ancienne place, (0, 4) contre la clôture de gauche, qui est sur le chemin de la ferme de 10 ;
+ * - boîte en (7, 5) : ancienne BOITE (3,4 ; 1,25), j ≈ 4,75, contre la clôture de droite.
+ * Ils restent en fin de liste : en relisant une ancienne sauvegarde, les objets déjà déplacés par
+ * le joueur gardent leur place et ce sont eux qui s'écartent si besoin.
+ *
+ * La cabane ne bouge pas encore (étape suivante) ; les futures cachettes et jouets (J6)
  * s'ajouteront ici.
  */
 export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
@@ -494,9 +415,36 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     achat: 'abreuvoir',
     visuel: 'Bouteille d’eau bleu ciel retournée sur un socle en bois rond, bol en dessous.',
   },
+  {
+    id: 'nid',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 4, j: 3 },
+    rotationDepart: 0,
+    // Les parents y entrent par n'importe quel côté.
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    visuel: 'Nid rond et douillet en feutre paille, bord épais, petit coussin crème au fond.',
+  },
+  {
+    id: 'piquou',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 2, j: 6 },
+    rotationDepart: 0,
+    // Aucun accès cochon exigé : il ne doit juste rien boucher.
+    acces: [],
+    visuel: 'Piquou, petit cactus kawaii en feutre vert, joues roses, dans un pot terracotta.',
+  },
+  {
+    id: 'boite',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 5 },
+    rotationDepart: 0,
+    // Seul le joueur la touche : aucun accès cochon exigé.
+    acces: [],
+    visuel: 'Boîte aux lettres en bois sur un piquet, toit arrondi rouge, petit drapeau jaune.',
+  },
 ];
 
-/** Points fixes de la ferme de départ (8 × 8) : porte (1, 3), nid (3, 3), portillon (4, 7), chemin. */
+/** Points fixes de la ferme de départ (8 × 8) : porte (1, 3), portillon (4, 7), chemin. */
 export const ACCES_FIXES: readonly AccesFixe[] = ACCES_FIXES_PAR_TAILLE[8]!;
 
 /** Réglages du geste de déplacement. */
@@ -513,8 +461,10 @@ export const TEXTES_PLACEMENT = {
   pose: 'Hop, posé ! Ça te plaît comme ça ?',
   /** Lâché sur une case prise : l'objet revient à sa place. */
   refuse: 'Pas de place ici ! Essaie une case verte.',
-  /** Pose ou rotation qui boucherait un accès (objet, porte, nid, chemin) : l'objet revient. */
+  /** Pose ou rotation qui boucherait un accès (objet, nid, porte, chemin) : l'objet revient. */
   bloque: 'Les cochons ne pourraient plus y accéder !',
+  /** On essaie de déplacer le nid pendant la sieste (naissance en cours) : il reste là. */
+  nidOccupe: 'Chut, le nid est occupé !',
   /** Bouton pendant que l'objet est soulevé : un quart de tour. */
   tourner: 'Tourner',
   /** Bouton qui valide la pose et sort du mode déplacement. */
@@ -528,5 +478,8 @@ export const TEXTES_PLACEMENT = {
     biberon: 'Biberon',
     mangeoire: 'Mangeoire',
     abreuvoir: 'Abreuvoir',
+    nid: 'Nid',
+    piquou: 'Piquou',
+    boite: 'Boîte',
   },
 } as const;

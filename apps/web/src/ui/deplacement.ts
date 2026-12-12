@@ -184,10 +184,31 @@ export function rotationSuivante(
   return null;
 }
 
-/** Le message d'un refus de pose : « bloque » si un accès serait coupé, sinon « refuse ». */
-export function texteRefus(ferme: Ferme, objet: ObjetId, coin: CaseFerme | null, r: Rotation) {
+/**
+ * L'objet ne peut pas quitter sa place en ce moment (le nid en pleine sieste, raison
+ * 'nidOccupe' de game-core) : le message court à dire, sinon `null` (il peut se soulever).
+ */
+export function texteRetenu(ferme: Ferme, objet: ObjetId): string | null {
+  const ici = ferme.disposition[objet];
+  const v = verifierPose(ferme, objet, ici, ici.rotation);
+  return !v.ok && v.raison === 'nidOccupe' ? TP.nidOccupe : null;
+}
+
+/**
+ * Le message d'un refus de pose : « nid occupé » pendant la sieste, « bloque » si un accès serait
+ * coupé, sinon « refuse ».
+ */
+export function texteRefus(
+  ferme: Ferme,
+  objet: ObjetId,
+  coin: CaseFerme | null,
+  r: Rotation,
+): string {
+  const retenu = texteRetenu(ferme, objet);
+  if (retenu) return retenu;
   if (!coin) return TP.refuse;
   const v = verifierPose(ferme, objet, coin, r);
+  if (!v.ok && v.raison === 'nidOccupe') return TP.nidOccupe;
   return !v.ok && v.raison === 'bloque' ? TP.bloque : TP.refuse;
 }
 

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PLACEMENT, TEXTES_PLACEMENT, type Rotation } from '@foliii/content';
-import { creerFerme, tailleGrille, verifierPose, type Ferme, type Pose } from '@foliii/game-core';
+import {
+  creerFerme,
+  objetsPresents,
+  tailleGrille,
+  verifierPose,
+  type Ferme,
+  type Pose,
+} from '@foliii/game-core';
 import {
   ancrage,
   caseDansFerme,
@@ -13,11 +20,27 @@ import {
   objetSurCase,
   rotationSuivante,
   texteRefus,
+  texteRetenu,
   TOLERANCE_PX,
   TP,
 } from './deplacement';
 
 const T0 = 1_000 * 60 * 60 * 1_000;
+const HEURE = 60 * 60 * 1_000;
+
+/** Le nid en pleine sieste (naissance en cours). */
+const nidOccupe = (f: Ferme): Ferme => ({
+  ...f,
+  nid: {
+    etat: 'occupe',
+    parents: [f.cochons[0]!.id, f.cochons[1]!.id],
+    debut: T0,
+    finPrevue: T0 + HEURE,
+    bonusMiniDefi: false,
+    tresContents: false,
+    graine: 1,
+  },
+});
 
 describe('ancrage du doigt sur l’objet', () => {
   const mangeoire: Pose = { i: 5, j: 2, rotation: 0 };
@@ -71,14 +94,69 @@ describe('objet sous le doigt', () => {
     expect(objetSurCase({ i: 6, j: 6 }, presents, ferme.disposition)).toBeNull();
     expect(objetSurCase(null, presents, ferme.disposition)).toBeNull();
   });
+
+  it('le nid, Piquou et la boîte sont toujours là, et chaque case du nid (2 × 2) le donne', () => {
+    const tous = objetsPresents(ferme);
+    expect(tous).toEqual(expect.arrayContaining(['nid', 'piquou', 'boite']));
+    const nid = ferme.disposition.nid;
+    for (const [di, dj] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ] as const) {
+      expect(objetSurCase({ i: nid.i + di, j: nid.j + dj }, tous, ferme.disposition)).toBe('nid');
+    }
+    const { piquou, boite } = ferme.disposition;
+    expect(objetSurCase({ i: piquou.i, j: piquou.j }, tous, ferme.disposition)).toBe('piquou');
+    expect(objetSurCase({ i: boite.i, j: boite.j }, tous, ferme.disposition)).toBe('boite');
+  });
+
+  it('nid 2 × 2 pris par un coin : il ne saute pas sous le doigt, et suit d’une case', () => {
+    const nid = ferme.disposition.nid;
+    const centre = centreEmprise('nid', nid);
+    // Doigt sur la case avant-droite du nid (une demi-case du centre sur chaque axe).
+    const sol = { x: centre.x + 0.5, z: centre.z + 0.5 };
+    const ancre = ancrage('nid', nid, sol);
+    expect(coinVise('nid', nid.rotation, ancre, sol)).toEqual({ i: nid.i, j: nid.j });
+    expect(coinVise('nid', nid.rotation, ancre, { x: sol.x + 1, z: sol.z + 2 })).toEqual({
+      i: nid.i + 1,
+      j: nid.j + 2,
+    });
+  });
+});
+
+describe('le nid en pleine sieste', () => {
+  const ferme = creerFerme(T0);
+  const occupe = nidOccupe(ferme);
+
+  it('ne se soulève pas : « Chut, le nid est occupé ! » ; les autres objets, si', () => {
+    expect(texteRetenu(ferme, 'nid')).toBeNull();
+    expect(texteRetenu(occupe, 'nid')).toBe(TEXTES_PLACEMENT.nidOccupe);
+    for (const id of ['piquou', 'boite', 'foin'] as const) {
+      expect(texteRetenu(occupe, id), id).toBeNull();
+    }
+  });
+
+  it('un refus de pose du nid occupé dit « nid occupé », même hors de l’île', () => {
+    expect(texteRefus(occupe, 'nid', { i: 5, j: 5 }, 0)).toBe(TEXTES_PLACEMENT.nidOccupe);
+    expect(texteRefus(occupe, 'nid', null, 0)).toBe(TEXTES_PLACEMENT.nidOccupe);
+    expect(texteRefus(occupe, 'foin', null, 0)).toBe(TEXTES_PLACEMENT.refuse);
+  });
 });
 
 describe('Tourner : la rotation suivante qui va', () => {
   const ferme = creerFerme(T0);
 
   it('saute les rotations refusées (biberon contre la clôture du fond)', () => {
-    // Bec à gauche : le nid ; bec au fond : hors de l'île ; bec à droite : libre.
-    expect(rotationSuivante(ferme, 'biberon', { i: 5, j: 0 }, 0)).toBe(3);
+    // Depuis le bec à gauche : bec au fond, hors de l'île, sauté ; bec à droite : libre.
+    expect(rotationSuivante(ferme, 'biberon', { i: 5, j: 0 }, 1)).toBe(3);
+    // Piquou devant la case de gauche : depuis le bec devant, la gauche est sautée aussi.
+    const g = {
+      ...ferme,
+      disposition: { ...ferme.disposition, piquou: { i: 4, j: 0, rotation: 0 as const } },
+    };
+    expect(rotationSuivante(g, 'biberon', { i: 5, j: 0 }, 0)).toBe(3);
   });
 
   it('suit toujours l’ordre des quarts de tour, et rend null si aucune ne va', () => {
@@ -96,7 +174,8 @@ describe('Tourner : la rotation suivante qui va', () => {
   });
 
   it('dit « bloque » quand un accès serait coupé, sinon « refuse »', () => {
-    expect(texteRefus(ferme, 'biberon', { i: 5, j: 0 }, 1)).toBe(TEXTES_PLACEMENT.bloque);
+    // Bec vers la clôture du fond.
+    expect(texteRefus(ferme, 'biberon', { i: 5, j: 0 }, 2)).toBe(TEXTES_PLACEMENT.bloque);
     // Sur la cabane.
     expect(texteRefus(ferme, 'foin', { i: 0, j: 0 }, 0)).toBe(TEXTES_PLACEMENT.refuse);
     expect(texteRefus(ferme, 'foin', null, 0)).toBe(TEXTES_PLACEMENT.refuse);
@@ -177,12 +256,29 @@ describe('textes et clavier', () => {
     expect(TP.ok.split(' ')).toHaveLength(1);
     expect(TP.astuce).toBe(TEXTES_PLACEMENT.astuce);
     expect(PLACEMENT.appuiLongMs).toBeGreaterThan(0);
-    for (const id of ['foin', 'gamelle', 'biberon', 'mangeoire', 'abreuvoir'] as const) {
+    for (const id of [
+      'foin',
+      'gamelle',
+      'biberon',
+      'mangeoire',
+      'abreuvoir',
+      'nid',
+      'piquou',
+      'boite',
+    ] as const) {
       expect(nomObjet(id).length, id).toBeGreaterThan(1);
       expect(TP.deplacer(id)).toContain(nomObjet(id));
       // Jamais le nom seul : « Foin » est aussi un bouton du menu d'un cochon d'Inde.
       expect(TP.deplacer(id)).not.toBe(nomObjet(id));
     }
+  });
+
+  it('jetons clavier du nid, de Piquou et de la boîte : noms du contenu', () => {
+    expect(TP.deplacer('nid')).toBe(
+      TEXTES_PLACEMENT.deplacer.replace('{nom}', TEXTES_PLACEMENT.objets.nid),
+    );
+    expect(TP.deplacer('piquou')).toBe('Déplacer Piquou');
+    expect(TP.deplacer('boite')).toBe('Déplacer Boîte');
   });
 
   it('les flèches bougent d’une case', () => {

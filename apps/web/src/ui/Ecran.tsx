@@ -128,6 +128,7 @@ import {
   memeCase,
   rotationSuivante,
   texteRefus,
+  texteRetenu,
   TP,
   type Ancrage,
 } from './deplacement';
@@ -688,7 +689,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (actionsNid(ferme).length === 0) return;
     setMenuNid({ point });
   };
-  const toucherNid = () => ouvrirNid(dernierAppui.current);
+  const toucherNid = () => {
+    // Le toucher court garde son rôle (le menu du nid) : l'astuce du déplacement attend.
+    dernierEmplacement.current = performance.now();
+    ouvrirNid(dernierAppui.current);
+  };
 
   /** Une action du nid, sans émoji au-dessus des cochons : le nid change d'apparence lui-même. */
   const agirSurNid = (action: Action) => {
@@ -761,7 +766,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     else if (evolution) setAchatOuvert(evolution.achat.id);
   };
 
-  /** Moment (performance.now) du dernier toucher d'emplacement (l'astuce ne s'y ajoute pas). */
+  /** Moment (performance.now) du dernier toucher d'emplacement, du nid ou de la boîte (l'astuce ne s'y ajoute pas). */
   const dernierEmplacement = useRef(Number.NEGATIVE_INFINITY);
   /** Toucher un emplacement (mangeoire, abreuvoir), dans tous ses états : sa carte d'achat. */
   const toucherEmplacement = (achat: AchatEmplacement) => {
@@ -912,6 +917,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   /** Appui long sur un objet (ou reprise de l'objet choisi) : il se soulève et suit le doigt. */
   const soulever = (objet: ObjetId, sol: PointSol) => {
+    const retenu = texteRetenu(ferme, objet);
+    if (retenu) {
+      reagir(retenu);
+      return;
+    }
     const ici = ferme.disposition[objet];
     // Le joueur a trouvé le geste : l'astuce n'a plus besoin d'être dite.
     if (!astuceDite()) retenirAstuce();
@@ -1019,6 +1029,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const choisirAuClavier = (objet: ObjetId) => {
     if (deplacement?.objet === objet) {
       validerDeplacement();
+      return;
+    }
+    // Le nid en pleine sieste reste là : juste le message court, rien ne se soulève.
+    const retenu = texteRetenu(ferme, objet);
+    if (retenu) {
+      reagir(retenu);
       return;
     }
     const ici = ferme.disposition[objet];
@@ -1159,6 +1175,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   /** J5 : toucher la boîte aux lettres : la carte Copains (ou, sans compte, la petite carte). */
   const toucherBoite = () => {
+    // Le toucher court garde son rôle (le courrier) : l'astuce du déplacement attend.
+    dernierEmplacement.current = performance.now();
     fermerMenu();
     setSalue(false);
     if (!compte.joueur) {
@@ -1324,6 +1342,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           disposition={ferme.disposition}
           taille={tailleGrille(ferme)}
           choisi={deplacement?.ajuste ? deplacement.objet : null}
+          retenu={(objet) => texteRetenu(ferme, objet)}
+          onRetenu={reagir}
           onSoulever={soulever}
           onViser={viser}
           onLacher={lacher}

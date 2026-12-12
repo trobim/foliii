@@ -10,7 +10,7 @@ import {
   zoneCabane,
 } from './cabaneScene';
 import { MODELES } from './Modele';
-import { planDe } from './plan';
+import { NID, planDe } from './plan';
 import { rebondPop } from './DecorModeles';
 
 describe('la cabane qui grandit', () => {
@@ -93,10 +93,13 @@ describe('la cabane qui grandit', () => {
     expect(b.z - a.z).toBeCloseTo(-3);
   });
 
-  it('ne recouvre pas le creux du nid, à aucun niveau', () => {
+  it('ne recouvre pas le creux du nid à sa case de départ, à aucun niveau', () => {
+    // Le nid se déplace (« tout se déplace ») : sa case de départ reste libre à toutes les tailles.
     for (const n of [1, 2, 3, 4]) {
-      const { cabane, nid } = planDe(tailleDeNiveau(n));
-      expect(cabane.x + cabane.largeur / 2).toBeLessThan(nid.x - nid.rayon * 0.8);
+      const { cabane } = planDe(tailleDeNiveau(n));
+      const [, droite, , devant] = empriseCabane(cabane);
+      const dehors = droite < NID.x - NID.rayon * 0.8 || devant < NID.z - NID.rayon * 0.8;
+      expect(dehors, `niveau ${n}`).toBe(true);
     }
   });
 

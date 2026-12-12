@@ -19,7 +19,8 @@ import { HAUT_COCHON, SEUIL_GLISSE } from './CochonPromeneur';
 import { GEO, MAT_INVISIBLE, OmbreDouce, matLumineux, matPelage, textureEmoji } from './partage';
 import type { Palette } from './palettes';
 import { RAYON_NID } from './plan';
-import { usePlan } from './planContexte';
+import { ObjetPose } from './Placement3D';
+import { poseObjet, type DeplacementEnScene, type PlacementEnScene } from './placementScene';
 import { formeNid, versCible, type NidEnScene } from './nidScene';
 
 export type { NidEnScene };
@@ -143,7 +144,10 @@ function lueur(couleur: string): MeshBasicMaterial {
 }
 
 /**
- * Nid douillet : un panier rond en feutre près de la cabane, en 4 apparences (voir `NidEnScene`) :
+ * Nid douillet : un panier rond en feutre de 2 × 2 cases, posé à sa pose courante
+ * (`placement`, comme les autres objets déplaçables : il se soulève et suit la case visée pendant
+ * un déplacement). Le groupe `nid` (userData `apparence`) porte la position ; le groupe `objet-nid`
+ * le modèle et la zone d'appui. Ses en 4 apparences (voir `NidEnScene`) :
  * paille tassée (plat), paille gonflée bien ronde (préparé), reflets dorés et petite lueur
  * (doré), sieste du duo avec 💤 discret et barre de progression (occupé). Le passage d'une
  * apparence à l'autre est doux (immédiat en mouvement réduit).
@@ -156,10 +160,16 @@ export function NidDouillet({
   nid,
   onToucher,
   onAutre,
+  placement,
+  deplacement,
   mouvementReduit = false,
 }: {
   palette: Palette;
   nid: NidEnScene | null | undefined;
+  /** Où sont les objets déplaçables (le nid en fait partie). */
+  placement: PlacementEnScene;
+  /** Déplacement en cours (le nid levé suit la case visée). */
+  deplacement?: DeplacementEnScene | null | undefined;
   onToucher?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
   mouvementReduit?: boolean | undefined;
@@ -253,127 +263,137 @@ export function NidDouillet({
     else onAutre?.();
   };
   const r = RAYON_NID;
-  const place = usePlan().nid;
+  const { angle } = poseObjet('nid', placement, deplacement);
   return (
-    <group
-      name="nid"
-      userData={{ apparence: nid?.apparence ?? 'plat' }}
-      position={[place.x, 0, place.z]}
-      onClick={appui}
-      onPointerOver={(ev) => {
-        if (!onToucher) return;
-        ev.stopPropagation();
-        document.body.style.cursor = 'pointer';
-        curseur.current = true;
-      }}
-      onPointerOut={() => {
-        if (curseur.current) document.body.style.cursor = '';
-        curseur.current = false;
-      }}
+    <ObjetPose
+      objet="nid"
+      nom="nid"
+      donnees={{ apparence: nid?.apparence ?? 'plat' }}
+      placement={placement}
+      deplacement={deplacement}
+      palette={palette}
+      mouvementReduit={mouvementReduit}
+      sol={<OmbreDouce c={palette.lumiere.ombre} s={[r * 2.5, r * 2.5]} opacite={0.42} />}
     >
-      <OmbreDouce c={palette.lumiere.ombre} s={[r * 2.5, r * 2.5]} opacite={0.42} />
-      {/* Petite lueur dorée au sol (nid doré) */}
-      <mesh
-        ref={halo}
-        geometry={GEO.plan}
-        material={matHalo}
-        scale={[r * 2.9, 1, r * 2.9]}
-        position={[0, 0.04, 0]}
-        renderOrder={0}
-        visible={false}
-      />
-      <mesh
-        geometry={panier()}
-        material={matPelage(c.panier, c.coussinClair)}
-        scale={[r, 1, r]}
-        castShadow
-        receiveShadow
-      />
-      {/* Bord roulé plus foncé, bien dodu */}
-      <mesh
-        geometry={GEO.tore}
-        material={matPelage(c.panierBord, c.panier)}
-        scale={[r * 1.84, 1.1, r * 1.84]}
-        position={[0, HAUT_PANIER - 0.03, 0]}
-        castShadow
-      />
-      {/* Coussin rond au fond : plat quand le nid est vide, moelleux une fois préparé */}
-      <mesh
-        ref={coussin}
-        geometry={GEO.boule}
-        material={matPelage(c.coussin, c.coussinClair)}
-        scale={[r * 1.5, 0.16, r * 1.5]}
-        position={[0, 0.15, 0]}
-        receiveShadow
-      />
-      {/* Paille gonflée en dôme au milieu (nid préparé) */}
-      <mesh
-        ref={bosse}
-        geometry={GEO.boule}
-        material={matPelage(c.foin, c.foinClair)}
-        position={[0, 0.2, 0]}
-        visible={false}
-        castShadow
-        receiveShadow
-      />
-      <mesh
-        ref={couronneFoin}
-        geometry={foin()}
-        material={matPelage(c.foin, c.foinClair)}
-        scale={[r * 0.94, 0.72, r * 0.94]}
-        castShadow
-      />
-      {/* Nid doré : brins dorés et reflets qui scintillent */}
-      <group ref={dore} visible={false}>
+      <group
+        onClick={appui}
+        onPointerOver={(ev) => {
+          if (!onToucher) return;
+          ev.stopPropagation();
+          document.body.style.cursor = 'pointer';
+          curseur.current = true;
+        }}
+        onPointerOut={() => {
+          if (curseur.current) document.body.style.cursor = '';
+          curseur.current = false;
+        }}
+      >
+        {/* Petite lueur dorée au sol (nid doré) */}
         <mesh
-          geometry={brinsDores()}
-          material={matPelage(c.dore, c.doreClair)}
+          ref={halo}
+          geometry={GEO.plan}
+          material={matHalo}
+          scale={[r * 2.9, 1, r * 2.9]}
+          position={[0, 0.04, 0]}
+          renderOrder={0}
+          visible={false}
+        />
+        <mesh
+          geometry={panier()}
+          material={matPelage(c.panier, c.coussinClair)}
           scale={[r, 1, r]}
           castShadow
+          receiveShadow
         />
-      </group>
-      <group ref={reflets}>
-        {REFLETS.map(([a, d, y], k) => (
+        {/* Bord roulé plus foncé, bien dodu */}
+        <mesh
+          geometry={GEO.tore}
+          material={matPelage(c.panierBord, c.panier)}
+          scale={[r * 1.84, 1.1, r * 1.84]}
+          position={[0, HAUT_PANIER - 0.03, 0]}
+          castShadow
+        />
+        {/* Coussin rond au fond : plat quand le nid est vide, moelleux une fois préparé */}
+        <mesh
+          ref={coussin}
+          geometry={GEO.boule}
+          material={matPelage(c.coussin, c.coussinClair)}
+          scale={[r * 1.5, 0.16, r * 1.5]}
+          position={[0, 0.15, 0]}
+          receiveShadow
+        />
+        {/* Paille gonflée en dôme au milieu (nid préparé) */}
+        <mesh
+          ref={bosse}
+          geometry={GEO.boule}
+          material={matPelage(c.foin, c.foinClair)}
+          position={[0, 0.2, 0]}
+          visible={false}
+          castShadow
+          receiveShadow
+        />
+        <mesh
+          ref={couronneFoin}
+          geometry={foin()}
+          material={matPelage(c.foin, c.foinClair)}
+          scale={[r * 0.94, 0.72, r * 0.94]}
+          castShadow
+        />
+        {/* Nid doré : brins dorés et reflets qui scintillent */}
+        <group ref={dore} visible={false}>
           <mesh
-            key={k}
-            geometry={GEO.bille}
-            material={matLumineux(c.doreClair)}
-            position={[Math.cos(a) * d * r, y, Math.sin(a) * d * r]}
-            scale={0}
+            geometry={brinsDores()}
+            material={matPelage(c.dore, c.doreClair)}
+            scale={[r, 1, r]}
+            castShadow
           />
-        ))}
-      </group>
-      {/* Zone d'appui invisible, barre comprise */}
-      <mesh
-        geometry={GEO.cylindre}
-        material={MAT_INVISIBLE}
-        scale={[ZONE_NID.rayon * 2, ZONE_NID.hauteur, ZONE_NID.rayon * 2]}
-        position={[0, ZONE_NID.hauteur / 2, 0]}
-      />
-      {nid?.apparence === 'occupe' && (
-        <BarreSante
-          sante={Math.min(1, Math.max(0, nid.progression)) * 100}
-          palette={palette}
-          tete={HAUT_COCHON * 0.92}
-          largeur={LARGEUR_BARRE_NID}
-          icone="biberon"
-          couleur={c.barre}
-        />
-      )}
-      {occupe && (
-        <group ref={sieste} position={[SIESTE.x, SIESTE.y, SIESTE.z]}>
-          <sprite renderOrder={11}>
-            <spriteMaterial
-              ref={siesteMat}
-              map={textureEmoji(TEXTES.interface.animations.sieste)}
-              transparent
-              opacity={SIESTE.opacite}
-              depthTest={false}
-              toneMapped={false}
-            />
-          </sprite>
         </group>
-      )}
-    </group>
+        <group ref={reflets}>
+          {REFLETS.map(([a, d, y], k) => (
+            <mesh
+              key={k}
+              geometry={GEO.bille}
+              material={matLumineux(c.doreClair)}
+              position={[Math.cos(a) * d * r, y, Math.sin(a) * d * r]}
+              scale={0}
+            />
+          ))}
+        </group>
+        {/* Zone d'appui invisible, barre comprise */}
+        <mesh
+          geometry={GEO.cylindre}
+          material={MAT_INVISIBLE}
+          scale={[ZONE_NID.rayon * 2, ZONE_NID.hauteur, ZONE_NID.rayon * 2]}
+          position={[0, ZONE_NID.hauteur / 2, 0]}
+        />
+        {nid?.apparence === 'occupe' && (
+          <BarreSante
+            sante={Math.min(1, Math.max(0, nid.progression)) * 100}
+            palette={palette}
+            tete={HAUT_COCHON * 0.92}
+            largeur={LARGEUR_BARRE_NID}
+            icone="biberon"
+            couleur={c.barre}
+          />
+        )}
+        {occupe && (
+          // Le 💤 reste à droite de l'écran, quelle que soit la rotation du nid.
+          <group rotation={[0, -angle, 0]}>
+            <group ref={sieste} position={[SIESTE.x, SIESTE.y, SIESTE.z]}>
+              <sprite renderOrder={11}>
+                <spriteMaterial
+                  ref={siesteMat}
+                  map={textureEmoji(TEXTES.interface.animations.sieste)}
+                  transparent
+                  opacity={SIESTE.opacite}
+                  depthTest={false}
+                  toneMapped={false}
+                />
+              </sprite>
+            </group>
+          </group>
+        )}
+      </group>
+    </ObjetPose>
   );
 }

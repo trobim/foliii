@@ -491,8 +491,9 @@ Données : `packages/content/src/placement.ts` (`GRILLE`, `CASES_INTERDITES`, `O
 | Réglage          | Valeur                                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Grille           | 8 × 8 cases d'une unité, case (i, j) de 0 à 7, centre x = i − 3,5, z = j − 3,5 (repère du chemin)                   |
-| Cases interdites | cabane et annexe (i 0-2, j 0-2), nid (i 3-4, j 0-2), chemin et portillon, Piquou (0,4) et (0,5) : 25 cases          |
+| Cases interdites | cabane et annexe (i 0-2, j 0-2), porte (0,3), chemin et portillon : 18 cases                                        |
 | Objets de départ | foin 1×1 en (6,2), gamelle 1×1 en (5,2), biberon 1×1 en (5,0)                                                       |
+| Toujours là      | nid 2×2 en (4,3)-(5,4), accès des 4 côtés ; Piquou 1×1 en (2,6) et boîte 1×1 en (7,5), sans accès exigé             |
 | Objets achetés   | mangeoire 2×1 (couchée selon x) en (5,2)-(6,2), remplace foin et gamelle ; abreuvoir 1×1 en (5,0), remplace biberon |
 | Geste            | appui long de 450 ms pour soulever l'objet ; un toucher court garde son rôle                                        |
 | Textes           | « Appui long pour déplacer. » (une fois), « Hop, posé ! … », « Pas de place ici ! … »                               |
@@ -504,12 +505,12 @@ Données : `packages/content/src/placement.ts` (`GRILLE`, `CASES_INTERDITES`, `O
 | Rotation           | `Rotation` = 0 à 3 quarts de tour horaires vus de dessus ; aux rotations 1 et 3, largeur et profondeur s'échangent              |
 | Côtés d'accès (r0) | foin et gamelle : les 4 ; biberon et abreuvoir : `avant` (+j, côté caméra) ; mangeoire : `avant` et `arriere` (ses longs côtés) |
 | Tour horaire       | avant → gauche → arrière → droite → avant                                                                                       |
-| Points fixes       | porte de la cabane (1,3), nid (3,3), portillon (4,7), chemin (1,4) à (1,7) puis (2,7), (3,7) : libres et atteignables           |
+| Points fixes       | porte de la cabane (1,3), portillon (4,7), chemin (1,4) à (1,7) puis (2,7), (3,7) (ferme de 8) : libres et atteignables         |
 | Textes             | bouton « Tourner » ; refus « Les cochons ne pourraient plus y accéder ! »                                                       |
 
-Une pose (ou une rotation) est acceptée si l'emprise est dans la grille, sans case interdite ni chevauchement, si l'objet garde au moins une case d'accès libre et atteignable, si tous les autres objets gardent la leur, et si les points fixes restent libres et atteignables. « Atteignable » : remplissage 4 directions depuis le portillon ; murs = cabane, nid, Piquou et objets posés ; le chemin et le portillon sont interdits à la pose mais on y marche. Le foin part en (6,2) et non plus en (6,1) : sinon la case devant le biberon était enfermée. Avec ces cases de départ, chaque objet a un accès atteignable avant et après chaque achat, et aucun recoin n'est fermé.
+Une pose (ou une rotation) est acceptée si l'emprise est dans la grille, sans case interdite ni chevauchement, si l'objet garde au moins une case d'accès libre et atteignable, si tous les autres objets gardent la leur, et si les points fixes restent libres et atteignables. « Atteignable » : remplissage 4 directions depuis le portillon ; murs = cabane et objets posés (nid, Piquou et boîte compris) ; le chemin et le portillon sont interdits à la pose mais on y marche. Le foin part en (6,2) et non plus en (6,1) : sinon la case devant le biberon était enfermée. Avec ces cases de départ, chaque objet a un accès atteignable avant et après chaque achat, et aucun recoin n'est fermé.
 
-Le nid et la cabane ne bougent pas dans cette version. Les futures cachettes et jouets (J6) rejoindront `OBJETS_DEPLACABLES`. Aucune punition : un objet mal lâché revient simplement à sa place, et on peut le redéplacer autant qu'on veut, gratuitement.
+**Tout se déplace (décision de Fabio, 12 décembre 2026) :** le nid, Piquou et la boîte aux lettres deviennent des objets déplaçables toujours présents (sans achat) ; une sauvegarde qui ne les connaît pas les reçoit à leur place de départ, écartés si un objet du joueur y est déjà ; on ne déplace pas le nid pendant une sieste (« Chut, le nid est occupé ! »). Leurs places de départ vont dans les fermes de toutes les tailles (la cabane qui grandit ne les recouvre jamais) : le nid au milieu, devant le coin repas, Piquou au coude du chemin ; un objet que la cabane recouvre en grandissant (le nid compris) est relogé au plus près. La cabane suivra à l'étape suivante. Les futures cachettes et jouets (J6) rejoindront `OBJETS_DEPLACABLES`. Aucune punition : un objet mal lâché revient simplement à sa place, et on peut le redéplacer autant qu'on veut, gratuitement.
 
 **Critères d'acceptation :**
 
