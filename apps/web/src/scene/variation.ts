@@ -1,3 +1,5 @@
+import { TYPES, type TypeId, type VisuelType } from '@foliii/content';
+
 /**
  * Chaque cochon d'Inde est unique (demande de Fabio) : même modèle et même duvet pour tous, mais
  * une robe (dessin et couleurs du pelage) et des proportions tirées d'une graine (l'identifiant
@@ -87,16 +89,70 @@ export interface Robe {
   seuil: number;
 }
 
+/**
+ * Pelage (forme et duvet) propre à la race, sur le même modèle : on ne change jamais la
+ * géométrie du fichier, seulement le dessin du shader et un léger gonflement des poils longs.
+ * Jamais d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces.
+ */
+export interface Pelage {
+  /** Longueur du poil, 0 = presque nu (Skinny), 0,2 = court, 1 = très long (contenu). */
+  duvet: number;
+  /** Poil frisé (Teddy, Rex) : petites bouclettes douces dans le grain. */
+  frise: boolean;
+  /** Abyssin : tourbillons ronds sur tout le corps. */
+  rosettes: boolean;
+  /** Couronné : une rosette ronde et claire sur le front. */
+  couronne: boolean;
+  /** Doré : or doux qui brille, petites paillettes. */
+  brillant: boolean;
+  /** Poils longs (0 à 1) : mèches étirées et jupe de poils plus épaisse en bas du corps. */
+  long: number;
+  /** Mèches coiffées vers l'arrière (Sheltie) plutôt que tombantes (Péruvien). */
+  arriere: boolean;
+}
+
 export interface Variation {
   /** Étirement du corps (x largeur, y hauteur, z longueur), autour de 1. */
   echelle: [number, number, number];
   robe: Robe;
+  pelage: Pelage;
+}
+
+/**
+ * Petits réglages de forme par race, sur le même modèle (x largeur, y hauteur, z longueur) :
+ * Teddy et Rex plus ronds, poils longs plus larges et plus longs, Skinny un peu plus menu.
+ */
+const FORMES: Partial<Record<TypeId, { echelle: Vec3; arriere?: true }>> = {
+  skinny: { echelle: [0.97, 0.97, 0.98] },
+  teddy: { echelle: [1.05, 1.03, 0.97] },
+  rex: { echelle: [1.03, 1.02, 0.98] },
+  abyssin: { echelle: [1.03, 1.02, 1] },
+  chocolat: { echelle: [1.03, 1.02, 1] },
+  peruvien: { echelle: [1.08, 0.98, 1.1] },
+  sheltie: { echelle: [1.05, 0.98, 1.12], arriere: true },
+};
+
+type Vec3 = [number, number, number];
+
+/** Pelage d'une race, d'après son visuel (contenu) ; un type inconnu a le poil court. */
+export function pelageDuType(type?: TypeId): Pelage {
+  const v = type ? TYPES.find((t) => t.id === type)?.visuel : undefined;
+  const duvet = v?.duvet ?? 0.2;
+  return {
+    duvet,
+    frise: v?.frise === true,
+    rosettes: v?.rosettes === true,
+    couronne: v?.couronne === true,
+    brillant: type === 'dore',
+    long: Math.min(1, Math.max(0, (duvet - 0.5) / 0.5)),
+    arriere: (type && FORMES[type]?.arriere) === true,
+  };
 }
 
 /**
  * Robes des héros : on les reconnaît toujours (Popcorn, vrai cochon de la famille : blanc,
  * gris-bleu sur le dessus de la tête et autour des yeux ; Chocolat : écaille de tortue foncée).
- * Les couleurs viennent du contenu (`HEROS[].couleurs`).
+ * Les couleurs viennent du contenu (`TYPES[].visuel.teintes` du héros).
  */
 const ROBES_HEROS: Record<string, Pick<Robe, 'type' | 'liste'> & Partial<Robe>> = {
   mimou: { type: 'bicolore', liste: true, frequence: 1.5, seuil: 0.58 },
@@ -160,42 +216,118 @@ function robeAuHasard(r: () => number): Pick<Robe, 'type' | 'couleurs' | 'liste'
   }
 }
 
+/** Luminosité perçue d'une couleur hexadécimale (0 à 1). */
+function clarte(hex: string): number {
+  const n = Number.parseInt(hex.replace('#', ''), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+}
+
 /**
- * Variation unique d'un cochon d'Inde. `couleurs` : celles du héros (contenu), utilisées si la
- * graine est celle d'un héros ; sinon la robe est tirée au hasard parmi les vraies robes.
+ * Robe tirée parmi celles de la race (`visuel.robes`), avec ses teintes (`visuel.teintes`, la
+ * première dominante). Les teintes manquantes sont complétées par de vraies couleurs de pelage.
  */
-export function variationCochon(
-  graine: string,
-  couleurs?: { pelage: string; taches: string },
-): Variation {
+function robeDuVisuel(
+  r: () => number,
+  visuel: VisuelType,
+): Pick<Robe, 'type' | 'couleurs' | 'liste'> {
+  const C = COULEURS_PELAGE;
+  const teintes = visuel.teintes.length > 0 ? visuel.teintes : [C.sable];
+  const type = tirer(r, visuel.robes);
+  // La première teinte est dominante une fois sur deux, sinon une autre teinte de la race.
+  const dominante = r() < 0.5 ? (teintes[0] ?? C.sable) : tirer(r, teintes);
+  const autres = teintes.filter((t) => t !== dominante);
+  const seconde = autres.length > 0 ? tirer(r, autres) : C.blanc;
+  const troisieme =
+    autres.find((t) => t !== seconde) ?? (clarte(seconde) > 0.6 ? C.chocolat : C.blanc);
+  const parClarte = [dominante, seconde].sort((a, b) => clarte(b) - clarte(a));
+  const claire = parClarte[0] ?? C.blanc;
+  const foncee = parClarte[1] ?? C.chocolat;
+  // Pas de liste sous la rosette du Couronné (les deux ensemble font un trou de serrure).
+  const liste = type !== 'agouti' && type !== 'unicolore' && !visuel.couronne && r() < 0.25;
+  switch (type) {
+    case 'unicolore':
+      return { type, liste, couleurs: [dominante, seconde, C.blanc] };
+    case 'bicolore':
+      return { type, liste, couleurs: [dominante, seconde, C.blanc] };
+    case 'tricolore':
+      return { type, liste, couleurs: [dominante, seconde, troisieme] };
+    case 'agouti':
+      // Poil de la couleur dominante, pointes plus foncées, ventre plus clair.
+      return {
+        type,
+        liste,
+        couleurs: [dominante, nuancer(dominante, 0.42), melangeHex(dominante, C.creme, 0.55)],
+      };
+    case 'masque':
+      return { type, liste, couleurs: [claire, foncee, C.blanc] };
+    case 'ceinture':
+      return { type, liste, couleurs: [claire, foncee, C.blanc] };
+    case 'rouan':
+      return {
+        type,
+        liste,
+        couleurs: [clarte(dominante) > 0.7 ? foncee : dominante, C.blanc, C.blanc],
+      };
+  }
+}
+
+/** Mélange de deux couleurs hexadécimales (t = 0 : `a`, t = 1 : `b`). */
+export function melangeHex(a: string, b: string, t: number): string {
+  const na = Number.parseInt(a.replace('#', ''), 16);
+  const nb = Number.parseInt(b.replace('#', ''), 16);
+  const c = (d: number) =>
+    Math.round(((na >> d) & 255) * (1 - t) + ((nb >> d) & 255) * t)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${c(16)}${c(8)}${c(0)}`;
+}
+
+/**
+ * Variation unique d'un cochon d'Inde, tirée de sa graine (son identifiant).
+ * - Un héros (graine `popcorn`, `chocolat`…) garde toujours sa robe fixe et ses couleurs.
+ * - Sinon, avec `type`, la robe est tirée parmi celles de la race (contenu) ; sans type, parmi
+ *   toutes les vraies robes.
+ * Le pelage (duvet, rosettes, poils longs…) et la forme suivent la race.
+ */
+export function variationCochon(graine: string, type?: TypeId): Variation {
   const r = hasard(graine);
   const entre = (a: number, b: number) => a + (b - a) * r();
-  const echelle: [number, number, number] = [
-    entre(0.93, 1.07),
-    entre(0.94, 1.06),
-    entre(0.93, 1.08),
+  const typeReel = type ?? (estHeros(graine) ? (graine as TypeId) : undefined);
+  const forme = typeReel ? FORMES[typeReel]?.echelle : undefined;
+  const echelle: Vec3 = [
+    entre(0.93, 1.07) * (forme?.[0] ?? 1),
+    entre(0.94, 1.06) * (forme?.[1] ?? 1),
+    entre(0.93, 1.08) * (forme?.[2] ?? 1),
   ];
-  const decalage: [number, number, number] = [entre(0, 100), entre(0, 100), entre(0, 100)];
+  const decalage: Vec3 = [entre(0, 100), entre(0, 100), entre(0, 100)];
   const frequence = entre(1.4, 3.2);
   const seuil = entre(0.42, 0.58);
+  const pelage = pelageDuType(typeReel);
   const heros = ROBES_HEROS[graine];
-  if (heros && couleurs) {
+  const visuelHeros = TYPES.find((t) => t.id === graine)?.visuel;
+  if (heros && visuelHeros) {
+    const [pelageHeros = COULEURS_PELAGE.blanc, taches = COULEURS_PELAGE.chocolat] =
+      visuelHeros.teintes;
     return {
       echelle,
+      pelage: pelageDuType(graine as TypeId),
       robe: {
         frequence,
         seuil,
         decalage,
         ...heros,
-        couleurs: [couleurs.pelage, couleurs.taches, COULEURS_PELAGE.blanc],
+        couleurs: [pelageHeros, taches, COULEURS_PELAGE.blanc],
       },
     };
   }
-  const base = robeAuHasard(r);
+  const visuel = typeReel ? TYPES.find((t) => t.id === typeReel)?.visuel : undefined;
+  const base = visuel ? robeDuVisuel(r, visuel) : robeAuHasard(r);
   // Petite nuance propre à chacun : deux roux ne sont jamais exactement le même roux.
-  const nuance = entre(0.92, 1.06);
+  // Le Doré reste d'or (nuance plus faible).
+  const nuance = pelage.brillant ? entre(0.97, 1.03) : entre(0.92, 1.06);
   return {
     echelle,
+    pelage,
     robe: {
       ...base,
       couleurs: [

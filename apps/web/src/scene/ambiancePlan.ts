@@ -13,6 +13,7 @@ import {
   FLEURS,
   FOIN,
   GAMELLE,
+  NID,
   TAILLE,
   hasardFixe,
 } from './plan';
@@ -26,6 +27,7 @@ const RONDS: ReadonlyArray<readonly [number, number, number]> = [
   [FOIN.x, FOIN.z, 0.95],
   [GAMELLE.x, GAMELLE.z, 0.6],
   [BIBERON.x, BIBERON.z, 0.4],
+  [NID.x, NID.z, NID.rayon],
   ...FLEURS.map(([x, z]) => [x, z, 0.3] as const),
 ];
 
@@ -119,7 +121,7 @@ export const CAILLOUX: readonly Detail[] = semer(0.6, 11, 0.4, 0.12).filter(
 const COINS_CHAMPIGNONS: ReadonlyArray<readonly [number, number]> = [
   [-3.5, 2.05],
   [3.45, -1.15],
-  [-0.65, -2.55],
+  [1.05, -3.4],
   [2.35, 3.45],
   [-1.75, 3.45],
 ];

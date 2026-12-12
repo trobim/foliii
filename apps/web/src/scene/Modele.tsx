@@ -10,6 +10,7 @@ import {
   Vector3,
   type Object3D,
 } from 'three';
+import type { TypeId } from '@foliii/content';
 import { textureFibres } from './partage';
 import { COULEURS_PELAGE, TYPES_ROBE, variationCochon, type Variation } from './variation';
 
@@ -104,10 +105,10 @@ interface PropsModele {
   taille: number;
   axe?: Axe;
   /**
-   * Cochon d'Inde : couleurs du héros et graine de sa variation unique (robe, proportions).
-   * Une graine qui n'est pas celle d'un héros tire une robe au hasard.
+   * Cochon d'Inde : graine de sa variation unique (son identifiant : robe, proportions) et sa
+   * race (robes, teintes et pelage du contenu). Une graine de héros garde la robe du héros.
    */
-  cochon?: { pelage: string; taches: string; graine: string } | undefined;
+  cochon?: { graine: string; type?: TypeId | undefined } | undefined;
 }
 
 /** Bruit 3D doux (valeur) et robe du pelage, dans le repère du modèle. */
@@ -126,6 +127,14 @@ uniform float uRayonOeil;
 uniform float uFlou;
 uniform vec3 uRosePale;
 uniform vec3 uRoseJoue;
+uniform float uDuvet;
+uniform float uFrise;
+uniform float uRosettes;
+uniform float uCouronne;
+uniform vec3 uFront;
+uniform float uBrillant;
+uniform float uLong;
+uniform float uArriere;
 varying vec3 vPosModele;
 varying vec3 vTrait;
 float hachage(vec3 p) {
@@ -142,6 +151,26 @@ float bruit(vec3 x) {
         mix(hachage(i + vec3(0, 1, 0)), hachage(i + vec3(1, 1, 0)), f.x), f.y),
     mix(mix(hachage(i + vec3(0, 0, 1)), hachage(i + vec3(1, 0, 1)), f.x),
         mix(hachage(i + vec3(0, 1, 1)), hachage(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+vec3 hachage3(vec3 p) {
+  return vec3(hachage(p), hachage(p + 17.31), hachage(p + 41.73));
+}
+// Rosettes de l'Abyssin : cellules rondes (distance au centre de la rosette la plus proche,
+// et écart avec la deuxième, qui dessine la petite crête où deux tourbillons se rencontrent).
+vec2 cellules(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  float d1 = 8.0;
+  float d2 = 8.0;
+  for (int x = -1; x <= 1; x++)
+  for (int y = -1; y <= 1; y++)
+  for (int z = -1; z <= 1; z++) {
+    vec3 o = vec3(float(x), float(y), float(z));
+    vec3 r = o + 0.15 + 0.7 * hachage3(i + o) - f;
+    float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+  }
+  return vec2(sqrt(d1), sqrt(d2));
 }
 float taches(vec3 p) { return 0.65 * bruit(p) + 0.35 * bruit(p * 2.3 + 7.1); }
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -184,8 +213,56 @@ vec3 robe(vec3 q) {
   float liste = uListe * (1.0 - smoothstep(largeur, largeur + 0.05, abs(w.x)))
     * smoothstep(0.45, 0.62, q.z) * (1.0 - smoothstep(0.45, 0.6, q.y));
   c = mix(c, uBlanc, liste);
+  // Abyssin : rosettes rondes. Crête plus claire où deux tourbillons se rencontrent (le poil s'y
+  // dresse et accroche la lumière), petits cercles de poils, cœur un peu plus sombre.
+  if (uRosettes > 0.5) {
+    vec2 cl = cellules(q * 3.0 + d * 0.01);
+    float crete = 1.0 - smoothstep(0.0, 0.42, cl.y - cl.x);
+    float tour = 0.5 + 0.5 * cos(cl.x * 22.0);
+    float coeur = 1.0 - smoothstep(0.05, 0.32, cl.x);
+    // Sur un poil clair, la crête est un peu plus sombre (ombre douce) ; sur un poil foncé, plus claire.
+    vec3 bord = lum(c) > 0.55 ? c * 0.8 : c * 1.5 + 0.07;
+    c = mix(c, bord, crete * 0.5);
+    c *= (1.0 - 0.08 * (1.0 - tour) * (1.0 - crete)) * (1.0 - 0.14 * coeur);
+  }
+  // Couronné : une rosette ronde et claire sur le front (bord doux, jamais pointue), avec de
+  // petits cercles de poils qui tournent autour de son centre.
+  if (uCouronne > 0.5) {
+    float df = distance(q, uFront);
+    float disque = 1.0 - smoothstep(0.17, 0.24, df);
+    float tour = 0.5 + 0.5 * cos(df * 70.0);
+    // Petit liseré d'ombre douce autour : la rosette se dresse un peu.
+    float anneau = smoothstep(0.15, 0.22, df) * (1.0 - smoothstep(0.22, 0.3, df));
+    c *= 1.0 - 0.22 * anneau;
+    c = mix(c, uBlanc * (0.93 + 0.07 * tour), disque * 0.95);
+  }
+  // Doré : petites paillettes qui brillent doucement.
+  if (uBrillant > 0.5) {
+    float p = smoothstep(0.82, 0.9, bruit(q * 46.0 + d));
+    c = mix(c, vec3(1.0, 0.97, 0.82), p * 0.55);
+  }
   // Légères variations de ton, comme un vrai pelage (jamais tout à fait uni).
   return c * (0.94 + 0.12 * bruit(q * 3.0 + d + 47.0));
+}
+// Relief lumineux du poil selon la race : grain fin (plus ou moins fort selon le duvet),
+// bouclettes (Teddy, Rex), rosettes (Abyssin), mèches longues (Péruvien, Sheltie).
+float relief(vec3 q) {
+  vec3 pg = q * 80.0;
+  float amp = min(0.3, 0.06 + 0.6 * uDuvet);
+  float g = 1.0 + amp * (0.6 * bruit(pg) + 0.4 * bruit(pg * 2.7) - 0.5);
+  if (uFrise > 0.5) {
+    // Bouclettes : petites boules douces serrées.
+    float b = bruit(q * 34.0 + uDecalage);
+    float boucle = abs(2.0 * bruit(q * 58.0 + uDecalage) - 1.0);
+    g *= 1.0 + 0.16 * (b - 0.5) + 0.14 * (0.5 - boucle);
+  }
+  if (uLong > 0.0) {
+    // Mèches : bruit étiré le long des poils (vers le bas, ou vers l'arrière pour le Sheltie).
+    vec3 e = mix(vec3(24.0, 2.5, 24.0), vec3(24.0, 24.0, 2.5), uArriere);
+    float m = 0.6 * bruit(q * e + uDecalage) + 0.4 * bruit(q * e * 2.3 + uDecalage);
+    g = mix(g, 1.0 + 0.45 * (m - 0.5), uLong);
+  }
+  return g;
 }
 `;
 
@@ -201,14 +278,26 @@ const ROSES = { pale: '#f0b3ba', joue: '#e8737d' };
 
 const OEIL = { centre: [0.37, 0.17, 0.82] as const, rayon: 0.16 };
 
+/** Milieu du front (repère de la géométrie de popcorn.glb) : rosette du Couronné. */
+const FRONT = [0, 0.42, 0.78] as const;
+
 /**
  * Pelage entièrement dessiné par le shader (robe du cochon + grain du poil) : aucune couleur du
  * pelage n'est lue dans la texture, donc aucun liseré ni contour hérité du modèle d'origine.
  * Les traits roses viennent de l'attribut de sommet _TRAIT (aplats de deux roses) ; la texture ne
  * sert plus qu'aux yeux (noir et reflet).
  */
-function ajouterRobe(mat: MeshStandardMaterial, v: Variation, tailleGeo: number) {
+function ajouterRobe(mat: MeshStandardMaterial, v: Variation, boite: Box3) {
   const r = v.robe;
+  const p = v.pelage;
+  const centre = boite.getCenter(new Vector3());
+  const demi = boite.getSize(new Vector3()).multiplyScalar(0.5);
+  const tailleGeo = 2 * Math.max(demi.x, demi.y, demi.z);
+  if (p.brillant) {
+    // Or doux : un peu de brillant, sans devenir du plastique.
+    mat.roughness = 0.5;
+    mat.metalness = 0.18;
+  }
   const uniformes = {
     uType: { value: TYPES_ROBE.indexOf(r.type) },
     uC1: { value: new Color(r.couleurs[0]) },
@@ -224,17 +313,47 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, tailleGeo: number)
     uFlou: { value: FLOU_TRAITS },
     uRosePale: { value: new Color(ROSES.pale) },
     uRoseJoue: { value: new Color(ROSES.joue) },
+    uDuvet: { value: p.duvet },
+    uFrise: { value: p.frise ? 1 : 0 },
+    uRosettes: { value: p.rosettes ? 1 : 0 },
+    uCouronne: { value: p.couronne ? 1 : 0 },
+    uFront: { value: new Vector3(...FRONT) },
+    uBrillant: { value: p.brillant ? 1 : 0 },
+    uLong: { value: p.long },
+    uArriere: { value: p.arriere ? 1 : 0 },
+    uCentre: { value: centre },
+    uDemi: { value: demi },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniformes);
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vPosModele;\nattribute vec3 _trait;\nvarying vec3 vTrait;',
+        `#include <common>
+varying vec3 vPosModele;
+attribute vec3 _trait;
+varying vec3 vTrait;
+uniform float uLong;
+uniform float uArriere;
+uniform vec3 uCentre;
+uniform vec3 uDemi;`,
       )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvPosModele = position;\nvTrait = _trait;',
+        `#include <begin_vertex>
+vPosModele = position;
+vTrait = _trait;
+if (uLong > 0.0) {
+  // Poils longs : une jupe de poils plus épaisse en bas du corps (et vers l'arrière pour le
+  // Sheltie). Le déplacement ne dépend que de la position : aucune couture ne s'ouvre.
+  vec3 rel = (position - uCentre) / uDemi;
+  float bas = 1.0 - smoothstep(-0.75, 0.3, rel.y);
+  vec2 dir = rel.xz;
+  float l = length(dir);
+  dir = l > 1e-4 ? dir / l : vec2(0.0);
+  transformed.xz += dir * uDemi.xz * uLong * 0.2 * bas * min(l * 2.0, 1.0);
+  transformed.z -= uArriere * uLong * uDemi.z * 0.2 * smoothstep(0.0, -1.0, rel.z);
+}`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_ROBE}`)
@@ -271,10 +390,8 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, tailleGeo: number)
           vec3 qo = vec3(abs(q.x), q.yz);
           float dOeil = distance(qo, uOeil);
           if (dOeil < uRayonOeil * 0.62 || (dOeil < uRayonOeil && (ln > 0.6 || (l < 0.3 && sn.b - sn.r < 0.04)))) { trait = 1.0; couleurTrait = diffuseColor.rgb; }
-          // Grain du poil : bruit 3D très fin (doux, pas de traits).
-          vec3 pg = q * 80.0;
-          float grain = 1.0 + 0.22 * (0.6 * bruit(pg) + 0.4 * bruit(pg * 2.7) - 0.5);
-          vec3 pelage = robe(q) * grain * diffuse;
+          // Grain du poil selon la race (doux, pas de traits).
+          vec3 pelage = robe(q) * relief(q) * diffuse;
           diffuseColor.rgb = mix(pelage, couleurTrait, trait);
           diffuseColor.a = 1.0;
         }`,
@@ -291,8 +408,8 @@ function cloneCochon(scene: Object3D, v: Variation): Object3D {
     const mat = m.material.clone();
     if (!mat.map) return;
     m.geometry.computeBoundingBox();
-    const g = m.geometry.boundingBox?.getSize(new Vector3()) ?? new Vector3(2, 2, 2);
-    ajouterRobe(mat, v, Math.max(g.x, g.y, g.z));
+    const boite = m.geometry.boundingBox ?? new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1));
+    ajouterRobe(mat, v, boite);
     m.material = mat;
   });
   return o;
@@ -300,18 +417,14 @@ function cloneCochon(scene: Object3D, v: Variation): Object3D {
 
 function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.Element {
   const { scene } = useGLTF(MODELES[nom], false, true);
-  const pelage = cochon?.pelage;
-  const taches = cochon?.taches;
   const graine = cochon?.graine;
+  const type = cochon?.type;
   const cadre = useMemo(() => {
     rendreMat(scene, nom !== 'cochon');
     const boite = new Box3().setFromObject(scene);
     const v3 = (p: Vector3) => [p.x, p.y, p.z] as const;
     const { echelle, decalage } = cadrer(v3(boite.min), v3(boite.max), taille, axe);
-    const variation =
-      graine !== undefined
-        ? variationCochon(graine, pelage && taches ? { pelage, taches } : undefined)
-        : undefined;
+    const variation = graine !== undefined ? variationCochon(graine, type) : undefined;
     // Les clones partagent les géométries : un seul chargement par modèle.
     const objet = variation ? cloneCochon(scene, variation) : scene.clone(true);
     objet.scale.setScalar(echelle);
@@ -321,7 +434,7 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     if (variation) cadre.scale.set(...variation.echelle);
     cadre.updateMatrixWorld(true);
     return cadre;
-  }, [scene, taille, axe, pelage, taches, graine, nom]);
+  }, [scene, taille, axe, graine, type, nom]);
   return <primitive object={cadre} />;
 }
 
@@ -336,6 +449,7 @@ class SecoursSiErreur extends Component<PropsSecours, { erreur: boolean }> {
   static getDerivedStateFromError() {
     return { erreur: true };
   }
+
   override render() {
     return this.state.erreur ? this.props.secours : this.props.children;
   }

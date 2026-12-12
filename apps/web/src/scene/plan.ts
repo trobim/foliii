@@ -25,11 +25,52 @@ export const BIBERON = { x: 0.35, z: -3.72 } as const;
 /** Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin. */
 export const CLOTURE = { bord: 3.85, poteaux: 9, porteDevant: 1 } as const;
 
-/** Zone où les cochons d'Inde se promènent (rectangle sans obstacle). */
+/**
+ * Nid douillet (J2) : un panier rond en feutre juste à droite de la cabane, entre elle et le
+ * coin repas. Pendant une naissance, les deux parents s'y blottissent côte à côte.
+ */
+export const NID = { x: -0.15, z: -2.35, rayon: 0.95 } as const;
+
+/**
+ * Places des deux parents dans le nid : côte à côte, tournés vers la caméra (x, z, angle).
+ * La caméra regarde depuis (+x, +z) : l'angle π/4 tourne la tête vers elle.
+ */
+export const PLACES_NID: readonly [
+  readonly [number, number, number],
+  readonly [number, number, number],
+] = [
+  [NID.x - 0.42, NID.z + 0.42, Math.PI / 4 - 0.25],
+  [NID.x + 0.42, NID.z - 0.42, Math.PI / 4 + 0.25],
+];
+
+/**
+ * Zone où les cochons d'Inde se promènent (rectangle sans obstacle). Assez grande pour 8
+ * cochons d'Inde (capacité de la cabane en J2), avec ECART.
+ */
 export const ENCLOS = { xMin: -1.5, xMax: 3.1, zMin: -1.25, zMax: 3.1 } as const;
 
-/** Distance minimale entre deux cochons d'Inde (centre à centre). */
+/**
+ * Distance minimale entre deux cochons d'Inde adultes (centre à centre) ; pour un bébé, elle
+ * suit sa taille (voir `ecartEntre`).
+ */
 export const ECART = 1.9;
+
+/**
+ * Échelle « foule » : jusqu'à 4 cochons d'Inde, ils gardent leur grande taille ; au-delà, ils
+ * rapetissent un peu (jusqu'à 0,8 à 8 et plus) pour tenir tous dans l'enclos sans se marcher
+ * dessus. La scène passe d'une taille à l'autre en douceur.
+ */
+export function echelleFoule(n: number): number {
+  return n <= 4 ? 1 : Math.max(0.8, 1 - 0.05 * (n - 4));
+}
+
+/**
+ * Distance minimale entre deux cochons d'Inde de tailles affichées `a` et `b` (1 = adulte sans
+ * effet de foule) : elle suit leur taille.
+ */
+export function ecartEntre(a: number, b: number): number {
+  return (ECART * (a + b)) / 2;
+}
 
 /** Points de départ des cochons d'Inde, dans l'ordre de la liste. */
 export const DEPARTS: ReadonlyArray<readonly [number, number]> = [

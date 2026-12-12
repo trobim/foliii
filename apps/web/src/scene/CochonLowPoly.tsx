@@ -4,7 +4,7 @@ import { Bloc, melange } from './partage';
 import type { Palette } from './palettes';
 
 interface Props {
-  heros: Heros;
+  heros: Pick<Heros, 'id' | 'nom' | 'couleurs'>;
   palette: Palette;
 }
 
