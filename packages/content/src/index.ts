@@ -148,7 +148,7 @@ export const TEXTES = {
     faim: '{nom} a un petit creux. Le foin est servi à volonté 🌾',
     soif: '{nom} a soif. Le bar à eau est ouvert ! 💧',
     sale: 'Ça commence à sentir le vieux foin ici… Un coup de balai ? 🧹',
-    triste: '{nom} s’ennuie un peu. Un câlin, peut-être ? 💕',
+    triste: '{nom} s’ennuie un peu. Un câlin, peut-être ? 🤗',
     toutVaBien: 'Tout le monde va bien. Belle gestion de ferme !',
     /** Pour ce qui n'existe pas encore (Construire, Boutique). */
     bientot: 'Bientôt ! Ça se prépare en coulisses 🌵',
@@ -214,7 +214,7 @@ export const TEXTES = {
       cabane: 'Cabane',
     },
     /* --- J2 : naissances et carnet --- */
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : plus de bouton « Bébés ». */
+    /** @deprecated plus de bouton « Bébés » ; gardé tant que des parcours e2e citent ce texte. */
     bebes: 'Bébés',
     /* --- J2+ : le nid à préparer (menu en cercle au toucher du nid) --- */
     /** Action du menu du nid : lance un mini-défi puis prépare le nid. */
@@ -261,8 +261,6 @@ export const TEXTES = {
     pageHeros: 'Héros de la ferme',
     emojis: {
       /* J2 */
-      /** @deprecated retiré par gameplay/interface (nid à préparer). */
-      bebes: '💞',
       /** J2+ : menu du nid. */
       preparerNid: '✨',
       defaireNid: '🧹',
@@ -295,8 +293,6 @@ export const TEXTES = {
       eau: '💧',
       calin: '💕',
       nettoyer: '✨',
-      /** @deprecated retiré par gameplay/interface (nid à préparer) : plus de 💞. */
-      bebes: '💞',
       naissance: '🍼',
       /** J2+ : le duo dort au nid (seule animation du duo pendant la sieste). */
       sieste: '💤',
@@ -345,8 +341,8 @@ export const TEXTES = {
     gestes: [
       { emoji: '👆', texte: 'Touche un cochon d’Inde pour t’en occuper' },
       { emoji: '🧹', texte: 'Touche la cabane pour la nettoyer' },
-      { emoji: '🔄', texte: 'Un doigt pour tourner la ferme' },
-      { emoji: '🤏', texte: 'Deux doigts pour zoomer' },
+      { emoji: '✨', texte: 'Touche le nid pour le préparer : tes derniers câlinés y font la sieste' },
+      { emoji: '🔄', texte: 'Un doigt pour tourner la ferme. Deux doigts pour zoomer' },
     ],
   },
   /**
@@ -356,7 +352,7 @@ export const TEXTES = {
   reproduction: {
     /* --- J2+ : le nid à préparer (voir docs/game-design.md, section 6.5) --- */
     /** Toucher le nid plat (état « vide »). */
-    nidPlat: 'Le nid est tout plat. Prépare-le, et des bébés viendront !',
+    nidPlat: 'Nid tout plat. Prépare-le : tes derniers câlinés y feront la sieste !',
     /** Après le mini-défi raté : nid préparé, sans bonus (jamais de punition). */
     nidPrepare: 'Nid préparé ! Deux copains vont venir y faire la sieste.',
     /** Après le mini-défi réussi : nid doré, avec le bonus. */
@@ -381,27 +377,11 @@ export const TEXTES = {
     /** Naissance (surprise dans le nid). */
     naissanceUn: 'Surprise dans le nid ! Dis bonjour à {nom} 🍼',
     naissancePlusieurs: 'Surprise dans le nid ! {n} bébés 🍼',
-    /* --- Anciennes clés J2 (bouton « Bébés »), gardées le temps de la bascule --- */
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir attentePasAdultes. */
-    refusPasAdulte: '{nom} est encore un bébé. Patience, ça pousse vite !',
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir attentePasContents. */
-    refusPasContent: '{nom} a besoin d’un câlin ou d’un bon repas d’abord.',
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir attentePasDeCopains. */
-    refusPasPartenaire: 'Pas de copains possibles pour le nid. Patience, ça viendra !',
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir attenteCabanePleine. */
-    refusCabanePleine: 'La cabane est pleine à craquer ! Plus de place pour des bébés.',
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir attenteEnPause. */
-    refusEnPause: '{nom} récupère de la dernière naissance. Sieste obligatoire 😴',
-    /** @deprecated retiré par gameplay/interface (nid à préparer). */
-    refusNidOccupe: 'Le nid est déjà occupé. Une naissance à la fois !',
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir installation. */
-    lancement: '{nom} et {nom2} font la sieste au nid 💤',
+    /* --- Anciennes clés J2, gardées tant que des parcours e2e citent leur texte --- */
     /** @deprecated retiré par gameplay/interface (nid à préparer) : voir nidSieste. */
     nid: 'Naissance dans {n} min',
     /** @deprecated retiré par gameplay/interface (nid à préparer) : voir nidSiesteBientot. */
     nidBientot: 'Naissance dans moins d’une minute ! 🍼',
-    /** @deprecated retiré par gameplay/interface (nid à préparer) : voir nidPlat. */
-    nidVide: 'Le nid est tout plat. Prépare-le, et des bébés viendront !',
     devientAdulte: 'Le bébé {nom} est maintenant adulte. Que le temps passe vite !',
     nomInvalide: 'Un nom, c’est 2 à 12 lettres, sans chiffres ni signes.',
     nomReserve: 'Ce nom est déjà pris par un héros. Trouve-lui le sien !',

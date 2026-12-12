@@ -350,7 +350,7 @@ it('la raison « pas de copains possibles » reste neutre', () => {
 });
 
 it('aucun texte du jeu ne parle de couple, de sexe, de partenaire, de recette, ni de 💞', () => {
-  // Les émojis `bebes` (dépréciés) ne s'affichent plus : on vérifie les phrases et libellés.
+  // On vérifie les phrases et libellés (les émojis sont à part).
   const libelles = Object.entries(TEXTES.interface)
     .filter(([cle]) => cle !== 'emojis' && cle !== 'animations')
     .map(([, v]) => v);
@@ -364,4 +364,12 @@ it('aucun texte du jeu ne parle de couple, de sexe, de partenaire, de recette, n
   ];
   expect(tous).toContain(TEXTES.interface.recettes);
   for (const t of tous) expect(t).not.toMatch(/couple|sexe|partenaire|recette|💞/i);
+});
+
+it('l’aide de Piquou explique le nid douillet, sans mot de couple', () => {
+  const nid = TEXTES.aide.gestes.find((g) => g.texte.includes('nid'));
+  expect(nid?.texte).toMatch(/préparer/);
+  expect(nid?.texte).toMatch(/câlinés/);
+  expect(TEXTES.reproduction.nidPlat).toMatch(/câlinés/);
+  expect(TEXTES.cactus.triste).not.toMatch(/💕|💞/);
 });
