@@ -17,7 +17,10 @@ export function resumeFerme(ferme: Ferme, maintenant: number) {
     })
       .replace(/ (\d)/g, '\u00a0$1')
       .replace(/(\d) /g, '$1\u00a0'),
-    quand: remplir(TEXTES.absence.duree, { duree: dureeAbsence(maintenant - ferme.majLe) }),
+    // « Vue il y a 2 jours ».
+    quand: remplir(T.choixFerme.quand, {
+      quand: remplir(T.choixFerme.ilYA, { duree: dureeAbsence(maintenant - ferme.majLe) }),
+    }),
   };
 }
 

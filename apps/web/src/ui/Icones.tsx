@@ -170,8 +170,15 @@ export function IconeCadenas({ classe }: Props) {
 export function IconeNuage({
   classe,
   etat,
-}: Props & { etat: 'sauve' | 'enAttente' | 'horsLigne' }) {
-  const fond = etat === 'sauve' ? '#dcf0ff' : etat === 'enAttente' ? '#fff1c7' : '#eadfcd';
+}: Props & { etat: 'sauve' | 'enAttente' | 'horsLigne' | 'refuse' }) {
+  const fond =
+    etat === 'sauve'
+      ? '#dcf0ff'
+      : etat === 'enAttente'
+        ? '#fff1c7'
+        : etat === 'refuse'
+          ? '#ffe0d6'
+          : '#eadfcd';
   return (
     <svg {...base(classe)}>
       <path
@@ -200,6 +207,12 @@ export function IconeNuage({
       )}
       {etat === 'horsLigne' && (
         <path d="M8.5 17.8l7.5-6" stroke="#6b4a2f" strokeWidth="2.2" strokeLinecap="round" />
+      )}
+      {etat === 'refuse' && (
+        <g fill="#8a3a1c">
+          <rect x="11.1" y="11.2" width="2" height="4.6" rx="1" />
+          <circle cx="12.1" cy="17.6" r="1.1" />
+        </g>
       )}
     </svg>
   );

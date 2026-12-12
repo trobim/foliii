@@ -2907,8 +2907,16 @@ body,
 }
 
 .pastille-nuage {
+  flex: none;
   width: 26px;
   height: 26px;
+}
+
+/* Ferme refusée par le serveur : une phrase entière, qui passe à la ligne dans le panneau. */
+.pastille-sauvegarde.sauvegarde-refuse {
+  max-width: 100%;
+  border-radius: var(--rayon-moyen, 16px);
+  line-height: 1.25;
 }
 
 /* Cartes du compte : calées en haut de la zone visible, au-dessus du clavier du téléphone. */

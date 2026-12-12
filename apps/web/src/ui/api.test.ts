@@ -71,6 +71,39 @@ describe('client de l’API', () => {
     expect(m.ecrireSession).toHaveBeenCalledWith(null, ANCIENNE);
   });
 
+  it('rafraîchissement en panne (503, 500 interne) : interne, la session reste', async () => {
+    for (const panne of [
+      () => repondre(503, {}),
+      () => repondre(500, { erreur: 'interne' }),
+      () => new Response('<html>oups</html>', { status: 502 }),
+    ]) {
+      const m = monter((a) =>
+        a.url === '/api/compte/rafraichir' ? panne() : repondre(401, { erreur: 'nonConnecte' }),
+      );
+      expect(await m.api.lireFerme()).toEqual({ ok: false, erreur: 'interne' });
+      expect(m.ecrireSession).not.toHaveBeenCalled();
+      expect(m.session()).toBe(ANCIENNE);
+    }
+  });
+
+  it('rafraîchissement 200 illisible : interne, pas de déconnexion', async () => {
+    const m = monter((a) =>
+      a.url === '/api/compte/rafraichir'
+        ? repondre(200, { session: 'pas une session' })
+        : repondre(401, { erreur: 'nonConnecte' }),
+    );
+    expect(await m.api.moi()).toEqual({ ok: false, erreur: 'interne' });
+    expect(m.ecrireSession).not.toHaveBeenCalled();
+    expect(m.session()).toBe(ANCIENNE);
+  });
+
+  it('une panne qui dit « nonConnecte » sans 401 reste une panne (interne)', async () => {
+    const m = monter(() => repondre(503, { erreur: 'nonConnecte' }));
+    expect(await m.api.lireFerme()).toEqual({ ok: false, erreur: 'interne' });
+    expect(m.appels).toHaveLength(1);
+    expect(m.ecrireSession).not.toHaveBeenCalled();
+  });
+
   it('deux requêtes en 401 en même temps : un seul rafraîchissement', async () => {
     let rafraichi = false;
     const m = monter(async (a) => {
@@ -124,6 +157,28 @@ describe('client de l’API', () => {
       { ok: false, erreur: 'pseudoPris' },
     );
     expect(await m.api.lireFerme()).toEqual({ ok: false, erreur: 'interne' });
+  });
+
+  it('409 sans ferme lisible : conflit (sans ferme) ; 413 sans corps : fermeInvalide', async () => {
+    const m = monter((_, n) =>
+      n === 1
+        ? repondre(409, { ferme: 'abîmée' })
+        : n === 2
+          ? new Response('trop gros', { status: 413 })
+          : repondre(409, { erreur: 'pseudoPris' }),
+    );
+    expect(await m.api.enregistrerFerme(creerFerme(T0), 2)).toEqual({
+      ok: false,
+      erreur: 'conflit',
+    });
+    expect(await m.api.enregistrerFerme(creerFerme(T0), 2)).toEqual({
+      ok: false,
+      erreur: 'fermeInvalide',
+    });
+    // Un 409 qui porte un autre code (pseudo pris) garde son code.
+    expect(
+      await m.api.creer({ pseudo: 'Zoe', codeSecret: 'carotte7', invitation: 'ABCD' }),
+    ).toEqual({ ok: false, erreur: 'pseudoPris' });
   });
 
   it('sans session : aucune requête authentifiée ne part', async () => {

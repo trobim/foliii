@@ -32,18 +32,22 @@ interface Props {
   onAdmin?: () => void;
 }
 
+/** Mot de la pastille ; ferme refusée par le serveur : la phrase qui rassure (elle reste ici). */
+const texteSauvegarde = (etat: EtatSynchro) =>
+  etat === 'refuse' ? TC.erreurs.fermeInvalide : TC.sauvegarde[etat];
+
 /** J4 : petite pastille de sauvegarde (nuage + un mot), lue comme un statut. */
 export function PastilleSauvegarde({ etat }: { etat: EtatSynchro }) {
   return (
     <p
       className={`pastille-sauvegarde sauvegarde-${etat}`}
       role="status"
-      aria-label={`${TC.sauvegarde.titre} : ${TC.sauvegarde[etat]}`}
+      aria-label={`${TC.sauvegarde.titre} : ${texteSauvegarde(etat)}`}
       data-testid="pastille-sauvegarde"
       data-etat={etat}
     >
       <IconeNuage etat={etat} classe="pastille-nuage" />
-      <span aria-hidden="true">{TC.sauvegarde[etat]}</span>
+      <span aria-hidden="true">{texteSauvegarde(etat)}</span>
     </p>
   );
 }

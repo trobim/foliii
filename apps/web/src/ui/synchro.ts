@@ -9,7 +9,7 @@ import {
   lireCompte,
   type CompteLocal,
 } from './compte';
-import { validerFerme, type Stockage } from './sauvegarde';
+import { lireFerme, validerFerme, type Stockage } from './sauvegarde';
 
 /**
  * J4 : la ferme suit le compte d'un appareil à l'autre (contrat J4, « Concurrence par numéro de
@@ -21,10 +21,26 @@ import { validerFerme, type Stockage } from './sauvegarde';
  *   tics de l'horloge seuls n'envoient rien. En arrière-plan, envoi immédiat (`keepalive`).
  * - Au retour au premier plan, relecture : si le serveur a une révision plus récente et que rien
  *   n'attend d'être envoyé, sa ferme est adoptée (avancée à maintenant). Un 409 l'adopte aussi.
- * - Avant tout remplacement, la ferme de l'appareil part en copie de secours.
+ * - Copie de secours (compte.ts) seulement quand la ferme écartée porte de la progression qui
+ *   n'est pas sur le serveur : 409 (une action attendait) ou choix « Quelle ferme garder ? ».
+ *   Une relecture banale n'y touche pas.
+ * - Ferme refusée par le serveur (400/413 `fermeInvalide`, 409 illisible) : plus d'essai
+ *   automatique, la ferme reste sur l'appareil (état `refuse`) jusqu'à la prochaine action.
  */
 
-export type EtatSynchro = 'sauve' | 'enAttente' | 'horsLigne';
+export type EtatSynchro = 'sauve' | 'enAttente' | 'horsLigne' | 'refuse';
+
+/**
+ * La ferme du serveur, prête à remplacer celle de l'appareil : avancée à maintenant, et toujours
+ * plus récente (`majLe`) que la ferme de l'appareil et que celle déjà sauvegardée. Sinon, avec
+ * une horloge décalée entre deux appareils, l'ancienne ferme reviendrait au tic suivant
+ * (`laPlusRecente`) ou par un autre onglet.
+ */
+export function fermeAdoptee(serveur: Ferme, maintenant: number, ...locales: Ferme[]): Ferme {
+  const avancee = avancerFerme(serveur, maintenant);
+  const plancher = Math.max(...locales.map((f) => f.majLe + 1));
+  return avancee.majLe >= plancher ? avancee : { ...avancee, majLe: plancher };
+}
 
 /** Délai entre une action du joueur et l'envoi (les actions de ce laps partent ensemble). */
 export const DELAI_ENVOI_MS = 3000;
@@ -45,7 +61,10 @@ export interface DepsSynchro {
   stockage: Stockage;
   /** La ferme de l'appareil, telle qu'elle est maintenant. */
   fermeLocale: () => Ferme;
-  /** Remplace la ferme de l'appareil (déjà avancée à maintenant). */
+  /**
+   * Remplace la ferme de l'appareil (déjà avancée à maintenant, plus récente que la locale) et
+   * l'écrit de force dans la sauvegarde.
+   */
   remplacerFerme: (ferme: Ferme) => void;
   maintenant: () => number;
   poser?: (fn: () => void, ms: number) => unknown;
@@ -72,6 +91,8 @@ export class Synchro {
   /** Actions faites depuis le lancement (pour savoir si une action est arrivée pendant l'envoi). */
   private actions = 0;
   private horsLigne = false;
+  /** Ferme refusée par le serveur : plus d'essai avant une nouvelle action du joueur. */
+  private refuse = false;
   /** Choix de ferme en attente (connexion sur un appareil qui a déjà une ferme). */
   choix: ChoixFerme | null = null;
 
@@ -100,6 +121,7 @@ export class Synchro {
   }
 
   get etat(): EtatSynchro {
+    if (this.refuse) return 'refuse';
     if (this.horsLigne) return 'horsLigne';
     const c = this.compte;
     return c && (c.enAttente || this.enCours || c.revision === null) ? 'enAttente' : 'sauve';
@@ -114,12 +136,26 @@ export class Synchro {
     this.d.onChange?.();
   }
 
-  /** Copie de secours de la ferme locale, puis la ferme du serveur avancée à maintenant. */
-  private adopter(serveur: Ferme, revision: number) {
-    copierSecours(this.d.stockage, this.d.fermeLocale());
-    this.d.remplacerFerme(avancerFerme(serveur, this.d.maintenant()));
+  /**
+   * La ferme du serveur remplace celle de l'appareil. `secours` : la ferme de l'appareil porte de
+   * la progression non envoyée (409, choix « Compte ») et part d'abord en copie de secours.
+   */
+  private adopter(serveur: Ferme, revision: number, secours: boolean) {
+    const locale = this.d.fermeLocale();
+    const t = this.d.maintenant();
+    if (secours) copierSecours(this.d.stockage, locale, t);
+    const sauvee = lireFerme(this.d.stockage);
+    this.d.remplacerFerme(fermeAdoptee(serveur, t, locale, ...(sauvee ? [sauvee] : [])));
     this.changer({ revision, enAttente: false });
     this.horsLigne = false;
+    this.refuse = false;
+  }
+
+  /** Le serveur refuse cette ferme : elle reste sur l'appareil, plus d'essai automatique. */
+  private refuser() {
+    this.annulerMinuteur();
+    this.horsLigne = false;
+    this.refuse = true;
   }
 
   private deconnecter() {
@@ -127,6 +163,7 @@ export class Synchro {
     effacerCompte(this.d.stockage);
     this.choix = null;
     this.horsLigne = false;
+    this.refuse = false;
     this.d.onAnnonce?.('nonConnecte');
   }
 
@@ -148,15 +185,20 @@ export class Synchro {
     const c = this.compte;
     if (!c) return;
     this.actions += 1;
+    // Une nouvelle action redonne une chance à une ferme refusée.
+    this.refuse = false;
     if (!c.enAttente) this.changer({ enAttente: true });
     if (c.revision !== null) this.planifier(DELAI_ENVOI_MS);
     this.signaler();
   }
 
-  /** Envoie la ferme si une action attend. `keepalive` : la page passe en arrière-plan. */
+  /**
+   * Envoie la ferme si une action attend. `keepalive` : la page passe en arrière-plan. Rien ne
+   * part après un refus du serveur tant que le joueur n'a pas refait une action.
+   */
   async envoyer(opts: { keepalive?: boolean } = {}): Promise<void> {
     const c = this.compte;
-    if (!c || c.revision === null || !c.enAttente) return;
+    if (!c || c.revision === null || !c.enAttente || this.refuse) return;
     if (this.enCours) {
       this.relancer = true;
       return;
@@ -179,18 +221,22 @@ export class Synchro {
       if (encore) this.planifier(DELAI_ENVOI_MS);
     } else if (r.erreur === 'conflit' && r.conflit) {
       const serveur = validerFerme(r.conflit.ferme);
+      // Une action attendait : la ferme de l'appareil part en secours avant d'être remplacée.
       if (serveur) {
-        this.adopter(serveur, r.conflit.revision);
+        this.adopter(serveur, r.conflit.revision, true);
         this.d.onAnnonce?.('conflit');
       } else {
-        this.horsLigne = true;
+        this.refuser();
       }
     } else if (r.erreur === 'nonConnecte') {
       this.deconnecter();
-    } else {
+    } else if (r.erreur === 'reseau' || r.erreur === 'interne') {
       // Pas de réseau, panne du serveur : tout reste sur l'appareil, nouvel essai plus tard.
       this.horsLigne = true;
       this.planifier(RELANCE_MS);
+    } else {
+      // Ferme refusée (`fermeInvalide`, trop grosse…) : la réessayer telle quelle ne sert à rien.
+      this.refuser();
     }
     if (this.relancer) {
       this.relancer = false;
@@ -204,6 +250,7 @@ export class Synchro {
     const c = this.compte;
     if (!c) return;
     if (c.revision === null) return this.rattacher();
+    // Une action attend (ou a été refusée) : la ferme de l'appareil reste, rien n'est relu.
     if (c.enAttente) return this.envoyer();
     const r = await this.d.api.lireFerme();
     const apres = this.compte;
@@ -219,8 +266,9 @@ export class Synchro {
     const revisionConnue = apres.revision ?? 0;
     if (ferme && revision > revisionConnue && !apres.enAttente && !this.enCours) {
       const serveur = validerFerme(ferme);
+      // Rien n'attendait : la ferme de l'appareil est déjà sur le serveur, pas de copie.
       if (serveur) {
-        this.adopter(serveur, revision);
+        this.adopter(serveur, revision, false);
         this.d.onAnnonce?.('conflit');
       }
     }
@@ -251,7 +299,8 @@ export class Synchro {
         await this.envoyer();
         break;
       case 'adopter':
-        this.adopter(serveur!, revision);
+        // Ferme de l'appareil neuve : rien à garder.
+        this.adopter(serveur!, revision, false);
         break;
       case 'choisir':
         this.choix = { serveur: serveur!, revision };
@@ -266,11 +315,11 @@ export class Synchro {
     if (!choix || !this.compte) return;
     this.choix = null;
     if (garder === 'compte') {
-      this.adopter(choix.serveur, choix.revision);
+      this.adopter(choix.serveur, choix.revision, true);
       this.signaler();
       return;
     }
-    copierSecours(this.d.stockage, choix.serveur);
+    copierSecours(this.d.stockage, choix.serveur, this.d.maintenant());
     this.changer({ revision: choix.revision, enAttente: true });
     await this.envoyer();
   }
@@ -280,8 +329,10 @@ export class Synchro {
     this.annulerMinuteur();
     ecrireCompte(this.d.stockage, { session, joueur, revision, enAttente: false });
     const serveur = validerFerme(ferme);
-    if (serveur) this.adopter(serveur, revision);
+    // Le serveur rend notre propre ferme : pas de copie de secours.
+    if (serveur) this.adopter(serveur, revision, false);
     this.horsLigne = false;
+    this.refuse = false;
     this.choix = null;
     this.signaler();
   }
@@ -291,6 +342,7 @@ export class Synchro {
     this.annulerMinuteur();
     ecrireCompte(this.d.stockage, { session, joueur, revision: null, enAttente: false });
     this.horsLigne = false;
+    this.refuse = false;
     this.choix = null;
     this.signaler();
     await this.rattacher();
@@ -306,6 +358,7 @@ export class Synchro {
     effacerCompte(this.d.stockage);
     this.choix = null;
     this.horsLigne = false;
+    this.refuse = false;
     this.signaler();
   }
 

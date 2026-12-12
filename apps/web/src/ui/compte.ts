@@ -9,10 +9,33 @@ import { CLE_SAUVEGARDE, type Stockage } from './sauvegarde';
 export const CLE_COMPTE = 'foliii.compte.v1';
 
 /**
- * Copie de secours de la ferme remplacée lors d'une connexion ou d'un conflit (l'autre ferme
- * n'est jamais effacée). Une seule copie : la plus récente, réécrite seulement si elle change.
+ * Copies de secours des fermes écartées lors d'une connexion (« Quelle ferme garder ? ») ou d'un
+ * conflit (409 alors qu'une action attendait d'être envoyée) : seules ces deux occasions portent
+ * de la progression qui n'est pas sur le serveur. Une simple relecture n'en fait jamais.
+ *
+ * Les `COPIES_SECOURS_MAX` dernières copies, chacune une ferme en JSON sous une clé numérotée :
+ * `CLE_SECOURS_COMPTE` (la plus récente, même clé qu'avant), puis `….2`, `….3` (la plus
+ * ancienne). Leurs heures de copie (ms), dans le même ordre, sous `CLE_SECOURS_COMPTE_DATES`
+ * (liste JSON ; 0 si inconnue, ex. une copie d'avant cette liste). Rien ne s'efface autrement
+ * qu'en poussant une 4e copie : la plus ancienne part.
  */
 export const CLE_SECOURS_COMPTE = `${CLE_SAUVEGARDE}.secours-compte`;
+
+/** Nombre de copies de secours gardées. */
+export const COPIES_SECOURS_MAX = 3;
+
+/** Clé de la copie n° `i` (0 : la plus récente). */
+export const cleSecoursCompte = (i: number) =>
+  i === 0 ? CLE_SECOURS_COMPTE : `${CLE_SECOURS_COMPTE}.${i + 1}`;
+
+export const CLE_SECOURS_COMPTE_DATES = `${CLE_SECOURS_COMPTE}.dates`;
+
+export interface CopieSecours {
+  /** Heure de la copie (ms ; 0 si inconnue). */
+  le: number;
+  /** La ferme telle qu'elle était (JSON brut : relue avec `validerFerme` le jour où on la rend). */
+  ferme: unknown;
+}
 
 export interface CompteLocal {
   session: Session;
@@ -94,16 +117,50 @@ export function aDeLaProgression(ferme: Ferme): boolean {
   );
 }
 
+/** Les copies de secours, la plus récente d'abord (les copies illisibles sont sautées). */
+export function lireSecours(stockage: Stockage): CopieSecours[] {
+  let dates: unknown;
+  try {
+    dates = JSON.parse(lireBrut(stockage, CLE_SECOURS_COMPTE_DATES) ?? '[]');
+  } catch {
+    dates = [];
+  }
+  const copies: CopieSecours[] = [];
+  for (let i = 0; i < COPIES_SECOURS_MAX; i++) {
+    const brut = lireBrut(stockage, cleSecoursCompte(i));
+    if (!brut) continue;
+    try {
+      const ferme: unknown = JSON.parse(brut);
+      const le = Array.isArray(dates) && typeof dates[i] === 'number' ? (dates[i] as number) : 0;
+      if (ferme && typeof ferme === 'object') copies.push({ le, ferme });
+    } catch {
+      // Copie abîmée : sautée (jamais effacée ici).
+    }
+  }
+  return copies;
+}
+
 /**
- * Garde une copie de secours de `ferme` avant qu'elle soit remplacée. Une ferme neuve n'est pas
- * copiée (elle n'écraserait pas une copie précieuse pour rien) ; la copie n'est réécrite que si
- * elle change. Rend vrai si la copie est (déjà) là.
+ * Garde une copie de secours de `ferme` avant qu'elle soit écartée (choix de ferme ou conflit).
+ * Une ferme neuve n'est pas copiée (elle ne pousserait pas une copie précieuse dehors pour
+ * rien) ; la même ferme que la dernière copie n'est pas recopiée. Les `COPIES_SECOURS_MAX`
+ * dernières copies sont gardées. Rend vrai si la copie est (déjà) là.
  */
-export function copierSecours(stockage: Stockage, ferme: Ferme): boolean {
+export function copierSecours(stockage: Stockage, ferme: Ferme, le: number): boolean {
   if (!aDeLaProgression(ferme)) return false;
   const json = JSON.stringify(ferme);
+  if (lireBrut(stockage, CLE_SECOURS_COMPTE) === json) return true;
+  const avant = lireSecours(stockage);
+  const suivantes = [{ le, ferme: JSON.parse(json) as unknown }, ...avant].slice(
+    0,
+    COPIES_SECOURS_MAX,
+  );
   try {
-    if (stockage.getItem(CLE_SECOURS_COMPTE) !== json) stockage.setItem(CLE_SECOURS_COMPTE, json);
+    // De la plus ancienne à la plus récente : une coupure en route ne perd que l'ancienne.
+    for (let i = suivantes.length - 1; i >= 0; i--) {
+      stockage.setItem(cleSecoursCompte(i), JSON.stringify(suivantes[i]!.ferme));
+    }
+    stockage.setItem(CLE_SECOURS_COMPTE_DATES, JSON.stringify(suivantes.map((c) => c.le)));
     return true;
   } catch {
     return false;

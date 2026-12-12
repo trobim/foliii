@@ -134,12 +134,16 @@ export function creerApi(options: OptionsApi) {
       null,
     );
     if (r.statut === 0) throw new Error('reseau');
+    // Seul un 401 veut dire « session refusée » (jeton périmé, compte disparu) : elle est effacée.
+    // Une panne (5xx), une réponse illisible ou tout autre statut la garde : code `interne`.
+    if (r.statut === 401) {
+      options.ecrireSession(null, ancienne);
+      return null;
+    }
     const lu = r.statut === 200 ? RafraichirReponseSchema.safeParse(r.json) : null;
-    const nouvelle = lu?.success ? lu.data.session : null;
-    // Refusé (jeton périmé, compte disparu) : la session est effacée ; une panne (5xx) la garde.
-    if (nouvelle || (r.statut >= 400 && r.statut < 500)) options.ecrireSession(nouvelle, ancienne);
-    if (!nouvelle && r.statut >= 500) throw new Error('interne');
-    return nouvelle;
+    if (!lu?.success) throw new Error('interne');
+    options.ecrireSession(lu.data.session, ancienne);
+    return lu.data.session;
   }
 
   function lire<T>(r: Brute, schema: Schema<T>): Reponse<T> {
@@ -153,7 +157,15 @@ export function creerApi(options: OptionsApi) {
       if (conflit.success) return { ok: false, erreur: 'conflit', conflit: conflit.data };
     }
     const erreur = ErreurSchema.safeParse(r.json);
-    if (erreur.success) return { ok: false, erreur: erreur.data.erreur };
+    // `nonConnecte` (qui efface la session) seulement avec un vrai 401 : jamais sur une panne.
+    if (erreur.success && (erreur.data.erreur !== 'nonConnecte' || r.statut === 401)) {
+      return { ok: false, erreur: erreur.data.erreur };
+    }
+    // 409 dont la ferme du serveur est illisible : un conflit quand même (la synchro arrête
+    // d'envoyer au lieu de réessayer sans fin).
+    if (r.statut === 409) return { ok: false, erreur: 'conflit' };
+    // Trop gros pour le serveur (même sans corps lisible, ex. la plateforme qui coupe).
+    if (r.statut === 413) return { ok: false, erreur: 'fermeInvalide' };
     return { ok: false, erreur: r.statut === 401 ? 'nonConnecte' : 'interne' };
   }
 

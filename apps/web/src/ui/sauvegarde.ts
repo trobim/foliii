@@ -125,3 +125,16 @@ export function ecrireFerme(stockage: Stockage, ferme: Ferme): Ferme {
   }
   return ferme;
 }
+
+/**
+ * J4 : la ferme du compte remplace celle de l'appareil. Écrite de force (sans `laPlusRecente`) :
+ * c'est le serveur qui fait foi. La synchro lui donne déjà un `majLe` plus récent que la ferme
+ * sauvegardée (`fermeAdoptee`), pour que le tic suivant et les autres onglets la gardent.
+ */
+export function ecrireFermeForcee(stockage: Stockage, ferme: Ferme): void {
+  try {
+    stockage.setItem(CLE_SAUVEGARDE, JSON.stringify(ferme));
+  } catch {
+    // Tant pis : le jeu continue avec la ferme en mémoire.
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { COMPTE, TEXTES } from '@foliii/content';
+import { CODES_SECRETS_FACILES, COMPTE, TEXTES } from '@foliii/content';
 import type { Ferme } from '@foliii/game-core';
 import {
   InvitationSchema,
@@ -31,6 +31,7 @@ export interface ChampsCreer {
 export function verifierCreer(c: ChampsCreer): ErreurCompte | null {
   if (!PseudoSchema.safeParse(c.pseudo).success) return 'pseudoInvalide';
   if (c.codeSecret.length < COMPTE.codeSecret.min) return 'codeSecretCourt';
+  if (CODES_SECRETS_FACILES.includes(c.codeSecret.toLowerCase())) return 'codeSecretFacile';
   if (c.codeSecret !== c.confirmation) return 'codesDifferents';
   if (!InvitationSchema.safeParse(c.invitation).success) return 'invitationInvalide';
   return null;
@@ -75,7 +76,8 @@ const garderEnVue = (e: { currentTarget: HTMLElement }) => {
 
 interface ChampProps {
   label: string;
-  aide?: string;
+  /** Une ou plusieurs lignes d'aide sous le champ (toutes lues avec lui). */
+  aide?: string | readonly string[];
   type?: 'text' | 'password';
   autoComplete: string;
   valeur: string;
@@ -99,6 +101,8 @@ function Champ({
 }: ChampProps) {
   const id = useId();
   const idAide = useId();
+  const aides = aide === undefined ? [] : typeof aide === 'string' ? [aide] : aide;
+  const idsAides = aides.map((_, i) => `${idAide}-${i}`);
   return (
     <div className="champ">
       <label className="champ-label" htmlFor={id}>
@@ -115,16 +119,16 @@ function Champ({
         autoCorrect="off"
         spellCheck={false}
         maxLength={maxLength}
-        aria-describedby={aide ? idAide : undefined}
+        aria-describedby={idsAides.length > 0 ? idsAides.join(' ') : undefined}
         data-focus-depart={focusDepart ? '' : undefined}
         onFocus={garderEnVue}
         onChange={(e) => onChange(e.target.value)}
       />
-      {aide && (
-        <p id={idAide} className="champ-aide">
-          {aide}
+      {aides.map((ligne, i) => (
+        <p key={i} id={idsAides[i]} className="champ-aide">
+          {ligne}
         </p>
-      )}
+      ))}
     </div>
   );
 }
@@ -205,7 +209,7 @@ export function Compte({ api, fermeLocale, onCree, onEntre, onFermer }: Props) {
         <Champ
           nom="pseudo"
           label={T.champs.pseudo}
-          aide={T.aides.pseudo}
+          aide={[T.aides.pseudo, T.aides.reglesPseudo]}
           autoComplete="username"
           valeur={pseudo}
           onChange={setPseudo}

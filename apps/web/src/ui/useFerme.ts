@@ -16,6 +16,7 @@ import {
   CLE_SAUVEGARDE,
   decoderFerme,
   ecrireFerme,
+  ecrireFermeForcee,
   laPlusRecente,
   lireFerme,
   type Stockage,
@@ -116,7 +117,13 @@ export function useFerme(
 
   // J4 : la ferme du compte (serveur) remplace celle de l'appareil, sans annonce d'événements.
   const fermeLocale = useCallback(() => refFerme.current, []);
-  const remplacer = useCallback((suivante: Ferme) => changer(suivante, Date.now(), []), [changer]);
+  const remplacer = useCallback(
+    (suivante: Ferme) => {
+      ecrireFermeForcee(stockage, suivante);
+      changer(suivante, Date.now(), []);
+    },
+    [stockage, changer],
+  );
   const compte = useSynchro(stockage, fermeLocale, remplacer, onSynchro);
   const { actionFaite } = compte;
 

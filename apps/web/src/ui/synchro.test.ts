@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { creerFerme, type Ferme } from '@foliii/game-core';
 import type { Reponse } from './api';
-import { CLE_SECOURS_COMPTE, ecrireCompte, lireCompte } from './compte';
-import { stockageEnMemoire } from './sauvegarde';
+import { ecrireCompte, lireCompte, lireSecours } from './compte';
+import { lireFerme, stockageEnMemoire } from './sauvegarde';
 import {
   DELAI_ENVOI_MS,
   RELANCE_MS,
   Synchro,
   decisionConnexion,
+  fermeAdoptee,
   type AnnonceSynchro,
 } from './synchro';
 import type { EnregistrerFermeReponse, FermeServeur } from '@foliii/protocol';
@@ -174,12 +175,12 @@ describe('synchro : conflit et relecture', () => {
     expect(m.locale().pieces).toBe(500);
     expect(m.locale().majLe).toBeGreaterThanOrEqual(T0 + 60_000);
     expect(lireCompte(m.stockage)).toMatchObject({ revision: 9, enAttente: false });
-    expect(JSON.parse(m.stockage.getItem(CLE_SECOURS_COMPTE)!)).toEqual(json(notre));
+    expect(lireSecours(m.stockage)[0]!.ferme).toEqual(json(notre));
     expect(m.annonces).toEqual(['conflit']);
     expect(m.synchro.etat).toBe('sauve');
   });
 
-  it('retour au premier plan : révision du serveur plus récente → sa ferme', async () => {
+  it('retour au premier plan : révision du serveur plus récente → sa ferme, sans copie', async () => {
     const m = monter();
     m.reponsesGet.push({
       ok: true,
@@ -188,6 +189,25 @@ describe('synchro : conflit et relecture', () => {
     await m.synchro.relire();
     expect(m.locale().pieces).toBe(77);
     expect(lireCompte(m.stockage)?.revision).toBe(6);
+    // Rien n'attendait d'être envoyé : la ferme de l'appareil était déjà sur le serveur.
+    expect(lireSecours(m.stockage)).toEqual([]);
+  });
+
+  it('horloge décalée : la ferme adoptée reste plus récente que celle de l’appareil', async () => {
+    // Cet appareil avance de 2 h : sa ferme (et sa sauvegarde) a un majLe dans le futur.
+    const enAvance = { ...creerFerme(T0), pieces: 25, majLe: T0 + 7_200_000 };
+    const m = monter({ locale: enAvance });
+    m.stockage.setItem('foliii.ferme.v1', JSON.stringify(enAvance));
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 77 }), revision: 6 },
+    });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(77);
+    expect(m.locale().majLe).toBeGreaterThan(enAvance.majLe);
+    expect(fermeAdoptee(creerFerme(T0), T0, enAvance).majLe).toBe(enAvance.majLe + 1);
+    // Au tic suivant, `laPlusRecente` garde bien la ferme du compte.
+    expect(lireFerme(m.stockage)!.majLe).toBeLessThan(m.locale().majLe);
   });
 
   it('même révision : la ferme de l’appareil reste', async () => {
@@ -222,6 +242,50 @@ describe('synchro : hors ligne', () => {
     expect(m.envois).toHaveLength(2);
     expect(m.synchro.etat).toBe('sauve');
     expect(lireCompte(m.stockage)).toMatchObject({ revision: 5, enAttente: false });
+  });
+
+  it('ferme refusée (fermeInvalide) : plus d’essai toutes les 60 s, état refuse, reprise à la prochaine action', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'fermeInvalide' });
+    m.jouer({ ...m.locale(), pieces: 60 });
+    await m.sonner();
+    expect(m.synchro.etat).toBe('refuse');
+    expect(m.minuteurs).toHaveLength(0);
+    // La relance de l'écran (toutes les 60 s), le retour au premier plan, l'arrière-plan : rien.
+    await m.synchro.envoyer();
+    await m.synchro.relire();
+    m.synchro.quandCache();
+    await m.attendre();
+    expect(m.envois).toHaveLength(1);
+    expect(m.api.lireFerme).not.toHaveBeenCalled();
+    expect(m.locale().pieces).toBe(60);
+    expect(lireCompte(m.stockage)).toMatchObject({ revision: 4, enAttente: true });
+    // Nouvelle action du joueur : un nouvel essai.
+    m.jouer({ ...m.locale(), pieces: 61 });
+    expect(m.synchro.etat).toBe('enAttente');
+    await m.sonner();
+    expect(m.envois).toHaveLength(2);
+    expect(m.synchro.etat).toBe('sauve');
+  });
+
+  it('409 avec une ferme du serveur illisible : refuse, la ferme de l’appareil reste', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'conflit' });
+    m.jouer({ ...m.locale(), pieces: 62 });
+    await m.sonner();
+    expect(m.synchro.etat).toBe('refuse');
+    expect(m.minuteurs).toHaveLength(0);
+    expect(m.locale().pieces).toBe(62);
+  });
+
+  it('panne du serveur (interne) : hors ligne, le compte n’est jamais effacé', async () => {
+    const m = monter();
+    m.reponsesPut.push({ ok: false, erreur: 'interne' });
+    m.jouer({ ...m.locale(), pieces: 63 });
+    await m.sonner();
+    expect(m.synchro.etat).toBe('horsLigne');
+    expect(lireCompte(m.stockage)).not.toBeNull();
+    expect(m.minuteurs.map((x) => x.ms)).toEqual([RELANCE_MS]);
   });
 
   it('session refusée : compte effacé, la ferme reste, Piquou prévient', async () => {
@@ -287,7 +351,7 @@ describe('synchro : connexion sur un appareil qui a déjà une ferme', () => {
     await m.synchro.choisir('appareil');
     expect(m.envois).toEqual([expect.objectContaining({ revision: 7 })]);
     expect(m.envois[0]!.ferme.pieces).toBe(26);
-    expect(JSON.parse(m.stockage.getItem(CLE_SECOURS_COMPTE)!).pieces).toBe(300);
+    expect(lireSecours(m.stockage).map((c) => (c.ferme as Ferme).pieces)).toEqual([300]);
     expect(m.synchro.choix).toBeNull();
     expect(m.synchro.etat).toBe('sauve');
   });
@@ -301,8 +365,26 @@ describe('synchro : connexion sur un appareil qui a déjà une ferme', () => {
     await m.synchro.compteEntre(SESSION, JOUEUR);
     await m.synchro.choisir('compte');
     expect(m.locale().pieces).toBe(300);
-    expect(JSON.parse(m.stockage.getItem(CLE_SECOURS_COMPTE)!).pieces).toBe(25);
+    expect(lireSecours(m.stockage).map((c) => (c.ferme as Ferme).pieces)).toEqual([25]);
     expect(m.envois).toHaveLength(0);
+  });
+
+  it('choix Compte, puis relecture avec une révision plus récente : la ferme écartée est toujours en secours', async () => {
+    const m = monter({ compte: false });
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 300 }), revision: 7 },
+    });
+    await m.synchro.compteEntre(SESSION, JOUEUR);
+    await m.synchro.choisir('compte');
+    // Plus tard, l'autre appareil a joué : relecture banale au retour au premier plan.
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...creerFerme(T0), pieces: 410 }), revision: 9 },
+    });
+    await m.synchro.relire();
+    expect(m.locale().pieces).toBe(410);
+    expect(lireSecours(m.stockage).map((c) => (c.ferme as Ferme).pieces)).toEqual([25]);
   });
 
   it('choix pas encore fait au rechargement : la question revient', async () => {

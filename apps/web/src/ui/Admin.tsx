@@ -47,6 +47,15 @@ function Erreur({ erreur }: { erreur: ErreurCompte | null }) {
   );
 }
 
+/** Liste en cours de lecture : petit texte gris (mot existant de la pastille de sauvegarde). */
+function Chargement() {
+  return (
+    <p className="admin-vide admin-chargement" role="status" data-testid="admin-chargement">
+      {T.sauvegarde.enAttente}
+    </p>
+  );
+}
+
 function Invitations({ api }: { api: ApiAdmin }) {
   const [liste, setListe] = useState<Invitation[] | null>(null);
   const [nouveau, setNouveau] = useState<string | null>(null);
@@ -113,6 +122,7 @@ function Invitations({ api }: { api: ApiAdmin }) {
         </div>
       )}
       <Erreur erreur={erreur} />
+      {!liste && !erreur && <Chargement />}
       {liste && liste.length === 0 && <p className="admin-vide">{A.aucuneInvitation}</p>}
       {liste && liste.length > 0 && (
         <ul className="admin-liste" data-testid="admin-invitations">
@@ -134,6 +144,8 @@ type AvisRecu = ListeAvis['avis'][number];
 function ListeDesAvis({ api }: { api: ApiAdmin }) {
   const [liste, setListe] = useState<AvisRecu[] | null>(null);
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
+  /** Avis en train d'être marqué lu (son bouton est grisé). */
+  const [enCours, setEnCours] = useState<AvisRecu['id'] | null>(null);
 
   useEffect(() => {
     let actif = true;
@@ -148,7 +160,9 @@ function ListeDesAvis({ api }: { api: ApiAdmin }) {
   }, [api]);
 
   const lu = async (id: AvisRecu['id']) => {
+    setEnCours(id);
     const r = await api.marquerLu(id);
+    setEnCours(null);
     if (r.ok) setListe((l) => l?.map((a) => (a.id === id ? { ...a, lu: true } : a)) ?? null);
     else setErreur(r.erreur);
   };
@@ -156,6 +170,7 @@ function ListeDesAvis({ api }: { api: ApiAdmin }) {
   return (
     <div className="admin-section">
       <Erreur erreur={erreur} />
+      {!liste && !erreur && <Chargement />}
       {liste && liste.length === 0 && <p className="admin-vide">{A.aucunAvis}</p>}
       {liste && liste.length > 0 && (
         <ul className="admin-liste" data-testid="admin-avis">
@@ -176,6 +191,8 @@ function ListeDesAvis({ api }: { api: ApiAdmin }) {
                   type="button"
                   className="bouton dialogue-bouton secondaire admin-lu"
                   aria-label={A.marquerLu}
+                  disabled={enCours === a.id}
+                  aria-busy={enCours === a.id}
                   onClick={() => void lu(a.id)}
                 >
                   {T.boutons.lu}

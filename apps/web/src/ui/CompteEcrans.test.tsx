@@ -41,6 +41,9 @@ describe('carte du compte', () => {
     expect(html).not.toContain('autoCapitalize="on"');
     expect(html.match(/autoCapitalize="off"/g)).toHaveLength(4);
     expect(html).toContain(T.aides.pseudo);
+    // Les règles du pseudo, sous le champ et lues avec lui.
+    expect(html).toContain(T.aides.reglesPseudo);
+    expect(html).toMatch(/aria-describedby="[^"]+-0 [^"]+-1"/);
     expect(html).toContain(T.aides.rienPerdu);
     expect(html).toContain(`aria-label="${T.boutons.fermer}"`);
   });
@@ -48,8 +51,8 @@ describe('carte du compte', () => {
   it('vérifie localement avant d’envoyer', () => {
     const ok = {
       pseudo: 'Zoe-12',
-      codeSecret: 'abcdef',
-      confirmation: 'abcdef',
+      codeSecret: 'carotte7',
+      confirmation: 'carotte7',
       invitation: 'abcd',
     };
     expect(verifierCreer(ok)).toBeNull();
@@ -57,7 +60,11 @@ describe('carte du compte', () => {
     expect(verifierCreer({ ...ok, codeSecret: 'abc', confirmation: 'abc' })).toBe(
       'codeSecretCourt',
     );
-    expect(verifierCreer({ ...ok, confirmation: 'abcdeg' })).toBe('codesDifferents');
+    expect(verifierCreer({ ...ok, confirmation: 'carotte8' })).toBe('codesDifferents');
+    // Un code de CODES_SECRETS_FACILES (en minuscules) est refusé avant l'envoi.
+    expect(verifierCreer({ ...ok, codeSecret: 'AZERTY', confirmation: 'AZERTY' })).toBe(
+      'codeSecretFacile',
+    );
     expect(verifierCreer({ ...ok, invitation: ' ' })).toBe('invitationInvalide');
     expect(verifierEntrer('Zoe', 'abc')).toBe('identifiantsFaux');
     expect(verifierEntrer('Zoe', 'abcdef')).toBeNull();
@@ -82,7 +89,8 @@ describe('choix de ferme', () => {
     );
     // Un nombre ne quitte jamais son mot en fin de ligne.
     expect(resumeFerme(serveur, T0).resume).toContain('niveau\u00a02');
-    expect(html).toContain('3 jours');
+    expect(html).toContain('Vue il y a 3 jours');
+    expect(html).not.toContain('sans toi');
     expect(html).toContain(`>${T.boutons.garderCompte}</button>`);
     expect(html).toContain(`>${T.boutons.garderAppareil}</button>`);
     expect(html).toContain(T.choixFerme.rassure);
@@ -108,5 +116,11 @@ describe('pastille de sauvegarde', () => {
       expect(html).toContain(`aria-label="${T.sauvegarde.titre} : ${T.sauvegarde[etat]}"`);
       expect(html).toContain('role="status"');
     }
+  });
+
+  it('ferme refusée : la phrase « elle reste sur cet appareil »', () => {
+    const html = renderToStaticMarkup(<PastilleSauvegarde etat="refuse" />);
+    expect(html).toContain(`aria-label="${T.sauvegarde.titre} : ${T.erreurs.fermeInvalide}"`);
+    expect(html).toContain('data-etat="refuse"');
   });
 });
