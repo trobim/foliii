@@ -82,7 +82,9 @@ describe('erreurs', () => {
       [
         'pseudoPris',
         'pseudoInvalide',
+        'pseudoRefuse',
         'codeSecretCourt',
+        'codeSecretFacile',
         'invitationInvalide',
         'identifiantsFaux',
         'nonConnecte',
