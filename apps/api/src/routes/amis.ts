@@ -219,7 +219,7 @@ amis.get('/nouvelles', async (c) => {
   const n = await depot.nouvelles(
     c.get('joueur').id,
     jourDe(t),
-    t - AMIS.dessinsGardesJours * 24 * 3_600_000,
+    t - AMIS.dessinsGardesHeures * 3_600_000,
   );
   const reponse: Nouvelles = {
     // Un cadeau illisible (contenu d'une ancienne version) n'est pas montré.
@@ -246,6 +246,12 @@ amis.post('/emojis/lus', async (c) => {
   if (!lu.success) return erreur(c, 'interne', 400);
   const ids = lu.data.ids.filter((x): x is number => typeof x === 'number');
   if (ids.length > 0) await c.get('deps').depot.marquerEmojisLus(c.get('joueur').id, ids);
+  return ok(c);
+});
+
+/** « Vider » : mes dessins déjà vus partent (ceux pas encore vus restent). */
+amis.post('/emojis/vider', async (c) => {
+  await c.get('deps').depot.viderEmojisLus(c.get('joueur').id);
   return ok(c);
 });
 

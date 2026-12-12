@@ -349,6 +349,11 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       if (error) echec('émojis lus', error);
     },
 
+    async viderEmojisLus(joueurId) {
+      const { error } = await db.from('emojis_amis').delete().eq('pour', joueurId).eq('lu', true);
+      if (error) echec('vider émojis', error);
+    },
+
     async nouvelles(joueurId, jour, dessinsDepuis) {
       const [cadeaux, emojis, demandes, duJour] = await Promise.all([
         db

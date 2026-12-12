@@ -94,6 +94,8 @@ export interface Depot {
   ): Promise<'ok' | 'pasAmis' | 'tropDEmojis'>;
   /** Marque lus ceux de ces émojis qui sont adressés à ce joueur ; ménage des vieux émojis. */
   marquerEmojisLus(joueurId: string, ids: number[]): Promise<void>;
+  /** Efface les dessins déjà vus reçus par ce joueur. */
+  viderEmojisLus(joueurId: string): Promise<void>;
 
   /** Boîte aux lettres : cadeaux à ouvrir, émojis non lus, demandes reçues, cadeaux du jour. */
   /** `dessinsDepuis` (ms) : les dessins déjà lus reçus depuis restent dans la boîte. */
