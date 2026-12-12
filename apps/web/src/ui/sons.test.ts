@@ -11,7 +11,22 @@ describe('sons (J2+)', () => {
     expect(sonDeLAction(nourrir, { ok: true })).toBe('crunch');
     expect(sonDeLAction({ type: 'eau', cochonId: 'popcorn' }, { ok: true })).toBe('glouglou');
     expect(sonDeLAction(nourrir, { ok: false })).toBeNull();
-    expect(sonDeLAction({ type: 'calin', cochonId: 'popcorn' }, { ok: true })).toBeNull();
+    expect(sonDeLAction({ type: 'nettoyer' }, { ok: true })).toBeNull();
+  });
+
+  it('couic couic pour une friandise ou une envie satisfaite, ronron pour un câlin', () => {
+    const champi = {
+      type: 'nourrir',
+      cochonId: 'popcorn',
+      nourriture: 'champignons-exotiques',
+    } as const;
+    const foin = { type: 'nourrir', cochonId: 'popcorn', nourriture: 'foin' } as const;
+    const envie: Message = { groupe: 'marche', cle: 'envies.satisfaite', valeurs: {} };
+    expect(sonDeLAction(champi, { ok: true })).toBe('couic');
+    expect(sonDeLAction(foin, { ok: true, message: envie })).toBe('couic');
+    expect(sonDeLAction(foin, { ok: true, message: m })).toBe('crunch');
+    expect(sonDeLAction({ type: 'calin', cochonId: 'popcorn' }, { ok: true })).toBe('ronron');
+    expect(sonDeLAction({ type: 'calin', cochonId: 'popcorn' }, { ok: false })).toBeNull();
   });
 
   it('petit cri à la naissance (avant le courrier), carillon pour la carte postale', () => {

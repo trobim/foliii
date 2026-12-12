@@ -64,25 +64,103 @@ function glouglou() {
   return s;
 }
 
-/** Petit cri de naissance : deux « ouik » montants et doux, avec un léger vibrato. */
-function cri() {
-  const s = vide(0.7);
-  const ouiks = [
-    [0, 0.22, 1500, 2300],
-    [0.3, 0.3, 1600, 2600],
+/**
+ * Un « couic » de cochon d'Inde (le « wheek ») : un sifflement nasillard qui monte d'un coup
+ * (« ouiiiK »), riche en harmoniques, un peu soufflé et jamais parfaitement stable.
+ * Sons d'après la description des cris de cochons d'Inde (sifflement montant, 1 à 3 kHz,
+ * nombreuses harmoniques, répétés en série quand ils réclament à manger).
+ */
+function couicUn(s, debut, duree, f0, f1, force) {
+  let phase = 0;
+  let derive = 0;
+  let souffle = 0;
+  const harmoniques = 9;
+  for (let k = 0; k < s.length; k++) {
+    const t = k / TAUX - debut;
+    if (t < 0 || t > duree) continue;
+    const x = t / duree;
+    // Hauteur : démarre bas, monte vite (« oui »), file vers l'aigu (« iiiK »), petit décroché final.
+    const monte = 1 - Math.pow(1 - Math.min(1, x / 0.75), 2.2);
+    const chute = x > 0.88 ? 1 - 0.12 * ((x - 0.88) / 0.12) : 1;
+    derive += 0.04 * ((hasard() * 2 - 1) * 0.02 - derive); // petite voix tremblée
+    const f =
+      (f0 + (f1 - f0) * monte) * chute * (1 + derive + 0.012 * Math.sin(2 * Math.PI * 31 * t));
+    phase += (2 * Math.PI * f) / TAUX;
+    // Timbre : harmoniques décroissantes, avec un creux sur la 2e (son nasillard, pas une flûte).
+    let v = 0;
+    for (let h = 1; h <= harmoniques; h++) {
+      if (f * h > 11000) break;
+      const a = (h === 2 ? 0.35 : 1) / Math.pow(h, 0.9);
+      v += a * Math.sin(h * phase + h * h * 0.7);
+    }
+    // Un peu de souffle, surtout au début du cri.
+    souffle += 0.35 * (hasard() * 2 - 1 - souffle);
+    v += souffle * (0.35 - 0.25 * x);
+    // Attaque nette, tenue, fin rapide (le cri s'arrête net).
+    const a =
+      Math.min(1, t / 0.012) * (x > 0.85 ? Math.max(0, (1 - x) / 0.15) : 1) * (0.75 + 0.25 * x);
+    s[k] += v * a * force;
+  }
+}
+
+/** Couic couic couic ! La série de cris joyeux d'un cochon d'Inde qui reçoit une friandise. */
+function couic() {
+  const s = vide(1.25);
+  const cris = [
+    [0.0, 0.2, 780, 1750, 0.8],
+    [0.27, 0.22, 820, 1850, 0.9],
+    [0.56, 0.24, 860, 1950, 1],
+    [0.88, 0.32, 900, 2150, 1],
   ];
-  for (const [debut, duree, f0, f1] of ouiks) {
+  for (const [debut, duree, f0, f1, force] of cris) couicUn(s, debut, duree, f0, f1, force);
+  return s;
+}
+
+/** Petit cri de naissance : trois minuscules couics, plus aigus et plus courts (un bébé). */
+function cri() {
+  const s = vide(0.62);
+  const cris = [
+    [0.0, 0.12, 1500, 2600, 0.8],
+    [0.18, 0.13, 1600, 2800, 0.9],
+    [0.38, 0.16, 1650, 3000, 1],
+  ];
+  for (const [debut, duree, f0, f1, force] of cris) couicUn(s, debut, duree, f0, f1, force);
+  return s;
+}
+
+/**
+ * Ronron d'un cochon d'Inde content (câlin) : un grondement grave et doux, fait de petites
+ * vibrations rapides (« rrrr-rrrr »), en deux souffles.
+ */
+function ronron() {
+  const s = vide(1.0);
+  const souffles = [
+    [0.0, 0.42],
+    [0.5, 0.46],
+  ];
+  let bas = 0;
+  let bas2 = 0;
+  for (const [debut, duree] of souffles) {
     let phase = 0;
     for (let k = 0; k < s.length; k++) {
       const t = k / TAUX - debut;
       if (t < 0 || t > duree) continue;
       const x = t / duree;
-      const f =
-        (f0 + (f1 - f0) * Math.sin((x * Math.PI) / 2)) *
-        (1 + 0.02 * Math.sin(2 * Math.PI * 28 * t));
-      phase += (2 * Math.PI * f) / TAUX;
-      const v = Math.sin(phase) + 0.3 * Math.sin(2 * phase) + 0.1 * Math.sin(3 * phase);
-      s[k] += v * env(t, 0.02, duree) * 0.45;
+      // Vibrations : environ 24 petites impulsions par seconde.
+      const rythme = 24 + 3 * Math.sin(2 * Math.PI * 1.3 * t);
+      phase += rythme / TAUX;
+      const p = phase % 1;
+      const impulsion = Math.min(1, p / 0.12) ** 2 * Math.exp(-Math.max(0, p - 0.12) * 6);
+      // Voix grave (bourdon vers 190 Hz) + bruit étouffé.
+      const voix =
+        Math.sin(2 * Math.PI * 190 * t) +
+        0.5 * Math.sin(2 * Math.PI * 380 * t + 0.4) +
+        0.2 * Math.sin(2 * Math.PI * 570 * t);
+      const b = hasard() * 2 - 1;
+      bas += 0.08 * (b - bas);
+      bas2 += 0.08 * (bas - bas2);
+      const enveloppe = Math.sin(Math.PI * Math.min(1, x)) ** 0.6;
+      s[k] += (0.55 * voix + 2.2 * bas2) * impulsion * enveloppe;
     }
   }
   return s;
@@ -134,7 +212,14 @@ function wav(echantillons) {
 mkdirSync(sortie, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'sons-'));
 try {
-  for (const [nom, fabriquer] of Object.entries({ crunch, glouglou, cri, courrier })) {
+  for (const [nom, fabriquer] of Object.entries({
+    crunch,
+    glouglou,
+    cri,
+    courrier,
+    couic,
+    ronron,
+  })) {
     const fichierWav = join(tmp, `${nom}.wav`);
     writeFileSync(fichierWav, wav(Array.from(fabriquer())));
     execFileSync('ffmpeg', [

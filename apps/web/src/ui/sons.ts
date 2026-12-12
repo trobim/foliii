@@ -1,3 +1,4 @@
+import { NOURRITURES } from '@foliii/content';
 import type { Evenement, Resultat } from '@foliii/game-core';
 import type { Action } from '@foliii/game-core';
 
@@ -7,24 +8,39 @@ import type { Action } from '@foliii/game-core';
  * au démarrage et n'est jamais chargé si le joueur a coupé les sons. Aucune erreur de son
  * (navigateur muet, fichier absent) ne gêne le jeu.
  */
-export type Son = 'crunch' | 'glouglou' | 'cri' | 'courrier';
+export type Son = 'crunch' | 'glouglou' | 'cri' | 'courrier' | 'couic' | 'ronron';
 
 export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = {
   /** Un cochon d'Inde mange. */
   crunch: { fichier: '/sons/crunch.mp3', volume: 0.6 },
   /** Un cochon d'Inde boit. */
   glouglou: { fichier: '/sons/glouglou.mp3', volume: 0.55 },
-  /** Un bébé naît au nid. */
+  /** « Couic couic ! » : le cri de joie d'un cochon d'Inde (friandise, envie satisfaite). */
+  couic: { fichier: '/sons/couic.mp3', volume: 0.5 },
+  /** Le ronron grave d'un cochon d'Inde content (câlin). */
+  ronron: { fichier: '/sons/ronron.mp3', volume: 0.6 },
+  /** Un bébé naît au nid : trois tout petits couics. */
   cri: { fichier: '/sons/cri.mp3', volume: 0.45 },
   /** Une carte postale arrive du Pérou. */
   courrier: { fichier: '/sons/courrier.mp3', volume: 0.4 },
 };
 
-/** Le son d'une action réussie du joueur (aucun pour les autres). */
-export function sonDeLAction(action: Action, resultat: Pick<Resultat, 'ok'>): Son | null {
+/**
+ * Le son d'une action réussie du joueur (aucun pour les autres). Une friandise rare ou une envie
+ * satisfaite fait crier de joie (« couic couic ! »), un câlin fait ronronner.
+ */
+export function sonDeLAction(
+  action: Action,
+  resultat: Pick<Resultat, 'ok'> & Partial<Pick<Resultat, 'message'>>,
+): Son | null {
   if (!resultat.ok) return null;
-  if (action.type === 'nourrir') return 'crunch';
+  const m = resultat.message;
+  if (m?.groupe === 'marche' && m.cle === 'envies.satisfaite') return 'couic';
+  if (action.type === 'nourrir') {
+    return NOURRITURES.find((n) => n.id === action.nourriture)?.rare ? 'couic' : 'crunch';
+  }
   if (action.type === 'eau') return 'glouglou';
+  if (action.type === 'calin') return 'ronron';
   return null;
 }
 
