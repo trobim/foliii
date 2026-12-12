@@ -20,8 +20,7 @@ export type CaseGrille = readonly [number, number];
  * déborde dessus (bord contre bord ne compte pas). Si la scène bouge ces éléments, recalculer.
  */
 export const CASES_INTERDITES: readonly CaseGrille[] = [
-  // Cabane : RECT_CABANE = x de −3,95 à −1,05, z de −4,1 à −1,6 → i 0 à 2, j 0 à 2.
-  // L'annexe (ANNEXE, x de −1,6 à −1,0, z de −3,76 à −2,84) tombe en (2, 0) et (2, 1) : déjà pris.
+  // Cabane : rectCabanes() (tous les niveaux, scene/cabaneScene.ts) reste dans i 0 à 2, j 0 à 2.
   [0, 0],
   [1, 0],
   [2, 0],
@@ -31,6 +30,9 @@ export const CASES_INTERDITES: readonly CaseGrille[] = [
   [0, 2],
   [1, 2],
   [2, 2],
+  // Devant la porte des cabanes de niveau 2 à 4 (porte devant à gauche, x ≈ −3,3) : (0, 3).
+  // On n'y pose rien, pour que la porte ne soit jamais bouchée (voir ACCES_FIXES).
+  [0, 3],
   // Nid : NID = cercle de centre (−0,15 ; −2,35), rayon 0,95 → i 3 et 4, j 0 à 2
   // (il touche aussi (2, 1) et (2, 2), déjà pris par la cabane ; pas (2, 0)).
   [3, 0],
@@ -188,6 +190,8 @@ export const ACCES_FIXES: ReadonlyArray<{
   // sa porte regarde l'enclos ; le modèle de secours en code a sa porte en +z ; les captures J3
   // montrent la porte au bout des pavés.
   { id: 'porte-cabane', case: [1, 3] },
+  // Cabanes de niveau 2 à 4 (sans rotation) : la porte est devant à gauche, case devant (0, 3).
+  { id: 'porte-cabane', case: [0, 3] },
   // Nid : centre (−0,15 ; −2,35) → i 3,35, j 1,15. Case libre voisine la plus proche du centre,
   // côté caméra (là où les parents s'installent) : (3, 3). Loin du coin repas.
   { id: 'nid', case: [3, 3] },
