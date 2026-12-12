@@ -324,7 +324,9 @@ function DetailPage({ page, onRetour }: { page: PageCarnet; onRetour: () => void
           {bientotMonde(t.origine)}
         </p>
       )}
-      <p className="detail-texte">{page.obtenu ? t.particularite : indicePageCachee(t)}</p>
+      {(page.obtenu || t.obtenable) && (
+        <p className="detail-texte">{page.obtenu ? t.particularite : indicePageCachee(t)}</p>
+      )}
       <dl className="detail-fiche">
         <div>
           <dt>{TI.monde}</dt>
