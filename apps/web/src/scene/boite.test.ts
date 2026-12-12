@@ -11,7 +11,7 @@ import {
 import { ambianceDe, detailVisible } from './ambiancePlan';
 import { cabaneDeNiveau, rectCabane } from './cabaneScene';
 import { marcheDe, trajetCochonConfie, versLaDroite } from './marchePlan';
-import { casesObjet, casesOccupees, placementDepart } from './placementScene';
+import { casesObjet, casesOccupees, placementDepart, tuilesDuChemin } from './placementScene';
 import { BOITE, MARGE_ENCLOS, planDe } from './plan';
 
 const TAILLES = [8, 10, 12, 14] as const;
@@ -38,7 +38,8 @@ describe.each(TAILLES)('boîte aux lettres : sa case de départ, ferme de %i cas
   });
 
   it('ne touche pas le chemin', () => {
-    for (const [i, j] of f.chemin) {
+    // Le chemin de départ (de la porte de la cabane, à son coin, jusqu'au portillon).
+    for (const [i, j] of tuilesDuChemin(placementDepart(undefined, t).chemin ?? [], t)) {
       const cx = i - demi + 0.5;
       const cz = j - demi + 0.5;
       const dehors =

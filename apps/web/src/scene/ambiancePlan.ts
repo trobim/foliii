@@ -1,10 +1,10 @@
 /**
  * Où poser les petits détails d'ambiance (herbes hautes, cailloux, champignons) : uniquement
- * dans les coins libres de la Prairie, jamais dans l'enclos où marchent les cochons d'Inde, ni
- * sur le chemin ou la cabane. Toujours au même endroit (pas de Math.random) : la ferme garde le
- * même visage d'une visite à l'autre. Les objets déplaçables (foin, gamelle, biberon, mangeoire,
- * abreuvoir, et aussi le nid, Piquou et la boîte aux lettres) bougent : la scène cache les
- * détails des cases qu'ils occupent (`detailVisible`).
+ * dans les coins libres de la Prairie, jamais dans l'enclos où marchent les cochons d'Inde.
+ * Toujours au même endroit (pas de Math.random) : la ferme garde le même visage d'une visite à
+ * l'autre. Tous les objets déplaçables (la cabane depuis l'étape B, foin, gamelle, biberon,
+ * mangeoire, abreuvoir, nid, Piquou, boîte aux lettres) bougent, et le chemin les suit : la scène
+ * cache les détails des cases qu'ils occupent et des pavés du chemin (`detailVisible`).
  */
 import { hasardFixe, planDe } from './plan';
 import { caseSousPointLibre } from './placementScene';
@@ -72,24 +72,15 @@ function construireAmbiance(taille: number): PlanAmbiance {
   const f = planDe(taille);
   const d = f.decalage;
   const bord = f.taille / 2 - RETRAIT_AMBIANCE;
-  const { enclos, chemin, rectCabane } = f;
-  const demi = f.taille / 2;
+  const { enclos } = f;
 
   /**
-   * Obstacles ronds fixes : centre et rayon (les fleurs). Le nid, Piquou et la boîte aux lettres
-   * se déplacent : leurs cases cachent les détails comme celles des autres objets (`detailVisible`).
+   * Obstacles ronds fixes : centre et rayon (les fleurs). La cabane, le chemin et les autres objets
+   * se déplacent : leurs cases cachent les détails (`detailVisible`).
    */
   const ronds: ReadonlyArray<readonly [number, number, number]> = f.fleurs.map(
     ([x, z]) => [x, z, 0.3] as const,
   );
-
-  /** Le chemin : tuiles du chemin intérieur, avec une petite marge. */
-  const surChemin = (x: number, z: number, marge: number) =>
-    chemin.some(([i, j]) => {
-      const cx = i - demi + 0.5;
-      const cz = j - demi + 0.5;
-      return Math.abs(x - cx) < 0.5 + marge && Math.abs(z - cz) < 0.5 + marge;
-    });
 
   const estLibre = (x: number, z: number, marge = 0.1): boolean => {
     if (Math.abs(x) > bord || Math.abs(z) > bord) return false;
@@ -100,9 +91,6 @@ function construireAmbiance(taille: number): PlanAmbiance {
       z < enclos.zMax + marge
     )
       return false;
-    if (surChemin(x, z, marge)) return false;
-    const [x0, x1, z0, z1] = rectCabane;
-    if (x > x0 - marge && x < x1 + marge && z > z0 - marge && z < z1 + marge) return false;
     return ronds.every(([cx, cz, r]) => Math.hypot(x - cx, z - cz) > r + marge);
   };
 
@@ -192,8 +180,8 @@ export function caseDuDetail(d: { x: number; z: number }, taille?: number): stri
 }
 
 /**
- * Vrai si le détail reste visible : sa case n'est pas prise par un objet déplaçable (`prises`,
- * clés « i,j »). Un gros buisson (rayon `rayon`) se cache dès qu'il déborde sur une case prise.
+ * Vrai si le détail reste visible : sa case n'est pas prise par un objet déplaçable ni par un
+ * pavé du chemin (`prises`, clés « i,j »). Un gros buisson (rayon `rayon`) se cache dès qu'il déborde sur une case prise.
  */
 export function detailVisible(
   d: { x: number; z: number },

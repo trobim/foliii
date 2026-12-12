@@ -15,9 +15,12 @@
  *   `&niveau=1` met un cadenas sur l'abreuvoir. Après `?delai=` ms : saut de joie de Popcorn,
  *   Marius arrive, et Mamie Rose part avec le bébé Abyssin (`&depart=0` pour ne pas le faire).
  *   `&deplacer=foin&vers=4,5` montre un déplacement en cours (cases possibles en vert, objet
- *   soulevé sur la case visée, en rouge doux si elle est refusée) ; aussi `deplacer=nid`,
- *   `piquou` ou `boite`. `&poser=nid:5,5;piquou:6,1:2` pose des objets ailleurs (coin i,j et
- *   rotation facultative, sans vérification) ; `&nid=occupe` y met le duo en sieste.
+ *   soulevé sur la case visée, en rouge doux si elle est refusée, chemin tel qu'il serait si la
+ *   pose est acceptée) ; aussi `deplacer=cabane` (`&deplacer=cabane&vers=3,3&rotation=1`), `nid`,
+ *   `piquou` ou `boite`. `&poser=nid:5,5;piquou:6,1:2;cabane:4,4:2` pose des objets ailleurs
+ *   (coin i,j et rotation facultative, sans vérification ; le chemin est recalculé) ;
+ *   `&nid=occupe` y met le duo en sieste. Tout marche aux 4 niveaux (`&cabane=1..4`).
+ *   `&cochons=0` : sans cochons d'Inde (pour bien voir la cabane et le chemin).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
  */
@@ -25,13 +28,23 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import {
+  CABANE_NIVEAUX,
   VILLAGEOIS,
   type AchatId,
   type ObjetId,
   type TypeId,
   type VillageoisId,
 } from '@foliii/content';
-import { casesPossibles, creerFerme, estRotation, verifierPose } from '@foliii/game-core';
+import {
+  casesPossibles,
+  cheminCabane,
+  creerFerme,
+  dispositionDepart,
+  estRotation,
+  objetsPresents,
+  verifierPose,
+  type Ferme as FermeJeu,
+} from '@foliii/game-core';
 import { Cadrage } from '../ui/Cadrage';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
@@ -45,7 +58,8 @@ import { OmbreDouce } from './partage';
 import { Prairie, type CochonEnScene } from './Prairie';
 import type { NidEnScene } from './nidScene';
 import type { DepartEnScene, MarcheEnScene, VillageoisEnScene } from './marcheScene';
-import { placementDepart, type DeplacementEnScene, type PlacementEnScene } from './placementScene';
+import type { DeplacementEnScene, PlacementEnScene } from './placementScene';
+import { tailleDeNiveau } from './cabaneScene';
 import '@fontsource-variable/nunito';
 
 const params = new URLSearchParams(location.search);
@@ -113,13 +127,49 @@ const etatAchat = (id: 'mangeoire' | 'abreuvoir') =>
       : 'disponible';
 
 /**
- * `&deplacer=…&vers=i,j&rotation=r` : un déplacement en cours, calculé sur une ferme neuve (avec
- * `achats`). Sans `rotation`, celle où l'objet est posé.
+ * La ferme de la vitrine au niveau de cabane `niveau` : les achats demandés (`&achats=`) et les
+ * évolutions de la cabane jusqu'à ce niveau, chaque objet à sa pose de départ dans la ferme de
+ * cette taille, puis `&poser=nid:5,5;piquou:6,1:2;cabane:4,4:2` (coin i,j et rotation
+ * facultative, sans vérification).
  */
-function deplacementDemande(): DeplacementEnScene | null {
+function fermeVitrine(niveau: number): FermeJeu {
+  const n = Math.min(Math.max(Math.round(niveau), 1), 4);
+  const evolutions = CABANE_NIVEAUX.slice(0, n - 1);
+  const ferme = {
+    ...creerFerme(0),
+    achats: [...evolutions, ...achats.filter((a) => !CABANE_NIVEAUX.includes(a))],
+  };
+  const disposition = dispositionDepart(tailleDeNiveau(n));
+  for (const morceau of (params.get('poser') ?? '').split(';')) {
+    const [objet, coin, r] = morceau.split(':') as [
+      ObjetId,
+      string | undefined,
+      string | undefined,
+    ];
+    const [i, j] = (coin ?? '').split(',').map(Number);
+    if (!(objet in disposition) || !Number.isInteger(i) || !Number.isInteger(j)) continue;
+    const rotation = Number(r ?? 0);
+    disposition[objet] = { i: i!, j: j!, rotation: estRotation(rotation) ? rotation : 0 };
+  }
+  return { ...ferme, disposition };
+}
+
+/** Où sont les objets de la vitrine, et le chemin de la porte de la cabane au portillon. */
+function placementVitrine(ferme: FermeJeu): PlacementEnScene {
+  return {
+    disposition: ferme.disposition,
+    presents: objetsPresents(ferme),
+    chemin: cheminCabane(ferme),
+  };
+}
+
+/**
+ * `&deplacer=…&vers=i,j&rotation=r` : un déplacement en cours sur la ferme de la vitrine. Sans
+ * `rotation`, celle où l'objet est posé.
+ */
+function deplacementDemande(ferme: FermeJeu): DeplacementEnScene | null {
   const objet = params.get('deplacer') as ObjetId | null;
-  if (!objet) return null;
-  const ferme = { ...creerFerme(0), achats };
+  if (!objet || !(objet in ferme.disposition)) return null;
   const [i, j] = (params.get('vers') ?? '').split(',').map(Number);
   const coin = Number.isInteger(i) && Number.isInteger(j) ? { i: i!, j: j! } : null;
   const r = Number(params.get('rotation') ?? ferme.disposition[objet].rotation);
@@ -133,35 +183,15 @@ function deplacementDemande(): DeplacementEnScene | null {
   };
 }
 
-/**
- * `&poser=nid:5,5;piquou:6,1:2` : les objets posés ailleurs que sur leur case de départ (coin i,j
- * et rotation facultative), sans vérification. `undefined` sans `poser`.
- */
-function placementDemande(
-  emplacements: MarcheEnScene['emplacements'],
-): PlacementEnScene | undefined {
-  const poser = params.get('poser');
-  if (!poser) return undefined;
-  const depart = placementDepart(emplacements);
-  const disposition = { ...depart.disposition };
-  for (const morceau of poser.split(';')) {
-    const [objet, coin, r] = morceau.split(':') as [
-      ObjetId,
-      string | undefined,
-      string | undefined,
-    ];
-    const [i, j] = (coin ?? '').split(',').map(Number);
-    if (!(objet in disposition) || !Number.isInteger(i) || !Number.isInteger(j)) continue;
-    const rotation = Number(r ?? 0);
-    disposition[objet] = { i: i!, j: j!, rotation: estRotation(rotation) ? rotation : 0 };
-  }
-  return { ...depart, disposition };
-}
+/** `&cochons=n` (vue `marche`) : seulement les n premiers cochons d'Inde (6 par défaut, 0 : aucun). */
+const NB_COCHONS_MARCHE = Math.min(Math.max(Number(params.get('cochons') ?? 6) || 0, 0), 6);
 
 /** Démonstration du marché du village (J3). */
 function Marche() {
   const [cochons, setCochons] = useState<CochonEnScene[]>(
-    FERME.slice(0, 6).map((c) => (c.id === 'popcorn' ? { ...c, envie: 'foin' } : c)),
+    FERME.slice(0, NB_COCHONS_MARCHE).map((c) =>
+      c.id === 'popcorn' ? { ...c, envie: 'foin' } : c,
+    ),
   );
   const [villageois, setVillageois] = useState(DEBUT_MARCHE);
   const [departs, setDeparts] = useState<DepartEnScene[]>([]);
@@ -192,11 +222,13 @@ function Marche() {
     mangeoire: etatAchat('mangeoire'),
     abreuvoir: etatAchat('abreuvoir'),
   };
+  const ferme = fermeVitrine(niveauCabane);
   const marche: MarcheEnScene = {
     villageois,
     emplacements,
     niveauCabane,
-    placement: placementDemande(emplacements),
+    tailleGrille: tailleDeNiveau(niveauCabane),
+    placement: placementVitrine(ferme),
   };
   const apparence = nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : 'plat';
   return (
@@ -208,7 +240,7 @@ function Marche() {
       onSelection={() => {}}
       marche={marche}
       departs={departs}
-      deplacement={deplacementDemande()}
+      deplacement={deplacementDemande(ferme)}
       nid={apparence === 'occupe' ? sieste(0.62) : { apparence }}
       {...boite}
     />

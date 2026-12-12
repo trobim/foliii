@@ -13,6 +13,7 @@ import {
   placesNid,
 } from './plan';
 import { empriseCabane } from './cabaneScene';
+import { cheminEnScene, placementDepart, tuilesDuChemin } from './placementScene';
 
 const TAILLES = [8, 10, 12, 14] as const;
 const { enclos: ENCLOS } = planDe(8);
@@ -160,12 +161,16 @@ describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
   );
 
   it.each(TAILLES)('ferme de %i cases : le chemin intérieur va de la cabane au portillon', (t) => {
-    const { chemin, cabane } = planDe(t);
+    const { cabane } = planDe(t);
+    const p = placementDepart(undefined, t);
+    const chemin = tuilesDuChemin(cheminEnScene(p, null, t), t);
     const debut = chemin[0]!;
-    // Première case : juste devant la cabane, sous sa porte (devant à gauche).
+    // Premier pavé : la case de la porte (devant à gauche), que la façade du modèle traverse.
     expect(debut[0]).toBe(1);
     const zCase = debut[1] - t / 2;
-    expect(Math.abs(zCase - empriseCabane(cabane)[3])).toBeLessThan(0.35);
+    const facade = empriseCabane(cabane)[3];
+    expect(facade).toBeGreaterThan(zCase);
+    expect(facade).toBeLessThanOrEqual(zCase + 1);
     // Dernière case : devant le portillon (milieu de la clôture de devant).
     expect(chemin.at(-1)).toEqual([t / 2, t - 1]);
     for (const [i, j] of chemin) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ambianceDe, caseDuDetail, detailVisible } from './ambiancePlan';
 import { BOITE, CACTUS, NID, planDe } from './plan';
-import { casesOccupees, placementDepart } from './placementScene';
+import { casesObjet, casesOccupees, cleCase, placementDepart } from './placementScene';
 
 const TAILLES = [8, 10, 12, 14] as const;
 
@@ -29,14 +29,27 @@ describe.each(TAILLES)('détails d’ambiance, ferme de %i cases', (t) => {
     }
   });
 
-  it('laisse libres le chemin et la cabane ; cache les détails sous le nid, Piquou et la boîte', () => {
+  it('cache les détails sous la cabane, le chemin, le nid, Piquou et la boîte, là où ils sont', () => {
     const demi = t / 2;
-    const [i, j] = f.chemin[2]!;
-    expect(a.estLibre(i - demi + 0.5, j - demi + 0.5)).toBe(false); // chemin
-    expect(a.estLibre(f.cabane.x, f.cabane.z)).toBe(false); // cabane
-    // Le nid, Piquou et la boîte aux lettres se déplacent : leurs cases cachent les détails.
-    const prises = casesOccupees(placementDepart());
+    // Tout se déplace (la cabane aussi, étape B) : les cases prises et les pavés du chemin
+    // cachent les détails (`detailVisible`), rien n'est réservé d'avance.
+    const p = placementDepart(undefined, t);
+    const prises = casesOccupees(p, t);
     for (const o of [NID, CACTUS, BOITE]) expect(detailVisible(o, prises, 0, t)).toBe(false);
+    expect(detailVisible({ x: f.cabane.x, z: f.cabane.z }, prises, 0, t)).toBe(false);
+    const caches = new Set([...prises, ...(p.chemin ?? []).map(cleCase)]);
+    for (const c of p.chemin ?? []) {
+      expect(detailVisible({ x: c.i - 3.5, z: c.j - 3.5 }, caches, 0, t)).toBe(false);
+    }
+    // La cabane déplacée au milieu : son coin de départ redevient visible.
+    const ailleurs = casesOccupees(
+      { ...p, disposition: { ...p.disposition, cabane: { i: 2, j: 2, rotation: 1 } } },
+      t,
+    );
+    expect(detailVisible({ x: -demi + 0.5, z: -demi + 0.5 }, ailleurs, 0, t)).toBe(true);
+    expect(
+      casesObjet('cabane', { i: 2, j: 2, rotation: 1 }, t).every((c) => ailleurs.has(cleCase(c))),
+    ).toBe(true);
     expect(a.estLibre(demi - 0.6, demi - 1.6, 0.05)).toBe(true); // coin libre devant
   });
 

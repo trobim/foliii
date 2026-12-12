@@ -14,13 +14,16 @@ import {
   type Positions,
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
-import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
-import { CabaneModele, ClotureModele, PiquouModele } from './DecorModeles';
+import { Fleurs, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
+import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorModeles';
 import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import {
   casesOccupees,
+  cheminEnScene,
+  cleCase,
   placementDepart,
   poseObjet,
+  tuilesDuChemin,
   type DeplacementEnScene,
   type PlacementEnScene,
 } from './placementScene';
@@ -35,7 +38,7 @@ import { TAILLE_DEPART, departs, echelleFoule, ileDeTaille, placesNid, planDe } 
 import { ContexteTaille } from './planContexte';
 import { Marche } from './Marche';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
-import { NIVEAUX_CABANE, cabaneDeNiveau, tailleDeNiveau, zoneCabane } from './cabaneScene';
+import { NIVEAUX_CABANE, cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
 /**
@@ -195,6 +198,14 @@ export function reculPourTaille(taille: number): number {
   return Math.max(b.largeur / a.largeur, b.hauteur / a.hauteur);
 }
 
+/**
+ * Ensemble de clés « i,j » depuis leur liste jointe par « ; » (vide : aucune), même référence
+ * tant que la liste ne change pas.
+ */
+function useEnsembleDeCles(cle: string): ReadonlySet<string> {
+  return useMemo(() => new Set(cle === '' ? [] : cle.split(';')), [cle]);
+}
+
 /** Largeur (px) de la barre de propreté, un peu plus large que celle des cochons d'Inde. */
 const LARGEUR_BARRE_CABANE = 64;
 
@@ -228,16 +239,26 @@ export function Prairie({
   onToucherBoite,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
-  const placement = marche?.placement ?? placementDepart(marche?.emplacements);
-  // Cases prises par les objets : même référence tant qu'elles ne changent pas (l'herbe haute et
-  // les promenades des cochons d'Inde s'y adaptent).
-  const clePrises = [...casesOccupees(placement)].sort().join(';');
-  const prises = useMemo(() => new Set(clePrises === '' ? [] : clePrises.split(';')), [clePrises]);
   const positions = useRef<Positions>(new Map());
   const niveauCabane = marche?.niveauCabane ?? 1;
   // Côté de la grille : `tailleGrille(ferme)` (via marcheEnScene), sinon celui du niveau de cabane.
   const taille = marche?.tailleGrille ?? tailleDeNiveau(niveauCabane);
   const plan = planDe(taille);
+  const placement = marche?.placement ?? placementDepart(marche?.emplacements, plan.taille);
+  // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les
+  // contournent), et pavés du chemin de la porte de la cabane au portillon (game-core
+  // `cheminCabane` ; pendant un déplacement accepté, tel qu'il serait avec cette pose).
+  const clePrises = [...casesOccupees(placement, plan.taille)].sort().join(';');
+  const chemin = cheminEnScene(placement, deplacement, plan.taille);
+  const tuilesChemin = tuilesDuChemin(chemin, plan.taille);
+  // Ce qui cache l'herbe haute, les cailloux, les fleurs et la saleté : les objets posés et les
+  // pavés du chemin.
+  const cleCaches = [...new Set([...casesOccupees(placement, plan.taille), ...chemin.map(cleCase)])]
+    .sort()
+    .join(';');
+  // Mêmes références tant que les cases ne changent pas.
+  const prises = useEnsembleDeCles(clePrises);
+  const caches = useEnsembleDeCles(cleCaches);
   // Côté d'avant : quand la ferme grandit, l'anneau neuf de dalles pousse en douceur.
   const [tailles, setTailles] = useState({ actuelle: taille, avant: taille });
   if (tailles.actuelle !== taille) setTailles({ actuelle: taille, avant: tailles.actuelle });
@@ -257,7 +278,8 @@ export function Prairie({
   const places = placesNid(poseNid.x, poseNid.z);
   const foule = echelleFoule(cochons.length);
   const curseurCabane = useRef(false);
-  const cabane = cabaneDeNiveau(niveauCabane, plan.taille);
+  // La cabane dans le repère de son emprise : l'`ObjetPose` la pose et la tourne (étape B).
+  const cabane = cabaneLocale(niveauCabane);
   const zone = zoneCabane(cabane);
 
   useEffect(
@@ -295,9 +317,18 @@ export function Prairie({
         <Soleil palette={palette} taille={plan.taille} />
         {/* Nouvelle taille : le décor figé est refait (fusion au montage). */}
         <Fige key={plan.taille}>
-          <Sol palette={palette} depuis={tailles.avant} immobile={mouvementReduit} />
+          <Sol
+            palette={palette}
+            depuis={tailles.avant}
+            chemin={tuilesChemin}
+            immobile={mouvementReduit}
+          />
         </Fige>
-        <Ambiance palette={palette} immobile={mouvementReduit} prises={prises} />
+        {/* Fleurs : refusionnées quand un objet ou le chemin les cache ailleurs. */}
+        <Fige key={`${plan.taille}|${cleCaches}`}>
+          <Fleurs palette={palette} caches={caches} />
+        </Fige>
+        <Ambiance palette={palette} immobile={mouvementReduit} prises={caches} />
         <ClotureModele palette={palette} />
         <mesh
           geometry={GEO.cube}
@@ -319,24 +350,36 @@ export function Prairie({
             curseurCabane.current = false;
           }}
         >
-          <CabaneModele palette={palette} niveau={niveauCabane} immobile={mouvementReduit} />
-          {/* Zone d'appui invisible : l'emprise du modèle affiché, plus large (doigts d'enfant). */}
-          <mesh
-            geometry={GEO.cube}
-            material={MAT_INVISIBLE}
-            scale={[zone.largeur, zone.hauteur, zone.profondeur]}
-            position={[zone.x, zone.hauteur / 2, zone.z]}
-          />
-          {propreteCabane !== undefined && (
-            <group position={[cabane.x, 0, cabane.z]}>
-              <BarreSante
-                sante={propreteCabane}
-                palette={palette}
-                tete={cabane.hauteur + HAUT_CABANE - NIVEAUX_CABANE[0]!.hauteur}
-                largeur={LARGEUR_BARRE_CABANE}
-              />
-            </group>
-          )}
+          {/* La cabane se déplace (étape B) : posée à sa pose, soulevée pendant un déplacement. */}
+          <ObjetPose
+            objet="cabane"
+            sol={<OmbreCabane palette={palette} cabane={cabane} />}
+            palette={palette}
+            placement={placement}
+            deplacement={deplacement}
+            mouvementReduit={mouvementReduit}
+          >
+            <CabaneModele palette={palette} niveau={niveauCabane} immobile={mouvementReduit} />
+            {/* Zone d'appui invisible : l'emprise du modèle affiché, plus large (doigts d'enfant). */}
+            <mesh
+              name="zone-cabane"
+              geometry={GEO.cube}
+              material={MAT_INVISIBLE}
+              scale={[zone.largeur, zone.hauteur, zone.profondeur]}
+              position={[zone.x, zone.hauteur / 2, zone.z]}
+            />
+            {sale && <Menage palette={palette} cabane={cabane} immobile={mouvementReduit} />}
+            {propreteCabane !== undefined && (
+              <group position={[cabane.x, 0, cabane.z]}>
+                <BarreSante
+                  sante={propreteCabane}
+                  palette={palette}
+                  tete={cabane.hauteur + HAUT_CABANE - NIVEAUX_CABANE[0]!.hauteur}
+                  largeur={LARGEUR_BARRE_CABANE}
+                />
+              </group>
+            )}
+          </ObjetPose>
         </group>
         <ObjetsRepas
           palette={palette}
@@ -360,8 +403,7 @@ export function Prairie({
             ombre={false}
           />
         </ObjetPose>
-        {sale && <Saletes palette={palette} />}
-        {sale && <Menage palette={palette} immobile={mouvementReduit} />}
+        {sale && <Saletes palette={palette} caches={prises} />}
         <NidDouillet
           palette={palette}
           nid={nid}

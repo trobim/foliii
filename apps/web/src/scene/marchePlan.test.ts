@@ -11,6 +11,7 @@ import {
 } from './marchePlan';
 import { empriseCabane, rectZoneCabane, type RectSol } from './cabaneScene';
 import { BOITE, CACTUS, MARGE_ENCLOS, NID } from './plan';
+import { placementDepart, tuilesDuChemin } from './placementScene';
 import { PORTE, distancePlan } from './portePlan';
 
 const TAILLES = [8, 10, 12, 14] as const;
@@ -246,6 +247,8 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
 describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
   const m = marcheDe(t);
   const f = m.ferme;
+  /** Le chemin de départ, en tuiles (cabane à son coin de départ). */
+  const cheminDepart = tuilesDuChemin(placementDepart(undefined, t).chemin ?? [], t);
   const coupe = (a: RectSol, b: RectSol) =>
     a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
   const rond = (x: number, z: number, r: number): RectSol => [x - r, x + r, z - r, z + r];
@@ -272,7 +275,7 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
     // Le chemin intérieur part de la porte : sa première case frôle la façade (moins de 0,2),
     // les suivantes sont devant.
     const emprise = empriseCabane(f.cabane);
-    f.chemin.forEach((c, k) => {
+    cheminDepart.forEach((c, k) => {
       const r = tuile(c);
       if (k === 0) expect(emprise[3] - r[2]).toBeLessThan(0.2);
       else expect(coupe(emprise, r)).toBe(false);
@@ -287,7 +290,7 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
     for (const [nom, x, z, r] of ronds) {
       expect(loin(x, z, f.rectCabane), `${nom} / cabane`).toBeGreaterThan(r - 0.05);
       // Le cactus frôle le bord du chemin (comme au départ), sans jamais être dessus.
-      for (const c of f.chemin)
+      for (const c of cheminDepart)
         expect(loin(x, z, tuile(c)), `${nom} / chemin`).toBeGreaterThan(r * 0.3);
       // Dans la clôture.
       expect(Math.abs(x) + r * 0.5, nom).toBeLessThan(f.cloture.bord + 0.1);
@@ -309,7 +312,7 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
     const b = BOITE;
     const r = rond(b.x, b.z, b.rayon);
     expect(coupe(r, f.rectCabane)).toBe(false);
-    for (const c of f.chemin) expect(coupe(r, tuile(c))).toBe(false);
+    for (const c of cheminDepart) expect(coupe(r, tuile(c))).toBe(false);
     const { devant, cote } = m.cheminVillage;
     expect(coupe(r, [devant.xMin, devant.xMax, devant.zMin, devant.zMax])).toBe(false);
     expect(coupe(r, [cote.xMin, cote.xMax, cote.zMin, cote.zMax])).toBe(false);
