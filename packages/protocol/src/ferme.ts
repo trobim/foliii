@@ -164,6 +164,7 @@ export const CaseFermeSchema = z.object({
 
 /** v6 : un objet déplaçable (OBJETS_DEPLACABLES de packages/content). */
 export const ObjetIdSchema = z.enum([
+  'cabane',
   'foin',
   'gamelle',
   'biberon',
@@ -189,9 +190,11 @@ export const PoseSchema = CaseFermeSchema.extend({ rotation: RotationSchema.opti
  * accès (« physique ») vérifiés par game-core (`migrerFerme`, `verifierPose`).
  * Le nid, Piquou et la boîte (« tout se déplace », 12 décembre 2026) sont facultatifs à la
  * lecture : des fermes v6 sont sauvegardées sans eux. `migrerFerme` les ajoute toujours (pose de
- * départ), donc une ferme migrée les a.
+ * départ), donc une ferme migrée les a. La cabane (étape B, 12 décembre 2026) aussi : sans la clé,
+ * `migrerFerme` la pose à son départ selon la taille de la ferme (coin du fond à gauche).
  */
 export const DispositionSchema = z.object({
+  cabane: PoseSchema.optional(),
   foin: PoseSchema,
   gamelle: PoseSchema,
   biberon: PoseSchema,

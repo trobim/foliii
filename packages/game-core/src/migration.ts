@@ -17,6 +17,7 @@ import {
   type TypeId,
 } from '@foliii/content';
 import { champsJ3 } from './marche';
+import { tailleGrille } from './achats';
 import { dispositionDepart, estRotation, reparerDisposition } from './placement';
 import type {
   Carnet,
@@ -78,8 +79,10 @@ export function versV5(f: FermeAvantJ3): FermeV5 {
  * rien d'autre ne bouge.
  */
 export function versV6(f: FermeV5): Ferme {
-  // Une v5 peut avoir agrandi sa cabane : les poses de départ sont reprises si elles gênent.
-  return reparerDisposition({ ...f, version: 6, disposition: dispositionDepart() });
+  // Une v5 peut avoir agrandi sa cabane : la cabane part au coin de sa taille, et les poses de
+  // départ sont reprises si elles gênent.
+  const g: Ferme = { ...f, version: 6, disposition: dispositionDepart() };
+  return reparerDisposition({ ...g, disposition: dispositionDepart(tailleGrille(g)) });
 }
 
 type Objet = Record<string, unknown>;
@@ -442,7 +445,8 @@ const estCase = (x: unknown): x is { i: number; j: number } =>
  * Relit une v6 : la base comme une v5, puis la disposition. Pas un objet → abîmée (`null`).
  * Une case absente, abîmée ou hors de la plus grande ferme reprend sa pose de départ (c'est le
  * cas du nid, de Piquou et de la boîte dans une v6 d'avant « tout se déplace » ; s'ils gênent, ce
- * sont eux, derniers de OBJETS_DEPLACABLES, qui s'écartent) ; une rotation absente (v6 d'avant la
+ * sont eux, derniers de OBJETS_DEPLACABLES, qui s'écartent ; et de la cabane dans une v6 d'avant
+ * l'étape B : la pose de départ de la taille de cette ferme, là où était la cabane fixe) ; une rotation absente (v6 d'avant la
  * rotation) ou abîmée reprend `rotationDepart` ; un objet retiré du contenu est oublié. Une
  * disposition invalide pour la taille de cette ferme (hors grille, case interdite, chevauchement,
  * accès coupé) est réparée par `reparerDisposition` (objets gênés relogés au plus près). Une
@@ -453,7 +457,9 @@ function lireV6(x: Objet): Ferme | null {
   const v5 = lireV5(x);
   if (!v5 || !estObjet(x.disposition)) return null;
   const lue = x.disposition;
-  const disposition: Disposition = dispositionDepart();
+  const disposition: Disposition = dispositionDepart(
+    tailleGrille({ ...v5, version: 6, disposition: dispositionDepart() }),
+  );
   for (const id of Object.keys(disposition) as (keyof Disposition)[]) {
     const c = lue[id];
     if (!estCase(c)) continue;
