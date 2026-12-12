@@ -56,7 +56,13 @@ describe('carte de Piquou : niveau, XP et quête en cours', () => {
 
   it('Piquou : badge quand une récompense attend ; sa carte garde l’aide des gestes', () => {
     const f = fermeDuMarche({ quete: { index: 0, progres: 3 } });
-    const commun = { onAide: rien, onFermerAide: rien, onRecompense: rien, niveau: niveauDe(0) };
+    const commun = {
+      onAide: rien,
+      onFermerAide: rien,
+      onRecompense: rien,
+      niveau: niveauDe(0),
+      conseil: 'Tout va bien !',
+    };
     const ferme = renderToStaticMarkup(
       <Piquou {...commun} aideOuverte={false} quete={queteEnCours(f)} badge />,
     );
@@ -72,6 +78,9 @@ describe('carte de Piquou : niveau, XP et quête en cours', () => {
     expect(ouverte).toContain(`aria-label="${TEXTES_MARCHE.libelles.carteCactus}"`);
     expect(ouverte).toContain('aria-label="Comment jouer ?"');
     expect(ouverte).toContain('Niveau 1');
+    // Le conseil du moment est en tête de la carte (Piquou ne le dit plus de lui-même).
+    expect(ouverte).toContain('Tout va bien !');
+    expect(ferme).not.toContain('Tout va bien !');
     for (const g of TEXTES.aide.gestes) expect(ouverte).toContain(g.texte);
   });
 });
