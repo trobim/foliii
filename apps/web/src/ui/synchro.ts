@@ -4,11 +4,11 @@ import type { Api, Reponse } from './api';
 import {
   aDeLaProgression,
   copierSecours,
+  ecrireDernierJoueur,
+  lireDernierJoueur,
   ecrireCompte,
   effacerCompte,
   lireCompte,
-  lireProprietaire,
-  marquerProprietaire,
   type CompteLocal,
 } from './compte';
 import { lireFerme, validerFerme, type Stockage } from './sauvegarde';
@@ -75,18 +75,11 @@ export interface DepsSynchro {
   onAnnonce?: ((a: AnnonceSynchro) => void) | undefined;
 }
 
-/**
- * Ce qu'il faut faire en se connectant, selon les deux fermes. `etrangere` : la ferme de
- * l'appareil a été sauvée par un autre compte (J5, deux comptes sur la même tablette) : elle ne
- * devient jamais celle de ce compte (`remplacer` : copie de secours, puis la ferme du compte, ou
- * une ferme neuve s'il n'en a pas).
- */
+/** Ce qu'il faut faire en se connectant, selon les deux fermes. */
 export function decisionConnexion(
   locale: Ferme,
   serveur: Ferme | null,
-  etrangere = false,
-): 'envoyer' | 'adopter' | 'choisir' | 'remplacer' {
-  if (etrangere) return 'remplacer';
+): 'envoyer' | 'adopter' | 'choisir' {
   if (serveur === null) return 'envoyer';
   return aDeLaProgression(locale) ? 'choisir' : 'adopter';
 }
@@ -162,8 +155,6 @@ export class Synchro {
     const sauvee = lireFerme(this.d.stockage);
     this.d.remplacerFerme(fermeAdoptee(serveur, t, locale, ...(sauvee ? [sauvee] : [])));
     this.changer({ revision, enAttente: false });
-    const c = this.compte;
-    if (c) marquerProprietaire(this.d.stockage, c.joueur.id);
     this.horsLigne = false;
     this.refuse = false;
   }
@@ -177,6 +168,8 @@ export class Synchro {
 
   private deconnecter() {
     this.annulerMinuteur();
+    const c = this.compte;
+    if (c) ecrireDernierJoueur(this.d.stockage, c.joueur.id);
     effacerCompte(this.d.stockage);
     this.choix = null;
     this.horsLigne = false;
@@ -238,7 +231,6 @@ export class Synchro {
     }
     if (r.ok) {
       this.horsLigne = false;
-      marquerProprietaire(this.d.stockage, c.joueur.id);
       const encore = this.actions !== actionsAvant;
       this.changer({ revision: r.donnees.revision, enAttente: encore });
       if (encore) this.planifier(DELAI_ENVOI_MS);
@@ -316,26 +308,7 @@ export class Synchro {
     this.horsLigne = false;
     const serveur = r.donnees.ferme ? validerFerme(r.donnees.ferme) : null;
     const revision = r.donnees.revision;
-    const proprietaire = lireProprietaire(this.d.stockage);
-    const etrangere = proprietaire !== null && proprietaire !== c.joueur.id;
-    switch (decisionConnexion(this.d.fermeLocale(), serveur, etrangere)) {
-      case 'remplacer':
-        // La ferme de l'appareil est celle d'un autre compte : en secours, sans question.
-        if (serveur) {
-          this.adopter(serveur, revision, true);
-        } else {
-          copierSecours(this.d.stockage, this.d.fermeLocale(), this.d.maintenant());
-          this.d.remplacerFerme(
-            fermeAdoptee(
-              creerFerme(this.d.maintenant()),
-              this.d.maintenant(),
-              this.d.fermeLocale(),
-            ),
-          );
-          this.changer({ revision, enAttente: true });
-          await this.envoyer();
-        }
-        break;
+    switch (decisionConnexion(this.d.fermeLocale(), serveur)) {
       case 'envoyer':
         this.changer({ revision, enAttente: true });
         await this.envoyer();
@@ -366,37 +339,47 @@ export class Synchro {
     await this.envoyer();
   }
 
-  /**
-   * La ferme à envoyer pour créer un compte. Si l'appareil a déjà servi à un compte (J5, deux
-   * comptes sur la même tablette, la ferme est celle d'un autre joueur) : une ferme neuve, celle
-   * de l'appareil partira en copie de secours quand le compte sera créé (`compteCree`). Sinon, la
-   * ferme de l'appareil devient celle du compte (comme en J4).
-   */
-  fermePourCreation(): Ferme {
-    return lireProprietaire(this.d.stockage) !== null
-      ? creerFerme(this.d.maintenant())
-      : this.d.fermeLocale();
-  }
-
-  /** Compte créé : la ferme envoyée (`fermePourCreation`) est devenue celle du compte. */
+  /** Compte créé : la ferme envoyée (`fermePourNouveauCompte`) est devenue celle du compte. */
   compteCree(session: Session, joueur: Joueur, ferme: unknown, revision: number) {
     this.annulerMinuteur();
-    // Ferme de l'appareil sauvée par un autre compte : elle part en secours, jamais chez ce compte.
-    const etrangere = lireProprietaire(this.d.stockage) !== null;
+    this.libererAppareil(joueur.id);
     ecrireCompte(this.d.stockage, { session, joueur, revision, enAttente: false });
-    marquerProprietaire(this.d.stockage, joueur.id);
     const serveur = validerFerme(ferme);
-    // Sinon le serveur rend notre propre ferme : pas de copie de secours.
-    if (serveur) this.adopter(serveur, revision, etrangere);
+    // Le serveur rend notre propre ferme : pas de copie de secours.
+    if (serveur) this.adopter(serveur, revision, false);
     this.horsLigne = false;
     this.refuse = false;
     this.choix = null;
     this.signaler();
   }
 
+  /**
+   * Ferme envoyée à la création d'un compte : celle de l'appareil, sauf si elle appartient à un
+   * joueur dont la session a expiré (voir `CLE_DERNIER_JOUEUR`) : alors une ferme neuve.
+   */
+  fermePourNouveauCompte(): Ferme {
+    return lireDernierJoueur(this.d.stockage) === null
+      ? this.d.fermeLocale()
+      : creerFerme(this.d.maintenant());
+  }
+
+  /**
+   * Un joueur entre (ou crée son compte) après l'expiration de la session d'un autre : la ferme
+   * de l'autre part en copie de secours, l'appareil repart d'une ferme neuve.
+   */
+  private libererAppareil(joueurId: string) {
+    const dernier = lireDernierJoueur(this.d.stockage);
+    if (dernier === null) return;
+    ecrireDernierJoueur(this.d.stockage, null);
+    if (dernier === joueurId) return;
+    copierSecours(this.d.stockage, this.d.fermeLocale(), this.d.maintenant());
+    this.d.remplacerFerme(creerFerme(this.d.maintenant()));
+  }
+
   /** Entrée dans un compte : on lit sa ferme pour décider (voir `rattacher`). */
   async compteEntre(session: Session, joueur: Joueur): Promise<void> {
     this.annulerMinuteur();
+    this.libererAppareil(joueur.id);
     ecrireCompte(this.d.stockage, { session, joueur, revision: null, enAttente: false });
     this.horsLigne = false;
     this.refuse = false;
@@ -405,17 +388,30 @@ export class Synchro {
     await this.rattacher();
   }
 
-  /** « Sortir » : dernier envoi s'il le faut (au mieux), puis la session est effacée. */
-  sortir() {
+  /**
+   * « Sortir » : dernier envoi s'il le faut (au mieux), puis la session est effacée.
+   * `viderAppareil` (compte obligatoire) : la ferme est rangée dans le compte, l'appareil repart
+   * d'une ferme neuve pour le joueur suivant (une action pas encore envoyée part aussi en copie
+   * de secours sur l'appareil).
+   */
+  sortir(options: { viderAppareil?: boolean } = {}) {
     const c = this.compte;
+    const locale = this.d.fermeLocale();
     if (c && c.enAttente && c.revision !== null && !this.enCours) {
-      void this.d.api.enregistrerFerme(this.d.fermeLocale(), c.revision, { keepalive: true });
+      void this.d.api.enregistrerFerme(locale, c.revision, { keepalive: true });
     }
     this.annulerMinuteur();
     effacerCompte(this.d.stockage);
     this.choix = null;
     this.horsLigne = false;
     this.refuse = false;
+    if (options.viderAppareil) {
+      // Toujours une copie de secours (ignorée si la ferme est neuve ou déjà copiée) : la ferme
+      // n'est peut-être pas encore sur le serveur (rattachement raté, envoi pas confirmé).
+      copierSecours(this.d.stockage, locale, this.d.maintenant());
+      ecrireDernierJoueur(this.d.stockage, null);
+      this.d.remplacerFerme(creerFerme(this.d.maintenant()));
+    }
     this.signaler();
   }
 

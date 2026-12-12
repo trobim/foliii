@@ -1,0 +1,13 @@
+{
+  "slug": "porte-arche",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/porte-arche.png",
+  "aiModel": "latest",
+  "taskId": "01a26b6f-22eb-717f-b6bb-2206eda179bb",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 8000,
+  "modelPath": "porte-arche.glb",
+  "createdAt": "2026-12-12T18:09:09.861Z"
+}

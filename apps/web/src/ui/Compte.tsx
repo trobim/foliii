@@ -26,7 +26,7 @@ const ERREURS_AMIS: Readonly<Record<string, string>> = TEXTES_AMIS.erreurs;
 export const texteErreur = (e: ErreurCompte): string =>
   e in T.erreurs ? T.erreurs[e as keyof typeof T.erreurs] : (ERREURS_AMIS[e] ?? T.erreurs.interne);
 
-type Onglet = 'creer' | 'entrer';
+export type Onglet = 'creer' | 'entrer';
 
 export interface ChampsCreer {
   pseudo: string;
@@ -141,15 +141,22 @@ function Champ({
   );
 }
 
-interface Props {
+interface PropsFormulaire {
   api: Pick<Api, 'creer' | 'entrer'>;
   /**
    * La ferme qui part dans le compte à la création : celle de l'appareil, ou une ferme neuve si
-   * l'appareil a déjà servi à un autre compte (`Synchro.fermePourCreation`).
+   * elle appartient à un autre joueur (`Synchro.fermePourNouveauCompte`).
    */
-  fermeACreer: () => Ferme;
+  fermeLocale: () => Ferme;
   onCree: (r: CreerCompteReponse) => void;
   onEntre: (r: EntrerReponse) => void;
+  /** Onglet montré d'abord (Créer dans Réglages, Entrer sur la page de connexion). */
+  ongletDepart?: Onglet;
+  /** Nom accessible de la liste des onglets. */
+  titre?: string;
+}
+
+interface Props extends PropsFormulaire {
   onFermer: () => void;
 }
 
@@ -158,9 +165,34 @@ interface Props {
  * code d'invitation ; aucune donnée réelle. Erreurs courtes sous le formulaire, bouton grisé
  * pendant l'envoi, carte calée en haut pour rester au-dessus du clavier du téléphone.
  */
-export function Compte({ api, fermeACreer, onCree, onEntre, onFermer }: Props) {
+export function Compte({ onFermer, ...formulaire }: Props) {
+  return (
+    <Dialogue
+      titre={T.titre}
+      onAnnuler={onFermer}
+      fermer={T.boutons.fermer}
+      classe="carte-compte"
+      classeVoile="voile-haut"
+    >
+      <FormulaireCompte {...formulaire} />
+    </Dialogue>
+  );
+}
+
+/**
+ * Onglets Créer / Entrer et leur formulaire : dans la carte « Ton compte » (Réglages) et sur la
+ * page de connexion d'avant le jeu (`PageConnexion`, Accueil.tsx).
+ */
+export function FormulaireCompte({
+  api,
+  fermeLocale,
+  onCree,
+  onEntre,
+  ongletDepart = 'creer',
+  titre = T.titre,
+}: PropsFormulaire) {
   useZoneVisible();
-  const [onglet, setOnglet] = useState<Onglet>('creer');
+  const [onglet, setOnglet] = useState<Onglet>(ongletDepart);
   const [pseudo, setPseudo] = useState('');
   const [codeSecret, setCodeSecret] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -195,7 +227,7 @@ export function Compte({ api, fermeACreer, onCree, onEntre, onFermer }: Props) {
         pseudo: pseudo.trim(),
         codeSecret,
         invitation: invitation.trim().toUpperCase(),
-        ferme: fermeACreer() as unknown as Record<string, unknown>,
+        ferme: fermeLocale() as unknown as Record<string, unknown>,
       });
       setEnvoi(false);
       if (r.ok) onCree(r.donnees);
@@ -208,10 +240,11 @@ export function Compte({ api, fermeACreer, onCree, onEntre, onFermer }: Props) {
     else setErreur(r.erreur);
   };
 
-  const onglets: { id: Onglet; texte: string }[] = [
-    { id: 'creer', texte: T.onglets.creer },
-    { id: 'entrer', texte: T.onglets.entrer },
-  ];
+  // L'onglet montré d'abord est aussi le premier à gauche.
+  const creer = { id: 'creer' as const, texte: T.onglets.creer };
+  const entrer = { id: 'entrer' as const, texte: T.onglets.entrer };
+  const onglets: { id: Onglet; texte: string }[] =
+    ongletDepart === 'entrer' ? [entrer, creer] : [creer, entrer];
 
   let champs: ReactNode;
   if (onglet === 'creer') {
@@ -280,14 +313,8 @@ export function Compte({ api, fermeACreer, onCree, onEntre, onFermer }: Props) {
   }
 
   return (
-    <Dialogue
-      titre={T.titre}
-      onAnnuler={onFermer}
-      fermer={T.boutons.fermer}
-      classe="carte-compte"
-      classeVoile="voile-haut"
-    >
-      <div className="compte-onglets" role="tablist" aria-label={T.titre}>
+    <>
+      <div className="compte-onglets" role="tablist" aria-label={titre}>
         {onglets.map((o) => (
           <button
             key={o.id}
@@ -328,6 +355,6 @@ export function Compte({ api, fermeACreer, onCree, onEntre, onFermer }: Props) {
         </button>
         {onglet === 'creer' && <p className="champ-aide compte-rassure">{T.aides.rienPerdu}</p>}
       </form>
-    </Dialogue>
+    </>
   );
 }

@@ -1,13 +1,14 @@
 /**
- * Plan du marché du village (J3) : la barrière et son portillon, le parvis où attendent les
+ * Plan du marché du village (J3) : la barrière et son portillon, le chemin où attendent les
  * villageois, les emplacements de la mangeoire et de l'abreuvoir, l'annexe de la cabane
  * agrandie, et le trajet d'un cochon d'Inde confié. Module pur (pas de Three.js) : testé seul.
  *
  * Repères (voir plan.ts) : la caméra regarde depuis (+x, +y, +z). Le portillon est sur la
- * clôture de devant (z = CLOTURE.bord), au milieu de l'écran ; le parvis du village dépasse un
- * peu de l'île juste devant, côté caméra.
+ * clôture de devant (z = CLOTURE.bord), au milieu de l'écran ; le chemin du village longe les
+ * deux côtés de devant de l'île, sur la bande ajoutée (ILE).
  */
-import { CABANE, CACTUS, CLOTURE, NID, TAILLE } from './plan';
+import { BANDE_VILLAGE, CABANE, CACTUS, CLOTURE, ILE, NID, TAILLE, hasardFixe } from './plan';
+import { PORTE, entreeDans, sortieDe, type PosePorte } from './portePlan';
 
 type Point = readonly [number, number];
 
@@ -27,20 +28,91 @@ export const PORTILLON = {
 /** Milieu du portillon (x). */
 export const MILIEU_PORTILLON = (PORTILLON.x0 + PORTILLON.x1) / 2;
 
+/** Bordure d'herbe laissée entre le chemin pavé et le bord de l'île. */
+export const BORD_HERBE = 0.5;
+
 /**
- * Parvis du village : dalle de chemin arrondie collée à l'île, devant le portillon (x de, x à,
- * z de, z à). Les villageois y attendent et s'y promènent. Il file assez loin des deux côtés du
- * portillon pour que trois villageois tiennent côte à côte sans se cacher, vus de la caméra.
+ * Chemin du village (décision de Fabio, 12 décembre 2026) : sur la bande ajoutée à l'île (voir
+ * ILE dans plan.ts), un chemin pavé va du coin gauche de l'île (porte d'arrivée) au coin droit
+ * (porte de départ) en passant par le coin de devant. Les villageois attendent devant le
+ * portillon, côté clôture, et marchent au milieu de la bande (l'allée).
  */
-export const PARVIS = {
-  xMin: -0.95,
-  xMax: TAILLE / 2 - 0.05,
-  zMin: TAILLE / 2 - 0.15,
-  zMax: 5.45,
+export const CHEMIN_VILLAGE = {
+  /** Pavés de devant : toute la largeur de l'île, une bordure d'herbe côté vide. */
+  devant: {
+    xMin: ILE.xMin,
+    xMax: ILE.xMax - BORD_HERBE,
+    zMin: TAILLE / 2,
+    zMax: ILE.zMax - BORD_HERBE,
+  },
+  /** Pavés de droite (à l'écran) : toute la profondeur de l'île. */
+  cote: {
+    xMin: TAILLE / 2,
+    xMax: ILE.xMax - BORD_HERBE,
+    zMin: ILE.zMin,
+    zMax: ILE.zMax - BORD_HERBE,
+  },
 } as const;
 
-/** Allée (le long du bord du parvis, côté caméra) où marchent les villageois. */
-export const ALLEE = 5.12;
+/** Allée où marchent les villageois : le milieu de la bande (z devant, x sur le côté). */
+export const ALLEE = TAILLE / 2 + BANDE_VILLAGE / 2;
+
+/**
+ * Les deux portes magiques (briques 2 × 2 au bout du chemin, voir portePlan.ts) : on arrive par
+ * celle du coin gauche (son avant regarde vers +x, le long du chemin), on repart par celle du coin
+ * droit (son avant regarde vers +z, vers le coin de devant).
+ */
+export const PORTE_ARRIVEE: PosePorte = {
+  x: ILE.xMin + BANDE_VILLAGE / 2,
+  z: ALLEE,
+  angle: Math.PI / 2,
+};
+export const PORTE_DEPART: PosePorte = { x: ALLEE, z: ILE.zMin + BANDE_VILLAGE / 2, angle: 0 };
+
+/** Un pavé du chemin du village : centre, largeur, profondeur, rotation, teinte (0 à 2). */
+export interface Pave {
+  x: number;
+  z: number;
+  l: number;
+  p: number;
+  a: number;
+  k: number;
+}
+
+/** Pas de la grille des pavés : 4 pavés par case, toujours alignés sur la grille de l'île. */
+const PAS_PAVE = 0.5;
+
+/** Vrai si (x, z) est sous une des deux portes (leur socle porte déjà son propre sol). */
+function sousUnePorte(x: number, z: number): boolean {
+  return [PORTE_ARRIVEE, PORTE_DEPART].some(
+    (p) => Math.abs(x - p.x) < PORTE.cases / 2 && Math.abs(z - p.z) < PORTE.cases / 2,
+  );
+}
+
+/** Pavés du chemin du village : centre, taille et petite rotation (toujours les mêmes). */
+export const PAVES: ReadonlyArray<Pave> = (() => {
+  const res: Pave[] = [];
+  const vus = new Set<string>();
+  for (const zone of [CHEMIN_VILLAGE.devant, CHEMIN_VILLAGE.cote]) {
+    for (let x = zone.xMin + PAS_PAVE / 2; x < zone.xMax; x += PAS_PAVE) {
+      for (let z = zone.zMin + PAS_PAVE / 2; z < zone.zMax; z += PAS_PAVE) {
+        const cle = `${x.toFixed(2)}|${z.toFixed(2)}`;
+        if (vus.has(cle) || sousUnePorte(x, z)) continue;
+        vus.add(cle);
+        const h = hasardFixe(x * 3.1 + 7, z * 2.3 + 11);
+        res.push({
+          x: x + (h - 0.5) * 0.05,
+          z: z + (hasardFixe(z * 1.7, x * 4.1) - 0.5) * 0.05,
+          l: 0.4 + h * 0.05,
+          p: 0.4 + (1 - h) * 0.05,
+          a: (h - 0.5) * 0.25,
+          k: Math.floor(h * 97) % 3,
+        });
+      }
+    }
+  }
+  return res;
+})();
 
 /**
  * Places des villageois qui attendent, dans l'ordre d'arrivée (3 au plus, MARCHE.maxQuiAttendent),
@@ -70,9 +142,6 @@ export const ECART_ECRAN_VILLAGEOIS = 1.35;
 export function versLaDroite(p: Point): number {
   return (p[0] - p[1]) / Math.SQRT2;
 }
-
-/** Bout du parvis par où les villageois arrivent et repartent (vers le village), à gauche. */
-export const ENTREE_VILLAGE: Point = [PARVIS.xMin + 0.3, ALLEE];
 
 /**
  * Emplacements des achats près de la cabane, dans la bande libre entre la cabane, le chemin et
@@ -159,19 +228,25 @@ export function pointSur(
   return sortie;
 }
 
-/** Arrivée d'un villageois : du bout du parvis, le long de l'allée, jusqu'à sa place. */
+/**
+ * Arrivée d'un villageois : il sort de la porte du coin gauche (de derrière elle, caché), suit
+ * l'allée, puis rejoint sa place.
+ */
 export function trajetArrivee(place: Point): Point[] {
-  return [ENTREE_VILLAGE, [place[0], ALLEE], place];
+  return [...sortieDe(PORTE_ARRIVEE), [place[0], ALLEE], place];
 }
 
-/** Départ d'un villageois : de sa place à l'allée, puis vers le village. */
+/**
+ * Départ d'un villageois : de sa place à l'allée, le long du chemin jusqu'au coin de devant, puis
+ * sur le côté jusqu'à la porte du coin droit, dans laquelle il rentre (et disparaît derrière).
+ */
 export function trajetDepart(place: Point): Point[] {
-  return [place, [place[0], ALLEE], ENTREE_VILLAGE];
+  return [place, [place[0], ALLEE], [ALLEE, ALLEE], ...entreeDans(PORTE_DEPART)];
 }
 
 /**
  * Trajet d'un cochon d'Inde confié : de là où il est jusqu'au portillon (côté ferme), il le
- * franchit, puis rejoint le villageois sur le parvis (à sa gauche).
+ * franchit, puis rejoint le villageois sur le chemin (à sa gauche).
  */
 export function trajetCochonConfie(depart: Point, place: Point): Point[] {
   const x = MILIEU_PORTILLON;
@@ -189,9 +264,6 @@ export const MARCHE_ANIM = {
   pasVillageois: 1.1,
   /** Le cochon d'Inde confié trottine joyeusement. */
   trotCochon: 1.9,
-  /** Apparition (petit ressort) et disparition en douceur au bout du parvis. */
-  apparition: 0.5,
-  disparition: 0.6,
 } as const;
 
 /**
@@ -199,4 +271,4 @@ export const MARCHE_ANIM = {
  * long trajet du cochon d'Inde confié, puis le départ avec le villageois, plus une marge. La
  * scène joue de toute façon chaque départ jusqu'au bout, une seule fois.
  */
-export const DUREE_DEPART_MS = 12_000;
+export const DUREE_DEPART_MS = 24_000;

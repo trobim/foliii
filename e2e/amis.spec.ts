@@ -11,7 +11,8 @@ import { expect, test, type Page } from '@playwright/test';
 const T0 = 1_800_000_000_000;
 const CLE_FERME = 'foliii.ferme.v1';
 const CLE_COMPTE = 'foliii.compte.v1';
-const CLE_COMPTE_FERME = 'foliii.ferme.v1.compte';
+/** Saute l'accueil et la connexion (voir playwright.config.ts) : `localStorage.clear()` l'efface. */
+const CLE_ESSAI = 'foliii.essai.sans-compte';
 
 const MOI = { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Zoe', admin: false };
 const LULU = '0a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d';
@@ -326,11 +327,12 @@ async function monter(page: Page, serveur: FauxCopains | null, ferme?: object) {
   const local = ferme ?? serveur?.ferme ?? maFerme();
   await page.clock.setFixedTime(T0 + 60_000);
   await page.addInitScript(
-    ([cleFerme, cleCompte, cleCompteFerme, f, joueur, connecte]) => {
+    ([cleFerme, cleCompte, cleEssai, f, joueur, connecte]) => {
       // Une seule fois par onglet : un rechargement ne doit pas écraser la partie.
       if (sessionStorage.getItem('monte')) return;
       sessionStorage.setItem('monte', '1');
       localStorage.clear();
+      localStorage.setItem(cleEssai as string, '1');
       localStorage.setItem(cleFerme as string, f as string);
       if (connecte) {
         localStorage.setItem(
@@ -342,10 +344,9 @@ async function monter(page: Page, serveur: FauxCopains | null, ferme?: object) {
             enAttente: false,
           }),
         );
-        localStorage.setItem(cleCompteFerme as string, (joueur as { id: string }).id);
       }
     },
-    [CLE_FERME, CLE_COMPTE, CLE_COMPTE_FERME, JSON.stringify(local), MOI, serveur !== null],
+    [CLE_FERME, CLE_COMPTE, CLE_ESSAI, JSON.stringify(local), MOI, serveur !== null],
   );
   if (serveur) await serveur.installer(page);
   await page.goto('/');

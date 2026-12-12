@@ -23,7 +23,7 @@ import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
 import { dormeurs, type NidEnScene } from './nidScene';
-import { CABANE, CACTUS, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
+import { CABANE, CACTUS, ILE, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
 import { Marche } from './Marche';
 import { AnnexeCabane } from './Achats3D';
 import { BoiteAuxLettres } from './BoiteAuxLettres';
@@ -142,8 +142,8 @@ export interface PrairieProps {
 export type { NidEnScene, DepartEnScene, MarcheEnScene };
 
 /** Encombrement à l'écran de la Prairie vue en isométrique, en unités de la scène. */
-const LARGEUR_ECRAN = TAILLE * Math.SQRT2 + 0.9;
-const HAUTEUR_ECRAN = 8.6;
+const LARGEUR_ECRAN = ILE.cote * Math.SQRT2 + 0.9;
+const HAUTEUR_ECRAN = 8.6 * (ILE.cote / TAILLE);
 
 /**
  * Zoom conseillé de la caméra orthographique (position [10, 10, 10]) pour que toute la Prairie

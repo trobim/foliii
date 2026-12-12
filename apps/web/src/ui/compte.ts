@@ -168,24 +168,35 @@ export function copierSecours(stockage: Stockage, ferme: Ferme, le: number): boo
 }
 
 /**
- * J5 : id du compte à qui appartient la ferme de l'appareil (le dernier compte qui l'a sauvée
- * ou reçue du serveur). Après « Sortir », si un autre compte entre sur cette tablette, la ferme
- * de l'appareil n'est pas la sienne : elle part en copie de secours et il retrouve sa ferme,
- * sans question (sinon « Garder celle-ci » donnerait la ferme de A au compte B).
+ * Parcours automatiques (Playwright) : le compte est obligatoire pour jouer (décision de Fabio,
+ * 12 décembre 2026), mais les parcours du jeu lui-même commencent directement à la ferme.
+ * Cette clé, posée par `playwright.config.ts`, saute l'accueil et la connexion. Elle ne donne
+ * accès à rien sur le serveur : sans session, la ferme reste sur l'appareil.
  */
-export const CLE_PROPRIETAIRE = `${CLE_SAUVEGARDE}.compte`;
+export const CLE_ESSAI_SANS_COMPTE = 'foliii.essai.sans-compte';
 
-export function lireProprietaire(stockage: Stockage): string | null {
-  const id = lireBrut(stockage, CLE_PROPRIETAIRE);
-  return id ? id : null;
+export function essaiSansCompte(stockage: Stockage): boolean {
+  return lireBrut(stockage, CLE_ESSAI_SANS_COMPTE) === '1';
 }
 
-export function marquerProprietaire(stockage: Stockage, joueurId: string): void {
+/**
+ * Compte obligatoire : quand une session expire, la ferme du joueur reste sur l'appareil et la
+ * page de connexion revient. On garde ici l'identifiant de ce joueur : s'il revient, rien ne
+ * change ; si un autre joueur entre ou crée un compte, la ferme du premier part en copie de
+ * secours et l'appareil repart d'une ferme neuve (jamais la ferme d'un autre dans son compte).
+ */
+export const CLE_DERNIER_JOUEUR = `${CLE_COMPTE}.dernier`;
+
+export function lireDernierJoueur(stockage: Stockage): string | null {
+  return lireBrut(stockage, CLE_DERNIER_JOUEUR) || null;
+}
+
+export function ecrireDernierJoueur(stockage: Stockage, id: string | null): void {
   try {
-    if (lireBrut(stockage, CLE_PROPRIETAIRE) !== joueurId) {
-      stockage.setItem(CLE_PROPRIETAIRE, joueurId);
-    }
+    if (id !== null) stockage.setItem(CLE_DERNIER_JOUEUR, id);
+    else if (stockage.removeItem) stockage.removeItem(CLE_DERNIER_JOUEUR);
+    else stockage.setItem(CLE_DERNIER_JOUEUR, '');
   } catch {
-    // Stockage refusé : la question « Quelle ferme garder ? » reste le garde-fou.
+    // Rien de grave : sans cette clé, on retombe sur « Quelle ferme garder ? ».
   }
 }

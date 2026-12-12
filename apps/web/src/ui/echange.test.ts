@@ -2,13 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { creerFerme, recevoirCadeau, type Ferme } from '@foliii/game-core';
 import type { CadeauReponse, EnregistrerFermeReponse, FermeServeur } from '@foliii/protocol';
 import type { Reponse } from './api';
-import {
-  CLE_PROPRIETAIRE,
-  ecrireCompte,
-  lireCompte,
-  lireProprietaire,
-  lireSecours,
-} from './compte';
+import { ecrireCompte, lireCompte, lireDernierJoueur, lireSecours } from './compte';
 import { stockageEnMemoire, type Stockage } from './sauvegarde';
 import { Synchro, decisionConnexion } from './synchro';
 
@@ -250,30 +244,31 @@ describe('deux comptes sur la même tablette', () => {
   const fermeDeA = { ...creerFerme(T0), pieces: 300, xp: 120 };
   const fermeDeB = { ...creerFerme(T0), pieces: 12, xp: 30, majLe: T0 + 1000 };
 
-  /** A joue, sa ferme est sauvée (l'appareil la marque), puis A sort. */
+  /** A joue, sa ferme est sauvée, puis A sort (compte obligatoire : l'appareil repart à neuf). */
   async function apresSortieDeA() {
     const m = monter({ locale: fermeDeA });
     m.jouer({ ...m.locale(), pieces: 301 });
     await m.synchro.envoyer();
-    expect(lireProprietaire(m.stockage)).toBe(A.id);
-    m.synchro.sortir();
+    m.synchro.sortir({ viderAppareil: true });
+    // La ferme de A est rangée dans son compte et en copie de secours ; l'appareil est neuf.
+    expect(lireSecours(m.stockage)[0]!.ferme).toMatchObject({ pieces: 301 });
+    expect(m.locale()).toEqual(creerFerme(T0 + 60_000));
     return m;
   }
 
-  it('decisionConnexion : une ferme d’un autre compte est toujours remplacée', () => {
-    expect(decisionConnexion(fermeDeA, fermeDeB, true)).toBe('remplacer');
-    expect(decisionConnexion(fermeDeA, null, true)).toBe('remplacer');
-    expect(decisionConnexion(fermeDeA, fermeDeB, false)).toBe('choisir');
+  it('decisionConnexion : après Sortir (ferme neuve), la ferme du compte est prise sans question', () => {
+    expect(decisionConnexion(creerFerme(T0), fermeDeB)).toBe('adopter');
+    expect(decisionConnexion(creerFerme(T0), null)).toBe('envoyer');
+    expect(decisionConnexion(fermeDeA, fermeDeB)).toBe('choisir');
   });
 
-  it('B entre : la ferme de A part en secours, B retrouve la sienne sans question', async () => {
+  it('B entre : B retrouve sa ferme sans question, celle de A reste en secours', async () => {
     const m = await apresSortieDeA();
     m.reponsesGet.push({ ok: true, donnees: { ferme: json(fermeDeB), revision: 3 } });
     await m.synchro.compteEntre(SESSION, B);
     expect(m.synchro.choix).toBeNull();
     expect(m.locale().pieces).toBe(12);
     expect(lireSecours(m.stockage)[0]!.ferme).toMatchObject({ pieces: 301 });
-    expect(lireProprietaire(m.stockage)).toBe(B.id);
     // Rien de la ferme de A n'est parti vers le compte de B.
     expect(m.envois.filter((e) => e.ferme.pieces === 301).map((e) => e.revision)).toEqual([4]);
   });
@@ -285,46 +280,59 @@ describe('deux comptes sur la même tablette', () => {
     expect(m.locale().pieces).toBe(0);
     expect(m.envois.slice(avant).map((e) => e.ferme.pieces)).toEqual([0]);
     expect(lireSecours(m.stockage)[0]!.ferme).toMatchObject({ pieces: 301 });
-    expect(lireProprietaire(m.stockage)).toBe(B.id);
   });
 
   it('B CRÉE un compte après la sortie de A : ferme neuve chez B, celle de A en secours', async () => {
     const m = await apresSortieDeA();
-    const envoyee = m.synchro.fermePourCreation();
+    const envoyee = m.synchro.fermePourNouveauCompte();
     // La ferme de A ne part jamais dans le compte de B (ni ses bébés en cadeau).
     expect(envoyee.pieces).not.toBe(301);
     expect(envoyee).toEqual(creerFerme(T0 + 60_000));
-    // Le serveur rend la ferme envoyée : elle remplace celle de A, qui part en secours.
     m.synchro.compteCree(SESSION, B, json(envoyee), 1);
     expect(m.locale().pieces).toBe(envoyee.pieces);
     expect(m.locale().xp).toBe(0);
     expect(lireSecours(m.stockage)[0]!.ferme).toMatchObject({ pieces: 301 });
-    expect(lireProprietaire(m.stockage)).toBe(B.id);
     expect(lireCompte(m.stockage)).toMatchObject({ revision: 1, enAttente: false });
   });
 
-  it('premier compte de l’appareil (pas de marque) : sa ferme part dans le compte, sans secours', () => {
+  it('B crée un compte après la session EXPIRÉE de A : ferme neuve chez B, celle de A en secours', async () => {
+    const m = monter({ locale: fermeDeA });
+    m.reponsesPut.push({ ok: false, erreur: 'nonConnecte' });
+    m.jouer({ ...m.locale(), pieces: 301 });
+    await m.synchro.envoyer();
+    expect(lireDernierJoueur(m.stockage)).toBe(A.id);
+    const envoyee = m.synchro.fermePourNouveauCompte();
+    expect(envoyee).toEqual(creerFerme(T0 + 60_000));
+    m.synchro.compteCree(SESSION, B, json(envoyee), 1);
+    expect(m.locale().pieces).toBe(envoyee.pieces);
+    expect(lireSecours(m.stockage)[0]!.ferme).toMatchObject({ pieces: 301 });
+    expect(lireDernierJoueur(m.stockage)).toBeNull();
+  });
+
+  it('premier compte de l’appareil : sa ferme part dans le compte, sans secours', () => {
     const stockage = stockageEnMemoire();
     const m = monter({ stockage, locale: fermeDeA });
-    const envoyee = m.synchro.fermePourCreation();
+    const envoyee = m.synchro.fermePourNouveauCompte();
     expect(envoyee).toBe(fermeDeA);
     m.synchro.compteCree(SESSION, A, json({ ...envoyee, majLe: T0 + 2000 }), 1);
     expect(m.locale().pieces).toBe(300);
     expect(lireSecours(m.stockage)).toEqual([]);
-    expect(lireProprietaire(m.stockage)).toBe(A.id);
   });
 
-  it('A revient : la question « Quelle ferme garder ? » reste (sa propre ferme)', async () => {
+  it('A revient après Sortir : il retrouve sa ferme sans question', async () => {
     const m = await apresSortieDeA();
-    m.reponsesGet.push({ ok: true, donnees: { ferme: json(fermeDeA), revision: 5 } });
+    m.reponsesGet.push({
+      ok: true,
+      donnees: { ferme: json({ ...fermeDeA, pieces: 301 }), revision: 5 },
+    });
     await m.synchro.compteEntre(SESSION, A);
-    expect(m.synchro.choix).not.toBeNull();
+    expect(m.synchro.choix).toBeNull();
+    expect(m.locale().pieces).toBe(301);
   });
 
-  it('appareil d’avant J5 (pas de marque) : comportement J4 inchangé', async () => {
+  it('Sortir sans vider l’appareil (parcours automatiques) : la question « Quelle ferme garder ? » reste', async () => {
     const m = monter({ locale: fermeDeA });
     m.synchro.sortir();
-    expect(m.stockage.getItem(CLE_PROPRIETAIRE)).toBeNull();
     m.reponsesGet.push({ ok: true, donnees: { ferme: json(fermeDeB), revision: 3 } });
     await m.synchro.compteEntre(SESSION, B);
     expect(m.synchro.choix).not.toBeNull();

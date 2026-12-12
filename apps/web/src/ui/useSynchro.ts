@@ -19,12 +19,12 @@ export interface CompteEcran {
   /** Deux fermes en conflit à la connexion : la carte « Quelle ferme garder ? ». */
   choix: ChoixFerme | null;
   api: Api;
-  /** La ferme à envoyer pour créer un compte (voir `Synchro.fermePourCreation`). */
-  fermePourCreation: () => Ferme;
   compteCree: (session: Session, joueur: Joueur, ferme: unknown, revision: number) => void;
   compteEntre: (session: Session, joueur: Joueur) => Promise<void>;
   choisir: (garder: 'compte' | 'appareil') => Promise<void>;
-  sortir: () => void;
+  sortir: (options?: { viderAppareil?: boolean }) => void;
+  /** Ferme à envoyer à la création d'un compte (neuve si elle appartient à un autre joueur). */
+  fermePourNouveauCompte: () => Ferme;
   /** À appeler après chaque action du joueur (jamais pour un tic de l'horloge). */
   actionFaite: () => void;
   /** J5 : offrir ou ouvrir un cadeau (voir `Synchro.echanger`). */
@@ -96,7 +96,6 @@ export function useSynchro(
   }, [synchro]);
 
   const actionFaite = useCallback(() => synchro.actionFaite(), [synchro]);
-  const fermePourCreation = useCallback(() => synchro.fermePourCreation(), [synchro]);
   const compteCree = useCallback<CompteEcran['compteCree']>(
     (...a) => synchro.compteCree(...a),
     [synchro],
@@ -106,7 +105,8 @@ export function useSynchro(
     [synchro],
   );
   const choisir = useCallback<CompteEcran['choisir']>((g) => synchro.choisir(g), [synchro]);
-  const sortir = useCallback(() => synchro.sortir(), [synchro]);
+  const sortir = useCallback<CompteEcran['sortir']>((o) => synchro.sortir(o), [synchro]);
+  const fermePourNouveauCompte = useCallback(() => synchro.fermePourNouveauCompte(), [synchro]);
   const echanger = useCallback<CompteEcran['echanger']>((r) => synchro.echanger(r), [synchro]);
 
   return {
@@ -114,11 +114,11 @@ export function useSynchro(
     etat: synchro.etat,
     choix: synchro.choix,
     api,
-    fermePourCreation,
     compteCree,
     compteEntre,
     choisir,
     sortir,
+    fermePourNouveauCompte,
     actionFaite,
     echanger,
   };

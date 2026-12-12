@@ -11,8 +11,10 @@ import { CHAMPIGNONS, BUISSONS, CAILLOUX, HERBES_HAUTES, estLibre } from './ambi
 import {
   ABREUVOIR,
   MANGEOIRE,
+  CHEMIN_VILLAGE,
   OBSTACLES,
-  PARVIS,
+  PORTE_ARRIVEE,
+  PORTE_DEPART,
   PLACES_VILLAGEOIS,
   PORTILLON,
   RECT_CABANE,
@@ -90,8 +92,13 @@ describe('boîte aux lettres : sa place (BOITE)', () => {
     }
   });
 
-  it('ne gêne ni le portillon, ni le parvis, ni les villageois, ni le cochon d’Inde confié', () => {
-    expect(BOITE.z + BOITE.rayon).toBeLessThan(PARVIS.zMin);
+  it('ne gêne ni le portillon, ni le chemin du village, ni les villageois, ni le cochon d’Inde confié', () => {
+    // Hors des pavés du chemin du village (devant et côté droit) et loin des portes magiques.
+    expect(BOITE.z + BOITE.rayon).toBeLessThan(CHEMIN_VILLAGE.devant.zMin);
+    expect(BOITE.x + BOITE.rayon).toBeLessThan(CHEMIN_VILLAGE.cote.xMin);
+    for (const porte of [PORTE_ARRIVEE, PORTE_DEPART]) {
+      expect(Math.hypot(BOITE.x - porte.x, BOITE.z - porte.z)).toBeGreaterThan(2);
+    }
     const milieu = (PORTILLON.x0 + PORTILLON.x1) / 2;
     expect(Math.hypot(BOITE.x - milieu, BOITE.z - PORTILLON.z)).toBeGreaterThan(3);
     // Vue de la caméra (droite de l'écran = versLaDroite), la boîte elle-même (0,4 de part et
