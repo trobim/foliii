@@ -5,7 +5,7 @@ import { SEUIL_GLISSE } from './CochonPromeneur';
 import { Fige } from './Fige';
 import { GEO, MAT_INVISIBLE, OmbreDouce, boite, mat, matPelage } from './partage';
 import type { Palette } from './palettes';
-import { BOITE } from './plan';
+import { usePlan } from './planContexte';
 import { ANGLE_BAISSE, angleDrapeau, avancerDrapeau, type EtatDrapeau } from './boiteScene';
 
 /** Taille de toute la boîte : assez grosse pour se voir et se toucher sur téléphone. */
@@ -46,7 +46,7 @@ export interface BoiteAuxLettresProps {
 
 /**
  * Boîte aux lettres en feutrine (J5) : une boîte bleue toute ronde sur un poteau en bois, posée
- * au bord du chemin (BOITE dans plan.ts). Formes en code (élément de décor) : rien ne porte
+ * contre la clôture de droite (`planDe(taille).boite`, lu par usePlan). Formes en code (élément de décor) : rien ne porte
  * d'ombre en direct, une ombre douce posée au sol tient lieu de lumière cuite. Les parties fixes
  * sont fusionnées (Fige) ; seuls le drapeau et la lettre bougent.
  */
@@ -58,6 +58,7 @@ export function BoiteAuxLettres({
   mouvementReduit = false,
 }: BoiteAuxLettresProps): JSX.Element {
   const b = palette.boite;
+  const place = usePlan().boite;
   const pivot = useRef<Group>(null);
   const lettre = useRef<Group>(null);
   const etat = useRef<EtatDrapeau>({ angle: angleDrapeau(drapeau), vitesse: 0 });
@@ -92,12 +93,12 @@ export function BoiteAuxLettres({
 
   const matCorps = matPelage(b.corps, b.corpsClair);
   return (
-    <group position={[BOITE.x, 0, BOITE.z]} scale={ECHELLE_BOITE}>
+    <group position={[place.x, 0, place.z]} scale={ECHELLE_BOITE}>
       {/* Lumière cuite : ombre douce sous le poteau, et celle de la boîte poussée par le soleil. */}
       <OmbreDouce c={palette.lumiere.ombre} s={[0.42, 0.42]} opacite={0.45} />
       <OmbreDouce c={palette.lumiere.ombre} p={[0.22, 0, -0.26]} s={[0.75, 0.6]} opacite={0.22} />
-      {/* La boîte tournée de BOITE.angle (les ombres, poussées par le soleil, restent en place). */}
-      <group rotation={[0, BOITE.angle, 0]}>
+      {/* La boîte tournée de son angle (les ombres, poussées par le soleil, restent en place). */}
+      <group rotation={[0, place.angle, 0]}>
         <Fige>
           {/* Pied rond et poteau en bois clair */}
           <mesh
@@ -138,8 +139,8 @@ export function BoiteAuxLettres({
             scale={0.07}
           />
         </Fige>
-        {/* La lettre qui dépasse de la fente, tournée vers la caméra (quelle que soit BOITE.angle) */}
-        <group ref={lettre} position={[0.06, 0, 0]} rotation={[0, Math.PI / 4 - BOITE.angle, 0.18]}>
+        {/* La lettre qui dépasse de la fente, tournée vers la caméra (quel que soit son angle) */}
+        <group ref={lettre} position={[0.06, 0, 0]} rotation={[0, Math.PI / 4 - place.angle, 0.18]}>
           <mesh geometry={GEO_LETTRE} material={mat(b.lettre)} />
           <mesh
             geometry={GEO.bille}

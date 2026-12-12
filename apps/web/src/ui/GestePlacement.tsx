@@ -15,6 +15,8 @@ interface Props {
   /** Objets présents et leurs poses (ferme). */
   presents: readonly ObjetId[];
   disposition: Readonly<Record<ObjetId, Pose>>;
+  /** Côté de la grille de la ferme (`tailleGrille(ferme)` : 8, 10, 12, 14). */
+  taille: number;
   /** Objet choisi (mode « posé, ajustable ») : le doigt posé dessus le reprend tout de suite. */
   choisi: ObjetId | null;
   /** Appui long (ou reprise de l'objet choisi) : l'objet se soulève, ancré au point du sol touché. */
@@ -122,7 +124,7 @@ export function GestePlacement(props: Props) {
       const touche = objetDe(rayon.intersectObjects(modeles, true)[0]?.object ?? null);
       if (touche && p.presents.includes(touche)) return touche;
       const s = pointSol();
-      return objetSurCase(s ? caseSousPoint(s.x, s.z) : null, p.presents, p.disposition);
+      return objetSurCase(s ? caseSousPoint(s.x, s.z, p.taille) : null, p.presents, p.disposition);
     };
 
     const appui = (e: PointerEvent) => {

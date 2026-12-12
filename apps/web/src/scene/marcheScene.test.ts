@@ -8,7 +8,7 @@ import {
   type Affiche,
   type VillageoisEnScene,
 } from './marcheScene';
-import { PLACES_VILLAGEOIS } from './marchePlan';
+import { marcheDe } from './marchePlan';
 import { poseJoie } from './CochonPromeneur';
 
 const v = (id: VillageoisId): VillageoisEnScene => ({
@@ -85,7 +85,7 @@ describe('synchroniserAffiches', () => {
     const mamie = b.find((x) => x.villageois.id === 'mamie-rose')!;
     expect(mamie.place).toBe(3);
     expect(new Set(b.map((x) => x.place)).size).toBe(4);
-    expect(NB_PLACES).toBe(PLACES_VILLAGEOIS.length);
+    for (const t of [8, 10, 12, 14]) expect(NB_PLACES).toBe(marcheDe(t).placesVillageois.length);
   });
 
   it('un villageois pas servi repart seul (« À demain ! »), sa place se libère', () => {

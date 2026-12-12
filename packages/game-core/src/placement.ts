@@ -1,14 +1,16 @@
 import {
-  ACCES_FIXES,
-  CASES_INTERDITES,
-  GRILLE,
+  ACCES_FIXES_PAR_TAILLE,
+  CASES_INTERDITES_PAR_TAILLE,
+  FERME_GRILLE,
   OBJETS_DEPLACABLES,
+  bornesGrille,
   type AchatId,
   type CoteAcces,
   type ObjetDeplacable,
   type ObjetId,
   type Rotation,
 } from '@foliii/content';
+import { tailleGrille } from './achats';
 import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
 
 /*
@@ -21,11 +23,17 @@ import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
  * et sa rotation (quarts de tour horaires vus de dessus) ; aux rotations 1 et 3, largeur et
  * profondeur s'échangent, et les côtés d'accès tournent avec l'objet.
  *
+ * La ferme grandit d'un anneau de cases à chaque évolution de la cabane (`tailleGrille` : 8, 10,
+ * 12, 14). Le repère des poses ne bouge pas : la ferme de côté T va de −d à 7 + d en i et en j
+ * (d = (T − 8) / 2, `bornesGrille` de content), et le décor de chaque taille est dans
+ * CASES_INTERDITES_PAR_TAILLE et ACCES_FIXES_PAR_TAILLE. Toutes les règles lisent la taille de la
+ * ferme (`plateauDe`).
+ *
  * « Atteignable » (docs/game-design.md 9.1) : remplissage 4 directions depuis le portillon ;
- * murs = cases interdites sauf ACCES_FIXES (chemin, portillon : on y marche), plus les cases des
- * objets présents. Une disposition est valide si chaque emprise est dans la grille, sans case
+ * murs = cases interdites sauf les points fixes (chemin, portillon : on y marche), plus les cases
+ * des objets présents. Une disposition est valide si chaque emprise est dans la grille, sans case
  * interdite ni chevauchement, si chaque objet présent a une case d'accès atteignable, et si tous
- * les points de ACCES_FIXES sont atteignables (donc libres).
+ * les points fixes sont atteignables (donc libres).
  */
 
 /** Pourquoi une pose ne va pas : hors de la grille, sur une case prise, ou accès coupé. */
@@ -33,8 +41,6 @@ export type RaisonPose = 'hors' | 'occupe' | 'bloque';
 export type VerdictPose = { ok: true } | { ok: false; raison: RaisonPose };
 
 const ROTATIONS: readonly Rotation[] = [0, 1, 2, 3];
-const COLONNES = GRILLE.colonnes;
-const RANGEES = GRILLE.rangees;
 
 function objetDe(id: ObjetId): ObjetDeplacable {
   const o = OBJETS_DEPLACABLES.find((x) => x.id === id);
@@ -42,30 +48,75 @@ function objetDe(id: ObjetId): ObjetDeplacable {
   return o;
 }
 
-const indice = (c: CaseFerme) => c.j * COLONNES + c.i;
-
-const dansLaGrille = (c: CaseFerme) =>
-  Number.isInteger(c.i) &&
-  Number.isInteger(c.j) &&
-  c.i >= 0 &&
-  c.j >= 0 &&
-  c.i < COLONNES &&
-  c.j < RANGEES;
-
 export const estRotation = (r: unknown): r is Rotation => r === 0 || r === 1 || r === 2 || r === 3;
 
-const INTERDITES = new Set(CASES_INTERDITES.map(([i, j]) => indice({ i, j })));
-const FIXES = ACCES_FIXES.map((a) => indice({ i: a.case[0], j: a.case[1] }));
-const PORTILLON = (() => {
-  const p = ACCES_FIXES.find((a) => a.id === 'portillon');
-  if (!p) throw new Error('ACCES_FIXES sans portillon');
-  return indice({ i: p.case[0], j: p.case[1] });
-})();
-/** Murs du décor : cases interdites où l'on ne marche pas (cabane, nid, Piquou). */
-const MURS_DECOR: readonly boolean[] = Array.from(
-  { length: COLONNES * RANGEES },
-  (_, k) => INTERDITES.has(k) && !FIXES.includes(k),
-);
+/**
+ * Tout ce qu'il faut savoir de la grille d'une ferme de côté `taille`, calculé une fois par taille
+ * à partir de packages/content : bornes, cases interdites, points fixes, portillon, murs du décor.
+ * Les cases sont numérotées de 0 à cote² − 1 (`indice`), rangée par rangée.
+ */
+interface Plateau {
+  taille: number;
+  min: number;
+  max: number;
+  cote: number;
+  interdites: ReadonlySet<number>;
+  fixes: readonly number[];
+  portillon: number;
+  /** Murs du décor : cases interdites où l'on ne marche pas (cabane, nid, Piquou, boîte). */
+  mursDecor: readonly boolean[];
+}
+
+const PLATEAUX = new Map<number, Plateau>();
+
+function construirePlateau(taille: number): Plateau {
+  const interditesContenu = CASES_INTERDITES_PAR_TAILLE[taille];
+  const accesContenu = ACCES_FIXES_PAR_TAILLE[taille];
+  if (!interditesContenu || !accesContenu) throw new Error(`Taille de ferme inconnue : ${taille}`);
+  const { min, max } = bornesGrille(taille);
+  const cote = max - min + 1;
+  const indiceDe = (i: number, j: number) => (j - min) * cote + (i - min);
+  const interdites = new Set(interditesContenu.map(([i, j]) => indiceDe(i, j)));
+  const fixes = accesContenu.map((a) => indiceDe(a.case[0], a.case[1]));
+  const p = accesContenu.find((a) => a.id === 'portillon');
+  if (!p) throw new Error('Points fixes sans portillon');
+  return {
+    taille,
+    min,
+    max,
+    cote,
+    interdites,
+    fixes,
+    portillon: indiceDe(p.case[0], p.case[1]),
+    mursDecor: Array.from(
+      { length: cote * cote },
+      (_, k) => interdites.has(k) && !fixes.includes(k),
+    ),
+  };
+}
+
+/** Le plateau d'une ferme de côté `taille` (8 par défaut : la ferme de départ). */
+function plateauDeTaille(taille: number = FERME_GRILLE.tailleDepart): Plateau {
+  let p = PLATEAUX.get(taille);
+  if (!p) {
+    p = construirePlateau(taille);
+    PLATEAUX.set(taille, p);
+  }
+  return p;
+}
+
+/** Le plateau de cette ferme : sa taille suit le niveau de la cabane (`tailleGrille`). */
+const plateauDe = (ferme: Ferme): Plateau => plateauDeTaille(tailleGrille(ferme));
+
+const indice = (pl: Plateau, c: CaseFerme) => (c.j - pl.min) * pl.cote + (c.i - pl.min);
+
+const dansLaGrille = (pl: Plateau, c: CaseFerme) =>
+  Number.isInteger(c.i) &&
+  Number.isInteger(c.j) &&
+  c.i >= pl.min &&
+  c.j >= pl.min &&
+  c.i <= pl.max &&
+  c.j <= pl.max;
 
 /** Quart de tour horaire : avant → gauche → arrière → droite → avant. */
 const ORDRE_COTES: readonly CoteAcces[] = ['avant', 'gauche', 'arriere', 'droite'];
@@ -127,10 +178,25 @@ export function casesDe(objet: ObjetId, coin: CaseFerme, rotation: Rotation): Ca
 
 /**
  * Les cases d'accès de l'objet ainsi posé : les voisines de l'emprise, du côté de chaque côté
- * d'accès tourné (dans l'ordre de `acces`, puis de `casesDe`), sans doublon et dans la grille.
+ * d'accès tourné (dans l'ordre de `acces`, puis de `casesDe`), sans doublon et dans la grille
+ * d'une ferme de côté `taille` (8 par défaut ; `tailleGrille(ferme)` pour une ferme).
  * Ne dit pas si elles sont libres ni atteignables.
  */
-export function casesAcces(objet: ObjetId, coin: CaseFerme, rotation: Rotation): CaseFerme[] {
+export function casesAcces(
+  objet: ObjetId,
+  coin: CaseFerme,
+  rotation: Rotation,
+  taille: number = FERME_GRILLE.tailleDepart,
+): CaseFerme[] {
+  return casesAccesSur(plateauDeTaille(taille), objet, coin, rotation);
+}
+
+function casesAccesSur(
+  pl: Plateau,
+  objet: ObjetId,
+  coin: CaseFerme,
+  rotation: Rotation,
+): CaseFerme[] {
   const o = objetDe(objet);
   const emprise = casesDe(objet, coin, rotation);
   const dedans = new Set(emprise.map((c) => `${c.i},${c.j}`));
@@ -141,7 +207,7 @@ export function casesAcces(objet: ObjetId, coin: CaseFerme, rotation: Rotation):
     for (const c of emprise) {
       const n = { i: c.i + di, j: c.j + dj };
       const k = `${n.i},${n.j}`;
-      if (dedans.has(k) || vues.has(k) || !dansLaGrille(n)) continue;
+      if (dedans.has(k) || vues.has(k) || !dansLaGrille(pl, n)) continue;
       vues.add(k);
       cases.push(n);
     }
@@ -163,20 +229,21 @@ function autresPresents(ferme: Ferme, sauf: ObjetId | null): Posee[] {
 }
 
 /** Cases atteignables (indices) depuis le portillon, avec ces murs. */
-function atteignables(murs: readonly boolean[]): boolean[] {
+function atteignables(pl: Plateau, murs: readonly boolean[]): boolean[] {
   const vu = new Array<boolean>(murs.length).fill(false);
-  if (murs[PORTILLON]) return vu;
-  const pile = [PORTILLON];
-  vu[PORTILLON] = true;
+  if (murs[pl.portillon]) return vu;
+  const pile = [pl.portillon];
+  vu[pl.portillon] = true;
+  const n = pl.cote;
   while (pile.length > 0) {
     const k = pile.pop()!;
-    const i = k % COLONNES;
-    const j = (k - i) / COLONNES;
+    const i = k % n;
+    const j = (k - i) / n;
     const voisins: number[] = [];
     if (i > 0) voisins.push(k - 1);
-    if (i < COLONNES - 1) voisins.push(k + 1);
-    if (j > 0) voisins.push(k - COLONNES);
-    if (j < RANGEES - 1) voisins.push(k + COLONNES);
+    if (i < n - 1) voisins.push(k + 1);
+    if (j > 0) voisins.push(k - n);
+    if (j < n - 1) voisins.push(k + n);
     for (const n of voisins) {
       if (vu[n] || murs[n]) continue;
       vu[n] = true;
@@ -191,18 +258,21 @@ function atteignables(murs: readonly boolean[]): boolean[] {
  * chevauchements) : vrai si chaque objet a une case d'accès atteignable et si chaque point fixe
  * est atteignable.
  */
-function accesOuverts(posees: readonly Posee[]): boolean {
-  const murs = MURS_DECOR.slice();
+function accesOuverts(pl: Plateau, posees: readonly Posee[]): boolean {
+  const murs = pl.mursDecor.slice();
   for (const p of posees) {
-    for (const c of casesDe(p.id, p.pose, p.pose.rotation)) murs[indice(c)] = true;
+    for (const c of casesDe(p.id, p.pose, p.pose.rotation)) murs[indice(pl, c)] = true;
   }
-  const vu = atteignables(murs);
-  if (!FIXES.every((k) => vu[k])) return false;
-  return posees.every((p) => casesAcces(p.id, p.pose, p.pose.rotation).some((c) => vu[indice(c)]));
+  const vu = atteignables(pl, murs);
+  if (!pl.fixes.every((k) => vu[k])) return false;
+  return posees.every((p) =>
+    casesAccesSur(pl, p.id, p.pose, p.pose.rotation).some((c) => vu[indice(pl, c)]),
+  );
 }
 
 /** Vérifie la pose de `objet` parmi `autres` (déjà bien posés) : la disposition complète obtenue. */
 function verifierParmi(
+  pl: Plateau,
   autres: readonly Posee[],
   objet: ObjetId,
   coin: CaseFerme,
@@ -210,26 +280,27 @@ function verifierParmi(
 ): VerdictPose {
   if (!estRotation(rotation)) return { ok: false, raison: 'hors' };
   const cases = casesDe(objet, coin, rotation);
-  if (!cases.every(dansLaGrille)) return { ok: false, raison: 'hors' };
+  if (!cases.every((c) => dansLaGrille(pl, c))) return { ok: false, raison: 'hors' };
   const prises = new Set<number>();
   for (const p of autres) {
-    for (const c of casesDe(p.id, p.pose, p.pose.rotation)) prises.add(indice(c));
+    for (const c of casesDe(p.id, p.pose, p.pose.rotation)) prises.add(indice(pl, c));
   }
-  if (cases.some((c) => INTERDITES.has(indice(c)) || prises.has(indice(c)))) {
+  if (cases.some((c) => pl.interdites.has(indice(pl, c)) || prises.has(indice(pl, c)))) {
     return { ok: false, raison: 'occupe' };
   }
   const nouvelle = { id: objet, pose: { i: coin.i, j: coin.j, rotation } };
-  if (!accesOuverts([...autres, nouvelle])) return { ok: false, raison: 'bloque' };
+  if (!accesOuverts(pl, [...autres, nouvelle])) return { ok: false, raison: 'bloque' };
   return { ok: true };
 }
 
 /**
  * Peut-on poser `objet` avec son coin sur `coin`, tourné de `rotation` ? Teste la disposition
  * complète obtenue (les AUTRES objets présents restent où ils sont) :
- * - 'hors' : une case sort de la grille (ou case, rotation pas entières) ;
+ * - 'hors' : une case sort de la grille de cette ferme (`tailleGrille`), ou case, rotation pas
+ *   entières ;
  * - 'occupe' : une case interdite ou déjà prise par un autre objet ;
  * - 'bloque' : un objet (celui-ci ou un autre) n'a plus d'accès atteignable, ou un point de
- *   ACCES_FIXES (porte de la cabane, nid, chemin, portillon) est pris ou coupé.
+ *   ACCES_FIXES_PAR_TAILLE (porte de la cabane, nid, chemin, portillon) est pris ou coupé.
  * Ne regarde pas si l'objet lui-même est présent (voir `deplacerObjet`).
  */
 export function verifierPose(
@@ -238,7 +309,7 @@ export function verifierPose(
   coin: CaseFerme,
   rotation: Rotation,
 ): VerdictPose {
-  return verifierParmi(autresPresents(ferme, objet), objet, coin, rotation);
+  return verifierParmi(plateauDe(ferme), autresPresents(ferme, objet), objet, coin, rotation);
 }
 
 /** `verifierPose(...).ok`. */
@@ -253,29 +324,32 @@ export function peutPoser(
 
 /** La disposition des objets présents est-elle valide (emprises, accès, points fixes) ? */
 export function dispositionValide(ferme: Ferme): boolean {
+  const pl = plateauDe(ferme);
   const posees = autresPresents(ferme, null);
   const prises = new Set<number>();
   for (const p of posees) {
     if (!estRotation(p.pose.rotation)) return false;
     for (const c of casesDe(p.id, p.pose, p.pose.rotation)) {
-      const k = indice(c);
-      if (!dansLaGrille(c) || INTERDITES.has(k) || prises.has(k)) return false;
+      if (!dansLaGrille(pl, c)) return false;
+      const k = indice(pl, c);
+      if (pl.interdites.has(k) || prises.has(k)) return false;
       prises.add(k);
     }
   }
-  return accesOuverts(posees);
+  return accesOuverts(pl, posees);
 }
 
 /**
  * Toutes les cases de coin où l'objet peut aller avec cette rotation (surbrillance verte), rangée
- * par rangée (j, puis i). Au plus 64 remplissages de 64 cases.
+ * par rangée (j, puis i), de −d à 7 + d. Au plus 196 remplissages de 196 cases (ferme de 14).
  */
 export function casesPossibles(ferme: Ferme, objet: ObjetId, rotation: Rotation): CaseFerme[] {
+  const pl = plateauDe(ferme);
   const autres = autresPresents(ferme, objet);
   const cases: CaseFerme[] = [];
-  for (let j = 0; j < RANGEES; j++) {
-    for (let i = 0; i < COLONNES; i++) {
-      if (verifierParmi(autres, objet, { i, j }, rotation).ok) cases.push({ i, j });
+  for (let j = pl.min; j <= pl.max; j++) {
+    for (let i = pl.min; i <= pl.max; i++) {
+      if (verifierParmi(pl, autres, objet, { i, j }, rotation).ok) cases.push({ i, j });
     }
   }
   return cases;
@@ -332,6 +406,7 @@ const rotationsDepuis = (premiere: Rotation): Rotation[] => [
  * (l'achat n'est jamais bloqué).
  */
 export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
+  const pl = plateauDe(ferme);
   const o = objetDe(objet);
   const autres = autresPresents(ferme, objet);
   const remplaces = (o.remplace ?? []).map(objetDe);
@@ -347,51 +422,78 @@ export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
       }
     }
   }
-  const reprise = candidats.find((c) => verifierParmi(autres, objet, c, c.rotation).ok);
+  const reprise = candidats.find((c) => verifierParmi(pl, autres, objet, c, c.rotation).ok);
   if (reprise) return reprise;
-  return plusProche(autres, objet, reperes[0] ?? o.caseDepart, rotations) ?? poseDepart(o);
+  return plusProche(pl, autres, objet, reperes[0] ?? o.caseDepart, rotations) ?? poseDepart(o);
 }
 
-/** Après un achat : pose chaque objet que cet achat fait apparaître (`caseApparition`). */
+/**
+ * Après un achat : pose chaque objet que cet achat fait apparaître (`caseApparition`), puis
+ * reloge les objets que l'achat gêne (`reparerDisposition`) : une évolution de cabane agrandit la
+ * cabane, le nid et le chemin, et peut recouvrir un objet ou boucher un accès.
+ */
 export function poserAchat(ferme: Ferme, achat: AchatId): Ferme {
   let f = ferme;
   for (const o of OBJETS_DEPLACABLES) {
     if (o.achat !== achat) continue;
     f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id) } };
   }
-  return f;
+  return reparerDisposition(f);
 }
 
 /**
- * Relecture d'une sauvegarde : si la disposition n'est pas valide (contenu changé, sauvegarde
- * d'avant la rotation, bricolée), les objets présents sont repris dans l'ordre de
- * OBJETS_DEPLACABLES ; chacun garde sa pose si elle va avec ceux déjà repris, sinon il prend la
- * pose valide la plus proche (`plusProche`, sa rotation d'abord). Si un objet ne trouve aucune
- * pose : disposition de départ pour tous.
+ * Remet en ordre une disposition qui ne va pas pour la ferme (cabane qui vient de grandir,
+ * sauvegarde d'avant la rotation ou d'une ferme plus grande, contenu changé, bricolée). Règle de
+ * relogement, déterministe :
+ * 1. dans l'ordre de OBJETS_DEPLACABLES, chaque objet présent garde sa pose si elle va avec ceux
+ *    déjà gardés ;
+ * 2. puis, dans le même ordre, chaque objet qui n'a pas été gardé prend la pose valide la plus
+ *    proche de la sienne (`plusProche` : distance du coin, sa rotation d'abord à égalité, puis
+ *    les autres rotations, puis le plus petit j, puis le plus petit i) ;
+ * 3. si un objet ne trouve aucune pose, ou si le résultat ne va toujours pas : la disposition de
+ *    départ pour tous, réparée de la même façon si elle-même ne va pas.
+ * Une disposition déjà valide est rendue telle quelle.
  */
 export function reparerDisposition(ferme: Ferme): Ferme {
   if (dispositionValide(ferme)) return ferme;
+  const repare = reloger(ferme);
+  if (repare) return repare;
+  const depart = { ...ferme, disposition: dispositionDepart() };
+  if (dispositionValide(depart)) return depart;
+  return reloger(depart) ?? depart;
+}
+
+/** Les étapes 1 et 2 de `reparerDisposition` ; `null` si un objet ne trouve aucune place. */
+function reloger(ferme: Ferme): Ferme | null {
+  const pl = plateauDe(ferme);
   const disposition: Disposition = { ...ferme.disposition };
   const posees: Posee[] = [];
+  const aReloger: ObjetId[] = [];
   for (const id of objetsPresents(ferme)) {
     const ici = disposition[id];
-    const pose = verifierParmi(posees, id, ici, ici.rotation).ok
-      ? ici
-      : plusProche(posees, id, ici, rotationsDepuis(ici.rotation));
-    if (!pose) return { ...ferme, disposition: dispositionDepart() };
+    if (verifierParmi(pl, posees, id, ici, ici.rotation).ok) posees.push({ id, pose: ici });
+    else aReloger.push(id);
+  }
+  for (const id of aReloger) {
+    const ici = disposition[id];
+    const repere = { i: Number.isFinite(ici.i) ? ici.i : 0, j: Number.isFinite(ici.j) ? ici.j : 0 };
+    const rotations = rotationsDepuis(estRotation(ici.rotation) ? ici.rotation : 0);
+    const pose = plusProche(pl, posees, id, repere, rotations);
+    if (!pose) return null;
     disposition[id] = pose;
     posees.push({ id, pose });
   }
   const g = { ...ferme, disposition };
-  return dispositionValide(g) ? g : { ...ferme, disposition: dispositionDepart() };
+  return dispositionValide(g) ? g : null;
 }
 
 /**
  * Pose valide la plus proche de `repere` parmi `autres` (distance de Manhattan du coin ; à
  * égalité, la première rotation de `rotations`, puis le plus petit j, puis le plus petit i), ou
- * `null` s'il n'y en a aucune. Au plus 4 × 64 remplissages.
+ * `null` s'il n'y en a aucune. Au plus 4 × 196 remplissages (ferme de 14).
  */
 function plusProche(
+  pl: Plateau,
   autres: readonly Posee[],
   objet: ObjetId,
   repere: CaseFerme,
@@ -400,11 +502,11 @@ function plusProche(
   let meilleure: Pose | null = null;
   let meilleureDistance = Infinity;
   for (const rotation of rotations) {
-    for (let j = 0; j < RANGEES; j++) {
-      for (let i = 0; i < COLONNES; i++) {
+    for (let j = pl.min; j <= pl.max; j++) {
+      for (let i = pl.min; i <= pl.max; i++) {
         const d = Math.abs(i - repere.i) + Math.abs(j - repere.j);
         if (d >= meilleureDistance) continue;
-        if (!verifierParmi(autres, objet, { i, j }, rotation).ok) continue;
+        if (!verifierParmi(pl, autres, objet, { i, j }, rotation).ok) continue;
         meilleure = { i, j, rotation };
         meilleureDistance = d;
       }

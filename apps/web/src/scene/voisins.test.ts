@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ECART, ENCLOS, PLACES_NID } from './plan';
+import { ECART, planDe } from './plan';
 import { pasBloque, seRapproche, tropPres, type Position, type Positions } from './voisins';
+
+const { enclos: ENCLOS, placesNid: PLACES_NID } = planDe();
 
 const carte = (...ps: Position[]): Positions => new Map(ps.map((p, i) => [`c${i}`, p]));
 
