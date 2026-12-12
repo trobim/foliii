@@ -104,6 +104,10 @@ export interface Palette {
     foin: string;
     foinClair: string;
     barre: string;
+    /** Nid doré (mini-défi réussi) : brins dorés, reflets et petite lueur douce. */
+    dore: string;
+    doreClair: string;
+    lueur: string;
   };
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
@@ -213,6 +217,9 @@ const PRAIRIE: Palette = {
     foin: '#f0d273',
     foinClair: '#fbe7a4',
     barre: '#ff8fb8',
+    dore: '#f2b93b',
+    doreClair: '#fff1b8',
+    lueur: '#ffe9a6',
   },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
   ambiance: {
