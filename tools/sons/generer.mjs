@@ -198,13 +198,17 @@ function courrier() {
   return s;
 }
 
-function wav(echantillons, crete = 0.85) {
+function wav(echantillons, crete = 0.85, enBoucle = false) {
+  // Tous les sons au même niveau moyen, bas (-28 dB), sans jamais dépasser la crête demandée :
+  // aucun son ne doit surprendre plus fort que les autres.
   const max = echantillons.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
-  const gain = crete / max;
+  const actifs = echantillons.filter((v) => Math.abs(v) > max * 0.05);
+  const rms = Math.sqrt(actifs.reduce((m, v) => m + v * v, 0) / (actifs.length || 1)) || 1;
+  const gain = Math.min(crete / max, 0.04 / rms);
   const donnees = Buffer.alloc(echantillons.length * 2);
   echantillons.forEach((v, i) => {
     // Fondu de 5 ms à la fin : jamais de clic.
-    const fin = Math.min(1, (echantillons.length - i) / (0.005 * TAUX));
+    const fin = enBoucle ? 1 : Math.min(1, (echantillons.length - i) / (0.005 * TAUX));
     donnees.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v * gain * fin)) * 32767), i * 2);
   });
   const tete = Buffer.alloc(44);
@@ -223,36 +227,215 @@ function wav(echantillons, crete = 0.85) {
   return Buffer.concat([tete, donnees]);
 }
 
-/** Les cris de cochons d'Inde sont fabriqués plus bas : doux, jamais criards. */
-const DOUX = new Set(['couic', 'cri', 'ronron', 'crunch', 'glouglou']);
+/* ---------------------------------------------------------------------------------------------
+ * Petits bruits des gestes du joueur : courts, ronds, jamais aigus.
+ * ------------------------------------------------------------------------------------------- */
+
+/** Une petite note ronde (sinus + une harmonique), qui s'éteint toute seule. */
+function note(s, debut, f, duree, force = 1, harmonique = 0.2) {
+  for (let k = 0; k < s.length; k++) {
+    const t = k / TAUX - debut;
+    if (t < 0 || t > duree) continue;
+    const a = Math.min(1, t / 0.005) * Math.exp((-t * 5) / duree);
+    s[k] +=
+      a * force * (Math.sin(2 * Math.PI * f * t) + harmonique * Math.sin(2 * Math.PI * 2 * f * t));
+  }
+}
+
+/** Nettoyer : deux coups de balai doux (« fffh… fffh »). */
+function balai() {
+  const s = vide(0.75);
+  for (const [debut, duree, force] of [
+    [0, 0.28, 0.8],
+    [0.36, 0.32, 1],
+  ]) {
+    let bas = 0;
+    let haut = 0;
+    for (let k = 0; k < s.length; k++) {
+      const t = k / TAUX - debut;
+      if (t < 0 || t > duree) continue;
+      const x = t / duree;
+      const b = hasard() * 2 - 1;
+      // Le filtre s'ouvre pendant le coup : le balai glisse.
+      const ouverture = 0.08 + 0.25 * x;
+      bas += ouverture * (b - bas);
+      haut += 0.03 * (bas - haut);
+      s[k] += (bas - haut) * Math.sin(Math.PI * x) ** 1.5 * force;
+    }
+  }
+  return s;
+}
+
+/** Soulever un objet : un petit « bloup » qui monte. */
+function hop() {
+  const s = vide(0.2);
+  let phase = 0;
+  for (let k = 0; k < s.length; k++) {
+    const t = k / TAUX;
+    const x = t / 0.16;
+    if (x > 1) break;
+    phase += (2 * Math.PI * (320 + 380 * x * x)) / TAUX;
+    s[k] = Math.sin(phase) * Math.sin(Math.PI * x) ** 2;
+  }
+  return s;
+}
+
+/** Poser un objet : un « toc » de bois, mat et doux. */
+function pose() {
+  const s = vide(0.22);
+  note(s, 0, 420, 0.18, 1, 0.1);
+  note(s, 0, 1150, 0.06, 0.25, 0);
+  let bas = 0;
+  for (let k = 0; k < 0.02 * TAUX; k++) {
+    bas += 0.2 * (hasard() * 2 - 1 - bas);
+    s[k] += bas * (1 - k / (0.02 * TAUX)) * 0.6;
+  }
+  return s;
+}
+
+/** Pièces (acheter, confier un cochon d'Inde) : deux petites clochettes feutrées. */
+function piece() {
+  const s = vide(0.6);
+  note(s, 0, 1046.5, 0.35, 0.8, 0.15);
+  note(s, 0.09, 1568, 0.45, 0.7, 0.1);
+  return s;
+}
+
+/** Récompense de quête : trois notes de marimba qui montent (do, mi, sol). */
+function bravo() {
+  const s = vide(1.0);
+  note(s, 0, 523.25, 0.45, 0.8, 0.35);
+  note(s, 0.13, 659.25, 0.45, 0.85, 0.35);
+  note(s, 0.26, 783.99, 0.7, 1, 0.35);
+  return s;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Ambiances : des boucles légères qui tournent sans couture (la fin se fond dans le début).
+ * ------------------------------------------------------------------------------------------- */
+
+const BOUCLE = 16; // secondes
+const FONDU = 2; // secondes de fondu enchaîné entre la fin et le début
+
+/** Fabrique une boucle : rend BOUCLE + FONDU secondes, puis replie la fin sur le début. */
+function boucle(fabriquer) {
+  const long = fabriquer(BOUCLE + FONDU);
+  const n = Math.round(BOUCLE * TAUX);
+  const f = Math.round(FONDU * TAUX);
+  const s = long.slice(0, n);
+  for (let k = 0; k < f; k++) {
+    const x = k / f;
+    s[k] = s[k] * Math.sin((Math.PI / 2) * x) + long[n + k] * Math.cos((Math.PI / 2) * x);
+  }
+  s.boucle = true;
+  return s;
+}
+
+/** Vent doux : bruit très filtré dont la force ondule lentement. */
+function vent(secondes, force = 1) {
+  const s = vide(secondes);
+  let a = 0;
+  let b = 0;
+  let c = 0;
+  for (let k = 0; k < s.length; k++) {
+    const t = k / TAUX;
+    // Souffle entre 100 et 900 Hz environ : audible aussi sur un haut-parleur de téléphone.
+    a += 0.1 * (hasard() * 2 - 1 - a);
+    b += 0.1 * (a - b);
+    c += 0.015 * (b - c);
+    const houle =
+      0.55 + 0.3 * Math.sin(2 * Math.PI * 0.11 * t) + 0.15 * Math.sin(2 * Math.PI * 0.047 * t + 1);
+    s[k] = (b - c) * houle * force;
+  }
+  return s;
+}
+
+/** Un oiseau au loin : deux ou trois petites notes qui glissent vers l'aigu. */
+function oiseau(s, debut, force) {
+  const base = 2600 + 900 * hasard();
+  const notes = 2 + Math.floor(hasard() * 2);
+  for (let n = 0; n < notes; n++) {
+    let phase = 0;
+    const d0 = debut + n * 0.14;
+    const duree = 0.08;
+    for (let k = Math.round(d0 * TAUX); k < s.length; k++) {
+      const t = k / TAUX - d0;
+      if (t > duree) break;
+      const x = t / duree;
+      phase += (2 * Math.PI * base * (1 + 0.25 * x)) / TAUX;
+      s[k] += Math.sin(phase) * Math.sin(Math.PI * x) ** 2 * force;
+    }
+  }
+}
+
+/** Ambiance « Prairie » : vent léger et quelques oiseaux au loin. */
+function ambiancePrairie() {
+  return boucle((secondes) => {
+    const s = vent(secondes);
+    for (const debut of [1.3, 4.8, 7.1, 10.9, 13.6]) oiseau(s, debut, 0.04);
+    return s;
+  });
+}
+
+/** Ambiance « Brise » : seulement le vent, très calme. */
+function ambianceBrise() {
+  return boucle((secondes) => vent(secondes, 1.2));
+}
+
+/** Ambiance « Boîte à musique » : des notes lentes et rondes (gamme pentatonique). */
+function ambianceBoite() {
+  return boucle((secondes) => {
+    const s = vide(secondes);
+    const gamme = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    // Une petite mélodie fixe de 16 notes, une par seconde, puis le fondu enchaîné.
+    const melodie = [0, 2, 4, 3, 2, 1, 0, 2, 3, 4, 5, 4, 2, 3, 1, 0];
+    for (let n = 0; n < melodie.length; n++) note(s, n, gamme[melodie[n]], 1.6, 0.5, 0.05);
+    for (let n = 0; n < secondes; n += 4) note(s, n + 0.5, 261.63, 2.5, 0.25, 0);
+    return s;
+  });
+}
+
+/**
+ * Les sons à fabriquer, dans cet ordre (le hasard reproductible en dépend : ne pas réordonner).
+ * crete : niveau maximal ; passeBas : coupe les aigus (Hz) ; debit : MP3 (les ambiances sont
+ * plus longues, donc plus légères).
+ */
+const SONS = {
+  crunch: { fabriquer: crunch, crete: 0.6, passeBas: 4500 },
+  glouglou: { fabriquer: glouglou, crete: 0.4, passeBas: 4500 },
+  cri: { fabriquer: cri, crete: 0.4, passeBas: 4500 },
+  courrier: { fabriquer: courrier, crete: 0.85 },
+  couic: { fabriquer: couic, crete: 0.4, passeBas: 4500 },
+  ronron: { fabriquer: ronron, crete: 0.4, passeBas: 4500 },
+  balai: { fabriquer: balai, crete: 0.4, passeBas: 5000 },
+  hop: { fabriquer: hop, crete: 0.4 },
+  pose: { fabriquer: pose, crete: 0.45, passeBas: 4000 },
+  piece: { fabriquer: piece, crete: 0.4 },
+  bravo: { fabriquer: bravo, crete: 0.45 },
+  'ambiance-prairie': { fabriquer: ambiancePrairie, crete: 0.5, debit: '24k', taux: 22050 },
+  'ambiance-brise': { fabriquer: ambianceBrise, crete: 0.5, debit: '24k', taux: 22050 },
+  'ambiance-boite': { fabriquer: ambianceBoite, crete: 0.5, debit: '24k', taux: 22050 },
+};
 
 mkdirSync(sortie, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'sons-'));
 try {
-  for (const [nom, fabriquer] of Object.entries({
-    crunch,
-    glouglou,
-    cri,
-    courrier,
-    couic,
-    ronron,
-  })) {
+  for (const [nom, { fabriquer, crete, passeBas, debit, taux }] of Object.entries(SONS)) {
+    const echantillons = fabriquer();
     const fichierWav = join(tmp, `${nom}.wav`);
-    writeFileSync(
-      fichierWav,
-      wav(Array.from(fabriquer()), DOUX.has(nom) ? (nom === 'crunch' ? 0.6 : 0.4) : 0.85),
-    );
+    writeFileSync(fichierWav, wav(Array.from(echantillons), crete, echantillons.boucle));
     execFileSync('ffmpeg', [
       '-y',
       '-loglevel',
       'error',
       '-i',
       fichierWav,
-      ...(DOUX.has(nom) ? ['-af', 'lowpass=f=4500'] : []),
+      ...(passeBas ? ['-af', `lowpass=f=${passeBas}`] : []),
       '-ac',
       '1',
+      ...(taux ? ['-ar', String(taux)] : []),
       '-b:a',
-      '64k',
+      debit ?? '64k',
       join(sortie, `${nom}.mp3`),
     ]);
     console.log(`${nom}.mp3`);

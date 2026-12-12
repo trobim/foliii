@@ -8,22 +8,53 @@ import type { Action } from '@foliii/game-core';
  * au démarrage et n'est jamais chargé si le joueur a coupé les sons. Aucune erreur de son
  * (navigateur muet, fichier absent) ne gêne le jeu.
  */
-export type Son = 'crunch' | 'glouglou' | 'cri' | 'courrier' | 'couic' | 'ronron';
+export type Son =
+  | 'crunch'
+  | 'glouglou'
+  | 'cri'
+  | 'courrier'
+  | 'couic'
+  | 'ronron'
+  | 'balai'
+  | 'hop'
+  | 'pose'
+  | 'piece'
+  | 'bravo';
 
 export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = {
   /** Un cochon d'Inde mange. */
-  crunch: { fichier: '/sons/crunch.mp3', volume: 0.35 },
+  crunch: { fichier: '/sons/crunch.mp3', volume: 0.5 },
   /** Un cochon d'Inde boit. */
-  glouglou: { fichier: '/sons/glouglou.mp3', volume: 0.35 },
+  glouglou: { fichier: '/sons/glouglou.mp3', volume: 0.5 },
   /** « Couic couic ! » : le cri de joie d'un cochon d'Inde (friandise, envie satisfaite). */
-  couic: { fichier: '/sons/couic.mp3', volume: 0.3 },
+  couic: { fichier: '/sons/couic.mp3', volume: 0.5 },
   /** Le ronron grave d'un cochon d'Inde content (câlin). */
-  ronron: { fichier: '/sons/ronron.mp3', volume: 0.35 },
+  ronron: { fichier: '/sons/ronron.mp3', volume: 0.5 },
   /** Un bébé naît au nid : trois tout petits couics. */
-  cri: { fichier: '/sons/cri.mp3', volume: 0.3 },
+  cri: { fichier: '/sons/cri.mp3', volume: 0.5 },
   /** Une carte postale arrive du Pérou. */
-  courrier: { fichier: '/sons/courrier.mp3', volume: 0.4 },
+  courrier: { fichier: '/sons/courrier.mp3', volume: 0.5 },
+  /** On nettoie la cabane (ou on prépare / défait le nid). */
+  balai: { fichier: '/sons/balai.mp3', volume: 0.5 },
+  /** On soulève un objet pour le déplacer. */
+  hop: { fichier: '/sons/hop.mp3', volume: 0.5 },
+  /** On pose ou on tourne un objet. */
+  pose: { fichier: '/sons/pose.mp3', volume: 0.5 },
+  /** Des pièces : un achat, un cochon d'Inde confié à un villageois. */
+  piece: { fichier: '/sons/piece.mp3', volume: 0.5 },
+  /** La récompense d'une quête. */
+  bravo: { fichier: '/sons/bravo.mp3', volume: 0.5 },
 };
+
+/** Les ambiances au choix, en boucle douce derrière le jeu. */
+export type Ambiance = 'prairie' | 'brise' | 'boite';
+export const AMBIANCES: Readonly<Record<Ambiance, { fichier: string; volume: number }>> = {
+  prairie: { fichier: '/sons/ambiance-prairie.mp3', volume: 0.35 },
+  brise: { fichier: '/sons/ambiance-brise.mp3', volume: 0.35 },
+  boite: { fichier: '/sons/ambiance-boite.mp3', volume: 0.3 },
+};
+/** L'ambiance jouée dans le jeu quand les sons sont activés. */
+export const AMBIANCE_DU_JEU: Ambiance = 'prairie';
 
 /**
  * Le son d'une action réussie du joueur (aucun pour les autres). Une friandise rare ou une envie
@@ -41,6 +72,12 @@ export function sonDeLAction(
   }
   if (action.type === 'eau') return 'glouglou';
   if (action.type === 'calin') return 'ronron';
+  if (action.type === 'nettoyer' || action.type === 'preparerNid' || action.type === 'defaireNid') {
+    return 'balai';
+  }
+  if (action.type === 'deplacerObjet') return 'pose';
+  if (action.type === 'acheter' || action.type === 'servirVillageois') return 'piece';
+  if (action.type === 'recompenseQuete') return 'bravo';
   return null;
 }
 
@@ -60,7 +97,10 @@ const prets = new Map<Son, Howl>();
 /** Le réglage « Sons » du joueur. Couper arrête aussi les sons en cours. */
 export function activerSons(oui: boolean) {
   actifs = oui;
-  if (!oui) for (const h of prets.values()) h.stop();
+  if (!oui) {
+    for (const h of prets.values()) h.stop();
+    jouerAmbiance(null);
+  }
 }
 
 export const sonsActifs = () => actifs;
@@ -86,5 +126,40 @@ export function jouer(son: Son | null) {
     })
     .catch(() => {
       // Pas de son, tant pis : le jeu continue.
+    });
+}
+
+let ambianceVoulue: Ambiance | null = null;
+const boucles = new Map<Ambiance, Howl>();
+
+/** Arrête l'ambiance quand la page est cachée, la reprend au retour. */
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    for (const [id, h] of boucles) {
+      if (document.hidden || id !== ambianceVoulue) h.pause();
+      else if (!h.playing()) h.play();
+    }
+  });
+}
+
+/** Lance une ambiance en boucle (ou l'arrête avec null). Une seule à la fois. Jamais d'erreur. */
+export function jouerAmbiance(id: Ambiance | null) {
+  ambianceVoulue = id && actifs ? id : null;
+  for (const [autre, h] of boucles) if (autre !== ambianceVoulue) h.pause();
+  const voulue = ambianceVoulue;
+  if (!voulue || typeof window === 'undefined') return;
+  howler()
+    .then(({ Howl }) => {
+      if (ambianceVoulue !== voulue) return;
+      let h = boucles.get(voulue);
+      if (!h) {
+        const { fichier, volume } = AMBIANCES[voulue];
+        h = new Howl({ src: [fichier], volume, loop: true, preload: true });
+        boucles.set(voulue, h);
+      }
+      if (!h.playing() && !document.hidden) h.play();
+    })
+    .catch(() => {
+      // Pas d'ambiance, tant pis : le jeu continue.
     });
 }
