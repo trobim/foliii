@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Html, MapControls, RoundedBox } from '@react-three/drei';
+import { Html, MapControls } from '@react-three/drei';
 import {
   CanvasTexture,
   ConeGeometry,
@@ -20,6 +20,7 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   SphereGeometry,
+  BoxGeometry,
   Vector3,
   type Group,
 } from 'three';
@@ -47,18 +48,72 @@ interface Ile {
 
 /** L'archipel de la Prairie : la maison (14 cases, cabane au niveau 4) et ses îles voisines. */
 /**
- * Une seule grande île qui grandit (retour de Fabio) : les « zones » sont des coins de la même
- * île, sans ponts. La brume couvre la partie pas encore achetée.
+ * Une seule île qui grandit (retour de Fabio) : la cabane reste au centre et chaque nouvelle
+ * zone se colle sur un bord, où on veut, sans couture ni pont. La brume = zone pas encore achetée.
  */
-const COTE_ILE = 26;
 const ILES: readonly Ile[] = [
-  { id: 'maison', nom: 'La cabane', emoji: '🏠', x: -6, z: -6, cote: 12, genre: 'maison', cochons: 8 },
-  { id: 'potager', nom: 'Le potager', emoji: '🥕', x: 7, z: -8, cote: 8, genre: 'potager', cochons: 2 },
-  { id: 'foin', nom: 'Le champ de foin', emoji: '🌾', x: -8, z: 7, cote: 8, genre: 'foin', cochons: 2 },
-  { id: 'jeux', nom: 'Le parc de jeux', emoji: '🎈', x: 8, z: 0, cote: 7, genre: 'jeux', cochons: 3 },
-  { id: 'village', nom: 'Le village', emoji: '🚪', x: 8, z: 9, cote: 6, genre: 'village', cochons: 0 },
-  { id: 'brume', nom: 'Coin dans la brume', emoji: '🔒', x: -0.5, z: 8.5, cote: 7, genre: 'brume', cochons: 0 },
+  {
+    id: 'maison',
+    nom: 'La cabane',
+    emoji: '🏠',
+    x: 0,
+    z: 0,
+    cote: 12,
+    genre: 'maison',
+    cochons: 8,
+  },
+  {
+    id: 'potager',
+    nom: 'Le potager',
+    emoji: '🥕',
+    x: 10,
+    z: 0,
+    cote: 8,
+    genre: 'potager',
+    cochons: 2,
+  },
+  {
+    id: 'foin',
+    nom: 'Le champ de foin',
+    emoji: '🌾',
+    x: -10,
+    z: -2,
+    cote: 8,
+    genre: 'foin',
+    cochons: 2,
+  },
+  {
+    id: 'jeux',
+    nom: 'Le parc de jeux',
+    emoji: '🎈',
+    x: 2,
+    z: -9,
+    cote: 6,
+    genre: 'jeux',
+    cochons: 3,
+  },
+  {
+    id: 'village',
+    nom: 'Le village',
+    emoji: '🚪',
+    x: -2,
+    z: 9,
+    cote: 6,
+    genre: 'village',
+    cochons: 0,
+  },
+  {
+    id: 'brume',
+    nom: 'Zone dans la brume',
+    emoji: '🔒',
+    x: 9,
+    z: 7,
+    cote: 6,
+    genre: 'brume',
+    cochons: 0,
+  },
 ];
+const BORNE = 14;
 const ile = (id: string) => ILES.find((i) => i.id === id)!;
 const zoneEn = (x: number, z: number) =>
   ILES.find((i) => Math.abs(x - i.x) <= i.cote / 2 && Math.abs(z - i.z) <= i.cote / 2) ?? null;
@@ -94,19 +149,26 @@ function textureCases(): CanvasTexture {
   return t;
 }
 
-function Sol({ onToucher }: { onToucher: (e: ThreeEvent<MouseEvent>) => void }) {
+// Herbe et terre partagées par toutes les zones : deux zones voisines se touchent sans couture.
+const MAT_TERRE = new MeshStandardMaterial({ color: palette.sol.terre, roughness: 1 });
+const GEO_DALLE = new BoxGeometry(1, 1.6, 1);
+
+function Sol({ i, onToucher }: { i: Ile; onToucher: (e: ThreeEvent<MouseEvent>) => void }) {
   const mat = useMemo(() => {
     const t = textureCases();
-    t.repeat.set(COTE_ILE, COTE_ILE);
+    t.repeat.set(i.cote, i.cote);
     return new MeshStandardMaterial({ map: t, roughness: 0.95 });
-  }, []);
+  }, [i]);
   return (
     <group onClick={onToucher}>
-      <RoundedBox args={[COTE_ILE + 0.2, 1.6, COTE_ILE + 0.2]} radius={0.4} position={[0, -0.85, 0]}>
-        <meshStandardMaterial color={palette.sol.terre} roughness={1} />
-      </RoundedBox>
+      <mesh
+        geometry={GEO_DALLE}
+        material={MAT_TERRE}
+        position={[0, -0.8, 0]}
+        scale={[i.cote, 1, i.cote]}
+      />
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.001, 0]} material={mat}>
-        <planeGeometry args={[COTE_ILE, COTE_ILE]} />
+        <planeGeometry args={[i.cote, i.cote]} />
       </mesh>
     </group>
   );
@@ -250,7 +312,12 @@ function Promeneur({
   );
 }
 
-function ContenuIle({ i, montrerCochons, choisi, onChoisir }: {
+function ContenuIle({
+  i,
+  montrerCochons,
+  choisi,
+  onChoisir,
+}: {
   i: Ile;
   montrerCochons: boolean;
   choisi: string | null;
@@ -263,12 +330,23 @@ function ContenuIle({ i, montrerCochons, choisi, onChoisir }: {
           <group position={[-3.5, 0, -3.5]}>
             <Modele nom="cabane4" taille={5.5} secours={null} />
           </group>
-          <ModeleInstancie nom="cloture" taille={2} axe="x" placements={placementsCloture(i.cote)} secours={null} />
+          <ModeleInstancie
+            nom="cloture"
+            taille={2}
+            axe="x"
+            placements={placementsCloture(i.cote)}
+            secours={null}
+          />
         </>
       )}
       {i.genre === 'potager' && <Potager cote={i.cote} />}
       {i.genre === 'foin' && (
-        <ModeleInstancie nom="foin" taille={1.1} placements={placementsGrille(i.cote, 2)} secours={null} />
+        <ModeleInstancie
+          nom="foin"
+          taille={1.1}
+          placements={placementsGrille(i.cote, 2)}
+          secours={null}
+        />
       )}
       {i.genre === 'jeux' && (
         <>
@@ -280,9 +358,7 @@ function ContenuIle({ i, montrerCochons, choisi, onChoisir }: {
           ))}
         </>
       )}
-      {i.genre === 'village' && (
-        <Modele nom="porte" taille={3} axe="y" secours={null} />
-      )}
+      {i.genre === 'village' && <Modele nom="porte" taille={3} axe="y" secours={null} />}
       {i.genre === 'brume' && (
         <>
           <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]}>
@@ -298,7 +374,13 @@ function ContenuIle({ i, montrerCochons, choisi, onChoisir }: {
           return (
             <Promeneur
               key={id}
-              graine={k === 0 && i.id === 'maison' ? 'popcorn' : k === 1 && i.id === 'maison' ? 'chocolat' : id}
+              graine={
+                k === 0 && i.id === 'maison'
+                  ? 'popcorn'
+                  : k === 1 && i.id === 'maison'
+                    ? 'chocolat'
+                    : id
+              }
               cote={i.cote}
               depart={k + 1}
               choisi={choisi === id}
@@ -360,7 +442,7 @@ function Monde({
     }
     // Garde la vue au-dessus de l'archipel.
     const t = c.target;
-    const borne = COTE_ILE / 2;
+    const borne = BORNE;
     if (Math.abs(t.x) > borne || Math.abs(t.z - 0) > borne) {
       const avant = t.clone();
       t.x = Math.max(-borne, Math.min(borne, t.x));
@@ -379,7 +461,9 @@ function Monde({
     m.images++;
     if (m.t > 0.5) {
       const info = gl.info.render;
-      setStats(`${Math.round(m.images / m.t)} i/s · ${info.calls} dessins · ${Math.round(info.triangles / 1000)} k tri`);
+      setStats(
+        `${Math.round(m.images / m.t)} i/s · ${info.calls} dessins · ${Math.round(info.triangles / 1000)} k tri`,
+      );
       m.t = 0;
       m.images = 0;
     }
@@ -394,23 +478,25 @@ function Monde({
         enableDamping
         dampingFactor={0.12}
         screenSpacePanning={false}
-        // Pas de rotation (choix de Fabio) : angle fixe, le zoom va vers l'endroit pincé.
-        enableRotate={false}
+        // Un doigt glisse ; deux doigts zooment (vers l'endroit pincé) et tournent à 360°.
+        minPolarAngle={(35 * Math.PI) / 180}
+        maxPolarAngle={(60 * Math.PI) / 180}
         zoomToCursor
         onStart={() => setVol(null)}
       />
       <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.5]} />
       <directionalLight position={[-6, 12, 8]} intensity={1.8} color={palette.lumiere.soleil} />
-      <Sol
-        onToucher={(e) => {
-                    // Toucher une zone la centre, sans changer le zoom (idée de Fabio).
-          setChoisi(null);
-          const z = zoneEn(e.point.x, e.point.z);
-          if (z) setVol({ cible: new Vector3(z.x, 0, z.z) });
-        }}
-      />
       {ILES.map((i) => (
         <group key={i.id} position={[i.x, 0, i.z]}>
+          <Sol
+            i={i}
+            onToucher={(e) => {
+              // Toucher une zone la centre, sans changer le zoom (idée de Fabio).
+              e.stopPropagation();
+              setChoisi(null);
+              setVol({ cible: new Vector3(i.x, 0, i.z) });
+            }}
+          />
           <ContenuIle
             i={i}
             montrerCochons={montrerCochons}
@@ -493,7 +579,7 @@ function ArchipelProto(): JSX.Element {
         <button
           type="button"
           className={niveau === 'monde' ? 'actif' : ''}
-          onClick={() => setVol({ cible: new Vector3(0, 0, 0), largeur: 36 })}
+          onClick={() => setVol({ cible: new Vector3(0, 0, 0), largeur: 34 })}
         >
           🗺️ Carte
         </button>
