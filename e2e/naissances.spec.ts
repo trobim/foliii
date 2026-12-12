@@ -97,45 +97,82 @@ async function passerLeTemps(page: Page, minutes: number) {
 
 /** Ce que le test lit d'un objet Three.js (sans importer three dans les parcours). */
 interface Vecteur3D {
+  x: number;
+  z: number;
   clone(): Vecteur3D;
   setY(y: number): Vecteur3D;
   project(camera: unknown): { x: number; y: number; z: number };
 }
 interface Objet3D {
   name: string;
+  parent: Objet3D | null;
   position: Vecteur3D;
   userData: Record<string, unknown>;
 }
 interface Scene3D {
+  children: unknown[];
   traverse(f: (o: Objet3D) => void): void;
-  __r3f?: { root?: { getState?: () => { camera?: { updateMatrixWorld(): void } } } };
+  __r3f?: {
+    root?: {
+      getState?: () => {
+        camera?: { updateMatrixWorld(): void };
+        raycaster?: {
+          setFromCamera(p: { x: number; y: number }, camera: unknown): void;
+          intersectObjects(o: unknown[], recursive: boolean): { object: Objet3D }[];
+        };
+      };
+    };
+  };
 }
 
-/** Où le nid est à l'écran (px de la page) et comment il se présente, lu dans la scène 3D. */
-async function nidSurEcran(page: Page) {
-  return page.evaluate(() => {
+/**
+ * Où le nid est à l'écran (px de la page) et comment il se présente, lu dans la scène 3D.
+ * `decalages` (x, z en mètres de la scène, autour du centre) : les points du panier à viser. Pendant
+ * la sieste, les deux parents couchés au milieu prennent le toucher (c'est leur menu qui s'ouvre).
+ */
+async function nidSurEcran(page: Page, decalages: [number, number][] = [[0, 0]]) {
+  return page.evaluate((candidats) => {
     const scenes = (window as unknown as { __e2eScenes: Scene3D[] }).__e2eScenes;
     for (const scene of scenes) {
       let nid: Objet3D | null = null as Objet3D | null;
       scene.traverse((o) => {
         if (o.name === 'nid') nid = o;
       });
-      const camera = scene.__r3f?.root?.getState?.().camera;
+      const etat = scene.__r3f?.root?.getState?.();
+      const camera = etat?.camera;
       const canvas = document.querySelector('canvas');
       if (!nid || !camera || !canvas) continue;
       camera.updateMatrixWorld();
-      // Le centre du panier, un peu au-dessus du sol.
-      const point = nid.position.clone().setY(0.25).project(camera);
       const r = canvas.getBoundingClientRect();
+      // Chaque point visé : le centre du panier (un peu au-dessus du sol), ou un point du bord.
+      // On garde le premier où le rayon touche le nid lui-même : un parent qui trottine encore
+      // vers le panier, ou couché dedans, prendrait le toucher à sa place.
+      let choix: { x: number; y: number; z: number; libre: boolean } | null = null;
+      for (const d of candidats) {
+        const bas = nid.position.clone().setY(0.25);
+        bas.x += d[0];
+        bas.z += d[1];
+        const point = bas.project(camera);
+        let libre = false;
+        if (etat?.raycaster) {
+          etat.raycaster.setFromCamera({ x: point.x, y: point.y }, camera);
+          const premier = etat.raycaster.intersectObjects(scene.children, true)[0]?.object ?? null;
+          for (let o = premier; o; o = o.parent) if (o === nid) libre = true;
+        }
+        if (!choix || (libre && !choix.libre)) choix = { ...point, libre };
+        if (libre) break;
+      }
+      if (!choix) continue;
       return {
-        x: r.left + ((point.x + 1) / 2) * r.width,
-        y: r.top + ((1 - point.y) / 2) * r.height,
+        libre: choix.libre,
+        x: r.left + ((choix.x + 1) / 2) * r.width,
+        y: r.top + ((1 - choix.y) / 2) * r.height,
         apparence: nid.userData.apparence as string,
-        devant: point.z < 1,
+        devant: choix.z < 1,
       };
     }
     return null;
-  });
+  }, decalages);
 }
 
 /** Piquou parle une annonce après l'autre : on fait avancer l'horloge jusqu'à voir la bonne. */
@@ -153,18 +190,39 @@ async function attendreAnnonce(page: Page, motif: RegExp) {
     .toMatch(motif);
 }
 
+/** Points du bord du panier (x, z autour du centre), côté caméra d'abord : hors des places des parents. */
+const BORD_DU_NID: [number, number][] = [
+  [0.5, 0.5],
+  [0.7, 0.2],
+  [0.2, 0.7],
+  [0.35, 0.6],
+  [0.6, 0.35],
+  [-0.1, 0.65],
+  [0.65, -0.1],
+];
+
 /** Un vrai toucher du doigt sur le nid dans la scène (pas le bouton caché). */
-async function toucherNid3D(page: Page) {
-  let cible = await nidSurEcran(page);
-  // La caméra glisse un instant au départ : on attend que le nid ne bouge plus.
+async function toucherNid3D(page: Page, decalages?: [number, number][]) {
+  const pendantLaSieste = decalages !== undefined;
+  let cible = await nidSurEcran(page, decalages);
+  // La caméra glisse un instant au départ, les parents trottinent vers le nid : on attend que
+  // le nid ne bouge plus et que rien ne passe devant le point touché.
   await expect
-    .poll(async () => {
-      const avant = cible;
-      cible = await nidSurEcran(page);
-      return (
-        !!avant && !!cible && Math.abs(avant.x - cible.x) < 1 && Math.abs(avant.y - cible.y) < 1
-      );
-    })
+    .poll(
+      async () => {
+        const avant = cible;
+        cible = await nidSurEcran(page, decalages);
+        return (
+          !!avant &&
+          !!cible &&
+          (cible.libre || !pendantLaSieste) &&
+          Math.abs(avant.x - cible.x) < 1 &&
+          Math.abs(avant.y - cible.y) < 1
+        );
+      },
+      // Les parents trottinent jusqu'au panier à la vitesse de l'image (lent en WebGL logiciel).
+      { timeout: 20_000 },
+    )
     .toBe(true);
   expect(cible?.devant, 'le nid est devant la caméra').toBe(true);
   const vue = page.viewportSize()!;
@@ -496,7 +554,9 @@ test.describe('Le nid douillet à préparer', () => {
     await gagnerLeDefi(page);
     await passerLeTemps(page, 0.2);
     await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
-    await toucherNid3D(page);
+    // Les deux parents dorment au milieu du panier et prennent le toucher : on vise le bord
+    // du panier côté caméra, loin de leurs places (le toucher d'un parent ouvre son menu).
+    await toucherNid3D(page, BORD_DU_NID);
     await attendreAnnonce(page, /Chut, sieste au nid/);
     await expect(menuNid(page)).toHaveCount(0);
     expect(erreurs).toEqual([]);
@@ -645,8 +705,15 @@ test.describe('Le nid douillet à préparer', () => {
     await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
     const nid = (await lireSauvegarde(page)).nid;
     expect([...nid.parents].sort()).toEqual(['chocolat', 'pistache-v']);
-    // Piquou annonce qui fait la sieste, sans mot interdit.
-    await attendreAnnonce(page, /font la sieste au nid 💤/);
+    // Le duo s'est installé à l'ouverture, après une courte absence : Piquou l'annonce, ou, comme
+    // pour toute absence marquée d'une nouvelle (J2+), la carte « Pendant ton absence » la
+    // raconte à sa place (useFerme.ts : le bilan remplace les annonces du chargement). Dans les deux cas, sans mot interdit.
+    await expect
+      .poll(async () => {
+        const carte = (await bilan(page).count()) > 0 ? await bilan(page).innerText() : '';
+        return `${carte}\n${await cactus(page).innerText()}`;
+      })
+      .toMatch(/(Pistache et Chocolat|Chocolat et Pistache) (au nid|font la sieste au nid) 💤/);
     await expect(page.locator('body')).not.toContainText(MOTS_INTERDITS);
     await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
   });
@@ -774,8 +841,9 @@ test.describe('Le nid douillet à préparer', () => {
     await choisir(page, nouveaux[0]!);
     // Adulte (20 min) : la fiche n'affiche plus « Bébé ».
     await expect(menu(page, nouveaux[0]!).locator('.carte-etat')).toHaveCount(0);
+    // « Surprise dans le nid ! » passe en premier dans la file de Piquou : on laisse défiler.
     await appuyer(nidClavier(page));
-    await expect(cactus(page)).toContainText(/tout plat/);
+    await attendreAnnonce(page, /tout plat/);
   });
 
   test('le bébé est petit, nommé « Bébé » sur sa fiche, avec six soins seulement', async ({
