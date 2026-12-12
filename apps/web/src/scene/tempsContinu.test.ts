@@ -13,12 +13,15 @@ describe('avancerTemps', () => {
     expect(avancerTemps(5, 40)).toBe(5 + PAS_MAX);
   });
 
-  it("un bébé né juste avant un mini-défi est visible à la fin de son apparition", () => {
-    // Bug de prod : l'horloge de la scène repart de 0 quand le mini-défi s'ouvre (pause de la 3D).
-    // Avec le temps continu, l'apparition commencée avant la pause se termine quand même.
-    let temps = 300;
-    const debut = temps;
+  it('un bébé né juste avant le carnet ou un mini-défi est visible après', () => {
+    // Bug de prod : l'horloge de la scène repart de 0 quand la 3D se met en pause.
+    const naissance = 300;
+    // Ancienne façon (horloge de la scène) : le début est dans le futur, le bébé reste à 0.
+    const horlogeRemiseAZero = 1.5;
+    expect(ressortApparition(horlogeRemiseAZero - naissance)).toBe(0);
+    // Temps continu : il avance image par image, même à travers la pause.
+    let temps = naissance;
     for (let i = 0; i < 90; i++) temps = avancerTemps(temps, 1 / 60);
-    expect(ressortApparition(temps - debut)).toBe(1);
+    expect(ressortApparition(temps - naissance)).toBe(1);
   });
 });
