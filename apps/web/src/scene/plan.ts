@@ -252,13 +252,14 @@ export function ecartEntre(a: number, b: number): number {
 
 /**
  * Points de départ des cochons d'Inde, dans l'ordre de la liste : autour du nid à sa case de
- * départ (x de 0 à 2, z de −1 à 1), sans être dessus.
+ * départ (x de 0 à 2, z de −1 à 1), sans être dessus, et jamais devant la gamelle, le foin ou la
+ * place de la mangeoire (x de 1,5 à 2,5, z ≈ −1,5) : le toucher irait au cochon d'Inde.
  */
 export const DEPARTS: ReadonlyArray<readonly [number, number]> = [
   [0.1, 1.65],
-  [2.6, -0.4],
-  [-0.8, -0.4],
   [2.4, 2.4],
+  [-0.8, -0.4],
+  [-1.0, 1.0],
 ];
 
 /** Marge à garder entre un cochon d'Inde et la clôture de l'enclos. */
