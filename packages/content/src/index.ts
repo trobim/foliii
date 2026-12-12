@@ -405,7 +405,7 @@ export const TEXTES = {
   miniDefis: {
     biberon: {
       titre: 'Le biberon',
-      consigne: 'Le trait bouge, le lait accélère : lâche pile au trait !',
+      consigne: 'Trait au hasard, lait qui accélère : lâche pile au trait !',
       reussi: 'Pile au trait ! Le nid est doré ✨',
       rate: 'Un peu à côté, pas grave : le nid est prêt quand même !',
     },
@@ -1055,11 +1055,6 @@ export const MINI_DEFIS = {
     tolerance: 0.05,
     /** Trait de la démonstration (le trait de la partie vient de traitMin/traitMax). */
     trait: 0.65,
-    /**
-     * @deprecated Ancienne vitesse constante, gardée pour la compilation le temps que
-     * l'agent mini-jeux passe à vitesseDebut / vitesseFin.
-     */
-    vitesseRemplissage: 0.35,
   },
   /**
    * Tri des légumes (retour de Fabio, 12/12 : plus dur).
