@@ -28,8 +28,11 @@ import {
 } from './placementScene';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
-/** Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). */
-export const HAUT_ZONE_EMPLACEMENT = 2.1;
+/**
+ * Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). Pas plus : vue de la
+ * caméra, une zone plus haute passerait devant les objets du fond (le biberon derrière le foin).
+ */
+export const HAUT_ZONE_EMPLACEMENT = 1.3;
 /** Le panneau regarde la caméra (qui regarde depuis +x, +z). */
 const FACE_CAMERA = Math.PI / 4;
 
