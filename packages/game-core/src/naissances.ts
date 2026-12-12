@@ -427,12 +427,13 @@ export function messageNid(ferme: Ferme, maintenant: number): Message {
   return texteNid('nidSieste', { n: p.minutesRestantes });
 }
 
-/** Apparence du nid dans la scène (clé de TEXTES.interface.etatsNid). */
+/** Apparence du nid dans la scène (clé de TEXTES.interface.etatsNid) : plat, doré ou occupé. */
 export function apparenceNid(ferme: Ferme): ApparenceNid {
   const nid = ferme.nid;
   if (nid.etat === 'vide') return 'plat';
   if (nid.etat === 'occupe') return 'occupe';
-  return nid.bonusMiniDefi ? 'dore' : 'prepare';
+  // Tout nid préparé est doré, même celui d'une vieille sauvegarde (préparé sans bonus).
+  return 'dore';
 }
 
 /** Actions du menu en cercle du nid : préparer (plat), défaire (préparé), rien (sieste). */

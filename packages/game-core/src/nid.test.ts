@@ -74,7 +74,7 @@ const modifie = (f: Ferme, id: string, p: Partial<Cochon>): Ferme => ({
   ...f,
   cochons: f.cochons.map((c) => (c.id === id ? { ...c, ...p } : c)),
 });
-const preparer = (graine = 1, miniDefiReussi = false): Action => ({
+const preparer = (graine = 1, miniDefiReussi = true): Action => ({
   type: 'preparerNid',
   miniDefiReussi,
   graine,
@@ -117,11 +117,26 @@ describe('le nid à 3 états', () => {
     expect(texteDe(installation!.message)).toBe('Popcorn et Chocolat font la sieste au nid 💤');
   });
 
-  it('mini-défi raté : nid préparé quand même, sans bonus', () => {
-    const r = agir(heureuse(), preparer(7, false), T0);
-    expect(r.ok).toBe(true);
-    expect(texteDe(r.message)).toBe(TEXTES.reproduction.nidPrepare);
-    expect(r.ferme.nid).toMatchObject({ etat: 'occupe', bonusMiniDefi: false, graine: 7 });
+  it('mini-défi raté : rien ne change, Piquou propose de retenter', () => {
+    const f = heureuse();
+    const r = agir(f, preparer(7, false), T0);
+    expect(r.ok).toBe(false);
+    expect(r.message).toEqual({ groupe: 'reproduction', cle: 'nidPasReussi', valeurs: {} });
+    expect(texteDe(r.message)).toBe(TEXTES.reproduction.nidPasReussi);
+    expect(r.ferme).toEqual(f);
+    expect(r.evenements).toEqual([]);
+    expect(apparenceNid(r.ferme)).toBe('plat');
+    expect(actionsNid(r.ferme)).toEqual(['preparerNid']);
+    // On rejoue, on réussit : nid doré.
+    expect(agir(r.ferme, preparer(7, true), T0).ferme.nid).toMatchObject({ bonusMiniDefi: true });
+  });
+
+  it('vieille sauvegarde : un nid préparé sans bonus reste valable et s’affiche doré', () => {
+    const f: Ferme = { ...triste(), nid: { etat: 'prepare', bonusMiniDefi: false, graine: 3 } };
+    FermeSchema.parse(f);
+    expect(apparenceNid(f)).toBe('dore');
+    expect(actionsNid(f)).toEqual(['defaireNid']);
+    expect(agir(f, { type: 'defaireNid' }, T0).ferme.nid).toEqual({ etat: 'vide' });
   });
 
   it('sans duo possible, le nid préparé attend sans limite et Piquou dit pourquoi', () => {
@@ -130,7 +145,6 @@ describe('le nid à 3 états', () => {
     expect(r.ok).toBe(true);
     expect(r.ferme.nid).toEqual({ etat: 'prepare', bonusMiniDefi: true, graine: 3 });
     expect(apparenceNid(r.ferme)).toBe('dore');
-    expect(apparenceNid(agir(f, preparer(3, false), T0).ferme)).toBe('prepare');
     expect(actionsNid(r.ferme)).toEqual(['defaireNid']);
     expect(r.evenements).toEqual([]);
     expect(texteDe(messageNid(r.ferme, T0))).toBe(
@@ -444,8 +458,34 @@ describe('invariants du nid (propriétés)', () => {
     fc.assert(
       fc.property(arbFerme, fc.integer(), fc.boolean(), (f, graine, defi) => {
         const r = agir(f, preparer(graine, defi), T0);
-        if (r.ferme.nid.etat === 'prepare') expect(coupleDuNid(r.ferme, T0).ok).toBe(false);
+        if (!defi) expect(r.ferme).toEqual(f);
+        else if (r.ferme.nid.etat === 'prepare') expect(coupleDuNid(r.ferme, T0).ok).toBe(false);
         else expect(r.ferme.nid.etat).toBe('occupe');
+      }),
+    );
+  });
+
+  it('mini-défi raté : la ferme ne change jamais, quel que soit son état', () => {
+    fc.assert(
+      fc.property(arbFerme, fc.integer(), (f, graine) => {
+        const avant = structuredClone(f);
+        const r = agir(f, preparer(graine, false), T0);
+        expect(r.ok).toBe(false);
+        expect(r.message.cle).toBe('nidPasReussi');
+        expect(r.ferme).toEqual(avant);
+        expect(r.evenements).toEqual([]);
+      }),
+    );
+  });
+
+  it('tout nid préparé par le joueur est doré', () => {
+    fc.assert(
+      fc.property(arbFerme, fc.integer(), fc.boolean(), (f, graine, defi) => {
+        const r = agir({ ...f, nid: { etat: 'vide' } }, preparer(graine, defi), T0);
+        if (r.ok) {
+          expect(r.ferme.nid).toMatchObject({ bonusMiniDefi: true });
+          if (r.ferme.nid.etat === 'prepare') expect(apparenceNid(r.ferme)).toBe('dore');
+        }
       }),
     );
   });
