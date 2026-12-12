@@ -26,7 +26,7 @@ import { hasardFixe } from './plan';
 /*
  * Ambiance de la Prairie (style Foliii : diorama de jouets en feutrine, lumière dorée) :
  * herbes hautes qui ondulent, petits cailloux, champignons à pois, papillons, grains de pollen
- * dorés qui flottent et nuages doux autour de l'île. Pensé pour les tablettes : chaque famille
+ * dorés qui flottent. Pensé pour les tablettes : chaque famille
  * d'objets est dessinée en un seul appel (instances), aucun post-traitement, rien ne fait
  * d'ombre portée sauf les papillons. Avec `immobile` (mouvements réduits), tout reste en place.
  */
@@ -408,82 +408,6 @@ function Pollen({ palette, immobile }: { palette: Palette; immobile: boolean }) 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Nuages autour de l'île
-
-/** Chaque nuage : angle autour de l'île, distance, hauteur, taille. */
-const NUAGES = [
-  { a: 3.3, d: 12, y: -2.2, t: 0.85 },
-  { a: 4.2, d: 13, y: -3.2, t: 0.7 },
-  { a: 2.55, d: 11.5, y: -3.0, t: 0.75 },
-  { a: 5.45, d: 11, y: -2.6, t: 0.7 },
-  { a: 0.95, d: 9, y: -4.6, t: 0.9 },
-  { a: 0.1, d: 10, y: -4.0, t: 0.65 },
-  { a: 1.8, d: 10, y: -4.2, t: 0.7 },
-  // Deux nuages hauts, loin derrière la cabane : habillent le ciel en mode portrait.
-  { a: 3.86, d: 18, y: -6.9, t: 1.15 },
-  { a: 4.04, d: 24, y: -11.2, t: 1.0 },
-] as const;
-/** Boules d'un nuage (x, y, z, rayon) : dodu au milieu, plat dessous. */
-const BOULES: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0, 0, 0, 0.9],
-  [0.95, -0.15, 0.1, 0.7],
-  [-0.95, -0.2, -0.05, 0.65],
-  [0.45, 0.35, -0.2, 0.62],
-  [-0.4, 0.3, 0.25, 0.55],
-];
-
-function Nuages({ palette, immobile }: { palette: Palette; immobile: boolean }) {
-  const ref = useRef<InstancedMesh>(null);
-  const materiau = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: palette.ambiance.nuage,
-        emissive: palette.ambiance.nuageOmbre,
-        emissiveIntensity: 0.9,
-        roughness: 1,
-      }),
-    [palette.ambiance.nuage, palette.ambiance.nuageOmbre],
-  );
-  const o = useMemo(() => new Object3D(), []);
-
-  useFrame(({ clock }) => {
-    const m = ref.current;
-    if (!m) return;
-    const t = immobile ? 0 : clock.elapsedTime;
-    let n = 0;
-    NUAGES.forEach((nu, k) => {
-      // Dérive très lente autour de l'île et léger flottement.
-      const a = nu.a + t * 0.012;
-      const cx = Math.cos(a) * nu.d;
-      const cz = Math.sin(a) * nu.d;
-      const cy = nu.y + Math.sin(t * 0.3 + k) * 0.12;
-      for (const [x, y, z, r] of BOULES) {
-        // Le nuage reste tourné vers le centre (sa longueur suit le tour de l'île).
-        const lx = x * nu.t;
-        o.position.set(
-          cx - Math.sin(a) * lx + Math.cos(a) * z * nu.t,
-          cy + y * nu.t * 0.8,
-          cz + Math.cos(a) * lx + Math.sin(a) * z * nu.t,
-        );
-        o.scale.set(r * 2 * nu.t, r * 1.5 * nu.t, r * 2 * nu.t);
-        o.updateMatrix();
-        m.setMatrixAt(n++, o.matrix);
-      }
-    });
-    m.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <instancedMesh
-      ref={ref}
-      args={[GEO.boule, materiau, NUAGES.length * BOULES.length]}
-      frustumCulled={false}
-      raycast={() => null}
-    />
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
 
 /**
  * Toute l'ambiance de la Prairie. À poser à côté du décor, dans la même scène.
@@ -514,7 +438,6 @@ export function Ambiance({
         />
       ))}
       <Pollen palette={palette} immobile={immobile} />
-      <Nuages palette={palette} immobile={immobile} />
     </group>
   );
 }
