@@ -381,7 +381,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   };
 
   return (
-    <main className={mouvementReduit ? 'ecran mouvement-reduit' : 'ecran'}>
+    <main
+      className={[
+        'ecran',
+        mouvementReduit ? 'mouvement-reduit' : '',
+        // Fiche d'un cochon d'Inde ouverte : les messages passent sur la ligne des coins.
+        cochon && !dialogue ? 'fiche-ouverte' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <Canvas
         className="scene"
         shadows="percentage"
