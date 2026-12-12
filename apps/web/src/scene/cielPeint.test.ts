@@ -1,48 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import {
-  cadrageCiel,
-  DEBUT_MER,
-  FENETRE_CIEL,
-  HAUTEUR_CIEL,
-  LARGEUR_CIEL,
-  planMer,
-  planNuages,
-} from './cielPeint';
+import { cadrageFond, FENETRE_FOND, HORIZON } from './cielPeint';
 
-describe('ciel peint', () => {
-  it('les nuages du ciel restent au-dessus de la mer de nuages', () => {
-    for (const n of planNuages()) {
-      const bas = Math.max(...n.boules.map((b) => n.y + b.y + b.r));
-      expect(bas).toBeLessThan(HAUTEUR_CIEL * DEBUT_MER);
+/** Haut de la fenêtre montrée, en part de la texture depuis le haut. */
+const hautFenetre = (plongee: number) => {
+  const { repetitionY, decalageY } = cadrageFond(plongee);
+  return 1 - (decalageY + repetitionY);
+};
+
+describe('fond de la Prairie', () => {
+  it('caméra au plus bas : on voit le ciel en haut de l’écran', () => {
+    expect(hautFenetre(0)).toBeCloseTo(0);
+  });
+
+  it('vue de dessus : plus de ciel, seulement le sol', () => {
+    expect(hautFenetre(1)).toBeGreaterThan(HORIZON);
+    expect(hautFenetre(1) + FENETRE_FOND).toBeCloseTo(1);
+  });
+
+  it('la fenêtre reste dans la texture', () => {
+    for (const p of [-1, 0, 0.3, 0.7, 1, 2]) {
+      const { repetitionY, decalageY } = cadrageFond(p);
+      expect(decalageY).toBeGreaterThanOrEqual(0);
+      expect(decalageY + repetitionY).toBeLessThanOrEqual(1 + 1e-9);
     }
-  });
-
-  it('la mer de nuages couvre tout le bas de la texture', () => {
-    const rangees = planMer();
-    expect(rangees.at(-1)!.every((b) => b.y + b.r >= HAUTEUR_CIEL)).toBe(true);
-  });
-
-  it('vue de dessus, la fenêtre ne montre plus le ciel du haut', () => {
-    const haut = cadrageCiel(0.5, 0, 0);
-    const dessus = cadrageCiel(0.5, 0, 1);
-    // v = 1 en haut de la texture : la fenêtre du bas a son sommet sous le début de la mer.
-    expect(haut.decalageY + haut.repetitionY).toBeCloseTo(1);
-    expect(dessus.decalageY + dessus.repetitionY).toBeLessThan(1 - DEBUT_MER + 0.1);
-    expect(dessus.decalageY).toBeCloseTo(0);
-  });
-
-  it('le ciel est le même à chaque partie', () => {
-    expect(planNuages()).toEqual(planNuages());
-  });
-
-  it("la largeur de l'écran couvre une part du tour qui garde des pixels carrés", () => {
-    const { repetition } = cadrageCiel(0.5, 0, 0.5);
-    expect(repetition * LARGEUR_CIEL).toBeCloseTo(0.5 * FENETRE_CIEL);
-  });
-
-  it('un tour complet de caméra ramène le même ciel', () => {
-    const a = cadrageCiel(0.75, 0.4, 0.3).decalage;
-    const b = cadrageCiel(0.75, 0.4 + 2 * Math.PI, 0.3).decalage;
-    expect(a).toBeCloseTo(b);
   });
 });
