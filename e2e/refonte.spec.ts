@@ -186,8 +186,11 @@ test.describe('Piquou', () => {
     for (const geste of ['cochon d’Inde', 'cabane', 'Un doigt', 'Deux doigts']) {
       await expect(bulleAide(page)).toContainText(geste);
     }
-    // L'aide prend la place de la bulle des messages (qui reste dans la page).
-    await expect(cactus(page)).toHaveClass(/masque/);
+    // L'aide prend la place de la bulle des messages (qui reste dans la page). Mode concentration :
+    // les messages sont en `visibility: hidden`, donc absents de l'arbre d'accessibilité.
+    await expect(page.getByRole('status', { name: 'Le cactus', includeHidden: true })).toHaveClass(
+      /masque/,
+    );
     await bouton(page, 'Fermer l’aide').click();
     await expect(bulleAide(page)).toHaveCount(0);
     await expect(aide(page)).toHaveAttribute('aria-expanded', 'false');
