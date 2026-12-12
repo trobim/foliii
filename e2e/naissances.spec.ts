@@ -1353,21 +1353,34 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     await expect(carnet(page).locator('.detail-bientot')).toHaveText('Monde Neige, bientôt');
   });
 
-  test('réglage « Sons » : activé par défaut, gardé après un rechargement', async ({ page }) => {
+  test('section « Sons » : volumes par défaut, choix gardés après un rechargement', async ({
+    page,
+  }) => {
     await ouvrir(page);
     await bouton(page, 'Réglages').click();
-    const sons = page.getByRole('region', { name: 'Réglages' }).getByRole('button', {
-      name: 'Sons',
-    });
-    await expect(sons).toHaveAttribute('aria-pressed', 'true');
+    const reglages = () => page.getByRole('region', { name: 'Réglages' });
+    const sons = reglages().getByRole('button', { name: 'Sons' });
+    await expect(sons).toHaveAttribute('aria-expanded', 'false');
     await sons.click();
-    await expect(sons).toHaveAttribute('aria-pressed', 'false');
+    await expect(sons).toHaveAttribute('aria-expanded', 'true');
+    const effets = reglages().getByRole('slider', { name: 'Effets' });
+    await expect(effets).toHaveValue('30');
+    await expect(reglages().getByRole('slider', { name: 'Musique' })).toHaveValue('10');
+    await expect(reglages().getByRole('button', { name: 'Fat Cat' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await effets.fill('0');
+    await reglages().getByRole('button', { name: 'Aucune' }).click();
     await page.reload();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
     await bouton(page, 'Réglages').click();
-    await expect(
-      page.getByRole('region', { name: 'Réglages' }).getByRole('button', { name: 'Sons' }),
-    ).toHaveAttribute('aria-pressed', 'false');
+    await reglages().getByRole('button', { name: 'Sons' }).click();
+    await expect(reglages().getByRole('slider', { name: 'Effets' })).toHaveValue('0');
+    await expect(reglages().getByRole('button', { name: 'Aucune' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   test('nourrir joue le « crunch » sans aucune erreur', async ({ page }) => {
