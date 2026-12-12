@@ -21,6 +21,7 @@
  *   (coin i,j et rotation facultative, sans vérification ; le chemin est recalculé) ;
  *   `&nid=occupe` y met le duo en sieste. Tout marche aux 4 niveaux (`&cabane=1..4`).
  *   `&cochons=0` : sans cochons d'Inde (pour bien voir la cabane et le chemin).
+ * - Monde plus grand : `&zones=-1,0;0,-1` (vue `marche`) colle des zones de terrain à la ferme.
  * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
@@ -106,6 +107,16 @@ function useBoite() {
     onToucherBoite: () => setDrapeau((d) => !d),
   };
 }
+
+/**
+ * Monde plus grand : `&zones=-1,0;0,-1` colle des zones de terrain à la ferme (cases de la grille
+ * des zones, sans vérification), vue `marche`.
+ */
+const ZONES_VITRINE = (params.get('zones') ?? '')
+  .split(';')
+  .map((k) => k.split(',').map(Number))
+  .filter(([c, r]) => Number.isInteger(c) && Number.isInteger(r))
+  .map(([colonne, rangee]) => ({ colonne: colonne!, rangee: rangee! }));
 
 const visuel = (id: VillageoisId) => VILLAGEOIS.find((v) => v.id === id)!.visuel;
 const achats = (params.get('achats')?.split(',') ?? []) as AchatId[];
@@ -262,6 +273,7 @@ function Marche() {
     niveauCabane,
     tailleGrille: tailleDeNiveau(niveauCabane),
     placement: placementVitrine(FERME_CONSTRUCTIONS ?? ferme),
+    zones: ZONES_VITRINE,
   };
   const apparence = nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : 'plat';
   return (
