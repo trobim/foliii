@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import type { WebGLRenderer } from 'three';
 import { PerformanceMonitor, Stats } from '@react-three/drei';
 import {
   QUALITES,
@@ -37,6 +38,17 @@ function niveauImpose(): NiveauQualite | null {
 }
 
 /**
+ * Vrai si la carte graphique est émulée (SwiftShader, llvmpipe… : machines de CI, vieux
+ * ordinateurs sans pilote) : chaque image coûte alors très cher, on reste en qualité basse.
+ */
+export function estRenduLogiciel(gl: WebGLRenderer): boolean {
+  const ctx = gl.getContext();
+  const info = ctx.getExtension('WEBGL_debug_renderer_info');
+  const nom = String(info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+  return /swiftshader|llvmpipe|software|basic render/i.test(nom);
+}
+
+/**
  * Choisit la qualité du rendu d'après l'appareil, puis la baisse d'un cran si le jeu passe sous
  * 40 images/s sur un écran à 60 Hz (seuils de PerformanceMonitor ; et la remonte s'il a de la marge, sans dépasser le plafond de l'appareil).
  * Le niveau en cours est affiché sur `<html data-qualite>` pour les tests et les mesures.
@@ -45,8 +57,12 @@ export function GestionQualite({ children }: { children: ReactNode }) {
   const appareil = useMemo(() => lireAppareil(), []);
   const impose = useMemo(() => niveauImpose(), []);
   const montrerFps = useMemo(() => new URLSearchParams(location.search).has('fps'), []);
-  const plafond = plafondQualite(appareil);
-  const [niveau, setNiveau] = useState<NiveauQualite>(() => impose ?? qualiteDeDepart(appareil));
+  const gl = useThree((s) => s.gl);
+  const logiciel = useMemo(() => estRenduLogiciel(gl), [gl]);
+  const plafond = logiciel ? 'basse' : plafondQualite(appareil);
+  const [niveau, setNiveau] = useState<NiveauQualite>(
+    () => impose ?? (logiciel ? 'basse' : qualiteDeDepart(appareil)),
+  );
   const reglages = QUALITES[niveau];
 
   useEffect(() => {

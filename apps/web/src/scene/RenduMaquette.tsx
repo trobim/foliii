@@ -22,7 +22,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { Palette } from './palettes';
-import { useQualite } from './Qualite';
+import { estRenduLogiciel, useQualite } from './Qualite';
 
 /*
  * Rendu « maquette » (style Foliii, rendus Gemini choisis par Fabio) :
@@ -219,10 +219,7 @@ class PasseMaquette {
 
   private estLogiciel(gl: WebGLRenderer): boolean {
     if (this.logiciel === null) {
-      const ctx = gl.getContext();
-      const info = ctx.getExtension('WEBGL_debug_renderer_info');
-      const nom = String(info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
-      this.logiciel = /swiftshader|llvmpipe|software|basic render/i.test(nom);
+      this.logiciel = estRenduLogiciel(gl);
     }
     return this.logiciel;
   }
