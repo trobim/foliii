@@ -405,12 +405,20 @@
       "texte": "Game UI sticker asset. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. Popcorn (left) and Chocolat (right), side by side, close together, seen from the front and slightly above, peeking over an invisible ledge: only heads, shoulders and the two small front paws are visible, the paws resting forward on a straight horizontal line at the bottom of the image, as if leaning on top of a card. Both look at the viewer, happy, pink cheeks. Background: perfectly flat solid pure magenta #ff00ff everywhere, no shadow on the background, no gradient, no floor, crisp silhouette edges, nothing else in the image."
     },
     {
-      "id": "PORTE-A2-arche-sans-battant",
+      "id": "PORTE-A3-arche-sans-battant",
       "ratio": "1:1",
       "references": [
         "porte-A.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same object, colors and soft fluffy felt plush toy style as the attached image (mint green and cream felt blocks, round arched top, star keystone, small lantern hanging inside the top of the arch, tiny felt flowers at the feet, square base of mint felt tiles), BUT WITHOUT THE DOOR LEAF: there is no door at all, only the free-standing open arch. The whole opening is filled with the glowing swirling pastel pink, lilac and light blue magic light. The opening is wide and clear from the base to the top of the arch, nothing blocks it, so a character can walk straight through the middle. Perfectly symmetrical arch."
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same object, colors and soft fluffy felt plush toy style as the attached image (mint green and cream felt blocks, round arched top, star keystone, star keystone, tiny felt flowers at the feet, square base of mint felt tiles), BUT WITHOUT THE DOOR LEAF AND WITHOUT ANY LANTERN INSIDE THE OPENING (the small round star lantern now sits ON TOP of the keystone, outside the opening): there is no door at all, only the free-standing open arch. The whole opening is filled with the glowing swirling pastel pink, lilac and light blue magic light. The opening is wide and clear from the base to the top of the arch, nothing blocks it, so a character can walk straight through the middle. Perfectly symmetrical arch."
+    },
+    {
+      "id": "PORTE-A3-arche-sans-battant",
+      "ratio": "1:1",
+      "references": [
+        "porte-A.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same object, colors and soft fluffy felt plush toy style as the attached image (mint green and cream felt blocks, round arched top, star keystone, star keystone, tiny felt flowers at the feet, square base of mint felt tiles), BUT WITHOUT THE DOOR LEAF AND WITHOUT ANY LANTERN INSIDE THE OPENING (the small round star lantern now sits ON TOP of the keystone, outside the opening): there is no door at all, only the free-standing open arch. The whole opening is filled with the glowing swirling pastel pink, lilac and light blue magic light. The opening is wide and clear from the base to the top of the arch, nothing blocks it, so a character can walk straight through the middle. Perfectly symmetrical arch."
     }
   ]
 }
