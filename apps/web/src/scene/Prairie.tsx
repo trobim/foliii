@@ -30,6 +30,7 @@ import { Fige } from './Fige';
 import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
+import { zoneCopains } from './enclosCopains';
 import { dormeurs, type NidEnScene } from './nidScene';
 import { TAILLE_DEPART, departs, echelleFoule, ileDeTaille, planDe } from './plan';
 import { ContexteTaille } from './planContexte';
@@ -76,6 +77,11 @@ interface DetailsCochonEnScene {
    * bonds et un tour rapide. À changer quand l'envie est satisfaite. Rien au premier affichage.
    */
   joie?: number | undefined;
+  /**
+   * J6 : vit dans l'enclos des copains (`cochon.enclos` de game-core). Compte seulement si le
+   * 2e enclos est dans la ferme (`marche.placement.presents`) : il s'y promène, à l'intérieur.
+   */
+  enclos?: boolean | undefined;
 }
 
 export type { PositionEcran };
@@ -238,6 +244,14 @@ export function Prairie({
   // Côté de la grille : `tailleGrille(ferme)` (via marcheEnScene), sinon celui du niveau de cabane.
   const taille = marche?.tailleGrille ?? tailleDeNiveau(niveauCabane);
   const plan = planDe(taille);
+  // J6 : l'enclos des copains, s'il est posé (CochonPromeneur compare sa valeur, pas sa référence).
+  const poseEnclos = placement.presents.includes('enclos') ? placement.disposition.enclos : null;
+  const enclosCopains = poseEnclos
+    ? zoneCopains(poseEnclos, plan.taille, prises, plan.cloture.bord)
+    : null;
+  const copains = enclosCopains
+    ? cochons.filter((c) => c.enclos === true).map((c) => identite(c).id)
+    : [];
   // Côté d'avant : quand la ferme grandit, l'anneau neuf de dalles pousse en douceur.
   const [tailles, setTailles] = useState({ actuelle: taille, avant: taille });
   if (tailles.actuelle !== taille) setTailles({ actuelle: taille, avant: tailles.actuelle });
@@ -405,6 +419,9 @@ export function Prairie({
               apparition={presents !== null && !presents.has(id)}
               foule={foule}
               obstacles={prises}
+              enclosCopains={enclosCopains}
+              copain={copains.includes(id)}
+              rangCopain={Math.max(0, copains.indexOf(id))}
             />
           );
         })}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
 import { BarreSante, PX_HAUT_BARRE, unitesParPixel } from './BarreSante';
@@ -12,7 +12,25 @@ import { MARGE_ENCLOS } from './plan';
 import { usePlan } from './planContexte';
 import { pasBloque, superpose, tropPres, type Position, type Positions } from './voisins';
 import { identite } from './identite';
-import { surCaseOccupee } from './placementScene';
+import { casesDuDecor, surCaseOccupee } from './placementScene';
+import {
+  ENCLOS_COPAINS,
+  aireFerme,
+  bornerZone,
+  casesSansPassage,
+  choisirPromenade,
+  dansEnclosCopains,
+  devantPortillon,
+  fonduEnclos,
+  herbeLibre,
+  memeZone,
+  placeCopain,
+  suivreZone,
+  trajetEntree,
+  trajetSortie,
+  type Trajet,
+  type ZoneCopains,
+} from './enclosCopains';
 import type { CochonEnScene } from './Prairie';
 
 export type { Position, Positions } from './voisins';
@@ -45,10 +63,38 @@ interface Props {
    * n'y choisit jamais sa destination et s'arrête avant d'y entrer.
    */
   obstacles?: ReadonlySet<string> | undefined;
+  /**
+   * J6 : l'enclos des copains (`zoneCopains`), s'il est dans la ferme. Ses 9 cases sont dans
+   * `obstacles` : les autres cochons d'Inde le contournent, et en sortent par le portillon si
+   * l'enclos est posé sur eux.
+   */
+  enclosCopains?: ZoneCopains | null | undefined;
+  /**
+   * J6 : ce cochon d'Inde vit dans l'enclos des copains (`cochon.enclos`) : il s'y promène, et
+   * seulement là. Il y entre ou en sort à pied par le portillon (petit saut et fondu doux s'il
+   * n'y a pas de chemin simple). Le nid gagne sur l'enclos ; l'enclos déplacé l'emmène.
+   */
+  copain?: boolean | undefined;
+  /** Rang parmi les copains (0 ou 1) : sa place de départ dans l'enclos. */
+  rangCopain?: number | undefined;
 }
+
+/** L'enclos glisse vers sa nouvelle case à cette vitesse (VITESSE_RELOGE de Placement3D) ; ses occupants aussi. */
+const VITESSE_SUIVI = 3;
+/** Au-delà de ce trajet, les occupants d'un enclos déplacé le rejoignent par un fondu, sans glisser à travers la ferme. */
+const SUIVI_GLISSE = 2.5;
+/** Un copain barre la route d'un trajet vers ou depuis l'enclos plus longtemps que ça (s) : fondu doux jusqu'au bout. */
+const PATIENCE_TRAJET = 2;
+/** Garde-fou : un trajet dure au plus deux fois le temps de marche prévu, plus ce temps (s). */
+const MARGE_TRAJET = 4;
 
 /** Distance (unités) entre le centre d'un cochon d'Inde et le bord d'une case prise par un objet. */
 const MARGE_OBJET = 0.4;
+/**
+ * Un cochon d'Inde choisit où s'arrêter un peu plus loin des objets (son museau ne passe pas
+ * par-dessus la clôture basse de l'enclos des copains quand il s'y arrête, dehors).
+ */
+const MARGE_CIBLE = 0.6;
 const SANS_OBSTACLE: ReadonlySet<string> = new Set();
 
 /** Position à l'écran, en pixels CSS relatifs au canvas. */
@@ -66,6 +112,18 @@ interface Etat {
   marche: boolean;
   attente: number;
   angle: number;
+  /** Où il doit être : au nid, dans l'enclos des copains, ou dans la prairie. */
+  but: 'nid' | 'dedans' | 'dehors';
+  /** Trajet à pied vers ou depuis l'enclos des copains (étapes restantes). */
+  trajet: {
+    etapes: Array<readonly [number, number]>;
+    debut: number;
+    limite: number;
+    /** Depuis combien de temps (s) un copain lui barre la route. */
+    bloque: number;
+  } | null;
+  /** Fondu doux en cours (petit saut, rapetisse, réapparaît en `vers`). */
+  fondu: { debut: number; vers: readonly [number, number]; passe: boolean } | null;
 }
 
 const VITESSE = 0.75; // unités par seconde : une promenade tranquille
@@ -152,6 +210,9 @@ export function CochonPromeneur({
   apparition = false,
   foule = 1,
   obstacles = SANS_OBSTACLE,
+  enclosCopains = null,
+  copain = false,
+  rangCopain = 0,
 }: Props) {
   const { animation, sante, envie = null, joie } = cochon;
   const { id, type } = identite(cochon);
@@ -159,7 +220,17 @@ export function CochonPromeneur({
   const taille = (cochon.taille ?? 1) * foule;
   const [departX, departZ] = depart;
 
-  const { enclos: ENCLOS, taille: tailleFerme } = usePlan();
+  const { enclos: ENCLOS, taille: tailleFerme, cloture } = usePlan();
+  // Trajets vers l'enclos des copains : ni à travers les objets posés, ni à travers le décor.
+  const avecEnclos = enclosCopains !== null;
+  const sansPassage = useMemo(
+    () => (avecEnclos ? casesSansPassage(obstacles, casesDuDecor(tailleFerme)) : obstacles),
+    [avecEnclos, obstacles, tailleFerme],
+  );
+  /** Enclos des copains vu à l'image d'avant (pour emmener ses occupants s'il bouge). */
+  const zonePrec = useRef<ZoneCopains | null>(enclosCopains);
+  /** Retard affiché sur la position (l'occupant glisse avec l'enclos déplacé). */
+  const decalage = useRef({ x: 0, z: 0 });
   const racine = useRef<Group>(null);
   const modele = useRef<Group>(null);
   const corps = useRef<Group>(null);
@@ -234,15 +305,107 @@ export function CochonPromeneur({
     const dt = Math.min(delta, 0.1);
     const carte = positions.current;
     const ici = moi.current;
+    const zone = enclosCopains;
+    // Un copain déjà dans l'enclos au premier affichage y commence sa promenade.
+    const [x0, z0] = copain && zone ? placeCopain(zone, rangCopain) : [departX, departZ];
     const e = (etat.current ??= {
-      x: departX,
-      z: departZ,
-      cibleX: departX,
-      cibleZ: departZ,
+      x: x0,
+      z: z0,
+      cibleX: x0,
+      cibleZ: z0,
       marche: false,
       attente: auHasard(0.4, 1.8),
       angle: 0.6 + index * 1.7,
+      but: 'dehors',
+      trajet: null,
+      fondu: null,
     });
+    const commencerFondu = (vers: readonly [number, number]) => {
+      e.trajet = null;
+      e.marche = false;
+      if (mouvementReduit) {
+        // Mouvement réduit : il change de place sans animation (comme au nid).
+        e.x = vers[0];
+        e.z = vers[1];
+        e.fondu = null;
+      } else e.fondu = { debut: t, vers, passe: false };
+    };
+    const commencer = (trajet: Trajet) => {
+      if ('fondu' in trajet) {
+        commencerFondu(trajet.fondu);
+        return;
+      }
+      let longueur = 0;
+      let p: readonly [number, number] = [e.x, e.z];
+      for (const q of trajet.etapes) {
+        longueur += Math.hypot(q[0] - p[0], q[1] - p[1]);
+        p = q;
+      }
+      e.trajet = {
+        etapes: [...trajet.etapes],
+        debut: t,
+        limite: (2 * longueur) / VITESSE + MARGE_TRAJET,
+        bloque: 0,
+      };
+      e.marche = true;
+    };
+
+    // L'enclos des copains a bougé : ses occupants le suivent (glissent avec lui, ou fondu).
+    if (!memeZone(zonePrec.current, zone)) {
+      const avant = zonePrec.current;
+      zonePrec.current = zone;
+      if (avant && zone && !e.fondu && dansEnclosCopains(avant, e.x, e.z)) {
+        const [nx, nz] = suivreZone(avant, zone, e.x, e.z);
+        e.trajet = null;
+        e.marche = false;
+        if (mouvementReduit || Math.hypot(nx - e.x, nz - e.z) <= SUIVI_GLISSE) {
+          if (!mouvementReduit) {
+            decalage.current.x += e.x - nx;
+            decalage.current.z += e.z - nz;
+          }
+          e.x = nx;
+          e.z = nz;
+        } else commencerFondu([nx, nz]);
+      }
+    }
+    // Où il doit être. Le nid gagne sur l'enclos ; un nouveau but annule le trajet en cours.
+    const but = auNid ? 'nid' : copain && zone ? 'dedans' : 'dehors';
+    if (but !== e.but) {
+      e.but = but;
+      e.trajet = null;
+    }
+    if (zone && !e.fondu && !e.trajet && !immobile) {
+      const dedans = dansEnclosCopains(zone, e.x, e.z);
+      if (but === 'dedans' && !dedans) {
+        commencer(
+          trajetEntree(
+            zone,
+            [e.x, e.z],
+            placeCopain(zone, rangCopain),
+            sansPassage,
+            aireFerme(cloture.bord),
+            tailleFerme,
+          ),
+        );
+      } else if (but !== 'dedans' && dedans) {
+        // Herbe libre devant le portillon, loin des copains : il y va (ou y apparaît).
+        const secours = herbeLibre(
+          ENCLOS,
+          obstacles,
+          devantPortillon(zone),
+          tailleFerme,
+          (x, z) => !tropPres(carte, ici, x, z),
+        );
+        const nid = auNid ? ([auNid[0], auNid[1]] as const) : null;
+        commencer(
+          trajetSortie(zone, sansPassage, secours, aireFerme(cloture.bord), nid, tailleFerme),
+        );
+      }
+    }
+    /** Dans l'enclos des copains, où il vit : il s'y promène sans voir sa clôture comme un obstacle. */
+    const chezLesCopains = but === 'dedans' && zone !== null && dansEnclosCopains(zone, e.x, e.z);
+    const facteur = chezLesCopains || e.trajet ? ENCLOS_COPAINS.ecart : 1;
+    let fondu = { echelle: 1, hauteur: 0 };
     const pauses = mouvementReduit ? PAUSES_REDUITES : 1;
     // Taille : elle rejoint doucement celle donnée (un bébé grandit sans à-coup).
     const tc = tailleAffichee.current;
@@ -261,14 +424,69 @@ export function CochonPromeneur({
         : ressortApparition(t - apparitionDebut.current);
     const vitesseMarche = VITESSE * (BEBE_LENT + (1 - BEBE_LENT) * Math.min(1, ta / foule));
 
-    if (superpose(carte, ici)) {
+    if (superpose(carte, ici) && !e.fondu && !e.trajet) {
       // Deux cochons d'Inde au même endroit : celui-ci s'écarte d'un petit pas.
-      e.x = dansEnclos(e.x + Math.cos(index * 2.4) * 0.4, ENCLOS.xMin, ENCLOS.xMax);
-      e.z = dansEnclos(e.z + Math.sin(index * 2.4) * 0.4, ENCLOS.zMin, ENCLOS.zMax);
+      const px = e.x + Math.cos(index * 2.4) * 0.4;
+      const pz = e.z + Math.sin(index * 2.4) * 0.4;
+      if (chezLesCopains && zone) [e.x, e.z] = bornerZone(zone, px, pz);
+      else {
+        e.x = dansEnclos(px, ENCLOS.xMin, ENCLOS.xMax);
+        e.z = dansEnclos(pz, ENCLOS.zMin, ENCLOS.zMax);
+      }
       e.marche = false;
     }
 
-    if (auNid && !immobile) {
+    if (e.fondu) {
+      // Petit saut, il rapetisse, change de place et réapparaît avec un ressort doux.
+      const f = fonduEnclos(t - e.fondu.debut, ressortApparition, RESSORT.duree);
+      if (f.passe && !e.fondu.passe) {
+        e.fondu.passe = true;
+        e.x = e.fondu.vers[0];
+        e.z = e.fondu.vers[1];
+        decalage.current.x = 0;
+        decalage.current.z = 0;
+      }
+      fondu = f;
+      if (f.fini) e.fondu = null;
+      e.marche = false;
+      e.cibleX = e.x;
+      e.cibleZ = e.z;
+    } else if (e.trajet && !immobile) {
+      // Vers ou depuis l'enclos des copains, étape par étape (portillon, coins de l'enclos).
+      const tr = e.trajet;
+      const [cx, cz] = tr.etapes[0]!;
+      const dx = cx - e.x;
+      const dz = cz - e.z;
+      const distance = Math.hypot(dx, dz);
+      if (t - tr.debut > tr.limite || tr.bloque > PATIENCE_TRAJET) {
+        // Un copain lui barre la route depuis trop longtemps : fondu doux jusqu'au bout.
+        commencerFondu(tr.etapes[tr.etapes.length - 1]!);
+      } else if (distance < 0.05) {
+        tr.etapes.shift();
+        if (tr.etapes.length === 0) {
+          e.trajet = null;
+          e.marche = false;
+          e.attente = auHasard(0.3, 1) * pauses;
+        }
+      } else {
+        e.marche = true;
+        const pas = Math.min(distance, vitesseMarche * dt);
+        const nx = e.x + (dx / distance) * pas;
+        const nz = e.z + (dz / distance) * pas;
+        // Un copain sur le chemin : il attend qu'il passe (sans bouger).
+        if (pasBloque(carte, ici, nx, nz, facteur)) tr.bloque += dt;
+        else {
+          tr.bloque = 0;
+          e.x = nx;
+          e.z = nz;
+        }
+        const visee = Math.atan2(dx, dz);
+        const ecart = Math.atan2(Math.sin(visee - e.angle), Math.cos(visee - e.angle));
+        e.angle += ecart * Math.min(1, dt * 8);
+      }
+      e.cibleX = e.x;
+      e.cibleZ = e.z;
+    } else if (auNid && !immobile) {
       // Naissance en cours : il va au nid douillet et s'y blottit, sans se promener.
       const [nx0, nz0, angleNid] = auNid;
       // Le nid est au fond, à droite de la cabane : depuis l'enclos (devant), on longe d'abord
@@ -307,7 +525,14 @@ export function CochonPromeneur({
       e.angle += mouvementReduit ? ecart : ecart * Math.min(1, dt * VITESSE_VERS_CAMERA);
     } else if (!e.marche) {
       e.attente -= dt;
-      if (e.attente <= 0) {
+      if (e.attente <= 0 && chezLesCopains && zone) {
+        // Dans l'enclos des copains : un nouveau coin, à l'intérieur de sa clôture.
+        const cible = choisirPromenade(zone, ici, carte, Math.random);
+        if (cible) {
+          [e.cibleX, e.cibleZ] = cible;
+          e.marche = true;
+        } else e.attente = auHasard(0.5, 1.5) * pauses;
+      } else if (e.attente <= 0) {
         // Choisit un nouveau coin de l'enclos, loin des copains.
         for (let essai = 0; essai < 12; essai++) {
           const x = auHasard(ENCLOS.xMin + MARGE_ENCLOS, ENCLOS.xMax - MARGE_ENCLOS);
@@ -315,7 +540,7 @@ export function CochonPromeneur({
           if (
             Math.hypot(x - e.x, z - e.z) > 1 &&
             !tropPres(carte, ici, x, z) &&
-            !surCaseOccupee(obstacles, x, z, MARGE_OBJET, tailleFerme)
+            !surCaseOccupee(obstacles, x, z, MARGE_CIBLE, tailleFerme)
           ) {
             e.cibleX = x;
             e.cibleZ = z;
@@ -338,10 +563,12 @@ export function CochonPromeneur({
         const nx = e.x + (dx / distance) * pas;
         const nz = e.z + (dz / distance) * pas;
         // Un objet devant lui (s'il est déjà dessus, objet posé sur lui : il en sort).
+        // Dans l'enclos des copains, sa clôture n'est pas un obstacle (il vise dans la zone).
         const objetDevant =
+          !chezLesCopains &&
           surCaseOccupee(obstacles, nx, nz, MARGE_OBJET, tailleFerme) &&
           !surCaseOccupee(obstacles, e.x, e.z, MARGE_OBJET, tailleFerme);
-        if (pasBloque(carte, ici, nx, nz) || objetDevant) {
+        if (pasBloque(carte, ici, nx, nz, facteur) || objetDevant) {
           // Un copain ou un objet sur le chemin : on s'arrête poliment et on repart ailleurs.
           e.marche = false;
           e.attente = auHasard(0.3, 1) * pauses;
@@ -376,7 +603,7 @@ export function CochonPromeneur({
     const joieEnCours = joieDebut.current === null ? null : (t - joieDebut.current) / DUREE_JOIE;
     if (joieEnCours !== null && joieEnCours >= 1) joieDebut.current = null;
     const bond = poseJoie(joieEnCours ?? -1);
-    const saut = (pose.hauteur * 0.6 + bond.hauteur) * ta;
+    const saut = (pose.hauteur * 0.6 + bond.hauteur + fondu.hauteur) * ta;
     const appui = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) : 1;
     const dandine = e.marche && !mouvementReduit ? appui * 0.05 * ta : 0;
     // Respiration ; au nid, la sieste : lente et un peu plus ample.
@@ -390,15 +617,20 @@ export function CochonPromeneur({
     const ey = pose.vertical * respire * (0.96 + 0.04 * appui);
     const ex = echelleVolume(ey);
 
-    if (racine.current) racine.current.position.set(e.x, 0, e.z);
+    // Occupant d'un enclos déplacé : il le rattrape en glissant avec lui.
+    const amorti = Math.exp(-dt * VITESSE_SUIVI);
+    const dec = decalage.current;
+    dec.x = Math.abs(dec.x) < 1e-3 ? 0 : dec.x * amorti;
+    dec.z = Math.abs(dec.z) < 1e-3 ? 0 : dec.z * amorti;
+    if (racine.current) racine.current.position.set(e.x + dec.x, 0, e.z + dec.z);
     if (modele.current) {
       modele.current.position.y = saut + dandine;
       modele.current.rotation.y = e.angle + bond.tour;
       modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
-      const k = ECHELLE_COCHON * ta * ressort;
+      const k = ECHELLE_COCHON * ta * ressort * fondu.echelle;
       modele.current.scale.set(k * ex, k * ey, k * ex);
     }
-    if (corps.current) corps.current.scale.setScalar(ta * Math.min(1, ressort));
+    if (corps.current) corps.current.scale.setScalar(ta * Math.min(1, ressort * fondu.echelle));
     if (anneau.current) {
       anneau.current.scale.setScalar(mouvementReduit ? 1 : 1 + Math.sin(t * 4) * 0.06);
     }

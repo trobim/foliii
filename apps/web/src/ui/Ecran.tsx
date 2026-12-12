@@ -666,6 +666,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     sante: satisfaction(c, fermeVue),
     envie: chezMoi ? (envieDe(ferme, c.id, maintenant)?.nourriture ?? null) : null,
     joie: chezMoi ? joie[c.id] : undefined,
+    enclos: c.enclos === true,
   }));
   const nid = nidEnScene(fermeVue, tVue);
   const actionsDuNid = actionsNid(ferme);

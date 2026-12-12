@@ -16,12 +16,22 @@ export interface Position {
 /** Positions de tous les cochons d'Inde, partagées pour ne jamais se chevaucher. */
 export type Positions = Map<string, Position>;
 
-const ecart = (a: Position, b: Position) => ecartEntre(a.taille ?? 1, b.taille ?? 1);
+const ecart = (a: Position, b: Position, facteur = 1) =>
+  ecartEntre(a.taille ?? 1, b.taille ?? 1) * facteur;
 
-/** Vrai si un autre cochon d'Inde (que `moi`) est trop près du point (x, z). */
-export function tropPres(positions: Positions, moi: Position, x: number, z: number): boolean {
+/**
+ * Vrai si un autre cochon d'Inde (que `moi`) est trop près du point (x, z). `facteur` (< 1)
+ * resserre l'écart : les copains du 2e enclos se tiennent plus près (ENCLOS_COPAINS.ecart).
+ */
+export function tropPres(
+  positions: Positions,
+  moi: Position,
+  x: number,
+  z: number,
+  facteur = 1,
+): boolean {
   for (const p of positions.values()) {
-    if (p !== moi && Math.hypot(p.x - x, p.z - z) < ecart(p, moi)) return true;
+    if (p !== moi && Math.hypot(p.x - x, p.z - z) < ecart(p, moi, facteur)) return true;
   }
   return false;
 }
@@ -31,11 +41,17 @@ export function tropPres(positions: Positions, moi: Position, x: number, z: numb
  * l'arrivée, et plus près qu'avant). S'éloigner d'un copain déjà trop près reste toujours
  * permis : deux parents serrés au nid (plus près que l'écart) doivent pouvoir se séparer.
  */
-export function seRapproche(positions: Positions, moi: Position, nx: number, nz: number): boolean {
+export function seRapproche(
+  positions: Positions,
+  moi: Position,
+  nx: number,
+  nz: number,
+  facteur = 1,
+): boolean {
   for (const p of positions.values()) {
     if (p === moi) continue;
     const apres = Math.hypot(p.x - nx, p.z - nz);
-    if (apres < ecart(p, moi) && apres < Math.hypot(p.x - moi.x, p.z - moi.z)) return true;
+    if (apres < ecart(p, moi, facteur) && apres < Math.hypot(p.x - moi.x, p.z - moi.z)) return true;
   }
   return false;
 }
@@ -49,6 +65,12 @@ export function superpose(positions: Positions, moi: Position): boolean {
 }
 
 /** Le pas vers (nx, nz) est-il bloqué par un copain sur le chemin ? */
-export function pasBloque(positions: Positions, moi: Position, nx: number, nz: number): boolean {
-  return tropPres(positions, moi, nx, nz) && seRapproche(positions, moi, nx, nz);
+export function pasBloque(
+  positions: Positions,
+  moi: Position,
+  nx: number,
+  nz: number,
+  facteur = 1,
+): boolean {
+  return tropPres(positions, moi, nx, nz, facteur) && seRapproche(positions, moi, nx, nz, facteur);
 }
