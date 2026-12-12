@@ -47,6 +47,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@foliii/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@foliii/game-core':
         specifier: workspace:*
         version: link:../../packages/game-core
