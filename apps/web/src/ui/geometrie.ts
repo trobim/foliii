@@ -106,6 +106,11 @@ export function rectsBoutonRond(
 /** Mesures du menu en cercle (px CSS). */
 export interface MesuresMenu {
   rayon: number;
+  /**
+   * Rayon horizontal, si l'anneau est resserré en largeur (petit téléphone) : l'anneau devient
+   * une ellipse, les hauteurs (et donc la fiche) ne bougent pas. Par défaut, `rayon`.
+   */
+  rayonX?: number;
   /** Diamètre d'un bouton rond. */
   bouton: number;
   /** Largeur maximale d'un libellé sous un bouton. */
@@ -118,11 +123,18 @@ export interface MesuresMenu {
   ecart: number;
 }
 
+/** Point de l'anneau du menu à l'angle donné (ellipse si `rayonX` est donné). */
+export function pointSurAnneau(angle: number, m: MesuresMenu): Point {
+  const p = pointSurCercle(angle, m.rayon);
+  const rx = m.rayonX ?? m.rayon;
+  return rx === m.rayon ? p : { x: pointSurCercle(angle, rx).x, y: p.y };
+}
+
 /** Rectangles de tous les boutons du menu (disques et libellés), autour du centre. */
 export function rectsMenu(angles: readonly number[], m: MesuresMenu, largeurs?: readonly number[]) {
   return angles.map((a, i) =>
     rectsBoutonRond(
-      pointSurCercle(a, m.rayon),
+      pointSurAnneau(a, m),
       largeurs?.[i] ?? m.largeurLibelle,
       libelleAuDessus(a),
       m.bouton,
@@ -141,16 +153,42 @@ function hautDesBoutons(angles: readonly number[], m: MesuresMenu): number {
 
 /**
  * Encombrement du menu en cercle autour de son centre : boutons et libellés aux angles
- * donnés, et la fiche posée au-dessus du plus haut, centrée.
+ * donnés (largeurs réelles des libellés si connues), et la fiche posée au-dessus du plus haut.
  */
-export function boiteMenu(angles: readonly number[], m: MesuresMenu): Boite {
-  const rects = rectsMenu(angles, m).flatMap((r) => [r.disque, r.libelle]);
+export function boiteMenu(
+  angles: readonly number[],
+  m: MesuresMenu,
+  largeurs?: readonly number[],
+): Boite {
+  const rects = rectsMenu(angles, m, largeurs).flatMap((r) => [r.disque, r.libelle]);
   return {
     gauche: Math.max(m.carte.largeur / 2, ...rects.map((r) => -r.gauche)),
     droite: Math.max(m.carte.largeur / 2, ...rects.map((r) => r.droite)),
     haut: hautDesBoutons(angles, m) + m.ecart + m.carte.hauteur,
     bas: Math.max(m.bouton / 2, ...rects.map((r) => r.bas)),
   };
+}
+
+/**
+ * Rayon horizontal du menu en cercle pour un écran de `largeurEcran` px : le rayon prévu
+ * (`m.rayon`) s'il tient, sinon le plus grand (par pas de 2 px, jamais sous `rayonMin`) pour
+ * lequel disques et libellés tiennent en largeur à `marge` des bords. Les petits téléphones
+ * (360 px) resserrent ainsi l'anneau en largeur au lieu de couper « Foin » ou « Eau » au bord ;
+ * les écarts verticaux entre boutons voisins ne changent pas.
+ */
+export function rayonXPourLargeur(
+  angles: readonly number[],
+  m: MesuresMenu,
+  largeurEcran: number,
+  rayonMin: number,
+  largeurs?: readonly number[],
+  marge = 8,
+): number {
+  for (let rayonX = m.rayon; rayonX > rayonMin; rayonX -= 2) {
+    const b = boiteMenu(angles, { ...m, rayonX }, largeurs);
+    if (b.gauche + b.droite <= largeurEcran - 2 * marge) return rayonX;
+  }
+  return Math.min(m.rayon, rayonMin);
 }
 
 /** Bas de la fiche, mesuré depuis le centre du cercle (au-dessus, donc négatif). */
@@ -181,8 +219,13 @@ export function rectDeBoite(b: Boite): Rect {
 /**
  * Les parties touchables du menu en cercle, autour de son centre (0, 0) : la fiche, puis chaque
  * bouton entier (disque et libellé, sur toute la largeur du libellé : c'est la taille du bouton).
+ * `largeurs` : largeur réelle de chaque libellé (mesurée à l'écran), sinon `m.largeurLibelle`.
  */
-export function piecesMenu(angles: readonly number[], m: MesuresMenu): Rect[] {
+export function piecesMenu(
+  angles: readonly number[],
+  m: MesuresMenu,
+  largeurs?: readonly number[],
+): Rect[] {
   const basCarte = basDeLaCarte(angles, m);
   const carte: Rect = {
     gauche: -m.carte.largeur / 2,
@@ -190,7 +233,7 @@ export function piecesMenu(angles: readonly number[], m: MesuresMenu): Rect[] {
     haut: basCarte - m.carte.hauteur,
     bas: basCarte,
   };
-  const boutons = rectsMenu(angles, m).map(({ disque, libelle }) => ({
+  const boutons = rectsMenu(angles, m, largeurs).map(({ disque, libelle }) => ({
     gauche: Math.min(disque.gauche, libelle.gauche),
     droite: Math.max(disque.droite, libelle.droite),
     haut: Math.min(disque.haut, libelle.haut),

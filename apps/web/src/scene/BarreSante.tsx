@@ -25,7 +25,12 @@ export const HABILLAGE = {
   coeur: '#f2607a',
   reflet: '#ffffff',
   ombre: 'rgba(74, 59, 44, 0.45)',
+  /** Petit biberon de la barre du nid : bouteille bleu pâle, lait crème, tétine rose. */
+  biberon: { bouteille: '#cdeeff', lait: '#fdf0d5', tetine: '#ff8fb8', bague: '#ffffff' },
 } as const;
+
+/** Icône à gauche de la barre : cœur (santé, propreté) ou biberon (nid douillet). */
+export type IconeBarre = 'coeur' | 'biberon';
 
 /**
  * Mesures de la barre juste au-dessus de la tête (ou du toit), en pixels CSS à l'écran
@@ -123,6 +128,40 @@ function coeur(ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number)
   ctx.closePath();
 }
 
+/** Petit biberon dodu (largeur t), cerclé de blanc, tétine ronde en haut. */
+function biberon(ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number, c: number) {
+  const b = HABILLAGE.biberon;
+  const l = t * 0.52;
+  const h = t * 0.62;
+  const x = cx - l / 2;
+  const y = cy - h / 2 + t * 0.12;
+  ctx.lineJoin = 'round';
+  // Tétine (rond rose) puis bague blanche, sous le contour commun.
+  ctx.beginPath();
+  ctx.ellipse(cx, y - t * 0.14, t * 0.14, t * 0.15, 0, 0, Math.PI * 2);
+  ctx.lineWidth = c * 1.4;
+  ctx.strokeStyle = HABILLAGE.contour;
+  ctx.stroke();
+  ctx.fillStyle = b.tetine;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(x, y, l, h, l * 0.38);
+  ctx.stroke();
+  ctx.fillStyle = b.bouteille;
+  ctx.fill();
+  // Lait dans le bas de la bouteille.
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = b.lait;
+  ctx.fillRect(x, y + h * 0.42, l, h);
+  ctx.restore();
+  // Bague blanche entre la tétine et la bouteille.
+  ctx.beginPath();
+  ctx.roundRect(x - t * 0.03, y - t * 0.06, l + t * 0.06, t * 0.12, t * 0.06);
+  ctx.fillStyle = b.bague;
+  ctx.fill();
+}
+
 const barres = new Map<string, SpriteMaterial>();
 
 /**
@@ -130,9 +169,14 @@ const barres = new Map<string, SpriteMaterial>();
  * brillant avec reflet, cœur à gauche), dessiné une fois sur un canvas. Partagé par toutes les
  * barres de même largeur, couleur et remplissage (au pas de 2 %).
  */
-export function matBarre(largeur: number, part: number, couleur: string) {
+export function matBarre(
+  largeur: number,
+  part: number,
+  couleur: string,
+  icone: IconeBarre = 'coeur',
+) {
   const s = HABILLAGE;
-  const cle = `${largeur}|${part}|${couleur}`;
+  const cle = `${largeur}|${part}|${couleur}|${icone}`;
   let m = barres.get(cle);
   if (m) return m;
   const taille = tailleBarre(largeur);
@@ -184,7 +228,13 @@ export function matBarre(largeur: number, part: number, couleur: string) {
         ctx.globalAlpha = 1;
       }
     }
-    // Petit cœur à gauche, cerclé de blanc, avec son reflet.
+    // Petit cœur (ou biberon) à gauche, cerclé de blanc, avec son reflet.
+    const cx = PX.coeur / 2;
+    const cy = PX.coeur / 2 + 0.5;
+    if (icone === 'biberon') biberon(ctx, cx, cy - 0.5, PX.coeur, c);
+  }
+  if (ctx && icone === 'coeur') {
+    const c = PX.contour;
     const cx = PX.coeur / 2;
     const cy = PX.coeur / 2 + 0.5;
     ctx.lineJoin = 'round';
@@ -229,6 +279,10 @@ interface Props {
   tete: number;
   /** Largeur de la pilule en pixels CSS (par défaut celle des cochons d'Inde). */
   largeur?: number;
+  /** Icône à gauche : cœur (par défaut) ou biberon (nid douillet). */
+  icone?: IconeBarre;
+  /** Couleur fixe du remplissage (sinon vert, jaune ou orange selon la valeur). */
+  couleur?: string | undefined;
 }
 
 /**
@@ -237,12 +291,20 @@ interface Props {
  * Toujours tournée vers la caméra, dessinée par-dessus le décor, taille constante à l'écran.
  * Un seul sprite, texture partagée, aucune allocation par image.
  */
-export function BarreSante({ sante, palette, tete, largeur = PX.barreLargeur }: Props) {
+export function BarreSante({
+  sante,
+  palette,
+  tete,
+  largeur = PX.barreLargeur,
+  icone = 'coeur',
+  couleur,
+}: Props) {
+  const teinte = (v: number) => couleur ?? couleurSante(v, palette);
   const groupe = useRef<Group>(null);
   const barre = useRef<Sprite>(null);
   const ici = useRef(new Vector3());
   const taille = tailleBarre(largeur);
-  const materiau = matBarre(largeur, partArrondie(sante), couleurSante(sante, palette));
+  const materiau = matBarre(largeur, partArrondie(sante), teinte(sante), icone);
   // Valeur affichée : elle glisse vers la vraie santé (ressort amorti), sans saut.
   const affichee = useRef(sante);
   const partAffichee = useRef(partArrondie(sante));
@@ -258,7 +320,7 @@ export function BarreSante({ sante, palette, tete, largeur = PX.barreLargeur }: 
     const part = partArrondie(affichee.current);
     if (barre.current && part !== partAffichee.current) {
       partAffichee.current = part;
-      barre.current.material = matBarre(largeur, part, couleurSante(affichee.current, palette));
+      barre.current.material = matBarre(largeur, part, teinte(affichee.current), icone);
     }
     const distance = g.getWorldPosition(ici.current).distanceTo(camera.position);
     const k = unitesParPixel(camera, size.height, distance);

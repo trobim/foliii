@@ -2,7 +2,15 @@
 // Les types Node apportent structuredClone, utilisé par le test d’immuabilité.
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { CHAMPIGNONS, HEROS, NOURRITURES, SOINS, TEXTES, type NourritureId } from '@foliii/content';
+import {
+  CHAMPIGNONS,
+  DUO_DEPART,
+  HEROS,
+  NOURRITURES,
+  SOINS,
+  TEXTES,
+  type NourritureId,
+} from '@foliii/content';
 // Test seulement : protocol reste indépendant de game-core à l'exécution.
 import { FermeSchema } from '../../protocol/src/index';
 import {
@@ -10,6 +18,7 @@ import {
   avancerFerme,
   conseilDuCactus,
   creerFerme,
+  estAdulte,
   humeur,
   nouvelleVisite,
   remplirTexte,
@@ -52,22 +61,28 @@ function ferme(
   };
 }
 
-const mimou = (f: Ferme) => f.cochons.find((c) => c.id === 'mimou') as Cochon;
+const popcorn = (f: Ferme) => f.cochons.find((c) => c.id === 'popcorn') as Cochon;
 
 describe('creerFerme', () => {
-  it('crée Mimou et Poupi, propreté maximale, stock de départ, première visite', () => {
+  it('crée Popcorn et Chocolat, propreté maximale, stock de départ, première visite', () => {
     const f = creerFerme(T0);
-    expect(f.version).toBe(1);
+    expect(f.version).toBe(2);
     expect(f.creeLe).toBe(T0);
     expect(f.majLe).toBe(T0);
+    expect(f.cochons.map((c) => c.id)).toEqual([...DUO_DEPART]);
     expect(f.cochons.map((c) => c.nom)).toEqual(
-      HEROS.filter((h) => h.id === 'mimou' || h.id === 'poupi').map((h) => h.nom),
+      DUO_DEPART.map((id) => HEROS.find((h) => h.id === id)?.nom),
     );
-    expect(f.cochons.map((c) => c.id)).toEqual(['mimou', 'poupi']);
+    expect(f.cochons.map((c) => [c.type, c.sexe])).toEqual([
+      ['popcorn', 'male'],
+      ['chocolat', 'femelle'],
+    ]);
     expect(f.proprete).toBe(100);
     expect(f.champignons).toBe(CHAMPIGNONS.stockDepart);
     expect(f.champignonsMajLe).toBe(T0);
     expect(f.visites).toBe(1);
+    expect(f.nid).toBeNull();
+    expect(f.carnet).toEqual({ types: { popcorn: 1, chocolat: 1 }, recettes: [] });
     for (const c of f.cochons) {
       expect([c.satiete, c.hydratation, c.bonheur]).toEqual([
         SOINS.depart,
@@ -75,6 +90,8 @@ describe('creerFerme', () => {
         SOINS.depart,
       ]);
       expect(c.dernierCalinLe).toBe(0);
+      expect(c.parents).toBeUndefined();
+      expect(estAdulte(c, T0)).toBe(true);
     }
   });
 });
@@ -82,7 +99,7 @@ describe('creerFerme', () => {
 describe('avancerFerme', () => {
   it('fait baisser chaque besoin de sa perte par heure', () => {
     const f = avancerFerme(ferme({ satiete: HAUT, hydratation: HAUT, bonheur: HAUT }), T0 + HEURE);
-    const c = mimou(f);
+    const c = popcorn(f);
     expect(c.satiete).toBeCloseTo(HAUT - SOINS.satieteParHeure);
     expect(c.hydratation).toBeCloseTo(HAUT - SOINS.hydratationParHeure);
     expect(c.bonheur).toBeCloseTo(HAUT - SOINS.bonheurParHeure);
@@ -93,11 +110,11 @@ describe('avancerFerme', () => {
   it('le bonheur baisse plus vite si un besoin est sous le seuil au départ', () => {
     const bas = SOINS.seuilBesoin - 1;
     for (const r of [{ satiete: bas }, { hydratation: bas }]) {
-      const c = mimou(avancerFerme(ferme({ bonheur: HAUT, ...r }), T0 + HEURE));
+      const c = popcorn(avancerFerme(ferme({ bonheur: HAUT, ...r }), T0 + HEURE));
       expect(c.bonheur).toBeCloseTo(HAUT - SOINS.bonheurParHeureSiBesoin);
     }
     const sale = avancerFerme(ferme({ bonheur: HAUT }, { proprete: bas }), T0 + HEURE);
-    expect(mimou(sale).bonheur).toBeCloseTo(HAUT - SOINS.bonheurParHeureSiBesoin);
+    expect(popcorn(sale).bonheur).toBeCloseTo(HAUT - SOINS.bonheurParHeureSiBesoin);
   });
 
   it('plafonne le temps hors-jeu', () => {
@@ -110,9 +127,9 @@ describe('avancerFerme', () => {
   it('le temps ne fait jamais descendre une valeur sous le plancher', () => {
     const f = avancerFerme(ferme({}, { proprete: 100 }), T0 + 1000 * HEURE);
     for (const c of f.cochons) expect([c.satiete, c.hydratation]).toEqual([P, P]);
-    // Mimou part de 50 : 8 h de perte la mènent au plancher.
-    expect(mimou(f).bonheur).toBe(P);
-    // Poupi part de 90 sans besoin en manque : 8 h à bonheurParHeure.
+    // Popcorn part de 50 : 8 h de perte la mènent au plancher.
+    expect(popcorn(f).bonheur).toBe(P);
+    // Chocolat part de 90 sans besoin en manque : 8 h à bonheurParHeure.
     expect(f.cochons[1]?.bonheur).toBeCloseTo(HAUT - SOINS.plafondHeures * SOINS.bonheurParHeure);
     expect(f.proprete).toBe(P);
   });
@@ -122,7 +139,7 @@ describe('avancerFerme', () => {
       ferme({ satiete: 10, hydratation: 0, bonheur: 20 }, { proprete: 5 }),
       T0 + 3 * HEURE,
     );
-    const c = mimou(f);
+    const c = popcorn(f);
     expect([c.satiete, c.hydratation, c.bonheur, f.proprete]).toEqual([10, 0, 20, 5]);
   });
 
@@ -158,7 +175,7 @@ describe('recharge des champignons', () => {
     const t = T0 + HEURE;
     const r = agir(
       ferme({ satiete: 10 }, { champignons: CHAMPIGNONS.stockMax, champignonsMajLe: T0 }),
-      { type: 'nourrir', cochonId: 'mimou', nourriture: 'champignons-exotiques' },
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: 'champignons-exotiques' },
       t,
     );
     expect(r.ferme.champignons).toBe(CHAMPIGNONS.stockMax - 1);
@@ -169,7 +186,7 @@ describe('recharge des champignons', () => {
   it('manger un champignon avec un stock incomplet ne relance pas la recharge', () => {
     const r = agir(
       ferme({ satiete: 10 }, { champignons: 2, champignonsMajLe: T0 }),
-      { type: 'nourrir', cochonId: 'mimou', nourriture: 'champignons-exotiques' },
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: 'champignons-exotiques' },
       T0 + HEURE,
     );
     expect(r.ferme.champignons).toBe(1);
@@ -186,10 +203,10 @@ describe('agir : nourrir', () => {
   ];
   for (const [id, reaction] of cas) {
     it(`${id} rassasie et rend heureux`, () => {
-      const r = agir(ferme(), { type: 'nourrir', cochonId: 'mimou', nourriture: id }, T0);
-      expect(r).toMatchObject({ ok: true, reaction, cochonId: 'mimou' });
-      expect(mimou(r.ferme).satiete).toBe(50 + nourriture(id).rassasie);
-      expect(mimou(r.ferme).bonheur).toBe(Math.min(100, 50 + nourriture(id).bonheur));
+      const r = agir(ferme(), { type: 'nourrir', cochonId: 'popcorn', nourriture: id }, T0);
+      expect(r).toMatchObject({ ok: true, reaction, cochonId: 'popcorn' });
+      expect(popcorn(r.ferme).satiete).toBe(50 + nourriture(id).rassasie);
+      expect(popcorn(r.ferme).bonheur).toBe(Math.min(100, 50 + nourriture(id).bonheur));
       expect(r.ferme.cochons[1]).toEqual(ferme().cochons[1]);
     });
   }
@@ -197,7 +214,7 @@ describe('agir : nourrir', () => {
   it('le champignon consomme le stock', () => {
     const r = agir(
       ferme({}, { champignons: 2 }),
-      { type: 'nourrir', cochonId: 'mimou', nourriture: 'champignons-exotiques' },
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: 'champignons-exotiques' },
       T0,
     );
     expect(r.ferme.champignons).toBe(1);
@@ -206,17 +223,17 @@ describe('agir : nourrir', () => {
   it('borne à 100', () => {
     const r = agir(
       ferme({ satiete: SOINS.seuilRassasie - 1, bonheur: 99 }),
-      { type: 'nourrir', cochonId: 'mimou', nourriture: 'granules' },
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: 'granules' },
       T0,
     );
-    expect(mimou(r.ferme).satiete).toBe(100);
-    expect(mimou(r.ferme).bonheur).toBe(100);
+    expect(popcorn(r.ferme).satiete).toBe(100);
+    expect(popcorn(r.ferme).bonheur).toBe(100);
   });
 
   it('refuse gentiment si le cochon d’Inde n’a plus faim', () => {
     const f = ferme({ satiete: SOINS.seuilRassasie });
-    const r = agir(f, { type: 'nourrir', cochonId: 'mimou', nourriture: 'foin' }, T0);
-    expect(r).toMatchObject({ ok: false, reaction: 'plusFaim', cochonId: 'mimou' });
+    const r = agir(f, { type: 'nourrir', cochonId: 'popcorn', nourriture: 'foin' }, T0);
+    expect(r).toMatchObject({ ok: false, reaction: 'plusFaim', cochonId: 'popcorn' });
     expect(r.ferme).toEqual(f);
   });
 
@@ -224,16 +241,16 @@ describe('agir : nourrir', () => {
     const f = ferme({ satiete: 100 }, { champignons: 0 });
     const r = agir(
       f,
-      { type: 'nourrir', cochonId: 'mimou', nourriture: 'champignons-exotiques' },
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: 'champignons-exotiques' },
       T0,
     );
-    expect(r).toMatchObject({ ok: false, reaction: 'plusDeChampignons', cochonId: 'mimou' });
+    expect(r).toMatchObject({ ok: false, reaction: 'plusDeChampignons', cochonId: 'popcorn' });
     expect(r.ferme).toEqual(f);
   });
 
   it('avance quand même le temps en cas de refus', () => {
     const f = ferme({ satiete: 100 });
-    const r = agir(f, { type: 'nourrir', cochonId: 'mimou', nourriture: 'foin' }, T0 + 60_000);
+    const r = agir(f, { type: 'nourrir', cochonId: 'popcorn', nourriture: 'foin' }, T0 + 60_000);
     expect(r.ok).toBe(false);
     expect(r.ferme.majLe).toBe(T0 + 60_000);
   });
@@ -249,44 +266,44 @@ describe('agir : nourrir', () => {
 
 describe('agir : eau', () => {
   it('désaltère et rend un peu heureux', () => {
-    const r = agir(ferme(), { type: 'eau', cochonId: 'mimou' }, T0);
-    expect(r).toMatchObject({ ok: true, reaction: 'boit', cochonId: 'mimou' });
-    expect(mimou(r.ferme).hydratation).toBe(50 + SOINS.eau.hydratation);
-    expect(mimou(r.ferme).bonheur).toBe(50 + SOINS.eau.bonheur);
+    const r = agir(ferme(), { type: 'eau', cochonId: 'popcorn' }, T0);
+    expect(r).toMatchObject({ ok: true, reaction: 'boit', cochonId: 'popcorn' });
+    expect(popcorn(r.ferme).hydratation).toBe(50 + SOINS.eau.hydratation);
+    expect(popcorn(r.ferme).bonheur).toBe(50 + SOINS.eau.bonheur);
   });
 
   it('refuse gentiment si le cochon d’Inde n’a plus soif', () => {
     const f = ferme({ hydratation: SOINS.seuilRassasie });
-    const r = agir(f, { type: 'eau', cochonId: 'mimou' }, T0);
-    expect(r).toMatchObject({ ok: false, reaction: 'plusSoif', cochonId: 'mimou' });
+    const r = agir(f, { type: 'eau', cochonId: 'popcorn' }, T0);
+    expect(r).toMatchObject({ ok: false, reaction: 'plusSoif', cochonId: 'popcorn' });
     expect(r.ferme).toEqual(f);
   });
 });
 
 describe('agir : câlin', () => {
   it('rend heureux et retient l’heure du câlin', () => {
-    const r = agir(ferme(), { type: 'calin', cochonId: 'mimou' }, T0);
-    expect(r).toMatchObject({ ok: true, reaction: 'calin', cochonId: 'mimou' });
-    expect(mimou(r.ferme).bonheur).toBe(50 + SOINS.calin.bonheur);
-    expect(mimou(r.ferme).dernierCalinLe).toBe(T0);
+    const r = agir(ferme(), { type: 'calin', cochonId: 'popcorn' }, T0);
+    expect(r).toMatchObject({ ok: true, reaction: 'calin', cochonId: 'popcorn' });
+    expect(popcorn(r.ferme).bonheur).toBe(50 + SOINS.calin.bonheur);
+    expect(popcorn(r.ferme).dernierCalinLe).toBe(T0);
   });
 
   it('marche même au tout début du temps (0 = jamais de câlin)', () => {
     const f = { ...ferme(), creeLe: 0, majLe: 0, champignonsMajLe: 0 };
-    expect(agir(f, { type: 'calin', cochonId: 'mimou' }, 0).ok).toBe(true);
+    expect(agir(f, { type: 'calin', cochonId: 'popcorn' }, 0).ok).toBe(true);
   });
 
   it('refuse gentiment un câlin trop tôt, sans gain', () => {
     const f = ferme({ dernierCalinLe: T0 });
-    const r = agir(f, { type: 'calin', cochonId: 'mimou' }, T0 + ATTENTE_CALIN - 1);
-    expect(r).toMatchObject({ ok: false, reaction: 'calinTropTot', cochonId: 'mimou' });
-    expect(mimou(r.ferme).dernierCalinLe).toBe(T0);
-    expect(mimou(r.ferme).bonheur).toBe(mimou(avancerFerme(f, T0 + ATTENTE_CALIN - 1)).bonheur);
+    const r = agir(f, { type: 'calin', cochonId: 'popcorn' }, T0 + ATTENTE_CALIN - 1);
+    expect(r).toMatchObject({ ok: false, reaction: 'calinTropTot', cochonId: 'popcorn' });
+    expect(popcorn(r.ferme).dernierCalinLe).toBe(T0);
+    expect(popcorn(r.ferme).bonheur).toBe(popcorn(avancerFerme(f, T0 + ATTENTE_CALIN - 1)).bonheur);
   });
 
   it('accepte un câlin après l’attente', () => {
     const f = ferme({ dernierCalinLe: T0 });
-    expect(agir(f, { type: 'calin', cochonId: 'mimou' }, T0 + ATTENTE_CALIN).ok).toBe(true);
+    expect(agir(f, { type: 'calin', cochonId: 'popcorn' }, T0 + ATTENTE_CALIN).ok).toBe(true);
   });
 });
 
@@ -318,16 +335,16 @@ describe('satisfaction et humeur', () => {
     const attendu = Math.round(
       81 * poids.satiete + 60 * poids.hydratation + 77 * poids.bonheur + 33 * poids.proprete,
     );
-    expect(satisfaction(mimou(f), f)).toBe(attendu);
+    expect(satisfaction(popcorn(f), f)).toBe(attendu);
   });
 
   it('humeur selon les seuils', () => {
     const tout = (v: number) => ferme({ satiete: v, hydratation: v, bonheur: v }, { proprete: v });
     const { content, bof } = SOINS.humeur;
-    expect(humeur(mimou(tout(content)), tout(content))).toBe('content');
-    expect(humeur(mimou(tout(content - 1)), tout(content - 1))).toBe('bof');
-    expect(humeur(mimou(tout(bof)), tout(bof))).toBe('bof');
-    expect(humeur(mimou(tout(bof - 1)), tout(bof - 1))).toBe('triste');
+    expect(humeur(popcorn(tout(content)), tout(content))).toBe('content');
+    expect(humeur(popcorn(tout(content - 1)), tout(content - 1))).toBe('bof');
+    expect(humeur(popcorn(tout(bof)), tout(bof))).toBe('bof');
+    expect(humeur(popcorn(tout(bof - 1)), tout(bof - 1))).toBe('triste');
   });
 
   it('le temps seul ne rend jamais triste', () => {
@@ -343,7 +360,7 @@ describe('salutation et visites', () => {
     const g = nouvelleVisite(f, T0 + HEURE);
     expect(g.visites).toBe(2);
     expect(g.majLe).toBe(T0 + HEURE);
-    expect(mimou(g).satiete).toBeLessThan(mimou(f).satiete);
+    expect(popcorn(g).satiete).toBeLessThan(popcorn(f).satiete);
     expect(salutation(g)).toBe('retour');
   });
 });
@@ -359,17 +376,17 @@ describe('conseilDuCactus', () => {
   it('priorité : soif, puis faim, puis sale, puis triste', () => {
     const tout = { satiete: manque, hydratation: manque, bonheur: manque };
     const sale = { proprete: SOINS.seuilSale - 1 };
-    expect(conseilDuCactus(ferme(tout, sale))).toEqual({ cle: 'soif', cochonId: 'mimou' });
+    expect(conseilDuCactus(ferme(tout, sale))).toEqual({ cle: 'soif', cochonId: 'popcorn' });
     expect(conseilDuCactus(ferme({ ...tout, hydratation: HAUT }, sale))).toEqual({
       cle: 'faim',
-      cochonId: 'mimou',
+      cochonId: 'popcorn',
     });
     expect(
       conseilDuCactus(ferme({ satiete: HAUT, hydratation: HAUT, bonheur: manque }, sale)),
     ).toEqual({ cle: 'sale' });
     expect(conseilDuCactus(ferme({ satiete: HAUT, hydratation: HAUT, bonheur: manque }))).toEqual({
       cle: 'triste',
-      cochonId: 'mimou',
+      cochonId: 'popcorn',
     });
   });
 
@@ -379,17 +396,29 @@ describe('conseilDuCactus', () => {
       {},
       { satiete: HAUT, hydratation: 45, bonheur: HAUT },
     );
-    expect(conseilDuCactus(f)).toEqual({ cle: 'soif', cochonId: 'poupi' });
+    expect(conseilDuCactus(f)).toEqual({ cle: 'soif', cochonId: 'chocolat' });
   });
 });
 
 describe('remplirTexte', () => {
   it('remplace toutes les occurrences de {nom}', () => {
-    expect(remplirTexte('{nom} et {nom}', 'Mimou')).toBe('Mimou et Mimou');
-    expect(remplirTexte(TEXTES.reactions.boit, 'Poupi')).toBe(
-      'Poupi vide la moitié du bol d’eau d’un coup.',
+    expect(remplirTexte('{nom} et {nom}', 'Popcorn')).toBe('Popcorn et Popcorn');
+    expect(remplirTexte(TEXTES.reactions.boit, 'Chocolat')).toBe(
+      'Chocolat vide la moitié du bol d’eau d’un coup.',
     );
     expect(remplirTexte(TEXTES.cactus.sale)).toBe(TEXTES.cactus.sale);
+  });
+
+  it('remplit aussi {nom2}, {n}, {type}, {a} et {b}', () => {
+    expect(remplirTexte(TEXTES.reproduction.lancement, { nom: 'Popcorn', nom2: 'Chocolat' })).toBe(
+      'Popcorn et Chocolat filent au nid douillet 💞',
+    );
+    expect(remplirTexte(TEXTES.carnet.nouvelleRecette, { a: 'A', b: 'B', type: 'C' })).toBe(
+      'Recette découverte : A + B = C ! 📖',
+    );
+    expect(remplirTexte(TEXTES.reproduction.nid, { n: 3 })).toBe('Naissance dans 3 min');
+    // Une valeur absente laisse le modèle tel quel.
+    expect(remplirTexte('{nom} {n}', { n: 2 })).toBe('{nom} 2');
   });
 });
 
@@ -398,8 +427,8 @@ describe('horloge qui recule ou invalide', () => {
 
   it('un câlin reste possible si le dernier câlin est dans le futur', () => {
     const f = creerFerme(0);
-    const enAvance = agir(f, { type: 'calin', cochonId: 'mimou' }, 24 * H).ferme;
-    const r = agir(enAvance, { type: 'calin', cochonId: 'mimou' }, 1 * H);
+    const enAvance = agir(f, { type: 'calin', cochonId: 'popcorn' }, 24 * H).ferme;
+    const r = agir(enAvance, { type: 'calin', cochonId: 'popcorn' }, 1 * H);
     expect(r.ok).toBe(true);
     expect(r.reaction).toBe('calin');
   });
@@ -421,26 +450,32 @@ describe('horloge qui recule ou invalide', () => {
 describe('invariants (propriétés)', () => {
   const valeur = fc.double({ min: 0, max: 100, noNaN: true });
   const instant = fc.integer({ min: 0, max: 1e13 });
-  const arbCochon = (id: string, nom: string) =>
+  const arbCochon = (id: 'popcorn' | 'chocolat', sexe: 'male' | 'femelle') =>
     fc.record({
       id: fc.constant(id),
-      nom: fc.constant(nom),
+      nom: fc.constant(id === 'popcorn' ? 'Popcorn' : 'Chocolat'),
       satiete: valeur,
       hydratation: valeur,
       bonheur: valeur,
       dernierCalinLe: instant,
+      type: fc.constant(id),
+      sexe: fc.constant(sexe),
+      neLe: instant,
     });
   const arbFerme: fc.Arbitrary<Ferme> = fc.record({
-    version: fc.constant(1 as const),
+    version: fc.constant(2 as const),
     creeLe: instant,
     majLe: instant,
     proprete: valeur,
     champignons: fc.integer({ min: 0, max: CHAMPIGNONS.stockMax }),
     champignonsMajLe: instant,
     visites: fc.integer({ min: 1, max: 1000 }),
-    cochons: fc.tuple(arbCochon('mimou', 'Mimou'), arbCochon('poupi', 'Poupi')),
+    cochons: fc.tuple(arbCochon('popcorn', 'male'), arbCochon('chocolat', 'femelle')),
+    carnet: fc.constant({ types: { popcorn: 1, chocolat: 1 }, recettes: [] }),
+    nid: fc.constant(null),
+    prochainId: fc.constant(1),
   });
-  const cochonId = fc.constantFrom('mimou', 'poupi');
+  const cochonId = fc.constantFrom('popcorn', 'chocolat');
   const arbAction: fc.Arbitrary<Action> = fc.oneof(
     fc.record({
       type: fc.constant('nourrir' as const),

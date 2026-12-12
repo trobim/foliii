@@ -11,21 +11,26 @@ import {
   rectsBoutonRond,
   rectsMenu,
   type Rect,
+  pointSurAnneau,
   pointSurCercle,
   pointsSurArc,
+  rayonXPourLargeur,
   recalerDansEcran,
   type Boite,
 } from './geometrie';
 import { NOURRITURES } from '@foliii/content';
 import {
-  ANGLES_MENU,
+  ANGLES_ADULTE,
+  ANGLES_BEBE,
+  dispositionMenu,
   HAUT_RESERVE,
   MESURES_MENU,
-  PLACE_DANS_LE_MENU,
+  ORDRE_MENU,
+  RAYON_X_MIN,
   type BoutonMenu,
 } from './MenuCochon';
 import { POINTS_EVENTAIL, RAYON_EVENTAIL } from './MenuPlus';
-import { A_AJOUTER_AU_CONTENU as AJ, TI } from './textes';
+import { TI } from './textes';
 
 /** Largeur d'un libellé de 16 px en gras, large (10 px par lettre + 16 px de bord). */
 const largeur = (texte: string) => texte.length * 10 + 16;
@@ -94,16 +99,42 @@ describe('recalerDansEcran', () => {
   });
 });
 
-describe('menu en cercle', () => {
-  it('six boutons, ouverture en haut pour la fiche, symétriques', () => {
-    expect(ANGLES_MENU).toHaveLength(6);
-    expect(ANGLES_MENU[0]).toBe(60);
-    expect(ANGLES_MENU[5]).toBe(300);
+/** Largeur de chaque libellé du menu. */
+const texteBouton: Record<BoutonMenu, string> = {
+  foin: 'Foin',
+  legumes: 'Légumes',
+  granules: 'Granulés',
+  'champignons-exotiques': TI.champis,
+  eau: TI.eau,
+  calin: TI.calin,
+  bebes: TI.bebes,
+};
+
+describe.each([
+  { cas: 'adulte (sept boutons, avec Bébés)', avecBebes: true, angles: ANGLES_ADULTE },
+  { cas: 'bébé (six boutons de soin)', avecBebes: false, angles: ANGLES_BEBE },
+])('menu en cercle : $cas', ({ avecBebes, angles }) => {
+  const disposition = dispositionMenu(avecBebes);
+  const ANGLES_MENU = disposition.map((d) => d.angle);
+  const largeurs = disposition.map((d) => largeur(texteBouton[d.bouton]));
+
+  it('ouverture en haut pour la fiche, symétrique', () => {
+    expect(ANGLES_MENU).toEqual(angles);
+    expect(ANGLES_MENU).toHaveLength(avecBebes ? 7 : 6);
+    const n = ANGLES_MENU.length;
     const points = ANGLES_MENU.map((a) => pointSurCercle(a, MESURES_MENU.rayon));
-    for (let i = 0; i < 3; i++) {
-      expect(points[i]?.x).toBeCloseTo(-(points[5 - i]?.x ?? 0), 5);
-      expect(points[i]?.y).toBeCloseTo(points[5 - i]?.y ?? 0, 5);
+    for (let i = 0; i < n; i++) {
+      expect(points[i]?.x).toBeCloseTo(-(points[n - 1 - i]?.x ?? 0), 5);
+      expect(points[i]?.y).toBeCloseTo(points[n - 1 - i]?.y ?? 0, 5);
     }
+  });
+
+  it('tous les soins sont là, et « Bébés » seulement pour un adulte', () => {
+    const boutons = disposition.map((d) => d.bouton);
+    expect(NOURRITURES.every((x) => boutons.includes(x.id))).toBe(true);
+    expect(boutons.includes('eau') && boutons.includes('calin')).toBe(true);
+    expect(boutons.includes('bebes')).toBe(avecBebes);
+    expect(boutons).toEqual(ORDRE_MENU.filter((b) => avecBebes || b !== 'bebes'));
   });
 
   it('les boutons voisins ne se touchent pas (cibles de 64 px espacées de 8 px)', () => {
@@ -115,21 +146,7 @@ describe('menu en cercle', () => {
     }
   });
 
-  /** Largeur de chaque libellé du menu, à sa place sur le cercle. */
-  const texte: Record<BoutonMenu, string> = {
-    foin: 'Foin',
-    legumes: 'Légumes',
-    granules: 'Granulés',
-    'champignons-exotiques': TI.champis,
-    eau: TI.eau,
-    calin: TI.calin,
-  };
-  const largeurs: number[] = [];
-  for (const [b, i] of Object.entries(PLACE_DANS_LE_MENU))
-    largeurs[i] = largeur(texte[b as BoutonMenu]);
-
   it('aucun libellé ne tombe sur un autre bouton, ni sur la fiche', () => {
-    expect(NOURRITURES.map((x) => x.id).every((id) => id in PLACE_DANS_LE_MENU)).toBe(true);
     const rects = rectsMenu(ANGLES_MENU, MESURES_MENU, largeurs);
     const bas = basDeLaCarte(ANGLES_MENU, MESURES_MENU);
     const demi = MESURES_MENU.carte.largeur / 2;
@@ -154,19 +171,18 @@ describe('menu en cercle', () => {
     // Retour de Fabio : les boutons chevauchaient le cochon d'Inde et la fiche.
     expect(MESURES_MENU.rayon - MESURES_MENU.bouton / 2).toBeGreaterThanOrEqual(100);
     expect(MESURES_MENU.ecart).toBeGreaterThanOrEqual(16);
-  });
-
-  it('la fiche est au-dessus des boutons du haut', () => {
     const bas = basDeLaCarte(ANGLES_MENU, MESURES_MENU);
     const plusHaut = Math.min(...ANGLES_MENU.map((a) => pointSurCercle(a, MESURES_MENU.rayon).y));
     expect(bas).toBeLessThan(plusHaut - MESURES_MENU.bouton / 2);
   });
 
   it.each([
+    { nom: 'petit téléphone', largeur: 390, hauteur: 844 },
     { nom: 'téléphone', largeur: 412, hauteur: 915 },
     { nom: 'tablette paysage', largeur: 1024, hauteur: 768 },
   ])('tient en entier sur $nom, même autour d’un cochon au bord', ({ largeur, hauteur }) => {
-    const boite = boiteMenu(ANGLES_MENU, MESURES_MENU);
+    // Libellés à leur largeur réelle (comme placerMenu, qui les mesure à l'écran).
+    const boite = boiteMenu(ANGLES_MENU, MESURES_MENU, largeurs);
     expect(boite.gauche + boite.droite).toBeLessThanOrEqual(largeur - 16);
     expect(boite.haut + boite.bas).toBeLessThanOrEqual(hauteur - HAUT_RESERVE - 16);
     for (const coin of [
@@ -181,6 +197,61 @@ describe('menu en cercle', () => {
       expect(c.y + boite.bas).toBeLessThanOrEqual(hauteur - 8);
     }
   });
+  describe('anneau resserré pour les petits téléphones', () => {
+    const SERRE = { ...MESURES_MENU, rayonX: RAYON_X_MIN };
+
+    it('au rayon minimal : cochon d’Inde à l’aise, voisins espacés, rien ne se chevauche', () => {
+      expect(RAYON_X_MIN - SERRE.bouton / 2).toBeGreaterThanOrEqual(100);
+      const points = ANGLES_MENU.map((a) => pointSurAnneau(a, SERRE));
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1]!;
+        const b = points[i]!;
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(SERRE.bouton + 8);
+      }
+      const rects = rectsMenu(ANGLES_MENU, SERRE, largeurs).map(({ disque, libelle }) => ({
+        disque: agrandir(disque, 4),
+        libelle: agrandir(libelle, 4),
+      }));
+      const bas = basDeLaCarte(ANGLES_MENU, SERRE);
+      const demi = SERRE.carte.largeur / 2;
+      sansChevauchement(rects, [
+        agrandir({ gauche: -demi, droite: demi, haut: bas - SERRE.carte.hauteur, bas }, 4),
+      ]);
+    });
+
+    it.each([
+      { largeur: 360, hauteur: 740 },
+      { largeur: 390, hauteur: 844 },
+      { largeur: 412, hauteur: 915 },
+      { largeur: 768, hauteur: 1024 },
+      { largeur: 1024, hauteur: 768 },
+    ])(
+      '$largeur px de large : disques et libellés tiennent à 8 px des bords',
+      ({ largeur, hauteur }) => {
+        const rayonX = rayonXPourLargeur(
+          ANGLES_MENU,
+          MESURES_MENU,
+          largeur,
+          RAYON_X_MIN,
+          largeurs,
+          8,
+        );
+        expect(rayonX).toBeGreaterThanOrEqual(RAYON_X_MIN);
+        expect(rayonX).toBeLessThanOrEqual(MESURES_MENU.rayon);
+        // Le rayon prévu est gardé dès qu'il tient (tablette, grands téléphones).
+        if (largeur >= 412) expect(rayonX).toBe(MESURES_MENU.rayon);
+        const boite = boiteMenu(ANGLES_MENU, { ...MESURES_MENU, rayonX }, largeurs);
+        for (const coin of [
+          { x: 0, y: 0 },
+          { x: largeur, y: hauteur },
+        ]) {
+          const c = recalerDansEcran(coin, boite, { largeur, hauteur }, 8);
+          expect(c.x - boite.gauche).toBeGreaterThanOrEqual(8);
+          expect(c.x + boite.droite).toBeLessThanOrEqual(largeur - 8);
+        }
+      },
+    );
+  });
 });
 
 describe('éventail du « + »', () => {
@@ -194,7 +265,7 @@ describe('éventail du « + »', () => {
   });
 
   it('les entrées et leurs libellés ne se touchent pas, ni le « + »', () => {
-    const textes = [AJ.construire, AJ.carnet, AJ.boutique];
+    const textes = [TI.construire, TI.carnet, TI.boutique];
     const rects = POINTS_EVENTAIL.map((p, i) =>
       rectsBoutonRond(p, largeur(textes[i] ?? ''), false, 64, MESURES_MENU.hauteurLibelle),
     );
@@ -205,8 +276,11 @@ describe('éventail du « + »', () => {
 });
 
 describe('placerEnEvitant (le menu ne couvre aucun contrôle fixe)', () => {
-  const boite = boiteMenu(ANGLES_MENU, MESURES_MENU);
-  const pieces = piecesMenu(ANGLES_MENU, MESURES_MENU);
+  const disposition = dispositionMenu(true);
+  const angles = disposition.map((d) => d.angle);
+  const largeurs = disposition.map((d) => largeur(texteBouton[d.bouton]));
+  const boite = boiteMenu(angles, MESURES_MENU, largeurs);
+  const pieces = piecesMenu(angles, MESURES_MENU, largeurs);
   /** Le menu posé en `c` : chaque partie dans l'écran et loin de chaque obstacle. */
   function verifier(
     c: { x: number; y: number },
@@ -232,7 +306,7 @@ describe('placerEnEvitant (le menu ne couvre aucun contrôle fixe)', () => {
 
   it('ne bouge pas un menu qui ne touche rien', () => {
     const ecran = { largeur: 1024, hauteur: 688 };
-    const voulu = { x: 500, y: 330 };
+    const voulu = { x: 500, y: 340 };
     expect(
       placerEnEvitant(voulu, boite, pieces, ecran, [
         { gauche: 0, droite: 60, haut: 600, bas: 688 },

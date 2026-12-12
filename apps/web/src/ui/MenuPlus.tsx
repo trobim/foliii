@@ -3,7 +3,7 @@ import { refAvecSortie } from './sortieDouce';
 import { BoutonRond } from './BoutonAction';
 import { pointsSurArc } from './geometrie';
 import { IconePlus } from './Icones';
-import { A_AJOUTER_AU_CONTENU as AJ } from './textes';
+import { TI } from './textes';
 
 export type EntreePlus = 'construire' | 'carnet' | 'boutique';
 const ENTREES: readonly EntreePlus[] = ['construire', 'carnet', 'boutique'];
@@ -38,8 +38,8 @@ export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
             <BoutonRond
               key={e}
               classe={`entree-plus entree-${e}`}
-              emoji={AJ.emojis[e]}
-              texte={AJ[e]}
+              emoji={TI.emojis[e]}
+              texte={TI[e]}
               onClick={() => onEntree(e)}
               x={POINTS_EVENTAIL[i]?.x ?? 0}
               y={POINTS_EVENTAIL[i]?.y ?? 0}
@@ -51,7 +51,7 @@ export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
       <button
         type="button"
         className={ouvert ? 'bouton rond plus ouvert' : 'bouton rond plus'}
-        aria-label={AJ.plus}
+        aria-label={TI.plus}
         aria-expanded={ouvert}
         aria-controls={ouvert ? ID_EVENTAIL : undefined}
         onClick={onBasculer}

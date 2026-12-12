@@ -57,10 +57,13 @@ export function distanceDepartDe(camera: Camera): number {
  * `ui/MenuCochon.tsx` (MESURES_MENU, DECALAGE_CENTRE, HAUT_RESERVE) et `style.css`.
  */
 export const PLACE_MENU = {
-  /** Au-dessus du centre du cercle : rayon + écart + fiche du cochon d'Inde. */
-  dessus: 140 + 22 + 132,
+  /**
+   * Au-dessus du centre du cercle : haut des boutons du haut (libellé compris, 149 px pour le menu
+   * à sept boutons de rayon 148) + écart + fiche du cochon d'Inde (152 px depuis J2 : sexe et race).
+   */
+  dessus: 149 + 22 + 152,
   /** Sous le centre : rayon + demi-bouton + libellé. */
-  dessous: 140 + 32 + 30,
+  dessous: 148 + 32 + 30,
   /** Le centre du cercle est sous le haut de la tête de tant de px. */
   sousLaTete: 22,
   /** Ligne du haut (Piquou, réglages) et marge du bas. */

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test("l'écran d'accueil montre Mimou et Poupi", async ({ page }) => {
+test("l'écran d'accueil montre Popcorn et Chocolat", async ({ page }) => {
   await page.goto('/');
   // Le titre est pour les lecteurs d'écran : à l'œil, la ferme suffit (retour de Fabio).
   const titre = page.getByRole('heading', { level: 1, name: 'Guinea Pig Foliii' });
@@ -9,10 +9,10 @@ test("l'écran d'accueil montre Mimou et Poupi", async ({ page }) => {
   expect((await titre.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
   await expect(page.locator('canvas')).toBeVisible();
   // Plus de jetons visibles : on touche le cochon dans la scène. Les boutons restent pour le clavier.
-  await expect(page.getByRole('button', { name: 'Mimou', exact: true })).toBeAttached();
-  await expect(page.getByRole('button', { name: 'Poupi', exact: true })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Chocolat', exact: true })).toBeAttached();
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
-  for (const nom of ['Mimou', 'Poupi']) {
+  for (const nom of ['Popcorn', 'Chocolat']) {
     await expect(page.getByRole('button', { name: nom, exact: true })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -20,7 +20,7 @@ test("l'écran d'accueil montre Mimou et Poupi", async ({ page }) => {
     await expect(page.getByRole('meter', { name: `Santé de ${nom}` })).toBeAttached();
   }
   await expect(page.getByRole('group', { name: /^Soins de/ })).toHaveCount(0);
-  await expect(page.getByRole('img', { name: 'La prairie de Mimou et Poupi' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Prairie de Popcorn et Chocolat' })).toBeVisible();
   await expect(page.getByRole('status', { name: 'Le cactus' })).toContainText(/Bonjour/);
   await page.screenshot({ path: 'test-results/accueil.png' });
 });

@@ -1,0 +1,99 @@
+import { RARETES, RECETTES, TYPES } from '@foliii/content';
+import { cleRecette } from './carnet';
+import { typeDe } from './etat';
+import { estAdulte } from './naissances';
+import type { Evenement, Ferme } from './types';
+
+const PRAIRIE = TYPES.filter((t) => t.origine === 'prairie' && t.obtenable).map((t) => t.id);
+
+/**
+ * Ce que Piquou doit annoncer entre deux états de la même ferme (après `avancerFerme` ou `agir`) :
+ * naissances, raretés surprise, recettes et pages nouvelles, carnet de la prairie complet,
+ * bébés devenus adultes. Dans cet ordre ; liste vide si rien de neuf.
+ */
+export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
+  const evenements: Evenement[] = [];
+  const anciens = new Set(avant.cochons.map((c) => c.id));
+  const nouveaux = apres.cochons.filter((c) => !anciens.has(c.id) && c.parents);
+
+  // Naissances, groupées par couple.
+  const portees = new Map<string, typeof nouveaux>();
+  for (const b of nouveaux) {
+    const cle = b.parents!.join('+');
+    portees.set(cle, [...(portees.get(cle) ?? []), b]);
+  }
+  for (const bebes of portees.values()) {
+    const premier = bebes[0]!;
+    evenements.push({
+      type: 'naissance',
+      parents: premier.parents!,
+      bebes: bebes.map((b) => b.id),
+      message:
+        bebes.length === 1
+          ? { groupe: 'reproduction', cle: 'naissanceUn', valeurs: { nom: premier.nom } }
+          : { groupe: 'reproduction', cle: 'naissancePlusieurs', valeurs: { n: bebes.length } },
+    });
+  }
+  for (const b of nouveaux) {
+    const type = typeDe(b.type);
+    if (RARETES.find((r) => r.id === type.rarete)?.surprise) {
+      evenements.push({
+        type: 'rareteSurprise',
+        cochonId: b.id,
+        typeId: type.id,
+        message: { groupe: 'carnet', cle: 'rareteSurprise', valeurs: { type: type.nom } },
+      });
+    }
+  }
+
+  // Carnet.
+  for (const r of RECETTES) {
+    const cle = cleRecette(r);
+    if (apres.carnet.recettes.includes(cle) && !avant.carnet.recettes.includes(cle)) {
+      evenements.push({
+        type: 'nouvelleRecette',
+        recette: cle,
+        typeId: r.resultat,
+        message: {
+          groupe: 'carnet',
+          cle: 'nouvelleRecette',
+          valeurs: {
+            a: typeDe(r.parents[0]).nom,
+            b: typeDe(r.parents[1]).nom,
+            type: typeDe(r.resultat).nom,
+          },
+        },
+      });
+    }
+  }
+  const a = (id: (typeof TYPES)[number]['id'], f: Ferme) => (f.carnet.types[id] ?? 0) > 0;
+  for (const t of TYPES) {
+    if (a(t.id, apres) && !a(t.id, avant)) {
+      evenements.push({
+        type: 'nouvellePage',
+        typeId: t.id,
+        message: { groupe: 'carnet', cle: 'nouvellePage', valeurs: { type: t.nom } },
+      });
+    }
+  }
+  const complet = (f: Ferme) => PRAIRIE.every((id) => a(id, f));
+  if (complet(apres) && !complet(avant)) {
+    evenements.push({
+      type: 'carnetComplet',
+      message: { groupe: 'carnet', cle: 'complet', valeurs: {} },
+    });
+  }
+
+  // Bébés devenus adultes (déjà là avant).
+  for (const c of apres.cochons) {
+    if (!anciens.has(c.id) || !c.parents) continue;
+    if (!estAdulte(c, avant.majLe) && estAdulte(c, apres.majLe)) {
+      evenements.push({
+        type: 'devenuAdulte',
+        cochonId: c.id,
+        message: { groupe: 'reproduction', cle: 'devientAdulte', valeurs: { nom: c.nom } },
+      });
+    }
+  }
+  return evenements;
+}

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, type JSX } from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { DirectionalLight } from 'three';
-import type { Heros, VISAGES } from '@foliii/content';
+import { TYPES, type Heros, type TypeId, type VISAGES } from '@foliii/content';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
 import { RenduMaquette } from './RenduMaquette';
@@ -18,10 +18,32 @@ import { CabaneModele, ClotureModele, CoinRepasModele, PiquouModele } from './De
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES, type Palette } from './palettes';
 import { GestionQualite, useQualite } from './Qualite';
-import { CABANE, CACTUS, TAILLE, departs } from './plan';
+import { NidDouillet, type NidEnScene } from './NidDouillet';
+import { CABANE, CACTUS, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
 
-export interface CochonEnScene {
-  heros: Heros; // de @foliii/content (couleurs)
+/**
+ * Un cochon d'Inde dans la scène. Ferme v2 : `id` (graine de sa robe unique) et `type` (sa race,
+ * page du carnet). Ancienne forme (J1) acceptée : `heros`, dont l'id sert d'id et de type.
+ */
+export type CochonEnScene = DetailsCochonEnScene &
+  (
+    | { id: string; type: TypeId; heros?: Heros | undefined }
+    | { heros: Heros; id?: undefined; type?: TypeId | undefined }
+  );
+
+/** Identifiant et race d'un cochon d'Inde de la scène, quelle que soit sa forme. */
+export function identite(c: CochonEnScene): { id: string; type: TypeId | undefined } {
+  if (c.id !== undefined) return { id: c.id, type: c.type };
+  const id = c.heros.id;
+  return { id, type: c.type ?? TYPES.find((t) => t.id === id)?.id };
+}
+
+interface DetailsCochonEnScene {
+  /**
+   * Taille affichée, de `REPRODUCTION.tailleBebe` (0,55) à 1 (adulte) : `tailleCochon(cochon,
+   * maintenant)` de @foliii/game-core. La scène la rejoint en douceur. 1 si absente.
+   */
+  taille?: number | undefined;
   /** N'est plus affichée dans la scène (seule la barre de santé reste). */
   humeur?: keyof typeof VISAGES | undefined;
   animation?: { emoji: string; n: number } | undefined; // n change à chaque action : petit saut + émoji qui s'envole
@@ -59,7 +81,17 @@ export interface PrairieProps {
    * se déplacent moins souvent. Faux par défaut.
    */
   mouvementReduit?: boolean;
+  /**
+   * Naissance en cours (`ferme.nid`) : les deux parents se blottissent au nid douillet et une
+   * barre de progression (0 à 1, `progressionNid(ferme, maintenant).progression`) flotte
+   * au-dessus. `null` ou absent : nid vide.
+   */
+  nid?: NidEnScene | null | undefined;
+  /** Appui sur le nid douillet (zone généreuse, barre comprise) : l'interface affiche son message. */
+  onToucherNid?: (() => void) | undefined;
 }
+
+export type { NidEnScene };
 
 /** Encombrement à l'écran de la Prairie vue en isométrique, en unités de la scène. */
 const LARGEUR_ECRAN = TAILLE * Math.SQRT2 + 0.9;
@@ -101,10 +133,20 @@ export function Prairie({
   onPositionEcran,
   recentrer,
   mouvementReduit = false,
+  nid = null,
+  onToucherNid,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
   const points = useMemo(() => departs(cochons.length), [cochons.length]);
+  // Cochons d'Inde présents au premier affichage (non vide) : ceux qui arrivent ensuite (les
+  // bébés) apparaissent avec un petit ressort.
+  const [presents, setPresents] = useState<ReadonlySet<string> | null>(null);
+  if (presents === null && cochons.length > 0) {
+    setPresents(new Set(cochons.map((c) => identite(c).id)));
+  }
+  const parents = nid?.parents;
+  const foule = echelleFoule(cochons.length);
   const curseurCabane = useRef(false);
 
   useEffect(
@@ -187,21 +229,34 @@ export function Prairie({
       />
       {sale && <Saletes palette={palette} />}
       {sale && <Menage palette={palette} immobile={mouvementReduit} />}
-      {cochons.map((cochon, index) => (
-        <CochonPromeneur
-          key={cochon.heros.id}
-          cochon={cochon}
-          index={index}
-          depart={points[index] ?? [0, 0]}
-          palette={palette}
-          selectionne={cochon.heros.id === selectionId}
-          onSelection={onSelection}
-          positions={positions}
-          mouvementReduit={mouvementReduit}
-          immobile={cochon.heros.id === immobileId}
-          onPositionEcran={onPositionEcran}
-        />
-      ))}
+      <NidDouillet
+        palette={palette}
+        nid={nid}
+        onToucher={onToucherNid}
+        onAutre={() => onSelection(null)}
+      />
+      {cochons.map((cochon, index) => {
+        const { id } = identite(cochon);
+        const place = parents ? parents.indexOf(id) : -1;
+        return (
+          <CochonPromeneur
+            key={id}
+            cochon={cochon}
+            index={index}
+            depart={points[index] ?? [0, 0]}
+            palette={palette}
+            selectionne={id === selectionId}
+            onSelection={onSelection}
+            positions={positions}
+            mouvementReduit={mouvementReduit}
+            immobile={id === immobileId}
+            onPositionEcran={onPositionEcran}
+            auNid={place === 0 || place === 1 ? PLACES_NID[place] : null}
+            apparition={presents !== null && !presents.has(id)}
+            foule={foule}
+          />
+        );
+      })}
     </GestionQualite>
   );
 }

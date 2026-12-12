@@ -1,13 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { decalagePortrait, zoomDepart } from './Cadrage';
 import { teinteSante } from './Jauge';
-import { remplir } from './textes';
+import { TEXTES } from '@foliii/content';
+import { remplir, TI } from './textes';
 
 describe('remplir', () => {
-  it('remplace {nom} et {n}', () => {
-    expect(remplir('Santé de {nom}', { nom: 'Mimou' })).toBe('Santé de Mimou');
+  it('remplace {nom}, {n} et les autres clés données', () => {
+    expect(remplir('Santé de {nom}', { nom: 'Popcorn' })).toBe('Santé de Popcorn');
     expect(remplir('{n} en stock', { n: 3 })).toBe('3 en stock');
     expect(remplir('Fermer', {})).toBe('Fermer');
+    expect(remplir('{a} + {b} = {c}', { a: 'Américain', b: 'Abyssin', c: 'Couronné' })).toBe(
+      'Américain + Abyssin = Couronné',
+    );
+    expect(remplir('{nom} reste', { nom: undefined })).toBe('{nom} reste');
+  });
+});
+
+describe('textes de l’interface J2', () => {
+  it('viennent tous du contenu, et l’aide garde ses quatre gestes', () => {
+    expect(TI.bebes).toBe('Bébés');
+    expect(TI.carnet).toBe('Carnet');
+    expect(TI.donnerNom).toBe('Donner un nom');
+    expect(TI.vacancesPerou).toBe('Vacances au Pérou');
+    expect(TEXTES.aide.gestes).toHaveLength(4);
+    expect(TEXTES.cactus.bientot).toMatch(/^Bientôt/);
   });
 });
 

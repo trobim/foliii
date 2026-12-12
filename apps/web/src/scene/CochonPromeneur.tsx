@@ -6,13 +6,15 @@ import { CochonModele } from './CochonModele';
 import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import type { Palette } from './palettes';
-import { ECART, ENCLOS, MARGE_ENCLOS } from './plan';
-import type { CochonEnScene } from './Prairie';
+import { ENCLOS, MARGE_ENCLOS, ecartEntre } from './plan';
+import { identite, type CochonEnScene } from './Prairie';
 
 /** Une position partagée : chaque cochon d'Inde garde le même objet et le modifie. */
 export interface Position {
   x: number;
   z: number;
+  /** Taille affichée (1 = adulte) : un bébé laisse approcher ses copains de plus près. */
+  taille?: number;
 }
 
 /** Positions de tous les cochons d'Inde, partagées pour ne jamais se chevaucher. */
@@ -32,6 +34,15 @@ interface Props {
   immobile: boolean;
   /** Position à l'écran du haut de la tête (seulement quand `immobile`). */
   onPositionEcran?: ((id: string, p: PositionEcran) => void) | undefined;
+  /**
+   * Place au nid douillet (x, z, angle) pendant une naissance : le cochon d'Inde y va, s'y
+   * blottit et ne se promène plus. `null` ou absent : il se promène dans l'enclos.
+   */
+  auNid?: readonly [number, number, number] | null | undefined;
+  /** Vient d'arriver (naissance) : il apparaît avec un petit ressort doux. */
+  apparition?: boolean | undefined;
+  /** Échelle de foule (`echelleFoule`) : tous rapetissent un peu quand ils sont nombreux. */
+  foule?: number | undefined;
 }
 
 /** Position à l'écran, en pixels CSS relatifs au canvas. */
@@ -52,6 +63,12 @@ interface Etat {
 }
 
 const VITESSE = 0.75; // unités par seconde : une promenade tranquille
+/** Un bébé trotte moins vite qu'un adulte : vitesse × (BEBE_LENT + (1 - BEBE_LENT) × taille). */
+const BEBE_LENT = 0.45;
+/** Vitesse à laquelle la taille affichée rejoint la taille donnée (par seconde). */
+const VITESSE_CROISSANCE = 2;
+/** Ressort de l'apparition : amorti et pulsation (une seconde environ, un seul petit rebond). */
+const RESSORT = { amorti: 5, pulsation: 9, duree: 1.1 } as const;
 const RALENTI_SELECTION = 0.5; // le cochon d'Inde choisi marche moitié moins vite
 const PAUSES_REDUITES = 3; // mouvement réduit : pauses trois fois plus longues
 const DUREE_SAUT = 0.6;
@@ -80,10 +97,22 @@ function auHasard(min: number, max: number) {
   return min + Math.random() * (max - min);
 }
 
-/** Vrai si un autre cochon d'Inde (que `moi`) est à moins d'ECART du point (x, z). */
+/**
+ * Échelle de l'apparition à `t` secondes : part de 0, dépasse un peu 1 (petit rebond) et s'y
+ * pose. Ressort doux, jamais brusque.
+ */
+export function ressortApparition(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= RESSORT.duree) return 1;
+  return 1 - Math.exp(-RESSORT.amorti * t) * Math.cos(RESSORT.pulsation * t);
+}
+
+const ecart = (a: Position, b: Position) => ecartEntre(a.taille ?? 1, b.taille ?? 1);
+
+/** Vrai si un autre cochon d'Inde (que `moi`) est trop près du point (x, z). */
 function tropPres(positions: Positions, moi: Position, x: number, z: number): boolean {
   for (const p of positions.values()) {
-    if (p !== moi && Math.hypot(p.x - x, p.z - z) < ECART) return true;
+    if (p !== moi && Math.hypot(p.x - x, p.z - z) < ecart(p, moi)) return true;
   }
   return false;
 }
@@ -92,7 +121,8 @@ function tropPres(positions: Positions, moi: Position, x: number, z: number): bo
 function seRapproche(positions: Positions, moi: Position, nx: number, nz: number): boolean {
   for (const p of positions.values()) {
     if (p === moi) continue;
-    if (Math.hypot(p.x - nx, p.z - nz) < Math.max(ECART, Math.hypot(p.x - moi.x, p.z - moi.z))) {
+    const loin = Math.max(ecart(p, moi), Math.hypot(p.x - moi.x, p.z - moi.z));
+    if (Math.hypot(p.x - nx, p.z - nz) < loin) {
       return true;
     }
   }
@@ -123,12 +153,21 @@ export function CochonPromeneur({
   mouvementReduit,
   immobile,
   onPositionEcran,
+  auNid = null,
+  apparition = false,
+  foule = 1,
 }: Props) {
-  const { heros, animation, sante } = cochon;
+  const { animation, sante } = cochon;
+  const { id, type } = identite(cochon);
+  // Taille affichée : âge (bébé) × foule.
+  const taille = (cochon.taille ?? 1) * foule;
   const [departX, departZ] = depart;
 
   const racine = useRef<Group>(null);
   const modele = useRef<Group>(null);
+  const corps = useRef<Group>(null);
+  const tailleAffichee = useRef(taille);
+  const apparitionDebut = useRef<number | null>(apparition ? Number.NaN : null);
   const anneau = useRef<Mesh>(null);
   const appuiZone = useRef<Mesh>(null);
   const bulles = useRef<Group>(null);
@@ -137,7 +176,7 @@ export function CochonPromeneur({
   const envol = useRef<Group>(null);
   const envolMat = useRef<SpriteMaterial>(null);
   const etat = useRef<Etat | null>(null);
-  const moi = useRef<Position>({ x: departX, z: departZ });
+  const moi = useRef<Position>({ x: departX, z: departZ, taille });
   const nPrecedent = useRef(animation?.n);
   const sautDemande = useRef(false);
   const sautDebut = useRef<number | null>(null);
@@ -152,7 +191,6 @@ export function CochonPromeneur({
   }, [n]);
 
   // Inscrit la position partagée, et la retire quand le cochon d'Inde quitte la scène.
-  const id = heros.id;
   useEffect(() => {
     const carte = positions.current;
     carte.set(id, moi.current);
@@ -189,6 +227,22 @@ export function CochonPromeneur({
       angle: 0.6 + index * 1.7,
     });
     const pauses = mouvementReduit ? PAUSES_REDUITES : 1;
+    // Taille : elle rejoint doucement celle donnée (un bébé grandit sans à-coup).
+    const tc = tailleAffichee.current;
+    const ta = mouvementReduit
+      ? taille
+      : tc + (taille - tc) * (1 - Math.exp(-dt * VITESSE_CROISSANCE));
+    tailleAffichee.current = ta;
+    ici.taille = ta;
+    // Apparition (naissance) : petit ressort doux à partir de la première image.
+    if (apparitionDebut.current !== null && Number.isNaN(apparitionDebut.current)) {
+      apparitionDebut.current = t;
+    }
+    const ressort =
+      apparitionDebut.current === null || mouvementReduit
+        ? 1
+        : ressortApparition(t - apparitionDebut.current);
+    const vitesseMarche = VITESSE * (BEBE_LENT + (1 - BEBE_LENT) * Math.min(1, ta / foule));
 
     if (superpose(carte, ici)) {
       // Deux cochons d'Inde au même endroit : celui-ci s'écarte d'un petit pas.
@@ -197,7 +251,31 @@ export function CochonPromeneur({
       e.marche = false;
     }
 
-    if (immobile) {
+    if (auNid && !immobile) {
+      // Naissance en cours : il va au nid douillet et s'y blottit, sans se promener.
+      const [nx0, nz0, angleNid] = auNid;
+      const dx = nx0 - e.x;
+      const dz = nz0 - e.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 0.05 || mouvementReduit) {
+        e.x = nx0;
+        e.z = nz0;
+        e.marche = false;
+        const ecartAngle = Math.atan2(Math.sin(angleNid - e.angle), Math.cos(angleNid - e.angle));
+        e.angle += mouvementReduit ? ecartAngle : ecartAngle * Math.min(1, dt * 4);
+      } else {
+        e.marche = true;
+        const pas = Math.min(distance, vitesseMarche * dt);
+        e.x += (dx / distance) * pas;
+        e.z += (dz / distance) * pas;
+        const visee = Math.atan2(dx, dz);
+        const ecartAngle = Math.atan2(Math.sin(visee - e.angle), Math.cos(visee - e.angle));
+        e.angle += ecartAngle * Math.min(1, dt * 8);
+      }
+      e.cibleX = e.x;
+      e.cibleZ = e.z;
+      e.attente = auHasard(0.5, 1.5);
+    } else if (immobile) {
       // Menu ouvert : il s'arrête et regarde la caméra (dans l'axe de la vue).
       e.marche = false;
       e.attente = Math.max(e.attente, 0.8);
@@ -229,7 +307,7 @@ export function CochonPromeneur({
         e.marche = false;
         e.attente = auHasard(1.2, 4) * pauses;
       } else {
-        const vitesse = VITESSE * (selectionne ? RALENTI_SELECTION : 1);
+        const vitesse = vitesseMarche * (selectionne ? RALENTI_SELECTION : 1);
         const pas = Math.min(distance, vitesse * dt);
         const nx = e.x + (dx / distance) * pas;
         const nz = e.z + (dz / distance) * pas;
@@ -258,9 +336,9 @@ export function CochonPromeneur({
     const ecoule = sautDebut.current === null ? Infinity : t - sautDebut.current;
     const u = mouvementReduit ? FIN_SAUT : ecoule / DUREE_SAUT;
     const pose = poseSaut(u, poseRef.current);
-    const saut = pose.hauteur * 0.6;
+    const saut = pose.hauteur * 0.6 * ta;
     const appui = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) : 1;
-    const dandine = e.marche && !mouvementReduit ? appui * 0.05 : 0;
+    const dandine = e.marche && !mouvementReduit ? appui * 0.05 * ta : 0;
     const respire = mouvementReduit ? 1 : 1 + Math.sin(t * 3 + index) * 0.025;
     // Squash & stretch : saut, petits rebonds de la marche (tassé quand la patte touche le
     // sol) et respiration, toujours à volume constant.
@@ -272,24 +350,30 @@ export function CochonPromeneur({
       modele.current.position.y = saut + dandine;
       modele.current.rotation.y = e.angle;
       modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
-      modele.current.scale.set(ECHELLE_COCHON * ex, ECHELLE_COCHON * ey, ECHELLE_COCHON * ex);
+      const k = ECHELLE_COCHON * ta * ressort;
+      modele.current.scale.set(k * ex, k * ey, k * ex);
     }
+    if (corps.current) corps.current.scale.setScalar(ta * Math.min(1, ressort));
     if (anneau.current) {
       anneau.current.scale.setScalar(mouvementReduit ? 1 : 1 + Math.sin(t * 4) * 0.06);
     }
 
     // Barre de santé : taille constante à l'écran, elle suit le saut.
+    const haut = HAUT_COCHON * ta;
     const loin = Math.hypot(
       camera.position.x - e.x,
-      camera.position.y - HAUT_COCHON,
+      camera.position.y - haut,
       camera.position.z - e.z,
     );
     const k = unitesParPixel(camera, size.height, loin);
-    if (bulles.current) bulles.current.position.y = saut + dandine;
-    // Zone d'appui : du sol jusqu'en haut de la barre (ou un peu au-dessus de la tête).
-    const hautZone = HAUT_COCHON + (sante === undefined ? MARGE_APPUI : PX_HAUT_BARRE * k);
+    if (bulles.current) bulles.current.position.y = saut + dandine - HAUT_COCHON * (1 - ta);
+    // Zone d'appui : du sol jusqu'en haut de la barre (ou un peu au-dessus de la tête). Un bébé
+    // garde une zone assez large pour un doigt d'enfant.
+    const barre = sante !== undefined && !auNid;
+    const hautZone = haut + (barre ? PX_HAUT_BARRE * k : MARGE_APPUI);
+    const rayon = RAYON_APPUI * Math.max(0.75, ta);
     if (appuiZone.current) {
-      appuiZone.current.scale.set(RAYON_APPUI * 2, hautZone, RAYON_APPUI * 2);
+      appuiZone.current.scale.set(rayon * 2, hautZone, rayon * 2);
       appuiZone.current.position.y = hautZone / 2;
     }
 
@@ -313,7 +397,7 @@ export function CochonPromeneur({
 
     // Position à l'écran du haut de la tête (pour poser le menu autour), sans allocation.
     if (immobile && onPositionEcran) {
-      const v = point.current.set(e.x, HAUT_COCHON, e.z).project(camera);
+      const v = point.current.set(e.x, haut, e.z).project(camera);
       const x = ((v.x + 1) / 2) * size.width;
       const y = ((1 - v.y) / 2) * size.height;
       const visible =
@@ -337,7 +421,7 @@ export function CochonPromeneur({
     ev.stopPropagation();
     // Un glissé (rotation de la caméra) ne choisit rien.
     if (ev.delta > SEUIL_GLISSE) return;
-    onSelection(heros.id);
+    onSelection(id);
   };
 
   return (
@@ -366,12 +450,15 @@ export function CochonPromeneur({
         />
       )}
       {/* Ombre douce au sol : le cochon d'Inde est posé sur l'herbe */}
-      <OmbreDouce c={palette.lumiere.ombre} s={[1.25 * ECHELLE_COCHON, 1.4 * ECHELLE_COCHON]} />
+      <group ref={corps}>
+        <OmbreDouce c={palette.lumiere.ombre} s={[1.25 * ECHELLE_COCHON, 1.4 * ECHELLE_COCHON]} />
+      </group>
       <group ref={modele}>
-        <CochonModele heros={heros} palette={palette} />
+        <CochonModele graine={id} type={type} nom={cochon.heros?.nom ?? id} palette={palette} />
       </group>
       {/* Barre de santé juste au-dessus de la tête (cachée si la santé n'est pas donnée) */}
-      {sante !== undefined && (
+      {/* Au nid, la barre du nid (biberon) suffit : celle des parents se cache. */}
+      {sante !== undefined && !auNid && (
         <group ref={bulles}>
           <BarreSante sante={sante} palette={palette} tete={HAUT_COCHON} />
         </group>

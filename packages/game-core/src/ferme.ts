@@ -1,53 +1,22 @@
+import { CHAMPIGNONS, DUO_DEPART, HEROS, NOURRITURES, SOINS } from '@foliii/content';
 import {
-  CHAMPIGNONS,
-  HEROS,
-  NOURRITURES,
-  SOINS,
-  type NourritureId,
-  type TEXTES,
-} from '@foliii/content';
+  HEURE,
+  MAX,
+  SECONDE,
+  borne,
+  modifierCochon,
+  satisfaction,
+  trouverCochon,
+  typeDe,
+} from './etat';
+import { evenementsEntre } from './evenements';
+import { lancerNaissance, naitre, peutReproduire } from './naissances';
+import { nettoyerNom, validerNom } from './noms';
+import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
-export interface Cochon {
-  id: string;
-  nom: string;
-  /** 0 à 100. */
-  satiete: number;
-  hydratation: number;
-  bonheur: number;
-  /** Heure du dernier câlin en ms, 0 = jamais. */
-  dernierCalinLe: number;
-}
-
-export interface Ferme {
-  version: 1;
-  /** ms */
-  creeLe: number;
-  majLe: number;
-  /** 0 à 100, commune à la cabane. */
-  proprete: number;
-  /** Stock actuel de champignons exotiques. */
-  champignons: number;
-  /** ms, base de la recharge des champignons. */
-  champignonsMajLe: number;
-  /** 1 à la création. */
-  visites: number;
-  cochons: Cochon[];
-}
-
-export type Action =
-  | { type: 'nourrir'; cochonId: string; nourriture: NourritureId }
-  | { type: 'eau'; cochonId: string }
-  | { type: 'calin'; cochonId: string }
-  | { type: 'nettoyer' };
-
-export type Reaction = keyof typeof TEXTES.reactions;
-
-export interface Resultat {
-  ferme: Ferme;
-  ok: boolean;
-  reaction: Reaction;
-  cochonId?: string;
-}
+export type { Action, Cochon, Ferme, Reaction, Resultat } from './types';
+export { satisfaction } from './etat';
+export { remplirTexte } from './textes';
 
 /** = clés de VISAGES. */
 export type Humeur = 'content' | 'bof' | 'triste';
@@ -57,27 +26,20 @@ export type ConseilCactus = {
   cochonId?: string;
 };
 
-const HEURE = 3_600_000;
-const SECONDE = 1000;
-const MAX = 100;
-const HEROS_DEPART = ['mimou', 'poupi'] as const;
-
-const borne = (v: number) => Math.min(MAX, Math.max(0, v));
-
 /** Perte due au temps : jamais sous le plancher, sans remonter une valeur déjà plus basse. */
 const perdre = (avant: number, perte: number) =>
   borne(Math.max(Math.min(avant, SOINS.plancher), avant - perte));
 
 export function creerFerme(maintenant: number): Ferme {
   return {
-    version: 1,
+    version: 2,
     creeLe: maintenant,
     majLe: maintenant,
     proprete: MAX,
     champignons: CHAMPIGNONS.stockDepart,
     champignonsMajLe: maintenant,
     visites: 1,
-    cochons: HEROS_DEPART.map((id) => {
+    cochons: DUO_DEPART.map((id) => {
       const heros = HEROS.find((h) => h.id === id);
       if (!heros) throw new Error(`Héros introuvable : ${id}`);
       return {
@@ -87,8 +49,14 @@ export function creerFerme(maintenant: number): Ferme {
         hydratation: SOINS.depart,
         bonheur: SOINS.depart,
         dernierCalinLe: 0,
+        type: id,
+        sexe: heros.sexe,
+        neLe: maintenant,
       };
     }),
+    carnet: { types: Object.fromEntries(DUO_DEPART.map((id) => [id, 1])), recettes: [] },
+    nid: null,
+    prochainId: 1,
   };
 }
 
@@ -110,19 +78,12 @@ function rechargerChampignons(ferme: Ferme, maintenant: number) {
   return { champignons, champignonsMajLe };
 }
 
-/**
- * Fait avancer la ferme de sa dernière mise à jour jusqu'à `maintenant`.
- * Le temps de soin est plafonné (SOINS.plafondHeures) ; la recharge des champignons ne l'est pas.
- */
-export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
-  // Une heure invalide ne doit jamais abîmer la sauvegarde.
-  if (!Number.isFinite(maintenant)) return ferme;
-  const heures = Math.min(Math.max(0, maintenant - ferme.majLe) / HEURE, SOINS.plafondHeures);
+/** Les soins baissent pendant `heures` ; la ferme est datée de `jusqua`. */
+function degrader(ferme: Ferme, heures: number, jusqua: number): Ferme {
   const cabaneSale = ferme.proprete < SOINS.seuilBesoin;
   return {
     ...ferme,
-    ...rechargerChampignons(ferme, maintenant),
-    majLe: Math.max(ferme.majLe, maintenant),
+    majLe: Math.max(ferme.majLe, jusqua),
     proprete: perdre(ferme.proprete, heures * SOINS.propreteParHeure),
     cochons: ferme.cochons.map((c) => {
       const besoin =
@@ -138,50 +99,83 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   };
 }
 
+/**
+ * Fait avancer la ferme de sa dernière mise à jour jusqu'à `maintenant`.
+ * Le temps de soin est plafonné (SOINS.plafondHeures) ; la recharge des champignons, la naissance
+ * au nid et la croissance des bébés suivent le temps réel (une seule naissance par nid).
+ * Pour savoir quoi annoncer : `evenementsEntre(avant, apres)`.
+ */
+export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
+  // Une heure invalide ne doit jamais abîmer la sauvegarde.
+  if (!Number.isFinite(maintenant)) return ferme;
+  const t = Math.max(ferme.majLe, maintenant);
+  let f = ferme;
+  let budget = SOINS.plafondHeures;
+  if (f.nid && f.nid.finPrevue <= t) {
+    // Les soins baissent jusqu'à la naissance, puis les bébés suivent le même temps.
+    const fin = Math.max(f.majLe, f.nid.finPrevue);
+    const heures = Math.min((fin - f.majLe) / HEURE, budget);
+    budget -= heures;
+    f = naitre(degrader(f, heures, fin));
+  }
+  f = degrader(f, Math.min((t - f.majLe) / HEURE, budget), t);
+  return { ...f, ...rechargerChampignons(ferme, maintenant) };
+}
+
 /** Nouvelle visite du joueur : avance le temps puis compte la visite. */
 export function nouvelleVisite(ferme: Ferme, maintenant: number): Ferme {
   const f = avancerFerme(ferme, maintenant);
   return { ...f, visites: f.visites + 1 };
 }
 
-function trouverCochon(ferme: Ferme, cochonId: string): Cochon {
-  const c = ferme.cochons.find((x) => x.id === cochonId);
-  if (!c) throw new Error(`Cochon d'Inde inconnu : ${cochonId}`);
-  return c;
-}
+/** Messages des vacances au Pérou et du nom des héros (TEXTES.reproduction). */
+const MESSAGES_PEROU_NOM = {
+  perou: { groupe: 'reproduction', cle: 'perou' },
+  refusPerouHeros: { groupe: 'reproduction', cle: 'refusPerouHeros' },
+  refusPerouNid: { groupe: 'reproduction', cle: 'refusPerouNid' },
+  nomHeros: { groupe: 'reproduction', cle: 'nomHeros' },
+} as const satisfies Record<string, Omit<Message, 'valeurs'>>;
 
-function modifierCochon(ferme: Ferme, cochonId: string, change: (c: Cochon) => Cochon): Ferme {
-  return { ...ferme, cochons: ferme.cochons.map((c) => (c.id === cochonId ? change(c) : c)) };
-}
+const message = (m: Omit<Message, 'valeurs'>, nom?: string): Message =>
+  ({ ...m, valeurs: nom === undefined ? {} : { nom } }) as Message;
 
 /** Applique une action du joueur. Avance d'abord le temps ; un refus est toujours gentil. */
 export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat {
   if (!Number.isFinite(maintenant)) throw new Error(`Heure invalide : ${maintenant}`);
   const f = avancerFerme(ferme, maintenant);
+  const evenements = evenementsEntre(ferme, f);
+  const soin = (ok: boolean, reaction: Reaction, g: Ferme, c?: Cochon): Resultat => ({
+    ferme: g,
+    ok,
+    reaction,
+    message: message({ groupe: 'reactions', cle: reaction }, c?.nom),
+    evenements,
+    ...(c ? { cochonId: c.id } : {}),
+  });
 
   if (action.type === 'nettoyer') {
-    if (f.proprete >= SOINS.seuilPropre) return { ferme: f, ok: false, reaction: 'dejaPropre' };
-    return {
-      ferme: {
-        ...f,
-        proprete: MAX,
-        cochons: f.cochons.map((c) => ({
-          ...c,
-          bonheur: borne(c.bonheur + SOINS.nettoyage.bonheur),
-        })),
-      },
-      ok: true,
-      reaction: 'nettoye',
-    };
+    if (f.proprete >= SOINS.seuilPropre) return soin(false, 'dejaPropre', f);
+    return soin(true, 'nettoye', {
+      ...f,
+      proprete: MAX,
+      cochons: f.cochons.map((c) => ({
+        ...c,
+        bonheur: borne(c.bonheur + SOINS.nettoyage.bonheur),
+      })),
+    });
   }
 
   const { cochonId } = action;
   const c = trouverCochon(f, cochonId);
-  const refus = (reaction: Reaction): Resultat => ({ ferme: f, ok: false, reaction, cochonId });
-  const reussite = (reaction: Reaction, ferme: Ferme): Resultat => ({
-    ferme,
-    ok: true,
-    reaction,
+  const refus = (reaction: Reaction) => soin(false, reaction, f, c);
+  const reussite = (reaction: Reaction, g: Ferme) => soin(true, reaction, g, c);
+  /** Actions J2 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
+  const j2 = (ok: boolean, m: Message, g: Ferme = f): Resultat => ({
+    ferme: g,
+    ok,
+    reaction: ok ? 'calin' : 'calinTropTot',
+    message: m,
+    evenements,
     cochonId,
   });
 
@@ -241,20 +235,46 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
         })),
       );
     }
+    case 'reproduire': {
+      const v = peutReproduire(f, cochonId, maintenant, action.partenaireId);
+      if (!v.ok || v.partenaireId === undefined) {
+        const cle = v.raison ?? 'refusPasPartenaire';
+        return j2(false, { groupe: 'reproduction', cle, valeurs: { nom: c.nom } });
+      }
+      const partenaire = trouverCochon(f, v.partenaireId);
+      return j2(
+        true,
+        { groupe: 'reproduction', cle: 'lancement', valeurs: { nom: c.nom, nom2: partenaire.nom } },
+        lancerNaissance(f, [c.id, partenaire.id], action.miniDefiReussi, action.graine, maintenant),
+      );
+    }
+    case 'nommer': {
+      if (typeDe(c.type).source !== 'naissance' || !c.parents) {
+        return j2(false, message(MESSAGES_PEROU_NOM.nomHeros, c.nom));
+      }
+      const verdict = validerNom(action.nom);
+      if (verdict !== 'ok') return j2(false, message({ groupe: 'reproduction', cle: verdict }));
+      const nom = nettoyerNom(action.nom);
+      return j2(
+        true,
+        message({ groupe: 'reproduction', cle: 'nomDonne' }, nom),
+        modifierCochon(f, cochonId, (x) => ({ ...x, nom, nomDonne: true })),
+      );
+    }
+    case 'perou': {
+      // Jamais Popcorn ni Chocolat (ni un cochon d'Inde reçu), jamais un parent au nid.
+      if (typeDe(c.type).source !== 'naissance' || !c.parents) {
+        return j2(false, message(MESSAGES_PEROU_NOM.refusPerouHeros, c.nom));
+      }
+      if (f.nid?.parents.includes(cochonId)) {
+        return j2(false, message(MESSAGES_PEROU_NOM.refusPerouNid, c.nom));
+      }
+      return j2(true, message(MESSAGES_PEROU_NOM.perou, c.nom), {
+        ...f,
+        cochons: f.cochons.filter((x) => x.id !== cochonId),
+      });
+    }
   }
-}
-
-/** Satisfaction globale d'un cochon d'Inde : entier de 0 à 100. */
-export function satisfaction(cochon: Cochon, ferme: Ferme): number {
-  const { poids } = SOINS;
-  return Math.round(
-    borne(
-      cochon.satiete * poids.satiete +
-        cochon.hydratation * poids.hydratation +
-        cochon.bonheur * poids.bonheur +
-        ferme.proprete * poids.proprete,
-    ),
-  );
 }
 
 export function humeur(cochon: Cochon, ferme: Ferme): Humeur {
@@ -287,9 +307,4 @@ export function conseilDuCactus(ferme: Ferme): ConseilCactus {
   const triste = plusEnManque(ferme, 'bonheur');
   if (triste) return { cle: 'triste', cochonId: triste.id };
   return { cle: 'toutVaBien' };
-}
-
-/** Remplace toutes les occurrences de `{nom}` dans un texte de TEXTES. */
-export function remplirTexte(modele: string, nom?: string): string {
-  return nom === undefined ? modele : modele.replaceAll('{nom}', nom);
 }

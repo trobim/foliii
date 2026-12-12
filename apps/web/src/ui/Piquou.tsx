@@ -3,7 +3,7 @@ import { refAvecSortie } from './sortieDouce';
 import { TEXTES } from '@foliii/content';
 import { IconeFermer, IconePiquou } from './Icones';
 import { Illustration } from './Illustrations';
-import { A_AJOUTER_AU_CONTENU as AJ, TI } from './textes';
+import { TI } from './textes';
 
 const ID_AIDE = 'aide-piquou';
 
@@ -39,7 +39,7 @@ export function Piquou({
         type="button"
         className="bouton rond piquou"
         data-evite-menu=""
-        aria-label={AJ.aide}
+        aria-label={TI.aide}
         aria-expanded={aideOuverte}
         aria-controls={aideOuverte ? ID_AIDE : undefined}
         onClick={aideOuverte ? onFermerAide : onAide}
@@ -68,19 +68,19 @@ export function Piquou({
           className="bulle aide"
           data-evite-menu=""
           role="region"
-          aria-label={AJ.aideTitre}
+          aria-label={TI.aideTitre}
         >
-          <p className="aide-titre">{AJ.aideTitre}</p>
+          <p className="aide-titre">{TI.aideTitre}</p>
           <button
             type="button"
             className="bouton rond fermer"
-            aria-label={AJ.fermerAide}
+            aria-label={TI.fermerAide}
             onClick={onFermerAide}
           >
             <IconeFermer />
           </button>
           <ul className="aide-gestes">
-            {AJ.gestes.map((g) => (
+            {TEXTES.aide.gestes.map((g) => (
               <li key={g.texte}>
                 <span className="aide-emoji" aria-hidden="true">
                   <Illustration emoji={g.emoji} />

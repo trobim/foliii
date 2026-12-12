@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NOURRITURES, TEXTES } from '@foliii/content';
 import { aUneIllustration } from './Illustrations';
-import { A_AJOUTER_AU_CONTENU as AJ } from './textes';
 
 describe('Illustrations (style jouet des rendus, pas d’émojis système)', () => {
   it('dessine chaque nourriture du menu', () => {
@@ -18,11 +17,15 @@ describe('Illustrations (style jouet des rendus, pas d’émojis système)', () 
       e.nettoyer,
       e.conseil,
       e.champiPlein,
-      AJ.emojis.calin,
-      AJ.emojis.construire,
-      AJ.emojis.carnet,
-      AJ.emojis.boutique,
-      ...AJ.gestes.map((g) => g.emoji),
+      e.calin,
+      e.construire,
+      e.carnet,
+      e.boutique,
+      e.bebes,
+      e.crayon,
+      e.de,
+      e.perou,
+      ...TEXTES.aide.gestes.map((g) => g.emoji),
     ]) {
       expect(aUneIllustration(emoji), emoji).toBe(true);
     }

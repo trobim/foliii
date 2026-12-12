@@ -2,7 +2,7 @@ import { satisfaction, type Ferme } from '@foliii/game-core';
 import { Etoile } from './BoutonAction';
 import { Illustration } from './Illustrations';
 import { Jauge, MiniJauge } from './Jauge';
-import { A_AJOUTER_AU_CONTENU as AJ, remplir, TI } from './textes';
+import { remplir, TI } from './textes';
 
 interface ChoixProps {
   ferme: Ferme;
@@ -65,7 +65,7 @@ export function CabaneClavier({ proprete, nettoyerConseille, onNettoyer }: Caban
     <div
       className="cache-focus jeton-cabane"
       role="group"
-      aria-label={AJ.cabane}
+      aria-label={TI.cabane}
       data-evite-menu=""
     >
       <Jauge
@@ -83,6 +83,20 @@ export function CabaneClavier({ proprete, nettoyerConseille, onNettoyer }: Caban
         {nettoyerConseille && <Etoile />}
         <Illustration emoji={TI.emojis.nettoyer} classe="action-emoji" />
         {TI.nettoyer}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Le nid douillet pour le clavier et les lecteurs d'écran (à l'œil, on touche le nid dans la
+ * scène) : caché, il n'apparaît qu'au focus, comme la cabane.
+ */
+export function NidClavier({ onToucher }: { onToucher: () => void }) {
+  return (
+    <div className="cache-focus jeton-nid" data-evite-menu="">
+      <button type="button" className="bouton bouton-nid" onClick={onToucher}>
+        {TI.nid}
       </button>
     </div>
   );

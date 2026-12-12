@@ -92,6 +92,19 @@ export interface Palette {
     faible: string;
   };
   salete: { crotte: string; brin: string };
+  /**
+   * Nid douillet (naissances) : panier rond en feutre, coussin pastel, boudins de foin doux, et
+   * remplissage de sa barre de progression (rose tendre, pour ne pas la confondre avec la santé).
+   */
+  nid: {
+    panier: string;
+    panierBord: string;
+    coussin: string;
+    coussinClair: string;
+    foin: string;
+    foinClair: string;
+    barre: string;
+  };
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
   /**
@@ -192,6 +205,15 @@ const PRAIRIE: Palette = {
     faible: '#ff9a2e',
   },
   salete: { crotte: '#7a4a2a', brin: '#e8c45a' },
+  nid: {
+    panier: '#e9bb8a',
+    panierBord: '#d9a26c',
+    coussin: '#f6c3d2',
+    coussinClair: '#fde4ec',
+    foin: '#f0d273',
+    foinClair: '#fbe7a4',
+    barre: '#ff8fb8',
+  },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
   ambiance: {
     nuage: '#fffaf2',

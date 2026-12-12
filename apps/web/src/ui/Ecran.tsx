@@ -1,29 +1,40 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { HEROS, SOINS, TEXTES, type Nourriture } from '@foliii/content';
+import { REPRODUCTION, SOINS, TEXTES, type Nourriture, type TypeId } from '@foliii/content';
 import {
   conseilDuCactus,
   type ConseilCactus,
+  estAdulte,
   humeur,
+  messageNid,
+  peutReproduire,
+  progressionNid,
   remplirTexte,
   salutation,
   satisfaction,
+  tailleCochon,
+  texteDe,
   type Action,
+  type Evenement,
   type Ferme,
 } from '@foliii/game-core';
+import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { Prairie, type CochonEnScene, type PositionEcran } from '../scene/Prairie';
 import { Cadrage } from './Cadrage';
+import { Carnet } from './Carnet';
+import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
+import { DialogueNom, DialoguePerou } from './Dialogues';
 import { IconeRecentrer } from './Icones';
-import { CabaneClavier, ChoixCochons } from './Jetons';
-import { MenuCochon, placerMenu, type BoutonMenu } from './MenuCochon';
+import { CabaneClavier, ChoixCochons, NidClavier } from './Jetons';
+import { MenuCochon, placerMenu, type BoutonMenu, type EtatBebes } from './MenuCochon';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
 import { Piquou } from './Piquou';
 import { Reglages } from './Reglages';
 import { refAvecSortie } from './sortieDouce';
 import type { Stockage } from './sauvegarde';
-import { A_AJOUTER_AU_CONTENU as AJ, TI } from './textes';
+import { TI } from './textes';
 import { useFerme } from './useFerme';
 
 /** Durée d'affichage du message de réaction. */
@@ -32,6 +43,13 @@ const DUREE_REACTION_MS = 3500;
 const DUREE_SALUTATION_MS = 10_000;
 /** La bulle d'un nouveau message de Piquou se replie seule après ce temps. */
 const DUREE_BULLE_MS = 5000;
+/** Chaque annonce de Piquou (naissance, page du carnet…) reste ce temps, puis laisse la suivante. */
+const DUREE_ANNONCE_MS = 4500;
+
+/** Graine de hasard d'une naissance (l'interface la tire, game-core s'en sert). */
+const graineAuHasard = () => Math.floor(Math.random() * 2 ** 31);
+/** L'heure exacte d'un appui (les gestionnaires d'appui seulement, jamais pendant le rendu). */
+const heureDeLAppui = () => Date.now();
 
 /** Choix « Mouvements réduits » du joueur, gardé sur l'appareil. */
 export const CLE_REGLAGES = 'foliii.reglages.v1';
@@ -54,6 +72,14 @@ function texteDuCactus(ferme: Ferme, salue: boolean): string {
   return remplirTexte(TEXTES.cactus[conseil.cle], nom);
 }
 
+function lireStockage(stockage: Stockage, cle: string): string | null {
+  try {
+    return stockage.getItem(cle);
+  } catch {
+    return null;
+  }
+}
+
 function lireReglage(stockage: Stockage): boolean {
   try {
     return JSON.parse(stockage.getItem(CLE_REGLAGES) ?? '{}')?.mouvementReduit === true;
@@ -63,7 +89,20 @@ function lireReglage(stockage: Stockage): boolean {
 }
 
 export function Ecran({ stockage }: { stockage: Stockage }) {
-  const { ferme, faire } = useFerme(stockage);
+  // Annonces de Piquou, une par une (naissances, pages du carnet, refus expliqués…).
+  const [annonces, setAnnonces] = useState<{ texte: string; id: number }[]>([]);
+  const numeroAnnonce = useRef(0);
+  const dire = useCallback((...textes: string[]) => {
+    setAnnonces((file) => [
+      ...file,
+      ...textes.map((texte) => ({ texte, id: ++numeroAnnonce.current })),
+    ]);
+  }, []);
+  const annoncer = useCallback(
+    (evenements: Evenement[]) => dire(...evenements.map((e) => texteDe(e.message))),
+    [dire],
+  );
+  const { ferme, faire, maintenant } = useFerme(stockage, annoncer);
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
   const [selectionId, setSelectionId] = useState<string | null>(null);
   const [salue, setSalue] = useState(true);
@@ -73,6 +112,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [plusOuvert, setPlusOuvert] = useState(false);
   const [reglagesOuverts, setReglagesOuverts] = useState(false);
   const [aideOuverte, setAideOuverte] = useState(false);
+  const [defi, setDefi] = useState<{
+    id: MiniDefiId;
+    graine: number;
+    cochonId: string;
+    partenaireId: string;
+  } | null>(null);
+  const [dialogue, setDialogue] = useState<{ type: 'nom' | 'perou'; cochonId: string } | null>(
+    null,
+  );
+  /** Carnet ouvert, avec les pages nouvelles depuis la dernière visite (figées à l'ouverture). */
+  const [carnet, setCarnet] = useState<ReadonlySet<TypeId> | null>(null);
   const systemeReduit = useMouvementReduit();
   const [choixReduit, setChoixReduit] = useState(() => lireReglage(stockage));
   const mouvementReduit = systemeReduit || choixReduit;
@@ -82,11 +132,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const conseil = conseilDuCactus(ferme);
   const cleConseil = `${conseil.cle}:${conseil.cochonId ?? ''}`;
   const [bulle, setBulle] = useState({ ouverte: true, n: 0, cle: cleConseil });
-  const [annonce, setAnnonce] = useState<string | null>(null);
   if (bulle.cle !== cleConseil) {
     setBulle((b) => ({ ouverte: true, n: b.n + 1, cle: cleConseil }));
-    setAnnonce(null);
   }
+  const annonce = annonces[0] ?? null;
+  const idAnnonce = annonce?.id;
+  /** L'annonce affichée laisse la place à la suivante (ou au conseil, bulle repliée ensuite). */
+  const passerAnnonce = useCallback(() => {
+    setAnnonces((file) => file.slice(1));
+    setBulle((b) => ({ ...b, ouverte: true, n: b.n + 1 }));
+  }, []);
+  useEffect(() => {
+    if (idAnnonce === undefined || aideOuverte) return;
+    const id = window.setTimeout(passerAnnonce, DUREE_ANNONCE_MS);
+    return () => window.clearTimeout(id);
+  }, [idAnnonce, aideOuverte, passerAnnonce]);
 
   useEffect(() => {
     const id = window.setTimeout(() => setSalue(false), DUREE_SALUTATION_MS);
@@ -99,10 +159,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     // Pendant l'aide, la bulle reste ouverte : elle se repliera une fois l'aide fermée.
     if (!bulleOuverte || aideOuverte) return;
     const duree = nBulle === 0 ? DUREE_SALUTATION_MS : DUREE_BULLE_MS;
-    const id = window.setTimeout(() => {
-      setBulle((b) => ({ ...b, ouverte: false }));
-      setAnnonce(null);
-    }, duree);
+    const id = window.setTimeout(() => setBulle((b) => ({ ...b, ouverte: false })), duree);
     return () => window.clearTimeout(id);
   }, [bulleOuverte, nBulle, aideOuverte]);
 
@@ -138,6 +195,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setAideOuverte(false);
   }, []);
 
+  /** Ferme le carnet et retient ses pages comme vues (plus de « Nouveau ! »). */
+  const fermerCarnet = useCallback(() => {
+    setCarnet(null);
+    try {
+      const vues = ferme.cochons.length > 0 ? Object.keys(ferme.carnet.types) : [];
+      stockage.setItem(CLE_CARNET_VU, JSON.stringify(vues));
+    } catch {
+      // Stockage refusé : les pastilles reviendront, rien de grave.
+    }
+  }, [ferme, stockage]);
+
   const cochons = ferme.cochons;
   /**
    * Appui sur un cochon d'Inde (scène) → sa fiche ; nouvel appui sur ce même cochon, ou appui sur
@@ -167,6 +235,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // Pendant un mini-défi, c'est « Passer » qui sort : Échap ne ferme rien derrière lui.
+      if (defi) return;
+      if (dialogue) {
+        setDialogue(null);
+        return;
+      }
+      if (carnet) {
+        fermerCarnet();
+        return;
+      }
       setSelectionId(null);
       setPlusOuvert(false);
       setReglagesOuverts(false);
@@ -174,20 +252,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
-  }, []);
+  }, [defi, dialogue, carnet, fermerCarnet]);
 
   const cochon = cochons.find((c) => c.id === selectionId) ?? null;
 
-  function lancer(action: Action, emoji: string) {
+  function lancer(action: Action, emoji: string, autres: readonly string[] = []) {
     const r = faire(action);
-    const nom = cochons.find((c) => c.id === r.cochonId)?.nom;
     setSalue(false);
-    setReaction((avant) => ({
-      texte: remplirTexte(TEXTES.reactions[r.reaction], nom),
-      n: (avant?.n ?? 0) + 1,
-    }));
+    setReaction((avant) => ({ texte: texteDe(r.message), n: (avant?.n ?? 0) + 1 }));
     if (!r.ok) return;
-    const cibles = r.cochonId ? [r.cochonId] : cochons.map((c) => c.id);
+    const cibles = r.cochonId
+      ? [r.cochonId, ...autres].filter((id) => r.ferme.cochons.some((c) => c.id === id))
+      : cochons.map((c) => c.id);
     setAnimations((a) => {
       const suite = { ...a };
       for (const id of cibles) suite[id] = { emoji, n: (a[id]?.n ?? 0) + 1 };
@@ -204,13 +280,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       ? boutonDuConseil
       : null;
 
-  const ouvrirBulle = () => {
-    setBulle((b) => ({ ...b, ouverte: true, n: b.n + 1 }));
-    setAideOuverte(false);
-  };
+  /** Toucher la bulle : l'annonce suivante, ou la bulle se replie. */
   const fermerBulle = () => {
-    setBulle((b) => ({ ...b, ouverte: false }));
-    setAnnonce(null);
+    if (annonce) passerAnnonce();
+    else setBulle((b) => ({ ...b, ouverte: false }));
   };
 
   const changerMouvementReduit = (oui: boolean) => {
@@ -222,19 +295,80 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     }
   };
 
-  const enScene: CochonEnScene[] = cochons.flatMap((c) => {
-    const heros = HEROS.find((h) => h.id === c.id);
-    return heros
-      ? [
-          {
-            heros,
-            humeur: humeur(c, ferme),
-            animation: animations[c.id],
-            sante: satisfaction(c, ferme),
-          },
-        ]
-      : [];
-  });
+  const enScene: CochonEnScene[] = cochons.map((c) => ({
+    id: c.id,
+    type: c.type,
+    taille: tailleCochon(c, maintenant),
+    humeur: humeur(c, ferme),
+    animation: animations[c.id],
+    sante: satisfaction(c, ferme),
+  }));
+  const avancement = progressionNid(ferme, maintenant);
+  const nid =
+    ferme.nid && avancement
+      ? { parents: ferme.nid.parents, progression: avancement.progression }
+      : null;
+
+  /** Toucher le nid : Piquou dit où en est la naissance. */
+  const toucherNid = () => {
+    fermerMenu();
+    setSalue(false);
+    dire(texteDe(messageNid(ferme, heureDeLAppui())));
+  };
+
+  // Fiche du cochon d'Inde choisi : action « Bébés », crayon du nom, avion du Pérou.
+  const auNid = cochon !== null && (ferme.nid?.parents.includes(cochon.id) ?? false);
+  const etatBebes: EtatBebes =
+    !cochon || !estAdulte(cochon, maintenant)
+      ? 'absent'
+      : peutReproduire(ferme, cochon.id, maintenant).ok
+        ? 'possible'
+        : 'attente';
+  const neALaFerme = cochon?.parents !== undefined;
+  const cabanePleine = cochons.length >= REPRODUCTION.capaciteCabane;
+
+  /** « Bébés » : le mini-défi si c'est possible, sinon Piquou explique pourquoi. */
+  const bebes = () => {
+    if (!cochon) return;
+    const verdict = peutReproduire(ferme, cochon.id, heureDeLAppui());
+    if (!verdict.ok || verdict.partenaireId === undefined) {
+      setSalue(false);
+      dire(
+        texteDe({
+          groupe: 'reproduction',
+          cle: verdict.raison ?? 'refusPasPartenaire',
+          valeurs: { nom: cochon.nom },
+        }),
+      );
+      return;
+    }
+    const graine = graineAuHasard();
+    setSelectionId(null);
+    setDefi({
+      id: choisirMiniDefi(graine),
+      graine,
+      cochonId: cochon.id,
+      partenaireId: verdict.partenaireId,
+    });
+  };
+
+  const finDuDefi = (reussi: boolean) => {
+    if (!defi) return;
+    setDefi(null);
+    lancer(
+      {
+        type: 'reproduire',
+        cochonId: defi.cochonId,
+        partenaireId: defi.partenaireId,
+        miniDefiReussi: reussi,
+        graine: defi.graine,
+      },
+      TI.animations.bebes,
+      [defi.partenaireId],
+    );
+  };
+
+  const cochonDialogue = dialogue ? cochons.find((c) => c.id === dialogue.cochonId) : undefined;
 
   /** Toucher la cabane (ou Nettoyer au clavier) : nettoie et referme le menu ouvert. */
   const nettoyer = () => {
@@ -268,6 +402,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onPositionEcran={surPosition}
           recentrer={recentrer}
           mouvementReduit={mouvementReduit}
+          nid={nid}
+          onToucherNid={toucherNid}
         />
       </Canvas>
 
@@ -276,8 +412,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
       <div className="zone zone-haut-gauche">
         <Piquou
-          texte={annonce ?? texteDuCactus(ferme, salue)}
-          bulleVisible={bulle.ouverte}
+          texte={annonce?.texte ?? texteDuCactus(ferme, salue)}
+          bulleVisible={bulle.ouverte || annonce !== null}
           onFermerBulle={fermerBulle}
           aideOuverte={aideOuverte}
           onAide={() => {
@@ -318,6 +454,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           nettoyerConseille={boutonDuConseil === 'nettoyer'}
           onNettoyer={nettoyer}
         />
+        <NidClavier onToucher={toucherNid} />
         <ChoixCochons
           ferme={ferme}
           selectionId={selectionId}
@@ -361,24 +498,77 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             // L'éventail s'ouvre là où la réaction s'affiche : elle s'efface.
             setReaction(null);
           }}
-          onEntree={() => {
+          onEntree={(entree) => {
             setPlusOuvert(false);
-            setAnnonce(AJ.bientot);
-            ouvrirBulle();
+            if (entree === 'carnet') {
+              setSelectionId(null);
+              setAideOuverte(false);
+              setCarnet(pagesNouvelles(ferme, lireVues(lireStockage(stockage, CLE_CARNET_VU))));
+              return;
+            }
+            setAideOuverte(false);
+            dire(TEXTES.cactus.bientot);
           }}
         />
       </div>
 
-      {cochon && (
+      {cochon && !dialogue && (
         <MenuCochon
           key={cochon.id}
           ref={poserMenu}
           cochon={cochon}
           ferme={ferme}
+          bebe={!estAdulte(cochon, maintenant)}
+          auNid={auNid}
+          bebes={etatBebes}
           conseille={boutonMenuConseille}
           onNourrir={nourrir}
           onEau={() => lancer({ type: 'eau', cochonId: cochon.id }, TI.animations.eau)}
           onCalin={() => lancer({ type: 'calin', cochonId: cochon.id }, TI.animations.calin)}
+          onBebes={bebes}
+          onNommer={
+            neALaFerme ? () => setDialogue({ type: 'nom', cochonId: cochon.id }) : undefined
+          }
+          onPerou={
+            neALaFerme && cabanePleine && !auNid
+              ? () => setDialogue({ type: 'perou', cochonId: cochon.id })
+              : undefined
+          }
+        />
+      )}
+
+      {dialogue?.type === 'nom' && cochonDialogue && (
+        <DialogueNom
+          cochon={cochonDialogue}
+          ferme={ferme}
+          onAnnuler={() => setDialogue(null)}
+          onValider={(nom) => {
+            setDialogue(null);
+            lancer({ type: 'nommer', cochonId: cochonDialogue.id, nom }, TI.animations.naissance);
+          }}
+        />
+      )}
+      {dialogue?.type === 'perou' && cochonDialogue && (
+        <DialoguePerou
+          cochon={cochonDialogue}
+          onAnnuler={() => setDialogue(null)}
+          onPartir={() => {
+            setDialogue(null);
+            setSelectionId(null);
+            lancer({ type: 'perou', cochonId: cochonDialogue.id }, TI.emojis.perou);
+          }}
+        />
+      )}
+
+      {carnet && <Carnet ferme={ferme} nouvelles={carnet} onFermer={fermerCarnet} />}
+
+      {defi && (
+        <MiniDefi
+          key={defi.graine}
+          id={defi.id}
+          graine={defi.graine}
+          onFini={finDuDefi}
+          mouvementReduit={mouvementReduit}
         />
       )}
     </main>
