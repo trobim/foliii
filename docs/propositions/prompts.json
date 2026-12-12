@@ -473,6 +473,38 @@
         "monde-ferme-14-telephone.png"
       ],
       "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept E 'Voyager entre les mondes': the magic mint arch portal glowing pink and lilac on the village island. Through it the player sees a full-screen WORLD SELECTION map: four big floating islands in a circle in a pastel sky, each a different world: Neige (snowy white island with ice crystals and a snow cabin), Volcan (warm orange rocky island with a small cute smoking volcano), Espace (lilac island with little planets and stars floating around), Jungle (lush green island with big leaves and vines). Each world has a French name ribbon, the not-yet-unlocked ones are softly greyed with a padlock and a level badge 'Niv. 10'. The home Prairie island is small in the middle with a 'Ma ferme' ribbon."
+    },
+    {
+      "id": "SOL-A-mosaique-plate",
+      "ratio": "9:16",
+      "references": [
+        "sol-actuel-telephone.png"
+      ],
+      "texte": "Proposal A 'Flat mosaic': the whole island ground becomes a perfectly flat seamless mosaic. Grass tiles are flat squares in two very close soft greens alternating like a gentle checkerboard, so you can feel the grid without any line. No bevel, no rounded cushion, no seams, no shading. Around the shed, other tile types sit flush in the same plane: a cream paved path, a patch of brown tilled soil tiles with neat rows of baby carrots and lettuces, a sand tile area and a small round pond tile. Where two kinds meet the edge is a soft rounded curve, like smooth puzzle pieces. Clean, calm, very readable on a phone. Style: soft 'felt plush toy' 3D diorama, matte, rounded, pastel candy colors (mint and tender grass greens, peach, cream, lilac), isometric 3/4 view from above, soft even light, NO cast shadows on the ground, NO dark grooves or gaps between tiles, same camera and same cute wooden shed with red roof, fence, guinea pigs and cactus mascot as in the attached screenshot of the current game. The ground is built from square grid tiles (1 tile = 1 grid cell) that repeat and connect seamlessly. No text, no UI, no logos."
+    },
+    {
+      "id": "SOL-B-patchwork-feutrine",
+      "ratio": "9:16",
+      "references": [
+        "sol-actuel-telephone.png"
+      ],
+      "texte": "Proposal B 'Felt patchwork quilt': the island ground looks like a soft quilt made of square felt patches, one patch per grid cell, all perfectly flat and touching. Tile borders are only shown by a thin light dotted stitching line in a slightly lighter tone (no groove, no shadow, no gap). Grass patches have a tiny felt fiber texture in two close greens. Other patch types: cream path patches, brown corduroy soil patches with rows of felt carrots and lettuces, sand-colored patches, a light blue water patch. Cozy handmade toy feeling, cute and tidy. Style: soft 'felt plush toy' 3D diorama, matte, rounded, pastel candy colors (mint and tender grass greens, peach, cream, lilac), isometric 3/4 view from above, soft even light, NO cast shadows on the ground, NO dark grooves or gaps between tiles, same camera and same cute wooden shed with red roof, fence, guinea pigs and cactus mascot as in the attached screenshot of the current game. The ground is built from square grid tiles (1 tile = 1 grid cell) that repeat and connect seamlessly. No text, no UI, no logos."
+    },
+    {
+      "id": "SOL-C-terrain-continu",
+      "ratio": "9:16",
+      "references": [
+        "sol-actuel-telephone.png"
+      ],
+      "texte": "Proposal C 'Continuous terrain, invisible grid': the grass is one continuous smooth soft felt surface with no visible tile lines at all, very subtle large color variation like a painted meadow. Terrain types are flat shapes with soft organic rounded outlines that still follow the square grid underneath (built from seamless corner pieces): a winding cream path, a rectangular vegetable garden of brown tilled soil with rows of carrots and lettuces, a sandy corner and a small pond. A faint translucent mint grid only appears on one area to show where the player is placing an item. Airy, clean, painterly. Style: soft 'felt plush toy' 3D diorama, matte, rounded, pastel candy colors (mint and tender grass greens, peach, cream, lilac), isometric 3/4 view from above, soft even light, NO cast shadows on the ground, NO dark grooves or gaps between tiles, same camera and same cute wooden shed with red roof, fence, guinea pigs and cactus mascot as in the attached screenshot of the current game. The ground is built from square grid tiles (1 tile = 1 grid cell) that repeat and connect seamlessly. No text, no UI, no logos."
+    },
+    {
+      "id": "SOL-planche-jeu-de-tuiles",
+      "ratio": "1:1",
+      "references": [
+        "sol-actuel-telephone.png"
+      ],
+      "texte": "Top-down orthographic tile-set sheet for the game, laid out as a 4 by 4 grid of square tiles touching each other with no gaps, all perfectly flat, soft felt texture, pastel colors, even light, no shadows, no outlines. Row 1 (meadow world): grass, grass with tiny flowers, cream path, path corner. Row 2 (farm): tilled brown soil, soil with carrot sprouts, soil with lettuces, soil with ripe pumpkins. Row 3 (future worlds): snow, light blue ice, warm volcanic rock with soft orange glow cracks, jungle moss. Row 4: sand, shallow water, wooden plank floor, soft straw. Every tile repeats seamlessly with itself and grass edges blend smoothly into neighbors. Cute, kawaii, cohesive. Style: soft 'felt plush toy' 3D diorama, matte, rounded, pastel candy colors (mint and tender grass greens, peach, cream, lilac), isometric 3/4 view from above, soft even light, NO cast shadows on the ground, NO dark grooves or gaps between tiles, same camera and same cute wooden shed with red roof, fence, guinea pigs and cactus mascot as in the attached screenshot of the current game. The ground is built from square grid tiles (1 tile = 1 grid cell) that repeat and connect seamlessly. No text, no UI, no logos."
     }
   ]
 }
