@@ -215,6 +215,38 @@ test.describe('Piquou', () => {
 });
 
 test.describe('Éventail « + »', () => {
+  test('« + » ouvert : aucun libellé ni bouton ne se chevauche, tout reste dans l’écran', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await bouton(page, 'Plus d’actions').click();
+    await expect(bouton(page, 'Boutique')).toBeVisible();
+    // Après l'animation d'ouverture.
+    await page.waitForTimeout(600);
+    const boites = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '#eventail-plus .rond-disque, #eventail-plus .rond-texte, .plus',
+        ),
+      ].map((e) => {
+        const r = e.getBoundingClientRect();
+        return { nom: e.textContent ?? e.className, g: r.left, d: r.right, h: r.top, b: r.bottom };
+      }),
+    );
+    const vue = page.viewportSize();
+    expect(boites.length).toBe(7);
+    for (const [i, a] of boites.entries()) {
+      expect(a.g, a.nom).toBeGreaterThanOrEqual(0);
+      expect(a.h, a.nom).toBeGreaterThanOrEqual(0);
+      expect(a.d, a.nom).toBeLessThanOrEqual(vue?.width ?? 0);
+      expect(a.b, a.nom).toBeLessThanOrEqual(vue?.height ?? 0);
+      for (const b of boites.slice(i + 1)) {
+        const touche = a.g < b.d && b.g < a.d && a.h < b.b && b.h < a.b;
+        expect(touche, `${a.nom} / ${b.nom}`).toBe(false);
+      }
+    }
+  });
+
   test('le + ouvre Construire, Carnet, Boutique ; Échap les referme', async ({ page }) => {
     await ouvrir(page);
     const plus = bouton(page, 'Plus d’actions');

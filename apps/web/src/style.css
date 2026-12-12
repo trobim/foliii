@@ -1176,6 +1176,22 @@ body,
   height: 0;
 }
 
+/*
+ * Entrées du « + » empilées en colonne au-dessus de lui : le bouton fait la taille du disque
+ * (centré sur son point) et le libellé se pose à sa gauche, centré verticalement.
+ */
+.bouton-rond.entree-plus {
+  width: var(--toucher-principal);
+  margin: calc(var(--toucher-principal) / -2) 0 0 calc(var(--toucher-principal) / -2);
+}
+
+.entree-plus .rond-texte {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+}
+
 .entree-plus {
   --fond: var(--couleur-creme-fonce);
   --bord: var(--couleur-rond-bord);

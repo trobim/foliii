@@ -8,12 +8,10 @@ import {
   decaler,
   piecesMenu,
   placerEnEvitant,
-  rectsBoutonRond,
   rectsMenu,
   type Rect,
   pointSurAnneau,
   pointSurCercle,
-  pointsSurArc,
   rayonXPourLargeur,
   recalerDansEcran,
   type Boite,
@@ -29,7 +27,7 @@ import {
   RAYON_X_MIN,
   type BoutonMenu,
 } from './MenuCochon';
-import { POINTS_EVENTAIL, RAYON_EVENTAIL } from './MenuPlus';
+import { PAS_EVENTAIL, POINTS_EVENTAIL } from './MenuPlus';
 import { TI } from './textes';
 
 /** Largeur d'un libellé de 16 px en gras, large (10 px par lettre + 16 px de bord). */
@@ -254,24 +252,47 @@ describe.each([
   });
 });
 
-describe('éventail du « + »', () => {
-  it('trois entrées, du haut vers la gauche, toutes au-dessus ou à gauche du « + »', () => {
-    expect(POINTS_EVENTAIL).toEqual(pointsSurArc(3, RAYON_EVENTAIL, 350, 270));
-    expect(POINTS_EVENTAIL[2]).toEqual({ x: -RAYON_EVENTAIL, y: 0 });
-    for (const p of POINTS_EVENTAIL) {
-      expect(p.x).toBeLessThanOrEqual(0);
-      expect(p.y).toBeLessThanOrEqual(0);
-    }
+describe('colonne du « + »', () => {
+  it('trois entrées empilées au-dessus du « + », dans sa colonne', () => {
+    expect(POINTS_EVENTAIL).toHaveLength(3);
+    POINTS_EVENTAIL.forEach((p, i) => {
+      expect(p.x).toBe(0);
+      expect(p.y).toBe(-PAS_EVENTAIL * (i + 1));
+    });
   });
 
-  it('les entrées et leurs libellés ne se touchent pas, ni le « + »', () => {
+  it('les entrées et leurs libellés (à gauche du disque) ne se touchent pas, ni le « + »', () => {
     const textes = [TI.construire, TI.carnet, TI.boutique];
-    const rects = POINTS_EVENTAIL.map((p, i) =>
-      rectsBoutonRond(p, largeur(textes[i] ?? ''), false, 64, MESURES_MENU.hauteurLibelle),
-    );
-    sansChevauchement(rects, [{ gauche: -32, droite: 32, haut: -32, bas: 32 }]);
-    // Le « + » est à 12 px du bord droit : aucun libellé ne dépasse ce bord.
-    for (const r of rects) expect(r.libelle.droite).toBeLessThanOrEqual(32 + 12);
+    const disque = 64;
+    const rects = POINTS_EVENTAIL.flatMap((p, i) => {
+      const l = largeur(textes[i] ?? '');
+      const h = MESURES_MENU.hauteurLibelle;
+      return [
+        {
+          gauche: p.x - disque / 2,
+          droite: p.x + disque / 2,
+          haut: p.y - disque / 2,
+          bas: p.y + disque / 2,
+        },
+        {
+          gauche: p.x - disque / 2 - 12 - l,
+          droite: p.x - disque / 2 - 12,
+          haut: p.y - h / 2,
+          bas: p.y + h / 2,
+        },
+      ];
+    });
+    const plus = { gauche: -32, droite: 32, haut: -32, bas: 32 };
+    const tous = [...rects, plus];
+    for (let a = 0; a < tous.length; a++) {
+      for (let b = a + 1; b < tous.length; b++) {
+        const ra = tous[a];
+        const rb = tous[b];
+        if (ra && rb) expect(chevauche(ra, rb), JSON.stringify({ ra, rb })).toBe(false);
+      }
+    }
+    // Même sur un téléphone de 320 px, les libellés restent dans l'écran (« + » à 12 px du bord).
+    for (const r of rects) expect(r.gauche).toBeGreaterThanOrEqual(-(320 - 12 - 32));
   });
 });
 
