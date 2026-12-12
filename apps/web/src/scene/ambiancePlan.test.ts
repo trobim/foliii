@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { CAILLOUX, CHAMPIGNONS, HERBES_HAUTES, estLibre } from './ambiancePlan';
+import {
+  CAILLOUX,
+  CHAMPIGNONS,
+  HERBES_HAUTES,
+  caseDuDetail,
+  detailVisible,
+  estLibre,
+} from './ambiancePlan';
 import { CACTUS, ENCLOS } from './plan';
 
 describe('détails d’ambiance', () => {
   it('pose assez de détails pour habiller la ferme, sans en mettre partout', () => {
-    // J3 : le chemin du portillon et le coin repas (grande mangeoire, gros abreuvoir) prennent
-    // une partie des coins libres.
+    // J3 : le chemin du portillon prend une partie des coins libres ; les objets déplaçables
+    // cachent les détails de leurs cases (detailVisible).
     expect(HERBES_HAUTES.length).toBeGreaterThanOrEqual(18);
     expect(HERBES_HAUTES.length).toBeLessThan(120);
     expect(CAILLOUX.length).toBeGreaterThanOrEqual(3);
@@ -38,5 +45,28 @@ describe('buissons', () => {
     const { BUISSONS } = await import('./ambiancePlan');
     expect(BUISSONS.length).toBeGreaterThanOrEqual(3);
     for (const b of BUISSONS) expect(estLibre(b.x, b.z, 0.2)).toBe(true);
+  });
+});
+
+describe('objets déplaçables', () => {
+  it('cachent les détails de leurs cases, et seulement ceux-là', () => {
+    const prises = new Set(['6,1']);
+    expect(caseDuDetail({ x: 2.5, z: -2.5 })).toBe('6,1');
+    expect(detailVisible({ x: 2.2, z: -2.9 }, prises)).toBe(false);
+    expect(detailVisible({ x: 1.9, z: -2.5 }, prises)).toBe(true);
+    expect(detailVisible({ x: 2.2, z: -2.9 }, new Set())).toBe(true);
+  });
+
+  it('cachent un gros buisson qui déborde sur leur case', () => {
+    const prises = new Set(['6,1']);
+    expect(detailVisible({ x: 1.8, z: -2.5 }, prises, 0.3)).toBe(false);
+    expect(detailVisible({ x: 1.5, z: -2.5 }, prises, 0.3)).toBe(true);
+  });
+
+  it('laissent assez d’herbe haute autour de la ferme de départ', () => {
+    const prises = new Set(['6,1', '5,2', '5,0']);
+    expect(
+      HERBES_HAUTES.filter((h) => detailVisible(h, prises, 0.12)).length,
+    ).toBeGreaterThanOrEqual(18);
   });
 });

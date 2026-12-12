@@ -5,7 +5,14 @@ import type {
   VillageoisId,
   VisuelVillageois,
 } from '@foliii/content';
-import { aAchete, achatsEtats, villageoisALaBarriere, type Ferme } from '@foliii/game-core';
+import {
+  aAchete,
+  achatsEtats,
+  objetsPresents,
+  villageoisALaBarriere,
+  type Ferme,
+} from '@foliii/game-core';
+import type { PlacementEnScene } from './placementScene';
 
 /**
  * Le marché du village vu par la scène (J3). Module pur (pas de Three.js) : l'interface le
@@ -35,6 +42,11 @@ export interface MarcheEnScene {
   emplacements: Readonly<Record<AchatEmplacement, EtatEmplacement>>;
   /** La cabane a son annexe (achat « cabane »). */
   cabaneAgrandie: boolean;
+  /**
+   * Placement libre (ferme v6) : où sont le foin, la gamelle, le biberon, la mangeoire et
+   * l'abreuvoir, et lesquels sont là. Absent : cases de départ (`placementDepart`).
+   */
+  placement?: PlacementEnScene | undefined;
 }
 
 /**
@@ -64,6 +76,7 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
     })),
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
     cabaneAgrandie: aAchete(ferme, 'cabane'),
+    placement: { disposition: ferme.disposition, presents: objetsPresents(ferme) },
   };
 }
 

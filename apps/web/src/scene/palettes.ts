@@ -156,6 +156,12 @@ export interface Palette {
     auge: string;
     augeBord: string;
   };
+  /**
+   * Déplacer un objet (placement libre) : dalles de feutrine translucides sur les cases où il
+   * peut aller (vert menthe doux), case visée acceptée (menthe plus franc) ou refusée (rouge doux,
+   * jamais agressif).
+   */
+  placement: { libre: string; visee: string; refus: string };
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
   /**
@@ -306,6 +312,7 @@ const PRAIRIE: Palette = {
     auge: '#d19c60',
     augeBord: '#b07a48',
   },
+  placement: { libre: '#6fe0ac', visee: '#3fcf8e', refus: '#f28a80' },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
   ambiance: {
     nuage: '#fffaf2',

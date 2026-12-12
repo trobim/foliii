@@ -1,0 +1,217 @@
+import { useLayoutEffect, useMemo, useRef, type JSX, type ReactNode } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { MeshStandardMaterial, Object3D, type Group, type InstancedMesh } from 'three';
+import { BiberonCode, FoinCode, GamelleCode } from './Decor';
+import { Modele } from './Modele';
+import { OmbreDouce, boite } from './partage';
+import type { Palette } from './palettes';
+import {
+  HAUTEUR_LEVE,
+  casesObjet,
+  centreCase,
+  poseObjet,
+  type DeplacementEnScene,
+  type ObjetId,
+  type PlacementEnScene,
+} from './placementScene';
+
+/** Vitesse (par seconde) à laquelle l'objet rejoint sa case et sa hauteur : glissé doux. */
+const VITESSE_GLISSE = 14;
+
+/**
+ * Un objet déplaçable posé sur sa case (`name` = `objet-<id>`, `userData.objet`). Pendant un
+ * déplacement, il file en douceur vers la case visée, soulevé de HAUTEUR_LEVE, avec une petite
+ * ombre ronde restée au sol ; lâché, il se repose. L'ombre douce de l'objet est dessinée ici
+ * (les enfants n'en portent pas), pour rester au sol quand l'objet se lève.
+ */
+export function ObjetPose({
+  objet,
+  placement,
+  deplacement,
+  palette,
+  ombre,
+  mouvementReduit = false,
+  children,
+}: {
+  objet: ObjetId;
+  placement: PlacementEnScene;
+  deplacement?: DeplacementEnScene | null | undefined;
+  palette: Palette;
+  /** Taille de l'ombre douce au sol, posé (largeur x, profondeur z). */
+  ombre: readonly [number, number];
+  mouvementReduit?: boolean | undefined;
+  children: ReactNode;
+}): JSX.Element {
+  const { x, z, leve } = poseObjet(objet, placement, deplacement);
+  const racine = useRef<Group>(null);
+  const corps = useRef<Group>(null);
+  const ombreSol = useRef<Group>(null);
+  const premier = useRef(true);
+
+  useLayoutEffect(() => {
+    // Première pose : directement à sa place (pas de glissé depuis le centre de l'île).
+    if (!premier.current || !racine.current) return;
+    premier.current = false;
+    racine.current.position.set(x, 0, z);
+  }, [x, z]);
+
+  useFrame((_, dt) => {
+    const r = racine.current;
+    const c = corps.current;
+    if (!r || !c) return;
+    const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * VITESSE_GLISSE);
+    r.position.x += (x - r.position.x) * k;
+    r.position.z += (z - r.position.z) * k;
+    const haut = leve ? HAUTEUR_LEVE : 0;
+    c.position.y += (haut - c.position.y) * k;
+    if (Math.abs(haut - c.position.y) < 1e-3) c.position.y = haut;
+    // L'ombre rapetisse un peu quand l'objet monte (il s'éloigne du sol).
+    if (ombreSol.current) ombreSol.current.scale.setScalar(1 - c.position.y * 0.9);
+  });
+
+  return (
+    <group ref={racine} name={`objet-${objet}`} userData={{ objet }}>
+      <group ref={ombreSol}>
+        <OmbreDouce c={palette.lumiere.ombre} s={ombre} opacite={leve ? 0.32 : 0.4} />
+      </group>
+      <group ref={corps}>{children}</group>
+    </group>
+  );
+}
+
+/**
+ * Foin, gamelle et biberon (modèles Meshy, formes en code en secours), chacun sur sa case. La
+ * botte de foin est petite et basse : elle tient dans une case. Seuls les objets présents sont
+ * dessinés (la mangeoire achetée remplace le foin et la gamelle, l'abreuvoir le biberon).
+ */
+export function ObjetsRepas({
+  palette,
+  placement,
+  deplacement,
+  mouvementReduit,
+}: {
+  palette: Palette;
+  placement: PlacementEnScene;
+  deplacement?: DeplacementEnScene | null | undefined;
+  mouvementReduit?: boolean | undefined;
+}): JSX.Element {
+  const commun = { palette, placement, deplacement, mouvementReduit };
+  const la = (id: ObjetId) => placement.presents.includes(id);
+  return (
+    <group name="objets-repas">
+      {la('foin') && (
+        <ObjetPose objet="foin" ombre={[0.95, 0.85]} {...commun}>
+          <group rotation={[0, Math.PI / 4, 0]} scale={[1, 0.85, 1]}>
+            <Modele nom="foin" taille={0.68} secours={<FoinCode palette={palette} />} />
+          </group>
+        </ObjetPose>
+      )}
+      {la('gamelle') && (
+        <ObjetPose objet="gamelle" ombre={[0.9, 0.9]} {...commun}>
+          <Modele nom="gamelle" taille={0.72} secours={<GamelleCode palette={palette} />} />
+        </ObjetPose>
+      )}
+      {la('biberon') && (
+        <ObjetPose objet="biberon" ombre={[0.7, 0.7]} {...commun}>
+          <Modele nom="biberon" taille={0.85} axe="y" secours={<BiberonCode palette={palette} />} />
+        </ObjetPose>
+      )}
+    </group>
+  );
+}
+
+/** Dalle de surbrillance : coussin de feutrine plat aux coins bien ronds, un peu plus petit que la case. */
+const GEO_DALLE = boite(0.86, 0.05, 0.86, 0.025, 4);
+/** Au-dessus des dalles d'herbe les plus hautes (0,015) et des ombres douces (0,03). */
+const Y_DALLE = 0.05;
+/** Assez de dalles pour toute la grille. */
+const MAX_DALLES = 64;
+
+const materiaux = new Map<string, MeshStandardMaterial>();
+/** Feutrine translucide et douce, qui luit un peu (un seul matériau par couleur et opacité). */
+function matDalle(couleur: string, opacite: number): MeshStandardMaterial {
+  const cle = `${couleur}|${opacite}`;
+  let m = materiaux.get(cle);
+  if (!m) {
+    m = new MeshStandardMaterial({
+      color: couleur,
+      emissive: couleur,
+      emissiveIntensity: 0.35,
+      roughness: 0.95,
+      metalness: 0,
+      transparent: true,
+      opacity: opacite,
+      depthWrite: false,
+    });
+    materiaux.set(cle, m);
+  }
+  return m;
+}
+
+const AUCUN = new Object3D();
+
+/**
+ * Pendant un déplacement : les cases où l'objet peut aller s'allument en vert menthe doux
+ * (dalles de feutrine translucides, une seule géométrie instanciée), les cases visées en menthe
+ * plus franc, ou en rouge doux si elles sont refusées. Rien sur les autres cases.
+ */
+export function Surbrillance({
+  palette,
+  deplacement,
+}: {
+  palette: Palette;
+  deplacement: DeplacementEnScene | null | undefined;
+}): JSX.Element | null {
+  const libres = useRef<InstancedMesh>(null);
+  const visees = useRef<InstancedMesh>(null);
+  const p = palette.placement;
+
+  // Cases de toutes les emprises possibles (une case peut servir à plusieurs coins) et cases visées.
+  const { cases, cibles } = useMemo(() => {
+    if (!deplacement) return { cases: [], cibles: [] };
+    const vues = new Map<string, readonly [number, number]>();
+    for (const coin of deplacement.possibles) {
+      for (const c of casesObjet(deplacement.objet, coin)) vues.set(`${c.i},${c.j}`, centreCase(c));
+    }
+    const visees = deplacement.coin ? casesObjet(deplacement.objet, deplacement.coin) : [];
+    for (const c of visees) vues.delete(`${c.i},${c.j}`);
+    return { cases: [...vues.values()], cibles: visees.map((c) => centreCase(c)) };
+  }, [deplacement]);
+
+  useLayoutEffect(() => {
+    for (const [ref, liste] of [
+      [libres, cases],
+      [visees, cibles],
+    ] as const) {
+      const m = ref.current;
+      if (!m) continue;
+      liste.forEach(([x, z], k) => {
+        AUCUN.position.set(x, Y_DALLE, z);
+        AUCUN.updateMatrix();
+        m.setMatrixAt(k, AUCUN.matrix);
+      });
+      m.count = Math.min(liste.length, MAX_DALLES);
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }, [cases, cibles]);
+
+  if (!deplacement) return null;
+  return (
+    <group name="surbrillance-placement">
+      <instancedMesh
+        ref={libres}
+        args={[GEO_DALLE, undefined, MAX_DALLES]}
+        material={matDalle(p.libre, 0.75)}
+        renderOrder={1}
+        raycast={() => null}
+      />
+      <instancedMesh
+        ref={visees}
+        args={[GEO_DALLE, undefined, MAX_DALLES]}
+        material={matDalle(deplacement.valide ? p.visee : p.refus, 0.85)}
+        renderOrder={1}
+        raycast={() => null}
+      />
+    </group>
+  );
+}

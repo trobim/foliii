@@ -12,11 +12,20 @@
  *   foin) et les emplacements ; `&achats=mangeoire,abreuvoir,cabane` les installe,
  *   `&niveau=1` met un cadenas sur l'abreuvoir. Après `?delai=` ms : saut de joie de Popcorn,
  *   Marius arrive, et Mamie Rose part avec le bébé Abyssin (`&depart=0` pour ne pas le faire).
+ *   `&deplacer=foin&vers=4,5` montre un déplacement en cours (cases possibles en vert, objet
+ *   soulevé sur la case visée, en rouge doux si elle est refusée).
  */
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
-import { VILLAGEOIS, type AchatId, type TypeId, type VillageoisId } from '@foliii/content';
+import {
+  VILLAGEOIS,
+  type AchatId,
+  type ObjetId,
+  type TypeId,
+  type VillageoisId,
+} from '@foliii/content';
+import { casesPossibles, creerFerme, peutPoser } from '@foliii/game-core';
 import { Cadrage } from '../ui/Cadrage';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
@@ -28,6 +37,7 @@ import { OmbreDouce } from './partage';
 import { Prairie, type CochonEnScene } from './Prairie';
 import type { NidEnScene } from './nidScene';
 import type { DepartEnScene, MarcheEnScene, VillageoisEnScene } from './marcheScene';
+import type { DeplacementEnScene } from './placementScene';
 import '@fontsource-variable/nunito';
 
 const params = new URLSearchParams(location.search);
@@ -79,6 +89,21 @@ const etatAchat = (id: 'mangeoire' | 'abreuvoir') =>
       ? 'niveau'
       : 'disponible';
 
+/** `&deplacer=…&vers=i,j` : un déplacement en cours, calculé sur une ferme neuve (avec `achats`). */
+function deplacementDemande(): DeplacementEnScene | null {
+  const objet = params.get('deplacer') as ObjetId | null;
+  if (!objet) return null;
+  const ferme = { ...creerFerme(0), achats };
+  const [i, j] = (params.get('vers') ?? '').split(',').map(Number);
+  const coin = Number.isInteger(i) && Number.isInteger(j) ? { i: i!, j: j! } : null;
+  return {
+    objet,
+    coin,
+    valide: coin !== null && peutPoser(ferme, objet, coin),
+    possibles: casesPossibles(ferme, objet),
+  };
+}
+
 /** Démonstration du marché du village (J3). */
 function Marche() {
   const [cochons, setCochons] = useState<CochonEnScene[]>(
@@ -116,6 +141,7 @@ function Marche() {
       onSelection={() => {}}
       marche={marche}
       departs={departs}
+      deplacement={deplacementDemande()}
     />
   );
 }

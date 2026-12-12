@@ -14,7 +14,17 @@ import {
   melange,
 } from './partage';
 import type { Palette } from './palettes';
-import { ABREUVOIR, ANNEXE, MANGEOIRE, panneauDe, type EmplacementPlan } from './marchePlan';
+import { ANNEXE } from './marchePlan';
+import { ObjetPose } from './Placement3D';
+import {
+  REMPLACE_PAR,
+  centreObjet,
+  panneauSur,
+  poseObjet,
+  tailleObjet,
+  type DeplacementEnScene,
+  type PlacementEnScene,
+} from './placementScene';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
 /** Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). */
@@ -163,28 +173,33 @@ function Panneau({
 
 /**
  * Échelle de la grande mangeoire : l'auge est dessinée à taille de base puis agrandie d'un bloc
- * (foin, légumes et pieds compris), jusqu'à remplir l'emprise de MANGEOIRE.
+ * (foin, légumes et pieds compris), jusqu'à remplir son emprise de 2 × 1 cases.
  */
-const ECHELLE_MANGEOIRE = 1.45;
-/** Échelle du gros abreuvoir (dessiné pour une emprise de 1 × 1). */
-const ECHELLE_ABREUVOIR = 1.25;
+const ECHELLE_MANGEOIRE = 1.3;
+/** Échelle du gros abreuvoir : son bol et son ombre tiennent dans une case. */
+const ECHELLE_ABREUVOIR = 0.95;
+/** Marge laissée entre un objet acheté et le bord de son emprise (cases voisines libres). */
+const MARGE_EMPRISE = 0.06;
+/** Ombre douce sous la mangeoire et l'abreuvoir (largeur x, profondeur z). */
+const OMBRE_MANGEOIRE = [2.05, 1.1] as const;
+const OMBRE_ABREUVOIR = [1.0, 1.0] as const;
 
 /**
  * Mangeoire achetée : grande auge en bois clair, longue d'une fois et demie un cochon d'Inde
  * adulte, posée sur quatre pieds dodus et débordante de foin, de carottes, de salade, d'une
  * pomme et de rondelles de concombre. Dessinée le long de z, puis tournée pour que son long côté
- * suive le plus long côté de MANGEOIRE.
+ * suive le plus long côté de son emprise (2 × 1 cases selon x). Son ombre douce est à part
+ * (`ObjetPose`), pour rester au sol quand on la soulève.
  */
 export function Mangeoire({ palette }: { palette: Palette }): JSX.Element {
   const m = palette.marche;
   const r = palette.repas;
-  const { dx, dz } = MANGEOIRE;
-  const larg = (Math.min(dx, dz) * 2 - 0.08) / ECHELLE_MANGEOIRE;
-  const long = (Math.max(dx, dz) * 2 - 0.1) / ECHELLE_MANGEOIRE;
+  const { largeur, profondeur } = tailleObjet('mangeoire');
+  const larg = (Math.min(largeur, profondeur) - 2 * MARGE_EMPRISE - 0.12) / ECHELLE_MANGEOIRE;
+  const long = (Math.max(largeur, profondeur) - 2 * MARGE_EMPRISE - 0.12) / ECHELLE_MANGEOIRE;
   const boisClair = melange(m.auge, m.lait, 0.45);
   return (
-    <group rotation={[0, dx > dz ? Math.PI / 2 : 0, 0]} scale={ECHELLE_MANGEOIRE}>
-      <OmbreDouce c={palette.lumiere.ombre} s={[larg + 0.35, long + 0.4]} opacite={0.5} />
+    <group rotation={[0, largeur > profondeur ? Math.PI / 2 : 0, 0]} scale={ECHELLE_MANGEOIRE}>
       {/* Quatre pieds ronds */}
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
@@ -342,7 +357,6 @@ export function Abreuvoir({ palette }: { palette: Palette }): JSX.Element {
   const r = palette.repas;
   return (
     <group rotation={[0, FACE_CAMERA, 0]} scale={ECHELLE_ABREUVOIR}>
-      <OmbreDouce c={palette.lumiere.ombre} s={[1.05, 1.05]} opacite={0.5} />
       {/* Piquet en bois et son socle */}
       <Bloc g="bille" c={m.augeBord} p={[0, 0.05, -0.22]} s={[0.3, 0.12, 0.3]} ombre />
       <Bloc
@@ -406,14 +420,14 @@ export function Abreuvoir({ palette }: { palette: Palette }): JSX.Element {
   );
 }
 
-const POSITIONS: Record<AchatEmplacement, EmplacementPlan> = {
-  mangeoire: MANGEOIRE,
-  abreuvoir: ABREUVOIR,
-};
+/** Le petit panneau en bois, un peu plus petit qu'avant : il tient à côté d'un objet d'une case. */
+const ECHELLE_PANNEAU = 0.85;
 
 /**
- * Emplacement d'un achat au coin repas : contour pointillé en feutrine et petit panneau en
- * bois (pièce d'or ; cadenas si un niveau manque), ou l'objet installé une fois acheté.
+ * Emplacement d'un achat : avant l'achat, contour pointillé en feutrine et petit panneau en bois
+ * (pièce d'or ; cadenas si un niveau manque) sur la case de l'objet qu'il remplacera (le foin pour
+ * la mangeoire, le biberon pour l'abreuvoir), qui le suit quand on le déplace ; une fois acheté,
+ * l'objet installé, à sa place (`placement`), déplaçable (`deplacement`).
  * Touchable dans tous ses états (zone généreuse) : `onToucher(achat)` (carte d'achat, ou
  * « Déjà installé »). Sans `onToucher`, un appui compte comme le décor (`onAutre`).
  */
@@ -421,6 +435,8 @@ export function Emplacement({
   achat,
   etat,
   palette,
+  placement,
+  deplacement,
   mouvementReduit = false,
   onToucher,
   onAutre,
@@ -428,11 +444,23 @@ export function Emplacement({
   achat: AchatEmplacement;
   etat: EtatEmplacement;
   palette: Palette;
+  placement: PlacementEnScene;
+  deplacement?: DeplacementEnScene | null | undefined;
   mouvementReduit?: boolean | undefined;
   onToucher?: ((achat: AchatEmplacement) => void) | undefined;
   onAutre?: (() => void) | undefined;
-}): JSX.Element {
-  const e = POSITIONS[achat];
+}): JSX.Element | null {
+  const achete = etat === 'achete';
+  // Avant l'achat : la case (réelle) de l'objet remplacé ; après : celle de l'objet acheté.
+  const support = achete ? achat : REMPLACE_PAR[achat];
+  const taille = tailleObjet(support);
+  const [cx, cz] = centreObjet(support, placement.disposition[support]);
+  const e = {
+    x: cx,
+    z: cz,
+    dx: taille.largeur / 2 - 0.08,
+    dz: taille.profondeur / 2 - 0.08,
+  };
   const curseur = useRef(false);
   const halo = useRef<Mesh>(null);
   const contour = useRef<Group>(null);
@@ -446,8 +474,7 @@ export function Emplacement({
     }
     if (contour.current) contour.current.scale.setScalar(vivant ? 1 + 0.03 * k : 1);
   });
-  const [px, pz] = panneauDe(e);
-  const achete = etat === 'achete';
+  const [px, pz] = panneauSur(e.x, e.z);
   useEffect(
     () => () => {
       if (curseur.current) document.body.style.cursor = '';
@@ -460,12 +487,15 @@ export function Emplacement({
     if (onToucher) onToucher(achat);
     else onAutre?.();
   };
-  // Zone d'appui : l'objet (ou le contour) et, avant l'achat, le panneau ; un peu plus large.
-  const [ax, az] = achete ? [e.x, e.z] : [px, pz];
-  const x0 = Math.min(e.x - e.dx, ax - 0.38) - 0.1;
-  const x1 = Math.max(e.x + e.dx, ax + 0.38) + 0.1;
-  const z0 = Math.min(e.z - e.dz, az - 0.3) - 0.1;
-  const z1 = Math.max(e.z + e.dz, az + 0.3) + 0.1;
+  // Zone d'appui : l'objet (là où on le voit, levé compris) ou, avant l'achat, la case et le
+  // panneau ; un peu plus large.
+  const vu = achete ? poseObjet(achat, placement, deplacement) : e;
+  const x0 = (achete ? vu.x - e.dx : Math.min(e.x - e.dx, px - 0.3)) - 0.1;
+  const x1 = (achete ? vu.x + e.dx : Math.max(e.x + e.dx, px + 0.3)) + 0.1;
+  const z0 = (achete ? vu.z - e.dz : Math.min(e.z - e.dz, pz - 0.25)) - 0.1;
+  const z1 = (achete ? vu.z + e.dz : Math.max(e.z + e.dz, pz + 0.25)) + 0.1;
+  // Acheté mais remplacé (jamais en J3) ou objet absent : rien à montrer.
+  if (achete && !placement.presents.includes(achat)) return null;
   return (
     <group
       name={`emplacement-${achat}`}
@@ -482,15 +512,24 @@ export function Emplacement({
         curseur.current = false;
       }}
     >
-      <group position={[e.x, 0, e.z]}>
-        {achete ? (
-          achat === 'mangeoire' ? (
+      {achete ? (
+        <ObjetPose
+          objet={achat}
+          placement={placement}
+          deplacement={deplacement}
+          palette={palette}
+          ombre={achat === 'mangeoire' ? OMBRE_MANGEOIRE : OMBRE_ABREUVOIR}
+          mouvementReduit={mouvementReduit}
+        >
+          {achat === 'mangeoire' ? (
             <Mangeoire palette={palette} />
           ) : (
             <Abreuvoir palette={palette} />
-          )
-        ) : (
-          <>
+          )}
+        </ObjetPose>
+      ) : (
+        <>
+          <group position={[e.x, 0, e.z]}>
             {/* Halo doré flou au sol, puis tapis de feutrine crème et contour doré dodu */}
             <mesh
               ref={halo}
@@ -513,13 +552,11 @@ export function Emplacement({
                 receiveShadow
               />
             </group>
-          </>
-        )}
-      </group>
-      {!achete && (
-        <group position={[px, 0, pz]}>
-          <Panneau palette={palette} etat={etat} immobile={mouvementReduit} />
-        </group>
+          </group>
+          <group position={[px, 0, pz]} scale={ECHELLE_PANNEAU}>
+            <Panneau palette={palette} etat={etat} immobile={mouvementReduit} />
+          </group>
+        </>
       )}
       <mesh
         geometry={GEO.cube}

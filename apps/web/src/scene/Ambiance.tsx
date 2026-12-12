@@ -18,7 +18,7 @@ import {
   type Points,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BUISSONS, CAILLOUX, CHAMPIGNONS, HERBES_HAUTES } from './ambiancePlan';
+import { BUISSONS, CAILLOUX, CHAMPIGNONS, HERBES_HAUTES, detailVisible } from './ambiancePlan';
 import { GEO, mat, textureFibres } from './partage';
 import type { Palette } from './palettes';
 import { hasardFixe } from './plan';
@@ -90,9 +90,15 @@ function matOndulant(velours: string): MeshPhysicalMaterial {
 let materiauHerbe: MeshPhysicalMaterial | null = null;
 
 /** Petites touffes partout, et quelques gros buissons ronds (mêmes pompons, en plus grand). */
-const TOUFFES = [...HERBES_HAUTES, ...BUISSONS.map((b) => ({ ...b, taille: b.taille * 3.2 }))];
+const TOUFFES = [
+  ...HERBES_HAUTES.map((h) => ({ ...h, rayon: 0.12 })),
+  ...BUISSONS.map((b) => ({ ...b, taille: b.taille * 3.2, rayon: 0.35 * b.taille })),
+];
 
-function HerbesHautes({ palette }: { palette: Palette }) {
+/** Aucune case prise (pas d'objet déplaçable). */
+const AUCUNE: ReadonlySet<string> = new Set();
+
+function HerbesHautes({ palette, prises }: { palette: Palette; prises: ReadonlySet<string> }) {
   const ref = useRef<InstancedMesh>(null);
   const teintes = palette.ambiance.herbeHaute;
   materiauHerbe ??= matOndulant(palette.sol.velours);
@@ -103,16 +109,18 @@ function HerbesHautes({ palette }: { palette: Palette }) {
     const o = new Object3D();
     const c = new Color();
     TOUFFES.forEach((h, k) => {
+      // Une touffe sur la case d'un objet déplaçable se cache (taille 0, même nombre d'instances).
+      const t = detailVisible(h, prises, h.rayon) ? h.taille : 0;
       o.position.set(h.x, 0, h.z);
       o.rotation.set(0, h.angle, 0);
-      o.scale.set(h.taille, h.taille * 0.9, h.taille);
+      o.scale.set(t, t * 0.9, t);
       o.updateMatrix();
       touffes.setMatrixAt(k, o.matrix);
       touffes.setColorAt(k, c.set(teintes[h.teinte % teintes.length] ?? '#7fb83a'));
     });
     touffes.instanceMatrix.needsUpdate = true;
     if (touffes.instanceColor) touffes.instanceColor.needsUpdate = true;
-  }, [teintes]);
+  }, [teintes, prises]);
 
   return (
     <instancedMesh
@@ -139,7 +147,13 @@ const POIS: ReadonlyArray<readonly [number, number]> = [
   [5.3, 1.05],
 ];
 
-function CaillouxEtChampignons({ palette }: { palette: Palette }) {
+function CaillouxEtChampignons({
+  palette,
+  prises,
+}: {
+  palette: Palette;
+  prises: ReadonlySet<string>;
+}) {
   const refCailloux = useRef<InstancedMesh>(null);
   const refPieds = useRef<InstancedMesh>(null);
   const refChapeaux = useRef<InstancedMesh>(null);
@@ -152,7 +166,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
     const cailloux = refCailloux.current;
     if (cailloux) {
       CAILLOUX.forEach((p, k) => {
-        const t = 0.13 + p.taille * 0.06;
+        const t = detailVisible(p, prises) ? 0.13 + p.taille * 0.06 : 0;
         o.position.set(p.x, t * 0.18, p.z);
         o.rotation.set(0, p.angle, 0);
         o.scale.set(t * 1.3, t * 0.55, t);
@@ -169,7 +183,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
     if (!pieds || !chapeaux || !pois) return;
     let n = 0;
     CHAMPIGNONS.forEach((ch, k) => {
-      const t = ch.taille;
+      const t = detailVisible(ch, prises) ? ch.taille : 0;
       const hPied = 0.17 * t;
       const rChapeau = 0.15 * t;
       const penche = (hasardFixe(k, 4) - 0.5) * 0.3;
@@ -202,7 +216,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
     chapeaux.instanceMatrix.needsUpdate = true;
     if (chapeaux.instanceColor) chapeaux.instanceColor.needsUpdate = true;
     pois.instanceMatrix.needsUpdate = true;
-  }, [a]);
+  }, [a, prises]);
 
   const matCailloux = useMemo(() => new MeshStandardMaterial({ roughness: 0.9 }), []);
   const matChapeaux = useMemo(() => new MeshStandardMaterial({ roughness: 0.75 }), []);
@@ -492,9 +506,16 @@ function Nuages({ palette, immobile }: { palette: Palette; immobile: boolean }) 
 export function Ambiance({
   palette,
   immobile = false,
+  prises = AUCUNE,
 }: {
   palette: Palette;
   immobile?: boolean;
+  /**
+   * Cases prises par les objets déplaçables (clés « i,j », `casesOccupees`) : les touffes,
+   * buissons, cailloux et champignons de ces cases se cachent. Garder la même référence tant
+   * qu'elles ne changent pas (les instances sont recalculées à chaque changement).
+   */
+  prises?: ReadonlySet<string> | undefined;
 }): JSX.Element {
   useFrame((_, dt) => {
     if (!immobile) temps.value += Math.min(dt, 0.1);
@@ -502,8 +523,8 @@ export function Ambiance({
   const a = palette.ambiance;
   return (
     <group>
-      <HerbesHautes palette={palette} />
-      <CaillouxEtChampignons palette={palette} />
+      <HerbesHautes palette={palette} prises={prises} />
+      <CaillouxEtChampignons palette={palette} prises={prises} />
       {VOLS.map((vol, k) => (
         <Papillon
           key={k}

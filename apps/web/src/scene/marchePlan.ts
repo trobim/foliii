@@ -74,49 +74,6 @@ export function versLaDroite(p: Point): number {
 /** Bout du parvis par où les villageois arrivent et repartent (vers le village), à gauche. */
 export const ENTREE_VILLAGE: Point = [PARVIS.xMin + 0.3, ALLEE];
 
-/** Emplacement d'un achat : centre, demi-largeur (x), demi-profondeur (z), place du panneau. */
-export interface EmplacementPlan {
-  readonly x: number;
-  readonly z: number;
-  readonly dx: number;
-  readonly dz: number;
-  /** Décalage du petit panneau en bois par rapport au centre (x, z). */
-  readonly panneau: Point;
-}
-
-/**
- * Coin repas, au fond à droite de l'enclos, entre le nid et la clôture de droite (là où la
- * caméra de départ le voit bien, au milieu de la moitié droite de l'écran). Avant l'achat, la
- * botte de foin et la gamelle (FOIN, GAMELLE) sont posées sur l'emplacement de la mangeoire et
- * le petit biberon (BIBERON) sur celui de l'abreuvoir ; une fois achetés, la grande mangeoire et
- * le gros abreuvoir les remplacent.
- *
- * La mangeoire est une grande auge, longue d'une fois et demie un cochon d'Inde adulte (long
- * côté selon x), juste derrière l'enclos ; le gros abreuvoir, haut, est derrière elle, contre la
- * clôture du fond : vu de la caméra, il dépasse au-dessus de l'auge, aucun ne cache l'autre.
- */
-export const MANGEOIRE: EmplacementPlan = {
-  x: 2.15,
-  z: -1.97,
-  dx: 0.95,
-  dz: 0.7,
-  // À droite de l'auge, contre la clôture de droite.
-  panneau: [1.15, 0.25],
-};
-export const ABREUVOIR: EmplacementPlan = {
-  x: 1.5,
-  z: -3.2,
-  dx: 0.5,
-  dz: 0.5,
-  // À droite, contre la clôture du fond (à gauche, il toucherait le nid).
-  panneau: [0.85, -0.1],
-};
-
-/** Petit panneau en bois d'un emplacement (x, z). */
-export function panneauDe(e: EmplacementPlan): Point {
-  return [e.x + e.panneau[0], e.z + e.panneau[1]];
-}
-
 /**
  * Annexe de la cabane agrandie : petite aile ronde collée au côté droit de la cabane, entre
  * elle et le nid (centre, demi-largeur, demi-profondeur, hauteur des murs).
@@ -137,7 +94,7 @@ export const RECT_CABANE = [
   CABANE.z + 1.25,
 ] as const;
 
-/** Obstacles ronds du décor que les achats ne doivent pas chevaucher (x, z, rayon). */
+/** Obstacles ronds du décor (x, z, rayon). */
 export const OBSTACLES: ReadonlyArray<readonly [number, number, number]> = [
   [CACTUS.x, CACTUS.z, 0.6],
   [NID.x, NID.z, NID.rayon],

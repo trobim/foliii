@@ -14,19 +14,7 @@ import {
 } from 'three';
 import { Bloc, OmbreDouce, boite, mat, matBrillant, melange, textureFibres } from './partage';
 import type { Palette } from './palettes';
-import {
-  BIBERON,
-  BRINS,
-  CABANE,
-  CHEMIN,
-  CLOTURE,
-  CROTTES,
-  FLEURS,
-  FOIN,
-  GAMELLE,
-  TAILLE,
-  hasardFixe,
-} from './plan';
+import { BRINS, CABANE, CHEMIN, CLOTURE, CROTTES, FLEURS, TAILLE, hasardFixe } from './plan';
 
 type V3 = readonly [number, number, number];
 
@@ -427,122 +415,103 @@ const GRAINS: ReadonlyArray<readonly [number, number]> = [
   [-0.18, -0.15],
 ];
 
-/** Ce que les achats du marché remplacent dans le coin repas. */
-export interface RemplacesParAchats {
-  /** La grande mangeoire achetée remplace la botte de foin et la gamelle. */
-  foin?: boolean | undefined;
-  /** Le gros abreuvoir acheté remplace le petit biberon. */
-  biberon?: boolean | undefined;
-}
-
-/** Coin repas : balles de foin, gamelle de légumes et granulés, biberon d'eau sur la clôture. */
-export function CoinRepas({
-  palette,
-  remplaces = {},
-}: {
-  palette: Palette;
-  remplaces?: RemplacesParAchats | undefined;
-}) {
+/**
+ * Petite botte de foin (secours du modèle Meshy) : une seule botte basse et ficelée, qui tient
+ * dans une case, et quelques brins. Centrée sur sa case, posée à y = 0 (l'ombre est à part).
+ */
+export function FoinCode({ palette }: { palette: Palette }) {
   const c = palette.repas;
-  const ombre = palette.lumiere.ombre;
   const ficelle = melange(c.foin, c.granule, 0.55);
   return (
-    <group>
-      <group position={[FOIN.x, 0, FOIN.z]} visible={!remplaces.foin}>
-        <OmbreDouce c={ombre} s={[1.9, 1.7]} />
-        {/* Deux balles de foin rondes et ficelées, et un petit tas de foin en vrac */}
-        {(
-          [
-            [[-0.05, 0.27, -0.1], 0.2, 1],
-            [[0.05, 0.78, -0.12], -0.15, 0.85],
-          ] as const
-        ).map(([p, angle, k], i) => (
-          <group
-            key={i}
-            position={p as unknown as [number, number, number]}
-            rotation={[0, angle, 0]}
-            scale={k}
-          >
-            <mesh
-              geometry={boite(1.0, 0.52, 0.66, 0.14)}
-              material={mat(c.foin)}
-              castShadow
-              receiveShadow
-            />
-            {[-0.25, 0.25].map((x) => (
-              <mesh
-                key={x}
-                geometry={boite(0.05, 0.535, 0.675, 0.02)}
-                material={mat(ficelle)}
-                position={[x, 0, 0]}
-              />
-            ))}
-          </group>
-        ))}
-        <Bloc g="boule" c={c.foinClair} p={[-0.35, 0.1, 0.5]} s={[0.55, 0.26, 0.42]} ombre />
-        {[0, 1, 2, 3].map((k) => (
-          <Bloc
-            key={k}
-            g="capsule"
-            c={c.foinClair}
-            p={[-0.55 + k * 0.32, 0.025, 0.62 - (k % 2) * 0.18]}
-            s={[0.035, 0.2, 0.035]}
-            r={[Math.PI / 2, 0, k * 0.8 + 0.4]}
+    <group rotation={[0, 0.25, 0]}>
+      <group position={[0, 0.19, 0]}>
+        <mesh
+          geometry={boite(0.66, 0.38, 0.48, 0.12)}
+          material={mat(c.foin)}
+          castShadow
+          receiveShadow
+        />
+        {[-0.17, 0.17].map((x) => (
+          <mesh
+            key={x}
+            geometry={boite(0.045, 0.39, 0.49, 0.02)}
+            material={mat(ficelle)}
+            position={[x, 0, 0]}
           />
         ))}
       </group>
-      <group position={[GAMELLE.x, 0, GAMELLE.z]} visible={!remplaces.foin}>
-        <OmbreDouce c={ombre} s={[1.1, 1.1]} />
-        <mesh
-          geometry={GEO_GAMELLE}
-          material={matBrillant(c.gamelle)}
-          scale={[0.95, 1, 0.95]}
-          castShadow
-        />
-        <Bloc g="cylindre" c={c.granule} p={[0, 0.17, 0]} s={[0.62, 0.06, 0.62]} />
-        {/* Granulés en petits grains ronds */}
-        {GRAINS.map(([x, z], k) => (
-          <Bloc key={k} g="bille" c={c.granule} p={[x, 0.205, z]} s={[0.09, 0.06, 0.09]} />
-        ))}
-        {/* Carottes avec leurs fanes, et une feuille de salade */}
-        {(
-          [
-            [0.1, 0.05, 0.4, 0.26],
-            [-0.12, -0.1, -0.8, 0.22],
-          ] as const
-        ).map(([x, z, angle, l], k) => (
-          <group key={k} position={[x, 0.24, z]} rotation={[0, angle, Math.PI / 2 - 0.15]}>
-            <Bloc g="cone" c={c.carotte} s={[0.09, l, 0.09]} r={[0, 0, Math.PI]} />
-            <Bloc g="cone" c={c.salade} p={[0, l / 2 + 0.05, 0]} s={[0.06, 0.12, 0.06]} />
-          </group>
-        ))}
-        <Bloc g="bille" c={c.salade} p={[-0.06, 0.24, 0.14]} s={[0.22, 0.09, 0.18]} />
-      </group>
-      <group position={[BIBERON.x, 0, BIBERON.z]} visible={!remplaces.biberon}>
-        {/* Planchette accrochée à la clôture */}
-        <mesh
-          geometry={boite(0.32, 0.62, 0.06, 0.03)}
-          material={mat(palette.cloture.poteau)}
-          position={[0, 0.55, -0.08]}
-        />
+      {[0, 1, 2].map((k) => (
         <Bloc
+          key={k}
           g="capsule"
-          f="brillant"
-          c={c.bouteille}
-          p={[0, 0.74, 0.08]}
-          s={[0.24, 0.26, 0.24]}
-          ombre
+          c={c.foinClair}
+          p={[-0.22 + k * 0.2, 0.025, 0.3 - (k % 2) * 0.06]}
+          s={[0.03, 0.14, 0.03]}
+          r={[Math.PI / 2, 0, k * 0.8 + 0.4]}
         />
-        <Bloc g="capsule" c={c.eau} p={[0, 0.66, 0.08]} s={[0.2, 0.14, 0.2]} />
-        <Bloc g="cylindre" c={c.bouchon} p={[0, 0.47, 0.08]} s={[0.2, 0.08, 0.2]} />
-        <Bloc
-          g="cylindre"
-          c={c.tetine}
-          p={[0, 0.38, 0.12]}
-          s={[0.04, 0.16, 0.04]}
-          r={[0.5, 0, 0]}
-        />
-      </group>
+      ))}
+    </group>
+  );
+}
+
+/** Gamelle de légumes et de granulés (secours du modèle Meshy), centrée sur sa case. */
+export function GamelleCode({ palette }: { palette: Palette }) {
+  const c = palette.repas;
+  return (
+    <group scale={0.85}>
+      <mesh
+        geometry={GEO_GAMELLE}
+        material={matBrillant(c.gamelle)}
+        scale={[0.95, 1, 0.95]}
+        castShadow
+      />
+      <Bloc g="cylindre" c={c.granule} p={[0, 0.17, 0]} s={[0.62, 0.06, 0.62]} />
+      {/* Granulés en petits grains ronds */}
+      {GRAINS.map(([x, z], k) => (
+        <Bloc key={k} g="bille" c={c.granule} p={[x, 0.205, z]} s={[0.09, 0.06, 0.09]} />
+      ))}
+      {/* Carottes avec leurs fanes, et une feuille de salade */}
+      {(
+        [
+          [0.1, 0.05, 0.4, 0.26],
+          [-0.12, -0.1, -0.8, 0.22],
+        ] as const
+      ).map(([x, z, angle, l], k) => (
+        <group key={k} position={[x, 0.24, z]} rotation={[0, angle, Math.PI / 2 - 0.15]}>
+          <Bloc g="cone" c={c.carotte} s={[0.09, l, 0.09]} r={[0, 0, Math.PI]} />
+          <Bloc g="cone" c={c.salade} p={[0, l / 2 + 0.05, 0]} s={[0.06, 0.12, 0.06]} />
+        </group>
+      ))}
+      <Bloc g="bille" c={c.salade} p={[-0.06, 0.24, 0.14]} s={[0.22, 0.09, 0.18]} />
+    </group>
+  );
+}
+
+/** Petit biberon d'eau sur un piquet en bois (secours du modèle Meshy), centré sur sa case. */
+export function BiberonCode({ palette }: { palette: Palette }) {
+  const c = palette.repas;
+  return (
+    <group>
+      {/* Piquet rond planté dans l'herbe */}
+      <Bloc g="bille" c={palette.cloture.poteau} p={[0, 0.04, -0.1]} s={[0.24, 0.1, 0.24]} />
+      <Bloc
+        g="capsule"
+        c={palette.cloture.poteau}
+        p={[0, 0.45, -0.1]}
+        s={[0.12, 0.72, 0.12]}
+        ombre
+      />
+      <Bloc
+        g="capsule"
+        f="brillant"
+        c={c.bouteille}
+        p={[0, 0.74, 0.06]}
+        s={[0.24, 0.26, 0.24]}
+        ombre
+      />
+      <Bloc g="capsule" c={c.eau} p={[0, 0.66, 0.06]} s={[0.2, 0.14, 0.2]} />
+      <Bloc g="cylindre" c={c.bouchon} p={[0, 0.47, 0.06]} s={[0.2, 0.08, 0.2]} />
+      <Bloc g="cylindre" c={c.tetine} p={[0, 0.38, 0.1]} s={[0.04, 0.16, 0.04]} r={[0.5, 0, 0]} />
     </group>
   );
 }

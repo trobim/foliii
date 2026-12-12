@@ -1,23 +1,12 @@
 /**
  * Où poser les petits détails d'ambiance (herbes hautes, cailloux, champignons) : uniquement
  * dans les coins libres de la Prairie, jamais dans l'enclos où marchent les cochons d'Inde, ni
- * sur le chemin, la cabane, le cactus ou le coin repas. Toujours au même endroit (pas de
- * Math.random) : la ferme garde le même visage d'une visite à l'autre.
+ * sur le chemin, la cabane ou le cactus. Toujours au même endroit (pas de Math.random) : la
+ * ferme garde le même visage d'une visite à l'autre. Les objets déplaçables (foin, gamelle,
+ * biberon, mangeoire, abreuvoir) bougent : la scène cache les détails des cases qu'ils occupent
+ * (`detailVisible`).
  */
-import {
-  BIBERON,
-  CABANE,
-  CACTUS,
-  CHEMIN,
-  ENCLOS,
-  FLEURS,
-  FOIN,
-  GAMELLE,
-  NID,
-  TAILLE,
-  hasardFixe,
-} from './plan';
-import { ABREUVOIR, MANGEOIRE, panneauDe } from './marchePlan';
+import { CABANE, CACTUS, CHEMIN, ENCLOS, FLEURS, NID, TAILLE, hasardFixe } from './plan';
 
 /** Bord intérieur utilisable (la clôture est à 3,85 : on reste juste devant). */
 export const BORD_AMBIANCE = 3.68;
@@ -25,16 +14,8 @@ export const BORD_AMBIANCE = 3.68;
 /** Obstacles ronds : centre et rayon. */
 const RONDS: ReadonlyArray<readonly [number, number, number]> = [
   [CACTUS.x, CACTUS.z, 0.72],
-  [FOIN.x, FOIN.z, 0.95],
-  [GAMELLE.x, GAMELLE.z, 0.6],
-  [BIBERON.x, BIBERON.z, 0.4],
   [NID.x, NID.z, NID.rayon],
   ...FLEURS.map(([x, z]) => [x, z, 0.3] as const),
-  // J3 : emplacements de la mangeoire et de l'abreuvoir, et leurs panneaux.
-  [MANGEOIRE.x, MANGEOIRE.z, Math.hypot(MANGEOIRE.dx, MANGEOIRE.dz) + 0.05],
-  [ABREUVOIR.x, ABREUVOIR.z, Math.hypot(ABREUVOIR.dx, ABREUVOIR.dz) + 0.05],
-  [...panneauDe(MANGEOIRE), 0.25] as const,
-  [...panneauDe(ABREUVOIR), 0.25] as const,
 ];
 
 /** Rectangle de la cabane (zone d'appui comprise) : x de, x à, z de, z à. */
@@ -151,3 +132,26 @@ export const CHAMPIGNONS: readonly Detail[] = COINS_CHAMPIGNONS.flatMap(([cx, cz
     }))
     .filter((c) => estLibre(c.x, c.z, 0.05));
 });
+
+/** Clé « i,j » de la case sous un détail (même repère que CHEMIN). */
+export function caseDuDetail(d: { x: number; z: number }): string {
+  return `${Math.floor(d.x + TAILLE / 2)},${Math.floor(d.z + TAILLE / 2)}`;
+}
+
+/**
+ * Vrai si le détail reste visible : sa case n'est pas prise par un objet déplaçable (`prises`,
+ * clés « i,j »). Un gros buisson (rayon `rayon`) se cache dès qu'il déborde sur une case prise.
+ */
+export function detailVisible(
+  d: { x: number; z: number },
+  prises: ReadonlySet<string>,
+  rayon = 0,
+): boolean {
+  if (prises.size === 0) return true;
+  for (const dx of rayon > 0 ? [-rayon, 0, rayon] : [0]) {
+    for (const dz of rayon > 0 ? [-rayon, 0, rayon] : [0]) {
+      if (prises.has(caseDuDetail({ x: d.x + dx, z: d.z + dz }))) return false;
+    }
+  }
+  return true;
+}

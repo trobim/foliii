@@ -24,16 +24,6 @@ export const CABANE = { x: -2.5, z: -2.85 } as const;
 /** Piquou, le cactus : au bord gauche, à côté du chemin. */
 export const CACTUS = { x: -3.15, z: 0.75 } as const;
 /**
- * Coin repas, au fond à droite de l'enclos (entre le nid et la clôture de droite). La botte de
- * foin et la gamelle sont posées sur l'emplacement de la mangeoire (marchePlan.ts : la grande
- * mangeoire achetée les remplace), le petit biberon sur la clôture du fond, à l'emplacement de
- * l'abreuvoir (le gros abreuvoir acheté le remplace).
- */
-export const FOIN = { x: 2.6, z: -2.05 } as const;
-export const GAMELLE = { x: 1.65, z: -1.85 } as const;
-export const BIBERON = { x: 1.5, z: -3.72 } as const;
-
-/**
  * Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin.
  * J3 : la porte est le portillon de la barrière du village (section 4, x de 0 à 0,96), bien au
  * milieu de l'écran : les villageois attendent juste devant (voir marchePlan.ts).
