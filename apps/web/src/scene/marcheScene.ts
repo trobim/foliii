@@ -36,7 +36,7 @@ export const ACHATS_EMPLACEMENT: readonly AchatEmplacement[] = ['mangeoire', 'ab
 
 /** État d'un emplacement : contour et panneau, cadenas (niveau), ou l'objet installé (achete). */
 export type EtatEmplacement =
-  'achete' | 'disponible' | 'pasAssez' | 'niveau' | 'bientot' | 'requiert';
+  'achete' | 'disponible' | 'pasAssez' | 'niveau' | 'bientot' | 'requiert' | 'pasDePlace';
 
 export interface MarcheEnScene {
   /** Dans l'ordre d'arrivée (3 au plus). */

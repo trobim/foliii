@@ -11,7 +11,7 @@ import {
 } from '@foliii/content';
 import { HEURE, MAX } from './etat';
 import { niveauDe } from './niveaux';
-import { poserAchat } from './placement';
+import { aDeLaPlacePour, poserAchat } from './placement';
 import { avancerQuete } from './quetes';
 import type { Ferme, Message } from './types';
 
@@ -25,6 +25,8 @@ export type EtatAchat =
   | { etat: 'requiert'; achat: AchatId }
   /** Cadenas : il faut ce niveau. */
   | { etat: 'niveau'; niveau: number }
+  /** J6 : construction sans place libre sur la grille (« Plus de place »). */
+  | { etat: 'pasDePlace' }
   /** Bouton grisé : « Encore {manque} pièces ». */
   | { etat: 'pasAssez'; manque: number }
   /** On peut l'acheter, à ce prix. */
@@ -98,6 +100,7 @@ export function etatAchat(ferme: Ferme, id: AchatId): EtatAchat {
     return { etat: 'requiert', achat: a.requiert };
   }
   if (niveauDe(ferme.xp).niveau < a.niveau) return { etat: 'niveau', niveau: a.niveau };
+  if (a.ou === 'construire' && !aDeLaPlacePour(ferme, id)) return { etat: 'pasDePlace' };
   if (ferme.pieces < a.prix) return { etat: 'pasAssez', manque: a.prix - ferme.pieces };
   return { etat: 'disponible', prix: a.prix };
 }
@@ -130,6 +133,8 @@ export function acheter(
       });
     case 'niveau':
       return refus({ groupe: 'marche', cle: 'achats.niveauRequis', valeurs: { n: e.niveau } });
+    case 'pasDePlace':
+      return refus({ groupe: 'marche', cle: 'achats.pasDePlace', valeurs: {} });
     case 'pasAssez':
       return refus({ groupe: 'marche', cle: 'achats.pasAssez', valeurs: { n: e.manque } });
     case 'disponible': {

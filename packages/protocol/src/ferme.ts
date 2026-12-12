@@ -185,6 +185,14 @@ export const DispositionSchema = z.object({
   biberon: PoseSchema,
   mangeoire: PoseSchema,
   abreuvoir: PoseSchema,
+  // J6 : les constructions (une pose de repère même avant l'achat, comme la mangeoire).
+  cachetteMaison: PoseSchema,
+  cachetteFoin: PoseSchema,
+  jouets: PoseSchema,
+  tunnel: PoseSchema,
+  solDoux: PoseSchema,
+  aireJeu: PoseSchema,
+  enclos: PoseSchema,
 });
 
 /**

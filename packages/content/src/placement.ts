@@ -384,7 +384,20 @@ export const ACCES_FIXES_PAR_TAILLE: Readonly<Record<number, readonly AccesFixe[
 /** Cases interdites de la ferme de départ (8 × 8). */
 export const CASES_INTERDITES: readonly CaseGrille[] = CASES_INTERDITES_PAR_TAILLE[8]!;
 
-export type ObjetId = 'foin' | 'gamelle' | 'biberon' | 'mangeoire' | 'abreuvoir';
+export type ObjetId =
+  | 'foin'
+  | 'gamelle'
+  | 'biberon'
+  | 'mangeoire'
+  | 'abreuvoir'
+  // J6 : les constructions (un objet par achat, même id que l'achat).
+  | 'cachetteMaison'
+  | 'cachetteFoin'
+  | 'jouets'
+  | 'tunnel'
+  | 'solDoux'
+  | 'aireJeu'
+  | 'enclos';
 
 /**
  * Orientation d'un objet : nombre de quarts de tour dans le sens des aiguilles d'une montre, vu
@@ -435,8 +448,7 @@ export interface ObjetDeplacable {
  * (6, 0), (6, 1), (7, 0), (7, 1) restent reliées au reste de l'enclos par (7, 2) : aucun recoin
  * fermé, et chaque objet garde un accès atteignable avant et après chaque achat.
  *
- * Le nid et la cabane ne bougent pas dans cette version ; les futures cachettes et jouets (J6)
- * s'ajouteront ici.
+ * J6 : les constructions suivent (une par achat, id = id de l'achat).
  */
 export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
   {
@@ -494,6 +506,79 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     achat: 'abreuvoir',
     visuel: 'Bouteille d’eau bleu ciel retournée sur un socle en bois rond, bol en dessous.',
   },
+  /*
+   * J6 : les constructions (rendus Gemini J6-*, modèles Meshy du même nom). Leur case de départ
+   * n'est qu'un repère : à l'achat, l'objet prend la pose valide la plus proche
+   * (`caseApparition`), et l'achat est refusé s'il n'y a plus de place (« Plus de place ! »).
+   * Ensuite l'interface ouvre le déplacement pour que l'enfant choisisse sa place.
+   */
+  {
+    id: 'cachetteMaison',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 6 },
+    rotationDepart: 0,
+    // Une porte devant et une derrière.
+    acces: ['avant', 'arriere'],
+    achat: 'cachetteMaison',
+    visuel: 'Maisonnette en bois miel, porte ronde devant et derrière, toit de mousse verte.',
+  },
+  {
+    id: 'cachetteFoin',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 2, j: 6 },
+    rotationDepart: 0,
+    acces: ['avant'],
+    achat: 'cachetteFoin',
+    visuel: 'Dôme de foin tressé, grande entrée ronde devant, nœud corail sur le dessus.',
+  },
+  {
+    id: 'jouets',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 6, j: 0 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'jouets',
+    visuel: 'Caisse basse en bois clair : balle en rotin, anneau de saule, fraise en bois.',
+  },
+  {
+    id: 'tunnel',
+    // Deux cases de long, ouvert aux deux bouts (gauche et droite à la rotation 0).
+    taille: { largeur: 2, profondeur: 1 },
+    caseDepart: { i: 5, j: 6 },
+    rotationDepart: 0,
+    acces: ['gauche', 'droite'],
+    achat: 'tunnel',
+    visuel: 'Tube de feutre lilas à étoiles crème, ouvert aux deux bouts, un peu courbé.',
+  },
+  {
+    id: 'solDoux',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 2, j: 4 },
+    rotationDepart: 0,
+    // On s'y couche par n'importe quel bord.
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'solDoux',
+    visuel: 'Tapis matelassé en damier rose et crème, deux coussins ronds, petit sac douillet.',
+  },
+  {
+    id: 'aireJeu',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 5, j: 4 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'aireJeu',
+    visuel: 'Pont arqué, tunnel menthe, rampe à taquets vers une plateforme ronde basse.',
+  },
+  {
+    id: 'enclos',
+    // 3 × 3 cases, portillon au milieu du côté avant.
+    taille: { largeur: 3, profondeur: 3 },
+    caseDepart: { i: 4, j: 3 },
+    rotationDepart: 0,
+    acces: ['avant'],
+    achat: 'enclos',
+    visuel: 'Clôture basse en bois clair, poteaux à boules pastel, portillon, herbe en damier.',
+  },
 ];
 
 /** Points fixes de la ferme de départ (8 × 8) : porte (1, 3), nid (3, 3), portillon (4, 7), chemin. */
@@ -528,5 +613,12 @@ export const TEXTES_PLACEMENT = {
     biberon: 'Biberon',
     mangeoire: 'Mangeoire',
     abreuvoir: 'Abreuvoir',
+    cachetteMaison: 'Cachette',
+    cachetteFoin: 'Hutte de foin',
+    jouets: 'Jouets à ronger',
+    tunnel: 'Tunnel étoilé',
+    solDoux: 'Sol tout doux',
+    aireJeu: 'Aire de jeu',
+    enclos: 'Deuxième enclos',
   },
 } as const;

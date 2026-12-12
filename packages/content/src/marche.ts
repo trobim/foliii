@@ -657,6 +657,8 @@ export const TEXTES_MARCHE = {
     cadenasNiveau: 'Niveau {n}',
     bientot: 'Bientôt !',
     dejaAchete: 'Déjà installé',
+    /** J6 : construction sans case libre pour la poser. */
+    pasDePlace: 'Plus de place',
     /** Nom accessible d'un emplacement d'achat dans la scène. */
     emplacement: 'Emplacement : {nom}',
     /** Menu du cochon d'Inde (cœur cadenas). */
@@ -704,6 +706,8 @@ export const TEXTES_MARCHE = {
     /** Achat dont le `requiert` n'est pas encore fait. {nom} = nom de l'achat requis. */
     requiert: 'D’abord : {nom}. Une étape à la fois !',
     bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
+    /** J6 : aucune case libre pour poser la construction. */
+    pasDePlace: 'Plus de place ! Agrandis la cabane pour gagner des cases.',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
     mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
     abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',

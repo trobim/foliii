@@ -167,6 +167,8 @@ export function ligneEtatAchat(etat: EtatAchat): { texte: string; cadenas: boole
       return null;
     case 'pasAssez':
       return { texte: remplir(L.manque, { n: etat.manque }), cadenas: false };
+    case 'pasDePlace':
+      return { texte: TEXTES_MARCHE.achats.pasDePlace, cadenas: false };
     case 'niveau':
       return { texte: remplir(L.cadenasNiveau, { n: etat.niveau }), cadenas: true };
     case 'requiert':
