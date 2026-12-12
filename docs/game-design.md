@@ -453,6 +453,31 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 
 **Construction en blocs :** à décider (voir questions ouvertes). Une version simple : on place des éléments sur une **grille de tuiles**, ce qui garde l'esprit « blocs » sans être un vrai jeu de construction libre.
 
+### 9.1 Placement libre sur la grille (décision de Fabio, 12 décembre 2026)
+
+Fabio veut pouvoir mettre les objets où il veut, et la botte de foin prenait trop de place : le « coin repas » fixe est abandonné.
+
+**Règle pour un enfant :** « Appuie longtemps sur un objet, glisse-le sur une case verte, lâche : il reste là. Sur une case prise, il revient à sa place. »
+
+Données : `packages/content/src/placement.ts` (`GRILLE`, `CASES_INTERDITES`, `OBJETS_DEPLACABLES`, `PLACEMENT`, `TEXTES_PLACEMENT`).
+
+| Réglage          | Valeur                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Grille           | 8 × 8 cases d'une unité, case (i, j) de 0 à 7, centre x = i − 3,5, z = j − 3,5 (repère du chemin)                   |
+| Cases interdites | cabane et annexe (i 0-2, j 0-2), nid (i 3-4, j 0-2), chemin et portillon, Piquou (0,4) et (0,5) : 25 cases          |
+| Objets de départ | foin 1×1 en (6,1), gamelle 1×1 en (5,2), biberon 1×1 en (5,0)                                                       |
+| Objets achetés   | mangeoire 2×1 (couchée selon x) en (5,1)-(6,1), remplace foin et gamelle ; abreuvoir 1×1 en (5,0), remplace biberon |
+| Geste            | appui long de 450 ms pour soulever l'objet ; un toucher court garde son rôle                                        |
+| Textes           | « Appui long pour déplacer. » (une fois), « Hop, posé ! … », « Pas de place ici ! … »                               |
+
+Le nid et la cabane ne bougent pas dans cette version. Les futures cachettes et jouets (J6) rejoindront `OBJETS_DEPLACABLES`. Aucune punition : un objet mal lâché revient simplement à sa place, et on peut le redéplacer autant qu'on veut, gratuitement.
+
+**Critères d'acceptation :**
+
+- gameplay : ferme v6 avec `disposition` (case du coin aux plus petits i et j), migration v5 → v6 sur les `caseDepart` ; `deplacerObjet` refuse un objet pas encore là, une case hors grille, interdite ou déjà prise ; à l'achat, l'objet acheté prend la place de ce qu'il remplace (sinon la case libre la plus proche).
+- artiste-3d : objets posés selon `disposition`, foin nettement plus petit (une case) ; cases libres en vert doux, case refusée en rouge doux pendant le déplacement ; les cochons d'Inde contournent les cases occupées.
+- interface : appui long de `PLACEMENT.appuiLongMs`, l'objet suit le doigt de case en case, textes tirés de `TEXTES_PLACEMENT`.
+
 ---
 
 ## 10. Niveaux, quêtes et mini-jeux

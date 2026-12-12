@@ -8,6 +8,9 @@ export * from './marche';
 
 /* J4 : comptes, sauvegarde, avis et administration (voir compte.ts). */
 export * from './compte';
+
+/* J3 : placement libre des objets sur la grille de la ferme (voir placement.ts). */
+export * from './placement';
 import { TEXTES_COMPTE } from './compte';
 
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
