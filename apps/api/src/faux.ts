@@ -65,6 +65,7 @@ export class FauxDepot implements Depot {
   amities = new Map<string, Amitie>();
   cadeaux: CadeauFaux[] = [];
   emojis: EmojiFaux[] = [];
+  private dernierEmojiId = 0;
   /** joueur|quoi|jour → envois comptés. */
   limites = new Map<string, number>();
   classement = new Map<string, ClassementLigne>();
@@ -309,7 +310,8 @@ export class FauxDepot implements Depot {
     if (!(await this.sontAmis(de, pour))) return 'pasAmis' as const;
     if (!this.compterEnvoi(de, 'emoji', jour, max)) return 'tropDEmojis' as const;
     this.emojis.push({
-      id: this.emojis.length + 1,
+      // Comme une identité SQL : jamais réutilisé, même après « Vider ».
+      id: ++this.dernierEmojiId,
       de,
       pour,
       emoji,
@@ -321,7 +323,10 @@ export class FauxDepot implements Depot {
   async marquerEmojisLus(joueurId: string, ids: number[]) {
     for (const e of this.emojis) if (e.pour === joueurId && ids.includes(e.id)) e.lu = true;
   }
-  async nouvelles(joueurId: string, jour: string) {
+  async viderEmojisLus(joueurId: string) {
+    this.emojis = this.emojis.filter((e) => e.pour !== joueurId || !e.lu);
+  }
+  async nouvelles(joueurId: string, jour: string, dessinsDepuis: number) {
     const iso = (t: number) => new Date(t).toISOString();
     return {
       cadeaux: this.cadeaux
@@ -333,12 +338,14 @@ export class FauxDepot implements Depot {
           creeLe: iso(x.creeLe),
         })),
       emojis: this.emojis
-        .filter((x) => x.pour === joueurId && !x.lu)
+        .filter((x) => x.pour === joueurId && (!x.lu || x.creeLe >= dessinsDepuis))
+        .sort((a, b) => Number(a.lu) - Number(b.lu) || b.creeLe - a.creeLe)
         .map((x) => ({
           id: x.id,
           dePseudo: this.pseudo(x.de) ?? '?',
           emoji: x.emoji,
           creeLe: iso(x.creeLe),
+          lu: x.lu,
         })),
       demandes: [...this.amities.values()].filter(
         (x) =>

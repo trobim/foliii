@@ -3,6 +3,7 @@ import type { EtatAchat, PrixConfier } from '@foliii/game-core';
 import { Dialogue } from './Dialogues';
 import { IconeFermer } from './Icones';
 import { ICONES_MARCHE, Illustration } from './Illustrations';
+import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 import { remplir, TI } from './textes';
 
 /** Les libellés du marché (tous dans @foliii/content). */
@@ -143,8 +144,12 @@ export const DESSIN_ACHAT: Record<AchatId, string> = {
   cabane: ICONES_MARCHE.cabane,
   cabaneEtage: ICONES_MARCHE.cabaneEtage,
   cabaneManoir: ICONES_MARCHE.manoir,
-  cachettes: ICONES_MARCHE.cabane,
-  enclos: ICONES_MARCHE.cabane,
+  cachetteMaison: ICONES_MARCHE.cabane,
+  cachetteFoin: ICONES_MARCHE.cabane,
+  jouets: ICONES_MARCHE.cabane,
+  tunnel: ICONES_MARCHE.cabane,
+  solDoux: ICONES_MARCHE.cabane,
+  aireJeu: ICONES_MARCHE.cabane,
 };
 
 interface AchatProps {
@@ -162,6 +167,8 @@ export function ligneEtatAchat(etat: EtatAchat): { texte: string; cadenas: boole
       return null;
     case 'pasAssez':
       return { texte: remplir(L.manque, { n: etat.manque }), cadenas: false };
+    case 'pasDePlace':
+      return { texte: TEXTES_MARCHE.achats.pasDePlace, cadenas: false };
     case 'niveau':
       return { texte: remplir(L.cadenasNiveau, { n: etat.niveau }), cadenas: true };
     case 'requiert':
@@ -193,7 +200,18 @@ export function CarteAchat({ achat, etat, onAcheter, onFermer }: AchatProps) {
       classe={`carte-marche carte-achat etat-${etat.etat}`}
     >
       <span className="carte-achat-dessin" aria-hidden="true">
-        <Illustration emoji={DESSIN_ACHAT[achat.id]} classe="dialogue-illustration" />
+        {estConstruction(achat.id) ? (
+          <img
+            className="carte-construction-vignette"
+            src={VIGNETTES_CONSTRUCTION[achat.id]}
+            alt=""
+            width={256}
+            height={256}
+            draggable={false}
+          />
+        ) : (
+          <Illustration emoji={DESSIN_ACHAT[achat.id]} classe="dialogue-illustration" />
+        )}
         {(etat.etat === 'niveau' || etat.etat === 'requiert') && (
           <Illustration emoji={ICONES_MARCHE.cadenas} classe="carte-achat-cadenas" />
         )}

@@ -52,6 +52,7 @@ export function routesAmis(appel: Appel) {
       post(`/amis/${id(ami)}/emoji`, OkSchema, { emoji }),
     emojisLus: (ids: readonly (string | number)[]): Promise<Reponse<Ok>> =>
       post('/amis/emojis/lus', OkSchema, { ids }),
+    viderEmojis: (): Promise<Reponse<Ok>> => post('/amis/emojis/vider', OkSchema),
     offrirCadeau: (
       ami: string,
       contenu: ContenuCadeauMessage,
@@ -68,7 +69,7 @@ export function routesAmis(appel: Appel) {
 
 /** Du nouveau dans la boîte aux lettres (le drapeau se lève) ? */
 export function aDuNouveau(n: Nouvelles | null): boolean {
-  return n !== null && (n.cadeaux.length > 0 || n.emojis.length > 0 || n.demandes > 0);
+  return n !== null && (n.cadeaux.length > 0 || n.emojis.some((e) => !e.lu) || n.demandes > 0);
 }
 
 /** Les deux tris du classement : niveau (puis XP), ou pages du carnet (puis niveau). */

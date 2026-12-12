@@ -21,6 +21,7 @@
  *   (coin i,j et rotation facultative, sans vérification ; le chemin est recalculé) ;
  *   `&nid=occupe` y met le duo en sieste. Tout marche aux 4 niveaux (`&cabane=1..4`).
  *   `&cochons=0` : sans cochons d'Inde (pour bien voir la cabane et le chemin).
+ * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
  */
@@ -186,6 +187,38 @@ function deplacementDemande(ferme: FermeJeu): DeplacementEnScene | null {
 /** `&cochons=n` (vue `marche`) : seulement les n premiers cochons d'Inde (6 par défaut, 0 : aucun). */
 const NB_COCHONS_MARCHE = Math.min(Math.max(Number(params.get('cochons') ?? 6) || 0, 0), 6);
 
+/**
+ * J6 : `&constructions=1` (vue `marche`) achète et pose les 6 constructions, chacune sur la case
+ * possible la plus proche de sa place d'exemple (`casesPossibles` de game-core, rotation 0), dans
+ * la ferme de la cabane demandée (`&cabane=3` : 12 × 12). `&constructions=tunnel,jouets` : celles-là.
+ */
+const PLACES_CONSTRUCTIONS: ReadonlyArray<[ObjetId, number, number]> = [
+  ['solDoux', 2, 7],
+  ['aireJeu', 6, 6],
+  ['tunnel', 2, 4],
+  ['cachetteMaison', 0, 2],
+  ['cachetteFoin', 5, 3],
+  ['jouets', -1, 4],
+];
+function fermeConstructions(): FermeJeu | null {
+  const demande = params.get('constructions');
+  if (!demande) return null;
+  const voulues = demande === '1' ? null : demande.split(',');
+  let ferme: FermeJeu = fermeVitrine(niveauDeVitrine);
+  for (const [id, i, j] of PLACES_CONSTRUCTIONS) {
+    if (voulues && !voulues.includes(id)) continue;
+    const essai = { ...ferme, achats: [...ferme.achats, id as AchatId] };
+    const possibles = casesPossibles(essai, id, 0);
+    const coin = possibles.sort(
+      (a, b) => Math.hypot(a.i - i, a.j - j) - Math.hypot(b.i - i, b.j - j),
+    )[0];
+    if (!coin) continue;
+    ferme = { ...essai, disposition: { ...essai.disposition, [id]: { ...coin, rotation: 0 } } };
+  }
+  return ferme;
+}
+const FERME_CONSTRUCTIONS = fermeConstructions();
+
 /** Démonstration du marché du village (J3). */
 function Marche() {
   const [cochons, setCochons] = useState<CochonEnScene[]>(
@@ -228,7 +261,7 @@ function Marche() {
     emplacements,
     niveauCabane,
     tailleGrille: tailleDeNiveau(niveauCabane),
-    placement: placementVitrine(ferme),
+    placement: placementVitrine(FERME_CONSTRUCTIONS ?? ferme),
   };
   const apparence = nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : 'plat';
   return (

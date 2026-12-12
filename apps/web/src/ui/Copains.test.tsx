@@ -22,6 +22,7 @@ const api = {
   retirerAmi: nonAppele,
   envoyerEmoji: nonAppele,
   emojisLus: nonAppele,
+  viderEmojis: nonAppele,
   classement: nonAppele,
 };
 
@@ -61,6 +62,42 @@ describe('carte Copains', () => {
     expect(texteErreurAmis('joueurInconnu')).toBe(TA.erreurs.joueurInconnu);
     expect(texteErreurAmis('cabanePleine')).toBe(TA.erreurs.cabanePleine);
     expect(texteErreurAmis('reseau')).toBe(TA.erreurs.reseau);
+  });
+});
+
+describe('boîte : dessins des derniers jours', () => {
+  const QUAND = '2026-12-12T10:00:00.000Z';
+  const html = renderToStaticMarkup(
+    <Copains
+      api={api}
+      nouvelles={{
+        cadeaux: [],
+        emojis: [
+          { id: 1, dePseudo: 'Tom', emoji: 'bravo', creeLe: QUAND, lu: false },
+          { id: 2, dePseudo: 'Zoe', emoji: 'coeur', creeLe: QUAND, lu: true },
+          { id: 3, dePseudo: 'Zoe', emoji: 'rire', creeLe: QUAND, lu: true },
+        ],
+        demandes: 0,
+        cadeauDuJourFait: false,
+      }}
+      onglet="boite"
+      onOnglet={rien}
+      onFermer={rien}
+      onVisiter={rien}
+      onOffrir={rien}
+      onOuvrir={async () => null}
+      onRelever={rien}
+    />,
+  );
+
+  it('les dessins déjà vus restent, seul le nouveau est bordé et compté', () => {
+    expect(html.match(/courrier-emoji/g)).toHaveLength(3);
+    expect(html.match(/courrier-nouveau/g)).toHaveLength(1);
+    expect(html).toMatch(/onglet-pastille[^>]*>1</);
+  });
+
+  it('« Vider » apparaît quand des dessins déjà vus attendent', () => {
+    expect(html).toContain(`>${TA.boutons.vider}</button>`);
   });
 });
 

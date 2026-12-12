@@ -94,9 +94,12 @@ export interface Depot {
   ): Promise<'ok' | 'pasAmis' | 'tropDEmojis'>;
   /** Marque lus ceux de ces émojis qui sont adressés à ce joueur ; ménage des vieux émojis. */
   marquerEmojisLus(joueurId: string, ids: number[]): Promise<void>;
+  /** Efface les dessins déjà vus reçus par ce joueur. */
+  viderEmojisLus(joueurId: string): Promise<void>;
 
   /** Boîte aux lettres : cadeaux à ouvrir, émojis non lus, demandes reçues, cadeaux du jour. */
-  nouvelles(joueurId: string, jour: string): Promise<NouvellesLigne>;
+  /** `dessinsDepuis` (ms) : les dessins déjà lus reçus depuis restent dans la boîte. */
+  nouvelles(joueurId: string, jour: string, dessinsDepuis: number): Promise<NouvellesLigne>;
   /** Cadeau pas encore ouvert adressé à ce joueur, ou null. */
   lireCadeau(id: number, pour: string): Promise<CadeauLigne | null>;
   /**
@@ -140,7 +143,13 @@ export type ClassementLigne = { xp: number; carnet: number; niveau: number; majL
 /** Un cadeau en attente. `contenu` est revérifié par l'API ; `dePseudo` null : donneur supprimé. */
 export type CadeauLigne = { id: number; dePseudo: string | null; contenu: unknown; creeLe: string };
 
-export type EmojiLigne = { id: number; dePseudo: string; emoji: string; creeLe: string };
+export type EmojiLigne = {
+  id: number;
+  dePseudo: string;
+  emoji: string;
+  creeLe: string;
+  lu: boolean;
+};
 
 export type NouvellesLigne = {
   cadeaux: CadeauLigne[];

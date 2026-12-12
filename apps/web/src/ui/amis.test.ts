@@ -195,9 +195,20 @@ describe('drapeau et classement', () => {
     expect(
       aDuNouveau({
         ...VIDE,
-        emojis: [{ id: 1, dePseudo: 'Lulu', emoji: 'rire', creeLe: '2026-12-12T10:00:00Z' }],
+        emojis: [
+          { id: 1, dePseudo: 'Lulu', emoji: 'rire', creeLe: '2026-12-12T10:00:00Z', lu: false },
+        ],
       }),
     ).toBe(true);
+    // Un dessin déjà vu reste dans la boîte, mais ne relève pas le drapeau.
+    expect(
+      aDuNouveau({
+        ...VIDE,
+        emojis: [
+          { id: 1, dePseudo: 'Lulu', emoji: 'rire', creeLe: '2026-12-12T10:00:00Z', lu: true },
+        ],
+      }),
+    ).toBe(false);
     expect(
       aDuNouveau({
         ...VIDE,

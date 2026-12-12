@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ACHATS,
   CABANE_NIVEAUX,
+  CONFORT,
+  CONSTRUCTIONS,
   ENVIES,
   FERME_GRILLE,
   MARCHE,
@@ -102,15 +104,33 @@ describe('marché', () => {
 });
 
 describe('achats et niveaux', () => {
-  it('mangeoire 60, abreuvoir 60, cabane +4 places 150 ; cachettes et enclos bientôt', () => {
+  it('mangeoire 60, abreuvoir 60, cabane +4 places 150', () => {
     const a = (id: string) => ACHATS.find((x) => x.id === id)!;
     expect(a('mangeoire').prix).toBe(60);
     expect(a('abreuvoir').prix).toBe(60);
     expect(a('cabane').prix).toBe(150);
     expect(a('cabane').effet).toEqual({ genre: 'places', placesEnPlus: 4 });
     expect(a('cabane').ou).toBe('cabane');
-    expect(a('cachettes').effet.genre).toBe('bientot');
-    expect(a('enclos').effet.genre).toBe('bientot');
+  });
+
+  it('J6 : les constructions donnent du confort, au total CONFORT.max, et s’achètent dans Construire', () => {
+    const a = (id: string) => ACHATS.find((x) => x.id === id)!;
+    let total = 0;
+    for (const id of CONSTRUCTIONS) {
+      const c = a(id);
+      expect(c.ou).toBe('construire');
+      expect(c.prix).toBeGreaterThan(0);
+      expect(c.nom.length).toBeLessThanOrEqual(30);
+      expect(c.pitch.length).toBeLessThanOrEqual(70);
+      expect(c.achete.length).toBeLessThanOrEqual(70);
+      if (c.effet.genre !== 'confort') throw new Error(id);
+      total += c.effet.points;
+    }
+    expect(total).toBe(CONFORT.max);
+    expect(SOINS.plancher + CONFORT.max).toBeLessThanOrEqual(REPRODUCTION.tresContent.seuil);
+    expect(ACHATS.filter((x) => x.ou === 'construire').map((x) => x.id)).toEqual([
+      ...CONSTRUCTIONS,
+    ]);
   });
 
   it('la cabane grandit en 4 niveaux : agrandie, à étage, manoir, chacun requiert le précédent', () => {
@@ -133,13 +153,16 @@ describe('achats et niveaux', () => {
     expect([1, 2, 3, 4].map(taille)).toEqual([8, 10, 12, 14]);
   });
 
-  it('les achats sont rangés par niveau, prix qui ne baissent jamais', () => {
+  it('les achats sont rangés par niveau, prix qui ne baissent jamais (par lieu d’achat)', () => {
     expect(new Set(ACHATS.map((a) => a.id)).size).toBe(ACHATS.length);
     for (let i = 1; i < ACHATS.length; i++)
-      expect(ACHATS[i]!.niveau).toBeGreaterThan(ACHATS[i - 1]!.niveau);
+      expect(ACHATS[i]!.niveau).toBeGreaterThanOrEqual(ACHATS[i - 1]!.niveau);
     const achetables = ACHATS.filter((a) => a.effet.genre !== 'bientot');
-    for (let i = 1; i < achetables.length; i++)
-      expect(achetables[i]!.prix).toBeGreaterThanOrEqual(achetables[i - 1]!.prix);
+    for (const ou of ['emplacement', 'cabane', 'construire'] as const) {
+      const ici = achetables.filter((a) => a.ou === ou);
+      for (let i = 1; i < ici.length; i++)
+        expect(ici[i]!.prix).toBeGreaterThanOrEqual(ici[i - 1]!.prix);
+    }
     for (const a of achetables) expect(a.prix).toBeGreaterThan(0);
   });
 

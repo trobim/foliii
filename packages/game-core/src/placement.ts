@@ -667,6 +667,21 @@ function evoluerCabane(ferme: Ferme): Ferme {
 }
 
 /**
+ * J6 : y a-t-il une place pour ce que cet achat fait apparaître ? Vrai si, une fois l'achat fait
+ * et ses objets posés (`caseApparition`), la disposition va (dans la grille, sans chevauchement,
+ * accès atteignables), sans déplacer aucun autre objet. Vrai pour un achat sans objet.
+ */
+export function aDeLaPlacePour(ferme: Ferme, achat: AchatId): boolean {
+  const objets = OBJETS_DEPLACABLES.filter((o) => o.achat === achat);
+  if (objets.length === 0) return true;
+  let f: Ferme = { ...ferme, achats: [...ferme.achats, achat] };
+  for (const o of objets) {
+    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id) } };
+  }
+  return dispositionValide(f);
+}
+
+/**
  * Après un achat : une évolution de cabane pose d'abord la cabane agrandie (`evoluerCabane`) ;
  * puis chaque objet que cet achat fait apparaître est posé (`caseApparition`) ; enfin les objets
  * que l'achat gêne sont relogés (`reparerDisposition`) : la cabane agrandie peut recouvrir un

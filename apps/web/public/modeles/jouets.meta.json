@@ -1,0 +1,13 @@
+{
+  "slug": "jouets",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/jouets.png",
+  "aiModel": "latest",
+  "taskId": "01a26be1-8c97-7562-bce9-1c2501883308",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 6000,
+  "modelPath": "jouets.glb",
+  "createdAt": "2026-12-12T20:14:46.329Z"
+}

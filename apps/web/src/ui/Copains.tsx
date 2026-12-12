@@ -111,6 +111,7 @@ export type ApiCopains = Pick<
   | 'retirerAmi'
   | 'envoyerEmoji'
   | 'emojisLus'
+  | 'viderEmojis'
   | 'classement'
 >;
 
@@ -152,13 +153,12 @@ export function Copains({
   const [message, setMessage] = useState<Message | null>(null);
   const [occupe, setOccupe] = useState(false);
   /**
-   * Dessins reçus montrés à l'ouverture (marqués lus, mais gardés à l'écran jusqu'à la fermeture).
-   * Figés sur les premières nouvelles reçues : la boîte peut s'ouvrir avant la première relève.
+   * Dessins reçus des derniers jours (AMIS.dessinsGardesHeures), vus ou non : la boîte les
+   * garde. Ceux pas encore vus sont bordés et marqués lus dès que l'onglet Boîte les montre
+   * (la bordure part à la relève suivante : fermeture de la carte, ou au plus 60 s).
    */
-  const [emojisFiges, setEmojisFiges] = useState(() => nouvelles?.emojis ?? null);
-  if (emojisFiges === null && nouvelles) setEmojisFiges(nouvelles.emojis);
-  const emojisVus = emojisFiges ?? AUCUN_EMOJI;
-  const emojisMarques = useRef(false);
+  const emojisVus = nouvelles?.emojis ?? AUCUN_EMOJI;
+  const emojisMarques = useRef(new Set<string | number>());
 
   const dire = (texte: string, erreur = false) => setMessage({ texte, erreur });
   const direErreur = (e: CodeErreur) => dire(texteErreurAmis(e), true);
@@ -197,9 +197,14 @@ export function Copains({
 
   // Onglet Boîte ouvert : les dessins montrés sont lus (ils ne relèvent plus le drapeau).
   useEffect(() => {
-    if (onglet !== 'boite' || emojisMarques.current || emojisVus.length === 0) return;
-    emojisMarques.current = true;
-    void api.emojisLus(emojisVus.slice(0, 100).map((e) => e.id));
+    if (onglet !== 'boite') return;
+    const nonLus = emojisVus
+      .filter((e) => !e.lu && !emojisMarques.current.has(e.id))
+      .map((e) => e.id)
+      .slice(0, 100);
+    if (nonLus.length === 0) return;
+    for (const id of nonLus) emojisMarques.current.add(id);
+    void api.emojisLus(nonLus);
   }, [api, onglet, emojisVus]);
 
   /** Un geste de la carte : une requête à la fois, message en haut, liste relue. */
@@ -227,7 +232,9 @@ export function Copains({
   };
 
   const nbBoite =
-    (nouvelles?.cadeaux.length ?? 0) + emojisVus.length + (liste?.demandesRecues.length ?? 0);
+    (nouvelles?.cadeaux.length ?? 0) +
+    emojisVus.filter((e) => !e.lu).length +
+    (liste?.demandesRecues.length ?? 0);
   const onglets: { id: OngletCopains; texte: string; pastille?: number }[] = [
     { id: 'amis', texte: TA.onglets.amis },
     { id: 'boite', texte: TA.onglets.boite, pastille: nbBoite },
@@ -268,6 +275,7 @@ export function Copains({
         cadeaux={nouvelles?.cadeaux ?? []}
         emojis={emojisVus}
         occupe={occupe}
+        onVider={() => void geste(() => api.viderEmojis(), TA.boite.videe, onRelever)}
         onRepondre={(d, oui) =>
           void geste(
             () => (oui ? api.accepterAmi(d.id) : api.refuserAmi(d.id)),
@@ -519,75 +527,100 @@ interface PanneauBoiteProps {
   occupe: boolean;
   onRepondre: (d: { id: string; pseudo: string }, oui: boolean) => void;
   onOuvrir: (c: CadeauRecu) => Promise<void>;
+  /** « Vider » : les dessins déjà vus partent. */
+  onVider: () => void;
 }
 
-function PanneauBoite({ liste, cadeaux, emojis, occupe, onRepondre, onOuvrir }: PanneauBoiteProps) {
+function PanneauBoite({
+  liste,
+  cadeaux,
+  emojis,
+  occupe,
+  onRepondre,
+  onOuvrir,
+  onVider,
+}: PanneauBoiteProps) {
   const demandes = liste?.demandesRecues ?? [];
   if (demandes.length === 0 && cadeaux.length === 0 && emojis.length === 0) {
     return <p className="copains-vide">{liste ? TA.boite.vide : TA.carte.chargement}</p>;
   }
+  const dejaVus = emojis.some((e) => e.lu);
   return (
-    <ul className="copains-liste boite-liste">
-      {demandes.map((d) => (
-        <li key={`d-${d.id}`} className="courrier">
-          <IconeAmi id="lettre" classe="courrier-icone" />
-          <p className="courrier-texte">{remplir(TA.boite.demande, { pseudo: d.pseudo })}</p>
-          <div className="courrier-boutons">
-            <button
-              type="button"
-              className="bouton ami-bouton principal"
-              disabled={occupe}
-              onClick={() => onRepondre(d, true)}
-            >
-              {TA.boutons.oui}
-            </button>
-            <button
-              type="button"
-              className="bouton ami-bouton"
-              disabled={occupe}
-              onClick={() => onRepondre(d, false)}
-            >
-              {TA.boutons.non}
-            </button>
-          </div>
-        </li>
-      ))}
-      {cadeaux.map((c) => (
-        <li key={`c-${c.id}`} className="courrier courrier-cadeau">
-          <IconeAmi id="cadeau" classe="courrier-icone" />
-          <p className="courrier-texte">
-            {c.cadeau.type === 'cochon'
-              ? remplir(TA.boite.cadeau, { pseudo: c.dePseudo, nom: c.cadeau.cochon.nom })
-              : remplir(TA.boite.cadeauChampignon, { pseudo: c.dePseudo })}
-          </p>
-          <div className="courrier-boutons">
-            <button
-              type="button"
-              className="bouton ami-bouton principal"
-              disabled={occupe}
-              onClick={() => void onOuvrir(c)}
-            >
-              {TA.boutons.ouvrir}
-            </button>
-          </div>
-        </li>
-      ))}
-      {emojis.map((e) => (
-        <li
-          key={`e-${e.id}`}
-          className="courrier courrier-emoji"
-          aria-label={remplir(TA.boite.emojiAccessible, {
-            pseudo: e.dePseudo,
-            nom: TA.emojis[e.emoji],
-          })}
+    <>
+      <ul className="copains-liste boite-liste">
+        {demandes.map((d) => (
+          <li key={`d-${d.id}`} className="courrier">
+            <IconeAmi id="lettre" classe="courrier-icone" />
+            <p className="courrier-texte">{remplir(TA.boite.demande, { pseudo: d.pseudo })}</p>
+            <div className="courrier-boutons">
+              <button
+                type="button"
+                className="bouton ami-bouton principal"
+                disabled={occupe}
+                onClick={() => onRepondre(d, true)}
+              >
+                {TA.boutons.oui}
+              </button>
+              <button
+                type="button"
+                className="bouton ami-bouton"
+                disabled={occupe}
+                onClick={() => onRepondre(d, false)}
+              >
+                {TA.boutons.non}
+              </button>
+            </div>
+          </li>
+        ))}
+        {cadeaux.map((c) => (
+          <li key={`c-${c.id}`} className="courrier courrier-cadeau">
+            <IconeAmi id="cadeau" classe="courrier-icone" />
+            <p className="courrier-texte">
+              {c.cadeau.type === 'cochon'
+                ? remplir(TA.boite.cadeau, { pseudo: c.dePseudo, nom: c.cadeau.cochon.nom })
+                : remplir(TA.boite.cadeauChampignon, { pseudo: c.dePseudo })}
+            </p>
+            <div className="courrier-boutons">
+              <button
+                type="button"
+                className="bouton ami-bouton principal"
+                disabled={occupe}
+                onClick={() => void onOuvrir(c)}
+              >
+                {TA.boutons.ouvrir}
+              </button>
+            </div>
+          </li>
+        ))}
+        {emojis.map((e) => (
+          <li
+            key={`e-${e.id}`}
+            className={
+              e.lu ? 'courrier courrier-emoji' : 'courrier courrier-emoji courrier-nouveau'
+            }
+            aria-label={remplir(TA.boite.emojiAccessible, {
+              pseudo: e.dePseudo,
+              nom: TA.emojis[e.emoji],
+            })}
+          >
+            <p className="courrier-texte" aria-hidden="true">
+              {remplir(TA.boite.emoji, { pseudo: e.dePseudo })}
+            </p>
+            <IconeAmi id={e.emoji} classe="courrier-dessin" />
+          </li>
+        ))}
+      </ul>
+      {dejaVus && (
+        <button
+          type="button"
+          className="bouton ami-bouton boite-vider"
+          disabled={occupe}
+          onClick={onVider}
         >
-          <p className="courrier-texte" aria-hidden="true">
-            {remplir(TA.boite.emoji, { pseudo: e.dePseudo })}
-          </p>
-          <IconeAmi id={e.emoji} classe="courrier-dessin" />
-        </li>
-      ))}
-    </ul>
+          {TA.boutons.vider}
+        </button>
+      )}
+    </>
   );
 }
 

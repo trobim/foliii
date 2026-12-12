@@ -29,6 +29,7 @@ export {
 } from './marche';
 export {
   achatsEtats,
+  confortFerme,
   aAchete,
   capaciteCabane,
   etatAchat,
@@ -42,6 +43,7 @@ export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
 export { niveauDe, type NiveauJoueur } from './niveaux';
 /* v6 : placement libre des objets de la ferme (surbrillance, glisser-poser, achats). */
 export {
+  aDeLaPlacePour,
   caseApparition,
   casesAcces,
   casesDe,

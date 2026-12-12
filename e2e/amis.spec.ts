@@ -152,7 +152,7 @@ interface Options {
   demandesRecues?: { id: string; pseudo: string }[];
   demandesEnvoyees?: { id: string; pseudo: string }[];
   cadeaux?: { id: number; dePseudo: string; cadeau: object; creeLe: string }[];
-  emojis?: { id: number; dePseudo: string; emoji: string; creeLe: string }[];
+  emojis?: { id: number; dePseudo: string; emoji: string; creeLe: string; lu: boolean }[];
   cadeauDuJourFait?: boolean;
 }
 
@@ -259,6 +259,7 @@ class FauxCopains {
       return ok;
     }
     if (chemin === '/amis/emojis/lus') return ok;
+    if (chemin === '/amis/emojis/vider') return ok;
     const emoji = /^\/amis\/([^/]+)\/emoji$/.exec(chemin);
     if (emoji && m === 'POST') return ok;
     const cadeau = /^\/amis\/([^/]+)\/cadeau$/.exec(chemin);
@@ -436,7 +437,7 @@ test.describe('Les copains', () => {
     const cas: Options[] = [
       { cadeaux: [{ id: 12, dePseudo: 'Lulu', cadeau: CADEAU_NOISETTE, creeLe: QUAND }] },
       { demandesRecues: [{ id: MILA, pseudo: 'Mila' }] },
-      { emojis: [{ id: 5, dePseudo: 'Tom', emoji: 'coeur', creeLe: QUAND }] },
+      { emojis: [{ id: 5, dePseudo: 'Tom', emoji: 'coeur', creeLe: QUAND, lu: false }] },
     ];
     for (const o of cas) {
       const contexte = await browser.newContext({ ...info.project.use });
