@@ -354,10 +354,15 @@ export const TEXTES = {
     /* --- J2+ : le nid à préparer (voir docs/game-design.md, section 6.5) --- */
     /** Toucher le nid plat (état « vide »). */
     nidPlat: 'Nid tout plat. Prépare-le : tes derniers câlinés y feront la sieste !',
-    /** Après le mini-défi raté : nid préparé, sans bonus (jamais de punition). */
+    /**
+     * @deprecated Depuis le 12/12, un nid n'est préparé qu'après un mini-défi réussi : il est
+     * toujours doré (`nidDore`). Gardé pour les anciennes sauvegardes (nid préparé sans dorure).
+     */
     nidPrepare: 'Nid préparé ! Deux copains vont venir y faire la sieste.',
-    /** Après le mini-défi réussi : nid doré, avec le bonus. */
-    nidDore: 'Nid doré ! Les bébés seront encore plus surprenants ✨',
+    /** Après le mini-défi réussi : le nid est préparé, et toujours doré (avec le bonus). */
+    nidDore: 'Nid doré ! Deux copains vont venir y faire la sieste ✨',
+    /** Le joueur sort d'un mini-défi raté avec « Passer » : le nid reste plat. */
+    nidPasReussi: 'Le nid attend que tu réussisses le défi. Retente quand tu veux !',
     /** Toucher le nid préparé quand personne ne peut venir : suivi d'une raison. */
     nidAttend: 'Le nid est prêt, mais personne ne vient pour l’instant.',
     /** Raisons de l'attente (une seule, la première qui bloque, dans cet ordre). */
@@ -407,19 +412,26 @@ export const TEXTES = {
       titre: 'Le biberon',
       consigne: 'Trait au hasard, lait qui accélère : lâche pile au trait !',
       reussi: 'Pile au trait ! Le nid est doré ✨',
-      rate: 'Un peu à côté, pas grave : le nid est prêt quand même !',
+      /** Raté : le nid reste plat, l'enfant peut rejouer tout de suite. */
+      rate: 'Presque ! Rejoue pour préparer le nid 🍼',
     },
     tri: {
       titre: 'Le tri des légumes',
       consigne: 'Carottes à gauche, salades à droite, pourris à la poubelle !',
       reussi: 'Tri parfait ! Le nid est doré, tu peux ouvrir ton épicerie 🥕',
-      rate: 'Quelques légumes égarés, pas grave : le nid est prêt quand même !',
+      /** Raté : le nid reste plat, l'enfant peut rejouer tout de suite. */
+      rate: 'Oups, un légume égaré ! Rejoue pour préparer le nid 🥕',
     },
-    /** Bouton pour commencer (30 caractères au plus). */
+    /** Bouton pour commencer (un seul mot, règle de Fabio). */
     commencer: 'Jouer',
+    /** Bouton après un raté : relance le même défi tout de suite (un seul mot). */
+    rejouer: 'Rejouer',
     /** Écran des mini-défis (repris de apps/web/src/minigames/textes.ts par l'agent interface). */
     ecran: {
-      /** Petit bouton discret pour sortir du défi (compte comme raté, jamais bloquant). */
+      /**
+       * Petit bouton discret pour sortir du défi (compte comme raté) : le nid reste plat,
+       * Piquou dit `TEXTES.reproduction.nidPasReussi`. On peut retenter quand on veut.
+       */
       passer: 'Passer',
       /** Gros bouton du biberon : on garde le doigt dessus. */
       maintenir: 'Appuie',
@@ -942,9 +954,10 @@ export const REPRODUCTION = {
   tresContent: { seuil: 85, multiplicateurSurprise: 1.25 },
   /**
    * Mini-défi réussi en préparant le nid (nid doré) : chances surprise multipliées, et chance
-   * d'un bébé de plus. Raté : nid préparé quand même, sans bonus.
+   * d'un bébé de plus. Depuis le 12/12 (règle de Fabio), raté = on rejoue et le nid reste
+   * plat : tout nid préparé a ce bonus (multiplicateur baissé de 1,5 à 1,25 en conséquence).
    */
-  miniDefiReussi: { multiplicateurSurprise: 1.5, chanceBebeEnPlus: 50 },
+  miniDefiReussi: { multiplicateurSurprise: 1.25, chanceBebeEnPlus: 50 },
   /** Les chances surprise ne dépassent jamais ce total (en %), bonus compris. */
   plafondSurprise: 25,
   /**
