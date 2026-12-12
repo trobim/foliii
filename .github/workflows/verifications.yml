@@ -26,6 +26,11 @@ jobs:
       - run: pnpm test
       - run: pnpm territoires
       - run: pnpm build
+      # L'API empaquetée (ce que Vercel déploie) doit démarrer et répondre sans le workspace.
+      - name: Test de fumée de l'API empaquetée
+        run: |
+          pnpm build:api
+          node -e "import('./apps/api/dist/app.js').then(m=>m.default.request('/api/health')).then(r=>{if(!r.ok)process.exit(1);return r.json()}).then(j=>{console.log(j);if(!j.ok)process.exit(1)})"
   # Pull request : test de fumée seulement (téléphone), pour aller vite.
   fumee:
     if: github.event_name == 'pull_request'

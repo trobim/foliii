@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @foliii/web --filter @foliii/api dev",
-    "build": "pnpm --filter @foliii/web build",
+    "build:api": "esbuild apps/api/src/app.ts --bundle --platform=node --format=esm --target=node22 --outfile=apps/api/dist/app.js --log-level=warning --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+    "build": "pnpm build:api && pnpm --filter @foliii/web build",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "eslint .",
