@@ -5,6 +5,7 @@ import {
   Color,
   HalfFloatType,
   LinearFilter,
+  LinearMipmapLinearFilter,
   Mesh,
   OrthographicCamera,
   PlaneGeometry,
@@ -26,15 +27,17 @@ import { estRenduLogiciel, useQualite } from './Qualite';
  * Rendu « maquette » (style Foliii, rendus Gemini choisis par Fabio), version légère
  * (décembre 2026, fil « Remplacer les effets coûteux par des équivalents légers ») :
  * - une brume chaude et pastel, calculée dans les matières selon la distance (Fog de Three.js),
- *   qui adoucit le fond de l'île et l'horizon. Elle remplace l'ancien flou « tilt-shift » (une
- *   texture à mipmaps relue 5 fois par pixel) ;
+ *   qui adoucit le fond de l'île et l'horizon ;
+ * - le flou de maquette (tilt-shift) en haut et en bas de l'écran, lu dans les mipmaps de la
+ *   scène, et une petite lueur sur les zones claires. Le milieu de l'écran (net) ne paie qu'une
+ *   lecture par pixel ;
  * - les creux d'ombre au contact des objets sont cuits d'avance : disques d'ombre douce sous
  *   chaque objet et chaque cochon d'Inde (`OmbreDouce`), plus d'occlusion ambiante calculée à
  *   chaque image depuis la profondeur ;
  * - un anticrénelage FXAA dans la passe finale au lieu du MSAA ×4.
  *
  * Deux passes seulement : la scène dans une texture (fond transparent), puis un quad plein écran
- * qui règle les couleurs, pose le ciel derrière et lisse les bords. Les barres de santé (sprites)
+ * qui floute le haut et le bas, règle les couleurs, pose le ciel derrière et lisse les bords. Les barres de santé (sprites)
  * sont redessinées nettes par-dessus, sans brume.
  */
 
@@ -57,6 +60,9 @@ const FRAGMENT = /* glsl */ `
   uniform sampler2D tScene;
   uniform vec2 uTexel; // 1 / taille de la texture de la scène
   uniform float uFxaa; // 1 = anticrénelage FXAA, 0 = aucun (écrans très denses)
+  uniform vec4 uZone; // début du flou en haut, fin, début en bas, force en bas
+  uniform float uForce;
+  uniform float uLueur;
   uniform vec3 uCielHaut;
   uniform vec3 uCielMilieu;
   uniform vec3 uCielBas;
@@ -82,8 +88,7 @@ const FRAGMENT = /* glsl */ `
   // couleurs (tonemapping, sRGB) puis ciel posé derrière, pour qu'il garde ses teintes pastel
   // exactes (comme scene.background). Le ciel est lu une fois par pixel : il ne varie pas d'un
   // pixel à son voisin.
-  vec3 couleur(vec2 uv, vec3 fond) {
-    vec4 c = texture2D(tScene, uv);
+  vec3 finir(vec4 c, vec3 fond) {
     float a = clamp(c.a, 0.0, 1.0);
     vec3 rgb = a > 0.001 ? c.rgb / c.a : vec3(0.0);
     #if defined( TONE_MAPPING )
@@ -92,11 +97,41 @@ const FRAGMENT = /* glsl */ `
     rgb = linearToOutputTexel(vec4(rgb, 1.0)).rgb;
     return mix(fond, rgb, a);
   }
+  // Lueur (calculée une fois par pixel, ajoutée à chaque lecture du FXAA).
+  vec3 gLueur;
+  vec3 couleur(vec2 uv, vec3 fond) {
+    vec4 c = texture2D(tScene, uv);
+    c.rgb += gLueur;
+    return finir(c, fond);
+  }
 
   float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
+  // Lueur douce : les zones claires « débordent » un peu (niveau de mipmap très flou).
+  vec3 lueur() {
+    vec4 l = textureLod(tScene, vUv, 4.5);
+    vec3 clair = l.a > 0.001 ? l.rgb / l.a : vec3(0.0);
+    return max(clair - 0.8, 0.0) * uLueur * l.a;
+  }
+
   void main() {
     vec3 fond = ciel(vUv);
+    gLueur = lueur();
+    // Flou de maquette (tilt-shift) en haut et en bas de l'écran : 5 lectures dans un niveau de
+    // mipmap, seulement là où il se voit. Le milieu de l'écran, net, n'en paie rien.
+    float k = max(smoothstep(uZone.x, uZone.y, vUv.y), smoothstep(uZone.z, 0.0, vUv.y) * uZone.w);
+    if (k > 0.01) {
+      float niveau = k * uForce;
+      vec2 pas = exp2(niveau) * uTexel * 0.75;
+      vec4 c = textureLod(tScene, vUv, niveau) * 0.36;
+      c += textureLod(tScene, vUv + vec2(pas.x, pas.y), niveau) * 0.16;
+      c += textureLod(tScene, vUv + vec2(-pas.x, pas.y), niveau) * 0.16;
+      c += textureLod(tScene, vUv + vec2(pas.x, -pas.y), niveau) * 0.16;
+      c += textureLod(tScene, vUv + vec2(-pas.x, -pas.y), niveau) * 0.16;
+      c.rgb += gLueur;
+      gl_FragColor = vec4(finir(c, fond), 1.0);
+      return;
+    }
     vec3 m = couleur(vUv, fond);
     if (uFxaa < 0.5) { gl_FragColor = vec4(m, 1.0); return; }
     // FXAA (version « console » de T. Lottes) : 4 voisins en diagonale, et si le bord est net,
@@ -139,8 +174,9 @@ class PasseMaquette {
   readonly cible = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
     samples: 0,
-    generateMipmaps: false,
-    minFilter: LinearFilter,
+    // Mipmaps : relues par le flou de maquette et la lueur (peu coûteuses à calculer).
+    generateMipmaps: true,
+    minFilter: LinearMipmapLinearFilter,
     magFilter: LinearFilter,
   });
   readonly texel = new Vector2(1, 1);
@@ -156,6 +192,9 @@ class PasseMaquette {
       tScene: { value: this.cible.texture },
       uTexel: { value: this.texel },
       uFxaa: { value: 1 },
+      uZone: { value: [0.66, 1.0, 0.24, 0.55] },
+      uForce: { value: 3.0 },
+      uLueur: { value: 0.2 },
       uCielHaut: { value: this.cielHaut },
       uCielMilieu: { value: this.cielMilieu },
       uCielBas: { value: this.cielBas },
