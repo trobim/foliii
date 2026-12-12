@@ -18,6 +18,11 @@ export interface ReglagesQualite {
   ombre: number;
   /** Flou des bords d'ombre (rayon PCF, en pixels de la carte d'ombre). */
   rayonOmbre: number;
+  /**
+   * Part de la taille de l'écran à laquelle la 3D est calculée (1 = pleine netteté), étirée
+   * ensuite à la taille de l'écran. Les boutons et textes, hors du canvas, restent nets.
+   */
+  echelle: number;
 }
 
 export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
@@ -31,6 +36,7 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     occlusionDemi: true,
     ombre: 2048,
     rayonOmbre: 6,
+    echelle: 1,
   },
   moyenne: {
     dpr: 1.5,
@@ -39,6 +45,7 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     occlusionDemi: true,
     ombre: 2048,
     rayonOmbre: 6,
+    echelle: 1,
   },
   basse: {
     dpr: 1,
@@ -47,18 +54,23 @@ export const QUALITES: Readonly<Record<NiveauQualite, ReglagesQualite>> = {
     occlusionDemi: true,
     ombre: 1024,
     rayonOmbre: 3,
+    echelle: 1,
   },
 };
 
 /**
- * Réglages d'un niveau pour un appareil. Sur un ordinateur (souris), la qualité moyenne garde
- * l'occlusion et les ombres mais passe l'anticrénelage de 4 à 2 échantillons : sur une carte
- * graphique d'ordinateur portable, l'anticrénelage ×4 de la passe de rendu coûtait près de la
- * moitié de l'image, alors que sur téléphone (cartes « par tuiles ») il est presque gratuit.
+ * Réglages d'un niveau pour un appareil. Téléphones et tablettes : `QUALITES` tel quel.
+ * Ordinateur (souris) : choix de Fabio du 12 décembre 2026, « un peu de netteté 3D » plutôt que
+ * perdre des effets. Les crans plus bas gardent l'occlusion et les ombres douces ; ils passent
+ * l'anticrénelage de 4 à 2 échantillons (sur une carte graphique d'ordinateur portable, le ×4
+ * coûtait près de la moitié de l'image, alors qu'il est presque gratuit sur téléphone) et
+ * calculent la 3D à 80 % puis 67 % de la taille de l'écran.
  */
 export function reglagesPour(niveau: NiveauQualite, a: Appareil): ReglagesQualite {
   const r = QUALITES[niveau];
-  return !a.tactile && niveau === 'moyenne' ? { ...r, msaa: 2 } : r;
+  if (a.tactile || niveau === 'haute') return r;
+  const effets = { ...QUALITES.moyenne, msaa: 2 };
+  return niveau === 'moyenne' ? { ...effets, echelle: 0.8 } : { ...effets, echelle: 0.67 };
 }
 
 /**

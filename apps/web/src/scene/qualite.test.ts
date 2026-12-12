@@ -40,12 +40,25 @@ describe('qualité du rendu', () => {
     expect(QUALITES.moyenne.occlusionDemi).toBe(true);
   });
 
-  it('sur ordinateur, la qualité moyenne allège l’anticrénelage ; sur téléphone rien ne change', () => {
-    expect(reglagesPour('moyenne', ORDINATEUR).msaa).toBe(2);
-    expect(reglagesPour('moyenne', ORDINATEUR).occlusion).toBe(QUALITES.moyenne.occlusion);
-    expect(reglagesPour('moyenne', TELEPHONE)).toEqual(QUALITES.moyenne);
+  it('sur ordinateur, les crans plus bas gardent les effets et baissent la netteté 3D', () => {
+    const moyenne = reglagesPour('moyenne', ORDINATEUR);
+    const basse = reglagesPour('basse', ORDINATEUR);
+    expect(moyenne.msaa).toBe(2);
+    expect(moyenne.echelle).toBe(0.8);
+    expect(basse.echelle).toBeLessThan(moyenne.echelle);
+    for (const r of [moyenne, basse]) {
+      expect(r.occlusion).toBeGreaterThan(0);
+      expect(r.ombre).toBe(QUALITES.haute.ombre);
+      expect(r.rayonOmbre).toBe(QUALITES.haute.rayonOmbre);
+    }
     expect(reglagesPour('haute', ORDINATEUR)).toEqual(QUALITES.haute);
-    expect(reglagesPour('basse', ORDINATEUR)).toEqual(QUALITES.basse);
+  });
+
+  it('sur téléphone et tablette, rien ne change (pleine netteté à chaque cran)', () => {
+    for (const n of ['haute', 'moyenne', 'basse'] as const) {
+      expect(reglagesPour(n, TELEPHONE)).toEqual(QUALITES[n]);
+      expect(QUALITES[n].echelle).toBe(1);
+    }
   });
 
   it('un ordinateur à 60 Hz qui tourne à 43 images/s baisse d’un cran', () => {

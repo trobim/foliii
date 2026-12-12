@@ -114,7 +114,7 @@ export function GestionQualite({ children }: { children: ReactNode }) {
   // lent, surtout en rendu logiciel). R3F ne touche au moteur qu'au redimensionnement : on
   // réapplique alors la nôtre (une comparaison par image, rien d'autre).
   useFrame(({ gl }) => {
-    const voulue = Math.min(window.devicePixelRatio || 1, reglages.dpr);
+    const voulue = Math.min(window.devicePixelRatio || 1, reglages.dpr) * reglages.echelle;
     if (Math.abs(gl.getPixelRatio() - voulue) > 0.01) gl.setPixelRatio(voulue);
   });
 
