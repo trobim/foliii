@@ -15,9 +15,8 @@ import { Emplacement } from './Achats3D';
 import { VillageoisAuMarche } from './Villageois';
 import { Bloc, boite, matPelage, melange } from './partage';
 import type { Palette } from './palettes';
-import { ENCLOS } from './plan';
 import { Porte, type Passants } from './Porte';
-import { PAVES, MILIEU_PORTILLON, PORTE_ARRIVEE, PORTE_DEPART, PORTILLON } from './marchePlan';
+import { usePlan, usePlanMarche } from './planContexte';
 import {
   ACHATS_EMPLACEMENT,
   synchroniserAffiches,
@@ -36,6 +35,7 @@ const GEO_PAVE = boite(1, 0.12, 1, 0.06, 4);
 function CheminVillage({ palette }: { palette: Palette }) {
   const ref = useRef<InstancedMesh>(null);
   const m = palette.marche;
+  const { paves: listePaves } = usePlanMarche();
   useLayoutEffect(() => {
     const paves = ref.current;
     if (!paves) return;
@@ -46,7 +46,7 @@ function CheminVillage({ palette }: { palette: Palette }) {
       melange(m.parvis, m.lait, 0.35),
       melange(m.parvis, m.parvisBord, 0.15),
     ];
-    PAVES.forEach((pv, n) => {
+    listePaves.forEach((pv, n) => {
       o.position.set(pv.x, -0.02, pv.z);
       o.rotation.set(0, pv.a, 0);
       o.scale.set(pv.l, 1, pv.p);
@@ -56,12 +56,12 @@ function CheminVillage({ palette }: { palette: Palette }) {
     });
     paves.instanceMatrix.needsUpdate = true;
     if (paves.instanceColor) paves.instanceColor.needsUpdate = true;
-  }, [m]);
+  }, [m, listePaves]);
   return (
     <instancedMesh
       ref={ref}
       name="chemin-village"
-      args={[GEO_PAVE, matPelage('#ffffff', m.lait), PAVES.length]}
+      args={[GEO_PAVE, matPelage('#ffffff', m.lait), listePaves.length]}
       receiveShadow
     />
   );
@@ -87,7 +87,8 @@ function Barriere({
   const m = palette.marche;
   const battant = useRef<Group>(null);
   const angle = useRef(0);
-  const { x0, x1, z, hauteur } = PORTILLON;
+  const { portillon, milieuPortillon } = usePlanMarche();
+  const { x0, x1, z, hauteur } = portillon;
   const largeur = x1 - x0;
   useFrame((_, delta) => {
     const cible = ouvert.current.size > 0 ? -1.75 : 0;
@@ -126,7 +127,7 @@ function Barriere({
         </group>
       ))}
       {/* Arche ronde au-dessus du portillon, avec trois petites fleurs */}
-      <group position={[MILIEU_PORTILLON, hauteur - 0.02, z]}>
+      <group position={[milieuPortillon, hauteur - 0.02, z]}>
         <mesh
           geometry={boite(largeur, 0.1, 0.1, 0.05, 3)}
           material={matPelage(m.arche, boisClair)}
@@ -232,11 +233,16 @@ export function Marche({
     }
   });
 
-  const depart = useCallback((cochonId: string): readonly [number, number] => {
-    const p = memoire.current.get(cochonId);
-    if (p && Number.isFinite(p.x) && Number.isFinite(p.z)) return [p.x, p.z];
-    return [(ENCLOS.xMin + ENCLOS.xMax) / 2, (ENCLOS.zMin + ENCLOS.zMax) / 2];
-  }, []);
+  const { enclos } = usePlan();
+  const { porteArrivee, porteDepart } = usePlanMarche();
+  const depart = useCallback(
+    (cochonId: string): readonly [number, number] => {
+      const p = memoire.current.get(cochonId);
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.z)) return [p.x, p.z];
+      return [(enclos.xMin + enclos.xMax) / 2, (enclos.zMin + enclos.zMax) / 2];
+    },
+    [enclos],
+  );
 
   const fini = useCallback((cle: string) => {
     setAffiches((avant) => {
@@ -252,14 +258,14 @@ export function Marche({
       <Barriere palette={palette} ouvert={enRoute} mouvementReduit={mouvementReduit} />
       <Porte
         nom="porte-arrivee"
-        pose={PORTE_ARRIVEE}
+        pose={porteArrivee}
         palette={palette}
         passants={passants}
         mouvementReduit={mouvementReduit}
       />
       <Porte
         nom="porte-depart"
-        pose={PORTE_DEPART}
+        pose={porteDepart}
         palette={palette}
         passants={passants}
         mouvementReduit={mouvementReduit}

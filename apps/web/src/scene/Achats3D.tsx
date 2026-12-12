@@ -14,7 +14,8 @@ import {
   melange,
 } from './partage';
 import type { Palette } from './palettes';
-import { ABREUVOIR, MANGEOIRE, panneauDe, zoneEmplacement } from './marchePlan';
+import { panneauDe, zoneEmplacement } from './marchePlan';
+import { usePlanMarche } from './planContexte';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
 /** Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). */
@@ -281,11 +282,6 @@ export function Abreuvoir({ palette }: { palette: Palette }): JSX.Element {
   );
 }
 
-const POSITIONS: Record<AchatEmplacement, typeof MANGEOIRE | typeof ABREUVOIR> = {
-  mangeoire: MANGEOIRE,
-  abreuvoir: ABREUVOIR,
-};
-
 /**
  * Emplacement d'un achat près de la cabane : contour pointillé en feutrine et petit panneau en
  * bois (pièce d'or ; cadenas si un niveau manque), ou l'objet installé une fois acheté.
@@ -307,7 +303,7 @@ export function Emplacement({
   onToucher?: ((achat: AchatEmplacement) => void) | undefined;
   onAutre?: (() => void) | undefined;
 }): JSX.Element {
-  const e = POSITIONS[achat];
+  const e = usePlanMarche()[achat];
   const curseur = useRef(false);
   const halo = useRef<Mesh>(null);
   const contour = useRef<Group>(null);

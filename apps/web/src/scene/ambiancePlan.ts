@@ -4,69 +4,14 @@
  * sur le chemin, la cabane, le cactus ou le coin repas. Toujours au même endroit (pas de
  * Math.random) : la ferme garde le même visage d'une visite à l'autre.
  */
-import { rectCabanes } from './cabaneScene';
-import {
-  BIBERON,
-  BOITE,
-  CACTUS,
-  CHEMIN,
-  ENCLOS,
-  FLEURS,
-  FOIN,
-  GAMELLE,
-  NID,
-  TAILLE,
-  hasardFixe,
-} from './plan';
-import { ABREUVOIR, MANGEOIRE, panneauDe } from './marchePlan';
+import { hasardFixe, planDe } from './plan';
+import { marcheDe, panneauDe } from './marchePlan';
 
-/** Bord intérieur utilisable (la clôture est à 3,85 : on reste juste devant). */
-export const BORD_AMBIANCE = 3.68;
+/** Largeur de la lisière le long de la clôture où poussent touffes et galets. */
+const LARGEUR_LISIERE = 1.6;
 
-/** Obstacles ronds : centre et rayon. */
-const RONDS: ReadonlyArray<readonly [number, number, number]> = [
-  [CACTUS.x, CACTUS.z, 0.72],
-  [FOIN.x, FOIN.z, 0.95],
-  [GAMELLE.x, GAMELLE.z, 0.6],
-  [BIBERON.x, BIBERON.z, 0.4],
-  [NID.x, NID.z, NID.rayon],
-  ...FLEURS.map(([x, z]) => [x, z, 0.3] as const),
-  // J3 : emplacements de la mangeoire et de l'abreuvoir, et leurs panneaux.
-  [MANGEOIRE.x, MANGEOIRE.z, Math.hypot(MANGEOIRE.dx, MANGEOIRE.dz) + 0.05],
-  [ABREUVOIR.x, ABREUVOIR.z, Math.hypot(ABREUVOIR.dx, ABREUVOIR.dz) + 0.05],
-  [...panneauDe(MANGEOIRE), 0.25] as const,
-  [...panneauDe(ABREUVOIR), 0.25] as const,
-  // J5 : la boîte aux lettres.
-  [BOITE.x, BOITE.z, BOITE.rayon],
-];
-
-/** Rectangle de la cabane à tous ses niveaux (zone d'appui comprise) : x de, x à, z de, z à. */
-const RECT_CABANE = rectCabanes();
-
-/** Le chemin : colonne(s) de tuiles de CHEMIN, avec une petite marge. */
-function surChemin(x: number, z: number, marge: number): boolean {
-  return CHEMIN.some(([i, j]) => {
-    const cx = i - TAILLE / 2 + 0.5;
-    const cz = j - TAILLE / 2 + 0.5;
-    return Math.abs(x - cx) < 0.5 + marge && Math.abs(z - cz) < 0.5 + marge;
-  });
-}
-
-/** Vrai si un détail de rayon `marge` peut se poser en (x, z) sans rien gêner. */
-export function estLibre(x: number, z: number, marge = 0.1): boolean {
-  if (Math.abs(x) > BORD_AMBIANCE || Math.abs(z) > BORD_AMBIANCE) return false;
-  if (
-    x > ENCLOS.xMin - marge &&
-    x < ENCLOS.xMax + marge &&
-    z > ENCLOS.zMin - marge &&
-    z < ENCLOS.zMax + marge
-  )
-    return false;
-  if (surChemin(x, z, marge)) return false;
-  const [x0, x1, z0, z1] = RECT_CABANE;
-  if (x > x0 - marge && x < x1 + marge && z > z0 - marge && z < z1 + marge) return false;
-  return RONDS.every(([cx, cz, r]) => Math.hypot(x - cx, z - cz) > r + marge);
-}
+/** Retrait du bord utilisable par rapport au bord de la ferme (la clôture est à 0,15 : on reste juste devant). */
+const RETRAIT_AMBIANCE = 0.32;
 
 export interface Detail {
   x: number;
@@ -79,32 +24,23 @@ export interface Detail {
   teinte: number;
 }
 
-/** Parcourt une grille légèrement secouée et garde les points libres choisis par le hasard fixe. */
-function semer(pas: number, graine: number, densite: number, marge: number): Detail[] {
-  const res: Detail[] = [];
-  const n = Math.ceil((2 * BORD_AMBIANCE) / pas);
-  for (let a = 0; a <= n; a++) {
-    for (let b = 0; b <= n; b++) {
-      const h1 = hasardFixe(a + graine, b * 1.7 + graine);
-      if (h1 > densite) continue;
-      const h2 = hasardFixe(b + graine * 3.1, a + 0.37);
-      const h3 = hasardFixe(a * 2.3 + 0.11, b + graine * 0.7);
-      const x = -BORD_AMBIANCE + a * pas + (h2 - 0.5) * pas * 0.8;
-      const z = -BORD_AMBIANCE + b * pas + (h3 - 0.5) * pas * 0.8;
-      if (!estLibre(x, z, marge)) continue;
-      res.push({
-        x,
-        z,
-        angle: h2 * Math.PI * 2,
-        taille: 0.75 + h3 * 0.5,
-        teinte: Math.floor(h1 * 97),
-      });
-    }
-  }
-  return res;
+/** Les détails d'ambiance d'une ferme de côté `taille` (voir `ambianceDe`). */
+export interface PlanAmbiance {
+  /** Bord intérieur utilisable (|x| et |z| au plus). */
+  bord: number;
+  /** Vrai si un détail de rayon `marge` peut se poser en (x, z) sans rien gêner. */
+  estLibre: (x: number, z: number, marge?: number) => boolean;
+  /** Gros buissons ronds dans les coins libres (pompons de feutre, 3 fois plus grands). */
+  buissons: readonly Detail[];
+  /** Touffes d'herbe haute qui ondulent au vent, le long de la clôture et autour du décor. */
+  herbesHautes: readonly Detail[];
+  /** Petits galets ronds posés dans l'herbe. */
+  cailloux: readonly Detail[];
+  /** Petites familles de champignons (chapeau rouge à pois). */
+  champignons: readonly Detail[];
 }
 
-/** Gros buissons ronds dans les coins libres (pompons de feutre, 3 fois plus grands). */
+/** Gros buissons de la ferme de départ (x, z, taille) ; ils suivent le bord le plus proche. */
 const COINS_BUISSONS: ReadonlyArray<readonly [number, number, number]> = [
   // J5 : poussé dans le coin et un peu plus petit, pour laisser sa place à la boîte aux lettres.
   [-3.35, 3.45, 0.8],
@@ -115,21 +51,8 @@ const COINS_BUISSONS: ReadonlyArray<readonly [number, number, number]> = [
   // J3 : remplace celui qui a laissé la place à la mangeoire.
   [3.35, -1.3, 0.7],
 ];
-export const BUISSONS: readonly Detail[] = COINS_BUISSONS.filter(([x, z]) =>
-  estLibre(x, z, 0.2),
-).map(([x, z, t], k) => ({ x, z, angle: k * 1.7, taille: t, teinte: k }));
 
-/** Touffes d'herbe haute qui ondulent au vent, le long de la clôture et autour du décor. */
-export const HERBES_HAUTES: readonly Detail[] = semer(0.45, 3, 0.9, 0.08).filter(
-  (h) => !BUISSONS.some((b) => Math.hypot(b.x - h.x, b.z - h.z) < 0.55 * b.taille + 0.15),
-);
-
-/** Petits galets ronds posés dans l'herbe. */
-export const CAILLOUX: readonly Detail[] = semer(0.6, 11, 0.7, 0.12).filter(
-  (c) => !HERBES_HAUTES.some((h) => Math.hypot(h.x - c.x, h.z - c.z) < 0.18),
-);
-
-/** Petites familles de champignons (chapeau rouge à pois) : centre, puis 2 ou 3 champignons. */
+/** Familles de champignons de la ferme de départ (centre) ; elles suivent le bord le plus proche. */
 const COINS_CHAMPIGNONS: ReadonlyArray<readonly [number, number]> = [
   [-3.5, 2.05],
   [3.45, -1.15],
@@ -138,20 +61,133 @@ const COINS_CHAMPIGNONS: ReadonlyArray<readonly [number, number]> = [
   [3.45, 2.5],
 ];
 
-export const CHAMPIGNONS: readonly Detail[] = COINS_CHAMPIGNONS.flatMap(([cx, cz], k) => {
+/** Une coordonnée proche d'un bord (≥ 2,5 du centre) suit ce bord quand la ferme grandit. */
+function versLeBord(v: number, d: number): number {
+  return Math.abs(v) >= 2.5 ? v + Math.sign(v) * d : v;
+}
+
+function construireAmbiance(taille: number): PlanAmbiance {
+  const f = planDe(taille);
+  const m = marcheDe(f.taille);
+  const d = f.decalage;
+  const bord = f.taille / 2 - RETRAIT_AMBIANCE;
+  const { enclos, chemin, rectCabane } = f;
+  const demi = f.taille / 2;
+
+  /** Obstacles ronds : centre et rayon. */
+  const ronds: ReadonlyArray<readonly [number, number, number]> = [
+    [f.cactus.x, f.cactus.z, 0.72],
+    [f.foin.x, f.foin.z, 0.95],
+    [f.gamelle.x, f.gamelle.z, 0.6],
+    [f.biberon.x, f.biberon.z, 0.4],
+    [f.nid.x, f.nid.z, f.nid.rayon],
+    ...f.fleurs.map(([x, z]) => [x, z, 0.3] as const),
+    // J3 : emplacements de la mangeoire et de l'abreuvoir, et leurs panneaux.
+    [m.mangeoire.x, m.mangeoire.z, Math.hypot(m.mangeoire.dx, m.mangeoire.dz) + 0.05],
+    [m.abreuvoir.x, m.abreuvoir.z, Math.hypot(m.abreuvoir.dx, m.abreuvoir.dz) + 0.05],
+    [...panneauDe(m.mangeoire), 0.25] as const,
+    [...panneauDe(m.abreuvoir), 0.25] as const,
+    // J5 : la boîte aux lettres.
+    [f.boite.x, f.boite.z, f.boite.rayon],
+  ];
+
+  /** Le chemin : tuiles du chemin intérieur, avec une petite marge. */
+  const surChemin = (x: number, z: number, marge: number) =>
+    chemin.some(([i, j]) => {
+      const cx = i - demi + 0.5;
+      const cz = j - demi + 0.5;
+      return Math.abs(x - cx) < 0.5 + marge && Math.abs(z - cz) < 0.5 + marge;
+    });
+
+  const estLibre = (x: number, z: number, marge = 0.1): boolean => {
+    if (Math.abs(x) > bord || Math.abs(z) > bord) return false;
+    if (
+      x > enclos.xMin - marge &&
+      x < enclos.xMax + marge &&
+      z > enclos.zMin - marge &&
+      z < enclos.zMax + marge
+    )
+      return false;
+    if (surChemin(x, z, marge)) return false;
+    const [x0, x1, z0, z1] = rectCabane;
+    if (x > x0 - marge && x < x1 + marge && z > z0 - marge && z < z1 + marge) return false;
+    return ronds.every(([cx, cz, r]) => Math.hypot(x - cx, z - cz) > r + marge);
+  };
+
+  /** Parcourt une grille légèrement secouée et garde les points libres choisis par le hasard fixe. */
+  const semer = (pas: number, graine: number, densite: number, marge: number): Detail[] => {
+    const res: Detail[] = [];
+    const n = Math.ceil((2 * bord) / pas);
+    for (let a = 0; a <= n; a++) {
+      for (let b = 0; b <= n; b++) {
+        const h1 = hasardFixe(a + graine, b * 1.7 + graine);
+        if (h1 > densite) continue;
+        const h2 = hasardFixe(b + graine * 3.1, a + 0.37);
+        const h3 = hasardFixe(a * 2.3 + 0.11, b + graine * 0.7);
+        const x = -bord + a * pas + (h2 - 0.5) * pas * 0.8;
+        const z = -bord + b * pas + (h3 - 0.5) * pas * 0.8;
+        // Le long de la clôture seulement : dans une grande ferme, le pré entre le coin repas et
+        // l'enclos reste une belle herbe dégagée (pas un semis de touffes).
+        if (d > 0 && Math.max(Math.abs(x), Math.abs(z)) < bord - LARGEUR_LISIERE) continue;
+        if (!estLibre(x, z, marge)) continue;
+        res.push({
+          x,
+          z,
+          angle: h2 * Math.PI * 2,
+          taille: 0.75 + h3 * 0.5,
+          teinte: Math.floor(h1 * 97),
+        });
+      }
+    }
+    return res;
+  };
+
+  const buissons = COINS_BUISSONS.map(
+    ([x, z, t]) => [versLeBord(x, d), versLeBord(z, d), t] as const,
+  )
+    .filter(([x, z]) => estLibre(x, z, 0.2))
+    .map(([x, z, t], k) => ({ x, z, angle: k * 1.7, taille: t, teinte: k }));
+
+  const herbesHautes = semer(0.45, 3, 0.9, 0.08).filter(
+    (h) => !buissons.some((b) => Math.hypot(b.x - h.x, b.z - h.z) < 0.55 * b.taille + 0.15),
+  );
+
+  const cailloux = semer(0.6, 11, 0.7, 0.12).filter(
+    (c) => !herbesHautes.some((h) => Math.hypot(h.x - c.x, h.z - c.z) < 0.18),
+  );
+
   const voisins: ReadonlyArray<readonly [number, number, number]> = [
     [0, 0, 1],
     [0.16, 0.1, 0.65],
     [-0.08, 0.17, 0.5],
   ];
-  return voisins
-    .slice(0, k % 2 === 0 ? 3 : 2)
-    .map(([dx, dz, t], n) => ({
-      x: cx + dx,
-      z: cz + dz,
-      angle: hasardFixe(k, n) * Math.PI * 2,
-      taille: t,
-      teinte: (k + n) % 2,
-    }))
-    .filter((c) => estLibre(c.x, c.z, 0.05));
-});
+  const champignons = COINS_CHAMPIGNONS.flatMap(([x0, z0], k) => {
+    const cx = versLeBord(x0, d);
+    const cz = versLeBord(z0, d);
+    return voisins
+      .slice(0, k % 2 === 0 ? 3 : 2)
+      .map(([dx, dz, t], n) => ({
+        x: cx + dx,
+        z: cz + dz,
+        angle: hasardFixe(k, n) * Math.PI * 2,
+        taille: t,
+        teinte: (k + n) % 2,
+      }))
+      .filter((c) => estLibre(c.x, c.z, 0.05));
+  });
+
+  return { bord, estLibre, buissons, herbesHautes, cailloux, champignons };
+}
+
+const AMBIANCES = new Map<number, PlanAmbiance>();
+
+/** Les détails d'ambiance d'une ferme de côté `taille`, calculés une seule fois. */
+export function ambianceDe(taille?: number): PlanAmbiance {
+  const t = planDe(taille).taille;
+  let a = AMBIANCES.get(t);
+  if (!a) {
+    a = construireAmbiance(t);
+    AMBIANCES.set(t, a);
+  }
+  return a;
+}

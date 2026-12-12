@@ -8,7 +8,8 @@ import { avancerTemps } from './tempsContinu';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import { textureEnvie } from './iconesMarche';
 import type { Palette } from './palettes';
-import { ENCLOS, MARGE_ENCLOS } from './plan';
+import { MARGE_ENCLOS } from './plan';
+import { usePlan } from './planContexte';
 import { pasBloque, superpose, tropPres, type Position, type Positions } from './voisins';
 import { identite } from './identite';
 import type { CochonEnScene } from './Prairie';
@@ -147,6 +148,7 @@ export function CochonPromeneur({
   const taille = (cochon.taille ?? 1) * foule;
   const [departX, departZ] = depart;
 
+  const { enclos: ENCLOS } = usePlan();
   const racine = useRef<Group>(null);
   const modele = useRef<Group>(null);
   const corps = useRef<Group>(null);
@@ -258,10 +260,13 @@ export function CochonPromeneur({
     if (auNid && !immobile) {
       // Naissance en cours : il va au nid douillet et s'y blottit, sans se promener.
       const [nx0, nz0, angleNid] = auNid;
+      // Le nid est au fond, à droite de la cabane : depuis l'enclos (devant), on longe d'abord
+      // l'enclos jusqu'à la colonne du nid, puis on remonte tout droit (jamais à travers la cabane).
+      const detour = Math.abs(nx0 - e.x) > 0.15 && e.z > nz0 + 0.5;
       const dx = nx0 - e.x;
-      const dz = nz0 - e.z;
+      const dz = detour ? 0 : nz0 - e.z;
       const distance = Math.hypot(dx, dz);
-      if (distance < 0.05 || mouvementReduit) {
+      if ((!detour && distance < 0.05) || mouvementReduit) {
         endormi.current = true;
         e.x = nx0;
         e.z = nz0;

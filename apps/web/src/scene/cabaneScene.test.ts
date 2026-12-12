@@ -3,11 +3,15 @@ import {
   MODELES_CABANE,
   NIVEAUX_CABANE,
   PLANCHER,
+  PLANCHER_MANOIR,
   cabaneDeNiveau,
+  empriseCabane,
+  niveauDeTaille,
+  tailleDeNiveau,
   zoneCabane,
 } from './cabaneScene';
 import { MODELES } from './Modele';
-import { NID, TAILLE } from './plan';
+import { planDe } from './plan';
 import { rebondPop } from './DecorModeles';
 
 describe('la cabane qui grandit', () => {
@@ -22,27 +26,66 @@ describe('la cabane qui grandit', () => {
     expect(cabaneDeNiveau(9).modele).toBe('cabane4');
   });
 
-  it('grandit sans rapetisser : chaque niveau au moins aussi large, et l’étage plus haut', () => {
+  it('grandit vraiment : chaque niveau plus large et plus profond, l’étage et le manoir plus hauts', () => {
     for (let n = 1; n < NIVEAUX_CABANE.length; n++) {
       expect(NIVEAUX_CABANE[n]!.largeur).toBeGreaterThanOrEqual(NIVEAUX_CABANE[n - 1]!.largeur);
+      expect(NIVEAUX_CABANE[n]!.profondeur).toBeGreaterThan(NIVEAUX_CABANE[n - 1]!.profondeur);
     }
     expect(cabaneDeNiveau(3).hauteur).toBeGreaterThan(cabaneDeNiveau(1).hauteur);
-    expect(cabaneDeNiveau(4).hauteur).toBeGreaterThan(cabaneDeNiveau(1).hauteur);
+    expect(cabaneDeNiveau(4).hauteur).toBeGreaterThan(cabaneDeNiveau(3).hauteur);
+    // Le manoir couvre bien plus de sol que la petite cabane.
+    const surface = (n: number) => cabaneDeNiveau(n).largeur * cabaneDeNiveau(n).profondeur;
+    expect(surface(4)).toBeGreaterThan(2.5 * surface(1));
   });
 
-  it('même échelle de planche : les niveaux 2 à 4 ont le même plancher, 3 cases au plus', () => {
-    for (const n of [2, 3, 4]) {
-      expect(cabaneDeNiveau(n).largeur).toBeCloseTo(PLANCHER);
-      expect(cabaneDeNiveau(n).profondeur).toBeLessThanOrEqual(3);
+  it('emprises : niveaux 2 et 3 sur 3 × 3 cases (même échelle de planche), manoir sur 4 × 4', () => {
+    for (const n of [2, 3]) {
+      const c = cabaneDeNiveau(n);
+      expect(c.largeur).toBeCloseTo(PLANCHER);
+      expect(c.largeur).toBeGreaterThan(2.8);
+      expect(c.largeur).toBeLessThanOrEqual(3);
+      expect(c.profondeur).toBeLessThanOrEqual(3);
+    }
+    const m = cabaneDeNiveau(4);
+    expect(m.largeur).toBeCloseTo(PLANCHER_MANOIR);
+    expect(m.largeur).toBeGreaterThan(3.8);
+    expect(m.largeur).toBeLessThanOrEqual(4);
+    expect(m.profondeur).toBeLessThanOrEqual(4);
+  });
+
+  it('taille de la ferme et niveau vont ensemble : 8, 10, 12, 14', () => {
+    expect([1, 2, 3, 4].map(tailleDeNiveau)).toEqual([8, 10, 12, 14]);
+    expect([8, 10, 12, 14].map(niveauDeTaille)).toEqual([1, 2, 3, 4]);
+    expect(tailleDeNiveau(9)).toBe(14);
+  });
+
+  it('reste collée au coin du fond à gauche, dans la clôture, à chaque taille de ferme', () => {
+    for (const n of [1, 2, 3, 4]) {
+      const t = tailleDeNiveau(n);
+      const [x0, x1, z0, z1] = empriseCabane(cabaneDeNiveau(n));
+      // Dans la ferme, jamais par-dessus les poteaux de la clôture (bord - 0,075).
+      expect(x0).toBeGreaterThan(-t / 2 + 0.07);
+      expect(z0).toBeGreaterThan(-t / 2 + 0.07);
+      // Contre le coin : au plus une demi-case de jeu au fond et à gauche.
+      expect(x0).toBeLessThan(-t / 2 + 0.5);
+      expect(z0).toBeLessThan(-t / 2 + 0.5);
+      // Elle ne déborde pas du quart du fond à gauche de la ferme.
+      expect(x1).toBeLessThan(0);
+      expect(z1).toBeLessThan(0);
     }
   });
 
-  it('reste sur l’île et ne recouvre pas le creux du nid', () => {
-    for (const c of NIVEAUX_CABANE) {
-      expect(c.x - c.largeur / 2).toBeGreaterThan(-TAILLE / 2 - 0.15);
-      expect(c.z - c.profondeur / 2).toBeGreaterThan(-TAILLE / 2 - 0.15);
-      // Le bord du panier (rayon) peut frôler le plancher, jamais son creux.
-      expect(c.x + c.largeur / 2).toBeLessThan(NID.x - NID.rayon * 0.8);
+  it('suit le coin quand la ferme grandit (même place par rapport au coin)', () => {
+    const a = cabaneDeNiveau(1, 8);
+    const b = cabaneDeNiveau(1, 14);
+    expect(b.x - a.x).toBeCloseTo(-3);
+    expect(b.z - a.z).toBeCloseTo(-3);
+  });
+
+  it('ne recouvre pas le creux du nid, à aucun niveau', () => {
+    for (const n of [1, 2, 3, 4]) {
+      const { cabane, nid } = planDe(tailleDeNiveau(n));
+      expect(cabane.x + cabane.largeur / 2).toBeLessThan(nid.x - nid.rayon * 0.8);
     }
   });
 
@@ -59,5 +102,38 @@ describe('la cabane qui grandit', () => {
     expect(rebondPop(0)).toBeLessThan(1);
     expect(Math.max(...[0.2, 0.3, 0.4].map(rebondPop))).toBeGreaterThan(1);
     expect(rebondPop(1)).toBe(1);
+  });
+});
+
+describe('la ferme qui grandit, à l’écran', () => {
+  it('les dalles neuves poussent : de 0 à 1, petit dépassement, en vague courte', async () => {
+    const { poussee, retardPousse, DUREE_POUSSE, VAGUE_POUSSE } = await import('./Decor');
+    expect(poussee(0)).toBe(0);
+    expect(poussee(1)).toBe(1);
+    expect(Math.max(...[0.3, 0.4, 0.5, 0.6].map(poussee))).toBeGreaterThan(1);
+    for (const [i, j] of [
+      [0, 0],
+      [15, 15],
+      [7, 3],
+    ] as const) {
+      const r = retardPousse(i, j, 16);
+      expect(r).toBeGreaterThanOrEqual(0);
+      expect(r + DUREE_POUSSE).toBeLessThan(VAGUE_POUSSE + DUREE_POUSSE + 0.1);
+    }
+  });
+
+  it('la caméra recule avec l’île : 1 au départ, toujours plus ensuite', async () => {
+    const { reculPourTaille, zoomPrairie } = await import('./Prairie');
+    expect(reculPourTaille(8)).toBe(1);
+    for (const [a, b] of [
+      [8, 10],
+      [10, 12],
+      [12, 14],
+    ] as const)
+      expect(reculPourTaille(b)).toBeGreaterThan(reculPourTaille(a));
+    // Recul ≈ rapport des zooms : la ferme 14 × 14 tient là où tenait la 8 × 8.
+    const z8 = zoomPrairie(810, 1080, 0.86, 8);
+    const z14 = zoomPrairie(810, 1080, 0.86, 14);
+    expect(z8 / z14).toBeCloseTo(reculPourTaille(14), 0);
   });
 });

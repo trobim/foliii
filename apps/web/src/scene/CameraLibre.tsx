@@ -106,6 +106,12 @@ export function distancePourTenir(
 type Controles = ComponentRef<typeof OrbitControls>;
 
 interface Props {
+  /**
+   * Recul de la caméra pour la taille de la ferme (`reculPourTaille` de Prairie.tsx) : 1 pour la
+   * ferme de départ. L'interface cadre la ferme de départ ; la distance de départ et les limites
+   * de zoom sont multipliées par ce recul, et la caméra recule en douceur quand la ferme grandit.
+   */
+  recul?: number | undefined;
   /** Change de valeur → retour doux à la vue de départ (azimut, angle et distance initiaux). */
   recentrer?: number | undefined;
   mouvementReduit: boolean;
@@ -120,7 +126,11 @@ interface Props {
 interface Etat {
   /** Centre de la ferme (cible de départ des contrôles). */
   centre: Vector3 | null;
-  /** Distance de référence, toujours celle que l'interface a posée (userData.distanceDepart). */
+  /** Distance posée par l'interface (userData.distanceDepart), pour la ferme de départ. */
+  distanceInterface: number;
+  /** Recul appliqué pour la taille de la ferme. */
+  recul: number;
+  /** Distance de référence : celle de l'interface × le recul pour la taille de la ferme. */
   distanceDepart: number;
   azimut: number;
   polaire: number;
@@ -138,11 +148,13 @@ interface Etat {
  * reste celle posée par l'interface : si l'interface la change (nouvelle taille d'écran), elle
  * devient la nouvelle référence.
  */
-export function CameraLibre({ recentrer, mouvementReduit, suivi }: Props) {
+export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi }: Props) {
   const controles = useRef<Controles>(null);
   const tmp = useRef({ voulue: new Vector3(), haut: new Vector3(), pas: new Vector3() });
   const etat = useRef<Etat>({
     centre: null,
+    distanceInterface: Number.NaN,
+    recul: 1,
     distanceDepart: Number.NaN,
     azimut: 0,
     polaire: 0,
@@ -181,13 +193,30 @@ export function CameraLibre({ recentrer, mouvementReduit, suivi }: Props) {
       e.angles = true;
     }
     const d = distanceDepartDe(camera);
-    if (Number.isFinite(d) && d !== e.distanceDepart) {
-      e.distanceDepart = d;
-      c.minDistance = d / ZOOM_MAX;
-      c.maxDistance = d / ZOOM_MIN;
+    if (Number.isFinite(d) && d !== e.distanceInterface) {
+      e.distanceInterface = d;
+      e.recul = recul;
+      e.distanceDepart = d * recul;
+      c.minDistance = e.distanceDepart / ZOOM_MAX;
+      c.maxDistance = e.distanceDepart / ZOOM_MIN;
       e.retour = false;
-      // L'interface a replacé la caméra (nouvelle taille d'écran) : pas d'amorti pour ce saut.
+      // L'interface a replacé la caméra pour la ferme de départ (nouvelle taille d'écran) : elle
+      // recule pour la ferme affichée, sans amorti pour ce saut.
+      if (recul !== 1) {
+        camera.position.sub(c.target).multiplyScalar(recul).add(c.target);
+        camera.updateMatrixWorld();
+      }
       e.lisse = Number.NaN;
+    } else if (Number.isFinite(d) && recul !== e.recul) {
+      // La ferme vient de grandir (ou rapetisser) : la vue de départ et les limites suivent, et la
+      // caméra recule en douceur d'autant (le zoom choisi par le joueur est gardé).
+      const k = recul / e.recul;
+      e.recul = recul;
+      e.distanceDepart = d * recul;
+      c.minDistance = e.distanceDepart / ZOOM_MAX;
+      c.maxDistance = e.distanceDepart / ZOOM_MIN;
+      if (Number.isFinite(e.cible))
+        e.cible = Math.min(Math.max(e.cible * k, c.minDistance), c.maxDistance);
     }
   }, -2);
 

@@ -23,10 +23,11 @@ import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
 import { dormeurs, type NidEnScene } from './nidScene';
-import { CACTUS, ILE, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
+import { TAILLE_DEPART, departs, echelleFoule, ileDeTaille, planDe } from './plan';
+import { ContexteTaille } from './planContexte';
 import { Marche } from './Marche';
 import { BoiteAuxLettres } from './BoiteAuxLettres';
-import { NIVEAUX_CABANE, cabaneDeNiveau, zoneCabane } from './cabaneScene';
+import { NIVEAUX_CABANE, cabaneDeNiveau, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
 /**
@@ -127,7 +128,7 @@ export interface PrairieProps {
    */
   onToucherEmplacement?: ((achat: Extract<AchatId, 'mangeoire' | 'abreuvoir'>) => void) | undefined;
   /**
-   * J5 : la boîte aux lettres au bord du chemin (BOITE dans plan.ts). `drapeau` vrai : un cadeau
+   * J5 : la boîte aux lettres contre la clôture de droite (`planDe(taille).boite`). `drapeau` vrai : un cadeau
    * attend, le drapeau rouge se lève en ressort doux et une lettre dépasse de la fente.
    * `null` ou absent : pas de boîte.
    */
@@ -141,20 +142,41 @@ export interface PrairieProps {
 
 export type { NidEnScene, DepartEnScene, MarcheEnScene };
 
-/** Encombrement à l'écran de la Prairie vue en isométrique, en unités de la scène. */
-const LARGEUR_ECRAN = ILE.cote * Math.SQRT2 + 0.9;
-const HAUTEUR_ECRAN = 8.6 * (ILE.cote / TAILLE);
+/**
+ * Encombrement à l'écran de la Prairie vue en isométrique, en unités de la scène, pour une ferme
+ * de côté `taille` (île de taille + 2 cases) : largeur et hauteur.
+ */
+export function encombrementEcran(taille = TAILLE_DEPART): { largeur: number; hauteur: number } {
+  const { cote } = ileDeTaille(taille);
+  return { largeur: cote * Math.SQRT2 + 0.9, hauteur: 8.6 * (cote / TAILLE_DEPART) };
+}
 
 /**
  * Zoom conseillé de la caméra orthographique (position [10, 10, 10]) pour que toute la Prairie
  * tienne à l'écran. `part` = part de la hauteur laissée à la scène (le reste pour l'interface).
- * Exemples : tablette 1024 × 768 → 64 ; téléphone 412 × 915 → 33.
+ * Exemples (ferme de départ) : tablette 1024 × 768 → 64 ; téléphone 412 × 915 → 33.
+ * `taille` : côté de la ferme (8 par défaut, la ferme de départ).
  */
-export function zoomPrairie(largeur: number, hauteur: number, part = 0.72): number {
-  return Math.max(
-    10,
-    Math.floor(Math.min(largeur / LARGEUR_ECRAN, (hauteur * part) / HAUTEUR_ECRAN)),
-  );
+export function zoomPrairie(
+  largeur: number,
+  hauteur: number,
+  part = 0.72,
+  taille = TAILLE_DEPART,
+): number {
+  const e = encombrementEcran(taille);
+  return Math.max(10, Math.floor(Math.min(largeur / e.largeur, (hauteur * part) / e.hauteur)));
+}
+
+/**
+ * Combien la caméra recule, par rapport au cadrage de la ferme de départ, pour que toute l'île
+ * d'une ferme de côté `taille` tienne à l'écran : 1 pour 8 × 8, puis proportionnel au côté de
+ * l'île (12/10 pour 10 × 10…). L'interface cadre la ferme de départ (Cadrage.tsx) ; la caméra
+ * libre applique ce facteur à la distance de départ et à ses limites de zoom.
+ */
+export function reculPourTaille(taille: number): number {
+  const a = encombrementEcran(TAILLE_DEPART);
+  const b = encombrementEcran(taille);
+  return Math.max(b.largeur / a.largeur, b.hauteur / a.hauteur);
 }
 
 /** Largeur (px) de la barre de propreté, un peu plus large que celle des cochons d'Inde. */
@@ -190,7 +212,17 @@ export function Prairie({
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
-  const points = useMemo(() => departs(cochons.length), [cochons.length]);
+  const niveauCabane = marche?.niveauCabane ?? 1;
+  // Côté de la grille : `tailleGrille(ferme)` (via marcheEnScene), sinon celui du niveau de cabane.
+  const taille = marche?.tailleGrille ?? tailleDeNiveau(niveauCabane);
+  const plan = planDe(taille);
+  // Côté d'avant : quand la ferme grandit, l'anneau neuf de dalles pousse en douceur.
+  const [tailles, setTailles] = useState({ actuelle: taille, avant: taille });
+  if (tailles.actuelle !== taille) setTailles({ actuelle: taille, avant: tailles.actuelle });
+  const points = useMemo(
+    () => departs(cochons.length, planDe(taille).enclos),
+    [cochons.length, taille],
+  );
   // Cochons d'Inde présents au premier affichage (non vide) : ceux qui arrivent ensuite (les
   // bébés) apparaissent avec un petit ressort.
   const [presents, setPresents] = useState<ReadonlySet<string> | null>(null);
@@ -200,8 +232,7 @@ export function Prairie({
   const parents = dormeurs(nid);
   const foule = echelleFoule(cochons.length);
   const curseurCabane = useRef(false);
-  const niveauCabane = marche?.niveauCabane ?? 1;
-  const cabane = cabaneDeNiveau(niveauCabane);
+  const cabane = cabaneDeNiveau(niveauCabane, plan.taille);
   const zone = zoneCabane(cabane);
 
   useEffect(
@@ -225,118 +256,122 @@ export function Prairie({
   };
 
   return (
-    <GestionQualite>
-      <CameraLibre
-        recentrer={recentrer}
-        mouvementReduit={mouvementReduit}
-        suivi={{ id: immobileId, positions }}
-      />
-      <Ciel palette={palette} />
-      <RenduMaquette palette={palette} />
-      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
-      <Soleil palette={palette} />
-      <Fige>
-        <Sol palette={palette} />
-      </Fige>
-      <Ambiance palette={palette} immobile={mouvementReduit} />
-      <ClotureModele palette={palette} />
-      <mesh
-        geometry={GEO.cube}
-        material={MAT_INVISIBLE}
-        scale={[TAILLE_SOL_APPUI, 0.01, TAILLE_SOL_APPUI]}
-        position={[0, -0.02, 0]}
-        onClick={appuiSol}
-      />
-      <group
-        onClick={appuiCabane}
-        onPointerOver={(ev) => {
-          if (!onCabane) return;
-          ev.stopPropagation();
-          document.body.style.cursor = 'pointer';
-          curseurCabane.current = true;
-        }}
-        onPointerOut={() => {
-          if (curseurCabane.current) document.body.style.cursor = '';
-          curseurCabane.current = false;
-        }}
-      >
-        <CabaneModele palette={palette} niveau={niveauCabane} immobile={mouvementReduit} />
-        {/* Zone d'appui invisible : l'emprise du modèle affiché, plus large (doigts d'enfant). */}
+    <ContexteTaille.Provider value={plan.taille}>
+      <GestionQualite>
+        <CameraLibre
+          recul={reculPourTaille(plan.taille)}
+          recentrer={recentrer}
+          mouvementReduit={mouvementReduit}
+          suivi={{ id: immobileId, positions }}
+        />
+        <Ciel palette={palette} />
+        <RenduMaquette palette={palette} />
+        <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
+        <Soleil palette={palette} taille={plan.taille} />
+        {/* Nouvelle taille : le décor figé est refait (fusion au montage). */}
+        <Fige key={plan.taille}>
+          <Sol palette={palette} depuis={tailles.avant} immobile={mouvementReduit} />
+        </Fige>
+        <Ambiance palette={palette} immobile={mouvementReduit} />
+        <ClotureModele palette={palette} />
         <mesh
           geometry={GEO.cube}
           material={MAT_INVISIBLE}
-          scale={[zone.largeur, zone.hauteur, zone.profondeur]}
-          position={[zone.x, zone.hauteur / 2, zone.z]}
+          scale={[TAILLE_SOL_APPUI, 0.01, TAILLE_SOL_APPUI]}
+          position={[0, -0.02, 0]}
+          onClick={appuiSol}
         />
-        {propreteCabane !== undefined && (
-          <group position={[cabane.x, 0, cabane.z]}>
-            <BarreSante
-              sante={propreteCabane}
-              palette={palette}
-              tete={cabane.hauteur + HAUT_CABANE - NIVEAUX_CABANE[0]!.hauteur}
-              largeur={LARGEUR_BARRE_CABANE}
-            />
-          </group>
-        )}
-      </group>
-      <CoinRepasModele palette={palette} />
-      <PiquouModele
-        palette={palette}
-        position={[CACTUS.x, 0, CACTUS.z]}
-        immobile={mouvementReduit}
-      />
-      {sale && <Saletes palette={palette} />}
-      {sale && <Menage palette={palette} immobile={mouvementReduit} />}
-      <NidDouillet
-        palette={palette}
-        nid={nid}
-        onToucher={onToucherNid}
-        onAutre={() => onSelection(null)}
-        mouvementReduit={mouvementReduit}
-      />
-      {boite && (
-        <BoiteAuxLettres
+        <group
+          onClick={appuiCabane}
+          onPointerOver={(ev) => {
+            if (!onCabane) return;
+            ev.stopPropagation();
+            document.body.style.cursor = 'pointer';
+            curseurCabane.current = true;
+          }}
+          onPointerOut={() => {
+            if (curseurCabane.current) document.body.style.cursor = '';
+            curseurCabane.current = false;
+          }}
+        >
+          <CabaneModele palette={palette} niveau={niveauCabane} immobile={mouvementReduit} />
+          {/* Zone d'appui invisible : l'emprise du modèle affiché, plus large (doigts d'enfant). */}
+          <mesh
+            geometry={GEO.cube}
+            material={MAT_INVISIBLE}
+            scale={[zone.largeur, zone.hauteur, zone.profondeur]}
+            position={[zone.x, zone.hauteur / 2, zone.z]}
+          />
+          {propreteCabane !== undefined && (
+            <group position={[cabane.x, 0, cabane.z]}>
+              <BarreSante
+                sante={propreteCabane}
+                palette={palette}
+                tete={cabane.hauteur + HAUT_CABANE - NIVEAUX_CABANE[0]!.hauteur}
+                largeur={LARGEUR_BARRE_CABANE}
+              />
+            </group>
+          )}
+        </group>
+        <CoinRepasModele palette={palette} />
+        <PiquouModele
           palette={palette}
-          drapeau={boite.drapeau}
-          onToucher={onToucherBoite}
+          position={[plan.cactus.x, 0, plan.cactus.z]}
+          immobile={mouvementReduit}
+        />
+        {sale && <Saletes palette={palette} />}
+        {sale && <Menage palette={palette} immobile={mouvementReduit} />}
+        <NidDouillet
+          palette={palette}
+          nid={nid}
+          onToucher={onToucherNid}
           onAutre={() => onSelection(null)}
           mouvementReduit={mouvementReduit}
         />
-      )}
-      <Marche
-        palette={palette}
-        marche={marche}
-        departs={departsEnCours}
-        positions={positions}
-        foule={foule}
-        mouvementReduit={mouvementReduit}
-        onToucherVillageois={onToucherVillageois}
-        onToucherEmplacement={onToucherEmplacement}
-        onAutre={() => onSelection(null)}
-      />
-      {cochons.map((cochon, index) => {
-        const { id } = identite(cochon);
-        const place = parents ? parents.indexOf(id) : -1;
-        return (
-          <CochonPromeneur
-            key={id}
-            cochon={cochon}
-            index={index}
-            depart={points[index] ?? [0, 0]}
+        {boite && (
+          <BoiteAuxLettres
             palette={palette}
-            selectionne={id === selectionId}
-            onSelection={onSelection}
-            positions={positions}
+            drapeau={boite.drapeau}
+            onToucher={onToucherBoite}
+            onAutre={() => onSelection(null)}
             mouvementReduit={mouvementReduit}
-            immobile={id === immobileId}
-            onPositionEcran={onPositionEcran}
-            auNid={place === 0 || place === 1 ? PLACES_NID[place] : null}
-            apparition={presents !== null && !presents.has(id)}
-            foule={foule}
           />
-        );
-      })}
-    </GestionQualite>
+        )}
+        <Marche
+          palette={palette}
+          marche={marche}
+          departs={departsEnCours}
+          positions={positions}
+          foule={foule}
+          mouvementReduit={mouvementReduit}
+          onToucherVillageois={onToucherVillageois}
+          onToucherEmplacement={onToucherEmplacement}
+          onAutre={() => onSelection(null)}
+        />
+        {cochons.map((cochon, index) => {
+          const { id } = identite(cochon);
+          const place = parents ? parents.indexOf(id) : -1;
+          return (
+            <CochonPromeneur
+              key={id}
+              cochon={cochon}
+              index={index}
+              depart={points[index] ?? [0, 0]}
+              palette={palette}
+              selectionne={id === selectionId}
+              onSelection={onSelection}
+              positions={positions}
+              mouvementReduit={mouvementReduit}
+              immobile={id === immobileId}
+              onPositionEcran={onPositionEcran}
+              auNid={place === 0 || place === 1 ? plan.placesNid[place] : null}
+              apparition={presents !== null && !presents.has(id)}
+              foule={foule}
+            />
+          );
+        })}
+      </GestionQualite>
+    </ContexteTaille.Provider>
   );
 }
 
@@ -345,8 +380,10 @@ export function Prairie({
  * gros pixels), carte d'ombre et flou selon la qualité. Les ombres « PCSS » ont été retirées :
  * sur téléphone, elles laissaient des carrés clairs et des bords en escalier sous les cochons.
  */
-function Soleil({ palette }: { palette: Palette }) {
+function Soleil({ palette, taille }: { palette: Palette; taille: number }) {
   const q = useQualite();
+  // La carte d'ombre couvre toute l'île (7 unités de chaque côté pour la ferme de départ).
+  const demi = 7 * (ileDeTaille(taille).cote / ileDeTaille(TAILLE_DEPART).cote);
   const lumiere = useRef<DirectionalLight>(null);
   useEffect(() => {
     const l = lumiere.current;
@@ -356,6 +393,10 @@ function Soleil({ palette }: { palette: Palette }) {
     l.shadow.map?.dispose();
     l.shadow.map = null;
   }, [q.ombre]);
+  useEffect(() => {
+    // Nouvelle taille d'île : le cadre de la carte d'ombre suit.
+    lumiere.current?.shadow.camera.updateProjectionMatrix();
+  }, [demi]);
   return (
     <>
       <directionalLight
@@ -365,10 +406,10 @@ function Soleil({ palette }: { palette: Palette }) {
         color={palette.lumiere.soleil}
         castShadow
         shadow-camera-layers-mask={CALQUES_SOLEIL}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-7}
+        shadow-camera-left={-demi}
+        shadow-camera-right={demi}
+        shadow-camera-top={demi}
+        shadow-camera-bottom={-demi}
         shadow-camera-near={1}
         shadow-camera-far={30}
         shadow-bias={-0.0005}

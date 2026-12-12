@@ -1,20 +1,35 @@
 /**
  * La cabane qui grandit (section 9.1 du game design) vue par la scène : un modèle Meshy par
  * niveau (1 à 4), son emprise au sol, sa hauteur et sa zone d'appui. Module pur (pas de
- * Three.js) : Prairie, DecorModeles et les tests le lisent.
+ * Three.js) : plan.ts, Prairie, DecorModeles et les tests le lisent.
  *
- * Même « échelle de planche » d'un niveau à l'autre : les niveaux 2 à 4 sont posés sur un
- * plancher en bois, mis à la même largeur ; la cabane grandit en hauteur et en détails.
- * Emprise visée : 3 × 3 cases. Sur la grille 8 × 8 actuelle, la mangeoire (devant) et le nid
- * (à droite) bornent la cabane : le plancher fait 2,8 cases de large, le manoir aussi (4 × 4
- * quand la grille grandira, voir la PR qui ajoute les anneaux de cases). L'abreuvoir est posé
- * devant le cactus (voir marchePlan.ts) : aucun niveau ne le recouvre.
+ * Ancrage (Fabio, 12 décembre 2026) : la ferme grandit d'un anneau de cases à chaque niveau
+ * (8 × 8, 10 × 10, 12 × 12, 14 × 14, centrée sur l'origine) et la cabane reste collée au coin
+ * du fond à gauche (x et z = -T/2) : elle suit ce coin, ce qui lui donne la place de grandir.
+ * Emprises : niveau 1 comme au début (≈ 2,3 × 2 cases), niveaux 2 et 3 sur 3 × 3 cases (même
+ * échelle de planche), manoir sur 4 × 4 cases. La porte reste devant à gauche.
  */
-import { CABANE } from './plan';
+import { FERME_GRILLE } from '@foliii/content';
 
 /** Modèles de cabane, du niveau 1 au niveau 4 (clés de MODELES dans Modele.tsx). */
 export const MODELES_CABANE = ['cabane', 'cabane2', 'cabane3', 'cabane4'] as const;
 export type ModeleCabane = (typeof MODELES_CABANE)[number];
+
+/** Distance entre le bord de la ferme et la ligne de la clôture (poteaux). */
+export const RETRAIT_CLOTURE = 0.15;
+
+/** Côté de la grille de la ferme (cases) pour un niveau de cabane : 8, 10, 12, 14. */
+export function tailleDeNiveau(n: number): number {
+  const niveau = Math.min(Math.max(Math.round(n), 1), MODELES_CABANE.length);
+  return FERME_GRILLE.tailleDepart + 2 * FERME_GRILLE.rangeesParEvolution * (niveau - 1);
+}
+
+/** Niveau de cabane (1 à 4) qui va avec une grille de ce côté. */
+export function niveauDeTaille(taille: number): number {
+  const n =
+    1 + Math.round((taille - FERME_GRILLE.tailleDepart) / (2 * FERME_GRILLE.rangeesParEvolution));
+  return Math.min(Math.max(n, 1), MODELES_CABANE.length);
+}
 
 export interface NiveauCabaneScene {
   modele: ModeleCabane;
@@ -33,8 +48,15 @@ export interface NiveauCabaneScene {
   hauteur: number;
 }
 
-/** Largeur commune du plancher des niveaux 2 à 4 (même échelle de planche). */
-export const PLANCHER = 2.8;
+/** Largeur du plancher des niveaux 2 et 3 (3 cases, clôture comprise : même échelle de planche). */
+export const PLANCHER = 2.9;
+/** Largeur du plancher du manoir (4 cases). */
+export const PLANCHER_MANOIR = 3.9;
+/**
+ * Distance entre le bord de la ferme (fond et gauche) et le plancher des grandes cabanes : le
+ * plancher frôle les poteaux de la clôture (demi-largeur 0,075) sans les traverser.
+ */
+const BORD_PLANCHER = 0.12;
 
 /**
  * Proportions des modèles allégés (boîte englobante du .glb : x, y, z), mesurées avec
@@ -47,47 +69,58 @@ const BOITES: Record<ModeleCabane, readonly [number, number, number]> = {
   cabane4: [1.903, 1.724, 1.831],
 };
 
-function niveau(
+/** Mesures d'un modèle mis à l'échelle et tourné : largeur, profondeur, hauteur. */
+function mesures(
   modele: ModeleCabane,
   taille: number,
   axe: 'x' | 'y',
   rotation: number,
-  x: number,
-  z: number,
-): NiveauCabaneScene {
+): { largeur: number; profondeur: number; hauteur: number } {
   const [bx, by, bz] = BOITES[modele];
   const k = taille / (axe === 'x' ? bx : by);
   // Un quart de tour échange la largeur et la profondeur.
   const quart = Math.abs(Math.round(rotation / (Math.PI / 2))) % 2 === 1;
   return {
-    modele,
-    taille,
-    axe,
-    rotation,
-    x,
-    z,
     largeur: (quart ? bz : bx) * k,
     profondeur: (quart ? bx : bz) * k,
     hauteur: by * k,
   };
 }
 
-/** Centre des niveaux 2 à 4 : le plancher touche le fond de l'île sans gêner la mangeoire ni le nid. */
-const CENTRE_GRAND = { x: -2.55, z: -2.7 } as const;
-
-/** Les 4 niveaux (indice 0 = niveau 1). */
-export const NIVEAUX_CABANE: readonly NiveauCabaneScene[] = [
-  niveau('cabane', 2.05, 'y', Math.PI / 2, CABANE.x, CABANE.z),
-  niveau('cabane2', PLANCHER, 'x', 0, CENTRE_GRAND.x, CENTRE_GRAND.z),
-  niveau('cabane3', PLANCHER, 'x', 0, CENTRE_GRAND.x, CENTRE_GRAND.z),
-  niveau('cabane4', PLANCHER, 'x', 0, CENTRE_GRAND.x, CENTRE_GRAND.z),
+/** Réglage de chaque niveau : modèle, mise à l'échelle et rotation. */
+const REGLAGES: ReadonlyArray<{
+  modele: ModeleCabane;
+  taille: number;
+  axe: 'x' | 'y';
+  rotation: number;
+}> = [
+  { modele: 'cabane', taille: 2.05, axe: 'y', rotation: Math.PI / 2 },
+  { modele: 'cabane2', taille: PLANCHER, axe: 'x', rotation: 0 },
+  { modele: 'cabane3', taille: PLANCHER, axe: 'x', rotation: 0 },
+  { modele: 'cabane4', taille: PLANCHER_MANOIR, axe: 'x', rotation: 0 },
 ];
 
-/** Le niveau de cabane (1 à 4, borné) vu par la scène. */
-export function cabaneDeNiveau(n: number): NiveauCabaneScene {
-  const i = Math.min(Math.max(Math.round(n), 1), NIVEAUX_CABANE.length) - 1;
-  return NIVEAUX_CABANE[i]!;
+/** Centre de la petite cabane (niveau 1), depuis le coin du fond à gauche de la ferme. */
+const DEPUIS_COIN_PETITE = { x: 1.5, z: 1.15 } as const;
+
+/**
+ * La cabane du niveau `n` (1 à 4, borné), posée dans une ferme de côté `taille` (par défaut,
+ * celle de son niveau) : collée au coin du fond à gauche.
+ */
+export function cabaneDeNiveau(n: number, taille = tailleDeNiveau(n)): NiveauCabaneScene {
+  const i = Math.min(Math.max(Math.round(n), 1), REGLAGES.length) - 1;
+  const r = REGLAGES[i]!;
+  const m = mesures(r.modele, r.taille, r.axe, r.rotation);
+  const coin = -taille / 2;
+  const x = i === 0 ? coin + DEPUIS_COIN_PETITE.x : coin + BORD_PLANCHER + m.largeur / 2;
+  const z = i === 0 ? coin + DEPUIS_COIN_PETITE.z : coin + BORD_PLANCHER + m.profondeur / 2;
+  return { ...r, ...m, x, z };
 }
+
+/** Les 4 niveaux (indice 0 = niveau 1), chacun dans la ferme de son niveau. */
+export const NIVEAUX_CABANE: readonly NiveauCabaneScene[] = MODELES_CABANE.map((_, i) =>
+  cabaneDeNiveau(i + 1),
+);
 
 /**
  * Marges de la zone d'appui autour de l'emprise (doigts d'enfant) : larges là où il n'y a rien
@@ -133,16 +166,9 @@ export function rectZoneCabane(c: NiveauCabaneScene): RectSol {
   return [z.x - z.largeur / 2, z.x + z.largeur / 2, z.z - z.profondeur / 2, z.z + z.profondeur / 2];
 }
 
-/**
- * Le plus petit rectangle qui couvre la cabane à tous ses niveaux, zone d'appui comprise :
- * ce qui est fixe dans le décor (emplacements, détails) se pose en dehors.
- */
-export function rectCabanes(): RectSol {
-  let r = [Infinity, -Infinity, Infinity, -Infinity];
-  for (const c of NIVEAUX_CABANE) {
-    for (const [x0, x1, z0, z1] of [empriseCabane(c), rectZoneCabane(c)]) {
-      r = [Math.min(r[0]!, x0), Math.max(r[1]!, x1), Math.min(r[2]!, z0), Math.max(r[3]!, z1)];
-    }
-  }
-  return [r[0]!, r[1]!, r[2]!, r[3]!];
+/** Rectangle au sol occupé par la cabane : son emprise et sa zone d'appui réunies. */
+export function rectCabane(c: NiveauCabaneScene): RectSol {
+  const [a, b, d, e] = empriseCabane(c);
+  const [f, g, h, k] = rectZoneCabane(c);
+  return [Math.min(a, f), Math.max(b, g), Math.min(d, h), Math.max(e, k)];
 }

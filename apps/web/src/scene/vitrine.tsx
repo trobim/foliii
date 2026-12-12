@@ -27,7 +27,7 @@ import { Galerie } from './Galerie';
 import { VillageoisModele } from './Villageois';
 import { Abreuvoir, Mangeoire } from './Achats3D';
 import { BoiteAuxLettres } from './BoiteAuxLettres';
-import { BOITE } from './plan';
+import { planDe } from './plan';
 import { textureCommande, textureEnvie } from './iconesMarche';
 import { PALETTES } from './palettes';
 import { OmbreDouce } from './partage';
@@ -219,6 +219,9 @@ function Villageois() {
     </group>
   );
 }
+
+/** Place de la boîte aux lettres sur la ferme de départ (la vue `boite` la ramène au centre). */
+const BOITE = planDe().boite;
 
 /** En portrait, la caméra de la vue `boite` recule aussi pour garder les deux boîtes. */
 const reculBoite = Math.max(1, (0.75 * innerHeight) / innerWidth);

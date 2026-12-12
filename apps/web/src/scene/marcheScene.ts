@@ -5,7 +5,13 @@ import type {
   VillageoisId,
   VisuelVillageois,
 } from '@foliii/content';
-import { achatsEtats, niveauCabane, villageoisALaBarriere, type Ferme } from '@foliii/game-core';
+import {
+  achatsEtats,
+  niveauCabane,
+  tailleGrille,
+  villageoisALaBarriere,
+  type Ferme,
+} from '@foliii/game-core';
 
 /**
  * Le marché du village vu par la scène (J3). Module pur (pas de Three.js) : l'interface le
@@ -36,6 +42,11 @@ export interface MarcheEnScene {
   emplacements: Readonly<Record<AchatEmplacement, EtatEmplacement>>;
   /** Niveau de la cabane (1 à 4, section 9.1) : la scène affiche le modèle de ce niveau. */
   niveauCabane: number;
+  /**
+   * Côté de la grille de la ferme (8, 10, 12, 14 : `tailleGrille(ferme)`) : un anneau de cases de
+   * plus à chaque évolution. Absent : celui du niveau de la cabane.
+   */
+  tailleGrille?: number | undefined;
 }
 
 /**
@@ -65,6 +76,7 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
     })),
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
     niveauCabane: niveauCabane(ferme),
+    tailleGrille: tailleGrille(ferme),
   };
 }
 
