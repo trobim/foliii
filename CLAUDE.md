@@ -79,6 +79,7 @@ Les skills tiers (game-creator, threejs-game-skills) visent du Three.js nu avec 
 1. Rendu Gemini de l'objet, validé par Fabio (workflow « Rendus Gemini », secret `GEMINI_API_KEY` ; il vit pour l'instant sur la branche `claude/propositions-rendus`, à installer sur `main` par devops). Jamais de photo des vrais cochons d'Inde de la famille.
 2. Image dans `tools/meshy/images/`, entrée dans `tools/meshy/modeles.json`, push sur une branche `claude/modeles-*` (ou lancement manuel du workflow sur la branche de la tâche) : le workflow « Modèles Meshy » (secret `MESHY_API_KEY`) commite le `.glb` dans `apps/web/public/modeles/`. Récupérer ce commit (`git pull`) avant de pousser à nouveau.
 3. artiste-3d l'intègre dans la scène selon `style-foliii`, avec captures comparées au rendu de référence.
+4. Éléments du monde (règle de Fabio, 12 décembre 2026) : des briques sur la grille qui s'emboîtent sans couture, avec leur lumière cuite d'avance ; seul ce qui bouge porte une ombre en direct. Détails : `style-foliii`, section « Éléments du monde ».
 
 Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujours par GitHub Actions.
 

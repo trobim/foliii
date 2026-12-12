@@ -30,6 +30,18 @@ Conseils détaillés de Gemini : `docs/propositions/consultation/reponse.md` (m�
 - Ombres de contact douces sous chaque objet (blob ou `ContactShadows` rendu une fois).
 - Caméra perspective à focale étroite (~30°), vue plongeante 35-45°.
 
+## Éléments du monde : des briques qui s'emboîtent (règle de Fabio, 12 décembre 2026)
+
+Tout élément du monde (sol, chemins, clôtures, enclos, cabanes, étage, décor de la Neige…) est pensé comme une **brique** qui s'emboîte avec les autres, avec sa **lumière cuite d'avance**, et **sans couture visible** entre deux briques.
+
+- **Grille** : 1 case = 1 unité de la scène (les dalles d'herbe actuelles, `TAILLE` dans `scene/plan.ts`). Une brique occupe un nombre entier de cases (1×1, 1×2, 2×2…), hauteurs par pas de 0,25. Point d'ancrage au centre de son emprise, dessous exactement à y = 0, aucune partie ne déborde de l'emprise (sauf toit ou feuillage déclarés).
+- **Bords qui se raccordent** : chaque bord a un profil standard (hauteur du sol, épaisseur de l'herbe et de la tranche de terre, largeur de chemin 0,5 centrée sur la case, poteau de clôture sur les coins de case, partagé et jamais en double). Une brique se décline en pièces droite, coin, bout, croisement et portillon, plutôt qu'en un seul gros modèle.
+- **Sans couture** : mêmes couleurs de palette de part et d'autre d'un joint, motifs (grain de feutre, herbe, neige) calculés dans le repère du monde et non de la brique, aucun assombrissement ni bord clair cuit le long d'un bord qui touche une autre brique.
+- **Lumière cuite** : ombres propres et occlusion douce de chaque brique cuites une fois dans une petite texture (lightmap 256 à 512 px, deuxième jeu d'UV), avec le même soleil que la scène (avant-gauche, `palette.lumiere`). Une brique de décor ne porte plus d'ombre en direct.
+- **Ce qui bouge garde ses ombres en direct** : cochons d'Inde, villageois, Piquou et objets animés portent leur ombre en temps réel. Le sol reçoit ces ombres par-dessus sa lumière cuite. La carte d'ombre ne contient alors que ce qui bouge : plus petite et plus nette.
+- **Ombre d'une brique sur sa voisine** (la cabane sur la case d'à côté) : impossible à cuire si le joueur peut déplacer les briques. Une ombre douce posée au sol (`OmbreDouce`) accompagne la brique et la suit.
+- **Meshy** : l'image Gemini montre la brique seule, base carrée bien à plat, vue de trois quarts, sans sol autour. Après génération : recadrage exact sur l'emprise, bords droits remis à plat, puis cuisson de la lumière.
+
 ## Interface (même direction artistique que la 3D)
 
 Fabio veut un tout cohérent : l'interface prolonge le look « jouet en feutrine ». À appliquer avec `game-ui-ux-kids` et `threejs-game-ui-designer`.
