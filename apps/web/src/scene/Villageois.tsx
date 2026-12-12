@@ -19,6 +19,7 @@ import {
   trajetDepart,
 } from './marchePlan';
 import type { Affiche, VillageoisEnScene } from './marcheScene';
+import { avancerTemps } from './tempsContinu';
 
 /**
  * Échelle des villageois au marché : le modèle fait 1,5 unité de haut, un peu petit à côté des
@@ -468,8 +469,10 @@ export function VillageoisAuMarche({
   const bulleMat = useRef<SpriteMaterial>(null);
   const porc = useRef<Group>(null);
   const porcModele = useRef<Group>(null);
-  /** Début de la phase en cours (secondes d'horloge), NaN = à la prochaine image. */
+  /** Début de la phase en cours (secondes de `temps`), NaN = à la prochaine image. */
   const debut = useRef(Number.NaN);
+  /** Temps d'animation de ce villageois (s) : ne recule jamais (voir tempsContinu). */
+  const temps = useRef(0);
   const phase = useRef<'arrive' | 'attend' | 'cochon' | 'part' | 'fini'>(
     etat === 'arrive' ? 'arrive' : 'attend',
   );
@@ -500,8 +503,9 @@ export function VillageoisAuMarche({
     [cleCochon, enRoute],
   );
 
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+  useFrame((_, delta) => {
+    temps.current = avancerTemps(temps.current, delta);
+    const t = temps.current;
     if (Number.isNaN(debut.current)) debut.current = t;
     const tau = t - debut.current;
     const p = pose.current;

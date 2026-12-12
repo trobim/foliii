@@ -952,6 +952,9 @@ test.describe('Textes du nid', () => {
     await gagnerLeDefi(page);
     await sain();
     await appuyer(nidClavier(page));
+    // Le duo doit être installé au nid avant d'avancer l'horloge : sur la CI lente, le tic qui
+    // l'installe peut arriver après, et la naissance tombe alors hors de l'attente de l'annonce.
+    await expect(cactus(page)).toContainText(/Chut, sieste au nid/);
     await sain();
     await passerLeTemps(page, 4);
     await attendreAnnonce(page, /Surprise dans le nid/);

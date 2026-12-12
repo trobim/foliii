@@ -87,6 +87,7 @@ import {
 } from './Jetons';
 import { BandeauCommande, CarteAchat, CarteConfier } from './MarcheCartes';
 import { actionsCabane, MenuCabane, type ActionCabane } from './MenuCabane';
+import { BarreNiveau } from './BarreNiveau';
 import { MenuCochon, placerMenu, type BoutonMenu, CONCENTRATION, ZONE_ACTIVE } from './MenuCochon';
 import { MenuNid, placerMenuNid } from './MenuNid';
 import { MenuPlus } from './MenuPlus';
@@ -964,21 +965,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {/* Titre pour les lecteurs d'écran : à l'œil, la ferme suffit. */}
       <h1 className="masque">{TI.titre}</h1>
 
-      <div className={coin(aideOuverte, 'haut-gauche')}>
-        <Piquou
-          aideOuverte={aideOuverte}
-          onAide={ouvrirAide}
-          onFermerAide={() => setAideOuverte(false)}
-          niveau={niveauDe(ferme.xp)}
-          quete={queteEnCours(ferme)}
-          badge={queteATerminer(ferme)}
-          onRecompense={recompenseQuete}
-        />
+      <div className={coin(false, 'haut-gauche')}>
+        {/* Une seule barre fine en haut (demande de Fabio) : niveau et XP, puis les pièces,
+            l'un au-dessus de l'autre, les nombres au début. */}
+        <div className="barre-progres" data-testid="barre-progres" data-evite-menu="">
+          <BarreNiveau niveau={niveauDe(ferme.xp)} />
+          <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
+        </div>
       </div>
 
       <div className={coin(reglagesOuverts, 'haut-droite')}>
-        {/* Pièces : seul affichage permanent (validé par Fabio), à gauche de Réglages. */}
-        <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
         <Reglages
           ouvert={reglagesOuverts}
           onBasculer={() => {
@@ -1094,7 +1090,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {/* Place réservée : quêtes (J3), au milieu du bord gauche. */}
       <div className="zone zone-quetes place" aria-hidden="true" />
 
-      <div className={coin(false, 'bas-gauche')}>
+      <div className={coin(aideOuverte, 'bas-gauche')}>
+        {/* Piquou dans le coin (demande de Fabio) : sa carte s'ouvre vers le haut. */}
+        <Piquou
+          aideOuverte={aideOuverte}
+          onAide={ouvrirAide}
+          onFermerAide={() => setAideOuverte(false)}
+          niveau={niveauDe(ferme.xp)}
+          quete={queteEnCours(ferme)}
+          badge={queteATerminer(ferme)}
+          onRecompense={recompenseQuete}
+        />
+      </div>
+
+      <div className={coin(plusOuvert, 'bas-droite')}>
+        {/* Recentrer au-dessus du « + » (demande de Fabio). */}
         <button
           type="button"
           className="bouton rond recentrer"
@@ -1104,9 +1114,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         >
           <IconeRecentrer />
         </button>
-      </div>
-
-      <div className={coin(plusOuvert, 'bas-droite')}>
         <MenuPlus
           ouvert={plusOuvert}
           onBasculer={() => {
