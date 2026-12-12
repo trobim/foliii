@@ -224,7 +224,7 @@ test.describe('Messages en haut', () => {
     const boites = await page.evaluate(() =>
       [
         ...document.querySelectorAll<HTMLElement>(
-          '.zone-messages .bulle:not(.masque), .reaction.visible, .piquou, .bouton-reglages',
+          '.zone-messages .bulle:not(.masque), .reaction.visible, .barre-niveau, .bouton-reglages',
         ),
       ].map((e) => {
         const r = e.getBoundingClientRect();
@@ -233,8 +233,8 @@ test.describe('Messages en haut', () => {
     );
     const vue = page.viewportSize();
     expect(boites.length).toBe(4);
-    const coins = boites.filter((b) => /piquou|reglages/.test(b.nom));
-    const messages = boites.filter((b) => !/piquou|reglages/.test(b.nom));
+    const coins = boites.filter((b) => /barre-niveau|reglages/.test(b.nom));
+    const messages = boites.filter((b) => !/barre-niveau|reglages/.test(b.nom));
     for (const m of messages) {
       // En haut : sous les coins, dans la moitié haute de l'écran.
       for (const c of coins) expect(m.h, m.nom).toBeGreaterThanOrEqual(c.b);
@@ -527,7 +527,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
         .filter((b) => b.l < 48 || b.h < 48),
     );
 
-  test('les quatre boutons de coin ont la même taille, les mêmes marges et sont alignés', async ({
+  test('les quatre coins (niveau, Réglages, Recentrer, +) ont la même hauteur, les mêmes marges et sont alignés ; Piquou à côté de Recentrer', async ({
     page,
   }) => {
     await ouvrir(page);
@@ -538,20 +538,30 @@ test.describe('Écran dégagé et cibles tactiles', () => {
       if (!b) throw new Error(`${nom} invisible`);
       return b;
     };
-    const hg = await boite('Aide de Piquou');
+    // Haut gauche : la barre de niveau (même hauteur que les boutons) ; Piquou est en bas, à
+    // droite de Recentrer (demande de Fabio, 12 décembre 2026).
+    const niveau = await page.getByTestId('barre-niveau').boundingBox();
+    if (!niveau) throw new Error('barre de niveau invisible');
+    const hg = niveau;
     const hd = await boite('Réglages');
     const bg = await boite('Recentrer');
     const bd = await boite('Plus d’actions');
-    // Même taille (au pixel près).
-    for (const b of [hd, bg, bd]) {
-      expect(Math.abs(b.width - hg.width)).toBeLessThanOrEqual(1);
-      expect(Math.abs(b.height - hg.height)).toBeLessThanOrEqual(1);
+    const piquou = await boite('Aide de Piquou');
+    // Même taille (au pixel près) pour les boutons ronds ; la barre a leur hauteur.
+    for (const b of [bg, bd, piquou]) {
+      expect(Math.abs(b.width - hd.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.height - hd.height)).toBeLessThanOrEqual(1);
     }
+    expect(Math.abs(hg.height - hd.height)).toBeLessThanOrEqual(1);
     // Alignés deux à deux : même haut en haut, même bas en bas, mêmes colonnes.
     expect(Math.abs(hg.y - hd.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(bg.y - bd.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(hg.x - bg.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(hd.x - bd.x)).toBeLessThanOrEqual(1);
+    // Piquou : sur la ligne du bas, juste à droite de Recentrer, sans le toucher.
+    expect(Math.abs(piquou.y - bg.y)).toBeLessThanOrEqual(1);
+    expect(piquou.x).toBeGreaterThanOrEqual(bg.x + bg.width + 4);
+    expect(piquou.x).toBeLessThanOrEqual(bg.x + bg.width + 24);
     // Mêmes marges aux quatre bords, et rien de coupé.
     const marges = [hg.x, hg.y, vue.width - (hd.x + hd.width), vue.height - (bd.y + bd.height)];
     for (const m of marges) {
