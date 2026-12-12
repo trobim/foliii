@@ -1,4 +1,15 @@
-import type { CartePostaleId, NourritureId, SexeId, TEXTES, TypeId } from '@foliii/content';
+import type {
+  AchatId,
+  CartePostaleId,
+  NourritureId,
+  QueteId,
+  RareteId,
+  SexeId,
+  TEXTES,
+  TEXTES_MARCHE,
+  TypeId,
+  VillageoisId,
+} from '@foliii/content';
 
 export interface Cochon {
   /** Unique et stable ; sert aussi de graine de robe à la scène. */
@@ -21,6 +32,8 @@ export interface Cochon {
   pauseJusquA?: number | undefined;
   /** Le joueur a choisi ce nom (sinon, nom tiré au dé à la naissance). */
   nomDonne?: boolean | undefined;
+  /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
+  garde?: boolean | undefined;
 }
 
 /** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */
@@ -55,6 +68,56 @@ export interface Carnet {
   recettes: string[];
 }
 
+/** J3 : ce que demande un villageois (bulle dessinée). Voir MARCHE.poidsCommandes. */
+export type Commande =
+  /** Une race du carnet, née à la ferme. */
+  | { type: 'type'; race: TypeId }
+  /** Un cochon d'Inde pas encore adulte. */
+  | { type: 'bebe' }
+  /** Un cochon d'Inde très content (≥ REPRODUCTION.tresContent.seuil). */
+  | { type: 'tresContent' }
+  /** Un cochon d'Inde de cette rareté ou plus rare (MARCHE.rareteMinCommande). */
+  | { type: 'rarete'; rarete: RareteId };
+
+/** J3 : un villageois qui attend à la barrière depuis `arriveLe` (ms). */
+export interface VillageoisAttente {
+  id: VillageoisId;
+  arriveLe: number;
+  commande: Commande;
+}
+
+/** J3 : l'envie en cours (icône de la nourriture préférée au-dessus du cochon d'Inde). */
+export interface Envie {
+  cochonId: string;
+  nourriture: NourritureId;
+  /** ms */
+  debut: number;
+  /** ms : l'envie disparaît à cet instant, sans rien enlever. */
+  fin: number;
+}
+
+/** J3 : le hasard et l'horloge du marché (arrivées des villageois et envies). */
+export interface EtatMarche {
+  /** Graine du marché (dérivée de `creeLe`). */
+  graine: number;
+  /** Nombre d'arrivées déjà tirées (numéro du prochain tirage d'arrivée). */
+  arrivees: number;
+  /** Nombre d'envies déjà tirées. */
+  envies: number;
+  /** ms : prochaine arrivée prévue d'un villageois. */
+  prochaineArriveeLe: number;
+  /** ms : prochaine envie prévue. */
+  prochaineEnvieLe: number;
+}
+
+/** J3 : avancement des quêtes « premiers pas » de Piquou (QUETES). */
+export interface AvancementQuetes {
+  /** Indice dans QUETES de la quête en cours ; QUETES.length = toutes finies. */
+  index: number;
+  /** Fois déjà faites pour la quête en cours (au plus `nombre`). */
+  progres: number;
+}
+
 /**
  * J2+ : un cochon d'Inde parti en vacances au Pérou. Sa carte postale (et un champignon) arrive
  * `PEROU.carteApresMinutes` après le départ ; la carte reçue reste dans la collection.
@@ -72,7 +135,7 @@ export interface Voyage {
 }
 
 export interface Ferme {
-  version: 4;
+  version: 5;
   /** ms */
   creeLe: number;
   majLe: number;
@@ -91,6 +154,19 @@ export interface Ferme {
   prochainId: number;
   /** J2+ : les vacances au Pérou, dans l'ordre des départs (cartes en route ou reçues). */
   voyages: Voyage[];
+  /* J3 : marché du village (voir marche.ts, achats.ts, envies.ts, quetes.ts, niveaux.ts). */
+  /** Pièces (entier, jamais négatif). */
+  pieces: number;
+  /** XP cumulée (le niveau se calcule avec `niveauDe`). */
+  xp: number;
+  /** Achats faits, sans doublon. */
+  achats: AchatId[];
+  /** Villageois qui attendent à la barrière (3 au plus, tous différents). */
+  villageois: VillageoisAttente[];
+  /** L'envie en cours (une à la fois), ou `null`. */
+  envie: Envie | null;
+  quete: AvancementQuetes;
+  marche: EtatMarche;
 }
 
 export type Action =
@@ -103,7 +179,15 @@ export type Action =
   /** Le nid préparé (pas encore occupé) redevient plat, gratuitement. */
   | { type: 'defaireNid' }
   | { type: 'nommer'; cochonId: string; nom: string }
-  | { type: 'perou'; cochonId: string };
+  | { type: 'perou'; cochonId: string }
+  /** J3 : confier ce cochon d'Inde à ce villageois de la barrière. */
+  | { type: 'servirVillageois'; villageoisId: VillageoisId; cochonId: string }
+  /** J3 : acheter une amélioration (une seule fois). */
+  | { type: 'acheter'; achat: AchatId }
+  /** J3 : garder (cœur cadenas) ou ne plus garder un cochon d'Inde. */
+  | { type: 'garder'; cochonId: string; garde: boolean }
+  /** J3 : récupérer la récompense de la quête finie. */
+  | { type: 'recompenseQuete' };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
@@ -129,8 +213,24 @@ export type Message = (
   | { groupe: 'reactions'; cle: keyof typeof TEXTES.reactions; valeurs: Valeurs }
   | { groupe: 'reproduction'; cle: keyof typeof TEXTES.reproduction; valeurs: Valeurs }
   | { groupe: 'carnet'; cle: keyof typeof TEXTES.carnet; valeurs: Valeurs }
+  /** J3 : TEXTES_MARCHE, clé en chemin pointé (ex. `refus.heros`, `aDemain`). */
+  | { groupe: 'marche'; cle: CleMarche; valeurs: Valeurs }
+  /** J3 : phrase d'un villageois (VILLAGEOIS[].accueil ou .depart), ex. `ines.depart`. */
+  | { groupe: 'villageois'; cle: `${VillageoisId}.${'accueil' | 'depart'}`; valeurs: Valeurs }
+  /** J3 : message après un achat (ACHATS[].achete). */
+  | { groupe: 'achat'; cle: AchatId; valeurs: Valeurs }
+  /** J3 : consigne d'une quête de Piquou (QUETES[].consigne). */
+  | { groupe: 'quete'; cle: QueteId; valeurs: Valeurs }
   | { groupe: 'absence'; cle: keyof typeof TEXTES.absence; valeurs: Valeurs }
 ) & { suite?: Message };
+
+/** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */
+type Chemins<T, P extends string = ''> = {
+  [K in keyof T & string]: T[K] extends string ? `${P}${K}` : Chemins<T[K], `${P}${K}.`>;
+}[keyof T & string];
+
+/** Clés de TEXTES_MARCHE, en chemin pointé. */
+export type CleMarche = Chemins<typeof TEXTES_MARCHE>;
 
 /** Ce que Piquou doit annoncer après un passage du temps (voir `evenementsEntre`). */
 export type Evenement =
@@ -144,6 +244,16 @@ export type Evenement =
   | { type: 'nouvellePage'; typeId: TypeId; message: Message }
   | { type: 'carnetComplet'; message: Message }
   | { type: 'devenuAdulte'; cochonId: string; message: Message }
+  /** J3 : un villageois arrive à la barrière (TEXTES_MARCHE.arrivee). */
+  | { type: 'villageoisArrive'; villageoisId: VillageoisId; message: Message }
+  /** J3 : pas servi à temps, il repart sans pénalité (TEXTES_MARCHE.aDemain). */
+  | { type: 'villageoisParti'; villageoisId: VillageoisId; message: Message }
+  /** J3 : un cochon d'Inde a envie de sa nourriture préférée (TEXTES_MARCHE.envies.propose). */
+  | { type: 'enviePropose'; cochonId: string; nourriture: NourritureId; message: Message }
+  /** J3 : un niveau franchi (un événement par niveau), avec l'achat qu'il débloque. */
+  | { type: 'niveauGagne'; niveau: number; debloque: AchatId; message: Message }
+  /** J3 : la quête est finie, la récompense attend sur Piquou (badge). */
+  | { type: 'queteFinie'; quete: QueteId; message: Message }
   /** J2+ : la carte postale d'un vacancier arrive du Pérou, avec un champignon. */
   | { type: 'cartePostale'; cochonId: string; carte: CartePostaleId; message: Message };
 

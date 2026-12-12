@@ -145,16 +145,43 @@ describe('vacances au Pérou : la carte postale', () => {
   });
 });
 
-describe('sauvegarde v4 (voyages)', () => {
-  it('une v3 devient une v4 sans voyage', () => {
+describe('sauvegarde v4 (voyages) et v5', () => {
+  it('une v3 devient une v5 sans voyage', () => {
     const v3: Record<string, unknown> = { ...creerFerme(T0), version: 3 };
     delete v3.voyages;
     const f = migrerFerme(v3);
-    expect(f?.version).toBe(4);
+    expect(f?.version).toBe(5);
     expect(f?.voyages).toEqual([]);
   });
 
-  it('une v4 avec voyages passe telle quelle, et FermeSchema l’accepte', () => {
+  it('une v4 avec voyages devient une v5 qui garde ses voyages, champs J3 de départ', () => {
+    let f = avecBebes(2);
+    f = agir(f, { type: 'perou', cochonId: f.cochons[2]!.id }, T0).ferme;
+    f = avancerFerme(f, T0 + CARTE);
+    f = agir(f, { type: 'perou', cochonId: f.cochons[2]!.id }, T0 + CARTE).ferme;
+    expect(f.voyages).toHaveLength(2);
+    expect(f.voyages[0]!.recueLe).toBeDefined();
+    const v4: Record<string, unknown> = { ...JSON.parse(JSON.stringify(f)), version: 4 };
+    for (const cle of ['pieces', 'xp', 'achats', 'villageois', 'envie', 'quete', 'marche']) {
+      delete v4[cle];
+    }
+    const relue = migrerFerme(v4)!;
+    expect(relue).not.toBeNull();
+    expect(relue.version).toBe(5);
+    expect(relue.voyages).toEqual(f.voyages);
+    expect(relue.cochons).toEqual(f.cochons);
+    const neuve = creerFerme(f.creeLe);
+    expect(relue.pieces).toBe(0);
+    expect(relue.xp).toBe(0);
+    expect(relue.achats).toEqual([]);
+    expect(relue.villageois).toEqual([]);
+    expect(relue.envie).toBeNull();
+    expect(relue.quete).toEqual(neuve.quete);
+    expect(relue.marche.graine).toBe(neuve.marche.graine);
+    expect(FermeSchema.parse(relue)).toEqual(relue);
+  });
+
+  it('une v5 avec voyages passe telle quelle, et FermeSchema l’accepte', () => {
     let f = avecBebes(2);
     f = agir(f, { type: 'perou', cochonId: f.cochons[2]!.id }, T0).ferme;
     f = avancerFerme(f, T0 + CARTE);

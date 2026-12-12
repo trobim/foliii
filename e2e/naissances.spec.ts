@@ -1377,8 +1377,8 @@ test.describe('Migration de la sauvegarde v1', () => {
     // Le sexe vient du héros, pas de la v1.
     await expect(menu(page, 'Chocolat').getByRole('img', { name: 'Femelle' })).toBeVisible();
 
-    // La ferme est réécrite en v3, avec le carnet de départ et un nid plat.
-    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(4);
+    // La ferme est réécrite en v5, avec le carnet de départ et un nid plat.
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(5);
     const s = await lireSauvegarde(page);
     expect(s.cochons.map((c: { id: string }) => c.id)).toEqual(['popcorn', 'chocolat']);
     expect(s.carnet.types).toMatchObject({ popcorn: 1, chocolat: 1 });
@@ -1410,7 +1410,7 @@ test.describe('Migration de la sauvegarde v1', () => {
 });
 
 test.describe('Migration de la sauvegarde v2 vers v3', () => {
-  test('une ferme v2 sans nid (null) devient v3 avec un nid plat, sans rien perdre', async ({
+  test('une ferme v2 sans nid (null) devient v5 avec un nid plat, sans rien perdre', async ({
     page,
   }) => {
     await injecter(
@@ -1422,7 +1422,7 @@ test.describe('Migration de la sauvegarde v2 vers v3', () => {
     );
     await ouvrir(page);
     expect(await nomsDesCochons(page)).toEqual(['Popcorn', 'Chocolat', 'Nougat']);
-    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(4);
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(5);
     const s = await lireSauvegarde(page);
     expect(s.nid).toEqual({ etat: 'vide' });
     expect(s.carnet.types).toMatchObject({ popcorn: 1, chocolat: 1, abyssin: 2 });
@@ -1448,7 +1448,7 @@ test.describe('Migration de la sauvegarde v2 vers v3', () => {
       }),
     );
     await ouvrir(page);
-    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(4);
+    await expect.poll(async () => (await lireSauvegarde(page))?.version).toBe(5);
     expect((await lireSauvegarde(page)).nid).toMatchObject({
       etat: 'occupe',
       parents: ['popcorn', 'chocolat'],
@@ -1593,6 +1593,8 @@ test.describe('Séance « enfant » du nid', () => {
   test('« Défaire le nid » et « Préparer le nid » enchaînés très vite : toujours un nid cohérent', async ({
     page,
   }) => {
+    // 3 mini-défis complets à la suite : déjà 29 s sur main, plus que les 30 s par défaut.
+    test.slow();
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await injecter(

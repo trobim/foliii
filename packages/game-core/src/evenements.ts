@@ -1,6 +1,7 @@
 import { RARETES, RECETTES, TYPES } from '@foliii/content';
 import { cleRecette } from './carnet';
 import { typeDe } from './etat';
+import { evenementsMarche } from './marche';
 import { estAdulte } from './naissances';
 import type { Evenement, Ferme } from './types';
 
@@ -10,7 +11,9 @@ const PRAIRIE = TYPES.filter((t) => t.origine === 'prairie' && t.obtenable).map(
  * Ce que Piquou doit annoncer entre deux états de la même ferme (après `avancerFerme` ou `agir`) :
  * naissances (« surprise dans le nid »), raretés surprise, nid redevenu plat après la naissance,
  * secrets (recettes) et pages nouvelles, carnet de la prairie complet, bébés devenus adultes,
- * cartes postales du Pérou, duo qui s'installe au nid. Dans cet ordre ; liste vide si rien de neuf.
+ * cartes postales du Pérou (J2+), duo qui s'installe au nid ; puis le marché (J3) : villageois
+ * arrivés ou repartis, envie, niveaux franchis, quête finie. Dans cet ordre ; liste vide si rien de
+ * neuf.
  */
 export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
   const evenements: Evenement[] = [];
@@ -132,5 +135,5 @@ export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
       },
     });
   }
-  return evenements;
+  return [...evenements, ...evenementsMarche(avant, apres)];
 }

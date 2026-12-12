@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { DirectionalLight } from 'three';
-import type { Heros, TypeId, VISAGES } from '@foliii/content';
+import type { AchatId, Heros, NourritureId, TypeId, VillageoisId, VISAGES } from '@foliii/content';
 import { identite } from './identite';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
@@ -22,6 +22,9 @@ import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
 import { dormeurs, type NidEnScene } from './nidScene';
 import { CABANE, CACTUS, PLACES_NID, TAILLE, departs, echelleFoule } from './plan';
+import { Marche } from './Marche';
+import { AnnexeCabane } from './Achats3D';
+import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
 /**
  * Un cochon d'Inde dans la scène. Ferme v2 : `id` (graine de sa robe unique) et `type` (sa race,
@@ -51,6 +54,16 @@ interface DetailsCochonEnScene {
    * ou orange (seuils de `SOINS.humeur`). Pas de barre si absente.
    */
   sante?: number | undefined;
+  /**
+   * J3 : nourriture de l'envie en cours (`envieDe(ferme, id, maintenant)?.nourriture`) : petite
+   * bulle dessinée qui flotte au-dessus du cochon d'Inde, puis s'efface. `null` ou absente : rien.
+   */
+  envie?: NourritureId | null | undefined;
+  /**
+   * J3 : change de valeur (compteur, horodatage…) → saut de joie (« popcorning ») : trois petits
+   * bonds et un tour rapide. À changer quand l'envie est satisfaite. Rien au premier affichage.
+   */
+  joie?: number | undefined;
 }
 
 export type { PositionEcran };
@@ -91,9 +104,28 @@ export interface PrairieProps {
    * l'interface ouvre le menu du nid. Absent : le nid compte comme le décor.
    */
   onToucherNid?: (() => void) | undefined;
+  /**
+   * J3 : le marché du village, `marcheEnScene(ferme)` (marcheScene.ts) : villageois à la
+   * barrière avec leur bulle de commande, emplacements de la mangeoire et de l'abreuvoir (ou
+   * les objets achetés), cabane agrandie. Absent : barrière et parvis seuls (décor).
+   */
+  marche?: MarcheEnScene | null | undefined;
+  /**
+   * J3 : cochons d'Inde confiés en train de partir. À ajouter dans le même rendu que celui où le
+   * cochon d'Inde et le villageois quittent la ferme, et à garder DUREE_DEPART_MS
+   * (marchePlan.ts) : le cochon d'Inde trottine au portillon et part avec le villageois.
+   */
+  departs?: readonly DepartEnScene[] | undefined;
+  /** J3 : appui sur un villageois qui attend (zone généreuse, bulle comprise). */
+  onToucherVillageois?: ((id: VillageoisId) => void) | undefined;
+  /**
+   * J3 : appui sur l'emplacement de la mangeoire ou de l'abreuvoir (contour, panneau, ou l'objet
+   * une fois acheté). Absent : il compte comme le décor.
+   */
+  onToucherEmplacement?: ((achat: Extract<AchatId, 'mangeoire' | 'abreuvoir'>) => void) | undefined;
 }
 
-export type { NidEnScene };
+export type { NidEnScene, DepartEnScene, MarcheEnScene };
 
 /** Encombrement à l'écran de la Prairie vue en isométrique, en unités de la scène. */
 const LARGEUR_ECRAN = TAILLE * Math.SQRT2 + 0.9;
@@ -137,6 +169,10 @@ export function Prairie({
   mouvementReduit = false,
   nid = null,
   onToucherNid,
+  marche = null,
+  departs: departsEnCours,
+  onToucherVillageois,
+  onToucherEmplacement,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
@@ -206,6 +242,7 @@ export function Prairie({
         }}
       >
         <CabaneModele palette={palette} />
+        {marche?.cabaneAgrandie && <AnnexeCabane palette={palette} />}
         <mesh
           geometry={GEO.cube}
           material={MAT_INVISIBLE}
@@ -237,6 +274,17 @@ export function Prairie({
         onToucher={onToucherNid}
         onAutre={() => onSelection(null)}
         mouvementReduit={mouvementReduit}
+      />
+      <Marche
+        palette={palette}
+        marche={marche}
+        departs={departsEnCours}
+        positions={positions}
+        foule={foule}
+        mouvementReduit={mouvementReduit}
+        onToucherVillageois={onToucherVillageois}
+        onToucherEmplacement={onToucherEmplacement}
+        onAutre={() => onSelection(null)}
       />
       {cochons.map((cochon, index) => {
         const { id } = identite(cochon);

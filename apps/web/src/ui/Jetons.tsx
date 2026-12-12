@@ -1,4 +1,6 @@
+import { ACHATS, TEXTES_MARCHE, type VillageoisId } from '@foliii/content';
 import { satisfaction, type Ferme } from '@foliii/game-core';
+import { ACHATS_EMPLACEMENT, type AchatEmplacement } from '../scene/marcheScene';
 import { Etoile } from './BoutonAction';
 import { Illustration } from './Illustrations';
 import { Jauge, MiniJauge } from './Jauge';
@@ -53,6 +55,8 @@ interface CabaneProps {
   proprete: number;
   nettoyerConseille: boolean;
   onNettoyer: () => void;
+  /** J3 : « Agrandir » (carte d'achat de la cabane) ; absent une fois la cabane agrandie. */
+  onAgrandir?: (() => void) | undefined;
 }
 
 /**
@@ -60,7 +64,12 @@ interface CabaneProps {
  * du toit et on la nettoie en touchant la cabane dans la scène : ce groupe reste caché et ne se
  * montre qu'au focus clavier, comme le choix des cochons d'Inde.
  */
-export function CabaneClavier({ proprete, nettoyerConseille, onNettoyer }: CabaneProps) {
+export function CabaneClavier({
+  proprete,
+  nettoyerConseille,
+  onNettoyer,
+  onAgrandir,
+}: CabaneProps) {
   return (
     <div
       className="cache-focus jeton-cabane"
@@ -84,6 +93,11 @@ export function CabaneClavier({ proprete, nettoyerConseille, onNettoyer }: Caban
         <Illustration emoji={TI.emojis.nettoyer} classe="action-emoji" />
         {TI.nettoyer}
       </button>
+      {onAgrandir && (
+        <button type="button" className="bouton bouton-agrandir" onClick={onAgrandir}>
+          {TEXTES_MARCHE.libelles.agrandir}
+        </button>
+      )}
     </div>
   );
 }
@@ -103,6 +117,71 @@ export function NidClavier({ ouvert, onToucher }: { ouvert: boolean; onToucher: 
       >
         {TI.nid}
       </button>
+    </div>
+  );
+}
+
+interface VillageoisClavierProps {
+  /** Les villageois à la barrière (`villageoisALaBarriere`), dans l'ordre d'arrivée. */
+  villageois: readonly { id: VillageoisId; prenom: string }[];
+  /** Villageois dont on est en train de remplir la commande (mode confier). */
+  actifId: VillageoisId | null;
+  onToucher: (id: VillageoisId) => void;
+}
+
+/**
+ * Les villageois de la barrière pour le clavier et les lecteurs d'écran (à l'œil, on touche le
+ * villageois dans la scène) : cachés, ils n'apparaissent qu'au focus, comme la cabane.
+ */
+export function VillageoisClavier({ villageois, actifId, onToucher }: VillageoisClavierProps) {
+  if (villageois.length === 0) return null;
+  return (
+    <div
+      className="cache-focus jeton-villageois"
+      role="group"
+      aria-label={TEXTES_MARCHE.libelles.barriere}
+      data-evite-menu=""
+    >
+      {villageois.map((v) => (
+        <button
+          key={v.id}
+          type="button"
+          className="bouton bouton-villageois"
+          data-villageois={v.id}
+          aria-pressed={v.id === actifId}
+          onClick={() => onToucher(v.id)}
+        >
+          {remplir(TEXTES_MARCHE.libelles.villageois, { nom2: v.prenom })}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Les emplacements d'achat (mangeoire, abreuvoir) pour le clavier et les lecteurs d'écran :
+ * cachés, visibles au focus. À l'œil, on touche l'emplacement dans la scène.
+ */
+export function EmplacementsClavier({
+  onToucher,
+}: {
+  onToucher: (achat: AchatEmplacement) => void;
+}) {
+  return (
+    <div className="cache-focus jeton-emplacements" data-evite-menu="">
+      {ACHATS_EMPLACEMENT.map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="bouton bouton-emplacement"
+          data-achat={id}
+          onClick={() => onToucher(id)}
+        >
+          {remplir(TEXTES_MARCHE.libelles.emplacement, {
+            nom: ACHATS.find((a) => a.id === id)?.nom,
+          })}
+        </button>
+      ))}
     </div>
   );
 }

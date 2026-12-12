@@ -14,6 +14,10 @@ export const CHEMIN: ReadonlyArray<readonly [number, number]> = [
   [1, 5],
   [1, 6],
   [1, 7],
+  // J3 : le chemin tourne au bout et file jusqu'au portillon de la barrière du village.
+  [2, 7],
+  [3, 7],
+  [4, 7],
 ];
 
 export const CABANE = { x: -2.5, z: -2.85 } as const;
@@ -22,8 +26,12 @@ export const FOIN = { x: 2.75, z: -2.75 } as const;
 export const GAMELLE = { x: 1.55, z: -2.35 } as const;
 export const BIBERON = { x: 0.35, z: -3.72 } as const;
 
-/** Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin. */
-export const CLOTURE = { bord: 3.85, poteaux: 9, porteDevant: 1 } as const;
+/**
+ * Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin.
+ * J3 : la porte est le portillon de la barrière du village (section 4, x de 0 à 0,96), bien au
+ * milieu de l'écran : les villageois attendent juste devant (voir marchePlan.ts).
+ */
+export const CLOTURE = { bord: 3.85, poteaux: 9, porteDevant: 4 } as const;
 
 /**
  * Nid douillet (J2) : un panier rond en feutre juste à droite de la cabane, entre elle et le
@@ -44,10 +52,11 @@ export const PLACES_NID: readonly [
 ];
 
 /**
- * Zone où les cochons d'Inde se promènent (rectangle sans obstacle). Assez grande pour 8
- * cochons d'Inde (capacité de la cabane en J2), avec ECART.
+ * Zone où les cochons d'Inde se promènent (rectangle sans obstacle). Assez grande pour 12
+ * cochons d'Inde (cabane agrandie en J3), avec ECART et l'échelle de foule : elle déborde un
+ * peu sur le chemin à gauche (les cochons d'Inde y trottinent volontiers).
  */
-export const ENCLOS = { xMin: -1.5, xMax: 3.1, zMin: -1.25, zMax: 3.1 } as const;
+export const ENCLOS = { xMin: -2.0, xMax: 3.1, zMin: -1.25, zMax: 3.1 } as const;
 
 /**
  * Distance minimale entre deux cochons d'Inde adultes (centre à centre) ; pour un bébé, elle
@@ -57,11 +66,11 @@ export const ECART = 1.9;
 
 /**
  * Échelle « foule » : jusqu'à 4 cochons d'Inde, ils gardent leur grande taille ; au-delà, ils
- * rapetissent un peu (jusqu'à 0,8 à 8 et plus) pour tenir tous dans l'enclos sans se marcher
- * dessus. La scène passe d'une taille à l'autre en douceur.
+ * rapetissent un peu (0,8 à 8, jusqu'à 0,7 à 10 et plus) pour tenir tous dans l'enclos sans
+ * se marcher dessus. La scène passe d'une taille à l'autre en douceur.
  */
 export function echelleFoule(n: number): number {
-  return n <= 4 ? 1 : Math.max(0.8, 1 - 0.05 * (n - 4));
+  return n <= 4 ? 1 : Math.max(0.7, 1 - 0.05 * (n - 4));
 }
 
 /**
@@ -146,7 +155,7 @@ export const FLEURS: ReadonlyArray<readonly [number, number]> = [
   [-3.5, 2.6],
   [-1.6, -3.4],
   [3.3, 3.3],
-  [-3.4, -1.3],
+  [3.45, -1.95],
 ];
 
 /** Petit hasard fixe (toujours le même) pour varier les tuiles sans Math.random. */

@@ -355,6 +355,99 @@ function Avion() {
   );
 }
 
+/** Pièce d'or dodue (pastille de pièces, prix). */
+function Piece() {
+  return (
+    <>
+      <circle cx="24" cy="25" r="17" fill="#d99a1e" {...T} />
+      <circle cx="24" cy="23" r="16" fill="#f6c445" {...T} />
+      <circle cx="24" cy="23" r="10.5" fill="none" stroke="#e0a526" strokeWidth="2.4" />
+      <path
+        d="M24 17.5l1.9 3.8 4.1.6-3 2.9.7 4.1-3.7-1.9-3.7 1.9.7-4.1-3-2.9 4.1-.6z"
+        fill="#e0a526"
+      />
+      <path
+        d="M14 15q3-4 8-5"
+        stroke="#fff3c4"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </>
+  );
+}
+
+/** Cadenas rond (achat verrouillé par le niveau). */
+function Cadenas() {
+  return (
+    <>
+      <path
+        d="M16 22v-5a8 8 0 0 1 16 0v5"
+        fill="none"
+        stroke="#8a6a48"
+        strokeWidth="4.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M16 22v-5a8 8 0 0 1 16 0v5"
+        fill="none"
+        stroke="#b89a76"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <rect x="10" y="21" width="28" height="21" rx="7" fill="#f2b33d" {...T} />
+      <path d="M12 36q12 4 24 0v1a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5z" fill="#d9952a" />
+      <circle cx="24" cy="30" r="3.2" fill="#6b4a2f" />
+      <path d="M24 31v5" stroke="#6b4a2f" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M14 25.5h7" stroke="#ffe29a" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Cœur avec un petit cadenas : ce cochon d'Inde reste à la ferme. */
+function CoeurCadenas() {
+  return (
+    <>
+      <path
+        d="M24 40C14 33 6 27 6 18.5 6 13 10 9 15 9c4 0 7 2.5 9 6 2-3.5 5-6 9-6 5 0 9 4 9 9.5C42 27 34 33 24 40z"
+        fill="#f07a8a"
+        {...T}
+      />
+      <path
+        d="M10 17q1-5 6-5.5"
+        stroke="#ffd1d8"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M30 31v-3a4 4 0 0 1 8 0v3"
+        fill="none"
+        stroke="#8a6a48"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <rect x="27" y="30" width="14" height="11" rx="3.5" fill="#f2b33d" {...T} />
+      <circle cx="34" cy="35.5" r="1.7" fill="#6b4a2f" />
+    </>
+  );
+}
+
+/** Étoile dodue (commande remplie, XP). */
+function EtoileDodue() {
+  return (
+    <>
+      <path
+        d="M24 6.5l5.2 10.6 11.6 1.7-8.4 8.2 2 11.6L24 33.1l-10.4 5.5 2-11.6-8.4-8.2 11.6-1.7z"
+        fill="#f6c445"
+        {...T}
+      />
+      <path d="M13 31l2.6-4-8.4-8.2 4 .6 7 6.6z" fill="#e0a526" />
+      <path d="M19.5 18.5l3-6" stroke="#fff3c4" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
 /** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
 const DESSINS: Record<string, () => React.JSX.Element> = {
   '🌾': Foin,
@@ -379,7 +472,26 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '👆': Toucher,
   '🔄': Tourner,
   '🤏': Pincer,
+  /* J3 : marché (clés internes de l'interface, voir ICONES_MARCHE). */
+  '🪙': Piece,
+  '🔒': Cadenas,
+  '💝': CoeurCadenas,
+  '⭐': EtoileDodue,
 };
+
+/**
+ * Icônes du marché (J3) : clés des dessins ci-dessus. Jamais affichées comme émojis système, seulement
+ * comme illustrations (les textes, eux, viennent de @foliii/content).
+ */
+export const ICONES_MARCHE = {
+  piece: '🪙',
+  cadenas: '🔒',
+  garder: '💝',
+  etoile: '⭐',
+  coeur: '❤️',
+  cabane: '🏠',
+  nettoyer: '🧹',
+} as const;
 
 /** Vrai si l'émoji a son illustration. */
 export function aUneIllustration(emoji: string): boolean {

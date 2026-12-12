@@ -51,4 +51,10 @@ describe('Contrastes de la charte (WCAG AA)', () => {
       4.5,
     );
   });
+
+  it('le texte d’un bouton désactivé (Acheter grisé) reste lisible (≥ 4,5:1)', () => {
+    expect(contraste(jeton('couleur-encre-grise'), jeton('couleur-cache'))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
 });

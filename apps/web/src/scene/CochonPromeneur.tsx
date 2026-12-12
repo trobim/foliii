@@ -1,10 +1,11 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Vector3, type Group, type Mesh, type SpriteMaterial } from 'three';
 import { BarreSante, PX_HAUT_BARRE, unitesParPixel } from './BarreSante';
 import { CochonModele } from './CochonModele';
 import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
+import { textureEnvie } from './iconesMarche';
 import type { Palette } from './palettes';
 import { ENCLOS, MARGE_ENCLOS, ecartEntre } from './plan';
 import { identite } from './identite';
@@ -84,6 +85,25 @@ export const HAUT_COCHON = 0.92 * ECHELLE_COCHON; // la barre flotte juste au-de
 /** Marge d'appui au-dessus de la tête quand il n'y a pas de barre (unités). */
 const MARGE_APPUI = 0.3;
 const TAILLE_EMOJI = 0.75;
+/** Bulle d'envie (J3) : petite, au-dessus de la barre, elle flotte doucement. */
+const ENVIE = { taille: 0.62, flotte: 0.05, vitesseFondu: 5 } as const;
+/**
+ * Saut de joie (« popcorning ») : trois petits bonds de plus en plus bas et un tour rapide
+ * sur lui-même au milieu, en DUREE_JOIE secondes.
+ */
+export const DUREE_JOIE = 1.3;
+
+/**
+ * Pose du saut de joie à `u` (0 → 1) : hauteur (en tailles de cochon d'Inde) et tour
+ * supplémentaire (radians, 0 → 2π). Hors de [0, 1[ : posé, sans tour. Jamais de NaN.
+ */
+export function poseJoie(u: number): { hauteur: number; tour: number } {
+  if (!(u >= 0 && u < 1)) return { hauteur: 0, tour: 0 };
+  const hauteur = Math.abs(Math.sin(Math.PI * 3 * u)) * 0.42 * (1 - 0.45 * u);
+  const v = Math.min(1, Math.max(0, (u - 0.3) / 0.35));
+  const tour = Math.PI * 2 * v * v * (3 - 2 * v);
+  return { hauteur, tour };
+}
 /** Zone d'appui invisible : un cylindre qui couvre le cochon d'Inde et sa barre. */
 // Au plus ECART / 2 : la zone d'un cochon ne doit pas couvrir celui qui est derrière.
 const RAYON_APPUI = 0.6 * ECHELLE_COCHON;
@@ -158,7 +178,7 @@ export function CochonPromeneur({
   apparition = false,
   foule = 1,
 }: Props) {
-  const { animation, sante } = cochon;
+  const { animation, sante, envie = null, joie } = cochon;
   const { id, type } = identite(cochon);
   // Taille affichée : âge (bébé) × foule.
   const taille = (cochon.taille ?? 1) * foule;
@@ -183,6 +203,15 @@ export function CochonPromeneur({
   const sautDebut = useRef<number | null>(null);
   const poseRef = useRef<PoseSaut>({ hauteur: 0, vertical: 1 });
   const curseurMis = useRef(false);
+  const joieDemandee = useRef(false);
+  const joieDebut = useRef<number | null>(null);
+  const joiePrecedente = useRef(joie);
+  const envieRef = useRef<Group>(null);
+  const envieMat = useRef<SpriteMaterial>(null);
+  const envieOpacite = useRef(0);
+  // Dernière envie montrée : elle reste le temps de s'effacer en douceur.
+  const [envieMontree, setEnvieMontree] = useState(envie);
+  if (envie !== null && envie !== envieMontree) setEnvieMontree(envie);
   /** Arrivé à sa place au nid : il dort. */
   const endormi = useRef(false);
 
@@ -192,6 +221,12 @@ export function CochonPromeneur({
     if (n !== undefined && n !== nPrecedent.current) sautDemande.current = true;
     nPrecedent.current = n;
   }, [n]);
+
+  // Envie satisfaite (joie change) : saut de joie.
+  useEffect(() => {
+    if (joie !== undefined && joie !== joiePrecedente.current) joieDemandee.current = true;
+    joiePrecedente.current = joie;
+  }, [joie]);
 
   // Inscrit la position partagée, et la retire quand le cochon d'Inde quitte la scène.
   useEffect(() => {
@@ -343,7 +378,15 @@ export function CochonPromeneur({
     const ecoule = sautDebut.current === null ? Infinity : t - sautDebut.current;
     const u = mouvementReduit ? FIN_SAUT : ecoule / DUREE_SAUT;
     const pose = poseSaut(u, poseRef.current);
-    const saut = pose.hauteur * 0.6 * ta;
+    // Saut de joie (popcorning) : jamais en mouvement réduit, ni pendant la sieste au nid.
+    if (joieDemandee.current) {
+      joieDemandee.current = false;
+      if (!auNid && !mouvementReduit) joieDebut.current = t;
+    }
+    const joieEnCours = joieDebut.current === null ? null : (t - joieDebut.current) / DUREE_JOIE;
+    if (joieEnCours !== null && joieEnCours >= 1) joieDebut.current = null;
+    const bond = poseJoie(joieEnCours ?? -1);
+    const saut = (pose.hauteur * 0.6 + bond.hauteur) * ta;
     const appui = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) : 1;
     const dandine = e.marche && !mouvementReduit ? appui * 0.05 * ta : 0;
     // Respiration ; au nid, la sieste : lente et un peu plus ample.
@@ -360,7 +403,7 @@ export function CochonPromeneur({
     if (racine.current) racine.current.position.set(e.x, 0, e.z);
     if (modele.current) {
       modele.current.position.y = saut + dandine;
-      modele.current.rotation.y = e.angle;
+      modele.current.rotation.y = e.angle + bond.tour;
       modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
       const k = ECHELLE_COCHON * ta * ressort;
       modele.current.scale.set(k * ex, k * ey, k * ex);
@@ -406,6 +449,22 @@ export function CochonPromeneur({
       }
       if (envolMat.current) envolMat.current.opacity = v < 1 ? 1 - v * v : 0;
     }
+
+    // Bulle d'envie : apparaît et s'efface en douceur, flotte au-dessus de la barre.
+    const cibleEnvie = envie !== null && !auNid ? 1 : 0;
+    const o = mouvementReduit
+      ? cibleEnvie
+      : envieOpacite.current +
+        (cibleEnvie - envieOpacite.current) * (1 - Math.exp(-dt * ENVIE.vitesseFondu));
+    envieOpacite.current = o;
+    if (envieRef.current) {
+      envieRef.current.visible = o > 0.01;
+      const flotte = mouvementReduit ? 0 : Math.sin(t * 2.4 + index) * ENVIE.flotte;
+      envieRef.current.position.y = hautZone + saut + ENVIE.taille * 0.5 + 0.02 + flotte;
+      const k = ENVIE.taille * (0.6 + 0.4 * o);
+      envieRef.current.scale.set(k, k, 1);
+    }
+    if (envieMat.current) envieMat.current.opacity = o;
 
     // Position à l'écran du haut de la tête (pour poser le menu autour), sans allocation.
     if (immobile && onPositionEcran) {
@@ -473,6 +532,20 @@ export function CochonPromeneur({
       {sante !== undefined && !auNid && (
         <group ref={bulles}>
           <BarreSante sante={sante} palette={palette} tete={HAUT_COCHON} />
+        </group>
+      )}
+      {envieMontree !== null && (
+        <group ref={envieRef} position={[0, 2, 0]} visible={false} name="envie">
+          <sprite renderOrder={12}>
+            <spriteMaterial
+              ref={envieMat}
+              map={textureEnvie(envieMontree, palette)}
+              transparent
+              opacity={0}
+              depthTest={false}
+              toneMapped={false}
+            />
+          </sprite>
         </group>
       )}
       {animation && (
