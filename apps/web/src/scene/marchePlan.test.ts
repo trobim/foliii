@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABREUVOIR,
-  ANNEXE,
   ENTREE_VILLAGE,
   MANGEOIRE,
   MILIEU_PORTILLON,
@@ -19,7 +18,7 @@ import {
   trajetDepart,
   versLaDroite,
 } from './marchePlan';
-import { CLOTURE, ENCLOS, MARGE_ENCLOS, NID, TAILLE } from './plan';
+import { CLOTURE, ENCLOS, MARGE_ENCLOS, TAILLE } from './plan';
 
 const fini = (...v: number[]) => v.every((x) => Number.isFinite(x));
 
@@ -106,13 +105,6 @@ describe('emplacements de la mangeoire et de l’abreuvoir', () => {
       expect(fini(px, pz)).toBe(true);
     }
     expect(Math.abs(MANGEOIRE.z - ABREUVOIR.z)).toBeGreaterThan(MANGEOIRE.dz + ABREUVOIR.dz);
-  });
-
-  it('l’annexe de la cabane agrandie ne touche pas le nid et reste dans la clôture', () => {
-    const px = Math.min(Math.max(NID.x, ANNEXE.x - ANNEXE.dx), ANNEXE.x + ANNEXE.dx);
-    const pz = Math.min(Math.max(NID.z, ANNEXE.z - ANNEXE.dz), ANNEXE.z + ANNEXE.dz);
-    expect(Math.hypot(px - NID.x, pz - NID.z)).toBeGreaterThan(NID.rayon);
-    expect(Math.abs(ANNEXE.z) + ANNEXE.dz).toBeLessThan(CLOTURE.bord);
   });
 });
 

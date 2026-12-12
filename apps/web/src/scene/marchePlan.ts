@@ -1,7 +1,6 @@
 /**
  * Plan du marché du village (J3) : la barrière et son portillon, le parvis où attendent les
- * villageois, les emplacements de la mangeoire et de l'abreuvoir, l'annexe de la cabane
- * agrandie, et le trajet d'un cochon d'Inde confié. Module pur (pas de Three.js) : testé seul.
+ * villageois, les emplacements de la mangeoire et de l'abreuvoir et le trajet d'un cochon d'Inde confié. Module pur (pas de Three.js) : testé seul.
  *
  * Repères (voir plan.ts) : la caméra regarde depuis (+x, +y, +z). Le portillon est sur la
  * clôture de devant (z = CLOTURE.bord), au milieu de l'écran ; le parvis du village dépasse un
@@ -85,18 +84,6 @@ export const ABREUVOIR = { x: -3.32, z: -1.3, dx: 0.3, dz: 0.26 } as const;
 export function panneauDe(e: { x: number; z: number; dx: number; dz: number }): Point {
   return [e.x + e.dx + 0.2, e.z + e.dz * 0.4];
 }
-
-/**
- * Annexe de la cabane agrandie : petite aile ronde collée au côté droit de la cabane, entre
- * elle et le nid (centre, demi-largeur, demi-profondeur, hauteur des murs).
- */
-export const ANNEXE = {
-  x: CABANE.x + 1.2,
-  z: CABANE.z - 0.45,
-  dx: 0.3,
-  dz: 0.46,
-  hauteur: 0.72,
-} as const;
 
 /** Rectangle occupé par la cabane (comme dans ambiancePlan) : x de, x à, z de, z à. */
 export const RECT_CABANE = [

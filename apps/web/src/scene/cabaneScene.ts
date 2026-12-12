@@ -1,0 +1,109 @@
+/**
+ * La cabane qui grandit (section 9.1 du game design) vue par la scène : un modèle Meshy par
+ * niveau (1 à 4), son emprise au sol, sa hauteur et sa zone d'appui. Module pur (pas de
+ * Three.js) : Prairie, DecorModeles et les tests le lisent.
+ *
+ * Même « échelle de planche » d'un niveau à l'autre : les niveaux 2 à 4 sont posés sur un
+ * plancher en bois, mis à la même largeur ; la cabane grandit en hauteur et en détails.
+ * Emprise visée : 3 × 3 cases. Sur la grille 8 × 8 actuelle, l'abreuvoir (devant) et le nid
+ * (à droite) bornent la cabane : le plancher fait 2,8 cases de large, le manoir aussi (son coin avant frôle l'abreuvoir) (4 × 4 quand
+ * la grille grandira, voir la PR qui ajoute les anneaux de cases).
+ */
+import { CABANE } from './plan';
+
+/** Modèles de cabane, du niveau 1 au niveau 4 (clés de MODELES dans Modele.tsx). */
+export const MODELES_CABANE = ['cabane', 'cabane2', 'cabane3', 'cabane4'] as const;
+export type ModeleCabane = (typeof MODELES_CABANE)[number];
+
+export interface NiveauCabaneScene {
+  modele: ModeleCabane;
+  /** Taille de la dimension `axe` du modèle, en unités de la scène. */
+  taille: number;
+  axe: 'x' | 'y';
+  /** Rotation autour de y : porte devant à gauche (face +z, côté gauche de l'écran). */
+  rotation: number;
+  /** Centre de l'emprise au sol. */
+  x: number;
+  z: number;
+  /** Largeur (x) et profondeur (z) de l'emprise, une fois tourné. */
+  largeur: number;
+  profondeur: number;
+  /** Haut du toit (la barre de propreté flotte juste au-dessus). */
+  hauteur: number;
+}
+
+/** Largeur commune du plancher des niveaux 2 à 4 (même échelle de planche). */
+export const PLANCHER = 2.8;
+
+/**
+ * Proportions des modèles allégés (boîte englobante du .glb : x, y, z), mesurées avec
+ * `gltf-transform inspect`. Elles fixent la hauteur et l'emprise une fois à l'échelle.
+ */
+const BOITES: Record<ModeleCabane, readonly [number, number, number]> = {
+  cabane: [1.666, 1.711, 1.903],
+  cabane2: [1.901, 1.392, 1.71],
+  cabane3: [1.902, 1.829, 1.899],
+  cabane4: [1.903, 1.724, 1.831],
+};
+
+function niveau(
+  modele: ModeleCabane,
+  taille: number,
+  axe: 'x' | 'y',
+  rotation: number,
+  x: number,
+  z: number,
+): NiveauCabaneScene {
+  const [bx, by, bz] = BOITES[modele];
+  const k = taille / (axe === 'x' ? bx : by);
+  // Un quart de tour échange la largeur et la profondeur.
+  const quart = Math.abs(Math.round(rotation / (Math.PI / 2))) % 2 === 1;
+  return {
+    modele,
+    taille,
+    axe,
+    rotation,
+    x,
+    z,
+    largeur: (quart ? bz : bx) * k,
+    profondeur: (quart ? bx : bz) * k,
+    hauteur: by * k,
+  };
+}
+
+/** Centre des niveaux 2 à 4 : le plancher touche le fond de l'île sans gêner l'abreuvoir ni le nid. */
+const CENTRE_GRAND = { x: -2.55, z: -2.7 } as const;
+
+/** Les 4 niveaux (indice 0 = niveau 1). */
+export const NIVEAUX_CABANE: readonly NiveauCabaneScene[] = [
+  niveau('cabane', 2.05, 'y', Math.PI / 2, CABANE.x, CABANE.z),
+  niveau('cabane2', PLANCHER, 'x', 0, CENTRE_GRAND.x, CENTRE_GRAND.z),
+  niveau('cabane3', PLANCHER, 'x', 0, CENTRE_GRAND.x, CENTRE_GRAND.z),
+  niveau('cabane4', PLANCHER, 'x', 0, CENTRE_GRAND.x, CENTRE_GRAND.z),
+];
+
+/** Le niveau de cabane (1 à 4, borné) vu par la scène. */
+export function cabaneDeNiveau(n: number): NiveauCabaneScene {
+  const i = Math.min(Math.max(Math.round(n), 1), NIVEAUX_CABANE.length) - 1;
+  return NIVEAUX_CABANE[i]!;
+}
+
+/**
+ * Zone d'appui invisible de la cabane : l'emprise du modèle affiché, un peu plus large
+ * (doigts d'enfant), et la hauteur du toit (barre comprise). Centre au sol.
+ */
+export function zoneCabane(c: NiveauCabaneScene): {
+  x: number;
+  z: number;
+  largeur: number;
+  profondeur: number;
+  hauteur: number;
+} {
+  return {
+    x: c.x,
+    z: c.z + 0.1,
+    largeur: c.largeur + 0.6,
+    profondeur: c.profondeur + 0.5,
+    hauteur: c.hauteur + 0.5,
+  };
+}

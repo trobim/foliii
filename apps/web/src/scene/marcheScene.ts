@@ -5,7 +5,7 @@ import type {
   VillageoisId,
   VisuelVillageois,
 } from '@foliii/content';
-import { aAchete, achatsEtats, villageoisALaBarriere, type Ferme } from '@foliii/game-core';
+import { achatsEtats, niveauCabane, villageoisALaBarriere, type Ferme } from '@foliii/game-core';
 
 /**
  * Le marché du village vu par la scène (J3). Module pur (pas de Three.js) : l'interface le
@@ -27,14 +27,15 @@ export type AchatEmplacement = Extract<AchatId, 'mangeoire' | 'abreuvoir'>;
 export const ACHATS_EMPLACEMENT: readonly AchatEmplacement[] = ['mangeoire', 'abreuvoir'];
 
 /** État d'un emplacement : contour et panneau, cadenas (niveau), ou l'objet installé (achete). */
-export type EtatEmplacement = 'achete' | 'disponible' | 'pasAssez' | 'niveau' | 'bientot';
+export type EtatEmplacement =
+  'achete' | 'disponible' | 'pasAssez' | 'niveau' | 'bientot' | 'requiert';
 
 export interface MarcheEnScene {
   /** Dans l'ordre d'arrivée (3 au plus). */
   villageois: readonly VillageoisEnScene[];
   emplacements: Readonly<Record<AchatEmplacement, EtatEmplacement>>;
-  /** La cabane a son annexe (achat « cabane »). */
-  cabaneAgrandie: boolean;
+  /** Niveau de la cabane (1 à 4, section 9.1) : la scène affiche le modèle de ce niveau. */
+  niveauCabane: number;
 }
 
 /**
@@ -63,7 +64,7 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
       race: v.commande.type === 'type' ? v.commande.race : undefined,
     })),
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
-    cabaneAgrandie: aAchete(ferme, 'cabane'),
+    niveauCabane: niveauCabane(ferme),
   };
 }
 
