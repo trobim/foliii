@@ -22,6 +22,7 @@ const api = {
   retirerAmi: nonAppele,
   envoyerEmoji: nonAppele,
   emojisLus: nonAppele,
+  viderEmojis: nonAppele,
   classement: nonAppele,
 };
 
@@ -93,6 +94,10 @@ describe('boîte : dessins des derniers jours', () => {
     expect(html.match(/courrier-emoji/g)).toHaveLength(3);
     expect(html.match(/courrier-nouveau/g)).toHaveLength(1);
     expect(html).toMatch(/onglet-pastille[^>]*>1</);
+  });
+
+  it('« Vider » apparaît quand des dessins déjà vus attendent', () => {
+    expect(html).toContain(`>${TA.boutons.vider}</button>`);
   });
 });
 

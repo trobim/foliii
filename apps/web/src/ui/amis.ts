@@ -52,6 +52,7 @@ export function routesAmis(appel: Appel) {
       post(`/amis/${id(ami)}/emoji`, OkSchema, { emoji }),
     emojisLus: (ids: readonly (string | number)[]): Promise<Reponse<Ok>> =>
       post('/amis/emojis/lus', OkSchema, { ids }),
+    viderEmojis: (): Promise<Reponse<Ok>> => post('/amis/emojis/vider', OkSchema),
     offrirCadeau: (
       ami: string,
       contenu: ContenuCadeauMessage,

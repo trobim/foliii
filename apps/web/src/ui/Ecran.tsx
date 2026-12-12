@@ -117,7 +117,14 @@ import { useMouvementReduit } from './mouvementReduit';
 import { PastillePieces } from './PastillePieces';
 import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
-import { activerSons, jouer, sonDeLAction, sonDesEvenements } from './sons';
+import {
+  AMBIANCE_DU_JEU,
+  activerSons,
+  jouer,
+  jouerAmbiance,
+  sonDeLAction,
+  sonDesEvenements,
+} from './sons';
 import { refAvecSortie } from './sortieDouce';
 import type { Stockage } from './sauvegarde';
 import { remplir, TI } from './textes';
@@ -272,11 +279,20 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     (a: AnnonceSynchro) => dire(TEXTES.compte.erreurs[a]),
     [dire],
   );
-  const { ferme, faire, maintenant, compte } = useFerme(
-    stockage,
-    annoncer,
-    setBilan,
-    annoncerSynchro,
+  const {
+    ferme,
+    faire: faireSansSon,
+    maintenant,
+    compte,
+  } = useFerme(stockage, annoncer, setBilan, annoncerSynchro);
+  /** Chaque action du joueur qui réussit joue son petit son (voir `sonDeLAction`). */
+  const faire = useCallback(
+    (action: Action) => {
+      const r = faireSansSon(action);
+      jouer(sonDeLAction(action, r));
+      return r;
+    },
+    [faireSansSon],
   );
   /** J5 : la boîte aux lettres (relevée par l'API, drapeau levé s'il y a du nouveau). */
   const amis = useAmis(compte.api, compte.joueur?.id ?? null);
@@ -348,6 +364,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const mouvementReduit = systemeReduit || choixReduit;
   useEffect(() => {
     activerSons(reglages.sons);
+    jouerAmbiance(reglages.sons ? AMBIANCE_DU_JEU : null);
   }, [reglages.sons]);
 
   // Bulle de Piquou : montrée d'elle-même au chargement, puis repliée seule quelques secondes
@@ -626,7 +643,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setSalue(false);
     setBilan(null);
     reagir(texteDe(r.message));
-    jouer(sonDeLAction(action, r));
     if (!r.ok) return;
     // Envie satisfaite : saut de joie (« popcorning ») dans la scène.
     const enJoie = r.message.groupe === 'marche' && r.message.cle === 'envies.satisfaite';
@@ -955,6 +971,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     // Le joueur a trouvé le geste : l'astuce n'a plus besoin d'être dite.
     if (!astuceDite()) retenirAstuce();
     const meme = deplacement?.objet === objet;
+    if (!meme || !deplacement?.glisse) jouer('hop');
     if (!meme) {
       fermerMenu();
       setAchatOuvert(null);
