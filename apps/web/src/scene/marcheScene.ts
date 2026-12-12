@@ -1,6 +1,7 @@
 import type {
   AchatId,
   IconeCommande,
+  ObjetId,
   TypeId,
   VillageoisId,
   VisuelVillageois,
@@ -14,6 +15,7 @@ import {
   type Ferme,
 } from '@foliii/game-core';
 import type { PlacementEnScene } from './placementScene';
+import { estConstruction, type ConstructionId } from './constructionsScene';
 
 /**
  * Le marché du village vu par la scène (J3). Module pur (pas de Three.js) : l'interface le
@@ -54,6 +56,11 @@ export interface MarcheEnScene {
    * l'abreuvoir, et lesquels sont là. Absent : cases de départ (`placementDepart`).
    */
   placement?: PlacementEnScene | undefined;
+  /**
+   * J6 : constructions pas encore achetées mais dont le niveau est atteint (achetables tout de
+   * suite ou bientôt) : la scène télécharge leur modèle en avance, et seulement celles-là.
+   */
+  constructionsAchetables?: readonly ObjetId[] | undefined;
 }
 
 /**
@@ -85,7 +92,21 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
     niveauCabane: niveauCabane(ferme),
     tailleGrille: tailleGrille(ferme),
     placement: { disposition: ferme.disposition, presents: objetsPresents(ferme) },
+    constructionsAchetables: constructionsAchetables(etats),
   };
+}
+
+/** États d'achat où le niveau est atteint (l'achat peut servir bientôt). */
+const NIVEAU_ATTEINT: ReadonlySet<string> = new Set(['disponible', 'pasAssez', 'pasDePlace']);
+
+/** Constructions de J6 pas encore achetées dont le niveau est atteint. */
+export function constructionsAchetables(
+  etats: ReadonlyArray<{ achat: { id: AchatId }; etat: { etat: string } }>,
+): ObjetId[] {
+  return etats
+    .filter((e) => NIVEAU_ATTEINT.has(e.etat.etat))
+    .map((e) => e.achat.id as string)
+    .filter((id): id is ConstructionId => estConstruction(id as ObjetId));
 }
 
 /* ============================================================================

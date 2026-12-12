@@ -16,6 +16,7 @@ import {
   type Object3D,
 } from 'three';
 import type { TypeId } from '@foliii/content';
+import { cadrerEmprise, type ReglageCadre } from './constructionsScene';
 import { textureFibres } from './partage';
 import { COULEURS_PELAGE, TYPES_ROBE, variationCochon, type Variation } from './variation';
 
@@ -41,6 +42,14 @@ export const MODELES = {
   abreuvoir: '/modeles/abreuvoir.glb',
   // Porte magique des villageois (et plus tard des voyages vers les mondes).
   porte: '/modeles/porte-arche.glb',
+  // Constructions de J6 (constructionsScene.ts) : chargées seulement au besoin.
+  cachetteMaison: '/modeles/cachette-maison.glb',
+  cachetteFoin: '/modeles/cachette-foin.glb',
+  jouets: '/modeles/jouets.glb',
+  tunnel: '/modeles/cachette-tunnel.glb',
+  solDoux: '/modeles/sol-doux.glb',
+  aireJeu: '/modeles/aire-jeu.glb',
+  enclos: '/modeles/enclos.glb',
 } as const;
 
 export type NomModele = keyof typeof MODELES;
@@ -96,9 +105,21 @@ function ajouterSilhouette(objet: Object3D, ombre: Object3D) {
 
 /**
  * Modèles chargés seulement quand on en a besoin (les grandes cabanes : celle du niveau atteint
- * et la suivante, voir `prechargerModele`), pas au démarrage.
+ * et la suivante ; les constructions de J6 : achetées ou achetables, voir `prechargerModele`),
+ * pas au démarrage.
  */
-const A_LA_DEMANDE: ReadonlySet<NomModele> = new Set(['cabane2', 'cabane3', 'cabane4']);
+const A_LA_DEMANDE: ReadonlySet<NomModele> = new Set([
+  'cabane2',
+  'cabane3',
+  'cabane4',
+  'cachetteMaison',
+  'cachetteFoin',
+  'jouets',
+  'tunnel',
+  'solDoux',
+  'aireJeu',
+  'enclos',
+]);
 
 // Jeu léger : les autres modèles et leurs silhouettes se téléchargent dès le chargement du code,
 // en même temps (et pas l'un après l'autre au fil de l'affichage de la scène).
@@ -147,6 +168,29 @@ export function cadrer(
       (-(min[0] + max[0]) / 2) * echelle,
       -min[1] * echelle,
       (-(min[2] + max[2]) / 2) * echelle,
+    ],
+  };
+}
+
+/**
+ * Cadrage d'une brique de la grille : échelle (x, y, z) de `cadrerEmprise` et décalage qui pose
+ * le modèle au sol (y = 0), centré sur son emprise.
+ */
+function cadrerSol(
+  min: readonly [number, number, number],
+  max: readonly [number, number, number],
+  largeur: number,
+  profondeur: number,
+  r: ReglageCadre,
+): { echelle: readonly [number, number, number]; decalage: [number, number, number] } {
+  const dims = [max[0] - min[0], max[1] - min[1], max[2] - min[2]] as const;
+  const echelle = cadrerEmprise(dims, largeur, profondeur, r);
+  return {
+    echelle,
+    decalage: [
+      (-(min[0] + max[0]) / 2) * echelle[0],
+      -min[1] * echelle[1],
+      (-(min[2] + max[2]) / 2) * echelle[2],
     ],
   };
 }
@@ -203,6 +247,12 @@ interface PropsModele {
    * douce au sol (objets déplaçables : foin, gamelle, biberon, mangeoire, abreuvoir).
    */
   ombre?: boolean | undefined;
+  /**
+   * Brique de la grille (constructions de J6) : le modèle remplit cette emprise (largeur selon x,
+   * profondeur selon z, en unités) moins sa marge, sous sa hauteur maximale (`cadrerEmprise`).
+   * Remplace `taille` et `axe`.
+   */
+  emprise?: (ReglageCadre & { largeur: number; profondeur: number }) | undefined;
 }
 
 /** Bruit 3D doux (valeur) et robe du pelage, dans le repère du modèle. */
@@ -516,17 +566,34 @@ function ModeleCharge({
   axe = 'max',
   cochon,
   ombre: porteOmbre = true,
+  emprise,
 }: PropsModele): JSX.Element {
   const { scene } = useGLTF(MODELES[nom], false, true);
   const { scene: ombre } = useGLTF(urlSilhouette(nom), false, true);
   const silhouette = OMBRES[nom] ? ombre : null;
   const graine = cochon?.graine;
   const type = cochon?.type;
+  // Valeurs simples pour la mémoire (l'objet `emprise` change à chaque rendu).
+  const eL = emprise?.largeur;
+  const eP = emprise?.profondeur;
+  const eM = emprise?.marge;
+  const eH = emprise?.hauteurMax;
+  const eE = emprise?.etirementMax;
   const cadre = useMemo(() => {
     rendreMat(scene, nom !== 'cochon');
     const boite = new Box3().setFromObject(scene);
     const v3 = (p: Vector3) => [p.x, p.y, p.z] as const;
-    const { echelle, decalage } = cadrer(v3(boite.min), v3(boite.max), taille, axe);
+    const { echelle, decalage } =
+      eL !== undefined && eP !== undefined
+        ? cadrerSol(v3(boite.min), v3(boite.max), eL, eP, {
+            marge: eM ?? 0,
+            hauteurMax: eH ?? Infinity,
+            etirementMax: eE ?? 1,
+          })
+        : (() => {
+            const c = cadrer(v3(boite.min), v3(boite.max), taille, axe);
+            return { echelle: [c.echelle, c.echelle, c.echelle] as const, decalage: c.decalage };
+          })();
     const variation = graine !== undefined ? variationCochon(graine, type) : undefined;
     // Les clones partagent les géométries : un seul chargement par modèle.
     const objet = variation ? cloneCochon(scene, variation) : scene.clone(true);
@@ -536,14 +603,14 @@ function ModeleCharge({
         if (o instanceof Mesh) o.castShadow = false;
       });
     }
-    objet.scale.setScalar(echelle);
+    objet.scale.set(...echelle);
     const cadre = new Group();
     cadre.position.set(...decalage);
     cadre.add(objet);
     if (variation) cadre.scale.set(...variation.echelle);
     cadre.updateMatrixWorld(true);
     return cadre;
-  }, [scene, silhouette, taille, axe, graine, type, nom, porteOmbre]);
+  }, [scene, silhouette, taille, axe, graine, type, nom, porteOmbre, eL, eP, eM, eH, eE]);
   // Les matières clonées par cochon d'Inde (robe) sont libérées quand il quitte la scène
   // (vacances au Pérou) ou change de robe : sinon elles s'accumulent au fil des naissances.
   useEffect(() => {

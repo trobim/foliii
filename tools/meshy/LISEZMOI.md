@@ -90,3 +90,30 @@ Pas de silhouette d'ombre : les objets déplaçables ne portent pas d'ombre en d
 Niveaux 2 à 4 (`cabane-2`, `cabane-3`, `cabane-4`, section 9.1 du game design) : bruts Meshy de 275 k à 410 k triangles (5 à 7 Mo, commit `aa18cd3`), passés par la même chaîne que la cabane : `CIBLE=24000|28000|32000 node lisser.mjs <brut> <lisse> 6`, attribut `_TRAIT` retiré (inutile hors cochon) puis `prune`, `gltf-transform resize 1024 → webp (qualité 88) → meshopt` ; silhouettes d'ombre avec `ombre.mjs … 0.2`. Résultat : 290 à 385 Ko par cabane, 25 à 41 Ko par silhouette. Lancer `lisser.mjs` un modèle à la fois (il écrit ses fichiers de travail dans `/tmp`).
 
 Dans la scène (`apps/web/src/scene/cabaneScene.ts`) : porte devant à gauche sans rotation, plancher des niveaux 2 à 4 à la même largeur (`PLANCHER`). Ces trois modèles ne se téléchargent qu'au besoin : celui du niveau atteint et le suivant.
+
+## Constructions J6 (12 décembre 2026)
+
+Cachettes, tunnel, jouets, sol tout doux, aire de jeu et 2e enclos (rendus Gemini J6, contrat du jalon) : bruts Meshy de 460 k à 3,4 M triangles (2,9 à 20 Mo), gardés dans l'historique (commit `f5a08cd`, « Modèles Meshy générés »). Même chaîne que la mangeoire, **sans** `Permissive` : en traversant les coutures, l'allègement laissait des éclats de texture clairs sur le toit de la cachette et le bois de la caisse à ronger.
+
+```sh
+git show f5a08cd:apps/web/public/modeles/enclos.glb > enclos-brut.glb
+TRAIT=0 ERREUR=0.2 FLAGS=Regularize CIBLE=10000 node lisser.mjs enclos-brut.glb e1.glb 6
+gltf-transform resize e1.glb e2.glb --width 512 --height 512
+gltf-transform webp e2.glb e3.glb --quality 88
+gltf-transform prune e3.glb e4.glb
+gltf-transform meshopt e4.glb enclos.glb
+```
+
+| Modèle          | Objet          | Emprise | Triangles           | Texture  | Fichier          |
+| --------------- | -------------- | ------- | ------------------- | -------- | ---------------- |
+| cachette-maison | cachetteMaison | 1×1     | 887 k → 10 000      | 512 WebP | 4,8 Mo → 128 Ko  |
+| cachette-foin   | cachetteFoin   | 1×1     | 3,43 M → 12 270 (¹) | 512 WebP | 19,6 Mo → 240 Ko |
+| jouets          | jouets         | 1×1     | 1,21 M → 10 000     | 512 WebP | 7,2 Mo → 185 Ko  |
+| cachette-tunnel | tunnel         | 2×1     | 459 k → 6 000       | 512 WebP | 2,8 Mo → 96 Ko   |
+| sol-doux        | solDoux        | 2×2     | 626 k → 8 000       | 512 WebP | 3,6 Mo → 107 Ko  |
+| aire-jeu        | aireJeu        | 2×2     | 555 k → 10 000      | 512 WebP | 3,5 Mo → 144 Ko  |
+| enclos          | enclos         | 3×3     | 511 k → 10 000      | 512 WebP | 3,2 Mo → 149 Ko  |
+
+(¹) Cible 10 000 : sans `Permissive`, l'allègement s'arrête à 12 270 (coutures de la paille).
+
+Tous regardent vers +z (porte, entrée, portillon devant). Pas de silhouette d'ombre : comme la mangeoire, ce sont des objets déplaçables (ombre douce au sol seulement). Dans la scène (`apps/web/src/scene/constructionsScene.ts`, `Constructions3D.tsx`) : chaque modèle remplit son emprise moins 0,06 de marge (`cadrerEmprise`), sous une hauteur maximale (clôture du 2e enclos tassée à 0,65), le tunnel étiré d'au plus 20 % en longueur. Chargés seulement s'ils sont dans la ferme ou si leur niveau est atteint (`constructionsAchetables`).

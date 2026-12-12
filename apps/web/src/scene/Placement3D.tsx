@@ -41,6 +41,7 @@ export function ObjetPose({
   deplacement,
   palette,
   ombre,
+  opaciteOmbre = 0.4,
   mouvementReduit = false,
   children,
 }: {
@@ -50,6 +51,8 @@ export function ObjetPose({
   palette: Palette;
   /** Taille de l'ombre douce au sol, posé (largeur x, profondeur z). */
   ombre: readonly [number, number];
+  /** Opacité de l'ombre douce, posé (0,4 ; plus légère sous les briques plates). */
+  opaciteOmbre?: number | undefined;
   mouvementReduit?: boolean | undefined;
   children: ReactNode;
 }): JSX.Element {
@@ -90,7 +93,11 @@ export function ObjetPose({
   return (
     <group ref={racine} name={`objet-${objet}`} userData={{ objet }}>
       <group ref={ombreSol} rotation={[0, angle, 0]}>
-        <OmbreDouce c={palette.lumiere.ombre} s={ombre} opacite={leve ? 0.32 : 0.4} />
+        <OmbreDouce
+          c={palette.lumiere.ombre}
+          s={ombre}
+          opacite={leve ? opaciteOmbre * 0.8 : opaciteOmbre}
+        />
       </group>
       <group ref={corps}>{children}</group>
     </group>

@@ -16,6 +16,7 @@
  *   Marius arrive, et Mamie Rose part avec le bébé Abyssin (`&depart=0` pour ne pas le faire).
  *   `&deplacer=foin&vers=4,5` montre un déplacement en cours (cases possibles en vert, objet
  *   soulevé sur la case visée, en rouge doux si elle est refusée).
+ * - J6 : `&constructions=1` (vue `marche`) pose les 7 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
  */
@@ -29,7 +30,15 @@ import {
   type TypeId,
   type VillageoisId,
 } from '@foliii/content';
-import { casesPossibles, creerFerme, estRotation, verifierPose } from '@foliii/game-core';
+import {
+  casesPossibles,
+  creerFerme,
+  estRotation,
+  objetsPresents,
+  tailleGrille,
+  verifierPose,
+  type Ferme,
+} from '@foliii/game-core';
 import { Cadrage } from '../ui/Cadrage';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
@@ -131,6 +140,43 @@ function deplacementDemande(): DeplacementEnScene | null {
   };
 }
 
+/**
+ * J6 : `&constructions=1` (vue `marche`) achète et pose les 7 constructions, chacune sur la case
+ * possible la plus proche de sa place d'exemple (`casesPossibles` de game-core, rotation 0), dans
+ * la ferme de la cabane demandée (`&cabane=3` : 12 × 12). `&constructions=tunnel,enclos` : celles-là.
+ */
+const PLACES_CONSTRUCTIONS: ReadonlyArray<[ObjetId, number, number]> = [
+  ['enclos', -2, 6],
+  ['solDoux', 2, 7],
+  ['aireJeu', 6, 6],
+  ['tunnel', 2, 4],
+  ['cachetteMaison', 0, 2],
+  ['cachetteFoin', 5, 3],
+  ['jouets', -1, 4],
+];
+function fermeConstructions(): Ferme | null {
+  const demande = params.get('constructions');
+  if (!demande) return null;
+  const voulues = demande === '1' ? null : demande.split(',');
+  const cabanes = (['cabane', 'cabaneEtage', 'cabaneManoir'] as const).slice(
+    0,
+    niveauDeVitrine - 1,
+  );
+  let ferme: Ferme = { ...creerFerme(0), achats: [...achats, ...cabanes] };
+  for (const [id, i, j] of PLACES_CONSTRUCTIONS) {
+    if (voulues && !voulues.includes(id)) continue;
+    const essai = { ...ferme, achats: [...ferme.achats, id as AchatId] };
+    const possibles = casesPossibles(essai, id, 0);
+    const coin = possibles.sort(
+      (a, b) => Math.hypot(a.i - i, a.j - j) - Math.hypot(b.i - i, b.j - j),
+    )[0];
+    if (!coin) continue;
+    ferme = { ...essai, disposition: { ...essai.disposition, [id]: { ...coin, rotation: 0 } } };
+  }
+  return ferme;
+}
+const FERME_CONSTRUCTIONS = fermeConstructions();
+
 /** Démonstration du marché du village (J3). */
 function Marche() {
   const [cochons, setCochons] = useState<CochonEnScene[]>(
@@ -165,6 +211,13 @@ function Marche() {
     villageois,
     emplacements: { mangeoire: etatAchat('mangeoire'), abreuvoir: etatAchat('abreuvoir') },
     niveauCabane,
+    ...(FERME_CONSTRUCTIONS && {
+      tailleGrille: tailleGrille(FERME_CONSTRUCTIONS),
+      placement: {
+        disposition: FERME_CONSTRUCTIONS.disposition,
+        presents: objetsPresents(FERME_CONSTRUCTIONS),
+      },
+    }),
   };
   return (
     <Prairie
