@@ -14,6 +14,7 @@
   "dependencies": {
     "@foliii/game-core": "workspace:*",
     "@foliii/protocol": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
     "hono": "^5.0.1"
   },
   "devDependencies": {
