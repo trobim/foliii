@@ -258,6 +258,60 @@
         "porte-A.png"
       ],
       "texte": "Portrait smartphone game screen, EXACT same camera, UI corners and soft fluffy felt plush toy art style as the FIRST attached screenshot (matte, very rounded, pastel colors). The floating square grass island is now a bit BIGGER: it has one extra band of grass tiles along its two FRONT edges (the edges nearest to the camera), and this band is part of the SAME island, same grass, same brown soil edge underneath, no gap, no separate floating slab. The fenced farm (shed, pigs, nest, hay, cactus, wooden fence with its small gate) stays exactly the same, sitting on the back part of the island. On the extra band, OUTSIDE the fence, a light beige cobblestone path runs from the LEFT corner of the island, along the front-left side, around the front corner (bottom of the screen), along the front-right side, to the RIGHT corner of the island. A small branch of the path connects to the fence gate. At each of the two ends of the path, exactly on the left corner and on the right corner of the island, stands one magic door exactly like the SECOND attached image (mint green and cream felt arch, half-open rounded door, glowing pastel pink and lilac swirl inside), facing along the path. Left corner door: a villager (round chubby felt grandmother with a straw hat) steps OUT of the glowing swirl. Right corner door: a boy villager with a red scarf walks INTO the swirl with a small guinea pig trotting behind him. One villager waits on the path near the gate. The whole island must fit on the screen. No new text."
+    },
+    {
+      "id": "CABANE-1",
+      "ratio": "1:1",
+      "references": [
+        "cabane-actuelle.png",
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the FIRST attached image), plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters. EXACT same art style, wood color, terracotta roof color and plank style as the FIRST attached image (the current guinea pig shed): soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The building is a modular game brick: it stands on a perfectly flat SQUARE base plate of soft felt grass, nothing sticks out of the square footprint. The main front door stays at the same place as in the first image (front-left face, ground level), round-topped and guinea-pig sized. Footprint: 3 by 3 square grass tiles, the shed fills the middle. Evolution stage 1 of 4 of the same shed, it must clearly look like the same family of building, just bigger and fancier. The building: the current small shed, cleaned up: light wooden planks, rounded terracotta roof, one round door, one small square window, a little hay bale beside the door, a tiny wooden name sign above the door with no letters."
+    },
+    {
+      "id": "CABANE-2",
+      "ratio": "1:1",
+      "references": [
+        "cabane-actuelle.png",
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the FIRST attached image), plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters. EXACT same art style, wood color, terracotta roof color and plank style as the FIRST attached image (the current guinea pig shed): soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The building is a modular game brick: it stands on a perfectly flat SQUARE base plate of soft felt grass, nothing sticks out of the square footprint. The main front door stays at the same place as in the first image (front-left face, ground level), round-topped and guinea-pig sized. Footprint: 3 by 3 square grass tiles, the building fills almost the whole square. Evolution stage 2 of 4 of the same shed, it must clearly look like the same family of building, just bigger and fancier. The building: the shed made WIDER: a second little wing added on the right side with its own lower terracotta roof and a second ROUND window, a soft felt awning over the door, a small hay rack on the wall, a cosy round tunnel entrance (hiding spot) in the felt grass at the corner. Still one floor."
+    },
+    {
+      "id": "CABANE-3",
+      "ratio": "1:1",
+      "references": [
+        "cabane-actuelle.png",
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the FIRST attached image), plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters. EXACT same art style, wood color, terracotta roof color and plank style as the FIRST attached image (the current guinea pig shed): soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The building is a modular game brick: it stands on a perfectly flat SQUARE base plate of soft felt grass, nothing sticks out of the square footprint. The main front door stays at the same place as in the first image (front-left face, ground level), round-topped and guinea-pig sized. Footprint: 3 by 3 square grass tiles, the building fills the square and grows in height. Evolution stage 3 of 4 of the same shed, it must clearly look like the same family of building, just bigger and fancier. The building: the shed now has a SECOND FLOOR (an étage): a cute upper room with a round window and a little balcony with a rounded felt railing, a gentle wooden ramp with cleats wrapping along the side from the ground to the balcony (guinea pigs cannot climb ladders), a striped pastel hammock under the balcony, chew toys (wooden ball, carrot-shaped chew stick) near the door, the right wing from stage 2 still there."
+    },
+    {
+      "id": "CABANE-4",
+      "ratio": "1:1",
+      "references": [
+        "cabane-actuelle.png",
+        "style-foin.png"
+      ],
+      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the FIRST attached image), plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters. EXACT same art style, wood color, terracotta roof color and plank style as the FIRST attached image (the current guinea pig shed): soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The building is a modular game brick: it stands on a perfectly flat SQUARE base plate of soft felt grass, nothing sticks out of the square footprint. The main front door stays at the same place as in the first image (front-left face, ground level), round-topped and guinea-pig sized. Footprint: 4 by 4 square grass tiles, the building fills the whole square. Evolution stage 4 of 4 of the same shed, it must clearly look like the same family of building, just bigger and fancier. The building: a proud little guinea pig manor: two floors plus a small round tower with a pointed rounded cone roof and a tiny flag with no symbol, the ramp and balcony from stage 3, a little slide from the balcony down to a soft felt sand pit, several round hiding holes, flower boxes under the windows, a small fenced play yard with a tunnel and a seesaw on one side, a little wooden mailbox. Still the same light wood and terracotta roofs."
+    },
+    {
+      "id": "CABANE-A-evolution",
+      "ratio": "16:9",
+      "references": [
+        "cabane-actuelle.png",
+        "style-foin.png"
+      ],
+      "texte": "Game design sheet, plain pure white background, soft even studio lighting, no text, no numbers, no arrows with text. Show FOUR stages of the evolution of the same guinea pig shed in one row, from left to right, each standing on its own flat square base of soft felt grass, all seen from the same three-quarter front view from slightly above, all at the same scale so the growth is visible, with small soft pastel arrows between them. EXACT same art style, wood and terracotta roof as the attached image: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13. Stage 1 (smallest): the attached small wooden shed, round door, one window. Stage 2: same shed WIDER with a second little wing and a second round window, a felt awning over the door, a round tunnel hiding spot at the corner. Stage 3: same building with a SECOND FLOOR, a balcony with rounded railing, a gentle wooden ramp along the side up to the balcony, a striped hammock, chew toys. Stage 4 (biggest): a cute guinea pig manor, two floors plus a small round tower with a cone roof, a slide from the balcony to a felt sand pit, flower boxes, a small fenced play yard with a tunnel. The front door always stays at the same place (front-left face, ground level). A few tiny cute guinea pigs (round, felt, orange-cream and white-brown) around the buildings for scale."
+    },
+    {
+      "id": "CABANE-B-quartier",
+      "ratio": "16:9",
+      "references": [
+        "cabane-actuelle.png",
+        "style-foin.png"
+      ],
+      "texte": "Game design sheet, plain pure white background, soft even studio lighting, no text, no numbers. Alternative direction for the evolution of a guinea pig farm: instead of one building that grows, the attached small shed stays the same and the player adds MODULAR felt room bricks that snap next to it and on top of it on a square grid, seamlessly. Show FOUR stages in one row from left to right, same three-quarter view from slightly above, same scale, small soft pastel arrows between them, each on a flat square felt grass base made of visible square tiles. Stage 1: the attached shed alone on 3 by 3 tiles. Stage 2: the shed plus one attached square room brick on its right (hay storage with a round window) and one tunnel brick (a half-buried soft felt tube used as a hiding spot). Stage 3: a second-floor room brick stacked on top of the shed with a balcony, joined by a gentle ramp brick, plus a hammock brick. Stage 4: a little village of joined bricks on 4 by 4 tiles: tower brick with cone roof, slide brick, sand pit brick, play yard brick with seesaw, all touching without gaps. EXACT same art style, wood and terracotta roof as the attached image: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13. A few tiny cute felt guinea pigs around for scale."
     }
   ]
 }
