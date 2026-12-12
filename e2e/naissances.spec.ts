@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * Parcours du nid douillet à préparer (contrat J2+) : toucher le nid → « Préparer le nid » →
- * mini-défi (réussi : nid doré ; raté : nid préparé quand même) → le duo trottine au nid et y fait
+ * mini-défi (réussi : nid doré ; raté : on rejoue, le nid reste plat ; « Passer » : rien ne change) → le duo trottine au nid et y fait
  * la sieste → naissance surprise → nid défait. Aussi : jamais de duo en famille, nid qui attend
  * (cabane pleine…), carnet (« Secrets du carnet »), migration des sauvegardes v1 et v2, séance
  * « enfant ». Le temps passe avec page.clock ; les fermes particulières sont injectées dans
@@ -191,6 +191,11 @@ async function lancerLeTri(page: Page) {
 /** Joue le tri des légumes sans une erreur (le tirage est forcé par `poserLesAstuces`). */
 async function gagnerLeDefi(page: Page) {
   await lancerLeTri(page);
+  await gagnerLeTriDejaLance(page);
+}
+
+/** Joue les 12 légumes sans erreur quand la partie est déjà lancée (aussi après « Rejouer »). */
+async function gagnerLeTriDejaLance(page: Page) {
   for (let i = 0; i < 12; i++) {
     const nom = (await page.locator('.md-tapis').getAttribute('aria-label')) ?? '';
     // Le jeu ignore un 2e appui à moins de 130 ms (anti-rebond) : on laisse passer ce délai.
@@ -205,7 +210,7 @@ async function gagnerLeDefi(page: Page) {
   await expect(defi(page)).toHaveCount(0);
 }
 
-/** Tri avec une seule erreur (le premier légume dans le mauvais bac), puis tout le reste juste. */
+/** Tri avec une seule erreur (le premier légume dans le mauvais bac), puis tout le reste juste : raté. */
 async function trierAvecUneErreur(page: Page) {
   await lancerLeTri(page);
   for (let i = 0; i < 12; i++) {
@@ -218,20 +223,35 @@ async function trierAvecUneErreur(page: Page) {
     if (i < 11) await expect(page.locator('.md-progression li.fait')).toHaveCount(i + 1);
     if (i < 11) await expect(page.locator('.md-tapis')).toHaveAttribute('aria-label', /Légume/);
   }
+  // Raté : plus de sortie automatique, un seul gros « Rejouer » attend l'enfant.
   await expect(defi(page)).toHaveAttribute('data-phase', 'fin');
-  await page.clock.runFor(2000);
-  await expect(defi(page)).toHaveCount(0);
+  await expect(page.locator('.md-fin.rate')).toBeVisible();
+  await page.clock.runFor(5000);
+  await expect(defi(page)).toBeVisible();
+  await expect(bouton(page, 'Rejouer')).toBeVisible();
 }
 
-/** Toucher le nid (bouton caché), « Préparer le nid », puis « Passer » : mini-défi raté. */
-async function preparerLeNid(page: Page) {
+/** Après un raté : « Rejouer » relance le même défi sans démo (tri : 12 légumes, phase jeu). */
+async function rejouer(page: Page) {
+  await bouton(page, 'Rejouer').click();
+  await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
+  await expect(page.locator('.md-progression li')).toHaveCount(12);
+  await expect(page.locator('.md-progression li.fait')).toHaveCount(0);
+}
+
+/** Ouvre le défi : toucher le nid (bouton caché), puis « Préparer le nid ». */
+async function ouvrirLeDefi(page: Page) {
   await appuyer(nidClavier(page));
   await menuNid(page, 'Nid douillet tout plat')
     .getByRole('button', { name: 'Préparer le nid' })
     .click();
   await expect(defi(page)).toBeVisible();
-  await bouton(page, 'Passer').click();
-  await expect(defi(page)).toHaveCount(0);
+}
+
+/** Toucher le nid, « Préparer le nid », puis réussir le défi : nid doré (seule façon de le préparer). */
+async function preparerLeNid(page: Page) {
+  await ouvrirLeDefi(page);
+  await gagnerLeDefi(page);
 }
 
 /* ---------------------------------------------------------------------------------- fermes */
@@ -371,16 +391,16 @@ test.describe('Le nid douillet à préparer', () => {
     expect(await nomsDesCochons(page)).toHaveLength(2);
     expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
 
-    // Préparer le nid (mini-défi passé : raté, le nid est préparé quand même).
+    // Préparer le nid (mini-défi réussi : le nid est doré).
     await preparerLeNid(page);
-    await expect(reaction(page)).toContainText('Nid préparé');
+    await expect(reaction(page)).toContainText('Nid doré');
     // Le duo vient faire la sieste : barre de progression sur le nid, sauvegarde « occupe ».
     await passerLeTemps(page, 0.2);
     await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
     const nid = (await lireSauvegarde(page)).nid;
     expect([...nid.parents].sort()).toEqual(['chocolat', 'popcorn']);
     expect(nid.finPrevue - nid.debut).toBe(3 * MIN);
-    expect(nid.bonusMiniDefi).toBe(false);
+    expect(nid.bonusMiniDefi).toBe(true);
     // Sieste : toucher le nid dit de chuchoter, avec le temps restant.
     await appuyer(nidClavier(page));
     await expect(cactus(page)).toContainText(/Chut, sieste au nid/);
@@ -470,8 +490,7 @@ test.describe('Le nid douillet à préparer', () => {
       .getByRole('button', { name: 'Préparer le nid' })
       .click();
     await expect(defi(page)).toBeVisible();
-    await bouton(page, 'Passer').click();
-    await expect(defi(page)).toHaveCount(0);
+    await gagnerLeDefi(page);
     await passerLeTemps(page, 0.2);
     await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
     await toucherNid3D(page);
@@ -499,30 +518,63 @@ test.describe('Le nid douillet à préparer', () => {
     expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 
-  test('une seule erreur au tri = raté : le nid est préparé, sans dorure et sans bonus', async ({
+  test('une erreur au tri : « Rejouer », le nid reste plat ; puis réussite : nid doré et sieste', async ({
     page,
   }) => {
     test.slow();
     await injecter(page, fermeV3([POPCORN, CHOCOLAT], { nid: { etat: 'vide' } }));
     await ouvrir(page);
-    await appuyer(nidClavier(page));
-    await menuNid(page, 'Nid douillet tout plat')
-      .getByRole('button', { name: 'Préparer le nid' })
-      .click();
+    await ouvrirLeDefi(page);
     await trierAvecUneErreur(page);
-    await expect(reaction(page)).toContainText('Nid préparé');
-    await expect(reaction(page)).not.toContainText('Nid doré');
-    // Le duo est content : il vient aussitôt, mais le nid n'a jamais été doré.
+    // Raté : rien ne se passe côté ferme, le nid reste plat.
+    await expect(reaction(page)).not.toContainText(/Nid (préparé|doré)/);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('plat');
+    // Rejouer : même défi, sans démo ; un deuxième raté ne change rien non plus.
+    await rejouer(page);
+    await gagnerLeTriDejaLance(page);
+    await expect(reaction(page)).toContainText('Nid doré');
     await passerLeTemps(page, 0.2);
     await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).toBe('occupe');
-    expect((await lireSauvegarde(page)).nid.bonusMiniDefi).toBe(false);
+    expect((await lireSauvegarde(page)).nid.bonusMiniDefi).toBe(true);
     await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('occupe');
   });
 
-  test('mini-défi raté : nid préparé quand même, sans bonus ; on peut le défaire', async ({
+  test('« Passer » après un échec : le défi se ferme, le nid reste plat, Piquou dit de retenter', async ({
     page,
   }) => {
-    // Pas de duo possible (Popcorn pas content) : le nid reste préparé, on peut le lire et le défaire.
+    test.slow();
+    await injecter(page, fermeV3([POPCORN, CHOCOLAT], { nid: { etat: 'vide' } }));
+    await ouvrir(page);
+    await ouvrirLeDefi(page);
+    await trierAvecUneErreur(page);
+    await bouton(page, 'Passer').click();
+    await expect(defi(page)).toHaveCount(0);
+    await expect(cactus(page)).toContainText(
+      'Le nid attend que tu réussisses le défi. Retente quand tu veux !',
+    );
+    await passerLeTemps(page, 5);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('plat');
+    await expect(menuNid(page)).toHaveCount(0);
+    // Le nid se prépare de nouveau : le menu propose encore « Préparer le nid ».
+    await appuyer(nidClavier(page));
+    await expect(menuNid(page, 'Nid douillet tout plat')).toBeVisible();
+  });
+
+  test('« Passer » sans avoir joué : même chose, le nid reste plat', async ({ page }) => {
+    await ouvrir(page);
+    await ouvrirLeDefi(page);
+    await bouton(page, 'Passer').click();
+    await expect(defi(page)).toHaveCount(0);
+    await expect(cactus(page)).toContainText(/Le nid attend que tu réussisses le défi/);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+  });
+
+  test('un nid préparé qui attend (pas de duo) : Piquou dit pourquoi, on peut le défaire', async ({
+    page,
+  }) => {
+    // Pas de duo possible (Popcorn pas content) : le nid, doré par la réussite, attend.
     await injecter(
       page,
       fermeV3([{ ...POPCORN, satiete: 30, hydratation: 30, bonheur: 30 }, CHOCOLAT], {
@@ -531,18 +583,18 @@ test.describe('Le nid douillet à préparer', () => {
     );
     await ouvrir(page);
     await preparerLeNid(page);
-    await expect(reaction(page)).toContainText('Nid préparé');
+    await expect(reaction(page)).toContainText('Nid doré');
     expect((await lireSauvegarde(page)).nid).toMatchObject({
       etat: 'prepare',
-      bonusMiniDefi: false,
+      bonusMiniDefi: true,
     });
-    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('prepare');
+    await expect.poll(async () => (await nidSurEcran(page))?.apparence).toBe('dore');
 
-    // Toucher le nid préparé : Piquou dit gentiment pourquoi personne ne vient, « Défaire le nid ».
+    // Toucher le nid : Piquou dit gentiment pourquoi personne ne vient, « Défaire le nid ».
     await appuyer(nidClavier(page));
     await expect(cactus(page)).toContainText(/prêt, mais personne ne vient/);
     await expect(cactus(page)).toContainText(/contents/);
-    const m = menuNid(page, 'Nid douillet préparé');
+    const m = menuNid(page, 'Nid douillet doré');
     await expect(m).toBeVisible();
     await expect(m.getByRole('button')).toHaveCount(1);
     await m.getByRole('button', { name: 'Défaire le nid' }).click();
@@ -756,7 +808,7 @@ test.describe('Le nid douillet à préparer', () => {
     expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 
-  test('un mini-défi lancé et laissé en route : démonstration, partie, message de fin, nid préparé', async ({
+  test('un mini-défi lancé et laissé en route : démonstration, partie, message de fin « raté », Rejouer, nid plat', async ({
     page,
   }) => {
     // Temps réel (les défis durent 8 ou 15 s) : une horloge truquée rejouerait des centaines d'images.
@@ -774,10 +826,18 @@ test.describe('Le nid douillet à préparer', () => {
     await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
     // Rien n'est touché : le temps finit la partie, jamais de blocage.
     await expect(defi(page)).toHaveAttribute('data-phase', 'fin', { timeout: 90_000 });
-    await expect(bouton(page, 'Passer')).toHaveCount(0);
-    await expect(defi(page)).toHaveCount(0, { timeout: 5000 });
-    expect((await lireSauvegarde(page)).nid.etat).not.toBe('vide');
-    await expect(reaction(page)).toContainText(/nid/i);
+    // Rien n'a été trié : raté. Plus de sortie automatique, un gros « Rejouer » attend l'enfant.
+    await expect(page.locator('.md-fin.rate')).toBeVisible();
+    await expect(bouton(page, 'Rejouer')).toBeVisible();
+    await page.waitForTimeout(3000);
+    await expect(defi(page)).toBeVisible();
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+    // « Rejouer » relance la partie sans démo ; « Passer » sort sans rien préparer.
+    await bouton(page, 'Rejouer').click();
+    await expect(defi(page)).toHaveAttribute('data-phase', 'jeu');
+    await bouton(page, 'Passer').click();
+    await expect(defi(page)).toHaveCount(0);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
   });
 });
 
@@ -800,8 +860,7 @@ test.describe('Textes du nid', () => {
     await menuNid(page, 'Nid douillet tout plat')
       .getByRole('button', { name: 'Préparer le nid' })
       .click();
-    await bouton(page, 'Passer').click();
-    await expect(defi(page)).toHaveCount(0);
+    await gagnerLeDefi(page);
     await sain();
     await appuyer(nidClavier(page));
     await sain();
@@ -1016,8 +1075,7 @@ test.describe('Vacances au Pérou', () => {
       .getByRole('button', { name: 'Préparer le nid' })
       .click();
     await expect(defi(page)).toBeVisible();
-    await bouton(page, 'Passer').click();
-    await expect(defi(page)).toHaveCount(0);
+    await gagnerLeDefi(page);
     expect((await lireSauvegarde(page)).nid.etat).not.toBe('vide');
     // Le carnet garde les pages obtenues : un départ ne les efface jamais.
     const s = await lireSauvegarde(page);
@@ -1281,7 +1339,7 @@ test.describe('Le carnet', () => {
 });
 
 test.describe('Séance « enfant » du nid', () => {
-  test('appuis très rapides sur le nid, « Préparer le nid » et Passer : un seul nid, aucune erreur', async ({
+  test('appuis très rapides sur le nid, « Préparer le nid » et Passer : un seul défi, un seul nid, aucune erreur', async ({
     page,
   }) => {
     const erreurs: string[] = [];
@@ -1302,12 +1360,20 @@ test.describe('Séance « enfant » du nid', () => {
         el.click();
       });
     await expect(defi(page)).toHaveCount(1);
-    // Deux appuis de suite sur Passer : un seul nid préparé.
+    // Deux appuis de suite sur Passer : le défi se ferme une fois, le nid reste plat.
     await bouton(page, 'Passer').evaluate((el: HTMLElement) => {
       el.click();
       el.click();
     });
     await expect(defi(page)).toHaveCount(0);
+    await passerLeTemps(page, 0.2);
+    expect((await lireSauvegarde(page)).nid).toEqual({ etat: 'vide' });
+    // Puis on réussit le défi : un seul nid doré, qui se prépare une seule fois.
+    await appuyer(nidClavier(page));
+    await menuNid(page, 'Nid douillet tout plat')
+      .getByRole('button', { name: 'Préparer le nid' })
+      .click();
+    await gagnerLeDefi(page);
     await passerLeTemps(page, 0.2);
     const nid = (await lireSauvegarde(page)).nid;
     expect(['prepare', 'occupe']).toContain(nid.etat);
@@ -1334,16 +1400,13 @@ test.describe('Séance « enfant » du nid', () => {
     await ouvrir(page);
     for (let i = 0; i < 3; i++) {
       await appuyer(nidClavier(page));
-      await menuNid(page, 'Nid douillet préparé')
-        .getByRole('button', { name: 'Défaire le nid' })
-        .click();
+      await menuNid(page).getByRole('button', { name: 'Défaire le nid' }).click();
       await expect(reaction(page)).toContainText('Nid défait');
       await appuyer(nidClavier(page));
       await menuNid(page, 'Nid douillet tout plat')
         .getByRole('button', { name: 'Préparer le nid' })
         .click();
-      await bouton(page, 'Passer').click();
-      await expect(defi(page)).toHaveCount(0);
+      await gagnerLeDefi(page);
     }
     expect((await lireSauvegarde(page)).nid.etat).toBe('prepare');
     expect(erreurs).toEqual([]);
