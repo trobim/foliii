@@ -419,6 +419,60 @@
         "porte-A.png"
       ],
       "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same object, colors and soft fluffy felt plush toy style as the attached image (mint green and cream felt blocks, round arched top, star keystone, star keystone, tiny felt flowers at the feet, square base of mint felt tiles), BUT WITHOUT THE DOOR LEAF AND WITHOUT ANY LANTERN INSIDE THE OPENING (the small round star lantern now sits ON TOP of the keystone, outside the opening): there is no door at all, only the free-standing open arch. The whole opening is filled with the glowing swirling pastel pink, lilac and light blue magic light. The opening is wide and clear from the base to the top of the arch, nothing blocks it, so a character can walk straight through the middle. Perfectly symmetrical arch."
+    },
+    {
+      "id": "MONDE-A-archipel-carte",
+      "ratio": "9:16",
+      "references": [
+        "monde-actuel-telephone.png",
+        "monde-ferme-14-telephone.png"
+      ],
+      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept A 'Archipel': the player has pinched out. The screen shows a WORLD MAP of the Prairie archipelago seen from high above: 6 small floating grass islands in the pastel sky, connected by little wooden rope bridges. The home island in the center with the red-roof shed and fence; a vegetable-garden island with rows of carrots and lettuce; a hay-field island; a play island with tunnels; one island still covered in mist with a small padlock and a coin price tag; the village island with the magic mint arch portal. Each island has a small floating round badge above it summarizing it (heart, carrot, '3 cochons', '!' alert). No individual guinea pigs visible at this zoom, only badges. Top: slim cream bar with level and coins. Bottom: small hint 'Touche une île pour y aller'."
+    },
+    {
+      "id": "MONDE-A-archipel-ile",
+      "ratio": "9:16",
+      "references": [
+        "monde-actuel-telephone.png",
+        "monde-ferme-14-telephone.png"
+      ],
+      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept A 'Archipel', zoomed in: after tapping one island the camera flew down to it. The vegetable-garden island fills the screen: neat rows of felt carrots and lettuce on brown soil tiles, two guinea pigs nibbling, one tile shows a tap ring with a small radial menu ('Planter', 'Arroser', 'Récolter'). At the screen edges you can see the beginning of the rope bridges leading to neighboring islands, with small arrow chips 'Cabane' and 'Foin' at the edges to jump there. Bottom-left Piquou button, bottom-right orange '+' button, top-left a small round 'carte' button with a map icon."
+    },
+    {
+      "id": "MONDE-B-grande-terre",
+      "ratio": "9:16",
+      "references": [
+        "monde-actuel-telephone.png",
+        "monde-ferme-14-telephone.png"
+      ],
+      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept B 'Grande terre': one big continuous farm land seen with a fixed true isometric camera (no perspective, no rotation), like a classic farm builder. The view is zoomed so guinea pigs are large and easy to tap. The land extends beyond the screen in every direction: fenced enclosures, a vegetable garden, a hay field, paths. The player drags one finger to slide the view (show a small finger icon with a 4-direction arrow hint). Areas not yet bought at the edges are covered by soft pastel fog with a small coin price sign 'Agrandir 150'. A tiny round minimap in the top-right corner shows the whole land with a white rectangle for the current view."
+    },
+    {
+      "id": "MONDE-C-une-ile-par-ecran",
+      "ratio": "9:16",
+      "references": [
+        "monde-actuel-telephone.png",
+        "monde-ferme-14-telephone.png"
+      ],
+      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept C 'Une île par écran': the screen shows exactly one island centered and large (the vegetable garden island), with its name on a ribbon 'Le potager'. Below the island, a row of 5 small dots like a page indicator, the third one active, and small left and right arrow chips at the screen edges showing tiny thumbnails of the previous island (the shed) and the next one (hay field). A hand icon shows swiping left and right. Clean and simple, big tap targets, guinea pigs clearly visible."
+    },
+    {
+      "id": "MONDE-D-zoom-semantique",
+      "ratio": "9:16",
+      "references": [
+        "monde-actuel-telephone.png",
+        "monde-ferme-14-telephone.png"
+      ],
+      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept D 'Zoom en trois niveaux': a single image split into three horizontal bands showing the SAME farm at three zoom levels, separated by thin white lines with small labels. Top band 'Monde': several floating islands far away, each with only a round icon badge. Middle band 'Île': one island, guinea pigs visible as small fluffy balls with heart bars, buildings readable. Bottom band 'Enclos': very close on one enclosure, a guinea pig large with its radial menu of round action buttons around it. Small pinch gesture icons between bands."
+    },
+    {
+      "id": "MONDE-E-mondes-porte",
+      "ratio": "9:16",
+      "references": [
+        "monde-actuel-telephone.png",
+        "monde-ferme-14-telephone.png"
+      ],
+      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept E 'Voyager entre les mondes': the magic mint arch portal glowing pink and lilac on the village island. Through it the player sees a full-screen WORLD SELECTION map: four big floating islands in a circle in a pastel sky, each a different world: Neige (snowy white island with ice crystals and a snow cabin), Volcan (warm orange rocky island with a small cute smoking volcano), Espace (lilac island with little planets and stars floating around), Jungle (lush green island with big leaves and vines). Each world has a French name ribbon, the not-yet-unlocked ones are softly greyed with a padlock and a level badge 'Niv. 10'. The home Prairie island is small in the middle with a 'Ma ferme' ribbon."
     }
   ]
 }
