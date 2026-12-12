@@ -410,18 +410,18 @@ function Pollen({ palette, immobile }: { palette: Palette; immobile: boolean }) 
 // ---------------------------------------------------------------------------------------------
 // Nuages autour de l'île
 
-/** Chaque nuage : angle autour de l'île, distance, hauteur, taille. */
+/**
+ * Petits nuages en 3D, juste sous l'île qui flotte dans le ciel : vus de la caméra, ils passent
+ * sous la ferme, jamais derrière elle. Les nuages du ciel sont peints dans le fond (Ciel.tsx).
+ * (Retour de Fabio du 12 décembre 2026 : les nuages derrière la cabane étaient trop bas.)
+ * Chaque nuage : angle autour de l'île, distance, hauteur, taille.
+ */
 const NUAGES = [
-  { a: 3.3, d: 12, y: -2.2, t: 0.85 },
-  { a: 4.2, d: 13, y: -3.2, t: 0.7 },
-  { a: 2.55, d: 11.5, y: -3.0, t: 0.75 },
-  { a: 5.45, d: 11, y: -2.6, t: 0.7 },
-  { a: 0.95, d: 9, y: -4.6, t: 0.9 },
-  { a: 0.1, d: 10, y: -4.0, t: 0.65 },
-  { a: 1.8, d: 10, y: -4.2, t: 0.7 },
-  // Deux nuages hauts, loin derrière la cabane : habillent le ciel en mode portrait.
-  { a: 3.86, d: 18, y: -6.9, t: 1.15 },
-  { a: 4.04, d: 24, y: -11.2, t: 1.0 },
+  { a: 0.25, d: 8.5, y: -4.4, t: 0.85 },
+  { a: 0.95, d: 9.5, y: -5.0, t: 0.95 },
+  { a: 1.65, d: 8.5, y: -4.2, t: 0.8 },
+  { a: 2.9, d: 8, y: -5.2, t: 0.75 },
+  { a: 5.6, d: 8, y: -4.8, t: 0.75 },
 ] as const;
 /** Boules d'un nuage (x, y, z, rayon) : dodu au milieu, plat dessous. */
 const BOULES: ReadonlyArray<readonly [number, number, number, number]> = [

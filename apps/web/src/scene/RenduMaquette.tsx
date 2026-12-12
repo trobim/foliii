@@ -15,6 +15,8 @@ import {
   ShaderMaterial,
   Sprite,
   Vector2,
+  Matrix3,
+  Texture,
   WebGLRenderTarget,
   type Camera,
   type PerspectiveCamera,
@@ -60,6 +62,9 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uCielHaut;
   uniform vec3 uCielMilieu;
   uniform vec3 uCielBas;
+  uniform sampler2D tCiel;
+  uniform mat3 uCielUv;
+  uniform float uCielPeint; // 1 = ciel peint (texture de Ciel.tsx), 0 = dégradé seul
   uniform sampler2D tOcclusion;
   uniform vec2 uTailleOcclusion;
   uniform float uOcclusion; // 0 = pas d'occlusion
@@ -67,7 +72,13 @@ const FRAGMENT = /* glsl */ `
   varying vec2 vUv;
 
   // Même dégradé que Ciel.tsx (haut, milieu à 55 % depuis le haut, horizon), en sRGB.
-  vec3 ciel(float y) {
+  vec3 ciel(vec2 uv) {
+    if (uCielPeint > 0.5) {
+      // Texture en sRGB décodée en linéaire à la lecture : on la ré-encode (comme le dégradé).
+      vec4 t = texture2D(tCiel, (uCielUv * vec3(uv, 1.0)).xy);
+      return sRGBTransferOETF(t).rgb;
+    }
+    float y = uv.y;
     return y > 0.45
       ? mix(uCielMilieu, uCielHaut, (y - 0.45) / 0.55)
       : mix(uCielBas, uCielMilieu, y / 0.45);
@@ -113,7 +124,7 @@ const FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(a > 0.001 ? c.rgb / c.a : vec3(0.0), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    gl_FragColor.rgb = mix(ciel(vUv.y), gl_FragColor.rgb, a);
+    gl_FragColor.rgb = mix(ciel(vUv), gl_FragColor.rgb, a);
   }
 `;
 
@@ -204,6 +215,9 @@ class PasseMaquette {
       uCielHaut: { value: this.cielHaut },
       uCielMilieu: { value: this.cielMilieu },
       uCielBas: { value: this.cielBas },
+      tCiel: { value: null as Texture | null },
+      uCielUv: { value: new Matrix3() },
+      uCielPeint: { value: 0 },
       tOcclusion: { value: this.cibleOcclusion.texture },
       uTailleOcclusion: { value: this.tailleOcclusion },
       uOcclusion: { value: 0 },
@@ -369,7 +383,15 @@ class PasseMaquette {
     gl.setRenderTarget(null);
     gl.setClearColor(this.couleurFond, alpha);
 
-    // 2. Composition floue à l'écran (avec le ciel).
+    // 2. Composition floue à l'écran (avec le ciel, peint par Ciel.tsx s'il est posé).
+    const u = this.materiau.uniforms;
+    if (fond instanceof Texture) {
+      u['tCiel']!.value = fond;
+      (u['uCielUv']!.value as Matrix3).copy(fond.matrix);
+      u['uCielPeint']!.value = 1;
+    } else {
+      u['uCielPeint']!.value = 0;
+    }
     gl.render(this.ecran, this.camera);
 
     // 3. Les sprites, nets et sans brume, par-dessus.

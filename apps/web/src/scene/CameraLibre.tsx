@@ -8,11 +8,12 @@ import { HAUT_COCHON, type Positions } from './CochonPromeneur';
 export const ANGLE_MIN = (25 * Math.PI) / 180;
 export const ANGLE_MAX = (65 * Math.PI) / 180;
 /**
- * Champ de vision vertical de la caméra en perspective : étroit, comme un téléobjectif. L'image
- * reste presque isométrique (la ferme ne se déforme pas), mais garde une vraie profondeur :
- * effet « maquette photographiée de près » des rendus de référence.
+ * Champ de vision vertical de la caméra en perspective : très étroit, comme un téléobjectif.
+ * L'image est presque isométrique (le sol reste droit, le fond de l'île n'est pas écrasé, le
+ * devant pas gonflé), mais garde un peu de profondeur. 30° déformait l'île sur téléphone
+ * (retour de Fabio du 12 décembre 2026).
  */
-export const FOV_PRAIRIE = 30;
+export const FOV_PRAIRIE = 20;
 /** Zoom permis (rapprochement), par rapport à la distance de départ choisie par l'interface. */
 export const ZOOM_MIN = 0.7;
 export const ZOOM_MAX = 2.5;

@@ -182,9 +182,11 @@ const PRAIRIE: Palette = {
     sol: '#c8906a',
     soleil: '#ffd2ae',
     ombre: '#4a4030',
-    cielHaut: '#b4d8f2',
-    cielMilieu: '#e4ecef',
-    cielBas: '#fbe3d2',
+    // Ciel plus lisible (retour de Fabio du 12 décembre 2026 : le fond se voyait à peine) :
+    // vrai bleu pastel en haut, qui fond vers une pêche claire à l'horizon.
+    cielHaut: '#8fc4ef',
+    cielMilieu: '#cfe4f4',
+    cielBas: '#fde6d2',
   },
   sol: {
     herbe: ['#b6de7c', '#a7d36b'],
