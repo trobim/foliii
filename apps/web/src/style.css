@@ -4372,6 +4372,16 @@ body,
   padding: var(--espace-3) var(--espace-3) var(--espace-2);
 }
 
+/* Les classes du carnet posent des zones de grille nommées : ici, trois colonnes simples. */
+.catalogue-tete > * {
+  grid-area: auto;
+}
+
+.catalogue-tete .carnet-titre {
+  font-size: clamp(1.3rem, 6vw, 1.75rem);
+  white-space: nowrap;
+}
+
 .catalogue-pieces {
   display: flex;
   flex-direction: column;
