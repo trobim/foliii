@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3, type Camera, type PerspectiveCamera } from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
@@ -431,25 +431,18 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
   );
   const set = useThree((st) => st.set);
   const lire = useThree((st) => st.get);
-  const controles3 = useMemo(() => new MapControls(camera), [camera]);
-  controles.current = controles3;
-  useLayoutEffect(() => {
-    const c = controles3;
+  useEffect(() => {
+    const c = new MapControls(camera, dom);
     // Monde plus grand (prototype validé par Fabio) : un doigt (ou le clic gauche) glisse la vue
     // au ras du sol ; deux doigts zooment vers l'endroit pincé et tournent à 360° (clic droit :
     // tourner ; molette : zoomer vers le curseur).
     c.screenSpacePanning = false;
     c.zoomToCursor = true;
-    c.enableDamping = !mouvementReduit;
     c.dampingFactor = 0.06;
     c.rotateSpeed = 0.7;
     c.zoomSpeed = 0.8;
     c.minPolarAngle = ANGLE_MIN;
     c.maxPolarAngle = ANGLE_MAX;
-  }, [controles3, mouvementReduit]);
-  useEffect(() => {
-    const c = controles3;
-    c.connect(dom);
     const debut = () => {
       // Le joueur reprend la main : le retour automatique et les glissés s'arrêtent.
       etat.current.retour = false;
@@ -458,15 +451,22 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
     };
     c.addEventListener('start', debut);
     const avant = lire().controls;
+    controles.current = c;
     set({ controls: c });
     return () => {
       c.removeEventListener('start', debut);
       c.dispose();
+      controles.current = null;
       set({ controls: avant });
     };
-  }, [controles3, dom, set, lire]);
+  }, [camera, dom, set, lire]);
+  useEffect(() => {
+    const c = controles.current;
+    if (c) c.enableDamping = !mouvementReduit;
+  });
   useFrame((_, delta) => {
-    if (controles3.enabled) controles3.update(delta);
+    const c = controles.current;
+    if (c?.enabled) c.update(delta);
   }, -1);
 
   return null;
