@@ -2183,7 +2183,7 @@ body,
 /*
  * Toucher Piquou ouvre sa carte en plein écran (demande de Fabio, 12 décembre 2026) : un grand
  * panneau crème par-dessus la scène, contenu centré (560 px au plus sur tablette), qui défile.
- * Elle se ferme par la croix, par Piquou ou par Échap.
+ * Elle se ferme par la croix ou par Échap (Piquou est dessous).
  */
 .zone-bas-gauche .carte-piquou {
   position: fixed;
@@ -2258,7 +2258,7 @@ body,
   min-width: 0;
   height: 32px;
   padding: 0 var(--espace-3) 0 6px;
-  background: rgba(255, 250, 240, 0.72);
+  background: rgba(255, 250, 240, 0.8);
   border-radius: var(--rayon-rond);
   pointer-events: none;
 }
@@ -2309,7 +2309,6 @@ body,
 
 .barre-niveau-xp {
   min-width: 0;
-  font-size: 13px;
   font-weight: 800;
 }
 

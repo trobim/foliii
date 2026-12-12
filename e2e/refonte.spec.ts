@@ -173,6 +173,19 @@ test.describe('Piquou', () => {
     await page.clock.runFor(200);
     await expect(cactus(page)).toHaveClass(/masque/);
     await expect(cactus(page)).toContainText(/soif|petit creux/);
+    // Piquou parle peu (Fabio, 12/12/2026) : soigner le cochon d'Inde nommé fait passer le conseil
+    // à l'autre pour le même besoin, sans rouvrir la bulle (il ne parle que d'un NOUVEAU besoin).
+    const avant = (await cactus(page).textContent()) ?? '';
+    const nom = /Popcorn/.test(avant) ? 'Popcorn' : 'Chocolat';
+    const autre = nom === 'Popcorn' ? 'Chocolat' : 'Popcorn';
+    const besoin = /soif/.test(avant) ? /soif/ : /petit creux/;
+    await appuyer(bouton(page, nom));
+    await bouton(page, besoin.source === 'soif' ? 'Eau' : 'Foin').click();
+    await page.keyboard.press('Escape');
+    await page.clock.runFor(200);
+    await expect(cactus(page)).toContainText(autre);
+    await expect(cactus(page)).toContainText(besoin);
+    await expect(cactus(page)).toHaveClass(/masque/);
   });
 
   test("toucher Piquou ouvre l'aide des gestes ; elle se ferme par son bouton, Échap ou un appui ailleurs", async ({
