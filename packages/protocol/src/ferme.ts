@@ -151,10 +151,15 @@ export const VoyageSchema = z.object({
   recueLe: Instant.optional(),
 });
 
-/** v6 : une case de la grille 8 × 8 de la ferme (GRILLE de packages/content), coin d'un objet. */
+/**
+ * v6 : une case de la ferme, coin d'un objet. Repère des poses (packages/content, placement.ts) :
+ * la grille 8 × 8 de départ va de 0 à 7 ; chaque évolution de la cabane ajoute un anneau, et la
+ * ferme de côté T va de −d à 7 + d (d = (T − 8) / 2). Ici, les bornes de la plus grande ferme
+ * (14 × 14 : BORNES_GRILLE_MAX, −3 à 10) ; game-core vérifie la taille de chaque ferme.
+ */
 export const CaseFermeSchema = z.object({
-  i: z.number().int().min(0).max(7),
-  j: z.number().int().min(0).max(7),
+  i: z.number().int().min(-3).max(10),
+  j: z.number().int().min(-3).max(10),
 });
 
 /** v6 : un objet déplaçable (OBJETS_DEPLACABLES de packages/content). */

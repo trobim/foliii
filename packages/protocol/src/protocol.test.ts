@@ -119,6 +119,16 @@ describe('FermeSchema (v5)', () => {
     expect(FermeSchema.parse({ ...ferme, intrus: 1 })).toEqual(ferme);
   });
 
+  it('accepte une case de toute la plus grande ferme (14 × 14 : −3 à 10)', () => {
+    for (const foin of [
+      { i: -3, j: 10, rotation: 0 },
+      { i: 10, j: -3, rotation: 2 },
+    ]) {
+      const f = { ...ferme, disposition: { ...ferme.disposition, foin } };
+      expect(FermeSchema.parse(f).disposition.foin).toEqual(foin);
+    }
+  });
+
   it('refuse une sauvegarde abîmée', () => {
     const abimees: unknown[] = [
       null,
@@ -129,8 +139,8 @@ describe('FermeSchema (v5)', () => {
       { ...ferme, version: 3 },
       { ...ferme, version: 5 },
       { ...ferme, disposition: undefined },
-      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 8, j: 0 } } },
-      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 0, j: -1 } } },
+      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 11, j: 0 } } },
+      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 0, j: -4 } } },
       { ...ferme, disposition: { ...ferme.disposition, foin: { i: 0.5, j: 0 } } },
       { ...ferme, disposition: { ...ferme.disposition, gamelle: undefined } },
       { ...ferme, pieces: -1 },
@@ -202,6 +212,7 @@ describe('ActionSchema', () => {
       { type: 'acheter', achat: 'cabaneManoir' },
       { type: 'garder', cochonId: 'bebe-1', garde: true },
       { type: 'recompenseQuete' },
+      { type: 'deplacerObjet', objet: 'foin', vers: { i: -3, j: 10 }, rotation: 1 },
     ];
     for (const a of actions) expect(ActionSchema.parse(a)).toEqual(a);
   });
@@ -219,6 +230,8 @@ describe('ActionSchema', () => {
       { type: 'servirVillageois', villageoisId: 'tao' },
       { type: 'acheter', achat: 'fusee' },
       { type: 'garder', cochonId: 'bebe-1' },
+      { type: 'deplacerObjet', objet: 'foin', vers: { i: 11, j: 0 }, rotation: 0 },
+      { type: 'deplacerObjet', objet: 'foin', vers: { i: 0, j: -4 }, rotation: 0 },
       null,
     ];
     for (const a of abimees) expect(ActionSchema.safeParse(a).success).toBe(false);
