@@ -12,9 +12,9 @@ export type Son = 'crunch' | 'glouglou' | 'cri' | 'courrier' | 'couic' | 'ronron
 
 export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = {
   /** Un cochon d'Inde mange. */
-  crunch: { fichier: '/sons/crunch.mp3', volume: 0.6 },
+  crunch: { fichier: '/sons/crunch.mp3', volume: 0.35 },
   /** Un cochon d'Inde boit. */
-  glouglou: { fichier: '/sons/glouglou.mp3', volume: 0.55 },
+  glouglou: { fichier: '/sons/glouglou.mp3', volume: 0.35 },
   /** « Couic couic ! » : le cri de joie d'un cochon d'Inde (friandise, envie satisfaite). */
   couic: { fichier: '/sons/couic.mp3', volume: 0.3 },
   /** Le ronron grave d'un cochon d'Inde content (câlin). */

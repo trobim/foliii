@@ -21,24 +21,40 @@ const vide = (secondes) => new Float32Array(Math.round(secondes * TAUX));
 const env = (t, attaque, duree) =>
   t < 0 || t > duree ? 0 : Math.min(1, t / attaque) * Math.pow(1 - t / duree, 2);
 
-/** « Crunch » : trois petits croquants (bruit filtré, aigu puis grave), comme une carotte. */
+/**
+ * « Crunch » : un cochon d'Inde qui grignote. Une dizaine de petits coups de dents rapides
+ * (environ 8 par seconde), étouffés et réguliers, avec de minuscules miettes qui craquent.
+ */
 function crunch() {
-  const s = vide(0.42);
-  const coups = [0, 0.11, 0.24];
-  for (const [i, debut] of coups.entries()) {
-    let bas = 0;
-    let haut = 0;
-    const duree = 0.09 + 0.02 * i;
+  const s = vide(1.1);
+  let bas = 0;
+  let bas2 = 0;
+  let haut = 0;
+  let t0 = 0.02;
+  const coups = [];
+  while (t0 < 1.0) {
+    coups.push([t0, 0.55 + 0.45 * hasard()]);
+    t0 += 0.11 + 0.03 * hasard();
+  }
+  for (const [debut, force] of coups) {
+    const duree = 0.05 + 0.02 * hasard();
     for (let k = 0; k < s.length; k++) {
       const t = k / TAUX - debut;
       if (t < 0 || t > duree) continue;
       const b = hasard() * 2 - 1;
-      // Passe-bande grossier : un passe-bas moins un passe-bas plus lent.
-      bas += 0.55 * (b - bas);
-      haut += 0.08 * (b - haut);
-      const grain = hasard() < 0.18 ? 1.8 : 1; // petits éclats secs
-      s[k] += (bas - haut) * grain * env(t, 0.002, duree) * (0.9 - 0.15 * i);
+      // Bruit adouci (deux passe-bas) moins le grave : un petit « tchk » mat, pas un claquement.
+      bas += 0.25 * (b - bas);
+      bas2 += 0.25 * (bas - bas2);
+      haut += 0.02 * (bas2 - haut);
+      const miette = hasard() < 0.03 ? 1.5 : 1;
+      const a = Math.min(1, t / 0.006) * Math.exp(-t / (duree * 0.35));
+      s[k] += (bas2 - haut) * a * force * miette;
     }
+  }
+  // Fondu d'entrée et de sortie de toute la mâchée.
+  for (let k = 0; k < s.length; k++) {
+    const x = k / s.length;
+    s[k] *= Math.min(1, x / 0.08) * Math.min(1, (1 - x) / 0.25);
   }
   return s;
 }
@@ -208,7 +224,7 @@ function wav(echantillons, crete = 0.85) {
 }
 
 /** Les cris de cochons d'Inde sont fabriqués plus bas : doux, jamais criards. */
-const DOUX = new Set(['couic', 'cri', 'ronron']);
+const DOUX = new Set(['couic', 'cri', 'ronron', 'crunch', 'glouglou']);
 
 mkdirSync(sortie, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'sons-'));
@@ -222,7 +238,10 @@ try {
     ronron,
   })) {
     const fichierWav = join(tmp, `${nom}.wav`);
-    writeFileSync(fichierWav, wav(Array.from(fabriquer()), DOUX.has(nom) ? 0.4 : 0.85));
+    writeFileSync(
+      fichierWav,
+      wav(Array.from(fabriquer()), DOUX.has(nom) ? (nom === 'crunch' ? 0.6 : 0.4) : 0.85),
+    );
     execFileSync('ffmpeg', [
       '-y',
       '-loglevel',
