@@ -2,15 +2,14 @@
 # et les dépose dans tools/sons/candidats/<theme>/ avec leur source et leur licence.
 # Lancé seulement par GitHub Actions (le conteneur des agents ne joint pas ces sites).
 # Outil temporaire : candidats et outil sont retirés une fois les sons choisis.
-import json, os, re, subprocess, urllib.parse, urllib.request
+import json, os, re, subprocess, time, urllib.error, urllib.parse, urllib.request
 
-UA = {"User-Agent": "foliii-sons/1.0 (jeu libre)"}
+UA = {"User-Agent": "foliii-sons/1.1 (https://github.com/trobim/foliii; jeu libre, quelques fichiers seulement)"}
 OUT = "tools/sons/candidats"
 PAR_THEME = 8
 
 THEMES = {
     "cochon-couic": ["guinea pig wheek", "guinea pig squeak", "guinea pig", "cavia"],
-    "cochon-ronron": ["guinea pig purr", "guinea pig rumble", "guinea pig chut"],
     "manger": ["guinea pig eating", "rabbit eating", "hamster eating", "chewing carrot", "munching lettuce"],
     "boire": ["water bottle drinking pet", "drinking water small animal"],
     "balai": ["broom sweep", "sweeping straw", "brushing hay"],
@@ -21,8 +20,15 @@ THEMES = {
     "ambiance": ["meadow birds ambience", "countryside morning birds", "gentle wind grass", "farm ambience calm"],
 }
 
-def get(url):
-    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
+def get(url, essais=4):
+    for n in range(essais):
+        try:
+            time.sleep(1.5)  # poli avec les serveurs
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or n == essais - 1:
+                raise
+            time.sleep(15 * (n + 1))
 
 def convertir(src, dst, secondes):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-t", str(secondes), "-ac", "1",
@@ -42,6 +48,7 @@ for theme, requetes in THEMES.items():
             {"q": q, "f": 'license:"Creative Commons 0"', "s": "Rating highest first"})
         try:
             html = get(u).decode("utf-8", "replace")
+            print("freesound", q, len(html), html.count("cdn.freesound.org"), html[:200].replace("\n", " "))
         except Exception as e:
             print("freesound", q, e)
             continue
@@ -62,8 +69,15 @@ for theme, requetes in THEMES.items():
             except Exception as e:
                 print("freesound fichier", sid, e)
     # Wikimedia Commons, pour les cochons d'Inde seulement (peu d'autres sons utiles).
-    if theme.startswith("cochon"):
-        for q in ["guinea pig", "Cavia porcellus", "Meerschweinchen"]:
+    COMMONS = {
+        "cochon-couic": ["guinea pig", "Cavia porcellus", "Meerschweinchen", "Porquinho"],
+        "manger": ["guinea pig eating", "rabbit eating", "chewing"],
+        "balai": ["broom sweeping"],
+        "pieces": ["coins sound"],
+        "ambiance": ["birds meadow", "birdsong morning"],
+    }
+    if theme in COMMONS:
+        for q in COMMONS[theme]:
             u = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
                 "action": "query", "generator": "search", "gsrsearch": q + " filetype:audio",
                 "gsrnamespace": 6, "gsrlimit": 20, "prop": "imageinfo",
@@ -76,7 +90,7 @@ for theme, requetes in THEMES.items():
             for p in pages:
                 ii = p["imageinfo"][0]
                 lic = ii.get("extmetadata", {}).get("LicenseShortName", {}).get("value", "")
-                if ii["size"] > 20_000_000 or ii["url"] in vus:
+                if ii["size"] > 20_000_000 or ii["url"] in vus or "NC" in lic or len(trouves) >= 14:
                     continue
                 vus.add(ii["url"])
                 try:
