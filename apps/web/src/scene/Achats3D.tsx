@@ -18,14 +18,14 @@ import { ABREUVOIR, ANNEXE, MANGEOIRE, panneauDe } from './marchePlan';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
 /** Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). */
-export const HAUT_ZONE_EMPLACEMENT = 1.15;
+export const HAUT_ZONE_EMPLACEMENT = 1.6;
 /** Le panneau regarde la caméra (qui regarde depuis +x, +z). */
 const FACE_CAMERA = Math.PI / 4;
 
 const contours = new Map<string, BufferGeometry>();
 
 /** Halo doré autour d'un emplacement à acheter : marge autour du contour, respiration douce. */
-const HALO = { marge: 1.0, opacite: 0.6, ampleur: 0.08, vitesse: 2.4 } as const;
+const HALO = { marge: 0.6, opacite: 0.6, ampleur: 0.08, vitesse: 2.4 } as const;
 
 /**
  * Contour pointillé en feutrine autour d'un emplacement : petits boudins posés à plat le long
@@ -161,122 +161,238 @@ function Panneau({
   );
 }
 
-/** Mangeoire achetée : auge ronde en bois clair pleine de foin tendre, carottes qui dépassent. */
+/**
+ * Mangeoire achetée : grande auge en bois clair, longue comme un cochon d'Inde adulte, posée sur
+ * quatre pieds dodus et débordante de foin, de carottes, de salade, d'une pomme et de rondelles
+ * de concombre. Long côté selon z (la bande du bord gauche), dans l'emprise de MANGEOIRE.
+ */
 export function Mangeoire({ palette }: { palette: Palette }): JSX.Element {
   const m = palette.marche;
   const r = palette.repas;
+  const { dx, dz } = MANGEOIRE;
+  const larg = dx * 2 - 0.08;
+  const long = dz * 2 - 0.1;
+  const boisClair = melange(m.auge, m.lait, 0.45);
   return (
     <group>
-      <OmbreDouce c={palette.lumiere.ombre} s={[0.9, 1.35]} opacite={0.45} />
-      {/* Pieds */}
-      {[-1, 1].map((s) => (
-        <Bloc
-          key={s}
-          g="galet"
-          c={m.augeBord}
-          p={[0, 0.06, s * 0.38]}
-          s={[0.66, 0.12, 0.14]}
-          ombre
-        />
-      ))}
+      <OmbreDouce c={palette.lumiere.ombre} s={[larg + 0.35, long + 0.4]} opacite={0.5} />
+      {/* Quatre pieds ronds */}
+      {[-1, 1].flatMap((sx) =>
+        [-1, 1].map((sz) => (
+          <Bloc
+            key={`${sx}${sz}`}
+            g="bille"
+            c={m.augeBord}
+            p={[sx * (larg / 2 - 0.1), 0.07, sz * (long / 2 - 0.14)]}
+            s={[0.2, 0.16, 0.2]}
+            ombre
+          />
+        )),
+      )}
+      {/* Caisse de l'auge, deux planches plus foncées sur les côtés */}
       <Bloc
         g="galet"
         c={m.auge}
         f="pelage"
-        v={melange(m.auge, m.lait, 0.45)}
-        p={[0, 0.24, 0]}
-        s={[0.56, 0.3, 1.0]}
+        v={boisClair}
+        p={[0, 0.34, 0]}
+        s={[larg, 0.44, long]}
         ombre
       />
-      {/* Rebords en planches rondes */}
-      {[-1, 1].map((s) => (
+      {[0.24, 0.42].map((y) => (
         <Bloc
-          key={s}
-          g="capsule"
+          key={y}
+          g="galet"
           c={m.augeBord}
-          p={[s * 0.27, 0.39, 0]}
-          s={[0.08, 0.5, 0.08]}
+          p={[0, y, 0]}
+          s={[larg + 0.025, 0.04, long + 0.025]}
+        />
+      ))}
+      {/* Rebords dodus tout autour */}
+      {[-1, 1].map((sx) => (
+        <Bloc
+          key={`x${sx}`}
+          g="capsule"
+          c={boisClair}
+          p={[sx * (larg / 2 - 0.03), 0.57, 0]}
+          s={[0.11, long / 2 - 0.04, 0.11]}
           r={[Math.PI / 2, 0, 0]}
         />
       ))}
-      {/* Foin bombé et brins */}
+      {[-1, 1].map((sz) => (
+        <Bloc
+          key={`z${sz}`}
+          g="capsule"
+          c={boisClair}
+          p={[0, 0.57, sz * (long / 2 - 0.03)]}
+          s={[0.11, larg / 2 - 0.04, 0.11]}
+          r={[0, 0, Math.PI / 2]}
+        />
+      ))}
+      {/* Foin bien bombé qui déborde, quelques touffes plus claires */}
       <Bloc
         g="boule"
         c={r.foin}
         f="pelage"
         v={r.foinClair}
-        p={[0, 0.4, 0]}
-        s={[0.48, 0.2, 0.9]}
+        p={[0, 0.62, 0]}
+        s={[larg - 0.06, 0.34, long - 0.08]}
         ombre
       />
-      {[-0.3, -0.05, 0.22].map((z, k) => (
+      {(
+        [
+          [-0.12, 0.74, -0.38, 0.3],
+          [0.1, 0.72, 0.42, 0.28],
+          [0.14, 0.76, -0.05, 0.24],
+        ] as const
+      ).map(([x, y, z, t], k) => (
+        <Bloc
+          key={k}
+          g="boule"
+          c={r.foinClair}
+          f="pelage"
+          v={m.lait}
+          p={[x, y, z]}
+          s={[t, t * 0.6, t * 1.1]}
+        />
+      ))}
+      {/* Brins qui dépassent sur les bords */}
+      {[-0.5, -0.2, 0.15, 0.45].map((z, k) => (
         <Bloc
           key={z}
           g="capsule"
           c={r.foinClair}
-          p={[(k - 1) * 0.1, 0.5, z]}
-          s={[0.03, 0.1, 0.03]}
-          r={[0.3, 0, (k - 1) * 0.9]}
+          p={[(k % 2 ? 1 : -1) * (larg / 2 - 0.02), 0.66, z]}
+          s={[0.028, 0.12, 0.028]}
+          r={[0.4 * (k - 1.5), 0, (k % 2 ? -1 : 1) * 0.9]}
         />
       ))}
-      {/* Deux carottes qui dépassent, avec leurs fanes */}
+      {/* Grosses carottes plantées dans le foin, avec leurs fanes */}
       {(
         [
-          [0.1, 0.18, 0.5],
-          [-0.08, -0.22, -0.4],
+          [0.12, -0.42, 0.45, 0.35],
+          [-0.12, 0.05, -0.35, -0.3],
+          [0.08, 0.4, 0.3, 0.45],
+        ] as const
+      ).map(([x, z, a, b], k) => (
+        <group key={k} position={[x, 0.84, z]} rotation={[a, 0, b]}>
+          <Bloc g="cone" c={r.carotte} s={[0.15, 0.36, 0.15]} r={[Math.PI, 0, 0]} ombre />
+          {[-0.4, 0, 0.4].map((f) => (
+            <Bloc
+              key={f}
+              g="capsule"
+              c={r.salade}
+              p={[f * 0.08, 0.24, 0]}
+              s={[0.04, 0.07, 0.04]}
+              r={[0, 0, f]}
+            />
+          ))}
+        </group>
+      ))}
+      {/* Feuilles de salade, pomme rouge et rondelles de concombre */}
+      <Bloc
+        g="bille"
+        c={r.salade}
+        p={[-0.13, 0.8, -0.12]}
+        s={[0.32, 0.12, 0.28]}
+        r={[0.2, 0.5, 0.25]}
+      />
+      <Bloc
+        g="bille"
+        c={r.salade}
+        p={[0.15, 0.78, 0.18]}
+        s={[0.26, 0.1, 0.24]}
+        r={[-0.2, 0.3, -0.3]}
+      />
+      <group position={[-0.08, 0.86, 0.3]}>
+        <Bloc g="boule" c={r.pomme} f="brillant" s={[0.24, 0.22, 0.24]} ombre />
+        <Bloc g="capsule" c={m.augeBord} p={[0, 0.12, 0]} s={[0.025, 0.04, 0.025]} />
+        <Bloc g="bille" c={r.salade} p={[0.05, 0.13, 0]} s={[0.08, 0.03, 0.05]} r={[0, 0, -0.4]} />
+      </group>
+      {(
+        [
+          [0.16, -0.18, 0.4],
+          [-0.15, 0.48, -0.5],
         ] as const
       ).map(([x, z, a], k) => (
-        <group key={k} position={[x, 0.5, z]} rotation={[a, 0, 0.3]}>
-          <Bloc g="cone" c={r.carotte} s={[0.1, 0.24, 0.1]} r={[Math.PI, 0, 0]} />
-          <Bloc g="bille" c={r.salade} p={[0, 0.15, 0]} s={[0.08, 0.1, 0.08]} />
+        <group key={k} position={[x, 0.8, z]} rotation={[0.3, 0, a]}>
+          <Bloc g="cylindre" c={r.salade} s={[0.17, 0.04, 0.17]} />
+          <Bloc g="cylindre" c={r.concombre} p={[0, 0.006, 0]} s={[0.13, 0.04, 0.13]} />
         </group>
       ))}
     </group>
   );
 }
 
-/** Abreuvoir acheté : biberon d'eau bleu ciel accroché à un piquet en bois, petit bol dessous. */
+/**
+ * Abreuvoir acheté : gros biberon d'eau bleue (plus haut qu'un cochon d'Inde) accroché à un
+ * piquet en bois, bouchon rose, goutte au bout de la tétine, et grand bol d'eau dessous.
+ */
 export function Abreuvoir({ palette }: { palette: Palette }): JSX.Element {
   const m = palette.marche;
   const r = palette.repas;
   return (
     <group rotation={[0, FACE_CAMERA, 0]}>
-      <OmbreDouce c={palette.lumiere.ombre} s={[0.7, 0.7]} opacite={0.45} />
+      <OmbreDouce c={palette.lumiere.ombre} s={[1.05, 1.05]} opacite={0.5} />
+      {/* Piquet en bois et son socle */}
+      <Bloc g="bille" c={m.augeBord} p={[0, 0.05, -0.22]} s={[0.3, 0.12, 0.3]} ombre />
       <Bloc
         g="capsule"
         c={m.auge}
         f="pelage"
         v={melange(m.auge, m.lait, 0.45)}
-        p={[0, 0.48, -0.12]}
-        s={[0.12, 0.42, 0.12]}
+        p={[0, 0.78, -0.22]}
+        s={[0.17, 0.68, 0.17]}
         ombre
       />
-      <Bloc g="bille" c={m.augeBord} p={[0, 0.98, -0.12]} s={[0.15, 0.1, 0.15]} />
-      {/* Attache */}
-      <Bloc g="tore" c={r.bouchon} p={[0, 0.72, 0.02]} s={[0.3, 0.35, 0.3]} />
-      {/* Bouteille retournée, eau, bouchon et tétine */}
+      <Bloc g="bille" c={m.augeBord} p={[0, 1.55, -0.22]} s={[0.22, 0.16, 0.22]} />
+      {/* Grosse bouteille retournée : verre bleu clair en haut, eau bleue jusqu'aux deux tiers */}
       <Bloc
         g="capsule"
         c={r.bouteille}
         f="brillant"
-        p={[0, 0.7, 0.06]}
-        s={[0.24, 0.2, 0.24]}
+        p={[0, 1.05, -0.01]}
+        s={[0.42, 0.42, 0.42]}
         ombre
       />
-      <Bloc g="capsule" c={r.eau} p={[0, 0.63, 0.06]} s={[0.2, 0.11, 0.2]} />
-      <Bloc g="cylindre" c={r.bouchon} p={[0, 0.43, 0.06]} s={[0.17, 0.08, 0.17]} />
-      <Bloc g="cylindre" c={r.tetine} p={[0, 0.35, 0.08]} s={[0.04, 0.12, 0.04]} r={[0.3, 0, 0]} />
-      {/* Petit bol */}
+      <Bloc g="capsule" c={r.eau} f="brillant" p={[0, 0.86, -0.01]} s={[0.435, 0.2, 0.435]} />
+      {/* Attache rose qui tient la bouteille au piquet */}
+      <Bloc g="tore" c={r.bouchon} p={[0, 1.3, -0.01]} s={[0.44, 0.4, 0.44]} />
+      {/* Bulles et reflet */}
+      {(
+        [
+          [0.08, 0.92, 0.2, 0.06],
+          [-0.06, 0.82, 0.21, 0.045],
+          [0.03, 0.72, 0.2, 0.035],
+        ] as const
+      ).map(([x, y, z, t], k) => (
+        <Bloc key={k} g="bille" f="lumineux" c={m.lait} p={[x, y, z]} s={[t, t, t * 0.5]} />
+      ))}
+      <Bloc
+        g="capsule"
+        f="lumineux"
+        c={m.lait}
+        p={[-0.11, 1.3, 0.17]}
+        s={[0.035, 0.07, 0.02]}
+        r={[0, 0, 0.1]}
+      />
+      {/* Bouchon rose, tétine et goutte */}
+      <Bloc g="cylindre" c={r.bouchon} p={[0, 0.6, -0.01]} s={[0.26, 0.12, 0.26]} />
+      <Bloc g="cylindre" c={r.tetine} p={[0, 0.48, 0.02]} s={[0.06, 0.16, 0.06]} r={[0.3, 0, 0]} />
+      <Bloc g="bille" c={r.eau} f="brillant" p={[0, 0.36, 0.06]} s={[0.07, 0.09, 0.07]} />
+      {/* Grand bol d'eau */}
       <Bloc
         g="pot"
         c={r.gamelle}
         f="brillant"
-        p={[0, 0.06, 0.1]}
-        s={[0.36, 0.12, 0.36]}
+        p={[0, 0.1, 0.1]}
+        s={[0.62, 0.2, 0.62]}
         r={[Math.PI, 0, 0]}
         ombre
       />
-      <Bloc g="cylindre" c={r.eau} f="brillant" p={[0, 0.115, 0.1]} s={[0.28, 0.01, 0.28]} />
+      <Bloc g="tore" c={r.gamelleBord} p={[0, 0.2, 0.1]} s={[0.6, 0.5, 0.6]} />
+      <Bloc g="cylindre" c={r.eau} f="brillant" p={[0, 0.19, 0.1]} s={[0.54, 0.015, 0.54]} />
+      <Bloc g="bille" f="lumineux" c={m.lait} p={[0.12, 0.2, 0.2]} s={[0.08, 0.01, 0.05]} />
     </group>
   );
 }

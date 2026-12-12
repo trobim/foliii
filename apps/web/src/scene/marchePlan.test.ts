@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ABREUVOIR,
   ANNEXE,
+  BORD_CHEMIN,
   ENTREE_VILLAGE,
   MANGEOIRE,
   MILIEU_PORTILLON,
@@ -106,6 +107,25 @@ describe('emplacements de la mangeoire et de l’abreuvoir', () => {
       expect(fini(px, pz)).toBe(true);
     }
     expect(Math.abs(MANGEOIRE.z - ABREUVOIR.z)).toBeGreaterThan(MANGEOIRE.dz + ABREUVOIR.dz);
+  });
+
+  it('sont grands (au moins un cochon d’Inde adulte) et restent hors du chemin', () => {
+    // Un cochon d'Inde adulte mesure environ 0,9 × 1,1 : on veut le repérer au premier coup d'œil.
+    expect(Math.max(MANGEOIRE.dx, MANGEOIRE.dz) * 2).toBeGreaterThanOrEqual(1.3);
+    expect(Math.min(MANGEOIRE.dx, MANGEOIRE.dz) * 2).toBeGreaterThanOrEqual(0.8);
+    expect(Math.min(ABREUVOIR.dx, ABREUVOIR.dz) * 2).toBeGreaterThanOrEqual(0.8);
+    for (const e of emplacements) {
+      expect(e.x + e.dx).toBeLessThanOrEqual(BORD_CHEMIN);
+      expect(e.x - e.dx).toBeGreaterThan(-CLOTURE.bord);
+      // Le panneau ne se plante ni dans le cactus ni dans le nid.
+      const [px, pz] = panneauDe(e);
+      for (const [cx, cz, r] of OBSTACLES) expect(Math.hypot(px - cx, pz - cz)).toBeGreaterThan(r);
+    }
+  });
+
+  it('le haut abreuvoir est derrière la mangeoire basse, vu de la caméra (aucun ne cache l’autre)', () => {
+    // La caméra regarde selon (-1, -1) : plus x + z est petit, plus c'est loin.
+    expect(ABREUVOIR.x + ABREUVOIR.z).toBeLessThan(MANGEOIRE.x + MANGEOIRE.z);
   });
 
   it('l’annexe de la cabane agrandie ne touche pas le nid et reste dans la clôture', () => {

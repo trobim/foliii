@@ -47,6 +47,9 @@ export interface Palette {
     gamelleBord: string;
     carotte: string;
     salade: string;
+    /** Pomme rouge douce et tranche de concombre de la grande mangeoire. */
+    pomme: string;
+    concombre: string;
     granule: string;
     bouteille: string;
     eau: string;
@@ -214,6 +217,8 @@ const PRAIRIE: Palette = {
     gamelleBord: '#2f8ae6',
     carotte: '#ff8a1f',
     salade: '#5ed65e',
+    pomme: '#ff6b5e',
+    concombre: '#9fe07a',
     granule: '#c98a4b',
     bouteille: '#bfe9ff',
     eau: '#47b8ff',

@@ -21,7 +21,11 @@ export const CHEMIN: ReadonlyArray<readonly [number, number]> = [
 ];
 
 export const CABANE = { x: -2.5, z: -2.85 } as const;
-export const CACTUS = { x: -3.15, z: 0.75 } as const;
+/**
+ * Piquou, le cactus : au bord gauche, un peu vers l'avant (J3 : il a avancé d'un pas pour
+ * laisser la place à la grande mangeoire et au gros abreuvoir, entre lui et la cabane).
+ */
+export const CACTUS = { x: -3.25, z: 1.65 } as const;
 export const FOIN = { x: 2.75, z: -2.75 } as const;
 export const GAMELLE = { x: 1.55, z: -2.35 } as const;
 export const BIBERON = { x: 0.35, z: -3.72 } as const;

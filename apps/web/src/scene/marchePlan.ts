@@ -75,11 +75,18 @@ export function versLaDroite(p: Point): number {
 export const ENTREE_VILLAGE: Point = [PARVIS.xMin + 0.3, ALLEE];
 
 /**
- * Emplacements des achats près de la cabane, dans la bande libre entre la cabane, le chemin et
- * le cactus (hors de l'enclos) : centre, demi-largeur (x), demi-profondeur (z).
+ * Emplacements des achats, dans la bande libre au bord gauche, entre la cabane, le chemin et
+ * Piquou (hors de l'enclos) : centre, demi-largeur (x), demi-profondeur (z). Ils sont grands
+ * (de la taille d'un cochon d'Inde adulte, ou plus) pour qu'on les repère au premier coup
+ * d'œil : la bande (de la clôture, x = -3,85, au bord des pierres du chemin, x ≈ -2,95) est
+ * occupée sur toute sa largeur, et en longueur. Le gros abreuvoir, haut, est au fond (contre la
+ * cabane) ; la longue mangeoire, basse, devant lui : aucun des deux ne cache l'autre.
  */
-export const MANGEOIRE = { x: -3.32, z: -0.42, dx: 0.36, dz: 0.5 } as const;
-export const ABREUVOIR = { x: -3.32, z: -1.3, dx: 0.3, dz: 0.26 } as const;
+export const MANGEOIRE = { x: -3.37, z: 0.2, dx: 0.43, dz: 0.72 } as const;
+export const ABREUVOIR = { x: -3.37, z: -1.1, dx: 0.43, dz: 0.45 } as const;
+
+/** Bord gauche des pierres du chemin (colonne de x = -3 à -2) : les achats restent avant. */
+export const BORD_CHEMIN = -2.94;
 
 /** Petit panneau en bois de chaque emplacement : devant à droite du contour (vers la caméra). */
 export function panneauDe(e: { x: number; z: number; dx: number; dz: number }): Point {
