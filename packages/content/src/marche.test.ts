@@ -258,3 +258,10 @@ describe('textes du marché', () => {
     );
   });
 });
+
+describe('textes du marché sans émoji système', () => {
+  it("aucun texte affiché ne contient d'émoji (icônes dessinées seulement)", () => {
+    const tout = JSON.stringify({ TEXTES_MARCHE, achats: ACHATS.map((a) => a.achete) });
+    expect(tout).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+  });
+});

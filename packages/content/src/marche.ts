@@ -252,7 +252,7 @@ export const ACHATS: readonly Achat[] = [
     niveau: 1,
     ou: 'emplacement',
     pitch: 'Plus besoin de donner le foin un par un !',
-    achete: 'Mangeoire installée ! Foin, légumes et granulés à volonté 🌾',
+    achete: 'Mangeoire installée ! Foin, légumes et granulés à volonté',
     effet: { genre: 'besoinAuto', besoin: 'satiete', maintenu: 85, remonteeParHeure: 120 },
     visuel: {
       couleurs: ['#d19c60', '#9dc44d', '#e27a24'],
@@ -267,7 +267,7 @@ export const ACHATS: readonly Achat[] = [
     niveau: 2,
     ou: 'emplacement',
     pitch: 'De l’eau fraîche pour tout le monde, tout le temps.',
-    achete: 'Abreuvoir installé ! Le bar à eau ne ferme plus jamais 💧',
+    achete: 'Abreuvoir installé ! Le bar à eau ne ferme plus jamais',
     effet: { genre: 'besoinAuto', besoin: 'hydratation', maintenu: 85, remonteeParHeure: 120 },
     visuel: {
       couleurs: ['#7fb6f5', '#d19c60', '#faf5ee'],
@@ -282,7 +282,7 @@ export const ACHATS: readonly Achat[] = [
     niveau: 3,
     ou: 'cabane',
     pitch: '4 places de plus pour toute la bande !',
-    achete: 'Cabane agrandie ! Il y a de la place pour de nouveaux bébés 🏠',
+    achete: 'Cabane agrandie ! Il y a de la place pour de nouveaux bébés',
     effet: { genre: 'places', placesEnPlus: 4 },
     visuel: {
       couleurs: ['#d19c60', '#d35b45'],
@@ -508,7 +508,7 @@ export const TEXTES_MARCHE = {
   /** Refus gentils (la raison, toujours). */
   refus: {
     heros: 'Les héros restent toujours à la ferme. {nom} aussi !',
-    garde: 'Tu gardes {nom} à la ferme : cœur cadenas 🔒',
+    garde: 'Tu gardes {nom} à la ferme pour toujours.',
     nid: '{nom} fait la sieste au nid. On ne réveille pas !',
   },
   /** Villageois pas servi à temps : il repart, sans pénalité. */
@@ -519,28 +519,28 @@ export const TEXTES_MARCHE = {
   achats: {
     pasAssez: 'Encore {n} pièces. Un villageois attend peut-être ?',
     niveauRequis: 'Il faut le niveau {n}. Piquou te montre comment !',
-    bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent 🔨',
+    bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
     mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
     abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',
   },
   /** Garder ou ne plus garder (menu du cochon d'Inde). */
   garder: {
-    garde: '{nom} reste à la ferme pour toujours. Cœur cadenas 🔒',
+    garde: '{nom} reste à la ferme pour toujours.',
     libre: '{nom} peut de nouveau partir avec un villageois.',
   },
   /** Passage de niveau, annoncé par Piquou. {n} = niveau, {nom} = achat débloqué. */
   niveaux: {
-    gagne: 'Niveau {n} ! Tu débloques : {nom} 🎉',
-    bientot: 'Niveau {n} ! {nom} arrive bientôt, patience 🌵',
+    gagne: 'Niveau {n} ! Tu débloques : {nom}',
+    bientot: 'Niveau {n} ! {nom} arrive bientôt, patience',
     max: 'Niveau {n}, le plus haut pour l’instant. Chapeau bas !',
   },
   /** Quêtes de Piquou (les consignes sont dans QUETES). */
   quetes: {
-    finie: 'Quête finie ! Viens me voir pour ta récompense 🌵',
+    finie: 'Quête finie ! Viens me voir pour ta récompense',
     bravo: 'Bravo ! +{n} pièces',
     suivante: 'Prochaine quête : on continue ?',
-    toutesFinies: 'Premiers pas réussis ! Ta ferme tourne comme une horloge 🌵',
+    toutesFinies: 'Premiers pas réussis ! Ta ferme tourne comme une horloge',
   },
   /** Envies (icône de la nourriture préférée). {type} = nom de la nourriture, en minuscules. */
   envies: {
