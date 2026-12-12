@@ -24,6 +24,8 @@ interface Props {
   /** Petit badge sur Piquou : une récompense de quête attend (`queteATerminer`). */
   badge: boolean;
   onRecompense: () => void;
+  /** Le conseil du moment, en tête de la carte (Piquou ne le dit plus de lui-même). */
+  conseil: string;
 }
 
 interface PropsBulle {
@@ -56,7 +58,7 @@ export function BullePiquou({ texte, visible, onFermer }: PropsBulle) {
 }
 
 /**
- * Piquou en haut à gauche. Le toucher ouvre sa carte : niveau, barre d'XP, quête en cours, puis
+ * Piquou en bas à gauche. Le toucher ouvre sa carte en plein écran : son conseil du moment, niveau, barre d'XP, quête en cours, puis
  * l'aide (les gestes du jeu). Un badge montre qu'une quête est finie : le toucher donne alors la
  * récompense (géré par l'écran).
  */
@@ -68,6 +70,7 @@ export function Piquou({
   quete,
   badge,
   onRecompense,
+  conseil,
 }: Props) {
   const refAide = useMemo(() => refAvecSortie(), []);
   return (
@@ -109,6 +112,13 @@ export function Piquou({
           >
             <IconeFermer />
           </button>
+          <div className="piquou-entete">
+            <IconePiquou classe="piquou-avatar" />
+            <p className="bulle-texte">
+              <strong className="bulle-nom">{TEXTES.nomCactus}</strong>
+              <span>{conseil}</span>
+            </p>
+          </div>
           <ProgressionPiquou niveau={niveau} quete={quete} onRecompense={onRecompense} />
           <section className="aide-section" role="region" aria-label={TI.aideTitre}>
             <p className="aide-titre">{TI.aideTitre}</p>

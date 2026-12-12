@@ -1,11 +1,28 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:4173';
+
+/**
+ * Le compte est obligatoire pour jouer (accueil puis connexion). Les parcours du jeu commencent
+ * directement à la ferme : cette clé (apps/web/src/ui/compte.ts, `CLE_ESSAI_SANS_COMPTE`) saute
+ * l'accueil et la connexion. Le parcours `connexion.spec.ts` la retire pour les vérifier.
+ */
+export const ESSAI_SANS_COMPTE = {
+  cookies: [],
+  origins: [
+    {
+      origin: new URL(BASE).origin,
+      localStorage: [{ name: 'foliii.essai.sans-compte', value: '1' }],
+    },
+  ],
+};
+
 export default defineConfig({
   testDir: 'e2e',
   retries: process.env.CI ? 1 : 0,
   // La scène 3D tourne en WebGL logiciel sur les machines de CI : on leur laisse plus de temps.
   timeout: process.env.CI ? 60_000 : 30_000,
-  use: { baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:4173' },
+  use: { baseURL: BASE, storageState: ESSAI_SANS_COMPTE },
   projects: [
     { name: 'tablette', use: { ...devices['iPad (gen 7)'], browserName: 'chromium' } },
     { name: 'telephone', use: { ...devices['Pixel 7'] } },

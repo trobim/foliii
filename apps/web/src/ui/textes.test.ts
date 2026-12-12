@@ -45,7 +45,8 @@ describe('decalagePortrait', () => {
 
 describe('zoomDepart', () => {
   it('un peu plus gros en portrait, et stable pour une même taille', () => {
-    expect(zoomDepart(412, 915)).toBeGreaterThan(30);
+    // Île de 10 cases depuis la bande du village (les deux portes des coins restent entières).
+    expect(zoomDepart(412, 915)).toBeGreaterThan(26);
     expect(zoomDepart(412, 915)).toBe(zoomDepart(412, 915));
     expect(zoomDepart(1024, 768)).toBeGreaterThan(zoomDepart(412, 915));
   });
