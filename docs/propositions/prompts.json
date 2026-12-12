@@ -249,6 +249,15 @@
         "porte-A.png"
       ],
       "texte": "Portrait smartphone game screen, EXACT same camera, farm, UI corners and soft fluffy felt plush toy art style as the FIRST attached screenshot (matte, very rounded, pastel colors). Change only the village path outside the fence: the light beige stone path now wraps around the FRONT CORNER of the floating island, OUTSIDE the wooden fence: it runs along the whole front-left edge of the farm, turns around the front corner (bottom of the screen) and continues along the whole front-right edge. At EACH of the two tips of this path stands one magic door exactly like the SECOND attached image (mint green and cream felt arch, half-open rounded door, glowing pastel pink and lilac swirl inside), each door facing along the path. Left door: a friendly villager (round chubby felt grandmother with a straw hat) is stepping OUT of the glowing swirl onto the path, with soft sparkles. Right door: another villager (boy with a red scarf) is walking INTO the swirl, half of his body already gone, a small guinea pig trotting behind him. One more villager waits on the path near the wooden gate of the fence. Keep the shed, pigs and everything inside the fence unchanged. No new text."
+    },
+    {
+      "id": "PORTE-chemin-coins-telephone",
+      "ratio": "9:16",
+      "references": [
+        "scene-j3-telephone.png",
+        "porte-A.png"
+      ],
+      "texte": "Portrait smartphone game screen, EXACT same camera, UI corners and soft fluffy felt plush toy art style as the FIRST attached screenshot (matte, very rounded, pastel colors). The floating square grass island is now a bit BIGGER: it has one extra band of grass tiles along its two FRONT edges (the edges nearest to the camera), and this band is part of the SAME island, same grass, same brown soil edge underneath, no gap, no separate floating slab. The fenced farm (shed, pigs, nest, hay, cactus, wooden fence with its small gate) stays exactly the same, sitting on the back part of the island. On the extra band, OUTSIDE the fence, a light beige cobblestone path runs from the LEFT corner of the island, along the front-left side, around the front corner (bottom of the screen), along the front-right side, to the RIGHT corner of the island. A small branch of the path connects to the fence gate. At each of the two ends of the path, exactly on the left corner and on the right corner of the island, stands one magic door exactly like the SECOND attached image (mint green and cream felt arch, half-open rounded door, glowing pastel pink and lilac swirl inside), facing along the path. Left corner door: a villager (round chubby felt grandmother with a straw hat) steps OUT of the glowing swirl. Right corner door: a boy villager with a red scarf walks INTO the swirl with a small guinea pig trotting behind him. One villager waits on the path near the gate. The whole island must fit on the screen. No new text."
     }
   ]
 }
