@@ -1,4 +1,10 @@
-import { ZONES, ZONES_ACHETABLES, type CaseZone, type ZoneId } from '@foliii/content';
+import {
+  ENCLOS_COPAINS,
+  ZONES,
+  ZONES_ACHETABLES,
+  type CaseZone,
+  type ZoneId,
+} from '@foliii/content';
 import type { Ferme, Message, ZonesFerme } from './types';
 
 /*
@@ -110,9 +116,20 @@ export function casesZoneLibres(ferme: Ferme, id: ZoneId): CaseZone[] {
  * Remet chaque zone achetée sur une place valide, dans l'ordre de ZONES_ACHETABLES : une zone bien
  * placée garde sa case, une zone mal placée (case abîmée, sur une autre, coupée de la ferme) prend
  * la première de `casesZoneLibres`. Les cases des zones pas encore achetées ne changent pas.
+ * Le pré des copains garde ENCLOS_COPAINS.places cochons d'Inde au plus (les premiers de la liste).
  */
 export function reparerZones(ferme: Ferme): Ferme {
   let f = ferme;
+  let auPre = 0;
+  if (f.cochons.some((c) => c.enclos)) {
+    const cochons = f.cochons.map((c) => {
+      if (!c.enclos || ++auPre <= ENCLOS_COPAINS.places) return c;
+      const copie = { ...c };
+      delete copie.enclos;
+      return copie;
+    });
+    if (auPre > ENCLOS_COPAINS.places) f = { ...f, cochons };
+  }
   const posees: ZoneId[] = [];
   for (const z of ZONES_ACHETABLES) {
     if (!aLaZone(ferme, z.id)) continue;

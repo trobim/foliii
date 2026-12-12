@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { ACHATS, NIVEAUX, ZONES, ZONES_ACHETABLES } from '@foliii/content';
+import { ACHATS, ENCLOS_COPAINS, NIVEAUX, ZONES, ZONES_ACHETABLES } from '@foliii/content';
 import { ActionSchema, FermeSchema } from '../../protocol/src/index';
 import {
   agir,
@@ -129,6 +129,31 @@ describe('zones de terrain (monde plus grand)', () => {
         vers: { colonne: 5, rangee: 1 },
       }).success,
     ).toBe(false);
+  });
+
+  it('le protocole suit la grille et la liste des zones du contenu', () => {
+    const vers = (colonne: number) => ({
+      type: 'deplacerZone',
+      zone: 'enclos',
+      vers: { colonne, rangee: 0 },
+    });
+    expect(ActionSchema.safeParse(vers(ZONES.portee)).success).toBe(true);
+    expect(ActionSchema.safeParse(vers(-ZONES.portee)).success).toBe(true);
+    expect(ActionSchema.safeParse(vers(ZONES.portee + 1)).success).toBe(false);
+    for (const z of ZONES_ACHETABLES) {
+      const a = { type: 'deplacerZone', zone: z.id, vers: z.caseDepart };
+      expect(ActionSchema.safeParse(a).success).toBe(true);
+    }
+  });
+
+  it('une sauvegarde trafiquée garde deux copains au plus au pré', () => {
+    const f = agir(riche(), { type: 'acheter', achat: 'enclos' }, T0).ferme;
+    const cochons = [...f.cochons, { ...f.cochons[0]!, id: 'x', nom: 'Xo' }].map((c) => ({
+      ...c,
+      enclos: true,
+    }));
+    const g = migrerFerme(JSON.parse(JSON.stringify({ ...f, cochons })));
+    expect(g?.cochons.filter((c) => c.enclos)).toHaveLength(ENCLOS_COPAINS.places);
   });
 
   it('relire une sauvegarde : sans zones (avant), zones abîmées, pré coupé de la ferme', () => {
