@@ -16,6 +16,7 @@ import {
   type DeplacementEnScene,
   type PlacementEnScene,
 } from './placementScene';
+import { useTaille } from './planContexte';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
 /**
@@ -500,7 +501,8 @@ export function Emplacement({
   const achete = etat === 'achete';
   // Avant l'achat : la case (réelle) de l'objet remplacé ; après : celle de l'objet acheté.
   const support = achete ? achat : REMPLACE_PAR[achat];
-  const emprise = empriseObjet(support, placement.disposition[support]);
+  const taille = useTaille();
+  const emprise = empriseObjet(support, placement.disposition[support], taille);
   const e = { x: emprise.x, z: emprise.z, dx: emprise.dx - 0.08, dz: emprise.dz - 0.08 };
   const curseur = useRef(false);
   const halo = useRef<Mesh>(null);
@@ -515,7 +517,7 @@ export function Emplacement({
     }
     if (contour.current) contour.current.scale.setScalar(vivant ? 1 + 0.03 * k : 1);
   });
-  const [px, pz] = panneauSur(e.x, e.z);
+  const [px, pz] = panneauSur(e.x, e.z, taille);
   useEffect(
     () => () => {
       if (curseur.current) document.body.style.cursor = '';
@@ -530,7 +532,7 @@ export function Emplacement({
   };
   // Zone d'appui : l'objet (là où on le voit, levé compris) ou, avant l'achat, la case et le
   // panneau ; un peu plus large.
-  const vu = achete ? poseObjet(achat, placement, deplacement) : e;
+  const vu = achete ? poseObjet(achat, placement, deplacement, taille) : e;
   // Objet levé et tourné d'un quart de tour (impair) par rapport à sa pose : zone tournée aussi.
   const tourne =
     achete && deplacement?.objet === achat

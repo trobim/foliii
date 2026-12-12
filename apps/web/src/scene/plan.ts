@@ -1,59 +1,114 @@
 /**
- * Plan de la Prairie (8 × 8 unités, centrée sur l'origine, x et z de -4 à 4).
- * La caméra isométrique regarde depuis (+x, +y, +z) : le coin (4, 4) est devant,
- * le coin (-4, -4) au fond. Un seul endroit pour placer les choses.
+ * Plan de la Prairie : une ferme carrée de `taille` cases (8, 10, 12 ou 14 selon le niveau de la
+ * cabane, `tailleGrille(ferme)` de game-core), centrée sur l'origine (x et z de -T/2 à T/2).
+ * La caméra regarde depuis (+x, +y, +z) : le coin (T/2, T/2) est devant, le coin (-T/2, -T/2)
+ * au fond. Un seul endroit pour placer les choses : `planDe(taille)`.
+ *
+ * Anneau de cases (Fabio, 12 décembre 2026) : à chaque évolution de la cabane, la ferme gagne une
+ * rangée de cases tout autour (d = (T - 8) / 2 de chaque côté). Chaque élément fixe suit le
+ * bord dont il est voisin : la cabane le coin du fond à gauche, les fleurs le bord le plus proche ;
+ * l'enclos des cochons d'Inde s'agrandit de tous les côtés, en restant devant la cabane.
+ * Les objets déplaçables (foin, gamelle, biberon, mangeoire, abreuvoir, et aussi le nid, Piquou et
+ * la boîte aux lettres : « tout se déplace », Fabio, 12 décembre 2026) suivent leurs poses
+ * (placementScene.ts) ; NID, CACTUS et BOITE ne donnent que leur place de départ.
  */
-import { dispositionDepart } from '@foliii/game-core';
-import { centreObjet, type ObjetId } from './placementScene';
+import { OBJETS_DEPLACABLES, type ObjetId } from '@foliii/content';
+import { casesDe, dispositionDepart } from '@foliii/game-core';
+import {
+  RETRAIT_CLOTURE,
+  cabaneDeNiveau,
+  niveauDeTaille,
+  rectCabane,
+  tailleDeNiveau,
+  type NiveauCabaneScene,
+  type RectSol,
+} from './cabaneScene';
 
-export const TAILLE = 8;
+/** Côté de la ferme au départ (cabane niveau 1). */
+export const TAILLE_DEPART = tailleDeNiveau(1);
 
 /**
- * Bande du village (décision de Fabio, 12 décembre 2026) : l'île est agrandie de deux rangées de
- * cases le long de ses deux côtés de devant (z de 4 à 6 et x de 4 à 6), hors de la clôture. Le
- * chemin des villageois y va du coin gauche au coin droit, avec une porte magique à chaque bout.
- * La grille de la ferme (8 × 8, x et z de -4 à 4) ne change pas.
+ * Bande du village (décision de Fabio, 12 décembre 2026) : l'île porte deux rangées de cases de
+ * plus le long des deux côtés de devant de la ferme (z de T/2 à T/2 + 2 et x de T/2 à T/2 + 2),
+ * hors de la clôture. Le chemin des villageois y va du coin gauche au coin droit, avec une porte
+ * magique à chaque bout.
  */
 export const BANDE_VILLAGE = 2;
 
-/** L'île entière (ferme + bande du village) : un carré de 10 × 10 cases. */
-export const ILE = {
-  xMin: -TAILLE / 2,
-  xMax: TAILLE / 2 + BANDE_VILLAGE,
-  zMin: -TAILLE / 2,
-  zMax: TAILLE / 2 + BANDE_VILLAGE,
-  cote: TAILLE + BANDE_VILLAGE,
-  /** Centre de l'île (x = z). */
-  centre: BANDE_VILLAGE / 2,
-} as const;
+type Point = readonly [number, number];
 
-/** Tuiles de chemin (indices de colonne i et de rangée j, de 0 à 7 ; x = i - 3.5). */
-export const CHEMIN: ReadonlyArray<readonly [number, number]> = [
-  [1, 2],
-  [1, 3],
-  [1, 4],
-  [1, 5],
-  [1, 6],
-  [1, 7],
-  // J3 : le chemin tourne au bout et file jusqu'au portillon de la barrière du village.
-  [2, 7],
-  [3, 7],
-  [4, 7],
-];
-
-export const CABANE = { x: -2.5, z: -2.85 } as const;
-/**
- * Centre de la case de départ d'un objet déplaçable (`caseDepart` de @foliii/content). Le nid,
- * Piquou et la boîte aux lettres se déplacent comme les autres objets (décision de Fabio du
- * 12 décembre 2026) : la scène les pose à leur pose courante (`poseObjet`), ces positions ne
- * servent que de repère de départ (tests, galerie).
- */
-function centreDepart(objet: ObjetId): { x: number; z: number } {
-  const [x, z] = centreObjet(objet, dispositionDepart()[objet]);
-  return { x, z };
+/** L'île entière (ferme + bande du village) : x de, x à, z de, z à, côté et centre (x = z). */
+export interface Ile {
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+  cote: number;
+  centre: number;
 }
 
-/** Piquou, le cactus, à sa case de départ : au bord gauche, à côté du chemin. */
+/** L'île d'une ferme de côté `taille` : un carré de taille + 2 cases. */
+export function ileDeTaille(taille: number): Ile {
+  return {
+    xMin: -taille / 2,
+    xMax: taille / 2 + BANDE_VILLAGE,
+    zMin: -taille / 2,
+    zMax: taille / 2 + BANDE_VILLAGE,
+    cote: taille + BANDE_VILLAGE,
+    centre: BANDE_VILLAGE / 2,
+  };
+}
+
+/** Rectangle où se promènent les cochons d'Inde. */
+export interface Enclos {
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+}
+
+/** Tout ce qui se place sur une ferme de côté `taille`. */
+export interface PlanFerme {
+  taille: number;
+  /** Rangées ajoutées de chaque côté depuis la ferme de départ (0 à 3). */
+  decalage: number;
+  /** Niveau de la cabane qui va avec cette taille (1 à 4). */
+  niveau: number;
+  ile: Ile;
+  /** Clôture basse : distance au centre, nombre de poteaux par côté, ouverture devant (portillon). */
+  cloture: { bord: number; poteaux: number; porteDevant: number };
+  cabane: NiveauCabaneScene;
+  /** Rectangle de la cabane, zone d'appui comprise : le décor fixe se pose en dehors. */
+  rectCabane: RectSol;
+  /** Tuiles du chemin intérieur (colonne i et rangée j, de 0 à T - 1 ; x = i - T/2 + 0,5). */
+  chemin: ReadonlyArray<Point>;
+  /**
+   * De combien le long de la clôture de gauche (fleurs et champignons voisins) avance vers le
+   * devant, pour laisser la place à une grande cabane (0 tant qu'elle tient).
+   */
+  avanceGauche: number;
+  enclos: Enclos;
+  /** Petites fleurs décoratives hors de l'enclos. */
+  fleurs: ReadonlyArray<Point>;
+}
+
+/**
+ * Centre de la case de départ d'un objet déplaçable (`caseDepart` de @foliii/content), dans le
+ * repère des poses : le centre de la case (i, j) est x = i − 3,5, z = j − 3,5 quelle que soit la
+ * taille de la ferme (voir placementScene.ts). Le nid, Piquou et la boîte aux lettres se déplacent
+ * comme les autres objets (décision de Fabio du 12 décembre 2026) : la scène les pose à leur pose
+ * courante (`poseObjet`), ces positions ne servent que de repère de départ (tests, galerie, fleurs).
+ */
+function centreDepart(objet: ObjetId): { x: number; z: number } {
+  const cases = casesDe(objet, dispositionDepart()[objet], 0);
+  const moyenne = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  return { x: moyenne(cases.map((c) => c.i)) - 3.5, z: moyenne(cases.map((c) => c.j)) - 3.5 };
+}
+
+/** Rayon du nid douillet : le panier tient dans ses 2 × 2 cases (bord à 5 cm de l'emprise). */
+export const RAYON_NID = 0.95;
+
+/** Piquou, le cactus, à sa case de départ : à droite du coude du chemin. */
 export const CACTUS = centreDepart('piquou');
 /**
  * Boîte aux lettres (J5, cadeaux des copains), à sa case de départ : contre la clôture de droite,
@@ -66,18 +121,10 @@ export const CACTUS = centreDepart('piquou');
 export const BOITE = { ...centreDepart('boite'), rayon: 0.42, angle: Math.PI / 4 } as const;
 
 /**
- * Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin.
- * J3 : la porte est le portillon de la barrière du village (section 4, x de 0 à 0,96), bien au
- * milieu de l'écran : les villageois attendent juste devant (voir marchePlan.ts).
+ * Nid douillet (J2) : un panier rond en feutre de 2 × 2 cases, à sa case de départ au milieu de
+ * la ferme, devant le coin repas. Il se déplace comme les autres objets (sauf pendant une sieste).
  */
-export const CLOTURE = { bord: 3.85, poteaux: 9, porteDevant: 4 } as const;
-
-/**
- * Nid douillet (J2) : un panier rond en feutre de 2 × 2 cases, à sa case de départ juste à droite
- * de la cabane, entre elle et le coin repas. Il se déplace comme les autres objets (sauf pendant
- * une sieste). `rayon` : le panier tient dans ses 2 × 2 cases (bord à 5 cm du bord de l'emprise).
- */
-export const NID = { ...centreDepart('nid'), rayon: 0.95 } as const;
+export const NID = { ...centreDepart('nid'), rayon: RAYON_NID } as const;
 
 /** Une place d'un parent dans le nid : x, z, angle. */
 export type PlaceNid = readonly [number, number, number];
@@ -98,11 +145,116 @@ export function placesNid(x: number, z: number): readonly [PlaceNid, PlaceNid] {
 export const PLACES_NID = placesNid(NID.x, NID.z);
 
 /**
- * Zone où les cochons d'Inde se promènent (rectangle sans obstacle). Assez grande pour 12
- * cochons d'Inde (cabane agrandie en J3), avec ECART et l'échelle de foule : elle déborde un
- * peu sur le chemin à gauche (les cochons d'Inde y trottinent volontiers).
+ * Emprises (x de, x à, z de, z à) des objets toujours présents (nid, Piquou, boîte aux lettres) à
+ * leur case de départ : les fleurs ne s'y posent pas.
  */
-export const ENCLOS = { xMin: -2.0, xMax: 3.1, zMin: -1.25, zMax: 3.1 } as const;
+const EMPRISES_DEPART: ReadonlyArray<readonly [number, number, number, number]> =
+  OBJETS_DEPLACABLES.filter((o) => o.achat === undefined && o.remplace === undefined).map((o) => {
+    const cases = casesDe(o.id, dispositionDepart()[o.id], 0);
+    const is = cases.map((c) => c.i - 4);
+    const js = cases.map((c) => c.j - 4);
+    return [Math.min(...is), Math.max(...is) + 1, Math.min(...js), Math.max(...js) + 1] as const;
+  });
+
+/** Marge entre le devant de la cabane et la zone de promenade (avant MARGE_ENCLOS). */
+const DEVANT_CABANE = 0.6;
+/** Ferme de départ : devant de la cabane, zone d'appui comprise (z). */
+const DEVANT_DEPART = -1.75;
+
+/** Petites fleurs de la ferme de départ ; elles suivent le bord le plus proche. */
+const FLEURS_DEPART: ReadonlyArray<Point> = [
+  // J5 : poussée vers le devant pour laisser sa place à la boîte aux lettres (case (7, 5)).
+  [3.15, 2.05],
+  [3.4, -0.6],
+  [-0.9, 3.5],
+  [1.4, 3.45],
+  [-3.55, 1.6],
+  [-1.6, -3.4],
+  [3.3, 3.3],
+  [3.45, -3.1],
+];
+
+/** Une coordonnée proche d'un bord (≥ 2,5 du centre) suit ce bord quand la ferme grandit. */
+function versLeBord(v: number, d: number): number {
+  return Math.abs(v) >= 2.5 ? v + Math.sign(v) * d : v;
+}
+
+function construirePlan(taille: number): PlanFerme {
+  const t = Math.max(TAILLE_DEPART, Math.round(taille / 2) * 2);
+  const demi = t / 2;
+  const d = (t - TAILLE_DEPART) / 2;
+  const niveau = niveauDeTaille(t);
+  const cabane = cabaneDeNiveau(niveau, t);
+  const devantCabane = cabane.z + cabane.profondeur / 2;
+
+  // Chemin intérieur : de la porte de la cabane (colonne 1) jusqu'à la rangée de devant, puis
+  // vers le portillon (colonne T/2, au milieu de la clôture de devant).
+  const chemin: Point[] = [];
+  const debut = Math.round(devantCabane + demi);
+  for (let j = debut; j < t; j++) chemin.push([1, j]);
+  for (let i = 2; i <= demi; i++) chemin.push([i, t - 1]);
+
+  const rect = rectCabane(cabane);
+  // Le long de la clôture de gauche : fleurs et champignons (ambiancePlan.ts) avancent vers le
+  // devant d'autant que le devant de la cabane.
+  const avanceGauche = Math.max(0, rect[3] - DEVANT_DEPART);
+  const surChemin = (x: number, z: number) =>
+    chemin.some(
+      ([i, j]) => Math.abs(x - (i - demi + 0.5)) < 0.7 && Math.abs(z - (j - demi + 0.5)) < 0.7,
+    );
+
+  // Les fleurs ne se posent ni sur la cabane, ni sur le chemin, ni sur le nid, Piquou ou la boîte
+  // aux lettres à leur case de départ.
+  const fleurs = FLEURS_DEPART.map(
+    ([x, z]) =>
+      [
+        versLeBord(x, d),
+        // Le long de la clôture de gauche, devant la cabane : elle avance avec la cabane.
+        x <= -2.5 && Math.abs(z) < 2.5 ? z + avanceGauche : versLeBord(z, d),
+      ] as const,
+  ).filter(
+    ([x, z]) =>
+      !(x > rect[0] - 0.3 && x < rect[1] + 0.3 && z > rect[2] - 0.3 && z < rect[3] + 0.3) &&
+      !surChemin(x, z) &&
+      EMPRISES_DEPART.every(
+        ([x0, x1, z0, z1]) => !(x > x0 - 0.15 && x < x1 + 0.15 && z > z0 - 0.15 && z < z1 + 0.15),
+      ),
+  );
+
+  return {
+    taille: t,
+    decalage: d,
+    niveau,
+    ile: ileDeTaille(t),
+    cloture: { bord: demi - RETRAIT_CLOTURE, poteaux: t + 1, porteDevant: demi },
+    cabane,
+    rectCabane: rect,
+    chemin,
+    avanceGauche,
+    // Assez grande pour 12 cochons d'Inde dès le départ, avec ECART et l'échelle de foule : elle
+    // déborde un peu sur le chemin à gauche (les cochons d'Inde y trottinent volontiers), et
+    // reste devant la cabane (les cochons d'Inde ne la traversent jamais).
+    enclos: {
+      xMin: -2 - d,
+      xMax: demi - 0.9,
+      zMin: devantCabane + DEVANT_CABANE,
+      zMax: demi - 0.9,
+    },
+    fleurs,
+  };
+}
+
+const PLANS = new Map<number, PlanFerme>();
+
+/** Le plan d'une ferme de côté `taille` (8, 10, 12 ou 14), calculé une seule fois. */
+export function planDe(taille: number = TAILLE_DEPART): PlanFerme {
+  let p = PLANS.get(taille);
+  if (!p) {
+    p = construirePlan(taille);
+    PLANS.set(taille, p);
+  }
+  return p;
+}
 
 /**
  * Distance minimale entre deux cochons d'Inde adultes (centre à centre) ; pour un bébé, elle
@@ -127,10 +279,13 @@ export function ecartEntre(a: number, b: number): number {
   return (ECART * (a + b)) / 2;
 }
 
-/** Points de départ des cochons d'Inde, dans l'ordre de la liste. */
+/**
+ * Points de départ des cochons d'Inde, dans l'ordre de la liste : autour du nid à sa case de
+ * départ (x de 0 à 2, z de −1 à 1), sans être dessus.
+ */
 export const DEPARTS: ReadonlyArray<readonly [number, number]> = [
-  [0.2, 1.4],
-  [2.0, 0.0],
+  [0.1, 1.65],
+  [2.6, -0.4],
   [-0.8, -0.4],
   [2.4, 2.4],
 ];
@@ -143,13 +298,16 @@ export const MARGE_ENCLOS = 0.55;
  * (DEPARTS), puis, s'il en faut plus, les points d'une grille de l'enclos les plus éloignés
  * de ceux déjà pris. Deux cochons d'Inde ne partent jamais du même point.
  */
-export function departs(n: number): Array<readonly [number, number]> {
+export function departs(
+  n: number,
+  enclos: Enclos = planDe().enclos,
+): Array<readonly [number, number]> {
   const pris: Array<readonly [number, number]> = DEPARTS.slice(0, n);
   if (pris.length >= n) return pris;
   const pas = 0.5;
   const candidats: Array<readonly [number, number]> = [];
-  for (let x = ENCLOS.xMin + MARGE_ENCLOS; x <= ENCLOS.xMax - MARGE_ENCLOS + 1e-6; x += pas) {
-    for (let z = ENCLOS.zMin + MARGE_ENCLOS; z <= ENCLOS.zMax - MARGE_ENCLOS + 1e-6; z += pas) {
+  for (let x = enclos.xMin + MARGE_ENCLOS; x <= enclos.xMax - MARGE_ENCLOS + 1e-6; x += pas) {
+    for (let z = enclos.zMin + MARGE_ENCLOS; z <= enclos.zMax - MARGE_ENCLOS + 1e-6; z += pas) {
       candidats.push([x, z]);
     }
   }
@@ -190,19 +348,6 @@ export const BRINS: ReadonlyArray<readonly [number, number, number]> = [
   [2.9, 2.6, 0.9],
   [-0.2, -1.0, 2.6],
   [1.0, 1.3, 0.2],
-];
-
-/** Petites fleurs décoratives hors de l'enclos. */
-export const FLEURS: ReadonlyArray<readonly [number, number]> = [
-  // J5 : poussée vers le devant pour laisser sa place à la boîte aux lettres (case (7, 5)).
-  [3.15, 2.05],
-  [3.4, -0.6],
-  [-0.9, 3.5],
-  [1.4, 3.45],
-  [-3.55, 1.6],
-  [-1.6, -3.4],
-  [3.3, 3.3],
-  [3.45, -3.1],
 ];
 
 /** Petit hasard fixe (toujours le même) pour varier les tuiles sans Math.random. */

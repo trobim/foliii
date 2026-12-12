@@ -18,7 +18,7 @@ import { BarreSante } from './BarreSante';
 import { HAUT_COCHON, SEUIL_GLISSE } from './CochonPromeneur';
 import { GEO, MAT_INVISIBLE, OmbreDouce, matLumineux, matPelage, textureEmoji } from './partage';
 import type { Palette } from './palettes';
-import { NID } from './plan';
+import { RAYON_NID } from './plan';
 import { ObjetPose } from './Placement3D';
 import { poseObjet, type DeplacementEnScene, type PlacementEnScene } from './placementScene';
 import { formeNid, versCible, type NidEnScene } from './nidScene';
@@ -30,7 +30,7 @@ const HAUT_PANIER = 0.36;
 /** Largeur (px) de la barre du nid : comme celle de la cabane. */
 const LARGEUR_BARRE_NID = 64;
 /** Zone d'appui : un peu plus large que le panier, et haute pour couvrir la barre. */
-export const ZONE_NID = { rayon: NID.rayon + 0.2, hauteur: HAUT_COCHON + 0.5 } as const;
+export const ZONE_NID = { rayon: RAYON_NID + 0.2, hauteur: HAUT_COCHON + 0.5 } as const;
 /** Vitesse (par seconde) du passage d'une apparence à l'autre : environ une demi-seconde. */
 const VITESSE_FORME = 4;
 /** 💤 discret : petit, un peu transparent, à droite de la barre (vers l'écran). */
@@ -204,7 +204,7 @@ export function NidDouillet({
     const g = versCible(f.gonfle, cible.gonfle, dt, VITESSE_FORME, mouvementReduit);
     const o = versCible(f.or, cible.or, dt, VITESSE_FORME, mouvementReduit);
     forme.current = { gonfle: g, or: o };
-    const r = NID.rayon;
+    const r = RAYON_NID;
     // Paille tassée (g = 0) → gonflée et bien ronde (g = 1).
     if (coussin.current) {
       coussin.current.scale.set(r * (1.5 + 0.08 * g), 0.16 + 0.1 * g, r * (1.5 + 0.08 * g));
@@ -262,7 +262,7 @@ export function NidDouillet({
     if (onToucher) onToucher();
     else onAutre?.();
   };
-  const r = NID.rayon;
+  const r = RAYON_NID;
   const { angle } = poseObjet('nid', placement, deplacement);
   return (
     <ObjetPose

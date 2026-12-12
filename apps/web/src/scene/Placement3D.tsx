@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, type JSX, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { TAILLES_FERME } from '@foliii/content';
 import { MeshStandardMaterial, Object3D, type Group, type InstancedMesh } from 'three';
 import { BiberonCode, FoinCode, GamelleCode } from './Decor';
 import { Modele } from './Modele';
@@ -14,9 +15,15 @@ import {
   type ObjetId,
   type PlacementEnScene,
 } from './placementScene';
+import { useTaille } from './planContexte';
 
 /** Vitesse (par seconde) à laquelle l'objet rejoint sa case et sa hauteur : glissé doux. */
 const VITESSE_GLISSE = 14;
+/**
+ * Vitesse quand l'objet change de case sans être déplacé à la main (game-core le reloge quand la
+ * cabane grandit) : il glisse tranquillement vers sa nouvelle place, sans téléportation.
+ */
+const VITESSE_RELOGE = 3;
 
 /**
  * Un objet déplaçable posé sur sa case (`name` = `objet-<id>`, `userData.objet`), tourné de
@@ -24,7 +31,8 @@ const VITESSE_GLISSE = 14;
  * rotation 0, centrés). Pendant un déplacement, il file en douceur vers la case visée et tourne
  * d'un quart de tour à chaque « Tourner », soulevé de HAUTEUR_LEVE, avec une petite ombre ronde
  * restée au sol ; lâché, il se repose. L'ombre douce de l'objet est dessinée ici (les enfants n'en
- * portent pas), pour rester au sol quand l'objet se lève ; elle tourne avec lui. Jeu léger : les
+ * portent pas), pour rester au sol quand l'objet se lève ; elle tourne avec lui. Relogé par
+ * game-core (la cabane grandit), il glisse plus lentement vers sa nouvelle case (VITESSE_RELOGE). Jeu léger : les
  * objets déplaçables ne portent pas d'ombre en direct (seulement cette ombre douce).
  *
  * `sol` remplace l'ombre douce par d'autres ombres posées au sol (même comportement). `nom` et
@@ -58,7 +66,8 @@ export function ObjetPose({
   mouvementReduit?: boolean | undefined;
   children: ReactNode;
 }): JSX.Element {
-  const { x, z, angle, leve } = poseObjet(objet, placement, deplacement);
+  const taille = useTaille();
+  const { x, z, angle, leve } = poseObjet(objet, placement, deplacement, taille);
   const racine = useRef<Group>(null);
   const corps = useRef<Group>(null);
   const ombreSol = useRef<Group>(null);
@@ -76,7 +85,8 @@ export function ObjetPose({
     const r = racine.current;
     const c = corps.current;
     if (!r || !c) return;
-    const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * VITESSE_GLISSE);
+    const vitesse = deplacement?.objet === objet ? VITESSE_GLISSE : VITESSE_RELOGE;
+    const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * vitesse);
     r.position.x += (x - r.position.x) * k;
     r.position.z += (z - r.position.z) * k;
     const haut = leve ? HAUTEUR_LEVE : 0;
@@ -164,8 +174,8 @@ export function ObjetsRepas({
 const GEO_DALLE = boite(0.86, 0.05, 0.86, 0.025, 4);
 /** Au-dessus des dalles d'herbe les plus hautes (0,015) et des ombres douces (0,03). */
 const Y_DALLE = 0.05;
-/** Assez de dalles pour toute la grille. */
-const MAX_DALLES = 64;
+/** Assez de dalles pour toute la grille de la plus grande ferme (14 × 14). */
+const MAX_DALLES = Math.max(...TAILLES_FERME) ** 2;
 
 const materiaux = new Map<string, MeshStandardMaterial>();
 /** Feutrine translucide et douce, qui luit un peu (un seul matériau par couleur et opacité). */
@@ -206,6 +216,7 @@ export function Surbrillance({
   const libres = useRef<InstancedMesh>(null);
   const visees = useRef<InstancedMesh>(null);
   const p = palette.placement;
+  const taille = useTaille();
 
   // Cases de toutes les emprises possibles (une case peut servir à plusieurs coins) et cases visées.
   const { cases, cibles } = useMemo(() => {
@@ -214,15 +225,15 @@ export function Surbrillance({
     const { objet, rotation } = deplacement;
     for (const coin of deplacement.possibles) {
       for (const c of casesObjet(objet, { i: coin.i, j: coin.j, rotation })) {
-        vues.set(`${c.i},${c.j}`, centreCase(c));
+        vues.set(`${c.i},${c.j}`, centreCase(c, taille));
       }
     }
     const visees = deplacement.coin
       ? casesObjet(objet, { i: deplacement.coin.i, j: deplacement.coin.j, rotation })
       : [];
     for (const c of visees) vues.delete(`${c.i},${c.j}`);
-    return { cases: [...vues.values()], cibles: visees.map((c) => centreCase(c)) };
-  }, [deplacement]);
+    return { cases: [...vues.values()], cibles: visees.map((c) => centreCase(c, taille)) };
+  }, [deplacement, taille]);
 
   useLayoutEffect(() => {
     for (const [ref, liste] of [
@@ -231,7 +242,7 @@ export function Surbrillance({
     ] as const) {
       const m = ref.current;
       if (!m) continue;
-      liste.forEach(([x, z], k) => {
+      liste.slice(0, MAX_DALLES).forEach(([x, z], k) => {
         AUCUN.position.set(x, Y_DALLE, z);
         AUCUN.updateMatrix();
         m.setMatrixAt(k, AUCUN.matrix);

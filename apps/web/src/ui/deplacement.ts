@@ -13,6 +13,7 @@
  */
 import {
   ACHATS,
+  bornesGrille,
   GRILLE,
   NOURRITURES,
   OBJETS_DEPLACABLES,
@@ -94,25 +95,28 @@ export function centreEmprise(objet: ObjetId, pose: Pose): { x: number; z: numbe
 
 /**
  * La case de coin d'un objet tourné de `rotation` dont le centre de l'emprise est au plus près
- * de (x, z), ou `null` si ce centre tombe hors de l'île. Pour un objet d'une case, c'est la case
- * sous le point ; pour la mangeoire (2 × 1), le coin qui met son milieu au plus près.
+ * de (x, z), ou `null` si ce centre tombe hors de la ferme de côté `taille` (8, 10, 12, 14 :
+ * `tailleGrille(ferme)`, x et z de −taille/2 à taille/2). Pour un objet d'une case, c'est la case
+ * sous le point ; pour la mangeoire (2 × 1), le coin qui met son milieu au plus près. Les indices
+ * suivent le repère des poses (`bornesGrille`) : négatifs permis dans une ferme agrandie.
  */
 export function coinDepuisCentre(
   objet: ObjetId,
   rotation: Rotation,
   x: number,
   z: number,
+  taille: number = GRILLE.colonnes,
 ): CaseFerme | null {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-  const demiI = GRILLE.colonnes / 2;
-  const demiJ = GRILLE.rangees / 2;
-  if (x < -demiI || x >= demiI || z < -demiJ || z >= demiJ) return null;
+  const demi = taille / 2;
+  if (x < -demi || x >= demi || z < -demi || z >= demi) return null;
+  const { min, max } = bornesGrille(taille);
   const { largeur, profondeur } = tailleTournee(objet, rotation);
   // Collé au bord : une mangeoire tenue par son milieu se pose quand même contre la clôture.
-  const borne = (v: number, max: number) => Math.min(Math.max(v, 0), max);
+  const borne = (v: number, haut: number) => Math.min(Math.max(v, min), haut);
   return {
-    i: borne(Math.floor(x + demiI - largeur / 2 + 0.5), GRILLE.colonnes - largeur),
-    j: borne(Math.floor(z + demiJ - profondeur / 2 + 0.5), GRILLE.rangees - profondeur),
+    i: borne(Math.floor(x + GRILLE.colonnes / 2 - largeur / 2 + 0.5), max - largeur + 1),
+    j: borne(Math.floor(z + GRILLE.rangees / 2 - profondeur / 2 + 0.5), max - profondeur + 1),
   };
 }
 
@@ -133,15 +137,16 @@ export function ancrage(objet: ObjetId, pose: Pose, sol: { x: number; z: number 
   return { dx: borne(sol.x - c.x), dz: borne(sol.z - c.z) };
 }
 
-/** La case de coin visée quand le doigt est au-dessus du point du sol (x, z). */
+/** La case de coin visée quand le doigt est au-dessus du point du sol (x, z), ferme de côté `taille`. */
 export function coinVise(
   objet: ObjetId,
   rotation: Rotation,
   ancre: Ancrage,
   sol: { x: number; z: number } | null,
+  taille: number = GRILLE.colonnes,
 ): CaseFerme | null {
   if (!sol) return null;
-  return coinDepuisCentre(objet, rotation, sol.x - ancre.dx, sol.z - ancre.dz);
+  return coinDepuisCentre(objet, rotation, sol.x - ancre.dx, sol.z - ancre.dz, taille);
 }
 
 /** L'objet présent qui occupe cette case (`casesDe` de game-core), ou `null`. */
@@ -221,6 +226,12 @@ export function caseVoisine(c: CaseFerme, touche: string): CaseFerme | null {
     default:
       return null;
   }
+}
+
+/** La case est-elle dans la ferme de côté `taille` (repère des poses, `bornesGrille`) ? */
+export function caseDansFerme(c: CaseFerme, taille: number): boolean {
+  const { min, max } = bornesGrille(taille);
+  return c.i >= min && c.j >= min && c.i <= max && c.j <= max;
 }
 
 /* ------------------------------------------------------------------ le geste */

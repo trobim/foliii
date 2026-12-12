@@ -434,11 +434,11 @@ test.describe('Placement libre des objets', () => {
     await ouvrir(page);
     await expect
       .poll(async () => (await disposition(page))?.nid)
-      .toEqual({ i: 3, j: 0, rotation: 0 });
-    // Le nid descend d'une case, Piquou aussi, la boîte remonte d'une case.
+      .toEqual({ i: 4, j: 3, rotation: 0 });
+    // Le nid descend d'une case, Piquou et la boîte remontent d'une case.
     for (const [objet, touche] of [
       ['nid', 'ArrowDown'],
-      ['piquou', 'ArrowDown'],
+      ['piquou', 'ArrowUp'],
       ['boite', 'ArrowUp'],
     ] as const) {
       await appuyer(page.getByTestId(`deplacer-${objet}`));
@@ -449,8 +449,8 @@ test.describe('Placement libre des objets', () => {
       await expect(barre(page)).toHaveCount(0);
     }
     const attendu = {
-      nid: { i: 3, j: 1, rotation: 0 },
-      piquou: { i: 0, j: 5, rotation: 0 },
+      nid: { i: 4, j: 4, rotation: 0 },
+      piquou: { i: 2, j: 5, rotation: 0 },
       boite: { i: 7, j: 4, rotation: 0 },
     };
     await expect.poll(async () => (await disposition(page)) ?? {}).toMatchObject(attendu);
@@ -526,8 +526,8 @@ test.describe('Placement libre des objets', () => {
       mangeoire: { i: 5, j: 2, rotation: 0 },
       abreuvoir: { i: 5, j: 0, rotation: 0 },
       // Toujours présents : le nid, Piquou et la boîte aux lettres, à leur place de départ.
-      nid: { i: 3, j: 0, rotation: 0 },
-      piquou: { i: 0, j: 4, rotation: 0 },
+      nid: { i: 4, j: 3, rotation: 0 },
+      piquou: { i: 2, j: 6, rotation: 0 },
       boite: { i: 7, j: 5, rotation: 0 },
     });
     expect(erreurs).toEqual([]);
@@ -542,5 +542,44 @@ test.describe('Placement libre des objets', () => {
     await appuyer(page.getByTestId('deplacer-mangeoire'));
     await expect(barre(page)).toHaveAttribute('data-i', '5');
     await expect(barre(page)).toHaveAttribute('data-j', '2');
+  });
+
+  test('ferme agrandie (cabane à étage, 12 × 12) : la gamelle glissée sur l’anneau en (7,−2) est posée et sauvegardée', async ({
+    page,
+  }) => {
+    test.slow();
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page, fermeV5(['cabane', 'cabaneEtage']));
+    const cdp = await page.context().newCDPSession(page);
+    await expect.poll(async () => (await disposition(page))?.gamelle).toMatchObject({ i: 5, j: 2 });
+
+    // Case de l'anneau ajouté (j négatif) : hors de la grille 8 × 8 de départ.
+    await deplacerAuDoigt(page, cdp, 'gamelle', 7, -2);
+
+    await expect(reaction(page)).not.toContainText('Pas de place ici !');
+    await expect(barre(page)).toHaveAttribute('data-objet', 'gamelle');
+    await expect(barre(page)).toHaveAttribute('data-i', '7');
+    await expect(barre(page)).toHaveAttribute('data-j', '-2');
+    await expect(barre(page)).toHaveAttribute('data-valide', 'true');
+    await expect
+      .poll(async () => (await disposition(page)).gamelle)
+      .toEqual({ i: 7, j: -2, rotation: 0 });
+    // Le modèle 3D est sur la case (7,−2) : centre x = 3,5, z = −5,5.
+    await expect
+      .poll(async () => (await positionMonde(page, 'objet-gamelle'))?.x ?? 99)
+      .toBeCloseTo(3.5, 0);
+    expect((await positionMonde(page, 'objet-gamelle'))!.z).toBeCloseTo(-5.5, 0);
+
+    // Au clavier, la flèche du haut reste dans la ferme 12 : (7,−2) est le bord, rien ne bouge.
+    await page.keyboard.press('ArrowUp');
+    await expect(barre(page)).toHaveAttribute('data-j', '-2');
+    await page.getByTestId('placement-ok').click();
+    await expect(barre(page)).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
+    expect((await disposition(page)).gamelle).toEqual({ i: 7, j: -2, rotation: 0 });
+    expect(erreurs).toEqual([]);
   });
 });

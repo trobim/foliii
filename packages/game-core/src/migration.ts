@@ -1,7 +1,7 @@
 import {
   ACHATS,
   CARTES_POSTALES,
-  GRILLE,
+  BORNES_GRILLE_MAX,
   COMPTE,
   HEROS,
   NOURRITURES,
@@ -78,7 +78,8 @@ export function versV5(f: FermeAvantJ3): FermeV5 {
  * rien d'autre ne bouge.
  */
 export function versV6(f: FermeV5): Ferme {
-  return { ...f, version: 6, disposition: dispositionDepart() };
+  // Une v5 peut avoir agrandi sa cabane : les poses de départ sont reprises si elles gênent.
+  return reparerDisposition({ ...f, version: 6, disposition: dispositionDepart() });
 }
 
 type Objet = Record<string, unknown>;
@@ -425,22 +426,28 @@ function lireV5(x: Objet): FermeV5 | null {
  * v6 : la disposition des objets déplaçables
  * ========================================================================== */
 
-/** Une case de la grille (coin d'un objet) : entiers, de 0 à GRILLE.colonnes − 1 et rangees − 1. */
+/**
+ * Une case (coin d'un objet) lisible : entiers, dans la grille de la plus grande ferme possible
+ * (BORNES_GRILLE_MAX : −3 à 10). La validation par taille de la ferme (`reparerDisposition`) fait
+ * le reste : une case hors de la ferme de cette sauvegarde est relogée au plus près.
+ */
 const estCase = (x: unknown): x is { i: number; j: number } =>
   estObjet(x) &&
-  estEntier(x.i, 0) &&
-  estEntier(x.j, 0) &&
-  x.i < GRILLE.colonnes &&
-  x.j < GRILLE.rangees;
+  estEntier(x.i, BORNES_GRILLE_MAX.min) &&
+  estEntier(x.j, BORNES_GRILLE_MAX.min) &&
+  x.i <= BORNES_GRILLE_MAX.max &&
+  x.j <= BORNES_GRILLE_MAX.max;
 
 /**
  * Relit une v6 : la base comme une v5, puis la disposition. Pas un objet → abîmée (`null`).
- * Une case absente, abîmée ou hors de la grille reprend sa pose de départ (c'est le cas du nid,
- * de Piquou et de la boîte dans une v6 d'avant « tout se déplace » ; s'ils gênent, ce sont eux,
- * derniers de OBJETS_DEPLACABLES, qui s'écartent) ; une rotation absente
- * (v6 d'avant la rotation) ou abîmée reprend `rotationDepart` ; un objet retiré du contenu est
- * oublié. Une disposition invalide (hors grille, case interdite, chevauchement, accès coupé) est
- * réparée par `reparerDisposition`.
+ * Une case absente, abîmée ou hors de la plus grande ferme reprend sa pose de départ (c'est le
+ * cas du nid, de Piquou et de la boîte dans une v6 d'avant « tout se déplace » ; s'ils gênent, ce
+ * sont eux, derniers de OBJETS_DEPLACABLES, qui s'écartent) ; une rotation absente (v6 d'avant la
+ * rotation) ou abîmée reprend `rotationDepart` ; un objet retiré du contenu est oublié. Une
+ * disposition invalide pour la taille de cette ferme (hors grille, case interdite, chevauchement,
+ * accès coupé) est réparée par `reparerDisposition` (objets gênés relogés au plus près). Une
+ * vieille sauvegarde 8 × 8 reste telle quelle : le repère des poses ne bouge pas quand la ferme
+ * grandit.
  */
 function lireV6(x: Objet): Ferme | null {
   const v5 = lireV5(x);

@@ -1,20 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CABANE,
   departs,
   DEPARTS,
   ECART,
   ecartEntre,
   echelleFoule,
-  ENCLOS,
+  ileDeTaille,
   MARGE_ENCLOS,
   NID,
   PLACES_NID,
+  planDe,
+  placesNid,
 } from './plan';
+import { empriseCabane } from './cabaneScene';
+
+const TAILLES = [8, 10, 12, 14] as const;
+const { enclos: ENCLOS } = planDe(8);
 
 describe('departs', () => {
   it('commence par les places choisies à la main', () => {
     expect(departs(3)).toEqual(DEPARTS.slice(0, 3));
+  });
+
+  it('les places choisies à la main restent hors du nid à sa case de départ (corps compris)', () => {
+    // Nid de départ : x de NID.x − 1 à NID.x + 1, z de NID.z − 1 à NID.z + 1 ; demi-corps 0,35.
+    for (const [x, z] of DEPARTS) {
+      const dehors = Math.abs(x - NID.x) > 1.35 || Math.abs(z - NID.z) > 1.35;
+      expect(dehors, `${x},${z}`).toBe(true);
+    }
   });
 
   it.each([1, 4, 5, 8, 12, 30, 80])('donne %i points distincts dans l’enclos', (n) => {
@@ -81,17 +94,98 @@ describe('8 cochons d’Inde (capacité de la cabane)', () => {
 });
 
 describe('nid douillet', () => {
-  it('est à côté de la cabane, hors de l’enclos', () => {
-    expect(Math.hypot(NID.x - CABANE.x, NID.z - CABANE.z)).toBeLessThan(3);
-    expect(NID.z + NID.rayon).toBeLessThan(ENCLOS.zMin + MARGE_ENCLOS);
+  it.each(TAILLES)('ferme de %i cases : sa case de départ ne touche pas la cabane', (t) => {
+    // Le nid se déplace (« tout se déplace ») : NID n'est que sa place de départ, la même à toutes
+    // les tailles ; la cabane qui grandit ne la recouvre jamais.
+    const [, droite, , devant] = empriseCabane(planDe(t).cabane);
+    expect(NID.x - NID.rayon > droite || NID.z - NID.rayon > devant).toBe(true);
   });
 
-  it('a deux places côte à côte dans le panier, tournées vers la caméra', () => {
-    const [a, b] = PLACES_NID;
-    for (const [x, z, angle] of [a, b]) {
-      expect(Math.hypot(x - NID.x, z - NID.z)).toBeLessThan(NID.rayon);
-      expect(Math.abs(angle - Math.PI / 4)).toBeLessThan(0.5);
+  it('deux places côte à côte, tournées vers la caméra, où qu’il soit', () => {
+    for (const [cx, cz] of [
+      [NID.x, NID.z],
+      [-2.5, 2.5],
+      [3, -3],
+    ] as const) {
+      const [a, b] = placesNid(cx, cz);
+      for (const [x, z, angle] of [a, b]) {
+        expect(Math.hypot(x - cx, z - cz)).toBeLessThan(NID.rayon);
+        expect(Math.abs(angle - Math.PI / 4)).toBeLessThan(0.5);
+      }
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(0.8);
     }
-    expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(0.8);
+    expect(PLACES_NID).toEqual(placesNid(NID.x, NID.z));
+  });
+});
+
+describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
+  it('8, 10, 12, 14 : île centrée sur la ferme, bande du village devant', () => {
+    for (const t of TAILLES) {
+      const p = planDe(t);
+      expect(p.taille).toBe(t);
+      expect(p.niveau).toBe((t - 8) / 2 + 1);
+      expect(p.ile).toEqual(ileDeTaille(t));
+      expect([p.ile.xMin, p.ile.zMin]).toEqual([-t / 2, -t / 2]);
+      expect([p.ile.xMax, p.ile.zMax]).toEqual([t / 2 + 2, t / 2 + 2]);
+      expect(p.cloture.bord).toBeCloseTo(t / 2 - 0.15);
+      expect(p.cloture.poteaux).toBe(t + 1);
+    }
+  });
+
+  it('l’enclos grandit avec la ferme (jamais plus petit ni moins profond)', () => {
+    for (let k = 1; k < TAILLES.length; k++) {
+      const a = planDe(TAILLES[k - 1]!).enclos;
+      const b = planDe(TAILLES[k]!).enclos;
+      expect(b.xMin).toBeLessThanOrEqual(a.xMin);
+      expect(b.xMax).toBeGreaterThan(a.xMax);
+      expect(b.zMax).toBeGreaterThan(a.zMax);
+      // La cabane grandit elle aussi (elle avance vers le devant) : l'enclos reste au moins aussi
+      // profond, et sa surface augmente.
+      expect(b.zMax - b.zMin).toBeGreaterThanOrEqual(a.zMax - a.zMin);
+      const surface = (e: typeof a) => (e.xMax - e.xMin) * (e.zMax - e.zMin);
+      expect(surface(b)).toBeGreaterThan(surface(a));
+    }
+  });
+
+  it.each(TAILLES)(
+    'ferme de %i cases : l’enclos reste dans la clôture et devant la cabane',
+    (t) => {
+      const { enclos, cloture, cabane } = planDe(t);
+      expect(enclos.xMax).toBeLessThan(cloture.bord);
+      expect(enclos.zMax).toBeLessThan(cloture.bord);
+      expect(enclos.xMin).toBeGreaterThan(-cloture.bord);
+      // Un cochon d'Inde (centre au plus près + rayon) ne touche jamais la cabane.
+      expect(enclos.zMin + MARGE_ENCLOS - 0.5).toBeGreaterThan(empriseCabane(cabane)[3]);
+    },
+  );
+
+  it.each(TAILLES)('ferme de %i cases : le chemin intérieur va de la cabane au portillon', (t) => {
+    const { chemin, cabane } = planDe(t);
+    const debut = chemin[0]!;
+    // Première case : juste devant la cabane, sous sa porte (devant à gauche).
+    expect(debut[0]).toBe(1);
+    const zCase = debut[1] - t / 2;
+    expect(Math.abs(zCase - empriseCabane(cabane)[3])).toBeLessThan(0.35);
+    // Dernière case : devant le portillon (milieu de la clôture de devant).
+    expect(chemin.at(-1)).toEqual([t / 2, t - 1]);
+    for (const [i, j] of chemin) {
+      expect(i).toBeGreaterThanOrEqual(0);
+      expect(j).toBeLessThan(t);
+    }
+  });
+
+  it.each(TAILLES)('ferme de %i cases : les places de départ sont dans l’enclos', (t) => {
+    const { enclos } = planDe(t);
+    for (const [x, z] of departs(12, enclos)) {
+      expect(x).toBeGreaterThanOrEqual(enclos.xMin);
+      expect(x).toBeLessThanOrEqual(enclos.xMax);
+      expect(z).toBeGreaterThanOrEqual(enclos.zMin);
+      expect(z).toBeLessThanOrEqual(enclos.zMax);
+    }
+  });
+
+  it('un plan par taille, calculé une seule fois', () => {
+    expect(planDe(12)).toBe(planDe(12));
+    expect(planDe()).toBe(planDe(8));
   });
 });

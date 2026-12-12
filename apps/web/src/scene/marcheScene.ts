@@ -9,6 +9,7 @@ import {
   achatsEtats,
   niveauCabane,
   objetsPresents,
+  tailleGrille,
   villageoisALaBarriere,
   type Ferme,
 } from '@foliii/game-core';
@@ -44,6 +45,11 @@ export interface MarcheEnScene {
   /** Niveau de la cabane (1 à 4, section 9.1) : la scène affiche le modèle de ce niveau. */
   niveauCabane: number;
   /**
+   * Côté de la grille de la ferme (8, 10, 12, 14 : `tailleGrille(ferme)`) : un anneau de cases de
+   * plus à chaque évolution. Absent : celui du niveau de la cabane.
+   */
+  tailleGrille?: number | undefined;
+  /**
    * Placement libre (ferme v6) : où sont le foin, la gamelle, le biberon, la mangeoire et
    * l'abreuvoir, et lesquels sont là. Absent : cases de départ (`placementDepart`).
    */
@@ -77,6 +83,7 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
     })),
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
     niveauCabane: niveauCabane(ferme),
+    tailleGrille: tailleGrille(ferme),
     placement: { disposition: ferme.disposition, presents: objetsPresents(ferme) },
   };
 }

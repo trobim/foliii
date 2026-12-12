@@ -4,10 +4,10 @@ import type { Group } from 'three';
 import { Cactus } from './Cactus';
 import { Cabane, Cloture } from './Decor';
 import { Modele, ModeleInstancie, prechargerModele, type Placement } from './Modele';
-import { MODELES_CABANE, NIVEAUX_CABANE, cabaneDeNiveau } from './cabaneScene';
+import { MODELES_CABANE, cabaneDeNiveau } from './cabaneScene';
 import { OmbreDouce } from './partage';
 import type { Palette } from './palettes';
-import { CABANE, CLOTURE } from './plan';
+import { usePlan } from './planContexte';
 
 /** Durée (s) du petit « pop » de feutre quand la cabane change de niveau. */
 const DUREE_POP = 0.7;
@@ -37,7 +37,9 @@ export function CabaneModele({
   niveau?: number;
   immobile?: boolean;
 }): JSX.Element {
-  const c = cabaneDeNiveau(niveau);
+  const { taille } = usePlan();
+  const c = cabaneDeNiveau(niveau, taille);
+  const petite = cabaneDeNiveau(1, taille);
   const suivant = MODELES_CABANE[MODELES_CABANE.indexOf(c.modele) + 1];
   useEffect(() => {
     if (suivant) prechargerModele(suivant);
@@ -76,12 +78,12 @@ export function CabaneModele({
           // Pendant le chargement d'une grande cabane : la petite, à sa place habituelle.
           <Modele
             nom="cabane"
-            taille={NIVEAUX_CABANE[0]!.taille}
+            taille={petite.taille}
             axe="y"
             secours={<Cabane palette={palette} />}
             enveloppe={(m) => (
-              <group position={[CABANE.x, 0, CABANE.z]}>
-                <group rotation={[0, NIVEAUX_CABANE[0]!.rotation, 0]}>{m}</group>
+              <group position={[petite.x, 0, petite.z]}>
+                <group rotation={[0, petite.rotation, 0]}>{m}</group>
               </group>
             )}
           />
@@ -142,7 +144,7 @@ export function PiquouModele({
 
 /** Clôture Meshy : une section (deux poteaux, deux lattes) entre chaque paire de poteaux. */
 export function ClotureModele({ palette }: { palette: Palette }): JSX.Element {
-  const { bord, poteaux, porteDevant } = CLOTURE;
+  const { bord, poteaux, porteDevant } = usePlan().cloture;
   const pas = (2 * bord) / (poteaux - 1);
   const sections = useMemo(() => {
     const liste: Placement[] = [];

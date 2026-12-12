@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   ACCES_FIXES,
+  ACCES_FIXES_PAR_TAILLE,
   CASES_INTERDITES,
+  CASES_INTERDITES_PAR_TAILLE,
   GRILLE,
+  bornesGrille,
   OBJETS_DEPLACABLES,
   TEXTES_PLACEMENT,
   type AchatId,
@@ -31,7 +34,7 @@ import {
   type Ferme,
   type Pose,
 } from './index';
-import { acheter } from './achats';
+import { acheter, tailleGrille } from './achats';
 
 const HEURE = 60 * 60 * 1_000;
 const T0 = 1_000 * HEURE;
@@ -91,12 +94,17 @@ const bouge = (f: Ferme, id: ObjetId, c: CaseFerme, rotation: Rotation = 0): Fer
 
 /*
  * Vérification indépendante de l'invariant « physique », écrite à part de placement.ts :
- * emprises dans la grille, hors cases interdites, sans chevauchement ; remplissage 4 directions
- * depuis le portillon (murs : cases interdites sauf ACCES_FIXES, et objets présents) ; chaque
- * objet présent a une case d'accès atteignable (sauf s'il n'en exige aucune : Piquou, la boîte) ;
+ * emprises dans la grille de la ferme (bornes de sa taille), hors cases interdites de sa taille,
+ * sans chevauchement ; remplissage 4 directions depuis le portillon (murs : cases interdites sauf
+ * les points fixes, et objets présents) ; chaque objet présent a une case d'accès atteignable
+ * (sauf s'il n'en exige aucune : Piquou, la boîte) ;
  * chaque point fixe est atteignable.
  */
 function verifieTout(f: Ferme): boolean {
+  const taille = tailleGrille(f);
+  const { min, max } = bornesGrille(taille);
+  const dedans = (c: CaseFerme) => c.i >= min && c.j >= min && c.i <= max && c.j <= max;
+  const interdites = new Set(CASES_INTERDITES_PAR_TAILLE[taille]!.map(([i, j]) => `${i},${j}`));
   const presents = objetsPresents(f);
   const occupees = presents.flatMap((id) => {
     const p = f.disposition[id];
@@ -106,23 +114,21 @@ function verifieTout(f: Ferme): boolean {
   for (const id of presents) {
     const p = f.disposition[id];
     for (const c of casesDe(id, p, p.rotation)) {
-      if (c.i < 0 || c.j < 0 || c.i >= GRILLE.colonnes || c.j >= GRILLE.rangees) return false;
-      if (interdite(c)) return false;
+      if (!dedans(c)) return false;
+      if (interdites.has(cle(c))) return false;
     }
   }
-  const fixes = new Set(ACCES_FIXES.map((a) => `${a.case[0]},${a.case[1]}`));
-  const murs = new Set([
-    ...CASES_INTERDITES.map(([i, j]) => `${i},${j}`).filter((k) => !fixes.has(k)),
-    ...occupees,
-  ]);
-  const portillon = ACCES_FIXES.find((a) => a.id === 'portillon')!.case;
+  const acces = ACCES_FIXES_PAR_TAILLE[taille]!;
+  const fixes = new Set(acces.map((a) => `${a.case[0]},${a.case[1]}`));
+  const murs = new Set([...[...interdites].filter((k) => !fixes.has(k)), ...occupees]);
+  const portillon = acces.find((a) => a.id === 'portillon')!.case;
   const vus = new Set<string>();
   const pile: CaseFerme[] = [{ i: portillon[0], j: portillon[1] }];
   while (pile.length > 0) {
     const c = pile.pop()!;
     const k = cle(c);
     if (vus.has(k) || murs.has(k)) continue;
-    if (c.i < 0 || c.j < 0 || c.i >= GRILLE.colonnes || c.j >= GRILLE.rangees) continue;
+    if (!dedans(c)) continue;
     vus.add(k);
     pile.push({ i: c.i + 1, j: c.j }, { i: c.i - 1, j: c.j }, { i: c.i, j: c.j + 1 });
     pile.push({ i: c.i, j: c.j - 1 });
@@ -131,7 +137,7 @@ function verifieTout(f: Ferme): boolean {
   return presents.every((id) => {
     if (objet(id).acces.length === 0) return true;
     const p = f.disposition[id];
-    return casesAcces(id, p, p.rotation).some((c) => vus.has(cle(c)));
+    return casesAcces(id, p, p.rotation, taille).some((c) => vus.has(cle(c)));
   });
 }
 
@@ -252,24 +258,25 @@ describe('ferme v6 : disposition avec rotation', () => {
   });
 
   it('une v6 dont un accès est coupé est réparée au plus près (le biberon tourne)', () => {
-    // La gamelle bouche le bec du biberon (5, 1) : le biberon tourne sur place vers la droite.
+    // La gamelle bouche le bec du biberon (5, 1) : le biberon tourne sur place vers la gauche.
     const f = pose(calme(), 'gamelle', { i: 5, j: 1 });
     expect(dispositionValide(f)).toBe(false);
     const lue = migrerFerme(JSON.parse(JSON.stringify(f)))!;
     expect(lue.disposition.gamelle).toEqual({ i: 5, j: 1, rotation: 0 });
-    expect(lue.disposition.biberon).toEqual({ i: 5, j: 0, rotation: 3 });
+    expect(lue.disposition.biberon).toEqual({ i: 5, j: 0, rotation: 1 });
     expect(verifieTout(lue)).toBe(true);
   });
 
   it('une v6 où le nid est enfermé est réparée (Piquou s’écarte)', () => {
-    // Nid (3, 0)-(4, 1) : accès (3, 2), (4, 2), (5, 1) bouchés, (5, 0) pris par le biberon.
-    let f = pose(calme(), 'foin', { i: 3, j: 2 });
-    f = pose(f, 'gamelle', { i: 4, j: 2 });
-    f = pose(f, 'biberon', { i: 5, j: 0 }, 3);
+    // Nid dans le coin (6, 0)-(7, 1) : accès (6, 2) foin, (7, 2) gamelle, (5, 0) biberon (bec
+    // tourné vers la gauche), (5, 1) Piquou.
+    let f = pose(calme(), 'nid', { i: 6, j: 0 });
+    f = pose(f, 'gamelle', { i: 7, j: 2 });
+    f = pose(f, 'biberon', { i: 5, j: 0 }, 1);
     f = pose(f, 'piquou', { i: 5, j: 1 });
     expect(dispositionValide(f)).toBe(false);
     const lue = migrerFerme(JSON.parse(JSON.stringify(f)))!;
-    expect(lue.disposition.nid).toEqual(depart('nid'));
+    expect(lue.disposition.nid).toEqual({ i: 6, j: 0, rotation: 0 });
     expect(lue.disposition.piquou).not.toEqual({ i: 5, j: 1, rotation: 0 });
     expect(verifieTout(lue)).toBe(true);
   });
@@ -292,9 +299,9 @@ describe('ferme v6 : disposition avec rotation', () => {
     const brute = JSON.parse(JSON.stringify(f));
     for (const id of TOUJOURS) delete brute.disposition[id];
     const lue = migrerFerme(brute)!;
-    // Le foin du joueur garde sa place ; Piquou prend la case libre la plus proche, (0, 5).
+    // Le foin du joueur garde sa place ; Piquou prend la case libre la plus proche, (2, 5).
     expect(lue.disposition.foin).toEqual(depart('piquou'));
-    expect(lue.disposition.piquou).toEqual({ i: 0, j: 5, rotation: 0 });
+    expect(lue.disposition.piquou).toEqual({ i: 2, j: 5, rotation: 0 });
     expect(lue.disposition.nid).toEqual(depart('nid'));
     expect(lue.disposition.boite).toEqual(depart('boite'));
     expect(verifieTout(lue)).toBe(true);
@@ -338,8 +345,10 @@ describe('ferme v6 : disposition avec rotation', () => {
 
   it('protocol refuse une case hors de la grille ou une rotation hors 0..3', () => {
     const f = calme();
-    expect(FermeSchema.safeParse(pose(f, 'foin', { i: 8, j: 0 })).success).toBe(false);
-    expect(FermeSchema.safeParse(pose(f, 'foin', { i: -1, j: 0 })).success).toBe(false);
+    // Bornes de la plus grande ferme (14 × 14 : −3 à 10) ; la taille de chaque ferme est vérifiée
+    // par game-core (voir « la ferme qui grandit »).
+    expect(FermeSchema.safeParse(pose(f, 'foin', { i: 11, j: 0 })).success).toBe(false);
+    expect(FermeSchema.safeParse(pose(f, 'foin', { i: -4, j: 0 })).success).toBe(false);
     expect(FermeSchema.safeParse(pose(f, 'foin', { i: 1.5, j: 0 })).success).toBe(false);
     for (const r of [4, -1, 1.5]) {
       expect(FermeSchema.safeParse(pose(f, 'foin', { i: 7, j: 6 }, r as Rotation)).success).toBe(
@@ -347,7 +356,7 @@ describe('ferme v6 : disposition avec rotation', () => {
       );
     }
     expect(FermeSchema.safeParse({ ...f, version: 5 }).success).toBe(false);
-    expect(FermeSchema.safeParse(pose(f, 'nid', { i: 7, j: 8 })).success).toBe(false);
+    expect(FermeSchema.safeParse(pose(f, 'nid', { i: 7, j: 11 })).success).toBe(false);
   });
 });
 
@@ -525,11 +534,14 @@ describe('peutPoser et verifierPose', () => {
 
   it('objet contre un mur avec son seul accès bloqué : « bloque »', () => {
     const bloque = { ok: false, raison: 'bloque' };
-    // Le biberon tourné vers le nid (bec en (4, 0)), ou vers la clôture du fond (hors grille).
-    expect(verifierPose(f, 'biberon', { i: 5, j: 0 }, 1)).toEqual(bloque);
+    // Le biberon tourné vers la clôture du fond (hors grille).
     expect(verifierPose(f, 'biberon', { i: 5, j: 0 }, 2)).toEqual(bloque);
-    // Bec vers la droite : (6, 0) libre et atteignable.
+    // Bec vers la gauche ou la droite : (4, 0) et (6, 0) libres et atteignables.
+    expect(verifierPose(f, 'biberon', { i: 5, j: 0 }, 1)).toEqual({ ok: true });
     expect(verifierPose(f, 'biberon', { i: 5, j: 0 }, 3)).toEqual({ ok: true });
+    // Bec à gauche, Piquou devant le bec : bloqué.
+    const g = bouge(f, 'piquou', { i: 4, j: 0 });
+    expect(verifierPose(g, 'biberon', { i: 5, j: 0 }, 1)).toEqual(bloque);
     // Tout en bas, bec vers la clôture de devant.
     expect(verifierPose(f, 'biberon', { i: 6, j: 7 }, 0)).toEqual(bloque);
   });
@@ -543,16 +555,18 @@ describe('peutPoser et verifierPose', () => {
   });
 
   it('objet sur le nid : « occupe » ; objet qui fermerait le dernier accès du nid : « bloque »', () => {
-    expect(verifierPose(f, 'foin', { i: 3, j: 0 }, 0)).toEqual({ ok: false, raison: 'occupe' });
-    expect(verifierPose(f, 'foin', { i: 4, j: 1 }, 0)).toEqual({ ok: false, raison: 'occupe' });
-    // Foin et gamelle devant le nid, bec du biberon tourné vers la droite : il ne reste au nid
-    // que la case (5, 1). Piquou dessus fermerait le nid.
-    let g = bouge(f, 'biberon', { i: 5, j: 0 }, 3);
-    g = bouge(g, 'foin', { i: 3, j: 2 });
-    g = bouge(g, 'gamelle', { i: 4, j: 2 });
+    // Nid de départ en (4, 3)-(5, 4).
+    expect(verifierPose(f, 'foin', { i: 4, j: 3 }, 0)).toEqual({ ok: false, raison: 'occupe' });
+    expect(verifierPose(f, 'foin', { i: 5, j: 4 }, 0)).toEqual({ ok: false, raison: 'occupe' });
+    // Le nid dans le coin du fond (6, 0)-(7, 1), le foin devant lui, la gamelle à côté, bec du
+    // biberon tourné vers la gauche : il ne reste au nid que la case (5, 1). Piquou dessus
+    // fermerait le nid.
+    let g = bouge(f, 'nid', { i: 6, j: 0 });
+    g = bouge(g, 'biberon', { i: 5, j: 0 }, 1);
+    g = bouge(g, 'gamelle', { i: 7, j: 2 });
     expect(verifierPose(g, 'piquou', { i: 5, j: 1 }, 0)).toEqual({ ok: false, raison: 'bloque' });
     // Une case plus loin, le passage reste ouvert.
-    expect(verifierPose(g, 'piquou', { i: 6, j: 1 }, 0)).toEqual({ ok: true });
+    expect(verifierPose(g, 'piquou', { i: 4, j: 1 }, 0)).toEqual({ ok: true });
   });
 
   it('le nid se pose ailleurs, tourné ou non, s’il garde un accès', () => {
@@ -702,7 +716,7 @@ describe('deplacerObjet', () => {
   it('refuse un accès coupé : ferme inchangée, message « bloque »', () => {
     const f = calme();
     for (const [id, c, rot] of [
-      ['biberon', { i: 5, j: 0 }, 1],
+      ['piquou', { i: 5, j: 1 }, 0],
       ['gamelle', { i: 5, j: 1 }, 0],
       ['biberon', { i: 5, j: 0 }, 2],
     ] as const) {
@@ -753,7 +767,11 @@ describe('deplacerObjet', () => {
       rotation: 1 as const,
     };
     expect(ActionSchema.parse(action)).toEqual(action);
-    expect(ActionSchema.safeParse({ ...action, vers: { i: 9, j: 0 } }).success).toBe(false);
+    expect(ActionSchema.safeParse({ ...action, vers: { i: 11, j: 0 } }).success).toBe(false);
+    // Dans la plus grande ferme mais hors de celle-ci (8 × 8) : refus gentil de game-core.
+    const hors = agir(calme(), { ...action, vers: { i: 9, j: 0 } }, T0);
+    expect(hors.ok).toBe(false);
+    expect(texteDe(hors.message)).toBe(TEXTES_PLACEMENT.refuse);
     expect(ActionSchema.safeParse({ ...action, rotation: 4 }).success).toBe(false);
     expect(ActionSchema.safeParse({ ...action, rotation: undefined }).success).toBe(false);
     const r = agir(calme(), action, T0);
@@ -926,10 +944,299 @@ describe('acheter : l’objet acheté prend la place (et la rotation) de ce qu�
     );
   });
 
-  it('un achat sans objet (cabane) ne touche pas la disposition', () => {
+  it('une évolution de cabane ne touche pas une disposition encore valide', () => {
     const f = riche(calme());
     const r = acheter(f, 'cabane');
     expect(r.ok).toBe(true);
     expect(r.ferme.disposition).toEqual(f.disposition);
+  });
+});
+
+/* ============================================================================
+ * La ferme qui grandit (section 9.1) : un anneau de cases par évolution de cabane, dans le même
+ * repère (la grille 8 × 8 d'origine reste au milieu, indices de −d à 7 + d).
+ * ========================================================================== */
+
+/** Les évolutions de cabane faites pour une ferme de chaque taille. */
+const CABANES: ReadonlyArray<readonly [number, AchatId[]]> = [
+  [8, []],
+  [10, ['cabane']],
+  [12, ['cabane', 'cabaneEtage']],
+  [14, ['cabane', 'cabaneEtage', 'cabaneManoir']],
+];
+const OBJETS_ACHETES: AchatId[][] = [[], ['mangeoire'], ['abreuvoir'], ['mangeoire', 'abreuvoir']];
+/** Une ferme calme de cette taille, avec ces objets achetés. */
+const deTaille = (taille: number, ...objets: AchatId[]): Ferme => {
+  const cabanes = CABANES.find(([t]) => t === taille)![1];
+  return avecAchats(calme(), ...cabanes, ...objets);
+};
+
+describe('la ferme qui grandit : bornes et cases par taille', () => {
+  it.each(CABANES)('taille %i : tailleGrille la donne', (t, cabanes) => {
+    expect(tailleGrille(avecAchats(calme(), ...cabanes))).toBe(t);
+  });
+
+  it.each(CABANES)('taille %i : les poses de départ valides dans les 4 situations', (t) => {
+    for (const objets of OBJETS_ACHETES) {
+      const f = deTaille(t, ...objets);
+      expect(f.disposition).toEqual(dispositionDepart());
+      expect(dispositionValide(f), objets.join('+')).toBe(true);
+      expect(verifieTout(f), objets.join('+')).toBe(true);
+    }
+  });
+
+  it.each(CABANES)('taille %i : casesPossibles parcourt toute la grille, de −d à 7 + d', (t) => {
+    const f = deTaille(t);
+    const { min, max } = bornesGrille(t);
+    const possibles = casesPossibles(f, 'foin', 0);
+    const attendues: CaseFerme[] = [];
+    for (let j = min; j <= max; j++) {
+      for (let i = min; i <= max; i++)
+        if (peutPoser(f, 'foin', { i, j }, 0)) attendues.push({ i, j });
+    }
+    expect(possibles).toEqual(attendues);
+    // Les quatre bords de la ferme ont des cases libres.
+    expect(possibles.some((c) => c.i === min)).toBe(true);
+    expect(possibles.some((c) => c.i === max)).toBe(true);
+    expect(possibles.some((c) => c.j === min)).toBe(true);
+    expect(possibles.some((c) => c.j === max)).toBe(true);
+    for (const c of possibles) expect(verifieTout(pose(f, 'foin', c))).toBe(true);
+  });
+
+  it.each(CABANES.slice(1))('taille %i : une pose en −d et en 7 + d, refusée à 8', (t) => {
+    const d = (t - 8) / 2;
+    const f = deTaille(t);
+    const petite = calme();
+    const bords: CaseFerme[] = [
+      { i: -d, j: 8 },
+      { i: 7 + d, j: 2 },
+      { i: 6, j: -d },
+      { i: 6, j: 7 + d },
+    ];
+    for (const c of bords) {
+      expect(verifierPose(f, 'foin', c, 0), cle(c)).toEqual({ ok: true });
+      expect(verifierPose(petite, 'foin', c, 0), cle(c)).toEqual({ ok: false, raison: 'hors' });
+    }
+    // Une case de plus : hors de cette ferme aussi.
+    const hors = { ok: false, raison: 'hors' };
+    expect(verifierPose(f, 'foin', { i: -d - 1, j: 8 }, 0)).toEqual(hors);
+    expect(verifierPose(f, 'foin', { i: 8 + d, j: 2 }, 0)).toEqual(hors);
+    expect(verifierPose(f, 'foin', { i: 6, j: -d - 1 }, 0)).toEqual(hors);
+    expect(verifierPose(f, 'foin', { i: 6, j: 8 + d }, 0)).toEqual(hors);
+  });
+
+  it.each(CABANES)('taille %i : jamais sur le décor de cette taille', (t) => {
+    const f = deTaille(t);
+    for (const [i, j] of CASES_INTERDITES_PAR_TAILLE[t]!) {
+      expect(verifierPose(f, 'foin', { i, j }, 0), `${i},${j}`).toEqual({
+        ok: false,
+        raison: 'occupe',
+      });
+    }
+  });
+
+  it('les cases d’accès sortent de la grille à 8, pas à 10', () => {
+    expect(trie(casesAcces('foin', { i: 7, j: 7 }, 0))).toEqual(['6,7', '7,6']);
+    expect(trie(casesAcces('foin', { i: 7, j: 7 }, 0, 10))).toEqual(['6,7', '7,6', '7,8', '8,7']);
+  });
+
+  it('protocol accepte toute la plus grande ferme (−3 à 10), pas au-delà', () => {
+    const f = calme();
+    for (const c of [
+      { i: -3, j: 10 },
+      { i: 10, j: -3 },
+    ]) {
+      expect(FermeSchema.safeParse(pose(f, 'foin', c)).success).toBe(true);
+      expect(
+        ActionSchema.safeParse({ type: 'deplacerObjet', objet: 'foin', vers: c, rotation: 0 })
+          .success,
+      ).toBe(true);
+    }
+    for (const c of [
+      { i: -4, j: 0 },
+      { i: 0, j: 11 },
+    ]) {
+      expect(FermeSchema.safeParse(pose(f, 'foin', c)).success).toBe(false);
+    }
+  });
+});
+
+describe('la cabane grandit : les objets gênés sont relogés au plus près', () => {
+  /** Distance de Manhattan entre deux coins. */
+  const distance = (a: CaseFerme, b: CaseFerme) => Math.abs(a.i - b.i) + Math.abs(a.j - b.j);
+
+  it('10 → 12 : le foin sur la future cabane part sur la case libre la plus proche', () => {
+    // En (-1, 3) dans la ferme de 10 (à gauche du chemin) ; à 12, c'est la porte de la cabane.
+    let f = riche(deTaille(10));
+    f = bouge(f, 'foin', { i: -1, j: 3 });
+    const r = acheter(f, 'cabaneEtage');
+    expect(r.ok).toBe(true);
+    expect(tailleGrille(r.ferme)).toBe(12);
+    const foin = r.ferme.disposition.foin;
+    expect(foin).not.toEqual({ i: -1, j: 3, rotation: 0 });
+    expect(verifieTout(r.ferme)).toBe(true);
+    // Aucune pose valide plus proche (toutes rotations).
+    const { min, max } = bornesGrille(12);
+    for (let i = min; i <= max; i++)
+      for (let j = min; j <= max; j++)
+        if (distance({ i, j }, { i: -1, j: 3 }) < distance(foin, { i: -1, j: 3 }))
+          for (const rot of ROTATIONS)
+            expect(peutPoser(r.ferme, 'foin', { i, j }, rot), `${i},${j}`).toBe(false);
+    // Les autres n'ont pas bougé.
+    expect(r.ferme.disposition.gamelle).toEqual(f.disposition.gamelle);
+    expect(r.ferme.disposition.biberon).toEqual(f.disposition.biberon);
+  });
+
+  it('12 → 14 : la cabane du manoir (6 × 6 et plus) pousse la mangeoire et le nid', () => {
+    let f = riche(deTaille(12, 'mangeoire', 'abreuvoir'));
+    // Devant la cabane de 12, contre son bord droit : (3, 2) sera sous la cabane du manoir.
+    f = bouge(f, 'mangeoire', { i: 3, j: 2 }, 1);
+    // Au fond, à droite de la cabane de 12 : (5, -2) reste libre dans la ferme de 14.
+    f = bouge(f, 'abreuvoir', { i: 5, j: -2 });
+    // Le nid contre la cabane de 12 : (3, -2) sera sous la cabane du manoir. Le nid n'est plus du
+    // décor : il est relogé comme les autres objets (« tout se déplace »).
+    f = bouge(f, 'nid', { i: 3, j: -2 });
+    expect(verifieTout(f)).toBe(true);
+    const r = acheter(f, 'cabaneManoir');
+    expect(r.ok).toBe(true);
+    expect(tailleGrille(r.ferme)).toBe(14);
+    expect(verifieTout(r.ferme)).toBe(true);
+    const { mangeoire, abreuvoir, nid } = r.ferme.disposition;
+    expect(mangeoire).not.toEqual(f.disposition.mangeoire);
+    expect(nid).not.toEqual(f.disposition.nid);
+    expect(abreuvoir).toEqual(f.disposition.abreuvoir);
+    // Déterministe : le même achat donne la même disposition.
+    expect(acheter(f, 'cabaneManoir').ferme.disposition).toEqual(r.ferme.disposition);
+    // Au plus près : même rotation quand elle va à la distance trouvée.
+    expect(distance(mangeoire, f.disposition.mangeoire)).toBeLessThanOrEqual(2);
+    expect(mangeoire.rotation).toBe(1);
+  });
+
+  it('12 → 14 : un objet sur la future porte de la cabane est relogé', () => {
+    let f = riche(deTaille(12));
+    f = bouge(f, 'gamelle', { i: -2, j: 3 });
+    const r = acheter(f, 'cabaneManoir');
+    expect(r.ok).toBe(true);
+    expect(r.ferme.disposition.gamelle).not.toEqual({ i: -2, j: 3, rotation: 0 });
+    expect(verifieTout(r.ferme)).toBe(true);
+  });
+
+  it('la disposition reste valide à chaque évolution, quels que soient les gestes (propriété)', () => {
+    const ids = OBJETS_DEPLACABLES.map((o) => o.id);
+    fc.assert(
+      fc.property(
+        fc.subarray(['mangeoire', 'abreuvoir'] as AchatId[]),
+        fc.array(
+          fc.record({
+            avant: fc.integer({ min: 0, max: 2 }),
+            objet: fc.constantFrom(...ids),
+            i: fc.integer({ min: -3, max: 10 }),
+            j: fc.integer({ min: -3, max: 10 }),
+            rotation: fc.constantFrom(...ROTATIONS),
+          }),
+          { maxLength: 20 },
+        ),
+        (objets, coups) => {
+          let f = riche(avecAchats(calme(), ...objets));
+          // Les gestes sont faits juste avant l'évolution numéro `avant` (0 : avant la 1re).
+          for (const [n, evolution] of (
+            ['cabane', 'cabaneEtage', 'cabaneManoir'] as const
+          ).entries()) {
+            for (const c of coups.filter((x) => x.avant === n)) {
+              f = deplacerObjet(f, c.objet, { i: c.i, j: c.j }, c.rotation).ferme;
+            }
+            const r = acheter(riche(f), evolution);
+            expect(r.ok).toBe(true);
+            expect(verifieTout(r.ferme)).toBe(true);
+            // Un objet n'est jamais à deux endroits : les emprises ne se chevauchent pas.
+            const prises = objetsPresents(r.ferme).flatMap((id) => {
+              const p = r.ferme.disposition[id];
+              return casesDe(id, p, p.rotation).map(cle);
+            });
+            expect(new Set(prises).size).toBe(prises.length);
+            f = r.ferme;
+          }
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+});
+
+describe('sauvegardes et ferme qui grandit', () => {
+  const relue = (f: Ferme) => migrerFerme(JSON.parse(JSON.stringify(f)))!;
+
+  it('une vieille sauvegarde 8 × 8 reste intacte (et après la cabane aussi)', () => {
+    let f = calme();
+    f = bouge(f, 'foin', { i: 7, j: 7 });
+    f = bouge(f, 'gamelle', { i: 6, j: 5 });
+    expect(relue(f).disposition).toEqual(f.disposition);
+    // Même poses dans une ferme de 10 (cabane achetée) : rien ne bouge.
+    const g = avecAchats(f, 'cabane');
+    expect(relue(g).disposition).toEqual(f.disposition);
+  });
+
+  it('une case en −d ou 7 + d se relit à sa taille, est réparée dans une ferme plus petite', () => {
+    const f14 = pose(deTaille(14), 'foin', { i: -3, j: 8 });
+    expect(verifieTout(f14)).toBe(true);
+    expect(relue(f14).disposition.foin).toEqual({ i: -3, j: 8, rotation: 0 });
+    const f10 = pose(deTaille(10), 'foin', { i: 8, j: 2 });
+    expect(relue(f10).disposition.foin).toEqual({ i: 8, j: 2, rotation: 0 });
+    // La même case dans la ferme de 8 : hors de la grille, l'objet est relogé dans la grille.
+    const f8 = pose(calme(), 'foin', { i: 8, j: 2 });
+    const lue = relue(f8);
+    expect(lue.disposition.foin).toEqual({ i: 7, j: 2, rotation: 0 });
+    expect(verifieTout(lue)).toBe(true);
+  });
+
+  it.each(CABANES)(
+    'taille %i : une v6 d’avant « tout se déplace » reçoit nid, Piquou et boîte à leur départ',
+    (t) => {
+      const brute = JSON.parse(JSON.stringify(deTaille(t)));
+      for (const id of TOUJOURS) delete brute.disposition[id];
+      const lue = migrerFerme(brute)!;
+      for (const id of TOUJOURS) expect(lue.disposition[id]).toEqual(depart(id));
+      expect(verifieTout(lue)).toBe(true);
+    },
+  );
+
+  it('une case au-delà de la plus grande ferme reprend sa pose de départ', () => {
+    const f = pose(deTaille(14), 'foin', { i: 11, j: 2 });
+    expect(relue(f).disposition.foin).toEqual(depart('foin'));
+  });
+
+  it('une sauvegarde de 14 dont un objet est sur la cabane du manoir est réparée', () => {
+    const f = pose(deTaille(14), 'gamelle', { i: 3, j: 2 });
+    expect(dispositionValide(f)).toBe(false);
+    const lue = relue(f);
+    expect(lue.disposition.gamelle).not.toEqual({ i: 3, j: 2, rotation: 0 });
+    expect(verifieTout(lue)).toBe(true);
+  });
+
+  it.each(CABANES)('taille %i : toute sauvegarde relue est valide (propriété)', (t) => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            i: fc.integer({ min: -4, max: 11 }),
+            j: fc.integer({ min: -4, max: 11 }),
+            rotation: fc.oneof(fc.integer({ min: -1, max: 4 }), fc.constant(undefined)),
+          }),
+          { minLength: 5, maxLength: 5 },
+        ),
+        fc.subarray(['mangeoire', 'abreuvoir'] as AchatId[]),
+        (cases, objets) => {
+          const f = deTaille(t, ...objets);
+          const disposition = Object.fromEntries(
+            OBJETS_DEPLACABLES.map((o, k) => [o.id, cases[k]!]),
+          );
+          const lue = migrerFerme(JSON.parse(JSON.stringify({ ...f, disposition })));
+          expect(lue).not.toBeNull();
+          expect(verifieTout(lue!)).toBe(true);
+          expect(FermeSchema.safeParse(lue).success).toBe(true);
+        },
+      ),
+      { numRuns: 60 },
+    );
   });
 });

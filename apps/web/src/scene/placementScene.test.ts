@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CASES_INTERDITES, GRILLE, OBJETS_DEPLACABLES } from '@foliii/content';
+import {
+  ACCES_FIXES_PAR_TAILLE,
+  CASES_INTERDITES,
+  CASES_INTERDITES_PAR_TAILLE,
+  DECOR_PAR_TAILLE,
+  GRILLE,
+  OBJETS_DEPLACABLES,
+  TAILLES_FERME,
+  bornesGrille,
+} from '@foliii/content';
 import {
   casesAcces,
   casesPossibles,
@@ -11,6 +20,8 @@ import {
   REMPLACE_PAR,
   angleRotation,
   caseSousPoint,
+  caseSousPointLibre,
+  casesDuDecor,
   casesObjet,
   casesOccupees,
   centreCase,
@@ -22,9 +33,14 @@ import {
   surCaseOccupee,
   type Rotation,
 } from './placementScene';
-import { RECT_CABANE, versLaDroite } from './marchePlan';
+import { versLaDroite } from './marchePlan';
 import { marcheEnScene } from './marcheScene';
-import { BOITE, CACTUS, CHEMIN, CLOTURE, NID, PLACES_NID, TAILLE, placesNid } from './plan';
+import { BOITE, CACTUS, NID, PLACES_NID, planDe, placesNid } from './plan';
+
+/** Ferme de départ (8 × 8) : CASES_INTERDITES et ACCES_FIXES sont écrits pour elle. */
+const TAILLE = 8;
+const { rectCabane: RECT_CABANE, cloture: CLOTURE } = planDe(TAILLE);
+const CHEMIN = planDe(TAILLE).chemin;
 
 describe('centreObjet', () => {
   it('met un objet d’une case au centre de sa case (x = i − 3,5, z = j − 3,5)', () => {
@@ -165,7 +181,7 @@ describe('cases où l’on peut poser un objet', () => {
     for (let j = 0; j < GRILLE.rangees; j++) if (!interdite(i, j)) libres.push([i, j]);
   }
 
-  it('aucune case libre ne touche la cabane (à tous ses niveaux) ou le chemin', () => {
+  it('ferme de départ : aucune case libre ne touche la cabane ou le chemin', () => {
     // Le nid, Piquou et la boîte aux lettres ne sont plus des obstacles fixes : ce sont des objets
     // déplaçables, leurs cases sont prises par leur pose (`casesOccupees`).
     for (const [i, j] of libres) {
@@ -295,11 +311,11 @@ describe('le nid, Piquou et la boîte aux lettres se déplacent (tout se déplac
     disposition: { ...depart.disposition, [objet]: { i, j, rotation } },
   });
 
-  it('à leur case de départ, ils restent là où la scène les montrait (NID, CACTUS, BOITE)', () => {
-    expect(poseObjet('nid', depart, null)).toEqual({ x: 0, z: -3, angle: 0, leve: false });
-    expect([NID.x, NID.z]).toEqual([0, -3]);
-    expect(poseObjet('piquou', depart, null)).toEqual({ x: -3.5, z: 0.5, angle: 0, leve: false });
-    expect([CACTUS.x, CACTUS.z]).toEqual([-3.5, 0.5]);
+  it('à leur case de départ, la scène les montre à NID, CACTUS et BOITE', () => {
+    expect(poseObjet('nid', depart, null)).toEqual({ x: 1, z: 0, angle: 0, leve: false });
+    expect([NID.x, NID.z]).toEqual([1, 0]);
+    expect(poseObjet('piquou', depart, null)).toEqual({ x: -1.5, z: 2.5, angle: 0, leve: false });
+    expect([CACTUS.x, CACTUS.z]).toEqual([-1.5, 2.5]);
     expect(poseObjet('boite', depart, null)).toEqual({ x: 3.5, z: 1.5, angle: 0, leve: false });
     expect([BOITE.x, BOITE.z]).toEqual([3.5, 1.5]);
   });
@@ -363,4 +379,79 @@ describe('le nid, Piquou et la boîte aux lettres se déplacent (tout se déplac
     expect(surCaseOccupee(casesOccupees(pose('piquou', 6, 1)), 2.5, -2.5)).toBe(true);
     expect(surCaseOccupee(casesOccupees(pose('piquou', 6, 1)), CACTUS.x, CACTUS.z)).toBe(false);
   });
+});
+
+describe('repère des poses dans une ferme qui grandit', () => {
+  it('la grille des poses reste au milieu : même centre de case à toutes les tailles', () => {
+    for (const t of TAILLES_FERME) {
+      expect(centreCase({ i: 0, j: 0 }, t)).toEqual([-3.5, -3.5]);
+      expect(centreCase({ i: 6, j: 5 }, t)).toEqual([2.5, 1.5]);
+      expect(centreObjet('mangeoire', { i: 5, j: 2, rotation: 0 }, t)).toEqual([2, -1.5]);
+    }
+  });
+
+  it('retrouve chaque case de la ferme depuis son centre (de −d à 7 + d), à toutes les tailles', () => {
+    for (const t of TAILLES_FERME) {
+      const { min, max } = bornesGrille(t);
+      expect(max - min + 1).toBe(t);
+      for (let i = min; i <= max; i++)
+        for (let j = min; j <= max; j++) {
+          const [x, z] = centreCase({ i, j }, t);
+          expect([x, z]).toEqual([i - 3.5, j - 3.5]);
+          expect(caseSousPoint(x, z, t)).toEqual({ i, j });
+          expect(caseSousPointLibre(x, z, t)).toEqual({ i, j });
+        }
+      // Juste hors de la ferme (au-delà de la clôture) : pas de case pour poser.
+      expect(caseSousPoint(-t / 2 - 0.5, 0, t)).toBeNull();
+      expect(caseSousPoint(0, t / 2 + 0.5, t)).toBeNull();
+      // Les cases de l'anneau extérieur n'existent pas dans une ferme plus petite.
+      if (min < 0) expect(caseSousPoint(...centreCase({ i: min, j: 0 }, t), 8)).toBeNull();
+    }
+  });
+
+  it('le panneau d’achat reste dans la clôture de la ferme, sur toutes ses cases', () => {
+    for (const t of TAILLES_FERME) {
+      const bord = planDe(t).cloture.bord;
+      const { min, max } = bornesGrille(t);
+      for (let i = min; i <= max; i++)
+        for (let j = min; j <= max; j++) {
+          const [px, pz] = panneauSur(...centreCase({ i, j }, t), t);
+          expect(Math.abs(px) + 0.25).toBeLessThan(bord);
+          expect(Math.abs(pz) + 0.25).toBeLessThan(bord);
+        }
+    }
+  });
+
+  // Garde-fou contre la dérive scène ↔ règles : DECOR_PAR_TAILLE est généré depuis casesDuDecor.
+  it.each(TAILLES_FERME)('ferme de %i : casesDuDecor est exactement DECOR_PAR_TAILLE', (t) => {
+    const d = casesDuDecor(t);
+    const attendu = DECOR_PAR_TAILLE[t]!;
+    const enPaires = (cs: readonly { i: number; j: number }[]) => cs.map((c) => [c.i, c.j]);
+    // Le nid, Piquou et la boîte aux lettres ne sont plus du décor (« tout se déplace »).
+    expect(Object.keys(attendu).sort()).toEqual(['cabane', 'chemin']);
+    for (const k of ['cabane', 'chemin'] as const) {
+      // Élément par élément, ordre compris (l'ordre du chemin compte : porte puis portillon).
+      expect(enPaires(d[k]), k).toEqual(attendu[k].map(([i, j]) => [i, j]));
+    }
+    const porte = ACCES_FIXES_PAR_TAILLE[t]!.find((a) => a.id === 'porte-cabane');
+    expect(d.porteCabane).not.toBeNull();
+    expect([d.porteCabane!.i, d.porteCabane!.j]).toEqual(porte && [...porte.case]);
+  });
+
+  it.each(TAILLES_FERME)(
+    'ferme de %i : le décor de la scène prend exactement CASES_INTERDITES_PAR_TAILLE',
+    (t) => {
+      const d = casesDuDecor(t);
+      const cle = (c: { i: number; j: number }) => `${c.i},${c.j}`;
+      const decor = new Set([...d.cabane, ...d.chemin].map(cle));
+      const interdites = new Set(CASES_INTERDITES_PAR_TAILLE[t]!.map(([i, j]) => `${i},${j}`));
+      expect([...decor].sort()).toEqual([...interdites].sort());
+      // Tout le décor tient dans la ferme.
+      const { min, max } = bornesGrille(t);
+      for (const k of decor) {
+        const [i, j] = k.split(',').map(Number) as [number, number];
+        expect(i >= min && i <= max && j >= min && j <= max, k).toBe(true);
+      }
+    },
+  );
 });
