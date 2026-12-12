@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { WebGLRenderer } from 'three';
 import { PerformanceMonitor, Stats } from '@react-three/drei';
@@ -8,6 +16,8 @@ import {
   monter,
   plafondQualite,
   qualiteDeDepart,
+  reglagesPour,
+  seuilsFluidite,
   type Appareil,
   type NiveauQualite,
   type ReglagesQualite,
@@ -48,9 +58,15 @@ export function estRenduLogiciel(gl: WebGLRenderer): boolean {
   return /swiftshader|llvmpipe|software|basic render/i.test(nom);
 }
 
+/** Délai (ms) après l'arrivée de la scène pendant lequel une baisse est ignorée (chargement des modèles). */
+const CHARGEMENT_MS = 4000;
+
 /**
- * Choisit la qualité du rendu d'après l'appareil, puis la baisse d'un cran si le jeu passe sous
- * 40 images/s sur un écran à 60 Hz (seuils de PerformanceMonitor ; et la remonte s'il a de la marge, sans dépasser le plafond de l'appareil).
+ * Choisit la qualité du rendu d'après l'appareil, puis la baisse d'un cran si le jeu ralentit
+ * (seuils : `seuilsFluidite`) et la remonte s'il a de la marge, sans dépasser le plafond de
+ * l'appareil. Sur un ordinateur, un niveau quitté parce que trop lent devient le plafond : le
+ * jeu ne fait plus l'aller-retour entre deux niveaux (et ne tombe plus en basse au bout de
+ * quatre allers-retours).
  * Le niveau en cours est affiché sur `<html data-qualite>` pour les tests et les mesures.
  */
 export function GestionQualite({ children }: { children: ReactNode }) {
@@ -59,15 +75,38 @@ export function GestionQualite({ children }: { children: ReactNode }) {
   const montrerFps = useMemo(() => new URLSearchParams(location.search).has('fps'), []);
   const gl = useThree((s) => s.gl);
   const logiciel = useMemo(() => estRenduLogiciel(gl), [gl]);
-  const plafond = logiciel ? 'basse' : plafondQualite(appareil);
+  const plafondAppareil = logiciel ? 'basse' : plafondQualite(appareil);
+  const [plafond, setPlafond] = useState<NiveauQualite>(plafondAppareil);
   const [niveau, setNiveau] = useState<NiveauQualite>(
     () => impose ?? (logiciel ? 'basse' : qualiteDeDepart(appareil)),
   );
-  const reglages = QUALITES[niveau];
+  const reglages = useMemo(() => reglagesPour(niveau, appareil), [niveau, appareil]);
+  const debut = useRef(0);
+  // Lu par les rappels du moniteur (qui peuvent garder une ancienne fermeture).
+  const etat = useRef({ niveau, plafond });
+  useEffect(() => {
+    debut.current = performance.now();
+  }, []);
+  useEffect(() => {
+    etat.current = { niveau, plafond };
+  }, [niveau, plafond]);
 
   useEffect(() => {
     document.documentElement.dataset['qualite'] = niveau;
   }, [niveau]);
+
+  // `?fps` : le niveau de qualité en cours s'affiche sous le compteur (mesures).
+  useEffect(() => {
+    if (!montrerFps) return;
+    const etiquette = document.createElement('div');
+    etiquette.setAttribute('aria-hidden', 'true');
+    etiquette.style.cssText =
+      'position:fixed;left:0;top:48px;z-index:10000;padding:1px 4px;font:11px monospace;' +
+      'background:#002;color:#0ff;pointer-events:none';
+    etiquette.textContent = `qualité ${niveau}`;
+    document.body.appendChild(etiquette);
+    return () => etiquette.remove();
+  }, [montrerFps, niveau]);
 
   // Densité de pixels : posée directement sur le moteur de rendu. Passer par `setDpr` de R3F ne
   // tient pas : le <Canvas> remet sa densité par défaut ([1, 2]) à chaque rendu de l'interface
@@ -75,21 +114,30 @@ export function GestionQualite({ children }: { children: ReactNode }) {
   // lent, surtout en rendu logiciel). R3F ne touche au moteur qu'au redimensionnement : on
   // réapplique alors la nôtre (une comparaison par image, rien d'autre).
   useFrame(({ gl }) => {
-    const voulue = Math.min(window.devicePixelRatio || 1, reglages.dpr);
+    const voulue = Math.min(window.devicePixelRatio || 1, reglages.dpr) * reglages.echelle;
     if (Math.abs(gl.getPixelRatio() - voulue) > 0.01) gl.setPixelRatio(voulue);
   });
 
+  const ordinateur = !appareil.tactile;
   return (
     <PerformanceMonitor
       flipflops={4}
+      bounds={(frequence) => seuilsFluidite(frequence, appareil)}
       onDecline={() => {
-        if (!impose) setNiveau(baisser);
+        if (impose || performance.now() - debut.current < CHARGEMENT_MS) return;
+        const bas = baisser(etat.current.niveau);
+        if (ordinateur) setPlafond(bas);
+        setNiveau(bas);
       }}
       onIncline={() => {
-        if (!impose) setNiveau((n) => monter(n, plafond));
+        if (impose) return;
+        const max = ordinateur ? etat.current.plafond : plafondAppareil;
+        setNiveau((n) => monter(n, max));
       }}
       onFallback={() => {
-        if (!impose) setNiveau('basse');
+        // Ordinateur : on reste au niveau le plus bas des deux (le plafond appris) ; téléphone :
+        // qualité basse comme avant.
+        if (!impose) setNiveau(ordinateur ? etat.current.plafond : 'basse');
       }}
     >
       {/* `?fps` dans l'adresse : compteur d'images par seconde (mesures sur téléphone). */}
