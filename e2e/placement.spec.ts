@@ -459,6 +459,43 @@ test.describe('Placement libre des objets', () => {
     expect(erreurs).toEqual([]);
   });
 
+  test('la cabane se déplace au doigt (porte et chemin suivent), puis tourne au clavier', async ({
+    page,
+  }) => {
+    test.slow();
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page);
+    const cdp = await page.context().newCDPSession(page);
+    await expect
+      .poll(async () => (await disposition(page))?.cabane)
+      .toEqual({ i: 0, j: 0, rotation: 0 });
+
+    // Tenue par son milieu (case (1, 1)), glissée d'une case vers la droite : coin en (1, 0).
+    await deplacerAuDoigt(page, cdp, 'cabane', 2, 1);
+    await expect(barre(page)).toHaveAttribute('data-objet', 'cabane');
+    await expect(barre(page)).toHaveAttribute('data-i', '1');
+    await expect(barre(page)).toHaveAttribute('data-j', '0');
+    await expect(barre(page)).toHaveAttribute('data-valide', 'true');
+    await page.getByTestId('placement-ok').click();
+    await expect(barre(page)).toHaveCount(0);
+    await expect
+      .poll(async () => (await disposition(page)).cabane)
+      .toEqual({ i: 1, j: 0, rotation: 0 });
+
+    // Au clavier : Tourner donne une rotation acceptée (la porte garde un accès au portillon).
+    await appuyer(page.getByTestId('deplacer-cabane'));
+    await expect(barre(page)).toHaveAttribute('data-objet', 'cabane');
+    await page.getByTestId('placement-tourner').click();
+    await expect(barre(page)).not.toHaveAttribute('data-rotation', '0');
+    await expect(barre(page)).toHaveAttribute('data-valide', 'true');
+    await page.getByTestId('placement-ok').click();
+    await expect.poll(async () => (await disposition(page)).cabane.rotation).not.toBe(0);
+    await page.reload();
+    await expect.poll(async () => (await disposition(page))?.cabane?.rotation).not.toBe(0);
+    expect(erreurs).toEqual([]);
+  });
+
   test('@fumee clavier : jeton « Déplacer le biberon », flèche, Échap remet la pose d’avant', async ({
     page,
   }) => {
@@ -529,6 +566,8 @@ test.describe('Placement libre des objets', () => {
       nid: { i: 4, j: 3, rotation: 0 },
       piquou: { i: 2, j: 6, rotation: 0 },
       boite: { i: 7, j: 5, rotation: 0 },
+      // La cabane aussi (étape B), collée au coin du fond à gauche, porte vers la caméra.
+      cabane: { i: 0, j: 0, rotation: 0 },
     });
     expect(erreurs).toEqual([]);
   });
