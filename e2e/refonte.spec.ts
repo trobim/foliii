@@ -150,6 +150,7 @@ test.describe('Menu en cercle autour du cochon', () => {
 test.describe('Piquou', () => {
   const aide = (page: Page) => bouton(page, 'Aide de Piquou');
   const bulleAide = (page: Page) => page.getByRole('region', { name: 'Comment jouer ?' });
+  const carteDePiquou = (page: Page) => page.getByRole('region', { name: 'Carte de Piquou' });
 
   test('ses messages se montrent seuls puis se replient seuls ; le dernier reste dans la page', async ({
     page,
@@ -191,20 +192,25 @@ test.describe('Piquou', () => {
     await expect(page.getByRole('status', { name: 'Le cactus', includeHidden: true })).toHaveClass(
       /masque/,
     );
+    // Plein écran (demande de Fabio, 12/12/2026) : la carte couvre tout l'écran, avec le conseil
+    // du moment en tête.
+    const vue = page.viewportSize();
+    if (!vue) throw new Error('pas de taille d’écran');
+    // (après l'animation d'apparition, en ressort)
+    await expect
+      .poll(async () => {
+        const c = await carteDePiquou(page).boundingBox();
+        return (
+          !!c && c.x <= 1 && c.y <= 1 && c.width >= vue.width - 1 && c.height >= vue.height - 1
+        );
+      })
+      .toBe(true);
+    await expect(carteDePiquou(page).locator('.piquou-entete')).toContainText('Piquou');
     await bouton(page, 'Fermer l’aide').click();
     await expect(bulleAide(page)).toHaveCount(0);
     await expect(aide(page)).toHaveAttribute('aria-expanded', 'false');
-    // Un second appui sur Piquou referme aussi.
-    await aide(page).click();
-    await aide(page).click();
-    await expect(bulleAide(page)).toHaveCount(0);
     await aide(page).click();
     await page.keyboard.press('Escape');
-    await expect(bulleAide(page)).toHaveCount(0);
-    // Ouvrir un cochon d'Inde referme l'aide.
-    await aide(page).click();
-    await appuyer(bouton(page, 'Popcorn'));
-    await expect(menu(page, 'Popcorn')).toBeAttached();
     await expect(bulleAide(page)).toHaveCount(0);
   });
 });
@@ -547,14 +553,15 @@ test.describe('Écran dégagé et cibles tactiles', () => {
     const bg = await boite('Aide de Piquou');
     const bd = await boite('Plus d’actions');
     const recentrer = await boite('Recentrer');
-    // Même taille (au pixel près) pour les boutons ronds ; la barre a leur hauteur.
+    // Même taille (au pixel près) pour les boutons ronds.
     for (const b of [bg, bd, recentrer]) {
       expect(Math.abs(b.width - hd.width)).toBeLessThanOrEqual(1);
       expect(Math.abs(b.height - hd.height)).toBeLessThanOrEqual(1);
     }
-    expect(Math.abs(hg.height - hd.height)).toBeLessThanOrEqual(1);
-    // Alignés deux à deux : même haut en haut, même bas en bas, mêmes colonnes.
-    expect(Math.abs(hg.y - hd.y)).toBeLessThanOrEqual(1);
+    // La barre du haut : une ligne fine et discrète (Fabio), centrée sur la hauteur de Réglages.
+    expect(hg.height).toBeLessThanOrEqual(hd.height / 2 + 1);
+    expect(Math.abs(hg.y + hg.height / 2 - (hd.y + hd.height / 2))).toBeLessThanOrEqual(1);
+    // Alignés deux à deux : même bas en bas, mêmes colonnes.
     expect(Math.abs(bg.y - bd.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(hg.x - bg.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(hd.x - bd.x)).toBeLessThanOrEqual(1);
@@ -566,7 +573,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
     expect(recentrer.y + recentrer.height).toBeLessThanOrEqual(bd.y - 4);
     expect(recentrer.y + recentrer.height).toBeGreaterThanOrEqual(bd.y - 24);
     // Mêmes marges aux quatre bords, et rien de coupé.
-    const marges = [hg.x, hg.y, vue.width - (hd.x + hd.width), vue.height - (bd.y + bd.height)];
+    const marges = [hg.x, hd.y, vue.width - (hd.x + hd.width), vue.height - (bd.y + bd.height)];
     for (const m of marges) {
       expect(m).toBeGreaterThanOrEqual(8);
       expect(Math.abs(m - marges[0]!)).toBeLessThanOrEqual(1);
@@ -693,8 +700,13 @@ test.describe('Mode concentration : un menu ouvert efface le reste', () => {
       for (const autre of COINS.filter((c) => c !== nom)) {
         await expect(bouton(page, autre), autre).toBeHidden();
       }
-      expect(await recouverts(page, [nom])).toEqual([]);
-      await bouton(page, nom).click();
+      if (nom === 'Aide de Piquou') {
+        // La carte de Piquou est en plein écran : elle couvre tout, et se ferme par sa croix.
+        await bouton(page, 'Fermer l’aide').click();
+      } else {
+        expect(await recouverts(page, [nom])).toEqual([]);
+        await bouton(page, nom).click();
+      }
       for (const c of COINS) await expect(bouton(page, c), c).toBeVisible();
     }
   });
