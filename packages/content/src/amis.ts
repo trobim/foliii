@@ -151,7 +151,7 @@ export const TEXTES_AMIS = {
   /** Offrir un cadeau à un ami (un par jour, jour de Zurich). */
   offrir: {
     titre: 'Offrir à {pseudo}',
-    choisir: 'Choisis un bébé ou un champignon',
+    choisir: 'Seuls les bébés partent en cadeau. Choisis un bébé ou un champignon',
     /** Libellé du champignon dans la liste des cadeaux possibles. */
     champignon: 'Champignon',
     aucunBebe: 'Pas de bébé à offrir. Un champignon, peut-être ?',
