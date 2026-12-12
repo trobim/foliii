@@ -60,7 +60,7 @@ test.describe('Menu en cercle autour du cochon', () => {
     await expect(bouton(page, 'Popcorn')).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('le menu contient la fiche (Ventre, Eau, Bonheur, sexe) et les sept boutons d’un adulte, stock de champignons dit', async ({
+  test('le menu contient la fiche (Ventre, Eau, Bonheur, sexe) et les six boutons de soin, stock de champignons dit', async ({
     page,
   }) => {
     await ouvrir(page);
@@ -69,19 +69,11 @@ test.describe('Menu en cercle autour du cochon', () => {
     for (const nom of ['Satiété de Popcorn', 'Eau de Popcorn', 'Bonheur de Popcorn']) {
       await expect(m.getByRole('meter', { name: nom })).toBeVisible();
     }
-    for (const nom of [
-      'Bébés',
-      'Foin',
-      'Légumes',
-      'Granulés',
-      'Champignons exotiques',
-      'Eau',
-      'Câlin',
-    ]) {
+    for (const nom of ['Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin']) {
       await expect(m.getByRole('button', { name: nom, exact: true })).toBeVisible();
     }
-    // Un adulte : exactement les sept boutons du cercle (les autres boutons sont dans la fiche).
-    await expect(m.locator(':scope > .bouton-rond')).toHaveCount(7);
+    // Exactement les six soins du cercle (le nid se prépare en touchant le nid) ; les autres boutons sont dans la fiche.
+    await expect(m.locator(':scope > .bouton-rond')).toHaveCount(6);
     // Popcorn est un mâle, Chocolat une femelle : le sexe se lit sur la fiche.
     await expect(m.getByRole('img', { name: 'Mâle' })).toBeVisible();
     await expect(bouton(page, 'Champignons exotiques')).toHaveAccessibleDescription('3 en stock');
@@ -110,8 +102,8 @@ test.describe('Menu en cercle autour du cochon', () => {
     const cx = (boite?.x ?? 0) + (boite?.width ?? 0) / 2;
     const cy = (boite?.y ?? 0) + (boite?.height ?? 0) / 2;
     const disques = m.locator(':scope > .bouton-rond .rond-disque');
-    expect(await disques.count()).toBe(7);
-    for (let i = 0; i < 7; i++) {
+    expect(await disques.count()).toBe(6);
+    for (let i = 0; i < 6; i++) {
       const d = await disques.nth(i).boundingBox();
       const r = Math.hypot(
         (d?.x ?? 0) + (d?.width ?? 0) / 2 - cx,
@@ -129,7 +121,7 @@ test.describe('Menu en cercle autour du cochon', () => {
     await appuyer(bouton(page, 'Chocolat'));
     await expect(menu(page, 'Chocolat')).toBeAttached();
     const vue = page.viewportSize();
-    const noms = ['Bébés', 'Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin'];
+    const noms = ['Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin'];
     // Le menu s'ouvre en ressort et suit le cochon qui glisse au centre : on attend (nouvelle
     // tentative) qu'il se pose, puis tout doit tenir dans l'écran.
     await expect
