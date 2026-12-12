@@ -121,7 +121,9 @@ import { Reglages } from './Reglages';
 import {
   MUSIQUE_PAR_DEFAUT,
   estMusique,
-  activerSons,
+  bornerVolume,
+  reglerEffets,
+  reglerMusique,
   jouer,
   jouerMusique,
   type Musique,
@@ -175,8 +177,10 @@ type Depart = DepartEnScene & { fin: number };
 
 interface ReglagesJoueur {
   mouvementReduit: boolean;
-  /** J2+ : sons activés (oui par défaut). */
-  sons: boolean;
+  /** Volume des effets, 0 à 1 (1 par défaut ; 0 = coupés). */
+  effets: number;
+  /** Volume de la musique, 0 à 1 (1 par défaut). */
+  volumeMusique: number;
   /** Musique de fond choisie (null : aucune ; la première de la liste par défaut). */
   musique: Musique | null;
 }
@@ -232,7 +236,9 @@ function lireReglages(stockage: Stockage): ReglagesJoueur {
     const r = (typeof lu === 'object' && lu !== null ? lu : {}) as Record<string, unknown>;
     return {
       mouvementReduit: r.mouvementReduit === true,
-      sons: r.sons !== false,
+      // Ancien interrupteur « Sons » coupé : effets à 0.
+      effets: r.sons === false ? 0 : bornerVolume(r.effets),
+      volumeMusique: bornerVolume(r.volumeMusique),
       musique: estMusique(r.musique)
         ? r.musique
         : r.musique === null || r.musique === false
@@ -240,7 +246,7 @@ function lireReglages(stockage: Stockage): ReglagesJoueur {
           : MUSIQUE_PAR_DEFAUT,
     };
   } catch {
-    return { mouvementReduit: false, sons: true, musique: MUSIQUE_PAR_DEFAUT };
+    return { mouvementReduit: false, effets: 1, volumeMusique: 1, musique: MUSIQUE_PAR_DEFAUT };
   }
 }
 
@@ -376,11 +382,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const choixReduit = reglages.mouvementReduit;
   const mouvementReduit = systemeReduit || choixReduit;
   useEffect(() => {
-    activerSons(reglages.sons);
-  }, [reglages.sons]);
+    reglerEffets(reglages.effets);
+  }, [reglages.effets]);
   useEffect(() => {
-    jouerMusique(reglages.musique);
-  }, [reglages.musique]);
+    reglerMusique(reglages.volumeMusique);
+  }, [reglages.volumeMusique]);
+  useEffect(() => {
+    jouerMusique(reglages.volumeMusique > 0 ? reglages.musique : null);
+  }, [reglages.musique, reglages.volumeMusique]);
 
   // Bulle de Piquou : montrée d'elle-même au chargement, puis repliée seule quelques secondes
   // plus tard. Piquou parle peu (demande de Fabio, 12 décembre 2026) : un conseil ne rouvre la
@@ -1458,8 +1467,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           mouvementReduit={mouvementReduit}
           imposeParSysteme={systemeReduit}
           onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
-          sons={reglages.sons}
-          onSons={(oui) => changerReglage({ sons: oui })}
+          effets={reglages.effets}
+          onEffets={(v) => changerReglage({ effets: v })}
+          volumeMusique={reglages.volumeMusique}
+          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
           musique={reglages.musique}
           onMusique={(m) => changerReglage({ musique: m })}
           joueur={compte.joueur}

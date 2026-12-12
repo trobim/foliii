@@ -99,17 +99,20 @@ export function sonDesEvenements(evenements: readonly Evenement[]): Son | null {
 
 type Howl = import('howler').Howl;
 
-let actifs = true;
+/** Volume des effets choisi par le joueur (0 à 1, 0 = coupés). */
+let effets = 1;
 let chargement: Promise<typeof import('howler')> | null = null;
 const prets = new Map<Son, Howl>();
 
-/** Le réglage « Sons » du joueur. Couper arrête aussi les sons en cours. */
-export function activerSons(oui: boolean) {
-  actifs = oui;
-  if (!oui) for (const h of prets.values()) h.stop();
-}
+/** Ramène un volume de réglage entre 0 et 1. */
+export const bornerVolume = (v: unknown, defaut = 1): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : defaut;
 
-export const sonsActifs = () => actifs;
+/** Le volume des effets choisi dans Réglages (0 à 1). À 0, les sons en cours s'arrêtent. */
+export function reglerEffets(v: number) {
+  effets = bornerVolume(v);
+  if (effets === 0) for (const h of prets.values()) h.stop();
+}
 
 function howler() {
   chargement ??= import('howler');
@@ -118,16 +121,17 @@ function howler() {
 
 /** Joue un son, s'ils sont activés. Ne lève jamais d'erreur. */
 export function jouer(son: Son | null) {
-  if (!son || !actifs || typeof window === 'undefined') return;
+  if (!son || effets === 0 || typeof window === 'undefined') return;
   howler()
     .then(({ Howl }) => {
-      if (!actifs) return;
+      if (effets === 0) return;
       let h = prets.get(son);
       if (!h) {
         const { fichier, volume } = SONS[son];
         h = new Howl({ src: [fichier], volume, preload: true });
         prets.set(son, h);
       }
+      h.volume(SONS[son].volume * effets);
       h.play();
     })
     .catch(() => {
@@ -136,7 +140,15 @@ export function jouer(son: Son | null) {
 }
 
 let musiqueVoulue: Musique | null = null;
+/** Volume de la musique choisi dans Réglages (0 à 1). */
+let volumeMusique = 1;
 const morceaux = new Map<Musique, Howl>();
+
+/** Règle le volume de la musique (0 à 1) ; s'applique tout de suite au morceau en cours. */
+export function reglerMusique(v: number) {
+  volumeMusique = bornerVolume(v);
+  for (const [id, h] of morceaux) h.volume(MUSIQUES[id].volume * volumeMusique);
+}
 
 /** Met la musique en pause quand la page est cachée, la reprend au retour. */
 if (typeof document !== 'undefined') {
@@ -162,7 +174,12 @@ export function jouerMusique(id: Musique | null) {
       let h = morceaux.get(id);
       if (!h) {
         const { fichier, volume } = MUSIQUES[id];
-        const nouveau = new Howl({ src: [fichier], volume, loop: true, html5: true });
+        const nouveau = new Howl({
+          src: [fichier],
+          volume: volume * volumeMusique,
+          loop: true,
+          html5: true,
+        });
         nouveau.on('playerror', () => {
           nouveau.once('unlock', () => {
             if (musiqueVoulue === id && !document.hidden) nouveau.play();

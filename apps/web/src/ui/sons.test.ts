@@ -6,6 +6,7 @@ import {
   MUSIQUES,
   MUSIQUE_PAR_DEFAUT,
   SONS,
+  bornerVolume,
   estMusique,
   sonDeLAction,
   sonDesEvenements,
@@ -79,6 +80,14 @@ describe('sons (J2+)', () => {
     expect(estMusique('fatCat')).toBe(true);
     expect(estMusique('toString')).toBe(false);
     expect(estMusique(null)).toBe(false);
+  });
+
+  it('un volume de réglage reste entre 0 et 1, 1 par défaut', () => {
+    expect(bornerVolume(0.4)).toBe(0.4);
+    expect(bornerVolume(3)).toBe(1);
+    expect(bornerVolume(-1)).toBe(0);
+    expect(bornerVolume(undefined)).toBe(1);
+    expect(bornerVolume('x')).toBe(1);
   });
 
   it('chaque musique a son fichier (moins de 2 Mo) et un volume bas', () => {

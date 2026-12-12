@@ -2988,24 +2988,42 @@ body,
   justify-content: space-between;
 }
 
-/* Choix de la musique : « Aucune » ou un morceau, une seule pastille cochée (contour + fond). */
+/* Section « Sons » : volumes des effets et de la musique, choix du morceau. */
+.reglages-sons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  max-width: 20rem;
+  padding: var(--espace-2) var(--espace-3) var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-2);
+}
+
+.reglages-sons-fleche {
+  font-size: var(--texte-normal);
+}
+
+.curseur-volume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  min-height: 44px;
+  font-size: var(--texte-normal);
+}
+
+.curseur-volume input {
+  flex: 1;
+  max-width: 10rem;
+  min-height: 44px;
+  accent-color: var(--couleur-vert-fonce);
+}
+
+/* Choix du morceau : « Aucune » ou un morceau, une seule pastille cochée (contour + fond). */
 .choix-musique {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espace-2);
-  max-width: 20rem;
-  margin: 0;
-  padding: var(--espace-2) var(--espace-3) var(--espace-3);
-  background: var(--couleur-creme-fonce);
-  border: 0;
-  border-radius: var(--rayon-2);
-}
-
-.choix-musique legend {
-  float: left;
-  width: 100%;
-  padding: var(--espace-1) 0;
-  font-size: var(--texte-normal);
 }
 
 .choix-musique-bouton {
