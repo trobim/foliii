@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Vector3, type Camera, type PerspectiveCamera } from 'three';
+import { TOUCH, Vector3, type Camera, type PerspectiveCamera } from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { HAUT_COCHON, type Positions } from './CochonPromeneur';
 
@@ -433,9 +433,12 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
   const lire = useThree((st) => st.get);
   useEffect(() => {
     const c = new MapControls(camera, dom);
-    // Monde plus grand (prototype validé par Fabio) : un doigt (ou le clic gauche) glisse la vue
-    // au ras du sol ; deux doigts zooment vers l'endroit pincé et tournent à 360° (clic droit :
-    // tourner ; molette : zoomer vers le curseur).
+    // Gestes « comme une carte » (retour de Fabio, 12 décembre 2026 : le zoom et le 360° se
+    // mélangeaient) : un doigt glisse la vue au ras du sol ; deux doigts pincent pour zoomer vers
+    // l'endroit pincé et glissent ensemble ; la rotation ne vient que d'un vrai geste de clé (voir
+    // gesteCle), et deux doigts ne penchent plus jamais la vue. Souris : clic gauche glisse, clic
+    // droit tourne, molette zoome vers le curseur.
+    c.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN };
     c.screenSpacePanning = false;
     c.zoomToCursor = true;
     c.dampingFactor = 0.06;
@@ -450,11 +453,17 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
       etat.current.retourAngles = false;
     };
     c.addEventListener('start', debut);
+    const arreterCle = gesteCle(dom, (angle) => {
+      if (!c.enabled) return;
+      debut();
+      tournerAutour(camera, c.target, angle);
+    });
     const avant = lire().controls;
     controles.current = c;
     set({ controls: c });
     return () => {
       c.removeEventListener('start', debut);
+      arreterCle();
       c.dispose();
       controles.current = null;
       set({ controls: avant });
@@ -470,4 +479,96 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
   }, -1);
 
   return null;
+}
+
+/** Angle (en degrés) qu'il faut tourner les deux doigts avant que la vue se mette à pivoter. */
+export const SEUIL_CLE = 14;
+
+/**
+ * Geste de clé à deux doigts : renvoie l'angle à appliquer à chaque mouvement, une fois le seuil
+ * franchi (avant, un pincement un peu de travers ne fait jamais tourner). Remis à zéro dès qu'un
+ * doigt se lève. Fonction pure, testée.
+ */
+export function suivreCle(
+  cumul: number,
+  tourne: boolean,
+  delta: number,
+): { cumul: number; tourne: boolean; angle: number } {
+  if (tourne) return { cumul: cumul + delta, tourne, angle: delta };
+  const total = cumul + delta;
+  if (Math.abs(total) < (SEUIL_CLE * Math.PI) / 180) return { cumul: total, tourne, angle: 0 };
+  // Seuil franchi : on part de là, sans sursaut (seul le dépassement est appliqué).
+  const seuil = (Math.sign(total) * SEUIL_CLE * Math.PI) / 180;
+  return { cumul: total, tourne: true, angle: total - seuil };
+}
+
+/** Écart d'angle ramené entre -π et π. */
+function ecart(a: number, b: number): number {
+  let d = a - b;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
+
+/** Écoute deux doigts posés sur l'écran et appelle `tourner` avec l'angle de clé. */
+function gesteCle(dom: HTMLElement, tourner: (angle: number) => void): () => void {
+  const doigts = new Map<number, { x: number; y: number }>();
+  let dernier: number | null = null;
+  let cumul = 0;
+  let tourne = false;
+  const angleDoigts = (): number | null => {
+    if (doigts.size !== 2) return null;
+    const [a, b] = [...doigts.values()];
+    if (!a || !b) return null;
+    return Math.atan2(b.y - a.y, b.x - a.x);
+  };
+  const remettre = () => {
+    dernier = angleDoigts();
+    cumul = 0;
+    tourne = false;
+  };
+  const pose = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    remettre();
+  };
+  const bouge = (e: PointerEvent) => {
+    if (!doigts.has(e.pointerId)) return;
+    doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const a = angleDoigts();
+    if (a === null || dernier === null) return;
+    const suite = suivreCle(cumul, tourne, ecart(a, dernier));
+    dernier = a;
+    cumul = suite.cumul;
+    tourne = suite.tourne;
+    if (suite.angle !== 0) tourner(suite.angle);
+  };
+  const leve = (e: PointerEvent) => {
+    if (!doigts.delete(e.pointerId)) return;
+    remettre();
+  };
+  dom.addEventListener('pointerdown', pose);
+  dom.addEventListener('pointermove', bouge);
+  dom.addEventListener('pointerup', leve);
+  dom.addEventListener('pointercancel', leve);
+  return () => {
+    dom.removeEventListener('pointerdown', pose);
+    dom.removeEventListener('pointermove', bouge);
+    dom.removeEventListener('pointerup', leve);
+    dom.removeEventListener('pointercancel', leve);
+  };
+}
+
+const axeY = new Vector3(0, 1, 0);
+const decalage = new Vector3();
+
+/**
+ * Fait pivoter la caméra autour du point visé : les doigts tournent dans le sens des aiguilles
+ * d'une montre, la ferme aussi (vue de dessus). Les contrôles relisent la position au prochain
+ * update, la hauteur et la distance ne changent pas.
+ */
+function tournerAutour(camera: Camera, cible: Vector3, angle: number): void {
+  decalage.copy(camera.position).sub(cible).applyAxisAngle(axeY, angle);
+  camera.position.copy(cible).add(decalage);
+  camera.lookAt(cible);
 }

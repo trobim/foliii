@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DIAMETRE_COCHON,
+  SEUIL_CLE,
+  suivreCle,
   FOV_PRAIRIE,
   PLACE_MENU,
   dansBornes,
@@ -76,5 +78,25 @@ describe('Recentrer : retour doux des angles', () => {
       if (s.fini) break;
     }
     expect(tournerVers(de, { azimut: -3, polaire: 0.8 }, 0.2).fini).toBe(true);
+  });
+});
+
+describe('suivreCle', () => {
+  const deg = (d: number) => (d * Math.PI) / 180;
+  it('ne tourne pas tant que les doigts ne tournent pas vraiment', () => {
+    let e = { cumul: 0, tourne: false, angle: 0 };
+    for (let i = 0; i < 6; i++) {
+      e = suivreCle(e.cumul, e.tourne, deg(2));
+      expect(e.angle).toBe(0);
+    }
+    expect(e.tourne).toBe(false);
+  });
+  it('tourne sans sursaut une fois le seuil franchi, dans les deux sens', () => {
+    const e = suivreCle(deg(SEUIL_CLE - 1), false, deg(3));
+    expect(e.tourne).toBe(true);
+    expect(e.angle).toBeCloseTo(deg(2));
+    const f = suivreCle(deg(-SEUIL_CLE + 1), false, deg(-3));
+    expect(f.angle).toBeCloseTo(deg(-2));
+    expect(suivreCle(f.cumul, true, deg(5)).angle).toBeCloseTo(deg(5));
   });
 });
