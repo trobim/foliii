@@ -15,10 +15,11 @@ import {
 } from './partage';
 import type { Palette } from './palettes';
 import { ANNEXE } from './marchePlan';
+import { Modele } from './Modele';
 import { ObjetPose } from './Placement3D';
 import {
   REMPLACE_PAR,
-  centreObjet,
+  empriseObjet,
   panneauSur,
   poseObjet,
   tailleObjet,
@@ -185,13 +186,65 @@ const OMBRE_MANGEOIRE = [2.05, 1.1] as const;
 const OMBRE_ABREUVOIR = [1.0, 1.0] as const;
 
 /**
- * Mangeoire achetée : grande auge en bois clair, longue d'une fois et demie un cochon d'Inde
- * adulte, posée sur quatre pieds dodus et débordante de foin, de carottes, de salade, d'une
+ * Modèle Meshy de la mangeoire (rendu Gemini validé par Fabio, allégé à 8 500 triangles) : bac
+ * en bois clair long selon x, granulés, légumes et foin, petit arceau sur le bout +x. Cadré sur
+ * sa longueur (2 cases moins une marge), puis un peu tassé en hauteur et en profondeur pour
+ * tenir dans une case de large et rester plus bas qu'un cochon d'Inde.
+ */
+const MODELE_MANGEOIRE = { longueur: 1.8, tasse: [1, 0.72, 0.71] } as const;
+/**
+ * Modèle Meshy de l'abreuvoir (allégé à 4 000 triangles) : son bol est du côté +z, donc
+ * « avant » à la rotation 0. Cadré sur sa profondeur (bol compris) pour tenir dans une case.
+ */
+const MODELE_ABREUVOIR = { profondeur: 0.9 } as const;
+
+/**
+ * Mangeoire achetée, à la rotation 0 (longue selon x, sur ses 2 × 1 cases) : le modèle Meshy,
+ * et l'auge construite en code pendant le chargement ou si le fichier manque. Ne porte pas
+ * d'ombre en direct : son ombre douce est dans `ObjetPose`.
+ */
+export function Mangeoire({ palette }: { palette: Palette }): JSX.Element {
+  return (
+    <group scale={MODELE_MANGEOIRE.tasse}>
+      <Modele
+        nom="mangeoire"
+        taille={MODELE_MANGEOIRE.longueur}
+        axe="x"
+        ombre={false}
+        secours={
+          <group scale={MODELE_MANGEOIRE.tasse.map((t) => 1 / t) as [number, number, number]}>
+            <MangeoireCode palette={palette} />
+          </group>
+        }
+      />
+    </group>
+  );
+}
+
+/**
+ * Abreuvoir acheté, à la rotation 0 (bol vers +z, « avant ») : le modèle Meshy, et l'abreuvoir
+ * construit en code en secours. Sans ombre en direct (ombre douce dans `ObjetPose`).
+ */
+export function Abreuvoir({ palette }: { palette: Palette }): JSX.Element {
+  return (
+    <Modele
+      nom="abreuvoir"
+      taille={MODELE_ABREUVOIR.profondeur}
+      axe="z"
+      ombre={false}
+      secours={<AbreuvoirCode palette={palette} />}
+    />
+  );
+}
+
+/**
+ * Mangeoire en code (secours) : grande auge en bois clair, longue d'une fois et demie un cochon
+ * d'Inde adulte, posée sur quatre pieds dodus et débordante de foin, de carottes, de salade, d'une
  * pomme et de rondelles de concombre. Dessinée le long de z, puis tournée pour que son long côté
  * suive le plus long côté de son emprise (2 × 1 cases selon x). Son ombre douce est à part
  * (`ObjetPose`), pour rester au sol quand on la soulève.
  */
-export function Mangeoire({ palette }: { palette: Palette }): JSX.Element {
+export function MangeoireCode({ palette }: { palette: Palette }): JSX.Element {
   const m = palette.marche;
   const r = palette.repas;
   const { largeur, profondeur } = tailleObjet('mangeoire');
@@ -349,14 +402,15 @@ export function Mangeoire({ palette }: { palette: Palette }): JSX.Element {
 }
 
 /**
- * Abreuvoir acheté : gros biberon d'eau bleue (plus haut qu'un cochon d'Inde) accroché à un
- * piquet en bois, bouchon rose, goutte au bout de la tétine, et grand bol d'eau dessous.
+ * Abreuvoir en code (secours) : gros biberon d'eau bleue (plus haut qu'un cochon d'Inde) accroché
+ * à un piquet en bois, bouchon rose, goutte au bout de la tétine, et grand bol d'eau dessous, du
+ * côté +z (« avant » à la rotation 0).
  */
-export function Abreuvoir({ palette }: { palette: Palette }): JSX.Element {
+export function AbreuvoirCode({ palette }: { palette: Palette }): JSX.Element {
   const m = palette.marche;
   const r = palette.repas;
   return (
-    <group rotation={[0, FACE_CAMERA, 0]} scale={ECHELLE_ABREUVOIR}>
+    <group scale={ECHELLE_ABREUVOIR}>
       {/* Piquet en bois et son socle */}
       <Bloc g="bille" c={m.augeBord} p={[0, 0.05, -0.22]} s={[0.3, 0.12, 0.3]} ombre />
       <Bloc
@@ -453,14 +507,8 @@ export function Emplacement({
   const achete = etat === 'achete';
   // Avant l'achat : la case (réelle) de l'objet remplacé ; après : celle de l'objet acheté.
   const support = achete ? achat : REMPLACE_PAR[achat];
-  const taille = tailleObjet(support);
-  const [cx, cz] = centreObjet(support, placement.disposition[support]);
-  const e = {
-    x: cx,
-    z: cz,
-    dx: taille.largeur / 2 - 0.08,
-    dz: taille.profondeur / 2 - 0.08,
-  };
+  const emprise = empriseObjet(support, placement.disposition[support]);
+  const e = { x: emprise.x, z: emprise.z, dx: emprise.dx - 0.08, dz: emprise.dz - 0.08 };
   const curseur = useRef(false);
   const halo = useRef<Mesh>(null);
   const contour = useRef<Group>(null);
@@ -490,10 +538,17 @@ export function Emplacement({
   // Zone d'appui : l'objet (là où on le voit, levé compris) ou, avant l'achat, la case et le
   // panneau ; un peu plus large.
   const vu = achete ? poseObjet(achat, placement, deplacement) : e;
-  const x0 = (achete ? vu.x - e.dx : Math.min(e.x - e.dx, px - 0.3)) - 0.1;
-  const x1 = (achete ? vu.x + e.dx : Math.max(e.x + e.dx, px + 0.3)) + 0.1;
-  const z0 = (achete ? vu.z - e.dz : Math.min(e.z - e.dz, pz - 0.25)) - 0.1;
-  const z1 = (achete ? vu.z + e.dz : Math.max(e.z + e.dz, pz + 0.25)) + 0.1;
+  // Objet levé et tourné d'un quart de tour (impair) par rapport à sa pose : zone tournée aussi.
+  const tourne =
+    achete && deplacement?.objet === achat
+      ? (deplacement.rotation - placement.disposition[achat].rotation) % 2 !== 0
+      : false;
+  const ddx = tourne ? e.dz : e.dx;
+  const ddz = tourne ? e.dx : e.dz;
+  const x0 = (achete ? vu.x - ddx : Math.min(e.x - e.dx, px - 0.3)) - 0.1;
+  const x1 = (achete ? vu.x + ddx : Math.max(e.x + e.dx, px + 0.3)) + 0.1;
+  const z0 = (achete ? vu.z - ddz : Math.min(e.z - e.dz, pz - 0.25)) - 0.1;
+  const z1 = (achete ? vu.z + ddz : Math.max(e.z + e.dz, pz + 0.25)) + 0.1;
   // Acheté mais remplacé (jamais en J3) ou objet absent : rien à montrer.
   if (achete && !placement.presents.includes(achat)) return null;
   return (

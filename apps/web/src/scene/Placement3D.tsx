@@ -19,10 +19,13 @@ import {
 const VITESSE_GLISSE = 14;
 
 /**
- * Un objet déplaçable posé sur sa case (`name` = `objet-<id>`, `userData.objet`). Pendant un
- * déplacement, il file en douceur vers la case visée, soulevé de HAUTEUR_LEVE, avec une petite
- * ombre ronde restée au sol ; lâché, il se repose. L'ombre douce de l'objet est dessinée ici
- * (les enfants n'en portent pas), pour rester au sol quand l'objet se lève.
+ * Un objet déplaçable posé sur sa case (`name` = `objet-<id>`, `userData.objet`), tourné de
+ * rotation.y = −rotation × π/2 autour du centre de son emprise (ses enfants sont dessinés à la
+ * rotation 0, centrés). Pendant un déplacement, il file en douceur vers la case visée et tourne
+ * d'un quart de tour à chaque « Tourner », soulevé de HAUTEUR_LEVE, avec une petite ombre ronde
+ * restée au sol ; lâché, il se repose. L'ombre douce de l'objet est dessinée ici (les enfants n'en
+ * portent pas), pour rester au sol quand l'objet se lève ; elle tourne avec lui. Jeu léger : les
+ * objets déplaçables ne portent pas d'ombre en direct (seulement cette ombre douce).
  */
 export function ObjetPose({
   objet,
@@ -42,7 +45,7 @@ export function ObjetPose({
   mouvementReduit?: boolean | undefined;
   children: ReactNode;
 }): JSX.Element {
-  const { x, z, leve } = poseObjet(objet, placement, deplacement);
+  const { x, z, angle, leve } = poseObjet(objet, placement, deplacement);
   const racine = useRef<Group>(null);
   const corps = useRef<Group>(null);
   const ombreSol = useRef<Group>(null);
@@ -53,7 +56,8 @@ export function ObjetPose({
     if (!premier.current || !racine.current) return;
     premier.current = false;
     racine.current.position.set(x, 0, z);
-  }, [x, z]);
+    if (corps.current) corps.current.rotation.y = angle;
+  }, [x, z, angle]);
 
   useFrame((_, dt) => {
     const r = racine.current;
@@ -65,13 +69,17 @@ export function ObjetPose({
     const haut = leve ? HAUTEUR_LEVE : 0;
     c.position.y += (haut - c.position.y) * k;
     if (Math.abs(haut - c.position.y) < 1e-3) c.position.y = haut;
+    // Quart de tour en douceur, par le plus court chemin (de 3 à 0 : un quart de tour, pas trois).
+    let ecart = angle - c.rotation.y;
+    ecart -= Math.round(ecart / (2 * Math.PI)) * 2 * Math.PI;
+    c.rotation.y = Math.abs(ecart) < 1e-3 ? angle : c.rotation.y + ecart * k;
     // L'ombre rapetisse un peu quand l'objet monte (il s'éloigne du sol).
     if (ombreSol.current) ombreSol.current.scale.setScalar(1 - c.position.y * 0.9);
   });
 
   return (
     <group ref={racine} name={`objet-${objet}`} userData={{ objet }}>
-      <group ref={ombreSol}>
+      <group ref={ombreSol} rotation={[0, angle, 0]}>
         <OmbreDouce c={palette.lumiere.ombre} s={ombre} opacite={leve ? 0.32 : 0.4} />
       </group>
       <group ref={corps}>{children}</group>
@@ -102,18 +110,34 @@ export function ObjetsRepas({
       {la('foin') && (
         <ObjetPose objet="foin" ombre={[0.95, 0.85]} {...commun}>
           <group rotation={[0, Math.PI / 4, 0]} scale={[1, 0.85, 1]}>
-            <Modele nom="foin" taille={0.68} secours={<FoinCode palette={palette} />} />
+            <Modele
+              nom="foin"
+              taille={0.68}
+              ombre={false}
+              secours={<FoinCode palette={palette} />}
+            />
           </group>
         </ObjetPose>
       )}
       {la('gamelle') && (
         <ObjetPose objet="gamelle" ombre={[0.9, 0.9]} {...commun}>
-          <Modele nom="gamelle" taille={0.72} secours={<GamelleCode palette={palette} />} />
+          <Modele
+            nom="gamelle"
+            taille={0.72}
+            ombre={false}
+            secours={<GamelleCode palette={palette} />}
+          />
         </ObjetPose>
       )}
       {la('biberon') && (
         <ObjetPose objet="biberon" ombre={[0.7, 0.7]} {...commun}>
-          <Modele nom="biberon" taille={0.85} axe="y" secours={<BiberonCode palette={palette} />} />
+          <Modele
+            nom="biberon"
+            taille={0.85}
+            axe="y"
+            ombre={false}
+            secours={<BiberonCode palette={palette} />}
+          />
         </ObjetPose>
       )}
     </group>
@@ -151,9 +175,10 @@ function matDalle(couleur: string, opacite: number): MeshStandardMaterial {
 const AUCUN = new Object3D();
 
 /**
- * Pendant un déplacement : les cases où l'objet peut aller s'allument en vert menthe doux
- * (dalles de feutrine translucides, une seule géométrie instanciée), les cases visées en menthe
- * plus franc, ou en rouge doux si elles sont refusées. Rien sur les autres cases.
+ * Pendant un déplacement : les cases où l'objet peut aller avec sa rotation s'allument en vert
+ * menthe doux (dalles de feutrine translucides, une seule géométrie instanciée), les cases visées
+ * en menthe plus franc si la pose est acceptée, ou en rouge doux si elle est refusée (quelle que
+ * soit la raison : hors, occupé, accès bouché). Rien sur les autres cases.
  */
 export function Surbrillance({
   palette,
@@ -170,10 +195,15 @@ export function Surbrillance({
   const { cases, cibles } = useMemo(() => {
     if (!deplacement) return { cases: [], cibles: [] };
     const vues = new Map<string, readonly [number, number]>();
+    const { objet, rotation } = deplacement;
     for (const coin of deplacement.possibles) {
-      for (const c of casesObjet(deplacement.objet, coin)) vues.set(`${c.i},${c.j}`, centreCase(c));
+      for (const c of casesObjet(objet, { i: coin.i, j: coin.j, rotation })) {
+        vues.set(`${c.i},${c.j}`, centreCase(c));
+      }
     }
-    const visees = deplacement.coin ? casesObjet(deplacement.objet, deplacement.coin) : [];
+    const visees = deplacement.coin
+      ? casesObjet(objet, { i: deplacement.coin.i, j: deplacement.coin.j, rotation })
+      : [];
     for (const c of visees) vues.delete(`${c.i},${c.j}`);
     return { cases: [...vues.values()], cibles: visees.map((c) => centreCase(c)) };
   }, [deplacement]);

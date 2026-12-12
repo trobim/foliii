@@ -44,6 +44,28 @@ Le décor (cabane, Piquou, clôture, foin, gamelle, biberon) est relissé avec `
 
 Exemple : `git show 009b815:apps/web/public/modeles/cabane.glb > cabane-brut.glb && CIBLE=20000 node lisser.mjs cabane-brut.glb cabane-lisse.glb 6`.
 
+## Mangeoire et abreuvoir (jeu léger, 12 décembre 2026)
+
+Meshy a rendu 955 k triangles (6,2 Mo) pour la mangeoire et 566 k (3,2 Mo) pour l'abreuvoir, malgré
+`polycount`. Bruts dans l'historique : commit `b34b8fb` (« Modèles Meshy générés »). Allègement :
+
+```sh
+git show b34b8fb:apps/web/public/modeles/mangeoire.glb > mangeoire-brut.glb
+TRAIT=0 ERREUR=0.2 FLAGS=Regularize,Permissive CIBLE=8500 node lisser.mjs mangeoire-brut.glb m1.glb 6
+TRAIT=0 ERREUR=0.2 CIBLE=4000 node lisser.mjs abreuvoir-brut.glb a1.glb 6
+# puis, pour chacun : gltf-transform resize --width 512 --height 512 → webp --quality 88 → prune → meshopt
+```
+
+- `TRAIT=0` retire l'attribut `_TRAIT` (il ne sert qu'au pelage du cochon d'Inde), `ERREUR` est l'écart de forme toléré (0,05 par défaut).
+- La texture de la mangeoire est découpée en centaines d'îlots : sans `Permissive`, l'allègement bloque à 11 000 triangles (coutures). `Permissive` permet de traverser les coutures ; à 8 500 triangles, les granulés et le foin restent nets (à 6 000, des traînées de texture apparaissent sur le rebord).
+
+| Modèle    | Triangles | Texture  | Fichier         |
+| --------- | --------- | -------- | --------------- |
+| mangeoire | 8 474     | 512 WebP | 6,2 Mo → 140 Ko |
+| abreuvoir | 4 000     | 512 WebP | 3,2 Mo → 65 Ko  |
+
+Pas de silhouette d'ombre : les objets déplaçables ne portent pas d'ombre en direct (ombre douce au sol seulement).
+
 ## Silhouettes d'ombre (jeu léger, 12 décembre 2026)
 
 `ombre.mjs` fabrique `<slug>-ombre.glb` : le même modèle allégé (10 à 25 % des triangles, écart de forme sous 0,2 %), sans texture ni normales. Le soleil dessine ces silhouettes dans sa carte d'ombre (calque 1, `CALQUE_OMBRE` dans `apps/web/src/scene/Modele.tsx`) ; à l'écran, on voit toujours le modèle complet. Captures avant/après identiques au pixel près (hors cochons qui bougent).

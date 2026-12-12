@@ -21,7 +21,7 @@ import { COULEURS_PELAGE, TYPES_ROBE, variationCochon, type Variation } from './
 
 /**
  * Modèles 3D générés avec Meshy (image → 3D) à partir des images de référence Gemini,
- * allégés (8 à 10 k triangles, textures WebP 1024, compression meshopt).
+ * allégés (4 à 20 k triangles, textures WebP 512 à 1024, compression meshopt).
  * Sources et réglages : `tools/meshy/`. Tous regardent vers +z (vers la caméra).
  */
 export const MODELES = {
@@ -33,6 +33,8 @@ export const MODELES = {
   foin: '/modeles/foin.glb',
   gamelle: '/modeles/gamelle.glb',
   biberon: '/modeles/biberon.glb',
+  mangeoire: '/modeles/mangeoire.glb',
+  abreuvoir: '/modeles/abreuvoir.glb',
 } as const;
 
 export type NomModele = keyof typeof MODELES;
@@ -170,6 +172,11 @@ interface PropsModele {
    * race (robes, teintes et pelage du contenu). Une graine de héros garde la robe du héros.
    */
   cochon?: { graine: string; type?: TypeId | undefined } | undefined;
+  /**
+   * Porte une ombre en direct (par défaut). `false` pour un objet léger qui n'a que son ombre
+   * douce au sol (objets déplaçables : foin, gamelle, biberon, mangeoire, abreuvoir).
+   */
+  ombre?: boolean | undefined;
 }
 
 /** Bruit 3D doux (valeur) et robe du pelage, dans le repère du modèle. */
@@ -477,7 +484,13 @@ function cloneCochon(scene: Object3D, v: Variation): Object3D {
   return o;
 }
 
-function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.Element {
+function ModeleCharge({
+  nom,
+  taille,
+  axe = 'max',
+  cochon,
+  ombre: porteOmbre = true,
+}: PropsModele): JSX.Element {
   const { scene } = useGLTF(MODELES[nom], false, true);
   const { scene: ombre } = useGLTF(urlSilhouette(nom), false, true);
   const silhouette = OMBRES[nom] ? ombre : null;
@@ -492,6 +505,11 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     // Les clones partagent les géométries : un seul chargement par modèle.
     const objet = variation ? cloneCochon(scene, variation) : scene.clone(true);
     if (silhouette) ajouterSilhouette(objet, silhouette);
+    if (!porteOmbre) {
+      objet.traverse((o) => {
+        if (o instanceof Mesh) o.castShadow = false;
+      });
+    }
     objet.scale.setScalar(echelle);
     const cadre = new Group();
     cadre.position.set(...decalage);
@@ -499,7 +517,7 @@ function ModeleCharge({ nom, taille, axe = 'max', cochon }: PropsModele): JSX.El
     if (variation) cadre.scale.set(...variation.echelle);
     cadre.updateMatrixWorld(true);
     return cadre;
-  }, [scene, silhouette, taille, axe, graine, type, nom]);
+  }, [scene, silhouette, taille, axe, graine, type, nom, porteOmbre]);
   // Les matières clonées par cochon d'Inde (robe) sont libérées quand il quitte la scène
   // (vacances au Pérou) ou change de robe : sinon elles s'accumulent au fil des naissances.
   useEffect(() => {

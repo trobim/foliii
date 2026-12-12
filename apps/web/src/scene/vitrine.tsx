@@ -25,7 +25,7 @@ import {
   type TypeId,
   type VillageoisId,
 } from '@foliii/content';
-import { casesPossibles, creerFerme, peutPoser } from '@foliii/game-core';
+import { casesPossibles, creerFerme, estRotation, verifierPose } from '@foliii/game-core';
 import { Cadrage } from '../ui/Cadrage';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
@@ -89,18 +89,24 @@ const etatAchat = (id: 'mangeoire' | 'abreuvoir') =>
       ? 'niveau'
       : 'disponible';
 
-/** `&deplacer=…&vers=i,j` : un déplacement en cours, calculé sur une ferme neuve (avec `achats`). */
+/**
+ * `&deplacer=…&vers=i,j&rotation=r` : un déplacement en cours, calculé sur une ferme neuve (avec
+ * `achats`). Sans `rotation`, celle où l'objet est posé.
+ */
 function deplacementDemande(): DeplacementEnScene | null {
   const objet = params.get('deplacer') as ObjetId | null;
   if (!objet) return null;
   const ferme = { ...creerFerme(0), achats };
   const [i, j] = (params.get('vers') ?? '').split(',').map(Number);
   const coin = Number.isInteger(i) && Number.isInteger(j) ? { i: i!, j: j! } : null;
+  const r = Number(params.get('rotation') ?? ferme.disposition[objet].rotation);
+  const rotation = estRotation(r) ? r : 0;
   return {
     objet,
+    rotation,
     coin,
-    valide: coin !== null && peutPoser(ferme, objet, coin),
-    possibles: casesPossibles(ferme, objet),
+    valide: coin !== null && verifierPose(ferme, objet, coin, rotation).ok,
+    possibles: casesPossibles(ferme, objet, rotation),
   };
 }
 
@@ -215,7 +221,47 @@ function Villageois() {
   );
 }
 
+/**
+ * Gros plan des objets achetés (`vue=objets`), vus sous l'angle du jeu (depuis +x, +z) : la
+ * mangeoire et l'abreuvoir à la rotation 0, puis la mangeoire tournée d'un quart de tour.
+ */
+function Objets() {
+  const p = PALETTES.prairie;
+  const ombre = p.lumiere.ombre;
+  return (
+    <>
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.5]} />
+      <directionalLight position={[-4, 10, 6]} intensity={2.5} color={p.lumiere.soleil} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+        <planeGeometry args={[8, 8]} />
+        <meshStandardMaterial color={p.sol.herbeBord} roughness={0.95} />
+      </mesh>
+      <group position={[-1.3, 0, -1.3]}>
+        <OmbreDouce c={ombre} s={[2.05, 1.1]} opacite={0.4} />
+        <Mangeoire palette={p} />
+      </group>
+      <group position={[1.3, 0, 1.3]} rotation={[0, -Math.PI / 2, 0]}>
+        <OmbreDouce c={ombre} s={[2.05, 1.1]} opacite={0.4} />
+        <Mangeoire palette={p} />
+      </group>
+      <group position={[0, 0, 0]}>
+        <OmbreDouce c={ombre} s={[1, 1]} opacite={0.4} />
+        <Abreuvoir palette={p} />
+      </group>
+    </>
+  );
+}
+
 function Vitrine() {
+  if (vue === 'objets') {
+    const d = 4.8 * Math.max(1, (0.55 * innerHeight) / innerWidth);
+    return (
+      <Canvas camera={{ position: [d, d * 0.9, d], fov: 30 }}>
+        <color attach="background" args={['#e4ecef']} />
+        <Objets />
+      </Canvas>
+    );
+  }
   if (vue === 'villageois') {
     return (
       <Canvas shadows="percentage" camera={{ position: [0, 3.2, 9], fov: 30 }}>
