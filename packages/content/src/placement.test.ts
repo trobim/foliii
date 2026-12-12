@@ -38,6 +38,8 @@ function casesDe(o: ObjetDeplacable): string[] {
 
 const interdites = new Set(CASES_INTERDITES.map(([i, j]) => `${i},${j}`));
 const objet = (id: ObjetId) => OBJETS_DEPLACABLES.find((o) => o.id === id)!;
+/** Objets toujours là, sans achat ni remplacement : le nid, Piquou, la boîte aux lettres. */
+const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite'];
 
 describe('grille de placement', () => {
   it('8 × 8 cases au départ', () => {
@@ -48,6 +50,16 @@ describe('grille de placement', () => {
     expect(TAILLES_FERME).toEqual([8, 10, 12, 14]);
     expect(Object.keys(DECOR_PAR_TAILLE).map(Number)).toEqual([...TAILLES_FERME]);
     expect(() => decorDeTaille(9)).toThrow();
+  });
+
+  it('le nid, Piquou et la boîte aux lettres ne sont pas du décor : ils se déplacent', () => {
+    // « Tout se déplace » (Fabio, 12 décembre 2026) : seules la cabane et le chemin restent fixes.
+    for (const t of TAILLES_FERME) {
+      expect(Object.keys(decorDeTaille(t)).sort()).toEqual(['cabane', 'chemin']);
+    }
+    for (const c of ['3,0', '4,0', '3,1', '4,1', '3,2', '4,2', '0,4', '0,5', '7,4', '7,5']) {
+      expect(interdites.has(c), c).toBe(false);
+    }
   });
 
   it('bornes : la grille d’origine au milieu, de −d à 7 + d', () => {
@@ -73,19 +85,17 @@ describe('grille de placement', () => {
     expect(new Set(liste.map(([i, j]) => `${i},${j}`)).size).toBe(liste.length);
     // Tout le décor est interdit à la pose, et rien d'autre.
     const d = decorDeTaille(t);
-    const decor = new Set(
-      [...d.cabane, ...d.nid, ...d.chemin, ...d.cactus, ...d.boite].map(([i, j]) => `${i},${j}`),
-    );
+    const decor = new Set([...d.cabane, ...d.chemin].map(([i, j]) => `${i},${j}`));
     expect(new Set(liste.map(([i, j]) => `${i},${j}`))).toEqual(decor);
     // La plus grande partie de la ferme reste libre.
     expect(liste.length).toBeLessThan((t * t) / 2);
   });
 
-  it('nombre de cases interdites : 27, 36, 46, 67', () => {
+  it('nombre de cases interdites (cabane et chemin) : 17, 26, 37, 56', () => {
     expect(TAILLES_FERME.map((t) => CASES_INTERDITES_PAR_TAILLE[t]!.length)).toEqual([
-      27, 36, 46, 67,
+      17, 26, 37, 56,
     ]);
-    expect(interdites.size).toBe(27);
+    expect(interdites.size).toBe(17);
   });
 
   it('la cabane du manoir (14) déborde sur 7 colonnes et 6 rangées', () => {
@@ -129,16 +139,33 @@ describe('objets déplaçables', () => {
     expect(objet('mangeoire').taille).toEqual({ largeur: 2, profondeur: 1 });
   });
 
+  it('nid, Piquou et boîte : toujours là, à une place libre dans toutes les fermes', () => {
+    for (const id of TOUJOURS) {
+      expect(objet(id).achat, id).toBeUndefined();
+      expect(objet(id).remplace, id).toBeUndefined();
+      expect(
+        OBJETS_DEPLACABLES.some((o) => (o.remplace ?? []).includes(id)),
+        id,
+      ).toBe(false);
+    }
+    expect(objet('nid').taille).toEqual({ largeur: 2, profondeur: 2 });
+    // Leurs anciennes places, (3, 0) et (0, 4), sont sous la cabane du manoir (14) et sur le
+    // chemin de la ferme de 10 : le nid part au milieu, Piquou au coude du chemin.
+    expect(casesDe(objet('nid')).sort()).toEqual(['4,3', '4,4', '5,3', '5,4']);
+    expect(casesDe(objet('piquou'))).toEqual(['2,6']);
+    expect(casesDe(objet('boite'))).toEqual(['7,5']);
+  });
+
   it('les objets achetés partent sur la case de ce qu’ils remplacent', () => {
     expect(casesDe(objet('mangeoire'))).toContain(casesDe(objet('foin'))[0]);
     expect(casesDe(objet('abreuvoir'))).toEqual(casesDe(objet('biberon')));
   });
 
   const moments: Array<[string, ObjetId[]]> = [
-    ['avant les achats', ['foin', 'gamelle', 'biberon']],
-    ['après la mangeoire', ['mangeoire', 'biberon']],
-    ['après l’abreuvoir', ['foin', 'gamelle', 'abreuvoir']],
-    ['après les deux achats', ['mangeoire', 'abreuvoir']],
+    ['avant les achats', ['foin', 'gamelle', 'biberon', ...TOUJOURS]],
+    ['après la mangeoire', ['mangeoire', 'biberon', ...TOUJOURS]],
+    ['après l’abreuvoir', ['foin', 'gamelle', 'abreuvoir', ...TOUJOURS]],
+    ['après les deux achats', ['mangeoire', 'abreuvoir', ...TOUJOURS]],
   ];
   it.each(moments)('pas de chevauchement %s', (_, ids) => {
     const prises = ids.flatMap((id) => casesDe(objet(id)));
@@ -173,7 +200,7 @@ const cles = (cs: readonly (readonly [number, number])[]) =>
   new Set(cs.map(([i, j]) => `${i},${j}`));
 /** Cases interdites d'une ferme de côté `taille`. */
 const interditesDe = (taille: number) => cles(CASES_INTERDITES_PAR_TAILLE[taille]!);
-/** Cases où l'on marche (chemin, portillon, porte, nid) même si on n'y pose rien. */
+/** Cases où l'on marche (chemin, portillon, porte) même si on n'y pose rien. */
 const marchablesDe = (taille: number) => cles(ACCES_FIXES_PAR_TAILLE[taille]!.map((a) => a.case));
 
 /** Cases atteignables (4 directions) depuis le portillon, objets posés = murs. */
@@ -198,17 +225,16 @@ function atteignables(ids: ObjetId[], taille: number): Set<string> {
 
 describe('rotation et accès', () => {
   const moments: Array<[string, ObjetId[]]> = [
-    ['avant les achats', ['foin', 'gamelle', 'biberon']],
-    ['après la mangeoire', ['mangeoire', 'biberon']],
-    ['après l’abreuvoir', ['foin', 'gamelle', 'abreuvoir']],
-    ['après les deux achats', ['mangeoire', 'abreuvoir']],
+    ['avant les achats', ['foin', 'gamelle', 'biberon', ...TOUJOURS]],
+    ['après la mangeoire', ['mangeoire', 'biberon', ...TOUJOURS]],
+    ['après l’abreuvoir', ['foin', 'gamelle', 'abreuvoir', ...TOUJOURS]],
+    ['après les deux achats', ['mangeoire', 'abreuvoir', ...TOUJOURS]],
   ];
   const cas = TAILLES_FERME.flatMap((t) => moments.map(([nom, ids]) => [t, nom, ids] as const));
 
   it('chaque objet part à la rotation 0 avec des côtés d’accès valides', () => {
     for (const o of OBJETS_DEPLACABLES) {
       expect(o.rotationDepart, o.id).toBe(0);
-      expect(o.acces.length, o.id).toBeGreaterThan(0);
       expect(new Set(o.acces).size, o.id).toBe(o.acces.length);
       for (const c of o.acces) expect(COTES, o.id).toContain(c);
     }
@@ -217,6 +243,14 @@ describe('rotation et accès', () => {
     expect(objet('biberon').acces).toEqual(['avant']);
     expect(objet('abreuvoir').acces).toEqual(['avant']);
     expect(objet('mangeoire').acces).toEqual(['avant', 'arriere']);
+    // Le nid : les parents y entrent par n'importe quel côté.
+    expect(objet('nid').acces).toHaveLength(4);
+    // Piquou et la boîte : aucun accès cochon exigé (ils comptent quand même comme murs).
+    expect(objet('piquou').acces).toEqual([]);
+    expect(objet('boite').acces).toEqual([]);
+    for (const o of OBJETS_DEPLACABLES) {
+      if (!TOUJOURS.includes(o.id)) expect(o.acces.length, o.id).toBeGreaterThan(0);
+    }
   });
 
   it.each(TAILLES_FERME)('taille %i : objets de départ sur des cases libres', (t) => {
@@ -233,6 +267,7 @@ describe('rotation et accès', () => {
   it.each(cas)('taille %i : chaque objet garde un accès libre et atteignable %s', (t, _, ids) => {
     const ok = atteignables([...ids], t);
     for (const id of ids) {
+      if (objet(id).acces.length === 0) continue;
       expect(
         casesAcces(objet(id), t).some((c) => ok.has(c)),
         id,
@@ -255,18 +290,15 @@ describe('rotation et accès', () => {
     }
   });
 
-  it.each(cas)(
-    'taille %i : porte, nid, chemin et portillon libres et atteignables %s',
-    (t, _, ids) => {
-      const ok = atteignables([...ids], t);
-      const prises = new Set(ids.flatMap((id) => casesDe(objet(id))));
-      for (const a of ACCES_FIXES_PAR_TAILLE[t]!) {
-        const c = `${a.case[0]},${a.case[1]}`;
-        expect(prises.has(c), `${a.id} ${c}`).toBe(false);
-        expect(ok.has(c), `${a.id} ${c}`).toBe(true);
-      }
-    },
-  );
+  it.each(cas)('taille %i : porte, chemin et portillon libres et atteignables %s', (t, _, ids) => {
+    const ok = atteignables([...ids], t);
+    const prises = new Set(ids.flatMap((id) => casesDe(objet(id))));
+    for (const a of ACCES_FIXES_PAR_TAILLE[t]!) {
+      const c = `${a.case[0]},${a.case[1]}`;
+      expect(prises.has(c), `${a.id} ${c}`).toBe(false);
+      expect(ok.has(c), `${a.id} ${c}`).toBe(true);
+    }
+  });
 
   it.each(TAILLES_FERME)(
     'taille %i : points fixes dans la grille, hors des objets de départ',
@@ -279,25 +311,23 @@ describe('rotation et accès', () => {
         expect(dansGrille(i, j, t), a.id).toBe(true);
         expect(departs.has(`${i},${j}`), `${a.id} ${i},${j}`).toBe(false);
       }
-      // Une seule porte, un seul nid, un seul portillon, au milieu de la clôture de devant.
-      for (const id of ['porte-cabane', 'nid', 'portillon'] as const) {
+      // Une seule porte, un seul portillon, au milieu de la clôture de devant ; plus de point fixe
+      // pour le nid : son accès se vérifie comme celui des autres objets.
+      expect(fixes.some((a) => (a.id as string) === 'nid')).toBe(false);
+      for (const id of ['porte-cabane', 'portillon'] as const) {
         expect(fixes.filter((a) => a.id === id)).toHaveLength(1);
       }
       expect(fixes.find((a) => a.id === 'portillon')!.case).toEqual([4, 7 + d]);
-      // La porte : juste devant la cabane, sur le chemin ; le nid : voisin du nid, libre à la pose.
+      // La porte : juste devant la cabane, sur le chemin.
       const decor = decorDeTaille(t);
       const porte = fixes.find((a) => a.id === 'porte-cabane')!.case;
       expect(cles(decor.chemin).has(`${porte[0]},${porte[1]}`)).toBe(true);
       expect(cles(decor.cabane).has(`${porte[0]},${porte[1] - 1}`)).toBe(true);
-      const nid = fixes.find((a) => a.id === 'nid')!.case;
-      expect(interditesDe(t).has(`${nid[0]},${nid[1]}`)).toBe(false);
-      expect(cles(decor.nid).has(`${nid[0]},${nid[1] - 1}`)).toBe(true);
     },
   );
 
-  it('ferme de départ : porte (1, 3), nid (3, 3), portillon (4, 7)', () => {
+  it('ferme de départ : porte (1, 3), portillon (4, 7)', () => {
     expect(ACCES_FIXES.find((a) => a.id === 'porte-cabane')!.case).toEqual([1, 3]);
-    expect(ACCES_FIXES.find((a) => a.id === 'nid')!.case).toEqual([3, 3]);
     expect(ACCES_FIXES.find((a) => a.id === 'portillon')!.case).toEqual([4, 7]);
   });
 });
@@ -312,6 +342,7 @@ describe('réglages et textes du placement', () => {
     expect(TEXTES_PLACEMENT.astuce).toBe('Appui long pour déplacer.');
     expect(TEXTES_PLACEMENT.tourner).toBe('Tourner');
     expect(TEXTES_PLACEMENT.bloque.length).toBeGreaterThan(0);
+    expect(TEXTES_PLACEMENT.nidOccupe).toBe('Chut, le nid est occupé !');
     const { objets, ...phrases } = TEXTES_PLACEMENT;
     for (const t of [...Object.values(phrases), ...Object.values(objets)]) {
       expect(t.length, t).toBeLessThanOrEqual(70);
@@ -321,6 +352,7 @@ describe('réglages et textes du placement', () => {
     expect(TEXTES_PLACEMENT.ok).not.toMatch(/\s/);
     expect(TEXTES_PLACEMENT.tourner).not.toMatch(/\s/);
     for (const o of OBJETS_DEPLACABLES) expect(objets[o.id], o.id).toBeTruthy();
+    expect([objets.nid, objets.piquou, objets.boite]).toEqual(['Nid', 'Piquou', 'Boîte']);
     for (const o of OBJETS_DEPLACABLES) expect(o.visuel.length, o.id).toBeLessThanOrEqual(100);
   });
 });

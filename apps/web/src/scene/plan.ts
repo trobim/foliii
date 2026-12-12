@@ -5,11 +5,15 @@
  * au fond. Un seul endroit pour placer les choses : `planDe(taille)`.
  *
  * Anneau de cases (Fabio, 12 décembre 2026) : à chaque évolution de la cabane, la ferme gagne une
- * rangée de cases tout autour (d = (T - 8) / 2 de chaque côté). Chaque objet suit le bord dont
- * il est voisin : la cabane le coin du fond à gauche, le nid la cabane, le cactus la clôture de
- * gauche ; l'enclos des cochons d'Inde s'agrandit de tous les côtés, en restant devant la cabane.
- * Foin, gamelle, biberon, mangeoire et abreuvoir suivent leurs poses (placementScene.ts).
+ * rangée de cases tout autour (d = (T - 8) / 2 de chaque côté). Chaque élément fixe suit le
+ * bord dont il est voisin : la cabane le coin du fond à gauche, les fleurs le bord le plus proche ;
+ * l'enclos des cochons d'Inde s'agrandit de tous les côtés, en restant devant la cabane.
+ * Les objets déplaçables (foin, gamelle, biberon, mangeoire, abreuvoir, et aussi le nid, Piquou et
+ * la boîte aux lettres : « tout se déplace », Fabio, 12 décembre 2026) suivent leurs poses
+ * (placementScene.ts) ; NID, CACTUS et BOITE ne donnent que leur place de départ.
  */
+import { OBJETS_DEPLACABLES, type ObjetId } from '@foliii/content';
+import { casesDe, dispositionDepart } from '@foliii/game-core';
 import {
   RETRAIT_CLOTURE,
   cabaneDeNiveau,
@@ -78,40 +82,80 @@ export interface PlanFerme {
   rectCabane: RectSol;
   /** Tuiles du chemin intérieur (colonne i et rangée j, de 0 à T - 1 ; x = i - T/2 + 0,5). */
   chemin: ReadonlyArray<Point>;
-  cactus: { x: number; z: number };
   /**
-   * De combien le long de la clôture de gauche (cactus, fleurs et champignons voisins)
-   * avance vers le devant, pour laisser la place à une grande cabane (0 tant qu'elle tient).
+   * De combien le long de la clôture de gauche (fleurs et champignons voisins) avance vers le
+   * devant, pour laisser la place à une grande cabane (0 tant qu'elle tient).
    */
   avanceGauche: number;
-  /** Nid douillet (J2) : un panier rond en feutre juste à droite de la cabane. */
-  nid: { x: number; z: number; rayon: number };
-  /** Places des deux parents dans le nid : côte à côte, tournés vers la caméra (x, z, angle). */
-  placesNid: readonly [readonly [number, number, number], readonly [number, number, number]];
   enclos: Enclos;
   /** Petites fleurs décoratives hors de l'enclos. */
   fleurs: ReadonlyArray<Point>;
-  /**
-   * Boîte aux lettres (J5, cadeaux des copains) : contre la clôture de droite, sur la bande d'herbe
-   * libre entre le coin repas et le coin de devant. Vue de la caméra, elle est à droite du milieu
-   * de l'écran (et non plus contre le bord gauche, où la tablette la coupait) : entière et facile
-   * à toucher sur téléphone comme sur tablette, sans rien sur le parvis ni sur le chemin devant
-   * elle. Hors de portée des cochons d'Inde (ils s'arrêtent à MARGE_ENCLOS du bord de l'enclos),
-   * loin du portillon, du nid et des villageois. Quand la ferme grandit, elle suit la clôture de
-   * droite (x + d) et glisse d'autant vers le devant (z + d) : elle reste au même endroit de
-   * l'écran, sur la diagonale du centre, toujours à la même distance de l'enclos.
-   * `rayon` : son encombrement au sol (poteau, boîte et drapeau baissé). `angle` : rotation
-   * autour de y ; π/4 tourne le côté du drapeau face à la caméra, la porte de profil.
-   */
-  boite: { x: number; z: number; rayon: number; angle: number };
 }
 
-/** Rayon du nid douillet. */
+/**
+ * Centre de la case de départ d'un objet déplaçable (`caseDepart` de @foliii/content), dans le
+ * repère des poses : le centre de la case (i, j) est x = i − 3,5, z = j − 3,5 quelle que soit la
+ * taille de la ferme (voir placementScene.ts). Le nid, Piquou et la boîte aux lettres se déplacent
+ * comme les autres objets (décision de Fabio du 12 décembre 2026) : la scène les pose à leur pose
+ * courante (`poseObjet`), ces positions ne servent que de repère de départ (tests, galerie, fleurs).
+ */
+function centreDepart(objet: ObjetId): { x: number; z: number } {
+  const cases = casesDe(objet, dispositionDepart()[objet], 0);
+  const moyenne = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  return { x: moyenne(cases.map((c) => c.i)) - 3.5, z: moyenne(cases.map((c) => c.j)) - 3.5 };
+}
+
+/** Rayon du nid douillet : le panier tient dans ses 2 × 2 cases (bord à 5 cm de l'emprise). */
 export const RAYON_NID = 0.95;
-/** Boîte aux lettres sur la ferme de départ (voir `PlanFerme.boite`). */
-const BOITE_DEPART = { x: 3.4, z: 1.25, rayon: 0.42, angle: Math.PI / 4 } as const;
-/** Écart entre la cabane (son bord droit) et le panier du nid. */
-const ECART_NID = 0.26;
+
+/** Piquou, le cactus, à sa case de départ : à droite du coude du chemin. */
+export const CACTUS = centreDepart('piquou');
+/**
+ * Boîte aux lettres (J5, cadeaux des copains), à sa case de départ : contre la clôture de droite,
+ * sur la bande d'herbe libre entre le coin repas et le coin de devant, à droite du milieu de
+ * l'écran (entière et facile à toucher sur téléphone comme sur tablette). `rayon` : son
+ * encombrement au sol (poteau, boîte et drapeau baissé), il tient dans sa case. `angle` :
+ * orientation du modèle à la rotation 0 ; π/4 tourne le côté du drapeau face à la caméra, la
+ * porte de profil vers la droite de l'écran.
+ */
+export const BOITE = { ...centreDepart('boite'), rayon: 0.42, angle: Math.PI / 4 } as const;
+
+/**
+ * Nid douillet (J2) : un panier rond en feutre de 2 × 2 cases, à sa case de départ au milieu de
+ * la ferme, devant le coin repas. Il se déplace comme les autres objets (sauf pendant une sieste).
+ */
+export const NID = { ...centreDepart('nid'), rayon: RAYON_NID } as const;
+
+/** Une place d'un parent dans le nid : x, z, angle. */
+export type PlaceNid = readonly [number, number, number];
+
+/**
+ * Places des deux parents dans le nid de centre (x, z) : côte à côte, tournés vers la caméra
+ * (x, z, angle), quelle que soit la rotation du nid (il est rond). La caméra regarde depuis
+ * (+x, +z) : l'angle π/4 tourne la tête vers elle.
+ */
+export function placesNid(x: number, z: number): readonly [PlaceNid, PlaceNid] {
+  return [
+    [x - 0.42, z + 0.42, Math.PI / 4 - 0.25],
+    [x + 0.42, z - 0.42, Math.PI / 4 + 0.25],
+  ];
+}
+
+/** Places des parents dans le nid à sa case de départ. */
+export const PLACES_NID = placesNid(NID.x, NID.z);
+
+/**
+ * Emprises (x de, x à, z de, z à) des objets toujours présents (nid, Piquou, boîte aux lettres) à
+ * leur case de départ : les fleurs ne s'y posent pas.
+ */
+const EMPRISES_DEPART: ReadonlyArray<readonly [number, number, number, number]> =
+  OBJETS_DEPLACABLES.filter((o) => o.achat === undefined && o.remplace === undefined).map((o) => {
+    const cases = casesDe(o.id, dispositionDepart()[o.id], 0);
+    const is = cases.map((c) => c.i - 4);
+    const js = cases.map((c) => c.j - 4);
+    return [Math.min(...is), Math.max(...is) + 1, Math.min(...js), Math.max(...js) + 1] as const;
+  });
+
 /** Marge entre le devant de la cabane et la zone de promenade (avant MARGE_ENCLOS). */
 const DEVANT_CABANE = 0.6;
 /** Ferme de départ : devant de la cabane, zone d'appui comprise (z). */
@@ -119,8 +163,8 @@ const DEVANT_DEPART = -1.75;
 
 /** Petites fleurs de la ferme de départ ; elles suivent le bord le plus proche. */
 const FLEURS_DEPART: ReadonlyArray<Point> = [
-  // J5 : poussée vers le devant pour laisser sa place à la boîte aux lettres.
-  [3.45, 2.05],
+  // J5 : poussée vers le devant pour laisser sa place à la boîte aux lettres (case (7, 5)).
+  [3.15, 2.05],
   [3.4, -0.6],
   [-0.9, 3.5],
   [1.4, 3.45],
@@ -141,13 +185,7 @@ function construirePlan(taille: number): PlanFerme {
   const d = (t - TAILLE_DEPART) / 2;
   const niveau = niveauDeTaille(t);
   const cabane = cabaneDeNiveau(niveau, t);
-  const droiteCabane = cabane.x + cabane.largeur / 2;
   const devantCabane = cabane.z + cabane.profondeur / 2;
-  const nid = { x: droiteCabane + ECART_NID + RAYON_NID, z: -demi + 1.65, rayon: RAYON_NID };
-  const placesNid: PlanFerme['placesNid'] = [
-    [nid.x - 0.42, nid.z + 0.42, Math.PI / 4 - 0.25],
-    [nid.x + 0.42, nid.z - 0.42, Math.PI / 4 + 0.25],
-  ];
 
   // Chemin intérieur : de la porte de la cabane (colonne 1) jusqu'à la rangée de devant, puis
   // vers le portillon (colonne T/2, au milieu de la clôture de devant).
@@ -157,31 +195,30 @@ function construirePlan(taille: number): PlanFerme {
   for (let i = 2; i <= demi; i++) chemin.push([i, t - 1]);
 
   const rect = rectCabane(cabane);
-  // Le long de la clôture de gauche : le cactus (et autour de lui fleurs et champignons,
-  // marchePlan.ts) avance vers le devant d'autant que le devant de la cabane.
+  // Le long de la clôture de gauche : fleurs et champignons (ambiancePlan.ts) avancent vers le
+  // devant d'autant que le devant de la cabane.
   const avanceGauche = Math.max(0, rect[3] - DEVANT_DEPART);
-  const cactus = { x: -demi + 0.85, z: 0.75 + avanceGauche };
-  const boite = { ...BOITE_DEPART, x: BOITE_DEPART.x + d, z: BOITE_DEPART.z + d };
   const surChemin = (x: number, z: number) =>
     chemin.some(
       ([i, j]) => Math.abs(x - (i - demi + 0.5)) < 0.7 && Math.abs(z - (j - demi + 0.5)) < 0.7,
     );
 
-  // Les fleurs ne se posent ni sur la cabane, ni sur le nid, ni sur le chemin, ni sur la boîte aux lettres.
-  // Foin, gamelle, biberon, mangeoire et abreuvoir suivent leurs poses (placementScene.ts).
+  // Les fleurs ne se posent ni sur la cabane, ni sur le chemin, ni sur le nid, Piquou ou la boîte
+  // aux lettres à leur case de départ.
   const fleurs = FLEURS_DEPART.map(
     ([x, z]) =>
       [
         versLeBord(x, d),
-        // Le long de la clôture de gauche, devant la cabane : elle avance avec le cactus.
+        // Le long de la clôture de gauche, devant la cabane : elle avance avec la cabane.
         x <= -2.5 && Math.abs(z) < 2.5 ? z + avanceGauche : versLeBord(z, d),
       ] as const,
   ).filter(
     ([x, z]) =>
       !(x > rect[0] - 0.3 && x < rect[1] + 0.3 && z > rect[2] - 0.3 && z < rect[3] + 0.3) &&
-      Math.hypot(x - nid.x, z - nid.z) > nid.rayon + 0.35 &&
       !surChemin(x, z) &&
-      Math.hypot(x - boite.x, z - boite.z) > boite.rayon + 0.15,
+      EMPRISES_DEPART.every(
+        ([x0, x1, z0, z1]) => !(x > x0 - 0.15 && x < x1 + 0.15 && z > z0 - 0.15 && z < z1 + 0.15),
+      ),
   );
 
   return {
@@ -193,10 +230,7 @@ function construirePlan(taille: number): PlanFerme {
     cabane,
     rectCabane: rect,
     chemin,
-    cactus,
     avanceGauche,
-    nid,
-    placesNid,
     // Assez grande pour 12 cochons d'Inde dès le départ, avec ECART et l'échelle de foule : elle
     // déborde un peu sur le chemin à gauche (les cochons d'Inde y trottinent volontiers), et
     // reste devant la cabane (les cochons d'Inde ne la traversent jamais).
@@ -207,7 +241,6 @@ function construirePlan(taille: number): PlanFerme {
       zMax: demi - 0.9,
     },
     fleurs,
-    boite,
   };
 }
 
@@ -246,10 +279,13 @@ export function ecartEntre(a: number, b: number): number {
   return (ECART * (a + b)) / 2;
 }
 
-/** Points de départ des cochons d'Inde, dans l'ordre de la liste. */
+/**
+ * Points de départ des cochons d'Inde, dans l'ordre de la liste : autour du nid à sa case de
+ * départ (x de 0 à 2, z de −1 à 1), sans être dessus.
+ */
 export const DEPARTS: ReadonlyArray<readonly [number, number]> = [
-  [0.2, 1.4],
-  [2.0, 0.0],
+  [0.1, 1.65],
+  [2.6, -0.4],
   [-0.8, -0.4],
   [2.4, 2.4],
 ];

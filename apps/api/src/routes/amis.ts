@@ -215,7 +215,12 @@ amis.delete('/:id', async (c) => {
 
 amis.get('/nouvelles', async (c) => {
   const { depot, maintenant } = c.get('deps');
-  const n = await depot.nouvelles(c.get('joueur').id, jourDe(maintenant()));
+  const t = maintenant();
+  const n = await depot.nouvelles(
+    c.get('joueur').id,
+    jourDe(t),
+    t - AMIS.dessinsGardesJours * 24 * 3_600_000,
+  );
   const reponse: Nouvelles = {
     // Un cadeau illisible (contenu d'une ancienne version) n'est pas montré.
     cadeaux: n.cadeaux.flatMap((x) => {
@@ -227,7 +232,7 @@ amis.get('/nouvelles', async (c) => {
     emojis: n.emojis.flatMap((x) => {
       const emoji = EmojiAmiSchema.safeParse(x.emoji);
       return emoji.success
-        ? [{ id: x.id, dePseudo: x.dePseudo, emoji: emoji.data, creeLe: x.creeLe }]
+        ? [{ id: x.id, dePseudo: x.dePseudo, emoji: emoji.data, creeLe: x.creeLe, lu: x.lu }]
         : [];
     }),
     demandes: n.demandes,

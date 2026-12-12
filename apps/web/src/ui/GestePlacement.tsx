@@ -19,6 +19,13 @@ interface Props {
   taille: number;
   /** Objet choisi (mode « posé, ajustable ») : le doigt posé dessus le reprend tout de suite. */
   choisi: ObjetId | null;
+  /**
+   * L'objet ne peut pas quitter sa place (le nid en pleine sieste) : le message à dire, sinon
+   * `null`. Retenu, il ne se soulève pas et le toucher qui suit l'appui long ne fait rien d'autre.
+   */
+  retenu: (objet: ObjetId) => string | null;
+  /** Appui long sur un objet retenu : le message court, rien ne bouge. */
+  onRetenu: (texte: string) => void;
   /** Appui long (ou reprise de l'objet choisi) : l'objet se soulève, ancré au point du sol touché. */
   onSoulever: (objet: ObjetId, sol: PointSol) => void;
   /** Le doigt glisse : point du sol sous lui (`null` : hors du sol). */
@@ -148,7 +155,17 @@ export function GestePlacement(props: Props) {
         return;
       }
       depart = pointSol();
+      /** Objet retenu (nid en pleine sieste) : rien ne se soulève, le message est dit. */
+      const retenir = (o: ObjetId): boolean => {
+        const texte = dernier.current.retenu(o);
+        if (texte === null) return false;
+        geste.annuler();
+        geste.avalerLeProchainClic();
+        dernier.current.onRetenu(texte);
+        return true;
+      };
       if (choisi) {
+        if (retenir(objet)) return;
         // L'objet choisi suit le doigt tout de suite : la caméra ne voit pas cet appui.
         controles(false);
         p.onSoulever(objet, depart ?? { x: 0, z: 0 });
@@ -158,6 +175,7 @@ export function GestePlacement(props: Props) {
       minuteur = window.setTimeout(() => {
         minuteur = null;
         if (!geste.appuiLong() || !geste.objet) return;
+        if (retenir(geste.objet)) return;
         controles(false);
         navigator.vibrate?.(VIBRATION_MS);
         dernier.current.onSoulever(geste.objet, depart ?? { x: 0, z: 0 });

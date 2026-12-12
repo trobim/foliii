@@ -272,20 +272,19 @@ export function poseObjet(
   return { x, z, angle: angleRotation(deplacement.rotation), leve: true };
 }
 
-/** Ce que la scène pose elle-même sur la ferme (le décor fixe), en cases de la grille des poses. */
+/**
+ * Ce que la scène pose elle-même sur la ferme (le décor fixe : la cabane et le chemin), en cases
+ * de la grille des poses. Le nid, Piquou et la boîte aux lettres n'en font plus partie : ils
+ * suivent leurs poses comme les autres objets (« tout se déplace », Fabio, 12 décembre 2026).
+ */
 export interface CasesDuDecor {
   cabane: CaseFerme[];
-  nid: CaseFerme[];
   chemin: CaseFerme[];
-  cactus: CaseFerme[];
-  boite: CaseFerme[];
   /** Case devant la porte de la cabane : le premier pavé du chemin hors de la cabane. */
   porteCabane: CaseFerme | null;
 }
 
-/** Rayon du cactus au sol (comme les obstacles du marché). */
-const RAYON_CACTUS = 0.6;
-/** Débord toléré (bord contre bord, frôlement de la boîte aux lettres) : ne prend pas la case. */
+/** Débord toléré (bord contre bord) : ne prend pas la case. */
 const FROLE = 0.05;
 
 /**
@@ -314,13 +313,6 @@ export function casesDuDecor(taille: number = TAILLE_DEPART): CasesDuDecor {
         Math.min(z1, r[3]) - Math.max(z0, r[2]) > FROLE
       );
     });
-  const sousRond = (x: number, z: number, r: number) =>
-    toutes.filter((c) => {
-      const [x0, x1, z0, z1] = rect(c);
-      const px = Math.min(Math.max(x, x0), x1);
-      const pz = Math.min(Math.max(z, z0), z1);
-      return Math.hypot(px - x, pz - z) < r - FROLE;
-    });
   const cabane = sousRect(f.rectCabane);
   const chemin = f.chemin.map(([a, b]) =>
     caseSousPointLibre(a - demi + 0.5, b - demi + 0.5, taille),
@@ -328,10 +320,7 @@ export function casesDuDecor(taille: number = TAILLE_DEPART): CasesDuDecor {
   const dansCabane = (c: CaseFerme) => cabane.some((k) => k.i === c.i && k.j === c.j);
   return {
     cabane,
-    nid: sousRond(f.nid.x, f.nid.z, f.nid.rayon),
     chemin,
-    cactus: sousRond(f.cactus.x, f.cactus.z, RAYON_CACTUS),
-    boite: sousRond(f.boite.x, f.boite.z, f.boite.rayon),
     porteCabane: chemin.find((c) => !dansCabane(c)) ?? null,
   };
 }

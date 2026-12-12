@@ -7,7 +7,10 @@ import {
   echelleFoule,
   ileDeTaille,
   MARGE_ENCLOS,
+  NID,
+  PLACES_NID,
   planDe,
+  placesNid,
 } from './plan';
 import { empriseCabane } from './cabaneScene';
 
@@ -17,6 +20,14 @@ const { enclos: ENCLOS } = planDe(8);
 describe('departs', () => {
   it('commence par les places choisies à la main', () => {
     expect(departs(3)).toEqual(DEPARTS.slice(0, 3));
+  });
+
+  it('les places choisies à la main restent hors du nid à sa case de départ (corps compris)', () => {
+    // Nid de départ : x de NID.x − 1 à NID.x + 1, z de NID.z − 1 à NID.z + 1 ; demi-corps 0,35.
+    for (const [x, z] of DEPARTS) {
+      const dehors = Math.abs(x - NID.x) > 1.35 || Math.abs(z - NID.z) > 1.35;
+      expect(dehors, `${x},${z}`).toBe(true);
+    }
   });
 
   it.each([1, 4, 5, 8, 12, 30, 80])('donne %i points distincts dans l’enclos', (n) => {
@@ -83,22 +94,27 @@ describe('8 cochons d’Inde (capacité de la cabane)', () => {
 });
 
 describe('nid douillet', () => {
-  it.each(TAILLES)('ferme de %i cases : à côté de la cabane, hors de l’enclos', (t) => {
-    const { nid, cabane, enclos } = planDe(t);
-    const [, droite] = empriseCabane(cabane);
-    expect(nid.x - nid.rayon).toBeGreaterThan(droite);
-    expect(nid.x - nid.rayon - droite).toBeLessThan(0.5);
-    expect(nid.z + nid.rayon).toBeLessThan(enclos.zMin + MARGE_ENCLOS);
+  it.each(TAILLES)('ferme de %i cases : sa case de départ ne touche pas la cabane', (t) => {
+    // Le nid se déplace (« tout se déplace ») : NID n'est que sa place de départ, la même à toutes
+    // les tailles ; la cabane qui grandit ne la recouvre jamais.
+    const [, droite, , devant] = empriseCabane(planDe(t).cabane);
+    expect(NID.x - NID.rayon > droite || NID.z - NID.rayon > devant).toBe(true);
   });
 
-  it.each(TAILLES)('ferme de %i cases : deux places côte à côte, tournées vers la caméra', (t) => {
-    const { nid, placesNid } = planDe(t);
-    const [a, b] = placesNid;
-    for (const [x, z, angle] of [a, b]) {
-      expect(Math.hypot(x - nid.x, z - nid.z)).toBeLessThan(nid.rayon);
-      expect(Math.abs(angle - Math.PI / 4)).toBeLessThan(0.5);
+  it('deux places côte à côte, tournées vers la caméra, où qu’il soit', () => {
+    for (const [cx, cz] of [
+      [NID.x, NID.z],
+      [-2.5, 2.5],
+      [3, -3],
+    ] as const) {
+      const [a, b] = placesNid(cx, cz);
+      for (const [x, z, angle] of [a, b]) {
+        expect(Math.hypot(x - cx, z - cz)).toBeLessThan(NID.rayon);
+        expect(Math.abs(angle - Math.PI / 4)).toBeLessThan(0.5);
+      }
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(0.8);
     }
-    expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(0.8);
+    expect(PLACES_NID).toEqual(placesNid(NID.x, NID.z));
   });
 });
 

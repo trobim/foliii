@@ -349,7 +349,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       if (error) echec('émojis lus', error);
     },
 
-    async nouvelles(joueurId, jour) {
+    async nouvelles(joueurId, jour, dessinsDepuis) {
       const [cadeaux, emojis, demandes, duJour] = await Promise.all([
         db
           .from('cadeaux')
@@ -360,9 +360,12 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           .limit(BOITE_MAX),
         db
           .from('emojis_amis')
-          .select('id, de, emoji, cree_le')
+          .select('id, de, emoji, cree_le, lu')
           .eq('pour', joueurId)
-          .eq('lu', false)
+          // Pas encore vus (tous), ou vus mais récents : la boîte les garde.
+          .or(`lu.eq.false,cree_le.gte.${new Date(dessinsDepuis).toISOString()}`)
+          // Les pas-encore-vus d'abord : jamais cachés derrière des dessins déjà vus.
+          .order('lu', { ascending: true })
           .order('cree_le', { ascending: false })
           .limit(BOITE_MAX),
         db
@@ -401,6 +404,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           dePseudo: pseudos.get(x.de as string) ?? '?',
           emoji: x.emoji as string,
           creeLe: iso(x.cree_le as string),
+          lu: x.lu === true,
         })),
         demandes: demandes.count ?? 0,
         cadeauxDuJour: duJour.count ?? 0,

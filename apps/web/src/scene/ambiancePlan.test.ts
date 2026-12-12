@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ambianceDe, caseDuDetail, detailVisible } from './ambiancePlan';
-import { planDe } from './plan';
+import { BOITE, CACTUS, NID, planDe } from './plan';
+import { casesOccupees, placementDepart } from './placementScene';
 
 const TAILLES = [8, 10, 12, 14] as const;
 
@@ -28,14 +29,14 @@ describe.each(TAILLES)('détails d’ambiance, ferme de %i cases', (t) => {
     }
   });
 
-  it('laisse libres le cactus, le chemin, la cabane, le nid et la boîte aux lettres', () => {
+  it('laisse libres le chemin et la cabane ; cache les détails sous le nid, Piquou et la boîte', () => {
     const demi = t / 2;
-    expect(a.estLibre(f.cactus.x, f.cactus.z)).toBe(false);
     const [i, j] = f.chemin[2]!;
     expect(a.estLibre(i - demi + 0.5, j - demi + 0.5)).toBe(false); // chemin
     expect(a.estLibre(f.cabane.x, f.cabane.z)).toBe(false); // cabane
-    expect(a.estLibre(f.nid.x, f.nid.z)).toBe(false); // nid
-    expect(a.estLibre(f.boite.x, f.boite.z)).toBe(false); // boîte aux lettres (J5)
+    // Le nid, Piquou et la boîte aux lettres se déplacent : leurs cases cachent les détails.
+    const prises = casesOccupees(placementDepart());
+    for (const o of [NID, CACTUS, BOITE]) expect(detailVisible(o, prises, 0, t)).toBe(false);
     expect(a.estLibre(demi - 0.6, demi - 1.6, 0.05)).toBe(true); // coin libre devant
   });
 

@@ -106,15 +106,20 @@ export function CabaneModele({
   );
 }
 
-/** Piquou (Meshy) : se balance doucement, tourné vers la caméra. */
+/**
+ * Piquou (Meshy) : se balance doucement, tourné vers la caméra. `ombre` faux : pas d'ombre douce
+ * (un `ObjetPose` la dessine au sol à sa place).
+ */
 export function PiquouModele({
   palette,
   position,
   immobile = false,
+  ombre = true,
 }: {
   palette: Palette;
   position: readonly [number, number, number];
   immobile?: boolean;
+  ombre?: boolean;
 }): JSX.Element {
   const corps = useRef<Group>(null);
   useFrame(({ clock }) => {
@@ -126,10 +131,10 @@ export function PiquouModele({
       nom="piquou"
       taille={1.55}
       axe="y"
-      secours={<Cactus palette={palette} position={position} immobile={immobile} />}
+      secours={<Cactus palette={palette} position={position} immobile={immobile} ombre={ombre} />}
       enveloppe={(m) => (
         <group position={position as [number, number, number]} rotation={[0, Math.PI / 4, 0]}>
-          <OmbreDouce c={palette.lumiere.ombre} s={[1.3, 1.3]} />
+          {ombre && <OmbreDouce c={palette.lumiere.ombre} s={[1.3, 1.3]} />}
           <group ref={corps}>{m}</group>
         </group>
       )}

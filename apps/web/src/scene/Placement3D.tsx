@@ -34,6 +34,10 @@ const VITESSE_RELOGE = 3;
  * portent pas), pour rester au sol quand l'objet se lève ; elle tourne avec lui. Relogé par
  * game-core (la cabane grandit), il glisse plus lentement vers sa nouvelle case (VITESSE_RELOGE). Jeu léger : les
  * objets déplaçables ne portent pas d'ombre en direct (seulement cette ombre douce).
+ *
+ * `sol` remplace l'ombre douce par d'autres ombres posées au sol (même comportement). `nom` et
+ * `donnees` : nom et userData de la racine quand l'objet a déjà un nom connu (le nid : `nid`) ;
+ * le groupe `objet-<id>` est alors celui qui porte le modèle.
  */
 export function ObjetPose({
   objet,
@@ -42,6 +46,9 @@ export function ObjetPose({
   palette,
   ombre,
   opaciteOmbre = 0.4,
+  sol,
+  nom,
+  donnees,
   mouvementReduit = false,
   children,
 }: {
@@ -50,9 +57,15 @@ export function ObjetPose({
   deplacement?: DeplacementEnScene | null | undefined;
   palette: Palette;
   /** Taille de l'ombre douce au sol, posé (largeur x, profondeur z). */
-  ombre: readonly [number, number];
   /** Opacité de l'ombre douce, posé (0,4 ; plus légère sous les briques plates). */
   opaciteOmbre?: number | undefined;
+  ombre?: readonly [number, number] | undefined;
+  /** Ombres au sol dessinées à la place de l'ombre douce (elles restent au sol, objet levé). */
+  sol?: ReactNode;
+  /** Nom de la racine (par défaut `objet-<id>`). */
+  nom?: string | undefined;
+  /** userData de la racine, en plus de `objet`. */
+  donnees?: Record<string, unknown> | undefined;
   mouvementReduit?: boolean | undefined;
   children: ReactNode;
 }): JSX.Element {
@@ -91,15 +104,20 @@ export function ObjetPose({
   });
 
   return (
-    <group ref={racine} name={`objet-${objet}`} userData={{ objet }}>
+    <group ref={racine} name={nom ?? `objet-${objet}`} userData={{ ...donnees, objet }}>
       <group ref={ombreSol} rotation={[0, angle, 0]}>
-        <OmbreDouce
-          c={palette.lumiere.ombre}
-          s={ombre}
-          opacite={leve ? opaciteOmbre * 0.8 : opaciteOmbre}
-        />
+        {sol ??
+          (ombre && (
+            <OmbreDouce
+              c={palette.lumiere.ombre}
+              s={ombre}
+              opacite={leve ? opaciteOmbre * 0.8 : opaciteOmbre}
+            />
+          ))}
       </group>
-      <group ref={corps}>{children}</group>
+      <group ref={corps} name={nom === undefined ? '' : `objet-${objet}`}>
+        {children}
+      </group>
     </group>
   );
 }

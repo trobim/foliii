@@ -199,12 +199,12 @@ export const aireFerme = (bord: number): Aire => ({
 
 /**
  * Cases où l'on ne passe pas à pied : celles des objets posés (`prises`) et celles du décor fixe
- * (cabane, nid, cactus, boîte aux lettres : `casesDuDecor`).
+ * (la cabane : `casesDuDecor`).
  */
 export function casesSansPassage(prises: ReadonlySet<string>, decor: CasesDuDecor): Set<string> {
   const r = new Set(prises);
-  for (const c of [...decor.cabane, ...decor.nid, ...decor.cactus, ...decor.boite])
-    r.add(cleCase(c));
+  // Le nid, Piquou et la boîte sont des objets déplaçables : déjà dans `prises`.
+  for (const c of decor.cabane) r.add(cleCase(c));
   return r;
 }
 

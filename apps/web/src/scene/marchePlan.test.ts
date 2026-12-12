@@ -10,7 +10,7 @@ import {
   versLaDroite,
 } from './marchePlan';
 import { empriseCabane, rectZoneCabane, type RectSol } from './cabaneScene';
-import { MARGE_ENCLOS } from './plan';
+import { BOITE, CACTUS, MARGE_ENCLOS, NID } from './plan';
 import { PORTE, distancePlan } from './portePlan';
 
 const TAILLES = [8, 10, 12, 14] as const;
@@ -27,10 +27,9 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
     allee: ALLEE,
     porteArrivee: PORTE_ARRIVEE,
     porteDepart: PORTE_DEPART,
-    paves: PAVES,
     placesVillageois: PLACES_VILLAGEOIS,
   } = m;
-  const { cloture: CLOTURE, ile: ILE, nid: NID } = f;
+  const { cloture: CLOTURE, ile: ILE } = f;
   const TAILLE = t;
 
   describe('barrière du village et parvis', () => {
@@ -63,26 +62,6 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
       expect(devant.xMin).toBeLessThan(PORTILLON.x0);
       expect(devant.xMax).toBeGreaterThan(PORTILLON.x1);
       expect(PORTILLON.z).toBeLessThanOrEqual(devant.zMin);
-    });
-
-    it('les pavés couvrent le chemin sans doublon, sur l’île, jamais sous une porte', () => {
-      const cles = new Set(PAVES.map((p) => `${Math.round(p.x * 4)}|${Math.round(p.z * 4)}`));
-      expect(cles.size).toBe(PAVES.length);
-      expect(PAVES.length).toBeGreaterThan(70);
-      for (const p of PAVES) {
-        expect(p.x - p.l / 2).toBeGreaterThanOrEqual(ILE.xMin);
-        expect(p.x + p.l / 2).toBeLessThanOrEqual(ILE.xMax);
-        expect(p.z - p.p / 2).toBeGreaterThanOrEqual(ILE.zMin);
-        expect(p.z + p.p / 2).toBeLessThanOrEqual(ILE.zMax);
-        // Hors de la ferme : sur la bande du village.
-        expect(p.x > TAILLE / 2 || p.z > TAILLE / 2).toBe(true);
-        for (const porte of [PORTE_ARRIVEE, PORTE_DEPART]) {
-          const dedans =
-            Math.abs(p.x - porte.x) < PORTE.cases / 2 - 0.1 &&
-            Math.abs(p.z - porte.z) < PORTE.cases / 2 - 0.1;
-          expect(dedans).toBe(false);
-        }
-      }
     });
 
     it('une porte magique sur chaque coin, alignée sur la grille, tournée le long du chemin', () => {
@@ -300,10 +279,10 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
     });
   });
 
-  it('nid et cactus restent hors de la cabane et du chemin intérieur', () => {
+  it('nid et cactus, à leur case de départ, restent hors de la cabane et du chemin intérieur', () => {
     const ronds: Array<[string, number, number, number]> = [
-      ['nid', f.nid.x, f.nid.z, f.nid.rayon],
-      ['cactus', f.cactus.x, f.cactus.z, 0.5],
+      ['nid', NID.x, NID.z, NID.rayon],
+      ['cactus', CACTUS.x, CACTUS.z, 0.5],
     ];
     for (const [nom, x, z, r] of ronds) {
       expect(loin(x, z, f.rectCabane), `${nom} / cabane`).toBeGreaterThan(r - 0.05);
@@ -314,7 +293,8 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
       expect(Math.abs(x) + r * 0.5, nom).toBeLessThan(f.cloture.bord + 0.1);
       expect(Math.abs(z) + r * 0.5, nom).toBeLessThan(f.cloture.bord + 0.1);
     }
-    // Les cochons d'Inde (enclos, marge comprise) ne marchent pas sur le nid.
+    // Les cochons d'Inde (enclos, marge comprise) ne marchent pas sur la cabane ; le nid et Piquou
+    // se déplacent : les cochons d'Inde contournent leurs cases (`casesOccupees`).
     const e = f.enclos;
     const promenade: RectSol = [
       e.xMin + MARGE_ENCLOS - 0.5,
@@ -323,12 +303,10 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
       e.zMax - MARGE_ENCLOS + 0.5,
     ];
     expect(coupe(promenade, f.rectCabane)).toBe(false);
-    for (const [nom, x, z, r] of ronds.slice(0, 1))
-      expect(loin(x, z, promenade), `${nom} / enclos`).toBeGreaterThan(r * 0.8);
   });
 
-  it('la boîte aux lettres (J5) reste hors de la cabane, des chemins, et du portillon', () => {
-    const b = f.boite;
+  it('la boîte aux lettres (J5), à sa case de départ, reste hors de la cabane, des chemins, et du portillon', () => {
+    const b = BOITE;
     const r = rond(b.x, b.z, b.rayon);
     expect(coupe(r, f.rectCabane)).toBe(false);
     for (const c of f.chemin) expect(coupe(r, tuile(c))).toBe(false);
@@ -339,8 +317,10 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
     expect(coupe(r, [p.x0 - 0.2, p.x1 + 0.2, p.z - 1, p.z + 0.5])).toBe(false);
     for (const porte of [m.porteArrivee, m.porteDepart])
       expect(coupe(r, rond(porte.x, porte.z, PORTE.cases / 2))).toBe(false);
-    // Hors de portée des cochons d'Inde : la demi-largeur d'un cochon d'Inde (0,4) au moins entre
-    // la boîte et les centres possibles (enclos moins MARGE_ENCLOS).
+    // Hors de portée des cochons d'Inde dans la ferme de départ : la demi-largeur d'un cochon
+    // d'Inde (0,4) au moins entre la boîte et les centres possibles (enclos moins MARGE_ENCLOS).
+    // Plus grande, l'enclos l'entoure : les cochons d'Inde contournent sa case (`casesOccupees`).
+    if (t !== 8) return;
     const e = f.enclos;
     const centres: RectSol = [
       e.xMin + MARGE_ENCLOS,

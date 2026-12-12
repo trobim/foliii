@@ -32,12 +32,20 @@ import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
  * « Atteignable » (docs/game-design.md 9.1) : remplissage 4 directions depuis le portillon ;
  * murs = cases interdites sauf les points fixes (chemin, portillon : on y marche), plus les cases
  * des objets présents. Une disposition est valide si chaque emprise est dans la grille, sans case
- * interdite ni chevauchement, si chaque objet présent a une case d'accès atteignable, et si tous
- * les points fixes sont atteignables (donc libres).
+ * interdite ni chevauchement, si chaque objet présent a une case d'accès atteignable (un objet
+ * sans côté d'accès, comme Piquou ou la boîte aux lettres, n'en exige aucune mais reste un mur),
+ * et si tous les points fixes sont atteignables (donc libres).
+ *
+ * « Tout se déplace » (Fabio, 12 décembre 2026) : le nid, Piquou et la boîte aux lettres sont des
+ * objets comme les autres, toujours présents. Seule règle en plus : on ne déplace pas le nid
+ * pendant la sieste (naissance en cours), raison 'nidOccupe'.
  */
 
-/** Pourquoi une pose ne va pas : hors de la grille, sur une case prise, ou accès coupé. */
-export type RaisonPose = 'hors' | 'occupe' | 'bloque';
+/**
+ * Pourquoi une pose ne va pas : hors de la grille, sur une case prise, accès coupé, ou nid en
+ * pleine sieste (on ne le déplace pas, même sur place).
+ */
+export type RaisonPose = 'hors' | 'occupe' | 'bloque' | 'nidOccupe';
 export type VerdictPose = { ok: true } | { ok: false; raison: RaisonPose };
 
 const ROTATIONS: readonly Rotation[] = [0, 1, 2, 3];
@@ -63,7 +71,7 @@ interface Plateau {
   interdites: ReadonlySet<number>;
   fixes: readonly number[];
   portillon: number;
-  /** Murs du décor : cases interdites où l'on ne marche pas (cabane, nid, Piquou, boîte). */
+  /** Murs du décor : cases interdites où l'on ne marche pas (la cabane). */
   mursDecor: readonly boolean[];
 }
 
@@ -157,7 +165,8 @@ function estPresent(achats: readonly AchatId[], o: ObjetDeplacable): boolean {
 
 /**
  * Les objets visibles maintenant, dans l'ordre de OBJETS_DEPLACABLES : foin et gamelle tant que la
- * mangeoire n'est pas achetée, puis la mangeoire ; le biberon, puis l'abreuvoir.
+ * mangeoire n'est pas achetée, puis la mangeoire ; le biberon, puis l'abreuvoir ; toujours le nid,
+ * Piquou et la boîte aux lettres (ni achat ni remplacement).
  */
 export function objetsPresents(ferme: Ferme): ObjetId[] {
   return OBJETS_DEPLACABLES.filter((o) => estPresent(ferme.achats, o)).map((o) => o.id);
@@ -265,8 +274,10 @@ function accesOuverts(pl: Plateau, posees: readonly Posee[]): boolean {
   }
   const vu = atteignables(pl, murs);
   if (!pl.fixes.every((k) => vu[k])) return false;
-  return posees.every((p) =>
-    casesAccesSur(pl, p.id, p.pose, p.pose.rotation).some((c) => vu[indice(pl, c)]),
+  return posees.every(
+    (p) =>
+      objetDe(p.id).acces.length === 0 ||
+      casesAccesSur(pl, p.id, p.pose, p.pose.rotation).some((c) => vu[indice(pl, c)]),
   );
 }
 
@@ -300,7 +311,8 @@ function verifierParmi(
  *   entières ;
  * - 'occupe' : une case interdite ou déjà prise par un autre objet ;
  * - 'bloque' : un objet (celui-ci ou un autre) n'a plus d'accès atteignable, ou un point de
- *   ACCES_FIXES_PAR_TAILLE (porte de la cabane, nid, chemin, portillon) est pris ou coupé.
+ *   ACCES_FIXES_PAR_TAILLE (porte de la cabane, chemin, portillon) est pris ou coupé ;
+ * - 'nidOccupe' : c'est le nid et il est en pleine sieste (`ferme.nid.etat === 'occupe'`).
  * Ne regarde pas si l'objet lui-même est présent (voir `deplacerObjet`).
  */
 export function verifierPose(
@@ -309,8 +321,13 @@ export function verifierPose(
   coin: CaseFerme,
   rotation: Rotation,
 ): VerdictPose {
+  if (nidEnSieste(ferme, objet)) return { ok: false, raison: 'nidOccupe' };
   return verifierParmi(plateauDe(ferme), autresPresents(ferme, objet), objet, coin, rotation);
 }
+
+/** Le nid ne bouge pas pendant la sieste : les parents y sont, les bébés arrivent. */
+const nidEnSieste = (ferme: Ferme, objet: ObjetId) =>
+  objet === 'nid' && ferme.nid.etat === 'occupe';
 
 /** `verifierPose(...).ok`. */
 export function peutPoser(
@@ -342,8 +359,10 @@ export function dispositionValide(ferme: Ferme): boolean {
 /**
  * Toutes les cases de coin où l'objet peut aller avec cette rotation (surbrillance verte), rangée
  * par rangée (j, puis i), de −d à 7 + d. Au plus 196 remplissages de 196 cases (ferme de 14).
+ * Aucune pour le nid en sieste.
  */
 export function casesPossibles(ferme: Ferme, objet: ObjetId, rotation: Rotation): CaseFerme[] {
+  if (nidEnSieste(ferme, objet)) return [];
   const pl = plateauDe(ferme);
   const autres = autresPresents(ferme, objet);
   const cases: CaseFerme[] = [];
@@ -355,7 +374,7 @@ export function casesPossibles(ferme: Ferme, objet: ObjetId, rotation: Rotation)
   return cases;
 }
 
-const message = (cle: 'pose' | 'refuse' | 'bloque'): Message => ({
+const message = (cle: 'pose' | 'refuse' | 'bloque' | 'nidOccupe'): Message => ({
   groupe: 'placement',
   cle,
   valeurs: {},
@@ -363,8 +382,8 @@ const message = (cle: 'pose' | 'refuse' | 'bloque'): Message => ({
 
 /**
  * Pose (ou tourne) un objet présent. Refuse, ferme inchangée, si l'objet n'est pas dans la scène
- * ou si la pose ne va pas : TEXTES_PLACEMENT.bloque si un accès serait coupé, sinon
- * TEXTES_PLACEMENT.refuse.
+ * ou si la pose ne va pas : TEXTES_PLACEMENT.bloque si un accès serait coupé,
+ * TEXTES_PLACEMENT.nidOccupe pour le nid en pleine sieste, sinon TEXTES_PLACEMENT.refuse.
  */
 export function deplacerObjet(
   ferme: Ferme,
@@ -376,8 +395,10 @@ export function deplacerObjet(
     return { ok: false, ferme, message: message('refuse') };
   }
   const v = verifierPose(ferme, objet, vers, rotation);
-  if (!v.ok)
-    return { ok: false, ferme, message: message(v.raison === 'bloque' ? 'bloque' : 'refuse') };
+  if (!v.ok) {
+    const cle = v.raison === 'bloque' || v.raison === 'nidOccupe' ? v.raison : 'refuse';
+    return { ok: false, ferme, message: message(cle) };
+  }
   return {
     ok: true,
     ferme: {
@@ -445,7 +466,7 @@ export function aDeLaPlacePour(ferme: Ferme, achat: AchatId): boolean {
 /**
  * Après un achat : pose chaque objet que cet achat fait apparaître (`caseApparition`), puis
  * reloge les objets que l'achat gêne (`reparerDisposition`) : une évolution de cabane agrandit la
- * cabane, le nid et le chemin, et peut recouvrir un objet ou boucher un accès.
+ * cabane et le chemin, et peut recouvrir un objet (le nid compris) ou boucher un accès.
  */
 export function poserAchat(ferme: Ferme, achat: AchatId): Ferme {
   let f = ferme;

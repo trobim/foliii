@@ -16,11 +16,12 @@ import {
 import { BarreSante } from './BarreSante';
 import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, PiquouModele } from './DecorModeles';
-import { ObjetsRepas, Surbrillance } from './Placement3D';
+import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import { Constructions } from './Constructions3D';
 import {
   casesOccupees,
   placementDepart,
+  poseObjet,
   type DeplacementEnScene,
   type PlacementEnScene,
 } from './placementScene';
@@ -32,10 +33,10 @@ import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
 import { zoneCopains } from './enclosCopains';
 import { dormeurs, type NidEnScene } from './nidScene';
-import { TAILLE_DEPART, departs, echelleFoule, ileDeTaille, planDe } from './plan';
+import { TAILLE_DEPART, departs, echelleFoule, ileDeTaille, placesNid, planDe } from './plan';
 import { ContexteTaille } from './planContexte';
 import { Marche } from './Marche';
-import { BoiteAuxLettres } from './BoiteAuxLettres';
+import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { NIVEAUX_CABANE, cabaneDeNiveau, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
@@ -150,7 +151,7 @@ export interface PrairieProps {
    */
   deplacement?: DeplacementEnScene | null | undefined;
   /**
-   * J5 : la boîte aux lettres contre la clôture de droite (`planDe(taille).boite`). `drapeau` vrai : un cadeau
+   * J5 : la boîte aux lettres, à sa pose (`placement`, case de départ : BOITE dans plan.ts). `drapeau` vrai : un cadeau
    * attend, le drapeau rouge se lève en ressort doux et une lettre dépasse de la fente.
    * `null` ou absent : pas de boîte.
    */
@@ -266,6 +267,9 @@ export function Prairie({
     setPresents(new Set(cochons.map((c) => identite(c).id)));
   }
   const parents = dormeurs(nid);
+  // Places des parents dans le nid, à sa pose courante (le nid occupé ne se déplace pas).
+  const poseNid = poseObjet('nid', placement, null, plan.taille);
+  const places = placesNid(poseNid.x, poseNid.z);
   const foule = echelleFoule(cochons.length);
   const curseurCabane = useRef(false);
   const cabane = cabaneDeNiveau(niveauCabane, plan.taille);
@@ -363,11 +367,21 @@ export function Prairie({
           achetables={marche?.constructionsAchetables}
         />
         <Surbrillance palette={palette} deplacement={deplacement} />
-        <PiquouModele
+        <ObjetPose
+          objet="piquou"
+          ombre={[1.3, 1.3]}
           palette={palette}
-          position={[plan.cactus.x, 0, plan.cactus.z]}
-          immobile={mouvementReduit}
-        />
+          placement={placement}
+          deplacement={deplacement}
+          mouvementReduit={mouvementReduit}
+        >
+          <PiquouModele
+            palette={palette}
+            position={[0, 0, 0]}
+            immobile={mouvementReduit}
+            ombre={false}
+          />
+        </ObjetPose>
         {sale && <Saletes palette={palette} />}
         {sale && <Menage palette={palette} immobile={mouvementReduit} />}
         <NidDouillet
@@ -375,16 +389,28 @@ export function Prairie({
           nid={nid}
           onToucher={onToucherNid}
           onAutre={() => onSelection(null)}
+          placement={placement}
+          deplacement={deplacement}
           mouvementReduit={mouvementReduit}
         />
         {boite && (
-          <BoiteAuxLettres
+          <ObjetPose
+            objet="boite"
+            sol={<OmbresBoite palette={palette} />}
             palette={palette}
-            drapeau={boite.drapeau}
-            onToucher={onToucherBoite}
-            onAutre={() => onSelection(null)}
+            placement={placement}
+            deplacement={deplacement}
             mouvementReduit={mouvementReduit}
-          />
+          >
+            <BoiteAuxLettres
+              palette={palette}
+              drapeau={boite.drapeau}
+              onToucher={onToucherBoite}
+              onAutre={() => onSelection(null)}
+              mouvementReduit={mouvementReduit}
+              ombres={false}
+            />
+          </ObjetPose>
         )}
         <Marche
           palette={palette}
@@ -415,7 +441,7 @@ export function Prairie({
               mouvementReduit={mouvementReduit}
               immobile={id === immobileId}
               onPositionEcran={onPositionEcran}
-              auNid={place === 0 || place === 1 ? plan.placesNid[place] : null}
+              auNid={place === 0 || place === 1 ? places[place] : null}
               apparition={presents !== null && !presents.has(id)}
               foule={foule}
               obstacles={prises}
