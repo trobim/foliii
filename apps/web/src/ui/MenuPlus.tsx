@@ -8,16 +8,18 @@ import { TI } from './textes';
 export type EntreePlus = 'construire' | 'carnet' | 'boutique';
 const ENTREES: readonly EntreePlus[] = ['construire', 'carnet', 'boutique'];
 
-/** Rayon de l'éventail autour du « + » (px CSS). */
-export const RAYON_EVENTAIL = 160;
+/**
+ * Rayon de l'éventail autour du « + » (px CSS) : serré, puisqu'il n'y a plus de libellé
+ * (Fabio, 12 décembre 2026). Deux disques voisins (64 px) restent séparés d'au moins 12 px.
+ */
+export const RAYON_EVENTAIL = 100;
 /**
  * Les entrées sont des icônes seules, sans libellé écrit (choix de Fabio : les libellés se
  * chevauchaient sur téléphone) ; chacune garde son nom accessible.
  *
- * L'éventail s'ouvre du haut (un peu à gauche, 350°, pour que le disque du haut garde sa marge
- * à droite) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
+ * L'éventail s'ouvre du haut (juste au-dessus du « + », 360°) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
  */
-export const POINTS_EVENTAIL = pointsSurArc(ENTREES.length, RAYON_EVENTAIL, 350, 270);
+export const POINTS_EVENTAIL = pointsSurArc(ENTREES.length, RAYON_EVENTAIL, 360, 270);
 
 const ID_EVENTAIL = 'eventail-plus';
 

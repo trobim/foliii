@@ -255,7 +255,7 @@ describe.each([
 
 describe('éventail du « + »', () => {
   it('trois entrées, du haut vers la gauche, toutes au-dessus ou à gauche du « + »', () => {
-    expect(POINTS_EVENTAIL).toEqual(pointsSurArc(3, RAYON_EVENTAIL, 350, 270));
+    expect(POINTS_EVENTAIL).toEqual(pointsSurArc(3, RAYON_EVENTAIL, 360, 270));
     expect(POINTS_EVENTAIL[2]).toEqual({ x: -RAYON_EVENTAIL, y: 0 });
     for (const p of POINTS_EVENTAIL) {
       expect(p.x).toBeLessThanOrEqual(0);
@@ -279,6 +279,15 @@ describe('éventail du « + »', () => {
         const rb = disques[b];
         if (ra && rb) expect(chevauche(ra, rb), JSON.stringify({ ra, rb })).toBe(false);
       }
+    }
+    // Serré (pas de libellé) : deux disques voisins sont près les uns des autres,
+    // mais jamais à moins de 8 px (ni à plus de 40 px).
+    const centres = [{ x: 0, y: 0 }, ...POINTS_EVENTAIL];
+    for (const [i, p] of POINTS_EVENTAIL.entries()) {
+      const voisin = i === 0 ? centres[0] : POINTS_EVENTAIL[i - 1];
+      const ecart = Math.hypot(p.x - (voisin?.x ?? 0), p.y - (voisin?.y ?? 0)) - 64;
+      expect(ecart).toBeGreaterThanOrEqual(8);
+      expect(ecart).toBeLessThanOrEqual(40);
     }
     // Le « + » est à 12 px du bord droit : aucun disque ne dépasse ce bord.
     for (const r of disques) expect(r.droite).toBeLessThanOrEqual(32 + 12);
