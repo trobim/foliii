@@ -8,11 +8,7 @@ import { textureCommande } from './iconesMarche';
 import { Bloc, GEO, MAT_INVISIBLE, OmbreDouce, melange } from './partage';
 import type { Palette } from './palettes';
 import {
-  ALLEE,
   MARCHE_ANIM,
-  PLACES_VILLAGEOIS,
-  PORTE_ARRIVEE,
-  PORTE_DEPART,
   longueur,
   pointSur,
   trajetArrivee,
@@ -23,6 +19,7 @@ import type { Affiche, VillageoisEnScene } from './marcheScene';
 import { avancerTemps } from './tempsContinu';
 import { ORDRE_PASSANT, type Passants } from './Porte';
 import { distancePlan, entreeDans, presDe } from './portePlan';
+import { usePlanMarche } from './planContexte';
 
 /**
  * Échelle des villageois au marché : le modèle fait 1,5 unité de haut, un peu petit à côté des
@@ -473,7 +470,9 @@ export function VillageoisAuMarche({
   passants: RefObject<Passants>;
 }): JSX.Element {
   const { villageois: v, etat, cochon } = affiche;
-  const place = PLACES_VILLAGEOIS[affiche.place] ?? PLACES_VILLAGEOIS[0]!;
+  const plan = usePlanMarche();
+  const { allee: ALLEE, porteArrivee: PORTE_ARRIVEE, porteDepart: PORTE_DEPART } = plan;
+  const place = plan.placesVillageois[affiche.place] ?? plan.placesVillageois[0]!;
   const racine = useRef<Group>(null);
   const corps = useRef<Group>(null);
   const bulle = useRef<Group>(null);
@@ -490,8 +489,8 @@ export function VillageoisAuMarche({
   const pose = useRef<Pose>({ x: place[0], z: place[1], angle: FACE_CAMERA });
   const posePorc = useRef<Pose>({ x: 0, z: 0, angle: 0 });
   /** Trajets mémorisés (calculés une fois, pas à chaque image). */
-  const arrivee = useMemo(() => avecLongueur(trajetArrivee(place)), [place]);
-  const retour = useMemo(() => avecLongueur(trajetDepart(place)), [place]);
+  const arrivee = useMemo(() => avecLongueur(trajetArrivee(place, plan)), [place, plan]);
+  const retour = useMemo(() => avecLongueur(trajetDepart(place, plan)), [place, plan]);
   const trajetPorc = useRef<Trajet | null>(null);
   const suitePorc = useRef<Trajet | null>(null);
   const curseur = useRef(false);
@@ -553,7 +552,7 @@ export function VillageoisAuMarche({
     } else if (ph === 'cochon' && cochon) {
       // Le cochon d'Inde confié trottine jusqu'au portillon, le franchit et vient à côté.
       enRoute.current.add(cochon.cochonId);
-      trajetPorc.current ??= avecLongueur(trajetCochonConfie(depart(cochon.cochonId), place));
+      trajetPorc.current ??= avecLongueur(trajetCochonConfie(depart(cochon.cochonId), place, plan));
       const { points: chemin, l } = trajetPorc.current;
       const d = mouvementReduit ? l : tau * MARCHE_ANIM.trotCochon;
       pointSur(chemin, d, posePorc.current);

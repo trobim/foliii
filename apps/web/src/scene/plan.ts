@@ -1,81 +1,202 @@
 /**
- * Plan de la Prairie (8 × 8 unités, centrée sur l'origine, x et z de -4 à 4).
- * La caméra isométrique regarde depuis (+x, +y, +z) : le coin (4, 4) est devant,
- * le coin (-4, -4) au fond. Un seul endroit pour placer les choses.
+ * Plan de la Prairie : une ferme carrée de `taille` cases (8, 10, 12 ou 14 selon le niveau de la
+ * cabane, `tailleGrille(ferme)` de game-core), centrée sur l'origine (x et z de -T/2 à T/2).
+ * La caméra regarde depuis (+x, +y, +z) : le coin (T/2, T/2) est devant, le coin (-T/2, -T/2)
+ * au fond. Un seul endroit pour placer les choses : `planDe(taille)`.
+ *
+ * Anneau de cases (Fabio, 12 décembre 2026) : à chaque évolution de la cabane, la ferme gagne une
+ * rangée de cases tout autour (d = (T - 8) / 2 de chaque côté). Chaque objet suit le bord dont
+ * il est voisin : la cabane le coin du fond à gauche, le nid la cabane, le cactus, la mangeoire
+ * et l'abreuvoir la clôture de gauche, le coin repas celle du fond ; l'enclos des cochons d'Inde
+ * s'agrandit de tous les côtés, en restant devant la cabane.
  */
+import {
+  RETRAIT_CLOTURE,
+  cabaneDeNiveau,
+  niveauDeTaille,
+  rectCabane,
+  tailleDeNiveau,
+  type NiveauCabaneScene,
+  type RectSol,
+} from './cabaneScene';
 
-export const TAILLE = 8;
+/** Côté de la ferme au départ (cabane niveau 1). */
+export const TAILLE_DEPART = tailleDeNiveau(1);
 
 /**
- * Bande du village (décision de Fabio, 12 décembre 2026) : l'île est agrandie de deux rangées de
- * cases le long de ses deux côtés de devant (z de 4 à 6 et x de 4 à 6), hors de la clôture. Le
- * chemin des villageois y va du coin gauche au coin droit, avec une porte magique à chaque bout.
- * La grille de la ferme (8 × 8, x et z de -4 à 4) ne change pas.
+ * Bande du village (décision de Fabio, 12 décembre 2026) : l'île porte deux rangées de cases de
+ * plus le long des deux côtés de devant de la ferme (z de T/2 à T/2 + 2 et x de T/2 à T/2 + 2),
+ * hors de la clôture. Le chemin des villageois y va du coin gauche au coin droit, avec une porte
+ * magique à chaque bout.
  */
 export const BANDE_VILLAGE = 2;
 
-/** L'île entière (ferme + bande du village) : un carré de 10 × 10 cases. */
-export const ILE = {
-  xMin: -TAILLE / 2,
-  xMax: TAILLE / 2 + BANDE_VILLAGE,
-  zMin: -TAILLE / 2,
-  zMax: TAILLE / 2 + BANDE_VILLAGE,
-  cote: TAILLE + BANDE_VILLAGE,
-  /** Centre de l'île (x = z). */
-  centre: BANDE_VILLAGE / 2,
-} as const;
+type Point = readonly [number, number];
 
-/** Tuiles de chemin (indices de colonne i et de rangée j, de 0 à 7 ; x = i - 3.5). */
-export const CHEMIN: ReadonlyArray<readonly [number, number]> = [
-  [1, 2],
-  [1, 3],
-  [1, 4],
-  [1, 5],
-  [1, 6],
-  [1, 7],
-  // J3 : le chemin tourne au bout et file jusqu'au portillon de la barrière du village.
-  [2, 7],
-  [3, 7],
-  [4, 7],
+/** L'île entière (ferme + bande du village) : x de, x à, z de, z à, côté et centre (x = z). */
+export interface Ile {
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+  cote: number;
+  centre: number;
+}
+
+/** L'île d'une ferme de côté `taille` : un carré de taille + 2 cases. */
+export function ileDeTaille(taille: number): Ile {
+  return {
+    xMin: -taille / 2,
+    xMax: taille / 2 + BANDE_VILLAGE,
+    zMin: -taille / 2,
+    zMax: taille / 2 + BANDE_VILLAGE,
+    cote: taille + BANDE_VILLAGE,
+    centre: BANDE_VILLAGE / 2,
+  };
+}
+
+/** Rectangle où se promènent les cochons d'Inde. */
+export interface Enclos {
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+}
+
+/** Tout ce qui se place sur une ferme de côté `taille`. */
+export interface PlanFerme {
+  taille: number;
+  /** Rangées ajoutées de chaque côté depuis la ferme de départ (0 à 3). */
+  decalage: number;
+  /** Niveau de la cabane qui va avec cette taille (1 à 4). */
+  niveau: number;
+  ile: Ile;
+  /** Clôture basse : distance au centre, nombre de poteaux par côté, ouverture devant (portillon). */
+  cloture: { bord: number; poteaux: number; porteDevant: number };
+  cabane: NiveauCabaneScene;
+  /** Rectangle de la cabane, zone d'appui comprise : le décor fixe se pose en dehors. */
+  rectCabane: RectSol;
+  /** Tuiles du chemin intérieur (colonne i et rangée j, de 0 à T - 1 ; x = i - T/2 + 0,5). */
+  chemin: ReadonlyArray<Point>;
+  cactus: { x: number; z: number };
+  foin: { x: number; z: number };
+  gamelle: { x: number; z: number };
+  biberon: { x: number; z: number };
+  /** Nid douillet (J2) : un panier rond en feutre juste à droite de la cabane. */
+  nid: { x: number; z: number; rayon: number };
+  /** Places des deux parents dans le nid : côte à côte, tournés vers la caméra (x, z, angle). */
+  placesNid: readonly [readonly [number, number, number], readonly [number, number, number]];
+  enclos: Enclos;
+  /** Petites fleurs décoratives hors de l'enclos. */
+  fleurs: ReadonlyArray<Point>;
+}
+
+/** Rayon du nid douillet. */
+export const RAYON_NID = 0.95;
+/** Écart entre la cabane (son bord droit) et le panier du nid. */
+const ECART_NID = 0.26;
+/** Marge entre le devant de la cabane et la zone de promenade (avant MARGE_ENCLOS). */
+const DEVANT_CABANE = 0.6;
+
+/** Petites fleurs de la ferme de départ ; elles suivent le bord le plus proche. */
+const FLEURS_DEPART: ReadonlyArray<Point> = [
+  [3.45, 1.7],
+  [3.4, -0.6],
+  [-0.9, 3.5],
+  [1.4, 3.45],
+  [-3.5, 2.6],
+  [-1.6, -3.4],
+  [3.3, 3.3],
+  [3.45, -1.95],
 ];
 
-export const CABANE = { x: -2.5, z: -2.85 } as const;
-export const CACTUS = { x: -3.15, z: 0.75 } as const;
-export const FOIN = { x: 2.75, z: -2.75 } as const;
-export const GAMELLE = { x: 1.55, z: -2.35 } as const;
-export const BIBERON = { x: 0.35, z: -3.72 } as const;
+/** Une coordonnée proche d'un bord (≥ 2,5 du centre) suit ce bord quand la ferme grandit. */
+function versLeBord(v: number, d: number): number {
+  return Math.abs(v) >= 2.5 ? v + Math.sign(v) * d : v;
+}
 
-/**
- * Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin.
- * J3 : la porte est le portillon de la barrière du village (section 4, x de 0 à 0,96), bien au
- * milieu de l'écran : les villageois attendent juste devant (voir marchePlan.ts).
- */
-export const CLOTURE = { bord: 3.85, poteaux: 9, porteDevant: 4 } as const;
+function construirePlan(taille: number): PlanFerme {
+  const t = Math.max(TAILLE_DEPART, Math.round(taille / 2) * 2);
+  const demi = t / 2;
+  const d = (t - TAILLE_DEPART) / 2;
+  const niveau = niveauDeTaille(t);
+  const cabane = cabaneDeNiveau(niveau, t);
+  const droiteCabane = cabane.x + cabane.largeur / 2;
+  const devantCabane = cabane.z + cabane.profondeur / 2;
+  const nid = { x: droiteCabane + ECART_NID + RAYON_NID, z: -demi + 1.65, rayon: RAYON_NID };
+  const placesNid: PlanFerme['placesNid'] = [
+    [nid.x - 0.42, nid.z + 0.42, Math.PI / 4 - 0.25],
+    [nid.x + 0.42, nid.z - 0.42, Math.PI / 4 + 0.25],
+  ];
 
-/**
- * Nid douillet (J2) : un panier rond en feutre juste à droite de la cabane, entre elle et le
- * coin repas. Pendant une naissance, les deux parents s'y blottissent côte à côte.
- */
-export const NID = { x: -0.15, z: -2.35, rayon: 0.95 } as const;
+  // Chemin intérieur : de la porte de la cabane (colonne 1) jusqu'à la rangée de devant, puis
+  // vers le portillon (colonne T/2, au milieu de la clôture de devant).
+  const chemin: Point[] = [];
+  const debut = Math.round(devantCabane + demi);
+  for (let j = debut; j < t; j++) chemin.push([1, j]);
+  for (let i = 2; i <= demi; i++) chemin.push([i, t - 1]);
 
-/**
- * Places des deux parents dans le nid : côte à côte, tournés vers la caméra (x, z, angle).
- * La caméra regarde depuis (+x, +z) : l'angle π/4 tourne la tête vers elle.
- */
-export const PLACES_NID: readonly [
-  readonly [number, number, number],
-  readonly [number, number, number],
-] = [
-  [NID.x - 0.42, NID.z + 0.42, Math.PI / 4 - 0.25],
-  [NID.x + 0.42, NID.z - 0.42, Math.PI / 4 + 0.25],
-];
+  const foin = { x: 2.75 + d, z: -demi + 1.25 };
+  const gamelle = { x: 1.55, z: -demi + 1.65 };
+  const biberon = { x: 0.35, z: -demi + 0.28 };
+  const cactus = { x: -demi + 0.85, z: 0.75 };
+  const rect = rectCabane(cabane);
+  const surChemin = (x: number, z: number) =>
+    chemin.some(
+      ([i, j]) => Math.abs(x - (i - demi + 0.5)) < 0.7 && Math.abs(z - (j - demi + 0.5)) < 0.7,
+    );
 
-/**
- * Zone où les cochons d'Inde se promènent (rectangle sans obstacle). Assez grande pour 12
- * cochons d'Inde (cabane agrandie en J3), avec ECART et l'échelle de foule : elle déborde un
- * peu sur le chemin à gauche (les cochons d'Inde y trottinent volontiers).
- */
-export const ENCLOS = { xMin: -2.0, xMax: 3.1, zMin: -1.25, zMax: 3.1 } as const;
+  // Les fleurs ne se posent ni sur la cabane, ni sur le nid, ni sur le coin repas, ni sur le chemin.
+  const fleurs = FLEURS_DEPART.map(
+    ([x, z]) => [versLeBord(x, d), versLeBord(z, d)] as const,
+  ).filter(
+    ([x, z]) =>
+      !(x > rect[0] - 0.3 && x < rect[1] + 0.3 && z > rect[2] - 0.3 && z < rect[3] + 0.3) &&
+      Math.hypot(x - nid.x, z - nid.z) > nid.rayon + 0.35 &&
+      Math.hypot(x - foin.x, z - foin.z) > 1.2 &&
+      Math.hypot(x - gamelle.x, z - gamelle.z) > 0.8 &&
+      !surChemin(x, z),
+  );
+
+  return {
+    taille: t,
+    decalage: d,
+    niveau,
+    ile: ileDeTaille(t),
+    cloture: { bord: demi - RETRAIT_CLOTURE, poteaux: t + 1, porteDevant: demi },
+    cabane,
+    rectCabane: rect,
+    chemin,
+    cactus,
+    foin,
+    gamelle,
+    biberon,
+    nid,
+    placesNid,
+    // Assez grande pour 12 cochons d'Inde dès le départ, avec ECART et l'échelle de foule : elle
+    // déborde un peu sur le chemin à gauche (les cochons d'Inde y trottinent volontiers), et
+    // reste devant la cabane (les cochons d'Inde ne la traversent jamais).
+    enclos: {
+      xMin: -2 - d,
+      xMax: demi - 0.9,
+      zMin: devantCabane + DEVANT_CABANE,
+      zMax: demi - 0.9,
+    },
+    fleurs,
+  };
+}
+
+const PLANS = new Map<number, PlanFerme>();
+
+/** Le plan d'une ferme de côté `taille` (8, 10, 12 ou 14), calculé une seule fois. */
+export function planDe(taille: number = TAILLE_DEPART): PlanFerme {
+  let p = PLANS.get(taille);
+  if (!p) {
+    p = construirePlan(taille);
+    PLANS.set(taille, p);
+  }
+  return p;
+}
 
 /**
  * Distance minimale entre deux cochons d'Inde adultes (centre à centre) ; pour un bébé, elle
@@ -116,13 +237,16 @@ export const MARGE_ENCLOS = 0.55;
  * (DEPARTS), puis, s'il en faut plus, les points d'une grille de l'enclos les plus éloignés
  * de ceux déjà pris. Deux cochons d'Inde ne partent jamais du même point.
  */
-export function departs(n: number): Array<readonly [number, number]> {
+export function departs(
+  n: number,
+  enclos: Enclos = planDe().enclos,
+): Array<readonly [number, number]> {
   const pris: Array<readonly [number, number]> = DEPARTS.slice(0, n);
   if (pris.length >= n) return pris;
   const pas = 0.5;
   const candidats: Array<readonly [number, number]> = [];
-  for (let x = ENCLOS.xMin + MARGE_ENCLOS; x <= ENCLOS.xMax - MARGE_ENCLOS + 1e-6; x += pas) {
-    for (let z = ENCLOS.zMin + MARGE_ENCLOS; z <= ENCLOS.zMax - MARGE_ENCLOS + 1e-6; z += pas) {
+  for (let x = enclos.xMin + MARGE_ENCLOS; x <= enclos.xMax - MARGE_ENCLOS + 1e-6; x += pas) {
+    for (let z = enclos.zMin + MARGE_ENCLOS; z <= enclos.zMax - MARGE_ENCLOS + 1e-6; z += pas) {
       candidats.push([x, z]);
     }
   }
@@ -163,18 +287,6 @@ export const BRINS: ReadonlyArray<readonly [number, number, number]> = [
   [2.9, 2.6, 0.9],
   [-0.2, -1.0, 2.6],
   [1.0, 1.3, 0.2],
-];
-
-/** Petites fleurs décoratives hors de l'enclos. */
-export const FLEURS: ReadonlyArray<readonly [number, number]> = [
-  [3.45, 1.7],
-  [3.4, -0.6],
-  [-0.9, 3.5],
-  [1.4, 3.45],
-  [-3.5, 2.6],
-  [-1.6, -3.4],
-  [3.3, 3.3],
-  [3.45, -1.95],
 ];
 
 /** Petit hasard fixe (toujours le même) pour varier les tuiles sans Math.random. */

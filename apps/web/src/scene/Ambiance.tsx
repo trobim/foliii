@@ -18,7 +18,8 @@ import {
   type Points,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BUISSONS, CAILLOUX, CHAMPIGNONS, HERBES_HAUTES } from './ambiancePlan';
+import type { Detail } from './ambiancePlan';
+import { usePlanAmbiance, useTaille } from './planContexte';
 import { GEO, mat, textureFibres } from './partage';
 import type { Palette } from './palettes';
 import { hasardFixe } from './plan';
@@ -90,12 +91,16 @@ function matOndulant(velours: string): MeshPhysicalMaterial {
 let materiauHerbe: MeshPhysicalMaterial | null = null;
 
 /** Petites touffes partout, et quelques gros buissons ronds (mêmes pompons, en plus grand). */
-const TOUFFES = [...HERBES_HAUTES, ...BUISSONS.map((b) => ({ ...b, taille: b.taille * 3.2 }))];
+function touffesDe(herbes: readonly Detail[], buissons: readonly Detail[]): Detail[] {
+  return [...herbes, ...buissons.map((b) => ({ ...b, taille: b.taille * 3.2 }))];
+}
 
 function HerbesHautes({ palette }: { palette: Palette }) {
   const ref = useRef<InstancedMesh>(null);
   const teintes = palette.ambiance.herbeHaute;
   materiauHerbe ??= matOndulant(palette.sol.velours);
+  const { herbesHautes, buissons } = usePlanAmbiance();
+  const TOUFFES = useMemo(() => touffesDe(herbesHautes, buissons), [herbesHautes, buissons]);
 
   useLayoutEffect(() => {
     const touffes = ref.current;
@@ -112,7 +117,7 @@ function HerbesHautes({ palette }: { palette: Palette }) {
     });
     touffes.instanceMatrix.needsUpdate = true;
     if (touffes.instanceColor) touffes.instanceColor.needsUpdate = true;
-  }, [teintes]);
+  }, [teintes, TOUFFES]);
 
   return (
     <instancedMesh
@@ -145,6 +150,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
   const refChapeaux = useRef<InstancedMesh>(null);
   const refPois = useRef<InstancedMesh>(null);
   const a = palette.ambiance;
+  const { cailloux: CAILLOUX, champignons: CHAMPIGNONS } = usePlanAmbiance();
 
   useLayoutEffect(() => {
     const o = new Object3D();
@@ -202,7 +208,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
     chapeaux.instanceMatrix.needsUpdate = true;
     if (chapeaux.instanceColor) chapeaux.instanceColor.needsUpdate = true;
     pois.instanceMatrix.needsUpdate = true;
-  }, [a]);
+  }, [a, CAILLOUX, CHAMPIGNONS]);
 
   const matCailloux = useMemo(() => new MeshStandardMaterial({ roughness: 0.9 }), []);
   const matChapeaux = useMemo(() => new MeshStandardMaterial({ roughness: 0.75 }), []);
@@ -500,10 +506,12 @@ export function Ambiance({
     if (!immobile) temps.value += Math.min(dt, 0.1);
   });
   const a = palette.ambiance;
+  const taille = useTaille();
   return (
     <group>
-      <HerbesHautes palette={palette} />
-      <CaillouxEtChampignons palette={palette} />
+      {/* Nouvelle taille de ferme : nouveaux maillages instanciés (autant d'instances que de détails). */}
+      <HerbesHautes key={`herbes-${taille}`} palette={palette} />
+      <CaillouxEtChampignons key={`cailloux-${taille}`} palette={palette} />
       {VOLS.map((vol, k) => (
         <Papillon
           key={k}
