@@ -608,7 +608,7 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
   - Nombre de cochons d'Inde rares
   - Pièces gagnées
   - Score aux mini-jeux
-- **Idées pour plus tard :** visiter la ferme d'un ami, offrir un cadeau.
+- **Visiter la ferme d’un ami et offrir un cadeau** : jalon J5, voir 12.0 bis.
 
 ### 12.0 Comptes du jalon J4 (protection des enfants)
 
@@ -616,6 +616,29 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
 - **Pseudo inventé** (« Pas ton vrai nom : invente un pseudo ! ») de 3 à 16 lettres, chiffres ou tirets, plus un code secret de 6 caractères au moins. Les mots grossiers et les noms réservés (héros, Piquou, admin, Fabio, foliii) sont refusés : liste `PSEUDOS_INTERDITS`.
 - **Avis** : 3 humeurs (j'adore / bof / bug) et 300 caractères au plus, 5 par jour ; ils sont **lus seulement par Fabio** sur la page d'administration, jamais montrés aux autres joueurs.
 - Chiffres dans `COMPTE`, textes dans `TEXTES.compte` (`packages/content/src/compte.ts`) : boutons d'un seul mot, pas d'émoji.
+
+### 12.0 bis Les copains (jalon J5)
+
+**La règle pour un enfant** : « Ajoute un copain avec son pseudo. Tu peux visiter sa ferme, lui envoyer un petit dessin, et lui offrir un bébé ou un champignon une fois par jour. »
+
+- **Boîte aux lettres** (nouvel objet de la scène, on la touche) : son drapeau se lève quand il y a du nouveau (cadeau, dessin, demande d'ami). Sans compte, elle propose d'en créer un. Description visuelle pour Gemini puis Meshy (style `style-foliii`) : petite boîte aux lettres ronde et bombée en feutrine terracotta (`#d35b45`) sur un poteau de bois clair (`#d19c60`), porte avant arrondie avec une petite poignée crème (`#faf5ee`), drapeau rond vert herbe (`#8ab933`) sur le côté, coutures visibles, aucune écriture.
+- **Amis** : demande par pseudo exact, l'autre accepte (amitié à deux sens). 30 amis au plus, 10 demandes par jour. On peut retirer un ami (avec confirmation).
+- **Cadeau** : un bébé (pas adulte, pas gardé, pas au nid) ou un champignon, **un cadeau par jour** (jour de Zurich). Jamais Popcorn ni Chocolat : ils ne quittent jamais la ferme. Le bébé reçu arrive dans la cabane, remplit sa page du carnet et sa fiche dit « Cadeau de Lulu ». Cabane pleine : le cadeau attend, rien n'est perdu.
+- **Visite** : on voit la ferme du copain en 3D, on touche un cochon d'Inde pour lire son nom, on lui laisse un dessin. Rien de sa ferme ne change.
+- **Dessins** : 6 émojis maison (cœur, bravo, rire, waouh, cochon d'Inde, champignon), 30 envois par jour. Pas de chat libre.
+- **Classement entre amis seulement** (« Top ») : par niveau ou par pages du carnet, ma ligne surlignée. Pas de classement mondial.
+- **Plafonds du classement** : la sauvegarde n'est jamais refusée ; seul le classement retient une progression « crédible » (`retenue = min(ferme, retenue précédente + plafond × heures écoulées)`, plus une avance de départ). Réglés par `node tools/simulateur/amis.ts` (2 000 parties de 8 h, 12/12) :
+
+| Plafond          | Valeur | Meilleur joueur honnête                                                                                     |
+| ---------------- | -----: | ----------------------------------------------------------------------------------------------------------- |
+| `xpParHeure`     |  1 000 | champion : 270 XP sur sa meilleure heure (médiane), 340 au plus ; borne théorique (tout au plus vite) : 825 |
+| `carnetParHeure` |     20 | champion : 7 pages au plus par les naissances ; cadeaux de 30 copains : 9 pages nouvelles d'un coup         |
+| `xpDepart`       |  2 000 | ferme jouée sans compte : 7 h de champion, plus de 10 h de jeu normal                                       |
+| `carnetDepart`   |     20 | plus que tout le carnet (17 pages)                                                                          |
+
+Le hors ligne ne fait jamais mieux que le jeu continu (une portée par nid, 3 villageois qui attendent au plus) et l'absence compte dans les heures écoulées. Un enfant honnête n'est donc jamais freiné, même en rafale. À relancer avec J6 (niveaux 6 à 10, nouveaux mondes).
+
+Chiffres dans `AMIS`, dessins dans `EMOJIS_AMIS`, textes dans `TEXTES_AMIS` (`packages/content/src/amis.ts`) : boutons d'un seul mot, pas d'émoji système.
 
 ### 12.1 Marketplace entre joueurs (idée de Fabio)
 

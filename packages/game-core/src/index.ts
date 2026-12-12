@@ -56,3 +56,19 @@ export {
   type RaisonPose,
   type VerdictPose,
 } from './placement';
+/* J5 : les copains (cadeaux entre fermes, classement entre amis). */
+export {
+  offrirCadeau,
+  peutOffrir,
+  recevoirCadeau,
+  retenirProgression,
+  scoreClassement,
+  type Cadeau,
+  type CochonCadeau,
+  type ContenuCadeau,
+  type ErreurOffrir,
+  type ErreurRecevoir,
+  type ProgressionRetenue,
+  type RaisonPasOffrir,
+  type ScoreClassement,
+} from './amis';

@@ -7,7 +7,7 @@
  * (`detailVisible`).
  */
 import { rectCabanes } from './cabaneScene';
-import { CACTUS, CHEMIN, ENCLOS, FLEURS, NID, TAILLE, hasardFixe } from './plan';
+import { BOITE, CACTUS, CHEMIN, ENCLOS, FLEURS, NID, TAILLE, hasardFixe } from './plan';
 
 /** Bord intérieur utilisable (la clôture est à 3,85 : on reste juste devant). */
 export const BORD_AMBIANCE = 3.68;
@@ -17,6 +17,8 @@ const RONDS: ReadonlyArray<readonly [number, number, number]> = [
   [CACTUS.x, CACTUS.z, 0.72],
   [NID.x, NID.z, NID.rayon],
   ...FLEURS.map(([x, z]) => [x, z, 0.3] as const),
+  // J5 : la boîte aux lettres.
+  [BOITE.x, BOITE.z, BOITE.rayon],
 ];
 
 /** Rectangle de la cabane à tous ses niveaux (zone d'appui comprise) : x de, x à, z de, z à. */
@@ -85,7 +87,8 @@ function semer(pas: number, graine: number, densite: number, marge: number): Det
 
 /** Gros buissons ronds dans les coins libres (pompons de feutre, 3 fois plus grands). */
 const COINS_BUISSONS: ReadonlyArray<readonly [number, number, number]> = [
-  [-3.3, 3.3, 1.1],
+  // J5 : poussé dans le coin et un peu plus petit, pour laisser sa place à la boîte aux lettres.
+  [-3.35, 3.45, 0.8],
   [-3.35, -0.6, 0.85],
   [3.35, -3.35, 0.9],
   [-0.55, 3.4, 0.8],

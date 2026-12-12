@@ -33,6 +33,9 @@ export const CASES_INTERDITES: readonly CaseGrille[] = [
   // Devant la porte des cabanes de niveau 2 à 4 (porte devant à gauche, x ≈ −3,3) : (0, 3).
   // On n'y pose rien, pour que la porte ne soit jamais bouchée (voir ACCES_FIXES).
   [0, 3],
+  // Boîte aux lettres (J5) : BOITE = (3,4 ; 1,25), rayon 0,42 → i 7, j 4 et 5.
+  [7, 4],
+  [7, 5],
   // Nid : NID = cercle de centre (−0,15 ; −2,35), rayon 0,95 → i 3 et 4, j 0 à 2
   // (il touche aussi (2, 1) et (2, 2), déjà pris par la cabane ; pas (2, 0)).
   [3, 0],

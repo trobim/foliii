@@ -46,7 +46,7 @@ describe('grille de placement', () => {
   it('cases interdites dans la grille, sans doublon', () => {
     for (const [i, j] of CASES_INTERDITES) expect(dansGrille(i, j), `${i},${j}`).toBe(true);
     expect(interdites.size).toBe(CASES_INTERDITES.length);
-    expect(interdites.size).toBe(26);
+    expect(interdites.size).toBe(28);
   });
 
   it('la plus grande partie de la ferme reste libre', () => {

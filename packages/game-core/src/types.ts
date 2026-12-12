@@ -37,6 +37,12 @@ export interface Cochon {
   nomDonne?: boolean | undefined;
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde?: boolean | undefined;
+  /**
+   * J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »), 16 caractères au plus.
+   * Un bébé reçu porte des parents factices (`ami:<cadeauId>:a` et `:b`) : il grandit comme un
+   * bébé né ici et n'est de la famille de personne à la ferme (voir `recevoirCadeau`).
+   */
+  offertPar?: string | undefined;
 }
 
 /** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */

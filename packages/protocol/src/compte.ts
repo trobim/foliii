@@ -35,6 +35,18 @@ export const CODES_ERREUR = [
   'pasAdmin',
   'reseau',
   'interne',
+  /* J5 : les copains (voir amis.ts). */
+  'pasAmis',
+  'dejaAmis',
+  'joueurInconnu',
+  /** Demande d'ami à son propre pseudo. */
+  'soiMeme',
+  'tropDAmis',
+  'tropDeDemandes',
+  'cadeauDejaFait',
+  'cadeauImpossible',
+  'cabanePleine',
+  'tropDEmojis',
 ] as const;
 export const CodeErreurSchema = z.enum(CODES_ERREUR);
 export type CodeErreur = z.infer<typeof CodeErreurSchema>;
@@ -43,7 +55,9 @@ export type CodeErreur = z.infer<typeof CodeErreurSchema>;
 export const ErreurSchema = z.object({ erreur: CodeErreurSchema });
 export type Erreur = z.infer<typeof ErreurSchema>;
 
-const Revision = z.number().int().min(0);
+/** Révision d'une ferme sur le serveur (augmente à chaque enregistrement). */
+export const RevisionSchema = z.number().int().min(0);
+const Revision = RevisionSchema;
 
 /** 409 sur `PUT /api/ferme` : l'autre appareil a joué ; le jeu adopte cette ferme. */
 export const ConflitSchema = z.object({
@@ -84,10 +98,12 @@ export const CodeSecretSchema = z.string().min(6).max(64);
 export const InvitationSchema = z.string().trim().toUpperCase().min(4).max(40);
 
 /** Un instant renvoyé par la base (ISO 8601 avec fuseau, ex. `2026-12-12T15:00:00.123+00:00`). */
-const Horodatage = z.iso.datetime({ offset: true });
+export const HorodatageSchema = z.iso.datetime({ offset: true });
+const Horodatage = HorodatageSchema;
 
 /** Id d'une ligne de la base : uuid ou entier (identity). */
-const IdLigne = z.union([z.uuid(), z.number().int().positive()]);
+export const IdLigneSchema = z.union([z.uuid(), z.number().int().positive()]);
+const IdLigne = IdLigneSchema;
 
 /* ---------- Session et joueur ---------- */
 

@@ -420,9 +420,9 @@ describe('peutPoser et verifierPose', () => {
 
   it('mangeoire couchée : pas au bord droit (elle dépasserait), oui debout ou une case avant', () => {
     const g = avecAchats(calme(), 'mangeoire');
-    expect(verifierPose(g, 'mangeoire', { i: 7, j: 5 }, 0)).toEqual({ ok: false, raison: 'hors' });
-    expect(peutPoser(g, 'mangeoire', { i: 6, j: 5 }, 0)).toBe(true);
-    expect(peutPoser(g, 'mangeoire', { i: 7, j: 5 }, 1)).toBe(true);
+    expect(verifierPose(g, 'mangeoire', { i: 7, j: 3 }, 0)).toEqual({ ok: false, raison: 'hors' });
+    expect(peutPoser(g, 'mangeoire', { i: 6, j: 3 }, 0)).toBe(true);
+    expect(peutPoser(g, 'mangeoire', { i: 7, j: 2 }, 1)).toBe(true);
     // Debout en bas : (7, 7) sort de la grille.
     expect(verifierPose(g, 'mangeoire', { i: 7, j: 7 }, 1)).toEqual({ ok: false, raison: 'hors' });
   });
@@ -680,19 +680,19 @@ describe('acheter : l’objet acheté prend la place (et la rotation) de ce qu�
   });
 
   it('foin au bord droit : la mangeoire se décale d’une case vers la gauche', () => {
-    const f = bouge(riche(calme()), 'foin', { i: 7, j: 5 });
+    const f = bouge(riche(calme()), 'foin', { i: 7, j: 3 });
     expect(acheter(f, 'mangeoire').ferme.disposition.mangeoire).toEqual({
       i: 6,
-      j: 5,
+      j: 3,
       rotation: 0,
     });
   });
 
   it('foin tourné : la mangeoire prend sa rotation (debout au bord droit)', () => {
-    let f = bouge(riche(calme()), 'foin', { i: 7, j: 5 }, 1);
+    let f = bouge(riche(calme()), 'foin', { i: 7, j: 2 }, 1);
     f = bouge(f, 'gamelle', { i: 2, j: 5 });
     const r = acheter(f, 'mangeoire');
-    expect(r.ferme.disposition.mangeoire).toEqual({ i: 7, j: 5, rotation: 1 });
+    expect(r.ferme.disposition.mangeoire).toEqual({ i: 7, j: 2, rotation: 1 });
     expect(verifieTout(r.ferme)).toBe(true);
   });
 

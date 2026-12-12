@@ -169,7 +169,9 @@ function avancerVillageois(ferme: Ferme, t: number): Ferme {
 export function avancerMarche(avant: Ferme, apres: Ferme): Ferme {
   const t = apres.majLe;
   let f = appliquerBesoinsAuto(avant, apres);
-  const nes = f.cochons.filter((c) => c.parents && !avant.cochons.some((x) => x.id === c.id));
+  const nes = f.cochons.filter(
+    (c) => c.parents && !c.offertPar && !avant.cochons.some((x) => x.id === c.id),
+  );
   if (nes.length > 0) {
     f = avancerQuete({ ...f, xp: f.xp + XP.naissance * nes.length }, 'voirNaissance');
   }
