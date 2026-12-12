@@ -89,28 +89,26 @@ function couicUn(s, debut, duree, f0, f1, force) {
     // Timbre : harmoniques décroissantes, avec un creux sur la 2e (son nasillard, pas une flûte).
     let v = 0;
     for (let h = 1; h <= harmoniques; h++) {
-      if (f * h > 11000) break;
-      const a = (h === 2 ? 0.35 : 1) / Math.pow(h, 0.9);
+      if (f * h > 5000) break; // pas d'aigus qui piquent l'oreille
+      const a = (h === 2 ? 0.5 : 1) / Math.pow(h, 1.6);
       v += a * Math.sin(h * phase + h * h * 0.7);
     }
     // Un peu de souffle, surtout au début du cri.
     souffle += 0.35 * (hasard() * 2 - 1 - souffle);
-    v += souffle * (0.35 - 0.25 * x);
-    // Attaque nette, tenue, fin rapide (le cri s'arrête net).
-    const a =
-      Math.min(1, t / 0.012) * (x > 0.85 ? Math.max(0, (1 - x) / 0.15) : 1) * (0.75 + 0.25 * x);
+    v += souffle * (0.15 - 0.1 * x);
+    // Attaque douce, tenue, fin en fondu (un cri doux, jamais sec).
+    const a = Math.min(1, t / 0.04) ** 2 * (x > 0.75 ? Math.max(0, (1 - x) / 0.25) ** 1.5 : 1);
     s[k] += v * a * force;
   }
 }
 
 /** Couic couic couic ! La série de cris joyeux d'un cochon d'Inde qui reçoit une friandise. */
 function couic() {
-  const s = vide(1.25);
+  const s = vide(0.95);
   const cris = [
-    [0.0, 0.2, 780, 1750, 0.8],
-    [0.27, 0.22, 820, 1850, 0.9],
-    [0.56, 0.24, 860, 1950, 1],
-    [0.88, 0.32, 900, 2150, 1],
+    [0.0, 0.2, 700, 1350, 0.7],
+    [0.3, 0.22, 730, 1420, 0.85],
+    [0.62, 0.28, 760, 1500, 1],
   ];
   for (const [debut, duree, f0, f1, force] of cris) couicUn(s, debut, duree, f0, f1, force);
   return s;
@@ -120,9 +118,9 @@ function couic() {
 function cri() {
   const s = vide(0.62);
   const cris = [
-    [0.0, 0.12, 1500, 2600, 0.8],
-    [0.18, 0.13, 1600, 2800, 0.9],
-    [0.38, 0.16, 1650, 3000, 1],
+    [0.0, 0.12, 1100, 1800, 0.8],
+    [0.18, 0.13, 1150, 1900, 0.9],
+    [0.38, 0.16, 1200, 2000, 1],
   ];
   for (const [debut, duree, f0, f1, force] of cris) couicUn(s, debut, duree, f0, f1, force);
   return s;
@@ -184,9 +182,9 @@ function courrier() {
   return s;
 }
 
-function wav(echantillons) {
+function wav(echantillons, crete = 0.85) {
   const max = echantillons.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
-  const gain = 0.85 / max;
+  const gain = crete / max;
   const donnees = Buffer.alloc(echantillons.length * 2);
   echantillons.forEach((v, i) => {
     // Fondu de 5 ms à la fin : jamais de clic.
@@ -209,6 +207,9 @@ function wav(echantillons) {
   return Buffer.concat([tete, donnees]);
 }
 
+/** Les cris de cochons d'Inde sont fabriqués plus bas : doux, jamais criards. */
+const DOUX = new Set(['couic', 'cri', 'ronron']);
+
 mkdirSync(sortie, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'sons-'));
 try {
@@ -221,13 +222,14 @@ try {
     ronron,
   })) {
     const fichierWav = join(tmp, `${nom}.wav`);
-    writeFileSync(fichierWav, wav(Array.from(fabriquer())));
+    writeFileSync(fichierWav, wav(Array.from(fabriquer()), DOUX.has(nom) ? 0.4 : 0.85));
     execFileSync('ffmpeg', [
       '-y',
       '-loglevel',
       'error',
       '-i',
       fichierWav,
+      ...(DOUX.has(nom) ? ['-af', 'lowpass=f=4500'] : []),
       '-ac',
       '1',
       '-b:a',

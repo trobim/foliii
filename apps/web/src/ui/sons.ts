@@ -16,11 +16,11 @@ export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = 
   /** Un cochon d'Inde boit. */
   glouglou: { fichier: '/sons/glouglou.mp3', volume: 0.55 },
   /** « Couic couic ! » : le cri de joie d'un cochon d'Inde (friandise, envie satisfaite). */
-  couic: { fichier: '/sons/couic.mp3', volume: 0.5 },
+  couic: { fichier: '/sons/couic.mp3', volume: 0.3 },
   /** Le ronron grave d'un cochon d'Inde content (câlin). */
-  ronron: { fichier: '/sons/ronron.mp3', volume: 0.6 },
+  ronron: { fichier: '/sons/ronron.mp3', volume: 0.35 },
   /** Un bébé naît au nid : trois tout petits couics. */
-  cri: { fichier: '/sons/cri.mp3', volume: 0.45 },
+  cri: { fichier: '/sons/cri.mp3', volume: 0.3 },
   /** Une carte postale arrive du Pérou. */
   courrier: { fichier: '/sons/courrier.mp3', volume: 0.4 },
 };
