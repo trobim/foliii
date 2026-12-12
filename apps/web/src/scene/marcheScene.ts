@@ -1,5 +1,6 @@
 import type {
   AchatId,
+  CaseZone,
   IconeCommande,
   ObjetId,
   TypeId,
@@ -13,6 +14,7 @@ import {
   objetsPresents,
   tailleGrille,
   villageoisALaBarriere,
+  zonesIle,
   type Ferme,
 } from '@foliii/game-core';
 import type { PlacementEnScene } from './placementScene';
@@ -63,6 +65,11 @@ export interface MarcheEnScene {
    * suite ou bientôt) : la scène télécharge leur modèle en avance, et seulement celles-là.
    */
   constructionsAchetables?: readonly ObjetId[] | undefined;
+  /**
+   * Monde plus grand : les zones de terrain achetées, collées à la ferme (cases de la grille des
+   * zones, game-core `zonesIle` sans la ferme). Absent ou vide : la ferme seule.
+   */
+  zones?: readonly CaseZone[] | undefined;
 }
 
 /**
@@ -99,6 +106,9 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
       chemin: cheminCabane(ferme),
     },
     constructionsAchetables: constructionsAchetables(etats),
+    zones: zonesIle(ferme)
+      .filter((z) => z.id !== 'cabane')
+      .map(({ colonne, rangee }) => ({ colonne, rangee })),
   };
 }
 
