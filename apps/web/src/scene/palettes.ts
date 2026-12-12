@@ -141,6 +141,10 @@ export interface Palette {
     etoileBord: string;
     lait: string;
     pointille: string;
+    /** Tapis de feutrine sous le contour d'un emplacement à acheter, et son liseré. */
+    tapis: string;
+    /** Halo doré doux autour d'un emplacement qu'on peut acheter. */
+    halo: string;
     panneau: string;
     piece: string;
     pieceBord: string;
@@ -286,7 +290,9 @@ const PRAIRIE: Palette = {
     etoile: '#ffd23f',
     etoileBord: '#f2a93b',
     lait: '#faf5ee',
-    pointille: '#faf5ee',
+    pointille: '#e8a92e',
+    tapis: '#fdf0d5',
+    halo: '#ffd23f',
     panneau: '#d19c60',
     piece: '#ffd23f',
     pieceBord: '#e8a92e',

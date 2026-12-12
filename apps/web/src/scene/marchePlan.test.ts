@@ -7,6 +7,7 @@ import {
   MILIEU_PORTILLON,
   OBSTACLES,
   PARVIS,
+  ECART_ECRAN_VILLAGEOIS,
   PLACES_VILLAGEOIS,
   PORTILLON,
   RECT_CABANE,
@@ -16,6 +17,7 @@ import {
   trajetArrivee,
   trajetCochonConfie,
   trajetDepart,
+  versLaDroite,
 } from './marchePlan';
 import { CLOTURE, ENCLOS, MARGE_ENCLOS, NID, TAILLE } from './plan';
 
@@ -57,6 +59,23 @@ describe('barrière du village et parvis', () => {
         expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(0.9);
       }
     }
+  });
+});
+
+describe('villageois côte à côte vus de la caméra', () => {
+  it('les trois places d’attente ne se recouvrent pas à l’écran (téléphone et tablette)', () => {
+    const attente = PLACES_VILLAGEOIS.slice(0, 3).map(versLaDroite);
+    for (let i = 0; i < attente.length; i++) {
+      for (let j = 0; j < i; j++) {
+        expect(Math.abs(attente[i]! - attente[j]!)).toBeGreaterThanOrEqual(ECART_ECRAN_VILLAGEOIS);
+      }
+    }
+  });
+
+  it('la droite de l’écran suit (+x, -z)', () => {
+    expect(versLaDroite([1, 0])).toBeCloseTo(Math.SQRT1_2);
+    expect(versLaDroite([0, 1])).toBeCloseTo(-Math.SQRT1_2);
+    expect(versLaDroite([1, 1])).toBeCloseTo(0);
   });
 });
 

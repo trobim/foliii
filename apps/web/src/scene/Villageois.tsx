@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Group, SpriteMaterial } from 'three';
 import type { VillageoisId } from '@foliii/content';
@@ -20,12 +20,20 @@ import {
 } from './marchePlan';
 import type { Affiche, VillageoisEnScene } from './marcheScene';
 
-/** Hauteur d'un villageois (haut de la tête) : un peu plus grand qu'un cochon d'Inde. */
-export const HAUT_VILLAGEOIS = 1.5;
+/**
+ * Échelle des villageois au marché : le modèle fait 1,5 unité de haut, un peu petit à côté des
+ * cochons d'Inde de feutrine et difficile à viser du doigt sur téléphone.
+ */
+export const ECHELLE_VILLAGEOIS = 1.3;
+/** Hauteur d'un villageois au marché (haut de la tête) : bien plus grand qu'un cochon d'Inde. */
+export const HAUT_VILLAGEOIS = 1.5 * ECHELLE_VILLAGEOIS;
 /** Bulle de commande : au-dessus de la tête, taille et petit flottement. */
-const BULLE = { y: HAUT_VILLAGEOIS + 0.42, taille: 0.72, flotte: 0.05 } as const;
-/** Zone d'appui (doigts d'enfant) : cylindre qui couvre le villageois et sa bulle. */
-export const ZONE_VILLAGEOIS = { rayon: 0.5, hauteur: BULLE.y + BULLE.taille / 2 } as const;
+const BULLE = { y: HAUT_VILLAGEOIS + 0.45, taille: 0.8, flotte: 0.05 } as const;
+/**
+ * Zone d'appui (doigts d'enfant) : cylindre qui couvre le villageois et sa bulle. 1,24 unité de
+ * large, soit plus de 48 px à l'écran sur un téléphone (environ 46 px par unité au départ).
+ */
+export const ZONE_VILLAGEOIS = { rayon: 0.62, hauteur: BULLE.y + BULLE.taille / 2 } as const;
 /** Angle « face à la caméra » (la caméra regarde depuis +x, +z). */
 const FACE_CAMERA = Math.PI / 4;
 
@@ -120,6 +128,21 @@ export function VillageoisModele({
   );
 }
 
+/**
+ * Épis de Tao (x, y, z, inclinaison avant/arrière, inclinaison de côté, demi-longueur) : ils
+ * partent du haut du crâne et s'écartent en couronne, plus longs sur le dessus.
+ */
+const EPIS_TAO: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
+  [0, 1.49, -0.02, 0, 0, 0.14],
+  [-0.15, 1.46, 0.04, 0.3, 0.6, 0.13],
+  [0.15, 1.46, 0.03, 0.3, -0.6, 0.13],
+  [-0.08, 1.46, -0.17, -0.55, 0.3, 0.13],
+  [0.1, 1.46, -0.16, -0.55, -0.35, 0.13],
+  [-0.28, 1.35, -0.06, -0.1, 1.05, 0.11],
+  [0.28, 1.35, -0.06, -0.1, -1.05, 0.11],
+  [0, 1.38, -0.29, -1.05, 0, 0.11],
+];
+
 /** Cheveux de chaque villageois (calotte + détails), en feutrine. */
 function Coiffure({
   id,
@@ -206,18 +229,32 @@ function Coiffure({
     );
   }
   if (id === 'tao') {
+    // Cheveux courts en épis : petite calotte serrée, des épis ronds en feutrine tout autour du
+    // haut de la tête (bouts arrondis, rien de pointu), et une mèche qui rebique devant.
     return (
       <group>
-        {/* Coupe au bol lisse, avec une mèche qui rebique */}
-        {calotte([0.66, 0.46, 0.64], [0, 1.22, -0.02])}
+        {calotte([0.62, 0.4, 0.6], [0, 1.25, -0.04])}
+        {EPIS_TAO.map(([x, y, z, rx, rz, l], k) => (
+          <Bloc
+            key={k}
+            g="capsule"
+            c={ch}
+            f="pelage"
+            v={chClair}
+            p={[x, y, z]}
+            s={[0.1, l, 0.1]}
+            r={[rx, 0, rz]}
+          />
+        ))}
+        {/* Mèche qui rebique au-dessus du front */}
         <Bloc
           g="capsule"
           c={ch}
           f="pelage"
           v={chClair}
-          p={[0.06, 1.46, 0.08]}
-          s={[0.07, 0.07, 0.07]}
-          r={[0.5, 0, -0.7]}
+          p={[0.05, 1.44, 0.2]}
+          s={[0.09, 0.1, 0.09]}
+          r={[1.1, 0, -0.5]}
         />
       </group>
     );
@@ -378,6 +415,15 @@ function Accessoire({
   );
 }
 
+/** Une ligne brisée et sa longueur, calculées une seule fois. */
+interface Trajet {
+  points: ReadonlyArray<readonly [number, number]>;
+  l: number;
+}
+function avecLongueur(points: ReadonlyArray<readonly [number, number]>): Trajet {
+  return { points, l: longueur(points) };
+}
+
 /** Pose d'animation réutilisée (pas d'allocation dans la boucle). */
 interface Pose {
   x: number;
@@ -429,7 +475,11 @@ export function VillageoisAuMarche({
   );
   const pose = useRef<Pose>({ x: place[0], z: place[1], angle: FACE_CAMERA });
   const posePorc = useRef<Pose>({ x: 0, z: 0, angle: 0 });
-  const trajetPorc = useRef<Array<readonly [number, number]> | null>(null);
+  /** Trajets mémorisés (calculés une fois, pas à chaque image). */
+  const arrivee = useMemo(() => avecLongueur(trajetArrivee(place)), [place]);
+  const retour = useMemo(() => avecLongueur(trajetDepart(place)), [place]);
+  const trajetPorc = useRef<Trajet | null>(null);
+  const suitePorc = useRef<Trajet | null>(null);
   const curseur = useRef(false);
   const cleCochon = cochon?.cochonId ?? null;
 
@@ -439,6 +489,7 @@ export function VillageoisAuMarche({
     phase.current = cleCochon ? 'cochon' : 'part';
     debut.current = Number.NaN;
     trajetPorc.current = null;
+    suitePorc.current = null;
   }, [etat, cleCochon]);
 
   useEffect(
@@ -459,8 +510,7 @@ export function VillageoisAuMarche({
     const ph = phase.current;
 
     if (ph === 'arrive') {
-      const chemin = trajetArrivee(place);
-      const l = longueur(chemin);
+      const { points: chemin, l } = arrivee;
       const d = mouvementReduit ? l : tau * MARCHE_ANIM.pasVillageois;
       pointSur(chemin, d, p);
       marche = d < l;
@@ -476,9 +526,8 @@ export function VillageoisAuMarche({
     } else if (ph === 'cochon' && cochon) {
       // Le cochon d'Inde confié trottine jusqu'au portillon, le franchit et vient à côté.
       enRoute.current.add(cochon.cochonId);
-      trajetPorc.current ??= trajetCochonConfie(depart(cochon.cochonId), place);
-      const chemin = trajetPorc.current;
-      const l = longueur(chemin);
+      trajetPorc.current ??= avecLongueur(trajetCochonConfie(depart(cochon.cochonId), place));
+      const { points: chemin, l } = trajetPorc.current;
       const d = mouvementReduit ? l : tau * MARCHE_ANIM.trotCochon;
       pointSur(chemin, d, posePorc.current);
       // Le villageois se tourne un peu vers le portillon pour l'accueillir.
@@ -491,20 +540,22 @@ export function VillageoisAuMarche({
       }
     } else if (ph === 'part') {
       // Vers le village, puis il disparaît en douceur au bout du parvis.
-      const chemin = trajetDepart(place);
-      const l = longueur(chemin);
+      const { points: chemin, l } = retour;
       const d = mouvementReduit ? l : tau * MARCHE_ANIM.pasVillageois;
       pointSur(chemin, d, p);
       marche = d < l;
       if (cochon) {
         // Le cochon d'Inde suit, un pas derrière, sur l'allée.
-        const fin = trajetPorc.current?.[trajetPorc.current.length - 1] ?? [place[0] - 0.6, ALLEE];
-        const suite: Array<readonly [number, number]> = [
-          fin,
-          [fin[0], ALLEE],
-          [ENTREE_VILLAGE[0] + 0.7, ALLEE],
-        ];
-        pointSur(suite, Math.min(d, longueur(suite)), posePorc.current);
+        if (!suitePorc.current) {
+          const fin = trajetPorc.current?.points.at(-1) ?? [place[0] - 0.6, ALLEE];
+          suitePorc.current = avecLongueur([
+            fin,
+            [fin[0], ALLEE],
+            [ENTREE_VILLAGE[0] + 0.7, ALLEE],
+          ]);
+        }
+        const suite = suitePorc.current;
+        pointSur(suite.points, Math.min(d, suite.l), posePorc.current);
       }
       const reste = mouvementReduit
         ? 1
@@ -591,9 +642,15 @@ export function VillageoisAuMarche({
         curseur.current = false;
       }}
     >
-      <OmbreDouce c={palette.lumiere.ombre} s={[0.85, 0.75]} opacite={0.42} />
+      <OmbreDouce
+        c={palette.lumiere.ombre}
+        s={[0.85 * ECHELLE_VILLAGEOIS, 0.75 * ECHELLE_VILLAGEOIS]}
+        opacite={0.42}
+      />
       <group ref={corps}>
-        <VillageoisModele v={v} palette={palette} />
+        <group scale={ECHELLE_VILLAGEOIS}>
+          <VillageoisModele v={v} palette={palette} />
+        </group>
       </group>
       {etat !== 'part' && (
         <mesh

@@ -1,19 +1,31 @@
 import { useEffect, useRef, type JSX } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { CapsuleGeometry, type BufferGeometry, type Group } from 'three';
+import { CapsuleGeometry, type BufferGeometry, type Group, type Mesh } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SEUIL_GLISSE } from './CochonPromeneur';
-import { Bloc, GEO, MAT_INVISIBLE, OmbreDouce, matPelage, melange } from './partage';
+import {
+  Bloc,
+  GEO,
+  MAT_INVISIBLE,
+  OmbreDouce,
+  boite,
+  matOmbreDouce,
+  matPelage,
+  melange,
+} from './partage';
 import type { Palette } from './palettes';
 import { ABREUVOIR, ANNEXE, MANGEOIRE, panneauDe } from './marchePlan';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
 /** Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). */
-export const HAUT_ZONE_EMPLACEMENT = 1.0;
+export const HAUT_ZONE_EMPLACEMENT = 1.15;
 /** Le panneau regarde la caméra (qui regarde depuis +x, +z). */
 const FACE_CAMERA = Math.PI / 4;
 
 const contours = new Map<string, BufferGeometry>();
+
+/** Halo doré autour d'un emplacement à acheter : marge autour du contour, respiration douce. */
+const HALO = { marge: 1.0, opacite: 0.6, ampleur: 0.08, vitesse: 2.4 } as const;
 
 /**
  * Contour pointillé en feutrine autour d'un emplacement : petits boudins posés à plat le long
@@ -47,7 +59,7 @@ export function geoContour(dx: number, dz: number): BufferGeometry {
     );
   }
   const total = longueurs[longueurs.length - 1]!;
-  const n = Math.max(8, Math.round(total / 0.22));
+  const n = Math.max(8, Math.round(total / 0.26));
   const boudins: BufferGeometry[] = [];
   for (let i = 0; i < n; i++) {
     const d = (i / n) * total;
@@ -58,13 +70,15 @@ export function geoContour(dx: number, dz: number): BufferGeometry {
     const seg = Math.max(1e-6, longueurs[k]! - longueurs[k - 1]!);
     const u = (d - longueurs[k - 1]!) / seg;
     const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    const g = new CapsuleGeometry(0.035, 0.08, 4, 8);
+    const g = new CapsuleGeometry(0.06, 0.1, 4, 8);
     g.rotateZ(Math.PI / 2);
     g.rotateY(-angle);
-    g.translate(a[0] + (b[0] - a[0]) * u, 0.05, a[1] + (b[1] - a[1]) * u);
+    g.translate(a[0] + (b[0] - a[0]) * u, 0.08, a[1] + (b[1] - a[1]) * u);
     boudins.push(g);
   }
-  const g = mergeGeometries(boudins) ?? new CapsuleGeometry(0.035, 0.08, 4, 8);
+  const g = mergeGeometries(boudins) ?? new CapsuleGeometry(0.06, 0.1, 4, 8);
+  // Les boudins intermédiaires sont copiés dans la géométrie fusionnée : on les libère.
+  for (const b of boudins) b.dispose();
   contours.set(cle, g);
   return g;
 }
@@ -97,31 +111,38 @@ function Panneau({
       <Bloc
         g="capsule"
         c={melange(bois, m.trait, 0.15)}
-        p={[0, 0.3, -0.02]}
-        s={[0.07, 0.25, 0.07]}
+        p={[0, 0.36, -0.03]}
+        s={[0.1, 0.3, 0.1]}
         ombre
       />
-      <group ref={planche} position={[0, 0.55, 0]}>
-        <Bloc g="galet" c={bois} f="pelage" v={boisClair} s={[0.42, 0.3, 0.07]} ombre />
-        {/* Pièce d'or (le prix se lit sur la carte d'achat, pas de texte en 3D) */}
+      <group ref={planche} position={[0, 0.78, 0]}>
+        {/* Planche ronde avec un liseré plus foncé (elle se détache de l'herbe) */}
+        <Bloc
+          g="galet"
+          c={melange(bois, m.trait, 0.3)}
+          p={[0, 0, -0.015]}
+          s={[0.66, 0.5, 0.08]}
+          ombre
+        />
+        <Bloc g="galet" c={bois} f="pelage" v={boisClair} p={[0, 0, 0.01]} s={[0.58, 0.42, 0.08]} />
+        {/* Grosse pièce d'or (le prix se lit sur la carte d'achat, pas de texte en 3D) */}
         <Bloc
           g="cylindre"
           c={m.pieceBord}
-          f="brillant"
-          p={[0, 0, 0.045]}
-          s={[0.2, 0.03, 0.2]}
+          p={[0, 0, 0.06]}
+          s={[0.32, 0.04, 0.32]}
           r={[Math.PI / 2, 0, 0]}
         />
         <Bloc
           g="cylindre"
           c={m.piece}
-          f="brillant"
-          p={[0, 0, 0.062]}
-          s={[0.15, 0.02, 0.15]}
+          p={[0, 0, 0.083]}
+          s={[0.24, 0.03, 0.24]}
           r={[Math.PI / 2, 0, 0]}
         />
+        <Bloc g="bille" f="lumineux" c={m.lait} p={[-0.05, 0.06, 0.1]} s={[0.05, 0.05, 0.02]} />
         {etat === 'niveau' && (
-          <group position={[0.12, -0.12, 0.1]}>
+          <group position={[0.2, -0.16, 0.12]} scale={1.3}>
             {/* Cadenas tout rond : corps dodu et anse */}
             <Bloc g="galet" c={m.cadenas} f="brillant" s={[0.17, 0.14, 0.08]} />
             <Bloc
@@ -288,6 +309,18 @@ export function Emplacement({
 }): JSX.Element {
   const e = POSITIONS[achat];
   const curseur = useRef(false);
+  const halo = useRef<Mesh>(null);
+  const contour = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    // Disponible : le halo et le contour respirent doucement (immobiles en mouvement réduit).
+    const vivant = etat === 'disponible' && !mouvementReduit;
+    const k = vivant ? 0.5 + 0.5 * Math.sin(clock.elapsedTime * HALO.vitesse) : 0.5;
+    if (halo.current) {
+      const s = 1 + HALO.ampleur * (k - 0.5) * 2;
+      halo.current.scale.set((e.dx * 2 + HALO.marge) * s, 1, (e.dz * 2 + HALO.marge) * s);
+    }
+    if (contour.current) contour.current.scale.setScalar(vivant ? 1 + 0.03 * k : 1);
+  });
   const [px, pz] = panneauDe(e);
   useEffect(
     () => () => {
@@ -303,7 +336,7 @@ export function Emplacement({
   };
   const achete = etat === 'achete';
   // Zone d'appui : le contour et le panneau, un peu plus large.
-  const zx = Math.max(e.x + e.dx, px + 0.25) - (e.x - e.dx) + 0.2;
+  const zx = Math.max(e.x + e.dx, px + 0.38) - (e.x - e.dx) + 0.2;
   const zz = e.dz * 2 + 0.3;
   return (
     <group
@@ -329,11 +362,30 @@ export function Emplacement({
             <Abreuvoir palette={palette} />
           )
         ) : (
-          <mesh
-            geometry={geoContour(e.dx, e.dz)}
-            material={matPelage(palette.marche.pointille, palette.marche.lait)}
-            receiveShadow
-          />
+          <>
+            {/* Halo doré flou au sol, puis tapis de feutrine crème et contour doré dodu */}
+            <mesh
+              ref={halo}
+              geometry={GEO.plan}
+              material={matOmbreDouce(palette.marche.halo, HALO.opacite)}
+              position={[0, 0.035, 0]}
+              scale={[e.dx * 2 + HALO.marge, 1, e.dz * 2 + HALO.marge]}
+              renderOrder={-1}
+            />
+            <mesh
+              geometry={boite(e.dx * 2, 0.04, e.dz * 2, 0.02, 3)}
+              material={matPelage(palette.marche.tapis, palette.marche.lait)}
+              position={[0, 0.04, 0]}
+              receiveShadow
+            />
+            <group ref={contour}>
+              <mesh
+                geometry={geoContour(e.dx, e.dz)}
+                material={matPelage(palette.marche.pointille, palette.marche.piece)}
+                receiveShadow
+              />
+            </group>
+          </>
         )}
       </group>
       {!achete && (

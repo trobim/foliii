@@ -29,32 +29,47 @@ export const MILIEU_PORTILLON = (PORTILLON.x0 + PORTILLON.x1) / 2;
 
 /**
  * Parvis du village : dalle de chemin arrondie collée à l'île, devant le portillon (x de, x à,
- * z de, z à). Les villageois y attendent et s'y promènent.
+ * z de, z à). Les villageois y attendent et s'y promènent. Il file assez loin des deux côtés du
+ * portillon pour que trois villageois tiennent côte à côte sans se cacher, vus de la caméra.
  */
 export const PARVIS = {
-  xMin: -0.75,
+  xMin: -0.95,
   xMax: TAILLE / 2 - 0.05,
   zMin: TAILLE / 2 - 0.15,
-  zMax: 5.3,
+  zMax: 5.45,
 } as const;
 
 /** Allée (le long du bord du parvis, côté caméra) où marchent les villageois. */
-export const ALLEE = 5.02;
+export const ALLEE = 5.12;
 
 /**
  * Places des villageois qui attendent, dans l'ordre d'arrivée (3 au plus, MARCHE.maxQuiAttendent),
- * puis une place de secours :
- * à droite du portillon, en léger escalier pour que les bulles ne cachent pas les visages. Le
- * portillon reste dégagé.
+ * puis une place de secours.
+ *
+ * La caméra regarde selon (-1, -1) : à l'écran, la droite est la direction (+x, -z) et la
+ * profondeur (+x, +z). Le long de la clôture (x seul), deux villageois glissent donc autant en
+ * profondeur qu'à droite, et la tête du plus proche cachait le suivant. Les trois places sont
+ * écartées d'au moins ECART_ECRAN_VILLAGEOIS le long de la droite de l'écran (1,2 unité pour le
+ * plus large, le chapeau de Mamie Rose, plus une marge ; zones d'appui de 1,24 sans chevauchement) : au milieu, tout à droite (contre
+ * la clôture, au coin), et à gauche du portillon (pas plus loin : le bord gauche de l'écran est
+ * proche sur téléphone). Le portillon reste dégagé.
  */
 export const PLACES_VILLAGEOIS: readonly Point[] = [
-  [MILIEU_PORTILLON + 1.0, 4.72],
-  [MILIEU_PORTILLON + 2.05, 4.48],
-  [MILIEU_PORTILLON + 3.0, 4.3],
-  // Place de secours, à gauche du portillon : un villageois arrive pendant qu'un autre attend
-  // encore le cochon d'Inde qu'on vient de lui confier.
-  [MILIEU_PORTILLON - 0.95, 4.62],
+  [1.75, 4.37],
+  [3.6, 4.28],
+  [-0.15, 4.4],
+  // Place de secours, devant : un villageois arrive pendant qu'un autre attend encore le cochon
+  // d'Inde qu'on vient de lui confier (rare et bref).
+  [2.7, 5.0],
 ];
+
+/** Écart minimal à l'écran (unités, le long de la droite de la caméra) entre deux places. */
+export const ECART_ECRAN_VILLAGEOIS = 1.35;
+
+/** Position d'un point le long de la droite de l'écran (caméra qui regarde selon (-1, -1)). */
+export function versLaDroite(p: Point): number {
+  return (p[0] - p[1]) / Math.SQRT2;
+}
 
 /** Bout du parvis par où les villageois arrivent et repartent (vers le village), à gauche. */
 export const ENTREE_VILLAGE: Point = [PARVIS.xMin + 0.3, ALLEE];
@@ -68,7 +83,7 @@ export const ABREUVOIR = { x: -3.32, z: -1.3, dx: 0.3, dz: 0.26 } as const;
 
 /** Petit panneau en bois de chaque emplacement : devant à droite du contour (vers la caméra). */
 export function panneauDe(e: { x: number; z: number; dx: number; dz: number }): Point {
-  return [e.x + e.dx + 0.12, e.z + e.dz * 0.4];
+  return [e.x + e.dx + 0.2, e.z + e.dz * 0.4];
 }
 
 /**
