@@ -312,7 +312,8 @@ function ContenuIle({ i, montrerCochons, choisi, onChoisir }: {
 
 interface Vol {
   cible: Vector3;
-  largeur: number;
+  /** Largeur de sol visible voulue ; absente : on garde le zoom (on ne fait que centrer). */
+  largeur?: number;
 }
 
 function Monde({
@@ -350,7 +351,7 @@ function Monde({
     if (vol) {
       const k = 1 - Math.exp(-dt * 4);
       const ecart = camera.position.clone().sub(c.target);
-      const dVoulue = distancePour(vol.largeur, Math.min(aspect, 1));
+      const dVoulue = vol.largeur ? distancePour(vol.largeur, Math.min(aspect, 1)) : ecart.length();
       const d = ecart.length() + (dVoulue - ecart.length()) * k;
       c.target.lerp(vol.cible, k);
       camera.position.copy(c.target).add(ecart.setLength(d));
@@ -402,11 +403,10 @@ function Monde({
       <directionalLight position={[-6, 12, 8]} intensity={1.8} color={palette.lumiere.soleil} />
       <Sol
         onToucher={(e) => {
-          // Un toucher sur l'herbe ferme le cochon choisi ; vu de loin, il rapproche la vue de la zone.
+                    // Toucher une zone la centre, sans changer le zoom (idée de Fabio).
           setChoisi(null);
-          if (niveau !== 'monde') return;
           const z = zoneEn(e.point.x, e.point.z);
-          if (z) setVol({ cible: new Vector3(z.x, 0, z.z), largeur: z.cote * 1.3 });
+          if (z) setVol({ cible: new Vector3(z.x, 0, z.z) });
         }}
       />
       {ILES.map((i) => (
@@ -417,7 +417,7 @@ function Monde({
             choisi={choisi}
             onChoisir={(id) => {
               setChoisi(id);
-              setVol({ cible: new Vector3(i.x, 0, i.z), largeur: 8 });
+              setVol({ cible: new Vector3(i.x, 0, i.z) });
             }}
           />
           {niveau === 'monde' && (
@@ -425,7 +425,7 @@ function Monde({
               <button
                 type="button"
                 className="proto-pastille"
-                onClick={() => setVol({ cible: new Vector3(i.x, 0, i.z), largeur: i.cote * 1.2 })}
+                onClick={() => setVol({ cible: new Vector3(i.x, 0, i.z) })}
               >
                 <span>{i.emoji}</span>
                 {i.cochons > 0 && <small>{i.cochons} 🐹</small>}
@@ -502,7 +502,7 @@ function ArchipelProto(): JSX.Element {
             key={i.id}
             type="button"
             className={ileVue === i.id ? 'actif' : ''}
-            onClick={() => setVol({ cible: new Vector3(i.x, 0, i.z), largeur: i.cote * 1.2 })}
+            onClick={() => setVol({ cible: new Vector3(i.x, 0, i.z) })}
           >
             {i.emoji}
           </button>
