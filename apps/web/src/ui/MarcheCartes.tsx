@@ -143,7 +143,12 @@ export const DESSIN_ACHAT: Record<AchatId, string> = {
   cabane: ICONES_MARCHE.cabane,
   cabaneEtage: ICONES_MARCHE.cabaneEtage,
   cabaneManoir: ICONES_MARCHE.manoir,
-  cachettes: ICONES_MARCHE.cabane,
+  cachetteMaison: ICONES_MARCHE.cabane,
+  cachetteFoin: ICONES_MARCHE.cabane,
+  jouets: ICONES_MARCHE.cabane,
+  tunnel: ICONES_MARCHE.cabane,
+  solDoux: ICONES_MARCHE.cabane,
+  aireJeu: ICONES_MARCHE.cabane,
   enclos: ICONES_MARCHE.cabane,
 };
 

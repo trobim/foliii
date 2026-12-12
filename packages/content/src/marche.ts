@@ -199,7 +199,44 @@ export const MARCHE = {
  * ========================================================================== */
 
 export type AchatId =
-  'mangeoire' | 'abreuvoir' | 'cabane' | 'cachettes' | 'enclos' | 'cabaneEtage' | 'cabaneManoir';
+  | 'mangeoire'
+  | 'abreuvoir'
+  | 'cabane'
+  | 'cachetteMaison'
+  | 'cachetteFoin'
+  | 'jouets'
+  | 'tunnel'
+  | 'solDoux'
+  | 'aireJeu'
+  | 'enclos'
+  | 'cabaneEtage'
+  | 'cabaneManoir';
+
+/**
+ * Les constructions (J6, choix de Fabio sur les rendus Gemini du 12 décembre 2026) : on les achète
+ * dans « + » → Construire, puis on les pose où on veut sur la grille. Chacune donne du confort.
+ */
+export const CONSTRUCTIONS = [
+  'cachetteMaison',
+  'cachetteFoin',
+  'jouets',
+  'tunnel',
+  'solDoux',
+  'aireJeu',
+  'enclos',
+] as const satisfies readonly AchatId[];
+export type ConstructionId = (typeof CONSTRUCTIONS)[number];
+
+/**
+ * Le confort de la ferme (J6) : somme des points des constructions achetées, au plus `max`.
+ * Le bonheur de chaque cochon d'Inde ne descend plus sous SOINS.plancher + confort (40 → 85) ;
+ * s'il est plus bas (achat récent, nouveau-né), il remonte de `remonteeParHeure` jusque-là.
+ * Avec mangeoire, abreuvoir et tout le confort, la bande reste « très contente » (85).
+ */
+export const CONFORT = {
+  max: 45,
+  remonteeParHeure: 30,
+} as const;
 
 /** Besoin d'un cochon d'Inde, comme dans game-core (`satiete`, `hydratation`). */
 export type BesoinAuto = 'satiete' | 'hydratation';
@@ -220,6 +257,14 @@ export type EffetAchat =
       placesEnPlus: number;
     }
   | {
+      /**
+       * J6 : une construction rend la ferme plus douillette. Le confort de la ferme (somme des
+       * points, CONFORT.max au plus) relève le plancher du bonheur de tous les cochons d'Inde.
+       */
+      genre: 'confort';
+      points: number;
+    }
+  | {
       /** Pas encore construit en J3 : emplacement « Bientôt ». */
       genre: 'bientot';
       jalon: string;
@@ -233,8 +278,11 @@ export interface Achat {
   prix: number;
   /** Niveau du joueur qui le débloque. */
   niveau: number;
-  /** Où on l'achète : son emplacement dans la scène, ou le menu de la cabane. */
-  ou: 'emplacement' | 'cabane';
+  /**
+   * Où on l'achète : son emplacement dans la scène, le menu de la cabane, ou « + » → Construire
+   * (J6 : les constructions).
+   */
+  ou: 'emplacement' | 'cabane' | 'construire';
   /** Pitch de la carte d'achat (70 caractères au plus). */
   pitch: string;
   /** Message après l'achat (70 caractères au plus). */
@@ -297,31 +345,105 @@ export const ACHATS: readonly Achat[] = [
     },
   },
   {
-    id: 'cachettes',
-    nom: 'Cachettes',
-    prix: 0,
+    id: 'cachetteMaison',
+    nom: 'Cachette',
+    prix: 40,
     niveau: 4,
-    ou: 'emplacement',
-    pitch: 'Des cachettes pour jouer à cache-cache. Bientôt !',
-    achete: 'Cachettes installées !',
-    effet: { genre: 'bientot', jalon: 'J6' },
+    ou: 'construire',
+    pitch: 'Une petite maison à deux portes pour se cacher.',
+    achete: 'Cachette posée ! Qui va s’y cacher en premier ?',
+    effet: { genre: 'confort', points: 5 },
     visuel: {
-      couleurs: ['#d19c60', '#8ab933'],
-      description: 'Petites maisons-tunnels en bois arrondies, entrée ronde, mousse verte dessus.',
+      couleurs: ['#e2b46c', '#7da04a', '#d9534a'],
+      description:
+        'Maisonnette en bois miel, porte ronde devant et derrière, toit de mousse, champignon rouge.',
+    },
+  },
+  {
+    id: 'cachetteFoin',
+    nom: 'Hutte de foin',
+    prix: 50,
+    niveau: 4,
+    ou: 'construire',
+    pitch: 'Une cachette qui se grignote. Miam !',
+    achete: 'Hutte de foin posée ! Attention, elle se mange',
+    effet: { genre: 'confort', points: 5 },
+    visuel: {
+      couleurs: ['#c9b860', '#9dc44d', '#f08a7a'],
+      description: 'Dôme de foin tressé, grande entrée ronde devant, nœud corail sur le dessus.',
+    },
+  },
+  {
+    id: 'jouets',
+    nom: 'Jouets à ronger',
+    prix: 50,
+    niveau: 4,
+    ou: 'construire',
+    pitch: 'Des dents qui poussent toujours ? Il faut ronger !',
+    achete: 'Jouets posés ! Ça va grignoter sec',
+    effet: { genre: 'confort', points: 8 },
+    visuel: {
+      couleurs: ['#e8c9a0', '#9a6a3c', '#e0443a'],
+      description:
+        'Caisse basse en bois clair : balle en rotin, anneau de saule, fraise en bois, bâtons.',
+    },
+  },
+  {
+    id: 'tunnel',
+    nom: 'Tunnel étoilé',
+    prix: 60,
+    niveau: 5,
+    ou: 'construire',
+    pitch: 'Un tunnel tout doux pour filer d’un bout à l’autre.',
+    achete: 'Tunnel posé ! Premier arrivé de l’autre côté',
+    effet: { genre: 'confort', points: 5 },
+    visuel: {
+      couleurs: ['#c3a8e0', '#faf0d8'],
+      description: 'Tube de feutre lilas à étoiles crème, ouvert aux deux bouts, un peu courbé.',
+    },
+  },
+  {
+    id: 'solDoux',
+    nom: 'Sol tout doux',
+    prix: 80,
+    niveau: 5,
+    ou: 'construire',
+    pitch: 'Un tapis moelleux et un petit sac pour la sieste.',
+    achete: 'Sol tout doux posé ! C’est l’heure de la sieste',
+    effet: { genre: 'confort', points: 8 },
+    visuel: {
+      couleurs: ['#f5b8c8', '#faf0d8', '#a8c8f0', '#a8e0d0'],
+      description:
+        'Tapis matelassé en damier rose et crème, deux coussins ronds, petit sac douillet.',
+    },
+  },
+  {
+    id: 'aireJeu',
+    nom: 'Aire de jeu',
+    prix: 120,
+    niveau: 5,
+    ou: 'construire',
+    pitch: 'Pont, tunnel et rampe : le grand terrain de jeu !',
+    achete: 'Aire de jeu ouverte ! On grimpe, on court, on roule',
+    effet: { genre: 'confort', points: 10 },
+    visuel: {
+      couleurs: ['#e8b060', '#a8e0d0', '#f08a7a'],
+      description: 'Pont arqué, tunnel menthe, rampe à taquets vers une plateforme ronde basse.',
     },
   },
   {
     id: 'enclos',
     nom: 'Deuxième enclos',
-    prix: 0,
+    prix: 200,
     niveau: 5,
-    ou: 'emplacement',
-    pitch: 'Un deuxième enclos pour choisir les copains du nid. Bientôt !',
-    achete: 'Deuxième enclos construit !',
-    effet: { genre: 'bientot', jalon: 'J6' },
+    ou: 'construire',
+    pitch: 'Un deuxième enclos, rien que pour deux copains.',
+    achete: 'Deuxième enclos construit ! Qui va l’inaugurer ?',
+    effet: { genre: 'confort', points: 4 },
     visuel: {
-      couleurs: ['#d19c60', '#9dc44d'],
-      description: 'Enclos carré à clôture en bois clair arrondie, herbe en damier dedans.',
+      couleurs: ['#f0d8c0', '#9dc44d', '#f5b8c8', '#a8c8f0'],
+      description:
+        'Clôture basse en bois clair, poteaux à boules pastel, portillon, herbe en damier.',
     },
   },
   {
@@ -408,7 +530,7 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 1, xp: 0, debloque: 'mangeoire' },
   { niveau: 2, xp: 75, debloque: 'abreuvoir' },
   { niveau: 3, xp: 185, debloque: 'cabane' },
-  { niveau: 4, xp: 300, debloque: 'cachettes' },
+  { niveau: 4, xp: 300, debloque: 'cachetteMaison' },
   { niveau: 5, xp: 420, debloque: 'enclos' },
   { niveau: 6, xp: 600, debloque: 'cabaneEtage' },
   { niveau: 7, xp: 850, debloque: 'cabaneManoir' },

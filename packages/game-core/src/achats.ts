@@ -1,6 +1,7 @@
 import {
   ACHATS,
   CABANE_NIVEAUX,
+  CONFORT,
   FERME_GRILLE,
   REPRODUCTION,
   SOINS,
@@ -146,21 +147,50 @@ export function acheter(
   }
 }
 
-/** Les besoins tenus hauts par un achat (mangeoire : satiété ; abreuvoir : hydratation). */
+/**
+ * Confort de la ferme (J6) : somme des points des constructions achetées, au plus CONFORT.max.
+ * 0 sans construction.
+ */
+export function confortFerme(ferme: Ferme): number {
+  let points = 0;
+  for (const a of ACHATS) {
+    if (a.effet.genre === 'confort' && aAchete(ferme, a.id)) points += a.effet.points;
+  }
+  return Math.min(CONFORT.max, points);
+}
+
+/**
+ * Les besoins tenus hauts par un achat (mangeoire : satiété ; abreuvoir : hydratation ; J6 : le
+ * bonheur, tenu à SOINS.plancher + confort dès qu'il y a une construction).
+ */
 export function besoinsAuto(
   ferme: Ferme,
-): { besoin: BesoinAuto; maintenu: number; remonteeParHeure: number }[] {
-  return ACHATS.flatMap((a) =>
-    a.effet.genre === 'besoinAuto' && aAchete(ferme, a.id)
+): { besoin: BesoinAuto | 'bonheur'; maintenu: number; remonteeParHeure: number }[] {
+  const confort = confortFerme(ferme);
+  const bonheur =
+    confort > 0
       ? [
           {
-            besoin: a.effet.besoin,
-            maintenu: a.effet.maintenu,
-            remonteeParHeure: a.effet.remonteeParHeure,
+            besoin: 'bonheur' as const,
+            maintenu: SOINS.plancher + confort,
+            remonteeParHeure: CONFORT.remonteeParHeure,
           },
         ]
-      : [],
-  );
+      : [];
+  return [
+    ...bonheur,
+    ...ACHATS.flatMap((a) =>
+      a.effet.genre === 'besoinAuto' && aAchete(ferme, a.id)
+        ? [
+            {
+              besoin: a.effet.besoin,
+              maintenu: a.effet.maintenu,
+              remonteeParHeure: a.effet.remonteeParHeure,
+            },
+          ]
+        : [],
+    ),
+  ];
 }
 
 /**

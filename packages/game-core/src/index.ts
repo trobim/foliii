@@ -29,6 +29,7 @@ export {
 } from './marche';
 export {
   achatsEtats,
+  confortFerme,
   aAchete,
   capaciteCabane,
   etatAchat,
