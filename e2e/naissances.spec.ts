@@ -1069,7 +1069,7 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     // Tout en haut, sous les coins, comme les autres messages.
     const boite = (await bilan(page).boundingBox())!;
     expect(boite.y).toBeLessThan(page.viewportSize()!.height / 2);
-    await bouton(page, 'Fermer le bilan').click();
+    await bouton(page, 'Touche pour continuer').click();
     await expect(bilan(page)).toHaveCount(0);
     // Un rechargement juste après : rien de nouveau, pas de carte.
     await page.reload();
