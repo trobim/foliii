@@ -21,11 +21,19 @@ import {
 import { acheter } from './achats';
 import { satisfaireEnvie } from './envies';
 import { evenementsEntre } from './evenements';
-import { avancerMarche, champsJ3, evenementsProgression, garder, servirVillageois } from './marche';
+import {
+  avancerMarche,
+  champsJ3,
+  evenementsProgression,
+  garder,
+  mettreEnclos,
+  servirVillageois,
+} from './marche';
 import { installerAuNid, messageNid, naitre } from './naissances';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
 import { avancerQuete, recompenserQuete } from './quetes';
+import { deplacerZone, zonesDepart } from './zones';
 import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
 export type { Action, Cochon, Ferme, Reaction, Resultat } from './types';
@@ -74,6 +82,7 @@ export function creerFerme(maintenant: number): Ferme {
     voyages: [],
     ...champsJ3(maintenant, maintenant),
     disposition: dispositionDepart(),
+    zones: zonesDepart(),
   };
 }
 
@@ -221,15 +230,26 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
 
 type ActionMarche = Extract<
   Action,
-  { type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' | 'deplacerObjet' }
+  {
+    type:
+      | 'servirVillageois'
+      | 'acheter'
+      | 'garder'
+      | 'enclos'
+      | 'recompenseQuete'
+      | 'deplacerObjet'
+      | 'deplacerZone';
+  }
 >;
 type ActionSoin = Exclude<Action, ActionMarche>;
 const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'servirVillageois' ||
   a.type === 'acheter' ||
   a.type === 'garder' ||
+  a.type === 'enclos' ||
   a.type === 'recompenseQuete' ||
-  a.type === 'deplacerObjet';
+  a.type === 'deplacerObjet' ||
+  a.type === 'deplacerZone';
 
 /** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
 const resultatJ3 = (
@@ -273,13 +293,17 @@ function agirMarche(
         action.cochonId,
       );
     case 'acheter':
-      return resultat(acheter(f, action.achat));
+      return resultat(acheter(f, action.achat, action.zone));
     case 'garder':
       return resultat(garder(f, action.cochonId, action.garde), action.cochonId);
+    case 'enclos':
+      return resultat(mettreEnclos(f, action.cochonId, action.dedans), action.cochonId);
     case 'recompenseQuete':
       return resultat(recompenserQuete(f));
     case 'deplacerObjet':
       return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
+    case 'deplacerZone':
+      return resultat(deplacerZone(f, action.zone, action.vers));
   }
 }
 

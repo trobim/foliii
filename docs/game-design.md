@@ -525,6 +525,26 @@ Une pose (ou une rotation) est acceptée si l'emprise est dans la grille, sans c
 
 ---
 
+### 9.2 Le monde plus grand : les zones de terrain (décision de Fabio, 12 décembre 2026)
+
+Une seule île qui grandit. La ferme (cabane, enclos et bande du village) reste au centre ; on
+achète des zones de terrain qu'on colle sur ses bords, de n'importe quel côté, sans couture ni
+pont. Règle pour un enfant : « Touche la brume à côté de ta ferme pour y acheter un terrain. »
+
+- **Grille des zones** (`ZONES`, packages/content/src/zones.ts) : la ferme est la case (0, 0) ;
+  une zone neuve touche une zone déjà là par un côté (pas par un coin), sans en recouvrir aucune,
+  à 2 cases de zone au plus du centre (5 × 5). Toutes les zones restent reliées à la ferme.
+- **Une zone existe dès que son achat est fait** (ACHATS, `ou: 'zone'`) ; sa case est dans
+  `ferme.zones` (facultatif dans la sauvegarde v6, ajouté par `migrerFerme`). Une case perdue ou
+  abîmée reprend une place valide : la zone n'est jamais perdue.
+- **Première zone : le pré des copains** (le 2e enclos, choix de Fabio du 12 décembre 2026 : on
+  gagne du terrain, ce n'est pas un objet posé dedans). Niveau 5, 200 pièces, 4 places de plus
+  pour la bande. Deux cochons d'Inde au plus y vivent (bouton « Pré » de leur menu, « Revenir »
+  pour rentrer) ; un mâle et une femelle hors famille y sont invités en premier au nid.
+- **Tout se déplace** : une zone achetée peut être recollée ailleurs autour de la ferme
+  (`deplacerZone`), avec les mêmes règles.
+- À venir (game-designer) : potager, champ de foin, parc de jeux, avec leur prix.
+
 ## 10. Niveaux, quêtes et mini-jeux
 
 ### 10.1 Niveaux du joueur (infinis)

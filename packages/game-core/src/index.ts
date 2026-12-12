@@ -14,6 +14,7 @@ export {
   chancesCommandes,
   commandeDe,
   commandeRemplie,
+  copainsEnclos,
   estHeros,
   estTresContent,
   messageCommande,
@@ -60,6 +61,19 @@ export {
   type RaisonPose,
   type VerdictPose,
 } from './placement';
+/* Monde plus grand : les zones de terrain collées à la ferme. */
+export {
+  aLaZone,
+  casesZoneLibres,
+  deplacerZone,
+  estCaseZone,
+  estZone,
+  peutPoserZone,
+  reparerZones,
+  zonesDepart,
+  zonesIle,
+  type ZoneIle,
+} from './zones';
 /* J5 : les copains (cadeaux entre fermes, classement entre amis). */
 export {
   offrirCadeau,
