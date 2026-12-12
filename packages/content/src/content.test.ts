@@ -287,12 +287,54 @@ describe('mini-défis', () => {
       expect(d.dureeSecondes).toBeGreaterThanOrEqual(5);
       expect(d.dureeSecondes).toBeLessThanOrEqual(20);
     }
-    const b = MINI_DEFIS.biberon;
-    expect(b.trait + b.tolerance).toBeLessThanOrEqual(1);
-    // On peut atteindre le trait bien avant la fin du temps.
-    expect(b.trait / b.vitesseRemplissage).toBeLessThan(b.dureeSecondes / 2);
-    expect(MINI_DEFIS.tri.legumes % 2).toBe(0);
     expect(MINI_DEFIS.tri.erreursPermises).toBeLessThan(MINI_DEFIS.tri.legumes / 2);
+  });
+
+  it('biberon : trait au hasard dans le biberon, lait qui accélère, fenêtre jouable', () => {
+    const b = MINI_DEFIS.biberon;
+    expect(b.traitMin).toBeGreaterThan(b.tolerance);
+    expect(b.traitMin).toBeLessThan(b.traitMax);
+    expect(b.traitMax + b.tolerance).toBeLessThan(1);
+    expect(b.trait).toBeGreaterThanOrEqual(b.traitMin);
+    expect(b.trait).toBeLessThanOrEqual(b.traitMax);
+    expect(b.tolerance).toBeGreaterThanOrEqual(0.03);
+    expect(b.tolerance).toBeLessThanOrEqual(0.08);
+    expect(b.vitesseDebut).toBeGreaterThan(0);
+    expect(b.vitesseFin).toBeGreaterThan(b.vitesseDebut);
+    // Vitesse linéaire selon le niveau n : v = a + k n, d'où t(n) = ln((a + k n) / a) / k.
+    const a = b.vitesseDebut;
+    const k = b.vitesseFin - b.vitesseDebut;
+    const tempsJusqua = (n: number) => Math.log((a + k * n) / a) / k;
+    // Le trait le plus haut s'atteint bien avant la fin du temps.
+    expect(tempsJusqua(b.traitMax)).toBeLessThan(b.dureeSecondes / 2);
+    // Fenêtre « pile » au trait le plus haut : au moins 0,12 s (faisable au doigt).
+    expect(
+      tempsJusqua(b.traitMax + b.tolerance) - tempsJusqua(b.traitMax - b.tolerance),
+    ).toBeGreaterThanOrEqual(0.12);
+  });
+
+  it('tri : tapis qui accélère, quelques pourris, tout tient dans le temps', () => {
+    const t = MINI_DEFIS.tri;
+    expect(t.erreursPermises).toBe(0);
+    expect(t.pourris.min).toBeGreaterThanOrEqual(1);
+    expect(t.pourris.min).toBeLessThanOrEqual(t.pourris.max);
+    expect(t.pourris.max).toBeLessThan(t.legumes / 2);
+    // Assez de place pour placer les pourris après les premiers légumes.
+    expect(t.pourrisPasAvant + t.pourris.max).toBeLessThanOrEqual(t.legumes);
+    // Toujours au moins une carotte et une salade.
+    expect(t.legumes - t.pourris.max).toBeGreaterThanOrEqual(2);
+    expect(t.tempsDescenteFin).toBeGreaterThan(0);
+    expect(t.tempsDescenteFin).toBeLessThan(t.tempsDescenteDebut);
+    // Descentes successives (en ligne droite) : leur somme ne dépasse pas la durée.
+    const somme = ((t.tempsDescenteDebut + t.tempsDescenteFin) / 2) * t.legumes;
+    expect(somme).toBeLessThanOrEqual(t.dureeSecondes + 1e-9);
+  });
+
+  it('les textes du tri parlent de la poubelle', () => {
+    expect(TEXTES.miniDefis.tri.consigne).toContain('poubelle');
+    expect(TEXTES.miniDefis.ecran.centre).toBe('Poubelle');
+    expect(TEXTES.miniDefis.biberon.consigne.length).toBeLessThanOrEqual(70);
+    expect(TEXTES.miniDefis.tri.consigne.length).toBeLessThanOrEqual(70);
   });
 
   it('chaque mini-défi a son titre, sa consigne et ses deux fins', () => {
