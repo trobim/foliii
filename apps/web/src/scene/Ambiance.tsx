@@ -18,7 +18,7 @@ import {
   type Points,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Detail } from './ambiancePlan';
+import { detailVisible, type Detail } from './ambiancePlan';
 import { usePlanAmbiance, useTaille } from './planContexte';
 import { GEO, mat, textureFibres } from './partage';
 import type { Palette } from './palettes';
@@ -27,7 +27,7 @@ import { hasardFixe } from './plan';
 /*
  * Ambiance de la Prairie (style Foliii : diorama de jouets en feutrine, lumière dorée) :
  * herbes hautes qui ondulent, petits cailloux, champignons à pois, papillons, grains de pollen
- * dorés qui flottent et nuages doux autour de l'île. Pensé pour les tablettes : chaque famille
+ * dorés qui flottent. Pensé pour les tablettes : chaque famille
  * d'objets est dessinée en un seul appel (instances), aucun post-traitement, rien ne fait
  * d'ombre portée sauf les papillons. Avec `immobile` (mouvements réduits), tout reste en place.
  */
@@ -91,15 +91,25 @@ function matOndulant(velours: string): MeshPhysicalMaterial {
 let materiauHerbe: MeshPhysicalMaterial | null = null;
 
 /** Petites touffes partout, et quelques gros buissons ronds (mêmes pompons, en plus grand). */
-function touffesDe(herbes: readonly Detail[], buissons: readonly Detail[]): Detail[] {
-  return [...herbes, ...buissons.map((b) => ({ ...b, taille: b.taille * 3.2 }))];
+function touffesDe(
+  herbes: readonly Detail[],
+  buissons: readonly Detail[],
+): (Detail & { rayon: number })[] {
+  return [
+    ...herbes.map((h) => ({ ...h, rayon: 0.12 })),
+    ...buissons.map((b) => ({ ...b, taille: b.taille * 3.2, rayon: 0.35 * b.taille })),
+  ];
 }
 
-function HerbesHautes({ palette }: { palette: Palette }) {
+/** Aucune case prise (pas d'objet déplaçable). */
+const AUCUNE: ReadonlySet<string> = new Set();
+
+function HerbesHautes({ palette, prises }: { palette: Palette; prises: ReadonlySet<string> }) {
   const ref = useRef<InstancedMesh>(null);
   const teintes = palette.ambiance.herbeHaute;
   materiauHerbe ??= matOndulant(palette.sol.velours);
   const { herbesHautes, buissons } = usePlanAmbiance();
+  const taille = useTaille();
   const TOUFFES = useMemo(() => touffesDe(herbesHautes, buissons), [herbesHautes, buissons]);
 
   useLayoutEffect(() => {
@@ -108,16 +118,18 @@ function HerbesHautes({ palette }: { palette: Palette }) {
     const o = new Object3D();
     const c = new Color();
     TOUFFES.forEach((h, k) => {
+      // Une touffe sur la case d'un objet déplaçable se cache (taille 0, même nombre d'instances).
+      const t = detailVisible(h, prises, h.rayon, taille) ? h.taille : 0;
       o.position.set(h.x, 0, h.z);
       o.rotation.set(0, h.angle, 0);
-      o.scale.set(h.taille, h.taille * 0.9, h.taille);
+      o.scale.set(t, t * 0.9, t);
       o.updateMatrix();
       touffes.setMatrixAt(k, o.matrix);
       touffes.setColorAt(k, c.set(teintes[h.teinte % teintes.length] ?? '#7fb83a'));
     });
     touffes.instanceMatrix.needsUpdate = true;
     if (touffes.instanceColor) touffes.instanceColor.needsUpdate = true;
-  }, [teintes, TOUFFES]);
+  }, [teintes, TOUFFES, prises, taille]);
 
   return (
     <instancedMesh
@@ -144,13 +156,20 @@ const POIS: ReadonlyArray<readonly [number, number]> = [
   [5.3, 1.05],
 ];
 
-function CaillouxEtChampignons({ palette }: { palette: Palette }) {
+function CaillouxEtChampignons({
+  palette,
+  prises,
+}: {
+  palette: Palette;
+  prises: ReadonlySet<string>;
+}) {
   const refCailloux = useRef<InstancedMesh>(null);
   const refPieds = useRef<InstancedMesh>(null);
   const refChapeaux = useRef<InstancedMesh>(null);
   const refPois = useRef<InstancedMesh>(null);
   const a = palette.ambiance;
   const { cailloux: CAILLOUX, champignons: CHAMPIGNONS } = usePlanAmbiance();
+  const taille = useTaille();
 
   useLayoutEffect(() => {
     const o = new Object3D();
@@ -158,7 +177,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
     const cailloux = refCailloux.current;
     if (cailloux) {
       CAILLOUX.forEach((p, k) => {
-        const t = 0.13 + p.taille * 0.06;
+        const t = detailVisible(p, prises, 0, taille) ? 0.13 + p.taille * 0.06 : 0;
         o.position.set(p.x, t * 0.18, p.z);
         o.rotation.set(0, p.angle, 0);
         o.scale.set(t * 1.3, t * 0.55, t);
@@ -175,7 +194,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
     if (!pieds || !chapeaux || !pois) return;
     let n = 0;
     CHAMPIGNONS.forEach((ch, k) => {
-      const t = ch.taille;
+      const t = detailVisible(ch, prises, 0, taille) ? ch.taille : 0;
       const hPied = 0.17 * t;
       const rChapeau = 0.15 * t;
       const penche = (hasardFixe(k, 4) - 0.5) * 0.3;
@@ -208,7 +227,7 @@ function CaillouxEtChampignons({ palette }: { palette: Palette }) {
     chapeaux.instanceMatrix.needsUpdate = true;
     if (chapeaux.instanceColor) chapeaux.instanceColor.needsUpdate = true;
     pois.instanceMatrix.needsUpdate = true;
-  }, [a, CAILLOUX, CHAMPIGNONS]);
+  }, [a, CAILLOUX, CHAMPIGNONS, prises, taille]);
 
   const matCailloux = useMemo(() => new MeshStandardMaterial({ roughness: 0.9 }), []);
   const matChapeaux = useMemo(() => new MeshStandardMaterial({ roughness: 0.75 }), []);
@@ -422,82 +441,6 @@ function Pollen({ palette, immobile }: { palette: Palette; immobile: boolean }) 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Nuages autour de l'île
-
-/** Chaque nuage : angle autour de l'île, distance, hauteur, taille. */
-const NUAGES = [
-  { a: 3.3, d: 12, y: -2.2, t: 0.85 },
-  { a: 4.2, d: 13, y: -3.2, t: 0.7 },
-  { a: 2.55, d: 11.5, y: -3.0, t: 0.75 },
-  { a: 5.45, d: 11, y: -2.6, t: 0.7 },
-  { a: 0.95, d: 9, y: -4.6, t: 0.9 },
-  { a: 0.1, d: 10, y: -4.0, t: 0.65 },
-  { a: 1.8, d: 10, y: -4.2, t: 0.7 },
-  // Deux nuages hauts, loin derrière la cabane : habillent le ciel en mode portrait.
-  { a: 3.86, d: 18, y: -6.9, t: 1.15 },
-  { a: 4.04, d: 24, y: -11.2, t: 1.0 },
-] as const;
-/** Boules d'un nuage (x, y, z, rayon) : dodu au milieu, plat dessous. */
-const BOULES: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0, 0, 0, 0.9],
-  [0.95, -0.15, 0.1, 0.7],
-  [-0.95, -0.2, -0.05, 0.65],
-  [0.45, 0.35, -0.2, 0.62],
-  [-0.4, 0.3, 0.25, 0.55],
-];
-
-function Nuages({ palette, immobile }: { palette: Palette; immobile: boolean }) {
-  const ref = useRef<InstancedMesh>(null);
-  const materiau = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: palette.ambiance.nuage,
-        emissive: palette.ambiance.nuageOmbre,
-        emissiveIntensity: 0.9,
-        roughness: 1,
-      }),
-    [palette.ambiance.nuage, palette.ambiance.nuageOmbre],
-  );
-  const o = useMemo(() => new Object3D(), []);
-
-  useFrame(({ clock }) => {
-    const m = ref.current;
-    if (!m) return;
-    const t = immobile ? 0 : clock.elapsedTime;
-    let n = 0;
-    NUAGES.forEach((nu, k) => {
-      // Dérive très lente autour de l'île et léger flottement.
-      const a = nu.a + t * 0.012;
-      const cx = Math.cos(a) * nu.d;
-      const cz = Math.sin(a) * nu.d;
-      const cy = nu.y + Math.sin(t * 0.3 + k) * 0.12;
-      for (const [x, y, z, r] of BOULES) {
-        // Le nuage reste tourné vers le centre (sa longueur suit le tour de l'île).
-        const lx = x * nu.t;
-        o.position.set(
-          cx - Math.sin(a) * lx + Math.cos(a) * z * nu.t,
-          cy + y * nu.t * 0.8,
-          cz + Math.cos(a) * lx + Math.sin(a) * z * nu.t,
-        );
-        o.scale.set(r * 2 * nu.t, r * 1.5 * nu.t, r * 2 * nu.t);
-        o.updateMatrix();
-        m.setMatrixAt(n++, o.matrix);
-      }
-    });
-    m.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <instancedMesh
-      ref={ref}
-      args={[GEO.boule, materiau, NUAGES.length * BOULES.length]}
-      frustumCulled={false}
-      raycast={() => null}
-    />
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
 
 /**
  * Toute l'ambiance de la Prairie. À poser à côté du décor, dans la même scène.
@@ -506,9 +449,16 @@ function Nuages({ palette, immobile }: { palette: Palette; immobile: boolean }) 
 export function Ambiance({
   palette,
   immobile = false,
+  prises = AUCUNE,
 }: {
   palette: Palette;
   immobile?: boolean;
+  /**
+   * Cases prises par les objets déplaçables (clés « i,j », `casesOccupees`) : les touffes,
+   * buissons, cailloux et champignons de ces cases se cachent. Garder la même référence tant
+   * qu'elles ne changent pas (les instances sont recalculées à chaque changement).
+   */
+  prises?: ReadonlySet<string> | undefined;
 }): JSX.Element {
   useFrame((_, dt) => {
     if (!immobile) temps.value += Math.min(dt, 0.1);
@@ -518,8 +468,8 @@ export function Ambiance({
   return (
     <group>
       {/* Nouvelle taille de ferme : nouveaux maillages instanciés (autant d'instances que de détails). */}
-      <HerbesHautes key={`herbes-${taille}`} palette={palette} />
-      <CaillouxEtChampignons key={`cailloux-${taille}`} palette={palette} />
+      <HerbesHautes key={`herbes-${taille}`} palette={palette} prises={prises} />
+      <CaillouxEtChampignons key={`cailloux-${taille}`} palette={palette} prises={prises} />
       {VOLS.map((vol, k) => (
         <Papillon
           key={k}
@@ -530,7 +480,6 @@ export function Ambiance({
         />
       ))}
       <Pollen palette={palette} immobile={immobile} />
-      <Nuages palette={palette} immobile={immobile} />
     </group>
   );
 }

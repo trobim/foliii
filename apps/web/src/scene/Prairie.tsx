@@ -15,7 +15,14 @@ import {
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
 import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
-import { CabaneModele, ClotureModele, CoinRepasModele, PiquouModele } from './DecorModeles';
+import { CabaneModele, ClotureModele, PiquouModele } from './DecorModeles';
+import { ObjetsRepas, Surbrillance } from './Placement3D';
+import {
+  casesOccupees,
+  placementDepart,
+  type DeplacementEnScene,
+  type PlacementEnScene,
+} from './placementScene';
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES, type Palette } from './palettes';
 import { Fige } from './Fige';
@@ -128,6 +135,14 @@ export interface PrairieProps {
    */
   onToucherEmplacement?: ((achat: Extract<AchatId, 'mangeoire' | 'abreuvoir'>) => void) | undefined;
   /**
+   * Placement libre : déplacement d'un objet en cours (l'interface gère l'appui long et le
+   * glissé). Les cases possibles s'allument en vert menthe doux, la case visée en menthe plus
+   * franc (ou en rouge doux si elle est refusée), et l'objet, soulevé, flotte au-dessus de la case
+   * visée (à sa place si `coin` est `null`). Absent ou `null` : rien de tout ça.
+   * Où sont les objets : `marche.placement` (`marcheEnScene(ferme)`), sinon cases de départ.
+   */
+  deplacement?: DeplacementEnScene | null | undefined;
+  /**
    * J5 : la boîte aux lettres contre la clôture de droite (`planDe(taille).boite`). `drapeau` vrai : un cadeau
    * attend, le drapeau rouge se lève en ressort doux et une lettre dépasse de la fente.
    * `null` ou absent : pas de boîte.
@@ -140,7 +155,7 @@ export interface PrairieProps {
   onToucherBoite?: (() => void) | undefined;
 }
 
-export type { NidEnScene, DepartEnScene, MarcheEnScene };
+export type { NidEnScene, DepartEnScene, MarcheEnScene, DeplacementEnScene, PlacementEnScene };
 
 /**
  * Encombrement à l'écran de la Prairie vue en isométrique, en unités de la scène, pour une ferme
@@ -207,10 +222,16 @@ export function Prairie({
   departs: departsEnCours,
   onToucherVillageois,
   onToucherEmplacement,
+  deplacement = null,
   boite = null,
   onToucherBoite,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
+  const placement = marche?.placement ?? placementDepart(marche?.emplacements);
+  // Cases prises par les objets : même référence tant qu'elles ne changent pas (l'herbe haute et
+  // les promenades des cochons d'Inde s'y adaptent).
+  const clePrises = [...casesOccupees(placement)].sort().join(';');
+  const prises = useMemo(() => new Set(clePrises === '' ? [] : clePrises.split(';')), [clePrises]);
   const positions = useRef<Positions>(new Map());
   const niveauCabane = marche?.niveauCabane ?? 1;
   // Côté de la grille : `tailleGrille(ferme)` (via marcheEnScene), sinon celui du niveau de cabane.
@@ -272,7 +293,7 @@ export function Prairie({
         <Fige key={plan.taille}>
           <Sol palette={palette} depuis={tailles.avant} immobile={mouvementReduit} />
         </Fige>
-        <Ambiance palette={palette} immobile={mouvementReduit} />
+        <Ambiance palette={palette} immobile={mouvementReduit} prises={prises} />
         <ClotureModele palette={palette} />
         <mesh
           geometry={GEO.cube}
@@ -313,7 +334,13 @@ export function Prairie({
             </group>
           )}
         </group>
-        <CoinRepasModele palette={palette} />
+        <ObjetsRepas
+          palette={palette}
+          placement={placement}
+          deplacement={deplacement}
+          mouvementReduit={mouvementReduit}
+        />
+        <Surbrillance palette={palette} deplacement={deplacement} />
         <PiquouModele
           palette={palette}
           position={[plan.cactus.x, 0, plan.cactus.z]}
@@ -347,6 +374,8 @@ export function Prairie({
           onToucherVillageois={onToucherVillageois}
           onToucherEmplacement={onToucherEmplacement}
           onAutre={() => onSelection(null)}
+          placement={placement}
+          deplacement={deplacement}
         />
         {cochons.map((cochon, index) => {
           const { id } = identite(cochon);
@@ -367,6 +396,7 @@ export function Prairie({
               auNid={place === 0 || place === 1 ? plan.placesNid[place] : null}
               apparition={presents !== null && !presents.has(id)}
               foule={foule}
+              obstacles={prises}
             />
           );
         })}

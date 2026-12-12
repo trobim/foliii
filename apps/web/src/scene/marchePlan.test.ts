@@ -3,14 +3,11 @@ import {
   ECART_ECRAN_VILLAGEOIS,
   longueur,
   marcheDe,
-  panneauDe,
   pointSur,
   trajetArrivee,
   trajetCochonConfie,
   trajetDepart,
   versLaDroite,
-  zoneEmplacement,
-  type Emplacement,
 } from './marchePlan';
 import { empriseCabane, rectZoneCabane, type RectSol } from './cabaneScene';
 import { MARGE_ENCLOS } from './plan';
@@ -32,11 +29,8 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
     porteDepart: PORTE_DEPART,
     paves: PAVES,
     placesVillageois: PLACES_VILLAGEOIS,
-    mangeoire: MANGEOIRE,
-    abreuvoir: ABREUVOIR,
-    obstacles: OBSTACLES,
   } = m;
-  const { cloture: CLOTURE, enclos: ENCLOS, ile: ILE, nid: NID } = f;
+  const { cloture: CLOTURE, ile: ILE, nid: NID } = f;
   const TAILLE = t;
 
   describe('barrière du village et parvis', () => {
@@ -148,73 +142,14 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
     });
   });
 
-  describe('emplacements de la mangeoire et de l’abreuvoir', () => {
-    const emplacements = [MANGEOIRE, ABREUVOIR];
-
-    it('sont dans la ferme, hors de l’enclos des cochons d’Inde', () => {
-      for (const e of emplacements) {
-        expect(fini(e.x, e.z, e.dx, e.dz)).toBe(true);
-        expect(Math.abs(e.x) + e.dx).toBeLessThan(CLOTURE.bord);
-        expect(Math.abs(e.z) + e.dz).toBeLessThan(CLOTURE.bord);
-        // Le bord d'un cochon d'Inde (centre au plus près + rayon) n'atteint pas le contour.
-        expect(e.x + e.dx).toBeLessThan(ENCLOS.xMin + MARGE_ENCLOS - 0.5);
-      }
-    });
-
-    it('ne chevauchent ni la cabane, ni le nid, ni le cactus, ni l’un l’autre', () => {
-      const [x0, x1, z0, z1] = f.rectCabane;
-      for (const e of emplacements) {
-        const dedansCabane =
-          e.x + e.dx > x0 && e.x - e.dx < x1 && e.z + e.dz > z0 && e.z - e.dz < z1;
-        expect(dedansCabane).toBe(false);
-        for (const [cx, cz, r] of OBSTACLES) {
-          const px = Math.min(Math.max(cx, e.x - e.dx), e.x + e.dx);
-          const pz = Math.min(Math.max(cz, e.z - e.dz), e.z + e.dz);
-          expect(Math.hypot(px - cx, pz - cz)).toBeGreaterThan(r);
-        }
-        const [px, pz] = panneauDe(e);
-        expect(fini(px, pz)).toBe(true);
-      }
-      expect(Math.abs(MANGEOIRE.z - ABREUVOIR.z)).toBeGreaterThan(MANGEOIRE.dz + ABREUVOIR.dz);
-    });
-  });
-
-  describe('la cabane, à tous ses niveaux, laisse libres les emplacements et le nid', () => {
+  describe('la cabane, à tous ses niveaux, laisse libre le nid', () => {
     /** Vrai si deux rectangles au sol (x de, x à, z de, z à) se coupent. */
     const coupe = (a: RectSol, b: RectSol) =>
       a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
-    /** Un emplacement élargi de sa zone d'appui (contour, panneau, marge). */
-    const elargi = (e: Emplacement): RectSol => {
-      const z = zoneEmplacement(e);
-      const r: RectSol = [
-        z.x - z.largeur / 2,
-        z.x + z.largeur / 2,
-        z.z - z.profondeur / 2,
-        z.z + z.profondeur / 2,
-      ];
-      // La zone couvre bien le contour et son panneau.
-      const [px, pz] = panneauDe(e);
-      expect(r[0]).toBeLessThanOrEqual(e.x - e.dx);
-      expect(r[1]).toBeGreaterThanOrEqual(Math.max(e.x + e.dx, px));
-      expect(r[2]).toBeLessThanOrEqual(Math.min(e.z - e.dz, pz));
-      expect(r[3]).toBeGreaterThanOrEqual(Math.max(e.z + e.dz, pz));
-      return r;
-    };
     const sols = [
       { nom: `emprise du niveau ${f.niveau}`, r: empriseCabane(f.cabane) },
       { nom: `zone d'appui du niveau ${f.niveau}`, r: rectZoneCabane(f.cabane) },
     ];
-
-    it('ni l’emprise ni la zone d’appui ne coupent la mangeoire ou l’abreuvoir', () => {
-      for (const [nomE, e] of [
-        ['mangeoire', MANGEOIRE],
-        ['abreuvoir', ABREUVOIR],
-      ] as const) {
-        const r = elargi(e);
-        for (const s of sols) expect(coupe(s.r, r), `${s.nom} / ${nomE}`).toBe(false);
-        expect(coupe(f.rectCabane, r), `f.rectCabane / ${nomE}`).toBe(false);
-      }
-    });
 
     it('ni l’emprise ni la zone d’appui ne coupent le nid', () => {
       for (const s of sols) {
@@ -234,7 +169,7 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
       }
     });
 
-    it('cabanes et emplacements restent hors du chemin du village et des portes magiques', () => {
+    it('les cabanes restent hors du chemin du village et des portes magiques', () => {
       const { devant, cote } = CHEMIN_VILLAGE;
       const interdits: Array<{ nom: string; r: RectSol }> = [
         { nom: 'chemin de devant', r: [devant.xMin, devant.xMax, devant.zMin, devant.zMax] },
@@ -249,20 +184,9 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
           ] as RectSol,
         })),
       ];
-      const occupes = [
-        ...sols,
-        { nom: 'f.rectCabane', r: f.rectCabane },
-        { nom: 'mangeoire', r: elargi(MANGEOIRE) },
-        { nom: 'abreuvoir', r: elargi(ABREUVOIR) },
-      ];
+      const occupes = [...sols, { nom: 'f.rectCabane', r: f.rectCabane }];
       for (const o of occupes)
         for (const i of interdits) expect(coupe(o.r, i.r), `${o.nom} / ${i.nom}`).toBe(false);
-      // Les emplacements restent dans la clôture (les villageois ne les frôlent jamais).
-      for (const e of [MANGEOIRE, ABREUVOIR]) {
-        const r = elargi(e);
-        expect(r[0]).toBeGreaterThan(-CLOTURE.bord);
-        expect(r[3]).toBeLessThan(CLOTURE.bord);
-      }
     });
   });
 
@@ -376,12 +300,9 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
     });
   });
 
-  it('nid, coin repas et cactus restent hors de la cabane et du chemin intérieur', () => {
+  it('nid et cactus restent hors de la cabane et du chemin intérieur', () => {
     const ronds: Array<[string, number, number, number]> = [
       ['nid', f.nid.x, f.nid.z, f.nid.rayon],
-      ['foin', f.foin.x, f.foin.z, 0.7],
-      ['gamelle', f.gamelle.x, f.gamelle.z, 0.45],
-      ['biberon', f.biberon.x, f.biberon.z, 0.2],
       ['cactus', f.cactus.x, f.cactus.z, 0.5],
     ];
     for (const [nom, x, z, r] of ronds) {
@@ -393,7 +314,7 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
       expect(Math.abs(x) + r * 0.5, nom).toBeLessThan(f.cloture.bord + 0.1);
       expect(Math.abs(z) + r * 0.5, nom).toBeLessThan(f.cloture.bord + 0.1);
     }
-    // Les cochons d'Inde (enclos, marge comprise) ne marchent ni sur le nid ni sur le coin repas.
+    // Les cochons d'Inde (enclos, marge comprise) ne marchent pas sur le nid.
     const e = f.enclos;
     const promenade: RectSol = [
       e.xMin + MARGE_ENCLOS - 0.5,
@@ -402,11 +323,11 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
       e.zMax - MARGE_ENCLOS + 0.5,
     ];
     expect(coupe(promenade, f.rectCabane)).toBe(false);
-    for (const [nom, x, z, r] of ronds.slice(0, 4))
+    for (const [nom, x, z, r] of ronds.slice(0, 1))
       expect(loin(x, z, promenade), `${nom} / enclos`).toBeGreaterThan(r * 0.8);
   });
 
-  it('la boîte aux lettres (J5) reste hors de la cabane, des chemins, du portillon et des achats', () => {
+  it('la boîte aux lettres (J5) reste hors de la cabane, des chemins, et du portillon', () => {
     const b = f.boite;
     const r = rond(b.x, b.z, b.rayon);
     expect(coupe(r, f.rectCabane)).toBe(false);
@@ -418,8 +339,6 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
     expect(coupe(r, [p.x0 - 0.2, p.x1 + 0.2, p.z - 1, p.z + 0.5])).toBe(false);
     for (const porte of [m.porteArrivee, m.porteDepart])
       expect(coupe(r, rond(porte.x, porte.z, PORTE.cases / 2))).toBe(false);
-    for (const e of [m.mangeoire, m.abreuvoir])
-      expect(coupe(r, [e.x - e.dx, e.x + e.dx, e.z - e.dz, e.z + e.dz])).toBe(false);
     // Hors de portée des cochons d'Inde : la demi-largeur d'un cochon d'Inde (0,4) au moins entre
     // la boîte et les centres possibles (enclos moins MARGE_ENCLOS).
     const e = f.enclos;
@@ -430,13 +349,5 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
       e.zMax - MARGE_ENCLOS,
     ];
     expect(loin(b.x, b.z, centres) - b.rayon).toBeGreaterThanOrEqual(0.4);
-  });
-
-  it('les emplacements et leurs zones d’appui restent sur l’île et hors de l’enclos', () => {
-    for (const e of [m.mangeoire, m.abreuvoir]) {
-      const z = zoneEmplacement(e);
-      expect(z.x - z.largeur / 2).toBeGreaterThan(-demi);
-      expect(e.x + e.dx).toBeLessThan(f.enclos.xMin + MARGE_ENCLOS - 0.5);
-    }
   });
 });

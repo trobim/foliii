@@ -78,10 +78,10 @@ function calme(t = T0): Ferme {
   };
 }
 
-describe('ferme v5 (J3)', () => {
+describe('ferme v5 puis v6 (J3)', () => {
   it('une nouvelle ferme : 0 pièce, 0 XP, rien d’acheté, personne à la barrière, 1re quête', () => {
     const f = creerFerme(T0);
-    expect(f.version).toBe(5);
+    expect(f.version).toBe(6);
     expect(f.pieces).toBe(0);
     expect(f.xp).toBe(0);
     expect(f.achats).toEqual([]);
@@ -92,7 +92,7 @@ describe('ferme v5 (J3)', () => {
     expect(FermeSchema.parse(f)).toEqual(f);
   });
 
-  it('une ferme v3 devient une v5 avec les champs J3 de départ, sans rien toucher d’autre', () => {
+  it('une ferme v3 devient une v6 avec les champs J3 de départ, sans rien toucher d’autre', () => {
     const v5 = avec(creerFerme(T0), ne({ id: 'bebe-1', garde: true }));
     const v3: Record<string, unknown> = { ...v5, version: 3 };
     const champsJ3 = ['pieces', 'xp', 'achats', 'villageois', 'envie', 'quete', 'marche'];
@@ -101,7 +101,7 @@ describe('ferme v5 (J3)', () => {
     }
     const lue = migrerFerme(JSON.parse(JSON.stringify(v3)))!;
     expect(lue).not.toBeNull();
-    expect(lue.version).toBe(5);
+    expect(lue.version).toBe(6);
     expect(lue.pieces).toBe(0);
     expect(lue.xp).toBe(0);
     expect(lue.achats).toEqual([]);
@@ -112,12 +112,12 @@ describe('ferme v5 (J3)', () => {
     expect(lue.marche.graine).toBe(creerFerme(T0).marche.graine);
     expect(lue.cochons).toEqual(v5.cochons);
     expect(lue.cochons.find((c) => c.id === 'bebe-1')!.garde).toBe(true);
-    // Rien d'autre ne bouge (la ferme v5 de référence a été créée au même instant).
+    // Rien d'autre ne bouge (la ferme de référence a été créée au même instant).
     expect(lue).toEqual(v5);
     expect(FermeSchema.parse(lue)).toEqual(lue);
   });
 
-  it('une v1 aussi devient une v5', () => {
+  it('une v1 aussi devient une v6', () => {
     const v1 = {
       version: 1,
       creeLe: T0,
@@ -131,12 +131,12 @@ describe('ferme v5 (J3)', () => {
       ],
     };
     const f = migrerFerme(v1)!;
-    expect(f.version).toBe(5);
+    expect(f.version).toBe(6);
     expect(f.pieces).toBe(0);
     expect(FermeSchema.parse(f)).toEqual(f);
   });
 
-  it('une v5 se relit telle quelle', () => {
+  it('une v6 se relit telle quelle', () => {
     let f = attend(calme(), 'tao', { type: 'rarete', rarete: 'peu-commun' });
     f = avec(f, ne({ id: 'bebe-1' }));
     f = {
@@ -151,7 +151,7 @@ describe('ferme v5 (J3)', () => {
     expect(FermeSchema.parse(f)).toEqual(f);
   });
 
-  it('une v5 abîmée est refusée ; un villageois ou un achat inconnu est oublié', () => {
+  it('une v6 abîmée est refusée ; un villageois ou un achat inconnu est oublié', () => {
     const f = creerFerme(T0);
     for (const abimee of [
       { ...f, pieces: -1 },

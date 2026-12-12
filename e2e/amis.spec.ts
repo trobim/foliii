@@ -60,8 +60,9 @@ const HEROS = [
 ];
 
 function fermeDe(cochons: object[], extras: Record<string, unknown> = {}) {
+  // Le serveur relit toute ferme avec migrerFerme : ce qu'il renvoie est toujours en v6.
   return {
-    version: 5,
+    version: 6,
     creeLe: T0,
     majLe: T0,
     proprete: 100,
@@ -85,6 +86,13 @@ function fermeDe(cochons: object[], extras: Record<string, unknown> = {}) {
       envies: 1,
       prochaineArriveeLe: T0 + 140_230,
       prochaineEnvieLe: T0 + 189_999,
+    },
+    disposition: {
+      foin: { i: 6, j: 2, rotation: 0 },
+      gamelle: { i: 5, j: 2, rotation: 0 },
+      biberon: { i: 5, j: 0, rotation: 0 },
+      mangeoire: { i: 5, j: 2, rotation: 0 },
+      abreuvoir: { i: 5, j: 0, rotation: 0 },
     },
     ...extras,
   };

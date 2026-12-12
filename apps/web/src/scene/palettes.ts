@@ -15,6 +15,10 @@ export interface Palette {
     cielHaut: string;
     cielMilieu: string;
     cielBas: string;
+    /** Brume claire à l'horizon, puis sol pastel loin sous l'île (clair, puis plus soutenu). */
+    horizon: string;
+    solLoin: string;
+    solLoinFonce: string;
   };
   /** `joint` : la fente entre deux dalles d'herbe ; `herbeBord` : le bord de l'île. */
   sol: {
@@ -47,6 +51,9 @@ export interface Palette {
     gamelleBord: string;
     carotte: string;
     salade: string;
+    /** Pomme rouge douce et tranche de concombre de la grande mangeoire. */
+    pomme: string;
+    concombre: string;
     granule: string;
     bouteille: string;
     eau: string;
@@ -156,6 +163,12 @@ export interface Palette {
     augeBord: string;
   };
   /**
+   * Déplacer un objet (placement libre) : dalles de feutrine translucides sur les cases où il
+   * peut aller (vert menthe doux), case visée acceptée (menthe plus franc) ou refusée (rouge doux,
+   * jamais agressif).
+   */
+  placement: { libre: string; visee: string; refus: string };
+  /**
    * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
    * petite porte plus claire, drapeau rouge qui se lève quand une lettre attend, et la lettre
    * (enveloppe crème au cœur rose) qui dépasse de la fente.
@@ -200,9 +213,14 @@ const PRAIRIE: Palette = {
     sol: '#c8906a',
     soleil: '#ffd2ae',
     ombre: '#4a4030',
-    cielHaut: '#b4d8f2',
-    cielMilieu: '#e4ecef',
-    cielBas: '#fbe3d2',
+    // Fond (retours de Fabio du 12 décembre 2026) : bleu pastel en haut, pêche claire à
+    // l'horizon, puis un sol vert tendre loin sous l'île.
+    cielHaut: '#9ccbf0',
+    cielMilieu: '#cfe4f4',
+    cielBas: '#fbe6d4',
+    horizon: '#f1ecd6',
+    solLoin: '#d3e5b8',
+    solLoinFonce: '#bcd89c',
   },
   sol: {
     herbe: ['#b6de7c', '#a7d36b'],
@@ -232,6 +250,8 @@ const PRAIRIE: Palette = {
     gamelleBord: '#2f8ae6',
     carotte: '#ff8a1f',
     salade: '#5ed65e',
+    pomme: '#ff6b5e',
+    concombre: '#9fe07a',
     granule: '#c98a4b',
     bouteille: '#bfe9ff',
     eau: '#47b8ff',
@@ -320,6 +340,7 @@ const PRAIRIE: Palette = {
     auge: '#d19c60',
     augeBord: '#b07a48',
   },
+  placement: { libre: '#6fe0ac', visee: '#3fcf8e', refus: '#f28a80' },
   boite: {
     corps: '#8cc4f5',
     corpsClair: '#fdf0d5',

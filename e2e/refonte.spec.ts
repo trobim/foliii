@@ -99,16 +99,28 @@ test.describe('Menu en cercle autour du cochon', () => {
     // Rayon : distance du centre du menu au centre de chaque bouton rond (le menu fait 2 x 148).
     const boite = await m.boundingBox();
     expect(boite?.width ?? 0).toBeCloseTo(296, -1);
-    const cx = (boite?.x ?? 0) + (boite?.width ?? 0) / 2;
-    const cy = (boite?.y ?? 0) + (boite?.height ?? 0) / 2;
     const disques = m.locator(':scope > .bouton-rond .rond-disque');
     expect(await disques.count()).toBe(6);
-    for (let i = 0; i < 6; i++) {
-      const d = await disques.nth(i).boundingBox();
-      const r = Math.hypot(
-        (d?.x ?? 0) + (d?.width ?? 0) / 2 - cx,
-        (d?.y ?? 0) + (d?.height ?? 0) / 2 - cy,
-      );
+    // Les boutons arrivent en ressort et le menu suit le cochon qui glisse : centre et boutons sont
+    // mesurés ensemble, et on attend que le cercle soit posé (une scène chargée ralentit tout).
+    const rayons = async () => {
+      const b = await m.boundingBox();
+      const cx = (b?.x ?? 0) + (b?.width ?? 0) / 2;
+      const cy = (b?.y ?? 0) + (b?.height ?? 0) / 2;
+      const r: number[] = [];
+      for (let i = 0; i < 6; i++) {
+        const d = await disques.nth(i).boundingBox();
+        r.push(
+          Math.hypot(
+            (d?.x ?? 0) + (d?.width ?? 0) / 2 - cx,
+            (d?.y ?? 0) + (d?.height ?? 0) / 2 - cy,
+          ),
+        );
+      }
+      return r;
+    };
+    await expect.poll(async () => (await rayons()).every((r) => r > 130 && r < 166)).toBe(true);
+    for (const [i, r] of (await rayons()).entries()) {
       expect(r, `bouton ${i}`).toBeGreaterThan(130);
       expect(r, `bouton ${i}`).toBeLessThan(166);
     }

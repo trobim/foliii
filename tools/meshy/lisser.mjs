@@ -62,7 +62,7 @@ for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) 
     const uv = p.getAttribute('TEXCOORD_0').getArray();
     const attr = new Float32Array(n * 6); for (let i = 0; i < n; i++) { attr.set(na.subarray(i*3,i*3+3), i*6); attr[i*6+3]=uv[i*2]; attr[i*6+4]=uv[i*2+1]; attr[i*6+5]=tr[i*3]; }
     const flags = (process.env.FLAGS ?? 'Regularize').split(',').filter(Boolean);
-    const [res, err] = MeshoptSimplifier.simplifyWithAttributes(ix, arr, 3, attr, 6, [0.3,0.3,0.3,1,1,2], null, CIBLE * 3, 0.05, flags);
+    const [res, err] = MeshoptSimplifier.simplifyWithAttributes(ix, arr, 3, attr, 6, [0.3,0.3,0.3,1,1,2], null, CIBLE * 3, Number(process.env.ERREUR ?? 0.05), flags);
     console.log('triangles', res.length / 3, 'erreur', err);
     const map = new Int32Array(n).fill(-1); let m2 = 0; const ni = new Uint32Array(res.length);
     for (let k = 0; k < res.length; k++) { let v = map[res[k]]; if (v < 0) { v = map[res[k]] = m2++; } ni[k] = v; }
@@ -73,6 +73,8 @@ for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) 
     }
     p.setIndices(doc.createAccessor().setType('SCALAR').setArray(ni).setBuffer(pos.getBuffer()));
   }
+  // Décor : les traits ne servent qu'au cochon d'Inde (shader du pelage) ; TRAIT=0 les retire.
+  if (process.env.TRAIT === '0') p.setAttribute('_TRAIT', null);
   console.log('sommets', n, 'groupes', G, 'indices', !!ind);
 }
 for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_meshopt_compression') e.dispose();

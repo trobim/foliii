@@ -201,6 +201,8 @@ body,
   position: absolute !important;
   inset: 0;
   pointer-events: auto;
+  /* Appui long pour déplacer un objet : pas de bulle « copier / enregistrer » du navigateur. */
+  -webkit-touch-callout: none;
 }
 
 .zone {
@@ -2338,10 +2340,25 @@ body,
 }
 
 .carte-piquou {
+  display: flex;
+  flex-direction: column;
   width: min(360px, calc(100vw - var(--gauche-ecran) - var(--droite-ecran)));
   max-height: calc(100dvh - var(--haut-ecran) - var(--bas-ecran) - var(--taille-coin) - 24px);
+  /* La carte ne défile pas elle-même : rien ne dépasse de ses coins arrondis (retour de Fabio). */
+  overflow: hidden;
+}
+
+.carte-piquou > .fermer {
+  top: var(--espace-2);
+  right: var(--espace-2);
+  z-index: 1;
+}
+
+.carte-piquou-defile {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .progression-piquou {
@@ -2722,6 +2739,66 @@ body,
 .rond-cadenas .illustration {
   width: 30px;
   height: 30px;
+}
+
+/* ---------- J3 : déplacer un objet (Tourner, OK) ---------- */
+
+/*
+ * Boutons de l'objet posé mais ajustable, sous l'objet (posés par GestePlacement avec
+ * `transform`, entiers dans l'écran). Un mot chacun, 64 px de haut. Ils s'effacent pendant que le
+ * doigt tient l'objet.
+ */
+.barre-placement {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  gap: var(--espace-3);
+  pointer-events: auto;
+  transition: opacity var(--duree-douce);
+}
+
+/* Pas encore placée sous l'objet (première image) : rien à l'œil, mais le focus clavier y va. */
+.barre-placement:not([data-place]) {
+  opacity: 0;
+}
+
+.barre-placement.glisse {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.bouton-placement {
+  flex: none;
+  min-width: 128px;
+  padding-inline: var(--espace-3) var(--espace-4);
+}
+
+.bouton-placement .icone {
+  width: 26px;
+  height: 26px;
+}
+
+/* Aucune rotation ne va ici : petite secousse (le message dit pourquoi). */
+.bouton-placement.secoue {
+  animation: secoue 0.4s ease-in-out;
+}
+
+@keyframes secoue {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: translateX(-6px) rotate(-3deg);
+  }
+  40%,
+  80% {
+    transform: translateX(6px) rotate(3deg);
+  }
 }
 
 /* Prix de la prochaine évolution de la cabane : pastille crème posée sur le haut du disque

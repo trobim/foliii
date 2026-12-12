@@ -56,7 +56,7 @@ describe('FermeSchema (v5)', () => {
     nomDonne: true,
   };
   const ferme = {
-    version: 5,
+    version: 6,
     creeLe: 1_000,
     majLe: 2_000,
     proprete: 100,
@@ -87,6 +87,13 @@ describe('FermeSchema (v5)', () => {
       envies: 2,
       prochaineArriveeLe: 150_000,
       prochaineEnvieLe: 200_000,
+    },
+    disposition: {
+      foin: { i: 7, j: 6 },
+      gamelle: { i: 5, j: 2 },
+      biberon: { i: 5, j: 0 },
+      mangeoire: { i: 5, j: 1 },
+      abreuvoir: { i: 5, j: 0 },
     },
     voyages: [
       { cochonId: 'bebe-0', nom: 'Nougat', type: 'teddy', parti: 1_500, carte: 'machu-picchu' },
@@ -120,6 +127,12 @@ describe('FermeSchema (v5)', () => {
       { ...ferme, version: 1 },
       { ...ferme, version: 2 },
       { ...ferme, version: 3 },
+      { ...ferme, version: 5 },
+      { ...ferme, disposition: undefined },
+      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 8, j: 0 } } },
+      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 0, j: -1 } } },
+      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 0.5, j: 0 } } },
+      { ...ferme, disposition: { ...ferme.disposition, gamelle: undefined } },
       { ...ferme, pieces: -1 },
       { ...ferme, pieces: 2.5 },
       { ...ferme, xp: -1 },

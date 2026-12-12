@@ -1,4 +1,11 @@
-import { ACHATS, QUETES, TEXTES, TEXTES_MARCHE, VILLAGEOIS } from '@foliii/content';
+import {
+  ACHATS,
+  QUETES,
+  TEXTES,
+  TEXTES_MARCHE,
+  TEXTES_PLACEMENT,
+  VILLAGEOIS,
+} from '@foliii/content';
 import type { Message, Valeurs } from './types';
 
 const CLES: readonly (keyof Valeurs)[] = ['nom', 'nom2', 'n', 'type', 'a', 'b', 'noms', 'duree'];
@@ -41,6 +48,8 @@ function modeleDe(message: Message): string {
       return ACHATS.find((a) => a.id === message.cle)?.achete ?? '';
     case 'quete':
       return QUETES.find((q) => q.id === message.cle)?.consigne ?? '';
+    case 'placement':
+      return TEXTES_PLACEMENT[message.cle];
     default:
       return (TEXTES[message.groupe] as Record<string, string>)[message.cle] ?? '';
   }

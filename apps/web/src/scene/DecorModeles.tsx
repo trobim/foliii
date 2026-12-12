@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type JSX } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { Cactus } from './Cactus';
-import { Cabane, Cloture, CoinRepas } from './Decor';
+import { Cabane, Cloture } from './Decor';
 import { Modele, ModeleInstancie, prechargerModele, type Placement } from './Modele';
 import { MODELES_CABANE, cabaneDeNiveau } from './cabaneScene';
 import { OmbreDouce } from './partage';
@@ -131,34 +131,6 @@ export function PiquouModele({
         <group position={position as [number, number, number]} rotation={[0, Math.PI / 4, 0]}>
           <OmbreDouce c={palette.lumiere.ombre} s={[1.3, 1.3]} />
           <group ref={corps}>{m}</group>
-        </group>
-      )}
-    />
-  );
-}
-
-/** Coin repas Meshy : balle de foin, gamelle, biberon accroché à la clôture du fond. */
-export function CoinRepasModele({ palette }: { palette: Palette }): JSX.Element {
-  const ombre = palette.lumiere.ombre;
-  const coin = usePlan();
-  return (
-    <Modele
-      nom="foin"
-      taille={1.15}
-      secours={<CoinRepas palette={palette} />}
-      enveloppe={(foin) => (
-        <group>
-          <group position={[coin.foin.x, 0, coin.foin.z]} rotation={[0, Math.PI / 4, 0]}>
-            <OmbreDouce c={ombre} s={[1.6, 1.5]} />
-            {foin}
-          </group>
-          <group position={[coin.gamelle.x, 0, coin.gamelle.z]}>
-            <OmbreDouce c={ombre} s={[1.1, 1.1]} />
-            <Modele nom="gamelle" taille={0.85} secours={null} />
-          </group>
-          <group position={[coin.biberon.x, 0, coin.biberon.z]}>
-            <Modele nom="biberon" taille={0.95} axe="y" secours={null} />
-          </group>
         </group>
       )}
     />

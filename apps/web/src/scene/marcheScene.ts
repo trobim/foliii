@@ -8,10 +8,12 @@ import type {
 import {
   achatsEtats,
   niveauCabane,
+  objetsPresents,
   tailleGrille,
   villageoisALaBarriere,
   type Ferme,
 } from '@foliii/game-core';
+import type { PlacementEnScene } from './placementScene';
 
 /**
  * Le marché du village vu par la scène (J3). Module pur (pas de Three.js) : l'interface le
@@ -47,6 +49,11 @@ export interface MarcheEnScene {
    * plus à chaque évolution. Absent : celui du niveau de la cabane.
    */
   tailleGrille?: number | undefined;
+  /**
+   * Placement libre (ferme v6) : où sont le foin, la gamelle, le biberon, la mangeoire et
+   * l'abreuvoir, et lesquels sont là. Absent : cases de départ (`placementDepart`).
+   */
+  placement?: PlacementEnScene | undefined;
 }
 
 /**
@@ -77,6 +84,7 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
     niveauCabane: niveauCabane(ferme),
     tailleGrille: tailleGrille(ferme),
+    placement: { disposition: ferme.disposition, presents: objetsPresents(ferme) },
   };
 }
 

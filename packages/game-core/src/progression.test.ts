@@ -95,7 +95,7 @@ describe('achats', () => {
     expect(r.ok).toBe(true);
     expect(r.ferme.pieces).toBe(70);
     expect(r.ferme.achats).toEqual(['mangeoire']);
-    expect(r.ferme.quete.progres).toBe(1);
+    expect(queteEnCours(r.ferme)!.progres).toBe(1);
     expect(texteDe(r.message)).toBe(achat('mangeoire').achete);
     const r2 = agir(r.ferme, { type: 'acheter', achat: 'mangeoire' }, T0);
     expect(r2.ok).toBe(false);
@@ -622,6 +622,17 @@ describe('quêtes de Piquou', () => {
     const non = agir(g, { type: 'recompenseQuete' }, T0);
     expect(non.ok).toBe(false);
     expect(non.ferme.pieces).toBe(g.pieces);
+  });
+
+  it('un achat fait avant la quête « premier achat » la termine (Piquou ne repropose rien)', () => {
+    const index = QUETES.findIndex((q) => q.objectif === 'acheter');
+    const f = { ...calme(), achats: ['mangeoire' as const], quete: { index, progres: 0 } };
+    expect(queteEnCours(f)).toMatchObject({ progres: 1, finie: true });
+    expect(queteATerminer(f)).toBe(true);
+    const rec = agir(f, { type: 'recompenseQuete' }, T0);
+    expect(rec.ok).toBe(true);
+    expect(rec.ferme.pieces).toBe(f.pieces + QUETES[index]!.pieces);
+    expect(queteEnCours(rec.ferme)!.quete).toBe(QUETES[index + 1]);
   });
 
   it('voir une naissance fait avancer la quête « naissance »', () => {

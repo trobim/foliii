@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ambianceDe } from './ambiancePlan';
+import { ambianceDe, caseDuDetail, detailVisible } from './ambiancePlan';
 import { planDe } from './plan';
 
 const TAILLES = [8, 10, 12, 14] as const;
@@ -9,7 +9,8 @@ describe.each(TAILLES)('détails d’ambiance, ferme de %i cases', (t) => {
   const f = planDe(t);
 
   it('pose assez de détails pour habiller la ferme, sans en mettre partout', () => {
-    // J3 : le chemin du portillon, la mangeoire et l'abreuvoir prennent une partie des coins libres.
+    // J3 : le chemin du portillon et la place des grandes cabanes prennent une partie des coins
+    // libres ; les objets déplaçables cachent les détails de leurs cases (detailVisible).
     // Plus de place dans une grande ferme : plus de touffes, toujours raisonnable (instanciées).
     expect(a.herbesHautes.length).toBeGreaterThanOrEqual(20);
     expect(a.herbesHautes.length).toBeLessThan(120 * (t / 8) ** 2);
@@ -45,5 +46,35 @@ describe.each(TAILLES)('détails d’ambiance, ferme de %i cases', (t) => {
 
   it('est toujours pareil (pas de hasard qui change)', () => {
     expect(ambianceDe(t)).toBe(a);
+  });
+});
+
+describe('objets déplaçables', () => {
+  it('cachent les détails de leurs cases, et seulement ceux-là', () => {
+    const prises = new Set(['6,1']);
+    expect(caseDuDetail({ x: 2.5, z: -2.5 })).toBe('6,1');
+    expect(detailVisible({ x: 2.2, z: -2.9 }, prises)).toBe(false);
+    expect(detailVisible({ x: 1.9, z: -2.5 }, prises)).toBe(true);
+    expect(detailVisible({ x: 2.2, z: -2.9 }, new Set())).toBe(true);
+  });
+
+  it('cachent un gros buisson qui déborde sur leur case', () => {
+    const prises = new Set(['6,1']);
+    expect(detailVisible({ x: 1.8, z: -2.5 }, prises, 0.3)).toBe(false);
+    expect(detailVisible({ x: 1.5, z: -2.5 }, prises, 0.3)).toBe(true);
+  });
+
+  it('gardent le même repère de cases quand la ferme grandit (grille des poses au milieu)', () => {
+    for (const t of TAILLES) {
+      expect(caseDuDetail({ x: 2.5, z: -2.5 }, t)).toBe('6,1');
+      expect(detailVisible({ x: 2.2, z: -2.9 }, new Set(['6,1']), 0, t)).toBe(false);
+    }
+  });
+
+  it('laissent assez d’herbe haute autour de la ferme de départ', () => {
+    const prises = new Set(['6,2', '5,2', '5,0']);
+    expect(
+      ambianceDe(8).herbesHautes.filter((h) => detailVisible(h, prises, 0.12)).length,
+    ).toBeGreaterThanOrEqual(18);
   });
 });

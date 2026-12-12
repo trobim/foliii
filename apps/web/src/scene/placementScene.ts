@@ -1,0 +1,329 @@
+/**
+ * Placement libre des objets de la ferme vu par la scène (J3, décision de Fabio du
+ * 12 décembre 2026). Module pur (pas de Three.js) : testé seul.
+ *
+ * Repère des poses (GRILLE dans @foliii/content) : 8 × 8 cases d'une unité, colonne i et rangée j
+ * de 0 à 7. Provisoire, tant que GRILLE ne dépend pas de la taille de la ferme : dans une ferme
+ * de côté T (8, 10, 12, 14), cette grille est au milieu, décalée de d = (T − 8) / 2 cases de
+ * chaque côté ; centre de case x = i + d + 0,5 − T/2 (= i − 3,5 en 8 × 8). Seules
+ * `centreCase`, `caseSousPointLibre` et `caseSousPoint` font cette conversion. La case
+ * d'un objet est son coin aux plus petits i et j ; sa rotation (0 à 3 quarts de tour horaires vus
+ * de dessus) fait tourner son emprise (`casesDe` de game-core, seule source des cases) et le
+ * modèle autour du centre de l'emprise : en Three.js, rotation.y = −rotation × π/2.
+ */
+import { GRILLE, OBJETS_DEPLACABLES, type ObjetId, type Rotation } from '@foliii/content';
+import {
+  casesDe,
+  dispositionDepart,
+  type CaseFerme,
+  type Disposition,
+  type Pose,
+} from '@foliii/game-core';
+import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
+import { TAILLE_DEPART, planDe } from './plan';
+
+export type { ObjetId, Rotation };
+export type { CaseFerme, Disposition, Pose };
+
+/** Où sont les objets déplaçables, et lesquels sont dans la scène maintenant. */
+export interface PlacementEnScene {
+  disposition: Readonly<Disposition>;
+  /** Objets présents (`objetsPresents(ferme)`), dans l'ordre de OBJETS_DEPLACABLES. */
+  presents: readonly ObjetId[];
+}
+
+/**
+ * Déplacement en cours (l'interface s'occupe des gestes ; la scène ne fait que montrer) :
+ * l'objet levé, sa rotation pendant le déplacement (bouton « Tourner »), la case de coin visée
+ * sous le doigt (`null` : hors de l'île), si elle est acceptée
+ * (`verifierPose(ferme, objet, coin, rotation).ok`, quelle que soit la raison d'un refus), et
+ * toutes les cases de coin possibles avec cette rotation (`casesPossibles(ferme, objet, rotation)`).
+ */
+export interface DeplacementEnScene {
+  objet: ObjetId;
+  rotation: Rotation;
+  coin: CaseFerme | null;
+  valide: boolean;
+  possibles: readonly CaseFerme[];
+}
+
+/** Hauteur à laquelle l'objet déplacé flotte au-dessus de l'herbe. */
+export const HAUTEUR_LEVE = 0.25;
+
+/** Taille d'un objet en cases à la rotation 0 (largeur selon i, profondeur selon j). */
+export function tailleObjet(objet: ObjetId): { largeur: number; profondeur: number } {
+  return OBJETS_DEPLACABLES.find((o) => o.id === objet)?.taille ?? { largeur: 1, profondeur: 1 };
+}
+
+/** Angle Three.js (autour de y) d'une rotation : un quart de tour horaire vu de dessus = −π/2. */
+export const angleRotation = (rotation: Rotation): number => 0 - (rotation * Math.PI) / 2;
+
+/**
+ * Décalage (en cases) de la grille des poses dans une ferme de côté `taille` : la grille
+ * GRILLE.colonnes × GRILLE.rangees est au milieu de la ferme.
+ */
+export function decalageGrille(taille: number = TAILLE_DEPART): { di: number; dj: number } {
+  return { di: (taille - GRILLE.colonnes) / 2, dj: (taille - GRILLE.rangees) / 2 };
+}
+
+/** Coin (x, z) le plus au fond à gauche de la case (i, j) d'une ferme de côté `taille`. */
+function coinCase(i: number, j: number, taille: number): [number, number] {
+  const { di, dj } = decalageGrille(taille);
+  return [i + di - taille / 2, j + dj - taille / 2];
+}
+
+/** Centre d'une case (x, z) dans une ferme de côté `taille` (8 par défaut). */
+export function centreCase(c: CaseFerme, taille: number = TAILLE_DEPART): [number, number] {
+  const [x, z] = coinCase(c.i, c.j, taille);
+  return [x + 0.5, z + 0.5];
+}
+
+/** La case (indices de la grille des poses, sans bornes) sous le point (x, z). */
+export function caseSousPointLibre(
+  x: number,
+  z: number,
+  taille: number = TAILLE_DEPART,
+): CaseFerme {
+  const [x0, z0] = coinCase(0, 0, taille);
+  return { i: Math.floor(x - x0), j: Math.floor(z - z0) };
+}
+
+/**
+ * L'emprise d'un objet ainsi posé, dans la scène : centre (x, z) et demi-côtés (dx selon x, dz
+ * selon z). Calculée sur les cases de `casesDe` (la mangeoire tournée d'un quart de tour est
+ * longue selon z).
+ */
+export function empriseObjet(
+  objet: ObjetId,
+  pose: Pose,
+  taille: number = TAILLE_DEPART,
+): { x: number; z: number; dx: number; dz: number } {
+  const cases = casesDe(objet, pose, pose.rotation);
+  const is = cases.map((c) => c.i);
+  const js = cases.map((c) => c.j);
+  const i0 = Math.min(...is);
+  const i1 = Math.max(...is) + 1;
+  const j0 = Math.min(...js);
+  const j1 = Math.max(...js) + 1;
+  const [x0, z0] = coinCase(i0, j0, taille);
+  return {
+    x: x0 + (i1 - i0) / 2,
+    z: z0 + (j1 - j0) / 2,
+    dx: (i1 - i0) / 2,
+    dz: (j1 - j0) / 2,
+  };
+}
+
+/** Centre de l'emprise d'un objet ainsi posé (x, z) : l'objet tourne autour de ce point. */
+export function centreObjet(
+  objet: ObjetId,
+  pose: Pose,
+  taille: number = TAILLE_DEPART,
+): [number, number] {
+  const { x, z } = empriseObjet(objet, pose, taille);
+  return [x, z];
+}
+
+/**
+ * La case sous un point du sol (x, z), ou `null` hors de l'île. Pour le doigt : intersecter le
+ * rayon de la caméra avec le plan y = 0 (le dessus de l'herbe), puis appeler cette fonction.
+ */
+export function caseSousPoint(
+  x: number,
+  z: number,
+  taille: number = TAILLE_DEPART,
+): CaseFerme | null {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const { i, j } = caseSousPointLibre(x, z, taille);
+  if (i < 0 || j < 0 || i >= GRILLE.colonnes || j >= GRILLE.rangees) return null;
+  return { i, j };
+}
+
+/** Les cases couvertes par l'objet ainsi posé (`casesDe` de game-core). */
+export function casesObjet(objet: ObjetId, pose: Pose): CaseFerme[] {
+  return casesDe(objet, pose, pose.rotation);
+}
+
+/** Clé d'une case (« i,j »). */
+export const cleCase = (c: CaseFerme): string => `${c.i},${c.j}`;
+
+/** Les cases prises par les objets présents (clés « i,j »). */
+export function casesOccupees(p: PlacementEnScene): Set<string> {
+  const prises = new Set<string>();
+  for (const id of p.presents) {
+    for (const c of casesObjet(id, p.disposition[id])) prises.add(cleCase(c));
+  }
+  return prises;
+}
+
+/**
+ * Vrai si le point (x, z) tombe sur une case prise, agrandie de `marge` de chaque côté (le corps
+ * d'un cochon d'Inde : son centre reste à `marge` du bord de l'objet).
+ */
+export function surCaseOccupee(
+  prises: ReadonlySet<string>,
+  x: number,
+  z: number,
+  marge = 0,
+  taille: number = TAILLE_DEPART,
+): boolean {
+  if (prises.size === 0) return false;
+  const { i: i0, j: j0 } = caseSousPointLibre(x - marge, z - marge, taille);
+  const { i: i1, j: j1 } = caseSousPointLibre(x + marge, z + marge, taille);
+  for (let i = i0; i <= i1; i++) {
+    for (let j = j0; j <= j1; j++) if (prises.has(`${i},${j}`)) return true;
+  }
+  return false;
+}
+
+/** Objet de départ que remplace chaque achat (l'emplacement le suit avant l'achat). */
+export const REMPLACE_PAR: Readonly<Record<AchatEmplacement, ObjetId>> = {
+  mangeoire: 'foin',
+  abreuvoir: 'biberon',
+};
+
+/**
+ * Décalage du petit panneau d'achat par rapport au centre de sa case : dans le coin de la case à
+ * droite de l'écran (la caméra regarde depuis +x, +z : la droite de l'écran est (+x, −z)), à côté
+ * de l'objet sans le cacher.
+ */
+const PANNEAU = { d: 0.4, demiLargeur: 0.25 } as const;
+/** Le panneau reste en deçà de la clôture (`planDe(taille).cloture.bord`), même sur une case du bord. */
+const RETRAIT_PANNEAU = 0.05;
+/** Coins de la case essayés dans l'ordre : droite de l'écran, gauche, fond, devant. */
+const COINS_PANNEAU: ReadonlyArray<readonly [number, number]> = [
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+  [1, 1],
+];
+
+/**
+ * Où planter le petit panneau en bois d'un emplacement d'achat sur la case de centre (x, z) :
+ * à droite de l'objet vu de la caméra ; sur une case du bord, dans un autre coin de la case, pour
+ * rester dans la clôture.
+ */
+export function panneauSur(x: number, z: number, taille: number = TAILLE_DEPART): [number, number] {
+  const max = planDe(taille).cloture.bord - RETRAIT_PANNEAU - PANNEAU.demiLargeur;
+  for (const [sx, sz] of COINS_PANNEAU) {
+    const px = x + sx * PANNEAU.d;
+    const pz = z + sz * PANNEAU.d;
+    if (Math.abs(px) < max && Math.abs(pz) < max) return [px, pz];
+  }
+  return [x, z];
+}
+
+/**
+ * Placement quand l'interface n'en donne pas : chaque objet sur sa case de départ, présents
+ * selon les achats faits (`emplacements` du marché, ou aucun achat).
+ */
+export function placementDepart(
+  emplacements?: Readonly<Record<AchatEmplacement, EtatEmplacement>>,
+): PlacementEnScene {
+  const achetes = new Set(
+    (Object.keys(emplacements ?? {}) as AchatEmplacement[]).filter(
+      (a) => emplacements?.[a] === 'achete',
+    ),
+  );
+  const remplaces = new Set(
+    OBJETS_DEPLACABLES.filter(
+      (o) => o.achat !== undefined && achetes.has(o.achat as AchatEmplacement),
+    ).flatMap((o) => o.remplace ?? []),
+  );
+  return {
+    disposition: dispositionDepart(),
+    presents: OBJETS_DEPLACABLES.filter(
+      (o) =>
+        (o.achat === undefined || achetes.has(o.achat as AchatEmplacement)) && !remplaces.has(o.id),
+    ).map((o) => o.id),
+  };
+}
+
+/**
+ * Où dessiner un objet présent : à sa pose, posé ; ou, s'il est en train d'être déplacé, à la
+ * case visée avec la rotation du déplacement (à sa case si le doigt est hors de l'île), soulevé.
+ * `angle` : rotation Three.js autour de y, autour du centre (x, z) de l'emprise.
+ */
+export function poseObjet(
+  objet: ObjetId,
+  placement: PlacementEnScene,
+  deplacement: DeplacementEnScene | null | undefined,
+  taille: number = TAILLE_DEPART,
+): { x: number; z: number; angle: number; leve: boolean } {
+  const ici = placement.disposition[objet];
+  if (deplacement?.objet !== objet) {
+    const [x, z] = centreObjet(objet, ici, taille);
+    return { x, z, angle: angleRotation(ici.rotation), leve: false };
+  }
+  const coin = deplacement.coin ?? ici;
+  const [x, z] = centreObjet(
+    objet,
+    { i: coin.i, j: coin.j, rotation: deplacement.rotation },
+    taille,
+  );
+  return { x, z, angle: angleRotation(deplacement.rotation), leve: true };
+}
+
+/** Ce que la scène pose elle-même sur la ferme (le décor fixe), en cases de la grille des poses. */
+export interface CasesDuDecor {
+  cabane: CaseFerme[];
+  nid: CaseFerme[];
+  chemin: CaseFerme[];
+  cactus: CaseFerme[];
+  boite: CaseFerme[];
+  /** Case devant la porte de la cabane : le premier pavé du chemin hors de la cabane. */
+  porteCabane: CaseFerme | null;
+}
+
+/** Rayon du cactus au sol (comme les obstacles du marché). */
+const RAYON_CACTUS = 0.6;
+/** Débord toléré (bord contre bord, frôlement de la boîte aux lettres) : ne prend pas la case. */
+const FROLE = 0.05;
+
+/**
+ * Les cases du décor fixe d'une ferme de côté `taille`, dans le repère des poses (i et j peuvent
+ * sortir de 0 à 7 quand la ferme est plus grande que la grille) : une case est prise dès qu'un
+ * élément déborde dessus de plus de FROLE (même règle que CASES_INTERDITES de @foliii/content).
+ * Sert à vérifier, puis à calculer, les cases interdites pour chaque taille.
+ */
+export function casesDuDecor(taille: number = TAILLE_DEPART): CasesDuDecor {
+  const f = planDe(taille);
+  const { di, dj } = decalageGrille(taille);
+  const demi = f.taille / 2;
+  // Toutes les cases de la ferme, dans le repère des poses.
+  const toutes: CaseFerme[] = [];
+  for (let a = 0; a < f.taille; a++)
+    for (let b = 0; b < f.taille; b++) toutes.push({ i: a - di, j: b - dj });
+  const rect = (c: CaseFerme) => {
+    const [x, z] = centreCase(c, taille);
+    return [x - 0.5, x + 0.5, z - 0.5, z + 0.5] as const;
+  };
+  const sousRect = (r: readonly [number, number, number, number]) =>
+    toutes.filter((c) => {
+      const [x0, x1, z0, z1] = rect(c);
+      return (
+        Math.min(x1, r[1]) - Math.max(x0, r[0]) > FROLE &&
+        Math.min(z1, r[3]) - Math.max(z0, r[2]) > FROLE
+      );
+    });
+  const sousRond = (x: number, z: number, r: number) =>
+    toutes.filter((c) => {
+      const [x0, x1, z0, z1] = rect(c);
+      const px = Math.min(Math.max(x, x0), x1);
+      const pz = Math.min(Math.max(z, z0), z1);
+      return Math.hypot(px - x, pz - z) < r - FROLE;
+    });
+  const cabane = sousRect(f.rectCabane);
+  const chemin = f.chemin.map(([a, b]) =>
+    caseSousPointLibre(a - demi + 0.5, b - demi + 0.5, taille),
+  );
+  const dansCabane = (c: CaseFerme) => cabane.some((k) => k.i === c.i && k.j === c.j);
+  return {
+    cabane,
+    nid: sousRond(f.nid.x, f.nid.z, f.nid.rayon),
+    chemin,
+    cactus: sousRond(f.cactus.x, f.cactus.z, RAYON_CACTUS),
+    boite: sousRond(f.boite.x, f.boite.z, f.boite.rayon),
+    porteCabane: chemin.find((c) => !dansCabane(c)) ?? null,
+  };
+}

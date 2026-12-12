@@ -1,7 +1,8 @@
 /**
  * Plan du marché du village (J3) : la barrière et son portillon, le chemin où attendent les
- * villageois, les emplacements de la mangeoire et de l'abreuvoir, la place de la cabane (à tous
- * ses niveaux) et le trajet d'un cochon d'Inde confié. Module pur (pas de Three.js) : testé seul.
+ * villageois, la place de la cabane (à tous ses niveaux) et le trajet d'un cochon d'Inde
+ * confié. Module pur (pas de Three.js) : testé seul. La mangeoire et l'abreuvoir n'ont plus de
+ * place fixe : ils suivent `ferme.disposition` (placementScene.ts).
  *
  * Repères (voir plan.ts) : la caméra regarde depuis (+x, +y, +z). Le portillon est sur la
  * clôture de devant (z = cloture.bord), au milieu ; le chemin du village longe les deux côtés de
@@ -23,14 +24,6 @@ export interface Pave {
   p: number;
   a: number;
   k: number;
-}
-
-/** Un emplacement d'achat : centre, demi-largeur (x), demi-profondeur (z). */
-export interface Emplacement {
-  x: number;
-  z: number;
-  dx: number;
-  dz: number;
 }
 
 /** Un rectangle du chemin pavé (x de, x à, z de, z à). */
@@ -68,14 +61,7 @@ export interface PlanMarche {
   paves: ReadonlyArray<Pave>;
   /** Places des villageois qui attendent (voir PLACES_VILLAGEOIS_DEPART), puis une de secours. */
   placesVillageois: readonly Point[];
-  /**
-   * Emplacements des achats, sur la bande libre à gauche du chemin (hors de l'enclos), le long
-   * de la clôture de gauche : la mangeoire entre la cabane et le cactus, l'abreuvoir juste
-   * devant le cactus. La cabane (coin du fond) ne les recouvre à aucun niveau.
-   */
-  mangeoire: Emplacement;
-  abreuvoir: Emplacement;
-  /** Obstacles ronds du décor que les achats ne doivent pas chevaucher (x, z, rayon). */
+  /** Obstacles ronds du décor (x, z, rayon). */
   obstacles: ReadonlyArray<readonly [number, number, number]>;
 }
 
@@ -166,9 +152,6 @@ function construireMarche(f: PlanFerme): PlanMarche {
     porteDepart,
     paves,
     placesVillageois: PLACES_VILLAGEOIS_DEPART.map(([x, z]) => [x, z + d] as const),
-    // Autour du cactus (qui avance avec le devant de la cabane quand elle grandit).
-    mangeoire: { x: -demi + 0.68, z: f.cactus.z - 1.17, dx: 0.36, dz: 0.5 },
-    abreuvoir: { x: -demi + 0.68, z: f.cactus.z + 0.88, dx: 0.3, dz: 0.26 },
     obstacles: [
       [f.cactus.x, f.cactus.z, 0.6],
       [f.nid.x, f.nid.z, f.nid.rayon],
@@ -195,26 +178,6 @@ export const ECART_ECRAN_VILLAGEOIS = 1.35;
 /** Position d'un point le long de la droite de l'écran (caméra qui regarde selon (-1, -1)). */
 export function versLaDroite(p: Point): number {
   return (p[0] - p[1]) / Math.SQRT2;
-}
-
-/** Petit panneau en bois de chaque emplacement : devant à droite du contour (vers la caméra). */
-export function panneauDe(e: Emplacement): Point {
-  return [e.x + e.dx + 0.2, e.z + e.dz * 0.4];
-}
-
-/**
- * Zone d'appui au sol d'un emplacement : le contour et son panneau, un peu plus larges (doigts
- * d'enfant). Centre (x, z), largeur (x) et profondeur (z).
- */
-export function zoneEmplacement(e: Emplacement): {
-  x: number;
-  z: number;
-  largeur: number;
-  profondeur: number;
-} {
-  const [px] = panneauDe(e);
-  const largeur = Math.max(e.x + e.dx, px + 0.38) - (e.x - e.dx) + 0.2;
-  return { x: e.x - e.dx - 0.1 + largeur / 2, z: e.z, largeur, profondeur: e.dz * 2 + 0.3 };
 }
 
 /* ============================================================================

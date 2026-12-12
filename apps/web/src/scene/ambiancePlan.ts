@@ -1,11 +1,13 @@
 /**
  * Où poser les petits détails d'ambiance (herbes hautes, cailloux, champignons) : uniquement
  * dans les coins libres de la Prairie, jamais dans l'enclos où marchent les cochons d'Inde, ni
- * sur le chemin, la cabane, le cactus ou le coin repas. Toujours au même endroit (pas de
- * Math.random) : la ferme garde le même visage d'une visite à l'autre.
+ * sur le chemin, la cabane ou le cactus. Toujours au même endroit (pas de Math.random) : la
+ * ferme garde le même visage d'une visite à l'autre. Les objets déplaçables (foin, gamelle,
+ * biberon, mangeoire, abreuvoir) bougent : la scène cache les détails des cases qu'ils occupent
+ * (`detailVisible`).
  */
 import { hasardFixe, planDe } from './plan';
-import { marcheDe, panneauDe } from './marchePlan';
+import { caseSousPointLibre } from './placementScene';
 
 /** Largeur de la lisière le long de la clôture où poussent touffes et galets. */
 const LARGEUR_LISIERE = 1.6;
@@ -68,7 +70,6 @@ function versLeBord(v: number, d: number): number {
 
 function construireAmbiance(taille: number): PlanAmbiance {
   const f = planDe(taille);
-  const m = marcheDe(f.taille);
   const d = f.decalage;
   const bord = f.taille / 2 - RETRAIT_AMBIANCE;
   const { enclos, chemin, rectCabane } = f;
@@ -77,16 +78,8 @@ function construireAmbiance(taille: number): PlanAmbiance {
   /** Obstacles ronds : centre et rayon. */
   const ronds: ReadonlyArray<readonly [number, number, number]> = [
     [f.cactus.x, f.cactus.z, 0.72],
-    [f.foin.x, f.foin.z, 0.95],
-    [f.gamelle.x, f.gamelle.z, 0.6],
-    [f.biberon.x, f.biberon.z, 0.4],
     [f.nid.x, f.nid.z, f.nid.rayon],
     ...f.fleurs.map(([x, z]) => [x, z, 0.3] as const),
-    // J3 : emplacements de la mangeoire et de l'abreuvoir, et leurs panneaux.
-    [m.mangeoire.x, m.mangeoire.z, Math.hypot(m.mangeoire.dx, m.mangeoire.dz) + 0.05],
-    [m.abreuvoir.x, m.abreuvoir.z, Math.hypot(m.abreuvoir.dx, m.abreuvoir.dz) + 0.05],
-    [...panneauDe(m.mangeoire), 0.25] as const,
-    [...panneauDe(m.abreuvoir), 0.25] as const,
     // J5 : la boîte aux lettres.
     [f.boite.x, f.boite.z, f.boite.rayon],
   ];
@@ -191,4 +184,29 @@ export function ambianceDe(taille?: number): PlanAmbiance {
     AMBIANCES.set(t, a);
   }
   return a;
+}
+
+/** Clé « i,j » de la case sous un détail (repère des poses, `caseSousPointLibre`). */
+export function caseDuDetail(d: { x: number; z: number }, taille?: number): string {
+  const c = caseSousPointLibre(d.x, d.z, taille);
+  return `${c.i},${c.j}`;
+}
+
+/**
+ * Vrai si le détail reste visible : sa case n'est pas prise par un objet déplaçable (`prises`,
+ * clés « i,j »). Un gros buisson (rayon `rayon`) se cache dès qu'il déborde sur une case prise.
+ */
+export function detailVisible(
+  d: { x: number; z: number },
+  prises: ReadonlySet<string>,
+  rayon = 0,
+  taille?: number,
+): boolean {
+  if (prises.size === 0) return true;
+  for (const dx of rayon > 0 ? [-rayon, 0, rayon] : [0]) {
+    for (const dz of rayon > 0 ? [-rayon, 0, rayon] : [0]) {
+      if (prises.has(caseDuDetail({ x: d.x + dx, z: d.z + dz }, taille))) return false;
+    }
+  }
+  return true;
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CASES_INTERDITES, OBJETS_DEPLACABLES } from '@foliii/content';
 import { ZONE_VILLAGEOIS } from './Villageois';
 import {
   ANGLE_BAISSE,
@@ -9,7 +10,8 @@ import {
 } from './boiteScene';
 import { ambianceDe } from './ambiancePlan';
 import { cabaneDeNiveau, rectCabane } from './cabaneScene';
-import { marcheDe, panneauDe, trajetCochonConfie, versLaDroite } from './marchePlan';
+import { marcheDe, trajetCochonConfie, versLaDroite } from './marchePlan';
+import { caseSousPointLibre } from './placementScene';
 import { MARGE_ENCLOS, planDe } from './plan';
 
 const TAILLES = [8, 10, 12, 14] as const;
@@ -59,7 +61,7 @@ describe.each(TAILLES)('boîte aux lettres : sa place, ferme de %i cases', (t) =
     expect(Math.abs(versLaDroite([boite.x, boite.z]))).toBeLessThan(2);
   });
 
-  it('ne chevauche la cabane à aucun niveau, ni le coin repas, ni le cactus, ni le nid', () => {
+  it('ne chevauche la cabane à aucun niveau, ni le cactus, ni le nid', () => {
     for (const n of [1, 2, 3, 4]) {
       const [x0, x1, z0, z1] = rectCabane(cabaneDeNiveau(n, t));
       const dansCabane =
@@ -71,17 +73,6 @@ describe.each(TAILLES)('boîte aux lettres : sa place, ferme de %i cases', (t) =
     }
     for (const [x, z, r] of m.obstacles) expect(loin(x, z, r)).toBe(true);
     expect(loin(f.cactus.x, f.cactus.z, 0.6)).toBe(true);
-    expect(loin(f.foin.x, f.foin.z, 0.95)).toBe(true);
-    expect(loin(f.gamelle.x, f.gamelle.z, 0.6)).toBe(true);
-    expect(loin(f.biberon.x, f.biberon.z, 0.4)).toBe(true);
-  });
-
-  it('laisse la place aux achats (mangeoire, abreuvoir et leurs panneaux)', () => {
-    for (const e of [m.mangeoire, m.abreuvoir]) {
-      expect(loin(e.x, e.z, Math.hypot(e.dx, e.dz))).toBe(true);
-      const [px, pz] = panneauDe(e);
-      expect(loin(px, pz, 0.25)).toBe(true);
-    }
   });
 
   it('ne gêne ni le portillon, ni le chemin du village, ni les villageois, ni le cochon d’Inde confié', () => {
@@ -111,6 +102,32 @@ describe.each(TAILLES)('boîte aux lettres : sa place, ferme de %i cases', (t) =
       expect(loin(d.x, d.z, 0)).toBe(true);
     }
     for (const b of a.buissons) expect(loin(b.x, b.z, 0.4 * b.taille)).toBe(true);
+  });
+});
+
+// Tant que CASES_INTERDITES est écrit pour la ferme de 8 (placement libre, J3), on ne le vérifie
+// que là.
+describe('boîte aux lettres et placement libre (ferme de départ)', () => {
+  it('les cases de la boîte sont interdites aux objets déplaçables', () => {
+    const boite = planDe(8).boite;
+    // Toute case où la boîte empiète de plus de 5 cm est dans CASES_INTERDITES (elle frôle (6, j)
+    // de 2 cm, sans gêner : les objets restent dans leur case) : aucun objet ne peut s'y poser,
+    // et aucune case de départ ne la chevauche.
+    const interdites = new Set(CASES_INTERDITES.map(([i, j]) => `${i},${j}`));
+    const r = boite.rayon - 0.05;
+    const { i: i0, j: j0 } = caseSousPointLibre(boite.x - r, boite.z - r, 8);
+    const { i: i1, j: j1 } = caseSousPointLibre(boite.x + r, boite.z + r, 8);
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        expect(interdites.has(`${i},${j}`), `${i},${j}`).toBe(true);
+      }
+    for (const o of OBJETS_DEPLACABLES) {
+      const { i, j } = o.caseDepart;
+      expect(
+        i > i1 || i + o.taille.largeur - 1 < i0 || j > j1 || j + o.taille.profondeur - 1 < j0,
+        o.id,
+      ).toBe(true);
+    }
   });
 });
 

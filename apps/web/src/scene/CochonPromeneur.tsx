@@ -12,6 +12,7 @@ import { MARGE_ENCLOS } from './plan';
 import { usePlan } from './planContexte';
 import { pasBloque, superpose, tropPres, type Position, type Positions } from './voisins';
 import { identite } from './identite';
+import { surCaseOccupee } from './placementScene';
 import type { CochonEnScene } from './Prairie';
 
 export type { Position, Positions } from './voisins';
@@ -39,7 +40,16 @@ interface Props {
   apparition?: boolean | undefined;
   /** Échelle de foule (`echelleFoule`) : tous rapetissent un peu quand ils sont nombreux. */
   foule?: number | undefined;
+  /**
+   * Cases prises par les objets déplaçables (clés « i,j », `casesOccupees`) : le cochon d'Inde
+   * n'y choisit jamais sa destination et s'arrête avant d'y entrer.
+   */
+  obstacles?: ReadonlySet<string> | undefined;
 }
+
+/** Distance (unités) entre le centre d'un cochon d'Inde et le bord d'une case prise par un objet. */
+const MARGE_OBJET = 0.4;
+const SANS_OBSTACLE: ReadonlySet<string> = new Set();
 
 /** Position à l'écran, en pixels CSS relatifs au canvas. */
 export interface PositionEcran {
@@ -141,6 +151,7 @@ export function CochonPromeneur({
   auNid = null,
   apparition = false,
   foule = 1,
+  obstacles = SANS_OBSTACLE,
 }: Props) {
   const { animation, sante, envie = null, joie } = cochon;
   const { id, type } = identite(cochon);
@@ -148,7 +159,7 @@ export function CochonPromeneur({
   const taille = (cochon.taille ?? 1) * foule;
   const [departX, departZ] = depart;
 
-  const { enclos: ENCLOS } = usePlan();
+  const { enclos: ENCLOS, taille: tailleFerme } = usePlan();
   const racine = useRef<Group>(null);
   const modele = useRef<Group>(null);
   const corps = useRef<Group>(null);
@@ -301,7 +312,11 @@ export function CochonPromeneur({
         for (let essai = 0; essai < 12; essai++) {
           const x = auHasard(ENCLOS.xMin + MARGE_ENCLOS, ENCLOS.xMax - MARGE_ENCLOS);
           const z = auHasard(ENCLOS.zMin + MARGE_ENCLOS, ENCLOS.zMax - MARGE_ENCLOS);
-          if (Math.hypot(x - e.x, z - e.z) > 1 && !tropPres(carte, ici, x, z)) {
+          if (
+            Math.hypot(x - e.x, z - e.z) > 1 &&
+            !tropPres(carte, ici, x, z) &&
+            !surCaseOccupee(obstacles, x, z, MARGE_OBJET, tailleFerme)
+          ) {
             e.cibleX = x;
             e.cibleZ = z;
             e.marche = true;
@@ -322,8 +337,12 @@ export function CochonPromeneur({
         const pas = Math.min(distance, vitesse * dt);
         const nx = e.x + (dx / distance) * pas;
         const nz = e.z + (dz / distance) * pas;
-        if (pasBloque(carte, ici, nx, nz)) {
-          // Un copain sur le chemin : on s'arrête poliment et on repart ailleurs.
+        // Un objet devant lui (s'il est déjà dessus, objet posé sur lui : il en sort).
+        const objetDevant =
+          surCaseOccupee(obstacles, nx, nz, MARGE_OBJET, tailleFerme) &&
+          !surCaseOccupee(obstacles, e.x, e.z, MARGE_OBJET, tailleFerme);
+        if (pasBloque(carte, ici, nx, nz) || objetDevant) {
+          // Un copain ou un objet sur le chemin : on s'arrête poliment et on repart ailleurs.
           e.marche = false;
           e.attente = auHasard(0.3, 1) * pauses;
         } else {
