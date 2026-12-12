@@ -12,10 +12,10 @@ fabriqués par `generer.mjs`.
 | `balai.mp3`                       | [Straw Broom Sweeping Gentle](https://freesound.org/s/118975/)                                                         | esperri (Freesound)               | CC0            |
 | `glouglou.mp3`                    | [lapping up water](https://freesound.org/s/506294/)                                                                    | FartMuffin (Freesound)            | CC0            |
 | `piece.mp3`                       | [Coins 1 (Gravity Sound)](<https://commons.wikimedia.org/wiki/File:Coins_1_(Gravity_Sound).mp3>)                       | Gravity Sound                     | CC BY 4.0      |
-| `ambiance-alouette.mp3`           | [Alauda arvensis, XC423566](https://commons.wikimedia.org/wiki/File:Alauda_arvensis_-_Eurasian_Skylark_XC423566.mp3)   | Phoenicurus ochruros (xeno-canto) | CC BY-SA 4.0   |
-| `ambiance-pipit.mp3`              | [Anthus pratensis, XC493970](https://commons.wikimedia.org/wiki/File:Anthus_pratensis_-_Meadow_Pipit_XC493970.mp3)     | Marie-Lan Taÿ Pamart (xeno-canto) | CC BY-SA 4.0   |
-| `ambiance-sturnelle.mp3`          | [Sturnella magna, XC81304](https://commons.wikimedia.org/wiki/File:Sturnella_magna_-_Eastern_Meadowlark_-_XC81304.ogg) | Jonathon Jongsma (xeno-canto)     | CC BY-SA 3.0   |
+| `oiseaux-alouette.mp3`            | [Alauda arvensis, XC423566](https://commons.wikimedia.org/wiki/File:Alauda_arvensis_-_Eurasian_Skylark_XC423566.mp3)   | Phoenicurus ochruros (xeno-canto) | CC BY-SA 4.0   |
+| `oiseaux-pipit.mp3`               | [Anthus pratensis, XC493970](https://commons.wikimedia.org/wiki/File:Anthus_pratensis_-_Meadow_Pipit_XC493970.mp3)     | Marie-Lan Taÿ Pamart (xeno-canto) | CC BY-SA 4.0   |
+| `oiseaux-sturnelle.mp3`           | [Sturnella magna, XC81304](https://commons.wikimedia.org/wiki/File:Sturnella_magna_-_Eastern_Meadowlark_-_XC81304.ogg) | Jonathon Jongsma (xeno-canto)     | CC BY-SA 3.0   |
 
-Les fichiers CC BY-SA modifiés (ambiances) restent sous la même licence. Trouvés avec
+Les fichiers CC BY-SA modifiés (oiseaux) restent sous la même licence. Trouvés avec
 `chercher.py` (GitHub Actions, accord de Fabio le 12 décembre 2026 ; outil retiré ensuite, voir
 l'historique de la PR #79).
