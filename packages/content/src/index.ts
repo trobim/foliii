@@ -360,6 +360,7 @@ export const TEXTES = {
     devenusAdultes: '{n} bébés ont fini de grandir',
     rareteSurprise: 'Un bébé {type}, quelle surprise ✨',
     cartePostale: 'Carte postale de {nom}, avec un champignon 🍄',
+    cartesPostales: '{n} cartes postales, avec {n} champignons 🍄',
     installation: '{a} et {b} font la sieste au nid 💤',
     nouvellePage: 'Nouvelle page au carnet : {type} 📖',
     nouvelleRecette: 'Secret découvert : {a} + {b} = {type}',

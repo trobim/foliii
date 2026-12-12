@@ -39,6 +39,7 @@ export function bilanAbsence(
   const nom = (id: string) => apres.cochons.find((c) => c.id === id)?.nom ?? '';
   const lignes: Message[] = [];
   const adultes = evenements.filter((e) => e.type === 'devenuAdulte');
+  const cartes = evenements.filter((e) => e.type === 'cartePostale');
   for (const e of evenements) {
     switch (e.type) {
       case 'naissance':
@@ -55,7 +56,13 @@ export function bilanAbsence(
         lignes.push(ligne('rareteSurprise', { type: e.message.valeurs.type }));
         break;
       case 'cartePostale':
-        lignes.push(ligne('cartePostale', { nom: e.message.valeurs.nom }));
+        // Une seule ligne pour toutes les cartes arrivées, à la place de la première.
+        if (e !== cartes[0]) break;
+        lignes.push(
+          cartes.length === 1
+            ? ligne('cartePostale', { nom: e.message.valeurs.nom })
+            : ligne('cartesPostales', { n: cartes.length }),
+        );
         break;
       case 'installation':
         lignes.push(ligne('installation', { a: nom(e.parents[0]), b: nom(e.parents[1]) }));

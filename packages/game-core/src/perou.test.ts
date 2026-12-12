@@ -251,6 +251,16 @@ describe('bilan « Pendant ton absence »', () => {
     expect(lignes).toEqual(['3 bébés ont fini de grandir']);
   });
 
+  it('plusieurs cartes postales arrivées : une seule ligne', () => {
+    let f = avecBebes(3);
+    for (const c of f.cochons.filter((x) => x.parents)) {
+      f = agir(f, { type: 'perou', cochonId: c.id }, T0).ferme;
+    }
+    const g = nouvelleVisite(f, T0 + 2 * HEURE);
+    const lignes = bilanAbsence(f, g, evenementsEntre(f, g))!.lignes.map(texteDe);
+    expect(lignes).toEqual(['3 cartes postales, avec 3 champignons 🍄']);
+  });
+
   it('durées : minutes, heures, jours', () => {
     expect(dureeAbsence(0)).toBe('1 min');
     expect(dureeAbsence(12 * MIN + 30_000)).toBe('12 min');
