@@ -44,192 +44,27 @@ export function bornesGrille(taille: number): { min: number; max: number } {
 export const BORNES_GRILLE_MAX = bornesGrille(Math.max(...TAILLES_FERME));
 
 /**
- * Le décor fixe d'une ferme, en cases du repère des poses : la cabane et le chemin. Le nid, Piquou
- * et la boîte aux lettres n'en font plus partie : ils se déplacent (« tout se déplace », Fabio,
- * 12 décembre 2026 ; voir OBJETS_DEPLACABLES).
+ * Le décor fixe d'une ferme, en cases du repère des poses : seul le portillon reste fixe. La
+ * cabane se déplace (étape B du placement, 12 décembre 2026 : voir CABANE_PAR_NIVEAU), et le
+ * chemin n'est plus du décor : game-core le calcule (`cheminCabane`), de la case devant la porte
+ * de la cabane jusqu'au portillon. Le nid, Piquou et la boîte aux lettres se déplacent aussi
+ * (« tout se déplace », Fabio, 12 décembre 2026 ; voir OBJETS_DEPLACABLES).
  */
 export interface DecorFerme {
-  /** La cabane de ce niveau, zone d'appui comprise. */
-  cabane: readonly CaseGrille[];
-  /**
-   * Le chemin intérieur, dans l'ordre : de la porte de la cabane (les premiers paves peuvent être
-   * sous la cabane) jusqu'au portillon (le dernier pavé). On y marche, on n'y pose rien.
-   */
-  chemin: readonly CaseGrille[];
+  /** Le portillon, au milieu de la clôture de devant : le dernier pavé du chemin. */
+  portillon: CaseGrille;
 }
 
 /**
- * Décor fixe pour chaque côté de ferme. GÉNÉRÉ (12 décembre 2026) à partir de
- * `casesDuDecor(taille)` de apps/web/src/scene/placementScene.ts (même règle que la scène : une
- * case est prise dès qu'un élément déborde dessus de plus de 5 cm ; bord contre bord ne compte
- * pas). Ne pas taper à la main : si la scène bouge un élément, régénérer (script : esbuild de
- * casesDuDecor, puis copie), et le test de la scène qui compare `casesDuDecor(taille)` à
- * DECOR_PAR_TAILLE passera de nouveau.
+ * Décor fixe pour chaque côté de ferme : le portillon en (4, 7 + d), d = (T − 8) / 2. Ces cases
+ * viennent du dernier pavé du chemin que posait la scène (`casesDuDecor` de
+ * apps/web/src/scene/placementScene.ts, 12 décembre 2026).
  */
 export const DECOR_PAR_TAILLE: Readonly<Record<number, DecorFerme>> = {
-  8: {
-    cabane: [
-      [0, 0],
-      [0, 1],
-      [0, 2],
-      [1, 0],
-      [1, 1],
-      [1, 2],
-      [2, 0],
-      [2, 1],
-      [2, 2],
-    ],
-    chemin: [
-      [1, 2],
-      [1, 3],
-      [1, 4],
-      [1, 5],
-      [1, 6],
-      [1, 7],
-      [2, 7],
-      [3, 7],
-      [4, 7],
-    ],
-  },
-  10: {
-    cabane: [
-      [-1, -1],
-      [-1, 0],
-      [-1, 1],
-      [-1, 2],
-      [0, -1],
-      [0, 0],
-      [0, 1],
-      [0, 2],
-      [1, -1],
-      [1, 0],
-      [1, 1],
-      [1, 2],
-      [2, -1],
-      [2, 0],
-      [2, 1],
-      [2, 2],
-    ],
-    chemin: [
-      [0, 2],
-      [0, 3],
-      [0, 4],
-      [0, 5],
-      [0, 6],
-      [0, 7],
-      [0, 8],
-      [1, 8],
-      [2, 8],
-      [3, 8],
-      [4, 8],
-    ],
-  },
-  12: {
-    cabane: [
-      [-2, -2],
-      [-2, -1],
-      [-2, 0],
-      [-2, 1],
-      [-2, 2],
-      [-1, -2],
-      [-1, -1],
-      [-1, 0],
-      [-1, 1],
-      [-1, 2],
-      [0, -2],
-      [0, -1],
-      [0, 0],
-      [0, 1],
-      [0, 2],
-      [1, -2],
-      [1, -1],
-      [1, 0],
-      [1, 1],
-      [1, 2],
-      [2, -2],
-      [2, -1],
-      [2, 0],
-      [2, 1],
-      [2, 2],
-    ],
-    chemin: [
-      [-1, 2],
-      [-1, 3],
-      [-1, 4],
-      [-1, 5],
-      [-1, 6],
-      [-1, 7],
-      [-1, 8],
-      [-1, 9],
-      [0, 9],
-      [1, 9],
-      [2, 9],
-      [3, 9],
-      [4, 9],
-    ],
-  },
-  14: {
-    cabane: [
-      [-3, -3],
-      [-3, -2],
-      [-3, -1],
-      [-3, 0],
-      [-3, 1],
-      [-3, 2],
-      [-2, -3],
-      [-2, -2],
-      [-2, -1],
-      [-2, 0],
-      [-2, 1],
-      [-2, 2],
-      [-1, -3],
-      [-1, -2],
-      [-1, -1],
-      [-1, 0],
-      [-1, 1],
-      [-1, 2],
-      [0, -3],
-      [0, -2],
-      [0, -1],
-      [0, 0],
-      [0, 1],
-      [0, 2],
-      [1, -3],
-      [1, -2],
-      [1, -1],
-      [1, 0],
-      [1, 1],
-      [1, 2],
-      [2, -3],
-      [2, -2],
-      [2, -1],
-      [2, 0],
-      [2, 1],
-      [2, 2],
-      [3, -3],
-      [3, -2],
-      [3, -1],
-      [3, 0],
-      [3, 1],
-      [3, 2],
-    ],
-    chemin: [
-      [-2, 3],
-      [-2, 4],
-      [-2, 5],
-      [-2, 6],
-      [-2, 7],
-      [-2, 8],
-      [-2, 9],
-      [-2, 10],
-      [-1, 10],
-      [0, 10],
-      [1, 10],
-      [2, 10],
-      [3, 10],
-      [4, 10],
-    ],
-  },
+  8: { portillon: [4, 7] },
+  10: { portillon: [4, 8] },
+  12: { portillon: [4, 9] },
+  14: { portillon: [4, 10] },
 };
 
 /** Le décor d'une ferme de côté `taille` (erreur si ce côté n'existe pas). */
@@ -239,59 +74,86 @@ export function decorDeTaille(taille: number): DecorFerme {
   return d;
 }
 
-const memeCase = (a: CaseGrille, b: CaseGrille) => a[0] === b[0] && a[1] === b[1];
-
-/** Cases où l'on ne pose jamais rien : tout le décor fixe, sans doublon (cabane, chemin). */
-function interditesDe(d: DecorFerme): CaseGrille[] {
-  const cases: CaseGrille[] = [];
-  for (const c of [...d.cabane, ...d.chemin]) {
-    if (!cases.some((k) => memeCase(k, c))) cases.push(c);
-  }
-  return cases;
-}
-
-/** Un point fixe qui doit rester libre et atteignable par les cochons d'Inde. */
+/**
+ * Un point fixe qui doit rester libre et atteignable par les cochons d'Inde : le portillon. La case
+ * devant la porte de la cabane n'en est plus un : elle suit la cabane (game-core).
+ */
 export interface AccesFixe {
-  id: 'porte-cabane' | 'portillon' | 'chemin';
+  id: 'portillon';
   case: CaseGrille;
 }
 
 /**
- * Points fixes d'un décor : la porte de la cabane (premier pavé du chemin hors de la cabane), le
- * portillon (dernier pavé), et les autres paves hors de la cabane. Le nid n'est plus un point
- * fixe : c'est un objet déplaçable, son accès se vérifie comme celui des autres objets.
+ * Cases interdites à la pose, pour chaque côté de ferme : le portillon, et rien d'autre de fixe.
+ * La cabane (un objet comme les autres) et la case devant sa porte sont vérifiées par game-core.
  */
-function accesFixesDe(d: DecorFerme): AccesFixe[] {
-  const sousCabane = (c: CaseGrille) => d.cabane.some((k) => memeCase(k, c));
-  const paves = d.chemin.filter((c) => !sousCabane(c));
-  const porte = paves[0];
-  const portillon = d.chemin[d.chemin.length - 1];
-  if (!porte || !portillon) throw new Error('Chemin sans porte ni portillon');
-  return [
-    { id: 'porte-cabane', case: porte },
-    { id: 'portillon', case: portillon },
-    ...paves.slice(1, -1).map((c) => ({ id: 'chemin' as const, case: c })),
-  ];
-}
-
-/** Cases interdites à la pose, pour chaque côté de ferme (voir DECOR_PAR_TAILLE). */
 export const CASES_INTERDITES_PAR_TAILLE: Readonly<Record<number, readonly CaseGrille[]>> =
-  Object.fromEntries(TAILLES_FERME.map((t) => [t, interditesDe(decorDeTaille(t))]));
+  Object.fromEntries(TAILLES_FERME.map((t) => [t, [decorDeTaille(t).portillon]]));
 
 /**
- * Points fixes (porte de la cabane, portillon, chemin) pour chaque côté de ferme. Pour savoir si
- * une case est atteignable : remplissage par voisinage 4 directions depuis le portillon, en
- * traitant comme murs la cabane et tous les objets posés (dont le nid, Piquou et la boîte). Les
- * cases du chemin et du portillon sont interdites à la pose mais on y marche.
+ * Points fixes pour chaque côté de ferme : le portillon. Pour savoir si une case est atteignable :
+ * remplissage par voisinage 4 directions depuis le portillon, en traitant comme murs tous les
+ * objets posés (la cabane, le nid, Piquou et la boîte compris). On marche sur le portillon, on
+ * n'y pose rien.
  */
 export const ACCES_FIXES_PAR_TAILLE: Readonly<Record<number, readonly AccesFixe[]>> =
-  Object.fromEntries(TAILLES_FERME.map((t) => [t, accesFixesDe(decorDeTaille(t))]));
+  Object.fromEntries(
+    TAILLES_FERME.map((t) => [t, [{ id: 'portillon' as const, case: decorDeTaille(t).portillon }]]),
+  );
 
-/** Cases interdites de la ferme de départ (8 × 8). */
+/** Cases interdites de la ferme de départ (8 × 8) : le portillon. */
 export const CASES_INTERDITES: readonly CaseGrille[] = CASES_INTERDITES_PAR_TAILLE[8]!;
 
+/**
+ * La cabane d'un niveau (1 à 4, section 9.1 de docs/game-design.md), vue par le placement, à la
+ * rotation 0 : son emprise en cases (largeur selon i, profondeur selon j) et la case de sa porte,
+ * comptée depuis le coin aux plus petits i et j. La porte est sur la façade avant (dernière rangée,
+ * dj = profondeur − 1), deuxième case en partant de la gauche (di = 1) : c'est là que partait le
+ * chemin que posait la scène, à chaque niveau. La case devant la porte (dj + 1, hors de l'emprise)
+ * doit rester libre et atteignable ; elle tourne avec la cabane.
+ */
+export interface CabaneDeNiveau {
+  largeur: number;
+  profondeur: number;
+  porte: { di: number; dj: number };
+}
+
+/**
+ * Emprises et portes de la cabane, du niveau 1 (indice 0) au niveau 4. Dérivées des cases
+ * « cabane » que la scène prenait (`casesDuDecor` de apps/web/src/scene/placementScene.ts,
+ * 12 décembre 2026 : 3 × 3, 4 × 4, 5 × 5, puis 7 × 6 pour le manoir) ; le test de content garde
+ * ces anciennes cases.
+ */
+export const CABANE_PAR_NIVEAU: readonly CabaneDeNiveau[] = [
+  { largeur: 3, profondeur: 3, porte: { di: 1, dj: 2 } },
+  { largeur: 4, profondeur: 4, porte: { di: 1, dj: 3 } },
+  { largeur: 5, profondeur: 5, porte: { di: 1, dj: 4 } },
+  { largeur: 7, profondeur: 6, porte: { di: 1, dj: 5 } },
+];
+
+/**
+ * Pose de départ de la cabane dans une ferme de côté `taille` : collée au coin du fond à gauche
+ * (coin aux plus petits i et j de la ferme), porte vers la caméra. C'est là qu'était la cabane fixe.
+ */
+export const CABANE_DEPART_PAR_TAILLE: Readonly<
+  Record<number, { i: number; j: number; rotation: Rotation }>
+> = Object.fromEntries(
+  TAILLES_FERME.map((t) => {
+    const { min } = bornesGrille(t);
+    return [t, { i: min, j: min, rotation: 0 as Rotation }];
+  }),
+);
+
 export type ObjetId =
-  'foin' | 'gamelle' | 'biberon' | 'mangeoire' | 'abreuvoir' | 'nid' | 'piquou' | 'boite';
+  | 'cabane'
+  | 'foin'
+  | 'gamelle'
+  | 'biberon'
+  | 'mangeoire'
+  | 'abreuvoir'
+  | 'nid'
+  | 'piquou'
+  | 'boite';
 
 /**
  * Orientation d'un objet : nombre de quarts de tour dans le sens des aiguilles d'une montre, vu
@@ -311,16 +173,23 @@ export type CoteAcces = 'avant' | 'arriere' | 'gauche' | 'droite';
 
 export interface ObjetDeplacable {
   id: ObjetId;
-  /** Taille en cases : largeur selon i (x), profondeur selon j (z). */
+  /**
+   * Taille en cases : largeur selon i (x), profondeur selon j (z). Pour la cabane, celle du
+   * niveau 1 : la taille suit le niveau (CABANE_PAR_NIVEAU).
+   */
   taille: { largeur: number; profondeur: number };
-  /** Case de départ du coin haut-gauche de l'objet (plus petits i et j qu'il occupe). */
+  /**
+   * Case de départ du coin haut-gauche de l'objet (plus petits i et j qu'il occupe), dans la
+   * ferme de départ (8 × 8). Pour la cabane, voir aussi CABANE_DEPART_PAR_TAILLE.
+   */
   caseDepart: { i: number; j: number };
   /** Orientation de départ. */
   rotationDepart: Rotation;
   /**
    * Côtés par où un cochon d'Inde mange ou boit, à la rotation 0 (ils tournent avec l'objet).
    * Il suffit d'une case d'accès libre et atteignable. Vide : aucun accès exigé (Piquou, la boîte
-   * aux lettres) ; l'objet compte quand même comme un mur.
+   * aux lettres) ; l'objet compte quand même comme un mur. La cabane n'en a pas : sa porte
+   * (CABANE_PAR_NIVEAU) suit une règle plus stricte (case devant la porte libre et atteignable).
    */
   acces: readonly CoteAcces[];
   /** Objets de départ que cet achat remplace (ils disparaissent à l'achat). */
@@ -356,10 +225,25 @@ export interface ObjetDeplacable {
  * Ils restent en fin de liste : en relisant une ancienne sauvegarde, les objets déjà déplacés par
  * le joueur gardent leur place et ce sont eux qui s'écartent si besoin.
  *
- * La cabane ne bouge pas encore (étape suivante) ; les futures cachettes et jouets (J6)
+ * La cabane (étape B, 12 décembre 2026) est un objet déplaçable toujours présent, en tête de liste :
+ * en relisant une sauvegarde ou quand elle grandit, c'est elle qui garde sa place et les autres
+ * objets qui s'écartent. Son emprise et sa porte suivent son niveau (CABANE_PAR_NIVEAU), sa pose
+ * de départ la taille de la ferme (CABANE_DEPART_PAR_TAILLE). Les futures cachettes et jouets (J6)
  * s'ajouteront ici.
  */
 export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
+  {
+    id: 'cabane',
+    taille: {
+      largeur: CABANE_PAR_NIVEAU[0]!.largeur,
+      profondeur: CABANE_PAR_NIVEAU[0]!.profondeur,
+    },
+    caseDepart: { i: CABANE_DEPART_PAR_TAILLE[8]!.i, j: CABANE_DEPART_PAR_TAILLE[8]!.j },
+    rotationDepart: 0,
+    // Pas de côté d'accès : la case devant la porte suit sa propre règle (game-core).
+    acces: [],
+    visuel: 'La cabane en planches de la ferme : son modèle suit son niveau (ACHATS[].visuel).',
+  },
   {
     id: 'foin',
     taille: { largeur: 1, profondeur: 1 },
@@ -444,7 +328,7 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
   },
 ];
 
-/** Points fixes de la ferme de départ (8 × 8) : porte (1, 3), portillon (4, 7), chemin. */
+/** Points fixes de la ferme de départ (8 × 8) : le portillon (4, 7). */
 export const ACCES_FIXES: readonly AccesFixe[] = ACCES_FIXES_PAR_TAILLE[8]!;
 
 /** Réglages du geste de déplacement. */
@@ -461,7 +345,10 @@ export const TEXTES_PLACEMENT = {
   pose: 'Hop, posé ! Ça te plaît comme ça ?',
   /** Lâché sur une case prise : l'objet revient à sa place. */
   refuse: 'Pas de place ici ! Essaie une case verte.',
-  /** Pose ou rotation qui boucherait un accès (objet, nid, porte, chemin) : l'objet revient. */
+  /**
+   * Pose ou rotation qui boucherait un accès (objet, nid, porte de la cabane, chemin jusqu'au
+   * portillon) : l'objet revient.
+   */
   bloque: 'Les cochons ne pourraient plus y accéder !',
   /** On essaie de déplacer le nid pendant la sieste (naissance en cours) : il reste là. */
   nidOccupe: 'Chut, le nid est occupé !',
@@ -473,6 +360,7 @@ export const TEXTES_PLACEMENT = {
   deplacer: 'Déplacer {nom}',
   /** Noms courts des objets déplaçables. */
   objets: {
+    cabane: 'Cabane',
     foin: 'Foin',
     gamelle: 'Gamelle',
     biberon: 'Biberon',
