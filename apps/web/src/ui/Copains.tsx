@@ -153,8 +153,8 @@ export function Copains({
   const [occupe, setOccupe] = useState(false);
   /**
    * Dessins reçus des derniers jours (AMIS.dessinsGardesJours), vus ou non : la boîte les
-   * garde. Ceux pas encore vus sont en avant et marqués lus dès que l'onglet Boîte les montre
-   * (ils restent en avant jusqu'à la prochaine relève, à la fermeture de la carte).
+   * garde. Ceux pas encore vus sont bordés et marqués lus dès que l'onglet Boîte les montre
+   * (la bordure part à la relève suivante : fermeture de la carte, ou au plus 60 s).
    */
   const emojisVus = nouvelles?.emojis ?? AUCUN_EMOJI;
   const emojisMarques = useRef(new Set<string | number>());

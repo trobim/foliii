@@ -364,6 +364,8 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
           .eq('pour', joueurId)
           // Pas encore vus (tous), ou vus mais récents : la boîte les garde.
           .or(`lu.eq.false,cree_le.gte.${new Date(dessinsDepuis).toISOString()}`)
+          // Les pas-encore-vus d'abord : jamais cachés derrière des dessins déjà vus.
+          .order('lu', { ascending: true })
           .order('cree_le', { ascending: false })
           .limit(BOITE_MAX),
         db

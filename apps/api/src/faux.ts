@@ -334,7 +334,7 @@ export class FauxDepot implements Depot {
         })),
       emojis: this.emojis
         .filter((x) => x.pour === joueurId && (!x.lu || x.creeLe >= dessinsDepuis))
-        .sort((a, b) => b.creeLe - a.creeLe)
+        .sort((a, b) => Number(a.lu) - Number(b.lu) || b.creeLe - a.creeLe)
         .map((x) => ({
           id: x.id,
           dePseudo: this.pseudo(x.de) ?? '?',

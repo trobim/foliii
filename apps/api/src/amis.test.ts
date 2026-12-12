@@ -311,8 +311,12 @@ describe('émojis', () => {
     // Vu : il reste dans la boîte (sans lever le drapeau) pendant AMIS.dessinsGardesJours.
     const lus = () => get(m, tom, '/api/amis/nouvelles');
     expect(NouvellesSchema.parse((await lus()).corps).emojis).toMatchObject([{ id: 1, lu: true }]);
+    // Un dessin pas encore vu reste, même vieux ; les vus de plus de 7 jours partent.
+    await post(m, zoe, `/api/amis/${tom.id}/emoji`, { emoji: 'bravo' });
     m.avancer(AMIS.dessinsGardesJours * 24 * 3600_000 + 1);
-    expect(NouvellesSchema.parse((await lus()).corps).emojis).toEqual([]);
+    expect(NouvellesSchema.parse((await lus()).corps).emojis).toMatchObject([
+      { id: 2, emoji: 'bravo', lu: false },
+    ]);
   });
 
   it('pas d’émoji libre, pas d’émoji à un non-ami', async () => {
