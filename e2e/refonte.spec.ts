@@ -214,6 +214,46 @@ test.describe('Piquou', () => {
   });
 });
 
+test.describe('Messages en haut', () => {
+  test('la bulle de Piquou et la réaction s’affichent en haut, sous les coins, sans se chevaucher', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await expect(cactus(page)).toBeVisible();
+    await appuyer(bouton(page, 'Popcorn'));
+    await bouton(page, 'Foin').click();
+    await expect(reaction(page)).toContainText(/\S/);
+    await page.waitForTimeout(500);
+    const boites = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '.zone-messages .bulle:not(.masque), .reaction.visible, .piquou, .bouton-reglages',
+        ),
+      ].map((e) => {
+        const r = e.getBoundingClientRect();
+        return { nom: e.className, g: r.left, d: r.right, h: r.top, b: r.bottom };
+      }),
+    );
+    const vue = page.viewportSize();
+    expect(boites.length).toBe(4);
+    const coins = boites.filter((b) => /piquou|reglages/.test(b.nom));
+    const messages = boites.filter((b) => !/piquou|reglages/.test(b.nom));
+    for (const m of messages) {
+      // En haut : sous les coins, dans la moitié haute de l'écran.
+      for (const c of coins) expect(m.h, m.nom).toBeGreaterThanOrEqual(c.b);
+      expect(m.b, m.nom).toBeLessThan((vue?.height ?? 0) / 2);
+      expect(m.g, m.nom).toBeGreaterThanOrEqual(0);
+      expect(m.d, m.nom).toBeLessThanOrEqual(vue?.width ?? 0);
+    }
+    for (const [i, a] of boites.entries()) {
+      for (const b of boites.slice(i + 1)) {
+        const touche = a.g < b.d && b.g < a.d && a.h < b.b && b.h < a.b;
+        expect(touche, `${a.nom} / ${b.nom}`).toBe(false);
+      }
+    }
+  });
+});
+
 test.describe('Éventail « + »', () => {
   test('« + » ouvert : icônes seules, aucun bouton ne se chevauche, tout reste dans l’écran', async ({
     page,

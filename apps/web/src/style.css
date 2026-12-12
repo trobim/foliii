@@ -180,10 +180,10 @@ body,
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'haut-gauche .      haut-droite'
-    'bulle       bulle  jetons'
-    'quetes      .      jetons'
-    'bas-gauche  bas-centre bas-droite';
+    'haut-gauche .          haut-droite'
+    'messages    messages   messages'
+    'quetes      .          jetons'
+    'bas-gauche  .          bas-droite';
   gap: var(--espace-2);
   padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
   pointer-events: none;
@@ -226,6 +226,28 @@ body,
   align-items: flex-end;
 }
 
+/*
+ * Messages (bulle de Piquou, réaction au dernier geste) : toujours en haut, sous les boutons de
+ * coin, empilés dans le flux pour ne jamais se chevaucher (règle de Fabio, 12 décembre 2026).
+ */
+.zone-messages {
+  grid-area: messages;
+  flex-direction: column;
+  align-items: flex-start;
+  z-index: 2;
+}
+
+.zone-messages > .reaction {
+  align-self: center;
+}
+
+.zone-messages > .bulle:not(.masque) {
+  position: relative;
+  top: auto;
+  /* Place pour la pointe tournée vers Piquou. */
+  margin-top: var(--espace-2);
+}
+
 .zone-quetes {
   grid-area: quetes;
   align-self: center;
@@ -233,12 +255,6 @@ body,
 
 .zone-bas-gauche {
   grid-area: bas-gauche;
-  align-items: flex-end;
-}
-
-.zone-bas-centre {
-  grid-area: bas-centre;
-  justify-content: center;
   align-items: flex-end;
 }
 
@@ -390,6 +406,7 @@ body,
 
 /* ---------- Bulle de Piquou ---------- */
 
+/* La bulle d'aide pend sous Piquou ; la bulle des messages est dans la pile du haut. */
 .bulle {
   position: absolute;
   top: calc(100% + var(--espace-3));
@@ -792,7 +809,7 @@ body,
   border-radius: var(--rayon-rond);
   box-shadow: var(--ombre-carte);
   opacity: 0;
-  transform: translateY(8px) scale(0.95);
+  transform: translateY(-8px) scale(0.95);
   transition:
     opacity var(--duree-douce),
     transform var(--duree-douce);

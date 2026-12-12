@@ -8,31 +8,43 @@ import { TI } from './textes';
 const ID_AIDE = 'aide-piquou';
 
 interface Props {
-  /** Dernier message de Piquou (conseil, salutation, « Bientôt ! »). */
-  texte: string;
-  /** La bulle du message est montrée (elle se replie seule après quelques secondes). */
-  bulleVisible: boolean;
-  onFermerBulle: () => void;
   aideOuverte: boolean;
   onAide: () => void;
   onFermerAide: () => void;
 }
 
+interface PropsBulle {
+  /** Dernier message de Piquou (conseil, salutation, « Bientôt ! »). */
+  texte: string;
+  /** La bulle est montrée (elle se replie seule après quelques secondes). */
+  visible: boolean;
+  onFermer: () => void;
+}
+
 /**
- * Piquou en haut à gauche. Ses messages s'affichent d'eux-mêmes dans une bulle qui se replie
- * seule ; la bulle reste dans la page repliée (lue par les lecteurs d'écran, cachée à l'œil).
- * Toucher Piquou ouvre l'aide : les gestes du jeu.
+ * Bulle des messages de Piquou, posée dans la pile des messages en haut de l'écran (sous Piquou).
+ * Elle reste dans la page repliée (lue par les lecteurs d'écran, cachée à l'œil).
  */
-export function Piquou({
-  texte,
-  bulleVisible,
-  onFermerBulle,
-  aideOuverte,
-  onAide,
-  onFermerAide,
-}: Props) {
+export function BullePiquou({ texte, visible, onFermer }: PropsBulle) {
+  return (
+    <div
+      className={visible ? 'bulle' : 'bulle masque'}
+      data-evite-menu={visible ? '' : undefined}
+      role="status"
+      aria-label={TI.cactus}
+      onClick={onFermer}
+    >
+      <p className="bulle-texte">
+        <strong className="bulle-nom">{TEXTES.nomCactus}</strong>
+        <span>{texte}</span>
+      </p>
+    </div>
+  );
+}
+
+/** Piquou en haut à gauche. Le toucher ouvre l'aide : les gestes du jeu. */
+export function Piquou({ aideOuverte, onAide, onFermerAide }: Props) {
   const refAide = useMemo(() => refAvecSortie(), []);
-  const bulleMontree = bulleVisible && !aideOuverte;
   return (
     <>
       <button
@@ -49,18 +61,6 @@ export function Piquou({
           ?
         </span>
       </button>
-      <div
-        className={bulleMontree ? 'bulle' : 'bulle masque'}
-        data-evite-menu={bulleMontree ? '' : undefined}
-        role="status"
-        aria-label={TI.cactus}
-        onClick={onFermerBulle}
-      >
-        <p className="bulle-texte">
-          <strong className="bulle-nom">{TEXTES.nomCactus}</strong>
-          <span>{texte}</span>
-        </p>
-      </div>
       {aideOuverte && (
         <div
           ref={refAide}
