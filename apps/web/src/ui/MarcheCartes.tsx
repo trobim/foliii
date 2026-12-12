@@ -33,7 +33,7 @@ export function BandeauCommande({ prenom, commande, recompense, onAnnuler }: Ban
     <div className="bandeau-confier" data-testid="bandeau-confier" role="status">
       <div className="bandeau-texte">
         <p className="bandeau-commande">
-          <strong className="bandeau-nom">{prenom}</strong> {commande}
+          <strong className="bandeau-nom">{prenom} :</strong> {commande}
         </p>
         {recompense !== null && (
           <p className="bandeau-recompense">

@@ -62,7 +62,7 @@ export const VILLAGEOIS: readonly Villageois[] = [
     id: 'mamie-rose',
     prenom: 'Mamie Rose',
     role: 'Jardinière du village',
-    accueil: 'Bonjour mon petit ! Mes salades se sentent un peu seules.',
+    accueil: 'Bonjour toi ! Mes salades se sentent un peu seules.',
     depart: '{nom} part vivre chez Mamie Rose. Elle a un grand jardin !',
     visuel: {
       peau: '#f1c6a8',
@@ -96,15 +96,15 @@ export const VILLAGEOIS: readonly Villageois[] = [
     id: 'tao',
     prenom: 'Tao',
     role: 'Garçon du village, collectionneur de tout',
-    accueil: 'Coucou ! Je collectionne les cailloux, les billes… et bientôt toi ?',
+    accueil: 'Coucou ! J’ai des billes, des cailloux… il me manque un copain à poils !',
     depart: '{nom} part vivre chez Tao. Il lui a construit un château !',
     visuel: {
       peau: '#e0b48a',
-      cheveux: { couleur: '#1f1a1a', forme: 'coupe au bol lisse avec une mèche qui rebique' },
+      cheveux: { couleur: '#1f1a1a', forme: 'cheveux courts en épis, une mèche qui rebique' },
       vetements: { haut: '#d35b45', bas: '#4a5a7a', detail: 'sweat terracotta à capuche' },
       accessoire: 'grosse loupe ronde et sacoche à badges',
       description:
-        'Garçon rond en feutrine, peau beige doré, coupe au bol noire, sweat terracotta, grosse loupe.',
+        'Garçon rond en feutrine, peau beige doré, cheveux noirs en épis, sweat terracotta, grosse loupe.',
     },
   },
   {
@@ -112,7 +112,7 @@ export const VILLAGEOIS: readonly Villageois[] = [
     prenom: 'Marius',
     role: 'Boulanger du village',
     accueil: 'Bonjour ! J’ai senti l’odeur du foin frais depuis ma boulangerie.',
-    depart: '{nom} part vivre chez Marius. Miettes de pain à volonté !',
+    depart: '{nom} part vivre chez Marius. Il lui garde toutes ses fanes de carottes !',
     visuel: {
       peau: '#9a6440',
       cheveux: { couleur: '#2e211b', forme: 'cheveux courts frisés et petite barbe ronde' },
@@ -517,7 +517,7 @@ export const TEXTES_MARCHE = {
   arrivee: '{nom2} attend à la barrière.',
   /** Achats. */
   achats: {
-    pasAssez: 'Encore {n} pièces. Un villageois attend peut-être ?',
+    pasAssez: 'Encore {n} pièces. Les villageois passent souvent !',
     niveauRequis: 'Il faut le niveau {n}. Piquou te montre comment !',
     bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */

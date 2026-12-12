@@ -381,7 +381,7 @@ describe('XP et niveaux', () => {
     const niveaux = r.evenements.filter((e) => e.type === 'niveauGagne');
     expect(niveaux).toHaveLength(1);
     expect(niveaux[0]).toMatchObject({ niveau: 2, debloque: 'abreuvoir' });
-    expect(texteDe(niveaux[0]!.message)).toBe('Niveau 2 ! Tu débloques : Abreuvoir 🎉');
+    expect(texteDe(niveaux[0]!.message)).toBe('Niveau 2 ! Tu débloques : Abreuvoir');
     const rien = agir({ ...f, xp: 100 }, { type: 'recompenseQuete' }, T0);
     expect(rien.evenements.filter((e) => e.type === 'niveauGagne')).toHaveLength(0);
     const trois = agir({ ...f, xp: 170 }, { type: 'recompenseQuete' }, T0);
