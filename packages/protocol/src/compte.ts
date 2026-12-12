@@ -126,7 +126,7 @@ export type Joueur = z.infer<typeof JoueurSchema>;
 
 /**
  * `POST /api/compte/creer`. `ferme` (facultative) est la ferme de l'appareil : n'importe quel
- * objet JSON est accepté ici, car elle peut être ancienne (v1 à v4). Le serveur la passe par
+ * objet JSON est accepté ici, car elle peut être ancienne (v1 à v5). Le serveur la passe par
  * `migrerFerme` de game-core puis `FermeSchema`, et vérifie sa taille (FERME_MAX_OCTETS) ;
  * invalide, il répond `fermeInvalide`. Absente, le compte reçoit une ferme neuve.
  */

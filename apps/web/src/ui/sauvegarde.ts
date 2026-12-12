@@ -3,7 +3,7 @@ import { FermeSchema } from '@foliii/protocol';
 
 /**
  * Clé de la sauvegarde locale (contrat d'écran J1). Gardée depuis : une ferme plus ancienne (v1 à
- * v4) qui s'y trouve est migrée à la lecture (`migrerFerme`, jusqu'à la v5 du marché J3), puis
+ * v4) qui s'y trouve est migrée à la lecture (`migrerFerme`, jusqu’à la v6 (placement libre)), puis
  * réécrite dans la dernière version à la première sauvegarde.
  */
 export const CLE_SAUVEGARDE = 'foliii.ferme.v1';

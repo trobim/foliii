@@ -309,3 +309,35 @@ export function IconeAppareil({ classe }: Props) {
     </svg>
   );
 }
+
+/** Tourner : une flèche ronde d'un quart de tour (l'objet pivote). */
+export function IconeTourner({ classe }: Props) {
+  return (
+    <svg {...base(classe)}>
+      <path
+        d="M18.5 12.5a6.5 6.5 0 1 1-2.1-4.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <path d="M19.6 3.6l-.3 5.6-5.5-.6z" fill="currentColor" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** OK : une coche épaisse aux bouts ronds. */
+export function IconeOk({ classe }: Props) {
+  return (
+    <svg {...base(classe)}>
+      <path
+        d="M5 12.5l4.5 4.5L19 7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CASES_INTERDITES, OBJETS_DEPLACABLES } from '@foliii/content';
 import { ZONE_VILLAGEOIS } from './Villageois';
 import {
   ANGLE_BAISSE,
@@ -9,8 +10,6 @@ import {
 } from './boiteScene';
 import { CHAMPIGNONS, BUISSONS, CAILLOUX, HERBES_HAUTES, estLibre } from './ambiancePlan';
 import {
-  ABREUVOIR,
-  MANGEOIRE,
   CHEMIN_VILLAGE,
   OBSTACLES,
   PORTE_ARRIVEE,
@@ -18,23 +17,10 @@ import {
   PLACES_VILLAGEOIS,
   PORTILLON,
   RECT_CABANE,
-  panneauDe,
   trajetCochonConfie,
   versLaDroite,
 } from './marchePlan';
-import {
-  BIBERON,
-  BOITE,
-  CACTUS,
-  CHEMIN,
-  CLOTURE,
-  ENCLOS,
-  FLEURS,
-  FOIN,
-  GAMELLE,
-  MARGE_ENCLOS,
-  TAILLE,
-} from './plan';
+import { BOITE, CACTUS, CHEMIN, CLOTURE, ENCLOS, FLEURS, MARGE_ENCLOS, TAILLE } from './plan';
 
 const loin = (x: number, z: number, r: number) =>
   Math.hypot(BOITE.x - x, BOITE.z - z) > BOITE.rayon + r;
@@ -79,16 +65,27 @@ describe('boîte aux lettres : sa place (BOITE)', () => {
     expect(dansCabane).toBe(false);
     for (const [x, z, r] of OBSTACLES) expect(loin(x, z, r)).toBe(true);
     expect(loin(CACTUS.x, CACTUS.z, 0.6)).toBe(true);
-    expect(loin(FOIN.x, FOIN.z, 0.95)).toBe(true);
-    expect(loin(GAMELLE.x, GAMELLE.z, 0.6)).toBe(true);
-    expect(loin(BIBERON.x, BIBERON.z, 0.4)).toBe(true);
   });
 
-  it('laisse la place aux achats (mangeoire, abreuvoir et leurs panneaux)', () => {
-    for (const e of [MANGEOIRE, ABREUVOIR]) {
-      expect(loin(e.x, e.z, Math.hypot(e.dx, e.dz))).toBe(true);
-      const [px, pz] = panneauDe(e);
-      expect(loin(px, pz, 0.25)).toBe(true);
+  it('placement libre : les cases de la boîte sont interdites aux objets déplaçables', () => {
+    // Toute case où la boîte empiète de plus de 5 cm est dans CASES_INTERDITES (elle frôle (6, j)
+    // de 2 cm, sans gêner : les objets restent dans leur case) : aucun objet
+    // ne peut s'y poser, et aucune case de départ ne la chevauche.
+    const interdites = new Set(CASES_INTERDITES.map(([i, j]) => `${i},${j}`));
+    const i0 = Math.floor(BOITE.x - BOITE.rayon + 0.05 + TAILLE / 2);
+    const i1 = Math.floor(BOITE.x + BOITE.rayon - 0.05 + TAILLE / 2);
+    const j0 = Math.floor(BOITE.z - BOITE.rayon + 0.05 + TAILLE / 2);
+    const j1 = Math.floor(BOITE.z + BOITE.rayon - 0.05 + TAILLE / 2);
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        expect(interdites.has(`${i},${j}`), `${i},${j}`).toBe(true);
+      }
+    for (const o of OBJETS_DEPLACABLES) {
+      const { i, j } = o.caseDepart;
+      expect(
+        i > i1 || i + o.taille.largeur - 1 < i0 || j > j1 || j + o.taille.profondeur - 1 < j0,
+        o.id,
+      ).toBe(true);
     }
   });
 

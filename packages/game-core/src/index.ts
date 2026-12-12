@@ -40,6 +40,22 @@ export {
 export { envieDe, enviesEnCours, nourritureEnvie } from './envies';
 export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
 export { niveauDe, type NiveauJoueur } from './niveaux';
+/* v6 : placement libre des objets de la ferme (surbrillance, glisser-poser, achats). */
+export {
+  caseApparition,
+  casesAcces,
+  casesDe,
+  casesPossibles,
+  deplacerObjet,
+  dispositionDepart,
+  dispositionValide,
+  estRotation,
+  objetsPresents,
+  peutPoser,
+  verifierPose,
+  type RaisonPose,
+  type VerdictPose,
+} from './placement';
 /* J5 : les copains (cadeaux entre fermes, classement entre amis). */
 export {
   offrirCadeau,

@@ -1,0 +1,301 @@
+/**
+ * Déplacer les objets de la ferme au doigt (J3, décision de Fabio du 12 décembre 2026) : la
+ * logique du geste et du choix des cases, sans écran ni Three.js (testée seule). Le composant
+ * GestePlacement (dans le Canvas) branche ces fonctions sur les vrais appuis, et Ecran garde
+ * l'état du déplacement. Les règles (case libre, accès des cochons) restent dans game-core.
+ *
+ * Le geste, pour un enfant : « Appuie longtemps sur un objet, glisse-le, lâche. »
+ * - doigt posé sur un objet : on attend PLACEMENT.appuiLongMs, doigt quasi immobile
+ *   (TOLERANCE_PX) ; s'il bouge avant, c'est la caméra qui tourne, rien d'autre ;
+ * - appui long : l'objet se soulève et suit le doigt ; au lâcher, le toucher court qui suit
+ *   (le « click » du navigateur) est avalé : il n'ouvre ni carte d'achat ni fiche ;
+ * - objet déjà choisi (mode « posé, ajustable ») : le doigt posé dessus le reprend tout de suite.
+ */
+import {
+  ACHATS,
+  GRILLE,
+  NOURRITURES,
+  OBJETS_DEPLACABLES,
+  TEXTES,
+  TEXTES_PLACEMENT,
+  type ObjetId,
+  type Rotation,
+} from '@foliii/content';
+import { casesDe, verifierPose, type CaseFerme, type Ferme, type Pose } from '@foliii/game-core';
+
+/** Le doigt peut trembler de tant de px pendant l'appui long sans l'annuler. */
+export const TOLERANCE_PX = 10;
+
+/** Clé (appareil) : l'astuce « Appui long pour déplacer. » a déjà été dite. */
+export const CLE_ASTUCE_PLACEMENT = 'foliii.astuce-placement.v1';
+
+/** Durée de la petite vibration quand l'objet se soulève (ms). */
+export const VIBRATION_MS = 15;
+
+/*
+ * Textes du déplacement : tous dans @foliii/content. `ok`, `deplacer` et `objets` ne sont pas
+ * encore dans TEXTES_PLACEMENT (demandés à game-designer) : on les y lit dès qu'ils existent, et
+ * en attendant on reprend des textes déjà dans le contenu (« OK » de la carte d'absence, noms de
+ * la nourriture et des achats).
+ */
+type TextesEnPlus = Partial<{
+  ok: string;
+  deplacer: string;
+  annuler: string;
+  objets: Partial<Record<ObjetId, string>>;
+}>;
+const EN_PLUS = TEXTES_PLACEMENT as typeof TEXTES_PLACEMENT & TextesEnPlus;
+
+/** Nom d'un objet déplaçable, pris dans le contenu. */
+export function nomObjet(objet: ObjetId): string {
+  const nom =
+    EN_PLUS.objets?.[objet] ??
+    ACHATS.find((a) => a.id === objet)?.nom ??
+    NOURRITURES.find((n) => n.id === objet)?.nom ??
+    (objet === 'biberon' ? TEXTES.miniDefis.biberon.titre : undefined);
+  // La gamelle n'a pas encore de nom dans le contenu : premier mot de sa consigne visuelle.
+  return nom ?? OBJETS_DEPLACABLES.find((o) => o.id === objet)?.visuel.split(' ')[0] ?? objet;
+}
+
+export const TP = {
+  ...TEXTES_PLACEMENT,
+  ok: EN_PLUS.ok ?? TEXTES.absence.toucher,
+  annuler: EN_PLUS.annuler ?? TEXTES.interface.annuler,
+  /**
+   * Jeton clavier d'un objet : « Déplacer {nom} » quand le contenu l'aura ; en attendant, le nom
+   * suivi de l'astuce (« Foin : Appui long pour déplacer. »), jamais le nom seul (le bouton
+   * « Foin » du menu d'un cochon d'Inde porte déjà ce nom).
+   */
+  deplacer: (objet: ObjetId) =>
+    EN_PLUS.deplacer
+      ? EN_PLUS.deplacer.replaceAll('{nom}', nomObjet(objet))
+      : `${nomObjet(objet)} : ${TEXTES_PLACEMENT.astuce}`,
+} as const;
+
+/* ------------------------------------------------------------------ cases et objets */
+
+/** Taille d'un objet tourné (largeur selon i, profondeur selon j). */
+export function tailleTournee(
+  objet: ObjetId,
+  rotation: Rotation,
+): { largeur: number; profondeur: number } {
+  const t = OBJETS_DEPLACABLES.find((o) => o.id === objet)?.taille ?? { largeur: 1, profondeur: 1 };
+  return rotation % 2 === 0 ? t : { largeur: t.profondeur, profondeur: t.largeur };
+}
+
+/** Centre (x, z) de l'emprise d'un objet ainsi posé. */
+export function centreEmprise(objet: ObjetId, pose: Pose): { x: number; z: number } {
+  const { largeur, profondeur } = tailleTournee(objet, pose.rotation);
+  return {
+    x: pose.i + largeur / 2 - GRILLE.colonnes / 2,
+    z: pose.j + profondeur / 2 - GRILLE.rangees / 2,
+  };
+}
+
+/**
+ * La case de coin d'un objet tourné de `rotation` dont le centre de l'emprise est au plus près
+ * de (x, z), ou `null` si ce centre tombe hors de l'île. Pour un objet d'une case, c'est la case
+ * sous le point ; pour la mangeoire (2 × 1), le coin qui met son milieu au plus près.
+ */
+export function coinDepuisCentre(
+  objet: ObjetId,
+  rotation: Rotation,
+  x: number,
+  z: number,
+): CaseFerme | null {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const demiI = GRILLE.colonnes / 2;
+  const demiJ = GRILLE.rangees / 2;
+  if (x < -demiI || x >= demiI || z < -demiJ || z >= demiJ) return null;
+  const { largeur, profondeur } = tailleTournee(objet, rotation);
+  // Collé au bord : une mangeoire tenue par son milieu se pose quand même contre la clôture.
+  const borne = (v: number, max: number) => Math.min(Math.max(v, 0), max);
+  return {
+    i: borne(Math.floor(x + demiI - largeur / 2 + 0.5), GRILLE.colonnes - largeur),
+    j: borne(Math.floor(z + demiJ - profondeur / 2 + 0.5), GRILLE.rangees - profondeur),
+  };
+}
+
+/** Écart (x, z) entre le point du sol sous le doigt et le centre de l'objet au moment de le prendre. */
+export interface Ancrage {
+  dx: number;
+  dz: number;
+}
+
+/**
+ * L'ancrage du doigt sur l'objet, au moment de l'appui long : l'objet garde cet écart avec le
+ * doigt pendant tout le glissé (il ne saute pas sous le doigt, même la mangeoire de deux cases,
+ * même touchée par le haut). Écart borné à deux cases (un doigt posé loin de l'objet).
+ */
+export function ancrage(objet: ObjetId, pose: Pose, sol: { x: number; z: number }): Ancrage {
+  const c = centreEmprise(objet, pose);
+  const borne = (v: number) => Math.max(-2, Math.min(2, v));
+  return { dx: borne(sol.x - c.x), dz: borne(sol.z - c.z) };
+}
+
+/** La case de coin visée quand le doigt est au-dessus du point du sol (x, z). */
+export function coinVise(
+  objet: ObjetId,
+  rotation: Rotation,
+  ancre: Ancrage,
+  sol: { x: number; z: number } | null,
+): CaseFerme | null {
+  if (!sol) return null;
+  return coinDepuisCentre(objet, rotation, sol.x - ancre.dx, sol.z - ancre.dz);
+}
+
+/** L'objet présent qui occupe cette case (`casesDe` de game-core), ou `null`. */
+export function objetSurCase(
+  c: CaseFerme | null,
+  presents: readonly ObjetId[],
+  disposition: Readonly<Record<ObjetId, Pose>>,
+): ObjetId | null {
+  if (!c) return null;
+  for (const id of presents) {
+    const pose = disposition[id];
+    if (casesDe(id, pose, pose.rotation).some((k) => k.i === c.i && k.j === c.j)) return id;
+  }
+  return null;
+}
+
+/** Même case de coin (ou toutes deux absentes). */
+export const memeCase = (a: CaseFerme | null, b: CaseFerme | null): boolean =>
+  a === b || (a !== null && b !== null && a.i === b.i && a.j === b.j);
+
+/**
+ * La rotation suivante acceptée pour l'objet sur ce coin : un quart de tour, sinon deux, sinon
+ * trois (`verifierPose` de game-core). `null` : aucune autre rotation ne va ici.
+ */
+export function rotationSuivante(
+  ferme: Ferme,
+  objet: ObjetId,
+  coin: CaseFerme,
+  rotation: Rotation,
+): Rotation | null {
+  for (let pas = 1; pas <= 3; pas++) {
+    const r = ((rotation + pas) % 4) as Rotation;
+    if (verifierPose(ferme, objet, coin, r).ok) return r;
+  }
+  return null;
+}
+
+/** Le message d'un refus de pose : « bloque » si un accès serait coupé, sinon « refuse ». */
+export function texteRefus(ferme: Ferme, objet: ObjetId, coin: CaseFerme | null, r: Rotation) {
+  if (!coin) return TP.refuse;
+  const v = verifierPose(ferme, objet, coin, r);
+  return !v.ok && v.raison === 'bloque' ? TP.bloque : TP.refuse;
+}
+
+/** Case voisine pour une flèche du clavier (i vers la droite, j vers la caméra). */
+export function caseVoisine(c: CaseFerme, touche: string): CaseFerme | null {
+  switch (touche) {
+    case 'ArrowLeft':
+      return { i: c.i - 1, j: c.j };
+    case 'ArrowRight':
+      return { i: c.i + 1, j: c.j };
+    case 'ArrowUp':
+      return { i: c.i, j: c.j - 1 };
+    case 'ArrowDown':
+      return { i: c.i, j: c.j + 1 };
+    default:
+      return null;
+  }
+}
+
+/* ------------------------------------------------------------------ le geste */
+
+export type PhaseGeste = 'repos' | 'attente' | 'glisse';
+
+/** Ce qu'un mouvement du doigt a changé. */
+export type SuiteMouvement = 'rien' | 'annule' | 'suit';
+
+/**
+ * Le geste d'un doigt sur un objet, sans horloge ni DOM (le minuteur de l'appui long est dans le
+ * composant, qui appelle `appuiLong()`). Un seul doigt à la fois : un second doigt annule l'attente
+ * (pincement pour zoomer), et il est ignoré pendant un glissé.
+ */
+export class GesteDeplacement {
+  phase: PhaseGeste = 'repos';
+  objet: ObjetId | null = null;
+  doigt: number | null = null;
+  private x = 0;
+  private y = 0;
+  private avaler = false;
+
+  /**
+   * Doigt posé sur `objet` (ou ailleurs : `null`). `tout de suite` : objet déjà choisi, il suit
+   * le doigt sans appui long. Rend vrai si le geste commence (il faut alors lancer le minuteur
+   * de l'appui long, sauf `toutDeSuite`).
+   */
+  poser(doigt: number, x: number, y: number, objet: ObjetId | null, toutDeSuite = false): boolean {
+    // Un nouvel appui : l'éventuel toucher court avalé est passé.
+    this.avaler = false;
+    if (this.phase !== 'repos') {
+      // Second doigt : l'attente s'annule (pincement), un glissé continue sans lui.
+      if (this.phase === 'attente') this.annuler();
+      return false;
+    }
+    if (!objet) return false;
+    this.doigt = doigt;
+    this.objet = objet;
+    this.x = x;
+    this.y = y;
+    this.phase = toutDeSuite ? 'glisse' : 'attente';
+    return true;
+  }
+
+  /** Le doigt bouge : pendant l'attente, au-delà de la tolérance, c'est la caméra qui tourne. */
+  bouger(doigt: number, x: number, y: number): SuiteMouvement {
+    if (doigt !== this.doigt) return 'rien';
+    if (this.phase === 'attente') {
+      if (Math.hypot(x - this.x, y - this.y) > TOLERANCE_PX) {
+        this.annuler();
+        return 'annule';
+      }
+      return 'rien';
+    }
+    return this.phase === 'glisse' ? 'suit' : 'rien';
+  }
+
+  /** Le minuteur de l'appui long est arrivé au bout : l'objet se soulève (vrai) s'il attendait. */
+  appuiLong(): boolean {
+    if (this.phase !== 'attente') return false;
+    this.phase = 'glisse';
+    return true;
+  }
+
+  /**
+   * Le doigt se lève. 'lacher' : fin d'un glissé (le toucher court qui suit sera avalé) ;
+   * 'court' : toucher court sur l'objet (il garde son rôle habituel) ; 'rien' : autre doigt.
+   */
+  lever(doigt: number): 'lacher' | 'court' | 'rien' {
+    if (doigt !== this.doigt) return 'rien';
+    const phase = this.phase;
+    this.phase = 'repos';
+    this.doigt = null;
+    if (phase === 'glisse') {
+      this.avaler = true;
+      return 'lacher';
+    }
+    return phase === 'attente' ? 'court' : 'rien';
+  }
+
+  /** Abandon (doigt annulé par le navigateur, second doigt, menu ouvert). */
+  annuler(): void {
+    this.phase = 'repos';
+    this.doigt = null;
+    this.objet = null;
+  }
+
+  /** Le « click » qui arrive : à avaler s'il suit la fin d'un glissé (une seule fois). */
+  avalerClic(): boolean {
+    const oui = this.avaler;
+    this.avaler = false;
+    return oui;
+  }
+
+  /** Après un glissé, le prochain « click » sera avalé (toucher ailleurs qui ferme le mode). */
+  avalerLeProchainClic(): void {
+    this.avaler = true;
+  }
+}

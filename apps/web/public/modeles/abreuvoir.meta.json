@@ -1,0 +1,13 @@
+{
+  "slug": "abreuvoir",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/abreuvoir.png",
+  "aiModel": "latest",
+  "taskId": "01a26b47-7035-77d0-ac2a-9f205c6345a3",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 4000,
+  "modelPath": "abreuvoir.glb",
+  "createdAt": "2026-12-12T17:24:45.315Z"
+}

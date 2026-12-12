@@ -5,7 +5,14 @@ import type {
   VillageoisId,
   VisuelVillageois,
 } from '@foliii/content';
-import { achatsEtats, niveauCabane, villageoisALaBarriere, type Ferme } from '@foliii/game-core';
+import {
+  achatsEtats,
+  niveauCabane,
+  objetsPresents,
+  villageoisALaBarriere,
+  type Ferme,
+} from '@foliii/game-core';
+import type { PlacementEnScene } from './placementScene';
 
 /**
  * Le marché du village vu par la scène (J3). Module pur (pas de Three.js) : l'interface le
@@ -36,6 +43,11 @@ export interface MarcheEnScene {
   emplacements: Readonly<Record<AchatEmplacement, EtatEmplacement>>;
   /** Niveau de la cabane (1 à 4, section 9.1) : la scène affiche le modèle de ce niveau. */
   niveauCabane: number;
+  /**
+   * Placement libre (ferme v6) : où sont le foin, la gamelle, le biberon, la mangeoire et
+   * l'abreuvoir, et lesquels sont là. Absent : cases de départ (`placementDepart`).
+   */
+  placement?: PlacementEnScene | undefined;
 }
 
 /**
@@ -65,6 +77,7 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
     })),
     emplacements: { mangeoire: etatDe('mangeoire'), abreuvoir: etatDe('abreuvoir') },
     niveauCabane: niveauCabane(ferme),
+    placement: { disposition: ferme.disposition, presents: objetsPresents(ferme) },
   };
 }
 

@@ -58,6 +58,22 @@
       }
     },
     {
+      "slug": "mangeoire",
+      "image": "tools/meshy/images/mangeoire.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 5000
+      }
+    },
+    {
+      "slug": "abreuvoir",
+      "image": "tools/meshy/images/abreuvoir.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 4000
+      }
+    },
+    {
       "slug": "cabane-2",
       "image": "tools/meshy/images/cabane-2.png",
       "options": {

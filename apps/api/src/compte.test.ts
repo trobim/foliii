@@ -57,13 +57,13 @@ describe('POST /api/compte/creer', () => {
     expect(CreerCompteReponseSchema.parse(r.corps).ferme.pieces).toBe(42);
   });
 
-  it('une ferme v4 est migrée en v5', async () => {
+  it('une ferme v4 est migrée en v6', async () => {
     const m = await monde();
     const r = await creer(m, { ferme: fermeV4(m.horloge() - 3600_000) });
     expect(r.statut).toBe(201);
     const corps = CreerCompteReponseSchema.parse(r.corps);
-    expect(corps.ferme.version).toBe(5);
-    expect(m.depot.fermes.get(corps.joueur.id)?.version).toBe(5);
+    expect(corps.ferme.version).toBe(6);
+    expect(m.depot.fermes.get(corps.joueur.id)?.version).toBe(6);
   });
 
   it('ferme invalide ou sans Popcorn : fermeInvalide, invitation intacte', async () => {

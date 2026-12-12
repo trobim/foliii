@@ -36,7 +36,7 @@ const heros = (id: string, sexe: 'male' | 'femelle') => ({
   neLe: 1_000,
 });
 const ferme = {
-  version: 5,
+  version: 6,
   creeLe: 1_000,
   majLe: 2_000,
   proprete: 100,
@@ -55,6 +55,13 @@ const ferme = {
   envie: null,
   quete: { index: 0, progres: 0 },
   marche: { graine: 1, arrivees: 0, envies: 0, prochaineArriveeLe: 0, prochaineEnvieLe: 0 },
+  disposition: {
+    foin: { i: 6, j: 2, rotation: 0 },
+    gamelle: { i: 5, j: 2, rotation: 0 },
+    biberon: { i: 5, j: 0, rotation: 0 },
+    mangeoire: { i: 5, j: 2, rotation: 0 },
+    abreuvoir: { i: 5, j: 0, rotation: 0 },
+  },
 };
 
 const bebe = {

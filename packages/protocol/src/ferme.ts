@@ -151,14 +151,45 @@ export const VoyageSchema = z.object({
   recueLe: Instant.optional(),
 });
 
+/** v6 : une case de la grille 8 × 8 de la ferme (GRILLE de packages/content), coin d'un objet. */
+export const CaseFermeSchema = z.object({
+  i: z.number().int().min(0).max(7),
+  j: z.number().int().min(0).max(7),
+});
+
+/** v6 : un objet déplaçable (OBJETS_DEPLACABLES de packages/content). */
+export const ObjetIdSchema = z.enum(['foin', 'gamelle', 'biberon', 'mangeoire', 'abreuvoir']);
+
+/** v6 : orientation d'un objet, en quarts de tour horaires vus de dessus (`Rotation` de content). */
+export const RotationSchema = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
+
 /**
- * La ferme sauvegardée, v5 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
- * Pour une sauvegarde qui peut être plus ancienne (v1 à v4), passer d'abord par `migrerFerme`
+ * v6 : la pose d'un objet (case du coin et rotation). La rotation est facultative à la lecture
+ * (v6 d'avant la rotation, encore envoyée par un ancien jeu) : `migrerFerme` de game-core la
+ * complète toujours (`rotationDepart`), donc une ferme migrée l'a.
+ */
+export const PoseSchema = CaseFermeSchema.extend({ rotation: RotationSchema.optional() });
+
+/**
+ * v6 : la pose de chaque objet déplaçable, présent ou non. Cases interdites, chevauchements et
+ * accès (« physique ») vérifiés par game-core (`migrerFerme`, `verifierPose`).
+ */
+export const DispositionSchema = z.object({
+  foin: PoseSchema,
+  gamelle: PoseSchema,
+  biberon: PoseSchema,
+  mangeoire: PoseSchema,
+  abreuvoir: PoseSchema,
+});
+
+/**
+ * La ferme sauvegardée, v6 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
+ * Pour une sauvegarde qui peut être plus ancienne (v1 à v5), passer d'abord par `migrerFerme`
  * de game-core.
  */
 export const FermeSchema = z
   .object({
-    version: z.literal(5),
+    version: z.literal(6),
     creeLe: Instant,
     majLe: Instant,
     proprete: Sur100,
@@ -188,6 +219,8 @@ export const FermeSchema = z
     /** J3 : quête « premiers pas » en cours (indice dans QUETES) et son avancement. */
     quete: z.object({ index: z.number().int().min(0), progres: z.number().int().min(0) }),
     marche: EtatMarcheSchema,
+    /** v6 : où sont posés les objets déplaçables. */
+    disposition: DispositionSchema,
   })
   .refine(
     (f) =>
@@ -243,5 +276,15 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),
   /** J3 : récupérer la récompense de la quête finie. */
   z.object({ type: z.literal('recompenseQuete') }),
+  /**
+   * v6 : poser un objet présent sur une case, tourné de `rotation` (refus gentil si la pose ne va
+   * pas : prise, hors grille, ou accès des cochons coupé).
+   */
+  z.object({
+    type: z.literal('deplacerObjet'),
+    objet: ObjetIdSchema,
+    vers: CaseFermeSchema,
+    rotation: RotationSchema,
+  }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

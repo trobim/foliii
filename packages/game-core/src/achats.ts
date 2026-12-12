@@ -10,6 +10,7 @@ import {
 } from '@foliii/content';
 import { HEURE, MAX } from './etat';
 import { niveauDe } from './niveaux';
+import { poserAchat } from './placement';
 import { avancerQuete } from './quetes';
 import type { Ferme, Message } from './types';
 
@@ -105,7 +106,10 @@ export function achatsEtats(ferme: Ferme): { achat: Achat; etat: EtatAchat }[] {
   return ACHATS.map((achat) => ({ achat, etat: etatAchat(ferme, achat.id) }));
 }
 
-/** Achète (prix retiré une seule fois, quête « acheter ») ; sinon un refus gentil avec la raison. */
+/**
+ * Achète (prix retiré une seule fois, quête « acheter », objet posé à la place de ce qu'il
+ * remplace : `caseApparition`) ; sinon un refus gentil avec la raison.
+ */
 export function acheter(
   ferme: Ferme,
   id: AchatId,
@@ -128,7 +132,11 @@ export function acheter(
     case 'pasAssez':
       return refus({ groupe: 'marche', cle: 'achats.pasAssez', valeurs: { n: e.manque } });
     case 'disponible': {
-      const g = { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id] };
+      // v6 : l'objet acheté (mangeoire, abreuvoir) prend la place de ce qu'il remplace.
+      const g = poserAchat(
+        { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id] },
+        id,
+      );
       return {
         ok: true,
         ferme: avancerQuete(g, 'acheter'),
