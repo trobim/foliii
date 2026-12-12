@@ -78,7 +78,8 @@ export function useSynchro(
   );
   useEffect(() => synchro.ecouter(onAnnonce), [synchro, onAnnonce]);
 
-  // Démarrage et retour au premier plan : relecture ; arrière-plan ou fermeture : envoi.
+  // Démarrage, retour au premier plan, focus et toutes les RELANCE_MS : relecture (ou envoi si
+  // une action attend) ; arrière-plan ou fermeture : envoi.
   useEffect(() => {
     void synchro.relire();
     const visibilite = () => {
@@ -86,12 +87,16 @@ export function useSynchro(
       else void synchro.relire();
     };
     const quitter = () => synchro.quandCache();
+    // Ordinateur : la fenêtre reprend la main (on revient du téléphone) → relève.
+    const focus = () => void synchro.releve();
     document.addEventListener('visibilitychange', visibilite);
     window.addEventListener('pagehide', quitter);
-    const relance = window.setInterval(() => void synchro.envoyer(), RELANCE_MS);
+    window.addEventListener('focus', focus);
+    const relance = window.setInterval(() => void synchro.releve(), RELANCE_MS);
     return () => {
       document.removeEventListener('visibilitychange', visibilite);
       window.removeEventListener('pagehide', quitter);
+      window.removeEventListener('focus', focus);
       window.clearInterval(relance);
       synchro.arreter();
     };

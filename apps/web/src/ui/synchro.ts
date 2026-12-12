@@ -275,6 +275,19 @@ export class Synchro {
     this.signaler();
   }
 
+  /**
+   * Relève régulière (toutes les RELANCE_MS, et quand la fenêtre reprend le focus) : une action
+   * attend → elle part ; sinon la ferme du serveur est relue, et adoptée si un autre appareil
+   * l'a changée. Sur un ordinateur, la page reste « visible » pendant qu'on joue sur le
+   * téléphone : sans cette relève, elle garderait sa vieille ferme jusqu'au prochain geste.
+   * Pas encore rattaché ou ferme refusée : rien (le démarrage et le prochain geste s'en chargent).
+   */
+  async releve(): Promise<void> {
+    const c = this.compte;
+    if (!c || c.revision === null || this.refuse || this.enCours || this.echangeEnCours) return;
+    return this.relire();
+  }
+
   /** Retour au premier plan (et démarrage) : relit la ferme du serveur. */
   async relire(): Promise<void> {
     const c = this.compte;
