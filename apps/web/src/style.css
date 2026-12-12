@@ -180,7 +180,7 @@ body,
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'haut-gauche .          haut-droite'
+    'haut-gauche haut-centre haut-droite'
     'messages    messages   messages'
     'quetes      .          jetons'
     'bas-gauche  .          bas-droite';
@@ -246,6 +246,54 @@ body,
   top: auto;
   /* Place pour la pointe tournée vers Piquou. */
   margin-top: var(--espace-2);
+}
+
+/*
+ * Fiche d'un cochon d'Inde ouverte : elle occupe tout l'écran sous la ligne des coins. Les
+ * messages montent alors sur cette ligne, entre Piquou et Réglages, en version courte (deux
+ * lignes au plus), pour rester lisibles sans toucher la fiche. Un seul message à la fois : la
+ * réaction au geste passe avant la bulle de Piquou.
+ */
+.fiche-ouverte .zone-messages {
+  grid-area: haut-centre;
+  align-items: stretch;
+  justify-content: flex-start;
+  align-self: start;
+}
+
+.fiche-ouverte .zone-messages:has(.reaction.visible) > .bulle {
+  display: none;
+}
+
+.fiche-ouverte .zone-messages > .bulle:not(.masque),
+.fiche-ouverte .zone-messages > .reaction {
+  width: auto;
+  max-width: none;
+  margin-top: 0;
+  padding: 6px var(--espace-3);
+  border-radius: var(--rayon-3);
+}
+
+.fiche-ouverte .zone-messages > .bulle::before,
+.fiche-ouverte .zone-messages .bulle-nom {
+  display: none;
+}
+
+.fiche-ouverte .zone-messages .bulle-texte,
+.fiche-ouverte .zone-messages > .reaction {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--texte-petit);
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Vide : rien à l'œil, mais toujours dans la page (statut lu par les lecteurs d'écran). */
+.fiche-ouverte .zone-messages > .reaction:empty {
+  padding: 0;
+  border-width: 0;
 }
 
 .zone-quetes {

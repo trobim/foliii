@@ -223,6 +223,8 @@ test.describe('Messages en haut', () => {
     await appuyer(bouton(page, 'Popcorn'));
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
+    // Fiche refermée : la pile du haut (bulle puis réaction) reprend sa place sous les coins.
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
     const boites = await page.evaluate(() =>
       [
@@ -246,6 +248,43 @@ test.describe('Messages en haut', () => {
       expect(m.d, m.nom).toBeLessThanOrEqual(vue?.width ?? 0);
     }
     for (const [i, a] of boites.entries()) {
+      for (const b of boites.slice(i + 1)) {
+        const touche = a.g < b.d && b.g < a.d && a.h < b.b && b.h < a.b;
+        expect(touche, `${a.nom} / ${b.nom}`).toBe(false);
+      }
+    }
+  });
+});
+
+test.describe('Messages avec la fiche ouverte', () => {
+  test('fiche ouverte : le message monte entre les coins et ne touche ni la fiche ni les coins', async ({
+    page,
+  }) => {
+    await ouvrir(page);
+    await appuyer(bouton(page, 'Popcorn'));
+    await expect(menu(page, 'Popcorn')).toBeAttached();
+    await bouton(page, 'Foin').click();
+    await expect(reaction(page)).toContainText(/\S/);
+    await page.waitForTimeout(500);
+    const boites = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '.zone-messages .bulle:not(.masque), .reaction.visible, .menu-carte, .piquou, .bouton-reglages',
+        ),
+      ]
+        .filter((e) => getComputedStyle(e).display !== 'none')
+        .map((e) => {
+          const r = e.getBoundingClientRect();
+          return { nom: e.className, g: r.left, d: r.right, h: r.top, b: r.bottom };
+        }),
+    );
+    // Un seul message (la réaction), la fiche et les deux coins du haut.
+    expect(boites.map((b) => b.nom).filter((n) => /reaction|bulle/.test(n))).toHaveLength(1);
+    expect(boites.length).toBe(4);
+    const vue = page.viewportSize();
+    for (const [i, a] of boites.entries()) {
+      expect(a.g, a.nom).toBeGreaterThanOrEqual(0);
+      expect(a.d, a.nom).toBeLessThanOrEqual(vue?.width ?? 0);
       for (const b of boites.slice(i + 1)) {
         const touche = a.g < b.d && b.g < a.d && a.h < b.b && b.h < a.b;
         expect(touche, `${a.nom} / ${b.nom}`).toBe(false);
