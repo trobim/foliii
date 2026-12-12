@@ -183,7 +183,7 @@ body,
     'haut-gauche .          haut-droite'
     'messages    messages   messages'
     'quetes      .          jetons'
-    'bas-gauche  bas-centre bas-droite';
+    'bas-gauche  .          bas-droite';
   gap: var(--espace-2);
   padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
   pointer-events: none;
@@ -255,12 +255,6 @@ body,
 
 .zone-bas-gauche {
   grid-area: bas-gauche;
-  align-items: flex-end;
-}
-
-.zone-bas-centre {
-  grid-area: bas-centre;
-  justify-content: center;
   align-items: flex-end;
 }
 

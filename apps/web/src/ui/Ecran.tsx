@@ -415,6 +415,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           aideOuverte={aideOuverte}
           onAide={() => {
             setAideOuverte(true);
+            // L'aide prend la place du haut : la réaction en cours s'efface.
+            setReaction(null);
             setPlusOuvert(false);
             setReglagesOuverts(false);
             setSelectionId(null);
