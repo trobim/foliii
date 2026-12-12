@@ -7,8 +7,8 @@ import { remplir } from './textes';
 const L = TEXTES_MARCHE.libelles;
 
 /**
- * Barre de niveau en haut à gauche, toujours affichée (demande de Fabio, 12 décembre 2026) :
- * une étoile avec le numéro du niveau, puis la barre d'XP. Même hauteur que les boutons de coin.
+ * Ligne du niveau dans la barre du haut, toujours affichée (demande de Fabio, 12 décembre 2026) :
+ * l'étoile et le numéro du niveau au début, la barre d'XP fine et longue, l'XP à la fin.
  * Rien à toucher : elle laisse passer le doigt (la carte de Piquou donne le détail).
  */
 export function BarreNiveau({ niveau }: { niveau: NiveauJoueur }) {
@@ -31,10 +31,15 @@ export function BarreNiveau({ niveau }: { niveau: NiveauJoueur }) {
     >
       <span className="barre-niveau-etoile" aria-hidden="true">
         <Illustration emoji={ICONES_MARCHE.etoile} />
-        <span className="barre-niveau-nombre">{niveau.niveau}</span>
+      </span>
+      <span className="barre-niveau-nombre" aria-hidden="true">
+        {niveau.niveau}
       </span>
       <span className="barre-niveau-piste" aria-hidden="true">
         <span className="xp-rempli" style={{ width: `${pourcentXp(niveau)}%` }} />
+      </span>
+      <span className="barre-niveau-xp" aria-hidden="true">
+        {texteXp}
       </span>
     </div>
   );
