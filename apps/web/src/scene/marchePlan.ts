@@ -74,23 +74,47 @@ export function versLaDroite(p: Point): number {
 /** Bout du parvis par où les villageois arrivent et repartent (vers le village), à gauche. */
 export const ENTREE_VILLAGE: Point = [PARVIS.xMin + 0.3, ALLEE];
 
+/** Emplacement d'un achat : centre, demi-largeur (x), demi-profondeur (z), place du panneau. */
+export interface EmplacementPlan {
+  readonly x: number;
+  readonly z: number;
+  readonly dx: number;
+  readonly dz: number;
+  /** Décalage du petit panneau en bois par rapport au centre (x, z). */
+  readonly panneau: Point;
+}
+
 /**
- * Emplacements des achats, dans la bande libre au bord gauche, entre la cabane, le chemin et
- * Piquou (hors de l'enclos) : centre, demi-largeur (x), demi-profondeur (z). Ils sont grands
- * (de la taille d'un cochon d'Inde adulte, ou plus) pour qu'on les repère au premier coup
- * d'œil : la bande (de la clôture, x = -3,85, au bord des pierres du chemin, x ≈ -2,95) est
- * occupée sur toute sa largeur, et en longueur. Le gros abreuvoir, haut, est au fond (contre la
- * cabane) ; la longue mangeoire, basse, devant lui : aucun des deux ne cache l'autre.
+ * Coin repas, au fond à droite de l'enclos, entre le nid et la clôture de droite (là où la
+ * caméra de départ le voit bien, au milieu de la moitié droite de l'écran). Avant l'achat, la
+ * botte de foin et la gamelle (FOIN, GAMELLE) sont posées sur l'emplacement de la mangeoire et
+ * le petit biberon (BIBERON) sur celui de l'abreuvoir ; une fois achetés, la grande mangeoire et
+ * le gros abreuvoir les remplacent.
+ *
+ * La mangeoire est une grande auge, longue d'une fois et demie un cochon d'Inde adulte (long
+ * côté selon x), juste derrière l'enclos ; le gros abreuvoir, haut, est derrière elle, contre la
+ * clôture du fond : vu de la caméra, il dépasse au-dessus de l'auge, aucun ne cache l'autre.
  */
-export const MANGEOIRE = { x: -3.37, z: 0.2, dx: 0.43, dz: 0.72 } as const;
-export const ABREUVOIR = { x: -3.37, z: -1.1, dx: 0.43, dz: 0.45 } as const;
+export const MANGEOIRE: EmplacementPlan = {
+  x: 2.15,
+  z: -1.97,
+  dx: 0.95,
+  dz: 0.7,
+  // À droite de l'auge, contre la clôture de droite.
+  panneau: [1.15, 0.25],
+};
+export const ABREUVOIR: EmplacementPlan = {
+  x: 1.5,
+  z: -3.2,
+  dx: 0.5,
+  dz: 0.5,
+  // À droite, contre la clôture du fond (à gauche, il toucherait le nid).
+  panneau: [0.85, -0.1],
+};
 
-/** Bord gauche des pierres du chemin (colonne de x = -3 à -2) : les achats restent avant. */
-export const BORD_CHEMIN = -2.94;
-
-/** Petit panneau en bois de chaque emplacement : devant à droite du contour (vers la caméra). */
-export function panneauDe(e: { x: number; z: number; dx: number; dz: number }): Point {
-  return [e.x + e.dx + 0.2, e.z + e.dz * 0.4];
+/** Petit panneau en bois d'un emplacement (x, z). */
+export function panneauDe(e: EmplacementPlan): Point {
+  return [e.x + e.panneau[0], e.z + e.panneau[1]];
 }
 
 /**

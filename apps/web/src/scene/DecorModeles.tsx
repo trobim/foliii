@@ -2,7 +2,7 @@ import { useMemo, useRef, type JSX } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { Cactus } from './Cactus';
-import { Cabane, Cloture, CoinRepas } from './Decor';
+import { Cabane, Cloture, CoinRepas, type RemplacesParAchats } from './Decor';
 import { Modele, ModeleInstancie, type Placement } from './Modele';
 import { OmbreDouce } from './partage';
 import type { Palette } from './palettes';
@@ -60,25 +60,38 @@ export function PiquouModele({
   );
 }
 
-/** Coin repas Meshy : balle de foin, gamelle, biberon accroché à la clôture du fond. */
-export function CoinRepasModele({ palette }: { palette: Palette }): JSX.Element {
+/**
+ * Coin repas Meshy : balle de foin, gamelle, biberon accroché à la clôture du fond. La grande
+ * mangeoire achetée remplace le foin et la gamelle, le gros abreuvoir le biberon (`remplaces`).
+ */
+export function CoinRepasModele({
+  palette,
+  remplaces = {},
+}: {
+  palette: Palette;
+  remplaces?: RemplacesParAchats | undefined;
+}): JSX.Element {
   const ombre = palette.lumiere.ombre;
   return (
     <Modele
       nom="foin"
       taille={1.15}
-      secours={<CoinRepas palette={palette} />}
+      secours={<CoinRepas palette={palette} remplaces={remplaces} />}
       enveloppe={(foin) => (
         <group>
-          <group position={[FOIN.x, 0, FOIN.z]} rotation={[0, Math.PI / 4, 0]}>
+          <group
+            position={[FOIN.x, 0, FOIN.z]}
+            rotation={[0, Math.PI / 4, 0]}
+            visible={!remplaces.foin}
+          >
             <OmbreDouce c={ombre} s={[1.6, 1.5]} />
             {foin}
           </group>
-          <group position={[GAMELLE.x, 0, GAMELLE.z]}>
+          <group position={[GAMELLE.x, 0, GAMELLE.z]} visible={!remplaces.foin}>
             <OmbreDouce c={ombre} s={[1.1, 1.1]} />
             <Modele nom="gamelle" taille={0.85} secours={null} />
           </group>
-          <group position={[BIBERON.x, 0, BIBERON.z]}>
+          <group position={[BIBERON.x, 0, BIBERON.z]} visible={!remplaces.biberon}>
             <Modele nom="biberon" taille={0.95} axe="y" secours={null} />
           </group>
         </group>

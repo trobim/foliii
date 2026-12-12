@@ -14,11 +14,11 @@ import {
   melange,
 } from './partage';
 import type { Palette } from './palettes';
-import { ABREUVOIR, ANNEXE, MANGEOIRE, panneauDe } from './marchePlan';
+import { ABREUVOIR, ANNEXE, MANGEOIRE, panneauDe, type EmplacementPlan } from './marchePlan';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 
 /** Hauteur de la zone d'appui d'un emplacement (panneau compris, doigts d'enfant). */
-export const HAUT_ZONE_EMPLACEMENT = 1.6;
+export const HAUT_ZONE_EMPLACEMENT = 2.1;
 /** Le panneau regarde la caméra (qui regarde depuis +x, +z). */
 const FACE_CAMERA = Math.PI / 4;
 
@@ -162,19 +162,28 @@ function Panneau({
 }
 
 /**
- * Mangeoire achetée : grande auge en bois clair, longue comme un cochon d'Inde adulte, posée sur
- * quatre pieds dodus et débordante de foin, de carottes, de salade, d'une pomme et de rondelles
- * de concombre. Long côté selon z (la bande du bord gauche), dans l'emprise de MANGEOIRE.
+ * Échelle de la grande mangeoire : l'auge est dessinée à taille de base puis agrandie d'un bloc
+ * (foin, légumes et pieds compris), jusqu'à remplir l'emprise de MANGEOIRE.
+ */
+const ECHELLE_MANGEOIRE = 1.45;
+/** Échelle du gros abreuvoir (dessiné pour une emprise de 1 × 1). */
+const ECHELLE_ABREUVOIR = 1.25;
+
+/**
+ * Mangeoire achetée : grande auge en bois clair, longue d'une fois et demie un cochon d'Inde
+ * adulte, posée sur quatre pieds dodus et débordante de foin, de carottes, de salade, d'une
+ * pomme et de rondelles de concombre. Dessinée le long de z, puis tournée pour que son long côté
+ * suive le plus long côté de MANGEOIRE.
  */
 export function Mangeoire({ palette }: { palette: Palette }): JSX.Element {
   const m = palette.marche;
   const r = palette.repas;
   const { dx, dz } = MANGEOIRE;
-  const larg = dx * 2 - 0.08;
-  const long = dz * 2 - 0.1;
+  const larg = (Math.min(dx, dz) * 2 - 0.08) / ECHELLE_MANGEOIRE;
+  const long = (Math.max(dx, dz) * 2 - 0.1) / ECHELLE_MANGEOIRE;
   const boisClair = melange(m.auge, m.lait, 0.45);
   return (
-    <group>
+    <group rotation={[0, dx > dz ? Math.PI / 2 : 0, 0]} scale={ECHELLE_MANGEOIRE}>
       <OmbreDouce c={palette.lumiere.ombre} s={[larg + 0.35, long + 0.4]} opacite={0.5} />
       {/* Quatre pieds ronds */}
       {[-1, 1].flatMap((sx) =>
@@ -332,7 +341,7 @@ export function Abreuvoir({ palette }: { palette: Palette }): JSX.Element {
   const m = palette.marche;
   const r = palette.repas;
   return (
-    <group rotation={[0, FACE_CAMERA, 0]}>
+    <group rotation={[0, FACE_CAMERA, 0]} scale={ECHELLE_ABREUVOIR}>
       <OmbreDouce c={palette.lumiere.ombre} s={[1.05, 1.05]} opacite={0.5} />
       {/* Piquet en bois et son socle */}
       <Bloc g="bille" c={m.augeBord} p={[0, 0.05, -0.22]} s={[0.3, 0.12, 0.3]} ombre />
@@ -397,13 +406,13 @@ export function Abreuvoir({ palette }: { palette: Palette }): JSX.Element {
   );
 }
 
-const POSITIONS: Record<AchatEmplacement, typeof MANGEOIRE | typeof ABREUVOIR> = {
+const POSITIONS: Record<AchatEmplacement, EmplacementPlan> = {
   mangeoire: MANGEOIRE,
   abreuvoir: ABREUVOIR,
 };
 
 /**
- * Emplacement d'un achat près de la cabane : contour pointillé en feutrine et petit panneau en
+ * Emplacement d'un achat au coin repas : contour pointillé en feutrine et petit panneau en
  * bois (pièce d'or ; cadenas si un niveau manque), ou l'objet installé une fois acheté.
  * Touchable dans tous ses états (zone généreuse) : `onToucher(achat)` (carte d'achat, ou
  * « Déjà installé »). Sans `onToucher`, un appui compte comme le décor (`onAutre`).
@@ -438,6 +447,7 @@ export function Emplacement({
     if (contour.current) contour.current.scale.setScalar(vivant ? 1 + 0.03 * k : 1);
   });
   const [px, pz] = panneauDe(e);
+  const achete = etat === 'achete';
   useEffect(
     () => () => {
       if (curseur.current) document.body.style.cursor = '';
@@ -450,10 +460,12 @@ export function Emplacement({
     if (onToucher) onToucher(achat);
     else onAutre?.();
   };
-  const achete = etat === 'achete';
-  // Zone d'appui : le contour et le panneau, un peu plus large.
-  const zx = Math.max(e.x + e.dx, px + 0.38) - (e.x - e.dx) + 0.2;
-  const zz = e.dz * 2 + 0.3;
+  // Zone d'appui : l'objet (ou le contour) et, avant l'achat, le panneau ; un peu plus large.
+  const [ax, az] = achete ? [e.x, e.z] : [px, pz];
+  const x0 = Math.min(e.x - e.dx, ax - 0.38) - 0.1;
+  const x1 = Math.max(e.x + e.dx, ax + 0.38) + 0.1;
+  const z0 = Math.min(e.z - e.dz, az - 0.3) - 0.1;
+  const z1 = Math.max(e.z + e.dz, az + 0.3) + 0.1;
   return (
     <group
       name={`emplacement-${achat}`}
@@ -512,8 +524,8 @@ export function Emplacement({
       <mesh
         geometry={GEO.cube}
         material={MAT_INVISIBLE}
-        scale={[zx, HAUT_ZONE_EMPLACEMENT, zz]}
-        position={[e.x - e.dx - 0.1 + zx / 2, HAUT_ZONE_EMPLACEMENT / 2, e.z]}
+        scale={[x1 - x0, HAUT_ZONE_EMPLACEMENT, z1 - z0]}
+        position={[(x0 + x1) / 2, HAUT_ZONE_EMPLACEMENT / 2, (z0 + z1) / 2]}
       />
     </group>
   );

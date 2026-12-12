@@ -427,14 +427,28 @@ const GRAINS: ReadonlyArray<readonly [number, number]> = [
   [-0.18, -0.15],
 ];
 
+/** Ce que les achats du marché remplacent dans le coin repas. */
+export interface RemplacesParAchats {
+  /** La grande mangeoire achetée remplace la botte de foin et la gamelle. */
+  foin?: boolean | undefined;
+  /** Le gros abreuvoir acheté remplace le petit biberon. */
+  biberon?: boolean | undefined;
+}
+
 /** Coin repas : balles de foin, gamelle de légumes et granulés, biberon d'eau sur la clôture. */
-export function CoinRepas({ palette }: { palette: Palette }) {
+export function CoinRepas({
+  palette,
+  remplaces = {},
+}: {
+  palette: Palette;
+  remplaces?: RemplacesParAchats | undefined;
+}) {
   const c = palette.repas;
   const ombre = palette.lumiere.ombre;
   const ficelle = melange(c.foin, c.granule, 0.55);
   return (
     <group>
-      <group position={[FOIN.x, 0, FOIN.z]}>
+      <group position={[FOIN.x, 0, FOIN.z]} visible={!remplaces.foin}>
         <OmbreDouce c={ombre} s={[1.9, 1.7]} />
         {/* Deux balles de foin rondes et ficelées, et un petit tas de foin en vrac */}
         {(
@@ -477,7 +491,7 @@ export function CoinRepas({ palette }: { palette: Palette }) {
           />
         ))}
       </group>
-      <group position={[GAMELLE.x, 0, GAMELLE.z]}>
+      <group position={[GAMELLE.x, 0, GAMELLE.z]} visible={!remplaces.foin}>
         <OmbreDouce c={ombre} s={[1.1, 1.1]} />
         <mesh
           geometry={GEO_GAMELLE}
@@ -504,7 +518,7 @@ export function CoinRepas({ palette }: { palette: Palette }) {
         ))}
         <Bloc g="bille" c={c.salade} p={[-0.06, 0.24, 0.14]} s={[0.22, 0.09, 0.18]} />
       </group>
-      <group position={[BIBERON.x, 0, BIBERON.z]}>
+      <group position={[BIBERON.x, 0, BIBERON.z]} visible={!remplaces.biberon}>
         {/* Planchette accrochée à la clôture */}
         <mesh
           geometry={boite(0.32, 0.62, 0.06, 0.03)}

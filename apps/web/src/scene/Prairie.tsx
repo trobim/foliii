@@ -264,7 +264,13 @@ export function Prairie({
           </group>
         )}
       </group>
-      <CoinRepasModele palette={palette} />
+      <CoinRepasModele
+        palette={palette}
+        remplaces={{
+          foin: marche?.emplacements.mangeoire === 'achete',
+          biberon: marche?.emplacements.abreuvoir === 'achete',
+        }}
+      />
       <PiquouModele
         palette={palette}
         position={[CACTUS.x, 0, CACTUS.z]}

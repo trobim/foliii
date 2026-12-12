@@ -21,14 +21,17 @@ export const CHEMIN: ReadonlyArray<readonly [number, number]> = [
 ];
 
 export const CABANE = { x: -2.5, z: -2.85 } as const;
+/** Piquou, le cactus : au bord gauche, à côté du chemin. */
+export const CACTUS = { x: -3.15, z: 0.75 } as const;
 /**
- * Piquou, le cactus : au bord gauche, un peu vers l'avant (J3 : il a avancé d'un pas pour
- * laisser la place à la grande mangeoire et au gros abreuvoir, entre lui et la cabane).
+ * Coin repas, au fond à droite de l'enclos (entre le nid et la clôture de droite). La botte de
+ * foin et la gamelle sont posées sur l'emplacement de la mangeoire (marchePlan.ts : la grande
+ * mangeoire achetée les remplace), le petit biberon sur la clôture du fond, à l'emplacement de
+ * l'abreuvoir (le gros abreuvoir acheté le remplace).
  */
-export const CACTUS = { x: -3.25, z: 1.65 } as const;
-export const FOIN = { x: 2.75, z: -2.75 } as const;
-export const GAMELLE = { x: 1.55, z: -2.35 } as const;
-export const BIBERON = { x: 0.35, z: -3.72 } as const;
+export const FOIN = { x: 2.6, z: -2.05 } as const;
+export const GAMELLE = { x: 1.65, z: -1.85 } as const;
+export const BIBERON = { x: 1.5, z: -3.72 } as const;
 
 /**
  * Clôture basse : distance au centre et porte (ouverture) sur le devant, au bout du chemin.
@@ -159,7 +162,7 @@ export const FLEURS: ReadonlyArray<readonly [number, number]> = [
   [-3.5, 2.6],
   [-1.6, -3.4],
   [3.3, 3.3],
-  [3.45, -1.95],
+  [3.45, -3.1],
 ];
 
 /** Petit hasard fixe (toujours le même) pour varier les tuiles sans Math.random. */
