@@ -383,6 +383,26 @@
         "cabane-actuelle.png"
       ],
       "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the attached image), plain pure white background, soft even studio lighting, no cast shadow, no text, no characters, no guinea pigs. Reproduce EXACTLY the building of the FIRST attached image (same shape, same parts, same wood and terracotta roof colors, same soft fluffy felt plush toy look, matte, very rounded, no sharp edges), with only one change: REMOVE the green grass base plate and all the grass tiles. The building now stands directly on the white background, its bottom is a perfectly flat square wooden floor plate of the same light wood, nothing around it, no ground, no grass. Keep every accessory that touches the building (ramp, hammock, slide, sand pit, small fence, toys) sitting on that same flat wooden floor plate. The second attached image shows the wood and roof style to match."
+    },
+    {
+      "id": "ASSET-accueil-fond",
+      "ratio": "9:16",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-piquou.png",
+        "ACCUEIL-A.png"
+      ],
+      "texte": "Game splash background art, final asset, NO user interface: no button, no loading bar, no text other than the logo. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. Recreate the attached splash screen (last image) exactly, same logo 'Guinea Pig Foliii' (exact spelling, puffy cream felt letters with orange and green outlines, pink flowers dotting the three i), same floating felt island with the wooden shed, Popcorn and Chocolat cheek to cheek, Piquou waving behind them on the right, same felt clouds. Sky is a smooth flat vertical gradient from #a1cff5 at the very top to #fdf0d5 at the very bottom, with no texture and no vignette, so the edges blend with a CSS gradient. The bottom 30 percent of the image is EMPTY plain cream gradient (space reserved for the loading bar and button). The island is centered horizontally."
+    },
+    {
+      "id": "ASSET-heros-magenta",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png"
+      ],
+      "texte": "Game UI sticker asset. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. Popcorn (left) and Chocolat (right), side by side, close together, seen from the front and slightly above, peeking over an invisible ledge: only heads, shoulders and the two small front paws are visible, the paws resting forward on a straight horizontal line at the bottom of the image, as if leaning on top of a card. Both look at the viewer, happy, pink cheeks. Background: perfectly flat solid pure magenta #ff00ff everywhere, no shadow on the background, no gradient, no floor, crisp silhouette edges, nothing else in the image."
     }
   ]
 }
