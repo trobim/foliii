@@ -47,14 +47,23 @@ export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = 
 };
 
 /**
- * Les musiques de fond (réglage « Musique »), jouées en boucle, bas, en flux. Vide pour
- * l'instant : Fabio choisira lui-même la musique plus tard. Ajouter le fichier dans
- * `public/sons/`, une entrée ici et son crédit dans tools/sons/SOURCES.md.
+ * Les musiques de fond, choisies dans Réglages (ou « Aucune »), jouées en boucle, bas, en flux.
+ * Choisies par Fabio (12 décembre 2026). L'ordre ici est celui des choix ; la première est
+ * celle par défaut. Crédits dans tools/sons/SOURCES.md.
  */
-export type Musique = string;
-export const MUSIQUES: Readonly<Record<Musique, { fichier: string; volume: number }>> = {};
-/** La musique jouée dans le jeu quand le réglage « Musique » est activé (aucune pour l'instant). */
-export const MUSIQUE_DU_JEU: Musique | null = null;
+export const MUSIQUES = {
+  fatCat: { nom: 'Fat Cat', fichier: '/sons/musique-fat-cat.mp3', volume: 0.25 },
+  funFair: { nom: 'Fun Fair', fichier: '/sons/musique-fun-fair.mp3', volume: 0.25 },
+  playdate: { nom: 'Playdate', fichier: '/sons/musique-playdate.mp3', volume: 0.25 },
+  rabbitRun: { nom: 'Rabbit Run', fichier: '/sons/musique-rabbit-run.mp3', volume: 0.25 },
+} as const satisfies Readonly<Record<string, { nom: string; fichier: string; volume: number }>>;
+export type Musique = keyof typeof MUSIQUES & string;
+/** Les choix de musique, dans l'ordre. */
+export const LISTE_MUSIQUES = Object.keys(MUSIQUES) as Musique[];
+/** La musique jouée par défaut (la première de la liste, ou aucune). */
+export const MUSIQUE_PAR_DEFAUT: Musique | null = LISTE_MUSIQUES[0] ?? null;
+export const estMusique = (x: unknown): x is Musique =>
+  typeof x === 'string' && Object.hasOwn(MUSIQUES, x);
 
 /**
  * Le son d'une action réussie du joueur (aucun pour les autres). Une friandise rare ou une envie
@@ -146,15 +155,13 @@ if (typeof document !== 'undefined') {
 export function jouerMusique(id: Musique | null) {
   musiqueVoulue = id;
   for (const [autre, h] of morceaux) if (autre !== id) h.pause();
-  if (!id || !MUSIQUES[id] || typeof window === 'undefined') return;
+  if (!id || !estMusique(id) || typeof window === 'undefined') return;
   howler()
     .then(({ Howl }) => {
       if (musiqueVoulue !== id) return;
       let h = morceaux.get(id);
       if (!h) {
-        const morceau = MUSIQUES[id];
-        if (!morceau) return;
-        const { fichier, volume } = morceau;
+        const { fichier, volume } = MUSIQUES[id];
         const nouveau = new Howl({ src: [fichier], volume, loop: true, html5: true });
         nouveau.on('playerror', () => {
           nouveau.once('unlock', () => {

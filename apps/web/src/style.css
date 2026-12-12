@@ -2988,6 +2988,41 @@ body,
   justify-content: space-between;
 }
 
+/* Choix de la musique : « Aucune » ou un morceau, une seule pastille cochée (contour + fond). */
+.choix-musique {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  max-width: 20rem;
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3) var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border: 0;
+  border-radius: var(--rayon-2);
+}
+
+.choix-musique legend {
+  float: left;
+  width: 100%;
+  padding: var(--espace-1) 0;
+  font-size: var(--texte-normal);
+}
+
+.choix-musique-bouton {
+  min-height: 44px;
+  padding: var(--espace-1) var(--espace-3);
+  font-size: var(--texte-petit);
+  background: var(--couleur-blanc);
+  border: 3px solid transparent;
+  border-radius: var(--rayon-rond);
+}
+
+.choix-musique-bouton[aria-pressed='true'] {
+  color: var(--couleur-blanc);
+  background: var(--couleur-vert-fonce);
+  border-color: var(--couleur-vert-fonce);
+}
+
 /* ---------- J2+ : carnet, pages des mondes à venir (cadenas) ---------- */
 .carnet-monde {
   display: flex;

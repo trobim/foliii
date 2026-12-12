@@ -359,6 +359,8 @@ export const TEXTES = {
     sons: 'Sons',
     /** Réglage : musique de fond. */
     musique: 'Musique',
+    /** Réglage : pas de musique de fond. */
+    aucuneMusique: 'Aucune',
     /** Carte « Pendant ton absence » (nom accessible et bouton). */
     fermerAbsence: 'Fermer le bilan',
   },

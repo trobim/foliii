@@ -4,6 +4,7 @@ import type { Joueur } from '@foliii/protocol';
 import { refAvecSortie } from './sortieDouce';
 import { IconeNuage, IconeReglages } from './Icones';
 import type { EtatSynchro } from './synchro';
+import { LISTE_MUSIQUES, MUSIQUES, type Musique } from './sons';
 import { remplir, TI } from './textes';
 
 const TC = TEXTES.compte;
@@ -21,9 +22,9 @@ interface Props {
   /** J2+ : sons du jeu activés. */
   sons: boolean;
   onSons: (oui: boolean) => void;
-  /** Musique de fond activée (bouton montré seulement s'il y a une musique). */
-  musique: boolean;
-  onMusique?: ((oui: boolean) => void) | undefined;
+  /** Musique de fond choisie (null : aucune). Choix montré seulement s'il y a des musiques. */
+  musique: Musique | null;
+  onMusique?: ((m: Musique | null) => void) | undefined;
   /** Le focus clavier quitte les réglages : le panneau se replie (il ne cache rien derrière lui). */
   onFermer: () => void;
   /** J4 : le joueur connecté (null : pas de compte, seul « Compte » est proposé). */
@@ -125,18 +126,21 @@ export function Reglages({
               <span className="interrupteur-bouton" />
             </span>
           </button>
-          {onMusique && (
-            <button
-              type="button"
-              className="bouton interrupteur"
-              aria-pressed={musique}
-              onClick={() => onMusique(!musique)}
-            >
-              <span className="interrupteur-texte">{TI.musique}</span>
-              <span className="interrupteur-piste" aria-hidden="true">
-                <span className="interrupteur-bouton" />
-              </span>
-            </button>
+          {onMusique && LISTE_MUSIQUES.length > 0 && (
+            <fieldset className="choix-musique">
+              <legend>{TI.musique}</legend>
+              {[null, ...LISTE_MUSIQUES].map((m) => (
+                <button
+                  key={m ?? 'aucune'}
+                  type="button"
+                  className="bouton choix-musique-bouton"
+                  aria-pressed={musique === m}
+                  onClick={() => onMusique(m)}
+                >
+                  {m === null ? TI.aucuneMusique : MUSIQUES[m].nom}
+                </button>
+              ))}
+            </fieldset>
           )}
           {joueur === null && onCompte && (
             <button type="button" className="bouton reglage-compte" onClick={onCompte}>

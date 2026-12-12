@@ -119,10 +119,12 @@ import { PastillePieces } from './PastillePieces';
 import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
 import {
-  MUSIQUE_DU_JEU,
+  MUSIQUE_PAR_DEFAUT,
+  estMusique,
   activerSons,
   jouer,
   jouerMusique,
+  type Musique,
   sonDeLAction,
   sonDesEvenements,
 } from './sons';
@@ -175,8 +177,8 @@ interface ReglagesJoueur {
   mouvementReduit: boolean;
   /** J2+ : sons activés (oui par défaut). */
   sons: boolean;
-  /** Musique de fond (oui par défaut). */
-  musique: boolean;
+  /** Musique de fond choisie (null : aucune ; la première de la liste par défaut). */
+  musique: Musique | null;
 }
 
 type Animations = Record<string, { emoji: string; n: number }>;
@@ -231,10 +233,14 @@ function lireReglages(stockage: Stockage): ReglagesJoueur {
     return {
       mouvementReduit: r.mouvementReduit === true,
       sons: r.sons !== false,
-      musique: r.musique !== false,
+      musique: estMusique(r.musique)
+        ? r.musique
+        : r.musique === null || r.musique === false
+          ? null
+          : MUSIQUE_PAR_DEFAUT,
     };
   } catch {
-    return { mouvementReduit: false, sons: true, musique: true };
+    return { mouvementReduit: false, sons: true, musique: MUSIQUE_PAR_DEFAUT };
   }
 }
 
@@ -373,7 +379,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     activerSons(reglages.sons);
   }, [reglages.sons]);
   useEffect(() => {
-    jouerMusique(reglages.musique ? MUSIQUE_DU_JEU : null);
+    jouerMusique(reglages.musique);
   }, [reglages.musique]);
 
   // Bulle de Piquou : montrée d'elle-même au chargement, puis repliée seule quelques secondes
@@ -1455,9 +1461,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           sons={reglages.sons}
           onSons={(oui) => changerReglage({ sons: oui })}
           musique={reglages.musique}
-          onMusique={
-            MUSIQUE_DU_JEU === null ? undefined : (oui) => changerReglage({ musique: oui })
-          }
+          onMusique={(m) => changerReglage({ musique: m })}
           joueur={compte.joueur}
           sauvegarde={compte.etat}
           onCompte={() => ouvrirCarteCompte('compte')}

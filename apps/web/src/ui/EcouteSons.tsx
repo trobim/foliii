@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { MUSIQUES, SONS, jouer, jouerMusique, type Musique, type Son } from './sons';
+import {
+  LISTE_MUSIQUES,
+  MUSIQUES,
+  SONS,
+  jouer,
+  jouerMusique,
+  type Musique,
+  type Son,
+} from './sons';
 
 const NOMS: Record<Son, string> = {
   crunch: 'Grignoter (toutes les nourritures)',
@@ -33,15 +41,15 @@ export function EcouteSons() {
           🔊 {NOMS[son]}
         </button>
       ))}
-      {Object.keys(MUSIQUES).length > 0 && <h2>Musiques</h2>}
-      {Object.keys(MUSIQUES).map((id) => (
+      {LISTE_MUSIQUES.length > 0 && <h2>Musiques</h2>}
+      {LISTE_MUSIQUES.map((id) => (
         <button
           key={id}
           type="button"
           aria-pressed={musique === id}
           onClick={() => choisir(musique === id ? null : id)}
         >
-          {musique === id ? '⏹' : '▶'} {id}
+          {musique === id ? '⏹' : '▶'} {MUSIQUES[id].nom}
         </button>
       ))}
       <a href="/">Retour au jeu</a>
