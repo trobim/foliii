@@ -31,18 +31,9 @@ interface BandeauProps {
 export function BandeauCommande({ prenom, commande, recompense, onAnnuler }: BandeauProps) {
   return (
     <div className="bandeau-confier" data-testid="bandeau-confier" role="status">
-      <div className="bandeau-texte">
-        <p className="bandeau-commande">
-          <strong className="bandeau-nom">{prenom} :</strong> {commande}
-        </p>
-        {recompense !== null && (
-          <p className="bandeau-recompense">
-            <Illustration emoji={ICONES_MARCHE.piece} classe="bandeau-piece" />
-            {remplir(TEXTES_MARCHE.commandes.recompense, { n: recompense })}
-          </p>
-        )}
-        <p className="bandeau-aide">{TEXTES_MARCHE.commandes.aide}</p>
-      </div>
+      <p className="bandeau-commande">
+        <strong className="bandeau-nom">{prenom} :</strong> {commande}
+      </p>
       <button
         type="button"
         className="bouton rond bandeau-annuler"
@@ -51,8 +42,26 @@ export function BandeauCommande({ prenom, commande, recompense, onAnnuler }: Ban
       >
         <IconeFermer />
       </button>
+      <p className="bandeau-ligne">
+        {recompense !== null && (
+          <span className="bandeau-recompense">
+            <Illustration emoji={ICONES_MARCHE.piece} classe="bandeau-piece" />
+            <span aria-hidden="true">{recompense}</span>
+            {/* La phrase entière reste lue ; à l'œil, la pièce et le nombre suffisent. */}
+            <span className="masque">
+              {remplir(TEXTES_MARCHE.commandes.recompense, { n: recompense })}
+            </span>
+          </span>
+        )}
+        <span className="bandeau-aide">{TEXTES_MARCHE.commandes.aide}</span>
+      </p>
     </div>
   );
+}
+
+/** Un prénom (« Mamie Rose ») ne se coupe jamais en deux lignes : espaces insécables. */
+export function insecable(texte: string): string {
+  return texte.replace(/ /g, '\u00a0');
 }
 
 /* ============================================================================
@@ -74,7 +83,10 @@ interface ConfierProps {
 export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) {
   return (
     <Dialogue
-      titre={remplir(TEXTES_MARCHE.confier.question, { nom, nom2: prenom })}
+      titre={remplir(TEXTES_MARCHE.confier.question, {
+        nom: insecable(nom),
+        nom2: insecable(prenom),
+      })}
       onAnnuler={onNon}
       classe="carte-marche carte-confier"
     >

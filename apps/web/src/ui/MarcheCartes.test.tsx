@@ -119,6 +119,15 @@ describe('carte de confirmation « Confier … ? »', () => {
     expect(html).toContain('Pas tout à fait la commande, mais Tao dit merci quand même.');
     expect(html).not.toContain('Commande remplie');
   });
+
+  it('le prénom du villageois ne se coupe jamais en deux lignes (« Mamie Rose »)', () => {
+    const f = fermeDuMarche();
+    const prix = prixDe(f, 'ines', 'bebe-1');
+    const html = renderToStaticMarkup(
+      <CarteConfier nom="Biscotte" prenom="Mamie Rose" prix={prix} onOui={rien} onNon={rien} />,
+    );
+    expect(html).toContain('Confier Biscotte à Mamie\u00a0Rose ?');
+  });
 });
 
 describe('bandeau du mode confier', () => {
@@ -137,5 +146,7 @@ describe('bandeau du mode confier', () => {
     expect(html).toContain(`Je te donne ${recompenseCommande(f, 'ines')} pièces`);
     expect(html).toContain(TEXTES_MARCHE.commandes.aide);
     expect(html).toContain('aria-label="Annuler"');
+    // À l'œil : la pièce et le nombre ; la phrase entière reste pour le lecteur d'écran.
+    expect(html).toContain(`<span aria-hidden="true">${recompenseCommande(f, 'ines')}</span>`);
   });
 });

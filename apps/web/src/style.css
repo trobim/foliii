@@ -12,6 +12,7 @@
   /* Couleurs de base */
   --couleur-encre: #4a3b2c;
   --couleur-encre-douce: #7a6450;
+  --couleur-encre-grise: #6b5644;
   --couleur-ciel: #a1cff5;
   --couleur-blanc: #ffffff;
   --couleur-creme: #fffaf0;
@@ -654,7 +655,8 @@ body,
   width: var(--largeur-jetons);
 }
 
-.cache-focus:not(:focus-within) {
+/* Visible au focus clavier seulement (:focus-visible) : jamais après un toucher ou un clic. */
+.cache-focus:not(:has(:focus-visible)) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2237,8 +2239,9 @@ body,
 
 .xp-texte {
   grid-area: texte;
-  font-size: var(--texte-petit);
-  color: var(--couleur-encre-douce);
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  color: var(--couleur-encre);
 }
 
 .quete {
@@ -2335,12 +2338,19 @@ body,
 .bandeau-confier {
   position: relative;
   align-self: stretch;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--espace-2);
+  /* Deux lignes : « Prénom : commande » à côté de la croix, puis pièce + nombre et consigne. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'commande annuler'
+    'ligne    ligne';
+  align-items: center;
+  column-gap: var(--espace-2);
+  row-gap: 4px;
+  width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 6px 6px var(--espace-2) var(--espace-3);
+  padding: 4px 4px 6px 10px;
   background: var(--couleur-creme);
   border: 3px solid var(--couleur-blanc);
   border-radius: var(--rayon-3);
@@ -2349,57 +2359,69 @@ body,
   animation: apparait-bulle var(--duree-ressort) var(--ressort);
 }
 
-.bandeau-texte {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.bandeau-texte p {
+.bandeau-commande {
+  grid-area: commande;
   margin: 0;
-  font-size: var(--texte-normal);
-  line-height: 1.3;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  line-height: 1.2;
 }
 
 .bandeau-nom {
   font-weight: 900;
   color: var(--couleur-vert-fonce);
+  white-space: nowrap;
 }
 
-.bandeau-texte .bandeau-recompense {
+.bandeau-ligne {
+  grid-area: ligne;
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--texte-petit);
+  margin: 0;
+  min-width: 0;
+}
+
+.bandeau-recompense {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  line-height: 1;
 }
 
 .bandeau-piece {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
 }
 
-.bandeau-texte .bandeau-aide {
-  margin-top: 2px;
-  padding: 2px var(--espace-3);
+.bandeau-aide {
+  min-width: 0;
+  padding: 3px 10px;
   font-size: var(--texte-petit);
-  align-self: flex-start;
   font-weight: 900;
+  line-height: 1.2;
   background: var(--couleur-reaction-fond);
   border-radius: var(--rayon-rond);
 }
 
+/* Croix plus discrète, mais zone d'appui de 44 px au moins (le bord blanc compte). */
 .bandeau-annuler {
-  width: 48px;
-  height: 48px;
+  grid-area: annuler;
+  align-self: start;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-width: 2px;
 }
 
 .bandeau-annuler .icone {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 /* ---------- J3 : cartes du marché (confirmation, achat) ---------- */
@@ -2482,7 +2504,8 @@ body,
 
 .dialogue-bouton:disabled {
   cursor: default;
-  color: var(--couleur-encre-douce);
+  /* Grisé mais lisible : brun moyen sur crème grisé, contraste ≥ 4.5:1. */
+  color: var(--couleur-encre-grise);
   background: var(--couleur-cache);
   box-shadow: inset 0 -4px 0 var(--couleur-neutre-bord);
 }
