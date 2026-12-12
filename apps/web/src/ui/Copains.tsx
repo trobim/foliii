@@ -152,13 +152,12 @@ export function Copains({
   const [message, setMessage] = useState<Message | null>(null);
   const [occupe, setOccupe] = useState(false);
   /**
-   * Dessins reçus montrés à l'ouverture (marqués lus, mais gardés à l'écran jusqu'à la fermeture).
-   * Figés sur les premières nouvelles reçues : la boîte peut s'ouvrir avant la première relève.
+   * Dessins reçus des derniers jours (AMIS.dessinsGardesJours), vus ou non : la boîte les
+   * garde. Ceux pas encore vus sont en avant et marqués lus dès que l'onglet Boîte les montre
+   * (ils restent en avant jusqu'à la prochaine relève, à la fermeture de la carte).
    */
-  const [emojisFiges, setEmojisFiges] = useState(() => nouvelles?.emojis ?? null);
-  if (emojisFiges === null && nouvelles) setEmojisFiges(nouvelles.emojis);
-  const emojisVus = emojisFiges ?? AUCUN_EMOJI;
-  const emojisMarques = useRef(false);
+  const emojisVus = nouvelles?.emojis ?? AUCUN_EMOJI;
+  const emojisMarques = useRef(new Set<string | number>());
 
   const dire = (texte: string, erreur = false) => setMessage({ texte, erreur });
   const direErreur = (e: CodeErreur) => dire(texteErreurAmis(e), true);
@@ -197,9 +196,14 @@ export function Copains({
 
   // Onglet Boîte ouvert : les dessins montrés sont lus (ils ne relèvent plus le drapeau).
   useEffect(() => {
-    if (onglet !== 'boite' || emojisMarques.current || emojisVus.length === 0) return;
-    emojisMarques.current = true;
-    void api.emojisLus(emojisVus.slice(0, 100).map((e) => e.id));
+    if (onglet !== 'boite') return;
+    const nonLus = emojisVus
+      .filter((e) => !e.lu && !emojisMarques.current.has(e.id))
+      .map((e) => e.id)
+      .slice(0, 100);
+    if (nonLus.length === 0) return;
+    for (const id of nonLus) emojisMarques.current.add(id);
+    void api.emojisLus(nonLus);
   }, [api, onglet, emojisVus]);
 
   /** Un geste de la carte : une requête à la fois, message en haut, liste relue. */
@@ -227,7 +231,9 @@ export function Copains({
   };
 
   const nbBoite =
-    (nouvelles?.cadeaux.length ?? 0) + emojisVus.length + (liste?.demandesRecues.length ?? 0);
+    (nouvelles?.cadeaux.length ?? 0) +
+    emojisVus.filter((e) => !e.lu).length +
+    (liste?.demandesRecues.length ?? 0);
   const onglets: { id: OngletCopains; texte: string; pastille?: number }[] = [
     { id: 'amis', texte: TA.onglets.amis },
     { id: 'boite', texte: TA.onglets.boite, pastille: nbBoite },
@@ -575,7 +581,7 @@ function PanneauBoite({ liste, cadeaux, emojis, occupe, onRepondre, onOuvrir }: 
       {emojis.map((e) => (
         <li
           key={`e-${e.id}`}
-          className="courrier courrier-emoji"
+          className={e.lu ? 'courrier courrier-emoji' : 'courrier courrier-emoji courrier-nouveau'}
           aria-label={remplir(TA.boite.emojiAccessible, {
             pseudo: e.dePseudo,
             nom: TA.emojis[e.emoji],

@@ -195,7 +195,7 @@ describe('amis', () => {
         { id: 7, dePseudo: 'Lulu', cadeau: { type: 'cochon', cochon: bebe }, creeLe: QUAND },
         { id: UUID, dePseudo: 'Zoé', cadeau: { type: 'champignon' }, creeLe: QUAND },
       ],
-      emojis: [{ id: 3, dePseudo: 'Lulu', emoji: 'bravo', creeLe: QUAND }],
+      emojis: [{ id: 3, dePseudo: 'Lulu', emoji: 'bravo', creeLe: QUAND, lu: false }],
       demandes: 1,
       cadeauDuJourFait: false,
     };
@@ -203,7 +203,7 @@ describe('amis', () => {
     expect(
       NouvellesSchema.safeParse({
         ...nouvelles,
-        emojis: [{ id: 3, dePseudo: 'Lulu', emoji: 'licorne', creeLe: QUAND }],
+        emojis: [{ id: 3, dePseudo: 'Lulu', emoji: 'licorne', creeLe: QUAND, lu: false }],
       }).success,
     ).toBe(false);
     expect(NouvellesSchema.safeParse({ ...nouvelles, demandes: -1 }).success).toBe(false);

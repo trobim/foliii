@@ -287,14 +287,20 @@ describe('amis et demandes', () => {
 });
 
 describe('émojis', () => {
-  it('envoyés à un ami, reçus dans la boîte, marqués lus', async () => {
+  it('envoyés à un ami, reçus dans la boîte, marqués lus, gardés AMIS.dessinsGardesJours', async () => {
     const { m, zoe, tom } = await zoeEtTom();
     expect((await post(m, zoe, `/api/amis/${tom.id}/emoji`, { emoji: 'coeur' })).corps).toEqual({
       ok: true,
     });
     const n = NouvellesSchema.parse((await get(m, tom, '/api/amis/nouvelles')).corps);
     expect(n.emojis).toEqual([
-      { id: 1, dePseudo: 'Zoe', emoji: 'coeur', creeLe: new Date(m.horloge()).toISOString() },
+      {
+        id: 1,
+        dePseudo: 'Zoe',
+        emoji: 'coeur',
+        creeLe: new Date(m.horloge()).toISOString(),
+        lu: false,
+      },
     ]);
     // Zoé ne peut pas marquer lus les émojis de Tom.
     await post(m, zoe, '/api/amis/emojis/lus', { ids: [1] });
@@ -302,9 +308,11 @@ describe('émojis', () => {
       NouvellesSchema.parse((await get(m, tom, '/api/amis/nouvelles')).corps).emojis,
     ).toHaveLength(1);
     expect((await post(m, tom, '/api/amis/emojis/lus', { ids: [1] })).corps).toEqual({ ok: true });
-    expect(NouvellesSchema.parse((await get(m, tom, '/api/amis/nouvelles')).corps).emojis).toEqual(
-      [],
-    );
+    // Vu : il reste dans la boîte (sans lever le drapeau) pendant AMIS.dessinsGardesJours.
+    const lus = () => get(m, tom, '/api/amis/nouvelles');
+    expect(NouvellesSchema.parse((await lus()).corps).emojis).toMatchObject([{ id: 1, lu: true }]);
+    m.avancer(AMIS.dessinsGardesJours * 24 * 3600_000 + 1);
+    expect(NouvellesSchema.parse((await lus()).corps).emojis).toEqual([]);
   });
 
   it('pas d’émoji libre, pas d’émoji à un non-ami', async () => {

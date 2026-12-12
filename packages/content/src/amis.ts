@@ -32,6 +32,12 @@ export const AMIS = {
   emojisParJour: 30,
   /** Fuseau qui définit « aujourd'hui » pour les limites du jour. */
   fuseau: 'Europe/Zurich',
+  /**
+   * Les dessins reçus restent dans la boîte aux lettres N jours, même déjà vus (on aime les
+   * revoir) ; seuls ceux pas encore vus lèvent le drapeau. Le ménage de la base efface les vus
+   * après 30 jours.
+   */
+  dessinsGardesJours: 7,
   /** Le jeu relève la boîte aux lettres toutes les N secondes quand il est visible. */
   releveSecondes: 60,
   /**
