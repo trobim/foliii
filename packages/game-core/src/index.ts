@@ -5,5 +5,6 @@ export * from './carnet';
 export * from './noms';
 export * from './migration';
 export * from './evenements';
+export * from './bilan';
 export { texteDe } from './textes';
 export type * from './types';

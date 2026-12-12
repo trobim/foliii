@@ -66,7 +66,7 @@ const popcorn = (f: Ferme) => f.cochons.find((c) => c.id === 'popcorn') as Cocho
 describe('creerFerme', () => {
   it('crée Popcorn et Chocolat, propreté maximale, stock de départ, première visite', () => {
     const f = creerFerme(T0);
-    expect(f.version).toBe(3);
+    expect(f.version).toBe(4);
     expect(f.creeLe).toBe(T0);
     expect(f.majLe).toBe(T0);
     expect(f.cochons.map((c) => c.id)).toEqual([...DUO_DEPART]);
@@ -471,7 +471,7 @@ describe('invariants (propriétés)', () => {
       neLe: instant,
     });
   const arbFerme: fc.Arbitrary<Ferme> = fc.record({
-    version: fc.constant(3 as const),
+    version: fc.constant(4 as const),
     creeLe: instant,
     majLe: instant,
     proprete: valeur,
@@ -482,6 +482,7 @@ describe('invariants (propriétés)', () => {
     carnet: fc.constant({ types: { popcorn: 1, chocolat: 1 }, recettes: [] }),
     nid: fc.constant({ etat: 'vide' as const }),
     prochainId: fc.constant(1),
+    voyages: fc.constant([]),
   });
   const cochonId = fc.constantFrom('popcorn', 'chocolat');
   const arbAction: fc.Arbitrary<Action> = fc.oneof(

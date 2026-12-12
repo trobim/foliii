@@ -1,12 +1,44 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { NOURRITURES, ORIGINES, TYPES, type TypeCochon, type TypeId } from '@foliii/content';
-import { completionCarnet, recettesCarnet, type Ferme, type PageCarnet } from '@foliii/game-core';
-import { indicePageCachee, precisionPage, pagesEnOrdre, rareteDe } from './carnet';
-import { IconeRetour } from './Icones';
+import {
+  CARTES_POSTALES,
+  NOURRITURES,
+  ORIGINES,
+  TEXTES,
+  TYPES,
+  type TypeCochon,
+  type TypeId,
+} from '@foliii/content';
+import {
+  cartesEnRoute,
+  cartesRecues,
+  completionCarnet,
+  recettesCarnet,
+  remplirTexte,
+  type Ferme,
+  type PageCarnet,
+} from '@foliii/game-core';
+import {
+  bientotMonde,
+  groupesVerrouilles,
+  indicePageCachee,
+  precisionPage,
+  pagesEnOrdre,
+  rareteDe,
+} from './carnet';
+import { IconeCadenas, IconeRetour } from './Icones';
 import { Illustration } from './Illustrations';
 import { remplir, TI } from './textes';
 
-type Onglet = 'pages' | 'recettes';
+const TEXTES_CARNET = TEXTES.carnet;
+
+type Onglet = 'pages' | 'recettes' | 'cartes';
+
+const ONGLETS: readonly Onglet[] = ['pages', 'recettes', 'cartes'];
+const NOM_ONGLET: Record<Onglet, string> = {
+  pages: TI.pages,
+  recettes: TI.recettes,
+  cartes: TI.cartes,
+};
 
 /** Couleur de remplacement des pages cachées (silhouette). */
 const GRIS_CACHE = '#cfc3b2';
@@ -49,6 +81,8 @@ export function Vignette({ type, obtenu }: { type: TypeCochon; obtenu: boolean }
 
 interface Props {
   ferme: Ferme;
+  /** Heure du dernier tic (minutes qui restent avant les cartes postales en route). */
+  maintenant: number;
   /** Pages débloquées depuis la dernière visite du carnet (pastille « Nouveau ! »). */
   nouvelles: ReadonlySet<TypeId>;
   onFermer: () => void;
@@ -58,12 +92,14 @@ interface Props {
  * Le carnet (écran plein, carte crème) : la complétion en haut, puis les pages (une par type)
  * ou les recettes. Toucher une page ouvre son détail.
  */
-export function Carnet({ ferme, nouvelles, onFermer }: Props) {
+export function Carnet({ ferme, maintenant, nouvelles, onFermer }: Props) {
   const [onglet, setOnglet] = useState<Onglet>('pages');
   const [detail, setDetail] = useState<TypeId | null>(null);
   const pages = pagesEnOrdre(ferme);
   const obtenues = pages.filter((p) => p.obtenu);
-  const cachees = pages.filter((p) => !p.obtenu);
+  // Cachées : celles qui peuvent naître à la ferme ; les autres attendent leur monde (cadenas).
+  const cachees = pages.filter((p) => !p.obtenu && p.type.obtenable);
+  const verrouilles = groupesVerrouilles(pages);
   const completion = completionCarnet(ferme);
   const page = pages.find((p) => p.type.id === detail) ?? null;
   const carte = useRef<HTMLDivElement>(null);
@@ -133,7 +169,7 @@ export function Carnet({ ferme, nouvelles, onFermer }: Props) {
         ) : (
           <>
             <div className="carnet-onglets" role="tablist" aria-label={TI.carnet}>
-              {(['pages', 'recettes'] as const).map((o) => (
+              {ONGLETS.map((o) => (
                 <button
                   key={o}
                   type="button"
@@ -144,11 +180,13 @@ export function Carnet({ ferme, nouvelles, onFermer }: Props) {
                   className="bouton carnet-onglet"
                   onClick={() => setOnglet(o)}
                 >
-                  {o === 'pages' ? TI.pages : TI.recettes}
+                  {NOM_ONGLET[o]}
                 </button>
               ))}
             </div>
             <div
+              // Un autre onglet repart du haut (pas du défilement de l'onglet d'avant).
+              key={onglet}
               id={`panneau-${onglet}`}
               role="tabpanel"
               aria-labelledby={`onglet-${onglet}`}
@@ -213,9 +251,37 @@ export function Carnet({ ferme, nouvelles, onFermer }: Props) {
                       </ul>
                     </>
                   )}
+                  {verrouilles.map(({ origine, pages: ps }) => (
+                    <div key={origine} className="carnet-monde">
+                      <p className="carnet-monde-titre">
+                        <IconeCadenas classe="cadenas" />
+                        {bientotMonde(origine)}
+                      </p>
+                      <ul className="carnet-grille petite">
+                        {ps.map((p) => (
+                          <li key={p.type.id}>
+                            <button
+                              type="button"
+                              data-page={p.type.id}
+                              className="bouton page cachee verrouillee"
+                              style={{ '--rarete': rareteDe(p.type).couleur } as CSSProperties}
+                              onClick={() => setDetail(p.type.id)}
+                            >
+                              <Vignette type={p.type} obtenu={false} />
+                              <IconeCadenas classe="cadenas-page" />
+                              <span className="page-nom">{TI.inconnu}</span>
+                              <span className="masque">{`, ${TI.cadenas}, ${bientotMonde(origine)}`}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </>
-              ) : (
+              ) : onglet === 'recettes' ? (
                 <Recettes ferme={ferme} />
+              ) : (
+                <Cartes ferme={ferme} maintenant={maintenant} />
               )}
             </div>
           </>
@@ -252,7 +318,15 @@ function DetailPage({ page, onRetour }: { page: PageCarnet; onRetour: () => void
         <span className="pastille-rarete" aria-hidden="true" />
         {t.pageDoree ? `${rarete.libelle} · ${TI.pageHeros}` : rarete.libelle}
       </p>
-      <p className="detail-texte">{page.obtenu ? t.particularite : indicePageCachee(t)}</p>
+      {!page.obtenu && !t.obtenable && (
+        <p className="detail-bientot">
+          <IconeCadenas classe="cadenas" />
+          {bientotMonde(t.origine)}
+        </p>
+      )}
+      {(page.obtenu || t.obtenable) && (
+        <p className="detail-texte">{page.obtenu ? t.particularite : indicePageCachee(t)}</p>
+      )}
       <dl className="detail-fiche">
         <div>
           <dt>{TI.monde}</dt>
@@ -310,5 +384,58 @@ function Recettes({ ferme }: { ferme: Ferme }) {
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * J2+ : les cartes postales du Pérou. En haut, celles qui sont en route ; puis la collection,
+ * une case par carte (« ? » tant qu'elle n'est pas arrivée).
+ */
+function Cartes({ ferme, maintenant }: { ferme: Ferme; maintenant: number }) {
+  const recues = cartesRecues(ferme);
+  const enRoute = cartesEnRoute(ferme, maintenant);
+  return (
+    <div className="carnet-cartes">
+      <p className="cartes-compte">
+        {remplir(TI.cartesRecues, { n: recues.length, total: CARTES_POSTALES.length })}
+      </p>
+      {enRoute.map(({ voyage, minutes }) => (
+        <p key={`${voyage.cochonId}-${voyage.parti}`} className="carte-en-route">
+          {remplir(TEXTES_CARNET.carteEnRoute, { nom: voyage.nom, n: minutes })}
+        </p>
+      ))}
+      {recues.length === 0 && enRoute.length === 0 && (
+        <p className="cartes-vide">{TEXTES_CARNET.aucuneCarte}</p>
+      )}
+      <ul className="cartes-grille">
+        {CARTES_POSTALES.map((carte) => {
+          const recue = recues.find((r) => r.carte.id === carte.id);
+          if (!recue) {
+            return (
+              <li key={carte.id} className="carte-postale cachee" aria-label={TI.inconnu}>
+                <span className="carte-emoji" aria-hidden="true">
+                  ?
+                </span>
+              </li>
+            );
+          }
+          return (
+            <li
+              key={carte.id}
+              className="carte-postale"
+              style={{ '--carte': carte.couleur } as CSSProperties}
+              aria-label={remplir(TI.carteDe, { lieu: carte.lieu, nom: recue.voyage.nom })}
+            >
+              <Illustration emoji={carte.emoji} classe="carte-emoji" />
+              <span className="carte-lieu">{carte.lieu}</span>
+              <span className="carte-texte">{remplirTexte(carte.texte, recue.voyage.nom)}</span>
+              {recue.fois > 1 && (
+                <span className="carte-fois">{remplir(TI.compte, { n: recue.fois })}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

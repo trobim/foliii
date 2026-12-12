@@ -1,4 +1,4 @@
-import { ORIGINES, RARETES, type TypeCochon, type TypeId } from '@foliii/content';
+import { ORIGINES, RARETES, type OrigineId, type TypeCochon, type TypeId } from '@foliii/content';
 import { pagesCarnet, type Ferme, type PageCarnet } from '@foliii/game-core';
 import { remplir, TI } from './textes';
 import { TEXTES } from '@foliii/content';
@@ -55,4 +55,27 @@ export function lireVues(brut: string | null): Set<string> {
   } catch {
     return new Set();
   }
+}
+
+/** « Monde Neige, bientôt » : le cadenas d'une page qu'on ne peut pas encore obtenir. */
+export const bientotMonde = (origine: OrigineId) =>
+  remplir(TEXTES.carnet.bientotMonde, { monde: ORIGINES[origine].nom });
+
+/**
+ * Les pages encore cachées qu'on ne peut pas obtenir à la ferme (types des mondes), regroupées
+ * par monde, dans l'ordre des mondes (Neige d'abord, le premier monde) : une ligne « Monde Neige,
+ * bientôt » par monde.
+ */
+export function groupesVerrouilles(
+  pages: readonly PageCarnet[],
+): { origine: OrigineId; pages: PageCarnet[] }[] {
+  const groupes: { origine: OrigineId; pages: PageCarnet[] }[] = [];
+  for (const p of pages) {
+    if (p.obtenu || p.type.obtenable) continue;
+    const g = groupes.find((x) => x.origine === p.type.origine);
+    if (g) g.pages.push(p);
+    else groupes.push({ origine: p.type.origine, pages: [p] });
+  }
+  const ordre = Object.keys(ORIGINES);
+  return groupes.sort((a, b) => ordre.indexOf(a.origine) - ordre.indexOf(b.origine));
 }

@@ -10,7 +10,7 @@ const PRAIRIE = TYPES.filter((t) => t.origine === 'prairie' && t.obtenable).map(
  * Ce que Piquou doit annoncer entre deux états de la même ferme (après `avancerFerme` ou `agir`) :
  * naissances (« surprise dans le nid »), raretés surprise, nid redevenu plat après la naissance,
  * secrets (recettes) et pages nouvelles, carnet de la prairie complet, bébés devenus adultes,
- * duo qui s'installe au nid. Dans cet ordre ; liste vide si rien de neuf.
+ * cartes postales du Pérou, duo qui s'installe au nid. Dans cet ordre ; liste vide si rien de neuf.
  */
 export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
   const evenements: Evenement[] = [];
@@ -102,6 +102,19 @@ export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
         message: { groupe: 'reproduction', cle: 'devientAdulte', valeurs: { nom: c.nom } },
       });
     }
+  }
+
+  // Cartes postales arrivées du Pérou (même voyage : même cochon, même départ).
+  for (const v of apres.voyages) {
+    if (v.recueLe === undefined) continue;
+    const ancien = avant.voyages.find((x) => x.cochonId === v.cochonId && x.parti === v.parti);
+    if (ancien && ancien.recueLe !== undefined) continue;
+    evenements.push({
+      type: 'cartePostale',
+      cochonId: v.cochonId,
+      carte: v.carte,
+      message: { groupe: 'reproduction', cle: 'cartePostale', valeurs: { nom: v.nom } },
+    });
   }
 
   // Un duo s'installe au nid (nouvelle sieste).

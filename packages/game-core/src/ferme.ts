@@ -1,7 +1,16 @@
-import { CHAMPIGNONS, DUO_DEPART, HEROS, NOURRITURES, SOINS } from '@foliii/content';
+import {
+  CARTES_POSTALES,
+  CHAMPIGNONS,
+  DUO_DEPART,
+  HEROS,
+  NOURRITURES,
+  PEROU,
+  SOINS,
+} from '@foliii/content';
 import {
   HEURE,
   MAX,
+  MINUTE,
   SECONDE,
   borne,
   modifierCochon,
@@ -32,7 +41,7 @@ const perdre = (avant: number, perte: number) =>
 
 export function creerFerme(maintenant: number): Ferme {
   return {
-    version: 3,
+    version: 4,
     creeLe: maintenant,
     majLe: maintenant,
     proprete: MAX,
@@ -57,6 +66,7 @@ export function creerFerme(maintenant: number): Ferme {
     carnet: { types: Object.fromEntries(DUO_DEPART.map((id) => [id, 1])), recettes: [] },
     nid: { etat: 'vide' },
     prochainId: 1,
+    voyages: [],
   };
 }
 
@@ -122,7 +132,29 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   }
   f = degrader(f, Math.min((t - f.majLe) / HEURE, budget), t);
   f = installerAuNid(f, t);
-  return { ...f, ...rechargerChampignons(ferme, maintenant) };
+  return recevoirCartes({ ...f, ...rechargerChampignons(ferme, maintenant) }, t);
+}
+
+/** Heure d'arrivée de la carte postale d'un voyage (ms). */
+export const arriveeCarte = (parti: number) => parti + PEROU.carteApresMinutes * MINUTE;
+
+/**
+ * J2+ : les cartes postales arrivées du Pérou d'ici `t` (temps réel, même hors jeu), chacune avec
+ * son champignon offert. Le cadeau peut dépasser le stock maximal : c'est un cadeau.
+ */
+function recevoirCartes(ferme: Ferme, t: number): Ferme {
+  let recues = 0;
+  const voyages = ferme.voyages.map((v) => {
+    if (v.recueLe !== undefined || arriveeCarte(v.parti) > t) return v;
+    recues++;
+    return { ...v, recueLe: arriveeCarte(v.parti) };
+  });
+  if (recues === 0) return ferme;
+  return {
+    ...ferme,
+    voyages,
+    champignons: ferme.champignons + recues * PEROU.champignonsParCarte,
+  };
 }
 
 /** Nouvelle visite du joueur : avance le temps puis compte la visite. */
@@ -306,9 +338,12 @@ function appliquer(ferme: Ferme, action: Action, maintenant: number): Resultat {
       if (f.nid.etat === 'occupe' && f.nid.parents.includes(cochonId)) {
         return j2(false, message(MESSAGES_PEROU_NOM.refusPerouNid, c.nom));
       }
+      // Les cartes arrivent dans l'ordre de la collection : 8 voyages = toutes les cartes.
+      const carte = CARTES_POSTALES[f.voyages.length % CARTES_POSTALES.length]!.id;
       return j2(true, message(MESSAGES_PEROU_NOM.perou, c.nom), {
         ...f,
         cochons: f.cochons.filter((x) => x.id !== cochonId),
+        voyages: [...f.voyages, { cochonId, nom: c.nom, type: c.type, parti: f.majLe, carte }],
       });
     }
   }
