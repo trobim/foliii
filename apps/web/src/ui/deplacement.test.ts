@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { PLACEMENT, TEXTES_PLACEMENT, type Rotation } from '@foliii/content';
+import { creerFerme, verifierPose, type Pose } from '@foliii/game-core';
+import {
+  ancrage,
+  caseVoisine,
+  centreEmprise,
+  coinDepuisCentre,
+  coinVise,
+  GesteDeplacement,
+  nomObjet,
+  objetSurCase,
+  rotationSuivante,
+  texteRefus,
+  TOLERANCE_PX,
+  TP,
+} from './deplacement';
+
+const T0 = 1_000 * 60 * 60 * 1_000;
+
+describe('ancrage du doigt sur l’objet', () => {
+  const mangeoire: Pose = { i: 5, j: 2, rotation: 0 };
+
+  it('l’objet ne saute pas : le doigt immobile vise la même case', () => {
+    // Doigt sur la moitié droite de la mangeoire (deux cases).
+    const sol = { x: 2.4, z: -1.4 };
+    const ancre = ancrage('mangeoire', mangeoire, sol);
+    expect(coinVise('mangeoire', 0, ancre, sol)).toEqual({ i: 5, j: 2 });
+    // Même pris par la case de droite, glisser d'une case à gauche la décale d'une case.
+    expect(coinVise('mangeoire', 0, ancre, { x: 1.4, z: -1.4 })).toEqual({ i: 4, j: 2 });
+  });
+
+  it('garde l’écart entre le doigt et le centre pendant tout le glissé', () => {
+    const ancre = ancrage('mangeoire', mangeoire, { x: 2.4, z: -1.5 });
+    expect(ancre.dx).toBeCloseTo(0.4);
+    expect(ancre.dz).toBeCloseTo(0);
+    const coin = coinVise('mangeoire', 0, ancre, { x: 0.4, z: 0.5 });
+    expect(coin).toEqual({ i: 3, j: 4 });
+    expect(centreEmprise('mangeoire', { ...coin!, rotation: 0 })).toEqual({ x: 0, z: 0.5 });
+  });
+
+  it('un objet d’une case : la case sous son centre ; hors de l’île : aucune', () => {
+    expect(coinDepuisCentre('foin', 0, -3.5, -3.5)).toEqual({ i: 0, j: 0 });
+    expect(coinDepuisCentre('foin', 0, 3.99, 3.2)).toEqual({ i: 7, j: 7 });
+    expect(coinDepuisCentre('foin', 0, 4.2, 0)).toBeNull();
+    expect(coinVise('foin', 0, { dx: 0, dz: 0 }, null)).toBeNull();
+    // Mangeoire tournée d'un quart de tour : longue selon j.
+    expect(coinDepuisCentre('mangeoire', 1, 0.5, 0)).toEqual({ i: 4, j: 3 });
+  });
+
+  it('l’écart est borné (doigt posé loin de l’objet)', () => {
+    const ancre = ancrage('foin', { i: 6, j: 2, rotation: 0 }, { x: -3, z: 3 });
+    expect(Math.abs(ancre.dx)).toBeLessThanOrEqual(2);
+    expect(Math.abs(ancre.dz)).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('objet sous le doigt', () => {
+  const ferme = creerFerme(T0);
+  const presents = ['foin', 'gamelle', 'biberon'] as const;
+  it('trouve l’objet qui occupe la case, sinon rien', () => {
+    expect(objetSurCase({ i: 6, j: 2 }, presents, ferme.disposition)).toBe('foin');
+    expect(objetSurCase({ i: 5, j: 2 }, presents, ferme.disposition)).toBe('gamelle');
+    expect(objetSurCase({ i: 5, j: 0 }, presents, ferme.disposition)).toBe('biberon');
+    expect(objetSurCase({ i: 6, j: 6 }, presents, ferme.disposition)).toBeNull();
+    expect(objetSurCase(null, presents, ferme.disposition)).toBeNull();
+  });
+});
+
+describe('Tourner : la rotation suivante qui va', () => {
+  const ferme = creerFerme(T0);
+
+  it('saute les rotations refusées (biberon contre la clôture du fond)', () => {
+    // Bec à gauche : le nid ; bec au fond : hors de l'île ; bec à droite : libre.
+    expect(rotationSuivante(ferme, 'biberon', { i: 5, j: 0 }, 0)).toBe(3);
+  });
+
+  it('suit toujours l’ordre des quarts de tour, et rend null si aucune ne va', () => {
+    for (let i = 0; i < 8; i++) {
+      for (let j = 0; j < 8; j++) {
+        for (const r of [0, 1, 2, 3] as Rotation[]) {
+          const attendue =
+            ([1, 2, 3] as const)
+              .map((pas) => ((r + pas) % 4) as Rotation)
+              .find((s) => verifierPose(ferme, 'biberon', { i, j }, s).ok) ?? null;
+          expect(rotationSuivante(ferme, 'biberon', { i, j }, r)).toBe(attendue);
+        }
+      }
+    }
+  });
+
+  it('dit « bloque » quand un accès serait coupé, sinon « refuse »', () => {
+    expect(texteRefus(ferme, 'biberon', { i: 5, j: 0 }, 1)).toBe(TEXTES_PLACEMENT.bloque);
+    // Sur la cabane.
+    expect(texteRefus(ferme, 'foin', { i: 0, j: 0 }, 0)).toBe(TEXTES_PLACEMENT.refuse);
+    expect(texteRefus(ferme, 'foin', null, 0)).toBe(TEXTES_PLACEMENT.refuse);
+  });
+});
+
+describe('le geste', () => {
+  it('appui long puis glissé : le lâcher avale le toucher court qui suit, une seule fois', () => {
+    const g = new GesteDeplacement();
+    expect(g.poser(1, 100, 100, 'foin')).toBe(true);
+    expect(g.phase).toBe('attente');
+    expect(g.bouger(1, 104, 103)).toBe('rien');
+    expect(g.appuiLong()).toBe(true);
+    expect(g.bouger(1, 180, 160)).toBe('suit');
+    expect(g.lever(1)).toBe('lacher');
+    expect(g.avalerClic()).toBe(true);
+    expect(g.avalerClic()).toBe(false);
+  });
+
+  it('appui long sans bouger puis lâcher : le toucher court est avalé aussi', () => {
+    const g = new GesteDeplacement();
+    g.poser(1, 50, 50, 'gamelle');
+    g.appuiLong();
+    expect(g.lever(1)).toBe('lacher');
+    expect(g.avalerClic()).toBe(true);
+  });
+
+  it('toucher court : il garde son rôle (rien d’avalé)', () => {
+    const g = new GesteDeplacement();
+    g.poser(1, 50, 50, 'gamelle');
+    expect(g.lever(1)).toBe('court');
+    expect(g.avalerClic()).toBe(false);
+  });
+
+  it('le doigt bouge avant l’appui long : c’est la caméra, rien ne se soulève', () => {
+    const g = new GesteDeplacement();
+    g.poser(1, 50, 50, 'foin');
+    expect(g.bouger(1, 50 + TOLERANCE_PX + 1, 50)).toBe('annule');
+    expect(g.appuiLong()).toBe(false);
+    expect(g.lever(1)).toBe('rien');
+    expect(g.avalerClic()).toBe(false);
+  });
+
+  it('un second doigt (pincement) annule l’attente ; il est ignoré pendant un glissé', () => {
+    const g = new GesteDeplacement();
+    g.poser(1, 50, 50, 'foin');
+    expect(g.poser(2, 200, 200, null)).toBe(false);
+    expect(g.appuiLong()).toBe(false);
+
+    const h = new GesteDeplacement();
+    h.poser(1, 50, 50, 'foin');
+    h.appuiLong();
+    expect(h.poser(2, 200, 200, 'gamelle')).toBe(false);
+    expect(h.bouger(2, 260, 260)).toBe('rien');
+    expect(h.lever(2)).toBe('rien');
+    expect(h.phase).toBe('glisse');
+  });
+
+  it('objet déjà choisi : il suit le doigt tout de suite ; un nouvel appui oublie le clic avalé', () => {
+    const g = new GesteDeplacement();
+    g.poser(1, 50, 50, 'foin', true);
+    expect(g.phase).toBe('glisse');
+    expect(g.lever(1)).toBe('lacher');
+    g.poser(2, 10, 10, null);
+    expect(g.avalerClic()).toBe(false);
+  });
+
+  it('ailleurs : pas de geste', () => {
+    const g = new GesteDeplacement();
+    expect(g.poser(1, 10, 10, null)).toBe(false);
+    expect(g.phase).toBe('repos');
+  });
+});
+
+describe('textes et clavier', () => {
+  it('viennent du contenu, boutons d’un mot', () => {
+    expect(TP.tourner).toBe('Tourner');
+    expect(TP.ok.split(' ')).toHaveLength(1);
+    expect(TP.astuce).toBe(TEXTES_PLACEMENT.astuce);
+    expect(PLACEMENT.appuiLongMs).toBeGreaterThan(0);
+    for (const id of ['foin', 'gamelle', 'biberon', 'mangeoire', 'abreuvoir'] as const) {
+      expect(nomObjet(id).length, id).toBeGreaterThan(1);
+      expect(TP.deplacer(id)).toContain(nomObjet(id));
+      // Jamais le nom seul : « Foin » est aussi un bouton du menu d'un cochon d'Inde.
+      expect(TP.deplacer(id)).not.toBe(nomObjet(id));
+    }
+  });
+
+  it('les flèches bougent d’une case', () => {
+    expect(caseVoisine({ i: 3, j: 3 }, 'ArrowLeft')).toEqual({ i: 2, j: 3 });
+    expect(caseVoisine({ i: 3, j: 3 }, 'ArrowRight')).toEqual({ i: 4, j: 3 });
+    expect(caseVoisine({ i: 3, j: 3 }, 'ArrowUp')).toEqual({ i: 3, j: 2 });
+    expect(caseVoisine({ i: 3, j: 3 }, 'ArrowDown')).toEqual({ i: 3, j: 4 });
+    expect(caseVoisine({ i: 3, j: 3 }, 'a')).toBeNull();
+  });
+});

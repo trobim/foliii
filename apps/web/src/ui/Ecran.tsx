@@ -1,12 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import { Canvas } from '@react-three/fiber';
 import {
   ACHATS,
+  GRILLE,
   SOINS,
   TEXTES,
   TEXTES_MARCHE,
   type AchatId,
   type Nourriture,
+  type ObjetId,
+  type Rotation,
   type TypeId,
   type VillageoisId,
 } from '@foliii/content';
@@ -40,6 +51,11 @@ import {
   type Evenement,
   type Ferme,
   envieDe,
+  casesPossibles,
+  objetsPresents,
+  verifierPose,
+  type CaseFerme,
+  type Pose,
 } from '@foliii/game-core';
 import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
@@ -84,7 +100,24 @@ import { refAvecSortie } from './sortieDouce';
 import type { Stockage } from './sauvegarde';
 import { remplir, TI } from './textes';
 import { useFerme } from './useFerme';
+import {
+  ancrage,
+  caseVoisine,
+  centreEmprise,
+  CLE_ASTUCE_PLACEMENT,
+  coinVise,
+  memeCase,
+  rotationSuivante,
+  texteRefus,
+  TP,
+  type Ancrage,
+} from './deplacement';
+import { GestePlacement, type PointSol } from './GestePlacement';
+import { BarrePlacement, PlacementClavier } from './Placement';
 import type { AnnonceSynchro } from './synchro';
+
+/** Le « click » d'un toucher court arrive dans ce délai après le lever du doigt (ms). */
+const ATTENTE_CLIC_MS = 150;
 
 /** Durée d'affichage du message de réaction. */
 const DUREE_REACTION_MS = 3500;
@@ -113,6 +146,25 @@ interface ReglagesJoueur {
 }
 
 type Animations = Record<string, { emoji: string; n: number }>;
+
+/**
+ * Placement libre : l'objet qu'on déplace. `glisse` : le doigt le tient ; sinon il est « posé
+ * mais ajustable » (`ajuste` : boutons Tourner et OK, on peut encore le reprendre). `coin` est la
+ * case visée (pendant le glissé ou au clavier), `origine` la pose d'avant (Échap y revient).
+ */
+interface EtatDeplacement {
+  objet: ObjetId;
+  rotation: Rotation;
+  coin: CaseFerme | null;
+  origine: Pose;
+  glisse: boolean;
+  ajuste: boolean;
+  ancre: Ancrage;
+  /** Ouvert au clavier (le focus va sur Tourner). */
+  clavier: boolean;
+  /** Compteur de secousses du bouton Tourner (aucune rotation ne va). */
+  secousse: number;
+}
 
 /** Bouton qui répond au conseil de Piquou (aucun quand tout va bien). */
 const BOUTON_DU_CONSEIL: Record<ConseilCactus['cle'], BoutonMenu | 'nettoyer' | null> = {
@@ -408,9 +460,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const basculerCochon = (id: string) => surSelection(id);
 
   // Échap ferme ce qui est ouvert (clavier, PC).
+  const enDeplacement = useRef(false);
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // Déplacement d'un objet : Échap le gère lui-même (retour à la pose d'avant).
+      if (enDeplacement.current) return;
       // Pendant un mini-défi, c'est « Passer » qui sort : Échap ne ferme rien derrière lui.
       if (defi) return;
       if (dialogue) {
@@ -601,8 +656,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     else setAchatOuvert('cabane');
   };
 
+  /** Moment (performance.now) du dernier toucher d'emplacement (l'astuce ne s'y ajoute pas). */
+  const dernierEmplacement = useRef(Number.NEGATIVE_INFINITY);
   /** Toucher un emplacement (mangeoire, abreuvoir), dans tous ses états : sa carte d'achat. */
   const toucherEmplacement = (achat: AchatEmplacement) => {
+    dernierEmplacement.current = performance.now();
     fermerMenu();
     setSalue(false);
     setAchatOuvert(achat);
@@ -613,6 +671,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const r = faire({ type: 'acheter', achat: achatOuvert });
     setAchatOuvert(null);
     reagir(texteDe(r.message));
+    // Premier objet acheté : on peut le déplacer (astuce de Piquou, une seule fois).
+    if (r.ok && achatOuvert !== 'cabane') direAstuce();
   };
 
   /** Toucher un villageois : sa commande en haut et le mode confier ; le retoucher l'annule. */
@@ -703,11 +763,285 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (cochon) lancer({ type: 'nourrir', cochonId: cochon.id, nourriture: x.id }, x.emoji);
   };
 
+  /* ---------- J3 : placement libre des objets (appui long, glisser, Tourner, OK) ---------- */
+
+  const [deplacement, setEtatDeplacement] = useState<EtatDeplacement | null>(null);
+  /**
+   * Copie tenue à jour tout de suite : un lâcher qui suit de près le dernier mouvement du doigt
+   * (même image) lit la bonne case, sans attendre le rendu.
+   */
+  const refDeplacement = useRef<EtatDeplacement | null>(null);
+  const setDeplacement = useCallback((suite: EtatDeplacement | null) => {
+    refDeplacement.current = suite;
+    setEtatDeplacement(suite);
+  }, []);
+  const presents = useMemo(() => objetsPresents(ferme), [ferme]);
+  // L'objet a disparu (remplacé par un achat) : le mode se ferme.
+  if (deplacement && !presents.includes(deplacement.objet)) setEtatDeplacement(null);
+  useLayoutEffect(() => {
+    if (deplacement === null) refDeplacement.current = null;
+  }, [deplacement]);
+
+  /** « Appui long pour déplacer. » : une seule fois sur cet appareil (bulle de Piquou). */
+  const astuceDite = () => lireStockage(stockage, CLE_ASTUCE_PLACEMENT) !== null;
+  const retenirAstuce = () => {
+    try {
+      stockage.setItem(CLE_ASTUCE_PLACEMENT, '1');
+    } catch {
+      // Stockage refusé : l'astuce pourra revenir, rien de grave.
+    }
+  };
+  const direAstuce = () => {
+    if (astuceDite()) return;
+    retenirAstuce();
+    dire(TP.astuce);
+  };
+
+  /** Pose l'objet (et sauvegarde) si la pose change ; rend vrai si elle est acceptée. */
+  const poserObjet = (objet: ObjetId, coin: CaseFerme, rotation: Rotation): boolean => {
+    const ici = ferme.disposition[objet];
+    if (ici.i === coin.i && ici.j === coin.j && ici.rotation === rotation) return true;
+    const r = faire({ type: 'deplacerObjet', objet, vers: coin, rotation });
+    return r.ok;
+  };
+
+  /** Appui long sur un objet (ou reprise de l'objet choisi) : il se soulève et suit le doigt. */
+  const soulever = (objet: ObjetId, sol: PointSol) => {
+    const ici = ferme.disposition[objet];
+    // Le joueur a trouvé le geste : l'astuce n'a plus besoin d'être dite.
+    if (!astuceDite()) retenirAstuce();
+    const meme = deplacement?.objet === objet;
+    if (!meme) {
+      fermerMenu();
+      setAchatOuvert(null);
+      setSalue(false);
+    }
+    const d = refDeplacement.current;
+    setDeplacement({
+      objet,
+      rotation: ici.rotation,
+      coin: { i: ici.i, j: ici.j },
+      origine: d?.objet === objet ? d.origine : ici,
+      glisse: true,
+      ajuste: d?.objet === objet ? d.ajuste : false,
+      ancre: ancrage(objet, ici, sol),
+      clavier: false,
+      secousse: d?.objet === objet ? d.secousse : 0,
+    });
+  };
+
+  const viser = (sol: PointSol | null) => {
+    const d = refDeplacement.current;
+    if (!d?.glisse) return;
+    const coin = coinVise(d.objet, d.rotation, d.ancre, sol);
+    if (!memeCase(coin, d.coin)) setDeplacement({ ...d, coin });
+  };
+
+  /** Lâcher : posé et sauvegardé sur une case acceptée (l'objet reste choisi), sinon il revient. */
+  const lacher = () => {
+    const deplacement = refDeplacement.current;
+    if (!deplacement) return;
+    const { objet, rotation, coin } = deplacement;
+    const ici = ferme.disposition[objet];
+    const accepte = coin !== null && verifierPose(ferme, objet, coin, rotation).ok;
+    if (accepte && coin) {
+      const bouge = coin.i !== ici.i || coin.j !== ici.j || rotation !== ici.rotation;
+      if (bouge) {
+        const r = faire({ type: 'deplacerObjet', objet, vers: coin, rotation });
+        reagir(texteDe(r.message));
+      }
+      setDeplacement({ ...deplacement, coin, glisse: false, ajuste: true });
+      return;
+    }
+    reagir(texteRefus(ferme, objet, coin, rotation));
+    const retour = { i: ici.i, j: ici.j };
+    setDeplacement(
+      deplacement.ajuste
+        ? { ...deplacement, coin: retour, rotation: ici.rotation, glisse: false }
+        : null,
+    );
+  };
+
+  /** Le navigateur a annulé le doigt : l'objet revient à sa place. */
+  const annulerGlisse = () => {
+    const d = refDeplacement.current;
+    if (!d) return;
+    const ici = ferme.disposition[d.objet];
+    setDeplacement(
+      d.ajuste
+        ? { ...d, coin: { i: ici.i, j: ici.j }, rotation: ici.rotation, glisse: false }
+        : null,
+    );
+  };
+
+  /** Tourner : le quart de tour suivant qui va ici (sauvegardé), sinon petite secousse. */
+  const tourner = () => {
+    if (!deplacement || deplacement.glisse) return;
+    const { objet, rotation } = deplacement;
+    const ici = ferme.disposition[objet];
+    const coin =
+      deplacement.coin && verifierPose(ferme, objet, deplacement.coin, rotation).ok
+        ? deplacement.coin
+        : { i: ici.i, j: ici.j };
+    const suivante = rotationSuivante(ferme, objet, coin, rotation);
+    if (suivante === null || !poserObjet(objet, coin, suivante)) {
+      reagir(TP.bloque);
+      setDeplacement({ ...deplacement, secousse: deplacement.secousse + 1 });
+      return;
+    }
+    setDeplacement({ ...deplacement, coin, rotation: suivante });
+  };
+
+  /** OK (ou toucher ailleurs) : fini. Une case visée refusée (clavier) : l'objet reste à sa place. */
+  const validerDeplacement = () => {
+    if (!deplacement) return;
+    const { objet, coin, rotation } = deplacement;
+    if (coin && !verifierPose(ferme, objet, coin, rotation).ok) {
+      reagir(texteRefus(ferme, objet, coin, rotation));
+    }
+    setDeplacement(null);
+  };
+
+  /** Échap : retour à la pose d'avant l'ouverture du mode. */
+  const annulerDeplacement = () => {
+    if (!deplacement) return;
+    const { objet, origine } = deplacement;
+    poserObjet(objet, { i: origine.i, j: origine.j }, origine.rotation);
+    setDeplacement(null);
+  };
+
+  /** Jeton clavier « Déplacer… » : l'objet choisi, posé mais ajustable. */
+  const choisirAuClavier = (objet: ObjetId) => {
+    if (deplacement?.objet === objet) {
+      validerDeplacement();
+      return;
+    }
+    const ici = ferme.disposition[objet];
+    fermerMenu();
+    setSalue(false);
+    retenirAstuce();
+    setDeplacement({
+      objet,
+      rotation: ici.rotation,
+      coin: { i: ici.i, j: ici.j },
+      origine: ici,
+      glisse: false,
+      ajuste: true,
+      ancre: { dx: 0, dz: 0 },
+      clavier: true,
+      secousse: 0,
+    });
+  };
+
+  /** Flèches : une case (sauvegardée si elle va, sinon montrée en rouge). */
+  const bougerAuClavier = (touche: string) => {
+    if (!deplacement || deplacement.glisse) return false;
+    const { objet, rotation } = deplacement;
+    const ici = ferme.disposition[objet];
+    const voisine = caseVoisine(deplacement.coin ?? ici, touche);
+    if (!voisine) return false;
+    if (
+      voisine.i < 0 ||
+      voisine.j < 0 ||
+      voisine.i >= GRILLE.colonnes ||
+      voisine.j >= GRILLE.rangees
+    )
+      return true;
+    if (verifierPose(ferme, objet, voisine, rotation).ok) poserObjet(objet, voisine, rotation);
+    setDeplacement({ ...deplacement, coin: voisine });
+    return true;
+  };
+
+  // Clavier du mode : flèches, R (Tourner), Entrée (OK), Échap (annuler).
+  const toucheDeplacement = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  const gererToucheDeplacement = (e: KeyboardEvent) => {
+    if (!deplacement) return;
+    const cible = e.target as HTMLElement | null;
+    const surBouton = cible?.tagName === 'BUTTON' || cible?.tagName === 'INPUT';
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      annulerDeplacement();
+    } else if (e.key === 'Enter' && !surBouton) {
+      e.preventDefault();
+      validerDeplacement();
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      tourner();
+    } else if (bougerAuClavier(e.key)) {
+      e.preventDefault();
+    }
+  };
+  useLayoutEffect(() => {
+    toucheDeplacement.current = gererToucheDeplacement;
+  });
+  const modeDeplacement = deplacement !== null;
+  useEffect(() => {
+    enDeplacement.current = modeDeplacement;
+  }, [modeDeplacement]);
+  useEffect(() => {
+    if (!modeDeplacement) return;
+    const touche = (e: KeyboardEvent) => toucheDeplacement.current(e);
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, [modeDeplacement]);
+
+  /**
+   * Toucher court sur un objet : l'astuce, une fois. Le toucher garde son rôle : s'il ouvre la
+   * carte d'achat d'un emplacement (posé sur le foin, la gamelle ou le biberon avant l'achat, puis
+   * sur l'objet acheté), l'astuce attend (elle viendra après le premier achat).
+   */
+  const toucherObjet = () => {
+    if (astuceDite()) return;
+    window.setTimeout(() => {
+      if (performance.now() - dernierEmplacement.current > ATTENTE_CLIC_MS) direAstuce();
+    }, ATTENTE_CLIC_MS);
+  };
+
+  // Ce que la scène montre : l'objet levé, la case visée (verte ou rouge) et les cases possibles.
+  const objetDeplace = deplacement?.objet ?? null;
+  const rotationDeplacee = deplacement?.rotation ?? 0;
+  const { disposition, achats } = ferme;
+  const possibles = useMemo(
+    () => (objetDeplace === null ? [] : casesPossibles(ferme, objetDeplace, rotationDeplacee)),
+    // Recalculées seulement quand la disposition, les achats, l'objet ou sa rotation changent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [disposition, achats, objetDeplace, rotationDeplacee],
+  );
+  const deplacementScene = deplacement
+    ? {
+        objet: deplacement.objet,
+        rotation: deplacement.rotation,
+        coin: deplacement.coin,
+        valide:
+          deplacement.coin !== null &&
+          verifierPose(ferme, deplacement.objet, deplacement.coin, deplacement.rotation).ok,
+        possibles,
+      }
+    : null;
+  const refBarre = useRef<HTMLDivElement>(null);
+  const centreBarre =
+    deplacement && !deplacement.glisse
+      ? centreEmprise(deplacement.objet, {
+          ...(deplacement.coin ?? ferme.disposition[deplacement.objet]),
+          rotation: deplacement.rotation,
+        })
+      : null;
+  /** Pas de geste de déplacement derrière une carte, un dialogue, le carnet ou un mini-défi. */
+  const gesteActif =
+    !defi &&
+    !dialogue &&
+    carnet === null &&
+    carteCompte === null &&
+    compte.choix === null &&
+    !confirmation &&
+    !achatOuvert;
+
   /** Fiche d'un cochon d'Inde, menu du nid ou de la cabane ouverts (menus posés dans la scène). */
   const menuScene =
     (cochon !== null && !dialogue) ||
     (nidOuvert && actionsDuNid.length > 0 && !defi) ||
-    cabaneOuverte;
+    cabaneOuverte ||
+    deplacement !== null;
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
   const menuOuvert =
     menuScene ||
@@ -740,6 +1074,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         .filter(Boolean)
         .join(' ')}
       onPointerDownCapture={retenirAppui}
+      // Pour les tests : l'objet déplacé, la case visée, sa rotation et si la pose va.
+      data-deplacement={
+        deplacementScene
+          ? `${deplacementScene.objet} ${deplacementScene.coin ? `${deplacementScene.coin.i},${deplacementScene.coin.j}` : 'hors'} ${deplacementScene.rotation} ${deplacementScene.valide ? 'valide' : 'refuse'}`
+          : undefined
+      }
     >
       <Canvas
         className="scene"
@@ -770,6 +1110,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           departs={departs}
           onToucherVillageois={toucherVillageois}
           onToucherEmplacement={toucherEmplacement}
+          deplacement={deplacementScene}
+        />
+        <GestePlacement
+          actif={gesteActif}
+          presents={presents}
+          disposition={ferme.disposition}
+          choisi={deplacement?.ajuste ? deplacement.objet : null}
+          onSoulever={soulever}
+          onViser={viser}
+          onLacher={lacher}
+          onAnnuler={annulerGlisse}
+          onToucherCourt={toucherObjet}
+          onToucherAilleurs={validerDeplacement}
+          boutons={refBarre}
+          centreBoutons={centreBarre}
         />
       </Canvas>
 
@@ -837,6 +1192,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onToucher={toucherVillageois}
         />
         <EmplacementsClavier onToucher={toucherEmplacement} />
+        <PlacementClavier
+          presents={presents}
+          choisi={deplacement?.objet ?? null}
+          onChoisir={choisirAuClavier}
+        />
         <ChoixCochons
           ferme={ferme}
           selectionId={selectionId}
@@ -931,6 +1291,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           }}
         />
       </div>
+
+      {deplacement?.ajuste && (
+        <BarrePlacement
+          ref={refBarre}
+          objet={deplacement.objet}
+          rotation={deplacement.rotation}
+          coin={deplacement.coin}
+          valide={deplacementScene?.valide ?? false}
+          glisse={deplacement.glisse}
+          secousse={deplacement.secousse}
+          focus={deplacement.clavier}
+          onTourner={tourner}
+          onOk={validerDeplacement}
+        />
+      )}
 
       {cochon && !dialogue && (
         <MenuCochon
