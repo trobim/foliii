@@ -86,6 +86,7 @@ export function TerrainsAVendre({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cle, ile],
   );
+  const sols = useMemo(() => rects.map((r) => r.rect), [rects]);
   if (!terrains || rects.length === 0) return null;
   const centre = {
     x: (plan.rect.xMin + plan.rect.xMax) / 2,
@@ -93,7 +94,7 @@ export function TerrainsAVendre({
   };
   return (
     <group name="terrains-a-vendre">
-      <SolTerrains palette={palette} rects={rects.map((r) => r.rect)} />
+      <SolTerrains palette={palette} rects={sols} />
       <PiquetsEtCordes palette={palette} terrains={rects} />
       {rects.map(({ cote, rect }) => {
         const [px, pz] = panneauTerrain(cote, rect, centre);
@@ -442,7 +443,9 @@ function PanneauTerrain({
         transparent: true,
         toneMapped: false,
       }),
-    [palette, terrains],
+    // Pas `terrains` lui-même : recréé à chaque rendu de l'écran (tic), il recompilerait la matière.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [palette, terrains.etat, terrains.prix, terrains.niveau],
   );
   useEffect(() => () => face.dispose(), [face]);
   const { largeur: L, hauteur: H } = PANCARTE;

@@ -658,6 +658,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       }
       if (achatOuvert) {
         setAchatOuvert(null);
+        setCoteAchat(null);
         return;
       }
       if (carteConstruction) {
@@ -1063,6 +1064,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (!meme) {
       fermerMenu();
       setAchatOuvert(null);
+      setCoteAchat(null);
       setSalue(false);
     }
     const d = refDeplacement.current;
