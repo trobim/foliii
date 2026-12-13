@@ -22,6 +22,7 @@ import { estHeros } from './marche';
 import { estAdulte } from './naissances';
 import { niveauDe } from './niveaux';
 import { nettoyerNom, nomAuHasard, validerNom } from './noms';
+import { auNid } from './nids';
 import type { Cochon, Ferme } from './types';
 
 const ADULTE_MS = REPRODUCTION.adulteMinutes * MINUTE;
@@ -75,7 +76,7 @@ export interface ProgressionRetenue {
 /**
  * Ce cochon d'Inde peut-il partir chez un copain, à cette heure ? Seulement un bébé de la ferme :
  * jamais un héros (Popcorn, Chocolat, Mimou, Poupi, ni aucun cochon d'Inde sans parents),
- * jamais un adulte, un gardé (cœur cadenas) ni un cochon d'Inde du nid occupé.
+ * jamais un adulte, un gardé (cœur cadenas) ni un cochon d'Inde en sieste dans un nid.
  */
 export function peutOffrir(
   ferme: Ferme,
@@ -87,7 +88,7 @@ export function peutOffrir(
   if (estHeros(c)) return 'heros';
   if (estAdulte(c, maintenant)) return 'adulte';
   if (c.garde) return 'garde';
-  if (ferme.nid.etat === 'occupe' && ferme.nid.parents.includes(cochonId)) return 'nid';
+  if (auNid(ferme, cochonId) !== null) return 'nid';
   return true;
 }
 

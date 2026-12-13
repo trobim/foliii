@@ -6,6 +6,7 @@ import {
   NOURRITURES,
   PEROU,
   SOINS,
+  type NidId,
 } from '@foliii/content';
 import {
   HEURE,
@@ -21,19 +22,12 @@ import {
 import { acheter } from './achats';
 import { satisfaireEnvie } from './envies';
 import { evenementsEntre } from './evenements';
-import {
-  avancerMarche,
-  champsJ3,
-  evenementsProgression,
-  garder,
-  mettreEnclos,
-  servirVillageois,
-} from './marche';
+import { avancerMarche, champsJ3, evenementsProgression, garder, servirVillageois } from './marche';
 import { installerAuNid, messageNid, naitre } from './naissances';
+import { aLeNid, auNid as nidDuCochon, avecNid, nidDe, nidsDe } from './nids';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
 import { avancerQuete, recompenserQuete } from './quetes';
-import { deplacerZone, zonesDepart } from './zones';
 import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
 export type { Action, Cochon, Ferme, Reaction, Resultat } from './types';
@@ -78,11 +72,12 @@ export function creerFerme(maintenant: number): Ferme {
     }),
     carnet: { types: Object.fromEntries(DUO_DEPART.map((id) => [id, 1])), recettes: [] },
     nid: { etat: 'vide' },
+    nidsEnPlus: {},
     prochainId: 1,
     voyages: [],
     ...champsJ3(maintenant, maintenant),
     disposition: dispositionDepart(),
-    zones: zonesDepart(),
+    extensions: {},
   };
 }
 
@@ -129,9 +124,10 @@ function degrader(ferme: Ferme, heures: number, jusqua: number): Ferme {
  * Fait avancer la ferme de sa dernière mise à jour jusqu'à `maintenant`.
  * Le temps de soin est plafonné (SOINS.plafondHeures) ; la recharge des champignons, la sieste au
  * nid et la croissance des bébés suivent le temps réel.
- * Nid préparé : le duo s'installe au départ s'il le peut, sinon à `maintenant` s'il le peut
- * (pas de simulation minute par minute). Un nid préparé donne au plus une portée, puis il
- * redevient plat. J2+ : cartes postales du Pérou (`recevoirCartes`). J3 : mangeoire et abreuvoir,
+ * Nid préparé (chaque nid, voir `nidsDe`) : le duo s'installe au départ s'il le peut, sinon à
+ * `maintenant` s'il le peut (pas de simulation minute par minute). Un nid préparé donne au plus
+ * une portée, puis il redevient plat ; les portées de plusieurs nids naissent dans l'ordre de leur
+ * `finPrevue`. J2+ : cartes postales du Pérou (`recevoirCartes`). J3 : mangeoire et abreuvoir,
  * XP des naissances, villageois et envies (`avancerMarche`). Pour savoir quoi annoncer :
  * `evenementsEntre(avant, apres)`.
  */
@@ -141,12 +137,19 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   const t = Math.max(ferme.majLe, maintenant);
   let f = installerAuNid(ferme, ferme.majLe);
   let budget = SOINS.plafondHeures;
-  if (f.nid.etat === 'occupe' && f.nid.finPrevue <= t) {
+  for (;;) {
+    // La prochaine naissance d'ici `t` (la plus tôt ; à égalité, l'ordre de NIDS).
+    let prochain: { id: NidId; fin: number } | null = null;
+    for (const { id, nid } of nidsDe(f)) {
+      if (nid.etat !== 'occupe' || nid.finPrevue > t) continue;
+      if (!prochain || nid.finPrevue < prochain.fin) prochain = { id, fin: nid.finPrevue };
+    }
+    if (!prochain) break;
     // Les soins baissent jusqu'à la naissance, puis les bébés suivent le même temps.
-    const fin = Math.max(f.majLe, f.nid.finPrevue);
+    const fin = Math.max(f.majLe, prochain.fin);
     const heures = Math.min((fin - f.majLe) / HEURE, budget);
     budget -= heures;
-    f = naitre(degrader(f, heures, fin));
+    f = naitre(degrader(f, heures, fin), prochain.id);
   }
   f = degrader(f, Math.min((t - f.majLe) / HEURE, budget), t);
   f = installerAuNid(f, t);
@@ -231,14 +234,7 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
 type ActionMarche = Extract<
   Action,
   {
-    type:
-      | 'servirVillageois'
-      | 'acheter'
-      | 'garder'
-      | 'enclos'
-      | 'recompenseQuete'
-      | 'deplacerObjet'
-      | 'deplacerZone';
+    type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' | 'deplacerObjet';
   }
 >;
 type ActionSoin = Exclude<Action, ActionMarche>;
@@ -246,10 +242,8 @@ const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'servirVillageois' ||
   a.type === 'acheter' ||
   a.type === 'garder' ||
-  a.type === 'enclos' ||
   a.type === 'recompenseQuete' ||
-  a.type === 'deplacerObjet' ||
-  a.type === 'deplacerZone';
+  a.type === 'deplacerObjet';
 
 /** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
 const resultatJ3 = (
@@ -293,17 +287,13 @@ function agirMarche(
         action.cochonId,
       );
     case 'acheter':
-      return resultat(acheter(f, action.achat, action.zone));
+      return resultat(acheter(f, action.achat, action.cote));
     case 'garder':
       return resultat(garder(f, action.cochonId, action.garde), action.cochonId);
-    case 'enclos':
-      return resultat(mettreEnclos(f, action.cochonId, action.dedans), action.cochonId);
     case 'recompenseQuete':
       return resultat(recompenserQuete(f));
     case 'deplacerObjet':
       return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
-    case 'deplacerZone':
-      return resultat(deplacerZone(f, action.zone, action.vers));
   }
 }
 
@@ -342,31 +332,32 @@ function appliquer(
     message: m,
     evenements,
   });
-  if (action.type === 'preparerNid') {
+  if (action.type === 'preparerNid' || action.type === 'defaireNid') {
+    // Sans `nid` (ancien jeu) : le 1er nid. Un nid pas encore dans la ferme : refus, rien ne change.
+    const quel = action.nid ?? 'nid';
+    if (!aLeNid(f, quel)) return auNid(false, messageNid(f, maintenant, quel));
+    const nid = nidDe(f, quel);
+    if (action.type === 'defaireNid') {
+      if (nid.etat !== 'prepare') return auNid(false, messageNid(f, maintenant, quel));
+      return auNid(
+        true,
+        { groupe: 'reproduction', cle: 'nidDefait', valeurs: {} },
+        avecNid(f, quel, { etat: 'vide' }),
+      );
+    }
     // Règle de Fabio (12/12) : un mini-défi raté ne fait rien, on rejoue jusqu'à réussir.
     if (action.miniDefiReussi !== true) {
       return auNid(false, { groupe: 'reproduction', cle: 'nidPasReussi', valeurs: {} });
     }
-    if (f.nid.etat !== 'vide') return auNid(false, messageNid(f, maintenant));
+    if (nid.etat !== 'vide') return auNid(false, messageNid(f, maintenant, quel));
     return auNid(
       true,
       { groupe: 'reproduction', cle: 'nidDore', valeurs: {} },
-      {
-        ...f,
-        nid: {
-          etat: 'prepare',
-          bonusMiniDefi: true,
-          graine: Math.trunc(action.graine) | 0,
-        },
-      },
-    );
-  }
-  if (action.type === 'defaireNid') {
-    if (f.nid.etat !== 'prepare') return auNid(false, messageNid(f, maintenant));
-    return auNid(
-      true,
-      { groupe: 'reproduction', cle: 'nidDefait', valeurs: {} },
-      { ...f, nid: { etat: 'vide' } },
+      avecNid(f, quel, {
+        etat: 'prepare',
+        bonusMiniDefi: true,
+        graine: Math.trunc(action.graine) | 0,
+      }),
     );
   }
 
@@ -458,7 +449,7 @@ function appliquer(
       if (typeDe(c.type).source !== 'naissance' || !c.parents) {
         return j2(false, message(MESSAGES_PEROU_NOM.refusPerouHeros, c.nom));
       }
-      if (f.nid.etat === 'occupe' && f.nid.parents.includes(cochonId)) {
+      if (nidDuCochon(f, cochonId) !== null) {
         return j2(false, message(MESSAGES_PEROU_NOM.refusPerouNid, c.nom));
       }
       // Les cartes arrivent dans l'ordre de la collection : 8 voyages = toutes les cartes.

@@ -1,11 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, Object3D, type InstancedMesh } from 'three';
-import type { CaseZone } from '@foliii/content';
 import { EPAISSEUR_TUILE, GEO_TUILE, materiauDesTuiles } from './Decor';
 import { boite, mat } from './partage';
 import type { Palette } from './palettes';
 import { couleurTuile } from './tuiles';
-import { debordsSocle, rectZone, type RectZone } from './zonesPlan';
+import { debordsSocle, rectZone, type CaseZone, type RectZone } from './zonesPlan';
 
 /** Case (0, 0) : la ferme, déjà dessinée par `Sol`. */
 const FERME: CaseZone = { colonne: 0, rangee: 0 };

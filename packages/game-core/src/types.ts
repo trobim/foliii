@@ -1,7 +1,9 @@
 import type {
   AchatId,
-  CaseZone,
   CartePostaleId,
+  CoteFerme,
+  ExtensionId,
+  NidId,
   NourritureId,
   ObjetId,
   QueteId,
@@ -13,7 +15,6 @@ import type {
   TEXTES_PLACEMENT,
   TypeId,
   VillageoisId,
-  ZoneId,
 } from '@foliii/content';
 
 export interface Cochon {
@@ -39,11 +40,6 @@ export interface Cochon {
   nomDonne?: boolean | undefined;
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde?: boolean | undefined;
-  /**
-   * Vit dans le pré des copains (2e enclos, une zone de terrain ; 2 au plus). Le nid y invite ce
-   * duo en priorité. Ne compte que si le pré est acheté.
-   */
-  enclos?: boolean | undefined;
   /**
    * J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »), 16 caractères au plus.
    * Un bébé reçu porte des parents factices (`ami:<cadeauId>:a` et `:b`) : il grandit comme un
@@ -172,10 +168,14 @@ export interface Pose extends CaseFerme {
 export type Disposition = Record<ObjetId, Pose>;
 
 /**
- * Monde plus grand : la case de zone de chaque zone achetable (ZONES_ACHETABLES), achetée ou
- * pas encore (sa place proposée). La ferme elle-même est toujours en (0, 0) (voir zones.ts).
+ * Extensions (13 décembre 2026) : le côté de chaque extension achetée (EXTENSIONS_ACHETABLES),
+ * et seulement des achetées. Voir extensions.ts.
  */
-export type ZonesFerme = Record<ZoneId, CaseZone>;
+export type ExtensionsFerme = Partial<Record<ExtensionId, { cote: CoteFerme }>>;
+
+/** Les nids en plus (pas le nid de départ, `ferme.nid`) : un par extension qui en donne un. */
+export type NidEnPlusId = Exclude<NidId, 'nid'>;
+export type NidsEnPlus = Partial<Record<NidEnPlusId, Nid>>;
 
 export interface Ferme {
   version: 6;
@@ -192,7 +192,14 @@ export interface Ferme {
   visites: number;
   cochons: Cochon[];
   carnet: Carnet;
+  /** Le nid de départ (le 1er de NIDS). Les autres sont dans `nidsEnPlus` (voir `nidsDe`). */
   nid: Nid;
+  /**
+   * Extensions : l'état des nids en plus dont l'extension est achetée (et d'eux seuls).
+   * Facultatif dans la sauvegarde v6 (`migrerFerme` le complète). Un cochon d'Inde n'est jamais
+   * dans deux nids.
+   */
+  nidsEnPlus: NidsEnPlus;
   /** Numéro du prochain bébé : ids `bebe-1`, `bebe-2`… jamais réutilisés. */
   prochainId: number;
   /** J2+ : les vacances au Pérou, dans l'ordre des départs (cartes en route ou reçues). */
@@ -213,10 +220,11 @@ export interface Ferme {
   /** v6 : où sont posés les objets déplaçables (voir placement.ts). */
   disposition: Disposition;
   /**
-   * Monde plus grand : où sont collées les zones de terrain (voir zones.ts). Facultatif dans la
-   * sauvegarde v6 (`migrerFerme` l'ajoute) ; la zone existe seulement si son achat est fait.
+   * Extensions : le côté de chaque bande achetée (voir extensions.ts). Facultatif dans la
+   * sauvegarde v6 (`migrerFerme` le complète, en relisant les `zones` de la PR 93) ; l'extension
+   * existe seulement si son achat est fait.
    */
-  zones: ZonesFerme;
+  extensions: ExtensionsFerme;
 }
 
 export type Action =
@@ -224,10 +232,13 @@ export type Action =
   | { type: 'eau'; cochonId: string }
   | { type: 'calin'; cochonId: string }
   | { type: 'nettoyer' }
-  /** Prépare le nid plat après le mini-défi ; le duo s'y installe dès qu'il le peut. */
-  | { type: 'preparerNid'; miniDefiReussi: boolean; graine: number }
+  /**
+   * Prépare le nid plat après le mini-défi ; le duo s'y installe dès qu'il le peut. `nid` : lequel
+   * (absent : le 1er, pour les anciens jeux).
+   */
+  | { type: 'preparerNid'; miniDefiReussi: boolean; graine: number; nid?: NidId | undefined }
   /** Le nid préparé (pas encore occupé) redevient plat, gratuitement. */
-  | { type: 'defaireNid' }
+  | { type: 'defaireNid'; nid?: NidId | undefined }
   | { type: 'nommer'; cochonId: string; nom: string }
   | { type: 'perou'; cochonId: string }
   /** J3 : confier ce cochon d'Inde à ce villageois de la barrière. */
@@ -236,19 +247,18 @@ export type Action =
   | {
       type: 'acheter';
       achat: AchatId;
-      /** Pour une zone (ACHATS dont `ou` vaut 'zone') : la case de zone choisie dans la brume. */
-      zone?: CaseZone | undefined;
+      /**
+       * Pour une extension (ACHATS dont `ou` vaut 'extension') : le côté choisi sur un panneau.
+       * Absent (ancien jeu) : le premier côté libre, `coteDepart` d'abord.
+       */
+      cote?: CoteFerme | undefined;
     }
   /** J3 : garder (cœur cadenas) ou ne plus garder un cochon d'Inde. */
   | { type: 'garder'; cochonId: string; garde: boolean }
-  /** Mettre au pré des copains (2e enclos) ou l'en faire revenir. */
-  | { type: 'enclos'; cochonId: string; dedans: boolean }
   /** J3 : récupérer la récompense de la quête finie. */
   | { type: 'recompenseQuete' }
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
-  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
-  /** Monde plus grand : coller une zone achetée ailleurs autour de la ferme. */
-  | { type: 'deplacerZone'; zone: ZoneId; vers: CaseZone };
+  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
@@ -297,11 +307,11 @@ export type CleMarche = Chemins<typeof TEXTES_MARCHE>;
 
 /** Ce que Piquou doit annoncer après un passage du temps (voir `evenementsEntre`). */
 export type Evenement =
-  /** Le duo arrive au nid préparé et fait la sieste. */
-  | { type: 'installation'; parents: [string, string]; message: Message }
+  /** Le duo arrive au nid préparé `nid` et fait la sieste. */
+  | { type: 'installation'; nid: NidId; parents: [string, string]; message: Message }
   | { type: 'naissance'; parents: [string, string]; bebes: string[]; message: Message }
-  /** Après une naissance, le nid redevient plat (à repréparer). */
-  | { type: 'nidDefait'; message: Message }
+  /** Après une naissance, le nid `nid` redevient plat (à repréparer). */
+  | { type: 'nidDefait'; nid: NidId; message: Message }
   | { type: 'rareteSurprise'; cochonId: string; typeId: TypeId; message: Message }
   | { type: 'nouvelleRecette'; recette: string; typeId: TypeId; message: Message }
   | { type: 'nouvellePage'; typeId: TypeId; message: Message }

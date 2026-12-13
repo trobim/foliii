@@ -14,7 +14,6 @@ export {
   chancesCommandes,
   commandeDe,
   commandeRemplie,
-  copainsEnclos,
   estHeros,
   estTresContent,
   messageCommande,
@@ -56,24 +55,29 @@ export {
   estRotation,
   objetsPresents,
   peutPoser,
+  portillonDe,
   porteCabane,
   verifierPose,
   type RaisonPose,
   type VerdictPose,
 } from './placement';
-/* Monde plus grand : les zones de terrain collées à la ferme. */
+/* Extensions : des bandes de terrain sur un côté entier de la ferme (rectangle, panneaux). */
 export {
-  aLaZone,
-  casesZoneLibres,
-  deplacerZone,
-  estCaseZone,
-  estZone,
-  peutPoserZone,
-  reparerZones,
-  zonesDepart,
-  zonesIle,
-  type ZoneIle,
-} from './zones';
+  bandesFerme,
+  bandesParCote,
+  cotesLibres,
+  estCoteFerme,
+  estExtension,
+  extensionsDe,
+  rectangleFerme,
+  reparerExtensions,
+  type BandeFerme,
+  type BandesParCote,
+  type RectangleCases,
+} from './extensions';
+/* Plusieurs nids : le nid de départ et ceux des extensions. */
+export { aLeNid, auNid, enSiesteAuNid, estNidId, nidDe, nidsDe, reparerNids } from './nids';
+export type { CoteFerme, NidId } from '@foliii/content';
 /* J5 : les copains (cadeaux entre fermes, classement entre amis). */
 export {
   offrirCadeau,

@@ -1,6 +1,6 @@
 import type {
   AchatId,
-  CaseZone,
+  CoteFerme,
   IconeCommande,
   ObjetId,
   TypeId,
@@ -9,15 +9,24 @@ import type {
 } from '@foliii/content';
 import {
   achatsEtats,
+  bandesFerme,
   cheminCabane,
   niveauCabane,
   objetsPresents,
   tailleGrille,
   villageoisALaBarriere,
-  zonesIle,
   type Ferme,
 } from '@foliii/game-core';
 import type { PlacementEnScene } from './placementScene';
+import type { CaseZone } from './zonesPlan';
+
+/** Transition : une bande achetée dessinée comme une ancienne zone voisine de la ferme. */
+const ZONE_DU_COTE: Record<CoteFerme, CaseZone> = {
+  gauche: { colonne: -1, rangee: 0 },
+  arriere: { colonne: 0, rangee: -1 },
+  droite: { colonne: 1, rangee: 0 },
+  avant: { colonne: 0, rangee: 1 },
+};
 import { estConstruction, type ConstructionId } from './constructionsScene';
 
 /**
@@ -106,9 +115,7 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
       chemin: cheminCabane(ferme),
     },
     constructionsAchetables: constructionsAchetables(etats),
-    zones: zonesIle(ferme)
-      .filter((z) => z.id !== 'cabane')
-      .map(({ colonne, rangee }) => ({ colonne, rangee })),
+    zones: bandesFerme(ferme).map((b) => ZONE_DU_COTE[b.cote]),
   };
 }
 

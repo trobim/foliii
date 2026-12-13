@@ -119,10 +119,39 @@ describe('FermeSchema (v5)', () => {
     expect(FermeSchema.parse({ ...ferme, intrus: 1 })).toEqual(ferme);
   });
 
-  it('accepte une case de toute la plus grande ferme (14 × 14 : −3 à 10)', () => {
+  it('extensions et nids en plus : facultatifs ; l’ancien `enclos` d’un cochon d’Inde est retiré', () => {
+    const avec = {
+      ...ferme,
+      extensions: { enclos: { cote: 'droite' } },
+      nidsEnPlus: { nid2: { etat: 'prepare', bonusMiniDefi: true, graine: 1 } },
+      disposition: { ...ferme.disposition, nid2: { i: 9, j: 3, rotation: 0 } },
+    };
+    expect(FermeSchema.parse(avec)).toEqual(avec);
+    expect(
+      FermeSchema.safeParse({ ...avec, extensions: { enclos: { cote: 'haut' } } }).success,
+    ).toBe(false);
+    const vieux = { ...ferme, cochons: ferme.cochons.map((c) => ({ ...c, enclos: true })) };
+    expect(FermeSchema.parse(vieux)).toEqual(ferme);
+    // PR 93 : `zones` se lit encore (migrerFerme le change en extension).
+    expect(
+      FermeSchema.safeParse({ ...ferme, zones: { enclos: { colonne: -1, rangee: 0 } } }).success,
+    ).toBe(true);
+  });
+
+  it('un cochon d’Inde n’est jamais dans deux nids, et chaque parent est à la ferme', () => {
+    expect(FermeSchema.safeParse({ ...ferme, nidsEnPlus: { nid2: ferme.nid } }).success).toBe(
+      false,
+    );
+    const absent = { ...ferme.nid, parents: ['popcorn', 'fantome'] };
+    expect(FermeSchema.safeParse({ ...ferme, nidsEnPlus: { nid2: absent } }).success).toBe(false);
+  });
+
+  it('accepte une case de toute la plus grande ferme et ses bandes (BORNES_POSES_MAX : −7 à 14)', () => {
     for (const foin of [
       { i: -3, j: 10, rotation: 0 },
       { i: 10, j: -3, rotation: 2 },
+      { i: -7, j: 14, rotation: 1 },
+      { i: 14, j: -7, rotation: 3 },
     ]) {
       const f = { ...ferme, disposition: { ...ferme.disposition, foin } };
       expect(FermeSchema.parse(f).disposition.foin).toEqual(foin);
@@ -135,7 +164,7 @@ describe('FermeSchema (v5)', () => {
     const cabane = { i: -3, j: -3, rotation: 3 };
     const f = { ...ferme, disposition: { ...ferme.disposition, cabane } };
     expect(FermeSchema.parse(f).disposition.cabane).toEqual(cabane);
-    const hors = { ...ferme, disposition: { ...ferme.disposition, cabane: { i: -4, j: 0 } } };
+    const hors = { ...ferme, disposition: { ...ferme.disposition, cabane: { i: -8, j: 0 } } };
     expect(FermeSchema.safeParse(hors).success).toBe(false);
   });
 
@@ -149,8 +178,8 @@ describe('FermeSchema (v5)', () => {
       { ...ferme, version: 3 },
       { ...ferme, version: 5 },
       { ...ferme, disposition: undefined },
-      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 11, j: 0 } } },
-      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 0, j: -4 } } },
+      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 15, j: 0 } } },
+      { ...ferme, disposition: { ...ferme.disposition, foin: { i: 0, j: -8 } } },
       { ...ferme, disposition: { ...ferme.disposition, foin: { i: 0.5, j: 0 } } },
       { ...ferme, disposition: { ...ferme.disposition, gamelle: undefined } },
       { ...ferme, pieces: -1 },
@@ -224,6 +253,9 @@ describe('ActionSchema', () => {
       { type: 'garder', cochonId: 'bebe-1', garde: true },
       { type: 'recompenseQuete' },
       { type: 'deplacerObjet', objet: 'foin', vers: { i: -3, j: 10 }, rotation: 1 },
+      { type: 'acheter', achat: 'enclos', cote: 'avant' },
+      { type: 'preparerNid', miniDefiReussi: true, graine: 4, nid: 'nid2' },
+      { type: 'defaireNid', nid: 'nid' },
     ];
     for (const a of actions) expect(ActionSchema.parse(a)).toEqual(a);
   });
@@ -241,10 +273,21 @@ describe('ActionSchema', () => {
       { type: 'servirVillageois', villageoisId: 'tao' },
       { type: 'acheter', achat: 'fusee' },
       { type: 'garder', cochonId: 'bebe-1' },
-      { type: 'deplacerObjet', objet: 'foin', vers: { i: 11, j: 0 }, rotation: 0 },
-      { type: 'deplacerObjet', objet: 'foin', vers: { i: 0, j: -4 }, rotation: 0 },
+      { type: 'deplacerObjet', objet: 'foin', vers: { i: 15, j: 0 }, rotation: 0 },
+      { type: 'deplacerObjet', objet: 'foin', vers: { i: 0, j: -8 }, rotation: 0 },
+      { type: 'acheter', achat: 'enclos', cote: 'dessus' },
+      { type: 'preparerNid', miniDefiReussi: true, graine: 1, nid: 'nid3' },
+      { type: 'enclos', cochonId: 'popcorn', dedans: true },
+      { type: 'deplacerZone', zone: 'enclos', vers: { colonne: -1, rangee: 0 } },
       null,
     ];
     for (const a of abimees) expect(ActionSchema.safeParse(a).success).toBe(false);
+  });
+});
+
+describe('extensions et nids en plus (13 décembre 2026)', () => {
+  it('un ancien jeu qui achète avec `zone` : le champ est retiré, l’achat passe', () => {
+    const a = { type: 'acheter', achat: 'enclos', zone: { colonne: -1, rangee: 0 } };
+    expect(ActionSchema.parse(a)).toEqual({ type: 'acheter', achat: 'enclos' });
   });
 });

@@ -1,10 +1,13 @@
 import {
   ACHATS,
   CARTES_POSTALES,
-  BORNES_GRILLE_MAX,
+  BORNES_POSES_MAX,
   COMPTE,
+  EXTENSIONS_ACHETABLES,
   HEROS,
+  NIDS,
   NOURRITURES,
+  OBJETS_DEPLACABLES,
   QUETES,
   RARETES,
   REPRODUCTION,
@@ -13,37 +16,45 @@ import {
   VILLAGEOIS,
   type AchatId,
   type CartePostaleId,
+  type CoteFerme,
+  type ObjetId,
   type SexeId,
   type TypeId,
 } from '@foliii/content';
 import { champsJ3 } from './marche';
 import { tailleGrille } from './achats';
-import { dispositionDepart, estRotation, reparerDisposition } from './placement';
-import { estCaseZone, reparerZones, zonesDepart } from './zones';
+import { estCoteFerme, estExtension, reparerExtensions } from './extensions';
+import { reparerNids } from './nids';
+import { caseApparition, dispositionDepart, estRotation, reparerDisposition } from './placement';
 import type {
   Carnet,
   Cochon,
   Commande,
   Disposition,
   Envie,
+  ExtensionsFerme,
   Ferme,
   Nid,
+  NidEnPlusId,
   NidOccupe,
+  NidsEnPlus,
   VillageoisAttente,
   Voyage,
-  ZonesFerme,
 } from './types';
 
 /** Champs ajoutés par J3 (marché du village). */
 type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 'marche';
 
+/** Champs ajoutés pendant la v6 (placement libre, extensions et leurs nids). */
+type ChampsV6 = 'disposition' | 'extensions' | 'nidsEnPlus';
+
 /** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3 et v6. */
-export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | 'disposition' | 'zones' | 'version'> & {
+export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | ChampsV6 | 'version'> & {
   version: 4;
 };
 
-/** Une ferme v5 (J3) : tout sauf la disposition des objets (v6). */
-export type FermeV5 = Omit<Ferme, 'disposition' | 'zones' | 'version'> & { version: 5 };
+/** Une ferme v5 (J3) : tout sauf la disposition des objets et les extensions (v6). */
+export type FermeV5 = Omit<Ferme, ChampsV6 | 'version'> & { version: 5 };
 
 /**
  * Relit une sauvegarde de n'importe quelle version et rend une ferme v6, ou `null` si elle est
@@ -80,15 +91,36 @@ export function versV5(f: FermeAvantJ3): FermeV5 {
 
 /**
  * Étape v6 (placement libre), isolée : chaque objet sur sa case de départ (OBJETS_DEPLACABLES),
- * rien d'autre ne bouge.
+ * rien d'autre ne bouge. Une extension déjà achetée prend son côté de départ, ses objets (2e nid)
+ * sont posés dans sa bande et ses nids sont plats.
  */
 export function versV6(f: FermeV5): Ferme {
   // Une v5 peut avoir agrandi sa cabane : la cabane part au coin de sa taille, et les poses de
   // départ sont reprises si elles gênent.
-  const g: Ferme = { ...f, version: 6, disposition: dispositionDepart(), zones: zonesDepart() };
-  return reparerZones(
-    reparerDisposition({ ...g, disposition: dispositionDepart(tailleGrille(g)) }),
-  );
+  const g = reparerExtensions({
+    ...f,
+    version: 6,
+    disposition: dispositionDepart(),
+    extensions: {},
+    nidsEnPlus: {},
+  });
+  const tous = new Set(OBJETS_DEPLACABLES.map((o) => o.id));
+  return finirV6({ ...g, disposition: dispositionDepart(tailleGrille(g)) }, tous);
+}
+
+/**
+ * Fin commune des lectures v6 : les objets des extensions achetées qui n'avaient pas de pose
+ * (`absents`) sont posés dans leur bande (`caseApparition`), la disposition est réparée, puis
+ * les nids (un par extension qui en donne un ; jamais un cochon d'Inde dans deux nids).
+ */
+function finirV6(f: Ferme, absents: ReadonlySet<ObjetId>): Ferme {
+  let g = f;
+  for (const o of OBJETS_DEPLACABLES) {
+    if (!absents.has(o.id) || o.achat === undefined || !estExtension(o.achat)) continue;
+    if (!g.achats.includes(o.achat)) continue;
+    g = { ...g, disposition: { ...g.disposition, [o.id]: caseApparition(g, o.id) } };
+  }
+  return reparerNids(reparerDisposition(g));
 }
 
 type Objet = Record<string, unknown>;
@@ -218,10 +250,7 @@ function cochonV2(c: unknown): Cochon | null {
     if (typeof c.garde !== 'boolean') return null;
     if (c.garde) cochon.garde = true;
   }
-  if (c.enclos !== undefined) {
-    if (typeof c.enclos !== 'boolean') return null;
-    if (c.enclos) cochon.enclos = true;
-  }
+  // `enclos` (« 2 copains au pré », abandonné le 13 décembre 2026) : ignoré.
   // J5 : un pseudo abîmé ne fait pas perdre le cochon d'Inde, seulement la mention du cadeau.
   if (
     typeof c.offertPar === 'string' &&
@@ -440,16 +469,17 @@ function lireV5(x: Objet): FermeV5 | null {
  * ========================================================================== */
 
 /**
- * Une case (coin d'un objet) lisible : entiers, dans la grille de la plus grande ferme possible
- * (BORNES_GRILLE_MAX : −3 à 10). La validation par taille de la ferme (`reparerDisposition`) fait
- * le reste : une case hors de la ferme de cette sauvegarde est relogée au plus près.
+ * Une case (coin d'un objet) lisible : entiers, dans la plus grande ferme possible avec toutes
+ * ses bandes (BORNES_POSES_MAX : −7 à 14). La validation par forme de la ferme
+ * (`reparerDisposition`) fait le reste : une case hors de la ferme de cette sauvegarde est
+ * relogée au plus près.
  */
 const estCase = (x: unknown): x is { i: number; j: number } =>
   estObjet(x) &&
-  estEntier(x.i, BORNES_GRILLE_MAX.min) &&
-  estEntier(x.j, BORNES_GRILLE_MAX.min) &&
-  x.i <= BORNES_GRILLE_MAX.max &&
-  x.j <= BORNES_GRILLE_MAX.max;
+  estEntier(x.i, BORNES_POSES_MAX.min) &&
+  estEntier(x.j, BORNES_POSES_MAX.min) &&
+  x.i <= BORNES_POSES_MAX.max &&
+  x.j <= BORNES_POSES_MAX.max;
 
 /**
  * Relit une v6 : la base comme une v5, puis la disposition. Pas un objet → abîmée (`null`).
@@ -467,30 +497,69 @@ function lireV6(x: Objet): Ferme | null {
   const v5 = lireV5(x);
   if (!v5 || !estObjet(x.disposition)) return null;
   const lue = x.disposition;
-  const disposition: Disposition = dispositionDepart(
-    tailleGrille({ ...v5, version: 6, disposition: dispositionDepart(), zones: zonesDepart() }),
-  );
+  // Les côtés des extensions d'abord : la forme de la ferme (rectangle) en dépend.
+  const base = reparerExtensions({
+    ...v5,
+    version: 6,
+    disposition: dispositionDepart(),
+    extensions: lireExtensions(x),
+    nidsEnPlus: lireNidsEnPlus(x),
+  });
+  const disposition: Disposition = dispositionDepart(tailleGrille(base));
+  const absents = new Set<ObjetId>();
   for (const id of Object.keys(disposition) as (keyof Disposition)[]) {
     const c = lue[id];
-    if (!estCase(c)) continue;
+    if (!estCase(c)) {
+      absents.add(id);
+      continue;
+    }
     const r = (c as { rotation?: unknown }).rotation;
     disposition[id] = { i: c.i, j: c.j, rotation: estRotation(r) ? r : disposition[id].rotation };
   }
-  return reparerZones(reparerDisposition({ ...v5, version: 6, disposition, zones: lireZones(x) }));
+  return finirV6({ ...base, disposition }, absents);
+}
+
+/** Le côté d'une zone de la PR 93 voisine de la ferme ((−1, 0) = gauche…), sinon `undefined`. */
+function coteDeZone(z: Objet): CoteFerme | undefined {
+  const { colonne, rangee } = z;
+  if (colonne === -1 && rangee === 0) return 'gauche';
+  if (colonne === 1 && rangee === 0) return 'droite';
+  if (colonne === 0 && rangee === -1) return 'arriere';
+  if (colonne === 0 && rangee === 1) return 'avant';
+  return undefined;
 }
 
 /**
- * Monde plus grand : les cases de zone d'une v6. Absentes (v6 d'avant les zones, ou ancien jeu qui
- * ne les connaît pas) ou abîmées : cases de départ. La place de chaque zone achetée est ensuite
- * vérifiée par `reparerZones` (l'achat, lui, est dans `achats` : la zone n'est jamais perdue).
+ * Extensions : les côtés d'une v6. `extensions` lisible d'abord ; sinon (v6 de la PR 93, ou ancien
+ * jeu qui ne le connaît pas) la case de `zones` si elle touche la ferme par un côté ; sinon rien.
+ * `reparerExtensions` donne ensuite un côté libre à chaque extension achetée qui n'en a pas, et
+ * oublie celles qui ne sont pas achetées (l'achat, lui, est dans `achats` : jamais perdu).
  */
-function lireZones(x: Objet): ZonesFerme {
-  const zones = zonesDepart();
-  const lues = x.zones;
-  if (!estObjet(lues)) return zones;
-  for (const id of Object.keys(zones) as (keyof ZonesFerme)[]) {
-    const c = lues[id];
-    if (estCaseZone(c)) zones[id] = { colonne: c.colonne, rangee: c.rangee };
+function lireExtensions(x: Objet): ExtensionsFerme {
+  const extensions: ExtensionsFerme = {};
+  const lues = estObjet(x.extensions) ? x.extensions : {};
+  const zones = estObjet(x.zones) ? x.zones : {};
+  for (const e of EXTENSIONS_ACHETABLES) {
+    const l = lues[e.id];
+    const z = zones[e.id];
+    const cote =
+      estObjet(l) && estCoteFerme(l.cote) ? l.cote : estObjet(z) ? coteDeZone(z) : undefined;
+    if (cote) extensions[e.id] = { cote };
   }
-  return zones;
+  return extensions;
+}
+
+/**
+ * Les nids en plus d'une v6 : un nid abîmé (ou absent) est plat. Ceux dont l'extension n'est pas
+ * achetée, les parents absents et les doublons (un cochon d'Inde dans deux nids) sont réglés par
+ * `reparerNids`.
+ */
+function lireNidsEnPlus(x: Objet): NidsEnPlus {
+  const lus = estObjet(x.nidsEnPlus) ? x.nidsEnPlus : {};
+  const nids: NidsEnPlus = {};
+  for (const id of NIDS) {
+    if (id === 'nid' || lus[id] === undefined) continue;
+    nids[id as NidEnPlusId] = nidV3(lus[id]) ?? { etat: 'vide' };
+  }
+  return nids;
 }

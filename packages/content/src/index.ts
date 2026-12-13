@@ -13,8 +13,8 @@ export * from './compte';
 export * from './placement';
 import { TEXTES_COMPTE } from './compte';
 
-/* Monde plus grand : les zones de terrain collées à la ferme (voir zones.ts). */
-export * from './zones';
+/* Extensions de la ferme : des bandes de terrain sur un côté entier (voir extensions.ts). */
+export * from './extensions';
 
 /* J5 : les copains (amis, cadeaux, émojis, classement ; voir amis.ts). */
 export * from './amis';

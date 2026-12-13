@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ZONES } from '@foliii/content';
+import { EXTENSIONS } from '@foliii/content';
 import { ileDeTaille } from './plan';
 import { debordsSocle, englobant, rectZone } from './zonesPlan';
 
@@ -21,7 +21,7 @@ describe('zones de terrain dans la scène', () => {
       const ile = ileDeTaille(t);
       const gauche = rectZone({ colonne: -1, rangee: 0 }, t);
       expect(gauche.xMax).toBe(ile.xMin);
-      expect(gauche.xMax - gauche.xMin).toBe(ZONES.cote);
+      expect(gauche.xMax - gauche.xMin).toBe(EXTENSIONS.largeur);
       expect([gauche.zMin, gauche.zMax]).toEqual([ile.zMin, ile.zMax]);
       const loin = rectZone({ colonne: -2, rangee: 0 }, t);
       expect(loin.xMax).toBe(gauche.xMin);
@@ -38,7 +38,7 @@ describe('zones de terrain dans la scène', () => {
       rectZone({ colonne: 0, rangee: 0 }, t),
       rectZone({ colonne: -1, rangee: 0 }, t),
     ]);
-    expect(r.xMin).toBe(ileDeTaille(t).xMin - ZONES.cote);
+    expect(r.xMin).toBe(ileDeTaille(t).xMin - EXTENSIONS.largeur);
     const d = debordsSocle({ colonne: -1, rangee: 0 }, [{ colonne: 0, rangee: 0 }]);
     expect(d).toEqual({ gauche: 0, droite: 0.4, fond: 0, devant: 0 });
   });
