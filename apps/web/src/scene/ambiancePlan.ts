@@ -6,7 +6,8 @@
  * mangeoire, abreuvoir, nid, Piquou, boîte aux lettres) bougent, et le chemin les suit : la scène
  * cache les détails des cases qu'ils occupent et des pavés du chemin (`detailVisible`).
  */
-import { hasardFixe, planDe } from './plan';
+import { SANS_BANDES, sansBande, type BandesScene } from './formeScene';
+import { glisserVersBandes, hasardFixe, planDe } from './plan';
 import { caseSousPointLibre } from './placementScene';
 
 /** Largeur de la lisière le long de la clôture où poussent touffes et galets. */
@@ -28,7 +29,7 @@ export interface Detail {
 
 /** Les détails d'ambiance d'une ferme de côté `taille` (voir `ambianceDe`). */
 export interface PlanAmbiance {
-  /** Bord intérieur utilisable (|x| et |z| au plus). */
+  /** Bord intérieur utilisable de la ferme de la cabane (|x| et |z| au plus), sans les bandes. */
   bord: number;
   /** Vrai si un détail de rayon `marge` peut se poser en (x, z) sans rien gêner. */
   estLibre: (x: number, z: number, marge?: number) => boolean;
@@ -160,15 +161,66 @@ function construireAmbiance(taille: number): PlanAmbiance {
   return { bord, estLibre, buissons, herbesHautes, cailloux, champignons };
 }
 
-const AMBIANCES = new Map<number, PlanAmbiance>();
+/**
+ * Les détails de la ferme de côté `taille` dans la ferme agrandie de `bandes` : ceux de la lisière
+ * suivent la clôture qui recule (`glisserVersBandes`), et aucun ne reste dans l'enclos agrandi
+ * (là où se promènent les cochons d'Inde) ni sur une fleur.
+ */
+function agrandirAmbiance(base: PlanAmbiance, taille: number, bandes: BandesScene): PlanAmbiance {
+  const f = planDe(taille, bandes);
+  const { enclos } = f;
+  const ronds = f.fleurs.map(([x, z]) => [x, z, 0.3] as const);
+  const estLibre = (x: number, z: number, marge = 0.1): boolean => {
+    if (
+      x < f.rect.xMin + RETRAIT_AMBIANCE ||
+      x > f.rect.xMax - RETRAIT_AMBIANCE ||
+      z < f.rect.zMin + RETRAIT_AMBIANCE ||
+      z > f.rect.zMax - RETRAIT_AMBIANCE
+    )
+      return false;
+    if (
+      x > enclos.xMin - marge &&
+      x < enclos.xMax + marge &&
+      z > enclos.zMin - marge &&
+      z < enclos.zMax + marge
+    )
+      return false;
+    return ronds.every(([cx, cz, r]) => Math.hypot(x - cx, z - cz) > r + marge);
+  };
+  const glisser = (liste: readonly Detail[], marge: number): Detail[] =>
+    liste
+      .map((d) => {
+        const [x, z] = glisserVersBandes(d.x, d.z, taille, bandes);
+        return { ...d, x, z };
+      })
+      .filter((d) => estLibre(d.x, d.z, marge));
+  return {
+    bord: base.bord,
+    estLibre,
+    buissons: glisser(base.buissons, 0.2),
+    herbesHautes: glisser(base.herbesHautes, 0.08),
+    cailloux: glisser(base.cailloux, 0.12),
+    champignons: glisser(base.champignons, 0.05),
+  };
+}
 
-/** Les détails d'ambiance d'une ferme de côté `taille`, calculés une seule fois. */
-export function ambianceDe(taille?: number): PlanAmbiance {
+const AMBIANCES = new Map<string, PlanAmbiance>();
+
+/** Les détails d'ambiance d'une ferme de côté `taille` (avec ses bandes), calculés une seule fois. */
+export function ambianceDe(taille?: number, bandes: BandesScene = SANS_BANDES): PlanAmbiance {
   const t = planDe(taille).taille;
-  let a = AMBIANCES.get(t);
+  const cleBase = `${t}`;
+  let base = AMBIANCES.get(cleBase);
+  if (!base) {
+    base = construireAmbiance(t);
+    AMBIANCES.set(cleBase, base);
+  }
+  if (sansBande(bandes)) return base;
+  const cle = `${t}|${bandes.gauche},${bandes.arriere},${bandes.droite},${bandes.avant}`;
+  let a = AMBIANCES.get(cle);
   if (!a) {
-    a = construireAmbiance(t);
-    AMBIANCES.set(t, a);
+    a = agrandirAmbiance(base, t, bandes);
+    AMBIANCES.set(cle, a);
   }
   return a;
 }

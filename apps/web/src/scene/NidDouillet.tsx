@@ -13,7 +13,7 @@ import {
   type SpriteMaterial,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { TEXTES } from '@foliii/content';
+import { TEXTES, type NidId } from '@foliii/content';
 import { BarreSante } from './BarreSante';
 import { HAUT_COCHON, SEUIL_GLISSE } from './CochonPromeneur';
 import { GEO, MAT_INVISIBLE, OmbreDouce, matLumineux, matPelage, textureEmoji } from './partage';
@@ -156,6 +156,7 @@ function lueur(couleur: string): MeshBasicMaterial {
  * menu du nid). Sans `onToucher`, un appui compte comme le décor (`onAutre`).
  */
 export function NidDouillet({
+  objet = 'nid',
   palette,
   nid,
   onToucher,
@@ -164,6 +165,8 @@ export function NidDouillet({
   deplacement,
   mouvementReduit = false,
 }: {
+  /** Quel nid : celui de départ (`nid`) ou celui du Jardin des copains (`nid2`). */
+  objet?: NidId | undefined;
   palette: Palette;
   nid: NidEnScene | null | undefined;
   /** Où sont les objets déplaçables (le nid en fait partie). */
@@ -263,11 +266,11 @@ export function NidDouillet({
     else onAutre?.();
   };
   const r = RAYON_NID;
-  const { angle } = poseObjet('nid', placement, deplacement);
+  const { angle } = poseObjet(objet, placement, deplacement);
   return (
     <ObjetPose
-      objet="nid"
-      nom="nid"
+      objet={objet}
+      nom={objet}
       donnees={{ apparence: nid?.apparence ?? 'plat' }}
       placement={placement}
       deplacement={deplacement}

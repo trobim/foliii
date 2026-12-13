@@ -1,4 +1,11 @@
-import { apparenceNid, progressionNid, type ApparenceNid, type Ferme } from '@foliii/game-core';
+import type { NidId } from '@foliii/content';
+import {
+  apparenceNid,
+  nidDe,
+  progressionNid,
+  type ApparenceNid,
+  type Ferme,
+} from '@foliii/game-core';
 
 /**
  * Le nid douillet vu par la scène, en 4 apparences (`apparenceNid` de @foliii/game-core) :
@@ -21,15 +28,18 @@ export type NidEnScene =
       dore?: boolean | undefined;
     };
 
-/** Ce que l'interface donne à la scène à partir de la ferme (`ferme.nid` à 3 états). */
-export function nidEnScene(ferme: Ferme, maintenant: number): NidEnScene {
-  const apparence = apparenceNid(ferme);
-  const nid = ferme.nid;
+/**
+ * Ce que l'interface donne à la scène à partir de la ferme, pour le nid `quelNid` (le nid de
+ * départ par défaut, `nid2` pour celui du Jardin des copains ; état à 3 valeurs : `nidDe`).
+ */
+export function nidEnScene(ferme: Ferme, maintenant: number, quelNid: NidId = 'nid'): NidEnScene {
+  const apparence = apparenceNid(ferme, quelNid);
+  const nid = nidDe(ferme, quelNid);
   if (apparence === 'occupe' && nid.etat === 'occupe') {
     return {
       apparence,
       parents: nid.parents,
-      progression: progressionNid(ferme, maintenant)?.progression ?? 0,
+      progression: progressionNid(ferme, maintenant, quelNid)?.progression ?? 0,
       dore: nid.bonusMiniDefi,
     };
   }

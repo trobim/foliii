@@ -32,8 +32,8 @@ describe.each(TAILLES)('boîte aux lettres : sa case de départ, ferme de %i cas
     Math.hypot(boite.x - x, boite.z - z) > boite.rayon + r;
 
   it('reste dans la clôture et dans sa case', () => {
-    expect(Math.abs(boite.x) + 0.2).toBeLessThan(f.cloture.bord);
-    expect(Math.abs(boite.z) + boite.rayon).toBeLessThan(f.cloture.bord);
+    expect(Math.abs(boite.x) + 0.2).toBeLessThan(f.cloture.xMax);
+    expect(Math.abs(boite.z) + boite.rayon).toBeLessThan(f.cloture.xMax);
     expect(boite.rayon).toBeLessThan(0.5);
   });
 

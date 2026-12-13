@@ -21,7 +21,11 @@
  *   (coin i,j et rotation facultative, sans vérification ; le chemin est recalculé) ;
  *   `&nid=occupe` y met le duo en sieste. Tout marche aux 4 niveaux (`&cabane=1..4`).
  *   `&cochons=0` : sans cochons d'Inde (pour bien voir la cabane et le chemin).
- * - Monde plus grand : `&zones=-1,0;0,-1` (vue `marche`) colle des zones de terrain à la ferme.
+ * - Extensions (vue `marche`) : `&ext=gauche` (ou `arriere`, `droite`, `avant`) achète le Jardin
+ *   des copains de ce côté (ferme agrandie, une seule clôture, la route recule devant, 2e nid
+ *   dans la bande ; `&nid2=plat|prepare|dore|occupe` son apparence) ; `&terrain=disponible`
+ *   (ou `pasAssez`, `niveau`) montre les terrains à acheter sur les côtés libres (toucher un
+ *   terrain l'achète dans la vitrine).
  * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
@@ -30,16 +34,22 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import {
+  ACHATS,
   CABANE_NIVEAUX,
+  COTES_FERME,
   VILLAGEOIS,
   type AchatId,
+  type CoteFerme,
   type ObjetId,
   type TypeId,
   type VillageoisId,
 } from '@foliii/content';
 import {
+  bandesParCote,
+  caseApparition,
   casesPossibles,
   cheminCabane,
+  cotesLibres,
   creerFerme,
   dispositionDepart,
   estRotation,
@@ -59,7 +69,12 @@ import { PALETTES } from './palettes';
 import { OmbreDouce } from './partage';
 import { Prairie, type CochonEnScene } from './Prairie';
 import type { NidEnScene } from './nidScene';
-import type { DepartEnScene, MarcheEnScene, VillageoisEnScene } from './marcheScene';
+import type {
+  DepartEnScene,
+  MarcheEnScene,
+  TerrainsEnScene,
+  VillageoisEnScene,
+} from './marcheScene';
 import type { DeplacementEnScene, PlacementEnScene } from './placementScene';
 import { tailleDeNiveau } from './cabaneScene';
 import '@fontsource-variable/nunito';
@@ -108,15 +123,34 @@ function useBoite() {
   };
 }
 
-/**
- * Monde plus grand : `&zones=-1,0;0,-1` colle des zones de terrain à la ferme (cases de la grille
- * des zones, sans vérification), vue `marche`.
- */
-const ZONES_VITRINE = (params.get('zones') ?? '')
-  .split(';')
-  .map((k) => k.split(',').map(Number))
-  .filter(([c, r]) => Number.isInteger(c) && Number.isInteger(r))
-  .map(([colonne, rangee]) => ({ colonne: colonne!, rangee: rangee! }));
+/** Extensions : `&ext=gauche` achète le Jardin des copains de ce côté (vue `marche`). */
+const COTE_DEMANDE = params.get('ext') as CoteFerme | null;
+const coteVitrine = (): CoteFerme | null =>
+  COTE_DEMANDE && COTES_FERME.includes(COTE_DEMANDE) ? COTE_DEMANDE : null;
+/** `&terrain=disponible|pasAssez|niveau` : les terrains à acheter sur les côtés libres. */
+const TERRAIN_DEMANDE = params.get('terrain');
+const nid2Demande = params.get('nid2') as Apparence | null;
+
+/** Les terrains à acheter de la vitrine (aucun sans `&terrain=` ou si le jardin est acheté). */
+function terrainsVitrine(ferme: FermeJeu): TerrainsEnScene | null {
+  const etat = TERRAIN_DEMANDE;
+  if (etat !== 'disponible' && etat !== 'pasAssez' && etat !== 'niveau') return null;
+  if (ferme.achats.includes('enclos')) return null;
+  const achat = ACHATS.find((a) => a.id === 'enclos')!;
+  const cotes = cotesLibres(ferme);
+  if (cotes.length === 0) return null;
+  return { achat: 'enclos', etat, prix: achat.prix, niveau: achat.niveau, cotes };
+}
+
+/** La ferme avec le Jardin des copains acheté du côté `cote` (2e nid au milieu de la bande). */
+function avecJardin(ferme: FermeJeu, cote: CoteFerme): FermeJeu {
+  const f: FermeJeu = {
+    ...ferme,
+    achats: [...ferme.achats.filter((a) => a !== 'enclos'), 'enclos'],
+    extensions: { ...ferme.extensions, enclos: { cote } },
+  };
+  return { ...f, disposition: { ...f.disposition, nid2: caseApparition(f, 'nid2') } };
+}
 
 const visuel = (id: VillageoisId) => VILLAGEOIS.find((v) => v.id === id)!.visuel;
 const achats = (params.get('achats')?.split(',') ?? []) as AchatId[];
@@ -266,16 +300,21 @@ function Marche() {
     mangeoire: etatAchat('mangeoire'),
     abreuvoir: etatAchat('abreuvoir'),
   };
-  const ferme = fermeVitrine(niveauCabane);
+  // Extensions : le jardin acheté au départ (`&ext=`), ou en touchant un terrain à acheter.
+  const [cote, setCote] = useState<CoteFerme | null>(coteVitrine);
+  const base = FERME_CONSTRUCTIONS ?? fermeVitrine(niveauCabane);
+  const ferme = cote ? avecJardin(base, cote) : base;
   const marche: MarcheEnScene = {
     villageois,
     emplacements,
     niveauCabane,
     tailleGrille: tailleDeNiveau(niveauCabane),
-    placement: placementVitrine(FERME_CONSTRUCTIONS ?? ferme),
-    zones: ZONES_VITRINE,
+    placement: placementVitrine(ferme),
+    bandes: bandesParCote(ferme),
+    terrains: terrainsVitrine(ferme),
   };
   const apparence = nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : 'plat';
+  const apparence2 = nid2Demande && APPARENCES.includes(nid2Demande) ? nid2Demande : 'plat';
   return (
     <Prairie
       cochons={cochons}
@@ -287,6 +326,16 @@ function Marche() {
       departs={departs}
       deplacement={deplacementDemande(ferme)}
       nid={apparence === 'occupe' ? sieste(0.62) : { apparence }}
+      nidsEnPlus={[
+        {
+          id: 'nid2',
+          nid:
+            apparence2 === 'occupe'
+              ? { apparence: 'occupe', parents: ['bebe-1', 'bebe-4'], progression: 0.3 }
+              : { apparence: apparence2 },
+        },
+      ]}
+      onToucherTerrain={setCote}
       {...boite}
     />
   );

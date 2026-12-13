@@ -173,6 +173,11 @@ export interface Palette {
    */
   placement: { libre: string; visee: string; refus: string };
   /**
+   * Terrains à acheter (extensions) : petits piquets en bois, corde lâche, et touffes d'herbe
+   * sauvage (les tuiles sont du genre `friche` de `sol.tuiles`).
+   */
+  terrain: { piquet: string; corde: string; herbe: readonly string[] };
+  /**
    * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
    * petite porte plus claire, drapeau rouge qui se lève quand une lettre attend, et la lettre
    * (enveloppe crème au cœur rose) qui dépasse de la fente.
@@ -247,6 +252,8 @@ const PRAIRIE: Palette = {
       glace: ['#d2ecf9', '#c4e4f5'],
       roche: ['#857282', '#7a6878'],
       mousse: ['#86c46e', '#7bba63'],
+      // Terrain à acheter (extensions) : une herbe un peu plus sauvage, plus soutenue.
+      friche: ['#a6cc6c', '#99c160'],
     },
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#8cba62' },
@@ -358,6 +365,7 @@ const PRAIRIE: Palette = {
     augeBord: '#b07a48',
   },
   placement: { libre: '#6fe0ac', visee: '#3fcf8e', refus: '#f28a80' },
+  terrain: { piquet: '#c98f55', corde: '#efdcb4', herbe: ['#8fc35a', '#9fcd66', '#86b951'] },
   boite: {
     corps: '#8cc4f5',
     corpsClair: '#fdf0d5',

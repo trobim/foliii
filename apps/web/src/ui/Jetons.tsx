@@ -1,4 +1,10 @@
-import { ACHATS, TEXTES_AMIS, TEXTES_MARCHE, type VillageoisId } from '@foliii/content';
+import {
+  ACHATS,
+  TEXTES_AMIS,
+  TEXTES_MARCHE,
+  type CoteFerme,
+  type VillageoisId,
+} from '@foliii/content';
 import { satisfaction, type Ferme } from '@foliii/game-core';
 import { ACHATS_EMPLACEMENT, type AchatEmplacement } from '../scene/marcheScene';
 import { Etoile } from './BoutonAction';
@@ -203,6 +209,36 @@ export function EmplacementsClavier({
           {remplir(TEXTES_MARCHE.libelles.emplacement, {
             nom: ACHATS.find((a) => a.id === id)?.nom,
           })}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Extensions : les terrains à acheter pour le clavier et les lecteurs d'écran (« Agrandir à
+ * gauche »…), cachés, visibles au focus. À l'œil, on touche le terrain ou son panneau dans la
+ * scène.
+ */
+export function TerrainsClavier({
+  cotes,
+  onToucher,
+}: {
+  cotes: readonly CoteFerme[];
+  onToucher: (cote: CoteFerme) => void;
+}) {
+  if (cotes.length === 0) return null;
+  return (
+    <div className="cache-focus jeton-emplacements" data-evite-menu="">
+      {cotes.map((cote) => (
+        <button
+          key={cote}
+          type="button"
+          className="bouton bouton-emplacement"
+          data-terrain={cote}
+          onClick={() => onToucher(cote)}
+        >
+          {TEXTES_MARCHE.extensions.cotes[cote]}
         </button>
       ))}
     </div>
