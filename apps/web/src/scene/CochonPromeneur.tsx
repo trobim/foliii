@@ -28,6 +28,7 @@ import {
   PREMIER_JEU,
   VITESSE_COURSE,
   cacheDans,
+  faufile,
   cheminDepuis,
   surEmprise,
   choisirLieu,
@@ -100,7 +101,7 @@ interface Jeu {
 /** Un copain barre la route vers le lieu plus longtemps que ça (s) : il fait un pas de côté. */
 const PATIENCE = 0.8;
 /** En allant à un lieu de jeu, les cochons d'Inde se serrent (fraction de l'écart habituel). */
-const SERRE = 0.6;
+const SERRE = 0.8;
 /** Au-delà de ce nombre de pas de côté, il renonce. */
 const DETOURS_MAX = 3;
 /** Longueur d'un pas de côté (unités). */
@@ -116,6 +117,11 @@ const BOND_COURSE = { vitesse: 9, hauteur: 0.16 } as const;
 
 /** Distance (unités) entre le centre d'un cochon d'Inde et le bord d'une case prise par un objet. */
 const MARGE_OBJET = 0.4;
+/** Le museau, devant le centre (un cochon d'Inde fait 1,6 unité de long), et sa marge. */
+const NEZ = 0.6;
+const MARGE_NEZ = 0.1;
+/** Sur un itinéraire, il tourne à cette distance avant le coin. */
+const VIRAGE = 0.45;
 const SANS_OBSTACLE: ReadonlySet<string> = new Set();
 
 /** Position à l'écran, en pixels CSS relatifs au canvas. */
@@ -439,7 +445,10 @@ export function CochonPromeneur({
         const dx = cx - e.x;
         const dz = cz - e.z;
         const distance = Math.hypot(dx, dz);
-        if (distance < 0.05) {
+        // Sur l'itinéraire (avant l'entrée), il tourne un peu avant chaque coin : son museau ne
+        // va pas toucher l'objet qui est droit devant au bout de la ligne.
+        const virage = j.etape < j.entree ? VIRAGE : 0.05;
+        if (distance < virage) {
           if (j.etape === j.arret) {
             const [d0, d1] = DUREES[genre];
             j.fin = t + auHasard(d0, d1);
@@ -567,8 +576,12 @@ export function CochonPromeneur({
         const nx = e.x + (dx / distance) * pas;
         const nz = e.z + (dz / distance) * pas;
         // Un objet devant lui (s'il est déjà dessus, objet posé sur lui : il en sort).
+        // Le museau (à NEZ devant le centre) compte aussi : il ne rentre pas dans l'objet.
+        const ux = dx / distance;
+        const uz = dz / distance;
         const objetDevant =
-          surCaseOccupee(obstacles, nx, nz, MARGE_OBJET, tailleFerme) &&
+          (surCaseOccupee(obstacles, nx, nz, MARGE_OBJET, tailleFerme) ||
+            surCaseOccupee(obstacles, nx + ux * NEZ, nz + uz * NEZ, MARGE_NEZ, tailleFerme)) &&
           !surCaseOccupee(obstacles, e.x, e.z, MARGE_OBJET, tailleFerme);
         if (pasBloque(carte, ici, nx, nz) || objetDevant) {
           // Un copain ou un objet sur le chemin : on s'arrête poliment et on repart ailleurs.
@@ -619,7 +632,10 @@ export function CochonPromeneur({
     // Au lieu de jeu : caché (cachette, tunnel), posé sur le sol tout doux, allongé, grignote.
     const j = jeu.current;
     const action = j !== null && j.fin !== null ? j.lieu.genre : null;
-    const cache = j !== null && cacheDans(j.lieu, e.x, e.z);
+    // Il se faufile dans la cachette ou le tunnel (seulement une fois à l'entrée, pas en passant à
+    // côté) : il rapetisse à l'ouverture, puis disparaît.
+    const serre = j !== null && j.etape > j.entree ? faufile(j.lieu, e.x, e.z) : 1;
+    const cache = serre === 0;
     const surObjet = j !== null && j.hauteur > 0 && surEmprise(j.lieu, e.x, e.z);
     const lisse = (v: number, cible: number, k: number) =>
       mouvementReduit ? cible : v + (cible - v) * (1 - Math.exp(-dt * k));
@@ -648,7 +664,7 @@ export function CochonPromeneur({
       modele.current.rotation.x = hoche;
       modele.current.rotation.y = e.angle + bond.tour;
       modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
-      const k = ECHELLE_COCHON * ta * ressort;
+      const k = ECHELLE_COCHON * ta * ressort * (mouvementReduit ? 1 : serre);
       modele.current.scale.set(k * ex, k * ey, k * ex);
     }
     if (corps.current) corps.current.scale.setScalar(ta * Math.min(1, ressort));

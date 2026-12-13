@@ -44,9 +44,9 @@ const OBJETS_JEU = Object.keys(GENRE_JEU) as ObjetJeu[];
 /**
  * Objets où l'on n'entre que par devant, même si leurs côtés d'accès (content) en comptent
  * d'autres : la cachette maison (modèle Meshy) a une porte devant et une sur le côté droit, mais
- * un mur derrière.
+ * un mur derrière ; le sol tout doux n'est libre que devant (coussins et petit dôme au fond).
  */
-const PAR_DEVANT_SEULEMENT: ReadonlySet<ObjetJeu> = new Set(['cachetteMaison']);
+const PAR_DEVANT_SEULEMENT: ReadonlySet<ObjetJeu> = new Set(['cachetteMaison', 'solDoux']);
 
 export type Point = readonly [number, number];
 
@@ -82,16 +82,29 @@ export interface CheminJeu {
 
 /** Distance gardée entre un point de passage et une case prise par un autre objet. */
 export const MARGE_PASSAGE = 0.4;
-/** Distance entre le bord de l'objet et le tour de l'aire de jeu. */
-export const ECART_TOUR = 0.5;
+/**
+ * Marge des raccourcis d'un itinéraire (lignes droites en travers de la grille) : un demi-cochon
+ * d'Inde de large, pour ne pas frôler les coins des objets.
+ */
+export const MARGE_RACCOURCI = 0.55;
+/** Distance entre le bord de l'objet et le tour de l'aire de jeu (un demi-cochon d'Inde et un peu). */
+export const ECART_TOUR = 0.65;
+/**
+ * Recul de l'entrée depuis le centre de la case d'accès (si la place est libre) : un cochon
+ * d'Inde fait 1,6 unité de long, posé au centre de la case il entrerait de 0,3 dans l'objet.
+ */
+export const RECUL_ENTREE = 0.3;
+/** Il commence à se faufiler (rapetisse) à cette distance de l'ouverture, et disparaît à SEUIL_CACHE. */
+export const DEBUT_FAUFILE = 0.9;
+export const SEUIL_CACHE = 0.1;
+/** Taille la plus petite en se faufilant (fraction de sa taille). */
+export const TAILLE_FAUFILE = 0.45;
 /** Distance gardée entre le tour de l'aire de jeu et la clôture. */
 const MARGE_CLOTURE = 0.45;
 /** Hauteur du dessus du sol tout doux, où le cochon d'Inde s'allonge (unités). */
 export const HAUTEUR_SOL_DOUX = 0.3;
 /** Sur le sol tout doux, il s'allonge à cette fraction du centre vers le bord par où il monte. */
-const PLACE_SIESTE = 0.4;
-/** Le cochon d'Inde disparaît quand son centre est à plus de RETRAIT_CACHE dans l'emprise. */
-export const RETRAIT_CACHE = 0.15;
+const PLACE_SIESTE = 0.5;
 
 /** Durées des actions (s) : [min, max], tirées au hasard. */
 export const DUREES: Readonly<Record<GenreJeu, readonly [number, number]>> = {
@@ -112,15 +125,28 @@ export const CHANCE_JEU = 0.6;
 /** En courant autour de l'aire de jeu, il va plus vite. */
 export const VITESSE_COURSE = 1.9;
 
-/**
- * Vrai si le point est caché par l'objet du lieu : dans la cachette, son centre bien dedans ;
- * dans le tunnel, dès que son centre passe l'ouverture (il est plus gros que le tunnel).
- */
-export function cacheDans(lieu: LieuJeu, x: number, z: number): boolean {
-  if (lieu.genre !== 'cachette' && lieu.genre !== 'tunnel') return false;
+/** Distance (signée, négative dedans) du point au bord de l'emprise de l'objet. */
+export function distanceBord(lieu: LieuJeu, x: number, z: number): number {
   const { emprise: e } = lieu;
-  const r = lieu.genre === 'tunnel' ? -RETRAIT_CACHE : RETRAIT_CACHE;
-  return Math.abs(x - e.x) < e.dx - r && Math.abs(z - e.z) < e.dz - r;
+  return Math.max(Math.abs(x - e.x) - e.dx, Math.abs(z - e.z) - e.dz);
+}
+
+/**
+ * Taille (fraction) d'un cochon d'Inde qui entre dans une cachette ou un tunnel (plus petits que
+ * lui) : il se faufile en rapetissant à l'approche de l'ouverture, puis disparaît (0). 1 ailleurs.
+ */
+export function faufile(lieu: LieuJeu, x: number, z: number): number {
+  if (lieu.genre !== 'cachette' && lieu.genre !== 'tunnel') return 1;
+  const d = distanceBord(lieu, x, z);
+  if (d <= SEUIL_CACHE) return 0;
+  if (d >= DEBUT_FAUFILE) return 1;
+  const u = (d - SEUIL_CACHE) / (DEBUT_FAUFILE - SEUIL_CACHE);
+  return TAILLE_FAUFILE + (1 - TAILLE_FAUFILE) * u * u * (3 - 2 * u);
+}
+
+/** Vrai si le cochon d'Inde est caché par l'objet du lieu (cachette, tunnel). */
+export function cacheDans(lieu: LieuJeu, x: number, z: number): boolean {
+  return faufile(lieu, x, z) === 0;
 }
 
 /** Vrai si le point est sur l'emprise de l'objet. */
@@ -157,10 +183,20 @@ export function lieuxDeJeu(
       const oz = point[1] - emprise.z;
       // La case touche un côté de l'emprise : la sortie est l'axe où elle dépasse.
       const sortie: Point = Math.abs(ox) > emprise.dx ? [Math.sign(ox), 0] : [0, Math.sign(oz)];
+      // Un peu en arrière si la place est libre : le museau touche l'objet sans entrer dedans.
+      const recule: Point = [
+        point[0] + sortie[0] * RECUL_ENTREE,
+        point[1] + sortie[1] * RECUL_ENTREE,
+      ];
+      const bord = taille / 2 - MARGE_CLOTURE;
+      const libre =
+        Math.abs(recule[0]) <= bord &&
+        Math.abs(recule[1]) <= bord &&
+        !surCaseOccupee(prises, recule[0], recule[1], MARGE_PASSAGE, taille);
       if (PAR_DEVANT_SEULEMENT.has(id) && (sortie[0] !== devant[0] || sortie[1] !== devant[1])) {
         continue;
       }
-      entrees.push({ point, sortie });
+      entrees.push({ point: libre ? recule : point, sortie });
     }
     if (entrees.length === 0) continue;
     const genre: GenreJeu = GENRE_JEU[id];
@@ -332,7 +368,7 @@ export function itineraire(
   arrivee: Point,
   taille: number,
 ): Point[] | null {
-  if (segmentLibre(prises, depart, arrivee, taille)) return [arrivee];
+  if (segmentLibre(prises, depart, arrivee, taille, MARGE_RACCOURCI)) return [arrivee];
   const { min, max } = bornesGrille(taille);
   const cle = (i: number, j: number) => `${i},${j}`;
   const d = caseSousPointLibre(depart[0], depart[1], taille);
@@ -372,7 +408,7 @@ export function itineraire(
   while (n < cases.length) {
     let loin = n;
     for (let m = cases.length - 1; m > n; m--) {
-      if (segmentLibre(prises, ici, cases[m]!, taille)) {
+      if (segmentLibre(prises, ici, cases[m]!, taille, MARGE_RACCOURCI)) {
         loin = m;
         break;
       }

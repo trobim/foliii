@@ -56,7 +56,7 @@ describe('lieux où les cochons d’Inde mangent, boivent et jouent', () => {
           expect(surCaseOccupee(prises, point[0], point[1], 0.4, taille)).toBe(false);
           expect(surEmprise(l, point[0], point[1])).toBe(false);
           // Un pas vers l'objet (à l'opposé de la sortie) tombe dessus.
-          expect(surEmprise(l, point[0] - sortie[0] * 0.6, point[1] - sortie[1] * 0.6)).toBe(true);
+          expect(surEmprise(l, point[0] - sortie[0] * 0.9, point[1] - sortie[1] * 0.9)).toBe(true);
         }
       }
     }
@@ -116,8 +116,16 @@ describe('lieux où les cochons d’Inde mangent, boivent et jouent', () => {
   });
 
   it('aire de jeu : un tour complet quand c’est libre, sinon des allers-retours le long du côté', () => {
-    const { lieu, placement } = avec('aireJeu', 4, 6);
+    // Seule dans la ferme : toute la place pour le tour.
+    const base = placementDepart(undefined, TAILLE);
+    const placement: PlacementEnScene = {
+      disposition: { ...base.disposition, aireJeu: { i: 4, j: 5, rotation: 0 } },
+      presents: ['aireJeu'],
+    };
+    const lieu = lieux(placement).find((l) => l.objet === 'aireJeu')!;
     expect(lieu.tour).not.toBeNull();
+    // Avec des objets tout autour, pas de tour.
+    expect(avec('aireJeu', 4, 6).lieu.tour).toBeNull();
     const c = cheminDepuis(lieu, 0, auMilieu);
     expect(c.points.at(-1)).toEqual(c.points[1]);
     const prises = casesOccupees(placement, TAILLE);
