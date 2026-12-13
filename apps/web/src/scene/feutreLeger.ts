@@ -66,7 +66,7 @@ export interface ReglagesFeutre {
 export function cuireFeutre(shader: WebGLProgramParametersWithUniforms, r: ReglagesFeutre): void {
   shader.uniforms['tReflet'] = { value: textureReflet() };
   shader.uniforms['tGrain'] = { value: textureFibresGemini() };
-  shader.uniforms['uVelours'] = { value: new Color(r.velours ?? '#000000').multiplyScalar(0.75) };
+  shader.uniforms['uVelours'] = { value: new Color(r.velours ?? '#000000').multiplyScalar(0.4) };
   shader.uniforms['uGrain'] = { value: r.grain };
   shader.uniforms['uRepetition'] = { value: r.repetition };
   shader.fragmentShader = shader.fragmentShader
