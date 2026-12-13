@@ -29,7 +29,7 @@ let reflet: Texture | null = null;
 let fibres: Texture | null = null;
 
 function texture(nom: string, srgb: boolean): Texture {
-  const t = new TextureLoader().load(`/textures/${nom}.webp`);
+  const t = new TextureLoader().load(`/modeles/textures/${nom}.webp`);
   if (srgb) t.colorSpace = SRGBColorSpace;
   return t;
 }
@@ -153,7 +153,7 @@ export function materiauTuilesLeger(genres: readonly string[]): MeshLambertMater
       moyennes[k]!.set(lin(s[0]!), lin(s[1]!), lin(s[2]!));
       atlas.needsUpdate = true;
     };
-    img.src = `/textures/tuile-${g}.webp`;
+    img.src = `/modeles/textures/tuile-${g}.webp`;
   });
   const m = new MeshLambertMaterial();
   m.onBeforeCompile = (shader) => {
