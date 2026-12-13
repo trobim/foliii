@@ -356,10 +356,17 @@ export function CochonPromeneur({
       e.marche = false;
       e.attente = auHasard(0.6, 2) * pauses;
     };
-    // Un lieu disparu (objet déplacé, vendu) : le jeu s'arrête.
-    if (jeu.current && !lieux.includes(jeu.current.lieu)) finirJeu();
+    // Lieux recalculés (un objet soulevé, posé ailleurs) : le même lieu (même clé) continue ; un
+    // lieu disparu arrête le jeu, comme le nid ou le menu.
+    let lieuParti = false;
+    if (jeu.current && !lieux.includes(jeu.current.lieu)) {
+      const cle = jeu.current.lieu.cle;
+      const meme = lieux.find((l) => l.cle === cle);
+      if (meme) jeu.current.lieu = meme;
+      else lieuParti = true;
+    }
     // Le nid ou le menu passent avant : il sort tout de suite de sa cachette ou du sol tout doux.
-    if (jeu.current && (auNid || immobile)) {
+    if (jeu.current && (auNid || immobile || lieuParti)) {
       const j = jeu.current;
       if (cacheDans(j.lieu, e.x, e.z) || leve.current > 0.01) {
         const [sx, sz] = j.chemin[j.entree]!;
@@ -465,7 +472,7 @@ export function CochonPromeneur({
               const ux = dx / distance;
               const uz = dz / distance;
               const cotes = Math.random() < 0.5 ? [1, -1] : [-1, 1];
-              const pas = cotes
+              const cote = cotes
                 .map((c): Point => [
                   e.x - uz * c * PAS_DE_COTE + ux * 0.2,
                   e.z + ux * c * PAS_DE_COTE + uz * 0.2,
@@ -473,12 +480,13 @@ export function CochonPromeneur({
                 .find(
                   (pt) =>
                     segmentLibre(obstacles, [e.x, e.z], pt, tailleFerme) &&
+                    segmentLibre(obstacles, pt, [cx, cz], tailleFerme) &&
                     !tropPres(carte, ici, pt[0], pt[1]),
                 );
-              if (!pas || j.detours > DETOURS_MAX) {
+              if (!cote || j.detours > DETOURS_MAX) {
                 finirJeu();
               } else {
-                j.chemin.splice(j.etape, 0, pas);
+                j.chemin.splice(j.etape, 0, cote);
                 j.entree++;
                 if (j.arret >= 0) j.arret++;
               }
