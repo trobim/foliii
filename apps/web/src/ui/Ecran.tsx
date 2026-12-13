@@ -79,6 +79,7 @@ import { Avis } from './Avis';
 import { ChoixFerme } from './ChoixFerme';
 import { Compte } from './Compte';
 import { EcranAccueil, PageConnexion } from './Accueil';
+import { retirerAccueilStatique, useModelesCalmes } from './chargement';
 import { essaiSansCompte } from './compte';
 import { Cadrage } from './Cadrage';
 import {
@@ -338,7 +339,19 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    */
   const [essai] = useState(() => essaiSansCompte(stockage));
   const [accueil, setAccueil] = useState(!essai);
-  const connexion = !essai && !accueil && compte.joueur === null;
+  /**
+   * Juste après « Entrer » ou « Créer » : la page de connexion reste (son bouton occupé) le
+   * temps que la ferme du compte arrive et que ses modèles 3D (grande cabane…) soient chargés.
+   * On entre dans une ferme déjà complète, sans rien qui apparaisse après coup.
+   */
+  const [entree, setEntree] = useState(false);
+  const modelesCalmes = useModelesCalmes(compte.lue);
+  if (entree && compte.joueur !== null && compte.lue && modelesCalmes) setEntree(false);
+  const connexion = !essai && !accueil && (compte.joueur === null || entree);
+  // Parcours automatiques (pas d'accueil) : l'image d'index.html s'en va tout de suite.
+  useEffect(() => {
+    if (!accueil) retirerAccueilStatique();
+  }, [accueil]);
   /** J4 : carte du compte, de l'avis ou page d'administration (ouvertes depuis Réglages). */
   const [carteCompte, setCarteCompte] = useState<'compte' | 'avis' | 'admin' | null>(null);
   // Aucun cochon d'Inde choisi au départ : choisir = ouvrir son menu.
@@ -1844,17 +1857,26 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <PageConnexion
           api={compte.api}
           fermeLocale={compte.fermePourNouveauCompte}
+          attente={entree}
           onCree={(r) => {
+            setEntree(true);
             compte.compteCree(r.session, r.joueur, r.ferme, r.revision);
             dire(remplir(TEXTES.compte.bienvenue.creation, { pseudo: r.joueur.pseudo }));
           }}
           onEntre={(r) => {
+            setEntree(true);
             dire(remplir(TEXTES.compte.bienvenue.entree, { pseudo: r.joueur.pseudo }));
             void compte.compteEntre(r.session, r.joueur);
           }}
         />
       )}
-      {accueil && <EcranAccueil onJouer={() => setAccueil(false)} />}
+      {accueil && (
+        <EcranAccueil
+          onJouer={() => setAccueil(false)}
+          sauvegarde={compte.lue}
+          effets={reglages.effets}
+        />
+      )}
 
       {carnet && (
         <Carnet ferme={ferme} maintenant={maintenant} nouvelles={carnet} onFermer={fermerCarnet} />

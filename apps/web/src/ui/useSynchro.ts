@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import type { Ferme } from '@foliii/game-core';
 import type { Joueur, Session } from '@foliii/protocol';
 import { creerApi, type Api } from './api';
@@ -16,6 +16,12 @@ export interface CompteEcran {
   /** Le joueur connecté, ou null (jeu sans compte, comme avant). */
   joueur: Joueur | null;
   etat: EtatSynchro;
+  /**
+   * La ferme du compte a été lue au démarrage ou à la connexion (réponse, erreur ou hors ligne),
+   * ou il n'y a pas de compte : l'accueil attend ce moment avant « Jouer » (aucune ferme qui
+   * change sous les yeux en entrant).
+   */
+  lue: boolean;
   /** Deux fermes en conflit à la connexion : la carte « Quelle ferme garder ? ». */
   choix: ChoixFerme | null;
   api: Api;
@@ -77,11 +83,22 @@ export function useSynchro(
     [stockage, fermeLocale, remplacerFerme],
   );
   useEffect(() => synchro.ecouter(onAnnonce), [synchro, onAnnonce]);
+  /** Première lecture de la ferme du compte (au démarrage, s'il y a un compte) pas finie. */
+  const [demarrage, setDemarrage] = useState(() => synchro.joueur !== null);
+  /** Lectures de la ferme du compte en cours après « Entrer ». */
+  const [lectures, setLectures] = useState(0);
+  const lire = useCallback((lecture: Promise<void>) => {
+    setLectures((n) => n + 1);
+    void lecture.catch(() => {}).finally(() => setLectures((n) => n - 1));
+  }, []);
 
   // Démarrage, retour au premier plan, focus et toutes les RELANCE_MS : relecture (ou envoi si
   // une action attend) ; arrière-plan ou fermeture : envoi.
   useEffect(() => {
-    void synchro.relire();
+    void synchro
+      .relire()
+      .catch(() => {})
+      .finally(() => setDemarrage(false));
     const visibilite = () => {
       if (document.visibilityState === 'hidden') synchro.quandCache();
       else void synchro.relire();
@@ -113,8 +130,12 @@ export function useSynchro(
     [synchro],
   );
   const compteEntre = useCallback<CompteEcran['compteEntre']>(
-    (...a) => synchro.compteEntre(...a),
-    [synchro],
+    (...a) => {
+      const lecture = synchro.compteEntre(...a);
+      lire(lecture);
+      return lecture;
+    },
+    [synchro, lire],
   );
   const choisir = useCallback<CompteEcran['choisir']>((g) => synchro.choisir(g), [synchro]);
   const sortir = useCallback<CompteEcran['sortir']>((o) => synchro.sortir(o), [synchro]);
@@ -124,6 +145,7 @@ export function useSynchro(
   return {
     joueur: synchro.joueur,
     etat: synchro.etat,
+    lue: !demarrage && lectures === 0,
     choix: synchro.choix,
     api,
     compteCree,

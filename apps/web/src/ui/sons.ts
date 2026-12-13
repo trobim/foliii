@@ -143,6 +143,47 @@ export function jouer(son: Son | null) {
     });
 }
 
+/**
+ * Charge les petits sons pendant l'écran d'accueil (ils comptent dans la barre de chargement) :
+ * le premier « crunch » part sans attendre. `onProgres(charges, total)` est appelé à chaque son
+ * prêt (ou en échec : un son absent ne bloque pas l'entrée). Sons coupés (`volume` 0, le réglage
+ * du joueur) : rien n'est chargé.
+ */
+export function prechargerSons(
+  volume: number,
+  onProgres: (charges: number, total: number) => void,
+): void {
+  const liste = Object.keys(SONS) as Son[];
+  if (volume <= 0 || typeof window === 'undefined') {
+    onProgres(0, 0);
+    return;
+  }
+  let charges = 0;
+  const fini = () => onProgres(++charges, liste.length);
+  onProgres(0, liste.length);
+  howler()
+    .then(({ Howl }) => {
+      for (const son of liste) {
+        const existant = prets.get(son);
+        if (existant && existant.state() === 'loaded') {
+          fini();
+          continue;
+        }
+        const h =
+          existant ??
+          new Howl({ src: [SONS[son].fichier], volume: SONS[son].volume, preload: true });
+        prets.set(son, h);
+        h.once('load', fini);
+        h.once('loaderror', fini);
+      }
+    })
+    .catch(() => {
+      // Howler introuvable : on entre quand même, sans sons.
+      charges = liste.length - 1;
+      fini();
+    });
+}
+
 let musiqueVoulue: Musique | null = null;
 /** Volume de la musique choisi dans Réglages (0 à 1). */
 let volumeMusique = VOLUME_MUSIQUE_PAR_DEFAUT;
