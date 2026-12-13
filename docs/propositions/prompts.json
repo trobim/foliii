@@ -473,6 +473,38 @@
         "monde-ferme-14-telephone.png"
       ],
       "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept E 'Voyager entre les mondes': the magic mint arch portal glowing pink and lilac on the village island. Through it the player sees a full-screen WORLD SELECTION map: four big floating islands in a circle in a pastel sky, each a different world: Neige (snowy white island with ice crystals and a snow cabin), Volcan (warm orange rocky island with a small cute smoking volcano), Espace (lilac island with little planets and stars floating around), Jungle (lush green island with big leaves and vines). Each world has a French name ribbon, the not-yet-unlocked ones are softly greyed with a padlock and a level badge 'Niv. 10'. The home Prairie island is small in the middle with a 'Ma ferme' ribbon."
+    },
+    {
+      "id": "EXT-A-piquets-panneau",
+      "ratio": "4:3",
+      "references": [
+        "ferme-actuelle-tablette.png"
+      ],
+      "texte": "Keep EXACTLY the look of the attached game screenshot: soft rounded felt-toy 3D style, pastel sky, the same guinea pig farm on a floating square island seen from a 3/4 top-down camera: wooden low fence, red-roof brick cabin, guinea pigs, flat checkerboard green mosaic grass tiles, cream paved village road with two magic arch portals at the corners and villagers walking on it. Tablet landscape game screen, no UI panels. NEW: on the left side of the farm, a free plot of land the player can buy to EXTEND the farm: a rectangle of slightly wilder grass of the same tile size, outlined on the ground by small wooden survey stakes linked by a loose rope, and one cute wooden sign planted in it showing a gold coin and the number 200. The village road now goes around the outer edge of this plot too. No fog, no clouds on the ground."
+    },
+    {
+      "id": "EXT-B-parcelle-fantome",
+      "ratio": "4:3",
+      "references": [
+        "ferme-actuelle-tablette.png"
+      ],
+      "texte": "Keep EXACTLY the look of the attached game screenshot: soft rounded felt-toy 3D style, pastel sky, the same guinea pig farm on a floating square island seen from a 3/4 top-down camera: wooden low fence, red-roof brick cabin, guinea pigs, flat checkerboard green mosaic grass tiles, cream paved village road with two magic arch portals at the corners and villagers walking on it. Tablet landscape game screen, no UI panels. NEW: on the left side of the farm, the plot the player can buy to EXTEND the farm is shown as a translucent ghost: pale see-through mint-green tiles at ground level, outlined by a soft dashed white border, with a round floating bubble above it containing a big plus sign and a small gold coin with the number 200. The village road follows the outer edge of the ghost plot. No fog, no clouds on the ground."
+    },
+    {
+      "id": "EXT-C-terre-sauvage",
+      "ratio": "4:3",
+      "references": [
+        "ferme-actuelle-tablette.png"
+      ],
+      "texte": "Keep EXACTLY the look of the attached game screenshot: soft rounded felt-toy 3D style, pastel sky, the same guinea pig farm on a floating square island seen from a 3/4 top-down camera: wooden low fence, red-roof brick cabin, guinea pigs, flat checkerboard green mosaic grass tiles, cream paved village road with two magic arch portals at the corners and villagers walking on it. Tablet landscape game screen, no UI panels. NEW: on the left side of the farm, a plot of WILD land the player can buy to EXTEND the farm: darker uncut grass with small rocks, tufts, a few wild flowers and a tiny bush, clearly not yet part of the farm, with a small wooden arrow sign pointing to it with a gold coin and the number 200, and a dotted line on the farm fence on that side showing where the fence will open. The village road follows the outer edge of the wild plot. No fog."
+    },
+    {
+      "id": "EXT-D-ferme-agrandie",
+      "ratio": "4:3",
+      "references": [
+        "ferme-actuelle-tablette.png"
+      ],
+      "texte": "Keep EXACTLY the look of the attached game screenshot: soft rounded felt-toy 3D style, pastel sky, the same guinea pig farm on a floating square island seen from a 3/4 top-down camera: wooden low fence, red-roof brick cabin, guinea pigs, flat checkerboard green mosaic grass tiles, cream paved village road with two magic arch portals at the corners and villagers walking on it. Tablet landscape game screen, no UI panels. NEW: the farm AFTER buying a land extension on its left side: the farm is now a bigger rectangle, ONE single wooden fence goes all around the whole enlarged farm (no fence in the middle), the added part has the same green mosaic tiles with a cozy hideout house, a hay hut and chew toys placed there, guinea pigs walking everywhere. The cream village road with its two magic portals and villagers runs along the NEW outer edge of the enlarged farm, matching its shape. The island ground below is enlarged to match."
     }
   ]
 }
