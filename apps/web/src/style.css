@@ -4333,6 +4333,18 @@ body,
   transition: width 0.4s ease-out;
 }
 
+/*
+ * Accueil d'index.html, avant le code : l'image seule (la barre garde sa place, invisible).
+ * La barre n'apparaît qu'avec React, une fois l'image affichée (ui/Accueil.tsx).
+ */
+#accueil-statique {
+  z-index: 61;
+}
+
+.accueil-bas-cache {
+  visibility: hidden;
+}
+
 /* Petite botte de foin qui glisse au bout du remplissage. */
 .accueil-foin {
   position: absolute;

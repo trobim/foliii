@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useProgress } from '@react-three/drei';
 import { TEXTES } from '@foliii/content';
 import type { Ferme } from '@foliii/game-core';
 import type { CreerCompteReponse, EntrerReponse } from '@foliii/protocol';
 import type { Api } from './api';
+import { retirerAccueilStatique, useChargement } from './chargement';
 import { FormulaireCompte } from './Compte';
 import { IconePiquou } from './Icones';
+import { prechargerSons } from './sons';
 import fond from './images/accueil-fond.webp';
 import heros from './images/heros-carte.webp';
 import logo from './images/logo.webp';
@@ -17,27 +18,30 @@ export const ACCUEIL_DUREE_MIN_MS = 900;
 /** Au-delà, « Jouer » apparaît même si un modèle 3D traîne (il finira derrière). */
 export const ACCUEIL_SECOURS_MS = 20_000;
 
-/**
- * Pourcentage montré par la barre de chargement : jamais vide (5 % dès le départ), jamais
- * plein avant la fin (99 % au plus), 100 % une fois prêt.
- */
-export function pourcentAccueil(pret: boolean, progres: number, total: number): number {
-  if (pret) return 100;
-  if (total === 0) return 5;
-  return Math.min(99, Math.max(5, Math.round(progres)));
-}
-
 interface PropsAccueil {
   onJouer: () => void;
+  /** La ferme du compte a été lue (ou il n'y a pas de compte). */
+  sauvegarde: boolean;
+  /** Volume des effets (Réglages) : à 0, les petits sons ne sont pas chargés. */
+  effets: number;
 }
 
 /**
  * Écran d'accueil (rendu Gemini « Accueil A ») : titre en feutrine, Popcorn et Chocolat sur leur
  * île avec Piquou, une barre de chargement où glisse une botte de foin, puis « Jouer ».
- * La ferme se charge derrière (modèles 3D, sons) : c'est aussi l'écran de chargement.
+ * La même image est déjà dans index.html (montrée avant le code) : cet écran prend sa place
+ * sans que rien ne bouge, puis la barre apparaît et avance une seule fois, jusqu'à ce que tout
+ * soit prêt (modèles 3D, textures, sons, police, ferme du compte : voir chargement.ts).
  */
-export function EcranAccueil({ onJouer }: PropsAccueil) {
-  const { active, progress, total } = useProgress();
+export function EcranAccueil({ onJouer, sauvegarde, effets }: PropsAccueil) {
+  // En attente tant que le chargement des sons n’a pas dit combien il y en a.
+  const [sons, setSons] = useState({ charges: 0, total: 1 });
+  // Une seule fois, au volume de départ (le réglage changé ensuite ne relance rien).
+  const [volumeDepart] = useState(effets);
+  useEffect(() => {
+    prechargerSons(volumeDepart, (charges, total) => setSons({ charges, total }));
+  }, [volumeDepart]);
+  const chargement = useChargement({ sauvegarde, sons });
   const [dureeMin, setDureeMin] = useState(false);
   const [secours, setSecours] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -49,16 +53,39 @@ export function EcranAccueil({ onJouer }: PropsAccueil) {
       window.clearTimeout(b);
     };
   }, []);
-  const pret = secours || (dureeMin && !active);
-  const pourcent = pourcentAccueil(pret, progress, total);
+  // L'image d'abord : la barre n'apparaît qu'une fois notre image (la même que celle
+  // d'index.html, déjà en cache) affichable ; l'accueil d'index.html s'en va à ce moment-là.
+  const image = useRef<HTMLImageElement>(null);
+  const [imagePrete, setImagePrete] = useState(false);
+  useEffect(() => {
+    const img = image.current;
+    let vivant = true;
+    const prete = () => {
+      if (!vivant) return;
+      retirerAccueilStatique();
+      setImagePrete(true);
+    };
+    // decode() : l'image est vraiment prête à peindre (pas seulement téléchargée).
+    const decodee = img && typeof img.decode === 'function' ? img.decode() : Promise.resolve();
+    void decodee.then(prete, prete);
+    return () => {
+      vivant = false;
+    };
+  }, []);
+  // Une fois « Jouer » montré, il reste (même si un fichier 3D de plus se met à charger).
+  const [dejaPret, setDejaPret] = useState(false);
+  const pretMaintenant = imagePrete && (secours || (dureeMin && chargement.pret));
+  if (pretMaintenant && !dejaPret) setDejaPret(true);
+  const pret = dejaPret || pretMaintenant;
+  const pourcent = pret ? 100 : chargement.pourcent;
   useEffect(() => {
     if (pret) bouton.current?.focus();
   }, [pret]);
 
   return (
     <div className="page-accueil accueil" data-testid="accueil" data-pret={pret ? '' : undefined}>
-      <img className="accueil-fond" src={fond} alt={TEXTES.interface.titre} />
-      <div className="accueil-bas">
+      <img ref={image} className="accueil-fond" src={fond} alt={TEXTES.interface.titre} />
+      <div className={imagePrete ? 'accueil-bas' : 'accueil-bas accueil-bas-cache'}>
         <div
           className="accueil-barre"
           role="progressbar"
@@ -95,6 +122,8 @@ interface PropsConnexion {
   fermeLocale: () => Ferme;
   onCree: (r: CreerCompteReponse) => void;
   onEntre: (r: EntrerReponse) => void;
+  /** Compte ouvert, sa ferme et ses modèles 3D se chargent encore (la page reste, bouton occupé). */
+  attente?: boolean;
 }
 
 /**
@@ -102,7 +131,13 @@ interface PropsConnexion {
  * (décision de Fabio, 12 décembre 2026). Carte Entrer / Créer, Popcorn et Chocolat qui
  * dépassent par-dessus, la ferme floutée derrière. Pas de bouton pour fermer.
  */
-export function PageConnexion({ api, fermeLocale, onCree, onEntre }: PropsConnexion) {
+export function PageConnexion({
+  api,
+  fermeLocale,
+  onCree,
+  onEntre,
+  attente = false,
+}: PropsConnexion) {
   const idTitre = useId();
   const carte = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -130,6 +165,7 @@ export function PageConnexion({ api, fermeLocale, onCree, onEntre }: PropsConnex
             onEntre={onEntre}
             ongletDepart="entrer"
             titre={T.connexion}
+            occupe={attente}
           />
         </div>
         <p className="connexion-invitation">{T.sansInvitation}</p>

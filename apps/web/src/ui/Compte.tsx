@@ -154,6 +154,8 @@ interface PropsFormulaire {
   ongletDepart?: Onglet;
   /** Nom accessible de la liste des onglets. */
   titre?: string;
+  /** Après l'envoi réussi, la ferme du compte se charge encore : bouton toujours occupé. */
+  occupe?: boolean;
 }
 
 interface Props extends PropsFormulaire {
@@ -190,6 +192,7 @@ export function FormulaireCompte({
   onEntre,
   ongletDepart = 'creer',
   titre = T.titre,
+  occupe = false,
 }: PropsFormulaire) {
   useZoneVisible();
   const [onglet, setOnglet] = useState<Onglet>(ongletDepart);
@@ -348,8 +351,8 @@ export function FormulaireCompte({
         <button
           type="submit"
           className="bouton dialogue-bouton principal compte-envoyer"
-          disabled={envoi}
-          aria-busy={envoi}
+          disabled={envoi || occupe}
+          aria-busy={envoi || occupe}
         >
           {onglet === 'creer' ? T.boutons.creer : T.boutons.entrer}
         </button>
