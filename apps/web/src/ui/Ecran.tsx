@@ -44,7 +44,6 @@ import {
   messageNid,
   remplirTexte,
   salutation,
-  satisfaction,
   tailleCochon,
   texteDe,
   type Action,
@@ -118,6 +117,7 @@ import { useMouvementReduit } from './mouvementReduit';
 import { PastillePieces } from './PastillePieces';
 import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
+import { santeBarre } from './santeBarre';
 import {
   EFFETS_PAR_DEFAUT,
   MUSIQUE_PAR_DEFAUT,
@@ -729,7 +729,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     taille: tailleCochon(c, tVue),
     humeur: humeur(c, fermeVue),
     animation: chezMoi ? animations[c.id] : undefined,
-    sante: satisfaction(c, fermeVue),
+    sante: santeBarre(c, fermeVue),
     envie: chezMoi ? (envieDe(ferme, c.id, maintenant)?.nourriture ?? null) : null,
     joie: chezMoi ? joie[c.id] : undefined,
   }));
