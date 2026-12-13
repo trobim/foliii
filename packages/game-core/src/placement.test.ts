@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   ACCES_FIXES_PAR_TAILLE,
+  BORNES_POSES_MAX,
   CABANE_DEPART_PAR_TAILLE,
   CABANE_PAR_NIVEAU,
   CASES_INTERDITES,
@@ -370,10 +371,10 @@ describe('ferme v6 : disposition avec rotation', () => {
 
   it('protocol refuse une case hors de la grille ou une rotation hors 0..3', () => {
     const f = calme();
-    // Bornes de la plus grande ferme (14 × 14 : −3 à 10) ; la taille de chaque ferme est vérifiée
-    // par game-core (voir « la ferme qui grandit »).
-    expect(FermeSchema.safeParse(pose(f, 'foin', { i: 11, j: 0 })).success).toBe(false);
-    expect(FermeSchema.safeParse(pose(f, 'foin', { i: -4, j: 0 })).success).toBe(false);
+    // Bornes de la plus grande ferme avec toutes ses bandes (BORNES_POSES_MAX : −7 à 14) ; la
+    // forme de chaque ferme est vérifiée par game-core (voir « la ferme qui grandit »).
+    expect(FermeSchema.safeParse(pose(f, 'foin', { i: 15, j: 0 })).success).toBe(false);
+    expect(FermeSchema.safeParse(pose(f, 'foin', { i: -8, j: 0 })).success).toBe(false);
     expect(FermeSchema.safeParse(pose(f, 'foin', { i: 1.5, j: 0 })).success).toBe(false);
     for (const r of [4, -1, 1.5]) {
       expect(FermeSchema.safeParse(pose(f, 'foin', { i: 7, j: 6 }, r as Rotation)).success).toBe(
@@ -381,7 +382,7 @@ describe('ferme v6 : disposition avec rotation', () => {
       );
     }
     expect(FermeSchema.safeParse({ ...f, version: 5 }).success).toBe(false);
-    expect(FermeSchema.safeParse(pose(f, 'nid', { i: 7, j: 11 })).success).toBe(false);
+    expect(FermeSchema.safeParse(pose(f, 'nid', { i: 7, j: 15 })).success).toBe(false);
   });
 });
 
@@ -796,7 +797,7 @@ describe('deplacerObjet', () => {
       rotation: 1 as const,
     };
     expect(ActionSchema.parse(action)).toEqual(action);
-    expect(ActionSchema.safeParse({ ...action, vers: { i: 11, j: 0 } }).success).toBe(false);
+    expect(ActionSchema.safeParse({ ...action, vers: { i: 15, j: 0 } }).success).toBe(false);
     // Dans la plus grande ferme mais hors de celle-ci (8 × 8) : refus gentil de game-core.
     const hors = agir(calme(), { ...action, vers: { i: 9, j: 0 } }, T0);
     expect(hors.ok).toBe(false);
@@ -1074,11 +1075,14 @@ describe('la ferme qui grandit : bornes et cases par taille', () => {
     expect(trie(casesAcces('foin', { i: 7, j: 7 }, 0, 10))).toEqual(['6,7', '7,6', '7,8', '8,7']);
   });
 
-  it('protocol accepte toute la plus grande ferme (−3 à 10), pas au-delà', () => {
+  it('protocol accepte toute la plus grande ferme et ses bandes (−7 à 14), pas au-delà', () => {
     const f = calme();
+    expect(BORNES_POSES_MAX).toEqual({ min: -7, max: 14 });
     for (const c of [
       { i: -3, j: 10 },
       { i: 10, j: -3 },
+      { i: -7, j: 14 },
+      { i: 14, j: -7 },
     ]) {
       expect(FermeSchema.safeParse(pose(f, 'foin', c)).success).toBe(true);
       expect(
@@ -1087,8 +1091,8 @@ describe('la ferme qui grandit : bornes et cases par taille', () => {
       ).toBe(true);
     }
     for (const c of [
-      { i: -4, j: 0 },
-      { i: 0, j: 11 },
+      { i: -8, j: 0 },
+      { i: 0, j: 15 },
     ]) {
       expect(FermeSchema.safeParse(pose(f, 'foin', c)).success).toBe(false);
     }
@@ -1234,9 +1238,16 @@ describe('sauvegardes et ferme qui grandit', () => {
     },
   );
 
-  it('une case au-delà de la plus grande ferme reprend sa pose de départ', () => {
-    const f = pose(deTaille(14), 'foin', { i: 11, j: 2 });
+  it('une case au-delà de la plus grande ferme et de ses bandes reprend sa pose de départ', () => {
+    const f = pose(deTaille(14), 'foin', { i: 15, j: 2 });
     expect(relue(f).disposition.foin).toEqual(depart('foin'));
+  });
+
+  it('une case lisible (bande possible) mais hors de cette ferme est relogée au plus près', () => {
+    const f = pose(deTaille(14), 'foin', { i: 12, j: 2 });
+    const lue = relue(f);
+    expect(lue.disposition.foin.i).toBeLessThanOrEqual(10);
+    expect(verifieTout(lue)).toBe(true);
   });
 
   it('une sauvegarde de 14 dont un objet est sur la cabane du manoir est réparée', () => {
@@ -1252,8 +1263,8 @@ describe('sauvegardes et ferme qui grandit', () => {
       fc.property(
         fc.array(
           fc.record({
-            i: fc.integer({ min: -4, max: 11 }),
-            j: fc.integer({ min: -4, max: 11 }),
+            i: fc.integer({ min: -8, max: 15 }),
+            j: fc.integer({ min: -8, max: 15 }),
             rotation: fc.oneof(fc.integer({ min: -1, max: 4 }), fc.constant(undefined)),
           }),
           { minLength: 5, maxLength: 5 },

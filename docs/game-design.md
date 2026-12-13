@@ -414,19 +414,19 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 
 **Chiffres :**
 
-| Réglage                 | Valeur                                                                                                                                                                |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Arrivées                | un villageois toutes les 2 à 3 min, 3 au plus (tous différents), départ « À demain ! » après 8 min                                                                    |
-| Prix de base            | commun 10, peu commun 25, rare 60, épique 120, légendaire 300 pièces                                                                                                  |
-| Bonus                   | +50 % commande remplie, +20 % très content (≥ 85), multipliés, arrondis ; sinon prix de base                                                                          |
-| Commandes (poids)       | bébé 50, race du carnet née à la ferme 25, très content 15, peu commun ou plus 10                                                                                     |
-| Jamais confiés          | héros (Popcorn, Chocolat, plus tard Mimou, Poupi), cochons gardés (cœur cadenas), parents au nid                                                                      |
-| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), 2e enclos (N5, J6), cabane à étage +4 places 300 (N6), manoir +4 places 500 (N7) |
-| Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                                                                                 |
-| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5                                                                                                                         |
-| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850                                                                                                                   |
-| Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)                                                                      |
-| Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25)                                                              |
+| Réglage                 | Valeur                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrivées                | un villageois toutes les 2 à 3 min, 3 au plus (tous différents), départ « À demain ! » après 8 min                                                                                                            |
+| Prix de base            | commun 10, peu commun 25, rare 60, épique 120, légendaire 300 pièces                                                                                                                                          |
+| Bonus                   | +50 % commande remplie, +20 % très content (≥ 85), multipliés, arrondis ; sinon prix de base                                                                                                                  |
+| Commandes (poids)       | bébé 50, race du carnet née à la ferme 25, très content 15, peu commun ou plus 10                                                                                                                             |
+| Jamais confiés          | héros (Popcorn, Chocolat, plus tard Mimou, Poupi), cochons gardés (cœur cadenas), parents au nid                                                                                                              |
+| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), jardin des copains +4 places et 2e nid 200 (N5, extension), cabane à étage +4 places 300 (N6), manoir +4 places 500 (N7) |
+| Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                                                                                                                         |
+| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5                                                                                                                                                                 |
+| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850                                                                                                                                                           |
+| Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)                                                                                                              |
+| Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25)                                                                                                      |
 
 **Ce que dit le simulateur** (5 000 parties de 3 h de jeu continu ; l'enfant garde un bébé sur 4, sert en 30 s, satisfait 80 % des envies) :
 
@@ -525,25 +525,47 @@ Une pose (ou une rotation) est acceptée si l'emprise est dans la grille, sans c
 
 ---
 
-### 9.2 Le monde plus grand : les zones de terrain (décision de Fabio, 12 décembre 2026)
+### 9.2 Les extensions de la ferme : des bandes sur un côté entier (décision de Fabio, 13 décembre 2026)
 
-Une seule île qui grandit. La ferme (cabane, enclos et bande du village) reste au centre ; on
-achète des zones de terrain qu'on colle sur ses bords, de n'importe quel côté, sans couture ni
-pont. Règle pour un enfant : « Touche la brume à côté de ta ferme pour y acheter un terrain. »
+Remplace les « zones de terrain » en grille du 12 décembre (PR 93). Une extension est un terrain
+ajouté à la ferme sur **toute la longueur d'un côté** : une bande. La ferme reste un rectangle,
+avec **une seule clôture** autour de l'ensemble, et on pose ses objets partout dedans (placement
+libre, section 9.1). Règle pour un enfant : « Touche un panneau au bord de ta ferme pour
+l'agrandir de ce côté. »
 
-- **Grille des zones** (`ZONES`, packages/content/src/zones.ts) : la ferme est la case (0, 0) ;
-  une zone neuve touche une zone déjà là par un côté (pas par un coin), sans en recouvrir aucune,
-  à 2 cases de zone au plus du centre (5 × 5). Toutes les zones restent reliées à la ferme.
-- **Une zone existe dès que son achat est fait** (ACHATS, `ou: 'zone'`) ; sa case est dans
-  `ferme.zones` (facultatif dans la sauvegarde v6, ajouté par `migrerFerme`). Une case perdue ou
-  abîmée reprend une place valide : la zone n'est jamais perdue.
-- **Première zone : le pré des copains** (le 2e enclos, choix de Fabio du 12 décembre 2026 : on
-  gagne du terrain, ce n'est pas un objet posé dedans). Niveau 5, 200 pièces, 4 places de plus
-  pour la bande. Deux cochons d'Inde au plus y vivent (bouton « Pré » de leur menu, « Revenir »
-  pour rentrer) ; un mâle et une femelle hors famille y sont invités en premier au nid.
-- **Tout se déplace** : une zone achetée peut être recollée ailleurs autour de la ferme
-  (`deplacerZone`), avec les mêmes règles.
-- À venir (game-designer) : potager, champ de foin, parc de jeux, avec leur prix.
+- **Les bandes** (`EXTENSIONS`, packages/content/src/extensions.ts) : 4 cases de large
+  (`largeur`), une par côté pour l'instant (`parCote`). Quatre côtés : gauche, arrière (le fond),
+  droite, avant (vers la caméra et le village). Pourquoi 4 : un nid 2 × 2 y tient avec une case de
+  passage tout autour, et la plus grande ferme (14) ne passe qu'à 18 de ce côté, lisible sur un
+  téléphone.
+- **Le rectangle** : la ferme de la cabane (8 à 14 cases, section 9.1) plus les bandes achetées
+  (`rectangleFerme` de game-core). Une bande prend toute la longueur de son côté, coins compris
+  (`bandesFerme`). Quand la cabane grandit, les bandes sont repoussées d'un anneau avec le bord.
+  Ce qui est fixe sur un bord suit ce bord : le portillon passe au nouveau bord avant si on
+  agrandit devant (`portillonDe`), et le chemin de la cabane le suit.
+- **Chaque extension a un genre** (`genre`) : aujourd'hui seulement `copains`. Les extensions
+  futures (cultures, arbres selon le niveau…) suivront ce modèle, avec leur genre, leur prix et
+  leur niveau. Sur un même côté, les règles savent déjà empiler les bandes vers l'extérieur (il
+  suffira d'augmenter `parCote`).
+- **Une extension existe dès que son achat est fait** (ACHATS, `ou: 'extension'`) ; son côté est
+  dans `ferme.extensions` (facultatif dans la sauvegarde v6, complété par `migrerFerme`, qui relit
+  aussi les `zones` de la PR 93 : la zone à gauche devient le côté gauche, etc.). Un côté perdu ou
+  abîmé reprend un côté libre : l'extension n'est jamais perdue. L'achat se fait avec le côté
+  choisi ; un côté pris ou inconnu est refusé gentiment (`achats.coteRefuse`). Tant qu'il reste un
+  côté libre, il n'y a jamais « Plus de place ».
+- **Première extension : le jardin des copains** (id d'achat `enclos`, gardé pour les
+  sauvegardes). Niveau 5, 200 pièces, **4 places de plus et un 2e nid** : deux duos peuvent faire
+  des bébés en même temps. Le 2e nid (`nid2`) est posé au milieu de la bande achetée, puis se
+  déplace comme le premier.
+- **Plusieurs nids** : un nid de départ, plus un par extension qui en donne
+  (`effet.nidsEnPlus`). Chaque nid se prépare (mini-défi), accueille son duo (jamais de la même
+  famille), fait naître et a sa propre barre de sieste. Un cochon d'Inde n'est jamais dans deux
+  nids ; le 2e nid choisit son duo parmi ceux qui ne dorment pas déjà au premier.
+- **Abandonné** : « deux copains au pré » (bouton « Pré » / « Revenir » du menu du cochon d'Inde,
+  priorité au nid) et le déplacement d'une zone. Une vieille sauvegarde avec ces données se relit
+  toujours (le champ est ignoré).
+- À venir (game-designer) : potager, verger, parc de jeux, avec leur genre, leur prix et leur
+  niveau.
 
 ## 10. Niveaux, quêtes et mini-jeux
 

@@ -1,0 +1,78 @@
+/**
+ * Extensions de la ferme (décision de Fabio, 13 décembre 2026). Une extension est un terrain
+ * ajouté sur TOUTE la longueur d'un côté de la ferme : une bande. La ferme reste un rectangle,
+ * avec une seule clôture autour de l'ensemble, et on pose ses objets partout dedans (placement
+ * libre). Le joueur choisit le côté en touchant un panneau.
+ *
+ * Toutes les extensions futures (cultures, arbres selon le niveau…) suivront ce modèle : chacune a
+ * un `genre`. Aujourd'hui, une seule : le jardin des copains (genre 'copains').
+ *
+ * Repère : celui des poses (placement.ts). La ferme de la cabane va de `min` à `max` en i et en j
+ * (`bornesGrille`) ; une bande à gauche ajoute `largeur` colonnes en −i, à droite en +i, à
+ * l'arrière (le fond) `largeur` rangées en −j, à l'avant (vers la caméra et le village) en +j.
+ * Sur un même côté, les bandes s'empilent vers l'extérieur dans l'ordre de EXTENSIONS_ACHETABLES
+ * (`parCote` au plus). Les points fixes posés sur un bord de la ferme (le portillon, sur le bord
+ * avant) suivent ce bord quand on l'agrandit.
+ */
+import type { AchatId } from './marche';
+import { BORNES_GRILLE_MAX } from './placement';
+
+/** Un côté de la ferme, vu de dessus (fond en haut, caméra en bas). */
+export type CoteFerme = 'gauche' | 'arriere' | 'droite' | 'avant';
+
+/** Les 4 côtés, dans l'ordre des panneaux proposés (sens des aiguilles d'une montre). */
+export const COTES_FERME: readonly CoteFerme[] = ['gauche', 'arriere', 'droite', 'avant'];
+
+/** Le genre d'une extension (ce qu'on y fait). Plus tard : cultures, verger… */
+export type GenreExtension = 'copains';
+
+/**
+ * Les bandes de terrain.
+ * - `largeur` : 4 cases. Assez pour un nid 2 × 2 avec une case de passage tout autour (le 2e nid
+ *   y est posé à l'achat), et 4 places de plus ; la ferme reste lisible sur un téléphone (la plus
+ *   grande, 14 cases, passe à 18 de ce côté, pas 20).
+ * - `parCote` : une seule extension par côté pour l'instant. Les règles savent déjà empiler
+ *   (rang 0, 1… vers l'extérieur) : il suffira d'augmenter ce nombre.
+ */
+export const EXTENSIONS = {
+  largeur: 4,
+  parCote: 1,
+} as const;
+
+/** Les achats qui sont des extensions (ACHATS dont `ou` vaut 'extension'). */
+export type ExtensionId = Extract<AchatId, 'enclos'>;
+
+/** Ce que la scène et l'interface savent d'une extension achetable. */
+export interface ExtensionAchetable {
+  /** Id de l'achat (ACHATS) : l'extension existe dès qu'il est fait. */
+  id: ExtensionId;
+  genre: GenreExtension;
+  /** Pastille du panneau. */
+  emoji: string;
+  /**
+   * Côté pris si le joueur n'en choisit pas (ancien jeu) ou si une sauvegarde l'a perdu : à
+   * gauche, à l'opposé du village.
+   */
+  coteDepart: CoteFerme;
+}
+
+/**
+ * Les extensions achetables. L'id `enclos` est gardé pour les sauvegardes (achat « 2e enclos »,
+ * puis « pré des copains » de la PR 93, déjà en production).
+ */
+export const EXTENSIONS_ACHETABLES: readonly ExtensionAchetable[] = [
+  { id: 'enclos', genre: 'copains', emoji: '🐹', coteDepart: 'gauche' },
+];
+
+/** Bandes au plus sur un même côté : `parCote`, sans dépasser le nombre d'extensions. */
+const BANDES_MAX_PAR_COTE = Math.min(EXTENSIONS.parCote, EXTENSIONS_ACHETABLES.length);
+
+/**
+ * Bornes de toute case de pose lisible dans une sauvegarde : la plus grande ferme (−3 à 10) et
+ * toutes ses bandes possibles de chaque côté (−7 à 14 aujourd'hui). packages/protocol
+ * (`CaseFermeSchema`) recopie ces nombres ; un test les compare.
+ */
+export const BORNES_POSES_MAX = {
+  min: BORNES_GRILLE_MAX.min - EXTENSIONS.largeur * BANDES_MAX_PAR_COTE,
+  max: BORNES_GRILLE_MAX.max + EXTENSIONS.largeur * BANDES_MAX_PAR_COTE,
+} as const;

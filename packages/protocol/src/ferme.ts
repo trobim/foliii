@@ -65,8 +65,8 @@ export const CochonSchema = z.object({
   nomDonne: z.boolean().optional(),
   /** J3 : gardé à la ferme (cœur cadenas), jamais confié à un villageois. */
   garde: z.boolean().optional(),
-  /** Vit au pré des copains (2e enclos, une zone de terrain ; 2 au plus). */
-  enclos: z.boolean().optional(),
+  // `enclos` (« 2 copains au pré », PR 93) est abandonné : une vieille sauvegarde qui l'a passe
+  // toujours (zod retire le champ), et `migrerFerme` l'ignore.
   /** J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »). */
   offertPar: z.string().min(1).max(16).optional(),
 });
@@ -156,12 +156,13 @@ export const VoyageSchema = z.object({
 /**
  * v6 : une case de la ferme, coin d'un objet. Repère des poses (packages/content, placement.ts) :
  * la grille 8 × 8 de départ va de 0 à 7 ; chaque évolution de la cabane ajoute un anneau, et la
- * ferme de côté T va de −d à 7 + d (d = (T − 8) / 2). Ici, les bornes de la plus grande ferme
- * (14 × 14 : BORNES_GRILLE_MAX, −3 à 10) ; game-core vérifie la taille de chaque ferme.
+ * ferme de côté T va de −d à 7 + d (d = (T − 8) / 2) ; chaque extension ajoute une bande de 4 sur
+ * un côté. Ici, les bornes de la plus grande ferme avec toutes ses bandes (BORNES_POSES_MAX de
+ * packages/content, −7 à 14) ; game-core vérifie la forme de chaque ferme.
  */
 export const CaseFermeSchema = z.object({
-  i: z.number().int().min(-3).max(10),
-  j: z.number().int().min(-3).max(10),
+  i: z.number().int().min(-7).max(14),
+  j: z.number().int().min(-7).max(14),
 });
 
 /** v6 : un objet déplaçable (OBJETS_DEPLACABLES de packages/content). */
@@ -179,6 +180,7 @@ export const ObjetIdSchema = z.enum([
   'solDoux',
   'aireJeu',
   'nid',
+  'nid2',
   'piquou',
   'boite',
 ]);
@@ -209,6 +211,8 @@ export const DispositionSchema = z.object({
   mangeoire: PoseSchema,
   abreuvoir: PoseSchema,
   nid: PoseSchema.optional(),
+  /** Extensions : le 2e nid (jardin des copains), facultatif à la lecture. */
+  nid2: PoseSchema.optional(),
   piquou: PoseSchema.optional(),
   boite: PoseSchema.optional(),
   // J6 : les constructions, facultatives à la lecture comme le nid (ajoutées par migrerFerme).
@@ -221,19 +225,42 @@ export const DispositionSchema = z.object({
 });
 
 /**
- * Monde plus grand : une case de la grille des zones (ZONES de packages/content, ferme en (0, 0),
- * portée 2). game-core vérifie qu'une zone touche la ferme sans en recouvrir une autre.
+ * Obsolète (PR 93, « monde plus grand ») : une case de la grille des zones. Lu seulement, pour
+ * qu'une ancienne sauvegarde garde le côté de son pré : `migrerFerme` le change en extension.
  */
 export const CaseZoneSchema = z.object({
   colonne: z.number().int().min(-2).max(2),
   rangee: z.number().int().min(-2).max(2),
 });
 
-/**
- * Monde plus grand : la case de chaque zone achetable (ZONES_ACHETABLES). Facultatif à la lecture
- * (fermes d'avant les zones) : `migrerFerme` l'ajoute toujours.
- */
+/** Obsolète (PR 93) : les zones d'une ancienne sauvegarde, lues seulement (voir `extensions`). */
 export const ZonesSchema = z.object({ enclos: CaseZoneSchema.optional() });
+
+/** Un côté de la ferme (CoteFerme de packages/content). */
+export const CoteFermeSchema = z.enum(['gauche', 'arriere', 'droite', 'avant']);
+
+/**
+ * Extensions (13 décembre 2026) : le côté de chaque extension achetée (EXTENSIONS_ACHETABLES de
+ * packages/content). Facultatif à la lecture : `migrerFerme` le complète toujours.
+ */
+export const ExtensionsSchema = z.object({
+  enclos: z.object({ cote: CoteFermeSchema }).optional(),
+});
+
+/** Un nid (NIDS de packages/content). */
+export const NidIdSchema = z.enum(['nid', 'nid2']);
+
+/**
+ * Extensions : l'état des nids en plus (le 1er nid reste `nid`). Facultatif à la lecture :
+ * `migrerFerme` le complète toujours.
+ */
+export const NidsEnPlusSchema = z.object({ nid2: NidSchema.optional() });
+
+/** Tous les nids d'une ferme sauvegardée (le 1er, puis ceux en plus). */
+const nidsDe = (f: {
+  nid: z.infer<typeof NidSchema>;
+  nidsEnPlus?: z.infer<typeof NidsEnPlusSchema> | undefined;
+}) => [f.nid, ...Object.values(f.nidsEnPlus ?? {})];
 
 /**
  * La ferme sauvegardée, v6 (même forme que `Ferme` dans game-core), pour relire une sauvegarde.
@@ -274,15 +301,28 @@ export const FermeSchema = z
     marche: EtatMarcheSchema,
     /** v6 : où sont posés les objets déplaçables. */
     disposition: DispositionSchema,
-    /** Monde plus grand : où sont collées les zones de terrain (facultatif à la lecture). */
+    /** Obsolète (PR 93) : lu seulement, `migrerFerme` le change en `extensions`. */
     zones: ZonesSchema.optional(),
+    /** Extensions : le côté de chaque bande achetée (facultatif à la lecture). */
+    extensions: ExtensionsSchema.optional(),
+    /** Extensions : les nids en plus (facultatif à la lecture). */
+    nidsEnPlus: NidsEnPlusSchema.optional(),
   })
   .refine(
     (f) =>
-      f.nid.etat !== 'occupe' || f.nid.parents.every((id) => f.cochons.some((c) => c.id === id)),
+      nidsDe(f).every(
+        (n) => n?.etat !== 'occupe' || n.parents.every((id) => f.cochons.some((c) => c.id === id)),
+      ),
     {
       message: 'Un parent du nid n’est pas dans la ferme.',
     },
+  )
+  .refine(
+    (f) => {
+      const parents = nidsDe(f).flatMap((n) => (n?.etat === 'occupe' ? n.parents : []));
+      return new Set(parents).size === parents.length;
+    },
+    { message: 'Un cochon d’Inde est dans deux nids.' },
   )
   .refine((f) => f.envie === null || f.cochons.some((c) => c.id === f.envie?.cochonId), {
     message: 'L’envie est celle d’un cochon d’Inde absent.',
@@ -307,9 +347,11 @@ export const ActionSchema = z.discriminatedUnion('type', [
     type: z.literal('preparerNid'),
     miniDefiReussi: z.boolean(),
     graine: z.number().int(),
+    /** Extensions : quel nid (absent : le 1er, pour les anciens jeux). */
+    nid: NidIdSchema.optional(),
   }),
-  /** Le nid préparé redevient plat (gratuit). */
-  z.object({ type: z.literal('defaireNid') }),
+  /** Le nid préparé redevient plat (gratuit). `nid` : quel nid (absent : le 1er). */
+  z.object({ type: z.literal('defaireNid'), nid: NidIdSchema.optional() }),
   z.object({ type: z.literal('nommer'), cochonId: Id, nom: z.string() }),
   z.object({ type: z.literal('perou'), cochonId: Id }),
   /** J3 : confier ce cochon d'Inde à ce villageois de la barrière. */
@@ -331,13 +373,14 @@ export const ActionSchema = z.discriminatedUnion('type', [
       'cabaneEtage',
       'cabaneManoir',
     ]),
-    /** Monde plus grand : la case de zone choisie dans la brume (achat d'une zone). */
-    zone: CaseZoneSchema.optional(),
+    /**
+     * Extensions : le côté choisi sur un panneau (absent : le premier côté libre). Un ancien jeu
+     * envoie `zone` à la place : zod le retire.
+     */
+    cote: CoteFermeSchema.optional(),
   }),
   /** J3 : garder (cœur cadenas) ou ne plus garder. */
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),
-  /** Mettre au pré des copains (2e enclos, une zone) ou l'en faire revenir. */
-  z.object({ type: z.literal('enclos'), cochonId: Id, dedans: z.boolean() }),
   /** J3 : récupérer la récompense de la quête finie. */
   z.object({ type: z.literal('recompenseQuete') }),
   /**
@@ -350,7 +393,5 @@ export const ActionSchema = z.discriminatedUnion('type', [
     vers: CaseFermeSchema,
     rotation: RotationSchema,
   }),
-  /** Monde plus grand : coller une zone achetée ailleurs autour de la ferme. */
-  z.object({ type: z.literal('deplacerZone'), zone: z.enum(['enclos']), vers: CaseZoneSchema }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

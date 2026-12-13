@@ -3,13 +3,14 @@ import { cleRecette } from './carnet';
 import { typeDe } from './etat';
 import { evenementsMarche } from './marche';
 import { estAdulte } from './naissances';
+import { nidDe, nidsDe } from './nids';
 import type { Evenement, Ferme } from './types';
 
 const PRAIRIE = TYPES.filter((t) => t.origine === 'prairie' && t.obtenable).map((t) => t.id);
 
 /**
  * Ce que Piquou doit annoncer entre deux états de la même ferme (après `avancerFerme` ou `agir`) :
- * naissances (« surprise dans le nid »), raretés surprise, nid redevenu plat après la naissance,
+ * naissances (« surprise dans le nid »), raretés surprise, nids redevenus plats après la naissance,
  * secrets (recettes) et pages nouvelles, carnet de la prairie complet, bébés devenus adultes,
  * cartes postales du Pérou (J2+), duo qui s'installe au nid ; puis le marché (J3) : villageois
  * arrivés ou repartis, envie, niveaux franchis, quête finie. Dans cet ordre ; liste vide si rien de
@@ -51,11 +52,15 @@ export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
     }
   }
 
-  if (portees.size > 0 && avant.nid.etat === 'occupe' && apres.nid.etat === 'vide') {
-    evenements.push({
-      type: 'nidDefait',
-      message: { groupe: 'reproduction', cle: 'nidApresNaissance', valeurs: {} },
-    });
+  // Chaque nid qui vient de faire naître redevient plat.
+  for (const { id, nid } of nidsDe(apres)) {
+    if (portees.size > 0 && nidDe(avant, id).etat === 'occupe' && nid.etat === 'vide') {
+      evenements.push({
+        type: 'nidDefait',
+        nid: id,
+        message: { groupe: 'reproduction', cle: 'nidApresNaissance', valeurs: {} },
+      });
+    }
   }
 
   // Carnet.
@@ -121,13 +126,14 @@ export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
     });
   }
 
-  // Un duo s'installe au nid (nouvelle sieste).
-  const nid = apres.nid;
-  const ancien = avant.nid;
-  if (nid.etat === 'occupe' && !(ancien.etat === 'occupe' && ancien.debut === nid.debut)) {
-    const nom = (id: string) => apres.cochons.find((c) => c.id === id)?.nom ?? '';
+  // Un duo s'installe dans un nid (nouvelle sieste), nid par nid.
+  for (const { id, nid } of nidsDe(apres)) {
+    const ancien = nidDe(avant, id);
+    if (nid.etat !== 'occupe' || (ancien.etat === 'occupe' && ancien.debut === nid.debut)) continue;
+    const nom = (c: string) => apres.cochons.find((x) => x.id === c)?.nom ?? '';
     evenements.push({
       type: 'installation',
+      nid: id,
       parents: nid.parents,
       message: {
         groupe: 'reproduction',

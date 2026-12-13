@@ -5,6 +5,7 @@ import {
   SOINS,
   TEXTES,
   TYPES,
+  type NidId,
   type TypeId,
 } from '@foliii/content';
 import { capaciteCabane } from './achats';
@@ -12,6 +13,7 @@ import { cleRecette } from './carnet';
 import { MINUTE, satisfaction, trouverCochon, typeDe } from './etat';
 import { creerHasard } from './hasard';
 import { nomAuHasard } from './noms';
+import { aLeNid, avecNid, enSiesteAuNid, nidDe, nidsDe } from './nids';
 import type {
   ActionNid,
   ApparenceNid,
@@ -81,10 +83,10 @@ function paires(cochons: readonly Cochon[]): Paire[] {
 }
 
 /**
- * Qui peut s'installer au nid préparé, maintenant ? Éligibles : adultes, contents
- * (REPRODUCTION.seuilSatisfaction), pas en pause, cabane pas pleine (`capaciteCabane`) ; un mâle et une femelle
- * jamais de la même famille. Choix, toujours le même pour la même ferme et la même heure :
- * 0. J6 : un duo dont les deux sont dans le 2e enclos (enclos des copains) passe avant tout ;
+ * Qui peut s'installer au nid préparé `nid` (le 1er par défaut), maintenant ? Éligibles : adultes,
+ * contents (REPRODUCTION.seuilSatisfaction), pas en pause, pas déjà en sieste dans un nid, cabane
+ * pas pleine (`capaciteCabane`) ; un mâle et une femelle jamais de la même famille. Choix,
+ * toujours le même pour la même ferme et la même heure :
  * 1. les câlinés il y a moins de REPRODUCTION.invitationCalinMinutes : le duo dont le câlin le
  *    plus récent est le plus récent (puis le deuxième câlin) ;
  * 2. puis la satisfaction des deux (somme) ;
@@ -93,25 +95,26 @@ function paires(cochons: readonly Cochon[]): Paire[] {
  * pas contents, en pause, pas de copains possibles. Ne regarde pas l'état du nid ; ne fait pas
  * avancer le temps.
  */
-export function coupleDuNid(ferme: Ferme, maintenant: number): DuoDuNid {
+export function coupleDuNid(ferme: Ferme, maintenant: number, nid: NidId = 'nid'): DuoDuNid {
   const attente = (raison: RaisonAttente): DuoDuNid => ({ ok: false, raison });
   if (ferme.cochons.length >= capaciteCabane(ferme)) return attente('attenteCabanePleine');
+  // Un cochon d'Inde n'est jamais dans deux nids : ceux d'un autre nid occupé ne comptent pas.
+  const ailleurs = enSiesteAuNid(ferme);
+  const dIci = nidDe(ferme, nid);
+  if (dIci.etat === 'occupe') for (const p of dIci.parents) ailleurs.delete(p);
   // Chaque filtre retire des duos possibles : le premier qui les retire tous est la raison.
   const filtres: [RaisonAttente, (c: Cochon) => boolean][] = [
     ['attentePasAdultes', (c) => estAdulte(c, maintenant)],
     ['attentePasContents', (c) => content(c, ferme)],
     ['attenteEnPause', (c) => !enPause(c, maintenant)],
   ];
-  let eligibles = ferme.cochons;
+  let eligibles = ferme.cochons.filter((c) => !ailleurs.has(c.id));
   if (paires(eligibles).length === 0) return attente('attentePasDeCopains');
   for (const [raison, garde] of filtres) {
     eligibles = eligibles.filter(garde);
     if (paires(eligibles).length === 0) return attente(raison);
   }
   const rang = new Map(ferme.cochons.map((c, i) => [c.id, i]));
-  const enclos = new Set(
-    ferme.achats.includes('enclos') ? ferme.cochons.filter((c) => c.enclos).map((c) => c.id) : [],
-  );
   const calinRecent = (c: Cochon) => {
     const depuis = maintenant - c.dernierCalinLe;
     return c.dernierCalinLe !== 0 && depuis >= 0 && depuis < INVITATION_MS
@@ -121,7 +124,6 @@ export function coupleDuNid(ferme: Ferme, maintenant: number): DuoDuNid {
   const cle = ({ male, femelle }: Paire) => {
     const [cm, cf] = [calinRecent(male), calinRecent(femelle)];
     return [
-      enclos.has(male.id) && enclos.has(femelle.id) ? 1 : 0,
       Math.max(cm, cf),
       Math.min(cm, cf),
       satisfaction(male, ferme) + satisfaction(femelle, ferme),
@@ -142,17 +144,18 @@ export function coupleDuNid(ferme: Ferme, maintenant: number): DuoDuNid {
   return { ok: true, maleId: meilleure!.male.id, femelleId: meilleure!.femelle.id };
 }
 
-/** Le duo s'installe au nid : la sieste commence (bonus et graine du nid préparé). */
+/** Le duo s'installe au nid `nid` : la sieste commence (bonus et graine du nid préparé). */
 export function lancerNaissance(
   ferme: Ferme,
   parents: [string, string],
   miniDefiReussi: boolean,
   graine: number,
   maintenant: number,
+  nid: NidId = 'nid',
 ): Ferme {
   const [a, b] = parents.map((id) => trouverCochon(ferme, id)) as [Cochon, Cochon];
   const seuil = REPRODUCTION.tresContent.seuil;
-  const nid: NidOccupe = {
+  const occupe: NidOccupe = {
     etat: 'occupe',
     parents,
     debut: maintenant,
@@ -161,25 +164,31 @@ export function lancerNaissance(
     tresContents: satisfaction(a, ferme) >= seuil && satisfaction(b, ferme) >= seuil,
     graine: Math.trunc(graine) | 0,
   };
-  return { ...ferme, nid };
+  return avecNid(ferme, nid, occupe);
 }
 
 /**
- * Si le nid est préparé et qu'un duo peut venir (`coupleDuNid`), il s'installe à `maintenant`.
- * Sinon la ferme est rendue telle quelle. Appelée par `avancerFerme` et après chaque `agir`.
+ * Pour chaque nid (ordre de NIDS) préparé où un duo peut venir (`coupleDuNid`), le duo
+ * s'installe à `maintenant` ; le nid suivant choisit parmi les autres cochons d'Inde. Sinon la
+ * ferme est rendue telle quelle. Appelée par `avancerFerme` et après chaque `agir`.
  */
 export function installerAuNid(ferme: Ferme, maintenant: number): Ferme {
-  const nid = ferme.nid;
-  if (nid.etat !== 'prepare' || !Number.isFinite(maintenant)) return ferme;
-  const duo = coupleDuNid(ferme, maintenant);
-  if (!duo.ok) return ferme;
-  return lancerNaissance(
-    ferme,
-    [duo.maleId, duo.femelleId],
-    nid.bonusMiniDefi,
-    nid.graine,
-    maintenant,
-  );
+  if (!Number.isFinite(maintenant)) return ferme;
+  let f = ferme;
+  for (const { id, nid } of nidsDe(ferme)) {
+    if (nid.etat !== 'prepare') continue;
+    const duo = coupleDuNid(f, maintenant, id);
+    if (!duo.ok) continue;
+    f = lancerNaissance(
+      f,
+      [duo.maleId, duo.femelleId],
+      nid.bonusMiniDefi,
+      nid.graine,
+      maintenant,
+      id,
+    );
+  }
+  return f;
 }
 
 export interface OptionsTirage {
@@ -331,15 +340,15 @@ export function tirerTaillePortee(miniDefiReussi: boolean, hasard: () => number)
 }
 
 /**
- * Les bébés naissent : le nid redevient plat (à repréparer), les parents se reposent, le carnet
- * se remplit. Sans effet si le nid n'est pas occupé.
+ * Les bébés du nid `nid` (le 1er par défaut) naissent : ce nid redevient plat (à repréparer), les
+ * parents se reposent, le carnet se remplit. Sans effet si ce nid n'est pas occupé.
  */
-export function naitre(ferme: Ferme): Ferme {
-  const nid = ferme.nid;
+export function naitre(ferme: Ferme, quelNid: NidId = 'nid'): Ferme {
+  const nid = nidDe(ferme, quelNid);
   if (nid.etat !== 'occupe') return ferme;
   const pa = ferme.cochons.find((c) => c.id === nid.parents[0]);
   const pb = ferme.cochons.find((c) => c.id === nid.parents[1]);
-  if (!pa || !pb) return { ...ferme, nid: { etat: 'vide' } };
+  if (!pa || !pb) return avecNid(ferme, quelNid, { etat: 'vide' });
   const hasard = creerHasard(nid.graine);
   const places = Math.max(0, capaciteCabane(ferme) - ferme.cochons.length);
   const nombre = Math.min(tirerTaillePortee(nid.bonusMiniDefi, hasard), places);
@@ -374,8 +383,7 @@ export function naitre(ferme: Ferme): Ferme {
   }
   const pause = nid.finPrevue + PAUSE_MS;
   return {
-    ...ferme,
-    nid: { etat: 'vide' },
+    ...avecNid(ferme, quelNid, { etat: 'vide' }),
     prochainId: numero,
     carnet: { types, recettes },
     cochons: [
@@ -395,9 +403,16 @@ export interface ProgressionNid {
   msRestantes: number;
 }
 
-/** Avancement de la sieste au nid (barre au-dessus du nid) ; `null` si le nid n'est pas occupé. */
-export function progressionNid(ferme: Ferme, maintenant: number): ProgressionNid | null {
-  const nid = ferme.nid;
+/**
+ * Avancement de la sieste au nid `nid` (le 1er par défaut ; barre au-dessus du nid) ; `null` si
+ * ce nid n'est pas occupé.
+ */
+export function progressionNid(
+  ferme: Ferme,
+  maintenant: number,
+  quelNid: NidId = 'nid',
+): ProgressionNid | null {
+  const nid = nidDe(ferme, quelNid);
   if (nid.etat !== 'occupe') return null;
   const duree = Math.max(0, nid.finPrevue - nid.debut);
   const t = Number.isFinite(maintenant) ? maintenant : nid.debut;
@@ -416,35 +431,43 @@ const texteNid = (cle: keyof typeof TEXTES.reproduction, valeurs = {}): Message 
 });
 
 /**
- * Ce que dit Piquou quand on touche le nid : plat (`nidPlat`) ; préparé et en attente
+ * Ce que dit Piquou quand on touche le nid `nid` (le 1er par défaut) : plat (`nidPlat`) ; préparé et en attente
  * (`nidAttend` suivi de la raison, dans `suite`) ; préparé avec un duo qui arrive (`nidDore` ou
  * `nidPrepare`) ; sieste (`nidSieste` avec les minutes restantes, ou `nidSiesteBientot`).
  */
-export function messageNid(ferme: Ferme, maintenant: number): Message {
-  const nid = ferme.nid;
+export function messageNid(ferme: Ferme, maintenant: number, quelNid: NidId = 'nid'): Message {
+  const nid = nidDe(ferme, quelNid);
   if (nid.etat === 'vide') return texteNid('nidPlat');
   if (nid.etat === 'prepare') {
-    const duo = coupleDuNid(ferme, maintenant);
+    const duo = coupleDuNid(ferme, maintenant, quelNid);
     if (duo.ok) return texteNid(nid.bonusMiniDefi ? 'nidDore' : 'nidPrepare');
     return { ...texteNid('nidAttend'), suite: texteNid(duo.raison) };
   }
-  const p = progressionNid(ferme, maintenant)!;
+  const p = progressionNid(ferme, maintenant, quelNid)!;
   if (p.msRestantes < MINUTE) return texteNid('nidSiesteBientot');
   return texteNid('nidSieste', { n: p.minutesRestantes });
 }
 
-/** Apparence du nid dans la scène (clé de TEXTES.interface.etatsNid) : plat, doré ou occupé. */
-export function apparenceNid(ferme: Ferme): ApparenceNid {
-  const nid = ferme.nid;
+/**
+ * Apparence du nid `nid` (le 1er par défaut) dans la scène (clé de TEXTES.interface.etatsNid) :
+ * plat, doré ou occupé.
+ */
+export function apparenceNid(ferme: Ferme, quelNid: NidId = 'nid'): ApparenceNid {
+  const nid = nidDe(ferme, quelNid);
   if (nid.etat === 'vide') return 'plat';
   if (nid.etat === 'occupe') return 'occupe';
   // Tout nid préparé est doré, même celui d'une vieille sauvegarde (préparé sans bonus).
   return 'dore';
 }
 
-/** Actions du menu en cercle du nid : préparer (plat), défaire (préparé), rien (sieste). */
-export function actionsNid(ferme: Ferme): ActionNid[] {
-  if (ferme.nid.etat === 'vide') return ['preparerNid'];
-  if (ferme.nid.etat === 'prepare') return ['defaireNid'];
+/**
+ * Actions du menu en cercle du nid `nid` (le 1er par défaut) : préparer (plat), défaire
+ * (préparé), rien (sieste, ou nid pas encore dans la ferme).
+ */
+export function actionsNid(ferme: Ferme, quelNid: NidId = 'nid'): ActionNid[] {
+  if (!aLeNid(ferme, quelNid)) return [];
+  const nid = nidDe(ferme, quelNid);
+  if (nid.etat === 'vide') return ['preparerNid'];
+  if (nid.etat === 'prepare') return ['defaireNid'];
   return [];
 }

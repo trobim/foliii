@@ -160,8 +160,18 @@ export type ObjetId =
   | 'aireJeu'
   // Nid, Piquou, boîte aux lettres : toujours là, déplaçables.
   | 'nid'
+  // Extensions : le 2e nid, celui du jardin des copains.
+  | 'nid2'
   | 'piquou'
   | 'boite';
+
+/**
+ * Les nids douillets, dans l'ordre : le nid de départ (`ferme.nid`), puis un nid par extension qui
+ * en donne un (ACHATS[].effet.nidsEnPlus ; objet déplaçable dont `achat` est cette extension).
+ * Chaque nid se prépare, accueille son duo et fait naître séparément.
+ */
+export const NIDS = ['nid', 'nid2'] as const satisfies readonly ObjetId[];
+export type NidId = (typeof NIDS)[number];
 
 /**
  * Orientation d'un objet : nombre de quarts de tour dans le sens des aiguilles d'une montre, vu
@@ -382,6 +392,17 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Nid rond et douillet en feutre paille, bord épais, petit coussin crème au fond.',
   },
   {
+    // Le 2e nid (jardin des copains) : comme le nid. À l'achat, game-core le pose dans la bande
+    // achetée (`caseApparition`) ; sa case de départ n'est qu'un repère de secours.
+    id: 'nid2',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 1, j: 4 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'enclos',
+    visuel: 'Le même nid douillet en feutre paille, coussin rose pâle au fond.',
+  },
+  {
     id: 'piquou',
     taille: { largeur: 1, profondeur: 1 },
     caseDepart: { i: 2, j: 6 },
@@ -446,6 +467,7 @@ export const TEXTES_PLACEMENT = {
     solDoux: 'Sol tout doux',
     aireJeu: 'Aire de jeu',
     nid: 'Nid',
+    nid2: 'Nid du jardin',
     piquou: 'Piquou',
     boite: 'Boîte',
   },

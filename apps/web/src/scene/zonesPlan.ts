@@ -3,13 +3,24 @@
  *
  * La grille des zones (ZONES de packages/content, game-core `zonesIle`) est faite de colonnes
  * (selon x) et de rangées (selon z). La colonne 0 et la rangée 0 ont la largeur de l'île de la
- * ferme (ferme + bande du village, `ileDeTaille`) ; les autres ont ZONES.cote cases. Les zones
+ * ferme (ferme + bande du village, `ileDeTaille`) ; les autres ont COTE_ZONE cases. Les zones
  * sont donc collées bord à bord, sans couture, et quand la ferme grandit (cabane, 8 → 14 cases)
  * ses voisines s'écartent d'autant. Le damier des tuiles reste calé sur le repère du monde
  * (`teinteDamier`) : il continue d'une zone à l'autre.
  */
-import { ZONES, type CaseZone } from '@foliii/content';
+import { EXTENSIONS } from '@foliii/content';
 import { ileDeTaille } from './plan';
+
+/**
+ * Transition (extensions du 13 décembre 2026) : la scène dessine encore chaque bande achetée
+ * comme une ancienne zone voisine de la ferme ((−1, 0) = gauche…), de EXTENSIONS.largeur cases.
+ * À remplacer par le rectangle de game-core (`rectangleFerme`, `bandesFerme`).
+ */
+export interface CaseZone {
+  colonne: number;
+  rangee: number;
+}
+const COTE_ZONE = EXTENSIONS.largeur;
 
 /** Rectangle au sol (unités de la scène, une case = 1). */
 export interface RectZone {
@@ -22,8 +33,8 @@ export interface RectZone {
 /** Bornes d'une colonne (ou rangée) `k` de la grille, l'île allant de `min` à `max`. */
 function bande(k: number, min: number, max: number): [number, number] {
   if (k === 0) return [min, max];
-  if (k > 0) return [max + (k - 1) * ZONES.cote, max + k * ZONES.cote];
-  return [min + k * ZONES.cote, min + (k + 1) * ZONES.cote];
+  if (k > 0) return [max + (k - 1) * COTE_ZONE, max + k * COTE_ZONE];
+  return [min + k * COTE_ZONE, min + (k + 1) * COTE_ZONE];
 }
 
 /** Le rectangle de la case de zone `c` autour d'une ferme de côté `taille`. */

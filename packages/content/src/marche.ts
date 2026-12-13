@@ -254,6 +254,11 @@ export type EffetAchat =
       /** La cabane accueille plus de cochons d'Inde. */
       genre: 'places';
       placesEnPlus: number;
+      /**
+       * Extensions : nids en plus (le jardin des copains en donne un : deux duos font des
+       * bébés en même temps : deux duos au nid). Chacun est un objet déplaçable de NIDS, posé dans la bande achetée.
+       */
+      nidsEnPlus?: number;
     }
   | {
       /**
@@ -278,10 +283,11 @@ export interface Achat {
   /** Niveau du joueur qui le débloque. */
   niveau: number;
   /**
-   * Où on l'achète : son emplacement dans la scène, le menu de la cabane, ou « + » → Construire
-   * (J6 : les constructions).
+   * Où on l'achète : son emplacement dans la scène, le menu de la cabane, « + » → Construire
+   * (J6 : les constructions), ou un panneau sur un côté de la ferme (extensions, voir
+   * extensions.ts).
    */
-  ou: 'emplacement' | 'cabane' | 'construire' | 'zone';
+  ou: 'emplacement' | 'cabane' | 'construire' | 'extension';
   /** Pitch de la carte d'achat (70 caractères au plus). */
   pitch: string;
   /** Message après l'achat (70 caractères au plus). */
@@ -431,23 +437,23 @@ export const ACHATS: readonly Achat[] = [
     },
   },
   /*
-   * Monde plus grand (Fabio, 12 décembre 2026) : le 2e enclos n'est pas un objet posé dans la
-   * ferme, c'est un terrain neuf collé à l'île (on gagne de la terre). On l'achète dans la brume,
-   * sur la case de zone choisie (ZONES, packages/content/src/zones.ts).
+   * Extensions (Fabio, 13 décembre 2026) : le jardin des copains est une bande de terrain ajoutée
+   * sur tout un côté de la ferme, choisi en touchant un panneau (EXTENSIONS, extensions.ts). La
+   * clôture fait le tour de l'ensemble. Il garde l'id `enclos` (sauvegardes en production).
    */
   {
     id: 'enclos',
-    nom: 'Pré des copains',
+    nom: 'Jardin des copains',
     prix: 200,
     niveau: 5,
-    ou: 'zone',
-    pitch: 'Un pré tout neuf collé à la ferme : 4 places de plus !',
-    achete: 'Le pré des copains est à toi ! Qui va l’inaugurer ?',
-    effet: { genre: 'places', placesEnPlus: 4 },
+    ou: 'extension',
+    pitch: 'Un jardin en plus : 4 places et un 2e nid pour un autre duo !',
+    achete: 'Le jardin des copains est à toi ! Un 2e nid t’y attend',
+    effet: { genre: 'places', placesEnPlus: 4, nidsEnPlus: 1 },
     visuel: {
       couleurs: ['#f0d8c0', '#9dc44d', '#f5b8c8', '#a8c8f0'],
       description:
-        'Terrain d’herbe en damier collé à l’île, clôture basse en bois clair, poteaux à boules pastel.',
+        'Bande d’herbe en damier qui prolonge la ferme sur tout un côté, la même clôture autour.',
     },
   },
   {
@@ -670,9 +676,6 @@ export const TEXTES_MARCHE = {
     /** Menu du cochon d'Inde (cœur cadenas). */
     garder: 'Garder',
     nePlusGarder: 'Ne plus garder',
-    /** Bouton du menu du cochon d'Inde (un mot) : aller au pré des copains, ou en revenir. */
-    enclos: 'Pré',
-    sortirEnclos: 'Revenir',
     /** Nom accessible du cœur cadenas au-dessus d'un cochon d'Inde gardé. */
     gardeIcone: '{nom} reste à la ferme',
     /** Menu de la cabane. */
@@ -717,23 +720,23 @@ export const TEXTES_MARCHE = {
     bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
     /** J6 : aucune case libre pour poser la construction. */
     pasDePlace: 'Plus de place ! Agrandis la cabane pour gagner des cases.',
-    /** Action « Pré » sans le pré des copains (le bouton n'est pas là d'habitude). */
-    pasEncoreEnclos: 'Il faut d’abord acheter le pré des copains.',
-    /** Zone posée là où elle ne touche pas la ferme, ou sur une autre zone. */
-    zoneRefusee: 'Ce terrain doit toucher ta ferme, sans rien recouvrir.',
+    /** Extension sur un côté déjà pris (ou qui n'existe pas). */
+    coteRefuse: 'Ce côté est déjà pris ! Choisis un autre panneau.',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
     mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
     abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',
   },
-  /** Le pré des copains (2e enclos, une zone de terrain collée à la ferme). */
-  enclos: {
-    entre: '{nom} file au pré des copains.',
-    /** Un mâle et une femelle hors famille : le nid les invitera en premier. */
-    duo: '{nom} et {nom2} : premiers invités au nid !',
-    /** Deux copains qui ne pourront pas aller au nid ensemble. */
-    copains: '{nom} et {nom2} : deux copains au calme.',
-    sort: '{nom} retourne avec la bande.',
-    plein: 'Le pré est plein : deux copains au plus.',
+  /** Extensions : les panneaux posés sur les côtés libres de la ferme. */
+  extensions: {
+    /** Bulle de Piquou quand les panneaux apparaissent. */
+    choisirCote: 'Où va ton jardin ? Touche un panneau !',
+    /** Nom accessible de chaque panneau. */
+    cotes: {
+      gauche: 'Agrandir à gauche',
+      arriere: 'Agrandir au fond',
+      droite: 'Agrandir à droite',
+      avant: 'Agrandir devant',
+    },
   },
   /** J6 : catalogue « Construire » et carte d'une construction posée. */
   constructions: {

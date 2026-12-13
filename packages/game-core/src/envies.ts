@@ -2,6 +2,7 @@ import { ENVIES, NOURRITURES, SOINS, XP, type NourritureId } from '@foliii/conte
 import { HEURE, MINUTE, SECONDE, borne, typeDe } from './etat';
 import { hasardNumero } from './hasard';
 import { avancerQuete } from './quetes';
+import { enSiesteAuNid } from './nids';
 import type { Cochon, Envie, Evenement, Ferme, Message } from './types';
 
 /** Flux de hasard des envies (voir `hasardNumero`). */
@@ -20,10 +21,10 @@ export function nourritureEnvie(cochon: Cochon): NourritureId {
   return ENVIES.nourrituresPossibles.includes(preferee) ? preferee : ENVIES.nourritureRepli;
 }
 
-/** Les cochons d'Inde qui peuvent avoir une envie : tous sauf les parents en sieste au nid. */
+/** Les cochons d'Inde qui peuvent avoir une envie : tous sauf les parents en sieste (tous les nids). */
 function candidats(ferme: Ferme): Cochon[] {
-  const nid = ferme.nid;
-  return ferme.cochons.filter((c) => nid.etat !== 'occupe' || !nid.parents.includes(c.id));
+  const auLit = enSiesteAuNid(ferme);
+  return ferme.cochons.filter((c) => !auLit.has(c.id));
 }
 
 /**

@@ -49,14 +49,14 @@ describe('marcheEnScene', () => {
   });
 });
 
-describe('marcheEnScene : zones de terrain', () => {
-  it('donne les zones achetées, sans la ferme', () => {
+describe('marcheEnScene : zones de terrain (transition : une bande = une ancienne zone)', () => {
+  it('donne les bandes achetées comme zones voisines de la ferme', () => {
     const f = creerFerme(0);
     expect(marcheEnScene(f).zones).toEqual([]);
     const g = {
       ...f,
       achats: [...f.achats, 'enclos' as const],
-      zones: { enclos: { colonne: 0, rangee: -1 } },
+      extensions: { enclos: { cote: 'arriere' as const } },
     };
     expect(marcheEnScene(g).zones).toEqual([{ colonne: 0, rangee: -1 }]);
   });

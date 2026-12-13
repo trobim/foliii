@@ -2,19 +2,21 @@ import {
   ACHATS,
   CABANE_NIVEAUX,
   CONFORT,
+  EXTENSIONS_ACHETABLES,
   FERME_GRILLE,
   REPRODUCTION,
   SOINS,
   type Achat,
   type AchatId,
   type BesoinAuto,
-  type CaseZone,
+  type CoteFerme,
 } from '@foliii/content';
 import { HEURE, MAX } from './etat';
 import { niveauDe } from './niveaux';
 import { aDeLaPlacePour, poserAchat } from './placement';
 import { avancerQuete } from './quetes';
-import { aDeLaPlacePourZone, casesZoneLibres, estZone, peutPoserZone } from './zones';
+import { cotesLibres, estCoteFerme, estExtension } from './extensions';
+import { reparerNids } from './nids';
 import type { Ferme, Message } from './types';
 
 /** Où en est un achat pour le joueur (carte d'achat, emplacement dans la scène). */
@@ -27,7 +29,10 @@ export type EtatAchat =
   | { etat: 'requiert'; achat: AchatId }
   /** Cadenas : il faut ce niveau. */
   | { etat: 'niveau'; niveau: number }
-  /** J6 : construction sans place libre sur la grille (« Plus de place »). */
+  /**
+   * J6 : construction sans place libre sur la grille (« Plus de place »). Jamais pour une
+   * extension tant qu'il reste un côté libre (toujours, avec le contenu actuel).
+   */
   | { etat: 'pasDePlace' }
   /** Bouton grisé : « Encore {manque} pièces ». */
   | { etat: 'pasAssez'; manque: number }
@@ -103,7 +108,7 @@ export function etatAchat(ferme: Ferme, id: AchatId): EtatAchat {
   }
   if (niveauDe(ferme.xp).niveau < a.niveau) return { etat: 'niveau', niveau: a.niveau };
   if (a.ou === 'construire' && !aDeLaPlacePour(ferme, id)) return { etat: 'pasDePlace' };
-  if (estZone(id) && !aDeLaPlacePourZone(ferme, id)) return { etat: 'pasDePlace' };
+  if (estExtension(id) && cotesLibres(ferme).length === 0) return { etat: 'pasDePlace' };
   if (ferme.pieces < a.prix) return { etat: 'pasAssez', manque: a.prix - ferme.pieces };
   return { etat: 'disponible', prix: a.prix };
 }
@@ -115,15 +120,15 @@ export function achatsEtats(ferme: Ferme): { achat: Achat; etat: EtatAchat }[] {
 
 /**
  * Achète (prix retiré une seule fois, quête « acheter », objet posé à la place de ce qu'il
- * remplace : `caseApparition`) ; sinon un refus gentil avec la raison. Une zone (monde plus
- * grand) se colle sur la case de zone `zone` choisie dans la brume (refus `zoneRefusee` si elle
- * ne va pas, voir `peutPoserZone`), ou, sans case, sur la première place libre
- * (`casesZoneLibres` : sa case de départ si elle est libre).
+ * remplace : `caseApparition`) ; sinon un refus gentil avec la raison. Une extension s'ajoute
+ * sur le côté `cote` choisi sur un panneau (refus `coteRefuse` si ce côté n'existe pas ou est
+ * pris, voir `cotesLibres`), ou, sans côté (ancien jeu), sur le premier côté libre, `coteDepart`
+ * d'abord. Ses objets (le 2e nid) sont posés dans la bande ; rien d'autre ne bouge.
  */
 export function acheter(
   ferme: Ferme,
   id: AchatId,
-  zone?: CaseZone,
+  cote?: CoteFerme,
 ): { ok: boolean; ferme: Ferme; message: Message } {
   const e = etatAchat(ferme, id);
   const refus = (message: Message) => ({ ok: false, ferme, message });
@@ -145,18 +150,25 @@ export function acheter(
     case 'pasAssez':
       return refus({ groupe: 'marche', cle: 'achats.pasAssez', valeurs: { n: e.manque } });
     case 'disponible': {
-      let zones = ferme.zones;
-      if (estZone(id)) {
-        if (zone !== undefined && !peutPoserZone(ferme, id, zone)) {
-          return refus({ groupe: 'marche', cle: 'achats.zoneRefusee', valeurs: {} });
+      let extensions = ferme.extensions;
+      if (estExtension(id)) {
+        const libres = cotesLibres(ferme);
+        if (cote !== undefined && (!estCoteFerme(cote) || !libres.includes(cote))) {
+          return refus({ groupe: 'marche', cle: 'achats.coteRefuse', valeurs: {} });
         }
-        const place = zone ?? casesZoneLibres(ferme, id)[0]!;
-        zones = { ...zones, [id]: { colonne: place.colonne, rangee: place.rangee } };
+        const depart = EXTENSIONS_ACHETABLES.find((x) => x.id === id)!.coteDepart;
+        // `etatAchat` a vérifié qu'il reste un côté libre.
+        const choisi = cote ?? (libres.includes(depart) ? depart : libres[0]!);
+        extensions = { ...extensions, [id]: { cote: choisi } };
       }
-      // v6 : l'objet acheté (mangeoire, abreuvoir) prend la place de ce qu'il remplace.
-      const g = poserAchat(
-        { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id], zones },
-        id,
+      // v6 : l'objet acheté (mangeoire, abreuvoir) prend la place de ce qu'il remplace ; celui
+      // d'une extension (2e nid) se pose dans la bande achetée.
+      // Un nid en plus (extension) arrive plat.
+      const g = reparerNids(
+        poserAchat(
+          { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id], extensions },
+          id,
+        ),
       );
       return {
         ok: true,
