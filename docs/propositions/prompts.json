@@ -1,510 +1,117 @@
 {
-  "contexte": "Original mobile farming game called \"Guinea Pig Foliii\" (all characters and art are original). Players care for guinea pigs in a small garden-shed farm. Art style: colorful low-poly 3D made of chunky blocky tiles, soft lighting, bright saturated colors, cute but not babyish, aimed at players aged 10 to 13. Starting guinea pigs: Mimou (orange with cream patches) and Poupi (white with a light brown patch). Mascot: Piquou, a kawaii green cactus with big shiny eyes, pink cheeks and a small pink flower. UI text in French. No real brands, no logos of existing games.",
+  "contexte": "Original mobile farming game \"Guinea Pig Foliii\" (all art original). Look: a toy diorama made of soft felt and plush, pastel candy colors, warm golden diffuse light, no hard edges, cozy. The attached screenshot shows the current in-game look: match its colors, softness and felt material exactly.",
   "rendus": [
     {
-      "id": "A-plein-ecran-telephone",
-      "ratio": "9:16",
-      "references": [
-        "ecran-actuel-telephone.png"
-      ],
-      "texte": "Redesign of the attached phone screen, direction A 'Full screen': portrait smartphone game UI mockup. The 3D farm fills the whole screen, seen from a 3/4 isometric camera, with the garden shed, a fenced grass area, hay pile, water bottle, and the two guinea pigs. Minimal HUD: top-left a small round Piquou avatar with a one-line speech bubble; top-right a compact row of three tiny circular gauges (belly, water, heart) for the selected guinea pig. Bottom: a floating bar with only 4 large round icon buttons (Feed, Water, Cuddle, Clean) with short French labels 'Nourrir', 'Eau', 'Câlin', 'Nettoyer'. A small pinch-to-zoom and rotate hint icon in a corner. Clean, airy, lots of 3D visible, at most 20% of the screen covered by UI."
-    },
-    {
-      "id": "B-menu-radial-telephone",
-      "ratio": "9:16",
-      "references": [
-        "ecran-actuel-telephone.png"
-      ],
-      "texte": "Redesign of the attached phone screen, direction B 'Radial menu': portrait smartphone game UI mockup. Full-screen 3D farm, camera closer. The player has just tapped on Mimou the orange guinea pig: a ring of 5 round action icons appears around it (hay, carrot, water drop, heart, mushroom), plus a small floating card above it showing its name 'Mimou' and three slim progress bars. No fixed bottom panel at all; only a tiny Piquou avatar in a top corner and a small menu button. Stylish, modern mobile game feel for 10 to 13 year olds."
-    },
-    {
-      "id": "C-diorama-telephone",
-      "ratio": "9:16",
-      "references": [
-        "heros-actuels.png"
-      ],
-      "texte": "Direction C 'Diorama': portrait smartphone game screen. The farm is a floating low-poly island diorama (grass blocks with visible dirt layers underneath, a detailed wooden garden shed with a red roof, a little pond, flowers, fences) shown in true 3D perspective that the player can orbit with two fingers. The guinea pigs from the attached image walk on it. A slim collapsible side drawer on the right edge with icon tabs (food, care, notebook), currently collapsed. Two subtle on-screen gesture hints: pinch to zoom, two-finger rotate. Soft sunset lighting, depth of field."
-    },
-    {
-      "id": "A-rendu-3D",
-      "ratio": "16:9",
-      "references": [
-        "heros-actuels.png"
-      ],
-      "texte": "Hero render of the farm in direction A: chunky voxel-like low-poly 3D, isometric 3/4 view, a garden shed made of wooden planks, fenced lawn tiles, hay pile, water bottle, carrots in a bowl, Piquou the cactus waving, and the guinea pigs from the attached image (Mimou orange and cream, Poupi white with a brown patch) playing. Bright midday light, clean shadows."
-    },
-    {
-      "id": "B-rendu-3D",
-      "ratio": "16:9",
-      "references": [
-        "heros-actuels.png"
-      ],
-      "texte": "Close-up 3D render for direction B: camera at guinea-pig eye level, smooth low-poly style with rounded shapes and soft materials, Mimou (orange and cream guinea pig from the attached image) in the foreground looking happy with a floating ring of cute round action icons around it, Poupi and the garden shed blurred in the background, Piquou the kawaii cactus peeking from the side."
-    },
-    {
-      "id": "C-rendu-3D",
-      "ratio": "16:9",
-      "references": [
-        "heros-actuels.png"
-      ],
-      "texte": "Floating island diorama render for direction C: a small square island made of grass and dirt blocks hanging in a soft blue sky with a few clouds, detailed wooden garden shed with red roof and a tiny upper floor, a pond, flower patches, a fenced play area with tunnels and chew toys, the four guinea pigs from the attached image, and Piquou the kawaii cactus. True 3D perspective from a three-quarter elevated angle, warm golden-hour light."
-    },
-    {
-      "id": "D1-coins-telephone",
-      "ratio": "9:16",
-      "references": [
-        "B-choisi-telephone.png"
-      ],
-      "texte": "Starting from the attached chosen phone screen (direction B: full-screen 3D farm, radial action menu around a tapped guinea pig, no fixed panel), add the game's non guinea pig features: coins, player level with XP bar, quests, building mode, the collection notebook ('Carnet'), shop, and settings. Keep the 3D farm visible on at least 80% of the screen at rest. Big touch-friendly round icon buttons, short French labels, stylish for 10 to 13 year olds. Layout D1 'Four corners': top-left a round level badge '12' with a thin XP bar, next to the small Piquou avatar; top-right a coin counter '350' and a small gear settings button; left edge middle a small scroll icon for quests with a red-free yellow notification dot; bottom-right a single large round '+' button that fans out into Construire, Carnet, Boutique. Nothing at bottom center. No guinea pig selected in this view: show the two guinea pigs with a small health bar above each."
-    },
-    {
-      "id": "D2-dock-telephone",
-      "ratio": "9:16",
-      "references": [
-        "B-choisi-telephone.png"
-      ],
-      "texte": "Starting from the attached chosen phone screen (direction B: full-screen 3D farm, radial action menu around a tapped guinea pig, no fixed panel), add the game's non guinea pig features: coins, player level with XP bar, quests, building mode, the collection notebook ('Carnet'), shop, and settings. Keep the 3D farm visible on at least 80% of the screen at rest. Big touch-friendly round icon buttons, short French labels, stylish for 10 to 13 year olds. Layout D2 'Slim dock': a thin translucent top bar with level badge and XP bar on the left and coins on the right; a slim rounded dock floating at the bottom center with four round icons labelled Quêtes, Construire, Carnet, Boutique. Show the state where a guinea pig is tapped: the radial menu appears around it and the bottom dock slides down halfway, faded, to make room."
-    },
-    {
-      "id": "D3-sac-piquou-telephone",
-      "ratio": "9:16",
-      "references": [
-        "B-choisi-telephone.png"
-      ],
-      "texte": "Starting from the attached chosen phone screen (direction B: full-screen 3D farm, radial action menu around a tapped guinea pig, no fixed panel), add the game's non guinea pig features: coins, player level with XP bar, quests, building mode, the collection notebook ('Carnet'), shop, and settings. Keep the 3D farm visible on at least 80% of the screen at rest. Big touch-friendly round icon buttons, short French labels, stylish for 10 to 13 year olds. Layout D3 'Piquou's backpack': almost no permanent UI, only a small coins counter and level badge at the top. Piquou the cactus sits in the bottom-left corner wearing a tiny backpack; tapping him opens a curved fan of big round buttons around him (Quêtes, Construire, Carnet, Boutique, Réglages). Show this fan open, with the 3D farm still visible behind."
-    },
-    {
-      "id": "D1-coins-tablette",
-      "ratio": "16:9",
-      "references": [
-        "B-choisi-telephone.png"
-      ],
-      "texte": "Starting from the attached chosen phone screen (direction B: full-screen 3D farm, radial action menu around a tapped guinea pig, no fixed panel), add the game's non guinea pig features: coins, player level with XP bar, quests, building mode, the collection notebook ('Carnet'), shop, and settings. Keep the 3D farm visible on at least 80% of the screen at rest. Big touch-friendly round icon buttons, short French labels, stylish for 10 to 13 year olds. Landscape tablet version of layout D1 'Four corners': top-left level badge with XP bar and Piquou avatar with a short speech bubble, top-right coins and gear, left middle a quests scroll button, bottom-right a big '+' button fanned open into Construire, Carnet, Boutique. One guinea pig tapped in the center with its radial menu of 6 round food and care icons and a small card with three slim bars."
-    },
-    {
-      "id": "M-mimou",
+      "id": "TUILE-herbe",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a chubby round guinea pig named Mimou, bright orange fur with cream-white patches (cream belt and cream face blaze), big shiny black eyes with white highlight, small petal ears, pink cheeks, standing on four tiny feet."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: soft pastel green felt grass, very short fuzzy fibers, two barely different greens. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-poupi",
+      "id": "TUILE-chemin",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a chubby round guinea pig named Poupi, white fur with one light brown patch over one eye and ear, big shiny black eyes with white highlight, small petal ears, pink cheeks, standing on four tiny feet."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: cream beige felt path, smooth pale sand-cream wool. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-popcorn",
+      "id": "TUILE-terre",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a chubby round guinea pig named Popcorn, short smooth white fur, grey-blue patches on top of the head and around both eyes, pinkish ears, big shiny dark eyes, standing on four tiny feet."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: warm light brown felt soil, soft fuzzy. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-chocolat",
+      "id": "TUILE-sable",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a chubby round female Abyssinian guinea pig named Chocolat, fluffy rosette fur in tortoiseshell pattern, mostly very dark brown and black with red-orange patches, big shiny dark eyes, standing on four tiny feet."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: pale golden sand felt, fine fuzzy grain. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-piquou",
+      "id": "TUILE-eau",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: Piquou, a kawaii green cactus mascot with two little arms, big shiny eyes, pink cheeks, a small pink flower on top, sitting in a terracotta pot."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: pastel turquoise felt water with a few very soft lighter wavy stitched lines. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-cabane",
+      "id": "TUILE-paille",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a small wooden garden shed for guinea pigs made of light wooden planks, rounded terracotta red roof, small round door and one small window, cute and chunky."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: golden straw-yellow felt with soft woven straw fibers. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-cloture",
+      "id": "TUILE-plancher",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: one straight section of a cute rounded light-wood fence: two posts and two horizontal rails."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: light honey wood planks made of felt, two soft plank seams. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-foin",
+      "id": "TUILE-neige",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a round bale of yellow hay tied with a string, chunky and cute."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: white-blue soft snow felt, fluffy. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-gamelle",
+      "id": "TUILE-glace",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a round blue ceramic food bowl filled with colorful guinea pig pellets."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: pale icy blue felt with subtle soft white swirls. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-biberon",
+      "id": "TUILE-roche",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a small guinea pig water bottle with a metal spout, light blue water inside, on a little wooden stand."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: warm grey-mauve felt stone, soft lumpy. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-ile",
+      "id": "TUILE-mousse",
       "ratio": "1:1",
       "references": [
-        "B-rendu-3D.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. Same art style as the attached render: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a square floating island game board: top made of 6 by 6 rounded green grass tiles in a two-tone checkerboard, thick brown soil layer visible on the sides, empty, no objects on it."
+      "texte": "Seamless tileable square texture, viewed straight from above (orthographic, no perspective), filling the whole image edge to edge: deep pastel moss green felt, very fluffy curly fibers. Evenly lit with soft light, NO shadows, NO objects, NO border, NO vignette, no text. Colors slightly lighter than in the screenshot. It must repeat without visible seams when placed side by side."
     },
     {
-      "id": "M-chocolat-v2",
+      "id": "FIBRES",
       "ratio": "1:1",
       "references": [
-        "style-mimou.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style, proportions, pose, camera angle and face as the attached guinea pig (soft felt plush toy, matte, chubby round body, big glossy black eyes with a white highlight, pink blush cheeks, small pink nose, small smile, petal ears, four tiny feet). Only the coat changes: a female Abyssinian guinea pig named Chocolat, slightly fluffy with a few soft rosette swirls, tortoiseshell pattern of chocolate brown and warm red-orange patches (about half and half, no pure black), with a lighter warm-brown area around the eyes so the big black eyes stand out clearly."
+      "texte": "Seamless tileable close-up texture of neutral light grey wool felt surface, fine fuzzy fibers, very low contrast, viewed straight from above, evenly lit, no shadows, no objects, no border. Must tile without seams."
     },
     {
-      "id": "M-mangeoire",
+      "id": "MATCAP-FEUTRE",
       "ratio": "1:1",
       "references": [
-        "style-foin.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style as the attached object: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a big long wooden feeding trough (manger) for guinea pigs, twice as long as it is wide, rounded light-wood sides, filled with golden hay on one half and colorful pellets, carrot slices and green lettuce leaves on the other half, a small rounded hay rack arch on the back. Chunky, sturdy, clearly an upgrade from a simple bowl."
+      "texte": "MatCap material sphere for a 3D engine: one perfect sphere, exactly centered, touching all four edges of the image, orthographic view, on a pure black background. The sphere is made of soft WHITE felt / plush velvet, lit like the screenshot: warm golden key light from the upper left, soft cool sky fill, a bright soft velvet sheen glow along the whole rim (fuzzy edge highlight), gentle soft shading, no hard specular spot, no reflections of objects, no text."
     },
     {
-      "id": "M-abreuvoir",
+      "id": "MATCAP-REFLET",
       "ratio": "1:1",
       "references": [
-        "style-biberon.png"
+        "jeu-actuel.png"
       ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style as the attached object: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a large guinea pig water station, an upgrade from a small bottle: a big rounded light-blue water tank on a sturdy wooden stand with a wide shallow drinking bowl at the bottom, a small metal spout, visible light-blue water, a little wooden roof on top. Chunky, tall, friendly."
-    },
-    {
-      "id": "M-foin-petit",
-      "ratio": "1:1",
-      "references": [
-        "style-foin.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects. EXACT same art style as the attached object: soft felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel warm colors, kawaii. The object: a SMALL compact pile of yellow hay for guinea pigs, low and wide like a little cushion, fits on one floor tile, a few loose straws sticking out, tied with a thin string. Much smaller and lower than a full hay bale."
-    },
-    {
-      "id": "P-deplacer-objets",
-      "ratio": "9:16",
-      "references": [
-        "B-rendu-3D.png"
-      ],
-      "texte": "Portrait smartphone game screen, same soft felt plush toy art style as the attached render (matte, very rounded, pastel warm colors, kawaii). A floating square grass island farm seen from a 3/4 top-down camera: a small wooden shed with a red roof at the back left, a fenced lawn made of 8 by 8 rounded grass tiles, a big wooden feeding trough, a tall water station, a small hay pile, a round cushion nest, and several chubby round guinea pigs. The player is dragging the water station with one finger: it is lifted slightly above the ground with a soft shadow under it, the free grass tiles glow soft mint green, the tile under the finger is highlighted brighter, tiles under the shed are soft red. Minimal UI: nothing in the corners, one short message bubble at the top in French: 'Pose-le où tu veux !'. No other text."
-    },
-    {
-      "id": "PORTE-A-bois-ronde",
-      "ratio": "1:1",
-      "references": [
-        "style-foin.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same art style as the attached object: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii. The object is a modular game brick: it stands on a perfectly flat SQUARE base plate one tile wide, nothing sticks out of the square footprint, no ground around it. It is free-standing: you can walk through it from the front and from the back, there is no wall around it. It is about two and a half times taller than it is wide. The object: a magical free-standing door frame made of soft rounded mint-green and cream wood, round arched top, the rounded door leaf is swung half open toward the viewer, and inside the frame there is a glowing swirl of pastel pink, lilac and light blue magic light instead of the other side. A small round lantern with a star hangs on top, tiny felt flowers grow at the foot of the frame. Friendly, inviting, clearly magical."
-    },
-    {
-      "id": "PORTE-B-arche-fleurie",
-      "ratio": "1:1",
-      "references": [
-        "style-foin.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same art style as the attached object: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii. The object is a modular game brick: it stands on a perfectly flat SQUARE base plate one tile wide, nothing sticks out of the square footprint, no ground around it. It is free-standing: you can walk through it from the front and from the back, there is no wall around it. It is about two and a half times taller than it is wide. The object: a free-standing round magic arch (no door leaf) made of chunky rounded felt blocks in warm cream and peach, wrapped in soft green vines with pastel pink and yellow felt flowers, the inside of the arch is filled with a gently glowing, swirling soft lilac and sky-blue magic portal surface with a few sparkles. Cozy garden feeling."
-    },
-    {
-      "id": "PORTE-C-etoiles-mondes",
-      "ratio": "1:1",
-      "references": [
-        "style-foin.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same art style as the attached object: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii. The object is a modular game brick: it stands on a perfectly flat SQUARE base plate one tile wide, nothing sticks out of the square footprint, no ground around it. It is free-standing: you can walk through it from the front and from the back, there is no wall around it. It is about two and a half times taller than it is wide. The object: a free-standing magic travel door: a round-topped door frame in pale sky blue with a fluffy white cloud trim along the arch, a crescent moon and little stars on top, and four small round colored gems set in the arch (icy white-blue, warm orange-red, deep violet, leaf green) that hint at four different worlds. The door leaf is wide open toward the viewer and the doorway glows with a soft swirling pastel starry light."
-    },
-    {
-      "id": "PORTE-scene-telephone",
-      "ratio": "9:16",
-      "references": [
-        "scene-j3-telephone.png"
-      ],
-      "texte": "Portrait smartphone game screen, EXACT same camera, layout, farm and soft fluffy felt plush toy art style as the attached screenshot (matte, very rounded, pastel colors). Change only one thing: on the light path in front of the farm fence, at the LEFT end of the path, stands a free-standing magical door frame (round arched top, mint-green and cream felt wood, door leaf half open, the doorway filled with glowing swirling pastel pink and lilac magic light). It is just a door standing alone on the path, nothing behind it. A friendly villager (round chubby felt figure, grandmother with a straw hat) is stepping OUT of the glowing doorway onto the path, half of her body still inside the light, with a few soft sparkles around her. Keep all the other elements and the UI of the screenshot. No new text."
-    },
-    {
-      "id": "PORTE-chemin-tour-telephone",
-      "ratio": "9:16",
-      "references": [
-        "scene-j3-telephone.png",
-        "porte-A.png"
-      ],
-      "texte": "Portrait smartphone game screen, EXACT same camera, farm, UI corners and soft fluffy felt plush toy art style as the FIRST attached screenshot (matte, very rounded, pastel colors). Change only the village path outside the fence: the light beige stone path now wraps around the FRONT CORNER of the floating island, OUTSIDE the wooden fence: it runs along the whole front-left edge of the farm, turns around the front corner (bottom of the screen) and continues along the whole front-right edge. At EACH of the two tips of this path stands one magic door exactly like the SECOND attached image (mint green and cream felt arch, half-open rounded door, glowing pastel pink and lilac swirl inside), each door facing along the path. Left door: a friendly villager (round chubby felt grandmother with a straw hat) is stepping OUT of the glowing swirl onto the path, with soft sparkles. Right door: another villager (boy with a red scarf) is walking INTO the swirl, half of his body already gone, a small guinea pig trotting behind him. One more villager waits on the path near the wooden gate of the fence. Keep the shed, pigs and everything inside the fence unchanged. No new text."
-    },
-    {
-      "id": "PORTE-chemin-coins-telephone",
-      "ratio": "9:16",
-      "references": [
-        "scene-j3-telephone.png",
-        "porte-A.png"
-      ],
-      "texte": "Portrait smartphone game screen, EXACT same camera, UI corners and soft fluffy felt plush toy art style as the FIRST attached screenshot (matte, very rounded, pastel colors). The floating square grass island is now a bit BIGGER: it has one extra band of grass tiles along its two FRONT edges (the edges nearest to the camera), and this band is part of the SAME island, same grass, same brown soil edge underneath, no gap, no separate floating slab. The fenced farm (shed, pigs, nest, hay, cactus, wooden fence with its small gate) stays exactly the same, sitting on the back part of the island. On the extra band, OUTSIDE the fence, a light beige cobblestone path runs from the LEFT corner of the island, along the front-left side, around the front corner (bottom of the screen), along the front-right side, to the RIGHT corner of the island. A small branch of the path connects to the fence gate. At each of the two ends of the path, exactly on the left corner and on the right corner of the island, stands one magic door exactly like the SECOND attached image (mint green and cream felt arch, half-open rounded door, glowing pastel pink and lilac swirl inside), facing along the path. Left corner door: a villager (round chubby felt grandmother with a straw hat) steps OUT of the glowing swirl. Right corner door: a boy villager with a red scarf walks INTO the swirl with a small guinea pig trotting behind him. One villager waits on the path near the gate. The whole island must fit on the screen. No new text."
-    },
-    {
-      "id": "CABANE-1",
-      "ratio": "1:1",
-      "references": [
-        "cabane-actuelle.png",
-        "style-foin.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the FIRST attached image), plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters. EXACT same art style, wood color, terracotta roof color and plank style as the FIRST attached image (the current guinea pig shed): soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The building is a modular game brick: it stands on a perfectly flat SQUARE base plate of soft felt grass, nothing sticks out of the square footprint. The main front door stays at the same place as in the first image (front-left face, ground level), round-topped and guinea-pig sized. Footprint: 3 by 3 square grass tiles, the shed fills the middle. Evolution stage 1 of 4 of the same shed, it must clearly look like the same family of building, just bigger and fancier. The building: the current small shed, cleaned up: light wooden planks, rounded terracotta roof, one round door, one small square window, a little hay bale beside the door, a tiny wooden name sign above the door with no letters."
-    },
-    {
-      "id": "CABANE-2",
-      "ratio": "1:1",
-      "references": [
-        "cabane-actuelle.png",
-        "style-foin.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the FIRST attached image), plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters. EXACT same art style, wood color, terracotta roof color and plank style as the FIRST attached image (the current guinea pig shed): soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The building is a modular game brick: it stands on a perfectly flat SQUARE base plate of soft felt grass, nothing sticks out of the square footprint. The main front door stays at the same place as in the first image (front-left face, ground level), round-topped and guinea-pig sized. Footprint: 3 by 3 square grass tiles, the building fills almost the whole square. Evolution stage 2 of 4 of the same shed, it must clearly look like the same family of building, just bigger and fancier. The building: the shed made WIDER: a second little wing added on the right side with its own lower terracotta roof and a second ROUND window, a soft felt awning over the door, a small hay rack on the wall, a cosy round tunnel entrance (hiding spot) in the felt grass at the corner. Still one floor."
-    },
-    {
-      "id": "CABANE-3",
-      "ratio": "1:1",
-      "references": [
-        "cabane-actuelle.png",
-        "style-foin.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the FIRST attached image), plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters. EXACT same art style, wood color, terracotta roof color and plank style as the FIRST attached image (the current guinea pig shed): soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The building is a modular game brick: it stands on a perfectly flat SQUARE base plate of soft felt grass, nothing sticks out of the square footprint. The main front door stays at the same place as in the first image (front-left face, ground level), round-topped and guinea-pig sized. Footprint: 3 by 3 square grass tiles, the building fills the square and grows in height. Evolution stage 3 of 4 of the same shed, it must clearly look like the same family of building, just bigger and fancier. The building: the shed now has a SECOND FLOOR (an étage): a cute upper room with a round window and a little balcony with a rounded felt railing, a gentle wooden ramp with cleats wrapping along the side from the ground to the balcony (guinea pigs cannot climb ladders), a striped pastel hammock under the balcony, chew toys (wooden ball, carrot-shaped chew stick) near the door, the right wing from stage 2 still there."
-    },
-    {
-      "id": "CABANE-4",
-      "ratio": "1:1",
-      "references": [
-        "cabane-actuelle.png",
-        "style-foin.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the FIRST attached image), plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters. EXACT same art style, wood color, terracotta roof color and plank style as the FIRST attached image (the current guinea pig shed): soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The building is a modular game brick: it stands on a perfectly flat SQUARE base plate of soft felt grass, nothing sticks out of the square footprint. The main front door stays at the same place as in the first image (front-left face, ground level), round-topped and guinea-pig sized. Footprint: 4 by 4 square grass tiles, the building fills the whole square. Evolution stage 4 of 4 of the same shed, it must clearly look like the same family of building, just bigger and fancier. The building: a proud little guinea pig manor: two floors plus a small round tower with a pointed rounded cone roof and a tiny flag with no symbol, the ramp and balcony from stage 3, a little slide from the balcony down to a soft felt sand pit, several round hiding holes, flower boxes under the windows, a small fenced play yard with a tunnel and a seesaw on one side, a little wooden mailbox. Still the same light wood and terracotta roofs."
-    },
-    {
-      "id": "CABANE-A-evolution",
-      "ratio": "16:9",
-      "references": [
-        "cabane-actuelle.png",
-        "style-foin.png"
-      ],
-      "texte": "Game design sheet, plain pure white background, soft even studio lighting, no text, no numbers, no arrows with text. Show FOUR stages of the evolution of the same guinea pig shed in one row, from left to right, each standing on its own flat square base of soft felt grass, all seen from the same three-quarter front view from slightly above, all at the same scale so the growth is visible, with small soft pastel arrows between them. EXACT same art style, wood and terracotta roof as the attached image: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13. Stage 1 (smallest): the attached small wooden shed, round door, one window. Stage 2: same shed WIDER with a second little wing and a second round window, a felt awning over the door, a round tunnel hiding spot at the corner. Stage 3: same building with a SECOND FLOOR, a balcony with rounded railing, a gentle wooden ramp along the side up to the balcony, a striped hammock, chew toys. Stage 4 (biggest): a cute guinea pig manor, two floors plus a small round tower with a cone roof, a slide from the balcony to a felt sand pit, flower boxes, a small fenced play yard with a tunnel. The front door always stays at the same place (front-left face, ground level). A few tiny cute guinea pigs (round, felt, orange-cream and white-brown) around the buildings for scale."
-    },
-    {
-      "id": "CABANE-B-quartier",
-      "ratio": "16:9",
-      "references": [
-        "cabane-actuelle.png",
-        "style-foin.png"
-      ],
-      "texte": "Game design sheet, plain pure white background, soft even studio lighting, no text, no numbers. Alternative direction for the evolution of a guinea pig farm: instead of one building that grows, the attached small shed stays the same and the player adds MODULAR felt room bricks that snap next to it and on top of it on a square grid, seamlessly. Show FOUR stages in one row from left to right, same three-quarter view from slightly above, same scale, small soft pastel arrows between them, each on a flat square felt grass base made of visible square tiles. Stage 1: the attached shed alone on 3 by 3 tiles. Stage 2: the shed plus one attached square room brick on its right (hay storage with a round window) and one tunnel brick (a half-buried soft felt tube used as a hiding spot). Stage 3: a second-floor room brick stacked on top of the shed with a balcony, joined by a gentle ramp brick, plus a hammock brick. Stage 4: a little village of joined bricks on 4 by 4 tiles: tower brick with cone roof, slide brick, sand pit brick, play yard brick with seesaw, all touching without gaps. EXACT same art style, wood and terracotta roof as the attached image: soft fluffy felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, for players aged 10 to 13. A few tiny cute felt guinea pigs around for scale."
-    },
-    {
-      "id": "ACCUEIL-A-ile",
-      "ratio": "9:16",
-      "references": [
-        "style-popcorn.png",
-        "style-chocolat.png",
-        "style-piquou.png",
-        "B-choisi-telephone.png"
-      ],
-      "texte": "Splash / loading screen of the game. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Composition: pastel sky gradient light blue to cream with soft felt clouds. At the top third, the big game logo 'Guinea Pig Foliii' made of puffy felt letters (cream letters with orange and green outlines, the three i of Foliii dotted with tiny pink flowers), exact spelling: Guinea Pig Foliii. In the middle, a small round floating felt grass island with a tiny wooden shed in the background, and in the front, BIG and hero-sized, Popcorn and Chocolat sitting side by side, cheek to cheek, looking at the viewer, happy. Piquou the cactus stands slightly behind them on the right, waving one arm. Near the bottom: a thick pill-shaped loading bar (cream track, green glossy fill at 70 percent, a tiny felt hay bundle sliding at the end of the fill) and below it one big rounded green toy button with the single word 'Jouer'. Lots of breathing room, nothing else on screen."
-    },
-    {
-      "id": "ACCUEIL-B-coussin",
-      "ratio": "9:16",
-      "references": [
-        "style-popcorn.png",
-        "style-chocolat.png",
-        "style-piquou.png",
-        "B-choisi-telephone.png"
-      ],
-      "texte": "Alternative splash / loading screen of the game. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Composition: close-up warm cosy scene. Popcorn and Chocolat fill the lower half of the screen, very big, cuddled on a round pastel pink felt cushion, Chocolat nibbling a hay strand, Popcorn looking up curiously. Piquou peeks from the left edge in his pot, smiling. Behind them a blurred pastel farm with green felt tiles. At the top, the logo 'Guinea Pig Foliii' (exact spelling) on a cream felt ribbon banner with stitched edges, the word Foliii bigger. Between the logo and the heroes, a small line of text 'Chargement…' and a row of five felt hay bundles that fill in one by one as a loading indicator (three filled, two faded). No button yet."
-    },
-    {
-      "id": "CONNEXION-A-carte",
-      "ratio": "9:16",
-      "references": [
-        "style-popcorn.png",
-        "style-chocolat.png",
-        "style-piquou.png",
-        "B-choisi-telephone.png"
-      ],
-      "texte": "Login screen of the game, shown after the splash. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Background: the same pastel sky and blurred felt farm island, slightly dimmed. Small logo 'Guinea Pig Foliii' (exact spelling) at the top. In the center a big cream rounded card (corner radius large, soft shadow). Popcorn and Chocolat peek over the top edge of the card, their front paws resting on it. Inside the card: a two-tab pill switch at the top with the words 'Entrer' (selected, green) and 'Créer'; a text field labelled 'Pseudo' with placeholder 'Ton pseudo'; a text field labelled 'Code secret' with dots and a small eye icon; one big green toy button 'Entrer'. Under the card, a smaller cream outlined button with the single word 'Invité' and a tiny caption 'Jouer sans compte'. Piquou sits at the bottom right corner with a small speech bubble 'Ta ferme t'attend !'. French text exactly as written, nothing else."
-    },
-    {
-      "id": "CONNEXION-B-profils",
-      "ratio": "9:16",
-      "references": [
-        "style-popcorn.png",
-        "style-chocolat.png",
-        "style-piquou.png",
-        "B-choisi-telephone.png"
-      ],
-      "texte": "Alternative login screen of the game, shown after the splash. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows, slight tilt-shift blur in the background. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. UI: chunky rounded 'toy' buttons with a 3 px white outline, soft drop shadow and darker bottom lip, cream cards #fdf0d5, warm brown text #4a3b2c in a rounded bold font like Nunito, no pure black, no capital letters everywhere. Cute but not babyish, for players aged 10 to 13. Smartphone portrait screen, full bleed, no phone frame, no status bar. Idea: like choosing a save slot on a family tablet. Background: pastel sky and blurred felt farm. Logo 'Guinea Pig Foliii' (exact spelling) at the top. Title in brown 'Qui joue ?'. Below, a vertical list of two big rounded cream profile cards: each card has a round felt guinea pig avatar (one is Popcorn, one is Chocolat) and a pseudo ('Trobim', 'Léo') and a small level badge (a green felt leaf with the number 12, an orange one with 5). Under the list, a round dashed cream card with a big '+' and the word 'Nouveau'. Tapping a card would ask the secret code. At the bottom, a soft cream outlined button 'Invité'. Piquou stands at the bottom left waving. Popcorn and Chocolat also sit at the bottom right corner, big, looking at the viewer. French text exactly as written, nothing else."
-    },
-    {
-      "id": "CABANE-BRIQUE-2",
-      "ratio": "1:1",
-      "references": [
-        "cabane-etape-2.png",
-        "cabane-actuelle.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the attached image), plain pure white background, soft even studio lighting, no cast shadow, no text, no characters, no guinea pigs. Reproduce EXACTLY the building of the FIRST attached image (same shape, same parts, same wood and terracotta roof colors, same soft fluffy felt plush toy look, matte, very rounded, no sharp edges), with only one change: REMOVE the green grass base plate and all the grass tiles. The building now stands directly on the white background, its bottom is a perfectly flat square wooden floor plate of the same light wood, nothing around it, no ground, no grass. Keep every accessory that touches the building (ramp, hammock, slide, sand pit, small fence, toys) sitting on that same flat wooden floor plate. The second attached image shows the wood and roof style to match."
-    },
-    {
-      "id": "CABANE-BRIQUE-3",
-      "ratio": "1:1",
-      "references": [
-        "cabane-etape-3.png",
-        "cabane-actuelle.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the attached image), plain pure white background, soft even studio lighting, no cast shadow, no text, no characters, no guinea pigs. Reproduce EXACTLY the building of the FIRST attached image (same shape, same parts, same wood and terracotta roof colors, same soft fluffy felt plush toy look, matte, very rounded, no sharp edges), with only one change: REMOVE the green grass base plate and all the grass tiles. The building now stands directly on the white background, its bottom is a perfectly flat square wooden floor plate of the same light wood, nothing around it, no ground, no grass. Keep every accessory that touches the building (ramp, hammock, slide, sand pit, small fence, toys) sitting on that same flat wooden floor plate. The second attached image shows the wood and roof style to match."
-    },
-    {
-      "id": "CABANE-BRIQUE-4",
-      "ratio": "1:1",
-      "references": [
-        "cabane-etape-4.png",
-        "cabane-actuelle.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE building, centered, full building visible with margin, three-quarter front view from slightly above (same angle as the attached image), plain pure white background, soft even studio lighting, no cast shadow, no text, no characters, no guinea pigs. Reproduce EXACTLY the building of the FIRST attached image (same shape, same parts, same wood and terracotta roof colors, same soft fluffy felt plush toy look, matte, very rounded, no sharp edges), with only one change: REMOVE the green grass base plate and all the grass tiles. The building now stands directly on the white background, its bottom is a perfectly flat square wooden floor plate of the same light wood, nothing around it, no ground, no grass. Keep every accessory that touches the building (ramp, hammock, slide, sand pit, small fence, toys) sitting on that same flat wooden floor plate. The second attached image shows the wood and roof style to match."
-    },
-    {
-      "id": "ASSET-accueil-fond",
-      "ratio": "9:16",
-      "references": [
-        "style-popcorn.png",
-        "style-chocolat.png",
-        "style-piquou.png",
-        "ACCUEIL-A.png"
-      ],
-      "texte": "Game splash background art, final asset, NO user interface: no button, no loading bar, no text other than the logo. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. Recreate the attached splash screen (last image) exactly, same logo 'Guinea Pig Foliii' (exact spelling, puffy cream felt letters with orange and green outlines, pink flowers dotting the three i), same floating felt island with the wooden shed, Popcorn and Chocolat cheek to cheek, Piquou waving behind them on the right, same felt clouds. Sky is a smooth flat vertical gradient from #a1cff5 at the very top to #fdf0d5 at the very bottom, with no texture and no vignette, so the edges blend with a CSS gradient. The bottom 30 percent of the image is EMPTY plain cream gradient (space reserved for the loading bar and button). The island is centered horizontally."
-    },
-    {
-      "id": "ASSET-heros-magenta",
-      "ratio": "16:9",
-      "references": [
-        "style-popcorn.png",
-        "style-chocolat.png"
-      ],
-      "texte": "Game UI sticker asset. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toys, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, gentle peach sunlight from the front-left, soft contact shadows. Popcorn = the attached white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = the attached tortoiseshell Abyssinian guinea pig with rosettes, mostly dark brown with red-orange patches. Piquou = the attached kawaii green felt cactus in a terracotta pot with a pink flower. Popcorn (left) and Chocolat (right), side by side, close together, seen from the front and slightly above, peeking over an invisible ledge: only heads, shoulders and the two small front paws are visible, the paws resting forward on a straight horizontal line at the bottom of the image, as if leaning on top of a card. Both look at the viewer, happy, pink cheeks. Background: perfectly flat solid pure magenta #ff00ff everywhere, no shadow on the background, no gradient, no floor, crisp silhouette edges, nothing else in the image."
-    },
-    {
-      "id": "PORTE-A3-arche-sans-battant",
-      "ratio": "1:1",
-      "references": [
-        "porte-A.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same object, colors and soft fluffy felt plush toy style as the attached image (mint green and cream felt blocks, round arched top, star keystone, star keystone, tiny felt flowers at the feet, square base of mint felt tiles), BUT WITHOUT THE DOOR LEAF AND WITHOUT ANY LANTERN INSIDE THE OPENING (the small round star lantern now sits ON TOP of the keystone, outside the opening): there is no door at all, only the free-standing open arch. The whole opening is filled with the glowing swirling pastel pink, lilac and light blue magic light. The opening is wide and clear from the base to the top of the arch, nothing blocks it, so a character can walk straight through the middle. Perfectly symmetrical arch."
-    },
-    {
-      "id": "PORTE-A3-arche-sans-battant",
-      "ratio": "1:1",
-      "references": [
-        "porte-A.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no other objects, no characters. EXACT same object, colors and soft fluffy felt plush toy style as the attached image (mint green and cream felt blocks, round arched top, star keystone, star keystone, tiny felt flowers at the feet, square base of mint felt tiles), BUT WITHOUT THE DOOR LEAF AND WITHOUT ANY LANTERN INSIDE THE OPENING (the small round star lantern now sits ON TOP of the keystone, outside the opening): there is no door at all, only the free-standing open arch. The whole opening is filled with the glowing swirling pastel pink, lilac and light blue magic light. The opening is wide and clear from the base to the top of the arch, nothing blocks it, so a character can walk straight through the middle. Perfectly symmetrical arch."
-    },
-    {
-      "id": "MONDE-A-archipel-carte",
-      "ratio": "9:16",
-      "references": [
-        "monde-actuel-telephone.png",
-        "monde-ferme-14-telephone.png"
-      ],
-      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept A 'Archipel': the player has pinched out. The screen shows a WORLD MAP of the Prairie archipelago seen from high above: 6 small floating grass islands in the pastel sky, connected by little wooden rope bridges. The home island in the center with the red-roof shed and fence; a vegetable-garden island with rows of carrots and lettuce; a hay-field island; a play island with tunnels; one island still covered in mist with a small padlock and a coin price tag; the village island with the magic mint arch portal. Each island has a small floating round badge above it summarizing it (heart, carrot, '3 cochons', '!' alert). No individual guinea pigs visible at this zoom, only badges. Top: slim cream bar with level and coins. Bottom: small hint 'Touche une île pour y aller'."
-    },
-    {
-      "id": "MONDE-A-archipel-ile",
-      "ratio": "9:16",
-      "references": [
-        "monde-actuel-telephone.png",
-        "monde-ferme-14-telephone.png"
-      ],
-      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept A 'Archipel', zoomed in: after tapping one island the camera flew down to it. The vegetable-garden island fills the screen: neat rows of felt carrots and lettuce on brown soil tiles, two guinea pigs nibbling, one tile shows a tap ring with a small radial menu ('Planter', 'Arroser', 'Récolter'). At the screen edges you can see the beginning of the rope bridges leading to neighboring islands, with small arrow chips 'Cabane' and 'Foin' at the edges to jump there. Bottom-left Piquou button, bottom-right orange '+' button, top-left a small round 'carte' button with a map icon."
-    },
-    {
-      "id": "MONDE-B-grande-terre",
-      "ratio": "9:16",
-      "references": [
-        "monde-actuel-telephone.png",
-        "monde-ferme-14-telephone.png"
-      ],
-      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept B 'Grande terre': one big continuous farm land seen with a fixed true isometric camera (no perspective, no rotation), like a classic farm builder. The view is zoomed so guinea pigs are large and easy to tap. The land extends beyond the screen in every direction: fenced enclosures, a vegetable garden, a hay field, paths. The player drags one finger to slide the view (show a small finger icon with a 4-direction arrow hint). Areas not yet bought at the edges are covered by soft pastel fog with a small coin price sign 'Agrandir 150'. A tiny round minimap in the top-right corner shows the whole land with a white rectangle for the current view."
-    },
-    {
-      "id": "MONDE-C-une-ile-par-ecran",
-      "ratio": "9:16",
-      "references": [
-        "monde-actuel-telephone.png",
-        "monde-ferme-14-telephone.png"
-      ],
-      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept C 'Une île par écran': the screen shows exactly one island centered and large (the vegetable garden island), with its name on a ribbon 'Le potager'. Below the island, a row of 5 small dots like a page indicator, the third one active, and small left and right arrow chips at the screen edges showing tiny thumbnails of the previous island (the shed) and the next one (hay field). A hand icon shows swiping left and right. Clean and simple, big tap targets, guinea pigs clearly visible."
-    },
-    {
-      "id": "MONDE-D-zoom-semantique",
-      "ratio": "9:16",
-      "references": [
-        "monde-actuel-telephone.png",
-        "monde-ferme-14-telephone.png"
-      ],
-      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept D 'Zoom en trois niveaux': a single image split into three horizontal bands showing the SAME farm at three zoom levels, separated by thin white lines with small labels. Top band 'Monde': several floating islands far away, each with only a round icon badge. Middle band 'Île': one island, guinea pigs visible as small fluffy balls with heart bars, buildings readable. Bottom band 'Enclos': very close on one enclosure, a guinea pig large with its radial menu of round action buttons around it. Small pinch gesture icons between bands."
-    },
-    {
-      "id": "MONDE-E-mondes-porte",
-      "ratio": "9:16",
-      "references": [
-        "monde-actuel-telephone.png",
-        "monde-ferme-14-telephone.png"
-      ],
-      "texte": "Same soft felt plush-toy 3D look, pastel candy palette, rounded shapes and UI style as the attached current game screenshots (cream rounded cards, orange round '+' button, small Piquou cactus button bottom-left). Portrait smartphone screen mockup 9:16, French UI text, readable, no tiny text walls. Guinea pigs are round fluffy felt balls with small heart health bars above them. Concept E 'Voyager entre les mondes': the magic mint arch portal glowing pink and lilac on the village island. Through it the player sees a full-screen WORLD SELECTION map: four big floating islands in a circle in a pastel sky, each a different world: Neige (snowy white island with ice crystals and a snow cabin), Volcan (warm orange rocky island with a small cute smoking volcano), Espace (lilac island with little planets and stars floating around), Jungle (lush green island with big leaves and vines). Each world has a French name ribbon, the not-yet-unlocked ones are softly greyed with a padlock and a level badge 'Niv. 10'. The home Prairie island is small in the middle with a 'Ma ferme' ribbon."
-    },
-    {
-      "id": "SOL-A-mosaique-plate",
-      "ratio": "9:16",
-      "references": [
-        "sol-actuel-telephone.png"
-      ],
-      "texte": "Proposal A 'Flat mosaic': the whole island ground becomes a perfectly flat seamless mosaic. Grass tiles are flat squares in two very close soft greens alternating like a gentle checkerboard, so you can feel the grid without any line. No bevel, no rounded cushion, no seams, no shading. Around the shed, other tile types sit flush in the same plane: a cream paved path, a patch of brown tilled soil tiles with neat rows of baby carrots and lettuces, a sand tile area and a small round pond tile. Where two kinds meet the edge is a soft rounded curve, like smooth puzzle pieces. Clean, calm, very readable on a phone. Style: soft 'felt plush toy' 3D diorama, matte, rounded, pastel candy colors (mint and tender grass greens, peach, cream, lilac), isometric 3/4 view from above, soft even light, NO cast shadows on the ground, NO dark grooves or gaps between tiles, same camera and same cute wooden shed with red roof, fence, guinea pigs and cactus mascot as in the attached screenshot of the current game. The ground is built from square grid tiles (1 tile = 1 grid cell) that repeat and connect seamlessly. No text, no UI, no logos."
-    },
-    {
-      "id": "SOL-B-patchwork-feutrine",
-      "ratio": "9:16",
-      "references": [
-        "sol-actuel-telephone.png"
-      ],
-      "texte": "Proposal B 'Felt patchwork quilt': the island ground looks like a soft quilt made of square felt patches, one patch per grid cell, all perfectly flat and touching. Tile borders are only shown by a thin light dotted stitching line in a slightly lighter tone (no groove, no shadow, no gap). Grass patches have a tiny felt fiber texture in two close greens. Other patch types: cream path patches, brown corduroy soil patches with rows of felt carrots and lettuces, sand-colored patches, a light blue water patch. Cozy handmade toy feeling, cute and tidy. Style: soft 'felt plush toy' 3D diorama, matte, rounded, pastel candy colors (mint and tender grass greens, peach, cream, lilac), isometric 3/4 view from above, soft even light, NO cast shadows on the ground, NO dark grooves or gaps between tiles, same camera and same cute wooden shed with red roof, fence, guinea pigs and cactus mascot as in the attached screenshot of the current game. The ground is built from square grid tiles (1 tile = 1 grid cell) that repeat and connect seamlessly. No text, no UI, no logos."
-    },
-    {
-      "id": "SOL-C-terrain-continu",
-      "ratio": "9:16",
-      "references": [
-        "sol-actuel-telephone.png"
-      ],
-      "texte": "Proposal C 'Continuous terrain, invisible grid': the grass is one continuous smooth soft felt surface with no visible tile lines at all, very subtle large color variation like a painted meadow. Terrain types are flat shapes with soft organic rounded outlines that still follow the square grid underneath (built from seamless corner pieces): a winding cream path, a rectangular vegetable garden of brown tilled soil with rows of carrots and lettuces, a sandy corner and a small pond. A faint translucent mint grid only appears on one area to show where the player is placing an item. Airy, clean, painterly. Style: soft 'felt plush toy' 3D diorama, matte, rounded, pastel candy colors (mint and tender grass greens, peach, cream, lilac), isometric 3/4 view from above, soft even light, NO cast shadows on the ground, NO dark grooves or gaps between tiles, same camera and same cute wooden shed with red roof, fence, guinea pigs and cactus mascot as in the attached screenshot of the current game. The ground is built from square grid tiles (1 tile = 1 grid cell) that repeat and connect seamlessly. No text, no UI, no logos."
-    },
-    {
-      "id": "SOL-planche-jeu-de-tuiles",
-      "ratio": "1:1",
-      "references": [
-        "sol-actuel-telephone.png"
-      ],
-      "texte": "Top-down orthographic tile-set sheet for the game, laid out as a 4 by 4 grid of square tiles touching each other with no gaps, all perfectly flat, soft felt texture, pastel colors, even light, no shadows, no outlines. Row 1 (meadow world): grass, grass with tiny flowers, cream path, path corner. Row 2 (farm): tilled brown soil, soil with carrot sprouts, soil with lettuces, soil with ripe pumpkins. Row 3 (future worlds): snow, light blue ice, warm volcanic rock with soft orange glow cracks, jungle moss. Row 4: sand, shallow water, wooden plank floor, soft straw. Every tile repeats seamlessly with itself and grass edges blend smoothly into neighbors. Cute, kawaii, cohesive. Style: soft 'felt plush toy' 3D diorama, matte, rounded, pastel candy colors (mint and tender grass greens, peach, cream, lilac), isometric 3/4 view from above, soft even light, NO cast shadows on the ground, NO dark grooves or gaps between tiles, same camera and same cute wooden shed with red roof, fence, guinea pigs and cactus mascot as in the attached screenshot of the current game. The ground is built from square grid tiles (1 tile = 1 grid cell) that repeat and connect seamlessly. No text, no UI, no logos."
+      "texte": "MatCap sphere for a 3D engine, exactly centered, touching all four edges, orthographic, pure black background. The sphere is completely black except a soft fuzzy velvet sheen rim glow in warm cream color around its edge (stronger on the upper left), like the fuzz of felt catching the light. No other light, no text."
     }
   ]
 }
