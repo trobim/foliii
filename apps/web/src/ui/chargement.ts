@@ -56,13 +56,18 @@ export function useModelesCalmes(cle: unknown): boolean {
   const actif = useProgress((s) => s.active);
   // Chaque nouveau fichier demandé fait grandir `total` : le calme est à reconquérir.
   const total = useProgress((s) => s.total);
-  const [atteint, setAtteint] = useState<{ total: number; cle: unknown } | null>(null);
+  // Chaque changement de `cle` ouvre une nouvelle « génération » (même si elle revient à une
+  // ancienne valeur) : un calme atteint avant ne compte plus.
+  const [vu, setVu] = useState({ cle, generation: 0 });
+  if (vu.cle !== cle) setVu({ cle, generation: vu.generation + 1 });
+  const generation = vu.cle === cle ? vu.generation : vu.generation + 1;
+  const [atteint, setAtteint] = useState<{ total: number; generation: number } | null>(null);
   useEffect(() => {
     if (actif) return;
-    const id = window.setTimeout(() => setAtteint({ total, cle }), CALME_MS);
+    const id = window.setTimeout(() => setAtteint({ total, generation }), CALME_MS);
     return () => window.clearTimeout(id);
-  }, [actif, total, cle]);
-  return !actif && atteint !== null && atteint.total === total && atteint.cle === cle;
+  }, [actif, total, generation]);
+  return !actif && atteint !== null && atteint.total === total && atteint.generation === generation;
 }
 
 /** La police du jeu (Nunito) est prête : pas de texte qui change de forme en entrant. */

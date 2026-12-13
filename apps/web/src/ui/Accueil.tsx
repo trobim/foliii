@@ -72,7 +72,11 @@ export function EcranAccueil({ onJouer, sauvegarde, effets }: PropsAccueil) {
       vivant = false;
     };
   }, []);
-  const pret = imagePrete && (secours || (dureeMin && chargement.pret));
+  // Une fois « Jouer » montré, il reste (même si un fichier 3D de plus se met à charger).
+  const [dejaPret, setDejaPret] = useState(false);
+  const pretMaintenant = imagePrete && (secours || (dureeMin && chargement.pret));
+  if (pretMaintenant && !dejaPret) setDejaPret(true);
+  const pret = dejaPret || pretMaintenant;
   const pourcent = pret ? 100 : chargement.pourcent;
   useEffect(() => {
     if (pret) bouton.current?.focus();

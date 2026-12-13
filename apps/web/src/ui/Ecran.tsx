@@ -346,7 +346,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    */
   const [entree, setEntree] = useState(false);
   const modelesCalmes = useModelesCalmes(compte.lue);
-  if (entree && compte.joueur !== null && compte.lue && modelesCalmes) setEntree(false);
+  // Session refusée pendant la lecture (joueur remis à null) : la page redevient utilisable.
+  if (entree && compte.lue && (compte.joueur === null || modelesCalmes)) setEntree(false);
   const connexion = !essai && !accueil && (compte.joueur === null || entree);
   // Parcours automatiques (pas d'accueil) : l'image d'index.html s'en va tout de suite.
   useEffect(() => {

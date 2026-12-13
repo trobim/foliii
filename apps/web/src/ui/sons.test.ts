@@ -109,3 +109,12 @@ describe('sons (J2+)', () => {
     }
   });
 });
+
+describe('préchargement des petits sons (accueil)', () => {
+  it('sons coupés : rien à charger, la barre ne les attend pas', async () => {
+    const { prechargerSons } = await import('./sons');
+    const appels: [number, number][] = [];
+    prechargerSons(0, (c, t) => appels.push([c, t]));
+    expect(appels).toEqual([[0, 0]]);
+  });
+});

@@ -165,7 +165,8 @@ export function prechargerSons(
     .then(({ Howl }) => {
       for (const son of liste) {
         const existant = prets.get(son);
-        if (existant && existant.state() === 'loaded') {
+        // Déjà chargé, ou déjà en échec (il ne dira plus rien) : compté comme fini.
+        if (existant && existant.state() !== 'loading') {
           fini();
           continue;
         }
