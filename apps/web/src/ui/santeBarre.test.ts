@@ -36,7 +36,12 @@ describe('santeBarre : la barre de la scène suit le « ! » de la fiche', () =>
   });
 
   it('même seuil que la fiche : juste au seuil, pas d’alerte', () => {
-    const f = ferme({ bonheur: SEUIL_BAS });
-    expect(barreVisible(santeBarre(f.cochons[0]!, f), false)).toBe(false);
+    for (const besoin of ['satiete', 'hydratation', 'bonheur'] as const) {
+      // Un besoin fractionnaire arrondi au seuil : pas de « ! » dans la fiche, pas de barre.
+      for (const v of [SEUIL_BAS, SEUIL_BAS - 0.3]) {
+        const f = ferme({ [besoin]: v });
+        expect(barreVisible(santeBarre(f.cochons[0]!, f), false)).toBe(false);
+      }
+    }
   });
 });

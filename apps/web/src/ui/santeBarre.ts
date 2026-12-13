@@ -1,4 +1,5 @@
 import { satisfaction, type Cochon, type Ferme } from '@foliii/game-core';
+import { borner } from './Jauge';
 
 /**
  * Valeur de la petite barre au-dessus d'un cochon d'Inde : sa santé globale, ou son besoin le
@@ -9,8 +10,9 @@ import { satisfaction, type Cochon, type Ferme } from '@foliii/game-core';
 export function santeBarre(cochon: Cochon, ferme: Ferme): number {
   return Math.min(
     satisfaction(cochon, ferme),
-    cochon.satiete,
-    cochon.hydratation,
-    cochon.bonheur,
+    // Arrondis comme la fiche (borner) : la barre et le « ! » s'allument ensemble.
+    borner(cochon.satiete),
+    borner(cochon.hydratation),
+    borner(cochon.bonheur),
   );
 }
