@@ -10,10 +10,32 @@ import { textureEnvie } from './iconesMarche';
 import type { Palette } from './palettes';
 import { MARGE_ENCLOS } from './plan';
 import { usePlan } from './planContexte';
-import { pasBloque, superpose, tropPres, type Position, type Positions } from './voisins';
+import {
+  pasBloque,
+  pasBloqueSerre,
+  superpose,
+  tropPres,
+  type Position,
+  type Positions,
+} from './voisins';
 import { identite } from './identite';
 import { surCaseOccupee } from './placementScene';
 import type { CochonEnScene } from './Prairie';
+import {
+  CHANCE_JEU,
+  DUREES,
+  ENTRE_JEUX,
+  PREMIER_JEU,
+  VITESSE_COURSE,
+  cacheDans,
+  cheminDepuis,
+  surEmprise,
+  choisirLieu,
+  itineraire,
+  segmentLibre,
+  type LieuJeu,
+  type Point,
+} from './jeuxScene';
 
 export type { Position, Positions } from './voisins';
 
@@ -45,7 +67,52 @@ interface Props {
    * n'y choisit jamais sa destination et s'arrête avant d'y entrer.
    */
   obstacles?: ReadonlySet<string> | undefined;
+  /**
+   * Lieux où aller manger, boire et jouer (`lieuxDeJeu`) : de temps en temps, le cochon d'Inde y
+   * va de lui-même. Visuel seulement.
+   */
+  lieux?: readonly LieuJeu[] | undefined;
+  /** Qui occupe chaque lieu (clé du lieu → id du cochon d'Inde), partagé : une place par lieu. */
+  reserves?: RefObject<Map<string, string>> | undefined;
 }
+
+/** Un jeu en cours : le lieu, le chemin (dans son sens), le point visé, la fin de l'action. */
+interface Jeu {
+  lieu: LieuJeu;
+  /** Itinéraire jusqu'à l'entrée (autour des objets), puis le chemin du lieu. */
+  chemin: Point[];
+  /** Index de l'entrée du lieu dans `chemin` (avant : on y va). */
+  entree: number;
+  /** Index du point où se fait l'action (−1 : aucune). */
+  arret: number;
+  /** Regard pendant l'action, et hauteur sur l'objet (sol tout doux). */
+  angle: number;
+  hauteur: number;
+  etape: number;
+  /** Fin de l'action à l'arrêt (temps d'animation), `null` en marche. */
+  fin: number | null;
+  /** Depuis combien de temps (s) un copain lui barre la route. */
+  bloque: number;
+  /** Pas de côté déjà faits pour contourner un copain. */
+  detours: number;
+}
+
+/** Un copain barre la route vers le lieu plus longtemps que ça (s) : il fait un pas de côté. */
+const PATIENCE = 0.8;
+/** En allant à un lieu de jeu, les cochons d'Inde se serrent (fraction de l'écart habituel). */
+const SERRE = 0.6;
+/** Au-delà de ce nombre de pas de côté, il renonce. */
+const DETOURS_MAX = 3;
+/** Longueur d'un pas de côté (unités). */
+const PAS_DE_COTE = 0.9;
+
+const SANS_LIEU: readonly LieuJeu[] = [];
+/** Grignoter (manger, boire, ronger) : la tête hoche. */
+const HOCHE = { vitesse: 11, angle: 0.13 } as const;
+/** Allongé sur le sol tout doux : tassé en hauteur. */
+const ALLONGE = 0.8;
+/** Petits bonds en courant autour de l'aire de jeu (en tailles de cochon d'Inde). */
+const BOND_COURSE = { vitesse: 9, hauteur: 0.16 } as const;
 
 /** Distance (unités) entre le centre d'un cochon d'Inde et le bord d'une case prise par un objet. */
 const MARGE_OBJET = 0.4;
@@ -152,6 +219,8 @@ export function CochonPromeneur({
   apparition = false,
   foule = 1,
   obstacles = SANS_OBSTACLE,
+  lieux = SANS_LIEU,
+  reserves,
 }: Props) {
   const { animation, sante, envie = null, joie } = cochon;
   const { id, type } = identite(cochon);
@@ -192,6 +261,12 @@ export function CochonPromeneur({
   if (envie !== null && envie !== envieMontree) setEnvieMontree(envie);
   /** Arrivé à sa place au nid : il dort. */
   const endormi = useRef(false);
+  /** Le jeu en cours (manger, boire, cachette…), et quand il pourra rejouer. */
+  const jeu = useRef<Jeu | null>(null);
+  const prochainJeu = useRef<number | null>(null);
+  /** Hauteur (sur le sol tout doux) et tassement (allongé) affichés, qui suivent en douceur. */
+  const leve = useRef(0);
+  const tasse = useRef(1);
 
   // Une nouvelle action (animation.n change) : petit saut joyeux et émoji qui s'envole.
   const n = animation?.n;
@@ -214,6 +289,15 @@ export function CochonPromeneur({
       carte.delete(id);
     };
   }, [id, positions]);
+
+  // Quitte la scène : libère sa place au lieu de jeu.
+  useEffect(
+    () => () => {
+      const j = jeu.current;
+      if (j && reserves?.current.get(j.lieu.cle) === id) reserves.current.delete(j.lieu.cle);
+    },
+    [id, reserves],
+  );
 
   // Remet le curseur normal si ce cochon d'Inde l'avait changé et disparaît sous la souris.
   useEffect(
@@ -261,7 +345,32 @@ export function CochonPromeneur({
         : ressortApparition(t - apparitionDebut.current);
     const vitesseMarche = VITESSE * (BEBE_LENT + (1 - BEBE_LENT) * Math.min(1, ta / foule));
 
-    if (superpose(carte, ici)) {
+    prochainJeu.current ??= t + auHasard(PREMIER_JEU[0], PREMIER_JEU[1]);
+    /** Fin d'un jeu (ou abandon) : la place est libérée, le prochain attendra un peu. */
+    const finirJeu = () => {
+      const j = jeu.current;
+      if (!j) return;
+      if (reserves?.current.get(j.lieu.cle) === id) reserves.current.delete(j.lieu.cle);
+      jeu.current = null;
+      prochainJeu.current = t + auHasard(ENTRE_JEUX[0], ENTRE_JEUX[1]);
+      e.marche = false;
+      e.attente = auHasard(0.6, 2) * pauses;
+    };
+    // Un lieu disparu (objet déplacé, vendu) : le jeu s'arrête.
+    if (jeu.current && !lieux.includes(jeu.current.lieu)) finirJeu();
+    // Le nid ou le menu passent avant : il sort tout de suite de sa cachette ou du sol tout doux.
+    if (jeu.current && (auNid || immobile)) {
+      const j = jeu.current;
+      if (cacheDans(j.lieu, e.x, e.z) || leve.current > 0.01) {
+        const [sx, sz] = j.chemin[j.entree]!;
+        e.x = sx;
+        e.z = sz;
+        leve.current = 0;
+      }
+      finirJeu();
+    }
+
+    if (!jeu.current && superpose(carte, ici)) {
       // Deux cochons d'Inde au même endroit : celui-ci s'écarte d'un petit pas.
       e.x = dansEnclos(e.x + Math.cos(index * 2.4) * 0.4, ENCLOS.xMin, ENCLOS.xMax);
       e.z = dansEnclos(e.z + Math.sin(index * 2.4) * 0.4, ENCLOS.zMin, ENCLOS.zMax);
@@ -305,9 +414,121 @@ export function CochonPromeneur({
       const visee = Math.atan2(-point.current.x, -point.current.z);
       const ecart = Math.atan2(Math.sin(visee - e.angle), Math.cos(visee - e.angle));
       e.angle += mouvementReduit ? ecart : ecart * Math.min(1, dt * VITESSE_VERS_CAMERA);
+    } else if (jeu.current) {
+      // Au lieu de jeu : il suit son chemin, s'arrête pour son action, puis repart.
+      const j = jeu.current;
+      const genre = j.lieu.genre;
+      if (j.fin !== null) {
+        e.marche = false;
+        const ecart = Math.atan2(Math.sin(j.angle - e.angle), Math.cos(j.angle - e.angle));
+        e.angle += mouvementReduit ? ecart : ecart * Math.min(1, dt * 5);
+        if (t >= j.fin) {
+          j.fin = null;
+          j.etape++;
+          if (j.etape >= j.chemin.length) finirJeu();
+        }
+      } else {
+        const [cx, cz] = j.chemin[j.etape]!;
+        const dx = cx - e.x;
+        const dz = cz - e.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < 0.05) {
+          if (j.etape === j.arret) {
+            const [d0, d1] = DUREES[genre];
+            j.fin = t + auHasard(d0, d1);
+          } else {
+            j.etape++;
+            if (j.etape >= j.chemin.length) {
+              // Fin du tour de l'aire de jeu : un saut de joie.
+              if (genre === 'course') joieDemandee.current = true;
+              finirJeu();
+            }
+          }
+        } else {
+          const vitesse =
+            vitesseMarche *
+            (genre === 'course' && j.etape > j.entree ? VITESSE_COURSE : 1) *
+            (selectionne ? RALENTI_SELECTION : 1);
+          const pas = Math.min(distance, vitesse * dt);
+          const nx = e.x + (dx / distance) * pas;
+          const nz = e.z + (dz / distance) * pas;
+          // En route vers l'entrée (autour des objets) : un copain sur le chemin, il attend un
+          // peu qu'il passe, puis renonce.
+          const bloque = j.etape <= j.entree && pasBloqueSerre(carte, ici, nx, nz, SERRE);
+          if (bloque) {
+            e.marche = false;
+            j.bloque += dt;
+            if (j.bloque > PATIENCE) {
+              // Un pas de côté (à gauche ou à droite, là où c'est libre), puis il reprend sa route.
+              j.bloque = 0;
+              j.detours++;
+              const ux = dx / distance;
+              const uz = dz / distance;
+              const cotes = Math.random() < 0.5 ? [1, -1] : [-1, 1];
+              const pas = cotes
+                .map((c): Point => [
+                  e.x - uz * c * PAS_DE_COTE + ux * 0.2,
+                  e.z + ux * c * PAS_DE_COTE + uz * 0.2,
+                ])
+                .find(
+                  (pt) =>
+                    segmentLibre(obstacles, [e.x, e.z], pt, tailleFerme) &&
+                    !tropPres(carte, ici, pt[0], pt[1]),
+                );
+              if (!pas || j.detours > DETOURS_MAX) {
+                finirJeu();
+              } else {
+                j.chemin.splice(j.etape, 0, pas);
+                j.entree++;
+                if (j.arret >= 0) j.arret++;
+              }
+            }
+          } else {
+            j.bloque = 0;
+            e.marche = true;
+            e.x = nx;
+            e.z = nz;
+            const visee = Math.atan2(dx, dz);
+            const ecart = Math.atan2(Math.sin(visee - e.angle), Math.cos(visee - e.angle));
+            e.angle += ecart * Math.min(1, dt * 8);
+          }
+        }
+      }
+      e.cibleX = e.x;
+      e.cibleZ = e.z;
     } else if (!e.marche) {
       e.attente -= dt;
-      if (e.attente <= 0) {
+      // Envie d'aller manger, boire ou jouer quelque part ?
+      if (
+        e.attente <= 0 &&
+        reserves &&
+        t >= (prochainJeu.current ?? Infinity) &&
+        Math.random() < CHANCE_JEU
+      ) {
+        const choix = choisirLieu(lieux, reserves.current, id, e.x, e.z, Math.random);
+        const lieu = choix?.lieu;
+        const ch = choix && cheminDepuis(choix.lieu, choix.entree, Math.random);
+        const route = ch && itineraire(obstacles, [e.x, e.z], ch.points[0]!, tailleFerme);
+        if (lieu && ch && route) {
+          reserves.current.set(lieu.cle, id);
+          const entree = route.length - 1;
+          jeu.current = {
+            lieu,
+            chemin: [...route.slice(0, -1), ...ch.points],
+            entree,
+            arret: ch.arret < 0 ? -1 : ch.arret + entree,
+            angle: ch.angle,
+            hauteur: ch.hauteur,
+            etape: 0,
+            fin: null,
+            bloque: 0,
+            detours: 0,
+          };
+        } else {
+          prochainJeu.current = t + auHasard(ENTRE_JEUX[0], ENTRE_JEUX[1]) / 2;
+        }
+      }
+      if (e.attente <= 0 && !jeu.current) {
         // Choisit un nouveau coin de l'enclos, loin des copains.
         for (let essai = 0; essai < 12; essai++) {
           const x = auHasard(ENCLOS.xMin + MARGE_ENCLOS, ENCLOS.xMax - MARGE_ENCLOS);
@@ -387,12 +608,36 @@ export function CochonPromeneur({
         : 1 + Math.sin(t * 3 + index) * 0.025;
     // Squash & stretch : saut, petits rebonds de la marche (tassé quand la patte touche le
     // sol) et respiration, toujours à volume constant.
-    const ey = pose.vertical * respire * (0.96 + 0.04 * appui);
+    // Au lieu de jeu : caché (cachette, tunnel), posé sur le sol tout doux, allongé, grignote.
+    const j = jeu.current;
+    const action = j !== null && j.fin !== null ? j.lieu.genre : null;
+    const cache = j !== null && cacheDans(j.lieu, e.x, e.z);
+    const surObjet = j !== null && j.hauteur > 0 && surEmprise(j.lieu, e.x, e.z);
+    const lisse = (v: number, cible: number, k: number) =>
+      mouvementReduit ? cible : v + (cible - v) * (1 - Math.exp(-dt * k));
+    leve.current = lisse(leve.current, surObjet ? j.hauteur : 0, 6);
+    tasse.current = lisse(tasse.current, action === 'sieste' ? ALLONGE : 1, 3);
+    const grignote = action === 'manger' || action === 'boire' || action === 'ronger';
+    const hoche =
+      grignote && !mouvementReduit ? Math.max(0, Math.sin(t * HOCHE.vitesse)) * HOCHE.angle : 0;
+    const course = j !== null && j.lieu.genre === 'course' && j.etape > j.entree && e.marche;
+    const bondCourse =
+      course && !mouvementReduit
+        ? Math.abs(Math.sin(t * BOND_COURSE.vitesse)) * BOND_COURSE.hauteur * ta
+        : 0;
+    const sieste = action === 'sieste' && !mouvementReduit;
+    const respireJeu = sieste ? 1 + Math.sin(t * 1.4 + index) * 0.03 : respire;
+    const ey = pose.vertical * respireJeu * (0.96 + 0.04 * appui) * tasse.current;
     const ex = echelleVolume(ey);
 
-    if (racine.current) racine.current.position.set(e.x, 0, e.z);
+    if (racine.current) {
+      racine.current.position.set(e.x, leve.current, e.z);
+      racine.current.visible = !cache;
+    }
     if (modele.current) {
-      modele.current.position.y = saut + dandine;
+      modele.current.position.y = saut + dandine + bondCourse;
+      modele.current.rotation.order = 'YXZ';
+      modele.current.rotation.x = hoche;
       modele.current.rotation.y = e.angle + bond.tour;
       modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
       const k = ECHELLE_COCHON * ta * ressort;

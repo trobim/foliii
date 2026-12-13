@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ECART, PLACES_NID, planDe } from './plan';
-import { pasBloque, seRapproche, tropPres, type Position, type Positions } from './voisins';
+import {
+  pasBloque,
+  pasBloqueSerre,
+  seRapproche,
+  tropPres,
+  type Position,
+  type Positions,
+} from './voisins';
 
 const { enclos: ENCLOS } = planDe();
 
@@ -20,6 +27,16 @@ describe('voisinage des cochons d’Inde', () => {
     expect(pasBloque(c, moi, 0.3, 0)).toBe(false);
     expect(pasBloque(c, moi, 0.6, 0)).toBe(true);
     expect(tropPres(c, moi, 0.6, 0)).toBe(true);
+  });
+
+  it('en allant manger ou jouer, on se serre : bloqué plus près, jamais en s’éloignant', () => {
+    const moi = { x: 0, z: 0 };
+    const copain = { x: ECART, z: 0 };
+    const c = carte(moi, copain);
+    expect(pasBloque(c, moi, 0.05, 0)).toBe(true);
+    expect(pasBloqueSerre(c, moi, 0.05, 0, 0.6)).toBe(false);
+    expect(pasBloqueSerre(c, moi, ECART * 0.45, 0, 0.6)).toBe(true);
+    expect(pasBloqueSerre(c, moi, -0.05, 0, 0.6)).toBe(false);
   });
 
   it('déjà trop près : se rapprocher est bloqué, s’éloigner est permis', () => {
