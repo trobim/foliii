@@ -93,11 +93,7 @@ export function queteDuJourATerminer(ferme: Ferme): boolean {
 }
 
 /** Compte `fois` actions de ce genre pour les quêtes du jour pas encore finies. */
-export function avancerQuetesDuJour(
-  ferme: Ferme,
-  objectif: ObjectifQueteDuJour,
-  fois = 1,
-): Ferme {
+export function avancerQuetesDuJour(ferme: Ferme, objectif: ObjectifQueteDuJour, fois = 1): Ferme {
   const etat = ferme.quetesDuJour;
   if (!etat || fois <= 0) return ferme;
   let change = false;
@@ -121,12 +117,20 @@ export function recompenserQueteDuJour(
   const etat = ferme.quetesDuJour;
   const q = quetesDuJourEnCours(ferme).find((x) => x.quete.id === id);
   if (!etat || !q || !q.finie || q.recue) {
-    return { ok: false, ferme, message: { groupe: 'marche', cle: 'quetesDuJour.pasFinie', valeurs: {} } };
+    return {
+      ok: false,
+      ferme,
+      message: { groupe: 'marche', cle: 'quetesDuJour.pasFinie', valeurs: {} },
+    };
   }
   const quetes = etat.quetes.map((t) => (t.id === id ? { ...t, recue: true } : t));
   const toutes = quetes.every((t) => t.recue);
   const { bonus, xp } = REGLES_QUETES_DU_JOUR;
-  const bravo: Message = { groupe: 'marche', cle: 'quetesDuJour.bravo', valeurs: { n: q.quete.pieces } };
+  const bravo: Message = {
+    groupe: 'marche',
+    cle: 'quetesDuJour.bravo',
+    valeurs: { n: q.quete.pieces },
+  };
   return {
     ok: true,
     ferme: {

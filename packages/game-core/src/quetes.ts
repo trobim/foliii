@@ -48,8 +48,7 @@ export function avancerQuete(
   objectif: ObjectifQuete | ObjectifQueteDuJour,
   fois = 1,
 ): Ferme {
-  const f =
-    objectif === 'acheter' ? ferme : avancerQuetesDuJour(ferme, objectif, fois);
+  const f = objectif === 'acheter' ? ferme : avancerQuetesDuJour(ferme, objectif, fois);
   const q = queteEnCours(f);
   if (!q || q.finie || q.quete.objectif !== objectif || fois <= 0) return f;
   return {

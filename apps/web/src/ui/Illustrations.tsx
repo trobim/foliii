@@ -723,6 +723,8 @@ export const ICONES_MARCHE = {
   nettoyer: '🧹',
   /** J6 : le confort d'une construction (cœur). */
   confort: '❤️',
+  /** Quêtes du jour : le champignon exotique du bonus des 3. */
+  champignon: '🍄',
 } as const;
 
 /** Vrai si l'émoji a son illustration. */

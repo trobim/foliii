@@ -20,6 +20,7 @@ import {
   type EmojiAmiId,
   type Nourriture,
   type ObjetId,
+  type QueteDuJourId,
   type Rotation,
   type TypeId,
   type VillageoisId,
@@ -40,6 +41,8 @@ import {
   peutServir,
   prixDe,
   queteATerminer,
+  queteDuJourATerminer,
+  quetesDuJourEnCours,
   queteEnCours,
   recompenseCommande,
   villageoisALaBarriere,
@@ -987,6 +990,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     } else reagir(texteDe(r.message));
   };
 
+  /** Récompense d'une quête du jour (bouton sur la carte, qui reste ouverte). */
+  const recompenseQueteDuJour = (quete: QueteDuJourId) => {
+    const r = faire({ type: 'recompenseQueteDuJour', quete });
+    if (r.ok) {
+      setAnnonces((file) => file.filter((a) => a.texte !== TEXTES_MARCHE.quetesDuJour.finie));
+      dire(texteDe(r.message));
+    } else reagir(texteDe(r.message));
+  };
+
   const ouvrirAide = () => {
     // Une quête finie : le toucher donne la récompense (la carte s'ouvrira au toucher suivant).
     if (queteATerminer(ferme)) {
@@ -1672,8 +1684,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onFermerAide={() => setAideOuverte(false)}
           niveau={niveauDe(ferme.xp)}
           quete={queteEnCours(ferme)}
-          badge={queteATerminer(ferme)}
+          quetesDuJour={quetesDuJourEnCours(ferme)}
+          badge={queteATerminer(ferme) || queteDuJourATerminer(ferme)}
           onRecompense={recompenseQuete}
+          onRecompenseDuJour={recompenseQueteDuJour}
           conseil={texteDuCactus(ferme, false)}
         />
       </div>

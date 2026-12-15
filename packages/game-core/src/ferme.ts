@@ -231,12 +231,15 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
       r = { ...r, ferme: avancerQuete(r.ferme, 'nourrir') };
     }
     // Quêtes du jour : câlin, ménage, nid préparé avec le mini-défi réussi.
-    const objectif =
-      !r.ok ? null
-      : action.type === 'calin' ? 'calin'
-      : action.type === 'nettoyer' ? 'nettoyer'
-      : action.type === 'preparerNid' && action.miniDefiReussi ? 'preparerNid'
-      : null;
+    const objectif = !r.ok
+      ? null
+      : action.type === 'calin'
+        ? 'calin'
+        : action.type === 'nettoyer'
+          ? 'nettoyer'
+          : action.type === 'preparerNid' && action.miniDefiReussi
+            ? 'preparerNid'
+            : null;
     if (objectif) r = { ...r, ferme: avancerQuete(r.ferme, objectif) };
   }
   // Une envie ne survit pas à son cochon d'Inde (parti au Pérou).

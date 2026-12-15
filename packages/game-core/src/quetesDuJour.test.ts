@@ -156,7 +156,11 @@ describe('quêtes du jour : avancer et récompenser', () => {
     expect(r.ok).toBe(false);
     expect(quetesDuJourEnCours(r.ferme)[0]!.progres).toBe(0);
     for (let i = 0; i < 6; i++) {
-      f = agir(f, { type: 'calin', cochonId: i % 2 ? 'popcorn' : 'chocolat' }, T0 + i * HEURE).ferme;
+      f = agir(
+        f,
+        { type: 'calin', cochonId: i % 2 ? 'popcorn' : 'chocolat' },
+        T0 + i * HEURE,
+      ).ferme;
     }
     expect(quetesDuJourEnCours(f)[1]!.progres).toBe(nombre('calins'));
   });
@@ -165,7 +169,11 @@ describe('quêtes du jour : avancer et récompenser', () => {
     let f = avecQuetes(prete(), ['calins', 'menage', 'bebe']);
     let r = agir(f, { type: 'calin', cochonId: 'popcorn' }, T0);
     for (let i = 1; i < nombre('calins'); i++) {
-      r = agir(r.ferme, { type: 'calin', cochonId: i % 2 ? 'chocolat' : 'popcorn' }, T0 + i * HEURE);
+      r = agir(
+        r.ferme,
+        { type: 'calin', cochonId: i % 2 ? 'chocolat' : 'popcorn' },
+        T0 + i * HEURE,
+      );
     }
     expect(r.evenements.filter((e) => e.type === 'queteDuJourFinie')).toMatchObject([
       { quete: 'calins' },
@@ -182,7 +190,11 @@ describe('quêtes du jour : avancer et récompenser', () => {
     expect(ok.ferme.xp).toBe(f.xp + REGLES_QUETES_DU_JOUR.xp);
     expect(texteDe(ok.message)).toBe(`Bravo ! +${pieces('calins')} pièces`);
     expect(queteDuJourATerminer(ok.ferme)).toBe(false);
-    const encore = agir(ok.ferme, { type: 'recompenseQueteDuJour', quete: 'calins' }, T0 + 5 * HEURE);
+    const encore = agir(
+      ok.ferme,
+      { type: 'recompenseQueteDuJour', quete: 'calins' },
+      T0 + 5 * HEURE,
+    );
     expect(encore.ok).toBe(false);
     expect(encore.ferme.pieces).toBe(ok.ferme.pieces);
   });
@@ -222,13 +234,17 @@ describe('quêtes du jour : sauvegarde', () => {
     const m = migrerFerme(lue)!;
     expect(m.quetesDuJour).toEqual(f.quetesDuJour);
     expect(m.cadeauxNiveau).toBe(8);
-    const { quetesDuJour: _q, cadeauxNiveau: _c, ...vieille } = f;
+    const vieille: Record<string, unknown> = { ...f };
+    delete vieille.quetesDuJour;
+    delete vieille.cadeauxNiveau;
     expect(FermeSchema.safeParse(vieille).success).toBe(true);
     expect(migrerFerme(vieille)).not.toBeNull();
     expect(ActionSchema.safeParse({ type: 'recompenseQueteDuJour', quete: 'calins' }).success).toBe(
       true,
     );
-    expect(ActionSchema.safeParse({ type: 'recompenseQueteDuJour', quete: 'x' }).success).toBe(false);
+    expect(ActionSchema.safeParse({ type: 'recompenseQueteDuJour', quete: 'x' }).success).toBe(
+      false,
+    );
     expect(
       FermeSchema.safeParse({
         ...f,

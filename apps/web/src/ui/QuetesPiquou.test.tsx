@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NIVEAUX, QUETES, TEXTES, TEXTES_MARCHE } from '@foliii/content';
-import { niveauDe, queteEnCours, queteATerminer } from '@foliii/game-core';
+import {
+  NIVEAUX,
+  QUETES,
+  QUETES_DU_JOUR,
+  REGLES_QUETES_DU_JOUR,
+  TEXTES,
+  TEXTES_MARCHE,
+} from '@foliii/content';
+import {
+  niveauDe,
+  queteDuJourATerminer,
+  queteEnCours,
+  queteATerminer,
+  quetesDuJourEnCours,
+} from '@foliii/game-core';
 import { Piquou } from './Piquou';
 import { pourcentXp, ProgressionPiquou } from './QuetesPiquou';
 import { fermeDuMarche } from './marcheTest';
@@ -47,11 +60,11 @@ describe('carte de Piquou : niveau, XP et quête en cours', () => {
 
   it('toutes les quêtes faites, dernier niveau : barre pleine', () => {
     const html = renderToStaticMarkup(
-      <ProgressionPiquou niveau={niveauDe(999)} quete={null} onRecompense={rien} />,
+      <ProgressionPiquou niveau={niveauDe(99_999)} quete={null} onRecompense={rien} />,
     );
     expect(html).toContain(TEXTES_MARCHE.libelles.toutesQuetesFinies);
     expect(html).toContain(`Niveau ${NIVEAUX[NIVEAUX.length - 1]!.niveau}`);
-    expect(pourcentXp(niveauDe(999))).toBe(100);
+    expect(pourcentXp(niveauDe(99_999))).toBe(100);
   });
 
   it('Piquou : badge quand une récompense attend ; sa carte garde l’aide des gestes', () => {
@@ -82,5 +95,39 @@ describe('carte de Piquou : niveau, XP et quête en cours', () => {
     expect(ouverte).toContain('Tout va bien !');
     expect(ferme).not.toContain('Tout va bien !');
     for (const g of TEXTES.aide.gestes) expect(ouverte).toContain(g.texte);
+  });
+
+  it('premiers pas finis : les 3 quêtes du jour, « Ma récompense ! » sur la finie, « Reçue », bonus', () => {
+    const f = fermeDuMarche({
+      quete: { index: QUETES.length, progres: 0 },
+      quetesDuJour: {
+        jour: '2026-12-15',
+        quetes: [
+          { id: 'calins', progres: 3, recue: false },
+          { id: 'menage', progres: 1, recue: true },
+          { id: 'villageois', progres: 1, recue: false },
+        ],
+      },
+    });
+    expect(queteDuJourATerminer(f)).toBe(true);
+    const html = renderToStaticMarkup(
+      <ProgressionPiquou
+        niveau={niveauDe(f.xp)}
+        quete={queteEnCours(f)}
+        onRecompense={rien}
+        quetesDuJour={quetesDuJourEnCours(f)}
+        onRecompenseDuJour={rien}
+      />,
+    );
+    const d = (id: string) => QUETES_DU_JOUR.find((q) => q.id === id)!;
+    expect(html).toContain(TEXTES_MARCHE.libelles.quetesDuJour);
+    for (const id of ['calins', 'menage', 'villageois']) expect(html).toContain(d(id).consigne);
+    expect(html).not.toContain(TEXTES_MARCHE.libelles.toutesQuetesFinies);
+    // Un seul bouton : la quête des câlins, finie et pas encore reçue.
+    expect(html.match(new RegExp(TEXTES_MARCHE.libelles.recupererRecompense, 'g'))).toHaveLength(1);
+    expect(html).toContain(TEXTES_MARCHE.libelles.recue);
+    expect(html).toContain('1/2');
+    expect(html).toContain(`+${d('villageois').pieces}`);
+    expect(html).toContain(`bonus +${REGLES_QUETES_DU_JOUR.bonus.pieces}`);
   });
 });

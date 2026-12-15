@@ -542,7 +542,7 @@ export interface Niveau {
  * Cibles (revue de game design, changement 7) : niveau 2 vers 10 min, niveau 5 vers 2 h de jeu.
  * Niveaux 6 et 7 (cabane à étage, manoir) : vers 3 h et 5 h de jeu (simulateur).
  * Niveaux 8 à 10 (15 décembre 2026) : chaque marche un peu plus haute (+300, +350, +400 XP), vers
- * 6 h, 7 h 30 et 9 h de jeu ; les quêtes du jour (50 XP par jour) aident ceux qui jouent un peu
+ * 6 h, 7 h 50 et 10 h de jeu (simulateur, sans les quêtes du jour) ; les quêtes du jour (50 XP par jour) aident ceux qui jouent un peu
  * chaque jour. Chacun donne un cadeau de pièces ; le niveau 10 ouvre le chemin de la Neige.
  * Après le dernier niveau, l'XP continue de monter mais le niveau reste le même.
  */

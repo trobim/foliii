@@ -31,13 +31,7 @@ export type ObjectifQueteDuJour =
 export type ConditionQueteDuJour = 'toujours' | 'sansMangeoire';
 
 export type QueteDuJourId =
-  | 'repas'
-  | 'calins'
-  | 'menage'
-  | 'nid'
-  | 'bebe'
-  | 'villageois'
-  | 'envies';
+  'repas' | 'calins' | 'menage' | 'nid' | 'bebe' | 'villageois' | 'envies';
 
 export interface QueteDuJour {
   id: QueteDuJourId;
