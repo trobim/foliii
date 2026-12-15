@@ -5,12 +5,12 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  * la carte de Piquou montre 3 quêtes du jour ; 3 câlins finissent la quête « câlins » (badge),
  * « Ma récompense ! » sur sa ligne donne les pièces et la marque « Reçue ».
  *
- * Ferme v5 posée dans localStorage, horloge fixée : avec la graine 12345, le 1er janvier 2030 tire
+ * Ferme v5 posée dans localStorage, horloge fixée (10 h à Zurich) : avec la graine 12345, le 1er janvier 2030 tire
  * « bébé », « câlins » et « nid » (vérifié par game-core, `tirerQuetesDuJour`).
  * `CAPTURES=dossier` enregistre aussi les captures d'écran de la carte.
  */
 
-const DEPART = new Date('2030-01-01T10:00:00');
+const DEPART = new Date('2030-01-01T09:00:00Z');
 const T0 = DEPART.getTime();
 const MIN = 60_000;
 const CLE = 'foliii.ferme.v1';

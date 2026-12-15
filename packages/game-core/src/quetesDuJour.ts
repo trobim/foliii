@@ -53,14 +53,43 @@ export function tirerQuetesDuJour(ferme: Ferme, jour: string): EtatQuetesDuJour 
 }
 
 /**
+ * Pièces et XP des quêtes finies mais pas encore prises (et le bonus si c'étaient les dernières) :
+ * une récompense gagnée n'est jamais perdue au changement de jour.
+ */
+function oubliees(etat: EtatQuetesDuJour | null | undefined) {
+  if (!etat) return { pieces: 0, xp: 0, champignons: 0 };
+  const finies = etat.quetes.filter((t) => {
+    const q = queteDe(t.id);
+    return q !== undefined && !t.recue && t.progres >= q.nombre;
+  });
+  const toutes = etat.quetes.every((t) => t.recue || finies.includes(t));
+  const { bonus, xp } = REGLES_QUETES_DU_JOUR;
+  const avecBonus = finies.length > 0 && toutes;
+  return {
+    pieces:
+      finies.reduce((s, t) => s + (queteDe(t.id)?.pieces ?? 0), 0) + (avecBonus ? bonus.pieces : 0),
+    xp: finies.length * xp + (avecBonus ? bonus.xp : 0),
+    champignons: avecBonus ? bonus.champignons : 0,
+  };
+}
+
+/**
  * Met les quêtes du jour à jour : rien avant la fin des premiers pas ; un nouveau tirage au
- * premier passage d'un nouveau jour. Une quête d'hier pas finie disparaît, sans rien enlever.
+ * premier passage d'un nouveau jour. Une quête d'hier pas finie disparaît, sans rien enlever ;
+ * une quête finie mais pas prise est payée d'office (`oubliees`).
  */
 export function renouvelerQuetesDuJour(ferme: Ferme, maintenant: number): Ferme {
   if (!premiersPasFinis(ferme) || !Number.isFinite(maintenant)) return ferme;
   const jour = jourDe(maintenant);
   if (ferme.quetesDuJour?.jour === jour) return ferme;
-  return { ...ferme, quetesDuJour: tirerQuetesDuJour(ferme, jour) };
+  const dues = oubliees(ferme.quetesDuJour);
+  return {
+    ...ferme,
+    pieces: ferme.pieces + dues.pieces,
+    xp: ferme.xp + dues.xp,
+    champignons: ferme.champignons + dues.champignons,
+    quetesDuJour: tirerQuetesDuJour(ferme, jour),
+  };
 }
 
 const queteDe = (id: QueteDuJourId) => QUETES_DU_JOUR.find((q) => q.id === id);
@@ -159,10 +188,15 @@ export function evenementsQuetesDuJour(avant: Ferme, apres: Ferme): Evenement[] 
   const b = apres.quetesDuJour;
   if (!b) return [];
   if (avant.quetesDuJour?.jour !== b.jour) {
+    const dues = oubliees(avant.quetesDuJour).pieces;
+    const nouvelles: Message = { groupe: 'marche', cle: 'quetesDuJour.nouvelles', valeurs: {} };
     return [
       {
         type: 'quetesDuJourNouvelles',
-        message: { groupe: 'marche', cle: 'quetesDuJour.nouvelles', valeurs: {} },
+        message:
+          dues > 0
+            ? { groupe: 'marche', cle: 'quetesDuJour.hier', valeurs: { n: dues }, suite: nouvelles }
+            : nouvelles,
       },
     ];
   }

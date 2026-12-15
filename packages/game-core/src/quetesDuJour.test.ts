@@ -113,6 +113,76 @@ describe('quêtes du jour : tirage', () => {
     expect(texteDe(ev[0]!.message)).toBe(TEXTES_MARCHE.quetesDuJour.nouvelles);
   });
 
+  it('finie hier mais pas prise : payée d’office le lendemain, et Piquou le dit', () => {
+    const f = {
+      ...prete(),
+      xp: 0,
+      quetesDuJour: {
+        jour: jourDe(T0),
+        quetes: [
+          { id: 'calins' as const, progres: 3, recue: false },
+          { id: 'menage' as const, progres: 0, recue: false },
+          { id: 'bebe' as const, progres: 1, recue: true },
+        ],
+      },
+    };
+    const g = avancerFerme(f, T0 + 24 * HEURE);
+    expect(g.pieces).toBe(f.pieces + pieces('calins'));
+    expect(g.xp).toBe(REGLES_QUETES_DU_JOUR.xp);
+    const ev = evenementsEntre(f, g).find((e) => e.type === 'quetesDuJourNouvelles')!;
+    expect(texteDe(ev.message)).toBe(
+      `Tes quêtes finies d’hier : +${pieces('calins')} pièces, rien ne se perd ! ` +
+        TEXTES_MARCHE.quetesDuJour.nouvelles,
+    );
+    // Les 3 finies, aucune prise : les 3 et le bonus.
+    const toutes = {
+      ...f,
+      quetesDuJour: {
+        jour: jourDe(T0),
+        quetes: (['calins', 'menage', 'bebe'] as const).map((id) => ({
+          id,
+          progres: nombre(id),
+          recue: false,
+        })),
+      },
+    };
+    const h = avancerFerme(toutes, T0 + 24 * HEURE);
+    const { bonus } = REGLES_QUETES_DU_JOUR;
+    expect(h.pieces).toBe(
+      f.pieces + pieces('calins') + pieces('menage') + pieces('bebe') + bonus.pieces,
+    );
+    expect(h.champignons).toBe(f.champignons + bonus.champignons);
+  });
+
+  it('un bébé né ce matin compte pour les quêtes d’aujourd’hui', () => {
+    // Une graine dont le tirage du 16 décembre contient « bebe ».
+    const base = prete();
+    let graine = 0;
+    while (
+      !tirerQuetesDuJour({ ...base, marche: { ...base.marche, graine } }, '2026-12-16').quetes.some(
+        (q) => q.id === 'bebe',
+      )
+    )
+      graine += 1;
+    let f = avecQuetes({ ...base, marche: { ...base.marche, graine } }, [
+      'calins',
+      'menage',
+      'nid',
+    ]);
+    f = {
+      ...f,
+      cochons: f.cochons.map((c) => ({ ...c, satiete: 100, hydratation: 100, bonheur: 100 })),
+    };
+    f = agir(f, { type: 'preparerNid', miniDefiReussi: true, graine: 3 }, T0).ferme;
+    expect(f.nid.etat).toBe('occupe');
+    const fin = (f.nid as { finPrevue: number }).finPrevue;
+    // Le lendemain, la naissance est faite pendant l'absence, après minuit ou non.
+    const g = avancerFerme(f, Math.max(fin, T0 + 24 * HEURE));
+    expect(g.cochons.some((c) => c.parents)).toBe(true);
+    expect(g.quetesDuJour!.quetes.find((q) => q.id === 'bebe')!.progres).toBe(1);
+    expect(g.quetesDuJour!.jour).toBe('2026-12-16');
+  });
+
   it('pas de quête « repas » quand la mangeoire nourrit tout le monde (propriété)', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 4000 }), fc.integer(), (jour, graine) => {

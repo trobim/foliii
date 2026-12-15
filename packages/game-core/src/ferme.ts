@@ -157,9 +157,13 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   f = installerAuNid(f, t);
   // Les cartes du Pérou d'abord (champignons offerts), puis le marché, qui compare à l'état
   // d'avant le passage du temps (naissances → XP, villageois, envies).
+  // Le nouveau jour d'abord : une naissance de ce matin compte pour les quêtes d'aujourd'hui.
   const g = avancerMarche(
     ferme,
-    recevoirCartes({ ...f, ...rechargerChampignons(ferme, maintenant) }, t),
+    renouvelerQuetesDuJour(
+      recevoirCartes({ ...f, ...rechargerChampignons(ferme, maintenant) }, t),
+      t,
+    ),
   );
   return progression(g, t);
 }

@@ -796,6 +796,10 @@ export const TEXTES_MARCHE = {
     demain: 'Tout est fait ! Trois nouvelles quêtes demain',
     /** Récompense demandée pour une quête pas finie ou déjà reçue. */
     pasFinie: 'Pas encore ! Regarde la consigne sur ma carte',
+    /** Récompense déjà prise (double toucher). */
+    dejaRecue: 'Déjà dans ta tirelire !',
+    /** Nouveau jour : les quêtes finies d'hier pas encore prises sont payées d'office. */
+    hier: 'Tes quêtes finies d’hier : +{n} pièces, rien ne se perd !',
   },
   /** Envies (icône de la nourriture préférée). {type} = nom de la nourriture, en minuscules. */
   envies: {

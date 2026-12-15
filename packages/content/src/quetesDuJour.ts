@@ -9,8 +9,8 @@
  *   tout le monde, pas d'envie avant… jamais rien d'impossible.
  * - Une quête finie donne ses pièces et `xp` quand on touche « Ma récompense ! » sur la carte de
  *   Piquou. Les 3 récompenses prises : un petit bonus (`bonus`).
- * - Jamais de punition : une quête pas finie disparaît à minuit, c'est tout. Le jour suivant en
- *   apporte 3 nouvelles.
+ * - Jamais de punition : une quête pas finie disparaît à minuit, c'est tout ; une quête finie
+ *   mais pas prise est payée d'office. Le jour suivant en apporte 3 nouvelles.
  */
 
 /** Ce qui fait avancer une quête du jour (compté par game-core). */
@@ -46,8 +46,8 @@ export interface QueteDuJour {
 }
 
 /**
- * Les quêtes possibles. Réglées pour se faire en 10 à 20 minutes de jeu au total
- * (simulateur : `node tools/simulateur/marche.ts`).
+ * Les quêtes possibles. Visées : 10 à 20 minutes de jeu pour les 3 (estimation, pas encore
+ * mesurée par le simulateur).
  */
 export const QUETES_DU_JOUR: readonly QueteDuJour[] = [
   {
