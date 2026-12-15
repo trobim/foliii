@@ -16,6 +16,9 @@ import { TEXTES_COMPTE } from './compte';
 /* Extensions de la ferme : des bandes de terrain sur un côté entier (voir extensions.ts). */
 export * from './extensions';
 
+/* Potager et verger : légumes, arbres, fruits et panier (voir cultures.ts). */
+export * from './cultures';
+
 /* J5 : les copains (amis, cadeaux, émojis, classement ; voir amis.ts). */
 export * from './amis';
 

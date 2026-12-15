@@ -26,6 +26,25 @@ describe('extensions de la ferme (bandes sur un côté entier)', () => {
     expect(EXTENSIONS_ACHETABLES.find((e) => e.id === 'enclos')!.genre).toBe('copains');
   });
 
+  it('ordre des terrains à vendre : jardin (niv 5), potager (niv 6), verger (niv 7), un nid chacun', () => {
+    expect(EXTENSIONS_ACHETABLES.map((e) => [e.id, e.genre])).toEqual([
+      ['enclos', 'copains'],
+      ['potager', 'potager'],
+      ['verger', 'verger'],
+    ]);
+    const niveaux = EXTENSIONS_ACHETABLES.map((e) => ACHATS.find((a) => a.id === e.id)!.niveau);
+    expect(niveaux).toEqual([5, 6, 7]);
+    for (const e of EXTENSIONS_ACHETABLES) {
+      const a = ACHATS.find((x) => x.id === e.id)!;
+      expect(a.effet.genre === 'places' && a.effet.nidsEnPlus, e.id).toBe(1);
+    }
+    // Des côtés de départ tous différents : sans choix, chacun a sa place.
+    expect(new Set(EXTENSIONS_ACHETABLES.map((e) => e.coteDepart)).size).toBe(
+      EXTENSIONS_ACHETABLES.length,
+    );
+    expect(NIDS).toEqual(['nid', 'nid2', 'nid3', 'nid4']);
+  });
+
   it('une bande est assez large pour un nid 2 × 2 avec une case de passage de chaque côté', () => {
     const nid = OBJETS_DEPLACABLES.find((o) => o.id === 'nid')!;
     expect(Number.isInteger(EXTENSIONS.largeur)).toBe(true);

@@ -4,8 +4,10 @@
  * avec une seule clôture autour de l'ensemble, et on pose ses objets partout dedans (placement
  * libre). Le joueur choisit le côté en touchant un panneau.
  *
- * Toutes les extensions futures (cultures, arbres selon le niveau…) suivront ce modèle : chacune a
- * un `genre`. Aujourd'hui, une seule : le jardin des copains (genre 'copains').
+ * Toutes les extensions suivent ce modèle (décision de Fabio) : chacune a un `genre` et ajoute un
+ * nid. Dans l'ordre : le jardin des copains (genre 'copains', niveau 5), le potager ('potager',
+ * niveau 6) et le verger ('verger', niveau 7). Le potager et le verger ont des cases réservées
+ * à leurs cultures (`emplacements`, voir cultures.ts).
  *
  * Repère : celui des poses (placement.ts). La ferme de la cabane va de `min` à `max` en i et en j
  * (`bornesGrille`) ; une bande à gauche ajoute `largeur` colonnes en −i, à droite en +i, à
@@ -15,6 +17,7 @@
  * avant) suivent ce bord quand on l'agrandit.
  */
 import type { AchatId } from './marche';
+import { EMPLACEMENTS_VERGER, PARCELLES_POTAGER, type EmplacementBande } from './cultures';
 import { BORNES_GRILLE_MAX } from './placement';
 
 /** Un côté de la ferme, vu de dessus (fond en haut, caméra en bas). */
@@ -23,8 +26,8 @@ export type CoteFerme = 'gauche' | 'arriere' | 'droite' | 'avant';
 /** Les 4 côtés, dans l'ordre des panneaux proposés (sens des aiguilles d'une montre). */
 export const COTES_FERME: readonly CoteFerme[] = ['gauche', 'arriere', 'droite', 'avant'];
 
-/** Le genre d'une extension (ce qu'on y fait). Plus tard : cultures, verger… */
-export type GenreExtension = 'copains';
+/** Le genre d'une extension (ce qu'on y fait). */
+export type GenreExtension = 'copains' | 'potager' | 'verger';
 
 /**
  * Les bandes de terrain.
@@ -54,7 +57,7 @@ export const TERRAINS_AVANT_NIVEAU = 1;
 export const PANCARTE_TERRAIN = { titre: 'À VENDRE' } as const;
 
 /** Les achats qui sont des extensions (ACHATS dont `ou` vaut 'extension'). */
-export type ExtensionId = Extract<AchatId, 'enclos'>;
+export type ExtensionId = Extract<AchatId, 'enclos' | 'potager' | 'verger'>;
 
 /** Ce que la scène et l'interface savent d'une extension achetable. */
 export interface ExtensionAchetable {
@@ -68,14 +71,34 @@ export interface ExtensionAchetable {
    * gauche, à l'opposé du village.
    */
   coteDepart: CoteFerme;
+  /**
+   * Cases réservées aux cultures dans la bande (parcelles du potager, arbres du verger), en
+   * coordonnées de bande (cultures.ts). Vide pour le jardin des copains.
+   */
+  emplacements: readonly EmplacementBande[];
 }
 
 /**
- * Les extensions achetables. L'id `enclos` est gardé pour les sauvegardes (achat « 2e enclos »,
- * puis « pré des copains » de la PR 93, déjà en production).
+ * Les extensions achetables, dans l'ordre où le terrain à vendre les propose (un seul terrain à
+ * la fois, sur le premier côté libre). L'id `enclos` est gardé pour les sauvegardes (achat
+ * « 2e enclos », puis « pré des copains » de la PR 93, déjà en production).
  */
 export const EXTENSIONS_ACHETABLES: readonly ExtensionAchetable[] = [
-  { id: 'enclos', genre: 'copains', emoji: '🐹', coteDepart: 'gauche' },
+  { id: 'enclos', genre: 'copains', emoji: '🐹', coteDepart: 'gauche', emplacements: [] },
+  {
+    id: 'potager',
+    genre: 'potager',
+    emoji: '🥕',
+    coteDepart: 'arriere',
+    emplacements: PARCELLES_POTAGER,
+  },
+  {
+    id: 'verger',
+    genre: 'verger',
+    emoji: '🍎',
+    coteDepart: 'droite',
+    emplacements: EMPLACEMENTS_VERGER,
+  },
 ];
 
 /** Bandes au plus sur un même côté : `parCote`, sans dépasser le nombre d'extensions. */

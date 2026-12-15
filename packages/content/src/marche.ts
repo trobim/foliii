@@ -210,7 +210,9 @@ export type AchatId =
   | 'aireJeu'
   | 'enclos'
   | 'cabaneEtage'
-  | 'cabaneManoir';
+  | 'potager'
+  | 'cabaneManoir'
+  | 'verger';
 
 /**
  * Les constructions (J6, choix de Fabio sur les rendus Gemini du 12 décembre 2026) : on les achète
@@ -255,8 +257,9 @@ export type EffetAchat =
       genre: 'places';
       placesEnPlus: number;
       /**
-       * Extensions : nids en plus (le jardin des copains en donne un : deux duos font des
-       * bébés en même temps : deux duos au nid). Chacun est un objet déplaçable de NIDS, posé dans la bande achetée.
+       * Extensions : nids en plus (chaque extension en donne un : le jardin des copains, le
+       * potager et le verger ; plusieurs duos font des bébés en même temps). Chacun est un objet
+       * déplaçable de NIDS, posé dans la bande achetée.
        */
       nidsEnPlus?: number;
     }
@@ -472,6 +475,25 @@ export const ACHATS: readonly Achat[] = [
         'La cabane agrandie avec un étage en planches, balcon à barrière ronde, rampe, hamac jaune, bâtons à ronger.',
     },
   },
+  /*
+   * Potager (15 décembre 2026) : 2e extension, même modèle que le jardin des copains. On y plante
+   * des légumes (LEGUMES, cultures.ts) sur 6 parcelles fixes.
+   */
+  {
+    id: 'potager',
+    nom: 'Potager',
+    prix: 350,
+    niveau: 6,
+    ou: 'extension',
+    pitch: 'Un potager : carottes, salades, pissenlits. Et un 3e nid !',
+    achete: 'Le potager est à toi ! Touche une parcelle pour planter',
+    effet: { genre: 'places', placesEnPlus: 4, nidsEnPlus: 1 },
+    visuel: {
+      couleurs: ['#9a6a3c', '#9dc44d', '#e27a24', '#f6c445'],
+      description:
+        'Bande de terre brune en feutrine, six carrés de culture bordés de bois, même clôture autour.',
+    },
+  },
   {
     id: 'cabaneManoir',
     nom: 'Manoir des cochons d’Inde',
@@ -486,6 +508,25 @@ export const ACHATS: readonly Achat[] = [
       couleurs: ['#d19c60', '#d35b45', '#f6c445', '#8ab933', '#f3d9a4'],
       description:
         'Manoir en bois à deux étages, deux tourelles à toit pointu rouge, toboggan, bac à sable, petit enclos de jeu.',
+    },
+  },
+  /*
+   * Verger (15 décembre 2026) : 3e extension. On y plante des arbres fruitiers (ARBRES,
+   * cultures.ts) sur 3 emplacements fixes.
+   */
+  {
+    id: 'verger',
+    nom: 'Verger',
+    prix: 600,
+    niveau: 7,
+    ou: 'extension',
+    pitch: 'Un verger : plante des arbres à fruits. Et un 4e nid !',
+    achete: 'Le verger est à toi ! Plante ton premier arbre',
+    effet: { genre: 'places', placesEnPlus: 4, nidsEnPlus: 1 },
+    visuel: {
+      couleurs: ['#8ab933', '#d19c60', '#e0443a', '#f6c445'],
+      description:
+        'Bande d’herbe tendre en feutrine, trois places d’arbres rondes, même clôture autour.',
     },
   },
 ];
@@ -513,14 +554,19 @@ export const FERME_GRILLE = {
  * XP et niveaux 1 à 7 (les niveaux suivants arrivent en J6)
  * ========================================================================== */
 
-export type SourceXp = 'vente' | 'envie' | 'quete' | 'naissance';
+export type SourceXp = 'vente' | 'envie' | 'quete' | 'naissance' | 'plantation' | 'recolte';
 
-/** XP gagnée par action. `naissance` : par bébé né (une portée de 2 = 10 XP). */
+/**
+ * XP gagnée par action. `naissance` : par bébé né (une portée de 2 = 10 XP). `plantation` : une
+ * graine ou un arbre planté ; `recolte` : par légume récolté ou par fruit cueilli (cultures.ts).
+ */
 export const XP = {
   vente: 10,
   envie: 5,
   quete: 15,
   naissance: 5,
+  plantation: 1,
+  recolte: 2,
 } as const satisfies Record<SourceXp, number>;
 
 export interface Niveau {
