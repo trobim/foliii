@@ -615,6 +615,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * et l'aide, et annule le mode confier.
    */
   const fermerMenu = useCallback(() => {
+    // Un geste en cours sur un Givre ne s'applique plus une fois le menu fermé (ou l'île quittée).
+    if (minuteurGeste.current !== null) {
+      window.clearTimeout(minuteurGeste.current);
+      minuteurGeste.current = null;
+      setGesteEnCours(null);
+    }
     setBilan(null);
     setSelectionId(null);
     setMenuNid(null);

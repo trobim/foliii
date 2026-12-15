@@ -321,12 +321,13 @@ describe('un geste, dans l’ordre de la règle', () => {
     expect(premier(r.ferme).confiance).toBe(0);
   });
 
-  it('Offrir sans nourriture, une nourriture hors du menu ou un Givre inconnu : erreur', () => {
+  it('Offrir sans nourriture : erreur ; un Givre déjà parti : refus gentil', () => {
     const f = ouverte();
     expect(() => geste(f, premier(f).id, 'offrir')).toThrow();
-    expect(() =>
-      agir(f, { type: 'gesteNeige', cible: 'givre-999', geste: 'parler' }, T0),
-    ).toThrow();
+    const r = agir(f, { type: 'gesteNeige', cible: 'givre-999', geste: 'parler' }, T0);
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatchObject({ groupe: 'neige', cle: 'reactions.parti' });
+    expect(r.ferme.neige).toEqual(f.neige);
   });
 
   it('la confiance ne fond pas avec le temps (8 h jeu fermé)', () => {
@@ -563,7 +564,6 @@ describe('Poupi, dans la grotte de glace', () => {
       groupe: 'neige',
       cle: 'poupi.retrouve',
       valeurs: {},
-      suite: { groupe: 'neige', cle: 'poupi.pouvoir', valeurs: {} },
     });
     expect(peutServir(f, 'poupi').ok).toBe(false);
     expect(etatNeige(f, T0).poupi.etat).toBe('retrouve');

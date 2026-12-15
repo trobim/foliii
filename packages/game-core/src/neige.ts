@@ -383,7 +383,8 @@ function retrouverPoupi(f: Ferme, t: number): ResultatAgirNeige {
   return {
     ok: true,
     ferme,
-    message: msg('poupi.retrouve', {}, msg('poupi.pouvoir')),
+    // Le toboggan (`poupi.pouvoir`) sera annoncé quand la scène le montrera.
+    message: msg('poupi.retrouve'),
     neige: { adopte: poupi.id },
     cochonId: poupi.id,
     evenements,
@@ -466,7 +467,7 @@ const plusDeChampignons = (f: Ferme): ResultatAgirNeige => ({
 /**
  * Une action de la Neige sur la ferme `f`, déjà avancée jusqu'à maintenant (`f.majLe`). Refus
  * gentil (ferme inchangée) avant le niveau de la porte, grotte fermée, Poupi déjà retrouvé, plus de
- * champignon, Givre pas encore prêt ; erreur pour un Givre inconnu ou une nourriture invalide.
+ * champignon, Givre pas encore prêt ; refus gentil pour un Givre parti ; erreur pour une nourriture invalide.
  * - `gesteNeige` : la confiance bouge selon `calculerGeste` ; jauge pleine, il vient tout de suite
  *   s'il le peut (message de réaction + suite d'adoption), sinon il attend (suite d'attente).
  * - `adopterNeige` : un Givre (ou Poupi) prêt qui attendait vient, s'il le peut maintenant.
@@ -513,7 +514,8 @@ export function agirNeige(f: Ferme, action: ActionNeige): ResultatAgirNeige {
   }
 
   const i = f.neige.givre.findIndex((x) => x.id === action.cible);
-  if (i < 0) throw new Error(`Givre inconnu : ${action.cible}`);
+  // Id périmé (double appui, ferme remplacée par la synchro pendant le geste) : refus gentil.
+  if (i < 0) return refus(msg('reactions.parti'));
   const sauvage = f.neige.givre[i]!;
   if (action.type === 'adopterNeige') {
     if (sauvage.confiance < NEIGE.flocons) return refus(msg(`humeurs.${sauvage.humeur}`));

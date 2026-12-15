@@ -316,6 +316,8 @@ export const TEXTES_NEIGE = {
       recule: '{nom} s’impatiente et recule un peu.',
     },
     /** Même geste deux fois de suite. */
+    /** Le Givre touché n'est plus sur l'île (déjà adopté, ou ferme mise à jour entre-temps). */
+    parti: 'Ce Givre est déjà reparti se promener.',
     dejaFait: '{nom} connaît déjà ce tour. Essaie autre chose !',
     /** Offrir une nourriture qui n'est pas sa préférée (et qui ne donne rien). */
     pasSonTruc: '{nom} renifle… Pas trop son truc. Il préfère autre chose.',
