@@ -6,7 +6,7 @@
  * mangeoire, abreuvoir, nid, Piquou, boîte aux lettres) bougent, et le chemin les suit : la scène
  * cache les détails des cases qu'ils occupent et des pavés du chemin (`detailVisible`).
  */
-import { SANS_BANDES, sansBande, type BandesScene } from './formeScene';
+import { SANS_BANDES, cleBandes, sansBande, type BandesScene } from './formeScene';
 import { dansCouloirRuisseau } from './jardinPlan';
 import { glisserVersBandes, hasardFixe, planDe } from './plan';
 import { caseSousPointLibre } from './placementScene';
@@ -219,7 +219,7 @@ export function ambianceDe(taille?: number, bandes: BandesScene = SANS_BANDES): 
     AMBIANCES.set(cleBase, base);
   }
   if (sansBande(bandes)) return base;
-  const cle = `${t}|${bandes.gauche},${bandes.arriere},${bandes.droite},${bandes.avant}`;
+  const cle = `${t}|${cleBandes(bandes)}`;
   let a = AMBIANCES.get(cle);
   if (!a) {
     a = agrandirAmbiance(base, t, bandes);
