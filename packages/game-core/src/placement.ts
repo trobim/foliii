@@ -19,6 +19,7 @@ import { tailleGrille } from './achats';
 import {
   bandesFerme,
   bandesParCote,
+  casesCultures,
   estExtension,
   rectangleAvec,
   type BandesParCote,
@@ -45,7 +46,8 @@ import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
  * Extensions (13 décembre 2026) : la ferme est un RECTANGLE, la ferme de la cabane plus les
  * bandes achetées (`rectangleFerme`, extensions.ts). Le placement vaut partout dedans. Un point
  * fixe sur un bord de la ferme de la cabane (le portillon, sur le bord avant) suit ce bord quand
- * une bande s'y ajoute (`portillonDe`).
+ * une bande s'y ajoute (`portillonDe`). Les cultures du potager et du verger (`casesCultures`)
+ * sont des cases interdites et des murs, comme le décor : on n'y pose rien, on n'y passe pas.
  *
  * « Atteignable » (docs/game-design.md 9.1) : remplissage 4 directions depuis le portillon ;
  * murs = les cases des objets présents (la cabane comprise). Une disposition est valide si chaque
@@ -127,7 +129,11 @@ function suitLeBord(
   };
 }
 
-function construirePlateau(taille: number, bandes: BandesParCote): Plateau {
+function construirePlateau(
+  taille: number,
+  bandes: BandesParCote,
+  cultures: readonly CaseFerme[],
+): Plateau {
   const interditesContenu = CASES_INTERDITES_PAR_TAILLE[taille];
   const accesContenu = ACCES_FIXES_PAR_TAILLE[taille];
   if (!interditesContenu || !accesContenu) throw new Error(`Taille de ferme inconnue : ${taille}`);
@@ -137,6 +143,12 @@ function construirePlateau(taille: number, bandes: BandesParCote): Plateau {
   const indiceDe = (c: CaseFerme) => (c.j - r.jMin) * colonnes + (c.i - r.iMin);
   const place = (c: readonly [number, number]) => indiceDe(suitLeBord(taille, bandes, c));
   const interdites = new Set(interditesContenu.map(place));
+  // Les cultures (parcelles du potager, arbres du verger) : des murs du décor dans leur bande.
+  for (const c of cultures) {
+    if (c.i >= r.iMin && c.i <= r.iMax && c.j >= r.jMin && c.j <= r.jMax) {
+      interdites.add(indiceDe(c));
+    }
+  }
   const fixes = accesContenu.map((a) => place(a.case));
   const p = accesContenu.find((a) => a.id === 'portillon');
   if (!p) throw new Error('Points fixes sans portillon');
@@ -162,16 +174,19 @@ function construirePlateau(taille: number, bandes: BandesParCote): Plateau {
 
 /**
  * Le plateau d'une ferme de la cabane de côté `taille` (8 par défaut : la ferme de départ), avec
- * ces bandes (aucune par défaut).
+ * ces bandes (aucune par défaut) et ces cases de cultures (murs du décor, aucune par défaut).
  */
 function plateauDeTaille(
   taille: number = FERME_GRILLE.tailleDepart,
   bandes: BandesParCote = SANS_BANDE,
+  cultures: readonly CaseFerme[] = [],
 ): Plateau {
-  const cle = `${taille}|${bandes.gauche},${bandes.arriere},${bandes.droite},${bandes.avant}`;
+  const cle =
+    `${taille}|${bandes.gauche},${bandes.arriere},${bandes.droite},${bandes.avant}|` +
+    cultures.map((c) => `${c.i},${c.j}`).join(';');
   let p = PLATEAUX.get(cle);
   if (!p) {
-    p = construirePlateau(taille, bandes);
+    p = construirePlateau(taille, bandes, cultures);
     PLATEAUX.set(cle, p);
   }
   return p;
@@ -179,10 +194,10 @@ function plateauDeTaille(
 
 /**
  * Le plateau de cette ferme : sa taille suit le niveau de la cabane (`tailleGrille`), ses bords
- * les extensions achetées (`bandesParCote`).
+ * les extensions achetées (`bandesParCote`), ses murs du décor les cultures (`casesCultures`).
  */
 const plateauDe = (ferme: Ferme): Plateau =>
-  plateauDeTaille(tailleGrille(ferme), bandesParCote(ferme));
+  plateauDeTaille(tailleGrille(ferme), bandesParCote(ferme), casesCultures(ferme));
 
 const indice = (pl: Plateau, c: CaseFerme) => (c.j - pl.jMin) * pl.colonnes + (c.i - pl.iMin);
 
@@ -672,8 +687,9 @@ const rotationsDepuis = (premiere: Rotation): Rotation[] => [
  * de `remplace`, avec les décalages vers les petits i puis les petits j qui gardent cette case
  * sous l'objet (mangeoire 2 × 1 : la case, puis i − 1) ; sinon la pose valide la plus proche de
  * la première (`plusProche`) ; sinon, plus une seule place : sa pose de départ quand même
- * (l'achat n'est jamais bloqué). L'objet d'une extension (le 2e nid) se pose au milieu de la
- * bande achetée (`bandesFerme`, rotation de départ), ou à la pose valide la plus proche.
+ * (l'achat n'est jamais bloqué). L'objet d'une extension (son nid) se pose au milieu de la
+ * partie de la bande achetée en face de la ferme de la cabane (`bandesFerme`, rotation de
+ * départ), ou à la pose valide la plus proche dans la bande, sinon dans toute la ferme.
  */
 export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
   const pl = plateauDe(ferme);
@@ -686,12 +702,22 @@ export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
       : undefined;
   if (bande) {
     const { largeur, profondeur } = tailleTournee(pl, o, o.rotationDepart);
-    const milieu = {
-      i: Math.floor((bande.iMin + bande.iMax + 1 - largeur) / 2),
-      j: Math.floor((bande.jMin + bande.jMax + 1 - profondeur) / 2),
+    // Le milieu de la partie de la bande en face de la ferme de la cabane (sans les coins pris
+    // sur les bandes voisines) : les cultures sont au début de la bande, le nid au milieu.
+    const { min, max } = bornesGrille(pl.taille);
+    const long = bande.cote === 'gauche' || bande.cote === 'droite' ? 'j' : 'i';
+    const face = {
+      ...bande,
+      ...(long === 'i' ? { iMin: min, iMax: max } : { jMin: min, jMax: max }),
     };
+    const milieu = {
+      i: Math.floor((face.iMin + face.iMax + 1 - largeur) / 2),
+      j: Math.floor((face.jMin + face.jMax + 1 - profondeur) / 2),
+    };
+    const rotations = rotationsDepuis(o.rotationDepart);
     return (
-      plusProche(pl, autres, objet, milieu, rotationsDepuis(o.rotationDepart)) ??
+      plusProche(pl, autres, objet, milieu, rotations, bande) ??
+      plusProche(pl, autres, objet, milieu, rotations) ??
       poseDepart(o, pl.taille)
     );
   }
@@ -830,7 +856,9 @@ function reloger(ferme: Ferme): Ferme | null {
 /**
  * Pose valide la plus proche de `repere` parmi `autres` (distance de Manhattan du coin ; à
  * égalité, la première rotation de `rotations`, puis le plus petit j, puis le plus petit i), ou
- * `null` s'il n'y en a aucune. Au plus 4 × 324 remplissages (ferme de 14 et une bande).
+ * `null` s'il n'y en a aucune. Avec `dedans`, seulement les poses dont toutes les cases sont
+ * dans ce rectangle (la bande d'une extension). Au plus 4 × 576 remplissages (ferme de 14 et
+ * quatre bandes).
  */
 function plusProche(
   pl: Plateau,
@@ -838,6 +866,7 @@ function plusProche(
   objet: ObjetId,
   repere: CaseFerme,
   rotations: readonly Rotation[],
+  dedans?: { iMin: number; iMax: number; jMin: number; jMax: number },
 ): Pose | null {
   let meilleure: Pose | null = null;
   let meilleureDistance = Infinity;
@@ -846,6 +875,15 @@ function plusProche(
       for (let i = pl.iMin; i <= pl.iMax; i++) {
         const d = Math.abs(i - repere.i) + Math.abs(j - repere.j);
         if (d >= meilleureDistance) continue;
+        if (
+          dedans &&
+          !casesSur(pl, objet, { i, j }, rotation).every(
+            (c) =>
+              c.i >= dedans.iMin && c.i <= dedans.iMax && c.j >= dedans.jMin && c.j <= dedans.jMax,
+          )
+        ) {
+          continue;
+        }
         if (!verifierParmi(pl, autres, objet, { i, j }, rotation).ok) continue;
         meilleure = { i, j, rotation };
         meilleureDistance = d;

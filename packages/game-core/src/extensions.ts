@@ -4,11 +4,12 @@ import {
   EXTENSIONS_ACHETABLES,
   bornesGrille,
   type CoteFerme,
+  type EmplacementBande,
   type ExtensionId,
   type GenreExtension,
 } from '@foliii/content';
 import { tailleGrille } from './achats';
-import type { ExtensionsFerme, Ferme } from './types';
+import type { CaseFerme, ExtensionsFerme, Ferme } from './types';
 
 /*
  * Extensions de la ferme (Fabio, 13 décembre 2026) : une extension est une bande de terrain
@@ -156,4 +157,57 @@ export function reparerExtensions(ferme: Ferme): Ferme {
     (e) => ferme.extensions[e.id]?.cote === extensions[e.id]?.cote,
   );
   return memes ? ferme : { ...ferme, extensions };
+}
+
+/** Les extensions qui ont des cultures (cases réservées dans leur bande). */
+export type ExtensionCultivee = Extract<ExtensionId, 'potager' | 'verger'>;
+
+/** Une case réservée aux cultures : la parcelle ou l'arbre n° `index` de cette extension. */
+export interface CaseCulture extends CaseFerme {
+  extension: ExtensionCultivee;
+  index: number;
+}
+
+/**
+ * La case de la ferme d'un emplacement de bande (cultures.ts de packages/content) : `travers`
+ * part du bord collé à la ferme de la cabane vers la clôture, `long` part de la première case du
+ * côté de la ferme de la cabane (`bornesGrille`), vers les grands i ou j.
+ */
+function caseDeBande(
+  e: { cote: CoteFerme; rang: number },
+  { travers, long }: EmplacementBande,
+  min: number,
+  max: number,
+): CaseFerme {
+  const pres = EXTENSIONS.largeur * e.rang + 1 + travers;
+  switch (e.cote) {
+    case 'gauche':
+      return { i: min - pres, j: min + long };
+    case 'droite':
+      return { i: max + pres, j: min + long };
+    case 'arriere':
+      return { i: min + long, j: min - pres };
+    case 'avant':
+      return { i: min + long, j: max + pres };
+  }
+}
+
+/**
+ * Les cases réservées aux cultures de la ferme (parcelles du potager, arbres du verger), dans
+ * l'ordre de EXTENSIONS_ACHETABLES puis de leurs `emplacements`. Seulement pour les extensions
+ * achetées avec un côté. Ce sont des murs : on n'y pose aucun objet et on n'y marche pas
+ * (placement.ts). Elles suivent leur bande quand la cabane grandit. Pour la scène (où dessiner
+ * chaque parcelle et chaque arbre) et l'interface (où toucher).
+ */
+export function casesCultures(ferme: Ferme): CaseCulture[] {
+  const { min, max } = bornesGrille(tailleGrille(ferme));
+  const res: CaseCulture[] = [];
+  for (const e of extensionsDe(ferme)) {
+    if (e.id !== 'potager' && e.id !== 'verger') continue;
+    const def = EXTENSIONS_ACHETABLES.find((x) => x.id === e.id)!;
+    def.emplacements.forEach((emp, index) => {
+      res.push({ extension: e.id as ExtensionCultivee, index, ...caseDeBande(e, emp, min, max) });
+    });
+  }
+  return res;
 }

@@ -86,7 +86,7 @@ describe('plusieurs nids (jardin des copains : +1 nid)', () => {
     expect(nidsDe(f).map((x) => x.id)).toEqual(['nid']);
     expect(actionsNid(f, 'nid2')).toEqual([]);
     const g = deuxNids();
-    expect(NIDS).toEqual(['nid', 'nid2']);
+    expect(NIDS).toEqual(['nid', 'nid2', 'nid3', 'nid4']);
     expect(nidsDe(g).map((x) => x.id)).toEqual(['nid', 'nid2']);
     expect(nidDe(g, 'nid2')).toEqual({ etat: 'vide' });
     expect(apparenceNid(g, 'nid2')).toBe('plat');
@@ -218,6 +218,74 @@ describe('plusieurs nids (jardin des copains : +1 nid)', () => {
         },
       ),
       { numRuns: 60 },
+    );
+  });
+});
+
+describe('quatre nids (jardin, potager, verger)', () => {
+  /** Les trois extensions achetées, huit adultes très contents. */
+  function quatreNids(): Ferme {
+    let f: Ferme = { ...creerFerme(T0), pieces: 10_000, xp: 1_000_000 };
+    for (const [achat, cote] of [
+      ['enclos', 'gauche'],
+      ['potager', 'arriere'],
+      ['verger', 'droite'],
+    ] as const) {
+      const r = agir({ ...f, pieces: 10_000 }, { type: 'acheter', achat, cote }, T0);
+      expect(r.ok, achat).toBe(true);
+      f = r.ferme;
+    }
+    return {
+      ...f,
+      proprete: 100,
+      cochons: [
+        ...f.cochons.map((c) => ({ ...c, satiete: 100, hydratation: 100, bonheur: 100 })),
+        ...(['male', 'femelle', 'male', 'femelle', 'male', 'femelle'] as const).map((s) => recu(s)),
+      ],
+    };
+  }
+
+  it('quatre duos font des bébés en même temps, chacun dans son nid', () => {
+    let f = quatreNids();
+    for (const id of NIDS) f = agir(f, preparer(id, NIDS.indexOf(id) + 1), T0).ferme;
+    for (const id of NIDS) expect(nidDe(f, id).etat, id).toBe('occupe');
+    const parents = auLit(f);
+    expect(parents).toHaveLength(8);
+    expect(new Set(parents).size).toBe(8);
+    const g = avancerFerme(f, T0 + GESTATION + MIN);
+    expect(evenementsEntre(f, g).filter((e) => e.type === 'naissance')).toHaveLength(4);
+    expect(FermeSchema.safeParse(g).success).toBe(true);
+  });
+
+  it('propriété : avec quatre nids, un cochon d’Inde n’est jamais dans deux nids', () => {
+    const arbAction = fc.oneof(
+      fc.record({
+        type: fc.constant('preparerNid' as const),
+        miniDefiReussi: fc.constant(true),
+        graine: fc.integer(),
+        nid: fc.constantFrom<NidId>(...NIDS),
+      }),
+      fc.record({ type: fc.constant('defaireNid' as const), nid: fc.constantFrom<NidId>(...NIDS) }),
+    );
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(arbAction, fc.integer({ min: 0, max: 2 * GESTATION })), {
+          maxLength: 14,
+        }),
+        (pas) => {
+          let f = quatreNids();
+          let t = T0;
+          for (const [action, dt] of pas) {
+            t += dt;
+            f = agir(f, action as Action, t).ferme;
+            const parents = auLit(f);
+            expect(new Set(parents).size).toBe(parents.length);
+            for (const id of parents) expect(f.cochons.some((c) => c.id === id)).toBe(true);
+          }
+          expect(FermeSchema.safeParse(f).success).toBe(true);
+        },
+      ),
+      { numRuns: 40 },
     );
   });
 });

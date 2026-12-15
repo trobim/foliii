@@ -493,7 +493,17 @@ describe('invariants (propriétés)', () => {
       const carnet = { ...f.carnet, recettes: [...f.carnet.recettes] };
       const marche = neuve.marche;
       const j3 = { pieces, xp, achats, villageois, envie, quete, marche };
-      return { ...f, carnet, ...j3, disposition, extensions, nidsEnPlus: {} };
+      return {
+        ...f,
+        carnet,
+        ...j3,
+        disposition,
+        extensions,
+        nidsEnPlus: {},
+        potager: [],
+        verger: [],
+        recoltes: {},
+      };
     });
   const cochonId = fc.constantFrom('popcorn', 'chocolat');
   const arbAction: fc.Arbitrary<Action> = fc.oneof(

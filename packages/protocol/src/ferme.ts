@@ -181,6 +181,8 @@ export const ObjetIdSchema = z.enum([
   'aireJeu',
   'nid',
   'nid2',
+  'nid3',
+  'nid4',
   'piquou',
   'boite',
 ]);
@@ -211,8 +213,10 @@ export const DispositionSchema = z.object({
   mangeoire: PoseSchema,
   abreuvoir: PoseSchema,
   nid: PoseSchema.optional(),
-  /** Extensions : le 2e nid (jardin des copains), facultatif à la lecture. */
+  /** Extensions : le nid de chaque extension (jardin, potager, verger), facultatif à la lecture. */
   nid2: PoseSchema.optional(),
+  nid3: PoseSchema.optional(),
+  nid4: PoseSchema.optional(),
   piquou: PoseSchema.optional(),
   boite: PoseSchema.optional(),
   // J6 : les constructions, facultatives à la lecture comme le nid (ajoutées par migrerFerme).
@@ -245,16 +249,67 @@ export const CoteFermeSchema = z.enum(['gauche', 'arriere', 'droite', 'avant']);
  */
 export const ExtensionsSchema = z.object({
   enclos: z.object({ cote: CoteFermeSchema }).optional(),
+  potager: z.object({ cote: CoteFermeSchema }).optional(),
+  verger: z.object({ cote: CoteFermeSchema }).optional(),
 });
 
 /** Un nid (NIDS de packages/content). */
-export const NidIdSchema = z.enum(['nid', 'nid2']);
+export const NidIdSchema = z.enum(['nid', 'nid2', 'nid3', 'nid4']);
 
 /**
  * Extensions : l'état des nids en plus (le 1er nid reste `nid`). Facultatif à la lecture :
  * `migrerFerme` le complète toujours.
  */
-export const NidsEnPlusSchema = z.object({ nid2: NidSchema.optional() });
+export const NidsEnPlusSchema = z.object({
+  nid2: NidSchema.optional(),
+  nid3: NidSchema.optional(),
+  nid4: NidSchema.optional(),
+});
+
+/*
+ * Potager et verger (15 décembre 2026). Bornes recopiées de packages/content (cultures.ts) ; un
+ * test les compare : 6 parcelles (PARCELLES_POTAGER), 3 arbres (EMPLACEMENTS_VERGER), 20 au plus
+ * par sorte de récolte (CULTURES.stockMax).
+ */
+
+/** Un légume du potager (LEGUMES de packages/content). */
+export const LegumeIdSchema = z.enum(['carotte', 'salade', 'pissenlit']);
+/** Un arbre du verger (ARBRES). */
+export const ArbreIdSchema = z.enum(['pommier', 'poirier', 'cerisier']);
+/** Une récolte : un légume du potager ou un fruit du verger (RecolteId). */
+export const RecolteIdSchema = z.enum([
+  'carotte',
+  'salade',
+  'pissenlit',
+  'pomme',
+  'poire',
+  'cerise',
+]);
+
+/** Nombre de parcelles du potager, d'emplacements du verger, et stock maximal d'une récolte. */
+export const BORNES_CULTURES = { parcelles: 6, arbres: 3, stockMax: 20 } as const;
+
+/** Une parcelle plantée (vide : `null`). */
+export const SemisSchema = z.object({ legume: LegumeIdSchema, planteLe: Instant });
+
+/** Un arbre planté (vide : `null`). */
+export const ArbrePlanteSchema = z.object({
+  arbre: ArbreIdSchema,
+  planteLe: Instant,
+  /** Base du compte des fruits (ms). */
+  fruitsDepuis: Instant,
+});
+
+/** Le panier : un stock entier par récolte, de 0 à `BORNES_CULTURES.stockMax`. */
+const Stock = z.number().int().min(0).max(BORNES_CULTURES.stockMax).optional();
+export const RecoltesSchema = z.object({
+  carotte: Stock,
+  salade: Stock,
+  pissenlit: Stock,
+  pomme: Stock,
+  poire: Stock,
+  cerise: Stock,
+});
 
 /** Tous les nids d'une ferme sauvegardée (le 1er, puis ceux en plus). */
 const nidsDe = (f: {
@@ -307,6 +362,12 @@ export const FermeSchema = z
     extensions: ExtensionsSchema.optional(),
     /** Extensions : les nids en plus (facultatif à la lecture). */
     nidsEnPlus: NidsEnPlusSchema.optional(),
+    /** Potager : une case par parcelle si acheté (facultatif à la lecture). */
+    potager: z.array(SemisSchema.nullable()).max(BORNES_CULTURES.parcelles).optional(),
+    /** Verger : une case par emplacement d'arbre si acheté (facultatif à la lecture). */
+    verger: z.array(ArbrePlanteSchema.nullable()).max(BORNES_CULTURES.arbres).optional(),
+    /** Le panier des récoltes (facultatif à la lecture). */
+    recoltes: RecoltesSchema.optional(),
   })
   .refine(
     (f) =>
@@ -371,7 +432,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
       'aireJeu',
       'enclos',
       'cabaneEtage',
+      'potager',
       'cabaneManoir',
+      'verger',
     ]),
     /**
      * Extensions : le côté choisi sur un panneau (absent : le premier côté libre). Un ancien jeu
@@ -393,5 +456,45 @@ export const ActionSchema = z.discriminatedUnion('type', [
     vers: CaseFermeSchema,
     rotation: RotationSchema,
   }),
+  /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle`. */
+  z.object({
+    type: z.literal('planter'),
+    parcelle: z
+      .number()
+      .int()
+      .min(0)
+      .max(BORNES_CULTURES.parcelles - 1),
+    legume: LegumeIdSchema,
+  }),
+  /** Potager : récolter la parcelle prête. */
+  z.object({
+    type: z.literal('recolter'),
+    parcelle: z
+      .number()
+      .int()
+      .min(0)
+      .max(BORNES_CULTURES.parcelles - 1),
+  }),
+  /** Verger : planter un arbre (gratuit) sur l'emplacement vide n° `emplacement`. */
+  z.object({
+    type: z.literal('planterArbre'),
+    emplacement: z
+      .number()
+      .int()
+      .min(0)
+      .max(BORNES_CULTURES.arbres - 1),
+    arbre: ArbreIdSchema,
+  }),
+  /** Verger : cueillir les fruits de l'arbre. */
+  z.object({
+    type: z.literal('cueillir'),
+    emplacement: z
+      .number()
+      .int()
+      .min(0)
+      .max(BORNES_CULTURES.arbres - 1),
+  }),
+  /** Donner une récolte du panier à un cochon d'Inde. */
+  z.object({ type: z.literal('donnerRecolte'), cochonId: Id, recolte: RecolteIdSchema }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

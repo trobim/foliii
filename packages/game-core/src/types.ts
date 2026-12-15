@@ -1,16 +1,20 @@
 import type {
   AchatId,
+  ArbreId,
   CartePostaleId,
   CoteFerme,
   ExtensionId,
+  LegumeId,
   NidId,
   NourritureId,
   ObjetId,
   QueteId,
   RareteId,
+  RecolteId,
   Rotation,
   SexeId,
   TEXTES,
+  TEXTES_CULTURES,
   TEXTES_MARCHE,
   TEXTES_PLACEMENT,
   TypeId,
@@ -177,6 +181,29 @@ export type ExtensionsFerme = Partial<Record<ExtensionId, { cote: CoteFerme }>>;
 export type NidEnPlusId = Exclude<NidId, 'nid'>;
 export type NidsEnPlus = Partial<Record<NidEnPlusId, Nid>>;
 
+/** Potager : une parcelle plantée (une parcelle vide vaut `null`). */
+export interface Semis {
+  legume: LegumeId;
+  /** Heure de plantation (ms) : la pousse se calcule à partir d'elle (`etatParcelle`). */
+  planteLe: number;
+}
+
+/** Verger : un arbre planté (un emplacement vide vaut `null`). */
+export interface ArbrePlante {
+  arbre: ArbreId;
+  /** Heure de plantation (ms) : adulte à planteLe + VERGER.croissanceHeures. */
+  planteLe: number;
+  /**
+   * Base du compte des fruits (ms) : un fruit par VERGER.fruitToutesLesHeures écoulées depuis cet
+   * instant, VERGER.fruitsMaxParArbre au plus. L'heure où l'arbre devient adulte à la plantation,
+   * puis avancée à chaque cueillette (`cueillir`).
+   */
+  fruitsDepuis: number;
+}
+
+/** Le panier : le stock de chaque récolte (entier, 0 à CULTURES.stockMax ; absent = 0). */
+export type Recoltes = Partial<Record<RecolteId, number>>;
+
 export interface Ferme {
   version: 6;
   /** ms */
@@ -225,6 +252,15 @@ export interface Ferme {
    * existe seulement si son achat est fait.
    */
   extensions: ExtensionsFerme;
+  /**
+   * Potager : une case par parcelle (PARCELLES_POTAGER) si le potager est acheté, sinon vide.
+   * Facultatif dans la sauvegarde v6 (`migrerFerme` le complète, voir `reparerCultures`).
+   */
+  potager: (Semis | null)[];
+  /** Verger : une case par emplacement (EMPLACEMENTS_VERGER) si le verger est acheté. Facultatif. */
+  verger: (ArbrePlante | null)[];
+  /** Le panier des récoltes du potager et du verger. Facultatif dans la sauvegarde v6. */
+  recoltes: Recoltes;
 }
 
 export type Action =
@@ -258,7 +294,17 @@ export type Action =
   /** J3 : récupérer la récompense de la quête finie. */
   | { type: 'recompenseQuete' }
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
-  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation };
+  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
+  /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle` (0 à 5). */
+  | { type: 'planter'; parcelle: number; legume: LegumeId }
+  /** Potager : récolter la parcelle prête (+1 au panier). */
+  | { type: 'recolter'; parcelle: number }
+  /** Verger : planter un arbre (gratuit) sur l'emplacement vide n° `emplacement` (0 à 2). */
+  | { type: 'planterArbre'; emplacement: number; arbre: ArbreId }
+  /** Verger : cueillir les fruits qui attendent sur l'arbre (autant que le panier en prend). */
+  | { type: 'cueillir'; emplacement: number }
+  /** Donner une récolte du panier à un cochon d'Inde (comme un repas). */
+  | { type: 'donnerRecolte'; cochonId: string; recolte: RecolteId };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
@@ -295,6 +341,8 @@ export type Message = (
   | { groupe: 'absence'; cle: keyof typeof TEXTES.absence; valeurs: Valeurs }
   /** v6 : TEXTES_PLACEMENT (objet posé ou refusé). */
   | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
+  /** Potager et verger : TEXTES_CULTURES, clé en chemin pointé (ex. `potager.plante`). */
+  | { groupe: 'cultures'; cle: CleCultures; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */
@@ -304,6 +352,9 @@ type Chemins<T, P extends string = ''> = {
 
 /** Clés de TEXTES_MARCHE, en chemin pointé. */
 export type CleMarche = Chemins<typeof TEXTES_MARCHE>;
+
+/** Clés de TEXTES_CULTURES, en chemin pointé. */
+export type CleCultures = Chemins<typeof TEXTES_CULTURES>;
 
 /** Ce que Piquou doit annoncer après un passage du temps (voir `evenementsEntre`). */
 export type Evenement =

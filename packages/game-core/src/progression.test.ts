@@ -275,11 +275,14 @@ describe('cabane en 4 niveaux (section 9.1)', () => {
         const prochaine = prochaineCabane(f);
         expect(prochaine).toBe(CABANE_NIVEAUX[niv - 1] ?? null);
         if (prochaine) expect(achats).not.toContain(prochaine);
-        // Places : 8 + celles de la chaîne réelle, + 4 pour le jardin des copains, jamais plus de 24.
+        // Places : 8 + celles de la chaîne réelle, + 4 par extension (jardin, potager, verger).
+        const extensions = (['enclos', 'potager', 'verger'] as const).filter((id) =>
+          achats.includes(id),
+        );
         const attendu =
           REPRODUCTION.capaciteCabane +
           chaine.reduce((s, id) => s + PLACES(id), 0) +
-          (achats.includes('enclos') ? 4 : 0);
+          4 * extensions.length;
         expect(capaciteCabane(f)).toBe(attendu);
         // On ne peut acheter que la prochaine étape de la cabane.
         for (const id of CABANE_NIVEAUX) {

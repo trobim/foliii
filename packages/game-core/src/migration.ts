@@ -25,6 +25,7 @@ import { champsJ3 } from './marche';
 import { tailleGrille } from './achats';
 import { estCoteFerme, estExtension, reparerExtensions } from './extensions';
 import { reparerNids } from './nids';
+import { reparerCultures } from './cultures';
 import { caseApparition, dispositionDepart, estRotation, reparerDisposition } from './placement';
 import type {
   Carnet,
@@ -46,7 +47,7 @@ import type {
 type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 'marche';
 
 /** Champs ajoutés pendant la v6 (placement libre, extensions et leurs nids). */
-type ChampsV6 = 'disposition' | 'extensions' | 'nidsEnPlus';
+type ChampsV6 = 'disposition' | 'extensions' | 'nidsEnPlus' | 'potager' | 'verger' | 'recoltes';
 
 /** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3 et v6. */
 export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | ChampsV6 | 'version'> & {
@@ -103,6 +104,9 @@ export function versV6(f: FermeV5): Ferme {
     disposition: dispositionDepart(),
     extensions: {},
     nidsEnPlus: {},
+    potager: [],
+    verger: [],
+    recoltes: {},
   });
   const tous = new Set(OBJETS_DEPLACABLES.map((o) => o.id));
   return finirV6({ ...g, disposition: dispositionDepart(tailleGrille(g)) }, tous);
@@ -111,7 +115,8 @@ export function versV6(f: FermeV5): Ferme {
 /**
  * Fin commune des lectures v6 : les objets des extensions achetées qui n'avaient pas de pose
  * (`absents`) sont posés dans leur bande (`caseApparition`), la disposition est réparée, puis
- * les nids (un par extension qui en donne un ; jamais un cochon d'Inde dans deux nids).
+ * les nids (un par extension qui en donne un ; jamais un cochon d'Inde dans deux nids) et les
+ * cultures (`reparerCultures`).
  */
 function finirV6(f: Ferme, absents: ReadonlySet<ObjetId>): Ferme {
   let g = f;
@@ -120,7 +125,7 @@ function finirV6(f: Ferme, absents: ReadonlySet<ObjetId>): Ferme {
     if (!g.achats.includes(o.achat)) continue;
     g = { ...g, disposition: { ...g.disposition, [o.id]: caseApparition(g, o.id) } };
   }
-  return reparerNids(reparerDisposition(g));
+  return reparerCultures(reparerNids(reparerDisposition(g)));
 }
 
 type Objet = Record<string, unknown>;
@@ -504,6 +509,10 @@ function lireV6(x: Objet): Ferme | null {
     disposition: dispositionDepart(),
     extensions: lireExtensions(x),
     nidsEnPlus: lireNidsEnPlus(x),
+    // Potager, verger et panier : lus tels quels, remis en ordre par `reparerCultures` (finirV6).
+    potager: x.potager as Ferme['potager'],
+    verger: x.verger as Ferme['verger'],
+    recoltes: x.recoltes as Ferme['recoltes'],
   });
   const disposition: Disposition = dispositionDepart(tailleGrille(base));
   const absents = new Set<ObjetId>();

@@ -20,6 +20,7 @@ import {
   typeDe,
 } from './etat';
 import { acheter } from './achats';
+import { cueillir, donnerRecolte, planter, planterArbre, recolter } from './cultures';
 import { satisfaireEnvie } from './envies';
 import { evenementsEntre } from './evenements';
 import { avancerMarche, champsJ3, evenementsProgression, garder, servirVillageois } from './marche';
@@ -78,6 +79,9 @@ export function creerFerme(maintenant: number): Ferme {
     ...champsJ3(maintenant, maintenant),
     disposition: dispositionDepart(),
     extensions: {},
+    potager: [],
+    verger: [],
+    recoltes: {},
   };
 }
 
@@ -212,6 +216,8 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
   let r: Resultat;
   if (estActionMarche(action)) {
     r = agirMarche(f, action, maintenant, evenements);
+  } else if (estActionCulture(action)) {
+    r = agirCulture(f, action, evenements);
   } else {
     const envie = nourrirEnvie(f, action, maintenant, evenements);
     r = envie ?? appliquer(f, action, maintenant, evenements);
@@ -237,7 +243,17 @@ type ActionMarche = Extract<
     type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' | 'deplacerObjet';
   }
 >;
-type ActionSoin = Exclude<Action, ActionMarche>;
+type ActionCulture = Extract<
+  Action,
+  { type: 'planter' | 'recolter' | 'planterArbre' | 'cueillir' | 'donnerRecolte' }
+>;
+type ActionSoin = Exclude<Action, ActionMarche | ActionCulture>;
+const estActionCulture = (a: Action): a is ActionCulture =>
+  a.type === 'planter' ||
+  a.type === 'recolter' ||
+  a.type === 'planterArbre' ||
+  a.type === 'cueillir' ||
+  a.type === 'donnerRecolte';
 const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'servirVillageois' ||
   a.type === 'acheter' ||
@@ -294,6 +310,34 @@ function agirMarche(
       return resultat(recompenserQuete(f));
     case 'deplacerObjet':
       return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
+  }
+}
+
+/**
+ * Potager et verger (cultures.ts). `f` est déjà avancée : l'heure des cultures est `f.majLe`
+ * (jamais en arrière, même si l'horloge du joueur recule).
+ */
+function agirCulture(
+  f: Ferme,
+  action: ActionCulture,
+  evenements: Resultat['evenements'],
+): Resultat {
+  const t = f.majLe;
+  switch (action.type) {
+    case 'planter':
+      return resultatJ3(planter(f, action.parcelle, action.legume, t), evenements);
+    case 'recolter':
+      return resultatJ3(recolter(f, action.parcelle, t), evenements);
+    case 'planterArbre':
+      return resultatJ3(planterArbre(f, action.emplacement, action.arbre, t), evenements);
+    case 'cueillir':
+      return resultatJ3(cueillir(f, action.emplacement, t), evenements);
+    case 'donnerRecolte':
+      return resultatJ3(
+        donnerRecolte(f, action.cochonId, action.recolte),
+        evenements,
+        action.cochonId,
+      );
   }
 }
 
