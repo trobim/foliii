@@ -17,15 +17,15 @@ import { casesOccupees, empriseObjet, surCaseOccupee } from './placementScene';
 
 /**
  * Dimensions (x, y, z) des modèles allégés de apps/web/public/modeles (mesurées après
- * `tools/meshy/lisser.mjs` + gltf-transform, section « Constructions J6 » de tools/meshy/LISEZMOI.md).
+ * `tools/meshy/lisser.mjs` + gltf-transform, section « Constructions repensées à la taille des cochons d'Inde » de tools/meshy/LISEZMOI.md).
  */
 const DIMS: Record<(typeof CONSTRUCTIONS)[number], [number, number, number]> = {
-  cachetteMaison: [1.895, 1.611, 1.902],
-  cachetteFoin: [1.897, 1.581, 1.852],
-  jouets: [1.903, 1.152, 1.903],
-  tunnel: [1.898, 0.904, 1.055],
-  solDoux: [1.903, 0.981, 1.899],
-  aireJeu: [1.903, 0.557, 1.903],
+  cachetteMaison: [1.901, 1.589, 1.876],
+  cachetteFoin: [1.893, 1.517, 1.781],
+  jouets: [1.883, 1.864, 1.743],
+  tunnel: [1.903, 1.167, 1.156],
+  solDoux: [1.903, 0.698, 1.903],
+  aireJeu: [1.894, 0.818, 1.902],
 };
 
 const EPS = 1e-9;
@@ -90,10 +90,11 @@ describe('constructions de J6 dans la scène', () => {
     expect(sy).toBeLessThanOrEqual(sz + EPS);
   });
 
-  it('un modèle trop haut est tassé en hauteur (cachette pas plus haute que sa limite)', () => {
-    const r = REGLAGES.cachetteMaison;
-    const [, sy, sz] = cadrerEmprise(DIMS.cachetteMaison, 2, 2, r);
-    expect(DIMS.cachetteMaison[1] * sy).toBeCloseTo(r.hauteurMax, 9);
+  it('un modèle trop haut est tassé en hauteur (pas plus haut que sa limite)', () => {
+    const r = REGLAGES.jouets;
+    const haut: [number, number, number] = [1, 4, 1];
+    const [, sy, sz] = cadrerEmprise(haut, 1, 1, r);
+    expect(haut[1] * sy).toBeCloseTo(r.hauteurMax, 9);
     expect(sy).toBeLessThan(sz);
   });
 
