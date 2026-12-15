@@ -1,9 +1,10 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   BoxGeometry,
   Color,
   ExtrudeGeometry,
+  InstancedBufferAttribute,
   LatheGeometry,
   MeshLambertMaterial,
   Object3D,
@@ -15,7 +16,8 @@ import {
 import { Bloc, OmbreDouce, boite, mat, matBrillant, melange } from './partage';
 import type { Palette } from './palettes';
 import { BRINS, CROTTES, hasardFixe, ileDeTaille } from './plan';
-import { couleurTuile, genreDeCase } from './tuiles';
+import { GENRES_TUILE, couleurTuile, genreDeCase } from './tuiles';
+import { FEUTRE_LEGER, materiauTuilesLeger } from './feutreLeger';
 import type { NiveauCabaneScene } from './cabaneScene';
 import { detailVisible } from './ambiancePlan';
 import { usePlan } from './planContexte';
@@ -58,7 +60,8 @@ export function retardPousse(i: number, j: number, cote: number): number {
  */
 let materiauTuiles: MeshLambertMaterial | null = null;
 export function materiauDesTuiles(): MeshLambertMaterial {
-  materiauTuiles ??= new MeshLambertMaterial();
+  // Essai `?leger` : grain des textures Gemini du jeu de tuiles (feutreLeger.ts).
+  materiauTuiles ??= FEUTRE_LEGER ? materiauTuilesLeger(GENRES_TUILE) : new MeshLambertMaterial();
   return materiauTuiles;
 }
 
@@ -87,6 +90,14 @@ export function Sol({
   const ref = useRef<InstancedMesh>(null);
   const socle = useRef<Group>(null);
   const s = palette.sol;
+  // Essai `?leger` : genre de chaque tuile (attribut d'instance lu par la matière des tuiles).
+  const geoTuiles = useMemo(() => (FEUTRE_LEGER ? GEO_TUILE.clone() : GEO_TUILE), []);
+  useEffect(
+    () => () => {
+      if (geoTuiles !== GEO_TUILE) geoTuiles.dispose();
+    },
+    [geoTuiles],
+  );
   const plan = usePlan();
   const { ile, taille } = plan;
   const demi = taille / 2;
@@ -130,19 +141,23 @@ export function Sol({
     if (!tuiles) return;
     const couleur = new Color();
     const pave = { taille, chemin };
+    const genres = new Float32Array(ile.cote * ile.cote);
     let n = 0;
     for (let i = 0; i < ile.cote; i++) {
       for (let j = 0; j < ile.cote; j++) {
         const x = i - demi + 0.5;
         const z = j - demi + 0.5;
-        tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genreDeCase(pave, i, j), x, z)));
+        const genre = genreDeCase(pave, i, j);
+        tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genre, x, z)));
+        genres[n] = GENRES_TUILE.indexOf(genre);
         n++;
       }
     }
+    if (FEUTRE_LEGER) geoTuiles.setAttribute('aGenre', new InstancedBufferAttribute(genres, 1));
     if (tuiles.instanceColor) tuiles.instanceColor.needsUpdate = true;
     // `chemin` est lu par sa clé (un nouveau tableau au même contenu ne refait rien).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [palette, taille, ile.cote, demi, cleChemin]);
+  }, [palette, taille, ile.cote, demi, cleChemin, geoTuiles]);
 
   // Pousse de l'anneau neuf : seulement pendant la transition (rien à faire ensuite).
   const tampon = useMemo(() => new Object3D(), []);
@@ -181,7 +196,7 @@ export function Sol({
     <group>
       <instancedMesh
         ref={ref}
-        args={[GEO_TUILE, materiauDesTuiles(), ile.cote * ile.cote]}
+        args={[geoTuiles, materiauDesTuiles(), ile.cote * ile.cote]}
         receiveShadow
       />
       {/* Couche d'herbe sous les tuiles, puis la tranche de terre */}
