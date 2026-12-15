@@ -52,7 +52,8 @@ type V3 = readonly [number, number, number];
 /**
  * Un villageois en formes douces de feutrine (look « jouet en feutrine ») : grosse tête ronde,
  * corps en pilule, petites jambes, cheveux, vêtements et accessoire d'après VILLAGEOIS[].visuel.
- * Regarde vers +z. Environ 1,5 unité de haut.
+ * Regarde vers +z. Environ 1,5 unité de haut. Sert maintenant de secours au modèle Meshy
+ * (`VillageoisMeshy`) pendant son chargement ou s'il ne se charge pas.
  */
 export function VillageoisModele({
   v,

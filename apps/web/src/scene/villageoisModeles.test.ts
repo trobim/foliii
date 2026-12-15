@@ -13,6 +13,9 @@ describe('villageois en vrais modèles 3D', () => {
       const nom = MODELE_VILLAGEOIS[v.id];
       expect(nom, v.id).toBeDefined();
       expect(existsSync(publicDir + MODELES[nom]), MODELES[nom]).toBe(true);
+      // Ils bougent : ombre en direct par leur silhouette allégée.
+      const ombre = MODELES[nom].replace('.glb', '-ombre.glb');
+      expect(existsSync(publicDir + ombre), ombre).toBe(true);
     }
   });
 
