@@ -23,9 +23,17 @@
  *   `&cochons=0` : sans cochons d'Inde (pour bien voir la cabane et le chemin).
  * - Extensions (vue `marche`) : `&ext=gauche` (ou `arriere`, `droite`, `avant`) achète le Jardin
  *   des copains de ce côté (ferme agrandie, une seule clôture, la route recule devant, 2e nid
- *   dans la bande ; `&nid2=plat|prepare|dore|occupe` son apparence) ; `&terrain=disponible`
- *   (ou `pasAssez`, `niveau`) montre le terrain à vendre sur le premier côté libre (`&cote=` en
- *   choisit un autre ; toucher le terrain l'achète dans la vitrine).
+ *   dans la bande ; `&nid2=plat|prepare|dore|occupe` son apparence) ;
+ *   `&ext=gauche:copains,arriere:potager,droite:verger` achète chaque extension de son côté
+ *   (`&nid3=`, `&nid4=` : apparence du nid du potager et du verger) ; `&terrain=disponible`
+ *   (ou `pasAssez`, `niveau`) montre le terrain à vendre de l'extension suivante sur le premier
+ *   côté libre (`&cote=` en choisit un autre ; toucher le terrain l'achète dans la vitrine).
+ * - Potager et verger (vue `marche`, avec `&ext=…:potager` ou `…:verger`) : `&etapes=toutes`
+ *   (défaut : toutes les étapes à la fois), `pret` (tout est prêt) ou `vide` ; ou, parcelle par
+ *   parcelle, `&potager=vide,carotte:graine,salade:pousse,pissenlit:moitie,carotte:pret,salade:pret`
+ *   et `&verger=pommier:adulte:3,poirier:jeuneArbre,cerisier:pousse` (étape `vide`, `pousse`,
+ *   `jeuneArbre` ou `adulte:fruits`). Toucher une parcelle ou un arbre le fait pousser d'une étape.
+ * - `?vue=cultures` : parcelles du potager et arbres du verger à toutes les étapes, de près.
  * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
@@ -35,18 +43,27 @@ import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import {
   ACHATS,
+  ARBRES,
   CABANE_NIVEAUX,
   COTES_FERME,
+  EXTENSIONS_ACHETABLES,
+  LEGUMES,
+  VERGER,
   VILLAGEOIS,
   type AchatId,
+  type ArbreId,
   type CoteFerme,
+  type ExtensionId,
+  type LegumeId,
+  type NidId,
   type ObjetId,
   type TypeId,
   type VillageoisId,
 } from '@foliii/content';
 import {
-  bandesParCote,
   caseApparition,
+  etatArbre,
+  etatParcelle,
   casesPossibles,
   cheminCabane,
   cotesLibres,
@@ -54,8 +71,11 @@ import {
   dispositionDepart,
   estRotation,
   objetsPresents,
+  reparerCultures,
   verifierPose,
+  type ArbrePlante,
   type Ferme as FermeJeu,
+  type Semis,
 } from '@foliii/game-core';
 import { Cadrage } from '../ui/Cadrage';
 import { FOV_PRAIRIE } from './CameraLibre';
@@ -69,12 +89,16 @@ import { PALETTES } from './palettes';
 import { OmbreDouce } from './partage';
 import { Prairie, type CochonEnScene } from './Prairie';
 import type { NidEnScene } from './nidScene';
-import type {
-  DepartEnScene,
-  MarcheEnScene,
-  TerrainsEnScene,
-  VillageoisEnScene,
+import { Cultures } from './Cultures';
+import {
+  culturesEnScene,
+  type CulturesEnScene,
+  type DepartEnScene,
+  type MarcheEnScene,
+  type TerrainsEnScene,
+  type VillageoisEnScene,
 } from './marcheScene';
+import { bandesDeFerme } from './formeScene';
 import type { DeplacementEnScene, PlacementEnScene } from './placementScene';
 import { tailleDeNiveau } from './cabaneScene';
 import '@fontsource-variable/nunito';
@@ -123,36 +147,157 @@ function useBoite() {
   };
 }
 
-/** Extensions : `&ext=gauche` achète le Jardin des copains de ce côté (vue `marche`). */
-const COTE_DEMANDE = params.get('ext') as CoteFerme | null;
-const coteVitrine = (): CoteFerme | null =>
-  COTE_DEMANDE && COTES_FERME.includes(COTE_DEMANDE) ? COTE_DEMANDE : null;
+/**
+ * Extensions (vue `marche`) : `&ext=gauche` achète le Jardin des copains de ce côté ;
+ * `&ext=gauche:copains,arriere:potager,droite:verger` achète chaque extension de son côté (genre
+ * `copains`, `potager` ou `verger`, dans n'importe quel ordre de côtés : la scène suit le vrai
+ * côté de chacune).
+ */
+const GENRES_VITRINE: Record<string, ExtensionId> = {
+  copains: 'enclos',
+  potager: 'potager',
+  verger: 'verger',
+};
+function extensionsDemandees(): Partial<Record<ExtensionId, CoteFerme>> {
+  const res: Partial<Record<ExtensionId, CoteFerme>> = {};
+  for (const morceau of (params.get('ext') ?? '').split(',')) {
+    const [cote, genre = 'copains'] = morceau.split(':') as [CoteFerme, string | undefined];
+    const id = GENRES_VITRINE[genre];
+    if (!COTES_FERME.includes(cote) || !id) continue;
+    if (Object.values(res).includes(cote)) continue;
+    res[id] = cote;
+  }
+  return res;
+}
 /** `&terrain=disponible|pasAssez|niveau` : les terrains à acheter sur les côtés libres. */
 const TERRAIN_DEMANDE = params.get('terrain');
 const nid2Demande = params.get('nid2') as Apparence | null;
 
-/** Les terrains à acheter de la vitrine (aucun sans `&terrain=` ou si le jardin est acheté). */
+/** Le terrain à acheter de la vitrine : la première extension pas achetée (aucun sans `&terrain=`). */
 function terrainsVitrine(ferme: FermeJeu): TerrainsEnScene | null {
   const etat = TERRAIN_DEMANDE;
   if (etat !== 'disponible' && etat !== 'pasAssez' && etat !== 'niveau') return null;
-  if (ferme.achats.includes('enclos')) return null;
-  const achat = ACHATS.find((a) => a.id === 'enclos')!;
+  const ext = EXTENSIONS_ACHETABLES.find((e) => !ferme.achats.includes(e.id));
+  if (!ext) return null;
+  const achat = ACHATS.find((a) => a.id === ext.id)!;
   // Un seul terrain : `&cote=` s'il est libre, sinon le premier côté libre (comme le jeu).
   const libres = cotesLibres(ferme);
   const demande = params.get('cote') as CoteFerme | null;
   const cote = demande && libres.includes(demande) ? demande : libres[0];
   if (!cote) return null;
-  return { achat: 'enclos', etat, prix: achat.prix, niveau: achat.niveau, cotes: [cote] };
+  return { achat: ext.id, etat, prix: achat.prix, niveau: achat.niveau, cotes: [cote] };
 }
 
-/** La ferme avec le Jardin des copains acheté du côté `cote` (2e nid au milieu de la bande). */
-function avecJardin(ferme: FermeJeu, cote: CoteFerme): FermeJeu {
-  const f: FermeJeu = {
+/** Le nid de chaque extension (posé dans sa bande à l'achat, comme dans le jeu). */
+const NID_EXTENSION: Record<ExtensionId, NidId> = {
+  enclos: 'nid2',
+  potager: 'nid3',
+  verger: 'nid4',
+};
+
+/** La ferme avec l'extension `id` achetée du côté `cote` (son nid au milieu de la bande). */
+function avecExtension(ferme: FermeJeu, id: ExtensionId, cote: CoteFerme): FermeJeu {
+  const f: FermeJeu = reparerCultures({
     ...ferme,
-    achats: [...ferme.achats.filter((a) => a !== 'enclos'), 'enclos'],
-    extensions: { ...ferme.extensions, enclos: { cote } },
+    achats: [...ferme.achats.filter((a) => a !== id), id],
+    extensions: { ...ferme.extensions, [id]: { cote } },
+  });
+  const nid = NID_EXTENSION[id];
+  return { ...f, disposition: { ...f.disposition, [nid]: caseApparition(f, nid) } };
+}
+
+/*
+ * Cultures de la vitrine (potager et verger achetés), lues par game-core à l'heure HEURE_VITRINE :
+ * - `&potager=vide,carotte:graine,salade:pousse,pissenlit:moitie,carotte:pret,salade:pret`
+ *   (une valeur par parcelle, dans l'ordre ; `vide` ou `légume:étape`) ;
+ * - `&verger=vide,pommier:pousse,cerisier:adulte:3` (`arbre:étape`, et les fruits d'un adulte) ;
+ * - `&etapes=toutes` (défaut) : toutes les étapes à la fois ; `pret` : tout est prêt ; `vide` :
+ *   rien de planté.
+ * Toucher une parcelle ou un arbre le fait passer à l'étape suivante.
+ */
+const MINUTE = 60_000;
+const HEURE = 60 * MINUTE;
+const HEURE_VITRINE = 1000 * HEURE;
+const ETAPES_DEMANDEES = params.get('etapes') ?? 'toutes';
+const POTAGER_PAR_ETAPES: Record<string, string> = {
+  toutes: 'vide,carotte:graine,salade:pousse,pissenlit:moitie,carotte:pret,salade:pret',
+  pret: 'carotte:pret,salade:pret,pissenlit:pret,carotte:pret,pissenlit:pret,salade:pret',
+  vide: 'vide,vide,vide,vide,vide,vide',
+};
+const VERGER_PAR_ETAPES: Record<string, string> = {
+  toutes: 'pommier:adulte:3,poirier:jeuneArbre,cerisier:pousse',
+  pret: 'pommier:adulte:3,poirier:adulte:2,cerisier:adulte:3',
+  vide: 'vide,vide,vide',
+};
+/** Part de la pousse écoulée pour montrer chaque étape (ETAPES_POTAGER, ETAPES_ARBRE). */
+const PART_ETAPE: Record<string, number> = {
+  graine: 0.1,
+  pousse: 0.3,
+  moitie: 0.7,
+  pret: 1,
+  jeuneArbre: 0.7,
+  adulte: 1,
+};
+const SUITE_POTAGER = ['vide', 'graine', 'pousse', 'moitie', 'pret'];
+const SUITE_VERGER = [
+  'vide',
+  'pousse',
+  'jeuneArbre',
+  'adulte:0',
+  'adulte:1',
+  'adulte:2',
+  'adulte:3',
+];
+const LEGUMES_VITRINE: LegumeId[] = ['carotte', 'salade', 'pissenlit'];
+const ARBRES_VITRINE: ArbreId[] = ['pommier', 'poirier', 'cerisier'];
+
+const listeCultures = (param: string, defaut: Record<string, string>) =>
+  (params.get(param) ?? defaut[ETAPES_DEMANDEES] ?? defaut.toutes!).split(',');
+
+/** Une parcelle de la vitrine (`légume:étape` ou `vide`) en semis de game-core. */
+function semisVitrine(spec: string | undefined): Semis | null {
+  const [legume, etape = 'pret'] = (spec ?? 'vide').split(':') as [LegumeId, string];
+  const l = LEGUMES.find((x) => x.id === legume);
+  if (!l) return null;
+  const duree = l.pousseMinutes * MINUTE;
+  return { legume: l.id, planteLe: HEURE_VITRINE - (PART_ETAPE[etape] ?? 1) * duree };
+}
+
+/** Un arbre de la vitrine (`arbre:étape[:fruits]` ou `vide`) en arbre planté de game-core. */
+function arbreVitrine(spec: string | undefined): ArbrePlante | null {
+  const [arbre, etape = 'adulte', f = '0'] = (spec ?? 'vide').split(':') as [
+    ArbreId,
+    string,
+    string,
+  ];
+  if (!ARBRES.some((a) => a.id === arbre)) return null;
+  const croissance = VERGER.croissanceHeures * HEURE;
+  const fruits = Math.min(VERGER.fruitsMaxParArbre, Math.max(0, Number(f) || 0));
+  const planteLe =
+    etape === 'adulte'
+      ? HEURE_VITRINE - croissance - (fruits + 0.5) * VERGER.fruitToutesLesHeures * HEURE
+      : HEURE_VITRINE - (PART_ETAPE[etape] ?? 0.3) * croissance;
+  return { arbre, planteLe, fruitsDepuis: planteLe + croissance };
+}
+
+/** L'étape suivante d'une parcelle ou d'un arbre de la vitrine (on la touche). */
+function suivante(spec: string, suite: readonly string[], especes: readonly string[], n: number) {
+  const [espece, ...reste] = spec.split(':');
+  const etape = spec === 'vide' ? 'vide' : reste.join(':') || suite[suite.length - 1]!;
+  const k = suite.indexOf(etape);
+  const prochaine = suite[(k + 1) % suite.length]!;
+  if (prochaine === 'vide') return 'vide';
+  return `${spec === 'vide' ? especes[n % especes.length] : espece}:${prochaine}`;
+}
+
+/** La ferme avec les cultures demandées (`specs`) dans le potager et le verger achetés. */
+function avecCultures(ferme: FermeJeu, potager: readonly string[], verger: readonly string[]) {
+  return {
+    ...ferme,
+    majLe: HEURE_VITRINE,
+    potager: ferme.potager.map((_, n) => semisVitrine(potager[n])),
+    verger: ferme.verger.map((_, n) => arbreVitrine(verger[n])),
   };
-  return { ...f, disposition: { ...f.disposition, nid2: caseApparition(f, 'nid2') } };
 }
 
 const visuel = (id: VillageoisId) => VILLAGEOIS.find((v) => v.id === id)!.visuel;
@@ -303,21 +448,40 @@ function Marche() {
     mangeoire: etatAchat('mangeoire'),
     abreuvoir: etatAchat('abreuvoir'),
   };
-  // Extensions : le jardin acheté au départ (`&ext=`), ou en touchant un terrain à acheter.
-  const [cote, setCote] = useState<CoteFerme | null>(coteVitrine);
+  // Extensions : celles de `&ext=` au départ, puis la suivante en touchant un terrain à acheter.
+  const [extensions, setExtensions] = useState(extensionsDemandees);
+  const [potager, setPotager] = useState(() => listeCultures('potager', POTAGER_PAR_ETAPES));
+  const [verger, setVerger] = useState(() => listeCultures('verger', VERGER_PAR_ETAPES));
   const base = FERME_CONSTRUCTIONS ?? fermeVitrine(niveauCabane);
-  const ferme = cote ? avecJardin(base, cote) : base;
+  const ferme = avecCultures(
+    EXTENSIONS_ACHETABLES.reduce((f, e) => {
+      const cote = extensions[e.id];
+      return cote ? avecExtension(f, e.id, cote) : f;
+    }, base),
+    potager,
+    verger,
+  );
+  const acheter = (cote: CoteFerme) => {
+    const ext = EXTENSIONS_ACHETABLES.find((e) => !extensions[e.id]);
+    if (ext) setExtensions((x) => ({ ...x, [ext.id]: cote }));
+  };
   const marche: MarcheEnScene = {
     villageois,
     emplacements,
     niveauCabane,
     tailleGrille: tailleDeNiveau(niveauCabane),
     placement: placementVitrine(ferme),
-    bandes: bandesParCote(ferme),
+    bandes: bandesDeFerme(ferme),
     terrains: terrainsVitrine(ferme),
+    cultures: culturesEnScene(ferme, HEURE_VITRINE),
   };
   const apparence = nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : 'plat';
   const apparence2 = nid2Demande && APPARENCES.includes(nid2Demande) ? nid2Demande : 'plat';
+  /** `&nid3=` et `&nid4=` : l'apparence du nid du potager et du verger (comme `&nid2=`). */
+  const apparenceDe = (id: NidId): NidEnScene => {
+    const a = params.get(id) as Apparence | null;
+    return a && APPARENCES.includes(a) && a !== 'occupe' ? { apparence: a } : { apparence: 'plat' };
+  };
   return (
     <Prairie
       cochons={cochons}
@@ -337,8 +501,20 @@ function Marche() {
               ? { apparence: 'occupe', parents: ['bebe-1', 'bebe-4'], progression: 0.3 }
               : { apparence: apparence2 },
         },
+        { id: 'nid3', nid: apparenceDe('nid3') },
+        { id: 'nid4', nid: apparenceDe('nid4') },
       ]}
-      onToucherTerrain={setCote}
+      onToucherTerrain={acheter}
+      onToucherParcelle={(n) =>
+        setPotager((l) =>
+          l.map((x, k) => (k === n ? suivante(x, SUITE_POTAGER, LEGUMES_VITRINE, n) : x)),
+        )
+      }
+      onToucherArbre={(n) =>
+        setVerger((l) =>
+          l.map((x, k) => (k === n ? suivante(x, SUITE_VERGER, ARBRES_VITRINE, n) : x)),
+        )
+      }
       {...boite}
     />
   );
@@ -446,6 +622,50 @@ function Objets() {
   );
 }
 
+/**
+ * `?vue=cultures` : toutes les étapes de près. Trois rangées de parcelles (carotte, salade,
+ * pissenlit : vide, graine, pousse, moitié, prêt), puis les arbres (pommier, poirier, cerisier :
+ * vide, jeune pousse, jeune arbre, adulte sans fruit, adulte avec 3 fruits). Lu par game-core
+ * comme dans le jeu (`etatParcelle`, `etatArbre`).
+ */
+function CulturesDePres() {
+  const p = PALETTES.prairie;
+  const t = HEURE_VITRINE;
+  const parcelles: CulturesEnScene['parcelles'] = LEGUMES_VITRINE.flatMap((l, ligne) =>
+    ['vide', 'graine', 'pousse', 'moitie', 'pret'].map((etape, col) => {
+      const semis = semisVitrine(etape === 'vide' ? 'vide' : `${l}:${etape}`);
+      const ferme = { ...creerFerme(0), potager: [semis] } as FermeJeu;
+      return {
+        index: ligne * 5 + col,
+        case: { i: col * 1.15 + 1.2, j: ligne * 1.15 + 5.5 },
+        etat: etatParcelle(ferme, 0, t),
+      };
+    }),
+  );
+  const arbres: CulturesEnScene['arbres'] = ARBRES_VITRINE.flatMap((a, ligne) =>
+    ['vide', 'pousse', 'jeuneArbre', 'adulte:0', 'adulte:3'].map((etape, col) => {
+      const arbre = arbreVitrine(etape === 'vide' ? 'vide' : `${a}:${etape}`);
+      const ferme = { ...creerFerme(0), verger: [arbre] } as FermeJeu;
+      return {
+        index: ligne * 5 + col,
+        case: { i: col * 1.9 - 0.3, j: ligne * 2 - 1 },
+        etat: etatArbre(ferme, 0, t),
+      };
+    }),
+  );
+  return (
+    <>
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.4]} />
+      <directionalLight position={[-4, 10, 6]} intensity={2} color={p.lumiere.soleil} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+        <planeGeometry args={[30, 30]} />
+        <meshStandardMaterial color={p.sol.herbeBord} roughness={0.95} />
+      </mesh>
+      <Cultures palette={p} cultures={{ parcelles, arbres }} caches={new Set()} />
+    </>
+  );
+}
+
 /** En portrait, la caméra de la vue `boite` recule aussi pour garder les deux boîtes. */
 const reculBoite = Math.max(1, (0.75 * innerHeight) / innerWidth);
 
@@ -483,6 +703,17 @@ function Vitrine() {
       <Canvas camera={{ position: [d, d * 0.9, d], fov: 30 }}>
         <color attach="background" args={['#e4ecef']} />
         <Objets />
+      </Canvas>
+    );
+  }
+  if (vue === 'cultures') {
+    const d = 11 * Math.max(1, (0.8 * innerHeight) / innerWidth);
+    return (
+      <Canvas camera={{ position: [d, d * 0.9, d], fov: 30 }}>
+        <color attach="background" args={['#e4ecef']} />
+        <group position={[-2.6, 0, -0.8]}>
+          <CulturesDePres />
+        </group>
       </Canvas>
     );
   }
