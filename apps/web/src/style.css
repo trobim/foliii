@@ -2765,6 +2765,27 @@ body,
     0 2px 6px rgba(74, 59, 44, 0.16);
 }
 
+.carte-jouer {
+  /* Cache-cache (fiche de Chocolat) : action principale de la fiche, 64 px de haut. */
+  margin-top: 4px;
+  min-height: var(--taille-coin);
+  gap: var(--espace-1);
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-nettoyer-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-nettoyer-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.carte-jouer-dessin {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
 .carte-garder.garde {
   box-shadow:
     0 0 0 3px var(--couleur-femelle),
@@ -4693,4 +4714,18 @@ body,
 
 .carte-construction .construction-confort {
   font-size: var(--texte-normal);
+}
+
+/* Cache-cache : les cachettes au clavier (visibles seulement au focus), en bas de l'écran. */
+.cc-cachettes:has(:focus-visible) {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--espace-3) + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espace-2);
+  width: min(92vw, 640px);
+  transform: translateX(-50%);
 }
