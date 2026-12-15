@@ -53,9 +53,10 @@ const VERTEX = /* glsl */ `
 `;
 
 /*
- * Passe finale : deux lectures de la scène par pixel dans les zones nettes et unies (couleur et
- * lueur), réglage des couleurs, ciel posé derrière, anticrénelage FXAA (jusqu'à 9 lectures sur
- * les bords) et, en haut et en bas de l'écran, flou de maquette (5 lectures, sans FXAA).
+ * Passe finale : flou de maquette en haut et en bas de l'écran (5 lectures), ailleurs FXAA sur les
+ * couleurs brutes (5 lectures, 4 de plus sur les bords), une lecture pour la lueur, puis un seul
+ * réglage des couleurs (tonemapping, sRGB) et le ciel posé derrière. Mesuré sur une carte
+ * graphique Intel : régler les couleurs à chaque lecture du FXAA coûtait cher.
  */
 const FRAGMENT = /* glsl */ `
   uniform sampler2D tScene;
@@ -98,16 +99,13 @@ const FRAGMENT = /* glsl */ `
     rgb = linearToOutputTexel(vec4(rgb, 1.0)).rgb;
     return mix(fond, rgb, a);
   }
-  // Lueur (calculée une fois par pixel, ajoutée à chaque lecture du FXAA).
-  vec3 gLueur;
-  vec3 couleur(vec2 uv, vec3 fond) {
-    // Niveau 0 explicite : lu après des sorties anticipées, les dérivées n'y sont pas fiables.
-    vec4 c = textureLod(tScene, uv, 0.0);
-    c.rgb += gLueur;
-    return finir(c, fond);
-  }
+  // Lecture brute de la scène (linéaire, prémultipliée), niveau 0 explicite : lue après des
+  // sorties anticipées, les dérivées n'y sont pas fiables.
+  vec4 lire(vec2 uv) { return textureLod(tScene, uv, 0.0); }
 
-  float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+  // Luminance approchée sur la couleur brute (racine carrée ≈ sRGB) : bien moins chère que le
+  // réglage complet des couleurs, suffisante pour repérer les bords.
+  float luma(vec4 c) { return sqrt(dot(c.rgb, vec3(0.299, 0.587, 0.114))) + (1.0 - c.a) * 0.9; }
 
   // Lueur douce : les zones claires « débordent » un peu (niveau de mipmap très flou).
   vec3 lueur() {
@@ -118,44 +116,46 @@ const FRAGMENT = /* glsl */ `
 
   void main() {
     vec3 fond = ciel(vUv);
-    gLueur = lueur();
+    vec3 g = lueur();
     // Flou de maquette (tilt-shift) en haut et en bas de l'écran : 5 lectures dans un niveau de
     // mipmap, seulement là où il se voit. Le milieu de l'écran, net, n'en paie rien.
     float k = max(smoothstep(uZone.x, uZone.y, vUv.y), smoothstep(uZone.z, 0.0, vUv.y) * uZone.w);
+    vec4 c;
     if (k > 0.01) {
       float niveau = k * uForce;
       vec2 pas = exp2(niveau) * uTexel * 0.75;
-      vec4 c = textureLod(tScene, vUv, niveau) * 0.36;
+      c = textureLod(tScene, vUv, niveau) * 0.36;
       c += textureLod(tScene, vUv + vec2(pas.x, pas.y), niveau) * 0.16;
       c += textureLod(tScene, vUv + vec2(-pas.x, pas.y), niveau) * 0.16;
       c += textureLod(tScene, vUv + vec2(pas.x, -pas.y), niveau) * 0.16;
       c += textureLod(tScene, vUv + vec2(-pas.x, -pas.y), niveau) * 0.16;
-      c.rgb += gLueur;
-      gl_FragColor = vec4(finir(c, fond), 1.0);
-      return;
+    } else {
+      c = lire(vUv);
+      if (uFxaa > 0.5) {
+        // FXAA (version « console » de T. Lottes) sur les couleurs brutes : 4 voisins en
+        // diagonale, et si le bord est net, 4 lectures de plus le long du bord. Le réglage des
+        // couleurs n'est fait qu'une fois, à la fin.
+        vec4 nw = lire(vUv + vec2(-1.0, 1.0) * uTexel);
+        vec4 ne = lire(vUv + vec2(1.0, 1.0) * uTexel);
+        vec4 sw = lire(vUv + vec2(-1.0, -1.0) * uTexel);
+        vec4 se = lire(vUv + vec2(1.0, -1.0) * uTexel);
+        float lNW = luma(nw), lNE = luma(ne), lSW = luma(sw), lSE = luma(se), lM = luma(c);
+        float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+        float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+        if (lMax - lMin >= max(0.0312, lMax * 0.125)) {
+          vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+          float reduit = max((lNW + lNE + lSW + lSE) * (0.25 / 8.0), 1.0 / 128.0);
+          float inv = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduit);
+          dir = clamp(dir * inv, vec2(-8.0), vec2(8.0)) * uTexel;
+          vec4 a = 0.5 * (lire(vUv + dir * (1.0 / 3.0 - 0.5)) + lire(vUv + dir * (2.0 / 3.0 - 0.5)));
+          vec4 b = a * 0.5 + 0.25 * (lire(vUv - dir * 0.5) + lire(vUv + dir * 0.5));
+          float lB = luma(b);
+          c = (lB < lMin || lB > lMax) ? a : b;
+        }
+      }
     }
-    vec3 m = couleur(vUv, fond);
-    if (uFxaa < 0.5) { gl_FragColor = vec4(m, 1.0); return; }
-    // FXAA (version « console » de T. Lottes) : 4 voisins en diagonale, et si le bord est net,
-    // 4 lectures de plus le long du bord.
-    vec3 nw = couleur(vUv + vec2(-1.0, 1.0) * uTexel, fond);
-    vec3 ne = couleur(vUv + vec2(1.0, 1.0) * uTexel, fond);
-    vec3 sw = couleur(vUv + vec2(-1.0, -1.0) * uTexel, fond);
-    vec3 se = couleur(vUv + vec2(1.0, -1.0) * uTexel, fond);
-    float lNW = luma(nw), lNE = luma(ne), lSW = luma(sw), lSE = luma(se), lM = luma(m);
-    float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
-    float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
-    // Zone unie (presque tout l'écran) : rien à lisser.
-    if (lMax - lMin < max(0.0312, lMax * 0.125)) { gl_FragColor = vec4(m, 1.0); return; }
-    vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
-    float reduit = max((lNW + lNE + lSW + lSE) * (0.25 / 8.0), 1.0 / 128.0);
-    float inv = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduit);
-    dir = clamp(dir * inv, vec2(-8.0), vec2(8.0)) * uTexel;
-    vec3 a = 0.5 * (couleur(vUv + dir * (1.0 / 3.0 - 0.5), fond)
-      + couleur(vUv + dir * (2.0 / 3.0 - 0.5), fond));
-    vec3 b = a * 0.5 + 0.25 * (couleur(vUv - dir * 0.5, fond) + couleur(vUv + dir * 0.5, fond));
-    float lB = luma(b);
-    gl_FragColor = vec4((lB < lMin || lB > lMax) ? a : b, 1.0);
+    c.rgb += g;
+    gl_FragColor = vec4(finir(c, fond), 1.0);
   }
 `;
 
