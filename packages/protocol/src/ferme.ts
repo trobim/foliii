@@ -256,6 +256,15 @@ export const NidIdSchema = z.enum(['nid', 'nid2']);
  */
 export const NidsEnPlusSchema = z.object({ nid2: NidSchema.optional() });
 
+/**
+ * Cache-cache avec Chocolat : parties gagnées et payées ce jour-là (AAAA-MM-JJ, jour de Zurich).
+ * Facultatif (pas de changement de version) : absent tant qu'aucune partie n'a été payée.
+ */
+export const CompteurCacheCacheSchema = z.object({
+  jour: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  parties: z.number().int().min(0),
+});
+
 /** Tous les nids d'une ferme sauvegardée (le 1er, puis ceux en plus). */
 const nidsDe = (f: {
   nid: z.infer<typeof NidSchema>;
@@ -307,6 +316,8 @@ export const FermeSchema = z
     extensions: ExtensionsSchema.optional(),
     /** Extensions : les nids en plus (facultatif à la lecture). */
     nidsEnPlus: NidsEnPlusSchema.optional(),
+    /** Cache-cache : le compteur du jour (facultatif). */
+    cacheCache: CompteurCacheCacheSchema.optional(),
   })
   .refine(
     (f) =>
@@ -393,5 +404,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
     vers: CaseFermeSchema,
     rotation: RotationSchema,
   }),
+  /** Fin d'une partie de cache-cache : `trouvee` = Chocolat trouvée à temps (ratée : rien). */
+  z.object({ type: z.literal('cacheCache'), trouvee: z.boolean() }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

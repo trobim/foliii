@@ -537,6 +537,38 @@ export function dispositionValide(ferme: Ferme): boolean {
   return accesOuverts(pl, posees);
 }
 
+/**
+ * Les cases libres (ni objet présent, ni case interdite, ni `mursEnPlus`) atteignables depuis le
+ * portillon (4 directions), rangée par rangée (j, puis i). `null` si ces murs en plus (des cases
+ * de la ferme, ex. les bottes de paille du cache-cache, qui n'entrent jamais dans la ferme)
+ * coupent un accès : un objet présent sans case d'accès atteignable, un point fixe, ou la case
+ * devant la porte de la cabane. Un mur en plus hors de la ferme est ignoré.
+ */
+export function casesAtteignablesAvec(
+  ferme: Ferme,
+  mursEnPlus: readonly CaseFerme[] = [],
+): CaseFerme[] | null {
+  const pl = plateauDe(ferme);
+  const posees = autresPresents(ferme, null).filter((p) => estRotation(p.pose.rotation));
+  const murs = mursDe(pl, posees);
+  for (const c of mursEnPlus) if (dansLaGrille(pl, c)) murs[indice(pl, c)] = true;
+  const vu = atteignables(pl, murs);
+  if (!pl.fixes.every((k) => vu[k])) return null;
+  const devant = devantCabane(pl, posees);
+  if (devant && (!dansLaGrille(pl, devant) || !vu[indice(pl, devant)])) return null;
+  const ouverts = posees.every(
+    (p) =>
+      objetDe(p.id).acces.length === 0 ||
+      casesAccesSur(pl, p.id, p.pose, p.pose.rotation).some((c) => vu[indice(pl, c)]),
+  );
+  if (!ouverts) return null;
+  const cases: CaseFerme[] = [];
+  for (let k = 0; k < vu.length; k++) {
+    if (vu[k] && !pl.interdites.has(k)) cases.push(caseDe(pl, k));
+  }
+  return cases;
+}
+
 /** Distance (en pas) de chaque case au portillon, 4 directions, murs exclus ; −1 : pas de chemin. */
 function distancesAuPortillon(pl: Plateau, murs: readonly boolean[]): number[] {
   const dist = new Array<number>(murs.length).fill(-1);
