@@ -537,6 +537,38 @@
         "jardin-actuel-agrandi.png"
       ],
       "texte": "The attached screenshot is our current game (original game 'Guinea Pig Foliii', soft rounded felt-toy 3D look, pastel colors, 3/4 top-down camera, floating island farm, flat checkerboard green mosaic tiles). Keep the same camera, style, cabin, fence, magic arch portals, villagers and guinea pigs, but make it much RICHER, more alive and more desirable, like a polished cozy mobile game for kids aged 10 to 13. Tablet landscape, no UI panels. Show the enlarged farm after buying the 'Jardin des copains' extension on the left, ONE fence around everything. The new garden has a different ground texture than the farm (soft clover and small stepping-stone path), a second nest under a little wooden pergola with string lights, a sandbox, a mini tunnel, a picnic table, guinea pigs napping together. Warm golden late-afternoon light."
+    },
+    {
+      "id": "CULT-A-potager-achete",
+      "ratio": "4:3",
+      "references": [
+        "cultures-actuel.png"
+      ],
+      "texte": "The attached screenshot is our current game (original game 'Guinea Pig Foliii', soft rounded felt-toy 3D look, pastel colors, 3/4 top-down camera, floating island farm, flat checkerboard green mosaic tiles). The farm already has the 'Jardin des copains' extension on the left (stream, small bridge, flowers). Keep the same camera, style, cabin, fence, magic arch portals, villagers and guinea pigs, like a polished cozy mobile game for kids aged 10 to 13. Tablet landscape, no UI panels. ONE single fence around the whole enlarged farm (no fence in the middle); the cream village road with portals runs along the outer edge. Now the farm ALSO has a second extension on the right side: a 'Potager' vegetable garden strip along the whole right side. Neat raised felt garden beds in rows with carrots (orange tops), lettuces, cucumbers, dandelions and bell peppers at various growth stages, a little cactus-style scarecrow, a watering can, a small wooden compost box, a seed shed. Guinea pigs sniffing the veggies happily."
+    },
+    {
+      "id": "CULT-B-pousses-et-recolte",
+      "ratio": "4:3",
+      "references": [
+        "cultures-actuel.png"
+      ],
+      "texte": "The attached screenshot is our current game (original game 'Guinea Pig Foliii', soft rounded felt-toy 3D look, pastel colors, 3/4 top-down camera, floating island farm, flat checkerboard green mosaic tiles). The farm already has the 'Jardin des copains' extension on the left (stream, small bridge, flowers). Keep the same camera, style, cabin, fence, magic arch portals, villagers and guinea pigs, like a polished cozy mobile game for kids aged 10 to 13. Tablet landscape, no UI panels. ONE single fence around the whole enlarged farm (no fence in the middle); the cream village road with portals runs along the outer edge. Close-up feel of the new 'Potager' extension on the right side, showing the growing cycle clearly for a kid: some empty dark brown soil squares with a tiny seed-packet marker, some squares with small green sprouts, some half-grown, and some fully grown veggies (big carrot tops, round lettuce) with a soft golden sparkle and a small floating round bubble with a carrot icon meaning 'ready to harvest'. A guinea pig carrying a carrot in its mouth. Wooden signposts, a watering can."
+    },
+    {
+      "id": "ARBRE-A-verger-achete",
+      "ratio": "4:3",
+      "references": [
+        "cultures-actuel.png"
+      ],
+      "texte": "The attached screenshot is our current game (original game 'Guinea Pig Foliii', soft rounded felt-toy 3D look, pastel colors, 3/4 top-down camera, floating island farm, flat checkerboard green mosaic tiles). The farm already has the 'Jardin des copains' extension on the left (stream, small bridge, flowers). Keep the same camera, style, cabin, fence, magic arch portals, villagers and guinea pigs, like a polished cozy mobile game for kids aged 10 to 13. Tablet landscape, no UI panels. ONE single fence around the whole enlarged farm (no fence in the middle); the cream village road with portals runs along the outer edge. Now the farm ALSO has another extension at the back: a 'Verger' orchard strip along the whole back side. Small round felt fruit trees in a row (apple tree with red apples, pear tree, cherry tree with pink blossom, an orange tree), soft grass with clover, a little wooden ladder against a tree, a woven basket full of apples, a few fallen apples that guinea pigs are nibbling, a bench in the shade."
+    },
+    {
+      "id": "ARBRE-B-arbres-qui-grandissent",
+      "ratio": "4:3",
+      "references": [
+        "cultures-actuel.png"
+      ],
+      "texte": "The attached screenshot is our current game (original game 'Guinea Pig Foliii', soft rounded felt-toy 3D look, pastel colors, 3/4 top-down camera, floating island farm, flat checkerboard green mosaic tiles). The farm already has the 'Jardin des copains' extension on the left (stream, small bridge, flowers). Keep the same camera, style, cabin, fence, magic arch portals, villagers and guinea pigs, like a polished cozy mobile game for kids aged 10 to 13. Tablet landscape, no UI panels. ONE single fence around the whole enlarged farm (no fence in the middle); the cream village road with portals runs along the outer edge. Show the new 'Verger' orchard extension at the back, with trees at different growth stages so a kid understands trees grow over time: a planting hole with a small mound of earth and a seed, a tiny sapling with a wooden stake and ribbon, a young tree, and a big fruit tree full of red apples with a soft golden sparkle and a small floating round bubble with an apple icon meaning 'ready to pick'. Butterflies, a watering can."
     }
   ]
 }
