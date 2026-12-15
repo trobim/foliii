@@ -6,7 +6,7 @@
  *
  * Toutes les extensions suivent ce modèle (décision de Fabio) : chacune a un `genre` et ajoute un
  * nid. Dans l'ordre : le jardin des copains (genre 'copains', niveau 5), le potager ('potager',
- * niveau 6) et le verger ('verger', niveau 7). Le potager et le verger ont des cases réservées
+ * niveau 6) et le verger ('verger', niveau 8). Le potager et le verger ont des cases réservées
  * à leurs cultures (`emplacements`, voir cultures.ts).
  *
  * Repère : celui des poses (placement.ts). La ferme de la cabane va de `min` à `max` en i et en j

@@ -9,6 +9,8 @@ import type {
   NourritureId,
   ObjetId,
   QueteId,
+  QueteDuJourId,
+  MondeId,
   RareteId,
   RecolteId,
   Rotation,
@@ -124,6 +126,21 @@ export interface EtatMarche {
   prochaineArriveeLe: number;
   /** ms : prochaine envie prévue. */
   prochaineEnvieLe: number;
+}
+
+/** Une quête du jour tirée pour aujourd'hui (QUETES_DU_JOUR). */
+export interface QueteDuJourTiree {
+  id: QueteDuJourId;
+  /** Fois déjà faites aujourd'hui (au plus `nombre`). */
+  progres: number;
+  /** Récompense déjà prise. */
+  recue: boolean;
+}
+
+/** Les quêtes du jour : le jour (`AAAA-MM-JJ`, fuseau de REGLES_QUETES_DU_JOUR) et ses 3 quêtes. */
+export interface EtatQuetesDuJour {
+  jour: string;
+  quetes: QueteDuJourTiree[];
 }
 
 /** J3 : avancement des quêtes « premiers pas » de Piquou (QUETES). */
@@ -261,6 +278,16 @@ export interface Ferme {
   verger: (ArbrePlante | null)[];
   /** Le panier des récoltes du potager et du verger. Facultatif dans la sauvegarde v6. */
   recoltes: Recoltes;
+  /**
+   * Quêtes du jour, `null` (ou absent) tant que les « premiers pas » ne sont pas finis. Facultatif
+   * dans la sauvegarde v6 : `renouvelerQuetesDuJour` le remplit.
+   */
+  quetesDuJour?: EtatQuetesDuJour | null | undefined;
+  /**
+   * Plus haut niveau dont le cadeau de Piquou est déjà donné (NIVEAUX[].cadeau). Absent : le
+   * niveau actuel, plafonné à 7 (les cadeaux commencent au niveau 8). Voir `donnerCadeauxNiveau`.
+   */
+  cadeauxNiveau?: number | undefined;
 }
 
 export type Action =
@@ -293,6 +320,8 @@ export type Action =
   | { type: 'garder'; cochonId: string; garde: boolean }
   /** J3 : récupérer la récompense de la quête finie. */
   | { type: 'recompenseQuete' }
+  /** Récupérer la récompense d'une quête du jour finie. */
+  | { type: 'recompenseQueteDuJour'; quete: QueteDuJourId }
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
   | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
   /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle` (0 à 5). */
@@ -375,7 +404,21 @@ export type Evenement =
   /** J3 : un cochon d'Inde a envie de sa nourriture préférée (TEXTES_MARCHE.envies.propose). */
   | { type: 'enviePropose'; cochonId: string; nourriture: NourritureId; message: Message }
   /** J3 : un niveau franchi (un événement par niveau), avec l'achat qu'il débloque. */
-  | { type: 'niveauGagne'; niveau: number; debloque: AchatId; message: Message }
+  | {
+      type: 'niveauGagne';
+      niveau: number;
+      /** L'achat vedette débloqué (NIVEAUX[].debloque), s'il y en a un. */
+      debloque?: AchatId | undefined;
+      /** Le monde dont le chemin s'ouvre (NIVEAUX[].monde). */
+      monde?: MondeId | undefined;
+      /** Cadeau de Piquou en pièces (NIVEAUX[].cadeau), déjà ajouté aux pièces. */
+      cadeau?: number | undefined;
+      message: Message;
+    }
+  /** De nouvelles quêtes du jour (premiers pas finis, ou nouveau jour). */
+  | { type: 'quetesDuJourNouvelles'; message: Message }
+  /** Une quête du jour est finie : sa récompense attend sur la carte de Piquou. */
+  | { type: 'queteDuJourFinie'; quete: QueteDuJourId; message: Message }
   /** J3 : la quête est finie, la récompense attend sur Piquou (badge). */
   | { type: 'queteFinie'; quete: QueteId; message: Message }
   /** J2+ : la carte postale d'un vacancier arrive du Pérou, avec un champignon. */

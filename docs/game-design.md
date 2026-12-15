@@ -421,17 +421,17 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 | Bonus                   | +50 % commande remplie, +20 % très content (≥ 85), multipliés, arrondis ; sinon prix de base                                                                                                                                                                                                                   |
 | Commandes (poids)       | bébé 50, race du carnet née à la ferme 25, très content 15, peu commun ou plus 10                                                                                                                                                                                                                              |
 | Jamais confiés          | héros (Popcorn, Chocolat, plus tard Mimou, Poupi), cochons gardés (cœur cadenas), parents au nid                                                                                                                                                                                                               |
-| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), jardin des copains +4 places et 2e nid 200 (N5, extension), cabane à étage +4 places 300 (N6), potager +4 places et 3e nid 350 (N6, extension), manoir +4 places 500 (N7), verger +4 places et 4e nid 600 (N7, extension) |
+| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), jardin des copains +4 places et 2e nid 200 (N5, extension), cabane à étage +4 places 300 (N6), potager +4 places et 3e nid 350 (N6, extension), manoir +4 places 500 (N7), verger +4 places et 4e nid 600 (N8, extension) |
 | Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                                                                                                                                                                                                                          |
-| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5                                                                                                                                                                                                                                                                  |
-| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850                                                                                                                                                                                                                                                            |
+| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5, plantation 1, récolte 2                                                                                                                                                                                                                                         |
+| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850, N8 1150 (cadeau 100), N9 1500 (cadeau 150), N10 1900 (cadeau 200, chemin de la Neige)                                                                                                                                                                     |
 | Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)                                                                                                                                                                                                               |
 | Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25)                                                                                                                                                                                                       |
 
 **Ce que dit le simulateur** (5 000 parties de 3 h de jeu continu ; l'enfant garde un bébé sur 4, sert en 30 s, satisfait 80 % des envies) :
 
 - 1re vente à **4 min** (le 1er bébé, commande « bébé ») ; **mangeoire vers 10 min** (25 % : 6 min, 75 % : 20 min, selon la taille de la 1re portée) ; abreuvoir vers 22 min ; cabane +4 vers 94 min.
-- Niveaux (médianes) : **N2 9,5 min**, N3 39 min, N4 79 min, **N5 124 min**, N6 184 min, N7 259 min (10 h simulées, l'enfant garde au plus 4 bébés).
+- Niveaux (médianes) : **N2 9,5 min**, N3 39 min, N4 79 min, **N5 124 min**, N6 184 min, N7 259 min, N8 362 min, N9 469 min, **N10 595 min** (15 h simulées, l'enfant garde au plus 4 bébés, sans les quêtes du jour).
 - Cabane : à étage vers **3 h 50** (25 % : 3 h 20, 75 % : 4 h 20), manoir vers **7 h** de jeu (25 % : 6 h 20, 75 % : 7 h 40 ; 99,9 % en 10 h). Le niveau joueur arrive avant les pièces : l'enfant voit le prochain étage débloqué et met de côté.
 - Pièces : ~200 la 1re heure (dont 75 de quêtes), puis ~130 à 160 par heure (chaque agrandissement fait de la place pour plus de bébés à confier).
 - 65 % des commandes sont faisables à l'arrivée du villageois (bébé 100 %, race 35 %, très content 33 %, rareté 10 %) : les autres sont de petits objectifs (un câlin ou un champignon rend très content).
@@ -560,8 +560,7 @@ l'agrandir de ce côté. »
   déplace comme le premier.
 - **Deuxième extension : le potager** (id d'achat `potager`, genre `potager`). Niveau 6,
   350 pièces, 4 places de plus et un 3e nid (`nid3`). Voir 9.3.
-- **Troisième extension : le verger** (id d'achat `verger`, genre `verger`). Niveau 7 (le dernier
-  niveau aujourd'hui), 600 pièces, 4 places de plus et un 4e nid (`nid4`). Voir 9.3.
+- **Troisième extension : le verger** (id d'achat `verger`, genre `verger`). Niveau 8, 600 pièces, 4 places de plus et un 4e nid (`nid4`). Voir 9.3.
 - **Ordre des terrains à vendre** : jardin des copains (niveau 5), puis potager (6), puis verger
   (7). Trois extensions prennent trois des quatre côtés : `BORNES_POSES_MAX` ne change pas (−7 à
   14, une bande au plus par côté).
@@ -636,6 +635,15 @@ Chaque niveau propose quelques quêtes :
 - « Atteins 80 % de satisfaction dans un enclos »
 - « Découvre un nouveau secret du carnet »
 - Quêtes du jour / de la semaine pour revenir régulièrement.
+
+**Quêtes du jour (en jeu depuis le 15 décembre 2026)** — données : `packages/content/src/quetesDuJour.ts`, règles : `packages/game-core/src/quetesDuJour.ts`.
+
+- Elles arrivent quand les 5 quêtes « premiers pas » sont faites (jamais deux listes de quêtes pour un nouveau joueur).
+- Chaque jour à minuit (heure de Zurich, la même pour le jeu et le serveur), Piquou tire **3 quêtes différentes** avec la graine de la ferme : sers 5 repas (seulement sans mangeoire), 3 câlins, ménage de la cabane, nid douillet préparé (mini-défi réussi), accueillir un bébé, confier 2 cochons d'Inde, réaliser 2 envies. 15 à 30 pièces chacune et 10 XP.
+- On les lit sur la carte de Piquou (badge étoile quand une est finie) ; « Ma récompense ! » sur la ligne de la quête. Les 3 prises : bonus de 30 pièces, 20 XP et un champignon exotique.
+- Jamais de punition : une quête pas finie disparaît à minuit, trois nouvelles arrivent.
+
+**Niveaux 8 à 10 (15 décembre 2026)** : chaque marche un peu plus haute (+300, +350, +400 XP). Les niveaux sans nouvel achat donnent un cadeau de Piquou en pièces (100, 150, 200), donné une seule fois même pendant l'absence (`cadeauxNiveau` dans la sauvegarde) ; le niveau 10 ouvre le chemin du monde Neige (le voyage arrive avec le fil du monde Neige). Le potager et le verger (fil des extensions) pourront prendre le niveau 8 ou 9 comme achat vedette (`NIVEAUX[].debloque`).
 
 ### 10.3 Mini-jeux
 

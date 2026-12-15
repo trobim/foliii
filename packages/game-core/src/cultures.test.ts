@@ -573,7 +573,7 @@ describe('quatre nids : un par extension', () => {
     }
   });
 
-  it('niveau 6 pour le potager, 7 pour le verger ; sans côté : leur côté de départ s’il est libre', () => {
+  it('niveau 6 pour le potager, 8 pour le verger ; sans côté : leur côté de départ s’il est libre', () => {
     const f = creerFerme(T0);
     const xp6 = NIVEAUX.find((n) => n.niveau === 6)!.xp;
     const r5 = agir(
@@ -589,9 +589,9 @@ describe('quatre nids : un par extension', () => {
     expect(texteDe(r6.message)).toBe(ACHATS.find((a) => a.id === 'potager')!.achete);
     const v = agir({ ...r6.ferme, pieces: 10_000 }, { type: 'acheter', achat: 'verger' }, T0);
     expect(v.ok).toBe(false);
-    const xp7 = NIVEAUX.find((n) => n.niveau === 7)!.xp;
+    const xp8 = NIVEAUX.find((n) => n.niveau === 8)!.xp;
     const v7 = agir(
-      { ...r6.ferme, pieces: 10_000, xp: xp7 },
+      { ...r6.ferme, pieces: 10_000, xp: xp8 },
       { type: 'acheter', achat: 'verger' },
       T0,
     );
@@ -761,5 +761,17 @@ describe('protocole des cultures', () => {
     expect(
       FermeSchema.safeParse({ ...f, potager: [{ legume: 'courgette', planteLe: T0 }] }).success,
     ).toBe(false);
+  });
+});
+
+describe('sauvegarde : −0 devient 0', () => {
+  it('une heure de plantation à −0 se relit en 0, la ferme reste identique après JSON', () => {
+    const base = avec(['potager', 'gauche'], ['verger', 'droite']);
+    const g = migrerFerme({
+      ...(JSON.parse(JSON.stringify(base)) as Record<string, unknown>),
+      potager: [{ legume: 'carotte', planteLe: -0 }],
+    });
+    expect(Object.is(g!.potager[0]!.planteLe, 0)).toBe(true);
+    expect(migrerFerme(JSON.parse(JSON.stringify(g)))).toEqual(g);
   });
 });

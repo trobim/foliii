@@ -382,7 +382,8 @@ const estInstant = (x: unknown): x is number =>
 function semisLu(x: unknown, majLe: number): Semis | null {
   if (!estObjet(x) || !estInstant(x.planteLe)) return null;
   const l = legumeDe(x.legume);
-  return l ? { legume: l.id, planteLe: Math.min(x.planteLe, majLe) } : null;
+  // `+ 0` change −0 en 0 (JSON l'écrit 0) : une ferme relue reste identique.
+  return l ? { legume: l.id, planteLe: Math.min(x.planteLe, majLe) + 0 } : null;
 }
 
 /**
@@ -393,7 +394,7 @@ function arbreLu(x: unknown, majLe: number): ArbrePlante | null {
   if (!estObjet(x) || !estInstant(x.planteLe)) return null;
   const a = arbreDe(x.arbre);
   if (!a) return null;
-  const planteLe = Math.min(x.planteLe, majLe);
+  const planteLe = Math.min(x.planteLe, majLe) + 0; // −0 → 0, comme pour le potager
   const adulte = planteLe + CROISSANCE;
   const lu = estInstant(x.fruitsDepuis) ? x.fruitsDepuis : adulte;
   return { arbre: a.id, planteLe, fruitsDepuis: Math.max(adulte, Math.min(lu, majLe)) };

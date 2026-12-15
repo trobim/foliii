@@ -71,9 +71,9 @@ describe('le potager (extension, genre potager)', () => {
 });
 
 describe('le verger (extension, genre verger)', () => {
-  it('achat `verger` : niveau 7, 600 pièces, +4 places, +1 nid, une extension', () => {
+  it('achat `verger` : niveau 8, 600 pièces, +4 places, +1 nid, une extension', () => {
     const a = ACHATS.find((x) => x.id === 'verger')!;
-    expect(a).toMatchObject({ nom: 'Verger', niveau: 7, prix: 600, ou: 'extension' });
+    expect(a).toMatchObject({ nom: 'Verger', niveau: 8, prix: 600, ou: 'extension' });
     expect(a.effet).toEqual({ genre: 'places', placesEnPlus: 4, nidsEnPlus: 1 });
     const e = EXTENSIONS_ACHETABLES.find((x) => x.id === 'verger')!;
     expect(e.genre).toBe('verger');

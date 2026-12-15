@@ -41,10 +41,16 @@ export interface ReglageCadre {
 }
 
 export interface ReglageConstruction extends ReglageCadre {
-  /** Modèle Meshy (`MODELES` de Modele.tsx). Tous regardent vers +z (porte, portillon). */
+  /** Modèle Meshy (`MODELES` de Modele.tsx). Tous regardent vers +z (porte, portillon), au besoin après `tourne`. */
   modele: NomModele;
   /** Opacité de l'ombre douce au sol (plus légère sous les briques plates). */
   ombre: number;
+  /**
+   * Quart de tour (radians, autour de y) qui remet le modèle face à +z, quand le modèle Meshy
+   * regarde ailleurs : la porte de la cachette maison était sur son pignon de droite (+x), alors
+   * que ses côtés d'accès (content) sont devant et derrière.
+   */
+  tourne?: number;
 }
 
 /** Marge commune (comme la mangeoire et l'abreuvoir, `MARGE_EMPRISE` d'Achats3D). */
@@ -61,6 +67,7 @@ export const REGLAGES: Readonly<Record<ConstructionId, ReglageConstruction>> = {
     hauteurMax: 1.4,
     etirementMax: 1,
     ombre: 0.4,
+    tourne: -Math.PI / 2,
   },
   cachetteFoin: {
     modele: 'cachetteFoin',

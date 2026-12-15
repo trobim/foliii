@@ -86,7 +86,7 @@ export function sonDeLAction(
   }
   if (action.type === 'deplacerObjet') return 'pose';
   if (action.type === 'acheter' || action.type === 'servirVillageois') return 'piece';
-  if (action.type === 'recompenseQuete') return 'bravo';
+  if (action.type === 'recompenseQuete' || action.type === 'recompenseQueteDuJour') return 'bravo';
   return null;
 }
 

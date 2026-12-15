@@ -26,14 +26,14 @@ describe('extensions de la ferme (bandes sur un côté entier)', () => {
     expect(EXTENSIONS_ACHETABLES.find((e) => e.id === 'enclos')!.genre).toBe('copains');
   });
 
-  it('ordre des terrains à vendre : jardin (niv 5), potager (niv 6), verger (niv 7), un nid chacun', () => {
+  it('ordre des terrains à vendre : jardin (niv 5), potager (niv 6), verger (niv 8), un nid chacun', () => {
     expect(EXTENSIONS_ACHETABLES.map((e) => [e.id, e.genre])).toEqual([
       ['enclos', 'copains'],
       ['potager', 'potager'],
       ['verger', 'verger'],
     ]);
     const niveaux = EXTENSIONS_ACHETABLES.map((e) => ACHATS.find((a) => a.id === e.id)!.niveau);
-    expect(niveaux).toEqual([5, 6, 7]);
+    expect(niveaux).toEqual([5, 6, 8]);
     for (const e of EXTENSIONS_ACHETABLES) {
       const a = ACHATS.find((x) => x.id === e.id)!;
       expect(a.effet.genre === 'places' && a.effet.nidsEnPlus, e.id).toBe(1);
