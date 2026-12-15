@@ -21,7 +21,7 @@ import {
   cheminCabane,
   creerFerme,
   dispositionValide,
-  jourDe,
+  jourDansFuseau,
   migrerFerme,
   objetsPresents,
   partiesCacheCacheRestantes,
@@ -51,12 +51,12 @@ function pleine(): Ferme {
   return f;
 }
 
-describe('jourDe : le jour change à minuit à Zurich', () => {
+describe('jourDansFuseau : le jour change à minuit à Zurich', () => {
   it('hiver (UTC+1) et été (UTC+2)', () => {
-    expect(jourDe(Date.UTC(2026, 11, 12, 22, 59), CACHE_CACHE.fuseau)).toBe('2026-12-12');
-    expect(jourDe(Date.UTC(2026, 11, 12, 23, 1), CACHE_CACHE.fuseau)).toBe('2026-12-13');
-    expect(jourDe(Date.UTC(2026, 6, 1, 21, 59), CACHE_CACHE.fuseau)).toBe('2026-07-01');
-    expect(jourDe(Date.UTC(2026, 6, 1, 22, 1), CACHE_CACHE.fuseau)).toBe('2026-07-02');
+    expect(jourDansFuseau(Date.UTC(2026, 11, 12, 22, 59), CACHE_CACHE.fuseau)).toBe('2026-12-12');
+    expect(jourDansFuseau(Date.UTC(2026, 11, 12, 23, 1), CACHE_CACHE.fuseau)).toBe('2026-12-13');
+    expect(jourDansFuseau(Date.UTC(2026, 6, 1, 21, 59), CACHE_CACHE.fuseau)).toBe('2026-07-01');
+    expect(jourDansFuseau(Date.UTC(2026, 6, 1, 22, 1), CACHE_CACHE.fuseau)).toBe('2026-07-02');
   });
 });
 
@@ -175,7 +175,7 @@ describe('cache-cache avec Chocolat : récompense', () => {
             expect(r.ferme.pieces).toBeGreaterThanOrEqual(0);
             if (gain > 0) {
               expect(gain).toBe(CACHE_CACHE.pieces);
-              const j = jourDe(t, CACHE_CACHE.fuseau);
+              const j = jourDansFuseau(t, CACHE_CACHE.fuseau);
               payees.set(j, (payees.get(j) ?? 0) + 1);
             }
             expect(FermeSchema.safeParse(r.ferme).success).toBe(true);

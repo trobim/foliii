@@ -10,7 +10,7 @@
 import { CACHE_CACHE, OBJETS_CACHETTES, type ObjetId, type Rotation } from '@foliii/content';
 import { tailleGrille } from './achats';
 import { creerHasard } from './hasard';
-import { jourDe } from './jours';
+import { jourDansFuseau } from './jours';
 import { niveauDe } from './niveaux';
 import {
   casesAcces,
@@ -30,7 +30,7 @@ export function cacheCacheDebloque(ferme: Ferme): boolean {
 /** Parties déjà payées le jour de `maintenant` (0 si le compteur est d'un autre jour). */
 function partiesPayees(ferme: Ferme, maintenant: number): number {
   const c = ferme.cacheCache;
-  if (!c || c.jour !== jourDe(maintenant, CACHE_CACHE.fuseau)) return 0;
+  if (!c || c.jour !== jourDansFuseau(maintenant, CACHE_CACHE.fuseau)) return 0;
   return c.parties;
 }
 
@@ -79,7 +79,7 @@ export function jouerCacheCache(
       pieces: f.pieces + CACHE_CACHE.pieces,
       xp: f.xp + CACHE_CACHE.xp,
       cacheCache: {
-        jour: jourDe(maintenant, CACHE_CACHE.fuseau),
+        jour: jourDansFuseau(maintenant, CACHE_CACHE.fuseau),
         parties: partiesPayees(f, maintenant) + 1,
       },
     },

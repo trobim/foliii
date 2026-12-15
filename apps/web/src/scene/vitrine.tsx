@@ -70,7 +70,7 @@ import { Cadrage } from '../ui/Cadrage';
 import { useCacheCache } from '../minigames/useCacheCache';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
-import { VillageoisModele } from './Villageois';
+import { VillageoisMeshy } from './Villageois';
 import { Abreuvoir, Mangeoire } from './Achats3D';
 import { BoiteAuxLettres } from './BoiteAuxLettres';
 import { BOITE } from './plan';
@@ -480,7 +480,7 @@ function Villageois() {
       {ids.map((id, k) => (
         <group key={id} position={[(k - 1.5) * 1.1, 0, 0]}>
           <OmbreDouce c={p.lumiere.ombre} s={[0.85, 0.75]} />
-          <VillageoisModele v={{ id, visuel: visuel(id), icone: 'coeur' }} palette={p} />
+          <VillageoisMeshy v={{ id, visuel: visuel(id), icone: 'coeur' }} palette={p} />
         </group>
       ))}
       {BULLES.map((map, k) => (

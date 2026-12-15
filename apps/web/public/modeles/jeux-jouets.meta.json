@@ -1,0 +1,13 @@
+{
+  "slug": "jeux-jouets",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/jeux-jouets.png",
+  "aiModel": "latest",
+  "taskId": "01a27bb0-7e32-73b9-b8f7-f7e51659b341",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 6000,
+  "modelPath": "jeux-jouets.glb",
+  "createdAt": "2026-12-15T21:54:27.929Z"
+}

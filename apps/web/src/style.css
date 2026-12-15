@@ -2546,6 +2546,53 @@ body,
   font-size: var(--texte-normal);
 }
 
+/* Quêtes du jour : 3 lignes dans le même cadre que la quête « premiers pas ». */
+.quetes-du-jour-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quete-du-jour {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--espace-2) var(--espace-3);
+  background: var(--couleur-blanc);
+  border-radius: 16px;
+}
+
+.quete-du-jour.finie {
+  background: var(--couleur-vert-clair);
+}
+
+.quete-du-jour.recue {
+  opacity: 0.7;
+}
+
+.quete-recue {
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  color: var(--couleur-principal-bord);
+}
+
+.quete-bonus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+}
+
+.quete-bonus.recue {
+  opacity: 0.7;
+}
+
 .aide-section .aide-titre {
   padding-right: 0;
   line-height: 40px;

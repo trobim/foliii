@@ -44,12 +44,17 @@ export const MODELES = {
   // Porte magique des villageois (et plus tard des voyages vers les mondes).
   porte: '/modeles/porte-arche.glb',
   // Constructions de J6 (constructionsScene.ts) : chargées seulement au besoin.
-  cachetteMaison: '/modeles/cachette-maison.glb',
-  cachetteFoin: '/modeles/cachette-foin.glb',
-  jouets: '/modeles/jouets.glb',
-  tunnel: '/modeles/cachette-tunnel.glb',
-  solDoux: '/modeles/sol-doux.glb',
-  aireJeu: '/modeles/aire-jeu.glb',
+  cachetteMaison: '/modeles/jeux-maison.glb',
+  cachetteFoin: '/modeles/jeux-foin.glb',
+  jouets: '/modeles/jeux-jouets.glb',
+  tunnel: '/modeles/jeux-tunnel.glb',
+  solDoux: '/modeles/jeux-sol.glb',
+  aireJeu: '/modeles/jeux-aire.glb',
+  // Villageois du marché (rendus Gemini VILLAGEOIS-*, validés par Fabio le 15 décembre 2026).
+  villageoisMamieRose: '/modeles/villageois-mamie-rose.glb',
+  villageoisInes: '/modeles/villageois-ines.glb',
+  villageoisTao: '/modeles/villageois-tao.glb',
+  villageoisMarius: '/modeles/villageois-marius.glb',
 } as const;
 
 export type NomModele = keyof typeof MODELES;
@@ -68,6 +73,10 @@ const OMBRES: Partial<Record<NomModele, string>> = {
   cabane4: '/modeles/cabane-4-ombre.glb',
   cloture: '/modeles/cloture-ombre.glb',
   porte: '/modeles/porte-arche-ombre.glb',
+  villageoisMamieRose: '/modeles/villageois-mamie-rose-ombre.glb',
+  villageoisInes: '/modeles/villageois-ines-ombre.glb',
+  villageoisTao: '/modeles/villageois-tao-ombre.glb',
+  villageoisMarius: '/modeles/villageois-marius-ombre.glb',
 };
 
 /** Calque des silhouettes d'ombre : la caméra ne le voit pas (ni les appuis), le soleil si. */

@@ -5,6 +5,7 @@
 
 /* J3 : marché du village, achats, niveaux, envies, quêtes (voir marche.ts). */
 export * from './marche';
+export * from './quetesDuJour';
 
 /* J4 : comptes, sauvegarde, avis et administration (voir compte.ts). */
 export * from './compte';

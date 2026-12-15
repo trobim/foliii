@@ -333,7 +333,7 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     // Une porte devant et une derrière.
     acces: ['avant', 'arriere'],
     achat: 'cachetteMaison',
-    visuel: 'Maisonnette en bois miel (2 × 2), porte ronde devant et derrière, toit de mousse.',
+    visuel: 'Maisonnette en bois miel (2 × 2), une grande porte ronde devant, toit de mousse.',
   },
   {
     id: 'cachetteFoin',
@@ -351,7 +351,8 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     rotationDepart: 0,
     acces: ['avant', 'arriere', 'gauche', 'droite'],
     achat: 'jouets',
-    visuel: 'Caisse basse en bois clair : balle en rotin, anneau de saule, fraise en bois.',
+    visuel:
+      'Support en bois : balle en rotin, anneau de saule, fraise et bâtonnets à hauteur de bouche.',
   },
   {
     id: 'tunnel',
@@ -361,7 +362,7 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     rotationDepart: 0,
     acces: ['gauche', 'droite'],
     achat: 'tunnel',
-    visuel: 'Tube de feutre lilas à étoiles crème, ouvert aux deux bouts, un peu courbé.',
+    visuel: 'Gros tube de feutre lilas à étoiles crème, ouvert aux deux bouts, un cochon y tient.',
   },
   {
     id: 'solDoux',
@@ -371,7 +372,7 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     // On s'y couche par n'importe quel bord.
     acces: ['avant', 'arriere', 'gauche', 'droite'],
     achat: 'solDoux',
-    visuel: 'Tapis matelassé en damier rose et crème, deux coussins ronds, petit sac douillet.',
+    visuel: 'Tapis matelassé en damier rose et crème, creusé au milieu, un petit coussin.',
   },
   {
     id: 'aireJeu',
@@ -380,7 +381,7 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     rotationDepart: 0,
     acces: ['avant', 'arriere', 'gauche', 'droite'],
     achat: 'aireJeu',
-    visuel: 'Pont arqué, tunnel menthe, rampe à taquets vers une plateforme ronde basse.',
+    visuel: 'Rampe large à taquets vers une plateforme ronde basse, arche de feutre.',
   },
   {
     id: 'nid',

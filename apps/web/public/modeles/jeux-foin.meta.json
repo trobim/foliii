@@ -1,0 +1,13 @@
+{
+  "slug": "jeux-foin",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/jeux-foin.png",
+  "aiModel": "latest",
+  "taskId": "01a27baa-c475-71b0-a9c5-c4ea5057f7d6",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 6000,
+  "modelPath": "jeux-foin.glb",
+  "createdAt": "2026-12-15T21:49:35.477Z"
+}

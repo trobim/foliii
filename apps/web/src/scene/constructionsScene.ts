@@ -47,8 +47,7 @@ export interface ReglageConstruction extends ReglageCadre {
   ombre: number;
   /**
    * Quart de tour (radians, autour de y) qui remet le modèle face à +z, quand le modèle Meshy
-   * regarde ailleurs : la porte de la cachette maison était sur son pignon de droite (+x), alors
-   * que ses côtés d'accès (content) sont devant et derrière.
+   * regarde ailleurs : Meshy a mis la porte de la cachette maison sur son côté droit (+x).
    */
   tourne?: number;
 }
@@ -57,14 +56,16 @@ export interface ReglageConstruction extends ReglageCadre {
 const MARGE = 0.06;
 
 /**
- * Réglages de chaque construction. Hauteurs : un cochon d'Inde fait environ 1 unité ; les briques
- * plates (sol tout doux, aire de jeu) restent basses pour qu'on voie les cochons d'Inde derrière.
+ * Réglages de chaque construction (modèles « jeux-* », repensés à la taille des cochons d'Inde,
+ * choix de Fabio du 15 décembre 2026) : un cochon d'Inde fait environ 1,6 × 0,9 × 0,8 unité, la
+ * porte de la cachette et le tube du tunnel sont à sa taille. Les briques plates (sol tout doux,
+ * aire de jeu) restent basses pour qu'on voie les cochons d'Inde derrière.
  */
 export const REGLAGES: Readonly<Record<ConstructionId, ReglageConstruction>> = {
   cachetteMaison: {
     modele: 'cachetteMaison',
     marge: MARGE,
-    hauteurMax: 1.4,
+    hauteurMax: 1.6,
     etirementMax: 1,
     ombre: 0.4,
     tourne: -Math.PI / 2,
@@ -72,14 +73,14 @@ export const REGLAGES: Readonly<Record<ConstructionId, ReglageConstruction>> = {
   cachetteFoin: {
     modele: 'cachetteFoin',
     marge: MARGE,
-    hauteurMax: 1.4,
+    hauteurMax: 1.5,
     etirementMax: 1,
     ombre: 0.4,
   },
-  jouets: { modele: 'jouets', marge: MARGE, hauteurMax: 0.7, etirementMax: 1, ombre: 0.4 },
-  tunnel: { modele: 'tunnel', marge: MARGE, hauteurMax: 0.8, etirementMax: 1.2, ombre: 0.4 },
+  jouets: { modele: 'jouets', marge: MARGE, hauteurMax: 0.95, etirementMax: 1, ombre: 0.4 },
+  tunnel: { modele: 'tunnel', marge: MARGE, hauteurMax: 1, etirementMax: 1.3, ombre: 0.4 },
   solDoux: { modele: 'solDoux', marge: MARGE, hauteurMax: 0.8, etirementMax: 1, ombre: 0.3 },
-  aireJeu: { modele: 'aireJeu', marge: MARGE, hauteurMax: 0.7, etirementMax: 1, ombre: 0.3 },
+  aireJeu: { modele: 'aireJeu', marge: MARGE, hauteurMax: 0.9, etirementMax: 1, ombre: 0.3 },
 };
 
 /**

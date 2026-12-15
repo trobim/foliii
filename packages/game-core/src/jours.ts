@@ -6,7 +6,7 @@
 const FORMATS = new Map<string, Intl.DateTimeFormat>();
 
 /** Le jour (AAAA-MM-JJ) de l'instant `t` (ms) dans le fuseau `fuseau` (ex. 'Europe/Zurich'). */
-export function jourDe(t: number, fuseau: string): string {
+export function jourDansFuseau(t: number, fuseau: string): string {
   let format = FORMATS.get(fuseau);
   if (!format) {
     format = new Intl.DateTimeFormat('en-CA', {
@@ -21,6 +21,6 @@ export function jourDe(t: number, fuseau: string): string {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
-/** Un jour écrit AAAA-MM-JJ (forme rendue par `jourDe`). */
+/** Un jour écrit AAAA-MM-JJ (forme rendue par `jourDansFuseau`). */
 export const estJour = (x: unknown): x is string =>
   typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
