@@ -1,4 +1,4 @@
-import { NOURRITURES } from '@foliii/content';
+import { FRUITS, NOURRITURES } from '@foliii/content';
 import type { Evenement, Resultat } from '@foliii/game-core';
 import type { Action } from '@foliii/game-core';
 
@@ -85,6 +85,13 @@ export function sonDeLAction(
     return 'balai';
   }
   if (action.type === 'deplacerObjet') return 'pose';
+  // Potager et verger : on pose une graine ou un arbre, on cueille d'un « hop », et un fruit
+  // (friandise) fait couiner de joie comme le champignon.
+  if (action.type === 'planter' || action.type === 'planterArbre') return 'pose';
+  if (action.type === 'recolter' || action.type === 'cueillir') return 'hop';
+  if (action.type === 'donnerRecolte') {
+    return FRUITS.some((f) => f.id === action.recolte) ? 'couic' : 'crunch';
+  }
   if (action.type === 'acheter' || action.type === 'servirVillageois') return 'piece';
   if (action.type === 'recompenseQuete' || action.type === 'recompenseQueteDuJour') return 'bravo';
   return null;
