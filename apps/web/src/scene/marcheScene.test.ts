@@ -94,14 +94,24 @@ describe('marcheEnScene : extensions (bandes achetées et terrains à acheter)',
     );
   });
 
-  it('plus de terrain une fois le jardin acheté (une seule extension)', () => {
+  it('après le jardin, le terrain du potager ; plus de terrain une fois les trois achetés', () => {
     const f = avecXp(10_000, 1_000);
     const g = {
       ...f,
       achats: [...f.achats, 'enclos' as const],
       extensions: { enclos: { cote: 'gauche' as const } },
     };
-    expect(terrainsEnScene(g)).toBeNull();
+    expect(terrainsEnScene(g)).toMatchObject({ achat: 'potager', cotes: ['arriere'] });
+    const h = {
+      ...g,
+      achats: [...g.achats, 'potager' as const, 'verger' as const],
+      extensions: {
+        ...g.extensions,
+        potager: { cote: 'arriere' as const },
+        verger: { cote: 'droite' as const },
+      },
+    };
+    expect(terrainsEnScene(h)).toBeNull();
   });
 });
 
