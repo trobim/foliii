@@ -1,0 +1,13 @@
+{
+  "slug": "villageois-mamie-rose",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/villageois-mamie-rose.png",
+  "aiModel": "latest",
+  "taskId": "01a27bae-4011-77b2-affb-b56fe9d580b9",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 12000,
+  "modelPath": "villageois-mamie-rose.glb",
+  "createdAt": "2026-12-15T21:50:25.730Z"
+}

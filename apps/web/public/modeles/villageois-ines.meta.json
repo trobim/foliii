@@ -1,0 +1,13 @@
+{
+  "slug": "villageois-ines",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/villageois-ines.png",
+  "aiModel": "latest",
+  "taskId": "01a27baf-7448-72f9-b491-2ae4559985ce",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 12000,
+  "modelPath": "villageois-ines.glb",
+  "createdAt": "2026-12-15T21:51:55.226Z"
+}

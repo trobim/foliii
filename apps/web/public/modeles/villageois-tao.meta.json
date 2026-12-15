@@ -1,0 +1,13 @@
+{
+  "slug": "villageois-tao",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/villageois-tao.png",
+  "aiModel": "latest",
+  "taskId": "01a27bb0-d1e7-7075-9655-8ec28f25cf81",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 12000,
+  "modelPath": "villageois-tao.glb",
+  "createdAt": "2026-12-15T21:54:14.197Z"
+}
