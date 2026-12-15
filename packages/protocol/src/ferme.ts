@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** REGLES_QUETES_DU_JOUR.parJour au plus (marge pour un réglage futur). */
+const QUETES_DU_JOUR_MAX = 5;
+
 /** Réponse de GET /api/health. */
 export const SanteSchema = z.object({
   ok: z.literal(true),
@@ -263,6 +266,34 @@ export const ExtensionsSchema = z.object({
 /** Un nid (NIDS de packages/content). */
 export const NidIdSchema = z.enum(['nid', 'nid2']);
 
+/** Ids de QUETES_DU_JOUR (packages/content/src/quetesDuJour.ts), recopiés ; un test de game-core les compare. */
+export const QueteDuJourIdSchema = z.enum([
+  'repas',
+  'calins',
+  'menage',
+  'nid',
+  'bebe',
+  'villageois',
+  'envies',
+]);
+
+/** Les quêtes du jour : le jour `AAAA-MM-JJ` et ses quêtes (3 au plus, toutes différentes). */
+export const QuetesDuJourSchema = z.object({
+  jour: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  quetes: z
+    .array(
+      z.object({
+        id: QueteDuJourIdSchema,
+        progres: z.number().int().min(0),
+        recue: z.boolean(),
+      }),
+    )
+    .max(QUETES_DU_JOUR_MAX)
+    .refine((q) => new Set(q.map((x) => x.id)).size === q.length, {
+      message: 'Une quête du jour est en double.',
+    }),
+});
+
 /**
  * Extensions : l'état des nids en plus (le 1er nid reste `nid`). Facultatif à la lecture :
  * `migrerFerme` le complète toujours.
@@ -320,6 +351,10 @@ export const FermeSchema = z
     extensions: ExtensionsSchema.optional(),
     /** Extensions : les nids en plus (facultatif à la lecture). */
     nidsEnPlus: NidsEnPlusSchema.optional(),
+    /** Quêtes du jour (facultatif ; `null` avant la fin des premiers pas). */
+    quetesDuJour: QuetesDuJourSchema.nullable().optional(),
+    /** Plus haut niveau dont le cadeau de Piquou est donné (facultatif). */
+    cadeauxNiveau: z.number().int().min(1).optional(),
     /** Mini-jeu « La course » : prix du jour et meilleure place (facultatif à la lecture). */
     course: EtatCourseSchema.optional(),
   })
@@ -398,6 +433,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),
   /** J3 : récupérer la récompense de la quête finie. */
   z.object({ type: z.literal('recompenseQuete') }),
+  /** Récupérer la récompense d'une quête du jour finie. */
+  z.object({ type: z.literal('recompenseQueteDuJour'), quete: QueteDuJourIdSchema }),
   /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
   z.object({ type: z.literal('finirCourse'), place: z.number().int().min(1).max(4) }),
   /**

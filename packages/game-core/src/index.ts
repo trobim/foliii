@@ -41,7 +41,18 @@ export {
 } from './achats';
 export { envieDe, enviesEnCours, nourritureEnvie } from './envies';
 export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
-export { niveauDe, type NiveauJoueur } from './niveaux';
+export { cadeauxDonnes, donnerCadeauxNiveau, niveauDe, type NiveauJoueur } from './niveaux';
+export {
+  avancerQuetesDuJour,
+  jourDe,
+  premiersPasFinis,
+  queteDuJourATerminer,
+  quetesDuJourEnCours,
+  recompenserQueteDuJour,
+  renouvelerQuetesDuJour,
+  tirerQuetesDuJour,
+  type QueteDuJourEnCours,
+} from './quetesDuJour';
 /* v6 : placement libre des objets de la ferme (surbrillance, glisser-poser, achats). */
 export {
   aDeLaPlacePour,

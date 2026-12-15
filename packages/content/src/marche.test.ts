@@ -191,8 +191,8 @@ describe('achats et niveaux', () => {
     }
   });
 
-  it('niveaux 1 à 7, XP cumulée croissante, un déblocage chacun dans l’ordre des achats', () => {
-    expect(NIVEAUX.map((n) => n.niveau)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  it('niveaux 1 à 10, XP cumulée croissante, un déblocage, un monde ou un cadeau chacun', () => {
+    expect(NIVEAUX.map((n) => n.niveau)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(NIVEAUX[0]!.xp).toBe(0);
     for (let i = 1; i < NIVEAUX.length; i++) {
       expect(NIVEAUX[i]!.xp).toBeGreaterThan(NIVEAUX[i - 1]!.xp);
@@ -201,7 +201,13 @@ describe('achats et niveaux', () => {
         i > 1 ? NIVEAUX[i - 1]!.xp - NIVEAUX[i - 2]!.xp : 0,
       );
     }
-    for (const n of NIVEAUX) expect(ACHATS.find((a) => a.id === n.debloque)?.niveau).toBe(n.niveau);
+    for (const n of NIVEAUX) {
+      if (n.debloque) expect(ACHATS.find((a) => a.id === n.debloque)?.niveau).toBe(n.niveau);
+      expect(n.debloque ?? n.monde ?? n.cadeau).toBeDefined();
+      if (n.cadeau !== undefined) expect(n.cadeau).toBeGreaterThan(0);
+    }
+    // Le chemin de la Neige s'ouvre au niveau 10 (fil « Construire le monde Neige »).
+    expect(NIVEAUX.find((n) => n.monde === 'neige')?.niveau).toBe(10);
   });
 
   it('l’XP récompense chaque action', () => {

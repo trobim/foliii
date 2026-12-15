@@ -119,3 +119,21 @@ gltf-transform meshopt e4.glb enclos.glb
 (¹) Cible 10 000 : sans `Permissive`, l'allègement s'arrête à 12 270 (coutures de la paille).
 
 Tous regardent vers +z (porte, entrée, portillon devant). Pas de silhouette d'ombre : comme la mangeoire, ce sont des objets déplaçables (ombre douce au sol seulement). Dans la scène (`apps/web/src/scene/constructionsScene.ts`, `Constructions3D.tsx`) : chaque modèle remplit son emprise moins 0,06 de marge (`cadrerEmprise`), sous une hauteur maximale (cachettes tassées à 1,4), le tunnel étiré d'au plus 20 % en longueur. Chargés seulement s'ils sont dans la ferme ou si leur niveau est atteint (`constructionsAchetables`).
+
+## Villageois (15 décembre 2026)
+
+Rendus Gemini `VILLAGEOIS-*` (branche `claude/propositions-villageois`), validés par Fabio, puis Meshy
+(branche `claude/modeles-villageois`, bruts dans le commit `49f4426`, 390 k à 650 k triangles).
+Allègement identique pour les 4, puis silhouette d'ombre (ils bougent : ombre en direct) :
+
+```sh
+TRAIT=0 ERREUR=0.2 FLAGS=Regularize,Permissive CIBLE=10000 node lisser.mjs tao-brut.glb tao-l.glb 6
+# puis resize 1024 → webp --quality 85 → prune → meshopt ; node ombre.mjs villageois-tao.glb villageois-tao-ombre.glb 0.15
+```
+
+| Modèle                | Triangles | Fichier         |
+| --------------------- | --------- | --------------- |
+| villageois-mamie-rose | 10 000    | 3,3 Mo → 236 Ko |
+| villageois-ines       | 10 000    | 3,9 Mo → 200 Ko |
+| villageois-tao        | 10 000    | 2,4 Mo → 190 Ko |
+| villageois-marius     | 10 000    | 3,6 Mo → 264 Ko |

@@ -16,7 +16,7 @@
  * Ce fichier n'importe que des types de ./index (pas de valeur) : index.ts le réexporte,
  * et un import de valeur créerait une boucle d'import.
  */
-import type { NourritureId, RareteId, TypeId } from './index';
+import type { MondeId, NourritureId, RareteId, TypeId } from './index';
 
 /* ============================================================================
  * Villageois
@@ -510,7 +510,7 @@ export const FERME_GRILLE = {
 } as const;
 
 /* ============================================================================
- * XP et niveaux 1 à 7 (les niveaux suivants arrivent en J6)
+ * XP et niveaux 1 à 10
  * ========================================================================== */
 
 export type SourceXp = 'vente' | 'envie' | 'quete' | 'naissance';
@@ -527,13 +527,23 @@ export interface Niveau {
   niveau: number;
   /** XP cumulée pour atteindre ce niveau (0 pour le niveau 1). */
   xp: number;
-  /** Achat débloqué en atteignant ce niveau. */
-  debloque: AchatId;
+  /**
+   * Achat « vedette » débloqué en atteignant ce niveau (annoncé par Piquou). Les achats gardent
+   * leur propre `niveau` : un niveau peut en débloquer plusieurs, ou aucun (cadeau seul).
+   */
+  debloque?: AchatId;
+  /** Monde dont le chemin s'ouvre à ce niveau (le voyage lui-même vit dans le fil du monde). */
+  monde?: MondeId;
+  /** Cadeau de Piquou en pièces, donné en passant le niveau. */
+  cadeau?: number;
 }
 
 /**
  * Cibles (revue de game design, changement 7) : niveau 2 vers 10 min, niveau 5 vers 2 h de jeu.
  * Niveaux 6 et 7 (cabane à étage, manoir) : vers 3 h et 5 h de jeu (simulateur).
+ * Niveaux 8 à 10 (15 décembre 2026) : chaque marche un peu plus haute (+300, +350, +400 XP), vers
+ * 6 h, 7 h 50 et 10 h de jeu (simulateur, sans les quêtes du jour) ; les quêtes du jour (50 XP par jour) aident ceux qui jouent un peu
+ * chaque jour. Chacun donne un cadeau de pièces ; le niveau 10 ouvre le chemin de la Neige.
  * Après le dernier niveau, l'XP continue de monter mais le niveau reste le même.
  */
 export const NIVEAUX: readonly Niveau[] = [
@@ -544,6 +554,9 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 5, xp: 420, debloque: 'tunnel' },
   { niveau: 6, xp: 600, debloque: 'cabaneEtage' },
   { niveau: 7, xp: 850, debloque: 'cabaneManoir' },
+  { niveau: 8, xp: 1150, cadeau: 100 },
+  { niveau: 9, xp: 1500, cadeau: 150 },
+  { niveau: 10, xp: 1900, cadeau: 200, monde: 'neige' },
 ];
 
 /* ============================================================================
@@ -655,6 +668,11 @@ export const TEXTES_MARCHE = {
     queteFinie: 'Quête finie !',
     recupererRecompense: 'Ma récompense !',
     toutesQuetesFinies: 'Premiers pas réussis !',
+    /** Quêtes du jour (quetesDuJour.ts), sur la carte de Piquou. */
+    quetesDuJour: 'Quêtes du jour',
+    /** Petite ligne sous les quêtes du jour : le bonus des 3. */
+    bonusDuJour: 'Les 3 : bonus +{n}',
+    recue: 'Reçue',
     /** Carte de confirmation. */
     confier: 'Confier',
     oui: 'Oui',
@@ -753,6 +771,12 @@ export const TEXTES_MARCHE = {
     gagne: 'Niveau {n} ! Tu débloques : {nom}',
     bientot: 'Niveau {n} ! {nom} arrive bientôt, patience',
     max: 'Niveau {n}, le plus haut pour l’instant. Chapeau bas !',
+    /** Niveau sans achat à débloquer : le cadeau de Piquou. {nom} = nombre de pièces. */
+    cadeau: 'Niveau {n} ! Cadeau de Piquou : +{nom} pièces',
+    /** Le cadeau, après l'annonce d'un monde ou d'un achat. */
+    cadeauEnPlus: 'Cadeau de Piquou : +{nom} pièces',
+    /** Le chemin d'un monde s'ouvre. {nom} = nom du monde. */
+    monde: 'Niveau {n} ! Le chemin du monde {nom} s’ouvre !',
   },
   /** Quêtes de Piquou (les consignes sont dans QUETES). */
   quetes: {
@@ -760,6 +784,22 @@ export const TEXTES_MARCHE = {
     bravo: 'Bravo ! +{n} pièces',
     suivante: 'Prochaine quête : on continue ?',
     toutesFinies: 'Premiers pas réussis ! Ta ferme tourne comme une horloge',
+  },
+  /** Quêtes du jour (consignes dans QUETES_DU_JOUR). */
+  quetesDuJour: {
+    /** Les quêtes du jour arrivent (premiers pas finis, ou nouveau jour). */
+    nouvelles: 'Nouvelles quêtes du jour ! Touche-moi pour les voir',
+    finie: 'Quête du jour finie ! Viens chercher ta récompense',
+    bravo: 'Bravo ! +{n} pièces',
+    bonus: 'Les 3 quêtes du jour ! Bonus +{n} pièces',
+    /** Toutes les récompenses du jour sont prises. */
+    demain: 'Tout est fait ! Trois nouvelles quêtes demain',
+    /** Récompense demandée pour une quête pas finie ou déjà reçue. */
+    pasFinie: 'Pas encore ! Regarde la consigne sur ma carte',
+    /** Récompense déjà prise (double toucher). */
+    dejaRecue: 'Déjà dans ta tirelire !',
+    /** Nouveau jour : les quêtes finies d'hier pas encore prises sont payées d'office. */
+    hier: 'Tes quêtes finies d’hier : +{n} pièces, rien ne se perd !',
   },
   /** Envies (icône de la nourriture préférée). {type} = nom de la nourriture, en minuscules. */
   envies: {
