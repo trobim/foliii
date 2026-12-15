@@ -1,14 +1,18 @@
-import type { CSSProperties, Ref } from 'react';
+import { useState, type CSSProperties, type Ref } from 'react';
 import {
   CHAMPIGNONS,
+  FRUITS,
+  LEGUMES,
   NOURRITURES,
   SEXES,
   TEXTES_AMIS,
   TEXTES_MARCHE,
+  TEXTES_CULTURES,
   TYPES,
   type Nourriture,
+  type RecolteId,
 } from '@foliii/content';
-import type { ActionCochon, Cochon, Ferme } from '@foliii/game-core';
+import { panier as panierDe, type ActionCochon, type Cochon, type Ferme } from '@foliii/game-core';
 import { BoutonRond } from './BoutonAction';
 import {
   anglesSurArc,
@@ -22,7 +26,7 @@ import {
   type MesuresMenu,
   type Rect,
 } from './geometrie';
-import { ICONES_MARCHE, Illustration } from './Illustrations';
+import { ICONES_CULTURES, ICONES_MARCHE, Illustration } from './Illustrations';
 import { Jauge } from './Jauge';
 import { remplir, TI } from './textes';
 
@@ -69,6 +73,62 @@ export function dispositionMenu(
   return ORDRE_MENU.map((bouton, i) => ({ bouton, angle: ANGLES_MENU[i] ?? 180 })).filter(
     (d) => !actions || actions.includes(d.bouton),
   );
+}
+
+/**
+ * Places du cercle qu'une récolte du panier prend, de la plus libre à la moins libre : d'abord
+ * celles des soins que la mangeoire et l'abreuvoir font disparaître (Légumes, Foin, Granulés, Eau),
+ * puis les autres (mode panier seulement, quand les récoltes prennent tout le cercle).
+ */
+const PLACES_PANIER: readonly BoutonMenu[] = [
+  'legumes',
+  'foin',
+  'granules',
+  'eau',
+  'champignons-exotiques',
+  'calin',
+];
+
+/** Une sorte du panier (`panier(ferme)` de game-core) posée sur le cercle. */
+export interface RecolteEnPlace {
+  recolte: RecolteId;
+  n: number;
+  angle: number;
+}
+
+/**
+ * Le cercle avec le panier (potager, verger) :
+ * - les récoltes tiennent dans les places libres : chacune y a son bouton « donner » direct ;
+ * - sinon, le bouton « Mon panier » de la fiche (`bascule`) passe le cercle en mode panier, où les
+ *   récoltes (6 sortes au plus) prennent les six places, à la place des soins.
+ * Panier vide : rien ne change. Pas d'inventaire permanent : le panier ne se voit qu'ici.
+ */
+export function dispositionAvecPanier(
+  actions: readonly ActionCochon[] | undefined,
+  recoltes: readonly { recolte: RecolteId; n: number }[],
+  modePanier: boolean,
+): {
+  soins: { bouton: BoutonMenu; angle: number }[];
+  recoltes: RecolteEnPlace[];
+  bascule: boolean;
+} {
+  const angleDe = (b: BoutonMenu) => ANGLES_MENU[ORDRE_MENU.indexOf(b)] ?? 180;
+  const poser = (places: readonly BoutonMenu[]) =>
+    recoltes.map((r, i) => ({ ...r, angle: angleDe(places[i]!) }));
+  const soins = dispositionMenu(actions);
+  if (recoltes.length === 0) return { soins, recoltes: [], bascule: false };
+  if (modePanier) return { soins: [], recoltes: poser(PLACES_PANIER), bascule: true };
+  const libres = PLACES_PANIER.filter((p) => !soins.some((s) => s.bouton === p));
+  if (recoltes.length <= libres.length) {
+    return { soins, recoltes: poser(libres), bascule: false };
+  }
+  return { soins, recoltes: [], bascule: true };
+}
+
+/** Nom et icône d'une récolte (LEGUMES ou FRUITS). */
+export function recolteDe(id: RecolteId): { nom: string; emoji: string } {
+  const r = LEGUMES.find((l) => l.id === id) ?? FRUITS.find((f) => f.id === id);
+  return { nom: r?.nom ?? id, emoji: r?.emoji ?? '' };
 }
 
 /** Le centre du cercle est un peu sous le haut de la tête (au milieu du cochon d'Inde). */
@@ -204,6 +264,8 @@ interface Props {
   actions: readonly ActionCochon[];
   /** Cœur cadenas de la fiche : garder (`true`) ou ne plus garder (`false`). */
   onGarder: (garde: boolean) => void;
+  /** Potager, verger : donner une récolte du panier à ce cochon d'Inde. */
+  onDonner?: ((recolte: RecolteId) => void) | undefined;
 }
 
 /** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
@@ -243,8 +305,12 @@ export function MenuCochon({
   onPerou,
   actions,
   onGarder,
+  onDonner,
 }: Props) {
-  const disposition = dispositionMenu(actions);
+  const [modePanier, setModePanier] = useState(false);
+  const avecPanier = dispositionAvecPanier(actions, onDonner ? panierDe(ferme) : [], modePanier);
+  const disposition = avecPanier.soins;
+  const enModePanier = modePanier && avecPanier.bascule;
   const angles = ANGLES_MENU;
   const garde = actions.includes('nePlusGarder');
   const peutGarder = garde || actions.includes('garder');
@@ -294,6 +360,28 @@ export function MenuCochon({
         {...place}
       >
         {x.rare && <StockChampis n={ferme.champignons} />}
+      </BoutonRond>
+    );
+  };
+
+  const boutonRecolte = (r: RecolteEnPlace) => {
+    const { nom: nomRecolte, emoji } = recolteDe(r.recolte);
+    return (
+      <BoutonRond
+        key={r.recolte}
+        classe="nourriture recolte"
+        emoji={emoji}
+        texte={nomRecolte}
+        nomAccessible={remplir(TEXTES_CULTURES.libelles.donner, {
+          type: nomRecolte.toLowerCase(),
+        })}
+        onClick={() => onDonner?.(r.recolte)}
+        {...surAnneau(r.angle)}
+        dessus={libelleAuDessus(r.angle)}
+      >
+        <span className="pastille-panier" aria-hidden="true">
+          {r.n}
+        </span>
       </BoutonRond>
     );
   };
@@ -373,6 +461,19 @@ export function MenuCochon({
           compacte
           couleur="bonheur"
         />
+        {avecPanier.bascule && (
+          <div className="carte-actions">
+            <button
+              type="button"
+              className={enModePanier ? 'bouton carte-panier ouvert' : 'bouton carte-panier'}
+              aria-pressed={enModePanier}
+              onClick={() => setModePanier((m) => !m)}
+            >
+              <Illustration emoji={ICONES_CULTURES.panier} classe="carte-perou-emoji" />
+              {TEXTES_CULTURES.libelles.panier}
+            </button>
+          </div>
+        )}
         {(peutGarder || onPerou) && (
           <div className="carte-actions">
             {peutGarder && (
@@ -402,6 +503,7 @@ export function MenuCochon({
       </div>
 
       {disposition.map((d) => bouton(d.bouton, d.angle))}
+      {avecPanier.recoltes.map(boutonRecolte)}
       <span id={ID_STOCK} className="masque">
         {remplir(TI.enStock, { n: ferme.champignons })}
       </span>
