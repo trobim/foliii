@@ -61,6 +61,7 @@ import {
 import { ContexteForme } from './planContexte';
 import { Marche } from './Marche';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
+import { ArcheCourse, OmbresArche } from './ArcheCourse';
 import { NIVEAUX_CABANE, cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
@@ -191,6 +192,13 @@ export interface PrairieProps {
    * pas). Absent : la boîte compte comme le décor.
    */
   onToucherBoite?: (() => void) | undefined;
+  /**
+   * Mini-jeu : l'arche de départ de la course, à sa pose (`placement`). Faux ou absent : pas
+   * d'arche (visite chez un copain).
+   */
+  course?: boolean | undefined;
+  /** Appui sur l'arche de la course (un glissé ne touche pas). */
+  onToucherCourse?: (() => void) | undefined;
 }
 
 export type { NidEnScene, DepartEnScene, MarcheEnScene, DeplacementEnScene, PlacementEnScene };
@@ -333,6 +341,8 @@ export function Prairie({
   deplacement = null,
   boite = null,
   onToucherBoite,
+  course = false,
+  onToucherCourse,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
@@ -598,6 +608,23 @@ export function Prairie({
               onToucher={onToucherBoite}
               onAutre={() => onSelection(null)}
               mouvementReduit={mouvementReduit}
+              ombres={false}
+            />
+          </ObjetPose>
+        )}
+        {course && (
+          <ObjetPose
+            objet="course"
+            sol={<OmbresArche palette={palette} />}
+            palette={palette}
+            placement={placement}
+            deplacement={deplacement}
+            mouvementReduit={mouvementReduit}
+          >
+            <ArcheCourse
+              palette={palette}
+              onToucher={onToucherCourse}
+              onAutre={() => onSelection(null)}
               ombres={false}
             />
           </ObjetPose>

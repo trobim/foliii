@@ -225,6 +225,18 @@ export interface Ferme {
    * existe seulement si son achat est fait.
    */
   extensions: ExtensionsFerme;
+  /**
+   * Mini-jeu « La course » : prix du jour et meilleure place. Facultatif (une ferme qui n'a
+   * jamais couru n'en a pas ; voir `etatCourse`).
+   */
+  course?: EtatCourse | undefined;
+}
+
+/** Mini-jeu « La course » : courses payées le jour `jour` (Zurich) et meilleure place (1 à 4). */
+export interface EtatCourse {
+  jour: number;
+  payees: number;
+  meilleure: number | null;
 }
 
 export type Action =
@@ -258,7 +270,9 @@ export type Action =
   /** J3 : récupérer la récompense de la quête finie. */
   | { type: 'recompenseQuete' }
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
-  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation };
+  | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
+  /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
+  | { type: 'finirCourse'; place: number };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
@@ -295,6 +309,8 @@ export type Message = (
   | { groupe: 'absence'; cle: keyof typeof TEXTES.absence; valeurs: Valeurs }
   /** v6 : TEXTES_PLACEMENT (objet posé ou refusé). */
   | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
+  /** Mini-jeu « La course » : message après une course (TEXTES_COURSE). */
+  | { groupe: 'course'; cle: 'piquouGain' | 'sansGain'; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */

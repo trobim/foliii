@@ -16,6 +16,9 @@ import { TEXTES_COMPTE } from './compte';
 /* Extensions de la ferme : des bandes de terrain sur un côté entier (voir extensions.ts). */
 export * from './extensions';
 
+/* Mini-jeu « La course » (voir course.ts). */
+export * from './course';
+
 /* J5 : les copains (amis, cadeaux, émojis, classement ; voir amis.ts). */
 export * from './amis';
 

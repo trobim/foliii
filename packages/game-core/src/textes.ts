@@ -2,6 +2,7 @@ import {
   ACHATS,
   QUETES,
   TEXTES,
+  TEXTES_COURSE,
   TEXTES_MARCHE,
   TEXTES_PLACEMENT,
   VILLAGEOIS,
@@ -50,6 +51,8 @@ function modeleDe(message: Message): string {
       return QUETES.find((q) => q.id === message.cle)?.consigne ?? '';
     case 'placement':
       return TEXTES_PLACEMENT[message.cle];
+    case 'course':
+      return TEXTES_COURSE[message.cle];
     default:
       return (TEXTES[message.groupe] as Record<string, string>)[message.cle] ?? '';
   }

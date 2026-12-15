@@ -27,6 +27,7 @@ import { installerAuNid, messageNid, naitre } from './naissances';
 import { aLeNid, auNid as nidDuCochon, avecNid, nidDe, nidsDe } from './nids';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
+import { finirCourse } from './course';
 import { avancerQuete, recompenserQuete } from './quetes';
 import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
@@ -234,7 +235,13 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
 type ActionMarche = Extract<
   Action,
   {
-    type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' | 'deplacerObjet';
+    type:
+      | 'servirVillageois'
+      | 'acheter'
+      | 'garder'
+      | 'recompenseQuete'
+      | 'deplacerObjet'
+      | 'finirCourse';
   }
 >;
 type ActionSoin = Exclude<Action, ActionMarche>;
@@ -243,7 +250,8 @@ const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'acheter' ||
   a.type === 'garder' ||
   a.type === 'recompenseQuete' ||
-  a.type === 'deplacerObjet';
+  a.type === 'deplacerObjet' ||
+  a.type === 'finirCourse';
 
 /** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
 const resultatJ3 = (
@@ -294,6 +302,8 @@ function agirMarche(
       return resultat(recompenserQuete(f));
     case 'deplacerObjet':
       return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
+    case 'finirCourse':
+      return resultat({ ok: true, ...finirCourse(f, action.place, maintenant) });
   }
 }
 

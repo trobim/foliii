@@ -163,7 +163,9 @@ export type ObjetId =
   // Extensions : le 2e nid, celui du jardin des copains.
   | 'nid2'
   | 'piquou'
-  | 'boite';
+  | 'boite'
+  // Mini-jeu : l'arche de départ de la course.
+  | 'course';
 
 /**
  * Les nids douillets, dans l'ordre : le nid de départ (`ferme.nid`), puis un nid par extension qui
@@ -420,6 +422,16 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     acces: [],
     visuel: 'Boîte aux lettres en bois sur un piquet, toit arrondi rouge, petit drapeau jaune.',
   },
+  {
+    // La course (mini-jeu) : on la lance en touchant l'arche. Toujours là, déplaçable.
+    id: 'course',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 4 },
+    rotationDepart: 0,
+    // Seul le joueur la touche : aucun accès cochon exigé.
+    acces: [],
+    visuel: 'Arche de départ : deux poteaux ronds, des fanions en feutre, un damier au sol.',
+  },
 ];
 
 /** Points fixes de la ferme de départ (8 × 8) : le portillon (4, 7). */
@@ -470,5 +482,6 @@ export const TEXTES_PLACEMENT = {
     nid2: 'Nid du jardin',
     piquou: 'Piquou',
     boite: 'Boîte',
+    course: 'Course',
   },
 } as const;

@@ -9,3 +9,4 @@
 export { MiniDefi, DUREE_MESSAGE_FIN, type PropsMiniDefi } from './MiniDefi';
 export { choisirMiniDefi, type MiniDefiId } from './logique';
 export { TME } from './textes';
+export { Course, type PropsCourse } from './course/Course';

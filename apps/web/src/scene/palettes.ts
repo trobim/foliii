@@ -221,6 +221,30 @@ export interface Palette {
     lettre: string;
     cachet: string;
   };
+  /**
+   * Mini-jeu « La course » : l'arche de départ de la ferme (poteaux, fanions, damier) et la piste
+   * en feutrine (couloirs cousus, bottes de foin, tunnels, pissenlits).
+   */
+  course: {
+    poteau: string;
+    poteauBord: string;
+    corde: string;
+    fanions: readonly string[];
+    damierClair: string;
+    damierFonce: string;
+    piste: string;
+    pisteBord: string;
+    couture: string;
+    herbe: string;
+    herbeClaire: string;
+    foin: string;
+    foinLien: string;
+    tunnel: string;
+    tunnelInterieur: string;
+    pissenlit: string;
+    pissenlitCoeur: string;
+    tige: string;
+  };
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
   /**
@@ -432,6 +456,26 @@ const PRAIRIE: Palette = {
     bouton: '#ffd23f',
     lettre: '#fdf0d5',
     cachet: '#ff5f8f',
+  },
+  course: {
+    poteau: '#e9c48f',
+    poteauBord: '#d19c60',
+    corde: '#fdf0d5',
+    fanions: ['#ff8fb1', '#ffd23f', '#8cc4f5', '#b9a3f0', '#9be08a'],
+    damierClair: '#fdf6ea',
+    damierFonce: '#5b4a42',
+    piste: '#8fa79a',
+    pisteBord: '#7d9688',
+    couture: '#fdf0d5',
+    herbe: '#8fcf6a',
+    herbeClaire: '#a8dc84',
+    foin: '#e8c66a',
+    foinLien: '#b98a4a',
+    tunnel: '#c3a6ee',
+    tunnelInterieur: '#9a7fd0',
+    pissenlit: '#ffd23f',
+    pissenlitCoeur: '#ffb020',
+    tige: '#6fb54e',
   },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
   ambiance: {

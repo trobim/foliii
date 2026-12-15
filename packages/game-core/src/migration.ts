@@ -37,6 +37,7 @@ import type {
   Nid,
   NidEnPlusId,
   NidOccupe,
+  EtatCourse,
   NidsEnPlus,
   VillageoisAttente,
   Voyage,
@@ -516,7 +517,16 @@ function lireV6(x: Objet): Ferme | null {
     const r = (c as { rotation?: unknown }).rotation;
     disposition[id] = { i: c.i, j: c.j, rotation: estRotation(r) ? r : disposition[id].rotation };
   }
-  return finirV6({ ...base, disposition }, absents);
+  const course = lireCourse(x.course);
+  return finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
+}
+
+/** La course d'une v6 (facultative) : abîmée ou absente → oubliée (`undefined`). */
+function lireCourse(x: unknown): EtatCourse | undefined {
+  if (!estObjet(x) || !estEntier(x.jour, 0) || !estEntier(x.payees, 0)) return undefined;
+  const m = x.meilleure;
+  const meilleure = estEntier(m, 1) && m <= 4 ? m : null;
+  return { jour: x.jour, payees: x.payees, meilleure };
 }
 
 /** Le côté d'une zone de la PR 93 voisine de la ferme ((−1, 0) = gauche…), sinon `undefined`. */
