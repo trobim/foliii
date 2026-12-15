@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { cachettesCacheCache, creerFerme, objetsPresents, tailleGrille } from '@foliii/game-core';
 import {
   BOTTE,
+  MARGE_SORTIE,
+  auBord,
+  choisirEntree,
+  limitesParDefaut,
+  pointDeSortie,
+  pointsCadrage,
+  reserveHaut,
+  RESERVE_HAUT_FIN,
+  RESERVE_HAUT_JEU,
   DUREE_EMPREINTE,
   DUREE_JAILLIT,
   DUREE_SORTIE,
@@ -30,6 +39,7 @@ import {
   type CachetteEnScene,
 } from './cacheCacheScene';
 import { casesOccupees, caseSousPointLibre, centreCase, cleCase } from './placementScene';
+import { planDe } from './plan';
 
 const ferme = creerFerme(0);
 const taille = tailleGrille(ferme);
@@ -93,8 +103,8 @@ describe('cache-cache dans la scène : cachettes', () => {
     for (const graine of [1, 5, 9]) {
       const { partie, cachettes } = partieDe(graine);
       cachettes.forEach((c, i) => {
-        const acces = partie.cachettes[i]!.acces[0];
-        if (acces) expect(c.entree).toEqual(centreCase(acces, taille));
+        const acces = partie.cachettes[i]!.acces.map((k) => centreCase(k, taille));
+        if (acces.length > 0) expect(acces).toContainEqual(c.entree);
         expect(dansEmprise(c, c.entree[0], c.entree[1], -1e-9)).toBe(false);
         expect(dansEmprise(c, c.ouverture[0], c.ouverture[1])).toBe(true);
         const bord = Math.max(
@@ -106,9 +116,9 @@ describe('cache-cache dans la scène : cachettes', () => {
     }
   });
 
-  it('fait réapparaître le vrai Chocolat devant la bonne cachette', () => {
+  it('fait réapparaître le vrai Chocolat devant la bonne cachette, dans l’enclos', () => {
     const { partie, cachettes } = partieDe(4);
-    expect(retourChocolat(partie, taille)).toEqual(cachettes[partie.bonne]!.entree);
+    expect(retourChocolat(partie, taille)).toEqual(cachettes[partie.bonne]!.sortie);
   });
 });
 
@@ -219,14 +229,14 @@ describe('cache-cache dans la scène : secousses, bottes et fin', () => {
     for (let t = 0; t <= DUREE_JAILLIT; t += 0.05) haut = Math.max(haut, poseJaillit(bonne, t).y);
     expect(haut).toBeGreaterThan(bonne.hauteur);
     const fin = poseJaillit(bonne, DUREE_JAILLIT + 1);
-    expect(fin).toMatchObject({ x: bonne.entree[0], z: bonne.entree[1], y: 0, echelle: 1 });
+    expect(fin).toMatchObject({ x: bonne.sortie[0], z: bonne.sortie[1], y: 0, echelle: 1 });
     expect(fin.fini).toBe(true);
   });
 
   it('la fait sortir toute seule (ratée), puis rigoler devant l’entrée', () => {
     expect(poseSortie(bonne, 0)).toMatchObject({ rire: 0 });
     const fin = poseSortie(bonne, DUREE_SORTIE);
-    expect(fin).toMatchObject({ x: bonne.entree[0], z: bonne.entree[1], echelle: 1, rire: 1 });
+    expect(fin).toMatchObject({ x: bonne.sortie[0], z: bonne.sortie[1], echelle: 1, rire: 1 });
   });
 
   it('laisse dépasser un petit bout d’elle, à l’ouverture, le nez dans la cachette', () => {
@@ -246,5 +256,85 @@ describe('cache-cache dans la scène : secousses, bottes et fin', () => {
       expect(brin(n, Number.NaN, 1).visible).toBe(false);
       expect(brin(n, 0.2, 1).y).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('cache-cache dans la scène : Chocolat sort toujours dans l’enclos', () => {
+  const cloture = planDe(taille).cloture;
+
+  it('prend la ligne de la clôture du plan par défaut', () => {
+    const l = limitesParDefaut(taille);
+    expect(l).toEqual({
+      xMin: cloture.xMin,
+      xMax: cloture.xMax,
+      zMin: cloture.zMin,
+      zMax: cloture.zMax,
+    });
+  });
+
+  it('garde la première case d’accès, sauf si elle longe la clôture', () => {
+    const l = limitesParDefaut(8);
+    // Une botte le long de la clôture de gauche : l’accès vers l’intérieur passe devant.
+    expect(
+      choisirEntree(
+        [
+          [-3.5, 0.5],
+          [-2.5, -0.5],
+        ],
+        l,
+      ),
+    ).toEqual([-2.5, -0.5]);
+    // Deux accès bien à l’intérieur : le premier (l’ouverture de l’objet).
+    expect(
+      choisirEntree(
+        [
+          [0.5, -0.5],
+          [0.5, 0.5],
+        ],
+        l,
+      ),
+    ).toEqual([0.5, -0.5]);
+    expect(choisirEntree([], l)).toBeNull();
+  });
+
+  it('ramène le point de sortie loin de la barrière', () => {
+    const l = limitesParDefaut(8);
+    expect(pointDeSortie([-3.5, 3.5], l)).toEqual([l.xMin + MARGE_SORTIE, l.zMax - MARGE_SORTIE]);
+    expect(pointDeSortie([0.5, -1.5], l)).toEqual([0.5, -1.5]);
+  });
+
+  it('pour toutes les parties, jaillit et sort sans jamais traverser la clôture', () => {
+    for (const graine of Array.from({ length: 120 }, (_, k) => k + 1)) {
+      const partie = cachettesCacheCache(ferme, graine);
+      const cachettes = cachettesEnScene(partie, taille, undefined, cloture);
+      for (const c of cachettes) {
+        // La sortie : dans l’enclos, assez loin de la barrière pour tout le corps.
+        expect(auBord(c.sortie, cloture)).toBeGreaterThanOrEqual(MARGE_SORTIE - 1e-9);
+        // L’entrée reste une case d’accès de la cachette (sauf la cabane, sans accès : devant).
+        const acces = partie.cachettes[c.index]!.acces.map((k) => centreCase(k, taille));
+        if (acces.length > 0) expect(acces).toContainEqual(c.entree);
+        for (let t = 0; t <= DUREE_JAILLIT + 0.01; t += 0.05) {
+          const p = poseJaillit(c, t);
+          expect(auBord([p.x, p.z], cloture)).toBeGreaterThan(0);
+        }
+        for (let t = 0; t <= DUREE_SORTIE + 0.01; t += 0.05) {
+          const p = poseSortie(c, t);
+          expect(auBord([p.x, p.z], cloture)).toBeGreaterThan(0);
+        }
+      }
+      const retour = retourChocolat(partie, taille, cloture)!;
+      expect(auBord(retour, cloture)).toBeGreaterThanOrEqual(MARGE_SORTIE - 1e-9);
+    }
+  });
+
+  it('cadre la clôture et le haut de chaque cachette, sous le bandeau ou la carte de fin', () => {
+    const { cachettes } = partieDe(3);
+    const points = pointsCadrage(cachettes, cloture);
+    expect(points).toContainEqual([cloture.xMin, 0, cloture.zMax]);
+    const cabane = cachettes.find((c) => c.id === 'cabane')!;
+    expect(points.some(([, y]) => y === cabane.hauteur)).toBe(true);
+    expect(reserveHaut('recherche')).toBe(RESERVE_HAUT_JEU);
+    expect(reserveHaut('trouvee')).toBe(RESERVE_HAUT_FIN);
+    expect(RESERVE_HAUT_FIN).toBeGreaterThan(RESERVE_HAUT_JEU);
   });
 });

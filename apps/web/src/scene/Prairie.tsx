@@ -15,7 +15,7 @@ import { identite } from './identite';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
 import { RenduMaquette } from './RenduMaquette';
-import { CameraLibre } from './CameraLibre';
+import { CameraLibre, type CadrageScene } from './CameraLibre';
 import {
   CochonPromeneur,
   SEUIL_GLISSE,
@@ -33,7 +33,16 @@ import {
   type SecoussesObjets,
 } from './Placement3D';
 import { CacheCache3D, type CacheCacheEnScene } from './CacheCache3D';
-import { casesBottes, retourChocolat, type Point } from './cacheCacheScene';
+import {
+  POLAIRE_JEU_PORTRAIT,
+  RESERVE_BAS,
+  cachettesEnScene,
+  casesBottes,
+  pointsCadrage,
+  reserveHaut,
+  retourChocolat,
+  type Point,
+} from './cacheCacheScene';
 import { Constructions } from './Constructions3D';
 import type { ObjetId } from '@foliii/content';
 import { lieuxDeJeu, type LieuJeu } from './jeuxScene';
@@ -453,7 +462,9 @@ export function Prairie({
   );
   const lieuxJeu = enJeu ? SANS_LIEU : lieux;
   // Où le vrai Chocolat réapparaît après la partie : devant la bonne cachette.
-  const retourJeu = cacheCache ? retourChocolat(cacheCache.partie, plan.taille) : null;
+  const retourJeu = cacheCache
+    ? retourChocolat(cacheCache.partie, plan.taille, plan.cloture)
+    : null;
   const [retour, setRetour] = useState<Point | null>(null);
   if (retourJeu && (retour?.[0] !== retourJeu[0] || retour[1] !== retourJeu[1])) {
     setRetour(retourJeu);
@@ -492,6 +503,20 @@ export function Prairie({
   // La cabane dans le repère de son emprise : l'`ObjetPose` la pose et la tourne (étape B).
   const cabane = cabaneLocale(niveauCabane);
   const zone = zoneCabane(cabane);
+  // Pendant la partie, la caméra cadre serré la ferme et toutes les cachettes, sous le bandeau.
+  const partieJeu = cacheCache?.partie ?? null;
+  const hautJeu = cacheCache ? reserveHaut(cacheCache.etat.phase) : 0;
+  const cadrage = useMemo<CadrageScene | null>(() => {
+    if (!partieJeu) return null;
+    const cachettes = cachettesEnScene(partieJeu, plan.taille, cabane.hauteur, plan.cloture);
+    return {
+      cle: `${plan.taille}|${cachettes.length}|${hautJeu}|${plan.cloture.xMin},${plan.cloture.zMax}`,
+      points: pointsCadrage(cachettes, plan.cloture),
+      haut: hautJeu,
+      bas: RESERVE_BAS,
+      polairePortrait: POLAIRE_JEU_PORTRAIT,
+    };
+  }, [partieJeu, plan.taille, plan.cloture, cabane.hauteur, hautJeu]);
 
   useEffect(
     () => () => {
@@ -521,9 +546,10 @@ export function Prairie({
             recul={reculPourIle(cadre)}
             recentrer={recentrer}
             mouvementReduit={mouvementReduit}
-            suivi={{ id: immobileId, positions }}
+            suivi={{ id: enJeu ? null : immobileId, positions }}
             bornes={bornes}
             decalage={vue}
+            cadrage={cadrage}
           />
           <Ciel palette={palette} />
           <RenduMaquette palette={palette} />
@@ -709,6 +735,7 @@ export function Prairie({
               palette={palette}
               taille={plan.taille}
               hauteurCabane={cabane.hauteur}
+              limites={plan.cloture}
               obstacles={prisesJeu}
               positions={positions}
               chocolat={chocolatEnScene(cochons, idChocolat)}

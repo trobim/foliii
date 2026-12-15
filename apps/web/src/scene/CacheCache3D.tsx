@@ -47,6 +47,7 @@ import {
   type CachetteEnScene,
   type Empreinte,
   type EtatCacheCacheScene,
+  type Limites,
   type Point,
   type TraceCourse,
 } from './cacheCacheScene';
@@ -78,6 +79,8 @@ export interface CacheCache3DProps {
   taille: number;
   /** Hauteur du modèle de la cabane affichée (`cabaneLocale(niveau).hauteur`). */
   hauteurCabane?: number | undefined;
+  /** Ligne de la clôture (`planDe(...).cloture`) : Chocolat sort toujours dans l'enclos. */
+  limites?: Limites | undefined;
   /** Cases prises (clés « i,j », bottes comprises) : Chocolat les contourne en courant. */
   obstacles: ReadonlySet<string>;
   /** Positions des cochons d'Inde de la ferme : Chocolat part de là où elle était. */
@@ -209,30 +212,48 @@ function textureBulle(texte: string, palette: Palette): CanvasTexture {
   return t;
 }
 
-/** Petite marque d'une cachette déjà fouillée : pastille crème et coche brune douce. */
+/**
+ * Marque d'une cachette déjà fouillée, lisible de loin sur téléphone : un jeton de feutrine
+ * crème (liseré blanc épais, petite épaisseur brune dessous comme les boutons « jouet ») avec une
+ * croix douce aux bouts ronds, terre cuite tendre (jamais rouge vif) : « ici, personne ».
+ */
 function textureMarque(palette: Palette): CanvasTexture {
-  const n = 96;
+  const n = 128;
   const toile = document.createElement('canvas');
   toile.width = n;
   toile.height = n;
   const ctx = toile.getContext('2d');
+  const r = n / 2 - 10;
   if (ctx) {
+    const rond = (dy: number, rayon: number, couleur: string) => {
+      ctx.fillStyle = couleur;
+      ctx.beginPath();
+      ctx.arc(n / 2, n / 2 - 4 + dy, rayon, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    // Épaisseur du jeton (dessous), liseré blanc, puis le fond crème.
+    rond(7, r, palette.marche.bulleOmbre);
+    rond(0, r, palette.marche.bulleBord);
+    rond(0, r - 8, palette.marche.bulle);
+    // Reflet doux en haut.
     ctx.fillStyle = palette.marche.bulleBord;
+    ctx.globalAlpha = 0.55;
     ctx.beginPath();
-    ctx.arc(n / 2, n / 2, n / 2 - 2, 0, Math.PI * 2);
+    ctx.ellipse(n / 2 - 12, n / 2 - 4 - r * 0.52, r * 0.36, r * 0.13, -0.35, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = palette.marche.bulle;
-    ctx.beginPath();
-    ctx.arc(n / 2, n / 2, n / 2 - 8, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Croix douce.
+    const c = n / 2;
+    const y = n / 2 - 4;
+    const d = r * 0.4;
     ctx.strokeStyle = palette.cacheCache.marque;
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 15;
     ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(n * 0.3, n * 0.52);
-    ctx.lineTo(n * 0.45, n * 0.66);
-    ctx.lineTo(n * 0.7, n * 0.36);
+    ctx.moveTo(c - d, y - d);
+    ctx.lineTo(c + d, y + d);
+    ctx.moveTo(c + d, y - d);
+    ctx.lineTo(c - d, y + d);
     ctx.stroke();
   }
   const t = new CanvasTexture(toile);
@@ -242,7 +263,7 @@ function textureMarque(palette: Palette): CanvasTexture {
 
 /** Taille à l'écran (px CSS) des bulles « Couic ! » / « Personne ! » et des marques. */
 export const PX_BULLE = { largeur: 128, hauteur: 60 } as const;
-export const PX_MARQUE = 34;
+export const PX_MARQUE = 46;
 
 /**
  * Un sprite qui garde la même taille à l'écran (`px` : largeur et hauteur en pixels), posé
@@ -294,6 +315,9 @@ function SpriteEcran({
   );
 }
 
+/** Une botte fouillée s'affaisse : plus basse et un peu plus large. */
+export const AFFAISSE = { haut: 0.72, large: 1.06 } as const;
+
 const ZERO = new Matrix4().makeScale(0, 0, 0);
 
 /** Point juste au-dessus d'une cachette (bulles, marques). */
@@ -322,6 +346,7 @@ export function CacheCache3D({
   palette,
   taille,
   hauteurCabane,
+  limites,
   obstacles,
   positions,
   chocolat,
@@ -330,8 +355,8 @@ export function CacheCache3D({
 }: CacheCache3DProps): JSX.Element {
   const p = palette.cacheCache;
   const cachettes = useMemo(
-    () => cachettesEnScene(partie, taille, hauteurCabane),
-    [partie, taille, hauteurCabane],
+    () => cachettesEnScene(partie, taille, hauteurCabane, limites),
+    [partie, taille, hauteurCabane, limites],
   );
   const bottes = useMemo(() => cachettes.filter((c) => c.sorte === 'botte'), [cachettes]);
   const geo = useMemo(() => creerGeometries(), []);
@@ -474,7 +499,9 @@ export function CacheCache3D({
       e.set(sec.rx, (hache(k, 9) - 0.5) * 0.5, sec.rz);
       q.setFromEuler(e);
       v.set(b.x, 0, b.z);
-      s.set(ech, ech * sec.ecrase * (vide ? 0.88 : 1), ech);
+      // Fouillée : la botte s'affaisse (plus basse, un peu plus large), comme vidée.
+      const large = vide ? AFFAISSE.large : 1;
+      s.set(ech * large, ech * sec.ecrase * (vide ? AFFAISSE.haut : 1), ech * large);
       if (ech <= 0.001) m.copy(ZERO);
       else m.compose(v, q, s);
       for (const ref of [corps, ficelles, touffes]) ref.current?.setMatrixAt(k, m);
@@ -533,7 +560,7 @@ export function CacheCache3D({
       visible = true;
       ({ x, z, y } = pj);
       ech = pj.echelle;
-      angle = Math.atan2(bonne.entree[0] - bonne.x, bonne.entree[1] - bonne.z);
+      angle = Math.atan2(bonne.sortie[0] - bonne.x, bonne.sortie[1] - bonne.z);
       if (pj.fini) {
         faceCamera = true;
         const joie = mouvementReduit
@@ -548,8 +575,8 @@ export function CacheCache3D({
       ({ x, z } = ps);
       ech = ps.echelle;
       angle = Math.atan2(
-        bonne.entree[0] - bonne.ouverture[0],
-        bonne.entree[1] - bonne.ouverture[1],
+        bonne.sortie[0] - bonne.ouverture[0],
+        bonne.sortie[1] - bonne.ouverture[1],
       );
       if (ps.rire > 0) {
         faceCamera = true;
@@ -744,10 +771,10 @@ export function CacheCache3D({
           return (
             <SpriteEcran
               key={`marque-${i}`}
-              point={dessus(c, 0.05)}
+              point={dessus(c, 0.08)}
               px={[PX_MARQUE, PX_MARQUE]}
               map={textes.marque}
-              opacite={0.9}
+              pop
               mouvementReduit={mouvementReduit}
               ordre={12}
             />

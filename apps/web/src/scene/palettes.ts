@@ -376,7 +376,7 @@ const PRAIRIE: Palette = {
     ficelle: '#ee8a6c',
     empreinte: '#8a5a3a',
     fouillee: '#e6d8b4',
-    marque: '#a08a72',
+    marque: '#c47a5a',
   },
   marche: {
     arche: '#e9c48f',

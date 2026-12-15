@@ -10,7 +10,7 @@ import type { CachetteCacheCache, PartieCacheCache } from '@foliii/game-core';
 import { REGLAGES, estConstruction } from './constructionsScene';
 import { itineraire, type Point } from './jeuxScene';
 import { centreCase } from './placementScene';
-import { NIVEAUX_CABANE } from './cabaneScene';
+import { NIVEAUX_CABANE, RETRAIT_CLOTURE } from './cabaneScene';
 
 export type { Point };
 
@@ -58,8 +58,16 @@ export interface CachetteEnScene {
   dz: number;
   /** Hauteur du haut de la cachette (bulles, confettis, zone de toucher). */
   hauteur: number;
-  /** Centre de la case d'accès par où Chocolat entre (et ressort). */
+  /**
+   * Centre de la case d'accès par où Chocolat entre (et ressort) : parmi les cases d'accès, la
+   * plus à l'intérieur de l'enclos (loin de la clôture), voir `choisirEntree`.
+   */
   entree: Point;
+  /**
+   * Où Chocolat se pose en sortant (jaillit, sortie en rigolant, retour du vrai Chocolat) : la
+   * case d'accès, ramenée assez loin de la clôture pour que tout son corps reste dans l'enclos.
+   */
+  sortie: Point;
   /** Point du bord de l'emprise face à l'entrée : l'ouverture. */
   ouverture: Point;
   /** Zone de toucher : centre au sol, côtés et hauteur. */
@@ -67,6 +75,56 @@ export interface CachetteEnScene {
 }
 
 const borne = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/** Rectangle au sol (la ligne de la clôture : `planDe(...).cloture`). */
+export interface Limites {
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+}
+
+/** La clôture d'une ferme de côté `taille` sans bandes (même retrait que `plan.ts`). */
+export function limitesParDefaut(taille: number): Limites {
+  const d = taille / 2 - RETRAIT_CLOTURE;
+  return { xMin: -d, xMax: d, zMin: -d, zMax: d };
+}
+
+/**
+ * Distance gardée entre le centre de Chocolat qui sort et la clôture : à ECHELLE_COCHON, son
+ * corps (≈ 1,1 de long, tourné vers la caméra en biais) ne touche jamais la barrière.
+ */
+export const MARGE_SORTIE = 0.7;
+
+/** Distance du point (x, z) au bord le plus proche des limites (négative : dehors). */
+export function auBord([x, z]: Point, l: Limites): number {
+  return Math.min(x - l.xMin, l.xMax - x, z - l.zMin, l.zMax - z);
+}
+
+/**
+ * La case d'accès par où Chocolat entre et ressort : la première de la liste (l'ouverture de
+ * l'objet), sauf si elle longe la clôture et qu'une autre est plus à l'intérieur.
+ */
+export function choisirEntree(acces: readonly Point[], l: Limites): Point | null {
+  let meilleure: Point | null = null;
+  let note = -Infinity;
+  for (const p of acces) {
+    // Au-delà de 1,5 du bord, toutes se valent : la première de la liste garde la main.
+    const n = Math.min(auBord(p, l), 1.5);
+    if (n > note + 1e-9) {
+      note = n;
+      meilleure = p;
+    }
+  }
+  return meilleure;
+}
+
+/** Le point de sortie de Chocolat : `p` ramené à MARGE_SORTIE de la clôture au moins. */
+export function pointDeSortie(p: Point, l: Limites, marge = MARGE_SORTIE): Point {
+  const mx = Math.min(marge, (l.xMax - l.xMin) / 2);
+  const mz = Math.min(marge, (l.zMax - l.zMin) / 2);
+  return [borne(p[0], l.xMin + mx, l.xMax - mx), borne(p[1], l.zMin + mz, l.zMax - mz)];
+}
 
 /** Hauteur d'une cachette dans la scène. */
 export function hauteurCachette(c: CachetteCacheCache, hauteurCabane: number): number {
@@ -79,12 +137,14 @@ export function hauteurCachette(c: CachetteCacheCache, hauteurCabane: number): n
 /**
  * Les cachettes de la partie placées dans une ferme de côté `taille`, dans l'ordre de
  * `partie.cachettes` (l'index est celui du mini-jeu). `hauteurCabane` : hauteur du modèle de la
- * cabane affichée (`cabaneLocale(niveau).hauteur`).
+ * cabane affichée (`cabaneLocale(niveau).hauteur`). `limites` : la ligne de la clôture
+ * (`planDe(...).cloture`, bandes comprises) ; Chocolat sort toujours dedans.
  */
 export function cachettesEnScene(
   partie: PartieCacheCache,
   taille: number,
   hauteurCabane: number = NIVEAUX_CABANE[0]!.hauteur,
+  limites: Limites = limitesParDefaut(taille),
 ): CachetteEnScene[] {
   return partie.cachettes.map((c, index) => {
     const coins = c.cases.map((k) => centreCase(k, taille));
@@ -98,9 +158,12 @@ export function cachettesEnScene(
     const z = (z0 + z1) / 2;
     const dx = (x1 - x0) / 2;
     const dz = (z1 - z0) / 2;
-    // Entrée : la première case d'accès ; sinon juste devant (+z, vers la caméra).
-    const premier = c.acces[0];
-    const entree: Point = premier ? centreCase(premier, taille) : [x, z1 + 0.5];
+    // Entrée : la case d'accès la plus à l'intérieur ; sinon juste devant (+z, vers la caméra).
+    const entree: Point = choisirEntree(
+      c.acces.map((k) => centreCase(k, taille)),
+      limites,
+    ) ?? [x, z1 + 0.5];
+    const sortie = pointDeSortie(entree, limites);
     const ouverture: Point = [borne(entree[0], x0, x1), borne(entree[1], z0, z1)];
     const hauteur = hauteurCachette(c, hauteurCabane);
     return {
@@ -113,6 +176,7 @@ export function cachettesEnScene(
       dz,
       hauteur,
       entree,
+      sortie,
       ouverture,
       zone: {
         x,
@@ -130,10 +194,14 @@ export function casesBottes(partie: PartieCacheCache): string[] {
   return partie.cachettes.filter((c) => c.sorte === 'botte').map((c) => `${c.case.i},${c.case.j}`);
 }
 
-/** Où le vrai Chocolat réapparaît après la partie : devant la bonne cachette. */
-export function retourChocolat(partie: PartieCacheCache, taille: number): Point | null {
-  const bonne = cachettesEnScene(partie, taille)[partie.bonne];
-  return bonne ? bonne.entree : null;
+/** Où le vrai Chocolat réapparaît après la partie : devant la bonne cachette, dans l'enclos. */
+export function retourChocolat(
+  partie: PartieCacheCache,
+  taille: number,
+  limites: Limites = limitesParDefaut(taille),
+): Point | null {
+  const bonne = cachettesEnScene(partie, taille, undefined, limites)[partie.bonne];
+  return bonne ? bonne.sortie : null;
 }
 
 // --- La course de Chocolat pendant la démo ----------------------------------------------------
@@ -342,14 +410,15 @@ export const DUREE_JAILLIT = 0.85;
 
 /**
  * Chocolat jaillit de la cachette `c` (trouvée), `t` s après la fin : elle sort par le haut, fait
- * un grand bond et retombe devant l'entrée. Hauteur `y` au-dessus du sol, taille (de 0,6 à 1).
+ * un grand bond et retombe devant, sur son point de sortie dans l'enclos (jamais par-dessus la
+ * clôture). Hauteur `y` au-dessus du sol, taille (de 0,6 à 1).
  */
 export function poseJaillit(
   c: CachetteEnScene,
   t: number,
 ): { x: number; y: number; z: number; echelle: number; fini: boolean } {
   const u = borne(t / DUREE_JAILLIT, 0, 1);
-  const [ex, ez] = c.entree;
+  const [ex, ez] = c.sortie;
   const y0 = c.hauteur * 0.45;
   const bond = c.hauteur * 0.5 + 0.7;
   return {
@@ -366,7 +435,8 @@ export const DUREE_SORTIE = 0.9;
 
 /**
  * Chocolat sort toute seule de la cachette `c` (temps écoulé), `t` s après la fin : de
- * l'ouverture à l'entrée en grandissant, puis elle rigole (se dandine et sautille).
+ * l'ouverture à son point de sortie dans l'enclos en grandissant, puis elle rigole (se dandine
+ * et sautille).
  */
 export function poseSortie(
   c: CachetteEnScene,
@@ -374,7 +444,7 @@ export function poseSortie(
 ): { x: number; z: number; echelle: number; rire: number } {
   const u = borne(t / DUREE_SORTIE, 0, 1);
   const [ox, oz] = c.ouverture;
-  const [ex, ez] = c.entree;
+  const [ex, ez] = c.sortie;
   return {
     x: ox + (ex - ox) * u,
     z: oz + (ez - oz) * u,
@@ -433,4 +503,49 @@ export function brin(
     rz: a + age * 3,
     visible: y > -0.4,
   };
+}
+
+// --- Cadrage de la caméra pendant la partie --------------------------------------------------
+
+/** Hauteur de la clôture (à montrer en entier) dans le cadrage de la partie. */
+const HAUT_CLOTURE_CADRAGE = 0.6;
+
+/**
+ * Place gardée en haut de l'écran (px CSS) pour le bandeau de l'interface (ui/CacheCache.tsx) :
+ * le bandeau « Où est Chocolat ? » pendant la partie, la carte de fin (plus haute) après.
+ */
+export const RESERVE_HAUT_JEU = 100;
+export const RESERVE_HAUT_FIN = 240;
+export const RESERVE_BAS = 20;
+/**
+ * Sur téléphone (écran en hauteur), la partie se joue d'un peu plus haut : 34° depuis la
+ * verticale au lieu de 50°, la ferme remplit mieux l'écran et la cabane cache moins les bottes.
+ */
+export const POLAIRE_JEU_PORTRAIT = (34 * Math.PI) / 180;
+
+/**
+ * Les points que la caméra montre en entier pendant la partie : les coins de la clôture (au sol
+ * et en haut des poteaux) et le haut de chaque cachette (cabane comprise, son toit aussi).
+ */
+export function pointsCadrage(
+  cachettes: readonly CachetteEnScene[],
+  l: Limites,
+): Array<[number, number, number]> {
+  const points: Array<[number, number, number]> = [];
+  for (const x of [l.xMin, l.xMax]) {
+    for (const z of [l.zMin, l.zMax]) {
+      points.push([x, 0, z], [x, HAUT_CLOTURE_CADRAGE, z]);
+    }
+  }
+  for (const c of cachettes) {
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) points.push([c.x + sx * c.dx, c.hauteur, c.z + sz * c.dz]);
+    }
+  }
+  return points;
+}
+
+/** Réserve du haut de l'écran selon la phase (la carte de fin est plus haute que le bandeau). */
+export function reserveHaut(phase: EtatCacheCacheScene['phase']): number {
+  return phase === 'trouvee' || phase === 'ratee' ? RESERVE_HAUT_FIN : RESERVE_HAUT_JEU;
 }
