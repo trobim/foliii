@@ -10,6 +10,7 @@ import {
   OBJETS_DEPLACABLES,
   ORIGINES,
   QUETES,
+  QUETES_DU_JOUR,
   RARETES,
   REPRODUCTION,
   SOINS,
@@ -20,6 +21,7 @@ import {
   type CoteFerme,
   type MondeId,
   type ObjetId,
+  type QueteDuJourId,
   type SexeId,
   type TypeId,
 } from '@foliii/content';
@@ -514,6 +516,7 @@ function lireV6(x: Objet): Ferme | null {
     nidsEnPlus: lireNidsEnPlus(x),
     // J7 : le Mont Givre, facultatif (absent : île neuve, stock plein, Poupi caché).
     neige: lireNeige(x.neige, v5),
+    ...lireProgression(x),
   });
   const disposition: Disposition = dispositionDepart(tailleGrille(base));
   const absents = new Set<ObjetId>();
@@ -527,6 +530,38 @@ function lireV6(x: Objet): Ferme | null {
     disposition[id] = { i: c.i, j: c.j, rotation: estRotation(r) ? r : disposition[id].rotation };
   }
   return finirV6({ ...base, disposition }, absents);
+}
+
+/**
+ * Quêtes du jour et cadeaux de niveau d'une v6 (facultatifs). Abîmés ou absents : oubliés, et
+ * game-core les refait (nouveau tirage du jour, cadeaux comptés depuis l'XP).
+ */
+function lireProgression(x: Objet): Pick<Ferme, 'quetesDuJour' | 'cadeauxNiveau'> {
+  const sortie: Pick<Ferme, 'quetesDuJour' | 'cadeauxNiveau'> = {};
+  if (estEntier(x.cadeauxNiveau, 1)) sortie.cadeauxNiveau = x.cadeauxNiveau;
+  const q = x.quetesDuJour;
+  if (
+    estObjet(q) &&
+    typeof q.jour === 'string' &&
+    Array.isArray(q.quetes) &&
+    q.quetes.every(
+      (t) =>
+        estObjet(t) &&
+        QUETES_DU_JOUR.some((d) => d.id === t.id) &&
+        estEntier(t.progres, 0) &&
+        typeof t.recue === 'boolean',
+    )
+  ) {
+    sortie.quetesDuJour = {
+      jour: q.jour,
+      quetes: (q.quetes as Objet[]).map((t) => ({
+        id: t.id as QueteDuJourId,
+        progres: t.progres as number,
+        recue: t.recue as boolean,
+      })),
+    };
+  }
+  return sortie;
 }
 
 /** Le côté d'une zone de la PR 93 voisine de la ferme ((−1, 0) = gauche…), sinon `undefined`. */

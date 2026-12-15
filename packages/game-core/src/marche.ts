@@ -22,6 +22,7 @@ import { estAdulte } from './naissances';
 import { auNid } from './nids';
 import { evenementsNiveau } from './niveaux';
 import { avancerQuete, evenementsQuete } from './quetes';
+import { evenementsQuetesDuJour } from './quetesDuJour';
 import type {
   Cochon,
   Commande,
@@ -181,7 +182,11 @@ export function avancerMarche(avant: Ferme, apres: Ferme): Ferme {
 
 /** Niveaux franchis et quête finie entre deux états (actions comprises). */
 export function evenementsProgression(avant: Ferme, apres: Ferme): Evenement[] {
-  return [...evenementsNiveau(avant.xp, apres.xp), ...evenementsQuete(avant, apres)];
+  return [
+    ...evenementsNiveau(avant.xp, apres.xp),
+    ...evenementsQuete(avant, apres),
+    ...evenementsQuetesDuJour(avant, apres),
+  ];
 }
 
 /**

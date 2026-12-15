@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { refAvecSortie } from './sortieDouce';
 import { TEXTES, TEXTES_MARCHE } from '@foliii/content';
-import type { NiveauJoueur, QueteEnCours } from '@foliii/game-core';
+import type { QueteDuJourId } from '@foliii/content';
+import type { NiveauJoueur, QueteDuJourEnCours, QueteEnCours } from '@foliii/game-core';
 import { IconeFermer, IconePiquou } from './Icones';
 import { ICONES_MARCHE, Illustration } from './Illustrations';
 import { ProgressionPiquou } from './QuetesPiquou';
@@ -21,9 +22,15 @@ interface Props {
   niveau: NiveauJoueur;
   /** `queteEnCours(ferme)`. */
   quete: QueteEnCours | null;
-  /** Petit badge sur Piquou : une récompense de quête attend (`queteATerminer`). */
+  /** `quetesDuJourEnCours(ferme)`. */
+  quetesDuJour?: readonly QueteDuJourEnCours[];
+  /**
+   * Petit badge sur Piquou : une récompense de quête attend (`queteATerminer` ou
+   * `queteDuJourATerminer`).
+   */
   badge: boolean;
   onRecompense: () => void;
+  onRecompenseDuJour?: (quete: QueteDuJourId) => void;
   /** Le conseil du moment, en tête de la carte (Piquou ne le dit plus de lui-même). */
   conseil: string;
 }
@@ -68,8 +75,10 @@ export function Piquou({
   onFermerAide,
   niveau,
   quete,
+  quetesDuJour = [],
   badge,
   onRecompense,
+  onRecompenseDuJour = () => {},
   conseil,
 }: Props) {
   const refAide = useMemo(() => refAvecSortie(), []);
@@ -121,7 +130,13 @@ export function Piquou({
           </div>
           {/* Le défilement vit à l'intérieur de la carte : sa barre reste dans le coin arrondi. */}
           <div className="carte-piquou-defile">
-            <ProgressionPiquou niveau={niveau} quete={quete} onRecompense={onRecompense} />
+            <ProgressionPiquou
+              niveau={niveau}
+              quete={quete}
+              onRecompense={onRecompense}
+              quetesDuJour={quetesDuJour}
+              onRecompenseDuJour={onRecompenseDuJour}
+            />
             <section className="aide-section" role="region" aria-label={TI.aideTitre}>
               <p className="aide-titre">{TI.aideTitre}</p>
               <ul className="aide-gestes">

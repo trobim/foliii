@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   CHAMPIGNONS,
@@ -37,21 +37,6 @@ import {
 } from './index';
 import { chancesBebe } from './naissances';
 
-/*
- * Les niveaux 8 à 10 arrivent dans un autre fil (NIVEAUX). En attendant, ces tests les ajoutent
- * (mêmes valeurs que ce fil) pour atteindre NEIGE.niveauDeblocage ; s'ils sont déjà là, rien ne
- * change.
- */
-vi.mock('@foliii/content', async (importOriginal) => {
-  const reel = await importOriginal<typeof import('@foliii/content')>();
-  const manquants = [
-    { niveau: 8, xp: 1150 },
-    { niveau: 9, xp: 1500 },
-    { niveau: 10, xp: 1900 },
-  ].filter((n) => !reel.NIVEAUX.some((x) => x.niveau === n.niveau));
-  return { ...reel, NIVEAUX: [...reel.NIVEAUX, ...manquants] };
-});
-
 const SEC = 1_000;
 const HEURE = 3_600 * SEC;
 const T0 = 1_000 * HEURE;
@@ -60,7 +45,8 @@ const XP_NEIGE = NIVEAUX.find((n) => n.niveau === NEIGE.niveauDeblocage)!.xp;
 
 /** Une ferme au niveau de la porte de glace. */
 function ouverte(t = T0): Ferme {
-  return { ...creerFerme(t), xp: XP_NEIGE };
+  // Cadeaux des niveaux 8 à 10 déjà donnés : les pièces ne comptent que la Neige.
+  return { ...creerFerme(t), xp: XP_NEIGE, cadeauxNiveau: 10 };
 }
 
 /** Le 1er Givre de l'île, avec ce caractère (l'état est une valeur : on le règle à la main). */
