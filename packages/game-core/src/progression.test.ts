@@ -140,7 +140,8 @@ describe('achats', () => {
 });
 
 describe('cabane en 4 niveaux (section 9.1)', () => {
-  const RICHE = { pieces: 10_000, xp: 99_999 };
+  // Cadeaux de niveau déjà donnés : les pièces ne bougent que par l'achat testé.
+  const RICHE = { pieces: 10_000, xp: 99_999, cadeauxNiveau: NIVEAUX.length };
   const PLACES = (id: AchatId) => {
     const e = achat(id).effet;
     return e.genre === 'places' ? e.placesEnPlus : 0;
