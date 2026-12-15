@@ -52,3 +52,23 @@ export function superpose(positions: Positions, moi: Position): boolean {
 export function pasBloque(positions: Positions, moi: Position, nx: number, nz: number): boolean {
   return tropPres(positions, moi, nx, nz) && seRapproche(positions, moi, nx, nz);
 }
+
+/**
+ * Comme `pasBloque`, mais les cochons d'Inde se serrent (écart × `serre`) : en allant manger,
+ * boire ou jouer, ils se frôlent sans se chevaucher.
+ */
+export function pasBloqueSerre(
+  positions: Positions,
+  moi: Position,
+  nx: number,
+  nz: number,
+  serre: number,
+): boolean {
+  for (const p of positions.values()) {
+    if (p === moi) continue;
+    const limite = ecart(p, moi) * serre;
+    const apres = Math.hypot(p.x - nx, p.z - nz);
+    if (apres < limite && apres < Math.hypot(p.x - moi.x, p.z - moi.z)) return true;
+  }
+  return false;
+}

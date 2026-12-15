@@ -40,7 +40,7 @@ export function Construction({
 }): JSX.Element {
   const r = REGLAGES[id];
   const { largeur, profondeur } = empriseConstruction(id);
-  return (
+  const modele = (
     <Modele
       nom={r.modele}
       taille={1}
@@ -55,6 +55,7 @@ export function Construction({
       secours={<ConstructionCode id={id} palette={palette} />}
     />
   );
+  return r.tourne ? <group rotation={[0, r.tourne, 0]}>{modele}</group> : modele;
 }
 
 /**

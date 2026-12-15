@@ -27,6 +27,8 @@ import { Fleurs, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorModeles';
 import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import { Constructions } from './Constructions3D';
+import type { ObjetId } from '@foliii/content';
+import { lieuxDeJeu, type LieuJeu } from './jeuxScene';
 import { TerrainsAVendre } from './Terrains';
 import { JardinsDesCopains } from './Jardin';
 import { englobant, rectTerrain } from './terrainsPlan';
@@ -276,6 +278,24 @@ export function decalageVue(ile: Ile, taille: number): { x: number; z: number } 
  * Ensemble de clés « i,j » depuis leur liste jointe par « ; » (vide : aucune), même référence
  * tant que la liste ne change pas.
  */
+/**
+ * Lieux où les cochons d'Inde mangent, boivent et jouent : recalculés seulement quand la clé
+ * (disposition, objets présents, objet soulevé), les cases prises ou la taille changent.
+ */
+function useLieux(
+  cle: string,
+  placement: PlacementEnScene,
+  prises: ReadonlySet<string>,
+  taille: number,
+  souleve: ObjetId | null,
+): LieuJeu[] {
+  return useMemo(
+    () => lieuxDeJeu(placement, prises, taille, souleve),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `placement` et `souleve` sont dans `cle`
+    [cle, prises, taille],
+  );
+}
+
 function useEnsembleDeCles(cle: string): ReadonlySet<string> {
   return useMemo(() => new Set(cle === '' ? [] : cle.split(';')), [cle]);
 }
@@ -368,6 +388,17 @@ export function Prairie({
     .join(';');
   // Mêmes références tant que les cases ne changent pas.
   const prises = useEnsembleDeCles(clePrises);
+  // Lieux où les cochons d'Inde vont manger, boire et jouer (sauf l'objet soulevé), et qui y
+  // est déjà (une place par lieu).
+  const souleve = deplacement?.objet ?? null;
+  const lieux = useLieux(
+    `${JSON.stringify(placement.disposition)}|${placement.presents.join(',')}|${souleve ?? ''}`,
+    placement,
+    prises,
+    plan.taille,
+    souleve,
+  );
+  const reserves = useRef(new Map<string, string>());
   const caches = useEnsembleDeCles(cleCaches);
   const paves = useEnsembleDeCles(cleChemin);
   // Île d'avant : quand la ferme grandit (cabane ou bande), les dalles neuves poussent en douceur.
@@ -603,6 +634,8 @@ export function Prairie({
               apparition={presents !== null && !presents.has(id)}
               foule={foule}
               obstacles={prises}
+              lieux={lieux}
+              reserves={reserves}
             />
           );
         })}
