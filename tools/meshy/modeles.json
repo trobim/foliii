@@ -160,6 +160,54 @@
         "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
         "polycount": 8000
       }
+    },
+    {
+      "slug": "jeux-maison",
+      "image": "tools/meshy/images/jeux-maison.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    },
+    {
+      "slug": "jeux-foin",
+      "image": "tools/meshy/images/jeux-foin.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    },
+    {
+      "slug": "jeux-tunnel",
+      "image": "tools/meshy/images/jeux-tunnel.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 5000
+      }
+    },
+    {
+      "slug": "jeux-jouets",
+      "image": "tools/meshy/images/jeux-jouets.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    },
+    {
+      "slug": "jeux-sol",
+      "image": "tools/meshy/images/jeux-sol.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 6000
+      }
+    },
+    {
+      "slug": "jeux-aire",
+      "image": "tools/meshy/images/jeux-aire.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 8000
+      }
     }
   ]
 }
