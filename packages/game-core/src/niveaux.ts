@@ -1,9 +1,9 @@
-import { ACHATS, NIVEAUX } from '@foliii/content';
-import type { Evenement } from './types';
+import { ACHATS, NIVEAUX, ORIGINES } from '@foliii/content';
+import type { Evenement, Ferme, Message } from './types';
 
 /** Le niveau du joueur, lu dans son XP cumulée. */
 export interface NiveauJoueur {
-  /** 1 à NIVEAUX.length (5 en J3). */
+  /** 1 à NIVEAUX.length. */
   niveau: number;
   /** XP gagnée depuis le début de ce niveau. */
   xpDansNiveau: number;
@@ -13,7 +13,7 @@ export interface NiveauJoueur {
 
 /**
  * Niveau, XP dans le niveau et XP qu'il faut pour le niveau entier (barre d'XP de la carte de
- * Piquou). Ex. 0 → niveau 1 (0 / 75), 75 → niveau 2 (0 / 110), 850 → niveau 7 (dernier du contenu).
+ * Piquou). Ex. 0 → niveau 1 (0 / 75), 75 → niveau 2 (0 / 110), 1900 → niveau 10 (dernier du contenu).
  */
 export function niveauDe(xp: number): NiveauJoueur {
   const v = Number.isFinite(xp) ? Math.max(0, xp) : 0;
@@ -28,25 +28,69 @@ export function niveauDe(xp: number): NiveauJoueur {
   };
 }
 
+/** Premier niveau qui donne un cadeau : les joueurs d'avant les cadeaux n'en ratent aucun. */
+const PREMIER_CADEAU = Math.min(
+  ...NIVEAUX.filter((n) => n.cadeau !== undefined).map((n) => n.niveau),
+);
+
+/** Plus haut niveau dont le cadeau est déjà donné (champ absent : voir `Ferme.cadeauxNiveau`). */
+export const cadeauxDonnes = (ferme: Ferme) =>
+  ferme.cadeauxNiveau ?? Math.min(niveauDe(ferme.xp).niveau, PREMIER_CADEAU - 1);
+
+/**
+ * Donne les cadeaux de Piquou (NIVEAUX[].cadeau) des niveaux atteints et pas encore fêtés, une
+ * seule fois chacun, quel que soit le chemin de l'XP (action, naissance pendant l'absence…).
+ */
+export function donnerCadeauxNiveau(ferme: Ferme): Ferme {
+  const deja = cadeauxDonnes(ferme);
+  const niveau = niveauDe(ferme.xp).niveau;
+  // Rien à donner : la ferme ne change pas (le champ absent reste absent).
+  if (niveau <= deja) return ferme;
+  const pieces = NIVEAUX.filter((n) => n.niveau > deja && n.niveau <= niveau).reduce(
+    (s, n) => s + (n.cadeau ?? 0),
+    0,
+  );
+  return { ...ferme, pieces: ferme.pieces + pieces, cadeauxNiveau: niveau };
+}
+
+/** Ce que Piquou dit d'un niveau franchi : monde, achat débloqué (ou bientôt), sinon le cadeau. */
+function annonce(n: (typeof NIVEAUX)[number]): Message {
+  const valeurs = { n: n.niveau, nom: String(n.cadeau) };
+  const cadeau: Message | undefined =
+    n.cadeau === undefined ? undefined : { groupe: 'marche', cle: 'niveaux.cadeauEnPlus', valeurs };
+  if (n.monde) {
+    const m: Message = {
+      groupe: 'marche',
+      cle: 'niveaux.monde',
+      valeurs: { n: n.niveau, nom: ORIGINES[n.monde].nom },
+    };
+    return cadeau ? { ...m, suite: cadeau } : m;
+  }
+  const achat = ACHATS.find((x) => x.id === n.debloque);
+  if (achat) {
+    const bientot = achat.effet.genre === 'bientot';
+    const m: Message = {
+      groupe: 'marche',
+      cle: bientot ? 'niveaux.bientot' : 'niveaux.gagne',
+      valeurs: { n: n.niveau, nom: achat.nom },
+    };
+    return cadeau ? { ...m, suite: cadeau } : m;
+  }
+  return cadeau
+    ? { groupe: 'marche', cle: 'niveaux.cadeau', valeurs }
+    : { groupe: 'marche', cle: 'niveaux.max', valeurs: { n: n.niveau } };
+}
+
 /** Un événement `niveauGagne` par niveau franchi entre deux XP (annoncé par Piquou). */
 export function evenementsNiveau(xpAvant: number, xpApres: number): Evenement[] {
   const de = niveauDe(xpAvant).niveau;
   const a = niveauDe(xpApres).niveau;
-  const evenements: Evenement[] = [];
-  for (const n of NIVEAUX) {
-    if (n.niveau <= de || n.niveau > a) continue;
-    const achat = ACHATS.find((x) => x.id === n.debloque);
-    const bientot = achat?.effet.genre === 'bientot';
-    evenements.push({
-      type: 'niveauGagne',
-      niveau: n.niveau,
-      debloque: n.debloque,
-      message: {
-        groupe: 'marche',
-        cle: bientot ? 'niveaux.bientot' : 'niveaux.gagne',
-        valeurs: { n: n.niveau, nom: achat?.nom ?? '' },
-      },
-    });
-  }
-  return evenements;
+  return NIVEAUX.filter((n) => n.niveau > de && n.niveau <= a).map((n) => ({
+    type: 'niveauGagne' as const,
+    niveau: n.niveau,
+    ...(n.debloque === undefined ? {} : { debloque: n.debloque }),
+    ...(n.monde === undefined ? {} : { monde: n.monde }),
+    ...(n.cadeau === undefined ? {} : { cadeau: n.cadeau }),
+    message: annonce(n),
+  }));
 }

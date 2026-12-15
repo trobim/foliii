@@ -27,7 +27,9 @@ import { installerAuNid, messageNid, naitre } from './naissances';
 import { aLeNid, auNid as nidDuCochon, avecNid, nidDe, nidsDe } from './nids';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
+import { donnerCadeauxNiveau } from './niveaux';
 import { avancerQuete, recompenserQuete } from './quetes';
+import { recompenserQueteDuJour, renouvelerQuetesDuJour } from './quetesDuJour';
 import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
 export type { Action, Cochon, Ferme, Reaction, Resultat } from './types';
@@ -155,10 +157,23 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   f = installerAuNid(f, t);
   // Les cartes du Pérou d'abord (champignons offerts), puis le marché, qui compare à l'état
   // d'avant le passage du temps (naissances → XP, villageois, envies).
-  return avancerMarche(
+  // Le nouveau jour d'abord : une naissance de ce matin compte pour les quêtes d'aujourd'hui.
+  const g = avancerMarche(
     ferme,
-    recevoirCartes({ ...f, ...rechargerChampignons(ferme, maintenant) }, t),
+    renouvelerQuetesDuJour(
+      recevoirCartes({ ...f, ...rechargerChampignons(ferme, maintenant) }, t),
+      t,
+    ),
   );
+  return progression(g, t);
+}
+
+/**
+ * Après le temps ou une action : les cadeaux des niveaux atteints (`donnerCadeauxNiveau`), puis
+ * les quêtes du jour du jour de `t` (`renouvelerQuetesDuJour`).
+ */
+function progression(ferme: Ferme, t: number): Ferme {
+  return renouvelerQuetesDuJour(donnerCadeauxNiveau(ferme), t);
 }
 
 /** Heure d'arrivée de la carte postale d'un voyage (ms). */
@@ -219,12 +234,24 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
     if (!envie && r.ok && action.type === 'nourrir') {
       r = { ...r, ferme: avancerQuete(r.ferme, 'nourrir') };
     }
+    // Quêtes du jour : câlin, ménage, nid préparé avec le mini-défi réussi.
+    const objectif = !r.ok
+      ? null
+      : action.type === 'calin'
+        ? 'calin'
+        : action.type === 'nettoyer'
+          ? 'nettoyer'
+          : action.type === 'preparerNid' && action.miniDefiReussi
+            ? 'preparerNid'
+            : null;
+    if (objectif) r = { ...r, ferme: avancerQuete(r.ferme, objectif) };
   }
   // Une envie ne survit pas à son cochon d'Inde (parti au Pérou).
   let apres = r.ferme;
   if (apres.envie && !apres.cochons.some((c) => c.id === apres.envie!.cochonId)) {
     apres = { ...apres, envie: null };
   }
+  apres = progression(apres, apres.majLe);
   const progres = evenementsProgression(f, apres);
   const g = installerAuNid(apres, apres.majLe);
   const suite = g === apres ? [] : evenementsEntre(apres, g);
@@ -234,7 +261,13 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
 type ActionMarche = Extract<
   Action,
   {
-    type: 'servirVillageois' | 'acheter' | 'garder' | 'recompenseQuete' | 'deplacerObjet';
+    type:
+      | 'servirVillageois'
+      | 'acheter'
+      | 'garder'
+      | 'recompenseQuete'
+      | 'recompenseQueteDuJour'
+      | 'deplacerObjet';
   }
 >;
 type ActionSoin = Exclude<Action, ActionMarche>;
@@ -243,6 +276,7 @@ const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'acheter' ||
   a.type === 'garder' ||
   a.type === 'recompenseQuete' ||
+  a.type === 'recompenseQueteDuJour' ||
   a.type === 'deplacerObjet';
 
 /** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
@@ -292,6 +326,8 @@ function agirMarche(
       return resultat(garder(f, action.cochonId, action.garde), action.cochonId);
     case 'recompenseQuete':
       return resultat(recompenserQuete(f));
+    case 'recompenseQueteDuJour':
+      return resultat(recompenserQueteDuJour(f, action.quete));
     case 'deplacerObjet':
       return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
   }

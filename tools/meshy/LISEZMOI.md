@@ -134,3 +134,21 @@ Fabio : les objets J6 étaient trop petits pour un cochon d'Inde (environ 1,6 ×
 | jeux-aire   | aireJeu        | 2×2     | 10 000    | 2,7 Mo → 124 Ko |
 
 La porte de `jeux-maison` est sur son côté +x : tournée de -90° dans la scène (`REGLAGES.tourne`).
+
+## Villageois (15 décembre 2026)
+
+Rendus Gemini `VILLAGEOIS-*` (branche `claude/propositions-villageois`), validés par Fabio, puis Meshy
+(branche `claude/modeles-villageois`, bruts dans le commit `49f4426`, 390 k à 650 k triangles).
+Allègement identique pour les 4, puis silhouette d'ombre (ils bougent : ombre en direct) :
+
+```sh
+TRAIT=0 ERREUR=0.2 FLAGS=Regularize,Permissive CIBLE=10000 node lisser.mjs tao-brut.glb tao-l.glb 6
+# puis resize 1024 → webp --quality 85 → prune → meshopt ; node ombre.mjs villageois-tao.glb villageois-tao-ombre.glb 0.15
+```
+
+| Modèle                | Triangles | Fichier         |
+| --------------------- | --------- | --------------- |
+| villageois-mamie-rose | 10 000    | 3,3 Mo → 236 Ko |
+| villageois-ines       | 10 000    | 3,9 Mo → 200 Ko |
+| villageois-tao        | 10 000    | 2,4 Mo → 190 Ko |
+| villageois-marius     | 10 000    | 3,6 Mo → 264 Ko |

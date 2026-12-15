@@ -160,6 +160,38 @@
         "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
         "polycount": 8000
       }
+    },
+    {
+      "slug": "villageois-mamie-rose",
+      "image": "tools/meshy/images/villageois-mamie-rose.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "villageois-ines",
+      "image": "tools/meshy/images/villageois-ines.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "villageois-tao",
+      "image": "tools/meshy/images/villageois-tao.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "villageois-marius",
+      "image": "tools/meshy/images/villageois-marius.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
     }
   ]
 }

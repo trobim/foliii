@@ -1,4 +1,11 @@
-import { QUETES, XP, type ObjectifQuete, type Quete } from '@foliii/content';
+import {
+  QUETES,
+  XP,
+  type ObjectifQuete,
+  type ObjectifQueteDuJour,
+  type Quete,
+} from '@foliii/content';
+import { avancerQuetesDuJour } from './quetesDuJour';
 import type { Evenement, Ferme, Message } from './types';
 
 /**
@@ -33,15 +40,20 @@ export function queteATerminer(ferme: Ferme): boolean {
 }
 
 /**
- * Compte `fois` actions de ce genre pour la quête en cours. Seule la quête en cours avance, et
- * jamais au-delà de son nombre : une action faite avant (ou après) ne compte pas.
+ * Compte `fois` actions de ce genre : pour la quête « premiers pas » en cours (seule elle avance,
+ * jamais au-delà de son nombre) et pour les quêtes du jour (`avancerQuetesDuJour`).
  */
-export function avancerQuete(ferme: Ferme, objectif: ObjectifQuete, fois = 1): Ferme {
-  const q = queteEnCours(ferme);
-  if (!q || q.finie || q.quete.objectif !== objectif || fois <= 0) return ferme;
+export function avancerQuete(
+  ferme: Ferme,
+  objectif: ObjectifQuete | ObjectifQueteDuJour,
+  fois = 1,
+): Ferme {
+  const f = objectif === 'acheter' ? ferme : avancerQuetesDuJour(ferme, objectif, fois);
+  const q = queteEnCours(f);
+  if (!q || q.finie || q.quete.objectif !== objectif || fois <= 0) return f;
   return {
-    ...ferme,
-    quete: { ...ferme.quete, progres: Math.min(q.quete.nombre, q.progres + fois) },
+    ...f,
+    quete: { ...f.quete, progres: Math.min(q.quete.nombre, q.progres + fois) },
   };
 }
 
