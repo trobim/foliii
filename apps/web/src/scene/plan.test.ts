@@ -128,8 +128,13 @@ describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
       expect(p.ile).toEqual(ileDeTaille(t));
       expect([p.ile.xMin, p.ile.zMin]).toEqual([-t / 2, -t / 2]);
       expect([p.ile.xMax, p.ile.zMax]).toEqual([t / 2 + 2, t / 2 + 2]);
-      expect(p.cloture.bord).toBeCloseTo(t / 2 - 0.15);
-      expect(p.cloture.poteaux).toBe(t + 1);
+      expect(p.cloture.xMax).toBeCloseTo(t / 2 - 0.15);
+      expect(p.cloture.colonnes).toBe(t);
+      expect([p.cloture.xMin, p.cloture.zMin, p.cloture.zMax]).toEqual([
+        -p.cloture.xMax,
+        -p.cloture.xMax,
+        p.cloture.xMax,
+      ]);
     }
   });
 
@@ -152,9 +157,9 @@ describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
     'ferme de %i cases : l’enclos reste dans la clôture et devant la cabane',
     (t) => {
       const { enclos, cloture, cabane } = planDe(t);
-      expect(enclos.xMax).toBeLessThan(cloture.bord);
-      expect(enclos.zMax).toBeLessThan(cloture.bord);
-      expect(enclos.xMin).toBeGreaterThan(-cloture.bord);
+      expect(enclos.xMax).toBeLessThan(cloture.xMax);
+      expect(enclos.zMax).toBeLessThan(cloture.xMax);
+      expect(enclos.xMin).toBeGreaterThan(-cloture.xMax);
       // Un cochon d'Inde (centre au plus près + rayon) ne touche jamais la cabane.
       expect(enclos.zMin + MARGE_ENCLOS - 0.5).toBeGreaterThan(empriseCabane(cabane)[3]);
     },

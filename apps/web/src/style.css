@@ -2654,6 +2654,13 @@ body,
   align-self: stretch;
 }
 
+/* Extensions : le côté choisi sur le panneau du terrain (« Agrandir à gauche »). */
+.carte-achat-cote {
+  margin: 0;
+  font-weight: 800;
+  color: var(--couleur-vert-fonce);
+}
+
 .carte-prix {
   display: flex;
   align-items: center;

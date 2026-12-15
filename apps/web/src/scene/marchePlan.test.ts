@@ -35,13 +35,13 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
 
   describe('barrière du village et parvis', () => {
     it('le portillon est l’ouverture de la clôture de devant', () => {
-      const pas = (2 * CLOTURE.bord) / (CLOTURE.poteaux - 1);
+      const pas = (CLOTURE.xMax - CLOTURE.xMin) / CLOTURE.colonnes;
       expect(PORTILLON.x1 - PORTILLON.x0).toBeCloseTo(pas);
-      expect(PORTILLON.z).toBe(CLOTURE.bord);
+      expect(PORTILLON.z).toBe(CLOTURE.xMax);
       expect(fini(PORTILLON.x0, PORTILLON.x1, MILIEU_PORTILLON)).toBe(true);
       // Pas dans un coin : visible au milieu de l'écran.
-      expect(PORTILLON.x0).toBeGreaterThan(-CLOTURE.bord + pas);
-      expect(PORTILLON.x1).toBeLessThan(CLOTURE.bord - pas);
+      expect(PORTILLON.x0).toBeGreaterThan(-CLOTURE.xMax + pas);
+      expect(PORTILLON.x1).toBeLessThan(CLOTURE.xMax - pas);
     });
 
     it('le chemin du village couvre la bande ajoutée à l’île, d’un coin à l’autre', () => {
@@ -293,8 +293,8 @@ describe.each(TAILLES)('ferme de %i cases : rien ne se chevauche', (t) => {
       for (const c of cheminDepart)
         expect(loin(x, z, tuile(c)), `${nom} / chemin`).toBeGreaterThan(r * 0.3);
       // Dans la clôture.
-      expect(Math.abs(x) + r * 0.5, nom).toBeLessThan(f.cloture.bord + 0.1);
-      expect(Math.abs(z) + r * 0.5, nom).toBeLessThan(f.cloture.bord + 0.1);
+      expect(Math.abs(x) + r * 0.5, nom).toBeLessThan(f.cloture.xMax + 0.1);
+      expect(Math.abs(z) + r * 0.5, nom).toBeLessThan(f.cloture.xMax + 0.1);
     }
     // Les cochons d'Inde (enclos, marge comprise) ne marchent pas sur la cabane ; le nid et Piquou
     // se déplacent : les cochons d'Inde contournent leurs cases (`casesOccupees`).

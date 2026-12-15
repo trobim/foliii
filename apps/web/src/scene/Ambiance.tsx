@@ -20,7 +20,8 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FEUTRE_LEGER, cuireFeutre, lambertAvecUv } from './feutreLeger';
 import { detailVisible, type Detail } from './ambiancePlan';
-import { usePlanAmbiance, useTaille } from './planContexte';
+import { cleBandes } from './formeScene';
+import { useBandes, usePlanAmbiance, useTaille } from './planContexte';
 import { GEO, mat, textureFibres } from './partage';
 import type { Palette } from './palettes';
 import { hasardFixe } from './plan';
@@ -43,7 +44,7 @@ const temps = { value: 0 };
  * Touffe de mousse en feutre : un petit pompon de 5 boules rondes et douces, base au sol
  * (y = 0). Pas de brin pointu : tout est dodu, comme les peluches de la ferme.
  */
-const GEO_TOUFFE = (() => {
+export const GEO_TOUFFE = (() => {
   const boules = [
     [0, 0.1, 0, 0.12],
     [0.1, 0.07, 0.03, 0.09],
@@ -95,6 +96,12 @@ function matOndulant(velours: string): MeshPhysicalMaterial {
 
 let materiauHerbe: MeshPhysicalMaterial | null = null;
 
+/** Le matériau partagé des touffes d'herbe haute qui ondulent (un seul pour toute la scène). */
+export function materiauHerbeHaute(palette: Palette): MeshPhysicalMaterial {
+  materiauHerbe ??= matOndulant(palette.sol.velours);
+  return materiauHerbe;
+}
+
 /** Petites touffes partout, et quelques gros buissons ronds (mêmes pompons, en plus grand). */
 function touffesDe(
   herbes: readonly Detail[],
@@ -112,7 +119,7 @@ const AUCUNE: ReadonlySet<string> = new Set();
 function HerbesHautes({ palette, prises }: { palette: Palette; prises: ReadonlySet<string> }) {
   const ref = useRef<InstancedMesh>(null);
   const teintes = palette.ambiance.herbeHaute;
-  materiauHerbe ??= matOndulant(palette.sol.velours);
+  const materiau = materiauHerbeHaute(palette);
   const { herbesHautes, buissons } = usePlanAmbiance();
   const taille = useTaille();
   const TOUFFES = useMemo(() => touffesDe(herbesHautes, buissons), [herbesHautes, buissons]);
@@ -139,7 +146,7 @@ function HerbesHautes({ palette, prises }: { palette: Palette; prises: ReadonlyS
   return (
     <instancedMesh
       ref={ref}
-      args={[GEO_TOUFFE, materiauHerbe, TOUFFES.length]}
+      args={[GEO_TOUFFE, materiau, TOUFFES.length]}
       castShadow
       receiveShadow
       raycast={() => null}
@@ -278,7 +285,7 @@ function CaillouxEtChampignons({
 // Papillons
 
 /** Aile : un pétale arrondi, accroché au corps par son bord (pivot en x = 0). */
-const GEO_AILE = new CircleGeometry(0.5, 28).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+export const GEO_AILE = new CircleGeometry(0.5, 28).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
 
 /** Vol de chaque papillon : centre, rayons de la boucle, hauteur, vitesse, décalage. */
 const VOLS = [
@@ -470,11 +477,12 @@ export function Ambiance({
   });
   const a = palette.ambiance;
   const taille = useTaille();
+  const forme = `${taille}|${cleBandes(useBandes())}`;
   return (
     <group>
       {/* Nouvelle taille de ferme : nouveaux maillages instanciés (autant d'instances que de détails). */}
-      <HerbesHautes key={`herbes-${taille}`} palette={palette} prises={prises} />
-      <CaillouxEtChampignons key={`cailloux-${taille}`} palette={palette} prises={prises} />
+      <HerbesHautes key={`herbes-${forme}`} palette={palette} prises={prises} />
+      <CaillouxEtChampignons key={`cailloux-${forme}`} palette={palette} prises={prises} />
       {VOLS.map((vol, k) => (
         <Papillon
           key={k}

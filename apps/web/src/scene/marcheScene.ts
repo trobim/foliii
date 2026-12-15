@@ -7,27 +7,63 @@ import type {
   VillageoisId,
   VisuelVillageois,
 } from '@foliii/content';
+import { ACHATS, EXTENSIONS_ACHETABLES, TERRAINS_AVANT_NIVEAU } from '@foliii/content';
 import {
   achatsEtats,
-  bandesFerme,
+  bandesParCote,
   cheminCabane,
+  cotesLibres,
   niveauCabane,
+  niveauDe,
   objetsPresents,
   tailleGrille,
   villageoisALaBarriere,
+  type EtatAchat,
   type Ferme,
 } from '@foliii/game-core';
+import type { BandesScene } from './formeScene';
 import type { PlacementEnScene } from './placementScene';
-import type { CaseZone } from './zonesPlan';
-
-/** Transition : une bande achetée dessinée comme une ancienne zone voisine de la ferme. */
-const ZONE_DU_COTE: Record<CoteFerme, CaseZone> = {
-  gauche: { colonne: -1, rangee: 0 },
-  arriere: { colonne: 0, rangee: -1 },
-  droite: { colonne: 1, rangee: 0 },
-  avant: { colonne: 0, rangee: 1 },
-};
 import { estConstruction, type ConstructionId } from './constructionsScene';
+
+/**
+ * Terrain à acheter (extensions) : la prochaine extension à proposer, son état et le côté où
+ * planter le panneau. Un seul terrain à la fois (choix de Fabio, 13 décembre 2026) : le premier
+ * côté libre (`cotesLibres`, ordre gauche, arrière, droite, avant). Montré dès
+ * TERRAINS_AVANT_NIVEAU niveau(x) avant celui de l'achat (cadenas et « Niveau 5 » sur la
+ * pancarte), puis avec la pièce et le prix.
+ */
+export interface TerrainsEnScene {
+  achat: AchatId;
+  etat: 'disponible' | 'pasAssez' | 'niveau';
+  prix: number;
+  /** Niveau du joueur qu'il faut pour l'acheter. */
+  niveau: number;
+  /** Le côté du terrain à vendre (un seul : liste d'un élément, vide jamais). */
+  cotes: readonly CoteFerme[];
+}
+
+/**
+ * Le terrain à montrer pour cette ferme : la première extension pas encore achetée (ordre de
+ * EXTENSIONS_ACHETABLES), si on peut l'acheter, s'il manque des pièces, ou s'il manque un seul
+ * niveau ; sinon `null` (trop tôt, plus de côté libre, tout est acheté).
+ */
+export function terrainsEnScene(ferme: Ferme, etats = achatsEtats(ferme)): TerrainsEnScene | null {
+  // Un seul terrain à la fois : le premier côté libre.
+  const cotes = cotesLibres(ferme).slice(0, 1);
+  if (cotes.length === 0) return null;
+  for (const e of EXTENSIONS_ACHETABLES) {
+    const etat: EtatAchat | undefined = etats.find((x) => x.achat.id === e.id)?.etat;
+    if (!etat || etat.etat === 'achete') continue;
+    const achat = ACHATS.find((a) => a.id === e.id);
+    if (!achat) return null;
+    const base = { achat: e.id, prix: achat.prix, niveau: achat.niveau, cotes };
+    if (etat.etat === 'disponible' || etat.etat === 'pasAssez') return { ...base, etat: etat.etat };
+    if (etat.etat === 'niveau' && niveauDe(ferme.xp).niveau >= etat.niveau - TERRAINS_AVANT_NIVEAU)
+      return { ...base, etat: 'niveau' };
+    return null;
+  }
+  return null;
+}
 
 /**
  * Le marché du village vu par la scène (J3). Module pur (pas de Three.js) : l'interface le
@@ -75,10 +111,13 @@ export interface MarcheEnScene {
    */
   constructionsAchetables?: readonly ObjetId[] | undefined;
   /**
-   * Monde plus grand : les zones de terrain achetées, collées à la ferme (cases de la grille des
-   * zones, game-core `zonesIle` sans la ferme). Absent ou vide : la ferme seule.
+   * Extensions : bandes achetées de chaque côté (game-core `bandesParCote`). La ferme reste un
+   * rectangle, une seule clôture autour, la route du village longe son bord extérieur. Absent :
+   * aucune bande.
    */
-  zones?: readonly CaseZone[] | undefined;
+  bandes?: BandesScene | undefined;
+  /** Terrains à acheter autour de la ferme (`terrainsEnScene`). Absent ou `null` : aucun. */
+  terrains?: TerrainsEnScene | null | undefined;
 }
 
 /**
@@ -115,7 +154,8 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
       chemin: cheminCabane(ferme),
     },
     constructionsAchetables: constructionsAchetables(etats),
-    zones: bandesFerme(ferme).map((b) => ZONE_DU_COTE[b.cote]),
+    bandes: bandesParCote(ferme),
+    terrains: terrainsEnScene(ferme, etats),
   };
 }
 

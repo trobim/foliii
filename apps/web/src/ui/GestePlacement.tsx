@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Plane, Raycaster, Vector2, Vector3, type Object3D } from 'three';
 import { PLACEMENT, type ObjetId } from '@foliii/content';
-import type { Pose } from '@foliii/game-core';
+import type { Pose, RectangleCases } from '@foliii/game-core';
 import { caseSousPoint } from '../scene/placementScene';
 import { GesteDeplacement, objetSurCase, TOLERANCE_PX, VIBRATION_MS } from './deplacement';
 
@@ -17,6 +17,8 @@ interface Props {
   disposition: Readonly<Record<ObjetId, Pose>>;
   /** Côté de la grille de la ferme (`tailleGrille(ferme)` : 8, 10, 12, 14). */
   taille: number;
+  /** Rectangle des cases de la ferme, extensions comprises (`rectangleFerme(ferme)`). */
+  cases?: RectangleCases | undefined;
   /** Objet choisi (mode « posé, ajustable ») : le doigt posé dessus le reprend tout de suite. */
   choisi: ObjetId | null;
   /**
@@ -144,7 +146,7 @@ export function GestePlacement(props: Props) {
       if (touche && p.presents.includes(touche)) return touche;
       const s = pointSol();
       return objetSurCase(
-        s ? caseSousPoint(s.x, s.z, p.taille) : null,
+        s ? caseSousPoint(s.x, s.z, p.taille, p.cases) : null,
         p.presents,
         p.disposition,
         p.taille,

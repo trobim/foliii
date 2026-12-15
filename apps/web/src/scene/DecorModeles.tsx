@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type JSX } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { Cactus } from './Cactus';
-import { Cabane, Cloture } from './Decor';
+import { Cabane, Cloture, cotesCloture } from './Decor';
 import { Modele, ModeleInstancie, prechargerModele, type Placement } from './Modele';
 import { MODELES_CABANE, cabaneLocale, casesCabane, type NiveauCabaneScene } from './cabaneScene';
 import { OmbreDouce } from './partage';
@@ -170,20 +170,18 @@ export function PiquouModele({
 
 /** Clôture Meshy : une section (deux poteaux, deux lattes) entre chaque paire de poteaux. */
 export function ClotureModele({ palette }: { palette: Palette }): JSX.Element {
-  const { bord, poteaux, porteDevant } = usePlan().cloture;
-  const pas = (2 * bord) / (poteaux - 1);
-  const sections = useMemo(() => {
+  const cloture = usePlan().cloture;
+  const { sections, pas } = useMemo(() => {
     const liste: Placement[] = [];
-    const cotes = [
-      { long: 'x', fixe: -bord, porte: -1 },
-      { long: 'x', fixe: bord, porte: porteDevant },
-      { long: 'z', fixe: -bord, porte: -1 },
-      { long: 'z', fixe: bord, porte: -1 },
-    ] as const;
-    for (const cote of cotes) {
-      for (let k = 0; k < poteaux - 1; k++) {
+    let plusLong = 0;
+    for (const cote of cotesCloture(cloture)) {
+      const n = cote.poteaux.length - 1;
+      for (let k = 0; k < n; k++) {
         if (k === cote.porte) continue;
-        const t = -bord + (k + 0.5) * pas;
+        const a = cote.poteaux[k]!;
+        const b = cote.poteaux[k + 1]!;
+        plusLong = Math.max(plusLong, b - a);
+        const t = (a + b) / 2;
         liste.push(
           cote.long === 'x'
             ? { p: [t, 0, cote.fixe], r: 0 }
@@ -191,8 +189,8 @@ export function ClotureModele({ palette }: { palette: Palette }): JSX.Element {
         );
       }
     }
-    return liste;
-  }, [bord, poteaux, porteDevant, pas]);
+    return { sections: liste, pas: plusLong };
+  }, [cloture]);
   // Toutes les sections en un seul maillage instancié : 1 appel de dessin au lieu de 31.
   return (
     <ModeleInstancie

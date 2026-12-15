@@ -24,6 +24,7 @@ export const GENRES_TUILE = [
   'glace',
   'roche',
   'mousse',
+  'friche',
 ] as const;
 export type GenreTuile = (typeof GENRES_TUILE)[number];
 
@@ -46,6 +47,22 @@ export function genreDeCase(
     (i >= taille && i < taille + BANDE_VILLAGE) || (j >= taille && j < taille + BANDE_VILLAGE);
   if (bande || chemin.some(([ci, cj]) => ci === i && cj === j)) return 'chemin' as const;
   return 'herbe' as const;
+}
+
+/**
+ * Genre de la tuile de centre (x, z) sur l'île d'une ferme dont la clôture entoure `ferme`
+ * (rectangle au sol, extensions comprises) : la bande du village (au-delà du bord droit ou du bord
+ * de devant) et les pavés du chemin intérieur (`chemin`, clés « i,j » du repère des poses : la case
+ * (i, j) est centrée en x = i − 3,5) sont en chemin, le reste en herbe.
+ */
+export function genreSurIle(
+  ferme: { xMax: number; zMax: number },
+  chemin: ReadonlySet<string>,
+  x: number,
+  z: number,
+): GenreTuile {
+  if (x > ferme.xMax || z > ferme.zMax) return 'chemin';
+  return chemin.has(`${Math.floor(x + 4)},${Math.floor(z + 4)}`) ? 'chemin' : 'herbe';
 }
 
 /**

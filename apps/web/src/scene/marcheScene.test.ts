@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { VILLAGEOIS, type VillageoisId } from '@foliii/content';
+import {
+  ACHATS,
+  NIVEAUX,
+  TERRAINS_AVANT_NIVEAU,
+  VILLAGEOIS,
+  type VillageoisId,
+} from '@foliii/content';
 import { creerFerme } from '@foliii/game-core';
 import {
   NB_PLACES,
   marcheEnScene,
   synchroniserAffiches,
+  terrainsEnScene,
   type Affiche,
   type VillageoisEnScene,
 } from './marcheScene';
@@ -49,16 +56,52 @@ describe('marcheEnScene', () => {
   });
 });
 
-describe('marcheEnScene : zones de terrain (transition : une bande = une ancienne zone)', () => {
-  it('donne les bandes achetées comme zones voisines de la ferme', () => {
+describe('marcheEnScene : extensions (bandes achetées et terrains à acheter)', () => {
+  const avecXp = (xp: number, pieces = 0) => ({ ...creerFerme(0), xp, pieces });
+
+  it('donne les bandes achetées de chaque côté', () => {
     const f = creerFerme(0);
-    expect(marcheEnScene(f).zones).toEqual([]);
+    expect(marcheEnScene(f).bandes).toEqual({ gauche: 0, arriere: 0, droite: 0, avant: 0 });
     const g = {
       ...f,
       achats: [...f.achats, 'enclos' as const],
       extensions: { enclos: { cote: 'arriere' as const } },
     };
-    expect(marcheEnScene(g).zones).toEqual([{ colonne: 0, rangee: -1 }]);
+    expect(marcheEnScene(g).bandes).toEqual({ gauche: 0, arriere: 1, droite: 0, avant: 0 });
+  });
+
+  it('montre le terrain TERRAINS_AVANT_NIVEAU niveau avant celui de l’achat (cadenas), puis avec le prix', () => {
+    const jardin = ACHATS.find((a) => a.id === 'enclos')!;
+    const xpDe = (n: number) => NIVEAUX.find((x) => x.niveau === n)!.xp;
+    // Trop tôt : rien.
+    expect(terrainsEnScene(avecXp(xpDe(jardin.niveau - TERRAINS_AVANT_NIVEAU - 1)))).toBeNull();
+    // TERRAINS_AVANT_NIVEAU niveau(x) avant : cadenas.
+    expect(terrainsEnScene(avecXp(xpDe(jardin.niveau - TERRAINS_AVANT_NIVEAU)))).toMatchObject({
+      achat: 'enclos',
+      etat: 'niveau',
+      niveau: jardin.niveau,
+      // Un seul terrain à la fois : le premier côté libre.
+      cotes: ['gauche'],
+    });
+    // Le bon niveau : pas assez de pièces, puis disponible.
+    expect(terrainsEnScene(avecXp(xpDe(jardin.niveau), 0))?.etat).toBe('pasAssez');
+    expect(terrainsEnScene(avecXp(xpDe(jardin.niveau), jardin.prix))).toMatchObject({
+      etat: 'disponible',
+      prix: jardin.prix,
+    });
+    expect(marcheEnScene(avecXp(xpDe(jardin.niveau), jardin.prix)).terrains?.etat).toBe(
+      'disponible',
+    );
+  });
+
+  it('plus de terrain une fois le jardin acheté (une seule extension)', () => {
+    const f = avecXp(10_000, 1_000);
+    const g = {
+      ...f,
+      achats: [...f.achats, 'enclos' as const],
+      extensions: { enclos: { cote: 'gauche' as const } },
+    };
+    expect(terrainsEnScene(g)).toBeNull();
   });
 });
 
