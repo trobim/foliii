@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type JSX,
+  type RefObject,
+} from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Group, Object3D, SpriteMaterial } from 'three';
 import type { VillageoisId } from '@foliii/content';
@@ -20,6 +28,7 @@ import { avancerTemps } from './tempsContinu';
 import { ORDRE_PASSANT, type Passants } from './Porte';
 import { distancePlan, entreeDans, presDe } from './portePlan';
 import { usePlanMarche } from './planContexte';
+import { Modele, type NomModele } from './Modele';
 
 /**
  * Échelle des villageois au marché : le modèle fait 1,5 unité de haut, un peu petit à côté des
@@ -126,6 +135,49 @@ export function VillageoisModele({
         bas={bas}
       />
     </group>
+  );
+}
+
+/** Modèle Meshy de chaque villageois (rendus Gemini validés par Fabio). */
+export const MODELE_VILLAGEOIS: Readonly<Record<VillageoisId, NomModele>> = {
+  'mamie-rose': 'villageoisMamieRose',
+  ines: 'villageoisInes',
+  tao: 'villageoisTao',
+  marius: 'villageoisMarius',
+};
+
+/** Signale que le modèle Meshy vient d'arriver (monté seulement une fois chargé). */
+function Pret({ onPret }: { onPret: () => void }): null {
+  useEffect(onPret, [onPret]);
+  return null;
+}
+
+/**
+ * Un villageois en vrai modèle 3D (Meshy, look feutrine), haut de 1,5 unité comme le modèle en
+ * code, qui reste affiché pendant le chargement ou si le fichier ne se charge pas.
+ */
+export function VillageoisMeshy({
+  v,
+  palette,
+  onPret,
+}: {
+  v: VillageoisEnScene;
+  palette: Palette;
+  onPret?: (() => void) | undefined;
+}): JSX.Element {
+  return (
+    <Modele
+      nom={MODELE_VILLAGEOIS[v.id]}
+      taille={1.5}
+      axe="y"
+      secours={<VillageoisModele v={v} palette={palette} />}
+      enveloppe={(m) => (
+        <>
+          {m}
+          {onPret && <Pret onPret={onPret} />}
+        </>
+      )}
+    />
   );
 }
 
@@ -501,6 +553,11 @@ export function VillageoisAuMarche({
   const curseur = useRef(false);
   /** Marque du dernier passage à l'ordre de dessin « passant » (voir Porte.tsx). */
   const ordonne = useRef(-1);
+  /** Modèles Meshy arrivés depuis le début : on repasse alors le villageois devant la porte. */
+  const charges = useRef(0);
+  const modelePret = useCallback(() => {
+    charges.current += 1;
+  }, []);
   const cleCochon = cochon?.cochonId ?? null;
 
   // Il part : seul, ou d'abord il attend son cochon d'Inde.
@@ -614,7 +671,8 @@ export function VillageoisAuMarche({
       carte.set(affiche.cle, { x: p.x, z: p.z });
       if (porcPresent) carte.set(`${affiche.cle}-porc`, { x: q.x, z: q.z });
       // Une seule fois par état (le modèle du cochon d'Inde confié arrive un peu plus tard).
-      const marque = (racine.current?.children.length ?? 0) + (porcPresent ? 1000 : 0);
+      const marque =
+        (racine.current?.children.length ?? 0) + (porcPresent ? 1000 : 0) + charges.current * 10000;
       if (ordonne.current !== marque) {
         ordonne.current = marque;
         racine.current?.traverse(passerDevant);
@@ -702,7 +760,7 @@ export function VillageoisAuMarche({
       />
       <group ref={corps}>
         <group scale={ECHELLE_VILLAGEOIS}>
-          <VillageoisModele v={v} palette={palette} />
+          <VillageoisMeshy v={v} palette={palette} onPret={modelePret} />
         </group>
       </group>
       {etat !== 'part' && (
