@@ -271,6 +271,48 @@ interface PropsModele {
    * Remplace `taille` et `axe`.
    */
   emprise?: (ReglageCadre & { largeur: number; profondeur: number }) | undefined;
+  /**
+   * Recoloration par la clarté de la texture (porte de glace, J7) : les parties sombres du modèle
+   * prennent la couleur `sombre`, les claires la couleur `clair`. Le même modèle Meshy (même
+   * gabarit) devient une autre matière, sans nouveau fichier.
+   */
+  teinte?: Teinte | undefined;
+}
+
+/** Deux couleurs (palette) : clarté basse de la texture → `sombre`, haute → `clair`. */
+export interface Teinte {
+  sombre: string;
+  clair: string;
+}
+
+/** Clone les matières d'un objet en les recolorant par la clarté de leur texture (`Teinte`). */
+function teinter(objet: Object3D, t: Teinte) {
+  objet.traverse((m) => {
+    if (!(m instanceof Mesh) || !(m.material instanceof MeshStandardMaterial)) return;
+    const mat = m.material.clone();
+    const sombre = new Color(t.sombre);
+    const clair = new Color(t.clair);
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uSombre = { value: sombre };
+      shader.uniforms.uClair = { value: clair };
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform vec3 uSombre;\nuniform vec3 uClair;',
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          {
+            float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            diffuseColor.rgb = mix(uSombre, uClair, smoothstep(0.42, 0.82, l));
+          }`,
+        );
+    };
+    mat.customProgramCacheKey = () => 'foliii-teinte';
+    mat.userData.robePropre = true;
+    m.material = mat;
+  });
 }
 
 /** Bruit 3D doux (valeur) et robe du pelage, dans le repère du modèle. */
@@ -585,6 +627,7 @@ function ModeleCharge({
   cochon,
   ombre: porteOmbre = true,
   emprise,
+  teinte,
 }: PropsModele): JSX.Element {
   const { scene } = useGLTF(MODELES[nom], false, true);
   const { scene: ombre } = useGLTF(urlSilhouette(nom), false, true);
@@ -597,6 +640,8 @@ function ModeleCharge({
   const eM = emprise?.marge;
   const eH = emprise?.hauteurMax;
   const eE = emprise?.etirementMax;
+  const tS = teinte?.sombre;
+  const tC = teinte?.clair;
   const cadre = useMemo(() => {
     rendreMat(scene, nom !== 'cochon');
     const boite = new Box3().setFromObject(scene);
@@ -615,6 +660,7 @@ function ModeleCharge({
     const variation = graine !== undefined ? variationCochon(graine, type) : undefined;
     // Les clones partagent les géométries : un seul chargement par modèle.
     const objet = variation ? cloneCochon(scene, variation) : scene.clone(true);
+    if (tS !== undefined && tC !== undefined) teinter(objet, { sombre: tS, clair: tC });
     if (silhouette) ajouterSilhouette(objet, silhouette);
     if (!porteOmbre) {
       objet.traverse((o) => {
@@ -628,11 +674,11 @@ function ModeleCharge({
     if (variation) cadre.scale.set(...variation.echelle);
     cadre.updateMatrixWorld(true);
     return cadre;
-  }, [scene, silhouette, taille, axe, graine, type, nom, porteOmbre, eL, eP, eM, eH, eE]);
+  }, [scene, silhouette, taille, axe, graine, type, nom, porteOmbre, eL, eP, eM, eH, eE, tS, tC]);
   // Les matières clonées par cochon d'Inde (robe) sont libérées quand il quitte la scène
   // (vacances au Pérou) ou change de robe : sinon elles s'accumulent au fil des naissances.
   useEffect(() => {
-    if (graine === undefined) return;
+    if (graine === undefined && tS === undefined) return;
     return () => {
       cadre.traverse((m) => {
         // Seulement les matières propres à ce cochon : les autres sont partagées.
@@ -641,7 +687,7 @@ function ModeleCharge({
         }
       });
     };
-  }, [cadre, graine]);
+  }, [cadre, graine, tS]);
   return <primitive object={cadre} />;
 }
 

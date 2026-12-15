@@ -60,6 +60,8 @@ import {
 } from './plan';
 import { ContexteForme } from './planContexte';
 import { Marche } from './Marche';
+import { PorteGlaceFerme } from './PorteGlace';
+import { placePorteGlace } from './porteGlacePlan';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { NIVEAUX_CABANE, cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
@@ -191,6 +193,15 @@ export interface PrairieProps {
    * pas). Absent : la boîte compte comme le décor.
    */
   onToucherBoite?: (() => void) | undefined;
+  /**
+   * J7 : la porte de glace vers le Mont Givre, sur sa dalle de neige au bord gauche de l'île
+   * (porteGlacePlan.ts). `ouverte` : niveau atteint (`etatNeige(ferme, t).ouvert`), tourbillon
+   * bleu et brume froide ; sinon voile de givre et pancarte « cadenas + `niveau` ». `null` ou
+   * absent : pas de porte.
+   */
+  porteGlace?: { ouverte: boolean; niveau: number } | null | undefined;
+  /** J7 : appui sur la porte de glace (zone généreuse, pancarte comprise). */
+  onToucherPorteGlace?: (() => void) | undefined;
 }
 
 export type { NidEnScene, DepartEnScene, MarcheEnScene, DeplacementEnScene, PlacementEnScene };
@@ -333,6 +344,8 @@ export function Prairie({
   deplacement = null,
   boite = null,
   onToucherBoite,
+  porteGlace = null,
+  onToucherPorteGlace,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
@@ -350,6 +363,12 @@ export function Prairie({
   const terrains = marche?.terrains ?? null;
   // Là où la vue peut aller : l'île et les terrains à acheter autour.
   const cleTerrains = (terrains?.cotes ?? []).join(',');
+  // J7 : la dalle de la porte de glace, au bord gauche (au-delà du terrain à vendre à gauche).
+  const avecPorteGlace = porteGlace !== null;
+  const placeGlace = useMemo(
+    () => placePorteGlace(plan.ile, plan.rect, cleTerrains.split(',').includes('gauche')),
+    [plan.ile, plan.rect, cleTerrains],
+  );
   const bornes = useMemo(
     () =>
       englobant([
@@ -357,8 +376,9 @@ export function Prairie({
         ...(cleTerrains === ''
           ? []
           : cleTerrains.split(',').map((c) => rectTerrain(c as CoteFerme, plan.ile))),
+        ...(avecPorteGlace ? [placeGlace.dalle] : []),
       ]),
-    [plan.ile, cleTerrains],
+    [plan.ile, cleTerrains, avecPorteGlace, placeGlace],
   );
   // La vue de départ cadre l'île ET le terrain à vendre (rendu A : on voit tout d'un coup d'œil).
   // (Une petite marge en plus : le coin du terrain ne touche pas le bord du téléphone.)
@@ -583,6 +603,16 @@ export function Prairie({
             mouvementReduit={mouvementReduit}
           />
         ))}
+        {porteGlace && (
+          <PorteGlaceFerme
+            place={placeGlace}
+            palette={palette}
+            ouverte={porteGlace.ouverte}
+            niveau={porteGlace.niveau}
+            onToucher={onToucherPorteGlace ?? (() => onSelection(null))}
+            mouvementReduit={mouvementReduit}
+          />
+        )}
         {boite && (
           <ObjetPose
             objet="boite"
@@ -649,7 +679,7 @@ export function Prairie({
  * gros pixels), carte d'ombre et flou selon la qualité. Les ombres « PCSS » ont été retirées :
  * sur téléphone, elles laissaient des carrés clairs et des bords en escalier sous les cochons.
  */
-function Soleil({
+export function Soleil({
   palette,
   ile,
   decalage,

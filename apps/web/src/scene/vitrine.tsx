@@ -29,6 +29,12 @@
  * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
+ * - J7 : `&glace=0|1` (vues `ferme` et `marche`) pose la porte de glace au bord gauche, fermée
+ *   (pancarte « cadenas 10 ») ou ouverte (tourbillon, brume) ; la toucher l'ouvre ou la ferme.
+ *   `?vue=montgivre` : l'île du Mont Givre avec 4 Givre (timide, curieux, gourmand, et un à la
+ *   jauge pleine) ; `&poupi=cache|ouverte|retrouve` (défaut : ouverte) ; toucher un Givre ou
+ *   Poupi le choisit (la vue le centre) et lui donne un flocon, toucher la grotte fermée l'ouvre,
+ *   toucher ailleurs ferme le choix. `?vue=neige` : les objets de la Neige de près.
  */
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -77,6 +83,9 @@ import type {
 } from './marcheScene';
 import type { DeplacementEnScene, PlacementEnScene } from './placementScene';
 import { tailleDeNiveau } from './cabaneScene';
+import { ID_POUPI, MontGivre, type GivreEnScene, type PoupiEnScene } from './MontGivre';
+import { PorteGlace } from './PorteGlace';
+import { GrotteNeige, IglooNeige, RocherNeige, SapinNeige } from './DecorNeige';
 import '@fontsource-variable/nunito';
 
 const params = new URLSearchParams(location.search);
@@ -120,6 +129,16 @@ function useBoite() {
   return {
     boite: boiteDemandee === null ? null : { drapeau },
     onToucherBoite: () => setDrapeau((d) => !d),
+  };
+}
+
+/** J7 : `&glace=0|1` pose la porte de glace (fermée ou ouverte) ; la toucher l'ouvre ou la ferme. */
+const glaceDemandee = params.get('glace');
+function useGlace() {
+  const [ouverte, setOuverte] = useState(glaceDemandee === '1');
+  return {
+    porteGlace: glaceDemandee === null ? null : { ouverte, niveau: 10 },
+    onToucherPorteGlace: () => setOuverte((o) => !o),
   };
 }
 
@@ -299,6 +318,7 @@ function Marche() {
     return () => clearTimeout(t);
   }, []);
   const boite = useBoite();
+  const glace = useGlace();
   const emplacements: MarcheEnScene['emplacements'] = {
     mangeoire: etatAchat('mangeoire'),
     abreuvoir: etatAchat('abreuvoir'),
@@ -340,6 +360,7 @@ function Marche() {
       ]}
       onToucherTerrain={setCote}
       {...boite}
+      {...glace}
     />
   );
 }
@@ -347,6 +368,7 @@ function Marche() {
 function Ferme() {
   const naissance = vue === 'naissance';
   const boite = useBoite();
+  const glace = useGlace();
   const [cochons, setCochons] = useState(naissance ? FERME.slice(0, 6) : FERME);
   const [apparence, setApparence] = useState<Apparence>(
     nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : naissance ? 'plat' : 'occupe',
@@ -368,6 +390,7 @@ function Ferme() {
         setApparence((a) => APPARENCES[(APPARENCES.indexOf(a) + 1) % APPARENCES.length]!)
       }
       {...boite}
+      {...glace}
     />
   );
 }
@@ -476,7 +499,102 @@ function Boites() {
   );
 }
 
+/** J7 : les Givre de la vitrine, un par caractère, et un à la jauge pleine. */
+const GIVRES_VITRINE: GivreEnScene[] = [
+  { id: 'givre-glacon', humeur: 'timide', confiance: 0, flocons: 5, pleine: false },
+  { id: 'givre-frimas', humeur: 'curieux', confiance: 2, flocons: 5, pleine: false },
+  { id: 'givre-sorbet', humeur: 'gourmand', confiance: 1, flocons: 5, pleine: false },
+  { id: 'givre-cristal', humeur: 'curieux', confiance: 5, flocons: 5, pleine: true },
+];
+const POUPI_DEMANDE = params.get('poupi');
+const POUPI_VITRINE: PoupiEnScene['etat'] =
+  POUPI_DEMANDE === 'cache' ? 'cache' : POUPI_DEMANDE === 'retrouve' ? 'retrouve' : 'grotteOuverte';
+
+/** J7 : le Mont Givre (`?vue=montgivre`). */
+function MontGivreVitrine() {
+  const [givres, setGivres] = useState(GIVRES_VITRINE);
+  const [poupi, setPoupi] = useState<PoupiEnScene>({
+    etat: POUPI_VITRINE,
+    confiance: 0,
+    flocons: 7,
+  });
+  const [choix, setChoix] = useState<string | null>(params.get('choix'));
+  const un = (n: number, max: number) => Math.min(max, n + 1);
+  return (
+    <MontGivre
+      givres={givres}
+      poupi={poupi}
+      selectionId={choix}
+      immobileId={choix}
+      onToucherGivre={(id) => {
+        setChoix(id);
+        setGivres((gs) =>
+          gs.map((g) =>
+            g.id === id
+              ? {
+                  ...g,
+                  confiance: un(g.confiance, g.flocons),
+                  pleine: g.confiance + 1 >= g.flocons,
+                }
+              : g,
+          ),
+        );
+      }}
+      onToucherPoupi={() => {
+        setChoix(ID_POUPI);
+        setPoupi((p) => ({ ...p, confiance: un(p.confiance ?? 0, p.flocons ?? 7) }));
+      }}
+      onToucherGrotte={() =>
+        setPoupi((p) => (p.etat === 'cache' ? { ...p, etat: 'grotteOuverte' } : p))
+      }
+      onToucherPorte={() => setChoix(null)}
+      onAutre={() => setChoix(null)}
+    />
+  );
+}
+
+/** J7 : les objets de la Neige de près (`?vue=neige`), sous l'angle du jeu. */
+function ObjetsNeige() {
+  const p = PALETTES.neige;
+  return (
+    <>
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.5]} />
+      <directionalLight position={[-4, 10, 6]} intensity={2.2} color={p.lumiere.soleil} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+        <planeGeometry args={[14, 14]} />
+        <meshStandardMaterial color={p.neige.neige} roughness={0.95} />
+      </mesh>
+      <PorteGlace pose={{ x: -2.2, z: -2.2, angle: 0 }} palette={p} ouverte />
+      <PorteGlace pose={{ x: 1.2, z: -3.2, angle: 0 }} palette={p} ouverte={false} />
+      <group position={[-3.4, 0, 1.2]}>
+        <SapinNeige palette={p} />
+      </group>
+      <group position={[0.2, 0, 0.6]}>
+        <IglooNeige palette={p} />
+      </group>
+      <group position={[3.2, 0, -0.4]}>
+        <GrotteNeige palette={p} ouverte />
+      </group>
+      <group position={[2.2, 0, 2.8]}>
+        <GrotteNeige palette={p} ouverte={false} />
+      </group>
+      <group position={[-1.6, 0, 3.2]}>
+        <RocherNeige palette={p} />
+      </group>
+    </>
+  );
+}
+
 function Vitrine() {
+  if (vue === 'neige') {
+    const d = 13 * Math.max(1, (0.75 * innerHeight) / innerWidth);
+    return (
+      <Canvas camera={{ position: [d, d * 0.85, d], fov: 30 }}>
+        <color attach="background" args={['#ece4f2']} />
+        <ObjetsNeige />
+      </Canvas>
+    );
+  }
   if (vue === 'objets') {
     const d = 4.8 * Math.max(1, (0.55 * innerHeight) / innerWidth);
     return (
@@ -523,7 +641,7 @@ function Vitrine() {
       camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
     >
       <Cadrage />
-      {vue === 'marche' ? <Marche /> : <Ferme />}
+      {vue === 'montgivre' ? <MontGivreVitrine /> : vue === 'marche' ? <Marche /> : <Ferme />}
     </Canvas>
   );
 }

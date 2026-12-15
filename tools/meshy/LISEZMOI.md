@@ -137,3 +137,18 @@ TRAIT=0 ERREUR=0.2 FLAGS=Regularize,Permissive CIBLE=10000 node lisser.mjs tao-b
 | villageois-ines       | 10 000    | 3,9 Mo → 200 Ko |
 | villageois-tao        | 10 000    | 2,4 Mo → 190 Ko |
 | villageois-marius     | 10 000    | 3,6 Mo → 264 Ko |
+
+## Monde Neige (J7, 15 décembre 2026)
+
+Images Gemini d'objets isolés (prompts `NEIGE-OBJ-*`, branche `claude/propositions-neige`, références
+`porte-A.png`, `style-popcorn.png` et les rendus NEIGE-A, B1, D choisis par Fabio) : porte de glace,
+sapin, igloo, grotte de glace, rocher. Copiées dans `images/neige-*.png`, entrées dans `modeles.json`,
+poussées sur `claude/modeles-neige`.
+
+**Meshy a refusé la génération** (HTTP 402, plus de crédits sur le compte). En attendant, la scène
+dessine ces objets en code, en feutrine (`apps/web/src/scene/DecorNeige.tsx`), et la porte de glace
+reprend le modèle de la porte magique (`porte-arche.glb`, même gabarit) recoloré en glace par la
+clarté de sa texture (`teinte` de `Modele.tsx`). Quand des crédits reviennent : relancer le workflow
+« Modèles Meshy » sur `claude/modeles-neige`, puis alléger comme les constructions J6
+(`TRAIT=0 ERREUR=0.2 FLAGS=Regularize CIBLE=8000 node lisser.mjs …`, resize 512 → webp → prune →
+meshopt), sans silhouette d'ombre (décor : lumière cuite, pas d'ombre en direct).
