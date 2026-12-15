@@ -735,7 +735,7 @@ export function cleCultures(
   );
   const a = arbres.map(
     (c) =>
-      `a${c.index}@${c.case.i},${c.case.j}:${c.etat.etat === 'vide' ? '-' : `${c.etat.arbre}/${c.etat.etape}/${c.etat.etape === 'adulte' ? Math.min(3, c.etat.fruits) : 0}`}`,
+      `a${c.index}@${c.case.i},${c.case.j}:${c.etat.etat === 'vide' ? '-' : `${c.etat.arbre}/${c.etat.etape}/${c.etat.etape === 'adulte' ? Math.min(PLACES_FRUITS.length, c.etat.fruits) : 0}`}`,
   );
   return [...p, ...a].join(';');
 }
