@@ -94,3 +94,20 @@ export {
   type RaisonPasOffrir,
   type ScoreClassement,
 } from './amis';
+/* J7 : le Mont Givre (monde Neige) : Givre sauvages, adoptions, Poupi. */
+export {
+  CIBLE_POUPI,
+  calculerGeste,
+  etatNeige,
+  messageGivre,
+  messageGrotte,
+  messagePorte,
+  neigeDepart,
+  neigeOuverte,
+  tirerGivre,
+  type AttenteVue,
+  type CibleGeste,
+  type VueGivre,
+  type VueNeige,
+  type VuePoupi,
+} from './neige';

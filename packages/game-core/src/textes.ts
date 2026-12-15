@@ -3,6 +3,7 @@ import {
   QUETES,
   TEXTES,
   TEXTES_MARCHE,
+  TEXTES_NEIGE,
   TEXTES_PLACEMENT,
   VILLAGEOIS,
 } from '@foliii/content';
@@ -50,6 +51,8 @@ function modeleDe(message: Message): string {
       return QUETES.find((q) => q.id === message.cle)?.consigne ?? '';
     case 'placement':
       return TEXTES_PLACEMENT[message.cle];
+    case 'neige':
+      return parChemin(TEXTES_NEIGE, message.cle);
     default:
       return (TEXTES[message.groupe] as Record<string, string>)[message.cle] ?? '';
   }
