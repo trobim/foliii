@@ -29,6 +29,16 @@ export const COURSE = {
   chancePissenlit: 0.55,
   /** Chance qu'une rangée soit un tunnel plutôt qu'une botte de foin. */
   chanceTunnel: 0.3,
+  /** Chance qu'une rangée de foin ait une 2e botte (un couloir reste toujours libre). */
+  chanceDeuxiemeFoin: 0.35,
+  /** Le pissenlit d'une rangée est un peu plus loin qu'elle. */
+  ecartPissenlit: 3,
+  /** Avance du rival le plus lent au départ (il part devant Popcorn, dans son couloir). */
+  avanceRivalLent: 3,
+  /** Vitesse (radians par seconde) de la variation douce des rivaux. */
+  frequenceVariation: 0.6,
+  /** Distance sous laquelle deux coureurs ne partagent pas un couloir (les rivaux s'écartent). */
+  ecartCoureurs: 2.2,
   /** Vitesse de Popcorn sans élan. */
   vitesseJoueur: 4.2,
   /** Vitesse des trois autres coureurs (ils évitent tout seuls les obstacles). */
@@ -62,12 +72,11 @@ export const COURSE = {
     { pieces: 2, xp: 2 },
   ],
   /**
-   * Courses récompensées par jour (heure de Zurich, comme les copains) ; après, on court pour le
-   * plaisir (et pour battre son meilleur temps).
+   * Courses récompensées par jour ; après, on court pour le plaisir (et pour battre sa meilleure
+   * place). Le jour se compte à l'heure de Zurich, comme les copains (minuit là-bas).
    */
   coursesPayeesParJour: 3,
-  /** Décalage fixe (heures) du jour de Zurich par rapport à UTC, sans heure d'été (simple). */
-  decalageJourHeures: 1,
+  fuseau: 'Europe/Zurich',
 } as const;
 
 /** Textes de la course (courts, ton 10-13 ans). {n} : un nombre, {place} : « 1er », « 2e »… */

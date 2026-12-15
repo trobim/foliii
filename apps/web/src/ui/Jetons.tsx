@@ -137,10 +137,6 @@ export function NidClavier({ ouvert, onToucher }: { ouvert: boolean; onToucher: 
   );
 }
 
-/**
- * J5 : la boîte aux lettres pour le clavier et les lecteurs d'écran (à l'œil, on la touche dans
- * la scène). Son nom dit s'il y a du nouveau (drapeau levé).
- */
 /** L'arche de la course, pour le clavier et les lecteurs d'écran (cachée, visible au focus). */
 export function CourseClavier({ onToucher }: { onToucher: () => void }) {
   return (
@@ -152,6 +148,10 @@ export function CourseClavier({ onToucher }: { onToucher: () => void }) {
   );
 }
 
+/**
+ * J5 : la boîte aux lettres pour le clavier et les lecteurs d'écran (à l'œil, on la touche dans
+ * la scène). Son nom dit s'il y a du nouveau (drapeau levé).
+ */
 export function BoiteClavier({ drapeau, onToucher }: { drapeau: boolean; onToucher: () => void }) {
   return (
     <div className="cache-focus jeton-boite" data-evite-menu="">

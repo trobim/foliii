@@ -82,7 +82,7 @@ export function genererPiste(graine: number, r: ReglageCourse = COURSE): Obstacl
     const tunnel = h() < r.chanceTunnel;
     obstacles.push({ id: id++, genre: tunnel ? 'tunnel' : 'foin', couloir: premier, z });
     const pris = new Set([premier]);
-    if (!tunnel && h() < 0.35) {
+    if (!tunnel && h() < r.chanceDeuxiemeFoin) {
       const second = (premier + 1 + Math.floor(h() * (r.couloirs - 1))) % r.couloirs;
       obstacles.push({ id: id++, genre: 'foin', couloir: second, z });
       pris.add(second);
@@ -90,7 +90,8 @@ export function genererPiste(graine: number, r: ReglageCourse = COURSE): Obstacl
     if (h() < r.chancePissenlit) {
       const libres = [...Array(r.couloirs).keys()].filter((c) => !pris.has(c));
       const c = libres[Math.min(libres.length - 1, Math.floor(h() * libres.length))];
-      if (c !== undefined) obstacles.push({ id: id++, genre: 'pissenlit', couloir: c, z: z + 3 });
+      if (c !== undefined)
+        obstacles.push({ id: id++, genre: 'pissenlit', couloir: c, z: z + r.ecartPissenlit });
     }
     z += r.ecartMin + h() * (r.ecartMax - r.ecartMin);
   }
@@ -105,7 +106,7 @@ export function demarrerCourse(graine: number, r: ReglageCourse = COURSE): EtatC
   // à sa gauche et à sa droite (les rivaux ne gênent jamais Popcorn).
   const rivaux = r.vitessesRivaux.map((_, k) => {
     const x = k === 0 ? milieu : k === 1 ? 0 : r.couloirs - 1;
-    return { z: k === 0 ? 3 : 0, x, couloir: x, arrive: null };
+    return { z: k === 0 ? r.avanceRivalLent : 0, x, couloir: x, arrive: null };
   });
   return {
     t: 0,
@@ -136,7 +137,7 @@ export function vitesseRival(
   r: ReglageCourse = COURSE,
 ): number {
   const base = r.vitessesRivaux[k] ?? r.vitessesRivaux[0];
-  return base * (1 + r.variationRivaux * Math.sin(t * 0.6 + phase));
+  return base * (1 + r.variationRivaux * Math.sin(t * r.frequenceVariation + phase));
 }
 
 /** Vitesse actuelle du joueur (élan compris, ralenti s'il a trébuché). */
@@ -236,7 +237,7 @@ export function avancerCourse(
     const zr = c.z + v * dt;
     const autres = [joueur, ...rivaux, ...etat.rivaux.slice(k + 1)];
     const gene = (couloirVu: number) =>
-      autres.some((o) => o.couloir === couloirVu && Math.abs(o.z - zr) < ECART_COUREURS);
+      autres.some((o) => o.couloir === couloirVu && Math.abs(o.z - zr) < r.ecartCoureurs);
     let vise = c.couloir;
     if (gene(vise)) {
       const libres = [...Array(r.couloirs).keys()]
@@ -269,9 +270,6 @@ export function avancerCourse(
   }
   return { ...etat, t, joueur, rivaux, passes, ramasses, dernier, place };
 }
-
-/** Distance (cases, le long de la piste) sous laquelle deux coureurs ne partagent pas un couloir. */
-const ECART_COUREURS = 2.2;
 
 function avec(s: ReadonlySet<number>, id: number): ReadonlySet<number> {
   const n = new Set(s);

@@ -398,12 +398,12 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('garder'), cochonId: Id, garde: z.boolean() }),
   /** J3 : récupérer la récompense de la quête finie. */
   z.object({ type: z.literal('recompenseQuete') }),
+  /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
+  z.object({ type: z.literal('finirCourse'), place: z.number().int().min(1).max(4) }),
   /**
    * v6 : poser un objet présent sur une case, tourné de `rotation` (refus gentil si la pose ne va
    * pas : prise, hors grille, ou accès des cochons coupé).
    */
-  /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
-  z.object({ type: z.literal('finirCourse'), place: z.number().int().min(1).max(4) }),
   z.object({
     type: z.literal('deplacerObjet'),
     objet: ObjetIdSchema,

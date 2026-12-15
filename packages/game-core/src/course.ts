@@ -10,10 +10,25 @@ import type { EtatCourse, Ferme, Message } from './types';
  */
 
 const JOUR = 24 * HEURE;
+const DATE_LOCALE = new Intl.DateTimeFormat('en-CA', {
+  timeZone: COURSE.fuseau,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
-/** Le numéro du jour de Zurich (décalage fixe COURSE.decalageJourHeures) d'un instant (ms). */
+/**
+ * Le numéro du jour (date du calendrier à Zurich, heure d'été comprise) d'un instant (ms) : nombre
+ * de jours depuis le 1er janvier 1970. Ne lit jamais l'heure système.
+ */
 export function jourCourse(maintenant: number): number {
-  return Math.max(0, Math.floor((maintenant + COURSE.decalageJourHeures * HEURE) / JOUR));
+  const d = DATE_LOCALE.format(maintenant); // « 2026-12-15 »
+  return Math.max(0, Math.round(Date.parse(`${d}T00:00:00Z`) / JOUR));
+}
+
+/** Courses déjà payées « aujourd'hui ». Une horloge qui recule ne rend pas les prix. */
+function payeesDuJour(avant: EtatCourse, jour: number): number {
+  return avant.jour >= jour ? avant.payees : 0;
 }
 
 /** L'état de la course d'une ferme (une ferme qui n'a jamais couru : rien payé, aucune place). */
@@ -23,8 +38,7 @@ export function etatCourse(ferme: Ferme): EtatCourse {
 
 /** Courses encore récompensées aujourd'hui (0 à COURSE.coursesPayeesParJour). */
 export function coursesPayeesRestantes(ferme: Ferme, maintenant: number): number {
-  const e = etatCourse(ferme);
-  const payees = e.jour === jourCourse(maintenant) ? e.payees : 0;
+  const payees = payeesDuJour(etatCourse(ferme), jourCourse(maintenant));
   return Math.max(0, COURSE.coursesPayeesParJour - payees);
 }
 
@@ -45,8 +59,8 @@ export function finirCourse(ferme: Ferme, place: number, maintenant: number): Re
     throw new Error(`Place invalide : ${place}`);
   }
   const avant = etatCourse(ferme);
-  const jour = jourCourse(maintenant);
-  const payees = avant.jour === jour ? avant.payees : 0;
+  const jour = Math.max(avant.jour, jourCourse(maintenant));
+  const payees = payeesDuJour(avant, jour);
   const paye = payees < COURSE.coursesPayeesParJour;
   const prix = COURSE.recompenses[place - 1]!;
   const pieces = paye ? prix.pieces : 0;

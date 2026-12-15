@@ -1352,7 +1352,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   /** Popcorn a passé la ligne : game-core calcule le prix (pièces et XP des premières du jour). */
   const arriveeCourse = (place: number) => {
-    faire({ type: 'finirCourse', place });
+    const r = faire({ type: 'finirCourse', place });
+    return { pieces: r.ferme.pieces - ferme.pieces, xp: r.ferme.xp - ferme.xp };
   };
 
   /** J5 : toucher la boîte aux lettres : la carte Copains (ou, sans compte, la petite carte). */

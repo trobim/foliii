@@ -194,7 +194,7 @@ export interface PrairieProps {
   onToucherBoite?: (() => void) | undefined;
   /**
    * Mini-jeu : l'arche de départ de la course, à sa pose (`placement`). Faux ou absent : pas
-   * d'arche (visite chez un copain).
+   * d'arche. En visite chez un copain, elle est là mais ne se touche pas (`onToucherCourse` absent).
    */
   course?: boolean | undefined;
   /** Appui sur l'arche de la course (un glissé ne touche pas). */

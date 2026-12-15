@@ -39,9 +39,20 @@ describe('course : prix calculé par game-core', () => {
     expect(finirCourse(f, 3, T0 + 24 * HEURE).pieces).toBe(COURSE.recompenses[2]!.pieces);
   });
 
-  it('le jour change à minuit de Zurich (UTC + 1)', () => {
-    const minuitZurich = Date.UTC(2026, 11, 15, 23, 0, 0);
-    expect(jourCourse(minuitZurich - 1)).toBe(jourCourse(minuitZurich) - 1);
+  it('le jour change à minuit de Zurich, heure d’hiver comme d’été', () => {
+    const hiver = Date.UTC(2026, 11, 15, 23, 0, 0); // minuit à Zurich (UTC + 1)
+    expect(jourCourse(hiver - 1)).toBe(jourCourse(hiver) - 1);
+    const ete = Date.UTC(2026, 6, 15, 22, 0, 0); // minuit à Zurich (UTC + 2)
+    expect(jourCourse(ete - 1)).toBe(jourCourse(ete) - 1);
+    expect(jourCourse(ete + 23 * HEURE)).toBe(jourCourse(ete));
+  });
+
+  it('une horloge qui recule ne rend pas les prix du jour', () => {
+    let f = creerFerme(T0);
+    for (let k = 0; k < COURSE.coursesPayeesParJour; k++) f = finirCourse(f, 1, T0).ferme;
+    const hier = T0 - 24 * HEURE;
+    expect(coursesPayeesRestantes(f, hier)).toBe(0);
+    expect(finirCourse(f, 1, hier).pieces).toBe(0);
   });
 
   it('place hors de 1 à 4 : erreur', () => {
@@ -70,5 +81,16 @@ describe('course : prix calculé par game-core', () => {
     expect(relue!.course).toBeUndefined();
     expect(relue!.disposition.course).toBeDefined();
     expect(FermeSchema.safeParse(brute).success).toBe(true);
+  });
+
+  it('ancienne sauvegarde avec un objet sur la case de l’arche : l’objet reste, l’arche s’écarte', () => {
+    const f = creerFerme(T0);
+    const brute = JSON.parse(JSON.stringify(f));
+    delete brute.disposition.course;
+    const caseArche = f.disposition.course;
+    brute.disposition.piquou = { i: caseArche.i, j: caseArche.j, rotation: 0 };
+    const relue = migrerFerme(brute)!;
+    expect(relue.disposition.piquou).toMatchObject({ i: caseArche.i, j: caseArche.j });
+    expect(relue.disposition.course).not.toMatchObject({ i: caseArche.i, j: caseArche.j });
   });
 });

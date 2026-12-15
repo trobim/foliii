@@ -3,6 +3,7 @@ import {
   CARTES_POSTALES,
   BORNES_POSES_MAX,
   COMPTE,
+  COURSE,
   EXTENSIONS_ACHETABLES,
   HEROS,
   NIDS,
@@ -525,7 +526,7 @@ function lireV6(x: Objet): Ferme | null {
 function lireCourse(x: unknown): EtatCourse | undefined {
   if (!estObjet(x) || !estEntier(x.jour, 0) || !estEntier(x.payees, 0)) return undefined;
   const m = x.meilleure;
-  const meilleure = estEntier(m, 1) && m <= 4 ? m : null;
+  const meilleure = estEntier(m, 1) && m <= COURSE.recompenses.length ? m : null;
   return { jour: x.jour, payees: x.payees, meilleure };
 }
 

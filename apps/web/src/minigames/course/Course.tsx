@@ -36,10 +36,10 @@ export interface PropsCourse {
   /** Meilleure place jusqu'ici, `null` si jamais couru. */
   meilleure: number | null;
   /**
-   * Popcorn a passé la ligne à cette place (1 à 4). Appelé une fois par course ; le prix est
-   * calculé par game-core (`finirCourse`).
+   * Popcorn a passé la ligne à cette place (1 à 4). Appelé une seule fois par course ; rend le
+   * prix calculé par game-core (`finirCourse`) : 0 pièce quand les prix du jour sont pris.
    */
-  onArrivee: (place: number) => void;
+  onArrivee: (place: number) => { pieces: number; xp: number };
   /** Retour à la ferme. */
   onFermer: () => void;
   mouvementReduit?: boolean | undefined;
@@ -66,14 +66,15 @@ export function Course({
   const etat = useRef<EtatCourse>(demarrerCourse(graineManche));
   const commandes = useRef<Commandes>({});
   const [hud, setHud] = useState({ position: 4, progres: [0, 0, 0, 0] as number[] });
-  const [fin, setFin] = useState<{ place: number; payee: boolean } | null>(null);
-  const restantesAuDepart = useRef(restantes);
+  const [fin, setFin] = useState<{ place: number; pieces: number; xp: number } | null>(null);
+  /** Vrai dès que l'arrivée est envoyée : jamais deux prix pour une course. */
+  const arrivee = useRef(false);
   const appui = useRef<{ x: number; y: number; glisse: boolean } | null>(null);
 
   /** Lance la manche `m` (0 : la première) : nouvelle piste, démonstration, puis départ. */
   const lancer = (m: number) => {
     etat.current = demarrerCourse((graine + m * 7919) | 0);
-    restantesAuDepart.current = restantes;
+    arrivee.current = false;
     setManche(m);
     setFin(null);
     setHud({ position: 4, progres: [0, 0, 0, 0] });
@@ -93,11 +94,11 @@ export function Course({
       const e = avancerCourse(etat.current, dt, commandes.current);
       commandes.current = {};
       etat.current = e;
-      if (e.place !== null) {
-        const payee = restantesAuDepart.current > 0;
-        setFin({ place: e.place, payee });
+      if (e.place !== null && !arrivee.current) {
+        arrivee.current = true;
+        const prix = onArrivee(e.place);
+        setFin({ place: e.place, ...prix });
         setPhase('fin');
-        onArrivee(e.place);
       }
     },
     [phase, onArrivee],
@@ -131,9 +132,11 @@ export function Course({
     return () => window.removeEventListener('keydown', touche);
   }, [phase]);
 
+  // Toucher = sauter tout de suite (le timing compte) ; glisser ensuite change aussi de couloir.
   const bas = (ev: React.PointerEvent) => {
     if (phase !== 'course') return;
     appui.current = { x: ev.clientX, y: ev.clientY, glisse: false };
+    commandes.current = { ...commandes.current, sauter: true };
   };
   const bouge = (ev: React.PointerEvent) => {
     const a = appui.current;
@@ -144,18 +147,11 @@ export function Course({
       commandes.current = { ...commandes.current, couloir: dx < 0 ? -1 : 1 };
     }
   };
-  const haut = (ev: React.PointerEvent) => {
-    const a = appui.current;
+  const haut = () => {
     appui.current = null;
-    if (!a || a.glisse || phase !== 'course') return;
-    // Un glissé vers le haut saute aussi ; un appui court saute.
-    if (Math.abs(ev.clientX - a.x) < COURSE.glisseMin * window.innerWidth) {
-      commandes.current = { ...commandes.current, sauter: true };
-    }
   };
 
   const textePlace = (p: number | null) => (p === null ? TC.jamais : (TC.places[p - 1] ?? ''));
-  const prix = fin ? COURSE.recompenses[fin.place - 1] : undefined;
 
   return (
     <div
@@ -254,8 +250,8 @@ export function Course({
           <h2>{TC.places[fin.place - 1]}</h2>
           <p>{TC.fin[fin.place - 1]}</p>
           <p className="course-gain">
-            {fin.payee && prix
-              ? TC.gain.replace('{a}', String(prix.pieces)).replace('{b}', String(prix.xp))
+            {fin.pieces > 0
+              ? TC.gain.replace('{a}', String(fin.pieces)).replace('{b}', String(fin.xp))
               : TC.sansGain}
           </p>
           <div className="course-boutons">
