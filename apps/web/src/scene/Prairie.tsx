@@ -1,7 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { DirectionalLight } from 'three';
-import type { AchatId, Heros, NourritureId, TypeId, VillageoisId, VISAGES } from '@foliii/content';
+import type {
+  AchatId,
+  CoteFerme,
+  Heros,
+  NidId,
+  NourritureId,
+  TypeId,
+  VillageoisId,
+  VISAGES,
+} from '@foliii/content';
 import { identite } from './identite';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
@@ -20,15 +29,16 @@ import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import { Constructions } from './Constructions3D';
 import type { ObjetId } from '@foliii/content';
 import { lieuxDeJeu, type LieuJeu } from './jeuxScene';
-import { SolZones } from './SolZones';
-import { centreRect, englobant, rectZone, type RectZone } from './zonesPlan';
+import { TerrainsAVendre } from './Terrains';
+import { JardinsDesCopains } from './Jardin';
+import { englobant, rectTerrain } from './terrainsPlan';
+import { SANS_BANDES, cleBandes, type BandesScene } from './formeScene';
 import {
   casesOccupees,
   cheminEnScene,
   cleCase,
   placementDepart,
   poseObjet,
-  tuilesDuChemin,
   type DeplacementEnScene,
   type PlacementEnScene,
 } from './placementScene';
@@ -39,8 +49,16 @@ import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
 import { dormeurs, type NidEnScene } from './nidScene';
-import { TAILLE_DEPART, departs, echelleFoule, ileDeTaille, placesNid, planDe } from './plan';
-import { ContexteTaille } from './planContexte';
+import {
+  TAILLE_DEPART,
+  departs,
+  echelleFoule,
+  ileDeTaille,
+  placesNid,
+  planDe,
+  type Ile,
+} from './plan';
+import { ContexteForme } from './planContexte';
 import { Marche } from './Marche';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { NIVEAUX_CABANE, cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
@@ -120,10 +138,21 @@ export interface PrairieProps {
    */
   nid?: NidEnScene | null | undefined;
   /**
-   * Appui sur le nid douillet, dans tous ses états (zone généreuse, barre comprise) :
-   * l'interface ouvre le menu du nid. Absent : le nid compte comme le décor.
+   * Extensions : les nids en plus (le nid du Jardin des copains, `nid2`), chacun avec son
+   * apparence (`nidEnScene(ferme, maintenant, id)`). Seuls ceux dont l'objet est présent sont
+   * dessinés. Absent : aucun.
    */
-  onToucherNid?: (() => void) | undefined;
+  nidsEnPlus?: ReadonlyArray<{ id: NidId; nid: NidEnScene }> | undefined;
+  /**
+   * Appui sur un nid douillet, dans tous ses états (zone généreuse, barre comprise) : l'interface
+   * ouvre le menu de ce nid (`nid` ou `nid2`). Absent : le nid compte comme le décor.
+   */
+  onToucherNid?: ((nid: NidId) => void) | undefined;
+  /**
+   * Appui sur un terrain à acheter (la bande ou son panneau ; `marche.terrains`) : l'interface
+   * ouvre la carte d'achat de l'extension pour ce côté. Absent : le terrain compte comme le décor.
+   */
+  onToucherTerrain?: ((cote: CoteFerme) => void) | undefined;
   /**
    * J3 : le marché du village, `marcheEnScene(ferme)` (marcheScene.ts) : villageois à la
    * barrière avec leur bulle de commande, emplacements de la mangeoire et de l'abreuvoir (ou
@@ -171,8 +200,19 @@ export type { NidEnScene, DepartEnScene, MarcheEnScene, DeplacementEnScene, Plac
  * de côté `taille` (île de taille + 2 cases) : largeur et hauteur.
  */
 export function encombrementEcran(taille = TAILLE_DEPART): { largeur: number; hauteur: number } {
-  const { cote } = ileDeTaille(taille);
-  return { largeur: cote * Math.SQRT2 + 0.9, hauteur: 8.6 * (cote / TAILLE_DEPART) };
+  return encombrementIle(ileDeTaille(taille));
+}
+
+/**
+ * Encombrement à l'écran d'une île rectangulaire (largeur selon x, profondeur selon z) : vue en
+ * diagonale, sa largeur à l'écran suit la somme des deux côtés.
+ */
+export function encombrementIle(ile: { largeur: number; profondeur: number }): {
+  largeur: number;
+  hauteur: number;
+} {
+  const moyen = (ile.largeur + ile.profondeur) / 2;
+  return { largeur: moyen * Math.SQRT2 + 0.9, hauteur: 8.6 * (moyen / TAILLE_DEPART) };
 }
 
 /**
@@ -198,9 +238,40 @@ export function zoomPrairie(
  * libre applique ce facteur à la distance de départ et à ses limites de zoom.
  */
 export function reculPourTaille(taille: number): number {
+  return reculPourIle(ileDeTaille(taille));
+}
+
+/** Le recul pour une île rectangulaire (ferme agrandie de ses bandes, route comprise). */
+export function reculPourIle(ile: { largeur: number; profondeur: number }): number {
   const a = encombrementEcran(TAILLE_DEPART);
-  const b = encombrementEcran(taille);
+  const b = encombrementIle(ile);
   return Math.max(b.largeur / a.largeur, b.hauteur / a.hauteur);
+}
+
+/** Marge autour de l'île et du terrain à vendre quand la vue de départ les cadre ensemble. */
+const MARGE_CADRE_TERRAIN = 0.6;
+
+/** Le rectangle `r` vu comme une île (mesures et centre) : pour cadrer la vue dessus. */
+export function ileCadree(r: { xMin: number; xMax: number; zMin: number; zMax: number }): Ile {
+  const largeur = r.xMax - r.xMin;
+  const profondeur = r.zMax - r.zMin;
+  return {
+    ...r,
+    largeur,
+    profondeur,
+    cote: Math.max(largeur, profondeur),
+    centreX: (r.xMin + r.xMax) / 2,
+    centreZ: (r.zMin + r.zMax) / 2,
+  };
+}
+
+/**
+ * De combien la vue de départ glisse (x, z) pour rester au milieu de l'île agrandie : le centre
+ * de l'île moins celui de l'île de la ferme de la cabane seule (0 sans bande).
+ */
+export function decalageVue(ile: Ile, taille: number): { x: number; z: number } {
+  const base = ileDeTaille(taille);
+  return { x: ile.centreX - base.centreX, z: ile.centreZ - base.centreZ };
 }
 
 /**
@@ -252,7 +323,9 @@ export function Prairie({
   recentrer,
   mouvementReduit = false,
   nid = null,
+  nidsEnPlus,
   onToucherNid,
+  onToucherTerrain,
   marche = null,
   departs: departsEnCours,
   onToucherVillageois,
@@ -266,33 +339,48 @@ export function Prairie({
   const niveauCabane = marche?.niveauCabane ?? 1;
   // Côté de la grille : `tailleGrille(ferme)` (via marcheEnScene), sinon celui du niveau de cabane.
   const taille = marche?.tailleGrille ?? tailleDeNiveau(niveauCabane);
-  const plan = planDe(taille);
-  // Zones de terrain achetées (monde plus grand) : même référence tant qu'elles ne changent pas.
-  const cleZones = (marche?.zones ?? []).map((z) => `${z.colonne},${z.rangee}`).join(';');
-  const zones = useMemo(
+  // Bandes achetées (extensions) : même référence tant qu'elles ne changent pas.
+  const cleDesBandes = cleBandes(marche?.bandes ?? SANS_BANDES);
+  const bandes = useMemo<BandesScene>(() => {
+    const [gauche = 0, arriere = 0, droite = 0, avant = 0] = cleDesBandes.split(',').map(Number);
+    return { gauche, arriere, droite, avant };
+  }, [cleDesBandes]);
+  const plan = planDe(taille, bandes);
+  const forme = useMemo(() => ({ taille: plan.taille, bandes }), [plan.taille, bandes]);
+  const terrains = marche?.terrains ?? null;
+  // Là où la vue peut aller : l'île et les terrains à acheter autour.
+  const cleTerrains = (terrains?.cotes ?? []).join(',');
+  const bornes = useMemo(
     () =>
-      cleZones === ''
-        ? []
-        : cleZones.split(';').map((k) => {
-            const [colonne, rangee] = k.split(',').map(Number);
-            return { colonne: colonne!, rangee: rangee! };
-          }),
-    [cleZones],
+      englobant([
+        plan.ile,
+        ...(cleTerrains === ''
+          ? []
+          : cleTerrains.split(',').map((c) => rectTerrain(c as CoteFerme, plan.ile))),
+      ]),
+    [plan.ile, cleTerrains],
   );
-  // L'île entière (ferme et zones) : la vue reste au-dessus, toucher une zone la centre.
-  const rectsIle = useMemo(
-    () => [{ colonne: 0, rangee: 0 }, ...zones].map((z) => rectZone(z, plan.taille)),
-    [zones, plan.taille],
-  );
-  const bornes = useMemo(() => englobant(rectsIle), [rectsIle]);
-  const [vers, setVers] = useState<{ x: number; z: number; zone: RectZone } | null>(null);
-  const placement = marche?.placement ?? placementDepart(marche?.emplacements, plan.taille);
+  // La vue de départ cadre l'île ET le terrain à vendre (rendu A : on voit tout d'un coup d'œil).
+  // (Une petite marge en plus : le coin du terrain ne touche pas le bord du téléphone.)
+  const cadre = useMemo(() => {
+    if (cleTerrains === '') return plan.ile;
+    const m = MARGE_CADRE_TERRAIN;
+    return ileCadree({
+      xMin: bornes.xMin - m,
+      xMax: bornes.xMax + m,
+      zMin: bornes.zMin - m,
+      zMax: bornes.zMax + m,
+    });
+  }, [bornes, cleTerrains, plan.ile]);
+  const vue = useMemo(() => decalageVue(cadre, plan.taille), [cadre, plan.taille]);
+  const placement =
+    marche?.placement ?? placementDepart(marche?.emplacements, plan.taille, plan.bandes);
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les
   // contournent), et pavés du chemin de la porte de la cabane au portillon (game-core
   // `cheminCabane` ; pendant un déplacement accepté, tel qu'il serait avec cette pose).
   const clePrises = [...casesOccupees(placement, plan.taille)].sort().join(';');
-  const chemin = cheminEnScene(placement, deplacement, plan.taille);
-  const tuilesChemin = tuilesDuChemin(chemin, plan.taille);
+  const chemin = cheminEnScene(placement, deplacement, plan.taille, plan.bandes);
+  const cleChemin = chemin.map(cleCase).join(';');
   // Ce qui cache l'herbe haute, les cailloux, les fleurs et la saleté : les objets posés et les
   // pavés du chemin.
   const cleCaches = [...new Set([...casesOccupees(placement, plan.taille), ...chemin.map(cleCase)])]
@@ -312,12 +400,13 @@ export function Prairie({
   );
   const reserves = useRef(new Map<string, string>());
   const caches = useEnsembleDeCles(cleCaches);
-  // Côté d'avant : quand la ferme grandit, l'anneau neuf de dalles pousse en douceur.
-  const [tailles, setTailles] = useState({ actuelle: taille, avant: taille });
-  if (tailles.actuelle !== taille) setTailles({ actuelle: taille, avant: tailles.actuelle });
+  const paves = useEnsembleDeCles(cleChemin);
+  // Île d'avant : quand la ferme grandit (cabane ou bande), les dalles neuves poussent en douceur.
+  const [iles, setIles] = useState({ actuelle: plan.ile, avant: plan.ile });
+  if (iles.actuelle !== plan.ile) setIles({ actuelle: plan.ile, avant: iles.actuelle });
   const points = useMemo(
-    () => departs(cochons.length, planDe(taille).enclos),
-    [cochons.length, taille],
+    () => departs(cochons.length, planDe(taille, bandes).enclos),
+    [cochons.length, taille, bandes],
   );
   // Cochons d'Inde présents au premier affichage (non vide) : ceux qui arrivent ensuite (les
   // bébés) apparaissent avec un petit ressort.
@@ -325,10 +414,20 @@ export function Prairie({
   if (presents === null && cochons.length > 0) {
     setPresents(new Set(cochons.map((c) => identite(c).id)));
   }
-  const parents = dormeurs(nid);
-  // Places des parents dans le nid, à sa pose courante (le nid occupé ne se déplace pas).
-  const poseNid = poseObjet('nid', placement, null, plan.taille);
-  const places = placesNid(poseNid.x, poseNid.z);
+  // Les nids dessinés : celui de départ, puis ceux des extensions dont l'objet est présent.
+  const nids: Array<{ id: NidId; nid: NidEnScene | null }> = [
+    { id: 'nid', nid },
+    ...(nidsEnPlus ?? []).filter((n) => n.id !== 'nid' && placement.presents.includes(n.id)),
+  ];
+  // Places des parents dans chaque nid, à sa pose courante (un nid occupé ne se déplace pas).
+  const placesAuNid = new Map<string, readonly [number, number, number]>();
+  for (const n of nids) {
+    const duo = dormeurs(n.nid);
+    if (!duo) continue;
+    const pose = poseObjet(n.id, placement, null, plan.taille);
+    const places = placesNid(pose.x, pose.z);
+    duo.forEach((id, k) => placesAuNid.set(id, places[k]!));
+  }
   const foule = echelleFoule(cochons.length);
   const curseurCabane = useRef(false);
   // La cabane dans le repère de son emprise : l'`ObjetPose` la pose et la tourne (étape B).
@@ -346,15 +445,6 @@ export function Prairie({
     ev.stopPropagation();
     if (ev.delta > SEUIL_GLISSE) return;
     onSelection(null);
-    // Monde plus grand : toucher une zone (ou la ferme) la centre, sans changer le zoom.
-    const zone = rectsIle.find(
-      (r) =>
-        ev.point.x >= r.xMin &&
-        ev.point.x <= r.xMax &&
-        ev.point.z >= r.zMin &&
-        ev.point.z <= r.zMax,
-    );
-    if (zone && zones.length > 0) setVers({ ...centreRect(zone), zone });
   };
 
   const appuiCabane = (ev: ThreeEvent<MouseEvent>) => {
@@ -365,35 +455,36 @@ export function Prairie({
   };
 
   return (
-    <ContexteTaille.Provider value={plan.taille}>
+    <ContexteForme.Provider value={forme}>
       <GestionQualite>
         <CameraLibre
-          recul={reculPourTaille(plan.taille)}
+          recul={reculPourIle(cadre)}
           recentrer={recentrer}
           mouvementReduit={mouvementReduit}
           suivi={{ id: immobileId, positions }}
-          vers={vers}
           bornes={bornes}
+          decalage={vue}
         />
         <Ciel palette={palette} />
         <RenduMaquette palette={palette} />
         <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
-        <Soleil palette={palette} taille={plan.taille} />
-        {/* Nouvelle taille : le décor figé est refait (fusion au montage). */}
-        <Fige key={plan.taille}>
-          <Sol
-            palette={palette}
-            depuis={tailles.avant}
-            chemin={tuilesChemin}
-            immobile={mouvementReduit}
-          />
+        <Soleil palette={palette} ile={plan.ile} decalage={vue} />
+        {/* Nouvelle forme (cabane ou bande) : le décor figé est refait (fusion au montage). */}
+        <Fige key={plan.forme.cle}>
+          <Sol palette={palette} depuis={iles.avant} chemin={paves} immobile={mouvementReduit} />
         </Fige>
-        {/* Monde plus grand : le sol des zones collées à la ferme, refait si elles changent. */}
-        <Fige key={`zones|${plan.taille}|${cleZones}`}>
-          <SolZones palette={palette} zones={zones} taille={plan.taille} />
-        </Fige>
+        {/* Jardins des copains achetés : ruisseau, pont, pas japonais, massifs (rendu C). */}
+        <JardinsDesCopains palette={palette} caches={caches} paves={paves} />
+        {/* Terrain à vendre (un seul) : herbe haute, fleurs, brouette, piquets, panneau. */}
+        <TerrainsAVendre
+          palette={palette}
+          terrains={terrains}
+          mouvementReduit={mouvementReduit}
+          onToucher={onToucherTerrain}
+          onAutre={() => onSelection(null)}
+        />
         {/* Fleurs : refusionnées quand un objet ou le chemin les cache ailleurs. */}
-        <Fige key={`${plan.taille}|${cleCaches}`}>
+        <Fige key={`${plan.forme.cle}|${cleCaches}`}>
           <Fleurs palette={palette} caches={caches} />
         </Fige>
         <Ambiance palette={palette} immobile={mouvementReduit} prises={caches} />
@@ -479,15 +570,19 @@ export function Prairie({
           />
         </ObjetPose>
         {sale && <Saletes palette={palette} caches={prises} />}
-        <NidDouillet
-          palette={palette}
-          nid={nid}
-          onToucher={onToucherNid}
-          onAutre={() => onSelection(null)}
-          placement={placement}
-          deplacement={deplacement}
-          mouvementReduit={mouvementReduit}
-        />
+        {nids.map((n) => (
+          <NidDouillet
+            key={n.id}
+            objet={n.id}
+            palette={palette}
+            nid={n.nid}
+            onToucher={onToucherNid ? () => onToucherNid(n.id) : undefined}
+            onAutre={() => onSelection(null)}
+            placement={placement}
+            deplacement={deplacement}
+            mouvementReduit={mouvementReduit}
+          />
+        ))}
         {boite && (
           <ObjetPose
             objet="boite"
@@ -522,7 +617,6 @@ export function Prairie({
         />
         {cochons.map((cochon, index) => {
           const { id } = identite(cochon);
-          const place = parents ? parents.indexOf(id) : -1;
           return (
             <CochonPromeneur
               key={id}
@@ -536,7 +630,7 @@ export function Prairie({
               mouvementReduit={mouvementReduit}
               immobile={id === immobileId}
               onPositionEcran={onPositionEcran}
-              auNid={place === 0 || place === 1 ? places[place] : null}
+              auNid={placesAuNid.get(id) ?? null}
               apparition={presents !== null && !presents.has(id)}
               foule={foule}
               obstacles={prises}
@@ -546,7 +640,7 @@ export function Prairie({
           );
         })}
       </GestionQualite>
-    </ContexteTaille.Provider>
+    </ContexteForme.Provider>
   );
 }
 
@@ -555,11 +649,27 @@ export function Prairie({
  * gros pixels), carte d'ombre et flou selon la qualité. Les ombres « PCSS » ont été retirées :
  * sur téléphone, elles laissaient des carrés clairs et des bords en escalier sous les cochons.
  */
-function Soleil({ palette, taille }: { palette: Palette; taille: number }) {
+function Soleil({
+  palette,
+  ile,
+  decalage,
+}: {
+  palette: Palette;
+  ile: Ile;
+  decalage: { x: number; z: number };
+}) {
   const q = useQualite();
-  // La carte d'ombre couvre toute l'île (7 unités de chaque côté pour la ferme de départ).
-  const demi = 7 * (ileDeTaille(taille).cote / ileDeTaille(TAILLE_DEPART).cote);
+  // La carte d'ombre couvre toute l'île (7 unités de chaque côté pour la ferme de départ). Avec
+  // des bandes, la lumière et sa cible glissent avec le milieu de l'île (`decalage`).
+  const demi = 7 * (ile.cote / ileDeTaille(TAILLE_DEPART).cote);
+  const { x: dx, z: dz } = decalage;
   const lumiere = useRef<DirectionalLight>(null);
+  useLayoutEffect(() => {
+    const l = lumiere.current;
+    if (!l) return;
+    l.target.position.set(dx, 0, dz);
+    l.target.updateMatrixWorld();
+  }, [dx, dz]);
   useEffect(() => {
     const l = lumiere.current;
     if (!l) return;
@@ -576,7 +686,7 @@ function Soleil({ palette, taille }: { palette: Palette; taille: number }) {
     <>
       <directionalLight
         ref={lumiere}
-        position={[-4, 10, 6]}
+        position={[-4 + dx, 10, 6 + dz]}
         intensity={2.0}
         color={palette.lumiere.soleil}
         castShadow

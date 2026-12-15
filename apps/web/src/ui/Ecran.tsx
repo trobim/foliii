@@ -16,16 +16,23 @@ import {
   TEXTES_MARCHE,
   type AchatId,
   type ConstructionId,
+  type CoteFerme,
   type EmojiAmiId,
   type Nourriture,
   type ObjetId,
   type Rotation,
   type TypeId,
   type VillageoisId,
+  type NidId,
 } from '@foliii/content';
 import {
   actionsCochon,
   actionsNid,
+  auNid as cochonAuNid,
+  enSiesteAuNid,
+  estExtension,
+  nidsDe,
+  rectangleFerme,
   capaciteCabane,
   etatAchat,
   messageCommande,
@@ -104,6 +111,7 @@ import {
   ChoixCochons,
   EmplacementsClavier,
   NidClavier,
+  TerrainsClavier,
   VillageoisClavier,
 } from './Jetons';
 import { BandeauCommande, CarteAchat, CarteConfier } from './MarcheCartes';
@@ -367,10 +375,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * Menu en cercle du nid douillet, ouvert autour de l'endroit touché (`point` nul : ouvert au
    * clavier, au milieu de l'écran). Un toucher sur le nid l'ouvre, un autre le ferme.
    */
-  const [menuNid, setMenuNid] = useState<{ point: { x: number; y: number } | null } | null>(null);
+  const [menuNid, setMenuNid] = useState<{
+    point: { x: number; y: number } | null;
+    /** Quel nid : celui de départ ou celui du Jardin des copains (`nid2`). */
+    nid: NidId;
+  } | null>(null);
   const nidOuvert = menuNid !== null;
-  /** Mini-défi lancé par « Préparer le nid ». */
-  const [defi, setDefi] = useState<{ id: MiniDefiId; graine: number } | null>(null);
+  const nidDuMenu: NidId = menuNid?.nid ?? 'nid';
+  /** Mini-défi lancé par « Préparer le nid » (sur le nid `nid`). */
+  const [defi, setDefi] = useState<{ id: MiniDefiId; graine: number; nid: NidId } | null>(null);
   const [dialogue, setDialogue] = useState<{ type: 'nom' | 'perou'; cochonId: string } | null>(
     null,
   );
@@ -383,6 +396,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   } | null>(null);
   /** J3 : carte d'achat ouverte (emplacement touché, ou « Agrandir » de la cabane). */
   const [achatOuvert, setAchatOuvert] = useState<AchatId | null>(null);
+  /** Extensions : le côté du terrain touché, pour la carte d'achat ouverte (sinon `null`). */
+  const [coteAchat, setCoteAchat] = useState<CoteFerme | null>(null);
   /** J3 : menu en cercle de la cabane (Nettoyer, Agrandir), ouvert là où on l'a touchée. */
   const [menuCabane, setMenuCabane] = useState<{ point: { x: number; y: number } | null } | null>(
     null,
@@ -643,6 +658,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       }
       if (achatOuvert) {
         setAchatOuvert(null);
+        setCoteAchat(null);
         return;
       }
       if (carteConstruction) {
@@ -696,9 +712,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       setJoie((j) => ({ ...j, [id]: (j[id] ?? 0) + 1 }));
     }
     // Le duo qui fait la sieste au nid garde sa seule animation (💤) : pas d'émoji par-dessus.
-    const auLit: readonly string[] = r.ferme.nid.etat === 'occupe' ? r.ferme.nid.parents : [];
+    const auLit = enSiesteAuNid(r.ferme);
     const cibles = (r.cochonId ? [r.cochonId] : cochons.map((c) => c.id)).filter(
-      (id) => r.ferme.cochons.some((c) => c.id === id) && !auLit.includes(id),
+      (id) => r.ferme.cochons.some((c) => c.id === id) && !auLit.has(id),
     );
     setAnimations((a) => {
       const suite = { ...a };
@@ -747,31 +763,40 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     envie: chezMoi ? (envieDe(ferme, c.id, maintenant)?.nourriture ?? null) : null,
     joie: chezMoi ? joie[c.id] : undefined,
   }));
+  // Ce que la scène montre du marché (terrains à acheter : seulement chez soi).
+  const marcheVue = enVisite
+    ? { ...marcheEnScene(fermeVue), terrains: null }
+    : marcheEnScene(fermeVue);
   const nid = nidEnScene(fermeVue, tVue);
-  const actionsDuNid = actionsNid(ferme);
+  // Les nids des extensions (le nid du Jardin des copains), avec leur apparence.
+  const nidsEnPlus = nidsDe(fermeVue)
+    .filter((n) => n.id !== 'nid')
+    .map((n) => ({ id: n.id, nid: nidEnScene(fermeVue, tVue, n.id) }));
+  const actionsDuNid = actionsNid(ferme, nidDuMenu);
   // Le duo s'est installé pendant que le menu était ouvert : plus rien à faire, il se ferme.
   if (nidOuvert && actionsDuNid.length === 0) setMenuNid(null);
 
   /**
-   * Toucher le nid (scène : à l'endroit touché ; clavier : `point` nul). Menu ouvert : il se ferme.
+   * Toucher un nid (scène : à l'endroit touché ; clavier : `point` nul). Son menu ouvert : il se ferme.
    * Sinon Piquou dit où en est le nid (plat, prêt et pourquoi personne ne vient, sieste et temps
    * restant), et le menu en cercle s'ouvre s'il y a quelque chose à faire (préparer, défaire).
    */
-  const ouvrirNid = (point: { x: number; y: number } | null) => {
-    if (nidOuvert) {
+  const ouvrirNid = (point: { x: number; y: number } | null, quel: NidId = 'nid') => {
+    // Toucher le même nid referme son menu ; toucher l'autre nid ouvre le sien tout de suite.
+    if (nidOuvert && nidDuMenu === quel) {
       setMenuNid(null);
       return;
     }
     fermerMenu();
     setSalue(false);
-    dire(texteDe(messageNid(ferme, heureDeLAppui())));
-    if (actionsNid(ferme).length === 0) return;
-    setMenuNid({ point });
+    dire(texteDe(messageNid(ferme, heureDeLAppui(), quel)));
+    if (actionsNid(ferme, quel).length === 0) return;
+    setMenuNid({ point, nid: quel });
   };
-  const toucherNid = () => {
+  const toucherNid = (quel: NidId = 'nid') => {
     // Le toucher court garde son rôle (le menu du nid) : l'astuce du déplacement attend.
     dernierEmplacement.current = performance.now();
-    ouvrirNid(dernierAppui.current);
+    ouvrirNid(dernierAppui.current, quel);
   };
 
   /** Une action du nid, sans émoji au-dessus des cochons : le nid change d'apparence lui-même. */
@@ -783,13 +808,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   /** « Préparer le nid » lance un mini-défi (préparé seulement s'il est réussi) ; « Défaire le nid » le remet à plat (gratuit). */
   const actionNid = (action: ActionNid) => {
+    const quel = nidDuMenu;
     setMenuNid(null);
     if (action === 'defaireNid') {
-      agirSurNid({ type: 'defaireNid' });
+      agirSurNid(quel === 'nid' ? { type: 'defaireNid' } : { type: 'defaireNid', nid: quel });
       return;
     }
     const graine = graineAuHasard();
-    setDefi({ id: choisirMiniDefi(graine), graine });
+    setDefi({ id: choisirMiniDefi(graine), graine, nid: quel });
   };
 
   /**
@@ -804,12 +830,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       dire(TEXTES.reproduction.nidPasReussi);
       return;
     }
-    agirSurNid({ type: 'preparerNid', miniDefiReussi: true, graine: defi.graine });
+    agirSurNid(
+      defi.nid === 'nid'
+        ? { type: 'preparerNid', miniDefiReussi: true, graine: defi.graine }
+        : { type: 'preparerNid', miniDefiReussi: true, graine: defi.graine, nid: defi.nid },
+    );
   };
 
   // Fiche du cochon d'Inde choisi : crayon du nom, avion du Pérou.
-  const auNid =
-    cochon !== null && ferme.nid.etat === 'occupe' && ferme.nid.parents.includes(cochon.id);
+  const auNid = cochon !== null && cochonAuNid(ferme, cochon.id) !== null;
   const neALaFerme = cochon?.parents !== undefined;
   const cabanePleine = cochons.length >= capaciteCabane(ferme);
 
@@ -855,10 +884,27 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setAchatOuvert(achat);
   };
 
+  /** Toucher un terrain à acheter (extension) : la carte d'achat du jardin, pour ce côté. */
+  const toucherTerrain = (cote: CoteFerme) => {
+    dernierEmplacement.current = performance.now();
+    fermerMenu();
+    setSalue(false);
+    const terrains = marcheEnScene(ferme).terrains;
+    if (!terrains) return;
+    setCoteAchat(cote);
+    setAchatOuvert(terrains.achat);
+  };
+
   const acheterOuvert = () => {
     if (!achatOuvert) return;
-    const r = faire({ type: 'acheter', achat: achatOuvert });
+    const cote = estExtension(achatOuvert) ? coteAchat : null;
+    const r = faire(
+      cote
+        ? { type: 'acheter', achat: achatOuvert, cote }
+        : { type: 'acheter', achat: achatOuvert },
+    );
     setAchatOuvert(null);
+    setCoteAchat(null);
     // J6 : une construction achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
     // Piquou dit le message d'achat.
     if (r.ok && estConstruction(achatOuvert)) {
@@ -1019,6 +1065,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (!meme) {
       fermerMenu();
       setAchatOuvert(null);
+      setCoteAchat(null);
       setSalue(false);
     }
     const d = refDeplacement.current;
@@ -1038,7 +1085,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const viser = (sol: PointSol | null) => {
     const d = refDeplacement.current;
     if (!d?.glisse) return;
-    const coin = coinVise(d.objet, d.rotation, d.ancre, sol, tailleGrille(ferme));
+    const coin = coinVise(
+      d.objet,
+      d.rotation,
+      d.ancre,
+      sol,
+      tailleGrille(ferme),
+      rectangleFerme(ferme),
+    );
     if (!memeCase(coin, d.coin)) setDeplacement({ ...d, coin });
   };
 
@@ -1156,7 +1210,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const voisine = caseVoisine(deplacement.coin ?? ici, touche);
     if (!voisine) return false;
     // Au bord de la ferme (agrandie ou non) : la flèche ne fait rien de plus.
-    if (!caseDansFerme(voisine, tailleGrille(ferme))) return true;
+    if (!caseDansFerme(voisine, tailleGrille(ferme), rectangleFerme(ferme))) return true;
     if (verifierPose(ferme, objet, voisine, rotation).ok) poserObjet(objet, voisine, rotation);
     setDeplacement({ ...deplacement, coin: voisine });
     return true;
@@ -1442,8 +1496,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           recentrer={recentrer}
           mouvementReduit={mouvementReduit}
           nid={nid}
+          nidsEnPlus={nidsEnPlus}
           onToucherNid={enVisite ? undefined : toucherNid}
-          marche={marcheEnScene(fermeVue)}
+          onToucherTerrain={enVisite ? undefined : toucherTerrain}
+          marche={marcheVue}
           departs={enVisite ? [] : departs}
           onToucherVillageois={enVisite ? undefined : toucherVillageois}
           onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
@@ -1456,6 +1512,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           presents={presents}
           disposition={ferme.disposition}
           taille={tailleGrille(ferme)}
+          cases={rectangleFerme(ferme)}
           choisi={deplacement?.ajuste ? deplacement.objet : null}
           retenu={(objet) => texteRetenu(ferme, objet)}
           onRetenu={reagir}
@@ -1540,6 +1597,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onToucher={toucherVillageois}
         />
         <EmplacementsClavier onToucher={toucherEmplacement} />
+        <TerrainsClavier cotes={marcheVue.terrains?.cotes ?? []} onToucher={toucherTerrain} />
         <PlacementClavier
           presents={presents}
           choisi={deplacement?.objet ?? null}
@@ -1709,7 +1767,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <MenuNid
           ref={poserMenuNid}
           actions={actionsDuNid}
-          apparence={apparenceNid(ferme)}
+          apparence={apparenceNid(ferme, nidDuMenu)}
           onAction={actionNid}
         />
       )}
@@ -1755,8 +1813,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <CarteAchat
           achat={ACHATS.find((a) => a.id === achatOuvert) ?? ACHATS[0]!}
           etat={etatAchat(ferme, achatOuvert)}
+          sousTitre={
+            coteAchat && estExtension(achatOuvert)
+              ? TEXTES_MARCHE.extensions.cotes[coteAchat]
+              : undefined
+          }
           onAcheter={acheterOuvert}
-          onFermer={() => setAchatOuvert(null)}
+          onFermer={() => {
+            setAchatOuvert(null);
+            setCoteAchat(null);
+          }}
         />
       )}
 

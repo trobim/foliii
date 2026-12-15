@@ -12,7 +12,6 @@
  * modèle autour du centre de l'emprise : en Three.js, rotation.y = −rotation × π/2.
  */
 import {
-  CABANE_NIVEAUX,
   GRILLE,
   OBJETS_DEPLACABLES,
   bornesGrille,
@@ -23,16 +22,15 @@ import {
 import {
   casesDe,
   cheminCabane,
-  creerFerme,
   dispositionDepart,
   objetsPresents,
   porteCabane,
   type CaseFerme,
   type Disposition,
-  type Ferme,
   type Pose,
+  type RectangleCases,
 } from '@foliii/game-core';
-import { niveauDeTaille } from './cabaneScene';
+import { SANS_BANDES, fermeDeForme, type BandesScene } from './formeScene';
 import { marcheDe } from './marchePlan';
 import type { AchatEmplacement, EtatEmplacement } from './marcheScene';
 import { TAILLE_DEPART, planDe } from './plan';
@@ -150,19 +148,22 @@ export function centreObjet(
 }
 
 /**
- * La case sous un point du sol (x, z), ou `null` hors de la ferme de côté `taille` (cases de
- * `bornesGrille(taille)`, de −d à 7 + d). Pour le doigt : intersecter le
+ * La case sous un point du sol (x, z), ou `null` hors de la ferme : hors du rectangle `cases`
+ * (game-core `rectangleFerme`, extensions comprises) s'il est donné, sinon hors de la ferme de
+ * côté `taille` (cases de `bornesGrille(taille)`, de −d à 7 + d). Pour le doigt : intersecter le
  * rayon de la caméra avec le plan y = 0 (le dessus de l'herbe), puis appeler cette fonction.
  */
 export function caseSousPoint(
   x: number,
   z: number,
   taille: number = TAILLE_DEPART,
+  cases?: RectangleCases,
 ): CaseFerme | null {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   const { i, j } = caseSousPointLibre(x, z, taille);
   const { min, max } = bornesGrille(taille);
-  if (i < min || j < min || i > max || j > max) return null;
+  const r = cases ?? { iMin: min, iMax: max, jMin: min, jMax: max };
+  if (i < r.iMin || j < r.jMin || i > r.iMax || j > r.jMax) return null;
   return { i, j };
 }
 
@@ -222,7 +223,7 @@ export const REMPLACE_PAR: Readonly<Record<AchatEmplacement, ObjetId>> = {
  * de l'objet sans le cacher.
  */
 const PANNEAU = { d: 0.4, demiLargeur: 0.25 } as const;
-/** Le panneau reste en deçà de la clôture (`planDe(taille).cloture.bord`), même sur une case du bord. */
+/** Le panneau reste en deçà de la clôture (`planDe(taille, bandes).cloture`), même sur une case du bord. */
 const RETRAIT_PANNEAU = 0.05;
 /** Coins de la case essayés dans l'ordre : droite de l'écran, gauche, fond, devant. */
 const COINS_PANNEAU: ReadonlyArray<readonly [number, number]> = [
@@ -237,12 +238,18 @@ const COINS_PANNEAU: ReadonlyArray<readonly [number, number]> = [
  * à droite de l'objet vu de la caméra ; sur une case du bord, dans un autre coin de la case, pour
  * rester dans la clôture.
  */
-export function panneauSur(x: number, z: number, taille: number = TAILLE_DEPART): [number, number] {
-  const max = planDe(taille).cloture.bord - RETRAIT_PANNEAU - PANNEAU.demiLargeur;
+export function panneauSur(
+  x: number,
+  z: number,
+  taille: number = TAILLE_DEPART,
+  bandes: BandesScene = SANS_BANDES,
+): [number, number] {
+  const c = planDe(taille, bandes).cloture;
+  const m = RETRAIT_PANNEAU + PANNEAU.demiLargeur;
   for (const [sx, sz] of COINS_PANNEAU) {
     const px = x + sx * PANNEAU.d;
     const pz = z + sz * PANNEAU.d;
-    if (Math.abs(px) < max && Math.abs(pz) < max) return [px, pz];
+    if (px > c.xMin + m && px < c.xMax - m && pz > c.zMin + m && pz < c.zMax - m) return [px, pz];
   }
   return [x, z];
 }
@@ -255,33 +262,17 @@ export function panneauSur(x: number, z: number, taille: number = TAILLE_DEPART)
 export function placementDepart(
   emplacements?: Readonly<Record<AchatEmplacement, EtatEmplacement>>,
   taille: number = TAILLE_DEPART,
+  bandes: BandesScene = SANS_BANDES,
 ): PlacementEnScene {
   const achetes = (Object.keys(emplacements ?? {}) as AchatEmplacement[]).filter(
     (a) => emplacements?.[a] === 'achete',
   );
-  const ferme = fermeDeScene(dispositionDepart(taille), achetes, taille);
+  const ferme = fermeDeForme(taille, bandes, achetes, dispositionDepart(taille));
   return {
     disposition: ferme.disposition,
     presents: objetsPresents(ferme),
     chemin: cheminCabane(ferme),
   };
-}
-
-let fermeVide: Ferme | null = null;
-
-/**
- * Une ferme qui suffit aux règles de placement de game-core (`cheminCabane`) : ces achats
- * d'emplacement (mangeoire, abreuvoir), les évolutions de cabane de la taille `taille` et cette
- * disposition. Seuls les achats, la taille et la disposition comptent pour le placement.
- */
-function fermeDeScene(
-  disposition: Readonly<Disposition>,
-  emplacements: readonly AchatId[],
-  taille: number,
-): Ferme {
-  fermeVide ??= creerFerme(0);
-  const achats = [...CABANE_NIVEAUX.slice(0, niveauDeTaille(taille) - 1), ...emplacements];
-  return { ...fermeVide, achats, disposition: { ...disposition } };
 }
 
 /** Achats d'emplacement qui font apparaître ces objets (la mangeoire, l'abreuvoir). */
@@ -302,6 +293,7 @@ export function cheminEnScene(
   placement: PlacementEnScene,
   deplacement: DeplacementEnScene | null | undefined,
   taille: number = TAILLE_DEPART,
+  bandes: BandesScene = SANS_BANDES,
 ): readonly CaseFerme[] {
   const achats = achatsDesPresents(placement.presents);
   let disposition: Readonly<Disposition> = placement.disposition;
@@ -311,7 +303,7 @@ export function cheminEnScene(
     disposition = { ...disposition, [objet]: { i: coin.i, j: coin.j, rotation } };
     chemin = deplacement.chemin;
   }
-  chemin ??= cheminCabane(fermeDeScene(disposition, achats, taille));
+  chemin ??= cheminCabane(fermeDeForme(taille, bandes, achats, disposition));
   if (chemin.length === 0 || !placement.presents.includes('cabane')) return chemin;
   const cabane = disposition.cabane;
   return [porteCabane(cabane, cabane.rotation, taille).porte, ...chemin];

@@ -173,6 +173,39 @@ export interface Palette {
    */
   placement: { libre: string; visee: string; refus: string };
   /**
+   * Terrains à acheter (extensions) : petits piquets en bois, corde lâche, et touffes d'herbe
+   * sauvage (les tuiles sont du genre `friche` de `sol.tuiles`).
+   */
+  terrain: {
+    piquet: string;
+    corde: string;
+    herbe: readonly string[];
+    /** Fleurs des champs : coquelicot (pétales, cœur) et marguerite (pétales, cœur), tige. */
+    coquelicot: string;
+    coquelicotCoeur: string;
+    marguerite: string;
+    margueriteCoeur: string;
+    tige: string;
+    /** Petite brouette en bois et sa pelle. */
+    brouette: { caisse: string; bord: string; roue: string; moyeu: string; pelle: string };
+  };
+  /**
+   * Jardin des copains acheté (rendu C) : ruisseau (eau, reflets, berge), petit pont en bois,
+   * pas japonais, massifs de fleurs (bleues, roses, violettes) sur leur feuillage, buissons.
+   */
+  jardin: {
+    eau: string;
+    reflet: string;
+    berge: string;
+    pont: string;
+    pontBord: string;
+    pierre: readonly string[];
+    fleurs: readonly string[];
+    coeur: string;
+    feuillage: string;
+    buisson: string;
+  };
+  /**
    * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
    * petite porte plus claire, drapeau rouge qui se lève quand une lettre attend, et la lettre
    * (enveloppe crème au cœur rose) qui dépasse de la fente.
@@ -247,6 +280,8 @@ const PRAIRIE: Palette = {
       glace: ['#d2ecf9', '#c4e4f5'],
       roche: ['#857282', '#7a6878'],
       mousse: ['#86c46e', '#7bba63'],
+      // Terrain à acheter (extensions) : une herbe un peu plus sauvage, plus soutenue.
+      friche: ['#a6cc6c', '#99c160'],
     },
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#8cba62' },
@@ -358,6 +393,35 @@ const PRAIRIE: Palette = {
     augeBord: '#b07a48',
   },
   placement: { libre: '#6fe0ac', visee: '#3fcf8e', refus: '#f28a80' },
+  terrain: {
+    piquet: '#c98f55',
+    corde: '#efdcb4',
+    herbe: ['#8fc35a', '#9fcd66', '#86b951', '#a6d46e'],
+    coquelicot: '#e94b3c',
+    coquelicotCoeur: '#4a3b2c',
+    marguerite: '#faf5ee',
+    margueriteCoeur: '#ffd23f',
+    tige: '#7cae47',
+    brouette: {
+      caisse: '#d19c60',
+      bord: '#b07a45',
+      roue: '#8a5a35',
+      moyeu: '#e9c48f',
+      pelle: '#c9cfd8',
+    },
+  },
+  jardin: {
+    eau: '#7fc4f2',
+    reflet: '#d4eeff',
+    berge: '#7fb04f',
+    pont: '#d19c60',
+    pontBord: '#b07a45',
+    pierre: ['#d9d3c7', '#c9c2b5'],
+    fleurs: ['#7fa8f5', '#ff8fbf', '#b38bff', '#a9d0ff', '#ffb3d1', '#9a7bea'],
+    coeur: '#ffe08a',
+    feuillage: '#79b04b',
+    buisson: '#86bd57',
+  },
   boite: {
     corps: '#8cc4f5',
     corpsClair: '#fdf0d5',

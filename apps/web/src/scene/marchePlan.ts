@@ -5,9 +5,12 @@
  * place fixe : ils suivent `ferme.disposition` (placementScene.ts).
  *
  * Repères (voir plan.ts) : la caméra regarde depuis (+x, +y, +z). Le portillon est sur la
- * clôture de devant (z = cloture.bord), au milieu ; le chemin du village longe les deux côtés de
- * devant de l'île, sur la bande ajoutée. Tout dérive de la taille de la ferme : `marcheDe(taille)`.
+ * clôture de devant (z = cloture.zMax), à la case du portillon de game-core (`portillonDe`) ; le
+ * chemin du village longe les deux côtés de devant de l'île, sur la bande ajoutée : la route suit
+ * le bord extérieur du rectangle de la ferme (extensions comprises). Tout dérive de la forme de la
+ * ferme : `marcheDe(taille, bandes)`.
  */
+import type { BandesScene } from './formeScene';
 import { BANDE_VILLAGE, planDe, type PlanFerme } from './plan';
 import { entreeDans, sortieDe, type PosePorte } from './portePlan';
 
@@ -27,7 +30,7 @@ interface Zone {
 /** Le marché du village sur une ferme de côté `taille` (voir `marcheDe`). */
 export interface PlanMarche {
   ferme: PlanFerme;
-  /** Le portillon : entre les poteaux `porteDevant` et `porteDevant + 1` de la clôture de devant. */
+  /** Le portillon : la section `cloture.porte` de la clôture de devant. */
   portillon: { x0: number; x1: number; z: number; hauteur: number };
   /** Milieu du portillon (x). */
   milieuPortillon: number;
@@ -38,8 +41,10 @@ export interface PlanMarche {
    * et marchent au milieu de la bande (l'allée).
    */
   cheminVillage: { devant: Zone; cote: Zone };
-  /** Allée où marchent les villageois : le milieu de la bande (z devant, x sur le côté). */
+  /** Allée où marchent les villageois devant la ferme : le milieu de la bande (z). */
   allee: number;
+  /** Allée sur le côté droit (à l'écran) de la ferme : le milieu de la bande (x). */
+  alleeCote: number;
   /**
    * Les deux portes magiques (briques 2 × 2 au bout du chemin, voir portePlan.ts) : on arrive par
    * celle du coin gauche (son avant regarde vers +x, le long du chemin), on repart par celle du
@@ -54,7 +59,7 @@ export interface PlanMarche {
 /**
  * Places des villageois qui attendent sur la ferme de départ, dans l'ordre d'arrivée (3 au plus,
  * MARCHE.maxQuiAttendent), puis une place de secours. Quand la ferme grandit, elles reculent
- * avec la clôture de devant (z + d) et restent autour du portillon (x inchangé).
+ * avec la clôture de devant (bord avant du rectangle de la ferme) et restent autour du portillon.
  *
  * La caméra regarde selon (-1, -1) : à l'écran, la droite est la direction (+x, -z) et la
  * profondeur (+x, +z). Le long de la clôture (x seul), deux villageois glissent donc autant en
@@ -73,14 +78,13 @@ const PLACES_VILLAGEOIS_DEPART: readonly Point[] = [
 ];
 
 function construireMarche(f: PlanFerme): PlanMarche {
-  const { ile, cloture, taille, decalage: d } = f;
-  const demi = taille / 2;
-  const pasCloture = (2 * cloture.bord) / (cloture.poteaux - 1);
+  const { ile, cloture, rect } = f;
+  const pas = (cloture.xMax - cloture.xMin) / cloture.colonnes;
   const portillon = {
     /** Poteau des gonds (gauche à l'écran). */
-    x0: -cloture.bord + cloture.porteDevant * pasCloture,
-    x1: -cloture.bord + (cloture.porteDevant + 1) * pasCloture,
-    z: cloture.bord,
+    x0: cloture.xMin + cloture.porte * pas,
+    x1: cloture.xMin + (cloture.porte + 1) * pas,
+    z: cloture.zMax,
     /** Hauteur des deux grands poteaux et de l'arche. */
     hauteur: 1.05,
   };
@@ -89,15 +93,24 @@ function construireMarche(f: PlanFerme): PlanMarche {
     devant: {
       xMin: ile.xMin,
       xMax: ile.xMax - BORD_HERBE,
-      zMin: demi,
+      zMin: rect.zMax,
       zMax: ile.zMax - BORD_HERBE,
     },
     /** Pavés de droite (à l'écran) : toute la profondeur de l'île. */
-    cote: { xMin: demi, xMax: ile.xMax - BORD_HERBE, zMin: ile.zMin, zMax: ile.zMax - BORD_HERBE },
+    cote: {
+      xMin: rect.xMax,
+      xMax: ile.xMax - BORD_HERBE,
+      zMin: ile.zMin,
+      zMax: ile.zMax - BORD_HERBE,
+    },
   };
-  const allee = demi + BANDE_VILLAGE / 2;
+  const allee = rect.zMax + BANDE_VILLAGE / 2;
+  const alleeCote = rect.xMax + BANDE_VILLAGE / 2;
   const porteArrivee: PosePorte = { x: ile.xMin + BANDE_VILLAGE / 2, z: allee, angle: Math.PI / 2 };
-  const porteDepart: PosePorte = { x: allee, z: ile.zMin + BANDE_VILLAGE / 2, angle: 0 };
+  const porteDepart: PosePorte = { x: alleeCote, z: ile.zMin + BANDE_VILLAGE / 2, angle: 0 };
+  // Les places suivent la clôture de devant (z) ; elles restent autour du portillon (x).
+  const recul = rect.zMax - TAILLE_DEPART_DEMI;
+  const decaleX = f.forme.portillon.i - PORTILLON_DEPART_I;
 
   return {
     ferme: f,
@@ -105,21 +118,26 @@ function construireMarche(f: PlanFerme): PlanMarche {
     milieuPortillon: (portillon.x0 + portillon.x1) / 2,
     cheminVillage,
     allee,
+    alleeCote,
     porteArrivee,
     porteDepart,
-    placesVillageois: PLACES_VILLAGEOIS_DEPART.map(([x, z]) => [x, z + d] as const),
+    placesVillageois: PLACES_VILLAGEOIS_DEPART.map(([x, z]) => [x + decaleX, z + recul] as const),
   };
 }
 
-const MARCHES = new Map<number, PlanMarche>();
+/** Bord de devant de la ferme de départ (z), et colonne de son portillon (DECOR_PAR_TAILLE). */
+const TAILLE_DEPART_DEMI = 4;
+const PORTILLON_DEPART_I = 4;
 
-/** Le marché du village d'une ferme de côté `taille`, calculé une seule fois. */
-export function marcheDe(taille?: number): PlanMarche {
-  const f = planDe(taille);
-  let m = MARCHES.get(f.taille);
+const MARCHES = new Map<PlanFerme, PlanMarche>();
+
+/** Le marché du village d'une ferme de côté `taille` avec ces bandes, calculé une seule fois. */
+export function marcheDe(taille?: number, bandes?: BandesScene): PlanMarche {
+  const f = planDe(taille, bandes);
+  let m = MARCHES.get(f);
   if (!m) {
     m = construireMarche(f);
-    MARCHES.set(f.taille, m);
+    MARCHES.set(f, m);
   }
   return m;
 }
@@ -192,7 +210,7 @@ export function trajetArrivee(place: Point, m: PlanMarche): Point[] {
  * sur le côté jusqu'à la porte du coin droit, dans laquelle il rentre (et disparaît derrière).
  */
 export function trajetDepart(place: Point, m: PlanMarche): Point[] {
-  return [place, [place[0], m.allee], [m.allee, m.allee], ...entreeDans(m.porteDepart)];
+  return [place, [place[0], m.allee], [m.alleeCote, m.allee], ...entreeDans(m.porteDepart)];
 }
 
 /**

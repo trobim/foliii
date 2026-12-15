@@ -39,6 +39,20 @@ export const EXTENSIONS = {
   parCote: 1,
 } as const;
 
+/**
+ * Terrain à vendre (rendu choisi par Fabio le 13 décembre 2026) : un seul à la fois, sur le
+ * premier côté libre (ordre de COTES_FERME). On le montre déjà `TERRAINS_AVANT_NIVEAU` niveaux
+ * avant celui de l'achat (cadenas et « Niveau 5 » sur la pancarte), puis avec la pièce et le prix.
+ */
+export const TERRAINS_AVANT_NIVEAU = 1;
+
+/**
+ * Ce qui est écrit sur la pancarte du terrain à vendre (rendu A validé par Fabio le 13 décembre
+ * 2026). C'est le TERRAIN qui est à vendre, jamais un cochon d'Inde : la règle « on confie, on ne
+ * vend pas » des textes du marché (TEXTES_MARCHE) vise les cochons d'Inde, d'où ce texte à part.
+ */
+export const PANCARTE_TERRAIN = { titre: 'À VENDRE' } as const;
+
 /** Les achats qui sont des extensions (ACHATS dont `ou` vaut 'extension'). */
 export type ExtensionId = Extract<AchatId, 'enclos'>;
 

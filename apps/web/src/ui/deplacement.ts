@@ -22,7 +22,14 @@ import {
   type ObjetId,
   type Rotation,
 } from '@foliii/content';
-import { casesDe, verifierPose, type CaseFerme, type Ferme, type Pose } from '@foliii/game-core';
+import {
+  casesDe,
+  verifierPose,
+  type CaseFerme,
+  type Ferme,
+  type Pose,
+  type RectangleCases,
+} from '@foliii/game-core';
 
 /** Le doigt peut trembler de tant de px pendant l'appui long sans l'annuler. */
 export const TOLERANCE_PX = 10;
@@ -118,18 +125,33 @@ export function coinDepuisCentre(
   x: number,
   z: number,
   taille: number = GRILLE.colonnes,
+  cases?: RectangleCases,
 ): CaseFerme | null {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-  const demi = taille / 2;
-  if (x < -demi || x >= demi || z < -demi || z >= demi) return null;
-  const { min, max } = bornesGrille(taille);
+  const r = cases ?? rectangleDeTaille(taille);
+  // Bords du rectangle au sol : la case i va de x = i − 4 à i − 3.
+  const x0 = r.iMin - GRILLE.colonnes / 2;
+  const x1 = r.iMax + 1 - GRILLE.colonnes / 2;
+  const z0 = r.jMin - GRILLE.rangees / 2;
+  const z1 = r.jMax + 1 - GRILLE.rangees / 2;
+  if (x < x0 || x >= x1 || z < z0 || z >= z1) return null;
   const { largeur, profondeur } = tailleTournee(objet, rotation, taille);
   // Collé au bord : une mangeoire tenue par son milieu se pose quand même contre la clôture.
-  const borne = (v: number, haut: number) => Math.min(Math.max(v, min), haut);
+  const borne = (v: number, bas: number, haut: number) => Math.min(Math.max(v, bas), haut);
   return {
-    i: borne(Math.floor(x + GRILLE.colonnes / 2 - largeur / 2 + 0.5), max - largeur + 1),
-    j: borne(Math.floor(z + GRILLE.rangees / 2 - profondeur / 2 + 0.5), max - profondeur + 1),
+    i: borne(Math.floor(x + GRILLE.colonnes / 2 - largeur / 2 + 0.5), r.iMin, r.iMax - largeur + 1),
+    j: borne(
+      Math.floor(z + GRILLE.rangees / 2 - profondeur / 2 + 0.5),
+      r.jMin,
+      r.jMax - profondeur + 1,
+    ),
   };
+}
+
+/** Le rectangle des cases d'une ferme de côté `taille` sans extension (`bornesGrille`). */
+function rectangleDeTaille(taille: number): RectangleCases {
+  const { min, max } = bornesGrille(taille);
+  return { iMin: min, iMax: max, jMin: min, jMax: max };
 }
 
 /** Écart (x, z) entre le point du sol sous le doigt et le centre de l'objet au moment de le prendre. */
@@ -164,9 +186,10 @@ export function coinVise(
   ancre: Ancrage,
   sol: { x: number; z: number } | null,
   taille: number = GRILLE.colonnes,
+  cases?: RectangleCases,
 ): CaseFerme | null {
   if (!sol) return null;
-  return coinDepuisCentre(objet, rotation, sol.x - ancre.dx, sol.z - ancre.dz, taille);
+  return coinDepuisCentre(objet, rotation, sol.x - ancre.dx, sol.z - ancre.dz, taille, cases);
 }
 
 /** L'objet présent qui occupe cette case (`casesDe` de game-core, ferme de côté `taille`), ou `null`. */
@@ -250,10 +273,13 @@ export function caseVoisine(c: CaseFerme, touche: string): CaseFerme | null {
   }
 }
 
-/** La case est-elle dans la ferme de côté `taille` (repère des poses, `bornesGrille`) ? */
-export function caseDansFerme(c: CaseFerme, taille: number): boolean {
-  const { min, max } = bornesGrille(taille);
-  return c.i >= min && c.j >= min && c.i <= max && c.j <= max;
+/**
+ * La case est-elle dans la ferme : dans le rectangle `cases` (extensions comprises,
+ * `rectangleFerme`) s'il est donné, sinon dans la ferme de côté `taille` (`bornesGrille`) ?
+ */
+export function caseDansFerme(c: CaseFerme, taille: number, cases?: RectangleCases): boolean {
+  const r = cases ?? rectangleDeTaille(taille);
+  return c.i >= r.iMin && c.j >= r.jMin && c.i <= r.iMax && c.j <= r.jMax;
 }
 
 /* ------------------------------------------------------------------ le geste */

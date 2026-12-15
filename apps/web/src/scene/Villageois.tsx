@@ -471,7 +471,12 @@ export function VillageoisAuMarche({
 }): JSX.Element {
   const { villageois: v, etat, cochon } = affiche;
   const plan = usePlanMarche();
-  const { allee: ALLEE, porteArrivee: PORTE_ARRIVEE, porteDepart: PORTE_DEPART } = plan;
+  const {
+    allee: ALLEE,
+    alleeCote: ALLEE_COTE,
+    porteArrivee: PORTE_ARRIVEE,
+    porteDepart: PORTE_DEPART,
+  } = plan;
   const place = plan.placesVillageois[affiche.place] ?? plan.placesVillageois[0]!;
   const racine = useRef<Group>(null);
   const corps = useRef<Group>(null);
@@ -580,7 +585,7 @@ export function VillageoisAuMarche({
           suitePorc.current = avecLongueur([
             depuis,
             [depuis[0], ALLEE],
-            [ALLEE, ALLEE],
+            [ALLEE_COTE, ALLEE],
             ...entreeDans(PORTE_DEPART),
           ]);
         }

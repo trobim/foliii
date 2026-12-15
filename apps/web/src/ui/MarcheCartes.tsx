@@ -157,6 +157,8 @@ interface AchatProps {
   achat: Achat;
   /** `etatAchat(ferme, achat.id)` de game-core. */
   etat: EtatAchat;
+  /** Une ligne de plus sous le titre (extension : le côté choisi, « Agrandir à gauche »). */
+  sousTitre?: string | undefined;
   onAcheter: () => void;
   onFermer: () => void;
 }
@@ -191,7 +193,7 @@ export function ligneEtatAchat(etat: EtatAchat): { texte: string; cadenas: boole
  * Acheter grisé et « Encore 12 pièces » ; niveau trop bas : cadenas et « Niveau 2 » ; déjà
  * acheté : « Déjà installé ». Les règles viennent toutes de `etatAchat` (game-core).
  */
-export function CarteAchat({ achat, etat, onAcheter, onFermer }: AchatProps) {
+export function CarteAchat({ achat, etat, sousTitre, onAcheter, onFermer }: AchatProps) {
   const ligne = ligneEtatAchat(etat);
   const fini = etat.etat === 'achete' || etat.etat === 'bientot';
   return (
@@ -217,6 +219,11 @@ export function CarteAchat({ achat, etat, onAcheter, onFermer }: AchatProps) {
           <Illustration emoji={ICONES_MARCHE.cadenas} classe="carte-achat-cadenas" />
         )}
       </span>
+      {sousTitre && (
+        <p className="carte-achat-cote" data-testid="cote-achat">
+          {sousTitre}
+        </p>
+      )}
       <p className="dialogue-texte">{achat.pitch}</p>
       {!fini && (
         <p className="carte-prix">

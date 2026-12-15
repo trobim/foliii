@@ -215,8 +215,8 @@ describe('cases où l’on peut poser un objet', () => {
     for (const [i, j] of libres) {
       const [x, z] = centreCase({ i, j });
       const [px, pz] = panneauSur(x, z);
-      expect(Math.abs(px) + 0.25, `${i},${j}`).toBeLessThan(CLOTURE.bord);
-      expect(Math.abs(pz) + 0.25, `${i},${j}`).toBeLessThan(CLOTURE.bord);
+      expect(Math.abs(px) + 0.25, `${i},${j}`).toBeLessThan(CLOTURE.xMax);
+      expect(Math.abs(pz) + 0.25, `${i},${j}`).toBeLessThan(CLOTURE.xMax);
       // Il reste sur la case de l'objet (ou à peine au-delà).
       expect(Math.abs(px - x)).toBeLessThan(0.5);
       expect(Math.abs(pz - z)).toBeLessThan(0.5);
@@ -429,7 +429,7 @@ describe('repère des poses dans une ferme qui grandit', () => {
 
   it('le panneau d’achat reste dans la clôture de la ferme, sur toutes ses cases', () => {
     for (const t of TAILLES_FERME) {
-      const bord = planDe(t).cloture.bord;
+      const bord = planDe(t).cloture.xMax;
       const { min, max } = bornesGrille(t);
       for (let i = min; i <= max; i++)
         for (let j = min; j <= max; j++) {

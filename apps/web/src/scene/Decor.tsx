@@ -15,8 +15,8 @@ import {
 } from 'three';
 import { Bloc, OmbreDouce, boite, mat, matBrillant, melange } from './partage';
 import type { Palette } from './palettes';
-import { BRINS, CROTTES, hasardFixe, ileDeTaille } from './plan';
-import { GENRES_TUILE, couleurTuile, genreDeCase } from './tuiles';
+import { BRINS, CROTTES, hasardFixe, type Ile, type PlanFerme } from './plan';
+import { GENRES_TUILE, couleurTuile, genreSurIle } from './tuiles';
 import { FEUTRE_LEGER, materiauTuilesLeger } from './feutreLeger';
 import type { NiveauCabaneScene } from './cabaneScene';
 import { detailVisible } from './ambiancePlan';
@@ -66,15 +66,16 @@ export function materiauDesTuiles(): MeshLambertMaterial {
 }
 
 /** Aucun pavé (le chemin n'est pas encore connu). */
-const SANS_CHEMIN: ReadonlyArray<readonly [number, number]> = [];
+const SANS_CHEMIN: ReadonlySet<string> = new Set();
 
 /**
- * Sol de l'île : une mosaïque de tuiles plates (ferme et bande du village) en un seul appel de
- * dessin, posée sur la tranche de terre. `depuis` : côté de la ferme d'avant (elle vient de grandir) : les dalles de
- * l'anneau neuf poussent en vague et le socle s'élargit (pas en mouvement réduit).
- * `chemin` : les pavés du chemin intérieur, en tuiles (`tuilesDuChemin`) ; il suit la cabane et
- * les objets (game-core `cheminCabane`) : seules les couleurs des tuiles changent, pas de
- * géométrie en plus.
+ * Sol de l'île : une mosaïque de tuiles plates (ferme, bandes achetées et bande du village) en un
+ * seul appel de dessin, posée sur la tranche de terre. L'île est le rectangle de la ferme
+ * (`usePlan().ile`) : elle s'allonge quand une bande s'ajoute. `depuis` : l'île d'avant (la ferme
+ * vient de grandir) : les dalles neuves poussent en vague et le socle s'élargit (pas en mouvement
+ * réduit). `chemin` : les pavés du chemin intérieur (clés « i,j » du repère des poses) ; il suit
+ * la cabane et les objets (game-core `cheminCabane`) : seules les couleurs des tuiles changent,
+ * pas de géométrie en plus.
  */
 export function Sol({
   palette,
@@ -83,8 +84,8 @@ export function Sol({
   immobile = false,
 }: {
   palette: Palette;
-  depuis?: number | undefined;
-  chemin?: ReadonlyArray<readonly [number, number]> | undefined;
+  depuis?: Ile | undefined;
+  chemin?: ReadonlySet<string> | undefined;
   immobile?: boolean;
 }) {
   const ref = useRef<InstancedMesh>(null);
@@ -99,10 +100,15 @@ export function Sol({
     [geoTuiles],
   );
   const plan = usePlan();
-  const { ile, taille } = plan;
-  const demi = taille / 2;
-  const avant = ileDeTaille(depuis !== undefined && depuis < taille ? depuis : taille);
-  const anime = !immobile && avant.cote < ile.cote;
+  const { ile, rect } = plan;
+  const avant = depuis ?? ile;
+  const anime =
+    !immobile &&
+    (avant.xMin > ile.xMin ||
+      avant.xMax < ile.xMax ||
+      avant.zMin > ile.zMin ||
+      avant.zMax < ile.zMax);
+  const nombre = ile.largeur * ile.profondeur;
   /** Dalles neuves : indice d'instance, matrice finale et retard. */
   const neuves = useRef<Array<{ n: number; x: number; y: number; z: number; retard: number }>>([]);
   const debut = useRef<number | null>(null);
@@ -113,10 +119,10 @@ export function Sol({
     const o = new Object3D();
     neuves.current = [];
     let n = 0;
-    for (let i = 0; i < ile.cote; i++) {
-      for (let j = 0; j < ile.cote; j++) {
-        const x = i - demi + 0.5;
-        const z = j - demi + 0.5;
+    for (let i = 0; i < ile.largeur; i++) {
+      for (let j = 0; j < ile.profondeur; j++) {
+        const x = ile.xMin + i + 0.5;
+        const z = ile.zMin + j + 0.5;
         const y = -EPAISSEUR_TUILE / 2;
         const neuve =
           anime && (x < avant.xMin || x > avant.xMax || z < avant.zMin || z > avant.zMax);
@@ -130,24 +136,21 @@ export function Sol({
     }
     tuiles.instanceMatrix.needsUpdate = true;
     debut.current = null;
-    const r = anime ? avant.cote / ile.cote : 1;
-    socle.current?.scale.set(r, 1, r);
-  }, [plan, ile, demi, anime, avant.xMin, avant.xMax, avant.zMin, avant.zMax, avant.cote]);
+    poserSocle(socle.current, anime ? avant : ile, ile);
+  }, [ile, anime, avant]);
 
   // Couleurs des tuiles : herbe, bande du village et pavés du chemin, qui suit la cabane.
-  const cleChemin = chemin.map(([a, b]) => `${a},${b}`).join(';');
   useLayoutEffect(() => {
     const tuiles = ref.current;
     if (!tuiles) return;
     const couleur = new Color();
-    const pave = { taille, chemin };
-    const genres = new Float32Array(ile.cote * ile.cote);
+    const genres = new Float32Array(ile.largeur * ile.profondeur);
     let n = 0;
-    for (let i = 0; i < ile.cote; i++) {
-      for (let j = 0; j < ile.cote; j++) {
-        const x = i - demi + 0.5;
-        const z = j - demi + 0.5;
-        const genre = genreDeCase(pave, i, j);
+    for (let i = 0; i < ile.largeur; i++) {
+      for (let j = 0; j < ile.profondeur; j++) {
+        const x = ile.xMin + i + 0.5;
+        const z = ile.zMin + j + 0.5;
+        const genre = genreSurIle(rect, chemin, x, z);
         tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genre, x, z)));
         genres[n] = GENRES_TUILE.indexOf(genre);
         n++;
@@ -155,11 +158,9 @@ export function Sol({
     }
     if (FEUTRE_LEGER) geoTuiles.setAttribute('aGenre', new InstancedBufferAttribute(genres, 1));
     if (tuiles.instanceColor) tuiles.instanceColor.needsUpdate = true;
-    // `chemin` est lu par sa clé (un nouveau tableau au même contenu ne refait rien).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [palette, taille, ile.cote, demi, cleChemin, geoTuiles]);
+  }, [palette, ile, rect, chemin, geoTuiles]);
 
-  // Pousse de l'anneau neuf : seulement pendant la transition (rien à faire ensuite).
+  // Pousse des dalles neuves : seulement pendant la transition (rien à faire ensuite).
   const tampon = useMemo(() => new Object3D(), []);
   useFrame(({ clock }) => {
     const tuiles = ref.current;
@@ -178,47 +179,59 @@ export function Sol({
       tuiles.setMatrixAt(d.n, tampon.matrix);
     }
     tuiles.instanceMatrix.needsUpdate = true;
-    const g = socle.current;
-    if (g) {
-      // Le socle (couche d'herbe et tranche de terre) s'élargit avec la vague.
-      const k = Math.min(1, t / (VAGUE_POUSSE + DUREE_POUSSE * 0.6));
-      const r = avant.cote / ile.cote;
-      const v = r + (1 - r) * (1 - (1 - k) * (1 - k));
-      g.scale.set(v, 1, v);
-    }
+    // Le socle (couche d'herbe et tranche de terre) s'élargit avec la vague.
+    const k = Math.min(1, t / (VAGUE_POUSSE + DUREE_POUSSE * 0.6));
+    poserSocle(socle.current, avant, ile, 1 - (1 - k) * (1 - k));
     if (fini) {
       neuves.current = [];
-      if (g) g.scale.set(1, 1, 1);
+      poserSocle(socle.current, ile, ile);
     }
   });
 
   return (
     <group>
       <instancedMesh
+        key={nombre}
         ref={ref}
-        args={[geoTuiles, materiauDesTuiles(), ile.cote * ile.cote]}
+        args={[geoTuiles, materiauDesTuiles(), nombre]}
         receiveShadow
       />
       {/* Couche d'herbe sous les tuiles, puis la tranche de terre */}
-      <group ref={socle} position={[ile.centre, 0, ile.centre]}>
+      <group ref={socle} position={[ile.centreX, 0, ile.centreZ]}>
         <mesh
-          geometry={boite(ile.cote + 0.06, 0.3, ile.cote + 0.06, 0.15, 6)}
+          geometry={boite(ile.largeur + 0.06, 0.3, ile.profondeur + 0.06, 0.15, 6)}
           material={mat(s.joint)}
           position={[0, -0.21, 0]}
           receiveShadow
         />
         <mesh
-          geometry={boite(ile.cote + 0.02, 0.55, ile.cote + 0.02, 0.27, 6)}
+          geometry={boite(ile.largeur + 0.02, 0.55, ile.profondeur + 0.02, 0.27, 6)}
           material={mat(s.terre)}
           position={[0, -0.6, 0]}
         />
         <mesh
-          geometry={boite(ile.cote - 0.16, 0.3, ile.cote - 0.16, 0.15, 6)}
+          geometry={boite(ile.largeur - 0.16, 0.3, ile.profondeur - 0.16, 0.15, 6)}
           material={mat(s.terreFoncee)}
           position={[0, -0.95, 0]}
         />
       </group>
     </group>
+  );
+}
+
+/**
+ * Le socle de l'île `ile` montré à la taille de l'île `de` (la ferme vient de grandir), ou entre
+ * les deux (`k` de 0 à 1) : il glisse et s'étire jusqu'à couvrir toute l'île.
+ */
+function poserSocle(g: Group | null, de: Ile, ile: Ile, k = 0) {
+  if (!g) return;
+  const sx = de.largeur / ile.largeur;
+  const sz = de.profondeur / ile.profondeur;
+  g.scale.set(sx + (1 - sx) * k, 1, sz + (1 - sz) * k);
+  g.position.set(
+    de.centreX + (ile.centreX - de.centreX) * k,
+    0,
+    de.centreZ + (ile.centreZ - de.centreZ) * k,
   );
 }
 
@@ -410,26 +423,45 @@ export function Cabane({ palette }: { palette: Palette }) {
 
 const GEO_POTEAU = boite(0.15, 0.56, 0.15, 0.06, 1);
 
+/** Un côté de la clôture : le long de x ou de z, sa coordonnée fixe, ses poteaux, sa porte. */
+export interface CoteCloture {
+  long: 'x' | 'z';
+  fixe: number;
+  /** Position (selon `long`) de chaque poteau, du premier au dernier (coins compris). */
+  poteaux: number[];
+  /** Section ouverte (portillon), ou −1. */
+  porte: number;
+}
+
+/**
+ * Les quatre côtés de la clôture unique autour du rectangle de la ferme (`plan.cloture`) : un
+ * poteau sur chaque coin de case (partagé aux coins), une section par case, la section du
+ * portillon ouverte sur le côté de devant.
+ */
+export function cotesCloture(c: PlanFerme['cloture']): CoteCloture[] {
+  const le = (min: number, max: number, n: number) =>
+    Array.from({ length: n + 1 }, (_, k) => min + (k * (max - min)) / n);
+  const enX = le(c.xMin, c.xMax, c.colonnes);
+  const enZ = le(c.zMin, c.zMax, c.rangees);
+  return [
+    { long: 'x', fixe: c.zMin, poteaux: enX, porte: -1 },
+    { long: 'x', fixe: c.zMax, poteaux: enX, porte: c.porte },
+    { long: 'z', fixe: c.xMin, poteaux: enZ, porte: -1 },
+    { long: 'z', fixe: c.xMax, poteaux: enZ, porte: -1 },
+  ];
+}
+
 /** Clôture basse en bois tout autour, avec une ouverture devant au bout du chemin. */
 export function Cloture({ palette }: { palette: Palette }) {
-  const { bord, poteaux, porteDevant } = usePlan().cloture;
-  const pas = (2 * bord) / (poteaux - 1);
-  const positions = Array.from({ length: poteaux }, (_, k) => -bord + k * pas);
-  // Chaque côté : [axe des lattes, coordonnée fixe, ouverture éventuelle]
-  const cotes = [
-    { long: 'x', fixe: -bord, porte: -1 },
-    { long: 'x', fixe: bord, porte: porteDevant },
-    { long: 'z', fixe: -bord, porte: -1 },
-    { long: 'z', fixe: bord, porte: -1 },
-  ] as const;
+  const cotes = cotesCloture(usePlan().cloture);
   const c = palette.cloture;
 
   // Tous les poteaux : un seul appel de dessin.
   const points: V3[] = [];
   for (const cote of cotes) {
-    positions.forEach((t, k) => {
+    cote.poteaux.forEach((t, k) => {
       // Les coins sont posés une seule fois (par les côtés en x).
-      if (cote.long === 'z' && (k === 0 || k === poteaux - 1)) return;
+      if (cote.long === 'z' && (k === 0 || k === cote.poteaux.length - 1)) return;
       points.push(cote.long === 'x' ? [t, 0.28, cote.fixe] : [cote.fixe, 0.28, t]);
     });
   }
@@ -449,6 +481,7 @@ export function Cloture({ palette }: { palette: Palette }) {
   return (
     <group>
       <instancedMesh
+        key={points.length}
         ref={ref}
         args={[GEO_POTEAU, mat(c.poteau), points.length]}
         castShadow
@@ -456,7 +489,7 @@ export function Cloture({ palette }: { palette: Palette }) {
       />
       {cotes.map((cote, ci) => (
         <group key={ci}>
-          {segmentsDeLattes(positions, cote.porte).map(([debut, fin]) =>
+          {segmentsDeLattes(cote.poteaux, cote.porte).map(([debut, fin]) =>
             [0.2, 0.4].map((y) => {
               const milieu = (debut + fin) / 2;
               const longueur = fin - debut;

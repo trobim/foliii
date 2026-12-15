@@ -140,6 +140,12 @@ interface Props {
    * glissé du doigt s'y arrête. Absent : pas de borne.
    */
   bornes?: { xMin: number; xMax: number; zMin: number; zMax: number } | undefined;
+  /**
+   * Extensions : de combien le centre de la ferme (point regardé au départ et par « Recentrer »)
+   * glisse depuis celui de la ferme de la cabane seule (milieu de l'île agrandie). Au premier
+   * affichage, la vue y est posée d'un coup ; ensuite (une bande achetée), elle y glisse.
+   */
+  decalage?: { x: number; z: number } | undefined;
 }
 
 /**
@@ -161,6 +167,9 @@ export function dansBornes(
 interface Etat {
   /** Centre de la ferme (cible de départ des contrôles). */
   centre: Vector3 | null;
+  /** Cible de départ des contrôles, sans décalage (ferme de la cabane seule), et décalage posé. */
+  base: Vector3 | null;
+  decalage: { x: number; z: number };
   /** Distance posée par l'interface (userData.distanceDepart), pour la ferme de départ. */
   distanceInterface: number;
   /** Recul appliqué pour la taille de la ferme. */
@@ -211,11 +220,21 @@ export function tournerVers(
  * reste celle posée par l'interface : si l'interface la change (nouvelle taille d'écran), elle
  * devient la nouvelle référence.
  */
-export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers, bornes }: Props) {
+export function CameraLibre({
+  recul = 1,
+  recentrer,
+  mouvementReduit,
+  suivi,
+  vers,
+  bornes,
+  decalage,
+}: Props) {
   const controles = useRef<Controles>(null);
   const tmp = useRef({ voulue: new Vector3(), haut: new Vector3(), pas: new Vector3() });
   const etat = useRef<Etat>({
     centre: null,
+    base: null,
+    decalage: { x: 0, z: 0 },
     distanceInterface: Number.NaN,
     recul: 1,
     distanceDepart: Number.NaN,
@@ -264,6 +283,33 @@ export function CameraLibre({ recul = 1, recentrer, mouvementReduit, suivi, vers
     // `bornes` est lu au moment du toucher.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vers]);
+
+  // Centre de la ferme agrandie : posé d'un coup au départ, puis la vue y glisse.
+  const dx = decalage?.x ?? 0;
+  const dz = decalage?.z ?? 0;
+  useFrame(({ camera }) => {
+    const c = controles.current;
+    if (!c) return;
+    const e = etat.current;
+    if (!e.base) {
+      e.base = c.target.clone();
+      e.decalage = { x: dx, z: dz };
+      if (dx !== 0 || dz !== 0) {
+        const pas = new Vector3(dx, 0, dz);
+        c.target.add(pas);
+        camera.position.add(pas);
+        camera.updateMatrixWorld();
+      }
+      e.centre = c.target.clone();
+      e.repos = c.target.clone();
+      return;
+    }
+    if (e.decalage.x === dx && e.decalage.z === dz) return;
+    e.decalage = { x: dx, z: dz };
+    e.centre = e.base.clone().add(new Vector3(dx, 0, dz));
+    e.repos = e.centre.clone();
+    e.glisse = true;
+  }, -3);
 
   // Avant OrbitControls : lit la vue de départ et repère une distance posée par l'interface.
   useFrame(({ camera }) => {

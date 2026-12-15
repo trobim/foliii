@@ -24,8 +24,8 @@ describe.each(TAILLES)('détails d’ambiance, ferme de %i cases', (t) => {
     for (const d of [...a.herbesHautes, ...a.cailloux, ...a.champignons, ...a.buissons]) {
       const dedans = d.x > e.xMin && d.x < e.xMax && d.z > e.zMin && d.z < e.zMax;
       expect(dedans).toBe(false);
-      expect(Math.abs(d.x)).toBeLessThan(f.cloture.bord);
-      expect(Math.abs(d.z)).toBeLessThan(f.cloture.bord);
+      expect(Math.abs(d.x)).toBeLessThan(f.cloture.xMax);
+      expect(Math.abs(d.z)).toBeLessThan(f.cloture.xMax);
     }
   });
 
