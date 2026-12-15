@@ -1,0 +1,13 @@
+{
+  "slug": "enclos",
+  "source": "meshy-ai",
+  "mode": "image-to-3d",
+  "imageUrl": "tools/meshy/images/enclos.png",
+  "aiModel": "latest",
+  "taskId": "01a27ba7-758a-7360-9df9-9d0f65d657a4",
+  "enablePbr": false,
+  "topology": "triangle",
+  "targetPolycount": 8000,
+  "modelPath": "enclos.glb",
+  "createdAt": "2026-12-15T21:43:07.752Z"
+}
