@@ -10,6 +10,7 @@ import { ACHATS_EMPLACEMENT, type AchatEmplacement } from '../scene/marcheScene'
 import { Etoile } from './BoutonAction';
 import { Illustration } from './Illustrations';
 import { nomAgrandir, type EvolutionCabane } from './MenuCabane';
+import { nomCulture } from './MenuCulture';
 import { Jauge, MiniJauge } from './Jauge';
 import { remplir, TI } from './textes';
 
@@ -239,6 +240,48 @@ export function TerrainsClavier({
           onClick={() => onToucher(cote)}
         >
           {TEXTES_MARCHE.extensions.cotes[cote]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Potager et verger pour le clavier et les lecteurs d'écran (à l'œil, on touche la parcelle ou
+ * l'arbre dans la scène) : un bouton par parcelle et par emplacement d'arbre, cachés, visibles
+ * au focus seulement. `parcelles`, `arbres` : leur nombre (0 si l'extension n'est pas achetée).
+ */
+export function CulturesClavier({
+  parcelles,
+  arbres,
+  ouvert,
+  onParcelle,
+  onArbre,
+}: {
+  parcelles: number;
+  arbres: number;
+  /** La place dont la bulle de choix est ouverte (aria-expanded). */
+  ouvert: { genre: 'parcelle' | 'arbre'; n: number } | null;
+  onParcelle: (n: number) => void;
+  onArbre: (n: number) => void;
+}) {
+  if (parcelles + arbres === 0) return null;
+  const places = [
+    ...Array.from({ length: parcelles }, (_, n) => ({ genre: 'parcelle' as const, n })),
+    ...Array.from({ length: arbres }, (_, n) => ({ genre: 'arbre' as const, n })),
+  ];
+  return (
+    <div className="cache-focus jeton-emplacements" data-evite-menu="">
+      {places.map(({ genre, n }) => (
+        <button
+          key={`${genre}-${n}`}
+          type="button"
+          className="bouton bouton-emplacement"
+          data-culture={`${genre}-${n}`}
+          aria-expanded={ouvert?.genre === genre && ouvert.n === n}
+          onClick={() => (genre === 'parcelle' ? onParcelle(n) : onArbre(n))}
+        >
+          {nomCulture(genre, n)}
         </button>
       ))}
     </div>

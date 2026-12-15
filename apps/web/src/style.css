@@ -4741,3 +4741,157 @@ body,
 .carte-construction .construction-confort {
   font-size: var(--texte-normal);
 }
+
+/* ---------- Potager et verger : bulle de choix (graine, arbre) et panier ---------- */
+
+/*
+ * Bulle posée au-dessus de la parcelle ou de l'arbre touché (placerChoix : centre de la bulle,
+ * `--pointe` : où pointe la queue). Carte crème arrondie, comme la fiche du cochon d'Inde.
+ */
+.menu-culture {
+  --pointe: 0px;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-1);
+  padding: var(--espace-2) var(--espace-3) var(--espace-3);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 24px;
+  box-shadow: var(--ombre-carte);
+  /* `translate` (et pas `transform`) : la sortie douce (scale) garde le centrage. */
+  translate: -50% -50%;
+  pointer-events: auto;
+  animation: apparait-bulle-choix var(--duree-ressort) var(--ressort);
+}
+
+.menu-culture::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--pointe));
+  bottom: -9px;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--couleur-creme);
+  filter: drop-shadow(0 3px 0 var(--couleur-blanc));
+}
+
+.menu-culture.fantome {
+  transform-origin: 50% 100%;
+}
+
+@keyframes apparait-bulle-choix {
+  from {
+    opacity: 0;
+    transform: translateY(10%) scale(0.9);
+  }
+}
+
+.culture-titre {
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  line-height: 26px;
+}
+
+.culture-choix {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+/* Un choix : disque jouet de 64 px, nom, puis temps de pousse (plus discret). */
+.choix-culture {
+  flex-direction: column;
+  gap: 2px;
+  width: 92px;
+  padding: 0;
+  background: none;
+}
+
+.choix-culture:active {
+  transform: none;
+}
+
+.choix-culture:active .rond-disque {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-nettoyer-bord),
+    var(--ombre-appuye) var(--couleur-rond-bord),
+    0 3px 8px rgba(74, 59, 44, 0.18);
+}
+
+.choix-culture .rond-disque {
+  --fond: var(--couleur-nettoyer-fond);
+  --bord: var(--couleur-nettoyer-bord);
+}
+
+.choix-nom {
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.choix-duree {
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 20px;
+  color: var(--couleur-encre-douce);
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-rond);
+  white-space: nowrap;
+}
+
+/* Récolte du panier dans le menu du cochon d'Inde : vert potager, nombre en pastille. */
+.recolte {
+  --fond: var(--couleur-nettoyer-fond);
+  --bord: var(--couleur-nettoyer-bord);
+}
+
+.pastille-panier {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 20px;
+  color: var(--couleur-encre);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 5px rgba(74, 59, 44, 0.3);
+}
+
+.libelle-dessus .pastille-panier {
+  top: auto;
+  bottom: -8px;
+}
+
+.carte-panier {
+  margin-top: 4px;
+  min-height: var(--toucher-min);
+  font-size: var(--texte-petit);
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-nettoyer-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -3px 0 var(--couleur-nettoyer-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+/* Mode panier : contour épais en plus de la couleur (jamais la couleur seule). */
+.carte-panier.ouvert {
+  box-shadow:
+    0 0 0 3px var(--couleur-vert-fonce),
+    inset 0 -3px 0 var(--couleur-nettoyer-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
