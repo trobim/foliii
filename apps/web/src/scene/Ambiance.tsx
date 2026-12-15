@@ -280,7 +280,7 @@ function CaillouxEtChampignons({
 // Papillons
 
 /** Aile : un pétale arrondi, accroché au corps par son bord (pivot en x = 0). */
-const GEO_AILE = new CircleGeometry(0.5, 28).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
+export const GEO_AILE = new CircleGeometry(0.5, 28).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
 
 /** Vol de chaque papillon : centre, rayons de la boucle, hauteur, vitesse, décalage. */
 const VOLS = [

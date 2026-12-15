@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ACHATS, NIVEAUX, VILLAGEOIS, type VillageoisId } from '@foliii/content';
+import {
+  ACHATS,
+  NIVEAUX,
+  TERRAINS_AVANT_NIVEAU,
+  VILLAGEOIS,
+  type VillageoisId,
+} from '@foliii/content';
 import { creerFerme } from '@foliii/game-core';
 import {
   NB_PLACES,
@@ -64,17 +70,18 @@ describe('marcheEnScene : extensions (bandes achetées et terrains à acheter)',
     expect(marcheEnScene(g).bandes).toEqual({ gauche: 0, arriere: 1, droite: 0, avant: 0 });
   });
 
-  it('montre les terrains un niveau avant celui de l’achat (cadenas), puis avec le prix', () => {
+  it('montre le terrain TERRAINS_AVANT_NIVEAU niveau avant celui de l’achat (cadenas), puis avec le prix', () => {
     const jardin = ACHATS.find((a) => a.id === 'enclos')!;
     const xpDe = (n: number) => NIVEAUX.find((x) => x.niveau === n)!.xp;
     // Trop tôt : rien.
-    expect(terrainsEnScene(avecXp(xpDe(jardin.niveau - 2)))).toBeNull();
-    // Un niveau avant : cadenas.
-    expect(terrainsEnScene(avecXp(xpDe(jardin.niveau - 1)))).toMatchObject({
+    expect(terrainsEnScene(avecXp(xpDe(jardin.niveau - TERRAINS_AVANT_NIVEAU - 1)))).toBeNull();
+    // TERRAINS_AVANT_NIVEAU niveau(x) avant : cadenas.
+    expect(terrainsEnScene(avecXp(xpDe(jardin.niveau - TERRAINS_AVANT_NIVEAU)))).toMatchObject({
       achat: 'enclos',
       etat: 'niveau',
       niveau: jardin.niveau,
-      cotes: ['gauche', 'arriere', 'droite', 'avant'],
+      // Un seul terrain à la fois : le premier côté libre.
+      cotes: ['gauche'],
     });
     // Le bon niveau : pas assez de pièces, puis disponible.
     expect(terrainsEnScene(avecXp(xpDe(jardin.niveau), 0))?.etat).toBe('pasAssez');

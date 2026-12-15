@@ -24,8 +24,8 @@
  * - Extensions (vue `marche`) : `&ext=gauche` (ou `arriere`, `droite`, `avant`) achète le Jardin
  *   des copains de ce côté (ferme agrandie, une seule clôture, la route recule devant, 2e nid
  *   dans la bande ; `&nid2=plat|prepare|dore|occupe` son apparence) ; `&terrain=disponible`
- *   (ou `pasAssez`, `niveau`) montre les terrains à acheter sur les côtés libres (toucher un
- *   terrain l'achète dans la vitrine).
+ *   (ou `pasAssez`, `niveau`) montre le terrain à vendre sur le premier côté libre (`&cote=` en
+ *   choisit un autre ; toucher le terrain l'achète dans la vitrine).
  * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
@@ -137,9 +137,12 @@ function terrainsVitrine(ferme: FermeJeu): TerrainsEnScene | null {
   if (etat !== 'disponible' && etat !== 'pasAssez' && etat !== 'niveau') return null;
   if (ferme.achats.includes('enclos')) return null;
   const achat = ACHATS.find((a) => a.id === 'enclos')!;
-  const cotes = cotesLibres(ferme);
-  if (cotes.length === 0) return null;
-  return { achat: 'enclos', etat, prix: achat.prix, niveau: achat.niveau, cotes };
+  // Un seul terrain : `&cote=` s'il est libre, sinon le premier côté libre (comme le jeu).
+  const libres = cotesLibres(ferme);
+  const demande = params.get('cote') as CoteFerme | null;
+  const cote = demande && libres.includes(demande) ? demande : libres[0];
+  if (!cote) return null;
+  return { achat: 'enclos', etat, prix: achat.prix, niveau: achat.niveau, cotes: [cote] };
 }
 
 /** La ferme avec le Jardin des copains acheté du côté `cote` (2e nid au milieu de la bande). */

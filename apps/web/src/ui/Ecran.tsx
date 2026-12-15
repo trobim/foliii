@@ -777,12 +777,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   if (nidOuvert && actionsDuNid.length === 0) setMenuNid(null);
 
   /**
-   * Toucher le nid (scène : à l'endroit touché ; clavier : `point` nul). Menu ouvert : il se ferme.
+   * Toucher un nid (scène : à l'endroit touché ; clavier : `point` nul). Son menu ouvert : il se ferme.
    * Sinon Piquou dit où en est le nid (plat, prêt et pourquoi personne ne vient, sieste et temps
    * restant), et le menu en cercle s'ouvre s'il y a quelque chose à faire (préparer, défaire).
    */
   const ouvrirNid = (point: { x: number; y: number } | null, quel: NidId = 'nid') => {
-    if (nidOuvert) {
+    // Toucher le même nid referme son menu ; toucher l'autre nid ouvre le sien tout de suite.
+    if (nidOuvert && nidDuMenu === quel) {
       setMenuNid(null);
       return;
     }

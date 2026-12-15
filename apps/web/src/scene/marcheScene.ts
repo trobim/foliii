@@ -7,7 +7,7 @@ import type {
   VillageoisId,
   VisuelVillageois,
 } from '@foliii/content';
-import { ACHATS, EXTENSIONS_ACHETABLES } from '@foliii/content';
+import { ACHATS, EXTENSIONS_ACHETABLES, TERRAINS_AVANT_NIVEAU } from '@foliii/content';
 import {
   achatsEtats,
   bandesParCote,
@@ -26,9 +26,11 @@ import type { PlacementEnScene } from './placementScene';
 import { estConstruction, type ConstructionId } from './constructionsScene';
 
 /**
- * Terrains à acheter (extensions) : la prochaine extension à proposer, son état et les côtés où
- * planter un panneau (`cotesLibres`). Montrés dès le niveau d'avant celui de l'achat (cadenas et
- * « Niveau 5 » sur le panneau), puis avec la pièce et le prix.
+ * Terrain à acheter (extensions) : la prochaine extension à proposer, son état et le côté où
+ * planter le panneau. Un seul terrain à la fois (choix de Fabio, 13 décembre 2026) : le premier
+ * côté libre (`cotesLibres`, ordre gauche, arrière, droite, avant). Montré dès
+ * TERRAINS_AVANT_NIVEAU niveau(x) avant celui de l'achat (cadenas et « Niveau 5 » sur la
+ * pancarte), puis avec la pièce et le prix.
  */
 export interface TerrainsEnScene {
   achat: AchatId;
@@ -36,19 +38,18 @@ export interface TerrainsEnScene {
   prix: number;
   /** Niveau du joueur qu'il faut pour l'acheter. */
   niveau: number;
+  /** Le côté du terrain à vendre (un seul : liste d'un élément, vide jamais). */
   cotes: readonly CoteFerme[];
 }
 
-/** Combien de niveaux avant celui de l'achat on montre déjà les terrains (avec un cadenas). */
-export const TERRAINS_AVANT_NIVEAU = 1;
-
 /**
- * Les terrains à montrer pour cette ferme : la première extension pas encore achetée (ordre de
+ * Le terrain à montrer pour cette ferme : la première extension pas encore achetée (ordre de
  * EXTENSIONS_ACHETABLES), si on peut l'acheter, s'il manque des pièces, ou s'il manque un seul
  * niveau ; sinon `null` (trop tôt, plus de côté libre, tout est acheté).
  */
 export function terrainsEnScene(ferme: Ferme, etats = achatsEtats(ferme)): TerrainsEnScene | null {
-  const cotes = cotesLibres(ferme);
+  // Un seul terrain à la fois : le premier côté libre.
+  const cotes = cotesLibres(ferme).slice(0, 1);
   if (cotes.length === 0) return null;
   for (const e of EXTENSIONS_ACHETABLES) {
     const etat: EtatAchat | undefined = etats.find((x) => x.achat.id === e.id)?.etat;

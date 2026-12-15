@@ -7,6 +7,7 @@
  * cache les détails des cases qu'ils occupent et des pavés du chemin (`detailVisible`).
  */
 import { SANS_BANDES, sansBande, type BandesScene } from './formeScene';
+import { dansCouloirRuisseau } from './jardinPlan';
 import { glisserVersBandes, hasardFixe, planDe } from './plan';
 import { caseSousPointLibre } from './placementScene';
 
@@ -185,6 +186,8 @@ function agrandirAmbiance(base: PlanAmbiance, taille: number, bandes: BandesScen
       z < enclos.zMax + marge
     )
       return false;
+    // Le ruisseau du Jardin des copains longe le bord extérieur de sa bande : rien n'y pousse.
+    if (dansCouloirRuisseau(f.forme.bandesAchetees, x, z)) return false;
     return ronds.every(([cx, cz, r]) => Math.hypot(x - cx, z - cz) > r + marge);
   };
   const glisser = (liste: readonly Detail[], marge: number): Detail[] =>

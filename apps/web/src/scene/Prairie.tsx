@@ -28,6 +28,7 @@ import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorM
 import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import { Constructions } from './Constructions3D';
 import { TerrainsAVendre } from './Terrains';
+import { JardinsDesCopains } from './Jardin';
 import { englobant, rectTerrain } from './terrainsPlan';
 import { SANS_BANDES, cleBandes, type BandesScene } from './formeScene';
 import {
@@ -245,6 +246,23 @@ export function reculPourIle(ile: { largeur: number; profondeur: number }): numb
   return Math.max(b.largeur / a.largeur, b.hauteur / a.hauteur);
 }
 
+/** Marge autour de l'île et du terrain à vendre quand la vue de départ les cadre ensemble. */
+const MARGE_CADRE_TERRAIN = 0.6;
+
+/** Le rectangle `r` vu comme une île (mesures et centre) : pour cadrer la vue dessus. */
+export function ileCadree(r: { xMin: number; xMax: number; zMin: number; zMax: number }): Ile {
+  const largeur = r.xMax - r.xMin;
+  const profondeur = r.zMax - r.zMin;
+  return {
+    ...r,
+    largeur,
+    profondeur,
+    cote: Math.max(largeur, profondeur),
+    centreX: (r.xMin + r.xMax) / 2,
+    centreZ: (r.zMin + r.zMax) / 2,
+  };
+}
+
 /**
  * De combien la vue de départ glisse (x, z) pour rester au milieu de l'île agrandie : le centre
  * de l'île moins celui de l'île de la ferme de la cabane seule (0 sans bande).
@@ -309,7 +327,6 @@ export function Prairie({
   }, [cleDesBandes]);
   const plan = planDe(taille, bandes);
   const forme = useMemo(() => ({ taille: plan.taille, bandes }), [plan.taille, bandes]);
-  const vue = useMemo(() => decalageVue(plan.ile, plan.taille), [plan.ile, plan.taille]);
   const terrains = marche?.terrains ?? null;
   // Là où la vue peut aller : l'île et les terrains à acheter autour.
   const cleTerrains = (terrains?.cotes ?? []).join(',');
@@ -323,6 +340,19 @@ export function Prairie({
       ]),
     [plan.ile, cleTerrains],
   );
+  // La vue de départ cadre l'île ET le terrain à vendre (rendu A : on voit tout d'un coup d'œil).
+  // (Une petite marge en plus : le coin du terrain ne touche pas le bord du téléphone.)
+  const cadre = useMemo(() => {
+    if (cleTerrains === '') return plan.ile;
+    const m = MARGE_CADRE_TERRAIN;
+    return ileCadree({
+      xMin: bornes.xMin - m,
+      xMax: bornes.xMax + m,
+      zMin: bornes.zMin - m,
+      zMax: bornes.zMax + m,
+    });
+  }, [bornes, cleTerrains, plan.ile]);
+  const vue = useMemo(() => decalageVue(cadre, plan.taille), [cadre, plan.taille]);
   const placement =
     marche?.placement ?? placementDepart(marche?.emplacements, plan.taille, plan.bandes);
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les
@@ -397,7 +427,7 @@ export function Prairie({
     <ContexteForme.Provider value={forme}>
       <GestionQualite>
         <CameraLibre
-          recul={reculPourIle(plan.ile)}
+          recul={reculPourIle(cadre)}
           recentrer={recentrer}
           mouvementReduit={mouvementReduit}
           suivi={{ id: immobileId, positions }}
@@ -412,7 +442,9 @@ export function Prairie({
         <Fige key={plan.forme.cle}>
           <Sol palette={palette} depuis={iles.avant} chemin={paves} immobile={mouvementReduit} />
         </Fige>
-        {/* Terrains à acheter (extensions) : herbe sauvage, piquets et corde, panneau. */}
+        {/* Jardins des copains achetés : ruisseau, pont, pas japonais, massifs (rendu C). */}
+        <JardinsDesCopains palette={palette} caches={caches} paves={paves} />
+        {/* Terrain à vendre (un seul) : herbe haute, fleurs, brouette, piquets, panneau. */}
         <TerrainsAVendre
           palette={palette}
           terrains={terrains}

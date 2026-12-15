@@ -12,7 +12,7 @@
  */
 import { EXTENSIONS, type CoteFerme } from '@foliii/content';
 import type { Rect } from './formeScene';
-import type { Ile } from './plan';
+import { hasardFixe, type Ile } from './plan';
 
 type Point = readonly [number, number];
 
@@ -157,4 +157,144 @@ export function englobant(rects: readonly Rect[]): Rect {
 /** Vrai si le point (x, z) est dans le rectangle (bords compris). */
 export function dansRect(r: Rect, x: number, z: number): boolean {
   return x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax;
+}
+
+/**
+ * Repère d'une bande collée à un côté (terrain à vendre ou bande achetée) : `u` le long du côté
+ * (de 0 à `longueur`, du fond vers l'avant ou de la gauche vers la droite), `v` depuis le bord
+ * extérieur (0, côté vide) vers l'île (`largeur`). `versMonde(u, v)` donne (x, z) ; `angle` est
+ * la rotation (autour de y) qui aligne l'axe x d'un objet sur `u`.
+ */
+export interface RepereBande {
+  longueur: number;
+  largeur: number;
+  versMonde: (u: number, v: number) => Point;
+  angle: number;
+}
+
+export function repereBande(cote: CoteFerme, r: Rect): RepereBande {
+  const lx = r.xMax - r.xMin;
+  const lz = r.zMax - r.zMin;
+  switch (cote) {
+    case 'gauche':
+      return {
+        longueur: lz,
+        largeur: lx,
+        versMonde: (u, v) => [r.xMin + v, r.zMin + u],
+        angle: -Math.PI / 2,
+      };
+    case 'droite':
+      return {
+        longueur: lz,
+        largeur: lx,
+        versMonde: (u, v) => [r.xMax - v, r.zMin + u],
+        angle: -Math.PI / 2,
+      };
+    case 'arriere':
+      return { longueur: lx, largeur: lz, versMonde: (u, v) => [r.xMin + u, r.zMin + v], angle: 0 };
+    case 'avant':
+      return { longueur: lx, largeur: lz, versMonde: (u, v) => [r.xMin + u, r.zMax - v], angle: 0 };
+  }
+}
+
+/** Un petit élément de décor posé au sol (position, rotation, taille, numéro de teinte). */
+export interface Brin {
+  x: number;
+  z: number;
+  angle: number;
+  taille: number;
+  teinte: number;
+}
+
+/** Vol d'un papillon : centre, rayons de la boucle, hauteur, vitesse, décalage. */
+export interface Vol {
+  cx: number;
+  cz: number;
+  rx: number;
+  rz: number;
+  y: number;
+  v: number;
+  d: number;
+}
+
+/** Ce qui rend le terrain à vendre vivant (rendu A de Fabio, 13 décembre 2026). */
+export interface TerrainVivant {
+  /** Grandes touffes d'herbe haute en feutrine, serrées. */
+  herbes: readonly Brin[];
+  /** Fleurs des champs au-dessus de l'herbe : teinte paire coquelicot, impaire marguerite. */
+  fleurs: readonly Brin[];
+  /** Petite brouette en bois (une pelle posée dedans), au bord du terrain côté île. */
+  brouette: { x: number; z: number; angle: number };
+  /** Quelques papillons qui volettent au-dessus. */
+  papillons: readonly Vol[];
+}
+
+/** Touffes d'herbe haute par case du terrain à vendre. */
+export const HERBES_PAR_CASE = 6;
+/** Rien ne pousse à moins de ça du panneau (on le voit et on le touche bien). */
+export const DEGAGE_PANNEAU = 0.8;
+/** Rayon dégagé autour de la brouette. */
+export const DEGAGE_BROUETTE = 0.85;
+
+/**
+ * Le terrain à vendre vivant du côté `cote` (rectangle `r`), avec son panneau en `panneau` :
+ * herbe haute dense, fleurs des champs, brouette, papillons. Toujours pareil (hasard fixe).
+ */
+export function terrainVivant(cote: CoteFerme, r: Rect, panneau: Point): TerrainVivant {
+  const rep = repereBande(cote, r);
+  const L = rep.longueur;
+  const W = rep.largeur;
+  // La brouette : vers le bout de la bande, côté vide (bien en vue, pas derrière l'île).
+  const [bx, bz] = rep.versMonde(Math.max(1.2, L - 1.35), 1.25);
+  const brouette = { x: bx, z: bz, angle: rep.angle + 0.5 };
+  const libre = (x: number, z: number, marge: number) =>
+    Math.hypot(x - panneau[0], z - panneau[1]) > DEGAGE_PANNEAU + marge &&
+    Math.hypot(x - bx, z - bz) > DEGAGE_BROUETTE + marge;
+  // Pas sur la ligne des piquets (retrait RETRAIT_PIQUETS) : la corde reste visible.
+  const dedans = (u: number, v: number) =>
+    v > RETRAIT_PIQUETS + 0.15 && u > RETRAIT_PIQUETS + 0.15 && u < L - RETRAIT_PIQUETS - 0.15;
+  const herbes: Brin[] = [];
+  const fleurs: Brin[] = [];
+  for (let a = 0; a < L; a++) {
+    for (let b = 0; b < W; b++) {
+      for (let k = 0; k < HERBES_PAR_CASE; k++) {
+        const h1 = hasardFixe(a * 1.3 + k * 7.1, b * 2.9 + k);
+        const h2 = hasardFixe(b * 3.7 + k * 1.9, a + k * 0.37);
+        // Grille 2 × 3 par case, chaque touffe un peu au hasard dans sa cellule.
+        const u = a + ((k % 2) + 0.15 + h1 * 0.7) / 2;
+        const v = b + (Math.floor(k / 2) + 0.15 + h2 * 0.7) / 3;
+        if (!dedans(u, v)) continue;
+        const [x, z] = rep.versMonde(u, v);
+        if (!libre(x, z, 0)) continue;
+        herbes.push({
+          x,
+          z,
+          angle: h1 * 6.28,
+          taille: 0.85 + h2 * 0.55,
+          teinte: Math.floor(h1 * 97),
+        });
+      }
+      // Une fleur des champs sur une case sur deux environ.
+      const hf = hasardFixe(a * 5.3 + 0.7, b * 4.1 + 2.3);
+      if (hf < 0.62) {
+        const u = a + 0.2 + hasardFixe(b, a * 2.2) * 0.6;
+        const v = b + 0.2 + hasardFixe(a * 0.7, b * 3.3) * 0.6;
+        if (!dedans(u, v)) continue;
+        const [x, z] = rep.versMonde(u, v);
+        if (!libre(x, z, 0.1)) continue;
+        fleurs.push({
+          x,
+          z,
+          angle: hf * 9,
+          taille: 0.85 + hf * 0.4,
+          teinte: Math.floor(hf * 1000),
+        });
+      }
+    }
+  }
+  const papillons: Vol[] = [0.22, 0.55, 0.85].map((t, k) => {
+    const [cx, cz] = rep.versMonde(L * t, W * (k === 1 ? 0.4 : 0.6));
+    return { cx, cz, rx: 0.9, rz: 0.8, y: 0.95 + k * 0.15, v: 0.4 + k * 0.06, d: k * 2.3 };
+  });
+  return { herbes, fleurs, brouette, papillons };
 }
