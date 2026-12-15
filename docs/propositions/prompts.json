@@ -2,74 +2,34 @@
   "contexte": "Original mobile farming game called \"Guinea Pig Foliii\" (all characters and art are original). Players care for guinea pigs in a small garden-shed farm. Art style: colorful low-poly 3D made of chunky blocky tiles, soft lighting, bright saturated colors, cute but not babyish, aimed at players aged 10 to 13. Starting guinea pigs: Mimou (orange with cream patches) and Poupi (white with a light brown patch). Mascot: Piquou, a kawaii green cactus with big shiny eyes, pink cheeks and a small pink flower. UI text in French. No real brands, no logos of existing games.",
   "rendus": [
     {
-      "id": "JEUX-MAISON",
-      "ratio": "1:1",
+      "id": "COURSE-A-couloirs",
+      "ratio": "9:16",
       "references": [
-        "actuel-cachette-maison.png",
-        "style-foin.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The FIRST attached image is the CURRENT version of this object: keep its colors, materials and personality, but REDESIGN its proportions as described. It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO grass base. SCALE IS THE KEY POINT: a guinea pig in this game is big, about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (like a fat loaf of bread). The object must be designed for that animal to really use it: openings, insides and surfaces are generously sized for it. footprint exactly 2 by 2 tiles. The object: the wooden hideout hut, redesigned so a guinea pig can sleep INSIDE: ONE big round arched doorway on the front face only, about 1 tile wide and 0.9 tile tall (as big as the pig's whole body, so its nose can poke out), the back and sides closed, the inside a cosy dark hollow clearly visible through the door, total height about 1.4 tiles, thick rounded honey wood walls, curved roof with soft green felt moss and a tiny red mushroom."
-    },
-    {
-      "id": "JEUX-FOIN",
-      "ratio": "1:1",
-      "references": [
-        "actuel-cachette-foin.png",
-        "style-foin.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The FIRST attached image is the CURRENT version of this object: keep its colors, materials and personality, but REDESIGN its proportions as described. It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO grass base. SCALE IS THE KEY POINT: a guinea pig in this game is big, about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (like a fat loaf of bread). The object must be designed for that animal to really use it: openings, insides and surfaces are generously sized for it. footprint exactly 2 by 2 tiles. The object: the woven hay dome hideout, redesigned so a guinea pig can curl up INSIDE: a wide low dome about 1.2 tiles tall, ONE very large round entrance on the front, about 1.1 tile wide and 0.9 tile tall, the inside hollow and visible, a few hay strands to nibble at the entrance rim, coral felt bow on top."
-    },
-    {
-      "id": "JEUX-TUNNEL",
-      "ratio": "1:1",
-      "references": [
-        "actuel-cachette-tunnel.png",
-        "style-foin.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The FIRST attached image is the CURRENT version of this object: keep its colors, materials and personality, but REDESIGN its proportions as described. It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO grass base. SCALE IS THE KEY POINT: a guinea pig in this game is big, about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (like a fat loaf of bread). The object must be designed for that animal to really use it: openings, insides and surfaces are generously sized for it. footprint exactly 2 tiles long by 1 tile wide. The object: the felt play tunnel, redesigned as a FAT straight tube a guinea pig can run through and hide in: lying on its side along its length, inner diameter about 0.9 tile (the round hole almost as wide as the footprint), both ends fully open and round, wall thick and padded, lilac felt with cream stars, a small soft rim at each end, slightly squashed so it sits flat on the ground."
-    },
-    {
-      "id": "JEUX-JOUETS",
-      "ratio": "1:1",
-      "references": [
-        "actuel-jouets.png",
-        "style-foin.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The FIRST attached image is the CURRENT version of this object: keep its colors, materials and personality, but REDESIGN its proportions as described. It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO grass base. SCALE IS THE KEY POINT: a guinea pig in this game is big, about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (like a fat loaf of bread). The object must be designed for that animal to really use it: openings, insides and surfaces are generously sized for it. footprint exactly 1 by 1 tile. The object: the chew-toy station, redesigned for a big guinea pig to nibble from any side WITHOUT climbing: a low sturdy wooden stand with toys hanging or standing at mouth height (0.3 to 0.5 tile from the ground): a big rattan ball, a willow ring, a wooden strawberry and a carrot-shaped wooden chew stick, all chunky (each toy about 0.3 tile), total height about 0.7 tile, nothing fragile or thin."
-    },
-    {
-      "id": "JEUX-SOL",
-      "ratio": "1:1",
-      "references": [
-        "actuel-sol-doux.png",
-        "style-foin.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The FIRST attached image is the CURRENT version of this object: keep its colors, materials and personality, but REDESIGN its proportions as described. It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO grass base. SCALE IS THE KEY POINT: a guinea pig in this game is big, about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (like a fat loaf of bread). The object must be designed for that animal to really use it: openings, insides and surfaces are generously sized for it. footprint exactly 2 by 2 tiles. The object: the super soft floor, redesigned as a big plush sleeping mat where a guinea pig lies stretched out: one thick quilted cushion mat in pink and cream check covering the whole footprint, only about 0.25 tile thick, rounded puffy edges, a slight hollow in the middle shaped for a lying guinea pig, ONE small round pillow at the back corner only, the front and middle completely free to lie on."
-    },
-    {
-      "id": "JEUX-AIRE",
-      "ratio": "1:1",
-      "references": [
-        "actuel-aire-jeu.png",
-        "style-foin.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (props of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). The FIRST attached image is the CURRENT version of this object: keep its colors, materials and personality, but REDESIGN its proportions as described. It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO grass base. SCALE IS THE KEY POINT: a guinea pig in this game is big, about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (like a fat loaf of bread). The object must be designed for that animal to really use it: openings, insides and surfaces are generously sized for it. footprint exactly 2 by 2 tiles. The object: the playground, redesigned for a big guinea pig that cannot jump: a wide gentle wooden ramp (about 1 tile wide, with rounded cleats) going up from the front-left to a LOW round platform (only 0.4 tile high, about 1.2 tile across) at the back, and a second gentle ramp going down on the right side, so the guinea pig can run up and down in a loop; a short soft felt arch on the platform edge; pastel mint, honey wood and coral accents; everything wide, flat and low."
-    },
-    {
-      "id": "JEUX-SCENE",
-      "ratio": "3:4",
-      "references": [
-        "jeux-echelle.png",
+        "style-scene.png",
         "style-popcorn.png",
-        "style-foin.png"
+        "style-chocolat.png"
       ],
-      "texte": "Mobile game screenshot, NO user interface, no text. EXACT same camera angle, colors, lighting and soft fluffy needle-felt plush toy style as the FIRST attached image (a guinea pig farm seen from above at three-quarter view). IMPORTANT art style (ignore any low-poly or blocky wording above): soft needle-felt, matte, very rounded, pastel candy colors. Show the guinea pigs (same look and SAME SIZE as in the first image: big round guinea pigs with white, orange, tortoiseshell coats) actually USING redesigned play objects sized for them: one guinea pig sleeping inside a wooden hut with a big round front door, only its nose and front paws poking out; one guinea pig half inside a fat lilac felt tunnel with star pattern, its back end sticking out; one guinea pig lying stretched out on a thick pink and cream quilted mat; one guinea pig walking up a wide low wooden ramp to a low round platform; one guinea pig nibbling a chunky wooden strawberry at mouth height on a low chew-toy stand. Each object is clearly big enough for the animal. Warm, cosy, cute."
+      "texte": "Portrait smartphone screen of the mini-game 'La course' in direction A 'Couloirs': camera low BEHIND the player's guinea pig Popcorn, who runs by itself away from the camera on a long straight felt race track with 3 lanes marked by soft cream stitched lines, green felt grass on the sides, little felt flags and bunting. On the track ahead: a big round lilac felt tunnel the pigs run through, a small hay-bale hurdle to jump over, a few dandelion flowers to collect for a speed boost. Chocolat, Mimou and Poupi run in the other lanes, slightly ahead or behind. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images from the same game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, pastel candy colors, kawaii, soft daylight, for players aged 10 to 13 (cute but not babyish). Guinea pigs are chubby felt loaves: Popcorn = white with blue-grey patches on head and around eyes, pinkish ears; Chocolat = tortoiseshell black and red-orange Abyssinian rosettes; Mimou = orange with cream patches; Poupi = white with a light brown patch. Any UI: big rounded touch-friendly buttons, short French words, nothing cut off at the edges, no smileys above animals. Minimal UI: top a slim rounded bar with a race progress line where 4 tiny round pig heads move toward a checkered flag, and a small position badge '2e'; a ghost finger hint at the bottom showing swipe left-right to change lane and tap to jump. 85% of the screen is the 3D track."
+    },
+    {
+      "id": "COURSE-B-parcours",
+      "ratio": "9:16",
+      "references": [
+        "style-scene.png",
+        "style-popcorn.png",
+        "style-chocolat.png"
+      ],
+      "texte": "Portrait smartphone screen of the mini-game 'La course' in direction B 'Parcours vu d'en haut': high three-quarter top-down camera, like the farm view. A winding felt race path (cream felt with stitched borders) climbs from the bottom to the top of the screen through green felt grass, with felt tunnels (lilac and mint tubes), puddles to avoid, wooden plank bridges, hay-bale bumps and a checkered finish arch at the top. Four guinea pigs race on the path: Popcorn (the player's, with a small glowing ring under it) and Chocolat, Mimou, Poupi. The player steers Popcorn by keeping a finger on the screen: Popcorn follows the finger left and right, shown by a soft ghost finger and a dotted trail. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images from the same game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, pastel candy colors, kawaii, soft daylight, for players aged 10 to 13 (cute but not babyish). Guinea pigs are chubby felt loaves: Popcorn = white with blue-grey patches on head and around eyes, pinkish ears; Chocolat = tortoiseshell black and red-orange Abyssinian rosettes; Mimou = orange with cream patches; Poupi = white with a light brown patch. Any UI: big rounded touch-friendly buttons, short French words, nothing cut off at the edges, no smileys above animals. Minimal UI: a slim rounded bar at the top with a position badge '1er' and a small timer '0:24'. 85% of the screen is the 3D course."
+    },
+    {
+      "id": "COURSE-DEPART",
+      "ratio": "9:16",
+      "references": [
+        "style-scene.png",
+        "style-popcorn.png",
+        "style-chocolat.png"
+      ],
+      "texte": "Portrait smartphone screen of the farm, three-quarter top-down view like the attached farm scene: at the edge of the fenced farm, a new felt object 'la piste de course': a small starting arch made of two rounded wooden posts with a felt banner of little triangle flags and a checkered felt stripe on the ground, two felt lanes leaving from it toward the outside. The player has just tapped it: a small rounded card floats above it with the title 'Course' and one big button 'Courir', and a line 'Meilleur : 2e'. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images from the same game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, pastel candy colors, kawaii, soft daylight, for players aged 10 to 13 (cute but not babyish). Guinea pigs are chubby felt loaves: Popcorn = white with blue-grey patches on head and around eyes, pinkish ears; Chocolat = tortoiseshell black and red-orange Abyssinian rosettes; Mimou = orange with cream patches; Poupi = white with a light brown patch. Any UI: big rounded touch-friendly buttons, short French words, nothing cut off at the edges, no smileys above animals. The rest of the farm (shed, hideouts, guinea pigs) stays visible around."
     }
   ]
 }
