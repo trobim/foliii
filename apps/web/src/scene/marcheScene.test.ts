@@ -67,7 +67,14 @@ describe('marcheEnScene : extensions (bandes achetées et terrains à acheter)',
       achats: [...f.achats, 'enclos' as const],
       extensions: { enclos: { cote: 'arriere' as const } },
     };
-    expect(marcheEnScene(g).bandes).toEqual({ gauche: 0, arriere: 1, droite: 0, avant: 0 });
+    expect(marcheEnScene(g).bandes).toEqual({
+      gauche: 0,
+      arriere: 1,
+      droite: 0,
+      avant: 0,
+      // Le vrai côté de chaque extension : la scène connaît le genre de chaque bande.
+      extensions: { enclos: { cote: 'arriere' } },
+    });
   });
 
   it('montre le terrain TERRAINS_AVANT_NIVEAU niveau avant celui de l’achat (cadenas), puis avec le prix', () => {

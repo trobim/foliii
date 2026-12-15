@@ -29,8 +29,9 @@ import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
 import { Constructions } from './Constructions3D';
 import { TerrainsAVendre } from './Terrains';
 import { JardinsDesCopains } from './Jardin';
+import { Cultures } from './Cultures';
 import { englobant, rectTerrain } from './terrainsPlan';
-import { SANS_BANDES, cleBandes, type BandesScene } from './formeScene';
+import { SANS_BANDES, bandesDeCle, cleBandes, type BandesScene } from './formeScene';
 import {
   casesOccupees,
   cheminEnScene,
@@ -136,14 +137,14 @@ export interface PrairieProps {
    */
   nid?: NidEnScene | null | undefined;
   /**
-   * Extensions : les nids en plus (le nid du Jardin des copains, `nid2`), chacun avec son
-   * apparence (`nidEnScene(ferme, maintenant, id)`). Seuls ceux dont l'objet est présent sont
-   * dessinés. Absent : aucun.
+   * Extensions : les nids en plus (`nid2` du Jardin des copains, `nid3` du potager, `nid4` du
+   * verger), chacun avec son apparence (`nidEnScene(ferme, maintenant, id)`). Seuls ceux dont
+   * l'objet est présent sont dessinés. Absent : aucun.
    */
   nidsEnPlus?: ReadonlyArray<{ id: NidId; nid: NidEnScene }> | undefined;
   /**
    * Appui sur un nid douillet, dans tous ses états (zone généreuse, barre comprise) : l'interface
-   * ouvre le menu de ce nid (`nid` ou `nid2`). Absent : le nid compte comme le décor.
+   * ouvre le menu de ce nid (`nid`, `nid2`, `nid3` ou `nid4`). Absent : le nid compte comme le décor.
    */
   onToucherNid?: ((nid: NidId) => void) | undefined;
   /**
@@ -189,6 +190,22 @@ export interface PrairieProps {
    * pas). Absent : la boîte compte comme le décor.
    */
   onToucherBoite?: (() => void) | undefined;
+  /**
+   * Potager (15 décembre 2026) : appui sur la parcelle n° `n` (0 à 5, ordre de
+   * `ferme.potager` et de PARCELLES_POTAGER), dans tous ses états (zone généreuse, bulle
+   * « prêt » comprise ; un glissé ne touche pas). L'interface ouvre le menu des graines (parcelle
+   * vide) ou récolte (prête) : game-core `actionParcelle(ferme, n, t)`. Les parcelles et leur
+   * étape viennent de `marche.cultures` (`marcheEnScene`). Absent : la parcelle compte comme le
+   * décor.
+   */
+  onToucherParcelle?: ((n: number) => void) | undefined;
+  /**
+   * Verger : appui sur l'arbre n° `n` (0 à 2, ordre de `ferme.verger` et de
+   * EMPLACEMENTS_VERGER), vide ou planté (zone généreuse, bulle comprise). L'interface ouvre le
+   * menu des arbres (emplacement vide) ou cueille : game-core `actionArbre(ferme, n, t)`.
+   * Absent : l'arbre compte comme le décor.
+   */
+  onToucherArbre?: ((n: number) => void) | undefined;
 }
 
 export type { NidEnScene, DepartEnScene, MarcheEnScene, DeplacementEnScene, PlacementEnScene };
@@ -313,6 +330,8 @@ export function Prairie({
   deplacement = null,
   boite = null,
   onToucherBoite,
+  onToucherParcelle,
+  onToucherArbre,
 }: PrairieProps): JSX.Element {
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
@@ -321,10 +340,7 @@ export function Prairie({
   const taille = marche?.tailleGrille ?? tailleDeNiveau(niveauCabane);
   // Bandes achetées (extensions) : même référence tant qu'elles ne changent pas.
   const cleDesBandes = cleBandes(marche?.bandes ?? SANS_BANDES);
-  const bandes = useMemo<BandesScene>(() => {
-    const [gauche = 0, arriere = 0, droite = 0, avant = 0] = cleDesBandes.split(',').map(Number);
-    return { gauche, arriere, droite, avant };
-  }, [cleDesBandes]);
+  const bandes = useMemo<BandesScene>(() => bandesDeCle(cleDesBandes), [cleDesBandes]);
   const plan = planDe(taille, bandes);
   const forme = useMemo(() => ({ taille: plan.taille, bandes }), [plan.taille, bandes]);
   const terrains = marche?.terrains ?? null;
@@ -358,12 +374,25 @@ export function Prairie({
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les
   // contournent), et pavés du chemin de la porte de la cabane au portillon (game-core
   // `cheminCabane` ; pendant un déplacement accepté, tel qu'il serait avec cette pose).
-  const clePrises = [...casesOccupees(placement, plan.taille)].sort().join(';');
+  // Les parcelles et les arbres (potager, verger) sont des murs du décor : ils comptent comme pris.
+  const cultures = marche?.cultures;
+  const casesCultures = [...(cultures?.parcelles ?? []), ...(cultures?.arbres ?? [])].map((c) =>
+    cleCase(c.case),
+  );
+  const clePrises = [...new Set([...casesOccupees(placement, plan.taille), ...casesCultures])]
+    .sort()
+    .join(';');
   const chemin = cheminEnScene(placement, deplacement, plan.taille, plan.bandes);
   const cleChemin = chemin.map(cleCase).join(';');
   // Ce qui cache l'herbe haute, les cailloux, les fleurs et la saleté : les objets posés et les
   // pavés du chemin.
-  const cleCaches = [...new Set([...casesOccupees(placement, plan.taille), ...chemin.map(cleCase)])]
+  const cleCaches = [
+    ...new Set([
+      ...casesOccupees(placement, plan.taille),
+      ...chemin.map(cleCase),
+      ...casesCultures,
+    ]),
+  ]
     .sort()
     .join(';');
   // Mêmes références tant que les cases ne changent pas.
@@ -444,6 +473,16 @@ export function Prairie({
         </Fige>
         {/* Jardins des copains achetés : ruisseau, pont, pas japonais, massifs (rendu C). */}
         <JardinsDesCopains palette={palette} caches={caches} paves={paves} />
+        {/* Potager et verger achetés : bacs, légumes, arbres, fruits, petit décor (rendus CULT, ARBRE). */}
+        <Cultures
+          palette={palette}
+          cultures={cultures}
+          caches={caches}
+          mouvementReduit={mouvementReduit}
+          onToucherParcelle={onToucherParcelle}
+          onToucherArbre={onToucherArbre}
+          onAutre={() => onSelection(null)}
+        />
         {/* Terrain à vendre (un seul) : herbe haute, fleurs, brouette, piquets, panneau. */}
         <TerrainsAVendre
           palette={palette}

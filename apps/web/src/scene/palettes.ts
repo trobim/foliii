@@ -206,6 +206,48 @@ export interface Palette {
     buisson: string;
   };
   /**
+   * Potager et verger achetés (rendus CULT et ARBRE de Fabio, 15 décembre 2026) : bacs en bois
+   * surélevés pleins de terre, légumes (carotte, salade, pissenlit) à chaque étape, arbres ronds
+   * en feutrine (pommier, poirier, cerisier) et leurs fruits, petit décor (arrosoir, caisse,
+   * panneau, panier, échelle), scintillement doré quand c'est prêt.
+   */
+  cultures: {
+    bac: string;
+    bacBord: string;
+    terre: string;
+    terreClair: string;
+    graine: string;
+    etiquette: string;
+    pousse: string;
+    fane: string;
+    carotte: string;
+    salade: string;
+    saladeCoeur: string;
+    pissenlitFeuille: string;
+    pissenlitFleur: string;
+    trou: string;
+    tuteur: string;
+    lien: string;
+    tronc: string;
+    feuillage: { pommier: string; poirier: string; cerisier: string };
+    /** Bosses plus claires du feuillage (relief doux). */
+    feuillageClair: { pommier: string; poirier: string; cerisier: string };
+    fleurCerisier: string;
+    pomme: string;
+    poire: string;
+    cerise: string;
+    queue: string;
+    feuilleFruit: string;
+    etincelle: string;
+    arrosoir: string;
+    arrosoirBord: string;
+    caisse: string;
+    caisseBord: string;
+    panier: string;
+    panierBord: string;
+    echelle: string;
+  };
+  /**
    * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
    * petite porte plus claire, drapeau rouge qui se lève quand une lettre attend, et la lettre
    * (enveloppe crème au cœur rose) qui dépasse de la fente.
@@ -421,6 +463,41 @@ const PRAIRIE: Palette = {
     coeur: '#ffe08a',
     feuillage: '#79b04b',
     buisson: '#86bd57',
+  },
+  cultures: {
+    bac: '#d19c60',
+    bacBord: '#b07a45',
+    terre: '#7d5232',
+    terreClair: '#946540',
+    graine: '#e0b676',
+    etiquette: '#fdf0d5',
+    pousse: '#8fcf55',
+    fane: '#7cc04f',
+    carotte: '#f08a2c',
+    salade: '#9ccf55',
+    saladeCoeur: '#c4e47a',
+    pissenlitFeuille: '#78b548',
+    pissenlitFleur: '#ffd23f',
+    trou: '#5e3c24',
+    tuteur: '#e9c48f',
+    lien: '#ff8fbf',
+    tronc: '#a8744a',
+    feuillage: { pommier: '#6fae45', poirier: '#a3c75a', cerisier: '#f5b3cb' },
+    feuillageClair: { pommier: '#86c25a', poirier: '#b8d872', cerisier: '#fbcadb' },
+    fleurCerisier: '#fff0f5',
+    pomme: '#e8463c',
+    poire: '#cfdc5e',
+    cerise: '#d9304a',
+    queue: '#7a5232',
+    feuilleFruit: '#6fb04a',
+    etincelle: '#ffe27a',
+    arrosoir: '#9cc3e0',
+    arrosoirBord: '#7aa3c4',
+    caisse: '#d19c60',
+    caisseBord: '#b07a45',
+    panier: '#c98f55',
+    panierBord: '#a8743f',
+    echelle: '#d19c60',
   },
   boite: {
     corps: '#8cc4f5',
