@@ -23,6 +23,10 @@
  * 229 min (~3 h 50, 25 % : 199, 75 % : 259), manoir (500 pièces) vers 424 min (~7 h, 25 % : 379,
  * 75 % : 457 ; 99,9 % en 10 h). Pièces : ~130 à 160 par heure après la 1re heure (plus de
  * places = plus de bébés à confier). Récompense toutes les 2,3 min en médiane.
+ * Cache-cache avec Chocolat (15 décembre 2026, 3 000 parties de 180 min ; une partie toutes les
+ * 15 min dès le niveau 2, gagnée 85 % du temps, 3 récompensées de 15 pièces) : 45 pièces, toutes
+ * dans la 1re heure (239 au lieu de 197) ; mangeoire 9 min au lieu de 11, abreuvoir 19 au lieu
+ * de 22,5, cabane +4 vers 79 min au lieu de 95 ; rien ne change après la 1re heure.
  * (Relancer le simulateur après tout changement de chiffres et mettre à jour ce bloc et
  * docs/game-design.md, section 8.1).
  */
@@ -40,6 +44,7 @@ import {
 
 const {
   ACHATS,
+  CACHE_CACHE,
   DUO_DEPART,
   ENVIES,
   HEROS,
@@ -77,6 +82,12 @@ export const JOUEUR_DEFAUT = {
   delaiQueteMinutes: 0.5,
   /** Nourrit 3 fois dans la première minute. */
   nourritA: 0.5,
+  /**
+   * Cache-cache avec Chocolat : dès le déblocage, une partie toutes les 15 min (0 = jamais),
+   * gagnée 85 % du temps. Toute la partie simulée compte comme un seul jour.
+   */
+  cacheCacheEcartMinutes: 15,
+  cacheCacheReussite: 0.85,
 };
 
 export type Joueur = { [K in keyof typeof JOUEUR_DEFAUT]: number };
@@ -141,6 +152,8 @@ export interface Resultat {
   ecartsRecompense: number[];
   bebes: number;
   piecesFin: number;
+  /** Pièces gagnées au cache-cache. */
+  piecesCacheCache: number;
 }
 
 /**
@@ -182,6 +195,7 @@ export function partie(
     ecartsRecompense: [],
     bebes: 0,
     piecesFin: 0,
+    piecesCacheCache: 0,
   };
   let pieces = 0;
   let xp = 0;
@@ -232,7 +246,28 @@ export function partie(
   let envie: { cochon: Cochon; fin: number; satisfaitA?: number } | undefined;
   let prochaineEnvie = uniforme(h, ENVIES.intervalleMinutes);
 
+  // Cache-cache : tirages à part, pour ne pas décaler le hasard du reste de la partie.
+  const hCache = hasard(graine + 1_000_000);
+  let prochainCacheCache: number | undefined;
+  let cacheCacheRecompenses = 0;
+
   for (let t = 0; t <= dureeMinutes; t += PAS) {
+    if (
+      JOUEUR.cacheCacheEcartMinutes > 0 &&
+      cacheCacheRecompenses < CACHE_CACHE.partiesRecompenseesParJour &&
+      niveauDe(xp) >= CACHE_CACHE.niveauDeblocage
+    ) {
+      prochainCacheCache ??= t;
+      if (t >= prochainCacheCache) {
+        prochainCacheCache = t + JOUEUR.cacheCacheEcartMinutes;
+        if (hCache() < JOUEUR.cacheCacheReussite) {
+          cacheCacheRecompenses++;
+          gagnePieces(CACHE_CACHE.pieces, t);
+          res.piecesCacheCache += CACHE_CACHE.pieces;
+          recompense(t);
+        }
+      }
+    }
     if (Math.abs(t % 30) < 1e-9) {
       res.xpA.push(xp);
       res.carnetA.push(carnet.size);
@@ -411,6 +446,9 @@ function rapport() {
   const [parties = 5000, dureeMinutes = 180] = process.argv.slice(2).map(Number);
   const JOUEUR = JOUEUR_DEFAUT;
   const runs = Array.from({ length: parties }, (_, i) => partie(i + 1, dureeMinutes));
+  const sansCache = Array.from({ length: parties }, (_, i) =>
+    partie(i + 1, dureeMinutes, { ...JOUEUR, cacheCacheEcartMinutes: 0 }),
+  );
   const quantile = (xs: number[], q: number) => {
     if (!xs.length) return NaN;
     const s = [...xs].sort((a, b) => a - b);
@@ -480,5 +518,29 @@ function rapport() {
   const ecarts = runs.flatMap((r) => r.ecartsRecompense);
   console.log(
     `Écart entre deux récompenses : médiane ${min(mediane(ecarts))}, 90 % sous ${min(quantile(ecarts, 0.9))}`,
+  );
+
+  console.log(
+    `\nCache-cache (une partie toutes les ${JOUEUR.cacheCacheEcartMinutes} min dès le niveau ${CACHE_CACHE.niveauDeblocage}, gagnée ${pct(JOUEUR.cacheCacheReussite)}) :`,
+  );
+  console.log(
+    `  Pièces du cache-cache par partie : ${(somme((r) => r.piecesCacheCache) / parties).toFixed(1)} (plafond ${CACHE_CACHE.pieces * CACHE_CACHE.partiesRecompenseesParJour} par jour)`,
+  );
+  for (const a of ACHATS.filter((x) => x.effet.genre !== 'bientot')) {
+    const avec = def(runs.map((r) => r.achats[a.id]));
+    const sans = def(sansCache.map((r) => r.achats[a.id]));
+    console.log(
+      `  ${a.nom.padEnd(26)} avec ${min(mediane(avec)).padStart(10)}  sans ${min(mediane(sans)).padStart(10)}`,
+    );
+  }
+  for (let i = 0; i < heures; i++) {
+    const p = (rs: Resultat[]) => rs.reduce((s, r) => s + (r.piecesParHeure[i] ?? 0), 0) / parties;
+    console.log(
+      `  Pièces heure ${i + 1} : avec ${p(runs).toFixed(0)}, sans ${p(sansCache).toFixed(0)}`,
+    );
+  }
+  const ecartsSans = sansCache.flatMap((r) => r.ecartsRecompense);
+  console.log(
+    `  Écart entre récompenses (médiane, 90 %) : avec ${min(mediane(ecarts))} / ${min(quantile(ecarts, 0.9))}, sans ${min(mediane(ecartsSans))} / ${min(quantile(ecartsSans, 0.9))}`,
   );
 }
