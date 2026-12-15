@@ -18,8 +18,9 @@ import {
   type PageCarnet,
 } from '@foliii/game-core';
 import {
-  bientotMonde,
+  cadenasPage,
   groupesVerrouilles,
+  pageObtenable,
   indicePageCachee,
   precisionPage,
   pagesEnOrdre,
@@ -98,8 +99,8 @@ export function Carnet({ ferme, maintenant, nouvelles, onFermer }: Props) {
   const pages = pagesEnOrdre(ferme);
   const obtenues = pages.filter((p) => p.obtenu);
   // Cachées : celles qui peuvent naître à la ferme ; les autres attendent leur monde (cadenas).
-  const cachees = pages.filter((p) => !p.obtenu && p.type.obtenable);
-  const verrouilles = groupesVerrouilles(pages);
+  const cachees = pages.filter((p) => !p.obtenu && pageObtenable(p, ferme));
+  const verrouilles = groupesVerrouilles(pages, ferme);
   const completion = completionCarnet(ferme);
   const page = pages.find((p) => p.type.id === detail) ?? null;
   const carte = useRef<HTMLDivElement>(null);
@@ -161,6 +162,7 @@ export function Carnet({ ferme, maintenant, nouvelles, onFermer }: Props) {
         {page ? (
           <DetailPage
             page={page}
+            obtenable={pageObtenable(page, ferme)}
             onRetour={() => {
               dernierePage.current = page.type.id;
               setDetail(null);
@@ -255,7 +257,7 @@ export function Carnet({ ferme, maintenant, nouvelles, onFermer }: Props) {
                     <div key={origine} className="carnet-monde">
                       <p className="carnet-monde-titre">
                         <IconeCadenas classe="cadenas" />
-                        {bientotMonde(origine)}
+                        {cadenasPage(origine)}
                       </p>
                       <ul className="carnet-grille petite">
                         {ps.map((p) => (
@@ -270,7 +272,7 @@ export function Carnet({ ferme, maintenant, nouvelles, onFermer }: Props) {
                               <Vignette type={p.type} obtenu={false} />
                               <IconeCadenas classe="cadenas-page" />
                               <span className="page-nom">{TI.inconnu}</span>
-                              <span className="masque">{`, ${TI.cadenas}, ${bientotMonde(origine)}`}</span>
+                              <span className="masque">{`, ${TI.cadenas}, ${cadenasPage(origine)}`}</span>
                             </button>
                           </li>
                         ))}
@@ -291,7 +293,16 @@ export function Carnet({ ferme, maintenant, nouvelles, onFermer }: Props) {
   );
 }
 
-function DetailPage({ page, onRetour }: { page: PageCarnet; onRetour: () => void }) {
+function DetailPage({
+  page,
+  obtenable,
+  onRetour,
+}: {
+  page: PageCarnet;
+  /** La page peut s'obtenir maintenant (`pageObtenable`) ; sinon, son cadenas. */
+  obtenable: boolean;
+  onRetour: () => void;
+}) {
   const t = page.type;
   const rarete = rareteDe(t);
   const origine = ORIGINES[t.origine];
@@ -318,13 +329,13 @@ function DetailPage({ page, onRetour }: { page: PageCarnet; onRetour: () => void
         <span className="pastille-rarete" aria-hidden="true" />
         {t.pageDoree ? `${rarete.libelle} · ${TI.pageHeros}` : rarete.libelle}
       </p>
-      {!page.obtenu && !t.obtenable && (
+      {!page.obtenu && !obtenable && (
         <p className="detail-bientot">
           <IconeCadenas classe="cadenas" />
-          {bientotMonde(t.origine)}
+          {cadenasPage(t.origine)}
         </p>
       )}
-      {(page.obtenu || t.obtenable) && (
+      {(page.obtenu || obtenable) && (
         <p className="detail-texte">{page.obtenu ? t.particularite : indicePageCachee(t)}</p>
       )}
       <dl className="detail-fiche">

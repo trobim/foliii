@@ -71,9 +71,16 @@ export const estMusique = (x: unknown): x is Musique =>
  */
 export function sonDeLAction(
   action: Action,
-  resultat: Pick<Resultat, 'ok'> & Partial<Pick<Resultat, 'message'>>,
+  resultat: Pick<Resultat, 'ok'> & Partial<Pick<Resultat, 'message' | 'neige'>>,
 ): Son | null {
   if (!resultat.ok) return null;
+  // J7 : un Givre (ou Poupi) qui vient à la ferme, c'est la fête ; sinon le geste fait son bruit.
+  if (resultat.neige?.adopte) return 'bravo';
+  if (action.type === 'gesteNeige') {
+    if (resultat.neige?.resultat === 'champignon') return 'couic';
+    if (action.geste === 'offrir') return resultat.neige?.resultat === 'adore' ? 'crunch' : null;
+    return resultat.neige?.resultat === 'adore' ? 'couic' : null;
+  }
   const m = resultat.message;
   if (m?.groupe === 'marche' && m.cle === 'envies.satisfaite') return 'couic';
   if (action.type === 'nourrir') {

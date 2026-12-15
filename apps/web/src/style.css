@@ -4741,3 +4741,292 @@ body,
 .carte-construction .construction-confort {
   font-size: var(--texte-normal);
 }
+
+/* ---------- J7 : le Mont Givre (porte de glace, Givre sauvages, Poupi) ---------- */
+
+/* Menu en cercle autour d'un Givre (rendu NEIGE-C) : l'anneau du nid, un peu plus grand
+   (MESURES_GIVRE dans MenuGivre.tsx), boutons sur l'arc du bas, libellés toujours dessous. */
+.menu-givre::before {
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.geste-neige {
+  --fond: var(--couleur-rond-bas);
+  --bord: var(--couleur-rond-bord);
+}
+.geste-parler {
+  --fond: #e6f3fc;
+  --bord: #a9d3f2;
+}
+.geste-offrir {
+  --fond: var(--couleur-calin-fond);
+  --bord: var(--couleur-calin-bord);
+}
+.geste-attendre {
+  --fond: var(--couleur-or-haut);
+  --bord: var(--couleur-or-bord);
+}
+
+/* Geste en cours (NEIGE.tempo) : ce bouton respire, les autres attendent en retrait. */
+.menu-givre.occupe > .bouton-rond:not(.en-cours) {
+  opacity: 0.5;
+  filter: saturate(0.6);
+}
+.menu-givre .bouton-rond[aria-disabled='true'] {
+  cursor: default;
+}
+.bouton-rond.en-cours .rond-disque {
+  animation: geste-neige 0.75s ease-in-out infinite alternate;
+}
+.bouton-rond.geste-attendre.en-cours .rond-emoji {
+  animation: sablier 1.5s ease-in-out infinite;
+}
+
+@keyframes geste-neige {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes sablier {
+  0%,
+  40% {
+    rotate: 0deg;
+  }
+  60%,
+  100% {
+    rotate: 180deg;
+  }
+}
+
+/* Porte de glace : un seul bouton sous la porte (« Partir », « Rentrer »), bleu glace. */
+.porte-neige {
+  --fond: #dcf0ff;
+  --bord: #8fc3ea;
+}
+
+.menu-porte.fantome,
+.menu-givre.fantome {
+  transform-origin: 50% 50%;
+}
+
+/* Voyage : un voile de neige qui monte puis s'en va (DUREE_VOYAGE_MS = 700 ms). */
+.voyage-neige {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: auto;
+  background: radial-gradient(circle at 50% 45%, #fdfcff 0 35%, #e3f1fb 70%, #cfe6f7);
+  animation: voyage-neige 0.7s ease-in-out forwards;
+}
+
+@keyframes voyage-neige {
+  0% {
+    opacity: 0;
+  }
+  40%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.voyage-flocon {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  animation: voyage-flocon 0.7s ease-in forwards;
+}
+.voyage-flocon .illustration {
+  width: 100%;
+  height: 100%;
+}
+.voyage-flocon-0 {
+  left: 8%;
+  top: 12%;
+}
+.voyage-flocon-1 {
+  left: 42%;
+  top: 6%;
+  scale: 0.7;
+}
+.voyage-flocon-2 {
+  left: 78%;
+  top: 16%;
+}
+.voyage-flocon-3 {
+  left: 20%;
+  top: 44%;
+  scale: 0.8;
+}
+.voyage-flocon-4 {
+  left: 62%;
+  top: 38%;
+  scale: 1.2;
+}
+.voyage-flocon-5 {
+  left: 86%;
+  top: 58%;
+  scale: 0.7;
+}
+.voyage-flocon-6 {
+  left: 10%;
+  top: 74%;
+}
+.voyage-flocon-7 {
+  left: 48%;
+  top: 70%;
+  scale: 0.8;
+}
+.voyage-flocon-8 {
+  left: 74%;
+  top: 86%;
+}
+
+@keyframes voyage-flocon {
+  from {
+    translate: 0 -40px;
+    rotate: 0deg;
+  }
+  to {
+    translate: 0 40px;
+    rotate: 90deg;
+  }
+}
+
+/* Petite fête quand un Givre vient : des flocons jaillissent de lui (décor, sans mouvement
+   réduit : caché). */
+.fete-neige {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 45%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.fete-flocon {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  animation: fete-flocon 1.1s ease-out forwards;
+}
+.fete-flocon .illustration {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes fete-flocon {
+  0% {
+    transform: translateY(0) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-90px) scale(1);
+    opacity: 0;
+  }
+}
+
+.mouvement-reduit .fete-neige {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fete-neige {
+    display: none;
+  }
+}
+
+/* Au Mont Givre, dans la barre du haut : les Givre qui peuvent encore venir (flocon et nombre). */
+.pastille-adoptions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+}
+.pastille-adoptions-flocon,
+.pastille-adoptions-flocon .illustration {
+  width: 20px;
+  height: 20px;
+}
+.pastille-adoptions-nombre {
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  line-height: 1;
+  color: #1f5f8f;
+  font-variant-numeric: tabular-nums;
+}
+.pastille-adoptions.vide .pastille-adoptions-nombre {
+  color: var(--couleur-encre-douce);
+}
+
+/* Carte plein écran « Poupi te fait confiance ! » (rendu NEIGE-D). */
+.voile-poupi {
+  background: rgba(207, 230, 247, 0.55);
+}
+
+.dialogue-poupi {
+  align-items: center;
+  text-align: center;
+}
+
+.poupi-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 148px;
+  height: 120px;
+}
+.poupi-portrait .vignette {
+  position: relative;
+  width: 132px;
+  height: 108px;
+}
+.poupi-eclat {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d6 0 40%, rgba(220, 240, 255, 0.8) 60%, transparent 72%);
+  animation: respire 2.4s ease-in-out infinite;
+}
+
+.poupi-gains {
+  display: flex;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pastille-gain {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px 4px 6px;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  background: var(--couleur-or-haut);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: inset 0 -3px 0 var(--couleur-or-bord);
+}
+.gain-icone {
+  width: 26px;
+  height: 26px;
+}
+
+.dialogue-poupi .dialogue-boutons {
+  align-self: stretch;
+}

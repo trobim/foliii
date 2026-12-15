@@ -27,16 +27,19 @@ interface Props {
   ouvert: boolean;
   onBasculer: () => void;
   onEntree: (e: EntreePlus) => void;
+  /** Les entrées montrées (toutes par défaut ; au Mont Givre, le carnet seulement). */
+  entrees?: readonly EntreePlus[] | undefined;
 }
 
 /** Gros bouton « + » en bas à droite, qui s'ouvre en éventail : Construire, Carnet, Boutique. */
-export function MenuPlus({ ouvert, onBasculer, onEntree }: Props) {
+export function MenuPlus({ ouvert, onBasculer, onEntree, entrees = ENTREES }: Props) {
   const refEventail = useMemo(() => refAvecSortie(), []);
+  // Moins d'entrées : elles gardent les premières places de l'éventail (juste au-dessus du « + »).
   return (
     <div className="plus-zone" data-evite-menu="">
       {ouvert && (
         <div ref={refEventail} id={ID_EVENTAIL} className="eventail">
-          {ENTREES.map((e, i) => (
+          {entrees.map((e, i) => (
             <BoutonRond
               key={e}
               classe={`entree-plus entree-${e}`}
