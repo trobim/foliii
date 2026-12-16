@@ -75,6 +75,15 @@ interface Props {
   lieux?: readonly LieuJeu[] | undefined;
   /** Qui occupe chaque lieu (clé du lieu → id du cochon d'Inde), partagé : une place par lieu. */
   reserves?: RefObject<Map<string, string>> | undefined;
+  /**
+   * Cache-cache : ce cochon d'Inde (Chocolat) joue ailleurs. Il est caché, figé, ne se touche
+   * plus et libère sa place (les autres ne le contournent plus). Redevenu présent, il reprend là
+   * où il était, ou à `retour` s'il est donné (devant la cachette d'où il est sorti), tourné vers
+   * la caméra, sans à-coup.
+   */
+  absent?: boolean | undefined;
+  /** Où il réapparaît quand `absent` repasse à faux (x, z). `null` ou absent : là où il était. */
+  retour?: readonly [number, number] | null | undefined;
 }
 
 /** Un jeu en cours : le lieu, le chemin (dans son sens), le point visé, la fin de l'action. */
@@ -227,6 +236,8 @@ export function CochonPromeneur({
   obstacles = SANS_OBSTACLE,
   lieux = SANS_LIEU,
   reserves,
+  absent = false,
+  retour = null,
 }: Props) {
   const { animation, sante, envie = null, joie } = cochon;
   const { id, type } = identite(cochon);
@@ -273,6 +284,8 @@ export function CochonPromeneur({
   /** Hauteur (sur le sol tout doux) et tassement (allongé) affichés, qui suivent en douceur. */
   const leve = useRef(0);
   const tasse = useRef(1);
+  /** Absent (cache-cache) à l'image d'avant. */
+  const etaitAbsent = useRef(false);
 
   // Une nouvelle action (animation.n change) : petit saut joyeux et émoji qui s'envole.
   const n = animation?.n;
@@ -362,6 +375,31 @@ export function CochonPromeneur({
       e.marche = false;
       e.attente = auHasard(0.6, 2) * pauses;
     };
+    // Cache-cache : caché et figé tant qu'il joue ailleurs ; il revient à `retour`, face caméra.
+    if (absent) {
+      if (!etaitAbsent.current) {
+        etaitAbsent.current = true;
+        finirJeu();
+        leve.current = 0;
+        carte.delete(id);
+      }
+      if (racine.current) racine.current.visible = false;
+      return;
+    }
+    if (etaitAbsent.current) {
+      etaitAbsent.current = false;
+      carte.set(id, ici);
+      if (retour) {
+        e.x = retour[0];
+        e.z = retour[1];
+      }
+      e.cibleX = e.x;
+      e.cibleZ = e.z;
+      e.marche = false;
+      e.attente = auHasard(1.2, 2.4) * pauses;
+      camera.getWorldDirection(point.current);
+      e.angle = Math.atan2(-point.current.x, -point.current.z);
+    }
     // Lieux recalculés (un objet soulevé, posé ailleurs) : le même lieu (même clé) continue ; un
     // lieu disparu arrête le jeu, comme le nid ou le menu.
     let lieuParti = false;
@@ -750,6 +788,7 @@ export function CochonPromeneur({
   });
 
   const appui = (ev: ThreeEvent<MouseEvent>) => {
+    if (absent) return;
     ev.stopPropagation();
     // Un glissé (rotation de la caméra) ne choisit rien.
     if (ev.delta > SEUIL_GLISSE) return;
@@ -763,6 +802,7 @@ export function CochonPromeneur({
       position={[departX, 0, departZ]}
       onClick={appui}
       onPointerOver={(ev) => {
+        if (absent) return;
         ev.stopPropagation();
         document.body.style.cursor = 'pointer';
         curseurMis.current = true;

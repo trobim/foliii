@@ -57,6 +57,7 @@ export {
   aDeLaPlacePour,
   caseApparition,
   casesAcces,
+  casesAtteignablesAvec,
   casesDe,
   casesPossibles,
   cheminCabane,
@@ -105,3 +106,13 @@ export {
   type RaisonPasOffrir,
   type ScoreClassement,
 } from './amis';
+/* Cache-cache avec Chocolat : déblocage, parties récompensées du jour, cachettes d'une partie. */
+export {
+  cacheCacheDebloque,
+  cachettesCacheCache,
+  partiesCacheCacheRestantes,
+  type CachetteCacheCache,
+  type ObjetCachette,
+  type PartieCacheCache,
+} from './cacheCache';
+export { jourDansFuseau } from './jours';

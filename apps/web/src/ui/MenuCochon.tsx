@@ -4,11 +4,13 @@ import {
   NOURRITURES,
   SEXES,
   TEXTES_AMIS,
+  TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TYPES,
   type Nourriture,
 } from '@foliii/content';
 import type { ActionCochon, Cochon, Ferme } from '@foliii/game-core';
+import { DessinCarotte } from '../minigames/Dessins';
 import { BoutonRond } from './BoutonAction';
 import {
   anglesSurArc,
@@ -204,6 +206,12 @@ interface Props {
   actions: readonly ActionCochon[];
   /** Cœur cadenas de la fiche : garder (`true`) ou ne plus garder (`false`). */
   onGarder: (garde: boolean) => void;
+  /**
+   * Cache-cache : « Jouer » dans la fiche de Chocolat seulement, une fois le jeu débloqué
+   * (`cacheCacheDebloque`). Il prend la ligne d'actions de la fiche (Chocolat, héroïne, n'a ni
+   * Garder ni Pérou) : les six boutons du cercle gardent leurs angles. Absent : pas de bouton.
+   */
+  onJouer?: (() => void) | undefined;
 }
 
 /** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
@@ -243,6 +251,7 @@ export function MenuCochon({
   onPerou,
   actions,
   onGarder,
+  onJouer,
 }: Props) {
   const disposition = dispositionMenu(actions);
   const angles = ANGLES_MENU;
@@ -373,6 +382,14 @@ export function MenuCochon({
           compacte
           couleur="bonheur"
         />
+        {onJouer && (
+          <div className="carte-actions">
+            <button type="button" className="bouton carte-jouer" onClick={onJouer}>
+              <DessinCarotte classe="carte-jouer-dessin" />
+              {TEXTES_CACHE_CACHE.boutons.jouer}
+            </button>
+          </div>
+        )}
         {(peutGarder || onPerou) && (
           <div className="carte-actions">
             {peutGarder && (

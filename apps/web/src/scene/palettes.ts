@@ -123,6 +123,19 @@ export interface Palette {
   /** Porte magique des villageois (et des voyages) : arche menthe et crème. */
   porte: { cadre: string; creme: string };
   /**
+   * Cache-cache avec Chocolat : botte de paille temporaire (feutre doré, brins plus clairs, ficelle
+   * corail en croix), traces de pattes, botte déjà fouillée (paille pâlie) et sa petite marque.
+   */
+  cacheCache: {
+    paille: string;
+    pailleClair: string;
+    pailleFonce: string;
+    ficelle: string;
+    empreinte: string;
+    fouillee: string;
+    marque: string;
+  };
+  /**
    * Marché du village (J3) : portillon, parvis, visages et accessoires des villageois (peau,
    * cheveux et vêtements viennent de VILLAGEOIS[].visuel), bulles dessinées, emplacements
    * d'achat (contour pointillé en feutrine, panneau, cadenas), mangeoire et abreuvoir.
@@ -356,6 +369,15 @@ const PRAIRIE: Palette = {
     lueur: '#ffe9a6',
   },
   porte: { cadre: '#8fd6bd', creme: '#f6efd9' },
+  cacheCache: {
+    paille: '#e2bd5c',
+    pailleClair: '#f6dc8e',
+    pailleFonce: '#c99a3f',
+    ficelle: '#ee8a6c',
+    empreinte: '#8a5a3a',
+    fouillee: '#e6d8b4',
+    marque: '#c47a5a',
+  },
   marche: {
     arche: '#e9c48f',
     fleurs: ['#ff7eb6', '#ffd23f', '#b38bff'],

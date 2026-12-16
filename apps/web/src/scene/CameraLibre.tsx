@@ -106,6 +106,86 @@ export function distancePourTenir(
 
 type Controles = MapControls;
 
+/** Un point de la scène vu depuis la caméra, relatif au point regardé (repère de la caméra). */
+export interface PointCamera {
+  x: number;
+  y: number;
+  /** Vers la caméra (positif : plus près qu'elle que le point regardé). */
+  z: number;
+}
+
+/** Place à l'écran pour un cadrage (px CSS) : réserves en haut et en bas, part de la largeur. */
+export interface PlaceCadrage {
+  largeur: number;
+  hauteur: number;
+  fov: number;
+  /** Ligne (px depuis le haut) où se voit le point regardé (décalage de vue compris). */
+  yCentre: number;
+  haut: number;
+  bas: number;
+  /** Part de la largeur (et de la hauteur libre) que les points peuvent remplir, au plus. */
+  part: number;
+}
+
+/**
+ * Cadrage serré sur des points (repère de la caméra, relatifs au point regardé, angles gardés) :
+ * distance de la caméra et décalage du point regardé (`dx` vers la droite de l'écran, `dy` vers
+ * le haut de la caméra) pour que tous tiennent dans `part` de la largeur et de la hauteur libre
+ * (entre `haut` et `bas`), centrés dans cette place. Perspective comprise (quelques passes).
+ */
+export function cadrer(
+  points: readonly PointCamera[],
+  place: PlaceCadrage,
+): { distance: number; dx: number; dy: number } | null {
+  if (points.length === 0) return null;
+  const tan = Math.tan((place.fov * Math.PI) / 360);
+  const libre = Math.max(1, place.hauteur - place.haut - place.bas);
+  let distance = Number.NaN;
+  let res: { distance: number; dx: number; dy: number } | null = null;
+  for (let passe = 0; passe < 4; passe++) {
+    // Un point plus près de la caméra que le point regardé paraît plus grand (perspective).
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    for (const p of points) {
+      const k = Number.isFinite(distance) ? distance / Math.max(distance - p.z, 1e-3) : 1;
+      x0 = Math.min(x0, p.x * k);
+      x1 = Math.max(x1, p.x * k);
+      y0 = Math.min(y0, p.y * k);
+      y1 = Math.max(y1, p.y * k);
+    }
+    const ppu = Math.min(
+      (place.largeur * place.part) / Math.max(x1 - x0, 1e-3),
+      (libre * place.part) / Math.max(y1 - y0, 1e-3),
+    );
+    distance = place.hauteur / (2 * tan * ppu);
+    const yVoulu = place.haut + libre / 2;
+    res = { distance, dx: (x0 + x1) / 2, dy: (y0 + y1) / 2 - (place.yCentre - yVoulu) / ppu };
+  }
+  return res;
+}
+
+/**
+ * Cadrage demandé par une partie (cache-cache) : `points` de la scène à montrer en entier, et la
+ * place gardée en haut et en bas de l'écran (px CSS) pour les bandeaux de l'interface. Une
+ * nouvelle `cle` refait le cadrage ; `null` : retour au cadrage d'avant la partie.
+ */
+export interface CadrageScene {
+  cle: string;
+  points: ReadonlyArray<readonly [number, number, number]>;
+  haut: number;
+  bas: number;
+  /**
+   * Écran en hauteur (téléphone) : angle depuis la verticale pendant la partie (vue plus
+   * plongeante : la ferme est plus haute à l'écran et la cabane cache moins les cachettes).
+   */
+  polairePortrait?: number | undefined;
+}
+
+/** Part de la largeur de l'écran que remplit la ferme cadrée pendant une partie. */
+export const PART_CADRAGE = 0.9;
+
 interface Props {
   /**
    * Recul de la caméra pour la taille de la ferme (`reculPourTaille` de Prairie.tsx) : 1 pour la
@@ -146,6 +226,12 @@ interface Props {
    * affichage, la vue y est posée d'un coup ; ensuite (une bande achetée), elle y glisse.
    */
   decalage?: { x: number; z: number } | undefined;
+  /**
+   * Partie en cours (cache-cache) : la vue glisse et zoome en douceur pour montrer ces points en
+   * entier (voir `CadrageScene`), puis revient au cadrage du joueur d'avant la partie quand il
+   * passe à `null`. Le joueur garde la main (glisser, pincer, tourner).
+   */
+  cadrage?: CadrageScene | null | undefined;
 }
 
 /**
@@ -192,8 +278,14 @@ interface Etat {
   glisse: boolean;
   /** Vrai pendant le suivi d'un cochon d'Inde (au moins une image). */
   suit: boolean;
-  /** Vrai tant que les angles reviennent à ceux de départ (Recentrer). */
+  /** Vrai tant que les angles reviennent à ceux de départ (Recentrer) ou à `anglesVoulus`. */
   retourAngles: boolean;
+  /** Angles vers lesquels revenir à la place de ceux de départ (fin d'un cadrage de partie). */
+  anglesVoulus: { azimut: number; polaire: number } | null;
+  /** Cadrage de partie à appliquer à la prochaine image. */
+  cadrer: 'entrer' | 'sortir' | null;
+  /** Vue du joueur avant le cadrage de partie (point regardé, distance, angles). */
+  avant: { cible: Vector3; distance: number; azimut: number; polaire: number } | null;
 }
 
 /**
@@ -228,6 +320,7 @@ export function CameraLibre({
   vers,
   bornes,
   decalage,
+  cadrage,
 }: Props) {
   const controles = useRef<Controles>(null);
   const tmp = useRef({ voulue: new Vector3(), haut: new Vector3(), pas: new Vector3() });
@@ -248,7 +341,22 @@ export function CameraLibre({
     glisse: false,
     suit: false,
     retourAngles: false,
+    anglesVoulus: null,
+    cadrer: null,
+    avant: null,
   });
+
+  // Cadrage de partie : appliqué à la prochaine image (il faut la taille du canvas).
+  const cleCadrage = cadrage?.cle ?? null;
+  const cadrageRef = useRef(cadrage);
+  useEffect(() => {
+    cadrageRef.current = cadrage;
+  });
+  useEffect(() => {
+    const e = etat.current;
+    if (cleCadrage !== null) e.cadrer = 'entrer';
+    else if (e.avant) e.cadrer = 'sortir';
+  }, [cleCadrage]);
 
   // Recentrer : seulement quand la valeur change (pas au premier affichage).
   const precedent = useRef(recentrer);
@@ -260,6 +368,7 @@ export function CameraLibre({
     if (!c || !e.angles) return;
     // Les angles de départ reviennent en douceur (voir `tournerVers`), la distance aussi.
     e.retourAngles = true;
+    e.anglesVoulus = null;
     e.retour = true;
     // La vue revient aussi sur la ferme (monde plus grand : on a pu glisser ailleurs).
     if (e.centre) {
@@ -365,8 +474,11 @@ export function CameraLibre({
       polaire: Math.acos(Math.min(1, Math.max(-1, ecart.y / r))),
     };
     const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(delta, 0.1) * VITESSE_RETOUR);
-    const a = tournerVers(de, { azimut: e.azimut, polaire: e.polaire }, k);
-    if (a.fini) e.retourAngles = false;
+    const a = tournerVers(de, e.anglesVoulus ?? { azimut: e.azimut, polaire: e.polaire }, k);
+    if (a.fini) {
+      e.retourAngles = false;
+      e.anglesVoulus = null;
+    }
     camera.position.set(
       c.target.x + r * Math.sin(a.polaire) * Math.sin(a.azimut),
       c.target.y + r * Math.cos(a.polaire),
@@ -374,6 +486,92 @@ export function CameraLibre({
     );
     camera.updateMatrixWorld();
   }, -2);
+
+  // Cadrage de partie (avant le suivi) : on vise un point regardé et une distance, que les
+  // glissés doux ci-dessous rejoignent (`repos`, `cible`). Le joueur reprend la main d'un geste.
+  useFrame(({ camera, size }) => {
+    const c = controles.current;
+    const e = etat.current;
+    if (!c || !e.cadrer || !Number.isFinite(e.lisse)) return;
+    const quoi = e.cadrer;
+    e.cadrer = null;
+    const ecart = camera.position.clone().sub(c.target);
+    const r = ecart.length() || 1;
+    const angles = {
+      azimut: Math.atan2(ecart.x, ecart.z),
+      polaire: Math.acos(Math.min(1, Math.max(-1, ecart.y / r))),
+    };
+    if (quoi === 'sortir') {
+      const a = e.avant;
+      e.avant = null;
+      if (!a) return;
+      e.repos = a.cible.clone();
+      e.glisse = true;
+      e.cible = Math.min(Math.max(a.distance, c.minDistance), c.maxDistance);
+      e.retour = false;
+      e.anglesVoulus = { azimut: a.azimut, polaire: a.polaire };
+      e.retourAngles = true;
+      return;
+    }
+    const demande = cadrageRef.current;
+    if (!demande) return;
+    e.avant ??= {
+      cible: (e.glisse && e.repos ? e.repos : c.target).clone(),
+      distance: Number.isFinite(e.cible) ? e.cible : r,
+      ...angles,
+    };
+    // Les angles de la partie : même azimut, plus plongeant en portrait.
+    const portrait = size.height > size.width * 1.2;
+    const polaire =
+      portrait && demande.polairePortrait !== undefined
+        ? Math.min(Math.max(demande.polairePortrait, ANGLE_MIN), ANGLE_MAX)
+        : angles.polaire;
+    if (Math.abs(polaire - angles.polaire) > 1e-3) {
+      e.anglesVoulus = { azimut: angles.azimut, polaire };
+      e.retourAngles = true;
+    }
+    // Une caméra fantôme, déjà tournée comme elle le sera, sert au calcul.
+    const fantome = camera.clone();
+    fantome.position.set(
+      c.target.x + r * Math.sin(polaire) * Math.sin(angles.azimut),
+      c.target.y + r * Math.cos(polaire),
+      c.target.z + r * Math.sin(polaire) * Math.cos(angles.azimut),
+    );
+    fantome.lookAt(c.target);
+    fantome.updateMatrixWorld();
+    const inv = fantome.quaternion.clone().invert();
+    const v = new Vector3();
+    const points = demande.points.map(([x, y, z]) => {
+      v.set(x, y, z).sub(c.target).applyQuaternion(inv);
+      return { x: v.x, y: v.y, z: v.z };
+    });
+    const vue = (camera as PerspectiveCamera).view;
+    const res = cadrer(points, {
+      largeur: size.width,
+      hauteur: size.height,
+      fov: (camera as PerspectiveCamera).fov || FOV_PRAIRIE,
+      yCentre: size.height / 2 - (vue?.enabled ? vue.offsetY : 0),
+      haut: demande.haut,
+      bas: demande.bas,
+      part: PART_CADRAGE,
+    });
+    if (!res) return;
+    // Le point regardé glisse au sol : `dx` le long de la droite de l'écran, `dy` (haut de la
+    // caméra) devient un pas vers le fond, en avant de la vue (le haut de la caméra penche vers lui).
+    const droite = new Vector3().setFromMatrixColumn(fantome.matrixWorld, 0);
+    droite.y = 0;
+    droite.normalize();
+    const hautCam = new Vector3().setFromMatrixColumn(fantome.matrixWorld, 1);
+    const avance = c.target.clone().sub(fantome.position);
+    avance.y = 0;
+    avance.normalize();
+    const pente = hautCam.dot(avance);
+    const pas = Math.abs(pente) > 0.15 ? res.dy / pente : 0;
+    e.repos = c.target.clone().addScaledVector(droite, res.dx).addScaledVector(avance, pas);
+    e.glisse = true;
+    e.cible = Math.min(Math.max(res.distance, c.minDistance), c.maxDistance);
+    e.retour = false;
+  }, -1.5);
 
   // Suivi du cochon d'Inde choisi : la cible des contrôles et la caméra glissent ensemble (les
   // angles ne changent pas), jusqu'à poser le cochon au centre du menu en cercle. Sans suivi, la
