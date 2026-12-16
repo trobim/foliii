@@ -276,12 +276,35 @@ describe('ActionSchema', () => {
       { type: 'deplacerObjet', objet: 'foin', vers: { i: 15, j: 0 }, rotation: 0 },
       { type: 'deplacerObjet', objet: 'foin', vers: { i: 0, j: -8 }, rotation: 0 },
       { type: 'acheter', achat: 'enclos', cote: 'dessus' },
-      { type: 'preparerNid', miniDefiReussi: true, graine: 1, nid: 'nid3' },
+      { type: 'preparerNid', miniDefiReussi: true, graine: 1, nid: 'nid5' },
       { type: 'enclos', cochonId: 'popcorn', dedans: true },
       { type: 'deplacerZone', zone: 'enclos', vers: { colonne: -1, rangee: 0 } },
+      { type: 'planter', parcelle: 0 },
+      { type: 'planter', parcelle: 6, legume: 'carotte' },
+      { type: 'recolter', parcelle: 'a' },
+      { type: 'planterArbre', emplacement: 0, arbre: 'sapin' },
+      { type: 'cueillir', emplacement: 3 },
+      { type: 'donnerRecolte', cochonId: 'popcorn' },
+      { type: 'donnerRecolte', cochonId: 'popcorn', recolte: 'champignons-exotiques' },
       null,
     ];
     for (const a of abimees) expect(ActionSchema.safeParse(a).success).toBe(false);
+  });
+});
+
+describe('potager et verger (15 décembre 2026)', () => {
+  it('les actions des cultures passent', () => {
+    const bonnes: unknown[] = [
+      { type: 'planter', parcelle: 5, legume: 'pissenlit' },
+      { type: 'recolter', parcelle: 0 },
+      { type: 'planterArbre', emplacement: 2, arbre: 'poirier' },
+      { type: 'cueillir', emplacement: 1 },
+      { type: 'donnerRecolte', cochonId: 'bebe-3', recolte: 'cerise' },
+      { type: 'acheter', achat: 'potager', cote: 'arriere' },
+      { type: 'acheter', achat: 'verger' },
+      { type: 'preparerNid', miniDefiReussi: true, graine: 1, nid: 'nid4' },
+    ];
+    for (const a of bonnes) expect(ActionSchema.safeParse(a).success, JSON.stringify(a)).toBe(true);
   });
 });
 

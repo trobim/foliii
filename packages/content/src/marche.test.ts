@@ -211,7 +211,14 @@ describe('achats et niveaux', () => {
   });
 
   it('l’XP récompense chaque action', () => {
-    expect(XP).toEqual({ vente: 10, envie: 5, quete: 15, naissance: 5 });
+    expect(XP).toEqual({
+      vente: 10,
+      envie: 5,
+      quete: 15,
+      naissance: 5,
+      plantation: 1,
+      recolte: 2,
+    });
   });
 });
 

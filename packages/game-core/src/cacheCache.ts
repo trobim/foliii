@@ -13,7 +13,7 @@ import { creerHasard } from './hasard';
 import { jourDansFuseau } from './jours';
 import { niveauDe } from './niveaux';
 import {
-  casesAcces,
+  casesAccesFerme,
   casesAtteignablesAvec,
   casesDe,
   cheminCabane,
@@ -93,7 +93,7 @@ export type ObjetCachette = (typeof OBJETS_CACHETTES)[number];
 /**
  * Une cachette de la partie. `case` et `rotation` : la pose (coin aux plus petits i et j, comme
  * `ferme.disposition`) ; `cases` : l'emprise (`casesDe`) ; `acces` : les cases voisines par où
- * l'on arrive (`casesAcces` pour un objet ; pour une botte, ses voisines libres et atteignables).
+ * l'on arrive (`casesAccesFerme` pour un objet ; pour une botte, ses voisines libres et atteignables).
  */
 export type CachetteCacheCache =
   | {
@@ -170,7 +170,7 @@ export function cachettesCacheCache(ferme: Ferme, graine: number): PartieCacheCa
       case: { i: pose.i, j: pose.j },
       rotation: pose.rotation,
       cases: casesDe(id, pose, pose.rotation, taille),
-      acces: casesAcces(id, pose, pose.rotation, taille),
+      acces: casesAccesFerme(ferme, id, pose, pose.rotation),
     };
   });
 

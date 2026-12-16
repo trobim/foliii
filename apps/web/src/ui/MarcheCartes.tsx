@@ -151,6 +151,8 @@ export const DESSIN_ACHAT: Record<AchatId, string> = {
   solDoux: ICONES_MARCHE.cabane,
   aireJeu: ICONES_MARCHE.cabane,
   enclos: '🐹',
+  potager: '🥕',
+  verger: '🍎',
 };
 
 interface AchatProps {

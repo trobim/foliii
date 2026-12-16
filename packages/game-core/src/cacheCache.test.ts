@@ -17,6 +17,8 @@ import {
   cacheCacheDebloque,
   cachettesCacheCache,
   casesAcces,
+  casesAccesFerme,
+  casesCultures,
   casesDe,
   cheminCabane,
   creerFerme,
@@ -349,6 +351,8 @@ describe('cache-cache avec Chocolat : cachettes de la partie', () => {
             const pose = f.disposition[id];
             for (const c of casesDe(id, pose, pose.rotation, taille)) murs.add(cle(c));
           }
+          // Parcelles du potager et arbres du verger : des murs du décor.
+          for (const c of casesCultures(f)) murs.add(cle(c));
           for (const b of p.cachettes) if (b.sorte === 'botte') murs.add(cle(b.case));
           // Remplissage depuis le portillon.
           const vu = new Set<string>([cle(portillonDe(f))]);
@@ -375,7 +379,8 @@ describe('cache-cache avec Chocolat : cachettes de la partie', () => {
           }
           for (const id of presents) {
             const pose = f.disposition[id];
-            const acces = casesAcces(id, pose, pose.rotation, taille);
+            // Dans la vraie ferme : un nid posé dans une extension garde tous ses accès.
+            const acces = casesAccesFerme(f, id, pose, pose.rotation);
             if (acces.length > 0) expect(acces.some((a) => vu.has(cle(a)))).toBe(true);
           }
         }),

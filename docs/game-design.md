@@ -414,19 +414,19 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 
 **Chiffres :**
 
-| Réglage                 | Valeur                                                                                                                                                                                                        |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Arrivées                | un villageois toutes les 2 à 3 min, 3 au plus (tous différents), départ « À demain ! » après 8 min                                                                                                            |
-| Prix de base            | commun 10, peu commun 25, rare 60, épique 120, légendaire 300 pièces                                                                                                                                          |
-| Bonus                   | +50 % commande remplie, +20 % très content (≥ 85), multipliés, arrondis ; sinon prix de base                                                                                                                  |
-| Commandes (poids)       | bébé 50, race du carnet née à la ferme 25, très content 15, peu commun ou plus 10                                                                                                                             |
-| Jamais confiés          | héros (Popcorn, Chocolat, plus tard Mimou, Poupi), cochons gardés (cœur cadenas), parents au nid                                                                                                              |
-| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), jardin des copains +4 places et 2e nid 200 (N5, extension), cabane à étage +4 places 300 (N6), manoir +4 places 500 (N7) |
-| Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                                                                                                                         |
-| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5                                                                                                                                                                 |
-| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850, N8 1150 (cadeau 100), N9 1500 (cadeau 150), N10 1900 (cadeau 200, chemin de la Neige)                                                                    |
-| Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)                                                                                                              |
-| Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25)                                                                                                      |
+| Réglage                 | Valeur                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrivées                | un villageois toutes les 2 à 3 min, 3 au plus (tous différents), départ « À demain ! » après 8 min                                                                                                                                                                                                             |
+| Prix de base            | commun 10, peu commun 25, rare 60, épique 120, légendaire 300 pièces                                                                                                                                                                                                                                           |
+| Bonus                   | +50 % commande remplie, +20 % très content (≥ 85), multipliés, arrondis ; sinon prix de base                                                                                                                                                                                                                   |
+| Commandes (poids)       | bébé 50, race du carnet née à la ferme 25, très content 15, peu commun ou plus 10                                                                                                                                                                                                                              |
+| Jamais confiés          | héros (Popcorn, Chocolat, plus tard Mimou, Poupi), cochons gardés (cœur cadenas), parents au nid                                                                                                                                                                                                               |
+| Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), cabane +4 places 150 (N3), cachettes (N4, J6), jardin des copains +4 places et 2e nid 200 (N5, extension), cabane à étage +4 places 300 (N6), potager +4 places et 3e nid 350 (N6, extension), manoir +4 places 500 (N7), verger +4 places et 4e nid 600 (N8, extension) |
+| Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                                                                                                                                                                                                                          |
+| XP                      | vente 10, envie 5, quête 15, chaque bébé né 5, plantation 1, récolte 2                                                                                                                                                                                                                                         |
+| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850, N8 1150 (cadeau 100), N9 1500 (cadeau 150), N10 1900 (cadeau 200, chemin de la Neige)                                                                                                                                                                     |
+| Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)                                                                                                                                                                                                               |
+| Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25)                                                                                                                                                                                                       |
 
 **Ce que dit le simulateur** (5 000 parties de 3 h de jeu continu ; l'enfant garde un bébé sur 4, sert en 30 s, satisfait 80 % des envies) :
 
@@ -543,10 +543,11 @@ l'agrandir de ce côté. »
   (`bandesFerme`). Quand la cabane grandit, les bandes sont repoussées d'un anneau avec le bord.
   Ce qui est fixe sur un bord suit ce bord : le portillon passe au nouveau bord avant si on
   agrandit devant (`portillonDe`), et le chemin de la cabane le suit.
-- **Chaque extension a un genre** (`genre`) : aujourd'hui seulement `copains`. Les extensions
-  futures (cultures, arbres selon le niveau…) suivront ce modèle, avec leur genre, leur prix et
-  leur niveau. Sur un même côté, les règles savent déjà empiler les bandes vers l'extérieur (il
-  suffira d'augmenter `parCote`).
+- **Chaque extension a un genre** (`genre`) : `copains`, `potager`, `verger`. Toutes suivent le
+  même modèle (décision de Fabio) : une bande pleine longueur, une seule clôture, la route qui suit
+  le bord, l'achat au panneau du terrain à vendre (un seul à la fois, sur le premier côté libre,
+  dans l'ordre de `EXTENSIONS_ACHETABLES`), et **un nid de plus chacune**. Sur un même côté, les
+  règles savent déjà empiler les bandes vers l'extérieur (il suffira d'augmenter `parCote`).
 - **Une extension existe dès que son achat est fait** (ACHATS, `ou: 'extension'`) ; son côté est
   dans `ferme.extensions` (facultatif dans la sauvegarde v6, complété par `migrerFerme`, qui relit
   aussi les `zones` de la PR 93 : la zone à gauche devient le côté gauche, etc.). Un côté perdu ou
@@ -557,6 +558,12 @@ l'agrandir de ce côté. »
   sauvegardes). Niveau 5, 200 pièces, **4 places de plus et un 2e nid** : deux duos peuvent faire
   des bébés en même temps. Le 2e nid (`nid2`) est posé au milieu de la bande achetée, puis se
   déplace comme le premier.
+- **Deuxième extension : le potager** (id d'achat `potager`, genre `potager`). Niveau 6,
+  350 pièces, 4 places de plus et un 3e nid (`nid3`). Voir 9.3.
+- **Troisième extension : le verger** (id d'achat `verger`, genre `verger`). Niveau 8, 600 pièces, 4 places de plus et un 4e nid (`nid4`). Voir 9.3.
+- **Ordre des terrains à vendre** : jardin des copains (niveau 5), puis potager (6), puis verger
+  (7). Trois extensions prennent trois des quatre côtés : `BORNES_POSES_MAX` ne change pas (−7 à
+  14, une bande au plus par côté).
 - **Plusieurs nids** : un nid de départ, plus un par extension qui en donne
   (`effet.nidsEnPlus`). Chaque nid se prépare (mini-défi), accueille son duo (jamais de la même
   famille), fait naître et a sa propre barre de sieste. Un cochon d'Inde n'est jamais dans deux
@@ -564,8 +571,52 @@ l'agrandir de ce côté. »
 - **Abandonné** : « deux copains au pré » (bouton « Pré » / « Revenir » du menu du cochon d'Inde,
   priorité au nid) et le déplacement d'une zone. Une vieille sauvegarde avec ces données se relit
   toujours (le champ est ignoré).
-- À venir (game-designer) : potager, verger, parc de jeux, avec leur genre, leur prix et leur
-  niveau.
+- À venir (game-designer) : parc de jeux, avec son genre, son prix et son niveau.
+
+### 9.3 Le potager et le verger (15 décembre 2026)
+
+Règles pour un enfant : « Touche une parcelle du potager pour planter une graine. Quand c'est
+prêt, touche-la pour récolter. Plante un arbre dans le verger : il grandit pendant une journée,
+puis il donne des fruits. Donne tes récoltes à tes cochons d'Inde : ils adorent ! »
+
+Données : `packages/content/src/cultures.ts`. Règles : `packages/game-core/src/cultures.ts`.
+
+- **Cases réservées** : chaque extension cultivée a des emplacements fixes dans sa bande, en
+  coordonnées de bande (`travers` 0 = rangée collée à la ferme, 3 = rangée contre la clôture ;
+  `long` 0 = première case du côté de la ferme de la cabane). Ils restent sur les rangées 1 et 2 :
+  les rangées 0 et 3 sont un passage, aucun recoin n'est jamais fermé. Ce sont des murs du décor
+  (on n'y pose rien, on n'y passe pas) ; `casesCultures` de game-core donne leurs cases.
+  - **Potager** : 6 parcelles 1 × 1 en bloc 2 × 3 au début de la bande (`long` 0 à 2). Le nid du
+    potager (2 × 2) se pose au milieu de la partie de la bande en face de la ferme, à côté.
+  - **Verger** : 3 arbres (1 × 1 au sol) en quinconce au début de la bande ; le nid au milieu.
+- **Légumes** (graines gratuites, une récolte = 1 légume) :
+
+  | Légume    | Pousse | Rassasie | Bonheur |
+  | --------- | ------ | -------- | ------- |
+  | Carotte   | 30 min | 20       | 12      |
+  | Salade    | 1 h    | 20       | 16      |
+  | Pissenlit | 2 h    | 20       | 20      |
+
+  Ils rassasient comme les légumes du marché (20) et rendent plus heureux (6 pour ceux du
+  marché), moins que le champignon exotique (40). Plus il pousse longtemps, plus il fait plaisir.
+  Étapes visibles : graine (0), pousse (25 %), à moitié (50 %), prêt (100 %).
+
+- **Arbres** (gratuits) : pommier → pommes, poirier → poires, cerisier → cerises. Un arbre grandit
+  en 24 h : jeune pousse, jeune arbre (12 h), arbre adulte (24 h). Ensuite, un fruit toutes les
+  4 h, 3 au plus qui attendent sur l'arbre. Cueillir prend tous les fruits (autant que le panier
+  en prend) ; le temps déjà commencé pour le fruit suivant est gardé. Un fruit est une friandise :
+  rassasie 10, bonheur 30.
+- **Panier** : un stock par sorte de récolte, 20 au plus (`CULTURES.stockMax`). Panier plein :
+  la récolte attend sur sa parcelle ou sur l'arbre, sans rien perdre.
+- **Donner une récolte** à un cochon d'Inde (`donnerRecolte`) : comme un repas, refusé gentiment
+  s'il n'a plus faim (seuil de satiété) ; compte pour la quête « nourrir ».
+- **XP** : planter (graine ou arbre) +1, chaque légume récolté ou fruit cueilli +2.
+- **Le temps** : tout est calculé à partir de l'heure de plantation et de l'heure passée en
+  paramètre (game-core reste pur). Les plantes poussent en temps réel, même hors jeu et **au-delà
+  du plafond des soins** (`SOINS.plafondHeures`) : c'est plus gentil, et rien ne pourrit jamais.
+- **Sauvegarde** : reste en v6. Champs facultatifs `potager`, `verger`, `recoltes`, réparés à la
+  lecture (`reparerCultures`) : une case par emplacement si l'extension est achetée, une case
+  abîmée redevient vide, une heure dans le futur revient à `majLe`, le panier reste entre 0 et 20.
 
 ## 10. Niveaux, quêtes et mini-jeux
 

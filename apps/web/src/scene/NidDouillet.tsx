@@ -165,7 +165,7 @@ export function NidDouillet({
   deplacement,
   mouvementReduit = false,
 }: {
-  /** Quel nid : celui de départ (`nid`) ou celui du Jardin des copains (`nid2`). */
+  /** Quel nid : celui de départ (`nid`) ou celui d'une extension (`nid2` à `nid4`). */
   objet?: NidId | undefined;
   palette: Palette;
   nid: NidEnScene | null | undefined;

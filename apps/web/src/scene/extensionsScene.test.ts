@@ -75,9 +75,14 @@ describe('forme de la ferme (bandes achetées)', () => {
   });
 
   it('une bande par extension existante : une bande de trop est oubliée', () => {
-    const e = extensionsDesBandes(bandesDesCotes(['gauche', 'avant']));
-    expect(e.achats).toEqual(['enclos']);
-    expect(e.extensions).toEqual({ enclos: { cote: 'gauche' } });
+    // Trois extensions existent (jardin, potager, verger) : la 4e bande est de trop.
+    const e = extensionsDesBandes(bandesDesCotes(['gauche', 'arriere', 'droite', 'avant']));
+    expect(e.achats).toEqual(['enclos', 'potager', 'verger']);
+    expect(e.extensions).toEqual({
+      enclos: { cote: 'gauche' },
+      potager: { cote: 'arriere' },
+      verger: { cote: 'droite' },
+    });
     expect(fermeDeForme(8, SANS_BANDES).extensions).toEqual({});
   });
 });

@@ -31,6 +31,7 @@ import { estCoteFerme, estExtension, reparerExtensions } from './extensions';
 import { lireNeige, neigeDepart } from './neige';
 import { estJour } from './jours';
 import { reparerNids } from './nids';
+import { reparerCultures } from './cultures';
 import { caseApparition, dispositionDepart, estRotation, reparerDisposition } from './placement';
 import type {
   Carnet,
@@ -52,8 +53,9 @@ import type {
 /** Champs ajoutés par J3 (marché du village). */
 type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 'marche';
 
-/** Champs ajoutés pendant la v6 (placement libre, extensions et leurs nids, Mont Givre). */
-type ChampsV6 = 'disposition' | 'extensions' | 'nidsEnPlus' | 'neige';
+/** Champs ajoutés pendant la v6 (placement libre, extensions et leurs nids, cultures, Mont Givre). */
+type ChampsV6 =
+  'disposition' | 'extensions' | 'nidsEnPlus' | 'potager' | 'verger' | 'recoltes' | 'neige';
 
 /** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3 et v6. */
 export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | ChampsV6 | 'version'> & {
@@ -110,6 +112,9 @@ export function versV6(f: FermeV5): Ferme {
     disposition: dispositionDepart(),
     extensions: {},
     nidsEnPlus: {},
+    potager: [],
+    verger: [],
+    recoltes: {},
     neige: neigeDepart(f.creeLe, f.majLe, f.cochons),
   });
   const tous = new Set(OBJETS_DEPLACABLES.map((o) => o.id));
@@ -119,7 +124,8 @@ export function versV6(f: FermeV5): Ferme {
 /**
  * Fin commune des lectures v6 : les objets des extensions achetées qui n'avaient pas de pose
  * (`absents`) sont posés dans leur bande (`caseApparition`), la disposition est réparée, puis
- * les nids (un par extension qui en donne un ; jamais un cochon d'Inde dans deux nids).
+ * les nids (un par extension qui en donne un ; jamais un cochon d'Inde dans deux nids) et les
+ * cultures (`reparerCultures`).
  */
 function finirV6(f: Ferme, absents: ReadonlySet<ObjetId>): Ferme {
   let g = f;
@@ -128,7 +134,7 @@ function finirV6(f: Ferme, absents: ReadonlySet<ObjetId>): Ferme {
     if (!g.achats.includes(o.achat)) continue;
     g = { ...g, disposition: { ...g.disposition, [o.id]: caseApparition(g, o.id) } };
   }
-  return reparerNids(reparerDisposition(g));
+  return reparerCultures(reparerNids(reparerDisposition(g)));
 }
 
 type Objet = Record<string, unknown>;
@@ -390,8 +396,7 @@ function verifier(
   };
 }
 
-/* ============================================================================
- * v5 (J3) : les champs du marché
+/* ===================================================================== * v5 (J3) : les champs du marché
  * ========================================================================== */
 
 const estVillageoisId = (x: unknown) => VILLAGEOIS.some((v) => v.id === x);
@@ -476,8 +481,7 @@ function lireV5(x: Objet): FermeV5 | null {
   };
 }
 
-/* ============================================================================
- * v6 : la disposition des objets déplaçables
+/* ===================================================================== * v6 : la disposition des objets déplaçables
  * ========================================================================== */
 
 /**
@@ -516,6 +520,10 @@ function lireV6(x: Objet): Ferme | null {
     disposition: dispositionDepart(),
     extensions: lireExtensions(x),
     nidsEnPlus: lireNidsEnPlus(x),
+    // Potager, verger et panier : lus tels quels, remis en ordre par `reparerCultures` (finirV6).
+    potager: x.potager as Ferme['potager'],
+    verger: x.verger as Ferme['verger'],
+    recoltes: x.recoltes as Ferme['recoltes'],
     // J7 : le Mont Givre, facultatif (absent : île neuve, stock plein, Poupi caché).
     neige: lireNeige(x.neige, v5),
     ...lireProgression(x),
