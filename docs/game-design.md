@@ -601,6 +601,29 @@ En plus des mini-défis d'action (section 6.3), des mini-jeux un peu plus longs 
 - ⭐ **Course de cochons d'Inde** dans un parcours de tunnels (prioritaire, choix du fils de Fabio)
 - ⭐ **Cache-cache** dans la paille (prioritaire, choix du fils de Fabio)
 - **Cueillette** au potager contre la montre
+
+#### Cache-cache avec Chocolat (direction A, « dans ta ferme »)
+
+Données : `packages/content/src/cacheCache.ts` (`CACHE_CACHE`, `OBJETS_CACHETTES`, `TEXTES_CACHE_CACHE`, `VISUEL_BOTTE_CACHE_CACHE`).
+
+**Règle pour un enfant :** « Chocolat file se cacher dans ta ferme. Touche les cachettes pour la trouver avant la fin du temps. Coincé ? Une carotte te donne un indice. » Raté : Chocolat sort toute seule en rigolant, rien n'est perdu, on rejoue.
+
+| Réglage            | Valeur                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Déblocage          | niveau 2 (~10 min de jeu), bouton « Jouer » dans le menu de Chocolat                                                                         |
+| Démo / recherche   | 3 s / 40 s                                                                                                                                   |
+| Carottes (indices) | 3 par partie ; la bonne cachette tremble fort 2 s et montre un bout de Chocolat                                                              |
+| Indices auto       | à 12, 20, 27, 32, 36 et 39 s (écarts 8, 7, 5, 4, 3 s : de plus en plus souvent), frémissement + « Couic ! » 1 s                              |
+| Cachettes          | 6 à 8 (graine) : cabane, cachette, hutte de foin, tunnel, aire de jeu, sol tout doux, jouets ; complétées par des bottes de paille d'un jour |
+| Récompense         | 15 pièces par partie gagnée (= un commun confié pour une commande), 3 parties récompensées par jour (minuit à Zurich), puis pour le plaisir  |
+| XP                 | aucune : la courbe des niveaux et les plafonds du classement ne bougent pas                                                                  |
+
+Jamais le nid, Piquou, la boîte aux lettres ni les coins repas comme cachettes. Botte de paille : ronde et dodue, feutre jaune paille à brins cousus, ficelle corail en croix ; elle n'entre jamais dans l'état de la ferme.
+
+**Simulateur** (`node tools/simulateur/marche.ts`, 3 000 parties de 3 h ; une partie toutes les 15 min dès le niveau 2, gagnée 85 % du temps) : +45 pièces dans la 1re heure (239 au lieu de 197), mangeoire 9 min au lieu de 11, abreuvoir 19 au lieu de 22,5, cabane +4 vers 79 min au lieu de 95 ; rien ne change ensuite. Pour un enfant qui joue 30 min par jour, c'est un vrai coup de pouce (environ un tiers des pièces du jour) sans remplacer les villageois.
+
+**Critères d'acceptation :** voir le contrat du fil « cache-cache » ; game-core lit `CACHE_CACHE` (aucun chiffre en dur), une partie ratée ne change rien à la ferme, la 4e partie gagnée du jour affiche `fin.gagneSansPieces` et ne donne rien, les cachettes viennent de `OBJETS_CACHETTES` présents à la ferme.
+
 - **Concours de beauté** : présenter son plus beau cochon d'Inde aux juges
 - Récompenses : étoiles, objets, XP.
 

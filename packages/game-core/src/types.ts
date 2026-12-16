@@ -13,6 +13,7 @@ import type {
   Rotation,
   SexeId,
   TEXTES,
+  TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TEXTES_PLACEMENT,
   TypeId,
@@ -257,6 +258,12 @@ export interface Ferme {
    * jamais couru n'en a pas ; voir `etatCourse`).
    */
   course?: EtatCourse | undefined;
+  /**
+   * Cache-cache avec Chocolat : parties gagnées et payées le jour `jour` (CACHE_CACHE.fuseau).
+   * Facultatif (pas de changement de version) : absent tant qu'aucune partie n'a été payée ; un
+   * autre jour que celui de `maintenant` compte pour 0. Voir cacheCache.ts.
+   */
+  cacheCache?: CompteurCacheCache | undefined;
 }
 
 /** Mini-jeu « La course » : courses payées le jour `jour` (Zurich) et meilleure place (1 à 4). */
@@ -264,6 +271,12 @@ export interface EtatCourse {
   jour: number;
   payees: number;
   meilleure: number | null;
+}
+
+/** Cache-cache : parties gagnées et payées ce jour-là (AAAA-MM-JJ, jour de Zurich). */
+export interface CompteurCacheCache {
+  jour: string;
+  parties: number;
 }
 
 export type Action =
@@ -301,7 +314,12 @@ export type Action =
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
   | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
   /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
-  | { type: 'finirCourse'; place: number };
+  | { type: 'finirCourse'; place: number }
+  /**
+   * Fin d'une partie de cache-cache avec Chocolat : `trouvee` = le joueur l'a trouvée à temps.
+   * Ratée : rien ne change.
+   */
+  | { type: 'cacheCache'; trouvee: boolean };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
@@ -340,6 +358,8 @@ export type Message = (
   | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
   /** Mini-jeu « La course » : message après une course (TEXTES_COURSE). */
   | { groupe: 'course'; cle: 'piquouGain' | 'sansGain'; valeurs: Valeurs }
+  /** Cache-cache : TEXTES_CACHE_CACHE, clé en chemin pointé (ex. `fin.gagne`, `pasEncore`). */
+  | { groupe: 'cacheCache'; cle: CleCacheCache; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */
@@ -349,6 +369,9 @@ type Chemins<T, P extends string = ''> = {
 
 /** Clés de TEXTES_MARCHE, en chemin pointé. */
 export type CleMarche = Chemins<typeof TEXTES_MARCHE>;
+
+/** Clés de TEXTES_CACHE_CACHE, en chemin pointé. */
+export type CleCacheCache = Chemins<typeof TEXTES_CACHE_CACHE>;
 
 /** Ce que Piquou doit annoncer après un passage du temps (voir `evenementsEntre`). */
 export type Evenement =

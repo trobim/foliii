@@ -15,7 +15,7 @@ import { identite } from './identite';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
 import { RenduMaquette } from './RenduMaquette';
-import { CameraLibre } from './CameraLibre';
+import { CameraLibre, type CadrageScene } from './CameraLibre';
 import {
   CochonPromeneur,
   SEUIL_GLISSE,
@@ -25,7 +25,24 @@ import {
 import { BarreSante } from './BarreSante';
 import { Fleurs, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorModeles';
-import { ObjetPose, ObjetsRepas, Surbrillance } from './Placement3D';
+import {
+  ContexteSecousses,
+  ObjetPose,
+  ObjetsRepas,
+  Surbrillance,
+  type SecoussesObjets,
+} from './Placement3D';
+import { CacheCache3D, type CacheCacheEnScene } from './CacheCache3D';
+import {
+  POLAIRE_JEU_PORTRAIT,
+  RESERVE_BAS,
+  cachettesEnScene,
+  casesBottes,
+  pointsCadrage,
+  reserveHaut,
+  retourChocolat,
+  type Point,
+} from './cacheCacheScene';
 import { Constructions } from './Constructions3D';
 import type { ObjetId } from '@foliii/content';
 import { lieuxDeJeu, type LieuJeu } from './jeuxScene';
@@ -193,6 +210,19 @@ export interface PrairieProps {
    */
   onToucherBoite?: (() => void) | undefined;
   /**
+   * Cache-cache avec Chocolat en cours (`null` ou absent : pas de partie) : la partie de
+   * game-core (`cachettesCacheCache`), l'état du mini-jeu (`useCacheCache(...).etat`) et
+   * `onToucher` (`useCacheCache(...).toucher`). Pendant la partie, la Prairie :
+   * - pose les bottes de paille, rend chaque cachette touchable (zones prioritaires) et montre
+   *   secousses, bulles, marques et Chocolat (CacheCache3D) ;
+   * - cache et fige le vrai Chocolat (`cacheCache.chocolat`, « chocolat » par défaut), qui
+   *   réapparaît devant la bonne cachette quand la prop repasse à `null` ;
+   * - coupe tous les autres touchers de la scène (cochons d'Inde, cabane, nid, boîte, villageois,
+   *   emplacements, terrains, sol) : aucun menu habituel ne s'ouvre ;
+   * - garde les autres cochons d'Inde tranquilles (pas de jeu aux objets, bottes contournées).
+   */
+  cacheCache?: CacheCacheEnScene | null | undefined;
+  /**
    * Mini-jeu : l'arche de départ de la course, à sa pose (`placement`). Faux ou absent : pas
    * d'arche. En visite chez un copain, elle est là mais ne se touche pas (`onToucherCourse` absent).
    */
@@ -200,6 +230,8 @@ export interface PrairieProps {
   /** Appui sur l'arche de la course (un glissé ne touche pas). */
   onToucherCourse?: (() => void) | undefined;
 }
+
+export type { CacheCacheEnScene };
 
 export type { NidEnScene, DepartEnScene, MarcheEnScene, DeplacementEnScene, PlacementEnScene };
 
@@ -308,6 +340,18 @@ function useEnsembleDeCles(cle: string): ReadonlySet<string> {
   return useMemo(() => new Set(cle === '' ? [] : cle.split(';')), [cle]);
 }
 
+const rien = () => {};
+const SANS_LIEU: LieuJeu[] = [];
+
+/** Chocolat dans la liste des cochons d'Inde (id et race), « chocolat » si elle n'y est pas. */
+function chocolatEnScene(
+  cochons: readonly CochonEnScene[],
+  id: string,
+): { id: string; type?: TypeId | undefined } {
+  const c = cochons.find((k) => identite(k).id === id);
+  return c ? identite(c) : { id, type: 'chocolat' };
+}
+
 /** Largeur (px) de la barre de propreté, un peu plus large que celle des cochons d'Inde. */
 const LARGEUR_BARRE_CABANE = 64;
 
@@ -324,26 +368,39 @@ export function Prairie({
   sale,
   propreteCabane,
   selectionId,
-  onSelection,
-  onCabane,
   immobileId = null,
   onPositionEcran,
   recentrer,
   mouvementReduit = false,
   nid = null,
   nidsEnPlus,
-  onToucherNid,
-  onToucherTerrain,
   marche = null,
   departs: departsEnCours,
-  onToucherVillageois,
-  onToucherEmplacement,
   deplacement = null,
   boite = null,
-  onToucherBoite,
+  onToucherBoite: toucherBoite,
   course = false,
-  onToucherCourse,
+  onToucherCourse: toucherCourse,
+  cacheCache = null,
+  onSelection: choisir,
+  onCabane: toucherCabane,
+  onToucherNid: toucherNid,
+  onToucherTerrain: toucherTerrain,
+  onToucherVillageois: toucherVillageois,
+  onToucherEmplacement: toucherEmplacement,
 }: PrairieProps): JSX.Element {
+  // Cache-cache : pendant la partie, seules les cachettes se touchent (aucun menu habituel).
+  const enJeu = cacheCache !== null;
+  const onSelection = enJeu ? rien : choisir;
+  const onCabane = enJeu ? undefined : toucherCabane;
+  const onToucherNid = enJeu ? undefined : toucherNid;
+  const onToucherTerrain = enJeu ? undefined : toucherTerrain;
+  const onToucherVillageois = enJeu ? undefined : toucherVillageois;
+  const onToucherEmplacement = enJeu ? undefined : toucherEmplacement;
+  const onToucherBoite = enJeu ? undefined : toucherBoite;
+  const onToucherCourse = enJeu ? undefined : toucherCourse;
+  const idChocolat = cacheCache?.chocolat ?? 'chocolat';
+  const secousses = useRef<SecoussesObjets>(new Map());
   const palette = PALETTES.prairie;
   const positions = useRef<Positions>(new Map());
   const niveauCabane = marche?.niveauCabane ?? 1;
@@ -409,6 +466,20 @@ export function Prairie({
     souleve,
   );
   const reserves = useRef(new Map<string, string>());
+  // Pendant la partie : les bottes sont des obstacles, et personne ne va jouer aux objets.
+  const cleBottes = cacheCache ? casesBottes(cacheCache.partie).sort().join(';') : '';
+  const prisesJeu = useEnsembleDeCles(
+    cleBottes === '' ? clePrises : [clePrises, cleBottes].filter((k) => k !== '').join(';'),
+  );
+  const lieuxJeu = enJeu ? SANS_LIEU : lieux;
+  // Où le vrai Chocolat réapparaît après la partie : devant la bonne cachette.
+  const retourJeu = cacheCache
+    ? retourChocolat(cacheCache.partie, plan.taille, plan.cloture)
+    : null;
+  const [retour, setRetour] = useState<Point | null>(null);
+  if (retourJeu && (retour?.[0] !== retourJeu[0] || retour[1] !== retourJeu[1])) {
+    setRetour(retourJeu);
+  }
   const caches = useEnsembleDeCles(cleCaches);
   const paves = useEnsembleDeCles(cleChemin);
   // Île d'avant : quand la ferme grandit (cabane ou bande), les dalles neuves poussent en douceur.
@@ -443,6 +514,20 @@ export function Prairie({
   // La cabane dans le repère de son emprise : l'`ObjetPose` la pose et la tourne (étape B).
   const cabane = cabaneLocale(niveauCabane);
   const zone = zoneCabane(cabane);
+  // Pendant la partie, la caméra cadre serré la ferme et toutes les cachettes, sous le bandeau.
+  const partieJeu = cacheCache?.partie ?? null;
+  const hautJeu = cacheCache ? reserveHaut(cacheCache.etat.phase) : 0;
+  const cadrage = useMemo<CadrageScene | null>(() => {
+    if (!partieJeu) return null;
+    const cachettes = cachettesEnScene(partieJeu, plan.taille, cabane.hauteur, plan.cloture);
+    return {
+      cle: `${plan.taille}|${cachettes.length}|${hautJeu}|${plan.cloture.xMin},${plan.cloture.zMax}`,
+      points: pointsCadrage(cachettes, plan.cloture),
+      haut: hautJeu,
+      bas: RESERVE_BAS,
+      polairePortrait: POLAIRE_JEU_PORTRAIT,
+    };
+  }, [partieJeu, plan.taille, plan.cloture, cabane.hauteur, hautJeu]);
 
   useEffect(
     () => () => {
@@ -459,214 +544,235 @@ export function Prairie({
 
   const appuiCabane = (ev: ThreeEvent<MouseEvent>) => {
     ev.stopPropagation();
-    if (ev.delta > SEUIL_GLISSE) return;
+    if (ev.delta > SEUIL_GLISSE || enJeu) return;
     if (onCabane) onCabane();
     else onSelection(null);
   };
 
   return (
     <ContexteForme.Provider value={forme}>
-      <GestionQualite>
-        <CameraLibre
-          recul={reculPourIle(cadre)}
-          recentrer={recentrer}
-          mouvementReduit={mouvementReduit}
-          suivi={{ id: immobileId, positions }}
-          bornes={bornes}
-          decalage={vue}
-        />
-        <Ciel palette={palette} />
-        <RenduMaquette palette={palette} />
-        <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
-        <Soleil palette={palette} ile={plan.ile} decalage={vue} />
-        {/* Nouvelle forme (cabane ou bande) : le décor figé est refait (fusion au montage). */}
-        <Fige key={plan.forme.cle}>
-          <Sol palette={palette} depuis={iles.avant} chemin={paves} immobile={mouvementReduit} />
-        </Fige>
-        {/* Jardins des copains achetés : ruisseau, pont, pas japonais, massifs (rendu C). */}
-        <JardinsDesCopains palette={palette} caches={caches} paves={paves} />
-        {/* Terrain à vendre (un seul) : herbe haute, fleurs, brouette, piquets, panneau. */}
-        <TerrainsAVendre
-          palette={palette}
-          terrains={terrains}
-          mouvementReduit={mouvementReduit}
-          onToucher={onToucherTerrain}
-          onAutre={() => onSelection(null)}
-        />
-        {/* Fleurs : refusionnées quand un objet ou le chemin les cache ailleurs. */}
-        <Fige key={`${plan.forme.cle}|${cleCaches}`}>
-          <Fleurs palette={palette} caches={caches} />
-        </Fige>
-        <Ambiance palette={palette} immobile={mouvementReduit} prises={caches} />
-        <ClotureModele palette={palette} />
-        <mesh
-          geometry={GEO.cube}
-          material={MAT_INVISIBLE}
-          scale={[TAILLE_SOL_APPUI, 0.01, TAILLE_SOL_APPUI]}
-          position={[0, -0.02, 0]}
-          onClick={appuiSol}
-        />
-        <group
-          onClick={appuiCabane}
-          onPointerOver={(ev) => {
-            if (!onCabane) return;
-            ev.stopPropagation();
-            document.body.style.cursor = 'pointer';
-            curseurCabane.current = true;
-          }}
-          onPointerOut={() => {
-            if (curseurCabane.current) document.body.style.cursor = '';
-            curseurCabane.current = false;
-          }}
-        >
-          {/* La cabane se déplace (étape B) : posée à sa pose, soulevée pendant un déplacement. */}
+      <ContexteSecousses.Provider value={secousses}>
+        <GestionQualite>
+          <CameraLibre
+            recul={reculPourIle(cadre)}
+            recentrer={recentrer}
+            mouvementReduit={mouvementReduit}
+            suivi={{ id: enJeu ? null : immobileId, positions }}
+            bornes={bornes}
+            decalage={vue}
+            cadrage={cadrage}
+          />
+          <Ciel palette={palette} />
+          <RenduMaquette palette={palette} />
+          <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.4]} />
+          <Soleil palette={palette} ile={plan.ile} decalage={vue} />
+          {/* Nouvelle forme (cabane ou bande) : le décor figé est refait (fusion au montage). */}
+          <Fige key={plan.forme.cle}>
+            <Sol palette={palette} depuis={iles.avant} chemin={paves} immobile={mouvementReduit} />
+          </Fige>
+          {/* Jardins des copains achetés : ruisseau, pont, pas japonais, massifs (rendu C). */}
+          <JardinsDesCopains palette={palette} caches={caches} paves={paves} />
+          {/* Terrain à vendre (un seul) : herbe haute, fleurs, brouette, piquets, panneau. */}
+          <TerrainsAVendre
+            palette={palette}
+            terrains={terrains}
+            mouvementReduit={mouvementReduit}
+            onToucher={onToucherTerrain}
+            onAutre={() => onSelection(null)}
+          />
+          {/* Fleurs : refusionnées quand un objet ou le chemin les cache ailleurs. */}
+          <Fige key={`${plan.forme.cle}|${cleCaches}`}>
+            <Fleurs palette={palette} caches={caches} />
+          </Fige>
+          <Ambiance palette={palette} immobile={mouvementReduit} prises={caches} />
+          <ClotureModele palette={palette} />
+          <mesh
+            geometry={GEO.cube}
+            material={MAT_INVISIBLE}
+            scale={[TAILLE_SOL_APPUI, 0.01, TAILLE_SOL_APPUI]}
+            position={[0, -0.02, 0]}
+            onClick={appuiSol}
+          />
+          <group
+            onClick={appuiCabane}
+            onPointerOver={(ev) => {
+              if (!onCabane) return;
+              ev.stopPropagation();
+              document.body.style.cursor = 'pointer';
+              curseurCabane.current = true;
+            }}
+            onPointerOut={() => {
+              if (curseurCabane.current) document.body.style.cursor = '';
+              curseurCabane.current = false;
+            }}
+          >
+            {/* La cabane se déplace (étape B) : posée à sa pose, soulevée pendant un déplacement. */}
+            <ObjetPose
+              objet="cabane"
+              sol={<OmbreCabane palette={palette} cabane={cabane} />}
+              palette={palette}
+              placement={placement}
+              deplacement={deplacement}
+              mouvementReduit={mouvementReduit}
+            >
+              <CabaneModele palette={palette} niveau={niveauCabane} immobile={mouvementReduit} />
+              {/* Zone d'appui invisible : l'emprise du modèle affiché, plus large (doigts d'enfant). */}
+              <mesh
+                name="zone-cabane"
+                geometry={GEO.cube}
+                material={MAT_INVISIBLE}
+                scale={[zone.largeur, zone.hauteur, zone.profondeur]}
+                position={[zone.x, zone.hauteur / 2, zone.z]}
+              />
+              {sale && <Menage palette={palette} cabane={cabane} immobile={mouvementReduit} />}
+              {propreteCabane !== undefined && (
+                <group position={[cabane.x, 0, cabane.z]}>
+                  <BarreSante
+                    sante={propreteCabane}
+                    palette={palette}
+                    tete={cabane.hauteur + HAUT_CABANE - NIVEAUX_CABANE[0]!.hauteur}
+                    largeur={LARGEUR_BARRE_CABANE}
+                  />
+                </group>
+              )}
+            </ObjetPose>
+          </group>
+          <ObjetsRepas
+            palette={palette}
+            placement={placement}
+            deplacement={deplacement}
+            mouvementReduit={mouvementReduit}
+          />
+          <Constructions
+            palette={palette}
+            placement={placement}
+            deplacement={deplacement}
+            mouvementReduit={mouvementReduit}
+            achetables={marche?.constructionsAchetables}
+          />
+          <Surbrillance palette={palette} deplacement={deplacement} />
           <ObjetPose
-            objet="cabane"
-            sol={<OmbreCabane palette={palette} cabane={cabane} />}
+            objet="piquou"
+            ombre={[1.3, 1.3]}
             palette={palette}
             placement={placement}
             deplacement={deplacement}
             mouvementReduit={mouvementReduit}
           >
-            <CabaneModele palette={palette} niveau={niveauCabane} immobile={mouvementReduit} />
-            {/* Zone d'appui invisible : l'emprise du modèle affiché, plus large (doigts d'enfant). */}
-            <mesh
-              name="zone-cabane"
-              geometry={GEO.cube}
-              material={MAT_INVISIBLE}
-              scale={[zone.largeur, zone.hauteur, zone.profondeur]}
-              position={[zone.x, zone.hauteur / 2, zone.z]}
+            <PiquouModele
+              palette={palette}
+              position={[0, 0, 0]}
+              immobile={mouvementReduit}
+              ombre={false}
             />
-            {sale && <Menage palette={palette} cabane={cabane} immobile={mouvementReduit} />}
-            {propreteCabane !== undefined && (
-              <group position={[cabane.x, 0, cabane.z]}>
-                <BarreSante
-                  sante={propreteCabane}
-                  palette={palette}
-                  tete={cabane.hauteur + HAUT_CABANE - NIVEAUX_CABANE[0]!.hauteur}
-                  largeur={LARGEUR_BARRE_CABANE}
-                />
-              </group>
-            )}
           </ObjetPose>
-        </group>
-        <ObjetsRepas
-          palette={palette}
-          placement={placement}
-          deplacement={deplacement}
-          mouvementReduit={mouvementReduit}
-        />
-        <Constructions
-          palette={palette}
-          placement={placement}
-          deplacement={deplacement}
-          mouvementReduit={mouvementReduit}
-          achetables={marche?.constructionsAchetables}
-        />
-        <Surbrillance palette={palette} deplacement={deplacement} />
-        <ObjetPose
-          objet="piquou"
-          ombre={[1.3, 1.3]}
-          palette={palette}
-          placement={placement}
-          deplacement={deplacement}
-          mouvementReduit={mouvementReduit}
-        >
-          <PiquouModele
+          {sale && <Saletes palette={palette} caches={prises} />}
+          {nids.map((n) => (
+            <NidDouillet
+              key={n.id}
+              objet={n.id}
+              palette={palette}
+              nid={n.nid}
+              onToucher={onToucherNid ? () => onToucherNid(n.id) : undefined}
+              onAutre={() => onSelection(null)}
+              placement={placement}
+              deplacement={deplacement}
+              mouvementReduit={mouvementReduit}
+            />
+          ))}
+          {boite && (
+            <ObjetPose
+              objet="boite"
+              sol={<OmbresBoite palette={palette} />}
+              palette={palette}
+              placement={placement}
+              deplacement={deplacement}
+              mouvementReduit={mouvementReduit}
+            >
+              <BoiteAuxLettres
+                palette={palette}
+                drapeau={boite.drapeau}
+                onToucher={onToucherBoite}
+                onAutre={() => onSelection(null)}
+                mouvementReduit={mouvementReduit}
+                ombres={false}
+              />
+            </ObjetPose>
+          )}
+          {course && (
+            <ObjetPose
+              objet="course"
+              sol={<OmbresArche palette={palette} />}
+              palette={palette}
+              placement={placement}
+              deplacement={deplacement}
+              mouvementReduit={mouvementReduit}
+            >
+              <ArcheCourse
+                palette={palette}
+                onToucher={onToucherCourse}
+                onAutre={() => onSelection(null)}
+                ombres={false}
+              />
+            </ObjetPose>
+          )}
+          <Marche
             palette={palette}
-            position={[0, 0, 0]}
-            immobile={mouvementReduit}
-            ombre={false}
-          />
-        </ObjetPose>
-        {sale && <Saletes palette={palette} caches={prises} />}
-        {nids.map((n) => (
-          <NidDouillet
-            key={n.id}
-            objet={n.id}
-            palette={palette}
-            nid={n.nid}
-            onToucher={onToucherNid ? () => onToucherNid(n.id) : undefined}
+            marche={marche}
+            departs={departsEnCours}
+            positions={positions}
+            foule={foule}
+            mouvementReduit={mouvementReduit}
+            onToucherVillageois={onToucherVillageois}
+            onToucherEmplacement={onToucherEmplacement}
             onAutre={() => onSelection(null)}
             placement={placement}
             deplacement={deplacement}
-            mouvementReduit={mouvementReduit}
           />
-        ))}
-        {boite && (
-          <ObjetPose
-            objet="boite"
-            sol={<OmbresBoite palette={palette} />}
-            palette={palette}
-            placement={placement}
-            deplacement={deplacement}
-            mouvementReduit={mouvementReduit}
-          >
-            <BoiteAuxLettres
+          {cochons.map((cochon, index) => {
+            const { id } = identite(cochon);
+            return (
+              <CochonPromeneur
+                key={id}
+                cochon={cochon}
+                index={index}
+                depart={points[index] ?? [0, 0]}
+                palette={palette}
+                selectionne={id === selectionId}
+                onSelection={onSelection}
+                positions={positions}
+                mouvementReduit={mouvementReduit}
+                immobile={id === immobileId}
+                onPositionEcran={onPositionEcran}
+                auNid={placesAuNid.get(id) ?? null}
+                apparition={presents !== null && !presents.has(id)}
+                foule={foule}
+                obstacles={prisesJeu}
+                lieux={lieuxJeu}
+                reserves={reserves}
+                absent={enJeu && id === idChocolat}
+                retour={id === idChocolat ? retour : null}
+              />
+            );
+          })}
+          {cacheCache && (
+            <CacheCache3D
+              partie={cacheCache.partie}
+              etat={cacheCache.etat}
+              onToucher={cacheCache.onToucher}
               palette={palette}
-              drapeau={boite.drapeau}
-              onToucher={onToucherBoite}
-              onAutre={() => onSelection(null)}
-              mouvementReduit={mouvementReduit}
-              ombres={false}
-            />
-          </ObjetPose>
-        )}
-        {course && (
-          <ObjetPose
-            objet="course"
-            sol={<OmbresArche palette={palette} />}
-            palette={palette}
-            placement={placement}
-            deplacement={deplacement}
-            mouvementReduit={mouvementReduit}
-          >
-            <ArcheCourse
-              palette={palette}
-              onToucher={onToucherCourse}
-              onAutre={() => onSelection(null)}
-              ombres={false}
-            />
-          </ObjetPose>
-        )}
-        <Marche
-          palette={palette}
-          marche={marche}
-          departs={departsEnCours}
-          positions={positions}
-          foule={foule}
-          mouvementReduit={mouvementReduit}
-          onToucherVillageois={onToucherVillageois}
-          onToucherEmplacement={onToucherEmplacement}
-          onAutre={() => onSelection(null)}
-          placement={placement}
-          deplacement={deplacement}
-        />
-        {cochons.map((cochon, index) => {
-          const { id } = identite(cochon);
-          return (
-            <CochonPromeneur
-              key={id}
-              cochon={cochon}
-              index={index}
-              depart={points[index] ?? [0, 0]}
-              palette={palette}
-              selectionne={id === selectionId}
-              onSelection={onSelection}
+              taille={plan.taille}
+              hauteurCabane={cabane.hauteur}
+              limites={plan.cloture}
+              obstacles={prisesJeu}
               positions={positions}
+              chocolat={chocolatEnScene(cochons, idChocolat)}
+              secousses={secousses}
               mouvementReduit={mouvementReduit}
-              immobile={id === immobileId}
-              onPositionEcran={onPositionEcran}
-              auNid={placesAuNid.get(id) ?? null}
-              apparition={presents !== null && !presents.has(id)}
-              foule={foule}
-              obstacles={prises}
-              lieux={lieux}
-              reserves={reserves}
             />
-          );
-        })}
-      </GestionQualite>
+          )}
+        </GestionQualite>
+      </ContexteSecousses.Provider>
     </ContexteForme.Provider>
   );
 }

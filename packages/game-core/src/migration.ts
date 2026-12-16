@@ -27,12 +27,14 @@ import {
 import { champsJ3 } from './marche';
 import { tailleGrille } from './achats';
 import { estCoteFerme, estExtension, reparerExtensions } from './extensions';
+import { estJour } from './jours';
 import { reparerNids } from './nids';
 import { caseApparition, dispositionDepart, estRotation, reparerDisposition } from './placement';
 import type {
   Carnet,
   Cochon,
   Commande,
+  CompteurCacheCache,
   Disposition,
   Envie,
   ExtensionsFerme,
@@ -522,7 +524,9 @@ function lireV6(x: Objet): Ferme | null {
     disposition[id] = { i: c.i, j: c.j, rotation: estRotation(r) ? r : disposition[id].rotation };
   }
   const course = lireCourse(x.course);
-  return finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
+  const f = finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
+  const cacheCache = lireCompteurCacheCache(x.cacheCache);
+  return cacheCache ? { ...f, cacheCache } : f;
 }
 
 /** La course d'une v6 (facultative) : abîmée ou absente → oubliée (`undefined`). */
@@ -531,6 +535,15 @@ function lireCourse(x: unknown): EtatCourse | undefined {
   const m = x.meilleure;
   const meilleure = estEntier(m, 1) && m <= COURSE.recompenses.length ? m : null;
   return { jour: x.jour, payees: x.payees, meilleure };
+}
+
+/**
+ * Cache-cache : le compteur du jour d'une v6 (facultatif, sans changement de version). Abîmé ou
+ * absent : oublié (au pire, quelques pièces de plus ce jour-là).
+ */
+function lireCompteurCacheCache(x: unknown): CompteurCacheCache | undefined {
+  if (!estObjet(x) || !estJour(x.jour) || !estEntier(x.parties, 0)) return undefined;
+  return { jour: x.jour, parties: x.parties };
 }
 
 /**

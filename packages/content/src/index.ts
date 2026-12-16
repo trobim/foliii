@@ -23,6 +23,9 @@ export * from './course';
 /* J5 : les copains (amis, cadeaux, émojis, classement ; voir amis.ts). */
 export * from './amis';
 
+/* Mini-jeu : cache-cache avec Chocolat dans la ferme (voir cacheCache.ts). */
+export * from './cacheCache';
+
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 
 export type SexeId = 'male' | 'femelle';
