@@ -345,11 +345,23 @@ export interface Ferme {
    */
   cadeauxNiveau?: number | undefined;
   /**
+   * Mini-jeu « La course » : prix du jour et meilleure place. Facultatif (une ferme qui n'a
+   * jamais couru n'en a pas ; voir `etatCourse`).
+   */
+  course?: EtatCourse | undefined;
+  /**
    * Cache-cache avec Chocolat : parties gagnées et payées le jour `jour` (CACHE_CACHE.fuseau).
    * Facultatif (pas de changement de version) : absent tant qu'aucune partie n'a été payée ; un
    * autre jour que celui de `maintenant` compte pour 0. Voir cacheCache.ts.
    */
   cacheCache?: CompteurCacheCache | undefined;
+}
+
+/** Mini-jeu « La course » : courses payées le jour `jour` (Zurich) et meilleure place (1 à 4). */
+export interface EtatCourse {
+  jour: number;
+  payees: number;
+  meilleure: number | null;
 }
 
 /** Cache-cache : parties gagnées et payées ce jour-là (AAAA-MM-JJ, jour de Zurich). */
@@ -392,6 +404,8 @@ export type Action =
   | { type: 'recompenseQueteDuJour'; quete: QueteDuJourId }
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
   | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
+  /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
+  | { type: 'finirCourse'; place: number }
   /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle` (0 à 5). */
   | { type: 'planter'; parcelle: number; legume: LegumeId }
   /** Potager : récolter la parcelle prête (+1 au panier). */
@@ -450,6 +464,8 @@ export type Message = (
   | { groupe: 'absence'; cle: keyof typeof TEXTES.absence; valeurs: Valeurs }
   /** v6 : TEXTES_PLACEMENT (objet posé ou refusé). */
   | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
+  /** Mini-jeu « La course » : message après une course (TEXTES_COURSE). */
+  | { groupe: 'course'; cle: 'piquouGain' | 'sansGain'; valeurs: Valeurs }
   /** Potager et verger : TEXTES_CULTURES, clé en chemin pointé (ex. `potager.plante`). */
   | { groupe: 'cultures'; cle: CleCultures; valeurs: Valeurs }
   /** J7 : TEXTES_NEIGE, clé en chemin pointé (ex. `reactions.parler.adore`, `poupi.retrouve`). */

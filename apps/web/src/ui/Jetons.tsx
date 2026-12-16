@@ -1,6 +1,7 @@
 import {
   ACHATS,
   TEXTES_AMIS,
+  TEXTES_COURSE,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   TYPES,
@@ -134,6 +135,17 @@ export function NidClavier({ ouvert, onToucher }: { ouvert: boolean; onToucher: 
         onClick={onToucher}
       >
         {TI.nid}
+      </button>
+    </div>
+  );
+}
+
+/** L'arche de la course, pour le clavier et les lecteurs d'écran (cachée, visible au focus). */
+export function CourseClavier({ onToucher }: { onToucher: () => void }) {
+  return (
+    <div className="cache-focus jeton-boite" data-evite-menu="">
+      <button type="button" className="bouton bouton-nid" onClick={onToucher}>
+        {TEXTES_COURSE.nom}
       </button>
     </div>
   );

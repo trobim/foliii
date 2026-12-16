@@ -3,6 +3,7 @@ import {
   CARTES_POSTALES,
   BORNES_POSES_MAX,
   COMPTE,
+  COURSE,
   EXTENSIONS_ACHETABLES,
   HEROS,
   NIDS,
@@ -45,6 +46,7 @@ import type {
   Nid,
   NidEnPlusId,
   NidOccupe,
+  EtatCourse,
   NidsEnPlus,
   VillageoisAttente,
   Voyage,
@@ -539,9 +541,18 @@ function lireV6(x: Objet): Ferme | null {
     const r = (c as { rotation?: unknown }).rotation;
     disposition[id] = { i: c.i, j: c.j, rotation: estRotation(r) ? r : disposition[id].rotation };
   }
-  const f = finirV6({ ...base, disposition }, absents);
+  const course = lireCourse(x.course);
+  const f = finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
   const cacheCache = lireCompteurCacheCache(x.cacheCache);
   return cacheCache ? { ...f, cacheCache } : f;
+}
+
+/** La course d'une v6 (facultative) : abîmée ou absente → oubliée (`undefined`). */
+function lireCourse(x: unknown): EtatCourse | undefined {
+  if (!estObjet(x) || !estEntier(x.jour, 0) || !estEntier(x.payees, 0)) return undefined;
+  const m = x.meilleure;
+  const meilleure = estEntier(m, 1) && m <= COURSE.recompenses.length ? m : null;
+  return { jour: x.jour, payees: x.payees, meilleure };
 }
 
 /**

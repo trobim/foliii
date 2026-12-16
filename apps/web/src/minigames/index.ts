@@ -9,6 +9,7 @@
 export { MiniDefi, DUREE_MESSAGE_FIN, type PropsMiniDefi } from './MiniDefi';
 export { choisirMiniDefi, type MiniDefiId } from './logique';
 export { TME } from './textes';
+export { Course, type PropsCourse } from './course/Course';
 
 /**
  * Cache-cache avec Chocolat (direction A : la partie se joue dans la ferme 3D).

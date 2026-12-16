@@ -2,6 +2,7 @@ import {
   ACHATS,
   QUETES,
   TEXTES,
+  TEXTES_COURSE,
   TEXTES_CULTURES,
   TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
@@ -55,6 +56,8 @@ function modeleDe(message: Message): string {
       return parChemin(TEXTES_CACHE_CACHE, message.cle);
     case 'placement':
       return TEXTES_PLACEMENT[message.cle];
+    case 'course':
+      return TEXTES_COURSE[message.cle];
     case 'cultures':
       return parChemin(TEXTES_CULTURES, message.cle);
     case 'neige':

@@ -126,7 +126,20 @@ describe('cache-cache dans la scène : la course de Chocolat', () => {
   const { partie, cachettes, obstacles } = partieDe(11);
   const autre = cachettes.findIndex((_, i) => i !== partie.bonne);
   const parcours = [autre, partie.bonne];
-  const depart: [number, number] = [0.2, 2.6];
+  // Départ près de (0,2 ; 2,6), sur une case libre : la disposition (et donc les bottes tirées)
+  // change quand un objet s'ajoute à la ferme (arche de la course).
+  const depart: [number, number] = (() => {
+    const voulu: [number, number] = [0.2, 2.6];
+    if (!obstacles.has(cleCase(caseSousPointLibre(voulu[0], voulu[1], taille)))) return voulu;
+    const libres: [number, number][] = [];
+    for (let i = 0; i < taille; i++) {
+      for (let j = 0; j < taille; j++) {
+        if (!obstacles.has(cleCase({ i, j }))) libres.push(centreCase({ i, j }, taille));
+      }
+    }
+    const d = (p: [number, number]) => Math.hypot(p[0] - voulu[0], p[1] - voulu[1]);
+    return libres.sort((x, y) => d(x) - d(y))[0]!;
+  })();
   const trace = traceCourse(depart, cachettes, parcours, obstacles, taille);
   const bonne = cachettes[partie.bonne]!;
 

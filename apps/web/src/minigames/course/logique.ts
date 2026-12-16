@@ -1,0 +1,341 @@
+/**
+ * Règles pures de « La course » : aucun écran, aucune heure système, aucun Math.random.
+ * Le temps avance par pas (dt en secondes, plafonné), le hasard vient de la graine.
+ * Les chiffres viennent de COURSE (@foliii/content). Le mini-jeu rend seulement la place (1 à 4) :
+ * le prix est calculé par game-core (`finirCourse`).
+ *
+ * Repère : `z` avance le long de la piste (0 = départ, COURSE.longueur = arrivée), `x` est le
+ * couloir en continu (0 à couloirs − 1 ; le joueur glisse d'un couloir à l'autre).
+ */
+import { COURSE, type ObstacleCourseId } from '@foliii/content';
+import { creerHasard } from '@foliii/game-core';
+import { plafonnerDt } from '../logique';
+
+export type ReglageCourse = typeof COURSE;
+
+export interface Obstacle {
+  id: number;
+  genre: ObstacleCourseId;
+  couloir: number;
+  z: number;
+}
+
+export interface Coureur {
+  z: number;
+  /** Couloir en continu (pour le dessin). */
+  x: number;
+  /** Couloir visé (entier). Les rivaux changent de couloir pour ne jamais se marcher dessus. */
+  couloir: number;
+  /** Arrivé à ce moment de la course (s), sinon `null`. */
+  arrive: number | null;
+}
+
+export interface Joueur extends Coureur {
+  /** Couloir visé (entier) : `x` le rejoint en COURSE.changementCouloir s. */
+  couloir: number;
+  /** Temps passé en l'air depuis le début du saut (s), `null` au sol. */
+  saut: number | null;
+  /** Élan en cours : vitesse en plus et temps restant. */
+  elan: { vitesse: number; reste: number };
+  /** Temps restant de ralentissement après une botte de foin pas sautée. */
+  trebuche: number;
+}
+
+export interface EtatCourse {
+  /** Temps de course (s), démonstration non comprise. */
+  t: number;
+  joueur: Joueur;
+  rivaux: Coureur[];
+  obstacles: readonly Obstacle[];
+  /** Ids des obstacles déjà croisés par le joueur (sautés, traversés, ramassés ou heurtés). */
+  passes: ReadonlySet<number>;
+  /** Pissenlits ramassés (ils disparaissent). */
+  ramasses: ReadonlySet<number>;
+  /** Dernier contact (pour le son et l'animation) : genre et instant. */
+  dernier: { genre: ObstacleCourseId | 'heurt'; t: number } | null;
+  /** Place à l'arrivée du joueur (1 à 4), `null` tant qu'il court. */
+  place: number | null;
+  /** Phases des variations de vitesse des rivaux (tirées avec la graine). */
+  phases: readonly number[];
+}
+
+/** Ce que le doigt a demandé depuis le dernier pas. */
+export interface Commandes {
+  /** −1 : un couloir à gauche, +1 : à droite, 0 : rien. */
+  couloir?: -1 | 0 | 1;
+  sauter?: boolean;
+}
+
+/**
+ * La piste de la graine : des rangées d'obstacles espacées de ecartMin à ecartMax. Chaque rangée a
+ * un tunnel ou une (parfois deux) botte(s) de foin, et souvent un pissenlit un peu plus loin dans
+ * un couloir libre. Il reste toujours au moins un couloir sans foin.
+ */
+export function genererPiste(graine: number, r: ReglageCourse = COURSE): Obstacle[] {
+  const h = creerHasard(graine);
+  const tirerCouloir = () => Math.min(r.couloirs - 1, Math.floor(h() * r.couloirs));
+  const obstacles: Obstacle[] = [];
+  let id = 0;
+  let z = r.margeDepart;
+  while (z < r.longueur - r.margeArrivee) {
+    const premier = tirerCouloir();
+    const tunnel = h() < r.chanceTunnel;
+    obstacles.push({ id: id++, genre: tunnel ? 'tunnel' : 'foin', couloir: premier, z });
+    const pris = new Set([premier]);
+    if (!tunnel && h() < r.chanceDeuxiemeFoin) {
+      const second = (premier + 1 + Math.floor(h() * (r.couloirs - 1))) % r.couloirs;
+      obstacles.push({ id: id++, genre: 'foin', couloir: second, z });
+      pris.add(second);
+    }
+    if (h() < r.chancePissenlit) {
+      const libres = [...Array(r.couloirs).keys()].filter((c) => !pris.has(c));
+      const c = libres[Math.min(libres.length - 1, Math.floor(h() * libres.length))];
+      if (c !== undefined)
+        obstacles.push({ id: id++, genre: 'pissenlit', couloir: c, z: z + r.ecartPissenlit });
+    }
+    z += r.ecartMin + h() * (r.ecartMax - r.ecartMin);
+  }
+  return obstacles;
+}
+
+/** Départ : le joueur au milieu, les rivaux sur la ligne, la piste tirée de la graine. */
+export function demarrerCourse(graine: number, r: ReglageCourse = COURSE): EtatCourse {
+  const milieu = Math.floor(r.couloirs / 2);
+  const h = creerHasard(graine ^ 0x5bd1e995);
+  // Le plus lent part un peu devant Popcorn (il s'écarte quand on le rattrape), les deux autres
+  // à sa gauche et à sa droite (les rivaux ne gênent jamais Popcorn).
+  const rivaux = r.vitessesRivaux.map((_, k) => {
+    const x = k === 0 ? milieu : k === 1 ? 0 : r.couloirs - 1;
+    return { z: k === 0 ? r.avanceRivalLent : 0, x, couloir: x, arrive: null };
+  });
+  return {
+    t: 0,
+    joueur: {
+      z: 0,
+      x: milieu,
+      couloir: milieu,
+      arrive: null,
+      saut: null,
+      elan: { vitesse: 0, reste: 0 },
+      trebuche: 0,
+    },
+    rivaux,
+    obstacles: genererPiste(graine, r),
+    passes: new Set(),
+    ramasses: new Set(),
+    dernier: null,
+    place: null,
+    phases: r.vitessesRivaux.map(() => h() * Math.PI * 2),
+  };
+}
+
+/** Vitesse d'un rival au temps t (petite variation douce, la course reste disputée). */
+export function vitesseRival(
+  k: number,
+  t: number,
+  phase: number,
+  r: ReglageCourse = COURSE,
+): number {
+  const base = r.vitessesRivaux[k] ?? r.vitessesRivaux[0];
+  return base * (1 + r.variationRivaux * Math.sin(t * r.frequenceVariation + phase));
+}
+
+/** Vitesse actuelle du joueur (élan compris, ralenti s'il a trébuché). */
+export function vitesseJoueur(j: Joueur, r: ReglageCourse = COURSE): number {
+  const elan = j.elan.reste > 0 ? j.elan.vitesse : 0;
+  const v = r.vitesseJoueur + elan;
+  return j.trebuche > 0 ? v * r.trebuche.vitesse : v;
+}
+
+/** Hauteur du saut (cases) : une arche douce, 0 au sol. */
+export function hauteurSaut(j: Joueur, r: ReglageCourse = COURSE): number {
+  if (j.saut === null) return 0;
+  const p = Math.min(1, j.saut / r.saut.duree);
+  return Math.sin(p * Math.PI) * r.saut.hauteur;
+}
+
+/**
+ * Fait avancer la course de `dt` secondes avec les commandes du doigt. Rend un nouvel état (celui
+ * d'avant n'est pas modifié). Une fois le joueur arrivé, la course ne bouge plus.
+ */
+export function avancerCourse(
+  etat: EtatCourse,
+  dtBrut: number,
+  commandes: Commandes = {},
+  r: ReglageCourse = COURSE,
+): EtatCourse {
+  if (etat.place !== null) return etat;
+  const dt = plafonnerDt(dtBrut);
+  const t = etat.t + dt;
+  const j0 = etat.joueur;
+
+  // Couloir : un pas à gauche ou à droite, dans la piste.
+  const couloir = Math.max(0, Math.min(r.couloirs - 1, j0.couloir + (commandes.couloir ?? 0)));
+  // Saut : seulement depuis le sol.
+  let saut = j0.saut;
+  if (commandes.sauter && saut === null) saut = 0;
+  else if (saut !== null) saut += dt;
+  if (saut !== null && saut >= r.saut.duree) saut = null;
+
+  // x glisse vers le couloir visé.
+  const pasX = dt / r.changementCouloir;
+  const dx = couloir - j0.x;
+  const x = Math.abs(dx) <= pasX ? couloir : j0.x + Math.sign(dx) * pasX;
+
+  const elan = { vitesse: j0.elan.vitesse, reste: Math.max(0, j0.elan.reste - dt) };
+  const trebuche = Math.max(0, j0.trebuche - dt);
+  let joueur: Joueur = { ...j0, couloir, saut, x, elan, trebuche };
+  const z = Math.min(r.longueur, j0.z + vitesseJoueur(joueur, r) * dt);
+  joueur = { ...joueur, z };
+
+  // Contacts : chaque obstacle une seule fois, quand le joueur passe dessus, dans son couloir.
+  let passes = etat.passes;
+  let ramasses = etat.ramasses;
+  let dernier = etat.dernier;
+  const enLAir = saut !== null;
+  const ici = Math.round(x);
+  for (const o of etat.obstacles) {
+    if (passes.has(o.id)) continue;
+    if (o.z - r.contact > z) break; // obstacles rangés le long de la piste
+    if (o.z + r.contact < j0.z) {
+      passes = avec(passes, o.id);
+      continue;
+    }
+    if (o.couloir !== ici) continue;
+    if (o.genre === 'foin') {
+      passes = avec(passes, o.id);
+      if (enLAir) dernier = { genre: 'foin', t };
+      else {
+        joueur = { ...joueur, trebuche: r.trebuche.duree };
+        dernier = { genre: 'heurt', t };
+      }
+    } else if (o.genre === 'tunnel') {
+      if (enLAir) continue; // on retombe dedans un peu plus loin, peut-être
+      passes = avec(passes, o.id);
+      joueur = { ...joueur, elan: { vitesse: r.elanTunnel.vitesse, reste: r.elanTunnel.duree } };
+      dernier = { genre: 'tunnel', t };
+    } else {
+      passes = avec(passes, o.id);
+      ramasses = avec(ramasses, o.id);
+      joueur = {
+        ...joueur,
+        elan: { vitesse: r.elanPissenlit.vitesse, reste: r.elanPissenlit.duree },
+      };
+      dernier = { genre: 'pissenlit', t };
+    }
+  }
+
+  // Rivaux : ils évitent tout seuls les obstacles, leur vitesse varie doucement, et ils changent
+  // de couloir quand un autre coureur est trop près dans le leur (jamais l'un dans l'autre).
+  const rivaux: Coureur[] = [];
+  etat.rivaux.forEach((c, k) => {
+    if (c.arrive !== null) {
+      rivaux.push(c);
+      return;
+    }
+    const v = vitesseRival(k, t, etat.phases[k] ?? 0, r);
+    const zr = c.z + v * dt;
+    const autres = [joueur, ...rivaux, ...etat.rivaux.slice(k + 1)];
+    const gene = (couloirVu: number) =>
+      autres.some((o) => o.couloir === couloirVu && Math.abs(o.z - zr) < r.ecartCoureurs);
+    let vise = c.couloir;
+    if (gene(vise)) {
+      const libres = [...Array(r.couloirs).keys()]
+        .filter((q) => !gene(q))
+        .sort((a, b) => Math.abs(a - c.couloir) - Math.abs(b - c.couloir));
+      if (libres[0] !== undefined) vise = libres[0];
+    }
+    const ecart = vise - c.x;
+    const xr = Math.abs(ecart) <= pasX ? vise : c.x + Math.sign(ecart) * pasX;
+    if (zr >= r.longueur) {
+      // Instant exact de l'arrivée dans ce pas (pour départager au plus juste).
+      rivaux.push({
+        ...c,
+        x: xr,
+        couloir: vise,
+        z: r.longueur,
+        arrive: etat.t + (r.longueur - c.z) / v,
+      });
+      return;
+    }
+    rivaux.push({ ...c, x: xr, couloir: vise, z: zr });
+  });
+
+  let place: number | null = null;
+  if (z >= r.longueur) {
+    const v = vitesseJoueur(joueur, r);
+    const arrive = etat.t + (r.longueur - j0.z) / Math.max(v, 1e-6);
+    joueur = { ...joueur, arrive };
+    place = 1 + rivaux.filter((c) => c.arrive !== null && c.arrive < arrive).length;
+  }
+  return { ...etat, t, joueur, rivaux, passes, ramasses, dernier, place };
+}
+
+function avec(s: ReadonlySet<number>, id: number): ReadonlySet<number> {
+  const n = new Set(s);
+  n.add(id);
+  return n;
+}
+
+/** Les obstacles à venir dans un couloir, du plus proche au plus loin (pour le robot et l'aide). */
+export function devant(etat: EtatCourse, couloir: number, distance: number): Obstacle[] {
+  const { z } = etat.joueur;
+  return etat.obstacles.filter(
+    (o) => o.couloir === couloir && !etat.passes.has(o.id) && o.z >= z - 0.2 && o.z <= z + distance,
+  );
+}
+
+/** Position (1 à 4) en cours de course : combien de coureurs devant, plus un. */
+export function positionActuelle(etat: EtatCourse): number {
+  if (etat.place !== null) return etat.place;
+  return 1 + etat.rivaux.filter((c) => c.z > etat.joueur.z).length;
+}
+
+/**
+ * Commandes d'un robot (tests, démonstration) : `parfait` vise pissenlits et tunnels et saute
+ * le foin au bon moment ; `inactif` ne fait rien.
+ */
+export function commandesRobot(
+  etat: EtatCourse,
+  genre: 'parfait' | 'inactif',
+  r: ReglageCourse = COURSE,
+): Commandes {
+  if (genre === 'inactif') return {};
+  const j = etat.joueur;
+  // Saute le foin juste devant, dans le couloir où il est vraiment.
+  const ici = Math.round(j.x);
+  const foinProche = devant(etat, ici, 1.4).some((o) => o.genre === 'foin');
+  if (foinProche && j.saut === null && Math.abs(j.x - j.couloir) < 0.05) return { sauter: true };
+  if (Math.abs(j.x - j.couloir) > 0.01) return {};
+  // Choisit le couloir le plus intéressant dans les prochaines cases.
+  let meilleur = j.couloir;
+  let note = -Infinity;
+  for (let c = 0; c < r.couloirs; c++) {
+    const vus = devant(etat, c, 6);
+    const n =
+      vus.filter((o) => o.genre !== 'foin').length * 2 -
+      vus.filter((o) => o.genre === 'foin').length * 0.5 -
+      Math.abs(c - j.couloir) * 0.1;
+    if (n > note) {
+      note = n;
+      meilleur = c;
+    }
+  }
+  if (meilleur > j.couloir) return { couloir: 1 };
+  if (meilleur < j.couloir) return { couloir: -1 };
+  return {};
+}
+
+/** Joue une course entière avec un robot, par pas de `dt` (tests). */
+export function jouerCourse(
+  graine: number,
+  genre: 'parfait' | 'inactif',
+  dt = 1 / 60,
+  r: ReglageCourse = COURSE,
+): EtatCourse {
+  let e = demarrerCourse(graine, r);
+  for (let i = 0; i < 60 * 120 && e.place === null; i++) {
+    e = avancerCourse(e, dt, commandesRobot(e, genre, r), r);
+  }
+  return e;
+}

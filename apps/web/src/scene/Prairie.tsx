@@ -81,6 +81,7 @@ import { Marche } from './Marche';
 import { PorteGlaceFerme } from './PorteGlace';
 import { placePorteGlace } from './porteGlacePlan';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
+import { ArcheCourse, OmbresArche } from './ArcheCourse';
 import { NIVEAUX_CABANE, cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
@@ -249,6 +250,13 @@ export interface PrairieProps {
    * - garde les autres cochons d'Inde tranquilles (pas de jeu aux objets, bottes contournées).
    */
   cacheCache?: CacheCacheEnScene | null | undefined;
+  /**
+   * Mini-jeu : l'arche de départ de la course, à sa pose (`placement`). Faux ou absent : pas
+   * d'arche. En visite chez un copain, elle est là mais ne se touche pas (`onToucherCourse` absent).
+   */
+  course?: boolean | undefined;
+  /** Appui sur l'arche de la course (un glissé ne touche pas). */
+  onToucherCourse?: (() => void) | undefined;
 }
 
 export type { CacheCacheEnScene };
@@ -399,6 +407,8 @@ export function Prairie({
   deplacement = null,
   boite = null,
   onToucherBoite: toucherBoite,
+  course = false,
+  onToucherCourse: toucherCourse,
   cacheCache = null,
   onSelection: choisir,
   onCabane: toucherCabane,
@@ -420,6 +430,7 @@ export function Prairie({
   const onToucherVillageois = enJeu ? undefined : toucherVillageois;
   const onToucherEmplacement = enJeu ? undefined : toucherEmplacement;
   const onToucherBoite = enJeu ? undefined : toucherBoite;
+  const onToucherCourse = enJeu ? undefined : toucherCourse;
   const onToucherParcelle = enJeu ? undefined : toucherParcelle;
   const onToucherArbre = enJeu ? undefined : toucherArbre;
   const idChocolat = cacheCache?.chocolat ?? 'chocolat';
@@ -745,6 +756,23 @@ export function Prairie({
                 onToucher={onToucherBoite}
                 onAutre={() => onSelection(null)}
                 mouvementReduit={mouvementReduit}
+                ombres={false}
+              />
+            </ObjetPose>
+          )}
+          {course && (
+            <ObjetPose
+              objet="course"
+              sol={<OmbresArche palette={palette} />}
+              palette={palette}
+              placement={placement}
+              deplacement={deplacement}
+              mouvementReduit={mouvementReduit}
+            >
+              <ArcheCourse
+                palette={palette}
+                onToucher={onToucherCourse}
+                onAutre={() => onSelection(null)}
                 ombres={false}
               />
             </ObjetPose>

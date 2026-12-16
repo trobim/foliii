@@ -36,6 +36,7 @@ import { agirNeige, neigeDe, neigeDepart, rechargerAdoptions, type ActionNeige }
 import { aLeNid, auNid as nidDuCochon, avecNid, nidDe, nidsDe } from './nids';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
+import { finirCourse } from './course';
 import { donnerCadeauxNiveau } from './niveaux';
 import { avancerQuete, recompenserQuete } from './quetes';
 import { recompenserQueteDuJour, renouvelerQuetesDuJour } from './quetesDuJour';
@@ -287,6 +288,7 @@ type ActionMarche = Extract<
       | 'recompenseQuete'
       | 'recompenseQueteDuJour'
       | 'deplacerObjet'
+      | 'finirCourse'
       | 'cacheCache';
   }
 >;
@@ -319,6 +321,7 @@ const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'recompenseQuete' ||
   a.type === 'recompenseQueteDuJour' ||
   a.type === 'deplacerObjet' ||
+  a.type === 'finirCourse' ||
   a.type === 'cacheCache';
 
 /** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
@@ -372,6 +375,8 @@ function agirMarche(
       return resultat(recompenserQueteDuJour(f, action.quete));
     case 'deplacerObjet':
       return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
+    case 'finirCourse':
+      return resultat({ ok: true, ...finirCourse(f, action.place, maintenant) });
     case 'cacheCache':
       return resultat(jouerCacheCache(f, action.trouvee, maintenant));
   }

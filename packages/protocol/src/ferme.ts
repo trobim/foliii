@@ -190,7 +190,18 @@ export const ObjetIdSchema = z.enum([
   'nid4',
   'piquou',
   'boite',
+  'course',
 ]);
+
+/**
+ * Mini-jeu « La course » : `jour` (numéro du jour de Zurich) et les courses déjà récompensées ce
+ * jour-là ; `meilleure` : la meilleure place (1 à 4), `null` tant qu'on n'a pas couru.
+ */
+export const EtatCourseSchema = z.object({
+  jour: z.number().int().min(0),
+  payees: z.number().int().min(0),
+  meilleure: z.number().int().min(1).max(4).nullable(),
+});
 
 /** v6 : orientation d'un objet, en quarts de tour horaires vus de dessus (`Rotation` de content). */
 export const RotationSchema = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
@@ -224,6 +235,8 @@ export const DispositionSchema = z.object({
   nid4: PoseSchema.optional(),
   piquou: PoseSchema.optional(),
   boite: PoseSchema.optional(),
+  /** Mini-jeu : l'arche de départ de la course, facultative à la lecture. */
+  course: PoseSchema.optional(),
   // J6 : les constructions, facultatives à la lecture comme le nid (ajoutées par migrerFerme).
   cachetteMaison: PoseSchema.optional(),
   cachetteFoin: PoseSchema.optional(),
@@ -460,6 +473,8 @@ export const FermeSchema = z
     quetesDuJour: QuetesDuJourSchema.nullable().optional(),
     /** Plus haut niveau dont le cadeau de Piquou est donné (facultatif). */
     cadeauxNiveau: z.number().int().min(1).optional(),
+    /** Mini-jeu « La course » : prix du jour et meilleure place (facultatif à la lecture). */
+    course: EtatCourseSchema.optional(),
   })
   .refine(
     (f) =>
@@ -543,6 +558,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('recompenseQuete') }),
   /** Récupérer la récompense d'une quête du jour finie. */
   z.object({ type: z.literal('recompenseQueteDuJour'), quete: QueteDuJourIdSchema }),
+  /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
+  z.object({ type: z.literal('finirCourse'), place: z.number().int().min(1).max(4) }),
   /**
    * v6 : poser un objet présent sur une case, tourné de `rotation` (refus gentil si la pose ne va
    * pas : prise, hors grille, ou accès des cochons coupé).

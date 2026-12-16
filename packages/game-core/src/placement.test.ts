@@ -82,7 +82,7 @@ const nidOccupe = (f: Ferme): Ferme => ({
   },
 });
 /** Objets toujours là (ni achat ni remplacement). */
-const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite'];
+const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite', 'course'];
 /** Riche et haut niveau : tout achat « emplacement » est disponible. */
 const riche = (f: Ferme): Ferme => ({ ...f, pieces: 10_000, xp: 10_000 });
 /** Pose sans vérifier (pour préparer une situation). */

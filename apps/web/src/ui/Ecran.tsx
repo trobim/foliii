@@ -76,6 +76,8 @@ import {
   type CaseFerme,
   type Pose,
   evenementsEntre,
+  coursesPayeesRestantes,
+  etatCourse,
   type ContenuCadeau,
   CIBLE_POUPI,
   etatNeige,
@@ -86,7 +88,7 @@ import {
   type Resultat,
 } from '@foliii/game-core';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
-import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
+import { choisirMiniDefi, Course, MiniDefi, type MiniDefiId } from '../minigames';
 import {
   AvecCacheCache,
   creerSuiviCacheCache,
@@ -134,6 +136,7 @@ import { DialogueNom, DialoguePerou } from './Dialogues';
 import { IconeRecentrer } from './Icones';
 import {
   BoiteClavier,
+  CourseClavier,
   CabaneClavier,
   ChoixCochons,
   CulturesClavier,
@@ -448,6 +451,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const nidDuMenu: NidId = menuNid?.nid ?? 'nid';
   /** Mini-défi lancé par « Préparer le nid » (sur le nid `nid`). */
   const [defi, setDefi] = useState<{ id: MiniDefiId; graine: number; nid: NidId } | null>(null);
+  /** Mini-jeu « La course » ouvert (graine de la première manche), ou `null`. */
+  const [course, setCourse] = useState<{ graine: number } | null>(null);
   /**
    * Cache-cache avec Chocolat (« Jouer » dans sa fiche) : la partie en cours, jouée dans la
    * ferme. `null` : pas de partie (la scène retrouve la ferme normale, Chocolat réapparaît).
@@ -1620,6 +1625,20 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     accueil ||
     connexion;
 
+  /** Toucher l'arche de départ : l'écran de la course (Courir, meilleure place, prix du jour). */
+  const toucherCourse = () => {
+    dernierEmplacement.current = performance.now();
+    fermerMenu();
+    setSalue(false);
+    setCourse({ graine: graineAuHasard() });
+  };
+
+  /** Popcorn a passé la ligne : game-core calcule le prix (pièces et XP des premières du jour). */
+  const arriveeCourse = (place: number) => {
+    const r = faire({ type: 'finirCourse', place });
+    return { pieces: r.ferme.pieces - ferme.pieces, xp: r.ferme.xp - ferme.xp };
+  };
+
   /** J5 : toucher la boîte aux lettres : la carte Copains (ou, sans compte, la petite carte). */
   const toucherBoite = () => {
     // Le toucher court garde son rôle (le courrier) : l'astuce du déplacement attend.
@@ -1962,7 +1981,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         gl={{ antialias: false }}
         // Jeu léger : le carnet et les mini-défis couvrent toute la ferme, la 3D se met en pause
         // derrière eux (dernière image gardée, redessinée seulement si l'écran change de taille).
-        frameloop={carnet || defi || catalogue ? 'demand' : 'always'}
+        frameloop={carnet || defi || catalogue || course ? 'demand' : 'always'}
         camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
         role="img"
         aria-label={TI.scene}
@@ -2010,6 +2029,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
                 boite={{ drapeau: !enVisite && amis.drapeau }}
                 onToucherBoite={enVisite ? undefined : toucherBoite}
+                course
+                onToucherCourse={enVisite ? undefined : toucherCourse}
                 deplacement={enVisite || enCacheCache ? null : deplacementScene}
                 cacheCache={enVisite ? null : partieEnScene}
                 porteGlace={
@@ -2127,6 +2148,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
         <NidClavier ouvert={nidOuvert} onToucher={() => ouvrirNid(null)} />
         <BoiteClavier drapeau={amis.drapeau} onToucher={toucherBoite} />
+        <CourseClavier onToucher={toucherCourse} />
         <VillageoisClavier
           villageois={villageois}
           actifId={confier}
@@ -2538,6 +2560,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
       {carnet && (
         <Carnet ferme={ferme} maintenant={maintenant} nouvelles={carnet} onFermer={fermerCarnet} />
+      )}
+
+      {course && (
+        <Course
+          key={course.graine}
+          graine={course.graine}
+          restantes={coursesPayeesRestantes(ferme, maintenant)}
+          meilleure={etatCourse(ferme).meilleure}
+          onArrivee={arriveeCourse}
+          onFermer={() => setCourse(null)}
+          mouvementReduit={mouvementReduit}
+        />
       )}
 
       {cacheCache && (

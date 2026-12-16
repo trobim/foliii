@@ -42,7 +42,7 @@ function casesDe(o: ObjetDeplacable): string[] {
 const interdites = new Set(CASES_INTERDITES.map(([i, j]) => `${i},${j}`));
 const objet = (id: ObjetId) => OBJETS_DEPLACABLES.find((o) => o.id === id)!;
 /** Objets toujours là, sans achat ni remplacement : le nid, Piquou, la boîte aux lettres. */
-const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite'];
+const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite', 'course'];
 /** Les objets autres que la cabane (sa pose de départ dépend de la taille de la ferme). */
 const SANS_CABANE = OBJETS_DEPLACABLES.filter((o) => o.id !== 'cabane');
 
@@ -313,6 +313,7 @@ describe('rotation et accès', () => {
     // cabane non plus : sa porte suit sa propre règle.
     expect(objet('piquou').acces).toEqual([]);
     expect(objet('boite').acces).toEqual([]);
+    expect(objet('course').acces).toEqual([]);
     expect(objet('cabane').acces).toEqual([]);
     for (const o of SANS_CABANE) {
       if (!TOUJOURS.includes(o.id)) expect(o.acces.length, o.id).toBeGreaterThan(0);
