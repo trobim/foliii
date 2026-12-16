@@ -58,6 +58,7 @@ export {
   aDeLaPlacePour,
   caseApparition,
   casesAcces,
+  casesAccesFerme,
   casesAtteignablesAvec,
   casesDe,
   casesPossibles,
@@ -78,6 +79,7 @@ export {
 export {
   bandesFerme,
   bandesParCote,
+  casesCultures,
   cotesLibres,
   estCoteFerme,
   estExtension,
@@ -86,8 +88,27 @@ export {
   reparerExtensions,
   type BandeFerme,
   type BandesParCote,
+  type CaseCulture,
+  type ExtensionCultivee,
   type RectangleCases,
 } from './extensions';
+/* Potager et verger : parcelles, arbres, panier (lecture pour la scène et l'interface). */
+export {
+  actionArbre,
+  actionParcelle,
+  arbresVerger,
+  dureeCulture,
+  etapeArbre,
+  etapePotager,
+  etatArbre,
+  etatParcelle,
+  panier,
+  parcellesPotager,
+  reparerCultures,
+  type CultureEnPlace,
+  type EtatArbre,
+  type EtatParcelle,
+} from './cultures';
 /* Plusieurs nids : le nid de départ et ceux des extensions. */
 export { aLeNid, auNid, enSiesteAuNid, estNidId, nidDe, nidsDe, reparerNids } from './nids';
 export type { CoteFerme, NidId } from '@foliii/content';

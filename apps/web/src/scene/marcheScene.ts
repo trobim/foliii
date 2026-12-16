@@ -10,7 +10,6 @@ import type {
 import { ACHATS, EXTENSIONS_ACHETABLES, TERRAINS_AVANT_NIVEAU } from '@foliii/content';
 import {
   achatsEtats,
-  bandesParCote,
   cheminCabane,
   cotesLibres,
   niveauCabane,
@@ -18,10 +17,15 @@ import {
   objetsPresents,
   tailleGrille,
   villageoisALaBarriere,
+  arbresVerger,
+  parcellesPotager,
+  type CultureEnPlace,
   type EtatAchat,
+  type EtatArbre,
+  type EtatParcelle,
   type Ferme,
 } from '@foliii/game-core';
-import type { BandesScene } from './formeScene';
+import { bandesDeFerme, type BandesScene } from './formeScene';
 import type { PlacementEnScene } from './placementScene';
 import { estConstruction, type ConstructionId } from './constructionsScene';
 
@@ -111,13 +115,35 @@ export interface MarcheEnScene {
    */
   constructionsAchetables?: readonly ObjetId[] | undefined;
   /**
-   * Extensions : bandes achetées de chaque côté (game-core `bandesParCote`). La ferme reste un
-   * rectangle, une seule clôture autour, la route du village longe son bord extérieur. Absent :
-   * aucune bande.
+   * Extensions : bandes achetées de chaque côté (game-core `bandesParCote`) et vrai côté de
+   * chaque extension (`bandesDeFerme` : le genre de chaque bande, jardin, potager ou verger). La
+   * ferme reste un rectangle, une seule clôture autour, la route du village longe son bord
+   * extérieur. Absent : aucune bande.
    */
   bandes?: BandesScene | undefined;
   /** Terrains à acheter autour de la ferme (`terrainsEnScene`). Absent ou `null` : aucun. */
   terrains?: TerrainsEnScene | null | undefined;
+  /**
+   * Potager et verger (15 décembre 2026) : les parcelles et les arbres, avec leur case et leur
+   * état à l'heure de la ferme (`culturesEnScene`). Absent : aucune culture (le décor des bandes
+   * reste).
+   */
+  cultures?: CulturesEnScene | undefined;
+}
+
+/** Ce que la scène sait des cultures de la ferme (game-core `parcellesPotager`, `arbresVerger`). */
+export interface CulturesEnScene {
+  parcelles: readonly CultureEnPlace<EtatParcelle>[];
+  arbres: readonly CultureEnPlace<EtatArbre>[];
+}
+
+/**
+ * Les parcelles du potager et les arbres du verger de la ferme, à l'heure `t` (vides si ces
+ * extensions ne sont pas achetées). Les étapes se lisent à toute heure : la scène suit l'horloge
+ * de la ferme (`ferme.majLe`, avancée à chaque tic par l'interface).
+ */
+export function culturesEnScene(ferme: Ferme, t: number): CulturesEnScene {
+  return { parcelles: parcellesPotager(ferme, t), arbres: arbresVerger(ferme, t) };
 }
 
 /**
@@ -133,8 +159,11 @@ export interface DepartEnScene {
   taille?: number | undefined;
 }
 
-/** Ce que l'interface donne à la scène à partir de la ferme. */
-export function marcheEnScene(ferme: Ferme): MarcheEnScene {
+/**
+ * Ce que l'interface donne à la scène à partir de la ferme. `t` : l'heure où lire les cultures
+ * (par défaut celle de la ferme, `majLe`, que l'horloge avance à chaque tic).
+ */
+export function marcheEnScene(ferme: Ferme, t: number = ferme.majLe): MarcheEnScene {
   const etats = achatsEtats(ferme);
   const etatDe = (id: AchatEmplacement): EtatEmplacement =>
     etats.find((e) => e.achat.id === id)?.etat.etat ?? 'bientot';
@@ -154,8 +183,9 @@ export function marcheEnScene(ferme: Ferme): MarcheEnScene {
       chemin: cheminCabane(ferme),
     },
     constructionsAchetables: constructionsAchetables(etats),
-    bandes: bandesParCote(ferme),
+    bandes: bandesDeFerme(ferme),
     terrains: terrainsEnScene(ferme, etats),
+    cultures: culturesEnScene(ferme, t),
   };
 }
 

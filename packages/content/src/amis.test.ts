@@ -3,12 +3,16 @@ import {
   AMIS,
   DUO_DEPART,
   EMOJIS_AMIS,
+  EMPLACEMENTS_VERGER,
   ENVIES,
+  LEGUMES,
   MARCHE,
+  PARCELLES_POTAGER,
   QUETES,
   REPRODUCTION,
   TEXTES_AMIS,
   TYPES,
+  VERGER,
   XP,
 } from './index';
 
@@ -58,7 +62,13 @@ describe('réglages des copains (J5)', () => {
       (60 / MARCHE.arriveeMinutes.min) * XP.vente +
       (60 / ENVIES.intervalleMinutes.min) * XP.envie +
       (60 / REPRODUCTION.gestationMinutes) * REPRODUCTION.porteeMax * XP.naissance +
-      QUETES.length * XP.quete;
+      QUETES.length * XP.quete +
+      // Potager : toutes les parcelles en légume le plus rapide, replantées dès qu'il est prêt.
+      PARCELLES_POTAGER.length *
+        (60 / Math.min(...LEGUMES.map((l) => l.pousseMinutes))) *
+        (XP.plantation + XP.recolte) +
+      // Verger : chaque arbre planté, puis tous ses fruits en attente cueillis dans l'heure.
+      EMPLACEMENTS_VERGER.length * (XP.plantation + VERGER.fruitsMaxParArbre * XP.recolte);
     expect(AMIS.plafonds.xpParHeure).toBeGreaterThanOrEqual(borne);
     // Meilleure heure du champion dans tools/simulateur/amis.ts (12/12, 2 000 parties) : 340.
     expect(AMIS.plafonds.xpParHeure).toBeGreaterThanOrEqual(2 * 340);

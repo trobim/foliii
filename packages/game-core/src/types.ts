@@ -1,8 +1,10 @@
 import type {
   AchatId,
+  ArbreId,
   CartePostaleId,
   CoteFerme,
   ExtensionId,
+  LegumeId,
   GesteId,
   HumeurGivreId,
   MondeId,
@@ -12,9 +14,11 @@ import type {
   QueteId,
   QueteDuJourId,
   RareteId,
+  RecolteId,
   Rotation,
   SexeId,
   TEXTES,
+  TEXTES_CULTURES,
   ResultatGeste,
   TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
@@ -204,6 +208,28 @@ export type ExtensionsFerme = Partial<Record<ExtensionId, { cote: CoteFerme }>>;
 export type NidEnPlusId = Exclude<NidId, 'nid'>;
 export type NidsEnPlus = Partial<Record<NidEnPlusId, Nid>>;
 
+/** Potager : une parcelle plantée (une parcelle vide vaut `null`). */
+export interface Semis {
+  legume: LegumeId;
+  /** Heure de plantation (ms) : la pousse se calcule à partir d'elle (`etatParcelle`). */
+  planteLe: number;
+}
+
+/** Verger : un arbre planté (un emplacement vide vaut `null`). */
+export interface ArbrePlante {
+  arbre: ArbreId;
+  /** Heure de plantation (ms) : adulte à planteLe + VERGER.croissanceHeures. */
+  planteLe: number;
+  /**
+   * Base du compte des fruits (ms) : un fruit par VERGER.fruitToutesLesHeures écoulées depuis cet
+   * instant, VERGER.fruitsMaxParArbre au plus. L'heure où l'arbre devient adulte à la plantation,
+   * puis avancée à chaque cueillette (`cueillir`).
+   */
+  fruitsDepuis: number;
+}
+
+/** Le panier : le stock de chaque récolte (entier, 0 à CULTURES.stockMax ; absent = 0). */
+export type Recoltes = Partial<Record<RecolteId, number>>;
 /**
  * J7 : un Givre sauvage du Mont Givre. Son `id` (`givre-N`, jamais réutilisé) est aussi la graine
  * de sa robe dans la scène, et devient l'id du cochon d'Inde adopté (même robe à la ferme).
@@ -295,6 +321,15 @@ export interface Ferme {
    */
   extensions: ExtensionsFerme;
   /**
+   * Potager : une case par parcelle (PARCELLES_POTAGER) si le potager est acheté, sinon vide.
+   * Facultatif dans la sauvegarde v6 (`migrerFerme` le complète, voir `reparerCultures`).
+   */
+  potager: (Semis | null)[];
+  /** Verger : une case par emplacement (EMPLACEMENTS_VERGER) si le verger est acheté. Facultatif. */
+  verger: (ArbrePlante | null)[];
+  /** Le panier des récoltes du potager et du verger. Facultatif dans la sauvegarde v6. */
+  recoltes: Recoltes;
+  /**
    * J7 : le Mont Givre. Facultatif dans la sauvegarde v6 (`migrerFerme` le complète : île neuve,
    * stock plein, Poupi caché).
    */
@@ -371,6 +406,16 @@ export type Action =
   | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
   /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
   | { type: 'finirCourse'; place: number }
+  /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle` (0 à 5). */
+  | { type: 'planter'; parcelle: number; legume: LegumeId }
+  /** Potager : récolter la parcelle prête (+1 au panier). */
+  | { type: 'recolter'; parcelle: number }
+  /** Verger : planter un arbre (gratuit) sur l'emplacement vide n° `emplacement` (0 à 2). */
+  | { type: 'planterArbre'; emplacement: number; arbre: ArbreId }
+  /** Verger : cueillir les fruits qui attendent sur l'arbre (autant que le panier en prend). */
+  | { type: 'cueillir'; emplacement: number }
+  /** Donner une récolte du panier à un cochon d'Inde (comme un repas). */
+  | { type: 'donnerRecolte'; cochonId: string; recolte: RecolteId }
   /**
    * J7 : un geste sur un Givre sauvage (`cible` = son id) ou sur Poupi (`cible` = 'poupi').
    * `nourriture` : obligatoire pour Offrir (NEIGE.nourrituresOffertes), ignorée sinon.
@@ -421,6 +466,8 @@ export type Message = (
   | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
   /** Mini-jeu « La course » : message après une course (TEXTES_COURSE). */
   | { groupe: 'course'; cle: 'piquouGain' | 'sansGain'; valeurs: Valeurs }
+  /** Potager et verger : TEXTES_CULTURES, clé en chemin pointé (ex. `potager.plante`). */
+  | { groupe: 'cultures'; cle: CleCultures; valeurs: Valeurs }
   /** J7 : TEXTES_NEIGE, clé en chemin pointé (ex. `reactions.parler.adore`, `poupi.retrouve`). */
   | { groupe: 'neige'; cle: CleNeige; valeurs: Valeurs }
   /** Cache-cache : TEXTES_CACHE_CACHE, clé en chemin pointé (ex. `fin.gagne`, `pasEncore`). */
@@ -435,6 +482,8 @@ type Chemins<T, P extends string = ''> = {
 /** Clés de TEXTES_MARCHE, en chemin pointé. */
 export type CleMarche = Chemins<typeof TEXTES_MARCHE>;
 
+/** Clés de TEXTES_CULTURES, en chemin pointé. */
+export type CleCultures = Chemins<typeof TEXTES_CULTURES>;
 /** Clés de TEXTES_NEIGE, en chemin pointé. */
 export type CleNeige = Chemins<typeof TEXTES_NEIGE>;
 /** Clés de TEXTES_CACHE_CACHE, en chemin pointé. */

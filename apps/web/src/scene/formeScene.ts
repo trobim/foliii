@@ -14,6 +14,7 @@ import {
   EXTENSIONS_ACHETABLES,
   type AchatId,
   type CoteFerme,
+  type ExtensionId,
 } from '@foliii/content';
 import {
   bandesFerme,
@@ -23,20 +24,65 @@ import {
   type BandeFerme,
   type BandesParCote,
   type CaseFerme,
+  type ExtensionsFerme,
   type Ferme,
   type RectangleCases,
 } from '@foliii/game-core';
 import { niveauDeTaille } from './cabaneScene';
 
-/** Nombre de bandes achetées de chaque côté (game-core `bandesParCote`). */
-export type BandesScene = Readonly<BandesParCote>;
+/**
+ * Nombre de bandes achetées de chaque côté (game-core `bandesParCote`), et, pour une vraie ferme,
+ * le côté de chaque extension achetée (`extensions`, comme `ferme.extensions`). Sans
+ * `extensions`, les extensions sont prises dans l'ordre de EXTENSIONS_ACHETABLES et rangées sur
+ * les côtés dans l'ordre de COTES_FERME (`extensionsDesBandes`) : bon pour la forme, mais le
+ * genre de chaque bande (jardin, potager, verger) n'est alors pas le vrai.
+ */
+export type BandesScene = Readonly<BandesParCote> & {
+  readonly extensions?: Readonly<ExtensionsFerme> | undefined;
+};
 
 /** Aucune bande : la ferme de la cabane seule. */
 export const SANS_BANDES: BandesScene = { gauche: 0, arriere: 0, droite: 0, avant: 0 };
 
-/** Clé courte d'un jeu de bandes (« g,a,d,av »), pour les caches et les clés React. */
-export const cleBandes = (b: BandesScene): string =>
-  `${b.gauche},${b.arriere},${b.droite},${b.avant}`;
+/** Clé courte d'un jeu d'extensions (« enclos:gauche;potager:arriere »), vide sans. */
+export const cleExtensions = (e: Readonly<ExtensionsFerme> | undefined): string =>
+  EXTENSIONS_ACHETABLES.filter((x) => e?.[x.id])
+    .map((x) => `${x.id}:${e![x.id]!.cote}`)
+    .join(';');
+
+/** Clé courte d'un jeu de bandes (« g,a,d,av » puis les extensions), pour les caches et les clés React. */
+export const cleBandes = (b: BandesScene): string => {
+  const ext = cleExtensions(b.extensions);
+  return `${b.gauche},${b.arriere},${b.droite},${b.avant}${ext === '' ? '' : `|${ext}`}`;
+};
+
+/** Le jeu de bandes d'une clé (`cleBandes`) : l'inverse exact. */
+export function bandesDeCle(cle: string): BandesScene {
+  const [nombres = '', ext = ''] = cle.split('|');
+  const [gauche = 0, arriere = 0, droite = 0, avant = 0] = nombres.split(',').map(Number);
+  const b: BandesScene = { gauche, arriere, droite, avant };
+  if (ext === '') return b;
+  const extensions: ExtensionsFerme = {};
+  for (const morceau of ext.split(';')) {
+    const [id, cote] = morceau.split(':') as [ExtensionId, CoteFerme];
+    extensions[id] = { cote };
+  }
+  return { ...b, extensions };
+}
+
+/**
+ * Les bandes d'une vraie ferme : le nombre de chaque côté (`bandesParCote`) et le vrai côté de
+ * chaque extension achetée. Pour l'interface (`marcheEnScene`) et la vitrine.
+ */
+export function bandesDeFerme(ferme: Ferme): BandesScene {
+  const b = { ...SANS_BANDES };
+  const extensions: ExtensionsFerme = {};
+  for (const e of bandesFerme(ferme)) {
+    b[e.cote] += 1;
+    extensions[e.id] = { cote: e.cote };
+  }
+  return Object.keys(extensions).length === 0 ? b : { ...b, extensions };
+}
 
 /** Vrai si aucune bande n'est achetée. */
 export const sansBande = (b: BandesScene): boolean =>
@@ -63,14 +109,17 @@ export function rectDeCases(c: RectangleCases): Rect {
 }
 
 /**
- * Les achats d'extension et leurs côtés pour ces bandes, dans l'ordre de EXTENSIONS_ACHETABLES
- * et de COTES_FERME. Au plus une bande par extension existante (le contenu en a une : le Jardin
- * des copains) : une bande de trop est oubliée, comme le ferait game-core.
+ * Les achats d'extension et leurs côtés pour ces bandes : les vraies extensions si `bandes` les
+ * donne (et qu'elles collent aux nombres de bandes), sinon dans l'ordre de EXTENSIONS_ACHETABLES
+ * et de COTES_FERME. Au plus une bande par extension existante : une bande de trop est oubliée,
+ * comme le ferait game-core.
  */
 export function extensionsDesBandes(bandes: BandesScene): {
   achats: AchatId[];
   extensions: Ferme['extensions'];
 } {
+  const vraies = extensionsCoherentes(bandes);
+  if (vraies) return vraies;
   const achats: AchatId[] = [];
   const extensions: Ferme['extensions'] = {};
   const reste = { ...bandes };
@@ -82,6 +131,28 @@ export function extensionsDesBandes(bandes: BandesScene): {
     extensions[e.id] = { cote };
   }
   return { achats, extensions };
+}
+
+/**
+ * Les vraies extensions de `bandes` (achats et côtés, ordre de EXTENSIONS_ACHETABLES), si elles
+ * donnent exactement ces nombres de bandes par côté ; sinon `null` (on revient à l'ordre).
+ */
+function extensionsCoherentes(
+  bandes: BandesScene,
+): { achats: AchatId[]; extensions: Ferme['extensions'] } | null {
+  const ext = bandes.extensions;
+  if (!ext) return null;
+  const achats: AchatId[] = [];
+  const extensions: Ferme['extensions'] = {};
+  const n = { ...SANS_BANDES };
+  for (const e of EXTENSIONS_ACHETABLES) {
+    const cote = ext[e.id]?.cote;
+    if (!cote || !COTES_FERME.includes(cote)) continue;
+    n[cote] += 1;
+    achats.push(e.id);
+    extensions[e.id] = { cote };
+  }
+  return COTES_FERME.every((c) => n[c] === bandes[c]) ? { achats, extensions } : null;
 }
 
 let fermeVide: Ferme | null = null;
@@ -111,7 +182,7 @@ export function fermeDeForme(
 export interface FormeScene {
   taille: number;
   bandes: BandesScene;
-  /** Clé (« taille|g,a,d,av ») : même clé, même forme. */
+  /** Clé (« taille|g,a,d,av|extensions ») : même clé, même forme. */
   cle: string;
   /** Rectangle des cases de pose (game-core `rectangleFerme`), bornes comprises. */
   cases: RectangleCases;

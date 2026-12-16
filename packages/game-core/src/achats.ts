@@ -17,6 +17,7 @@ import { aDeLaPlacePour, poserAchat } from './placement';
 import { avancerQuete } from './quetes';
 import { cotesLibres, estCoteFerme, estExtension } from './extensions';
 import { reparerNids } from './nids';
+import { reparerCultures } from './cultures';
 import type { Ferme, Message } from './types';
 
 /** Où en est un achat pour le joueur (carte d'achat, emplacement dans la scène). */
@@ -123,7 +124,8 @@ export function achatsEtats(ferme: Ferme): { achat: Achat; etat: EtatAchat }[] {
  * remplace : `caseApparition`) ; sinon un refus gentil avec la raison. Une extension s'ajoute
  * sur le côté `cote` choisi sur un panneau (refus `coteRefuse` si ce côté n'existe pas ou est
  * pris, voir `cotesLibres`), ou, sans côté (ancien jeu), sur le premier côté libre, `coteDepart`
- * d'abord. Ses objets (le 2e nid) sont posés dans la bande ; rien d'autre ne bouge.
+ * d'abord. Ses objets (son nid) sont posés dans la bande, hors des cultures ; rien d'autre ne
+ * bouge. Le potager et le verger arrivent avec leurs parcelles et emplacements vides.
  */
 export function acheter(
   ferme: Ferme,
@@ -163,11 +165,13 @@ export function acheter(
       }
       // v6 : l'objet acheté (mangeoire, abreuvoir) prend la place de ce qu'il remplace ; celui
       // d'une extension (2e nid) se pose dans la bande achetée.
-      // Un nid en plus (extension) arrive plat.
-      const g = reparerNids(
-        poserAchat(
-          { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id], extensions },
-          id,
+      // Un nid en plus (extension) arrive plat ; les parcelles et les arbres arrivent vides.
+      const g = reparerCultures(
+        reparerNids(
+          poserAchat(
+            { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id], extensions },
+            id,
+          ),
         ),
       );
       return {

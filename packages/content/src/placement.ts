@@ -160,8 +160,10 @@ export type ObjetId =
   | 'aireJeu'
   // Nid, Piquou, boîte aux lettres : toujours là, déplaçables.
   | 'nid'
-  // Extensions : le 2e nid, celui du jardin des copains.
+  // Extensions : un nid de plus par extension (jardin des copains, potager, verger).
   | 'nid2'
+  | 'nid3'
+  | 'nid4'
   | 'piquou'
   | 'boite'
   // Mini-jeu : l'arche de départ de la course.
@@ -172,7 +174,7 @@ export type ObjetId =
  * en donne un (ACHATS[].effet.nidsEnPlus ; objet déplaçable dont `achat` est cette extension).
  * Chaque nid se prépare, accueille son duo et fait naître séparément.
  */
-export const NIDS = ['nid', 'nid2'] as const satisfies readonly ObjetId[];
+export const NIDS = ['nid', 'nid2', 'nid3', 'nid4'] as const satisfies readonly ObjetId[];
 export type NidId = (typeof NIDS)[number];
 
 /**
@@ -406,6 +408,26 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Le même nid douillet en feutre paille, coussin rose pâle au fond.',
   },
   {
+    // Le 3e nid (potager), posé dans sa bande à l'achat comme le 2e.
+    id: 'nid3',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 5, j: 5 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'potager',
+    visuel: 'Le même nid douillet en feutre paille, coussin vert tendre au fond.',
+  },
+  {
+    // Le 4e nid (verger), posé dans sa bande à l'achat comme le 2e.
+    id: 'nid4',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 0, j: 5 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'verger',
+    visuel: 'Le même nid douillet en feutre paille, coussin jaune soleil au fond.',
+  },
+  {
     id: 'piquou',
     taille: { largeur: 1, profondeur: 1 },
     caseDepart: { i: 2, j: 6 },
@@ -481,6 +503,8 @@ export const TEXTES_PLACEMENT = {
     aireJeu: 'Aire de jeu',
     nid: 'Nid',
     nid2: 'Nid du jardin',
+    nid3: 'Nid du potager',
+    nid4: 'Nid du verger',
     piquou: 'Piquou',
     boite: 'Boîte',
     course: 'Course',

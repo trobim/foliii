@@ -18,7 +18,7 @@ const textures = new Map<string, CanvasTexture>();
 type Ctx = CanvasRenderingContext2D;
 
 /** Dessin d'une bulle (sans le fond) : centre (64, 56), rayon utile ~34 px. */
-type Dessin = (ctx: Ctx, p: Palette) => void;
+export type Dessin = (ctx: Ctx, p: Palette) => void;
 
 function bulle(ctx: Ctx, p: Palette) {
   const m = p.marche;
@@ -44,7 +44,7 @@ function bulle(ctx: Ctx, p: Palette) {
   ctx.fill();
 }
 
-function trait(ctx: Ctx, p: Palette, epaisseur = 4) {
+export function trait(ctx: Ctx, p: Palette, epaisseur = 4) {
   ctx.strokeStyle = p.marche.trait;
   ctx.lineWidth = epaisseur;
   ctx.lineJoin = 'round';
@@ -326,7 +326,8 @@ const NOURRITURES_DESSINS: Record<NourritureId, Dessin> = {
   'champignons-exotiques': champignon,
 };
 
-function texture(cle: string, palette: Palette, dessin: Dessin): CanvasTexture {
+/** Texture d'une bulle (fond crème rond et queue) avec ce dessin dedans, une seule par `cle`. */
+export function textureBulle(cle: string, palette: Palette, dessin: Dessin): CanvasTexture {
   let t = textures.get(cle);
   if (t) return t;
   const toile = document.createElement('canvas');
@@ -358,10 +359,10 @@ export function textureCommande(
         : icone === 'coeur'
           ? coeur
           : etoile;
-  return texture(`commande|${icone}|${race ?? ''}`, palette, dessin);
+  return textureBulle(`commande|${icone}|${race ?? ''}`, palette, dessin);
 }
 
 /** Bulle d'envie d'un cochon d'Inde : sa nourriture préférée. */
 export function textureEnvie(nourriture: NourritureId, palette: Palette): CanvasTexture {
-  return texture(`envie|${nourriture}`, palette, NOURRITURES_DESSINS[nourriture] ?? foin);
+  return textureBulle(`envie|${nourriture}`, palette, NOURRITURES_DESSINS[nourriture] ?? foin);
 }

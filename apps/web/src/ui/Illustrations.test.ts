@@ -52,3 +52,12 @@ describe('Dessins des copains (J5)', () => {
     for (const e of EMOJIS_AMIS) expect(aUnDessinAmi(e), e).toBe(true);
   });
 });
+
+describe('Dessins du potager et du verger', () => {
+  it('dessine chaque légume, chaque fruit et le panier', async () => {
+    const { FRUITS, LEGUMES } = await import('@foliii/content');
+    const { ICONES_CULTURES } = await import('./Illustrations');
+    for (const x of [...LEGUMES, ...FRUITS]) expect(aUneIllustration(x.emoji), x.nom).toBe(true);
+    expect(aUneIllustration(ICONES_CULTURES.panier)).toBe(true);
+  });
+});

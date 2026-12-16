@@ -19,6 +19,8 @@ export * from './extensions';
 
 /* Mini-jeu « La course » (voir course.ts). */
 export * from './course';
+/* Potager et verger : légumes, arbres, fruits et panier (voir cultures.ts). */
+export * from './cultures';
 
 /* J5 : les copains (amis, cadeaux, émojis, classement ; voir amis.ts). */
 export * from './amis';

@@ -30,6 +30,7 @@ import {
   type TypeId,
   type VillageoisId,
   type NidId,
+  type RecolteId,
 } from '@foliii/content';
 import {
   actionsCochon,
@@ -138,6 +139,7 @@ import {
   CourseClavier,
   CabaneClavier,
   ChoixCochons,
+  CulturesClavier,
   EmplacementsClavier,
   MontGivreClavier,
   NidClavier,
@@ -150,8 +152,16 @@ import { actionsCabane, MenuCabane, type ActionCabane, evolutionCabane } from '.
 import { BarreNiveau } from './BarreNiveau';
 import { CompteurCochons } from './CompteurCochons';
 
-import { MenuCochon, placerMenu, type BoutonMenu, CONCENTRATION, ZONE_ACTIVE } from './MenuCochon';
+import {
+  MenuCochon,
+  placerMenu,
+  recolteDe,
+  type BoutonMenu,
+  CONCENTRATION,
+  ZONE_ACTIVE,
+} from './MenuCochon';
 import { MenuNid, placerMenuNid } from './MenuNid';
+import { gesteCulture, MenuCulture, placerChoix, type GenreCulture } from './MenuCulture';
 import { MenuGivre, MenuPorte, placerMenuGivre, placerMenuPorte } from './MenuGivre';
 import {
   CLE_ARRIVEE_NEIGE,
@@ -470,6 +480,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     null,
   );
   const cabaneOuverte = menuCabane !== null;
+  /**
+   * Potager et verger : bulle de choix (graine ou arbre) ouverte sur une place vide, là où on l'a
+   * touchée (`point` nul : ouverte au clavier, au milieu de l'écran).
+   */
+  const [menuCulture, setMenuCulture] = useState<{
+    genre: GenreCulture;
+    n: number;
+    point: { x: number; y: number } | null;
+  } | null>(null);
   /** J3 : cochons d'Inde confiés en train de partir (scène). */
   const [departs, setDeparts] = useState<Depart[]>([]);
   /** J3 : compteur de sauts de joie par cochon d'Inde (envie satisfaite). */
@@ -632,6 +651,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       }),
     [pointCabane],
   );
+  const pointCulture = menuCulture?.point ?? null;
+  const poserMenuCulture = useMemo(
+    () =>
+      refAvecSortie((el) => {
+        placerChoix(el, pointCulture);
+      }),
+    [pointCulture],
+  );
   /** Retient où le doigt s'est posé (pour ouvrir le menu du nid à cet endroit). */
   const retenirAppui = (e: PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -652,6 +679,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setBilan(null);
     setSelectionId(null);
     setMenuNid(null);
+    setMenuCulture(null);
     setMenuCabane(null);
     setConfier(null);
     setPlusOuvert(false);
@@ -716,6 +744,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setBilan(null);
         setSelectionId(id);
         setMenuNid(null);
+        setMenuCulture(null);
         setMenuCabane(null);
         setPlusOuvert(false);
         setReglagesOuverts(false);
@@ -830,6 +859,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       }
       setSelectionId(null);
       setMenuNid(null);
+      setMenuCulture(null);
       setMenuCabane(null);
       setConfier(null);
       setPlusOuvert(false);
@@ -940,6 +970,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const actionsDuNid = actionsNid(ferme, nidDuMenu);
   // Le duo s'est installé pendant que le menu était ouvert : plus rien à faire, il se ferme.
   if (nidOuvert && actionsDuNid.length === 0) setMenuNid(null);
+  // La place a été plantée ailleurs (autre onglet) : la bulle de choix n'a plus rien à proposer.
+  if (
+    menuCulture &&
+    gesteCulture(ferme, menuCulture.genre, menuCulture.n, maintenant) !== 'choisir'
+  )
+    setMenuCulture(null);
 
   /**
    * Toucher un nid (scène : à l'endroit touché ; clavier : `point` nul). Son menu ouvert : il se ferme.
@@ -1060,6 +1096,57 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setAchatOuvert(terrains.achat);
   };
 
+  /** Planter, récolter, cueillir : comme les autres gestes (son, ligne de réaction, envoi au compte). */
+  const agirSurCulture = (action: Action) => {
+    const r = faire(action);
+    reagir(texteDe(r.message));
+  };
+
+  /**
+   * Potager et verger : toucher une parcelle ou un arbre. Place vide : la bulle de choix (graine
+   * ou arbre) ; un second toucher la referme. Récolte prête ou fruits sur l'arbre : un toucher
+   * récolte tout de suite. Encore en train de pousser : la ligne de réaction dit le temps qui reste
+   * (réponse de game-core, rien n'est envoyé).
+   */
+  const toucherCulture = (
+    genre: GenreCulture,
+    n: number,
+    point: { x: number; y: number } | null,
+  ) => {
+    dernierEmplacement.current = performance.now();
+    if (menuCulture?.genre === genre && menuCulture.n === n) {
+      setMenuCulture(null);
+      return;
+    }
+    fermerMenu();
+    setMenuCulture(null);
+    setSalue(false);
+    const geste = gesteCulture(ferme, genre, n, heureDeLAppui());
+    if (geste === 'choisir') {
+      setMenuCulture({ genre, n, point });
+      return;
+    }
+    agirSurCulture(geste);
+  };
+
+  const toucherParcelle = (n: number) => toucherCulture('parcelle', n, dernierAppui.current);
+  const toucherArbre = (n: number) => toucherCulture('arbre', n, dernierAppui.current);
+  const parcelleAuClavier = (n: number) => toucherCulture('parcelle', n, null);
+  const arbreAuClavier = (n: number) => toucherCulture('arbre', n, null);
+
+  /** Un choix de la bulle : plante la graine ou l'arbre, et la bulle se ferme. */
+  const planterCulture = (action: Action) => {
+    setMenuCulture(null);
+    agirSurCulture(action);
+  };
+
+  /** Donner une récolte du panier au cochon d'Inde choisi (menu en cercle). */
+  const donner = (recolte: RecolteId) => {
+    if (cochon) {
+      lancer({ type: 'donnerRecolte', cochonId: cochon.id, recolte }, recolteDe(recolte).emoji);
+    }
+  };
+
   const acheterOuvert = () => {
     if (!achatOuvert) return;
     const cote = estExtension(achatOuvert) ? coteAchat : null;
@@ -1174,6 +1261,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setReglagesOuverts(false);
     setSelectionId(null);
     setMenuNid(null);
+    setMenuCulture(null);
     setMenuCabane(null);
     setConfier(null);
   };
@@ -1516,6 +1604,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     (cochon !== null && !dialogue) ||
     (nidOuvert && actionsDuNid.length > 0 && !defi) ||
     cabaneOuverte ||
+    menuCulture !== null ||
     deplacement !== null;
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
   const menuOuvert =
@@ -1932,6 +2021,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 nidsEnPlus={nidsEnPlus}
                 onToucherNid={enVisite ? undefined : toucherNid}
                 onToucherTerrain={enVisite ? undefined : toucherTerrain}
+                onToucherParcelle={enVisite ? undefined : toucherParcelle}
+                onToucherArbre={enVisite ? undefined : toucherArbre}
                 marche={marcheVue}
                 departs={enVisite ? [] : departs}
                 onToucherVillageois={enVisite ? undefined : toucherVillageois}
@@ -1991,6 +2082,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setPlusOuvert(false);
             setAideOuverte(false);
             setMenuNid(null);
+            setMenuCulture(null);
             setMenuCabane(null);
             setConfier(null);
           }}
@@ -2064,6 +2156,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
         <EmplacementsClavier onToucher={toucherEmplacement} />
         <TerrainsClavier cotes={marcheVue.terrains?.cotes ?? []} onToucher={toucherTerrain} />
+        <CulturesClavier
+          parcelles={ferme.potager.length}
+          arbres={ferme.verger.length}
+          ouvert={menuCulture}
+          onParcelle={parcelleAuClavier}
+          onArbre={arbreAuClavier}
+        />
         <PlacementClavier
           presents={presents}
           choisi={deplacement?.objet ?? null}
@@ -2165,6 +2264,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setReglagesOuverts(false);
             setAideOuverte(false);
             setMenuNid(null);
+            setMenuCulture(null);
             setMenuCabane(null);
             setConfier(null);
           }}
@@ -2215,6 +2315,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             boutonMenuConseille ?? envieDe(ferme, cochon.id, maintenant)?.nourriture ?? null
           }
           actions={actionsCochon(ferme, cochon.id)}
+          onDonner={donner}
           onJouer={peutJouerCacheCache(ferme, cochon.id) ? lancerCacheCache : undefined}
           onGarder={(garde) =>
             lancer({ type: 'garder', cochonId: cochon.id, garde }, TI.animations.calin)
@@ -2271,6 +2372,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           actions={actionsDuNid}
           apparence={apparenceNid(ferme, nidDuMenu)}
           onAction={actionNid}
+        />
+      )}
+
+      {menuCulture && (
+        <MenuCulture
+          key={`${menuCulture.genre}-${menuCulture.n}`}
+          ref={poserMenuCulture}
+          genre={menuCulture.genre}
+          n={menuCulture.n}
+          onChoisir={planterCulture}
         />
       )}
 

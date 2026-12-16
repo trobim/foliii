@@ -765,6 +765,140 @@ export function IconeAmi({ id, classe }: { id: keyof typeof DESSINS_AMIS; classe
 /** Vrai si ce dessin des copains existe (test : les 6 émojis du contenu sont dessinés). */
 export const aUnDessinAmi = (id: string): boolean => id in DESSINS_AMIS;
 
+/* Potager et verger (15 décembre 2026) : légumes, fruits et panier, même style dodu. */
+
+function Salade() {
+  return (
+    <>
+      <path
+        d="M8 27c-2-7 3-13 9-12 2-5 12-6 15-1 6-1 10 5 8 11 2 6-4 12-16 12S6 33 8 27z"
+        fill="#8fcf4e"
+        {...T}
+      />
+      <path d="M12 30c4 5 20 5 24 0-2 6-8 8-12 8s-10-2-12-8z" fill="#6aae33" />
+      <path
+        d="M24 16c-4 4-5 10-3 16M24 16c4 4 5 10 3 16"
+        fill="none"
+        stroke="#4f8f22"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <ellipse cx="24" cy="25" rx="5" ry="6" fill="#d8f2a8" {...T} />
+      <path d="M13 21q3-3 7-3" stroke="#d9f5b0" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Pissenlit() {
+  return (
+    <>
+      <path d="M24 30v12" stroke="#5f9a2a" strokeWidth="3" strokeLinecap="round" />
+      <path
+        d="M23 40c-6 0-12-3-14-8 5 0 10 3 14 8zM25 40c6 0 12-3 14-8-5 0-10 3-14 8z"
+        fill="#7cbf3f"
+        {...T}
+      />
+      <g fill="#ffd23f" {...T}>
+        <circle cx="24" cy="11" r="5" />
+        <circle cx="32.5" cy="16" r="5" />
+        <circle cx="32.5" cy="25" r="5" />
+        <circle cx="24" cy="29" r="5" />
+        <circle cx="15.5" cy="25" r="5" />
+        <circle cx="15.5" cy="16" r="5" />
+      </g>
+      <circle cx="24" cy="20" r="6.5" fill="#f5a623" {...T} />
+      <path d="M20.5 17.5q2-2 4.5-2" stroke="#ffe7a3" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Pomme() {
+  return (
+    <>
+      <path
+        d="M24 14c1-4 3-6 6-7"
+        stroke="#7a5230"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path d="M26 12c3-4 8-4 10-2-3 3-6 4-10 2z" fill="#7cbf3f" {...T} />
+      <path
+        d="M24 15c-4-3-14-3-16 6-2 9 4 19 10 20 3 .5 4-1 6-1s3 1.5 6 1c6-1 12-11 10-20-2-9-12-9-16-6z"
+        fill="#e2473a"
+        {...T}
+      />
+      <path d="M10 28c2 7 6 12 9 12.5 2 .3 3-1 5-1-6-2-11-6-14-11.5z" fill="#c2342a" />
+      <path d="M13 20q3-4 8-3.5" stroke="#ffb2a6" strokeWidth="2.6" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Poire() {
+  return (
+    <>
+      <path
+        d="M24 12c0-3 1-5 3-7"
+        stroke="#7a5230"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M24 11c-5 0-7 5-7 9 0 3-6 6-6 13 0 6 6 9 13 9s13-3 13-9c0-7-6-10-6-13 0-4-2-9-7-9z"
+        fill="#f3d23c"
+        {...T}
+      />
+      <path d="M12 35c2 5 7 7 12 7s10-2 12-7c-4 3-8 4-12 4s-8-1-12-4z" fill="#d9b324" />
+      <ellipse cx="30" cy="31" rx="3.5" ry="2.5" fill="#f4a36b" opacity="0.7" />
+      <path d="M19 19q1-4 4.5-5" stroke="#fff3b0" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function Cerise() {
+  return (
+    <>
+      <path
+        d="M17 30c2-10 6-17 12-22M31 31c-1-9-1-16-2-23"
+        stroke="#5f9a2a"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path d="M29 8c4-2 8-1 10 1-4 2-7 2-10-1z" fill="#7cbf3f" {...T} />
+      <circle cx="15" cy="34" r="8" fill="#d8323f" {...T} />
+      <circle cx="32" cy="35" r="8" fill="#c72535" {...T} />
+      <path
+        d="M10.5 31q1.5-3 4.5-3.5M27.5 32q1.5-3 4.5-3.5"
+        stroke="#ff9ea6"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+function Panier() {
+  return (
+    <>
+      <path
+        d="M13 22c0-9 5-14 11-14s11 5 11 14"
+        fill="none"
+        stroke="#a8743f"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+      />
+      <circle cx="18" cy="19" r="5" fill="#e2473a" {...T} />
+      <path d="M25 20c1-6 5-9 8-9-1 4-4 8-8 9z" fill="#f08a2c" {...T} />
+      <path d="M6 21h36l-4 18a4 4 0 0 1-4 3H14a4 4 0 0 1-4-3z" fill="#d19c60" {...T} />
+      <path d="M8 28h32M9.5 34h29" stroke="#a8743f" strokeWidth="1.6" />
+      <path d="M16 21l2 21M24 21v21M32 21l-2 21" stroke="#b8834c" strokeWidth="1.4" />
+      <path d="M9 23.5h12" stroke="#f3d2a4" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  );
+}
+
 /** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
 const DESSINS: Record<string, () => React.JSX.Element> = {
   '🌾': Foin,
@@ -796,12 +930,24 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '🔒': Cadenas,
   '💝': CoeurCadenas,
   '⭐': EtoileDodue,
+  /* Potager et verger (LEGUMES, FRUITS de @foliii/content ; panier : clé de l'interface). */
+  '🥬': Salade,
+  '🌼': Pissenlit,
+  '🍎': Pomme,
+  '🍐': Poire,
+  '🍒': Cerise,
+  '🧺': Panier,
   /* J7 : le Mont Givre (clés internes de l'interface, voir ICONES_NEIGE). */
   '💬': Bulle,
   '⏳': Sablier,
   '❄️': Flocon,
   '🎁': PaquetCadeau,
 };
+
+/** Icônes des cultures propres à l'interface (clés des dessins ci-dessus). */
+export const ICONES_CULTURES = {
+  panier: '🧺',
+} as const;
 
 /**
  * Icônes du marché (J3) : clés des dessins ci-dessus. Jamais affichées comme émojis système, seulement

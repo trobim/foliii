@@ -59,7 +59,7 @@ describe('extensions de la ferme : des bandes sur un côté entier (Fabio, 13 d�
     expect(JARDIN.prix).toBe(200);
     expect(JARDIN.ou).toBe('extension');
     expect(JARDIN.effet).toEqual({ genre: 'places', placesEnPlus: 4, nidsEnPlus: 1 });
-    expect(EXTENSIONS_ACHETABLES.map((e) => e.id)).toEqual(['enclos']);
+    expect(EXTENSIONS_ACHETABLES.map((e) => e.id)).toEqual(['enclos', 'potager', 'verger']);
     expect(EXTENSIONS_ACHETABLES[0]!.genre).toBe('copains');
   });
 
@@ -170,10 +170,16 @@ describe('extensions de la ferme : des bandes sur un côté entier (Fabio, 13 d�
   });
 
   it('un côté déjà pris est refusé (une extension par côté pour l’instant)', () => {
-    // Une 2e extension n'existe pas encore : on vérifie la règle sur cotesLibres.
     const f = acheterJardin(riche(), 'gauche').ferme;
     expect(cotesLibres(f)).not.toContain('gauche');
     expect(EXTENSIONS.parCote).toBe(1);
+    // cadeauxNiveau : les cadeaux de niveau (N8+) sont déjà donnés, les pièces ne bougent pas.
+    const g = { ...f, xp: 1_000_000, pieces: 10_000, cadeauxNiveau: 10 };
+    const r = agir(g, { type: 'acheter', achat: 'potager', cote: 'gauche' }, T0);
+    expect(r.ok).toBe(false);
+    expect(texteDe(r.message)).toBe('Ce côté est déjà pris ! Choisis un autre panneau.');
+    expect(r.ferme.achats).not.toContain('potager');
+    expect(r.ferme.pieces).toBe(g.pieces);
   });
 
   it('propriété : quel que soit le côté et la cabane, le rectangle contient la ferme de la cabane et toutes les poses', () => {

@@ -16,7 +16,14 @@
  */
 import { EXTENSIONS, type ObjetId } from '@foliii/content';
 import { casesDe, dispositionDepart } from '@foliii/game-core';
-import { SANS_BANDES, formeDe, type BandesScene, type FormeScene, type Rect } from './formeScene';
+import {
+  SANS_BANDES,
+  cleBandes,
+  formeDe,
+  type BandesScene,
+  type FormeScene,
+  type Rect,
+} from './formeScene';
 import {
   RETRAIT_CLOTURE,
   cabaneDeNiveau,
@@ -311,7 +318,7 @@ export function planDe(
   taille: number = TAILLE_DEPART,
   bandes: BandesScene = SANS_BANDES,
 ): PlanFerme {
-  const cle = `${taille}|${bandes.gauche},${bandes.arriere},${bandes.droite},${bandes.avant}`;
+  const cle = `${taille}|${cleBandes(bandes)}`;
   let p = PLANS.get(cle);
   if (!p) {
     p = construirePlan(taille, bandes);
