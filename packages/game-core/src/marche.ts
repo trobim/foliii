@@ -372,13 +372,14 @@ export function recompenseCommande(ferme: Ferme, villageoisId: VillageoisId): nu
   return Math.round(MARCHE.prix[rarete] * (1 + MARCHE.bonusCommandePourcent / 100));
 }
 
-/** Les héros (MARCHE.jamaisConfies) et les cochons d'Inde reçus ne partent jamais. */
+/**
+ * Les héros (MARCHE.jamaisConfies) et les cochons d'Inde reçus ne partent jamais. J7 : un Givre
+ * adopté au Mont Givre (`adopteAu`) n'est pas un héros, même sans parents.
+ */
 export function estHeros(cochon: Cochon): boolean {
-  return (
-    MARCHE.jamaisConfies.includes(cochon.type) ||
-    typeDe(cochon.type).source !== 'naissance' ||
-    !cochon.parents
-  );
+  if (MARCHE.jamaisConfies.includes(cochon.type)) return true;
+  if (cochon.adopteAu !== undefined) return false;
+  return typeDe(cochon.type).source !== 'naissance' || !cochon.parents;
 }
 
 /** Pourquoi un cochon d'Inde ne peut pas partir (= clés de TEXTES_MARCHE.refus). */

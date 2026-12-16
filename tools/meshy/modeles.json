@@ -192,6 +192,46 @@
         "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
         "polycount": 12000
       }
+    },
+    {
+      "slug": "neige-porte-glace",
+      "image": "tools/meshy/images/neige-porte-glace.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "neige-sapin",
+      "image": "tools/meshy/images/neige-sapin.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "neige-igloo",
+      "image": "tools/meshy/images/neige-igloo.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "neige-grotte",
+      "image": "tools/meshy/images/neige-grotte.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
+    },
+    {
+      "slug": "neige-rocher",
+      "image": "tools/meshy/images/neige-rocher.png",
+      "options": {
+        "texture-prompt": "soft felt plush toy, matte, rounded, pastel, kawaii, no harsh edges",
+        "polycount": 12000
+      }
     }
   ]
 }

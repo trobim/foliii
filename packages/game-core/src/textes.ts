@@ -5,6 +5,7 @@ import {
   TEXTES_CULTURES,
   TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
+  TEXTES_NEIGE,
   TEXTES_PLACEMENT,
   VILLAGEOIS,
 } from '@foliii/content';
@@ -56,6 +57,8 @@ function modeleDe(message: Message): string {
       return TEXTES_PLACEMENT[message.cle];
     case 'cultures':
       return parChemin(TEXTES_CULTURES, message.cle);
+    case 'neige':
+      return parChemin(TEXTES_NEIGE, message.cle);
     default:
       return (TEXTES[message.groupe] as Record<string, string>)[message.cle] ?? '';
   }

@@ -3,12 +3,14 @@ import {
   CHAMPIGNONS,
   FRUITS,
   LEGUMES,
+  NEIGE,
   NOURRITURES,
   SEXES,
   TEXTES_AMIS,
   TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TEXTES_CULTURES,
+  TEXTES_NEIGE,
   TYPES,
   type Nourriture,
   type RecolteId,
@@ -298,6 +300,11 @@ export function identiteCochon(cochon: Cochon, bebe: boolean, auNid: boolean) {
   return { sexe, race, etat };
 }
 
+/** J7 : d'où vient un cochon d'Inde adopté dans un monde (« Adopté au Mont Givre »), sinon `null`. */
+export function origineCochon(cochon: Pick<Cochon, 'adopteAu'>): string | null {
+  return cochon.adopteAu === NEIGE.monde ? TEXTES_NEIGE.libelles.origineAdopte : null;
+}
+
 /** Menu en cercle autour du cochon d'Inde choisi, avec sa fiche compacte au-dessus. */
 export function MenuCochon({
   ref,
@@ -433,6 +440,7 @@ export function MenuCochon({
               {remplir(TEXTES_AMIS.fiche.cadeauDe, { pseudo: cochon.offertPar })}
             </p>
           )}
+          {origineCochon(cochon) && <p className="carte-cadeau">{origineCochon(cochon)}</p>}
           {onNommer && (
             <button
               type="button"

@@ -621,6 +621,97 @@ function PaquetCadeau() {
   );
 }
 
+/** J7 : bulle de paroles crème aux trois petits points (« Parler » au Mont Givre). */
+function Bulle() {
+  return (
+    <>
+      <path
+        d="M24 8c10.5 0 18 6.3 18 14s-7.5 14-18 14c-2 0-3.8-.2-5.5-.7L11 40l1.6-7.6C8.5 29.8 6 26.1 6 22 6 14.3 13.5 8 24 8z"
+        fill="#faf5ee"
+        {...T}
+      />
+      <path
+        d="M9 27c4 5 9 8 15 8 9 0 15-4 17-10-1 7-8 11-17 11-5.5 0-10.5-2.6-15-9z"
+        fill="#e6d9c7"
+      />
+      <g fill="#8a6a4c">
+        <circle cx="16.5" cy="22" r="2.6" />
+        <circle cx="24" cy="22" r="2.6" />
+        <circle cx="31.5" cy="22" r="2.6" />
+      </g>
+      <path d="M13 15q4-3.5 9-4" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** J7 : sablier en bois au sable doré (« Attendre » au Mont Givre). */
+function Sablier() {
+  return (
+    <>
+      <path
+        d="M15 10h18c0 8-6 10-6 14s6 6 6 14H15c0-8 6-10 6-14s-6-6-6-14z"
+        fill="#e7f3fb"
+        {...T}
+      />
+      <path d="M18.5 14h11c-1 4-5.5 6-5.5 9 0-3-4.5-5-5.5-9z" fill="#f2c75c" />
+      <path d="M17.5 37.5c1-4 4.5-6 6.5-6s5.5 2 6.5 6z" fill="#e0a93c" />
+      <path d="M24 24v6" stroke="#e0a93c" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="11" y="6" width="26" height="5" rx="2.5" fill="#d19c60" {...T} />
+      <rect x="11" y="37" width="26" height="5" rx="2.5" fill="#d19c60" {...T} />
+      <path d="M17 14q1 3 3 4.5" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** J7 : flocon dodu bleu glacé, branches en boudins de feutrine (porte de glace, adoptions). */
+function Flocon() {
+  const angles = [0, 60, 120];
+  const bouts = [0, 60, 120, 180, 240, 300];
+  return (
+    <>
+      {angles.map((a) => (
+        <rect
+          key={a}
+          x="20.5"
+          y="5"
+          width="7"
+          height="38"
+          rx="3.5"
+          fill="#9fd3f2"
+          {...T}
+          transform={`rotate(${a} 24 24)`}
+        />
+      ))}
+      {angles.map((a) => (
+        <rect
+          key={`c${a}`}
+          x="21.6"
+          y="7"
+          width="4.8"
+          height="34"
+          rx="2.4"
+          fill="#9fd3f2"
+          transform={`rotate(${a} 24 24)`}
+        />
+      ))}
+      {bouts.map((a) => (
+        <circle
+          key={`b${a}`}
+          cx="24"
+          cy="7.5"
+          r="3.6"
+          fill="#e7f5fd"
+          {...T}
+          strokeWidth={1.5}
+          transform={`rotate(${a} 24 24)`}
+        />
+      ))}
+      <circle cx="24" cy="24" r="6.5" fill="#e7f5fd" {...T} />
+      <path d="M21 22q1.5-2 4-2" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+    </>
+  );
+}
+
 /** Boîte aux lettres (carte « Crée un compte », titre de la carte Copains). */
 function Lettre() {
   return (
@@ -846,6 +937,11 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '🍐': Poire,
   '🍒': Cerise,
   '🧺': Panier,
+  /* J7 : le Mont Givre (clés internes de l'interface, voir ICONES_NEIGE). */
+  '💬': Bulle,
+  '⏳': Sablier,
+  '❄️': Flocon,
+  '🎁': PaquetCadeau,
 };
 
 /** Icônes des cultures propres à l'interface (clés des dessins ci-dessus). */
@@ -871,6 +967,19 @@ export const ICONES_MARCHE = {
   confort: '❤️',
   /** Quêtes du jour : le champignon exotique du bonus des 3. */
   champignon: '🍄',
+} as const;
+
+/**
+ * Icônes du Mont Givre (J7) : clés des dessins ci-dessus, jamais affichées comme émojis système.
+ * Rentrer montre la cabane de la ferme.
+ */
+export const ICONES_NEIGE = {
+  parler: '💬',
+  offrir: '🎁',
+  attendre: '⏳',
+  partir: '❄️',
+  rentrer: '🏠',
+  flocon: '❄️',
 } as const;
 
 /** Vrai si l'émoji a son illustration. */

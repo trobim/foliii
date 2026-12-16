@@ -5,20 +5,24 @@ import type {
   CoteFerme,
   ExtensionId,
   LegumeId,
+  GesteId,
+  HumeurGivreId,
+  MondeId,
   NidId,
   NourritureId,
   ObjetId,
   QueteId,
   QueteDuJourId,
-  MondeId,
   RareteId,
   RecolteId,
   Rotation,
   SexeId,
   TEXTES,
   TEXTES_CULTURES,
+  ResultatGeste,
   TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
+  TEXTES_NEIGE,
   TEXTES_PLACEMENT,
   TypeId,
   VillageoisId,
@@ -53,6 +57,11 @@ export interface Cochon {
    * bébé né ici et n'est de la famille de personne à la ferme (voir `recevoirCadeau`).
    */
   offertPar?: string | undefined;
+  /**
+   * J7 : adopté dans ce monde (fiche « Adopté au Mont Givre »). Un Givre adopté n'a pas de
+   * parents mais n'est pas un héros : il peut être confié, renommé ou partir au Pérou.
+   */
+  adopteAu?: MondeId | undefined;
 }
 
 /** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */
@@ -221,6 +230,47 @@ export interface ArbrePlante {
 
 /** Le panier : le stock de chaque récolte (entier, 0 à CULTURES.stockMax ; absent = 0). */
 export type Recoltes = Partial<Record<RecolteId, number>>;
+/**
+ * J7 : un Givre sauvage du Mont Givre. Son `id` (`givre-N`, jamais réutilisé) est aussi la graine
+ * de sa robe dans la scène, et devient l'id du cochon d'Inde adopté (même robe à la ferme).
+ */
+export interface GivreSauvage {
+  id: string;
+  /** Tiré dans NOMS_GIVRE (révélé à l'adoption). */
+  nom: string;
+  humeur: HumeurGivreId;
+  sexe: SexeId;
+  /** Flocons de confiance, 0 à NEIGE.flocons. Ne fond jamais avec le temps. */
+  confiance: number;
+  /** Le geste précédent sur ce Givre (le même deux fois de suite ne donne rien). */
+  dernierGeste: GesteId | null;
+}
+
+/** J7 : Poupi dans la grotte de glace (grotte ouverte : `givreAdoptes` ≥ NEIGE.poupi.givreAvant). */
+export interface PoupiNeige {
+  /** Il a rejoint la ferme (une seule fois par partie). */
+  retrouve: boolean;
+  /** 0 à NEIGE.poupi.flocons. */
+  confiance: number;
+  dernierGeste: GesteId | null;
+}
+
+/** J7 : le Mont Givre (monde Neige), visité depuis la ferme. Voir neige.ts. */
+export interface EtatNeige {
+  /** Graine des tirages de l'île (dérivée de `creeLe`). */
+  graine: number;
+  /** Numéro du prochain Givre tiré (id `givre-N`). */
+  prochainGivre: number;
+  /** Les Givre sauvages de l'île (NEIGE.givreSurIle), dans l'ordre de leurs places. */
+  givre: GivreSauvage[];
+  /** Stock d'adoptions de Givre (0 à NEIGE.adoptions.stockMax). */
+  adoptions: number;
+  /** ms, base de la recharge des adoptions (comme `champignonsMajLe`). */
+  adoptionsMajLe: number;
+  /** Givre adoptés depuis le début (ouvre la grotte de Poupi). */
+  givreAdoptes: number;
+  poupi: PoupiNeige;
+}
 
 export interface Ferme {
   version: 6;
@@ -279,6 +329,11 @@ export interface Ferme {
   verger: (ArbrePlante | null)[];
   /** Le panier des récoltes du potager et du verger. Facultatif dans la sauvegarde v6. */
   recoltes: Recoltes;
+  /**
+   * J7 : le Mont Givre. Facultatif dans la sauvegarde v6 (`migrerFerme` le complète : île neuve,
+   * stock plein, Poupi caché).
+   */
+  neige: EtatNeige;
   /**
    * Quêtes du jour, `null` (ou absent) tant que les « premiers pas » ne sont pas finis. Facultatif
    * dans la sauvegarde v6 : `renouvelerQuetesDuJour` le remplit.
@@ -348,6 +403,13 @@ export type Action =
   /** Donner une récolte du panier à un cochon d'Inde (comme un repas). */
   | { type: 'donnerRecolte'; cochonId: string; recolte: RecolteId }
   /**
+   * J7 : un geste sur un Givre sauvage (`cible` = son id) ou sur Poupi (`cible` = 'poupi').
+   * `nourriture` : obligatoire pour Offrir (NEIGE.nourrituresOffertes), ignorée sinon.
+   */
+  | { type: 'gesteNeige'; cible: string; geste: GesteId; nourriture?: NourritureId | undefined }
+  /** J7 : toucher un Givre (ou Poupi) dont la jauge est pleine, pour qu'il vienne à la ferme. */
+  | { type: 'adopterNeige'; cible: string }
+  /**
    * Fin d'une partie de cache-cache avec Chocolat : `trouvee` = le joueur l'a trouvée à temps.
    * Ratée : rien ne change.
    */
@@ -390,6 +452,8 @@ export type Message = (
   | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
   /** Potager et verger : TEXTES_CULTURES, clé en chemin pointé (ex. `potager.plante`). */
   | { groupe: 'cultures'; cle: CleCultures; valeurs: Valeurs }
+  /** J7 : TEXTES_NEIGE, clé en chemin pointé (ex. `reactions.parler.adore`, `poupi.retrouve`). */
+  | { groupe: 'neige'; cle: CleNeige; valeurs: Valeurs }
   /** Cache-cache : TEXTES_CACHE_CACHE, clé en chemin pointé (ex. `fin.gagne`, `pasEncore`). */
   | { groupe: 'cacheCache'; cle: CleCacheCache; valeurs: Valeurs }
 ) & { suite?: Message };
@@ -404,6 +468,8 @@ export type CleMarche = Chemins<typeof TEXTES_MARCHE>;
 
 /** Clés de TEXTES_CULTURES, en chemin pointé. */
 export type CleCultures = Chemins<typeof TEXTES_CULTURES>;
+/** Clés de TEXTES_NEIGE, en chemin pointé. */
+export type CleNeige = Chemins<typeof TEXTES_NEIGE>;
 /** Clés de TEXTES_CACHE_CACHE, en chemin pointé. */
 export type CleCacheCache = Chemins<typeof TEXTES_CACHE_CACHE>;
 
@@ -467,7 +533,24 @@ export interface Resultat {
   /** Ce qui s'est passé pendant le temps écoulé avant l'action (naissance…). */
   evenements: Evenement[];
   cochonId?: string;
+  /** J7 : ce qu'a donné une action de la Neige (animation, jauge). Voir `agirNeige`. */
+  neige?: ResultatNeige;
 }
+
+/** J7 : le détail d'une action de la Neige réussie ou en attente. */
+export interface ResultatNeige {
+  /** Le geste (choisit l'animation et la réaction) ; absent pour `adopterNeige`. */
+  resultat?: ResultatGeste;
+  /** Flocons de la règle (négatif : perdus), avant les bornes de la jauge (0 à pleine). */
+  gain?: number;
+  /** Id du cochon d'Inde arrivé à la ferme (Givre adopté ou Poupi). */
+  adopte?: string;
+  /** Jauge pleine mais il attend : ferme pleine ou plus d'adoption pour l'instant. */
+  attente?: AttenteNeige;
+}
+
+/** Pourquoi un Givre (ou Poupi) à la jauge pleine attend sur l'île. */
+export type AttenteNeige = 'fermePleine' | 'plusAujourdhui';
 
 /** Pourquoi le nid préparé attend (= clés de TEXTES.reproduction), dans l'ordre de priorité. */
 export type RaisonAttente =

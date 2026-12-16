@@ -72,6 +72,8 @@ export const CochonSchema = z.object({
   // toujours (zod retire le champ), et `migrerFerme` l'ignore.
   /** J5 : pseudo du copain qui l'a offert (fiche « Cadeau de Lulu »). */
   offertPar: z.string().min(1).max(16).optional(),
+  /** J7 : adopté dans ce monde (fiche « Adopté au Mont Givre ») ; pas un héros. */
+  adopteAu: z.enum(['neige', 'volcan', 'espace', 'jungle']).optional(),
 });
 
 /** Le nid douillet occupé : le duo fait la sieste, les bébés arrivent à `finPrevue`. */
@@ -342,6 +344,48 @@ export const RecoltesSchema = z.object({
   cerise: Stock,
 });
 
+/* ---------- J7 : le Mont Givre (monde Neige) ---------- */
+
+/** Bornes larges (marge pour un réglage futur) : game-core vérifie les vraies (NEIGE). */
+const NEIGE_MAX = { givre: 8, flocons: 20, adoptions: 10 };
+
+/** Les gestes de gentillesse (GESTES de packages/content), recopiés ; un test les compare. */
+export const GesteSchema = z.enum(['parler', 'offrir', 'attendre']);
+
+/** Le caractère d'un Givre sauvage (HUMEURS_GIVRE de packages/content), recopié. */
+export const HumeurGivreSchema = z.enum(['timide', 'curieux', 'gourmand']);
+
+/** J7 : un Givre sauvage de l'île (même forme que `GivreSauvage` dans game-core). */
+export const GivreSauvageSchema = z.object({
+  /** `givre-N` : aussi la graine de sa robe, puis l'id du cochon d'Inde adopté. */
+  id: Id,
+  nom: Id,
+  humeur: HumeurGivreSchema,
+  sexe: z.enum(['male', 'femelle']),
+  confiance: z.number().int().min(0).max(NEIGE_MAX.flocons),
+  dernierGeste: GesteSchema.nullable(),
+});
+
+/**
+ * J7 : le Mont Givre (même forme que `EtatNeige` dans game-core). Facultatif à la lecture :
+ * `migrerFerme` le complète toujours (île neuve, stock plein, Poupi caché).
+ */
+export const NeigeSchema = z.object({
+  graine: z.number().int(),
+  prochainGivre: z.number().int().min(1),
+  givre: z.array(GivreSauvageSchema).max(NEIGE_MAX.givre).refine(idsUniques, {
+    message: 'Un Givre sauvage est en double.',
+  }),
+  adoptions: z.number().int().min(0).max(NEIGE_MAX.adoptions),
+  adoptionsMajLe: Instant,
+  givreAdoptes: z.number().int().min(0),
+  poupi: z.object({
+    retrouve: z.boolean(),
+    confiance: z.number().int().min(0).max(NEIGE_MAX.flocons),
+    dernierGeste: GesteSchema.nullable(),
+  }),
+});
+
 /**
  * Cache-cache avec Chocolat : parties gagnées et payées ce jour-là (AAAA-MM-JJ, jour de Zurich).
  * Facultatif (pas de changement de version) : absent tant qu'aucune partie n'a été payée.
@@ -408,6 +452,8 @@ export const FermeSchema = z
     verger: z.array(ArbrePlanteSchema.nullable()).max(BORNES_CULTURES.arbres).optional(),
     /** Le panier des récoltes (facultatif à la lecture). */
     recoltes: RecoltesSchema.optional(),
+    /** J7 : le Mont Givre (facultatif à la lecture). */
+    neige: NeigeSchema.optional(),
     /** Cache-cache : le compteur du jour (facultatif). */
     cacheCache: CompteurCacheCacheSchema.optional(),
     /** Quêtes du jour (facultatif ; `null` avant la fin des premiers pas). */
@@ -433,6 +479,9 @@ export const FermeSchema = z
   )
   .refine((f) => f.envie === null || f.cochons.some((c) => c.id === f.envie?.cochonId), {
     message: 'L’envie est celle d’un cochon d’Inde absent.',
+  })
+  .refine((f) => (f.neige?.givre ?? []).every((g) => !f.cochons.some((c) => c.id === g.id)), {
+    message: 'Un Givre est à la fois sur l’île et à la ferme.',
   });
 export type FermeSauvegardee = z.infer<typeof FermeSchema>;
 
@@ -544,6 +593,18 @@ export const ActionSchema = z.discriminatedUnion('type', [
   }),
   /** Donner une récolte du panier à un cochon d'Inde. */
   z.object({ type: z.literal('donnerRecolte'), cochonId: Id, recolte: RecolteIdSchema }),
+  /**
+   * J7 : un geste sur un Givre sauvage (`cible` = son id) ou sur Poupi (`cible` = 'poupi').
+   * `nourriture` : obligatoire pour Offrir (NEIGE.nourrituresOffertes, vérifiée par game-core).
+   */
+  z.object({
+    type: z.literal('gesteNeige'),
+    cible: Id,
+    geste: GesteSchema,
+    nourriture: Id.optional(),
+  }),
+  /** J7 : faire venir à la ferme un Givre (ou Poupi) dont la jauge est pleine. */
+  z.object({ type: z.literal('adopterNeige'), cible: Id }),
   /** Fin d'une partie de cache-cache : `trouvee` = Chocolat trouvée à temps (ratée : rien). */
   z.object({ type: z.literal('cacheCache'), trouvee: z.boolean() }),
 ]);

@@ -489,7 +489,8 @@ describe('invariants (propriétés)', () => {
     // J3 et v6 : champs du marché et disposition de départ, comme une ferme neuve créée à `creeLe`.
     .map((f): Ferme => {
       const neuve = creerFerme(f.creeLe);
-      const { pieces, xp, achats, villageois, envie, quete, disposition, extensions } = neuve;
+      const { pieces, xp, achats, villageois, envie, quete, disposition, extensions, neige } =
+        neuve;
       const carnet = { ...f.carnet, recettes: [...f.carnet.recettes] };
       const marche = neuve.marche;
       const j3 = { pieces, xp, achats, villageois, envie, quete, marche };
@@ -503,6 +504,7 @@ describe('invariants (propriétés)', () => {
         potager: [],
         verger: [],
         recoltes: {},
+        neige,
       };
     });
   const cochonId = fc.constantFrom('popcorn', 'chocolat');
