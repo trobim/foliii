@@ -2,6 +2,7 @@ import { ORIGINES, RARETES, type OrigineId, type TypeCochon, type TypeId } from 
 import { pagesCarnet, type Ferme, type PageCarnet } from '@foliii/game-core';
 import { remplir, TI } from './textes';
 import { TEXTES } from '@foliii/content';
+import { cadenasMonde, indiceNeige, obtenableMaintenant } from './neige';
 
 /** Pages vues au carnet (pastille « Nouveau ! » pour les autres), gardées sur l'appareil. */
 export const CLE_CARNET_VU = 'foliii.carnet.vu.v1';
@@ -32,10 +33,10 @@ export function pagesNouvelles(ferme: Ferme, vues: ReadonlySet<string>): Set<Typ
 
 export const rareteDe = (t: TypeCochon) => RARETES.find((r) => r.id === t.rarete) ?? RARETES[0]!;
 
-/** Texte d'une page encore cachée : où la chercher. */
+/** Texte d'une page encore cachée : où la chercher (au Mont Givre : le Givre, la grotte). */
 export function indicePageCachee(t: TypeCochon): string {
   if (t.source === 'naissance') return TEXTES.carnet.cacheNaissance;
-  return remplir(TEXTES.carnet.cacheMonde, { monde: ORIGINES[t.origine].nom });
+  return indiceNeige(t) ?? remplir(TEXTES.carnet.cacheMonde, { monde: ORIGINES[t.origine].nom });
 }
 
 /**
@@ -57,21 +58,31 @@ export function lireVues(brut: string | null): Set<string> {
   }
 }
 
-/** « Monde Neige, bientôt » : le cadenas d'une page qu'on ne peut pas encore obtenir. */
+/** « Monde Volcan, bientôt » : le cadenas d'un monde qui n'a pas encore sa porte. */
 export const bientotMonde = (origine: OrigineId) =>
   remplir(TEXTES.carnet.bientotMonde, { monde: ORIGINES[origine].nom });
 
 /**
- * Les pages encore cachées qu'on ne peut pas obtenir à la ferme (types des mondes), regroupées
- * par monde, dans l'ordre des mondes (Neige d'abord, le premier monde) : une ligne « Monde Neige,
- * bientôt » par monde.
+ * Le cadenas d'une page qu'on ne peut pas encore obtenir : « Monde Neige, niveau 10 » tant que
+ * la porte de glace est fermée, « Monde Volcan, bientôt » pour les mondes à venir.
+ */
+export const cadenasPage = (origine: OrigineId) => cadenasMonde(origine, bientotMonde);
+
+/** La page peut s'obtenir maintenant (à la ferme, ou au Mont Givre porte ouverte). */
+export const pageObtenable = (p: PageCarnet, ferme: Ferme) => obtenableMaintenant(p.type, ferme);
+
+/**
+ * Les pages encore cachées qu'on ne peut pas obtenir maintenant (mondes fermés), regroupées par
+ * monde, dans l'ordre des mondes (Neige d'abord, le premier monde) : une ligne de cadenas par
+ * monde. Porte de glace ouverte, les pages de la Neige rejoignent les pages cachées ordinaires.
  */
 export function groupesVerrouilles(
   pages: readonly PageCarnet[],
+  ferme: Ferme,
 ): { origine: OrigineId; pages: PageCarnet[] }[] {
   const groupes: { origine: OrigineId; pages: PageCarnet[] }[] = [];
   for (const p of pages) {
-    if (p.obtenu || p.type.obtenable) continue;
+    if (p.obtenu || pageObtenable(p, ferme)) continue;
     const g = groupes.find((x) => x.origine === p.type.origine);
     if (g) g.pages.push(p);
     else groupes.push({ origine: p.type.origine, pages: [p] });

@@ -123,6 +123,12 @@ export interface Palette {
   /** Porte magique des villageois (et des voyages) : arche menthe et crème. */
   porte: { cadre: string; creme: string };
   /**
+   * Monde Neige (J7) : porte de glace (sur la ferme et au Mont Givre), décor de l'île (tranche de
+   * glace, mare gelée, sapins, igloo, grotte, rochers), Givre et flocons. Mêmes couleurs dans
+   * toutes les palettes : la porte de glace se pose aussi sur la ferme de la Prairie.
+   */
+  neige: PaletteNeige;
+  /**
    * Cache-cache avec Chocolat : botte de paille temporaire (feutre doré, brins plus clairs, ficelle
    * corail en croix), traces de pattes, botte déjà fouillée (paille pâlie) et sa petite marque.
    */
@@ -254,6 +260,69 @@ export interface Palette {
   };
 }
 
+/** Couleurs du monde Neige (voir `Palette.neige`). */
+export interface PaletteNeige {
+  /** Neige feutrée : clair (dessus) et ombré (bleuté). */
+  neige: string;
+  neigeOmbre: string;
+  /** Glace de la porte et de la grotte : clair, moyen, et le creux sombre de l'entrée. */
+  glace: string;
+  /** Glace plus soutenue des blocs de la porte de glace (elle reste bleue à l'ombre). */
+  glaceVive: string;
+  glaceClair: string;
+  creux: string;
+  /** Tranche de glace sous l'île du Mont Givre (dessus, puis plus soutenu), et ses glaçons. */
+  tranche: string;
+  trancheFoncee: string;
+  /** Mare gelée : glace lisse, reflets, et voile givré du mur de glace de la grotte. */
+  mare: string;
+  mareReflet: string;
+  givre: string;
+  /** Sapin rond : feutre vert sapin (deux teintes) et tronc. */
+  sapin: string;
+  sapinClair: string;
+  tronc: string;
+  /** Joints bleutés de l'igloo. */
+  joint: string;
+  /** Rochers gris-lilas. */
+  rocher: string;
+  rocherClair: string;
+  /** Tourbillon de la porte ouverte (cœur, bras, bord) et brume froide. */
+  tourbillon: readonly [string, string, string];
+  brume: string;
+  /** Flocons qui tombent (jamais blanc pur). */
+  flocon: string;
+  /** Jauge de confiance au-dessus d'un Givre ou de Poupi : flocon gagné, flocon à gagner. */
+  jauge: string;
+  jaugeVide: string;
+}
+
+/** Le même hiver partout (porte de glace sur la ferme, décor du Mont Givre). */
+const HIVER: PaletteNeige = {
+  neige: '#f6f8fc',
+  neigeOmbre: '#dfe9f4',
+  glace: '#a9d9f2',
+  glaceVive: '#7fc0ec',
+  glaceClair: '#d6effb',
+  creux: '#5b86b3',
+  tranche: '#c4e2f4',
+  trancheFoncee: '#a7cdea',
+  mare: '#b4ddf3',
+  mareReflet: '#eaf7fd',
+  givre: '#dcf1fb',
+  sapin: '#5fa597',
+  sapinClair: '#86c3b3',
+  tronc: '#9a6a4a',
+  joint: '#bcd8ef',
+  rocher: '#a99db4',
+  rocherClair: '#c7bccd',
+  tourbillon: ['#f4fbff', '#8fcdf3', '#b9a9ee'],
+  brume: '#eef7fd',
+  flocon: '#fbfdff',
+  jauge: '#5aaee6',
+  jaugeVide: '#d3e3f0',
+};
+
 /** La prairie de la ferme de départ (cabane de Mimou et Poupi). */
 const PRAIRIE: Palette = {
   lumiere: {
@@ -369,6 +438,7 @@ const PRAIRIE: Palette = {
     lueur: '#ffe9a6',
   },
   porte: { cadre: '#8fd6bd', creme: '#f6efd9' },
+  neige: HIVER,
   cacheCache: {
     paille: '#e2bd5c',
     pailleClair: '#f6dc8e',
@@ -469,6 +539,44 @@ const PRAIRIE: Palette = {
   },
 };
 
-export const PALETTES = { prairie: PRAIRIE } as const satisfies Record<string, Palette>;
+/**
+ * Le Mont Givre (J7, rendu NEIGE-B1 choisi par Fabio) : même look que la ferme, sous un ciel
+ * lavande et rose pastel ; lumière plus froide, ombres bleutées. Le reste (cochons d'Inde,
+ * barres, bulles) garde les couleurs de la Prairie.
+ */
+const MONT_GIVRE: Palette = {
+  ...PRAIRIE,
+  lumiere: {
+    ciel: '#c9cdf4',
+    sol: '#dcbcd0',
+    soleil: '#ffe4d6',
+    ombre: '#4a4766',
+    cielHaut: '#bfb3ea',
+    cielMilieu: '#dccbee',
+    cielBas: '#f6d6e4',
+    horizon: '#f5dfea',
+    solLoin: '#e9d2ea',
+    solLoinFonce: '#dbc2e3',
+  },
+  sol: {
+    ...PRAIRIE.sol,
+    terre: HIVER.tranche,
+    terreFoncee: HIVER.trancheFoncee,
+    joint: HIVER.neigeOmbre,
+    herbeBord: HIVER.neigeOmbre,
+    velours: '#fbfdff',
+  },
+  ambiance: {
+    ...PRAIRIE.ambiance,
+    nuage: '#fcf7fc',
+    nuageOmbre: '#e8d8ee',
+    brume: '#eadcf0',
+  },
+};
+
+export const PALETTES = { prairie: PRAIRIE, neige: MONT_GIVRE } as const satisfies Record<
+  string,
+  Palette
+>;
 
 export type MondeScene = keyof typeof PALETTES;

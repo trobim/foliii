@@ -10,16 +10,19 @@ import {
 import { Canvas } from '@react-three/fiber';
 import {
   ACHATS,
+  NEIGE,
   CACHE_CACHE,
   SOINS,
   TEXTES,
   TEXTES_AMIS,
   TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
+  TEXTES_NEIGE,
   type AchatId,
   type ConstructionId,
   type CoteFerme,
   type EmojiAmiId,
+  type GesteId,
   type Nourriture,
   type ObjetId,
   type QueteDuJourId,
@@ -73,6 +76,13 @@ import {
   type Pose,
   evenementsEntre,
   type ContenuCadeau,
+  CIBLE_POUPI,
+  etatNeige,
+  messageGivre,
+  messageGrotte,
+  messagePorte,
+  neigeOuverte,
+  type Resultat,
 } from '@foliii/game-core';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
@@ -88,6 +98,7 @@ import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { nidEnScene } from '../scene/nidScene';
 import { marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
 import { DUREE_DEPART_MS } from '../scene/marchePlan';
+import { MontGivre } from '../scene/MontGivre';
 import {
   Prairie,
   type CochonEnScene,
@@ -95,6 +106,7 @@ import {
   type PositionEcran,
 } from '../scene/Prairie';
 import { CarteAbsence } from './Absence';
+import { CartePoupi } from './CartePoupi';
 import { Admin } from './Admin';
 import { Avis } from './Avis';
 import { ChoixFerme } from './ChoixFerme';
@@ -124,7 +136,9 @@ import {
   CabaneClavier,
   ChoixCochons,
   EmplacementsClavier,
+  MontGivreClavier,
   NidClavier,
+  PorteClavier,
   TerrainsClavier,
   VillageoisClavier,
 } from './Jetons';
@@ -135,9 +149,26 @@ import { CompteurCochons } from './CompteurCochons';
 
 import { MenuCochon, placerMenu, type BoutonMenu, CONCENTRATION, ZONE_ACTIVE } from './MenuCochon';
 import { MenuNid, placerMenuNid } from './MenuNid';
+import { MenuGivre, MenuPorte, placerMenuGivre, placerMenuPorte } from './MenuGivre';
+import {
+  CLE_ARRIVEE_NEIGE,
+  annonceNeige,
+  annonceRetour,
+  estPageNeige,
+  decouperMessage,
+  dureeGeste,
+  nomJaugeNeige,
+  nomMenuNeige,
+  nourrituresAOffrir,
+  toucherGivre as toucherGivreVue,
+  toucherPoupi as toucherPoupiVue,
+  type Lieu,
+} from './neige';
+import { FeteNeige, VoyageNeige, DUREE_VOYAGE_MS } from './VoyageNeige';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
 import { PastillePieces } from './PastillePieces';
+import { PastilleAdoptions } from './VoyageNeige';
 import { BullePiquou, Piquou } from './Piquou';
 import { Reglages } from './Reglages';
 import { santeBarre } from './santeBarre';
@@ -176,6 +207,9 @@ import {
 import { GestePlacement, type PointSol } from './GestePlacement';
 import { BarrePlacement, PlacementClavier } from './Placement';
 import type { AnnonceSynchro } from './synchro';
+
+/** J7 : au Mont Givre, le « + » n'ouvre que le carnet (rien à construire sur l'île). */
+const ENTREES_MONT_GIVRE = ['carnet'] as const;
 
 /** Le « click » d'un toucher court arrive dans ce délai après le lever du doigt (ms). */
 const ATTENTE_CLIC_MS = 150;
@@ -314,6 +348,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       const textes: string[] = [];
       for (const e of evenements) {
         if (e.type === 'villageoisArrive' || e.type === 'enviePropose') continue;
+        // J7 : les pages du Mont Givre sont annoncées avec l'adoption (apresNeige).
+        if (estPageNeige(e)) continue;
         setBilan(null);
         if (e.type === 'villageoisParti') reagir(texteDe(e.message));
         else textes.push(texteDe(e.message));
@@ -439,6 +475,34 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [carteConstruction, setCarteConstruction] = useState<ConstructionId | null>(null);
   /** Carnet ouvert, avec les pages nouvelles depuis la dernière visite (figées à l'ouverture). */
   const [carnet, setCarnet] = useState<ReadonlySet<TypeId> | null>(null);
+  /**
+   * J7 : où est le joueur (la ferme, ou en visite au Mont Givre). Donnée d'interface : au
+   * rechargement, on revient toujours à la ferme.
+   */
+  const [lieu, setLieu] = useState<Lieu>('ferme');
+  /** Voyage en cours par la porte de glace (voile de neige, puis l'autre île). */
+  const [voyage, setVoyage] = useState<{ vers: Lieu; n: number } | null>(null);
+  /** Petit menu de la porte de glace (« Partir » ou « Rentrer »), ouvert là où on l'a touchée. */
+  const [menuPorte, setMenuPorte] = useState<{ point: { x: number; y: number } | null } | null>(
+    null,
+  );
+  /** Givre sauvage (son id) ou Poupi (`CIBLE_POUPI`) dont le menu en cercle est ouvert. */
+  const [givreChoisi, setGivreChoisi] = useState<string | null>(null);
+  /** Sous-menu d'Offrir ouvert (le choix de la nourriture). */
+  const [offrirOuvert, setOffrirOuvert] = useState(false);
+  /** Geste en cours (NEIGE.tempo) : les boutons attendent, puis game-core répond. */
+  const [gesteEnCours, setGesteEnCours] = useState<GesteId | null>(null);
+  const minuteurGeste = useRef<number | null>(null);
+  /** Carte plein écran « Poupi te fait confiance ! ». */
+  const [cartePoupi, setCartePoupi] = useState(false);
+  /** Petite fête de flocons quand un Givre vient (compteur : chaque fête rejoue). */
+  const [fete, setFete] = useState<{ n: number; point: { x: number; y: number } | null } | null>(
+    null,
+  );
+  /** Givre déjà touchés pendant cette partie : l'indice de leur caractère n'est dit qu'une fois. */
+  const indicesVus = useRef(new Set<string>());
+  /** Les nouveaux venus de cette visite au Mont Givre (Piquou les fête au retour). */
+  const adoptesVisite = useRef<{ id: string; nom: string }[]>([]);
   const systemeReduit = useMouvementReduit();
   const [reglages, setReglages] = useState(() => lireReglages(stockage));
   const choixReduit = reglages.mouvementReduit;
@@ -519,12 +583,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   // Menu en cercle : posé directement dans le DOM à chaque image où le cochon d'Inde bouge.
   const refMenu = useRef<HTMLDivElement>(null);
+  const refMenuGivre = useRef<HTMLDivElement | null>(null);
   const position = useRef<PositionEcran | null>(null);
   const surPosition = useCallback((id: string, p: PositionEcran) => {
     // Cochon sorti de l'écran (caméra tournée) : le menu se recentre au lieu de coller au bord.
     position.current = p.visible ? p : null;
     placerMenu(refMenu.current, position.current);
+    // J7 : même chose pour le menu d'un Givre (un seul des deux menus est ouvert).
+    placerMenuGivre(refMenuGivre.current, position.current);
   }, []);
+  const poserMenuGivre = useMemo(
+    () =>
+      refAvecSortie((el) => {
+        refMenuGivre.current = el as HTMLDivElement | null;
+        placerMenuGivre(refMenuGivre.current, position.current);
+      }),
+    [],
+  );
   const poserMenu = useMemo(
     () =>
       refAvecSortie((el) => {
@@ -563,6 +638,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * et l'aide, et annule le mode confier.
    */
   const fermerMenu = useCallback(() => {
+    // Un geste en cours sur un Givre ne s'applique plus une fois le menu fermé (ou l'île quittée).
+    if (minuteurGeste.current !== null) {
+      window.clearTimeout(minuteurGeste.current);
+      minuteurGeste.current = null;
+      setGesteEnCours(null);
+    }
     setBilan(null);
     setSelectionId(null);
     setMenuNid(null);
@@ -574,6 +655,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setCopains(null);
     setOffrirA(null);
     setSansCompte(false);
+    setGivreChoisi(null);
+    setOffrirOuvert(false);
+    setMenuPorte(null);
   }, []);
 
   /** Ferme le carnet et retient ses pages comme vues (plus de « Nouveau ! »). */
@@ -705,6 +789,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         quitterVisite();
         return;
       }
+      if (cartePoupi) {
+        setCartePoupi(false);
+        return;
+      }
       if (dialogue) {
         setDialogue(null);
         return;
@@ -742,6 +830,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       setPlusOuvert(false);
       setReglagesOuverts(false);
       setAideOuverte(false);
+      setGivreChoisi(null);
+      setOffrirOuvert(false);
+      setMenuPorte(null);
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
@@ -763,6 +854,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     sansCompte,
     visite,
     quitterVisite,
+    cartePoupi,
   ]);
 
   const cochon = cochons.find((c) => c.id === selectionId) ?? null;
@@ -1392,8 +1484,30 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     !catalogue &&
     carteConstruction === null;
 
+  /* ---------- J7 : la porte de glace et le Mont Givre ---------- */
+
+  const auMontGivre = lieu === 'montGivre' && !enVisite;
+  const vueNeige = etatNeige(ferme, maintenant);
+  const givreDuMenu =
+    givreChoisi === null
+      ? null
+      : givreChoisi === CIBLE_POUPI
+        ? vueNeige.poupi.etat === 'grotteOuverte'
+          ? { confiance: vueNeige.poupi.confiance, flocons: vueNeige.poupi.flocons }
+          : null
+        : (vueNeige.givre.find((g) => g.id === givreChoisi) ?? null);
+  // Le Givre est parti (adopté) ou Poupi a rejoint la ferme : son menu se ferme.
+  if (givreChoisi !== null && givreDuMenu === null && gesteEnCours === null) setGivreChoisi(null);
+  const menuGivreOuvert = auMontGivre && givreChoisi !== null && givreDuMenu !== null;
+  // Le menu change (gestes ↔ nourritures, geste fini) ou un contrôle s'efface : il se repose.
+  useLayoutEffect(() => {
+    if (menuGivreOuvert) placerMenuGivre(refMenuGivre.current, position.current);
+  });
+
   /** Fiche d'un cochon d'Inde, menu du nid ou de la cabane ouverts (menus posés dans la scène). */
   const menuScene =
+    menuGivreOuvert ||
+    menuPorte !== null ||
     (cochon !== null && !dialogue) ||
     (nidOuvert && actionsDuNid.length > 0 && !defi) ||
     cabaneOuverte ||
@@ -1413,6 +1527,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     copains !== null ||
     offrirA !== null ||
     sansCompte ||
+    cartePoupi ||
     accueil ||
     connexion;
 
@@ -1515,6 +1630,208 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     );
   };
 
+  /* ---------- J7 : voyage par la porte de glace ---------- */
+
+  /** Arrivée sur l'autre île : la vue de départ, un mot de départ ou de retour, Piquou au besoin. */
+  const arriver = (vers: Lieu) => {
+    setLieu(vers);
+    setRecentrer((r) => r + 1);
+    if (vers === 'montGivre') {
+      adoptesVisite.current = [];
+      reagir(texteDe(messagePorte(ferme)));
+      // Piquou souhaite la bienvenue une seule fois sur cet appareil (il parle peu).
+      if (lireStockage(stockage, CLE_ARRIVEE_NEIGE) === null) {
+        try {
+          stockage.setItem(CLE_ARRIVEE_NEIGE, '1');
+        } catch {
+          // Stockage refusé : Piquou le redira, rien de grave.
+        }
+        dire(TEXTES_NEIGE.piquou.arrivee, TEXTES_NEIGE.piquou.conseil);
+      }
+      return;
+    }
+    reagir(TEXTES_NEIGE.porte.retour);
+    const fete = annonceRetour(adoptesVisite.current);
+    adoptesVisite.current = [];
+    if (fete) dire(fete);
+  };
+
+  /** « Partir » ou « Rentrer » : un voile de neige passe, l'autre île apparaît derrière. */
+  const voyager = (vers: Lieu) => {
+    fermerMenu();
+    setSalue(false);
+    setBilan(null);
+    setDeplacement(null);
+    if (mouvementReduit) {
+      arriver(vers);
+      return;
+    }
+    const n = (voyage?.n ?? 0) + 1;
+    setVoyage({ vers, n });
+    window.setTimeout(() => arriver(vers), DUREE_VOYAGE_MS / 2);
+    window.setTimeout(() => setVoyage((v) => (v?.n === n ? null : v)), DUREE_VOYAGE_MS);
+  };
+
+  /**
+   * Toucher la porte de glace (ferme ou île). Sur la ferme, porte fermée : le niveau qu'il faut ;
+   * ouverte : le bouton « Partir ». Au Mont Givre : « Rentrer ». Un second toucher ferme le menu.
+   */
+  const toucherPorte = () => {
+    if (voyage) return;
+    if (menuPorte) {
+      setMenuPorte(null);
+      return;
+    }
+    fermerMenu();
+    setSalue(false);
+    if (lieu === 'ferme' && !neigeOuverte(ferme)) {
+      reagir(texteDe(messagePorte(ferme)));
+      return;
+    }
+    setMenuPorte({ point: dernierAppui.current });
+  };
+  const pointPorte = menuPorte?.point ?? null;
+  const poserMenuPorte = useMemo(
+    () =>
+      refAvecSortie((el) => {
+        placerMenuPorte(el, pointPorte);
+      }),
+    [pointPorte],
+  );
+
+  /* ---------- J7 : apprivoiser les Givre et Poupi ---------- */
+
+  /**
+   * Après une action de la Neige : la réaction au geste sur la ligne du bas, la suite (adoption,
+   * attente, grotte qui s'ouvre) par Piquou, et la petite fête si quelqu'un vient à la ferme.
+   */
+  const apresNeige = (r: Resultat) => {
+    setSalue(false);
+    const { tete, suite } = decouperMessage(r.message);
+    reagir(texteDe(tete));
+    const adopte = r.neige?.adopte;
+    if (adopte) {
+      const c = r.ferme.cochons.find((x) => x.id === adopte);
+      if (c) adoptesVisite.current.push({ id: c.id, nom: c.nom });
+      setGivreChoisi(null);
+      setOffrirOuvert(false);
+      setFete((f) => ({ n: (f?.n ?? 0) + 1, point: position.current }));
+      // Poupi : sa carte plein écran dit tout, Piquou se tait.
+      if (adopte === CIBLE_POUPI) {
+        setCartePoupi(true);
+        return;
+      }
+    } else if (r.neige?.attente) {
+      // Jauge pleine, il attend : plus rien à faire avec lui pour l'instant.
+      setGivreChoisi(null);
+      setOffrirOuvert(false);
+    }
+    // Le nom du nouveau venu d'abord, puis « Ton premier Givre ! » la première fois.
+    const pages = r.evenements.map(annonceNeige).filter((t): t is string => t !== null);
+    const textes = suite ? [texteDe(suite), ...pages] : pages;
+    if (textes.length > 0) dire(...textes);
+  };
+
+  /** Un Givre (ou Poupi) prêt vient à la ferme. */
+  const adopter = (cible: string) => {
+    apresNeige(faire({ type: 'adopterNeige', cible }));
+  };
+
+  /** Ouvre le menu en cercle d'un Givre (ou de Poupi), avec l'indice de son caractère la 1re fois. */
+  const ouvrirMenuGivre = (cible: string) => {
+    fermerMenu();
+    setSalue(false);
+    setGivreChoisi(cible);
+    position.current = null;
+    if (indicesVus.current.has(cible)) return;
+    indicesVus.current.add(cible);
+    if (cible === CIBLE_POUPI) dire(texteDe(messageGrotte(ferme)));
+    else {
+      const m = messageGivre(ferme, cible, heureDeLAppui());
+      if (m) reagir(texteDe(m));
+    }
+  };
+
+  /** Toucher un Givre sauvage dans la scène (ou son jeton clavier). */
+  const toucherGivre = (id: string) => {
+    if (gesteEnCours) return;
+    if (givreChoisi === id) {
+      // Dans le choix de la nourriture : retour aux gestes ; sinon le menu se ferme.
+      if (offrirOuvert) setOffrirOuvert(false);
+      else fermerMenu();
+      return;
+    }
+    const quoi = toucherGivreVue(vueNeige.givre.find((g) => g.id === id));
+    if (quoi === 'rien') return;
+    if (quoi === 'menu') {
+      ouvrirMenuGivre(id);
+      return;
+    }
+    fermerMenu();
+    setSalue(false);
+    if (quoi === 'adopter') adopter(id);
+    else {
+      const m = messageGivre(ferme, id, heureDeLAppui());
+      if (m) reagir(texteDe(m));
+    }
+  };
+
+  /** Toucher Poupi (grotte ouverte). */
+  const toucherPoupi = () => {
+    if (gesteEnCours) return;
+    if (givreChoisi === CIBLE_POUPI) {
+      if (offrirOuvert) setOffrirOuvert(false);
+      else fermerMenu();
+      return;
+    }
+    const quoi = toucherPoupiVue(vueNeige.poupi);
+    if (quoi === 'rien') return;
+    if (quoi === 'menu') {
+      ouvrirMenuGivre(CIBLE_POUPI);
+      return;
+    }
+    fermerMenu();
+    setSalue(false);
+    if (quoi === 'adopter') adopter(CIBLE_POUPI);
+    else reagir(TEXTES_NEIGE.poupi.fermePleine);
+  };
+
+  /** Toucher la grotte de glace : fermée (combien de Givre il manque), ouverte, ou vide. */
+  const toucherGrotte = () => {
+    fermerMenu();
+    setSalue(false);
+    reagir(texteDe(messageGrotte(ferme)));
+  };
+
+  /**
+   * Un geste (Parler, Offrir avec sa nourriture, Attendre) : le bouton s'anime le temps du
+   * tempo (NEIGE.tempo), les autres attendent ; puis game-core répond et la jauge bouge.
+   */
+  const lancerGeste = (geste: GesteId, nourriture?: Nourriture['id']) => {
+    const cible = givreChoisi;
+    if (!cible || gesteEnCours) return;
+    setOffrirOuvert(false);
+    setGesteEnCours(geste);
+    setReaction(null);
+    minuteurGeste.current = window.setTimeout(() => {
+      minuteurGeste.current = null;
+      setGesteEnCours(null);
+      apresNeige(
+        faire(
+          nourriture === undefined
+            ? { type: 'gesteNeige', cible, geste }
+            : { type: 'gesteNeige', cible, geste, nourriture },
+        ),
+      );
+    }, dureeGeste(geste));
+  };
+  useEffect(
+    () => () => {
+      if (minuteurGeste.current !== null) window.clearTimeout(minuteurGeste.current);
+    },
+    [],
+  );
+
   /** J4 : ouvre une carte du compte depuis Réglages (le panneau se replie derrière elle). */
   const ouvrirCarteCompte = (carte: 'compte' | 'avis' | 'admin') => {
     fermerMenu();
@@ -1563,36 +1880,57 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         onPointerMissed={fermerMenu}
       >
         <Cadrage />
-        <AvecCacheCache suivi={suiviCacheCache}>
-          {(partieEnScene) => (
-            <Prairie
-              cochons={enScene}
-              sale={fermeVue.proprete < SOINS.seuilSale}
-              propreteCabane={fermeVue.proprete}
-              selectionId={enVisite ? null : selectionId}
-              onSelection={enVisite ? toucherCochonVisite : surSelection}
-              onCabane={enVisite ? undefined : toucherCabane}
-              immobileId={enVisite || enCacheCache ? null : selectionId}
-              onPositionEcran={surPosition}
-              recentrer={recentrer}
-              mouvementReduit={mouvementReduit}
-              nid={nid}
-              nidsEnPlus={nidsEnPlus}
-              onToucherNid={enVisite ? undefined : toucherNid}
-              onToucherTerrain={enVisite ? undefined : toucherTerrain}
-              marche={marcheVue}
-              departs={enVisite ? [] : departs}
-              onToucherVillageois={enVisite ? undefined : toucherVillageois}
-              onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
-              boite={{ drapeau: !enVisite && amis.drapeau }}
-              onToucherBoite={enVisite ? undefined : toucherBoite}
-              deplacement={enVisite || enCacheCache ? null : deplacementScene}
-              cacheCache={enVisite ? null : partieEnScene}
-            />
-          )}
-        </AvecCacheCache>
+        {auMontGivre ? (
+          <MontGivre
+            givres={vueNeige.givre}
+            poupi={vueNeige.poupi}
+            selectionId={givreChoisi}
+            immobileId={givreChoisi}
+            onPositionEcran={surPosition}
+            onToucherGivre={toucherGivre}
+            onToucherPoupi={toucherPoupi}
+            onToucherGrotte={toucherGrotte}
+            onToucherPorte={toucherPorte}
+            onAutre={fermerMenu}
+            recentrer={recentrer}
+            mouvementReduit={mouvementReduit}
+          />
+        ) : (
+          <AvecCacheCache suivi={suiviCacheCache}>
+            {(partieEnScene) => (
+              <Prairie
+                cochons={enScene}
+                sale={fermeVue.proprete < SOINS.seuilSale}
+                propreteCabane={fermeVue.proprete}
+                selectionId={enVisite ? null : selectionId}
+                onSelection={enVisite ? toucherCochonVisite : surSelection}
+                onCabane={enVisite ? undefined : toucherCabane}
+                immobileId={enVisite || enCacheCache ? null : selectionId}
+                onPositionEcran={surPosition}
+                recentrer={recentrer}
+                mouvementReduit={mouvementReduit}
+                nid={nid}
+                nidsEnPlus={nidsEnPlus}
+                onToucherNid={enVisite ? undefined : toucherNid}
+                onToucherTerrain={enVisite ? undefined : toucherTerrain}
+                marche={marcheVue}
+                departs={enVisite ? [] : departs}
+                onToucherVillageois={enVisite ? undefined : toucherVillageois}
+                onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
+                boite={{ drapeau: !enVisite && amis.drapeau }}
+                onToucherBoite={enVisite ? undefined : toucherBoite}
+                deplacement={enVisite || enCacheCache ? null : deplacementScene}
+                cacheCache={enVisite ? null : partieEnScene}
+                porteGlace={
+                  enVisite ? null : { ouverte: vueNeige.ouvert, niveau: NEIGE.niveauDeblocage }
+                }
+                onToucherPorteGlace={enVisite || enCacheCache ? undefined : toucherPorte}
+              />
+            )}
+          </AvecCacheCache>
+        )}
         <GestePlacement
-          actif={gesteActif && !enVisite}
+          actif={gesteActif && !enVisite && !auMontGivre}
           presents={presents}
           disposition={ferme.disposition}
           taille={tailleGrille(ferme)}
@@ -1619,6 +1957,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <div className="barre-progres" data-testid="barre-progres" data-evite-menu="">
           <BarreNiveau niveau={niveauDe(ferme.xp)} />
           <CompteurCochons nombre={cochons.length} places={capaciteCabane(ferme)} />
+          {auMontGivre && <PastilleAdoptions stock={vueNeige.adoptions.stock} />}
           <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
         </div>
       </div>
@@ -1658,7 +1997,28 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       </div>
 
-      <div className="zone zone-jetons" hidden={enVisite || enCacheCache}>
+      <div className="zone zone-jetons" hidden={!auMontGivre}>
+        <MontGivreClavier
+          givres={vueNeige.givre.map((g) => g.id)}
+          poupi={vueNeige.poupi.etat === 'grotteOuverte'}
+          choisi={givreChoisi}
+          onGivre={toucherGivre}
+          onPoupi={toucherPoupi}
+          onGrotte={toucherGrotte}
+          onPorte={() => {
+            dernierAppui.current = null;
+            toucherPorte();
+          }}
+        />
+      </div>
+
+      <div className="zone zone-jetons" hidden={enVisite || auMontGivre || enCacheCache}>
+        <PorteClavier
+          onToucher={() => {
+            dernierAppui.current = null;
+            toucherPorte();
+          }}
+        />
         {/* On nettoie en touchant la cabane, et on choisit un cochon d'Inde en le touchant dans la
             scène : ces deux groupes sont pour le clavier et les lecteurs d'écran (visibles
             seulement au focus). */}
@@ -1777,6 +2137,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         </button>
         <MenuPlus
           ouvert={plusOuvert}
+          entrees={auMontGivre ? ENTREES_MONT_GIVRE : undefined}
           onBasculer={() => {
             setPlusOuvert((o) => !o);
             setReglagesOuverts(false);
@@ -1849,6 +2210,38 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           }
         />
       )}
+
+      {menuGivreOuvert && givreChoisi && givreDuMenu && (
+        <MenuGivre
+          key={givreChoisi}
+          ref={poserMenuGivre}
+          nom={nomMenuNeige(givreChoisi)}
+          jauge={{
+            nom: nomJaugeNeige(givreChoisi),
+            valeur: givreDuMenu.confiance,
+            max: givreDuMenu.flocons,
+          }}
+          nourritures={offrirOuvert ? nourrituresAOffrir(ferme) : null}
+          enCours={gesteEnCours}
+          onGeste={(g) => {
+            if (g === 'offrir') setOffrirOuvert(true);
+            else lancerGeste(g);
+          }}
+          onOffrir={(n) => lancerGeste('offrir', n.id)}
+        />
+      )}
+
+      {menuPorte && (
+        <MenuPorte
+          ref={poserMenuPorte}
+          sens={lieu === 'ferme' ? 'partir' : 'rentrer'}
+          onAller={() => voyager(lieu === 'ferme' ? 'montGivre' : 'ferme')}
+        />
+      )}
+
+      {fete && <FeteNeige key={`fete-${fete.n}`} point={fete.point} />}
+      {voyage && <VoyageNeige key={`voyage-${voyage.n}`} />}
+      {cartePoupi && <CartePoupi onFermer={() => setCartePoupi(false)} />}
 
       {nidOuvert && actionsDuNid.length > 0 && !defi && (
         <MenuNid

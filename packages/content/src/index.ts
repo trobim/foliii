@@ -20,6 +20,8 @@ export * from './extensions';
 /* J5 : les copains (amis, cadeaux, émojis, classement ; voir amis.ts). */
 export * from './amis';
 
+/* J7 : le chemin de la Neige (Mont Givre, Givre sauvages, Poupi ; voir neige.ts). */
+export * from './neige';
 /* Mini-jeu : cache-cache avec Chocolat dans la ferme (voir cacheCache.ts). */
 export * from './cacheCache';
 
@@ -897,7 +899,8 @@ export const TYPES: readonly TypeCochon[] = [
       robes: ['bicolore'],
       teintes: ['#f4f1ea', '#8a5a3c'],
       duvet: 0.3,
-      description: 'Cochon d’Inde blanc et brun en feutrine, petits flocons brodés sur le dos.',
+      description:
+        'Cochon d’Inde crème et caramel en feutrine, liseré blanc sur le nez, flocons bleus brodés sur le dos.',
     },
   },
   {
@@ -913,7 +916,8 @@ export const TYPES: readonly TypeCochon[] = [
       robes: ['unicolore', 'rouan'],
       teintes: ['#bfe3f7', '#faf5ee'],
       duvet: 0.4,
-      description: 'Cochon d’Inde rond en feutrine bleu glacé, reflets blancs scintillants.',
+      description:
+        'Cochon d’Inde rond en feutrine bleu glacé, petits flocons blancs brodés sur le dos, ventre plus clair.',
     },
   },
   {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NOURRITURES, TEXTES } from '@foliii/content';
-import { aUneIllustration, ICONES_MARCHE } from './Illustrations';
+import { aUneIllustration, ICONES_MARCHE, ICONES_NEIGE } from './Illustrations';
 
 describe('Illustrations (style jouet des rendus, pas d’émojis système)', () => {
   it('dessine chaque nourriture du menu', () => {
@@ -34,6 +34,13 @@ describe('Illustrations (style jouet des rendus, pas d’émojis système)', () 
 
   it('dessine les icônes du marché (pièce, cadenas, cœur cadenas, étoile)', () => {
     for (const emoji of Object.values(ICONES_MARCHE))
+      expect(aUneIllustration(emoji), emoji).toBe(true);
+  });
+});
+
+describe('Icônes du Mont Givre (J7)', () => {
+  it('dessine Parler, Offrir, Attendre, Partir, Rentrer et le flocon', () => {
+    for (const emoji of Object.values(ICONES_NEIGE))
       expect(aUneIllustration(emoji), emoji).toBe(true);
   });
 });
