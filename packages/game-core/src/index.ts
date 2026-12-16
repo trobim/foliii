@@ -57,6 +57,7 @@ export {
   aDeLaPlacePour,
   caseApparition,
   casesAcces,
+  casesAtteignablesAvec,
   casesDe,
   casesPossibles,
   cheminCabane,
@@ -122,3 +123,13 @@ export {
   type VueNeige,
   type VuePoupi,
 } from './neige';
+/* Cache-cache avec Chocolat : déblocage, parties récompensées du jour, cachettes d'une partie. */
+export {
+  cacheCacheDebloque,
+  cachettesCacheCache,
+  partiesCacheCacheRestantes,
+  type CachetteCacheCache,
+  type ObjetCachette,
+  type PartieCacheCache,
+} from './cacheCache';
+export { jourDansFuseau } from './jours';

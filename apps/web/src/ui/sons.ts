@@ -94,6 +94,8 @@ export function sonDeLAction(
   if (action.type === 'deplacerObjet') return 'pose';
   if (action.type === 'acheter' || action.type === 'servirVillageois') return 'piece';
   if (action.type === 'recompenseQuete' || action.type === 'recompenseQueteDuJour') return 'bravo';
+  // Cache-cache : Chocolat trouvée crie de joie (avec ou sans pièces).
+  if (action.type === 'cacheCache' && action.trouvee) return 'couic';
   return null;
 }
 

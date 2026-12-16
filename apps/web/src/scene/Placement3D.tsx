@@ -1,4 +1,13 @@
-import { useLayoutEffect, useMemo, useRef, type JSX, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type JSX,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useFrame } from '@react-three/fiber';
 import { TAILLES_FERME } from '@foliii/content';
 import { MeshStandardMaterial, Object3D, type Group, type InstancedMesh } from 'three';
@@ -16,6 +25,14 @@ import {
   type PlacementEnScene,
 } from './placementScene';
 import { useTaille } from './planContexte';
+import { secousse, type ForceSecousse } from './cacheCacheScene';
+
+/**
+ * Cache-cache : objets posés qui tremblent en ce moment (id → force), écrits par CacheCache3D et
+ * lus à chaque image par `ObjetPose` (petit roulis autour de la base). Hors partie : rien.
+ */
+export type SecoussesObjets = Map<ObjetId, ForceSecousse>;
+export const ContexteSecousses = createContext<RefObject<SecoussesObjets> | null>(null);
 
 /** Vitesse (par seconde) à laquelle l'objet rejoint sa case et sa hauteur : glissé doux. */
 const VITESSE_GLISSE = 14;
@@ -75,6 +92,8 @@ export function ObjetPose({
   const corps = useRef<Group>(null);
   const ombreSol = useRef<Group>(null);
   const premier = useRef(true);
+  const secousses = useContext(ContexteSecousses);
+  const tremble = useRef(false);
 
   useLayoutEffect(() => {
     // Première pose : directement à sa place (pas de glissé depuis le centre de l'île).
@@ -84,10 +103,19 @@ export function ObjetPose({
     if (corps.current) corps.current.rotation.y = angle;
   }, [x, z, angle]);
 
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
     const r = racine.current;
     const c = corps.current;
     if (!r || !c) return;
+    // Cache-cache : la cachette tremble (et se remet droite dès que c'est fini).
+    const force = secousses?.current?.get(objet) ?? null;
+    if (force !== null || tremble.current) {
+      const s = secousse(force, clock.elapsedTime);
+      c.rotation.x = s.rx;
+      c.rotation.z = s.rz;
+      c.scale.y = s.ecrase;
+      tremble.current = force !== null;
+    }
     const vitesse = deplacement?.objet === objet ? VITESSE_GLISSE : VITESSE_RELOGE;
     const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * vitesse);
     r.position.x += (x - r.position.x) * k;

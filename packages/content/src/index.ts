@@ -22,6 +22,8 @@ export * from './amis';
 
 /* J7 : le chemin de la Neige (Mont Givre, Givre sauvages, Poupi ; voir neige.ts). */
 export * from './neige';
+/* Mini-jeu : cache-cache avec Chocolat dans la ferme (voir cacheCache.ts). */
+export * from './cacheCache';
 
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 

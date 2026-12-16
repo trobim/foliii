@@ -5,6 +5,7 @@ import {
   suivreCle,
   FOV_PRAIRIE,
   PLACE_MENU,
+  cadrer,
   dansBornes,
   tournerVers,
   distanceAmortie,
@@ -98,5 +99,52 @@ describe('suivreCle', () => {
     const f = suivreCle(deg(-SEUIL_CLE + 1), false, deg(-3));
     expect(f.angle).toBeCloseTo(deg(-2));
     expect(suivreCle(f.cumul, true, deg(5)).angle).toBeCloseTo(deg(5));
+  });
+});
+
+describe('cadrage serré pendant une partie', () => {
+  const place = {
+    largeur: 390,
+    hauteur: 844,
+    fov: FOV_PRAIRIE,
+    yCentre: 422,
+    haut: 100,
+    bas: 20,
+    part: 0.9,
+  };
+  // Un carré de 10 de large vu de face (repère de la caméra), décalé vers la droite et le haut.
+  const carre = [
+    { x: -3, y: -2, z: 0 },
+    { x: 7, y: -2, z: 0 },
+    { x: -3, y: 4, z: 0 },
+    { x: 7, y: 4, z: 0 },
+  ];
+
+  it('remplit 90 % de la largeur et centre la ferme sous le bandeau', () => {
+    const r = cadrer(carre, place)!;
+    const ppu = place.hauteur / (2 * Math.tan((FOV_PRAIRIE * Math.PI) / 360) * r.distance);
+    expect(10 * ppu).toBeCloseTo(390 * 0.9, 3);
+    expect(r.dx).toBeCloseTo(2);
+    // Le centre du carré (y = 1) se voit au milieu de la place libre.
+    const yEcran = place.yCentre - (1 - r.dy) * ppu;
+    expect(yEcran).toBeCloseTo(100 + (844 - 120) / 2, 3);
+  });
+
+  it('se règle sur la hauteur si la place libre est trop basse (carte de fin, paysage)', () => {
+    const r = cadrer(carre, { ...place, largeur: 1180, hauteur: 820, yCentre: 410, haut: 240 })!;
+    const ppu = 820 / (2 * Math.tan((FOV_PRAIRIE * Math.PI) / 360) * r.distance);
+    expect(6 * ppu).toBeCloseTo((820 - 260) * 0.9, 3);
+    expect(10 * ppu).toBeLessThan(1180 * 0.9);
+  });
+
+  it('tient compte de la perspective (un coin proche paraît plus grand)', () => {
+    const proche = carre.map((p, k) => ({ ...p, z: k === 1 ? 5 : 0 }));
+    const plat = cadrer(carre, place)!;
+    const r = cadrer(proche, place)!;
+    expect(r.distance).toBeGreaterThan(plat.distance);
+  });
+
+  it('ne cadre rien sans points', () => {
+    expect(cadrer([], place)).toBeNull();
   });
 });

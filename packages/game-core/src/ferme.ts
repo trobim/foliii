@@ -19,6 +19,7 @@ import {
   trouverCochon,
 } from './etat';
 import { acheter } from './achats';
+import { jouerCacheCache } from './cacheCache';
 import { satisfaireEnvie } from './envies';
 import { evenementsEntre } from './evenements';
 import {
@@ -279,7 +280,8 @@ type ActionMarche = Extract<
       | 'garder'
       | 'recompenseQuete'
       | 'recompenseQueteDuJour'
-      | 'deplacerObjet';
+      | 'deplacerObjet'
+      | 'cacheCache';
   }
 >;
 type ActionSoin = Exclude<Action, ActionMarche | ActionNeige>;
@@ -300,7 +302,8 @@ const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'garder' ||
   a.type === 'recompenseQuete' ||
   a.type === 'recompenseQueteDuJour' ||
-  a.type === 'deplacerObjet';
+  a.type === 'deplacerObjet' ||
+  a.type === 'cacheCache';
 
 /** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
 const resultatJ3 = (
@@ -328,7 +331,7 @@ function nourrirEnvie(
   return envie ? resultatJ3({ ok: true, ...envie }, evenements, action.cochonId) : null;
 }
 
-/** Actions J3 : marché, achats, quêtes, garder ; v6 : déplacer un objet. `f` est déjà avancée jusqu'à `maintenant`. */
+/** Actions J3 : marché, achats, quêtes, garder ; v6 : déplacer un objet ; fin d'un cache-cache. `f` est déjà avancée jusqu'à `maintenant`. */
 function agirMarche(
   f: Ferme,
   action: ActionMarche,
@@ -353,6 +356,8 @@ function agirMarche(
       return resultat(recompenserQueteDuJour(f, action.quete));
     case 'deplacerObjet':
       return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
+    case 'cacheCache':
+      return resultat(jouerCacheCache(f, action.trouvee, maintenant));
   }
 }
 

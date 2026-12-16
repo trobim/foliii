@@ -11,9 +11,11 @@ import { Canvas } from '@react-three/fiber';
 import {
   ACHATS,
   NEIGE,
+  CACHE_CACHE,
   SOINS,
   TEXTES,
   TEXTES_AMIS,
+  TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   type AchatId,
@@ -32,6 +34,7 @@ import {
 import {
   actionsCochon,
   actionsNid,
+  cachettesCacheCache,
   auNid as cochonAuNid,
   enSiesteAuNid,
   estExtension,
@@ -83,6 +86,14 @@ import {
 } from '@foliii/game-core';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import { choisirMiniDefi, MiniDefi, type MiniDefiId } from '../minigames';
+import {
+  AvecCacheCache,
+  creerSuiviCacheCache,
+  PartieCacheCache,
+  peutJouerCacheCache,
+  useFinCacheCache,
+  type PartieLancee,
+} from './CacheCache';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { nidEnScene } from '../scene/nidScene';
 import { marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
@@ -342,6 +353,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setBilan(null);
         if (e.type === 'villageoisParti') reagir(texteDe(e.message));
         else textes.push(texteDe(e.message));
+        // Le niveau qui débloque le cache-cache : Piquou dit où le trouver.
+        if (e.type === 'niveauGagne' && e.niveau === CACHE_CACHE.niveauDeblocage) {
+          textes.push(TEXTES_CACHE_CACHE.debloque);
+        }
       }
       if (textes.length > 0) dire(...textes);
       jouer(sonDesEvenements(evenements));
@@ -423,6 +438,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const nidDuMenu: NidId = menuNid?.nid ?? 'nid';
   /** Mini-défi lancé par « Préparer le nid » (sur le nid `nid`). */
   const [defi, setDefi] = useState<{ id: MiniDefiId; graine: number; nid: NidId } | null>(null);
+  /**
+   * Cache-cache avec Chocolat (« Jouer » dans sa fiche) : la partie en cours, jouée dans la
+   * ferme. `null` : pas de partie (la scène retrouve la ferme normale, Chocolat réapparaît).
+   */
+  const [cacheCache, setCacheCache] = useState<PartieLancee | null>(null);
+  const enCacheCache = cacheCache !== null;
+  /** L'état de la partie, lu par la scène seulement (pas de rendu d'Ecran à chaque image). */
+  const [suiviCacheCache] = useState(creerSuiviCacheCache);
   const [dialogue, setDialogue] = useState<{ type: 'nom' | 'perou'; cochonId: string } | null>(
     null,
   );
@@ -519,11 +542,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setBulle((b) => ({ ...b, ouverte: true, n: b.n + 1 }));
   }, []);
   useEffect(() => {
-    // Pendant une visite, les nouvelles de ma ferme attendent le retour.
-    if (idAnnonce === undefined || aideOuverte || enVisite) return;
+    // Pendant une visite ou un cache-cache, les nouvelles de ma ferme attendent le retour.
+    if (idAnnonce === undefined || aideOuverte || enVisite || enCacheCache) return;
     const id = window.setTimeout(passerAnnonce, DUREE_ANNONCE_MS);
     return () => window.clearTimeout(id);
-  }, [idAnnonce, aideOuverte, enVisite, passerAnnonce]);
+  }, [idAnnonce, aideOuverte, enVisite, enCacheCache, passerAnnonce]);
 
   useEffect(() => {
     const id = window.setTimeout(() => setSalue(false), DUREE_SALUTATION_MS);
@@ -700,6 +723,41 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** Choix au clavier : un appui ouvre le menu de ce cochon d'Inde, un second le referme. */
   const basculerCochon = (id: string) => surSelection(id);
 
+  /* ---------- Cache-cache avec Chocolat ---------- */
+
+  /** Réponse de game-core à « trouvée » (pièces ou message), pour le bandeau de fin. */
+  const finCacheCache = useFinCacheCache(faire);
+  const effacerFin = finCacheCache.effacer;
+  const finirFin = finCacheCache.finir;
+
+  /**
+   * « Jouer » (fiche de Chocolat) ou « Rejouer » : une partie neuve, nouvelle graine. Mode
+   * concentration : menus fermés, coins, barre du haut et messages effacés ; seul le bandeau du
+   * cache-cache reste.
+   */
+  const lancerCacheCache = useCallback(() => {
+    fermerMenu();
+    setSalue(false);
+    setReaction(null);
+    const graine = graineAuHasard();
+    effacerFin();
+    setCacheCache({ graine, partie: cachettesCacheCache(ferme, graine) });
+  }, [ferme, fermerMenu, effacerFin]);
+
+  /** « Fermer » (ou Échap) : retour à la ferme normale. */
+  const fermerCacheCache = useCallback(() => {
+    setCacheCache(null);
+    effacerFin();
+  }, [effacerFin]);
+
+  /** Fin de partie : `finCacheCache.finir` n'envoie l'action qu'une fois par partie. */
+  const finirCacheCache = useCallback(
+    (trouvee: boolean) => {
+      if (cacheCache) finirFin(cacheCache.graine, trouvee);
+    },
+    [cacheCache, finirFin],
+  );
+
   // Échap ferme ce qui est ouvert (clavier, PC).
   const enDeplacement = useRef(false);
   useEffect(() => {
@@ -709,6 +767,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       if (enDeplacement.current) return;
       // Pendant un mini-défi, c'est « Passer » qui sort : Échap ne ferme rien derrière lui.
       if (defi) return;
+      // Cache-cache : Échap rentre à la ferme (comme « Fermer »).
+      if (cacheCache) {
+        fermerCacheCache();
+        return;
+      }
       // J5 : Offrir revient à la carte Copains ; Copains, la petite carte et la visite se ferment.
       if (offrirA) {
         setOffrirA(null);
@@ -775,6 +838,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     return () => window.removeEventListener('keydown', touche);
   }, [
     defi,
+    cacheCache,
+    fermerCacheCache,
     dialogue,
     carnet,
     fermerCarnet,
@@ -1409,6 +1474,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** Pas de geste de déplacement derrière une carte, un dialogue, le carnet ou un mini-défi. */
   const gesteActif =
     !defi &&
+    !enCacheCache &&
     !dialogue &&
     carnet === null &&
     carteCompte === null &&
@@ -1449,6 +1515,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
   const menuOuvert =
     menuScene ||
+    enCacheCache ||
     reglagesOuverts ||
     plusOuvert ||
     aideOuverte ||
@@ -1829,33 +1896,38 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             mouvementReduit={mouvementReduit}
           />
         ) : (
-          <Prairie
-            cochons={enScene}
-            sale={fermeVue.proprete < SOINS.seuilSale}
-            propreteCabane={fermeVue.proprete}
-            selectionId={enVisite ? null : selectionId}
-            onSelection={enVisite ? toucherCochonVisite : surSelection}
-            onCabane={enVisite ? undefined : toucherCabane}
-            immobileId={enVisite ? null : selectionId}
-            onPositionEcran={surPosition}
-            recentrer={recentrer}
-            mouvementReduit={mouvementReduit}
-            nid={nid}
-            nidsEnPlus={nidsEnPlus}
-            onToucherNid={enVisite ? undefined : toucherNid}
-            onToucherTerrain={enVisite ? undefined : toucherTerrain}
-            marche={marcheVue}
-            departs={enVisite ? [] : departs}
-            onToucherVillageois={enVisite ? undefined : toucherVillageois}
-            onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
-            boite={{ drapeau: !enVisite && amis.drapeau }}
-            onToucherBoite={enVisite ? undefined : toucherBoite}
-            deplacement={enVisite ? null : deplacementScene}
-            porteGlace={
-              enVisite ? null : { ouverte: vueNeige.ouvert, niveau: NEIGE.niveauDeblocage }
-            }
-            onToucherPorteGlace={enVisite ? undefined : toucherPorte}
-          />
+          <AvecCacheCache suivi={suiviCacheCache}>
+            {(partieEnScene) => (
+              <Prairie
+                cochons={enScene}
+                sale={fermeVue.proprete < SOINS.seuilSale}
+                propreteCabane={fermeVue.proprete}
+                selectionId={enVisite ? null : selectionId}
+                onSelection={enVisite ? toucherCochonVisite : surSelection}
+                onCabane={enVisite ? undefined : toucherCabane}
+                immobileId={enVisite || enCacheCache ? null : selectionId}
+                onPositionEcran={surPosition}
+                recentrer={recentrer}
+                mouvementReduit={mouvementReduit}
+                nid={nid}
+                nidsEnPlus={nidsEnPlus}
+                onToucherNid={enVisite ? undefined : toucherNid}
+                onToucherTerrain={enVisite ? undefined : toucherTerrain}
+                marche={marcheVue}
+                departs={enVisite ? [] : departs}
+                onToucherVillageois={enVisite ? undefined : toucherVillageois}
+                onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
+                boite={{ drapeau: !enVisite && amis.drapeau }}
+                onToucherBoite={enVisite ? undefined : toucherBoite}
+                deplacement={enVisite || enCacheCache ? null : deplacementScene}
+                cacheCache={enVisite ? null : partieEnScene}
+                porteGlace={
+                  enVisite ? null : { ouverte: vueNeige.ouvert, niveau: NEIGE.niveauDeblocage }
+                }
+                onToucherPorteGlace={enVisite || enCacheCache ? undefined : toucherPorte}
+              />
+            )}
+          </AvecCacheCache>
         )}
         <GestePlacement
           actif={gesteActif && !enVisite && !auMontGivre}
@@ -1940,7 +2012,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       </div>
 
-      <div className="zone zone-jetons" hidden={enVisite || auMontGivre}>
+      <div className="zone zone-jetons" hidden={enVisite || auMontGivre || enCacheCache}>
         <PorteClavier
           onToucher={() => {
             dernierAppui.current = null;
@@ -2121,6 +2193,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             boutonMenuConseille ?? envieDe(ferme, cochon.id, maintenant)?.nourriture ?? null
           }
           actions={actionsCochon(ferme, cochon.id)}
+          onJouer={peutJouerCacheCache(ferme, cochon.id) ? lancerCacheCache : undefined}
           onGarder={(garde) =>
             lancer({ type: 'garder', cochonId: cochon.id, garde }, TI.animations.calin)
           }
@@ -2354,6 +2427,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
       {carnet && (
         <Carnet ferme={ferme} maintenant={maintenant} nouvelles={carnet} onFermer={fermerCarnet} />
+      )}
+
+      {cacheCache && (
+        <PartieCacheCache
+          lancee={cacheCache}
+          suivi={suiviCacheCache}
+          fin={finCacheCache.fin}
+          onFini={finirCacheCache}
+          onRejouer={lancerCacheCache}
+          onFermer={fermerCacheCache}
+          mouvementReduit={mouvementReduit}
+        />
       )}
 
       {defi && (
