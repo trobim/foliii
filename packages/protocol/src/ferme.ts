@@ -342,6 +342,15 @@ export const RecoltesSchema = z.object({
   cerise: Stock,
 });
 
+/**
+ * Cache-cache avec Chocolat : parties gagnées et payées ce jour-là (AAAA-MM-JJ, jour de Zurich).
+ * Facultatif (pas de changement de version) : absent tant qu'aucune partie n'a été payée.
+ */
+export const CompteurCacheCacheSchema = z.object({
+  jour: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  parties: z.number().int().min(0),
+});
+
 /** Tous les nids d'une ferme sauvegardée (le 1er, puis ceux en plus). */
 const nidsDe = (f: {
   nid: z.infer<typeof NidSchema>;
@@ -399,6 +408,8 @@ export const FermeSchema = z
     verger: z.array(ArbrePlanteSchema.nullable()).max(BORNES_CULTURES.arbres).optional(),
     /** Le panier des récoltes (facultatif à la lecture). */
     recoltes: RecoltesSchema.optional(),
+    /** Cache-cache : le compteur du jour (facultatif). */
+    cacheCache: CompteurCacheCacheSchema.optional(),
     /** Quêtes du jour (facultatif ; `null` avant la fin des premiers pas). */
     quetesDuJour: QuetesDuJourSchema.nullable().optional(),
     /** Plus haut niveau dont le cadeau de Piquou est donné (facultatif). */
@@ -533,5 +544,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   }),
   /** Donner une récolte du panier à un cochon d'Inde. */
   z.object({ type: z.literal('donnerRecolte'), cochonId: Id, recolte: RecolteIdSchema }),
+  /** Fin d'une partie de cache-cache : `trouvee` = Chocolat trouvée à temps (ratée : rien). */
+  z.object({ type: z.literal('cacheCache'), trouvee: z.boolean() }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

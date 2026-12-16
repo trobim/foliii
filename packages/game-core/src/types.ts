@@ -17,6 +17,7 @@ import type {
   SexeId,
   TEXTES,
   TEXTES_CULTURES,
+  TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TEXTES_PLACEMENT,
   TypeId,
@@ -288,6 +289,18 @@ export interface Ferme {
    * niveau actuel, plafonné à 7 (les cadeaux commencent au niveau 8). Voir `donnerCadeauxNiveau`.
    */
   cadeauxNiveau?: number | undefined;
+  /**
+   * Cache-cache avec Chocolat : parties gagnées et payées le jour `jour` (CACHE_CACHE.fuseau).
+   * Facultatif (pas de changement de version) : absent tant qu'aucune partie n'a été payée ; un
+   * autre jour que celui de `maintenant` compte pour 0. Voir cacheCache.ts.
+   */
+  cacheCache?: CompteurCacheCache | undefined;
+}
+
+/** Cache-cache : parties gagnées et payées ce jour-là (AAAA-MM-JJ, jour de Zurich). */
+export interface CompteurCacheCache {
+  jour: string;
+  parties: number;
 }
 
 export type Action =
@@ -333,7 +346,12 @@ export type Action =
   /** Verger : cueillir les fruits qui attendent sur l'arbre (autant que le panier en prend). */
   | { type: 'cueillir'; emplacement: number }
   /** Donner une récolte du panier à un cochon d'Inde (comme un repas). */
-  | { type: 'donnerRecolte'; cochonId: string; recolte: RecolteId };
+  | { type: 'donnerRecolte'; cochonId: string; recolte: RecolteId }
+  /**
+   * Fin d'une partie de cache-cache avec Chocolat : `trouvee` = le joueur l'a trouvée à temps.
+   * Ratée : rien ne change.
+   */
+  | { type: 'cacheCache'; trouvee: boolean };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
@@ -372,6 +390,8 @@ export type Message = (
   | { groupe: 'placement'; cle: Exclude<keyof typeof TEXTES_PLACEMENT, 'objets'>; valeurs: Valeurs }
   /** Potager et verger : TEXTES_CULTURES, clé en chemin pointé (ex. `potager.plante`). */
   | { groupe: 'cultures'; cle: CleCultures; valeurs: Valeurs }
+  /** Cache-cache : TEXTES_CACHE_CACHE, clé en chemin pointé (ex. `fin.gagne`, `pasEncore`). */
+  | { groupe: 'cacheCache'; cle: CleCacheCache; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */
@@ -384,6 +404,8 @@ export type CleMarche = Chemins<typeof TEXTES_MARCHE>;
 
 /** Clés de TEXTES_CULTURES, en chemin pointé. */
 export type CleCultures = Chemins<typeof TEXTES_CULTURES>;
+/** Clés de TEXTES_CACHE_CACHE, en chemin pointé. */
+export type CleCacheCache = Chemins<typeof TEXTES_CACHE_CACHE>;
 
 /** Ce que Piquou doit annoncer après un passage du temps (voir `evenementsEntre`). */
 export type Evenement =

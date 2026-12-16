@@ -3,6 +3,7 @@ import {
   QUETES,
   TEXTES,
   TEXTES_CULTURES,
+  TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TEXTES_PLACEMENT,
   VILLAGEOIS,
@@ -49,6 +50,8 @@ function modeleDe(message: Message): string {
       return ACHATS.find((a) => a.id === message.cle)?.achete ?? '';
     case 'quete':
       return QUETES.find((q) => q.id === message.cle)?.consigne ?? '';
+    case 'cacheCache':
+      return parChemin(TEXTES_CACHE_CACHE, message.cle);
     case 'placement':
       return TEXTES_PLACEMENT[message.cle];
     case 'cultures':

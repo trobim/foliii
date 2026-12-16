@@ -6,6 +6,7 @@ import {
   NOURRITURES,
   SEXES,
   TEXTES_AMIS,
+  TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TEXTES_CULTURES,
   TYPES,
@@ -13,6 +14,7 @@ import {
   type RecolteId,
 } from '@foliii/content';
 import { panier as panierDe, type ActionCochon, type Cochon, type Ferme } from '@foliii/game-core';
+import { DessinCarotte } from '../minigames/Dessins';
 import { BoutonRond } from './BoutonAction';
 import {
   anglesSurArc,
@@ -266,6 +268,12 @@ interface Props {
   onGarder: (garde: boolean) => void;
   /** Potager, verger : donner une récolte du panier à ce cochon d'Inde. */
   onDonner?: ((recolte: RecolteId) => void) | undefined;
+  /**
+   * Cache-cache : « Jouer » dans la fiche de Chocolat seulement, une fois le jeu débloqué
+   * (`cacheCacheDebloque`). Il prend la ligne d'actions de la fiche (Chocolat, héroïne, n'a ni
+   * Garder ni Pérou) : les six boutons du cercle gardent leurs angles. Absent : pas de bouton.
+   */
+  onJouer?: (() => void) | undefined;
 }
 
 /** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
@@ -306,6 +314,7 @@ export function MenuCochon({
   actions,
   onGarder,
   onDonner,
+  onJouer,
 }: Props) {
   const [modePanier, setModePanier] = useState(false);
   const avecPanier = dispositionAvecPanier(actions, onDonner ? panierDe(ferme) : [], modePanier);
@@ -471,6 +480,14 @@ export function MenuCochon({
             >
               <Illustration emoji={ICONES_CULTURES.panier} classe="carte-perou-emoji" />
               {TEXTES_CULTURES.libelles.panier}
+            </button>
+          </div>
+        )}
+        {onJouer && (
+          <div className="carte-actions">
+            <button type="button" className="bouton carte-jouer" onClick={onJouer}>
+              <DessinCarotte classe="carte-jouer-dessin" />
+              {TEXTES_CACHE_CACHE.boutons.jouer}
             </button>
           </div>
         )}
