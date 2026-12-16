@@ -3,10 +3,12 @@ import {
   TEXTES_AMIS,
   TEXTES_COURSE,
   TEXTES_MARCHE,
+  TEXTES_NEIGE,
+  TYPES,
   type CoteFerme,
   type VillageoisId,
 } from '@foliii/content';
-import { satisfaction, type Ferme } from '@foliii/game-core';
+import { CIBLE_POUPI, satisfaction, type Ferme } from '@foliii/game-core';
 import { ACHATS_EMPLACEMENT, type AchatEmplacement } from '../scene/marcheScene';
 import { Etoile } from './BoutonAction';
 import { Illustration } from './Illustrations';
@@ -253,6 +255,81 @@ export function TerrainsClavier({
           {TEXTES_MARCHE.extensions.cotes[cote]}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** J7 : la porte de glace de la ferme, pour le clavier (à l'œil, on touche la porte). */
+export function PorteClavier({ onToucher }: { onToucher: () => void }) {
+  return (
+    <div className="cache-focus jeton-porte" data-evite-menu="">
+      <button type="button" className="bouton bouton-nid" onClick={onToucher}>
+        {TEXTES_NEIGE.libelles.porte}
+      </button>
+    </div>
+  );
+}
+
+interface MontGivreClavierProps {
+  /** Ids des Givre sauvages de l'île, dans l'ordre de leurs places. */
+  givres: readonly string[];
+  /** Poupi se montre (grotte ouverte) : son jeton. */
+  poupi: boolean;
+  choisi: string | null;
+  onGivre: (id: string) => void;
+  onPoupi: () => void;
+  onGrotte: () => void;
+  onPorte: () => void;
+}
+
+/**
+ * J7 : le Mont Givre pour le clavier et les lecteurs d'écran (à l'œil, on touche les Givre, la
+ * grotte et la porte dans la scène) : caché, il n'apparaît qu'au focus, comme la cabane.
+ */
+export function MontGivreClavier({
+  givres,
+  poupi,
+  choisi,
+  onGivre,
+  onPoupi,
+  onGrotte,
+  onPorte,
+}: MontGivreClavierProps) {
+  const L = TEXTES_NEIGE.libelles;
+  return (
+    <div
+      className="cache-focus choix-cochons jeton-mont-givre"
+      role="group"
+      aria-label={L.ile}
+      data-evite-menu=""
+    >
+      {givres.map((id, i) => (
+        <button
+          key={id}
+          type="button"
+          className="bouton jeton-bouton"
+          aria-pressed={id === choisi}
+          onClick={() => onGivre(id)}
+        >
+          {`${L.givreSauvage} ${i + 1}`}
+        </button>
+      ))}
+      {poupi && (
+        <button
+          type="button"
+          className="bouton jeton-bouton"
+          aria-pressed={choisi === CIBLE_POUPI}
+          onClick={onPoupi}
+        >
+          {TYPES.find((t) => t.id === CIBLE_POUPI)?.nom ?? L.grotte}
+        </button>
+      )}
+      <button type="button" className="bouton jeton-bouton" onClick={onGrotte}>
+        {L.grotte}
+      </button>
+      <button type="button" className="bouton jeton-bouton" onClick={onPorte}>
+        {L.porte}
+      </button>
     </div>
   );
 }

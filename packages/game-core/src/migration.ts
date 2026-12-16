@@ -9,6 +9,7 @@ import {
   NIDS,
   NOURRITURES,
   OBJETS_DEPLACABLES,
+  ORIGINES,
   QUETES,
   QUETES_DU_JOUR,
   RARETES,
@@ -19,6 +20,7 @@ import {
   type AchatId,
   type CartePostaleId,
   type CoteFerme,
+  type MondeId,
   type ObjetId,
   type QueteDuJourId,
   type SexeId,
@@ -27,6 +29,7 @@ import {
 import { champsJ3 } from './marche';
 import { tailleGrille } from './achats';
 import { estCoteFerme, estExtension, reparerExtensions } from './extensions';
+import { lireNeige, neigeDepart } from './neige';
 import { estJour } from './jours';
 import { reparerNids } from './nids';
 import { caseApparition, dispositionDepart, estRotation, reparerDisposition } from './placement';
@@ -51,8 +54,8 @@ import type {
 /** Champs ajoutés par J3 (marché du village). */
 type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 'marche';
 
-/** Champs ajoutés pendant la v6 (placement libre, extensions et leurs nids). */
-type ChampsV6 = 'disposition' | 'extensions' | 'nidsEnPlus';
+/** Champs ajoutés pendant la v6 (placement libre, extensions et leurs nids, Mont Givre). */
+type ChampsV6 = 'disposition' | 'extensions' | 'nidsEnPlus' | 'neige';
 
 /** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3 et v6. */
 export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | ChampsV6 | 'version'> & {
@@ -109,6 +112,7 @@ export function versV6(f: FermeV5): Ferme {
     disposition: dispositionDepart(),
     extensions: {},
     nidsEnPlus: {},
+    neige: neigeDepart(f.creeLe, f.majLe, f.cochons),
   });
   const tous = new Set(OBJETS_DEPLACABLES.map((o) => o.id));
   return finirV6({ ...g, disposition: dispositionDepart(tailleGrille(g)) }, tous);
@@ -139,6 +143,8 @@ const estEntier = (x: unknown, min: number): x is number =>
   typeof x === 'number' && Number.isInteger(x) && x >= min;
 const estId = (x: unknown): x is string => typeof x === 'string' && x.length > 0;
 const estTypeId = (x: unknown): x is TypeId => TYPES.some((t) => t.id === x);
+const estMonde = (x: unknown): x is MondeId =>
+  typeof x === 'string' && x !== 'prairie' && Object.hasOwn(ORIGINES, x);
 const estSexe = (x: unknown): x is SexeId => x === 'male' || x === 'femelle';
 const estPaire = (x: unknown): x is [string, string] =>
   Array.isArray(x) && x.length === 2 && x.every(estId);
@@ -256,6 +262,8 @@ function cochonV2(c: unknown): Cochon | null {
     if (typeof c.garde !== 'boolean') return null;
     if (c.garde) cochon.garde = true;
   }
+  // J7 : adopté dans un monde (un monde inconnu est oublié, il redevient un cochon d'Inde reçu).
+  if (estMonde(c.adopteAu)) cochon.adopteAu = c.adopteAu;
   // `enclos` (« 2 copains au pré », abandonné le 13 décembre 2026) : ignoré.
   // J5 : un pseudo abîmé ne fait pas perdre le cochon d'Inde, seulement la mention du cadeau.
   if (
@@ -510,6 +518,8 @@ function lireV6(x: Objet): Ferme | null {
     disposition: dispositionDepart(),
     extensions: lireExtensions(x),
     nidsEnPlus: lireNidsEnPlus(x),
+    // J7 : le Mont Givre, facultatif (absent : île neuve, stock plein, Poupi caché).
+    neige: lireNeige(x.neige, v5),
     ...lireProgression(x),
   });
   const disposition: Disposition = dispositionDepart(tailleGrille(base));

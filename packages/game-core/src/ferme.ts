@@ -17,14 +17,21 @@ import {
   modifierCochon,
   satisfaction,
   trouverCochon,
-  typeDe,
 } from './etat';
 import { acheter } from './achats';
 import { jouerCacheCache } from './cacheCache';
 import { satisfaireEnvie } from './envies';
 import { evenementsEntre } from './evenements';
-import { avancerMarche, champsJ3, evenementsProgression, garder, servirVillageois } from './marche';
+import {
+  avancerMarche,
+  champsJ3,
+  estHeros,
+  evenementsProgression,
+  garder,
+  servirVillageois,
+} from './marche';
 import { installerAuNid, messageNid, naitre } from './naissances';
+import { agirNeige, neigeDe, neigeDepart, rechargerAdoptions, type ActionNeige } from './neige';
 import { aLeNid, auNid as nidDuCochon, avecNid, nidDe, nidsDe } from './nids';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
@@ -82,6 +89,7 @@ export function creerFerme(maintenant: number): Ferme {
     ...champsJ3(maintenant, maintenant),
     disposition: dispositionDepart(),
     extensions: {},
+    neige: neigeDepart(maintenant, maintenant),
   };
 }
 
@@ -159,11 +167,13 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   f = installerAuNid(f, t);
   // Les cartes du Pérou d'abord (champignons offerts), puis le marché, qui compare à l'état
   // d'avant le passage du temps (naissances → XP, villageois, envies).
+  // J7 : les adoptions du Mont Givre se rechargent comme les champignons (jusqu'à `t`).
+  const neige = rechargerAdoptions(neigeDe(ferme), t);
   // Le nouveau jour d'abord : une naissance de ce matin compte pour les quêtes d'aujourd'hui.
   const g = avancerMarche(
     ferme,
     renouvelerQuetesDuJour(
-      recevoirCartes({ ...f, ...rechargerChampignons(ferme, maintenant) }, t),
+      recevoirCartes({ ...f, ...rechargerChampignons(ferme, maintenant), neige }, t),
       t,
     ),
   );
@@ -227,7 +237,9 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
   const f = avancerFerme(ferme, maintenant);
   const evenements = evenementsEntre(ferme, f);
   let r: Resultat;
-  if (estActionMarche(action)) {
+  if (estActionNeige(action)) {
+    r = resultatNeige(agirNeige(f, action), evenements);
+  } else if (estActionMarche(action)) {
     r = agirMarche(f, action, maintenant, evenements);
   } else {
     const envie = nourrirEnvie(f, action, maintenant, evenements);
@@ -274,7 +286,18 @@ type ActionMarche = Extract<
       | 'cacheCache';
   }
 >;
-type ActionSoin = Exclude<Action, ActionMarche>;
+type ActionSoin = Exclude<Action, ActionMarche | ActionNeige>;
+const estActionNeige = (a: Action): a is ActionNeige =>
+  a.type === 'gesteNeige' || a.type === 'adopterNeige';
+
+/** Résultat d'une action de la Neige (J7) : comme J3, avec le détail `neige` et la page du carnet. */
+const resultatNeige = (
+  r: ReturnType<typeof agirNeige>,
+  evenements: Resultat['evenements'],
+): Resultat => ({
+  ...resultatJ3(r, [...evenements, ...r.evenements], r.cochonId),
+  ...(r.neige ? { neige: r.neige } : {}),
+});
 const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'servirVillageois' ||
   a.type === 'acheter' ||
@@ -478,7 +501,8 @@ function appliquer(
       );
     }
     case 'nommer': {
-      if (typeDe(c.type).source !== 'naissance' || !c.parents) {
+      // Héros et cochons d'Inde reçus gardent leur nom ; un Givre adopté (J7) se renomme.
+      if (estHeros(c)) {
         return j2(false, message(MESSAGES_PEROU_NOM.nomHeros, c.nom));
       }
       const verdict = validerNom(action.nom);
@@ -492,7 +516,8 @@ function appliquer(
     }
     case 'perou': {
       // Jamais Popcorn ni Chocolat (ni un cochon d'Inde reçu), jamais un parent au nid.
-      if (typeDe(c.type).source !== 'naissance' || !c.parents) {
+      // Un Givre adopté (J7) peut partir.
+      if (estHeros(c)) {
         return j2(false, message(MESSAGES_PEROU_NOM.refusPerouHeros, c.nom));
       }
       if (nidDuCochon(f, cochonId) !== null) {

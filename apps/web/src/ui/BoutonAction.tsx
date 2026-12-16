@@ -29,6 +29,8 @@ interface BoutonRondProps {
   children?: ReactNode;
   /** Après le libellé (lu après lui) : texte pour les lecteurs d'écran, pastille posée sur le disque. */
   apres?: ReactNode;
+  /** Il attend (geste en cours) : grisé et `aria-disabled`, mais il garde le focus. */
+  desactive?: boolean;
 }
 
 /** Bouton rond avec un libellé dessous, posé autour d'un centre (menu en cercle, éventail). */
@@ -46,6 +48,7 @@ export function BoutonRond({
   sansTexte = false,
   children,
   apres,
+  desactive = false,
 }: BoutonRondProps) {
   return (
     <button
@@ -57,6 +60,7 @@ export function BoutonRond({
       }}
       aria-label={nomAccessible ?? (sansTexte ? texte : undefined)}
       aria-describedby={decritPar}
+      aria-disabled={desactive || undefined}
       onClick={onClick}
     >
       <span className="rond-disque">

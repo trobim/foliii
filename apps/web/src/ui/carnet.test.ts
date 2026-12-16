@@ -3,14 +3,17 @@ import { TYPES } from '@foliii/content';
 import { agir, avancerFerme, creerFerme, type Ferme } from '@foliii/game-core';
 import {
   bientotMonde,
+  cadenasPage,
   groupesVerrouilles,
+  pageObtenable,
   indicePageCachee,
   lireVues,
   precisionPage,
   pagesEnOrdre,
   pagesNouvelles,
 } from './carnet';
-import { identiteCochon } from './MenuCochon';
+import { identiteCochon, origineCochon } from './MenuCochon';
+import { obtenableMaintenant } from './neige';
 
 const T0 = 1_800_000_000_000;
 
@@ -69,7 +72,7 @@ describe('carnet', () => {
   it('une page cachée dit où chercher : à la ferme ou dans un monde', () => {
     const type = (id: string) => TYPES.find((t) => t.id === id)!;
     expect(indicePageCachee(type('skinny'))).toMatch(/ferme/);
-    expect(indicePageCachee(type('givre'))).toContain('Neige');
+    expect(indicePageCachee(type('braise'))).toContain('Volcan');
   });
 
   it('relit les pages vues, même abîmées', () => {
@@ -100,17 +103,53 @@ describe('fiche compacte', () => {
   });
 });
 
-describe('J2+ : cadenas « Monde Neige, bientôt »', () => {
+/** Une ferme au niveau de la porte de glace (NIVEAUX : 1900 XP pour le niveau 10). */
+const niveau10 = (): Ferme => ({ ...creerFerme(T0), xp: 1900 });
+
+/*
+ * Ces tests valent que `givre` et `poupi` aient `obtenable: false` ou `true` dans le contenu :
+ * pour la Neige, c'est la porte de glace qui décide (obtenableMaintenant).
+ */
+describe('J2+ et J7 : cadenas des mondes', () => {
   it('les pages des mondes sont groupées par monde, Neige d’abord, avec leur cadenas', () => {
-    const groupes = groupesVerrouilles(pagesEnOrdre(creerFerme(T0)));
+    const ferme = creerFerme(T0);
+    const groupes = groupesVerrouilles(pagesEnOrdre(ferme), ferme);
     expect(groupes[0]?.origine).toBe('neige');
-    expect(bientotMonde('neige')).toBe('Monde Neige, bientôt');
+    expect(bientotMonde('volcan')).toBe('Monde Volcan, bientôt');
     const ids = groupes.flatMap((g) => g.pages.map((p) => p.type.id));
     expect(ids.sort()).toEqual(
-      TYPES.filter((t) => !t.obtenable)
+      TYPES.filter((t) => !obtenableMaintenant(t, ferme))
         .map((t) => t.id)
         .sort(),
     );
     for (const g of groupes) for (const p of g.pages) expect(p.type.origine).toBe(g.origine);
+  });
+
+  it('porte fermée : Givre et Poupi sous le cadenas « Monde Neige, niveau 10 »', () => {
+    const ferme = creerFerme(T0);
+    expect(cadenasPage('neige')).toBe('Monde Neige, niveau 10');
+    const neige = groupesVerrouilles(pagesEnOrdre(ferme), ferme).find((g) => g.origine === 'neige');
+    expect(neige?.pages.map((p) => p.type.id).sort()).toEqual(['givre', 'poupi']);
+  });
+
+  it('porte ouverte : Givre et Poupi sont des pages cachées ordinaires, avec leur indice', () => {
+    const ferme = niveau10();
+    const pages = pagesEnOrdre(ferme);
+    const groupes = groupesVerrouilles(pages, ferme);
+    expect(groupes.some((g) => g.origine === 'neige')).toBe(false);
+    expect(groupes.length).toBeGreaterThan(0);
+    const givre = pages.find((p) => p.type.id === 'givre')!;
+    const poupi = pages.find((p) => p.type.id === 'poupi')!;
+    expect(pageObtenable(givre, ferme)).toBe(true);
+    expect(pageObtenable(poupi, ferme)).toBe(true);
+    expect(indicePageCachee(givre.type)).toContain('Mont Givre');
+    expect(indicePageCachee(poupi.type)).toContain('grotte');
+    // Les autres mondes gardent « bientôt ».
+    expect(cadenasPage('volcan')).toBe('Monde Volcan, bientôt');
+  });
+
+  it('un Givre adopté au Mont Givre : « Adopté au Mont Givre » sur sa fiche', () => {
+    expect(origineCochon({ adopteAu: 'neige' })).toBe('Adopté au Mont Givre');
+    expect(origineCochon({})).toBeNull();
   });
 });
