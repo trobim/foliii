@@ -74,16 +74,73 @@ En parallèle, chaque naissance a une chance de donner un **cochon d'Inde rare**
 
 - Le joueur reçoit une **petite cabane de jardin** et **2 cochons d'Inde : Popcorn (mâle) et Chocolat (femelle)** (décision de Fabio, 11 décembre 2026). Ce sont des héros légendaires (Espace et Jungle) ; pour les naissances, Popcorn compte comme un Américain et Chocolat comme une Abyssine.
 - **Mimou** (Volcan, feu) et **Poupi** (Neige, glace) sont à retrouver plus tard dans leurs mondes.
-- Un petit tutoriel guidé : nourrir, nettoyer, lancer une première reproduction, vendre un premier bébé.
+- Un petit tutoriel guidé en 8 étapes (section 3.1) : nourrir, faire boire, nettoyer, préparer le nid, ouvrir le carnet, confier un premier bébé, faire un premier achat.
 - Objectif du premier niveau : avoir 5 cochons d'Inde et faire sa première vente.
 
-### 3.1 Onboarding (idée de Fabio)
+### 3.1 Onboarding : le tutoriel (contrat validé par Fabio le 19 décembre 2026)
 
-- La mascotte guide est un **cactus kawaii** (nom à trouver) qui accompagne les premières minutes et revient donner des conseils.
-- Étapes courtes, une action à la fois, avec une flèche ou un doigt qui montre où taper : nourrir → nettoyer → premier mini-défi → première naissance → première vente → première amélioration.
-- Textes très courts et lisibles par un enfant, avec option **voix / lecture à voix haute**.
-- Chaque nouvelle fonction (croisements, carnet, nouveau monde, marketplace) a son **mini-tutoriel** au moment où elle se débloque, plutôt que tout au début.
-- On peut **passer** le tutoriel et le **revoir** plus tard depuis le menu.
+Données et textes : `packages/content/src/tutoriel.ts` (`ETAPES_TUTO`, `NOUVEAUTES`, `GUIDE`, `TUTO`, `TEXTES_TUTO`). Le guide est **Piquou**, le cactus kawaii. Le tuto ne donne ni pièces ni XP : les quêtes « premiers pas » (`QUETES`) paient comme avant.
+
+**Règles pour un enfant :** « Piquou te montre le jeu en 8 petits pas : un doigt montre où toucher. » « Quand quelque chose de nouveau s'ouvre, une carte te l'explique en 3 lignes. » « Une question ? Touche Piquou, puis Guide. »
+
+Règles de Fabio : on touche l'objet lui-même dans la scène, aucun panneau permanent, tous les messages en haut, boutons d'un seul mot, mode concentration pendant le tuto, textes courts (70 caractères au plus), jamais de punition, jamais « vendre » (on « confie »).
+
+#### Premiers pas (8 étapes, ids stables)
+
+Bandeau fin en haut : tête de Piquou, consigne, compteur « n/8 », lien « Passer ». Voile sombre avec un trou lumineux autour de la cible et un gros doigt animé ; le voile ne bloque jamais les touchers. Si une étape n'est pas encore possible, Piquou attend gentiment (texte `attente`) et le jeu continue.
+
+| N°  | Id           | Consigne (extrait)                                   | Cible, puis suite        | Fin                         |
+| --- | ------------ | ---------------------------------------------------- | ------------------------ | --------------------------- |
+| 1   | `bienvenue`  | Salut, moi c'est Piquou ! (carte, Go / Passer)       | Popcorn                  | bouton                      |
+| 2   | `camera`     | Glisse pour tourner la ferme, pince pour zoomer.     | geste mimé               | caméra bougée, ou OK à 8 s  |
+| 3   | `nourrir`    | Popcorn a faim. Touche-le !                          | Popcorn, puis le repas   | 1er repas donné             |
+| 4   | `boire`      | Chocolat a soif. Touche-la !                         | Chocolat, puis l'eau     | 1re eau                     |
+| 5   | `nettoyer`   | La cabane a besoin d'un coup de balai. Touche-la !   | cabane, puis le balai    | 1er nettoyage (même propre) |
+| 6   | `nid`        | Prépare le nid pour avoir des bébés.                 | nid, puis Préparer       | nid lancé                   |
+| 7   | `carnet`     | Un bébé ! Il entre dans ton carnet.                  | « + », puis Carnet       | carnet ouvert               |
+| 8   | `villageois` | Quelqu'un veut adopter un cochon d'Inde. Touche-le ! | villageois, puis Confier | 1er cochon d'Inde confié    |
+| 8   | `achat`      | Des pièces ! Elles servent à améliorer ta ferme.     | « + », puis la mangeoire | 1er achat                   |
+
+Fin : « Tu sais tout pour commencer. Touche-moi si tu as une question ! » Pendant la sieste au nid (3 min), l'étape 7 attend avec « Bébés en route ! Les barres au-dessus d'eux montrent leurs besoins. »
+
+- **Nouvelle ferme** : le tuto démarre tout seul (carte de bienvenue). Bouton discret « Passer ».
+- **Ferme existante** (sans champ `tuto`) : pas de tuto forcé. Piquou propose UNE fois « Un petit tour du jeu ? » (Go / Non). Les cartes « Nouveau ! » des fonctions déjà débloquées sont marquées vues, sauf celle du cache-cache (tout le monde la verra une fois).
+- **Revoir** : « Revoir le tuto » en bas du guide, et « Tuto » dans les Réglages (remet les premiers pas à l'étape 1, sans toucher aux quêtes ni aux pièces).
+
+#### Cartes « Nouveau ! » (une seule fois chacune, jamais pendant les premiers pas)
+
+Carte centrée : titre, petite illustration, 3 lignes numérotées par l'interface, bouton d'un mot (Jouer, Voir, OK), croix ; puis le doigt montre l'objet 4 s, sans voile. Si plusieurs cartes sont dues d'un coup, elles passent dans l'ordre de la table, à 45 s d'écart au moins (`TUTO.ecartNouveautesMs`). Les niveaux sont **lus** dans les tables (`ACHATS`, `CACHE_CACHE`, `NEIGE`), jamais recopiés.
+
+| Id           | Déclencheur (`declencheur`)                                            | Niveau aujourd'hui |
+| ------------ | ---------------------------------------------------------------------- | ------------------ |
+| `envie`      | `envie` : un cochon d'Inde a une envie                                 | -                  |
+| `cacheCache` | `niveau` : `CACHE_CACHE.niveauDeblocage` ; aussi avant la 1re partie   | 2                  |
+| `course`     | `objet` : l'arche de course est dans la ferme (toujours, dès le début) | 1                  |
+| `cabane`     | `niveau` de l'achat `cabane`                                           | 3                  |
+| `construire` | `niveau` de la première construction                                   | 4                  |
+| `jardin`     | `niveau` de l'achat `enclos`                                           | 5                  |
+| `potager`    | `niveau` de l'achat `potager`                                          | 6                  |
+| `verger`     | `niveau` de l'achat `verger`                                           | 8                  |
+| `copains`    | `ami` : premier ami, ou niveau de l'achat `enclos` atteint             | 5                  |
+| `perou`      | `fatigue` : le bouton Pérou apparaît la 1re fois (cabane pleine)       | -                  |
+| `neige`      | `niveau` : `NEIGE.niveauDeblocage`                                     | 10                 |
+
+Il n'y a pas de maladie dans le jeu : le Pérou reste toujours un choix (« C'est toi qui choisis »).
+
+#### Guide de Piquou
+
+Dans la carte plein écran de Piquou, bouton « Guide » : 8 tuiles d'un mot (Soigner, Bébés, Villageois : niveau 1 ; Construire : 4 ; Cache-cache : 2 ; Course : 1 ; Copains : 5 ; Mondes : 10). Une tuile pas encore débloquée est grisée avec un cadenas et « Niv. N ». Chaque tuile ouvre 2 ou 3 cartes courtes (les textes des cartes « Nouveau ! » + des compléments) et un bouton « Montre » qui ferme le guide et rejoue le doigt sur l'objet.
+
+#### Ce que dit le simulateur
+
+Le tuto ne change aucun chiffre d'économie (`node tools/simulateur/marche.ts 500 120`, 19/12) : 1re vente vers 4 min, mangeoire vers 9,5 min (75 % : 19 min), niveau 2 vers 10 min, niveau 3 vers 38 min, niveau 4 vers 79 min. Conséquences : l'étape 8 (`achat`) attend en général quelques minutes que les 60 pièces de la mangeoire soient là (texte d'attente « Encore quelques pièces… ») ; les cartes `course` puis `cacheCache` arrivent juste après le tuto (souvent déjà au niveau 2), espacées de 45 s ; ensuite environ une carte par niveau.
+
+#### Critères d'acceptation
+
+- **gameplay** : `ferme.tuto` facultatif `{ etape: EtapeTutoId | 'propose' | 'fini', vus: IdNouveau[] }` (types exportés par content) ; ferme neuve → `bienvenue` ; ancienne ferme → `propose` + `vus` = déblocages déjà atteints sauf `cacheCache`. L'avancement suit `ETAPES_TUTO[].fin` ; `nouveautesAMontrer(ferme)` applique `NOUVEAUTES[].declencheur` dans l'ordre de la table, jamais pendant les premiers pas, jamais un id déjà vu. Aucune pièce ni XP pour le tuto.
+- **interface** : textes lus dans `TEXTES_TUTO`, `ETAPES_TUTO`, `NOUVEAUTES`, `GUIDE` (aucun texte ni chiffre en dur) ; compteur « n/`NOMBRE_ETAPES_TUTO` » ; doigt sur `cible` puis `suite.cible` ; « OK » de la caméra après `TUTO.cameraOkApresMs` ; tuile verrouillée si niveau < `GUIDE[].niveau`.
+- **artiste-3d** : un repère écran pour chaque `CibleSceneTuto`.
+- **mini-jeux** : cache-cache avec `CACHE_CACHE.dureeDemoMs` (5 s), compte à rebours sur `compteAReboursMs` (3 s), carotte guidée après `delaiCarotteGuideeMs` (15 s) en 1re partie, doigt `doigtPremierePartieMs` (2 s) ; bandeaux `TEXTES_CACHE_CACHE.bandeaux.demo`, `recherche`, `carotteGuidee`.
 
 ---
 
@@ -659,15 +716,16 @@ Données : `packages/content/src/cacheCache.ts` (`CACHE_CACHE`, `OBJETS_CACHETTE
 
 **Règle pour un enfant :** « Chocolat file se cacher dans ta ferme. Touche les cachettes pour la trouver avant la fin du temps. Coincé ? Une carotte te donne un indice. » Raté : Chocolat sort toute seule en rigolant, rien n'est perdu, on rejoue.
 
-| Réglage            | Valeur                                                                                                                                       |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Déblocage          | niveau 2 (~10 min de jeu), bouton « Jouer » dans le menu de Chocolat                                                                         |
-| Démo / recherche   | 3 s / 40 s                                                                                                                                   |
-| Carottes (indices) | 3 par partie ; la bonne cachette tremble fort 2 s et montre un bout de Chocolat                                                              |
-| Indices auto       | à 12, 20, 27, 32, 36 et 39 s (écarts 8, 7, 5, 4, 3 s : de plus en plus souvent), frémissement + « Couic ! » 1 s                              |
-| Cachettes          | 6 à 8 (graine) : cabane, cachette, hutte de foin, tunnel, aire de jeu, sol tout doux, jouets ; complétées par des bottes de paille d'un jour |
-| Récompense         | 15 pièces par partie gagnée (= un commun confié pour une commande), 3 parties récompensées par jour (minuit à Zurich), puis pour le plaisir  |
-| XP                 | aucune : la courbe des niveaux et les plafonds du classement ne bougent pas                                                                  |
+| Réglage            | Valeur                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Déblocage          | niveau 2 (~10 min de jeu), bouton « Jouer » dans le menu de Chocolat                                                                           |
+| Démo / recherche   | 5 s (compte à rebours 3-2-1 compris) / 40 s                                                                                                    |
+| Première partie    | carte de règles avant (`NOUVEAUTES` `cacheCache`), doigt 2 s sur une cachette, carotte qui clignote à 15 s (« Touche une carotte : indice ! ») |
+| Carottes (indices) | 3 par partie ; la bonne cachette tremble fort 2 s et montre un bout de Chocolat                                                                |
+| Indices auto       | à 12, 20, 27, 32, 36 et 39 s (écarts 8, 7, 5, 4, 3 s : de plus en plus souvent), frémissement + « Couic ! » 1 s                                |
+| Cachettes          | 6 à 8 (graine) : cabane, cachette, hutte de foin, tunnel, aire de jeu, sol tout doux, jouets ; complétées par des bottes de paille d'un jour   |
+| Récompense         | 15 pièces par partie gagnée (= un commun confié pour une commande), 3 parties récompensées par jour (minuit à Zurich), puis pour le plaisir    |
+| XP                 | aucune : la courbe des niveaux et les plafonds du classement ne bougent pas                                                                    |
 
 Jamais le nid, Piquou, la boîte aux lettres ni les coins repas comme cachettes. Botte de paille : ronde et dodue, feutre jaune paille à brins cousus, ficelle corail en croix ; elle n'entre jamais dans l'état de la ferme.
 

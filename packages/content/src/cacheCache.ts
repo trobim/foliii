@@ -15,8 +15,20 @@ import type { ObjetId } from './placement';
 export const CACHE_CACHE = {
   /** Niveau du joueur qui débloque le bouton « Jouer » dans le menu de Chocolat (~10 min de jeu). */
   niveauDeblocage: 2,
-  /** Démo de départ : Chocolat court se cacher sous les yeux du joueur. */
-  dureeDemoMs: 3000,
+  /**
+   * Démo de départ : Chocolat court se cacher sous les yeux du joueur, éclairée (contrat du
+   * tutoriel, 19/12 : 5 s au lieu de 3 s, compte à rebours compris).
+   */
+  dureeDemoMs: 5000,
+  /** Compte à rebours « 3, 2, 1 » pendant les dernières ms de la démo (une seconde par chiffre). */
+  compteAReboursMs: 3000,
+  /**
+   * Première partie seulement : après ce temps de recherche sans trouver, la première carotte
+   * clignote et le bandeau dit `bandeaux.carotteGuidee`.
+   */
+  delaiCarotteGuideeMs: 15_000,
+  /** Première partie seulement : au début de la recherche, le doigt montre une cachette. */
+  doigtPremierePartieMs: 2000,
   /** Temps pour la trouver. */
   dureeRechercheMs: 40_000,
   /** Carottes (indices à la demande) au début de chaque partie. */
@@ -78,7 +90,7 @@ export const VISUEL_BOTTE_CACHE_CACHE =
 
 /**
  * Textes du cache-cache. Public 10-13 ans : courts, un peu d'humour, jamais de punition.
- * Bandeaux : 25 caractères au plus (un bandeau en haut d'un téléphone) ; messages : 60 au plus.
+ * Bandeaux : 30 caractères au plus (un bandeau en haut d'un téléphone) ; messages : 60 au plus.
  * Boutons : un seul mot (règle de Fabio). Sans émoji système : les carottes et le « couic »
  * sont dessinés.
  */
@@ -92,10 +104,12 @@ export const TEXTES_CACHE_CACHE = {
     fermer: 'Fermer',
   },
   bandeaux: {
-    /** Pendant la démo. */
-    demo: 'Chocolat se cache…',
-    /** Pendant la recherche (bandeau unique). */
-    recherche: 'Où est Chocolat ?',
+    /** Pendant la démo (avec le compte à rebours 3-2-1). */
+    demo: 'Regarde bien où elle va…',
+    /** Pendant la recherche : chaque cachette possible porte une pastille « ? ». */
+    recherche: 'Où est Chocolat ? Touche un ?',
+    /** Première partie, après `delaiCarotteGuideeMs` sans trouver : la 1re carotte clignote. */
+    carotteGuidee: 'Touche une carotte : indice !',
     /** Bonne cachette. */
     trouvee: 'Trouvée !',
   },

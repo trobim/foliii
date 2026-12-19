@@ -45,6 +45,16 @@ describe('cache-cache avec Chocolat : chiffres', () => {
     expect(CACHE_CACHE.dureeIndiceCarotteMs).toBeLessThan(CACHE_CACHE.dureeRechercheMs);
   });
 
+  it('suit le contrat du tutoriel : démo de 5 s avec 3-2-1, carotte guidée à 15 s', () => {
+    expect(CACHE_CACHE.dureeDemoMs).toBe(5000);
+    expect(CACHE_CACHE.compteAReboursMs).toBe(3000);
+    expect(CACHE_CACHE.compteAReboursMs).toBeLessThanOrEqual(CACHE_CACHE.dureeDemoMs);
+    expect(CACHE_CACHE.delaiCarotteGuideeMs).toBe(15_000);
+    expect(CACHE_CACHE.delaiCarotteGuideeMs).toBeLessThan(CACHE_CACHE.dureeRechercheMs);
+    expect(CACHE_CACHE.doigtPremierePartieMs).toBeGreaterThan(0);
+    expect(CACHE_CACHE.doigtPremierePartieMs).toBeLessThan(CACHE_CACHE.delaiCarotteGuideeMs);
+  });
+
   it('donne des indices automatiques de plus en plus rapprochés, tous pendant la recherche', () => {
     const t = CACHE_CACHE.indicesAutoMs;
     expect(t.length).toBeGreaterThanOrEqual(3);
@@ -105,12 +115,13 @@ describe('cache-cache avec Chocolat : textes', () => {
 
   it('a des bandeaux courts et des messages de 60 caractères au plus', () => {
     expect(TEXTES_CACHE_CACHE.bandeaux).toEqual({
-      demo: 'Chocolat se cache…',
-      recherche: 'Où est Chocolat ?',
+      demo: 'Regarde bien où elle va…',
+      recherche: 'Où est Chocolat ? Touche un ?',
+      carotteGuidee: 'Touche une carotte : indice !',
       trouvee: 'Trouvée !',
     });
     for (const s of Object.values(TEXTES_CACHE_CACHE.bandeaux))
-      expect(s.length).toBeLessThanOrEqual(25);
+      expect(s.length).toBeLessThanOrEqual(30);
     for (const s of chaines(TEXTES_CACHE_CACHE.fin)) expect(s.length).toBeLessThanOrEqual(60);
     for (const s of chaines(TEXTES_CACHE_CACHE.libelles)) expect(s.length).toBeLessThanOrEqual(30);
     expect(TEXTES_CACHE_CACHE.debloque.length).toBeLessThanOrEqual(70);
