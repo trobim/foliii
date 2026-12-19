@@ -81,6 +81,7 @@ export {
   etagesDebloques,
   modulesMaison,
   modulesOfferts,
+  noeudsTournes,
   plafondSol,
   posesPossibles,
   poserModule,

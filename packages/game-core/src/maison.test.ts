@@ -36,6 +36,7 @@ import {
   migrerFerme,
   modulesMaison,
   modulesOfferts,
+  noeudsTournes,
   nouvelleVisite,
   plafondSol,
   posesPossibles,
@@ -50,8 +51,9 @@ import {
   type PoseModule,
 } from './index';
 import { acheter, tailleGrille } from './achats';
-import { casesModule } from './maisonCases';
+import { casesModule, maisonTournee } from './maisonCases';
 import { reparerMaison } from './maison';
+import { reparerDisposition } from './placement';
 
 const HEURE = 60 * 60 * 1_000;
 const T0 = 1_000 * HEURE;
@@ -395,7 +397,7 @@ describe('maison et placement', () => {
     expect(casesAtteignablesAvec(g)).toEqual(casesAtteignablesAvec(f));
   });
 
-  it('déplacer la cabane emporte toute la maison ; refus si elle ne tient pas ; pas de rotation', () => {
+  it('déplacer la cabane emporte toute la maison ; refus si elle ne tient pas', () => {
     let f = base();
     f = pose({ ...f, xp: xpDu(6) }, 'manger', 2, 0, 2);
     const r = deplacerObjet(f, 'cabane', { i: 0, j: 3 }, 0);
@@ -412,16 +414,180 @@ describe('maison et placement', () => {
     expect(loin.ok).toBe(false);
     expect(loin.ferme).toBe(f);
     expect(texteDe(loin.message)).toBe(TEXTES_MAISON.refus.deplacer);
-    // Tourner : seulement sans module.
+    // Tourner sur place, collée au coin : la maison tournée sortirait de la ferme (refus doux).
     const tourne = deplacerObjet(f, 'cabane', { i: 0, j: 0 }, 3);
     expect(tourne.ok).toBe(false);
-    expect(texteDe(tourne.message)).toBe(TEXTES_MAISON.refus.tourner);
-    expect(casesPossibles(f, 'cabane', 3)).toEqual([]);
+    expect(tourne.ferme).toBe(f);
+    expect(texteDe(tourne.message)).toBe(TEXTES_MAISON.refus.deplacer);
     expect(deplacerObjet(ferme(4), 'cabane', { i: 0, j: 0 }, 3).ok).toBe(true);
-    // casesPossibles de la cabane : là où toute la maison tient.
-    for (const c of casesPossibles(f, 'cabane', 0)) {
-      expect(deplacerObjet(f, 'cabane', c, 0).ok).toBe(true);
+    // casesPossibles de la cabane : là où toute la maison (tournée) tient.
+    for (const r of [0, 1, 2, 3] as const) {
+      for (const c of casesPossibles(f, 'cabane', r)) {
+        expect(deplacerObjet(f, 'cabane', c, r).ok).toBe(true);
+      }
     }
+  });
+
+  it('tourner la cabane fait tourner toute la maison d’un quart de tour, comme un seul bloc', () => {
+    // Cabane (0, 0), chambre (2, 0) à droite, cuisine sur la chambre, salle de jeu sur la cabane.
+    let f = base();
+    f = pose({ ...f, xp: xpDu(8) }, 'manger', 2, 0, 2);
+    f = pose(f, 'jouer', 0, 0, 2);
+    // Place nette au milieu (les objets qui gênent partent au fond à droite).
+    f = deplacerObjet(f, 'nid', { i: 6, j: 3 }, 1).ferme;
+    // Un quart de tour (porte à gauche) : ce qui était à droite (+i) passe devant (+j).
+    const r1 = deplacerObjet(f, 'cabane', { i: 2, j: 1 }, 1);
+    expect(r1.ok, texteDe(r1.message)).toBe(true);
+    expect(texteDe(r1.message)).toBe(TEXTES_PLACEMENT.pose);
+    expect(r1.ferme.disposition.cabane).toEqual({ i: 2, j: 1, rotation: 1 });
+    expect(modulesMaison(r1.ferme).map((m) => [m.id, m.sorte, m.i, m.j, m.etage])).toEqual([
+      ['m1', 'dormir', 2, 3, 1],
+      ['m2', 'manger', 2, 3, 2],
+      ['m3', 'jouer', 2, 1, 2],
+    ]);
+    expect(dispositionValide(r1.ferme)).toBe(true);
+    expect(reparerMaison(r1.ferme)).toBe(r1.ferme);
+    // Demi-tour (porte au fond) : la chambre passe à gauche (−i).
+    const r2 = deplacerObjet(f, 'cabane', { i: 3, j: 2 }, 2);
+    expect(r2.ok, texteDe(r2.message)).toBe(true);
+    expect(modulesMaison(r2.ferme).map((m) => [m.i, m.j])).toEqual([
+      [1, 2],
+      [1, 2],
+      [3, 2],
+    ]);
+    // Trois quarts (porte à droite) : la chambre passe au fond (−j).
+    const r3 = deplacerObjet(f, 'cabane', { i: 2, j: 3 }, 3);
+    expect(r3.ok, texteDe(r3.message)).toBe(true);
+    expect(modulesMaison(r3.ferme).map((m) => [m.i, m.j])).toEqual([
+      [2, 1],
+      [2, 1],
+      [2, 3],
+    ]);
+    // La porte n'est jamais bouchée par un module.
+    for (const g of [r1.ferme, r2.ferme, r3.ferme]) {
+      const devant = cle(cheminCabane(g)[0]!);
+      expect(
+        modulesMaison(g)
+          .filter((m) => m.etage === 1)
+          .flatMap(casesModule)
+          .map(cle),
+      ).not.toContain(devant);
+    }
+    // La scène montre la maison tournée pendant le déplacement : mêmes éléments, mêmes voisins
+    // que la vraie maison une fois posée (les côtés tournent avec elle).
+    const ici = f.disposition.cabane;
+    for (const t of [r1, r2, r3]) {
+      const vers = t.ferme.disposition.cabane;
+      expect(noeudsTournes(voisinsMaison(f), ici, vers)).toEqual(voisinsMaison(t.ferme));
+      // Tournée sur place (la scène la déplace ensuite d'un bloc).
+      const surPlace = { ...ici, rotation: vers.rotation };
+      const decale = (c: { i: number; j: number }) => ({
+        i: c.i + vers.i - ici.i,
+        j: c.j + vers.j - ici.j,
+      });
+      expect(
+        noeudsTournes(voisinsMaison(f), ici, surPlace).map((n) => ({
+          ...n,
+          ...decale(n),
+          cases: n.cases.map(decale),
+          voisins: n.voisins.map((v) => ({ ...v, cases: v.cases.map(decale) })),
+        })),
+      ).toEqual(voisinsMaison(t.ferme));
+    }
+    expect(noeudsTournes(voisinsMaison(f), ici, ici)).toEqual(voisinsMaison(f));
+    // Plus de refus « tourner » : la clé n'existe plus.
+    expect('tourner' in TEXTES_MAISON.refus).toBe(false);
+  });
+
+  it('quatre quarts de tour sur place redonnent exactement la maison de départ', () => {
+    // Grande ferme (14 × 14), cabane en (0, 0) : chambre à droite avec une cuisine dessus, salle
+    // de jeu au fond, un tunnel à gauche.
+    let f = agrandir(ferme(10), 3);
+    f = deplacerObjet(f, 'cabane', { i: 0, j: 0 }, 0).ferme;
+    expect(f.disposition.cabane).toEqual({ i: 0, j: 0, rotation: 0 });
+    f = pose(f, 'dormir', 2, 0);
+    f = pose(f, 'manger', 2, 0, 2);
+    f = pose(f, 'jouer', 0, -2);
+    f = pose(f, 'tunnel', -1, 0);
+    const attendu: [number, number][][] = [
+      [
+        [2, 0],
+        [2, 0],
+        [0, -2],
+        [-1, 0],
+      ],
+      [
+        [0, 2],
+        [0, 2],
+        [2, 0],
+        [1, -1],
+      ],
+      [
+        [-2, 0],
+        [-2, 0],
+        [0, 2],
+        [2, 1],
+      ],
+      [
+        [0, -2],
+        [0, -2],
+        [-2, 0],
+        [0, 2],
+      ],
+    ];
+    let g = f;
+    for (const r of [1, 2, 3, 0] as const) {
+      const t = deplacerObjet(g, 'cabane', { i: 0, j: 0 }, r);
+      expect(t.ok, `rotation ${r} : ${texteDe(t.message)}`).toBe(true);
+      g = t.ferme;
+      expect(modulesMaison(g).map((m) => [m.i, m.j])).toEqual(attendu[r]);
+      expect(dispositionValide(g)).toBe(true);
+      expect(reparerMaison(g)).toBe(g);
+    }
+    expect(g.maison).toEqual(f.maison);
+    expect(g.disposition.cabane).toEqual(f.disposition.cabane);
+  });
+
+  it('tourner la maison : refus doux si elle ne tient pas, les petites plantes sont poussées', () => {
+    let f = pose({ ...base(), xp: xpDu(8) }, 'manger', 2, 0, 2);
+    f = deplacerObjet(f, 'nid', { i: 6, j: 3 }, 1).ferme;
+    // La chambre tournée tomberait sur le biberon (5, 0) : refus, rien ne bouge.
+    const bute = deplacerObjet(f, 'cabane', { i: 5, j: 2 }, 3);
+    expect(bute.ok).toBe(false);
+    expect(bute.ferme).toBe(f);
+    expect(texteDe(bute.message)).toBe(TEXTES_MAISON.refus.deplacer);
+    // Une fleur sous la future chambre : elle s'écarte, rien d'autre ne bouge.
+    const g = deplacerObjet(f, 'fleur1', { i: 2, j: 4 }, 0).ferme;
+    expect(g.disposition.fleur1).toEqual({ i: 2, j: 4, rotation: 0 });
+    const r = deplacerObjet(g, 'cabane', { i: 2, j: 1 }, 1);
+    expect(r.ok, texteDe(r.message)).toBe(true);
+    const chambre = new Set(casesModule(modulesMaison(r.ferme)[0]!).map(cle));
+    expect(chambre.has(cle(r.ferme.disposition.fleur1))).toBe(false);
+    for (const [id, p] of Object.entries(g.disposition)) {
+      if (id !== 'fleur1' && id !== 'cabane') {
+        expect(r.ferme.disposition[id as keyof typeof g.disposition]).toEqual(p);
+      }
+    }
+  });
+
+  it('réparer : une cabane avec maison peut changer de rotation pour tenir', () => {
+    // Chambre et salle de jeu derrière la cabane (0, 1) : elles sortent de la ferme par le fond.
+    // Le plus près qui tient : sur place, demi-tour (les modules passent devant, porte au fond).
+    const f = avecMaison(ferme(4), [
+      { id: 'm1', sorte: 'dormir', i: 0, j: -1, etage: 1 },
+      { id: 'm2', sorte: 'jouer', i: 0, j: -3, etage: 1 },
+    ]);
+    const g = reparerDisposition({
+      ...f,
+      disposition: { ...f.disposition, cabane: { i: 0, j: 1, rotation: 0 } },
+    });
+    expect(g.disposition.cabane).toEqual({ i: 0, j: 1, rotation: 2 });
+    expect(modulesMaison(g).map((m) => [m.id, m.i, m.j])).toEqual([
+      ['m1', 0, 3],
+      ['m2', 0, 5],
+    ]);
+    expect(dispositionValide(g)).toBe(true);
+    expect(reparerMaison(g)).toBe(g);
   });
 
   it('petites plantes : un module ou la maison posés dessus les poussent, jamais l’inverse', () => {
@@ -580,6 +746,8 @@ describe('maison : invariants (propriété)', () => {
       type: fc.constant('cabane' as const),
       i: fc.integer({ min: -4, max: 11 }),
       j: fc.integer({ min: -4, max: 11 }),
+      // Déplacer et tourner en même temps : toute la maison suit.
+      rotation: fc.constantFrom(0, 1, 2, 3) as fc.Arbitrary<0 | 1 | 2 | 3>,
     }),
   );
 
@@ -612,7 +780,12 @@ describe('maison : invariants (propriété)', () => {
               const m = modulesMaison(f)[c.n % Math.max(1, modulesMaison(f).length)];
               if (m) f = retirerModule(f, m.id).ferme;
             } else {
-              f = deplacerObjet(f, 'cabane', c, f.disposition.cabane.rotation).ferme;
+              const avant = modulesMaison(f);
+              f = deplacerObjet(f, 'cabane', c, c.rotation).ferme;
+              // Ni module perdu ni module en plus : mêmes ids, mêmes sortes, mêmes étages.
+              expect(modulesMaison(f).map((m) => [m.id, m.sorte, m.etage])).toEqual(
+                avant.map((m) => [m.id, m.sorte, m.etage]),
+              );
             }
             expect(f.pieces).toBeGreaterThanOrEqual(0);
             expect(valeur(f)).toBe(v0);
@@ -632,6 +805,100 @@ describe('maison : invariants (propriété)', () => {
             }
             // Tout relié, tout porté : la maison relue est déjà en ordre.
             expect(reparerMaison(f)).toBe(f);
+          }
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+
+  it('tourner quatre fois redonne exactement la maison de départ', () => {
+    const module = fc.record({
+      sorte: fc.constantFrom(...SORTES_MODULES),
+      i: fc.integer({ min: -9, max: 16 }),
+      j: fc.integer({ min: -9, max: 16 }),
+      etage: fc.constantFrom(1, 2, 3) as fc.Arbitrary<EtageMaison>,
+    });
+    const rotation = fc.constantFrom(0, 1, 2, 3) as fc.Arbitrary<0 | 1 | 2 | 3>;
+    const pose = fc.record({
+      i: fc.integer({ min: -9, max: 16 }),
+      j: fc.integer({ min: -9, max: 16 }),
+      rotation,
+    });
+    fc.assert(
+      fc.property(fc.array(module, { maxLength: 8 }), pose, (ms, depart) => {
+        const f = avecMaison(
+          ferme(4),
+          ms.map((m, n) => ({ ...m, id: `m${n + 1}` })),
+        );
+        let g = f;
+        let ici = depart;
+        for (let k = 0; k < 4; k++) {
+          const vers = { ...ici, rotation: ((ici.rotation + 1) % 4) as 0 | 1 | 2 | 3 };
+          const h = maisonTournee(g, ici, vers);
+          // Un quart de tour garde chaque module entier, à son étage, sous le même id.
+          expect(modulesMaison(h).map((m) => [m.id, m.sorte, m.etage])).toEqual(
+            modulesMaison(g).map((m) => [m.id, m.sorte, m.etage]),
+          );
+          // Les cases ne se chevauchent pas plus qu'avant (un module n'est jamais à deux endroits).
+          const cases = (x: Ferme) =>
+            new Set(
+              modulesMaison(x).flatMap((m) => casesModule(m).map((c) => `${m.etage}:${cle(c)}`)),
+            ).size;
+          expect(cases(h)).toBe(cases(g));
+          g = h;
+          ici = vers;
+        }
+        expect(g.maison).toEqual(f.maison);
+        // Tourner puis revenir, d'ailleurs, redonne la même maison décalée.
+        const loin = { i: depart.i + 3, j: depart.j - 2, rotation: depart.rotation };
+        expect(maisonTournee(maisonTournee(f, depart, loin), loin, depart).maison).toEqual(
+          f.maison,
+        );
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it('tourner sur place quatre fois de suite (vraie règle) redonne la maison et la cabane', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 3 }),
+        fc.array(
+          fc.record({
+            sorte: fc.constantFrom(...SORTES_MODULES),
+            di: fc.integer({ min: -3, max: 3 }),
+            dj: fc.integer({ min: -3, max: 3 }),
+            etage: fc.constantFrom(1, 2, 3) as fc.Arbitrary<EtageMaison>,
+          }),
+          { maxLength: 8 },
+        ),
+        fc.record({ i: fc.integer({ min: -1, max: 4 }), j: fc.integer({ min: -1, max: 4 }) }),
+        (terrain, poses, coin) => {
+          // La cabane au milieu d'abord, puis des modules tout autour d'elle.
+          let f: Ferme = agrandir(ferme(10), terrain);
+          f = deplacerObjet(f, 'cabane', coin, 0).ferme;
+          for (const p of poses) {
+            const { i, j } = f.disposition.cabane;
+            f = poserModule(f, { sorte: p.sorte, i: i + p.di, j: j + p.dj, etage: p.etage }).ferme;
+          }
+          let g = f;
+          let tours = 0;
+          for (let k = 0; k < 4; k++) {
+            const ici = g.disposition.cabane;
+            const r = deplacerObjet(g, 'cabane', ici, ((ici.rotation + 1) % 4) as 0 | 1 | 2 | 3);
+            if (!r.ok) {
+              expect(r.ferme).toBe(g);
+              break;
+            }
+            expect(dispositionValide(r.ferme)).toBe(true);
+            expect(reparerMaison(r.ferme)).toBe(r.ferme);
+            g = r.ferme;
+            tours += 1;
+          }
+          if (tours === 4) {
+            expect(g.maison).toEqual(f.maison);
+            expect(g.disposition.cabane).toEqual(f.disposition.cabane);
           }
         },
       ),

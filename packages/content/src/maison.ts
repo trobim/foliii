@@ -235,9 +235,7 @@ export const TEXTES_MAISON = {
     couperait: 'Sans lui, un bout de la maison serait coupé du reste !',
     /** On ne range pas la cabane de base. */
     cabaneBase: 'La cabane de base reste toujours là. C’est le cœur de la maison !',
-    /** Tourner la cabane quand des modules y sont collés (v1). */
-    tourner: 'Range les modules collés avant de tourner la cabane.',
-    /** Déplacer la maison entière là où elle ne tient pas. */
+    /** Déplacer ou tourner la maison entière là où elle ne tient pas. */
     deplacer: 'Toute la maison ne tient pas là. Essaie un peu plus loin !',
     dejaRange: 'Ce module est déjà rangé !',
   },

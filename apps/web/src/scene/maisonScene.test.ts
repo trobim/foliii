@@ -17,6 +17,7 @@ import {
   entreesMaison,
   etatEtage,
   hautSurCabane,
+  noeudsSouleves,
   origineMaison,
   parcoursMaison,
   piecesMaison,
@@ -25,6 +26,7 @@ import {
 } from './maisonScene';
 import { lieuxMaison, cheminDepuis, profilEn } from './jeuxScene';
 import { PALETTES } from './palettes';
+import type { DeplacementEnScene } from './placementScene';
 
 /** Une ferme de 14 × 14 où tout est débloqué, cabane à son coin de départ. */
 function ferme(): Ferme {
@@ -251,5 +253,33 @@ describe('les cochons d’Inde dans la maison', () => {
     const n = voisinsMaison(f);
     const d = porteDe(f).devant;
     expect(lieuxMaison(n, porteDe(f), new Set([`${d.i},${d.j}`]), 14)).toEqual([]);
+  });
+});
+
+describe('la maison suit la cabane qu’on déplace', () => {
+  it('tournée avec la rotation visée, sur place (ObjetPose la déplace d’un bloc)', () => {
+    const f = avec(['dormir', 2, 0, 1], ['manger', 2, 0, 2]);
+    const n = voisinsMaison(f);
+    const pose = f.disposition.cabane;
+    const vise = (rotation: 0 | 1 | 2 | 3): DeplacementEnScene => ({
+      objet: 'cabane',
+      rotation,
+      coin: { i: pose.i + 3, j: pose.j + 1 },
+      valide: true,
+      possibles: [],
+    });
+    // Sans déplacement, ou sans quart de tour : la même maison (même référence).
+    expect(noeudsSouleves(n, pose, null)).toBe(n);
+    expect(noeudsSouleves(n, pose, vise(pose.rotation))).toBe(n);
+    expect(noeudsSouleves(n, pose, { ...vise(1), objet: 'nid' })).toBe(n);
+    // Un quart de tour : la chambre passe devant la cabane (+j), la cabane reste à sa place.
+    const t = noeudsSouleves(n, pose, vise(1));
+    const chambre = t.find((x) => x.id === 'm1')!;
+    expect([chambre.i, chambre.j]).toEqual([pose.i, pose.j + 2]);
+    expect(t.find((x) => x.id === 'cabane')!.cases).toEqual(
+      n.find((x) => x.id === 'cabane')!.cases,
+    );
+    expect(t.find((x) => x.id === 'cabane')!.voisins.map((v) => v.cote)).toEqual(['avant']);
+    expect(origineMaison(t)).toEqual(origineMaison(n));
   });
 });

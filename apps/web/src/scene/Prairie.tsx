@@ -27,7 +27,13 @@ import { BarreSante } from './BarreSante';
 import { Menage, Saletes, Sol } from './Decor';
 import { ClotureModele, PiquouModele } from './DecorModeles';
 import { Maison, type FantomeModule, type PlaceFantome } from './Maison';
-import { casesSolMaison, hautSurCabane, type EtageVu, type PorteMaison } from './maisonScene';
+import {
+  casesSolMaison,
+  hautSurCabane,
+  noeudsSouleves,
+  type EtageVu,
+  type PorteMaison,
+} from './maisonScene';
 import {
   ContexteSecousses,
   ObjetPose,
@@ -556,6 +562,14 @@ export function Prairie({
   const casesCultures = (cultures?.parcelles ?? []).map((c) => cleCase(c.case));
   // La maison en modules (game-core `voisinsMaison`) ; sans données, la cabane de base seule.
   const noeuds = useNoeudsMaison(marche?.maison, placement, plan.taille);
+  // Pendant un déplacement de la cabane, la maison montrée tourne avec la rotation visée.
+  const poseCabane = placement.disposition.cabane;
+  const rotationVisee = deplacement?.objet === 'cabane' ? deplacement.rotation : null;
+  const noeudsVus = useMemo(
+    () => noeudsSouleves(noeuds, poseCabane, deplacement),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la pose et la rotation visée suffisent
+    [noeuds, poseCabane.i, poseCabane.j, poseCabane.rotation, rotationVisee],
+  );
   const casesMaison = casesSolMaison(noeuds);
   const clePrises = [
     ...new Set([...casesOccupees(placement, plan.taille), ...casesCultures, ...casesMaison]),
@@ -771,7 +785,8 @@ export function Prairie({
             }}
           >
             {/* La maison se déplace avec la cabane (étape B) : posée à sa pose, soulevée pendant
-                un déplacement ; les modules suivent sans tourner (`fixe`). */}
+                un déplacement ; les modules suivent d'un bloc (`fixe`), tournés avec la rotation
+                visée (`noeudsSouleves`). */}
             <ObjetPose
               objet="cabane"
               sol={null}
@@ -783,7 +798,7 @@ export function Prairie({
                 <>
                   <Maison
                     palette={palette}
-                    noeuds={noeuds}
+                    noeuds={noeudsVus}
                     porte={porte}
                     etageVu={etageVu}
                     fantome={fantomeModule}

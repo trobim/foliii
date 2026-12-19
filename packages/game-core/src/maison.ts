@@ -11,7 +11,13 @@ import {
   type SorteModule,
 } from '@foliii/content';
 import { prochaineCabane, tailleGrille } from './achats';
-import { casesModule, casesSolModules, modulesDe, modulesOfferts } from './maisonCases';
+import {
+  caseTournee,
+  casesModule,
+  casesSolModules,
+  modulesDe,
+  modulesOfferts,
+} from './maisonCases';
 import { niveauDe } from './niveaux';
 import {
   casesDe,
@@ -21,7 +27,7 @@ import {
   reparerDisposition,
   verifierCasesMaison,
 } from './placement';
-import type { CaseFerme, Ferme, MaisonFerme, Message, ModuleMaison, Valeurs } from './types';
+import type { CaseFerme, Ferme, MaisonFerme, Message, ModuleMaison, Pose, Valeurs } from './types';
 
 /*
  * La maison en modules (décisions de Fabio, 19 décembre 2026 ; docs/game-design.md, section 9.1).
@@ -474,6 +480,41 @@ export function voisinsMaison(ferme: Ferme): NoeudMaison[] {
       voisins,
       dessous,
       dessus,
+    };
+  });
+}
+
+/** Rang de chaque côté dans l'ordre des voisins (avant, gauche, arrière, droite). */
+const RANG_COTE = new Map(DIRECTIONS.map((d, n) => [d.cote, n]));
+const parRangee = (a: CaseFerme, b: CaseFerme) => a.j - b.j || a.i - b.i;
+
+/**
+ * Le graphe de la maison (`voisinsMaison`) quand la cabane passe de la pose `depuis` à la pose
+ * `vers`, toute la maison tournée d'un bloc autour du centre de la cabane (`caseTournee`) : les
+ * cases tournent, les côtés des voisins aussi (avant → gauche → arrière → droite à chaque quart
+ * de tour). Donne exactement `voisinsMaison` de la ferme où la cabane a été déplacée ainsi. Pour
+ * la scène : la maison montrée tournée pendant qu'on déplace la cabane.
+ */
+export function noeudsTournes(
+  noeuds: readonly NoeudMaison[],
+  depuis: Pose,
+  vers: Pose,
+): NoeudMaison[] {
+  const tours = (((vers.rotation - depuis.rotation) % 4) + 4) % 4;
+  const tourne = (cases: readonly CaseFerme[]) =>
+    cases.map((c) => caseTournee(c, depuis, vers)).sort(parRangee);
+  const cote = (c: CoteAcces): CoteAcces => DIRECTIONS[(RANG_COTE.get(c)! + tours) % 4]!.cote;
+  return noeuds.map((n) => {
+    const cases = tourne(n.cases);
+    const voisins = n.voisins
+      .map((v) => ({ id: v.id, cote: cote(v.cote), cases: tourne(v.cases) }))
+      .sort((a, b) => RANG_COTE.get(a.cote)! - RANG_COTE.get(b.cote)!);
+    return {
+      ...n,
+      i: Math.min(...cases.map((c) => c.i)),
+      j: Math.min(...cases.map((c) => c.j)),
+      cases,
+      voisins,
     };
   });
 }

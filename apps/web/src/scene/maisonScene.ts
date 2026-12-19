@@ -25,7 +25,8 @@
  * étage : `etatEtage`).
  */
 import type { CoteAcces, EtageMaison, SorteModule } from '@foliii/content';
-import type { CaseFerme, NoeudMaison } from '@foliii/game-core';
+import { noeudsTournes, type CaseFerme, type NoeudMaison, type Pose } from '@foliii/game-core';
+import type { DeplacementEnScene } from './placementScene';
 import { EPAISSEUR_TOIT, HAUTEUR_ETAGE, JEU_MUR } from './cabaneScene';
 
 export { HAUTEUR_ETAGE } from './cabaneScene';
@@ -194,6 +195,21 @@ function empriseDe(n: NoeudMaison): Emprise {
   const i0 = Math.min(...is);
   const j0 = Math.min(...js);
   return { i0, j0, l: Math.max(...is) - i0 + 1, p: Math.max(...js) - j0 + 1 };
+}
+
+/**
+ * La maison montrée pendant qu'on déplace la cabane (posée en `pose`) : tournée sur place de la
+ * rotation visée, comme elle le sera une fois posée (game-core `noeudsTournes`) ; ObjetPose
+ * l'emmène ensuite d'un bloc jusqu'à la case visée. Sans déplacement de la cabane ou sans quart
+ * de tour : `noeuds` tels quels.
+ */
+export function noeudsSouleves(
+  noeuds: readonly NoeudMaison[],
+  pose: Pose,
+  deplacement: DeplacementEnScene | null | undefined,
+): readonly NoeudMaison[] {
+  if (deplacement?.objet !== 'cabane' || deplacement.rotation === pose.rotation) return noeuds;
+  return noeudsTournes(noeuds, pose, { ...pose, rotation: deplacement.rotation });
 }
 
 /** Origine du repère de la maison : centre de la cabane de base, en cases (i, j). */

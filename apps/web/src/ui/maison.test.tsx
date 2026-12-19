@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MODULES_MAISON, NIVEAUX, TEXTES_MAISON, type SorteModule } from '@foliii/content';
+import {
+  MODULES_MAISON,
+  NIVEAUX,
+  TEXTES_MAISON,
+  TEXTES_PLACEMENT as TP,
+  type SorteModule,
+} from '@foliii/content';
 import {
   agir,
   creerFerme,
@@ -29,7 +35,7 @@ import {
   texteSansPlace,
   verdictFantome,
 } from './maisonUi';
-import { texteRefus, texteSansRotation } from './deplacement';
+import { rotationSuivante, texteRefus, texteSansRotation } from './deplacement';
 import { sonDeLAction, sonDesEvenements } from './sons';
 import { BarreFantome, TiroirMaison } from './TiroirMaison';
 import { TI } from './textes';
@@ -298,13 +304,22 @@ describe('poser, ranger : par agir (le même chemin que les autres actions)', ()
 });
 
 describe('déplacer la cabane qui porte une maison', () => {
-  it('la tourner : refus.tourner ; Tourner sans quart de tour possible le dit aussi', () => {
+  it('la tourner : toute la maison tourne ; collée au coin, refus doux refus.deplacer', () => {
     const f = pose(ferme(4), 'dormir', 2, 0);
     const c = f.disposition.cabane;
-    expect(texteRefus(f, 'cabane', c, 1)).toBe(TEXTES_MAISON.refus.tourner);
-    expect(texteSansRotation(f, 'cabane')).toBe(TEXTES_MAISON.refus.tourner);
-    expect(texteSansRotation(ferme(4), 'cabane')).not.toBe(TEXTES_MAISON.refus.tourner);
-    expect(texteDe(deplacerObjet(f, 'cabane', c, 1).message)).toBe(TEXTES_MAISON.refus.tourner);
+    // Au coin (0, 0), la maison tournée sortirait de la ferme : aucun quart de tour possible.
+    expect(rotationSuivante(f, 'cabane', c, 0)).toBeNull();
+    expect(texteRefus(f, 'cabane', c, 1)).toBe(TEXTES_MAISON.refus.deplacer);
+    expect(texteSansRotation(f, 'cabane')).toBe(TEXTES_MAISON.refus.deplacer);
+    expect(texteSansRotation(ferme(4), 'cabane')).toBe(TP.bloque);
+    expect(texteDe(deplacerObjet(f, 'cabane', c, 1).message)).toBe(TEXTES_MAISON.refus.deplacer);
+    // Au milieu, « Tourner » trouve un quart de tour et la chambre passe devant.
+    const g = deplacerObjet(f, 'nid', { i: 6, j: 3 }, 1).ferme;
+    const ici = { i: 2, j: 1 };
+    expect(rotationSuivante(g, 'cabane', ici, 0)).toBe(1);
+    const t = deplacerObjet(g, 'cabane', ici, 1);
+    expect(t.ok).toBe(true);
+    expect(t.ferme.maison!.modules.map((m) => [m.i, m.j])).toEqual([[2, 3]]);
   });
 
   it('la poser où la maison ne tient pas : refus.deplacer', () => {

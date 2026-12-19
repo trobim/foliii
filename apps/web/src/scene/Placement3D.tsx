@@ -56,8 +56,9 @@ const VITESSE_RELOGE = 3;
  * `donnees` : nom et userData de la racine quand l'objet a déjà un nom connu (le nid : `nid`) ;
  * le groupe `objet-<id>` est alors celui qui porte le modèle.
  *
- * `fixe` : dessiné au centre de l'emprise, soulevé avec l'objet mais jamais tourné (la maison en
- * modules : ses modules sont posés sur la grille, autour de la cabane qui les emmène).
+ * `fixe` : dessiné au centre de l'emprise, soulevé avec l'objet mais jamais tourné ici (la maison
+ * en modules : ses modules sont posés sur la grille, autour de la cabane qui les emmène ; elle
+ * arrive déjà tournée de la rotation visée, `noeudsSouleves`).
  */
 export function ObjetPose({
   objet,

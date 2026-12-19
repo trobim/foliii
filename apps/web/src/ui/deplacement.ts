@@ -241,14 +241,14 @@ export function texteRetenu(ferme: Ferme, objet: ObjetId): string | null {
   return !v.ok && v.raison === 'nidOccupe' ? TP.nidOccupe : null;
 }
 
-/** La cabane emporte des modules : elle ne bouge qu'avec toute sa maison. */
+/** La cabane emporte des modules : elle ne bouge et ne tourne qu'avec toute sa maison. */
 const cabaneAvecMaison = (ferme: Ferme, objet: ObjetId): boolean =>
   objet === 'cabane' && modulesMaison(ferme).length > 0;
 
 /**
  * Le message d'un refus de pose : « nid occupé » pendant la sieste ; pour la cabane qui porte des
- * modules, TEXTES_MAISON.refus.tourner (on la tourne) ou refus.deplacer (la maison ne tient pas
- * là) ; sinon « bloque » si un accès serait coupé, sinon « refuse ».
+ * modules, TEXTES_MAISON.refus.deplacer (la maison, déplacée ou tournée, ne tient pas là) ; sinon
+ * « bloque » si un accès serait coupé, sinon « refuse ».
  */
 export function texteRefus(
   ferme: Ferme,
@@ -262,14 +262,13 @@ export function texteRefus(
   if (!coin) return maison ? TEXTES_MAISON.refus.deplacer : TP.refuse;
   const v = verifierPose(ferme, objet, coin, r);
   if (!v.ok && v.raison === 'nidOccupe') return TP.nidOccupe;
-  if (!v.ok && v.raison === 'tourner') return TEXTES_MAISON.refus.tourner;
   if (!v.ok && maison) return TEXTES_MAISON.refus.deplacer;
   return !v.ok && v.raison === 'bloque' ? TP.bloque : TP.refuse;
 }
 
-/** « Tourner » sans aucun quart de tour possible : pourquoi (la maison, ou un accès coupé). */
+/** « Tourner » sans aucun quart de tour possible : pourquoi (la maison tournée, ou un accès coupé). */
 export function texteSansRotation(ferme: Ferme, objet: ObjetId): string {
-  return cabaneAvecMaison(ferme, objet) ? TEXTES_MAISON.refus.tourner : TP.bloque;
+  return cabaneAvecMaison(ferme, objet) ? TEXTES_MAISON.refus.deplacer : TP.bloque;
 }
 
 /** Case voisine pour une flèche du clavier (i vers la droite, j vers la caméra). */

@@ -27,7 +27,7 @@ import {
   repereArbre,
   type BandesParCote,
 } from './extensions';
-import { casesSolModules, maisonDecalee, modulesDe } from './maisonCases';
+import { caseTournee, casesSolModules, maisonTournee, modulesDe } from './maisonCases';
 import { nidDe } from './nids';
 import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
 
@@ -74,16 +74,16 @@ import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
  * Maison en modules (19 décembre 2026, maison.ts) : la cabane est une base 2 × 2 qui ne grandit
  * plus. Les modules de l'étage 1 et les tunnels sont des murs comme les objets posés (on n'y pose
  * rien, les chemins les contournent) ; ceux des étages 2 et 3 n'occupent pas la grille. Déplacer
- * la cabane déplace toute la maison (mêmes décalages) ; on ne la tourne que sans module
- * (raison 'tourner'). Quand le terrain grandit, une cabane avec des modules garde sa pose.
+ * ou la tourner déplace et tourne toute la maison d'un bloc, autour du centre de la cabane
+ * (Fabio, 19 décembre 2026 : `maisonTournee`). Quand le terrain grandit, une cabane avec des
+ * modules garde sa pose.
  */
 
 /**
- * Pourquoi une pose ne va pas : hors de la grille, sur une case prise, accès coupé, nid en
- * pleine sieste (on ne le déplace pas, même sur place), ou cabane avec des modules qu'on voudrait
- * tourner ('tourner').
+ * Pourquoi une pose ne va pas : hors de la grille, sur une case prise, accès coupé, ou nid en
+ * pleine sieste (on ne le déplace pas, même sur place).
  */
-export type RaisonPose = 'hors' | 'occupe' | 'bloque' | 'nidOccupe' | 'tourner';
+export type RaisonPose = 'hors' | 'occupe' | 'bloque' | 'nidOccupe';
 export type VerdictPose = { ok: true } | { ok: false; raison: RaisonPose };
 
 const ROTATIONS: readonly Rotation[] = [0, 1, 2, 3];
@@ -444,23 +444,44 @@ const casesPosee = (pl: Plateau, p: Posee): readonly CaseFerme[] =>
   p.id === 'maison' ? p.cases : casesSur(pl, p.id, p.pose, p.pose.rotation);
 
 /**
- * Les modules au sol emportés par la cabane qu'on déplace : leurs cases quand la cabane est en
- * `depuis` (ils suivent le même décalage que son coin).
+ * Les modules au sol emportés par la cabane qu'on déplace ou qu'on tourne : leurs cases quand la
+ * cabane est à la pose `depuis` (ils suivent son coin et tournent avec elle, `caseTournee`).
  */
 interface MaisonPortee {
-  depuis: CaseFerme;
+  depuis: Pose;
   cases: readonly CaseFerme[];
 }
 
 /** La maison au sol que porte la cabane de cette ferme, ou `undefined` sans module. */
-function maisonPortee(ferme: Ferme, depuis: CaseFerme = ferme.disposition.cabane) {
+function maisonPortee(ferme: Ferme): MaisonPortee | undefined {
   if (modulesDe(ferme).length === 0) return undefined;
-  return { depuis, cases: casesSolModules(ferme) };
+  return { depuis: poseCabane(ferme), cases: casesSolModules(ferme) };
 }
 
-/** Les cases de la maison portée quand le coin de la cabane est en `coin`. */
-const casesPortees = (m: MaisonPortee | undefined, coin: CaseFerme): CaseFerme[] =>
-  m ? m.cases.map((c) => ({ i: c.i + coin.i - m.depuis.i, j: c.j + coin.j - m.depuis.j })) : [];
+/** La pose de la cabane, rotation illisible lue comme 0 (sauvegarde bricolée). */
+function poseCabane(ferme: Ferme): Pose {
+  const c = ferme.disposition.cabane;
+  return estRotation(c.rotation) ? c : { ...c, rotation: 0 };
+}
+
+/** Les cases de la maison portée quand la cabane est posée en `coin`, tournée de `rotation`. */
+function casesPortees(
+  pl: Plateau,
+  m: MaisonPortee | undefined,
+  coin: CaseFerme,
+  rotation: Rotation,
+): CaseFerme[] {
+  if (!m) return [];
+  const vers = { i: coin.i, j: coin.j, rotation };
+  const cabane = tailleSur(pl, objetDe('cabane'));
+  return m.cases.map((c) => caseTournee(c, m.depuis, vers, cabane));
+}
+
+/** La ferme dont la maison suit la cabane posée en `vers` (déplacée et tournée d'un bloc). */
+function maisonSuit(pl: Plateau, ferme: Ferme, vers: Pose): Ferme {
+  if (modulesDe(ferme).length === 0) return ferme;
+  return maisonTournee(ferme, poseCabane(ferme), vers, tailleSur(pl, objetDe('cabane')));
+}
 
 /**
  * Les objets présents, sauf `sauf`, avec leur pose, puis les cases au sol de la maison (sauf si
@@ -571,7 +592,7 @@ function verifierParmi(
   maison?: MaisonPortee,
 ): VerdictPose {
   if (!estRotation(rotation)) return { ok: false, raison: 'hors' };
-  const emportees = objet === 'cabane' ? casesPortees(maison, coin) : [];
+  const emportees = objet === 'cabane' ? casesPortees(pl, maison, coin, rotation) : [];
   const cases = [...casesSur(pl, objet, coin, rotation), ...emportees];
   if (!cases.every((c) => dansLaGrille(pl, c))) return { ok: false, raison: 'hors' };
   // La cabane dont la porte donnerait sur la clôture : hors de la grille.
@@ -652,10 +673,9 @@ export function verifierCasesMaison(
  * - 'bloque' : un objet (celui-ci ou un autre) n'a plus d'accès atteignable, le portillon est
  *   coupé, ou la case devant la porte de la cabane est prise, sur le portillon ou sans chemin
  *   jusqu'au portillon (`cheminCabane` vide) ;
- * - 'nidOccupe' : c'est un nid (NIDS) et il est en pleine sieste (`nidDe(ferme, objet)`) ;
- * - 'tourner' : c'est la cabane, elle a des modules, et on voudrait changer sa rotation.
- * La cabane emporte toute sa maison : les modules au sol suivent le même décalage et passent les
- * mêmes règles que son emprise. Un autre objet ne va jamais sur un module au sol ('occupe').
+ * - 'nidOccupe' : c'est un nid (NIDS) et il est en pleine sieste (`nidDe(ferme, objet)`).
+ * La cabane emporte toute sa maison : les modules au sol suivent son coin et tournent avec elle
+ * autour de son centre (`maisonTournee`), et passent les mêmes règles que son emprise. Un autre objet ne va jamais sur un module au sol ('occupe').
  * Ne regarde pas si l'objet lui-même est présent (voir `deplacerObjet`).
  */
 export function verifierPose(
@@ -665,7 +685,6 @@ export function verifierPose(
   rotation: Rotation,
 ): VerdictPose {
   if (nidEnSieste(ferme, objet)) return { ok: false, raison: 'nidOccupe' };
-  if (cabaneTournee(ferme, objet, rotation)) return { ok: false, raison: 'tourner' };
   return verifierParmi(
     plateauDe(ferme),
     autresPresents(ferme, objet),
@@ -675,12 +694,6 @@ export function verifierPose(
     objet === 'cabane' ? maisonPortee(ferme) : undefined,
   );
 }
-
-/** La cabane a des modules et on voudrait la tourner (v1 : refusé). */
-const cabaneTournee = (ferme: Ferme, objet: ObjetId, rotation: Rotation) =>
-  objet === 'cabane' &&
-  modulesDe(ferme).length > 0 &&
-  rotation !== ferme.disposition.cabane.rotation;
 
 /** Un nid ne bouge pas pendant sa sieste : les parents y sont, les bébés arrivent. */
 const nidEnSieste = (ferme: Ferme, objet: ObjetId) =>
@@ -826,11 +839,11 @@ export function cheminCabane(ferme: Ferme): CaseFerme[] {
 /**
  * Toutes les cases de coin où l'objet peut aller avec cette rotation (surbrillance verte), rangée
  * par rangée (j, puis i), sur tout le rectangle de la ferme (`rectangleFerme`). Au plus 324
- * remplissages de 324 cases (ferme de 14 et une bande de 4). Aucune pour un nid en sieste, ni
- * pour la cabane avec des modules à une autre rotation (pour elle : là où toute la maison tient).
+ * remplissages de 324 cases (ferme de 14 et une bande de 4). Aucune pour un nid en sieste. Pour
+ * la cabane avec des modules : là où toute la maison, tournée de même, tient.
  */
 export function casesPossibles(ferme: Ferme, objet: ObjetId, rotation: Rotation): CaseFerme[] {
-  if (nidEnSieste(ferme, objet) || cabaneTournee(ferme, objet, rotation)) return [];
+  if (nidEnSieste(ferme, objet)) return [];
   const pl = plateauDe(ferme);
   const autres = autresPresents(ferme, objet);
   const maison = objet === 'cabane' ? maisonPortee(ferme) : undefined;
@@ -853,8 +866,8 @@ const message = (cle: 'pose' | 'refuse' | 'bloque' | 'nidOccupe'): Message => ({
  * Pose (ou tourne) un objet présent. Refuse, ferme inchangée, si l'objet n'est pas dans la scène
  * ou si la pose ne va pas : TEXTES_PLACEMENT.bloque si un accès serait coupé,
  * TEXTES_PLACEMENT.nidOccupe pour le nid en pleine sieste, sinon TEXTES_PLACEMENT.refuse.
- * La cabane avec des modules emporte toute la maison (tous les modules décalés d'autant) ;
- * refus TEXTES_MAISON.refus.tourner si on la tourne, refus.deplacer si la maison ne tient pas.
+ * La cabane avec des modules emporte toute la maison (déplacée et tournée d'un bloc,
+ * `maisonTournee`) ; refus doux TEXTES_MAISON.refus.deplacer si la maison ne tient pas.
  */
 export function deplacerObjet(
   ferme: Ferme,
@@ -869,17 +882,20 @@ export function deplacerObjet(
   const v = verifierPose(ferme, objet, vers, rotation);
   if (!v.ok) {
     if (avecMaison) {
-      const cle = v.raison === 'tourner' ? 'refus.tourner' : 'refus.deplacer';
-      return { ok: false, ferme, message: { groupe: 'maison', cle, valeurs: {} } };
+      return {
+        ok: false,
+        ferme,
+        message: { groupe: 'maison', cle: 'refus.deplacer', valeurs: {} },
+      };
     }
     const cle = v.raison === 'bloque' || v.raison === 'nidOccupe' ? v.raison : 'refuse';
     return { ok: false, ferme, message: message(cle) };
   }
-  const ici = ferme.disposition[objet];
-  const portee = avecMaison ? maisonDecalee(ferme, vers.i - ici.i, vers.j - ici.j) : ferme;
+  const pose: Pose = { i: vers.i, j: vers.j, rotation };
+  const portee = avecMaison ? maisonSuit(plateauDe(ferme), ferme, pose) : ferme;
   const posee = {
     ...portee,
-    disposition: { ...portee.disposition, [objet]: { i: vers.i, j: vers.j, rotation } },
+    disposition: { ...portee.disposition, [objet]: pose },
   };
   // Posé sur une plante : la plante s'écarte sur la case libre la plus proche. Si elle ne trouve
   // aucune place (ferme pleine), la pose est refusée : jamais d'autre objet déplacé.
@@ -1120,7 +1136,7 @@ export function reparerDisposition(ferme: Ferme): Ferme {
   }
   const depart = {
     ...(avecMaison && Number.isFinite(ici.i) && Number.isFinite(ici.j)
-      ? maisonDecalee(ferme, disposition.cabane.i - ici.i, disposition.cabane.j - ici.j)
+      ? maisonSuit(plateauDe(ferme), ferme, disposition.cabane)
       : ferme),
     disposition,
   };
@@ -1130,19 +1146,19 @@ export function reparerDisposition(ferme: Ferme): Ferme {
 
 /**
  * Les étapes 1 et 2 de `reparerDisposition` ; `null` si un objet ne trouve aucune place. La
- * cabane emporte sa maison (même rotation seulement, s'il y a des modules).
+ * cabane emporte sa maison (déplacée et tournée d'un bloc, sa rotation d'abord à égalité).
  */
 function reloger(ferme: Ferme): Ferme | null {
   const pl = plateauDe(ferme);
   const disposition: Disposition = { ...ferme.disposition };
   const posees: Posee[] = [];
   const maison = maisonPortee(ferme);
-  let decalage = { i: 0, j: 0 };
+  const suivie: { cabane?: Pose } = {};
   const poser = (id: ObjetId, pose: Pose) => {
     posees.push({ id, pose });
     if (id !== 'cabane' || !maison) return;
-    posees.push({ id: 'maison', cases: casesPortees(maison, pose) });
-    decalage = { i: pose.i - maison.depuis.i, j: pose.j - maison.depuis.j };
+    posees.push({ id: 'maison', cases: casesPortees(pl, maison, pose, pose.rotation) });
+    suivie.cabane = pose;
   };
   // Les objets d'abord (la cabane et sa maison en tête), puis les petites plantes : un objet
   // relogé sur une plante la pousse, et une plante ne reste jamais sur un module au sol.
@@ -1165,23 +1181,14 @@ function reloger(ferme: Ferme): Ferme | null {
         j: Number.isFinite(ici.j) ? ici.j : 0,
       };
       const premiere = estRotation(ici.rotation) ? ici.rotation : 0;
-      const avecMaison = id === 'cabane' && maison !== undefined;
-      const rotations = avecMaison ? [premiere] : rotationsDepuis(premiere);
-      const pose = plusProche(
-        pl,
-        posees,
-        id,
-        repere,
-        rotations,
-        undefined,
-        avecMaison ? maison : undefined,
-      );
+      const porte = id === 'cabane' ? maison : undefined;
+      const pose = plusProche(pl, posees, id, repere, rotationsDepuis(premiere), undefined, porte);
       if (!pose) return null;
       disposition[id] = pose;
       poser(id, pose);
     }
   }
-  const g = { ...maisonDecalee(ferme, decalage.i, decalage.j), disposition };
+  const g = { ...(suivie.cabane ? maisonSuit(pl, ferme, suivie.cabane) : ferme), disposition };
   return dispositionValide(g) ? g : null;
 }
 
