@@ -2,101 +2,44 @@
   "contexte": "Original mobile farming game called \"Guinea Pig Foliii\" (all characters and art are original). Players care for guinea pigs in a small garden-shed farm. Art style: colorful low-poly 3D made of chunky blocky tiles, soft lighting, bright saturated colors, cute but not babyish, aimed at players aged 10 to 13. Starting guinea pigs: Mimou (orange with cream patches) and Poupi (white with a light brown patch). Mascot: Piquou, a kawaii green cactus with big shiny eyes, pink cheeks and a small pink flower. UI text in French. No real brands, no logos of existing games.",
   "rendus": [
     {
-      "id": "NEIGE-A-porte-de-glace",
-      "ratio": "4:3",
-      "references": [
-        "ferme-niveau-3.png",
-        "porte-A.png",
-        "style-popcorn.png"
-      ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters. Tablet landscape, no UI panels. Show our current farm (keep the cabin, fence, mosaic grass tiles, villagers road and the two magic arch doors) but at one corner of the farm a NEW magic arch door made of icy pastel-blue felt stones with soft snow on top, little icicles made of rounded felt, snowflake ornament at the keystone, a swirl of pale blue and white inside, a few snowy tiles and a tiny felt pine tree around it. A small rounded wooden sign next to it shows a padlock and the number 10 (unlocked at level 10). Cold mist with drifting snowflakes leaks gently from the door onto the green grass."
-    },
-    {
-      "id": "NEIGE-B1-ile-de-la-neige",
+      "id": "PORTAIL-A-boule-a-neige",
       "ratio": "9:16",
       "references": [
+        "portail-actuel.png",
         "ferme-niveau-3.png",
-        "porte-A.png",
         "style-popcorn.png"
       ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters. Phone portrait, no UI panels. A SEPARATE floating snowy island, the Snow world, same size and camera as our farm island: seamless flat tiles of soft snow (white, very pale blue), a frozen pond of pastel-blue ice tiles, round felt pine trees with snow caps, a cosy felt igloo, a small ice cave of rounded blue felt rocks with a curious guinea pig nose poking out (the hidden hero), the same icy magic arch door on one corner to go back home to the farm, gently falling felt snowflakes, pale lavender and pink sky. Three wild 'Givre' guinea pigs: round fuzzy felt guinea pigs with an icy pastel-blue coat with white frosty sparkles wander shyly around the pond, keeping their distance. No fence, it is wild land."
+      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters, no text. Phone portrait game screen, no UI panels. Show our current farm exactly as in the attached screenshot (cabin with red roof, wooden fence, mosaic grass tiles, guinea pigs, the two mint villager arch doors on the left and right corners, villagers on the paved path). The player's farm needs a way to travel to the other worlds (Snow world first, later Volcano, Space, Jungle). The current solution, a blue copy of the villager arch door stuck on a slab at the back corner, is REJECTED: do NOT draw any arch door for the worlds, it must look completely different from the villager doors. Instead: A big magic SNOW GLOBE about the size of the cabin, standing on a round felt pedestal just outside the fence on the back-left side of the island, on its own little patch of grass. Inside the glass dome you can clearly see a tiny version of the snowy world: a mini snowy island with felt pine trees, a frozen pond, an igloo and tiny icy-blue guinea pigs, with snow swirling inside. Soft blue glow, a few sparkles. It looks like a precious toy the player wants to tap. Next to it, three empty smaller pedestals wait for the future worlds (volcano, space, jungle), each with a faint dotted outline of a globe."
     },
     {
-      "id": "NEIGE-B2-chemin-sur-la-carte",
+      "id": "PORTAIL-B-montgolfiere",
       "ratio": "9:16",
       "references": [
+        "portail-actuel.png",
         "ferme-niveau-3.png",
-        "porte-A.png",
         "style-popcorn.png"
       ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters. Phone portrait, no UI panels, camera zoomed out a lot. Our green farm island at the bottom of the image, small. From its top corner, a curvy path of rounded icy stepping stones and a little felt wooden bridge crosses the soft pastel sky and leads to a SECOND floating island at the top: a snowy island with felt pine trees, a frozen pond, an igloo and an ice cave. Small wild 'Givre' guinea pigs: round fuzzy felt guinea pigs with an icy pastel-blue coat with white frosty sparkles visible on the snowy island. Feeling of a journey on a map, both islands visible at once."
+      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters, no text. Phone portrait game screen, no UI panels. Show our current farm exactly as in the attached screenshot (cabin with red roof, wooden fence, mosaic grass tiles, guinea pigs, the two mint villager arch doors on the left and right corners, villagers on the paved path). The player's farm needs a way to travel to the other worlds (Snow world first, later Volcano, Space, Jungle). The current solution, a blue copy of the villager arch door stuck on a slab at the back corner, is REJECTED: do NOT draw any arch door for the worlds, it must look completely different from the villager doors. Instead: A small wooden dock (ponton) sticks out from the back-left edge of the floating island into the sky, with a cute felt HOT AIR BALLOON moored to it by a rope: round fluffy felt balloon in pastel icy blue and white stripes with a snowflake pattern, a little wicker basket, a tiny flag with a snowflake. It is clearly the way to fly to the Snow world. Far away in the sky, small and hazy, a floating snowy island is visible in the distance among the clouds, so the player understands where the balloon goes."
     },
     {
-      "id": "NEIGE-C-apprivoiser",
+      "id": "PORTAIL-C-pont-de-nuages",
       "ratio": "9:16",
       "references": [
+        "portail-actuel.png",
         "ferme-niveau-3.png",
-        "porte-A.png",
         "style-popcorn.png"
       ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters. Phone portrait game screen, zoomed in on the snowy island. In the center one wild Givre guinea pig (wild 'Givre' guinea pigs: round fuzzy felt guinea pigs with an icy pastel-blue coat with white frosty sparkles), a bit shy, sitting on snow. Above it a thin rounded gauge made of 5 small pastel snowflake hearts, 2 of them filled (trust gauge). Around the guinea pig a radial menu of 3 round felt buttons with icons and ONE French word each: 'Parler' (speech bubble icon), 'Offrir' (lettuce leaf icon), 'Attendre' (small hourglass icon). Small musical notes and a soft glow show it is listening. Clean, minimal UI, rounded white cards with soft shadow, no other panel on screen."
+      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters, no text. Phone portrait game screen, no UI panels. Show our current farm exactly as in the attached screenshot (cabin with red roof, wooden fence, mosaic grass tiles, guinea pigs, the two mint villager arch doors on the left and right corners, villagers on the paved path). The player's farm needs a way to travel to the other worlds (Snow world first, later Volcano, Space, Jungle). The current solution, a blue copy of the villager arch door stuck on a slab at the back corner, is REJECTED: do NOT draw any arch door for the worlds, it must look completely different from the villager doors. Instead: From the back-left corner of the farm island, a soft PATH OF FLUFFY CLOUDS (round felt cloud stepping-stones, white and pastel blue) leads off the island into the sky, gently curving up toward a smaller floating snowy island visible in the distance (felt pine trees with snow, a frozen pond, an igloo). A small felt signpost with a snowflake icon (no words) at the start of the cloud path. Gentle snowflakes fall only above the cloud path near the snowy island. Magical and inviting, like a walk in the sky."
     },
     {
-      "id": "NEIGE-D-poupi-retrouve",
+      "id": "PORTAIL-D-cercle-des-mondes",
       "ratio": "9:16",
       "references": [
+        "portail-actuel.png",
         "ferme-niveau-3.png",
-        "porte-A.png",
         "style-popcorn.png"
       ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters. Phone portrait game screen, snowy island. Poupi, the hero of the Snow world: a round fuzzy guinea pig, white with one soft light-brown patch on the back and head, with tiny embroidered pale-blue snowflakes on its back, just came out of the ice cave, happy, and uses its ice power: a sparkling swirl of pastel-blue felt snowflakes around it turns the frozen pond into a shiny ice slide where two Givre guinea pigs are sliding happily. Celebration: soft confetti of snowflakes. A single rounded white card at the top with the French text 'Poupi te fait confiance !' in a chunky friendly font. No other UI."
-    },
-    {
-      "id": "NEIGE-OBJ-porte",
-      "ratio": "1:1",
-      "references": [
-        "porte-A.png",
-        "neige-porte.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (the snow world of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, no spikes, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO snow base around it, unless described. SCALE: a guinea pig in this game is about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (a fat loaf of bread). The FIRST attached image is our current magic arch door: keep EXACTLY its shape, proportions and construction (round arch on two pillars, keystone on top with a small hanging lantern, three chunky square paving tiles at its foot, footprint exactly 2 by 2 tiles, total height about 2.6 tiles), but make it the ICE version seen on the left of the SECOND image: arch blocks of pale icy blue and white felt, a thick soft rounded cap of snow on top of the arch, a few short round blunt icicles (like little drops, not sharp), a white snowflake embroidered on the keystone, paving tiles of snow-white felt, and inside the arch a glowing swirl of pastel blue, white and very pale lilac."
-    },
-    {
-      "id": "NEIGE-OBJ-sapin",
-      "ratio": "1:1",
-      "references": [
-        "neige-ile.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (the snow world of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, no spikes, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO snow base around it, unless described. SCALE: a guinea pig in this game is about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (a fat loaf of bread). The object: ONE round felt pine tree like the trees of the FIRST attached image: three chunky, very round stacked tiers of soft teal-green felt (like fat cushions, no needles, no points), each tier topped by a thick dodu cap of white snow felt that drips softly over the edge, a short thick brown felt trunk, footprint exactly 1 tile, about 2 tiles tall, a few small round snowballs on the tiers."
-    },
-    {
-      "id": "NEIGE-OBJ-igloo",
-      "ratio": "1:1",
-      "references": [
-        "neige-ile.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (the snow world of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, no spikes, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO snow base around it, unless described. SCALE: a guinea pig in this game is about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (a fat loaf of bread). The object: ONE cosy igloo like the one in the FIRST attached image: a round dome of puffy rounded snow-white felt blocks with soft pale blue joints, a short round tunnel entrance on the front with a dark cosy hollow inside, big enough for the guinea pig to walk in, footprint exactly 2 by 2 tiles, about 1.3 tiles tall, a few tiny snowballs at its foot."
-    },
-    {
-      "id": "NEIGE-OBJ-grotte",
-      "ratio": "1:1",
-      "references": [
-        "neige-grotte.png",
-        "neige-ile.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (the snow world of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, no spikes, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO snow base around it, unless described. SCALE: a guinea pig in this game is about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (a fat loaf of bread). The object: ONE small ice cave like the big pale blue vault in the FIRST attached image: a chunky rounded dome of sparkling pastel sky-blue felt ice, made of a few big soft rounded boulders, a thick cap of white snow on top, ONE big round dark arched entrance on the front face only, about 1 tile wide and 0.9 tile tall (the whole guinea pig fits inside, its head can poke out), the inside a cosy dark blue hollow clearly visible, two small round snowy grey felt rocks at the sides of the entrance, footprint exactly 2 by 2 tiles, about 1.6 tiles tall."
-    },
-    {
-      "id": "NEIGE-OBJ-rocher",
-      "ratio": "1:1",
-      "references": [
-        "neige-grotte.png",
-        "style-popcorn.png"
-      ],
-      "texte": "Single isolated game asset for image-to-3D conversion: exactly ONE object, centered, full object visible with margin, three-quarter front view from slightly above, plain pure white background, soft even studio lighting, no cast shadow on the background, no text, no characters, no animals. IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images (the snow world of the same guinea pig farm game): soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, no thin parts, no spikes, pastel candy colors, kawaii, for players aged 10 to 13 (cute but not babyish). It is a modular game brick for a square tile grid, flat bottom resting on the ground, NO ground plate, NO snow base around it, unless described. SCALE: a guinea pig in this game is about 1.6 tiles long, 0.9 tile wide and 0.8 tile tall (a fat loaf of bread). The object: ONE little cluster of two round soft grey-lilac felt rocks (one big, one small) with a thick dodu cap of white snow on top, like the snowy rocks of the FIRST attached image, footprint 1 tile, about 0.6 tile tall."
+      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square tiles. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig). No real brands, no existing game characters, no text. Phone portrait game screen, no UI panels. Show our current farm exactly as in the attached screenshot (cabin with red roof, wooden fence, mosaic grass tiles, guinea pigs, the two mint villager arch doors on the left and right corners, villagers on the paved path). The player's farm needs a way to travel to the other worlds (Snow world first, later Volcano, Space, Jungle). The current solution, a blue copy of the villager arch door stuck on a slab at the back corner, is REJECTED: do NOT draw any arch door for the worlds, it must look completely different from the villager doors. Instead: On the back-left corner of the farm, inside the fence, a round STONE CIRCLE of four big rounded felt crystals on low pedestals, around a round mosaic tile on the ground. Each crystal has the colour of a world: icy blue with a snowflake (Snow, glowing and awake, little snowflakes floating around it), orange-red with a flame (Volcano), deep violet with a star (Space), leaf green with a leaf (Jungle). Only the icy blue crystal is lit, the other three are dull and sleeping (locked for later). A soft light beam of icy blue rises from the centre tile, the place where you stand to travel."
     }
   ]
 }
