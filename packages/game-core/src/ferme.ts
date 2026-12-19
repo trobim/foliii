@@ -56,6 +56,7 @@ import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
 import { deplacerAventure } from './aventures';
 import { poserModule, retirerModule } from './maison';
+import { rangerObjet, sortirDeReserve, vendreObjet } from './reserve';
 import { evolutionsTerrain, figerMaison } from './maisonCases';
 import { finirCourse } from './course';
 import { donnerCadeauxNiveau } from './niveaux';
@@ -326,6 +327,9 @@ type ActionMarche = Extract<
       | 'deplacerAventure'
       | 'poserModule'
       | 'retirerModule'
+      | 'vendreObjet'
+      | 'rangerObjet'
+      | 'sortirDeReserve'
       | 'finirCourse'
       | 'cacheCache';
   }
@@ -375,6 +379,9 @@ const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'deplacerAventure' ||
   a.type === 'poserModule' ||
   a.type === 'retirerModule' ||
+  a.type === 'vendreObjet' ||
+  a.type === 'rangerObjet' ||
+  a.type === 'sortirDeReserve' ||
   a.type === 'finirCourse' ||
   a.type === 'cacheCache';
 
@@ -466,6 +473,12 @@ function agirMarche(
       );
     case 'retirerModule':
       return resultat(retirerModule(f, action.id));
+    case 'vendreObjet':
+      return resultat(vendreObjet(f, action.objet));
+    case 'rangerObjet':
+      return resultat(rangerObjet(f, action.objet));
+    case 'sortirDeReserve':
+      return resultat(sortirDeReserve(f, action.objet, action.vers, action.rotation));
     case 'finirCourse':
       return resultat({ ok: true, ...finirCourse(f, action.place, maintenant) });
     case 'deplacerAventure':

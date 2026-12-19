@@ -320,7 +320,21 @@ function estPresent(achats: readonly AchatId[], o: ObjetDeplacable): boolean {
  * Piquou et la boîte aux lettres (ni achat ni remplacement).
  */
 export function objetsPresents(ferme: Ferme): ObjetId[] {
-  return OBJETS_DEPLACABLES.filter((o) => estPresent(ferme.achats, o)).map((o) => o.id);
+  const reserve = ferme.reserve ?? [];
+  const installes = achatsInstalles(ferme);
+  return OBJETS_DEPLACABLES.filter((o) => !reserve.includes(o.id) && estPresent(installes, o)).map(
+    (o) => o.id,
+  );
+}
+
+/**
+ * Les achats faits dont l'objet n'est pas rangé dans la réserve (`ferme.reserve`) : ceux qui
+ * comptent dans la ferme (objet posé, confort, mangeoire et abreuvoir automatiques, objets
+ * remplacés). Un objet revendable a le même id que son achat (GESTES_OBJETS, packages/content).
+ */
+export function achatsInstalles(ferme: Ferme): AchatId[] {
+  const reserve: readonly string[] = ferme.reserve ?? [];
+  return reserve.length === 0 ? ferme.achats : ferme.achats.filter((a) => !reserve.includes(a));
 }
 
 /**
@@ -1240,4 +1254,31 @@ function plusProche(
     }
   }
   return meilleure;
+}
+
+/**
+ * Réserve et revente : les objets présents dans `apres` qui ne l'étaient pas dans `avant` (le foin
+ * et la gamelle quand la mangeoire part, le biberon quand l'abreuvoir part) reprennent leur pose
+ * si elle va encore, sinon la pose valide la plus proche ; une petite plante recouverte s'écarte.
+ * Aucun autre objet ne bouge. `null` s'il n'y a plus de place.
+ */
+export function poserObjetsRevenus(avant: Ferme, apres: Ferme): Ferme | null {
+  const deja = new Set(objetsPresents(avant));
+  const revenus = objetsPresents(apres).filter((id) => !deja.has(id));
+  if (revenus.length === 0) return apres;
+  let f = apres;
+  const restent = new Set(revenus);
+  for (const id of revenus) {
+    restent.delete(id);
+    const pl = plateauDe(f);
+    const autres = autresPresents(f, id).filter((p) => p.id === 'maison' || !restent.has(p.id));
+    const ici = f.disposition[id];
+    const rotation = estRotation(ici.rotation) ? ici.rotation : objetDe(id).rotationDepart;
+    const pose = verifierParmi(pl, autres, id, ici, rotation).ok
+      ? { i: ici.i, j: ici.j, rotation }
+      : plusProche(pl, autres, id, ici, rotationsDepuis(rotation));
+    if (!pose) return null;
+    f = { ...f, disposition: { ...f.disposition, [id]: pose } };
+  }
+  return ecarterPlantes(f);
 }

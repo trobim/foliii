@@ -8,6 +8,7 @@ import {
   EXTENSIONS_ACHETABLES,
   HEROS,
   NIDS,
+  GESTES_OBJETS,
   OBJETS_DEPLACABLES,
   ORIGINES,
   QUETES,
@@ -561,6 +562,10 @@ function lireV6(x: Objet): Ferme | null {
   // Maison en modules (facultative, sans changement de version) : absente = ancien joueur.
   const maison = lireMaison(x.maison);
   if (maison) base.maison = maison;
+  // Réserve (facultative, sans changement de version) : lue avant la disposition, un objet rangé
+  // n'est pas dans la ferme.
+  const reserve = lireReserve(x.reserve, base.achats);
+  if (reserve.length > 0) base.reserve = reserve;
   // Garde-manger : `stock` lu tel quel ; absent (sauvegarde d'avant le 19 décembre 2026), l'ancien
   // panier `recoltes` est repris, plus GARDE_MANGER.cadeauMigration (une seule fois : la ferme
   // relue a ensuite toujours un `stock`).
@@ -585,6 +590,23 @@ function lireV6(x: Objet): Ferme | null {
   const g = aventures ? { ...g0, aventures } : g0;
   // Tutoriel (facultatif) : absent ou abîmé, la ferme est d'avant le tuto → proposition.
   return { ...g, tuto: lireTuto(x.tuto) ?? tutoMigre(g) };
+}
+
+/**
+ * La réserve d'une v6 (facultative) : seulement les objets qui se rangent (GESTES_OBJETS), sans
+ * doublon, et, pour un objet acheté, si son achat est fait. Le reste est oublié : l'objet revient
+ * dans la ferme (ou reste vendu). Absente ou abîmée : vide.
+ */
+function lireReserve(x: unknown, achats: readonly AchatId[]): ObjetId[] {
+  if (!Array.isArray(x)) return [];
+  const reserve: ObjetId[] = [];
+  for (const id of x) {
+    const o = OBJETS_DEPLACABLES.find((d) => d.id === id);
+    if (!o || reserve.includes(o.id) || GESTES_OBJETS[o.id] === 'bouger') continue;
+    if (o.achat !== undefined && !achats.includes(o.achat)) continue;
+    reserve.push(o.id);
+  }
+  return reserve;
 }
 
 /** Les colonnes du coin des aventures (facultatives) : abîmées ou absentes → oubliées. */

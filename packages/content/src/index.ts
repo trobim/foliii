@@ -1295,3 +1295,5 @@ export const CARTES_POSTALES: readonly CartePostale[] = [
     texte: '{nom} a un nouvel ami lama 🦙',
   },
 ];
+/* Appui long sur un objet : bouger, vendre, ranger ; la réserve (voir reserve.ts). */
+export * from './reserve';
