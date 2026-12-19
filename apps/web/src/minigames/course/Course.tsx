@@ -6,7 +6,7 @@ import { CochonModele } from '../../scene/CochonModele';
 import { GEO, OmbreDouce, boite, mat, matPelage } from '../../scene/partage';
 import { PALETTES, type Palette } from '../../scene/palettes';
 import {
-  avancerCourse,
+  avancerImage,
   demarrerCourse,
   hauteurSaut,
   positionActuelle,
@@ -91,7 +91,7 @@ export function Course({
   const pas = useCallback(
     (dt: number) => {
       if (phase !== 'course') return;
-      const e = avancerCourse(etat.current, dt, commandes.current);
+      const e = avancerImage(etat.current, dt, commandes.current);
       commandes.current = {};
       etat.current = e;
       if (e.place !== null && !arrivee.current) {
