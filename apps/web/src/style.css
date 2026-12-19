@@ -777,6 +777,12 @@ body,
   box-shadow: 0 4px 0 var(--couleur-or-bord);
 }
 
+.bouton-construire-maison {
+  /* Caché (groupe rogné), comme Agrandir : il garde sa vraie taille tactile. */
+  width: calc(var(--largeur-jetons) - 2 * var(--espace-2));
+  font-size: var(--texte-normal);
+}
+
 .jeton-villageois,
 .jeton-emplacements {
   display: flex;
