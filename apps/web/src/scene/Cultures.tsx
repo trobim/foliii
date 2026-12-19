@@ -3,7 +3,6 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import {
   Color,
   InstancedMesh,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
   type BufferGeometry,
@@ -21,7 +20,6 @@ import {
   type FormePiece,
   type Piece,
 } from './culturesPlan';
-import { FEUTRE_LEGER } from './feutreLeger';
 import { textureRecolte } from './iconesCultures';
 import { GEO, MAT_INVISIBLE, matLumineux, matOmbreDouce } from './partage';
 import type { Palette } from './palettes';
@@ -48,10 +46,8 @@ import type { CulturesEnScene } from './marcheScene';
  * comprise) ; un glissé de la vue ne compte pas.
  */
 
-/** Matière blanche partagée, colorée instance par instance (mode léger : diffuse simple). */
-const MAT_CULTURES: Material = FEUTRE_LEGER
-  ? new MeshLambertMaterial()
-  : new MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
+/** Matière blanche partagée, colorée instance par instance. */
+const MAT_CULTURES: Material = new MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
 
 /** Couleur de la palette d'une pièce. */
 function couleur(palette: Palette, c: CouleurCulture): string {
