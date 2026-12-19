@@ -163,11 +163,12 @@ import {
 import { Cadrage } from './Cadrage';
 import {
   CarteSansCompte,
-  Copains,
+  Courrier,
   texteErreurAmis,
+  VUE_LETTRES,
   type AmiChoisi,
-  type OngletCopains,
-} from './Copains';
+  type VueCourrier,
+} from './Courrier';
 import { Offrir } from './Offrir';
 import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
@@ -537,9 +538,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       return { ...j, entrees };
     });
   }, [stockage, joueurJournal, fermeJournal]);
-  /** J5 : carte « Copains » ouverte (avec son onglet). */
-  const [copains, setCopains] = useState<OngletCopains | null>(null);
-  /** J5 : carte « Offrir à Lulu » (par-dessus la carte Copains, qui revient après « Non »). */
+  /** L'écran Courrier ouvert (avec sa vue : lettres, fiche d'un ami, classement). */
+  const [courrier, setCourrier] = useState<VueCourrier | null>(null);
+  /** J5 : carte « Offrir à Lulu » (à la place du Courrier, qui revient sur la fiche après « Non »). */
   const [offrirA, setOffrirA] = useState<AmiChoisi | null>(null);
   /** J5 : boîte touchée sans compte : « Crée un compte pour jouer avec tes copains ! ». */
   const [sansCompte, setSansCompte] = useState(false);
@@ -860,7 +861,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setPlusOuvert(false);
     setReglagesOuverts(false);
     setAideOuverte(false);
-    setCopains(null);
+    setCourrier(null);
     setOffrirA(null);
     setSansCompte(false);
     setGivreChoisi(null);
@@ -882,9 +883,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /* ---------- J5 : les copains ---------- */
 
   const relever = amis.relever;
-  /** Ferme la carte Copains ; la boîte est relue (les dessins lus ne relèvent plus le drapeau). */
-  const fermerCopains = useCallback(() => {
-    setCopains(null);
+  /** Ferme le Courrier ; la boîte est relue (les dessins lus ne relèvent plus le drapeau). */
+  const fermerCourrier = useCallback(() => {
+    setCourrier(null);
     setOffrirA(null);
     void relever();
   }, [relever]);
@@ -1000,13 +1001,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         fermerCacheCache();
         return;
       }
-      // J5 : Offrir revient à la carte Copains ; Copains, la petite carte et la visite se ferment.
+      // J5 : Offrir revient à la fiche de l'ami ; le Courrier, la petite carte et la visite se ferment.
       if (offrirA) {
         setOffrirA(null);
         return;
       }
-      if (copains) {
-        fermerCopains();
+      if (courrier) {
+        fermerCourrier();
         return;
       }
       if (sansCompte) {
@@ -1079,8 +1080,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carteConstruction,
     catalogue,
     offrirA,
-    copains,
-    fermerCopains,
+    courrier,
+    fermerCourrier,
     sansCompte,
     visite,
     quitterVisite,
@@ -2104,7 +2105,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     gardeMangerOuvert ||
     dialogue !== null ||
     carteCompte !== null ||
-    copains !== null ||
+    courrier !== null ||
     offrirA !== null ||
     sansCompte ||
     cartePoupi ||
@@ -2140,7 +2141,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carteConstruction !== null ||
     carteCompte !== null ||
     compte.choix !== null ||
-    copains !== null ||
+    courrier !== null ||
     offrirA !== null ||
     sansCompte ||
     cartePoupi ||
@@ -2323,7 +2324,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     return { pieces: r.ferme.pieces - ferme.pieces, xp: r.ferme.xp - ferme.xp };
   };
 
-  /** J5 : toucher la boîte aux lettres : la carte Copains (ou, sans compte, la petite carte). */
+  /** Toucher le Courrier (coin ou boîte aux lettres) : ses lettres (ou, sans compte, la petite carte). */
   const toucherBoite = () => {
     // Le toucher court garde son rôle (le courrier) : l'astuce du déplacement attend.
     dernierEmplacement.current = performance.now();
@@ -2335,7 +2336,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     }
     // La carte « Quelle ferme garder ? » passe d'abord.
     if (compte.choix) return;
-    setCopains(amis.drapeau ? 'boite' : 'amis');
+    setCourrier(VUE_LETTRES);
     void relever();
   };
 
@@ -2343,7 +2344,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const ouvrirCadeau = async (c: CadeauRecu): Promise<CodeErreur | null> => {
     const r = await compte.echanger((revision) => compte.api.ouvrirCadeau(c.id, revision));
     if (!r.ok) return r.erreur;
-    setCopains(null);
+    setCourrier(null);
     setSalue(false);
     // game-core n'annonce pas un bébé reçu comme une naissance : on le dit ici.
     const recu = r.apres.cochons.find(
@@ -2373,7 +2374,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     void relever();
     if (!r.ok) return r.erreur;
     setOffrirA(null);
-    setCopains(null);
+    setCourrier(null);
     setSelectionId(null);
     setSalue(false);
     dire(
@@ -2983,7 +2984,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         {/* Le courrier dans le coin (rendu COUR-B-icone) : copains, cadeaux et dessins. */}
         <BoutonCourrier
           nombre={nombreALire(amis.nouvelles)}
-          ouvert={copains !== null || sansCompte}
+          ouvert={courrier !== null || sansCompte}
           onToucher={toucherBoite}
         />
       </div>
@@ -3322,13 +3323,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       )}
 
       {/* « Quelle ferme garder ? » attend : pas de cadeau avant (la ferme n'est pas rattachée). */}
-      {copains && !offrirA && !compte.choix && (
-        <Copains
+      {courrier && !offrirA && !compte.choix && (
+        <Courrier
           api={compte.api}
           nouvelles={amis.nouvelles}
-          onglet={copains}
-          onOnglet={setCopains}
-          onFermer={fermerCopains}
+          moi={compte.joueur?.id ?? null}
+          vue={courrier}
+          onVue={setCourrier}
+          onFermer={fermerCourrier}
           onVisiter={(ami) => void visiter(ami)}
           onOffrir={setOffrirA}
           onOuvrir={ouvrirCadeau}
@@ -3342,8 +3344,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           maintenant={maintenant}
           onOffrir={offrir}
           onRetour={() => {
+            // « Non » ou la croix : retour à la fiche de cet ami.
+            setCourrier({ vue: 'ami', id: offrirA.id });
             setOffrirA(null);
-            setCopains('amis');
           }}
         />
       )}

@@ -92,6 +92,36 @@ export function trierClassement(
   );
 }
 
+/** Une place du classement : la ligne et son rang (1 = premier). */
+export interface Place<T> {
+  ligne: T;
+  rang: number;
+}
+
+/**
+ * Le podium du classement (lignes déjà triées) : les 3 premiers sur les marches, les autres en
+ * lignes simples à partir du 4e. Les marches restent dans l'ordre des rangs (1, 2, 3 : lu dans
+ * cet ordre au lecteur d'écran) ; l'écran place le 2e à gauche et le 3e à droite. Avec moins de
+ * 3 joueurs, il n'y a que les marches occupées.
+ */
+export function podium<T>(lignes: readonly T[]): { marches: Place<T>[]; suite: Place<T>[] } {
+  const places = lignes.map((ligne, i) => ({ ligne, rang: i + 1 }));
+  return { marches: places.slice(0, 3), suite: places.slice(3) };
+}
+
+/**
+ * La clé de l'avatar d'un joueur du classement (qui n'a que des pseudos) : l'id de l'ami qui
+ * porte ce pseudo, le mien pour ma ligne, sinon le pseudo lui-même.
+ */
+export function cleAvatar(
+  ligne: { pseudo: string; moi: boolean },
+  amis: readonly { id: string; pseudo: string }[],
+  moi: string | null,
+): string {
+  if (ligne.moi && moi) return moi;
+  return amis.find((a) => a.pseudo === ligne.pseudo)?.id ?? ligne.pseudo;
+}
+
 export interface DepsReleve {
   /** `GET /api/amis/nouvelles`. */
   lire: () => Promise<Reponse<Nouvelles>>;

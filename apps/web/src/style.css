@@ -4001,29 +4001,675 @@ body,
   color: var(--couleur-encre-douce);
 }
 
-/* La carte tient dans la hauteur visible : seule la liste défile, le champ reste en bas. */
-.carte-copains {
-  width: min(100%, 480px);
-  padding-inline: 14px;
-  max-height: calc(var(--hauteur-visible, 100dvh) - var(--haut-ecran) - var(--bas-ecran));
+/* ---------- L'écran Courrier (rendus COUR-A-lettres, COUR-A-ami, COUR-A-podium) ---------- */
+
+/*
+ * Plein écran crème par-dessus la scène (mode concentration), comme la carte de Piquou : en-tête
+ * (retour, titre, croix aux coins), message du geste, contenu centré (560 px au plus) qui défile,
+ * et le bouton « Classement » posé en bas au centre sur la vue des lettres.
+ */
+.ecran-courrier {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--haut-ecran) var(--droite-ecran) 0 var(--gauche-ecran);
+  background: var(--couleur-creme);
+  pointer-events: auto;
+  animation: apparait-bulle var(--duree-ressort) var(--ressort);
+  transform-origin: 0% 100%;
 }
 
-.compte-onglet .onglet-pastille {
-  display: inline-grid;
-  place-items: center;
-  min-width: 24px;
+.courrier-entete {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.courrier-entete .bouton.rond {
+  position: static;
+  width: 56px;
+  height: 56px;
+  border-width: 3px;
+}
+
+.courrier-retour {
+  grid-column: 1;
+}
+
+.courrier-fermer {
+  grid-column: 3;
+}
+
+.courrier-fermer .icone,
+.courrier-retour .icone {
+  width: 24px;
   height: 24px;
-  padding: 0 6px;
-  font-size: 0.875rem;
+}
+
+.courrier-titre {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  margin: 0;
+  font-size: 1.75rem;
   font-weight: 900;
-  line-height: 1;
-  color: var(--couleur-blanc);
-  background: var(--couleur-nouveau);
-  border: 2px solid var(--couleur-blanc);
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.courrier-titre-trophee {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.ecran-courrier > .copains-message {
+  width: min(100%, 560px);
+  margin: 0 auto;
+}
+
+.courrier-defile {
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--droite-ecran)) 0 calc(-1 * var(--gauche-ecran));
+  padding: 0 var(--droite-ecran) 0 var(--gauche-ecran);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.courrier-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 4px 0 calc(var(--bas-ecran) + var(--espace-4));
+}
+
+/* Place pour le bouton « Classement » posé en bas. */
+.ecran-courrier[data-vue='lettres'] .courrier-contenu {
+  padding-bottom: calc(var(--bas-ecran) + var(--toucher-principal) + var(--espace-4) * 2);
+}
+
+.courrier-pied {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--bas-ecran);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.courrier-classement {
+  min-height: var(--toucher-principal);
+  padding: var(--espace-1) 28px var(--espace-1) 18px;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  background: linear-gradient(180deg, var(--couleur-or-haut), var(--couleur-or-bas));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-or-bord),
+    var(--ombre-douce);
+}
+
+.courrier-classement-trophee {
+  width: 40px;
+  height: 40px;
+}
+
+/* La rangée des ronds d'amis : défile de côté, rien n'est coupé en hauteur. */
+.courrier-amis {
+  display: flex;
+  gap: var(--espace-3);
+  margin: 0 calc(-1 * var(--espace-2));
+  padding: 4px var(--espace-2) var(--espace-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.courrier-amis > li {
+  flex: none;
+}
+
+.rond-ami {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 84px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.rond-ami-tete {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 3px 8px rgba(74, 59, 44, 0.18);
+}
+
+.rond-ami-tete .avatar-cochon {
+  width: 60px;
+  height: 60px;
+}
+
+.rond-ami-pseudo {
+  max-width: 84px;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Un ami qui a envoyé du neuf : un point rouge (le nom accessible le dit aussi). */
+.rond-ami-point {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  background: var(--couleur-pastille-courrier);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+}
+
+/* Demande envoyée sans réponse : grisée, petit sablier. */
+.rond-ami.en-attente .avatar-cochon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.rond-ami.en-attente .rond-ami-tete {
+  background: var(--couleur-cache);
+}
+
+.rond-ami.en-attente .rond-ami-pseudo {
+  color: var(--couleur-encre-douce);
+}
+
+.rond-ami-sablier {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  width: 30px;
+  height: 30px;
+}
+
+/* « + » Ajouter : rond en pointillés, nom dans une pastille. */
+.rond-plus {
+  color: var(--couleur-encre-douce);
+  background: transparent;
+  border: 3px dashed var(--couleur-neutre-bord);
+  box-shadow: none;
+}
+
+.rond-plus .icone {
+  width: 32px;
+  height: 32px;
+}
+
+.rond-ajouter[aria-expanded='true'] .rond-plus {
+  background: var(--couleur-choisi-fond);
+  border-color: var(--couleur-choisi-bord);
+}
+
+.rond-ajouter-nom {
+  padding: 0 10px;
+  background: var(--couleur-cache);
   border-radius: var(--rayon-rond);
 }
 
-/* Message d'un geste fait dans la carte : en haut, sous les onglets. */
+.ecran-courrier .copains-ajout {
+  padding: var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+}
+
+/* Les lettres : une enveloppe à cachet par chose reçue. */
+.lettres {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lettre {
+  display: grid;
+  grid-template-columns: clamp(76px, 26vw, 116px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 24px;
+  box-shadow: 0 3px 8px rgba(74, 59, 44, 0.14);
+}
+
+.lettre-enveloppe {
+  width: 100%;
+  height: auto;
+}
+
+.lettre-corps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+.lettre-texte {
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* Le petit paquet cadeau, dans la phrase (il suit le texte quand elle passe à la ligne). */
+.lettre-icone {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  margin-right: 6px;
+  vertical-align: -7px;
+}
+
+.lettre-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espace-2);
+}
+
+.lettre-boutons .ami-bouton {
+  flex: 0 1 auto;
+  min-width: 84px;
+}
+
+/* Un dessin reçu : le dessin en grand, sur une carte un peu penchée. */
+.lettre-carte-dessin {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: var(--couleur-creme);
+  border: 2px solid var(--couleur-neutre-bord);
+  border-radius: var(--rayon-1);
+  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.16);
+  transform: rotate(-4deg);
+}
+
+.lettre-dessin-grand {
+  width: 70%;
+  height: 90%;
+}
+
+.lettre-nouvelle {
+  border-color: var(--couleur-choisi-bord);
+}
+
+.courrier-vide {
+  margin: 0;
+  padding: var(--espace-4);
+  font-size: var(--texte-normal);
+  font-weight: 700;
+  text-align: center;
+  color: var(--couleur-encre);
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 24px;
+}
+
+/* Petit lien gris (« Vider », « Retirer ») : discret mais toujours une cible de 48 px. */
+.lien-discret {
+  align-self: center;
+  padding: 0 var(--espace-4);
+  font-size: var(--texte-petit);
+  font-weight: 700;
+  color: var(--couleur-encre-grise);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  box-shadow: none;
+}
+
+.lien-discret:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* La fiche d'un ami. */
+.fiche-ami {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-4);
+}
+
+.fiche-puces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fiche-puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px 4px 8px;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  background: var(--couleur-cache);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+.fiche-puce-icone {
+  width: 28px;
+  height: 28px;
+}
+
+.fiche-avatar {
+  width: clamp(120px, 36vw, 168px);
+  height: auto;
+  padding: 10px;
+  background: var(--couleur-creme-fonce);
+  border: 4px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: var(--ombre-douce);
+}
+
+.fiche-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-3);
+  width: 100%;
+}
+
+.fiche-action {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 116px;
+  padding: var(--espace-3) var(--espace-1);
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-creme-fonce));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 -5px 0 #d19c60,
+    0 4px 8px rgba(74, 59, 44, 0.16);
+}
+
+.fiche-action-icone {
+  width: 56px;
+  height: 56px;
+}
+
+.fiche-action[aria-expanded='true'] {
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
+  box-shadow:
+    inset 0 -5px 0 var(--couleur-choisi-bord),
+    0 4px 8px rgba(74, 59, 44, 0.16);
+}
+
+/* Cadeau du jour déjà fait : « Offrir » reste touchable (il explique), mais en retrait. */
+.fiche-action.fait {
+  background: var(--couleur-cache);
+  box-shadow: inset 0 -4px 0 var(--couleur-neutre-bord);
+}
+
+.fiche-rangee {
+  width: 100%;
+}
+
+.fiche-dernier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.fiche-dernier-titre {
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 700;
+  color: var(--couleur-encre-douce);
+}
+
+.fiche-dernier-dessin {
+  width: 72px;
+  height: 72px;
+}
+
+.fiche-ami .ami-confirmer {
+  width: 100%;
+}
+
+/* Le classement : bascule, podium à 3 marches, puis lignes simples. */
+.top-tris {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.top-tri[aria-pressed='true'] {
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-choisi-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.podium {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(3, minmax(0, 150px));
+  justify-content: center;
+  align-items: end;
+  gap: 4px;
+  margin: var(--espace-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.podium[data-places='2'] {
+  grid-template-columns: repeat(2, minmax(0, 150px));
+}
+
+.podium[data-places='1'] {
+  grid-template-columns: minmax(0, 150px);
+}
+
+/* 2e à gauche, 1er au milieu, 3e à droite (l'ordre du code reste 1, 2, 3). */
+.podium-place[data-rang='2'] {
+  order: 1;
+}
+
+.podium-place[data-rang='1'] {
+  order: 2;
+}
+
+.podium-place[data-rang='3'] {
+  order: 3;
+}
+
+.podium-place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.podium-avatar {
+  width: 64px;
+  height: 64px;
+}
+
+.podium-place[data-rang='1'] .podium-avatar {
+  width: 80px;
+  height: 80px;
+}
+
+.podium-pseudo {
+  justify-content: center;
+  max-width: 100%;
+}
+
+.podium-valeur {
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  color: var(--couleur-encre-douce);
+}
+
+.podium-marche {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin-top: 6px;
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--couleur-encre);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 18px 18px 8px 8px;
+}
+
+.podium-place[data-rang='1'] .podium-marche {
+  height: 108px;
+  background: linear-gradient(180deg, #ffe7a0, #f2c14e);
+  box-shadow: inset 0 -6px 0 #d9a12a;
+}
+
+.podium-place[data-rang='2'] .podium-marche {
+  height: 80px;
+  background: linear-gradient(180deg, #f4f6f8, #cdd4dc);
+  box-shadow: inset 0 -6px 0 #aab3bd;
+}
+
+.podium-place[data-rang='3'] .podium-marche {
+  height: 60px;
+  background: linear-gradient(180deg, #f6d2b0, #dc9e68);
+  box-shadow: inset 0 -6px 0 #b97a45;
+}
+
+/* Ma place : l'avatar cerclé d'orange (et « Toi » écrit à côté du pseudo). */
+.podium-place.moi .podium-avatar {
+  background: var(--couleur-choisi-fond);
+  border: 3px solid var(--couleur-choisi-bord);
+  border-radius: 50%;
+}
+
+.top-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--espace-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-ligne {
+  display: grid;
+  grid-template-columns: 28px 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: var(--toucher-principal);
+  padding: var(--espace-1) var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.12);
+}
+
+.top-ligne.moi {
+  background: var(--couleur-choisi-fond);
+  border-color: var(--couleur-choisi-bord);
+}
+
+.top-rang {
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  text-align: center;
+}
+
+.top-avatar {
+  width: 44px;
+  height: 44px;
+}
+
+.top-pseudo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.top-moi {
+  padding: 0 8px;
+  font-size: 0.875rem;
+  line-height: 22px;
+  background: var(--couleur-blanc);
+  border: 2px solid var(--couleur-choisi-bord);
+  border-radius: var(--rayon-rond);
+}
+
+.top-valeur {
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  white-space: nowrap;
+  color: var(--couleur-encre);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecran-courrier {
+    animation: none;
+  }
+}
+
+/* Boutons et rangées partagés (lettres, fiche, visite). */
+.copains-vide {
+  margin: 0;
+  font-size: var(--texte-normal);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--couleur-encre-douce);
+}
+
+/* Message d'un geste fait dans le courrier : en haut, sous le titre. */
 .copains-message {
   margin: 0;
   padding: 6px var(--espace-3);
@@ -4052,83 +4698,6 @@ body,
   border: 0;
 }
 
-.copains-panneau {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-3);
-  margin: -4px;
-  padding: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.copains-liste {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.copains-vide,
-.copains-attente {
-  margin: 0;
-  font-size: var(--texte-normal);
-  line-height: 1.3;
-  text-align: center;
-  color: var(--couleur-encre-douce);
-}
-
-.copains-attente {
-  font-size: var(--texte-petit);
-}
-
-.ami,
-.courrier,
-.top-ligne {
-  background: var(--couleur-creme-fonce);
-  border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-2);
-  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.12);
-}
-
-.ami {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  padding: 10px var(--espace-2);
-}
-
-.ami-tete {
-  display: flex;
-  padding: 0 4px;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--espace-2);
-  margin: 0;
-}
-
-.ami-pseudo {
-  font-size: var(--texte-grand);
-  font-weight: 900;
-  overflow-wrap: anywhere;
-}
-
-.ami-infos {
-  font-size: var(--texte-petit);
-  font-weight: 700;
-  color: var(--couleur-encre-douce);
-}
-
-.ami-actions {
-  display: flex;
-  gap: var(--espace-2);
-}
-
 .ami-bouton {
   flex: 1 1 0;
   min-width: 0;
@@ -4151,32 +4720,11 @@ body,
     0 2px 6px rgba(74, 59, 44, 0.16);
 }
 
-/* « Retirer » : discret, plus petit, jamais en vert (la confirmation suit). */
-.ami-bouton.discret {
-  flex: 0 1 auto;
-  font-size: var(--texte-petit);
-  color: var(--couleur-encre-grise);
-  background: var(--couleur-cache);
-  box-shadow: inset 0 -3px 0 var(--couleur-neutre-bord);
-}
-
-/* Cadeau du jour déjà fait : « Offrir » reste touchable (il explique), mais en retrait. */
-.ami-bouton.fait {
-  background: var(--couleur-cache);
-  box-shadow: inset 0 -3px 0 var(--couleur-neutre-bord);
-}
-
 .ami-bouton:disabled,
 .emoji-ami:disabled,
 .offrir-choix:disabled {
   cursor: default;
   filter: saturate(0.4);
-}
-
-.ami-icone {
-  flex: none;
-  width: 28px;
-  height: 28px;
 }
 
 .ami-confirmer {
@@ -4239,8 +4787,6 @@ body,
   display: flex;
   flex-direction: column;
   gap: var(--espace-1);
-  padding-top: var(--espace-2);
-  border-top: 2px dashed var(--couleur-neutre-bord);
 }
 
 .copains-ajout .champ-label {
@@ -4270,131 +4816,6 @@ body,
   flex: 0 0 auto;
   min-height: 56px;
   padding: 0 20px;
-}
-
-/* Onglet Boîte : un courrier par ligne (demande, cadeau, dessin). */
-.courrier {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--espace-2) var(--espace-3);
-  padding: var(--espace-2) var(--espace-3);
-}
-
-.courrier-icone,
-.courrier-dessin {
-  width: 44px;
-  height: 44px;
-}
-
-.courrier-texte {
-  margin: 0;
-  font-size: var(--texte-normal);
-  font-weight: 800;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.courrier-boutons {
-  display: flex;
-  gap: var(--espace-2);
-}
-
-.courrier-boutons .ami-bouton {
-  min-width: 88px;
-}
-
-/* Deux boutons (demande d'ami) : sous le texte, sur toute la largeur. */
-.courrier-boutons:has(> :nth-child(2)) {
-  grid-column: 1 / -1;
-}
-
-.courrier-emoji {
-  grid-template-columns: auto auto;
-  justify-content: start;
-}
-
-/* « Vider » : sous la liste, à droite. */
-.boite-vider {
-  display: block;
-  margin: var(--espace-2) 0 0 auto;
-}
-
-/* Un dessin pas encore vu : bordé, pour le repérer parmi ceux des derniers jours. */
-.courrier-emoji.courrier-nouveau {
-  box-shadow: inset 0 0 0 2px var(--couleur-choisi-bord);
-}
-
-/* Onglet Top. */
-.top-tris {
-  display: flex;
-  gap: var(--espace-2);
-}
-
-.top-tri[aria-pressed='true'] {
-  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-choisi-fond));
-  box-shadow:
-    inset 0 -4px 0 var(--couleur-choisi-bord),
-    0 2px 6px rgba(74, 59, 44, 0.16);
-}
-
-.top-liste {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.top-ligne {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--espace-2);
-  min-height: var(--toucher-min);
-  padding: var(--espace-1) var(--espace-3);
-}
-
-.top-ligne.moi {
-  background: var(--couleur-choisi-fond);
-  border-color: var(--couleur-choisi-bord);
-}
-
-.top-rang {
-  font-size: var(--texte-grand);
-  font-weight: 900;
-  text-align: center;
-}
-
-.top-pseudo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  font-size: var(--texte-normal);
-  font-weight: 900;
-  overflow-wrap: anywhere;
-}
-
-.top-moi {
-  padding: 0 8px;
-  font-size: 0.875rem;
-  line-height: 22px;
-  background: var(--couleur-blanc);
-  border-radius: var(--rayon-rond);
-}
-
-.top-valeur {
-  font-size: var(--texte-petit);
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--couleur-encre-douce);
-}
-
-.top-valeur.fort {
-  font-weight: 900;
-  color: var(--couleur-encre);
 }
 
 /* Offrir. */
@@ -4491,11 +4912,6 @@ body,
   line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
-}
-
-/* Ma ligne (fond orangé) : valeurs en brun foncé pour garder le contraste. */
-.top-ligne.moi .top-valeur {
-  color: var(--couleur-encre);
 }
 
 /* ---------- Écran d'accueil et page de connexion (rendus Gemini « Accueil A », « Connexion A ») ---------- */
