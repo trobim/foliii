@@ -13,7 +13,6 @@ import {
   REPRODUCTION,
   SOINS,
   TEXTES_MARCHE,
-  TYPES,
   XP,
   type AchatId,
   TEXTES_MAISON,
@@ -455,45 +454,43 @@ describe('mangeoire et abreuvoir', () => {
     );
   });
 
-  it('actionsCochon : sans Foin, Légumes, Granulés après la mangeoire ; sans Eau après l’abreuvoir', () => {
+  it('actionsCochon : sans Légumes ; sans Foin après la mangeoire ; sans Eau après l’abreuvoir', () => {
     const f = avec(calme(), ne({ id: 'b' }));
+    const recoltes = ['carotte', 'salade', 'pissenlit'];
     expect(actionsCochon(f, 'b')).toEqual([
       'foin',
-      'legumes',
       'granules',
       'champignons-exotiques',
+      ...recoltes,
       'eau',
       'calin',
       'garder',
     ]);
     expect(actionsCochon(f, 'popcorn')).not.toContain('garder');
+    // Garde-manger (19 décembre 2026) : les granulés et les récoltes restent après la mangeoire.
     const g = { ...f, achats: ['mangeoire', 'abreuvoir'] as AchatId[] };
-    expect(actionsCochon(g, 'b')).toEqual(['champignons-exotiques', 'calin', 'garder']);
+    const restent = ['granules', 'champignons-exotiques', ...recoltes];
+    expect(actionsCochon(g, 'b')).toEqual([...restent, 'calin', 'garder']);
     const garde = {
       ...g,
       cochons: g.cochons.map((c) => (c.id === 'b' ? { ...c, garde: true } : c)),
     };
-    expect(actionsCochon(garde, 'b')).toEqual(['champignons-exotiques', 'calin', 'nePlusGarder']);
-    // La nourriture de l'envie en cours reste.
+    expect(actionsCochon(garde, 'b')).toEqual([...restent, 'calin', 'nePlusGarder']);
+    // Le foin de l'envie en cours reste.
     const envie = {
       ...g,
-      envie: { cochonId: 'b', nourriture: 'legumes' as const, debut: T0, fin: T0 + 90 * SEC },
+      envie: { cochonId: 'b', nourriture: 'foin' as const, debut: T0, fin: T0 + 90 * SEC },
     };
-    expect(actionsCochon(envie, 'b')).toEqual([
-      'legumes',
-      'champignons-exotiques',
-      'calin',
-      'garder',
-    ]);
-    expect(actionsCochon(envie, 'popcorn')).toEqual(['champignons-exotiques', 'calin']);
+    expect(actionsCochon(envie, 'b')).toEqual(['foin', ...restent, 'calin', 'garder']);
+    expect(actionsCochon(envie, 'popcorn')).toEqual([...restent, 'calin']);
   });
 });
 
 describe('envies', () => {
   const { min, max } = ENVIES.intervalleMinutes;
-  const DUREE = ENVIES.dureeSecondes * SEC;
+  const DUREE = ENVIES.dureeSecondesEnStock * SEC;
 
-  it('une à la fois, toutes les 2 à 4 min, 90 s, sur un cochon pas au nid', () => {
+  it('une à la fois, toutes les 2 à 4 min, 90 s en stock et 5 min sinon, sur un cochon pas au nid', () => {
     let f = creerFerme(T0);
     f = { ...f, marche: { ...f.marche, prochaineArriveeLe: T0 + 1e6 * HEURE } };
     expect(f.marche.prochaineEnvieLe).toBeGreaterThanOrEqual(T0 + min * MIN);
@@ -505,13 +502,13 @@ describe('envies', () => {
       for (const e of evenementsEntre(f, g)) {
         if (e.type === 'enviePropose') {
           debuts.push(g.envie!.debut);
-          const c = g.cochons.find((x) => x.id === e.cochonId)!;
-          const preferee = TYPES.find((x) => x.id === c.type)!.nourriturePreferee;
-          const attendue = ENVIES.nourrituresPossibles.includes(preferee)
-            ? preferee
-            : ENVIES.nourritureRepli;
-          expect(e.nourriture).toBe(attendue);
-          expect(g.envie!.fin - g.envie!.debut).toBe(DUREE);
+          // Garde-manger (19 décembre 2026) : une sorte tirée parmi ENVIES.sortes (pas de verger),
+          // 90 s si elle est en stock (le foin l'est toujours), 5 min sinon.
+          expect(ENVIES.sortes).toContain(e.nourriture);
+          const enStock = e.nourriture === 'foin' || (g.stock[e.nourriture as 'carotte'] ?? 0) > 0;
+          expect(g.envie!.fin - g.envie!.debut).toBe(
+            (enStock ? ENVIES.dureeSecondesEnStock : ENVIES.dureeSecondesSansStock) * SEC,
+          );
           expect(envieDe(g, e.cochonId)).toEqual(g.envie);
         }
       }
@@ -519,9 +516,10 @@ describe('envies', () => {
       f = g;
     }
     expect(debuts.length).toBeGreaterThan(10);
+    // Une envie de 5 min peut sauter le tirage suivant : l'écart est un ou deux intervalles.
     for (let i = 1; i < debuts.length; i++) {
       expect(debuts[i]! - debuts[i - 1]!).toBeGreaterThanOrEqual(min * MIN);
-      expect(debuts[i]! - debuts[i - 1]!).toBeLessThanOrEqual(max * MIN);
+      expect(debuts[i]! - debuts[i - 1]!).toBeLessThanOrEqual(2 * max * MIN);
     }
   });
 
@@ -561,14 +559,16 @@ describe('envies', () => {
     let f = avec(calme(), ne({ id: 'b', nom: 'Biscotte', satiete: 99, bonheur: 50 }));
     f = {
       ...f,
-      envie: { cochonId: 'b', nourriture: 'legumes', debut: T0, fin: T0 + DUREE },
+      envie: { cochonId: 'b', nourriture: 'granules', debut: T0, fin: T0 + DUREE },
       quete: { index: 4, progres: 0 },
     };
-    const r = agir(f, { type: 'nourrir', cochonId: 'b', nourriture: 'legumes' }, T0 + SEC);
+    const r = agir(f, { type: 'nourrir', cochonId: 'b', nourriture: 'granules' }, T0 + SEC);
     expect(r.ok).toBe(true);
     const b = r.ferme.cochons.find((c) => c.id === 'b')!;
     expect(b.satiete).toBe(100);
-    expect(b.bonheur).toBeCloseTo(50 + 6 + ENVIES.bonheur, 1);
+    expect(b.bonheur).toBeCloseTo(50 + 2 + ENVIES.bonheur, 1);
+    // Garde-manger : un granulé en moins.
+    expect(r.ferme.stock.granules).toBe(f.stock.granules! - 1);
     expect(r.ferme.xp).toBe(XP.envie);
     expect(r.ferme.envie).toBeNull();
     expect(r.ferme.quete.progres).toBe(1);
@@ -582,14 +582,14 @@ describe('envies', () => {
       ...f,
       cochons: f.cochons.map((c) => (c.id === 'b' ? { ...c, bonheur: 95 } : c)),
     };
-    const p = agir(plein, { type: 'nourrir', cochonId: 'b', nourriture: 'legumes' }, T0 + SEC);
+    const p = agir(plein, { type: 'nourrir', cochonId: 'b', nourriture: 'granules' }, T0 + SEC);
     expect(p.ferme.cochons.find((c) => c.id === 'b')!.bonheur).toBe(100);
   });
 
   it('une envie passée ne se satisfait plus', () => {
     let f = avec(calme(), ne({ id: 'b', satiete: 50 }));
-    f = { ...f, envie: { cochonId: 'b', nourriture: 'legumes', debut: T0, fin: T0 + DUREE } };
-    const r = agir(f, { type: 'nourrir', cochonId: 'b', nourriture: 'legumes' }, T0 + DUREE + 1);
+    f = { ...f, envie: { cochonId: 'b', nourriture: 'granules', debut: T0, fin: T0 + DUREE } };
+    const r = agir(f, { type: 'nourrir', cochonId: 'b', nourriture: 'granules' }, T0 + DUREE + 1);
     expect(r.ok).toBe(true);
     expect(r.ferme.xp).toBe(0);
   });

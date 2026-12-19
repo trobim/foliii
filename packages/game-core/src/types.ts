@@ -14,11 +14,14 @@ import type {
   NidId,
   NourritureId,
   ObjetId,
+  PotId,
   QueteId,
   QueteDuJourId,
   RareteId,
   RecolteId,
   Rotation,
+  SorteEnvie,
+  SorteStock,
   SexeId,
   SorteModule,
   TEXTES,
@@ -120,10 +123,14 @@ export interface VillageoisAttente {
   commande: Commande;
 }
 
-/** J3 : l'envie en cours (icône de la nourriture préférée au-dessus du cochon d'Inde). */
+/**
+ * J3 : l'envie en cours (icône au-dessus du cochon d'Inde). Garde-manger (19 décembre 2026) :
+ * le foin ou une sorte du garde-manger (ENVIES.sortes, ENVIES.sortesVerger), plus seulement la
+ * nourriture préférée.
+ */
 export interface Envie {
   cochonId: string;
-  nourriture: NourritureId;
+  nourriture: SorteEnvie;
   /** ms */
   debut: number;
   /** ms : l'envie disparaît à cet instant, sans rien enlever. */
@@ -238,7 +245,7 @@ export interface MaisonFerme {
 export type NidEnPlusId = Exclude<NidId, 'nid'>;
 export type NidsEnPlus = Partial<Record<NidEnPlusId, Nid>>;
 
-/** Potager : une parcelle plantée (une parcelle vide vaut `null`). */
+/** Potager ou petit pot : une plante en terre (une parcelle ou un pot vide vaut `null`). */
 export interface Semis {
   legume: LegumeId;
   /** Heure de plantation (ms) : la pousse se calcule à partir d'elle (`etatParcelle`). */
@@ -258,8 +265,18 @@ export interface ArbrePlante {
   fruitsDepuis: number;
 }
 
-/** Le panier : le stock de chaque récolte (entier, 0 à CULTURES.stockMax ; absent = 0). */
-export type Recoltes = Partial<Record<RecolteId, number>>;
+/**
+ * Le garde-manger (19 décembre 2026) : le stock de chaque sorte (granulés, légumes, fruits).
+ * Entiers ≥ 1 (absent = 0). Le total ne dépasse jamais la capacité par une récolte ou un achat
+ * (`capaciteGardeManger`) ; seule une vieille sauvegarde peut être au-dessus (rien n'est retiré).
+ */
+export type Stock = Partial<Record<SorteStock, number>>;
+
+/**
+ * Les petits pots (19 décembre 2026) : une clé par pot présent (offert ou acheté), et seulement
+ * eux ; `null` = pot vide.
+ */
+export type PotsFerme = Partial<Record<PotId, Semis | null>>;
 /**
  * J7 : un Givre sauvage du Mont Givre. Son `id` (`givre-N`, jamais réutilisé) est aussi la graine
  * de sa robe dans la scène, et devient l'id du cochon d'Inde adopté (même robe à la ferme).
@@ -357,8 +374,14 @@ export interface Ferme {
   potager: (Semis | null)[];
   /** Verger : une case par emplacement (EMPLACEMENTS_VERGER) si le verger est acheté. Facultatif. */
   verger: (ArbrePlante | null)[];
-  /** Le panier des récoltes du potager et du verger. Facultatif dans la sauvegarde v6. */
-  recoltes: Recoltes;
+  /**
+   * Le garde-manger : granulés et récoltes (19 décembre 2026, remplace le panier `recoltes`).
+   * Facultatif dans la sauvegarde v6 : absent, `migrerFerme` reprend l'ancien panier et ajoute
+   * GARDE_MANGER.cadeauMigration (une seule fois, puisque `stock` est ensuite toujours là).
+   */
+  stock: Stock;
+  /** Les petits pots présents et leur plante. Facultatif dans la sauvegarde v6. */
+  pots: PotsFerme;
   /**
    * J7 : le Mont Givre. Facultatif dans la sauvegarde v6 (`migrerFerme` le complète : île neuve,
    * stock plein, Poupi caché).
@@ -461,16 +484,22 @@ export type Action =
   | { type: 'retirerModule'; id: string }
   /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
   | { type: 'finirCourse'; place: number }
-  /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle` (0 à 5). */
+  /** Potager : planter une graine (payée, LEGUMES[].prixGraine) sur la parcelle vide n° `parcelle` (0 à 5). */
   | { type: 'planter'; parcelle: number; legume: LegumeId }
-  /** Potager : récolter la parcelle prête (+1 au panier). */
+  /** Potager : récolter la parcelle prête (CULTURES.recolteParParcelle au garde-manger). */
   | { type: 'recolter'; parcelle: number }
-  /** Verger : planter un arbre (gratuit) sur l'emplacement vide n° `emplacement` (0 à 2). */
+  /** Petit pot : planter une graine (payée) dans ce pot vide. */
+  | { type: 'planterPot'; pot: PotId; legume: LegumeId }
+  /** Petit pot : récolter le pot prêt (CULTURES.recolteParPot au garde-manger). */
+  | { type: 'recolterPot'; pot: PotId }
+  /** Verger : planter un arbre (payé, ARBRES[].prix) sur l'emplacement vide n° `emplacement` (0 à 2). */
   | { type: 'planterArbre'; emplacement: number; arbre: ArbreId }
-  /** Verger : cueillir les fruits qui attendent sur l'arbre (autant que le panier en prend). */
+  /** Verger : cueillir les fruits qui attendent sur l'arbre (autant que le garde-manger en prend). */
   | { type: 'cueillir'; emplacement: number }
-  /** Donner une récolte du panier à un cochon d'Inde (comme un repas). */
+  /** Donner une récolte du garde-manger à un cochon d'Inde (comme un repas, en retire une). */
   | { type: 'donnerRecolte'; cochonId: string; recolte: RecolteId }
+  /** Garde-manger : acheter un sac de granulés (GARDE_MANGER.sacGranules). */
+  | { type: 'acheterGranules' }
   /**
    * J7 : un geste sur un Givre sauvage (`cible` = son id) ou sur Poupi (`cible` = 'poupi').
    * `nourriture` : obligatoire pour Offrir (NEIGE.nourrituresOffertes), ignorée sinon.
@@ -583,8 +612,8 @@ export type Evenement =
   | { type: 'villageoisArrive'; villageoisId: VillageoisId; message: Message }
   /** J3 : pas servi à temps, il repart sans pénalité (TEXTES_MARCHE.aDemain). */
   | { type: 'villageoisParti'; villageoisId: VillageoisId; message: Message }
-  /** J3 : un cochon d'Inde a envie de sa nourriture préférée (TEXTES_MARCHE.envies.propose). */
-  | { type: 'enviePropose'; cochonId: string; nourriture: NourritureId; message: Message }
+  /** J3 : un cochon d'Inde a envie d'une nourriture (TEXTES_MARCHE.envies.propose). */
+  | { type: 'enviePropose'; cochonId: string; nourriture: SorteEnvie; message: Message }
   /** J3 : un niveau franchi (un événement par niveau), avec l'achat qu'il débloque. */
   | {
       type: 'niveauGagne';

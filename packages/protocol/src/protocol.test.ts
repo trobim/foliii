@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { ActionSchema, FermeSchema, FermeV1Schema, NidSchema, SanteSchema } from './index';
+import {
+  ActionSchema,
+  BORNES_CULTURES,
+  FermeSchema,
+  FermeV1Schema,
+  NidSchema,
+  PotIdSchema,
+  PotsSchema,
+  SanteSchema,
+  SorteStockSchema,
+  StockSchema,
+} from './index';
 
 it('valide une réponse de santé', () => {
   expect(
@@ -117,6 +128,35 @@ describe('FermeSchema (v5)', () => {
 
   it('retire les champs inconnus', () => {
     expect(FermeSchema.parse({ ...ferme, intrus: 1 })).toEqual(ferme);
+  });
+
+  it('garde-manger et petits pots (19 décembre 2026) : facultatifs, gardés à la relecture', () => {
+    const avec = {
+      ...ferme,
+      stock: { granules: 15, carotte: 3, cerise: 120 },
+      pots: { pot1: null, pot2: { legume: 'salade', planteLe: 1_500 }, pot5: null },
+      disposition: {
+        ...ferme.disposition,
+        gardeManger: { i: 2, j: 0, rotation: 0 },
+        pot1: { i: 0, j: 2, rotation: 0 },
+        pot2: { i: 2, j: 2, rotation: 1 },
+        pot5: { i: 2, j: 3 },
+      },
+    };
+    expect(FermeSchema.parse(avec)).toEqual(avec);
+    // L'ancien panier se lit encore (migrerFerme le verse dans le garde-manger).
+    const vieux = { ...ferme, recoltes: { carotte: 20, pomme: 4 } };
+    expect(FermeSchema.parse(vieux)).toEqual(vieux);
+    const abimees: unknown[] = [
+      { ...avec, stock: { granules: -1 } },
+      { ...avec, stock: { granules: 2.5 } },
+      { ...avec, stock: { granules: BORNES_CULTURES.stockMax + 1 } },
+      { ...avec, pots: { pot1: { legume: 'cactus', planteLe: 0 } } },
+      { ...avec, disposition: { ...avec.disposition, pot6: { i: 99, j: 0 } } },
+    ];
+    for (const f of abimees) expect(FermeSchema.safeParse(f).success).toBe(false);
+    // Une sorte inconnue (le foin n'est pas compté) est retirée.
+    expect(FermeSchema.parse({ ...avec, stock: { ...avec.stock, foin: 3 } })).toEqual(avec);
   });
 
   it('extensions et nids en plus : facultatifs ; l’ancien `enclos` d’un cochon d’Inde est retiré', () => {
@@ -305,6 +345,52 @@ describe('potager et verger (15 décembre 2026)', () => {
       { type: 'preparerNid', miniDefiReussi: true, graine: 1, nid: 'nid4' },
     ];
     for (const a of bonnes) expect(ActionSchema.safeParse(a).success, JSON.stringify(a)).toBe(true);
+  });
+});
+
+describe('plantations payantes et garde-manger (19 décembre 2026)', () => {
+  it('les actions des pots, du sac de granulés et des nouveaux achats passent', () => {
+    const bonnes: unknown[] = [
+      { type: 'planterPot', pot: 'pot1', legume: 'carotte' },
+      { type: 'recolterPot', pot: 'pot6' },
+      { type: 'acheterGranules' },
+      { type: 'nourrir', cochonId: 'popcorn', nourriture: 'granules' },
+      ...['pot3', 'pot4', 'pot5', 'pot6', 'gardeManger2', 'gardeManger3'].map((achat) => ({
+        type: 'acheter',
+        achat,
+      })),
+      { type: 'deplacerObjet', objet: 'gardeManger', vers: { i: 1, j: 1 }, rotation: 1 },
+      { type: 'deplacerObjet', objet: 'pot4', vers: { i: 3, j: 2 }, rotation: 0 },
+    ];
+    for (const a of bonnes) expect(ActionSchema.safeParse(a).success, JSON.stringify(a)).toBe(true);
+  });
+
+  it('refuse un pot inconnu, une graine inconnue, un achat inconnu', () => {
+    const abimees: unknown[] = [
+      { type: 'planterPot', pot: 'pot7', legume: 'carotte' },
+      { type: 'planterPot', pot: 'pot1', legume: 'pomme' },
+      { type: 'planterPot', pot: 'pot1' },
+      { type: 'recolterPot' },
+      { type: 'acheter', achat: 'gardeManger4' },
+      { type: 'deplacerObjet', objet: 'pot7', vers: { i: 1, j: 1 }, rotation: 0 },
+    ];
+    for (const a of abimees)
+      expect(ActionSchema.safeParse(a).success, JSON.stringify(a)).toBe(false);
+  });
+
+  it('les sortes du stock et les pots', () => {
+    expect(SorteStockSchema.options).toEqual([
+      'granules',
+      'carotte',
+      'salade',
+      'pissenlit',
+      'pomme',
+      'poire',
+      'cerise',
+    ]);
+    expect(PotIdSchema.options).toHaveLength(BORNES_CULTURES.pots);
+    expect(Object.keys(StockSchema.shape)).toEqual(SorteStockSchema.options);
+    expect(Object.keys(PotsSchema.shape)).toEqual(PotIdSchema.options);
   });
 });
 

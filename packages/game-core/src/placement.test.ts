@@ -57,6 +57,24 @@ const interdite = (c: CaseFerme) => CASES_INTERDITES.some(([i, j]) => i === c.i 
 const cle = (c: CaseFerme) => `${c.i},${c.j}`;
 const trie = (cs: CaseFerme[]) => cs.map(cle).sort();
 
+/**
+ * Le garde-manger et les petits pots (19 décembre 2026) partent contre la cabane, autour de sa
+ * porte : les tests de la cabane et de son chemin les rangent loin d'elle, avec la vraie règle,
+ * pour garder les situations qu'ils décrivent : vers le coin de devant à droite (la plus grande
+ * somme i + j).
+ */
+function ecarterGardeMangerEtPots(f: Ferme): Ferme {
+  const score = (c: CaseFerme) => c.i + c.j;
+  let g = f;
+  for (const objet of ['gardeManger', 'pot1', 'pot2'] as const) {
+    const loin = casesPossibles(g, objet, 0).sort((a, b) => score(b) - score(a))[0]!;
+    const r = deplacerObjet(g, objet, loin, 0);
+    expect(r.ok, objet).toBe(true);
+    g = r.ferme;
+  }
+  return g;
+}
+
 /** Une ferme sans arrivée ni envie prévue avant longtemps. */
 function calme(t = T0): Ferme {
   const f = creerFerme(t);
@@ -87,6 +105,8 @@ const nidOccupe = (f: Ferme): Ferme => ({
 /** Objets toujours là (ni achat ni remplacement). */
 // La course vit hors de l'enclos (coin des aventures, 19 décembre 2026) : jamais sur la grille.
 const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite'];
+/** Le garde-manger et les pots offerts (19 décembre 2026), là dès le départ. */
+const NOUVEAUX: ObjetId[] = ['gardeManger', 'pot1', 'pot2'];
 /** Riche et haut niveau : tout achat « emplacement » est disponible. */
 const riche = (f: Ferme): Ferme => ({ ...f, pieces: 10_000, xp: 10_000 });
 /** Pose sans vérifier (pour préparer une situation). */
@@ -447,6 +467,7 @@ describe('objetsPresents', () => {
       'foin',
       'gamelle',
       'biberon',
+      ...NOUVEAUX,
       ...TOUJOURS,
       ...PLANTES,
     ]);
@@ -456,6 +477,7 @@ describe('objetsPresents', () => {
       'cabane',
       'biberon',
       'mangeoire',
+      ...NOUVEAUX,
       ...TOUJOURS,
       ...PLANTES,
     ]);
@@ -464,6 +486,7 @@ describe('objetsPresents', () => {
       'foin',
       'gamelle',
       'abreuvoir',
+      ...NOUVEAUX,
       ...TOUJOURS,
       ...PLANTES,
     ]);
@@ -471,6 +494,7 @@ describe('objetsPresents', () => {
       'cabane',
       'mangeoire',
       'abreuvoir',
+      ...NOUVEAUX,
       ...TOUJOURS,
       ...PLANTES,
     ]);
@@ -657,7 +681,7 @@ describe('peutPoser et verifierPose', () => {
     // Le nid dans le coin du fond (6, 0)-(7, 1), le foin devant lui, la gamelle à côté, bec du
     // biberon tourné vers la gauche : il ne reste au nid que la case (5, 1). Piquou dessus
     // fermerait le nid.
-    let g = bouge(f, 'nid', { i: 6, j: 0 });
+    let g = bouge(ecarterGardeMangerEtPots(f), 'nid', { i: 6, j: 0 });
     g = bouge(g, 'biberon', { i: 5, j: 0 }, 1);
     g = bouge(g, 'gamelle', { i: 7, j: 2 });
     expect(verifierPose(g, 'piquou', { i: 5, j: 1 }, 0)).toEqual({ ok: false, raison: 'bloque' });
@@ -976,7 +1000,7 @@ describe('acheter : l’objet acheté prend la place (et la rotation) de ce qu�
   it('place du foin trop étroite : celle de la gamelle', () => {
     // Foin en (0, 2) : (0, 2)+(1, 2) touche la case devant la porte, (−1, 2) sort. La gamelle est
     // en (5, 2).
-    const f = bouge(riche(calme()), 'foin', { i: 0, j: 2 });
+    const f = bouge(ecarterGardeMangerEtPots(riche(calme())), 'foin', { i: 0, j: 2 });
     const r = acheter(f, 'mangeoire');
     expect(r.ferme.disposition.mangeoire).toEqual({ i: 5, j: 2, rotation: 0 });
     expect(verifieTout(r.ferme)).toBe(true);
@@ -1411,7 +1435,8 @@ function cheminValide(f: Ferme): boolean {
 }
 
 describe('la cabane se déplace', () => {
-  const f = calme();
+  // Garde-manger et petits pots rangés au fond : ces tests décrivent les abords de la cabane.
+  const f = ecarterGardeMangerEtPots(calme());
   const ok = { ok: true };
 
   it('emprise : 2 × 2 à toutes les tailles, tournée ou non (maison en modules)', () => {
@@ -1430,7 +1455,7 @@ describe('la cabane se déplace', () => {
   });
 
   it.each(TAILLES_FERME)('taille %i : porte et chemin de départ, comme l’ancien décor', (t) => {
-    const g = deTaille(t);
+    const g = ecarterGardeMangerEtPots(deTaille(t));
     const d = (t - 8) / 2;
     const p = porteCabane(CABANE_DEPART_PAR_TAILLE[t]!, 0, t);
     // Case de droite de la façade avant de la cabane 2 × 2 (coin du fond à gauche).
@@ -1521,8 +1546,10 @@ describe('la cabane se déplace', () => {
   });
 
   it('la porte ne donne jamais sur le portillon', () => {
-    // Cabane en (3, 5) : sa porte donnerait sur (4, 7), le portillon.
-    let g = bouge(f, 'nid', { i: 6, j: 6 });
+    // Cabane en (3, 5) : sa porte donnerait sur (4, 7), le portillon. Les pots au fond, à côté du
+    // garde-manger, loin du portillon.
+    let g = bouge(bouge(calme(), 'pot1', { i: 3, j: 1 }), 'pot2', { i: 2, j: 1 });
+    g = bouge(g, 'nid', { i: 6, j: 6 });
     g = bouge(g, 'piquou', { i: 0, j: 7 });
     g = bouge(g, 'boite', { i: 7, j: 1 });
     expect(porteCabane({ i: 3, j: 5 }, 0).devant).toEqual({ i: 4, j: 7 });
@@ -1636,7 +1663,7 @@ describe('la cabane se déplace', () => {
       rotation: 3 as const,
     };
     expect(ActionSchema.parse(action)).toEqual(action);
-    const r = agir(calme(), action, T0);
+    const r = agir(f, action, T0);
     expect(r.ok).toBe(true);
     expect(r.ferme.disposition.cabane).toEqual({ i: 0, j: 0, rotation: 3 });
   });

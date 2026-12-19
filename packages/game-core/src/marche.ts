@@ -1,4 +1,6 @@
 import {
+  FRUITS,
+  LEGUMES,
   MARCHE,
   NOURRITURES,
   RARETES,
@@ -10,6 +12,7 @@ import {
   type IconeCommande,
   type NourritureId,
   type RareteId,
+  type RecolteId,
   type TypeCommande,
   type Villageois,
   type VillageoisId,
@@ -17,6 +20,7 @@ import {
 import { appliquerBesoinsAuto, besoinsAuto } from './achats';
 import { HEURE, MINUTE, satisfaction, typeDe } from './etat';
 import { avancerEnvies, envieDe, evenementsEnvie, intervalleEnvie, FLUX_ENVIES } from './envies';
+import { estSorteStock, stockDe } from './gardeManger';
 import { hasardNumero } from './hasard';
 import { estAdulte } from './naissances';
 import { auNid } from './nids';
@@ -405,14 +409,19 @@ export function peutServir(ferme: Ferme, cochonId: string): VerdictServir {
   return { ok: true };
 }
 
-/** Boutons du menu d'un cochon d'Inde (= clés de TEXTES.interface et TEXTES_MARCHE.libelles). */
-export type ActionCochon = NourritureId | 'eau' | 'calin' | 'garder' | 'nePlusGarder';
+/**
+ * Boutons du menu d'un cochon d'Inde (= clés de TEXTES.interface et TEXTES_MARCHE.libelles, ou
+ * une récolte du garde-manger : LEGUMES, FRUITS).
+ */
+export type ActionCochon = NourritureId | RecolteId | 'eau' | 'calin' | 'garder' | 'nePlusGarder';
 
 /**
- * Les boutons du menu de ce cochon d'Inde, dans cet ordre : nourritures (ordre de NOURRITURES),
- * Eau, Câlin, puis Garder ou Ne plus garder (jamais pour un héros, gardé d'office).
- * Après la mangeoire : plus de Foin, Légumes ni Granulés, sauf la nourriture de l'envie en cours ;
- * les champignons restent. Après l'abreuvoir : plus d'Eau.
+ * Les boutons du menu de ce cochon d'Inde, dans cet ordre : nourritures (ordre de NOURRITURES,
+ * sans celles `retireeDuMenu`), récoltes du garde-manger (légumes toujours, fruits si le verger est
+ * acheté), Eau, Câlin, puis Garder ou Ne plus garder (jamais pour un héros, gardé d'office).
+ * Les nourritures comptées et les récoltes restent listées même à 0 (l'interface les grise :
+ * `compteurMenu`). Après la mangeoire : plus de Foin, sauf si c'est l'envie en cours. Après
+ * l'abreuvoir : plus d'Eau.
  */
 export function actionsCochon(ferme: Ferme, cochonId: string): ActionCochon[] {
   const c = ferme.cochons.find((x) => x.id === cochonId);
@@ -420,12 +429,27 @@ export function actionsCochon(ferme: Ferme, cochonId: string): ActionCochon[] {
   const auto = new Set(besoinsAuto(ferme).map((b) => b.besoin));
   const envie = envieDe(ferme, cochonId);
   const actions: ActionCochon[] = NOURRITURES.filter(
-    (n) => n.rare || !auto.has('satiete') || envie?.nourriture === n.id,
+    (n) =>
+      !n.retireeDuMenu &&
+      (n.rare || n.comptee || !auto.has('satiete') || envie?.nourriture === n.id),
   ).map((n) => n.id);
+  actions.push(...LEGUMES.map((l) => l.id));
+  if (ferme.achats.includes('verger')) actions.push(...FRUITS.map((f) => f.id));
   if (!auto.has('hydratation')) actions.push('eau');
   actions.push('calin');
   if (!estHeros(c)) actions.push(c.garde ? 'nePlusGarder' : 'garder');
   return actions;
+}
+
+/**
+ * La pastille d'un bouton du menu du cochon d'Inde : combien il en reste (granulés et récoltes :
+ * le garde-manger ; champignons : leur stock à recharge), ou `null` si ce n'est pas compté (foin,
+ * eau, câlin…). À 0, le bouton est grisé et son toucher montre `conseilStockVide`.
+ */
+export function compteurMenu(ferme: Ferme, action: ActionCochon): number | null {
+  if (estSorteStock(action)) return stockDe(ferme, action);
+  if (NOURRITURES.some((n) => n.id === action && n.rare)) return ferme.champignons;
+  return null;
 }
 
 /* ============================================================================

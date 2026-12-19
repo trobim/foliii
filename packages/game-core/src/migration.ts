@@ -4,10 +4,10 @@ import {
   BORNES_POSES_MAX,
   COMPTE,
   COURSE,
+  ENVIES,
   EXTENSIONS_ACHETABLES,
   HEROS,
   NIDS,
-  NOURRITURES,
   OBJETS_DEPLACABLES,
   ORIGINES,
   QUETES,
@@ -17,6 +17,7 @@ import {
   SOINS,
   TYPES,
   VILLAGEOIS,
+  estPot,
   type AchatId,
   type CartePostaleId,
   type CoteFerme,
@@ -24,6 +25,7 @@ import {
   type ObjetId,
   type QueteDuJourId,
   type SexeId,
+  type SorteEnvie,
   type TypeId,
 } from '@foliii/content';
 import { champsJ3 } from './marche';
@@ -33,6 +35,7 @@ import { lireNeige, neigeDepart } from './neige';
 import { estJour } from './jours';
 import { reparerNids } from './nids';
 import { reparerCultures } from './cultures';
+import { lireStock, stockMigre } from './gardeManger';
 import { lireTuto, tutoMigre } from './tuto';
 import { caseApparition, dispositionDepart, estRotation } from './placement';
 import { lireMaison, reparerMaison } from './maison';
@@ -59,7 +62,7 @@ type ChampsJ3 = 'pieces' | 'xp' | 'achats' | 'villageois' | 'envie' | 'quete' | 
 
 /** Champs ajoutés pendant la v6 (placement libre, extensions et leurs nids, cultures, Mont Givre). */
 type ChampsV6 =
-  'disposition' | 'extensions' | 'nidsEnPlus' | 'potager' | 'verger' | 'recoltes' | 'neige';
+  'disposition' | 'extensions' | 'nidsEnPlus' | 'potager' | 'verger' | 'stock' | 'pots' | 'neige';
 
 /** Une ferme d'avant J3 (v4, avec les voyages au Pérou de J2+) : tout sauf les champs J3 et v6. */
 export type FermeAvantJ3 = Omit<Ferme, ChampsJ3 | ChampsV6 | 'version'> & {
@@ -118,9 +121,13 @@ export function versV6(f: FermeV5): Ferme {
     nidsEnPlus: {},
     potager: [],
     verger: [],
-    recoltes: {},
+    stock: {},
+    // Les pots offerts sont ajoutés (vides) par `reparerCultures` (finirV6).
+    pots: {},
     neige: neigeDepart(f.creeLe, f.majLe, f.cochons),
   });
+  // Garde-manger : un joueur qui avait déjà une ferme reçoit GARDE_MANGER.cadeauMigration.
+  g.stock = stockMigre(g, {});
   const tous = new Set(OBJETS_DEPLACABLES.map((o) => o.id));
   const v6 = finirV6({ ...g, disposition: dispositionDepart(tailleGrille(g)) }, tous);
   // Tutoriel : une ferme d'avant le tuto se voit proposer un petit tour (`tutoMigre`).
@@ -129,7 +136,9 @@ export function versV6(f: FermeV5): Ferme {
 
 /**
  * Fin commune des lectures v6 : les objets des extensions achetées qui n'avaient pas de pose
- * (`absents`) sont posés dans leur bande (`caseApparition`), la maison et la disposition sont
+ * (`absents`) sont posés dans leur bande (`caseApparition`), ainsi que le garde-manger et les
+ * petits pots présents qui n'en avaient pas (sauvegarde d'avant le 19 décembre 2026 : sur une
+ * case libre, au plus près de leur case de départ), la maison et la disposition sont
  * réparées (`reparerMaison`, rien ne se perd), puis
  * les nids (un par extension qui en donne un ; jamais un cochon d'Inde dans deux nids) et les
  * cultures (`reparerCultures`).
@@ -139,9 +148,9 @@ function finirV6(f: Ferme, absents: ReadonlySet<ObjetId>): Ferme {
   const aPoser = OBJETS_DEPLACABLES.filter(
     (o) =>
       absents.has(o.id) &&
-      o.achat !== undefined &&
-      estExtension(o.achat) &&
-      g.achats.includes(o.achat),
+      (o.id === 'gardeManger' || estPot(o.id)
+        ? o.achat === undefined || g.achats.includes(o.achat)
+        : o.achat !== undefined && estExtension(o.achat) && g.achats.includes(o.achat)),
   );
   // Les objets pas encore posés ne gênent pas ceux qu'on pose avant eux.
   const restent = new Set(aPoser.map((o) => o.id));
@@ -432,6 +441,9 @@ function commande(x: unknown): Commande | null | undefined {
   return null;
 }
 
+/** Toutes les sortes qui peuvent faire une envie (avec ou sans verger). */
+const SORTES_ENVIE: readonly SorteEnvie[] = [...ENVIES.sortes, ...ENVIES.sortesVerger];
+
 /** Relit une v5 : la base comme une v4 (voyages compris), puis les champs J3 (abîmés → `null`). */
 function lireV5(x: Objet): FermeV5 | null {
   const base = verifier(x, nidV3, voyagesV4);
@@ -461,10 +473,11 @@ function lireV5(x: Objet): FermeV5 | null {
       return null;
     }
     if (!estInstant(e.debut) || !estInstant(e.fin)) return null;
-    const n = NOURRITURES.find((y) => y.id === e.nourriture);
-    // L'envie d'un cochon d'Inde parti (ou d'une nourriture retirée) est simplement oubliée.
-    if (n && base.cochons.some((c) => c.id === e.cochonId)) {
-      envie = { cochonId: e.cochonId, nourriture: n.id, debut: e.debut, fin: e.fin };
+    // L'envie d'un cochon d'Inde parti (ou d'une nourriture qui ne fait plus d'envie, comme les
+    // « légumes » d'avant le garde-manger) est simplement oubliée.
+    const sorte = SORTES_ENVIE.find((y) => y === e.nourriture);
+    if (sorte && base.cochons.some((c) => c.id === e.cochonId)) {
+      envie = { cochonId: e.cochonId, nourriture: sorte, debut: e.debut, fin: e.fin };
     }
   }
 
@@ -535,10 +548,11 @@ function lireV6(x: Objet): Ferme | null {
     disposition: dispositionDepart(),
     extensions: lireExtensions(x),
     nidsEnPlus: lireNidsEnPlus(x),
-    // Potager, verger et panier : lus tels quels, remis en ordre par `reparerCultures` (finirV6).
+    // Potager, verger et pots : lus tels quels, remis en ordre par `reparerCultures` (finirV6).
     potager: x.potager as Ferme['potager'],
     verger: x.verger as Ferme['verger'],
-    recoltes: x.recoltes as Ferme['recoltes'],
+    pots: x.pots as Ferme['pots'],
+    stock: {},
     // J7 : le Mont Givre, facultatif (absent : île neuve, stock plein, Poupi caché).
     neige: lireNeige(x.neige, v5),
     ...lireProgression(x),
@@ -546,6 +560,10 @@ function lireV6(x: Objet): Ferme | null {
   // Maison en modules (facultative, sans changement de version) : absente = ancien joueur.
   const maison = lireMaison(x.maison);
   if (maison) base.maison = maison;
+  // Garde-manger : `stock` lu tel quel ; absent (sauvegarde d'avant le 19 décembre 2026), l'ancien
+  // panier `recoltes` est repris, plus GARDE_MANGER.cadeauMigration (une seule fois : la ferme
+  // relue a ensuite toujours un `stock`).
+  base.stock = estObjet(x.stock) ? lireStock(x.stock) : stockMigre(base, x.recoltes);
   const disposition: Disposition = dispositionDepart(tailleGrille(base));
   const absents = new Set<ObjetId>();
   for (const id of Object.keys(disposition) as (keyof Disposition)[]) {
