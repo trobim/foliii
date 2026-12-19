@@ -120,7 +120,7 @@ describe('nid douillet', () => {
 });
 
 describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
-  it('8, 10, 12, 14 : île carrée, route tout autour, coin des aventures au fond', () => {
+  it('8, 10, 12, 14 : île carrée, route tout autour', () => {
     for (const t of TAILLES) {
       const p = planDe(t);
       expect(p.taille).toBe(t);
@@ -142,9 +142,9 @@ describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
         zMin: ile.interieur.zMin - 2,
         zMax: ile.interieur.zMax + 2,
       });
-      // Le coin des aventures, AVENTURE rangées au moins, derrière la route.
+      // Plus de coin des aventures (clairière dans les nuages, 19 décembre 2026) : la route
+      // touche le fond de l'île.
       expect(ile.aventure.zMax).toBe(ile.route.zMin);
-      expect(ile.aventure.zMax - ile.aventure.zMin).toBeGreaterThanOrEqual(4);
       // Tout tient dans l'île, en cases entières.
       expect(ile.xMin).toBeLessThanOrEqual(ile.route.xMin);
       expect(ile.xMax).toBeGreaterThanOrEqual(ile.route.xMax);
