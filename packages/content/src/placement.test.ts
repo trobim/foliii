@@ -15,6 +15,8 @@ import {
   bornesGrille,
   decorDeTaille,
   OBJETS_DEPLACABLES,
+  PLANTES,
+  estPlante,
   PLACEMENT,
   TEXTES_PLACEMENT,
   type ObjetDeplacable,
@@ -43,8 +45,11 @@ const interdites = new Set(CASES_INTERDITES.map(([i, j]) => `${i},${j}`));
 const objet = (id: ObjetId) => OBJETS_DEPLACABLES.find((o) => o.id === id)!;
 /** Objets toujours là, sans achat ni remplacement : le nid, Piquou, la boîte aux lettres. */
 const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite', 'course'];
-/** Les objets autres que la cabane (sa pose de départ dépend de la taille de la ferme). */
-const SANS_CABANE = OBJETS_DEPLACABLES.filter((o) => o.id !== 'cabane');
+/**
+ * Les objets autres que la cabane et les petites plantes (leurs poses de départ dépendent de la
+ * taille de la ferme ; celles des plantes sont vérifiées par game-core, `dispositionDepart`).
+ */
+const SANS_CABANE = OBJETS_DEPLACABLES.filter((o) => o.id !== 'cabane' && !o.plante);
 
 describe('grille de placement', () => {
   it('8 × 8 cases au départ', () => {
@@ -373,6 +378,50 @@ describe('rotation et accès', () => {
   it('ferme de départ : portillon (4, 7), devant la porte de la cabane (1, 3)', () => {
     expect(ACCES_FIXES).toEqual([{ id: 'portillon', case: [4, 7] }]);
     expect(cabaneDepart(8).devant).toBe('1,3');
+  });
+});
+
+describe('petites plantes du décor (19 décembre 2026)', () => {
+  const plantes = OBJETS_DEPLACABLES.filter((o) => o.plante);
+
+  it('6 fleurs, 4 buissons, 4 familles de champignons, en fin de liste', () => {
+    const genres = plantes.map((o) => o.plante!.genre);
+    expect(genres.filter((g) => g === 'fleur')).toHaveLength(6);
+    expect(genres.filter((g) => g === 'buisson')).toHaveLength(4);
+    expect(genres.filter((g) => g === 'champignons')).toHaveLength(4);
+    expect(PLANTES).toEqual(plantes.map((o) => o.id));
+    // Les plantes passent après tous les autres objets : ce sont elles qui s'écartent.
+    expect(OBJETS_DEPLACABLES.slice(-PLANTES.length)).toEqual(plantes);
+    for (const o of OBJETS_DEPLACABLES) expect(estPlante(o.id), o.id).toBe(o.plante !== undefined);
+  });
+
+  it('une case chacune, sans achat, sans accès, dessin dans sa case', () => {
+    for (const o of plantes) {
+      expect(o.taille, o.id).toEqual({ largeur: 1, profondeur: 1 });
+      expect(o.acces, o.id).toEqual([]);
+      expect(o.achat, o.id).toBeUndefined();
+      expect(Math.abs(o.plante!.decalage.x), o.id).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(o.plante!.decalage.z), o.id).toBeLessThanOrEqual(0.5);
+      expect(o.plante!.taille, o.id).toBeGreaterThan(0);
+    }
+    const cases = plantes.map((o) => `${o.caseDepart.i},${o.caseDepart.j}`);
+    expect(new Set(cases).size).toBe(cases.length);
+  });
+
+  it('ferme de départ : ni sur un objet, ni sur la cabane, sa porte, le chemin ou le portillon', () => {
+    const cabane = cabaneDepart(8);
+    // Le chemin de départ : (1, 3) à (1, 7), puis (2, 7) à (4, 7).
+    const chemin = [...rectangle(1, 1, 3, 7), ...rectangle(2, 4, 7, 7)];
+    const prises = new Set([
+      ...cabane.cases,
+      cabane.devant,
+      portillonDe(8),
+      ...chemin,
+      ...SANS_CABANE.filter((o) => !o.achat).flatMap((o) => casesDe(o)),
+    ]);
+    for (const o of plantes) {
+      expect(prises.has(`${o.caseDepart.i},${o.caseDepart.j}`), o.id).toBe(false);
+    }
   });
 });
 

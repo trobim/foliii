@@ -167,7 +167,50 @@ export type ObjetId =
   | 'piquou'
   | 'boite'
   // Mini-jeu : l'arche de départ de la course.
-  | 'course';
+  | 'course'
+  // Petites plantes du décor (« tout se déplace », Fabio, 19 décembre 2026).
+  | PlanteId;
+
+/**
+ * Les petites plantes du décor de la ferme, déplaçables comme le reste (Fabio, 19 décembre 2026) :
+ * fleurs, buissons ronds, familles de champignons. Des objets « légers » (`ObjetDeplacable.plante`) :
+ * pas des murs (les cochons d'Inde passent à côté, rien n'est jamais bouché par une plante), on ne
+ * pose pas une plante sur un objet, et un objet posé sur une plante la pousse sur la case libre la
+ * plus proche (game-core). Dans une ferme plus grande, une plante de la lisière (colonnes et rangées
+ * 0, 1, 6 et 7 de la ferme de départ) suit son bord tant que le joueur ne l'a pas déplacée.
+ */
+export type PlanteId =
+  | 'fleur1'
+  | 'fleur2'
+  | 'fleur3'
+  | 'fleur4'
+  | 'fleur5'
+  | 'fleur6'
+  | 'buisson1'
+  | 'buisson2'
+  | 'buisson3'
+  | 'buisson4'
+  | 'champignons1'
+  | 'champignons2'
+  | 'champignons3'
+  | 'champignons4';
+
+/** Genre d'une petite plante : son dessin dans la scène. */
+export type GenrePlante = 'fleur' | 'buisson' | 'champignons';
+
+/** Ce qui fait d'un objet déplaçable une petite plante du décor. */
+export interface Plante {
+  genre: GenrePlante;
+  /**
+   * Décalage du dessin depuis le centre de sa case, à la rotation 0 (unités de case, |x|, |z| ≤ 0,5) :
+   * la plante n'est pas plantée pile au milieu, comme dans le décor d'avant.
+   */
+  decalage: { x: number; z: number };
+  /** Taille relative du dessin (1 = normale). */
+  taille: number;
+  /** Petit numéro fixe : teinte et nombre de champignons de la famille. */
+  graine: number;
+}
 
 /**
  * Les nids douillets, dans l'ordre : le nid de départ (`ferme.nid`), puis un nid par extension qui
@@ -220,6 +263,8 @@ export interface ObjetDeplacable {
   achat?: AchatId;
   /** Consigne visuelle courte (style « jouet en feutrine », skill style-foliii). */
   visuel: string;
+  /** Petite plante du décor : objet léger (voir PlanteId). */
+  plante?: Plante;
 }
 
 /**
@@ -455,7 +500,142 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     acces: [],
     visuel: 'Arche de départ : deux poteaux ronds, des fanions en feutre, un damier au sol.',
   },
+  {
+    id: 'fleur1',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 6 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.35, z: -0.45 }, taille: 1, graine: 0 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur2',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 3 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.1, z: -0.1 }, taille: 1, graine: 1 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur3',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 5, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.1, z: -0.05 }, taille: 1, graine: 2 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur4',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 5 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.05, z: 0.1 }, taille: 1, graine: 3 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur5',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.2, z: -0.2 }, taille: 1, graine: 4 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur6',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 1 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.05, z: -0.3 }, taille: 1, graine: 5 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'buisson1',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'buisson', decalage: { x: 0.15, z: -0.05 }, taille: 0.8, graine: 0 },
+    visuel: 'Buisson rond en pompons de feutre vert, tout doux.',
+  },
+  {
+    id: 'buisson2',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 3 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'buisson', decalage: { x: 0.15, z: -0.1 }, taille: 0.85, graine: 1 },
+    visuel: 'Buisson rond en pompons de feutre vert, tout doux.',
+  },
+  {
+    id: 'buisson3',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 0 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'buisson', decalage: { x: -0.15, z: 0.15 }, taille: 0.9, graine: 2 },
+    visuel: 'Buisson rond en pompons de feutre vert, tout doux.',
+  },
+  {
+    id: 'buisson4',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 2 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'buisson', decalage: { x: -0.15, z: 0.2 }, taille: 0.7, graine: 3 },
+    visuel: 'Buisson rond en pompons de feutre vert, tout doux.',
+  },
+  {
+    id: 'champignons1',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 6 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'champignons', decalage: { x: 0, z: 0.05 }, taille: 1, graine: 0 },
+    visuel: 'Famille de petits champignons dodus, chapeau rouge à pois blancs.',
+  },
+  {
+    id: 'champignons2',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 6, j: 0 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'champignons', decalage: { x: 0.2, z: 0.2 }, taille: 1, graine: 1 },
+    visuel: 'Famille de petits champignons dodus, chapeau rouge à pois blancs.',
+  },
+  {
+    id: 'champignons3',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 6, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'champignons', decalage: { x: -0.15, z: -0.05 }, taille: 1, graine: 3 },
+    visuel: 'Famille de petits champignons dodus, chapeau rouge à pois blancs.',
+  },
+  {
+    id: 'champignons4',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 4 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'champignons', decalage: { x: 0, z: 0 }, taille: 1, graine: 4 },
+    visuel: 'Famille de petits champignons dodus, chapeau rouge à pois blancs.',
+  },
 ];
+
+/** Les petites plantes du décor (objets légers), dans l'ordre de OBJETS_DEPLACABLES. */
+export const PLANTES: readonly PlanteId[] = OBJETS_DEPLACABLES.filter((o) => o.plante).map(
+  (o) => o.id as PlanteId,
+);
+
+/** Cet objet est-il une petite plante du décor ? */
+export const estPlante = (id: ObjetId): id is PlanteId =>
+  (PLANTES as readonly ObjetId[]).includes(id);
 
 /** Points fixes de la ferme de départ (8 × 8) : le portillon (4, 7). */
 export const ACCES_FIXES: readonly AccesFixe[] = ACCES_FIXES_PAR_TAILLE[8]!;
@@ -508,5 +688,19 @@ export const TEXTES_PLACEMENT = {
     piquou: 'Piquou',
     boite: 'Boîte',
     course: 'Course',
+    fleur1: 'Fleur',
+    fleur2: 'Fleur',
+    fleur3: 'Fleur',
+    fleur4: 'Fleur',
+    fleur5: 'Fleur',
+    fleur6: 'Fleur',
+    buisson1: 'Buisson',
+    buisson2: 'Buisson',
+    buisson3: 'Buisson',
+    buisson4: 'Buisson',
+    champignons1: 'Champignons',
+    champignons2: 'Champignons',
+    champignons3: 'Champignons',
+    champignons4: 'Champignons',
   },
 } as const;

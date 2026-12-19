@@ -15,6 +15,7 @@ import {
   GRILLE,
   OBJETS_DEPLACABLES,
   bornesGrille,
+  estPlante,
   type AchatId,
   type ObjetId,
   type Rotation,
@@ -182,10 +183,18 @@ export function casesObjet(
 /** Clé d'une case (« i,j »). */
 export const cleCase = (c: CaseFerme): string => `${c.i},${c.j}`;
 
-/** Les cases prises par les objets présents (clés « i,j »), la cabane comprise. */
-export function casesOccupees(p: PlacementEnScene, taille: number = TAILLE_DEPART): Set<string> {
+/**
+ * Les cases prises par les objets présents (clés « i,j »), la cabane comprise ; sans les petites
+ * plantes avec `sansPlantes` (elles ne cachent pas l'herbe autour d'elles).
+ */
+export function casesOccupees(
+  p: PlacementEnScene,
+  taille: number = TAILLE_DEPART,
+  sansPlantes = false,
+): Set<string> {
   const prises = new Set<string>();
   for (const id of p.presents) {
+    if (sansPlantes && estPlante(id)) continue;
     for (const c of casesObjet(id, p.disposition[id], taille)) prises.add(cleCase(c));
   }
   return prises;

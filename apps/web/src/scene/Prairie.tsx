@@ -23,7 +23,7 @@ import {
   type Positions,
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
-import { Fleurs, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
+import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorModeles';
 import {
   ContexteSecousses,
@@ -63,6 +63,7 @@ import {
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES, type Palette } from './palettes';
 import { Fige } from './Fige';
+import { Plantes } from './Plantes';
 import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
@@ -493,11 +494,11 @@ export function Prairie({
     .join(';');
   const chemin = cheminEnScene(placement, deplacement, plan.taille, plan.bandes);
   const cleChemin = chemin.map(cleCase).join(';');
-  // Ce qui cache l'herbe haute, les cailloux, les fleurs et la saleté : les objets posés et les
-  // pavés du chemin.
+  // Ce qui cache l'herbe haute, les cailloux et la saleté : les objets posés (pas les petites
+  // plantes, posées dans l'herbe) et les pavés du chemin.
   const cleCaches = [
     ...new Set([
-      ...casesOccupees(placement, plan.taille),
+      ...casesOccupees(placement, plan.taille, true),
       ...chemin.map(cleCase),
       ...casesCultures,
     ]),
@@ -641,10 +642,13 @@ export function Prairie({
             onToucher={onToucherTerrain}
             onAutre={() => onSelection(null)}
           />
-          {/* Fleurs : refusionnées quand un objet ou le chemin les cache ailleurs. */}
-          <Fige key={`${plan.forme.cle}|${cleCaches}`}>
-            <Fleurs palette={palette} caches={caches} />
-          </Fige>
+          {/* Petites plantes (fleurs, buissons, champignons) : déplaçables comme les objets. */}
+          <Plantes
+            palette={palette}
+            placement={placement}
+            deplacement={deplacement}
+            mouvementReduit={mouvementReduit}
+          />
           <Ambiance palette={palette} immobile={mouvementReduit} prises={caches} />
           <ClotureModele palette={palette} />
           <mesh
