@@ -1,6 +1,7 @@
 /**
  * Terrains à acheter (extensions, rendu A choisi par Fabio le 13 décembre 2026) : sur chaque côté
- * libre de la ferme (`cotesLibres` de game-core), une bande d'herbe un peu plus sauvage, de la
+ * libre de la ferme (`cotesLibres` de game-core), une bande de friche à défricher (rendu B du
+ * 19 décembre 2026 : terre, plaques d'herbe, buissons, galets, souches, pousses), de la
  * largeur d'une extension (EXTENSIONS.largeur) et de toute la longueur de l'île, délimitée au sol
  * par de petits piquets en bois reliés par une corde lâche, avec un panneau planté dedans (pièce et
  * prix, ou cadenas et niveau). Pas de brume. Module pur (pas de Three.js) : testé seul.
@@ -217,28 +218,68 @@ export interface Vol {
   d: number;
 }
 
-/** Ce qui rend le terrain à vendre vivant (rendu A de Fabio, 13 décembre 2026). */
+/** Une souche d'arbre coupée, posée dans la friche. */
+export interface Souche {
+  x: number;
+  z: number;
+  angle: number;
+  taille: number;
+}
+
+/**
+ * Ce qui rend le terrain à vendre vivant (rendu B « friche à défricher » choisi par Fabio le
+ * 19 décembre 2026, à la place des hautes herbes pointues) : un sol de terre douce couvert de
+ * plaques d'herbe sauvage posées à plat, quelques buissons ronds, des galets, deux petites
+ * souches et des pousses à deux feuilles rondes. Presque tout est plat : peu de triangles.
+ */
 export interface TerrainVivant {
-  /** Grandes touffes d'herbe haute en feutrine, serrées. */
-  herbes: readonly Brin[];
-  /** Fleurs des champs au-dessus de l'herbe : teinte paire coquelicot, impaire marguerite. */
-  fleurs: readonly Brin[];
+  /** Plaques d'herbe sauvage à plat sur la terre (disques qui se chevauchent en taches). */
+  plaques: readonly Brin[];
+  /** Buissons ronds en feutrine, sur l'herbe. */
+  buissons: readonly Brin[];
+  /** Galets gris tout lisses. */
+  cailloux: readonly Brin[];
+  /** Petites pousses (tige et deux feuilles rondes), plutôt sur la terre nue. */
+  pousses: readonly Brin[];
+  /** Deux petites souches. */
+  souches: readonly Souche[];
   /** Petite brouette en bois (une pelle posée dedans), au bord du terrain côté île. */
   brouette: { x: number; z: number; angle: number };
   /** Quelques papillons qui volettent au-dessus. */
   papillons: readonly Vol[];
 }
 
-/** Touffes d'herbe haute par case du terrain à vendre. */
-export const HERBES_PAR_CASE = 6;
+/** Échantillons d'herbe par côté de case (2 → 4 points testés par case). */
+export const PLAQUES_PAR_COTE = 2;
+/** Part du sol de la friche couverte d'herbe sauvage (le reste : la terre nue). */
+export const PART_HERBE = 0.55;
 /** Rien ne pousse à moins de ça du panneau (on le voit et on le touche bien). */
 export const DEGAGE_PANNEAU = 0.8;
 /** Rayon dégagé autour de la brouette. */
 export const DEGAGE_BROUETTE = 0.85;
 
+/** Bruit doux (valeurs lissées sur une grille de pas 2,2) : des taches, pas du sel et poivre. */
+export function bruitDoux(x: number, z: number): number {
+  const p = 2.2;
+  const gx = x / p;
+  const gz = z / p;
+  const i = Math.floor(gx);
+  const j = Math.floor(gz);
+  const fx = gx - i;
+  const fz = gz - j;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sz = fz * fz * (3 - 2 * fz);
+  const a = hasardFixe(i, j);
+  const b = hasardFixe(i + 1, j);
+  const c = hasardFixe(i, j + 1);
+  const d = hasardFixe(i + 1, j + 1);
+  return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
+}
+
 /**
  * Le terrain à vendre vivant du côté `cote` (rectangle `r`), avec son panneau en `panneau` :
- * herbe haute dense, fleurs des champs, brouette, papillons. Toujours pareil (hasard fixe).
+ * friche à défricher (terre, plaques d'herbe, buissons, galets, souches, pousses), brouette,
+ * papillons. Toujours pareil (hasard fixe).
  */
 export function terrainVivant(cote: CoteFerme, r: Rect, panneau: Point): TerrainVivant {
   const rep = repereBande(cote, r);
@@ -250,51 +291,70 @@ export function terrainVivant(cote: CoteFerme, r: Rect, panneau: Point): Terrain
   const libre = (x: number, z: number, marge: number) =>
     Math.hypot(x - panneau[0], z - panneau[1]) > DEGAGE_PANNEAU + marge &&
     Math.hypot(x - bx, z - bz) > DEGAGE_BROUETTE + marge;
-  // Pas sur la ligne des piquets (retrait RETRAIT_PIQUETS) : la corde reste visible.
-  const dedans = (u: number, v: number) =>
-    v > RETRAIT_PIQUETS + 0.15 && u > RETRAIT_PIQUETS + 0.15 && u < L - RETRAIT_PIQUETS - 0.15;
-  const herbes: Brin[] = [];
-  const fleurs: Brin[] = [];
+  // Pas sur la ligne des piquets (retrait RETRAIT_PIQUETS) : la corde reste visible ; `m` en plus
+  // pour ce qui a de la largeur (une plaque ne déborde pas de la bande).
+  const dedans = (u: number, v: number, m = 0) =>
+    v > RETRAIT_PIQUETS + 0.15 + m &&
+    v < W - 0.05 - m &&
+    u > RETRAIT_PIQUETS + 0.15 + m &&
+    u < L - RETRAIT_PIQUETS - 0.15 - m;
+  const plaques: Brin[] = [];
+  const buissons: Brin[] = [];
+  const cailloux: Brin[] = [];
+  const pousses: Brin[] = [];
+  const n = PLAQUES_PAR_COTE;
+  // Le seuil du bruit doux est pris sur ce terrain-ci : toujours PART_HERBE d'herbe, quel que
+  // soit le côté ou la taille de l'île (moitié terre, moitié herbe, comme le rendu).
+  const forces: number[] = [];
+  for (let a = 0; a < L; a += 0.5) {
+    for (let b = 0; b < W; b += 0.5) forces.push(bruitDoux(...rep.versMonde(a + 0.25, b + 0.25)));
+  }
+  forces.sort((p, q) => p - q);
+  const seuil = forces[Math.floor(forces.length * (1 - PART_HERBE))] ?? 0.5;
   for (let a = 0; a < L; a++) {
     for (let b = 0; b < W; b++) {
-      for (let k = 0; k < HERBES_PAR_CASE; k++) {
+      // Plaques d'herbe : là où le bruit doux dépasse le seuil, des disques qui se chevauchent.
+      for (let k = 0; k < n * n; k++) {
         const h1 = hasardFixe(a * 1.3 + k * 7.1, b * 2.9 + k);
         const h2 = hasardFixe(b * 3.7 + k * 1.9, a + k * 0.37);
-        // Grille 2 × 3 par case, chaque touffe un peu au hasard dans sa cellule.
-        const u = a + ((k % 2) + 0.15 + h1 * 0.7) / 2;
-        const v = b + (Math.floor(k / 2) + 0.15 + h2 * 0.7) / 3;
-        if (!dedans(u, v)) continue;
+        const u = a + ((k % n) + 0.2 + h1 * 0.6) / n;
+        const v = b + (Math.floor(k / n) + 0.2 + h2 * 0.6) / n;
         const [x, z] = rep.versMonde(u, v);
-        if (!libre(x, z, 0)) continue;
-        herbes.push({
-          x,
-          z,
-          angle: h1 * 6.28,
-          taille: 0.85 + h2 * 0.55,
-          teinte: Math.floor(h1 * 97),
-        });
+        const force = bruitDoux(x, z);
+        if (force < seuil) continue;
+        const taille = Math.min(0.58, 0.38 + (force - seuil) * 1.2 + h2 * 0.08);
+        // La plaque entière reste dans la bande (elle peut passer sous la corde, elle est plate).
+        const m = taille + 0.02;
+        if (u < m || u > L - m || v < m || v > W - m) continue;
+        plaques.push({ x, z, angle: h1 * 6.28, taille, teinte: Math.floor(h2 * 97) });
       }
-      // Une fleur des champs sur une case sur deux environ.
-      const hf = hasardFixe(a * 5.3 + 0.7, b * 4.1 + 2.3);
-      if (hf < 0.62) {
-        const u = a + 0.2 + hasardFixe(b, a * 2.2) * 0.6;
-        const v = b + 0.2 + hasardFixe(a * 0.7, b * 3.3) * 0.6;
-        if (!dedans(u, v)) continue;
-        const [x, z] = rep.versMonde(u, v);
-        if (!libre(x, z, 0.1)) continue;
-        fleurs.push({
-          x,
-          z,
-          angle: hf * 9,
-          taille: 0.85 + hf * 0.4,
-          teinte: Math.floor(hf * 1000),
-        });
-      }
+      const hc = hasardFixe(a * 5.3 + 0.7, b * 4.1 + 2.3);
+      const u = a + 0.25 + hasardFixe(b, a * 2.2) * 0.5;
+      const v = b + 0.25 + hasardFixe(a * 0.7, b * 3.3) * 0.5;
+      if (!dedans(u, v, 0.1)) continue;
+      const [x, z] = rep.versMonde(u, v);
+      if (!libre(x, z, 0.15)) continue;
+      const herbeIci = bruitDoux(x, z) >= seuil;
+      const brin = { x, z, angle: hc * 9, taille: 0.8 + hc * 0.5, teinte: Math.floor(hc * 1000) };
+      // Un buisson rond sur l'herbe, une pousse sur la terre nue, sinon parfois un galet.
+      if (herbeIci && hc < 0.2) buissons.push(brin);
+      else if (!herbeIci && hc < 0.5) pousses.push(brin);
+      else if (hc > 0.7) cailloux.push(brin);
+    }
+  }
+  // Deux souches : vers le premier et le deuxième tiers, au milieu de la largeur.
+  const souches: Souche[] = [];
+  for (const t of [0.3, 0.66]) {
+    const u = L * t;
+    const v = W * (t < 0.5 ? 0.55 : 0.4);
+    const [x, z] = rep.versMonde(u, v);
+    if (dedans(u, v, 0.3) && libre(x, z, 0.4)) {
+      souches.push({ x, z, angle: t * 11, taille: t < 0.5 ? 1 : 0.85 });
     }
   }
   const papillons: Vol[] = [0.22, 0.55, 0.85].map((t, k) => {
     const [cx, cz] = rep.versMonde(L * t, W * (k === 1 ? 0.4 : 0.6));
     return { cx, cz, rx: 0.9, rz: 0.8, y: 0.95 + k * 0.15, v: 0.4 + k * 0.06, d: k * 2.3 };
   });
-  return { herbes, fleurs, brouette, papillons };
+  return { plaques, buissons, cailloux, pousses, souches, brouette, papillons };
 }
