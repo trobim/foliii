@@ -2055,12 +2055,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   // Ce que la scène montre : l'objet levé, la case visée (verte ou rouge) et les cases possibles.
   const objetDeplace = deplacement?.objet ?? null;
   const rotationDeplacee = deplacement?.rotation ?? 0;
-  const { disposition, achats } = ferme;
+  const { disposition, achats, reserve } = ferme;
   const possibles = useMemo(
     () => (objetDeplace === null ? [] : casesPossibles(ferme, objetDeplace, rotationDeplacee)),
-    // Recalculées seulement quand la disposition, les achats, l'objet ou sa rotation changent.
+    // Recalculées seulement quand la disposition, les achats, la réserve, l'objet ou sa rotation changent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [disposition, achats, objetDeplace, rotationDeplacee],
+    [disposition, achats, reserve, objetDeplace, rotationDeplacee],
   );
   const poseAnneau = anneau ? ferme.disposition[anneau.objet] : null;
   const deplacementScene = anneau

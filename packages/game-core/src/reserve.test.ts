@@ -398,3 +398,26 @@ describe('invariants (propriétés)', () => {
     );
   });
 });
+
+describe('quêtes du jour et mangeoire rangée', () => {
+  it('une mangeoire rangée ne retire plus les quêtes « nourrir à la main »', async () => {
+    const { tirerQuetesDuJour } = await import('./quetesDuJour');
+    const { QUETES_DU_JOUR } = await import('@foliii/content');
+    const manuelles = new Set(
+      QUETES_DU_JOUR.filter((q) => q.condition !== 'toujours').map((q) => q.id),
+    );
+    if (manuelles.size === 0) return;
+    const base = achete(riche(), 'mangeoire');
+    const rangee = { ...base, reserve: ['mangeoire' as const] };
+    const jours = Array.from(
+      { length: 40 },
+      (_, k) => `2027-01-${String((k % 28) + 1).padStart(2, '0')}`,
+    );
+    const vues = (f: typeof base) =>
+      jours
+        .flatMap((j) => tirerQuetesDuJour(f, j).quetes.map((q) => q.id))
+        .some((id) => manuelles.has(id));
+    expect(vues(base)).toBe(false);
+    expect(vues(rangee)).toBe(true);
+  });
+});
