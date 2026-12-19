@@ -2,6 +2,7 @@ import {
   ACHATS,
   TEXTES_AMIS,
   TEXTES_COURSE,
+  TEXTES_MAISON,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   TYPES,
@@ -121,7 +122,12 @@ export function CabaneClavier({
         </button>
       )}
       {onConstruire && (
-        <button type="button" className="bouton bouton-construire-maison" onClick={onConstruire}>
+        <button
+          type="button"
+          className="bouton bouton-construire-maison"
+          aria-label={TEXTES_MAISON.menu.construireMaison}
+          onClick={onConstruire}
+        >
           {TI.construire}
         </button>
       )}

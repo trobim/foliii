@@ -471,17 +471,17 @@ test.describe('Placement libre des objets', () => {
       .poll(async () => (await disposition(page))?.cabane)
       .toEqual({ i: 0, j: 0, rotation: 0 });
 
-    // Tenue par son milieu (case (1, 1)), glissée d'une case vers la droite : coin en (1, 0).
+    // Cabane de base 2 × 2 (maison en modules) : tenue par sa case de coin, posée en (2, 1).
     await deplacerAuDoigt(page, cdp, 'cabane', 2, 1);
     await expect(barre(page)).toHaveAttribute('data-objet', 'cabane');
-    await expect(barre(page)).toHaveAttribute('data-i', '1');
-    await expect(barre(page)).toHaveAttribute('data-j', '0');
+    await expect(barre(page)).toHaveAttribute('data-i', '2');
+    await expect(barre(page)).toHaveAttribute('data-j', '1');
     await expect(barre(page)).toHaveAttribute('data-valide', 'true');
     await page.getByTestId('placement-ok').click();
     await expect(barre(page)).toHaveCount(0);
     await expect
       .poll(async () => (await disposition(page)).cabane)
-      .toEqual({ i: 1, j: 0, rotation: 0 });
+      .toEqual({ i: 2, j: 1, rotation: 0 });
 
     // Au clavier : Tourner donne une rotation acceptée (la porte garde un accès au portillon).
     await appuyer(page.getByTestId('deplacer-cabane'));

@@ -188,6 +188,8 @@ export const TEXTES_MAISON = {
   menu: {
     /** Entrée du menu de la cabane : ouvre le tiroir des sortes. */
     construire: 'Construire',
+    /** Nom du bouton caché (clavier) qui ouvre la construction depuis le groupe de la cabane. */
+    construireMaison: 'Construire la maison',
     /** Titre du tiroir. */
     tiroir: 'Que veux-tu construire ?',
     /** Bouton d'étage (vue découverte). */
