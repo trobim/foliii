@@ -168,6 +168,8 @@ export type ObjetId =
   | 'nid4'
   // Verger : les arbres, chacun dans son grand pot (Fabio, 19 décembre 2026).
   | ArbrePotId
+  // Potager : les bacs, déplaçables (Fabio, 19 décembre 2026).
+  | ParcelleId
   // Plantations payantes (19 décembre 2026) : les petits pots et le garde-manger.
   | PotId
   | 'gardeManger'
@@ -234,6 +236,26 @@ export const POTS = [
 /** Les pots là dès le départ, sans achat (et donnés aux joueurs qui avaient déjà une ferme). */
 export const POTS_OFFERTS = ['pot1', 'pot2'] as const satisfies readonly PotId[];
 export const estPot = (id: string): id is PotId => (POTS as readonly string[]).includes(id);
+
+/**
+ * Les 6 bacs du potager (1 × 1), déplaçables (Fabio, 19 décembre 2026 : « pourquoi je ne peux pas
+ * déplacer le potager ? »). Le bac n° n de la sauvegarde (`ferme.potager[n]`) est `PARCELLES[n]` :
+ * il se déplace avec ce qui y pousse. À l'achat du potager, il se pose dans la bande à son repère
+ * (PARCELLES_POTAGER, cultures.ts) ; on le pose ensuite n'importe où dans la ferme. Un mur pour les
+ * cochons d'Inde, sans accès exigé (seul le joueur le touche).
+ */
+export type ParcelleId =
+  'parcelle1' | 'parcelle2' | 'parcelle3' | 'parcelle4' | 'parcelle5' | 'parcelle6';
+export const PARCELLES = [
+  'parcelle1',
+  'parcelle2',
+  'parcelle3',
+  'parcelle4',
+  'parcelle5',
+  'parcelle6',
+] as const satisfies readonly ParcelleId[];
+export const estParcelle = (id: string): id is ParcelleId =>
+  (PARCELLES as readonly string[]).includes(id);
 
 /** Genre d'une petite plante : son dessin dans la scène. */
 export type GenrePlante = 'fleur' | 'buisson' | 'champignons';
@@ -581,6 +603,72 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Le même nid douillet en feutre paille, coussin rose pâle au fond.',
   },
   {
+    // Le bac n° 0 du potager : posé dans la bande du potager à l'achat (`caseApparition`,
+    // repère PARCELLES_POTAGER[0]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'parcelle1',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    achat: 'potager',
+    visuel: 'Bac en bois surélevé plein de terre, le légume planté dedans.',
+  },
+  {
+    // Le bac n° 1 du potager : posé dans la bande du potager à l'achat (`caseApparition`,
+    // repère PARCELLES_POTAGER[1]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'parcelle2',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 1, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    achat: 'potager',
+    visuel: 'Bac en bois surélevé plein de terre, le légume planté dedans.',
+  },
+  {
+    // Le bac n° 2 du potager : posé dans la bande du potager à l'achat (`caseApparition`,
+    // repère PARCELLES_POTAGER[2]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'parcelle3',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 2, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    achat: 'potager',
+    visuel: 'Bac en bois surélevé plein de terre, le légume planté dedans.',
+  },
+  {
+    // Le bac n° 3 du potager : posé dans la bande du potager à l'achat (`caseApparition`,
+    // repère PARCELLES_POTAGER[3]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'parcelle4',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 5, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    achat: 'potager',
+    visuel: 'Bac en bois surélevé plein de terre, le légume planté dedans.',
+  },
+  {
+    // Le bac n° 4 du potager : posé dans la bande du potager à l'achat (`caseApparition`,
+    // repère PARCELLES_POTAGER[4]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'parcelle5',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 6, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    achat: 'potager',
+    visuel: 'Bac en bois surélevé plein de terre, le légume planté dedans.',
+  },
+  {
+    // Le bac n° 5 du potager : posé dans la bande du potager à l'achat (`caseApparition`,
+    // repère PARCELLES_POTAGER[5]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'parcelle6',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    achat: 'potager',
+    visuel: 'Bac en bois surélevé plein de terre, le légume planté dedans.',
+  },
+  {
     // Le 3e nid (potager), posé dans sa bande à l'achat comme le 2e.
     id: 'nid3',
     taille: { largeur: 2, profondeur: 2 },
@@ -859,6 +947,12 @@ export const TEXTES_PLACEMENT = {
     arbre1: 'Arbre',
     arbre2: 'Arbre',
     arbre3: 'Arbre',
+    parcelle1: 'Bac',
+    parcelle2: 'Bac',
+    parcelle3: 'Bac',
+    parcelle4: 'Bac',
+    parcelle5: 'Bac',
+    parcelle6: 'Bac',
     gardeManger: 'Garde-manger',
     pot1: 'Petit pot',
     pot2: 'Petit pot',

@@ -109,6 +109,7 @@ export {
   bandesFerme,
   bandesParCote,
   casesCultures,
+  repereParcelle,
   cotesLibres,
   estCoteFerme,
   estExtension,

@@ -11,6 +11,7 @@ import {
   arbresVerger,
   bandesFerme,
   casesCultures,
+  repereParcelle,
   creerFerme,
   reparerCultures,
   type EtatArbre,
@@ -63,11 +64,12 @@ function ferme(
 const couleurs = (pieces: readonly Piece[]) => new Set(pieces.map((q) => q.c));
 
 describe('cases des cultures dans la scène', () => {
-  it.each(COTES_FERME)('potager %s : mêmes cases que game-core, à toutes les tailles', (cote) => {
+  it.each(COTES_FERME)('potager %s : mêmes repères que game-core, à toutes les tailles', (cote) => {
     for (const t of TAILLES) {
       const f = ferme({ potager: cote }, t);
       const bande = bandesFerme(f).find((b) => b.id === 'potager')!;
-      const attendues = casesCultures(f).map(({ i, j }) => ({ i, j }));
+      // Repère où game-core pose chaque bac (objet déplaçable) à l'achat du potager.
+      const attendues = PARCELLES_POTAGER.map((_, n) => repereParcelle(f, n));
       expect(PARCELLES_POTAGER.map((e) => caseDeBande(bande, t, e))).toEqual(attendues);
     }
   });
