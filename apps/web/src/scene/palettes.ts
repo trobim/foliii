@@ -644,16 +644,16 @@ const PRAIRIE: Palette = {
   },
   cristaux: {
     mondes: {
-      neige: { corps: '#d4f1ff', clair: '#ffffff', embleme: '#7fc4ec' },
-      volcan: { corps: '#f2875a', clair: '#ffc39a', embleme: '#ffe08a' },
-      espace: { corps: '#8a6bd6', clair: '#c4b0f2', embleme: '#ffe9a6' },
-      jungle: { corps: '#7fc46a', clair: '#bfe6a8', embleme: '#f4ffe0' },
+      neige: { corps: '#7fcaf2', clair: '#d8f2ff', embleme: '#ffffff' },
+      volcan: { corps: '#ec6a3c', clair: '#ffb37c', embleme: '#ffd36a' },
+      espace: { corps: '#6447c4', clair: '#a991ee', embleme: '#ffe08a' },
+      jungle: { corps: '#5fae45', clair: '#a8dc86', embleme: '#eaffd6' },
     },
     // Un monde encore fermé : son cristal est terne (mélangé à ce gris doux).
-    endormi: 0.45,
+    endormi: 0.15,
     socle: '#f4f0f8',
     socleBord: '#cbc4d8',
-    lumiere: '#c9ecff',
+    lumiere: '#bfe8ff',
   },
   course: {
     poteau: '#e9c48f',

@@ -14,7 +14,18 @@
  */
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { AdditiveBlending, MeshBasicMaterial, type Group, type Mesh, type Sprite } from 'three';
+import {
+  AdditiveBlending,
+  CanvasTexture,
+  CylinderGeometry,
+  DoubleSide,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  SRGBColorSpace,
+  type Group,
+  type Mesh,
+  type Sprite,
+} from 'three';
 import type { MondeId } from '@foliii/content';
 import { ArcheCourse, OmbresArche } from './ArcheCourse';
 import { SEUIL_GLISSE } from './CochonPromeneur';
@@ -25,7 +36,6 @@ import {
   OmbreDouce,
   boite,
   mat,
-  matLumineux,
   matPelage,
   melange,
 } from './partage';
@@ -34,12 +44,19 @@ import { aventureDe, type CristalPlace, type PlanAventure } from './aventurePlan
 import type { Palette } from './palettes';
 import type { Ile } from './plan';
 
-const GEO_SOCLE = boite(0.86, 0.26, 0.86, 0.09, 4);
-const GEO_SOCLE_HAUT = boite(0.72, 0.09, 0.72, 0.04, 3);
+/** Les dalles de pierre de la place, posées en relief sur l'île (rendu PORTAIL4). */
+const DALLE = 0.16;
+const GEO_DALLE = boite(0.95, DALLE, 0.95, 0.05, 3);
+/** Socle carré en trois étages : pied, fût, chapeau. */
+const GEO_SOCLE_PIED = boite(0.84, 0.12, 0.84, 0.05, 3);
+const GEO_SOCLE_FUT = boite(0.6, 0.34, 0.6, 0.06, 3);
+const GEO_SOCLE_HAUT = boite(0.76, 0.1, 0.76, 0.045, 3);
+/** Colonne de lumière ouverte (rayon 1, hauteur 1). */
+const GEO_COLONNE = new CylinderGeometry(1, 1, 1, 32, 1, true);
 const GEO_LIGNE = boite(1, 0.012, 0.05, 0.006, 1);
-const HAUT_SOCLE = 0.34;
+const HAUT_SOCLE = DALLE + 0.56;
 /** Taille du cristal (œuf en feutre). */
-const CRISTAL = { rayon: 0.4, haut: 1.12 } as const;
+const CRISTAL = { rayon: 0.42, haut: 1.15 } as const;
 
 interface CoinAventuresProps {
   palette: Palette;
@@ -201,6 +218,7 @@ function PlaceCristaux({
   return (
     <group name="place-cristaux">
       <Fige>
+        <Dalles palette={palette} plan={plan} />
         {plan.cristaux.map((c) => (
           <Cristal
             key={c.monde}
@@ -228,6 +246,58 @@ function PlaceCristaux({
 }
 
 /** Un socle carré et son cristal (œuf de feutre) avec l'emblème de son monde, face à la caméra. */
+/** Les 16 dalles de pierre de la place, en relief, en damier très doux. */
+function Dalles({ palette, plan }: { palette: Palette; plan: PlanAventure }) {
+  const t = palette.sol.tuiles.dalle;
+  const k = palette.cristaux;
+  const dalles: Array<[number, number, string]> = [];
+  for (let x = plan.place.xMin + 0.5; x < plan.place.xMax; x++) {
+    for (let z = plan.place.zMin + 0.5; z < plan.place.zMax; z++) {
+      const pair = (Math.floor(x) + Math.floor(z)) % 2 === 0;
+      dalles.push([x, z, pair ? t[0] : t[1]]);
+    }
+  }
+  return (
+    <group name="dalles">
+      {/* Un joint plus sombre dessous : les dalles se lisent une à une. */}
+      <mesh
+        geometry={boite(plan.place.xMax - plan.place.xMin, DALLE * 0.6, plan.place.zMax - plan.place.zMin, 0.04, 3)}
+        material={mat(k.socleBord)}
+        position={[
+          (plan.place.xMin + plan.place.xMax) / 2,
+          DALLE * 0.3,
+          (plan.place.zMin + plan.place.zMax) / 2,
+        ]}
+      />
+      {dalles.map(([x, z, c]) => (
+        <mesh key={`${x},${z}`} geometry={GEO_DALLE} material={mat(c)} position={[x, DALLE / 2, z]} />
+      ))}
+    </group>
+  );
+}
+
+const matsEveille = new Map<string, MeshStandardMaterial>();
+
+/**
+ * Cristal d'un monde ouvert : la même feutrine, mais qui luit doucement de l'intérieur, pour
+ * rester vif même du côté que la lumière n'éclaire pas (la caméra le voit à contre-jour).
+ */
+function matEveille(corps: string, clair: string): MeshStandardMaterial {
+  const cle = `${corps}|${clair}`;
+  let m = matsEveille.get(cle);
+  if (!m) {
+    m = new MeshStandardMaterial({
+      color: corps,
+      emissive: clair,
+      emissiveIntensity: 0.45,
+      roughness: 0.85,
+      metalness: 0,
+    });
+    matsEveille.set(cle, m);
+  }
+  return m;
+}
+
 function Cristal({
   palette,
   cristal,
@@ -247,12 +317,12 @@ function Cristal({
   return (
     <group position={[cristal.x, 0, cristal.z]}>
       <OmbreDouce c={palette.lumiere.ombre} s={[0.9, 0.9]} opacite={0.25} />
-      <mesh geometry={GEO_SOCLE} material={mat(k.socleBord)} position={[0, 0.13, 0]} />
-      <mesh geometry={GEO_SOCLE_HAUT} material={mat(k.socle)} position={[0, 0.29, 0]} />
+      <mesh geometry={GEO_SOCLE_PIED} material={mat(k.socleBord)} position={[0, DALLE + 0.06, 0]} />
+      <mesh geometry={GEO_SOCLE_FUT} material={mat(k.socle)} position={[0, DALLE + 0.29, 0]} />
+      <mesh geometry={GEO_SOCLE_HAUT} material={mat(k.socleBord)} position={[0, DALLE + 0.51, 0]} />
       <mesh
         geometry={GEO.boule}
-        // Un monde ouvert : le cristal luit de l'intérieur (pas d'ombre propre).
-        material={eveille ? matLumineux(melange(corps, clair, 0.25)) : matPelage(corps, clair)}
+        material={eveille ? matEveille(corps, clair) : matPelage(corps, clair)}
         position={[0, y, 0]}
         scale={[CRISTAL.rayon * 2, CRISTAL.haut, CRISTAL.rayon * 2]}
       />
@@ -335,7 +405,34 @@ function Embleme({ monde, couleur }: { monde: MondeId; couleur: string }) {
   }
 }
 
-/** Halo doux qui respire autour d'un cristal ouvert, et petits flocons qui tournent autour. */
+/** Un flocon en feutre : trois bâtonnets croisés. */
+const matsFlocon = new Map<string, MeshBasicMaterial>();
+
+/** Matière des flocons : sans ombre ni lumière, pour qu'ils restent clairs à contre-jour. */
+function matFlocon(couleur: string): MeshBasicMaterial {
+  let m = matsFlocon.get(couleur);
+  if (!m) {
+    m = new MeshBasicMaterial({ color: couleur, toneMapped: false });
+    matsFlocon.set(couleur, m);
+  }
+  return m;
+}
+
+function Flocon({ couleur }: { couleur: string }) {
+  const m = matFlocon(couleur);
+  return (
+    <group>
+      {[0, Math.PI / 3, (2 * Math.PI) / 3].map((a) => (
+        <mesh key={a} geometry={GEO.capsule} material={m} rotation={[0, 0, a]} scale={[0.04, 0.17, 0.04]} />
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Un monde ouvert : un halo doux qui respire autour du cristal, et des flocons (ou des étincelles
+ * de sa couleur) qui tournent et flottent autour, comme sur le rendu PORTAIL4.
+ */
 function Halo({
   palette,
   cristal,
@@ -347,45 +444,76 @@ function Halo({
 }) {
   const m = palette.cristaux.mondes[cristal.monde];
   const halo = useRef<Sprite>(null);
-  const flocons = useRef<Group>(null);
+  const flocons = useRef<Array<Group | null>>([]);
   const texture = useMemo(() => textureBrume(m.clair), [m.clair]);
   const y = HAUT_SOCLE + CRISTAL.haut / 2;
+  const N = 9;
   useFrame(({ clock }) => {
     const t = mouvementReduit ? 0 : clock.elapsedTime;
-    if (halo.current) halo.current.scale.setScalar(1.45 + Math.sin(t * 2) * 0.08);
-    if (flocons.current) flocons.current.rotation.y = t * 0.6;
+    if (halo.current) halo.current.scale.setScalar(1.9 + Math.sin(t * 2) * 0.1);
+    flocons.current.forEach((g, n) => {
+      if (!g) return;
+      const a = (n * 2 * Math.PI) / N + t * 0.35;
+      const r = 0.6 + (n % 3) * 0.12;
+      const h = ((n * 0.37 + t * 0.12) % 1) * 1.3 - 0.45;
+      g.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
+      g.rotation.set(0.4, a, t * 0.8 + n);
+      g.scale.setScalar(0.8 + (n % 3) * 0.25);
+    });
   });
   return (
-    <group position={[cristal.x, 0, cristal.z]}>
+    <group position={[cristal.x, 0, cristal.z]} raycast={() => null}>
       <sprite ref={halo} position={[0, y, 0]} renderOrder={3}>
         <spriteMaterial
           map={texture}
           transparent
           depthWrite={false}
-          opacity={0.75}
+          opacity={0.9}
           blending={AdditiveBlending}
           toneMapped={false}
         />
       </sprite>
-      <group ref={flocons} position={[0, y, 0]}>
-        {[0, 1, 2, 3, 4].map((n) => {
-          const a = (n * 2 * Math.PI) / 5;
-          return (
-            <mesh
-              key={n}
-              geometry={GEO.bille}
-              material={mat(m.embleme)}
-              position={[Math.cos(a) * 0.5, Math.sin(n * 1.7) * 0.3, Math.sin(a) * 0.5]}
-              scale={0.07}
-            />
-          );
-        })}
+      <group position={[0, y, 0]}>
+        {Array.from({ length: N }, (_, n) => (
+          <group
+            key={n}
+            ref={(g) => {
+              flocons.current[n] = g;
+            }}
+          >
+            <Flocon couleur={n % 2 === 0 ? '#ffffff' : m.clair} />
+          </group>
+        ))}
       </group>
     </group>
   );
 }
 
-/** La dalle de départ qui luit et son rayon de lumière (monde ouvert). */
+const texturesRayon = new Map<string, CanvasTexture>();
+
+/** Dégradé vertical du rayon : plein en bas, qui s'efface vers le haut. */
+function textureRayon(couleur: string): CanvasTexture {
+  const deja = texturesRayon.get(couleur);
+  if (deja) return deja;
+  const toile = document.createElement('canvas');
+  toile.width = 4;
+  toile.height = 128;
+  const ctx = toile.getContext('2d');
+  if (ctx) {
+    const g = ctx.createLinearGradient(0, 128, 0, 0);
+    g.addColorStop(0, couleur);
+    g.addColorStop(0.35, couleur);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 4, 128);
+  }
+  const t = new CanvasTexture(toile);
+  t.colorSpace = SRGBColorSpace;
+  texturesRayon.set(couleur, t);
+  return t;
+}
+
+/** La dalle de départ qui luit et sa colonne de lumière douce (monde ouvert). */
 function RayonDepart({
   palette,
   plan,
@@ -405,15 +533,16 @@ function RayonDepart({
       sol: new MeshBasicMaterial({
         color: c,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.75,
         depthWrite: false,
         toneMapped: false,
       }),
       rayon: new MeshBasicMaterial({
-        color: c,
+        map: textureRayon(c),
         transparent: true,
-        opacity: 0.14,
+        opacity: 0.32,
         depthWrite: false,
+        side: DoubleSide,
         blending: AdditiveBlending,
         toneMapped: false,
       }),
@@ -430,26 +559,26 @@ function RayonDepart({
   useFrame(({ clock }) => {
     const t = mouvementReduit ? 0 : clock.elapsedTime;
     const m = rayon.current?.material;
-    if (m instanceof MeshBasicMaterial) m.opacity = 0.13 + Math.sin(t * 1.6) * 0.04;
+    if (m instanceof MeshBasicMaterial) m.opacity = 0.3 + Math.sin(t * 1.6) * 0.06;
   });
   const cx = (depart.xMin + depart.xMax) / 2;
   const cz = (depart.zMin + depart.zMax) / 2;
-  const H = 2.2;
+  const H = 3;
   return (
     <group name="dalle-de-depart" position={[cx, 0, cz]} raycast={() => null}>
       <mesh
         geometry={GEO.plan}
         material={materiaux.sol}
-        position={[0, 0.006, 0]}
-        scale={[l - 0.12, 1, p - 0.12]}
+        position={[0, DALLE + 0.006, 0]}
+        scale={[l - 0.1, 1, p - 0.1]}
         renderOrder={2}
       />
       <mesh
         ref={rayon}
-        geometry={GEO.cylindre}
+        geometry={GEO_COLONNE}
         material={materiaux.rayon}
-        position={[0, H / 2, 0]}
-        scale={[l - 0.5, H, p - 0.5]}
+        position={[0, DALLE + H / 2, 0]}
+        scale={[l * 0.36, H, p * 0.36]}
         renderOrder={3}
       />
     </group>
