@@ -16,6 +16,7 @@ import { Bloc, OmbreDouce, boite, mat, matBrillant, melange } from './partage';
 import type { Palette } from './palettes';
 import { BRINS, CROTTES, hasardFixe, type Ile, type PlanFerme } from './plan';
 import { couleurTuile, genreSurIle } from './tuiles';
+import { aventureDe } from './aventurePlan';
 import type { NiveauCabaneScene } from './cabaneScene';
 import { detailVisible } from './ambiancePlan';
 import { usePlan } from './planContexte';
@@ -89,7 +90,7 @@ export function Sol({
   const socle = useRef<Group>(null);
   const s = palette.sol;
   const plan = usePlan();
-  const { ile, rect } = plan;
+  const { ile } = plan;
   const avant = depuis ?? ile;
   const anime =
     !immobile &&
@@ -133,18 +134,19 @@ export function Sol({
     const tuiles = ref.current;
     if (!tuiles) return;
     const couleur = new Color();
+    const aventure = aventureDe(ile);
     let n = 0;
     for (let i = 0; i < ile.largeur; i++) {
       for (let j = 0; j < ile.profondeur; j++) {
         const x = ile.xMin + i + 0.5;
         const z = ile.zMin + j + 0.5;
-        const genre = genreSurIle(rect, chemin, x, z);
+        const genre = genreSurIle(ile, chemin, x, z, aventure);
         tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genre, x, z)));
         n++;
       }
     }
     if (tuiles.instanceColor) tuiles.instanceColor.needsUpdate = true;
-  }, [palette, ile, rect, chemin]);
+  }, [palette, ile, chemin]);
 
   // Pousse des dalles neuves : seulement pendant la transition (rien à faire ensuite).
   const tampon = useMemo(() => new Object3D(), []);

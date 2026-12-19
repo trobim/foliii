@@ -18,7 +18,6 @@ import {
   cheminEnScene,
   panneauSur,
   placementDepart,
-  tuilesDuChemin,
 } from './placementScene';
 import {
   cordeEntre,
@@ -30,7 +29,7 @@ import {
   rectTerrain,
   tuilesTerrain,
 } from './terrainsPlan';
-import { genreDeCase, genreSurIle } from './tuiles';
+import { genreSurIle } from './tuiles';
 
 const TAILLES = [8, 10, 12, 14] as const;
 const L = EXTENSIONS.largeur;
@@ -207,17 +206,29 @@ describe('route du village d’une ferme agrandie', () => {
 });
 
 describe('sol, chemin et placement d’une ferme agrandie', () => {
-  it('sans bande, les tuiles ont le même genre qu’avant (genreDeCase)', () => {
+  it('sans bande : chemin de la cabane dans la ferme, route tout autour (île carrée)', () => {
     for (const t of TAILLES) {
       const p = planDe(t);
       const chemin = cheminEnScene(placementDepart(undefined, t), null, t);
       const cles = new Set(chemin.map((c) => `${c.i},${c.j}`));
-      const pave = { taille: t, chemin: tuilesDuChemin(chemin, t) };
-      for (let a = 0; a < p.ile.largeur; a++) {
-        for (let b = 0; b < p.ile.profondeur; b++) {
-          const x = p.ile.xMin + a + 0.5;
-          const z = p.ile.zMin + b + 0.5;
-          expect(genreSurIle(p.rect, cles, x, z)).toBe(genreDeCase(pave, a, b));
+      const { ile } = p;
+      for (let a = 0; a < ile.largeur; a++) {
+        for (let b = 0; b < ile.profondeur; b++) {
+          const x = ile.xMin + a + 0.5;
+          const z = ile.zMin + b + 0.5;
+          const genre = genreSurIle(ile, cles, x, z);
+          const dansFerme = x > p.rect.xMin && x < p.rect.xMax && z > p.rect.zMin && z < p.rect.zMax;
+          const dansRoute =
+            x > ile.route.xMin && x < ile.route.xMax && z > ile.route.zMin && z < ile.route.zMax;
+          const dansDedans =
+            x > ile.interieur.xMin &&
+            x < ile.interieur.xMax &&
+            z > ile.interieur.zMin &&
+            z < ile.interieur.zMax;
+          if (dansFerme) {
+            const cle = `${Math.floor(x + 4)},${Math.floor(z + 4)}`;
+            expect(genre).toBe(cles.has(cle) ? 'chemin' : 'herbe');
+          } else if (dansRoute && !dansDedans) expect(genre).toBe('chemin');
         }
       }
     }

@@ -28,15 +28,10 @@ import {
   GEO,
   MAT_INVISIBLE,
   OmbreDouce,
-  boite,
-  mat,
   matBrillant,
   matPelage,
   melange,
 } from './partage';
-import { EPAISSEUR_TUILE, GEO_TUILE } from './Decor';
-import { couleurTuile } from './tuiles';
-import type { PlacePorteGlace } from './porteGlacePlan';
 import type { Palette } from './palettes';
 import { PORTE, type PosePorte } from './portePlan';
 import { SEUIL_GLISSE } from './CochonPromeneur';
@@ -92,7 +87,7 @@ function textureTourbillon(couleurs: readonly [string, string, string]): CanvasT
 }
 
 /** Bouffée de brume froide : un rond flou (une texture 64 × 64). */
-function textureBrume(couleur: string): CanvasTexture {
+export function textureBrume(couleur: string): CanvasTexture {
   const cle = `brume|${couleur}`;
   const deja = textures.get(cle);
   if (deja) return deja;
@@ -396,7 +391,18 @@ export function PorteGlace({
 }
 
 /** Pancarte en bois plantée devant la porte fermée, à droite : cadenas et niveau. */
-function Pancarte({ palette, niveau }: { palette: Palette; niveau: number }) {
+/** Pancarte « cadenas + niveau » ; `p` et `r` : sa place (par défaut, à droite de la porte). */
+export function Pancarte({
+  palette,
+  niveau,
+  p = [PORTE.largeur * 0.52, 0, 0.62],
+  r = -0.35,
+}: {
+  palette: Palette;
+  niveau: number;
+  p?: readonly [number, number, number];
+  r?: number;
+}) {
   const m = palette.marche;
   const face = useMemo(
     () =>
@@ -413,7 +419,7 @@ function Pancarte({ palette, niveau }: { palette: Palette; niveau: number }) {
   const H = 0.4;
   const planche = useRef<Group>(null);
   return (
-    <group position={[PORTE.largeur * 0.52, 0, 0.62]} rotation={[0, -0.35, 0]}>
+    <group position={p as [number, number, number]} rotation={[0, r, 0]}>
       <OmbreDouce c={palette.lumiere.ombre} s={[0.45, 0.35]} opacite={0.3} />
       <Bloc
         g="capsule"
@@ -456,74 +462,3 @@ function Pancarte({ palette, niveau }: { palette: Palette; niveau: number }) {
     </group>
   );
 }
-
-/**
- * La porte de glace sur la ferme : sa dalle de neige collée au bord gauche de l'île (tuiles de
- * neige sans joint, couche de neige et tranche de terre comme l'île), et la porte dessus
- * (porteGlacePlan.ts). Décor : pas d'ombre en direct.
- */
-export function PorteGlaceFerme({
-  place,
-  ...props
-}: Omit<PorteGlaceProps, 'pose'> & { place: PlacePorteGlace }): JSX.Element {
-  const { palette } = props;
-  const { dalle } = place;
-  const l = dalle.xMax - dalle.xMin;
-  const p = dalle.zMax - dalle.zMin;
-  const cx = (dalle.xMin + dalle.xMax) / 2;
-  const cz = (dalle.zMin + dalle.zMax) / 2;
-  const tuiles: Array<[number, number]> = [];
-  for (let x = dalle.xMin + 0.5; x < dalle.xMax; x++) {
-    for (let z = dalle.zMin + 0.5; z < dalle.zMax; z++) tuiles.push([x, z]);
-  }
-  const s = palette.sol;
-  return (
-    <group>
-      {tuiles.map(([x, z]) => (
-        <mesh
-          key={`${x},${z}`}
-          geometry={GEO_TUILE}
-          material={mat(couleurTuile(palette, 'neige', x, z))}
-          position={[x, -EPAISSEUR_TUILE / 2, z]}
-          receiveShadow
-        />
-      ))}
-      {/* Socle : il entre un peu sous l'île pour que les deux tranches n'en fassent qu'une. */}
-      <group position={[cx + RECOUVREMENT / 2, 0, cz]}>
-        <mesh
-          geometry={boite(l + RECOUVREMENT + 0.06, 0.3, p + 0.06, 0.15, 6)}
-          material={mat(palette.neige.neigeOmbre)}
-          position={[0, -0.21, 0]}
-        />
-        <mesh
-          geometry={boite(l + RECOUVREMENT + 0.02, 0.55, p + 0.02, 0.27, 6)}
-          material={mat(s.terre)}
-          position={[0, -0.6, 0]}
-        />
-        <mesh
-          geometry={boite(l + RECOUVREMENT - 0.16, 0.3, p - 0.16, 0.15, 6)}
-          material={mat(s.terreFoncee)}
-          position={[0, -0.95, 0]}
-        />
-      </group>
-      {/* Quelques boules de neige au pied */}
-      {[
-        [dalle.xMin + 0.3, dalle.zMax - 0.25, 0.14],
-        [dalle.xMin + 0.55, dalle.zMax - 0.18, 0.1],
-        [dalle.xMax - 0.25, dalle.zMin + 0.3, 0.12],
-      ].map(([x, z, r], k) => (
-        <mesh
-          key={k}
-          geometry={GEO.boule}
-          material={matPelage(palette.neige.neige, palette.neige.glaceClair)}
-          position={[x!, r! * 0.6, z!]}
-          scale={[r! * 2, r! * 1.7, r! * 2]}
-        />
-      ))}
-      <PorteGlace pose={place.pose} {...props} />
-    </group>
-  );
-}
-
-/** La dalle glisse de tant sous le bord de l'île (sa tranche se fond dans celle de l'île). */
-const RECOUVREMENT = 0.4;

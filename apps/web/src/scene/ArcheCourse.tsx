@@ -6,8 +6,8 @@ import { GEO, MAT_INVISIBLE, OmbreDouce, boite, mat, matPelage } from './partage
 import type { Palette } from './palettes';
 
 /** Hauteur des poteaux et écart entre eux (unités de la case). */
-const HAUT = 1.05;
-const ECART = 0.78;
+const HAUT_ARCHE = 1.05;
+const ECART_ARCHE = 0.78;
 /** Zone d'appui invisible, plus large que l'arche (doigts d'enfant). */
 export const ZONE_ARCHE = { largeur: 1.2, hauteur: 1.4, profondeur: 0.9 } as const;
 const GEO_FANION = boite(0.15, 0.17, 0.03, 0.014, 3);
@@ -25,13 +25,24 @@ export function ArcheCourse({
   onToucher,
   onAutre,
   ombres = true,
+  ecart = ECART_ARCHE,
+  haut = HAUT_ARCHE,
 }: {
   palette: Palette;
+  /** Écart entre les poteaux (la piste du coin des aventures : ses trois couloirs). */
+  ecart?: number | undefined;
+  /** Hauteur des poteaux. */
+  haut?: number | undefined;
   onToucher?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
   ombres?: boolean | undefined;
 }): JSX.Element {
   const c = palette.course;
+  const ECART = ecart;
+  const HAUT = haut;
+  const colonnes = Math.max(5, Math.round(ECART / 0.15));
+  const nbFanions = Math.max(NB_FANIONS, Math.round(ECART / 0.16));
+  const zone = { ...ZONE_ARCHE, largeur: Math.max(ZONE_ARCHE.largeur, ECART + 0.4) };
   const curseur = useRef(false);
   useEffect(
     () => () => {
@@ -50,15 +61,15 @@ export function ArcheCourse({
       {ombres && <OmbresArche palette={palette} />}
       <Fige>
         {/* Damier au sol, entre les poteaux */}
-        {Array.from({ length: 10 }, (_, k) => {
-          const i = k % 5;
-          const j = Math.floor(k / 5);
+        {Array.from({ length: colonnes * 2 }, (_, k) => {
+          const i = k % colonnes;
+          const j = Math.floor(k / colonnes);
           return (
             <mesh
               key={k}
               geometry={GEO_CASE}
               material={mat((i + j) % 2 ? c.damierFonce : c.damierClair)}
-              position={[(i - 2) * 0.15, 0.015, (j - 0.5) * 0.15]}
+              position={[(i - (colonnes - 1) / 2) * 0.15, 0.015, (j - 0.5) * 0.15]}
             />
           );
         })}
@@ -92,8 +103,8 @@ export function ArcheCourse({
           rotation={[0, 0, Math.PI / 2]}
           scale={[0.025, ECART, 0.025]}
         />
-        {Array.from({ length: NB_FANIONS }, (_, k) => {
-          const x = ((k + 0.5) / NB_FANIONS - 0.5) * (ECART - 0.08);
+        {Array.from({ length: nbFanions }, (_, k) => {
+          const x = ((k + 0.5) / nbFanions - 0.5) * (ECART - 0.08);
           const creux = 0.05 * Math.cos((x / ECART) * Math.PI);
           return (
             <mesh
@@ -110,8 +121,8 @@ export function ArcheCourse({
       <mesh
         geometry={GEO.cube}
         material={MAT_INVISIBLE}
-        scale={[ZONE_ARCHE.largeur, ZONE_ARCHE.hauteur, ZONE_ARCHE.profondeur]}
-        position={[0, ZONE_ARCHE.hauteur / 2, 0]}
+        scale={[zone.largeur, zone.hauteur, zone.profondeur]}
+        position={[0, zone.hauteur / 2, 0]}
         onClick={appui}
         onPointerOver={(ev) => {
           if (!onToucher) return;
@@ -132,8 +143,8 @@ export function ArcheCourse({
 export function OmbresArche({ palette }: { palette: Palette }): JSX.Element {
   return (
     <group>
-      <OmbreDouce c={palette.lumiere.ombre} p={[-ECART / 2, 0, 0]} s={[0.3, 0.3]} opacite={0.4} />
-      <OmbreDouce c={palette.lumiere.ombre} p={[ECART / 2, 0, 0]} s={[0.3, 0.3]} opacite={0.4} />
+      <OmbreDouce c={palette.lumiere.ombre} p={[-ECART_ARCHE / 2, 0, 0]} s={[0.3, 0.3]} opacite={0.4} />
+      <OmbreDouce c={palette.lumiere.ombre} p={[ECART_ARCHE / 2, 0, 0]} s={[0.3, 0.3]} opacite={0.4} />
       <OmbreDouce c={palette.lumiere.ombre} p={[0.2, 0, -0.35]} s={[0.9, 0.3]} opacite={0.15} />
     </group>
   );

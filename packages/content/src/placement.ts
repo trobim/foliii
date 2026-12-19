@@ -216,6 +216,11 @@ export interface ObjetDeplacable {
   acces: readonly CoteAcces[];
   /** Objets de départ que cet achat remplace (ils disparaissent à l'achat). */
   remplace?: readonly ObjetId[];
+  /**
+   * Posé hors de l'enclos (coin des aventures de l'île, choix de Fabio du 19 décembre 2026) : il
+   * n'occupe aucune case de la ferme et la scène le pose elle-même.
+   */
+  horsFerme?: true;
   /** Achat (id d'ACHATS) qui fait apparaître l'objet ; sans achat, l'objet est là dès le début. */
   achat?: AchatId;
   /** Consigne visuelle courte (style « jouet en feutrine », skill style-foliii). */
@@ -446,8 +451,10 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Boîte aux lettres en bois sur un piquet, toit arrondi rouge, petit drapeau jaune.',
   },
   {
-    // La course (mini-jeu) : on la lance en touchant l'arche. Toujours là, déplaçable.
+    // La course (mini-jeu) : on la lance en touchant l'arche. Depuis le 19 décembre 2026, elle vit
+    // au coin des aventures, hors de l'enclos (choix de Fabio) : plus de case dans la ferme.
     id: 'course',
+    horsFerme: true,
     taille: { largeur: 1, profondeur: 1 },
     caseDepart: { i: 7, j: 4 },
     rotationDepart: 0,
