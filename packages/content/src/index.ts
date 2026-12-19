@@ -20,6 +20,8 @@ export * from './maison';
 /* Extensions de la ferme : des bandes de terrain sur un côté entier (voir extensions.ts). */
 export * from './extensions';
 
+/* Coin des aventures : place des cristaux et course déplaçables (voir aventures.ts). */
+export * from './aventures';
 /* Mini-jeu « La course » (voir course.ts). */
 export * from './course';
 /* Potager et verger : légumes, arbres, fruits et panier (voir cultures.ts). */

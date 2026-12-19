@@ -400,6 +400,17 @@ export const RecolteIdSchema = z.enum([
   'cerise',
 ]);
 
+/**
+ * Coin des aventures : colonne de la place des cristaux et de la course dans la bande derrière
+ * l'enclos (AVENTURES.colonneMax de packages/content, vérifié par un test).
+ */
+export const COLONNE_AVENTURE_MAX = 40;
+const ColonneAventureSchema = z.number().int().min(0).max(COLONNE_AVENTURE_MAX);
+export const AventuresSchema = z.object({
+  place: ColonneAventureSchema,
+  course: ColonneAventureSchema,
+});
+
 /** Nombre de parcelles du potager, d'emplacements du verger, et stock maximal d'une récolte. */
 export const BORNES_CULTURES = { parcelles: 6, arbres: 3, stockMax: 20 } as const;
 
@@ -592,6 +603,8 @@ export const FermeSchema = z
     maison: MaisonSchema.optional(),
     /** Tutoriel : étape des premiers pas et cartes « Nouveau ! » vues (facultatif à la lecture). */
     tuto: TutoSchema.optional(),
+    /** Coin des aventures : où glissent la place des cristaux et la course (facultatif). */
+    aventures: AventuresSchema.optional(),
   })
   .refine(
     (f) =>
@@ -677,6 +690,12 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('recompenseQueteDuJour'), quete: QueteDuJourIdSchema }),
   /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
   z.object({ type: z.literal('finirCourse'), place: z.number().int().min(1).max(4) }),
+  /** Coin des aventures : poser la place des cristaux et la course (game-core vérifie). */
+  z.object({
+    type: z.literal('deplacerAventure'),
+    place: ColonneAventureSchema,
+    course: ColonneAventureSchema,
+  }),
   /**
    * v6 : poser un objet présent sur une case, tourné de `rotation` (refus gentil si la pose ne va
    * pas : prise, hors grille, ou accès des cochons coupé).

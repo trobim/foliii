@@ -137,7 +137,7 @@ import { bandesDeFerme } from './formeScene';
 import type { DeplacementEnScene, PlacementEnScene } from './placementScene';
 import { tailleDeNiveau } from './cabaneScene';
 import { ID_POUPI, MontGivre, type GivreEnScene, type PoupiEnScene } from './MontGivre';
-import { PorteGlace } from './PorteGlace';
+import { PlaceRetour } from './CoinAventures';
 import { GrotteNeige, IglooNeige, RocherNeige, SapinNeige } from './DecorNeige';
 import '@fontsource-variable/nunito';
 
@@ -977,8 +977,7 @@ function ObjetsNeige() {
         <planeGeometry args={[14, 14]} />
         <meshStandardMaterial color={p.neige.neige} roughness={0.95} />
       </mesh>
-      <PorteGlace pose={{ x: -2.2, z: -2.2, angle: 0 }} palette={p} ouverte />
-      <PorteGlace pose={{ x: 1.2, z: -3.2, angle: 0 }} palette={p} ouverte={false} />
+      <PlaceRetour palette={p} x={-1.6} z={-2.6} mouvementReduit={false} />
       <group position={[-3.4, 0, 1.2]}>
         <SapinNeige palette={p} />
       </group>

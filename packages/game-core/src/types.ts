@@ -32,6 +32,7 @@ import type {
   TEXTES_TUTO,
   TypeId,
   VillageoisId,
+  PieceAventure,
 } from '@foliii/content';
 
 export interface Cochon {
@@ -397,6 +398,11 @@ export interface Ferme {
    * le tuto) et `creerFerme` le met à `bienvenue`. Absent en mémoire : compte comme `fini`.
    */
   tuto?: EtatTuto | undefined;
+  /**
+   * Coin des aventures : colonne de la place des cristaux et de la course dans la bande derrière
+   * l'enclos (voir aventures.ts). Facultatif : absent = AVENTURES.depart.
+   */
+  aventures?: Readonly<Record<PieceAventure, number>> | undefined;
 }
 
 /** Où en est le tuto : une étape des premiers pas, la proposition (ancienne ferme) ou fini. */
@@ -461,6 +467,8 @@ export type Action =
   | { type: 'retirerModule'; id: string }
   /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
   | { type: 'finirCourse'; place: number }
+  /** Coin des aventures : poser la place des cristaux et la course à ces colonnes. */
+  | { type: 'deplacerAventure'; place: number; course: number }
   /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle` (0 à 5). */
   | { type: 'planter'; parcelle: number; legume: LegumeId }
   /** Potager : récolter la parcelle prête (+1 au panier). */

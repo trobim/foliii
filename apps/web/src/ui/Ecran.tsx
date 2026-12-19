@@ -38,6 +38,7 @@ import {
   type EtageMaison,
   type SorteModule,
   modeleModule,
+  type PieceAventure,
 } from '@foliii/content';
 import {
   actionsCochon,
@@ -97,6 +98,8 @@ import {
   etapeTutoEnAttente,
   etatTuto,
   nouveautesAMontrer,
+  colonnesAventures,
+  type ColonnesAventures,
 } from '@foliii/game-core';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import { choisirMiniDefi, Course, MiniDefi, type MiniDefiId } from '../minigames';
@@ -282,6 +285,9 @@ import {
   type Ancrage,
 } from './deplacement';
 import { GestePlacement, type PointSol } from './GestePlacement';
+import { GesteAventures } from './GesteAventures';
+import { colonnesDans, largeurBande } from '../scene/aventurePlan';
+import { planDe } from '../scene/plan';
 import { BarrePlacement, PlacementClavier } from './Placement';
 import type { AnnonceSynchro } from './synchro';
 
@@ -1890,6 +1896,45 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     construction === null &&
     rangerId === null;
 
+  /* ---------- Coin des aventures : la place des cristaux et la course glissent ---------- */
+
+  // Colonnes posées (ferme montrée) et glissé en cours (pièce soulevée, ancre et colonnes vues).
+  const colonnesPosees = colonnesAventures(fermeVue);
+  const [glisseAventure, setGlisseAventure] = useState<{
+    piece: PieceAventure;
+    ancre: number;
+    origine: ColonnesAventures;
+    colonnes: ColonnesAventures;
+  } | null>(null);
+  const refGlisseAventure = useRef(glisseAventure);
+  useLayoutEffect(() => {
+    refGlisseAventure.current = glisseAventure;
+  });
+  const largeurAventures = largeurBande(planDe(tailleGrille(fermeVue), marcheVue.bandes).ile);
+  const souleverAventure = (piece: PieceAventure, sol: PointSol) => {
+    fermerMenu();
+    jouer('hop');
+    setGlisseAventure({ piece, ancre: sol.x, origine: colonnesPosees, colonnes: colonnesPosees });
+  };
+  const viserAventure = (sol: PointSol | null) => {
+    const g = refGlisseAventure.current;
+    if (!g || !sol) return;
+    const voulu = { ...g.origine, [g.piece]: g.origine[g.piece] + Math.round(sol.x - g.ancre) };
+    const colonnes = colonnesDans(voulu, largeurAventures);
+    if (colonnes.place !== g.colonnes.place || colonnes.course !== g.colonnes.course) {
+      setGlisseAventure({ ...g, colonnes });
+    }
+  };
+  const lacherAventure = () => {
+    const g = refGlisseAventure.current;
+    setGlisseAventure(null);
+    if (!g) return;
+    const { place, course } = g.colonnes;
+    if (place === colonnesPosees.place && course === colonnesPosees.course) return;
+    const r = faire({ type: 'deplacerAventure', place, course });
+    reagir(texteDe(r.message));
+  };
+
   /* ---------- J7 : la porte de glace et le Mont Givre ---------- */
 
   const auMontGivre = lieu === 'montGivre' && !enVisite;
@@ -2563,6 +2608,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 porteGlace={
                   enVisite ? null : { ouverte: vueNeige.ouvert, niveau: NEIGE.niveauDeblocage }
                 }
+                aventures={glisseAventure?.colonnes ?? colonnesPosees}
+                pieceSoulevee={glisseAventure?.piece ?? null}
                 onToucherPorteGlace={
                   enVisite || enCacheCache || enModeConstruction ? undefined : toucherPorte
                 }
@@ -2570,6 +2617,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             )}
           </AvecCacheCache>
         )}
+        <GesteAventures
+          actif={gesteActif && !enVisite && !auMontGivre && deplacement === null}
+          onSoulever={souleverAventure}
+          onViser={viserAventure}
+          onLacher={lacherAventure}
+          onAnnuler={() => setGlisseAventure(null)}
+        />
         <GestePlacement
           actif={gesteActif && !enVisite && !auMontGivre}
           presents={presents}
