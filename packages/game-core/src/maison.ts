@@ -366,11 +366,11 @@ function avecModule(ferme: Ferme, pose: PoseModule): { ferme: Ferme; offert: boo
 function raisonRetrait(
   ferme: Ferme,
   id: string,
-): 'cabaneBase' | 'porteUnEtage' | 'couperait' | null {
+): 'cabaneBase' | 'porteUnEtage' | 'couperait' | 'dejaRange' | null {
   if (id === 'cabane') return 'cabaneBase';
   const els = elements(ferme);
   const m = els.find((e) => e.id === id);
-  if (!m) throw new Error(`Module inconnu : ${id}`);
+  if (!m) return 'dejaRange';
   if (els.some((e) => e.etage === m.etage + 1 && memeCase(e, m))) return 'porteUnEtage';
   if (m.etage === 1) {
     const sol = els.filter((e) => e.etage === 1 && e.id !== id);

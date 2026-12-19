@@ -307,7 +307,8 @@ describe('maison : ranger un module', () => {
     expect(nom('cabane')).toBe(TEXTES_MAISON.refus.cabaneBase);
     expect(nom('m1')).toBe(TEXTES_MAISON.refus.porteUnEtage);
     expect(retirerModule(f, 'm1').ferme).toBe(f);
-    expect(() => retirerModule(f, 'm9')).toThrow();
+    expect(texteDe(retirerModule(f, 'm9').message)).toBe(TEXTES_MAISON.refus.dejaRange);
+    expect(retirerModule(f, 'm9').ferme).toBe(f);
     // La cuisine d'en haut se range : prix rendu.
     let r = retirerModule(f, 'm3');
     expect(r.ok).toBe(true);

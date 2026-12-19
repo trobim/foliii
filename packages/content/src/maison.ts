@@ -239,6 +239,7 @@ export const TEXTES_MAISON = {
     tourner: 'Range les modules collés avant de tourner la cabane.',
     /** Déplacer la maison entière là où elle ne tient pas. */
     deplacer: 'Toute la maison ne tient pas là. Essaie un peu plus loin !',
+    dejaRange: 'Ce module est déjà rangé !',
   },
   /** Messages après une action réussie (la pose : `MODULES_MAISON[].pose`). */
   messages: {
