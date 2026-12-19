@@ -64,6 +64,28 @@
         "style-popcorn.png"
       ],
       "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square grass tiles with a wooden fence. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig), about 1.6 tiles long. No real brands, no existing game characters, no readable text. Phone portrait game screen, no UI panels. CHOSEN IDEA: the guinea pig house is BUILT BY THE PLAYER from modular felt-and-wood room blocks that snap together on the tile grid (subtle small round felt notches on the joining edges, NOT toy-brick studs). Show, in the back-left part of the farm over about 7 by 6 tiles: a round front door module, a bedroom with straw beds, a dining room with hay rack and water bottle, a nest room with two tiny babies, and a play room set two tiles apart and linked to the others by a chunky curved felt TUNNEL with a guinea pig head popping out of its opening. A ramp goes up to ONE upper-floor room on top of the bedroom, with a small balcony and a soft felt slide going back down to the grass. The roofs of the rooms are gently LIFTED and floating slightly above so we see inside from the top-down camera: guinea pigs sleeping, eating, playing, climbing the ramp, sliding. The rest of the farm (fence, grass tiles, a few toys) is visible and NOT hidden by the house."
+    },
+    {
+      "id": "CABMOD-ETAGES-vue",
+      "ratio": "9:16",
+      "references": [
+        "cabane-actuelle.png",
+        "ferme-niveau-3.png",
+        "jeux-echelle.png",
+        "style-popcorn.png"
+      ],
+      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square grass tiles with a wooden fence. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig), about 1.6 tiles long. No real brands, no existing game characters, no readable text. Phone portrait game screen, no UI panels. Guinea pig house BUILT BY THE PLAYER from modular felt-and-wood room blocks on the tile grid (small round felt notches on joining edges, not toy-brick studs). Only three kinds of rooms, each with a clear look: SLEEP room (straw beds, soft blankets, lilac floor), EAT room (hay rack, water bottle, veggie bowl, yellow floor), PLAY room (chew toys, little balls, mint floor). The house has 3 FLOORS stacked: ground floor of 4 rooms, second floor of 3 rooms, third floor of 2 rooms, linked by ramps between floors and short curved felt tunnels between rooms. The roofs are simple FLAT felt tops, no pointed roofs. Normal view from the 3/4 top-down camera: the whole house visible with its flat tops, guinea pigs visible at balconies and windows. A round front door on the ground floor. Rest of the farm visible around. Phone portrait screen, no UI panels."
+    },
+    {
+      "id": "CABMOD-ETAGES-decouvert",
+      "ratio": "9:16",
+      "references": [
+        "cabane-actuelle.png",
+        "ferme-niveau-3.png",
+        "jeux-echelle.png",
+        "style-popcorn.png"
+      ],
+      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square grass tiles with a wooden fence. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig), about 1.6 tiles long. No real brands, no existing game characters, no readable text. Phone portrait game screen, no UI panels. Same modular 3-floor guinea pig house (felt-and-wood room blocks on the tile grid, flat felt tops, SLEEP rooms with straw beds and lilac floor, EAT rooms with hay rack and water bottle and yellow floor, PLAY rooms with chew toys and mint floor, ramps and short curved tunnels). This screen shows FLOOR VIEW mode: the player selected the SECOND floor. The third floor is hidden (only a faint dotted ghost outline floating above), the second floor's flat tops are removed so we look straight inside its rooms like a dollhouse cut open: guinea pigs sleeping, eating, playing, one walking up the ramp. The ground floor below stays visible but slightly dimmed. Next to the house, a small vertical pill of three round felt buttons stacked (bottom, middle, top), the middle one highlighted, no readable text, only 1, 2, 3 dots. Rest of the farm visible. Phone portrait screen."
     }
   ]
 }
