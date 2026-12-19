@@ -644,7 +644,7 @@ const PRAIRIE: Palette = {
   },
   cristaux: {
     mondes: {
-      neige: { corps: '#7fcaf2', clair: '#d8f2ff', embleme: '#ffffff' },
+      neige: { corps: '#5fb8ec', clair: '#bfe9ff', embleme: '#ffffff' },
       volcan: { corps: '#ec6a3c', clair: '#ffb37c', embleme: '#ffd36a' },
       espace: { corps: '#6447c4', clair: '#a991ee', embleme: '#ffe08a' },
       jungle: { corps: '#5fae45', clair: '#a8dc86', embleme: '#eaffd6' },

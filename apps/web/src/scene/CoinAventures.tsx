@@ -17,6 +17,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import {
   AdditiveBlending,
   CanvasTexture,
+  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   MeshBasicMaterial,
@@ -26,6 +27,7 @@ import {
   type Mesh,
   type Sprite,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { MondeId } from '@foliii/content';
 import { ArcheCourse, OmbresArche } from './ArcheCourse';
 import { SEUIL_GLISSE } from './CochonPromeneur';
@@ -43,12 +45,30 @@ const GEO_DALLE = boite(0.95, DALLE, 0.95, 0.05, 3);
 const GEO_SOCLE_PIED = boite(0.84, 0.12, 0.84, 0.05, 3);
 const GEO_SOCLE_FUT = boite(0.6, 0.34, 0.6, 0.06, 3);
 const GEO_SOCLE_HAUT = boite(0.76, 0.1, 0.76, 0.045, 3);
+/**
+ * Un vrai cristal à six faces, pointu en haut et en bas (hauteur 1, rayon 0,5), à facettes
+ * nettes : on le lit tout de suite comme une pierre magique, pas comme un œuf.
+ */
+const GEO_GEMME = (() => {
+  const corps = new CylinderGeometry(0.5, 0.5, 0.6, 6).toNonIndexed();
+  const haut = new ConeGeometry(0.5, 0.45, 6, 1, true).toNonIndexed();
+  haut.translate(0, 0.525, 0);
+  const bas = new ConeGeometry(0.5, 0.3, 6, 1, true).toNonIndexed();
+  bas.rotateX(Math.PI);
+  bas.translate(0, -0.45, 0);
+  const g = mergeGeometries([corps, haut, bas]) ?? corps;
+  g.translate(0, -0.075, 0);
+  g.scale(1, 1 / 1.35, 1);
+  g.computeVertexNormals();
+  return g;
+})();
+
 /** Colonne de lumière ouverte (rayon 1, hauteur 1). */
 const GEO_COLONNE = new CylinderGeometry(1, 1, 1, 32, 1, true);
 const GEO_LIGNE = boite(1, 0.012, 0.05, 0.006, 1);
 const HAUT_SOCLE = DALLE + 0.56;
 /** Taille du cristal (œuf en feutre). */
-const CRISTAL = { rayon: 0.42, haut: 1.15 } as const;
+const CRISTAL = { rayon: 0.3, haut: 1.3 } as const;
 
 interface CoinAventuresProps {
   palette: Palette;
@@ -324,14 +344,15 @@ function Cristal({
       <mesh geometry={GEO_SOCLE_FUT} material={mat(k.socle)} position={[0, DALLE + 0.29, 0]} />
       <mesh geometry={GEO_SOCLE_HAUT} material={mat(k.socleBord)} position={[0, DALLE + 0.51, 0]} />
       <mesh
-        geometry={GEO.boule}
+        geometry={GEO_GEMME}
+        rotation={[0, Math.PI / 12, 0]}
         material={eveille ? matEveille(corps, clair) : matPelage(corps, clair)}
         position={[0, y, 0]}
         scale={[CRISTAL.rayon * 2, CRISTAL.haut, CRISTAL.rayon * 2]}
       />
       {/* L'emblème, cousu sur la face qui regarde la caméra (+x, +z). */}
       <group position={[0, y, 0]} rotation={[0, Math.PI / 4, 0]}>
-        <group position={[0, 0, CRISTAL.rayon - 0.02]} scale={1.4}>
+        <group position={[0, 0, CRISTAL.rayon * 0.866 + 0.01]} scale={1.4}>
           <Embleme monde={cristal.monde} couleur={embleme} />
         </group>
       </group>
@@ -459,7 +480,7 @@ function Halo({
   const N = 9;
   useFrame(({ clock }) => {
     const t = mouvementReduit ? 0 : clock.elapsedTime;
-    if (halo.current) halo.current.scale.setScalar(1.9 + Math.sin(t * 2) * 0.1);
+    if (halo.current) halo.current.scale.setScalar(1.25 + Math.sin(t * 2) * 0.06);
     flocons.current.forEach((g, n) => {
       if (!g) return;
       const a = (n * 2 * Math.PI) / N + t * 0.35;
@@ -477,8 +498,7 @@ function Halo({
           map={texture}
           transparent
           depthWrite={false}
-          opacity={0.9}
-          blending={AdditiveBlending}
+          opacity={0.35}
           toneMapped={false}
         />
       </sprite>
@@ -549,7 +569,7 @@ function RayonDepart({
       rayon: new MeshBasicMaterial({
         map: textureRayon(c),
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.2,
         depthWrite: false,
         side: DoubleSide,
         blending: AdditiveBlending,
@@ -568,7 +588,7 @@ function RayonDepart({
   useFrame(({ clock }) => {
     const t = mouvementReduit ? 0 : clock.elapsedTime;
     const m = rayon.current?.material;
-    if (m instanceof MeshBasicMaterial) m.opacity = 0.3 + Math.sin(t * 1.6) * 0.06;
+    if (m instanceof MeshBasicMaterial) m.opacity = 0.18 + Math.sin(t * 1.6) * 0.04;
   });
   const cx = (depart.xMin + depart.xMax) / 2;
   const cz = (depart.zMin + depart.zMax) / 2;
