@@ -258,10 +258,7 @@ const BORD_DU_NID: [number, number][] = [
 ];
 
 /** Un vrai toucher du doigt sur le nid dans la scène (pas le bouton caché). */
-async function toucherNid3D(
-  page: Page,
-  decalages: [number, number][] = [[0, 0], ...BORD_DU_NID],
-) {
+async function toucherNid3D(page: Page, decalages: [number, number][] = [[0, 0], ...BORD_DU_NID]) {
   // Toujours viser un point où le rayon touche le nid lui-même : sur la grande île, le nid est
   // petit à l'écran et Chocolat ou Popcorn, tout près, prendraient le toucher à sa place.
   let cible = await nidSurEcran(page, decalages);

@@ -113,8 +113,15 @@ describe('course : appareil lent', () => {
   });
 
   it('les commandes ne comptent qu’une fois, au premier petit pas', () => {
-    const e = avancerImage(demarrerCourse(7), 0.3, { couloir: 1 });
-    expect(e.joueur.couloir).toBe(demarrerCourse(7).joueur.couloir + 1);
+    const commandes = { couloir: -1 as const, sauter: true };
+    const lent = avancerImage(demarrerCourse(7), 0.3, commandes);
+    let pasAPas = avancerCourse(demarrerCourse(7), 0.1, commandes);
+    pasAPas = avancerCourse(pasAPas, 0.1);
+    pasAPas = avancerCourse(pasAPas, 0.1);
+    // Un seul saut (pas relancé à chaque petit pas) et un seul pas de couloir.
+    expect(lent.joueur.couloir).toBe(pasAPas.joueur.couloir);
+    expect(lent.joueur.saut).toBeCloseTo(pasAPas.joueur.saut ?? -1);
+    expect(lent.joueur.z).toBeCloseTo(pasAPas.joueur.z);
   });
 
   it('un pas nul ou invalide ne fait rien avancer', () => {
