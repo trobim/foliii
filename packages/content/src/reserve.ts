@@ -89,6 +89,8 @@ export const TEXTES_RESERVE = {
     /** Dans la réserve : reposer l'objet dans la ferme. */
     sortir: 'Sortir',
   },
+  /** « Vendre » touché une fois : son mot devient celui-ci, un second toucher vend. */
+  confirmer: 'Sûr ?',
   /** Sous le bouton « Vendre » : les pièces rendues. {n} = prix de revente. */
   prix: '+{n}',
   /** Titre de la réserve. */

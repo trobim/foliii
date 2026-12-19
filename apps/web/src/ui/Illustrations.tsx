@@ -1137,6 +1137,60 @@ export function DessinGant({ classe }: { classe?: string }) {
   );
 }
 
+/** Appui long → « Bouger » : quatre flèches dodues autour d'un rond (l'objet part où on veut). */
+function Fleches() {
+  const fleche = 'M24 3l7 8h-4.5v7h-5v-7H17z';
+  return (
+    <>
+      {[0, 90, 180, 270].map((a) => (
+        <path key={a} d={fleche} transform={`rotate(${a} 24 24)`} fill="#d19c60" {...T} />
+      ))}
+      <circle cx="24" cy="24" r="6.5" fill="#f6dcae" {...T} />
+    </>
+  );
+}
+
+/** Appui long → « Ranger » : un carton fermé, rabats en haut (dans la réserve, sans pièce). */
+function CartonRange() {
+  return (
+    <>
+      <path d="M7 18h34v20a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#d6a46a" {...T} />
+      <path d="M7 18l4-8h26l4 8z" fill="#e8bf86" {...T} />
+      <path d="M24 10v8" stroke="#b78550" strokeWidth="1.8" strokeLinecap="round" />
+      <rect
+        x="19"
+        y="18"
+        width="10"
+        height="8"
+        rx="1"
+        fill="#f3dcae"
+        stroke="#b78550"
+        strokeWidth="1.4"
+      />
+      <path d="M12 33h10" stroke="#b78550" strokeWidth="2" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Petit buisson du décor (réserve) : trois pompons de feutre vert. */
+function Buisson() {
+  return (
+    <>
+      <ellipse cx="24" cy="41" rx="15" ry="3" fill="#6b4a2f" opacity="0.18" />
+      <circle cx="15" cy="30" r="9" fill="#73a345" {...T} />
+      <circle cx="33" cy="30" r="9" fill="#73a345" {...T} />
+      <circle cx="24" cy="22" r="11" fill="#8cba58" {...T} />
+      <path
+        d="M18 17q3-3 7-3"
+        stroke="#b9dc8a"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </>
+  );
+}
+
 /** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
 const DESSINS: Record<string, () => React.JSX.Element> = {
   '🌾': Foin,
@@ -1166,6 +1220,10 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   'module-jouer': ModuleJouer,
   'module-tunnel': ModuleTunnel,
   'module-ranger': Carton,
+  /* Appui long sur un objet (voir ICONES_OBJET). */
+  'objet-bouger': Fleches,
+  'objet-ranger': CartonRange,
+  'objet-buisson': Buisson,
   '✨': Etincelle,
   '👆': Toucher,
   '🔄': Tourner,
@@ -1227,6 +1285,14 @@ export const ICONES_MARCHE = {
   confort: '❤️',
   /** Quêtes du jour : le champignon exotique du bonus des 3. */
   champignon: '🍄',
+} as const;
+
+/** Appui long sur un objet : les boutons de l'anneau et le buisson de la réserve. */
+export const ICONES_OBJET = {
+  bouger: 'objet-bouger',
+  vendre: '🪙',
+  ranger: 'objet-ranger',
+  buisson: 'objet-buisson',
 } as const;
 
 /**

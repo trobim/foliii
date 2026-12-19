@@ -10,7 +10,13 @@ import {
 } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { TAILLES_FERME } from '@foliii/content';
-import { MeshStandardMaterial, Object3D, type Group, type InstancedMesh } from 'three';
+import {
+  MeshStandardMaterial,
+  Object3D,
+  TorusGeometry,
+  type Group,
+  type InstancedMesh,
+} from 'three';
 import { BiberonCode, FoinCode, GamelleCode } from './Decor';
 import { Modele } from './Modele';
 import { OmbreDouce, boite } from './partage';
@@ -26,6 +32,7 @@ import {
 } from './placementScene';
 import { useTaille } from './planContexte';
 import { secousse, type ForceSecousse } from './cacheCacheScene';
+import { fretillement } from './fretille';
 
 /**
  * Cache-cache : objets posés qui tremblent en ce moment (id → force), écrits par CacheCache3D et
@@ -117,12 +124,14 @@ export function ObjetPose({
     if (!r || !c) return;
     // Cache-cache : la cachette tremble (et se remet droite dès que c'est fini).
     const force = secousses?.current?.get(objet) ?? null;
-    if (force !== null || tremble.current) {
-      const s = secousse(force, clock.elapsedTime);
+    // Toucher court sans menu : l'objet frétille (rien en mouvement réduit).
+    const f = mouvementReduit ? null : fretillement(objet);
+    if (force !== null || f !== null || tremble.current) {
+      const s = force !== null || f === null ? secousse(force, clock.elapsedTime) : f;
       c.rotation.x = s.rx;
       c.rotation.z = s.rz;
       c.scale.y = s.ecrase;
-      tremble.current = force !== null;
+      tremble.current = force !== null || f !== null;
     }
     const vitesse = deplacement?.objet === objet ? VITESSE_GLISSE : VITESSE_RELOGE;
     const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * vitesse);
@@ -247,6 +256,48 @@ function matDalle(couleur: string, opacite: number): MeshStandardMaterial {
 
 const AUCUN = new Object3D();
 
+/** Anneau lumineux (feutrine crème qui luit) : un tore plat, rayon 1, rendu à la taille voulue. */
+const GEO_ANNEAU = new TorusGeometry(1, 0.06, 10, 48);
+
+/**
+ * Appui long : sous l'objet soulevé avec ses boutons, un anneau lumineux posé au sol, qui
+ * entoure toute son emprise (`cibles` : centres des cases qu'il occupe).
+ */
+function AnneauSol({
+  palette,
+  cibles,
+}: {
+  palette: Palette;
+  cibles: ReadonlyArray<readonly [number, number]>;
+}): JSX.Element | null {
+  if (cibles.length === 0) return null;
+  const xs = cibles.map(([x]) => x);
+  const zs = cibles.map(([, z]) => z);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const rx = (Math.max(...xs) - Math.min(...xs) + 1) * 0.52;
+  const rz = (Math.max(...zs) - Math.min(...zs) + 1) * 0.52;
+  return (
+    <group name="anneau-objet" position={[cx, Y_DALLE, cz]}>
+      <mesh
+        geometry={GEO_ANNEAU}
+        material={matDalle(palette.placement.anneau, 0.95)}
+        rotation={[-Math.PI / 2, 0, 0]}
+        scale={[rx, rz, 1]}
+        renderOrder={1}
+        raycast={() => null}
+      />
+      <mesh
+        geometry={GEO_DALLE}
+        material={matDalle(palette.placement.visee, 0.35)}
+        scale={[(rx * 2) / 0.86, 1, (rz * 2) / 0.86]}
+        renderOrder={1}
+        raycast={() => null}
+      />
+    </group>
+  );
+}
+
 /**
  * Pendant un déplacement : les cases où l'objet peut aller avec sa rotation s'allument en vert
  * menthe doux (dalles de feutrine translucides, une seule géométrie instanciée), les cases visées
@@ -300,6 +351,7 @@ export function Surbrillance({
   }, [cases, cibles]);
 
   if (!deplacement) return null;
+  if (deplacement.anneau) return <AnneauSol palette={palette} cibles={cibles} />;
   return (
     <group name="surbrillance-placement">
       <instancedMesh

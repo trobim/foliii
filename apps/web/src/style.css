@@ -2758,6 +2758,86 @@ body,
   height: 30px;
 }
 
+/* ---------- Appui long sur un objet : Bouger, Vendre, Ranger (rendu OBJ-A-anneau) ---------- */
+
+/*
+ * Au-dessus de l'objet soulevé, 1 à 3 boutons ronds « jouet » en arc (le milieu plus haut),
+ * posés par GestePlacement avec `transform`, entiers dans l'écran. Un mot sous chacun.
+ */
+.anneau-objet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+  animation: anneau-entree 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Pas encore placé au-dessus de l'objet (première image) : invisible, le focus clavier y va. */
+.anneau-objet:not([data-place]) {
+  opacity: 0;
+}
+
+@keyframes anneau-entree {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Le point (left, top) est le centre du disque ; 88 px de large pour ne pas chevaucher le voisin. */
+.anneau-objet > .bouton-rond {
+  width: 88px;
+  margin-left: -44px;
+  pointer-events: auto;
+}
+
+.anneau-vendre .rond-disque {
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 0;
+}
+
+.anneau-vendre .rond-emoji {
+  width: 30px;
+  height: 30px;
+}
+
+/* « +15 » sous la pièce, dans le disque. */
+.anneau-prix {
+  font-size: 0.9375rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--couleur-encre);
+}
+
+/* « Vendre » touché une fois : disque doré qui respire, mot « Sûr ? ». */
+.anneau-vendre.a-confirmer {
+  --fond: linear-gradient(var(--couleur-or-haut), var(--couleur-or-bas));
+  --bord: var(--couleur-or-bord);
+}
+
+.anneau-vendre.a-confirmer .rond-disque {
+  animation: anneau-confirmer 900ms ease-in-out infinite;
+}
+
+@keyframes anneau-confirmer {
+  50% {
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anneau-objet,
+  .anneau-vendre.a-confirmer .rond-disque {
+    animation: none;
+  }
+}
+
 /* ---------- J3 : déplacer un objet (Tourner, OK) ---------- */
 
 /*
@@ -5197,6 +5277,74 @@ body,
   .catalogue-grille {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* La réserve (objets rangés par l'appui long), en haut du catalogue, quand elle n'est pas vide. */
+.reserve {
+  margin: 0 0 var(--espace-3);
+  padding: var(--espace-2) var(--espace-3) var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border: 4px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow: inset 0 -4px 0 rgba(74, 59, 44, 0.08);
+}
+
+.reserve-titre {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: 0 0 var(--espace-2);
+  font-size: var(--texte-grand);
+  font-weight: 800;
+}
+
+.reserve-titre-icone {
+  width: 36px;
+  height: 36px;
+}
+
+.reserve-vide {
+  margin: 0;
+}
+
+.reserve-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reserve-objet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-1);
+  min-width: 0;
+  padding: var(--espace-2);
+  text-align: center;
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow: inset 0 -4px 0 rgba(74, 59, 44, 0.08);
+}
+
+.reserve-vignette {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.reserve-nom {
+  max-width: 100%;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.reserve-sortir {
+  width: 100%;
+  min-width: 0;
 }
 
 /* Une construction : vignette, nom, confort, puis prix et Acheter (ou l'état) en bas. */

@@ -244,6 +244,38 @@ describe('le geste', () => {
     expect(g.avalerClic()).toBe(false);
   });
 
+  it('appui long sur un objet à anneau, doigt levé sur place : l’anneau reste, le clic est avalé', () => {
+    const g = new GesteDeplacement();
+    g.poser(1, 100, 100, 'tunnel');
+    expect(g.appuiLong(true)).toBe(true);
+    expect(g.phase).toBe('leve');
+    // Le doigt tremble un peu : rien ne part.
+    expect(g.bouger(1, 100 + TOLERANCE_PX - 1, 100)).toBe('rien');
+    expect(g.lever(1)).toBe('anneau');
+    expect(g.avalerClic()).toBe(true);
+    expect(g.phase).toBe('repos');
+  });
+
+  it('appui long sur un objet à anneau puis glisser sans lever : on bouge directement', () => {
+    const g = new GesteDeplacement();
+    g.poser(1, 100, 100, 'tunnel');
+    g.appuiLong(true);
+    expect(g.bouger(1, 100 + TOLERANCE_PX + 2, 100)).toBe('decolle');
+    expect(g.phase).toBe('glisse');
+    expect(g.bouger(1, 180, 160)).toBe('suit');
+    expect(g.lever(1)).toBe('lacher');
+    expect(g.avalerClic()).toBe(true);
+  });
+
+  it('objet déjà soulevé avec son anneau : le doigt posé dessus l’emmène s’il glisse', () => {
+    const g = new GesteDeplacement();
+    expect(g.poser(1, 40, 40, 'tunnel', 'leve')).toBe(true);
+    expect(g.phase).toBe('leve');
+    expect(g.lever(1)).toBe('anneau');
+    g.poser(2, 40, 40, 'tunnel', 'leve');
+    expect(g.bouger(2, 80, 40)).toBe('decolle');
+  });
+
   it('ailleurs : pas de geste', () => {
     const g = new GesteDeplacement();
     expect(g.poser(1, 10, 10, null)).toBe(false);

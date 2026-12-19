@@ -69,6 +69,11 @@ export interface DeplacementEnScene {
    * avec cette pose). Absent : la scène le calcule elle-même quand la pose est acceptée.
    */
   chemin?: readonly CaseFerme[] | undefined;
+  /**
+   * Appui long : l'objet est soulevé sur place avec son anneau de boutons (Bouger, Vendre,
+   * Ranger) ; pas de cases vertes, un anneau lumineux au sol sous lui.
+   */
+  anneau?: boolean | undefined;
 }
 
 /** Hauteur à laquelle l'objet déplacé flotte au-dessus de l'herbe. */

@@ -28,7 +28,6 @@ import {
   type AchatId,
   type IdNouveau,
   type TuileGuide,
-  type ConstructionId,
   type CoteFerme,
   type EmojiAmiId,
   type GesteId,
@@ -107,6 +106,7 @@ import {
   nouveautesAMontrer,
   colonnesAventures,
   type ColonnesAventures,
+  reserveDe,
 } from '@foliii/game-core';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import { choisirMiniDefi, Course, MiniDefi, type MiniDefiId } from '../minigames';
@@ -121,7 +121,7 @@ import {
 } from './CacheCache';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { nidEnScene } from '../scene/nidScene';
-import { marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
+import { ACHATS_EMPLACEMENT, marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
 import { DUREE_DEPART_MS } from '../scene/marchePlan';
 import { MontGivre } from '../scene/MontGivre';
 import { ReperesTuto } from '../scene/ReperesTuto';
@@ -173,7 +173,7 @@ import { Offrir } from './Offrir';
 import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
 import { Carnet } from './Carnet';
-import { CarteConstruction, Catalogue } from './Construire';
+import { Catalogue } from './Construire';
 import { estConstruction } from './constructions';
 import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
 import { DialogueNom, DialoguePerou } from './Dialogues';
@@ -310,6 +310,9 @@ import {
   type Ancrage,
 } from './deplacement';
 import { GestePlacement, type PointSol } from './GestePlacement';
+import { AnneauObjet } from './AnneauObjet';
+import { boutonsAnneau, fretilleAuToucher, type IdBoutonAnneau } from './anneauObjet';
+import { fretiller } from '../scene/fretille';
 import { GesteAventures } from './GesteAventures';
 import { colonnesDans, largeurBande } from '../scene/aventurePlan';
 import { planDe } from '../scene/plan';
@@ -321,6 +324,8 @@ const ENTREES_MONT_GIVRE = ['carnet'] as const;
 
 /** Le « click » d'un toucher court arrive dans ce délai après le lever du doigt (ms). */
 const ATTENTE_CLIC_MS = 150;
+/** Hauteur (unités de la scène) du haut d'un objet soulevé : l'anneau de boutons va au-dessus. */
+const HAUTEUR_ANNEAU_OBJET = 1.1;
 
 /** Durée d'affichage du message de réaction. */
 const DUREE_REACTION_MS = 3500;
@@ -672,7 +677,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** J6 : catalogue « Construire » (« + » → Construire), plein écran. */
   const [catalogue, setCatalogue] = useState(false);
   /** J6 : carte d'une construction posée (toucher court dans la scène). */
-  const [carteConstruction, setCarteConstruction] = useState<ConstructionId | null>(null);
   /** Carnet ouvert, avec les pages nouvelles depuis la dernière visite (figées à l'ouverture). */
   const [carnet, setCarnet] = useState<ReadonlySet<TypeId> | null>(null);
   /**
@@ -1044,10 +1048,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setCoteAchat(null);
         return;
       }
-      if (carteConstruction) {
-        setCarteConstruction(null);
-        return;
-      }
       if (catalogue) {
         setCatalogue(false);
         return;
@@ -1077,7 +1077,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carteCompte,
     confirmation,
     achatOuvert,
-    carteConstruction,
     catalogue,
     offrirA,
     courrier,
@@ -1469,6 +1468,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const dernierEmplacement = useRef(Number.NEGATIVE_INFINITY);
   /** Toucher un emplacement (mangeoire, abreuvoir), dans tous ses états : sa carte d'achat. */
   const toucherEmplacement = (achat: AchatEmplacement) => {
+    // Mangeoire ou abreuvoir installés : plus de carte, l'objet frétille (toucherObjet).
+    if (ferme.achats.includes(achat) && objetsPresents(ferme).includes(achat)) return;
     dernierEmplacement.current = performance.now();
     fermerMenu();
     setSalue(false);
@@ -1735,6 +1736,56 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     return r.ok;
   };
 
+  /**
+   * Appui long sur un objet qui se vend ou se range (Fabio, 19 décembre 2026, rendu OBJ-A-anneau) :
+   * il se soulève sur place et ses boutons (Bouger, Vendre, Ranger) apparaissent au-dessus.
+   * `confirmeVente` : « Vendre » touché une fois, il attend « Sûr ? ».
+   */
+  const [anneau, setAnneau] = useState<{
+    objet: ObjetId;
+    confirmeVente: boolean;
+    clavier: boolean;
+  } | null>(null);
+  const boutonsDeLAnneau = useMemo(
+    () => (anneau ? boutonsAnneau(ferme, anneau.objet) : []),
+    [anneau, ferme],
+  );
+  // L'objet a quitté la ferme (vendu ou rangé ailleurs) : l'anneau se ferme.
+  if (anneau && boutonsDeLAnneau.length === 0) setAnneau(null);
+
+  /** Appui long (ou jeton clavier) sur un objet à anneau : soulevé sur place, boutons au-dessus. */
+  const ouvrirAnneau = (objet: ObjetId, clavier = false) => {
+    if (!astuceDite()) retenirAstuce();
+    jouer('hop');
+    fermerMenu();
+    setAchatOuvert(null);
+    setCoteAchat(null);
+    setSalue(false);
+    setDeplacement(null);
+    setAnneau({ objet, confirmeVente: false, clavier });
+  };
+  const fermerAnneau = () => setAnneau(null);
+
+  /** Un bouton de l'anneau : Bouger (mode déplacement), Vendre (deux touchers), Ranger. */
+  const boutonAnneau = (id: IdBoutonAnneau) => {
+    if (!anneau) return;
+    const { objet } = anneau;
+    if (id === 'bouger') {
+      setAnneau(null);
+      ouvrirDeplacement(objet, ferme.disposition[objet], anneau.clavier);
+      return;
+    }
+    if (id === 'vendre' && !anneau.confirmeVente) {
+      setAnneau({ ...anneau, confirmeVente: true });
+      return;
+    }
+    setAnneau(null);
+    const r = faire(
+      id === 'vendre' ? { type: 'vendreObjet', objet } : { type: 'rangerObjet', objet },
+    );
+    reagir(texteDe(r.message));
+  };
+
   /** Appui long sur un objet (ou reprise de l'objet choisi) : il se soulève et suit le doigt. */
   const soulever = (objet: ObjetId, sol: PointSol) => {
     const retenu = texteRetenu(ferme, objet);
@@ -1745,9 +1796,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const ici = ferme.disposition[objet];
     // Le joueur a trouvé le geste : l'astuce n'a plus besoin d'être dite.
     if (!astuceDite()) retenirAstuce();
+    // Appui long puis glisser sur un objet à anneau : on bouge directement.
+    const depuisAnneau = anneau?.objet === objet;
+    if (anneau) setAnneau(null);
     const meme = deplacement?.objet === objet;
-    if (!meme || !deplacement?.glisse) jouer('hop');
-    if (!meme) {
+    if ((!meme || !deplacement?.glisse) && !depuisAnneau) jouer('hop');
+    if (!meme && !depuisAnneau) {
       fermerMenu();
       setAchatOuvert(null);
       setCoteAchat(null);
@@ -1854,8 +1908,35 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setDeplacement(null);
   };
 
+  /**
+   * « Sortir » de la réserve (catalogue Construire) : l'objet revient à sa dernière place si elle
+   * va, sinon sur la première case possible (game-core `casesPossibles`), puis on l'ajuste comme
+   * après un achat (fantôme vert ou rouge au doigt, Tourner, OK).
+   */
+  const sortirDeLaReserve = (objet: ObjetId) => {
+    const avant = ferme.disposition[objet];
+    const sans: Ferme = { ...ferme, reserve: reserveDe(ferme).filter((o) => o !== objet) };
+    const ici = { i: avant.i, j: avant.j };
+    const vers = verifierPose(sans, objet, ici, avant.rotation).ok
+      ? ici
+      : (casesPossibles(sans, objet, avant.rotation)[0] ?? ici);
+    const r = faire({ type: 'sortirDeReserve', objet, vers, rotation: avant.rotation });
+    if (!r.ok) {
+      reagir(texteDe(r.message));
+      return;
+    }
+    setCatalogue(false);
+    setSalue(false);
+    dire(texteDe(r.message));
+    ouvrirDeplacement(objet, r.ferme.disposition[objet], false);
+  };
+
   /** Jeton clavier « Déplacer… » : l'objet choisi, posé mais ajustable. */
   const choisirAuClavier = (objet: ObjetId) => {
+    if (anneau?.objet === objet) {
+      fermerAnneau();
+      return;
+    }
     if (deplacement?.objet === objet) {
       validerDeplacement();
       return;
@@ -1864,6 +1945,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const retenu = texteRetenu(ferme, objet);
     if (retenu) {
       reagir(retenu);
+      return;
+    }
+    // Un objet qui se vend ou se range : ses boutons (Bouger, Vendre, Ranger), focus dessus.
+    if (boutonsAnneau(ferme, objet).length > 0) {
+      ouvrirAnneau(objet, true);
       return;
     }
     fermerMenu();
@@ -1923,6 +2009,19 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   useLayoutEffect(() => {
     toucheDeplacement.current = gererToucheDeplacement;
   });
+  // Échap : l'objet soulevé avec son anneau se repose, les boutons disparaissent.
+  const avecAnneau = anneau !== null;
+  useEffect(() => {
+    if (!avecAnneau) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setAnneau(null);
+    };
+    window.addEventListener('keydown', touche, { capture: true });
+    return () => window.removeEventListener('keydown', touche, { capture: true });
+  }, [avecAnneau]);
   const modeDeplacement = deplacement !== null;
   useEffect(() => {
     enDeplacement.current = modeDeplacement;
@@ -1940,12 +2039,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * sur l'objet acheté), l'astuce attend (elle viendra après le premier achat).
    */
   const toucherObjet = (objet: ObjetId) => {
-    // J6 : une construction posée ouvre sa petite carte (sauf pendant son déplacement).
-    if (estConstruction(objet) && !refDeplacement.current) {
-      dernierEmplacement.current = performance.now();
-      fermerMenu();
-      setSalue(false);
-      setCarteConstruction(objet);
+    // Jouets, cachettes, plantes, mangeoire… (Fabio, 19 décembre 2026) : aucun menu, l'objet
+    // frétille ; l'astuce de l'appui long est dite une fois.
+    if (fretilleAuToucher(objet) && !refDeplacement.current) {
+      if (!mouvementReduit) fretiller(objet);
+      direAstuce();
       return;
     }
     if (astuceDite()) return;
@@ -1964,18 +2062,37 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [disposition, achats, objetDeplace, rotationDeplacee],
   );
-  const deplacementScene = deplacement
+  const poseAnneau = anneau ? ferme.disposition[anneau.objet] : null;
+  const deplacementScene = anneau
     ? {
-        objet: deplacement.objet,
-        rotation: deplacement.rotation,
-        coin: deplacement.coin,
-        valide:
-          deplacement.coin !== null &&
-          verifierPose(ferme, deplacement.objet, deplacement.coin, deplacement.rotation).ok,
-        possibles,
+        objet: anneau.objet,
+        rotation: poseAnneau!.rotation,
+        coin: { i: poseAnneau!.i, j: poseAnneau!.j },
+        valide: true,
+        possibles: [],
+        anneau: true,
       }
-    : null;
+    : deplacement
+      ? {
+          objet: deplacement.objet,
+          rotation: deplacement.rotation,
+          coin: deplacement.coin,
+          valide:
+            deplacement.coin !== null &&
+            verifierPose(ferme, deplacement.objet, deplacement.coin, deplacement.rotation).ok,
+          possibles,
+        }
+      : null;
   const refBarre = useRef<HTMLDivElement>(null);
+  const refAnneau = useRef<HTMLDivElement>(null);
+  /** Centre au sol et haut de l'objet soulevé avec son anneau (les boutons vont au-dessus). */
+  const centreAnneau =
+    anneau && poseAnneau
+      ? {
+          ...centreEmprise(anneau.objet, poseAnneau, tailleGrille(ferme)),
+          haut: HAUTEUR_ANNEAU_OBJET,
+        }
+      : null;
   const centreBarre =
     deplacement && !deplacement.glisse
       ? centreEmprise(
@@ -1998,7 +2115,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     !confirmation &&
     !achatOuvert &&
     !catalogue &&
-    carteConstruction === null &&
     construction === null &&
     rangerId === null;
 
@@ -2109,12 +2225,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     offrirA !== null ||
     sansCompte ||
     cartePoupi ||
-    carteConstruction !== null ||
     aideOuverte ||
     reglagesOuverts ||
     guideOuvert ||
     nouveau !== null ||
     deplacement !== null ||
+    anneau !== null ||
     (confirmation !== null && premiersPas?.id !== 'villageois');
 
   /** Fiche d'un cochon d'Inde, menu du nid ou de la cabane ouverts (menus posés dans la scène). */
@@ -2126,6 +2242,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     cabaneOuverte ||
     menuCulture !== null ||
     deplacement !== null ||
+    anneau !== null ||
     construction !== null;
   // La carte du garde-manger compte aussi pour le mode concentration (menuOuvert ci-dessous).
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
@@ -2138,7 +2255,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     aideOuverte ||
     carnet !== null ||
     catalogue ||
-    carteConstruction !== null ||
     carteCompte !== null ||
     compte.choix !== null ||
     courrier !== null ||
@@ -2775,9 +2891,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onLacher={lacher}
           onAnnuler={annulerGlisse}
           onToucherCourt={toucherObjet}
-          onToucherAilleurs={validerDeplacement}
+          onToucherAilleurs={anneau ? fermerAnneau : validerDeplacement}
           boutons={refBarre}
           centreBoutons={centreBarre}
+          anneau={anneau?.objet ?? null}
+          aUnAnneau={(objet) => boutonsAnneau(ferme, objet).length > 0}
+          onLever={ouvrirAnneau}
+          boutonsAnneau={refAnneau}
+          centreAnneau={centreAnneau}
         />
         <GesteModule
           actif={construction !== null && rangerId === null && !enVisite && !auMontGivre}
@@ -2889,7 +3010,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           actifId={confier}
           onToucher={toucherVillageois}
         />
-        <EmplacementsClavier onToucher={toucherEmplacement} />
+        <EmplacementsClavier
+          onToucher={toucherEmplacement}
+          installes={ACHATS_EMPLACEMENT.filter((a) => presents.includes(a))}
+        />
         <TerrainsClavier cotes={marcheVue.terrains?.cotes ?? []} onToucher={toucherTerrain} />
         <CulturesClavier
           pots={potsPresents(ferme).map((p) => POTS.indexOf(p))}
@@ -3033,6 +3157,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           }}
         />
       </div>
+
+      {anneau && boutonsDeLAnneau.length > 0 && (
+        <AnneauObjet
+          ref={refAnneau}
+          objet={anneau.objet}
+          boutons={boutonsDeLAnneau}
+          confirmeVente={anneau.confirmeVente}
+          focus={anneau.clavier}
+          onBouton={boutonAnneau}
+        />
+      )}
 
       {deplacement?.ajuste && (
         <BarrePlacement
@@ -3227,19 +3362,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       )}
 
       {catalogue && (
-        <Catalogue ferme={ferme} onChoisir={setAchatOuvert} onFermer={() => setCatalogue(false)} />
-      )}
-
-      {carteConstruction && (
-        <CarteConstruction
-          id={carteConstruction}
-          onFermer={() => setCarteConstruction(null)}
-          onDeplacer={() => {
-            const objet = carteConstruction;
-            setCarteConstruction(null);
-            retenirAstuce();
-            ouvrirDeplacement(objet, ferme.disposition[objet], false);
-          }}
+        <Catalogue
+          ferme={ferme}
+          onChoisir={setAchatOuvert}
+          onSortir={sortirDeLaReserve}
+          onFermer={() => setCatalogue(false)}
         />
       )}
 

@@ -472,11 +472,10 @@ test.describe('Le marché du village', () => {
     await expect(m.getByRole('button', { name: 'Câlin' })).toBeAttached();
     await expect(m.getByRole('button', { name: 'Eau' })).toBeAttached();
     await expect(m.getByRole('button', { name: 'Champignons exotiques' })).toBeAttached();
-    // Déjà acheté : la carte dit « Déjà installé », sans bouton Acheter.
-    await appuyer(emplacement(page, 'mangeoire'));
-    const encore = carteDe(page, 'Mangeoire');
-    await expect(encore.getByTestId('etat-achat')).toHaveText(/Déjà installé/);
-    await expect(encore.getByRole('button', { name: 'Acheter' })).toHaveCount(0);
+    // Installée : la toucher n'ouvre plus de carte (elle frétille ; décision de Fabio du
+    // 19 décembre 2026, l'appui long la bouge, la vend ou la range).
+    await expect(emplacement(page, 'mangeoire')).toHaveCount(0);
+    await expect(page.getByTestId('deplacer-mangeoire')).toBeAttached();
     expect(erreurs).toEqual([]);
   });
 

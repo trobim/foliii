@@ -2,16 +2,19 @@ import { useEffect, useId, useRef } from 'react';
 import {
   ACHATS,
   CONSTRUCTIONS,
+  NOURRITURES,
   POTS_ACHETABLES,
   TEXTES_MARCHE,
+  TEXTES_RESERVE,
   type Achat,
   type AchatId,
   type ConstructionId,
+  type ObjetId,
 } from '@foliii/content';
-import { etatAchat, type EtatAchat, type Ferme } from '@foliii/game-core';
-import { Dialogue } from './Dialogues';
+import { etatAchat, reserveDe, type EtatAchat, type Ferme } from '@foliii/game-core';
 import { IconeFermer } from './Icones';
-import { ICONES_CULTURES, ICONES_MARCHE, Illustration } from './Illustrations';
+import { ICONES_CULTURES, ICONES_MARCHE, ICONES_OBJET, Illustration } from './Illustrations';
+import { nomObjet } from './deplacement';
 import { ligneEtatAchat } from './MarcheCartes';
 import { remplir, TI } from './textes';
 import { VIGNETTES_CONSTRUCTION } from './constructions';
@@ -24,7 +27,6 @@ const EN_PLUS = TEXTES_MARCHE.constructions;
 export const TC = {
   /** « +5 confort ». */
   confort: (n: number) => remplir(EN_PLUS.confort, { n }),
-  deplacer: EN_PLUS.deplacer,
 } as const;
 
 /** L'achat d'une construction (toutes sont dans ACHATS, vérifié par les tests). */
@@ -71,7 +73,84 @@ interface CatalogueProps {
   ferme: Ferme;
   /** Acheter (ouvre la carte d'achat, qui confirme). */
   onChoisir: (id: AchatId) => void;
+  /** « Sortir » un objet de la réserve : il revient dans la ferme, à poser (Tourner, OK). */
+  onSortir?: ((objet: ObjetId) => void) | undefined;
   onFermer: () => void;
+}
+
+/** Dessin d'un objet de la réserve : la vignette d'une construction, sinon une illustration. */
+function DessinReserve({ objet }: { objet: ObjetId }) {
+  if ((CONSTRUCTIONS as readonly string[]).includes(objet)) {
+    return (
+      <img
+        className="reserve-vignette"
+        src={VIGNETTES_CONSTRUCTION[objet as ConstructionId]}
+        alt=""
+        width={256}
+        height={256}
+        draggable={false}
+      />
+    );
+  }
+  const emoji =
+    objet === 'mangeoire'
+      ? (NOURRITURES.find((n) => n.id === 'foin')?.emoji ?? ICONES_MARCHE.cabane)
+      : objet === 'abreuvoir'
+        ? TI.emojis.eau
+        : objet.startsWith('fleur')
+          ? '🌼'
+          : objet.startsWith('champignons')
+            ? ICONES_MARCHE.champignon
+            : ICONES_OBJET.buisson;
+  return <Illustration emoji={emoji} classe="reserve-vignette" />;
+}
+
+/**
+ * La réserve (en haut du catalogue, seulement quand elle n'est pas vide) : les objets rangés par
+ * l'appui long, dessin et nom, avec « Sortir » pour les reposer dans la ferme, gratuitement.
+ */
+function Reserve({
+  objets,
+  onSortir,
+}: {
+  objets: readonly ObjetId[];
+  onSortir: (o: ObjetId) => void;
+}) {
+  const idTitre = useId();
+  return (
+    <section className="reserve" aria-labelledby={idTitre} data-testid="reserve">
+      <h3 id={idTitre} className="reserve-titre">
+        <Illustration emoji={ICONES_OBJET.ranger} classe="reserve-titre-icone" />
+        {TEXTES_RESERVE.titre}
+      </h3>
+      {objets.length === 0 ? (
+        <p className="reserve-vide">{TEXTES_RESERVE.vide}</p>
+      ) : (
+        <ul className="reserve-liste">
+          {objets.map((o) => {
+            const idNom = `${idTitre}-${o}`;
+            return (
+              <li key={o} className="reserve-objet" data-testid={`reserve-${o}`}>
+                <DessinReserve objet={o} />
+                <span id={idNom} className="reserve-nom">
+                  {nomObjet(o)}
+                </span>
+                <button
+                  type="button"
+                  className="bouton dialogue-bouton principal reserve-sortir"
+                  aria-describedby={idNom}
+                  data-testid={`sortir-${o}`}
+                  onClick={() => onSortir(o)}
+                >
+                  {TEXTES_RESERVE.boutons.sortir}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 /** Une carte du catalogue : vignette, nom, confort, puis prix et Acheter, ou l'état. */
@@ -157,7 +236,8 @@ function CarteCatalogue({
  * Acheter ouvre la carte d'achat existante (pitch, prix, Plus tard / Acheter) : l'achat est
  * toujours confirmé.
  */
-export function Catalogue({ ferme, onChoisir, onFermer }: CatalogueProps) {
+export function Catalogue({ ferme, onChoisir, onSortir, onFermer }: CatalogueProps) {
+  const reserve = reserveDe(ferme);
   const carte = useRef<HTMLDivElement>(null);
   useEffect(() => {
     carte.current?.focus();
@@ -193,6 +273,7 @@ export function Catalogue({ ferme, onChoisir, onFermer }: CatalogueProps) {
           </p>
         </header>
         <div className="carnet-panneau">
+          {onSortir && reserve.length > 0 && <Reserve objets={reserve} onSortir={onSortir} />}
           <ul className="catalogue-grille">
             {idsCatalogue(ferme).map((id) => (
               <CarteCatalogue
@@ -206,54 +287,5 @@ export function Catalogue({ ferme, onChoisir, onFermer }: CatalogueProps) {
         </div>
       </div>
     </div>
-  );
-}
-
-/* ============================================================================
- * Carte d'une construction posée (toucher court dans la scène)
- * ========================================================================== */
-
-interface CarteConstructionProps {
-  id: ConstructionId;
-  onDeplacer: () => void;
-  onFermer: () => void;
-}
-
-/**
- * Petite carte crème : vignette, nom, pitch, « +N confort ». Boutons d'un mot : Fermer, Déplacer.
- */
-export function CarteConstruction({ id, onDeplacer, onFermer }: CarteConstructionProps) {
-  const achat = achatConstruction(id);
-  return (
-    <Dialogue titre={achat.nom} onAnnuler={onFermer} classe="carte-marche carte-construction">
-      <img
-        className="carte-construction-vignette"
-        src={VIGNETTES_CONSTRUCTION[id]}
-        alt=""
-        width={256}
-        height={256}
-        draggable={false}
-      />
-      <p className="dialogue-texte">{achat.pitch}</p>
-      <Confort points={pointsConfort(achat)} />
-      <div className="dialogue-boutons">
-        <button
-          type="button"
-          className="bouton dialogue-bouton secondaire"
-          data-focus-depart=""
-          onClick={onFermer}
-        >
-          {TI.fermer}
-        </button>
-        <button
-          type="button"
-          className="bouton dialogue-bouton principal"
-          data-testid="construction-deplacer"
-          onClick={onDeplacer}
-        >
-          {TC.deplacer}
-        </button>
-      </div>
-    </Dialogue>
   );
 }
