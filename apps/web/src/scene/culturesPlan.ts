@@ -17,12 +17,14 @@
  */
 import {
   EXTENSIONS,
+  POTS,
   bornesGrille,
   type ArbreId,
   type ArbrePotId,
   type EmplacementBande,
   type FruitId,
   type LegumeId,
+  type PotId,
   type RecolteId,
 } from '@foliii/content';
 import type {
@@ -31,7 +33,9 @@ import type {
   CultureEnPlace,
   EtatArbre,
   EtatParcelle,
+  PotEnPlace,
 } from '@foliii/game-core';
+import { angleRotation, centreObjet, type Pose } from './placementScene';
 
 /** Les formes partagées (GEO de partage.tsx) dont se servent les cultures. */
 export type FormePiece = 'galet' | 'boule' | 'bille' | 'capsule' | 'cylindre' | 'pot' | 'tore';
@@ -68,7 +72,15 @@ type CouleurSimple =
   | 'caisseBord'
   | 'panier'
   | 'panierBord'
-  | 'echelle';
+  | 'echelle'
+  | 'buffet'
+  | 'buffetBord'
+  | 'buffetFond'
+  | 'foin'
+  | 'foinClair'
+  | 'sac'
+  | 'sacLien'
+  | 'granule';
 
 /** Une couleur de `palette.cultures` (le feuillage dépend de l'espèce d'arbre). */
 export type CouleurCulture = CouleurSimple | `feuillage.${ArbreId}` | `feuillageClair.${ArbreId}`;
@@ -332,30 +344,275 @@ function etincellesAutour(y: number, rayon: number, n = 5): V3[] {
 /** Hauteur du bas de la bulle d'une parcelle prête. */
 export const Y_BULLE_PARCELLE = 1.05;
 
-/** Ce qu'on dessine d'une parcelle dans cet état (repère de sa case). */
-export function dessinParcelle(e: EtatParcelle): DessinCulture {
-  const base = bac();
-  const sansRien = { etincelles: [], bulle: null, ombre: [1.05, 1.05] as const, hauteur: 0.7 };
-  if (e.etat === 'vide') return { ...sansRien, pieces: [...base, ...sillons()] };
+/** La plante d'une parcelle dans cet état, sans le bac (posée sur la terre, à y = Y0). */
+function planteParcelle(e: EtatParcelle, vide: () => Piece[] = sillons): Piece[] {
+  if (e.etat === 'vide') return vide();
   switch (e.etape) {
     case 'graine':
-      return { ...sansRien, pieces: [...base, ...graine(e.legume)] };
+      return graine(e.legume);
     case 'pousse':
-      return { ...sansRien, pieces: [...base, ...pousse(), ...etiquette(e.legume)] };
+      return [...pousse(), ...etiquette(e.legume)];
     case 'moitie':
-      return {
-        ...sansRien,
-        pieces: [...base, ...legumeGrand(e.legume, 0.6), ...etiquette(e.legume)],
-      };
+      return [...legumeGrand(e.legume, 0.6), ...etiquette(e.legume)];
     case 'pret':
-      return {
-        pieces: [...base, ...legumeGrand(e.legume, 1)],
-        etincelles: etincellesAutour(Y0 + 0.3, 0.42),
-        bulle: { recolte: e.legume, y: Y_BULLE_PARCELLE },
-        ombre: [1.05, 1.05],
-        hauteur: Y_BULLE_PARCELLE + 0.6,
-      };
+      return legumeGrand(e.legume, 1);
   }
+}
+
+/** Vrai si la plante est prête à récolter (étincelles et bulle). */
+const estPret = (e: EtatParcelle) => e.etat === 'plante' && e.etape === 'pret';
+
+/** Ce qu'on dessine d'une parcelle dans cet état (repère de sa case). */
+export function dessinParcelle(e: EtatParcelle): DessinCulture {
+  const pieces = [...bac(), ...planteParcelle(e)];
+  if (!estPret(e) || e.etat !== 'plante') {
+    return { pieces, etincelles: [], bulle: null, ombre: [1.05, 1.05], hauteur: 0.7 };
+  }
+  return {
+    pieces,
+    etincelles: etincellesAutour(Y0 + 0.3, 0.42),
+    bulle: { recolte: e.legume, y: Y_BULLE_PARCELLE },
+    ombre: [1.05, 1.05],
+    hauteur: Y_BULLE_PARCELLE + 0.6,
+  };
+}
+
+/* ============================================================================
+ * Petits pots (rendu PLANT-1, 19 décembre 2026)
+ * ========================================================================== */
+
+/**
+ * Le petit pot en terre cuite (1 case, à la taille d'un cochon d'Inde) : corps évasé, bord roulé
+ * plus clair, terre brune. `terre` : hauteur de la terre, où la plante est posée.
+ */
+export const PETIT_POT = { diametre: 0.84, hauteur: 0.54, terre: 0.556 } as const;
+/** La plante du potager, mise à l'échelle du pot (la terre du pot est plus petite que le bac). */
+const K_POT = 0.9;
+/** Hauteur du bas de la bulle d'un pot prêt. */
+export const Y_BULLE_POT = 1.25;
+
+/** Le pot vide : rien qu'un petit tas de terre plus claire au milieu. */
+const tasDeTerre = (): Piece[] => [
+  { g: 'boule', c: 'terreClair', p: [0.02, Y0, 0.03], s: [0.32, 0.12, 0.28] },
+];
+
+/** Le petit pot en terre cuite, sans la plante (repère du centre de sa case). */
+function petitPot(): Piece[] {
+  const { diametre: d, hauteur: h, terre } = PETIT_POT;
+  return [
+    { g: 'pot', c: 'pot', p: [0, h / 2, 0], s: [d, h, d] },
+    // Bord roulé : un gros boudin plus clair tout autour du haut.
+    { g: 'tore', c: 'potBord', p: [0, h, 0], s: [d + 0.04, 0.85, d + 0.04] },
+    // La terre dépasse un peu du haut du pot (pas de scintillement entre les deux surfaces).
+    { g: 'cylindre', c: 'terre', p: [0, terre - 0.02, 0], s: [d - 0.04, 0.04, d - 0.04] },
+  ];
+}
+
+/** Pose une pièce de la parcelle (terre à Y0) sur la terre du pot, à l'échelle du pot. */
+const versPot = (v: V3): V3 => [v[0] * K_POT, (v[1] - Y0) * K_POT + PETIT_POT.terre, v[2] * K_POT];
+
+/** Ce qu'on dessine d'un petit pot dans cet état : le pot, la plante du potager à son étape. */
+export function dessinPot(e: EtatParcelle): DessinCulture {
+  const plante = planteParcelle(e, tasDeTerre).map((q) => ({
+    ...q,
+    p: versPot(q.p),
+    s: [q.s[0] * K_POT, q.s[1] * K_POT, q.s[2] * K_POT] as V3,
+  }));
+  const pieces = [...petitPot(), ...plante];
+  const ombre = [0.86, 0.86] as const;
+  if (!estPret(e) || e.etat !== 'plante') {
+    return { pieces, etincelles: [], bulle: null, ombre, hauteur: 0.9 };
+  }
+  return {
+    pieces,
+    etincelles: etincellesAutour(Y0 + 0.3, 0.42).map(versPot),
+    bulle: { recolte: e.legume, y: Y_BULLE_POT },
+    ombre,
+    hauteur: Y_BULLE_POT + 0.6,
+  };
+}
+
+/* ============================================================================
+ * Garde-manger (rendu PLANT-1, 19 décembre 2026)
+ * ========================================================================== */
+
+/** Ce que montrent les étagères du garde-manger (le foin est toujours là : il est gratuit). */
+export interface ContenuGardeManger {
+  granules: boolean;
+  /** Les légumes qu'il y a (au moins 1 de chaque) : le panier les montre. */
+  legumes: readonly LegumeId[];
+  /** Les fruits qu'il y a (au moins 1 de chaque). */
+  fruits: readonly FruitId[];
+}
+
+/**
+ * Mesures du buffet (2 × 1 cases à la rotation 0, ouvert vers +z, côté caméra). Un seul grand
+ * casier ouvert, assez haut pour que la caméra plongeante voie tout son fond : le dessus porte la
+ * botte de foin et le sac de granulés, le casier le panier de légumes et les fruits.
+ */
+export const BUFFET = {
+  largeur: 1.8,
+  profondeur: 0.62,
+  hauteur: 0.86,
+  /** Le fond du casier (dessus du socle) : là où sont posés légumes et fruits. */
+  fond: 0.14,
+} as const;
+/** Hauteur de la zone d'appui du garde-manger (botte et sac compris). */
+const HAUT_ZONE_BUFFET = 1.35;
+
+/** Le meuble seul : socle, côtés, fond, séparation au milieu, dessus un peu débordant. */
+function buffet(): Piece[] {
+  const { largeur: l, profondeur: p, hauteur: h, fond } = BUFFET;
+  const cote = 0.13;
+  const x = l / 2 - cote / 2;
+  return [
+    // Fond plus sombre, un peu en retrait (on voit le creux du casier).
+    { g: 'galet', c: 'buffetFond', p: [0, h / 2, -p / 2 + 0.05], s: [l - 0.06, h - 0.06, 0.08] },
+    // Côtés dodus.
+    { g: 'galet', c: 'buffet', p: [-x, h / 2, 0], s: [cote, h, p] },
+    { g: 'galet', c: 'buffet', p: [x, h / 2, 0], s: [cote, h, p] },
+    // Socle et dessus.
+    { g: 'galet', c: 'buffetBord', p: [0, fond / 2, 0.01], s: [l - 0.04, fond, p + 0.02] },
+    { g: 'galet', c: 'buffetBord', p: [0, h, 0], s: [l + 0.08, 0.12, p + 0.06] },
+    // Séparation au milieu du casier.
+    { g: 'galet', c: 'buffet', p: [0, (fond + h) / 2, -0.03], s: [0.08, h - fond, p - 0.1] },
+  ];
+}
+
+/** Botte de foin (toujours là) : bloc doré dodu, deux liens, le dessus plus clair. */
+function botteFoin(x: number, y: number): Piece[] {
+  return [
+    { g: 'galet', c: 'foin', p: [x, y + 0.18, 0], s: [0.7, 0.36, 0.46] },
+    { g: 'galet', c: 'foinClair', p: [x, y + 0.35, 0], s: [0.6, 0.05, 0.36] },
+    { g: 'galet', c: 'sacLien', p: [x - 0.18, y + 0.18, 0], s: [0.05, 0.37, 0.47] },
+    { g: 'galet', c: 'sacLien', p: [x + 0.18, y + 0.18, 0], s: [0.05, 0.37, 0.47] },
+  ];
+}
+
+/** Sac de granulés en toile, noué en haut, quelques granulés tombés devant. */
+function sacGranules(x: number, y: number): Piece[] {
+  return [
+    { g: 'boule', c: 'sac', p: [x, y + 0.2, 0], s: [0.44, 0.42, 0.38] },
+    { g: 'capsule', c: 'sac', p: [x, y + 0.44, 0], s: [0.12, 0.06, 0.12] },
+    { g: 'tore', c: 'sacLien', p: [x, y + 0.39, 0], s: [0.17, 0.6, 0.17] },
+    { g: 'bille', c: 'granule', p: [x + 0.2, y + 0.03, 0.2], s: [0.08, 0.06, 0.08] },
+    { g: 'bille', c: 'granule', p: [x + 0.29, y + 0.03, 0.13], s: [0.08, 0.06, 0.08] },
+    { g: 'bille', c: 'granule', p: [x + 0.25, y + 0.08, 0.17], s: [0.07, 0.06, 0.07] },
+  ];
+}
+
+/** Un légume dans le panier (carotte, salade, pissenlit). */
+function legumeDuPanier(l: LegumeId, x: number, y: number, z: number): Piece[] {
+  switch (l) {
+    case 'carotte':
+      return [
+        { g: 'capsule', c: 'carotte', p: [x, y, z], s: [0.1, 0.13, 0.1], r: [0, 0, 1.1] },
+        {
+          g: 'capsule',
+          c: 'fane',
+          p: [x - 0.17, y + 0.08, z],
+          s: [0.035, 0.08, 0.035],
+          r: [0, 0, 0.5],
+        },
+      ];
+    case 'salade':
+      return [
+        { g: 'boule', c: 'salade', p: [x, y + 0.03, z], s: [0.26, 0.22, 0.26] },
+        { g: 'boule', c: 'saladeCoeur', p: [x, y + 0.08, z + 0.02], s: [0.14, 0.12, 0.14] },
+      ];
+    case 'pissenlit':
+      return [
+        { g: 'boule', c: 'pissenlitFeuille', p: [x, y, z], s: [0.22, 0.1, 0.18] },
+        { g: 'boule', c: 'pissenlitFleur', p: [x, y + 0.07, z], s: [0.16, 0.13, 0.16] },
+      ];
+  }
+}
+
+/** Panier en osier, avec les légumes qu'il y a (au plus trois sortes). */
+function panierLegumes(legumes: readonly LegumeId[], x: number, y: number): Piece[] {
+  const places: readonly V3[] = [
+    [-0.11, 0.21, 0.02],
+    [0.11, 0.21, -0.04],
+    [0.01, 0.24, 0.1],
+  ];
+  return [
+    { g: 'pot', c: 'panier', p: [x, y + 0.1, 0.04], s: [0.58, 0.2, 0.44] },
+    { g: 'tore', c: 'panierBord', p: [x, y + 0.2, 0.04], s: [0.58, 0.55, 0.44] },
+    ...legumes.flatMap((l, k) => {
+      const [dx, dy, dz] = places[k % places.length]!;
+      return legumeDuPanier(l, x + dx, y + dy, 0.04 + dz);
+    }),
+  ];
+}
+
+/** Les fruits posés en petit tas (pomme, poire, cerises), ceux qu'il y a. */
+function tasDeFruits(fruits: readonly FruitId[], x: number, y: number): Piece[] {
+  const places: readonly V3[] = [
+    [-0.17, 0, 0.08],
+    [0.15, 0, 0.12],
+    [0, 0, -0.1],
+  ];
+  return fruits.flatMap((f, k): Piece[] => {
+    const [dx, , dz] = places[k % places.length]!;
+    const px = x + dx;
+    const pz = dz;
+    switch (f) {
+      case 'pomme':
+        return [
+          { g: 'boule', c: 'pomme', p: [px, y + 0.12, pz], s: [0.25, 0.23, 0.25] },
+          { g: 'capsule', c: 'queue', p: [px, y + 0.25, pz], s: [0.018, 0.04, 0.018] },
+          {
+            g: 'boule',
+            c: 'feuilleFruit',
+            p: [px + 0.05, y + 0.27, pz],
+            s: [0.09, 0.03, 0.05],
+            r: [0, 0, 0.5],
+          },
+        ];
+      case 'poire':
+        return [
+          { g: 'boule', c: 'poire', p: [px, y + 0.11, pz], s: [0.24, 0.22, 0.24] },
+          { g: 'boule', c: 'poire', p: [px, y + 0.23, pz], s: [0.15, 0.17, 0.15] },
+          { g: 'capsule', c: 'queue', p: [px, y + 0.34, pz], s: [0.018, 0.04, 0.018] },
+        ];
+      case 'cerise':
+        return [
+          { g: 'boule', c: 'cerise', p: [px - 0.06, y + 0.07, pz], s: [0.14, 0.14, 0.14] },
+          { g: 'boule', c: 'cerise', p: [px + 0.07, y + 0.07, pz + 0.03], s: [0.14, 0.14, 0.14] },
+          {
+            g: 'capsule',
+            c: 'fane',
+            p: [px, y + 0.19, pz + 0.01],
+            s: [0.014, 0.07, 0.014],
+            r: [0, 0, 0.3],
+          },
+        ];
+    }
+  });
+}
+
+/**
+ * Le garde-manger : buffet en bois miel, casier ouvert vers l'avant. Sur le dessus, la botte de
+ * foin (toujours : le foin est gratuit) et le sac de granulés (s'il en reste) ; dans le casier, le
+ * panier de légumes (s'il y a un légume) à gauche et les fruits à droite. Vide sinon.
+ */
+export function dessinGardeManger(contenu: ContenuGardeManger): DessinCulture {
+  const { hauteur: h, fond } = BUFFET;
+  const q = BUFFET.largeur / 4;
+  const dessus = h + 0.06;
+  return {
+    pieces: [
+      ...buffet(),
+      ...botteFoin(-q + 0.02, dessus),
+      ...(contenu.granules ? sacGranules(q - 0.05, dessus) : []),
+      ...(contenu.legumes.length > 0 ? panierLegumes(contenu.legumes, -q, fond) : []),
+      ...(contenu.fruits.length > 0 ? tasDeFruits(contenu.fruits, q, fond) : []),
+    ],
+    etincelles: [],
+    bulle: null,
+    ombre: [BUFFET.largeur + 0.25, BUFFET.profondeur + 0.3],
+    hauteur: HAUT_ZONE_BUFFET,
+  };
 }
 
 /* ============================================================================
@@ -735,25 +992,43 @@ export function decorBande(bande: BandeFerme, taille: number): DecorPose[] {
 
 /** Une culture posée : sa case, son dessin, et ce qu'on touche. */
 export interface CulturePosee {
-  genre: 'parcelle' | 'arbre';
+  genre: 'parcelle' | 'arbre' | 'pot' | 'gardeManger';
+  /** N° de la parcelle ou de l'arbre ; rang du pot dans POTS ; 0 pour le garde-manger. */
   index: number;
-  /** Le grand pot d'un arbre (objet déplaçable). */
-  objet?: ArbrePotId;
+  /** L'objet déplaçable (grand pot d'un arbre, petit pot, garde-manger). */
+  objet?: ArbrePotId | PotId | 'gardeManger';
   case: CaseFerme;
   x: number;
   z: number;
+  /** Rotation Three.js autour de y (garde-manger tourné), 0 sinon. */
+  angle: number;
   dessin: DessinCulture;
+  /** Plante qui pousse (ni vide ni prête) : part poussée, de 0 à 1 (la barre au-dessus). */
+  progression: number | null;
 }
 
-/** Les parcelles et les arbres posés dans le monde (centre de leur case). */
+/** Le garde-manger vu par la scène : sa pose (2 × 1 cases) et ce que montrent ses étagères. */
+export interface GardeMangerPose {
+  pose: Pose;
+  contenu: ContenuGardeManger;
+}
+
+/** Part poussée d'une plante qui pousse, `null` si vide ou prête. */
+const progressionDe = (e: EtatParcelle): number | null =>
+  e.etat === 'plante' && e.etape !== 'pret' ? e.progression : null;
+
+/** Les parcelles, les arbres, les petits pots et le garde-manger posés dans le monde. */
 export function culturesPosees(
   parcelles: readonly CultureEnPlace<EtatParcelle>[],
   arbres: readonly CultureEnPlace<EtatArbre>[],
+  pots: readonly PotEnPlace[] = [],
+  gardeManger: GardeMangerPose | null = null,
 ): CulturePosee[] {
   const poseUne = <E>(
-    genre: CulturePosee['genre'],
+    genre: 'parcelle' | 'arbre',
     c: CultureEnPlace<E>,
     dessin: (e: E) => DessinCulture,
+    progression: number | null,
   ): CulturePosee => {
     // Un arbre est au centre de son grand pot (2 × 2 cases, `case` = son coin).
     const [x, z] = centreCase(c.case);
@@ -764,14 +1039,53 @@ export function culturesPosees(
       case: c.case,
       x: x + d,
       z: z + d,
+      angle: 0,
       dessin: dessin(c.etat),
+      progression,
       ...(c.objet ? { objet: c.objet } : {}),
     };
   };
+  const posesPots = pots.map((p): CulturePosee => {
+    const [x, z] = centreCase(p.case);
+    return {
+      genre: 'pot',
+      index: POTS.indexOf(p.pot),
+      objet: p.pot,
+      case: p.case,
+      x,
+      z,
+      angle: 0,
+      dessin: dessinPot(p.etat),
+      progression: progressionDe(p.etat),
+    };
+  });
+  const poseGm = (g: GardeMangerPose): CulturePosee => {
+    const [x, z] = centreObjet('gardeManger', g.pose);
+    return {
+      genre: 'gardeManger',
+      index: 0,
+      objet: 'gardeManger',
+      case: { i: g.pose.i, j: g.pose.j },
+      x,
+      z,
+      angle: angleRotation(g.pose.rotation),
+      dessin: dessinGardeManger(g.contenu),
+      progression: null,
+    };
+  };
   return [
-    ...parcelles.map((c) => poseUne('parcelle', c, dessinParcelle)),
-    ...arbres.map((c) => poseUne('arbre', c, dessinArbre)),
+    ...parcelles.map((c) => poseUne('parcelle', c, dessinParcelle, progressionDe(c.etat))),
+    ...arbres.map((c) => poseUne('arbre', c, dessinArbre, null)),
+    ...posesPots,
+    ...(gardeManger ? [poseGm(gardeManger)] : []),
   ];
+}
+
+/** Clé de ce que montre le garde-manger (pose et étagères). */
+export function cleGardeManger(g: GardeMangerPose | null | undefined): string {
+  if (!g) return '';
+  const { pose: o, contenu: c } = g;
+  return `g@${o.i},${o.j},${o.rotation}:${c.granules ? 'G' : ''}${c.legumes.join(',')}/${c.fruits.join(',')}`;
 }
 
 /**
@@ -781,7 +1095,11 @@ export function culturesPosees(
 export function cleCultures(
   parcelles: readonly CultureEnPlace<EtatParcelle>[],
   arbres: readonly CultureEnPlace<EtatArbre>[],
+  pots: readonly PotEnPlace[] = [],
+  gardeManger: GardeMangerPose | null = null,
 ): string {
+  const etape = (e: EtatParcelle) => (e.etat === 'vide' ? '-' : `${e.legume}/${e.etape}`);
+  const t = pots.map((c) => `${c.pot}@${c.case.i},${c.case.j}:${etape(c.etat)}`);
   const p = parcelles.map(
     (c) =>
       `p${c.index}@${c.case.i},${c.case.j}:${c.etat.etat === 'vide' ? '-' : `${c.etat.legume}/${c.etat.etape}`}`,
@@ -790,7 +1108,7 @@ export function cleCultures(
     (c) =>
       `a${c.index}@${c.case.i},${c.case.j}:${c.etat.etat === 'vide' ? '-' : `${c.etat.arbre}/${c.etat.etape}/${c.etat.etape === 'adulte' ? Math.min(PLACES_FRUITS.length, c.etat.fruits) : 0}`}`,
   );
-  return [...p, ...a].join(';');
+  return [...p, ...a, ...t, cleGardeManger(gardeManger)].join(';');
 }
 
 /** Pour les tests : aucune pièce sans taille (une pièce invisible ne sert à rien). */

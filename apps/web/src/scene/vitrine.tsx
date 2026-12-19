@@ -34,6 +34,9 @@
  *   et `&verger=pommier:adulte:3,poirier:jeuneArbre,cerisier:pousse` (étape `vide`, `pousse`,
  *   `jeuneArbre` ou `adulte:fruits`). Toucher une parcelle ou un arbre le fait pousser d'une étape.
  * - `?vue=cultures` : parcelles du potager et arbres du verger à toutes les étapes, de près.
+ * - `?vue=plantations` : les petits pots à toutes les étapes (carotte, salade, pissenlit), le
+ *   garde-manger plein et vide, et un cochon d'Inde pour l'échelle. Toucher un pot le fait
+ *   pousser d'une étape, toucher un garde-manger le vide ou le remplit.
  * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
@@ -83,6 +86,7 @@ import {
   type SorteModule,
   type NidId,
   type ObjetId,
+  type PotId,
   type TypeId,
   type VillageoisId,
   OBJETS_DEPLACABLES,
@@ -125,6 +129,9 @@ import { OmbreDouce } from './partage';
 import { Prairie, type CochonEnScene } from './Prairie';
 import type { NidEnScene } from './nidScene';
 import { Cultures } from './Cultures';
+import { CochonModele } from './CochonModele';
+import { ECHELLE_COCHON } from './CochonPromeneur';
+import type { ContenuGardeManger } from './culturesPlan';
 import {
   culturesEnScene,
   type CulturesEnScene,
@@ -882,6 +889,85 @@ function CulturesDePres() {
   );
 }
 
+/** Garde-manger plein (tout ce qu'il peut montrer) et vide (la botte de foin seule). */
+const PLEIN: ContenuGardeManger = {
+  granules: true,
+  legumes: ['carotte', 'salade', 'pissenlit'],
+  fruits: ['pomme', 'poire', 'cerise'],
+};
+const VIDE: ContenuGardeManger = { granules: false, legumes: [], fruits: [] };
+
+/**
+ * `?vue=plantations` : les petits pots (une rangée par légume : vide, graine, pousse, moitié,
+ * prêt), lus par game-core comme dans le jeu (`etatParcelle`), puis le garde-manger plein et
+ * vide, et un cochon d'Inde à côté pour l'échelle. Toucher un pot : étape suivante ; toucher un
+ * garde-manger : plein ↔ vide.
+ */
+function Plantations() {
+  const p = PALETTES.prairie;
+  const t = HEURE_VITRINE;
+  const [etapes, setEtapes] = useState(() =>
+    LEGUMES_VITRINE.flatMap((l) => SUITE_POTAGER.map((e) => (e === 'vide' ? 'vide' : `${l}:${e}`))),
+  );
+  const [plein, setPlein] = useState(true);
+  const pots = etapes.map((spec, n) => {
+    const ferme = { ...creerFerme(0), potager: [semisVitrine(spec)] } as FermeJeu;
+    return {
+      // Les PotId ne servent qu'à la clé : la vitrine en montre plus de six.
+      pot: `pot${n + 1}` as PotId,
+      case: { i: (n % 5) * 1.1 + 0.5, j: Math.floor(n / 5) * 1.25 + 3.2 },
+      etat: etatParcelle(ferme, 0, t),
+    };
+  });
+  const suivante = (n: number) =>
+    setEtapes((es) =>
+      es.map((spec, k) => {
+        if (k !== n) return spec;
+        const l = LEGUMES_VITRINE[Math.floor(n / 5)] ?? 'carotte';
+        const e = spec === 'vide' ? 'vide' : (spec.split(':')[1] ?? 'pret');
+        const apres = SUITE_POTAGER[(SUITE_POTAGER.indexOf(e) + 1) % SUITE_POTAGER.length]!;
+        return apres === 'vide' ? 'vide' : `${l}:${apres}`;
+      }),
+    );
+  return (
+    <>
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.4]} />
+      <directionalLight position={[-4, 10, 6]} intensity={2} color={p.lumiere.soleil} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+        <planeGeometry args={[30, 30]} />
+        <meshStandardMaterial color={p.sol.herbeBord} roughness={0.95} />
+      </mesh>
+      <Cultures
+        palette={p}
+        cultures={{
+          parcelles: [],
+          arbres: [],
+          pots,
+          gardeManger: {
+            pose: { i: 1.5, j: 1.2, rotation: 0 },
+            contenu: plein ? PLEIN : VIDE,
+          },
+        }}
+        caches={new Set()}
+        onToucherPot={(pot) => suivante(Number(pot.slice(3)) - 1)}
+        onToucherGardeManger={() => setPlein((x) => !x)}
+      />
+      <Cultures
+        palette={p}
+        cultures={{
+          parcelles: [],
+          arbres: [],
+          gardeManger: { pose: { i: 4.6, j: 1.2, rotation: 0 }, contenu: plein ? VIDE : PLEIN },
+        }}
+        caches={new Set()}
+      />
+      <group position={[3.4, 0, 3.1]} rotation={[0, -0.5, 0]} scale={ECHELLE_COCHON}>
+        <CochonModele graine="mimou" type="abyssin" palette={p} />
+      </group>
+    </>
+  );
+}
+
 /** En portrait, la caméra de la vue `boite` recule aussi pour garder les deux boîtes. */
 const reculBoite = Math.max(1, (0.75 * innerHeight) / innerWidth);
 
@@ -1024,6 +1110,17 @@ function Vitrine() {
         <color attach="background" args={['#e4ecef']} />
         <group position={[-2.6, 0, -0.8]}>
           <CulturesDePres />
+        </group>
+      </Canvas>
+    );
+  }
+  if (vue === 'plantations') {
+    const d = 10 * Math.max(1, (0.8 * innerHeight) / innerWidth);
+    return (
+      <Canvas camera={{ position: [d, d * 0.9, d], fov: 30 }}>
+        <color attach="background" args={['#e4ecef']} />
+        <group position={[-1.2, 0, -0.6]}>
+          <Plantations />
         </group>
       </Canvas>
     );

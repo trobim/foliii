@@ -9,8 +9,11 @@ import {
   type Material,
   type Sprite,
 } from 'three';
+import type { PotId } from '@foliii/content';
+import { BarreSante } from './BarreSante';
 import { SEUIL_GLISSE } from './CochonPromeneur';
 import {
+  PETIT_POT,
   cleCultures,
   culturesPosees,
   decorBande,
@@ -27,6 +30,7 @@ import { usePlan } from './planContexte';
 import { ObjetPose } from './Placement3D';
 import { cleCase, type DeplacementEnScene, type PlacementEnScene } from './placementScene';
 import type { CulturesEnScene } from './marcheScene';
+import type { CultureEnPlace, EtatParcelle, PotEnPlace } from '@foliii/game-core';
 
 /*
  * Potager et verger achetés (rendus CULT-A, CULT-B, ARBRE-A et ARBRE-B choisis par Fabio, 15
@@ -211,14 +215,14 @@ function Bulle({
   );
 }
 
-/** Zone d'appui invisible d'une parcelle ou d'un arbre (doigts d'enfant : bulle comprise). */
+/** Zone d'appui invisible d'une culture, d'un pot ou du garde-manger (doigts d'enfant : bulle comprise). */
 function Zone({
   culture,
   onToucher,
   onAutre,
 }: {
   culture: CulturePosee;
-  onToucher?: ((n: number) => void) | undefined;
+  onToucher?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
 }) {
   const curseur = useRef(false);
@@ -229,21 +233,29 @@ function Zone({
     [],
   );
   const h = culture.dessin.hauteur;
-  // Le grand pot d'un arbre est un objet déplaçable : `objet-<id>` le fait prendre au doigt
-  // (GestePlacement), même par son feuillage.
+  // Emprise de l'appui : 2 × 2 pour le grand pot d'un arbre, 2 × 1 pour le garde-manger.
+  const [l, p] =
+    culture.genre === 'gardeManger'
+      ? [1.95, 0.98]
+      : culture.genre === 'arbre' && culture.objet
+        ? [1.9, 1.9]
+        : [0.98, 0.98];
+  // Un objet déplaçable (grand pot, petit pot, garde-manger) : `objet-<id>` le fait prendre au
+  // doigt (GestePlacement), même par son feuillage.
   return (
     <group name={culture.objet ? `objet-${culture.objet}` : ''}>
       <mesh
         name={`${culture.genre}-${culture.index}`}
-        userData={{ culture: culture.genre, index: culture.index }}
+        userData={{ culture: culture.genre, index: culture.index, objet: culture.objet }}
         geometry={GEO.cube}
         material={MAT_INVISIBLE}
         position={[culture.x, h / 2, culture.z]}
-        scale={culture.objet ? [1.9, h, 1.9] : [0.98, h, 0.98]}
+        rotation={[0, culture.angle, 0]}
+        scale={[l, h, p]}
         onClick={(ev: ThreeEvent<MouseEvent>) => {
           ev.stopPropagation();
           if (ev.delta > SEUIL_GLISSE) return;
-          if (onToucher) onToucher(culture.index);
+          if (onToucher) onToucher();
           else onAutre?.();
         }}
         onPointerOver={(ev) => {
@@ -261,8 +273,39 @@ function Zone({
   );
 }
 
-/** Un arbre seul dans son grand pot (celui qu'on déplace), dessiné à l'origine de son ObjetPose. */
-function ArbreSouleve({ palette, culture }: { palette: Palette; culture: CulturePosee }) {
+/** Hauteur (au-dessus du sol) où flotte la barre de pousse : au-dessus de la plante. */
+const Y_BARRE = { parcelle: 0.78, pot: PETIT_POT.terre + 0.5 } as const;
+
+/** Barre de pousse au-dessus d'une plante qui pousse (fine, petite pousse à gauche). */
+function BarrePousse({
+  palette,
+  x,
+  y,
+  z,
+  progression,
+}: {
+  palette: Palette;
+  x: number;
+  y: number;
+  z: number;
+  progression: number;
+}) {
+  return (
+    <group position={[x, 0, z]}>
+      <BarreSante
+        sante={Math.min(1, Math.max(0, progression)) * 100}
+        palette={palette}
+        tete={y}
+        icone="pousse"
+        progression
+        couleur={palette.cultures.barre}
+      />
+    </group>
+  );
+}
+
+/** L'objet qu'on déplace (grand pot, petit pot, garde-manger), dessiné à l'origine de son ObjetPose. */
+function ObjetSouleve({ palette, culture }: { palette: Palette; culture: CulturePosee }) {
   const parForme = useMemo(() => {
     const m = new Map<FormePiece, Piece[]>(FORMES.map((f) => [f, []]));
     for (const q of culture.dessin.pieces) m.get(q.g)!.push(q);
@@ -275,6 +318,54 @@ function ArbreSouleve({ palette, culture }: { palette: Palette; culture: Culture
       ))}
     </>
   );
+}
+
+const SANS_POTS: readonly PotEnPlace[] = [];
+
+/** Clé React d'une culture posée : l'objet s'il y en a un (pots, garde-manger), sinon genre et n°. */
+const cleDe = (c: CulturePosee): string => c.objet ?? `${c.genre}-${c.index}`;
+
+/** Le toucher d'une culture posée, selon son genre (absent : elle compte comme le décor). */
+function toucherDe(
+  c: CulturePosee,
+  t: {
+    onToucherParcelle?: ((n: number) => void) | undefined;
+    onToucherArbre?: ((n: number) => void) | undefined;
+    onToucherPot?: ((pot: PotId) => void) | undefined;
+    onToucherGardeManger?: (() => void) | undefined;
+  },
+): (() => void) | undefined {
+  switch (c.genre) {
+    case 'parcelle':
+      return t.onToucherParcelle && (() => t.onToucherParcelle?.(c.index));
+    case 'arbre':
+      return t.onToucherArbre && (() => t.onToucherArbre?.(c.index));
+    case 'pot': {
+      const pot = c.objet as PotId;
+      return t.onToucherPot && (() => t.onToucherPot?.(pot));
+    }
+    case 'gardeManger':
+      return t.onToucherGardeManger;
+  }
+}
+
+/** Les barres de pousse des parcelles et des petits pots posés dont la plante pousse. */
+function barresDePousse(
+  posees: readonly CulturePosee[],
+  parcelles: readonly CultureEnPlace<EtatParcelle>[],
+  pots: readonly PotEnPlace[],
+): { cle: string; x: number; y: number; z: number; progression: number }[] {
+  return posees.flatMap((c) => {
+    const e =
+      c.genre === 'parcelle'
+        ? parcelles.find((p) => p.index === c.index)?.etat
+        : c.genre === 'pot'
+          ? pots.find((p) => p.pot === c.objet)?.etat
+          : undefined;
+    if (!e || e.etat !== 'plante' || e.etape === 'pret') return [];
+    const y = c.genre === 'pot' ? Y_BARRE.pot : Y_BARRE.parcelle;
+    return [{ cle: cleDe(c), x: c.x, y, z: c.z, progression: e.progression }];
+  });
 }
 
 const FORMES: readonly FormePiece[] = [
@@ -292,6 +383,13 @@ const FORMES: readonly FormePiece[] = [
  * 'verger', parcelles et arbres à leur étape. `caches` : cases prises par un objet ou le chemin
  * (le petit décor s'y efface). `onToucherParcelle(n)` / `onToucherArbre(n)` : appui sur la
  * parcelle ou l'arbre n° n (sans eux, un appui compte comme le décor : `onAutre`).
+ *
+ * Plantations (19 décembre 2026, rendu PLANT-1) : les petits pots (`cultures.pots`) et le
+ * garde-manger (`cultures.gardeManger`) sont dessinés avec le potager, dans les mêmes maillages
+ * instanciés (aucun appel de dessin de plus, sauf une barre de pousse par plante qui pousse et
+ * une bulle par plante prête). `onToucherPot(pot)` : appui sur le petit pot `pot` ;
+ * `onToucherGardeManger()` : appui sur le garde-manger. Tous deux se déplacent comme les objets
+ * (appui long : groupe `objet-<id>`, ObjetPose une fois soulevés).
  */
 export function Cultures({
   palette,
@@ -302,6 +400,8 @@ export function Cultures({
   deplacement,
   onToucherParcelle,
   onToucherArbre,
+  onToucherPot,
+  onToucherGardeManger,
   onAutre,
 }: {
   palette: Palette;
@@ -313,6 +413,8 @@ export function Cultures({
   mouvementReduit?: boolean | undefined;
   onToucherParcelle?: ((n: number) => void) | undefined;
   onToucherArbre?: ((n: number) => void) | undefined;
+  onToucherPot?: ((pot: PotId) => void) | undefined;
+  onToucherGardeManger?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
 }): JSX.Element | null {
   const plan = usePlan();
@@ -321,11 +423,13 @@ export function Cultures({
   const decor = useMemo(() => bandes.flatMap((b) => decorBande(b, taille)), [bandes, taille]);
   const parcelles = cultures?.parcelles ?? [];
   const arbres = cultures?.arbres ?? [];
-  const cle = cleCultures(parcelles, arbres);
+  const pots = cultures?.pots ?? SANS_POTS;
+  const gardeManger = cultures?.gardeManger ?? null;
+  const cle = cleCultures(parcelles, arbres, pots, gardeManger);
   // Même dessin tant que rien ne change d'étape (les états changent à chaque tic).
   const souleve = deplacement?.objet;
   const toutes = useMemo(
-    () => culturesPosees(parcelles, arbres),
+    () => culturesPosees(parcelles, arbres, pots, gardeManger),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cle],
   );
@@ -337,7 +441,7 @@ export function Cultures({
     const visibles = decor.filter((_, k) => cleCaches[k] !== '1');
     const pieces: Piece[] = [
       ...visibles.flatMap((d) => d.pieces),
-      ...posees.flatMap((c) => poser(c.dessin.pieces, c.x, c.z)),
+      ...posees.flatMap((c) => poser(c.dessin.pieces, c.x, c.z, c.angle)),
     ];
     const parForme = new Map<FormePiece, Piece[]>(FORMES.map((f) => [f, []]));
     for (const q of pieces) parForme.get(q.g)!.push(q);
@@ -346,15 +450,22 @@ export function Cultures({
         const [x, z] = [d.case.i - 3.5, d.case.j - 3.5];
         return [x, z, d.ombre[0], d.ombre[1]] as const;
       }),
-      ...posees.flatMap((c) =>
-        c.dessin.ombre ? [[c.x, c.z, c.dessin.ombre[0], c.dessin.ombre[1]] as const] : [],
-      ),
+      ...posees.flatMap((c) => {
+        const o = c.dessin.ombre;
+        if (!o) return [];
+        // Un quart de tour : l'ombre (largeur, profondeur) tourne avec l'objet.
+        const quart = Math.abs(Math.round(c.angle / (Math.PI / 2))) % 2 === 1;
+        return [[c.x, c.z, quart ? o[1] : o[0], quart ? o[0] : o[1]] as const];
+      }),
     ];
     const etincelles = posees.flatMap((c) =>
       c.dessin.etincelles.map(([x, y, z]) => [c.x + x, y, c.z + z] as const),
     );
     return { parForme, ombres, etincelles };
   }, [decor, cleCaches, posees]);
+  // Barres de pousse : la part poussée se lit à chaque rendu (l'horloge avance), la place vient
+  // des cultures posées (l'objet qu'on déplace n'en a pas).
+  const barres = barresDePousse(posees, parcelles, pots);
   if (decor.length === 0 && toutes.length === 0) return null;
   return (
     <group name="cultures">
@@ -366,18 +477,21 @@ export function Cultures({
       {posees
         .filter((c) => c.dessin.bulle)
         .map((c) => (
-          <Bulle
-            key={`${c.genre}-${c.index}`}
-            palette={palette}
-            culture={c}
-            mouvementReduit={mouvementReduit}
-          />
+          <Bulle key={cleDe(c)} palette={palette} culture={c} mouvementReduit={mouvementReduit} />
         ))}
+      {barres.map((b) => (
+        <BarrePousse key={b.cle} palette={palette} {...b} />
+      ))}
       {posees.map((c) => (
         <Zone
-          key={`${c.genre}-${c.index}`}
+          key={cleDe(c)}
           culture={c}
-          onToucher={c.genre === 'parcelle' ? onToucherParcelle : onToucherArbre}
+          onToucher={toucherDe(c, {
+            onToucherParcelle,
+            onToucherArbre,
+            onToucherPot,
+            onToucherGardeManger,
+          })}
           onAutre={onAutre}
         />
       ))}
@@ -390,7 +504,7 @@ export function Cultures({
           deplacement={deplacement}
           mouvementReduit={mouvementReduit}
         >
-          <ArbreSouleve palette={palette} culture={levee} />
+          <ObjetSouleve palette={palette} culture={levee} />
         </ObjetPose>
       )}
     </group>

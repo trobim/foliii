@@ -7,7 +7,13 @@ import type {
   VillageoisId,
   VisuelVillageois,
 } from '@foliii/content';
-import { ACHATS, EXTENSIONS_ACHETABLES, TERRAINS_AVANT_NIVEAU } from '@foliii/content';
+import {
+  ACHATS,
+  EXTENSIONS_ACHETABLES,
+  FRUITS,
+  LEGUMES,
+  TERRAINS_AVANT_NIVEAU,
+} from '@foliii/content';
 import {
   achatsEtats,
   cheminCabane,
@@ -19,7 +25,10 @@ import {
   villageoisALaBarriere,
   arbresVerger,
   parcellesPotager,
+  potsFerme,
+  stockDe,
   type CultureEnPlace,
+  type PotEnPlace,
   type EtatAchat,
   type EtatArbre,
   type EtatParcelle,
@@ -29,6 +38,7 @@ import {
 } from '@foliii/game-core';
 import { bandesDeFerme, type BandesScene } from './formeScene';
 import type { PlacementEnScene } from './placementScene';
+import type { ContenuGardeManger, GardeMangerPose } from './culturesPlan';
 import { estConstruction, type ConstructionId } from './constructionsScene';
 
 /**
@@ -143,6 +153,22 @@ export interface MarcheEnScene {
 export interface CulturesEnScene {
   parcelles: readonly CultureEnPlace<EtatParcelle>[];
   arbres: readonly CultureEnPlace<EtatArbre>[];
+  /** Les petits pots présents et leur plante (game-core `potsFerme`). Absent : aucun. */
+  pots?: readonly PotEnPlace[] | undefined;
+  /** Le garde-manger, sa pose et ses étagères (`contenuGardeManger`). Absent : pas dessiné. */
+  gardeManger?: GardeMangerPose | null | undefined;
+}
+
+/**
+ * Ce que montrent les étagères du garde-manger : le sac de granulés s'il en reste, les légumes
+ * et les fruits qu'il y a (au moins un). Le foin, gratuit, est toujours là.
+ */
+export function contenuGardeManger(ferme: Ferme): ContenuGardeManger {
+  return {
+    granules: stockDe(ferme, 'granules') > 0,
+    legumes: LEGUMES.map((l) => l.id).filter((id) => stockDe(ferme, id) > 0),
+    fruits: FRUITS.map((f) => f.id).filter((id) => stockDe(ferme, id) > 0),
+  };
 }
 
 /**
@@ -151,7 +177,13 @@ export interface CulturesEnScene {
  * de la ferme (`ferme.majLe`, avancée à chaque tic par l'interface).
  */
 export function culturesEnScene(ferme: Ferme, t: number): CulturesEnScene {
-  return { parcelles: parcellesPotager(ferme, t), arbres: arbresVerger(ferme, t) };
+  const gm = objetsPresents(ferme).includes('gardeManger') ? ferme.disposition.gardeManger : null;
+  return {
+    parcelles: parcellesPotager(ferme, t),
+    arbres: arbresVerger(ferme, t),
+    pots: potsFerme(ferme, t),
+    gardeManger: gm ? { pose: gm, contenu: contenuGardeManger(ferme) } : null,
+  };
 }
 
 /**

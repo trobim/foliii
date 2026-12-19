@@ -28,7 +28,10 @@ import {
   culturesPosees,
   decorBande,
   dessinArbre,
+  dessinGardeManger,
   dessinParcelle,
+  dessinPot,
+  PETIT_POT,
   piecesValides,
   type Piece,
 } from './culturesPlan';
@@ -316,7 +319,93 @@ describe('décor et ensemble', () => {
     expect(marcheEnScene({ ...f, majLe: 2 * HEURE }).cultures).toEqual(apres);
   });
 
-  it('sans potager ni verger : aucune culture', () => {
-    expect(culturesEnScene(creerFerme(0), 0)).toEqual({ parcelles: [], arbres: [] });
+  it('sans potager ni verger : aucune culture (seulement les petits pots et le garde-manger)', () => {
+    const c = culturesEnScene(creerFerme(0), 0);
+    expect(c.parcelles).toEqual([]);
+    expect(c.arbres).toEqual([]);
+  });
+});
+
+describe('Plantations : petits pots et garde-manger (rendu PLANT-1)', () => {
+  const plante = (etape: 'graine' | 'pousse' | 'moitie' | 'pret'): EtatParcelle => ({
+    etat: 'plante',
+    legume: 'carotte',
+    etape,
+    progression: { graine: 0.1, pousse: 0.3, moitie: 0.7, pret: 1 }[etape],
+    pretLe: 0,
+  });
+
+  it('un pot tient dans sa case, à la taille d’un cochon d’Inde, plante posée sur sa terre', () => {
+    for (const e of [{ etat: 'vide' } as EtatParcelle, plante('graine'), plante('pret')]) {
+      const d = dessinPot(e);
+      expect(piecesValides(d.pieces)).toBe(true);
+      for (const q of d.pieces) {
+        expect(Math.abs(q.p[0]) + q.s[0] / 2).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(q.p[2]) + q.s[2] / 2).toBeLessThanOrEqual(0.5);
+        expect(q.p[1]).toBeGreaterThanOrEqual(0);
+      }
+      expect(couleurs(d.pieces).has('pot')).toBe(true);
+      expect(couleurs(d.pieces).has('potBord')).toBe(true);
+    }
+    expect(PETIT_POT.hauteur).toBeGreaterThan(0.4);
+    expect(PETIT_POT.hauteur).toBeLessThan(0.8);
+  });
+
+  it('un pot prêt scintille et montre sa bulle ; vide ou en pousse, non', () => {
+    expect(dessinPot(plante('pret')).bulle).toEqual({ recolte: 'carotte', y: expect.any(Number) });
+    expect(dessinPot(plante('pret')).etincelles.length).toBeGreaterThan(0);
+    for (const e of [{ etat: 'vide' } as EtatParcelle, plante('pousse')]) {
+      expect(dessinPot(e).bulle).toBeNull();
+      expect(dessinPot(e).etincelles).toHaveLength(0);
+    }
+  });
+
+  it('les pots reprennent les formes des parcelles (même légume, mêmes couleurs)', () => {
+    const pot = couleurs(dessinPot(plante('pret')).pieces);
+    const parcelle = couleurs(dessinParcelle(plante('pret')).pieces);
+    for (const c of ['carotte', 'fane']) {
+      expect(pot.has(c as Piece['c'])).toBe(true);
+      expect(parcelle.has(c as Piece['c'])).toBe(true);
+    }
+  });
+
+  it('le garde-manger montre ce qu’il contient : le foin toujours, le reste s’il y en a', () => {
+    const vide = couleurs(dessinGardeManger({ granules: false, legumes: [], fruits: [] }).pieces);
+    expect(vide.has('foin')).toBe(true);
+    for (const c of ['sac', 'panier', 'carotte', 'pomme'] as const) expect(vide.has(c)).toBe(false);
+    const plein = dessinGardeManger({ granules: true, legumes: ['carotte'], fruits: ['pomme'] });
+    expect(piecesValides(plein.pieces)).toBe(true);
+    for (const c of ['foin', 'sac', 'panier', 'carotte', 'pomme'] as const)
+      expect(couleurs(plein.pieces).has(c)).toBe(true);
+    // Il tient dans ses 2 × 1 cases.
+    for (const q of plein.pieces) {
+      expect(Math.abs(q.p[0])).toBeLessThanOrEqual(1);
+      expect(Math.abs(q.p[2])).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it('une ferme neuve : 2 pots et le garde-manger posés, touchables comme objets', () => {
+    const f = creerFerme(0);
+    const c = culturesEnScene(f, 0);
+    expect(c.pots?.map((p) => p.pot)).toEqual(['pot1', 'pot2']);
+    expect(c.gardeManger?.pose).toEqual(f.disposition.gardeManger);
+    // Départ : des granulés et des carottes, pas de fruit.
+    expect(c.gardeManger?.contenu).toEqual({ granules: true, legumes: ['carotte'], fruits: [] });
+    const posees = culturesPosees(c.parcelles, c.arbres, c.pots, c.gardeManger);
+    expect(posees.map((p) => p.objet)).toEqual(['pot1', 'pot2', 'gardeManger']);
+    // Le garde-manger tourné d'un quart de tour tourne avec sa pose.
+    const g = c.gardeManger!;
+    const tourne = culturesPosees([], [], [], { ...g, pose: { ...g.pose, rotation: 1 } });
+    expect(tourne[0]!.angle).toBeCloseTo(-Math.PI / 2);
+  });
+
+  it('la clé change quand un pot pousse ou que le garde-manger se vide', () => {
+    const f = creerFerme(0);
+    const c = culturesEnScene(f, 0);
+    const avant = cleCultures([], [], c.pots, c.gardeManger);
+    const pots = c.pots!.map((p, k) => (k === 0 ? { ...p, etat: plante('pousse') } : p));
+    expect(cleCultures([], [], pots, c.gardeManger)).not.toBe(avant);
+    const vide = { ...c.gardeManger!, contenu: { granules: false, legumes: [], fruits: [] } };
+    expect(cleCultures([], [], c.pots, vide)).not.toBe(avant);
   });
 });

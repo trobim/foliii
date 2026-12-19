@@ -295,6 +295,20 @@ export interface Palette {
     /** Grand pot en terre cuite de chaque arbre du verger (rendu PLANT-1), et son bord roulé. */
     pot: string;
     potBord: string;
+    /** Remplissage de la barre de pousse (petits pots, parcelles) : vert herbe. */
+    barre: string;
+    /**
+     * Garde-manger (rendu PLANT-1, 19 décembre 2026) : buffet en bois miel, son bord, le fond
+     * des étagères ; botte de foin, sac de granulés en toile, son lien, les granulés.
+     */
+    buffet: string;
+    buffetBord: string;
+    buffetFond: string;
+    foin: string;
+    foinClair: string;
+    sac: string;
+    sacLien: string;
+    granule: string;
   };
   /**
    * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
@@ -699,6 +713,15 @@ const PRAIRIE: Palette = {
     echelle: '#d19c60',
     pot: '#c9683f',
     potBord: '#dd8455',
+    barre: '#8ab933',
+    buffet: '#dba566',
+    buffetBord: '#c08448',
+    buffetFond: '#a8713f',
+    foin: '#f0c955',
+    foinClair: '#f8dd86',
+    sac: '#ead3a8',
+    sacLien: '#b07a45',
+    granule: '#9a6a3c',
   },
   boite: {
     corps: '#8cc4f5',
