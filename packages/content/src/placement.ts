@@ -166,10 +166,67 @@ export type ObjetId =
   | 'nid2'
   | 'nid3'
   | 'nid4'
+  // Verger : les arbres, chacun dans son grand pot (Fabio, 19 décembre 2026).
+  | ArbrePotId
   | 'piquou'
   | 'boite'
   // Mini-jeu : l'arche de départ de la course.
-  | 'course';
+  | 'course'
+  // Petites plantes du décor (« tout se déplace », Fabio, 19 décembre 2026).
+  | PlanteId;
+
+/**
+ * Les petites plantes du décor de la ferme, déplaçables comme le reste (Fabio, 19 décembre 2026) :
+ * fleurs, buissons ronds, familles de champignons. Des objets « légers » (`ObjetDeplacable.plante`) :
+ * pas des murs (les cochons d'Inde passent à côté, rien n'est jamais bouché par une plante), on ne
+ * pose pas une plante sur un objet, et un objet posé sur une plante la pousse sur la case libre la
+ * plus proche (game-core). Dans une ferme plus grande, une plante de la lisière (colonnes et rangées
+ * 0, 1, 6 et 7 de la ferme de départ) suit son bord tant que le joueur ne l'a pas déplacée.
+ */
+export type PlanteId =
+  | 'fleur1'
+  | 'fleur2'
+  | 'fleur3'
+  | 'fleur4'
+  | 'fleur5'
+  | 'fleur6'
+  | 'buisson1'
+  | 'buisson2'
+  | 'buisson3'
+  | 'buisson4'
+  | 'champignons1'
+  | 'champignons2'
+  | 'champignons3'
+  | 'champignons4';
+
+/**
+ * Les arbres du verger, chacun dans un grand pot de 2 × 2 cases (Fabio, 19 décembre 2026 : « les
+ * arbres peuvent être déplacés aussi, dans un pot plus large »). L'arbre n° n de la sauvegarde
+ * (`ferme.verger[n]`) est `ARBRES_POTS[n]` : il se déplace avec son état et ses fruits. On le pose
+ * n'importe où dans la ferme, comme un objet (c'est un mur pour les cochons d'Inde). La liste peut
+ * grandir plus tard (plus de grands pots) sans changer de forme.
+ */
+export type ArbrePotId = 'arbre1' | 'arbre2' | 'arbre3';
+export const ARBRES_POTS = ['arbre1', 'arbre2', 'arbre3'] as const satisfies readonly ArbrePotId[];
+export const estArbrePot = (id: string): id is ArbrePotId =>
+  (ARBRES_POTS as readonly string[]).includes(id);
+
+/** Genre d'une petite plante : son dessin dans la scène. */
+export type GenrePlante = 'fleur' | 'buisson' | 'champignons';
+
+/** Ce qui fait d'un objet déplaçable une petite plante du décor. */
+export interface Plante {
+  genre: GenrePlante;
+  /**
+   * Décalage du dessin depuis le centre de sa case, à la rotation 0 (unités de case, |x|, |z| ≤ 0,5) :
+   * la plante n'est pas plantée pile au milieu, comme dans le décor d'avant.
+   */
+  decalage: { x: number; z: number };
+  /** Taille relative du dessin (1 = normale). */
+  taille: number;
+  /** Petit numéro fixe : teinte et nombre de champignons de la famille. */
+  graine: number;
+}
 
 /**
  * Les nids douillets, dans l'ordre : le nid de départ (`ferme.nid`), puis un nid par extension qui
@@ -218,10 +275,17 @@ export interface ObjetDeplacable {
   acces: readonly CoteAcces[];
   /** Objets de départ que cet achat remplace (ils disparaissent à l'achat). */
   remplace?: readonly ObjetId[];
+  /**
+   * Posé hors de l'enclos (coin des aventures de l'île, choix de Fabio du 19 décembre 2026) : il
+   * n'occupe aucune case de la ferme et la scène le pose elle-même.
+   */
+  horsFerme?: true;
   /** Achat (id d'ACHATS) qui fait apparaître l'objet ; sans achat, l'objet est là dès le début. */
   achat?: AchatId;
   /** Consigne visuelle courte (style « jouet en feutrine », skill style-foliii). */
   visuel: string;
+  /** Petite plante du décor : objet léger (voir PlanteId). */
+  plante?: Plante;
 }
 
 /**
@@ -422,6 +486,45 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Le même nid douillet en feutre paille, coussin vert tendre au fond.',
   },
   {
+    // L'arbre n° 0 du verger dans son grand pot : posé dans la bande du verger à l'achat
+    // (`caseApparition`, repère EMPLACEMENTS_VERGER[0]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'arbre1',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 0, j: 5 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, cueillir) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'verger',
+    visuel:
+      'Grand pot rond en terre cuite, bord roulé, terre brune ; l’arbre du verger planté dedans.',
+  },
+  {
+    // L'arbre n° 1 du verger dans son grand pot : posé dans la bande du verger à l'achat
+    // (`caseApparition`, repère EMPLACEMENTS_VERGER[1]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'arbre2',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 2, j: 5 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, cueillir) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'verger',
+    visuel:
+      'Grand pot rond en terre cuite, bord roulé, terre brune ; l’arbre du verger planté dedans.',
+  },
+  {
+    // L'arbre n° 2 du verger dans son grand pot : posé dans la bande du verger à l'achat
+    // (`caseApparition`, repère EMPLACEMENTS_VERGER[2]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'arbre3',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 4, j: 5 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, cueillir) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'verger',
+    visuel:
+      'Grand pot rond en terre cuite, bord roulé, terre brune ; l’arbre du verger planté dedans.',
+  },
+  {
     // Le 4e nid (verger), posé dans sa bande à l'achat comme le 2e.
     id: 'nid4',
     taille: { largeur: 2, profondeur: 2 },
@@ -450,8 +553,10 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Boîte aux lettres en bois sur un piquet, toit arrondi rouge, petit drapeau jaune.',
   },
   {
-    // La course (mini-jeu) : on la lance en touchant l'arche. Toujours là, déplaçable.
+    // La course (mini-jeu) : on la lance en touchant l'arche. Depuis le 19 décembre 2026, elle vit
+    // au coin des aventures, hors de l'enclos (choix de Fabio) : plus de case dans la ferme.
     id: 'course',
+    horsFerme: true,
     taille: { largeur: 1, profondeur: 1 },
     caseDepart: { i: 7, j: 4 },
     rotationDepart: 0,
@@ -459,7 +564,142 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     acces: [],
     visuel: 'Arche de départ : deux poteaux ronds, des fanions en feutre, un damier au sol.',
   },
+  {
+    id: 'fleur1',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 6 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.35, z: -0.45 }, taille: 1, graine: 0 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur2',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 3 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.1, z: -0.1 }, taille: 1, graine: 1 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur3',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 5, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.1, z: -0.05 }, taille: 1, graine: 2 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur4',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 5 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.05, z: 0.1 }, taille: 1, graine: 3 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur5',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.2, z: -0.2 }, taille: 1, graine: 4 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'fleur6',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 1 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'fleur', decalage: { x: -0.05, z: -0.3 }, taille: 1, graine: 5 },
+    visuel: 'Petite fleur en feutre sur un coussin de mousse ronde, cœur jaune.',
+  },
+  {
+    id: 'buisson1',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'buisson', decalage: { x: 0.15, z: -0.05 }, taille: 0.8, graine: 0 },
+    visuel: 'Buisson rond en pompons de feutre vert, tout doux.',
+  },
+  {
+    id: 'buisson2',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 3 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'buisson', decalage: { x: 0.15, z: -0.1 }, taille: 0.85, graine: 1 },
+    visuel: 'Buisson rond en pompons de feutre vert, tout doux.',
+  },
+  {
+    id: 'buisson3',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 0 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'buisson', decalage: { x: -0.15, z: 0.15 }, taille: 0.9, graine: 2 },
+    visuel: 'Buisson rond en pompons de feutre vert, tout doux.',
+  },
+  {
+    id: 'buisson4',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 7, j: 2 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'buisson', decalage: { x: -0.15, z: 0.2 }, taille: 0.7, graine: 3 },
+    visuel: 'Buisson rond en pompons de feutre vert, tout doux.',
+  },
+  {
+    id: 'champignons1',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 6 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'champignons', decalage: { x: 0, z: 0.05 }, taille: 1, graine: 0 },
+    visuel: 'Famille de petits champignons dodus, chapeau rouge à pois blancs.',
+  },
+  {
+    id: 'champignons2',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 6, j: 0 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'champignons', decalage: { x: 0.2, z: 0.2 }, taille: 1, graine: 1 },
+    visuel: 'Famille de petits champignons dodus, chapeau rouge à pois blancs.',
+  },
+  {
+    id: 'champignons3',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 6, j: 7 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'champignons', decalage: { x: -0.15, z: -0.05 }, taille: 1, graine: 3 },
+    visuel: 'Famille de petits champignons dodus, chapeau rouge à pois blancs.',
+  },
+  {
+    id: 'champignons4',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 4 },
+    rotationDepart: 0,
+    acces: [],
+    plante: { genre: 'champignons', decalage: { x: 0, z: 0 }, taille: 1, graine: 4 },
+    visuel: 'Famille de petits champignons dodus, chapeau rouge à pois blancs.',
+  },
 ];
+
+/** Les petites plantes du décor (objets légers), dans l'ordre de OBJETS_DEPLACABLES. */
+export const PLANTES: readonly PlanteId[] = OBJETS_DEPLACABLES.filter((o) => o.plante).map(
+  (o) => o.id as PlanteId,
+);
+
+/** Cet objet est-il une petite plante du décor ? */
+export const estPlante = (id: ObjetId): id is PlanteId =>
+  (PLANTES as readonly ObjetId[]).includes(id);
 
 /** Points fixes de la ferme de départ (8 × 8) : le portillon (4, 7). */
 export const ACCES_FIXES: readonly AccesFixe[] = ACCES_FIXES_PAR_TAILLE[8]!;
@@ -509,8 +749,25 @@ export const TEXTES_PLACEMENT = {
     nid2: 'Nid du jardin',
     nid3: 'Nid du potager',
     nid4: 'Nid du verger',
+    arbre1: 'Arbre',
+    arbre2: 'Arbre',
+    arbre3: 'Arbre',
     piquou: 'Piquou',
     boite: 'Boîte',
     course: 'Course',
+    fleur1: 'Fleur',
+    fleur2: 'Fleur',
+    fleur3: 'Fleur',
+    fleur4: 'Fleur',
+    fleur5: 'Fleur',
+    fleur6: 'Fleur',
+    buisson1: 'Buisson',
+    buisson2: 'Buisson',
+    buisson3: 'Buisson',
+    buisson4: 'Buisson',
+    champignons1: 'Champignons',
+    champignons2: 'Champignons',
+    champignons3: 'Champignons',
+    champignons4: 'Champignons',
   },
 } as const;

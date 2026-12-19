@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { COURSE } from '@foliii/content';
 import {
   avancerCourse,
+  avancerImage,
+  RATTRAPAGE_MAX,
   demarrerCourse,
   genererPiste,
   jouerCourse,
@@ -93,5 +95,38 @@ describe('course : règles', () => {
     const fin = jouerCourse(5, 'parfait');
     expect(avancerCourse(fin, 1)).toBe(fin);
     expect(positionActuelle(fin)).toBe(fin.place);
+  });
+});
+
+describe('course : appareil lent', () => {
+  it('une image lente rattrape son retard en petits pas (même course qu’à 60 images/s)', () => {
+    const lent = avancerImage(demarrerCourse(7), 0.3);
+    let fluide = demarrerCourse(7);
+    for (let i = 0; i < 3; i++) fluide = avancerCourse(fluide, 0.1);
+    expect(lent.t).toBeCloseTo(0.3);
+    expect(lent.joueur.z).toBeCloseTo(fluide.joueur.z);
+  });
+
+  it('un très long arrêt (onglet en pause) est plafonné : la course ne saute pas', () => {
+    const e = avancerImage(demarrerCourse(7), 30);
+    expect(e.t).toBeCloseTo(RATTRAPAGE_MAX);
+  });
+
+  it('les commandes ne comptent qu’une fois, au premier petit pas', () => {
+    const commandes = { couloir: -1 as const, sauter: true };
+    const lent = avancerImage(demarrerCourse(7), 0.3, commandes);
+    let pasAPas = avancerCourse(demarrerCourse(7), 0.1, commandes);
+    pasAPas = avancerCourse(pasAPas, 0.1);
+    pasAPas = avancerCourse(pasAPas, 0.1);
+    // Un seul saut (pas relancé à chaque petit pas) et un seul pas de couloir.
+    expect(lent.joueur.couloir).toBe(pasAPas.joueur.couloir);
+    expect(lent.joueur.saut).toBeCloseTo(pasAPas.joueur.saut ?? -1);
+    expect(lent.joueur.z).toBeCloseTo(pasAPas.joueur.z);
+  });
+
+  it('un pas nul ou invalide ne fait rien avancer', () => {
+    const d = demarrerCourse(7);
+    expect(avancerImage(d, 0).t).toBe(0);
+    expect(avancerImage(d, Number.NaN).t).toBe(0);
   });
 });

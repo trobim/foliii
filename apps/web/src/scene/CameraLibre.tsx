@@ -17,6 +17,18 @@ export const FOV_PRAIRIE = 20;
 /** Zoom permis (rapprochement), par rapport à la distance de départ choisie par l'interface. */
 export const ZOOM_MIN = 0.7;
 export const ZOOM_MAX = 2.5;
+/**
+ * Distance la plus proche, en unités de la scène, quelle que soit la taille de la ferme : un
+ * cochon d'Inde y remplit à peu près un tiers de la hauteur de l'écran (FOV 20°). Sans ce
+ * plancher, le zoom permis suivait la taille de l'île (ZOOM_MAX) et ne permettait plus de voir
+ * un cochon de près depuis que l'île est carrée (retour de Fabio du 19 décembre 2026).
+ */
+export const DISTANCE_GROS_PLAN = 6;
+
+/** Distance minimale permise pour une vue de départ `depart` : le gros plan, ou plus près. */
+export function distanceMinimale(depart: number): number {
+  return Math.min(depart / ZOOM_MAX, DISTANCE_GROS_PLAN);
+}
 /** Vitesse du retour doux de la distance quand on recentre (par seconde). */
 const VITESSE_RETOUR = 5;
 /** Vitesse du zoom amorti (molette, pincement) : le zoom glisse au lieu de sauter. */
@@ -439,7 +451,7 @@ export function CameraLibre({
       e.distanceInterface = d;
       e.recul = recul;
       e.distanceDepart = d * recul;
-      c.minDistance = e.distanceDepart / ZOOM_MAX;
+      c.minDistance = distanceMinimale(e.distanceDepart);
       c.maxDistance = e.distanceDepart / ZOOM_MIN;
       e.retour = false;
       // L'interface a replacé la caméra pour la ferme de départ (nouvelle taille d'écran) : elle
@@ -455,7 +467,7 @@ export function CameraLibre({
       const k = recul / e.recul;
       e.recul = recul;
       e.distanceDepart = d * recul;
-      c.minDistance = e.distanceDepart / ZOOM_MAX;
+      c.minDistance = distanceMinimale(e.distanceDepart);
       c.maxDistance = e.distanceDepart / ZOOM_MIN;
       if (Number.isFinite(e.cible))
         e.cible = Math.min(Math.max(e.cible * k, c.minDistance), c.maxDistance);

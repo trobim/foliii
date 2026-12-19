@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   DIAMETRE_COCHON,
+  DISTANCE_GROS_PLAN,
+  ZOOM_MAX,
+  distanceMinimale,
   SEUIL_CLE,
   suivreCle,
   FOV_PRAIRIE,
@@ -146,5 +149,15 @@ describe('cadrage serré pendant une partie', () => {
 
   it('ne cadre rien sans points', () => {
     expect(cadrer([], place)).toBeNull();
+  });
+});
+
+describe('zoom au plus près', () => {
+  it('permet toujours le gros plan sur un cochon, même quand l’île est grande', () => {
+    expect(distanceMinimale(220)).toBe(DISTANCE_GROS_PLAN);
+    expect(distanceMinimale(40)).toBe(DISTANCE_GROS_PLAN);
+  });
+  it('garde le zoom relatif quand la vue de départ est déjà très proche', () => {
+    expect(distanceMinimale(10)).toBeCloseTo(10 / ZOOM_MAX);
   });
 });

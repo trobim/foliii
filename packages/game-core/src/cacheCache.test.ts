@@ -6,6 +6,7 @@ import {
   CACHE_CACHE,
   NIVEAUX,
   OBJETS_CACHETTES,
+  estPlante,
   TEXTES_CACHE_CACHE,
   type AchatId,
 } from '@foliii/content';
@@ -347,7 +348,8 @@ describe('cache-cache avec Chocolat : cachettes de la partie', () => {
         fc.property(fc.integer(), (graine) => {
           const p = cachettesCacheCache(f, graine);
           const murs = new Set<string>();
-          for (const id of presents) {
+          // Les petites plantes ne sont pas des murs.
+          for (const id of presents.filter((x) => !estPlante(x))) {
             const pose = f.disposition[id];
             for (const c of casesDe(id, pose, pose.rotation, taille)) murs.add(cle(c));
           }

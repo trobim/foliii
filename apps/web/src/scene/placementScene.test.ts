@@ -7,8 +7,10 @@ import {
   DECOR_PAR_TAILLE,
   GRILLE,
   OBJETS_DEPLACABLES,
+  PLANTES,
   TAILLES_FERME,
   bornesGrille,
+  estPlante,
 } from '@foliii/content';
 import {
   casesAcces,
@@ -150,7 +152,7 @@ describe('placement de départ', () => {
       'nid',
       'piquou',
       'boite',
-      'course',
+      ...PLANTES,
     ]);
     expect(p.chemin).toEqual(cheminCabane(ferme));
     expect(marcheEnScene(ferme).placement).toEqual(p);
@@ -164,7 +166,7 @@ describe('placement de départ', () => {
       'nid',
       'piquou',
       'boite',
-      'course',
+      ...PLANTES,
     ]);
     expect(placementDepart({ mangeoire: 'achete', abreuvoir: 'achete' }).presents).toEqual([
       'cabane',
@@ -173,7 +175,7 @@ describe('placement de départ', () => {
       'nid',
       'piquou',
       'boite',
-      'course',
+      ...PLANTES,
     ]);
     expect(REMPLACE_PAR).toEqual({ mangeoire: 'foin', abreuvoir: 'biberon' });
   });
@@ -237,7 +239,8 @@ describe('cases où l’on peut poser un objet', () => {
   it('le coin repas de départ reste bien visible, loin du bord de l’écran', () => {
     const bordIle = versLaDroite([TAILLE / 2, -TAILLE / 2]);
     const p = placementDepart({ mangeoire: 'achete', abreuvoir: 'achete' });
-    for (const o of [...placementDepart().presents, ...p.presents]) {
+    // (Les petites plantes du décor bordent la clôture : elles ne comptent pas ici.)
+    for (const o of [...placementDepart().presents, ...p.presents].filter((x) => !estPlante(x))) {
       const [x, z] = centreObjet(o, p.disposition[o]);
       expect(versLaDroite([x, z]) + 0.6).toBeLessThan(bordIle * 0.8);
     }
@@ -273,7 +276,8 @@ describe('obstacles des promenades', () => {
       ...p,
       disposition: { ...p.disposition, mangeoire: { i: 6, j: 3, rotation: 1 as const } },
     };
-    const cases = casesOccupees(tournee);
+    // Sans les petites plantes (une fleur pousse en (7, 3)).
+    const cases = casesOccupees(tournee, TAILLE, true);
     expect(cases.has('6,3')).toBe(true);
     expect(cases.has('6,4')).toBe(true);
     expect(cases.has('7,3')).toBe(false);

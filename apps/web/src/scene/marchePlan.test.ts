@@ -44,21 +44,24 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
       expect(PORTILLON.x1).toBeLessThan(CLOTURE.xMax - pas);
     });
 
-    it('le chemin du village couvre la bande ajoutée à l’île, d’un coin à l’autre', () => {
-      const { devant, cote } = CHEMIN_VILLAGE;
-      expect(ILE.cote).toBe(TAILLE + 2);
+    it('la route du village fait tout le tour de la ferme (île carrée)', () => {
+      const { devant, cote, arriere, gauche } = CHEMIN_VILLAGE;
+      const { route, interieur } = ILE;
+      expect(ILE.largeur).toBe(ILE.profondeur);
       expect([devant.xMin, devant.xMax, devant.zMin, devant.zMax]).toEqual([
-        -t / 2,
-        t / 2 + 1.5,
+        route.xMin,
+        route.xMax,
         t / 2,
-        t / 2 + 1.5,
+        t / 2 + 2,
       ]);
       expect([cote.xMin, cote.xMax, cote.zMin, cote.zMax]).toEqual([
         t / 2,
-        t / 2 + 1.5,
-        -t / 2,
-        t / 2 + 1.5,
+        t / 2 + 2,
+        route.zMin,
+        route.zMax,
       ]);
+      expect([arriere.zMin, arriere.zMax]).toEqual([route.zMin, interieur.zMin]);
+      expect([gauche.xMin, gauche.xMax]).toEqual([route.xMin, interieur.xMin]);
       // Le portillon donne sur le chemin.
       expect(devant.xMin).toBeLessThan(PORTILLON.x0);
       expect(devant.xMax).toBeGreaterThan(PORTILLON.x1);
@@ -76,8 +79,9 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
         expect(p.z + PORTE.cases / 2).toBeLessThanOrEqual(ILE.zMax);
       }
       // Arrivée au coin gauche (son avant vers +x), départ au coin droit (son avant vers +z).
-      expect([PORTE_ARRIVEE.x, PORTE_ARRIVEE.z]).toEqual([ILE.xMin + 1, ALLEE]);
-      expect([PORTE_DEPART.x, PORTE_DEPART.z]).toEqual([ALLEE, ILE.zMin + 1]);
+      // Aux coins de la route : devant à gauche, fond à droite.
+      expect([PORTE_ARRIVEE.x, PORTE_ARRIVEE.z]).toEqual([ILE.route.xMin + 1, ALLEE]);
+      expect([PORTE_DEPART.x, PORTE_DEPART.z]).toEqual([ALLEE, ILE.route.zMin + 1]);
       expect(distancePlan(PORTE_ARRIVEE, 0, ALLEE)).toBeGreaterThan(0);
       expect(distancePlan(PORTE_DEPART, ALLEE, ALLEE)).toBeGreaterThan(0);
     });

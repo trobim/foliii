@@ -44,7 +44,8 @@ import { planDe } from './plan';
 const ferme = creerFerme(0);
 const taille = tailleGrille(ferme);
 const placement = { disposition: ferme.disposition, presents: objetsPresents(ferme) };
-const occupees = casesOccupees(placement, taille);
+// Comme dans la scène (Prairie) : pendant la partie, les petites plantes ne sont pas des murs.
+const occupees = casesOccupees(placement, taille, true);
 
 function partieDe(graine: number) {
   const partie = cachettesCacheCache(ferme, graine);

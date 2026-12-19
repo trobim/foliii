@@ -17,6 +17,7 @@ import {
   casesDe,
   caseConstructible,
   dispositionValide,
+  ecarterPlantes,
   reparerDisposition,
   verifierCasesMaison,
 } from './placement';
@@ -240,6 +241,8 @@ function verifierSansPrix(ferme: Ferme, pose: PoseModule): VerdictModule {
       return refus(raison[v.raison]);
     }
     if (!els.some((e) => e.etage === 1 && touche(e.cases, cases))) return refus('pasColle');
+    // Posé sur une petite plante : elle s'écarte ; plus aucune place pour elle, case prise.
+    if (!ecarterPlantes(avecModule(ferme, pose).ferme)) return refus('casePrise');
     return { ok: true };
   }
   const support = supportDe(els, etage, pose);
@@ -330,6 +333,18 @@ export function poserModule(
 ): { ok: boolean; ferme: Ferme; message: Message } {
   const v = verifierModule(ferme, pose);
   if (!v.ok) return { ok: false, ferme, message: v.message };
+  const { ferme: g, offert } = avecModule(ferme, pose);
+  const payee = offert ? g : { ...g, pieces: g.pieces - modeleModule(pose.sorte).prix };
+  return {
+    ok: true,
+    // Les petites plantes recouvertes s'écartent (vérifié par `verifierModule`).
+    ferme: ecarterPlantes(payee) ?? payee,
+    message: { groupe: 'module', cle: pose.sorte, valeurs: {} },
+  };
+}
+
+/** La ferme avec ce module ajouté à la maison (un module offert d'abord), sans rien payer. */
+function avecModule(ferme: Ferme, pose: PoseModule): { ferme: Ferme; offert: boolean } {
   const offerts = modulesOfferts(ferme);
   const modules = modulesDe(ferme);
   const offert = offerts > 0;
@@ -342,13 +357,8 @@ export function poserModule(
     ...(offert ? { offert: true as const } : {}),
   };
   return {
-    ok: true,
-    ferme: {
-      ...ferme,
-      pieces: offert ? ferme.pieces : ferme.pieces - modeleModule(pose.sorte).prix,
-      maison: maisonAvec([...modules, module], offert ? offerts - 1 : offerts),
-    },
-    message: { groupe: 'module', cle: pose.sorte, valeurs: {} },
+    ferme: { ...ferme, maison: maisonAvec([...modules, module], offert ? offerts - 1 : offerts) },
+    offert,
   };
 }
 

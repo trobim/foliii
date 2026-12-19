@@ -133,10 +133,18 @@ export function versV6(f: FermeV5): Ferme {
  */
 function finirV6(f: Ferme, absents: ReadonlySet<ObjetId>): Ferme {
   let g = f;
-  for (const o of OBJETS_DEPLACABLES) {
-    if (!absents.has(o.id) || o.achat === undefined || !estExtension(o.achat)) continue;
-    if (!g.achats.includes(o.achat)) continue;
-    g = { ...g, disposition: { ...g.disposition, [o.id]: caseApparition(g, o.id) } };
+  const aPoser = OBJETS_DEPLACABLES.filter(
+    (o) =>
+      absents.has(o.id) &&
+      o.achat !== undefined &&
+      estExtension(o.achat) &&
+      g.achats.includes(o.achat),
+  );
+  // Les objets pas encore posés ne gênent pas ceux qu'on pose avant eux.
+  const restent = new Set(aPoser.map((o) => o.id));
+  for (const o of aPoser) {
+    restent.delete(o.id);
+    g = { ...g, disposition: { ...g.disposition, [o.id]: caseApparition(g, o.id, restent) } };
   }
   return reparerCultures(reparerNids(reparerMaison(g)));
 }

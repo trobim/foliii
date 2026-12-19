@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
+  ARBRES_POTS,
   ACHATS,
   ARBRES,
   COTES_FERME,
@@ -135,18 +136,18 @@ describe('les cases des cultures dans la bande', () => {
     expect(FermeSchema.safeParse(f).success).toBe(true);
   });
 
-  it('aucun objet ne se pose sur une parcelle ou un arbre ; le nid de la bande les évite', () => {
+  it('aucun objet ne se pose sur une parcelle ; le nid de la bande les évite', () => {
     const f = avec(['potager', 'avant'], ['verger', 'droite']);
     expect(objetsPresents(f)).toEqual(expect.arrayContaining(['nid3', 'nid4']));
     const cultures = new Set(casesCultures(f).map((c) => `${c.i},${c.j}`));
-    expect(cultures.size).toBe(PARCELLES_POTAGER.length + EMPLACEMENTS_VERGER.length);
-    for (const id of objetsPresents(f)) {
+    // Seules les parcelles sont des cases de culture : les arbres sont des objets (grands pots).
+    expect(cultures.size).toBe(PARCELLES_POTAGER.length);
+    expect(casesCultures(f).every((c) => c.extension === 'potager')).toBe(true);
+    for (const id of ['nid3', 'nid4'] as const) {
       const p = f.disposition[id];
-      // Le nid 2 × 2 et les autres objets ne recouvrent aucune culture.
       for (let di = 0; di < 2; di++)
         for (let dj = 0; dj < 2; dj++)
-          if (id === 'nid3' || id === 'nid4')
-            expect(cultures.has(`${p.i + di},${p.j + dj}`), id).toBe(false);
+          expect(cultures.has(`${p.i + di},${p.j + dj}`), id).toBe(false);
     }
     for (const c of casesCultures(f)) {
       expect(verifierPose(f, 'piquou', c, 0)).toEqual({ ok: false, raison: 'occupe' });
@@ -187,6 +188,12 @@ describe('les cases des cultures dans la bande', () => {
           for (const c of casesCultures(f)) {
             const b = bandes.find((x) => x.id === c.extension)!;
             expect(c.i >= b.iMin && c.i <= b.iMax && c.j >= b.jMin && c.j <= b.jMax).toBe(true);
+          }
+          // Les grands pots du verger sont posés dans sa bande, la cabane d'abord ou après.
+          const v = bandes.find((x) => x.id === 'verger')!;
+          for (const a of arbresVerger(f, T0)) {
+            expect(a.case.i >= v.iMin && a.case.i + 1 <= v.iMax, a.objet).toBe(true);
+            expect(a.case.j >= v.jMin && a.case.j + 1 <= v.jMax, a.objet).toBe(true);
           }
           expect(FermeSchema.safeParse(f).success).toBe(true);
         },
@@ -773,5 +780,86 @@ describe('sauvegarde : −0 devient 0', () => {
     });
     expect(Object.is(g!.potager[0]!.planteLe, 0)).toBe(true);
     expect(migrerFerme(JSON.parse(JSON.stringify(g)))).toEqual(g);
+  });
+});
+
+describe('les arbres du verger dans leur grand pot, déplaçables (Fabio, 19 décembre 2026)', () => {
+  it.each(COTES_FERME)(
+    'verger côté %s : 3 grands pots 2 × 2 en rang, rangées 1 et 2 de la bande',
+    (cote) => {
+      const f = avec(['verger', cote]);
+      expect(objetsPresents(f)).toEqual(expect.arrayContaining([...ARBRES_POTS, 'nid4']));
+      const v = bandesFerme(f).find((b) => b.id === 'verger')!;
+      const arbres = arbresVerger(f, T0);
+      expect(arbres.map((a) => [a.index, a.objet])).toEqual(ARBRES_POTS.map((id, n) => [n, id]));
+      const pres = (c: { i: number; j: number }) =>
+        cote === 'gauche'
+          ? v.iMax - c.i
+          : cote === 'droite'
+            ? c.i - v.iMin
+            : cote === 'arriere'
+              ? v.jMax - c.j
+              : c.j - v.jMin;
+      for (const a of arbres) {
+        const p = f.disposition[a.objet!];
+        expect(a.case).toEqual({ i: p.i, j: p.j });
+        // Le pot couvre les rangées 1 et 2 : les rangées 0 et 3 restent un passage.
+        const rangs = [pres(a.case), pres({ i: a.case.i + 1, j: a.case.j + 1 })].sort();
+        expect(rangs).toEqual([1, 2]);
+      }
+      expect(dispositionValide(f)).toBe(true);
+      expect(FermeSchema.safeParse(f).success).toBe(true);
+    },
+  );
+
+  it('sans verger : pas de grand pot, aucun arbre', () => {
+    const f = avec(['potager', 'gauche']);
+    for (const id of ARBRES_POTS) expect(objetsPresents(f)).not.toContain(id);
+    expect(arbresVerger(f, T0)).toEqual([]);
+  });
+
+  it('un arbre se pose n’importe où dans la ferme, avec ses fruits ; c’est un mur', () => {
+    let f = ok(avec(['verger', 'droite']), planterArbre(1, 'poirier'), T0);
+    const t = T0 + CROISSANCE + 2 * PERIODE;
+    expect(etatArbre(f, 1, t)).toMatchObject({ etape: 'adulte', fruits: 2 });
+    // Au milieu de la ferme de la cabane, hors de la bande du verger.
+    const vers = { i: 5, j: 5 };
+    expect(peutPoser(f, 'arbre2', vers, 0)).toBe(true);
+    f = ok(f, { type: 'deplacerObjet', objet: 'arbre2', vers, rotation: 0 }, t);
+    expect(f.disposition.arbre2).toEqual({ ...vers, rotation: 0 });
+    const a = arbresVerger(f, t).find((x) => x.index === 1)!;
+    expect(a.case).toEqual(vers);
+    expect(a.etat).toMatchObject({ arbre: 'poirier', fruits: 2 });
+    expect(actionArbre(f, 1, t)).toBe('cueillir');
+    // Le pot est un mur : rien ne se pose sur ses 4 cases.
+    for (const c of [vers, { i: 6, j: 5 }, { i: 5, j: 6 }, { i: 6, j: 6 }]) {
+      expect(peutPoser(f, 'piquou', c, 0), `${c.i},${c.j}`).toBe(false);
+    }
+    // Sa place dans la bande est libre : un autre objet peut s'y poser.
+    const ancien = avec(['verger', 'droite']).disposition.arbre2;
+    expect(peutPoser(f, 'piquou', ancien, 0)).toBe(true);
+  });
+
+  it('ancienne sauvegarde (verger sans grands pots) : les pots se posent au plus près de leur repère, le nid garde sa place', () => {
+    const f = avec(['verger', 'arriere']);
+    const b = JSON.parse(JSON.stringify(f)) as { disposition: Record<string, unknown> };
+    for (const id of ARBRES_POTS) delete b.disposition[id];
+    // Le nid du verger avait été posé au milieu de la bande, avant les pots.
+    const v = bandesFerme(f).find((x) => x.id === 'verger')!;
+    const milieu = { i: 3, j: v.jMin + 1, rotation: 0 };
+    b.disposition.nid4 = milieu;
+    const g = migrerFerme(b)!;
+    expect(g).not.toBeNull();
+    expect(g.disposition.nid4).toEqual(milieu);
+    // Le 1er pot à son repère ; les autres au plus près (dans la bande s'il y a la place, sinon
+    // dans la ferme) : la sauvegarde reste valide, rien ne se chevauche.
+    expect(g.disposition.arbre1).toEqual(f.disposition.arbre1);
+    expect(arbresVerger(g, T0).map((a) => a.objet)).toEqual([...ARBRES_POTS]);
+    const dedans = ARBRES_POTS.filter((id) => {
+      const p = g.disposition[id];
+      return p.i >= v.iMin && p.i + 1 <= v.iMax && p.j >= v.jMin && p.j + 1 <= v.jMax;
+    });
+    expect(dedans.length).toBeGreaterThanOrEqual(2);
+    expect(dispositionValide(g)).toBe(true);
   });
 });

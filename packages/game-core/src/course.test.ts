@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COURSE } from '@foliii/content';
 import { ActionSchema, FermeSchema } from '../../protocol/src/index';
-import { agir, creerFerme, migrerFerme, texteDe } from './index';
+import { agir, creerFerme, migrerFerme, objetsPresents, texteDe } from './index';
 import { coursesPayeesRestantes, etatCourse, finirCourse, jourCourse } from './course';
 
 const T0 = Date.UTC(2026, 11, 15, 9, 0, 0);
@@ -83,7 +83,7 @@ describe('course : prix calculé par game-core', () => {
     expect(FermeSchema.safeParse(brute).success).toBe(true);
   });
 
-  it('ancienne sauvegarde avec un objet sur la case de l’arche : l’objet reste, l’arche s’écarte', () => {
+  it('l’arche est hors de l’enclos : un objet sur son ancienne case reste, elle n’occupe rien', () => {
     const f = creerFerme(T0);
     const brute = JSON.parse(JSON.stringify(f));
     delete brute.disposition.course;
@@ -91,6 +91,6 @@ describe('course : prix calculé par game-core', () => {
     brute.disposition.piquou = { i: caseArche.i, j: caseArche.j, rotation: 0 };
     const relue = migrerFerme(brute)!;
     expect(relue.disposition.piquou).toMatchObject({ i: caseArche.i, j: caseArche.j });
-    expect(relue.disposition.course).not.toMatchObject({ i: caseArche.i, j: caseArche.j });
+    expect(objetsPresents(relue)).not.toContain('course');
   });
 });

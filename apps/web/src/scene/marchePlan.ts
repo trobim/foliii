@@ -40,7 +40,7 @@ export interface PlanMarche {
    * passant par le coin de devant. Les villageois attendent devant le portillon, côté clôture,
    * et marchent au milieu de la bande (l'allée).
    */
-  cheminVillage: { devant: Zone; cote: Zone };
+  cheminVillage: { devant: Zone; cote: Zone; arriere: Zone; gauche: Zone };
   /** Allée où marchent les villageois devant la ferme : le milieu de la bande (z). */
   allee: number;
   /** Allée sur le côté droit (à l'écran) de la ferme : le milieu de la bande (x). */
@@ -88,26 +88,24 @@ function construireMarche(f: PlanFerme): PlanMarche {
     /** Hauteur des deux grands poteaux et de l'arche. */
     hauteur: 1.05,
   };
+  // La route des villageois fait tout le tour de la ferme (choix de Fabio, 19 décembre 2026).
+  const { interieur: dedans, route } = ile;
   const cheminVillage = {
-    /** Pavés de devant : toute la largeur de l'île, une bordure d'herbe côté vide. */
-    devant: {
-      xMin: ile.xMin,
-      xMax: ile.xMax - BORD_HERBE,
-      zMin: rect.zMax,
-      zMax: ile.zMax - BORD_HERBE,
-    },
-    /** Pavés de droite (à l'écran) : toute la profondeur de l'île. */
-    cote: {
-      xMin: rect.xMax,
-      xMax: ile.xMax - BORD_HERBE,
-      zMin: ile.zMin,
-      zMax: ile.zMax - BORD_HERBE,
-    },
+    devant: { xMin: route.xMin, xMax: route.xMax, zMin: dedans.zMax, zMax: route.zMax },
+    cote: { xMin: dedans.xMax, xMax: route.xMax, zMin: route.zMin, zMax: route.zMax },
+    arriere: { xMin: route.xMin, xMax: route.xMax, zMin: route.zMin, zMax: dedans.zMin },
+    gauche: { xMin: route.xMin, xMax: dedans.xMin, zMin: route.zMin, zMax: route.zMax },
   };
-  const allee = rect.zMax + BANDE_VILLAGE / 2;
-  const alleeCote = rect.xMax + BANDE_VILLAGE / 2;
-  const porteArrivee: PosePorte = { x: ile.xMin + BANDE_VILLAGE / 2, z: allee, angle: Math.PI / 2 };
-  const porteDepart: PosePorte = { x: alleeCote, z: ile.zMin + BANDE_VILLAGE / 2, angle: 0 };
+  const allee = dedans.zMax + BANDE_VILLAGE / 2;
+  const alleeCote = dedans.xMax + BANDE_VILLAGE / 2;
+  // Une porte magique à deux coins de la route : on arrive par le coin gauche de l'écran (devant à
+  // gauche), on repart par le coin droit (fond à droite).
+  const porteArrivee: PosePorte = {
+    x: route.xMin + BANDE_VILLAGE / 2,
+    z: allee,
+    angle: Math.PI / 2,
+  };
+  const porteDepart: PosePorte = { x: alleeCote, z: route.zMin + BANDE_VILLAGE / 2, angle: 0 };
   // Les places suivent la clôture de devant (z) ; elles restent autour du portillon (x).
   const recul = rect.zMax - TAILLE_DEPART_DEMI;
   const decaleX = f.forme.portillon.i - PORTILLON_DEPART_I;

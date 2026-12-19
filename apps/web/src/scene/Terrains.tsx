@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import {
   CanvasTexture,
-  CapsuleGeometry,
   CatmullRomCurve3,
   Color,
   CylinderGeometry,
@@ -12,15 +11,17 @@ import {
   MeshStandardMaterial,
   Object3D,
   SRGBColorSpace,
+  SphereGeometry,
   TubeGeometry,
   Vector3,
   type BufferGeometry,
   type Group,
   type InstancedMesh,
+  type Material,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PANCARTE_TERRAIN, TEXTES_MARCHE, type CoteFerme } from '@foliii/content';
-import { GEO_AILE, materiauHerbeHaute } from './Ambiance';
+import { GEO_AILE } from './Ambiance';
 import { Fige } from './Fige';
 import { SEUIL_GLISSE } from './CochonPromeneur';
 import { EPAISSEUR_TUILE, GEO_TUILE, materiauDesTuiles } from './Decor';
@@ -38,20 +39,23 @@ import {
   rectTerrain,
   terrainVivant,
   tuilesTerrain,
+  type Brin,
+  type Souche,
   type TerrainVivant,
   type Vol,
 } from './terrainsPlan';
 import type { Rect } from './formeScene';
 
 /*
- * Terrain à vendre (rendus A choisis par Fabio, 13 décembre 2026) : UN seul à la fois, sur le
- * premier côté libre. Une bande d'herbe haute et dense en feutrine, des fleurs des champs
- * (coquelicots, marguerites), quelques papillons qui volettent, une petite brouette en bois avec
+ * Terrain à vendre (rendus A choisis par Fabio, 13 décembre 2026 ; sol en « friche à défricher »,
+ * rendu B du 19 décembre 2026) : UN seul à la fois, sur le premier côté libre. Une bande de terre
+ * douce avec des plaques d'herbe sauvage à plat, quelques buissons ronds, des galets, deux petites
+ * souches et des pousses, quelques papillons qui volettent, une petite brouette en bois avec
  * sa pelle, de petits piquets reliés par une corde lâche, et le panneau « À VENDRE » (pièce et
  * prix ; cadenas et niveau s'il manque un niveau).
  * Briques du monde : mêmes tuiles que l'île (damier calé sur le monde, aucune couture), lumière
  * cuite, aucune ombre en direct sauf les papillons (ils bougent). Décor immobile (socle, cordes,
- * brouette) dans un `Fige` ; herbes, fleurs et papillons instanciés.
+ * brouette, souches) dans un `Fige` ; plaques, buissons, galets, pousses et papillons instanciés.
  * Toute la bande se touche (doigts d'enfant), le panneau aussi ; un glissé de la vue ne compte pas.
  */
 
@@ -65,32 +69,33 @@ function appuiTerrain(ev: ThreeEvent<MouseEvent>, faire: () => void) {
 /** Géométrie partagée d'un piquet : un petit rondin dodu au bout arrondi. */
 const GEO_PIQUET = boite(0.12, PIQUET.hauteur, 0.12, 0.055, 3);
 
-/**
- * Touffe d'herbe haute en feutrine : sept brins dodus aux bouts ronds (pas de pointe), des
- * grands et des petits, qui s'écartent un peu ; base au sol (y = 0). Peu de facettes : elle se
- * répète beaucoup.
- */
-const GEO_HERBE_HAUTE = (() => {
-  const brins = [
-    [0, 0, 0.55, 0],
-    [0.07, 0.03, 0.46, 0.9],
-    [-0.07, 0.03, 0.44, 1.8],
-    [0.03, -0.07, 0.4, 2.7],
-    [-0.04, -0.06, 0.36, 3.6],
-    [0.08, -0.03, 0.3, 4.5],
-    [-0.08, -0.01, 0.32, 5.4],
-  ].map(([dx = 0, dz = 0, h = 0.4, a = 0]) =>
-    new CapsuleGeometry(0.06, h, 3, 7)
-      .translate(0, h / 2 + 0.06, 0)
-      .rotateZ(0.26 * Math.cos(a))
-      .rotateX(0.26 * Math.sin(a))
-      .translate(dx, 0, dz),
+/** Plaque d'herbe sauvage : un disque de feutre très plat (base au sol, diamètre 1). */
+const GEO_PLAQUE = new CylinderGeometry(0.5, 0.5, 0.03, 18).translate(0, 0.015, 0);
+
+/** Buisson rond : trois boules de feutre serrées (base au sol, environ 1 de large). */
+const GEO_BUISSON = (() => {
+  const boules = [
+    [0, 0.34, 0, 0.42],
+    [0.22, 0.24, 0.08, 0.3],
+    [-0.18, 0.22, -0.12, 0.3],
+  ].map(([x = 0, y = 0, z = 0, r = 0.3]) =>
+    new SphereGeometry(r, 14, 10).scale(1, 0.85, 1).translate(x, y, z),
   );
-  return mergeGeometries(brins) ?? new CapsuleGeometry(0.05, 0.4, 3, 7);
+  return mergeGeometries(boules) ?? new SphereGeometry(0.4, 14, 10);
 })();
 
-/** Tige d'une fleur des champs (base au sol, hauteur 1 : on l'étire). */
-const GEO_TIGE = new CylinderGeometry(0.018, 0.024, 1, 6).translate(0, 0.5, 0);
+/** Galet : une boule aplatie (base au sol). */
+const GEO_CAILLOU = new SphereGeometry(0.5, 12, 8).scale(1, 0.5, 0.8).translate(0, 0.18, 0);
+
+/** Pousse : une petite tige et deux feuilles rondes ouvertes (base au sol). */
+const GEO_POUSSE = (() => {
+  const morceaux = [
+    new CylinderGeometry(0.025, 0.03, 0.22, 6).translate(0, 0.11, 0),
+    new SphereGeometry(0.08, 10, 6).scale(1.3, 0.4, 0.9).rotateZ(0.45).translate(0.09, 0.23, 0),
+    new SphereGeometry(0.08, 10, 6).scale(1.3, 0.4, 0.9).rotateZ(-0.45).translate(-0.09, 0.23, 0),
+  ];
+  return mergeGeometries(morceaux) ?? new CylinderGeometry(0.03, 0.03, 0.22, 6);
+})();
 
 /** Matière blanche des maillages instanciés colorés une instance à la fois (instanceColor). */
 const MAT_TEINTE = new MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
@@ -132,12 +137,14 @@ export function TerrainsAVendre({
     <group name="terrains-a-vendre">
       {/* Décor immobile : fusionné une fois (un appel de dessin par matière). */}
       <Fige key={`fige|${cle}`}>
-        <SocleTerrain palette={palette} rect={rect} />
         <PiquetsEtCordes palette={palette} cote={terrain.cote} rect={rect} />
         <Brouette palette={palette} {...vivant.brouette} />
+        {vivant.souches.map((so) => (
+          <SoucheFriche key={`${so.x},${so.z}`} palette={palette} {...so} />
+        ))}
       </Fige>
       <SolTerrain palette={palette} rect={rect} />
-      <HerbeEtFleurs key={`herbe|${cle}`} palette={palette} vivant={vivant} />
+      <Friche key={`friche|${cle}`} palette={palette} vivant={vivant} />
       <Papillons palette={palette} vols={vivant.papillons} immobile={mouvementReduit} />
       <group
         name={`terrain-${terrain.cote}`}
@@ -183,7 +190,8 @@ function SolTerrain({ palette, rect }: { palette: Palette; rect: Rect }) {
     const o = new Object3D();
     const c = new Color();
     tuiles.forEach(([x, z], n) => {
-      o.position.set(x, -EPAISSEUR_TUILE / 2, z);
+      // Posées juste au-dessus des tuiles de l'île (le terrain réservé est sur l'île).
+      o.position.set(x, -EPAISSEUR_TUILE / 2 + 0.004, z);
       o.updateMatrix();
       m.setMatrixAt(n, o.matrix);
       m.setColorAt(n, c.set(couleurTuile(palette, 'friche', x, z)));
@@ -203,80 +211,93 @@ function SolTerrain({ palette, rect }: { palette: Palette; rect: Rect }) {
 }
 
 /**
- * Herbe haute dense (1 appel de dessin, elle ondule avec celle de la ferme) et fleurs des champs
- * (tiges, corolles, cœurs : 3 appels), instanciées. Décor immobile : pas d'ombre en direct.
+ * Place les éléments d'une liste de la friche dans un maillage instancié (position, rotation,
+ * teinte), `forme` règle la taille (et la hauteur) de chacun.
  */
-function HerbeEtFleurs({ palette, vivant }: { palette: Palette; vivant: TerrainVivant }) {
-  const herbes = useRef<InstancedMesh>(null);
-  const tiges = useRef<InstancedMesh>(null);
-  const corolles = useRef<InstancedMesh>(null);
-  const coeurs = useRef<InstancedMesh>(null);
+function poserFriche(
+  m: InstancedMesh | null,
+  liste: readonly Brin[],
+  teintes: readonly string[],
+  forme: (o: Object3D, b: Brin, n: number) => void,
+) {
+  if (!m) return;
+  const o = new Object3D();
+  const c = new Color();
+  liste.forEach((b, n) => {
+    o.position.set(b.x, 0, b.z);
+    o.rotation.set(0, b.angle, 0);
+    forme(o, b, n);
+    o.updateMatrix();
+    m.setMatrixAt(n, o.matrix);
+    m.setColorAt(n, c.set(teintes[b.teinte % teintes.length] ?? teintes[0]!));
+  });
+  m.instanceMatrix.needsUpdate = true;
+  if (m.instanceColor) m.instanceColor.needsUpdate = true;
+}
+
+/**
+ * Friche à défricher (rendu B) : plaques d'herbe à plat (même matière que les tuiles), buissons
+ * ronds, galets et pousses, instanciés (4 appels de dessin en tout). Décor immobile : pas d'ombre
+ * en direct. Chaque plaque est un tout petit peu plus haute que la précédente : jamais de
+ * scintillement là où elles se chevauchent.
+ */
+function Friche({ palette, vivant }: { palette: Palette; vivant: TerrainVivant }) {
+  const plaques = useRef<InstancedMesh>(null);
+  const buissons = useRef<InstancedMesh>(null);
+  const cailloux = useRef<InstancedMesh>(null);
+  const pousses = useRef<InstancedMesh>(null);
   const t = palette.terrain;
   useLayoutEffect(() => {
-    const o = new Object3D();
-    const c = new Color();
-    const h = herbes.current;
-    if (h) {
-      vivant.herbes.forEach((d, n) => {
-        o.position.set(d.x, 0, d.z);
-        o.rotation.set(0, d.angle, 0);
-        o.scale.set(d.taille, d.taille * 1.1, d.taille);
-        o.updateMatrix();
-        h.setMatrixAt(n, o.matrix);
-        h.setColorAt(n, c.set(t.herbe[d.teinte % t.herbe.length] ?? t.herbe[0]!));
-      });
-      h.instanceMatrix.needsUpdate = true;
-      if (h.instanceColor) h.instanceColor.needsUpdate = true;
-    }
-    const ti = tiges.current;
-    const co = corolles.current;
-    const ce = coeurs.current;
-    if (!ti || !co || !ce) return;
-    vivant.fleurs.forEach((f, n) => {
-      const coquelicot = f.teinte % 2 === 0;
-      const haut = 0.8 * f.taille;
-      o.rotation.set(0, f.angle, 0);
-      o.position.set(f.x, 0, f.z);
-      o.scale.set(1, haut, 1);
-      o.updateMatrix();
-      ti.setMatrixAt(n, o.matrix);
-      ti.setColorAt(n, c.set(t.tige));
-      const r = (coquelicot ? 0.3 : 0.27) * f.taille;
-      o.position.set(f.x, haut, f.z);
-      o.scale.set(r, r * (coquelicot ? 1.3 : 0.8), r);
-      o.updateMatrix();
-      co.setMatrixAt(n, o.matrix);
-      co.setColorAt(n, c.set(coquelicot ? t.coquelicot : t.marguerite));
-      const rc = (coquelicot ? 0.07 : 0.09) * f.taille;
-      o.position.set(f.x, haut + 0.025, f.z);
-      o.scale.set(rc, rc * 0.6, rc);
-      o.updateMatrix();
-      ce.setMatrixAt(n, o.matrix);
-      ce.setColorAt(n, c.set(coquelicot ? t.coquelicotCoeur : t.margueriteCoeur));
+    poserFriche(plaques.current, vivant.plaques, t.plaques, (o, b, n) => {
+      o.position.y = (n % 9) * 0.004;
+      o.scale.set(b.taille * 2, 1, b.taille * 1.7);
     });
-    for (const m of [ti, co, ce]) {
-      m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    }
+    poserFriche(buissons.current, vivant.buissons, t.buissons, (o, b) => {
+      o.scale.setScalar(0.8 * b.taille);
+    });
+    poserFriche(cailloux.current, vivant.cailloux, t.cailloux, (o, b) => {
+      o.scale.setScalar(0.32 * b.taille);
+    });
+    poserFriche(pousses.current, vivant.pousses, [t.pousse], (o, b) => {
+      o.scale.setScalar(b.taille);
+    });
   }, [vivant, t]);
-  const nf = vivant.fleurs.length;
+  const maillage = (
+    ref: RefObject<InstancedMesh | null>,
+    geo: BufferGeometry,
+    materiau: Material,
+    nombre: number,
+  ) =>
+    nombre > 0 && (
+      <instancedMesh ref={ref} args={[geo, materiau, nombre]} receiveShadow raycast={() => null} />
+    );
   return (
     <group raycast={() => null}>
-      {vivant.herbes.length > 0 && (
-        <instancedMesh
-          ref={herbes}
-          args={[GEO_HERBE_HAUTE, materiauHerbeHaute(palette), vivant.herbes.length]}
-          receiveShadow
-          raycast={() => null}
-        />
-      )}
-      {nf > 0 && (
-        <>
-          <instancedMesh ref={tiges} args={[GEO_TIGE, MAT_TEINTE, nf]} raycast={() => null} />
-          <instancedMesh ref={corolles} args={[GEO.corolle, MAT_TEINTE, nf]} raycast={() => null} />
-          <instancedMesh ref={coeurs} args={[GEO.bille, MAT_TEINTE, nf]} raycast={() => null} />
-        </>
-      )}
+      {maillage(plaques, GEO_PLAQUE, materiauDesTuiles(), vivant.plaques.length)}
+      {maillage(buissons, GEO_BUISSON, MAT_TEINTE, vivant.buissons.length)}
+      {maillage(cailloux, GEO_CAILLOU, MAT_TEINTE, vivant.cailloux.length)}
+      {maillage(pousses, GEO_POUSSE, MAT_TEINTE, vivant.pousses.length)}
+    </group>
+  );
+}
+
+/** Petite souche coupée : tronc dodu, dessus clair avec son cerne, deux racines. Immobile. */
+function SoucheFriche({ palette, x, z, angle, taille }: Souche & { palette: Palette }) {
+  const s = palette.terrain.souche;
+  return (
+    <group position={[x, 0, z]} rotation={[0, angle, 0]} scale={taille}>
+      <OmbreDouce c={palette.lumiere.ombre} s={[0.75, 0.75]} opacite={0.25} />
+      <Bloc g="cylindre" c={s.ecorce} p={[0, 0.15, 0]} s={[0.42, 0.3, 0.42]} />
+      <Bloc g="cylindre" c={s.coupe} p={[0, 0.305, 0]} s={[0.36, 0.02, 0.36]} />
+      <Bloc g="tore" c={s.ecorce} p={[0, 0.318, 0]} s={[0.18, 0.15, 0.18]} />
+      <Bloc g="capsule" c={s.ecorce} p={[0.24, 0.04, 0]} s={[0.07, 0.1, 0.07]} r={[0, 0, 1.2]} />
+      <Bloc
+        g="capsule"
+        c={s.ecorce}
+        p={[-0.1, 0.04, 0.22]}
+        s={[0.07, 0.08, 0.07]}
+        r={[-1.2, 0, 0]}
+      />
     </group>
   );
 }
@@ -424,46 +445,6 @@ function Brouette({
         p={[-0.38, 0.92, 0.08]}
         s={[0.035, 0.07, 0.035]}
         r={[1.4, 0, 0]}
-      />
-    </group>
-  );
-}
-
-/** De combien le socle d'un terrain passe sous l'île (pas de fente à la jonction). */
-const RECOUVRE = 0.4;
-
-/** Socle d'un terrain : les trois couches de celui de l'île (Sol, Decor.tsx), sous l'île côté île. */
-function SocleTerrain({ palette, rect }: { palette: Palette; rect: Rect }) {
-  const s = palette.sol;
-  const plan = usePlan();
-  const { ile } = plan;
-  // Le côté qui touche l'île passe dessous.
-  const xMin = rect.xMin - (rect.xMin >= ile.xMax - 1e-6 ? RECOUVRE : 0);
-  const xMax = rect.xMax + (rect.xMax <= ile.xMin + 1e-6 ? RECOUVRE : 0);
-  const zMin = rect.zMin - (rect.zMin >= ile.zMax - 1e-6 ? RECOUVRE : 0);
-  const zMax = rect.zMax + (rect.zMax <= ile.zMin + 1e-6 ? RECOUVRE : 0);
-  const l = xMax - xMin;
-  const p = zMax - zMin;
-  return (
-    <group position={[(xMin + xMax) / 2, 0, (zMin + zMax) / 2]}>
-      <mesh
-        geometry={boite(l + 0.06, 0.3, p + 0.06, 0.15, 6)}
-        material={mat(s.joint)}
-        position={[0, -0.21, 0]}
-        receiveShadow
-        raycast={() => null}
-      />
-      <mesh
-        geometry={boite(l + 0.02, 0.55, p + 0.02, 0.27, 6)}
-        material={mat(s.terre)}
-        position={[0, -0.6, 0]}
-        raycast={() => null}
-      />
-      <mesh
-        geometry={boite(l - 0.16, 0.3, p - 0.16, 0.15, 6)}
-        material={mat(s.terreFoncee)}
-        position={[0, -0.95, 0]}
-        raycast={() => null}
       />
     </group>
   );

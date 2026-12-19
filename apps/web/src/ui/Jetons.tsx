@@ -151,7 +151,7 @@ export function NidClavier({ ouvert, onToucher }: { ouvert: boolean; onToucher: 
 /** L'arche de la course, pour le clavier et les lecteurs d'écran (cachée, visible au focus). */
 export function CourseClavier({ onToucher }: { onToucher: () => void }) {
   return (
-    <div className="cache-focus jeton-boite" data-evite-menu="">
+    <div className="cache-focus jeton-course" data-evite-menu="">
       <button type="button" className="bouton bouton-nid" onClick={onToucher}>
         {TEXTES_COURSE.nom}
       </button>

@@ -423,6 +423,40 @@ describe('maison et placement', () => {
     }
   });
 
+  it('petites plantes : un module ou la maison posés dessus les poussent, jamais l’inverse', () => {
+    const sur = (f: Ferme, id: 'fleur1' | 'buisson2' | 'champignons4') => f.disposition[id];
+    // Une fleur juste à droite de la cabane : la chambre posée dessus la pousse à côté.
+    const f = deplacerObjet(ferme(4), 'fleur1', { i: 3, j: 1 }, 0).ferme;
+    expect(sur(f, 'fleur1')).toEqual({ i: 3, j: 1, rotation: 0 });
+    expect(raison(f, { sorte: 'dormir', i: 2, j: 0, etage: 1 })).toBe('ok');
+    const g = pose(f, 'dormir', 2, 0);
+    const chambre = new Set(casesModule({ sorte: 'dormir', i: 2, j: 0 }).map(cle));
+    expect(chambre.has(cle(sur(g, 'fleur1')))).toBe(false);
+    expect(dispositionValide(g)).toBe(true);
+    for (const [id, p] of Object.entries(f.disposition)) {
+      if (id !== 'fleur1') expect(g.disposition[id as keyof typeof g.disposition]).toEqual(p);
+    }
+    // Une plante ne se pose jamais sur un module au sol.
+    expect(verifierPose(g, 'fleur1', { i: 2, j: 0 }, 0)).toEqual({ ok: false, raison: 'occupe' });
+    // La cabane déplacée avec sa maison sur des plantes (buisson en (0, 3), champignons en
+    // (0, 4)) : elles s'écartent, la maison suit.
+    const r = deplacerObjet(g, 'cabane', { i: 0, j: 3 }, 0);
+    expect(r.ok).toBe(true);
+    const maison = new Set(
+      [
+        { i: 0, j: 3 },
+        { i: 1, j: 3 },
+        { i: 0, j: 4 },
+        { i: 1, j: 4 },
+        ...casesModule({ sorte: 'dormir', i: 2, j: 3 }),
+      ].map(cle),
+    );
+    expect(maison.has(cle(sur(r.ferme, 'buisson2')))).toBe(false);
+    expect(maison.has(cle(sur(r.ferme, 'champignons4')))).toBe(false);
+    expect(modulesMaison(r.ferme).map((m) => [m.i, m.j])).toEqual([[2, 3]]);
+    expect(dispositionValide(r.ferme)).toBe(true);
+  });
+
   it('agrandir le terrain : la maison garde sa pose, aucun module offert de plus', () => {
     const f = base();
     const r = acheter({ ...f, xp: xpDu(3) }, 'cabane');
