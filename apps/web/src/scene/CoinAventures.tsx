@@ -33,7 +33,15 @@ import { SEUIL_GLISSE } from './CochonPromeneur';
 import { Fige } from './Fige';
 import { GEO, MAT_INVISIBLE, OmbreDouce, boite, mat, matPelage, melange } from './partage';
 import { Pancarte, textureBrume } from './PorteGlace';
-import { aventureDe, type CristalPlace, type IdCristal, type PlanAventure } from './aventurePlan';
+import {
+  aventureDe,
+  type ColonnesScene,
+  type CristalPlace,
+  type IdCristal,
+  type PlanAventure,
+} from './aventurePlan';
+import { HAUTEUR_LEVE } from './placementScene';
+import type { PieceAventure } from '@foliii/content';
 import type { Rect } from './formeScene';
 import type { Palette } from './palettes';
 import type { Ile } from './plan';
@@ -89,6 +97,10 @@ interface CoinAventuresProps {
   /** Montrer la course (absente en cache-cache, par exemple). */
   course?: boolean | undefined;
   mouvementReduit?: boolean | undefined;
+  /** Colonnes de la place et de la course dans la bande du fond (la ferme, ou le glissé en cours). */
+  colonnes?: ColonnesScene | undefined;
+  /** La pièce soulevée au doigt (elle flotte un peu au-dessus du sol), sinon `null`. */
+  soulevee?: PieceAventure | null | undefined;
 }
 
 /** Un appui (pas un glissé) : `faire`, sinon `autre`. */
@@ -109,23 +121,28 @@ export function CoinAventures({
   onAutre,
   course = true,
   mouvementReduit = false,
+  colonnes,
+  soulevee = null,
 }: CoinAventuresProps): JSX.Element {
-  const plan = useMemo(() => aventureDe(ile), [ile]);
+  const plan = useMemo(() => aventureDe(ile, colonnes), [ile, colonnes]);
+  const leve = (p: PieceAventure) => (soulevee === p ? HAUTEUR_LEVE : 0);
   const cle = `${plan.place.xMin},${plan.place.zMin},${plan.piste.xMax}`;
   const neigeOuverte = ouverts.includes('neige');
   return (
     <group name="coin-des-aventures">
-      <PlaceCristaux
-        key={`place|${cle}|${ouverts.join(',')}`}
-        palette={palette}
-        plan={plan}
-        ouverts={ouverts}
-        niveauNeige={niveauNeige}
-        mouvementReduit={mouvementReduit}
-      />
-      {neigeOuverte && (
-        <RayonDepart palette={palette} plan={plan} mouvementReduit={mouvementReduit} />
-      )}
+      <group position={[0, leve('place'), 0]}>
+        <PlaceCristaux
+          key={`place|${cle}|${ouverts.join(',')}`}
+          palette={palette}
+          plan={plan}
+          ouverts={ouverts}
+          niveauNeige={niveauNeige}
+          mouvementReduit={mouvementReduit}
+        />
+        {neigeOuverte && (
+          <RayonDepart palette={palette} plan={plan} mouvementReduit={mouvementReduit} />
+        )}
+      </group>
       <ZoneAppui
         nom="place-des-cristaux"
         x={(plan.place.xMin + plan.place.xMax) / 2}
@@ -138,17 +155,19 @@ export function CoinAventures({
       />
       {course && (
         <>
-          <PisteCourse key={`piste|${cle}`} palette={palette} plan={plan} />
-          <group position={[plan.arche.x, 0, plan.arche.z]} rotation={[0, Math.PI / 2, 0]}>
-            <OmbresArche palette={palette} />
-            <ArcheCourse
-              palette={palette}
-              ecart={plan.piste.zMax - plan.piste.zMin - 0.15}
-              haut={1.35}
-              onToucher={onToucherCourse}
-              onAutre={onAutre}
-              ombres={false}
-            />
+          <group position={[0, leve('course'), 0]}>
+            <PisteCourse key={`piste|${cle}`} palette={palette} plan={plan} />
+            <group position={[plan.arche.x, 0, plan.arche.z]} rotation={[0, Math.PI / 2, 0]}>
+              <OmbresArche palette={palette} />
+              <ArcheCourse
+                palette={palette}
+                ecart={plan.piste.zMax - plan.piste.zMin - 0.15}
+                haut={1.35}
+                onToucher={onToucherCourse}
+                onAutre={onAutre}
+                ombres={false}
+              />
+            </group>
           </group>
           <ZoneAppui
             nom="piste-de-la-course"

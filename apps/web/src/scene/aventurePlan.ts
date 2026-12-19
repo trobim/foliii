@@ -7,22 +7,52 @@
  * - La place des cristaux : un carré de CASES_PLACE × CASES_PLACE dalles, collé à la route et
  *   aligné sur sa colonne de gauche (la route y mène tout droit). Un cristal sur chaque coin, un
  *   par monde ; au centre, la dalle lumineuse 2 × 2 d'où l'on part.
- * - La course : trois couloirs droits le long de la route, de la place jusqu'à une case du bord
- *   droit de la route ; l'arche de départ au bout près de la place, le podium à l'autre bout.
+ * - La course : trois couloirs droits le long de la route (AVENTURES.largeurs.course cases) ;
+ *   l'arche de départ au bout gauche, le podium à l'autre bout. Les deux glissent dans la bande
+ *   du fond (colonnes de la ferme, `aventures` ; Fabio, 19 décembre 2026).
  *
  * Tout suit l'île (plan.ts `Ile`) : quand la ferme grandit, la route recule et le coin des
  * aventures recule avec elle.
  */
-import type { MondeId } from '@foliii/content';
+import { AVENTURES, type MondeId, type PieceAventure } from '@foliii/content';
 import type { Rect } from './formeScene';
 import type { Ile } from './plan';
 
 /** Côté de la place des cristaux (cases). */
-export const CASES_PLACE = 4;
+export const CASES_PLACE = AVENTURES.largeurs.place;
 /** Nombre de couloirs de la course. */
 export const COULOIRS = 3;
-/** Cases d'herbe entre la place et la piste. */
-export const ECART_PISTE = 1;
+/** Colonne de chaque pièce dans la bande (game-core `ColonnesAventures`). */
+export type ColonnesScene = Readonly<Record<PieceAventure, number>>;
+
+/**
+ * Largeur utile de la bande du fond (cases) : la largeur de la route, moins une case d'herbe au
+ * bout droit (rien ne colle à la porte de départ des villageois).
+ */
+export function largeurBande(ile: Ile): number {
+  return ile.route.xMax - ile.route.xMin - 1;
+}
+
+const borne = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+
+/**
+ * Les colonnes gardées dans une bande de `largeur` cases, sans chevauchement (écart compris) :
+ * chacune est d'abord ramenée dans la bande, puis la seconde (dans l'ordre de gauche à droite)
+ * est poussée après la première, et la première recule si la seconde touche le bout.
+ */
+export function colonnesDans(c: ColonnesScene, largeur: number): ColonnesScene {
+  const { largeurs, ecart } = AVENTURES;
+  const [a, b]: [PieceAventure, PieceAventure] =
+    c.place <= c.course ? ['place', 'course'] : ['course', 'place'];
+  let ca = borne(Math.round(c[a]), 0, Math.max(0, largeur - largeurs[a]));
+  let cb = borne(Math.round(c[b]), 0, Math.max(0, largeur - largeurs[b]));
+  cb = Math.max(cb, ca + largeurs[a] + ecart);
+  if (cb + largeurs[b] > largeur) {
+    cb = Math.max(0, largeur - largeurs[b]);
+    ca = Math.max(0, Math.min(ca, cb - ecart - largeurs[a]));
+  }
+  return { [a]: ca, [b]: cb } as unknown as ColonnesScene;
+}
 
 /** Un cristal sur un coin de la place : le monde, et le centre de sa case. */
 /** Ce qu'un cristal ouvre : un monde, ou le retour à la ferme (au Mont Givre). */
@@ -49,13 +79,20 @@ export interface PlanAventure {
   podium: { x: number; z: number };
 }
 
-/** Le coin des aventures d'une île (voir l'en-tête). */
-export function aventureDe(ile: Ile): PlanAventure {
+/**
+ * Le coin des aventures d'une île (voir l'en-tête), avec la place et la course aux colonnes
+ * `colonnes` (AVENTURES.depart par défaut), gardées dans la bande (`colonnesDans`).
+ */
+export function aventureDe(
+  ile: Ile,
+  colonnes: ColonnesScene = AVENTURES.depart,
+): PlanAventure {
   const { route } = ile;
   const c = CASES_PLACE;
+  const col = colonnesDans(colonnes, largeurBande(ile));
   const place: Rect = {
-    xMin: route.xMin,
-    xMax: route.xMin + c,
+    xMin: route.xMin + col.place,
+    xMax: route.xMin + col.place + c,
     zMin: route.zMin - c,
     zMax: route.zMin,
   };
@@ -73,9 +110,8 @@ export function aventureDe(ile: Ile): PlanAventure {
     { monde: 'espace', x: place.xMax - 0.5, z: place.zMax - 0.5 },
   ];
   const piste: Rect = {
-    xMin: place.xMax + ECART_PISTE,
-    // Une case d'herbe au bout : le podium ne colle pas à la porte de départ des villageois.
-    xMax: route.xMax - 1,
+    xMin: route.xMin + col.course,
+    xMax: route.xMin + col.course + AVENTURES.largeurs.course,
     zMin: route.zMin - COULOIRS,
     zMax: route.zMin,
   };

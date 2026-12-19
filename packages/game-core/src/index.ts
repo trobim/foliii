@@ -53,6 +53,13 @@ export {
   tirerQuetesDuJour,
   type QueteDuJourEnCours,
 } from './quetesDuJour';
+/* Coin des aventures : place des cristaux et course qui glissent derrière l'enclos. */
+export {
+  colonnesAventures,
+  colonnesValides,
+  deplacerAventure,
+  type ColonnesAventures,
+} from './aventures';
 /* v6 : placement libre des objets de la ferme (surbrillance, glisser-poser, achats). */
 export {
   aDeLaPlacePour,
