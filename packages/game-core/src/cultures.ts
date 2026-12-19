@@ -1,6 +1,7 @@
 import {
   ARBRES,
   ARBRES_POTS,
+  PARCELLES,
   CULTURES,
   EMPLACEMENTS_VERGER,
   ETAPES_ARBRE,
@@ -16,6 +17,7 @@ import {
   estPot,
   type ArbreId,
   type ArbrePotId,
+  type ParcelleId,
   type EtapeArbre,
   type EtapePotager,
   type FruitId,
@@ -185,18 +187,18 @@ export interface CultureEnPlace<E> {
   index: number;
   case: CaseFerme;
   etat: E;
-  objet?: ArbrePotId;
+  objet?: ArbrePotId | ParcelleId;
 }
 
 /** Les parcelles du potager (vide si pas acheté), avec leur case et leur état à `t`. */
 export function parcellesPotager(ferme: Ferme, t: number): CultureEnPlace<EtatParcelle>[] {
-  return casesCultures(ferme)
-    .filter((c) => c.extension === 'potager')
-    .map((c) => ({
-      index: c.index,
-      case: { i: c.i, j: c.j },
-      etat: etatParcelle(ferme, c.index, t),
-    }));
+  // Chaque bac est un objet déplaçable (PARCELLES) : sa case est dans la disposition.
+  return casesCultures(ferme).map((c) => ({
+    index: c.index,
+    case: { i: c.i, j: c.j },
+    etat: etatParcelle(ferme, c.index, t),
+    objet: PARCELLES[c.index]!,
+  }));
 }
 
 /**

@@ -11,6 +11,8 @@ import {
   TAILLES_FERME,
   bornesGrille,
   estArbrePot,
+  estParcelle,
+  PARCELLES,
   type AchatId,
   type CoteAcces,
   type ObjetDeplacable,
@@ -21,10 +23,10 @@ import { tailleGrille } from './achats';
 import {
   bandesFerme,
   bandesParCote,
-  casesCultures,
   estExtension,
   rectangleAvec,
   repereArbre,
+  repereParcelle,
   type BandesParCote,
 } from './extensions';
 import { caseTournee, casesSolModules, maisonTournee, modulesDe } from './maisonCases';
@@ -50,8 +52,9 @@ import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
  * Extensions (13 décembre 2026) : la ferme est un RECTANGLE, la ferme de la cabane plus les
  * bandes achetées (`rectangleFerme`, extensions.ts). Le placement vaut partout dedans. Un point
  * fixe sur un bord de la ferme de la cabane (le portillon, sur le bord avant) suit ce bord quand
- * une bande s'y ajoute (`portillonDe`). Les cultures du potager et du verger (`casesCultures`)
- * sont des cases interdites et des murs, comme le décor : on n'y pose rien, on n'y passe pas.
+ * une bande s'y ajoute (`portillonDe`). Les bacs du potager (`PARCELLES`) et les grands pots du
+ * verger (`ARBRES_POTS`) sont des objets déplaçables (19 décembre 2026), posés dans leur bande à
+ * l'achat.
  *
  * « Atteignable » (docs/game-design.md 9.1) : remplissage 4 directions depuis le portillon ;
  * murs = les cases des objets présents (la cabane comprise). Une disposition est valide si chaque
@@ -216,10 +219,10 @@ function plateauDeTaille(
 
 /**
  * Le plateau de cette ferme : sa taille suit le niveau de la cabane (`tailleGrille`), ses bords
- * les extensions achetées (`bandesParCote`), ses murs du décor les cultures (`casesCultures`).
+ * les extensions achetées (`bandesParCote`).
  */
 const plateauDe = (ferme: Ferme): Plateau =>
-  plateauDeTaille(tailleGrille(ferme), bandesParCote(ferme), casesCultures(ferme));
+  plateauDeTaille(tailleGrille(ferme), bandesParCote(ferme));
 
 const indice = (pl: Plateau, c: CaseFerme) => (c.j - pl.jMin) * pl.colonnes + (c.i - pl.iMin);
 
@@ -961,7 +964,11 @@ export function caseApparition(
       : undefined;
   // Un arbre du verger (grand pot) se pose à son repère dans la bande (EMPLACEMENTS_VERGER), ou au
   // plus près dans la bande, sinon dans toute la ferme.
-  const repere = estArbrePot(objet) ? repereArbre(ferme, ARBRES_POTS.indexOf(objet)) : null;
+  const repere = estArbrePot(objet)
+    ? repereArbre(ferme, ARBRES_POTS.indexOf(objet))
+    : estParcelle(objet)
+      ? repereParcelle(ferme, PARCELLES.indexOf(objet))
+      : null;
   if (bande && repere) {
     const rotations = rotationsDepuis(o.rotationDepart);
     return (
@@ -1047,21 +1054,23 @@ function evoluerCabane(ferme: Ferme): Ferme {
   }
   const disposition: Disposition = { ...ferme.disposition, cabane: pose };
   // Les plantes que le joueur n'a pas déplacées suivent leur bord (pose de départ de la taille),
-  // et les grands pots du verger restés à leur repère suivent la bande du verger.
+  // et les grands pots du verger et les bacs du potager restés à leur repère suivent leur bande.
   if (avant !== undefined) {
     for (const o of OBJETS_DEPLACABLES) {
       if (o.plante && memePose(disposition[o.id], poseDepart(o, avant))) {
         disposition[o.id] = poseDepart(o, pl.taille);
       }
     }
-    ARBRES_POTS.forEach((id, n) => {
+    const suivre = (id: ObjetId, repere: (taille?: number) => CaseFerme | null) => {
       const p = disposition[id];
-      const avantIci = repereArbre(ferme, n, avant);
-      const apres = repereArbre(ferme, n);
+      const avantIci = repere(avant);
+      const apres = repere();
       if (p && avantIci && apres && p.i === avantIci.i && p.j === avantIci.j) {
         disposition[id] = { ...apres, rotation: p.rotation };
       }
-    });
+    };
+    ARBRES_POTS.forEach((id, n) => suivre(id, (t) => repereArbre(ferme, n, t)));
+    PARCELLES.forEach((id, n) => suivre(id, (t) => repereParcelle(ferme, n, t)));
   }
   return { ...ferme, disposition };
 }

@@ -3,6 +3,8 @@ import {
   EXTENSIONS,
   EMPLACEMENTS_VERGER,
   EXTENSIONS_ACHETABLES,
+  PARCELLES,
+  PARCELLES_POTAGER,
   bornesGrille,
   type CoteFerme,
   type EmplacementBande,
@@ -194,24 +196,33 @@ function caseDeBande(
 }
 
 /**
- * Les cases réservées aux parcelles du potager, dans l'ordre de PARCELLES_POTAGER. Seulement si le
- * potager est acheté, avec un côté. Ce sont des murs : on n'y pose aucun objet et on n'y marche pas
- * (placement.ts). Elles suivent leur bande quand la cabane grandit. Pour la scène (où dessiner
- * chaque parcelle) et l'interface (où toucher). Les arbres du verger, eux, sont des objets
- * déplaçables dans leur grand pot (`ARBRES_POTS`, 19 décembre 2026) : leur case est dans la
- * disposition.
+ * Les cases des bacs du potager (objets déplaçables `PARCELLES`, Fabio, 19 décembre 2026), dans
+ * l'ordre de PARCELLES : la case de chaque bac dans la disposition. Seulement si le potager est
+ * acheté. Pour la scène (où dessiner chaque bac) et l'interface (où toucher). Ce ne sont plus des
+ * murs du décor : un bac est un objet comme les autres (placement.ts).
  */
 export function casesCultures(ferme: Ferme): CaseCulture[] {
-  const { min, max } = bornesGrille(tailleGrille(ferme));
-  const res: CaseCulture[] = [];
-  for (const e of extensionsDe(ferme)) {
-    if (e.id !== 'potager') continue;
-    const def = EXTENSIONS_ACHETABLES.find((x) => x.id === e.id)!;
-    def.emplacements.forEach((emp, index) => {
-      res.push({ extension: e.id as ExtensionCultivee, index, ...caseDeBande(e, emp, min, max) });
-    });
-  }
-  return res;
+  if (!ferme.achats.includes('potager')) return [];
+  return PARCELLES.flatMap((id, index) => {
+    const p = ferme.disposition[id];
+    return p ? [{ extension: 'potager' as const, index, i: p.i, j: p.j }] : [];
+  });
+}
+
+/**
+ * Le repère du bac n° `n` du potager (PARCELLES_POTAGER[n]) dans la bande du potager, là où il se
+ * pose à l'achat (`caseApparition`), dans la ferme de la cabane de côté `taille` (celle de la
+ * ferme par défaut) ; `null` sans potager acheté.
+ */
+export function repereParcelle(
+  ferme: Ferme,
+  n: number,
+  taille: number = tailleGrille(ferme),
+): CaseFerme | null {
+  const { min, max } = bornesGrille(taille);
+  const e = extensionsDe(ferme).find((x) => x.id === 'potager');
+  const emp = PARCELLES_POTAGER[n];
+  return e && emp ? caseDeBande(e, emp, min, max) : null;
 }
 
 /**

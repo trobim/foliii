@@ -23,6 +23,9 @@ import {
   ARBRES_POTS,
   EMPLACEMENTS_VERGER,
   estArbrePot,
+  estParcelle,
+  PARCELLES,
+  PARCELLES_POTAGER,
   estPlante,
   PLACEMENT,
   TEXTES_PLACEMENT,
@@ -321,7 +324,7 @@ describe('rotation et accès', () => {
     for (const id of POTS) expect(objet(id).acces).toEqual([]);
     expect(objet('gardeManger').acces).toEqual([]);
     for (const o of SANS_CABANE) {
-      if (!TOUJOURS.includes(o.id) && !estArbrePot(o.id) && !estPot(o.id)) {
+      if (!TOUJOURS.includes(o.id) && !estArbrePot(o.id) && !estParcelle(o.id) && !estPot(o.id)) {
         expect(o.acces.length, o.id).toBeGreaterThan(0);
       }
     }
@@ -347,6 +350,16 @@ describe('rotation et accès', () => {
     expect(g.achat).toBeUndefined();
     expect(casesDe(g)).toEqual(['2,4', '3,4']);
     expect(TEXTES_PLACEMENT.objets.gardeManger).toBe('Garde-manger');
+  });
+
+  it('un bac 1 × 1 par parcelle du potager, qui vient avec le potager, avant son nid', () => {
+    expect(PARCELLES).toHaveLength(PARCELLES_POTAGER.length);
+    const rang = (id: ObjetId) => OBJETS_DEPLACABLES.findIndex((o) => o.id === id);
+    for (const id of PARCELLES) {
+      expect(objet(id)).toMatchObject({ taille: { largeur: 1, profondeur: 1 }, achat: 'potager' });
+      expect(objet(id).acces).toEqual([]);
+      expect(rang(id)).toBeLessThan(rang('nid3'));
+    }
   });
 
   it('un grand pot 2 × 2 par arbre du verger, qui vient avec le verger', () => {

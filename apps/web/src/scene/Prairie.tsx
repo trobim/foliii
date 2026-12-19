@@ -596,10 +596,8 @@ export function Prairie({
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les
   // contournent), et pavés du chemin de la porte de la cabane au portillon (game-core
   // `cheminCabane` ; pendant un déplacement accepté, tel qu'il serait avec cette pose).
-  // Les parcelles et les arbres (potager, verger) sont des murs du décor : ils comptent comme pris.
+  // Les bacs du potager et les grands pots du verger sont des objets : `casesOccupees` les compte.
   const cultures = marche?.cultures;
-  // Les parcelles du potager (les grands pots du verger sont des objets : `casesOccupees`).
-  const casesCultures = (cultures?.parcelles ?? []).map((c) => cleCase(c.case));
   // La maison en modules (game-core `voisinsMaison`) ; sans données, la cabane de base seule.
   const noeuds = useNoeudsMaison(marche?.maison, placement, plan.taille);
   // Pendant un déplacement de la cabane, la maison montrée tourne avec la rotation visée.
@@ -611,9 +609,7 @@ export function Prairie({
     [noeuds, poseCabane.i, poseCabane.j, poseCabane.rotation, rotationVisee],
   );
   const casesMaison = casesSolMaison(noeuds);
-  const clePrises = [
-    ...new Set([...casesOccupees(placement, plan.taille), ...casesCultures, ...casesMaison]),
-  ]
+  const clePrises = [...new Set([...casesOccupees(placement, plan.taille), ...casesMaison])]
     .sort()
     .join(';');
   const chemin = cheminEnScene(placement, deplacement, plan.taille, plan.bandes);
@@ -624,7 +620,6 @@ export function Prairie({
     ...new Set([
       ...casesOccupees(placement, plan.taille, true),
       ...chemin.map(cleCase),
-      ...casesCultures,
       ...casesMaison,
     ]),
   ]
@@ -636,7 +631,7 @@ export function Prairie({
   // (game-core : elle n'est pas un mur), même posée devant le bec du biberon.
   // Les modules au sol de la maison, eux, sont des murs.
   const clePrisesSansPlantes = [
-    ...new Set([...casesOccupees(placement, plan.taille, true), ...casesCultures, ...casesMaison]),
+    ...new Set([...casesOccupees(placement, plan.taille, true), ...casesMaison]),
   ]
     .sort()
     .join(';');

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   ARBRES_POTS,
+  PARCELLES,
   ACHATS,
   ARBRES,
   COTES_FERME,
@@ -48,6 +49,7 @@ import {
   avancerFerme,
   bandesFerme,
   casesCultures,
+  casesPossibles,
   creerFerme,
   dispositionValide,
   dureeCulture,
@@ -889,6 +891,41 @@ describe('les arbres du verger dans leur grand pot, déplaçables (Fabio, 19 dé
       return p.i >= v.iMin && p.i + 1 <= v.iMax && p.j >= v.jMin && p.j + 1 <= v.jMax;
     });
     expect(dedans.length).toBeGreaterThanOrEqual(2);
+    expect(dispositionValide(g)).toBe(true);
+  });
+});
+
+describe('les bacs du potager, déplaçables (Fabio, 19 décembre 2026)', () => {
+  it('à l’achat, les 6 bacs se posent à leur repère dans la bande ; ce sont des objets', () => {
+    const f = avec(['potager', 'gauche']);
+    expect(objetsPresents(f)).toEqual(expect.arrayContaining([...PARCELLES, 'nid3']));
+    const p = parcellesPotager(f, T0);
+    expect(p.map((c) => [c.index, c.objet])).toEqual(PARCELLES.map((id, n) => [n, id]));
+    for (const c of p)
+      expect(c.case).toEqual({ i: f.disposition[c.objet!].i, j: f.disposition[c.objet!].j });
+    expect(dispositionValide(f)).toBe(true);
+  });
+
+  it('un bac se pose n’importe où, avec ce qui y pousse ; sa place libérée accueille un objet', () => {
+    let f = ok(avec(['potager', 'droite']), planter(2, 'salade'), T0);
+    const ancien = f.disposition.parcelle3;
+    // Une case possible dans la ferme de la cabane (hors de la bande du potager, à droite).
+    const vers = casesPossibles(f, 'parcelle3', 0).find((c) => c.i >= 0 && c.i <= 5)!;
+    expect(vers).toBeDefined();
+    f = ok(f, { type: 'deplacerObjet', objet: 'parcelle3', vers, rotation: 0 }, T0);
+    const c = parcellesPotager(f, T0).find((x) => x.index === 2)!;
+    expect(c.case).toEqual(vers);
+    expect(c.etat).toMatchObject({ etat: 'plante', legume: 'salade' });
+    expect(peutPoser(f, 'piquou', vers, 0)).toBe(false);
+    expect(peutPoser(f, 'piquou', ancien, 0)).toBe(true);
+  });
+
+  it('ancienne sauvegarde (potager sans bacs dans la disposition) : bacs posés à leur repère', () => {
+    const f = avec(['potager', 'arriere']);
+    const b = JSON.parse(JSON.stringify(f)) as { disposition: Record<string, unknown> };
+    for (const id of PARCELLES) delete b.disposition[id];
+    const g = migrerFerme(b)!;
+    for (const id of PARCELLES) expect(g.disposition[id], id).toEqual(f.disposition[id]);
     expect(dispositionValide(g)).toBe(true);
   });
 });

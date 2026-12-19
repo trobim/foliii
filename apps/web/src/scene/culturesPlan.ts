@@ -19,11 +19,13 @@ import {
   EXTENSIONS,
   POTS,
   bornesGrille,
+  estArbrePot,
   type ArbreId,
   type ArbrePotId,
   type EmplacementBande,
   type FruitId,
   type LegumeId,
+  type ParcelleId,
   type PotId,
   type RecolteId,
 } from '@foliii/content';
@@ -996,7 +998,7 @@ export interface CulturePosee {
   /** N° de la parcelle ou de l'arbre ; rang du pot dans POTS ; 0 pour le garde-manger. */
   index: number;
   /** L'objet déplaçable (grand pot d'un arbre, petit pot, garde-manger). */
-  objet?: ArbrePotId | PotId | 'gardeManger';
+  objet?: ArbrePotId | ParcelleId | PotId | 'gardeManger';
   case: CaseFerme;
   x: number;
   z: number;
@@ -1032,7 +1034,7 @@ export function culturesPosees(
   ): CulturePosee => {
     // Un arbre est au centre de son grand pot (2 × 2 cases, `case` = son coin).
     const [x, z] = centreCase(c.case);
-    const d = c.objet ? 0.5 : 0;
+    const d = c.objet && estArbrePot(c.objet) ? 0.5 : 0;
     return {
       genre,
       index: c.index,
