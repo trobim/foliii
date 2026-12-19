@@ -10,9 +10,11 @@ import {
   EXTENSIONS_ACHETABLES,
   FERME_GRILLE,
   FRUITS,
+  GARDE_MANGER,
   LEGUMES,
   NOURRITURES,
   PARCELLES_POTAGER,
+  SORTES_STOCK,
   TEXTES_CULTURES,
   VERGER,
   XP,
@@ -106,6 +108,72 @@ describe('le verger (extension, genre verger)', () => {
   });
 });
 
+describe('plantations payantes (19 décembre 2026)', () => {
+  it('graines : carotte 2, salade 3, pissenlit 5 pièces ; un arbre 50 pièces', () => {
+    expect(LEGUMES.map((l) => [l.id, l.prixGraine])).toEqual([
+      ['carotte', 2],
+      ['salade', 3],
+      ['pissenlit', 5],
+    ]);
+    for (const a of ARBRES) expect(a.prix, a.id).toBe(50);
+  });
+
+  it('planter rapporte toujours : un pot plein vaut plus que sa graine, moins d’une pièce par minute', () => {
+    for (const l of LEGUMES) {
+      // Chaque légume coûte moins de 2 pièces en pot, et le pot rend toujours au moins sa graine
+      // en repas (3 légumes pour une graine).
+      expect(l.prixGraine / CULTURES.recolteParPot, l.id).toBeLessThan(2);
+      expect(l.prixGraine, l.id).toBeGreaterThan(0);
+      expect(Number.isInteger(l.prixGraine), l.id).toBe(true);
+    }
+    // Plus cher quand ça pousse plus longtemps et que ça fait plus plaisir.
+    for (let i = 1; i < LEGUMES.length; i++)
+      expect(LEGUMES[i]!.prixGraine).toBeGreaterThan(LEGUMES[i - 1]!.prixGraine);
+  });
+});
+
+describe('le garde-manger', () => {
+  it('7 sortes comptées : granulés, 3 légumes, 3 fruits ; ni foin ni champignon', () => {
+    expect(SORTES_STOCK).toEqual([
+      'granules',
+      ...LEGUMES.map((l) => l.id),
+      ...FRUITS.map((f) => f.id),
+    ]);
+    expect(SORTES_STOCK).not.toContain('foin');
+    expect(SORTES_STOCK).not.toContain('champignons-exotiques');
+  });
+
+  it('le foin est gratuit, les granulés sont comptés, « Légumes » quitte le menu', () => {
+    const n = (id: string) => NOURRITURES.find((x) => x.id === id)!;
+    expect(n('foin').comptee).toBeUndefined();
+    expect(n('foin').retireeDuMenu).toBeUndefined();
+    expect(n('granules').comptee).toBe(true);
+    expect(n('legumes').retireeDuMenu).toBe(true);
+    // Les champignons gardent leur propre stock à recharge (CHAMPIGNONS).
+    expect(n('champignons-exotiques').comptee).toBeUndefined();
+    expect(n('champignons-exotiques').retireeDuMenu).toBeUndefined();
+  });
+
+  it('40 places au départ ; on démarre avec 5 granulés et 3 carottes', () => {
+    expect(GARDE_MANGER.placesDepart).toBe(40);
+    expect(GARDE_MANGER.depart).toEqual({ granules: 5, carotte: 3 });
+    expect(GARDE_MANGER.cadeauMigration).toEqual({ granules: 5, carotte: 3 });
+    for (const stock of [GARDE_MANGER.depart, GARDE_MANGER.cadeauMigration]) {
+      const total = Object.values(stock).reduce((a, b) => a + (b ?? 0), 0);
+      expect(total).toBeLessThanOrEqual(GARDE_MANGER.placesDepart);
+      for (const [sorte, q] of Object.entries(stock)) {
+        expect(SORTES_STOCK).toContain(sorte);
+        expect(Number.isInteger(q) && q! > 0).toBe(true);
+      }
+    }
+  });
+
+  it('un sac de 10 granulés pour 5 pièces : il tient dans un garde-manger vide', () => {
+    expect(GARDE_MANGER.sacGranules).toEqual({ quantite: 10, prix: 5 });
+    expect(GARDE_MANGER.sacGranules.quantite).toBeLessThan(GARDE_MANGER.placesDepart);
+  });
+});
+
 describe('emplacements des cultures dans la bande', () => {
   const tous: [string, readonly EmplacementBande[]][] = [
     ['potager', PARCELLES_POTAGER],
@@ -149,8 +217,9 @@ describe('emplacements des cultures dans la bande', () => {
 });
 
 describe('récoltes, XP et textes des cultures', () => {
-  it('un panier par sorte de récolte, 20 au plus', () => {
-    expect(CULTURES.stockMax).toBe(20);
+  it('une récolte donne 3 légumes dans un pot, 4 dans une parcelle du potager', () => {
+    expect(CULTURES).toEqual({ recolteParPot: 3, recolteParParcelle: 4 });
+    expect(CULTURES.recolteParParcelle).toBeGreaterThan(CULTURES.recolteParPot);
   });
 
   it('planter et récolter rapportent un peu d’XP (moins qu’une envie)', () => {
@@ -165,7 +234,8 @@ describe('récoltes, XP et textes des cultures', () => {
       const r = t
         .replaceAll('{nom}', 'Abcdefghijkl')
         .replaceAll('{type}', 'pissenlit')
-        .replaceAll('{n}', '20')
+        .replaceAll('{n}', '120')
+        .replaceAll('{max}', '120')
         .replaceAll('{duree}', '23 h 59 min');
       expect(t.trim().length).toBeGreaterThan(0);
       expect(r.length, t).toBeLessThanOrEqual(70);
@@ -179,14 +249,32 @@ describe('récoltes, XP et textes des cultures', () => {
   it('seulement les modèles {nom} {type} {n} {duree}, sans émoji, sans punition', () => {
     const tous = [
       ...chaines(TEXTES_CULTURES),
-      ...ACHATS.filter((a) => a.ou === 'extension').flatMap((a) => [a.pitch, a.achete]),
+      ...ACHATS.filter((a) => a.ou === 'extension' || a.ou === 'gardeManger').flatMap((a) => [
+        a.pitch,
+        a.achete,
+      ]),
     ];
     for (const t of tous) {
       for (const m of t.match(/\{[^}]*\}/g) ?? [])
-        expect(['{nom}', '{type}', '{n}', '{duree}']).toContain(m);
+        expect(['{nom}', '{type}', '{n}', '{max}', '{duree}']).toContain(m);
       expect(t).not.toMatch(/\p{Extended_Pictographic}/u);
       expect(t).not.toMatch(/vend|pourri|perdu|amende|pénalité|puni|mort/i);
     }
+  });
+
+  it('les textes demandés par le contrat des plantations sont là', () => {
+    const T = TEXTES_CULTURES;
+    expect(T.panier.vide).toBe('Plus de {type} ! Plante-en dans un pot.');
+    expect(T.panier.videFruit).toBe('Plus de {type} ! Cueille-en au verger.');
+    expect(T.panier.videGranules).toBe('Plus de {type} ! Achètes-en au garde-manger.');
+    expect(T.panier.plein).toBe('Ton garde-manger déborde ! Fais goûter tes cochons d’Inde.');
+    expect(T.libelles.prix).toBe('{n}');
+    expect(T.libelles.donne).toBe('donne {n}');
+    expect(T.gardeManger.places).toBe('{n} / {max} places');
+    expect(T.gardeManger.granules).toBe('Granulés');
+    // Boutons en un mot.
+    for (const b of [T.gardeManger.granules, T.gardeManger.fermer, T.gardeManger.agrandir])
+      expect(b).not.toMatch(/\s/);
   });
 
   it('noms courts, émoji pour les icônes et description visuelle feutrine', () => {

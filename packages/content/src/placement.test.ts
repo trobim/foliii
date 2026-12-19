@@ -16,6 +16,10 @@ import {
   decorDeTaille,
   OBJETS_DEPLACABLES,
   PLANTES,
+  POTS,
+  POTS_ACHETABLES,
+  POTS_OFFERTS,
+  estPot,
   ARBRES_POTS,
   EMPLACEMENTS_VERGER,
   estArbrePot,
@@ -46,8 +50,11 @@ function casesDe(o: ObjetDeplacable): string[] {
 
 const interdites = new Set(CASES_INTERDITES.map(([i, j]) => `${i},${j}`));
 const objet = (id: ObjetId) => OBJETS_DEPLACABLES.find((o) => o.id === id)!;
-/** Objets toujours là, sans achat ni remplacement : le nid, Piquou, la boîte aux lettres. */
-const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite', 'course'];
+/**
+ * Objets toujours là, sans achat ni remplacement : le nid, Piquou, la boîte aux lettres, la
+ * course, et depuis le 19 décembre 2026 le garde-manger et les deux pots offerts.
+ */
+const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite', 'course', 'gardeManger', 'pot1', 'pot2'];
 /**
  * Les objets autres que la cabane et les petites plantes (leurs poses de départ dépendent de la
  * taille de la ferme ; celles des plantes sont vérifiées par game-core, `dispositionDepart`).
@@ -308,13 +315,38 @@ describe('rotation et accès', () => {
     expect(objet('boite').acces).toEqual([]);
     expect(objet('course').acces).toEqual([]);
     expect(objet('cabane').acces).toEqual([]);
-    // Les grands pots du verger non plus : seul le joueur les touche (planter, cueillir).
+    // Les grands pots du verger non plus : seul le joueur les touche (planter, cueillir). Ni les
+    // petits pots, ni le garde-manger.
     for (const id of ARBRES_POTS) expect(objet(id).acces).toEqual([]);
+    for (const id of POTS) expect(objet(id).acces).toEqual([]);
+    expect(objet('gardeManger').acces).toEqual([]);
     for (const o of SANS_CABANE) {
-      if (!TOUJOURS.includes(o.id) && !estArbrePot(o.id)) {
+      if (!TOUJOURS.includes(o.id) && !estArbrePot(o.id) && !estPot(o.id)) {
         expect(o.acces.length, o.id).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('6 petits pots 1 × 1 : pot1 et pot2 offerts près de la cabane, les autres achetés', () => {
+    for (const id of POTS) {
+      expect(estPot(id)).toBe(true);
+      expect(objet(id).taille).toEqual({ largeur: 1, profondeur: 1 });
+      expect(TEXTES_PLACEMENT.objets[id]).toBe('Petit pot');
+    }
+    for (const id of POTS_OFFERTS) expect(objet(id).achat, id).toBeUndefined();
+    for (const id of POTS_ACHETABLES) expect(objet(id).achat, id).toBe(id);
+    // De chaque côté de la case devant la porte de la cabane (1, 2).
+    expect(casesDe(objet('pot1'))).toEqual(['0,2']);
+    expect(casesDe(objet('pot2'))).toEqual(['2,2']);
+    expect(estPot('arbre1')).toBe(false);
+  });
+
+  it('le garde-manger : 2 × 1, là dès le départ, contre le fond à droite de la cabane', () => {
+    const g = objet('gardeManger');
+    expect(g.taille).toEqual({ largeur: 2, profondeur: 1 });
+    expect(g.achat).toBeUndefined();
+    expect(casesDe(g)).toEqual(['2,0', '3,0']);
+    expect(TEXTES_PLACEMENT.objets.gardeManger).toBe('Garde-manger');
   });
 
   it('un grand pot 2 × 2 par arbre du verger, qui vient avec le verger', () => {

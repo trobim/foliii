@@ -168,6 +168,9 @@ export type ObjetId =
   | 'nid4'
   // Verger : les arbres, chacun dans son grand pot (Fabio, 19 décembre 2026).
   | ArbrePotId
+  // Plantations payantes (19 décembre 2026) : les petits pots et le garde-manger.
+  | PotId
+  | 'gardeManger'
   | 'piquou'
   | 'boite'
   // Mini-jeu : l'arche de départ de la course.
@@ -210,6 +213,27 @@ export type ArbrePotId = 'arbre1' | 'arbre2' | 'arbre3';
 export const ARBRES_POTS = ['arbre1', 'arbre2', 'arbre3'] as const satisfies readonly ArbrePotId[];
 export const estArbrePot = (id: string): id is ArbrePotId =>
   (ARBRES_POTS as readonly string[]).includes(id);
+
+/**
+ * Les petits pots (19 décembre 2026) : 1 × 1 case, à la taille d'un cochon d'Inde. Une plante à la
+ * fois, mêmes graines (LEGUMES), mêmes prix et mêmes temps que le potager ; une récolte donne
+ * CULTURES.recolteParPot légumes. `pot1` et `pot2` sont offerts dès le départ (POTS_OFFERTS), près
+ * de la cabane ; `pot3` à `pot6` s'achètent (POTS_ACHETABLES, marche.ts), un par un. Ce sont des
+ * murs pour les cochons d'Inde, sans accès exigé (seul le joueur les touche). L'état d'un pot vit
+ * dans la sauvegarde sous son id (game-core).
+ */
+export type PotId = 'pot1' | 'pot2' | 'pot3' | 'pot4' | 'pot5' | 'pot6';
+export const POTS = [
+  'pot1',
+  'pot2',
+  'pot3',
+  'pot4',
+  'pot5',
+  'pot6',
+] as const satisfies readonly PotId[];
+/** Les pots là dès le départ, sans achat (et donnés aux joueurs qui avaient déjà une ferme). */
+export const POTS_OFFERTS = ['pot1', 'pot2'] as const satisfies readonly PotId[];
+export const estPot = (id: string): id is PotId => (POTS as readonly string[]).includes(id);
 
 /** Genre d'une petite plante : son dessin dans la scène. */
 export type GenrePlante = 'fleur' | 'buisson' | 'champignons';
@@ -454,6 +478,82 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     acces: ['avant', 'arriere', 'gauche', 'droite'],
     achat: 'aireJeu',
     visuel: 'Rampe large à taquets vers une plateforme ronde basse, arche de feutre.',
+  },
+  {
+    // Le garde-manger (19 décembre 2026) : là dès le départ, contre la clôture du fond, à droite
+    // de la cabane. 2 × 1 : un buffet bas aussi long qu'un cochon d'Inde (≈ 1,6 case), assez large
+    // pour que ses étagères montrent ce qu'il range. Seul le joueur le touche (sa carte).
+    id: 'gardeManger',
+    taille: { largeur: 2, profondeur: 1 },
+    caseDepart: { i: 2, j: 0 },
+    rotationDepart: 0,
+    acces: [],
+    visuel:
+      'Petit buffet en bois miel, étagères ouvertes vers l’avant : botte, sac de granulés, légumes, fruits.',
+  },
+  {
+    // Offert : à côté de la porte de la cabane (à gauche de la case devant la porte).
+    id: 'pot1',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 0, j: 2 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, récolter) : aucun accès cochon exigé.
+    acces: [],
+    visuel: 'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune dedans.',
+  },
+  {
+    // Offert : à côté de la porte de la cabane (à droite de la case devant la porte).
+    id: 'pot2',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 2, j: 2 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, récolter) : aucun accès cochon exigé.
+    acces: [],
+    visuel: 'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune dedans.',
+  },
+  {
+    // Acheté : posé à l'achat sur une case libre (`caseApparition`) ; ce n'est qu'un repère.
+    id: 'pot3',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 3, j: 1 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, récolter) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'pot3',
+    visuel: 'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune dedans.',
+  },
+  {
+    // Acheté : posé à l'achat sur une case libre (`caseApparition`) ; ce n'est qu'un repère.
+    id: 'pot4',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 3, j: 2 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, récolter) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'pot4',
+    visuel: 'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune dedans.',
+  },
+  {
+    // Acheté : posé à l'achat sur une case libre (`caseApparition`) ; ce n'est qu'un repère.
+    id: 'pot5',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 2, j: 3 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, récolter) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'pot5',
+    visuel: 'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune dedans.',
+  },
+  {
+    // Acheté : posé à l'achat sur une case libre (`caseApparition`) ; ce n'est qu'un repère.
+    id: 'pot6',
+    taille: { largeur: 1, profondeur: 1 },
+    caseDepart: { i: 3, j: 3 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, récolter) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'pot6',
+    visuel: 'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune dedans.',
   },
   {
     id: 'nid',
@@ -752,6 +852,13 @@ export const TEXTES_PLACEMENT = {
     arbre1: 'Arbre',
     arbre2: 'Arbre',
     arbre3: 'Arbre',
+    gardeManger: 'Garde-manger',
+    pot1: 'Petit pot',
+    pot2: 'Petit pot',
+    pot3: 'Petit pot',
+    pot4: 'Petit pot',
+    pot5: 'Petit pot',
+    pot6: 'Petit pot',
     piquou: 'Piquou',
     boite: 'Boîte',
     course: 'Course',
