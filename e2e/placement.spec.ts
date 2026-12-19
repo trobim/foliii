@@ -435,10 +435,11 @@ test.describe('Placement libre des objets', () => {
     await expect
       .poll(async () => (await disposition(page))?.nid)
       .toEqual({ i: 4, j: 3, rotation: 0 });
-    // Le nid descend d'une case, Piquou et la boîte remontent d'une case.
+    // Le nid descend d'une case, la boîte remonte d'une case ; Piquou descend aussi (en haut, la
+    // case est prise par le petit pot offert).
     for (const [objet, touche] of [
       ['nid', 'ArrowDown'],
-      ['piquou', 'ArrowUp'],
+      ['piquou', 'ArrowDown'],
       ['boite', 'ArrowUp'],
     ] as const) {
       await appuyer(page.getByTestId(`deplacer-${objet}`));
@@ -450,7 +451,7 @@ test.describe('Placement libre des objets', () => {
     }
     const attendu = {
       nid: { i: 4, j: 4, rotation: 0 },
-      piquou: { i: 2, j: 5, rotation: 0 },
+      piquou: { i: 2, j: 7, rotation: 0 },
       boite: { i: 7, j: 4, rotation: 0 },
     };
     await expect.poll(async () => (await disposition(page)) ?? {}).toMatchObject(attendu);

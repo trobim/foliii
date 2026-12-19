@@ -1036,7 +1036,7 @@ test.describe('Refus gentils', () => {
     await expect(cactus(page)).toContainText(/contents/);
     // Un bon repas et des câlins : le duo vient (le nid n'a pas bougé pendant l'attente).
     await choisir(page, 'Popcorn');
-    for (const soin of ['Légumes', 'Eau', 'Câlin']) await bouton(page, soin).click();
+    for (const soin of ['Donner : carotte', 'Eau', 'Câlin']) await bouton(page, soin).click();
     await passerLeTemps(page, 0.2);
     await expect.poll(async () => (await lireSauvegarde(page)).nid.etat).not.toBe('vide');
   });

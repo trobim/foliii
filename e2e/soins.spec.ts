@@ -132,7 +132,7 @@ test.describe("Choix du cochon d'Inde", () => {
     }
     for (const nom of [
       'Foin',
-      'Légumes',
+      'Donner : carotte',
       'Granulés',
       'Champignons exotiques',
       'Eau',
@@ -238,7 +238,9 @@ test.describe('Champignons exotiques', () => {
       await champi.click();
       await expect.poll(() => valeur(page, 'Satiété de Popcorn')).toBeGreaterThan(avant);
     }
-    await champi.click();
+    // À 0 le bouton est grisé (aria-disabled) mais reste touchable : le toucher dit pourquoi.
+    await expect(champi).toHaveAttribute('aria-disabled', 'true');
+    await champi.click({ force: true });
     await expect(reaction(page)).toContainText(/Plus de champignons/);
   });
 
@@ -256,7 +258,7 @@ test.describe('Champignons exotiques', () => {
     await manger('Chocolat', '1');
     await manger('Popcorn', '0');
     await choisir(page, 'Chocolat');
-    await champi.click();
+    await champi.click({ force: true });
     await expect(reaction(page)).toContainText(/Plus de champignons/);
   });
 });
@@ -534,7 +536,7 @@ test.describe('Accessibilité et capture', () => {
     await ouvrirMenu(page);
     const noms = [
       'Foin',
-      'Légumes',
+      'Donner : carotte',
       'Granulés',
       'Eau',
       'Câlin',
