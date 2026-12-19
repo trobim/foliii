@@ -14,13 +14,7 @@
  */
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import {
-  AdditiveBlending,
-  MeshBasicMaterial,
-  type Group,
-  type Mesh,
-  type Sprite,
-} from 'three';
+import { AdditiveBlending, MeshBasicMaterial, type Group, type Mesh, type Sprite } from 'three';
 import type { MondeId } from '@foliii/content';
 import { ArcheCourse, OmbresArche } from './ArcheCourse';
 import { SEUIL_GLISSE } from './CochonPromeneur';
@@ -293,8 +287,18 @@ function Embleme({ monde, couleur }: { monde: MondeId; couleur: string }) {
     case 'volcan':
       return (
         <group>
-          <mesh geometry={GEO.bille} material={m} position={[0, -0.04, 0]} scale={[0.15, 0.13, 0.06]} />
-          <mesh geometry={GEO.cone} material={m} position={[0, 0.07, 0]} scale={[0.12, 0.17, 0.05]} />
+          <mesh
+            geometry={GEO.bille}
+            material={m}
+            position={[0, -0.04, 0]}
+            scale={[0.15, 0.13, 0.06]}
+          />
+          <mesh
+            geometry={GEO.cone}
+            material={m}
+            position={[0, 0.07, 0]}
+            scale={[0.12, 0.17, 0.05]}
+          />
         </group>
       );
     case 'espace':
@@ -320,7 +324,12 @@ function Embleme({ monde, couleur }: { monde: MondeId; couleur: string }) {
       return (
         <group rotation={[0, 0, -0.5]}>
           <mesh geometry={GEO.bille} material={m} scale={[0.1, 0.2, 0.04]} />
-          <mesh geometry={GEO.capsule} material={m} position={[0, -0.12, 0]} scale={[0.02, 0.06, 0.02]} />
+          <mesh
+            geometry={GEO.capsule}
+            material={m}
+            position={[0, -0.12, 0]}
+            scale={[0.02, 0.06, 0.02]}
+          />
         </group>
       );
   }
@@ -467,7 +476,9 @@ function PisteCourse({ palette, plan }: { palette: Palette; plan: PlanAventure }
           />
         ))}
         {/* Botte de foin sur le couloir du milieu, aux deux tiers */}
-        <group position={[piste.xMin + longueur * 0.62, 0, piste.zMin + Math.floor(couloirs / 2) + 0.5]}>
+        <group
+          position={[piste.xMin + longueur * 0.62, 0, piste.zMin + Math.floor(couloirs / 2) + 0.5]}
+        >
           <OmbreDouce c={palette.lumiere.ombre} s={[0.7, 0.5]} opacite={0.3} />
           <mesh
             geometry={GEO.galet}

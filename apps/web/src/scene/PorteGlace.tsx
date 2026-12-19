@@ -23,15 +23,7 @@ import {
   type Sprite,
 } from 'three';
 import { Modele } from './Modele';
-import {
-  Bloc,
-  GEO,
-  MAT_INVISIBLE,
-  OmbreDouce,
-  matBrillant,
-  matPelage,
-  melange,
-} from './partage';
+import { Bloc, GEO, MAT_INVISIBLE, OmbreDouce, matBrillant, matPelage, melange } from './partage';
 import type { Palette } from './palettes';
 import { PORTE, type PosePorte } from './portePlan';
 import { SEUIL_GLISSE } from './CochonPromeneur';

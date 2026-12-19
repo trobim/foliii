@@ -143,8 +143,18 @@ export function ArcheCourse({
 export function OmbresArche({ palette }: { palette: Palette }): JSX.Element {
   return (
     <group>
-      <OmbreDouce c={palette.lumiere.ombre} p={[-ECART_ARCHE / 2, 0, 0]} s={[0.3, 0.3]} opacite={0.4} />
-      <OmbreDouce c={palette.lumiere.ombre} p={[ECART_ARCHE / 2, 0, 0]} s={[0.3, 0.3]} opacite={0.4} />
+      <OmbreDouce
+        c={palette.lumiere.ombre}
+        p={[-ECART_ARCHE / 2, 0, 0]}
+        s={[0.3, 0.3]}
+        opacite={0.4}
+      />
+      <OmbreDouce
+        c={palette.lumiere.ombre}
+        p={[ECART_ARCHE / 2, 0, 0]}
+        s={[0.3, 0.3]}
+        opacite={0.4}
+      />
       <OmbreDouce c={palette.lumiere.ombre} p={[0.2, 0, -0.35]} s={[0.9, 0.3]} opacite={0.15} />
     </group>
   );

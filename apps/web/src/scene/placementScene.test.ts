@@ -142,16 +142,7 @@ describe('placement de départ', () => {
     expect(p.disposition).toEqual(dispositionDepart());
     expect(p.presents).toEqual(objetsPresents(ferme));
     // La cabane, le nid, Piquou et la boîte aux lettres sont toujours là (tout se déplace).
-    expect(p.presents).toEqual([
-      'cabane',
-      'foin',
-      'gamelle',
-      'biberon',
-      'nid',
-      'piquou',
-      'boite',
-      'course',
-    ]);
+    expect(p.presents).toEqual(['cabane', 'foin', 'gamelle', 'biberon', 'nid', 'piquou', 'boite']);
     expect(p.chemin).toEqual(cheminCabane(ferme));
     expect(marcheEnScene(ferme).placement).toEqual(p);
   });
@@ -164,7 +155,6 @@ describe('placement de départ', () => {
       'nid',
       'piquou',
       'boite',
-      'course',
     ]);
     expect(placementDepart({ mangeoire: 'achete', abreuvoir: 'achete' }).presents).toEqual([
       'cabane',
@@ -173,7 +163,6 @@ describe('placement de départ', () => {
       'nid',
       'piquou',
       'boite',
-      'course',
     ]);
     expect(REMPLACE_PAR).toEqual({ mangeoire: 'foin', abreuvoir: 'biberon' });
   });

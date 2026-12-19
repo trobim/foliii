@@ -50,7 +50,12 @@ export interface PlanAventure {
 export function aventureDe(ile: Ile): PlanAventure {
   const { route } = ile;
   const c = CASES_PLACE;
-  const place: Rect = { xMin: route.xMin, xMax: route.xMin + c, zMin: route.zMin - c, zMax: route.zMin };
+  const place: Rect = {
+    xMin: route.xMin,
+    xMax: route.xMin + c,
+    zMin: route.zMin - c,
+    zMax: route.zMin,
+  };
   const depart: Rect = {
     xMin: place.xMin + 1,
     xMax: place.xMax - 1,

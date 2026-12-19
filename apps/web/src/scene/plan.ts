@@ -80,6 +80,8 @@ export interface Ile {
   cote: number;
   centreX: number;
   centreZ: number;
+  /** La ferme (clôture comprise). */
+  ferme: Rect;
   /** Dedans de la route : la ferme et la bande réservée au prochain terrain. */
   interieur: Rect;
   /** Bord extérieur de la route des villageois (un anneau autour de `interieur`). */
@@ -157,6 +159,7 @@ export function ileDeRect(ferme: Rect, reserve: CoteFerme | null = null): Ile {
     cote,
     centreX: (xMin + xMax) / 2,
     centreZ: (zMin + zMax) / 2,
+    ferme: { ...ferme },
     interieur,
     route,
     aventure: { xMin, xMax, zMin, zMax: route.zMin },
@@ -178,6 +181,7 @@ export function ileSimple(r: Rect): Ile {
     cote: Math.max(largeur, profondeur),
     centreX: (r.xMin + r.xMax) / 2,
     centreZ: (r.zMin + r.zMax) / 2,
+    ferme: { ...r },
     interieur: { ...r },
     route: { ...r },
     aventure: { ...r },

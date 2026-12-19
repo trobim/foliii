@@ -26,7 +26,7 @@ import {
   prochaineCible,
   segmentLibre,
 } from './montGivrePlan';
-import { ileDeTaille, TAILLE_DEPART } from './plan';
+import { TAILLE_DEPART } from './plan';
 import { PORTE } from './portePlan';
 
 /** Suite de tirages fixe (pas de Math.random dans les tests). */
@@ -41,8 +41,8 @@ function suite(graine: number): () => number {
 const BRIQUES = [MARE, PORTE_GIVRE, IGLOO, GROTTE];
 
 describe('Mont Givre : le plan de l’île', () => {
-  it('a la même île que la ferme de départ (même vue de départ, même taille)', () => {
-    expect(ILE_GIVRE).toEqual(ileDeTaille(TAILLE_DEPART));
+  it('garde son île carrée de 10 cases (celle de la ferme de départ avant l’île du 19 décembre)', () => {
+    expect([ILE_GIVRE.xMin, ILE_GIVRE.zMin]).toEqual([-TAILLE_DEPART / 2, -TAILLE_DEPART / 2]);
     expect(ILE_GIVRE.largeur).toBe(CASES_GIVRE);
     expect(ILE_GIVRE.profondeur).toBe(CASES_GIVRE);
   });

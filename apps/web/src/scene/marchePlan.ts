@@ -100,7 +100,11 @@ function construireMarche(f: PlanFerme): PlanMarche {
   const alleeCote = dedans.xMax + BANDE_VILLAGE / 2;
   // Une porte magique à deux coins de la route : on arrive par le coin gauche de l'écran (devant à
   // gauche), on repart par le coin droit (fond à droite).
-  const porteArrivee: PosePorte = { x: route.xMin + BANDE_VILLAGE / 2, z: allee, angle: Math.PI / 2 };
+  const porteArrivee: PosePorte = {
+    x: route.xMin + BANDE_VILLAGE / 2,
+    z: allee,
+    angle: Math.PI / 2,
+  };
   const porteDepart: PosePorte = { x: alleeCote, z: route.zMin + BANDE_VILLAGE / 2, angle: 0 };
   // Les places suivent la clôture de devant (z) ; elles restent autour du portillon (x).
   const recul = rect.zMax - TAILLE_DEPART_DEMI;

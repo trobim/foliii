@@ -13,12 +13,7 @@ import {
 } from './formeScene';
 import { marcheDe, trajetDepart } from './marchePlan';
 import { departs, glisserVersBandes, ileDeTaille, planDe } from './plan';
-import {
-  caseSousPoint,
-  cheminEnScene,
-  panneauSur,
-  placementDepart,
-} from './placementScene';
+import { caseSousPoint, cheminEnScene, panneauSur, placementDepart } from './placementScene';
 import {
   cordeEntre,
   dansRect,
@@ -108,13 +103,14 @@ describe('plan d’une ferme agrandie', () => {
         expect(cloture.zMax).toBeCloseTo(rect.zMax - 0.15);
         expect(cloture.colonnes).toBe(rect.xMax - rect.xMin);
         expect(cloture.rangees).toBe(rect.zMax - rect.zMin);
-        // L'île : la ferme et la route du village le long des deux côtés de devant.
-        expect(ile).toMatchObject({
-          xMin: rect.xMin,
-          xMax: rect.xMax + 2,
-          zMin: rect.zMin,
-          zMax: rect.zMax + 2,
-        });
+        // L'île carrée : la ferme (et le prochain terrain) dans la route, qui fait le tour.
+        expect(ile.largeur).toBe(ile.profondeur);
+        expect(ile.interieur.xMin).toBeLessThanOrEqual(rect.xMin);
+        expect(ile.interieur.xMax).toBeGreaterThanOrEqual(rect.xMax);
+        expect(ile.interieur.zMin).toBeLessThanOrEqual(rect.zMin);
+        expect(ile.interieur.zMax).toBeGreaterThanOrEqual(rect.zMax);
+        expect(ile.route.xMin).toBe(ile.interieur.xMin - 2);
+        expect(ile.route.zMax).toBe(ile.interieur.zMax + 2);
         // Les cochons d'Inde se promènent dans tout le rectangle (bande comprise), dans la clôture.
         const base = planDe(t).enclos;
         expect(enclos.xMin).toBe(base.xMin - (cote === 'gauche' ? L : 0));
@@ -174,12 +170,14 @@ describe('route du village d’une ferme agrandie', () => {
       for (const t of TAILLES) {
         const m = marcheDe(t, un(cote));
         const { rect, ile, cloture } = m.ferme;
-        expect(m.cheminVillage.devant.zMin).toBe(rect.zMax);
-        expect(m.cheminVillage.cote.xMin).toBe(rect.xMax);
-        expect(m.allee).toBe(rect.zMax + 1);
-        expect(m.alleeCote).toBe(rect.xMax + 1);
-        expect(m.porteArrivee).toMatchObject({ x: ile.xMin + 1, z: m.allee });
-        expect(m.porteDepart).toMatchObject({ x: m.alleeCote, z: ile.zMin + 1 });
+        const { interieur, route } = ile;
+        expect(m.cheminVillage.devant.zMin).toBe(interieur.zMax);
+        expect(m.cheminVillage.cote.xMin).toBe(interieur.xMax);
+        expect(interieur.zMax).toBeGreaterThanOrEqual(rect.zMax);
+        expect(m.allee).toBe(interieur.zMax + 1);
+        expect(m.alleeCote).toBe(interieur.xMax + 1);
+        expect(m.porteArrivee).toMatchObject({ x: route.xMin + 1, z: m.allee });
+        expect(m.porteDepart).toMatchObject({ x: m.alleeCote, z: route.zMin + 1 });
         // Le portillon : l'ouverture de la clôture de devant, sur la case du portillon.
         expect(m.portillon.z).toBe(cloture.zMax);
         const i = m.ferme.forme.portillon.i;
@@ -217,7 +215,8 @@ describe('sol, chemin et placement d’une ferme agrandie', () => {
           const x = ile.xMin + a + 0.5;
           const z = ile.zMin + b + 0.5;
           const genre = genreSurIle(ile, cles, x, z);
-          const dansFerme = x > p.rect.xMin && x < p.rect.xMax && z > p.rect.zMin && z < p.rect.zMax;
+          const dansFerme =
+            x > p.rect.xMin && x < p.rect.xMax && z > p.rect.zMin && z < p.rect.zMax;
           const dansRoute =
             x > ile.route.xMin && x < ile.route.xMax && z > ile.route.zMin && z < ile.route.zMax;
           const dansDedans =
@@ -258,49 +257,60 @@ describe('sol, chemin et placement d’une ferme agrandie', () => {
 });
 
 describe('terrains à acheter', () => {
-  it.each(COTES_FERME)('terrain %s : collé à l’île, dehors, de la largeur d’une bande', (cote) => {
-    for (const t of TAILLES) {
-      const ile = planDe(t).ile;
-      const r = rectTerrain(cote, ile);
-      const large = cote === 'gauche' || cote === 'droite' ? r.xMax - r.xMin : r.zMax - r.zMin;
-      expect(large).toBe(L);
-      // Collé à l'île sans la chevaucher.
-      const touche =
-        r.xMax === ile.xMin || r.xMin === ile.xMax || r.zMax === ile.zMin || r.zMin === ile.zMax;
-      expect(touche).toBe(true);
-      expect(dansRect(r, ile.centreX, ile.centreZ)).toBe(false);
-      // Acheté, la ferme couvre exactement la même place (rien ne saute) : île agrandie = île +
-      // terrain.
-      const apres = planDe(t, un(cote)).ile;
-      const avant = englobant([ile, r]);
-      expect({ xMin: apres.xMin, xMax: apres.xMax, zMin: apres.zMin, zMax: apres.zMax }).toEqual(
-        avant,
-      );
-      expect(tuilesTerrain(r)).toHaveLength((r.xMax - r.xMin) * (r.zMax - r.zMin));
-    }
-  });
+  it.each(COTES_FERME)(
+    'terrain %s : entre la clôture et la route, de la largeur d’une bande',
+    (cote) => {
+      for (const t of TAILLES) {
+        const p = planDe(t);
+        const ile = p.ile;
+        const r = rectTerrain(cote, ile);
+        const large = cote === 'gauche' || cote === 'droite' ? r.xMax - r.xMin : r.zMax - r.zMin;
+        expect(large).toBe(L);
+        // Collé à la ferme, dehors, et dans la route (sur l'île).
+        const touche =
+          r.xMax === p.rect.xMin ||
+          r.xMin === p.rect.xMax ||
+          r.zMax === p.rect.zMin ||
+          r.zMin === p.rect.zMax;
+        expect(touche).toBe(true);
+        expect(dansRect(r, 0, 0)).toBe(false);
+        // Le terrain réservé (le prochain à vendre) est dans la route.
+        if (ile.reserve?.cote === cote) expect(r).toEqual(ile.reserve.rect);
+        for (const [x, z] of ile.reserve?.cote === cote
+          ? ([
+              [r.xMin, r.zMin],
+              [r.xMax, r.zMax],
+            ] as const)
+          : []) {
+          expect(x).toBeGreaterThanOrEqual(ile.interieur.xMin);
+          expect(x).toBeLessThanOrEqual(ile.interieur.xMax);
+          expect(z).toBeGreaterThanOrEqual(ile.interieur.zMin);
+          expect(z).toBeLessThanOrEqual(ile.interieur.zMax);
+        }
+        // Acheté, la clôture l'englobe.
+        const apres = planDe(t, un(cote)).rect;
+        expect(englobant([p.rect, r])).toEqual({ ...apres });
+        expect(tuilesTerrain(r)).toHaveLength((r.xMax - r.xMin) * (r.zMax - r.zMin));
+      }
+    },
+  );
 
   it.each(COTES_FERME)(
     'terrain %s : piquets sur les trois bords extérieurs, jamais en double',
     (cote) => {
-      const ile = planDe(8).ile;
-      const r = rectTerrain(cote, ile);
+      const p0 = planDe(8);
+      const r = rectTerrain(cote, p0.ile);
       const p = piquetsTerrain(cote, r);
       expect(p.length).toBeGreaterThan(14);
       const cles = new Set(p.map(([x, z]) => `${x.toFixed(3)},${z.toFixed(3)}`));
       expect(cles.size).toBe(p.length);
       for (const [x, z] of p) {
         expect(dansRect(r, x, z)).toBe(true);
-        // Jamais sur l'île.
+        // Jamais dans la ferme.
+        const f = p0.rect;
         expect(
           dansRect(
-            {
-              ...ile,
-              xMin: ile.xMin + 0.01,
-              xMax: ile.xMax - 0.01,
-              zMin: ile.zMin + 0.01,
-              zMax: ile.zMax - 0.01,
-            },
+            { xMin: f.xMin + 0.01, xMax: f.xMax - 0.01, zMin: f.zMin + 0.01, zMax: f.zMax - 0.01 },
             x,
             z,
           ),

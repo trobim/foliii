@@ -17,11 +17,11 @@ type Point = readonly [number, number];
 /**
  * Le rectangle au sol du terrain à acheter du côté `cote` d'une île : la bande réservée entre la
  * clôture et la route (île carrée du 19 décembre 2026, `Ile.reserve`), ou à défaut une bande
- * collée au dedans de la route de ce côté.
+ * collée à la ferme de ce côté.
  */
 export function rectTerrain(cote: CoteFerme, ile: Ile): Rect {
   if (ile.reserve?.cote === cote) return ile.reserve.rect;
-  return bandeContre(cote, ile.interieur);
+  return bandeContre(cote, ile.ferme);
 }
 
 /** Retrait des piquets depuis le bord du terrain (ils restent sur l'herbe, pas au ras du vide). */
