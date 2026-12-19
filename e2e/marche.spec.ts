@@ -522,13 +522,13 @@ test.describe('Le marché du village', () => {
     await expect(etage.getByRole('button', { name: 'Acheter' })).toBeDisabled();
   });
 
-  test('la carte de Piquou : niveau, XP, quête en cours ; badge quand la quête est finie, +pièces au toucher', async ({
+  test('la carte de Piquou : niveau, XP, quête en cours ; pas de bulle sans nouvelle', async ({
     page,
   }) => {
     await ouvrir(page, fermeV5());
     const piquou = bouton(page, 'Aide de Piquou');
-    await expect(page.getByTestId('badge-quete')).toHaveCount(0);
-    await piquou.click();
+    await expect(page.getByTestId('bulle-scene-piquou')).toHaveCount(0);
+    await appuyer(piquou);
     const carte = page.getByRole('region', { name: 'Carte de Piquou' });
     await expect(carte).toBeVisible();
     await expect(carte.getByRole('meter', { name: 'Niveau 1' })).toBeAttached();
@@ -540,7 +540,7 @@ test.describe('Le marché du village', () => {
       .catch(() => undefined);
   });
 
-  test('quête de nourrir : 3 repas → badge sur Piquou → « Ma récompense ! » → +10 pièces, quête suivante', async ({
+  test('quête de nourrir : 3 repas → étoile au-dessus de Piquou → « Prendre » → +10 pièces, quête suivante', async ({
     page,
   }) => {
     await ouvrir(page, fermeV5({ quete: { index: 0, progres: 2 } }));
@@ -548,18 +548,39 @@ test.describe('Le marché du village', () => {
     await menu(page, 'Popcorn').getByRole('button', { name: 'Foin' }).click();
     // Tant que le menu du cochon est ouvert, le reste de l'écran s'efface (mode concentration).
     await page.keyboard.press('Escape');
-    await expect(page.getByTestId('badge-quete')).toBeVisible();
-    // Quête finie : toucher Piquou donne la récompense tout de suite (la carte s'ouvre ensuite).
-    await bouton(page, 'Aide de Piquou').click();
+    await expect(page.getByTestId('bulle-scene-piquou')).toHaveAttribute('data-icone', 'etoile');
+    // Quête finie : la carte de Piquou a la ligne « Quête finie ! » et son bouton « Prendre ».
+    await appuyer(bouton(page, 'Aide de Piquou'));
+    const carte = page.getByRole('region', { name: 'Carte de Piquou' });
+    await expect(carte.getByTestId('quoi-de-neuf')).toContainText('Quête finie !');
+    // L'étoile reste tant que la récompense n'est pas prise.
+    await carte.getByRole('button', { name: /^Prendre/ }).click();
     await expect.poll(() => pieces(page)).toBe(10);
     await expect(page.getByRole('status', { name: 'Le cactus' })).toContainText(
       'Bravo ! +10 pièces',
     );
-    await expect(page.getByTestId('badge-quete')).toHaveCount(0);
-    await bouton(page, 'Aide de Piquou').click();
-    const carte = page.getByRole('region', { name: 'Carte de Piquou' });
+    await expect(page.getByTestId('bulle-scene-piquou')).toHaveCount(0);
+    await appuyer(bouton(page, 'Aide de Piquou'));
     await expect(carte.getByTestId('quete')).toContainText('Prépare le nid');
     await expect(carte.getByTestId('quete-progres')).toHaveText('0/1');
+  });
+
+  test('toucher Piquou dans la ferme (sous sa bulle étoile) ouvre sa carte', async ({ page }) => {
+    await ouvrir(page, fermeV5({ quete: { index: 0, progres: 3 } }));
+    const bulle = page.getByTestId('bulle-scene-piquou');
+    await expect(bulle).toHaveAttribute('data-icone', 'etoile');
+    await expect(bulle).toHaveAttribute('data-visible', 'oui');
+    // La bulle suit Piquou image après image (horloge du test) : on laisse la caméra se poser.
+    await page.clock.runFor(3000);
+    // Le doigt touche le cactus lui-même, juste sous la queue de la bulle.
+    const b = await bulle.locator('.bulle-scene-piquou-corps').boundingBox();
+    if (!b) throw new Error('bulle invisible');
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height + 22);
+    const carte = page.getByRole('region', { name: 'Carte de Piquou' });
+    await expect(carte).toBeVisible();
+    await expect(carte.getByTestId('quoi-de-neuf')).toContainText('Quête finie !');
+    // Un menu ouvert : la bulle s'efface avec le reste.
+    await expect(bulle).toHaveCount(0);
   });
 
   test('la ferme v3 d’un ancien joueur arrive au marché : v5, 0 pièce, quête 1', async ({

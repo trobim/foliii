@@ -1327,7 +1327,7 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
   test('carnet ouvert : mode concentration, les quatre coins s’effacent puis reviennent', async ({
     page,
   }) => {
-    const COINS = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+    const COINS = ['Recentrer', 'Courrier', 'Réglages', 'Plus d’actions'];
     await ouvrir(page);
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();

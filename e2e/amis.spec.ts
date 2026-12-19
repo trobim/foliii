@@ -414,6 +414,34 @@ test.describe('Les copains', () => {
     expect(serveur.appels.filter((a) => a.chemin.startsWith('/amis'))).toEqual([]);
   });
 
+  test('le bouton Courrier (coin bas gauche) : sans compte, la petite carte ; pas de pastille', async ({
+    page,
+  }) => {
+    await monter(page, null);
+    const courrier = page.getByRole('button', { name: 'Courrier', exact: true });
+    await expect(courrier).toBeVisible();
+    await expect(page.getByTestId('pastille-courrier')).toHaveCount(0);
+    await courrier.click();
+    await expect(carte(page, 'La boîte aux lettres')).toBeVisible();
+  });
+
+  test('le bouton Courrier compte ce qui est à lire (cadeau, demande, dessin) et ouvre la boîte', async ({
+    page,
+  }) => {
+    await monter(
+      page,
+      new FauxCopains({
+        cadeaux: [{ id: 12, dePseudo: 'Lulu', cadeau: CADEAU_NOISETTE, creeLe: QUAND }],
+        demandesRecues: [{ id: MILA, pseudo: 'Mila' }],
+        emojis: [{ id: 5, dePseudo: 'Tom', emoji: 'coeur', creeLe: QUAND, lu: false }],
+      }),
+    );
+    await expect(page.getByTestId('pastille-courrier')).toHaveText('3');
+    await page.getByRole('button', { name: 'Courrier : 3 à lire' }).click();
+    const c = carte(page, 'Copains');
+    await expect(c.getByRole('tab', { name: /Boîte/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
   test('sans compte, la petite carte se ferme et la partie continue', async ({ page }) => {
     await monter(page, null);
     await ouvrirBoite(page);

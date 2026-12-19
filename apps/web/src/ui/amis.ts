@@ -72,6 +72,15 @@ export function aDuNouveau(n: Nouvelles | null): boolean {
   return n !== null && (n.cadeaux.length > 0 || n.emojis.some((e) => !e.lu) || n.demandes > 0);
 }
 
+/**
+ * Le nombre de choses à lire dans le courrier (pastille du bouton Courrier) : cadeaux à ouvrir,
+ * demandes d'ami en attente et dessins pas encore vus. 0 sans nouvelles.
+ */
+export function nombreALire(n: Nouvelles | null): number {
+  if (n === null) return 0;
+  return n.cadeaux.length + n.demandes + n.emojis.filter((e) => !e.lu).length;
+}
+
 /** Les deux tris du classement : niveau (puis XP), ou pages du carnet (puis niveau). */
 export function trierClassement(
   lignes: readonly LigneClassement[],

@@ -256,7 +256,23 @@ import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
 import { PastillePieces } from './PastillePieces';
 import { PastilleAdoptions } from './VoyageNeige';
-import { BullePiquou, Piquou } from './Piquou';
+import {
+  BoutonCourrier,
+  BullePiquou,
+  BulleScenePiquou,
+  CartePiquou,
+  PiquouClavier,
+} from './Piquou';
+import {
+  ajouterAuJournal,
+  ecrireJournal,
+  entreesDesEvenements,
+  iconeBulle,
+  lireJournal,
+  toutVu,
+  type NouvelleEntree,
+} from './journal';
+import { nombreALire } from './amis';
 import { Reglages } from './Reglages';
 import { santeBarre } from './santeBarre';
 import {
@@ -434,8 +450,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * réaction). Niveaux gagnés, quêtes finies, cartes postales : toujours annoncés.
    * Une nouvelle montrée pendant le bilan d'absence lui fait laisser la place.
    */
+  /** Le journal de Piquou note les naissances et pages du carnet (branché plus bas). */
+  const refJournal = useRef<(nouvelles: NouvelleEntree[]) => void>(() => {});
   const annoncer = useCallback(
     (evenements: Evenement[]) => {
+      refJournal.current(entreesDesEvenements(evenements));
       const textes: string[] = [];
       for (const e of evenements) {
         if (e.type === 'villageoisArrive' || e.type === 'enviePropose') continue;
@@ -476,6 +495,48 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   );
   /** J5 : la boîte aux lettres (relevée par l'API, drapeau levé s'il y a du nouveau). */
   const amis = useAmis(compte.api, compte.joueur?.id ?? null);
+
+  /*
+   * Le journal de Piquou (« Quoi de neuf ? » de sa carte, bulle au-dessus de sa tête) : gardé
+   * sur l'appareil, par compte et par ferme (game-core n'a pas d'historique).
+   */
+  const joueurJournal = compte.joueur?.id ?? null;
+  const fermeJournal = ferme.creeLe;
+  const cleJournalCourant = `${joueurJournal ?? ''}|${fermeJournal}`;
+  const [etatJournal, setEtatJournal] = useState(() => ({
+    cle: cleJournalCourant,
+    entrees: lireJournal(stockage, joueurJournal, fermeJournal),
+  }));
+  if (etatJournal.cle !== cleJournalCourant) {
+    setEtatJournal({
+      cle: cleJournalCourant,
+      entrees: lireJournal(stockage, joueurJournal, fermeJournal),
+    });
+  }
+  const journal = etatJournal.cle === cleJournalCourant ? etatJournal.entrees : [];
+  const noterAuJournal = useCallback(
+    (nouvelles: NouvelleEntree[]) => {
+      if (nouvelles.length === 0) return;
+      setEtatJournal((j) => {
+        const entrees = ajouterAuJournal(j.entrees, nouvelles, Date.now());
+        ecrireJournal(stockage, joueurJournal, fermeJournal, entrees);
+        return { ...j, entrees };
+      });
+    },
+    [stockage, joueurJournal, fermeJournal],
+  );
+  useLayoutEffect(() => {
+    refJournal.current = noterAuJournal;
+  }, [noterAuJournal]);
+  /** La carte de Piquou s'ouvre : tout le journal est vu (la bulle bébé ou livre s'en va). */
+  const journalVu = useCallback(() => {
+    setEtatJournal((j) => {
+      if (j.entrees.every((e) => e.vu)) return j;
+      const entrees = toutVu(j.entrees);
+      ecrireJournal(stockage, joueurJournal, fermeJournal, entrees);
+      return { ...j, entrees };
+    });
+  }, [stockage, joueurJournal, fermeJournal]);
   /** J5 : carte « Copains » ouverte (avec son onglet). */
   const [copains, setCopains] = useState<OngletCopains | null>(null);
   /** J5 : carte « Offrir à Lulu » (par-dessus la carte Copains, qui revient après « Non »). */
@@ -1560,6 +1621,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setSalue(false);
     reagir(texteDe(r.message));
     if (!r.ok) return;
+    noterAuJournal([
+      {
+        genre: 'adoption',
+        prenom: prenomConfirmation ?? '',
+        nom: cochonAConfier.nom,
+        pieces: Math.max(0, r.ferme.pieces - ferme.pieces),
+      },
+    ]);
     const depart: Depart = {
       cochonId: cochonAConfier.id,
       type: cochonAConfier.type,
@@ -1598,13 +1667,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     } else reagir(texteDe(r.message));
   };
 
+  /**
+   * Toucher Piquou dans la ferme (ou sa bulle, ou son bouton caché) : sa carte s'ouvre. Les
+   * récompenses se prennent dans la carte (« Prendre »).
+   */
   const ouvrirAide = () => {
-    // Une quête finie : le toucher donne la récompense (la carte s'ouvrira au toucher suivant).
-    if (queteATerminer(ferme)) {
-      recompenseQuete();
-      return;
-    }
+    // Le toucher court garde son rôle (la carte) : l'astuce du déplacement attend.
+    dernierEmplacement.current = performance.now();
+    setSalue(false);
     setAideOuverte(true);
+    journalVu();
     // La carte prend la place du haut : la réaction en cours s'efface.
     setReaction(null);
     setPlusOuvert(false);
@@ -2137,7 +2209,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       faire,
       peutJouerCacheCache(ferme, CHOCOLAT),
     );
-    if (!nouveau.avantJeu || parBouton) derniereNouveau.current = heureDeLAppui();
+    if (!nouveau.avantJeu || parBouton) {
+      derniereNouveau.current = heureDeLAppui();
+      // La nouveauté rejoint le « Quoi de neuf ? » de Piquou (bulle livre jusqu'à la carte).
+      noterAuJournal([{ genre: 'nouveaute', id: nouveau.id }]);
+    }
     if (suite.genre === 'cacheCache') demarrerCacheCache(suite.premiere);
     else if (suite.genre === 'course') toucherCourse();
     else if (suite.genre === 'doigt') {
@@ -2180,6 +2256,25 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   // espacées de TUTO.ecartNouveautesMs.
   const dues = sansTuto || tuto.etape !== 'fini' ? [] : nouveautesAMontrer(ferme, { maintenant });
   const premiereDue = dues[0]?.id ?? null;
+  /** L'icône de la bulle au-dessus de Piquou (étoile > bébé > livre), ou rien. */
+  const iconeDuNeuf = iconeBulle({
+    recompense: queteATerminer(ferme) || queteDuJourATerminer(ferme),
+    journal,
+    nouveauteDue: premiereDue !== null,
+  });
+  // Jamais par-dessus un menu, un jeu, une visite, l'autre île ou les premiers pas.
+  const bulleScene =
+    iconeDuNeuf !== null &&
+    !menuOuvert &&
+    !premiersPas &&
+    !enVisite &&
+    !auMontGivre &&
+    !enCacheCache &&
+    !defi &&
+    !course &&
+    voyage === null
+      ? iconeDuNeuf
+      : null;
   const libreNouveau =
     premiereDue !== null &&
     !menuOuvert &&
@@ -2641,6 +2736,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 }
                 boite={{ drapeau: !enVisite && amis.drapeau }}
                 onToucherBoite={enVisite || enModeConstruction ? undefined : toucherBoite}
+                onToucherPiquou={enVisite || enModeConstruction ? undefined : ouvrirAide}
                 course
                 onToucherCourse={enVisite || enModeConstruction ? undefined : toucherCourse}
                 deplacement={enVisite || enCacheCache ? null : deplacementScene}
@@ -2785,6 +2881,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
         <NidClavier ouvert={nidOuvert} onToucher={() => ouvrirNid(null)} />
         <BoiteClavier drapeau={amis.drapeau} onToucher={toucherBoite} />
+        <PiquouClavier ouverte={aideOuverte} onToucher={ouvrirAide} />
         <CourseClavier onToucher={toucherCourse} />
         <VillageoisClavier
           villageois={villageois}
@@ -2873,23 +2970,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {/* Place réservée : quêtes (J3), au milieu du bord gauche. */}
       <div className="zone zone-quetes place" aria-hidden="true" />
 
-      <div className={coin(aideOuverte, 'bas-gauche')}>
-        {/* Piquou dans le coin (demande de Fabio) : sa carte s'ouvre vers le haut. */}
-        <Piquou
-          aideOuverte={aideOuverte}
-          onAide={ouvrirAide}
-          onFermerAide={() => setAideOuverte(false)}
-          niveau={niveauDe(ferme.xp)}
-          quete={queteEnCours(ferme)}
-          quetesDuJour={quetesDuJourEnCours(ferme)}
-          badge={queteATerminer(ferme) || queteDuJourATerminer(ferme)}
-          onRecompense={recompenseQuete}
-          onRecompenseDuJour={recompenseQueteDuJour}
-          conseil={texteDuCactus(ferme, false)}
-          onGuide={() => {
-            setAideOuverte(false);
-            setGuideOuvert(true);
-          }}
+      {/* Bulle à icône au-dessus de Piquou dans la ferme : il y a du neuf (rendu COUR-B-icone). */}
+      {bulleScene && (
+        <BulleScenePiquou
+          icone={bulleScene}
+          mouvementReduit={mouvementReduit}
+          onToucher={ouvrirAide}
+        />
+      )}
+
+      <div className={coin(false, 'bas-gauche')}>
+        {/* Le courrier dans le coin (rendu COUR-B-icone) : copains, cadeaux et dessins. */}
+        <BoutonCourrier
+          nombre={nombreALire(amis.nouvelles)}
+          ouvert={copains !== null || sansCompte}
+          onToucher={toucherBoite}
         />
       </div>
 
@@ -3339,6 +3434,22 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           id={nouveau.id}
           onBouton={() => fermerNouveau(true)}
           onFermer={() => fermerNouveau(false)}
+        />
+      )}
+      {aideOuverte && (
+        <CartePiquou
+          onFermer={() => setAideOuverte(false)}
+          conseil={texteDuCactus(ferme, false)}
+          niveau={niveauDe(ferme.xp)}
+          quete={queteEnCours(ferme)}
+          quetesDuJour={quetesDuJourEnCours(ferme)}
+          journal={journal}
+          onRecompense={recompenseQuete}
+          onRecompenseDuJour={recompenseQueteDuJour}
+          onGuide={() => {
+            setAideOuverte(false);
+            setGuideOuvert(true);
+          }}
         />
       )}
       {guideOuvert && (

@@ -120,6 +120,70 @@ export function IconePiquou({ classe }: Props) {
   );
 }
 
+/**
+ * Courrier (coin bas gauche, rendu COUR-A-point) : enveloppe crème dodue, rabat brun chaud et
+ * cachet en cœur rose, comme les objets en feutrine du jeu.
+ */
+export function IconeCourrier({ classe }: Props) {
+  return (
+    <svg
+      className={classe ? `icone ${classe}` : 'icone'}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {/* Ombre plus soutenue en bas, corps de l'enveloppe */}
+      <rect x="5" y="12" width="38" height="27" rx="6.5" fill="#e8c9a8" />
+      <rect x="5" y="11" width="38" height="25.5" rx="6.5" fill="#fff6e8" />
+      <rect
+        x="5"
+        y="11"
+        width="38"
+        height="27"
+        rx="6.5"
+        fill="none"
+        stroke="#b2523f"
+        strokeWidth="2.2"
+      />
+      {/* Plis du bas */}
+      <path
+        d="M7.5 35.5l12-9.5M40.5 35.5l-12-9.5"
+        fill="none"
+        stroke="#e0b493"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      {/* Rabat */}
+      <path
+        d="M6.5 13.5L24 27.5l17.5-14"
+        fill="none"
+        stroke="#b2523f"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Reflet */}
+      <path d="M10 15.5q3-2 6-2" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+      {/* Cachet en cœur */}
+      <path
+        d="M24 34.5c-5.4-3.6-8-6.2-8-9.1a3.9 3.9 0 0 1 8-1.7 3.9 3.9 0 0 1 8 1.7c0 2.9-2.6 5.5-8 9.1z"
+        fill="#ef5f78"
+        stroke="#b2384e"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <ellipse
+        cx="20.6"
+        cy="25.2"
+        rx="1.6"
+        ry="1"
+        fill="#ffb3c1"
+        transform="rotate(-30 20.6 25.2)"
+      />
+    </svg>
+  );
+}
+
 /** Flèche de retour (écrans plein écran : carnet). */
 export function IconeRetour({ classe }: Props) {
   return (

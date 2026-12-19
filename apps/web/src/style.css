@@ -55,6 +55,8 @@
   --couleur-voile: rgba(74, 59, 44, 0.38);
   --couleur-principal: #4f7d1c;
   --couleur-principal-bord: #365812;
+  /* Pastille du courrier : rouge doux, texte blanc lisible (AA). */
+  --couleur-pastille-courrier: #c8342f;
   --couleur-nouveau: #b8452f;
   --couleur-cache: #f1e8da;
   --couleur-or-haut: #fff4cf;
@@ -425,7 +427,7 @@ body,
  * Règle de mise en page : les quatre boutons de coin ont exactement la même taille et la même
  * marge aux bords (zones sûres comprises) ; ils sont alignés deux à deux, en haut comme en bas.
  */
-.piquou,
+.bouton-courrier,
 .bouton-reglages,
 .recentrer,
 .plus {
@@ -450,44 +452,6 @@ body,
   place-items: center;
   font-size: 1.6rem;
   line-height: 1;
-}
-
-.piquou {
-  background: radial-gradient(circle at 50% 30%, #f7fdea, var(--couleur-vert-clair));
-  box-shadow:
-    inset 0 -4px 0 var(--couleur-nettoyer-bord),
-    var(--ombre-douce);
-}
-
-.piquou .piquou-avatar {
-  width: 48px;
-  height: 48px;
-}
-
-/* Petit « ? » : ce bouton ouvre l'aide (forme, pas seulement couleur). */
-.piquou-aide {
-  position: absolute;
-  right: -6px;
-  bottom: -4px;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  font-size: var(--texte-petit);
-  font-weight: 900;
-  line-height: 1;
-  color: var(--couleur-blanc);
-  background: var(--couleur-focus);
-  border: 2px solid var(--couleur-blanc);
-  border-radius: 50%;
-  box-shadow: 0 2px 0 rgba(74, 59, 44, 0.25);
-}
-
-.piquou[aria-expanded='true'] {
-  box-shadow:
-    0 0 0 4px var(--couleur-vert-fonce),
-    inset 0 -4px 0 var(--couleur-nettoyer-bord),
-    var(--ombre-douce);
 }
 
 /* ---------- Bulle de Piquou ---------- */
@@ -2168,67 +2132,7 @@ body,
   }
 }
 
-/* ---------- J3 : badge de quête finie sur Piquou ---------- */
-
-.piquou-badge {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  background: #d35b45;
-  border: 3px solid var(--couleur-blanc);
-  border-radius: 50%;
-  box-shadow: 0 2px 0 rgba(74, 59, 44, 0.3);
-  animation: badge-quete 1.4s ease-in-out infinite;
-}
-
-@keyframes badge-quete {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.15);
-  }
-}
-
-.piquou-badge .illustration {
-  width: 24px;
-  height: 24px;
-}
-
 /* ---------- J3 : carte de Piquou (niveau, XP, quête, puis l'aide) ---------- */
-
-/*
- * Toucher Piquou ouvre sa carte en plein écran (demande de Fabio, 12 décembre 2026) : un grand
- * panneau crème par-dessus la scène, contenu centré (560 px au plus sur tablette), qui défile.
- * Elle se ferme par la croix ou par Échap (Piquou est dessous).
- */
-.zone-bas-gauche .carte-piquou {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  width: auto;
-  max-width: none;
-  max-height: none;
-  padding: calc(var(--haut-ecran) + var(--espace-3))
-    max(var(--droite-ecran), calc((100vw - 560px) / 2)) calc(var(--bas-ecran) + var(--espace-4))
-    max(var(--gauche-ecran), calc((100vw - 560px) / 2));
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  transform-origin: 40px calc(100% - 40px);
-}
-
-.zone-bas-gauche .carte-piquou > .fermer {
-  position: fixed;
-  top: var(--haut-ecran);
-  right: var(--droite-ecran);
-  z-index: 1;
-}
 
 /* En-tête : Piquou et son conseil du moment (il ne le dit plus de lui-même à chaque fois). */
 .piquou-entete {
@@ -2248,10 +2152,6 @@ body,
 
 .piquou-entete .bulle-texte {
   font-size: var(--texte-normal);
-}
-
-.zone-bas-gauche .carte-piquou::before {
-  display: none;
 }
 
 /* « + » ouvert (mode concentration) : Recentrer, au-dessus de lui, s'efface aussi. */
@@ -2395,22 +2295,8 @@ body,
   box-shadow: none;
 }
 
-.carte-piquou {
-  display: flex;
-  flex-direction: column;
-  width: min(360px, calc(100vw - var(--gauche-ecran) - var(--droite-ecran)));
-  max-height: calc(100dvh - var(--haut-ecran) - var(--bas-ecran) - var(--taille-coin) - 24px);
-  /* La carte ne défile pas elle-même : rien ne dépasse de ses coins arrondis (retour de Fabio). */
-  overflow: hidden;
-}
-
-.carte-piquou > .fermer {
-  top: var(--espace-2);
-  right: var(--espace-2);
-  z-index: 1;
-}
-
 .carte-piquou-defile {
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -6309,4 +6195,300 @@ body,
 /* Près du bord droit : le gant se retourne et vient de la gauche. */
 .doigt-tuto[data-cote='gauche'] .doigt-pivot {
   transform: scaleX(-1) rotate(-28deg);
+}
+
+/* ---------- Coin bas gauche : le bouton Courrier (rendu COUR-B-icone) ---------- */
+
+.bouton-courrier .bouton-courrier-icone {
+  width: 44px;
+  height: 44px;
+}
+
+/* Pastille rouge : le nombre de choses à lire (cadeaux, demandes, dessins). */
+.bouton-courrier-pastille {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--couleur-blanc);
+  background: var(--couleur-pastille-courrier);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 0 rgba(74, 59, 44, 0.3);
+}
+
+/* ---------- Bulle à icône au-dessus de Piquou dans la ferme (rendu COUR-B-icone) ---------- */
+
+/*
+ * Posée sur le haut de Piquou à l'écran (repère `piquou` de la scène), à chaque image. Elle se
+ * touche comme Piquou (sa carte s'ouvre). Elle flotte doucement ; immobile en mouvement réduit.
+ */
+.bulle-scene-piquou {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.bulle-scene-piquou[data-visible='non'] {
+  visibility: hidden;
+}
+
+.bulle-scene-piquou-corps {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 48px;
+  margin-left: -26px;
+  background: var(--couleur-blanc);
+  border-radius: 20px;
+  box-shadow: var(--ombre-douce);
+  pointer-events: auto;
+  cursor: pointer;
+  animation:
+    apparait-bulle var(--duree-ressort) var(--ressort),
+    flotte-bulle-piquou 2.4s ease-in-out var(--duree-ressort) infinite;
+  transform-origin: 50% 100%;
+}
+
+/* La queue, vers la tête de Piquou. */
+.bulle-scene-piquou-corps::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  margin-left: -10px;
+  border: 10px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--couleur-blanc);
+}
+
+.bulle-scene-piquou-icone {
+  width: 34px;
+  height: 34px;
+}
+
+.bulle-scene-piquou.immobile .bulle-scene-piquou-corps {
+  animation: none;
+}
+
+@keyframes flotte-bulle-piquou {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulle-scene-piquou-corps {
+    animation: none;
+  }
+}
+
+/* ---------- La carte de Piquou en plein écran (rendu COUR-PIQUOU-carte) ---------- */
+
+/*
+ * Toucher Piquou dans la ferme ouvre sa carte en plein écran (mode concentration) : panneau
+ * crème par-dessus la scène, contenu centré (560 px au plus sur tablette), qui défile à
+ * l'intérieur. Fermée par la croix ou Échap.
+ */
+.carte-piquou {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: var(--haut-ecran) var(--droite-ecran) 0 var(--gauche-ecran);
+  background: var(--couleur-creme);
+  pointer-events: auto;
+  animation: apparait-bulle var(--duree-ressort) var(--ressort);
+  transform-origin: 50% 40%;
+}
+
+.carte-piquou > .fermer {
+  position: fixed;
+  top: var(--haut-ecran);
+  right: var(--droite-ecran);
+  z-index: 1;
+}
+
+.carte-piquou-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding-bottom: calc(var(--bas-ecran) + var(--espace-4));
+}
+
+.carte-piquou .piquou-entete {
+  margin-bottom: 0;
+}
+
+.carte-piquou .piquou-entete .piquou-avatar {
+  width: 88px;
+  height: 88px;
+}
+
+.carte-piquou .piquou-entete .bulle-texte {
+  font-size: var(--texte-grand);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.quoi-de-neuf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.quoi-titre {
+  margin: 0;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  color: var(--couleur-encre);
+}
+
+.quoi-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quoi-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-height: 64px;
+  padding: var(--espace-2) var(--espace-3);
+  font-size: var(--texte-normal);
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 20px;
+}
+
+.quoi-dessin {
+  width: 44px;
+  height: 44px;
+}
+
+.quoi-texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.quoi-pieces {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.quoi-piece {
+  width: 24px;
+  height: 24px;
+}
+
+/* « Prendre » : le bouton principal de la ligne, vert, avec les pièces dessous. */
+.quoi-prendre {
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  min-width: 96px;
+  min-height: var(--toucher-principal);
+  padding: 4px var(--espace-3) 6px;
+  font-size: var(--texte-normal);
+  line-height: 1.1;
+  color: var(--couleur-blanc);
+  background: linear-gradient(180deg, #6a9a2c, var(--couleur-principal));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-principal-bord),
+    var(--ombre-douce);
+}
+
+.quoi-prendre .quoi-pieces {
+  font-size: var(--texte-petit);
+}
+
+.quoi-rien {
+  margin: 0;
+  padding: var(--espace-3);
+  font-size: var(--texte-normal);
+  font-weight: 700;
+  color: var(--couleur-encre);
+  background: var(--couleur-creme-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 20px;
+}
+
+.carte-piquou .progression-piquou {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+/* Deux tuiles côte à côte : Guide (bouton) et Niveau (barre d'XP). */
+.carte-piquou-tuiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espace-3);
+}
+
+.tuile-piquou {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 140px;
+  padding: var(--espace-3);
+  color: var(--couleur-encre);
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-creme-fonce));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-neutre-bord),
+    0 4px 8px rgba(74, 59, 44, 0.16);
+}
+
+.tuile-piquou-dessin {
+  width: 56px;
+  height: 56px;
+}
+
+.tuile-piquou-nom {
+  font-size: var(--texte-grand);
+  font-weight: 900;
+}
+
+.tuile-niveau .xp-barre {
+  align-self: stretch;
+}
+
+.tuile-niveau .xp-texte {
+  font-size: var(--texte-petit);
 }

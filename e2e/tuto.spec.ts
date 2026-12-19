@@ -97,8 +97,8 @@ test.describe('Premiers pas', () => {
     await carte.getByRole('button', { name: 'Passer', exact: true }).click();
     await expect(carte).toBeHidden();
     await expect(bandeau(page)).toHaveCount(0);
-    // La ferme est jouable : les coins (pièces, Piquou, menu +) sont revenus.
-    await expect(page.getByRole('button', { name: 'Aide de Piquou', exact: true })).toBeVisible();
+    // La ferme est jouable : les coins (pièces, courrier, menu +) sont revenus.
+    await expect(page.getByRole('button', { name: 'Courrier', exact: true })).toBeVisible();
     await expect(page.locator('[data-tuto="plus"]')).toBeVisible();
     await appuyer(bouton(page, 'Popcorn'));
     await expect(page.getByRole('group', { name: 'Soins de Popcorn' })).toBeAttached();
@@ -181,7 +181,8 @@ test.describe('Guide de Piquou', () => {
   }) => {
     const erreurs = await ouvrir(page);
     await bienvenue(page).getByRole('button', { name: 'Passer', exact: true }).click();
-    await bouton(page, 'Aide de Piquou').click();
+    // Piquou se touche dans la ferme : ici, son bouton caché (clavier).
+    await appuyer(bouton(page, 'Aide de Piquou'));
     await page.getByRole('button', { name: 'Guide', exact: true }).click();
     const guide = page.getByTestId('guide-piquou');
     await expect(guide).toBeVisible();

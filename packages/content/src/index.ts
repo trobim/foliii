@@ -36,6 +36,8 @@ export * from './neige';
 export * from './cacheCache';
 /* Tutoriel : premiers pas, cartes « Nouveau ! », guide de Piquou (voir tutoriel.ts). */
 export * from './tutoriel';
+/* Piquou touché dans la ferme, sa carte « Quoi de neuf ? » et le bouton Courrier (courrier.ts). */
+export * from './courrier';
 
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 

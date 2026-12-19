@@ -45,6 +45,10 @@ describe('Contrastes de la charte (WCAG AA)', () => {
     }
   });
 
+  it('le nombre blanc de la pastille du courrier se lit sur son rouge (≥ 4,5:1)', () => {
+    expect(contraste(jeton('couleur-pastille-courrier'), '#ffffff')).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('le texte brun se lit sur les cartes crème (≥ 4,5:1)', () => {
     expect(contraste(jeton('couleur-encre'), jeton('couleur-creme'))).toBeGreaterThanOrEqual(4.5);
     expect(contraste(jeton('couleur-encre'), jeton('couleur-creme-fonce'))).toBeGreaterThanOrEqual(
