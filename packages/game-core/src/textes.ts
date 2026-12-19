@@ -1,5 +1,8 @@
 import {
   ACHATS,
+  ETAPES_TUTO,
+  NOUVEAUTES,
+  TEXTES_TUTO,
   QUETES,
   TEXTES,
   TEXTES_COURSE,
@@ -78,6 +81,12 @@ function modeleDe(message: Message): string {
       return parChemin(TEXTES_MAISON, message.cle);
     case 'module':
       return modeleModule(message.cle).pose;
+    case 'tuto':
+      return parChemin(TEXTES_TUTO, message.cle);
+    case 'etapeTuto':
+      return ETAPES_TUTO.find((e) => e.id === message.cle)?.consigne ?? '';
+    case 'nouveau':
+      return NOUVEAUTES.find((c) => c.id === message.cle)?.titre ?? '';
     default:
       return (TEXTES[message.groupe] as Record<string, string>)[message.cle] ?? '';
   }

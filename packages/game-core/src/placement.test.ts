@@ -266,7 +266,9 @@ describe('ferme v6 : disposition avec rotation', () => {
     expect(lue).not.toBeNull();
     expect(lue.version).toBe(6);
     expect(lue.disposition).toEqual(dispositionDepart());
-    expect(lue).toEqual(f);
+    // Tutoriel : une ferme d'avant le tuto se voit proposer un petit tour (tuto.test.ts).
+    expect(lue.tuto?.etape).toBe('propose');
+    expect({ ...lue, tuto: f.tuto }).toEqual(f);
     expect(FermeSchema.parse(lue)).toEqual(lue);
   });
 

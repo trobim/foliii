@@ -202,6 +202,7 @@ export function MenuCabane({
                 texte={TI.nettoyer}
                 conseille={nettoyerConseille}
                 onClick={() => onAction(action)}
+                tuto="nettoyer"
                 {...place}
               />
             );

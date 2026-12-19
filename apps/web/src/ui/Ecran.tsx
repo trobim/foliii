@@ -18,7 +18,11 @@ import {
   TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
+  TEXTES_TUTO,
+  TUTO,
   type AchatId,
+  type IdNouveau,
+  type TuileGuide,
   type ConstructionId,
   type CoteFerme,
   type EmojiAmiId,
@@ -89,11 +93,16 @@ import {
   messagePorte,
   neigeOuverte,
   type Resultat,
+  etapeTuto,
+  etapeTutoEnAttente,
+  etatTuto,
+  nouveautesAMontrer,
 } from '@foliii/game-core';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import { choisirMiniDefi, Course, MiniDefi, type MiniDefiId } from '../minigames';
 import {
   AvecCacheCache,
+  CHOCOLAT,
   creerSuiviCacheCache,
   PartieCacheCache,
   peutJouerCacheCache,
@@ -105,6 +114,8 @@ import { nidEnScene } from '../scene/nidScene';
 import { marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
 import { DUREE_DEPART_MS } from '../scene/marchePlan';
 import { MontGivre } from '../scene/MontGivre';
+import { ReperesTuto } from '../scene/ReperesTuto';
+import { reperesTuto } from '../scene/reperesTuto';
 import {
   Prairie,
   type CochonEnScene,
@@ -119,7 +130,25 @@ import { ChoixFerme } from './ChoixFerme';
 import { Compte } from './Compte';
 import { EcranAccueil, PageConnexion } from './Accueil';
 import { retirerAccueilStatique, useModelesCalmes } from './chargement';
-import { essaiSansCompte } from './compte';
+import { essaiSansCompte, essaiSansTuto } from './compte';
+import {
+  BandeauTuto,
+  CarteAccueilTuto,
+  CarteNouveau,
+  DoigtGuide,
+  GuidePiquou,
+  useGesteCamera,
+} from './Tuto';
+import {
+  actionOuvertureCarnet,
+  cibleEcran,
+  coinGarde,
+  fermerCarteNouveau,
+  lancementCacheCache,
+  vueTuto,
+  type CibleEcran,
+  type ContexteTutoUi,
+} from './tuto';
 import { Cadrage } from './Cadrage';
 import {
   CarteSansCompte,
@@ -473,6 +502,22 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [plusOuvert, setPlusOuvert] = useState(false);
   const [reglagesOuverts, setReglagesOuverts] = useState(false);
   const [aideOuverte, setAideOuverte] = useState(false);
+  /* ---------- Tutoriel (premiers pas, cartes « Nouveau ! », guide) ---------- */
+  /** Parcours automatiques qui ne testent pas le tuto : il se tait (voir `essaiSansTuto`). */
+  const [sansTuto] = useState(() => essaiSansTuto(stockage));
+  /** Guide de Piquou ouvert (depuis sa carte plein écran). */
+  const [guideOuvert, setGuideOuvert] = useState(false);
+  /** Carte « Nouveau ! » ouverte ; `avantJeu` : carte de règles avant la 1re partie de cache-cache. */
+  const [nouveau, setNouveau] = useState<{ id: IdNouveau; avantJeu: boolean } | null>(null);
+  /** Doigt sans voile après une carte « Nouveau ! » ou « Montre » du guide (quelques secondes). */
+  const [doigtCourt, setDoigtCourt] = useState<{ cible: CibleEcran; ms: number; n: number } | null>(
+    null,
+  );
+  /** Heure (ms) de la dernière carte « Nouveau ! » (fermée) : la suivante attend un peu. */
+  const [debutNouveautes] = useState(() => Date.now());
+  const derniereNouveau = useRef<number | null>(null);
+  /** Le joueur vient de toucher « Passer » : Piquou ne dit pas en plus la phrase de fin. */
+  const tutoPasse = useRef(false);
   /**
    * Menu en cercle du nid douillet, ouvert autour de l'endroit touché (`point` nul : ouvert au
    * clavier, au milieu de l'écran). Un toucher sur le nid l'ouvre, un autre le ferme.
@@ -822,14 +867,30 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * concentration : menus fermés, coins, barre du haut et messages effacés ; seul le bandeau du
    * cache-cache reste.
    */
+  const demarrerCacheCache = useCallback(
+    (premiere: boolean) => {
+      fermerMenu();
+      setSalue(false);
+      setReaction(null);
+      const graine = graineAuHasard();
+      effacerFin();
+      setCacheCache({ graine, partie: cachettesCacheCache(ferme, graine), premiere });
+    },
+    [ferme, fermerMenu, effacerFin],
+  );
+  /**
+   * « Jouer » (fiche de Chocolat) ou « Rejouer ». Tant que la carte « Nouveau ! » du cache-cache
+   * n'a pas été vue, elle passe d'abord (ses règles, bouton « Jouer ») : voir `fermerNouveau`.
+   */
   const lancerCacheCache = useCallback(() => {
-    fermerMenu();
-    setSalue(false);
-    setReaction(null);
-    const graine = graineAuHasard();
-    effacerFin();
-    setCacheCache({ graine, partie: cachettesCacheCache(ferme, graine) });
-  }, [ferme, fermerMenu, effacerFin]);
+    const l = lancementCacheCache(ferme, sansTuto);
+    if (l.genre === 'carte') {
+      fermerMenu();
+      setNouveau({ id: 'cacheCache', avantJeu: true });
+      return;
+    }
+    demarrerCacheCache(l.premiere);
+  }, [ferme, fermerMenu, demarrerCacheCache, sansTuto]);
 
   /** « Fermer » (ou Échap) : retour à la ferme normale. */
   const fermerCacheCache = useCallback(() => {
@@ -1849,6 +1910,61 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (menuGivreOuvert) placerMenuGivre(refMenuGivre.current, position.current);
   });
 
+  /* ---------- Tutoriel : premiers pas, proposition, cartes « Nouveau ! », guide ---------- */
+
+  const tuto = etatTuto(ferme);
+  /** Le tuto peut se montrer : à la ferme, chez soi, sans accueil ni carte de compte devant. */
+  const tutoPossible =
+    !sansTuto &&
+    !accueil &&
+    !connexion &&
+    compte.choix === null &&
+    !enVisite &&
+    lieu === 'ferme' &&
+    voyage === null;
+  const etape = tutoPossible ? etapeTuto(ferme) : null;
+  const carteBienvenue = etape?.id === 'bienvenue';
+  const carteProposition = tutoPossible && tuto.etape === 'propose';
+  /** Premiers pas en cours (bandeau en haut, doigt, coins effacés). */
+  const premiersPas = etape !== null && etape.id !== 'bienvenue' ? etape : null;
+  // Achat : une fois le « + » ouvert, le doigt passe à la mangeoire (même « + » refermé).
+  const [suiviEtape, setSuiviEtape] = useState({ etape: tuto.etape, plus: false });
+  if (suiviEtape.etape !== tuto.etape) setSuiviEtape({ etape: tuto.etape, plus: false });
+  else if (plusOuvert && !suiviEtape.plus) setSuiviEtape({ etape: tuto.etape, plus: true });
+  const ctxTuto: ContexteTutoUi = {
+    fiche: cochon?.id ?? null,
+    cabane: cabaneOuverte,
+    nid: nidOuvert,
+    plus: plusOuvert,
+    plusDejaOuvert: suiviEtape.etape === tuto.etape && suiviEtape.plus,
+    confier: confier !== null,
+    confirmation: confirmation !== null,
+    cochonAConfier: confier ? (cochons.find((c) => peutServir(ferme, c.id).ok)?.id ?? null) : null,
+  };
+  const vue = premiersPas ? vueTuto(premiersPas, etapeTutoEnAttente(ferme), ctxTuto) : null;
+  const garde = premiersPas ? coinGarde(premiersPas) : null;
+  /** Ce qui couvre la ferme : pas de doigt ni de voile par-dessus. */
+  const couvert =
+    defi !== null ||
+    course !== null ||
+    enCacheCache ||
+    carnet !== null ||
+    catalogue ||
+    achatOuvert !== null ||
+    dialogue !== null ||
+    carteCompte !== null ||
+    copains !== null ||
+    offrirA !== null ||
+    sansCompte ||
+    cartePoupi ||
+    carteConstruction !== null ||
+    aideOuverte ||
+    reglagesOuverts ||
+    guideOuvert ||
+    nouveau !== null ||
+    deplacement !== null ||
+    (confirmation !== null && premiersPas?.id !== 'villageois');
+
   /** Fiche d'un cochon d'Inde, menu du nid ou de la cabane ouverts (menus posés dans la scène). */
   const menuScene =
     menuGivreOuvert ||
@@ -1877,7 +1993,145 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     cartePoupi ||
     rangerId !== null ||
     accueil ||
-    connexion;
+    connexion ||
+    carteBienvenue ||
+    carteProposition ||
+    guideOuvert ||
+    nouveau !== null;
+
+  /** « Go » de la bienvenue : l'étape suivante (la caméra). */
+  const tutoGo = () => {
+    setSalue(false);
+    faire({ type: 'tutoSuivant' });
+  };
+  /** « Passer » (bienvenue ou bandeau) : les premiers pas sont finis, Piquou dit où est le guide. */
+  const tutoPasser = () => {
+    const r = faire({ type: 'tutoPasser' });
+    if (!r.ok) return;
+    tutoPasse.current = true;
+    setSalue(false);
+    dire(texteDe(r.message));
+  };
+  /** Proposition (ancienne ferme) : Go relance les premiers pas, Non les range dans le guide. */
+  const tutoAccepter = () => {
+    setSalue(false);
+    faire({ type: 'tutoAccepter' });
+  };
+  const tutoRefuser = () => {
+    const r = faire({ type: 'tutoRefuser' });
+    setSalue(false);
+    if (r.ok) dire(texteDe(r.message));
+  };
+  /** « Revoir le tuto » (guide) ou « Tuto » (Réglages) : retour à la bienvenue. */
+  const tutoRevoir = () => {
+    fermerMenu();
+    setGuideOuvert(false);
+    setDoigtCourt(null);
+    faire({ type: 'tutoRevoir' });
+  };
+  /** « Montre » d'une tuile du guide : le guide se ferme, le doigt montre l'objet. */
+  const montrer = (tuile: TuileGuide) => {
+    setGuideOuvert(false);
+    setAideOuverte(false);
+    setDoigtCourt((d) => ({
+      cible: cibleEcran(tuile.montre)!,
+      ms: TUTO.doigtGuideMs,
+      n: (d?.n ?? 0) + 1,
+    }));
+  };
+
+  /**
+   * Ferme la carte « Nouveau ! » (`parBouton` : son bouton d'un mot). Carte de règles avant la 1re
+   * partie : la croix annule le lancement sans marquer la carte vue ; « Jouer » la marque vue et
+   * lance la partie guidée (`premiere` lu AVANT d'envoyer `tutoVu`). Sinon la carte est marquée
+   * vue (sans message) et le doigt montre l'objet quelques secondes, ou le bouton lance le jeu.
+   */
+  const fermerNouveau = (parBouton: boolean) => {
+    if (!nouveau) return;
+    setNouveau(null);
+    const suite = fermerCarteNouveau(
+      ferme,
+      nouveau,
+      parBouton,
+      faire,
+      peutJouerCacheCache(ferme, CHOCOLAT),
+    );
+    if (!nouveau.avantJeu || parBouton) derniereNouveau.current = heureDeLAppui();
+    if (suite.genre === 'cacheCache') demarrerCacheCache(suite.premiere);
+    else if (suite.genre === 'course') toucherCourse();
+    else if (suite.genre === 'doigt') {
+      const { cible } = suite;
+      setDoigtCourt((d) => ({ cible, ms: TUTO.doigtNouveauMs, n: (d?.n ?? 0) + 1 }));
+    }
+  };
+
+  // Étape caméra : le premier vrai geste sur la scène la termine ; « OK » vient après un moment.
+  const etapeCamera = premiersPas?.id === 'camera' && !couvert;
+  useGesteCamera(etapeCamera, () => faire({ type: 'tutoSuivant' }));
+  const [okCamera, setOkCamera] = useState<{ etape: string; ok: boolean }>({
+    etape: '',
+    ok: false,
+  });
+  const delaiOk = premiersPas?.boutonApresMs;
+  useEffect(() => {
+    if (!etapeCamera || delaiOk === undefined) return;
+    const id = window.setTimeout(() => setOkCamera({ etape: 'camera', ok: true }), delaiOk);
+    return () => window.clearTimeout(id);
+  }, [etapeCamera, delaiOk]);
+  const boutonCamera =
+    premiersPas?.bouton && okCamera.ok && okCamera.etape === premiersPas.id
+      ? { texte: premiersPas.bouton, onClick: () => faire({ type: 'tutoSuivant' }) }
+      : null;
+  if (okCamera.ok && premiersPas?.id !== 'camera') setOkCamera({ etape: '', ok: false });
+
+  // Fin des premiers pas (dernière étape faite) : Piquou le dit ; les cartes « Nouveau ! » attendent.
+  const etapeAvant = useRef(tuto.etape);
+  useEffect(() => {
+    const avant = etapeAvant.current;
+    etapeAvant.current = tuto.etape;
+    if (tuto.etape !== 'fini' || avant === 'fini' || avant === 'propose') return;
+    derniereNouveau.current = Date.now();
+    if (!tutoPasse.current && avant !== 'bienvenue') dire(TEXTES_TUTO.fin);
+    tutoPasse.current = false;
+  }, [tuto.etape, dire]);
+
+  // Cartes « Nouveau ! » : une à la fois, jamais par-dessus un menu, un jeu ou une visite, et
+  // espacées de TUTO.ecartNouveautesMs.
+  const dues = sansTuto || tuto.etape !== 'fini' ? [] : nouveautesAMontrer(ferme, { maintenant });
+  const premiereDue = dues[0]?.id ?? null;
+  const libreNouveau =
+    premiereDue !== null &&
+    !menuOuvert &&
+    !defi &&
+    !course &&
+    !enVisite &&
+    !auMontGivre &&
+    voyage === null &&
+    !dialogue &&
+    !confirmation &&
+    !achatOuvert &&
+    bilan === null &&
+    annonce === null;
+  useEffect(() => {
+    if (!libreNouveau || premiereDue === null) return;
+    const depuis = derniereNouveau.current ?? debutNouveautes - TUTO.ecartNouveautesMs;
+    const attente = Math.max(DUREE_ANNONCE_MS, depuis + TUTO.ecartNouveautesMs - Date.now());
+    const id = window.setTimeout(() => setNouveau({ id: premiereDue, avantJeu: false }), attente);
+    return () => window.clearTimeout(id);
+  }, [libreNouveau, premiereDue, debutNouveautes]);
+
+  // Le doigt court (après une carte ou « Montre ») s'en va seul.
+  const nDoigt = doigtCourt?.n;
+  const msDoigt = doigtCourt?.ms;
+  useEffect(() => {
+    if (nDoigt === undefined || msDoigt === undefined) return;
+    const id = window.setTimeout(() => setDoigtCourt(null), msDoigt);
+    return () => window.clearTimeout(id);
+  }, [nDoigt, msDoigt]);
+
+  // La scène montre le cochon d'Inde qui a une envie (cible `cochonEnvie`).
+  const cochonEnvie = enScene.find((c) => c.envie !== null)?.id ?? null;
+  useEffect(() => reperesTuto.definirCochonEnvie(cochonEnvie), [cochonEnvie]);
 
   /** Toucher l'arche de départ : l'écran de la course (Courir, meilleure place, prix du jour). */
   const toucherCourse = () => {
@@ -2214,6 +2468,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         menuScene ? 'concentration-scene' : '',
         // J5 : chez un copain, mes coins se cachent ; le bandeau « Chez Lulu » prend le haut.
         enVisite ? 'en-visite' : '',
+        // Premiers pas : coins effacés (sauf celui que l'étape montre), bandeau en haut.
+        premiersPas ? 'tuto-actif' : '',
+        garde ? `tuto-garde-${garde}` : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -2248,6 +2505,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         onPointerMissed={fermerMenu}
       >
         <Cadrage />
+        <ReperesTuto />
         {auMontGivre ? (
           <MontGivre
             givres={vueNeige.givre}
@@ -2384,6 +2642,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onCompte={() => ouvrirCarteCompte('compte')}
           onAvis={() => ouvrirCarteCompte('avis')}
           onAdmin={() => ouvrirCarteCompte('admin')}
+          onTuto={tutoRevoir}
           onSortir={() => {
             // Compte obligatoire : la ferme reste dans le compte, l'appareil repart à neuf.
             compte.sortir({ viderAppareil: !essai });
@@ -2473,6 +2732,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       )}
 
       <div className="zone zone-messages">
+        {premiersPas && vue && (
+          <BandeauTuto vue={vue} onPasser={tutoPasser} bouton={boutonCamera} />
+        )}
         {bilan && !aideOuverte && !enVisite && (
           <CarteAbsence
             bilan={bilan}
@@ -2486,7 +2748,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           texte={annonce?.texte ?? texteDuCactus(ferme, salue)}
           // En mode confier, la commande passe avant le conseil (une annonce reste montrée).
           visible={
-            (annonce !== null || (bulle.ouverte && !villageoisActif)) &&
+            (annonce !== null || (bulle.ouverte && !villageoisActif && !premiersPas)) &&
             !aideOuverte &&
             !bilan &&
             !enVisite
@@ -2526,6 +2788,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onRecompense={recompenseQuete}
           onRecompenseDuJour={recompenseQueteDuJour}
           conseil={texteDuCactus(ferme, false)}
+          onGuide={() => {
+            setAideOuverte(false);
+            setGuideOuvert(true);
+          }}
         />
       </div>
 
@@ -2555,6 +2821,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onEntree={(entree) => {
             setPlusOuvert(false);
             if (entree === 'carnet') {
+              // Étape « carnet » des premiers pas : ouvrir le carnet la termine.
+              const finCarnet = actionOuvertureCarnet(ferme);
+              if (finCarnet) faire(finCarnet);
               setSelectionId(null);
               setAideOuverte(false);
               setCarnet(pagesNouvelles(ferme, lireVues(lireStockage(stockage, CLE_CARNET_VU))));
@@ -2927,6 +3196,45 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onRejouer={lancerCacheCache}
           onFermer={fermerCacheCache}
           mouvementReduit={mouvementReduit}
+        />
+      )}
+
+      {premiersPas && vue?.cible && !couvert && (
+        <DoigtGuide
+          key={`tuto-${premiersPas.id}`}
+          cible={vue.cible}
+          voile={vue.cible.genre !== 'geste'}
+          mouvementReduit={mouvementReduit}
+        />
+      )}
+      {!premiersPas && doigtCourt && !couvert && (
+        <DoigtGuide
+          key={`court-${doigtCourt.n}`}
+          cible={doigtCourt.cible}
+          voile={false}
+          mouvementReduit={mouvementReduit}
+        />
+      )}
+      {(carteBienvenue || carteProposition) && (
+        <CarteAccueilTuto
+          genre={carteBienvenue ? 'bienvenue' : 'proposition'}
+          onGo={carteBienvenue ? tutoGo : tutoAccepter}
+          onNon={carteBienvenue ? tutoPasser : tutoRefuser}
+        />
+      )}
+      {nouveau && (
+        <CarteNouveau
+          id={nouveau.id}
+          onBouton={() => fermerNouveau(true)}
+          onFermer={() => fermerNouveau(false)}
+        />
+      )}
+      {guideOuvert && (
+        <GuidePiquou
+          niveau={niveauDe(ferme.xp).niveau}
+          onFermer={() => setGuideOuvert(false)}
+          onMontre={montrer}
+          onRevoir={tutoRevoir}
         />
       )}
 

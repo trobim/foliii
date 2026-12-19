@@ -176,3 +176,13 @@ export {
   type PartieCacheCache,
 } from './cacheCache';
 export { jourDansFuseau } from './jours';
+/* Tutoriel : premiers pas, proposition aux anciennes fermes, cartes « Nouveau ! ». */
+export {
+  etapeTuto,
+  etapeTutoEnAttente,
+  etatTuto,
+  nouveautesAMontrer,
+  nouveauVu,
+  perouPossible,
+  type ContexteNouveautes,
+} from './tuto';

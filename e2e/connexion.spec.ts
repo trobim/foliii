@@ -7,6 +7,13 @@ import { expect, test, type Page } from '@playwright/test';
  */
 test.use({ storageState: { cookies: [], origins: [] } });
 
+/**
+ * Le tutoriel (carte de proposition d'une ferme ancienne) masquerait la bulle du cactus que ces
+ * parcours lisent : on pose la clé qui le coupe (`CLE_ESSAI_SANS_TUTO`), sans toucher au compte.
+ * Le tutoriel a son propre parcours : `tuto.spec.ts`.
+ */
+const CLE_SANS_TUTO = 'foliii.essai.sans-tuto';
+
 const INVITATION = 'BIENVENUE';
 const SECRET = 'carotte42';
 const CLE_COMPTE = 'foliii.compte.v1';
@@ -17,6 +24,7 @@ async function fauxServeur(page: Page) {
   const joueurs = new Map([['trobim', { id: crypto.randomUUID(), pseudo: 'Trobim' }]]);
   const fermes = new Map<string, { ferme: unknown; revision: number }>();
   const appels: string[] = [];
+  await page.addInitScript((cle) => localStorage.setItem(cle, '1'), CLE_SANS_TUTO);
   const session = (id: string) => ({
     accessToken: `acces-${id}`,
     refreshToken: `refresh-${id}`,

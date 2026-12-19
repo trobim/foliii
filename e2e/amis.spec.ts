@@ -342,6 +342,8 @@ async function monter(page: Page, serveur: FauxCopains | null, ferme?: object) {
       sessionStorage.setItem('monte', '1');
       localStorage.clear();
       localStorage.setItem(cleEssai as string, '1');
+      // Coupe le tutoriel : la carte de proposition d'une ferme ancienne masquerait la scène.
+      localStorage.setItem('foliii.essai.sans-tuto', '1');
       localStorage.setItem(cleFerme as string, f as string);
       if (connecte) {
         localStorage.setItem(

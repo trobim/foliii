@@ -27,8 +27,15 @@ export { Course, type PropsCourse } from './course/Course';
  * - `phase` : 'demo' (CACHE_CACHE.dureeDemoMs) → 'recherche' → 'trouvee' | 'ratee'.
  *   Toucher pendant la démo ou après la fin : ignoré.
  * - `demo.parcours` : cachettes par où Chocolat court (un détour, puis la bonne en dernier) ;
- *   `demo.progression` de 0 à 1 ; `demo.leurres` : cachettes qui tremblent avec la bonne
- *   pendant la dernière seconde de la démo (elles sont dans `secousses`).
+ *   `demo.progression` de 0 à 1 ; `demo.compteARebours` : 3, 2, 1 pendant les
+ *   CACHE_CACHE.compteAReboursMs dernières ms (null sinon). Pendant la dernière seconde
+ *   (DUREE_FREMISSEMENT_MS), TOUTES les cachettes frémissent ensemble (dans `secousses`).
+ * - `statuts[i]` : 'aFouiller' (pastille « ? » + contour doré) ou 'fouilleeVide' (pastille
+ *   grise à croix, contour éteint) ; `statutDe(etat, i)`.
+ * - Première partie (`premiere`) : `doigt` = cachette montrée par le doigt (jamais la bonne)
+ *   pendant CACHE_CACHE.doigtPremierePartieMs au début de la recherche, sinon null ;
+ *   `carotteGuidee` : après CACHE_CACHE.delaiCarotteGuideeMs sans trouver, la 1re carotte
+ *   clignote et le bandeau dit `bandeaux.carotteGuidee`, jusqu'à une carotte touchée.
  * - `secousses` : [{ index, force: 'forte' | 'legere', jusqua }] en ce moment. Bonne en
  *   'legere' aux indices automatiques (CACHE_CACHE.indicesAutoMs), en 'forte' pendant une
  *   carotte ; mauvaise cachette touchée en 'legere' (tremble « vide »). `secousseDe(etat, i)`.
@@ -41,7 +48,10 @@ export { Course, type PropsCourse } from './course/Course';
  * - 'trouvee' : Chocolat jaillit de `bonne`. 'ratee' : elle sort toute seule en riant.
  *
  * Interface :
- *   const { etat, toucher, utiliserIndice } = useCacheCache(partie, graine, (trouvee) => …agir);
+ *   const { etat, toucher, utiliserIndice } = useCacheCache(partie, graine, (trouvee) => …agir,
+ *     { premiere: !nouveauVu(ferme, 'cacheCache') });
+ * `premiere` (facultatif, faux par défaut) est lu au lancement de chaque partie (nouvelle
+ * graine) : le changer en cours de partie ne la relance pas.
  *   <CacheCacheHud etat={etat} onCarotte={utiliserIndice} pieces={…} onRejouer={…}
  *     onFermer={…} mouvementReduit={…} />
  * « Rejouer » = nouvelle graine (et nouvelle partie game-core) : le hook relance tout, démo
@@ -51,20 +61,22 @@ export {
   avancerCacheCache,
   carottePossible,
   demarrerCacheCache,
-  DUREE_LEURRES_MS,
+  DUREE_FREMISSEMENT_MS,
   DUREE_VIDE_MS,
-  LEURRES_DEMO,
   secousseDe,
+  statutDe,
   toucherCachette,
   utiliserCarotte,
   type BulleCacheCache,
   type DemoCacheCache,
   type EtatCacheCache,
   type ForceSecousse,
+  type OptionsCacheCache,
   type PartieMinimale,
   type PhaseCacheCache,
   type ReglageCacheCache,
   type SecousseCacheCache,
+  type StatutCachette,
 } from './cacheCache';
 export { useCacheCache, type CacheCacheEnCours } from './useCacheCache';
 export { CacheCacheHud, type PropsCacheCacheHud } from './CacheCacheHud';

@@ -140,6 +140,7 @@ export function MenuNid({ ref, actions, apparence, onAction }: Props) {
             emoji={b.emoji}
             texte={b.texte}
             onClick={() => onAction(action)}
+            tuto={action === 'preparerNid' ? 'preparerNid' : undefined}
             x={p.x + r}
             y={p.y + r}
             dessus={libelleAuDessus(angle)}

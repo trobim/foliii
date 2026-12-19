@@ -6,13 +6,19 @@ const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:4173';
  * Le compte est obligatoire pour jouer (accueil puis connexion). Les parcours du jeu commencent
  * directement à la ferme : cette clé (apps/web/src/ui/compte.ts, `CLE_ESSAI_SANS_COMPTE`) saute
  * l'accueil et la connexion. Le parcours `connexion.spec.ts` la retire pour les vérifier.
+ * La seconde coupe le tutoriel (carte de bienvenue ou de proposition, bandeau, cartes « Nouveau ! »).
  */
 export const ESSAI_SANS_COMPTE = {
   cookies: [],
   origins: [
     {
       origin: new URL(BASE).origin,
-      localStorage: [{ name: 'foliii.essai.sans-compte', value: '1' }],
+      localStorage: [
+        { name: 'foliii.essai.sans-compte', value: '1' },
+        // Coupe le tutoriel (apps/web/src/ui/compte.ts, `CLE_ESSAI_SANS_TUTO`) : seul `tuto.spec.ts`
+        // le garde allumé.
+        { name: 'foliii.essai.sans-tuto', value: '1' },
+      ],
     },
   ],
 };

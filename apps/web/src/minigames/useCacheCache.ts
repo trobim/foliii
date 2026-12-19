@@ -5,6 +5,7 @@ import {
   toucherCachette,
   utiliserCarotte,
   type EtatCacheCache,
+  type OptionsCacheCache,
   type PartieMinimale,
 } from './cacheCache';
 import { plafonnerDt } from './logique';
@@ -24,15 +25,19 @@ export interface CacheCacheEnCours {
  * c'est ainsi que « Rejouer » marche (l'interface tire une nouvelle partie avec game-core).
  * `onFini(trouvee)` est appelé une seule fois par partie, dès la fin (trouvée ou temps écoulé) :
  * l'interface envoie alors l'action game-core `{ type: 'cacheCache', trouvee }`.
+ * `options.premiere` : première partie guidée (doigt, carotte guidée). Lue au lancement de
+ * chaque partie : la passer à `false` en cours de partie (carte « Nouveau ! » marquée vue) ne
+ * change pas la partie en cours.
  */
 export function useCacheCache(
   partie: PartieMinimale,
   graine: number,
   onFini?: (trouvee: boolean) => void,
+  options: OptionsCacheCache = {},
 ): CacheCacheEnCours {
   const cle = `${graine}|${partie.bonne}|${partie.cachettes.length}`;
   const depart = useMemo(
-    () => demarrerCacheCache(partie, graine),
+    () => demarrerCacheCache(partie, graine, undefined, options),
     // La partie est identifiée par sa clé (graine, bonne, nombre de cachettes).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cle],

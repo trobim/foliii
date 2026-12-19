@@ -50,6 +50,20 @@ function Minuteur({ restantMs, dureeMs }: { restantMs: number; dureeMs: number }
   );
 }
 
+/**
+ * Compte à rebours de la démo (3, 2, 1) : même pastille ronde que le minuteur, le chiffre grossit
+ * à chaque seconde. Visuel seulement (le bandeau dit déjà « Regarde bien… »).
+ */
+function CompteARebours({ n }: { n: number }) {
+  return (
+    <span className="cc-minuteur cc-compte" aria-hidden="true" data-compte={n}>
+      <span key={n} className="cc-minuteur-texte cc-compte-chiffre">
+        {n}
+      </span>
+    </span>
+  );
+}
+
 /** Une pièce dessinée (pas d'émoji système). */
 function DessinPiece() {
   return (
@@ -79,9 +93,11 @@ function texteFin({ etat, pieces, message }: PropsCacheCacheHud): string | null 
 
 /**
  * Surcouche 2D du cache-cache : UN seul bandeau crème en haut, rien d'autre à l'écran (la partie
- * se joue en touchant les cachettes dans la scène). Démo : « Chocolat se cache… ». Recherche :
- * « Où est Chocolat ? », minuteur rond et carottes. Fin : le bandeau s'agrandit (texte de fin,
- * « Rejouer » et « Fermer »).
+ * se joue en touchant les cachettes dans la scène). Démo : « Regarde bien où elle va… » et le
+ * compte à rebours 3-2-1 à la fin. Recherche : « Où est Chocolat ? Touche un ? » (ou, en
+ * première partie bloquée, « Touche une carotte : indice ! » avec la première carotte qui
+ * clignote), minuteur rond et carottes. Fin : le bandeau s'agrandit (texte de fin, « Rejouer »
+ * et « Fermer »).
  */
 export function CacheCacheHud(props: PropsCacheCacheHud) {
   const { etat, onCarotte, pieces, onRejouer, onFermer, mouvementReduit = false } = props;
@@ -90,7 +106,9 @@ export function CacheCacheHud(props: PropsCacheCacheHud) {
     etat.phase === 'demo'
       ? TC.bandeaux.demo
       : etat.phase === 'recherche'
-        ? TC.bandeaux.recherche
+        ? etat.carotteGuidee
+          ? TC.bandeaux.carotteGuidee
+          : TC.bandeaux.recherche
         : etat.phase === 'trouvee'
           ? TC.bandeaux.trouvee
           : null;
@@ -98,6 +116,7 @@ export function CacheCacheHud(props: PropsCacheCacheHud) {
   const resultat = brut === null ? null : insecable(brut);
   const avecPieces = etat.phase === 'trouvee' && props.message === undefined && (pieces ?? 0) > 0;
   const actif = carottePossible(etat);
+  const compte = etat.phase === 'demo' ? etat.demo.compteARebours : null;
 
   return (
     <div
@@ -111,6 +130,7 @@ export function CacheCacheHud(props: PropsCacheCacheHud) {
             <p className="cc-titre" aria-live="polite">
               {insecable(titre)}
             </p>
+            {compte !== null && <CompteARebours n={compte} />}
             {etat.phase === 'recherche' && (
               <>
                 <Minuteur restantMs={etat.restantMs} dureeMs={etat.dureeRechercheMs} />
@@ -121,11 +141,14 @@ export function CacheCacheHud(props: PropsCacheCacheHud) {
                   disabled={!actif}
                   aria-label={remplir(TC.libelles.carotte, { n: etat.indicesRestants })}
                   data-bout={etat.bout ? 'oui' : undefined}
+                  data-guidee={etat.carotteGuidee ? 'oui' : undefined}
                 >
                   {Array.from({ length: etat.indicesTotal }, (_, k) => (
                     <DessinCarotte
                       key={k}
-                      classe={`cc-carotte${k < etat.indicesRestants ? '' : ' mangee'}`}
+                      classe={`cc-carotte${k < etat.indicesRestants ? '' : ' mangee'}${
+                        etat.carotteGuidee && k === 0 ? ' guidee' : ''
+                      }`}
                     />
                   ))}
                 </button>

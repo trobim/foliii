@@ -344,6 +344,7 @@ export function MenuCochon({
           texte={TI.eau}
           conseille={conseille === 'eau'}
           onClick={onEau}
+          tuto="eau"
           {...place}
         />
       );
@@ -373,6 +374,7 @@ export function MenuCochon({
         decritPar={x.rare ? ID_STOCK : undefined}
         conseille={conseille === x.id}
         onClick={() => onNourrir(x)}
+        tuto={x.id === 'foin' ? 'nourriture' : undefined}
         {...place}
       >
         {x.rare && <StockChampis n={ferme.champignons} />}

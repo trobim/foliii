@@ -46,6 +46,7 @@ export function MenuPlus({ ouvert, onBasculer, onEntree, entrees = ENTREES }: Pr
               emoji={TI.emojis[e]}
               texte={TI[e]}
               onClick={() => onEntree(e)}
+              tuto={e === 'carnet' ? 'carnet' : undefined}
               x={POINTS_EVENTAIL[i]?.x ?? 0}
               y={POINTS_EVENTAIL[i]?.y ?? 0}
               sansTexte
@@ -59,6 +60,7 @@ export function MenuPlus({ ouvert, onBasculer, onEntree, entrees = ENTREES }: Pr
         aria-label={TI.plus}
         aria-expanded={ouvert}
         aria-controls={ouvert ? ID_EVENTAIL : undefined}
+        data-tuto="plus"
         onClick={onBasculer}
       >
         <IconePlus />

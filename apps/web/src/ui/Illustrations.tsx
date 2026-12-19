@@ -965,6 +965,144 @@ function Panier() {
   );
 }
 
+/* ---------- Tutoriel : icônes du guide et des cartes « Nouveau ! » ---------- */
+
+function NidBebe() {
+  return (
+    <>
+      <ellipse cx="24" cy="32" rx="19" ry="9" fill="#c9954f" {...T} />
+      <path d="M8 30q16 8 32 0" fill="none" stroke="#a5763a" strokeWidth="1.8" />
+      <path d="M14 22c0-5 5-9 11-9s11 4 11 9c0 4-4 6-11 6s-11-2-11-6z" fill="#fff6ea" {...T} />
+      <path d="M25 13c3 0 7 2 9 6-4 1-8 0-10-3z" fill="#e8a25a" />
+      <circle cx="31" cy="20" r="1.4" fill="#3a2a1c" />
+      <ellipse cx="34" cy="23" rx="1.6" ry="1" fill="#ff9dbd" />
+      <path d="M18 14.5q-1-3 1.5-4 1.5 2 .5 4.5" fill="#f2b8a0" {...T} />
+      <path
+        d="M12 34q4 2 8 1M28 36q5 0 8-2"
+        stroke="#8a5f2a"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+function Visage() {
+  return (
+    <>
+      <circle cx="24" cy="26" r="15" fill="#f6c9a0" {...T} />
+      <path
+        d="M9.5 23c1-9 8-14 15-14s13 4 14.5 12c-5-4-10-5-15-3-5 2-10 3-14.5 5z"
+        fill="#8a5a32"
+        {...T}
+      />
+      <circle cx="18.5" cy="27" r="1.8" fill="#3a2a1c" />
+      <circle cx="29.5" cy="27" r="1.8" fill="#3a2a1c" />
+      <ellipse cx="15.5" cy="32" rx="2.4" ry="1.5" fill="#ff9dbd" />
+      <ellipse cx="32.5" cy="32" rx="2.4" ry="1.5" fill="#ff9dbd" />
+      <path
+        d="M20.5 33q3.5 3 7 0"
+        fill="none"
+        stroke="#3a2a1c"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+function Arche() {
+  return (
+    <>
+      <path d="M8 42V20a16 13 0 0 1 32 0v22h-7V21a9 7 0 0 0-18 0v21z" fill="#fff6ea" {...T} />
+      <path d="M8 22h7M33 22h7" stroke="#e5503f" strokeWidth="4" />
+      <path
+        d="M11 12.5a16 13 0 0 1 26 0"
+        fill="none"
+        stroke="#e5503f"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <rect x="5" y="40" width="13" height="4" rx="2" fill="#6dbb3c" {...T} />
+      <rect x="30" y="40" width="13" height="4" rx="2" fill="#6dbb3c" {...T} />
+      <path d="M38 44V26" stroke="#6b4a2f" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M38 26h8v7h-8z" fill="#fffaf0" {...T} />
+      <path d="M38 26h4v3.5h-4zM42 29.5h4V33h-4z" fill="#4a3b2c" />
+    </>
+  );
+}
+
+function BoiteLettres() {
+  return (
+    <>
+      <path d="M22 26v16" stroke="#8a5f2a" strokeWidth="4" strokeLinecap="round" />
+      <path d="M8 18a8 8 0 0 1 16 0v11H8z" fill="#b8c3cf" {...T} />
+      <path d="M16 10h18a8 8 0 0 1 8 8v11H24V18a8 8 0 0 0-8-8z" fill="#d6dee6" {...T} />
+      <path d="M36 9v12" stroke="#6b4a2f" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M36 9h7v5h-7z" fill="#e5503f" {...T} />
+      <rect x="4" y="21" width="17" height="12" rx="2" fill="#fffaf0" {...T} />
+      <path d="M12.5 30.5l-3-3a1.8 1.8 0 0 1 3-2 1.8 1.8 0 0 1 3 2z" fill="#e5503f" />
+    </>
+  );
+}
+
+function BotteOeil() {
+  return (
+    <>
+      <rect x="5" y="11" width="38" height="28" rx="9" fill="#f2c75c" {...T} />
+      <path d="M14.5 11.8v26.4M33.5 11.8v26.4" stroke="#b9822c" strokeWidth="3.4" />
+      <ellipse cx="24" cy="25" rx="8" ry="5" fill="#4a3b2c" />
+      <circle cx="24" cy="25" r="3.6" fill="#fffaf0" />
+      <circle cx="24.6" cy="25" r="1.8" fill="#3a2a1c" />
+      <circle cx="25.4" cy="24.2" r="0.7" fill="#fff" />
+    </>
+  );
+}
+
+function Pancarte() {
+  return (
+    <>
+      <path d="M24 22v20" stroke="#8a5f2a" strokeWidth="4" strokeLinecap="round" />
+      <rect x="7" y="8" width="34" height="18" rx="5" fill="#d19c60" {...T} />
+      <path d="M12 14h24M12 20h16" stroke="#fff3c4" strokeWidth="2.6" strokeLinecap="round" />
+      <path
+        d="M10 42q14-5 28 0"
+        fill="none"
+        stroke="#6dbb3c"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+/**
+ * Le gant blanc du tutoriel (« Touche ici »), index tendu vers le haut. Grand dessin à part
+ * (viewBox 64) : l'interface le tourne et l'anime.
+ */
+export function DessinGant({ classe }: { classe?: string }) {
+  return (
+    <svg
+      className={classe ? `illustration ${classe}` : 'illustration'}
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <g stroke="#6b4a2f" strokeWidth="2.4" strokeLinejoin="round" fill="#ffffff">
+        {/* Index tendu */}
+        <path d="M24 34V9.5a5 5 0 0 1 10 0V30" />
+        {/* Main et doigts repliés */}
+        <path d="M18.5 33.5c-3-2.5-7.5-1.5-8 2-.4 2.6 1.6 4.6 3.6 6.8l6.4 7.2c2.6 3 5 4.5 9.5 4.5h7c7 0 11.5-4.5 11.5-11.5V31a4.5 4.5 0 0 0-8.5-2 4.5 4.5 0 0 0-8.6-1.4A4.6 4.6 0 0 0 34 27" />
+        <path d="M43.5 29v6M34.5 28v6" fill="none" strokeLinecap="round" />
+        {/* Poignet */}
+        <rect x="21" y="52" width="24" height="9" rx="4" fill="#f4efe6" />
+      </g>
+      <path d="M27 11v14" stroke="#e9e1d4" strokeWidth="3" strokeLinecap="round" />
+      <path d="M24 58h18" stroke="#ddd2c1" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** Dessin de chaque émoji du contenu (les émojis restent la source : textes inchangés). */
 const DESSINS: Record<string, () => React.JSX.Element> = {
   '🌾': Foin,
@@ -1015,6 +1153,13 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '⏳': Sablier,
   '❄️': Flocon,
   '🎁': PaquetCadeau,
+  /* Tutoriel (clés internes de l'interface, voir ICONES_TUTO). */
+  '🪺': NidBebe,
+  '🙂': Visage,
+  '🏁': Arche,
+  '📫': BoiteLettres,
+  '👀': BotteOeil,
+  '🪧': Pancarte,
 };
 
 /** Icônes des cultures propres à l'interface (clés des dessins ci-dessus). */
@@ -1067,6 +1212,27 @@ export const ICONES_NEIGE = {
   partir: '❄️',
   rentrer: '🏠',
   flocon: '❄️',
+} as const;
+
+/**
+ * Icônes du tutoriel (tuiles du guide, cartes « Nouveau ! ») : clés des dessins ci-dessus.
+ */
+export const ICONES_TUTO = {
+  nid: '🪺',
+  villageois: '🙂',
+  course: '🏁',
+  boite: '📫',
+  cacheCache: '👀',
+  terrain: '🪧',
+  carotte: '🥕',
+  eau: '💧',
+  marteau: '🔨',
+  flocon: '❄️',
+  coeur: '❤️',
+  cabane: '🏡',
+  salade: '🥬',
+  pomme: '🍎',
+  avion: '✈️',
 } as const;
 
 /** Vrai si l'émoji a son illustration. */
