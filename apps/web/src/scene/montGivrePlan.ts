@@ -17,7 +17,7 @@
  * cases entières, ancrée au centre, dessous à y = 0.
  */
 import type { HumeurGivreId } from '@foliii/content';
-import { ileDeTaille, TAILLE_DEPART, type Ile } from './plan';
+import { ileSimple, TAILLE_DEPART, type Ile } from './plan';
 import type { PosePorte } from './portePlan';
 
 type Point = readonly [number, number];
@@ -26,7 +26,14 @@ type Point = readonly [number, number];
 export const CASES_GIVRE = 10;
 
 /** L'île du Mont Givre : la même que celle de la ferme de départ (10 × 10, x et z de −4 à 6). */
-export const ILE_GIVRE: Ile = ileDeTaille(TAILLE_DEPART);
+// L'île d'avant l'île carrée du 19 décembre 2026 : la ferme de départ et deux rangées devant et à
+// droite (le Mont Givre garde sa taille).
+export const ILE_GIVRE: Ile = ileSimple({
+  xMin: -TAILLE_DEPART / 2,
+  xMax: TAILLE_DEPART / 2 + 2,
+  zMin: -TAILLE_DEPART / 2,
+  zMax: TAILLE_DEPART / 2 + 2,
+});
 
 /** Centre (x, z) de la case (i, j). */
 export function centreCase(i: number, j: number): Point {

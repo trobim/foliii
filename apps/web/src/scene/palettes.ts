@@ -4,6 +4,7 @@
  * Couleurs vives et saturées, rien de sombre ni d'effrayant.
  */
 
+import type { MondeId } from '@foliii/content';
 import type { TeintesTuiles } from './tuiles';
 
 export interface Palette {
@@ -292,6 +293,17 @@ export interface Palette {
    * Mini-jeu « La course » : l'arche de départ de la ferme (poteaux, fanions, damier) et la piste
    * en feutrine (couloirs cousus, bottes de foin, tunnels, pissenlits).
    */
+  /**
+   * Place des cristaux (coin des aventures, 19 décembre 2026) : un cristal en feutre par monde
+   * (corps, reflet clair, emblème), leurs socles carrés et la lumière de la dalle de départ.
+   */
+  cristaux: {
+    mondes: Readonly<Record<MondeId, { corps: string; clair: string; embleme: string }>>;
+    endormi: number;
+    socle: string;
+    socleBord: string;
+    lumiere: string;
+  };
   course: {
     poteau: string;
     poteauBord: string;
@@ -436,6 +448,10 @@ const PRAIRIE: Palette = {
       mousse: ['#86c46e', '#7bba63'],
       // Terrain à acheter (extensions) : la terre douce de la friche à défricher (rendu B).
       friche: ['#c9a27a', '#c29a71'],
+      // Place des cristaux (coin des aventures) : dalles de pierre claire.
+      dalle: ['#e6e3ee', '#dad6e6'],
+      // Piste de la course : sable chaud, bien distinct de la route.
+      piste: ['#f2c287', '#eab77a'],
     },
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#8cba62' },
@@ -632,6 +648,19 @@ const PRAIRIE: Palette = {
     bouton: '#ffd23f',
     lettre: '#fdf0d5',
     cachet: '#ff5f8f',
+  },
+  cristaux: {
+    mondes: {
+      neige: { corps: '#5fb8ec', clair: '#bfe9ff', embleme: '#ffffff' },
+      volcan: { corps: '#ec6a3c', clair: '#ffb37c', embleme: '#ffd36a' },
+      espace: { corps: '#6447c4', clair: '#a991ee', embleme: '#ffe08a' },
+      jungle: { corps: '#5fae45', clair: '#a8dc86', embleme: '#eaffd6' },
+    },
+    // Un monde encore fermé : son cristal est terne (mélangé à ce gris doux).
+    endormi: 0.15,
+    socle: '#f4f0f8',
+    socleBord: '#cbc4d8',
+    lumiere: '#bfe8ff',
   },
   course: {
     poteau: '#e9c48f',

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTES } from './palettes';
-import { ileDeTaille } from './plan';
 import { placementDepart, tuilesDuChemin } from './placementScene';
 import { GENRES_TUILE, couleurTuile, genreDeCase, teinteDamier } from './tuiles';
 
@@ -39,9 +38,10 @@ describe('jeu de tuiles du sol en mosaïque', () => {
         taille: t,
         chemin: tuilesDuChemin(placementDepart(undefined, t).chemin ?? [], t),
       };
-      const ile = ileDeTaille(t);
-      for (let i = 0; i < ile.cote; i++) {
-        for (let j = 0; j < ile.cote; j++) {
+      // `genreDeCase` : la ferme et ses deux rangées devant et à droite (repère des cases).
+      const cote = t + 2;
+      for (let i = 0; i < cote; i++) {
+        for (let j = 0; j < cote; j++) {
           const surBande = i >= t || j >= t;
           const surChemin = plan.chemin.some(([ci, cj]) => ci === i && cj === j);
           expect(genreDeCase(plan, i, j)).toBe(surBande || surChemin ? 'chemin' : 'herbe');

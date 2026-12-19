@@ -6,30 +6,23 @@
  * par de petits piquets en bois reliés par une corde lâche, avec un panneau planté dedans (pièce et
  * prix, ou cadenas et niveau). Pas de brume. Module pur (pas de Three.js) : testé seul.
  *
- * La bande est collée au bord de l'île, dehors : à gauche et au fond contre la clôture, devant et
- * à droite au-delà de la route du village. Une fois achetée, la ferme s'agrandit de ce côté et la
- * route recule jusqu'au nouveau bord : l'île couvre alors exactement la même place qu'avant
- * l'achat (ferme agrandie + route), rien ne saute.
+ * Île carrée (19 décembre 2026) : la bande est déjà sur l'île, entre la clôture et la route
+ * (`Ile.reserve`). Une fois achetée, la clôture l'englobe ; la route ne recule qu'au terrain suivant.
  */
-import { EXTENSIONS, type CoteFerme } from '@foliii/content';
+import type { CoteFerme } from '@foliii/content';
 import type { Rect } from './formeScene';
-import { hasardFixe, type Ile } from './plan';
+import { bandeContre, hasardFixe, type Ile } from './plan';
 
 type Point = readonly [number, number];
 
-/** Le rectangle au sol du terrain à acheter du côté `cote` d'une île. */
+/**
+ * Le rectangle au sol du terrain à acheter du côté `cote` d'une île : la bande réservée entre la
+ * clôture et la route (île carrée du 19 décembre 2026, `Ile.reserve`), ou à défaut une bande
+ * collée à la ferme de ce côté.
+ */
 export function rectTerrain(cote: CoteFerme, ile: Ile): Rect {
-  const L = EXTENSIONS.largeur;
-  switch (cote) {
-    case 'gauche':
-      return { xMin: ile.xMin - L, xMax: ile.xMin, zMin: ile.zMin, zMax: ile.zMax };
-    case 'droite':
-      return { xMin: ile.xMax, xMax: ile.xMax + L, zMin: ile.zMin, zMax: ile.zMax };
-    case 'arriere':
-      return { xMin: ile.xMin, xMax: ile.xMax, zMin: ile.zMin - L, zMax: ile.zMin };
-    case 'avant':
-      return { xMin: ile.xMin, xMax: ile.xMax, zMin: ile.zMax, zMax: ile.zMax + L };
-  }
+  if (ile.reserve?.cote === cote) return ile.reserve.rect;
+  return bandeContre(cote, ile.ferme);
 }
 
 /** Retrait des piquets depuis le bord du terrain (ils restent sur l'herbe, pas au ras du vide). */

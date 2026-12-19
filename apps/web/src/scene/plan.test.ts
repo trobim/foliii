@@ -120,14 +120,36 @@ describe('nid douillet', () => {
 });
 
 describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
-  it('8, 10, 12, 14 : île centrée sur la ferme, bande du village devant', () => {
+  it('8, 10, 12, 14 : île carrée, route tout autour, coin des aventures au fond', () => {
     for (const t of TAILLES) {
       const p = planDe(t);
       expect(p.taille).toBe(t);
       expect(p.niveau).toBe((t - 8) / 2 + 1);
       expect(p.ile).toEqual(ileDeTaille(t));
-      expect([p.ile.xMin, p.ile.zMin]).toEqual([-t / 2, -t / 2]);
-      expect([p.ile.xMax, p.ile.zMax]).toEqual([t / 2 + 2, t / 2 + 2]);
+
+      const { ile } = p;
+      // Un carré, sans rien qui dépasse (choix de Fabio, 19 décembre 2026).
+      expect(ile.largeur).toBe(ile.profondeur);
+      expect(ile.xMax - ile.xMin).toBe(ile.cote);
+      expect(ile.zMax - ile.zMin).toBe(ile.cote);
+      // Le prochain terrain (à gauche) attend entre la clôture et la route.
+      expect(ile.reserve?.cote).toBe('gauche');
+      expect(ile.interieur).toEqual({ xMin: -t / 2 - 4, xMax: t / 2, zMin: -t / 2, zMax: t / 2 });
+      // La route : BANDE_VILLAGE cases tout autour.
+      expect(ile.route).toEqual({
+        xMin: ile.interieur.xMin - 2,
+        xMax: ile.interieur.xMax + 2,
+        zMin: ile.interieur.zMin - 2,
+        zMax: ile.interieur.zMax + 2,
+      });
+      // Le coin des aventures, AVENTURE rangées au moins, derrière la route.
+      expect(ile.aventure.zMax).toBe(ile.route.zMin);
+      expect(ile.aventure.zMax - ile.aventure.zMin).toBeGreaterThanOrEqual(4);
+      // Tout tient dans l'île, en cases entières.
+      expect(ile.xMin).toBeLessThanOrEqual(ile.route.xMin);
+      expect(ile.xMax).toBeGreaterThanOrEqual(ile.route.xMax);
+      expect(ile.zMax).toBeGreaterThanOrEqual(ile.route.zMax);
+      expect(Number.isInteger(ile.xMin) && Number.isInteger(ile.zMin)).toBe(true);
       expect(p.cloture.xMax).toBeCloseTo(t / 2 - 0.15);
       expect(p.cloture.colonnes).toBe(t);
       expect([p.cloture.xMin, p.cloture.zMin, p.cloture.zMax]).toEqual([
@@ -197,5 +219,33 @@ describe('la ferme grandit d’un anneau de cases à chaque niveau', () => {
   it('un plan par taille, calculé une seule fois', () => {
     expect(planDe(12)).toBe(planDe(12));
     expect(planDe()).toBe(planDe(8));
+  });
+});
+
+describe('île carrée (19 décembre 2026)', () => {
+  it('grandit à chaque évolution de la cabane et reste un carré', () => {
+    for (let k = 1; k < TAILLES.length; k++) {
+      const a = planDe(TAILLES[k - 1]!).ile;
+      const b = planDe(TAILLES[k]!).ile;
+      expect(b.cote).toBeGreaterThan(a.cote);
+      expect(b.largeur).toBe(b.profondeur);
+    }
+  });
+
+  it('reste un carré avec des terrains achetés (de l’herbe complète le côté court)', () => {
+    for (const cotes of [['gauche'], ['gauche', 'arriere'], ['gauche', 'arriere', 'droite']]) {
+      const b = { gauche: 0, arriere: 0, droite: 0, avant: 0 };
+      for (const c of cotes) b[c as keyof typeof b] += 1;
+      const ile = planDe(8, b).ile;
+      expect(ile.largeur).toBe(ile.profondeur);
+      expect(ile.xMin).toBeLessThanOrEqual(ile.route.xMin);
+      expect(ile.xMax).toBeGreaterThanOrEqual(ile.route.xMax);
+      expect(ile.zMin).toBeLessThanOrEqual(ile.aventure.zMin);
+    }
+  });
+
+  it('plus de terrain à vendre : rien n’est réservé', () => {
+    const ile = planDe(8, { gauche: 1, arriere: 1, droite: 1, avant: 0 }).ile;
+    expect(ile.reserve).toBeNull();
   });
 });

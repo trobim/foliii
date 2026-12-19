@@ -37,7 +37,9 @@
  * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
- * - J7 : `&glace=0|1` (vues `ferme` et `marche`) pose la porte de glace au bord gauche, fermée
+ * - Coin des aventures (vue `marche`) : la place des cristaux et la piste de la course, au fond.
+ * - J7 : `&glace=0|1` (vues `ferme` et `marche`) : cristal Neige terne et pancarte, ou allumé ;
+ *   (avant le 19 décembre 2026 : la porte de glace au bord gauche), fermée
  *   (pancarte « cadenas 10 ») ou ouverte (tourbillon, brume) ; la toucher l'ouvre ou la ferme.
  *   `?vue=montgivre` : l'île du Mont Givre avec 4 Givre (timide, curieux, gourmand, et un à la
  *   jauge pleine) ; `&poupi=cache|ouverte|retrouve` (défaut : ouverte) ; toucher un Givre ou
@@ -549,6 +551,7 @@ function Marche() {
       }
       {...boite}
       {...glace}
+      course
     />
   );
 }

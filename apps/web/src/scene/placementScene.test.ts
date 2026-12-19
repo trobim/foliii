@@ -152,7 +152,6 @@ describe('placement de départ', () => {
       'nid',
       'piquou',
       'boite',
-      'course',
       ...PLANTES,
     ]);
     expect(p.chemin).toEqual(cheminCabane(ferme));
@@ -167,7 +166,6 @@ describe('placement de départ', () => {
       'nid',
       'piquou',
       'boite',
-      'course',
       ...PLANTES,
     ]);
     expect(placementDepart({ mangeoire: 'achete', abreuvoir: 'achete' }).presents).toEqual([
@@ -177,7 +175,6 @@ describe('placement de départ', () => {
       'nid',
       'piquou',
       'boite',
-      'course',
       ...PLANTES,
     ]);
     expect(REMPLACE_PAR).toEqual({ mangeoire: 'foin', abreuvoir: 'biberon' });

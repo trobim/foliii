@@ -14,7 +14,13 @@
  * de game-core) ; `cabane`, NID, CACTUS et BOITE ne donnent que leur place de départ. Les fleurs
  * et les détails d'ambiance se cachent sous les objets et le chemin, là où ils sont.
  */
-import { EXTENSIONS, type ObjetId } from '@foliii/content';
+import {
+  COTES_FERME,
+  EXTENSIONS,
+  EXTENSIONS_ACHETABLES,
+  type CoteFerme,
+  type ObjetId,
+} from '@foliii/content';
 import { casesDe, dispositionDepart } from '@foliii/game-core';
 import {
   SANS_BANDES,
@@ -48,9 +54,21 @@ export const BANDE_VILLAGE = 2;
 type Point = readonly [number, number];
 
 /**
- * L'île entière (ferme + bande du village le long des deux côtés de devant, +x et +z) : x de,
- * x à, z de, z à, largeur (selon x), profondeur (selon z), centre, et `cote`, le plus grand des
- * deux (l'île de la ferme de la cabane seule est carrée).
+ * Coin des aventures (choix de Fabio, 19 décembre 2026, rendu PORTAIL4 option 1) : une bande de
+ * AVENTURE rangées au fond de l'île, derrière la route, hors de l'enclos. La place des cristaux
+ * (départ vers les mondes) et la course y vivent (aventurePlan.ts).
+ */
+export const AVENTURE = 4;
+
+/**
+ * L'île entière (choix de Fabio, 19 décembre 2026) : UN CARRÉ parfait, sans rien qui dépasse.
+ * Du dedans vers le dehors :
+ * - la ferme (clôture), plus la bande réservée au prochain terrain à vendre (`reserve`) : elle
+ *   attend, en herbe, entre la clôture et la route ; une fois achetée, la clôture l'englobe ;
+ * - la route des villageois, BANDE_VILLAGE cases tout autour (`route` : son bord extérieur) ;
+ * - au fond, le coin des aventures (`aventure`, AVENTURE rangées) ;
+ * - de l'herbe pour faire un carré (moitié de chaque côté de l'axe le plus court).
+ * x de, x à, z de, z à, largeur (selon x), profondeur (selon z) : égales (`cote`), centre.
  */
 export interface Ile {
   xMin: number;
@@ -62,30 +80,121 @@ export interface Ile {
   cote: number;
   centreX: number;
   centreZ: number;
+  /** La ferme (clôture comprise). */
+  ferme: Rect;
+  /** Dedans de la route : la ferme et la bande réservée au prochain terrain. */
+  interieur: Rect;
+  /** Bord extérieur de la route des villageois (un anneau autour de `interieur`). */
+  route: Rect;
+  /** Coin des aventures, au fond : toute la largeur de l'île, de son bord à la route. */
+  aventure: Rect;
+  /** Le côté et la bande réservés au prochain terrain à vendre, s'il en reste un. */
+  reserve: { cote: CoteFerme; rect: Rect } | null;
 }
 
-/** L'île d'une ferme dont la clôture entoure le rectangle `ferme` (unités de la scène). */
-export function ileDeRect(ferme: Rect): Ile {
-  const xMax = ferme.xMax + BANDE_VILLAGE;
-  const zMax = ferme.zMax + BANDE_VILLAGE;
-  const largeur = xMax - ferme.xMin;
-  const profondeur = zMax - ferme.zMin;
+/** Le rectangle `r` agrandi de `m` de chaque côté. */
+function grandi(r: Rect, m: number): Rect {
+  return { xMin: r.xMin - m, xMax: r.xMax + m, zMin: r.zMin - m, zMax: r.zMax + m };
+}
+
+/** La bande de EXTENSIONS.largeur collée au côté `cote` du rectangle `r`, dehors. */
+export function bandeContre(cote: CoteFerme, r: Rect): Rect {
+  const L = EXTENSIONS.largeur;
+  switch (cote) {
+    case 'gauche':
+      return { xMin: r.xMin - L, xMax: r.xMin, zMin: r.zMin, zMax: r.zMax };
+    case 'droite':
+      return { xMin: r.xMax, xMax: r.xMax + L, zMin: r.zMin, zMax: r.zMax };
+    case 'arriere':
+      return { xMin: r.xMin, xMax: r.xMax, zMin: r.zMin - L, zMax: r.zMin };
+    case 'avant':
+      return { xMin: r.xMin, xMax: r.xMax, zMin: r.zMax, zMax: r.zMax + L };
+  }
+}
+
+/**
+ * Le côté du prochain terrain à vendre pour ces bandes achetées : le premier côté libre (ordre de
+ * COTES_FERME, comme `cotesLibres` de game-core et `terrainsEnScene`), s'il reste une extension à
+ * acheter ; sinon `null`.
+ */
+export function coteReserve(bandes: BandesScene): CoteFerme | null {
+  const achetees = COTES_FERME.reduce((n, c) => n + bandes[c], 0);
+  if (achetees >= EXTENSIONS_ACHETABLES.length) return null;
+  return COTES_FERME.find((c) => bandes[c] < EXTENSIONS.parCote) ?? null;
+}
+
+/**
+ * L'île d'une ferme dont la clôture entoure le rectangle `ferme` (unités de la scène), avec la
+ * bande du prochain terrain réservée du côté `reserve` (voir `Ile`).
+ */
+export function ileDeRect(ferme: Rect, reserve: CoteFerme | null = null): Ile {
+  const bande = reserve ? bandeContre(reserve, ferme) : null;
+  const interieur: Rect = bande
+    ? {
+        xMin: Math.min(ferme.xMin, bande.xMin),
+        xMax: Math.max(ferme.xMax, bande.xMax),
+        zMin: Math.min(ferme.zMin, bande.zMin),
+        zMax: Math.max(ferme.zMax, bande.zMax),
+      }
+    : { ...ferme };
+  const route = grandi(interieur, BANDE_VILLAGE);
+  const brut = { ...route, zMin: route.zMin - AVENTURE };
+  const largeur0 = brut.xMax - brut.xMin;
+  const profondeur0 = brut.zMax - brut.zMin;
+  const cote = Math.max(largeur0, profondeur0);
+  // De l'herbe pour faire un carré : moitié de chaque côté (en cases entières).
+  const ajoutX = cote - largeur0;
+  const ajoutZ = cote - profondeur0;
+  const xMin = brut.xMin - Math.floor(ajoutX / 2);
+  const zMin = brut.zMin - Math.floor(ajoutZ / 2);
+  const xMax = xMin + cote;
+  const zMax = zMin + cote;
   return {
-    xMin: ferme.xMin,
+    xMin,
     xMax,
-    zMin: ferme.zMin,
+    zMin,
     zMax,
-    largeur,
-    profondeur,
-    cote: Math.max(largeur, profondeur),
-    centreX: (ferme.xMin + xMax) / 2,
-    centreZ: (ferme.zMin + zMax) / 2,
+    largeur: cote,
+    profondeur: cote,
+    cote,
+    centreX: (xMin + xMax) / 2,
+    centreZ: (zMin + zMax) / 2,
+    ferme: { ...ferme },
+    interieur,
+    route,
+    aventure: { xMin, xMax, zMin, zMax: route.zMin },
+    reserve: reserve && bande ? { cote: reserve, rect: bande } : null,
   };
 }
 
-/** L'île d'une ferme de côté `taille` sans extension : un carré de taille + 2 cases. */
+/**
+ * Une île toute simple qui couvre le rectangle `r` (ni route ni coin des aventures) : l'île du
+ * Mont Givre, ou un cadre de vue.
+ */
+export function ileSimple(r: Rect): Ile {
+  const largeur = r.xMax - r.xMin;
+  const profondeur = r.zMax - r.zMin;
+  return {
+    ...r,
+    largeur,
+    profondeur,
+    cote: Math.max(largeur, profondeur),
+    centreX: (r.xMin + r.xMax) / 2,
+    centreZ: (r.zMin + r.zMax) / 2,
+    ferme: { ...r },
+    interieur: { ...r },
+    route: { ...r },
+    aventure: { ...r },
+    reserve: null,
+  };
+}
+
+/** L'île d'une ferme de côté `taille` sans extension (le prochain terrain réservé à gauche). */
 export function ileDeTaille(taille: number): Ile {
-  return ileDeRect({ xMin: -taille / 2, xMax: taille / 2, zMin: -taille / 2, zMax: taille / 2 });
+  return ileDeRect(
+    { xMin: -taille / 2, xMax: taille / 2, zMin: -taille / 2, zMax: taille / 2 },
+    coteReserve(SANS_BANDES),
+  );
 }
 
 /** Rectangle où se promènent les cochons d'Inde. */
@@ -280,7 +389,7 @@ function construirePlan(taille: number, bandes: BandesScene): PlanFerme {
     rect,
     decalage: d,
     niveau,
-    ile: ileDeRect(rect),
+    ile: ileDeRect(rect, coteReserve(bandes)),
     cloture: {
       xMin: rect.xMin + RETRAIT_CLOTURE,
       xMax: rect.xMax - RETRAIT_CLOTURE,

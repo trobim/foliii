@@ -295,6 +295,8 @@ export function dispositionDepart(taille: number = FERME_GRILLE.tailleDepart): D
 
 /** L'objet est-il dans la scène maintenant ? (acheté s'il s'achète, pas remplacé par un achat). */
 function estPresent(achats: readonly AchatId[], o: ObjetDeplacable): boolean {
+  // Hors de l'enclos (la course) : jamais sur la grille de la ferme.
+  if (o.horsFerme) return false;
   if (o.achat !== undefined && !achats.includes(o.achat)) return false;
   return !OBJETS_DEPLACABLES.some(
     (r) => r.achat !== undefined && achats.includes(r.achat) && (r.remplace ?? []).includes(o.id),

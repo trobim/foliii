@@ -137,7 +137,6 @@ export function TerrainsAVendre({
     <group name="terrains-a-vendre">
       {/* Décor immobile : fusionné une fois (un appel de dessin par matière). */}
       <Fige key={`fige|${cle}`}>
-        <SocleTerrain palette={palette} rect={rect} />
         <PiquetsEtCordes palette={palette} cote={terrain.cote} rect={rect} />
         <Brouette palette={palette} {...vivant.brouette} />
         {vivant.souches.map((so) => (
@@ -191,7 +190,8 @@ function SolTerrain({ palette, rect }: { palette: Palette; rect: Rect }) {
     const o = new Object3D();
     const c = new Color();
     tuiles.forEach(([x, z], n) => {
-      o.position.set(x, -EPAISSEUR_TUILE / 2, z);
+      // Posées juste au-dessus des tuiles de l'île (le terrain réservé est sur l'île).
+      o.position.set(x, -EPAISSEUR_TUILE / 2 + 0.004, z);
       o.updateMatrix();
       m.setMatrixAt(n, o.matrix);
       m.setColorAt(n, c.set(couleurTuile(palette, 'friche', x, z)));
@@ -445,46 +445,6 @@ function Brouette({
         p={[-0.38, 0.92, 0.08]}
         s={[0.035, 0.07, 0.035]}
         r={[1.4, 0, 0]}
-      />
-    </group>
-  );
-}
-
-/** De combien le socle d'un terrain passe sous l'île (pas de fente à la jonction). */
-const RECOUVRE = 0.4;
-
-/** Socle d'un terrain : les trois couches de celui de l'île (Sol, Decor.tsx), sous l'île côté île. */
-function SocleTerrain({ palette, rect }: { palette: Palette; rect: Rect }) {
-  const s = palette.sol;
-  const plan = usePlan();
-  const { ile } = plan;
-  // Le côté qui touche l'île passe dessous.
-  const xMin = rect.xMin - (rect.xMin >= ile.xMax - 1e-6 ? RECOUVRE : 0);
-  const xMax = rect.xMax + (rect.xMax <= ile.xMin + 1e-6 ? RECOUVRE : 0);
-  const zMin = rect.zMin - (rect.zMin >= ile.zMax - 1e-6 ? RECOUVRE : 0);
-  const zMax = rect.zMax + (rect.zMax <= ile.zMin + 1e-6 ? RECOUVRE : 0);
-  const l = xMax - xMin;
-  const p = zMax - zMin;
-  return (
-    <group position={[(xMin + xMax) / 2, 0, (zMin + zMax) / 2]}>
-      <mesh
-        geometry={boite(l + 0.06, 0.3, p + 0.06, 0.15, 6)}
-        material={mat(s.joint)}
-        position={[0, -0.21, 0]}
-        receiveShadow
-        raycast={() => null}
-      />
-      <mesh
-        geometry={boite(l + 0.02, 0.55, p + 0.02, 0.27, 6)}
-        material={mat(s.terre)}
-        position={[0, -0.6, 0]}
-        raycast={() => null}
-      />
-      <mesh
-        geometry={boite(l - 0.16, 0.3, p - 0.16, 0.15, 6)}
-        material={mat(s.terreFoncee)}
-        position={[0, -0.95, 0]}
-        raycast={() => null}
       />
     </group>
   );
