@@ -139,7 +139,19 @@ export interface Palette {
     ficelle: string;
     empreinte: string;
     fouillee: string;
+    /** Croix de la pastille grise d'une cachette fouillée vide. */
     marque: string;
+    /** Pastille grise d'une cachette fouillée vide. */
+    pastilleVide: string;
+    /** « ? » brun sur la pastille crème d'une cachette à fouiller. */
+    question: string;
+    /** Contour doré pulsant au sol autour d'une cachette à fouiller. */
+    contour: string;
+    /** Halo doux au sol qui suit Chocolat pendant la démo. */
+    halo: string;
+    /** Gant blanc du doigt de première partie (blanc cassé, jamais #fff) et son trait. */
+    gant: string;
+    gantTrait: string;
   };
   /**
    * Marché du village (J3) : portillon, parvis, visages et accessoires des villageois (peau,
@@ -512,7 +524,13 @@ const PRAIRIE: Palette = {
     ficelle: '#ee8a6c',
     empreinte: '#8a5a3a',
     fouillee: '#e6d8b4',
-    marque: '#c47a5a',
+    marque: '#8c8378',
+    pastilleVide: '#d8d2c8',
+    question: '#7a4a26',
+    contour: '#ffb52e',
+    halo: '#ffd84a',
+    gant: '#faf5ee',
+    gantTrait: '#8a6a4a',
   },
   marche: {
     arche: '#e9c48f',

@@ -129,8 +129,8 @@ export const TEXTES_CACHE_CACHE = {
   libelles: {
     /** Nom accessible du minuteur rond. */
     minuteur: 'Temps qui reste',
-    /** Nom accessible du bouton carotte. {n} = carottes restantes. */
-    carotte: 'Indice : {n} carottes',
+    /** Nom accessible du bouton carotte (« Carotte indice, reste 3 »). {n} = carottes restantes. */
+    carotte: 'Carotte indice, reste {n}',
     /** Nom accessible d'une cachette touchable. {nom} = nom de l'objet. */
     cachette: 'Fouiller : {nom}',
     /** Nom de la botte de paille temporaire (pour `cachette`). */

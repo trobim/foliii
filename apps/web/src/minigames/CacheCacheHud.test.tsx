@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CACHE_CACHE, TEXTES_CACHE_CACHE as TC } from '@foliii/content';
+import { remplir } from './textes';
 import {
   avancerCacheCache,
   CacheCacheHud,
@@ -20,12 +21,39 @@ const rendre = (etat: EtatCacheCache, extra: Record<string, unknown> = {}) =>
   ).replaceAll('\u00a0', ' ');
 
 describe('CacheCacheHud', () => {
-  it('démo : seulement le bandeau « Chocolat se cache… »', () => {
+  it('démo : seulement le bandeau « Regarde bien où elle va… », sans compte à rebours au début', () => {
     const html = rendre(demo);
     expect(html).toContain(TC.bandeaux.demo);
     expect(html).toContain('data-phase="demo"');
     expect(html).not.toContain('<button');
     expect(html).not.toContain('role="timer"');
+    expect(html).not.toContain('cc-compte');
+  });
+
+  it('démo : compte à rebours 3, 2, 1 dans le bandeau', () => {
+    const fin = CACHE_CACHE.dureeDemoMs;
+    for (const [t, n] of [
+      [fin - 2900, 3],
+      [fin - 1500, 2],
+      [fin - 200, 1],
+    ] as const) {
+      const html = rendre(avancerCacheCache(demo, t));
+      expect(html).toContain(`data-compte="${n}"`);
+      expect(html).toMatch(new RegExp(`cc-compte-chiffre">${n}<`));
+    }
+  });
+
+  it('première partie bloquée : bandeau « Touche une carotte », 1re carotte qui clignote', () => {
+    const d = demarrerCacheCache(partie, 1, CACHE_CACHE, { premiere: true });
+    let e = avancerCacheCache(d, CACHE_CACHE.dureeDemoMs + CACHE_CACHE.delaiCarotteGuideeMs + 10);
+    let html = rendre(e);
+    expect(html).toContain(TC.bandeaux.carotteGuidee);
+    expect(html).toContain('data-guidee="oui"');
+    expect(html.match(/cc-carotte guidee/g)).toHaveLength(1);
+    e = utiliserCarotte(e);
+    html = rendre(e);
+    expect(html).toContain(TC.bandeaux.recherche);
+    expect(html).not.toContain('guidee');
   });
 
   it('recherche : bandeau, minuteur rond (secondes) et un bouton de 3 carottes', () => {
@@ -40,7 +68,10 @@ describe('CacheCacheHud', () => {
     expect(html).toContain('role="timer"');
     expect(html).toContain(`${TC.libelles.minuteur} : 32 s`);
     expect(html.match(/<button/g)).toHaveLength(1);
-    expect(html).toContain(`aria-label="Indice : ${CACHE_CACHE.indices} carottes"`);
+    expect(html).toContain(
+      `aria-label="${remplir(TC.libelles.carotte, { n: CACHE_CACHE.indices })}"`,
+    );
+    expect(html).not.toContain('data-guidee');
     expect(html.match(/class="cc-carotte"/g)).toHaveLength(CACHE_CACHE.indices);
     expect(html).not.toContain(TC.boutons.rejouer);
   });

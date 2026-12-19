@@ -8,6 +8,8 @@ import {
   limitesParDefaut,
   pointDeSortie,
   pointsCadrage,
+  pointsCadrageDemo,
+  PART_ENCLOS_DEMO,
   reserveHaut,
   RESERVE_HAUT_FIN,
   RESERVE_HAUT_JEU,
@@ -349,5 +351,27 @@ describe('cache-cache dans la scène : Chocolat sort toujours dans l’enclos', 
     expect(reserveHaut('recherche')).toBe(RESERVE_HAUT_JEU);
     expect(reserveHaut('trouvee')).toBe(RESERVE_HAUT_FIN);
     expect(RESERVE_HAUT_FIN).toBeGreaterThan(RESERVE_HAUT_JEU);
+  });
+
+  it('pendant la démo : plus près, autour de la course et du départ, dans la clôture', () => {
+    const { cachettes } = partieDe(3);
+    const parcours = [0, 1];
+    const depart: [number, number] = [cloture.xMax - 0.5, cloture.zMax - 0.5];
+    const points = pointsCadrageDemo(cachettes, parcours, cloture, depart);
+    const xs = points.map(([x]) => x);
+    const zs = points.map(([, , z]) => z);
+    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    // Dans la clôture, au moins PART_ENCLOS_DEMO de l'enclos dans chaque sens.
+    expect(x0).toBeGreaterThanOrEqual(cloture.xMin - 1e-9);
+    expect(x1).toBeLessThanOrEqual(cloture.xMax + 1e-9);
+    expect(z0).toBeGreaterThanOrEqual(cloture.zMin - 1e-9);
+    expect(z1).toBeLessThanOrEqual(cloture.zMax + 1e-9);
+    expect(x1 - x0).toBeGreaterThanOrEqual((cloture.xMax - cloture.xMin) * PART_ENCLOS_DEMO - 1e-9);
+    expect(z1 - z0).toBeGreaterThanOrEqual((cloture.zMax - cloture.zMin) * PART_ENCLOS_DEMO - 1e-9);
+    // Le départ et les cachettes de la course sont dedans.
+    for (const [x, z] of [depart, ...parcours.map((i) => [cachettes[i]!.x, cachettes[i]!.z])]) {
+      expect(x! >= x0 && x! <= x1 && z! >= z0 && z! <= z1).toBe(true);
+    }
+    expect(pointsCadrageDemo(cachettes, [], cloture)).toEqual([]);
   });
 });

@@ -4,6 +4,9 @@ import {
   CanvasTexture,
   CapsuleGeometry,
   Color,
+  MeshBasicMaterial,
+  Shape,
+  ShapeGeometry,
   Euler,
   Matrix4,
   Mesh,
@@ -90,6 +93,8 @@ export interface CacheCache3DProps {
   /** Les objets posés qui tremblent (lus par `ObjetPose`, ContexteSecousses). */
   secousses?: RefObject<SecoussesObjets> | undefined;
   mouvementReduit?: boolean | undefined;
+  /** Appelé une fois par course (démo) avec le point d'où part Chocolat : cadrage de la démo. */
+  onDepart?: ((depart: Point) => void) | undefined;
 }
 
 /** Les zones de toucher des cachettes passent devant tout le reste (cochons, nid, cabane…). */
@@ -213,47 +218,138 @@ function textureBulle(texte: string, palette: Palette): CanvasTexture {
 }
 
 /**
- * Marque d'une cachette déjà fouillée, lisible de loin sur téléphone : un jeton de feutrine
- * crème (liseré blanc épais, petite épaisseur brune dessous comme les boutons « jouet ») avec une
- * croix douce aux bouts ronds, terre cuite tendre (jamais rouge vif) : « ici, personne ».
+ * Pastille au-dessus d'une cachette (rendu CACHE-E), lisible de loin sur téléphone : un jeton
+ * de feutrine rond (liseré blanc épais, petite épaisseur brune dessous comme les boutons
+ * « jouet ») avec une petite pointe vers la cachette.
+ * - `question` : crème avec un « ? » brun : « cachette à fouiller » ;
+ * - `vide` : gris avec une croix douce aux bouts ronds : « fouillée, personne ».
  */
-function textureMarque(palette: Palette): CanvasTexture {
-  const n = 128;
+function texturePastille(sorte: 'question' | 'vide', palette: Palette): CanvasTexture {
+  const l = 128;
+  const h = 150;
+  const toile = document.createElement('canvas');
+  toile.width = l;
+  toile.height = h;
+  const ctx = toile.getContext('2d');
+  const r = l / 2 - 10;
+  const cx = l / 2;
+  const cy = r + 8;
+  const p = palette.cacheCache;
+  const m = palette.marche;
+  if (ctx) {
+    const forme = (dy: number, rayon: number) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy + dy, rayon, 0, Math.PI * 2);
+      // La pointe vers la cachette, sous le jeton.
+      const a = rayon * 0.42;
+      ctx.moveTo(cx - a, cy + dy + rayon * 0.86);
+      ctx.lineTo(cx, cy + dy + rayon + 22 * (rayon / r));
+      ctx.lineTo(cx + a, cy + dy + rayon * 0.86);
+      ctx.closePath();
+    };
+    // Épaisseur du jeton (dessous), liseré blanc, puis le fond.
+    ctx.fillStyle = m.bulleOmbre;
+    forme(6, r);
+    ctx.fill();
+    ctx.fillStyle = m.bulleBord;
+    forme(0, r);
+    ctx.fill();
+    ctx.fillStyle = sorte === 'question' ? m.bulle : p.pastilleVide;
+    forme(0, r - 8);
+    ctx.fill();
+    // Reflet doux en haut.
+    ctx.fillStyle = m.bulleBord;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.ellipse(cx - 12, cy - r * 0.55, r * 0.36, r * 0.12, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (sorte === 'question') {
+      ctx.fillStyle = p.question;
+      ctx.font = '900 84px "Nunito Variable", Nunito, "Baloo 2", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', cx, cy + 5);
+    } else {
+      const d = r * 0.38;
+      ctx.strokeStyle = p.marque;
+      ctx.lineWidth = 15;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - d, cy - d);
+      ctx.lineTo(cx + d, cy + d);
+      ctx.moveTo(cx + d, cy - d);
+      ctx.lineTo(cx - d, cy + d);
+      ctx.stroke();
+    }
+  }
+  const t = new CanvasTexture(toile);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+/** Inclinaison du gant (radians) : l'index pointe vers le bas et la gauche. */
+const ANGLE_GANT = (35 * Math.PI) / 180;
+/** Toile du gant (px) et bout de l'index dans le repère du gant (centre, index vers +y). */
+const TOILE_GANT = 160;
+const BOUT_INDEX = 64;
+/** Point de la texture du gant posé sur la cachette (bout de l'index), en fraction (u, v). */
+export const ANCRE_GANT: readonly [number, number] = [
+  (TOILE_GANT / 2 - BOUT_INDEX * Math.sin(ANGLE_GANT)) / TOILE_GANT,
+  1 - (TOILE_GANT / 2 + BOUT_INDEX * Math.cos(ANGLE_GANT)) / TOILE_GANT,
+];
+
+/**
+ * Le doigt de la première partie : un gant blanc cassé de dessin animé (liseré brun clair,
+ * index tendu), dessiné en code. Il pointe vers le bas et la gauche ; `ANCRE_GANT` est le bout
+ * de l'index.
+ */
+function textureGant(palette: Palette): CanvasTexture {
+  const n = TOILE_GANT;
   const toile = document.createElement('canvas');
   toile.width = n;
   toile.height = n;
   const ctx = toile.getContext('2d');
-  const r = n / 2 - 10;
+  const p = palette.cacheCache;
   if (ctx) {
-    const rond = (dy: number, rayon: number, couleur: string) => {
-      ctx.fillStyle = couleur;
+    ctx.translate(n / 2, n / 2);
+    ctx.rotate(ANGLE_GANT);
+    ctx.lineJoin = 'round';
+    const morceau = (trace: () => void, couleur = p.gant) => {
       ctx.beginPath();
-      ctx.arc(n / 2, n / 2 - 4 + dy, rayon, 0, Math.PI * 2);
+      trace();
+      ctx.fillStyle = couleur;
       ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = p.gantTrait;
+      ctx.stroke();
     };
-    // Épaisseur du jeton (dessous), liseré blanc, puis le fond crème.
-    rond(7, r, palette.marche.bulleOmbre);
-    rond(0, r, palette.marche.bulleBord);
-    rond(0, r - 8, palette.marche.bulle);
-    // Reflet doux en haut.
-    ctx.fillStyle = palette.marche.bulleBord;
-    ctx.globalAlpha = 0.55;
+    // Ombre douce portée.
+    ctx.save();
+    ctx.translate(5, 5);
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = palette.lumiere.ombre;
     ctx.beginPath();
-    ctx.ellipse(n / 2 - 12, n / 2 - 4 - r * 0.52, r * 0.36, r * 0.13, -0.35, 0, Math.PI * 2);
+    ctx.roundRect(-34, -52, 66, 62, 24);
+    ctx.roundRect(-15, -12, 22, BOUT_INDEX + 10, 11);
     ctx.fill();
-    ctx.globalAlpha = 1;
-    // Croix douce.
-    const c = n / 2;
-    const y = n / 2 - 4;
-    const d = r * 0.4;
-    ctx.strokeStyle = palette.cacheCache.marque;
-    ctx.lineWidth = 15;
+    ctx.restore();
+    // Manchette, paume, doigts repliés, pouce, puis l'index tendu (devant).
+    morceau(() => ctx.roundRect(-30, -74, 58, 26, 12));
+    morceau(() => ctx.roundRect(-34, -54, 66, 64, 24));
+    morceau(() => ctx.arc(20, 6, 12, 0, Math.PI * 2));
+    morceau(() => ctx.arc(28, -8, 11, 0, Math.PI * 2));
+    morceau(() => ctx.ellipse(-36, -14, 11, 20, 0.5, 0, Math.PI * 2));
+    morceau(() => ctx.roundRect(-14, -14, 24, BOUT_INDEX + 14, 12));
+    // Deux coutures sur le dos de la main.
+    ctx.strokeStyle = p.gantTrait;
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(c - d, y - d);
-    ctx.lineTo(c + d, y + d);
-    ctx.moveTo(c + d, y - d);
-    ctx.lineTo(c - d, y + d);
+    ctx.moveTo(-8, -44);
+    ctx.lineTo(-8, -28);
+    ctx.moveTo(8, -44);
+    ctx.lineTo(8, -28);
     ctx.stroke();
   }
   const t = new CanvasTexture(toile);
@@ -261,20 +357,74 @@ function textureMarque(palette: Palette): CanvasTexture {
   return t;
 }
 
-/** Taille à l'écran (px CSS) des bulles « Couic ! » / « Personne ! » et des marques. */
+/** Taille à l'écran (px CSS) des bulles « Couic ! » / « Personne ! », des pastilles et du gant. */
 export const PX_BULLE = { largeur: 128, hauteur: 60 } as const;
-export const PX_MARQUE = 46;
+export const PX_PASTILLE = { largeur: 48, hauteur: 56 } as const;
+export const PX_GANT = 96;
 
 /**
- * Un sprite qui garde la même taille à l'écran (`px` : largeur et hauteur en pixels), posé
- * au-dessus du point `[x, y, z]` (le bas du sprite sur le point). `pop` : il apparaît avec un
- * petit ressort.
+ * Contour au sol d'une cachette (rectangle aux coins ronds, trait de largeur fixe), autour de son
+ * emprise avec une petite marge. Une géométrie par cachette (8 au plus).
+ */
+function geometrieContour(c: CachetteEnScene): ShapeGeometry {
+  const marge = 0.14;
+  const trait = 0.11;
+  const rect = (dx: number, dz: number, r: number, trou = false) => {
+    const f = new Shape();
+    const rr = Math.min(r, dx, dz);
+    // Sens inverse pour le trou.
+    const pts: Array<[number, number]> = trou
+      ? [
+          [-dx, -dz],
+          [-dx, dz],
+          [dx, dz],
+          [dx, -dz],
+        ]
+      : [
+          [-dx, -dz],
+          [dx, -dz],
+          [dx, dz],
+          [-dx, dz],
+        ];
+    const n = pts.length;
+    for (let k = 0; k < n; k++) {
+      const [x0, z0] = pts[(k + n - 1) % n]!;
+      const [x1, z1] = pts[k]!;
+      const [x2, z2] = pts[(k + 1) % n]!;
+      const a = Math.hypot(x0 - x1, z0 - z1);
+      const b = Math.hypot(x2 - x1, z2 - z1);
+      const debut: [number, number] = [x1 + ((x0 - x1) / a) * rr, z1 + ((z0 - z1) / a) * rr];
+      const finCoin: [number, number] = [x1 + ((x2 - x1) / b) * rr, z1 + ((z2 - z1) / b) * rr];
+      if (k === 0) f.moveTo(debut[0], debut[1]);
+      else f.lineTo(debut[0], debut[1]);
+      f.quadraticCurveTo(x1, z1, finCoin[0], finCoin[1]);
+    }
+    f.closePath();
+    return f;
+  };
+  const ox = c.dx + marge;
+  const oz = c.dz + marge;
+  const dehors = rect(ox, oz, 0.32);
+  dehors.holes.push(rect(ox - trait, oz - trait, 0.32 - trait, true));
+  // Le contour se pose à plat (x, z), face vers le haut : la forme est dessinée puis couchée.
+  return new ShapeGeometry(dehors, 6).rotateX(-Math.PI / 2);
+}
+
+/**
+ * Un sprite toujours face à la caméra qui garde la même taille à l'écran (`px` : largeur et
+ * hauteur en pixels), posé sur le point `[x, y, z]` par son `ancre` (fraction de l'image, par
+ * défaut le milieu du bas : il se pose au-dessus du point). `leve` : px de plus vers le haut de
+ * l'écran. `pop` : il apparaît avec un petit ressort. `tape` : il fait un petit geste de
+ * toucher, vers son ancre (le doigt).
  */
 function SpriteEcran({
   map,
   point,
   px,
   pop = false,
+  tape = false,
+  ancre = [0.5, 0],
+  leve = 0,
   opacite = 1,
   mouvementReduit,
   ordre,
@@ -283,6 +433,9 @@ function SpriteEcran({
   point: readonly [number, number, number];
   px: readonly [number, number];
   pop?: boolean;
+  tape?: boolean;
+  ancre?: readonly [number, number];
+  leve?: number;
   opacite?: number;
   mouvementReduit: boolean;
   ordre: number;
@@ -294,13 +447,17 @@ function SpriteEcran({
     const sp = ref.current;
     if (!sp) return;
     debut.current ??= clock.elapsedTime;
-    const r = !pop || mouvementReduit ? 1 : ressort(clock.elapsedTime - debut.current, 0.4);
+    const t = clock.elapsedTime - debut.current;
+    const r = !pop || mouvementReduit ? 1 : ressort(t, 0.4);
     const loin = Math.hypot(camera.position.x - x, camera.position.y - y, camera.position.z - z);
     const k = unitesParPixel(camera, size.height, loin);
     const l = px[0] * k;
     const h = px[1] * k;
     sp.scale.set(l * r, h * r, 1);
-    sp.position.set(x, y + h / 2, z);
+    // Geste de toucher : le gant s'écarte en haut à droite puis revient sur la cachette.
+    const recul = tape && !mouvementReduit ? 9 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2.4)) : 0;
+    sp.center.set(ancre[0] - recul / px[0], ancre[1] - recul / px[1]);
+    sp.position.set(x, y + leve * k, z);
   });
   return (
     <sprite ref={ref} position={[x, y, z]} scale={[0.001, 0.001, 1]} renderOrder={ordre}>
@@ -352,6 +509,7 @@ export function CacheCache3D({
   chocolat,
   secousses,
   mouvementReduit = false,
+  onDepart,
 }: CacheCache3DProps): JSX.Element {
   const p = palette.cacheCache;
   const cachettes = useMemo(
@@ -359,12 +517,34 @@ export function CacheCache3D({
     [partie, taille, hauteurCabane, limites],
   );
   const bottes = useMemo(() => cachettes.filter((c) => c.sorte === 'botte'), [cachettes]);
+  const contours = useMemo(() => cachettes.map(geometrieContour), [cachettes]);
+  useEffect(
+    () => () => {
+      for (const g of contours) g.dispose();
+    },
+    [contours],
+  );
+  const matContour = useMemo(
+    () =>
+      new MeshBasicMaterial({
+        color: p.contour,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+    [p.contour],
+  );
+  useEffect(() => () => matContour.dispose(), [matContour]);
   const geo = useMemo(() => creerGeometries(), []);
   const textes = useMemo(
     () => ({
       couic: textureBulle(TEXTES_CACHE_CACHE.couic, palette),
       vide: textureBulle(TEXTES_CACHE_CACHE.vide, palette),
-      marque: textureMarque(palette),
+      question: texturePastille('question', palette),
+      marque: texturePastille('vide', palette),
+      gant: textureGant(palette),
     }),
     [palette],
   );
@@ -405,6 +585,8 @@ export function CacheCache3D({
   const pattes = useRef<InstancedMesh>(null);
   const brins = useRef<InstancedMesh>(null);
   const chocolatRef = useRef<Group>(null);
+  const halo = useRef<Mesh>(null);
+  const groupeContours = useRef<Group>(null);
   const modele = useRef<Group>(null);
   const ombreChocolat = useRef<Group>(null);
 
@@ -435,6 +617,16 @@ export function CacheCache3D({
 
   useFrame(({ clock, camera }) => {
     const now = clock.elapsedTime;
+    // Contours dorés des cachettes à fouiller : ils pulsent doucement (fixes en mouvement réduit).
+    const pouls = mouvementReduit ? 1 : 0.5 + 0.5 * Math.sin(now * 4);
+    const gc = groupeContours.current;
+    if (gc) {
+      for (const enfant of gc.children) {
+        const k = 1 + 0.05 * pouls;
+        enfant.scale.set(k, 1, k);
+        ((enfant as Mesh).material as MeshBasicMaterial).opacity = 0.6 + 0.4 * pouls;
+      }
+    }
     const bonne = cachettes[etat.bonne];
     const { m, q, e, v, s, d } = m4;
 
@@ -527,6 +719,7 @@ export function CacheCache3D({
       const trace = traceCourse(depart, cachettes, etat.demo.parcours, obstacles, taille);
       const traces = empreintes(trace);
       course.current = { cle, trace, traces, passage: traces.map(() => Number.NaN) };
+      onDepart?.(depart);
     }
     const cr = course.current;
 
@@ -601,6 +794,12 @@ export function CacheCache3D({
       mod.rotation.z = roulis;
       mod.scale.setScalar(ECHELLE_COCHON * ech);
     }
+    // Pendant la course, un halo doux au sol la suit : on ne la perd pas des yeux.
+    if (halo.current) {
+      halo.current.visible = etat.phase === 'demo' && visible;
+      const hl = Math.max(0.01, ech);
+      halo.current.scale.set(2.8 * hl, 1, 2.8 * hl);
+    }
     if (ombreChocolat.current) {
       const o = Math.max(0.3, ech * (1 - Math.min(0.6, y * 0.4)));
       ombreChocolat.current.scale.set(o, 1, o);
@@ -670,6 +869,13 @@ export function CacheCache3D({
   const nb = bottes.length;
   const matCorps = matPelage(p.paille, p.pailleClair);
   const marques = etat.fouillees.filter((i) => i !== etat.vide?.index);
+  // Pendant la recherche : une pastille « ? » sur chaque cachette à fouiller (pas sur celle qui
+  // tremble « Personne ! », ni sur la bonne pendant un « Couic ! », la bulle est au-dessus).
+  const questions = recherche
+    ? cachettes.map((c) => c.index).filter((i) => !etat.fouillees.includes(i))
+    : [];
+  const doigt = recherche ? (etat.doigt ?? null) : null;
+  const cibleDoigt = doigt === null ? undefined : cachettes[doigt];
   return (
     <group name="cache-cache">
       {nb > 0 && (
@@ -733,8 +939,31 @@ export function CacheCache3D({
           }}
         />
       ))}
+      {/* Contours dorés au sol des cachettes à fouiller (éteints une fois fouillées). */}
+      <group ref={groupeContours} name="contours-cachettes">
+        {cachettes.map((c, k) => (
+          <mesh
+            key={`contour-${c.index}`}
+            geometry={contours[k]!}
+            material={matContour}
+            position={[c.x, 0.045, c.z]}
+            renderOrder={-1}
+            visible={recherche && !etat.fouillees.includes(c.index)}
+            raycast={() => null}
+          />
+        ))}
+      </group>
       {/* Chocolat (course, petit bout, jaillissement, sortie) : seule à porter une ombre. */}
       <group ref={chocolatRef} name="chocolat-cache-cache" visible={false}>
+        <mesh
+          ref={halo}
+          geometry={GEO.plan}
+          material={matOmbreDouce(p.halo, 0.95)}
+          position={[0, 0.025, 0]}
+          renderOrder={-2}
+          visible={false}
+          raycast={() => null}
+        />
         <group ref={ombreChocolat}>
           <OmbreDouce c={palette.lumiere.ombre} s={[1.25 * ECHELLE_COCHON, 1.4 * ECHELLE_COCHON]} />
         </group>
@@ -745,7 +974,8 @@ export function CacheCache3D({
       {etat.couic && cachettes[etat.couic.index] && (
         <SpriteEcran
           key={`couic-${etat.couic.index}-${etat.couic.jusqua ?? ''}`}
-          point={dessus(cachettes[etat.couic.index]!, 0.25)}
+          point={dessus(cachettes[etat.couic.index]!, 0.08)}
+          leve={recherche ? PX_PASTILLE.hauteur + 2 : 0}
           px={[PX_BULLE.largeur, PX_BULLE.hauteur]}
           map={textes.couic}
           pop
@@ -764,6 +994,21 @@ export function CacheCache3D({
           ordre={13}
         />
       )}
+      {questions.map((i) => {
+        const c = cachettes[i];
+        if (!c) return null;
+        return (
+          <SpriteEcran
+            key={`question-${i}`}
+            point={dessus(c, 0.08)}
+            px={[PX_PASTILLE.largeur, PX_PASTILLE.hauteur]}
+            map={textes.question}
+            pop
+            mouvementReduit={mouvementReduit}
+            ordre={12}
+          />
+        );
+      })}
       {(recherche || etat.phase === 'ratee') &&
         marques.map((i) => {
           const c = cachettes[i];
@@ -772,7 +1017,7 @@ export function CacheCache3D({
             <SpriteEcran
               key={`marque-${i}`}
               point={dessus(c, 0.08)}
-              px={[PX_MARQUE, PX_MARQUE]}
+              px={[PX_PASTILLE.largeur, PX_PASTILLE.hauteur]}
               map={textes.marque}
               pop
               mouvementReduit={mouvementReduit}
@@ -780,6 +1025,19 @@ export function CacheCache3D({
             />
           );
         })}
+      {cibleDoigt && (
+        <SpriteEcran
+          key={`doigt-${cibleDoigt.index}`}
+          point={[cibleDoigt.x + cibleDoigt.dx * 0.25, cibleDoigt.hauteur * 0.6, cibleDoigt.z]}
+          px={[PX_GANT, PX_GANT]}
+          ancre={ANCRE_GANT}
+          map={textes.gant}
+          pop
+          tape
+          mouvementReduit={mouvementReduit}
+          ordre={14}
+        />
+      )}
     </group>
   );
 }

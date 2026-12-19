@@ -5,8 +5,15 @@
  * bonne vient de game-core (`cachettesCacheCache(ferme, graine)`) ; la récompense aussi
  * (action `{ type: 'cacheCache', trouvee }`). Ce module ne touche jamais à la ferme.
  *
- * Déroulé : démo (CACHE_CACHE.dureeDemoMs) → recherche (CACHE_CACHE.dureeRechercheMs) →
- * trouvée (bonne cachette touchée) | ratée (temps écoulé).
+ * Déroulé : démo (CACHE_CACHE.dureeDemoMs, compte à rebours 3-2-1 sur les
+ * CACHE_CACHE.compteAReboursMs dernières ms, puis toutes les cachettes frémissent ensemble) →
+ * recherche (CACHE_CACHE.dureeRechercheMs) → trouvée (bonne cachette touchée) | ratée (temps
+ * écoulé).
+ *
+ * Première partie (`{ premiere: true }`, choisi par l'interface) : au début de la recherche un
+ * doigt montre une cachette (pas la bonne) pendant CACHE_CACHE.doigtPremierePartieMs ; après
+ * CACHE_CACHE.delaiCarotteGuideeMs sans trouver, la première carotte clignote et le bandeau dit
+ * « Touche une carotte : indice ! » jusqu'à ce qu'une carotte soit touchée.
  */
 import { CACHE_CACHE } from '@foliii/content';
 import { creerHasard } from '@foliii/game-core';
@@ -16,6 +23,9 @@ export type PhaseCacheCache = 'demo' | 'recherche' | 'trouvee' | 'ratee';
 /** Réglages lus dans CACHE_CACHE (remplaçables dans les tests). */
 export interface ReglageCacheCache {
   readonly dureeDemoMs: number;
+  readonly compteAReboursMs: number;
+  readonly delaiCarotteGuideeMs: number;
+  readonly doigtPremierePartieMs: number;
   readonly dureeRechercheMs: number;
   readonly indices: number;
   readonly dureeIndiceCarotteMs: number;
@@ -24,13 +34,10 @@ export interface ReglageCacheCache {
 }
 
 /**
- * Leurres de la démo : cachettes qui tremblent avec la bonne à la fin de la course de Chocolat,
- * pour qu'on ne puisse pas juste la suivre des yeux. Réglage de présentation (proposé à
- * game-designer pour CACHE_CACHE si on veut le régler par difficulté).
+ * À la fin de la démo, TOUTES les cachettes frémissent une fois ensemble pendant ce temps (la
+ * bonne comprise) : on la voit entrer, mais il faut s'en souvenir (contrat du tutoriel, 19/12).
  */
-export const LEURRES_DEMO = 3;
-/** Les leurres (et la bonne) tremblent pendant la dernière seconde de la démo. */
-export const DUREE_LEURRES_MS = 1000;
+export const DUREE_FREMISSEMENT_MS = 1000;
 /** Une mauvaise cachette tremble « vide » (bulle « Personne ! ») pendant ce temps. */
 export const DUREE_VIDE_MS = 900;
 
@@ -59,10 +66,25 @@ export interface BulleCacheCache {
 export interface DemoCacheCache {
   /** Cachettes par où Chocolat passe, dans l'ordre : un détour, puis la bonne (la dernière). */
   readonly parcours: readonly number[];
-  /** Cachettes qui tremblent avec la bonne à la fin de la démo (jamais la bonne). */
-  readonly leurres: readonly number[];
   /** Avancement de la démo, de 0 à 1 (1 dès la recherche). */
   readonly progression: number;
+  /**
+   * Compte à rebours affiché dans le bandeau : 3, 2, 1 pendant les
+   * CACHE_CACHE.compteAReboursMs dernières ms de la démo, `null` avant (et après la démo).
+   */
+  readonly compteARebours: number | null;
+}
+
+/** Ce qu'on sait d'une cachette pendant la recherche : pastille « ? » ou croix grise. */
+export type StatutCachette = 'aFouiller' | 'fouilleeVide';
+
+/** Options d'une partie, choisies par l'interface. */
+export interface OptionsCacheCache {
+  /**
+   * Première partie du joueur (par ex. `!nouveauVu(ferme, 'cacheCache')`) : doigt au début de
+   * la recherche et carotte guidée. Lue au lancement de la partie seulement.
+   */
+  readonly premiere?: boolean | undefined;
 }
 
 export interface EtatCacheCache {
@@ -80,6 +102,24 @@ export interface EtatCacheCache {
   readonly indicesRestants: number;
   /** Cachettes déjà fouillées (vides), dans l'ordre des touchers. On ne les retouche pas. */
   readonly fouillees: readonly number[];
+  /** Statut de chaque cachette (index de `partie.cachettes`) : « ? » à fouiller ou fouillée vide. */
+  readonly statuts: readonly StatutCachette[];
+  /** Première partie guidée (doigt, carotte guidée). */
+  readonly premiere: boolean;
+  /**
+   * Première partie : cachette montrée par le doigt (jamais la bonne) pendant les
+   * CACHE_CACHE.doigtPremierePartieMs premières ms de la recherche, jusqu'au premier toucher ;
+   * `null` sinon.
+   */
+  readonly doigt: number | null;
+  /** Cachette que le doigt montrera (tirée par la graine). Interne. */
+  readonly doigtVers: number | null;
+  /**
+   * Première partie : après CACHE_CACHE.delaiCarotteGuideeMs de recherche sans trouver, la
+   * première carotte clignote et le bandeau passe à `carotteGuidee`, jusqu'à la première
+   * carotte touchée.
+   */
+  readonly carotteGuidee: boolean;
   /** Cachettes qui tremblent en ce moment (une entrée par cachette ; « forte » l'emporte). */
   readonly secousses: readonly SecousseCacheCache[];
   /** « Couic ! » près de la bonne (indice automatique), ou null. */
@@ -109,7 +149,16 @@ function melanger<T>(liste: readonly T[], hasard: () => number): T[] {
 function calculer(e: EtatCacheCache, r: ReglageCacheCache): EtatCacheCache {
   const t = e.tempsMs;
   if (finie(e)) {
-    return { ...e, secousses: [], couic: null, vide: null, bout: false };
+    return {
+      ...e,
+      secousses: [],
+      couic: null,
+      vide: null,
+      bout: false,
+      doigt: null,
+      carotteGuidee: false,
+      demo: { ...e.demo, compteARebours: null },
+    };
   }
   const finDemo = r.dureeDemoMs;
   const finRecherche = finDemo + r.dureeRechercheMs;
@@ -123,18 +172,23 @@ function calculer(e: EtatCacheCache, r: ReglageCacheCache): EtatCacheCache {
       couic: null,
       vide: null,
       bout: false,
-      demo: { ...e.demo, progression: 1 },
+      doigt: null,
+      carotteGuidee: false,
+      demo: { ...e.demo, progression: 1, compteARebours: null },
     };
   }
 
   if (t < finDemo) {
-    const debutLeurres = finDemo - Math.min(DUREE_LEURRES_MS, finDemo);
+    const debutFremissement = finDemo - Math.min(DUREE_FREMISSEMENT_MS, finDemo);
     const secousses =
-      t >= debutLeurres
-        ? [...e.demo.leurres, e.bonne]
-            .sort((a, b) => a - b)
-            .map((index) => ({ index, force: 'legere' as const, jusqua: finDemo }))
+      t >= debutFremissement
+        ? Array.from({ length: e.nbCachettes }, (_, index) => ({
+            index,
+            force: 'legere' as const,
+            jusqua: finDemo,
+          }))
         : [];
+    const reste = finDemo - t;
     return {
       ...e,
       phase: 'demo',
@@ -143,7 +197,13 @@ function calculer(e: EtatCacheCache, r: ReglageCacheCache): EtatCacheCache {
       couic: null,
       vide: null,
       bout: false,
-      demo: { ...e.demo, progression: finDemo > 0 ? t / finDemo : 1 },
+      doigt: null,
+      carotteGuidee: false,
+      demo: {
+        ...e.demo,
+        progression: finDemo > 0 ? t / finDemo : 1,
+        compteARebours: reste <= r.compteAReboursMs ? Math.max(1, Math.ceil(reste / 1000)) : null,
+      },
     };
   }
 
@@ -173,26 +233,37 @@ function calculer(e: EtatCacheCache, r: ReglageCacheCache): EtatCacheCache {
       auto !== undefined ? { index: e.bonne, jusqua: finDemo + auto + r.dureeIndiceAutoMs } : null,
     vide,
     bout: carotte,
-    demo: { ...e.demo, progression: 1 },
+    doigt:
+      e.premiere && e.fouillees.length === 0 && tr < r.doigtPremierePartieMs ? e.doigtVers : null,
+    carotteGuidee:
+      e.premiere &&
+      tr >= r.delaiCarotteGuideeMs &&
+      e.indicesRestants > 0 &&
+      e.indicesRestants === e.indicesTotal,
+    demo: { ...e.demo, progression: 1, compteARebours: null },
   };
 }
 
 /**
- * Nouvelle partie. `graine` choisit les leurres et le détour de la démo (même partie et même
- * graine : même démo). Une partie sans cachette valide (bonne hors liste) est ramenée à 0.
+ * Nouvelle partie. `graine` choisit le détour de la démo et la cachette du doigt (même partie et
+ * même graine : même déroulé). Une partie sans cachette valide (bonne hors liste) est ramenée
+ * à 0. `options.premiere` : première partie guidée (voir `OptionsCacheCache`).
  */
 export function demarrerCacheCache(
   partie: PartieMinimale,
   graine: number,
   r: ReglageCacheCache = CACHE_CACHE,
+  options: OptionsCacheCache = {},
 ): EtatCacheCache {
   const nb = Math.max(1, partie.cachettes.length);
   const bonne =
     Number.isInteger(partie.bonne) && partie.bonne >= 0 && partie.bonne < nb ? partie.bonne : 0;
   const hasard = creerHasard(Math.trunc(Number.isFinite(graine) ? graine : 0) | 0);
   const autres = Array.from({ length: nb }, (_, i) => i).filter((i) => i !== bonne);
-  const leurres = melanger(autres, hasard).slice(0, LEURRES_DEMO);
-  const detour = leurres[0];
+  const melangees = melanger(autres, hasard);
+  const detour = melangees[0];
+  // Le doigt montre une autre cachette que le détour (on ne revoit pas Chocolat y passer).
+  const doigtVers = melangees[1] ?? melangees[0] ?? null;
   const base: EtatCacheCache = {
     phase: 'demo',
     nbCachettes: nb,
@@ -203,14 +274,19 @@ export function demarrerCacheCache(
     indicesTotal: r.indices,
     indicesRestants: r.indices,
     fouillees: [],
+    statuts: Array.from({ length: nb }, () => 'aFouiller' as const),
+    premiere: options.premiere === true,
+    doigt: null,
+    doigtVers,
+    carotteGuidee: false,
     secousses: [],
     couic: null,
     vide: null,
     bout: false,
     demo: {
       parcours: detour === undefined ? [bonne] : [detour, bonne],
-      leurres: leurres.slice().sort((a, b) => a - b),
       progression: 0,
+      compteARebours: null,
     },
     carotteJusqua: 0,
   };
@@ -244,6 +320,7 @@ export function toucherCachette(
     {
       ...e,
       fouillees: [...e.fouillees, index],
+      statuts: e.statuts.map((s, i) => (i === index ? 'fouilleeVide' : s)),
       vide: { index, jusqua: e.tempsMs + DUREE_VIDE_MS },
     },
     r,
@@ -273,6 +350,11 @@ export function utiliserCarotte(
 /** Force de la secousse de la cachette `index` en ce moment, ou null. */
 export function secousseDe(e: EtatCacheCache, index: number): ForceSecousse | null {
   return e.secousses.find((s) => s.index === index)?.force ?? null;
+}
+
+/** Statut de la cachette `index` (« ? » à fouiller, ou fouillée vide). */
+export function statutDe(e: EtatCacheCache, index: number): StatutCachette {
+  return e.statuts[index] ?? 'aFouiller';
 }
 
 /** La carotte peut-elle servir maintenant ? (bouton actif) */
