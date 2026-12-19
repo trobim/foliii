@@ -53,6 +53,17 @@
         "jeux-echelle.png"
       ],
       "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, pastel candy colors, kawaii but not babyish. No readable text, no brands. A neat catalog sheet on a soft cream background showing, like a toy brick set laid out, all the separate modules a player can use to build a guinea pig house, each isolated with a soft shadow, arranged in a 4 by 3 grid: round front door module, small bedroom with straw bed, dining room with hay rack and water bottle, play room with chew toys, straight tunnel piece, curved tunnel piece, ramp up to the next floor, upper floor room, balcony, slide, round window wall, roof piece with a little chimney. Each module sits on its own square tile base with visible round connector studs on its edges showing how it plugs into the others. One white fluffy guinea pig next to the ramp shows the scale."
+    },
+    {
+      "id": "CABMOD-AB-choisi",
+      "ratio": "9:16",
+      "references": [
+        "cabane-actuelle.png",
+        "ferme-niveau-3.png",
+        "jeux-echelle.png",
+        "style-popcorn.png"
+      ],
+      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached images of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, no sharp edges, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating square island made of flat seamless square grass tiles with a wooden fence. The guinea pigs are big round fuzzy felt loaves (see the attached white guinea pig), about 1.6 tiles long. No real brands, no existing game characters, no readable text. Phone portrait game screen, no UI panels. CHOSEN IDEA: the guinea pig house is BUILT BY THE PLAYER from modular felt-and-wood room blocks that snap together on the tile grid (subtle small round felt notches on the joining edges, NOT toy-brick studs). Show, in the back-left part of the farm over about 7 by 6 tiles: a round front door module, a bedroom with straw beds, a dining room with hay rack and water bottle, a nest room with two tiny babies, and a play room set two tiles apart and linked to the others by a chunky curved felt TUNNEL with a guinea pig head popping out of its opening. A ramp goes up to ONE upper-floor room on top of the bedroom, with a small balcony and a soft felt slide going back down to the grass. The roofs of the rooms are gently LIFTED and floating slightly above so we see inside from the top-down camera: guinea pigs sleeping, eating, playing, climbing the ramp, sliding. The rest of the farm (fence, grass tiles, a few toys) is visible and NOT hidden by the house."
     }
   ]
 }
