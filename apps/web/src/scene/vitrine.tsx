@@ -75,6 +75,7 @@ import {
   type ObjetId,
   type TypeId,
   type VillageoisId,
+  OBJETS_DEPLACABLES,
 } from '@foliii/content';
 import {
   bandesParCote,
@@ -221,22 +222,22 @@ function terrainsVitrine(ferme: FermeJeu): TerrainsEnScene | null {
   return { achat: ext.id, etat, prix: achat.prix, niveau: achat.niveau, cotes: [cote] };
 }
 
-/** Le nid de chaque extension (posé dans sa bande à l'achat, comme dans le jeu). */
-const NID_EXTENSION: Record<ExtensionId, NidId> = {
-  enclos: 'nid2',
-  potager: 'nid3',
-  verger: 'nid4',
-};
-
-/** La ferme avec l'extension `id` achetée du côté `cote` (son nid au milieu de la bande). */
+/** La ferme avec l'extension `id` achetée du côté `cote` (ses objets posés dans sa bande). */
 function avecExtension(ferme: FermeJeu, id: ExtensionId, cote: CoteFerme): FermeJeu {
   const f: FermeJeu = reparerCultures({
     ...ferme,
     achats: [...ferme.achats.filter((a) => a !== id), id],
     extensions: { ...ferme.extensions, [id]: { cote } },
   });
-  const nid = NID_EXTENSION[id];
-  return { ...f, disposition: { ...f.disposition, [nid]: caseApparition(f, nid) } };
+  // Ses objets (grands pots du verger, puis son nid), posés dans l'ordre comme à l'achat.
+  const objets = OBJETS_DEPLACABLES.filter((o) => o.achat === id).map((o) => o.id);
+  const restent = new Set(objets);
+  let g = f;
+  for (const o of objets) {
+    restent.delete(o);
+    g = { ...g, disposition: { ...g.disposition, [o]: caseApparition(g, o, restent) } };
+  }
+  return g;
 }
 
 /*

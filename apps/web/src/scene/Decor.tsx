@@ -223,46 +223,6 @@ function poserSocle(g: Group | null, de: Ile, ile: Ile, k = 0) {
   );
 }
 
-/** Rayon d'une petite fleur au sol : elle se cache dès qu'elle déborde sur une case cachée. */
-const RAYON_FLEUR = 0.2;
-
-/**
- * Les petites fleurs de la ferme (`plan.fleurs`), sauf celles qui tomberaient sous un objet posé
- * ou sur un pavé du chemin (`caches`, clés « i,j » du repère des poses). Décor qui ne bouge pas :
- * à poser dans un `Fige` dont la clé change avec les fleurs cachées.
- */
-export function Fleurs({ palette, caches }: { palette: Palette; caches: ReadonlySet<string> }) {
-  const plan = usePlan();
-  return (
-    <group name="fleurs">
-      {plan.fleurs.map(([x, z], k) =>
-        !detailVisible({ x, z }, caches, RAYON_FLEUR, plan.taille) ? null : (
-          <group key={k} position={[x, 0, z]} rotation={[0, k * 1.3, 0]}>
-            {/* Petit coussin de mousse en trois boules douces (pas de pointes) */}
-            {[-1, 0, 1].map((b) => (
-              <Bloc
-                key={b}
-                g="bille"
-                c={palette.deco.touffe}
-                p={[0.15 + b * 0.07, 0.05, 0.06 - b * 0.04]}
-                s={[0.13, 0.11 - Math.abs(b) * 0.02, 0.13]}
-              />
-            ))}
-            {/* Fleur : couronne de pétales et cœur jaune */}
-            <Bloc
-              g="corolle"
-              c={palette.deco.fleurs[k % palette.deco.fleurs.length] ?? palette.deco.touffe}
-              p={[0, 0.1, 0]}
-              s={[0.3, 0.3, 0.3]}
-            />
-            <Bloc g="bille" c={palette.repas.foinClair} p={[0, 0.11, 0]} s={[0.08, 0.05, 0.08]} />
-          </group>
-        ),
-      )}
-    </group>
-  );
-}
-
 const LARGEUR = 2;
 const PROFONDEUR = 1.6;
 const HAUT_MURS = 1.1;

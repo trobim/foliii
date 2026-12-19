@@ -266,6 +266,9 @@ export interface Palette {
     panier: string;
     panierBord: string;
     echelle: string;
+    /** Grand pot en terre cuite de chaque arbre du verger (rendu PLANT-1), et son bord roulé. */
+    pot: string;
+    potBord: string;
   };
   /**
    * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
@@ -630,6 +633,8 @@ const PRAIRIE: Palette = {
     panier: '#c98f55',
     panierBord: '#a8743f',
     echelle: '#d19c60',
+    pot: '#c9683f',
+    potBord: '#dd8455',
   },
   boite: {
     corps: '#8cc4f5',
