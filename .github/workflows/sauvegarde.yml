@@ -18,7 +18,7 @@ jobs:
       DB_URL: ${{ secrets.SUPABASE_DB_URL_PROD }}
     steps:
       - uses: supabase/setup-cli@v1
-        with: { version: latest }
+        with: { version: 3.7.0 } # version figée : « latest » interroge l’API GitHub et tombait sur sa limite (sauvegarde du 19/12 ratée)
       - name: Exporter et chiffrer
         shell: bash
         run: |
