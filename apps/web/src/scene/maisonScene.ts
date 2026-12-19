@@ -422,7 +422,10 @@ export function piecesMaison(
         // Milieu du bout le long du côté (de −long/2 à +long/2), sans les reculs des coins.
         const de = debut === 0 ? RECUL_MUR : 0;
         const a = k === long ? RECUL_MUR : 0;
-        const milieu = (debut + de + (k - a)) / 2 - long / 2;
+        // Une bouche de tunnel reste centrée sur sa case (dans l'axe du tube), même au coin : le
+        // poteau du coin cache le bout du mur qui le chevauche.
+        const milieu =
+          b.genre === 'bouche' ? debut + 0.5 - long / 2 : (debut + de + (k - a)) / 2 - long / 2;
         const longueur = k - a - (debut + de);
         const taille: 1 | 2 = longueur > 1.2 ? 2 : 1;
         // Position du milieu du bout.

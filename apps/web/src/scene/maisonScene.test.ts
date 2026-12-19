@@ -154,6 +154,14 @@ describe('la maison en modules, en code', () => {
     const versChambre = de(p, 'm2', 'tube').find((x) => x.r[1] !== 0)!;
     const boucheT1 = de(p, 'm1', 'boucheBasse').find((x) => Math.abs(x.p[2] - t1c.z) < 0.1)!;
     expect(versChambre.p[0] - (versChambre.s[2] * 0.5) / 2).toBeCloseTo(boucheT1.p[0]);
+    // Le trou et les colliers sont dans l'axe du tube.
+    expect(boucheT1.p[2]).toBeCloseTo(versChambre.p[2]);
+    const colliers = de(p, 'm1', 'couture').filter((x) => Math.abs(x.p[2] - t1c.z) < 0.1);
+    expect(colliers).toHaveLength(2);
+    for (const x of colliers) {
+      expect(x.p[2]).toBeCloseTo(versChambre.p[2]);
+      expect(x.p[1]).toBeCloseTo(versChambre.p[1]);
+    }
     // Le bras vers l'autre tunnel s'arrête au bord de la case.
     const versTunnel = de(p, 'm2', 'tube').find((x) => x.r[1] === 0)!;
     expect(versTunnel.s[2]).toBe(1);
@@ -170,6 +178,8 @@ describe('la maison en modules, en code', () => {
     const ph = piecesMaison(voisinsMaison(h), porteDe(h));
     expect(de(ph, 'cabane', 'bouche')).toHaveLength(1);
     expect(de(ph, 'cabane', 'boucheBasse')).toHaveLength(0);
+    const tubeCabane = de(ph, 'm1', 'tube').find((x) => x.r[1] !== 0)!;
+    expect(de(ph, 'cabane', 'bouche')[0]!.p[2]).toBeCloseTo(tubeCabane.p[2]);
   });
 
   it('les murs et le mobilier restent dans l’emprise de leur élément', () => {
