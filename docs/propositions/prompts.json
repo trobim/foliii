@@ -69,6 +69,22 @@
       ],
       "texte": "New screen opened from the envelope button in the bottom-left corner of the game: the player's friends, letters and ranking. Must be MUCH SIMPLER and calmer than the attached current screen (which shows 9 buttons per friend and is too busy). Full screen cream card, title at top, close 'X' button top right. DIRECTION B, a bottom sheet sliding up over the friends list after tapping 'Lulu' (the list is dimmed behind). The sheet: avatar + 'Lulu' + 'Niv. 4 · 7 pages' in one line, then a row of 2 big buttons 'Visiter' (green, house icon) and 'Offrir' (cream, gift icon), then a row of 6 round drawing stickers to send in one tap (heart, thumbs up, laughing face, star-eyed face, guinea pig face, mushroom) under the small title 'Envoyer un dessin', and at the bottom a small grey link 'Retirer'. The bottom tab bar ('Lettres', 'Amis', 'Top') stays visible under the sheet.",
       "ratio": "9:16"
+    },
+    {
+      "id": "OBJ-A-anneau",
+      "ratio": "9:16",
+      "references": [
+        "scene-coins-actuelle.png"
+      ],
+      "texte": "Use the attached screenshot of our game as the base (same farm, same camera, same felt toy style, same top bar and corner buttons), zoomed in a bit on the enclosure. Rule: a short tap on a toy or object (tunnel, hay ball, chew stick, wooden house, food bowl) opens NO menu at all, it only makes the object wiggle. A LONG PRESS picks it up. Show the moment right after a long press on a small wooden tunnel toy: the tunnel is lifted a little above the ground with a soft shadow below and a thin glowing ring around its base. Around the lifted toy, 3 small round cream buttons appear in a tight arc above it, icon only with a tiny label under each: four arrows 'Bouger', a gold coin with '+15' 'Vendre', a cardboard box 'Ranger'. A soft white circle shows a finger press. Rest of the interface faded a bit."
+    },
+    {
+      "id": "OBJ-B-glisser",
+      "ratio": "9:16",
+      "references": [
+        "scene-coins-actuelle.png"
+      ],
+      "texte": "Use the attached screenshot of our game as the base (same farm, same camera, same felt toy style, same top bar and corner buttons), zoomed in a bit on the enclosure. Rule: a short tap on a toy or object (tunnel, hay ball, chew stick, wooden house, food bowl) opens NO menu at all, it only makes the object wiggle. A LONG PRESS picks it up. Show the player dragging a lifted small wooden tunnel toy with a finger (cute cartoon hand), green tiles under it where it can be placed. At the bottom of the screen, during the drag only, two big rounded drop zones appear side by side: a cardboard box zone 'Ranger' and a gold coin purse zone 'Vendre +15'. A dotted arrow suggests you can drop the toy on the farm to move it, or on a zone to store or sell it. Corner buttons are hidden during the drag."
     }
   ]
 }
