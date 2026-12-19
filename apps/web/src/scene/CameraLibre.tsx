@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { TOUCH, Vector3, type Camera, type PerspectiveCamera } from 'three';
+import { Spherical, TOUCH, Vector3, type Camera, type PerspectiveCamera } from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { HAUT_COCHON, type Positions } from './CochonPromeneur';
 
@@ -29,6 +29,34 @@ export const DISTANCE_GROS_PLAN = 6;
 export function distanceMinimale(depart: number): number {
   return Math.min(depart / ZOOM_MAX, DISTANCE_GROS_PLAN);
 }
+/**
+ * Inclinaison selon le zoom (demande de Fabio, 19 décembre 2026) : plus on s'éloigne, plus on voit
+ * la ferme de dessus ; plus on s'approche, plus on la voit de face. Doux, jamais extrême : au gros
+ * plan le plus serré, la vue penche de INCLINAISON_PRES vers l'horizon ; au plus loin, elle se
+ * redresse de INCLINAISON_LOIN. À la distance de départ, l'angle de départ ne change pas.
+ */
+export const INCLINAISON_PRES = (14 * Math.PI) / 180;
+export const INCLINAISON_LOIN = (8 * Math.PI) / 180;
+
+/**
+ * Écart d'angle (radians, depuis la verticale) ajouté par le zoom à la distance `distance` :
+ * positif en zoomant (plus de face), négatif en reculant (plus de dessus), 0 à `depart`. La
+ * courbe suit le rapport des distances (comme le pincement) et s'adoucit aux deux bouts.
+ */
+export function inclinaisonZoom(distance: number, depart: number, minimum: number): number {
+  if (!(distance > 0) || !(depart > 0)) return 0;
+  const lissee = (t: number) => {
+    const u = Math.min(1, Math.max(0, t));
+    return u * u * (3 - 2 * u);
+  };
+  const f = Math.log(depart / distance);
+  if (f >= 0) {
+    const course = Math.log(depart / Math.min(minimum, depart));
+    return course > 1e-6 ? INCLINAISON_PRES * lissee(f / course) : 0;
+  }
+  return -INCLINAISON_LOIN * lissee(f / Math.log(ZOOM_MIN));
+}
+
 /** Vitesse du retour doux de la distance quand on recentre (par seconde). */
 const VITESSE_RETOUR = 5;
 /** Vitesse du zoom amorti (molette, pincement) : le zoom glisse au lieu de sauter. */
@@ -298,6 +326,11 @@ interface Etat {
   cadrer: 'entrer' | 'sortir' | null;
   /** Vue du joueur avant le cadrage de partie (point regardé, distance, angles). */
   avant: { cible: Vector3; distance: number; azimut: number; polaire: number } | null;
+  /**
+   * Inclinaison due au zoom déjà appliquée à la caméra (voir `inclinaisonZoom`). Les angles du
+   * joueur (`polaire`, `anglesVoulus`, `avant`) s'entendent sans elle.
+   */
+  inclinaison: number;
 }
 
 /**
@@ -356,6 +389,7 @@ export function CameraLibre({
     anglesVoulus: null,
     cadrer: null,
     avant: null,
+    inclinaison: 0,
   });
 
   // Cadrage de partie : appliqué à la prochaine image (il faut la taille du canvas).
@@ -483,7 +517,7 @@ export function CameraLibre({
     const r = ecart.length() || 1;
     const de = {
       azimut: Math.atan2(ecart.x, ecart.z),
-      polaire: Math.acos(Math.min(1, Math.max(-1, ecart.y / r))),
+      polaire: Math.acos(Math.min(1, Math.max(-1, ecart.y / r))) - e.inclinaison,
     };
     const k = mouvementReduit ? 1 : 1 - Math.exp(-Math.min(delta, 0.1) * VITESSE_RETOUR);
     const a = tournerVers(de, e.anglesVoulus ?? { azimut: e.azimut, polaire: e.polaire }, k);
@@ -491,10 +525,11 @@ export function CameraLibre({
       e.retourAngles = false;
       e.anglesVoulus = null;
     }
+    const polaire = a.polaire + e.inclinaison;
     camera.position.set(
-      c.target.x + r * Math.sin(a.polaire) * Math.sin(a.azimut),
-      c.target.y + r * Math.cos(a.polaire),
-      c.target.z + r * Math.sin(a.polaire) * Math.cos(a.azimut),
+      c.target.x + r * Math.sin(polaire) * Math.sin(a.azimut),
+      c.target.y + r * Math.cos(polaire),
+      c.target.z + r * Math.sin(polaire) * Math.cos(a.azimut),
     );
     camera.updateMatrixWorld();
   }, -2);
@@ -511,7 +546,7 @@ export function CameraLibre({
     const r = ecart.length() || 1;
     const angles = {
       azimut: Math.atan2(ecart.x, ecart.z),
-      polaire: Math.acos(Math.min(1, Math.max(-1, ecart.y / r))),
+      polaire: Math.acos(Math.min(1, Math.max(-1, ecart.y / r))) - e.inclinaison,
     };
     if (quoi === 'sortir') {
       const a = e.avant;
@@ -544,10 +579,11 @@ export function CameraLibre({
     }
     // Une caméra fantôme, déjà tournée comme elle le sera, sert au calcul.
     const fantome = camera.clone();
+    const reelle = polaire + e.inclinaison;
     fantome.position.set(
-      c.target.x + r * Math.sin(polaire) * Math.sin(angles.azimut),
-      c.target.y + r * Math.cos(polaire),
-      c.target.z + r * Math.sin(polaire) * Math.cos(angles.azimut),
+      c.target.x + r * Math.sin(reelle) * Math.sin(angles.azimut),
+      c.target.y + r * Math.cos(reelle),
+      c.target.z + r * Math.sin(reelle) * Math.cos(angles.azimut),
     );
     fantome.lookAt(c.target);
     fantome.updateMatrixWorld();
@@ -670,12 +706,14 @@ export function CameraLibre({
       : distanceAmortie(e.lisse, e.cible, delta, e.retour ? VITESSE_RETOUR : VITESSE_ZOOM);
     if (e.retour && suivante === e.cible) e.retour = false;
     e.lisse = suivante;
-    if (Math.abs(suivante - actuelle) < 1e-6 * suivante) return;
-    camera.position
-      .sub(c.target)
-      .multiplyScalar(suivante / (actuelle || 1))
-      .add(c.target);
-    camera.updateMatrixWorld();
+    if (Math.abs(suivante - actuelle) >= 1e-6 * suivante) {
+      camera.position
+        .sub(c.target)
+        .multiplyScalar(suivante / (actuelle || 1))
+        .add(c.target);
+      camera.updateMatrixWorld();
+    }
+    incliner(camera, c, e, suivante);
   });
 
   // Contrôles de three.js (MapControls) : celui de three-stdlib ne zoome pas vers l'endroit
@@ -735,6 +773,34 @@ export function CameraLibre({
   }, -1);
 
   return null;
+}
+
+/**
+ * Penche la caméra autour du point regardé pour l'inclinaison voulue à cette distance (voir
+ * `inclinaisonZoom`) : seul l'écart avec celle déjà appliquée est tourné, si bien que l'angle
+ * choisi par le joueur (clic droit) ou par une partie reste le sien. Les bornes d'angle des
+ * contrôles suivent, pour que l'angle du joueur reste entre ANGLE_MIN et ANGLE_MAX.
+ */
+function incliner(
+  camera: Camera,
+  c: Controles,
+  e: { distanceDepart: number; inclinaison: number },
+  distance: number,
+): void {
+  const voulue = Number.isFinite(e.distanceDepart)
+    ? inclinaisonZoom(distance, e.distanceDepart, c.minDistance)
+    : 0;
+  const ecartAngle = voulue - e.inclinaison;
+  if (Math.abs(ecartAngle) > 1e-5) {
+    spherique.setFromVector3(decalage.copy(camera.position).sub(c.target));
+    spherique.phi = Math.min(Math.max(spherique.phi + ecartAngle, 0.05), Math.PI / 2 - 0.05);
+    camera.position.copy(c.target).add(decalage.setFromSpherical(spherique));
+    camera.lookAt(c.target);
+    camera.updateMatrixWorld();
+    e.inclinaison = voulue;
+  }
+  c.minPolarAngle = ANGLE_MIN + e.inclinaison;
+  c.maxPolarAngle = ANGLE_MAX + e.inclinaison;
 }
 
 /** Angle (en degrés) qu'il faut tourner les deux doigts avant que la vue se mette à pivoter. */
@@ -817,6 +883,7 @@ function gesteCle(dom: HTMLElement, tourner: (angle: number) => void): () => voi
 
 const axeY = new Vector3(0, 1, 0);
 const decalage = new Vector3();
+const spherique = new Spherical();
 
 /**
  * Fait pivoter la caméra autour du point visé : les doigts tournent dans le sens des aiguilles
