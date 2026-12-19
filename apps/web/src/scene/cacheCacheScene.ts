@@ -29,6 +29,8 @@ export interface EtatCacheCacheScene {
   readonly vide: { readonly index: number; readonly jusqua?: number } | null;
   readonly bout: boolean;
   readonly demo: { readonly parcours: readonly number[]; readonly progression: number };
+  /** Première partie : cachette montrée par le doigt (gant blanc), ou null. */
+  readonly doigt?: number | null | undefined;
 }
 
 export type ForceSecousse = 'legere' | 'forte';
@@ -542,6 +544,61 @@ export function pointsCadrage(
       for (const sz of [-1, 1]) points.push([c.x + sx * c.dx, c.hauteur, c.z + sz * c.dz]);
     }
   }
+  return points;
+}
+
+/** Pendant la démo, la caméra montre au moins cette part de l'enclos (en largeur et profondeur). */
+export const PART_ENCLOS_DEMO = 0.85;
+
+/**
+ * Points que la caméra montre pendant la course de la démo, plus près que pendant la partie : un
+ * rectangle au sol autour de `depart` (là d'où part Chocolat, s'il est connu) et des cachettes
+ * de la course (détour, puis la bonne), d'au moins
+ * `part` de l'enclos dans chaque sens (Chocolat part d'ailleurs dans l'enclos, et il faut pouvoir
+ * situer la cachette dans la ferme), gardé dans la clôture.
+ */
+export function pointsCadrageDemo(
+  cachettes: readonly CachetteEnScene[],
+  parcours: readonly number[],
+  l: Limites,
+  depart: Point | null = null,
+  part = PART_ENCLOS_DEMO,
+): Array<[number, number, number]> {
+  const dans = parcours
+    .map((i) => cachettes[i])
+    .filter((c) => c !== undefined)
+    .map((c) => ({ x: c.x, z: c.z, dx: c.dx, dz: c.dz, hauteur: c.hauteur }));
+  if (depart) dans.push({ x: depart[0], z: depart[1], dx: 0.5, dz: 0.5, hauteur: 0.5 });
+  if (dans.length === 0) return [];
+  const intervalle = (a0: number, a1: number, b0: number, b1: number) => {
+    const min = (b1 - b0) * part;
+    let lo = a0;
+    let hi = a1;
+    if (hi - lo < min) {
+      const m = (lo + hi) / 2;
+      lo = m - min / 2;
+      hi = m + min / 2;
+    }
+    // Gardé dans la clôture (décalé, pas rétréci).
+    if (lo < b0) [lo, hi] = [b0, hi + (b0 - lo)];
+    if (hi > b1) [lo, hi] = [lo - (hi - b1), b1];
+    return [Math.max(lo, b0), Math.min(hi, b1)] as const;
+  };
+  const [x0, x1] = intervalle(
+    Math.min(...dans.map((c) => c.x - c.dx)),
+    Math.max(...dans.map((c) => c.x + c.dx)),
+    l.xMin,
+    l.xMax,
+  );
+  const [z0, z1] = intervalle(
+    Math.min(...dans.map((c) => c.z - c.dz)),
+    Math.max(...dans.map((c) => c.z + c.dz)),
+    l.zMin,
+    l.zMax,
+  );
+  const haut = Math.max(...dans.map((c) => c.hauteur));
+  const points: Array<[number, number, number]> = [];
+  for (const x of [x0, x1]) for (const z of [z0, z1]) points.push([x, 0, z], [x, haut, z]);
   return points;
 }
 

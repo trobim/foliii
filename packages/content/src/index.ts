@@ -29,6 +29,8 @@ export * from './amis';
 export * from './neige';
 /* Mini-jeu : cache-cache avec Chocolat dans la ferme (voir cacheCache.ts). */
 export * from './cacheCache';
+/* Tutoriel : premiers pas, cartes « Nouveau ! », guide de Piquou (voir tutoriel.ts). */
+export * from './tutoriel';
 
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 

@@ -180,6 +180,17 @@ export function essaiSansCompte(stockage: Stockage): boolean {
 }
 
 /**
+ * Parcours automatiques : cette clé, posée par `playwright.config.ts` comme la précédente, coupe
+ * le tutoriel (premiers pas, proposition et cartes « Nouveau ! ») pour les parcours qui ne le
+ * testent pas, avec ou sans compte. Le guide de Piquou reste ouvert. Elle ne donne accès à rien.
+ */
+export const CLE_ESSAI_SANS_TUTO = 'foliii.essai.sans-tuto';
+
+export function essaiSansTuto(stockage: Stockage): boolean {
+  return lireBrut(stockage, CLE_ESSAI_SANS_TUTO) === '1';
+}
+
+/**
  * Compte obligatoire : quand une session expire, la ferme du joueur reste sur l'appareil et la
  * page de connexion revient. On garde ici l'identifiant de ce joueur : s'il revient, rien ne
  * change ; si un autre joueur entre ou crée un compte, la ferme du premier part en copie de

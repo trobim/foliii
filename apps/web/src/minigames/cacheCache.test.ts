@@ -4,9 +4,9 @@ import {
   avancerCacheCache,
   carottePossible,
   demarrerCacheCache,
-  DUREE_LEURRES_MS,
-  LEURRES_DEMO,
+  DUREE_FREMISSEMENT_MS,
   secousseDe,
+  statutDe,
   toucherCachette,
   utiliserCarotte,
   type EtatCacheCache,
@@ -77,9 +77,14 @@ describe('cache-cache : touchers', () => {
 
   it('une mauvaise cachette est marquée fouillée, tremble « vide », puis un nouveau toucher est ignoré', () => {
     let e = apresDemo(demarrerCacheCache(partie(6, 3), 5));
+    expect(e.statuts).toEqual(Array(6).fill('aFouiller'));
     e = toucherCachette(e, 1);
     expect(e.phase).toBe('recherche');
     expect(e.fouillees).toEqual([1]);
+    // Statut exposé pour la scène : pastille grise à croix sur 1, « ? » partout ailleurs.
+    expect(statutDe(e, 1)).toBe('fouilleeVide');
+    expect(e.statuts.filter((s) => s === 'aFouiller')).toHaveLength(5);
+    expect(statutDe(e, 3)).toBe('aFouiller');
     expect(e.vide?.index).toBe(1);
     expect(secousseDe(e, 1)).toBe('legere');
     expect(toucherCachette(e, 1)).toBe(e);
@@ -156,28 +161,45 @@ describe('cache-cache : indices automatiques', () => {
 });
 
 describe('cache-cache : démo', () => {
-  it('Chocolat fait un détour puis va à la bonne ; des leurres tremblent avec elle à la fin', () => {
+  it('Chocolat fait un détour puis va à la bonne ; à la fin TOUTES les cachettes frémissent ensemble', () => {
     for (let graine = 0; graine < 30; graine++) {
       let e = demarrerCacheCache(partie(7, 3), graine);
       expect(e.demo.parcours.at(-1)).toBe(3);
       expect(e.demo.parcours.length).toBe(2);
-      expect(e.demo.leurres).toHaveLength(LEURRES_DEMO);
-      expect(e.demo.leurres).not.toContain(3);
-      expect(new Set(e.demo.leurres).size).toBe(LEURRES_DEMO);
+      expect(e.demo.parcours[0]).not.toBe(3);
       expect(e.secousses).toEqual([]);
-      e = attendre(e, C.dureeDemoMs - DUREE_LEURRES_MS + 1);
+      e = attendre(e, C.dureeDemoMs - DUREE_FREMISSEMENT_MS - 50);
+      expect(e.secousses).toEqual([]);
+      e = attendre(e, 100);
       expect(e.phase).toBe('demo');
-      const qui = e.secousses.map((s) => s.index);
-      expect(qui).toEqual([...e.demo.leurres, 3].sort((a, b) => a - b));
+      expect(e.secousses.map((s) => s.index)).toEqual([0, 1, 2, 3, 4, 5, 6]);
       expect(e.secousses.every((s) => s.force === 'legere')).toBe(true);
+      // Une seule fois : plus rien ne tremble au début de la recherche.
+      e = apresDemo(e);
+      expect(e.phase).toBe('recherche');
+      expect(e.secousses).toEqual([]);
     }
   });
 
-  it('avec peu de cachettes, les leurres sont toutes les autres', () => {
-    expect(demarrerCacheCache(partie(2, 1), 1).demo.leurres).toEqual([0]);
+  it('avec une seule cachette, Chocolat y va tout droit', () => {
     const seule = demarrerCacheCache(partie(1, 0), 1);
-    expect(seule.demo.leurres).toEqual([]);
     expect(seule.demo.parcours).toEqual([0]);
+    expect(seule.doigtVers).toBeNull();
+  });
+
+  it('compte à rebours 3, 2, 1 sur les dernières secondes de la démo, rien avant ni après', () => {
+    let e = demarrerCacheCache(partie(6, 2), 4);
+    const vus: Array<number | null> = [];
+    while (e.phase === 'demo') {
+      const n = e.demo.compteARebours;
+      if (vus.at(-1) !== n) vus.push(n);
+      const reste = C.dureeDemoMs - e.tempsMs;
+      if (reste > C.compteAReboursMs) expect(n).toBeNull();
+      else expect(n).toBe(Math.max(1, Math.ceil(reste / 1000)));
+      e = avancerCacheCache(e, IMAGE);
+    }
+    expect(vus).toEqual([null, 3, 2, 1]);
+    expect(e.demo.compteARebours).toBeNull();
   });
 
   it('progression de 0 à 1, temps de recherche entier pendant la démo', () => {
@@ -198,7 +220,7 @@ describe('cache-cache : déterminisme', () => {
       const trace: string[] = [];
       for (let k = 0; k < 3000 && e.phase !== 'ratee'; k++) {
         e = avancerCacheCache(e, IMAGE);
-        if (k === 400) e = toucherCachette(e, e.demo.leurres[0]!);
+        if (k === 400) e = toucherCachette(e, e.demo.parcours[0]!);
         if (k === 900) e = utiliserCarotte(e);
         trace.push(JSON.stringify(e));
       }
@@ -206,12 +228,81 @@ describe('cache-cache : déterminisme', () => {
     };
     expect(jouer(77)).toEqual(jouer(77));
     const demos = new Set(
-      Array.from({ length: 20 }, (_, g) => demarrerCacheCache(partie(8, 6), g).demo.leurres.join()),
+      Array.from({ length: 20 }, (_, g) =>
+        demarrerCacheCache(partie(8, 6), g).demo.parcours.join(),
+      ),
     );
     expect(demos.size).toBeGreaterThan(1);
   });
 
   it('une bonne hors liste est ramenée à 0', () => {
     expect(demarrerCacheCache(partie(6, 9), 1).bonne).toBe(0);
+  });
+});
+
+describe('cache-cache : première partie guidée', () => {
+  const premiere = (n: number, bonne: number, graine: number) =>
+    demarrerCacheCache(partie(n, bonne), graine, C, { premiere: true });
+
+  it('le doigt montre une cachette (jamais la bonne) pendant doigtPremierePartieMs, puis disparaît', () => {
+    const cibles = new Set<number>();
+    for (let graine = 0; graine < 30; graine++) {
+      let e = premiere(7, 4, graine);
+      expect(e.doigt).toBeNull(); // pas pendant la démo
+      e = apresDemo(e);
+      expect(e.doigt).not.toBeNull();
+      expect(e.doigt).not.toBe(4);
+      cibles.add(e.doigt!);
+      e = attendre(e, C.doigtPremierePartieMs);
+      expect(e.doigt).toBeNull();
+    }
+    // Tirée par la graine, pas toujours la même.
+    expect(cibles.size).toBeGreaterThan(1);
+  });
+
+  it('le doigt part dès le premier toucher', () => {
+    let e = apresDemo(premiere(6, 0, 3));
+    const montree = e.doigt!;
+    e = toucherCachette(e, montree);
+    expect(statutDe(e, montree)).toBe('fouilleeVide');
+    expect(e.doigt).toBeNull();
+  });
+
+  it('un robot bloqué : après delaiCarotteGuideeMs, la carotte est guidée jusqu’à ce qu’il en touche une', () => {
+    let e = apresDemo(premiere(6, 2, 8));
+    e = attendre(e, C.delaiCarotteGuideeMs - 100);
+    expect(e.carotteGuidee).toBe(false);
+    e = attendre(e, 200);
+    expect(e.carotteGuidee).toBe(true);
+    // Elle reste guidée tant qu'aucune carotte n'est touchée (un toucher de cachette ne suffit pas).
+    e = toucherCachette(e, 0);
+    e = attendre(e, 3000);
+    expect(e.carotteGuidee).toBe(true);
+    e = utiliserCarotte(e);
+    expect(e.carotteGuidee).toBe(false);
+    expect(secousseDe(e, 2)).toBe('forte');
+    e = attendre(e, 5000);
+    expect(e.carotteGuidee).toBe(false);
+    // Le robot suit l'indice : trouvée.
+    expect(toucherCachette(e, 2).phase).toBe('trouvee');
+  });
+
+  it('hors première partie : ni doigt ni carotte guidée', () => {
+    let e = apresDemo(demarrerCacheCache(partie(6, 2), 8));
+    expect(e.premiere).toBe(false);
+    expect(e.doigt).toBeNull();
+    e = attendre(e, C.delaiCarotteGuideeMs + 1000);
+    expect(e.carotteGuidee).toBe(false);
+  });
+
+  it('un robot de première partie qui ne touche rien échoue sans rien perdre : ratée, on rejoue', () => {
+    let e = attendre(premiere(6, 1, 2), C.dureeDemoMs + C.dureeRechercheMs + 10);
+    expect(e.phase).toBe('ratee');
+    expect(e.carotteGuidee).toBe(false);
+    expect(e.doigt).toBeNull();
+    // Rejouer = nouvelle partie (nouvelle graine), démo comprise.
+    e = premiere(6, 3, 99);
+    expect(e.phase).toBe('demo');
+    expect(e.indicesRestants).toBe(C.indices);
   });
 });

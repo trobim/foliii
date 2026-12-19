@@ -53,8 +53,10 @@
  *   `&fermer=ms` : la partie s'arrête ce temps après la fin (le vrai Chocolat revient).
  *   `&debut=ms` : la partie commence après ce délai. Les moments se lisent à l'horloge de la
  *   partie (démo comprise) ; `body[data-cache-cache]` donne « phase:ms » pour les captures.
+ *   Le bandeau du mini-jeu (CacheCacheHud) est affiché par-dessus ; `&premiere=1` : première
+ *   partie guidée (doigt au début de la recherche, carotte guidée).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import {
@@ -98,6 +100,7 @@ import {
 } from '@foliii/game-core';
 import { Cadrage } from '../ui/Cadrage';
 import { useCacheCache } from '../minigames/useCacheCache';
+import { CacheCacheHud } from '../minigames/CacheCacheHud';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
 import { VillageoisMeshy } from './Villageois';
@@ -594,7 +597,7 @@ const FERME_CACHE_CACHE =
     : null;
 const GRAINE_CACHE_CACHE = Number(params.get('graine') ?? 7);
 
-function CacheCache({ ferme }: { ferme: FermeJeu }) {
+function CacheCache({ ferme, children }: { ferme: FermeJeu; children: ReactNode }) {
   const partie = useMemo(() => cachettesCacheCache(ferme, GRAINE_CACHE_CACHE), [ferme]);
   // `&debut=ms` : la partie commence après ce délai (le temps que les modèles se chargent).
   const debut = Number(params.get('debut') ?? 0);
@@ -602,6 +605,8 @@ function CacheCache({ ferme }: { ferme: FermeJeu }) {
   const { etat, toucher, utiliserIndice } = useCacheCache(
     partie,
     lance ? GRAINE_CACHE_CACHE : GRAINE_CACHE_CACHE + 1,
+    undefined,
+    { premiere: params.get('premiere') === '1' },
   );
   const [joue, setJoue] = useState(true);
   useEffect(() => {
@@ -647,16 +652,33 @@ function CacheCache({ ferme }: { ferme: FermeJeu }) {
     terrains: null,
   };
   return (
-    <Prairie
-      cochons={FERME.slice(0, 6)}
-      sale={false}
-      propreteCabane={80}
-      selectionId={null}
-      onSelection={() => {}}
-      marche={marche}
-      nid={{ apparence: 'plat' }}
-      cacheCache={lance && joue ? { partie, etat, onToucher: toucher } : null}
-    />
+    <>
+      <Canvas
+        shadows="percentage"
+        camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
+      >
+        {children}
+        <Prairie
+          cochons={FERME.slice(0, 6)}
+          sale={false}
+          propreteCabane={80}
+          selectionId={null}
+          onSelection={() => {}}
+          marche={marche}
+          nid={{ apparence: 'plat' }}
+          cacheCache={lance && joue ? { partie, etat, onToucher: toucher } : null}
+        />
+      </Canvas>
+      {lance && joue && (
+        <CacheCacheHud
+          etat={etat}
+          onCarotte={utiliserIndice}
+          pieces={15}
+          onRejouer={() => {}}
+          onFermer={() => setJoue(false)}
+        />
+      )}
+    </>
   );
 }
 
@@ -955,21 +977,20 @@ function Vitrine() {
       </Canvas>
     );
   }
+  if (FERME_CACHE_CACHE) {
+    return (
+      <CacheCache ferme={FERME_CACHE_CACHE}>
+        <Cadrage />
+      </CacheCache>
+    );
+  }
   return (
     <Canvas
       shadows="percentage"
       camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
     >
       <Cadrage />
-      {vue === 'montgivre' ? (
-        <MontGivreVitrine />
-      ) : FERME_CACHE_CACHE ? (
-        <CacheCache ferme={FERME_CACHE_CACHE} />
-      ) : vue === 'marche' ? (
-        <Marche />
-      ) : (
-        <Ferme />
-      )}
+      {vue === 'montgivre' ? <MontGivreVitrine /> : vue === 'marche' ? <Marche /> : <Ferme />}
     </Canvas>
   );
 }

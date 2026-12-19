@@ -40,6 +40,7 @@ import { finirCourse } from './course';
 import { donnerCadeauxNiveau } from './niveaux';
 import { avancerQuete, recompenserQuete } from './quetes';
 import { recompenserQueteDuJour, renouvelerQuetesDuJour } from './quetesDuJour';
+import { agirTuto, estActionTuto, suivreTuto, tutoDepart, type ActionTuto } from './tuto';
 import type { Action, Cochon, Ferme, Message, Reaction, Resultat } from './types';
 
 export type { Action, Cochon, Ferme, Reaction, Resultat } from './types';
@@ -94,6 +95,8 @@ export function creerFerme(maintenant: number): Ferme {
     verger: [],
     recoltes: {},
     neige: neigeDepart(maintenant, maintenant),
+    // Tutoriel : une ferme neuve démarre les premiers pas (Bienvenue).
+    tuto: tutoDepart(),
   };
 }
 
@@ -241,7 +244,9 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
   const f = avancerFerme(ferme, maintenant);
   const evenements = evenementsEntre(ferme, f);
   let r: Resultat;
-  if (estActionNeige(action)) {
+  if (estActionTuto(action)) {
+    r = resultatJ3(agirTuto(f, action), evenements);
+  } else if (estActionNeige(action)) {
     r = resultatNeige(agirNeige(f, action), evenements);
   } else if (estActionMarche(action)) {
     r = agirMarche(f, action, maintenant, evenements);
@@ -266,8 +271,9 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
             : null;
     if (objectif) r = { ...r, ferme: avancerQuete(r.ferme, objectif) };
   }
+  // Tutoriel : l'action du jeu qui termine l'étape en cours la fait avancer.
+  let apres = suivreTuto(r.ferme, action, r.ok);
   // Une envie ne survit pas à son cochon d'Inde (parti au Pérou).
-  let apres = r.ferme;
   if (apres.envie && !apres.cochons.some((c) => c.id === apres.envie!.cochonId)) {
     apres = { ...apres, envie: null };
   }
@@ -302,7 +308,7 @@ const estActionCulture = (a: Action): a is ActionCulture =>
   a.type === 'planterArbre' ||
   a.type === 'cueillir' ||
   a.type === 'donnerRecolte';
-type ActionSoin = Exclude<Action, ActionMarche | ActionCulture | ActionNeige>;
+type ActionSoin = Exclude<Action, ActionMarche | ActionCulture | ActionNeige | ActionTuto>;
 const estActionNeige = (a: Action): a is ActionNeige =>
   a.type === 'gesteNeige' || a.type === 'adopterNeige';
 

@@ -34,11 +34,13 @@ import {
 } from './Placement3D';
 import { CacheCache3D, type CacheCacheEnScene } from './CacheCache3D';
 import {
+  FIN_COURSE,
   POLAIRE_JEU_PORTRAIT,
   RESERVE_BAS,
   cachettesEnScene,
   casesBottes,
   pointsCadrage,
+  pointsCadrageDemo,
   reserveHaut,
   retourChocolat,
   type Point,
@@ -260,6 +262,12 @@ export interface PrairieProps {
 }
 
 export type { CacheCacheEnScene };
+
+/**
+ * La caméra reste près pendant la course de Chocolat et un peu après (part de la démo), puis
+ * recule sur toute la ferme avant le frémissement de toutes les cachettes.
+ */
+const PROLONGE_CADRAGE_DEMO = 0.08;
 
 export type { NidEnScene, DepartEnScene, MarcheEnScene, DeplacementEnScene, PlacementEnScene };
 
@@ -559,19 +567,46 @@ export function Prairie({
   const cabane = cabaneLocale(niveauCabane);
   const zone = zoneCabane(cabane);
   // Pendant la partie, la caméra cadre serré la ferme et toutes les cachettes, sous le bandeau.
+  // Pendant la course de la démo, elle est plus proche : les cachettes de sa course (détour,
+  // puis la bonne) et son point de départ, au moins 85 % de l'enclos ; elle recule sur toute la ferme juste avant que toutes les cachettes frémissent.
   const partieJeu = cacheCache?.partie ?? null;
   const hautJeu = cacheCache ? reserveHaut(cacheCache.etat.phase) : 0;
+  const etatJeu = cacheCache?.etat;
+  const demoSerree =
+    etatJeu?.phase === 'demo' && etatJeu.demo.progression < FIN_COURSE + PROLONGE_CADRAGE_DEMO;
+  const parcoursJeu = demoSerree ? etatJeu.demo.parcours.join(',') : null;
+  // D'où part Chocolat (donné par CacheCache3D au début de sa course).
+  const [departJeu, setDepartJeu] = useState<Point | null>(null);
+  const departCle = departJeu ? departJeu.map((v) => v.toFixed(1)).join(',') : '';
   const cadrage = useMemo<CadrageScene | null>(() => {
     if (!partieJeu) return null;
     const cachettes = cachettesEnScene(partieJeu, plan.taille, cabane.hauteur, plan.cloture);
+    const base = `${plan.taille}|${cachettes.length}|${hautJeu}|${plan.cloture.xMin},${plan.cloture.zMax}`;
+    // On attend de savoir d'où part Chocolat (première image) : un seul mouvement de caméra.
+    if (parcoursJeu !== null && departJeu !== null) {
+      return {
+        cle: `${base}|demo:${parcoursJeu}|${departCle}`,
+        points: pointsCadrageDemo(
+          cachettes,
+          parcoursJeu.split(',').map(Number),
+          plan.cloture,
+          departJeu,
+        ),
+        haut: hautJeu,
+        bas: RESERVE_BAS,
+        polairePortrait: POLAIRE_JEU_PORTRAIT,
+      };
+    }
     return {
-      cle: `${plan.taille}|${cachettes.length}|${hautJeu}|${plan.cloture.xMin},${plan.cloture.zMax}`,
+      cle: base,
       points: pointsCadrage(cachettes, plan.cloture),
       haut: hautJeu,
       bas: RESERVE_BAS,
       polairePortrait: POLAIRE_JEU_PORTRAIT,
     };
-  }, [partieJeu, plan.taille, plan.cloture, cabane.hauteur, hautJeu]);
+    // `departJeu` suit `departCle` (arrondi : pas de nouveau cadrage pour un détail).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partieJeu, plan.taille, plan.cloture, cabane.hauteur, hautJeu, parcoursJeu, departCle]);
 
   useEffect(
     () => () => {
@@ -822,6 +857,7 @@ export function Prairie({
               chocolat={chocolatEnScene(cochons, idChocolat)}
               secousses={secousses}
               mouvementReduit={mouvementReduit}
+              onDepart={setDepartJeu}
             />
           )}
         </GestionQualite>

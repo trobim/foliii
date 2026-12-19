@@ -3,10 +3,12 @@ import type {
   ArbreId,
   CartePostaleId,
   CoteFerme,
+  EtapeTutoId,
   ExtensionId,
   LegumeId,
   GesteId,
   HumeurGivreId,
+  IdNouveau,
   MondeId,
   NidId,
   NourritureId,
@@ -24,6 +26,7 @@ import type {
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   TEXTES_PLACEMENT,
+  TEXTES_TUTO,
   TypeId,
   VillageoisId,
 } from '@foliii/content';
@@ -355,6 +358,21 @@ export interface Ferme {
    * autre jour que celui de `maintenant` compte pour 0. Voir cacheCache.ts.
    */
   cacheCache?: CompteurCacheCache | undefined;
+  /**
+   * Tutoriel : étape des premiers pas et cartes « Nouveau ! » déjà vues (voir tuto.ts). Facultatif
+   * dans la sauvegarde v6 : `migrerFerme` le complète toujours (`propose` pour une ferme d'avant
+   * le tuto) et `creerFerme` le met à `bienvenue`. Absent en mémoire : compte comme `fini`.
+   */
+  tuto?: EtatTuto | undefined;
+}
+
+/** Où en est le tuto : une étape des premiers pas, la proposition (ancienne ferme) ou fini. */
+export type EtapeTutoEtat = EtapeTutoId | 'propose' | 'fini';
+
+/** Tutoriel : l'étape en cours et les cartes « Nouveau ! » vues, sans doublon. */
+export interface EtatTuto {
+  etape: EtapeTutoEtat;
+  vus: IdNouveau[];
 }
 
 /** Mini-jeu « La course » : courses payées le jour `jour` (Zurich) et meilleure place (1 à 4). */
@@ -427,7 +445,14 @@ export type Action =
    * Fin d'une partie de cache-cache avec Chocolat : `trouvee` = le joueur l'a trouvée à temps.
    * Ratée : rien ne change.
    */
-  | { type: 'cacheCache'; trouvee: boolean };
+  | { type: 'cacheCache'; trouvee: boolean }
+  /** Tutoriel (voir tuto.ts) : ni pièces ni XP. */
+  | { type: 'tutoSuivant' }
+  | { type: 'tutoPasser' }
+  | { type: 'tutoRevoir' }
+  | { type: 'tutoAccepter' }
+  | { type: 'tutoRefuser' }
+  | { type: 'tutoVu'; id: IdNouveau };
 
 export type Reaction = keyof typeof TEXTES.reactions;
 
@@ -472,6 +497,12 @@ export type Message = (
   | { groupe: 'neige'; cle: CleNeige; valeurs: Valeurs }
   /** Cache-cache : TEXTES_CACHE_CACHE, clé en chemin pointé (ex. `fin.gagne`, `pasEncore`). */
   | { groupe: 'cacheCache'; cle: CleCacheCache; valeurs: Valeurs }
+  /** Tutoriel : TEXTES_TUTO, clé en chemin pointé (ex. `passe`, `proposition.plusTard`). */
+  | { groupe: 'tuto'; cle: CleTuto; valeurs: Valeurs }
+  /** Tutoriel : la consigne d'une étape (ETAPES_TUTO[].consigne). */
+  | { groupe: 'etapeTuto'; cle: EtapeTutoId; valeurs: Valeurs }
+  /** Tutoriel : le titre d'une carte « Nouveau ! » (NOUVEAUTES[].titre). */
+  | { groupe: 'nouveau'; cle: IdNouveau; valeurs: Valeurs }
 ) & { suite?: Message };
 
 /** Chemins pointés vers les textes d'un objet de textes imbriqués (ex. `refus.heros`). */
@@ -488,6 +519,8 @@ export type CleCultures = Chemins<typeof TEXTES_CULTURES>;
 export type CleNeige = Chemins<typeof TEXTES_NEIGE>;
 /** Clés de TEXTES_CACHE_CACHE, en chemin pointé. */
 export type CleCacheCache = Chemins<typeof TEXTES_CACHE_CACHE>;
+/** Clés de TEXTES_TUTO, en chemin pointé. */
+export type CleTuto = Chemins<typeof TEXTES_TUTO>;
 
 /** Ce que Piquou doit annoncer après un passage du temps (voir `evenementsEntre`). */
 export type Evenement =

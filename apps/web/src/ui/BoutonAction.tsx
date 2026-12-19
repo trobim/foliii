@@ -31,6 +31,8 @@ interface BoutonRondProps {
   apres?: ReactNode;
   /** Il attend (geste en cours) : grisé et `aria-disabled`, mais il garde le focus. */
   desactive?: boolean;
+  /** Repère du tutoriel (`data-tuto`) : le doigt de Piquou peut montrer ce bouton. */
+  tuto?: string | undefined;
 }
 
 /** Bouton rond avec un libellé dessous, posé autour d'un centre (menu en cercle, éventail). */
@@ -49,6 +51,7 @@ export function BoutonRond({
   children,
   apres,
   desactive = false,
+  tuto,
 }: BoutonRondProps) {
   return (
     <button
@@ -61,6 +64,7 @@ export function BoutonRond({
       aria-label={nomAccessible ?? (sansTexte ? texte : undefined)}
       aria-describedby={decritPar}
       aria-disabled={desactive || undefined}
+      data-tuto={tuto}
       onClick={onClick}
     >
       <span className="rond-disque">

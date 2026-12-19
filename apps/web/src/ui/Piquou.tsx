@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { refAvecSortie } from './sortieDouce';
-import { TEXTES, TEXTES_MARCHE } from '@foliii/content';
+import { TEXTES, TEXTES_MARCHE, TEXTES_TUTO } from '@foliii/content';
 import type { QueteDuJourId } from '@foliii/content';
 import type { NiveauJoueur, QueteDuJourEnCours, QueteEnCours } from '@foliii/game-core';
 import { IconeFermer, IconePiquou } from './Icones';
@@ -33,6 +33,8 @@ interface Props {
   onRecompenseDuJour?: (quete: QueteDuJourId) => void;
   /** Le conseil du moment, en tête de la carte (Piquou ne le dit plus de lui-même). */
   conseil: string;
+  /** Tutoriel : « Guide » ouvre le guide de Piquou. */
+  onGuide?: () => void;
 }
 
 interface PropsBulle {
@@ -80,6 +82,7 @@ export function Piquou({
   onRecompense,
   onRecompenseDuJour = () => {},
   conseil,
+  onGuide,
 }: Props) {
   const refAide = useMemo(() => refAvecSortie(), []);
   return (
@@ -128,6 +131,12 @@ export function Piquou({
               <span>{conseil}</span>
             </p>
           </div>
+          {onGuide && (
+            <button type="button" className="bouton bouton-guide" onClick={onGuide}>
+              <Illustration emoji={TI.emojis.carnet} classe="bouton-guide-icone" />
+              {TEXTES_TUTO.guide.bouton}
+            </button>
+          )}
           {/* Le défilement vit à l'intérieur de la carte : sa barre reste dans le coin arrondi. */}
           <div className="carte-piquou-defile">
             <ProgressionPiquou
