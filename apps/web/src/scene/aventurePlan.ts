@@ -83,10 +83,7 @@ export interface PlanAventure {
  * Le coin des aventures d'une île (voir l'en-tête), avec la place et la course aux colonnes
  * `colonnes` (AVENTURES.depart par défaut), gardées dans la bande (`colonnesDans`).
  */
-export function aventureDe(
-  ile: Ile,
-  colonnes: ColonnesScene = AVENTURES.depart,
-): PlanAventure {
+export function aventureDe(ile: Ile, colonnes: ColonnesScene = AVENTURES.depart): PlanAventure {
   const { route } = ile;
   const c = CASES_PLACE;
   const col = colonnesDans(colonnes, largeurBande(ile));
