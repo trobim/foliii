@@ -217,8 +217,8 @@ export const estArbrePot = (id: string): id is ArbrePotId =>
 /**
  * Les petits pots (19 décembre 2026) : 1 × 1 case, à la taille d'un cochon d'Inde. Une plante à la
  * fois, mêmes graines (LEGUMES), mêmes prix et mêmes temps que le potager ; une récolte donne
- * CULTURES.recolteParPot légumes. `pot1` et `pot2` sont offerts dès le départ (POTS_OFFERTS), près
- * de la cabane ; `pot3` à `pot6` s'achètent (POTS_ACHETABLES, marche.ts), un par un. Ce sont des
+ * CULTURES.recolteParPot légumes. `pot1` et `pot2` sont offerts dès le départ (POTS_OFFERTS), devant
+ * le garde-manger ; `pot3` à `pot6` s'achètent (POTS_ACHETABLES, marche.ts), un par un. Ce sont des
  * murs pour les cochons d'Inde, sans accès exigé (seul le joueur les touche). L'état d'un pot vit
  * dans la sauvegarde sous son id (game-core).
  */
@@ -480,32 +480,37 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Rampe large à taquets vers une plateforme ronde basse, arche de feutre.',
   },
   {
-    // Le garde-manger (19 décembre 2026) : là dès le départ, contre la clôture du fond, à droite
-    // de la cabane. 2 × 1 : un buffet bas aussi long qu'un cochon d'Inde (≈ 1,6 case), assez large
-    // pour que ses étagères montrent ce qu'il range. Seul le joueur le touche (sa carte).
+    // Le garde-manger (19 décembre 2026) : là dès le départ, à gauche du nid, à deux rangées de la
+    // case devant la porte de la cabane. Loin des côtés de la cabane (les modules de la maison s'y
+    // collent, y compris la 2e rangée sous un module de droite), hors du chemin de la cabane (sa
+    // colonne et la rangée du portillon, à toutes les tailles de ferme) et hors de la rangée de
+    // devant (rien ne masque la vue). Il ne touche aucun accès : le nid garde ses autres côtés.
+    // 2 × 1 : un buffet bas aussi long qu'un cochon d'Inde (≈ 1,6 case), assez large pour que ses
+    // étagères montrent ce qu'il range. Seul le joueur le touche (sa carte).
     id: 'gardeManger',
     taille: { largeur: 2, profondeur: 1 },
-    caseDepart: { i: 2, j: 0 },
+    caseDepart: { i: 2, j: 4 },
     rotationDepart: 0,
     acces: [],
     visuel:
       'Petit buffet en bois miel, étagères ouvertes vers l’avant : botte, sac de granulés, légumes, fruits.',
   },
   {
-    // Offert : à côté de la porte de la cabane (à gauche de la case devant la porte).
+    // Offert : devant la moitié gauche du garde-manger (les petits pots ne le cachent pas), à côté
+    // de Piquou.
     id: 'pot1',
     taille: { largeur: 1, profondeur: 1 },
-    caseDepart: { i: 0, j: 2 },
+    caseDepart: { i: 2, j: 5 },
     rotationDepart: 0,
     // Seul le joueur le touche (planter, récolter) : aucun accès cochon exigé.
     acces: [],
     visuel: 'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune dedans.',
   },
   {
-    // Offert : à côté de la porte de la cabane (à droite de la case devant la porte).
+    // Offert : devant la moitié droite du garde-manger, à côté du premier pot.
     id: 'pot2',
     taille: { largeur: 1, profondeur: 1 },
-    caseDepart: { i: 2, j: 2 },
+    caseDepart: { i: 3, j: 5 },
     rotationDepart: 0,
     // Seul le joueur le touche (planter, récolter) : aucun accès cochon exigé.
     acces: [],

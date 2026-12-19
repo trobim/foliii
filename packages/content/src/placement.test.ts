@@ -327,7 +327,7 @@ describe('rotation et accès', () => {
     }
   });
 
-  it('6 petits pots 1 × 1 : pot1 et pot2 offerts près de la cabane, les autres achetés', () => {
+  it('6 petits pots 1 × 1 : pot1 et pot2 offerts devant le garde-manger, les autres achetés', () => {
     for (const id of POTS) {
       expect(estPot(id)).toBe(true);
       expect(objet(id).taille).toEqual({ largeur: 1, profondeur: 1 });
@@ -335,17 +335,17 @@ describe('rotation et accès', () => {
     }
     for (const id of POTS_OFFERTS) expect(objet(id).achat, id).toBeUndefined();
     for (const id of POTS_ACHETABLES) expect(objet(id).achat, id).toBe(id);
-    // De chaque côté de la case devant la porte de la cabane (1, 2).
-    expect(casesDe(objet('pot1'))).toEqual(['0,2']);
-    expect(casesDe(objet('pot2'))).toEqual(['2,2']);
+    // Côte à côte, juste devant le garde-manger (2, 4)-(3, 4).
+    expect(casesDe(objet('pot1'))).toEqual(['2,5']);
+    expect(casesDe(objet('pot2'))).toEqual(['3,5']);
     expect(estPot('arbre1')).toBe(false);
   });
 
-  it('le garde-manger : 2 × 1, là dès le départ, contre le fond à droite de la cabane', () => {
+  it('le garde-manger : 2 × 1, là dès le départ, à gauche du nid', () => {
     const g = objet('gardeManger');
     expect(g.taille).toEqual({ largeur: 2, profondeur: 1 });
     expect(g.achat).toBeUndefined();
-    expect(casesDe(g)).toEqual(['2,0', '3,0']);
+    expect(casesDe(g)).toEqual(['2,4', '3,4']);
     expect(TEXTES_PLACEMENT.objets.gardeManger).toBe('Garde-manger');
   });
 
@@ -370,6 +370,31 @@ describe('rotation et accès', () => {
           const [i, j] = c.split(',').map(Number) as [number, number];
           expect(dansGrille(i, j, t), `${o.id} ${c}`).toBe(true);
           expect(prises.has(c), `${o.id} ${c}`).toBe(false);
+        }
+      }
+    },
+  );
+
+  it.each(TAILLES_FERME)(
+    'taille %i : garde-manger et pots offerts loin de la cabane, hors du chemin et de la rangée de devant',
+    (t) => {
+      const cabane = cabaneDepart(t);
+      const [pi, pj] = cabane.devant.split(',').map(Number) as [number, number];
+      const [, jPortillon] = portillonDe(t).split(',').map(Number) as [number, number];
+      const coords = (c: string) => c.split(',').map(Number) as [number, number];
+      for (const id of ['gardeManger', ...POTS_OFFERTS] as const) {
+        for (const c of casesDe(objet(id))) {
+          const [i, j] = coords(c);
+          // Deux cases libres tout autour de la cabane : la place d'un module 2 × 2 de chaque côté.
+          const loin = cabane.cases.every((k) => {
+            const [ci, cj] = coords(k);
+            return Math.max(Math.abs(i - ci), Math.abs(j - cj)) >= 3;
+          });
+          expect(loin, `${id} ${c}`).toBe(true);
+          // Le chemin de départ : la colonne de la porte, puis la rangée du portillon.
+          expect(i === pi && j >= pj, `${id} ${c}`).toBe(false);
+          // Rien sur la rangée de devant (celle du portillon) : la vue reste dégagée.
+          expect(j, `${id} ${c}`).toBeLessThan(jPortillon);
         }
       }
     },

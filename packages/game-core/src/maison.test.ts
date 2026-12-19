@@ -62,9 +62,10 @@ const prix = (s: SorteModule) => modeleModule(s).prix;
 const cle = (c: { i: number; j: number }) => `${c.i},${c.j}`;
 
 /**
- * Le garde-manger et les petits pots (19 décembre 2026) partent contre la cabane : ces tests de la
- * maison les rangent d'abord au fond de la ferme, loin de la cabane (la plus grande somme i + j),
- * pour garder les places de modules qu'ils décrivent. La règle est la même : on déplace un objet.
+ * Le garde-manger et ses deux petits pots (19 décembre 2026) partent au milieu de la ferme, à
+ * gauche du nid ((2, 4)-(3, 4), (2, 5), (3, 5)) : là où ces tests déplacent et tournent toute la
+ * maison. Ils les rangent d'abord vers le coin de devant à droite (la plus grande somme i + j),
+ * pour garder les places qu'ils décrivent. La règle est la même : on déplace un objet.
  */
 function ecarterGardeMangerEtPots(f: Ferme): Ferme {
   let g = f;
