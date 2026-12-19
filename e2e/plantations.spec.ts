@@ -23,13 +23,10 @@ async function appuyer(loc: Locator) {
 }
 const pastille = (page: Page) => page.getByTestId('pastille-pieces');
 const pieces = async (page: Page) => Number(await pastille(page).getAttribute('data-pieces'));
-const villageoisClavier = (page: Page, id: string) => page.locator(`[data-villageois="${id}"]`);
-const emplacement = (page: Page, achat: string) => page.locator(`[data-achat="${achat}"]`);
 const menu = (page: Page, cochon: string) =>
   page.getByRole('group', { name: `Soins de ${cochon}` });
 const lireSauvegarde = (page: Page) =>
   page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? 'null'), CLE);
-const carteDe = (page: Page, nom: string | RegExp) => page.getByRole('dialog', { name: nom });
 
 /* ------------------------------------------------------------------------------- fermes */
 
@@ -57,15 +54,6 @@ const CHOCOLAT: CochonInjecte = {
   nom: 'Chocolat',
   type: 'chocolat',
   sexe: 'femelle',
-};
-/** Un bébé Américain (commun) né à la ferme à l'instant de départ : il n'est pas adulte. */
-const BISCOTTE: CochonInjecte = {
-  id: 'bebe-1',
-  nom: 'Biscotte',
-  type: 'americain',
-  sexe: 'femelle',
-  neLe: T0 - 1000,
-  parents: ['popcorn', 'chocolat'],
 };
 
 interface OptionsFerme {
@@ -107,7 +95,6 @@ function fermeV5(o: OptionsFerme = {}) {
     },
   };
 }
-const INES_ATTEND = { id: 'ines', arriveLe: T0, commande: { type: 'bebe' } };
 
 /** Pose une sauvegarde avant le premier chargement seulement. */
 async function injecter(page: Page, sauvegarde: unknown) {
@@ -208,32 +195,6 @@ async function surEcran(page: Page, nom: string, hauteur: number) {
     },
     [nom, hauteur] as const,
   );
-}
-
-/** Un vrai toucher du doigt sur l'objet nommé de la scène (pas le bouton caché). */
-async function toucher3D(page: Page, nom: string, hauteur = 0.6, dx = 0) {
-  let cible = await surEcran(page, nom, hauteur);
-  // La caméra glisse un instant au départ, le villageois arrive en marchant : on attend qu'ils s'arrêtent.
-  await expect
-    .poll(
-      async () => {
-        const avant = cible;
-        await page.clock.runFor(300);
-        cible = await surEcran(page, nom, hauteur);
-        return (
-          !!avant && !!cible && Math.abs(avant.x - cible.x) < 1 && Math.abs(avant.y - cible.y) < 1
-        );
-      },
-      { message: `« ${nom} » est dans la scène et ne bouge plus`, timeout: 15_000 },
-    )
-    .toBe(true);
-  const vue = page.viewportSize()!;
-  expect(cible!.devant, `${nom} est devant la caméra`).toBe(true);
-  expect(cible!.x, `${nom} est dans l'écran (x)`).toBeGreaterThan(0);
-  expect(cible!.x).toBeLessThan(vue.width);
-  expect(cible!.y, `${nom} est dans l'écran (y)`).toBeGreaterThan(0);
-  expect(cible!.y).toBeLessThan(vue.height);
-  await page.touchscreen.tap(cible!.x + dx, cible!.y);
 }
 
 /* --------------------------------------------------------------------------- aides */
