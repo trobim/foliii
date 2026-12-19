@@ -243,9 +243,13 @@ test.describe('Ancienne ferme : proposition, puis carte « Nouveau ! » du cache
     await expect(proposition).toBeHidden();
     await expect(bandeau(page)).toHaveCount(0);
     // Quelques secondes de jeu : Piquou finit son bonjour, puis la carte due passe.
+    // La carte attend un moment calme (pas d'annonce ni de bulle) : sur la CI lente, une annonce
+    // peut repousser son minuteur. On avance l'horloge par pas jusqu'à ce qu'elle passe.
     await page.clock.fastForward(30_000);
-    await page.clock.runFor(200);
-    await expect(carte).toBeVisible();
+    await expect(async () => {
+      await page.clock.runFor(5_000);
+      await expect(carte).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 45_000 });
     await expect(carte).toContainText('Chocolat se cache.');
     await expect(carte).toContainText('Touche les cachettes.');
     await expect(carte).toContainText(/Bloqué\s\?\sUne carotte\s!/);
