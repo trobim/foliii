@@ -335,7 +335,8 @@ export interface Palette {
    * (corps, reflet clair, emblème), leurs socles carrés et la lumière de la dalle de départ.
    */
   cristaux: {
-    mondes: Readonly<Record<MondeId, { corps: string; clair: string; embleme: string }>>;
+    /** Un cristal par monde, plus celui du retour à la ferme (Mont Givre, rose au cœur). */
+    mondes: Readonly<Record<MondeId | 'ferme', { corps: string; clair: string; embleme: string }>>;
     endormi: number;
     socle: string;
     socleBord: string;
@@ -740,6 +741,7 @@ const PRAIRIE: Palette = {
       volcan: { corps: '#ec6a3c', clair: '#ffb37c', embleme: '#ffd36a' },
       espace: { corps: '#6447c4', clair: '#a991ee', embleme: '#ffe08a' },
       jungle: { corps: '#5fae45', clair: '#a8dc86', embleme: '#eaffd6' },
+      ferme: { corps: '#e8507c', clair: '#ff9fbb', embleme: '#fff4f7' },
     },
     // Un monde encore fermé : son cristal est terne (mélangé à ce gris doux).
     endormi: 0.15,

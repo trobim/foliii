@@ -308,9 +308,9 @@ export type SuiteMouvement = 'rien' | 'annule' | 'suit';
  * composant, qui appelle `appuiLong()`). Un seul doigt à la fois : un second doigt annule l'attente
  * (pincement pour zoomer), et il est ignoré pendant un glissé.
  */
-export class GesteDeplacement {
+export class GesteDeplacement<T extends string = ObjetId> {
   phase: PhaseGeste = 'repos';
-  objet: ObjetId | null = null;
+  objet: T | null = null;
   doigt: number | null = null;
   private x = 0;
   private y = 0;
@@ -321,7 +321,7 @@ export class GesteDeplacement {
    * le doigt sans appui long. Rend vrai si le geste commence (il faut alors lancer le minuteur
    * de l'appui long, sauf `toutDeSuite`).
    */
-  poser(doigt: number, x: number, y: number, objet: ObjetId | null, toutDeSuite = false): boolean {
+  poser(doigt: number, x: number, y: number, objet: T | null, toutDeSuite = false): boolean {
     // Un nouvel appui : l'éventuel toucher court avalé est passé.
     this.avaler = false;
     if (this.phase !== 'repos') {

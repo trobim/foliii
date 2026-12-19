@@ -57,7 +57,7 @@ import {
   type Point,
 } from './cacheCacheScene';
 import { Constructions } from './Constructions3D';
-import type { ObjetId } from '@foliii/content';
+import type { ObjetId, PieceAventure } from '@foliii/content';
 import { lieuxDeJeu, lieuxMaison, type LieuJeu } from './jeuxScene';
 import { TerrainsAVendre } from './Terrains';
 import { JardinsDesCopains } from './Jardin';
@@ -94,6 +94,7 @@ import {
 import { ContexteForme } from './planContexte';
 import { Marche } from './Marche';
 import { CoinAventures } from './CoinAventures';
+import type { ColonnesScene } from './aventurePlan';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
@@ -283,6 +284,13 @@ export interface PrairieProps {
   porteGlace?: { ouverte: boolean; niveau: number } | null | undefined;
   /** Appui sur la place des cristaux (zone généreuse : toute la place). */
   onToucherPorteGlace?: (() => void) | undefined;
+  /**
+   * Coin des aventures : colonnes de la place des cristaux et de la course dans la bande du fond
+   * (celles de la ferme, ou celles du glissé en cours). Absent : AVENTURES.depart.
+   */
+  aventures?: ColonnesScene | undefined;
+  /** La pièce du coin des aventures soulevée au doigt (elle flotte), sinon `null`. */
+  pieceSoulevee?: PieceAventure | null | undefined;
   /**
    * Cache-cache avec Chocolat en cours (`null` ou absent : pas de partie) : la partie de
    * game-core (`cachettesCacheCache`), l'état du mini-jeu (`useCacheCache(...).etat`) et
@@ -525,6 +533,8 @@ export function Prairie({
   onToucherGardeManger: toucherGardeManger,
   porteGlace = null,
   onToucherPorteGlace,
+  aventures,
+  pieceSoulevee = null,
   etageVu = null,
   fantomeModule = null,
   placesModule,
@@ -788,7 +798,13 @@ export function Prairie({
           <Soleil palette={palette} ile={plan.ile} decalage={vue} />
           {/* Nouvelle forme (cabane ou bande) : le décor figé est refait (fusion au montage). */}
           <Fige key={plan.forme.cle}>
-            <Sol palette={palette} depuis={iles.avant} chemin={paves} immobile={mouvementReduit} />
+            <Sol
+              palette={palette}
+              depuis={iles.avant}
+              chemin={paves}
+              immobile={mouvementReduit}
+              aventures={aventures}
+            />
           </Fige>
           {/* Jardins des copains achetés : ruisseau, pont, pas japonais, massifs (rendu C). */}
           <JardinsDesCopains palette={palette} caches={caches} paves={paves} />
@@ -963,6 +979,8 @@ export function Prairie({
             deplacement={deplacement}
           />
           <CoinAventures
+            colonnes={aventures}
+            soulevee={pieceSoulevee}
             palette={palette}
             ile={plan.ile}
             ouverts={porteGlace?.ouverte ? ['neige'] : []}

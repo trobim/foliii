@@ -2,7 +2,7 @@
  * Le Mont Givre (J7, rendu NEIGE-B1 choisi par Fabio) : l'île de la Neige, une scène à part (une
  * seule île affichée à la fois), même caméra et même look feutrine que la ferme. Tuiles de neige
  * et de glace sans joint, mare gelée, petit bois de sapins, igloo, rochers, grotte de glace
- * (Poupi y dépasse le nez quand elle est ouverte), la porte de glace pour rentrer, les Givre
+ * (Poupi y dépasse le nez quand elle est ouverte), la petite place au cristal rose pour rentrer, les Givre
  * sauvages qui se promènent timidement, quelques flocons qui tombent, ciel lavande et rose.
  *
  * À poser dans le même `<Canvas>` que la Prairie (caméra en perspective, `Cadrage` de
@@ -74,7 +74,7 @@ import {
 } from './montGivrePlan';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, matLumineux } from './partage';
 import { PALETTES, type Palette } from './palettes';
-import { PorteGlace } from './PorteGlace';
+import { PlaceRetour } from './CoinAventures';
 import { Soleil } from './Prairie';
 import { GestionQualite } from './Qualite';
 import { RenduMaquette } from './RenduMaquette';
@@ -123,7 +123,7 @@ export interface MontGivreProps {
   onToucherPoupi?: (() => void) | undefined;
   /** Appui sur la grotte de glace (fermée, ou vide après le départ de Poupi). */
   onToucherGrotte?: (() => void) | undefined;
-  /** Appui sur la porte de glace (rentrer à la ferme). */
+  /** Appui sur la place du retour (rentrer à la ferme). */
   onToucherPorte?: (() => void) | undefined;
   /** Appui ailleurs (neige, décor) : fermer le menu. Un glissé ne touche rien. */
   onAutre?: (() => void) | undefined;
@@ -211,13 +211,14 @@ export function MontGivre({
           position={[0, 0.9, 0]}
         />
       </group>
-      <PorteGlace
-        pose={porteDeLIle()}
+      <PlaceRetour
         palette={palette}
-        ouverte
+        x={porteDeLIle().x}
+        z={porteDeLIle().z}
         onToucher={onToucherPorte ?? onAutre}
+        onAutre={onAutre}
         mouvementReduit={mouvementReduit}
-        nom="porte-de-glace-retour"
+        nom="place-retour"
       />
       {givres.map((g, k) => (
         <GivreSauvage

@@ -39,6 +39,7 @@ import { lireStock, stockMigre } from './gardeManger';
 import { lireTuto, tutoMigre } from './tuto';
 import { caseApparition, dispositionDepart, estRotation } from './placement';
 import { lireMaison, reparerMaison } from './maison';
+import { colonnesValides, type ColonnesAventures } from './aventures';
 import type {
   Carnet,
   Cochon,
@@ -578,9 +579,21 @@ function lireV6(x: Objet): Ferme | null {
   const course = lireCourse(x.course);
   const f = finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
   const cacheCache = lireCompteurCacheCache(x.cacheCache);
-  const g = cacheCache ? { ...f, cacheCache } : f;
+  const g0 = cacheCache ? { ...f, cacheCache } : f;
+  // Coin des aventures (facultatif) : abîmé ou absent → pose de départ.
+  const aventures = lireAventures(x.aventures);
+  const g = aventures ? { ...g0, aventures } : g0;
   // Tutoriel (facultatif) : absent ou abîmé, la ferme est d'avant le tuto → proposition.
   return { ...g, tuto: lireTuto(x.tuto) ?? tutoMigre(g) };
+}
+
+/** Les colonnes du coin des aventures (facultatives) : abîmées ou absentes → oubliées. */
+function lireAventures(x: unknown): Ferme['aventures'] {
+  if (!estObjet(x)) return undefined;
+  const c = { place: x.place, course: x.course };
+  return colonnesValides(c as ColonnesAventures)
+    ? { place: c.place as number, course: c.course as number }
+    : undefined;
 }
 
 /** La course d'une v6 (facultative) : abîmée ou absente → oubliée (`undefined`). */

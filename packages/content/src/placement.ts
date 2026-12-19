@@ -830,6 +830,8 @@ export const TEXTES_PLACEMENT = {
   bloque: 'Les cochons ne pourraient plus y accéder !',
   /** On essaie de déplacer le nid pendant la sieste (naissance en cours) : il reste là. */
   nidOccupe: 'Chut, le nid est occupé !',
+  /** Coin des aventures : la place des cristaux et la course se chevaucheraient (AVENTURES). */
+  aventureTouche: 'Pas la place : les cristaux et la course ne se touchent pas.',
   /** Bouton pendant que l'objet est soulevé : un quart de tour. */
   tourner: 'Tourner',
   /** Bouton qui valide la pose et sort du mode déplacement. */
