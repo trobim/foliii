@@ -9,7 +9,7 @@
  */
 import { COURSE, type ObstacleCourseId } from '@foliii/content';
 import { creerHasard } from '@foliii/game-core';
-import { plafonnerDt } from '../logique';
+import { DT_MAX, plafonnerDt } from '../logique';
 
 export type ReglageCourse = typeof COURSE;
 
@@ -324,6 +324,33 @@ export function commandesRobot(
   if (meilleur > j.couloir) return { couloir: 1 };
   if (meilleur < j.couloir) return { couloir: -1 };
   return {};
+}
+
+/**
+ * Plus long retard (s) rattrapé en une image : sur un appareil lent (quelques images par
+ * seconde), la course avance au vrai rythme au lieu de passer au ralenti. Au-delà (onglet en
+ * pause), le reste est oublié : la partie ne saute pas.
+ */
+export const RATTRAPAGE_MAX = 0.4;
+
+/**
+ * Avance la course d'une image : un long pas de temps est découpé en petits pas (au plus
+ * DT_MAX chacun, pour ne sauter aucun obstacle), les commandes ne comptent qu'au premier.
+ */
+export function avancerImage(
+  etat: EtatCourse,
+  dtBrut: number,
+  commandes: Commandes = {},
+  r: ReglageCourse = COURSE,
+): EtatCourse {
+  let reste = Number.isFinite(dtBrut) && dtBrut > 0 ? Math.min(dtBrut, RATTRAPAGE_MAX) : 0;
+  let e = avancerCourse(etat, Math.min(reste, DT_MAX), commandes, r);
+  reste -= DT_MAX;
+  while (reste > 1e-9 && e.place === null) {
+    e = avancerCourse(e, Math.min(reste, DT_MAX), {}, r);
+    reste -= DT_MAX;
+  }
+  return e;
 }
 
 /** Joue une course entière avec un robot, par pas de `dt` (tests). */
