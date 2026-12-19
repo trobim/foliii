@@ -7,22 +7,28 @@ import {
   ETAPES_POTAGER,
   FRUITS,
   LEGUMES,
+  OBJETS_DEPLACABLES,
   PARCELLES_POTAGER,
+  POTS,
   SOINS,
   VERGER,
   XP,
+  estPot,
   type ArbreId,
   type ArbrePotId,
   type EtapeArbre,
   type EtapePotager,
   type FruitId,
   type LegumeId,
+  type PotId,
   type RecolteId,
 } from '@foliii/content';
 import { HEURE, MINUTE, borne, modifierCochon, trouverCochon } from './etat';
 import { casesCultures } from './extensions';
+import { satisfaireEnvie } from './envies';
+import { ajouterStock, conseilStockVide, lireStock, placesLibres, stockDe } from './gardeManger';
 import { avancerQuete } from './quetes';
-import type { ArbrePlante, CaseFerme, Ferme, Message, Recoltes, Semis, Valeurs } from './types';
+import type { ArbrePlante, CaseFerme, Ferme, Message, PotsFerme, Semis, Valeurs } from './types';
 
 /*
  * Potager et verger (15 décembre 2026) : les cultures des extensions du même nom (cultures.ts de
@@ -34,10 +40,15 @@ import type { ArbrePlante, CaseFerme, Ferme, Message, Recoltes, Semis, Valeurs }
  * plantes poussent en temps réel, même hors jeu et au-delà de SOINS.plafondHeures (c'est plus
  * gentil : rien ne s'abîme jamais, une récolte prête attend sans limite).
  *
- * Invariants : le panier (`ferme.recoltes`) est fait d'entiers de 1 à CULTURES.stockMax (une
- * sorte à 0 n'y est pas) ; un arbre porte de 0 à VERGER.fruitsMaxParArbre fruits ;
- * `ferme.potager` et `ferme.verger` ont une case par emplacement de leur extension si elle est
- * achetée, aucune sinon.
+ * Plantations payantes et petits pots (19 décembre 2026) : une graine coûte LEGUMES[].prixGraine,
+ * un jeune arbre ARBRES[].prix ; une récolte donne CULTURES.recolteParParcelle (potager) ou
+ * CULTURES.recolteParPot (petit pot), tout ou rien selon la place du garde-manger
+ * (gardeManger.ts) ; une cueillette prend autant de fruits que la place le permet.
+ *
+ * Invariants : les pièces ne deviennent jamais négatives ; un arbre porte de 0 à
+ * VERGER.fruitsMaxParArbre fruits ; `ferme.potager` et `ferme.verger` ont une case par
+ * emplacement de leur extension si elle est achetée, aucune sinon ; `ferme.pots` a une clé par
+ * petit pot présent (offert ou acheté), et seulement eux.
  */
 
 type Resultat = { ok: boolean; ferme: Ferme; message: Message };
@@ -48,7 +59,6 @@ const message = (cle: Extract<Message, { groupe: 'cultures' }>['cle'], valeurs: 
 const legumeDe = (id: unknown) => LEGUMES.find((l) => l.id === id);
 const arbreDe = (id: unknown) => ARBRES.find((a) => a.id === id);
 const fruitDe = (id: unknown) => FRUITS.find((f) => f.id === id);
-const nomRecolte = (id: RecolteId) => (legumeDe(id) ?? fruitDe(id))!.nom.toLowerCase();
 
 /** « 25 min », « 1 h », « 1 h 30 min » : un temps qui reste, arrondi à la minute du dessus. */
 export function dureeCulture(ms: number): string {
@@ -96,7 +106,15 @@ export type EtatParcelle =
 
 /** L'état de la parcelle n° `n` à l'heure `t` (vide si elle n'existe pas). */
 export function etatParcelle(ferme: Ferme, n: number, t: number): EtatParcelle {
-  const s = ferme.potager[n];
+  return etatSemis(ferme.potager[n], t);
+}
+
+/** L'état du petit pot `pot` à l'heure `t` (vide s'il est vide ou absent). Comme une parcelle. */
+export function etatPot(ferme: Ferme, pot: PotId, t: number): EtatParcelle {
+  return etatSemis(aLePot(ferme, pot) ? ferme.pots[pot] : null, t);
+}
+
+function etatSemis(s: Semis | null | undefined, t: number): EtatParcelle {
   const l = s ? legumeDe(s.legume) : undefined;
   if (!s || !l) return { etat: 'vide' };
   const duree = l.pousseMinutes * MINUTE;
@@ -204,19 +222,40 @@ export function actionParcelle(ferme: Ferme, n: number, t: number): 'planter' | 
   return e.etape === 'pret' ? 'recolter' : null;
 }
 
+/** Vrai si ce petit pot est dans la ferme (offert ou acheté). */
+export function aLePot(ferme: Ferme, pot: PotId): boolean {
+  return estPot(pot) && Object.hasOwn(ferme.pots, pot);
+}
+
+/** Un petit pot posé dans la ferme, avec sa case (coin) et sa plante (pour la scène). */
+export interface PotEnPlace {
+  pot: PotId;
+  case: CaseFerme;
+  etat: EtatParcelle;
+}
+
+/** Les petits pots présents (ordre de POTS), avec leur case et leur état à `t`. */
+export function potsFerme(ferme: Ferme, t: number): PotEnPlace[] {
+  return POTS.filter((p) => aLePot(ferme, p)).map((pot) => {
+    const pose = ferme.disposition[pot];
+    return { pot, case: { i: pose.i, j: pose.j }, etat: etatPot(ferme, pot, t) };
+  });
+}
+
+/** Ce que fait le toucher d'un petit pot à `t` : planter (vide), récolter (prêt), rien (pousse). */
+export function actionPot(ferme: Ferme, pot: PotId, t: number): 'planter' | 'recolter' | null {
+  if (!aLePot(ferme, pot)) return null;
+  const e = etatPot(ferme, pot, t);
+  if (e.etat === 'vide') return 'planter';
+  return e.etape === 'pret' ? 'recolter' : null;
+}
+
 /** Ce que fait le toucher d'un arbre à `t` : planter (vide), cueillir (fruits), rien sinon. */
 export function actionArbre(ferme: Ferme, n: number, t: number): 'planter' | 'cueillir' | null {
   if (!existe(ferme.verger, n)) return null;
   const e = etatArbre(ferme, n, t);
   if (e.etat === 'vide') return 'planter';
   return e.fruits > 0 ? 'cueillir' : null;
-}
-
-/** Le panier, dans l'ordre de LEGUMES puis de FRUITS, sans ce qui est à 0. */
-export function panier(ferme: Ferme): { recolte: RecolteId; n: number }[] {
-  return [...LEGUMES, ...FRUITS]
-    .map((x) => ({ recolte: x.id, n: ferme.recoltes[x.id] ?? 0 }))
-    .filter((x) => x.n > 0);
 }
 
 /* ============================================================================
@@ -228,27 +267,34 @@ const existe = (cases: readonly unknown[], n: number) =>
 
 const rienIci = (ferme: Ferme): Resultat => ({ ok: false, ferme, message: message('rienIci') });
 
-/** Le panier avec `n` de plus (ou de moins) de cette récolte ; une sorte à 0 en sort. */
-function ajouter(recoltes: Recoltes, id: RecolteId, n: number): Recoltes {
-  const v = (recoltes[id] ?? 0) + n;
-  const res: Recoltes = { ...recoltes };
-  if (v > 0) res[id] = v;
-  else delete res[id];
-  return res;
+/**
+ * Le prix d'une graine (`prixGraine`) ou d'un jeune arbre (`prix`) : `null` si on peut payer,
+ * sinon le refus gentil avec les pièces qui manquent. Rien n'est payé.
+ */
+function manque(ferme: Ferme, prix: number, cle: 'potager.pasAssez' | 'verger.pasAssez') {
+  return ferme.pieces >= prix
+    ? null
+    : ({ ok: false, ferme, message: message(cle, { n: prix - ferme.pieces }) } as Resultat);
 }
 
-const place = (ferme: Ferme, id: RecolteId) => CULTURES.stockMax - (ferme.recoltes[id] ?? 0);
-
-/** Plante une graine gratuite sur une parcelle vide (+XP.plantation). */
-export function planter(ferme: Ferme, n: number, legume: LegumeId, t: number): Resultat {
-  const l = legumeDe(legume);
-  if (!l || !existe(ferme.potager, n)) return rienIci(ferme);
-  if (ferme.potager[n]) return { ok: false, ferme, message: message('potager.dejaPlante') };
-  const potager = ferme.potager.slice();
-  potager[n] = { legume: l.id, planteLe: t };
+/** Met une graine payée en terre (parcelle ou pot) : `ecrire` range le semis dans la ferme. */
+function semer(
+  ferme: Ferme,
+  dejaPlante: boolean,
+  legume: LegumeId,
+  t: number,
+  ecrire: (f: Ferme, s: Semis) => Ferme,
+): Resultat {
+  const l = legumeDe(legume)!;
+  if (dejaPlante) return { ok: false, ferme, message: message('potager.dejaPlante') };
+  const refus = manque(ferme, l.prixGraine, 'potager.pasAssez');
+  if (refus) return refus;
   return {
     ok: true,
-    ferme: { ...ferme, potager, xp: ferme.xp + XP.plantation },
+    ferme: ecrire(
+      { ...ferme, pieces: ferme.pieces - l.prixGraine, xp: ferme.xp + XP.plantation },
+      { legume: l.id, planteLe: t },
+    ),
     message: message('potager.plante', {
       type: l.nom.toLowerCase(),
       duree: dureeCulture(l.pousseMinutes * MINUTE),
@@ -256,10 +302,17 @@ export function planter(ferme: Ferme, n: number, legume: LegumeId, t: number): R
   };
 }
 
-/** Récolte une parcelle prête : +1 au panier, +XP.recolte, la parcelle redevient vide. */
-export function recolter(ferme: Ferme, n: number, t: number): Resultat {
-  if (!existe(ferme.potager, n)) return rienIci(ferme);
-  const e = etatParcelle(ferme, n, t);
+/**
+ * Récolte un semis prêt (parcelle ou pot) : `n` légumes au garde-manger s'il y a la place pour
+ * tous, sinon refus (la plante reste prête, rien ne se perd). `vider` remet la place vide.
+ */
+function recolterSemis(
+  ferme: Ferme,
+  e: EtatParcelle,
+  n: number,
+  t: number,
+  vider: (f: Ferme) => Ferme,
+): Resultat {
   if (e.etat === 'vide') return rienIci(ferme);
   if (e.etape !== 'pret') {
     return {
@@ -268,34 +321,68 @@ export function recolter(ferme: Ferme, n: number, t: number): Resultat {
       message: message('potager.pasPret', { duree: dureeCulture(e.pretLe - t) }),
     };
   }
-  const type = nomRecolte(e.legume);
-  if (place(ferme, e.legume) <= 0) {
-    return { ok: false, ferme, message: message('panier.plein', { type }) };
-  }
-  const potager = ferme.potager.slice();
-  potager[n] = null;
+  if (placesLibres(ferme) < n) return { ok: false, ferme, message: message('panier.plein') };
   return {
     ok: true,
-    ferme: {
+    ferme: vider({
       ...ferme,
-      potager,
-      recoltes: ajouter(ferme.recoltes, e.legume, 1),
+      stock: ajouterStock(ferme.stock, e.legume, n),
       xp: ferme.xp + XP.recolte,
-    },
-    message: message('potager.recolte', { type }),
+    }),
+    message: message('potager.recolte', { n, type: legumeDe(e.legume)!.nom.toLowerCase() }),
   };
 }
 
-/** Plante un arbre gratuit sur un emplacement vide du verger (+XP.plantation). */
+/** Plante une graine payée sur une parcelle vide du potager (+XP.plantation). */
+export function planter(ferme: Ferme, n: number, legume: LegumeId, t: number): Resultat {
+  if (!legumeDe(legume) || !existe(ferme.potager, n)) return rienIci(ferme);
+  return semer(ferme, ferme.potager[n] != null, legume, t, (f, s) => {
+    const potager = f.potager.slice();
+    potager[n] = s;
+    return { ...f, potager };
+  });
+}
+
+/** Récolte une parcelle prête : CULTURES.recolteParParcelle au garde-manger, +XP.recolte. */
+export function recolter(ferme: Ferme, n: number, t: number): Resultat {
+  if (!existe(ferme.potager, n)) return rienIci(ferme);
+  return recolterSemis(ferme, etatParcelle(ferme, n, t), CULTURES.recolteParParcelle, t, (f) => {
+    const potager = f.potager.slice();
+    potager[n] = null;
+    return { ...f, potager };
+  });
+}
+
+/** Plante une graine payée dans un petit pot vide (+XP.plantation). */
+export function planterPot(ferme: Ferme, pot: PotId, legume: LegumeId, t: number): Resultat {
+  if (!legumeDe(legume) || !aLePot(ferme, pot)) return rienIci(ferme);
+  return semer(ferme, ferme.pots[pot] != null, legume, t, (f, s) => ({
+    ...f,
+    pots: { ...f.pots, [pot]: s },
+  }));
+}
+
+/** Récolte un petit pot prêt : CULTURES.recolteParPot au garde-manger, +XP.recolte. */
+export function recolterPot(ferme: Ferme, pot: PotId, t: number): Resultat {
+  if (!aLePot(ferme, pot)) return rienIci(ferme);
+  return recolterSemis(ferme, etatPot(ferme, pot, t), CULTURES.recolteParPot, t, (f) => ({
+    ...f,
+    pots: { ...f.pots, [pot]: null },
+  }));
+}
+
+/** Plante un jeune arbre payé (ARBRES[].prix) sur un emplacement vide du verger (+XP.plantation). */
 export function planterArbre(ferme: Ferme, n: number, arbre: ArbreId, t: number): Resultat {
   const a = arbreDe(arbre);
   if (!a || !existe(ferme.verger, n)) return rienIci(ferme);
   if (ferme.verger[n]) return { ok: false, ferme, message: message('verger.dejaPlante') };
+  const refus = manque(ferme, a.prix, 'verger.pasAssez');
+  if (refus) return refus;
   const verger = ferme.verger.slice();
   verger[n] = { arbre: a.id, planteLe: t, fruitsDepuis: t + CROISSANCE };
   return {
     ok: true,
-    ferme: { ...ferme, verger, xp: ferme.xp + XP.plantation },
+    ferme: { ...ferme, verger, pieces: ferme.pieces - a.prix, xp: ferme.xp + XP.plantation },
     message: message('verger.plante', {
       type: a.nom.toLowerCase(),
       duree: dureeCulture(CROISSANCE),
@@ -304,7 +391,7 @@ export function planterArbre(ferme: Ferme, n: number, arbre: ArbreId, t: number)
 }
 
 /**
- * Cueille les fruits de l'arbre : autant que le panier en prend, +XP.recolte par fruit. Ceux qui
+ * Cueille les fruits de l'arbre : autant que le garde-manger en prend, +XP.recolte par fruit. Ceux qui
  * restent attendent sur l'arbre ; le temps déjà commencé pour le fruit suivant est gardé (s'il
  * portait déjà le maximum, le suivant arrive une période entière plus tard).
  */
@@ -328,10 +415,8 @@ export function cueillir(ferme: Ferme, n: number, t: number): Resultat {
       message: message('verger.pasDeFruit', { duree: dureeCulture(dans) }),
     };
   }
-  const k = Math.min(e.fruits, place(ferme, e.fruit));
-  if (k <= 0) {
-    return { ok: false, ferme, message: message('panier.plein', { type: nomRecolte(e.fruit) }) };
-  }
+  const k = Math.min(e.fruits, placesLibres(ferme));
+  if (k <= 0) return { ok: false, ferme, message: message('panier.plein') };
   const base = Math.max(a.fruitsDepuis, e.adulteLe);
   const reste = e.fruits - k;
   const fruitsDepuis =
@@ -343,7 +428,7 @@ export function cueillir(ferme: Ferme, n: number, t: number): Resultat {
     ferme: {
       ...ferme,
       verger,
-      recoltes: ajouter(ferme.recoltes, e.fruit, k),
+      stock: ajouterStock(ferme.stock, e.fruit, k),
       xp: ferme.xp + k * XP.recolte,
     },
     message: message('verger.cueilli', { n: k }),
@@ -351,17 +436,23 @@ export function cueillir(ferme: Ferme, n: number, t: number): Resultat {
 }
 
 /**
- * Donne une récolte du panier à un cochon d'Inde : comme un repas (refusé s'il n'a plus faim,
- * SOINS.seuilRassasie), avec le rassasiement et le bonheur de LEGUMES ou FRUITS ; compte pour la
- * quête « nourrir ». Panier vide : refus gentil.
+ * Donne une récolte du garde-manger à un cochon d'Inde : comme un repas (refusé s'il n'a plus
+ * faim, SOINS.seuilRassasie), avec le rassasiement et le bonheur de LEGUMES ou FRUITS ; en retire
+ * une ; compte pour la quête « nourrir ». C'est l'envie en cours du cochon d'Inde : l'envie est
+ * satisfaite (`satisfaireEnvie`). À 0 : refus sans effet, avec le conseil qui dit où en trouver.
  */
-export function donnerRecolte(ferme: Ferme, cochonId: string, recolte: RecolteId): Resultat {
+export function donnerRecolte(
+  ferme: Ferme,
+  cochonId: string,
+  recolte: RecolteId,
+  t: number = ferme.majLe,
+): Resultat {
   const r = legumeDe(recolte) ?? fruitDe(recolte);
   if (!r) return rienIci(ferme);
   const c = trouverCochon(ferme, cochonId);
-  if ((ferme.recoltes[r.id] ?? 0) <= 0) {
-    return { ok: false, ferme, message: message('panier.vide', { type: r.nom.toLowerCase() }) };
-  }
+  if (stockDe(ferme, r.id) <= 0) return { ok: false, ferme, message: conseilStockVide(r.id) };
+  const envie = satisfaireEnvie(ferme, cochonId, r.id, t);
+  if (envie) return { ok: true, ...envie };
   if (c.satiete >= SOINS.seuilRassasie) {
     return {
       ok: false,
@@ -376,7 +467,7 @@ export function donnerRecolte(ferme: Ferme, cochonId: string, recolte: RecolteId
   }));
   return {
     ok: true,
-    ferme: avancerQuete({ ...g, recoltes: ajouter(ferme.recoltes, r.id, -1) }, 'nourrir'),
+    ferme: avancerQuete({ ...g, stock: ajouterStock(ferme.stock, r.id, -1) }, 'nourrir'),
     message: message('panier.mange', { nom: c.nom }),
   };
 }
@@ -416,12 +507,21 @@ function arbreLu(x: unknown, majLe: number): ArbrePlante | null {
 const memesCases = <T>(a: readonly T[], b: readonly T[]) =>
   a.length === b.length && a.every((x, k) => JSON.stringify(x) === JSON.stringify(b[k]));
 
+/** Les petits pots présents : offerts (sans achat), ou dont l'achat est fait. */
+export function potsPresents(ferme: Ferme): PotId[] {
+  return POTS.filter((p) => {
+    const o = OBJETS_DEPLACABLES.find((x) => x.id === p);
+    return o !== undefined && (o.achat === undefined || ferme.achats.includes(o.achat));
+  });
+}
+
 /**
  * Remet les cultures en ordre (après un achat, à la lecture) : une case par parcelle du potager
  * et par emplacement du verger si l'extension est achetée (vides au départ), aucune sinon ; une
- * case abîmée (légume ou arbre inconnu, heure illisible) redevient vide ; une heure dans le futur
- * est ramenée à `majLe`. Le panier ne garde que des récoltes connues, en entiers de 1 à
- * CULTURES.stockMax (arrondis vers le bas). Ferme rendue telle quelle si rien ne change.
+ * clé par petit pot présent (vide au départ) ; une case abîmée (légume ou arbre inconnu, heure
+ * illisible) redevient vide ; une heure dans le futur est ramenée à `majLe`. Le garde-manger ne
+ * garde que des sortes connues, en entiers ≥ 1 (`lireStock` : rien d'autre n'est retiré). Ferme
+ * rendue telle quelle si rien ne change.
  */
 export function reparerCultures(ferme: Ferme): Ferme {
   const lus = (x: unknown) => (Array.isArray(x) ? (x as unknown[]) : []);
@@ -431,21 +531,20 @@ export function reparerCultures(ferme: Ferme): Ferme {
   const verger = ferme.achats.includes('verger')
     ? EMPLACEMENTS_VERGER.map((_, n) => arbreLu(lus(ferme.verger)[n], ferme.majLe))
     : [];
-  const brut: unknown = ferme.recoltes;
-  const panierLu = estObjet(brut) ? brut : {};
-  const recoltes: Recoltes = {};
-  for (const x of [...LEGUMES, ...FRUITS]) {
-    const v = panierLu[x.id];
-    if (typeof v !== 'number' || !Number.isFinite(v)) continue;
-    const n = Math.min(CULTURES.stockMax, Math.floor(v));
-    if (n > 0) recoltes[x.id] = n;
-  }
+  const potsBruts: unknown = ferme.pots;
+  const potsLus = estObjet(potsBruts) ? potsBruts : {};
+  const pots: PotsFerme = {};
+  for (const p of potsPresents(ferme)) pots[p] = semisLu(potsLus[p], ferme.majLe);
+  const brut: unknown = ferme.stock;
+  const stock = lireStock(brut);
   const memes =
     Array.isArray(ferme.potager) &&
     Array.isArray(ferme.verger) &&
     memesCases(potager, ferme.potager) &&
     memesCases(verger, ferme.verger) &&
+    estObjet(potsBruts) &&
+    JSON.stringify(pots) === JSON.stringify(potsBruts) &&
     estObjet(brut) &&
-    JSON.stringify(recoltes) === JSON.stringify(brut);
-  return memes ? ferme : { ...ferme, potager, verger, recoltes };
+    JSON.stringify(stock) === JSON.stringify(brut);
+  return memes ? ferme : { ...ferme, potager, verger, pots, stock };
 }

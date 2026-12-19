@@ -13,6 +13,7 @@ export type * from './types';
 export {
   actionsCochon,
   chancesCommandes,
+  compteurMenu,
   commandeDe,
   commandeRemplie,
   estHeros,
@@ -39,7 +40,7 @@ export {
   tailleGrille,
   type EtatAchat,
 } from './achats';
-export { envieDe, enviesEnCours, nourritureEnvie } from './envies';
+export { dureeEnvie, envieDe, enviesEnCours, sorteDisponible, sortesEnvie } from './envies';
 export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
 export { cadeauxDonnes, donnerCadeauxNiveau, niveauDe, type NiveauJoueur } from './niveaux';
 export {
@@ -120,23 +121,44 @@ export {
   type ExtensionCultivee,
   type RectangleCases,
 } from './extensions';
-/* Potager et verger : parcelles, arbres, panier (lecture pour la scène et l'interface). */
+/* Potager, verger et petits pots : parcelles, arbres, pots (lecture pour la scène et l'interface). */
 export {
+  aLePot,
   actionArbre,
   actionParcelle,
+  actionPot,
   arbresVerger,
   dureeCulture,
   etapeArbre,
   etapePotager,
   etatArbre,
   etatParcelle,
-  panier,
+  etatPot,
   parcellesPotager,
+  potsFerme,
+  potsPresents,
   reparerCultures,
   type CultureEnPlace,
+  type PotEnPlace,
   type EtatArbre,
   type EtatParcelle,
 } from './cultures';
+/* Garde-manger : le stock unique (granulés et récoltes), sa capacité, sa carte, le sac de granulés. */
+export {
+  capaciteGardeManger,
+  conseilStockVide,
+  estSorteStock,
+  etatSacGranules,
+  gardeManger,
+  nomSorte,
+  panier,
+  placesLibres,
+  placesUtilisees,
+  stockDe,
+  type EtatSacGranules,
+  type SorteEnStock,
+  type VueGardeManger,
+} from './gardeManger';
 /* Plusieurs nids : le nid de départ et ceux des extensions. */
 export { aLeNid, auNid, enSiesteAuNid, estNidId, nidDe, nidsDe, reparerNids } from './nids';
 export type { CoteFerme, NidId } from '@foliii/content';

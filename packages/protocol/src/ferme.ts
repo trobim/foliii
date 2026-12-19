@@ -128,7 +128,10 @@ export const VillageoisAttenteSchema = z.object({
   commande: CommandeSchema,
 });
 
-/** J3 : l'envie en cours d'un cochon d'Inde (sa nourriture préférée, jusqu'à `fin`). */
+/**
+ * J3 : l'envie en cours d'un cochon d'Inde (le foin ou une sorte du garde-manger, jusqu'à `fin`).
+ * La sorte est vérifiée par game-core (`migrerFerme` oublie une envie inconnue).
+ */
 export const EnvieSchema = z.object({
   cochonId: Id,
   nourriture: Id,
@@ -209,6 +212,14 @@ export const ObjetIdSchema = z.enum([
   'champignons2',
   'champignons3',
   'champignons4',
+  // Plantations payantes (19 décembre 2026) : le garde-manger et les petits pots.
+  'gardeManger',
+  'pot1',
+  'pot2',
+  'pot3',
+  'pot4',
+  'pot5',
+  'pot6',
 ]);
 
 /**
@@ -280,6 +291,14 @@ export const DispositionSchema = z.object({
   champignons2: PoseSchema.optional(),
   champignons3: PoseSchema.optional(),
   champignons4: PoseSchema.optional(),
+  // Garde-manger et petits pots (19 décembre 2026), facultatifs à la lecture (posés par migrerFerme).
+  gardeManger: PoseSchema.optional(),
+  pot1: PoseSchema.optional(),
+  pot2: PoseSchema.optional(),
+  pot3: PoseSchema.optional(),
+  pot4: PoseSchema.optional(),
+  pot5: PoseSchema.optional(),
+  pot6: PoseSchema.optional(),
 });
 
 /** Maison en modules : une sorte de module (SORTES_MODULES de packages/content). */
@@ -381,9 +400,11 @@ export const NidsEnPlusSchema = z.object({
 });
 
 /*
- * Potager et verger (15 décembre 2026). Bornes recopiées de packages/content (cultures.ts) ; un
- * test les compare : 6 parcelles (PARCELLES_POTAGER), 3 arbres (EMPLACEMENTS_VERGER), 20 au plus
- * par sorte de récolte (CULTURES.stockMax).
+ * Potager, verger, petits pots et garde-manger (15 et 19 décembre 2026). Bornes recopiées de
+ * packages/content (cultures.ts, placement.ts) ; un test de game-core les compare : 6 parcelles
+ * (PARCELLES_POTAGER), 3 arbres (EMPLACEMENTS_VERGER), 6 petits pots (POTS). Le stock d'une sorte
+ * a une borne large (`stockMax`, bien au-dessus de la plus grande capacité du garde-manger) :
+ * game-core vérifie la vraie capacité.
  */
 
 /** Un légume du potager (LEGUMES de packages/content). */
@@ -399,6 +420,18 @@ export const RecolteIdSchema = z.enum([
   'poire',
   'cerise',
 ]);
+/** Une sorte du garde-manger (SORTES_STOCK) : les granulés et les récoltes. */
+export const SorteStockSchema = z.enum([
+  'granules',
+  'carotte',
+  'salade',
+  'pissenlit',
+  'pomme',
+  'poire',
+  'cerise',
+]);
+/** Un petit pot (POTS de packages/content). */
+export const PotIdSchema = z.enum(['pot1', 'pot2', 'pot3', 'pot4', 'pot5', 'pot6']);
 
 /**
  * Coin des aventures : colonne de la place des cristaux et de la course dans la bande derrière
@@ -411,10 +444,20 @@ export const AventuresSchema = z.object({
   course: ColonneAventureSchema,
 });
 
-/** Nombre de parcelles du potager, d'emplacements du verger, et stock maximal d'une récolte. */
-export const BORNES_CULTURES = { parcelles: 6, arbres: 3, stockMax: 20 } as const;
+/**
+ * Nombre de parcelles du potager, d'emplacements du verger, de petits pots ; borne large du stock
+ * d'une sorte ; `panierMax` : stock maximal d'une récolte dans l'ancien panier (`recoltes`,
+ * relu seulement).
+ */
+export const BORNES_CULTURES = {
+  parcelles: 6,
+  arbres: 3,
+  pots: 6,
+  stockMax: 1000,
+  panierMax: 20,
+} as const;
 
-/** Une parcelle plantée (vide : `null`). */
+/** Une parcelle ou un petit pot planté (vide : `null`). */
 export const SemisSchema = z.object({ legume: LegumeIdSchema, planteLe: Instant });
 
 /** Un arbre planté (vide : `null`). */
@@ -425,15 +468,38 @@ export const ArbrePlanteSchema = z.object({
   fruitsDepuis: Instant,
 });
 
-/** Le panier : un stock entier par récolte, de 0 à `BORNES_CULTURES.stockMax`. */
-const Stock = z.number().int().min(0).max(BORNES_CULTURES.stockMax).optional();
+/** Obsolète (19 décembre 2026) : l'ancien panier, de 0 à `panierMax` par récolte, relu seulement. */
+const Panier = z.number().int().min(0).max(BORNES_CULTURES.panierMax).optional();
 export const RecoltesSchema = z.object({
+  carotte: Panier,
+  salade: Panier,
+  pissenlit: Panier,
+  pomme: Panier,
+  poire: Panier,
+  cerise: Panier,
+});
+
+/** Le garde-manger : un stock entier par sorte, de 0 à `BORNES_CULTURES.stockMax`. */
+const Stock = z.number().int().min(0).max(BORNES_CULTURES.stockMax).optional();
+export const StockSchema = z.object({
+  granules: Stock,
   carotte: Stock,
   salade: Stock,
   pissenlit: Stock,
   pomme: Stock,
   poire: Stock,
   cerise: Stock,
+});
+
+/** Les petits pots présents et leur plante (`null` : pot vide). */
+const Pot = SemisSchema.nullable().optional();
+export const PotsSchema = z.object({
+  pot1: Pot,
+  pot2: Pot,
+  pot3: Pot,
+  pot4: Pot,
+  pot5: Pot,
+  pot6: Pot,
 });
 
 /* ---------- J7 : le Mont Givre (monde Neige) ---------- */
@@ -587,8 +653,12 @@ export const FermeSchema = z
     potager: z.array(SemisSchema.nullable()).max(BORNES_CULTURES.parcelles).optional(),
     /** Verger : une case par emplacement d'arbre si acheté (facultatif à la lecture). */
     verger: z.array(ArbrePlanteSchema.nullable()).max(BORNES_CULTURES.arbres).optional(),
-    /** Le panier des récoltes (facultatif à la lecture). */
+    /** Obsolète : l'ancien panier, lu seulement (`migrerFerme` le verse dans `stock`). */
     recoltes: RecoltesSchema.optional(),
+    /** Le garde-manger (facultatif à la lecture ; absent : ancienne ferme, cadeau de migration). */
+    stock: StockSchema.optional(),
+    /** Les petits pots présents (facultatif à la lecture). */
+    pots: PotsSchema.optional(),
     /** J7 : le Mont Givre (facultatif à la lecture). */
     neige: NeigeSchema.optional(),
     /** Cache-cache : le compteur du jour (facultatif). */
@@ -675,6 +745,12 @@ export const ActionSchema = z.discriminatedUnion('type', [
       'potager',
       'cabaneManoir',
       'verger',
+      'pot3',
+      'pot4',
+      'pot5',
+      'pot6',
+      'gardeManger2',
+      'gardeManger3',
     ]),
     /**
      * Extensions : le côté choisi sur un panneau (absent : le premier côté libre). Un ancien jeu
@@ -719,7 +795,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   }),
   /** Maison : ranger un module (prix rendu). Refus doux s'il porte un étage ou relie la maison. */
   z.object({ type: z.literal('retirerModule'), id: Id }),
-  /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle`. */
+  /** Potager : planter une graine (payée) sur la parcelle vide n° `parcelle`. */
   z.object({
     type: z.literal('planter'),
     parcelle: z
@@ -738,7 +814,11 @@ export const ActionSchema = z.discriminatedUnion('type', [
       .min(0)
       .max(BORNES_CULTURES.parcelles - 1),
   }),
-  /** Verger : planter un arbre (gratuit) sur l'emplacement vide n° `emplacement`. */
+  /** Petit pot : planter une graine (payée) dans le pot vide `pot`. */
+  z.object({ type: z.literal('planterPot'), pot: PotIdSchema, legume: LegumeIdSchema }),
+  /** Petit pot : récolter le pot prêt. */
+  z.object({ type: z.literal('recolterPot'), pot: PotIdSchema }),
+  /** Verger : planter un arbre (payé) sur l'emplacement vide n° `emplacement`. */
   z.object({
     type: z.literal('planterArbre'),
     emplacement: z
@@ -757,8 +837,10 @@ export const ActionSchema = z.discriminatedUnion('type', [
       .min(0)
       .max(BORNES_CULTURES.arbres - 1),
   }),
-  /** Donner une récolte du panier à un cochon d'Inde. */
+  /** Donner une récolte du garde-manger à un cochon d'Inde (en retire une). */
   z.object({ type: z.literal('donnerRecolte'), cochonId: Id, recolte: RecolteIdSchema }),
+  /** Garde-manger : acheter un sac de granulés (prix et taille dans packages/content). */
+  z.object({ type: z.literal('acheterGranules') }),
   /**
    * J7 : un geste sur un Givre sauvage (`cible` = son id) ou sur Poupi (`cible` = 'poupi').
    * `nourriture` : obligatoire pour Offrir (NEIGE.nourrituresOffertes, vérifiée par game-core).

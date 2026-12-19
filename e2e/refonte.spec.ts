@@ -69,7 +69,14 @@ test.describe('Menu en cercle autour du cochon', () => {
     for (const nom of ['Satiété de Popcorn', 'Eau de Popcorn', 'Bonheur de Popcorn']) {
       await expect(m.getByRole('meter', { name: nom })).toBeVisible();
     }
-    for (const nom of ['Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin']) {
+    for (const nom of [
+      'Foin',
+      'Donner : carotte',
+      'Granulés',
+      'Champignons exotiques',
+      'Eau',
+      'Câlin',
+    ]) {
       await expect(m.getByRole('button', { name: nom, exact: true })).toBeVisible();
     }
     // Exactement les six soins du cercle (le nid se prépare en touchant le nid) ; les autres boutons sont dans la fiche.
@@ -81,7 +88,7 @@ test.describe('Menu en cercle autour du cochon', () => {
     await expect(menu(page, 'Chocolat').getByRole('img', { name: 'Femelle' })).toBeVisible();
   });
 
-  test('la fiche compacte fait environ 208 x 152 px et le cercle a un rayon de 148 px', async ({
+  test('la fiche compacte fait environ 208 x 208 px (avec le bouton Garde-manger) et le cercle a un rayon de 148 px', async ({
     page,
   }) => {
     await ouvrir(page);
@@ -95,7 +102,8 @@ test.describe('Menu en cercle autour du cochon', () => {
     expect(carte.largeur).toBeGreaterThanOrEqual(190);
     expect(carte.largeur).toBeLessThanOrEqual(225);
     expect(carte.hauteur).toBeGreaterThanOrEqual(130);
-    expect(carte.hauteur).toBeLessThanOrEqual(175);
+    // La fiche porte aussi le bouton « Garde-manger » (plantations) : environ 208 de haut.
+    expect(carte.hauteur).toBeLessThanOrEqual(215);
     // Rayon : distance du centre du menu au centre de chaque bouton rond (le menu fait 2 x 148).
     const boite = await m.boundingBox();
     expect(boite?.width ?? 0).toBeCloseTo(296, -1);
@@ -133,7 +141,7 @@ test.describe('Menu en cercle autour du cochon', () => {
     await appuyer(bouton(page, 'Chocolat'));
     await expect(menu(page, 'Chocolat')).toBeAttached();
     const vue = page.viewportSize();
-    const noms = ['Foin', 'Légumes', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin'];
+    const noms = ['Foin', 'Donner : carotte', 'Granulés', 'Champignons exotiques', 'Eau', 'Câlin'];
     // Le menu s'ouvre en ressort et suit le cochon qui glisse au centre : on attend (nouvelle
     // tentative) qu'il se pose, puis tout doit tenir dans l'écran.
     await expect

@@ -1,6 +1,5 @@
 import { useState, type CSSProperties, type Ref } from 'react';
 import {
-  CHAMPIGNONS,
   FRUITS,
   LEGUMES,
   NEIGE,
@@ -14,8 +13,9 @@ import {
   TYPES,
   type Nourriture,
   type RecolteId,
+  type SorteStock,
 } from '@foliii/content';
-import { panier as panierDe, type ActionCochon, type Cochon, type Ferme } from '@foliii/game-core';
+import { compteurMenu, type ActionCochon, type Cochon, type Ferme } from '@foliii/game-core';
 import { DessinCarotte } from '../minigames/Dessins';
 import { BoutonRond } from './BoutonAction';
 import {
@@ -36,6 +36,8 @@ import { remplir, TI } from './textes';
 
 /** Les boutons du menu en cercle (les soins ; les bébés se font au nid, plus ici). */
 export type BoutonMenu = Nourriture['id'] | 'eau' | 'calin';
+/** Le bouton mis en avant (étoile) : un soin, ou la récolte dont un cochon d'Inde a envie. */
+export type BoutonConseille = BoutonMenu | RecolteId;
 
 /**
  * Mesures du menu (px CSS), à garder d'accord avec style.css (.menu-cochon, .menu-carte) et
@@ -80,9 +82,10 @@ export function dispositionMenu(
 }
 
 /**
- * Places du cercle qu'une récolte du panier prend, de la plus libre à la moins libre : d'abord
- * celles des soins que la mangeoire et l'abreuvoir font disparaître (Légumes, Foin, Granulés, Eau),
- * puis les autres (mode panier seulement, quand les récoltes prennent tout le cercle).
+ * Places du cercle qu'une récolte du garde-manger prend, de la plus libre à la moins libre : d'abord
+ * la place de l'ancien bouton Légumes (retiré du menu), puis celles des soins que la mangeoire et
+ * l'abreuvoir font disparaître (Foin, Granulés, Eau), puis les autres (mode garde-manger seulement,
+ * quand les récoltes prennent tout le cercle).
  */
 const PLACES_PANIER: readonly BoutonMenu[] = [
   'legumes',
@@ -93,40 +96,59 @@ const PLACES_PANIER: readonly BoutonMenu[] = [
   'calin',
 ];
 
-/** Une sorte du panier (`panier(ferme)` de game-core) posée sur le cercle. */
-export interface RecolteEnPlace {
+/** Une récolte du menu (légume ou fruit de `actionsCochon`) et son compteur (`compteurMenu`). */
+export interface RecolteDuMenu {
   recolte: RecolteId;
   n: number;
+}
+
+/** Une récolte posée sur le cercle. */
+export interface RecolteEnPlace extends RecolteDuMenu {
   angle: number;
 }
 
+const estRecolte = (a: string): a is RecolteId =>
+  LEGUMES.some((l) => l.id === a) || FRUITS.some((f) => f.id === a);
+
 /**
- * Le cercle avec le panier (potager, verger) :
- * - les récoltes tiennent dans les places libres : chacune y a son bouton « donner » direct ;
- * - sinon, le bouton « Mon panier » de la fiche (`bascule`) passe le cercle en mode panier, où les
- *   récoltes (6 sortes au plus) prennent les six places, à la place des soins.
- * Panier vide : rien ne change. Pas d'inventaire permanent : le panier ne se voit qu'ici.
+ * Les récoltes du menu de ce cochon d'Inde, dans l'ordre de `actionsCochon` (légumes, puis fruits
+ * avec le verger), chacune avec son compteur du garde-manger (0 compris : bouton grisé).
+ */
+export function recoltesDuMenu(ferme: Ferme, actions: readonly ActionCochon[]): RecolteDuMenu[] {
+  return actions
+    .filter(estRecolte)
+    .map((recolte) => ({ recolte, n: compteurMenu(ferme, recolte) ?? 0 }));
+}
+
+/**
+ * Le cercle avec les récoltes du garde-manger :
+ * - les soins gardent toujours leur place ; les récoltes prennent les places libres, d'abord
+ *   l'envie du moment (même à 0 : on voit ce qui manque), puis celles qu'on a, puis les autres ;
+ * - s'il en reste qui n'ont pas de place, le bouton « Garde-manger » de la fiche (`bascule`) passe
+ *   le cercle en mode garde-manger, où les récoltes (6 au plus) prennent les six places.
+ * Pas d'inventaire permanent : le stock ne se voit qu'ici et sur la carte du garde-manger.
  */
 export function dispositionAvecPanier(
   actions: readonly ActionCochon[] | undefined,
-  recoltes: readonly { recolte: RecolteId; n: number }[],
+  recoltes: readonly RecolteDuMenu[],
   modePanier: boolean,
+  envie: RecolteId | null = null,
 ): {
   soins: { bouton: BoutonMenu; angle: number }[];
   recoltes: RecolteEnPlace[];
   bascule: boolean;
 } {
   const angleDe = (b: BoutonMenu) => ANGLES_MENU[ORDRE_MENU.indexOf(b)] ?? 180;
-  const poser = (places: readonly BoutonMenu[]) =>
-    recoltes.map((r, i) => ({ ...r, angle: angleDe(places[i]!) }));
+  const poser = (liste: readonly RecolteDuMenu[], places: readonly BoutonMenu[]) =>
+    liste.slice(0, places.length).map((r, i) => ({ ...r, angle: angleDe(places[i]!) }));
   const soins = dispositionMenu(actions);
   if (recoltes.length === 0) return { soins, recoltes: [], bascule: false };
-  if (modePanier) return { soins: [], recoltes: poser(PLACES_PANIER), bascule: true };
+  if (modePanier) return { soins: [], recoltes: poser(recoltes, PLACES_PANIER), bascule: true };
   const libres = PLACES_PANIER.filter((p) => !soins.some((s) => s.bouton === p));
-  if (recoltes.length <= libres.length) {
-    return { soins, recoltes: poser(libres), bascule: false };
-  }
-  return { soins, recoltes: [], bascule: true };
+  const rang = (r: RecolteDuMenu) => (r.recolte === envie ? 0 : r.n > 0 ? 1 : 2);
+  const ordre = [...recoltes].sort((a, b) => rang(a) - rang(b));
+  const posees = poser(ordre, libres);
+  return { soins, recoltes: posees, bascule: posees.length < recoltes.length };
 }
 
 /** Nom et icône d'une récolte (LEGUMES ou FRUITS). */
@@ -141,8 +163,6 @@ const DECALAGE_CENTRE = 22;
 const MARGE_ECRAN = 8;
 /** Le menu ne monte pas sur la ligne du haut (Piquou, titre, réglages). */
 export const HAUT_RESERVE = 80;
-
-const ID_STOCK = 'stock-champis';
 
 /** Attribut des contrôles fixes que le menu ne doit jamais recouvrir. */
 export const EVITE_MENU = 'data-evite-menu';
@@ -253,8 +273,14 @@ interface Props {
   bebe: boolean;
   /** Ce cochon d'Inde fait la sieste au nid douillet (naissance en cours). */
   auNid: boolean;
-  conseille: BoutonMenu | null;
+  /** Le bouton mis en avant : conseil de Piquou, sinon l'envie du moment (même une récolte). */
+  conseille: BoutonConseille | null;
   onNourrir: (n: Nourriture) => void;
+  /**
+   * Toucher un bouton grisé (granulés ou récolte à 0) : rien n'est donné, Piquou dit où en
+   * trouver (`conseilStockVide` de game-core).
+   */
+  onVide?: ((sorte: SorteStock) => void) | undefined;
   onEau: () => void;
   onCalin: () => void;
   /** Crayon de la fiche (cochons d'Inde nés à la ferme seulement). */
@@ -268,7 +294,7 @@ interface Props {
   actions: readonly ActionCochon[];
   /** Cœur cadenas de la fiche : garder (`true`) ou ne plus garder (`false`). */
   onGarder: (garde: boolean) => void;
-  /** Potager, verger : donner une récolte du panier à ce cochon d'Inde. */
+  /** Garde-manger : donner une récolte à ce cochon d'Inde (absent : pas de récolte au menu). */
   onDonner?: ((recolte: RecolteId) => void) | undefined;
   /**
    * Cache-cache : « Jouer » dans la fiche de Chocolat seulement, une fois le jeu débloqué
@@ -278,18 +304,26 @@ interface Props {
   onJouer?: (() => void) | undefined;
 }
 
-/** Le stock de champignons en petits champignons pleins ou vides (décoratif : le texte est à part). */
-function StockChampis({ n }: { n: number }) {
+/**
+ * La pastille du compteur posée sur le disque. Décorative : le chiffre est dessiné en CSS
+ * (`attr(data-n)`) pour ne pas se coller au libellé dans le nom du bouton ; le nombre est dit en
+ * description (`idStock`).
+ */
+function Pastille({ n }: { n: number }) {
   return (
-    <span className="badge-stock" aria-hidden="true">
-      {Array.from({ length: CHAMPIGNONS.stockMax }, (_, i) => (
-        <span key={i} className={i < n ? 'champi plein' : 'champi vide'}>
-          {i < n && <Illustration emoji={TI.emojis.champiPlein} />}
-        </span>
-      ))}
-    </span>
+    <span
+      className={n > 0 ? 'pastille-compteur' : 'pastille-compteur zero'}
+      aria-hidden="true"
+      data-n={n}
+    />
   );
 }
+
+/**
+ * Le nombre pour les lecteurs d'écran (« 3 en stock ») : une description (`aria-describedby`) posée
+ * hors du bouton, pour que son nom reste le libellé écrit (règle « label in name »).
+ */
+const idStock = (sorte: string) => `stock-${sorte}`;
 
 /** La ligne sous le nom : sexe, race (ou « Héros de la ferme »), « Bébé » ou « Au nid douillet ». */
 export function identiteCochon(cochon: Cochon, bebe: boolean, auNid: boolean) {
@@ -314,6 +348,7 @@ export function MenuCochon({
   auNid,
   conseille,
   onNourrir,
+  onVide,
   onEau,
   onCalin,
   onNommer,
@@ -324,7 +359,13 @@ export function MenuCochon({
   onJouer,
 }: Props) {
   const [modePanier, setModePanier] = useState(false);
-  const avecPanier = dispositionAvecPanier(actions, onDonner ? panierDe(ferme) : [], modePanier);
+  const envie = conseille && estRecolte(conseille) ? conseille : null;
+  const avecPanier = dispositionAvecPanier(
+    actions,
+    onDonner ? recoltesDuMenu(ferme, actions) : [],
+    modePanier,
+    envie,
+  );
   const disposition = avecPanier.soins;
   const enModePanier = modePanier && avecPanier.bascule;
   const angles = ANGLES_MENU;
@@ -364,42 +405,52 @@ export function MenuCochon({
     }
     const x = NOURRITURES.find((n) => n.id === b);
     if (!x) return null;
+    // Granulés et champignons : la pastille du compteur ; à 0, grisé (le toucher explique).
+    const n = compteurMenu(ferme, x.id);
+    const vide = n === 0;
+    const toucher = () => {
+      if (vide && x.id === 'granules' && onVide) onVide(x.id);
+      else onNourrir(x);
+    };
     return (
       <BoutonRond
         key={b}
-        classe={x.rare ? 'nourriture rare' : 'nourriture'}
+        classe={`${x.rare ? 'nourriture rare' : 'nourriture'}${vide ? ' vide' : ''}`}
         emoji={x.emoji}
         texte={x.rare ? TI.champis : x.nom}
         nomAccessible={x.rare ? x.nom : undefined}
-        decritPar={x.rare ? ID_STOCK : undefined}
         conseille={conseille === x.id}
-        onClick={() => onNourrir(x)}
+        desactive={vide}
+        onClick={toucher}
         tuto={x.id === 'foin' ? 'nourriture' : undefined}
+        decritPar={n === null ? undefined : idStock(x.id)}
         {...place}
       >
-        {x.rare && <StockChampis n={ferme.champignons} />}
+        {n !== null && <Pastille n={n} />}
       </BoutonRond>
     );
   };
 
   const boutonRecolte = (r: RecolteEnPlace) => {
     const { nom: nomRecolte, emoji } = recolteDe(r.recolte);
+    const vide = r.n === 0;
     return (
       <BoutonRond
         key={r.recolte}
-        classe="nourriture recolte"
+        classe={`nourriture recolte${vide ? ' vide' : ''}`}
         emoji={emoji}
         texte={nomRecolte}
         nomAccessible={remplir(TEXTES_CULTURES.libelles.donner, {
           type: nomRecolte.toLowerCase(),
         })}
-        onClick={() => onDonner?.(r.recolte)}
+        conseille={conseille === r.recolte}
+        desactive={vide}
+        onClick={() => (vide ? onVide?.(r.recolte) : onDonner?.(r.recolte))}
+        decritPar={idStock(r.recolte)}
         {...surAnneau(r.angle)}
         dessus={libelleAuDessus(r.angle)}
       >
-        <span className="pastille-panier" aria-hidden="true">
-          {r.n}
-        </span>
+        <Pastille n={r.n} />
       </BoutonRond>
     );
   };
@@ -488,7 +539,7 @@ export function MenuCochon({
               aria-pressed={enModePanier}
               onClick={() => setModePanier((m) => !m)}
             >
-              <Illustration emoji={ICONES_CULTURES.panier} classe="carte-perou-emoji" />
+              <Illustration emoji={ICONES_CULTURES.gardeManger} classe="carte-perou-emoji" />
               {TEXTES_CULTURES.libelles.panier}
             </button>
           </div>
@@ -531,9 +582,17 @@ export function MenuCochon({
 
       {disposition.map((d) => bouton(d.bouton, d.angle))}
       {avecPanier.recoltes.map(boutonRecolte)}
-      <span id={ID_STOCK} className="masque">
-        {remplir(TI.enStock, { n: ferme.champignons })}
-      </span>
+      {[
+        ...disposition.map((d) => ({ sorte: d.bouton, n: compteurMenu(ferme, d.bouton) })),
+        ...avecPanier.recoltes.map((r) => ({ sorte: r.recolte, n: r.n })),
+      ].map(
+        ({ sorte, n }) =>
+          n !== null && (
+            <span key={sorte} id={idStock(sorte)} className="masque">
+              {remplir(TI.enStock, { n })}
+            </span>
+          ),
+      )}
     </div>
   );
 }

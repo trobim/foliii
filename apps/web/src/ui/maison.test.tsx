@@ -9,6 +9,7 @@ import {
 } from '@foliii/content';
 import {
   agir,
+  casesPossibles,
   creerFerme,
   deplacerObjet,
   poserModule,
@@ -303,6 +304,22 @@ describe('poser, ranger : par agir (le même chemin que les autres actions)', ()
   });
 });
 
+/**
+ * Le garde-manger et les petits pots (19 décembre 2026) partent au milieu de la ferme : on les range
+ * d'abord au fond (la plus grande somme i + j), comme dans les tests de game-core, pour garder la
+ * place que la maison tournée décrit ici. La règle est la même : on déplace un objet.
+ */
+function ecarterGardeMangerEtPots(f: Ferme): Ferme {
+  let g = f;
+  for (const objet of ['gardeManger', 'pot1', 'pot2'] as const) {
+    const loin = casesPossibles(g, objet, 0).sort((a, b) => b.i + b.j - (a.i + a.j))[0]!;
+    const r = deplacerObjet(g, objet, loin, 0);
+    expect(r.ok, objet).toBe(true);
+    g = r.ferme;
+  }
+  return g;
+}
+
 describe('déplacer la cabane qui porte une maison', () => {
   it('la tourner : toute la maison tourne ; collée au coin, refus doux refus.deplacer', () => {
     const f = pose(ferme(4), 'dormir', 2, 0);
@@ -314,7 +331,7 @@ describe('déplacer la cabane qui porte une maison', () => {
     expect(texteSansRotation(ferme(4), 'cabane')).toBe(TP.bloque);
     expect(texteDe(deplacerObjet(f, 'cabane', c, 1).message)).toBe(TEXTES_MAISON.refus.deplacer);
     // Au milieu, « Tourner » trouve un quart de tour et la chambre passe devant.
-    const g = deplacerObjet(f, 'nid', { i: 6, j: 3 }, 1).ferme;
+    const g = deplacerObjet(ecarterGardeMangerEtPots(f), 'nid', { i: 6, j: 3 }, 1).ferme;
     const ici = { i: 2, j: 1 };
     expect(rotationSuivante(g, 'cabane', ici, 0)).toBe(1);
     const t = deplacerObjet(g, 'cabane', ici, 1);

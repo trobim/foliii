@@ -450,7 +450,7 @@ test.describe('Le marché du village', () => {
     await ouvrir(page, fermeV5({ pieces: 60 }));
     // Avant : le menu a ses trois nourritures.
     await appuyer(bouton(page, 'Popcorn'));
-    for (const n of ['Foin', 'Légumes', 'Granulés', 'Eau', 'Câlin']) {
+    for (const n of ['Foin', 'Donner : carotte', 'Granulés', 'Eau', 'Câlin']) {
       await expect(menu(page, 'Popcorn').getByRole('button', { name: n })).toBeAttached();
     }
     await appuyer(emplacement(page, 'mangeoire'));
@@ -465,7 +465,7 @@ test.describe('Le marché du village', () => {
     await appuyer(bouton(page, 'Popcorn'));
     const m = menu(page, 'Popcorn');
     await expect(m).toBeAttached();
-    for (const n of ['Foin', 'Légumes', 'Granulés']) {
+    for (const n of ['Foin']) {
       await expect(m.getByRole('button', { name: n })).toHaveCount(0);
     }
     // Restent : Câlin, Eau (pas d'abreuvoir), champignons exotiques.

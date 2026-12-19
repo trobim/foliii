@@ -12,10 +12,15 @@ import {
   ACHATS,
   NEIGE,
   CACHE_CACHE,
+  POTS,
+  estPot,
+  type PotId,
+  type SorteStock,
   SOINS,
   TEXTES,
   TEXTES_AMIS,
   TEXTES_CACHE_CACHE,
+  TEXTES_CULTURES,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   TEXTES_TUTO,
@@ -43,6 +48,8 @@ import {
 import {
   actionsCochon,
   actionsNid,
+  conseilStockVide,
+  potsPresents,
   cachettesCacheCache,
   auNid as cochonAuNid,
   enSiesteAuNid,
@@ -126,6 +133,7 @@ import {
   type PositionEcran,
 } from '../scene/Prairie';
 import { CarteAbsence } from './Absence';
+import { CarteGardeManger } from './CarteGardeManger';
 import { CartePoupi } from './CartePoupi';
 import { Admin } from './Admin';
 import { Avis } from './Avis';
@@ -593,6 +601,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     n: number;
     point: { x: number; y: number } | null;
   } | null>(null);
+  /** Carte du garde-manger (toucher le buffet dans la scène), plein écran. */
+  const [gardeMangerOuvert, setGardeMangerOuvert] = useState(false);
   /** J3 : cochons d'Inde confiés en train de partir (scène). */
   const [departs, setDeparts] = useState<Depart[]>([]);
   /** J3 : compteur de sauts de joie par cochon d'Inde (envie satisfaite). */
@@ -983,6 +993,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       setSelectionId(null);
       setMenuNid(null);
       setMenuCulture(null);
+      setGardeMangerOuvert(false);
       setMenuCabane(null);
       setConfier(null);
       setPlusOuvert(false);
@@ -1446,6 +1457,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     agirSurCulture(geste);
   };
 
+  const toucherPot = (pot: PotId) => toucherCulture('pot', POTS.indexOf(pot), dernierAppui.current);
+  const potAuClavier = (n: number) => toucherCulture('pot', n, null);
   const toucherParcelle = (n: number) => toucherCulture('parcelle', n, dernierAppui.current);
   const toucherArbre = (n: number) => toucherCulture('arbre', n, dernierAppui.current);
   const parcelleAuClavier = (n: number) => toucherCulture('parcelle', n, null);
@@ -1457,7 +1470,27 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     agirSurCulture(action);
   };
 
-  /** Donner une récolte du panier au cochon d'Inde choisi (menu en cercle). */
+  /** Toucher le garde-manger : sa carte (stock, sac de granulés, agrandir), en plein écran. */
+  const toucherGardeManger = () => {
+    dernierEmplacement.current = performance.now();
+    fermerMenu();
+    setSalue(false);
+    setGardeMangerOuvert(true);
+  };
+
+  /** Acheter un sac de granulés depuis la carte : la réponse de game-core, écrite sur la carte. */
+  const acheterGranules = () => {
+    const r = faire({ type: 'acheterGranules' });
+    return texteDe(r.message);
+  };
+
+  /**
+   * Toucher un bouton grisé du menu du cochon d'Inde (granulés ou récolte à 0) : rien n'est donné,
+   * Piquou dit où en trouver (ligne de réaction habituelle).
+   */
+  const stockVide = (sorte: SorteStock) => reagir(texteDe(conseilStockVide(sorte)));
+
+  /** Donner une récolte du garde-manger au cochon d'Inde choisi (menu en cercle). */
   const donner = (recolte: RecolteId) => {
     if (cochon) {
       lancer({ type: 'donnerRecolte', cochonId: cochon.id, recolte }, recolteDe(recolte).emoji);
@@ -1474,9 +1507,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     );
     setAchatOuvert(null);
     setCoteAchat(null);
-    // J6 : une construction achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
+    // J6 : une construction (ou un petit pot) achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
     // Piquou dit le message d'achat.
-    if (r.ok && estConstruction(achatOuvert)) {
+    if (r.ok && (estConstruction(achatOuvert) || estPot(achatOuvert))) {
       setCatalogue(false);
       setSalue(false);
       dire(texteDe(r.message));
@@ -1996,6 +2029,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carnet !== null ||
     catalogue ||
     achatOuvert !== null ||
+    gardeMangerOuvert ||
     dialogue !== null ||
     carteCompte !== null ||
     copains !== null ||
@@ -2020,9 +2054,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     menuCulture !== null ||
     deplacement !== null ||
     construction !== null;
+  // La carte du garde-manger compte aussi pour le mode concentration (menuOuvert ci-dessous).
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
   const menuOuvert =
     menuScene ||
+    gardeMangerOuvert ||
     enCacheCache ||
     reglagesOuverts ||
     plusOuvert ||
@@ -2593,6 +2629,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 onToucherTerrain={enVisite || enModeConstruction ? undefined : toucherTerrain}
                 onToucherParcelle={enVisite || enModeConstruction ? undefined : toucherParcelle}
                 onToucherArbre={enVisite || enModeConstruction ? undefined : toucherArbre}
+                onToucherPot={enVisite || enModeConstruction ? undefined : toucherPot}
+                onToucherGardeManger={
+                  enVisite || enModeConstruction ? undefined : toucherGardeManger
+                }
                 marche={marcheVue}
                 departs={enVisite ? [] : departs}
                 onToucherVillageois={enVisite || enModeConstruction ? undefined : toucherVillageois}
@@ -2754,11 +2794,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <EmplacementsClavier onToucher={toucherEmplacement} />
         <TerrainsClavier cotes={marcheVue.terrains?.cotes ?? []} onToucher={toucherTerrain} />
         <CulturesClavier
+          pots={potsPresents(ferme).map((p) => POTS.indexOf(p))}
           parcelles={ferme.potager.length}
           arbres={ferme.verger.length}
           ouvert={menuCulture}
+          onPot={potAuClavier}
           onParcelle={parcelleAuClavier}
           onArbre={arbreAuClavier}
+          gardeManger={TEXTES_CULTURES.gardeManger.titre}
+          onGardeManger={toucherGardeManger}
         />
         <PlacementClavier
           presents={presents}
@@ -2928,6 +2972,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             lancer({ type: 'garder', cochonId: cochon.id, garde }, TI.animations.calin)
           }
           onNourrir={nourrir}
+          onVide={stockVide}
           onEau={() => lancer({ type: 'eau', cochonId: cochon.id }, TI.animations.eau)}
           onCalin={() => lancer({ type: 'calin', cochonId: cochon.id }, TI.animations.calin)}
           onNommer={
@@ -2988,7 +3033,20 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           ref={poserMenuCulture}
           genre={menuCulture.genre}
           n={menuCulture.n}
+          pieces={ferme.pieces}
           onChoisir={planterCulture}
+        />
+      )}
+
+      {gardeMangerOuvert && (
+        <CarteGardeManger
+          ferme={ferme}
+          onAcheterGranules={acheterGranules}
+          onAgrandir={(achat) => {
+            setGardeMangerOuvert(false);
+            setAchatOuvert(achat);
+          }}
+          onFermer={() => setGardeMangerOuvert(false)}
         />
       )}
 

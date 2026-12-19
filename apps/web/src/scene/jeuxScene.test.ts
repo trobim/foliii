@@ -159,7 +159,8 @@ describe('lieux où les cochons d’Inde mangent, boivent et jouent', () => {
     const p = placementDepart(undefined, 8);
     const prises = casesOccupees(p, 8);
     const biberon = lieux(p, 8).find((l) => l.objet === 'biberon')!;
-    const depart = [0, 2] as const;
+    // Départ sur une case libre (le petit pot n° 2 occupe la case voisine de l'ancien départ).
+    const depart = [0.5, 2.5] as const;
     const arrivee = biberon.entrees[0]!.point;
     const route = itineraire(prises, depart, arrivee, 8);
     expect(route).not.toBeNull();

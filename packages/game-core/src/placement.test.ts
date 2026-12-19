@@ -87,6 +87,8 @@ const nidOccupe = (f: Ferme): Ferme => ({
 /** Objets toujours là (ni achat ni remplacement). */
 // La course vit hors de l'enclos (coin des aventures, 19 décembre 2026) : jamais sur la grille.
 const TOUJOURS: ObjetId[] = ['nid', 'piquou', 'boite'];
+/** Le garde-manger et les pots offerts (19 décembre 2026), là dès le départ. */
+const NOUVEAUX: ObjetId[] = ['gardeManger', 'pot1', 'pot2'];
 /** Riche et haut niveau : tout achat « emplacement » est disponible. */
 const riche = (f: Ferme): Ferme => ({ ...f, pieces: 10_000, xp: 10_000 });
 /** Pose sans vérifier (pour préparer une situation). */
@@ -379,9 +381,10 @@ describe('ferme v6 : disposition avec rotation', () => {
     const brute = JSON.parse(JSON.stringify(f));
     for (const id of TOUJOURS) delete brute.disposition[id];
     const lue = migrerFerme(brute)!;
-    // Le foin du joueur garde sa place ; Piquou prend la case libre la plus proche, (2, 5).
+    // Le foin du joueur garde sa place ; Piquou prend la case libre la plus proche, (1, 6) ((2, 5)
+    // est au premier petit pot).
     expect(lue.disposition.foin).toEqual(depart('piquou'));
-    expect(lue.disposition.piquou).toEqual({ i: 2, j: 5, rotation: 0 });
+    expect(lue.disposition.piquou).toEqual({ i: 1, j: 6, rotation: 0 });
     expect(lue.disposition.nid).toEqual(depart('nid'));
     expect(lue.disposition.boite).toEqual(depart('boite'));
     expect(verifieTout(lue)).toBe(true);
@@ -447,6 +450,7 @@ describe('objetsPresents', () => {
       'foin',
       'gamelle',
       'biberon',
+      ...NOUVEAUX,
       ...TOUJOURS,
       ...PLANTES,
     ]);
@@ -456,6 +460,7 @@ describe('objetsPresents', () => {
       'cabane',
       'biberon',
       'mangeoire',
+      ...NOUVEAUX,
       ...TOUJOURS,
       ...PLANTES,
     ]);
@@ -464,6 +469,7 @@ describe('objetsPresents', () => {
       'foin',
       'gamelle',
       'abreuvoir',
+      ...NOUVEAUX,
       ...TOUJOURS,
       ...PLANTES,
     ]);
@@ -471,6 +477,7 @@ describe('objetsPresents', () => {
       'cabane',
       'mangeoire',
       'abreuvoir',
+      ...NOUVEAUX,
       ...TOUJOURS,
       ...PLANTES,
     ]);
@@ -608,9 +615,9 @@ describe('peutPoser et verifierPose', () => {
 
   it('mangeoire : refusée si sa 2e case est interdite ou prise', () => {
     const g = avecAchats(calme(), 'mangeoire');
-    // (0, 2)+(1, 2) touche la case devant la porte ; (2, 4)+(3, 4) sont libres.
+    // (0, 2)+(1, 2) touche la case devant la porte ; (2, 3)+(3, 3) sont libres.
     expect(peutPoser(g, 'mangeoire', { i: 0, j: 2 }, 0)).toBe(false);
-    expect(peutPoser(g, 'mangeoire', { i: 2, j: 4 }, 0)).toBe(true);
+    expect(peutPoser(g, 'mangeoire', { i: 2, j: 3 }, 0)).toBe(true);
     // Le biberon est en (5, 0) : (5, 0)+(6, 0) le touche ; (6, 0)+(7, 0) sont libres.
     expect(verifierPose(g, 'mangeoire', { i: 5, j: 0 }, 0)).toEqual({
       ok: false,
@@ -967,7 +974,7 @@ describe('acheter : l’objet acheté prend la place (et la rotation) de ce qu�
 
   it('foin tourné : la mangeoire prend sa rotation (debout au bord droit)', () => {
     let f = bouge(riche(calme()), 'foin', { i: 7, j: 2 }, 1);
-    f = bouge(f, 'gamelle', { i: 2, j: 5 });
+    f = bouge(f, 'gamelle', { i: 3, j: 6 });
     const r = acheter(f, 'mangeoire');
     expect(r.ferme.disposition.mangeoire).toEqual({ i: 7, j: 2, rotation: 1 });
     expect(verifieTout(r.ferme)).toBe(true);
@@ -1411,6 +1418,7 @@ function cheminValide(f: Ferme): boolean {
 }
 
 describe('la cabane se déplace', () => {
+  // Garde-manger et petits pots rangés au fond : ces tests décrivent les abords de la cabane.
   const f = calme();
   const ok = { ok: true };
 
@@ -1521,8 +1529,10 @@ describe('la cabane se déplace', () => {
   });
 
   it('la porte ne donne jamais sur le portillon', () => {
-    // Cabane en (3, 5) : sa porte donnerait sur (4, 7), le portillon.
-    let g = bouge(f, 'nid', { i: 6, j: 6 });
+    // Cabane en (3, 5) : sa porte donnerait sur (4, 7), le portillon. Les pots (leur départ est
+    // sous la cabane en (2, 5)) partent au fond, loin du portillon.
+    let g = bouge(bouge(calme(), 'pot1', { i: 3, j: 1 }), 'pot2', { i: 2, j: 1 });
+    g = bouge(g, 'nid', { i: 6, j: 6 });
     g = bouge(g, 'piquou', { i: 0, j: 7 });
     g = bouge(g, 'boite', { i: 7, j: 1 });
     expect(porteCabane({ i: 3, j: 5 }, 0).devant).toEqual({ i: 4, j: 7 });
@@ -1636,7 +1646,7 @@ describe('la cabane se déplace', () => {
       rotation: 3 as const,
     };
     expect(ActionSchema.parse(action)).toEqual(action);
-    const r = agir(calme(), action, T0);
+    const r = agir(f, action, T0);
     expect(r.ok).toBe(true);
     expect(r.ferme.disposition.cabane).toEqual({ i: 0, j: 0, rotation: 3 });
   });
@@ -1721,9 +1731,10 @@ describe('petites plantes : déplaçables, jamais des murs', () => {
     // Piquou y serait refusé ('bloque') ; une fleur non : les cochons d'Inde passent à côté.
     expect(verifierPose(f, 'piquou', { i: 5, j: 1 }, 0).ok).toBe(false);
     expect(verifierPose(f, 'fleur1', { i: 5, j: 1 }, 0)).toEqual({ ok: true });
-    // Sur le chemin aussi : le chemin la contourne.
-    const g = bouge(f, 'fleur1', { i: 1, j: 5 });
-    expect(cheminCabane(g).map(cle)).not.toContain('1,5');
+    // Sur le chemin aussi : le chemin la contourne (Piquou laisse la place du détour, (2, 6) ; à
+    // côté de la colonne du chemin, le garde-manger et ses pots ne laissent que celui-là).
+    const g = bouge(bouge(f, 'piquou', { i: 6, j: 5 }), 'fleur1', { i: 2, j: 7 });
+    expect(cheminCabane(g).map(cle)).not.toContain('2,7');
     expect(cheminValide(g)).toBe(true);
   });
 

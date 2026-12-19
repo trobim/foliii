@@ -2,9 +2,11 @@ import {
   CARTES_POSTALES,
   CHAMPIGNONS,
   DUO_DEPART,
+  GARDE_MANGER,
   HEROS,
   NOURRITURES,
   PEROU,
+  POTS_OFFERTS,
   SOINS,
   type NidId,
 } from '@foliii/content';
@@ -19,7 +21,23 @@ import {
   trouverCochon,
 } from './etat';
 import { acheter } from './achats';
-import { cueillir, donnerRecolte, planter, planterArbre, recolter } from './cultures';
+import {
+  cueillir,
+  donnerRecolte,
+  planter,
+  planterArbre,
+  planterPot,
+  recolter,
+  recolterPot,
+} from './cultures';
+import {
+  acheterGranules,
+  ajouterStock,
+  conseilStockVide,
+  estSorteStock,
+  lireStock,
+  stockDe,
+} from './gardeManger';
 import { jouerCacheCache } from './cacheCache';
 import { satisfaireEnvie } from './envies';
 import { evenementsEntre } from './evenements';
@@ -96,7 +114,9 @@ export function creerFerme(maintenant: number): Ferme {
     extensions: {},
     potager: [],
     verger: [],
-    recoltes: {},
+    // Garde-manger : le stock de départ et les pots offerts (vides).
+    stock: lireStock(GARDE_MANGER.depart),
+    pots: Object.fromEntries(POTS_OFFERTS.map((p) => [p, null])),
     neige: neigeDepart(maintenant, maintenant),
     // Tutoriel : une ferme neuve démarre les premiers pas (Bienvenue).
     tuto: tutoDepart(),
@@ -261,8 +281,9 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
   } else if (estActionCulture(action)) {
     r = agirCulture(f, action, evenements);
   } else {
-    const envie = nourrirEnvie(f, action, maintenant, evenements);
-    r = envie ?? appliquer(f, action, maintenant, evenements);
+    const refus = refusNourriture(f, action, evenements);
+    const envie = refus ? null : nourrirEnvie(f, action, maintenant, evenements);
+    r = refus ?? envie ?? appliquer(f, action, maintenant, evenements);
     // J3 : un repas compte pour la quête « nourrir » (l'envie la compte déjà).
     if (!envie && r.ok && action.type === 'nourrir') {
       r = { ...r, ferme: avancerQuete(r.ferme, 'nourrir') };
@@ -311,14 +332,27 @@ type ActionMarche = Extract<
 >;
 type ActionCulture = Extract<
   Action,
-  { type: 'planter' | 'recolter' | 'planterArbre' | 'cueillir' | 'donnerRecolte' }
+  {
+    type:
+      | 'planter'
+      | 'recolter'
+      | 'planterPot'
+      | 'recolterPot'
+      | 'planterArbre'
+      | 'cueillir'
+      | 'donnerRecolte'
+      | 'acheterGranules';
+  }
 >;
 const estActionCulture = (a: Action): a is ActionCulture =>
   a.type === 'planter' ||
   a.type === 'recolter' ||
+  a.type === 'planterPot' ||
+  a.type === 'recolterPot' ||
   a.type === 'planterArbre' ||
   a.type === 'cueillir' ||
-  a.type === 'donnerRecolte';
+  a.type === 'donnerRecolte' ||
+  a.type === 'acheterGranules';
 type ActionSoin = Exclude<Action, ActionMarche | ActionCulture | ActionNeige | ActionTuto>;
 const estActionNeige = (a: Action): a is ActionNeige =>
   a.type === 'gesteNeige' || a.type === 'adopterNeige';
@@ -357,6 +391,37 @@ const resultatJ3 = (
   evenements,
   ...(cochonId === undefined ? {} : { cochonId }),
 });
+
+/**
+ * Garde-manger (19 décembre 2026) : une nourriture retirée du menu (`retireeDuMenu`) ne se donne
+ * plus ; une nourriture comptée (`comptee`, les granulés) à 0 non plus, avec le conseil qui dit où
+ * en trouver. Rien ne change. `null` : la nourriture peut se donner.
+ */
+function refusNourriture(
+  f: Ferme,
+  action: ActionSoin,
+  evenements: Resultat['evenements'],
+): Resultat | null {
+  if (action.type !== 'nourrir') return null;
+  const n = NOURRITURES.find((x) => x.id === action.nourriture);
+  if (!n) return null;
+  trouverCochon(f, action.cochonId);
+  if (n.retireeDuMenu) {
+    return resultatJ3(
+      { ok: false, ferme: f, message: { groupe: 'cultures', cle: 'rienIci', valeurs: {} } },
+      evenements,
+      action.cochonId,
+    );
+  }
+  if (n.comptee && estSorteStock(n.id) && stockDe(f, n.id) <= 0) {
+    return resultatJ3(
+      { ok: false, ferme: f, message: conseilStockVide(n.id) },
+      evenements,
+      action.cochonId,
+    );
+  }
+  return null;
+}
 
 /** La nourriture de l'envie en cours (voir `satisfaireEnvie`) ; `null` sinon. */
 function nourrirEnvie(
@@ -425,13 +490,19 @@ function agirCulture(
       return resultatJ3(planter(f, action.parcelle, action.legume, t), evenements);
     case 'recolter':
       return resultatJ3(recolter(f, action.parcelle, t), evenements);
+    case 'planterPot':
+      return resultatJ3(planterPot(f, action.pot, action.legume, t), evenements);
+    case 'recolterPot':
+      return resultatJ3(recolterPot(f, action.pot, t), evenements);
+    case 'acheterGranules':
+      return resultatJ3(acheterGranules(f), evenements);
     case 'planterArbre':
       return resultatJ3(planterArbre(f, action.emplacement, action.arbre, t), evenements);
     case 'cueillir':
       return resultatJ3(cueillir(f, action.emplacement, t), evenements);
     case 'donnerRecolte':
       return resultatJ3(
-        donnerRecolte(f, action.cochonId, action.recolte),
+        donnerRecolte(f, action.cochonId, action.recolte, t),
         evenements,
         action.cochonId,
       );
@@ -527,6 +598,8 @@ function appliquer(
         satiete: borne(x.satiete + n.rassasie),
         bonheur: borne(x.bonheur + n.bonheur),
       }));
+      // Garde-manger : une nourriture comptée (granulés) en retire une.
+      if (n.comptee && estSorteStock(n.id)) g = { ...g, stock: ajouterStock(g.stock, n.id, -1) };
       if (n.rare) {
         g = {
           ...g,

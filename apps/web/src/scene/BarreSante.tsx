@@ -27,10 +27,15 @@ export const HABILLAGE = {
   ombre: 'rgba(74, 59, 44, 0.45)',
   /** Petit biberon de la barre du nid : bouteille bleu pâle, lait crème, tétine rose. */
   biberon: { bouteille: '#cdeeff', lait: '#fdf0d5', tetine: '#ff8fb8', bague: '#ffffff' },
+  /** Petite pousse de la barre des petits pots et des parcelles : deux feuilles vert tendre. */
+  pousse: { feuille: '#8fcf55', feuilleClaire: '#b4e07a', tige: '#6fae45' },
 } as const;
 
-/** Icône à gauche de la barre : cœur (santé, propreté) ou biberon (nid douillet). */
-export type IconeBarre = 'coeur' | 'biberon';
+/**
+ * Icône à gauche de la barre : cœur (santé, propreté), biberon (nid douillet) ou pousse (plante
+ * qui pousse dans un petit pot ou une parcelle).
+ */
+export type IconeBarre = 'coeur' | 'biberon' | 'pousse';
 
 /**
  * Mesures de la barre juste au-dessus de la tête (ou du toit), en pixels CSS à l'écran
@@ -197,6 +202,38 @@ function biberon(ctx: CanvasRenderingContext2D, cx: number, cy: number, t: numbe
   ctx.fill();
 }
 
+/** Petite pousse (largeur t) : tige courte et deux feuilles rondes, cerclées de blanc. */
+function pousse(ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number, c: number) {
+  const p = HABILLAGE.pousse;
+  const feuille = (sens: number) => {
+    ctx.beginPath();
+    ctx.ellipse(
+      cx + sens * t * 0.2,
+      cy - t * 0.08,
+      t * 0.24,
+      t * 0.15,
+      sens * -0.5,
+      0,
+      Math.PI * 2,
+    );
+  };
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = c * 1.4;
+  ctx.strokeStyle = HABILLAGE.contour;
+  // Tige, puis les deux feuilles par-dessus.
+  ctx.beginPath();
+  ctx.roundRect(cx - t * 0.06, cy - t * 0.05, t * 0.12, t * 0.42, t * 0.06);
+  ctx.stroke();
+  ctx.fillStyle = p.tige;
+  ctx.fill();
+  for (const sens of [-1, 1]) {
+    feuille(sens);
+    ctx.stroke();
+    ctx.fillStyle = sens < 0 ? p.feuille : p.feuilleClaire;
+    ctx.fill();
+  }
+}
+
 const barres = new Map<string, SpriteMaterial>();
 
 /**
@@ -268,6 +305,7 @@ export function matBarre(
     const cx = PX.coeur / 2;
     const cy = PX.coeur / 2 + 0.5;
     if (icone === 'biberon') biberon(ctx, cx, cy - 0.5, PX.coeur, c);
+    if (icone === 'pousse') pousse(ctx, cx, cy - 0.5, PX.coeur, c);
   }
   if (ctx && icone === 'coeur') {
     const c = PX.contour;

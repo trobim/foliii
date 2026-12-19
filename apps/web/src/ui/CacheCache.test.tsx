@@ -41,14 +41,16 @@ describe('bouton « Jouer » du cache-cache (fiche de Chocolat)', () => {
     expect(menu(f, 'chocolat')).not.toContain(JOUER);
   });
 
-  it('niveau de déblocage : « Jouer » chez Chocolat, les six boutons du cercle à leur place', () => {
+  it('niveau de déblocage : « Jouer » chez Chocolat, les boutons du cercle à leur place', () => {
     const f = fermeDuMarche({ xp: XP_DEBLOCAGE });
     const html = menu(f, 'chocolat');
     expect(html).toContain(JOUER);
     expect(html.match(/carte-jouer"/g)).toHaveLength(1);
-    expect(libelles(html)).toEqual(['Foin', 'Granulés', 'Champignons', 'Câlin', 'Eau', 'Légumes']);
-    // Les angles ne dépendent pas de « Jouer ».
-    expect(dispositionMenu(actionsCochon(f, 'chocolat'))).toEqual(dispositionMenu());
+    expect(libelles(html)).toEqual(['Foin', 'Granulés', 'Champignons', 'Câlin', 'Eau']);
+    // Les angles ne dépendent pas de « Jouer » (la place de Légumes, retiré, reste aux récoltes).
+    expect(dispositionMenu(actionsCochon(f, 'chocolat'))).toEqual(
+      dispositionMenu().filter((d) => d.bouton !== 'legumes'),
+    );
   });
 
   it('les autres cochons d’Inde n’ont jamais « Jouer »', () => {

@@ -10,10 +10,13 @@ import {
   EMPLACEMENTS_VERGER,
   EXTENSIONS,
   FRUITS,
+  GARDE_MANGER,
   LEGUMES,
   NIVEAUX,
   PARCELLES_POTAGER,
+  POTS,
   SOINS,
+  SORTES_STOCK,
   TEXTES_CULTURES,
   VERGER,
   XP,
@@ -33,7 +36,9 @@ import {
   LegumeIdSchema,
   NidIdSchema,
   ObjetIdSchema,
+  PotIdSchema,
   RecolteIdSchema,
+  SorteStockSchema,
 } from '../../protocol/src/index';
 import {
   actionArbre,
@@ -69,12 +74,23 @@ const CAROTTE = LEGUMES.find((l) => l.id === 'carotte')!;
 const POUSSE_CAROTTE = CAROTTE.pousseMinutes * MIN;
 const CROISSANCE = VERGER.croissanceHeures * HEURE;
 const PERIODE = VERGER.fruitToutesLesHeures * HEURE;
+/** La plus grande capacité du garde-manger (tous les agrandissements). */
+const CAPACITE_MAX = Math.max(
+  GARDE_MANGER.placesDepart,
+  ...ACHATS.map((a) => (a.effet.genre === 'gardeManger' ? a.effet.places : 0)),
+);
 
-/** Assez d'XP pour tout acheter, et des pièces. */
+/** Assez d'XP pour tout acheter, et des pièces ; garde-manger vide (tests du stock plus simples). */
 function riche(achats: AchatId[] = []): Ferme {
   const f = creerFerme(T0);
-  return { ...f, pieces: 10_000, xp: NIVEAUX.at(-1)!.xp, achats };
+  return { ...f, pieces: 10_000, xp: NIVEAUX.at(-1)!.xp, achats, stock: {} };
 }
+
+/** Le garde-manger rempli de granulés jusqu'à ne laisser que `libres` places. */
+const presquePlein = (f: Ferme, libres: number): Ferme => ({
+  ...f,
+  stock: { granules: GARDE_MANGER.placesDepart - libres },
+});
 
 /** Une ferme avec ces extensions achetées (côtés choisis), au temps T0. */
 function avec(...extensions: [AchatId, CoteFerme?][]): Ferme {
@@ -240,7 +256,7 @@ describe('le potager : planter, pousser, récolter', () => {
     expect(FermeSchema.safeParse(f).success).toBe(true);
   });
 
-  it('récolter trop tôt : refus gentil avec le temps qui reste ; à temps : +1 au panier, +XP', () => {
+  it('récolter trop tôt : refus gentil avec le temps qui reste ; à temps : +4 au garde-manger, +XP', () => {
     let f = ok(avec(['potager', 'droite']), planter(2, 'salade'), T0);
     const tot = agir(f, { type: 'recolter', parcelle: 2 }, T0 + 20 * MIN);
     expect(tot.ok).toBe(false);
@@ -249,12 +265,15 @@ describe('le potager : planter, pousser, récolter', () => {
     const xp = f.xp;
     const r = agir(f, { type: 'recolter', parcelle: 2 }, T0 + HEURE);
     expect(r.ok).toBe(true);
-    expect(texteDe(r.message)).toBe('Belle récolte : salade ! Direction ton panier.');
+    expect(texteDe(r.message)).toBe('Belle récolte : +4 au garde-manger !');
     f = r.ferme;
-    expect(f.recoltes).toEqual({ salade: 1 });
+    expect(f.stock).toEqual({ salade: CULTURES.recolteParParcelle });
     expect(f.potager[2]).toBeNull();
     expect(f.xp).toBe(xp + XP.recolte);
-    expect(panier(f)).toEqual([{ recolte: 'salade', n: 1 }]);
+    expect(panier(f).find((x) => x.sorte === 'salade')).toEqual({
+      sorte: 'salade',
+      n: CULTURES.recolteParParcelle,
+    });
   });
 
   it('jamais de pourrissement : une récolte prête attend des semaines', () => {
@@ -263,7 +282,7 @@ describe('le potager : planter, pousser, récolter', () => {
     expect(etatParcelle(f, 5, tard)).toMatchObject({ etape: 'pret', progression: 1 });
     const r = agir(f, { type: 'recolter', parcelle: 5 }, tard);
     expect(r.ok).toBe(true);
-    expect(r.ferme.recoltes.pissenlit).toBe(1);
+    expect(r.ferme.stock.pissenlit).toBe(CULTURES.recolteParParcelle);
   });
 
   it('les plantes poussent au-delà du plafond hors jeu (SOINS.plafondHeures)', () => {
@@ -293,16 +312,14 @@ describe('le potager : planter, pousser, récolter', () => {
     expect(r.ferme.potager).toEqual([]);
   });
 
-  it('panier plein (CULTURES.stockMax) : la récolte attend sur sa parcelle', () => {
+  it('garde-manger sans la place pour toute la récolte : elle attend sur sa parcelle', () => {
     let f = ok(avec(['potager', 'gauche']), planter(0), T0);
-    f = { ...f, recoltes: { carotte: CULTURES.stockMax } };
+    f = presquePlein(f, CULTURES.recolteParParcelle - 1);
     const r = agir(f, { type: 'recolter', parcelle: 0 }, T0 + POUSSE_CAROTTE);
     expect(r.ok).toBe(false);
-    expect(texteDe(r.message)).toBe(
-      'Ton panier de carotte est plein ! Fais goûter tes cochons d’Inde.',
-    );
+    expect(texteDe(r.message)).toBe('Ton garde-manger déborde ! Fais goûter tes cochons d’Inde.');
     expect(r.ferme.potager[0]).toEqual(f.potager[0]);
-    expect(r.ferme.recoltes.carotte).toBe(CULTURES.stockMax);
+    expect(r.ferme.stock).toEqual(f.stock);
   });
 });
 
@@ -332,8 +349,8 @@ describe('le verger : planter un arbre, le voir grandir, cueillir', () => {
     const xp = f.xp;
     const c = agir(f, { type: 'cueillir', emplacement: 0 }, T0 + 500 * HEURE);
     expect(c.ok).toBe(true);
-    expect(texteDe(c.message)).toBe('Cueillette : 3 de plus dans ton panier. Miam !');
-    expect(c.ferme.recoltes).toEqual({ pomme: 3 });
+    expect(texteDe(c.message)).toBe('Cueillette : +3 au garde-manger. Miam !');
+    expect(c.ferme.stock).toEqual({ pomme: 3 });
     expect(c.ferme.xp).toBe(xp + 3 * XP.recolte);
     expect(etatArbre(c.ferme, 0, T0 + 500 * HEURE)).toMatchObject({ fruits: 0 });
     expect(etatArbre(c.ferme, 0, T0 + 504 * HEURE)).toMatchObject({ fruits: 1 });
@@ -344,21 +361,21 @@ describe('le verger : planter un arbre, le voir grandir, cueillir', () => {
     let f = ok(avec(['verger', 'avant']), planterArbre(1, 'cerisier'), T0);
     const t = T0 + CROISSANCE + 2 * PERIODE + HEURE; // 2 fruits, le 3e dans 3 h
     f = ok(f, { type: 'cueillir', emplacement: 1 }, t);
-    expect(f.recoltes).toEqual({ cerise: 2 });
+    expect(f.stock).toEqual({ cerise: 2 });
     expect(etatArbre(f, 1, t)).toMatchObject({ fruits: 0, prochainFruitLe: t + 3 * HEURE });
     expect(etatArbre(f, 1, t + 3 * HEURE)).toMatchObject({ fruits: 1 });
   });
 
-  it('panier presque plein : on cueille ce qui rentre, le reste attend sur l’arbre', () => {
+  it('garde-manger presque plein : on cueille ce qui rentre, le reste attend sur l’arbre', () => {
     let f = ok(avec(['verger', 'avant']), planterArbre(2, 'poirier'), T0);
-    f = { ...f, recoltes: { poire: CULTURES.stockMax - 1 } };
+    f = presquePlein(f, 1);
     const t = T0 + CROISSANCE + 10 * PERIODE;
     f = ok(f, { type: 'cueillir', emplacement: 2 }, t);
-    expect(f.recoltes.poire).toBe(CULTURES.stockMax);
+    expect(f.stock.poire).toBe(1);
     expect(etatArbre(f, 2, t)).toMatchObject({ fruits: VERGER.fruitsMaxParArbre - 1 });
     const plein = agir(f, { type: 'cueillir', emplacement: 2 }, t);
     expect(plein.ok).toBe(false);
-    expect(texteDe(plein.message)).toContain('plein');
+    expect(texteDe(plein.message)).toBe(TEXTES_CULTURES.panier.plein);
   });
 
   it('refus gentils : arbre trop jeune, pas encore de fruit, place vide, déjà un arbre', () => {
@@ -385,15 +402,15 @@ describe('donner une récolte à un cochon d’Inde', () => {
     cochons: f.cochons.map((c) => ({ ...c, satiete: 50, bonheur: 50 })),
   });
 
-  it('un légume du potager : rassasie comme les légumes, plus de bonheur ; panier − 1', () => {
-    const f = affame({ ...avec(['potager', 'gauche']), recoltes: { carotte: 2 } });
+  it('un légume du potager : rassasie comme les légumes, plus de bonheur ; garde-manger − 1', () => {
+    const f = affame({ ...avec(['potager', 'gauche']), stock: { carotte: 2 } });
     const r = agir(f, { type: 'donnerRecolte', cochonId: 'popcorn', recolte: 'carotte' }, T0);
     expect(r.ok).toBe(true);
     expect(texteDe(r.message)).toBe('Popcorn croque sa récolte maison. Quel régal !');
     const c = r.ferme.cochons.find((x) => x.id === 'popcorn')!;
     expect(c.satiete).toBeCloseTo(50 + CAROTTE.rassasie);
     expect(c.bonheur).toBeCloseTo(50 + CAROTTE.bonheur);
-    expect(r.ferme.recoltes.carotte).toBe(1);
+    expect(r.ferme.stock.carotte).toBe(1);
     expect(r.cochonId).toBe('popcorn');
     // Ça compte comme un repas pour la quête « nourrir » (la 1re quête).
     expect(r.ferme.quete.progres).toBe(f.quete.progres + 1);
@@ -401,29 +418,29 @@ describe('donner une récolte à un cochon d’Inde', () => {
 
   it('un fruit : friandise, gros bonheur', () => {
     const pomme = FRUITS.find((x) => x.id === 'pomme')!;
-    const f = affame({ ...avec(['verger', 'gauche']), recoltes: { pomme: 1 } });
+    const f = affame({ ...avec(['verger', 'gauche']), stock: { pomme: 1 } });
     const r = agir(f, { type: 'donnerRecolte', cochonId: 'chocolat', recolte: 'pomme' }, T0);
     expect(r.ok).toBe(true);
     const c = r.ferme.cochons.find((x) => x.id === 'chocolat')!;
     expect(c.bonheur).toBeCloseTo(50 + pomme.bonheur);
-    expect(r.ferme.recoltes.pomme ?? 0).toBe(0);
-    expect(panier(r.ferme)).toEqual([]);
+    expect(r.ferme.stock.pomme ?? 0).toBe(0);
+    expect(panier(r.ferme).every((x) => x.n === 0)).toBe(true);
   });
 
-  it('panier vide ou plus faim : refus gentil, rien ne change', () => {
+  it('garde-manger vide ou plus faim : refus gentil, rien ne change', () => {
     const f = affame(avec(['potager', 'gauche']));
     const vide = agir(f, { type: 'donnerRecolte', cochonId: 'popcorn', recolte: 'salade' }, T0);
     expect(vide.ok).toBe(false);
-    expect(texteDe(vide.message)).toBe('Plus de salade dans ton panier. Il faut en récolter !');
+    expect(texteDe(vide.message)).toBe('Plus de salade ! Plante-en dans un pot.');
     const g = {
       ...f,
-      recoltes: { salade: 1 },
+      stock: { salade: 1 },
       cochons: f.cochons.map((c) => ({ ...c, satiete: 100 })),
     };
     const rassasie = agir(g, { type: 'donnerRecolte', cochonId: 'popcorn', recolte: 'salade' }, T0);
     expect(rassasie.ok).toBe(false);
     expect(texteDe(rassasie.message)).toContain('n’a plus faim');
-    expect(rassasie.ferme.recoltes.salade).toBe(1);
+    expect(rassasie.ferme.stock.salade).toBe(1);
     const inconnu = agir(
       g,
       { type: 'donnerRecolte', cochonId: 'popcorn', recolte: 'banane' as RecolteId },
@@ -493,7 +510,7 @@ describe('étapes et durées (fonctions pures pour la scène)', () => {
 });
 
 describe('propriété : quelles que soient les actions des cultures', () => {
-  it('panier entier entre 0 et stockMax, fruits bornés, pièces jamais négatives, ferme valide et relue à l’identique', () => {
+  it('garde-manger en entiers, jamais au-dessus de sa capacité, fruits bornés, pièces jamais négatives, ferme valide et relue à l’identique', () => {
     const recolte = fc.constantFrom<RecolteId>(
       ...LEGUMES.map((l) => l.id),
       ...FRUITS.map((x) => x.id),
@@ -533,11 +550,13 @@ describe('propriété : quelles que soient les actions des cultures', () => {
             t += dt;
             f = agir(f, a, t).ferme;
             expect(f.pieces).toBeGreaterThanOrEqual(0);
-            for (const n of Object.values(f.recoltes)) {
+            let total = 0;
+            for (const n of Object.values(f.stock)) {
               expect(Number.isInteger(n)).toBe(true);
-              expect(n).toBeGreaterThanOrEqual(0);
-              expect(n).toBeLessThanOrEqual(CULTURES.stockMax);
+              expect(n).toBeGreaterThanOrEqual(1);
+              total += n;
             }
+            expect(total).toBeLessThanOrEqual(GARDE_MANGER.placesDepart);
             expect(f.potager).toHaveLength(PARCELLES_POTAGER.length);
             expect(f.verger).toHaveLength(EMPLACEMENTS_VERGER.length);
             for (let n = 0; n < f.verger.length; n++) {
@@ -614,30 +633,35 @@ describe('sauvegarde : champs des cultures facultatifs, réparés à la lecture'
     return JSON.parse(JSON.stringify(f)) as Record<string, unknown>;
   }
 
-  it('sans `potager`, `verger`, `recoltes` (ancien jeu) : parcelles et arbres vides, panier vide', () => {
+  it('sans `potager`, `verger`, `stock` (ancien jeu) : parcelles et arbres vides, cadeau au garde-manger', () => {
     const f = avec(['potager', 'gauche'], ['verger', 'droite']);
     const b = brute(f);
     delete b.potager;
     delete b.verger;
-    delete b.recoltes;
+    delete b.stock;
     const g = migrerFerme(b)!;
     expect(g.potager).toEqual(PARCELLES_POTAGER.map(() => null));
     expect(g.verger).toEqual(EMPLACEMENTS_VERGER.map(() => null));
-    expect(g.recoltes).toEqual({});
+    expect(g.stock).toEqual(GARDE_MANGER.cadeauMigration);
     expect(FermeSchema.safeParse(b).success).toBe(true);
   });
 
-  it('cultures sans extension achetée : oubliées ; récoltes gardées', () => {
+  it('cultures sans extension achetée : oubliées ; l’ancien panier versé au garde-manger', () => {
     const f = riche();
+    const b = brute(f);
+    delete b.stock;
     const g = migrerFerme({
-      ...brute(f),
+      ...b,
       potager: [{ legume: 'carotte', planteLe: T0 }],
       verger: [{ arbre: 'pommier', planteLe: T0, fruitsDepuis: T0 + CROISSANCE }],
       recoltes: { carotte: 3 },
     })!;
     expect(g.potager).toEqual([]);
     expect(g.verger).toEqual([]);
-    expect(g.recoltes).toEqual({ carotte: 3 });
+    expect(g.stock).toEqual({
+      carotte: 3 + (GARDE_MANGER.cadeauMigration.carotte ?? 0),
+      granules: GARDE_MANGER.cadeauMigration.granules,
+    });
   });
 
   it('abîmés : longueur fausse, légume inconnu, heure dans le futur, stock hors bornes', () => {
@@ -655,7 +679,7 @@ describe('sauvegarde : champs des cultures facultatifs, réparés à la lecture'
         { legume: 'carotte', planteLe: T0 },
       ],
       verger: [{ arbre: 'pommier', planteLe: T0, fruitsDepuis: 'x' }, { arbre: 'sapin' }],
-      recoltes: { carotte: -2, salade: 1000, pomme: 2.5, cerise: 4, banane: 3 },
+      stock: { carotte: -2, salade: 1000, pomme: 2.5, cerise: 4, banane: 3 },
     })!;
     expect(g).not.toBeNull();
     expect(g.potager).toEqual([
@@ -671,7 +695,8 @@ describe('sauvegarde : champs des cultures facultatifs, réparés à la lecture'
       null,
       null,
     ]);
-    expect(g.recoltes).toEqual({ salade: CULTURES.stockMax, pomme: 2, cerise: 4 });
+    // Une sorte au-delà de la plus grande capacité possible est ramenée à elle.
+    expect(g.stock).toEqual({ salade: CAPACITE_MAX, pomme: 2, cerise: 4 });
     expect(FermeSchema.safeParse(g).success).toBe(true);
     expect(migrerFerme(JSON.parse(JSON.stringify(g)))).toEqual(g);
   });
@@ -701,9 +726,9 @@ describe('sauvegarde : champs des cultures facultatifs, réparés à la lecture'
           fc.oneof(fc.integer(), fc.string()),
         ),
         fc.boolean(),
-        (potager, verger, recoltes, achete) => {
+        (potager, verger, stock, achete) => {
           const base = achete ? avec(['potager', 'gauche'], ['verger', 'droite']) : riche();
-          const g = migrerFerme({ ...brute(base), potager, verger, recoltes });
+          const g = migrerFerme({ ...brute(base), potager, verger, stock });
           expect(g).not.toBeNull();
           expect(g!.potager).toHaveLength(achete ? PARCELLES_POTAGER.length : 0);
           expect(g!.verger).toHaveLength(achete ? EMPLACEMENTS_VERGER.length : 0);
@@ -721,11 +746,15 @@ describe('protocole des cultures', () => {
     expect(LegumeIdSchema.options).toEqual(LEGUMES.map((l) => l.id));
     expect(ArbreIdSchema.options).toEqual(ARBRES.map((a) => a.id));
     expect(RecolteIdSchema.options).toEqual([...LEGUMES, ...FRUITS].map((x) => x.id));
-    expect(BORNES_CULTURES).toEqual({
+    expect(BORNES_CULTURES).toMatchObject({
       parcelles: PARCELLES_POTAGER.length,
       arbres: EMPLACEMENTS_VERGER.length,
-      stockMax: CULTURES.stockMax,
+      pots: POTS.length,
     });
+    // Borne large du protocole : au-dessus de tout stock possible d'une sorte.
+    expect(BORNES_CULTURES.stockMax).toBeGreaterThanOrEqual(CAPACITE_MAX);
+    expect(SorteStockSchema.options).toEqual([...SORTES_STOCK]);
+    expect(PotIdSchema.options).toEqual([...POTS]);
     expect(NidIdSchema.options).toEqual([...NIDS]);
     expect([...ObjetIdSchema.options].sort()).toEqual(OBJETS_DEPLACABLES.map((o) => o.id).sort());
   });
@@ -762,9 +791,9 @@ describe('protocole des cultures', () => {
     expect(FermeSchema.safeParse({ ...f, potager: [...f.potager, null] }).success).toBe(false);
     expect(FermeSchema.safeParse({ ...f, verger: [...f.verger, null] }).success).toBe(false);
     expect(
-      FermeSchema.safeParse({ ...f, recoltes: { carotte: CULTURES.stockMax + 1 } }).success,
+      FermeSchema.safeParse({ ...f, stock: { carotte: BORNES_CULTURES.stockMax + 1 } }).success,
     ).toBe(false);
-    expect(FermeSchema.safeParse({ ...f, recoltes: { carotte: -1 } }).success).toBe(false);
+    expect(FermeSchema.safeParse({ ...f, stock: { carotte: -1 } }).success).toBe(false);
     expect(
       FermeSchema.safeParse({ ...f, potager: [{ legume: 'courgette', planteLe: T0 }] }).success,
     ).toBe(false);

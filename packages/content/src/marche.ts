@@ -9,7 +9,8 @@
  * - « Avec tes pièces, achète une mangeoire, un abreuvoir, un terrain plus grand. »
  *   (19 décembre 2026 : la cabane ne grandit plus, on lui colle des pièces, voir maison.ts.)
  * - « Chaque bonne action donne de l'XP. Assez d'XP, et tu passes au niveau suivant. »
- * - « De temps en temps, un cochon d'Inde a envie de sa nourriture préférée. Donne-la-lui ! »
+ * - « De temps en temps, un cochon d'Inde a envie d'une nourriture. Si tu en as dans ton
+ *   garde-manger, donne-la-lui vite ! »
  * - « Piquou te donne une petite quête à la fois. Finie ? Touche Piquou pour ta récompense. »
  *
  * Équilibrage vérifié par `node tools/simulateur/marche.ts` (voir docs/game-design.md, section 8.1).
@@ -17,7 +18,7 @@
  * Ce fichier n'importe que des types de ./index (pas de valeur) : index.ts le réexporte,
  * et un import de valeur créerait une boucle d'import.
  */
-import type { MondeId, NourritureId, RareteId, TypeId } from './index';
+import type { MondeId, NourritureId, RareteId, SorteStock, TypeId } from './index';
 
 /* ============================================================================
  * Villageois
@@ -213,7 +214,14 @@ export type AchatId =
   | 'cabaneEtage'
   | 'potager'
   | 'cabaneManoir'
-  | 'verger';
+  | 'verger'
+  // Plantations payantes (19 décembre 2026) : les petits pots 3 à 6, puis le garde-manger agrandi.
+  | 'pot3'
+  | 'pot4'
+  | 'pot5'
+  | 'pot6'
+  | 'gardeManger2'
+  | 'gardeManger3';
 
 /**
  * Les constructions (J6, choix de Fabio sur les rendus Gemini du 12 décembre 2026) : on les achète
@@ -228,6 +236,29 @@ export const CONSTRUCTIONS = [
   'aireJeu',
 ] as const satisfies readonly AchatId[];
 export type ConstructionId = (typeof CONSTRUCTIONS)[number];
+
+/**
+ * Les petits pots qu'on achète (19 décembre 2026), un par un dans l'ordre (chacun requiert le
+ * précédent) : « + » → Construire, comme les constructions, puis on les pose où on veut. Chaque
+ * achat fait apparaître l'objet déplaçable de même id (OBJETS_DEPLACABLES, placement.ts). Les
+ * pots `pot1` et `pot2` sont offerts dès le départ (POTS_OFFERTS).
+ */
+export const POTS_ACHETABLES = [
+  'pot3',
+  'pot4',
+  'pot5',
+  'pot6',
+] as const satisfies readonly AchatId[];
+
+/**
+ * Les agrandissements du garde-manger, dans l'ordre (le 2e requiert le 1er). On les achète depuis
+ * la carte du garde-manger (`ou: 'gardeManger'`). Ils n'ajoutent pas d'objet : le même buffet
+ * range plus (la scène peut lui ajouter une étagère).
+ */
+export const AGRANDISSEMENTS_GARDE_MANGER = [
+  'gardeManger2',
+  'gardeManger3',
+] as const satisfies readonly AchatId[];
 
 /**
  * Le confort de la ferme (J6) : somme des points des constructions achetées, au plus `max`.
@@ -273,6 +304,15 @@ export type EffetAchat =
       points: number;
     }
   | {
+      /** Un petit pot de plus (objet déplaçable de même id, une plante à la fois). */
+      genre: 'pot';
+    }
+  | {
+      /** Le garde-manger range plus : `places` au total (remplace la capacité d'avant). */
+      genre: 'gardeManger';
+      places: number;
+    }
+  | {
       /** Pas encore construit en J3 : emplacement « Bientôt ». */
       genre: 'bientot';
       jalon: string;
@@ -288,10 +328,10 @@ export interface Achat {
   niveau: number;
   /**
    * Où on l'achète : son emplacement dans la scène, le menu de la cabane, « + » → Construire
-   * (J6 : les constructions), ou un panneau sur un côté de la ferme (extensions, voir
-   * extensions.ts).
+   * (J6 : les constructions, et les petits pots), un panneau sur un côté de la ferme (extensions,
+   * voir extensions.ts), ou la carte du garde-manger (ses agrandissements).
    */
-  ou: 'emplacement' | 'cabane' | 'construire' | 'extension';
+  ou: 'emplacement' | 'cabane' | 'construire' | 'extension' | 'gardeManger';
   /** Pitch de la carte d'achat (70 caractères au plus). */
   pitch: string;
   /** Message après l'achat (70 caractères au plus). */
@@ -315,12 +355,79 @@ export const ACHATS: readonly Achat[] = [
     niveau: 1,
     ou: 'emplacement',
     pitch: 'Plus besoin de donner le foin un par un !',
-    achete: 'Mangeoire installée ! Foin, légumes et granulés à volonté',
+    achete: 'Mangeoire installée ! Du foin à volonté pour tous',
     effet: { genre: 'besoinAuto', besoin: 'satiete', maintenu: 85, remonteeParHeure: 120 },
     visuel: {
       couleurs: ['#d19c60', '#9dc44d', '#e27a24'],
       description:
         'Mangeoire ronde en bois clair, pleine de foin vert tendre, petites carottes qui dépassent.',
+    },
+  },
+  /*
+   * Petits pots (19 décembre 2026) : 2 offerts au départ (POTS_OFFERTS), 4 à acheter un par un
+   * dès le niveau 1, à petit prix (un sac de granulés en vaut 5).
+   */
+  {
+    id: 'pot3',
+    nom: 'Petit pot 3',
+    prix: 20,
+    niveau: 1,
+    ou: 'construire',
+    pitch: 'Un 3e petit pot : encore plus de légumes !',
+    achete: 'Un pot de plus ! Touche-le pour planter une graine',
+    effet: { genre: 'pot' },
+    visuel: {
+      couleurs: ['#d9774b', '#b85c38', '#8a5a3c', '#9dc44d'],
+      description:
+        'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune, une case.',
+    },
+  },
+  {
+    id: 'pot4',
+    nom: 'Petit pot 4',
+    prix: 20,
+    niveau: 1,
+    ou: 'construire',
+    pitch: 'Un 4e petit pot pour ton jardin de poche.',
+    achete: 'Un pot de plus ! Touche-le pour planter une graine',
+    effet: { genre: 'pot' },
+    requiert: 'pot3',
+    visuel: {
+      couleurs: ['#d9774b', '#b85c38', '#8a5a3c', '#9dc44d'],
+      description:
+        'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune, une case.',
+    },
+  },
+  {
+    id: 'pot5',
+    nom: 'Petit pot 5',
+    prix: 20,
+    niveau: 1,
+    ou: 'construire',
+    pitch: 'Un 5e petit pot : ta récolte grandit !',
+    achete: 'Un pot de plus ! Touche-le pour planter une graine',
+    effet: { genre: 'pot' },
+    requiert: 'pot4',
+    visuel: {
+      couleurs: ['#d9774b', '#b85c38', '#8a5a3c', '#9dc44d'],
+      description:
+        'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune, une case.',
+    },
+  },
+  {
+    id: 'pot6',
+    nom: 'Petit pot 6',
+    prix: 20,
+    niveau: 1,
+    ou: 'construire',
+    pitch: 'Le 6e petit pot : le plus grand des jardins de poche !',
+    achete: 'Un pot de plus ! Touche-le pour planter une graine',
+    effet: { genre: 'pot' },
+    requiert: 'pot5',
+    visuel: {
+      couleurs: ['#d9774b', '#b85c38', '#8a5a3c', '#9dc44d'],
+      description:
+        'Petit pot rond en terre cuite feutrine, bord roulé plus clair, terre brune, une case.',
     },
   },
   {
@@ -351,6 +458,25 @@ export const ACHATS: readonly Achat[] = [
       couleurs: ['#9dc44d', '#c9dd8a', '#d19c60'],
       description:
         'La clôture recule d’une case tout autour : un anneau d’herbe neuve en damier de feutrine.',
+    },
+  },
+  /*
+   * Garde-manger agrandi (19 décembre 2026) : 40 places au départ (GARDE_MANGER, cultures.ts),
+   * puis 80, puis 120. Achetés depuis la carte du garde-manger.
+   */
+  {
+    id: 'gardeManger2',
+    nom: 'Grand garde-manger',
+    prix: 100,
+    niveau: 3,
+    ou: 'gardeManger',
+    pitch: '80 places pour tes récoltes et tes granulés !',
+    achete: 'Ton garde-manger a grandi : 80 places !',
+    effet: { genre: 'gardeManger', places: 80 },
+    visuel: {
+      couleurs: ['#c98a4b', '#e8c08a', '#9dc44d', '#e27a24'],
+      description:
+        'Le buffet en bois feutrine gagne une étagère ouverte de plus, petit fronton arrondi.',
     },
   },
   {
@@ -496,6 +622,22 @@ export const ACHATS: readonly Achat[] = [
     },
   },
   {
+    id: 'gardeManger3',
+    nom: 'Énorme garde-manger',
+    prix: 250,
+    niveau: 6,
+    ou: 'gardeManger',
+    pitch: '120 places : de quoi régaler toute ta ferme !',
+    achete: 'Énorme garde-manger : 120 places, quel festin !',
+    effet: { genre: 'gardeManger', places: 120 },
+    requiert: 'gardeManger2',
+    visuel: {
+      couleurs: ['#c98a4b', '#e8c08a', '#f6c445', '#e0443a'],
+      description:
+        'Grand buffet en bois feutrine à trois étagères, portes ouvertes, petit cœur sculpté en haut.',
+    },
+  },
+  {
     id: 'cabaneManoir',
     nom: 'Terrain géant',
     prix: 500,
@@ -611,24 +753,38 @@ export const NIVEAUX: readonly Niveau[] = [
 ];
 
 /* ============================================================================
- * Envies : un cochon d'Inde montre l'icône de sa nourriture préférée
+ * Envies : un cochon d'Inde montre l'icône d'une nourriture
  * ========================================================================== */
 
+/** Ce dont un cochon d'Inde peut avoir envie : le foin (gratuit) ou une sorte du garde-manger. */
+export type SorteEnvie = Extract<NourritureId, 'foin'> | SorteStock;
+
+/**
+ * Envies (garde-manger, 19 décembre 2026). Règle pour un enfant : « Un cochon d'Inde a envie de
+ * quelque chose ? Si tu en as dans ton garde-manger, donne-le-lui vite ! Sinon, plante-en : il
+ * attend un peu plus longtemps. »
+ * - La sorte est tirée avec la graine, chacune le même poids, parmi `sortes` (toujours) et
+ *   `sortesVerger` (seulement si le verger est acheté). Les champignons exotiques n'en font pas.
+ * - Durée : `dureeSecondesEnStock` si la sorte est en stock au moment où l'envie naît (le foin
+ *   l'est toujours), sinon `dureeSecondesSansStock` (le temps d'acheter un sac, ou de récolter un
+ *   pot déjà presque prêt). Puis elle s'efface sans rien enlever.
+ * - La satisfaire retire une unité du stock (sauf le foin), comme un repas.
+ */
 export const ENVIES = {
   /** Une nouvelle envie toutes les 2 à 4 min (tirage avec la graine). */
   intervalleMinutes: { min: 2, max: 4 },
-  /** L'icône reste 90 s, puis disparaît sans rien enlever. */
-  dureeSecondes: 90,
+  /** L'icône reste 90 s si l'aliment est en stock quand l'envie naît. */
+  dureeSecondesEnStock: 90,
+  /** Sinon, 5 min : de quoi aller en chercher. */
+  dureeSecondesSansStock: 300,
   /** Bonheur en plus (sur 100) quand on donne la bonne nourriture pendant l'envie. */
   bonheur: 15,
   /** Une seule envie à la fois dans la ferme. */
   maxEnMeme: 1,
-  /**
-   * Nourritures qui peuvent faire une envie. Les champignons exotiques (stock limité) n'en
-   * font pas : un cochon d'Inde qui préfère les champignons (Doré) a envie de foin.
-   */
-  nourrituresPossibles: ['foin', 'legumes', 'granules'] as readonly NourritureId[],
-  nourritureRepli: 'foin' as NourritureId,
+  /** Sortes toujours possibles. */
+  sortes: ['foin', 'granules', 'carotte', 'salade', 'pissenlit'] as readonly SorteEnvie[],
+  /** Sortes en plus quand le verger est acheté. */
+  sortesVerger: ['pomme', 'poire', 'cerise'] as readonly SorteEnvie[],
 } as const;
 
 /* ============================================================================
@@ -686,7 +842,7 @@ export const QUETES: readonly Quete[] = [
     objectif: 'satisfaireEnvie',
     nombre: 1,
     pieces: 25,
-    consigne: 'Un cochon d’Inde a une envie ? Donne-lui sa nourriture préférée !',
+    consigne: 'Un cochon d’Inde a une envie ? Donne-lui ce dont il rêve !',
   },
 ];
 
@@ -791,8 +947,8 @@ export const TEXTES_MARCHE = {
     pasDePlace: 'Plus de place ! Agrandis le terrain pour gagner des cases.',
     /** Extension sur un côté déjà pris (ou qui n'existe pas). */
     coteRefuse: 'Ce côté est déjà pris ! Choisis un autre panneau.',
-    /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */
-    mangeoireAide: 'La mangeoire nourrit tout le monde. Reste le câlin !',
+    /** Le menu du cochon d'Inde perd le Foin (les granulés et les récoltes restent). */
+    mangeoireAide: 'La mangeoire sert le foin. Garde tes récoltes pour les envies !',
     abreuvoirAide: 'L’abreuvoir abreuve tout le monde. Plus besoin d’eau à la main.',
   },
   /** Extensions : les panneaux posés sur les côtés libres de la ferme. */

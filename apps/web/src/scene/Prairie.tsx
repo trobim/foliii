@@ -7,6 +7,8 @@ import type {
   Heros,
   NidId,
   NourritureId,
+  PotId,
+  RecolteId,
   TypeId,
   VillageoisId,
   VISAGES,
@@ -127,9 +129,11 @@ interface DetailsCochonEnScene {
   sante?: number | undefined;
   /**
    * J3 : nourriture de l'envie en cours (`envieDe(ferme, id, maintenant)?.nourriture`) : petite
-   * bulle dessinée qui flotte au-dessus du cochon d'Inde, puis s'efface. `null` ou absente : rien.
+   * bulle dessinée qui flotte au-dessus du cochon d'Inde, puis s'efface. Depuis le garde-manger
+   * (19 décembre 2026), une envie peut aussi être une récolte (carotte, pomme…) : sa bulle montre
+   * l'icône de la récolte. `null` ou absente : rien.
    */
-  envie?: NourritureId | null | undefined;
+  envie?: NourritureId | RecolteId | null | undefined;
   /**
    * J3 : change de valeur (compteur, horodatage…) → saut de joie (« popcorning ») : trois petits
    * bonds et un tour rapide. À changer quand l'envie est satisfaite. Rien au premier affichage.
@@ -257,6 +261,20 @@ export interface PrairieProps {
    * Absent : l'arbre compte comme le décor.
    */
   onToucherArbre?: ((n: number) => void) | undefined;
+  /**
+   * Petits pots (19 décembre 2026) : appui sur le pot `pot` (`pot1` à `pot6`), vide, en pousse ou
+   * prêt (zone généreuse, bulle comprise ; un glissé ne touche pas). L'interface ouvre le menu des
+   * graines (pot vide) ou récolte (prêt) : game-core `actionPot(ferme, pot, t)`. Les pots et leur
+   * plante viennent de `marche.cultures.pots` (`marcheEnScene`). Un appui long le déplace comme
+   * les autres objets (groupe `objet-<pot>`). Absent : le pot compte comme le décor.
+   */
+  onToucherPot?: ((pot: PotId) => void) | undefined;
+  /**
+   * Garde-manger : appui sur le buffet (2 × 1 cases ; ses étagères montrent `marche.cultures
+   * .gardeManger.contenu`). L'interface ouvre sa carte (game-core `gardeManger(ferme)`). Un appui
+   * long le déplace (groupe `objet-gardeManger`). Absent : il compte comme le décor.
+   */
+  onToucherGardeManger?: (() => void) | undefined;
   /**
    * Départ vers le Mont Givre : depuis le 19 décembre 2026, la place des cristaux du coin des
    * aventures (CoinAventures.tsx) remplace la porte de glace. `ouverte` : niveau atteint
@@ -511,6 +529,8 @@ export function Prairie({
   onToucherEmplacement: toucherEmplacement,
   onToucherParcelle: toucherParcelle,
   onToucherArbre: toucherArbre,
+  onToucherPot: toucherPot,
+  onToucherGardeManger: toucherGardeManger,
   porteGlace = null,
   onToucherPorteGlace,
   aventures,
@@ -531,6 +551,8 @@ export function Prairie({
   const onToucherCourse = enJeu ? undefined : toucherCourse;
   const onToucherParcelle = enJeu ? undefined : toucherParcelle;
   const onToucherArbre = enJeu ? undefined : toucherArbre;
+  const onToucherPot = enJeu ? undefined : toucherPot;
+  const onToucherGardeManger = enJeu ? undefined : toucherGardeManger;
   const idChocolat = cacheCache?.chocolat ?? 'chocolat';
   const secousses = useRef<SecoussesObjets>(new Map());
   const palette = PALETTES.prairie;
@@ -796,6 +818,8 @@ export function Prairie({
             deplacement={deplacement}
             onToucherParcelle={onToucherParcelle}
             onToucherArbre={onToucherArbre}
+            onToucherPot={onToucherPot}
+            onToucherGardeManger={onToucherGardeManger}
             onAutre={() => onSelection(null)}
           />
           {/* Terrain à vendre (un seul) : herbe haute, fleurs, brouette, piquets, panneau. */}

@@ -680,25 +680,26 @@ Données : `packages/content/src/cultures.ts`. Règles : `packages/game-core/src
   - **Potager** : 6 parcelles 1 × 1 en bloc 2 × 3 au début de la bande (`long` 0 à 2). Le nid du
     potager (2 × 2) se pose au milieu de la partie de la bande en face de la ferme, à côté.
   - **Verger** : 3 arbres (1 × 1 au sol) en quinconce au début de la bande ; le nid au milieu.
-- **Légumes** (graines gratuites, une récolte = 1 légume) :
+- **Légumes** (graine payée en plantant depuis le 19 décembre 2026, voir 9.4 ; une récolte = 3
+  légumes dans un petit pot, 4 dans une parcelle) :
 
-  | Légume    | Pousse | Rassasie | Bonheur |
-  | --------- | ------ | -------- | ------- |
-  | Carotte   | 30 min | 20       | 12      |
-  | Salade    | 1 h    | 20       | 16      |
-  | Pissenlit | 2 h    | 20       | 20      |
+  | Légume    | Pousse | Graine | Rassasie | Bonheur |
+  | --------- | ------ | ------ | -------- | ------- |
+  | Carotte   | 30 min | 2      | 20       | 12      |
+  | Salade    | 1 h    | 3      | 20       | 16      |
+  | Pissenlit | 2 h    | 5      | 20       | 20      |
 
   Ils rassasient comme les légumes du marché (20) et rendent plus heureux (6 pour ceux du
   marché), moins que le champignon exotique (40). Plus il pousse longtemps, plus il fait plaisir.
   Étapes visibles : graine (0), pousse (25 %), à moitié (50 %), prêt (100 %).
 
-- **Arbres** (gratuits) : pommier → pommes, poirier → poires, cerisier → cerises. Un arbre grandit
+- **Arbres** (50 pièces le jeune arbre, une fois ; les fruits restent gratuits) : pommier → pommes, poirier → poires, cerisier → cerises. Un arbre grandit
   en 24 h : jeune pousse, jeune arbre (12 h), arbre adulte (24 h). Ensuite, un fruit toutes les
   4 h, 3 au plus qui attendent sur l'arbre. Cueillir prend tous les fruits (autant que le panier
   en prend) ; le temps déjà commencé pour le fruit suivant est gardé. Un fruit est une friandise :
   rassasie 10, bonheur 30.
-- **Panier** : un stock par sorte de récolte, 20 au plus (`CULTURES.stockMax`). Panier plein :
-  la récolte attend sur sa parcelle ou sur l'arbre, sans rien perdre.
+- **Garde-manger** (remplace le panier le 19 décembre 2026, voir 9.4) : toutes les récoltes y
+  vont. Plein : la récolte attend sur son pot, sa parcelle ou son arbre, sans rien perdre.
 - **Donner une récolte** à un cochon d'Inde (`donnerRecolte`) : comme un repas, refusé gentiment
   s'il n'a plus faim (seuil de satiété) ; compte pour la quête « nourrir ».
 - **XP** : planter (graine ou arbre) +1, chaque légume récolté ou fruit cueilli +2.
@@ -708,6 +709,74 @@ Données : `packages/content/src/cultures.ts`. Règles : `packages/game-core/src
 - **Sauvegarde** : reste en v6. Champs facultatifs `potager`, `verger`, `recoltes`, réparés à la
   lecture (`reparerCultures`) : une case par emplacement si l'extension est achetée, une case
   abîmée redevient vide, une heure dans le futur revient à `majLe`, le panier reste entre 0 et 20.
+
+### 9.4 Plantations payantes et garde-manger (règle de Fabio, 19 décembre 2026)
+
+Règles pour un enfant : « Tu ne peux donner à un cochon d'Inde que ce qui est dans ton
+garde-manger. Pour le remplir, plante des graines dans tes petits pots (quelques pièces), cueille
+des fruits, ou achète un sac de granulés. Le foin, lui, est gratuit et à volonté. »
+
+Données : `GARDE_MANGER`, `SORTES_STOCK`, `CULTURES`, `LEGUMES[].prixGraine`, `ARBRES[].prix`
+(cultures.ts) ; `POTS`, `POTS_OFFERTS`, objets `pot1`..`pot6` et `gardeManger` (placement.ts) ;
+`POTS_ACHETABLES`, `AGRANDISSEMENTS_GARDE_MANGER`, `ENVIES` (marche.ts) ; drapeaux `comptee` et
+`retireeDuMenu` de `NOURRITURES` (index.ts).
+
+- **Graines** : carotte 2, salade 3, pissenlit 5 pièces, payées en plantant (pas de sachet).
+  **Jeune arbre** : 50 pièces, une fois ; ses fruits sont gratuits (règles du verger inchangées).
+- **Récolte** : 3 légumes dans un petit pot, 4 dans une parcelle du potager ; 1 par fruit cueilli.
+- **Petits pots** : objets déplaçables 1 × 1, une plante à la fois, mêmes graines et mêmes temps
+  que le potager. `pot1` et `pot2` offerts, posés juste devant le garde-manger ; `pot3` à `pot6` : 20 pièces chacun, niveau 1, un par un (« + » → Construire).
+- **Garde-manger** : buffet déplaçable 2 × 1 (un cochon fait environ 1,6 × 0,9 case : ses étagères
+  restent lisibles), là dès le départ au milieu de la ferme, à gauche du nid, loin des côtés de la cabane. Il range
+  granulés, carotte, salade, pissenlit, pomme, poire, cerise. **40 places au total**, toutes
+  sortes confondues ; « Grand garde-manger » 80 places (100 pièces, niveau 3), « Énorme
+  garde-manger » 120 places (250 pièces, niveau 6, après le grand), achetés depuis sa carte.
+  Les champignons exotiques gardent leur stock à recharge, affichés sur la carte, hors places.
+- **Granulés** : sac de 10 pour 5 pièces, depuis la carte du garde-manger, autant qu'on veut s'il
+  y a la place pour tout le sac.
+- **Nourrir** : le foin est gratuit ; granulés, légumes et fruits retirent 1 du stock. À 0, le
+  bouton est grisé et dit où en trouver (« Plus de carotte ! Plante-en dans un pot. »). Le menu
+  n'a plus « Légumes » (identifiant gardé pour les sauvegardes et le carnet).
+- **Envies** : foin, granulés, carotte, salade, pissenlit ; plus pomme, poire, cerise si le verger
+  est acheté. Tirées au hasard, même poids. Durée 90 s si l'aliment est en stock quand l'envie
+  naît, sinon 5 min ; elle s'efface sans rien enlever.
+- **Départ** : 5 granulés, 3 carottes, 2 pots. **Joueurs existants** : on garde tout, on ajoute
+  5 granulés et 3 carottes (sans dépasser la capacité ; rien n'est retiré au-dessus de 40), pot1,
+  pot2 et le garde-manger sur des cases libres.
+
+#### Ce que dit le simulateur (`node tools/simulateur/marche.ts 1000 600`)
+
+L'enfant supposé passe voir ses pots toutes les 10 min, replante le légume dont il a le moins,
+achète un sac sous 3 granulés et les pots 3 à 6 dès l'abreuvoir, donne 6 friandises par heure.
+
+- Dépenses : graines ~14 pièces la 1re heure, ~28 la 2e (6 pots à remplir), puis 7 à 21 par heure
+  (~10 % des ~155 pièces gagnées par heure) ; granulés 2 à 5 pièces par heure. Pots 3 à 6 achetés
+  entre 34 et 52 min.
+- Envies : 87 % naissent avec l'aliment en stock ; 70 % satisfaites (80 % quand tout était
+  gratuit). ~128 légumes récoltés en 10 h ; stock médian 20 à 30 : le grand garde-manger est
+  acheté dans 71 % des parties (vers 5 h 40), l'énorme reste un objectif lointain.
+- Niveaux (médianes) : N3 49 min (39 avant : le début manque de légumes), N5 125 (inchangé),
+  N8 342 (357 avant), N10 550 (579 avant) : l'XP des récoltes (12 %) compense les envies ratées.
+  Sans jamais jardiner : N5 169 min, N9 hors de portée en 10 h.
+- Ce qui coûte : pots et graines retardent les gros achats d'environ 1 h (terrain 184 min au lieu
+  de 124, cachette 205 au lieu de 139).
+- Récompense toutes les 1,5 min en médiane (récoltes comprises), 90 % des écarts sous 4,8 min.
+
+#### Critères d'acceptation
+
+- Planter (pot ou parcelle) retire le prix de la graine ; pas assez de pièces : refus gentil
+  (`potager.pasAssez`), rien ne change. Planter un arbre retire 50 pièces (`verger.pasAssez`).
+- Récolter un pot ajoute 3, une parcelle 4 ; si ça ne tient pas en entier, refus `panier.plein`
+  et la plante reste prête. Cueillir prend autant de fruits que la place le permet.
+- Une nouvelle partie a 5 granulés, 3 carottes, `pot1`, `pot2` et le garde-manger.
+- Donner une nourriture `comptee` ou une récolte à 0 : aucun effet, message `panier.vide`,
+  `panier.videFruit` ou `panier.videGranules`. Le foin ne baisse jamais aucun stock.
+- Le sac de granulés : +10, −5 pièces ; refusé sans rien payer si pas assez de pièces ou pas 10
+  places libres.
+- Une envie dure 90 s si sa sorte est en stock à sa naissance (le foin l'est toujours), sinon
+  5 min ; les fruits n'apparaissent qu'avec le verger.
+- Une vieille sauvegarde garde tout son stock (même au-dessus de 40) et reçoit le cadeau sans
+  dépasser la capacité, une seule fois.
 
 ## 10. Niveaux, quêtes et mini-jeux
 

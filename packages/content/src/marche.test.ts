@@ -3,12 +3,17 @@ import {
   ACHATS,
   CABANE_NIVEAUX,
   CONFORT,
+  AGRANDISSEMENTS_GARDE_MANGER,
   CONSTRUCTIONS,
   ENVIES,
+  GARDE_MANGER,
+  POTS,
+  POTS_ACHETABLES,
+  POTS_OFFERTS,
+  SORTES_STOCK,
   FERME_GRILLE,
   MARCHE,
   NIVEAUX,
-  NOURRITURES,
   QUETES,
   RARETES,
   REPRODUCTION,
@@ -129,6 +134,7 @@ describe('achats et niveaux', () => {
     expect(total).toBe(CONFORT.max);
     expect(SOINS.plancher + CONFORT.max).toBeLessThanOrEqual(REPRODUCTION.tresContent.seuil);
     expect(ACHATS.filter((x) => x.ou === 'construire').map((x) => x.id)).toEqual([
+      ...POTS_ACHETABLES,
       ...CONSTRUCTIONS,
     ]);
   });
@@ -143,8 +149,14 @@ describe('achats et niveaux', () => {
     expect(a('cabaneManoir')).toMatchObject({ prix: 500, niveau: 7, ou: 'cabane' });
     for (const id of CABANE_NIVEAUX)
       expect(a(id).effet).toEqual({ genre: 'places', placesEnPlus: 4 });
-    // Un `requiert` pointe toujours vers un achat d'un niveau plus bas.
-    for (const x of ACHATS) if (x.requiert) expect(a(x.requiert).niveau).toBeLessThan(x.niveau);
+    // Un `requiert` pointe toujours vers un achat d'avant dans la liste, jamais d'un niveau plus
+    // haut (les petits pots se suivent au niveau 1).
+    const rang = (id: string) => ACHATS.findIndex((x) => x.id === id);
+    for (const x of ACHATS) {
+      if (!x.requiert) continue;
+      expect(rang(x.requiert), x.id).toBeLessThan(rang(x.id));
+      expect(a(x.requiert).niveau, x.id).toBeLessThanOrEqual(x.niveau);
+    }
   });
 
   it('la grille de la ferme : 8×8, puis un anneau de cases par évolution (10, 12, 14)', () => {
@@ -158,7 +170,7 @@ describe('achats et niveaux', () => {
     for (let i = 1; i < ACHATS.length; i++)
       expect(ACHATS[i]!.niveau).toBeGreaterThanOrEqual(ACHATS[i - 1]!.niveau);
     const achetables = ACHATS.filter((a) => a.effet.genre !== 'bientot');
-    for (const ou of ['emplacement', 'cabane', 'construire'] as const) {
+    for (const ou of ['emplacement', 'cabane', 'construire', 'gardeManger'] as const) {
       const ici = achetables.filter((a) => a.ou === ou);
       for (let i = 1; i < ici.length; i++)
         expect(ici[i]!.prix).toBeGreaterThanOrEqual(ici[i - 1]!.prix);
@@ -222,17 +234,83 @@ describe('achats et niveaux', () => {
   });
 });
 
-describe('envies et quêtes', () => {
-  it('une envie toutes les 2 à 4 min, 90 s, +15 bonheur, jamais de champignon', () => {
-    expect(ENVIES.intervalleMinutes).toEqual({ min: 2, max: 4 });
-    expect(ENVIES.dureeSecondes).toBe(90);
-    expect(ENVIES.bonheur).toBe(15);
-    const ids = NOURRITURES.map((n) => n.id);
-    for (const n of ENVIES.nourrituresPossibles) {
-      expect(ids).toContain(n);
-      expect(NOURRITURES.find((x) => x.id === n)?.rare).toBeUndefined();
+describe('petits pots et garde-manger (19 décembre 2026)', () => {
+  const a = (id: string) => ACHATS.find((x) => x.id === id)!;
+
+  it('6 petits pots : 2 offerts, 4 à 20 pièces dès le niveau 1, un par un dans l’ordre', () => {
+    expect(POTS).toEqual(['pot1', 'pot2', 'pot3', 'pot4', 'pot5', 'pot6']);
+    expect(POTS_OFFERTS).toEqual(['pot1', 'pot2']);
+    expect([...POTS_OFFERTS, ...POTS_ACHETABLES]).toEqual([...POTS]);
+    POTS_ACHETABLES.forEach((id, i) => {
+      expect(a(id)).toMatchObject({
+        prix: 20,
+        niveau: 1,
+        ou: 'construire',
+        effet: { genre: 'pot' },
+      });
+      expect(a(id).requiert).toBe(i === 0 ? undefined : POTS_ACHETABLES[i - 1]);
+    });
+  });
+
+  it('garde-manger : 40 places, puis 80 (100 pièces, niv 3), puis 120 (250, niv 6, après le 1er)', () => {
+    expect(GARDE_MANGER.placesDepart).toBe(40);
+    expect(AGRANDISSEMENTS_GARDE_MANGER).toEqual(['gardeManger2', 'gardeManger3']);
+    expect(a('gardeManger2')).toMatchObject({
+      nom: 'Grand garde-manger',
+      prix: 100,
+      niveau: 3,
+      ou: 'gardeManger',
+      effet: { genre: 'gardeManger', places: 80 },
+    });
+    expect(a('gardeManger2').requiert).toBeUndefined();
+    expect(a('gardeManger3')).toMatchObject({
+      nom: 'Énorme garde-manger',
+      prix: 250,
+      niveau: 6,
+      ou: 'gardeManger',
+      effet: { genre: 'gardeManger', places: 120 },
+      requiert: 'gardeManger2',
+    });
+    expect(ACHATS.filter((x) => x.ou === 'gardeManger').map((x) => x.id)).toEqual([
+      ...AGRANDISSEMENTS_GARDE_MANGER,
+    ]);
+  });
+
+  it('chaque agrandissement range plus que le précédent', () => {
+    let avant: number = GARDE_MANGER.placesDepart;
+    for (const id of AGRANDISSEMENTS_GARDE_MANGER) {
+      const e = a(id).effet;
+      if (e.genre !== 'gardeManger') throw new Error(id);
+      expect(e.places).toBeGreaterThan(avant);
+      avant = e.places;
     }
-    expect(ENVIES.nourrituresPossibles).toContain(ENVIES.nourritureRepli);
+  });
+});
+
+describe('envies et quêtes', () => {
+  it('une envie toutes les 2 à 4 min, 90 s si en stock, 5 min sinon, +15 bonheur', () => {
+    expect(ENVIES.intervalleMinutes).toEqual({ min: 2, max: 4 });
+    expect(ENVIES.dureeSecondesEnStock).toBe(90);
+    expect(ENVIES.dureeSecondesSansStock).toBe(300);
+    // Sans stock, on a le temps d'aller en chercher (et jamais moins qu'en stock).
+    expect(ENVIES.dureeSecondesSansStock).toBeGreaterThan(ENVIES.dureeSecondesEnStock);
+    // Une seule envie à la fois : une envie de 5 min retarde au plus d'un tirage la suivante.
+    expect(ENVIES.maxEnMeme).toBe(1);
+    expect(ENVIES.dureeSecondesSansStock).toBeLessThanOrEqual(
+      2 * ENVIES.intervalleMinutes.max * 60,
+    );
+    expect(ENVIES.bonheur).toBe(15);
+  });
+
+  it('envies : foin, granulés et légumes toujours ; fruits avec le verger ; jamais de champignon', () => {
+    expect(ENVIES.sortes).toEqual(['foin', 'granules', 'carotte', 'salade', 'pissenlit']);
+    expect(ENVIES.sortesVerger).toEqual(['pomme', 'poire', 'cerise']);
+    const toutes = [...ENVIES.sortes, ...ENVIES.sortesVerger];
+    expect(new Set(toutes).size).toBe(toutes.length);
+    // Chaque sorte est le foin (gratuit) ou une sorte du garde-manger.
+    for (const s of toutes) expect(s === 'foin' || SORTES_STOCK.includes(s)).toBe(true);
+    expect(toutes).not.toContain('champignons-exotiques');
+    expect(toutes).not.toContain('legumes');
   });
 
   it('les 5 quêtes « premiers pas », dans l’ordre, récompense 10 à 30 pièces', () => {

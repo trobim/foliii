@@ -965,6 +965,40 @@ function Panier() {
   );
 }
 
+/** Petit pot en terre cuite, terre brune et une pousse (pots du potager, achats pot3 à pot6). */
+function PetitPot() {
+  return (
+    <>
+      <path d="M24 22c0-5 2-9 6-11-1 5-3 8-6 11z" fill="#8ab933" {...T} />
+      <path d="M24 22c-1-4-4-7-8-7 1 4 4 6 8 7z" fill="#9dc44d" {...T} />
+      <path d="M11 26h26l-3.5 15a3 3 0 0 1-3 2.3H17.5a3 3 0 0 1-3-2.3z" fill="#d9774b" {...T} />
+      <rect x="8" y="20" width="32" height="7" rx="3.5" fill="#e8956a" {...T} />
+      <ellipse cx="24" cy="21.5" rx="12" ry="2" fill="#8a5a3c" />
+      <path d="M15 31q1.5 5 2.5 9" stroke="#f0b48e" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Garde-manger : buffet en bois miel, deux portes et un casier ouvert (granulés, carotte). */
+function GardeManger() {
+  return (
+    <>
+      <rect x="7" y="9" width="34" height="32" rx="4" fill="#d19c60" {...T} />
+      <rect x="5" y="6" width="38" height="6" rx="3" fill="#e2b47a" {...T} />
+      <rect x="11" y="15" width="26" height="9" rx="2" fill="#7a5233" {...T} />
+      <path d="M15 22l4-4 2 1-4 4z" fill="#f08a2c" />
+      <circle cx="26" cy="21" r="1.6" fill="#b98a4d" />
+      <circle cx="29.5" cy="21.5" r="1.6" fill="#b98a4d" />
+      <circle cx="32.5" cy="20.5" r="1.6" fill="#b98a4d" />
+      <rect x="11" y="27" width="12" height="11" rx="2" fill="#e2b47a" {...T} />
+      <rect x="25" y="27" width="12" height="11" rx="2" fill="#e2b47a" {...T} />
+      <circle cx="21" cy="32.5" r="1.3" fill="#6b4a2f" />
+      <circle cx="27" cy="32.5" r="1.3" fill="#6b4a2f" />
+      <path d="M9 41v3M39 41v3" stroke="#6b4a2f" strokeWidth="3" strokeLinecap="round" />
+    </>
+  );
+}
+
 /* ---------- Tutoriel : icônes du guide et des cartes « Nouveau ! » ---------- */
 
 function NidBebe() {
@@ -1148,6 +1182,8 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '🍐': Poire,
   '🍒': Cerise,
   '🧺': Panier,
+  '🪴': PetitPot,
+  'garde-manger': GardeManger,
   /* J7 : le Mont Givre (clés internes de l'interface, voir ICONES_NEIGE). */
   '💬': Bulle,
   '⏳': Sablier,
@@ -1165,6 +1201,10 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
 /** Icônes des cultures propres à l'interface (clés des dessins ci-dessus). */
 export const ICONES_CULTURES = {
   panier: '🧺',
+  /** Petit pot (menu des graines d'un pot, achats pot3 à pot6). */
+  pot: '🪴',
+  /** Le garde-manger (carte, agrandissements). */
+  gardeManger: 'garde-manger',
 } as const;
 
 /**

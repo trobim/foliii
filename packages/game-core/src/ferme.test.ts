@@ -198,7 +198,6 @@ describe('recharge des champignons', () => {
 describe('agir : nourrir', () => {
   const cas: [NourritureId, keyof typeof TEXTES.reactions][] = [
     ['foin', 'mangeFoin'],
-    ['legumes', 'mange'],
     ['granules', 'mange'],
     ['champignons-exotiques', 'mangeChampignon'],
   ];
@@ -211,6 +210,12 @@ describe('agir : nourrir', () => {
       expect(r.ferme.cochons[1]).toEqual(ferme().cochons[1]);
     });
   }
+
+  it('« Légumes » est retiré du menu : refusé, rien ne change (19 décembre 2026)', () => {
+    const r = agir(ferme(), { type: 'nourrir', cochonId: 'popcorn', nourriture: 'legumes' }, T0);
+    expect(r.ok).toBe(false);
+    expect(r.ferme.cochons).toEqual(avancerFerme(ferme(), T0).cochons);
+  });
 
   it('le champignon consomme le stock', () => {
     const r = agir(
@@ -503,7 +508,8 @@ describe('invariants (propriétés)', () => {
         nidsEnPlus: {},
         potager: [],
         verger: [],
-        recoltes: {},
+        stock: { ...neuve.stock },
+        pots: { ...neuve.pots },
         neige,
       };
     });

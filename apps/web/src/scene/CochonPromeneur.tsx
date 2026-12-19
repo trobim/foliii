@@ -7,6 +7,7 @@ import { FIN_SAUT, echelleVolume, poseSaut, type PoseSaut } from './etirement';
 import { avancerTemps } from './tempsContinu';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, textureEmoji } from './partage';
 import { textureEnvie } from './iconesMarche';
+import { textureRecolte } from './iconesCultures';
 import type { Palette } from './palettes';
 import { MARGE_ENCLOS } from './plan';
 import { usePlan } from './planContexte';
@@ -39,6 +40,11 @@ import {
   type Point,
 } from './jeuxScene';
 import type { PointMaison } from './maisonScene';
+import { NOURRITURES, type NourritureId, type RecolteId } from '@foliii/content';
+
+/** Vrai pour une nourriture du menu (foin, granulés…), faux pour une récolte (carotte, pomme…). */
+const estNourriture = (x: NourritureId | RecolteId): x is NourritureId =>
+  NOURRITURES.some((n) => n.id === x);
 
 export type { Position, Positions } from './voisins';
 
@@ -870,7 +876,11 @@ export function CochonPromeneur({
           <sprite renderOrder={12}>
             <spriteMaterial
               ref={envieMat}
-              map={textureEnvie(envieMontree, palette)}
+              map={
+                estNourriture(envieMontree)
+                  ? textureEnvie(envieMontree, palette)
+                  : textureRecolte(envieMontree, palette)
+              }
               transparent
               opacity={0}
               depthTest={false}

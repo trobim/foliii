@@ -149,6 +149,9 @@ describe('placement de départ', () => {
       'foin',
       'gamelle',
       'biberon',
+      'gardeManger',
+      'pot1',
+      'pot2',
       'nid',
       'piquou',
       'boite',
@@ -163,6 +166,9 @@ describe('placement de départ', () => {
       'cabane',
       'biberon',
       'mangeoire',
+      'gardeManger',
+      'pot1',
+      'pot2',
       'nid',
       'piquou',
       'boite',
@@ -172,6 +178,9 @@ describe('placement de départ', () => {
       'cabane',
       'mangeoire',
       'abreuvoir',
+      'gardeManger',
+      'pot1',
+      'pot2',
       'nid',
       'piquou',
       'boite',
@@ -645,7 +654,9 @@ describe('la cabane se déplace (étape B)', () => {
   it('pendant un déplacement accepté, le chemin montré est celui de la pose visée', () => {
     const ferme = fermeAvec(1);
     const p = marcheEnScene(ferme).placement!;
-    const coin = { i: 1, j: 3 };
+    // { i: 1, j: 2 } : le garde-manger et les petits pots (19 décembre 2026) prennent la place de
+    // l'ancienne case visée { i: 1, j: 3 }.
+    const coin = { i: 1, j: 2 };
     expect(verifierPose(ferme, 'cabane', coin, 1).ok).toBe(true);
     const d = { objet: 'cabane' as const, rotation: 1 as const, coin, valide: true, possibles: [] };
     const vise = {

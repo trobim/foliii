@@ -61,9 +61,26 @@ const xpDu = (niveau: number) => NIVEAUX.find((n) => n.niveau === niveau)!.xp;
 const prix = (s: SorteModule) => modeleModule(s).prix;
 const cle = (c: { i: number; j: number }) => `${c.i},${c.j}`;
 
+/**
+ * Le garde-manger et ses deux petits pots (19 décembre 2026) partent au milieu de la ferme, à
+ * gauche du nid ((2, 4)-(3, 4), (2, 5), (3, 5)) : là où ces tests déplacent et tournent toute la
+ * maison. Ils les rangent d'abord vers le coin de devant à droite (la plus grande somme i + j),
+ * pour garder les places qu'ils décrivent. La règle est la même : on déplace un objet.
+ */
+function ecarterGardeMangerEtPots(f: Ferme): Ferme {
+  let g = f;
+  for (const objet of ['gardeManger', 'pot1', 'pot2'] as const) {
+    const loin = casesPossibles(g, objet, 0).sort((a, b) => b.i + b.j - (a.i + a.j))[0]!;
+    const r = deplacerObjet(g, objet, loin, 0);
+    expect(r.ok, objet).toBe(true);
+    g = r.ferme;
+  }
+  return g;
+}
+
 /** Une ferme sans arrivée ni envie prévue avant longtemps, à ce niveau, riche. */
 function ferme(niveau = 4, pieces = 10_000): Ferme {
-  const f = creerFerme(T0);
+  const f = ecarterGardeMangerEtPots(creerFerme(T0));
   return {
     ...f,
     xp: xpDu(niveau),

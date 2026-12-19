@@ -38,12 +38,28 @@
  * en 10 h au lieu de 100 %, terrain de 12 : 13 % au lieu de 99,6 %). Récompense toutes les
  * 2,3 min en médiane, 90 % sous 4 min (inchangé). Prix d'abord essayés : chambre 120, cuisine
  * 100, salle de jeu 150 : 1re chambre vers 67 min et environ une pièce de moins à 10 h.
+ * Plantations payantes et garde-manger (19 décembre 2026, 1 000 parties de 600 min ; l'enfant
+ * passe voir ses pots toutes les 10 min, replante le légume dont il a le moins, achète un sac de
+ * granulés sous 3, achète les pots 3 à 6 dès l'abreuvoir, donne 6 friandises par heure en plus
+ * des envies) : graines ~14 pièces la 1re heure, ~28 la 2e (6 pots à remplir), puis 7 à 21 par
+ * heure (~10 % des gains) ; granulés ~2 à 5 pièces par heure. Pots 3 à 6 achetés entre 34 et
+ * 52 min. Envies : 87 % naissent avec la sorte en stock, 70 % satisfaites (80 % avant, où tout
+ * était gratuit) ; ~128 légumes récoltés en 10 h, stock médian 20 à 30 (grand garde-manger acheté
+ * dans 71 % des parties, vers 5 h 40 ; l'énorme jamais en 10 h). Niveaux : N3 49 min au lieu de 39
+ * (le début manque de légumes), N5 125 (inchangé), N8 342 au lieu de 357, N10 550 au lieu de 579
+ * (l'XP des récoltes, 12 %, compense les envies ratées). Ce qui coûte : pots et graines retardent
+ * les gros achats d'environ 1 h (terrain 184 min au lieu de 124, cachette 205 au lieu de 139).
+ * Sans jamais jardiner : N5 169 min, N8 499, N9 hors de portée en 10 h (le jardin compte).
+ * Récompense toutes les 1,5 min en médiane (récoltes comprises), 90 % sous 4,8 min (4,0 avant).
  * (Relancer le simulateur après tout changement de chiffres et mettre à jour ce bloc et
  * docs/game-design.md, section 8.1).
  */
 import type {
+  LegumeId,
   RareteId,
+  SorteEnvie,
   SorteModule,
+  SorteStock,
   TypeCommande,
   TypeId,
 } from '../../packages/content/src/index.ts';
@@ -74,6 +90,12 @@ const {
   QUETES,
   RARETES,
   REPRODUCTION: R,
+  AGRANDISSEMENTS_GARDE_MANGER,
+  CULTURES,
+  GARDE_MANGER,
+  LEGUMES,
+  POTS_ACHETABLES,
+  POTS_OFFERTS,
 } = contenu;
 const { XP } = contenu;
 
@@ -111,6 +133,22 @@ export const JOUEUR_DEFAUT = {
   cacheCacheReussite: 0.85,
   /** Maison en modules : 1 = il pose les pièces de PLAN_MAISON dès qu'il peut, 0 = jamais. */
   maison: 1,
+  /**
+   * Pots et garde-manger (19 décembre 2026). Il passe voir ses pots toutes les 10 min : il récolte
+   * ce qui est prêt (si la place le permet) et replante le légume dont il a le moins (s'il a les
+   * pièces et que la récolte à venir tiendra dans le garde-manger). 0 = il ne jardine jamais.
+   */
+  jardine: 1,
+  visitePotsMinutes: 10,
+  /** Achète un sac de granulés quand il en reste moins de 3 (ou pour une envie de granulés). */
+  granulesSeuil: 3,
+  /** Donne en plus 6 friandises par heure (hors envie) : ce qu'il a le plus en stock. */
+  friandisesParHeure: 6,
+  /**
+   * Achète le pot suivant dès qu'il a le prix, une fois l'abreuvoir acheté ; agrandit le
+   * garde-manger dès qu'il a le prix et le niveau, s'il est plein aux 3/4.
+   */
+  remplissageAgrandir: 0.75,
 };
 
 /**
@@ -205,6 +243,16 @@ export interface Resultat {
   piecesCacheCache: number;
   /** Maison : minute de pose de chaque module (dans l'ordre de PLAN_MAISON). */
   modules: { sorte: SorteModule; etage: number; t: number; niveau: number }[];
+  /** Garde-manger : pièces dépensées en graines et en granulés, par heure. */
+  grainesParHeure: number[];
+  granulesParHeure: number[];
+  /** Légumes récoltés ; envies nées, nées avec la sorte en stock, satisfaites. */
+  recoltes: number;
+  envies: number;
+  enviesEnStock: number;
+  enviesSatisfaites: number;
+  /** Stock total toutes les 30 min. */
+  stockA: number[];
 }
 
 /**
@@ -242,12 +290,19 @@ export function partie(
     xpA: [],
     arriveesAvecStock: 0,
     aDemain: 0,
-    xpSources: { vente: 0, envie: 0, quete: 0, naissance: 0 },
+    xpSources: { vente: 0, envie: 0, quete: 0, naissance: 0, plantation: 0, recolte: 0 },
     ecartsRecompense: [],
     bebes: 0,
     piecesFin: 0,
     piecesCacheCache: 0,
     modules: [],
+    grainesParHeure: [],
+    granulesParHeure: [],
+    recoltes: 0,
+    envies: 0,
+    enviesEnStock: 0,
+    enviesSatisfaites: 0,
+    stockA: [],
   };
   let pieces = 0;
   let xp = 0;
@@ -268,6 +323,12 @@ export function partie(
     const heure = Math.floor(t / 60);
     while (res.piecesParHeure.length <= heure) res.piecesParHeure.push(0);
     res.piecesParHeure[heure]! += n;
+  };
+  const depense = (n: number, t: number, ou: number[]) => {
+    pieces -= n;
+    const heure = Math.floor(t / 60);
+    while (ou.length <= heure) ou.push(0);
+    ou[heure]! += n;
   };
   const achetes = new Set<string>();
   const capacite = () =>
@@ -313,8 +374,28 @@ export function partie(
   // Villageois et envies.
   const attente: Villageois[] = [];
   let prochaineArrivee = uniforme(h, MARCHE.arriveeMinutes);
-  let envie: { cochon: Cochon; fin: number; satisfaitA?: number } | undefined;
+  let envie:
+    { cochon: Cochon; sorte: SorteEnvie; debut: number; fin: number; veut: boolean } | undefined;
   let prochaineEnvie = uniforme(h, ENVIES.intervalleMinutes);
+
+  // Garde-manger et petits pots (19 décembre 2026).
+  const stock: Partial<Record<SorteStock, number>> = { ...GARDE_MANGER.depart };
+  const pots: ({ legume: LegumeId; pretA: number } | null)[] = POTS_OFFERTS.map(() => null);
+  let prochaineVisite = JOUEUR.jardine ? JOUEUR.nourritA : Infinity;
+  let prochaineFriandise = 60 / Math.max(JOUEUR.friandisesParHeure, 1e-9);
+  const totalStock = () => Object.values(stock).reduce((a, b) => a + (b ?? 0), 0);
+  const places = () =>
+    ACHATS.filter((a) => achetes.has(a.id)).reduce(
+      (m, a) => (a.effet.genre === 'gardeManger' ? Math.max(m, a.effet.places) : m),
+      GARDE_MANGER.placesDepart as number,
+    );
+  const sac = GARDE_MANGER.sacGranules;
+  const acheteSac = (t: number) => {
+    if (pieces < sac.prix || totalStock() + sac.quantite > places()) return false;
+    depense(sac.prix, t, res.granulesParHeure);
+    stock.granules = (stock.granules ?? 0) + sac.quantite;
+    return true;
+  };
 
   // Cache-cache : tirages à part, pour ne pas décaler le hasard du reste de la partie.
   const hCache = hasard(graine + 1_000_000);
@@ -339,6 +420,7 @@ export function partie(
       }
     }
     if (Math.abs(t % 30) < 1e-9) {
+      res.stockA.push(totalStock());
       res.xpA.push(xp);
       res.carnetA.push(carnet.size);
     }
@@ -474,35 +556,110 @@ export function partie(
       i--;
     }
 
-    // Envies.
+    // Pots : récolter, replanter (le légume dont il a le moins), racheter des granulés.
+    if (t >= prochaineVisite) {
+      prochaineVisite = t + JOUEUR.visitePotsMinutes;
+      for (let i = 0; i < pots.length; i++) {
+        const p = pots[i];
+        if (p && t >= p.pretA && totalStock() + CULTURES.recolteParPot <= places()) {
+          stock[p.legume] = (stock[p.legume] ?? 0) + CULTURES.recolteParPot;
+          res.recoltes += CULTURES.recolteParPot;
+          gagneXp('recolte', t, CULTURES.recolteParPot);
+          recompense(t);
+          pots[i] = null;
+        }
+      }
+      for (let i = 0; i < pots.length; i++) {
+        if (pots[i]) continue;
+        const aVenir = pots.filter(Boolean).length * CULTURES.recolteParPot;
+        if (totalStock() + aVenir + CULTURES.recolteParPot > places()) break;
+        const choix = [...LEGUMES]
+          .filter((l) => l.prixGraine <= pieces)
+          .sort((a, b) => (stock[a.id] ?? 0) - (stock[b.id] ?? 0))[0];
+        if (!choix) break;
+        depense(choix.prixGraine, t, res.grainesParHeure);
+        gagneXp('plantation', t);
+        pots[i] = { legume: choix.id, pretA: t + choix.pousseMinutes };
+      }
+      if ((stock.granules ?? 0) < JOUEUR.granulesSeuil) acheteSac(t);
+    }
+    // Friandises hors envie : ce qu'il a le plus en stock.
+    if (t >= prochaineFriandise) {
+      prochaineFriandise = t + 60 / JOUEUR.friandisesParHeure;
+      const plus = (Object.keys(stock) as SorteStock[]).sort(
+        (a, b) => (stock[b] ?? 0) - (stock[a] ?? 0),
+      )[0];
+      if (plus && (stock[plus] ?? 0) > 0) stock[plus]!--;
+    }
+
+    // Envies : une sorte au hasard ; 90 s si elle est en stock, 5 min sinon.
     if (envie && t >= envie.fin) envie = undefined;
     if (!envie && t >= prochaineEnvie) {
       prochaineEnvie = t + uniforme(h, ENVIES.intervalleMinutes);
       const libres = cochons.filter((c) => !auNid(c));
       const c = libres[Math.floor(h() * libres.length)];
-      if (c)
+      if (c) {
+        const sortes = [...ENVIES.sortes, ...(achetes.has('verger') ? ENVIES.sortesVerger : [])];
+        const sorte = sortes[Math.floor(h() * sortes.length)]!;
+        const enStock = sorte === 'foin' || (stock[sorte] ?? 0) > 0;
+        const duree = enStock ? ENVIES.dureeSecondesEnStock : ENVIES.dureeSecondesSansStock;
         envie = {
           cochon: c,
-          fin: t + ENVIES.dureeSecondes / 60,
-          ...(h() < JOUEUR.satisfaitEnvie ? { satisfaitA: t + JOUEUR.delaiEnvieMinutes } : {}),
+          sorte,
+          debut: t,
+          fin: t + duree / 60,
+          veut: h() < JOUEUR.satisfaitEnvie,
         };
+        res.envies++;
+        if (enStock) res.enviesEnStock++;
+      }
     }
-    if (envie?.satisfaitA !== undefined && t >= envie.satisfaitA) {
-      gagneXp('envie', t);
-      recompense(t);
-      avanceQuete('satisfaireEnvie', t);
-      envie = undefined;
+    if (envie?.veut && t >= envie.debut + JOUEUR.delaiEnvieMinutes) {
+      const s = envie.sorte;
+      // Plus de granulés : il file en acheter un sac au garde-manger.
+      if (s === 'granules' && (stock.granules ?? 0) === 0) acheteSac(t);
+      if (s === 'foin' || (stock[s] ?? 0) > 0) {
+        if (s !== 'foin') stock[s]!--;
+        gagneXp('envie', t);
+        recompense(t);
+        avanceQuete('satisfaireEnvie', t);
+        res.enviesSatisfaites++;
+        envie = undefined;
+      }
     }
 
-    // Achats, dans l'ordre, dès que possible.
+    // Achats, dans l'ordre, dès que possible (pots et garde-manger à part, plus bas).
+    const aCote = (id: string) =>
+      (POTS_ACHETABLES as readonly string[]).includes(id) ||
+      (AGRANDISSEMENTS_GARDE_MANGER as readonly string[]).includes(id);
     for (const a of ACHATS) {
-      if (achetes.has(a.id) || a.effet.genre === 'bientot') continue;
+      if (achetes.has(a.id) || a.effet.genre === 'bientot' || aCote(a.id)) continue;
       if (a.requiert && !achetes.has(a.requiert)) break;
       if (niveauDe(xp) < a.niveau || pieces < a.prix) break;
       pieces -= a.prix;
       achetes.add(a.id);
       res.achats[a.id] = t;
       avanceQuete('acheter', t);
+    }
+    // Pots (après l'abreuvoir) et garde-manger (plein aux 3/4), dès qu'il a le prix.
+    if (JOUEUR.jardine && achetes.has('abreuvoir')) {
+      const id = POTS_ACHETABLES.find((x) => !achetes.has(x));
+      const a = id && ACHATS.find((x) => x.id === id)!;
+      if (a && niveauDe(xp) >= a.niveau && pieces >= a.prix) {
+        pieces -= a.prix;
+        achetes.add(a.id);
+        res.achats[a.id] = t;
+        pots.push(null);
+      }
+    }
+    if (JOUEUR.jardine && totalStock() >= JOUEUR.remplissageAgrandir * places()) {
+      const id = AGRANDISSEMENTS_GARDE_MANGER.find((x) => !achetes.has(x));
+      const a = id && ACHATS.find((x) => x.id === id)!;
+      if (a && niveauDe(xp) >= a.niveau && pieces >= a.prix) {
+        pieces -= a.prix;
+        achetes.add(a.id);
+        res.achats[a.id] = t;
+      }
     }
     // Maison : la pièce suivante du plan, si possible.
     const sorte = JOUEUR.maison ? PLAN_MAISON[res.modules.length] : undefined;
@@ -615,6 +772,32 @@ function rapport() {
   console.log(
     `Écart entre deux récompenses : médiane ${min(mediane(ecarts))}, 90 % sous ${min(quantile(ecarts, 0.9))}`,
   );
+
+  console.log(
+    `\nGarde-manger (pots visités toutes les ${JOUEUR.visitePotsMinutes} min, ${JOUEUR.friandisesParHeure} friandises par heure en plus des envies) :`,
+  );
+  const parHeure = (f: (r: Resultat) => number[]) =>
+    Array.from({ length: heures }, (_, i) => (somme((r) => f(r)[i] ?? 0) / parties).toFixed(1));
+  console.log(`  Graines (pièces par heure) : ${parHeure((r) => r.grainesParHeure).join(', ')}`);
+  console.log(`  Granulés (pièces par heure) : ${parHeure((r) => r.granulesParHeure).join(', ')}`);
+  console.log(
+    `  Légumes récoltés par partie : ${(somme((r) => r.recoltes) / parties).toFixed(0)} ; envies : ${(somme((r) => r.envies) / parties).toFixed(0)}, nées en stock ${pct(somme((r) => r.enviesEnStock) / somme((r) => r.envies))}, satisfaites ${pct(somme((r) => r.enviesSatisfaites) / somme((r) => r.envies))}`,
+  );
+  console.log(
+    `  Stock médian toutes les 30 min : ${runs[0]!.stockA.map((_, i) => mediane(runs.map((r) => r.stockA[i] ?? 0))).join(', ')}`,
+  );
+  const sansJardin = Array.from({ length: parties }, (_, i) =>
+    partie(i + 1, dureeMinutes, { ...JOUEUR, jardine: 0 }),
+  );
+  console.log('  Sans jamais jardiner (ni pot, ni sac) : niveaux médians');
+  NIVEAUX.forEach((n, i) => {
+    if (i === 0) return;
+    const avec = def(runs.map((r) => r.niveaux[i]));
+    const sans = def(sansJardin.map((r) => r.niveaux[i]));
+    console.log(
+      `    Niveau ${n.niveau} : avec ${min(mediane(avec))} (${pct(avec.length / parties)}), sans ${min(mediane(sans))} (${pct(sans.length / parties)})`,
+    );
+  });
 
   console.log(
     `\nCache-cache (une partie toutes les ${JOUEUR.cacheCacheEcartMinutes} min dès le niveau ${CACHE_CACHE.niveauDeblocage}, gagnée ${pct(JOUEUR.cacheCacheReussite)}) :`,

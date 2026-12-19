@@ -103,13 +103,29 @@ export interface Nourriture {
   bonheur: number;
   /** Nourriture rare : en stock limité (voir CHAMPIGNONS). */
   rare?: true;
+  /**
+   * Comptée dans le garde-manger (GARDE_MANGER, cultures.ts) : on ne la donne que si on en a,
+   * et chaque repas en retire une. Sans ce drapeau (le foin) : gratuite et à volonté.
+   */
+  comptee?: true;
+  /**
+   * Retirée du menu du cochon d'Inde (19 décembre 2026) : l'identifiant reste pour les vieilles
+   * sauvegardes et pour `TYPES[].nourriturePreferee` (le carnet dit « Légumes »), mais on ne la
+   * donne plus. Les vrais légumes du garde-manger (LEGUMES) la remplacent.
+   */
+  retireeDuMenu?: true;
 }
 
-/** Les 4 nourritures choisies par le fils de Fabio. Le foin est leur préféré. */
+/**
+ * Les 4 nourritures choisies par le fils de Fabio. Le foin est leur préféré, et il est gratuit à
+ * volonté (décision de Fabio, 19 décembre 2026). Les granulés sont comptés (sac de 10 au
+ * garde-manger). « Légumes » n'est plus dans le menu : on donne de vraies carottes, salades et
+ * pissenlits du garde-manger (LEGUMES, cultures.ts).
+ */
 export const NOURRITURES: readonly Nourriture[] = [
   { id: 'foin', nom: 'Foin', emoji: '🌾', rassasie: 25, bonheur: 8 },
-  { id: 'legumes', nom: 'Légumes', emoji: '🥕', rassasie: 20, bonheur: 6 },
-  { id: 'granules', nom: 'Granulés', emoji: '🥣', rassasie: 35, bonheur: 2 },
+  { id: 'legumes', nom: 'Légumes', emoji: '🥕', rassasie: 20, bonheur: 6, retireeDuMenu: true },
+  { id: 'granules', nom: 'Granulés', emoji: '🥣', rassasie: 35, bonheur: 2, comptee: true },
   {
     id: 'champignons-exotiques',
     nom: 'Champignons exotiques',
