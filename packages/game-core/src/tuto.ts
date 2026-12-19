@@ -17,7 +17,7 @@ import {
   type FinEtapeTuto,
   type IdNouveau,
 } from '@foliii/content';
-import { achatsEtats, capaciteCabane } from './achats';
+import { achatsEtats, besoinsAuto, capaciteCabane } from './achats';
 import { enviesEnCours } from './envies';
 import { estHeros, peutServir } from './marche';
 import { niveauDe } from './niveaux';
@@ -35,8 +35,16 @@ export interface ContexteNouveautes {
 /** Le tuto d'une ferme neuve : il démarre tout seul. */
 export const tutoDepart = (): EtatTuto => ({ etape: 'bienvenue', vus: [] });
 
-/** Le tuto de la ferme ; absent (ferme construite à la main) : fini, aucune carte vue. */
-export const etatTuto = (ferme: Ferme): EtatTuto => ferme.tuto ?? { etape: 'fini', vus: [] };
+/**
+ * Le tuto de la ferme ; absent (ferme construite à la main) : fini, aucune carte vue. Une étape
+ * que l'état de la ferme a rendue sans objet entre-temps (ex. mangeoire achetée pendant l'étape
+ * « nourrir » : plus de bouton Foin) est sautée.
+ */
+export function etatTuto(ferme: Ferme): EtatTuto {
+  const t = ferme.tuto ?? { etape: 'fini', vus: [] };
+  if (!estEtape(t.etape) || !dejaFaite(ferme, t.etape)) return t;
+  return { ...t, etape: etapeApres(ferme, t.etape) };
+}
 
 const estEtape = (x: unknown): x is EtapeTutoId =>
   (ETAPES_TUTO_IDS as readonly unknown[]).includes(x);
@@ -80,6 +88,9 @@ function dejaFaite(ferme: Ferme, etape: EtapeTutoId): boolean {
   // Un nid déjà lancé (préparé ou occupé) ; un achat déjà fait (comme `dejaFait` de quetes.ts).
   if (etape === 'nid') return nidsDe(ferme).some(({ nid }) => nid.etat !== 'vide');
   if (etape === 'achat') return ferme.achats.length > 0;
+  // Mangeoire ou abreuvoir achetés : le cercle du cochon n'a plus de Foin ni d'Eau (actionsCochon).
+  if (etape === 'nourrir') return besoinsAuto(ferme).some((b) => b.besoin === 'satiete');
+  if (etape === 'boire') return besoinsAuto(ferme).some((b) => b.besoin === 'hydratation');
   return false;
 }
 
@@ -155,9 +166,12 @@ function finDe(action: Action, ok: boolean): FinEtapeTuto | null {
  * suivante. Seule l'étape en cours avance : une action d'une étape future ne la saute pas.
  */
 export function suivreTuto(ferme: Ferme, action: Action, ok: boolean): Ferme {
-  const e = etapeTuto(ferme);
-  if (!e || finDe(action, ok) !== e.fin) return ferme;
-  return avecEtape(ferme, etapeApres(ferme, e.id));
+  const brute = ferme.tuto?.etape;
+  const e = ETAPES_TUTO.find((x) => x.id === brute);
+  if (e && finDe(action, ok) === e.fin) return avecEtape(ferme, etapeApres(ferme, e.id));
+  // L'action a pu rendre l'étape sans objet (ex. mangeoire achetée) : on garde l'étape réelle.
+  const reelle = etatTuto(ferme).etape;
+  return brute !== undefined && reelle !== brute ? avecEtape(ferme, reelle) : ferme;
 }
 
 /** Actions du tutoriel. */

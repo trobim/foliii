@@ -23,6 +23,7 @@ import {
   agir,
   creerFerme,
   etapeTuto,
+  etatTuto,
   etapeTutoEnAttente,
   migrerFerme,
   nouveautesAMontrer,
@@ -271,6 +272,17 @@ describe('tuto : premiers pas', () => {
     };
     const r = jouer(g, { type: 'servirVillageois', villageoisId: 'ines', cochonId: 'b' });
     expect(r.ferme.tuto?.etape).toBe('fini');
+  });
+
+  it('mangeoire ou abreuvoir déjà achetés : nourrir et boire sont sautés (plus de Foin ni d’Eau)', () => {
+    const avecMangeoire: Ferme = { ...calme('nourrir'), achats: ['mangeoire'] };
+    expect(etatTuto(avecMangeoire).etape).toBe('boire');
+    expect(etapeTuto(avecMangeoire)?.id).toBe('boire');
+    const lesDeux: Ferme = { ...calme('nourrir'), achats: ['mangeoire', 'abreuvoir'] };
+    expect(etapeTuto(lesDeux)?.id).toBe('nettoyer');
+    const revu = jouer(lesDeux, { type: 'tutoRevoir' }).ferme;
+    expect(jouer(revu, { type: 'tutoSuivant' }).ferme.tuto?.etape).toBe('camera');
+    expect(etapeTuto({ ...revu, tuto: { etape: 'camera', vus: [] } })?.id).toBe('camera');
   });
 
   it('passer, revoir, accepter, refuser', () => {
