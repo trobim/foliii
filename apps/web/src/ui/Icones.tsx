@@ -142,7 +142,7 @@ export function IconeCourrier({ classe }: Props) {
         height="27"
         rx="6.5"
         fill="none"
-        stroke="#b2523f"
+        stroke="#7a5236"
         strokeWidth="2.2"
       />
       {/* Plis du bas */}
@@ -157,29 +157,13 @@ export function IconeCourrier({ classe }: Props) {
       <path
         d="M6.5 13.5L24 27.5l17.5-14"
         fill="none"
-        stroke="#b2523f"
+        stroke="#7a5236"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       {/* Reflet */}
       <path d="M10 15.5q3-2 6-2" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
-      {/* Cachet en cœur */}
-      <path
-        d="M24 34.5c-5.4-3.6-8-6.2-8-9.1a3.9 3.9 0 0 1 8-1.7 3.9 3.9 0 0 1 8 1.7c0 2.9-2.6 5.5-8 9.1z"
-        fill="#ef5f78"
-        stroke="#b2384e"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <ellipse
-        cx="20.6"
-        cy="25.2"
-        rx="1.6"
-        ry="1"
-        fill="#ffb3c1"
-        transform="rotate(-30 20.6 25.2)"
-      />
     </svg>
   );
 }
