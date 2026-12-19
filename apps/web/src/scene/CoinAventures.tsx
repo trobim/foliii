@@ -30,15 +30,7 @@ import type { MondeId } from '@foliii/content';
 import { ArcheCourse, OmbresArche } from './ArcheCourse';
 import { SEUIL_GLISSE } from './CochonPromeneur';
 import { Fige } from './Fige';
-import {
-  GEO,
-  MAT_INVISIBLE,
-  OmbreDouce,
-  boite,
-  mat,
-  matPelage,
-  melange,
-} from './partage';
+import { GEO, MAT_INVISIBLE, OmbreDouce, boite, mat, matPelage, melange } from './partage';
 import { Pancarte, textureBrume } from './PorteGlace';
 import { aventureDe, type CristalPlace, type PlanAventure } from './aventurePlan';
 import type { Palette } from './palettes';
@@ -261,7 +253,13 @@ function Dalles({ palette, plan }: { palette: Palette; plan: PlanAventure }) {
     <group name="dalles">
       {/* Un joint plus sombre dessous : les dalles se lisent une à une. */}
       <mesh
-        geometry={boite(plan.place.xMax - plan.place.xMin, DALLE * 0.6, plan.place.zMax - plan.place.zMin, 0.04, 3)}
+        geometry={boite(
+          plan.place.xMax - plan.place.xMin,
+          DALLE * 0.6,
+          plan.place.zMax - plan.place.zMin,
+          0.04,
+          3,
+        )}
         material={mat(k.socleBord)}
         position={[
           (plan.place.xMin + plan.place.xMax) / 2,
@@ -270,7 +268,12 @@ function Dalles({ palette, plan }: { palette: Palette; plan: PlanAventure }) {
         ]}
       />
       {dalles.map(([x, z, c]) => (
-        <mesh key={`${x},${z}`} geometry={GEO_DALLE} material={mat(c)} position={[x, DALLE / 2, z]} />
+        <mesh
+          key={`${x},${z}`}
+          geometry={GEO_DALLE}
+          material={mat(c)}
+          position={[x, DALLE / 2, z]}
+        />
       ))}
     </group>
   );
@@ -423,7 +426,13 @@ function Flocon({ couleur }: { couleur: string }) {
   return (
     <group>
       {[0, Math.PI / 3, (2 * Math.PI) / 3].map((a) => (
-        <mesh key={a} geometry={GEO.capsule} material={m} rotation={[0, 0, a]} scale={[0.04, 0.17, 0.04]} />
+        <mesh
+          key={a}
+          geometry={GEO.capsule}
+          material={m}
+          rotation={[0, 0, a]}
+          scale={[0.04, 0.17, 0.04]}
+        />
       ))}
     </group>
   );
