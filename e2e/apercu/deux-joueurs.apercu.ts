@@ -107,6 +107,8 @@ async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 
         }),
       );
       localStorage.setItem(ccf as string, compte.joueur.id);
+      // Comptes neufs : pas de premiers pas (comme les autres parcours, voir playwright.config.ts).
+      localStorage.setItem('foliii.essai.sans-tuto', '1');
     },
     [CLE_FERME, CLE_COMPTE, CLE_COMPTE_FERME, JSON.stringify(compte)],
   );
@@ -136,10 +138,14 @@ async function passerAccueil(page: Page) {
 
 const boite = (page: Page) => page.locator('.jeton-boite button');
 const carte = (page: Page, titre: string) => page.getByRole('dialog', { name: titre });
-const ligneAmi = (page: Page, pseudo: string) =>
-  page.locator('.ami').filter({ has: page.locator('.ami-pseudo', { hasText: pseudo }) });
+/** Le rond d'un ami en haut du Courrier (son nom accessible peut dire « Lulu, du neuf ! »). */
+const rondAmi = (page: Page, pseudo: string) =>
+  carte(page, 'Courrier')
+    .getByRole('list', { name: 'Tes amis' })
+    .getByRole('button', { name: new RegExp(`^${pseudo}(,|$)`) });
 
-async function ouvrirCopains(page: Page, onglet: 'Amis' | 'Boîte' | 'Top') {
+/** Ouvre l'écran Courrier sur ses lettres. */
+async function ouvrirCourrier(page: Page) {
   // La relève a lieu à l'ouverture : on recharge pour voir les nouveautés tout de suite.
   await page.reload();
   await passerAccueil(page);
@@ -148,9 +154,16 @@ async function ouvrirCopains(page: Page, onglet: 'Amis' | 'Boîte' | 'Top') {
   const b = boite(page).first();
   await b.focus();
   await b.press('Enter');
-  const c = carte(page, 'Copains');
+  const c = carte(page, 'Courrier');
   await expect(c).toBeVisible();
-  await c.getByRole('tab', { name: onglet, exact: true }).click();
+  return c;
+}
+
+/** Ouvre le Courrier puis la fiche d'un ami. */
+async function ouvrirFiche(page: Page, pseudo: string) {
+  const c = await ouvrirCourrier(page);
+  await rondAmi(page, pseudo).click();
+  await expect(c.getByRole('heading', { name: pseudo, exact: true })).toBeVisible();
   return c;
 }
 
@@ -174,23 +187,23 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await capture(a.page, '01-A-ferme-telephone');
 
   // 1. A demande B en ami.
-  let c = await ouvrirCopains(a.page, 'Amis');
+  let c = await ouvrirCourrier(a.page);
+  await c.getByRole('list', { name: 'Tes amis' }).getByRole('button', { name: 'Ajouter' }).click();
   await c.getByLabel(/Pseudo de ton copain/).fill(B.pseudo);
-  await c.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await c.locator('form').getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(c.getByText(`Demande envoyée à ${B.pseudo} !`).first()).toBeVisible();
   await capture(a.page, '02-A-demande-envoyee');
 
   // 2. B accepte.
-  c = await ouvrirCopains(b.page, 'Boîte');
+  c = await ouvrirCourrier(b.page);
   await expect(c.getByText(new RegExp(`${A.pseudo} veut être ton ami`)).first()).toBeVisible();
   await capture(b.page, '03-B-demande-recue-tablette');
   await c.getByRole('button', { name: 'Oui', exact: true }).click();
-  await c.getByRole('tab', { name: 'Amis', exact: true }).click();
-  await expect(ligneAmi(b.page, A.pseudo)).toBeVisible();
+  await expect(rondAmi(b.page, A.pseudo)).toBeVisible();
 
   // 3. A offre Noisette à B (Popcorn et Chocolat ne sont jamais proposés).
-  await ouvrirCopains(a.page, 'Amis');
-  await ligneAmi(a.page, B.pseudo).getByRole('button', { name: 'Offrir', exact: true }).click();
+  c = await ouvrirFiche(a.page, B.pseudo);
+  await c.getByRole('button', { name: 'Offrir', exact: true }).click();
   const choix = carte(a.page, `Offrir à ${B.pseudo}`);
   await expect(choix).toBeVisible();
   for (const heros of ['Popcorn', 'Chocolat']) {
@@ -206,7 +219,7 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await expect(a.page.getByRole('button', { name: NOM_BEBE, exact: true })).toHaveCount(0);
 
   // 4. B ouvre le cadeau : Noisette arrive dans sa cabane.
-  c = await ouvrirCopains(b.page, 'Boîte');
+  c = await ouvrirCourrier(b.page);
   await expect(c.getByText(`${A.pseudo} t’offre ${NOM_BEBE} !`).first()).toBeVisible();
   await capture(b.page, '06-B-cadeau-recu-tablette');
   await c.getByRole('button', { name: 'Ouvrir', exact: true }).click();
@@ -215,8 +228,8 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await capture(b.page, '07-B-cadeau-ouvert-tablette');
 
   // 5. B visite la ferme de A et lui laisse un dessin.
-  await ouvrirCopains(b.page, 'Amis');
-  await ligneAmi(b.page, A.pseudo).getByRole('button', { name: 'Visiter', exact: true }).click();
+  c = await ouvrirFiche(b.page, A.pseudo);
+  await c.getByRole('button', { name: 'Visiter', exact: true }).click();
   const bandeau = b.page.getByRole('region', { name: `Chez ${A.pseudo}` });
   await expect(bandeau).toBeVisible();
   await b.page.waitForTimeout(3000);
@@ -229,13 +242,12 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   await expect(bandeau).toHaveCount(0);
 
   // 6. A voit le dessin, puis le classement.
-  c = await ouvrirCopains(a.page, 'Boîte');
-  await expect(c.getByText(new RegExp(`${B.pseudo} :`)).first()).toBeVisible();
+  c = await ouvrirCourrier(a.page);
+  await expect(c.getByText(`${B.pseudo} t’envoie un dessin !`).first()).toBeVisible();
   await capture(a.page, '09-A-dessin-recu');
-  await c.getByRole('tab', { name: 'Top', exact: true }).click();
-  const lignes = c.locator('.top-ligne');
-  await expect(lignes).toHaveCount(2);
-  await expect(c.locator('.top-ligne.moi')).toContainText(A.pseudo);
+  await c.getByRole('button', { name: 'Classement', exact: true }).click();
+  await expect(c.locator('.podium-place')).toHaveCount(2);
+  await expect(c.locator('.podium-place.moi')).toContainText(A.pseudo);
   await capture(a.page, '10-A-classement');
 
   // 7. Le serveur dit la même chose : Noisette est chez B, plus chez A.

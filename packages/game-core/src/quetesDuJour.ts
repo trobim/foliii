@@ -33,8 +33,12 @@ function numeroDuJour(jour: string): number {
 /** Les quêtes « premiers pas » sont finies : les quêtes du jour peuvent commencer. */
 export const premiersPasFinis = (ferme: Ferme) => ferme.quete.index >= QUETES.length;
 
+/** Mangeoire posée dans la ferme (achetée et pas rangée dans la réserve). */
+const mangeoirePosee = (ferme: Ferme) =>
+  ferme.achats.includes('mangeoire') && !(ferme.reserve ?? []).includes('mangeoire');
+
 const possible = (ferme: Ferme, q: QueteDuJour) =>
-  q.condition === 'toujours' || !ferme.achats.includes('mangeoire');
+  q.condition === 'toujours' || !mangeoirePosee(ferme);
 
 /**
  * Les quêtes de ce jour pour cette ferme : `parJour` quêtes différentes parmi celles qui ont du

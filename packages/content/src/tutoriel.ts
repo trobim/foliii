@@ -328,7 +328,7 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
     lignes: [
       'Touche +, puis Construire.',
       'Cachettes et jouets : du confort !',
-      'Appuie longtemps et glisse : ça bouge.',
+      'Appui long : bouge, range ou gagne des pièces',
     ],
     bouton: 'Voir',
     declencheur: { genre: 'niveau', niveau: NIVEAU_CONSTRUIRE },

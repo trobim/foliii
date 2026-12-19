@@ -39,6 +39,7 @@ describe('repères écran du tuto', () => {
     expect(nomObjet('cochonEnvie', null)).toBeNull();
     expect(nomObjet('cochonEnvie', 'chocolat')).toEqual({ nom: 'cochon-chocolat' });
     expect(nomObjet('villageois', null)).toEqual({ prefixe: 'villageois-' });
+    expect(nomObjet('piquou', null)).toEqual({ nom: 'piquou-corps' });
   });
 
   it('trouve l’objet et calcule son repère avec une vraie caméra', () => {
@@ -56,6 +57,8 @@ describe('repères écran du tuto', () => {
     const r = repereObjet(o!, cam, ECRAN)!;
     expect(r.x).toBeCloseTo(200);
     expect(r.y).toBeCloseTo(400);
+    // Le haut de l'objet (la bulle de Piquou s'y pose) : au-dessus du centre.
+    expect(r.haut).toBeLessThan(r.y);
     expect(r.visible).toBe(true);
   });
 
@@ -63,7 +66,7 @@ describe('repères écran du tuto', () => {
     const m = creerReperes();
     const retirer = m.demander('cabane');
     expect(m.demandes()).toEqual(['cabane']);
-    m.ecrire('cabane', { x: 1, y: 2, rayon: 40, visible: true });
+    m.ecrire('cabane', { x: 1, y: 2, haut: 0, rayon: 40, visible: true });
     expect(m.lire('cabane')?.x).toBe(1);
     retirer();
     expect(m.demandes()).toEqual([]);

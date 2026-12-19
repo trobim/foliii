@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { TEXTES_AMIS, TYPES } from '@foliii/content';
 import { peutOffrir, type Cochon, type ContenuCadeau, type Ferme } from '@foliii/game-core';
 import type { CodeErreur } from '@foliii/protocol';
-import type { AmiChoisi } from './Copains';
-import { texteErreurAmis } from './Copains';
+import type { AmiChoisi } from './Courrier';
+import { texteErreurAmis } from './Courrier';
 import { Dialogue } from './Dialogues';
 import { IconeAmi } from './Illustrations';
 import { remplir } from './textes';
@@ -21,7 +21,7 @@ interface Props {
   maintenant: number;
   /** Offre (le serveur écrit la ferme) ; rend l'erreur, ou null si le cadeau est parti. */
   onOffrir: (contenu: ContenuCadeau) => Promise<CodeErreur | null>;
-  /** « Non » sur le choix, la croix ou le voile : retour à la carte Copains. */
+  /** « Non » sur le choix, la croix ou le voile : retour à la fiche de l’ami (Courrier). */
   onRetour: () => void;
 }
 

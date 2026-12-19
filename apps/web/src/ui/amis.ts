@@ -72,6 +72,15 @@ export function aDuNouveau(n: Nouvelles | null): boolean {
   return n !== null && (n.cadeaux.length > 0 || n.emojis.some((e) => !e.lu) || n.demandes > 0);
 }
 
+/**
+ * Le nombre de choses à lire dans le courrier (pastille du bouton Courrier) : cadeaux à ouvrir,
+ * demandes d'ami en attente et dessins pas encore vus. 0 sans nouvelles.
+ */
+export function nombreALire(n: Nouvelles | null): number {
+  if (n === null) return 0;
+  return n.cadeaux.length + n.demandes + n.emojis.filter((e) => !e.lu).length;
+}
+
 /** Les deux tris du classement : niveau (puis XP), ou pages du carnet (puis niveau). */
 export function trierClassement(
   lignes: readonly LigneClassement[],
@@ -81,6 +90,36 @@ export function trierClassement(
   return [...lignes].sort((a, b) =>
     tri === 'niveau' ? parNiveau(a, b) : b.carnet - a.carnet || parNiveau(a, b),
   );
+}
+
+/** Une place du classement : la ligne et son rang (1 = premier). */
+export interface Place<T> {
+  ligne: T;
+  rang: number;
+}
+
+/**
+ * Le podium du classement (lignes déjà triées) : les 3 premiers sur les marches, les autres en
+ * lignes simples à partir du 4e. Les marches restent dans l'ordre des rangs (1, 2, 3 : lu dans
+ * cet ordre au lecteur d'écran) ; l'écran place le 2e à gauche et le 3e à droite. Avec moins de
+ * 3 joueurs, il n'y a que les marches occupées.
+ */
+export function podium<T>(lignes: readonly T[]): { marches: Place<T>[]; suite: Place<T>[] } {
+  const places = lignes.map((ligne, i) => ({ ligne, rang: i + 1 }));
+  return { marches: places.slice(0, 3), suite: places.slice(3) };
+}
+
+/**
+ * La clé de l'avatar d'un joueur du classement (qui n'a que des pseudos) : l'id de l'ami qui
+ * porte ce pseudo, le mien pour ma ligne, sinon le pseudo lui-même.
+ */
+export function cleAvatar(
+  ligne: { pseudo: string; moi: boolean },
+  amis: readonly { id: string; pseudo: string }[],
+  moi: string | null,
+): string {
+  if (ligne.moi && moi) return moi;
+  return amis.find((a) => a.pseudo === ligne.pseudo)?.id ?? ligne.pseudo;
 }
 
 export interface DepsReleve {

@@ -298,10 +298,17 @@ export function caseDansFerme(c: CaseFerme, taille: number, cases?: RectangleCas
 
 /* ------------------------------------------------------------------ le geste */
 
-export type PhaseGeste = 'repos' | 'attente' | 'glisse';
+/**
+ * `leve` : appui long sur un objet qui a des boutons (Bouger, Vendre, Ranger) : il est soulevé
+ * sur place, l'anneau de boutons s'affiche ; si le doigt glisse sans se lever, on passe au glissé.
+ */
+export type PhaseGeste = 'repos' | 'attente' | 'leve' | 'glisse';
 
-/** Ce qu'un mouvement du doigt a changé. */
-export type SuiteMouvement = 'rien' | 'annule' | 'suit';
+/**
+ * Ce qu'un mouvement du doigt a changé. `decolle` : l'objet soulevé avec son anneau part avec le
+ * doigt (geste rapide d'avant : appui long puis glisser), il suit désormais le doigt.
+ */
+export type SuiteMouvement = 'rien' | 'annule' | 'suit' | 'decolle';
 
 /**
  * Le geste d'un doigt sur un objet, sans horloge ni DOM (le minuteur de l'appui long est dans le
@@ -317,11 +324,18 @@ export class GesteDeplacement<T extends string = ObjetId> {
   private avaler = false;
 
   /**
-   * Doigt posé sur `objet` (ou ailleurs : `null`). `tout de suite` : objet déjà choisi, il suit
-   * le doigt sans appui long. Rend vrai si le geste commence (il faut alors lancer le minuteur
-   * de l'appui long, sauf `toutDeSuite`).
+   * Doigt posé sur `objet` (ou ailleurs : `null`). `toutDeSuite` : objet déjà choisi, il suit
+   * le doigt sans appui long (`true`), ou objet déjà soulevé avec son anneau (`'leve'` : il
+   * suivra le doigt dès que celui-ci glisse). Rend vrai si le geste commence (il faut alors lancer
+   * le minuteur de l'appui long, sauf `toutDeSuite`).
    */
-  poser(doigt: number, x: number, y: number, objet: T | null, toutDeSuite = false): boolean {
+  poser(
+    doigt: number,
+    x: number,
+    y: number,
+    objet: T | null,
+    toutDeSuite: boolean | 'leve' = false,
+  ): boolean {
     // Un nouvel appui : l'éventuel toucher court avalé est passé.
     this.avaler = false;
     if (this.phase !== 'repos') {
@@ -334,7 +348,7 @@ export class GesteDeplacement<T extends string = ObjetId> {
     this.objet = objet;
     this.x = x;
     this.y = y;
-    this.phase = toutDeSuite ? 'glisse' : 'attente';
+    this.phase = toutDeSuite === 'leve' ? 'leve' : toutDeSuite ? 'glisse' : 'attente';
     return true;
   }
 
@@ -348,28 +362,40 @@ export class GesteDeplacement<T extends string = ObjetId> {
       }
       return 'rien';
     }
+    if (this.phase === 'leve') {
+      if (Math.hypot(x - this.x, y - this.y) > TOLERANCE_PX) {
+        this.phase = 'glisse';
+        return 'decolle';
+      }
+      return 'rien';
+    }
     return this.phase === 'glisse' ? 'suit' : 'rien';
   }
 
-  /** Le minuteur de l'appui long est arrivé au bout : l'objet se soulève (vrai) s'il attendait. */
-  appuiLong(): boolean {
+  /**
+   * Le minuteur de l'appui long est arrivé au bout : l'objet se soulève (vrai) s'il attendait.
+   * `anneau` : il reste sur place avec ses boutons (phase `leve`), sinon il suit le doigt.
+   */
+  appuiLong(anneau = false): boolean {
     if (this.phase !== 'attente') return false;
-    this.phase = 'glisse';
+    this.phase = anneau ? 'leve' : 'glisse';
     return true;
   }
 
   /**
    * Le doigt se lève. 'lacher' : fin d'un glissé (le toucher court qui suit sera avalé) ;
-   * 'court' : toucher court sur l'objet (il garde son rôle habituel) ; 'rien' : autre doigt.
+   * 'anneau' : levé sur place après l'appui long (l'anneau de boutons reste, le toucher court qui
+   * suit est avalé) ; 'court' : toucher court sur l'objet (il garde son rôle habituel) ; 'rien' :
+   * autre doigt.
    */
-  lever(doigt: number): 'lacher' | 'court' | 'rien' {
+  lever(doigt: number): 'lacher' | 'anneau' | 'court' | 'rien' {
     if (doigt !== this.doigt) return 'rien';
     const phase = this.phase;
     this.phase = 'repos';
     this.doigt = null;
-    if (phase === 'glisse') {
+    if (phase === 'glisse' || phase === 'leve') {
       this.avaler = true;
-      return 'lacher';
+      return phase === 'glisse' ? 'lacher' : 'anneau';
     }
     return phase === 'attente' ? 'court' : 'rien';
   }

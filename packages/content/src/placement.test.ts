@@ -505,7 +505,7 @@ describe('réglages et textes du placement', () => {
   });
 
   it('textes courts, sans émoji', () => {
-    expect(TEXTES_PLACEMENT.astuce).toBe('Appui long pour déplacer.');
+    expect(TEXTES_PLACEMENT.astuce).toBe('Appui long : bouger, vendre ou ranger.');
     expect(TEXTES_PLACEMENT.tourner).toBe('Tourner');
     expect(TEXTES_PLACEMENT.bloque.length).toBeGreaterThan(0);
     expect(TEXTES_PLACEMENT.nidOccupe).toBe('Chut, le nid est occupé !');

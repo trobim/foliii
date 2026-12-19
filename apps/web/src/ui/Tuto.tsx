@@ -32,6 +32,7 @@ export function repereDe(cible: CibleEcran, reperes: Reperes = reperesTuto): Rep
   return {
     x: b.left + b.width / 2,
     y: b.top + b.height / 2,
+    haut: b.top,
     rayon: Math.max(b.width, b.height) / 2 + 10,
     visible: true,
   };

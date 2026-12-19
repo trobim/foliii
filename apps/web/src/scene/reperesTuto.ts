@@ -11,13 +11,18 @@ import type { CibleSceneTuto } from '@foliii/content';
  * Seuls les repères demandés (`demander`) sont calculés : rien ne tourne quand le tuto se tait.
  */
 
-/** Une cible de la scène, ou un cochon d'Inde précis (`cochon:<id>`, ex. celui à confier). */
-export type NomRepere = CibleSceneTuto | `cochon:${string}`;
+/**
+ * Une cible de la scène, un cochon d'Inde précis (`cochon:<id>`, ex. celui à confier), ou Piquou
+ * (`piquou` : la bulle à icône de l'interface se pose au-dessus de sa tête).
+ */
+export type NomRepere = CibleSceneTuto | 'piquou' | `cochon:${string}`;
 
 export interface RepereEcran {
   /** Centre de l'objet à l'écran (px CSS, depuis le coin haut gauche de la fenêtre). */
   x: number;
   y: number;
+  /** Haut de l'objet à l'écran (px) : la bulle de Piquou se pose juste au-dessus. */
+  haut: number;
   /** Demi-taille de l'objet à l'écran (px), pour le trou du projecteur. */
   rayon: number;
   /** Faux : l'objet est absent, derrière la caméra ou hors de l'écran. */
@@ -47,6 +52,7 @@ export function nomObjet(
 ): { nom: string } | { prefixe: string } | null {
   if (repere.startsWith('cochon:')) return { nom: `cochon-${repere.slice('cochon:'.length)}` };
   if (repere === 'cochonEnvie') return cochonEnvie ? { nom: `cochon-${cochonEnvie}` } : null;
+  if (repere === 'piquou') return { nom: 'piquou-corps' };
   return NOMS[repere as CibleSceneTuto] ?? null;
 }
 
@@ -89,7 +95,7 @@ export function repereDeBoite(
     x <= ecran.left + ecran.width &&
     y >= ecran.top &&
     y <= ecran.top + ecran.height;
-  return { x, y, rayon, visible };
+  return { x, y, haut: yMin, rayon, visible };
 }
 
 /** Le magasin des repères (un seul pour le jeu). */

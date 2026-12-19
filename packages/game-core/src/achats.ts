@@ -14,7 +14,7 @@ import {
 } from '@foliii/content';
 import { HEURE, MAX } from './etat';
 import { niveauDe } from './niveaux';
-import { aDeLaPlacePour, poserAchat } from './placement';
+import { aDeLaPlacePour, achatsInstalles, poserAchat } from './placement';
 import { avancerQuete } from './quetes';
 import { cotesLibres, estCoteFerme, estExtension } from './extensions';
 import { reparerNids } from './nids';
@@ -201,8 +201,10 @@ export function acheter(
  */
 export function confortFerme(ferme: Ferme): number {
   let points = 0;
+  // Un objet rangé dans la réserve ne donne rien (`achatsInstalles`).
+  const installes = achatsInstalles(ferme);
   for (const a of ACHATS) {
-    if (a.effet.genre === 'confort' && aAchete(ferme, a.id)) points += a.effet.points;
+    if (a.effet.genre === 'confort' && installes.includes(a.id)) points += a.effet.points;
   }
   for (const m of modulesDe(ferme)) {
     const effet = modeleModule(m.sorte).effet;
@@ -219,6 +221,7 @@ export function besoinsAuto(
   ferme: Ferme,
 ): { besoin: BesoinAuto | 'bonheur'; maintenu: number; remonteeParHeure: number }[] {
   const confort = confortFerme(ferme);
+  const installes = achatsInstalles(ferme);
   const bonheur =
     confort > 0
       ? [
@@ -232,7 +235,7 @@ export function besoinsAuto(
   return [
     ...bonheur,
     ...ACHATS.flatMap((a) =>
-      a.effet.genre === 'besoinAuto' && aAchete(ferme, a.id)
+      a.effet.genre === 'besoinAuto' && installes.includes(a.id)
         ? [
             {
               besoin: a.effet.besoin,

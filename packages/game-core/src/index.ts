@@ -75,6 +75,7 @@ export {
   dispositionDepart,
   dispositionValide,
   estRotation,
+  achatsInstalles,
   objetsPresents,
   peutPoser,
   portillonDe,
@@ -83,6 +84,16 @@ export {
   type RaisonPose,
   type VerdictPose,
 } from './placement';
+/* Appui long sur un objet : bouger, vendre, ranger ; la réserve (objets rangés). */
+export {
+  estEnReserve,
+  gestesObjet,
+  prixRevente,
+  rangerObjet,
+  reserveDe,
+  sortirDeReserve,
+  vendreObjet,
+} from './reserve';
 /* Maison en modules : pièces collées à la cabane, étages, tunnels (règles et lecture pour la scène). */
 export {
   empriseSol,

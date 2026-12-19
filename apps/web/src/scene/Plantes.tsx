@@ -7,6 +7,8 @@ import { Bloc, GEO, mat } from './partage';
 import type { Palette } from './palettes';
 import type { DeplacementEnScene, PlacementEnScene } from './placementScene';
 import { useTaille } from './planContexte';
+import { estPlante } from '@foliii/content';
+import { useObjetsFretillants } from './fretille';
 import {
   champignonsDe,
   dessinsPlantes,
@@ -254,7 +256,12 @@ export function Plantes({
   mouvementReduit?: boolean | undefined;
 }): JSX.Element {
   const taille = useTaille();
-  const soulevee = planteSoulevee(deplacement);
+  // Une plante touchée (toucher court) quitte le lot le temps de frétiller.
+  const fretillantes = useObjetsFretillants();
+  const soulevee =
+    planteSoulevee(deplacement) ??
+    fretillantes.find((o) => placement.presents.includes(o) && estPlante(o)) ??
+    null;
   const cle = `${taille}|${soulevee ?? ''}|${placement.presents.join(',')}|${JSON.stringify(
     placement.disposition,
   )}`;

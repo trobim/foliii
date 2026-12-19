@@ -28,7 +28,6 @@ import {
   type AchatId,
   type IdNouveau,
   type TuileGuide,
-  type ConstructionId,
   type CoteFerme,
   type EmojiAmiId,
   type GesteId,
@@ -107,6 +106,7 @@ import {
   nouveautesAMontrer,
   colonnesAventures,
   type ColonnesAventures,
+  reserveDe,
 } from '@foliii/game-core';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import { choisirMiniDefi, Course, MiniDefi, type MiniDefiId } from '../minigames';
@@ -121,7 +121,7 @@ import {
 } from './CacheCache';
 import { FOV_PRAIRIE } from '../scene/CameraLibre';
 import { nidEnScene } from '../scene/nidScene';
-import { marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
+import { ACHATS_EMPLACEMENT, marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
 import { DUREE_DEPART_MS } from '../scene/marchePlan';
 import { MontGivre } from '../scene/MontGivre';
 import { ReperesTuto } from '../scene/ReperesTuto';
@@ -163,16 +163,17 @@ import {
 import { Cadrage } from './Cadrage';
 import {
   CarteSansCompte,
-  Copains,
+  Courrier,
   texteErreurAmis,
+  VUE_LETTRES,
   type AmiChoisi,
-  type OngletCopains,
-} from './Copains';
+  type VueCourrier,
+} from './Courrier';
 import { Offrir } from './Offrir';
 import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
 import { Carnet } from './Carnet';
-import { CarteConstruction, Catalogue } from './Construire';
+import { Catalogue } from './Construire';
 import { estConstruction } from './constructions';
 import { CLE_CARNET_VU, lireVues, pagesNouvelles } from './carnet';
 import { DialogueNom, DialoguePerou } from './Dialogues';
@@ -256,7 +257,23 @@ import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
 import { PastillePieces } from './PastillePieces';
 import { PastilleAdoptions } from './VoyageNeige';
-import { BullePiquou, Piquou } from './Piquou';
+import {
+  BoutonCourrier,
+  BullePiquou,
+  BulleScenePiquou,
+  CartePiquou,
+  PiquouClavier,
+} from './Piquou';
+import {
+  ajouterAuJournal,
+  ecrireJournal,
+  entreesDesEvenements,
+  iconeBulle,
+  lireJournal,
+  toutVu,
+  type NouvelleEntree,
+} from './journal';
+import { nombreALire } from './amis';
 import { Reglages } from './Reglages';
 import { santeBarre } from './santeBarre';
 import {
@@ -293,6 +310,9 @@ import {
   type Ancrage,
 } from './deplacement';
 import { GestePlacement, type PointSol } from './GestePlacement';
+import { AnneauObjet } from './AnneauObjet';
+import { boutonsAnneau, fretilleAuToucher, type IdBoutonAnneau } from './anneauObjet';
+import { fretiller } from '../scene/fretille';
 import { GesteAventures } from './GesteAventures';
 import { colonnesDans, largeurBande } from '../scene/aventurePlan';
 import { planDe } from '../scene/plan';
@@ -304,6 +324,8 @@ const ENTREES_MONT_GIVRE = ['carnet'] as const;
 
 /** Le « click » d'un toucher court arrive dans ce délai après le lever du doigt (ms). */
 const ATTENTE_CLIC_MS = 150;
+/** Hauteur (unités de la scène) du haut d'un objet soulevé : l'anneau de boutons va au-dessus. */
+const HAUTEUR_ANNEAU_OBJET = 1.1;
 
 /** Durée d'affichage du message de réaction. */
 const DUREE_REACTION_MS = 3500;
@@ -434,8 +456,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * réaction). Niveaux gagnés, quêtes finies, cartes postales : toujours annoncés.
    * Une nouvelle montrée pendant le bilan d'absence lui fait laisser la place.
    */
+  /** Le journal de Piquou note les naissances et pages du carnet (branché plus bas). */
+  const refJournal = useRef<(nouvelles: NouvelleEntree[]) => void>(() => {});
   const annoncer = useCallback(
     (evenements: Evenement[]) => {
+      refJournal.current(entreesDesEvenements(evenements));
       const textes: string[] = [];
       for (const e of evenements) {
         if (e.type === 'villageoisArrive' || e.type === 'enviePropose') continue;
@@ -476,9 +501,51 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   );
   /** J5 : la boîte aux lettres (relevée par l'API, drapeau levé s'il y a du nouveau). */
   const amis = useAmis(compte.api, compte.joueur?.id ?? null);
-  /** J5 : carte « Copains » ouverte (avec son onglet). */
-  const [copains, setCopains] = useState<OngletCopains | null>(null);
-  /** J5 : carte « Offrir à Lulu » (par-dessus la carte Copains, qui revient après « Non »). */
+
+  /*
+   * Le journal de Piquou (« Quoi de neuf ? » de sa carte, bulle au-dessus de sa tête) : gardé
+   * sur l'appareil, par compte et par ferme (game-core n'a pas d'historique).
+   */
+  const joueurJournal = compte.joueur?.id ?? null;
+  const fermeJournal = ferme.creeLe;
+  const cleJournalCourant = `${joueurJournal ?? ''}|${fermeJournal}`;
+  const [etatJournal, setEtatJournal] = useState(() => ({
+    cle: cleJournalCourant,
+    entrees: lireJournal(stockage, joueurJournal, fermeJournal),
+  }));
+  if (etatJournal.cle !== cleJournalCourant) {
+    setEtatJournal({
+      cle: cleJournalCourant,
+      entrees: lireJournal(stockage, joueurJournal, fermeJournal),
+    });
+  }
+  const journal = etatJournal.cle === cleJournalCourant ? etatJournal.entrees : [];
+  const noterAuJournal = useCallback(
+    (nouvelles: NouvelleEntree[]) => {
+      if (nouvelles.length === 0) return;
+      setEtatJournal((j) => {
+        const entrees = ajouterAuJournal(j.entrees, nouvelles, Date.now());
+        ecrireJournal(stockage, joueurJournal, fermeJournal, entrees);
+        return { ...j, entrees };
+      });
+    },
+    [stockage, joueurJournal, fermeJournal],
+  );
+  useLayoutEffect(() => {
+    refJournal.current = noterAuJournal;
+  }, [noterAuJournal]);
+  /** La carte de Piquou s'ouvre : tout le journal est vu (la bulle bébé ou livre s'en va). */
+  const journalVu = useCallback(() => {
+    setEtatJournal((j) => {
+      if (j.entrees.every((e) => e.vu)) return j;
+      const entrees = toutVu(j.entrees);
+      ecrireJournal(stockage, joueurJournal, fermeJournal, entrees);
+      return { ...j, entrees };
+    });
+  }, [stockage, joueurJournal, fermeJournal]);
+  /** L'écran Courrier ouvert (avec sa vue : lettres, fiche d'un ami, classement). */
+  const [courrier, setCourrier] = useState<VueCourrier | null>(null);
+  /** J5 : carte « Offrir à Lulu » (à la place du Courrier, qui revient sur la fiche après « Non »). */
   const [offrirA, setOffrirA] = useState<AmiChoisi | null>(null);
   /** J5 : boîte touchée sans compte : « Crée un compte pour jouer avec tes copains ! ». */
   const [sansCompte, setSansCompte] = useState(false);
@@ -610,7 +677,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** J6 : catalogue « Construire » (« + » → Construire), plein écran. */
   const [catalogue, setCatalogue] = useState(false);
   /** J6 : carte d'une construction posée (toucher court dans la scène). */
-  const [carteConstruction, setCarteConstruction] = useState<ConstructionId | null>(null);
   /** Carnet ouvert, avec les pages nouvelles depuis la dernière visite (figées à l'ouverture). */
   const [carnet, setCarnet] = useState<ReadonlySet<TypeId> | null>(null);
   /**
@@ -799,7 +865,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setPlusOuvert(false);
     setReglagesOuverts(false);
     setAideOuverte(false);
-    setCopains(null);
+    setCourrier(null);
     setOffrirA(null);
     setSansCompte(false);
     setGivreChoisi(null);
@@ -821,9 +887,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /* ---------- J5 : les copains ---------- */
 
   const relever = amis.relever;
-  /** Ferme la carte Copains ; la boîte est relue (les dessins lus ne relèvent plus le drapeau). */
-  const fermerCopains = useCallback(() => {
-    setCopains(null);
+  /** Ferme le Courrier ; la boîte est relue (les dessins lus ne relèvent plus le drapeau). */
+  const fermerCourrier = useCallback(() => {
+    setCourrier(null);
     setOffrirA(null);
     void relever();
   }, [relever]);
@@ -939,13 +1005,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         fermerCacheCache();
         return;
       }
-      // J5 : Offrir revient à la carte Copains ; Copains, la petite carte et la visite se ferment.
+      // J5 : Offrir revient à la fiche de l'ami ; le Courrier, la petite carte et la visite se ferment.
       if (offrirA) {
         setOffrirA(null);
         return;
       }
-      if (copains) {
-        fermerCopains();
+      if (courrier) {
+        fermerCourrier();
         return;
       }
       if (sansCompte) {
@@ -982,10 +1048,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setCoteAchat(null);
         return;
       }
-      if (carteConstruction) {
-        setCarteConstruction(null);
-        return;
-      }
       if (catalogue) {
         setCatalogue(false);
         return;
@@ -1015,11 +1077,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carteCompte,
     confirmation,
     achatOuvert,
-    carteConstruction,
     catalogue,
     offrirA,
-    copains,
-    fermerCopains,
+    courrier,
+    fermerCourrier,
     sansCompte,
     visite,
     quitterVisite,
@@ -1407,6 +1468,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const dernierEmplacement = useRef(Number.NEGATIVE_INFINITY);
   /** Toucher un emplacement (mangeoire, abreuvoir), dans tous ses états : sa carte d'achat. */
   const toucherEmplacement = (achat: AchatEmplacement) => {
+    // Mangeoire ou abreuvoir installés : plus de carte, l'objet frétille (toucherObjet).
+    if (ferme.achats.includes(achat) && objetsPresents(ferme).includes(achat)) return;
     dernierEmplacement.current = performance.now();
     fermerMenu();
     setSalue(false);
@@ -1560,6 +1623,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setSalue(false);
     reagir(texteDe(r.message));
     if (!r.ok) return;
+    noterAuJournal([
+      {
+        genre: 'adoption',
+        prenom: prenomConfirmation ?? '',
+        nom: cochonAConfier.nom,
+        pieces: Math.max(0, r.ferme.pieces - ferme.pieces),
+      },
+    ]);
     const depart: Depart = {
       cochonId: cochonAConfier.id,
       type: cochonAConfier.type,
@@ -1598,13 +1669,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     } else reagir(texteDe(r.message));
   };
 
+  /**
+   * Toucher Piquou dans la ferme (ou sa bulle, ou son bouton caché) : sa carte s'ouvre. Les
+   * récompenses se prennent dans la carte (« Prendre »).
+   */
   const ouvrirAide = () => {
-    // Une quête finie : le toucher donne la récompense (la carte s'ouvrira au toucher suivant).
-    if (queteATerminer(ferme)) {
-      recompenseQuete();
-      return;
-    }
+    // Le toucher court garde son rôle (la carte) : l'astuce du déplacement attend.
+    dernierEmplacement.current = performance.now();
+    setSalue(false);
     setAideOuverte(true);
+    journalVu();
     // La carte prend la place du haut : la réaction en cours s'efface.
     setReaction(null);
     setPlusOuvert(false);
@@ -1662,6 +1736,56 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     return r.ok;
   };
 
+  /**
+   * Appui long sur un objet qui se vend ou se range (Fabio, 19 décembre 2026, rendu OBJ-A-anneau) :
+   * il se soulève sur place et ses boutons (Bouger, Vendre, Ranger) apparaissent au-dessus.
+   * `confirmeVente` : « Vendre » touché une fois, il attend « Sûr ? ».
+   */
+  const [anneau, setAnneau] = useState<{
+    objet: ObjetId;
+    confirmeVente: boolean;
+    clavier: boolean;
+  } | null>(null);
+  const boutonsDeLAnneau = useMemo(
+    () => (anneau ? boutonsAnneau(ferme, anneau.objet) : []),
+    [anneau, ferme],
+  );
+  // L'objet a quitté la ferme (vendu ou rangé ailleurs) : l'anneau se ferme.
+  if (anneau && boutonsDeLAnneau.length === 0) setAnneau(null);
+
+  /** Appui long (ou jeton clavier) sur un objet à anneau : soulevé sur place, boutons au-dessus. */
+  const ouvrirAnneau = (objet: ObjetId, clavier = false) => {
+    if (!astuceDite()) retenirAstuce();
+    jouer('hop');
+    fermerMenu();
+    setAchatOuvert(null);
+    setCoteAchat(null);
+    setSalue(false);
+    setDeplacement(null);
+    setAnneau({ objet, confirmeVente: false, clavier });
+  };
+  const fermerAnneau = () => setAnneau(null);
+
+  /** Un bouton de l'anneau : Bouger (mode déplacement), Vendre (deux touchers), Ranger. */
+  const boutonAnneau = (id: IdBoutonAnneau) => {
+    if (!anneau) return;
+    const { objet } = anneau;
+    if (id === 'bouger') {
+      setAnneau(null);
+      ouvrirDeplacement(objet, ferme.disposition[objet], anneau.clavier);
+      return;
+    }
+    if (id === 'vendre' && !anneau.confirmeVente) {
+      setAnneau({ ...anneau, confirmeVente: true });
+      return;
+    }
+    setAnneau(null);
+    const r = faire(
+      id === 'vendre' ? { type: 'vendreObjet', objet } : { type: 'rangerObjet', objet },
+    );
+    reagir(texteDe(r.message));
+  };
+
   /** Appui long sur un objet (ou reprise de l'objet choisi) : il se soulève et suit le doigt. */
   const soulever = (objet: ObjetId, sol: PointSol) => {
     const retenu = texteRetenu(ferme, objet);
@@ -1672,9 +1796,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const ici = ferme.disposition[objet];
     // Le joueur a trouvé le geste : l'astuce n'a plus besoin d'être dite.
     if (!astuceDite()) retenirAstuce();
+    // Appui long puis glisser sur un objet à anneau : on bouge directement.
+    const depuisAnneau = anneau?.objet === objet;
+    if (anneau) setAnneau(null);
     const meme = deplacement?.objet === objet;
-    if (!meme || !deplacement?.glisse) jouer('hop');
-    if (!meme) {
+    if ((!meme || !deplacement?.glisse) && !depuisAnneau) jouer('hop');
+    if (!meme && !depuisAnneau) {
       fermerMenu();
       setAchatOuvert(null);
       setCoteAchat(null);
@@ -1781,8 +1908,35 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setDeplacement(null);
   };
 
+  /**
+   * « Sortir » de la réserve (catalogue Construire) : l'objet revient à sa dernière place si elle
+   * va, sinon sur la première case possible (game-core `casesPossibles`), puis on l'ajuste comme
+   * après un achat (fantôme vert ou rouge au doigt, Tourner, OK).
+   */
+  const sortirDeLaReserve = (objet: ObjetId) => {
+    const avant = ferme.disposition[objet];
+    const sans: Ferme = { ...ferme, reserve: reserveDe(ferme).filter((o) => o !== objet) };
+    const ici = { i: avant.i, j: avant.j };
+    const vers = verifierPose(sans, objet, ici, avant.rotation).ok
+      ? ici
+      : (casesPossibles(sans, objet, avant.rotation)[0] ?? ici);
+    const r = faire({ type: 'sortirDeReserve', objet, vers, rotation: avant.rotation });
+    if (!r.ok) {
+      reagir(texteDe(r.message));
+      return;
+    }
+    setCatalogue(false);
+    setSalue(false);
+    dire(texteDe(r.message));
+    ouvrirDeplacement(objet, r.ferme.disposition[objet], false);
+  };
+
   /** Jeton clavier « Déplacer… » : l'objet choisi, posé mais ajustable. */
   const choisirAuClavier = (objet: ObjetId) => {
+    if (anneau?.objet === objet) {
+      fermerAnneau();
+      return;
+    }
     if (deplacement?.objet === objet) {
       validerDeplacement();
       return;
@@ -1791,6 +1945,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const retenu = texteRetenu(ferme, objet);
     if (retenu) {
       reagir(retenu);
+      return;
+    }
+    // Un objet qui se vend ou se range : ses boutons (Bouger, Vendre, Ranger), focus dessus.
+    if (boutonsAnneau(ferme, objet).length > 0) {
+      ouvrirAnneau(objet, true);
       return;
     }
     fermerMenu();
@@ -1850,6 +2009,19 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   useLayoutEffect(() => {
     toucheDeplacement.current = gererToucheDeplacement;
   });
+  // Échap : l'objet soulevé avec son anneau se repose, les boutons disparaissent.
+  const avecAnneau = anneau !== null;
+  useEffect(() => {
+    if (!avecAnneau) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setAnneau(null);
+    };
+    window.addEventListener('keydown', touche, { capture: true });
+    return () => window.removeEventListener('keydown', touche, { capture: true });
+  }, [avecAnneau]);
   const modeDeplacement = deplacement !== null;
   useEffect(() => {
     enDeplacement.current = modeDeplacement;
@@ -1867,12 +2039,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    * sur l'objet acheté), l'astuce attend (elle viendra après le premier achat).
    */
   const toucherObjet = (objet: ObjetId) => {
-    // J6 : une construction posée ouvre sa petite carte (sauf pendant son déplacement).
-    if (estConstruction(objet) && !refDeplacement.current) {
-      dernierEmplacement.current = performance.now();
-      fermerMenu();
-      setSalue(false);
-      setCarteConstruction(objet);
+    // Jouets, cachettes, plantes, mangeoire… (Fabio, 19 décembre 2026) : aucun menu, l'objet
+    // frétille ; l'astuce de l'appui long est dite une fois.
+    if (fretilleAuToucher(objet) && !refDeplacement.current) {
+      if (!mouvementReduit) fretiller(objet);
+      direAstuce();
       return;
     }
     if (astuceDite()) return;
@@ -1884,25 +2055,44 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   // Ce que la scène montre : l'objet levé, la case visée (verte ou rouge) et les cases possibles.
   const objetDeplace = deplacement?.objet ?? null;
   const rotationDeplacee = deplacement?.rotation ?? 0;
-  const { disposition, achats } = ferme;
+  const { disposition, achats, reserve } = ferme;
   const possibles = useMemo(
     () => (objetDeplace === null ? [] : casesPossibles(ferme, objetDeplace, rotationDeplacee)),
-    // Recalculées seulement quand la disposition, les achats, l'objet ou sa rotation changent.
+    // Recalculées seulement quand la disposition, les achats, la réserve, l'objet ou sa rotation changent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [disposition, achats, objetDeplace, rotationDeplacee],
+    [disposition, achats, reserve, objetDeplace, rotationDeplacee],
   );
-  const deplacementScene = deplacement
+  const poseAnneau = anneau ? ferme.disposition[anneau.objet] : null;
+  const deplacementScene = anneau
     ? {
-        objet: deplacement.objet,
-        rotation: deplacement.rotation,
-        coin: deplacement.coin,
-        valide:
-          deplacement.coin !== null &&
-          verifierPose(ferme, deplacement.objet, deplacement.coin, deplacement.rotation).ok,
-        possibles,
+        objet: anneau.objet,
+        rotation: poseAnneau!.rotation,
+        coin: { i: poseAnneau!.i, j: poseAnneau!.j },
+        valide: true,
+        possibles: [],
+        anneau: true,
       }
-    : null;
+    : deplacement
+      ? {
+          objet: deplacement.objet,
+          rotation: deplacement.rotation,
+          coin: deplacement.coin,
+          valide:
+            deplacement.coin !== null &&
+            verifierPose(ferme, deplacement.objet, deplacement.coin, deplacement.rotation).ok,
+          possibles,
+        }
+      : null;
   const refBarre = useRef<HTMLDivElement>(null);
+  const refAnneau = useRef<HTMLDivElement>(null);
+  /** Centre au sol et haut de l'objet soulevé avec son anneau (les boutons vont au-dessus). */
+  const centreAnneau =
+    anneau && poseAnneau
+      ? {
+          ...centreEmprise(anneau.objet, poseAnneau, tailleGrille(ferme)),
+          haut: HAUTEUR_ANNEAU_OBJET,
+        }
+      : null;
   const centreBarre =
     deplacement && !deplacement.glisse
       ? centreEmprise(
@@ -1925,7 +2115,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     !confirmation &&
     !achatOuvert &&
     !catalogue &&
-    carteConstruction === null &&
     construction === null &&
     rangerId === null;
 
@@ -2032,16 +2221,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     gardeMangerOuvert ||
     dialogue !== null ||
     carteCompte !== null ||
-    copains !== null ||
+    courrier !== null ||
     offrirA !== null ||
     sansCompte ||
     cartePoupi ||
-    carteConstruction !== null ||
     aideOuverte ||
     reglagesOuverts ||
     guideOuvert ||
     nouveau !== null ||
     deplacement !== null ||
+    anneau !== null ||
     (confirmation !== null && premiersPas?.id !== 'villageois');
 
   /** Fiche d'un cochon d'Inde, menu du nid ou de la cabane ouverts (menus posés dans la scène). */
@@ -2053,6 +2242,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     cabaneOuverte ||
     menuCulture !== null ||
     deplacement !== null ||
+    anneau !== null ||
     construction !== null;
   // La carte du garde-manger compte aussi pour le mode concentration (menuOuvert ci-dessous).
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
@@ -2065,10 +2255,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     aideOuverte ||
     carnet !== null ||
     catalogue ||
-    carteConstruction !== null ||
     carteCompte !== null ||
     compte.choix !== null ||
-    copains !== null ||
+    courrier !== null ||
     offrirA !== null ||
     sansCompte ||
     cartePoupi ||
@@ -2137,7 +2326,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       faire,
       peutJouerCacheCache(ferme, CHOCOLAT),
     );
-    if (!nouveau.avantJeu || parBouton) derniereNouveau.current = heureDeLAppui();
+    if (!nouveau.avantJeu || parBouton) {
+      derniereNouveau.current = heureDeLAppui();
+      // La nouveauté rejoint le « Quoi de neuf ? » de Piquou (bulle livre jusqu'à la carte).
+      noterAuJournal([{ genre: 'nouveaute', id: nouveau.id }]);
+    }
     if (suite.genre === 'cacheCache') demarrerCacheCache(suite.premiere);
     else if (suite.genre === 'course') toucherCourse();
     else if (suite.genre === 'doigt') {
@@ -2180,6 +2373,25 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   // espacées de TUTO.ecartNouveautesMs.
   const dues = sansTuto || tuto.etape !== 'fini' ? [] : nouveautesAMontrer(ferme, { maintenant });
   const premiereDue = dues[0]?.id ?? null;
+  /** L'icône de la bulle au-dessus de Piquou (étoile > bébé > livre), ou rien. */
+  const iconeDuNeuf = iconeBulle({
+    recompense: queteATerminer(ferme) || queteDuJourATerminer(ferme),
+    journal,
+    nouveauteDue: premiereDue !== null,
+  });
+  // Jamais par-dessus un menu, un jeu, une visite, l'autre île ou les premiers pas.
+  const bulleScene =
+    iconeDuNeuf !== null &&
+    !menuOuvert &&
+    !premiersPas &&
+    !enVisite &&
+    !auMontGivre &&
+    !enCacheCache &&
+    !defi &&
+    !course &&
+    voyage === null
+      ? iconeDuNeuf
+      : null;
   const libreNouveau =
     premiereDue !== null &&
     !menuOuvert &&
@@ -2228,7 +2440,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     return { pieces: r.ferme.pieces - ferme.pieces, xp: r.ferme.xp - ferme.xp };
   };
 
-  /** J5 : toucher la boîte aux lettres : la carte Copains (ou, sans compte, la petite carte). */
+  /** Toucher le Courrier (coin ou boîte aux lettres) : ses lettres (ou, sans compte, la petite carte). */
   const toucherBoite = () => {
     // Le toucher court garde son rôle (le courrier) : l'astuce du déplacement attend.
     dernierEmplacement.current = performance.now();
@@ -2240,7 +2452,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     }
     // La carte « Quelle ferme garder ? » passe d'abord.
     if (compte.choix) return;
-    setCopains(amis.drapeau ? 'boite' : 'amis');
+    setCourrier(VUE_LETTRES);
     void relever();
   };
 
@@ -2248,7 +2460,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const ouvrirCadeau = async (c: CadeauRecu): Promise<CodeErreur | null> => {
     const r = await compte.echanger((revision) => compte.api.ouvrirCadeau(c.id, revision));
     if (!r.ok) return r.erreur;
-    setCopains(null);
+    setCourrier(null);
     setSalue(false);
     // game-core n'annonce pas un bébé reçu comme une naissance : on le dit ici.
     const recu = r.apres.cochons.find(
@@ -2278,7 +2490,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     void relever();
     if (!r.ok) return r.erreur;
     setOffrirA(null);
-    setCopains(null);
+    setCourrier(null);
     setSelectionId(null);
     setSalue(false);
     dire(
@@ -2641,6 +2853,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 }
                 boite={{ drapeau: !enVisite && amis.drapeau }}
                 onToucherBoite={enVisite || enModeConstruction ? undefined : toucherBoite}
+                onToucherPiquou={enVisite || enModeConstruction ? undefined : ouvrirAide}
                 course
                 onToucherCourse={enVisite || enModeConstruction ? undefined : toucherCourse}
                 deplacement={enVisite || enCacheCache ? null : deplacementScene}
@@ -2678,9 +2891,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onLacher={lacher}
           onAnnuler={annulerGlisse}
           onToucherCourt={toucherObjet}
-          onToucherAilleurs={validerDeplacement}
+          onToucherAilleurs={anneau ? fermerAnneau : validerDeplacement}
           boutons={refBarre}
           centreBoutons={centreBarre}
+          anneau={anneau?.objet ?? null}
+          aUnAnneau={(objet) => boutonsAnneau(ferme, objet).length > 0}
+          onLever={ouvrirAnneau}
+          boutonsAnneau={refAnneau}
+          centreAnneau={centreAnneau}
         />
         <GesteModule
           actif={construction !== null && rangerId === null && !enVisite && !auMontGivre}
@@ -2785,13 +3003,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
         <NidClavier ouvert={nidOuvert} onToucher={() => ouvrirNid(null)} />
         <BoiteClavier drapeau={amis.drapeau} onToucher={toucherBoite} />
+        <PiquouClavier ouverte={aideOuverte} onToucher={ouvrirAide} />
         <CourseClavier onToucher={toucherCourse} />
         <VillageoisClavier
           villageois={villageois}
           actifId={confier}
           onToucher={toucherVillageois}
         />
-        <EmplacementsClavier onToucher={toucherEmplacement} />
+        <EmplacementsClavier
+          onToucher={toucherEmplacement}
+          installes={ACHATS_EMPLACEMENT.filter((a) => presents.includes(a))}
+        />
         <TerrainsClavier cotes={marcheVue.terrains?.cotes ?? []} onToucher={toucherTerrain} />
         <CulturesClavier
           pots={potsPresents(ferme).map((p) => POTS.indexOf(p))}
@@ -2873,23 +3095,21 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {/* Place réservée : quêtes (J3), au milieu du bord gauche. */}
       <div className="zone zone-quetes place" aria-hidden="true" />
 
-      <div className={coin(aideOuverte, 'bas-gauche')}>
-        {/* Piquou dans le coin (demande de Fabio) : sa carte s'ouvre vers le haut. */}
-        <Piquou
-          aideOuverte={aideOuverte}
-          onAide={ouvrirAide}
-          onFermerAide={() => setAideOuverte(false)}
-          niveau={niveauDe(ferme.xp)}
-          quete={queteEnCours(ferme)}
-          quetesDuJour={quetesDuJourEnCours(ferme)}
-          badge={queteATerminer(ferme) || queteDuJourATerminer(ferme)}
-          onRecompense={recompenseQuete}
-          onRecompenseDuJour={recompenseQueteDuJour}
-          conseil={texteDuCactus(ferme, false)}
-          onGuide={() => {
-            setAideOuverte(false);
-            setGuideOuvert(true);
-          }}
+      {/* Bulle à icône au-dessus de Piquou dans la ferme : il y a du neuf (rendu COUR-B-icone). */}
+      {bulleScene && (
+        <BulleScenePiquou
+          icone={bulleScene}
+          mouvementReduit={mouvementReduit}
+          onToucher={ouvrirAide}
+        />
+      )}
+
+      <div className={coin(false, 'bas-gauche')}>
+        {/* Le courrier dans le coin (rendu COUR-B-icone) : copains, cadeaux et dessins. */}
+        <BoutonCourrier
+          nombre={nombreALire(amis.nouvelles)}
+          ouvert={courrier !== null || sansCompte}
+          onToucher={toucherBoite}
         />
       </div>
 
@@ -2937,6 +3157,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           }}
         />
       </div>
+
+      {anneau && boutonsDeLAnneau.length > 0 && (
+        <AnneauObjet
+          ref={refAnneau}
+          objet={anneau.objet}
+          boutons={boutonsDeLAnneau}
+          confirmeVente={anneau.confirmeVente}
+          focus={anneau.clavier}
+          onBouton={boutonAnneau}
+        />
+      )}
 
       {deplacement?.ajuste && (
         <BarrePlacement
@@ -3131,19 +3362,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       )}
 
       {catalogue && (
-        <Catalogue ferme={ferme} onChoisir={setAchatOuvert} onFermer={() => setCatalogue(false)} />
-      )}
-
-      {carteConstruction && (
-        <CarteConstruction
-          id={carteConstruction}
-          onFermer={() => setCarteConstruction(null)}
-          onDeplacer={() => {
-            const objet = carteConstruction;
-            setCarteConstruction(null);
-            retenirAstuce();
-            ouvrirDeplacement(objet, ferme.disposition[objet], false);
-          }}
+        <Catalogue
+          ferme={ferme}
+          onChoisir={setAchatOuvert}
+          onSortir={sortirDeLaReserve}
+          onFermer={() => setCatalogue(false)}
         />
       )}
 
@@ -3227,13 +3450,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       )}
 
       {/* « Quelle ferme garder ? » attend : pas de cadeau avant (la ferme n'est pas rattachée). */}
-      {copains && !offrirA && !compte.choix && (
-        <Copains
+      {courrier && !offrirA && !compte.choix && (
+        <Courrier
           api={compte.api}
           nouvelles={amis.nouvelles}
-          onglet={copains}
-          onOnglet={setCopains}
-          onFermer={fermerCopains}
+          moi={compte.joueur?.id ?? null}
+          vue={courrier}
+          onVue={setCourrier}
+          onFermer={fermerCourrier}
           onVisiter={(ami) => void visiter(ami)}
           onOffrir={setOffrirA}
           onOuvrir={ouvrirCadeau}
@@ -3247,8 +3471,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           maintenant={maintenant}
           onOffrir={offrir}
           onRetour={() => {
+            // « Non » ou la croix : retour à la fiche de cet ami.
+            setCourrier({ vue: 'ami', id: offrirA.id });
             setOffrirA(null);
-            setCopains('amis');
           }}
         />
       )}
@@ -3339,6 +3564,22 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           id={nouveau.id}
           onBouton={() => fermerNouveau(true)}
           onFermer={() => fermerNouveau(false)}
+        />
+      )}
+      {aideOuverte && (
+        <CartePiquou
+          onFermer={() => setAideOuverte(false)}
+          conseil={texteDuCactus(ferme, false)}
+          niveau={niveauDe(ferme.xp)}
+          quete={queteEnCours(ferme)}
+          quetesDuJour={quetesDuJourEnCours(ferme)}
+          journal={journal}
+          onRecompense={recompenseQuete}
+          onRecompenseDuJour={recompenseQueteDuJour}
+          onGuide={() => {
+            setAideOuverte(false);
+            setGuideOuvert(true);
+          }}
         />
       )}
       {guideOuvert && (

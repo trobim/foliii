@@ -168,8 +168,8 @@ test.describe('Menu en cercle autour du cochon', () => {
 });
 
 test.describe('Piquou', () => {
+  // Piquou se touche dans la ferme ; son bouton caché (clavier) fait la même chose.
   const aide = (page: Page) => bouton(page, 'Aide de Piquou');
-  const bulleAide = (page: Page) => page.getByRole('region', { name: 'Comment jouer ?' });
   const carteDePiquou = (page: Page) => page.getByRole('region', { name: 'Carte de Piquou' });
 
   test('ses messages se montrent seuls puis se replient seuls ; le dernier reste dans la page', async ({
@@ -208,18 +208,20 @@ test.describe('Piquou', () => {
     await expect(cactus(page)).toHaveClass(/masque/);
   });
 
-  test("toucher Piquou ouvre l'aide des gestes ; elle se ferme par son bouton, Échap ou un appui ailleurs", async ({
+  test('toucher Piquou ouvre sa carte (« Quoi de neuf ? », Guide, Niveau) ; elle se ferme par sa croix ou Échap', async ({
     page,
   }) => {
     await ouvrir(page);
     await expect(aide(page)).toHaveAttribute('aria-expanded', 'false');
-    await expect(bulleAide(page)).toHaveCount(0);
-    await aide(page).click();
+    await expect(carteDePiquou(page)).toHaveCount(0);
+    await appuyer(aide(page));
     await expect(aide(page)).toHaveAttribute('aria-expanded', 'true');
-    await expect(bulleAide(page)).toBeVisible();
-    for (const geste of ['cochon d’Inde', 'cabane', 'Un doigt', 'Deux doigts']) {
-      await expect(bulleAide(page)).toContainText(geste);
-    }
+    await expect(carteDePiquou(page)).toBeVisible();
+    await expect(carteDePiquou(page).getByTestId('quoi-de-neuf')).toContainText('Quoi de neuf ?');
+    await expect(carteDePiquou(page).getByRole('button', { name: 'Guide' })).toBeVisible();
+    await expect(carteDePiquou(page).getByTestId('tuile-niveau')).toContainText('Niveau 1');
+    // « Comment jouer ? » a quitté la carte (le guide l'explique).
+    await expect(page.getByRole('region', { name: 'Comment jouer ?' })).toHaveCount(0);
     // L'aide prend la place de la bulle des messages (qui reste dans la page). Mode concentration :
     // les messages sont en `visibility: hidden`, donc absents de l'arbre d'accessibilité.
     await expect(page.getByRole('status', { name: 'Le cactus', includeHidden: true })).toHaveClass(
@@ -240,11 +242,12 @@ test.describe('Piquou', () => {
       .toBe(true);
     await expect(carteDePiquou(page).locator('.piquou-entete')).toContainText('Piquou');
     await bouton(page, 'Fermer l’aide').click();
-    await expect(bulleAide(page)).toHaveCount(0);
+    await expect(carteDePiquou(page)).toHaveCount(0);
     await expect(aide(page)).toHaveAttribute('aria-expanded', 'false');
-    await aide(page).click();
+    await appuyer(aide(page));
+    await expect(carteDePiquou(page)).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(bulleAide(page)).toHaveCount(0);
+    await expect(carteDePiquou(page)).toHaveCount(0);
   });
 });
 
@@ -300,7 +303,7 @@ test.describe('Mode concentration (fiche ouverte)', () => {
     for (const nom of ['Plus d’actions', 'Recentrer']) {
       await expect(bouton(page, nom)).toBeHidden();
     }
-    await expect(page.locator('.piquou')).toBeHidden();
+    await expect(page.locator('.bouton-courrier')).toBeHidden();
     await expect(page.locator('.bouton-reglages')).toBeHidden();
     await bouton(page, 'Foin').click();
     await expect(reaction(page)).toContainText(/\S/);
@@ -585,7 +588,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
         .filter((b) => b.l < 48 || b.h < 48),
     );
 
-  test('les coins (barre du haut, Réglages, Piquou, +) ont la même hauteur, les mêmes marges et sont alignés ; Recentrer au-dessus du +', async ({
+  test('les coins (barre du haut, Réglages, Courrier, +) ont la même hauteur, les mêmes marges et sont alignés ; Recentrer au-dessus du +', async ({
     page,
   }) => {
     await ouvrir(page);
@@ -597,12 +600,12 @@ test.describe('Écran dégagé et cibles tactiles', () => {
       return b;
     };
     // Haut : une seule barre fine et longue (niveau, pièces) de la gauche jusqu'à Réglages ;
-    // bas gauche : Piquou ; bas droite : le « + », Recentrer juste au-dessus (Fabio, 12/12/2026).
+    // bas gauche : le courrier (rendu COUR-B-icone, 19/12/2026) ; bas droite : le « + », Recentrer juste au-dessus (Fabio, 12/12/2026).
     const barre = await page.getByTestId('barre-progres').boundingBox();
     if (!barre) throw new Error('barre du haut invisible');
     const hg = barre;
     const hd = await boite('Réglages');
-    const bg = await boite('Aide de Piquou');
+    const bg = await boite('Courrier');
     const bd = await boite('Plus d’actions');
     const recentrer = await boite('Recentrer');
     // Même taille (au pixel près) pour les boutons ronds.
@@ -687,7 +690,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 });
 
 /** Contrôles fixes dont le centre est recouvert par autre chose (le menu ouvert, par exemple). */
-const CONTROLES_FIXES = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+const CONTROLES_FIXES = ['Recentrer', 'Courrier', 'Réglages', 'Plus d’actions'];
 function recouverts(page: Page, noms: string[] = CONTROLES_FIXES): Promise<string[]> {
   return page.evaluate((noms) => {
     const res: string[] = [];
@@ -712,7 +715,7 @@ function recouverts(page: Page, noms: string[] = CONTROLES_FIXES): Promise<strin
 }
 
 test.describe('Mode concentration : un menu ouvert efface le reste', () => {
-  const COINS = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+  const COINS = ['Recentrer', 'Courrier', 'Réglages', 'Plus d’actions'];
 
   for (const cochon of ['Popcorn', 'Chocolat']) {
     test(`le menu de ${cochon} efface les quatre coins, qui reviennent à la fermeture`, async ({
@@ -743,12 +746,14 @@ test.describe('Mode concentration : un menu ouvert efface le reste', () => {
       ['Réglages', () => expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible()],
       [
         'Aide de Piquou',
-        () => expect(page.getByRole('region', { name: 'Comment jouer ?' })).toBeVisible(),
+        () => expect(page.getByRole('region', { name: 'Carte de Piquou' })).toBeVisible(),
       ],
       ['Plus d’actions', () => expect(bouton(page, 'Boutique')).toBeVisible()],
     ];
     for (const [nom, ouvert] of panneaux) {
-      await bouton(page, nom).click();
+      // Piquou se touche dans la ferme : ici, son bouton caché (clavier).
+      if (nom === 'Aide de Piquou') await appuyer(bouton(page, nom));
+      else await bouton(page, nom).click();
       await ouvert();
       await expect(page.locator('.zone-messages')).toBeHidden();
       for (const autre of COINS.filter((c) => c !== nom)) {

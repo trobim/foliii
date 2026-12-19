@@ -36,6 +36,8 @@ export * from './neige';
 export * from './cacheCache';
 /* Tutoriel : premiers pas, cartes « Nouveau ! », guide de Piquou (voir tutoriel.ts). */
 export * from './tutoriel';
+/* Piquou touché dans la ferme, sa carte « Quoi de neuf ? » et le bouton Courrier (courrier.ts). */
+export * from './courrier';
 
 export type MondeId = 'neige' | 'volcan' | 'espace' | 'jungle';
 
@@ -1293,3 +1295,5 @@ export const CARTES_POSTALES: readonly CartePostale[] = [
     texte: '{nom} a un nouvel ami lama 🦙',
   },
 ];
+/* Appui long sur un objet : bouger, vendre, ranger ; la réserve (voir reserve.ts). */
+export * from './reserve';

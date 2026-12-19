@@ -22,7 +22,7 @@ import {
 } from '@foliii/game-core';
 import { MenuCochon } from './MenuCochon';
 import { MenuPlus } from './MenuPlus';
-import { Piquou } from './Piquou';
+import { CartePiquou } from './Piquou';
 import { Reglages } from './Reglages';
 import { BandeauTuto, CarteAccueilTuto, CarteNouveau, GuidePiquou } from './Tuto';
 import {
@@ -201,19 +201,17 @@ describe('guide de Piquou (rendu TUTO-5)', () => {
   it('carte de Piquou : bouton « Guide » ; Réglages : bouton « Tuto »', () => {
     const f = fermeDuMarche();
     const piquou = renderToStaticMarkup(
-      <Piquou
-        aideOuverte
-        onAide={rien}
-        onFermerAide={rien}
+      <CartePiquou
+        onFermer={rien}
         niveau={niveauDe(f.xp)}
         quete={null}
-        badge={false}
+        journal={[]}
         onRecompense={rien}
         conseil=""
         onGuide={rien}
       />,
     );
-    expect(piquou).toContain(`${TEXTES_TUTO.guide.bouton}</button>`);
+    expect(piquou).toContain(`${TEXTES_TUTO.guide.bouton}</span></button>`);
     const reglages = renderToStaticMarkup(
       <Reglages
         ouvert

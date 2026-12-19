@@ -120,6 +120,54 @@ export function IconePiquou({ classe }: Props) {
   );
 }
 
+/**
+ * Courrier (coin bas gauche, rendu COUR-A-point) : enveloppe crème dodue, rabat brun chaud et
+ * cachet en cœur rose, comme les objets en feutrine du jeu.
+ */
+export function IconeCourrier({ classe }: Props) {
+  return (
+    <svg
+      className={classe ? `icone ${classe}` : 'icone'}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {/* Ombre plus soutenue en bas, corps de l'enveloppe */}
+      <rect x="5" y="12" width="38" height="27" rx="6.5" fill="#e8c9a8" />
+      <rect x="5" y="11" width="38" height="25.5" rx="6.5" fill="#fff6e8" />
+      <rect
+        x="5"
+        y="11"
+        width="38"
+        height="27"
+        rx="6.5"
+        fill="none"
+        stroke="#7a5236"
+        strokeWidth="2.2"
+      />
+      {/* Plis du bas */}
+      <path
+        d="M7.5 35.5l12-9.5M40.5 35.5l-12-9.5"
+        fill="none"
+        stroke="#e0b493"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      {/* Rabat */}
+      <path
+        d="M6.5 13.5L24 27.5l17.5-14"
+        fill="none"
+        stroke="#7a5236"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Reflet */}
+      <path d="M10 15.5q3-2 6-2" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** Flèche de retour (écrans plein écran : carnet). */
 export function IconeRetour({ classe }: Props) {
   return (

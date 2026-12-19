@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AMIS } from '@foliii/content';
 import type { LigneClassement, Nouvelles } from '@foliii/protocol';
 import { creerApi, type Reponse } from './api';
-import { aDuNouveau, Releve, trierClassement } from './amis';
+import { aDuNouveau, nombreALire, Releve, trierClassement } from './amis';
 
 const SESSION = { accessToken: 'jeton', refreshToken: 'r', expireLe: 0 };
 const AMI = '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f';
@@ -188,6 +188,23 @@ describe('relève de la boîte aux lettres', () => {
 });
 
 describe('drapeau et classement', () => {
+  it('le compteur du courrier : cadeaux + demandes + dessins pas encore vus (0 sans nouvelles)', () => {
+    const QUAND = '2026-12-12T10:00:00Z';
+    expect(nombreALire(null)).toBe(0);
+    expect(nombreALire(VIDE)).toBe(0);
+    expect(
+      nombreALire({
+        ...VIDE,
+        demandes: 2,
+        cadeaux: [{ id: 7, dePseudo: 'Lulu', cadeau: { type: 'champignon' }, creeLe: QUAND }],
+        emojis: [
+          { id: 1, dePseudo: 'Lulu', emoji: 'rire', creeLe: QUAND, lu: false },
+          { id: 2, dePseudo: 'Zoé', emoji: 'coeur', creeLe: QUAND, lu: true },
+        ],
+      }),
+    ).toBe(4);
+  });
+
   it('le drapeau se lève pour un cadeau, un dessin ou une demande', () => {
     expect(aDuNouveau(null)).toBe(false);
     expect(aDuNouveau(VIDE)).toBe(false);
