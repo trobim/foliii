@@ -1,0 +1,56 @@
+name: Diagnostic ferme (temporaire)
+# Temporaire : compare la ferme Trobim de la sauvegarde du 18/12 (lecture seule, aucune écriture en base).
+# N'affiche qu'un résumé de jeu (cochons, achats, maison), rien de sensible.
+on:
+  push:
+    branches: [claude/project-thread-qaycfh]
+    paths: ['.github/workflows/diagnostic-ferme.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sauvegarde-prod-50259649075
+          run-id: 50259649075
+          github-token: ${{ github.token }}
+          path: telechargement
+      - name: Résumé de la ferme Trobim
+        shell: bash
+        run: |
+          set -euo pipefail
+          PHRASE=$(printf 'foliii-sauvegarde-v1:%s' "$DB_URL_PROD" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$PHRASE"
+          export PHRASE
+          mkdir -p clair
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:PHRASE -in telechargement/sauvegarde.tar.gz.enc | tar xz -C clair
+          cat > lire.py <<'PY'
+          import json, sys
+          ID = 'cf9fbfd1-1110-4405-802e-09769da76a1d'
+          lignes = open('clair/sauvegarde/donnees.sql', encoding='utf-8').read().split('\n')
+          dans = False; cols = None
+          for l in lignes:
+              if l.startswith('COPY "public"."fermes"') or l.startswith('COPY public.fermes'):
+                  dans = True; cols = [c.strip().strip('"') for c in l[l.index('(')+1:l.index(')')].split(',')]; continue
+              if dans:
+                  if l == '\\.': break
+                  v = l.split('\t')
+                  r = dict(zip(cols, v))
+                  if r['joueur_id'] != ID: continue
+                  d = json.loads(r['donnees'].encode().decode('unicode_escape').encode('latin-1').decode('utf-8'))
+                  print('revision', r['revision'], 'maj_le', r['maj_le'], 'version', r['version'])
+                  for k in ['xp','pieces','achats','maison','extensions','nidsEnPlus','carnet','champignons','verger','potager','recoltes']:
+                      print(k, '=', json.dumps(d.get(k), ensure_ascii=False))
+                  print('cles', sorted(d.keys()))
+                  print('nb cochons', len(d.get('cochons', [])))
+                  for c in d.get('cochons', []):
+                      print('cochon', json.dumps({k: c.get(k) for k in ['id','nom','type','sexe','parents','neLe']}, ensure_ascii=False))
+                  print('disposition', json.dumps(d.get('disposition'), ensure_ascii=False))
+          PY
+          python3 lire.py
+          rm -rf clair telechargement
