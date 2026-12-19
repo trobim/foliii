@@ -246,6 +246,38 @@ export const DispositionSchema = z.object({
   aireJeu: PoseSchema.optional(),
 });
 
+/** Maison en modules : une sorte de module (SORTES_MODULES de packages/content). */
+export const SorteModuleSchema = z.enum(['dormir', 'manger', 'jouer', 'tunnel']);
+
+/** Maison : un étage (1 = au sol, 3 au plus : ETAGES_MAISON.max de packages/content). */
+export const EtageMaisonSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+
+/**
+ * Maison : un module posé (coin aux plus petits i et j, étage). `offert` : posé avec un module
+ * offert. Forme de la maison (support, liaison, place au sol) vérifiée par game-core.
+ */
+export const ModuleMaisonSchema = CaseFermeSchema.extend({
+  id: Id,
+  sorte: SorteModuleSchema,
+  etage: EtageMaisonSchema,
+  offert: z.literal(true).optional(),
+});
+
+/** Maison en modules (19 décembre 2026) : 1 cabane + au plus 17 pièces et 4 tunnels (marge). */
+const MODULES_MAISON_MAX = 32;
+
+/**
+ * Maison en modules : les modules posés (ids uniques) et les modules offerts qui restent.
+ * Facultative, sans changement de version : absente = ancien joueur (`modulesOfferts`).
+ */
+export const MaisonSchema = z.object({
+  modules: z
+    .array(ModuleMaisonSchema)
+    .max(MODULES_MAISON_MAX)
+    .refine(idsUniques, { message: 'Deux modules ont le même id.' }),
+  offerts: z.number().int().min(0).optional(),
+});
+
 /**
  * Obsolète (PR 93, « monde plus grand ») : une case de la grille des zones. Lu seulement, pour
  * qu'une ancienne sauvegarde garde le côté de son pré : `migrerFerme` le change en extension.
@@ -475,6 +507,8 @@ export const FermeSchema = z
     cadeauxNiveau: z.number().int().min(1).optional(),
     /** Mini-jeu « La course » : prix du jour et meilleure place (facultatif à la lecture). */
     course: EtatCourseSchema.optional(),
+    /** Maison en modules (facultative, sans changement de version). */
+    maison: MaisonSchema.optional(),
   })
   .refine(
     (f) =>
@@ -570,6 +604,19 @@ export const ActionSchema = z.discriminatedUnion('type', [
     vers: CaseFermeSchema,
     rotation: RotationSchema,
   }),
+  /**
+   * Maison : poser un module (coin aux plus petits i et j) à cet étage. game-core vérifie toutes
+   * les règles (niveau, pièces, place au sol, support, liaison) et refuse gentiment.
+   */
+  z.object({
+    type: z.literal('poserModule'),
+    sorte: SorteModuleSchema,
+    i: CaseFermeSchema.shape.i,
+    j: CaseFermeSchema.shape.j,
+    etage: EtageMaisonSchema,
+  }),
+  /** Maison : ranger un module (prix rendu). Refus doux s'il porte un étage ou relie la maison. */
+  z.object({ type: z.literal('retirerModule'), id: Id }),
   /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle`. */
   z.object({
     type: z.literal('planter'),

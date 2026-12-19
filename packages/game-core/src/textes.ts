@@ -5,18 +5,30 @@ import {
   TEXTES_COURSE,
   TEXTES_CULTURES,
   TEXTES_CACHE_CACHE,
+  TEXTES_MAISON,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   TEXTES_PLACEMENT,
   VILLAGEOIS,
+  modeleModule,
 } from '@foliii/content';
 import type { Message, Valeurs } from './types';
 
-const CLES: readonly (keyof Valeurs)[] = ['nom', 'nom2', 'n', 'type', 'a', 'b', 'noms', 'duree'];
+const CLES: readonly (keyof Valeurs)[] = [
+  'nom',
+  'nom2',
+  'n',
+  'type',
+  'a',
+  'b',
+  'noms',
+  'duree',
+  'etage',
+];
 
 /**
  * Remplit un modèle de TEXTES. Avec une chaîne, remplace `{nom}` (usage J1) ; avec des valeurs,
- * remplace `{nom}`, `{nom2}`, `{n}`, `{type}`, `{a}`, `{b}`, `{noms}`, `{duree}`. Une valeur absente laisse le modèle.
+ * remplace `{nom}`, `{nom2}`, `{n}`, `{type}`, `{a}`, `{b}`, `{noms}`, `{duree}`, `{etage}`. Une valeur absente laisse le modèle.
  */
 export function remplirTexte(modele: string, valeurs?: string | Valeurs): string {
   if (valeurs === undefined) return modele;
@@ -62,6 +74,10 @@ function modeleDe(message: Message): string {
       return parChemin(TEXTES_CULTURES, message.cle);
     case 'neige':
       return parChemin(TEXTES_NEIGE, message.cle);
+    case 'maison':
+      return parChemin(TEXTES_MAISON, message.cle);
+    case 'module':
+      return modeleModule(message.cle).pose;
     default:
       return (TEXTES[message.groupe] as Record<string, string>)[message.cle] ?? '';
   }

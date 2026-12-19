@@ -75,6 +75,26 @@ export {
   type RaisonPose,
   type VerdictPose,
 } from './placement';
+/* Maison en modules : pièces collées à la cabane, étages, tunnels (règles et lecture pour la scène). */
+export {
+  empriseSol,
+  etagesDebloques,
+  modulesMaison,
+  modulesOfferts,
+  plafondSol,
+  posesPossibles,
+  poserModule,
+  retirerModule,
+  verifierModule,
+  voisinsMaison,
+  type NoeudMaison,
+  type PlaceModule,
+  type PoseModule,
+  type RaisonModule,
+  type VerdictModule,
+  type VoisinMaison,
+} from './maison';
+export type { EtageMaison, SorteModule } from '@foliii/content';
 /* Extensions : des bandes de terrain sur un côté entier de la ferme (rectangle, panneaux). */
 export {
   bandesFerme,

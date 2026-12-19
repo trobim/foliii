@@ -36,6 +36,8 @@ import { agirNeige, neigeDe, neigeDepart, rechargerAdoptions, type ActionNeige }
 import { aLeNid, auNid as nidDuCochon, avecNid, nidDe, nidsDe } from './nids';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
+import { poserModule, retirerModule } from './maison';
+import { evolutionsTerrain, figerMaison } from './maisonCases';
 import { finirCourse } from './course';
 import { donnerCadeauxNiveau } from './niveaux';
 import { avancerQuete, recompenserQuete } from './quetes';
@@ -214,10 +216,15 @@ function recevoirCartes(ferme: Ferme, t: number): Ferme {
   };
 }
 
-/** Nouvelle visite du joueur : avance le temps puis compte la visite. */
+/**
+ * Nouvelle visite du joueur : avance le temps puis compte la visite. Maison en modules : un
+ * ancien joueur qui avait agrandi sa cabane reçoit ses modules offerts (`maison` figée ; Piquou
+ * l'annonce, événement `maisonOfferte`).
+ */
 export function nouvelleVisite(ferme: Ferme, maintenant: number): Ferme {
   const f = avancerFerme(ferme, maintenant);
-  return { ...f, visites: f.visites + 1 };
+  const g = !f.maison && evolutionsTerrain(f) > 0 ? figerMaison(f) : f;
+  return { ...g, visites: g.visites + 1 };
 }
 
 /** Messages des vacances au Pérou et du nom des héros (TEXTES.reproduction). */
@@ -288,6 +295,8 @@ type ActionMarche = Extract<
       | 'recompenseQuete'
       | 'recompenseQueteDuJour'
       | 'deplacerObjet'
+      | 'poserModule'
+      | 'retirerModule'
       | 'finirCourse'
       | 'cacheCache';
   }
@@ -321,6 +330,8 @@ const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'recompenseQuete' ||
   a.type === 'recompenseQueteDuJour' ||
   a.type === 'deplacerObjet' ||
+  a.type === 'poserModule' ||
+  a.type === 'retirerModule' ||
   a.type === 'finirCourse' ||
   a.type === 'cacheCache';
 
@@ -375,6 +386,12 @@ function agirMarche(
       return resultat(recompenserQueteDuJour(f, action.quete));
     case 'deplacerObjet':
       return resultat(deplacerObjet(f, action.objet, action.vers, action.rotation));
+    case 'poserModule':
+      return resultat(
+        poserModule(f, { sorte: action.sorte, i: action.i, j: action.j, etage: action.etage }),
+      );
+    case 'retirerModule':
+      return resultat(retirerModule(f, action.id));
     case 'finirCourse':
       return resultat({ ok: true, ...finirCourse(f, action.place, maintenant) });
     case 'cacheCache':

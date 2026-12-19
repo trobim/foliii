@@ -24,6 +24,7 @@ import {
   rectangleAvec,
   type BandesParCote,
 } from './extensions';
+import { casesSolModules, maisonDecalee, modulesDe } from './maisonCases';
 import { nidDe } from './nids';
 import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
 
@@ -66,13 +67,20 @@ import type { CaseFerme, Disposition, Ferme, Message, Pose } from './types';
  * « Tout se déplace » (Fabio, 12 décembre 2026) : le nid, Piquou et la boîte aux lettres sont des
  * objets comme les autres, toujours présents. Seule règle en plus : on ne déplace pas le nid
  * pendant la sieste (naissance en cours), raison 'nidOccupe'.
+ *
+ * Maison en modules (19 décembre 2026, maison.ts) : la cabane est une base 2 × 2 qui ne grandit
+ * plus. Les modules de l'étage 1 et les tunnels sont des murs comme les objets posés (on n'y pose
+ * rien, les chemins les contournent) ; ceux des étages 2 et 3 n'occupent pas la grille. Déplacer
+ * la cabane déplace toute la maison (mêmes décalages) ; on ne la tourne que sans module
+ * (raison 'tourner'). Quand le terrain grandit, une cabane avec des modules garde sa pose.
  */
 
 /**
- * Pourquoi une pose ne va pas : hors de la grille, sur une case prise, accès coupé, ou nid en
- * pleine sieste (on ne le déplace pas, même sur place).
+ * Pourquoi une pose ne va pas : hors de la grille, sur une case prise, accès coupé, nid en
+ * pleine sieste (on ne le déplace pas, même sur place), ou cabane avec des modules qu'on voudrait
+ * tourner ('tourner').
  */
-export type RaisonPose = 'hors' | 'occupe' | 'bloque' | 'nidOccupe';
+export type RaisonPose = 'hors' | 'occupe' | 'bloque' | 'nidOccupe' | 'tourner';
 export type VerdictPose = { ok: true } | { ok: false; raison: RaisonPose };
 
 const ROTATIONS: readonly Rotation[] = [0, 1, 2, 3];
@@ -402,18 +410,50 @@ function casesAccesSur(
   return cases;
 }
 
-/** Un objet posé (pour vérifier une disposition, réelle ou envisagée). */
-interface Posee {
-  id: ObjetId;
-  pose: Pose;
+/**
+ * Ce qui est posé (pour vérifier une disposition, réelle ou envisagée) : un objet et sa pose, ou
+ * les cases au sol de la maison (modules de l'étage 1 et tunnels : des murs sans accès exigé).
+ */
+type Posee = { id: ObjetId; pose: Pose } | { id: 'maison'; cases: readonly CaseFerme[] };
+
+/** Les cases couvertes par ce qui est posé. */
+const casesPosee = (pl: Plateau, p: Posee): readonly CaseFerme[] =>
+  p.id === 'maison' ? p.cases : casesSur(pl, p.id, p.pose, p.pose.rotation);
+
+/**
+ * Les modules au sol emportés par la cabane qu'on déplace : leurs cases quand la cabane est en
+ * `depuis` (ils suivent le même décalage que son coin).
+ */
+interface MaisonPortee {
+  depuis: CaseFerme;
+  cases: readonly CaseFerme[];
 }
 
-/** Les objets présents, sauf `sauf`, avec leur pose. */
+/** La maison au sol que porte la cabane de cette ferme, ou `undefined` sans module. */
+function maisonPortee(ferme: Ferme, depuis: CaseFerme = ferme.disposition.cabane) {
+  if (modulesDe(ferme).length === 0) return undefined;
+  return { depuis, cases: casesSolModules(ferme) };
+}
+
+/** Les cases de la maison portée quand le coin de la cabane est en `coin`. */
+const casesPortees = (m: MaisonPortee | undefined, coin: CaseFerme): CaseFerme[] =>
+  m ? m.cases.map((c) => ({ i: c.i + coin.i - m.depuis.i, j: c.j + coin.j - m.depuis.j })) : [];
+
+/**
+ * Les objets présents, sauf `sauf`, avec leur pose, puis les cases au sol de la maison (sauf si
+ * l'on déplace la cabane : elle les emporte, voir `maisonPortee`).
+ */
 function autresPresents(ferme: Ferme, sauf: ObjetId | null): Posee[] {
-  return objetsPresents(ferme)
+  const objets: Posee[] = objetsPresents(ferme)
     .filter((id) => id !== sauf)
     .map((id) => ({ id, pose: ferme.disposition[id] }));
+  const sol = sauf === 'cabane' ? [] : casesSolModules(ferme);
+  return sol.length > 0 ? [...objets, { id: 'maison', cases: sol }] : objets;
 }
+
+/** Les objets dont la rotation est lisible, et la maison. */
+const rotationsLisibles = (posees: readonly Posee[]) =>
+  posees.filter((p) => p.id === 'maison' || estRotation(p.pose.rotation));
 
 /** Cases atteignables (indices) depuis le portillon, avec ces murs. */
 function atteignables(pl: Plateau, murs: readonly boolean[]): boolean[] {
@@ -440,18 +480,25 @@ function atteignables(pl: Plateau, murs: readonly boolean[]): boolean[] {
   return vu;
 }
 
-/** Murs d'une disposition : le décor (rien, depuis l'étape B) et les cases des objets posés. */
+/**
+ * Murs d'une disposition : le décor (les cultures), les cases des objets posés et celles de la
+ * maison au sol (une case hors de la grille est ignorée).
+ */
 function mursDe(pl: Plateau, posees: readonly Posee[]): boolean[] {
   const murs = pl.mursDecor.slice();
   for (const p of posees) {
-    for (const c of casesSur(pl, p.id, p.pose, p.pose.rotation)) murs[indice(pl, c)] = true;
+    for (const c of casesPosee(pl, p)) if (dansLaGrille(pl, c)) murs[indice(pl, c)] = true;
   }
   return murs;
 }
 
+/** La cabane parmi ces poses, si elle y est. */
+const cabaneDe = (posees: readonly Posee[]) =>
+  posees.find((p): p is { id: ObjetId; pose: Pose } => p.id === 'cabane');
+
 /** La case devant la porte de la cabane, si la cabane est parmi ces objets. */
 function devantCabane(pl: Plateau, posees: readonly Posee[]): CaseFerme | null {
-  const cabane = posees.find((p) => p.id === 'cabane');
+  const cabane = cabaneDe(posees);
   return cabane ? porteSur(pl, cabane.pose, cabane.pose.rotation).devant : null;
 }
 
@@ -470,23 +517,33 @@ function accesOuverts(pl: Plateau, posees: readonly Posee[]): boolean {
     const k = indice(pl, devant);
     if (k === pl.portillon || !vu[k]) return false;
   }
-  return posees.every(
+  return accesDesObjets(pl, posees, vu);
+}
+
+/** Chaque objet présent qui exige un accès en a un atteignable (`vu`) ; la maison n'en exige pas. */
+const accesDesObjets = (pl: Plateau, posees: readonly Posee[], vu: readonly boolean[]) =>
+  posees.every(
     (p) =>
+      p.id === 'maison' ||
       objetDe(p.id).acces.length === 0 ||
       casesAccesSur(pl, p.id, p.pose, p.pose.rotation).some((c) => vu[indice(pl, c)]),
   );
-}
 
-/** Vérifie la pose de `objet` parmi `autres` (déjà bien posés) : la disposition complète obtenue. */
+/**
+ * Vérifie la pose de `objet` parmi `autres` (déjà bien posés) : la disposition complète obtenue.
+ * `maison` : les modules au sol qu'emporte la cabane (mêmes règles que son emprise).
+ */
 function verifierParmi(
   pl: Plateau,
   autres: readonly Posee[],
   objet: ObjetId,
   coin: CaseFerme,
   rotation: Rotation,
+  maison?: MaisonPortee,
 ): VerdictPose {
   if (!estRotation(rotation)) return { ok: false, raison: 'hors' };
-  const cases = casesSur(pl, objet, coin, rotation);
+  const emportees = objet === 'cabane' ? casesPortees(maison, coin) : [];
+  const cases = [...casesSur(pl, objet, coin, rotation), ...emportees];
   if (!cases.every((c) => dansLaGrille(pl, c))) return { ok: false, raison: 'hors' };
   // La cabane dont la porte donnerait sur la clôture : hors de la grille.
   if (objet === 'cabane' && !dansLaGrille(pl, porteSur(pl, coin, rotation).devant)) {
@@ -494,7 +551,7 @@ function verifierParmi(
   }
   const prises = new Set<number>();
   for (const p of autres) {
-    for (const c of casesSur(pl, p.id, p.pose, p.pose.rotation)) prises.add(indice(pl, c));
+    for (const c of casesPosee(pl, p)) if (dansLaGrille(pl, c)) prises.add(indice(pl, c));
   }
   // Devant la porte de la cabane (déjà posée), on ne pose rien : « accès strict ».
   const devant = devantCabane(pl, autres);
@@ -502,8 +559,52 @@ function verifierParmi(
   if (cases.some((c) => pl.interdites.has(indice(pl, c)) || prises.has(indice(pl, c)))) {
     return { ok: false, raison: 'occupe' };
   }
-  const nouvelle = { id: objet, pose: { i: coin.i, j: coin.j, rotation } };
-  if (!accesOuverts(pl, [...autres, nouvelle])) return { ok: false, raison: 'bloque' };
+  const nouvelles: Posee[] = [...autres, { id: objet, pose: { i: coin.i, j: coin.j, rotation } }];
+  if (emportees.length > 0) nouvelles.push({ id: 'maison', cases: emportees });
+  if (!accesOuverts(pl, nouvelles)) return { ok: false, raison: 'bloque' };
+  return { ok: true };
+}
+
+/**
+ * Maison : cette case est-elle une case de sol de la ferme où l'on peut construire (dans le
+ * rectangle de la ferme, ni portillon ni culture) ? Ne regarde pas les objets.
+ */
+export function caseConstructible(ferme: Ferme, c: CaseFerme): boolean {
+  const pl = plateauDe(ferme);
+  return dansLaGrille(pl, c) && !pl.interdites.has(indice(pl, c));
+}
+
+/** Pourquoi des cases de module au sol ne vont pas (`verifierCasesMaison`). */
+export type RaisonCasesMaison = 'hors' | 'occupe' | 'porte' | 'bloque';
+
+/**
+ * Maison : peut-on ajouter ces cases au sol (un module de l'étage 1 ou un tunnel) ? 'hors' : une
+ * case sort de la ferme (rectangle avec ses bandes) ; 'occupe' : une case interdite (portillon,
+ * cultures), un objet présent, la cabane ou un module déjà là ; 'porte' : la case devant la porte
+ * de la cabane ; 'bloque' : avec ces murs en plus, un objet perd tout accès, le portillon ou la
+ * porte de la cabane est coupé (mêmes règles que `verifierPose`).
+ */
+export function verifierCasesMaison(
+  ferme: Ferme,
+  cases: readonly CaseFerme[],
+): { ok: true } | { ok: false; raison: RaisonCasesMaison } {
+  const pl = plateauDe(ferme);
+  if (!cases.every((c) => dansLaGrille(pl, c))) return { ok: false, raison: 'hors' };
+  const posees = autresPresents(ferme, null);
+  const prises = new Set<number>();
+  for (const p of posees) {
+    for (const c of casesPosee(pl, p)) if (dansLaGrille(pl, c)) prises.add(indice(pl, c));
+  }
+  if (cases.some((c) => pl.interdites.has(indice(pl, c)) || prises.has(indice(pl, c)))) {
+    return { ok: false, raison: 'occupe' };
+  }
+  const devant = devantCabane(pl, posees);
+  if (devant && cases.some((c) => c.i === devant.i && c.j === devant.j)) {
+    return { ok: false, raison: 'porte' };
+  }
+  if (!accesOuverts(pl, [...posees, { id: 'maison', cases }])) {
+    return { ok: false, raison: 'bloque' };
+  }
   return { ok: true };
 }
 
@@ -517,7 +618,10 @@ function verifierParmi(
  * - 'bloque' : un objet (celui-ci ou un autre) n'a plus d'accès atteignable, le portillon est
  *   coupé, ou la case devant la porte de la cabane est prise, sur le portillon ou sans chemin
  *   jusqu'au portillon (`cheminCabane` vide) ;
- * - 'nidOccupe' : c'est un nid (NIDS) et il est en pleine sieste (`nidDe(ferme, objet)`).
+ * - 'nidOccupe' : c'est un nid (NIDS) et il est en pleine sieste (`nidDe(ferme, objet)`) ;
+ * - 'tourner' : c'est la cabane, elle a des modules, et on voudrait changer sa rotation.
+ * La cabane emporte toute sa maison : les modules au sol suivent le même décalage et passent les
+ * mêmes règles que son emprise. Un autre objet ne va jamais sur un module au sol ('occupe').
  * Ne regarde pas si l'objet lui-même est présent (voir `deplacerObjet`).
  */
 export function verifierPose(
@@ -527,8 +631,22 @@ export function verifierPose(
   rotation: Rotation,
 ): VerdictPose {
   if (nidEnSieste(ferme, objet)) return { ok: false, raison: 'nidOccupe' };
-  return verifierParmi(plateauDe(ferme), autresPresents(ferme, objet), objet, coin, rotation);
+  if (cabaneTournee(ferme, objet, rotation)) return { ok: false, raison: 'tourner' };
+  return verifierParmi(
+    plateauDe(ferme),
+    autresPresents(ferme, objet),
+    objet,
+    coin,
+    rotation,
+    objet === 'cabane' ? maisonPortee(ferme) : undefined,
+  );
 }
+
+/** La cabane a des modules et on voudrait la tourner (v1 : refusé). */
+const cabaneTournee = (ferme: Ferme, objet: ObjetId, rotation: Rotation) =>
+  objet === 'cabane' &&
+  modulesDe(ferme).length > 0 &&
+  rotation !== ferme.disposition.cabane.rotation;
 
 /** Un nid ne bouge pas pendant sa sieste : les parents y sont, les bébés arrivent. */
 const nidEnSieste = (ferme: Ferme, objet: ObjetId) =>
@@ -547,15 +665,15 @@ export function peutPoser(
 
 /**
  * La disposition des objets présents est-elle valide (emprises, accès, points fixes, porte et
- * chemin de la cabane) ?
+ * chemin de la cabane) ? Les modules au sol de la maison comptent comme des emprises.
  */
 export function dispositionValide(ferme: Ferme): boolean {
   const pl = plateauDe(ferme);
   const posees = autresPresents(ferme, null);
   const prises = new Set<number>();
   for (const p of posees) {
-    if (!estRotation(p.pose.rotation)) return false;
-    for (const c of casesSur(pl, p.id, p.pose, p.pose.rotation)) {
+    if (p.id !== 'maison' && !estRotation(p.pose.rotation)) return false;
+    for (const c of casesPosee(pl, p)) {
       if (!dansLaGrille(pl, c)) return false;
       const k = indice(pl, c);
       if (pl.interdites.has(k) || prises.has(k)) return false;
@@ -577,19 +695,14 @@ export function casesAtteignablesAvec(
   mursEnPlus: readonly CaseFerme[] = [],
 ): CaseFerme[] | null {
   const pl = plateauDe(ferme);
-  const posees = autresPresents(ferme, null).filter((p) => estRotation(p.pose.rotation));
+  const posees = rotationsLisibles(autresPresents(ferme, null));
   const murs = mursDe(pl, posees);
   for (const c of mursEnPlus) if (dansLaGrille(pl, c)) murs[indice(pl, c)] = true;
   const vu = atteignables(pl, murs);
   if (!pl.fixes.every((k) => vu[k])) return null;
   const devant = devantCabane(pl, posees);
   if (devant && (!dansLaGrille(pl, devant) || !vu[indice(pl, devant)])) return null;
-  const ouverts = posees.every(
-    (p) =>
-      objetDe(p.id).acces.length === 0 ||
-      casesAccesSur(pl, p.id, p.pose, p.pose.rotation).some((c) => vu[indice(pl, c)]),
-  );
-  if (!ouverts) return null;
+  if (!accesDesObjets(pl, posees, vu)) return null;
   const cases: CaseFerme[] = [];
   for (let k = 0; k < vu.length; k++) {
     if (vu[k] && !pl.interdites.has(k)) cases.push(caseDe(pl, k));
@@ -635,14 +748,11 @@ function distancesAuPortillon(pl: Plateau, murs: readonly boolean[]): number[] {
 export function cheminCabane(ferme: Ferme): CaseFerme[] {
   const pl = plateauDe(ferme);
   const posees = autresPresents(ferme, null);
-  const cabane = posees.find((p) => p.id === 'cabane');
+  const cabane = cabaneDe(posees);
   if (!cabane || !estRotation(cabane.pose.rotation)) return [];
   const devant = porteSur(pl, cabane.pose, cabane.pose.rotation).devant;
   if (!dansLaGrille(pl, devant)) return [];
-  const murs = mursDe(
-    pl,
-    posees.filter((p) => estRotation(p.pose.rotation)),
-  );
+  const murs = mursDe(pl, rotationsLisibles(posees));
   const dist = distancesAuPortillon(pl, murs);
   if (dist[indice(pl, devant)]! < 0) return [];
   const chemin: CaseFerme[] = [devant];
@@ -667,16 +777,18 @@ export function cheminCabane(ferme: Ferme): CaseFerme[] {
 /**
  * Toutes les cases de coin où l'objet peut aller avec cette rotation (surbrillance verte), rangée
  * par rangée (j, puis i), sur tout le rectangle de la ferme (`rectangleFerme`). Au plus 324
- * remplissages de 324 cases (ferme de 14 et une bande de 4). Aucune pour un nid en sieste.
+ * remplissages de 324 cases (ferme de 14 et une bande de 4). Aucune pour un nid en sieste, ni
+ * pour la cabane avec des modules à une autre rotation (pour elle : là où toute la maison tient).
  */
 export function casesPossibles(ferme: Ferme, objet: ObjetId, rotation: Rotation): CaseFerme[] {
-  if (nidEnSieste(ferme, objet)) return [];
+  if (nidEnSieste(ferme, objet) || cabaneTournee(ferme, objet, rotation)) return [];
   const pl = plateauDe(ferme);
   const autres = autresPresents(ferme, objet);
+  const maison = objet === 'cabane' ? maisonPortee(ferme) : undefined;
   const cases: CaseFerme[] = [];
   for (let j = pl.jMin; j <= pl.jMax; j++) {
     for (let i = pl.iMin; i <= pl.iMax; i++) {
-      if (verifierParmi(pl, autres, objet, { i, j }, rotation).ok) cases.push({ i, j });
+      if (verifierParmi(pl, autres, objet, { i, j }, rotation, maison).ok) cases.push({ i, j });
     }
   }
   return cases;
@@ -692,6 +804,8 @@ const message = (cle: 'pose' | 'refuse' | 'bloque' | 'nidOccupe'): Message => ({
  * Pose (ou tourne) un objet présent. Refuse, ferme inchangée, si l'objet n'est pas dans la scène
  * ou si la pose ne va pas : TEXTES_PLACEMENT.bloque si un accès serait coupé,
  * TEXTES_PLACEMENT.nidOccupe pour le nid en pleine sieste, sinon TEXTES_PLACEMENT.refuse.
+ * La cabane avec des modules emporte toute la maison (tous les modules décalés d'autant) ;
+ * refus TEXTES_MAISON.refus.tourner si on la tourne, refus.deplacer si la maison ne tient pas.
  */
 export function deplacerObjet(
   ferme: Ferme,
@@ -702,16 +816,23 @@ export function deplacerObjet(
   if (!objetsPresents(ferme).includes(objet)) {
     return { ok: false, ferme, message: message('refuse') };
   }
+  const avecMaison = objet === 'cabane' && modulesDe(ferme).length > 0;
   const v = verifierPose(ferme, objet, vers, rotation);
   if (!v.ok) {
+    if (avecMaison) {
+      const cle = v.raison === 'tourner' ? 'refus.tourner' : 'refus.deplacer';
+      return { ok: false, ferme, message: { groupe: 'maison', cle, valeurs: {} } };
+    }
     const cle = v.raison === 'bloque' || v.raison === 'nidOccupe' ? v.raison : 'refuse';
     return { ok: false, ferme, message: message(cle) };
   }
+  const ici = ferme.disposition[objet];
+  const g = avecMaison ? maisonDecalee(ferme, vers.i - ici.i, vers.j - ici.j) : ferme;
   return {
     ok: true,
     ferme: {
-      ...ferme,
-      disposition: { ...ferme.disposition, [objet]: { i: vers.i, j: vers.j, rotation } },
+      ...g,
+      disposition: { ...g.disposition, [objet]: { i: vers.i, j: vers.j, rotation } },
     },
     message: message('pose'),
   };
@@ -789,7 +910,9 @@ export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
 }
 
 /**
- * La cabane qui vient d'évoluer (`ferme.achats` à jour : niveau + 1, la ferme a gagné un anneau) :
+ * La cabane quand le terrain vient de grandir (`ferme.achats` à jour : la ferme a gagné un
+ * anneau ; depuis la maison en modules, la cabane reste 2 × 2). Avec des modules, elle garde sa
+ * pose. Sinon :
  * - encore à sa pose de départ de la taille d'avant : la pose de départ de la nouvelle taille
  *   (elle suit le coin du fond à gauche) ;
  * - sinon, elle garde son coin et sa rotation si la nouvelle emprise tient seule (dans la grille,
@@ -801,6 +924,8 @@ export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
  * l'achat n'est jamais bloqué.
  */
 function evoluerCabane(ferme: Ferme): Ferme {
+  // Une cabane avec des modules garde sa pose (toute la maison reste où elle est).
+  if (modulesDe(ferme).length > 0) return ferme;
   const pl = plateauDe(ferme);
   const cabane = objetDe('cabane');
   const depart = poseDepart(cabane, pl.taille);
@@ -869,32 +994,66 @@ export function reparerDisposition(ferme: Ferme): Ferme {
   if (dispositionValide(ferme)) return ferme;
   const repare = reloger(ferme);
   if (repare) return repare;
-  const depart = { ...ferme, disposition: dispositionDepart(plateauDe(ferme).taille) };
+  const disposition = dispositionDepart(plateauDe(ferme).taille);
+  // Avec des modules, la cabane garde sa rotation et la maison la suit à sa pose de départ.
+  const ici = ferme.disposition.cabane;
+  const avecMaison = modulesDe(ferme).length > 0;
+  if (avecMaison && estRotation(ici.rotation)) {
+    disposition.cabane = { ...disposition.cabane, rotation: ici.rotation };
+  }
+  const depart = {
+    ...(avecMaison && Number.isFinite(ici.i) && Number.isFinite(ici.j)
+      ? maisonDecalee(ferme, disposition.cabane.i - ici.i, disposition.cabane.j - ici.j)
+      : ferme),
+    disposition,
+  };
   if (dispositionValide(depart)) return depart;
   return reloger(depart) ?? depart;
 }
 
-/** Les étapes 1 et 2 de `reparerDisposition` ; `null` si un objet ne trouve aucune place. */
+/**
+ * Les étapes 1 et 2 de `reparerDisposition` ; `null` si un objet ne trouve aucune place. La
+ * cabane emporte sa maison (même rotation seulement, s'il y a des modules).
+ */
 function reloger(ferme: Ferme): Ferme | null {
   const pl = plateauDe(ferme);
   const disposition: Disposition = { ...ferme.disposition };
   const posees: Posee[] = [];
   const aReloger: ObjetId[] = [];
+  const maison = maisonPortee(ferme);
+  let decalage = { i: 0, j: 0 };
+  const poser = (id: ObjetId, pose: Pose) => {
+    posees.push({ id, pose });
+    if (id !== 'cabane' || !maison) return;
+    posees.push({ id: 'maison', cases: casesPortees(maison, pose) });
+    decalage = { i: pose.i - maison.depuis.i, j: pose.j - maison.depuis.j };
+  };
   for (const id of objetsPresents(ferme)) {
     const ici = disposition[id];
-    if (verifierParmi(pl, posees, id, ici, ici.rotation).ok) posees.push({ id, pose: ici });
+    const porte = id === 'cabane' ? maison : undefined;
+    if (verifierParmi(pl, posees, id, ici, ici.rotation, porte).ok) poser(id, ici);
     else aReloger.push(id);
   }
   for (const id of aReloger) {
     const ici = disposition[id];
     const repere = { i: Number.isFinite(ici.i) ? ici.i : 0, j: Number.isFinite(ici.j) ? ici.j : 0 };
-    const rotations = rotationsDepuis(estRotation(ici.rotation) ? ici.rotation : 0);
-    const pose = plusProche(pl, posees, id, repere, rotations);
+    const premiere = estRotation(ici.rotation) ? ici.rotation : 0;
+    const avecMaison = id === 'cabane' && maison !== undefined;
+    const rotations = avecMaison ? [premiere] : rotationsDepuis(premiere);
+    const pose = plusProche(
+      pl,
+      posees,
+      id,
+      repere,
+      rotations,
+      undefined,
+      avecMaison ? maison : undefined,
+    );
     if (!pose) return null;
     disposition[id] = pose;
-    posees.push({ id, pose });
+    poser(id, pose);
   }
-  const g = { ...ferme, disposition };
+  const g = { ...maisonDecalee(ferme, decalage.i, decalage.j), disposition };
   return dispositionValide(g) ? g : null;
 }
 
@@ -902,7 +1061,7 @@ function reloger(ferme: Ferme): Ferme | null {
  * Pose valide la plus proche de `repere` parmi `autres` (distance de Manhattan du coin ; à
  * égalité, la première rotation de `rotations`, puis le plus petit j, puis le plus petit i), ou
  * `null` s'il n'y en a aucune. Avec `dedans`, seulement les poses dont toutes les cases sont
- * dans ce rectangle (la bande d'une extension). Au plus 4 × 576 remplissages (ferme de 14 et
+ * dans ce rectangle (la bande d'une extension). Avec `maison`, la cabane emporte ses modules. Au plus 4 × 576 remplissages (ferme de 14 et
  * quatre bandes).
  */
 function plusProche(
@@ -912,6 +1071,7 @@ function plusProche(
   repere: CaseFerme,
   rotations: readonly Rotation[],
   dedans?: { iMin: number; iMax: number; jMin: number; jMax: number },
+  maison?: MaisonPortee,
 ): Pose | null {
   let meilleure: Pose | null = null;
   let meilleureDistance = Infinity;
@@ -929,7 +1089,7 @@ function plusProche(
         ) {
           continue;
         }
-        if (!verifierParmi(pl, autres, objet, { i, j }, rotation).ok) continue;
+        if (!verifierParmi(pl, autres, objet, { i, j }, rotation, maison).ok) continue;
         meilleure = { i, j, rotation };
         meilleureDistance = d;
       }

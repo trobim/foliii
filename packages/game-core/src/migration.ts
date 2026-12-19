@@ -33,7 +33,8 @@ import { lireNeige, neigeDepart } from './neige';
 import { estJour } from './jours';
 import { reparerNids } from './nids';
 import { reparerCultures } from './cultures';
-import { caseApparition, dispositionDepart, estRotation, reparerDisposition } from './placement';
+import { caseApparition, dispositionDepart, estRotation } from './placement';
+import { lireMaison, reparerMaison } from './maison';
 import type {
   Carnet,
   Cochon,
@@ -125,7 +126,8 @@ export function versV6(f: FermeV5): Ferme {
 
 /**
  * Fin commune des lectures v6 : les objets des extensions achetées qui n'avaient pas de pose
- * (`absents`) sont posés dans leur bande (`caseApparition`), la disposition est réparée, puis
+ * (`absents`) sont posés dans leur bande (`caseApparition`), la maison et la disposition sont
+ * réparées (`reparerMaison`, rien ne se perd), puis
  * les nids (un par extension qui en donne un ; jamais un cochon d'Inde dans deux nids) et les
  * cultures (`reparerCultures`).
  */
@@ -136,7 +138,7 @@ function finirV6(f: Ferme, absents: ReadonlySet<ObjetId>): Ferme {
     if (!g.achats.includes(o.achat)) continue;
     g = { ...g, disposition: { ...g.disposition, [o.id]: caseApparition(g, o.id) } };
   }
-  return reparerCultures(reparerNids(reparerDisposition(g)));
+  return reparerCultures(reparerNids(reparerMaison(g)));
 }
 
 type Objet = Record<string, unknown>;
@@ -530,6 +532,9 @@ function lireV6(x: Objet): Ferme | null {
     neige: lireNeige(x.neige, v5),
     ...lireProgression(x),
   });
+  // Maison en modules (facultative, sans changement de version) : absente = ancien joueur.
+  const maison = lireMaison(x.maison);
+  if (maison) base.maison = maison;
   const disposition: Disposition = dispositionDepart(tailleGrille(base));
   const absents = new Set<ObjetId>();
   for (const id of Object.keys(disposition) as (keyof Disposition)[]) {

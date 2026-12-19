@@ -6,6 +6,7 @@ import {
   FERME_GRILLE,
   REPRODUCTION,
   SOINS,
+  modeleModule,
   type Achat,
   type AchatId,
   type BesoinAuto,
@@ -18,6 +19,7 @@ import { avancerQuete } from './quetes';
 import { cotesLibres, estCoteFerme, estExtension } from './extensions';
 import { reparerNids } from './nids';
 import { reparerCultures } from './cultures';
+import { figerMaison, modulesDe } from './maisonCases';
 import type { Ferme, Message } from './types';
 
 /** Où en est un achat pour le joueur (carte d'achat, emplacement dans la scène). */
@@ -61,11 +63,19 @@ function enPlace(ferme: Ferme, id: AchatId): boolean {
   return requis === undefined || enPlace(ferme, requis);
 }
 
-/** Places de la cabane : REPRODUCTION.capaciteCabane (8), + celles de chaque évolution en place (12, 16, 20). */
+/**
+ * Places de la cabane : REPRODUCTION.capaciteCabane (8), + celles de chaque agrandissement du
+ * terrain en place (12, 16, 20), + celles de chaque module de la maison qui en donne (chambre :
+ * PLACES_PAR_DORMIR, à n'importe quel étage).
+ */
 export function capaciteCabane(ferme: Ferme): number {
   let places: number = REPRODUCTION.capaciteCabane;
   for (const a of ACHATS) {
     if (a.effet.genre === 'places' && enPlace(ferme, a.id)) places += a.effet.placesEnPlus;
+  }
+  for (const m of modulesDe(ferme)) {
+    const effet = modeleModule(m.sorte).effet;
+    if (effet.genre === 'places') places += effet.placesEnPlus;
   }
   return places;
 }
@@ -166,10 +176,12 @@ export function acheter(
       // v6 : l'objet acheté (mangeoire, abreuvoir) prend la place de ce qu'il remplace ; celui
       // d'une extension (2e nid) se pose dans la bande achetée.
       // Un nid en plus (extension) arrive plat ; les parcelles et les arbres arrivent vides.
+      // Maison : agrandir le terrain ne donne pas de module offert (ceux d'avant sont figés).
+      const avant = CABANE_NIVEAUX.includes(id) ? figerMaison(ferme) : ferme;
       const g = reparerCultures(
         reparerNids(
           poserAchat(
-            { ...ferme, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id], extensions },
+            { ...avant, pieces: ferme.pieces - e.prix, achats: [...ferme.achats, id], extensions },
             id,
           ),
         ),
@@ -184,13 +196,17 @@ export function acheter(
 }
 
 /**
- * Confort de la ferme (J6) : somme des points des constructions achetées, au plus CONFORT.max.
- * 0 sans construction.
+ * Confort de la ferme (J6) : somme des points des constructions achetées et des modules de la
+ * maison qui en donnent (salle de jeu), au plus CONFORT.max. 0 sans construction ni salle de jeu.
  */
 export function confortFerme(ferme: Ferme): number {
   let points = 0;
   for (const a of ACHATS) {
     if (a.effet.genre === 'confort' && aAchete(ferme, a.id)) points += a.effet.points;
+  }
+  for (const m of modulesDe(ferme)) {
+    const effet = modeleModule(m.sorte).effet;
+    if (effet.genre === 'confort') points += effet.points;
   }
   return Math.min(CONFORT.max, points);
 }
