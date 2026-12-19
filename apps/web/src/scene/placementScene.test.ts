@@ -571,8 +571,8 @@ describe('la cabane se déplace (étape B)', () => {
       possibles: [],
     };
     const vu = poseObjet('cabane', p, d);
-    // 3 × 3 cases de (3, 3) à (5, 5) : centre en (4,5 − 4, 4,5 − 4).
-    expect(vu).toMatchObject({ x: 0.5, z: 0.5, leve: true });
+    // Cabane de base 2 × 2 : cases de (3, 3) à (4, 4), centre en (4 − 4, 4 − 4).
+    expect(vu).toMatchObject({ x: 0, z: 0, leve: true });
     expect(vu.angle).toBeCloseTo(-Math.PI / 2);
   });
 
@@ -622,7 +622,10 @@ describe('la cabane se déplace (étape B)', () => {
   });
 
   it('à la ferme de départ, le chemin dessiné est l’ancien chemin fixe (de la porte au portillon)', () => {
+    // Cabane de base 2 × 2 (19 décembre 2026) : le seuil de la porte, case (1, 1), puis le même
+    // chemin qu'avant, tout droit vers l'avant puis vers le portillon.
     expect(tuilesDuChemin(cheminEnScene(placementDepart(), null))).toEqual([
+      [1, 1],
       [1, 2],
       [1, 3],
       [1, 4],

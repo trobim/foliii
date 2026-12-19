@@ -10,7 +10,16 @@
  * s'en sert ; les tests le vérifient.
  */
 import { bornesGrille, type ObjetId } from '@foliii/content';
-import { casesAcces } from '@foliii/game-core';
+import { casesAcces, type NoeudMaison } from '@foliii/game-core';
+import {
+  ACTION_PIECE,
+  entreesMaison,
+  origineMaison,
+  parcoursMaison,
+  placeDansPiece,
+  type PointMaison,
+  type PorteMaison,
+} from './maisonScene';
 import {
   angleRotation,
   caseSousPointLibre,
@@ -59,7 +68,8 @@ export interface Entree {
 export interface LieuJeu {
   /** Clé unique (objet et pose) : une seule place par lieu, et un lieu déplacé est oublié. */
   cle: string;
-  objet: ObjetJeu;
+  /** L'objet, ou 'maison' pour une pièce de la maison en modules (`lieuxMaison`). */
+  objet: ObjetJeu | 'maison';
   genre: GenreJeu;
   /** Entrées possibles (cases d'accès libres), dans l'ordre de `casesAcces`. */
   entrees: readonly Entree[];
@@ -67,6 +77,12 @@ export interface LieuJeu {
   tour: readonly Point[] | null;
   /** Emprise de l'objet dans la scène (centre et demi-côtés). */
   emprise: { x: number; z: number; dx: number; dz: number };
+  /**
+   * Pièce de la maison : pour chaque entrée (même ordre que `entrees`), le parcours dans la
+   * maison jusqu'à sa place (repère de la scène : par la porte, les arches, les tunnels, les
+   * rampes), et son regard à sa place.
+   */
+  maison?: { parcours: readonly (readonly PointMaison[])[]; regard: Point } | undefined;
 }
 
 /** Le chemin d'un jeu, depuis une entrée : points, point de l'action, regard et hauteur. */
@@ -78,6 +94,11 @@ export interface CheminJeu {
   angle: number;
   /** Hauteur à laquelle il est posé sur l'objet (le sol tout doux). */
   hauteur: number;
+  /**
+   * Maison : pour chaque point du chemin, sa hauteur (plancher, rampe), son étage et s'il est
+   * dans un tunnel (le cochon d'Inde y disparaît) ; on passe de l'un à l'autre en douceur.
+   */
+  profil?: PointMaison[] | undefined;
 }
 
 /** Distance gardée entre un point de passage et une case prise par un autre objet. */
@@ -247,6 +268,7 @@ export function cheminDepuis(lieu: LieuJeu, n: number, hasard: () => number): Ch
   const [sx, sz] = entree.sortie;
   const { emprise: e } = lieu;
   const centre: Point = [e.x, e.z];
+  if (lieu.maison) return cheminMaison(lieu, n, E);
   switch (lieu.genre) {
     case 'manger':
     case 'boire':
@@ -295,6 +317,117 @@ export function cheminDepuis(lieu: LieuJeu, n: number, hasard: () => number): Ch
       return { points: [E, bout(1), bout(-1), bout(1), E], arret: -1, angle: 0, hauteur: 0 };
     }
   }
+}
+
+/**
+ * Dans une pièce de la maison : par la porte (ou un tunnel), les arches et les rampes jusqu'à sa
+ * place, l'action, puis le même chemin à l'envers jusqu'au dehors.
+ */
+function cheminMaison(lieu: LieuJeu, n: number, E: Point): CheminJeu {
+  const m = lieu.maison!;
+  const aller = m.parcours[n] ?? m.parcours[0]!;
+  const dehors: PointMaison = { x: E[0], z: E[1], h: 0, etage: 1, cache: false };
+  const profil = [dehors, ...aller, ...aller.slice(0, -1).reverse(), dehors];
+  return {
+    points: profil.map((p): Point => [p.x, p.z]),
+    arret: aller.length,
+    angle: versAngle(m.regard),
+    hauteur: 0,
+    profil,
+  };
+}
+
+/**
+ * Hauteur, taille (0 : caché dans un tunnel ou à un étage caché) et étage du cochon d'Inde au
+ * point (x, z), sur le chemin d'un jeu dans la maison, en allant vers le point n° `etape` :
+ * mélange doux entre le point d'avant et celui-là. `etageVu` : l'étage regardé (vue par étage).
+ */
+export function profilEn(
+  profil: readonly PointMaison[],
+  points: readonly Point[],
+  etape: number,
+  x: number,
+  z: number,
+  etageVu: number | null = null,
+): { h: number; taille: number } {
+  const b = profil[Math.min(etape, profil.length - 1)]!;
+  const a = profil[Math.max(etape - 1, 0)]!;
+  const taille = (p: PointMaison) =>
+    (p.cache ? 0 : 1) * (etageVu !== null && p.etage > etageVu ? 0 : 1);
+  const pb = points[Math.min(etape, points.length - 1)]!;
+  const pa = points[Math.max(etape - 1, 0)]!;
+  const long = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+  const u = long < 1e-6 ? 1 : Math.min(1, Math.max(0, 1 - Math.hypot(pb[0] - x, pb[1] - z) / long));
+  // Lissé : on se faufile progressivement (et on monte la rampe à vitesse égale).
+  const v = u * u * (3 - 2 * u);
+  return { h: a.h + (b.h - a.h) * u, taille: taille(a) + (taille(b) - taille(a)) * v };
+}
+
+/**
+ * Les pièces de la maison (dormir → sieste, manger → repas, jouer → jeu) comme lieux de jeu : on
+ * y entre par la porte de la cabane ou le bout ouvert d'un tunnel (si la case devant est libre et
+ * dans la ferme), à n'importe quel étage (rampes). `porte` : game-core `porteCabane`. Positions
+ * dans le repère de la scène (`centreCase`).
+ */
+export function lieuxMaison(
+  noeuds: readonly NoeudMaison[],
+  porte: PorteMaison | null,
+  prises: ReadonlySet<string>,
+  taille: number,
+): LieuJeu[] {
+  const { min, max } = bornesGrille(taille);
+  const origine = origineMaison(noeuds);
+  // Repère de la maison → repère de la scène.
+  const [ox, oz] = centreCase({ i: 0, j: 0 }, taille);
+  const dx = origine.i - 0.5 + ox;
+  const dz = origine.j - 0.5 + oz;
+  const versScene = (p: PointMaison): PointMaison => ({ ...p, x: p.x + dx, z: p.z + dz });
+  const entrees = entreesMaison(noeuds, porte).filter(
+    (e) =>
+      e.case.i >= min &&
+      e.case.i <= max &&
+      e.case.j >= min &&
+      e.case.j <= max &&
+      !prises.has(`${e.case.i},${e.case.j}`),
+  );
+  const lieux: LieuJeu[] = [];
+  for (const n of noeuds) {
+    if (n.sorte !== 'dormir' && n.sorte !== 'manger' && n.sorte !== 'jouer') continue;
+    const place = placeDansPiece(n, noeuds);
+    if (!place) continue;
+    const ok: Entree[] = [];
+    const parcours: PointMaison[][] = [];
+    for (const e of entrees) {
+      const dedans = parcoursMaison(noeuds, e.noeud, n.id);
+      if (!dedans) continue;
+      // Le seuil finit au centre de l'élément d'entrée, où commence le parcours.
+      const aller = [...e.seuil, ...dedans.slice(1, -1), place.point].map(versScene);
+      ok.push({ point: [e.dehors[0] + dx, e.dehors[1] + dz], sortie: e.sortie });
+      parcours.push(aller);
+    }
+    if (ok.length === 0) continue;
+    const xs = n.cases.map((c) => c.i);
+    const zs = n.cases.map((c) => c.j);
+    const [cx, cz] = centreCase(
+      { i: (Math.min(...xs) + Math.max(...xs)) / 2, j: (Math.min(...zs) + Math.max(...zs)) / 2 },
+      taille,
+    );
+    lieux.push({
+      cle: `maison@${n.id}@${n.i},${n.j},${n.etage}`,
+      objet: 'maison',
+      genre: ACTION_PIECE[n.sorte],
+      entrees: ok,
+      tour: null,
+      emprise: {
+        x: cx,
+        z: cz,
+        dx: (Math.max(...xs) - Math.min(...xs) + 1) / 2,
+        dz: (Math.max(...zs) - Math.min(...zs) + 1) / 2,
+      },
+      maison: { parcours, regard: place.regard },
+    });
+  }
+  return lieux;
 }
 
 /**

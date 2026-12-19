@@ -11,6 +11,7 @@ import type {
   VillageoisId,
   VISAGES,
 } from '@foliii/content';
+import { casesDe, porteCabane, type NoeudMaison } from '@foliii/game-core';
 import { identite } from './identite';
 import { Ambiance } from './Ambiance';
 import { Ciel } from './Ciel';
@@ -23,8 +24,10 @@ import {
   type Positions,
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
-import { Fleurs, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
-import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorModeles';
+import { Fleurs, Menage, Saletes, Sol } from './Decor';
+import { ClotureModele, PiquouModele } from './DecorModeles';
+import { Maison, type FantomeModule, type PlaceFantome } from './Maison';
+import { casesSolMaison, hautSurCabane, type EtageVu, type PorteMaison } from './maisonScene';
 import {
   ContexteSecousses,
   ObjetPose,
@@ -45,7 +48,7 @@ import {
 } from './cacheCacheScene';
 import { Constructions } from './Constructions3D';
 import type { ObjetId } from '@foliii/content';
-import { lieuxDeJeu, type LieuJeu } from './jeuxScene';
+import { lieuxDeJeu, lieuxMaison, type LieuJeu } from './jeuxScene';
 import { TerrainsAVendre } from './Terrains';
 import { JardinsDesCopains } from './Jardin';
 import { Cultures } from './Cultures';
@@ -82,7 +85,7 @@ import { PorteGlaceFerme } from './PorteGlace';
 import { placePorteGlace } from './porteGlacePlan';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { ArcheCourse, OmbresArche } from './ArcheCourse';
-import { NIVEAUX_CABANE, cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
+import { cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
 /**
@@ -135,8 +138,25 @@ export interface PrairieProps {
   selectionId: string | null;
   /** Appui sur un cochon d'Inde → son id ; appui sur le sol ou le décor → null. Un glissé ne choisit rien. */
   onSelection: (id: string | null) => void;
-  /** Appui sur la cabane (zone généreuse, barre comprise) : la nettoyer. Sinon, la cabane compte comme le décor. */
-  onCabane?: (() => void) | undefined;
+  /**
+   * Appui sur la maison (la cabane, zone généreuse, barre comprise, ou n'importe quel module) :
+   * le menu de la cabane. `module` : l'élément touché, 'cabane' ou l'id du module (« m3 », game-core
+   * `ModuleMaison.id`). Un glissé de caméra ne touche pas. Absent : la maison compte comme le décor.
+   */
+  onCabane?: ((module: string) => void) | undefined;
+  /**
+   * Maison en modules : l'étage regardé (`null` ou absent : toute la maison, toits posés ; 1, 2
+   * ou 3 : étages au-dessus cachés, toit de cet étage enlevé, étages en dessous un peu
+   * assombris ; transition douce). Les cochons d'Inde des étages cachés disparaissent aussi.
+   */
+  etageVu?: EtageVu | undefined;
+  /**
+   * Mode construction : le module à poser (translucide, vert si `ok`, rouge doux sinon), à son
+   * coin et son étage (repère des poses). `null` ou absent : aucun.
+   */
+  fantomeModule?: FantomeModule | null | undefined;
+  /** Mode construction : les places possibles (game-core `posesPossibles`), en points lumineux. */
+  placesModule?: readonly PlaceFantome[] | undefined;
   /** Ce cochon d'Inde s'arrête et se tourne vers la caméra (menu ouvert). */
   immobileId?: string | null | undefined;
   /**
@@ -364,6 +384,66 @@ function useLieux(
   );
 }
 
+/**
+ * Les éléments de la maison (`marche.maison`, game-core `voisinsMaison`), même référence tant
+ * qu'ils ne changent pas ; sans données, la cabane de base seule, à sa pose.
+ */
+function useNoeudsMaison(
+  maison: readonly NoeudMaison[] | undefined,
+  placement: PlacementEnScene,
+  taille: number,
+): readonly NoeudMaison[] {
+  const pose = placement.disposition.cabane;
+  const cle = maison ? JSON.stringify(maison) : `${pose.i},${pose.j},${pose.rotation}|${taille}`;
+  return useMemo<readonly NoeudMaison[]>(
+    () =>
+      maison && maison.some((n) => n.id === 'cabane')
+        ? maison
+        : [
+            {
+              id: 'cabane',
+              sorte: 'cabane',
+              etage: 1,
+              i: pose.i,
+              j: pose.j,
+              cases: casesDe('cabane', pose, pose.rotation, taille),
+              voisins: [],
+              dessous: null,
+              dessus: null,
+            },
+          ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `maison` et `pose` sont dans `cle`
+    [cle],
+  );
+}
+
+/**
+ * La porte de la cabane (game-core `porteCabane`), dans le repère de la cabane posée : pendant
+ * un déplacement de la cabane, celle de la pose visée (tournée), ramenée à la pose actuelle (la
+ * maison suit la cabane soulevée).
+ */
+function usePorteMaison(
+  placement: PlacementEnScene,
+  deplacement: DeplacementEnScene | null,
+  taille: number,
+): PorteMaison {
+  const pose = placement.disposition.cabane;
+  const d = deplacement?.objet === 'cabane' ? deplacement : null;
+  const coin = d?.coin ?? pose;
+  const rotation = d ? d.rotation : pose.rotation;
+  const cle = `${pose.i},${pose.j}|${coin.i},${coin.j},${rotation}|${taille}`;
+  return useMemo(() => {
+    const { porte, devant } = porteCabane(coin, rotation, taille);
+    const di = pose.i - coin.i;
+    const dj = pose.j - coin.j;
+    return {
+      porte: { i: porte.i + di, j: porte.j + dj },
+      devant: { i: devant.i + di, j: devant.j + dj },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tout est dans `cle`
+  }, [cle]);
+}
+
 function useEnsembleDeCles(cle: string): ReadonlySet<string> {
   return useMemo(() => new Set(cle === '' ? [] : cle.split(';')), [cle]);
 }
@@ -420,6 +500,9 @@ export function Prairie({
   onToucherArbre: toucherArbre,
   porteGlace = null,
   onToucherPorteGlace,
+  etageVu = null,
+  fantomeModule = null,
+  placesModule,
 }: PrairieProps): JSX.Element {
   // Cache-cache : pendant la partie, seules les cachettes se touchent (aucun menu habituel).
   const enJeu = cacheCache !== null;
@@ -488,7 +571,12 @@ export function Prairie({
   const casesCultures = [...(cultures?.parcelles ?? []), ...(cultures?.arbres ?? [])].map((c) =>
     cleCase(c.case),
   );
-  const clePrises = [...new Set([...casesOccupees(placement, plan.taille), ...casesCultures])]
+  // La maison en modules (game-core `voisinsMaison`) ; sans données, la cabane de base seule.
+  const noeuds = useNoeudsMaison(marche?.maison, placement, plan.taille);
+  const casesMaison = casesSolMaison(noeuds);
+  const clePrises = [
+    ...new Set([...casesOccupees(placement, plan.taille), ...casesCultures, ...casesMaison]),
+  ]
     .sort()
     .join(';');
   const chemin = cheminEnScene(placement, deplacement, plan.taille, plan.bandes);
@@ -500,6 +588,7 @@ export function Prairie({
       ...casesOccupees(placement, plan.taille),
       ...chemin.map(cleCase),
       ...casesCultures,
+      ...casesMaison,
     ]),
   ]
     .sort()
@@ -509,12 +598,21 @@ export function Prairie({
   // Lieux où les cochons d'Inde vont manger, boire et jouer (sauf l'objet soulevé), et qui y
   // est déjà (une place par lieu).
   const souleve = deplacement?.objet ?? null;
-  const lieux = useLieux(
+  const porte = usePorteMaison(placement, deplacement, plan.taille);
+  const lieuxObjets = useLieux(
     `${JSON.stringify(placement.disposition)}|${placement.presents.join(',')}|${souleve ?? ''}`,
     placement,
     prises,
     plan.taille,
     souleve,
+  );
+  // Les pièces de la maison (dormir, manger, jouer) : on y entre par la porte ou un tunnel.
+  const lieux = useMemo(
+    () =>
+      souleve === 'cabane'
+        ? lieuxObjets
+        : [...lieuxObjets, ...lieuxMaison(noeuds, porte, prises, plan.taille)],
+    [lieuxObjets, noeuds, porte, prises, plan.taille, souleve],
   );
   const reserves = useRef(new Map<string, string>());
   // Pendant la partie : les bottes sont des obstacles, et personne ne va jouer aux objets.
@@ -596,7 +694,13 @@ export function Prairie({
   const appuiCabane = (ev: ThreeEvent<MouseEvent>) => {
     ev.stopPropagation();
     if (ev.delta > SEUIL_GLISSE || enJeu) return;
-    if (onCabane) onCabane();
+    if (onCabane) onCabane('cabane');
+    else onSelection(null);
+  };
+  // Un module (ou la cabane) touché : le menu de la cabane, avec l'élément touché.
+  const toucherMaison = (id: string) => {
+    if (enJeu) return;
+    if (onCabane) onCabane(id);
     else onSelection(null);
   };
 
@@ -667,17 +771,39 @@ export function Prairie({
               curseurCabane.current = false;
             }}
           >
-            {/* La cabane se déplace (étape B) : posée à sa pose, soulevée pendant un déplacement. */}
+            {/* La maison se déplace avec la cabane (étape B) : posée à sa pose, soulevée pendant
+                un déplacement ; les modules suivent sans tourner (`fixe`). */}
             <ObjetPose
               objet="cabane"
-              sol={<OmbreCabane palette={palette} cabane={cabane} />}
+              sol={null}
               palette={palette}
               placement={placement}
               deplacement={deplacement}
               mouvementReduit={mouvementReduit}
+              fixe={
+                <>
+                  <Maison
+                    palette={palette}
+                    noeuds={noeuds}
+                    porte={porte}
+                    etageVu={etageVu}
+                    fantome={fantomeModule}
+                    places={placesModule}
+                    immobile={mouvementReduit}
+                    onToucher={toucherMaison}
+                  />
+                  {propreteCabane !== undefined && (
+                    <BarreSante
+                      sante={propreteCabane}
+                      palette={palette}
+                      tete={hautSurCabane(noeuds) + 0.2}
+                      largeur={LARGEUR_BARRE_CABANE}
+                    />
+                  )}
+                </>
+              }
             >
-              <CabaneModele palette={palette} niveau={niveauCabane} immobile={mouvementReduit} />
-              {/* Zone d'appui invisible : l'emprise du modèle affiché, plus large (doigts d'enfant). */}
+              {/* Zone d'appui invisible : la cabane, plus large (doigts d'enfant). */}
               <mesh
                 name="zone-cabane"
                 geometry={GEO.cube}
@@ -686,16 +812,6 @@ export function Prairie({
                 position={[zone.x, zone.hauteur / 2, zone.z]}
               />
               {sale && <Menage palette={palette} cabane={cabane} immobile={mouvementReduit} />}
-              {propreteCabane !== undefined && (
-                <group position={[cabane.x, 0, cabane.z]}>
-                  <BarreSante
-                    sante={propreteCabane}
-                    palette={palette}
-                    tete={cabane.hauteur + HAUT_CABANE - NIVEAUX_CABANE[0]!.hauteur}
-                    largeur={LARGEUR_BARRE_CABANE}
-                  />
-                </group>
-              )}
             </ObjetPose>
           </group>
           <ObjetsRepas
@@ -823,6 +939,7 @@ export function Prairie({
                 reserves={reserves}
                 absent={enJeu && id === idChocolat}
                 retour={id === idChocolat ? retour : null}
+                etageVu={etageVu}
               />
             );
           })}

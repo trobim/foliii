@@ -3,16 +3,14 @@ import { useFrame } from '@react-three/fiber';
 import {
   BoxGeometry,
   Color,
-  ExtrudeGeometry,
   LatheGeometry,
   MeshLambertMaterial,
   Object3D,
-  Shape,
   Vector2,
   type Group,
   type InstancedMesh,
 } from 'three';
-import { Bloc, OmbreDouce, boite, mat, matBrillant, melange } from './partage';
+import { Bloc, boite, mat, matBrillant, melange } from './partage';
 import type { Palette } from './palettes';
 import { BRINS, CROTTES, hasardFixe, type Ile, type PlanFerme } from './plan';
 import { couleurTuile, genreSurIle } from './tuiles';
@@ -257,152 +255,6 @@ export function Fleurs({ palette, caches }: { palette: Palette; caches: Readonly
           </group>
         ),
       )}
-    </group>
-  );
-}
-
-const LARGEUR = 2;
-const PROFONDEUR = 1.6;
-const HAUT_MURS = 1.1;
-/** Hauteur du pignon (triangle sous le toit). */
-const PIGNON = 0.72;
-const PENTE = Math.atan2(PIGNON, LARGEUR / 2);
-/** Longueur d'un pan de toit (pente + débord). */
-const PAN = Math.hypot(LARGEUR / 2, PIGNON) + 0.3;
-
-/** Pignon en prisme aux arêtes adoucies (une seule géométrie, partagée). */
-const GEO_PIGNON = (() => {
-  const forme = new Shape();
-  forme.moveTo(-LARGEUR / 2 + 0.04, 0);
-  forme.lineTo(LARGEUR / 2 - 0.04, 0);
-  forme.lineTo(0, PIGNON - 0.04);
-  forme.closePath();
-  const g = new ExtrudeGeometry(forme, {
-    depth: PROFONDEUR - 0.12,
-    bevelEnabled: true,
-    bevelSize: 0.03,
-    bevelThickness: 0.03,
-    bevelSegments: 5,
-  });
-  g.translate(0, 0, -(PROFONDEUR - 0.12) / 2);
-  return g;
-})();
-
-/**
- * Petite cabane de jardin en planches, toit rouge arrondi, porte vers l'enclos (secours du modèle
- * Meshy), centrée sur l'origine : celui qui la pose la place (repère de son emprise).
- */
-export function Cabane({ palette }: { palette: Palette }) {
-  const c = palette.cabane;
-  return (
-    <group>
-      <OmbreDouce c={palette.lumiere.ombre} p={[0.1, 0, 0.15]} s={[3.1, 2.7]} opacite={0.45} />
-      {/* Socle */}
-      <mesh
-        geometry={boite(LARGEUR + 0.16, 0.12, PROFONDEUR + 0.16, 0.05)}
-        material={mat(c.planches)}
-        position={[0, 0.06, 0]}
-        castShadow
-        receiveShadow
-      />
-      {/* Murs, et planches horizontales en léger relief */}
-      <mesh
-        geometry={boite(LARGEUR, HAUT_MURS, PROFONDEUR, 0.06)}
-        material={mat(c.murs)}
-        position={[0, HAUT_MURS / 2 + 0.06, 0]}
-        castShadow
-        receiveShadow
-      />
-      {[0.32, 0.56, 0.8, 1.04].map((y) => (
-        <mesh
-          key={y}
-          geometry={boite(LARGEUR + 0.03, 0.035, PROFONDEUR + 0.03, 0.015)}
-          material={mat(c.planches)}
-          position={[0, y, 0]}
-        />
-      ))}
-      {/* Poteaux d'angle clairs */}
-      {[-1, 1].flatMap((sx) =>
-        [-1, 1].map((sz) => (
-          <mesh
-            key={`${sx}${sz}`}
-            geometry={boite(0.13, HAUT_MURS + 0.04, 0.13, 0.05)}
-            material={mat(c.cadre)}
-            position={[(sx * LARGEUR) / 2, HAUT_MURS / 2 + 0.08, (sz * PROFONDEUR) / 2]}
-          />
-        )),
-      )}
-      {/* Pignon */}
-      <mesh
-        geometry={GEO_PIGNON}
-        material={mat(c.murs)}
-        position={[0, HAUT_MURS + 0.06, 0]}
-        castShadow
-      />
-      {/* Toit à deux pans arrondis, faîtière ronde */}
-      {[-1, 1].map((cote) => {
-        // Centre du pan : à mi-pente depuis la faîtière, posé sur le pignon (normale vers le haut).
-        const x = cote * (Math.cos(PENTE) * (PAN / 2) + Math.sin(PENTE) * 0.06);
-        const y = HAUT_MURS + 0.06 + PIGNON - Math.sin(PENTE) * (PAN / 2) + Math.cos(PENTE) * 0.06;
-        return (
-          <mesh
-            key={cote}
-            geometry={boite(PAN, 0.16, PROFONDEUR + 0.42, 0.07)}
-            material={mat(c.toit)}
-            position={[x, y, 0]}
-            rotation={[0, 0, -cote * PENTE]}
-            castShadow
-          />
-        );
-      })}
-      <Bloc
-        g="cylindre"
-        c={c.toitBord}
-        p={[0, HAUT_MURS + 0.06 + PIGNON + 0.13, 0]}
-        s={[0.15, PROFONDEUR + 0.34, 0.15]}
-        r={[Math.PI / 2, 0, 0]}
-      />
-      {/* Porte côté enclos (+z) avec hublot et poignée */}
-      <mesh
-        geometry={boite(0.7, 0.96, 0.06, 0.03)}
-        material={mat(c.cadre)}
-        position={[0, 0.54, PROFONDEUR / 2 + 0.02]}
-      />
-      <mesh
-        geometry={boite(0.56, 0.86, 0.06, 0.03)}
-        material={mat(c.porte)}
-        position={[0, 0.51, PROFONDEUR / 2 + 0.05]}
-      />
-      <Bloc
-        g="cylindre"
-        f="brillant"
-        c={c.vitre}
-        p={[0, 0.72, PROFONDEUR / 2 + 0.08]}
-        s={[0.22, 0.03, 0.22]}
-        r={[Math.PI / 2, 0, 0]}
-      />
-      <Bloc g="bille" c={c.cadre} p={[0.18, 0.48, PROFONDEUR / 2 + 0.1]} s={[0.07, 0.07, 0.07]} />
-      {/* Fenêtre côté droit (+x) avec croisillon */}
-      <mesh
-        geometry={boite(0.06, 0.54, 0.64, 0.03)}
-        material={mat(c.cadre)}
-        position={[LARGEUR / 2 + 0.02, 0.68, 0]}
-      />
-      <mesh
-        geometry={boite(0.05, 0.42, 0.52, 0.02)}
-        material={matBrillant(c.vitre)}
-        position={[LARGEUR / 2 + 0.04, 0.68, 0]}
-      />
-      <mesh
-        geometry={boite(0.04, 0.42, 0.045, 0.015)}
-        material={mat(c.cadre)}
-        position={[LARGEUR / 2 + 0.07, 0.68, 0]}
-      />
-      <mesh
-        geometry={boite(0.04, 0.045, 0.52, 0.015)}
-        material={mat(c.cadre)}
-        position={[LARGEUR / 2 + 0.07, 0.68, 0]}
-      />
     </group>
   );
 }
@@ -680,9 +532,6 @@ export function Saletes({
     </group>
   );
 }
-
-/** Hauteur du haut du toit de la cabane (la barre de propreté flotte juste au-dessus). */
-export const HAUT_CABANE = 2.2;
 
 /** Mesures de la petite cabane Meshy (niveau 1) : le ménage est posé pour elle. */
 const LARGEUR_PETITE = 2.28;

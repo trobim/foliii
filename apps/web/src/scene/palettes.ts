@@ -4,6 +4,7 @@
  * Couleurs vives et saturées, rien de sombre ni d'effrayant.
  */
 
+import type { CouleurMaison } from './maisonScene';
 import type { TeintesTuiles } from './tuiles';
 
 export interface Palette {
@@ -48,6 +49,16 @@ export interface Palette {
     cadre: string;
   };
   cloture: { poteau: string; latte: string };
+  /**
+   * Maison en modules (rendus CABMOD-FINAL, 19 décembre 2026) : bois feutré, toits plats en
+   * feutrine au bord brun, sol coloré par sorte, tunnel lilas. Clés : `CouleurMaison`
+   * (maisonScene.ts). `fantome*` : le module à poser (vert : possible, rouge doux : non).
+   */
+  maison: Record<CouleurMaison, string> & {
+    fantomeOk: string;
+    fantomeNon: string;
+    place: string;
+  };
   repas: {
     foin: string;
     foinClair: string;
@@ -443,6 +454,39 @@ const PRAIRIE: Palette = {
     cadre: '#fff4e0',
   },
   cloture: { poteau: '#e9c48f', latte: '#dfb47c' },
+  maison: {
+    bois: '#dcae8f',
+    boisClair: '#e9c49a',
+    poteau: '#c98f68',
+    cheville: '#b4784f',
+    toit: '#ecd2bd',
+    toitBord: '#a56b48',
+    porte: '#a8643a',
+    vitre: '#bfe6f7',
+    solCabane: '#ead2b0',
+    solDormir: '#c9b3e6',
+    solManger: '#f6e3a1',
+    solJouer: '#a8e0c8',
+    panneauCabane: '#f0dcc0',
+    panneauDormir: '#ddd0f0',
+    panneauManger: '#f9eec4',
+    panneauJouer: '#c9eedd',
+    paille: '#eccb6a',
+    coussin: '#b79ee0',
+    biberon: '#7fb6f5',
+    gamelle: '#d9734a',
+    carotte: '#f08a3a',
+    balleA: '#f08a7a',
+    balleB: '#f6c445',
+    balleC: '#7fb6f5',
+    buche: '#9a6a3c',
+    tunnel: '#c3a8e0',
+    couture: '#faf0d8',
+    creux: '#6f5a86',
+    fantomeOk: '#6fe0ac',
+    fantomeNon: '#f28a80',
+    place: '#fff4b0',
+  },
   repas: {
     foin: '#e9c75a',
     foinClair: '#ffe68a',
