@@ -26,6 +26,7 @@ import { SEUIL_GLISSE } from './CochonPromeneur';
 import {
   ARCHE,
   AXE_TUNNEL,
+  BOUCHE,
   EP_MUR,
   EP_SOL,
   HAUTEUR_ETAGE,
@@ -68,8 +69,16 @@ export interface PlaceFantome {
  * Géométries et matériaux partagés (une seule fois pour toute la scène)
  * ===================================================================== */
 
-/** Mur avec une arche (ouverture arrondie qui part du sol), origine en bas au milieu. */
-function murArche(longueur: number, largeur: number, hauteur: number): BufferGeometry {
+/**
+ * Mur avec une arche (ouverture arrondie qui part du sol), origine en bas au milieu. `haut` : la
+ * hauteur du mur (mur plein par défaut).
+ */
+function murArche(
+  longueur: number,
+  largeur: number,
+  hauteur: number,
+  haut: number = HAUT_MUR,
+): BufferGeometry {
   const r = largeur / 2;
   const f = new Shape();
   f.moveTo(-longueur / 2, 0);
@@ -78,8 +87,8 @@ function murArche(longueur: number, largeur: number, hauteur: number): BufferGeo
   f.absarc(0, hauteur - r, r, Math.PI, 0, true);
   f.lineTo(r, 0);
   f.lineTo(longueur / 2, 0);
-  f.lineTo(longueur / 2, HAUT_MUR);
-  f.lineTo(-longueur / 2, HAUT_MUR);
+  f.lineTo(longueur / 2, haut);
+  f.lineTo(-longueur / 2, haut);
   f.closePath();
   const b = 0.025;
   const g = new ExtrudeGeometry(f, {
@@ -168,6 +177,8 @@ export function geometriesMaison(): Record<FormePiece, BufferGeometry> {
     muret2: debout(LONG_MUR[2], HAUT_MURET, EP_MUR, 0.05),
     arche1: murArche(LONG_MUR[1], ARCHE[1].largeur, ARCHE[1].hauteur),
     arche2: murArche(LONG_MUR[2], ARCHE[2].largeur, ARCHE[2].hauteur),
+    bouche: murArche(LONG_MUR[1], 2 * BOUCHE.rayon, BOUCHE.hauteur),
+    boucheBasse: murArche(LONG_MUR[1], 2 * BOUCHE.rayon, BOUCHE.hauteur, BOUCHE.hautBas),
     poteau: new CylinderGeometry(0.105, 0.105, HAUTEUR_ETAGE, 16).translate(
       0,
       HAUTEUR_ETAGE / 2,

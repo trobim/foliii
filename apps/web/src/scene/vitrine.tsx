@@ -62,6 +62,7 @@
  *   (chambres, cuisines, salles de jeu, tunnels ; à voir avec `&cabane=4`), posée par les
  *   règles de game-core (`poserModule`). `&etage=1|2|3` : la vue découverte de cet étage.
  *   `&fantome=manger:1,-1:1` : un module à poser (vert si game-core l'accepte, rouge doux sinon),
+ *   `&maison=coin` : deux modules et un tunnel en coude dans le coin rentrant entre eux.
  *   `&places=1` : ses places possibles. Toucher la maison passe à l'étage suivant (tout, 1, 2, 3).
  * - `&mesure=1` : `body[data-appels]` donne les appels de dessin et les triangles de l'image.
  */
@@ -126,6 +127,7 @@ import { BOITE } from './plan';
 import { textureCommande, textureEnvie } from './iconesMarche';
 import { PALETTES } from './palettes';
 import { OmbreDouce } from './partage';
+import { Maison } from './Maison';
 import { Prairie, type CochonEnScene } from './Prairie';
 import type { NidEnScene } from './nidScene';
 import { Cultures } from './Cultures';
@@ -485,12 +487,24 @@ const MAISON_DEMO: ReadonlyArray<[SorteModule, number, number, EtageMaison]> = [
   ['jouer', 2, 0, 3],
 ];
 
+/**
+ * Maison « coin » (`&maison=coin`) : deux modules collés à la cabane et un tunnel dans le coin
+ * rentrant entre eux, un bras vers chacun (le coude de la capture de Fabio, 19 décembre 2026).
+ */
+const MAISON_COIN: ReadonlyArray<[SorteModule, number, number, EtageMaison]> = [
+  ['dormir', 2, 0, 1],
+  ['tunnel', 4, 1, 1],
+  ['jouer', 4, 2, 1],
+];
+
 /** La ferme avec la maison de démonstration, posée par game-core (refus signalés en console). */
 function avecMaisonDemo(ferme: FermeJeu): FermeJeu {
-  if (params.get('maison') !== 'demo') return ferme;
+  const choix = params.get('maison');
+  const maison = choix === 'demo' ? MAISON_DEMO : choix === 'coin' ? MAISON_COIN : null;
+  if (!maison) return ferme;
   const c = ferme.disposition.cabane;
   let f: FermeJeu = { ...ferme, xp: 1e7, pieces: 1e6 };
-  for (const [sorte, di, dj, etage] of MAISON_DEMO) {
+  for (const [sorte, di, dj, etage] of maison) {
     const r = poserModule(f, { sorte, i: c.i + di, j: c.j + dj, etage });
     if (r.ok) f = r.ferme;
     else console.warn('maison démo : refus', sorte, di, dj, etage, r.message.cle);
@@ -1083,7 +1097,41 @@ function ObjetsNeige() {
   );
 }
 
+/**
+ * `?vue=maison&maison=coin|demo` : la maison en modules de près, seule sur un carré d'herbe
+ * (`&angle=` en degrés : la caméra tourne autour, pour voir les jonctions de tous les côtés).
+ */
+function MaisonDePres() {
+  const p = PALETTES.prairie;
+  const noeuds = useMemo(() => voisinsMaison(avecMaisonDemo(fermeVitrine(4))), []);
+  return (
+    <>
+      <hemisphereLight args={[p.lumiere.ciel, p.lumiere.sol, 1.5]} />
+      <directionalLight position={[-4, 10, 6]} intensity={2.5} color={p.lumiere.soleil} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+        <planeGeometry args={[14, 14]} />
+        <meshStandardMaterial color={p.sol.herbeBord} roughness={0.95} />
+      </mesh>
+      <Maison palette={p} noeuds={noeuds} />
+    </>
+  );
+}
+
 function Vitrine() {
+  if (vue === 'maison') {
+    const a = (Number(params.get('angle') ?? 45) * Math.PI) / 180;
+    const d = Number(params.get('recul') ?? 8) * Math.max(1, (0.6 * innerHeight) / innerWidth);
+    const [cx, cz] = (params.get('centre') ?? '1.5,1').split(',').map(Number);
+    return (
+      <Canvas
+        camera={{ position: [cx! + d * Math.sin(a), d * 0.8, cz! + d * Math.cos(a)], fov: 30 }}
+        onCreated={({ camera }) => camera.lookAt(cx!, 0.3, cz!)}
+      >
+        <color attach="background" args={['#e4ecef']} />
+        <MaisonDePres />
+      </Canvas>
+    );
+  }
   if (vue === 'neige') {
     const d = 13 * Math.max(1, (0.75 * innerHeight) / innerWidth);
     return (

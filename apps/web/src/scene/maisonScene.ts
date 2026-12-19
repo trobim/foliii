@@ -12,7 +12,10 @@
  *   bas pour voir dedans ; les deux autres sont pleins (panneau intérieur teinté par sorte) ; la
  *   cabane est fermée de partout, porte ronde (entrouverte) et hublots ;
  * - une arche à chaque jonction entre deux voisins (dessinée une seule fois, par l'élément qui a
- *   le voisin à droite ou devant), une arche « bouche de tunnel » vers un tunnel ;
+ *   le voisin à droite ou devant) ;
+ * - une « bouche de tunnel » vers un tunnel : un mur percé d'une ouverture ronde juste à la taille
+ *   du tube (mur plein, ou petit mur bas sur un côté ouvert), avec un collier crème dehors et
+ *   dedans ; le tube entre dans le mur (Fabio, 19 décembre 2026 : il ne flotte plus devant) ;
  * - poteaux aux coins, cheville ronde en haut (au ras du toit) ;
  * - toit plat épais en feutrine au bord brun, seulement s'il n'y a rien dessus ;
  * - mobilier simple (lits de paille, râtelier, biberon, gamelle, balles, bûche) ;
@@ -54,6 +57,18 @@ export const ARCHE = {
 /** Tube du tunnel : rayon et hauteur de son axe. */
 export const RAYON_TUNNEL = 0.31;
 export const AXE_TUNNEL = RAYON_TUNNEL + 0.02;
+/**
+ * Bouche de tunnel : rayon de l'ouverture ronde (un peu plus petit que le tube, qui entre dans le
+ * mur), hauteur de l'ouverture depuis le bas du mur (le haut de l'arrondi suit le tube), hauteur du
+ * petit mur bas des côtés ouverts.
+ */
+export const BOUCHE = {
+  rayon: RAYON_TUNNEL - 0.02,
+  hauteur: AXE_TUNNEL - EP_SOL + RAYON_TUNNEL - 0.02,
+  hautBas: AXE_TUNNEL - EP_SOL + RAYON_TUNNEL + 0.12,
+} as const;
+/** Longueur d'un bras de tunnel relié à une pièce : du centre de la case au milieu de son mur. */
+export const BRAS_RELIE = 0.5 + RECUL_MUR;
 /** Rampe (repère « droite », voir `cadrePiece`) : x, z du bas et z du haut. */
 export const RAMPE = { x: 0.6, bas: -0.78, haut: 0.42, largeur: 0.46 } as const;
 /** Trappe du plancher du dessus (repère « droite ») : x de, z de (jusqu'au bord). */
@@ -71,6 +86,8 @@ export type FormePiece =
   | 'muret2'
   | 'arche1'
   | 'arche2'
+  | 'bouche'
+  | 'boucheBasse'
   | 'poteau'
   | 'cheville'
   | 'toitBord'
@@ -153,6 +170,8 @@ export interface PorteMaison {
 }
 
 const UN: V3 = [1, 1, 1];
+/** Collier d'une bouche de tunnel : la couture du tube, un peu plus large et plus épaisse. */
+const COLLIER: V3 = [1.06, 1.06, 1.4];
 const ZERO: V3 = [0, 0, 0];
 
 /** Direction de chaque côté (avant = +j, arrière = −j, gauche = −i, droite = +i). */
@@ -265,11 +284,14 @@ export function coteRampe(n: NoeudMaison): CoteAcces {
 type Bout =
   | { genre: 'mur' | 'muret' }
   | { genre: 'arche'; voisin: string }
+  | { genre: 'bouche'; voisin: string }
   | { genre: 'porte' }
   | { genre: 'rien' };
 
 const memeBout = (a: Bout, b: Bout) =>
-  a.genre === b.genre && (a.genre !== 'arche' || (b.genre === 'arche' && a.voisin === b.voisin));
+  a.genre === b.genre &&
+  a.genre !== 'bouche' &&
+  (a.genre !== 'arche' || (b.genre === 'arche' && a.voisin === b.voisin));
 
 /**
  * Les bouts d'un côté de l'élément, case par case (dans le sens des i ou des j croissants) :
@@ -300,7 +322,7 @@ function boutsDuCote(
       const tunnelLa = autre?.sorte === 'tunnel';
       if (tunnelIci) bouts.push({ genre: 'rien' });
       // Bouche de tunnel : la pièce la dessine toujours.
-      else if (tunnelLa) bouts.push({ genre: 'arche', voisin: v.id });
+      else if (tunnelLa) bouts.push({ genre: 'bouche', voisin: v.id });
       // Entre deux pièces : une seule arche, dessinée par celle qui a le voisin à droite/devant.
       else if (cote === 'droite' || cote === 'avant') bouts.push({ genre: 'arche', voisin: v.id });
       else bouts.push({ genre: 'rien' });
@@ -404,13 +426,31 @@ export function piecesMaison(
         const longueur = k - a - (debut + de);
         const taille: 1 | 2 = longueur > 1.2 ? 2 : 1;
         // Position du milieu du bout.
-        const partage = b.genre === 'arche' && index.get(b.voisin)?.sorte !== 'tunnel';
+        const partage = b.genre === 'arche';
         const retrait = partage ? 0 : RECUL_MUR;
         const ligne = bord - (di === 0 ? dj : di) * retrait;
         const [px, pz] = di === 0 ? [c.x + milieu, ligne] : [ligne, c.z + milieu];
         const p: V3 = [px, sol, pz];
         const r: V3 = [0, angle, 0];
-        if (b.genre === 'arche' || b.genre === 'porte') {
+        if (b.genre === 'bouche') {
+          // Mur percé à la taille du tube (petit mur bas sur un côté ouvert), collier dehors et
+          // dedans, centrés sur l'axe du tube.
+          const ouvert = n.sorte !== 'cabane' && (cote === 'avant' || cote === 'droite');
+          ajouter(pieces, piece(ouvert ? 'boucheBasse' : 'bouche', 'bois', p, r));
+          const face = EP_MUR / 2 + 0.01;
+          for (const sens of [1, -1]) {
+            ajouter(
+              pieces,
+              piece(
+                'couture',
+                'couture',
+                [px + di * face * sens, y0 + AXE_TUNNEL, pz + dj * face * sens],
+                r,
+                COLLIER,
+              ),
+            );
+          }
+        } else if (b.genre === 'arche' || b.genre === 'porte') {
           ajouter(pieces, piece(taille === 2 ? 'arche2' : 'arche1', 'bois', p, r));
           if (b.genre === 'porte') {
             // Porte ronde entrouverte, tournée vers le dehors : le gond au bord gauche de
@@ -564,23 +604,36 @@ function piecesTunnel(
   piece: Fabrique,
 ): PieceMaison[] {
   const pieces: PieceMaison[] = [];
-  const bras = brasTunnel(n);
+  const bras = brasTunnel(n).map((b) => ({
+    ...b,
+    piece: n.voisins.some((v) => v.cote === b.cote && index.get(v.id)?.sorte !== 'tunnel'),
+  }));
   void e;
-  void index;
   ajouter(pieces, piece('joint', 'tunnel', [c.x, AXE_TUNNEL, c.z]));
-  for (const { cote, ouvert } of bras) {
+  for (const { cote, ouvert, piece: versPiece } of bras) {
     const [di, dj] = DIRECTION[cote];
     const angle = di === 0 ? 0 : Math.PI / 2;
+    // Vers une pièce, le bras va jusque dans son mur (la pièce dessine la bouche et ses colliers) ;
+    // vers un autre tunnel ou un bout ouvert, il s'arrête au bord de la case.
+    const long = versPiece ? BRAS_RELIE : 0.5;
     ajouter(
       pieces,
-      piece('tube', 'tunnel', [c.x + di * 0.25, AXE_TUNNEL, c.z + dj * 0.25], [0, angle, 0]),
+      piece(
+        'tube',
+        'tunnel',
+        [c.x + (di * long) / 2, AXE_TUNNEL, c.z + (dj * long) / 2],
+        [0, angle, 0],
+        [1, 1, long / 0.5],
+      ),
     );
-    // Couture crème au bout du bras (contre la pièce voisine, ou au bout ouvert).
-    const bout = ouvert ? 0.46 : 0.47;
-    ajouter(
-      pieces,
-      piece('couture', 'couture', [c.x + di * bout, AXE_TUNNEL, c.z + dj * bout], [0, angle, 0]),
-    );
+    // Couture crème au bout ouvert, ou contre le tunnel voisin.
+    if (!versPiece) {
+      const bout = ouvert ? 0.46 : 0.47;
+      ajouter(
+        pieces,
+        piece('couture', 'couture', [c.x + di * bout, AXE_TUNNEL, c.z + dj * bout], [0, angle, 0]),
+      );
+    }
     if (ouvert) {
       // Le creux sombre du tube, un peu en retrait : on voit qu'il est ouvert.
       ajouter(

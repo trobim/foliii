@@ -144,8 +144,19 @@ describe('la maison en modules, en code', () => {
     const p = piecesMaison(n, porteDe(f));
     expect(de(p, 'm2', 'tube')).toHaveLength(2);
     expect(p.some((x) => x.forme === 'creux')).toBe(false);
-    // La chambre dessine les deux bouches de tunnel (arches d'une case) à sa droite.
-    expect(de(p, 'm1', 'arche1')).toHaveLength(2);
+    // La chambre dessine les deux bouches de tunnel à sa droite (côté ouvert : murs bas percés),
+    // avec un collier dehors et dedans pour chacune.
+    expect(de(p, 'm1', 'boucheBasse')).toHaveLength(2);
+    expect(de(p, 'm1', 'arche1')).toHaveLength(0);
+    expect(de(p, 'm1', 'couture')).toHaveLength(4);
+    // Le bras vers la chambre entre dans son mur : il va jusqu'au milieu du mur de la bouche.
+    const t1c = centreElement(t1, origineMaison(n));
+    const versChambre = de(p, 'm2', 'tube').find((x) => x.r[1] !== 0)!;
+    const boucheT1 = de(p, 'm1', 'boucheBasse').find((x) => Math.abs(x.p[2] - t1c.z) < 0.1)!;
+    expect(versChambre.p[0] - (versChambre.s[2] * 0.5) / 2).toBeCloseTo(boucheT1.p[0]);
+    // Le bras vers l'autre tunnel s'arrête au bord de la case.
+    const versTunnel = de(p, 'm2', 'tube').find((x) => x.r[1] === 0)!;
+    expect(versTunnel.s[2]).toBe(1);
     // Un seul tunnel : un bras vers la chambre, le bout ouvert en face.
     const g = avec(['dormir', 2, 0, 1], ['tunnel', 4, 0, 1]);
     const seul = voisinsMaison(g).find((x) => x.id === 'm2')!;
@@ -154,6 +165,11 @@ describe('la maison en modules, en code', () => {
       { cote: 'droite', ouvert: true },
     ]);
     expect(de(piecesMaison(voisinsMaison(g), porteDe(g)), 'm2', 'creux')).toHaveLength(1);
+    // Un tunnel collé à la cabane (fermée de partout) : mur plein percé, pas de mur bas.
+    const h = avec(['tunnel', 2, 0, 1]);
+    const ph = piecesMaison(voisinsMaison(h), porteDe(h));
+    expect(de(ph, 'cabane', 'bouche')).toHaveLength(1);
+    expect(de(ph, 'cabane', 'boucheBasse')).toHaveLength(0);
   });
 
   it('les murs et le mobilier restent dans l’emprise de leur élément', () => {
