@@ -3,6 +3,7 @@ import type {
   ArbreId,
   CartePostaleId,
   CoteFerme,
+  EtageMaison,
   EtapeTutoId,
   ExtensionId,
   LegumeId,
@@ -19,10 +20,12 @@ import type {
   RecolteId,
   Rotation,
   SexeId,
+  SorteModule,
   TEXTES,
   TEXTES_CULTURES,
   ResultatGeste,
   TEXTES_CACHE_CACHE,
+  TEXTES_MAISON,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   TEXTES_PLACEMENT,
@@ -207,6 +210,30 @@ export type Disposition = Record<ObjetId, Pose>;
  */
 export type ExtensionsFerme = Partial<Record<ExtensionId, { cote: CoteFerme }>>;
 
+/**
+ * Maison en modules (19 décembre 2026, voir maison.ts) : un module posé. `i`, `j` = son coin aux
+ * plus petits i et j (repère des poses) ; `etage` 1 = au sol. `id` stable (`m` + le plus grand
+ * numéro de la maison + 1 ; jamais deux fois le même dans la maison). `offert` : posé avec un module offert (anciens joueurs) ; le
+ * ranger rend le crédit au lieu des pièces.
+ */
+export interface ModuleMaison {
+  id: string;
+  sorte: SorteModule;
+  i: number;
+  j: number;
+  etage: EtageMaison;
+  offert?: true | undefined;
+}
+
+/**
+ * La maison : les modules collés à la cabane de base, et les modules offerts qui restent à
+ * poser (absent = 0). Voir `modulesOfferts`.
+ */
+export interface MaisonFerme {
+  modules: ModuleMaison[];
+  offerts?: number | undefined;
+}
+
 /** Les nids en plus (pas le nid de départ, `ferme.nid`) : un par extension qui en donne un. */
 export type NidEnPlusId = Exclude<NidId, 'nid'>;
 export type NidsEnPlus = Partial<Record<NidEnPlusId, Nid>>;
@@ -359,6 +386,12 @@ export interface Ferme {
    */
   cacheCache?: CompteurCacheCache | undefined;
   /**
+   * Maison en modules (19 décembre 2026). Facultatif, sans changement de version. Absent : aucun
+   * module, et autant de modules offerts que d'évolutions de cabane (terrain) déjà achetées
+   * (`modulesOfferts`). Voir maison.ts.
+   */
+  maison?: MaisonFerme | undefined;
+  /**
    * Tutoriel : étape des premiers pas et cartes « Nouveau ! » déjà vues (voir tuto.ts). Facultatif
    * dans la sauvegarde v6 : `migrerFerme` le complète toujours (`propose` pour une ferme d'avant
    * le tuto) et `creerFerme` le met à `bienvenue`. Absent en mémoire : compte comme `fini`.
@@ -422,6 +455,10 @@ export type Action =
   | { type: 'recompenseQueteDuJour'; quete: QueteDuJourId }
   /** v6 : poser un objet présent sur une case (coin aux plus petits i et j), tourné de `rotation`. */
   | { type: 'deplacerObjet'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
+  /** Maison : poser un module (coin aux plus petits i et j) à cet étage. Voir `verifierModule`. */
+  | { type: 'poserModule'; sorte: SorteModule; i: number; j: number; etage: EtageMaison }
+  /** Maison : ranger un module (son prix est rendu, ou son crédit offert). */
+  | { type: 'retirerModule'; id: string }
   /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
   | { type: 'finirCourse'; place: number }
   /** Potager : planter une graine (gratuite) sur la parcelle vide n° `parcelle` (0 à 5). */
@@ -468,6 +505,8 @@ export interface Valeurs {
   noms?: string;
   /** Durée déjà écrite (« 3 h », « 12 min », « 2 jours »). */
   duree?: string;
+  /** Maison : numéro d'étage (1 à 3). */
+  etage?: number;
 }
 
 /**
@@ -497,6 +536,10 @@ export type Message = (
   | { groupe: 'neige'; cle: CleNeige; valeurs: Valeurs }
   /** Cache-cache : TEXTES_CACHE_CACHE, clé en chemin pointé (ex. `fin.gagne`, `pasEncore`). */
   | { groupe: 'cacheCache'; cle: CleCacheCache; valeurs: Valeurs }
+  /** Maison : TEXTES_MAISON, clé en chemin pointé (ex. `refus.solPlein`, `messages.range`). */
+  | { groupe: 'maison'; cle: CleMaison; valeurs: Valeurs }
+  /** Maison : message après la pose d'un module (MODULES_MAISON[].pose). */
+  | { groupe: 'module'; cle: SorteModule; valeurs: Valeurs }
   /** Tutoriel : TEXTES_TUTO, clé en chemin pointé (ex. `passe`, `proposition.plusTard`). */
   | { groupe: 'tuto'; cle: CleTuto; valeurs: Valeurs }
   /** Tutoriel : la consigne d'une étape (ETAPES_TUTO[].consigne). */
@@ -519,6 +562,8 @@ export type CleCultures = Chemins<typeof TEXTES_CULTURES>;
 export type CleNeige = Chemins<typeof TEXTES_NEIGE>;
 /** Clés de TEXTES_CACHE_CACHE, en chemin pointé. */
 export type CleCacheCache = Chemins<typeof TEXTES_CACHE_CACHE>;
+/** Clés de TEXTES_MAISON, en chemin pointé. */
+export type CleMaison = Chemins<typeof TEXTES_MAISON>;
 /** Clés de TEXTES_TUTO, en chemin pointé. */
 export type CleTuto = Chemins<typeof TEXTES_TUTO>;
 
@@ -559,7 +604,12 @@ export type Evenement =
   /** J3 : la quête est finie, la récompense attend sur Piquou (badge). */
   | { type: 'queteFinie'; quete: QueteId; message: Message }
   /** J2+ : la carte postale d'un vacancier arrive du Pérou, avec un champignon. */
-  | { type: 'cartePostale'; cochonId: string; carte: CartePostaleId; message: Message };
+  | { type: 'cartePostale'; cochonId: string; carte: CartePostaleId; message: Message }
+  /**
+   * Maison : un ancien joueur découvre la maison en modules, avec `n` modules offerts (un par
+   * terrain déjà agrandi). TEXTES_MAISON.messages.offerts ou offertUn.
+   */
+  | { type: 'maisonOfferte'; n: number; message: Message };
 
 /**
  * J2+ : la carte « Pendant ton absence », à l'ouverture du jeu. `duree` = temps passé loin de la

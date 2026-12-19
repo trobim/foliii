@@ -85,6 +85,9 @@ export function bilanAbsence(
             : ligne('devenusAdultes', { n: adultes.length }),
         );
         break;
+      case 'maisonOfferte':
+        lignes.push(e.message);
+        break;
       case 'nidDefait':
         break;
     }

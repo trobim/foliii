@@ -1,4 +1,4 @@
-import { ACHATS, NIVEAUX, ORIGINES } from '@foliii/content';
+import { ACHATS, ETAGES_MAISON, NIVEAUX, ORIGINES, type EtageMaison } from '@foliii/content';
 import type { Evenement, Ferme, Message } from './types';
 
 /** Le niveau du joueur, lu dans son XP cumulée. */
@@ -91,6 +91,23 @@ export function evenementsNiveau(xpAvant: number, xpApres: number): Evenement[] 
     ...(n.debloque === undefined ? {} : { debloque: n.debloque }),
     ...(n.monde === undefined ? {} : { monde: n.monde }),
     ...(n.cadeau === undefined ? {} : { cadeau: n.cadeau }),
-    message: annonce(n),
+    message: avecEtageOuvert(annonce(n), n.niveau),
   }));
+}
+
+/** `suite` ajoutée au bout de la chaîne de messages. */
+const auBout = (m: Message, suite: Message): Message =>
+  m.suite ? { ...m, suite: auBout(m.suite, suite) } : { ...m, suite };
+
+/**
+ * Maison : au niveau qui ouvre un étage (ETAGES_MAISON.niveau, étages 2 et 3), Piquou dit aussi
+ * TEXTES_MAISON.messages.etageOuvert après l'annonce du niveau.
+ */
+function avecEtageOuvert(m: Message, niveau: number): Message {
+  const etages = ([2, 3] as EtageMaison[]).filter((e) => ETAGES_MAISON.niveau[e] === niveau);
+  return etages.reduce<Message>(
+    (acc, etage) =>
+      auBout(acc, { groupe: 'maison', cle: 'messages.etageOuvert', valeurs: { etage } }),
+    m,
+  );
 }

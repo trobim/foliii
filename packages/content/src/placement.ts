@@ -19,7 +19,7 @@ export const GRILLE = { colonnes: 8, rangees: 8 } as const;
 export type CaseGrille = readonly [number, number];
 
 /**
- * Côtés possibles de la ferme : un anneau de cases de plus à chaque évolution de la cabane
+ * Côtés possibles de la ferme : un anneau de cases de plus à chaque achat « Agrandir le terrain »
  * (FERME_GRILLE, CABANE_NIVEAUX : 8, 10, 12, 14). `tailleGrille(ferme)` de game-core donne celui
  * d'une ferme.
  */
@@ -105,12 +105,11 @@ export const ACCES_FIXES_PAR_TAILLE: Readonly<Record<number, readonly AccesFixe[
 export const CASES_INTERDITES: readonly CaseGrille[] = CASES_INTERDITES_PAR_TAILLE[8]!;
 
 /**
- * La cabane d'un niveau (1 à 4, section 9.1 de docs/game-design.md), vue par le placement, à la
- * rotation 0 : son emprise en cases (largeur selon i, profondeur selon j) et la case de sa porte,
- * comptée depuis le coin aux plus petits i et j. La porte est sur la façade avant (dernière rangée,
- * dj = profondeur − 1), deuxième case en partant de la gauche (di = 1) : c'est là que partait le
- * chemin que posait la scène, à chaque niveau. La case devant la porte (dj + 1, hors de l'emprise)
- * doit rester libre et atteignable ; elle tourne avec la cabane.
+ * La cabane d'un niveau de terrain (1 à 4 : 1 + nombre d'achats « Agrandir le terrain » faits,
+ * CABANE_NIVEAUX), vue par le placement, à la rotation 0 : son emprise en cases (largeur selon i,
+ * profondeur selon j) et la case de sa porte, comptée depuis le coin aux plus petits i et j. La
+ * porte est sur la façade avant (dernière rangée, dj = profondeur − 1). La case devant la porte
+ * (dj + 1, hors de l'emprise) doit rester libre et atteignable ; elle tourne avec la cabane.
  */
 export interface CabaneDeNiveau {
   largeur: number;
@@ -119,16 +118,19 @@ export interface CabaneDeNiveau {
 }
 
 /**
- * Emprises et portes de la cabane, du niveau 1 (indice 0) au niveau 4. Dérivées des cases
- * « cabane » que la scène prenait (`casesDuDecor` de apps/web/src/scene/placementScene.ts,
- * 12 décembre 2026 : 3 × 3, 4 × 4, 5 × 5, puis 7 × 6 pour le manoir) ; le test de content garde
- * ces anciennes cases.
+ * Maison en modules (décision de Fabio, 19 décembre 2026, voir maison.ts) : la cabane est la
+ * cabane de base, un module 2 × 2 à tous les niveaux. Ce n'est plus elle qui grandit, c'est le
+ * terrain ; on lui colle des modules (MODULES_MAISON). Porte ronde au milieu de la façade avant,
+ * sur sa case de droite (di = 1, du côté du milieu de la ferme et du portillon, comme l'ancienne
+ * porte) : le chemin part vers le portillon sans longer la cabane. On garde une entrée par niveau
+ * pour game-core (qui lit encore CABANE_PAR_NIVEAU[niveau − 1]). Avant le 19 décembre : 3 × 3,
+ * 4 × 4, 5 × 5, 7 × 6 ; une cabane qui rétrécit libère des cases, rien ne se bouche.
  */
 export const CABANE_PAR_NIVEAU: readonly CabaneDeNiveau[] = [
-  { largeur: 3, profondeur: 3, porte: { di: 1, dj: 2 } },
-  { largeur: 4, profondeur: 4, porte: { di: 1, dj: 3 } },
-  { largeur: 5, profondeur: 5, porte: { di: 1, dj: 4 } },
-  { largeur: 7, profondeur: 6, porte: { di: 1, dj: 5 } },
+  { largeur: 2, profondeur: 2, porte: { di: 1, dj: 1 } },
+  { largeur: 2, profondeur: 2, porte: { di: 1, dj: 1 } },
+  { largeur: 2, profondeur: 2, porte: { di: 1, dj: 1 } },
+  { largeur: 2, profondeur: 2, porte: { di: 1, dj: 1 } },
 ];
 
 /**
@@ -253,8 +255,8 @@ export type CoteAcces = 'avant' | 'arriere' | 'gauche' | 'droite';
 export interface ObjetDeplacable {
   id: ObjetId;
   /**
-   * Taille en cases : largeur selon i (x), profondeur selon j (z). Pour la cabane, celle du
-   * niveau 1 : la taille suit le niveau (CABANE_PAR_NIVEAU).
+   * Taille en cases : largeur selon i (x), profondeur selon j (z). Pour la cabane : la cabane de
+   * base 2 × 2 (CABANE_PAR_NIVEAU), sans les modules qu'on lui colle (maison.ts).
    */
   taille: { largeur: number; profondeur: number };
   /**
@@ -300,9 +302,9 @@ export interface ObjetDeplacable {
  *
  * Le nid, Piquou et la boîte aux lettres (« tout se déplace », Fabio, 12 décembre 2026) sont
  * toujours là, sans achat. Leurs poses de départ vont dans les fermes de toutes les tailles
- * (8 à 14, la cabane qui grandit ne les recouvre jamais) et avec tous les achats :
+ * (8 à 14 ; la cabane de base 2 × 2 ne les recouvre jamais) et avec tous les achats :
  * - nid 2 × 2 en (4, 3)-(5, 4), au milieu de la ferme, devant le coin repas : son ancienne place,
- *   (3, 0)-(4, 2) à droite de la cabane, est sous la cabane du manoir (ferme de 14) ; au fond à
+ *   (3, 0)-(4, 2) à droite de la cabane, était sous l'ancienne grande cabane (ferme de 14) ; au fond à
  *   droite, il serait coupé au bord de l'écran. La colonne 3 reste libre devant la cabane : le
  *   fond de la ferme reste relié au devant des deux côtés du nid ;
  * - Piquou en (2, 6), à droite du coude du chemin, au même endroit de l'écran (à gauche) que son
@@ -312,9 +314,10 @@ export interface ObjetDeplacable {
  * le joueur gardent leur place et ce sont eux qui s'écartent si besoin.
  *
  * La cabane (étape B, 12 décembre 2026) est un objet déplaçable toujours présent, en tête de liste :
- * en relisant une sauvegarde ou quand elle grandit, c'est elle qui garde sa place et les autres
- * objets qui s'écartent. Son emprise et sa porte suivent son niveau (CABANE_PAR_NIVEAU), sa pose
- * de départ la taille de la ferme (CABANE_DEPART_PAR_TAILLE).
+ * en relisant une sauvegarde, c'est elle qui garde sa place et les autres objets qui s'écartent.
+ * Son emprise et sa porte : CABANE_PAR_NIVEAU (2 × 2 depuis le 19 décembre 2026), sa pose de
+ * départ suit la taille de la ferme (CABANE_DEPART_PAR_TAILLE). Les modules de la maison
+ * (maison.ts) ne sont pas des objets déplaçables : ils suivent la cabane quand on la déplace.
  * J6 : les constructions (une par achat, id = id de l'achat) viennent avant le nid, Piquou et la
  * boîte : ce sont des objets posés par le joueur.
  */
@@ -329,7 +332,8 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     rotationDepart: 0,
     // Pas de côté d'accès : la case devant la porte suit sa propre règle (game-core).
     acces: [],
-    visuel: 'La cabane en planches de la ferme : son modèle suit son niveau (ACHATS[].visuel).',
+    visuel:
+      'Cabane de base 2 × 2 en bois feutré, grande porte ronde devant, toit plat épais au bord brun.',
   },
   {
     id: 'foin',

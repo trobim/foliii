@@ -92,6 +92,9 @@ export function sonDeLAction(
     return 'balai';
   }
   if (action.type === 'deplacerObjet') return 'pose';
+  // Maison en modules : un module posé fait « pose », un module rangé rend ses pièces.
+  if (action.type === 'poserModule') return 'pose';
+  if (action.type === 'retirerModule') return 'piece';
   // Potager et verger : on pose une graine ou un arbre, on cueille d'un « hop », et un fruit
   // (friandise) fait couiner de joie comme le champignon.
   if (action.type === 'planter' || action.type === 'planterArbre') return 'pose';
@@ -110,6 +113,8 @@ export function sonDeLAction(
 export function sonDesEvenements(evenements: readonly Evenement[]): Son | null {
   if (evenements.some((e) => e.type === 'naissance')) return 'cri';
   if (evenements.some((e) => e.type === 'cartePostale')) return 'courrier';
+  // Maison en modules : les modules offerts d'un ancien joueur, c'est un cadeau.
+  if (evenements.some((e) => e.type === 'maisonOfferte')) return 'bravo';
   return null;
 }
 

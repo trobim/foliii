@@ -93,22 +93,22 @@ describe('menu de la cabane', () => {
     );
   }
 
-  it('niveau 1 : Agrandir la cabane, 150 pièces, cadenas tant que le niveau 3 n’est pas atteint', () => {
+  it('niveau 1 : Agrandir le terrain, 150 pièces, cadenas tant que le niveau 3 n’est pas atteint', () => {
     const f = fermeDuMarche();
     const e = evolutionCabane(f);
     expect(e?.achat.id).toBe('cabane');
-    expect(actionsCabane(e)).toEqual(['nettoyer', 'agrandir']);
+    expect(actionsCabane(e)).toEqual(['nettoyer', 'construire', 'agrandir']);
     const html = menuCabane(f);
     expect(html).toContain(`aria-label="${TI.cabane}"`);
     expect(html).toContain(`>${TI.nettoyer}<`);
     expect(html).toContain(`>${TEXTES_MARCHE.libelles.agrandir}<`);
     expect(html).toContain(`>${descriptionEvolution(e!.achat)}<`);
-    expect(nomAgrandir(e!.achat)).toBe('Agrandir, Agrandir la cabane, 150 pièces');
+    expect(nomAgrandir(e!.achat)).toBe('Agrandir, Agrandir le terrain, 150 pièces');
     expect(html).toContain('>150</span>');
     expect(html).toContain('rond-cadenas');
   });
 
-  it('cabane agrandie : propose la cabane à étage (300 pièces), disponible sans cadenas', () => {
+  it('terrain agrandi : propose le terrain encore plus grand (300 pièces), disponible sans cadenas', () => {
     const f = fermeDuMarche({ achats: ['cabane'], xp: 1000, pieces: 1000 });
     const e = evolutionCabane(f);
     expect(e?.achat.id).toBe('cabaneEtage');
@@ -118,13 +118,13 @@ describe('menu de la cabane', () => {
     expect(html).not.toContain('rond-cadenas');
   });
 
-  it('cabane à étage : propose le manoir ; manoir construit : Nettoyer seul', () => {
+  it('terrain encore plus grand : propose le terrain géant ; au plus grand : Nettoyer et Construire', () => {
     expect(evolutionCabane(fermeDuMarche({ achats: ['cabane', 'cabaneEtage'] }))?.achat.id).toBe(
       'cabaneManoir',
     );
     const max = fermeDuMarche({ achats: ['cabane', 'cabaneEtage', 'cabaneManoir'] });
     expect(evolutionCabane(max)).toBeNull();
-    expect(actionsCabane(evolutionCabane(max))).toEqual(['nettoyer']);
+    expect(actionsCabane(evolutionCabane(max))).toEqual(['nettoyer', 'construire']);
     expect(menuCabane(max)).not.toContain('agrandir-cabane');
   });
 

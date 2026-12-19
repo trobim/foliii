@@ -112,11 +112,12 @@ function ajouterSilhouette(objet: Object3D, ombre: Object3D) {
 }
 
 /**
- * Modèles chargés seulement quand on en a besoin (les grandes cabanes : celle du niveau atteint
- * et la suivante ; les constructions de J6 : achetées ou achetables, voir `prechargerModele`),
- * pas au démarrage.
+ * Modèles chargés seulement quand on en a besoin (les constructions de J6 : achetées ou
+ * achetables, voir `prechargerModele`), pas au démarrage. Les cabanes Meshy (cabane, cabane2 à 4)
+ * ne servent plus depuis la maison en modules faite en code (19 décembre 2026) : jamais chargées.
  */
 const A_LA_DEMANDE: ReadonlySet<NomModele> = new Set([
+  'cabane',
   'cabane2',
   'cabane3',
   'cabane4',

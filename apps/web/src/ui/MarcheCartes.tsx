@@ -146,9 +146,9 @@ export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) 
 export const DESSIN_ACHAT: Record<AchatId, string> = {
   mangeoire: NOURRITURES.find((n) => n.id === 'foin')?.emoji ?? TI.emojis.satiete,
   abreuvoir: TI.emojis.eau,
-  cabane: ICONES_MARCHE.cabane,
-  cabaneEtage: ICONES_MARCHE.cabaneEtage,
-  cabaneManoir: ICONES_MARCHE.manoir,
+  cabane: ICONES_MARCHE.terrain1,
+  cabaneEtage: ICONES_MARCHE.terrain2,
+  cabaneManoir: ICONES_MARCHE.terrain3,
   cachetteMaison: ICONES_MARCHE.cabane,
   cachetteFoin: ICONES_MARCHE.cabane,
   jouets: ICONES_MARCHE.cabane,

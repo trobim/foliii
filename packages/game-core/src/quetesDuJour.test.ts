@@ -8,6 +8,7 @@ import {
   REGLES_QUETES_DU_JOUR,
   TEXTES_MARCHE,
   type QueteDuJourId,
+  TEXTES_MAISON,
 } from '@foliii/content';
 import { ActionSchema, FermeSchema, QueteDuJourIdSchema } from '../../protocol/src/index';
 import {
@@ -336,7 +337,7 @@ describe('niveaux 8 à 10 : cadeaux de Piquou', () => {
     const ev = evenementsEntre(g, h).filter((e) => e.type === 'niveauGagne');
     expect(ev.map((e) => e.type === 'niveauGagne' && e.niveau)).toEqual([8, 9, 10]);
     expect(texteDe(ev[0]!.message)).toBe(
-      `Niveau 8 ! Tu débloques : Verger Cadeau de Piquou : +${cadeau(8)} pièces`,
+      `Niveau 8 ! Tu débloques : Verger Cadeau de Piquou : +${cadeau(8)} pièces ${TEXTES_MAISON.messages.etageOuvert.replace('{etage}', '3')}`,
     );
     expect(ev[2]).toMatchObject({ niveau: 10, monde: 'neige', cadeau: cadeau(10) });
     expect(texteDe(ev[2]!.message)).toBe(

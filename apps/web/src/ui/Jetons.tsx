@@ -70,6 +70,8 @@ interface CabaneProps {
   agrandir: EvolutionCabane | null;
   /** Ouvre la carte d'achat de cette évolution. */
   onAgrandir: () => void;
+  /** Maison en modules : ouvre le mode construction (tiroir des modules). */
+  onConstruire?: (() => void) | undefined;
 }
 
 /**
@@ -83,6 +85,7 @@ export function CabaneClavier({
   onNettoyer,
   agrandir,
   onAgrandir,
+  onConstruire,
 }: CabaneProps) {
   return (
     <div
@@ -115,6 +118,11 @@ export function CabaneClavier({
           onClick={onAgrandir}
         >
           {TEXTES_MARCHE.libelles.agrandir}
+        </button>
+      )}
+      {onConstruire && (
+        <button type="button" className="bouton bouton-construire-maison" onClick={onConstruire}>
+          {TI.construire}
         </button>
       )}
     </div>

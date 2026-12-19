@@ -24,6 +24,8 @@ import {
   type EtatArbre,
   type EtatParcelle,
   type Ferme,
+  type NoeudMaison,
+  voisinsMaison,
 } from '@foliii/game-core';
 import { bandesDeFerme, type BandesScene } from './formeScene';
 import type { PlacementEnScene } from './placementScene';
@@ -129,6 +131,12 @@ export interface MarcheEnScene {
    * reste).
    */
   cultures?: CulturesEnScene | undefined;
+  /**
+   * Maison en modules (19 décembre 2026) : la cabane de base et les modules, avec leurs voisins
+   * (arches) et ce qu'il y a dessus et dessous (rampes) : game-core `voisinsMaison`. Absent : la
+   * cabane de base seule.
+   */
+  maison?: readonly NoeudMaison[] | undefined;
 }
 
 /** Ce que la scène sait des cultures de la ferme (game-core `parcellesPotager`, `arbresVerger`). */
@@ -186,6 +194,7 @@ export function marcheEnScene(ferme: Ferme, t: number = ferme.majLe): MarcheEnSc
     bandes: bandesDeFerme(ferme),
     terrains: terrainsEnScene(ferme, etats),
     cultures: culturesEnScene(ferme, t),
+    maison: voisinsMaison(ferme),
   };
 }
 

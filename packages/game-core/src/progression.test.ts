@@ -16,6 +16,7 @@ import {
   TYPES,
   XP,
   type AchatId,
+  TEXTES_MAISON,
 } from '@foliii/content';
 import { ActionSchema, FermeSchema } from '../../protocol/src/index';
 import {
@@ -673,7 +674,10 @@ describe('XP et niveaux', () => {
     expect(texteDe(cinq.message)).not.toContain('arrive bientôt');
     // Les niveaux 6 et 7 débloquent la cabane à étage et le manoir : vrais achats.
     const six = tous.find((e) => e.type === 'niveauGagne' && e.niveau === 6)!;
-    expect(texteDe(six.message)).toBe(`Niveau 6 ! Tu débloques : ${achat('cabaneEtage').nom}`);
+    // Maison : le niveau 6 ouvre aussi l'étage 2 (Piquou le dit après l'annonce du niveau).
+    expect(texteDe(six.message)).toBe(
+      `Niveau 6 ! Tu débloques : ${achat('cabaneEtage').nom} ${TEXTES_MAISON.messages.etageOuvert.replace('{etage}', '2')}`,
+    );
     const sept = tous.find((e) => e.type === 'niveauGagne' && e.niveau === 7)!;
     expect(texteDe(sept.message)).toBe(`Niveau 7 ! Tu débloques : ${achat('cabaneManoir').nom}`);
   });

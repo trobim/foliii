@@ -55,6 +55,10 @@ const VITESSE_RELOGE = 3;
  * `sol` remplace l'ombre douce par d'autres ombres posées au sol (même comportement). `nom` et
  * `donnees` : nom et userData de la racine quand l'objet a déjà un nom connu (le nid : `nid`) ;
  * le groupe `objet-<id>` est alors celui qui porte le modèle.
+ *
+ * `fixe` : dessiné au centre de l'emprise, soulevé avec l'objet mais jamais tourné ici (la maison
+ * en modules : ses modules sont posés sur la grille, autour de la cabane qui les emmène ; elle
+ * arrive déjà tournée de la rotation visée, `noeudsSouleves`).
  */
 export function ObjetPose({
   objet,
@@ -67,6 +71,7 @@ export function ObjetPose({
   nom,
   donnees,
   mouvementReduit = false,
+  fixe,
   children,
 }: {
   objet: ObjetId;
@@ -84,6 +89,8 @@ export function ObjetPose({
   /** userData de la racine, en plus de `objet`. */
   donnees?: Record<string, unknown> | undefined;
   mouvementReduit?: boolean | undefined;
+  /** Dessiné au centre de l'emprise, soulevé avec l'objet, jamais tourné. */
+  fixe?: ReactNode;
   children: ReactNode;
 }): JSX.Element {
   const taille = useTaille();
@@ -91,6 +98,7 @@ export function ObjetPose({
   const racine = useRef<Group>(null);
   const corps = useRef<Group>(null);
   const ombreSol = useRef<Group>(null);
+  const fixeRef = useRef<Group>(null);
   const premier = useRef(true);
   const secousses = useContext(ContexteSecousses);
   const tremble = useRef(false);
@@ -123,6 +131,7 @@ export function ObjetPose({
     const haut = leve ? HAUTEUR_LEVE : 0;
     c.position.y += (haut - c.position.y) * k;
     if (Math.abs(haut - c.position.y) < 1e-3) c.position.y = haut;
+    if (fixeRef.current) fixeRef.current.position.y = c.position.y;
     // Quart de tour en douceur, par le plus court chemin (de 3 à 0 : un quart de tour, pas trois).
     let ecart = angle - c.rotation.y;
     ecart -= Math.round(ecart / (2 * Math.PI)) * 2 * Math.PI;
@@ -146,6 +155,7 @@ export function ObjetPose({
       <group ref={corps} name={nom === undefined ? '' : `objet-${objet}`}>
         {children}
       </group>
+      {fixe !== undefined && <group ref={fixeRef}>{fixe}</group>}
     </group>
   );
 }

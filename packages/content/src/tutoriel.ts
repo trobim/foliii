@@ -311,10 +311,11 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
   },
   {
     id: 'cabane',
-    titre: 'Nouveau : cabane plus grande !',
+    // 19 décembre 2026 : la cabane ne grandit plus, c'est le terrain (maison en modules).
+    titre: 'Nouveau : terrain plus grand !',
     lignes: [
-      'Touche la cabane.',
-      'Agrandis-la : 4 places de plus.',
+      'Touche la cabane, puis Agrandir.',
+      '4 places de plus, et de quoi construire !',
       'Plus de place, plus de bébés !',
     ],
     bouton: 'Voir',

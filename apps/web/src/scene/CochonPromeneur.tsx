@@ -30,6 +30,7 @@ import {
   cacheDans,
   faufile,
   cheminDepuis,
+  profilEn,
   surEmprise,
   choisirLieu,
   itineraire,
@@ -37,6 +38,7 @@ import {
   type LieuJeu,
   type Point,
 } from './jeuxScene';
+import type { PointMaison } from './maisonScene';
 
 export type { Position, Positions } from './voisins';
 
@@ -84,6 +86,11 @@ interface Props {
   absent?: boolean | undefined;
   /** Où il réapparaît quand `absent` repasse à faux (x, z). `null` ou absent : là où il était. */
   retour?: readonly [number, number] | null | undefined;
+  /**
+   * Maison en modules : l'étage regardé (vue par étage, `null` : tout). Dans une pièce d'un étage
+   * caché, le cochon d'Inde disparaît en douceur (il revient quand on regarde tout).
+   */
+  etageVu?: number | null | undefined;
 }
 
 /** Un jeu en cours : le lieu, le chemin (dans son sens), le point visé, la fin de l'action. */
@@ -105,6 +112,9 @@ interface Jeu {
   bloque: number;
   /** Pas de côté déjà faits pour contourner un copain. */
   detours: number;
+  /** Pièce de la maison : le chemin du lieu (dès l'entrée) et son profil (hauteurs, tunnels). */
+  lieuPoints?: readonly Point[] | undefined;
+  profil?: PointMaison[] | undefined;
 }
 
 /** Un copain barre la route vers le lieu plus longtemps que ça (s) : il fait un pas de côté. */
@@ -238,6 +248,7 @@ export function CochonPromeneur({
   reserves,
   absent = false,
   retour = null,
+  etageVu = null,
 }: Props) {
   const { animation, sante, envie = null, joie } = cochon;
   const { id, type } = identite(cochon);
@@ -578,6 +589,8 @@ export function CochonPromeneur({
             fin: null,
             bloque: 0,
             detours: 0,
+            lieuPoints: ch.profil ? ch.points : undefined,
+            profil: ch.profil,
           };
         } else {
           prochainJeu.current = t + auHasard(ENTRE_JEUX[0], ENTRE_JEUX[1]) / 2;
@@ -672,12 +685,23 @@ export function CochonPromeneur({
     const action = j !== null && j.fin !== null ? j.lieu.genre : null;
     // Il se faufile dans la cachette ou le tunnel (seulement une fois à l'entrée, pas en passant à
     // côté) : il rapetisse à l'ouverture, puis disparaît.
-    const serre = j !== null && j.etape > j.entree ? faufile(j.lieu, e.x, e.z) : 1;
-    const cache = serre === 0;
+    // Dans la maison : hauteur du plancher et de la rampe, tunnels et étages cachés (profil).
+    const dansMaison =
+      j !== null && j.profil && j.lieuPoints && j.etape >= j.entree
+        ? profilEn(j.profil, j.lieuPoints, j.etape - j.entree, e.x, e.z, etageVu)
+        : null;
+    const serre = dansMaison
+      ? dansMaison.taille
+      : j !== null && j.etape > j.entree
+        ? faufile(j.lieu, e.x, e.z)
+        : 1;
+    const cache = serre < 0.02;
     const surObjet = j !== null && j.hauteur > 0 && surEmprise(j.lieu, e.x, e.z);
     const lisse = (v: number, cible: number, k: number) =>
       mouvementReduit ? cible : v + (cible - v) * (1 - Math.exp(-dt * k));
-    leve.current = lisse(leve.current, surObjet ? j.hauteur : 0, 6);
+    leve.current = dansMaison
+      ? lisse(leve.current, dansMaison.h, 16)
+      : lisse(leve.current, surObjet ? j.hauteur : 0, 6);
     tasse.current = lisse(tasse.current, action === 'sieste' ? ALLONGE : 1, 3);
     const grignote = action === 'manger' || action === 'boire' || action === 'ronger';
     const hoche =

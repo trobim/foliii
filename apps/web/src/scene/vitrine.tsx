@@ -55,10 +55,16 @@
  *   partie (démo comprise) ; `body[data-cache-cache]` donne « phase:ms » pour les captures.
  *   Le bandeau du mini-jeu (CacheCacheHud) est affiché par-dessus ; `&premiere=1` : première
  *   partie guidée (doigt au début de la recherche, carotte guidée).
+ * - Maison en modules (vue `marche`) : `&maison=demo` pose une maison complète sur 3 étages
+ *   (chambres, cuisines, salles de jeu, tunnels ; à voir avec `&cabane=4`), posée par les
+ *   règles de game-core (`poserModule`). `&etage=1|2|3` : la vue découverte de cet étage.
+ *   `&fantome=manger:1,-1:1` : un module à poser (vert si game-core l'accepte, rouge doux sinon),
+ *   `&places=1` : ses places possibles. Toucher la maison passe à l'étage suivant (tout, 1, 2, 3).
+ * - `&mesure=1` : `body[data-appels]` donne les appels de dessin et les triangles de l'image.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   ACHATS,
   ARBRES,
@@ -73,6 +79,8 @@ import {
   type CoteFerme,
   type ExtensionId,
   type LegumeId,
+  type EtageMaison,
+  type SorteModule,
   type NidId,
   type ObjetId,
   type TypeId,
@@ -80,6 +88,10 @@ import {
   OBJETS_DEPLACABLES,
 } from '@foliii/content';
 import {
+  poserModule,
+  posesPossibles,
+  verifierModule,
+  voisinsMaison,
   bandesParCote,
   cachettesCacheCache,
   caseApparition,
@@ -448,6 +460,66 @@ function fermeConstructions(demande: string | null = params.get('constructions')
 }
 const FERME_CONSTRUCTIONS = fermeConstructions();
 
+/**
+ * Maison de démonstration (`&maison=demo`), coins relatifs à la cabane (repère des poses) :
+ * étage 1 en L autour de la cabane (porte libre devant), deux étages au-dessus et un tunnel en L.
+ */
+const MAISON_DEMO: ReadonlyArray<[SorteModule, number, number, EtageMaison]> = [
+  ['dormir', 2, 0, 1],
+  ['manger', 4, 0, 1],
+  ['jouer', 2, 2, 1],
+  ['tunnel', 6, 0, 1],
+  ['tunnel', 6, 1, 1],
+  ['tunnel', 7, 1, 1],
+  ['jouer', 0, 0, 2],
+  ['dormir', 2, 0, 2],
+  ['manger', 2, 2, 2],
+  ['dormir', 0, 0, 3],
+  ['jouer', 2, 0, 3],
+];
+
+/** La ferme avec la maison de démonstration, posée par game-core (refus signalés en console). */
+function avecMaisonDemo(ferme: FermeJeu): FermeJeu {
+  if (params.get('maison') !== 'demo') return ferme;
+  const c = ferme.disposition.cabane;
+  let f: FermeJeu = { ...ferme, xp: 1e7, pieces: 1e6 };
+  for (const [sorte, di, dj, etage] of MAISON_DEMO) {
+    const r = poserModule(f, { sorte, i: c.i + di, j: c.j + dj, etage });
+    if (r.ok) f = r.ferme;
+    else console.warn('maison démo : refus', sorte, di, dj, etage, r.message.cle);
+  }
+  return f;
+}
+
+/** `&etage=1|2|3` : la vue découverte de cet étage. */
+const etageDemande = Number(params.get('etage'));
+const ETAGE_VITRINE = ([1, 2, 3] as const).find((e) => e === etageDemande) ?? null;
+
+/** `&fantome=manger:1,-1:1` (coin relatif à la cabane) : le module à poser, et `&places=1`. */
+function fantomeVitrine(ferme: FermeJeu) {
+  const spec = params.get('fantome');
+  if (!spec) return { fantome: null, places: undefined };
+  const [sorte, coin = '0,0', e = '1'] = spec.split(':') as [SorteModule, string, string];
+  const [di, dj] = coin.split(',').map(Number) as [number, number];
+  const etage = (Number(e) || 1) as EtageMaison;
+  const c = ferme.disposition.cabane;
+  const pose = { sorte, i: c.i + di, j: c.j + dj, etage };
+  return {
+    fantome: { ...pose, ok: verifierModule(ferme, pose).ok },
+    places: params.get('places') === '1' ? posesPossibles(ferme, sorte, etage) : undefined,
+  };
+}
+
+/** `&mesure=1` : appels de dessin et triangles de la dernière image, dans `body[data-appels]`. */
+function Mesure() {
+  const gl = useThree((s) => s.gl);
+  useFrame(() => {
+    const r = gl.info.render;
+    document.body.dataset.appels = `${r.calls} appels, ${r.triangles} triangles`;
+  });
+  return null;
+}
+
 /** Démonstration du marché du village (J3). */
 function Marche() {
   const [cochons, setCochons] = useState<CochonEnScene[]>(
@@ -489,7 +561,8 @@ function Marche() {
   const [extensions, setExtensions] = useState(extensionsDemandees);
   const [potager, setPotager] = useState(() => listeCultures('potager', POTAGER_PAR_ETAPES));
   const [verger, setVerger] = useState(() => listeCultures('verger', VERGER_PAR_ETAPES));
-  const base = FERME_CONSTRUCTIONS ?? fermeVitrine(niveauCabane);
+  const base = avecMaisonDemo(FERME_CONSTRUCTIONS ?? fermeVitrine(niveauCabane));
+  const [etageVu, setEtageVu] = useState<1 | 2 | 3 | null>(ETAGE_VITRINE);
   const ferme = avecCultures(
     EXTENSIONS_ACHETABLES.reduce((f, e) => {
       const cote = extensions[e.id];
@@ -511,7 +584,9 @@ function Marche() {
     bandes: bandesDeFerme(ferme),
     terrains: terrainsVitrine(ferme),
     cultures: culturesEnScene(ferme, HEURE_VITRINE),
+    maison: voisinsMaison(ferme),
   };
+  const { fantome, places } = fantomeVitrine(ferme);
   const apparence = nidDemande && APPARENCES.includes(nidDemande) ? nidDemande : 'plat';
   const apparence2 = nid2Demande && APPARENCES.includes(nid2Demande) ? nid2Demande : 'plat';
   /** `&nid3=` et `&nid4=` : l'apparence du nid du potager et du verger (comme `&nid2=`). */
@@ -542,6 +617,13 @@ function Marche() {
         { id: 'nid4', nid: apparenceDe('nid4') },
       ]}
       onToucherTerrain={acheter}
+      etageVu={etageVu}
+      fantomeModule={fantome}
+      placesModule={places}
+      onCabane={(id) => {
+        document.body.dataset.module = id;
+        setEtageVu((e) => (e === null ? 1 : e === 3 ? null : ((e + 1) as 2 | 3)));
+      }}
       onToucherParcelle={(n) =>
         setPotager((l) =>
           l.map((x, k) => (k === n ? suivante(x, SUITE_POTAGER, LEGUMES_VITRINE, n) : x)),
@@ -990,6 +1072,7 @@ function Vitrine() {
       camera={{ position: [10, 10, 10], fov: FOV_PRAIRIE, near: 1, far: 400 }}
     >
       <Cadrage />
+      {params.get('mesure') === '1' && <Mesure />}
       {vue === 'montgivre' ? <MontGivreVitrine /> : vue === 'marche' ? <Marche /> : <Ferme />}
     </Canvas>
   );

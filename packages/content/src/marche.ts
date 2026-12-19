@@ -6,7 +6,8 @@
  * Règles pour un enfant :
  * - « Des villageois viennent à la barrière avec une commande. Confie-leur un cochon d'Inde :
  *   tu gagnes des pièces, encore plus si tu remplis la commande. »
- * - « Avec tes pièces, achète une mangeoire, un abreuvoir, une cabane plus grande. »
+ * - « Avec tes pièces, achète une mangeoire, un abreuvoir, un terrain plus grand. »
+ *   (19 décembre 2026 : la cabane ne grandit plus, on lui colle des pièces, voir maison.ts.)
  * - « Chaque bonne action donne de l'XP. Assez d'XP, et tu passes au niveau suivant. »
  * - « De temps en temps, un cochon d'Inde a envie de sa nourriture préférée. Donne-la-lui ! »
  * - « Piquou te donne une petite quête à la fois. Finie ? Touche Piquou pour ta récompense. »
@@ -297,8 +298,8 @@ export interface Achat {
   achete: string;
   effet: EffetAchat;
   /**
-   * Achat qu'il faut avoir avant (sinon refus `achats.requiert`). Ex. le manoir demande la
-   * cabane à étage. Absent : rien à avoir avant.
+   * Achat qu'il faut avoir avant (sinon refus `achats.requiert`). Ex. le terrain géant demande le
+   * terrain encore plus grand. Absent : rien à avoir avant.
    */
   requiert?: AchatId;
   /** Consigne visuelle (formes en code feutrine, puis rendu Gemini et Meshy). */
@@ -339,17 +340,17 @@ export const ACHATS: readonly Achat[] = [
   },
   {
     id: 'cabane',
-    nom: 'Agrandir la cabane',
+    nom: 'Agrandir le terrain',
     prix: 150,
     niveau: 3,
     ou: 'cabane',
-    pitch: '4 places de plus pour toute la bande !',
-    achete: 'Cabane agrandie ! Il y a de la place pour de nouveaux bébés',
+    pitch: 'La ferme grandit tout autour : 4 places, et ta maison s’étale !',
+    achete: 'Terrain agrandi ! De l’herbe neuve et de la place pour construire',
     effet: { genre: 'places', placesEnPlus: 4 },
     visuel: {
-      couleurs: ['#d19c60', '#d35b45'],
+      couleurs: ['#9dc44d', '#c9dd8a', '#d19c60'],
       description:
-        'La même cabane en planches, un peu plus large, avec une petite aile et une 2e fenêtre ronde.',
+        'La clôture recule d’une case tout autour : un anneau d’herbe neuve en damier de feutrine.',
     },
   },
   {
@@ -461,18 +462,18 @@ export const ACHATS: readonly Achat[] = [
   },
   {
     id: 'cabaneEtage',
-    nom: 'Cabane à étage',
+    nom: 'Terrain encore plus grand',
     prix: 300,
     niveau: 6,
     ou: 'cabane',
-    pitch: 'Un étage avec balcon, rampe et hamac. 4 places de plus !',
-    achete: 'Cabane à étage ! Premier arrivé au hamac, premier servi',
+    pitch: 'Encore un tour d’herbe : 4 places et de la place pour construire.',
+    achete: 'Ça s’agrandit encore ! La bande a de quoi courir',
     effet: { genre: 'places', placesEnPlus: 4 },
     requiert: 'cabane',
     visuel: {
-      couleurs: ['#d19c60', '#d35b45', '#f6c445', '#7fb6f5'],
+      couleurs: ['#9dc44d', '#c9dd8a', '#d19c60', '#f6c445'],
       description:
-        'La cabane agrandie avec un étage en planches, balcon à barrière ronde, rampe, hamac jaune, bâtons à ronger.',
+        'Encore un anneau d’herbe autour de la ferme, la clôture recule, des fleurs de feutre au bord.',
     },
   },
   /*
@@ -496,18 +497,18 @@ export const ACHATS: readonly Achat[] = [
   },
   {
     id: 'cabaneManoir',
-    nom: 'Manoir des cochons d’Inde',
+    nom: 'Terrain géant',
     prix: 500,
     niveau: 7,
     ou: 'cabane',
-    pitch: 'Deux étages, des tourelles et un toboggan. Le grand luxe !',
-    achete: 'Bienvenue au manoir ! Le toboggan est ouvert, pas de bousculade',
+    pitch: 'La plus grande ferme : 4 places et de quoi bâtir une grande maison !',
+    achete: 'Terrain géant ! Ta maison peut s’étaler comme jamais',
     effet: { genre: 'places', placesEnPlus: 4 },
     requiert: 'cabaneEtage',
     visuel: {
-      couleurs: ['#d19c60', '#d35b45', '#f6c445', '#8ab933', '#f3d9a4'],
+      couleurs: ['#9dc44d', '#c9dd8a', '#d19c60', '#f5b8c8'],
       description:
-        'Manoir en bois à deux étages, deux tourelles à toit pointu rouge, toboggan, bac à sable, petit enclos de jeu.',
+        'Le dernier anneau d’herbe : la plus grande ferme, clôture au loin, touffes de trèfle en feutrine.',
     },
   },
   /*
@@ -532,19 +533,22 @@ export const ACHATS: readonly Achat[] = [
 ];
 
 /**
- * Les 4 niveaux de la cabane (décision de Fabio, 12 décembre 2026 : une seule cabane qui grandit).
- * Niveau 1 = petite cabane du départ (rien à acheter) ; ensuite, dans l'ordre, les achats
- * ci-dessous. Niveau de la cabane = 1 + nombre de ces achats faits (chacun requiert le précédent).
+ * Les 4 tailles du terrain. Avant le 19 décembre 2026, c'était la cabane qui grandissait ; depuis
+ * la maison en modules (maison.ts, décision de Fabio), ces achats gardent leurs ids, prix, niveaux
+ * et +4 places, mais ils agrandissent le terrain (un anneau de cases) : la cabane de base reste en
+ * 2 × 2 et la place au sol de la maison suit la taille (EMPRISE_SOL_PAR_TAILLE).
+ * « Niveau de la cabane » (game-core) = 1 + nombre de ces achats faits (chacun requiert le
+ * précédent) : c'est en fait le niveau du terrain.
  */
 export const CABANE_NIVEAUX: readonly AchatId[] = ['cabane', 'cabaneEtage', 'cabaneManoir'];
 
 /**
- * La grille de la ferme (règle de Fabio) : chaque évolution de la cabane ajoute une rangée de
- * cases tout autour (un anneau). Taille du côté = tailleDepart + 2 × rangeesParEvolution ×
- * (niveau de la cabane − 1) : 8×8, 10×10, 12×12, 14×14.
+ * La grille de la ferme (règle de Fabio) : chaque achat « Agrandir le terrain » ajoute une rangée
+ * de cases tout autour (un anneau). Taille du côté = tailleDepart + 2 × rangeesParEvolution ×
+ * (niveau du terrain − 1) : 8×8, 10×10, 12×12, 14×14.
  */
 export const FERME_GRILLE = {
-  /** Côté de la grille avec la petite cabane (niveau 1), en cases. */
+  /** Côté de la grille au départ (terrain de niveau 1), en cases. */
   tailleDepart: 8,
   /** Rangées ajoutées de chaque côté à chaque évolution. */
   rangeesParEvolution: 1,
@@ -586,7 +590,8 @@ export interface Niveau {
 
 /**
  * Cibles (revue de game design, changement 7) : niveau 2 vers 10 min, niveau 5 vers 2 h de jeu.
- * Niveaux 6 et 7 (cabane à étage, manoir) : vers 3 h et 5 h de jeu (simulateur).
+ * Niveaux 6 et 7 (terrains de 12 et 14 ; le 6 ouvre aussi l'étage 2 de la maison) : vers 3 h et
+ * 5 h de jeu (simulateur). Le niveau 8 ouvre l'étage 3 (ETAGES_MAISON, maison.ts).
  * Niveaux 8 à 10 (15 décembre 2026) : chaque marche un peu plus haute (+300, +350, +400 XP), vers
  * 6 h, 7 h 50 et 10 h de jeu (simulateur, sans les quêtes du jour) ; les quêtes du jour (50 XP par jour) aident ceux qui jouent un peu
  * chaque jour. Chacun donne un cadeau de pièces ; le niveau 10 ouvre le chemin de la Neige.
@@ -783,7 +788,7 @@ export const TEXTES_MARCHE = {
     requiert: 'D’abord : {nom}. Une étape à la fois !',
     bientot: 'Bientôt ! Les ouvriers de Piquou y travaillent',
     /** J6 : aucune case libre pour poser la construction. */
-    pasDePlace: 'Plus de place ! Agrandis la cabane pour gagner des cases.',
+    pasDePlace: 'Plus de place ! Agrandis le terrain pour gagner des cases.',
     /** Extension sur un côté déjà pris (ou qui n'existe pas). */
     coteRefuse: 'Ce côté est déjà pris ! Choisis un autre panneau.',
     /** Le menu du cochon d'Inde perd Foin, Légumes et Granulés. */

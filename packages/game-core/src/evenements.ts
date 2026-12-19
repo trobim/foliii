@@ -14,7 +14,7 @@ const PRAIRIE = TYPES.filter((t) => t.origine === 'prairie' && t.obtenable).map(
  * secrets (recettes) et pages nouvelles, carnet de la prairie complet, bébés devenus adultes,
  * cartes postales du Pérou (J2+), duo qui s'installe au nid ; puis le marché (J3) : villageois
  * arrivés ou repartis, envie, niveaux franchis, quête finie. Dans cet ordre ; liste vide si rien de
- * neuf.
+ * neuf. Maison : les modules offerts d'un ancien joueur (`maisonOfferte`, avant le marché).
  */
 export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
   const evenements: Evenement[] = [];
@@ -140,6 +140,18 @@ export function evenementsEntre(avant: Ferme, apres: Ferme): Evenement[] {
         cle: 'installation',
         valeurs: { a: nom(nid.parents[0]), b: nom(nid.parents[1]) },
       },
+    });
+  }
+  // Maison : un ancien joueur découvre ses modules offerts (`maison` figée à la visite).
+  const offerts = apres.maison?.offerts ?? 0;
+  if (!avant.maison && apres.maison && apres.maison.modules.length === 0 && offerts > 0) {
+    evenements.push({
+      type: 'maisonOfferte',
+      n: offerts,
+      message:
+        offerts === 1
+          ? { groupe: 'maison', cle: 'messages.offertUn', valeurs: {} }
+          : { groupe: 'maison', cle: 'messages.offerts', valeurs: { n: offerts } },
     });
   }
   return [...evenements, ...evenementsMarche(avant, apres)];
