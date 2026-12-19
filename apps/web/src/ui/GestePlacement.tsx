@@ -53,7 +53,7 @@ const MARGE = 12;
  * Pose les boutons sous le point (ox, oy) de l'écran (px CSS), au-dessus s'ils n'ont pas la
  * place, toujours entiers dans l'écran. N'écrit que si la place change d'un demi-pixel.
  */
-function poserBoutons(
+export function poserBoutons(
   el: HTMLDivElement | null,
   ox: number,
   oy: number,

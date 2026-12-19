@@ -2942,6 +2942,264 @@ body,
   height: 20px;
 }
 
+/* ---------- Maison en modules : menu, tiroir, fantôme (19 décembre 2026) ---------- */
+
+/* Menu de la maison : Construire (orange doux), Ranger (crème). */
+.construire-maison {
+  --fond: var(--couleur-bouton-fond);
+  --bord: var(--couleur-bouton-bord);
+}
+
+.ranger-module {
+  --fond: var(--couleur-neutre-contour);
+  --bord: var(--couleur-neutre-bord);
+}
+
+/* Boutons d'étage sous l'anneau : ronds « jouet » de 56 px, le chiffre en gros. */
+.etages-cabane {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  gap: var(--espace-2);
+  pointer-events: auto;
+  transform: translateX(-50%);
+  animation: apparait var(--duree-ressort) var(--ressort);
+}
+
+.bouton-etage {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  font-size: 1.375rem;
+  font-weight: 900;
+  background: linear-gradient(var(--couleur-rond-haut), var(--couleur-rond-bas));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-rond-bord),
+    var(--ombre-douce);
+}
+
+.bouton-etage.actif {
+  background: linear-gradient(#ffe7c7, var(--couleur-choisi-fond));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-choisi-bord),
+    0 0 0 3px var(--couleur-choisi-bord),
+    var(--ombre-douce);
+}
+
+/*
+ * Tiroir du mode construction : carte crème posée en bas (zones sûres comprises), seulement
+ * pendant ce mode. Étages en haut, une carte par sorte dessous (4 de front, même sur téléphone).
+ */
+.tiroir-maison {
+  position: absolute;
+  z-index: 3;
+  left: var(--gauche-ecran);
+  right: var(--droite-ecran);
+  bottom: var(--bas-ecran);
+  max-width: 640px;
+  margin-inline: auto;
+  padding: var(--espace-3);
+  background: var(--couleur-panneau);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-3);
+  box-shadow: var(--ombre-carte);
+  pointer-events: auto;
+  animation: apparait var(--duree-ressort) var(--ressort);
+}
+
+.tiroir-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.tiroir-titre {
+  margin: 0 0 0 var(--espace-1);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.tiroir-titre:focus {
+  outline: none;
+}
+
+.tiroir-fermer {
+  width: var(--toucher-min);
+  height: var(--toucher-min);
+}
+
+.tiroir-etages {
+  display: flex;
+  gap: var(--espace-2);
+  margin: var(--espace-2) 0;
+}
+
+.tiroir-etage {
+  flex: 1;
+  padding-inline: var(--espace-2);
+  font-size: 1rem;
+  background: var(--couleur-creme);
+  border: 2px solid var(--couleur-neutre-contour);
+  border-radius: var(--rayon-rond);
+}
+
+.tiroir-etage.actif {
+  background: var(--couleur-choisi-fond);
+  border-color: var(--couleur-choisi-bord);
+}
+
+.tiroir-etage.verrou {
+  color: var(--couleur-encre-grise);
+  background: var(--couleur-cache);
+}
+
+.tiroir-cadenas {
+  width: 22px;
+  height: 22px;
+}
+
+.tiroir-cartes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiroir-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 116px;
+  padding: var(--espace-2) var(--espace-1);
+  font: inherit;
+  color: var(--couleur-encre);
+  background: linear-gradient(var(--couleur-rond-haut), var(--couleur-rond-bas));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-rond-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--duree-appui);
+}
+
+.tiroir-carte:active {
+  transform: translateY(3px);
+}
+
+.tiroir-carte:focus-visible {
+  outline: 4px solid var(--couleur-focus);
+  outline-offset: 2px;
+}
+
+.tiroir-carte.choisie {
+  background: linear-gradient(#ffe7c7, var(--couleur-choisi-fond));
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-choisi-bord),
+    0 0 0 3px var(--couleur-choisi-bord);
+}
+
+.tiroir-carte.etat-verrou {
+  background: var(--couleur-cache);
+}
+
+.tiroir-carte.etat-verrou .tiroir-module {
+  opacity: 0.55;
+}
+
+.tiroir-dessin {
+  position: relative;
+}
+
+.tiroir-module {
+  width: 52px;
+  height: 52px;
+}
+
+.tiroir-cadenas-carte {
+  position: absolute;
+  right: -10px;
+  bottom: -4px;
+  width: 28px;
+  height: 28px;
+}
+
+.tiroir-nom {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.tiroir-ligne {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.9375rem;
+  font-weight: 900;
+}
+
+.tiroir-carte.pas-assez .tiroir-ligne,
+.tiroir-carte.etat-verrou .tiroir-ligne {
+  color: var(--couleur-encre-grise);
+}
+
+.tiroir-carte.etat-offert .tiroir-ligne {
+  color: var(--couleur-vert-fonce);
+}
+
+.tiroir-piece {
+  width: 20px;
+  height: 20px;
+}
+
+/* Sous le fantôme : le refus doux (s'il y en a un), puis Annuler et Poser. */
+.barre-fantome {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.fantome-boutons {
+  display: flex;
+  gap: var(--espace-3);
+}
+
+.fantome-refus {
+  max-width: 300px;
+  margin: 0;
+  padding: 6px var(--espace-3);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  background: var(--couleur-reaction-fond);
+  border: 2px solid var(--couleur-reaction-bord);
+  border-radius: var(--rayon-2);
+  box-shadow: 0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.fantome-refus:empty {
+  display: none;
+}
+
+.barre-fantome .bouton-placement[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.dialogue-ranger .dialogue-illustration {
+  width: 72px;
+  height: 72px;
+}
+
 /* ---------- Écrans larges (tablette, PC) ---------- */
 
 @media (min-width: 720px) {

@@ -496,27 +496,27 @@ test.describe('Le marché du village', () => {
     const m = page.getByRole('group', { name: 'La cabane' });
     await expect(m.getByRole('button', { name: 'Nettoyer' })).toBeAttached();
     await appuyer(m.getByRole('button', { name: 'Agrandir' }));
-    const carte = carteDe(page, 'Agrandir la cabane');
+    const carte = carteDe(page, 'Agrandir le terrain');
     await expect(carte).toBeVisible();
     await expect(carte.getByTestId('etat-achat')).toHaveText(/Niveau 3/);
     await expect(carte.getByRole('button', { name: 'Acheter' })).toBeDisabled();
   });
 
-  test('la cabane au niveau 3 avec 150 pièces : Agrandir l’achète, puis propose la cabane à étage', async ({
+  test('la cabane au niveau 3 avec 150 pièces : Agrandir l’achète, puis propose le terrain encore plus grand', async ({
     page,
   }) => {
     await ouvrir(page, fermeV5({ pieces: 150, xp: 200 }));
     const m = page.getByRole('group', { name: 'La cabane' });
     await appuyer(m.getByRole('button', { name: 'Agrandir' }));
-    const carte = carteDe(page, 'Agrandir la cabane');
+    const carte = carteDe(page, 'Agrandir le terrain');
     await expect(carte.getByTestId('etat-achat')).toHaveCount(0);
     await carte.getByRole('button', { name: 'Acheter' }).click();
     await expect.poll(() => pieces(page)).toBe(0);
     expect((await lireSauvegarde(page)).achats).toEqual(['cabane']);
     await expect(m.getByRole('button', { name: 'Nettoyer' })).toBeAttached();
-    // Étape suivante : la cabane à étage, verrouillée tant qu'on n'a pas le niveau 6.
+    // Étape suivante : le terrain encore plus grand, verrouillé tant qu'on n'a pas le niveau 6.
     await appuyer(m.getByRole('button', { name: 'Agrandir' }));
-    const etage = carteDe(page, 'Cabane à étage');
+    const etage = carteDe(page, 'Terrain encore plus grand');
     await expect(etage).toBeVisible();
     await expect(etage.getByTestId('etat-achat')).toHaveText(/Niveau 6/);
     await expect(etage.getByRole('button', { name: 'Acheter' })).toBeDisabled();

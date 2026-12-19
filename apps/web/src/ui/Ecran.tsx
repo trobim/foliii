@@ -31,6 +31,9 @@ import {
   type VillageoisId,
   type NidId,
   type RecolteId,
+  type EtageMaison,
+  type SorteModule,
+  modeleModule,
 } from '@foliii/content';
 import {
   actionsCochon,
@@ -148,7 +151,38 @@ import {
   VillageoisClavier,
 } from './Jetons';
 import { BandeauCommande, CarteAchat, CarteConfier } from './MarcheCartes';
-import { actionsCabane, MenuCabane, type ActionCabane, evolutionCabane } from './MenuCabane';
+import {
+  actionsCabane,
+  MenuCabane,
+  placerMenuCabane,
+  type ActionCabane,
+  evolutionCabane,
+} from './MenuCabane';
+import { GesteModule, type PointCases } from './GesteModule';
+import {
+  cartesTiroir,
+  coinCentre,
+  etagesTiroir,
+  hauteurMaison,
+  moduleDe,
+  nomModule,
+  placeSousDoigt,
+  placesDe,
+  texteEtageVerrouille,
+  texteSansPlace,
+  TM,
+  verdictFantome,
+  type CarteTiroir,
+  type EtageTiroir,
+} from './maisonUi';
+import { BarreFantome, TiroirMaison } from './TiroirMaison';
+import { ICONES_MAISON, Illustration } from './Illustrations';
+
+/** Nom d'une sorte de module (« Chambre »). */
+const modeleModuleNom = (sorte: SorteModule) => modeleModule(sorte).nom;
+/** En construction, les touchers de la scène (cochons, sol) ne font rien. */
+const rienDuTout = () => undefined;
+import { Dialogue } from './Dialogues';
 import { BarreNiveau } from './BarreNiveau';
 import { CompteurCochons } from './CompteurCochons';
 
@@ -214,6 +248,7 @@ import {
   rotationSuivante,
   texteRefus,
   texteRetenu,
+  texteSansRotation,
   TP,
   type Ancrage,
 } from './deplacement';
@@ -476,9 +511,27 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** Extensions : le côté du terrain touché, pour la carte d'achat ouverte (sinon `null`). */
   const [coteAchat, setCoteAchat] = useState<CoteFerme | null>(null);
   /** J3 : menu en cercle de la cabane (Nettoyer, Agrandir), ouvert là où on l'a touchée. */
-  const [menuCabane, setMenuCabane] = useState<{ point: { x: number; y: number } | null } | null>(
-    null,
-  );
+  const [menuCabane, setMenuCabane] = useState<{
+    point: { x: number; y: number } | null;
+    /** L'élément touché : 'cabane' ou l'id du module (« m3 », Ranger). */
+    module: string;
+  } | null>(null);
+  /**
+   * Maison en modules : mode construction (tiroir en bas, fantôme dans la scène). `sorte` : la
+   * sorte choisie (`null` : on choisit encore) ; `coin` : où est le fantôme ; `ancre` : écart
+   * doigt ↔ coin pendant qu'on le fait glisser (`glisse`).
+   */
+  const [construction, setConstruction] = useState<{
+    etage: EtageMaison;
+    sorte: SorteModule | null;
+    coin: CaseFerme | null;
+    glisse: boolean;
+    ancre: PointCases;
+  } | null>(null);
+  /** Vue découverte d'un étage de la maison (`null` : toute la maison, toits posés). */
+  const [etageVuChoisi, setEtageVu] = useState<EtageMaison | null>(null);
+  /** Carte « Ranger ce module ? » (son id), ouverte depuis le menu ou en construction. */
+  const [rangerId, setRangerId] = useState<string | null>(null);
   const cabaneOuverte = menuCabane !== null;
   /**
    * Potager et verger : bulle de choix (graine ou arbre) ouverte sur une place vide, là où on l'a
@@ -647,7 +700,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const poserMenuCabane = useMemo(
     () =>
       refAvecSortie((el) => {
-        placerMenuNid(el, pointCabane);
+        placerMenuCabane(el, pointCabane);
       }),
     [pointCabane],
   );
@@ -794,11 +847,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   // Échap ferme ce qui est ouvert (clavier, PC).
   const enDeplacement = useRef(false);
+  const enConstruction = useRef(false);
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       // Déplacement d'un objet : Échap le gère lui-même (retour à la pose d'avant).
       if (enDeplacement.current) return;
+      // Mode construction : Échap le gère lui-même (fantôme, puis tiroir).
+      if (enConstruction.current) return;
       // Pendant un mini-défi, c'est « Passer » qui sort : Échap ne ferme rien derrière lui.
       if (defi) return;
       // Cache-cache : Échap rentre à la ferme (comme « Fermer »).
@@ -1054,26 +1110,220 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   /* ---------- J3 : marché, achats, quêtes ---------- */
 
-  /** Prochaine évolution de la cabane (une à la fois : agrandie, à étage, manoir) ; null au max. */
+  /** Prochaine évolution du terrain (une à la fois) ; null au plus grand. */
   const evolution = evolutionCabane(ferme);
-  const actionsDeLaCabane = actionsCabane(evolution);
+  const moduleTouche =
+    menuCabane && menuCabane.module !== 'cabane' ? moduleDe(ferme, menuCabane.module) : undefined;
+  const actionsDeLaCabane = actionsCabane(evolution, moduleTouche !== undefined);
+  /** Nombre d'étages de la maison ; la vue découverte d'un étage disparu revient à tout voir. */
+  const etagesMaison = hauteurMaison(ferme);
+  const etageVu = etageVuChoisi !== null && etageVuChoisi <= etagesMaison ? etageVuChoisi : null;
 
-  /** Toucher la cabane dans la scène : son menu (Nettoyer, Agrandir) ; un second toucher le ferme. */
-  const toucherCabane = () => {
+  /**
+   * Toucher la maison dans la scène (la cabane ou un module) : son menu (Nettoyer, Construire,
+   * Agrandir, Ranger si c'est un module) ; un second toucher le ferme. En construction, sans
+   * sorte choisie, toucher un module propose de le ranger.
+   */
+  const toucherCabane = (module: string = 'cabane') => {
+    if (construction) {
+      if (!construction.sorte && moduleDe(ferme, module)) setRangerId(module);
+      return;
+    }
     if (cabaneOuverte) {
       setMenuCabane(null);
       return;
     }
     fermerMenu();
     setSalue(false);
-    setMenuCabane({ point: dernierAppui.current });
+    setMenuCabane({ point: dernierAppui.current, module });
   };
 
   const actionCabane = (action: ActionCabane) => {
+    const touche = menuCabane?.module ?? 'cabane';
     setMenuCabane(null);
     if (action === 'nettoyer') nettoyer();
+    else if (action === 'construire') ouvrirConstruction();
+    else if (action === 'ranger') setRangerId(touche);
     else if (evolution) setAchatOuvert(evolution.achat.id);
   };
+
+  /**
+   * Bouton d'étage du menu : la vue découverte de cet étage ; le retoucher : tout voir. Le menu se
+   * ferme pour qu'on voie dedans ; retoucher la maison le rouvre, l'étage regardé enfoncé.
+   */
+  const choisirEtageVu = (e: EtageMaison) => {
+    jouer('hop');
+    setEtageVu(etageVu === e ? null : e);
+    setMenuCabane(null);
+  };
+
+  /* ---------- Maison en modules : le mode construction ---------- */
+
+  const ouvrirConstruction = () => {
+    fermerMenu();
+    setSalue(false);
+    setConstruction({ etage: 1, sorte: null, coin: null, glisse: false, ancre: { fi: 0, fj: 0 } });
+  };
+  const fermerConstruction = () => setConstruction(null);
+
+  /** Places qui brillent (game-core `posesPossibles`) pour la sorte choisie. */
+  const sorteChoisie = construction?.sorte ?? null;
+  const etageCible = construction?.etage ?? 1;
+  const { maison } = ferme;
+  const placesBrillent = useMemo(
+    () => (sorteChoisie ? placesDe(ferme, sorteChoisie, etageCible) : []),
+    // Recalculées seulement quand la maison, la disposition, les achats ou le choix changent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [maison, ferme.disposition, ferme.achats, ferme.xp, sorteChoisie, etageCible],
+  );
+  const viseeFantome =
+    construction?.sorte && construction.coin
+      ? { sorte: construction.sorte, ...construction.coin, etage: construction.etage }
+      : null;
+  const verdict = viseeFantome ? verdictFantome(ferme, viseeFantome) : null;
+
+  /** Une carte du tiroir : la sorte choisie (le fantôme part sur la première place qui brille). */
+  const choisirSorte = (c: CarteTiroir) => {
+    if (!construction) return;
+    if (c.etat === 'verrou') {
+      reagir(remplir(TM.refus.niveauRequis, { n: c.niveau }));
+      return;
+    }
+    if (construction.sorte === c.sorte) {
+      setConstruction({ ...construction, sorte: null, coin: null });
+      return;
+    }
+    jouer('hop');
+    const places = placesDe(ferme, c.sorte, construction.etage);
+    const premiere = places[0] ?? null;
+    if (!premiere) reagir(texteSansPlace(ferme, c.sorte, construction.etage));
+    setConstruction({
+      ...construction,
+      sorte: c.sorte,
+      coin: premiere ? { i: premiere.i, j: premiere.j } : null,
+      glisse: false,
+    });
+  };
+
+  /** Un étage du tiroir : on construit là (un étage fermé dit à quel niveau il s'ouvre). */
+  const choisirEtageCible = (e: EtageTiroir) => {
+    if (!construction) return;
+    if (!e.ouvert) {
+      reagir(texteEtageVerrouille(e));
+      return;
+    }
+    const sorte = construction.sorte;
+    const places = sorte ? placesDe(ferme, sorte, e.etage) : [];
+    if (sorte && places.length === 0) reagir(texteSansPlace(ferme, sorte, e.etage));
+    setConstruction({
+      ...construction,
+      etage: e.etage,
+      coin: places[0] ? { i: places[0].i, j: places[0].j } : null,
+    });
+  };
+
+  /** Pose le module visé (le serveur fait foi : même chemin que les autres actions). */
+  const poserModuleVise = (v: { sorte: SorteModule; i: number; j: number; etage: EtageMaison }) => {
+    const r = faire({ type: 'poserModule', sorte: v.sorte, i: v.i, j: v.j, etage: v.etage });
+    reagir(texteDe(r.message));
+    if (r.ok) setConstruction((c) => (c ? { ...c, sorte: null, coin: null, glisse: false } : c));
+  };
+
+  const poserFantome = () => {
+    if (!viseeFantome) return;
+    if (verdict && !verdict.ok) {
+      reagir(verdict.texte);
+      return;
+    }
+    poserModuleVise(viseeFantome);
+  };
+
+  /** Toucher court dans la scène : une place qui brille pose ; ailleurs, le fantôme y va. */
+  const toucherConstruction = (p: PointCases) => {
+    if (!construction?.sorte) return;
+    const place = placeSousDoigt(construction.sorte, placesBrillent, p.fi, p.fj);
+    if (place) {
+      poserModuleVise({ sorte: construction.sorte, i: place.i, j: place.j, etage: place.etage });
+      return;
+    }
+    const coin = coinCentre(construction.sorte, p.fi, p.fj);
+    const v = verdictFantome(ferme, {
+      sorte: construction.sorte,
+      ...coin,
+      etage: construction.etage,
+    });
+    if (!v.ok) jouer('hop');
+    setConstruction({ ...construction, coin });
+  };
+  const prendreFantome = (ancre: PointCases) => {
+    jouer('hop');
+    setConstruction((c) => (c ? { ...c, glisse: true, ancre } : c));
+  };
+  const viserFantome = (p: PointCases | null) => {
+    if (!p) return;
+    setConstruction((c) => {
+      if (!c?.sorte) return c;
+      const coin = { i: Math.round(p.fi - c.ancre.fi), j: Math.round(p.fj - c.ancre.fj) };
+      return c.coin && c.coin.i === coin.i && c.coin.j === coin.j ? c : { ...c, coin };
+    });
+  };
+  const lacherFantome = () => setConstruction((c) => (c ? { ...c, glisse: false } : c));
+  /** « Annuler » sous le fantôme : on revient au choix de la sorte. */
+  const annulerFantome = () =>
+    setConstruction((c) => (c ? { ...c, sorte: null, coin: null, glisse: false } : c));
+
+  /** « Ranger » confirmé : le prix revient (ou le module offert), sinon un refus doux. */
+  const rangerModule = () => {
+    if (!rangerId) return;
+    const r = faire({ type: 'retirerModule', id: rangerId });
+    setRangerId(null);
+    reagir(texteDe(r.message));
+  };
+  const moduleARanger = rangerId ? moduleDe(ferme, rangerId) : undefined;
+  if (rangerId && !moduleARanger) setRangerId(null);
+
+  // Clavier du mode construction : flèches (le fantôme), Entrée (Poser), Échap (Annuler, Fermer).
+  const toucheConstruction = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  useLayoutEffect(() => {
+    toucheConstruction.current = (e: KeyboardEvent) => {
+      if (!construction || rangerId) return;
+      const cible = e.target as HTMLElement | null;
+      const surBouton = cible?.tagName === 'BUTTON' || cible?.tagName === 'INPUT';
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (construction.sorte) annulerFantome();
+        else fermerConstruction();
+        return;
+      }
+      if (!construction.sorte) return;
+      if (e.key === 'Enter' && !surBouton) {
+        e.preventDefault();
+        poserFantome();
+        return;
+      }
+      const ici = construction.coin ?? ferme.disposition.cabane;
+      const voisine = caseVoisine({ i: ici.i, j: ici.j }, e.key);
+      if (!voisine) return;
+      e.preventDefault();
+      setConstruction({ ...construction, coin: voisine });
+    };
+  });
+  const enModeConstruction = construction !== null;
+  useEffect(() => {
+    enConstruction.current = enModeConstruction;
+    if (!enModeConstruction) return;
+    const touche = (e: KeyboardEvent) => toucheConstruction.current(e);
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, [enModeConstruction]);
+  const refTiroir = useRef<HTMLDivElement>(null);
+  const refBarreFantome = useRef<HTMLDivElement>(null);
+  /** Ce que la scène montre de la maison : l'étage regardé, le fantôme, les places. */
+  const etageVuScene: EtageMaison | null = construction
+    ? construction.etage > 1 || etagesMaison > 1
+      ? construction.etage
+      : etageVu
+    : etageVu;
 
   /** Moment (performance.now) du dernier toucher d'emplacement, du nid ou de la boîte (l'astuce ne s'y ajoute pas). */
   const dernierEmplacement = useRef(Number.NEGATIVE_INFINITY);
@@ -1406,7 +1656,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         : { i: ici.i, j: ici.j };
     const suivante = rotationSuivante(ferme, objet, coin, rotation);
     if (suivante === null || !poserObjet(objet, coin, suivante)) {
-      reagir(TP.bloque);
+      reagir(texteSansRotation(ferme, objet));
       setDeplacement({ ...deplacement, secousse: deplacement.secousse + 1 });
       return;
     }
@@ -1575,7 +1825,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     !confirmation &&
     !achatOuvert &&
     !catalogue &&
-    carteConstruction === null;
+    carteConstruction === null &&
+    construction === null &&
+    rangerId === null;
 
   /* ---------- J7 : la porte de glace et le Mont Givre ---------- */
 
@@ -1605,7 +1857,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     (nidOuvert && actionsDuNid.length > 0 && !defi) ||
     cabaneOuverte ||
     menuCulture !== null ||
-    deplacement !== null;
+    deplacement !== null ||
+    construction !== null;
   /** Un menu est ouvert : mode concentration. Tout nouveau menu ou panneau s'ajoute ici. */
   const menuOuvert =
     menuScene ||
@@ -1622,6 +1875,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     offrirA !== null ||
     sansCompte ||
     cartePoupi ||
+    rangerId !== null ||
     accueil ||
     connexion;
 
@@ -1965,6 +2219,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         .join(' ')}
       onPointerDownCapture={retenirAppui}
       // Pour les tests : l'objet déplacé, la case visée, sa rotation et si la pose va.
+      // Pour les tests : le mode construction (étage, sorte, coin du fantôme, verdict).
+      data-construction={
+        construction
+          ? `${construction.etage} ${construction.sorte ?? '-'} ${construction.coin ? `${construction.coin.i},${construction.coin.j}` : '-'} ${verdict?.ok ? 'valide' : 'refuse'}`
+          : undefined
+      }
       data-deplacement={
         deplacementScene
           ? `${deplacementScene.objet} ${deplacementScene.coin ? `${deplacementScene.coin.i},${deplacementScene.coin.j}` : 'hors'} ${deplacementScene.rotation} ${deplacementScene.valide ? 'valide' : 'refuse'}`
@@ -2011,32 +2271,43 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 sale={fermeVue.proprete < SOINS.seuilSale}
                 propreteCabane={fermeVue.proprete}
                 selectionId={enVisite ? null : selectionId}
-                onSelection={enVisite ? toucherCochonVisite : surSelection}
+                onSelection={
+                  enVisite ? toucherCochonVisite : enModeConstruction ? rienDuTout : surSelection
+                }
                 onCabane={enVisite ? undefined : toucherCabane}
+                etageVu={enVisite ? null : etageVuScene}
+                fantomeModule={
+                  viseeFantome && !enVisite ? { ...viseeFantome, ok: verdict?.ok ?? false } : null
+                }
+                placesModule={construction?.sorte && !enVisite ? placesBrillent : undefined}
                 immobileId={enVisite || enCacheCache ? null : selectionId}
                 onPositionEcran={surPosition}
                 recentrer={recentrer}
                 mouvementReduit={mouvementReduit}
                 nid={nid}
                 nidsEnPlus={nidsEnPlus}
-                onToucherNid={enVisite ? undefined : toucherNid}
-                onToucherTerrain={enVisite ? undefined : toucherTerrain}
-                onToucherParcelle={enVisite ? undefined : toucherParcelle}
-                onToucherArbre={enVisite ? undefined : toucherArbre}
+                onToucherNid={enVisite || enModeConstruction ? undefined : toucherNid}
+                onToucherTerrain={enVisite || enModeConstruction ? undefined : toucherTerrain}
+                onToucherParcelle={enVisite || enModeConstruction ? undefined : toucherParcelle}
+                onToucherArbre={enVisite || enModeConstruction ? undefined : toucherArbre}
                 marche={marcheVue}
                 departs={enVisite ? [] : departs}
-                onToucherVillageois={enVisite ? undefined : toucherVillageois}
-                onToucherEmplacement={enVisite ? undefined : toucherEmplacement}
+                onToucherVillageois={enVisite || enModeConstruction ? undefined : toucherVillageois}
+                onToucherEmplacement={
+                  enVisite || enModeConstruction ? undefined : toucherEmplacement
+                }
                 boite={{ drapeau: !enVisite && amis.drapeau }}
-                onToucherBoite={enVisite ? undefined : toucherBoite}
+                onToucherBoite={enVisite || enModeConstruction ? undefined : toucherBoite}
                 course
-                onToucherCourse={enVisite ? undefined : toucherCourse}
+                onToucherCourse={enVisite || enModeConstruction ? undefined : toucherCourse}
                 deplacement={enVisite || enCacheCache ? null : deplacementScene}
                 cacheCache={enVisite ? null : partieEnScene}
                 porteGlace={
                   enVisite ? null : { ouverte: vueNeige.ouvert, niveau: NEIGE.niveauDeblocage }
                 }
-                onToucherPorteGlace={enVisite || enCacheCache ? undefined : toucherPorte}
+                onToucherPorteGlace={
+                  enVisite || enCacheCache || enModeConstruction ? undefined : toucherPorte
+                }
               />
             )}
           </AvecCacheCache>
@@ -2058,6 +2329,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onToucherAilleurs={validerDeplacement}
           boutons={refBarre}
           centreBoutons={centreBarre}
+        />
+        <GesteModule
+          actif={construction !== null && rangerId === null && !enVisite && !auMontGivre}
+          sorte={construction?.sorte ?? null}
+          etage={etageCible}
+          coin={construction?.coin ?? null}
+          onPrendre={prendreFantome}
+          onViser={viserFantome}
+          onLacher={lacherFantome}
+          onToucher={toucherConstruction}
+          barre={refBarreFantome}
+          tiroir={refTiroir}
         />
       </Canvas>
 
@@ -2145,6 +2428,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             fermerMenu();
             setAchatOuvert(evolution.achat.id);
           }}
+          onConstruire={ouvrirConstruction}
         />
         <NidClavier ouvert={nidOuvert} onToucher={() => ouvrirNid(null)} />
         <BoiteClavier drapeau={amis.drapeau} onToucher={toucherBoite} />
@@ -2392,7 +2676,67 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           agrandir={evolution}
           nettoyerConseille={boutonDuConseil === 'nettoyer'}
           onAction={actionCabane}
+          nomRanger={moduleTouche ? nomModule(moduleTouche) : undefined}
+          etages={etagesMaison}
+          etageVu={etageVu}
+          onEtage={choisirEtageVu}
         />
+      )}
+
+      {construction && (
+        <TiroirMaison
+          ref={refTiroir}
+          cartes={cartesTiroir(ferme)}
+          etages={etagesTiroir(ferme)}
+          etage={construction.etage}
+          sorte={construction.sorte}
+          onSorte={choisirSorte}
+          onEtage={choisirEtageCible}
+          onFermer={fermerConstruction}
+        />
+      )}
+
+      {viseeFantome && (
+        <BarreFantome
+          ref={refBarreFantome}
+          valide={verdict?.ok ?? false}
+          refus={verdict && !verdict.ok ? verdict.texte : null}
+          glisse={construction?.glisse ?? false}
+          nom={remplir(TM.menu.fantome, {
+            nom: modeleModuleNom(viseeFantome.sorte),
+            etage: viseeFantome.etage,
+          })}
+          onPoser={poserFantome}
+          onAnnuler={annulerFantome}
+        />
+      )}
+
+      {moduleARanger && (
+        <Dialogue
+          titre={nomModule(moduleARanger)}
+          onAnnuler={() => setRangerId(null)}
+          classe="dialogue-ranger"
+        >
+          <Illustration emoji={ICONES_MAISON[moduleARanger.sorte]} classe="dialogue-illustration" />
+          <div className="dialogue-boutons">
+            <button
+              type="button"
+              className="bouton dialogue-bouton secondaire"
+              data-focus-depart=""
+              onClick={() => setRangerId(null)}
+            >
+              {TM.menu.annuler}
+            </button>
+            <button
+              type="button"
+              className="bouton dialogue-bouton principal"
+              data-testid="confirmer-ranger"
+              onClick={rangerModule}
+            >
+              {TM.menu.ranger}
+            </button>
+          </div>
+        </Dialogue>
       )}
 
       {confirmation && cochonAConfier && prenomConfirmation && (

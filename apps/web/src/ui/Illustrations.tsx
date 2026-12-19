@@ -211,61 +211,127 @@ function Cabane() {
   );
 }
 
-/** Cabane à étage (achat `cabaneEtage`) : la cabane, un étage en planches, balcon et hamac jaune. */
-function CabaneEtage() {
+/**
+ * Terrain qui s'agrandit (achats `cabane`, `cabaneEtage`, `cabaneManoir`, « Agrandir le
+ * terrain ») : un carré d'herbe en damier, la petite cabane au milieu, des flèches vers les bords.
+ * `n` = 1, 2, 3 : un carré plus grand et une couronne d'herbe neuve de plus à chaque fois.
+ */
+function Terrain({ n }: { n: 1 | 2 | 3 }) {
+  const bord = [12, 8, 4][n - 1]!;
+  const cote = 48 - 2 * bord;
+  const fleches = ['M24 3l-4 4h8zM24 45l-4-4h8zM3 24l4-4v8zM45 24l-4-4v8z'];
   return (
     <>
-      <rect x="9" y="27" width="30" height="14" rx="3" fill="#d19c60" {...T} />
-      <rect x="20" y="31" width="8" height="10" rx="2" fill="#a8743f" {...T} strokeWidth={1.4} />
-      <rect x="12" y="16" width="24" height="12" rx="3" fill="#e0b07a" {...T} />
-      <circle cx="24" cy="21.5" r="3" fill="#7fb6f5" {...T} strokeWidth={1.4} />
-      <path d="M6 28.5h36" stroke="#6b4a2f" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="2.5" y="2.5" width="43" height="43" rx="10" fill="#cfe7a2" opacity="0.55" />
+      <rect x={bord} y={bord} width={cote} height={cote} rx="7" fill="#9dc44d" {...T} />
       <path
-        d="M8 28.5v-3M14 28.5v-3M34 28.5v-3M40 28.5v-3"
-        stroke="#a8743f"
-        strokeWidth="2"
-        strokeLinecap="round"
+        d={`M${bord + cote / 2} ${bord + 1}v${cote - 2}M${bord + 1} ${bord + cote / 2}h${cote - 2}`}
+        stroke="#8ab933"
+        strokeWidth="2.2"
       />
-      <path d="M31 25q3 3 6 0" fill="none" stroke="#f6c445" strokeWidth="2.4" />
-      <path
-        d="M7 17L24 5l17 12a2.4 2.4 0 0 1-2.8 3.9L24 11 9.8 20.9A2.4 2.4 0 0 1 7 17z"
-        fill="#d35b45"
-        {...T}
-      />
-      <path d="M14 15l8-6" stroke="#f29a86" strokeWidth="2.4" strokeLinecap="round" />
+      {n >= 2 && (
+        <rect
+          x={bord + 4}
+          y={bord + 4}
+          width={cote - 8}
+          height={cote - 8}
+          rx="5"
+          fill="none"
+          stroke="#b5d873"
+          strokeWidth="1.6"
+          strokeDasharray="3 3"
+        />
+      )}
+      <rect x="19" y="21" width="10" height="9" rx="2" fill="#d19c60" {...T} strokeWidth={1.4} />
+      <rect x="17.5" y="18" width="13" height="4" rx="2" fill="#a8743f" {...T} strokeWidth={1.4} />
+      <circle cx="24" cy="27" r="1.6" fill="#8a5a3c" />
+      <path d={fleches[0]} fill="#f6c445" {...T} strokeWidth={1.2} />
     </>
   );
 }
 
-/** Manoir des cochons d'Inde (achat `cabaneManoir`) : deux tourelles à toit pointu rouge. */
-function Manoir() {
+const Terrain1 = () => <Terrain n={1} />;
+const Terrain2 = () => <Terrain n={2} />;
+const Terrain3 = () => <Terrain n={3} />;
+
+/** Une pièce de la maison vue de haut : murs en bois feutré, sol coloré de la sorte. */
+function Piece2x2({ sol, children }: { sol: string; children: React.ReactNode }) {
   return (
     <>
-      <rect x="5" y="20" width="10" height="21" rx="3" fill="#e0b07a" {...T} />
-      <rect x="33" y="20" width="10" height="21" rx="3" fill="#e0b07a" {...T} />
-      <rect x="13" y="18" width="22" height="23" rx="3" fill="#d19c60" {...T} />
-      <rect x="20" y="30" width="8" height="11" rx="2" fill="#a8743f" {...T} strokeWidth={1.4} />
-      <circle cx="24" cy="24" r="2.8" fill="#7fb6f5" {...T} strokeWidth={1.4} />
-      <path
-        d="M11 20q-4.5 0-6.5-1L10 6l5.5 13q-2 1-4.5 1zM37 20q-4.5 0-6.5-1L36 6l5.5 13q-2 1-4.5 1z"
-        fill="#d35b45"
-        {...T}
+      <rect x="4" y="7" width="40" height="36" rx="8" fill="#d19c60" {...T} />
+      <rect
+        x="9"
+        y="12"
+        width="30"
+        height="26"
+        rx="5"
+        fill={sol}
+        stroke="#a8743f"
+        strokeWidth="1.4"
       />
-      <path
-        d="M12 19.5L24 10l12 9.5a2 2 0 0 1-2.4 3.2L24 15l-9.6 7.7a2 2 0 0 1-2.4-3.2z"
-        fill="#d35b45"
-        {...T}
-      />
-      <circle cx="10" cy="5" r="2" fill="#f6c445" {...T} strokeWidth={1.2} />
-      <circle cx="36" cy="5" r="2" fill="#f6c445" {...T} strokeWidth={1.2} />
-      <path
-        d="M35 34q5 2 8 7"
-        fill="none"
-        stroke="#8ab933"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-      <path d="M17 19l6-5" stroke="#f29a86" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M8 10.5q4-2.5 9-2" stroke="#f0cf9e" strokeWidth="2.2" strokeLinecap="round" />
+      {children}
+    </>
+  );
+}
+
+/** Chambre (module `dormir`) : sol lilas, deux lits de paille ronds. */
+function ModuleDormir() {
+  return (
+    <Piece2x2 sol="#c9b3e6">
+      <ellipse cx="18" cy="25" rx="6.5" ry="8" fill="#e8c77a" {...T} strokeWidth={1.4} />
+      <ellipse cx="31" cy="25" rx="6.5" ry="8" fill="#e8c77a" {...T} strokeWidth={1.4} />
+      <path d="M15 21q3-2 6 0M28 21q3-2 6 0" stroke="#c99434" strokeWidth="1.4" fill="none" />
+    </Piece2x2>
+  );
+}
+
+/** Cuisine (module `manger`) : sol jaune beurre, foin, gamelle terracotta, biberon bleu. */
+function ModuleManger() {
+  return (
+    <Piece2x2 sol="#f6e3a1">
+      <rect x="12" y="15" width="12" height="8" rx="3" fill="#9dc44d" {...T} strokeWidth={1.3} />
+      <ellipse cx="29" cy="30" rx="6" ry="4" fill="#d9734a" {...T} strokeWidth={1.4} />
+      <rect x="31" y="14" width="5" height="10" rx="2.5" fill="#7fb6f5" {...T} strokeWidth={1.3} />
+      <circle cx="17" cy="31" r="3" fill="#e8c77a" {...T} strokeWidth={1.2} />
+    </Piece2x2>
+  );
+}
+
+/** Salle de jeu (module `jouer`) : sol menthe, balles colorées, petite bûche. */
+function ModuleJouer() {
+  return (
+    <Piece2x2 sol="#a8e0c8">
+      <circle cx="17" cy="19" r="4" fill="#f08a7a" {...T} strokeWidth={1.3} />
+      <circle cx="31" cy="21" r="3.5" fill="#f6c445" {...T} strokeWidth={1.3} />
+      <rect x="15" y="28" width="18" height="6" rx="3" fill="#9a6a3c" {...T} strokeWidth={1.3} />
+      <circle cx="33" cy="31" r="2.2" fill="#c48a52" />
+    </Piece2x2>
+  );
+}
+
+/** Tunnel : un tube de feutrine lilas, ouvert au bout, coutures crème. */
+function ModuleTunnel() {
+  return (
+    <>
+      <path d="M8 16h26a10 10 0 0 1 0 20H8a10 10 0 0 1 0-20z" fill="#c3a8e0" {...T} />
+      <ellipse cx="34" cy="26" rx="7" ry="10" fill="#a88bc9" {...T} />
+      <ellipse cx="34" cy="26" rx="4" ry="6.5" fill="#6e5490" />
+      <path d="M14 17v18M21 17v18" stroke="#faf0d8" strokeWidth="1.6" strokeDasharray="2.5 2" />
+      <path d="M8 19.5h14" stroke="#e3d4f4" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** Ranger un module : un carton ouvert, et une pièce qui revient. */
+function Carton() {
+  return (
+    <>
+      <path d="M8 20h32l-3 20a3 3 0 0 1-3 2.5H14a3 3 0 0 1-3-2.5z" fill="#d6a46a" {...T} />
+      <path d="M8 20l-3-7 15 2 4 5zM40 20l3-7-15 2-4 5z" fill="#e8bf86" {...T} />
+      <path d="M14 27h20" stroke="#b78550" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="33" cy="11" r="6" fill="#f6c445" {...T} strokeWidth={1.4} />
+      <path d="M33 8v6" stroke="#c99434" strokeWidth="1.8" strokeLinecap="round" />
     </>
   );
 }
@@ -919,8 +985,15 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '🏪': Boutique,
   '🧹': Balai,
   '🏠': Cabane,
-  '🏡': CabaneEtage,
-  '🏰': Manoir,
+  /* Maison en modules : terrains qui s'agrandissent, modules, ranger (voir ICONES_MAISON). */
+  'terrain-1': Terrain1,
+  'terrain-2': Terrain2,
+  'terrain-3': Terrain3,
+  'module-dormir': ModuleDormir,
+  'module-manger': ModuleManger,
+  'module-jouer': ModuleJouer,
+  'module-tunnel': ModuleTunnel,
+  'module-ranger': Carton,
   '✨': Etincelle,
   '👆': Toucher,
   '🔄': Tourner,
@@ -960,13 +1033,27 @@ export const ICONES_MARCHE = {
   etoile: '⭐',
   coeur: '❤️',
   cabane: '🏠',
-  cabaneEtage: '🏡',
-  manoir: '🏰',
+  /** « Agrandir le terrain », « Terrain encore plus grand », « Terrain géant ». */
+  terrain1: 'terrain-1',
+  terrain2: 'terrain-2',
+  terrain3: 'terrain-3',
   nettoyer: '🧹',
   /** J6 : le confort d'une construction (cœur). */
   confort: '❤️',
   /** Quêtes du jour : le champignon exotique du bonus des 3. */
   champignon: '🍄',
+} as const;
+
+/**
+ * Icônes de la maison en modules (clés des dessins ci-dessus) : une par sorte (couleurs du sol de
+ * chaque sorte, MODULES_MAISON[].visuel), et le carton de « Ranger ».
+ */
+export const ICONES_MAISON = {
+  dormir: 'module-dormir',
+  manger: 'module-manger',
+  jouer: 'module-jouer',
+  tunnel: 'module-tunnel',
+  ranger: 'module-ranger',
 } as const;
 
 /**

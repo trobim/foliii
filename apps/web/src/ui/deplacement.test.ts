@@ -344,10 +344,10 @@ describe('la cabane se prend au doigt comme les autres objets (étape B)', () =>
     achats: ['cabane', 'cabaneEtage', 'cabaneManoir'],
   };
 
-  it('son emprise suit son niveau et tourne avec elle', () => {
-    expect(tailleTournee('cabane', 0, 8)).toEqual({ largeur: 3, profondeur: 3 });
-    expect(tailleTournee('cabane', 0, 14)).toEqual({ largeur: 7, profondeur: 6 });
-    expect(tailleTournee('cabane', 1, 14)).toEqual({ largeur: 6, profondeur: 7 });
+  it('maison en modules : la cabane de base fait 2 × 2 à toutes les tailles de terrain', () => {
+    expect(tailleTournee('cabane', 0, 8)).toEqual({ largeur: 2, profondeur: 2 });
+    expect(tailleTournee('cabane', 0, 14)).toEqual({ largeur: 2, profondeur: 2 });
+    expect(tailleTournee('cabane', 1, 14)).toEqual({ largeur: 2, profondeur: 2 });
     expect(tailleTournee('mangeoire', 1)).toEqual({ largeur: 1, profondeur: 2 });
   });
 
@@ -376,7 +376,9 @@ describe('la cabane se prend au doigt comme les autres objets (étape B)', () =>
       j: pose.j,
     });
     // Touchée par un coin : l'objet garde cet écart avec le doigt (pas de saut).
-    const a = ancrage('cabane', pose, { x: c.x - 3, z: c.z - 2.5 }, t);
-    expect(a).toEqual({ dx: -3, dz: -2.5 });
+    const a = ancrage('cabane', pose, { x: c.x - 1.5, z: c.z - 1 }, t);
+    expect(a).toEqual({ dx: -1.5, dz: -1 });
+    // Un doigt posé loin : l'écart est borné à deux cases.
+    expect(ancrage('cabane', pose, { x: c.x - 3, z: c.z - 2.5 }, t)).toEqual({ dx: -2, dz: -2 });
   });
 });

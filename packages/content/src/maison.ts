@@ -19,7 +19,7 @@
 /** Les sortes de modules. Trois pièces (dormir, manger, jouer) et le tunnel. */
 export type SorteModule = 'dormir' | 'manger' | 'jouer' | 'tunnel';
 
-/** Dans l'ordre du tiroir « Construire une pièce ». */
+/** Dans l'ordre du tiroir « Construire ». */
 export const SORTES_MODULES = [
   'dormir',
   'manger',
@@ -135,7 +135,7 @@ export const MODULES_MAISON: readonly ModeleModule[] = [
     niveau: 3,
     effet: { genre: 'passage' },
     solSeulement: true,
-    pitch: 'Un tube tout doux pour relier une pièce un peu plus loin.',
+    pitch: 'Un tube tout doux pour relier un module un peu plus loin.',
     pose: 'Tunnel posé ! Zoum, on traverse sans freiner',
     visuel: {
       couleurs: ['#c3a8e0', '#faf0d8'],
@@ -187,7 +187,7 @@ export const TEXTES_MAISON = {
   /** Menu de la cabane et mode construction. */
   menu: {
     /** Entrée du menu de la cabane : ouvre le tiroir des sortes. */
-    construire: 'Construire une pièce',
+    construire: 'Construire',
     /** Titre du tiroir. */
     tiroir: 'Que veux-tu construire ?',
     /** Bouton d'étage (vue découverte). */
@@ -207,7 +207,7 @@ export const TEXTES_MAISON = {
     /** Nom accessible d'un module posé dans la scène. */
     module: '{nom}, étage {etage}',
     /** Aide courte au début du mode construction (une fois). */
-    astuce: 'Glisse la pièce sur une case verte, puis touche Poser.',
+    astuce: 'Glisse le module sur une case verte, puis touche Poser.',
   },
   /** Refus doux : la raison, toujours, et une façon de s'en sortir. */
   refus: {
@@ -226,7 +226,7 @@ export const TEXTES_MAISON = {
     porte: 'Pas devant la porte : il faut bien pouvoir rentrer !',
     bloque: 'Les cochons d’Inde ne pourraient plus passer par là !',
     pasColle: 'Ça doit toucher la maison. Colle-le contre un mur !',
-    pasDeSupport: 'Il faut une pièce juste en dessous pour le porter !',
+    pasDeSupport: 'Il faut un module juste en dessous pour le porter !',
     tunnelEnHaut: 'Les tunnels restent par terre. Pas de tunnel volant !',
     tunnelsMax: 'Quatre tunnels, c’est le maximum. Sinon, c’est un labyrinthe !',
     /** Retirer un module qui en porte un autre. */
@@ -236,7 +236,7 @@ export const TEXTES_MAISON = {
     /** On ne range pas la cabane de base. */
     cabaneBase: 'La cabane de base reste toujours là. C’est le cœur de la maison !',
     /** Tourner la cabane quand des modules y sont collés (v1). */
-    tourner: 'Range les pièces collées avant de tourner la cabane.',
+    tourner: 'Range les modules collés avant de tourner la cabane.',
     /** Déplacer la maison entière là où elle ne tient pas. */
     deplacer: 'Toute la maison ne tient pas là. Essaie un peu plus loin !',
   },
@@ -246,8 +246,8 @@ export const TEXTES_MAISON = {
     range: 'Rangé ! {n} pièces rendues, rien ne se perd.',
     rangeOffert: 'Rangé ! Tu pourras le reposer gratuitement.',
     /** À l'arrivée d'un ancien joueur : modules offerts (un par terrain déjà agrandi). */
-    offerts: 'Nouveau ! Ta maison se construit en pièces. {n} offertes !',
-    offertUn: 'Nouveau ! Ta maison se construit en pièces. Une offerte !',
+    offerts: 'Nouveau ! Ta maison se construit en modules. {n} offerts !',
+    offertUn: 'Nouveau ! Ta maison se construit en modules. Un offert !',
     /** Piquou, au niveau qui ouvre un étage (en plus de l'annonce du niveau). */
     etageOuvert: 'Ta maison peut monter : l’étage {etage} est ouvert !',
   },
