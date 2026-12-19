@@ -112,8 +112,10 @@ describe('ferme v5 puis v6 (J3)', () => {
     expect(lue.marche.graine).toBe(creerFerme(T0).marche.graine);
     expect(lue.cochons).toEqual(v5.cochons);
     expect(lue.cochons.find((c) => c.id === 'bebe-1')!.garde).toBe(true);
-    // Rien d'autre ne bouge (la ferme de référence a été créée au même instant).
-    expect(lue).toEqual(v5);
+    // Rien d'autre ne bouge (la ferme de référence a été créée au même instant), sauf le
+    // tutoriel : une ferme d'avant le tuto se voit proposer un petit tour (tuto.test.ts).
+    expect(lue.tuto?.etape).toBe('propose');
+    expect({ ...lue, tuto: v5.tuto }).toEqual(v5);
     expect(FermeSchema.parse(lue)).toEqual(lue);
   });
 

@@ -582,7 +582,14 @@ describe('sauvegarde v2 → v3', () => {
     expect(f).not.toBeNull();
     expect(f.version).toBe(6);
     expect(f.nid).toEqual({ etat: 'vide' });
-    expect({ ...f, version: 2, nid: null }).toEqual(ancienne);
+    // Tutoriel : une ferme d'avant le tuto se voit proposer un petit tour (tuto.test.ts).
+    expect(f.tuto?.etape).toBe('propose');
+    expect({
+      ...f,
+      version: 2,
+      nid: null,
+      tuto: (ancienne as Record<string, unknown>).tuto,
+    }).toEqual(ancienne);
     expect(FermeSchema.parse(f)).toEqual(f);
   });
 

@@ -408,6 +408,51 @@ export const CompteurCacheCacheSchema = z.object({
   parties: z.number().int().min(0),
 });
 
+/**
+ * Tutoriel : étapes des premiers pas (ETAPES_TUTO_IDS de packages/content), recopiées, puis
+ * `propose` (ancienne ferme : Piquou propose un petit tour une fois) et `fini`. Un test de
+ * game-core les compare au contenu.
+ */
+export const EtapeTutoSchema = z.enum([
+  'bienvenue',
+  'camera',
+  'nourrir',
+  'boire',
+  'nettoyer',
+  'nid',
+  'carnet',
+  'villageois',
+  'achat',
+  'propose',
+  'fini',
+]);
+
+/** Ids des cartes « Nouveau ! » (NOUVEAUTES_IDS de packages/content), recopiés. */
+export const IdNouveauSchema = z.enum([
+  'envie',
+  'cacheCache',
+  'course',
+  'cabane',
+  'construire',
+  'jardin',
+  'potager',
+  'verger',
+  'copains',
+  'perou',
+  'neige',
+]);
+
+/**
+ * Tutoriel : l'étape en cours et les cartes « Nouveau ! » déjà vues (sans doublon). Facultatif à
+ * la lecture : une ferme sans ce champ (ancienne) le reçoit de `migrerFerme` (`propose`).
+ */
+export const TutoSchema = z.object({
+  etape: EtapeTutoSchema,
+  vus: z.array(IdNouveauSchema).refine((v) => new Set(v).size === v.length, {
+    message: 'Une carte « Nouveau ! » est en double.',
+  }),
+});
+
 /** Tous les nids d'une ferme sauvegardée (le 1er, puis ceux en plus). */
 const nidsDe = (f: {
   nid: z.infer<typeof NidSchema>;
@@ -475,6 +520,8 @@ export const FermeSchema = z
     cadeauxNiveau: z.number().int().min(1).optional(),
     /** Mini-jeu « La course » : prix du jour et meilleure place (facultatif à la lecture). */
     course: EtatCourseSchema.optional(),
+    /** Tutoriel : étape des premiers pas et cartes « Nouveau ! » vues (facultatif à la lecture). */
+    tuto: TutoSchema.optional(),
   })
   .refine(
     (f) =>
@@ -624,5 +671,16 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('adopterNeige'), cible: Id }),
   /** Fin d'une partie de cache-cache : `trouvee` = Chocolat trouvée à temps (ratée : rien). */
   z.object({ type: z.literal('cacheCache'), trouvee: z.boolean() }),
+  /*
+   * Tutoriel (ni pièces ni XP). `tutoSuivant` : étape finie par un bouton, la caméra ou le carnet
+   * ouvert ; `tutoPasser` : premiers pas finis ; `tutoRevoir` : retour à « bienvenue » ;
+   * `tutoAccepter` / `tutoRefuser` : réponse à la proposition ; `tutoVu` : carte « Nouveau ! » vue.
+   */
+  z.object({ type: z.literal('tutoSuivant') }),
+  z.object({ type: z.literal('tutoPasser') }),
+  z.object({ type: z.literal('tutoRevoir') }),
+  z.object({ type: z.literal('tutoAccepter') }),
+  z.object({ type: z.literal('tutoRefuser') }),
+  z.object({ type: z.literal('tutoVu'), id: IdNouveauSchema }),
 ]);
 export type ActionJoueur = z.infer<typeof ActionSchema>;

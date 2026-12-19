@@ -33,6 +33,7 @@ import { lireNeige, neigeDepart } from './neige';
 import { estJour } from './jours';
 import { reparerNids } from './nids';
 import { reparerCultures } from './cultures';
+import { lireTuto, tutoMigre } from './tuto';
 import { caseApparition, dispositionDepart, estRotation, reparerDisposition } from './placement';
 import type {
   Carnet,
@@ -120,7 +121,9 @@ export function versV6(f: FermeV5): Ferme {
     neige: neigeDepart(f.creeLe, f.majLe, f.cochons),
   });
   const tous = new Set(OBJETS_DEPLACABLES.map((o) => o.id));
-  return finirV6({ ...g, disposition: dispositionDepart(tailleGrille(g)) }, tous);
+  const v6 = finirV6({ ...g, disposition: dispositionDepart(tailleGrille(g)) }, tous);
+  // Tutoriel : une ferme d'avant le tuto se voit proposer un petit tour (`tutoMigre`).
+  return { ...v6, tuto: tutoMigre(v6) };
 }
 
 /**
@@ -544,7 +547,9 @@ function lireV6(x: Objet): Ferme | null {
   const course = lireCourse(x.course);
   const f = finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
   const cacheCache = lireCompteurCacheCache(x.cacheCache);
-  return cacheCache ? { ...f, cacheCache } : f;
+  const g = cacheCache ? { ...f, cacheCache } : f;
+  // Tutoriel (facultatif) : absent ou abîmé, la ferme est d'avant le tuto → proposition.
+  return { ...g, tuto: lireTuto(x.tuto) ?? tutoMigre(g) };
 }
 
 /** La course d'une v6 (facultative) : abîmée ou absente → oubliée (`undefined`). */
