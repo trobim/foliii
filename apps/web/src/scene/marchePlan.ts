@@ -12,6 +12,7 @@
  */
 import type { BandesScene } from './formeScene';
 import { BANDE_VILLAGE, planDe, type PlanFerme } from './plan';
+import { RECUL_PORTAIL } from './nuagesPlan';
 import { entreeDans, sortieDe, type PosePorte } from './portePlan';
 
 type Point = readonly [number, number];
@@ -98,14 +99,15 @@ function construireMarche(f: PlanFerme): PlanMarche {
   };
   const allee = dedans.zMax + BANDE_VILLAGE / 2;
   const alleeCote = dedans.xMax + BANDE_VILLAGE / 2;
-  // Une porte magique à deux coins de la route : on arrive par le coin gauche de l'écran (devant à
-  // gauche), on repart par le coin droit (fond à droite).
+  // Clairière dans les nuages (Fabio, 20 décembre 2026) : UN seul portail en pierre pour les
+  // villageois, dans la bande d'herbe, dos aux nuages, sur le bord gauche au bout de l'allée. Ils
+  // en sortent et y rentrent.
   const porteArrivee: PosePorte = {
-    x: route.xMin + BANDE_VILLAGE / 2,
+    x: ile.xMin - RECUL_PORTAIL,
     z: allee,
     angle: Math.PI / 2,
   };
-  const porteDepart: PosePorte = { x: alleeCote, z: route.zMin + BANDE_VILLAGE / 2, angle: 0 };
+  const porteDepart: PosePorte = porteArrivee;
   // Les places suivent la clôture de devant (z) ; elles restent autour du portillon (x).
   const recul = rect.zMax - TAILLE_DEPART_DEMI;
   const decaleX = f.forme.portillon.i - PORTILLON_DEPART_I;
@@ -204,11 +206,11 @@ export function trajetArrivee(place: Point, m: PlanMarche): Point[] {
 }
 
 /**
- * Départ d'un villageois : de sa place à l'allée, le long du chemin jusqu'au coin de devant, puis
- * sur le côté jusqu'à la porte du coin droit, dans laquelle il rentre (et disparaît derrière).
+ * Départ d'un villageois : de sa place à l'allée, puis le long de l'allée jusqu'au portail par
+ * lequel il est arrivé, dans lequel il rentre (et disparaît derrière).
  */
 export function trajetDepart(place: Point, m: PlanMarche): Point[] {
-  return [place, [place[0], m.allee], [m.alleeCote, m.allee], ...entreeDans(m.porteDepart)];
+  return [place, [place[0], m.allee], ...entreeDans(m.porteDepart)];
 }
 
 /**

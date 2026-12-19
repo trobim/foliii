@@ -1,3 +1,4 @@
+import { RECUL_PORTAIL } from './nuagesPlan';
 import { describe, expect, it } from 'vitest';
 import {
   ECART_ECRAN_VILLAGEOIS,
@@ -68,22 +69,13 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
       expect(PORTILLON.z).toBeLessThanOrEqual(devant.zMin);
     });
 
-    it('une porte magique sur chaque coin, alignée sur la grille, tournée le long du chemin', () => {
-      for (const p of [PORTE_ARRIVEE, PORTE_DEPART]) {
-        // Brique 2 × 2 : son centre est sur un coin de case, son emprise reste sur l'île.
-        expect(Number.isInteger(p.x)).toBe(true);
-        expect(Number.isInteger(p.z)).toBe(true);
-        expect(p.x - PORTE.cases / 2).toBeGreaterThanOrEqual(ILE.xMin);
-        expect(p.x + PORTE.cases / 2).toBeLessThanOrEqual(ILE.xMax);
-        expect(p.z - PORTE.cases / 2).toBeGreaterThanOrEqual(ILE.zMin);
-        expect(p.z + PORTE.cases / 2).toBeLessThanOrEqual(ILE.zMax);
-      }
-      // Arrivée au coin gauche (son avant vers +x), départ au coin droit (son avant vers +z).
-      // Aux coins de la route : devant à gauche, fond à droite.
-      expect([PORTE_ARRIVEE.x, PORTE_ARRIVEE.z]).toEqual([ILE.route.xMin + 1, ALLEE]);
-      expect([PORTE_DEPART.x, PORTE_DEPART.z]).toEqual([ALLEE, ILE.route.zMin + 1]);
+    it('un seul portail, dans la bande d’herbe à gauche, au bout de l’allée, tourné vers la ferme', () => {
+      // Clairière dans les nuages : on entre et on sort par le même portail.
+      expect(PORTE_DEPART).toBe(PORTE_ARRIVEE);
+      expect(PORTE_ARRIVEE.z).toBe(ALLEE);
+      expect(PORTE_ARRIVEE.x).toBe(ILE.xMin - RECUL_PORTAIL);
+      expect(PORTE_ARRIVEE.x + PORTE.cases / 2).toBeLessThanOrEqual(ILE.xMin);
       expect(distancePlan(PORTE_ARRIVEE, 0, ALLEE)).toBeGreaterThan(0);
-      expect(distancePlan(PORTE_DEPART, ALLEE, ALLEE)).toBeGreaterThan(0);
     });
 
     it('les places des villageois sont sur le chemin, bien écartées, et le portillon reste libre', () => {
@@ -221,11 +213,11 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
       }
     });
 
-    it('les villageois sortent de la porte du coin gauche et rentrent dans celle du coin droit', () => {
+    it('les villageois sortent du portail et y rentrent', () => {
       for (const place of PLACES_VILLAGEOIS) {
         const arrivee = trajetArrivee(place, m);
         const depart = trajetDepart(place, m);
-        // Ils commencent et finissent cachés derrière une porte, et passent par son milieu.
+        // Ils commencent et finissent cachés derrière le portail, et passent par son milieu.
         const debut = arrivee[0]!;
         expect(distancePlan(PORTE_ARRIVEE, debut[0], debut[1])).toBeLessThan(
           -PORTE.cache.profondeur / 2,
@@ -236,11 +228,11 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
         expect(distancePlan(PORTE_DEPART, fin[0], fin[1])).toBeLessThan(
           -PORTE.cache.profondeur / 2,
         );
-        expect(fin[0]).toBe(PORTE_DEPART.x);
+        expect(fin[1]).toBe(PORTE_DEPART.z);
         expect(depart[0]).toEqual(place);
-        // Tout le reste du trajet est sur l'île.
+        // Entre le portail et la ferme : la bande d'herbe, puis l'allée.
         for (const [x, z] of [...arrivee.slice(1), ...depart.slice(0, -1)]) {
-          expect(x).toBeGreaterThanOrEqual(ILE.xMin);
+          expect(x).toBeGreaterThanOrEqual(PORTE_ARRIVEE.x);
           expect(z).toBeGreaterThanOrEqual(ILE.zMin);
         }
       }

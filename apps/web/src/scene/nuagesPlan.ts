@@ -1,34 +1,30 @@
 /**
- * La clairière dans les nuages (choix de Fabio, 19 décembre 2026, rendus NUAGES-J) : la ferme
- * n'est plus une île qui flotte. Elle est posée dans une clairière, entourée d'un anneau de gros
- * nuages en feutre, opaques (pas du brouillard). Les sorties sont des PASSAGES entre les nuages :
- * - la course : un passage avec la banderole à damier, la piste file dehors ;
- * - la Neige : un passage qui luit en bleu (ouvert), sinon un nuage endormi bleuté ;
- * - les mondes encore fermés (Volcan, Espace, Jungle) : un nuage endormi (yeux fermés) bouche le
- *   passage, une lueur de la couleur du monde dépasse derrière lui ;
- * - les villageois : un passage derrière chacune de leurs deux portes.
+ * La clairière dans les nuages (choix de Fabio, 19 décembre 2026) : la ferme n'est plus une île
+ * qui flotte. Une bande d'herbe (MARGE cases) l'entoure, puis un massif de gros nuages en feutre,
+ * opaques, qui monte en cuvette au fond et cache l'horizon.
  *
- * Les passages et les dormeurs sont sur les deux bords du fond (bien visibles depuis la caméra de
- * départ) ; les bords de devant gardent des nuages plus bas, pour ne pas cacher la ferme.
+ * Retours de Fabio (20 décembre 2026, minuit) : pas de trous dans les nuages ; les portails en
+ * pierre (l'arche des villageois) sont posés CONTRE les nuages, répartis sur les quatre côtés,
+ * dans la bande d'herbe ; moins de petits nuages, de plus gros.
  * Module pur (pas de Three.js) : testé seul.
  */
 import type { MondeId } from '@foliii/content';
-import { BANDE_VILLAGE, type Ile } from './plan';
+import type { Ile } from './plan';
 
 /** Un bord de l'île : `gauche` (x = xMin) et `fond` (z = zMin) au fond de l'écran. */
 export type BordIle = 'gauche' | 'fond' | 'droite' | 'devant';
 
-export type IdPassage = 'course' | 'neige' | 'arrivee' | 'depart';
-export type IdDormeur = Exclude<MondeId, 'neige'> | 'neige';
+/** Un portail contre les nuages : la course, ou un monde. */
+export type IdPortail = 'course' | MondeId;
 
-/** Un endroit sur un bord : le bord, le point au ras du bord (x, z) et la normale vers dehors. */
-export interface SurBord {
+export interface PortailNuages {
+  id: IdPortail;
   bord: BordIle;
+  /** Centre au sol. */
   x: number;
   z: number;
-  /** Normale sortante (unitaire, selon x ou z). */
-  nx: number;
-  nz: number;
+  /** Angle de l'avant (vers la ferme), convention des portes : atan2(dx, dz). */
+  angle: number;
 }
 
 export interface Bouffee {
@@ -43,81 +39,74 @@ export interface Bouffee {
 }
 
 export interface PlanNuages {
-  passages: ReadonlyArray<SurBord & { id: IdPassage }>;
-  dormeurs: ReadonlyArray<SurBord & { id: IdDormeur }>;
-  /** Les boules de l'anneau (sans celles des passages et des dormeurs). */
+  portails: readonly PortailNuages[];
   bouffees: readonly Bouffee[];
 }
 
-/** Demi-largeur d'une ouverture (unités : cases) : large pour la course et la Neige. */
-export const DEMI_PASSAGE: Readonly<Record<IdPassage | IdDormeur, number>> = {
-  course: 1.7,
-  neige: 1.7,
-  arrivee: 1.1,
-  depart: 1.1,
-  volcan: 1.4,
-  espace: 1.4,
-  jungle: 1.4,
-};
-/**
- * Rangées du massif (distance au bord) : une cuvette. Au fond, chaque rangée est plus grosse et
- * plus haute que la précédente : le massif monte et cache l'horizon (Fabio : « l'infini après les
- * nuages fait faux »). Devant (vers la caméra de départ), il reste bas pour ne pas cacher la
- * ferme. Les boules se chevauchent beaucoup : on lit un seul massif, pas des boules à part.
- */
-const RANGEES = [0.7, 1.8, 3.1, 4.6, 6.4, 8.5, 11, 14, 17.5] as const;
-/** Rayon d'une boule selon sa rangée. */
-const rayon = (d: number) => 0.95 + d * 0.3;
-/** Les ouvertures ne traversent que les premières rangées : derrière, la lumière bute sur le massif. */
-const PROFONDEUR_PASSAGE = 4.8;
-/** Les bords de devant (vers la caméra de départ) ont des nuages plus petits et plats. */
-const ECHELLE_DEVANT = 0.55;
+/** Bande d'herbe entre le bord de l'île et le pied des nuages (cases). */
+export const MARGE = 3.2;
+/** Distance du bord de l'île au centre d'un portail (dans la bande, dos aux nuages). */
+export const RECUL_PORTAIL = MARGE - 1.1;
+/** Rangées du massif, depuis le pied des nuages : peu de rangées, de grosses boules. */
+const RANGEES = [0.6, 3.2, 6.4, 10.2, 14.6] as const;
+const rayon = (d: number) => 1.7 + d * 0.32;
+/** Les bords de devant (vers la caméra de départ) : nuages plus bas, qui ne montent pas. */
+const ECHELLE_DEVANT = 0.75;
 
-/** Petit hasard déterministe dans [0, 1[ (même anneau à chaque rendu). */
+/** Petit hasard déterministe dans [0, 1[ (même massif à chaque rendu). */
 export function hasard(n: number): number {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 }
 
-function surBord(ile: Ile, bord: BordIle, t: number): SurBord {
+const NORMALE: Readonly<Record<BordIle, readonly [number, number]>> = {
+  gauche: [-1, 0],
+  fond: [0, -1],
+  droite: [1, 0],
+  devant: [0, 1],
+};
+
+/** Le point au ras du bord `bord`, à l'abscisse `t` (z pour gauche/droite, x pour fond/devant). */
+function surBord(ile: Ile, bord: BordIle, t: number): { x: number; z: number } {
   switch (bord) {
     case 'gauche':
-      return { bord, x: ile.xMin, z: t, nx: -1, nz: 0 };
+      return { x: ile.xMin, z: t };
     case 'fond':
-      return { bord, x: t, z: ile.zMin, nx: 0, nz: -1 };
+      return { x: t, z: ile.zMin };
     case 'droite':
-      return { bord, x: ile.xMax, z: t, nx: 1, nz: 0 };
+      return { x: ile.xMax, z: t };
     case 'devant':
-      return { bord, x: t, z: ile.zMax, nx: 0, nz: 1 };
+      return { x: t, z: ile.zMax };
   }
 }
 
-/** Position le long du bord (z pour gauche/droite, x pour fond/devant). */
-function abscisse(p: { bord: BordIle; x: number; z: number }): number {
-  return p.bord === 'gauche' || p.bord === 'droite' ? p.z : p.x;
-}
+/** Les portails, répartis sur les quatre côtés : (bord, part du bord). */
+// Le portail des villageois (marchePlan.ts) est aussi sur le bord gauche, devant, au bout de leur
+// allée : la course reste au fond de ce bord.
+const PLACES: ReadonlyArray<readonly [IdPortail, BordIle, number]> = [
+  ['course', 'gauche', 0.3],
+  ['neige', 'fond', 0.32],
+  ['volcan', 'fond', 0.68],
+  ['jungle', 'droite', 0.5],
+  ['espace', 'devant', 0.5],
+];
 
-/** Le plan des nuages autour d'une île (voir l'en-tête). */
+/** Le plan des nuages et des portails autour d'une île (voir l'en-tête). */
 export function nuagesDe(ile: Ile): PlanNuages {
-  const { interieur } = ile;
-  // Les portes des villageois (marchePlan.ts) : arrivée au coin gauche, départ au coin droit.
-  const zArrivee = interieur.zMax + BANDE_VILLAGE / 2;
-  const xDepart = interieur.xMax + BANDE_VILLAGE / 2;
-  const entre = (a: number, b: number, k: number) => a + (b - a) * k;
+  const portails = PLACES.map(([id, bord, k]): PortailNuages => {
+    const lateral = bord === 'gauche' || bord === 'droite';
+    const t = lateral ? ile.zMin + (ile.zMax - ile.zMin) * k : ile.xMin + (ile.xMax - ile.xMin) * k;
+    const p = surBord(ile, bord, t);
+    const [nx, nz] = NORMALE[bord];
+    return {
+      id,
+      bord,
+      x: p.x + nx * RECUL_PORTAIL,
+      z: p.z + nz * RECUL_PORTAIL,
+      angle: Math.atan2(-nx, -nz),
+    };
+  });
 
-  const passages: Array<SurBord & { id: IdPassage }> = [
-    { id: 'arrivee', ...surBord(ile, 'gauche', zArrivee) },
-    { id: 'course', ...surBord(ile, 'gauche', entre(ile.zMin, zArrivee, 0.55)) },
-    { id: 'neige', ...surBord(ile, 'fond', entre(ile.xMin, xDepart, 0.5)) },
-    { id: 'depart', ...surBord(ile, 'fond', xDepart) },
-  ];
-  const dormeurs: Array<SurBord & { id: IdDormeur }> = [
-    { id: 'volcan', ...surBord(ile, 'gauche', entre(ile.zMin, zArrivee, 0.18)) },
-    { id: 'jungle', ...surBord(ile, 'fond', entre(ile.xMin, xDepart, 0.15)) },
-    { id: 'espace', ...surBord(ile, 'fond', entre(ile.xMin, xDepart, 0.76)) },
-  ];
-
-  const trous = [...passages, ...dormeurs];
   const bouffees: Bouffee[] = [];
   let n = 0;
   const bords: ReadonlyArray<{ bord: BordIle; de: number; a: number }> = [
@@ -128,31 +117,29 @@ export function nuagesDe(ile: Ile): PlanNuages {
   ];
   for (const { bord, de, a } of bords) {
     const devant = bord === 'droite' || bord === 'devant';
+    const [nx, nz] = NORMALE[bord];
     for (const d0 of RANGEES) {
-      const d = devant ? d0 * 0.8 : d0;
-      const r = rayon(d0) * (devant ? ECHELLE_DEVANT + d0 * 0.02 : 1);
-      const pas = r * 0.62;
-      const deborde = d + r * 0.5;
+      const d = MARGE + d0;
+      const r = rayon(d0) * (devant ? ECHELLE_DEVANT : 1);
+      const pas = r * 0.85;
+      const deborde = d + r * 0.3;
       for (let t = de - deborde; t <= a + deborde + 1e-6; t += pas) {
         n++;
-        const p = surBord(ile, bord, t);
-        const libre =
-          d0 < PROFONDEUR_PASSAGE &&
-          trous.some(
-            (o) => o.bord === bord && Math.abs(abscisse(o) - t) < DEMI_PASSAGE[o.id] + r * 0.45,
-          );
-        if (libre) continue;
-        const jitter = (hasard(n) - 0.5) * 0.25 * r;
-        const h = (devant ? 0.75 : 0.95) + hasard(n + 0.25) * 0.12;
+        // Décalages au hasard (le long du bord, vers dehors, en hauteur) : un massif bosselé, pas
+        // des rangées en gradins.
+        const p = surBord(ile, bord, t + (hasard(n + 0.75) - 0.5) * pas * 0.6);
+        const jitter = (hasard(n) - 0.5) * 0.45 * r;
+        const h = (devant ? 0.8 : 0.95) + hasard(n + 0.25) * 0.1;
+        const rr = r * (0.92 + hasard(n + 0.5) * 0.16);
         bouffees.push({
-          x: p.x + p.nx * (d + jitter),
-          z: p.z + p.nz * (d + jitter),
-          r: r * (0.9 + hasard(n + 0.5) * 0.2),
+          x: p.x + nx * (d + r * 0.35 + jitter),
+          z: p.z + nz * (d + r * 0.35 + jitter),
+          r: rr,
           h,
-          y: r * h * 0.5 + (devant ? 0 : d0 * 0.42),
+          y: rr * h * (0.3 + hasard(n + 0.9) * 0.3) + (devant ? 0 : d0 * 0.45),
         });
       }
     }
   }
-  return { passages, dormeurs, bouffees };
+  return { portails, bouffees };
 }

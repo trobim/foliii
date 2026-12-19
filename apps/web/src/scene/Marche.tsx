@@ -220,13 +220,15 @@ export function Marche({
         passants={passants}
         mouvementReduit={mouvementReduit}
       />
-      <Porte
-        nom="porte-depart"
-        pose={porteDepart}
-        palette={palette}
-        passants={passants}
-        mouvementReduit={mouvementReduit}
-      />
+      {porteDepart !== porteArrivee && (
+        <Porte
+          nom="porte-depart"
+          pose={porteDepart}
+          palette={palette}
+          passants={passants}
+          mouvementReduit={mouvementReduit}
+        />
+      )}
       {affiches.map((a) => (
         <VillageoisAuMarche
           key={a.cle}

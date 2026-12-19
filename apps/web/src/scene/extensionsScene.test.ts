@@ -1,3 +1,4 @@
+import { RECUL_PORTAIL } from './nuagesPlan';
 import { describe, expect, it } from 'vitest';
 import { COTES_FERME, EXTENSIONS, type CoteFerme } from '@foliii/content';
 import { creerFerme, portillonDe, rectangleFerme, type Ferme } from '@foliii/game-core';
@@ -165,7 +166,7 @@ describe('plan d’une ferme agrandie', () => {
 
 describe('route du village d’une ferme agrandie', () => {
   it.each(COTES_FERME)(
-    'bande %s : la route longe le bord extérieur, les portes aux coins',
+    'bande %s : la route longe le bord extérieur, un seul portail à gauche',
     (cote) => {
       for (const t of TAILLES) {
         const m = marcheDe(t, un(cote));
@@ -176,8 +177,9 @@ describe('route du village d’une ferme agrandie', () => {
         expect(interieur.zMax).toBeGreaterThanOrEqual(rect.zMax);
         expect(m.allee).toBe(interieur.zMax + 1);
         expect(m.alleeCote).toBe(interieur.xMax + 1);
-        expect(m.porteArrivee).toMatchObject({ x: route.xMin + 1, z: m.allee });
-        expect(m.porteDepart).toMatchObject({ x: m.alleeCote, z: route.zMin + 1 });
+        expect(m.porteArrivee).toMatchObject({ x: ile.xMin - RECUL_PORTAIL, z: m.allee });
+        expect(m.porteDepart).toBe(m.porteArrivee);
+        expect(route.xMin).toBeGreaterThanOrEqual(ile.xMin);
         // Le portillon : l'ouverture de la clôture de devant, sur la case du portillon.
         expect(m.portillon.z).toBe(cloture.zMax);
         const i = m.ferme.forme.portillon.i;
@@ -189,9 +191,10 @@ describe('route du village d’une ferme agrandie', () => {
           expect(z).toBeLessThan(ile.zMax);
           expect(x).toBeGreaterThan(ile.xMin);
         }
-        // Le départ passe par le coin de devant de la route.
+        // Le départ repart le long de l'allée vers le portail d'arrivée.
         const trajet = trajetDepart(m.placesVillageois[0]!, m);
-        expect(trajet[2]).toEqual([m.alleeCote, m.allee]);
+        expect(trajet[2]![1]).toBe(m.allee);
+        expect(trajet[2]![0]).toBeGreaterThan(m.porteArrivee.x);
       }
     },
   );

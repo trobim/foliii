@@ -1,17 +1,16 @@
 import { useRef, type JSX, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { matNuage } from './Nuages';
 import {
   AdditiveBlending,
   BoxGeometry,
-  SphereGeometry,
   CanvasTexture,
   CircleGeometry,
   MeshBasicMaterial,
   SRGBColorSpace,
   type Mesh,
 } from 'three';
-import { OmbreDouce } from './partage';
+import { Modele } from './Modele';
+import { Bloc, OmbreDouce } from './partage';
 import type { Palette } from './palettes';
 import { PORTE, presDe, type PosePorte } from './portePlan';
 
@@ -34,12 +33,12 @@ const GEO_CACHE = new BoxGeometry(1, 1, 1);
  * Ouverture de l'arche dans le modèle (part de la largeur et de la hauteur de la porte) : centrée,
  * un peu plus basse que le milieu, deux fois plus haute que large.
  */
-const OUVERTURE = { x: 0, y: 0.45, rayon: 0.15, allonge: 1.8 } as const;
+export const OUVERTURE = { x: 0, y: 0.45, rayon: 0.15, allonge: 1.8 } as const;
 
 let tourbillon: CanvasTexture | null = null;
 
 /** Halo du tourbillon (rose et lilas, doux) : une seule texture 128 × 128 pour toutes les portes. */
-function textureTourbillon(): CanvasTexture {
+export function textureTourbillon(): CanvasTexture {
   if (tourbillon) return tourbillon;
   const n = 128;
   const toile = document.createElement('canvas');
@@ -77,8 +76,43 @@ function textureTourbillon(): CanvasTexture {
   return tourbillon;
 }
 
+/** Arche de secours (pendant le chargement du modèle) : deux piliers et une arche en feutre. */
+export function PorteSecours({ palette }: { palette: Palette }) {
+  const menthe = palette.porte.cadre;
+  const creme = palette.porte.creme;
+  const l = PORTE.largeur;
+  const h = PORTE.hauteur;
+  return (
+    <group>
+      {[-1, 1].map((cote) => (
+        <Bloc
+          key={cote}
+          g="capsule"
+          c={menthe}
+          f="pelage"
+          v={creme}
+          p={[cote * l * 0.36, h * 0.36, 0]}
+          s={[l * 0.22, h * 0.36, l * 0.22]}
+          ombre
+        />
+      ))}
+      <Bloc
+        g="tore"
+        c={creme}
+        f="pelage"
+        v={menthe}
+        p={[0, h * 0.72, 0]}
+        s={[l * 0.72, l * 0.72, l * 1.4]}
+        r={[Math.PI / 2, 0, 0]}
+        ombre
+      />
+      <Bloc g="galet" c={menthe} f="pelage" v={creme} p={[0, 0.06, 0]} s={[l, 0.12, l]} />
+    </group>
+  );
+}
+
 /**
- * Porte magique (voir portePlan.ts) : une arche de nuages (clairière dans les nuages), un halo de
+ * Porte magique (voir portePlan.ts) : l'arche Meshy (porte A sans battant, choix de Fabio), un halo de
  * tourbillon qui tourne doucement et s'illumine quand quelqu'un passe, et le « monde caché »
  * derrière elle, qui efface ceux qui sont déjà passés de l'autre côté. Réutilisable pour les
  * voyages vers les mondes : il suffit d'une pose et d'une carte des passants.
@@ -135,8 +169,7 @@ export function Porte({
         s={[l * 1.05, l * 0.5]}
         opacite={0.35}
       />
-      {/* Clairière dans les nuages (Fabio, 19 décembre 2026) : la porte est une arche de nuages. */}
-      <ArcheNuages couleur={palette.ambiance.nuage} />
+      <Modele nom="porte" taille={l} axe="x" secours={<PorteSecours palette={palette} />} />
       {/* Halo du tourbillon, juste devant l'ouverture (étiré en hauteur comme elle) */}
       <group position={[OUVERTURE.x * l, OUVERTURE.y * h, 0.06]} scale={[1, OUVERTURE.allonge, 1]}>
         <mesh ref={halo} geometry={GEO_HALO} renderOrder={3}>
@@ -166,44 +199,4 @@ export function Porte({
 }
 
 /** Disque du halo (rayon en unités de la scène, proportionnel à la largeur de la porte). */
-const GEO_HALO = new CircleGeometry(OUVERTURE.rayon * PORTE.largeur * 1.4, 40);
-
-/** Arche de nuages : deux gros piliers moelleux et un nuage par-dessus, l'ouverture au milieu. */
-function ArcheNuages({ couleur }: { couleur: string }) {
-  const m = matNuage(couleur);
-  const l = PORTE.largeur;
-  return (
-    <group>
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh
-            geometry={GEO_BOULE_ARCHE}
-            material={m}
-            position={[s * l * 0.62, 0.5, -0.1]}
-            scale={[0.72, 0.75, 0.72]}
-          />
-          <mesh
-            geometry={GEO_BOULE_ARCHE}
-            material={m}
-            position={[s * l * 0.6, 1.3, -0.1]}
-            scale={[0.66, 0.7, 0.66]}
-          />
-          <mesh
-            geometry={GEO_BOULE_ARCHE}
-            material={m}
-            position={[s * l * 0.45, 2.05, -0.1]}
-            scale={0.66}
-          />
-        </group>
-      ))}
-      <mesh
-        geometry={GEO_BOULE_ARCHE}
-        material={m}
-        position={[0, 2.45, -0.1]}
-        scale={[1.05, 0.7, 0.7]}
-      />
-    </group>
-  );
-}
-
-const GEO_BOULE_ARCHE = new SphereGeometry(1, 18, 12);
+export const GEO_HALO = new CircleGeometry(OUVERTURE.rayon * PORTE.largeur * 1.4, 40);

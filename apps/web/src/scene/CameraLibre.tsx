@@ -15,7 +15,7 @@ export const ANGLE_MAX = (65 * Math.PI) / 180;
  */
 export const FOV_PRAIRIE = 20;
 /** Zoom permis (rapprochement), par rapport à la distance de départ choisie par l'interface. */
-export const ZOOM_MIN = 0.7;
+export const ZOOM_MIN = 0.88;
 export const ZOOM_MAX = 2.5;
 /**
  * Distance la plus proche, en unités de la scène, quelle que soit la taille de la ferme : un
