@@ -14,6 +14,10 @@ import {
   distanceAmortie,
   distancePourTenir,
   hauteurTeteVoulue,
+  inclinaisonZoom,
+  INCLINAISON_PRES,
+  INCLINAISON_LOIN,
+  ZOOM_MIN,
 } from './CameraLibre';
 
 describe('zoom amorti', () => {
@@ -159,5 +163,32 @@ describe('zoom au plus près', () => {
   });
   it('garde le zoom relatif quand la vue de départ est déjà très proche', () => {
     expect(distanceMinimale(10)).toBeCloseTo(10 / ZOOM_MAX);
+  });
+});
+
+describe('inclinaison selon le zoom', () => {
+  const depart = 40;
+  const min = distanceMinimale(depart);
+  it('ne change rien à la distance de départ', () => {
+    expect(inclinaisonZoom(depart, depart, min)).toBe(0);
+  });
+  it('penche vers l’avant en zoomant, sans dépasser INCLINAISON_PRES', () => {
+    const vues = [30, 20, 12, min].map((d) => inclinaisonZoom(d, depart, min));
+    expect(vues.every((v, i) => v > 0 && (i === 0 || v > (vues[i - 1] ?? 0)))).toBe(true);
+    expect(inclinaisonZoom(min, depart, min)).toBeCloseTo(INCLINAISON_PRES);
+    expect(inclinaisonZoom(min / 2, depart, min)).toBeCloseTo(INCLINAISON_PRES);
+  });
+  it('se redresse en reculant, sans dépasser INCLINAISON_LOIN', () => {
+    const loin = depart / ZOOM_MIN;
+    expect(inclinaisonZoom(depart * 1.2, depart, min)).toBeLessThan(0);
+    expect(inclinaisonZoom(loin, depart, min)).toBeCloseTo(-INCLINAISON_LOIN);
+    expect(inclinaisonZoom(loin * 2, depart, min)).toBeCloseTo(-INCLINAISON_LOIN);
+  });
+  it('reste douce : jamais plus de 15° de plus ni 10° de moins', () => {
+    expect(INCLINAISON_PRES).toBeLessThanOrEqual((15 * Math.PI) / 180);
+    expect(INCLINAISON_LOIN).toBeLessThanOrEqual((10 * Math.PI) / 180);
+  });
+  it('vaut 0 sans distance de départ connue', () => {
+    expect(inclinaisonZoom(10, Number.NaN, 5)).toBe(0);
   });
 });
