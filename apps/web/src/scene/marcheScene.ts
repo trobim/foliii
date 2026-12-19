@@ -7,13 +7,12 @@ import type {
   VillageoisId,
   VisuelVillageois,
 } from '@foliii/content';
-import { ACHATS, EXTENSIONS_ACHETABLES, TERRAINS_AVANT_NIVEAU } from '@foliii/content';
+import { ACHATS, EXTENSIONS_ACHETABLES } from '@foliii/content';
 import {
   achatsEtats,
   cheminCabane,
   cotesLibres,
   niveauCabane,
-  niveauDe,
   objetsPresents,
   tailleGrille,
   villageoisALaBarriere,
@@ -34,9 +33,10 @@ import { estConstruction, type ConstructionId } from './constructionsScene';
 /**
  * Terrain à acheter (extensions) : la prochaine extension à proposer, son état et le côté où
  * planter le panneau. Un seul terrain à la fois (choix de Fabio, 13 décembre 2026) : le premier
- * côté libre (`cotesLibres`, ordre gauche, arrière, droite, avant). Montré dès
- * TERRAINS_AVANT_NIVEAU niveau(x) avant celui de l'achat (cadenas et « Niveau 5 » sur la
- * pancarte), puis avec la pièce et le prix.
+ * côté libre (`cotesLibres`, ordre gauche, arrière, droite, avant). Toujours montré, dès le
+ * niveau 1 (cadenas et « Niveau 5 » sur la pancarte), puis avec la pièce et le prix : l'île
+ * carrée lui garde sa bande dès le départ, une bande vide laissait le joueur sans repère
+ * (retour de Fabio, 19 décembre 2026, ferme de Deniz au niveau 2).
  */
 export interface TerrainsEnScene {
   achat: AchatId;
@@ -50,8 +50,8 @@ export interface TerrainsEnScene {
 
 /**
  * Le terrain à montrer pour cette ferme : la première extension pas encore achetée (ordre de
- * EXTENSIONS_ACHETABLES), si on peut l'acheter, s'il manque des pièces, ou s'il manque un seul
- * niveau ; sinon `null` (trop tôt, plus de côté libre, tout est acheté).
+ * EXTENSIONS_ACHETABLES), qu'on puisse l'acheter, qu'il manque des pièces ou des niveaux ;
+ * `null` seulement s'il n'y a plus de côté libre ou que tout est acheté.
  */
 export function terrainsEnScene(ferme: Ferme, etats = achatsEtats(ferme)): TerrainsEnScene | null {
   // Un seul terrain à la fois : le premier côté libre.
@@ -64,8 +64,7 @@ export function terrainsEnScene(ferme: Ferme, etats = achatsEtats(ferme)): Terra
     if (!achat) return null;
     const base = { achat: e.id, prix: achat.prix, niveau: achat.niveau, cotes };
     if (etat.etat === 'disponible' || etat.etat === 'pasAssez') return { ...base, etat: etat.etat };
-    if (etat.etat === 'niveau' && niveauDe(ferme.xp).niveau >= etat.niveau - TERRAINS_AVANT_NIVEAU)
-      return { ...base, etat: 'niveau' };
+    if (etat.etat === 'niveau') return { ...base, etat: 'niveau' };
     return null;
   }
   return null;
