@@ -38,6 +38,8 @@ export interface Bouffee {
   r: number;
   /** Écrasement vertical (1 : ronde). */
   h: number;
+  /** Hauteur du centre. */
+  y: number;
 }
 
 export interface PlanNuages {
@@ -57,17 +59,19 @@ export const DEMI_PASSAGE: Readonly<Record<IdPassage | IdDormeur, number>> = {
   espace: 1.4,
   jungle: 1.4,
 };
-/** Rangées de l'anneau : distance au bord, rayon de base. */
-const RANGEES = [
-  { d: 0.8, r: 1.05 },
-  { d: 2.2, r: 1.55 },
-  { d: 4.0, r: 2.1 },
-  { d: 6.2, r: 2.6 },
-] as const;
-/** Pas entre deux boules le long d'un bord. */
-const PAS = 0.85;
-/** Les bords de devant (vers la caméra de départ) ont des nuages plus petits. */
-const ECHELLE_DEVANT = 0.5;
+/**
+ * Rangées du massif (distance au bord) : une cuvette. Au fond, chaque rangée est plus grosse et
+ * plus haute que la précédente : le massif monte et cache l'horizon (Fabio : « l'infini après les
+ * nuages fait faux »). Devant (vers la caméra de départ), il reste bas pour ne pas cacher la
+ * ferme. Les boules se chevauchent beaucoup : on lit un seul massif, pas des boules à part.
+ */
+const RANGEES = [0.7, 1.8, 3.1, 4.6, 6.4, 8.5, 11, 14, 17.5] as const;
+/** Rayon d'une boule selon sa rangée. */
+const rayon = (d: number) => 0.95 + d * 0.3;
+/** Les ouvertures ne traversent que les premières rangées : derrière, la lumière bute sur le massif. */
+const PROFONDEUR_PASSAGE = 4.8;
+/** Les bords de devant (vers la caméra de départ) ont des nuages plus petits et plats. */
+const ECHELLE_DEVANT = 0.55;
 
 /** Petit hasard déterministe dans [0, 1[ (même anneau à chaque rendu). */
 export function hasard(n: number): number {
@@ -124,26 +128,31 @@ export function nuagesDe(ile: Ile): PlanNuages {
   ];
   for (const { bord, de, a } of bords) {
     const devant = bord === 'droite' || bord === 'devant';
-    const k = devant ? ECHELLE_DEVANT : 1;
-    RANGEES.forEach(({ d, r }, rang) => {
-      // Les rangées du dehors débordent aux coins pour fermer l'anneau.
-      const deborde = d + 0.6;
-      for (let t = de - deborde; t <= a + deborde + 1e-6; t += PAS) {
+    for (const d0 of RANGEES) {
+      const d = devant ? d0 * 0.8 : d0;
+      const r = rayon(d0) * (devant ? ECHELLE_DEVANT + d0 * 0.02 : 1);
+      const pas = r * 0.62;
+      const deborde = d + r * 0.5;
+      for (let t = de - deborde; t <= a + deborde + 1e-6; t += pas) {
         n++;
         const p = surBord(ile, bord, t);
-        const libre = trous.some(
-          (o) => o.bord === bord && Math.abs(abscisse(o) - t) < DEMI_PASSAGE[o.id] + r * 0.45,
-        );
+        const libre =
+          d0 < PROFONDEUR_PASSAGE &&
+          trous.some(
+            (o) => o.bord === bord && Math.abs(abscisse(o) - t) < DEMI_PASSAGE[o.id] + r * 0.45,
+          );
         if (libre) continue;
-        const jitter = (hasard(n) - 0.5) * 0.35;
+        const jitter = (hasard(n) - 0.5) * 0.25 * r;
+        const h = (devant ? 0.75 : 0.95) + hasard(n + 0.25) * 0.12;
         bouffees.push({
-          x: p.x + p.nx * (d * (devant ? 0.85 : 1) + jitter),
-          z: p.z + p.nz * (d * (devant ? 0.85 : 1) + jitter),
-          r: r * k * (0.82 + hasard(n + 0.5) * 0.36) * (rang === 0 && devant ? 0.85 : 1),
-          h: (devant ? 0.8 : 1.05) + hasard(n + 0.25) * 0.2,
+          x: p.x + p.nx * (d + jitter),
+          z: p.z + p.nz * (d + jitter),
+          r: r * (0.9 + hasard(n + 0.5) * 0.2),
+          h,
+          y: r * h * 0.5 + (devant ? 0 : d0 * 0.42),
         });
       }
-    });
+    }
   }
   return { passages, dormeurs, bouffees };
 }

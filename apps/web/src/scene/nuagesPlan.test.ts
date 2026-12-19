@@ -35,6 +35,7 @@ describe('clairière dans les nuages', () => {
     const ile = ileDeTaille(8);
     const n = nuagesDe(ile);
     expect(n.bouffees.length).toBeGreaterThan(100);
+    expect(n.bouffees.length).toBeLessThan(1500);
     for (const b of n.bouffees) {
       const dedans = b.x > ile.xMin && b.x < ile.xMax && b.z > ile.zMin && b.z < ile.zMax;
       // Le centre est dehors (le bord des premières boules peut juste couvrir le bord de l'île).
@@ -43,7 +44,7 @@ describe('clairière dans les nuages', () => {
     // Rien dans le passage de la course.
     const c = n.passages.find((p) => p.id === 'course')!;
     for (const b of n.bouffees)
-      if (b.x < ile.xMin)
+      if (b.x < ile.xMin && b.x > ile.xMin - 3)
         expect(Math.abs(b.z - c.z) >= DEMI_PASSAGE.course || b.z < ile.zMin).toBe(true);
   });
 });
