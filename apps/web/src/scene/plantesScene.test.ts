@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { OBJETS_DEPLACABLES, PLANTES } from '@foliii/content';
 import { creerFerme, deplacerObjet, objetsPresents } from '@foliii/game-core';
 import { champignonsDe, decalageTourne, dessinsPlantes, planteSoulevee } from './plantesScene';
-import { centreCase, placementDepart, type PlacementEnScene } from './placementScene';
+import { lieuxDeJeu } from './jeuxScene';
+import {
+  casesOccupees,
+  centreCase,
+  placementDepart,
+  type PlacementEnScene,
+} from './placementScene';
 
 const enScene = (f = creerFerme(0)): PlacementEnScene => ({
   disposition: f.disposition,
@@ -69,5 +75,14 @@ describe('petites plantes dans la scène', () => {
     for (const o of OBJETS_DEPLACABLES.filter((x) => x.plante)) {
       expect(['fleur', 'buisson', 'champignons']).toContain(o.plante!.genre);
     }
+  });
+
+  it('une fleur devant le bec du biberon ne lui prend pas son entrée', () => {
+    const r = deplacerObjet(creerFerme(0), 'fleur1', { i: 5, j: 1 }, 0);
+    expect(r.ok).toBe(true);
+    const p = enScene(r.ferme);
+    const lieux = lieuxDeJeu(p, casesOccupees(p, 8, true), 8);
+    const avant = lieuxDeJeu(placementDepart(), casesOccupees(placementDepart(), 8, true), 8);
+    expect(lieux.map((l) => l.objet)).toEqual(avant.map((l) => l.objet));
   });
 });

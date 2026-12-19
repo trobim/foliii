@@ -686,7 +686,7 @@ export function cheminCabane(ferme: Ferme): CaseFerme[] {
   const devant = porteSur(pl, cabane.pose, cabane.pose.rotation).devant;
   if (!dansLaGrille(pl, devant)) return [];
   const bienPosees = posees.filter((p) => estRotation(p.pose.rotation));
-  // Le chemin contourne les plantes s'il le peut ; sinon il passe dessus (elles se cachent).
+  // Le chemin contourne les plantes s'il le peut ; sinon ses pavés passent sous elles.
   let dist = distancesAuPortillon(pl, mursDe(pl, bienPosees, true));
   if (dist[indice(pl, devant)]! < 0) dist = distancesAuPortillon(pl, mursDe(pl, bienPosees));
   if (dist[indice(pl, devant)]! < 0) return [];
@@ -756,8 +756,14 @@ export function deplacerObjet(
     ...ferme,
     disposition: { ...ferme.disposition, [objet]: { i: vers.i, j: vers.j, rotation } },
   };
-  // Posé sur une plante : la plante s'écarte sur la case libre la plus proche.
-  return { ok: true, ferme: reparerDisposition(posee), message: message('pose') };
+  // Posé sur une plante : la plante s'écarte sur la case libre la plus proche. Si elle ne trouve
+  // aucune place (ferme pleine), la pose est refusée : jamais d'autre objet déplacé.
+  const g = reparerDisposition(posee);
+  const intacte = objetsPresents(posee).every(
+    (id) => estLeger(id) || memePose(g.disposition[id], posee.disposition[id]),
+  );
+  if (!intacte || !dispositionValide(g)) return { ok: false, ferme, message: message('refuse') };
+  return { ok: true, ferme: g, message: message('pose') };
 }
 
 const memePose = (a: Pose, b: Pose) => a.i === b.i && a.j === b.j && a.rotation === b.rotation;

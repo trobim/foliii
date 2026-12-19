@@ -107,6 +107,8 @@ function Buissons({
       key={liste.length}
       ref={ref}
       args={[GEO_TOUFFE, materiau, liste.length]}
+      // Géométrie et matière partagées : ne pas les libérer au démontage.
+      dispose={null}
       castShadow
       receiveShadow
       raycast={() => null}
@@ -179,7 +181,7 @@ function Champignons({
   if (champignons.length === 0) return null;
   const nb = champignons.length;
   return (
-    <group key={nb} raycast={() => null}>
+    <group key={nb} raycast={() => null} dispose={null}>
       <instancedMesh
         ref={refPieds}
         args={[GEO.cylindre, mat(a.champignon.pied), nb]}

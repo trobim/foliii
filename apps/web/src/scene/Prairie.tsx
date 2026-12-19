@@ -507,13 +507,20 @@ export function Prairie({
     .join(';');
   // Mêmes références tant que les cases ne changent pas.
   const prises = useEnsembleDeCles(clePrises);
+  // Les entrées des lieux (manger, boire, jouer) : une petite plante n'en bouche jamais une
+  // (game-core : elle n'est pas un mur), même posée devant le bec du biberon.
+  const prisesLieux = useEnsembleDeCles(
+    [...new Set([...casesOccupees(placement, plan.taille, true), ...casesCultures])]
+      .sort()
+      .join(';'),
+  );
   // Lieux où les cochons d'Inde vont manger, boire et jouer (sauf l'objet soulevé), et qui y
   // est déjà (une place par lieu).
   const souleve = deplacement?.objet ?? null;
   const lieux = useLieux(
     `${JSON.stringify(placement.disposition)}|${placement.presents.join(',')}|${souleve ?? ''}`,
     placement,
-    prises,
+    prisesLieux,
     plan.taille,
     souleve,
   );
