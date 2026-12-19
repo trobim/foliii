@@ -725,10 +725,9 @@ Données : `GARDE_MANGER`, `SORTES_STOCK`, `CULTURES`, `LEGUMES[].prixGraine`, `
   **Jeune arbre** : 50 pièces, une fois ; ses fruits sont gratuits (règles du verger inchangées).
 - **Récolte** : 3 légumes dans un petit pot, 4 dans une parcelle du potager ; 1 par fruit cueilli.
 - **Petits pots** : objets déplaçables 1 × 1, une plante à la fois, mêmes graines et mêmes temps
-  que le potager. `pot1` et `pot2` offerts, de chaque côté de la case devant la porte de la
-  cabane ; `pot3` à `pot6` : 20 pièces chacun, niveau 1, un par un (« + » → Construire).
+  que le potager. `pot1` et `pot2` offerts, posés juste devant le garde-manger ; `pot3` à `pot6` : 20 pièces chacun, niveau 1, un par un (« + » → Construire).
 - **Garde-manger** : buffet déplaçable 2 × 1 (un cochon fait environ 1,6 × 0,9 case : ses étagères
-  restent lisibles), là dès le départ contre la clôture du fond, à droite de la cabane. Il range
+  restent lisibles), là dès le départ au milieu de la ferme, à gauche du nid, loin des côtés de la cabane. Il range
   granulés, carotte, salade, pissenlit, pomme, poire, cerise. **40 places au total**, toutes
   sortes confondues ; « Grand garde-manger » 80 places (100 pièces, niveau 3), « Énorme
   garde-manger » 120 places (250 pièces, niveau 6, après le grand), achetés depuis sa carte.
