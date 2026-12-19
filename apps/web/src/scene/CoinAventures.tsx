@@ -75,8 +75,11 @@ interface CoinAventuresProps {
   ile: Ile;
   /** Mondes ouverts (le cristal brille, on peut partir). */
   ouverts: readonly MondeId[];
-  /** Niveau écrit sur la pancarte du monde Neige tant qu'il est fermé. */
-  niveauNeige: number;
+  /**
+   * Niveau écrit sur la pancarte du monde Neige tant qu'il est fermé ; `null` = pas de pancarte
+   * (visite chez un copain : on ne connaît pas l'état de sa porte).
+   */
+  niveauNeige: number | null;
   /** Appui sur la place des cristaux (zone généreuse). */
   onToucherPlace?: (() => void) | undefined;
   /** Appui sur la piste ou l'arche de la course. */
@@ -223,7 +226,7 @@ function PlaceCristaux({
   palette: Palette;
   plan: PlanAventure;
   ouverts: readonly MondeId[];
-  niveauNeige: number;
+  niveauNeige: number | null;
   mouvementReduit: boolean;
 }) {
   const neige = plan.cristaux.find((c) => c.monde === 'neige');
@@ -245,7 +248,7 @@ function PlaceCristaux({
         .map((c) => (
           <Halo key={c.monde} palette={palette} cristal={c} mouvementReduit={mouvementReduit} />
         ))}
-      {neige && !ouverts.includes('neige') && (
+      {neige && niveauNeige !== null && !ouverts.includes('neige') && (
         <Pancarte
           palette={palette}
           niveau={niveauNeige}

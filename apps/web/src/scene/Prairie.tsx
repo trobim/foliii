@@ -491,11 +491,12 @@ export function Prairie({
   const prises = useEnsembleDeCles(clePrises);
   // Les entrées des lieux (manger, boire, jouer) : une petite plante n'en bouche jamais une
   // (game-core : elle n'est pas un mur), même posée devant le bec du biberon.
-  const prisesLieux = useEnsembleDeCles(
-    [...new Set([...casesOccupees(placement, plan.taille, true), ...casesCultures])]
-      .sort()
-      .join(';'),
-  );
+  const clePrisesSansPlantes = [
+    ...new Set([...casesOccupees(placement, plan.taille, true), ...casesCultures]),
+  ]
+    .sort()
+    .join(';');
+  const prisesLieux = useEnsembleDeCles(clePrisesSansPlantes);
   // Lieux où les cochons d'Inde vont manger, boire et jouer (sauf l'objet soulevé), et qui y
   // est déjà (une place par lieu).
   const souleve = deplacement?.objet ?? null;
@@ -511,15 +512,8 @@ export function Prairie({
   // Une petite plante n'est jamais un mur (règle de game-core) : Chocolat passe à travers les
   // fleurs, sinon une rangée de plantes pourrait l'empêcher d'atteindre sa cachette.
   const cleBottes = cacheCache ? casesBottes(cacheCache.partie).sort().join(';') : '';
-  const clePrisesSansPlantes = cacheCache
-    ? [...new Set([...casesOccupees(placement, plan.taille, true), ...casesCultures])]
-        .sort()
-        .join(';')
-    : '';
   const prisesJeu = useEnsembleDeCles(
-    cleBottes === ''
-      ? clePrises
-      : [clePrisesSansPlantes, cleBottes].filter((k) => k !== '').join(';'),
+    cacheCache ? [clePrisesSansPlantes, cleBottes].filter((k) => k !== '').join(';') : clePrises,
   );
   const lieuxJeu = enJeu ? SANS_LIEU : lieux;
   // Où le vrai Chocolat réapparaît après la partie : devant la bonne cachette.
@@ -781,7 +775,7 @@ export function Prairie({
             palette={palette}
             ile={plan.ile}
             ouverts={porteGlace?.ouverte ? ['neige'] : []}
-            niveauNeige={porteGlace?.niveau ?? 10}
+            niveauNeige={porteGlace ? porteGlace.niveau : null}
             onToucherPlace={enJeu || !porteGlace ? undefined : onToucherPorteGlace}
             onToucherCourse={onToucherCourse}
             onAutre={() => onSelection(null)}
