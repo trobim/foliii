@@ -92,7 +92,7 @@ describe('tutoriel : cartes « Nouveau ! »', () => {
     expect(d('envie').genre).toBe('envie');
     expect(d('copains').genre).toBe('ami');
     expect(d('perou').genre).toBe('fatigue');
-    expect(d('course')).toMatchObject({ genre: 'objet', objet: 'course' });
+    expect(d('course')).toMatchObject({ genre: 'niveau', niveau: 1 });
     const max = NIVEAUX[NIVEAUX.length - 1]!.niveau;
     for (const c of NOUVEAUTES) {
       const n = 'niveau' in c.declencheur ? c.declencheur.niveau : undefined;

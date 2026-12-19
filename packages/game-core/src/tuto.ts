@@ -22,7 +22,6 @@ import { enviesEnCours } from './envies';
 import { estHeros, peutServir } from './marche';
 import { niveauDe } from './niveaux';
 import { auNid, nidsDe } from './nids';
-import { objetsPresents } from './placement';
 import type { Action, EtapeTutoEtat, EtatTuto, Ferme, Message } from './types';
 
 /** Ce que l'interface sait et que la ferme ne contient pas (pour `nouveautesAMontrer`). */
@@ -237,8 +236,6 @@ function atteint(ferme: Ferme, d: DeclencheurNouveau, ctx: ContexteNouveautes): 
   switch (d.genre) {
     case 'niveau':
       return niveau >= d.niveau;
-    case 'objet':
-      return objetsPresents(ferme).includes(d.objet) && niveau >= (d.niveau ?? 1);
     case 'envie':
       return enviesEnCours(ferme, ctx.maintenant ?? ferme.majLe).length > 0;
     case 'ami':

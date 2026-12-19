@@ -250,7 +250,6 @@ export type IdNouveau = (typeof NOUVEAUTES_IDS)[number];
  */
 export type DeclencheurNouveau =
   | { genre: 'niveau'; niveau: number }
-  | { genre: 'objet'; objet: 'course'; niveau?: number }
   | { genre: 'envie' }
   | { genre: 'ami'; niveau: number }
   | { genre: 'fatigue' };
@@ -305,8 +304,9 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
       'Touche pour sauter le foin.',
     ],
     bouton: 'Jouer',
-    // L'arche est là dès le début (OBJETS_DEPLACABLES) : la carte vient juste après le tuto.
-    declencheur: { genre: 'objet', objet: 'course' },
+    // L'arche est au coin des aventures dès le début (hors de l'enclos, PR #116) : la carte
+    // vient juste après le tuto.
+    declencheur: { genre: 'niveau', niveau: 1 },
     cible: scene('course'),
   },
   {
