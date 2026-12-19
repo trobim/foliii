@@ -14,6 +14,9 @@ export * from './compte';
 export * from './placement';
 import { TEXTES_COMPTE } from './compte';
 
+/* Maison en modules : chambre, cuisine, salle de jeu, tunnels, étages (voir maison.ts). */
+export * from './maison';
+
 /* Extensions de la ferme : des bandes de terrain sur un côté entier (voir extensions.ts). */
 export * from './extensions';
 

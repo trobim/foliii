@@ -27,10 +27,26 @@
  * 15 min dès le niveau 2, gagnée 85 % du temps, 3 récompensées de 15 pièces) : 45 pièces, toutes
  * dans la 1re heure (239 au lieu de 197) ; mangeoire 9 min au lieu de 11, abreuvoir 19 au lieu
  * de 22,5, cabane +4 vers 79 min au lieu de 95 ; rien ne change après la 1re heure.
+ * Maison en modules (19 décembre 2026, 1 000 parties de 600 min ; l'enfant suit PLAN_MAISON et
+ * pose la pièce suivante dès que niveau, pièces et place le permettent, entre deux achats) :
+ * 1re chambre (100 pièces, niv 2) vers 64 min, au niveau 3 (25 % : 49, 75 % : 79) ; 2e pièce
+ * au sol seulement après « Agrandir le terrain » (124 min au lieu de 79 : la 1re chambre passe
+ * avant) ; à 8 h, 5 pièces posées dans 99 % des parties (étage 2 dès le niveau 8 en pratique,
+ * étage 3 vers le niveau 9). Pièces gagnées par heure inchangées (~160) : les places en plus ne
+ * font pas gagner plus, la limite reste le passage des villageois. Ce qui coûte : la maison est
+ * une nouvelle dépense, les gros achats arrivent plus tard (jardin des copains 41 % des parties
+ * en 10 h au lieu de 100 %, terrain de 12 : 13 % au lieu de 99,6 %). Récompense toutes les
+ * 2,3 min en médiane, 90 % sous 4 min (inchangé). Prix d'abord essayés : chambre 120, cuisine
+ * 100, salle de jeu 150 : 1re chambre vers 67 min et environ une pièce de moins à 10 h.
  * (Relancer le simulateur après tout changement de chiffres et mettre à jour ce bloc et
  * docs/game-design.md, section 8.1).
  */
-import type { RareteId, TypeCommande, TypeId } from '../../packages/content/src/index.ts';
+import type {
+  RareteId,
+  SorteModule,
+  TypeCommande,
+  TypeId,
+} from '../../packages/content/src/index.ts';
 import { contenu } from './contenu.ts';
 import {
   enFamille,
@@ -44,6 +60,11 @@ import {
 
 const {
   ACHATS,
+  CABANE_NIVEAUX,
+  EMPRISE_SOL_PAR_TAILLE,
+  ETAGES_MAISON,
+  FERME_GRILLE,
+  MODULES_MAISON,
   CACHE_CACHE,
   DUO_DEPART,
   ENVIES,
@@ -88,7 +109,35 @@ export const JOUEUR_DEFAUT = {
    */
   cacheCacheEcartMinutes: 15,
   cacheCacheReussite: 0.85,
+  /** Maison en modules : 1 = il pose les pièces de PLAN_MAISON dès qu'il peut, 0 = jamais. */
+  maison: 1,
 };
+
+/**
+ * Maison en modules (19 décembre 2026) : les pièces que l'enfant veut, dans l'ordre (hypothèse).
+ * Il pose la suivante dès que le niveau, les pièces et la place le permettent, entre deux achats
+ * (s'il économise pour un achat trop cher, il construit en attendant). Au sol d'abord, puis à
+ * l'étage le plus bas ouvert ; un module d'étage n va sur un module (ou la cabane) d'étage n − 1.
+ */
+export const PLAN_MAISON: readonly SorteModule[] = [
+  'dormir',
+  'manger',
+  'jouer',
+  'dormir',
+  'dormir',
+  'jouer',
+  'dormir',
+  'dormir',
+  'manger',
+  'dormir',
+  'dormir',
+  'jouer',
+  'dormir',
+  'dormir',
+  'dormir',
+  'dormir',
+  'dormir',
+];
 
 export type Joueur = { [K in keyof typeof JOUEUR_DEFAUT]: number };
 const PAS = 0.25;
@@ -154,6 +203,8 @@ export interface Resultat {
   piecesFin: number;
   /** Pièces gagnées au cache-cache. */
   piecesCacheCache: number;
+  /** Maison : minute de pose de chaque module (dans l'ordre de PLAN_MAISON). */
+  modules: { sorte: SorteModule; etage: number; t: number; niveau: number }[];
 }
 
 /**
@@ -196,6 +247,7 @@ export function partie(
     bebes: 0,
     piecesFin: 0,
     piecesCacheCache: 0,
+    modules: [],
   };
   let pieces = 0;
   let xp = 0;
@@ -223,7 +275,25 @@ export function partie(
     ACHATS.filter((a) => achetes.has(a.id)).reduce(
       (s, a) => s + (a.effet.genre === 'places' ? a.effet.placesEnPlus : 0),
       0,
-    );
+    ) +
+    res.modules.reduce((s, m) => {
+      const e = MODULES_MAISON.find((x) => x.sorte === m.sorte)!.effet;
+      return s + (e.genre === 'places' ? e.placesEnPlus : 0);
+    }, 0);
+  /** L'étage où poser un module de 2 × 2, ou undefined s'il n'y a pas de place (sol, puis étages). */
+  const etageLibre = (niveau: number): number | undefined => {
+    const terrain = CABANE_NIVEAUX.filter((id) => achetes.has(id)).length;
+    const taille = FERME_GRILLE.tailleDepart + 2 * FERME_GRILLE.rangeesParEvolution * terrain;
+    const parEtage = [0, 1, 0, 0]; // la cabane de base, à l'étage 1
+    for (const m of res.modules) parEtage[m.etage]!++;
+    const sol = 4 * parEtage[1]!;
+    if (sol + 4 <= EMPRISE_SOL_PAR_TAILLE[taille]!) return 1;
+    for (let e = 2; e <= ETAGES_MAISON.max; e++) {
+      const ouvert = niveau >= ETAGES_MAISON.niveau[e as 2 | 3];
+      if (ouvert && parEtage[e]! < parEtage[e - 1]!) return e;
+    }
+    return undefined;
+  };
 
   // Quêtes : une à la fois ; `finieA` = badge sur Piquou.
   let quete = 0;
@@ -434,6 +504,17 @@ export function partie(
       res.achats[a.id] = t;
       avanceQuete('acheter', t);
     }
+    // Maison : la pièce suivante du plan, si possible.
+    const sorte = JOUEUR.maison ? PLAN_MAISON[res.modules.length] : undefined;
+    if (sorte) {
+      const m = MODULES_MAISON.find((x) => x.sorte === sorte)!;
+      const niveau = niveauDe(xp);
+      const etage = niveau >= m.niveau && pieces >= m.prix ? etageLibre(niveau) : undefined;
+      if (etage !== undefined) {
+        pieces -= m.prix;
+        res.modules.push({ sorte, etage, t, niveau });
+      }
+    }
   }
   res.piecesFin = pieces;
   return res;
@@ -475,6 +556,21 @@ function rapport() {
     console.log(
       `Achat ${a.nom.padEnd(20)} ${pct(ts.length / parties).padStart(7)} des parties, médiane ${min(mediane(ts))} (25 % : ${min(quantile(ts, 0.25))}, 75 % : ${min(quantile(ts, 0.75))})`,
     );
+  }
+  if (JOUEUR.maison) {
+    console.log('\nMaison en modules (plan de l’enfant : PLAN_MAISON) :');
+    PLAN_MAISON.forEach((sorte, i) => {
+      const poses = def(runs.map((r) => r.modules[i]));
+      if (!poses.length) return;
+      const ts = poses.map((p) => p.t);
+      const niv = mediane(poses.map((p) => p.niveau));
+      const etages = [1, 2, 3].map((e) =>
+        pct(poses.filter((p) => p.etage === e).length / poses.length),
+      );
+      console.log(
+        `  ${String(i + 1).padStart(2)}. ${sorte.padEnd(7)} ${pct(poses.length / parties).padStart(7)} des parties, médiane ${min(mediane(ts))} (25 % : ${min(quantile(ts, 0.25))}, 75 % : ${min(quantile(ts, 0.75))}), niveau ${niv}, étages 1/2/3 : ${etages.join(' / ')}`,
+      );
+    });
   }
   console.log('\nNiveaux (médiane, 25 % / 75 %) :');
   NIVEAUX.forEach((n, i) => {

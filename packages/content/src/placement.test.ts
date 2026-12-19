@@ -100,18 +100,6 @@ function rectangle(i0: number, i1: number, j0: number, j1: number): string[] {
   return cases;
 }
 
-/**
- * Les cases « cabane » et le chemin que prenait la scène avant l'étape B (DECOR_PAR_TAILLE généré
- * par `casesDuDecor` de apps/web/src/scene/placementScene.ts, 12 décembre 2026) : la cabane fixe
- * de chaque taille, et la case devant sa porte (premier pavé du chemin hors de la cabane).
- */
-const ANCIEN_DECOR: Record<number, { cabane: string[]; devantPorte: string }> = {
-  8: { cabane: rectangle(0, 2, 0, 2), devantPorte: '1,3' },
-  10: { cabane: rectangle(-1, 2, -1, 2), devantPorte: '0,3' },
-  12: { cabane: rectangle(-2, 2, -2, 2), devantPorte: '-1,3' },
-  14: { cabane: rectangle(-3, 3, -3, 2), devantPorte: '-2,3' },
-};
-
 /** La cabane de la ferme de côté `t` à sa pose de départ (rotation 0) : emprise et porte. */
 function cabaneDepart(t: number): { cases: string[]; porte: string; devant: string } {
   const n = TAILLES_FERME.indexOf(t);
@@ -124,16 +112,12 @@ function cabaneDepart(t: number): { cases: string[]; porte: string; devant: stri
 }
 
 describe('la cabane, objet déplaçable', () => {
-  it('une emprise et une porte par niveau de cabane (1 à 4)', () => {
+  it('maison en modules (19 décembre 2026) : la cabane de base fait 2 × 2 à tous les niveaux', () => {
+    // Une entrée par niveau de terrain (1 à 4), toutes identiques : c'est le terrain qui grandit.
     expect(CABANE_PAR_NIVEAU).toHaveLength(CABANE_NIVEAUX.length + 1);
-    expect(CABANE_PAR_NIVEAU.map((c) => [c.largeur, c.profondeur])).toEqual([
-      [3, 3],
-      [4, 4],
-      [5, 5],
-      [7, 6],
-    ]);
     for (const c of CABANE_PAR_NIVEAU) {
-      // Sur la façade avant (dernière rangée), deuxième case en partant de la gauche.
+      expect([c.largeur, c.profondeur]).toEqual([2, 2]);
+      // Sur la façade avant (dernière rangée), case de droite (vers le milieu de la ferme).
       expect(c.porte).toEqual({ di: 1, dj: c.profondeur - 1 });
       expect(c.porte.di).toBeLessThan(c.largeur);
     }
@@ -145,11 +129,12 @@ describe('la cabane, objet déplaçable', () => {
   });
 
   it.each(TAILLES_FERME)(
-    'taille %i : à sa pose de départ, exactement les cases et la porte de l’ancienne cabane fixe',
+    'taille %i : à sa pose de départ, 4 cases au coin du fond à gauche, porte devant',
     (t) => {
       const c = cabaneDepart(t);
-      expect(c.cases.sort()).toEqual([...ANCIEN_DECOR[t]!.cabane].sort());
-      expect(c.devant).toBe(ANCIEN_DECOR[t]!.devantPorte);
+      const { min } = bornesGrille(t);
+      expect(c.cases.sort()).toEqual(rectangle(min, min + 1, min, min + 1).sort());
+      expect(c.devant).toBe(`${min + 1},${min + 2}`);
       expect(c.cases).toContain(c.porte);
       expect(c.cases).not.toContain(c.devant);
       const [i, j] = c.devant.split(',').map(Number) as [number, number];
@@ -216,7 +201,7 @@ describe('objets déplaçables', () => {
       ).toBe(false);
     }
     expect(objet('nid').taille).toEqual({ largeur: 2, profondeur: 2 });
-    // Leurs anciennes places, (3, 0) et (0, 4), sont sous la cabane du manoir (14) et sur le
+    // Leurs anciennes places, (3, 0) et (0, 4), étaient sous l'ancienne grande cabane (14) et sur le
     // chemin de la ferme de 10 : le nid part au milieu, Piquou au coude du chemin.
     expect(casesDe(objet('nid')).sort()).toEqual(['4,3', '4,4', '5,3', '5,4']);
     expect(casesDe(objet('piquou'))).toEqual(['2,6']);
@@ -370,9 +355,9 @@ describe('rotation et accès', () => {
     },
   );
 
-  it('ferme de départ : portillon (4, 7), devant la porte de la cabane (1, 3)', () => {
+  it('ferme de départ : portillon (4, 7), devant la porte de la cabane (1, 2)', () => {
     expect(ACCES_FIXES).toEqual([{ id: 'portillon', case: [4, 7] }]);
-    expect(cabaneDepart(8).devant).toBe('1,3');
+    expect(cabaneDepart(8).devant).toBe('1,2');
   });
 });
 

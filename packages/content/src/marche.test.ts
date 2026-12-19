@@ -133,7 +133,7 @@ describe('achats et niveaux', () => {
     ]);
   });
 
-  it('la cabane grandit en 4 niveaux : agrandie, à étage, manoir, chacun requiert le précédent', () => {
+  it('le terrain grandit en 4 tailles (ids des anciennes cabanes), chacun requiert le précédent', () => {
     const a = (id: string) => ACHATS.find((x) => x.id === id)!;
     expect(CABANE_NIVEAUX).toEqual(['cabane', 'cabaneEtage', 'cabaneManoir']);
     expect(a('cabane').requiert).toBeUndefined();
