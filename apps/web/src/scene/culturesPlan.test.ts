@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARBRES_POTS,
   COTES_FERME,
-  EMPLACEMENTS_VERGER,
   LEGUMES,
   PARCELLES_POTAGER,
   VERGER,
   type CoteFerme,
 } from '@foliii/content';
 import {
+  arbresVerger,
   bandesFerme,
   casesCultures,
   creerFerme,
@@ -19,6 +20,7 @@ import {
 import {
   ARBRE_ADULTE,
   DECOR_POTAGER,
+  HAUT_POT,
   DECOR_VERGER,
   caseDeBande,
   centreCase,
@@ -67,12 +69,32 @@ describe('cases des cultures dans la scène', () => {
     }
   });
 
-  it('verger derrière le jardin du même côté (rang 1) : mêmes cases que game-core', () => {
+  it('verger : chaque arbre au centre de son grand pot 2 × 2 (coin = sa pose dans la disposition)', () => {
     const f = ferme({ verger: 'droite' });
-    const bande = bandesFerme(f).find((b) => b.id === 'verger')!;
-    expect(EMPLACEMENTS_VERGER.map((e) => caseDeBande(bande, 8, e))).toEqual(
-      casesCultures(f).map(({ i, j }) => ({ i, j })),
-    );
+    const arbres = arbresVerger(f, 0);
+    expect(arbres.map((a) => a.objet)).toEqual([...ARBRES_POTS]);
+    const posees = culturesPosees([], arbres);
+    posees.forEach((c, n) => {
+      const p = f.disposition[ARBRES_POTS[n]!];
+      expect(c.objet).toBe(ARBRES_POTS[n]);
+      expect([c.x, c.z]).toEqual([p.i - 3, p.j - 3]);
+    });
+    // Les cases de culture de game-core ne comptent plus les arbres.
+    expect(casesCultures(f)).toEqual([]);
+  });
+
+  it('grand pot en terre cuite sous chaque arbre, l’arbre planté dans sa terre', () => {
+    const vide = dessinArbre({ etat: 'vide' } as EtatArbre);
+    for (const d of [vide]) {
+      expect([...couleurs(d.pieces)]).toEqual(expect.arrayContaining(['pot', 'potBord', 'terre']));
+      const pot = d.pieces.find((q) => q.c === 'pot')!;
+      // Plus large qu'une case : le pot tient sur 2 × 2 cases sans en déborder.
+      expect(pot.s[0]).toBeGreaterThan(1);
+      expect(pot.s[0]).toBeLessThan(2);
+      // Rien de l'arbre ne s'enfonce sous la terre du pot.
+      const reste = d.pieces.filter((q) => !['pot', 'potBord', 'terre'].includes(q.c));
+      expect(reste.every((q) => q.p[1] >= HAUT_POT - 0.05)).toBe(true);
+    }
   });
 
   it('centre de case : repère des poses (x = i − 3,5)', () => {

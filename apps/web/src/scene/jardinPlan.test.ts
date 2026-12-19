@@ -75,18 +75,31 @@ describe('Jardin des copains acheté (rendu C)', () => {
   });
 });
 
-describe('terrain à vendre vivant (rendu A)', () => {
-  it.each(COTES_FERME)('terrain %s : herbe, fleurs et brouette dedans, panneau dégagé', (cote) => {
+describe('terrain à vendre vivant (friche à défricher, rendu B)', () => {
+  it.each(COTES_FERME)('terrain %s : friche dedans, panneau et brouette dégagés', (cote) => {
     for (const t of TAILLES) {
       const p = planDe(t);
       const r = rectTerrain(cote, p.ile);
       const panneau = panneauTerrain(cote, r, { x: 0, z: 0 });
       const v = terrainVivant(cote, r, panneau);
       const cases = (r.xMax - r.xMin) * (r.zMax - r.zMin);
-      // Herbe haute dense : plusieurs touffes par case en moyenne.
-      expect(v.herbes.length).toBeGreaterThan(cases * 3);
-      expect(v.fleurs.length).toBeGreaterThan(cases / 5);
-      for (const b of [...v.herbes, ...v.fleurs]) {
+      // Des taches d'herbe, mais pas partout (on voit la terre), et peu d'objets : c'est léger.
+      expect(v.plaques.length).toBeGreaterThan(cases * 0.6);
+      expect(v.plaques.length).toBeLessThan(cases * 3.5);
+      expect(v.buissons.length).toBeGreaterThan(0);
+      expect(v.cailloux.length).toBeGreaterThan(0);
+      expect(v.pousses.length).toBeGreaterThan(0);
+      expect(v.souches.length).toBeGreaterThan(0);
+      const objets = v.buissons.length + v.cailloux.length + v.pousses.length;
+      expect(objets).toBeLessThan(cases);
+      for (const pl of v.plaques) {
+        // Une plaque ne déborde jamais de la bande.
+        const demi = pl.taille;
+        expect(dansRect(r, pl.x - demi, pl.z - demi) && dansRect(r, pl.x + demi, pl.z + demi)).toBe(
+          true,
+        );
+      }
+      for (const b of [...v.buissons, ...v.cailloux, ...v.pousses, ...v.souches]) {
         expect(dansRect(r, b.x, b.z)).toBe(true);
         expect(Math.hypot(b.x - panneau[0], b.z - panneau[1])).toBeGreaterThan(DEGAGE_PANNEAU);
         expect(Math.hypot(b.x - v.brouette.x, b.z - v.brouette.z)).toBeGreaterThan(DEGAGE_BROUETTE);

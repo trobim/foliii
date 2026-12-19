@@ -16,6 +16,7 @@ import { Bloc, OmbreDouce, boite, mat, matBrillant, melange } from './partage';
 import type { Palette } from './palettes';
 import { BRINS, CROTTES, hasardFixe, type Ile, type PlanFerme } from './plan';
 import { couleurTuile, genreSurIle } from './tuiles';
+import { aventureDe } from './aventurePlan';
 import type { NiveauCabaneScene } from './cabaneScene';
 import { detailVisible } from './ambiancePlan';
 import { usePlan } from './planContexte';
@@ -89,7 +90,7 @@ export function Sol({
   const socle = useRef<Group>(null);
   const s = palette.sol;
   const plan = usePlan();
-  const { ile, rect } = plan;
+  const { ile } = plan;
   const avant = depuis ?? ile;
   const anime =
     !immobile &&
@@ -133,18 +134,19 @@ export function Sol({
     const tuiles = ref.current;
     if (!tuiles) return;
     const couleur = new Color();
+    const aventure = aventureDe(ile);
     let n = 0;
     for (let i = 0; i < ile.largeur; i++) {
       for (let j = 0; j < ile.profondeur; j++) {
         const x = ile.xMin + i + 0.5;
         const z = ile.zMin + j + 0.5;
-        const genre = genreSurIle(rect, chemin, x, z);
+        const genre = genreSurIle(ile, chemin, x, z, aventure);
         tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genre, x, z)));
         n++;
       }
     }
     if (tuiles.instanceColor) tuiles.instanceColor.needsUpdate = true;
-  }, [palette, ile, rect, chemin]);
+  }, [palette, ile, chemin]);
 
   // Pousse des dalles neuves : seulement pendant la transition (rien à faire ensuite).
   const tampon = useMemo(() => new Object3D(), []);
@@ -218,46 +220,6 @@ function poserSocle(g: Group | null, de: Ile, ile: Ile, k = 0) {
     de.centreX + (ile.centreX - de.centreX) * k,
     0,
     de.centreZ + (ile.centreZ - de.centreZ) * k,
-  );
-}
-
-/** Rayon d'une petite fleur au sol : elle se cache dès qu'elle déborde sur une case cachée. */
-const RAYON_FLEUR = 0.2;
-
-/**
- * Les petites fleurs de la ferme (`plan.fleurs`), sauf celles qui tomberaient sous un objet posé
- * ou sur un pavé du chemin (`caches`, clés « i,j » du repère des poses). Décor qui ne bouge pas :
- * à poser dans un `Fige` dont la clé change avec les fleurs cachées.
- */
-export function Fleurs({ palette, caches }: { palette: Palette; caches: ReadonlySet<string> }) {
-  const plan = usePlan();
-  return (
-    <group name="fleurs">
-      {plan.fleurs.map(([x, z], k) =>
-        !detailVisible({ x, z }, caches, RAYON_FLEUR, plan.taille) ? null : (
-          <group key={k} position={[x, 0, z]} rotation={[0, k * 1.3, 0]}>
-            {/* Petit coussin de mousse en trois boules douces (pas de pointes) */}
-            {[-1, 0, 1].map((b) => (
-              <Bloc
-                key={b}
-                g="bille"
-                c={palette.deco.touffe}
-                p={[0.15 + b * 0.07, 0.05, 0.06 - b * 0.04]}
-                s={[0.13, 0.11 - Math.abs(b) * 0.02, 0.13]}
-              />
-            ))}
-            {/* Fleur : couronne de pétales et cœur jaune */}
-            <Bloc
-              g="corolle"
-              c={palette.deco.fleurs[k % palette.deco.fleurs.length] ?? palette.deco.touffe}
-              p={[0, 0.1, 0]}
-              s={[0.3, 0.3, 0.3]}
-            />
-            <Bloc g="bille" c={palette.repas.foinClair} p={[0, 0.11, 0]} s={[0.08, 0.05, 0.08]} />
-          </group>
-        ),
-      )}
-    </group>
   );
 }
 

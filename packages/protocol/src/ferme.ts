@@ -188,9 +188,27 @@ export const ObjetIdSchema = z.enum([
   'nid2',
   'nid3',
   'nid4',
+  'arbre1',
+  'arbre2',
+  'arbre3',
   'piquou',
   'boite',
   'course',
+  // Petites plantes du décor (PlanteId), déplaçables (19 décembre 2026).
+  'fleur1',
+  'fleur2',
+  'fleur3',
+  'fleur4',
+  'fleur5',
+  'fleur6',
+  'buisson1',
+  'buisson2',
+  'buisson3',
+  'buisson4',
+  'champignons1',
+  'champignons2',
+  'champignons3',
+  'champignons4',
 ]);
 
 /**
@@ -233,6 +251,9 @@ export const DispositionSchema = z.object({
   nid2: PoseSchema.optional(),
   nid3: PoseSchema.optional(),
   nid4: PoseSchema.optional(),
+  arbre1: PoseSchema.optional(),
+  arbre2: PoseSchema.optional(),
+  arbre3: PoseSchema.optional(),
   piquou: PoseSchema.optional(),
   boite: PoseSchema.optional(),
   /** Mini-jeu : l'arche de départ de la course, facultative à la lecture. */
@@ -244,6 +265,21 @@ export const DispositionSchema = z.object({
   tunnel: PoseSchema.optional(),
   solDoux: PoseSchema.optional(),
   aireJeu: PoseSchema.optional(),
+  // Petites plantes du décor (19 décembre 2026), facultatives à la lecture (ajoutées par migrerFerme).
+  fleur1: PoseSchema.optional(),
+  fleur2: PoseSchema.optional(),
+  fleur3: PoseSchema.optional(),
+  fleur4: PoseSchema.optional(),
+  fleur5: PoseSchema.optional(),
+  fleur6: PoseSchema.optional(),
+  buisson1: PoseSchema.optional(),
+  buisson2: PoseSchema.optional(),
+  buisson3: PoseSchema.optional(),
+  buisson4: PoseSchema.optional(),
+  champignons1: PoseSchema.optional(),
+  champignons2: PoseSchema.optional(),
+  champignons3: PoseSchema.optional(),
+  champignons4: PoseSchema.optional(),
 });
 
 /**

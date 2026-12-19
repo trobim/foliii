@@ -258,8 +258,9 @@ const BORD_DU_NID: [number, number][] = [
 ];
 
 /** Un vrai toucher du doigt sur le nid dans la scène (pas le bouton caché). */
-async function toucherNid3D(page: Page, decalages?: [number, number][]) {
-  const pendantLaSieste = decalages !== undefined;
+async function toucherNid3D(page: Page, decalages: [number, number][] = [[0, 0], ...BORD_DU_NID]) {
+  // Toujours viser un point où le rayon touche le nid lui-même : sur la grande île, le nid est
+  // petit à l'écran et Chocolat ou Popcorn, tout près, prendraient le toucher à sa place.
   let cible = await nidSurEcran(page, decalages);
   // La caméra glisse un instant au départ, les parents trottinent vers le nid : on attend que
   // le nid ne bouge plus et que rien ne passe devant le point touché.
@@ -271,7 +272,7 @@ async function toucherNid3D(page: Page, decalages?: [number, number][]) {
         return (
           !!avant &&
           !!cible &&
-          (cible.libre || !pendantLaSieste) &&
+          cible.libre &&
           Math.abs(avant.x - cible.x) < 1 &&
           Math.abs(avant.y - cible.y) < 1
         );
@@ -1338,19 +1339,20 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     for (const nom of COINS) await expect(bouton(page, nom), nom).toBeVisible();
   });
 
-  test('carnet : les pages des mondes ont un cadenas « Monde Neige, bientôt »', async ({
+  test('carnet : les pages des mondes ont un cadenas (Neige au niveau 10, Volcan bientôt)', async ({
     page,
   }) => {
     await ouvrir(page);
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
-    await expect(carnet(page).getByText('Monde Neige, bientôt', { exact: true })).toBeVisible();
+    // Monde Neige : sa porte de glace s'ouvre au niveau 10 ; les autres mondes arrivent bientôt.
+    await expect(carnet(page).getByText('Monde Neige, niveau 10', { exact: true })).toBeVisible();
     await expect(carnet(page).getByText('Monde Volcan, bientôt', { exact: true })).toBeVisible();
     await carnet(page)
-      .getByRole('button', { name: /Monde Neige, bientôt/ })
+      .getByRole('button', { name: /Monde Neige, niveau 10/ })
       .first()
       .click();
-    await expect(carnet(page).locator('.detail-bientot')).toHaveText('Monde Neige, bientôt');
+    await expect(carnet(page).locator('.detail-bientot')).toHaveText('Monde Neige, niveau 10');
   });
 
   test('section « Sons » : volumes par défaut, choix gardés après un rechargement', async ({

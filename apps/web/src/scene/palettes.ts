@@ -4,6 +4,7 @@
  * Couleurs vives et saturées, rien de sombre ni d'effrayant.
  */
 
+import type { MondeId } from '@foliii/content';
 import type { TeintesTuiles } from './tuiles';
 
 export interface Palette {
@@ -204,19 +205,22 @@ export interface Palette {
    */
   placement: { libre: string; visee: string; refus: string };
   /**
-   * Terrains à acheter (extensions) : petits piquets en bois, corde lâche, et touffes d'herbe
-   * sauvage (les tuiles sont du genre `friche` de `sol.tuiles`).
+   * Terrains à acheter (extensions) : petits piquets en bois, corde lâche, et friche à défricher
+   * (rendu B : sol de terre, tuiles du genre `friche` de `sol.tuiles`).
    */
   terrain: {
     piquet: string;
     corde: string;
-    herbe: readonly string[];
-    /** Fleurs des champs : coquelicot (pétales, cœur) et marguerite (pétales, cœur), tige. */
-    coquelicot: string;
-    coquelicotCoeur: string;
-    marguerite: string;
-    margueriteCoeur: string;
-    tige: string;
+    /** Plaques d'herbe sauvage posées à plat sur la terre. */
+    plaques: readonly string[];
+    /** Buissons ronds en feutrine. */
+    buissons: readonly string[];
+    /** Galets lisses. */
+    cailloux: readonly string[];
+    /** Petite pousse (tige et feuilles). */
+    pousse: string;
+    /** Souche : écorce et dessus coupé (cerne clair). */
+    souche: { ecorce: string; coupe: string };
     /** Petite brouette en bois et sa pelle. */
     brouette: { caisse: string; bord: string; roue: string; moyeu: string; pelle: string };
   };
@@ -277,6 +281,9 @@ export interface Palette {
     panier: string;
     panierBord: string;
     echelle: string;
+    /** Grand pot en terre cuite de chaque arbre du verger (rendu PLANT-1), et son bord roulé. */
+    pot: string;
+    potBord: string;
   };
   /**
    * Boîte aux lettres (J5, cadeaux des copains) : boîte dodue en feutrine sur un poteau en bois,
@@ -298,6 +305,17 @@ export interface Palette {
    * Mini-jeu « La course » : l'arche de départ de la ferme (poteaux, fanions, damier) et la piste
    * en feutrine (couloirs cousus, bottes de foin, tunnels, pissenlits).
    */
+  /**
+   * Place des cristaux (coin des aventures, 19 décembre 2026) : un cristal en feutre par monde
+   * (corps, reflet clair, emblème), leurs socles carrés et la lumière de la dalle de départ.
+   */
+  cristaux: {
+    mondes: Readonly<Record<MondeId, { corps: string; clair: string; embleme: string }>>;
+    endormi: number;
+    socle: string;
+    socleBord: string;
+    lumiere: string;
+  };
   course: {
     poteau: string;
     poteauBord: string;
@@ -440,8 +458,12 @@ const PRAIRIE: Palette = {
       glace: ['#d2ecf9', '#c4e4f5'],
       roche: ['#857282', '#7a6878'],
       mousse: ['#86c46e', '#7bba63'],
-      // Terrain à acheter (extensions) : une herbe un peu plus sauvage, plus soutenue.
-      friche: ['#a6cc6c', '#99c160'],
+      // Terrain à acheter (extensions) : la terre douce de la friche à défricher (rendu B).
+      friche: ['#c9a27a', '#c29a71'],
+      // Place des cristaux (coin des aventures) : dalles de pierre claire.
+      dalle: ['#e6e3ee', '#dad6e6'],
+      // Piste de la course : sable chaud, bien distinct de la route.
+      piste: ['#f2c287', '#eab77a'],
     },
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#8cba62' },
@@ -572,12 +594,11 @@ const PRAIRIE: Palette = {
   terrain: {
     piquet: '#c98f55',
     corde: '#efdcb4',
-    herbe: ['#8fc35a', '#9fcd66', '#86b951', '#a6d46e'],
-    coquelicot: '#e94b3c',
-    coquelicotCoeur: '#4a3b2c',
-    marguerite: '#faf5ee',
-    margueriteCoeur: '#ffd23f',
-    tige: '#7cae47',
+    plaques: ['#a9c86c', '#9dbf60', '#b3d077'],
+    buissons: ['#7fae4c', '#8cba58', '#73a345'],
+    cailloux: ['#c9c4bd', '#b9b4ae', '#d6d1c9'],
+    pousse: '#86bf4f',
+    souche: { ecorce: '#a9764a', coupe: '#e8c897' },
     brouette: {
       caisse: '#d19c60',
       bord: '#b07a45',
@@ -632,6 +653,8 @@ const PRAIRIE: Palette = {
     panier: '#c98f55',
     panierBord: '#a8743f',
     echelle: '#d19c60',
+    pot: '#c9683f',
+    potBord: '#dd8455',
   },
   boite: {
     corps: '#8cc4f5',
@@ -643,6 +666,19 @@ const PRAIRIE: Palette = {
     bouton: '#ffd23f',
     lettre: '#fdf0d5',
     cachet: '#ff5f8f',
+  },
+  cristaux: {
+    mondes: {
+      neige: { corps: '#5fb8ec', clair: '#bfe9ff', embleme: '#ffffff' },
+      volcan: { corps: '#ec6a3c', clair: '#ffb37c', embleme: '#ffd36a' },
+      espace: { corps: '#6447c4', clair: '#a991ee', embleme: '#ffe08a' },
+      jungle: { corps: '#5fae45', clair: '#a8dc86', embleme: '#eaffd6' },
+    },
+    // Un monde encore fermé : son cristal est terne (mélangé à ce gris doux).
+    endormi: 0.15,
+    socle: '#f4f0f8',
+    socleBord: '#cbc4d8',
+    lumiere: '#bfe8ff',
   },
   course: {
     poteau: '#e9c48f',

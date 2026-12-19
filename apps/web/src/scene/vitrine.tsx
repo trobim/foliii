@@ -37,7 +37,9 @@
  * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
- * - J7 : `&glace=0|1` (vues `ferme` et `marche`) pose la porte de glace au bord gauche, fermée
+ * - Coin des aventures (vue `marche`) : la place des cristaux et la piste de la course, au fond.
+ * - J7 : `&glace=0|1` (vues `ferme` et `marche`) : cristal Neige terne et pancarte, ou allumé ;
+ *   (avant le 19 décembre 2026 : la porte de glace au bord gauche), fermée
  *   (pancarte « cadenas 10 ») ou ouverte (tourbillon, brume) ; la toucher l'ouvre ou la ferme.
  *   `?vue=montgivre` : l'île du Mont Givre avec 4 Givre (timide, curieux, gourmand, et un à la
  *   jauge pleine) ; `&poupi=cache|ouverte|retrouve` (défaut : ouverte) ; toucher un Givre ou
@@ -75,6 +77,7 @@ import {
   type ObjetId,
   type TypeId,
   type VillageoisId,
+  OBJETS_DEPLACABLES,
 } from '@foliii/content';
 import {
   bandesParCote,
@@ -222,22 +225,22 @@ function terrainsVitrine(ferme: FermeJeu): TerrainsEnScene | null {
   return { achat: ext.id, etat, prix: achat.prix, niveau: achat.niveau, cotes: [cote] };
 }
 
-/** Le nid de chaque extension (posé dans sa bande à l'achat, comme dans le jeu). */
-const NID_EXTENSION: Record<ExtensionId, NidId> = {
-  enclos: 'nid2',
-  potager: 'nid3',
-  verger: 'nid4',
-};
-
-/** La ferme avec l'extension `id` achetée du côté `cote` (son nid au milieu de la bande). */
+/** La ferme avec l'extension `id` achetée du côté `cote` (ses objets posés dans sa bande). */
 function avecExtension(ferme: FermeJeu, id: ExtensionId, cote: CoteFerme): FermeJeu {
   const f: FermeJeu = reparerCultures({
     ...ferme,
     achats: [...ferme.achats.filter((a) => a !== id), id],
     extensions: { ...ferme.extensions, [id]: { cote } },
   });
-  const nid = NID_EXTENSION[id];
-  return { ...f, disposition: { ...f.disposition, [nid]: caseApparition(f, nid) } };
+  // Ses objets (grands pots du verger, puis son nid), posés dans l'ordre comme à l'achat.
+  const objets = OBJETS_DEPLACABLES.filter((o) => o.achat === id).map((o) => o.id);
+  const restent = new Set(objets);
+  let g = f;
+  for (const o of objets) {
+    restent.delete(o);
+    g = { ...g, disposition: { ...g.disposition, [o]: caseApparition(g, o, restent) } };
+  }
+  return g;
 }
 
 /*
@@ -551,6 +554,7 @@ function Marche() {
       }
       {...boite}
       {...glace}
+      course
     />
   );
 }

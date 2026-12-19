@@ -23,7 +23,7 @@ import {
   type Positions,
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
-import { Fleurs, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
+import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorModeles';
 import {
   ContexteSecousses,
@@ -65,6 +65,7 @@ import {
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES, type Palette } from './palettes';
 import { Fige } from './Fige';
+import { Plantes } from './Plantes';
 import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
@@ -74,16 +75,15 @@ import {
   departs,
   echelleFoule,
   ileDeTaille,
+  ileSimple,
   placesNid,
   planDe,
   type Ile,
 } from './plan';
 import { ContexteForme } from './planContexte';
 import { Marche } from './Marche';
-import { PorteGlaceFerme } from './PorteGlace';
-import { placePorteGlace } from './porteGlacePlan';
+import { CoinAventures } from './CoinAventures';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
-import { ArcheCourse, OmbresArche } from './ArcheCourse';
 import { NIVEAUX_CABANE, cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
 import type { DepartEnScene, MarcheEnScene } from './marcheScene';
 
@@ -231,13 +231,13 @@ export interface PrairieProps {
    */
   onToucherArbre?: ((n: number) => void) | undefined;
   /**
-   * J7 : la porte de glace vers le Mont Givre, sur sa dalle de neige au bord gauche de l'île
-   * (porteGlacePlan.ts). `ouverte` : niveau atteint (`etatNeige(ferme, t).ouvert`), tourbillon
-   * bleu et brume froide ; sinon voile de givre et pancarte « cadenas + `niveau` ». `null` ou
-   * absent : pas de porte.
+   * Départ vers le Mont Givre : depuis le 19 décembre 2026, la place des cristaux du coin des
+   * aventures (CoinAventures.tsx) remplace la porte de glace. `ouverte` : niveau atteint
+   * (`etatNeige(ferme, t).ouvert`), le cristal Neige brille et la dalle de départ luit ; sinon
+   * cristal terne et pancarte « cadenas + `niveau` ». `null` ou absent : la place ne se touche pas.
    */
   porteGlace?: { ouverte: boolean; niveau: number } | null | undefined;
-  /** J7 : appui sur la porte de glace (zone généreuse, pancarte comprise). */
+  /** Appui sur la place des cristaux (zone généreuse : toute la place). */
   onToucherPorteGlace?: (() => void) | undefined;
   /**
    * Cache-cache avec Chocolat en cours (`null` ou absent : pas de partie) : la partie de
@@ -253,8 +253,8 @@ export interface PrairieProps {
    */
   cacheCache?: CacheCacheEnScene | null | undefined;
   /**
-   * Mini-jeu : l'arche de départ de la course, à sa pose (`placement`). Faux ou absent : pas
-   * d'arche. En visite chez un copain, elle est là mais ne se touche pas (`onToucherCourse` absent).
+   * Mini-jeu : la piste de la course au coin des aventures, hors de l'enclos. Faux ou absent : pas
+   * de piste. En visite chez un copain, elle est là mais ne se touche pas (`onToucherCourse` absent).
    */
   course?: boolean | undefined;
   /** Appui sur l'arche de la course (un glissé ne touche pas). */
@@ -329,16 +329,7 @@ const MARGE_CADRE_TERRAIN = 0.6;
 
 /** Le rectangle `r` vu comme une île (mesures et centre) : pour cadrer la vue dessus. */
 export function ileCadree(r: { xMin: number; xMax: number; zMin: number; zMax: number }): Ile {
-  const largeur = r.xMax - r.xMin;
-  const profondeur = r.zMax - r.zMin;
-  return {
-    ...r,
-    largeur,
-    profondeur,
-    cote: Math.max(largeur, profondeur),
-    centreX: (r.xMin + r.xMax) / 2,
-    centreZ: (r.zMin + r.zMax) / 2,
-  };
+  return ileSimple(r);
 }
 
 /**
@@ -456,12 +447,6 @@ export function Prairie({
   const terrains = marche?.terrains ?? null;
   // Là où la vue peut aller : l'île et les terrains à acheter autour.
   const cleTerrains = (terrains?.cotes ?? []).join(',');
-  // J7 : la dalle de la porte de glace, au bord gauche (au-delà du terrain à vendre à gauche).
-  const avecPorteGlace = porteGlace !== null;
-  const placeGlace = useMemo(
-    () => placePorteGlace(plan.ile, plan.rect, cleTerrains.split(',').includes('gauche')),
-    [plan.ile, plan.rect, cleTerrains],
-  );
   const bornes = useMemo(
     () =>
       englobant([
@@ -469,9 +454,8 @@ export function Prairie({
         ...(cleTerrains === ''
           ? []
           : cleTerrains.split(',').map((c) => rectTerrain(c as CoteFerme, plan.ile))),
-        ...(avecPorteGlace ? [placeGlace.dalle] : []),
       ]),
-    [plan.ile, cleTerrains, avecPorteGlace, placeGlace],
+    [plan.ile, cleTerrains],
   );
   // La vue de départ cadre l'île ET le terrain à vendre (rendu A : on voit tout d'un coup d'œil).
   // (Une petite marge en plus : le coin du terrain ne touche pas le bord du téléphone.)
@@ -493,19 +477,18 @@ export function Prairie({
   // `cheminCabane` ; pendant un déplacement accepté, tel qu'il serait avec cette pose).
   // Les parcelles et les arbres (potager, verger) sont des murs du décor : ils comptent comme pris.
   const cultures = marche?.cultures;
-  const casesCultures = [...(cultures?.parcelles ?? []), ...(cultures?.arbres ?? [])].map((c) =>
-    cleCase(c.case),
-  );
+  // Les parcelles du potager (les grands pots du verger sont des objets : `casesOccupees`).
+  const casesCultures = (cultures?.parcelles ?? []).map((c) => cleCase(c.case));
   const clePrises = [...new Set([...casesOccupees(placement, plan.taille), ...casesCultures])]
     .sort()
     .join(';');
   const chemin = cheminEnScene(placement, deplacement, plan.taille, plan.bandes);
   const cleChemin = chemin.map(cleCase).join(';');
-  // Ce qui cache l'herbe haute, les cailloux, les fleurs et la saleté : les objets posés et les
-  // pavés du chemin.
+  // Ce qui cache l'herbe haute, les cailloux et la saleté : les objets posés (pas les petites
+  // plantes, posées dans l'herbe) et les pavés du chemin.
   const cleCaches = [
     ...new Set([
-      ...casesOccupees(placement, plan.taille),
+      ...casesOccupees(placement, plan.taille, true),
       ...chemin.map(cleCase),
       ...casesCultures,
     ]),
@@ -514,21 +497,31 @@ export function Prairie({
     .join(';');
   // Mêmes références tant que les cases ne changent pas.
   const prises = useEnsembleDeCles(clePrises);
+  // Les entrées des lieux (manger, boire, jouer) : une petite plante n'en bouche jamais une
+  // (game-core : elle n'est pas un mur), même posée devant le bec du biberon.
+  const clePrisesSansPlantes = [
+    ...new Set([...casesOccupees(placement, plan.taille, true), ...casesCultures]),
+  ]
+    .sort()
+    .join(';');
+  const prisesLieux = useEnsembleDeCles(clePrisesSansPlantes);
   // Lieux où les cochons d'Inde vont manger, boire et jouer (sauf l'objet soulevé), et qui y
   // est déjà (une place par lieu).
   const souleve = deplacement?.objet ?? null;
   const lieux = useLieux(
     `${JSON.stringify(placement.disposition)}|${placement.presents.join(',')}|${souleve ?? ''}`,
     placement,
-    prises,
+    prisesLieux,
     plan.taille,
     souleve,
   );
   const reserves = useRef(new Map<string, string>());
   // Pendant la partie : les bottes sont des obstacles, et personne ne va jouer aux objets.
+  // Une petite plante n'est jamais un mur (règle de game-core) : Chocolat passe à travers les
+  // fleurs, sinon une rangée de plantes pourrait l'empêcher d'atteindre sa cachette.
   const cleBottes = cacheCache ? casesBottes(cacheCache.partie).sort().join(';') : '';
   const prisesJeu = useEnsembleDeCles(
-    cleBottes === '' ? clePrises : [clePrises, cleBottes].filter((k) => k !== '').join(';'),
+    cacheCache ? [clePrisesSansPlantes, cleBottes].filter((k) => k !== '').join(';') : clePrises,
   );
   const lieuxJeu = enJeu ? SANS_LIEU : lieux;
   // Où le vrai Chocolat réapparaît après la partie : devant la bonne cachette.
@@ -664,6 +657,8 @@ export function Prairie({
             cultures={cultures}
             caches={caches}
             mouvementReduit={mouvementReduit}
+            placement={placement}
+            deplacement={deplacement}
             onToucherParcelle={onToucherParcelle}
             onToucherArbre={onToucherArbre}
             onAutre={() => onSelection(null)}
@@ -676,10 +671,13 @@ export function Prairie({
             onToucher={onToucherTerrain}
             onAutre={() => onSelection(null)}
           />
-          {/* Fleurs : refusionnées quand un objet ou le chemin les cache ailleurs. */}
-          <Fige key={`${plan.forme.cle}|${cleCaches}`}>
-            <Fleurs palette={palette} caches={caches} />
-          </Fige>
+          {/* Petites plantes (fleurs, buissons, champignons) : déplaçables comme les objets. */}
+          <Plantes
+            palette={palette}
+            placement={placement}
+            deplacement={deplacement}
+            mouvementReduit={mouvementReduit}
+          />
           <Ambiance palette={palette} immobile={mouvementReduit} prises={caches} />
           <ClotureModele palette={palette} />
           <mesh
@@ -795,23 +793,6 @@ export function Prairie({
               />
             </ObjetPose>
           )}
-          {course && (
-            <ObjetPose
-              objet="course"
-              sol={<OmbresArche palette={palette} />}
-              palette={palette}
-              placement={placement}
-              deplacement={deplacement}
-              mouvementReduit={mouvementReduit}
-            >
-              <ArcheCourse
-                palette={palette}
-                onToucher={onToucherCourse}
-                onAutre={() => onSelection(null)}
-                ombres={false}
-              />
-            </ObjetPose>
-          )}
           <Marche
             palette={palette}
             marche={marche}
@@ -825,16 +806,17 @@ export function Prairie({
             placement={placement}
             deplacement={deplacement}
           />
-          {porteGlace && (
-            <PorteGlaceFerme
-              place={placeGlace}
-              palette={palette}
-              ouverte={porteGlace.ouverte}
-              niveau={porteGlace.niveau}
-              onToucher={(!enJeu && onToucherPorteGlace) || (() => onSelection(null))}
-              mouvementReduit={mouvementReduit}
-            />
-          )}
+          <CoinAventures
+            palette={palette}
+            ile={plan.ile}
+            ouverts={porteGlace?.ouverte ? ['neige'] : []}
+            niveauNeige={porteGlace ? porteGlace.niveau : null}
+            onToucherPlace={enJeu || !porteGlace ? undefined : onToucherPorteGlace}
+            onToucherCourse={onToucherCourse}
+            onAutre={() => onSelection(null)}
+            course={course}
+            mouvementReduit={mouvementReduit}
+          />
           {cochons.map((cochon, index) => {
             const { id } = identite(cochon);
             return (
