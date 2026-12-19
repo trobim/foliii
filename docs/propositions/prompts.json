@@ -1,41 +1,74 @@
 {
-  "contexte": "Original mobile farming game called \"Guinea Pig Foliii\" (all characters and art are original). Players care for guinea pigs in a small garden-shed farm. Art style: colorful low-poly 3D made of chunky blocky tiles, soft lighting, bright saturated colors, cute but not babyish, aimed at players aged 10 to 13. Starting guinea pigs: Mimou (orange with cream patches) and Poupi (white with a light brown patch). Mascot: Piquou, a kawaii green cactus with big shiny eyes, pink cheeks and a small pink flower. UI text in French. No real brands, no logos of existing games.",
+  "contexte": "Original mobile farming game called \"Guinea Pig Foliii\" (all characters and art are original). Art style: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, pastel candy colors, kawaii but not babyish (players aged 10 to 13). Mascot: Piquou, a kawaii green cactus girl in a small terracotta pot, big shiny eyes, pink cheeks, a small pink flower on top. 2D interface style of the game (keep it EXACTLY, see attached screenshots): cream cards #fdf6e8 with large rounded corners, dark brown text #4a3b2c, rounded friendly bold font (Nunito), pill buttons with a soft darker bottom edge, green primary buttons, small flat cute illustrated icons with brown outline (no system emojis). Phone portrait screen, 9:16. All UI text in French, short, exactly as written in quotes. Buttons are ONE word. No real brands, no logos of other games. Pseudonyms are invented (Lulu, Tom, Mila, Zoe).",
   "rendus": [
     {
-      "id": "HERBE-A-coussins",
-      "ratio": "9:16",
+      "id": "COUR-A-point",
       "references": [
-        "herbe-actuelle.png",
-        "style-popcorn.png"
+        "scene-coins-actuelle.png",
+        "style-piquou.png"
       ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached screenshot of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, NO sharp edges, NO spiky or pointy blades, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating island made of flat seamless square tiles. Phone portrait game screen, same framing as the attached screenshot, no UI panels, no text, no letters except the small wooden sign. Keep EVERYTHING of the attached screenshot identical (cabin, fence, guinea pigs, cactus, paved road, the plot's rope fence on small posts, the wooden sign 'À VENDRE 600', the little wheelbarrow), and ONLY change the strip of land for sale on the right of the road (the plot that is currently covered with tall spiky green grass blades, which is REJECTED: no tall thin blades at all). The plot must look wild and not yet owned, clearly different from the neat checkered grass of the enclosure, but cosy and pretty. It must be cheap to draw in a phone game: a few simple rounded shapes repeated, not thousands of blades. On the plot: a soft wild meadow made of LOW ROUNDED felt grass cushions: dozens of plump dome-shaped tufts (like small green felt pompoms or pin cushions, knee height for a guinea pig), in 3 mixed greens (sage, moss, a bit yellow-green), packed side by side so the ground looks bumpy and wild, with a few tiny white daisies and red poppies sitting on top of some cushions. Darker, slightly more yellowish green than the enclosure so it reads as untamed."
+      "texte": "Use the attached screenshot of our game as the base: same farm, same camera, same top bar (star level, XP bar, guinea pig counter 2/8, coins) and same round settings button top right, same round recenter and orange '+' buttons bottom right. CHANGES: 1) The round Piquou button in the bottom-left corner is REMOVED and replaced by a round cream button of the SAME size and style showing a cute red-and-cream envelope icon (letter with a small heart seal), with a small round red badge with the white number '3' on its top right corner. 2) In the 3D scene, the Piquou cactus standing in the enclosure is a bit bigger and clearly visible, and floating just above her head there is a small round golden-yellow bubble with a white exclamation mark '!' inside, softly glowing, like a quest marker. Nothing else above her. No speech bubble at the top of the screen.",
+      "ratio": "9:16"
     },
     {
-      "id": "HERBE-B-friche",
-      "ratio": "9:16",
+      "id": "COUR-B-icone",
       "references": [
-        "herbe-actuelle.png",
-        "style-popcorn.png"
+        "scene-coins-actuelle.png",
+        "style-piquou.png"
       ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached screenshot of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, NO sharp edges, NO spiky or pointy blades, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating island made of flat seamless square tiles. Phone portrait game screen, same framing as the attached screenshot, no UI panels, no text, no letters except the small wooden sign. Keep EVERYTHING of the attached screenshot identical (cabin, fence, guinea pigs, cactus, paved road, the plot's rope fence on small posts, the wooden sign 'À VENDRE 600', the little wheelbarrow), and ONLY change the strip of land for sale on the right of the road (the plot that is currently covered with tall spiky green grass blades, which is REJECTED: no tall thin blades at all). The plot must look wild and not yet owned, clearly different from the neat checkered grass of the enclosure, but cosy and pretty. It must be cheap to draw in a phone game: a few simple rounded shapes repeated, not thousands of blades. On the plot: a fallow field waiting to be cleared: the tiles are soft brown earth felt with irregular patches of darker wild green felt grass lying flat on the ground, a few round felt bushes, a few smooth grey pebbles, two tiny stumps, some little sprouts with two round leaves. Clearly 'land to clear', calm and tidy, mostly flat with only a few rounded objects sticking up."
+      "texte": "Use the attached screenshot of our game as the base: same farm, same camera, same top bar (star level, XP bar, guinea pig counter 2/8, coins) and same round settings button top right, same round recenter and orange '+' buttons bottom right. CHANGES: 1) The round Piquou button in the bottom-left corner is REMOVED and replaced by a round cream button of the SAME size and style showing a cute little red mailbox icon with its flag raised, with a small round red badge with the white number '3' on its top right corner. 2) In the 3D scene, the Piquou cactus standing in the enclosure is a bit bigger and clearly visible, and floating just above her head there is a small white rounded thought bubble (like a comic bubble with a little tail pointing to her) containing ONE small icon: a golden star (meaning a quest reward is waiting). Next to the screen, show a small legend strip at the very bottom of the image, outside the game screen, with the 3 possible icons in such bubbles: golden star, pink heart with a baby guinea pig, little open book. No speech bubble at the top of the screen.",
+      "ratio": "9:16"
     },
     {
-      "id": "HERBE-C-mosaique-sauvage",
-      "ratio": "9:16",
+      "id": "COUR-PIQUOU-carte",
       "references": [
-        "herbe-actuelle.png",
-        "style-popcorn.png"
+        "carte-piquou-actuelle.png",
+        "style-piquou.png"
       ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached screenshot of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, NO sharp edges, NO spiky or pointy blades, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating island made of flat seamless square tiles. Phone portrait game screen, same framing as the attached screenshot, no UI panels, no text, no letters except the small wooden sign. Keep EVERYTHING of the attached screenshot identical (cabin, fence, guinea pigs, cactus, paved road, the plot's rope fence on small posts, the wooden sign 'À VENDRE 600', the little wheelbarrow), and ONLY change the strip of land for sale on the right of the road (the plot that is currently covered with tall spiky green grass blades, which is REJECTED: no tall thin blades at all). The plot must look wild and not yet owned, clearly different from the neat checkered grass of the enclosure, but cosy and pretty. It must be cheap to draw in a phone game: a few simple rounded shapes repeated, not thousands of blades. On the plot: the ground is FLAT mosaic tiles like the enclosure grass but wild: irregular patchwork of darker and lighter greens with soft painted swirls of grass texture, uneven tones (no checkerboard), dotted with tiny flat flower dots (white, yellow, pink) printed on the felt, plus only a handful of small round grass tufts and three or four little round bushes scattered. Very flat, almost painted, minimal 3D."
+      "texte": "Full-screen card opened when the player taps Piquou in the farm (same style as the attached screenshot, cream background, close button 'X' top right). Layout from top to bottom: a) Piquou illustration on the left with a short line next to it: 'Piquou' (green, small) and 'Il s’en est passé, des choses !'. b) Section title 'Quoi de neuf ?' then a short list of 3 rounded cream news rows, each with a small icon on the left: a golden star icon + 'Quête finie !' + a green pill button 'Prendre' with '+10' coin; a nest with baby guinea pig icon + 'Noisette est née'; a smiling villager face icon + 'Inès a acheté Caramel' + small coin '+30'. c) A compact rounded block 'Quête en cours' : 'Donne à manger 3 fois' with 3 small progress dots '1/3' and coin '+10'. d) At the bottom, two big square rounded tiles side by side: a notebook icon 'Guide' and a star icon 'Niveau 4' with a small XP bar. Airy, lots of space, very readable, not crowded.",
+      "ratio": "9:16"
     },
     {
-      "id": "HERBE-D-fleurs-pompons",
-      "ratio": "9:16",
+      "id": "COUR-A-lettres",
       "references": [
-        "herbe-actuelle.png",
-        "style-popcorn.png"
+        "copains-amis-actuel.png",
+        "copains-boite-actuel.png"
       ],
-      "texte": "IMPORTANT art style (ignore any low-poly or blocky wording above): EXACT same look as the attached screenshot of our game: soft fluffy needle-felt plush toy look, matte, very rounded chunky shapes, NO sharp edges, NO spiky or pointy blades, pastel candy colors, kawaii, cute but not babyish (players aged 10 to 13), 3/4 top-down camera, floating island made of flat seamless square tiles. Phone portrait game screen, same framing as the attached screenshot, no UI panels, no text, no letters except the small wooden sign. Keep EVERYTHING of the attached screenshot identical (cabin, fence, guinea pigs, cactus, paved road, the plot's rope fence on small posts, the wooden sign 'À VENDRE 600', the little wheelbarrow), and ONLY change the strip of land for sale on the right of the road (the plot that is currently covered with tall spiky green grass blades, which is REJECTED: no tall thin blades at all). The plot must look wild and not yet owned, clearly different from the neat checkered grass of the enclosure, but cosy and pretty. It must be cheap to draw in a phone game: a few simple rounded shapes repeated, not thousands of blades. On the plot: a wildflower meadow made of round felt flower clumps: chunky rounded bouquets of lavender, daisies, clover balls and buttercups (each clump a soft ball shape, no stems sticking out), in pastel purple, white, yellow and pink, scattered on a darker wild green felt ground with gentle low bumps. Joyful and colourful, still clearly wild, with space between clumps so the ground is visible."
+      "texte": "New screen opened from the envelope button in the bottom-left corner of the game: the player's friends, letters and ranking. Must be MUCH SIMPLER and calmer than the attached current screen (which shows 9 buttons per friend and is too busy). Full screen cream card, title at top, close 'X' button top right. DIRECTION A 'Lettres d'abord'. Title 'Courrier'. Just under the title, a horizontal row of round friend avatars (each avatar is a cute felt guinea pig face in a different color in a cream circle, pseudo under it: 'Lulu', 'Tom', 'Sacha' greyed with a small hourglass, and a last round dashed circle with a big '+' labeled 'Ajouter'). Below, the letters as a vertical list of large envelope-shaped cards (cream paper envelope look with a colored wax seal): 1) pink seal, gift icon, 'Lulu t’offre Noisette !' with one green button 'Ouvrir'; 2) red heart seal, 'Mila veut être ton amie' with two buttons 'Oui' (green) and 'Non' (cream); 3) small card 'Tom t’envoie' with a big pink heart drawing. At the bottom center, a single cream pill button with a trophy icon: 'Classement'. Lots of white space, max 3 letters visible.",
+      "ratio": "9:16"
+    },
+    {
+      "id": "COUR-A-ami",
+      "references": [
+        "copains-amis-actuel.png"
+      ],
+      "texte": "New screen opened from the envelope button in the bottom-left corner of the game: the player's friends, letters and ranking. Must be MUCH SIMPLER and calmer than the attached current screen (which shows 9 buttons per friend and is too busy). Full screen cream card, title at top, close 'X' button top right. DIRECTION A, the screen after tapping the friend avatar 'Lulu'. A friend card: big round avatar (felt guinea pig face, orange) at the top center, 'Lulu' in big bold, under it two small chips: star 'Niv. 4' and notebook '7 pages'. Then three big friendly round action buttons in a row, each with a large icon and one word under it: green house icon 'Visiter', pink gift icon 'Offrir', pencil-and-heart icon 'Dessin'. Below, a small quiet line 'Dernier dessin de Lulu :' with a smiling face drawing. At the very bottom, a small discreet grey text link 'Retirer'. Back arrow button top left, close 'X' top right. Clean, only 3 main actions.",
+      "ratio": "9:16"
+    },
+    {
+      "id": "COUR-A-podium",
+      "references": [
+        "copains-top-actuel.png"
+      ],
+      "texte": "New screen opened from the envelope button in the bottom-left corner of the game: the player's friends, letters and ranking. Must be MUCH SIMPLER and calmer than the attached current screen (which shows 9 buttons per friend and is too busy). Full screen cream card, title at top, close 'X' button top right. DIRECTION A, ranking screen. Title 'Classement' with a trophy icon. Two small pill toggles under the title: 'Niveau' (selected, orange) and 'Carnet'. A cute felt podium with 3 steps (gold 1 in the middle, silver 2 left, bronze 3 right), on each step a round friend avatar (felt guinea pig faces) with pseudo and level: 1 'Lulu' 'Niv. 4', 2 'Zoe' with a small white tag 'Toi' 'Niv. 3', 3 'Tom' 'Niv. 2'. Small confetti. Under the podium, compact simple rows for ranks 4 and 5 ('Sacha Niv. 2', 'Mila Niv. 1'). Joyful but tidy.",
+      "ratio": "9:16"
+    },
+    {
+      "id": "COUR-B-onglets",
+      "references": [
+        "copains-amis-actuel.png",
+        "copains-boite-actuel.png"
+      ],
+      "texte": "New screen opened from the envelope button in the bottom-left corner of the game: the player's friends, letters and ranking. Must be MUCH SIMPLER and calmer than the attached current screen (which shows 9 buttons per friend and is too busy). Full screen cream card, title at top, close 'X' button top right. DIRECTION B 'Carnet d'adresses'. Title 'Copains'. At the BOTTOM of the screen, a bar with 3 big icon tabs with one word each: envelope 'Lettres' (with red badge '2'), two guinea pig faces 'Amis' (selected, highlighted pill), trophy 'Top'. The 'Amis' tab is shown: a search field at top with a magnifying glass and placeholder 'Pseudo d’un copain' and a small green '+' button. Then a clean vertical list of friend rows, ONE line each, all the same height: round felt guinea pig avatar, pseudo in bold ('Lulu', 'Tom', 'Mila'), a small grey line under the pseudo 'Niv. 4 · 7 pages', and on the right only ONE round green button with a house icon (visit). A small dot of color on avatars of friends who sent something. Section separator 'En attente' with one greyed row 'Sacha' and a small hourglass. Very airy.",
+      "ratio": "9:16"
+    },
+    {
+      "id": "COUR-B-ami",
+      "references": [
+        "copains-amis-actuel.png"
+      ],
+      "texte": "New screen opened from the envelope button in the bottom-left corner of the game: the player's friends, letters and ranking. Must be MUCH SIMPLER and calmer than the attached current screen (which shows 9 buttons per friend and is too busy). Full screen cream card, title at top, close 'X' button top right. DIRECTION B, a bottom sheet sliding up over the friends list after tapping 'Lulu' (the list is dimmed behind). The sheet: avatar + 'Lulu' + 'Niv. 4 · 7 pages' in one line, then a row of 2 big buttons 'Visiter' (green, house icon) and 'Offrir' (cream, gift icon), then a row of 6 round drawing stickers to send in one tap (heart, thumbs up, laughing face, star-eyed face, guinea pig face, mushroom) under the small title 'Envoyer un dessin', and at the bottom a small grey link 'Retirer'. The bottom tab bar ('Lettres', 'Amis', 'Top') stays visible under the sheet.",
+      "ratio": "9:16"
     }
   ]
 }
