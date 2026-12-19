@@ -400,7 +400,6 @@ export const RecolteIdSchema = z.enum([
   'cerise',
 ]);
 
-/** Nombre de parcelles du potager, d'emplacements du verger, et stock maximal d'une récolte. */
 /**
  * Coin des aventures : colonne de la place des cristaux et de la course dans la bande derrière
  * l'enclos (AVENTURES.colonneMax de packages/content, vérifié par un test).
@@ -412,6 +411,7 @@ export const AventuresSchema = z.object({
   course: ColonneAventureSchema,
 });
 
+/** Nombre de parcelles du potager, d'emplacements du verger, et stock maximal d'une récolte. */
 export const BORNES_CULTURES = { parcelles: 6, arbres: 3, stockMax: 20 } as const;
 
 /** Une parcelle plantée (vide : `null`). */

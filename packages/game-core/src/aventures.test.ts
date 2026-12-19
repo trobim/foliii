@@ -3,6 +3,7 @@ import { AVENTURES } from '@foliii/content';
 import { ActionSchema, COLONNE_AVENTURE_MAX, FermeSchema } from '../../protocol/src/index';
 import { colonnesAventures, colonnesValides, deplacerAventure } from './aventures';
 import { agir, creerFerme } from './ferme';
+import { migrerFerme } from './migration';
 
 describe('coin des aventures : la place et la course glissent', () => {
   const ferme = creerFerme(0);
@@ -54,5 +55,29 @@ describe('coin des aventures : protocole', () => {
     expect(ActionSchema.parse(action)).toEqual(action);
     const r = deplacerAventure(creerFerme(0), { place: 0, course: 9 });
     expect(FermeSchema.parse(r.ferme).aventures).toEqual({ place: 0, course: 9 });
+  });
+});
+
+describe('coin des aventures : sauvegarde', () => {
+  const recharger = (f: unknown) => migrerFerme(JSON.parse(JSON.stringify(f)));
+
+  it('la position choisie survit au rechargement', () => {
+    const r = deplacerAventure(creerFerme(0), { place: 13, course: 5 });
+    expect(recharger(r.ferme)?.aventures).toEqual({ place: 13, course: 5 });
+  });
+
+  it('une position abîmée est oubliée sans casser la ferme', () => {
+    for (const aventures of [
+      { place: 0, course: 2 },
+      { place: 0.5, course: 9 },
+      { place: 0, course: 41 },
+      { place: '0', course: 9 },
+      'nimporte',
+    ]) {
+      const f = recharger({ ...creerFerme(0), aventures });
+      expect(f).not.toBeNull();
+      expect(f?.aventures).toBeUndefined();
+      expect(colonnesAventures(f!)).toEqual(AVENTURES.depart);
+    }
   });
 });
