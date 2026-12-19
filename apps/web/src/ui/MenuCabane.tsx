@@ -90,6 +90,7 @@ export function MenuCabane({ ref, actions, agrandir, nettoyerConseille, onAction
             texte={TI.nettoyer}
             conseille={nettoyerConseille}
             onClick={() => onAction(action)}
+            tuto="nettoyer"
             {...place}
           />
         ) : agrandir ? (

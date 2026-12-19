@@ -41,6 +41,11 @@ export const peutJouerCacheCache = (ferme: Ferme, cochonId: string): boolean =>
 export interface PartieLancee {
   graine: number;
   partie: PartieCacheCache;
+  /**
+   * Première partie guidée (doigt sur une cachette, carotte guidée) : vrai si la carte « Nouveau ! »
+   * du cache-cache n'était pas encore vue au lancement. Calculé AVANT d'envoyer `tutoVu`.
+   */
+  premiere: boolean;
 }
 
 /** Ce que game-core a répondu à « trouvée » (pour le bandeau de fin). */
@@ -156,7 +161,9 @@ export function PartieCacheCache({
   onFermer,
   mouvementReduit,
 }: Props) {
-  const { etat, toucher, utiliserIndice } = useCacheCache(lancee.partie, lancee.graine, onFini);
+  const { etat, toucher, utiliserIndice } = useCacheCache(lancee.partie, lancee.graine, onFini, {
+    premiere: lancee.premiere,
+  });
 
   useLayoutEffect(() => {
     suivi.ecrire({ partie: lancee.partie, etat, onToucher: toucher });

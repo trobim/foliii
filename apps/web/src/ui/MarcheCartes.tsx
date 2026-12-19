@@ -125,7 +125,12 @@ export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) 
         >
           {L.non}
         </button>
-        <button type="button" className="bouton dialogue-bouton principal" onClick={onOui}>
+        <button
+          type="button"
+          className="bouton dialogue-bouton principal"
+          data-tuto="confier"
+          onClick={onOui}
+        >
           {L.oui}
         </button>
       </div>
