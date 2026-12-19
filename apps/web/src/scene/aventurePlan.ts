@@ -25,8 +25,11 @@ export const COULOIRS = 3;
 export const ECART_PISTE = 1;
 
 /** Un cristal sur un coin de la place : le monde, et le centre de sa case. */
+/** Ce qu'un cristal ouvre : un monde, ou le retour à la ferme (au Mont Givre). */
+export type IdCristal = MondeId | 'ferme';
+
 export interface CristalPlace {
-  monde: MondeId;
+  monde: IdCristal;
   x: number;
   z: number;
 }

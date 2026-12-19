@@ -28,13 +28,13 @@ import {
   type Sprite,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { MondeId } from '@foliii/content';
 import { ArcheCourse, OmbresArche } from './ArcheCourse';
 import { SEUIL_GLISSE } from './CochonPromeneur';
 import { Fige } from './Fige';
 import { GEO, MAT_INVISIBLE, OmbreDouce, boite, mat, matPelage, melange } from './partage';
 import { Pancarte, textureBrume } from './PorteGlace';
-import { aventureDe, type CristalPlace, type PlanAventure } from './aventurePlan';
+import { aventureDe, type CristalPlace, type IdCristal, type PlanAventure } from './aventurePlan';
+import type { Rect } from './formeScene';
 import type { Palette } from './palettes';
 import type { Ile } from './plan';
 
@@ -74,7 +74,7 @@ interface CoinAventuresProps {
   palette: Palette;
   ile: Ile;
   /** Mondes ouverts (le cristal brille, on peut partir). */
-  ouverts: readonly MondeId[];
+  ouverts: readonly IdCristal[];
   /**
    * Niveau écrit sur la pancarte du monde Neige tant qu'il est fermé ; `null` = pas de pancarte
    * (visite chez un copain : on ne connaît pas l'état de sa porte).
@@ -225,7 +225,7 @@ function PlaceCristaux({
 }: {
   palette: Palette;
   plan: PlanAventure;
-  ouverts: readonly MondeId[];
+  ouverts: readonly IdCristal[];
   niveauNeige: number | null;
   mouvementReduit: boolean;
 }) {
@@ -233,7 +233,7 @@ function PlaceCristaux({
   return (
     <group name="place-cristaux">
       <Fige>
-        <Dalles palette={palette} plan={plan} />
+        <Dalles palette={palette} zone={plan.place} />
         {plan.cristaux.map((c) => (
           <Cristal
             key={c.monde}
@@ -262,12 +262,12 @@ function PlaceCristaux({
 
 /** Un socle carré et son cristal (œuf de feutre) avec l'emblème de son monde, face à la caméra. */
 /** Les 16 dalles de pierre de la place, en relief, en damier très doux. */
-function Dalles({ palette, plan }: { palette: Palette; plan: PlanAventure }) {
+function Dalles({ palette, zone }: { palette: Palette; zone: Rect }) {
   const t = palette.sol.tuiles.dalle;
   const k = palette.cristaux;
   const dalles: Array<[number, number, string]> = [];
-  for (let x = plan.place.xMin + 0.5; x < plan.place.xMax; x++) {
-    for (let z = plan.place.zMin + 0.5; z < plan.place.zMax; z++) {
+  for (let x = zone.xMin + 0.5; x < zone.xMax; x++) {
+    for (let z = zone.zMin + 0.5; z < zone.zMax; z++) {
       const pair = (Math.floor(x) + Math.floor(z)) % 2 === 0;
       dalles.push([x, z, pair ? t[0] : t[1]]);
     }
@@ -276,19 +276,9 @@ function Dalles({ palette, plan }: { palette: Palette; plan: PlanAventure }) {
     <group name="dalles">
       {/* Un joint plus sombre dessous : les dalles se lisent une à une. */}
       <mesh
-        geometry={boite(
-          plan.place.xMax - plan.place.xMin,
-          DALLE * 0.6,
-          plan.place.zMax - plan.place.zMin,
-          0.04,
-          3,
-        )}
+        geometry={boite(zone.xMax - zone.xMin, DALLE * 0.6, zone.zMax - zone.zMin, 0.04, 3)}
         material={mat(k.socleBord)}
-        position={[
-          (plan.place.xMin + plan.place.xMax) / 2,
-          DALLE * 0.3,
-          (plan.place.zMin + plan.place.zMax) / 2,
-        ]}
+        position={[(zone.xMin + zone.xMax) / 2, DALLE * 0.3, (zone.zMin + zone.zMax) / 2]}
       />
       {dalles.map(([x, z, c]) => (
         <mesh
@@ -364,7 +354,7 @@ function Cristal({
 }
 
 /** L'emblème d'un monde en petits morceaux de feutre : flocon, flamme, étoile, feuille. */
-function Embleme({ monde, couleur }: { monde: MondeId; couleur: string }) {
+function Embleme({ monde, couleur }: { monde: IdCristal; couleur: string }) {
   const m = mat(couleur);
   switch (monde) {
     case 'neige':
@@ -426,6 +416,21 @@ function Embleme({ monde, couleur }: { monde: MondeId; couleur: string }) {
             material={m}
             position={[0, -0.12, 0]}
             scale={[0.02, 0.06, 0.02]}
+          />
+        </group>
+      );
+    case 'ferme':
+      // Un petit cœur : deux billes et une pointe vers le bas.
+      return (
+        <group>
+          <mesh geometry={GEO.bille} material={m} position={[-0.055, 0.04, 0]} scale={0.12} />
+          <mesh geometry={GEO.bille} material={m} position={[0.055, 0.04, 0]} scale={0.12} />
+          <mesh
+            geometry={GEO.cone}
+            material={m}
+            position={[0, -0.06, 0]}
+            rotation={[0, 0, Math.PI]}
+            scale={[0.2, 0.15, 0.06]}
           />
         </group>
       );
@@ -671,5 +676,57 @@ function PisteCourse({ palette, plan }: { palette: Palette; plan: PlanAventure }
         </group>
       </group>
     </Fige>
+  );
+}
+
+export interface PlaceRetourProps {
+  palette: Palette;
+  /** Centre de la petite place (2 × 2 cases) au sol. */
+  x: number;
+  z: number;
+  /** Appui sur la place : rentrer à la ferme. */
+  onToucher?: (() => void) | undefined;
+  onAutre?: (() => void) | undefined;
+  mouvementReduit: boolean;
+  nom?: string | undefined;
+}
+
+/**
+ * Le chemin du retour, au Mont Givre (go de Fabio, 19 décembre 2026) : la même idée que la place
+ * des cristaux de la ferme, en petit. Quatre dalles en relief, un socle à étages et le cristal
+ * rose de la ferme (un cœur cousu dessus) qui luit, avec ses flocons. Toucher = rentrer.
+ */
+export function PlaceRetour({
+  palette,
+  x,
+  z,
+  onToucher,
+  onAutre,
+  mouvementReduit,
+  nom = 'place-retour',
+}: PlaceRetourProps): JSX.Element {
+  // Un peu plus grand qu'à la ferme : seul sur son île, le cristal doit se voir de loin.
+  const zone: Rect = { xMin: -1, xMax: 1, zMin: -1, zMax: 1 };
+  const cristal: CristalPlace = { monde: 'ferme', x: 0, z: 0 };
+  return (
+    <group name={nom}>
+      <group position={[x, 0, z]} scale={1.15}>
+        <Fige>
+          <Dalles palette={palette} zone={zone} />
+          <Cristal palette={palette} cristal={cristal} eveille />
+        </Fige>
+        <Halo palette={palette} cristal={cristal} mouvementReduit={mouvementReduit} />
+      </group>
+      <ZoneAppui
+        nom={`zone-${nom}`}
+        x={x}
+        z={z}
+        l={2.1}
+        p={2.1}
+        h={HAUT_SOCLE + CRISTAL.haut + 0.3}
+        faire={onToucher}
+        autre={onAutre}
+      />
+    </group>
   );
 }

@@ -35,7 +35,7 @@ const NOMS: Record<CibleSceneTuto, { nom: string } | { prefixe: string }> = {
   boite: { nom: 'boite-aux-lettres' },
   villageois: { prefixe: 'villageois-' },
   terrain: { prefixe: 'terrain-' },
-  porteGlace: { nom: 'zone-porte-de-glace' },
+  porteGlace: { nom: 'place-des-cristaux' },
   // Résolu avec l'id du cochon d'Inde qui a une envie (`definirCochonEnvie`).
   cochonEnvie: { nom: '' },
 };
