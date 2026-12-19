@@ -107,6 +107,8 @@ async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 
         }),
       );
       localStorage.setItem(ccf as string, compte.joueur.id);
+      // Comptes neufs : pas de premiers pas (comme les autres parcours, voir playwright.config.ts).
+      localStorage.setItem('foliii.essai.sans-tuto', '1');
     },
     [CLE_FERME, CLE_COMPTE, CLE_COMPTE_FERME, JSON.stringify(compte)],
   );
