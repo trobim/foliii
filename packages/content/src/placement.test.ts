@@ -16,6 +16,9 @@ import {
   decorDeTaille,
   OBJETS_DEPLACABLES,
   PLANTES,
+  ARBRES_POTS,
+  EMPLACEMENTS_VERGER,
+  estArbrePot,
   estPlante,
   PLACEMENT,
   TEXTES_PLACEMENT,
@@ -320,9 +323,24 @@ describe('rotation et accès', () => {
     expect(objet('boite').acces).toEqual([]);
     expect(objet('course').acces).toEqual([]);
     expect(objet('cabane').acces).toEqual([]);
+    // Les grands pots du verger non plus : seul le joueur les touche (planter, cueillir).
+    for (const id of ARBRES_POTS) expect(objet(id).acces).toEqual([]);
     for (const o of SANS_CABANE) {
-      if (!TOUJOURS.includes(o.id)) expect(o.acces.length, o.id).toBeGreaterThan(0);
+      if (!TOUJOURS.includes(o.id) && !estArbrePot(o.id)) {
+        expect(o.acces.length, o.id).toBeGreaterThan(0);
+      }
     }
+  });
+
+  it('un grand pot 2 × 2 par arbre du verger, qui vient avec le verger', () => {
+    expect(ARBRES_POTS).toHaveLength(EMPLACEMENTS_VERGER.length);
+    for (const id of ARBRES_POTS) {
+      expect(objet(id)).toMatchObject({ taille: { largeur: 2, profondeur: 2 }, achat: 'verger' });
+      expect(TEXTES_PLACEMENT.objets[id]).toBe('Arbre');
+    }
+    // Posés avant le nid du verger : à l'achat, le nid se pose à côté des arbres.
+    const rang = (id: ObjetId) => OBJETS_DEPLACABLES.findIndex((o) => o.id === id);
+    for (const id of ARBRES_POTS) expect(rang(id)).toBeLessThan(rang('nid4'));
   });
 
   it.each(TAILLES_FERME)(

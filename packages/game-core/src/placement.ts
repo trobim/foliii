@@ -1,4 +1,5 @@
 import {
+  ARBRES_POTS,
   ACCES_FIXES_PAR_TAILLE,
   CABANE_DEPART_PAR_TAILLE,
   CABANE_NIVEAUX,
@@ -9,6 +10,7 @@ import {
   NIDS,
   TAILLES_FERME,
   bornesGrille,
+  estArbrePot,
   type AchatId,
   type CoteAcces,
   type ObjetDeplacable,
@@ -22,6 +24,7 @@ import {
   casesCultures,
   estExtension,
   rectangleAvec,
+  repereArbre,
   type BandesParCote,
 } from './extensions';
 import { nidDe } from './nids';
@@ -783,17 +786,35 @@ const rotationsDepuis = (premiere: Rotation): Rotation[] => [
  * la première (`plusProche`) ; sinon, plus une seule place : sa pose de départ quand même
  * (l'achat n'est jamais bloqué). L'objet d'une extension (son nid) se pose au milieu de la
  * partie de la bande achetée en face de la ferme de la cabane (`bandesFerme`, rotation de
- * départ), ou à la pose valide la plus proche dans la bande, sinon dans toute la ferme.
+ * départ), ou à la pose valide la plus proche dans la bande, sinon dans toute la ferme. Un arbre
+ * du verger (grand pot) se pose de même, mais à son repère (`repereArbre`). Les objets de
+ * `ignorer` (pas encore posés) ne comptent pas.
  */
-export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
+export function caseApparition(
+  ferme: Ferme,
+  objet: ObjetId,
+  ignorer: ReadonlySet<ObjetId> = new Set(),
+): Pose {
   const pl = plateauDe(ferme);
   const o = objetDe(objet);
-  const autres = autresPresents(ferme, objet);
+  // Les objets pas encore posés (`ignorer` : ceux du même achat qui viennent après lui) ne comptent pas.
+  const autres = autresPresents(ferme, objet).filter((p) => !ignorer.has(p.id));
   // L'objet d'une extension (le 2e nid) se pose au milieu de sa bande, ou au plus près.
   const bande =
     o.achat !== undefined && estExtension(o.achat)
       ? bandesFerme(ferme).find((b) => b.id === o.achat)
       : undefined;
+  // Un arbre du verger (grand pot) se pose à son repère dans la bande (EMPLACEMENTS_VERGER), ou au
+  // plus près dans la bande, sinon dans toute la ferme.
+  const repere = estArbrePot(objet) ? repereArbre(ferme, ARBRES_POTS.indexOf(objet)) : null;
+  if (bande && repere) {
+    const rotations = rotationsDepuis(o.rotationDepart);
+    return (
+      plusProche(pl, autres, objet, repere, rotations, bande) ??
+      plusProche(pl, autres, objet, repere, rotations) ??
+      poseDepart(o, pl.taille)
+    );
+  }
   if (bande) {
     const { largeur, profondeur } = tailleTournee(pl, o, o.rotationDepart);
     // Le milieu de la partie de la bande en face de la ferme de la cabane (sans les coins pris
@@ -866,13 +887,22 @@ function evoluerCabane(ferme: Ferme): Ferme {
       depart;
   }
   const disposition: Disposition = { ...ferme.disposition, cabane: pose };
-  // Les plantes que le joueur n'a pas déplacées suivent leur bord (pose de départ de la taille).
+  // Les plantes que le joueur n'a pas déplacées suivent leur bord (pose de départ de la taille),
+  // et les grands pots du verger restés à leur repère suivent la bande du verger.
   if (avant !== undefined) {
     for (const o of OBJETS_DEPLACABLES) {
       if (o.plante && memePose(disposition[o.id], poseDepart(o, avant))) {
         disposition[o.id] = poseDepart(o, pl.taille);
       }
     }
+    ARBRES_POTS.forEach((id, n) => {
+      const p = disposition[id];
+      const avantIci = repereArbre(ferme, n, avant);
+      const apres = repereArbre(ferme, n);
+      if (p && avantIci && apres && p.i === avantIci.i && p.j === avantIci.j) {
+        disposition[id] = { ...apres, rotation: p.rotation };
+      }
+    });
   }
   return { ...ferme, disposition };
 }
@@ -886,8 +916,10 @@ export function aDeLaPlacePour(ferme: Ferme, achat: AchatId): boolean {
   const objets = OBJETS_DEPLACABLES.filter((o) => o.achat === achat);
   if (objets.length === 0) return true;
   let f: Ferme = { ...ferme, achats: [...ferme.achats, achat] };
+  const restent = new Set(objets.map((o) => o.id));
   for (const o of objets) {
-    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id) } };
+    restent.delete(o.id);
+    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id, restent) } };
   }
   // Les petites plantes recouvertes s'écartent : elles ne comptent pas comme « déplacées ».
   const g = reparerDisposition(f);
@@ -905,9 +937,11 @@ export function aDeLaPlacePour(ferme: Ferme, achat: AchatId): boolean {
  */
 export function poserAchat(ferme: Ferme, achat: AchatId): Ferme {
   let f = CABANE_NIVEAUX.includes(achat) ? evoluerCabane(ferme) : ferme;
+  const restent = new Set(OBJETS_DEPLACABLES.filter((o) => o.achat === achat).map((o) => o.id));
   for (const o of OBJETS_DEPLACABLES) {
     if (o.achat !== achat) continue;
-    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id) } };
+    restent.delete(o.id);
+    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id, restent) } };
   }
   return reparerDisposition(f);
 }

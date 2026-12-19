@@ -19,6 +19,7 @@ import {
   EXTENSIONS,
   bornesGrille,
   type ArbreId,
+  type ArbrePotId,
   type EmplacementBande,
   type FruitId,
   type LegumeId,
@@ -36,6 +37,8 @@ import type {
 export type FormePiece = 'galet' | 'boule' | 'bille' | 'capsule' | 'cylindre' | 'pot' | 'tore';
 
 type CouleurSimple =
+  | 'pot'
+  | 'potBord'
   | 'bac'
   | 'bacBord'
   | 'terre'
@@ -494,8 +497,46 @@ function fleursCerisier(y: number, r: number): Piece[] {
   }));
 }
 
-/** Ce qu'on dessine d'un emplacement d'arbre dans cet état (repère de sa case). */
+/**
+ * Hauteur de la terre du grand pot : l'arbre y est planté. Le pot (2 × 2 cases, Fabio,
+ * 19 décembre 2026 : « dans un pot plus large ») reprend les petits pots en terre cuite du rendu
+ * PLANT-1, en plus large : corps évasé, bord roulé, terre brune.
+ */
+export const HAUT_POT = 0.6;
+/** L'arbre dans son grand pot est un peu plus grand qu'avant (le pot occupe 2 × 2 cases). */
+const TAILLE_ARBRE_POT = 1.2;
+
+/** Le grand pot en terre cuite (repère du centre du pot, 2 × 2 cases). */
+function grandPot(): Piece[] {
+  return [
+    { g: 'pot', c: 'pot', p: [0, HAUT_POT / 2, 0], s: [1.5, HAUT_POT, 1.5] },
+    { g: 'tore', c: 'potBord', p: [0, HAUT_POT - 0.03, 0], s: [1.48, 1.1, 1.48] },
+    { g: 'cylindre', c: 'terre', p: [0, HAUT_POT - 0.04, 0], s: [1.44, 0.04, 1.44] },
+  ];
+}
+
+/** Ce qu'on dessine d'un arbre du verger dans cet état : son grand pot, l'arbre planté dedans. */
 export function dessinArbre(e: EtatArbre): DessinCulture {
+  const d = arbreSeul(e);
+  const k = TAILLE_ARBRE_POT;
+  const monte = (v: V3): V3 => [v[0] * k, v[1] * k + HAUT_POT, v[2] * k];
+  return {
+    pieces: [
+      ...grandPot(),
+      ...agrandir(d.pieces, [0, 0, 0], k).map((q) => ({
+        ...q,
+        p: [q.p[0], q.p[1] + HAUT_POT, q.p[2]] as V3,
+      })),
+    ],
+    etincelles: d.etincelles.map(monte),
+    bulle: d.bulle ? { ...d.bulle, y: d.bulle.y * k + HAUT_POT } : null,
+    ombre: [Math.max(1.9, d.ombre?.[0] ?? 0), Math.max(1.9, d.ombre?.[1] ?? 0)],
+    hauteur: d.hauteur * k + HAUT_POT,
+  };
+}
+
+/** L'arbre seul dans cet état (repère de la terre où il est planté). */
+function arbreSeul(e: EtatArbre): DessinCulture {
   if (e.etat === 'vide') {
     return { pieces: trou(), etincelles: [], bulle: null, ombre: null, hauteur: 0.6 };
   }
@@ -696,6 +737,8 @@ export function decorBande(bande: BandeFerme, taille: number): DecorPose[] {
 export interface CulturePosee {
   genre: 'parcelle' | 'arbre';
   index: number;
+  /** Le grand pot d'un arbre (objet déplaçable). */
+  objet?: ArbrePotId;
   case: CaseFerme;
   x: number;
   z: number;
@@ -712,8 +755,18 @@ export function culturesPosees(
     c: CultureEnPlace<E>,
     dessin: (e: E) => DessinCulture,
   ): CulturePosee => {
+    // Un arbre est au centre de son grand pot (2 × 2 cases, `case` = son coin).
     const [x, z] = centreCase(c.case);
-    return { genre, index: c.index, case: c.case, x, z, dessin: dessin(c.etat) };
+    const d = c.objet ? 0.5 : 0;
+    return {
+      genre,
+      index: c.index,
+      case: c.case,
+      x: x + d,
+      z: z + d,
+      dessin: dessin(c.etat),
+      ...(c.objet ? { objet: c.objet } : {}),
+    };
   };
   return [
     ...parcelles.map((c) => poseUne('parcelle', c, dessinParcelle)),

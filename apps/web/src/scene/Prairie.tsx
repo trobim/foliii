@@ -486,9 +486,8 @@ export function Prairie({
   // `cheminCabane` ; pendant un déplacement accepté, tel qu'il serait avec cette pose).
   // Les parcelles et les arbres (potager, verger) sont des murs du décor : ils comptent comme pris.
   const cultures = marche?.cultures;
-  const casesCultures = [...(cultures?.parcelles ?? []), ...(cultures?.arbres ?? [])].map((c) =>
-    cleCase(c.case),
-  );
+  // Les parcelles du potager (les grands pots du verger sont des objets : `casesOccupees`).
+  const casesCultures = (cultures?.parcelles ?? []).map((c) => cleCase(c.case));
   const clePrises = [...new Set([...casesOccupees(placement, plan.taille), ...casesCultures])]
     .sort()
     .join(';');
@@ -637,6 +636,8 @@ export function Prairie({
             cultures={cultures}
             caches={caches}
             mouvementReduit={mouvementReduit}
+            placement={placement}
+            deplacement={deplacement}
             onToucherParcelle={onToucherParcelle}
             onToucherArbre={onToucherArbre}
             onAutre={() => onSelection(null)}

@@ -164,6 +164,8 @@ export type ObjetId =
   | 'nid2'
   | 'nid3'
   | 'nid4'
+  // Verger : les arbres, chacun dans son grand pot (Fabio, 19 décembre 2026).
+  | ArbrePotId
   | 'piquou'
   | 'boite'
   // Mini-jeu : l'arche de départ de la course.
@@ -194,6 +196,18 @@ export type PlanteId =
   | 'champignons2'
   | 'champignons3'
   | 'champignons4';
+
+/**
+ * Les arbres du verger, chacun dans un grand pot de 2 × 2 cases (Fabio, 19 décembre 2026 : « les
+ * arbres peuvent être déplacés aussi, dans un pot plus large »). L'arbre n° n de la sauvegarde
+ * (`ferme.verger[n]`) est `ARBRES_POTS[n]` : il se déplace avec son état et ses fruits. On le pose
+ * n'importe où dans la ferme, comme un objet (c'est un mur pour les cochons d'Inde). La liste peut
+ * grandir plus tard (plus de grands pots) sans changer de forme.
+ */
+export type ArbrePotId = 'arbre1' | 'arbre2' | 'arbre3';
+export const ARBRES_POTS = ['arbre1', 'arbre2', 'arbre3'] as const satisfies readonly ArbrePotId[];
+export const estArbrePot = (id: string): id is ArbrePotId =>
+  (ARBRES_POTS as readonly string[]).includes(id);
 
 /** Genre d'une petite plante : son dessin dans la scène. */
 export type GenrePlante = 'fleur' | 'buisson' | 'champignons';
@@ -463,6 +477,45 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     visuel: 'Le même nid douillet en feutre paille, coussin vert tendre au fond.',
   },
   {
+    // L'arbre n° 0 du verger dans son grand pot : posé dans la bande du verger à l'achat
+    // (`caseApparition`, repère EMPLACEMENTS_VERGER[0]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'arbre1',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 0, j: 5 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, cueillir) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'verger',
+    visuel:
+      'Grand pot rond en terre cuite, bord roulé, terre brune ; l’arbre du verger planté dedans.',
+  },
+  {
+    // L'arbre n° 1 du verger dans son grand pot : posé dans la bande du verger à l'achat
+    // (`caseApparition`, repère EMPLACEMENTS_VERGER[1]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'arbre2',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 2, j: 5 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, cueillir) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'verger',
+    visuel:
+      'Grand pot rond en terre cuite, bord roulé, terre brune ; l’arbre du verger planté dedans.',
+  },
+  {
+    // L'arbre n° 2 du verger dans son grand pot : posé dans la bande du verger à l'achat
+    // (`caseApparition`, repère EMPLACEMENTS_VERGER[2]) ; sa case de départ n'est qu'un repère de secours.
+    id: 'arbre3',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 4, j: 5 },
+    rotationDepart: 0,
+    // Seul le joueur le touche (planter, cueillir) : aucun accès cochon exigé.
+    acces: [],
+    achat: 'verger',
+    visuel:
+      'Grand pot rond en terre cuite, bord roulé, terre brune ; l’arbre du verger planté dedans.',
+  },
+  {
     // Le 4e nid (verger), posé dans sa bande à l'achat comme le 2e.
     id: 'nid4',
     taille: { largeur: 2, profondeur: 2 },
@@ -685,6 +738,9 @@ export const TEXTES_PLACEMENT = {
     nid2: 'Nid du jardin',
     nid3: 'Nid du potager',
     nid4: 'Nid du verger',
+    arbre1: 'Arbre',
+    arbre2: 'Arbre',
+    arbre3: 'Arbre',
     piquou: 'Piquou',
     boite: 'Boîte',
     course: 'Course',

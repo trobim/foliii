@@ -52,14 +52,16 @@ export const PARCELLES_POTAGER: readonly EmplacementBande[] = [
 ];
 
 /**
- * Les 3 emplacements d'arbres du verger (1 × 1 au sol : le tronc), en quinconce au début de la
- * bande pour que les feuillages ne se touchent pas. Le nid du verger se pose au milieu de la
- * bande. L'ordre est celui des arbres dans la sauvegarde (`ferme.verger[n]`).
+ * Les 3 arbres du verger, chacun dans un grand pot déplaçable de 2 × 2 cases (ARBRES_POTS de
+ * placement.ts, 19 décembre 2026). Ici, le repère du coin de chaque pot quand le verger s'achète :
+ * en rang au début de la bande, sur les rangées 1 et 2 (les rangées 0 et 3 restent un passage) ;
+ * le nid du verger se pose ensuite au plus près du milieu de la bande. Le joueur les déplace
+ * ensuite où il veut. L'ordre est celui des arbres dans la sauvegarde (`ferme.verger[n]`).
  */
 export const EMPLACEMENTS_VERGER: readonly EmplacementBande[] = [
   { travers: 1, long: 0 },
-  { travers: 2, long: 1 },
   { travers: 1, long: 2 },
+  { travers: 1, long: 4 },
 ];
 
 /* ============================================================================
