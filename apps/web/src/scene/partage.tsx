@@ -7,7 +7,6 @@ import {
   ConeGeometry,
   CylinderGeometry,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
@@ -20,7 +19,6 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { FEUTRE_LEGER, matFeutreLeger } from './feutreLeger';
 
 /** Corolle de cinq pétales ronds fusionnés en une seule géométrie (un seul appel de dessin). */
 function corolle(): BufferGeometry {
@@ -91,10 +89,7 @@ const materiaux = new Map<string, MeshStandardMaterial>();
 export function mat(couleur: string): MeshStandardMaterial {
   let m = materiaux.get(couleur);
   if (!m) {
-    // Essai `?leger` : diffuse simple (Lambert), même rendu mat pour bien moins de calcul.
-    m = FEUTRE_LEGER
-      ? (new MeshLambertMaterial({ color: couleur }) as unknown as MeshStandardMaterial)
-      : new MeshStandardMaterial({ color: couleur, roughness: 0.93, metalness: 0 });
+    m = new MeshStandardMaterial({ color: couleur, roughness: 0.93, metalness: 0 });
     materiaux.set(couleur, m);
   }
   return m;
@@ -142,14 +137,6 @@ const pelages = new Map<string, MeshPhysicalMaterial>();
 export function matPelage(couleur: string, clair: string): MeshPhysicalMaterial {
   const cle = `${couleur}|${clair}`;
   let m = pelages.get(cle);
-  if (!m && FEUTRE_LEGER) {
-    // Essai `?leger` : velours et grain cuits dans deux textures Gemini.
-    m = matFeutreLeger(
-      { color: couleur },
-      { velours: melange(couleur, clair, 0.65), grain: 0.25, repetition: 3 },
-    ) as unknown as MeshPhysicalMaterial;
-    pelages.set(cle, m);
-  }
   if (!m) {
     m = new MeshPhysicalMaterial({
       color: couleur,

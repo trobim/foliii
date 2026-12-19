@@ -1,5 +1,4 @@
 import { Component, Suspense, useEffect, useMemo, type JSX, type ReactNode } from 'react';
-import { FEUTRE_LEGER, matFeutreLeger } from './feutreLeger';
 import { useGLTF } from '@react-three/drei';
 import {
   Box3,
@@ -220,16 +219,6 @@ function rendreMat(objet: Object3D, velours: boolean) {
         m.metalness = 0;
         m.roughness = 0.92;
         return m;
-      }
-      if (FEUTRE_LEGER) {
-        // Essai `?leger` : velours et grain cuits dans deux textures Gemini.
-        const l = matFeutreLeger(
-          { color: m.color, map: m.map },
-          { velours: '#fff3df', grain: 0.2, repetition: 4 },
-        );
-        l.normalMap = m.normalMap;
-        m.dispose();
-        return l;
       }
       const f = new MeshPhysicalMaterial({
         map: m.map,

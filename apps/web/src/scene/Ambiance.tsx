@@ -18,7 +18,6 @@ import {
   type Points,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { FEUTRE_LEGER, cuireFeutre, lambertAvecUv } from './feutreLeger';
 import { detailVisible, type Detail } from './ambiancePlan';
 import { cleBandes } from './formeScene';
 import { useBandes, usePlanAmbiance, useTaille } from './planContexte';
@@ -59,20 +58,16 @@ export const GEO_TOUFFE = (() => {
 
 /** Matériau d'herbe qui ondule au vent (le haut des brins bouge, la base reste plantée). */
 function matOndulant(velours: string): MeshPhysicalMaterial {
-  const m = FEUTRE_LEGER
-    ? (lambertAvecUv() as unknown as MeshPhysicalMaterial)
-    : new MeshPhysicalMaterial({
-        roughness: 0.95,
-        metalness: 0,
-        sheen: 1,
-        sheenColor: velours,
-        sheenRoughness: 0.5,
-        bumpMap: textureFibres(),
-        bumpScale: 1,
-      });
+  const m = new MeshPhysicalMaterial({
+    roughness: 0.95,
+    metalness: 0,
+    sheen: 1,
+    sheenColor: velours,
+    sheenRoughness: 0.5,
+    bumpMap: textureFibres(),
+    bumpScale: 1,
+  });
   m.onBeforeCompile = (shader) => {
-    // Essai `?leger` : velours et grain cuits dans deux textures Gemini.
-    if (FEUTRE_LEGER) cuireFeutre(shader, { velours, grain: 0.3, repetition: 2 });
     shader.uniforms.uTemps = temps;
     shader.vertexShader = `uniform float uTemps;\n${shader.vertexShader}`.replace(
       '#include <begin_vertex>',
