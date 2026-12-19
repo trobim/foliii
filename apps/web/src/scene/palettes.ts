@@ -192,19 +192,22 @@ export interface Palette {
    */
   placement: { libre: string; visee: string; refus: string };
   /**
-   * Terrains à acheter (extensions) : petits piquets en bois, corde lâche, et touffes d'herbe
-   * sauvage (les tuiles sont du genre `friche` de `sol.tuiles`).
+   * Terrains à acheter (extensions) : petits piquets en bois, corde lâche, et friche à défricher
+   * (rendu B : sol de terre, tuiles du genre `friche` de `sol.tuiles`).
    */
   terrain: {
     piquet: string;
     corde: string;
-    herbe: readonly string[];
-    /** Fleurs des champs : coquelicot (pétales, cœur) et marguerite (pétales, cœur), tige. */
-    coquelicot: string;
-    coquelicotCoeur: string;
-    marguerite: string;
-    margueriteCoeur: string;
-    tige: string;
+    /** Plaques d'herbe sauvage posées à plat sur la terre. */
+    plaques: readonly string[];
+    /** Buissons ronds en feutrine. */
+    buissons: readonly string[];
+    /** Galets lisses. */
+    cailloux: readonly string[];
+    /** Petite pousse (tige et feuilles). */
+    pousse: string;
+    /** Souche : écorce et dessus coupé (cerne clair). */
+    souche: { ecorce: string; coupe: string };
     /** Petite brouette en bois et sa pelle. */
     brouette: { caisse: string; bord: string; roue: string; moyeu: string; pelle: string };
   };
@@ -431,8 +434,8 @@ const PRAIRIE: Palette = {
       glace: ['#d2ecf9', '#c4e4f5'],
       roche: ['#857282', '#7a6878'],
       mousse: ['#86c46e', '#7bba63'],
-      // Terrain à acheter (extensions) : une herbe un peu plus sauvage, plus soutenue.
-      friche: ['#a6cc6c', '#99c160'],
+      // Terrain à acheter (extensions) : la terre douce de la friche à défricher (rendu B).
+      friche: ['#c9a27a', '#c29a71'],
     },
   },
   deco: { fleurs: ['#ff7eb6', '#ffd23f', '#ffffff', '#b38bff'], touffe: '#8cba62' },
@@ -557,12 +560,11 @@ const PRAIRIE: Palette = {
   terrain: {
     piquet: '#c98f55',
     corde: '#efdcb4',
-    herbe: ['#8fc35a', '#9fcd66', '#86b951', '#a6d46e'],
-    coquelicot: '#e94b3c',
-    coquelicotCoeur: '#4a3b2c',
-    marguerite: '#faf5ee',
-    margueriteCoeur: '#ffd23f',
-    tige: '#7cae47',
+    plaques: ['#a9c86c', '#9dbf60', '#b3d077'],
+    buissons: ['#7fae4c', '#8cba58', '#73a345'],
+    cailloux: ['#c9c4bd', '#b9b4ae', '#d6d1c9'],
+    pousse: '#86bf4f',
+    souche: { ecorce: '#a9764a', coupe: '#e8c897' },
     brouette: {
       caisse: '#d19c60',
       bord: '#b07a45',
