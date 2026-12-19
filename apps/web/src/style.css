@@ -1413,44 +1413,57 @@ body,
   height: 22px;
 }
 
-/* ---------- Stock de champignons ---------- */
+/* ---------- Compteurs du stock (garde-manger, champignons) ---------- */
 
-.badge-stock {
+/* Pastille du compteur posée sur le disque (rendu PLANT-2) : chiffre brun sur crème. */
+.pastille-compteur {
   position: absolute;
-  top: -10px;
-  right: -14px;
-  display: flex;
-  gap: 1px;
-  padding: 2px 4px;
+  right: -10px;
+  bottom: -6px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 0.9375rem;
+  font-weight: 900;
+  line-height: 22px;
+  text-align: center;
+  color: var(--couleur-encre);
   background: var(--couleur-creme);
-  border: 2px solid var(--couleur-blanc);
+  border: 3px solid var(--couleur-blanc);
   border-radius: var(--rayon-rond);
   box-shadow: 0 2px 5px rgba(74, 59, 44, 0.3);
 }
 
-/* Libellé au-dessus du disque : le badge passe en bas, pour ne pas le cacher. */
-.libelle-dessus .badge-stock {
-  top: auto;
-  bottom: -10px;
+/* Le chiffre (menu du cochon d'Inde : dessiné ici, hors du nom du bouton). */
+.pastille-compteur[data-n]::before {
+  content: attr(data-n);
 }
 
-.champi {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
+/* Libellé au-dessus du disque : la pastille passe en haut, pour ne pas le cacher. */
+.libelle-dessus .pastille-compteur {
+  top: -6px;
+  bottom: auto;
 }
 
-.champi .illustration {
-  width: 16px;
-  height: 16px;
+/* À 0 : pastille grise en pointillés (la forme le dit aussi, pas seulement la couleur). */
+.pastille-compteur.zero {
+  color: var(--couleur-encre-grise);
+  background: var(--couleur-cache);
+  border-style: dashed;
+  border-color: var(--couleur-neutre-bord);
 }
 
-/* Champignon mangé : rond vide en pointillés (forme, pas seulement couleur). */
-.champi.vide {
-  border: 2px dashed var(--couleur-stock-fond);
-  border-radius: 50%;
-  transform: scale(0.8);
+/* Bouton du menu à 0 : disque gris pâle, dessin désaturé ; il reste touchable (conseil). */
+.bouton-rond.vide .rond-disque {
+  --fond: var(--couleur-cache);
+  --bord: var(--couleur-neutre-bord);
+}
+.bouton-rond.vide .rond-emoji {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+.bouton-rond.vide .rond-texte {
+  color: var(--couleur-encre-grise);
 }
 
 .masque {
@@ -5027,7 +5040,7 @@ body,
   font-size: var(--texte-normal);
 }
 
-/* ---------- Potager et verger : bulle de choix (graine, arbre) et panier ---------- */
+/* ---------- Pots, potager et verger : bulle de choix (graine, arbre) et garde-manger ---------- */
 
 /*
  * Bulle posée au-dessus de la parcelle ou de l'arbre touché (placerChoix : centre de la bulle,
@@ -5133,32 +5146,206 @@ body,
   white-space: nowrap;
 }
 
+/* Prix : pièce dessinée et nombre, dans une pilule blanche (rendu PLANT-4). */
+.choix-prix {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px 0 4px;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  line-height: 24px;
+  background: var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 1px 3px rgba(74, 59, 44, 0.2);
+}
+
+.choix-piece {
+  width: 20px;
+  height: 20px;
+}
+
+.choix-donne {
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* Graine trop chère : grisée (disque gris, dessin pâle, prix barré d'un trait), touchable. */
+.choix-culture.trop-chere .rond-disque {
+  --fond: var(--couleur-cache);
+  --bord: var(--couleur-neutre-bord);
+}
+.choix-culture.trop-chere .rond-emoji {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+.choix-culture.trop-chere .choix-nom,
+.choix-culture.trop-chere .choix-prix {
+  color: var(--couleur-encre-grise);
+}
+.choix-culture.trop-chere .choix-prix {
+  background: var(--couleur-cache);
+  text-decoration: line-through;
+}
+
+/* ---------- Carte du garde-manger (rendu PLANT-3) ---------- */
+
+.carte-garde-manger {
+  position: relative;
+  width: min(100%, 420px);
+  padding-inline: var(--espace-3);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  align-items: center;
+  text-align: center;
+}
+
+.carte-garde-manger .dialogue-titre {
+  padding: 0 48px;
+}
+
+.gm-places {
+  margin: calc(-1 * var(--espace-2)) 0 0;
+  font-weight: 800;
+  color: var(--couleur-encre-douce);
+}
+
+.gm-grille {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espace-2) 2px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gm-case {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gm-disque {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  background:
+    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.7) 0 22%, transparent 60%), #f1d7b3;
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: inset 0 -4px 0 #e2bf8f;
+}
+
+.gm-dessin {
+  width: 42px;
+  height: 42px;
+}
+
+.gm-nom {
+  max-width: 100%;
+  overflow: hidden;
+  /* « Champignons » tient dans une colonne de 85 px (petit téléphone). */
+  font-size: 0.8125rem;
+  letter-spacing: -0.01em;
+  font-weight: 900;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sorte à 0 : grisée (disque gris, dessin pâle, pastille en pointillés). */
+.gm-case.zero .gm-disque {
+  background: var(--couleur-cache);
+  box-shadow: inset 0 -4px 0 var(--couleur-neutre-bord);
+}
+.gm-case.zero .gm-dessin {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+.gm-case.zero .gm-nom {
+  color: var(--couleur-encre-grise);
+}
+
+.gm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espace-3);
+  width: 100%;
+}
+
+.gm-action {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  max-width: 220px;
+}
+
+.gm-granules,
+.gm-agrandir {
+  flex: none;
+  gap: var(--espace-1);
+}
+
+.gm-bouton-dessin {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.gm-prix {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding: 0 8px 0 3px;
+  color: var(--couleur-encre);
+  background: var(--couleur-creme);
+  border-radius: var(--rayon-rond);
+}
+
+.gm-piece {
+  width: 20px;
+  height: 20px;
+}
+
+.gm-granules:disabled .gm-prix {
+  color: var(--couleur-encre-grise);
+}
+
+.gm-sous {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 18px;
+  color: var(--couleur-encre-douce);
+}
+
+.gm-reponse {
+  min-height: 0;
+  margin: 0;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  color: var(--couleur-vert-fonce);
+}
+
+.gm-reponse:not(:empty) {
+  animation: apparait var(--duree-ressort) var(--ressort);
+}
+
 /* Récolte du panier dans le menu du cochon d'Inde : vert potager, nombre en pastille. */
 .recolte {
   --fond: var(--couleur-nettoyer-fond);
   --bord: var(--couleur-nettoyer-bord);
-}
-
-.pastille-panier {
-  position: absolute;
-  top: -8px;
-  right: -10px;
-  min-width: 26px;
-  height: 26px;
-  padding: 0 6px;
-  font-size: 0.875rem;
-  font-weight: 900;
-  line-height: 20px;
-  color: var(--couleur-encre);
-  background: var(--couleur-creme);
-  border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-rond);
-  box-shadow: 0 2px 5px rgba(74, 59, 44, 0.3);
-}
-
-.libelle-dessus .pastille-panier {
-  top: auto;
-  bottom: -8px;
 }
 
 .carte-panier {

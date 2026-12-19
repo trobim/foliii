@@ -1,29 +1,45 @@
 import type { Ref } from 'react';
-import { ARBRES, FRUITS, LEGUMES, TEXTES_CULTURES, VERGER } from '@foliii/content';
+import {
+  ARBRES,
+  CULTURES,
+  FRUITS,
+  LEGUMES,
+  POTS,
+  TEXTES_CULTURES,
+  TEXTES_MARCHE,
+  VERGER,
+} from '@foliii/content';
 import {
   actionArbre,
   actionParcelle,
+  actionPot,
   dureeCulture,
   type Action,
   type Ferme,
 } from '@foliii/game-core';
 import { placerEnEvitant, type Boite, type Point } from './geometrie';
-import { Illustration } from './Illustrations';
+import { ICONES_MARCHE, Illustration } from './Illustrations';
 import { HAUT_RESERVE, obstaclesDuMenu } from './MenuCochon';
 import { remplir } from './textes';
 
 /*
- * Potager et verger : ce que fait le toucher d'une parcelle ou d'un arbre, et la petite bulle de
- * choix (graine ou arbre) qui s'ouvre sur une place vide. Les règles restent dans game-core
- * (`actionParcelle`, `actionArbre`) ; les textes dans @foliii/content (TEXTES_CULTURES).
+ * Petits pots, potager et verger : ce que fait le toucher d'un pot, d'une parcelle ou d'un arbre,
+ * et la petite bulle de choix (graine ou arbre, avec son prix) qui s'ouvre sur une place vide. Les
+ * règles restent dans game-core (`actionPot`, `actionParcelle`, `actionArbre`, et le refus quand
+ * il manque des pièces) ; les textes dans @foliii/content (TEXTES_CULTURES).
  */
 
 const TC = TEXTES_CULTURES;
+/** « 2 pièces » pour les lecteurs d'écran (la pièce dessinée ne se lit pas). */
+const TEXTES_MARCHE_PRIX = TEXTES_MARCHE.libelles.prix;
 const MINUTE = 60_000;
 const HEURE = 60 * MINUTE;
 
-/** Une parcelle du potager ou un emplacement d'arbre du verger. */
-export type GenreCulture = 'parcelle' | 'arbre';
+/**
+ * Un petit pot (`n` : son rang dans POTS), une parcelle du potager ou un emplacement d'arbre du
+ * verger.
+ */
+export type GenreCulture = 'pot' | 'parcelle' | 'arbre';
 
 /**
  * Le geste d'un toucher : ouvrir le choix (place vide), sinon l'action à tenter. Récolter ou
@@ -36,6 +52,10 @@ export function gesteCulture(
   n: number,
   t: number,
 ): 'choisir' | Action {
+  if (genre === 'pot') {
+    const pot = POTS[n]!;
+    return actionPot(ferme, pot, t) === 'planter' ? 'choisir' : { type: 'recolterPot', pot };
+  }
   if (genre === 'parcelle') {
     return actionParcelle(ferme, n, t) === 'planter'
       ? 'choisir'
@@ -44,10 +64,14 @@ export function gesteCulture(
   return actionArbre(ferme, n, t) === 'planter' ? 'choisir' : { type: 'cueillir', emplacement: n };
 }
 
-/** Un choix de la bulle : une graine ou un arbre, avec son icône et son temps de pousse. */
+/** Un choix de la bulle : une graine ou un arbre, avec son icône, son prix et son temps de pousse. */
 export interface ChoixCulture {
   id: string;
   nom: string;
+  /** Pièces payées en plantant (graine ou jeune arbre). */
+  prix: number;
+  /** Légumes rendus par la récolte (3 dans un pot, 4 dans une parcelle) ; `null` pour un arbre. */
+  donne: number | null;
   /** Icône (dessin) : le légume, ou le fruit de l'arbre (on reconnaît le pommier à sa pomme). */
   emoji: string;
   /** « 30 min », « 24 h » : jusqu'à la récolte, ou jusqu'aux premiers fruits. */
@@ -56,29 +80,36 @@ export interface ChoixCulture {
   action: (n: number) => Action;
 }
 
-/** Les choix d'une parcelle vide (LEGUMES) ou d'un emplacement d'arbre vide (ARBRES). */
+/** Les choix d'un pot ou d'une parcelle vide (LEGUMES) ou d'un emplacement d'arbre vide (ARBRES). */
 export function choixCulture(genre: GenreCulture): ChoixCulture[] {
-  if (genre === 'parcelle') {
+  if (genre !== 'arbre') {
     return LEGUMES.map((l) => ({
       id: l.id,
       nom: l.nom,
+      prix: l.prixGraine,
+      donne: genre === 'pot' ? CULTURES.recolteParPot : CULTURES.recolteParParcelle,
       emoji: l.emoji,
       duree: dureeCulture(l.pousseMinutes * MINUTE),
-      action: (n) => ({ type: 'planter', parcelle: n, legume: l.id }),
+      action: (n): Action =>
+        genre === 'pot'
+          ? { type: 'planterPot', pot: POTS[n]!, legume: l.id }
+          : { type: 'planter', parcelle: n, legume: l.id },
     }));
   }
   return ARBRES.map((a) => ({
     id: a.id,
     nom: a.nom,
+    prix: a.prix,
+    donne: null,
     emoji: FRUITS.find((f) => f.id === a.fruit)?.emoji ?? a.emoji,
     duree: dureeCulture(VERGER.croissanceHeures * HEURE),
     action: (n) => ({ type: 'planterArbre', emplacement: n, arbre: a.id }),
   }));
 }
 
-/** Nom accessible de la place touchée (« Parcelle 2 du potager », « Arbre 1 du verger »). */
+/** Nom accessible de la place touchée (« Petit pot 1 », « Parcelle 2 du potager », « Arbre 1 du verger »). */
 export const nomCulture = (genre: GenreCulture, n: number) =>
-  remplir(genre === 'parcelle' ? TC.libelles.parcelle : TC.libelles.arbre, { n: n + 1 });
+  remplir(TC.libelles[genre], { n: n + 1 });
 
 /** Écart entre la bulle et le point touché (la pointe et un peu d'air). */
 const ECART = 28;
@@ -137,17 +168,21 @@ export function placerChoix(el: HTMLElement | null, point: Point | null) {
 interface Props {
   ref: Ref<HTMLDivElement>;
   genre: GenreCulture;
-  /** La place touchée (0 à 5 pour une parcelle, 0 à 2 pour un arbre). */
+  /** La place touchée (rang du pot dans POTS, 0 à 5 pour une parcelle, 0 à 2 pour un arbre). */
   n: number;
+  /** Les pièces du joueur : une graine trop chère est grisée (game-core refuse et dit combien il manque). */
+  pieces: number;
   onChoisir: (action: Action) => void;
 }
 
 /**
- * Bulle de choix posée sur la parcelle ou l'emplacement d'arbre vide touché : « Quelle graine ? »
- * et trois boutons jouet en rangée (icône, nom, temps de pousse). Un toucher plante.
+ * Bulle de choix posée sur le pot, la parcelle ou l'emplacement d'arbre vide touché : « Quelle
+ * graine ? » et trois boutons jouet en rangée (icône, nom, prix avec une pièce, « donne 3 »,
+ * temps de pousse). Un toucher plante et paie ; trop chère, la graine est grisée et son toucher
+ * laisse game-core dire combien il manque (rien n'est payé).
  */
-export function MenuCulture({ ref, genre, n, onChoisir }: Props) {
-  const titre = genre === 'parcelle' ? TC.libelles.choisirGraine : TC.libelles.choisirArbre;
+export function MenuCulture({ ref, genre, n, pieces, onChoisir }: Props) {
+  const titre = genre === 'arbre' ? TC.libelles.choisirArbre : TC.libelles.choisirGraine;
   return (
     <div
       ref={ref}
@@ -158,21 +193,37 @@ export function MenuCulture({ ref, genre, n, onChoisir }: Props) {
     >
       <p className="culture-titre">{titre}</p>
       <div className="culture-choix">
-        {choixCulture(genre).map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className="bouton choix-culture"
-            data-choix={c.id}
-            onClick={() => onChoisir(c.action(n))}
-          >
-            <span className="rond-disque">
-              <Illustration emoji={c.emoji} classe="rond-emoji" />
-            </span>
-            <span className="choix-nom">{c.nom}</span>{' '}
-            <span className="choix-duree">{c.duree}</span>
-          </button>
-        ))}
+        {choixCulture(genre).map((c) => {
+          const tropChere = pieces < c.prix;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              className={tropChere ? 'bouton choix-culture trop-chere' : 'bouton choix-culture'}
+              data-choix={c.id}
+              aria-disabled={tropChere || undefined}
+              onClick={() => onChoisir(c.action(n))}
+            >
+              <span className="rond-disque">
+                <Illustration emoji={c.emoji} classe="rond-emoji" />
+              </span>
+              <span className="choix-nom">{c.nom}</span>{' '}
+              <span className="choix-prix">
+                <Illustration emoji={ICONES_MARCHE.piece} classe="choix-piece" />
+                <span className="masque">{remplir(TEXTES_MARCHE_PRIX, { n: c.prix })}</span>
+                <span aria-hidden="true">{remplir(TC.libelles.prix, { n: c.prix })}</span>
+              </span>{' '}
+              {c.donne !== null && (
+                <>
+                  <span className="choix-donne">
+                    {remplir(TC.libelles.donne, { n: c.donne })}
+                  </span>{' '}
+                </>
+              )}
+              <span className="choix-duree">{c.duree}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ import { ACHATS_EMPLACEMENT, type AchatEmplacement } from '../scene/marcheScene'
 import { Etoile } from './BoutonAction';
 import { Illustration } from './Illustrations';
 import { nomAgrandir, type EvolutionCabane } from './MenuCabane';
-import { nomCulture } from './MenuCulture';
+import { nomCulture, type GenreCulture } from './MenuCulture';
 import { Jauge, MiniJauge } from './Jauge';
 import { remplir, TI } from './textes';
 
@@ -275,31 +275,54 @@ export function TerrainsClavier({
 }
 
 /**
- * Potager et verger pour le clavier et les lecteurs d'écran (à l'œil, on touche la parcelle ou
- * l'arbre dans la scène) : un bouton par parcelle et par emplacement d'arbre, cachés, visibles
- * au focus seulement. `parcelles`, `arbres` : leur nombre (0 si l'extension n'est pas achetée).
+ * Petits pots, potager, verger et garde-manger pour le clavier et les lecteurs d'écran (à l'œil, on
+ * touche l'objet dans la scène) : un bouton par pot présent, par parcelle, par emplacement d'arbre,
+ * et un pour le garde-manger, cachés, visibles au focus seulement. `parcelles`, `arbres` : leur
+ * nombre (0 si l'extension n'est pas achetée) ; `pots` : les rangs (dans POTS) des pots présents.
  */
 export function CulturesClavier({
+  pots = [],
   parcelles,
   arbres,
   ouvert,
+  onPot,
   onParcelle,
   onArbre,
+  gardeManger,
+  onGardeManger,
 }: {
+  pots?: readonly number[];
   parcelles: number;
   arbres: number;
   /** La place dont la bulle de choix est ouverte (aria-expanded). */
-  ouvert: { genre: 'parcelle' | 'arbre'; n: number } | null;
+  ouvert: { genre: GenreCulture; n: number } | null;
+  onPot?: (n: number) => void;
   onParcelle: (n: number) => void;
   onArbre: (n: number) => void;
+  /** Nom du garde-manger (son bouton n'existe qu'avec `onGardeManger`). */
+  gardeManger?: string;
+  onGardeManger?: (() => void) | undefined;
 }) {
-  if (parcelles + arbres === 0) return null;
   const places = [
+    ...(onPot ? pots.map((n) => ({ genre: 'pot' as const, n })) : []),
     ...Array.from({ length: parcelles }, (_, n) => ({ genre: 'parcelle' as const, n })),
     ...Array.from({ length: arbres }, (_, n) => ({ genre: 'arbre' as const, n })),
   ];
+  if (places.length === 0 && !onGardeManger) return null;
+  const toucher = (genre: GenreCulture, n: number) =>
+    genre === 'pot' ? onPot?.(n) : genre === 'parcelle' ? onParcelle(n) : onArbre(n);
   return (
     <div className="cache-focus jeton-emplacements" data-evite-menu="">
+      {onGardeManger && (
+        <button
+          type="button"
+          className="bouton bouton-emplacement"
+          data-culture="gardeManger"
+          onClick={onGardeManger}
+        >
+          {gardeManger}
+        </button>
+      )}
       {places.map(({ genre, n }) => (
         <button
           key={`${genre}-${n}`}
@@ -307,7 +330,7 @@ export function CulturesClavier({
           className="bouton bouton-emplacement"
           data-culture={`${genre}-${n}`}
           aria-expanded={ouvert?.genre === genre && ouvert.n === n}
-          onClick={() => (genre === 'parcelle' ? onParcelle(n) : onArbre(n))}
+          onClick={() => toucher(genre, n)}
         >
           {nomCulture(genre, n)}
         </button>

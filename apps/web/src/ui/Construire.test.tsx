@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ACHATS, CONSTRUCTIONS, TEXTES_MARCHE, type Achat } from '@foliii/content';
+import {
+  ACHATS,
+  AGRANDISSEMENTS_GARDE_MANGER,
+  CONSTRUCTIONS,
+  POTS_ACHETABLES,
+  TEXTES_MARCHE,
+  type Achat,
+} from '@foliii/content';
 import { agir, etatAchat, type Ferme } from '@foliii/game-core';
-import { achatConstruction, CarteConstruction, Catalogue, pointsConfort, TC } from './Construire';
+import {
+  achatConstruction,
+  CarteConstruction,
+  Catalogue,
+  idsCatalogue,
+  pointsConfort,
+  TC,
+} from './Construire';
+import { aUneIllustration } from './Illustrations';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
-import { CarteAchat } from './MarcheCartes';
+import { CarteAchat, DESSIN_ACHAT } from './MarcheCartes';
 import { fermeDuMarche, T0 } from './marcheTest';
 import { TI } from './textes';
 
@@ -37,8 +52,9 @@ describe('catalogue « Construire » (J6)', () => {
   it('les 6 constructions, dans l’ordre de CONSTRUCTIONS, chacune avec sa vignette', () => {
     expect(CONSTRUCTIONS).toHaveLength(6);
     const html = catalogue(niveau5(1000));
-    const ordre = [...html.matchAll(/data-testid="construction-([a-zA-Z]+)"/g)].map((m) => m[1]);
-    expect(ordre).toEqual([...CONSTRUCTIONS]);
+    const ordre = [...html.matchAll(/data-testid="construction-(\w+)"/g)].map((m) => m[1]);
+    // Puis le prochain petit pot (voir plus bas).
+    expect(ordre).toEqual([...CONSTRUCTIONS, 'pot3']);
     for (const id of CONSTRUCTIONS) {
       expect(VIGNETTES_CONSTRUCTION[id]).toBeTruthy();
       expect(carte(html, id)).toContain(achatConstruction(id).nom);
@@ -141,5 +157,32 @@ describe('carte d’une construction posée (J6)', () => {
     expect(html).toContain(`>${TI.fermer}</button>`);
     expect(html).toContain(`>${TC.deplacer}</button>`);
     expect(TC.deplacer.split(' ')).toHaveLength(1);
+  });
+});
+
+describe('petits pots dans « Construire »', () => {
+  it('le prochain pot seulement, après les constructions ; plus rien quand les quatre sont là', () => {
+    let f = niveau5(1000);
+    expect(idsCatalogue(f)).toEqual([...CONSTRUCTIONS, 'pot3']);
+    const html = catalogue(f);
+    const ordre = [...html.matchAll(/data-testid="construction-(\w+)"/g)].map((m) => m[1]);
+    expect(ordre).toEqual([...CONSTRUCTIONS, 'pot3']);
+    const c = carte(html, 'pot3');
+    expect(c).toContain(ACHATS.find((a) => a.id === 'pot3')!.nom);
+    expect(c).toContain(ACHATS.find((a) => a.id === 'pot3')!.pitch);
+    expect(c).toContain('data-etat="disponible"');
+    for (const pot of POTS_ACHETABLES) {
+      expect(idsCatalogue(f).at(-1)).toBe(pot);
+      const r = agir(f, { type: 'acheter', achat: pot }, T0);
+      expect(r.ok, pot).toBe(true);
+      f = r.ferme;
+    }
+    expect(idsCatalogue(f)).toEqual([...CONSTRUCTIONS]);
+  });
+
+  it('les pots et les agrandissements du garde-manger ont leur dessin sur la carte d’achat', () => {
+    for (const id of [...POTS_ACHETABLES, ...AGRANDISSEMENTS_GARDE_MANGER]) {
+      expect(aUneIllustration(DESSIN_ACHAT[id]), id).toBe(true);
+    }
   });
 });

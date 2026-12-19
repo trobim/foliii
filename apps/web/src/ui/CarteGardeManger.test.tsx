@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { GARDE_MANGER, SORTES_STOCK, TEXTES_CULTURES } from '@foliii/content';
+import { agir, creerFerme, gardeManger, texteDe, type Ferme } from '@foliii/game-core';
+import { CarteGardeManger, raisonSac, sorteDuGardeManger } from './CarteGardeManger';
+import { aUneIllustration, ICONES_CULTURES } from './Illustrations';
+import { remplir, TI } from './textes';
+
+const TG = TEXTES_CULTURES.gardeManger;
+const T0 = 1_800_000_000_000;
+const rien = () => {};
+
+const carte = (f: Ferme) =>
+  renderToStaticMarkup(
+    <CarteGardeManger ferme={f} onAcheterGranules={() => ''} onAgrandir={rien} onFermer={rien} />,
+  );
+
+/** Le bouton « Granulés » (balise ouvrante). */
+const boutonGranules = (html: string) =>
+  html.match(/<button[^>]*data-testid="acheter-granules"[^>]*>/)?.[0] ?? '';
+
+describe('carte du garde-manger (rendu PLANT-3)', () => {
+  it('titre, « n / max places », toutes les sortes (0 grisé) et les champignons', () => {
+    const f: Ferme = { ...creerFerme(T0), pieces: 20, stock: { granules: 5, carotte: 3 } };
+    const html = carte(f);
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain(`>${TG.titre}<`);
+    expect(html).toContain(remplir(TG.places, { n: 8, max: GARDE_MANGER.placesDepart }));
+    expect(html.match(/class="gm-case( zero)?"/g)).toHaveLength(SORTES_STOCK.length + 1);
+    for (const s of SORTES_STOCK) {
+      const { nom, emoji } = sorteDuGardeManger(s);
+      expect(html).toContain(`>${nom}<`);
+      expect(aUneIllustration(emoji), s).toBe(true);
+    }
+    expect(html).toContain(`>${TG.champignons}<`);
+    // Granulés 5 et carotte 3 : pleins ; les autres légumes et fruits à 0 : grisés.
+    expect(html.match(/class="gm-case"/g)?.length).toBe(2 + (f.champignons > 0 ? 1 : 0));
+    expect(html).toContain(remplir(TI.enStock, { n: 3 }));
+    expect(html).toContain(`aria-label="${TG.fermer}"`);
+  });
+
+  it('sac de granulés : prix visible, « Sac de 10 » ; acheter passe par game-core', () => {
+    const f: Ferme = { ...creerFerme(T0), pieces: 20, stock: {} };
+    const html = carte(f);
+    expect(boutonGranules(html)).not.toContain('disabled');
+    expect(html).toContain(`>${TG.granules}<`);
+    expect(html).toContain(`>${GARDE_MANGER.sacGranules.prix}<`);
+    expect(html).toContain(remplir(TG.sac, { n: GARDE_MANGER.sacGranules.quantite }));
+    const r = agir(f, { type: 'acheterGranules' }, T0);
+    expect(r.ok).toBe(true);
+    expect(r.ferme.stock.granules).toBe(GARDE_MANGER.sacGranules.quantite);
+    expect(texteDe(r.message)).toBe(remplir(TG.achete, { n: GARDE_MANGER.sacGranules.quantite }));
+  });
+
+  it('pas assez de pièces, ou pas la place : bouton grisé et la raison écrite dessous', () => {
+    const pauvre: Ferme = { ...creerFerme(T0), pieces: 2, stock: {} };
+    expect(boutonGranules(carte(pauvre))).toContain('disabled');
+    expect(carte(pauvre)).toContain(remplir(TG.pasAssez, { n: 3 }));
+    const plein: Ferme = { ...creerFerme(T0), pieces: 100, stock: { carotte: 35 } };
+    expect(raisonSac(gardeManger(plein).sac)).toBe(remplir(TG.pasDePlace, { n: 5 }));
+    expect(boutonGranules(carte(plein))).toContain('disabled');
+  });
+
+  it('« Agrandir » tant qu’il reste un agrandissement, avec son dessin', () => {
+    const f: Ferme = { ...creerFerme(T0), pieces: 1000, stock: {} };
+    expect(carte(f)).toContain(`>${TG.agrandir}<`);
+    expect(aUneIllustration(ICONES_CULTURES.gardeManger)).toBe(true);
+    const fini: Ferme = { ...f, achats: [...f.achats, 'gardeManger2', 'gardeManger3'] };
+    expect(gardeManger(fini).agrandissement).toBeNull();
+    expect(carte(fini)).not.toContain(`>${TG.agrandir}<`);
+  });
+});

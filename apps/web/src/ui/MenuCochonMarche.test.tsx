@@ -39,17 +39,17 @@ function menu(f: Ferme, id: string) {
 const libelles = (html: string) => [...html.matchAll(/rond-texte">([^<]+)</g)].map((m) => m[1]);
 
 describe('menu du cochon d’Inde filtré par actionsCochon (J3)', () => {
-  it('sans achat : les six soins, et Garder dans la fiche d’un bébé né à la ferme', () => {
+  it('sans achat : les cinq soins (plus de Légumes), et Garder dans la fiche d’un bébé né à la ferme', () => {
     const html = menu(fermeDuMarche(), 'bebe-1');
-    expect(libelles(html)).toEqual(['Foin', 'Granulés', 'Champignons', 'Câlin', 'Eau', 'Légumes']);
+    expect(libelles(html)).toEqual(['Foin', 'Granulés', 'Champignons', 'Câlin', 'Eau']);
     expect(html).toContain(`>${TEXTES_MARCHE.libelles.garder}<`);
     expect(html).toContain('aria-pressed="false"');
   });
 
-  it('après la mangeoire : plus de Foin, Légumes ni Granulés ; les autres gardent leur place', () => {
+  it('après la mangeoire : plus de Foin ; Granulés (comptés) restent ; chacun garde sa place', () => {
     const f = fermeDuMarche({ achats: ['mangeoire'] });
     const html = menu(f, 'bebe-1');
-    expect(libelles(html)).toEqual(['Champignons', 'Câlin', 'Eau']);
+    expect(libelles(html)).toEqual(['Granulés', 'Champignons', 'Câlin', 'Eau']);
     const avant = Object.fromEntries(dispositionMenu().map((d) => [d.bouton, d.angle]));
     for (const d of dispositionMenu(actionsCochon(f, 'bebe-1'))) {
       expect(d.angle).toBe(avant[d.bouton]);
@@ -61,7 +61,7 @@ describe('menu du cochon d’Inde filtré par actionsCochon (J3)', () => {
       achats: ['mangeoire', 'abreuvoir'],
       envie: { cochonId: 'bebe-1', nourriture: 'foin', debut: T0, fin: T0 + 90_000 },
     });
-    expect(libelles(menu(f, 'bebe-1'))).toEqual(['Foin', 'Champignons', 'Câlin']);
+    expect(libelles(menu(f, 'bebe-1'))).toEqual(['Foin', 'Granulés', 'Champignons', 'Câlin']);
   });
 
   it('gardé : « Ne plus garder », bouton enfoncé ; un héros n’a pas ce bouton', () => {

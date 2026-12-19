@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   ARBRES,
+  CULTURES,
   EMPLACEMENTS_VERGER,
   FRUITS,
   LEGUMES,
@@ -57,14 +58,41 @@ describe('toucher une parcelle du potager', () => {
     expect(texteDe(r.message)).toBe(remplir(TEXTES_CULTURES.potager.pasPret, { duree: '25 min' }));
   });
 
-  it('prête : un seul toucher récolte (le panier prend la carotte)', () => {
+  it('prête : un seul toucher récolte (le garde-manger prend 4 carottes)', () => {
     const f = ok(POTAGER_VERGER, { type: 'planter', parcelle: 1, legume: 'carotte' }, T0);
     const t = T0 + LEGUMES[0]!.pousseMinutes * MIN;
     const geste = gesteCulture(f, 'parcelle', 1, t);
     expect(geste).toEqual({ type: 'recolter', parcelle: 1 });
     const g = ok(f, geste as Action, t);
-    expect(g.recoltes.carotte).toBe(1);
+    expect(g.stock.carotte).toBe((f.stock.carotte ?? 0) + CULTURES.recolteParParcelle);
     expect(g.potager[1]).toBeNull();
+  });
+});
+
+describe('toucher un petit pot', () => {
+  const f0 = { ...creerFerme(T0), pieces: 100 };
+
+  it('vide : la bulle des graines ; en train de pousser : game-core dit « ça pousse »', () => {
+    expect(gesteCulture(f0, 'pot', 0, T0)).toBe('choisir');
+    const f = ok(f0, { type: 'planterPot', pot: 'pot1', legume: 'carotte' }, T0);
+    expect(f.pieces).toBe(100 - LEGUMES[0]!.prixGraine);
+    const geste = gesteCulture(f, 'pot', 0, T0 + 5 * MIN);
+    expect(geste).toEqual({ type: 'recolterPot', pot: 'pot1' });
+    const r = agir(f, geste as Action, T0 + 5 * MIN);
+    expect(r.ok).toBe(false);
+    expect(texteDe(r.message)).toBe(remplir(TEXTES_CULTURES.potager.pasPret, { duree: '25 min' }));
+  });
+
+  it('prêt : un toucher récolte 3 légumes au garde-manger', () => {
+    const f = ok(f0, { type: 'planterPot', pot: 'pot2', legume: 'salade' }, T0);
+    const t = T0 + LEGUMES[1]!.pousseMinutes * MIN;
+    const geste = gesteCulture(f, 'pot', 1, t);
+    expect(geste).toEqual({ type: 'recolterPot', pot: 'pot2' });
+    expect(ok(f, geste as Action, t).stock.salade).toBe(CULTURES.recolteParPot);
+  });
+
+  it('nom accessible : « Petit pot 1 »', () => {
+    expect(nomCulture('pot', 0)).toBe(remplir(TEXTES_CULTURES.libelles.pot, { n: 1 }));
   });
 });
 
@@ -83,7 +111,7 @@ describe('toucher un arbre du verger', () => {
     const fruit = adulte + VERGER.fruitToutesLesHeures * HEURE;
     const geste = gesteCulture(f, 'arbre', 0, fruit);
     expect(geste).toEqual({ type: 'cueillir', emplacement: 0 });
-    expect(ok(f, geste as Action, fruit).recoltes.cerise).toBe(1);
+    expect(ok(f, geste as Action, fruit).stock.cerise).toBe(1);
   });
 });
 
@@ -111,6 +139,36 @@ describe('bulle de choix', () => {
     });
   });
 
+  it('graines d’un pot : prix de la graine et « donne 3 » ; d’une parcelle : « donne 4 »', () => {
+    const pot = choixCulture('pot');
+    expect(pot.map((c) => c.prix)).toEqual(LEGUMES.map((l) => l.prixGraine));
+    expect(pot.every((c) => c.donne === CULTURES.recolteParPot)).toBe(true);
+    expect(pot[2]!.action(3)).toEqual({ type: 'planterPot', pot: 'pot4', legume: 'pissenlit' });
+    expect(choixCulture('parcelle').every((c) => c.donne === CULTURES.recolteParParcelle)).toBe(
+      true,
+    );
+    const arbres = choixCulture('arbre');
+    expect(arbres.map((c) => c.prix)).toEqual(ARBRES.map((a) => a.prix));
+    expect(arbres.every((c) => c.donne === null)).toBe(true);
+  });
+
+  it('rend le prix et « donne 3 » ; trop chère : grisée, mais le toucher laisse game-core répondre', () => {
+    const html = renderToStaticMarkup(
+      <MenuCulture ref={null} genre="pot" n={0} pieces={3} onChoisir={() => {}} />,
+    );
+    expect(html).toContain(`aria-label="${nomCulture('pot', 0)}"`);
+    expect(html).toContain(`>${remplir(TEXTES_CULTURES.libelles.donne, { n: 3 })}<`);
+    expect(html).toContain('choix-piece');
+    // 3 pièces : carotte (2) et salade (3) oui, pissenlit (5) grisé.
+    const grises = [...html.matchAll(/data-choix="(\w+)" aria-disabled="true"/g)].map((m) => m[1]);
+    expect(grises).toEqual(['pissenlit']);
+    const f = { ...creerFerme(T0), pieces: 3 };
+    const r = agir(f, choixCulture('pot')[2]!.action(0), T0);
+    expect(r.ok).toBe(false);
+    expect(r.ferme.pieces).toBe(3);
+    expect(texteDe(r.message)).toBe(remplir(TEXTES_CULTURES.potager.pasAssez, { n: 2 }));
+  });
+
   it('chaque choix plante pour de vrai (game-core accepte)', () => {
     for (const c of choixCulture('parcelle')) ok(POTAGER_VERGER, c.action(0), T0);
     for (const c of choixCulture('arbre')) ok(POTAGER_VERGER, c.action(0), T0);
@@ -118,7 +176,7 @@ describe('bulle de choix', () => {
 
   it('rend un groupe nommé, son titre et trois boutons (nom et durée)', () => {
     const html = renderToStaticMarkup(
-      <MenuCulture ref={null} genre="parcelle" n={3} onChoisir={() => {}} />,
+      <MenuCulture ref={null} genre="parcelle" n={3} pieces={100} onChoisir={() => {}} />,
     );
     expect(html).toContain('role="group"');
     expect(html).toContain(`aria-label="${remplir(TEXTES_CULTURES.libelles.parcelle, { n: 4 })}"`);
@@ -126,7 +184,7 @@ describe('bulle de choix', () => {
     expect(html.match(/<button/g)).toHaveLength(3);
     for (const l of LEGUMES) expect(html).toContain(`>${l.nom}<`);
     const arbres = renderToStaticMarkup(
-      <MenuCulture ref={null} genre="arbre" n={0} onChoisir={() => {}} />,
+      <MenuCulture ref={null} genre="arbre" n={0} pieces={100} onChoisir={() => {}} />,
     );
     expect(arbres).toContain(TEXTES_CULTURES.libelles.choisirArbre);
     expect(arbres).toContain(`aria-label="${nomCulture('arbre', 0)}"`);

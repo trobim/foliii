@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import {
   ACHATS,
   CONSTRUCTIONS,
+  POTS_ACHETABLES,
   TEXTES_MARCHE,
   type Achat,
   type AchatId,
@@ -10,7 +11,7 @@ import {
 import { etatAchat, type EtatAchat, type Ferme } from '@foliii/game-core';
 import { Dialogue } from './Dialogues';
 import { IconeFermer } from './Icones';
-import { ICONES_MARCHE, Illustration } from './Illustrations';
+import { ICONES_CULTURES, ICONES_MARCHE, Illustration } from './Illustrations';
 import { ligneEtatAchat } from './MarcheCartes';
 import { remplir, TI } from './textes';
 import { VIGNETTES_CONSTRUCTION } from './constructions';
@@ -29,6 +30,22 @@ export const TC = {
 /** L'achat d'une construction (toutes sont dans ACHATS, vérifié par les tests). */
 export function achatConstruction(id: ConstructionId): Achat {
   return ACHATS.find((a) => a.id === id) ?? ACHATS[0]!;
+}
+
+/** L'achat d'un id du catalogue (construction ou petit pot), toujours dans ACHATS. */
+function achatDe(id: AchatId): Achat {
+  return ACHATS.find((a) => a.id === id) ?? ACHATS[0]!;
+}
+
+const estPotAchetable = (id: AchatId) => (POTS_ACHETABLES as readonly AchatId[]).includes(id);
+
+/**
+ * Les cartes du catalogue : les constructions (ordre de CONSTRUCTIONS), puis le prochain petit pot
+ * à acheter (un seul à la fois, dans l'ordre de POTS_ACHETABLES ; aucun quand les quatre sont là).
+ */
+export function idsCatalogue(ferme: Ferme): AchatId[] {
+  const pot = POTS_ACHETABLES.find((p) => etatAchat(ferme, p).etat !== 'achete');
+  return [...CONSTRUCTIONS, ...(pot ? [pot] : [])];
 }
 
 /** Points de confort d'une construction (0 si son effet n'en donne pas). */
@@ -68,7 +85,8 @@ function CarteCatalogue({
   onChoisir: () => void;
 }) {
   const idNom = useId();
-  const id = achat.id as ConstructionId;
+  const id = achat.id;
+  const pot = estPotAchetable(id);
   const ligne = ligneEtatAchat(etat);
   const verrou = etat.etat === 'niveau' || etat.etat === 'requiert';
   const achete = etat.etat === 'achete';
@@ -80,20 +98,28 @@ function CarteCatalogue({
       data-etat={etat.etat}
     >
       <span className="construction-dessin">
-        <img
-          className="construction-vignette"
-          src={VIGNETTES_CONSTRUCTION[id]}
-          alt=""
-          width={256}
-          height={256}
-          draggable={false}
-        />
+        {pot ? (
+          <Illustration emoji={ICONES_CULTURES.pot} classe="construction-vignette" />
+        ) : (
+          <img
+            className="construction-vignette"
+            src={VIGNETTES_CONSTRUCTION[id as ConstructionId]}
+            alt=""
+            width={256}
+            height={256}
+            draggable={false}
+          />
+        )}
         {verrou && <Illustration emoji={ICONES_MARCHE.cadenas} classe="construction-cadenas" />}
       </span>
       <h3 id={idNom} className="construction-nom">
         {achat.nom}
       </h3>
-      <Confort points={pointsConfort(achat)} />
+      {pot ? (
+        <p className="construction-confort">{achat.pitch}</p>
+      ) : (
+        <Confort points={pointsConfort(achat)} />
+      )}
       <div className="construction-bas">
         {prix && (
           <p className="construction-prix">
@@ -125,7 +151,8 @@ function CarteCatalogue({
 }
 
 /**
- * « + » → Construire : les constructions dans l'ordre de CONSTRUCTIONS, en grille (2 colonnes sur
+ * « + » → Construire : les constructions dans l'ordre de CONSTRUCTIONS, puis le prochain petit
+ * pot (`idsCatalogue`), en grille (2 colonnes sur
  * téléphone, plus sur tablette), qui défile. Les états viennent tous de `etatAchat` (game-core).
  * Acheter ouvre la carte d'achat existante (pitch, prix, Plus tard / Acheter) : l'achat est
  * toujours confirmé.
@@ -167,10 +194,10 @@ export function Catalogue({ ferme, onChoisir, onFermer }: CatalogueProps) {
         </header>
         <div className="carnet-panneau">
           <ul className="catalogue-grille">
-            {CONSTRUCTIONS.map((id) => (
+            {idsCatalogue(ferme).map((id) => (
               <CarteCatalogue
                 key={id}
-                achat={achatConstruction(id)}
+                achat={achatDe(id)}
                 etat={etatAchat(ferme, id)}
                 onChoisir={() => onChoisir(id)}
               />

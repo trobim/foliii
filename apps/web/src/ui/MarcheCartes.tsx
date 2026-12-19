@@ -2,7 +2,7 @@ import { ACHATS, NOURRITURES, TEXTES_MARCHE, type Achat, type AchatId } from '@f
 import type { EtatAchat, PrixConfier } from '@foliii/game-core';
 import { Dialogue } from './Dialogues';
 import { IconeFermer } from './Icones';
-import { ICONES_MARCHE, Illustration } from './Illustrations';
+import { ICONES_CULTURES, ICONES_MARCHE, Illustration } from './Illustrations';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 import { remplir, TI } from './textes';
 
@@ -158,6 +158,12 @@ export const DESSIN_ACHAT: Record<AchatId, string> = {
   enclos: '🐹',
   potager: '🥕',
   verger: '🍎',
+  pot3: ICONES_CULTURES.pot,
+  pot4: ICONES_CULTURES.pot,
+  pot5: ICONES_CULTURES.pot,
+  pot6: ICONES_CULTURES.pot,
+  gardeManger2: ICONES_CULTURES.gardeManger,
+  gardeManger3: ICONES_CULTURES.gardeManger,
 };
 
 interface AchatProps {
