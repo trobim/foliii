@@ -23,7 +23,7 @@ import {
   type Positions,
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
-import { Fleurs, HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
+import { HAUT_CABANE, Menage, Saletes, Sol } from './Decor';
 import { CabaneModele, ClotureModele, OmbreCabane, PiquouModele } from './DecorModeles';
 import {
   ContexteSecousses,
@@ -63,6 +63,7 @@ import {
 import { GEO, MAT_INVISIBLE } from './partage';
 import { PALETTES, type Palette } from './palettes';
 import { Fige } from './Fige';
+import { Plantes } from './Plantes';
 import { CALQUES_SOLEIL } from './Modele';
 import { GestionQualite, useQualite } from './Qualite';
 import { NidDouillet } from './NidDouillet';
@@ -485,19 +486,18 @@ export function Prairie({
   // `cheminCabane` ; pendant un déplacement accepté, tel qu'il serait avec cette pose).
   // Les parcelles et les arbres (potager, verger) sont des murs du décor : ils comptent comme pris.
   const cultures = marche?.cultures;
-  const casesCultures = [...(cultures?.parcelles ?? []), ...(cultures?.arbres ?? [])].map((c) =>
-    cleCase(c.case),
-  );
+  // Les parcelles du potager (les grands pots du verger sont des objets : `casesOccupees`).
+  const casesCultures = (cultures?.parcelles ?? []).map((c) => cleCase(c.case));
   const clePrises = [...new Set([...casesOccupees(placement, plan.taille), ...casesCultures])]
     .sort()
     .join(';');
   const chemin = cheminEnScene(placement, deplacement, plan.taille, plan.bandes);
   const cleChemin = chemin.map(cleCase).join(';');
-  // Ce qui cache l'herbe haute, les cailloux, les fleurs et la saleté : les objets posés et les
-  // pavés du chemin.
+  // Ce qui cache l'herbe haute, les cailloux et la saleté : les objets posés (pas les petites
+  // plantes, posées dans l'herbe) et les pavés du chemin.
   const cleCaches = [
     ...new Set([
-      ...casesOccupees(placement, plan.taille),
+      ...casesOccupees(placement, plan.taille, true),
       ...chemin.map(cleCase),
       ...casesCultures,
     ]),
@@ -506,13 +506,20 @@ export function Prairie({
     .join(';');
   // Mêmes références tant que les cases ne changent pas.
   const prises = useEnsembleDeCles(clePrises);
+  // Les entrées des lieux (manger, boire, jouer) : une petite plante n'en bouche jamais une
+  // (game-core : elle n'est pas un mur), même posée devant le bec du biberon.
+  const prisesLieux = useEnsembleDeCles(
+    [...new Set([...casesOccupees(placement, plan.taille, true), ...casesCultures])]
+      .sort()
+      .join(';'),
+  );
   // Lieux où les cochons d'Inde vont manger, boire et jouer (sauf l'objet soulevé), et qui y
   // est déjà (une place par lieu).
   const souleve = deplacement?.objet ?? null;
   const lieux = useLieux(
     `${JSON.stringify(placement.disposition)}|${placement.presents.join(',')}|${souleve ?? ''}`,
     placement,
-    prises,
+    prisesLieux,
     plan.taille,
     souleve,
   );
@@ -629,6 +636,8 @@ export function Prairie({
             cultures={cultures}
             caches={caches}
             mouvementReduit={mouvementReduit}
+            placement={placement}
+            deplacement={deplacement}
             onToucherParcelle={onToucherParcelle}
             onToucherArbre={onToucherArbre}
             onAutre={() => onSelection(null)}
@@ -641,10 +650,13 @@ export function Prairie({
             onToucher={onToucherTerrain}
             onAutre={() => onSelection(null)}
           />
-          {/* Fleurs : refusionnées quand un objet ou le chemin les cache ailleurs. */}
-          <Fige key={`${plan.forme.cle}|${cleCaches}`}>
-            <Fleurs palette={palette} caches={caches} />
-          </Fige>
+          {/* Petites plantes (fleurs, buissons, champignons) : déplaçables comme les objets. */}
+          <Plantes
+            palette={palette}
+            placement={placement}
+            deplacement={deplacement}
+            mouvementReduit={mouvementReduit}
+          />
           <Ambiance palette={palette} immobile={mouvementReduit} prises={caches} />
           <ClotureModele palette={palette} />
           <mesh

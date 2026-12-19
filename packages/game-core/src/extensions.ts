@@ -1,6 +1,7 @@
 import {
   COTES_FERME,
   EXTENSIONS,
+  EMPLACEMENTS_VERGER,
   EXTENSIONS_ACHETABLES,
   bornesGrille,
   type CoteFerme,
@@ -193,21 +194,42 @@ function caseDeBande(
 }
 
 /**
- * Les cases réservées aux cultures de la ferme (parcelles du potager, arbres du verger), dans
- * l'ordre de EXTENSIONS_ACHETABLES puis de leurs `emplacements`. Seulement pour les extensions
- * achetées avec un côté. Ce sont des murs : on n'y pose aucun objet et on n'y marche pas
+ * Les cases réservées aux parcelles du potager, dans l'ordre de PARCELLES_POTAGER. Seulement si le
+ * potager est acheté, avec un côté. Ce sont des murs : on n'y pose aucun objet et on n'y marche pas
  * (placement.ts). Elles suivent leur bande quand la cabane grandit. Pour la scène (où dessiner
- * chaque parcelle et chaque arbre) et l'interface (où toucher).
+ * chaque parcelle) et l'interface (où toucher). Les arbres du verger, eux, sont des objets
+ * déplaçables dans leur grand pot (`ARBRES_POTS`, 19 décembre 2026) : leur case est dans la
+ * disposition.
  */
 export function casesCultures(ferme: Ferme): CaseCulture[] {
   const { min, max } = bornesGrille(tailleGrille(ferme));
   const res: CaseCulture[] = [];
   for (const e of extensionsDe(ferme)) {
-    if (e.id !== 'potager' && e.id !== 'verger') continue;
+    if (e.id !== 'potager') continue;
     const def = EXTENSIONS_ACHETABLES.find((x) => x.id === e.id)!;
     def.emplacements.forEach((emp, index) => {
       res.push({ extension: e.id as ExtensionCultivee, index, ...caseDeBande(e, emp, min, max) });
     });
   }
   return res;
+}
+
+/**
+ * Le repère de l'arbre n° `n` du verger (coin de son grand pot, EMPLACEMENTS_VERGER[n]) dans la
+ * bande du verger, là où il se pose à l'achat (`caseApparition`), dans la ferme de la cabane de
+ * côté `taille` (celle de la ferme par défaut) ; `null` sans verger acheté.
+ */
+export function repereArbre(
+  ferme: Ferme,
+  n: number,
+  taille: number = tailleGrille(ferme),
+): CaseFerme | null {
+  const { min, max } = bornesGrille(taille);
+  const e = extensionsDe(ferme).find((x) => x.id === 'verger');
+  const emp = EMPLACEMENTS_VERGER[n];
+  if (!e || !emp) return null;
+  // Le coin du pot est sa case aux plus petits i et j : à gauche et au fond, la case de bande la
+  // plus loin de la ferme (le pot couvre les rangées `travers` et `travers` + 1 de tous les côtés).
+  const loin = e.cote === 'gauche' || e.cote === 'arriere' ? 1 : 0;
+  return caseDeBande(e, { travers: emp.travers + loin, long: emp.long }, min, max);
 }

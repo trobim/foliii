@@ -1,5 +1,6 @@
 import {
   ARBRES,
+  ARBRES_POTS,
   CULTURES,
   EMPLACEMENTS_VERGER,
   ETAPES_ARBRE,
@@ -11,6 +12,7 @@ import {
   VERGER,
   XP,
   type ArbreId,
+  type ArbrePotId,
   type EtapeArbre,
   type EtapePotager,
   type FruitId,
@@ -18,7 +20,7 @@ import {
   type RecolteId,
 } from '@foliii/content';
 import { HEURE, MINUTE, borne, modifierCochon, trouverCochon } from './etat';
-import { casesCultures, type CaseCulture } from './extensions';
+import { casesCultures } from './extensions';
 import { avancerQuete } from './quetes';
 import type { ArbrePlante, CaseFerme, Ferme, Message, Recoltes, Semis, Valeurs } from './types';
 
@@ -157,30 +159,41 @@ export function etatArbre(ferme: Ferme, n: number, t: number): EtatArbre {
   };
 }
 
-/** Une parcelle ou un arbre, avec sa case dans la ferme et son état (pour la scène). */
+/**
+ * Une parcelle ou un arbre, avec sa case dans la ferme et son état (pour la scène). Pour un arbre
+ * du verger, `objet` est son grand pot (objet déplaçable) et `case` le coin de ce pot.
+ */
 export interface CultureEnPlace<E> {
   index: number;
   case: CaseFerme;
   etat: E;
+  objet?: ArbrePotId;
 }
-
-const enPlace = <E>(
-  ferme: Ferme,
-  extension: CaseCulture['extension'],
-  etat: (n: number) => E,
-): CultureEnPlace<E>[] =>
-  casesCultures(ferme)
-    .filter((c) => c.extension === extension)
-    .map((c) => ({ index: c.index, case: { i: c.i, j: c.j }, etat: etat(c.index) }));
 
 /** Les parcelles du potager (vide si pas acheté), avec leur case et leur état à `t`. */
 export function parcellesPotager(ferme: Ferme, t: number): CultureEnPlace<EtatParcelle>[] {
-  return enPlace(ferme, 'potager', (n) => etatParcelle(ferme, n, t));
+  return casesCultures(ferme)
+    .filter((c) => c.extension === 'potager')
+    .map((c) => ({
+      index: c.index,
+      case: { i: c.i, j: c.j },
+      etat: etatParcelle(ferme, c.index, t),
+    }));
 }
 
-/** Les emplacements d'arbres du verger (vide si pas acheté), avec leur case et leur état à `t`. */
+/**
+ * Les arbres du verger (vide si pas acheté), chacun dans son grand pot déplaçable (ARBRES_POTS) :
+ * la case du coin du pot (disposition) et l'état de l'arbre à `t`.
+ */
 export function arbresVerger(ferme: Ferme, t: number): CultureEnPlace<EtatArbre>[] {
-  return enPlace(ferme, 'verger', (n) => etatArbre(ferme, n, t));
+  if (!ferme.achats.includes('verger')) return [];
+  return EMPLACEMENTS_VERGER.flatMap((_, n) => {
+    const objet = ARBRES_POTS[n];
+    const pose = objet ? ferme.disposition[objet] : undefined;
+    return objet && pose
+      ? [{ index: n, case: { i: pose.i, j: pose.j }, etat: etatArbre(ferme, n, t), objet }]
+      : [];
+  });
 }
 
 /** Ce que fait le toucher d'une parcelle à `t` : planter (vide), récolter (prête), rien (pousse). */

@@ -24,7 +24,8 @@ import { textureRecolte } from './iconesCultures';
 import { GEO, MAT_INVISIBLE, matLumineux, matOmbreDouce } from './partage';
 import type { Palette } from './palettes';
 import { usePlan } from './planContexte';
-import { cleCase } from './placementScene';
+import { ObjetPose } from './Placement3D';
+import { cleCase, type DeplacementEnScene, type PlacementEnScene } from './placementScene';
 import type { CulturesEnScene } from './marcheScene';
 
 /*
@@ -228,31 +229,51 @@ function Zone({
     [],
   );
   const h = culture.dessin.hauteur;
+  // Le grand pot d'un arbre est un objet déplaçable : `objet-<id>` le fait prendre au doigt
+  // (GestePlacement), même par son feuillage.
   return (
-    <mesh
-      name={`${culture.genre}-${culture.index}`}
-      userData={{ culture: culture.genre, index: culture.index }}
-      geometry={GEO.cube}
-      material={MAT_INVISIBLE}
-      position={[culture.x, h / 2, culture.z]}
-      scale={[0.98, h, 0.98]}
-      onClick={(ev: ThreeEvent<MouseEvent>) => {
-        ev.stopPropagation();
-        if (ev.delta > SEUIL_GLISSE) return;
-        if (onToucher) onToucher(culture.index);
-        else onAutre?.();
-      }}
-      onPointerOver={(ev) => {
-        if (!onToucher) return;
-        ev.stopPropagation();
-        document.body.style.cursor = 'pointer';
-        curseur.current = true;
-      }}
-      onPointerOut={() => {
-        if (curseur.current) document.body.style.cursor = '';
-        curseur.current = false;
-      }}
-    />
+    <group name={culture.objet ? `objet-${culture.objet}` : ''}>
+      <mesh
+        name={`${culture.genre}-${culture.index}`}
+        userData={{ culture: culture.genre, index: culture.index }}
+        geometry={GEO.cube}
+        material={MAT_INVISIBLE}
+        position={[culture.x, h / 2, culture.z]}
+        scale={culture.objet ? [1.9, h, 1.9] : [0.98, h, 0.98]}
+        onClick={(ev: ThreeEvent<MouseEvent>) => {
+          ev.stopPropagation();
+          if (ev.delta > SEUIL_GLISSE) return;
+          if (onToucher) onToucher(culture.index);
+          else onAutre?.();
+        }}
+        onPointerOver={(ev) => {
+          if (!onToucher) return;
+          ev.stopPropagation();
+          document.body.style.cursor = 'pointer';
+          curseur.current = true;
+        }}
+        onPointerOut={() => {
+          if (curseur.current) document.body.style.cursor = '';
+          curseur.current = false;
+        }}
+      />
+    </group>
+  );
+}
+
+/** Un arbre seul dans son grand pot (celui qu'on déplace), dessiné à l'origine de son ObjetPose. */
+function ArbreSouleve({ palette, culture }: { palette: Palette; culture: CulturePosee }) {
+  const parForme = useMemo(() => {
+    const m = new Map<FormePiece, Piece[]>(FORMES.map((f) => [f, []]));
+    for (const q of culture.dessin.pieces) m.get(q.g)!.push(q);
+    return m;
+  }, [culture.dessin]);
+  return (
+    <>
+      {FORMES.map((f) => (
+        <Pieces key={f} geometrie={GEO[f]} pieces={parForme.get(f)!} palette={palette} />
+      ))}
+    </>
   );
 }
 
@@ -277,6 +298,8 @@ export function Cultures({
   cultures,
   caches,
   mouvementReduit = false,
+  placement,
+  deplacement,
   onToucherParcelle,
   onToucherArbre,
   onAutre,
@@ -284,6 +307,9 @@ export function Cultures({
   palette: Palette;
   cultures: CulturesEnScene | null | undefined;
   caches: ReadonlySet<string>;
+  /** Les poses des objets : le grand pot qu'on déplace se soulève (ObjetPose). */
+  placement?: PlacementEnScene | undefined;
+  deplacement?: DeplacementEnScene | null | undefined;
   mouvementReduit?: boolean | undefined;
   onToucherParcelle?: ((n: number) => void) | undefined;
   onToucherArbre?: ((n: number) => void) | undefined;
@@ -297,11 +323,15 @@ export function Cultures({
   const arbres = cultures?.arbres ?? [];
   const cle = cleCultures(parcelles, arbres);
   // Même dessin tant que rien ne change d'étape (les états changent à chaque tic).
-  const posees = useMemo(
+  const souleve = deplacement?.objet;
+  const toutes = useMemo(
     () => culturesPosees(parcelles, arbres),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cle],
   );
+  // L'arbre qu'on déplace quitte le lot et se soulève dans son ObjetPose.
+  const levee = placement && souleve ? toutes.find((c) => c.objet === souleve) : undefined;
+  const posees = useMemo(() => toutes.filter((c) => c !== levee), [toutes, levee]);
   const cleCaches = decor.map((d) => (caches.has(cleCase(d.case)) ? '1' : '0')).join('');
   const tout = useMemo(() => {
     const visibles = decor.filter((_, k) => cleCaches[k] !== '1');
@@ -325,7 +355,7 @@ export function Cultures({
     );
     return { parForme, ombres, etincelles };
   }, [decor, cleCaches, posees]);
-  if (decor.length === 0 && posees.length === 0) return null;
+  if (decor.length === 0 && toutes.length === 0) return null;
   return (
     <group name="cultures">
       <Ombres palette={palette} ombres={tout.ombres} />
@@ -351,6 +381,18 @@ export function Cultures({
           onAutre={onAutre}
         />
       ))}
+      {levee?.objet && placement && (
+        <ObjetPose
+          objet={levee.objet}
+          ombre={levee.dessin.ombre ?? undefined}
+          palette={palette}
+          placement={placement}
+          deplacement={deplacement}
+          mouvementReduit={mouvementReduit}
+        >
+          <ArbreSouleve palette={palette} culture={levee} />
+        </ObjetPose>
+      )}
     </group>
   );
 }

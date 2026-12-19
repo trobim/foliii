@@ -1,4 +1,5 @@
 import {
+  ARBRES_POTS,
   ACCES_FIXES_PAR_TAILLE,
   CABANE_DEPART_PAR_TAILLE,
   CABANE_NIVEAUX,
@@ -9,6 +10,7 @@ import {
   NIDS,
   TAILLES_FERME,
   bornesGrille,
+  estArbrePot,
   type AchatId,
   type CoteAcces,
   type ObjetDeplacable,
@@ -22,6 +24,7 @@ import {
   casesCultures,
   estExtension,
   rectangleAvec,
+  repereArbre,
   type BandesParCote,
 } from './extensions';
 import { nidDe } from './nids';
@@ -76,6 +79,17 @@ export type RaisonPose = 'hors' | 'occupe' | 'bloque' | 'nidOccupe';
 export type VerdictPose = { ok: true } | { ok: false; raison: RaisonPose };
 
 const ROTATIONS: readonly Rotation[] = [0, 1, 2, 3];
+
+/**
+ * Petites plantes du décor (« tout se déplace », Fabio, 19 décembre 2026 ; PlanteId de content) :
+ * des objets légers. Une plante n'est jamais un mur (elle ne bouche ni accès ni chemin, les cochons
+ * d'Inde passent à côté), et ne compte pas comme case prise pour poser un autre objet : posé dessus,
+ * cet objet la pousse sur la case valide la plus proche (`reparerDisposition`, les plantes sont en
+ * fin de OBJETS_DEPLACABLES). Une plante, elle, ne se pose ni sur un objet ni sur une autre plante,
+ * ni devant la porte de la cabane, ni sur le portillon. Le chemin de la cabane les contourne quand
+ * il le peut (`cheminCabane`).
+ */
+const estLeger = (id: ObjetId): boolean => objetDe(id).plante !== undefined;
 
 function objetDe(id: ObjetId): ObjetDeplacable {
   const o = OBJETS_DEPLACABLES.find((x) => x.id === id);
@@ -258,6 +272,13 @@ function tailleTournee(
 function poseDepart(o: ObjetDeplacable, taille: number = FERME_GRILLE.tailleDepart): Pose {
   const cabane = o.id === 'cabane' ? CABANE_DEPART_PAR_TAILLE[taille] : undefined;
   if (cabane) return { ...cabane };
+  if (o.plante) {
+    // Une plante de la lisière (colonnes et rangées 0, 1, 6, 7 de la ferme de départ) suit son
+    // bord quand la ferme gagne un anneau (comme le décor d'avant, `versLeBord` de la scène).
+    const d = (taille - FERME_GRILLE.tailleDepart) / 2;
+    const suit = (v: number) => (v <= 1 ? v - d : v >= 6 ? v + d : v);
+    return { i: suit(o.caseDepart.i), j: suit(o.caseDepart.j), rotation: o.rotationDepart };
+  }
   return { i: o.caseDepart.i, j: o.caseDepart.j, rotation: o.rotationDepart };
 }
 
@@ -440,10 +461,14 @@ function atteignables(pl: Plateau, murs: readonly boolean[]): boolean[] {
   return vu;
 }
 
-/** Murs d'une disposition : le décor (rien, depuis l'étape B) et les cases des objets posés. */
-function mursDe(pl: Plateau, posees: readonly Posee[]): boolean[] {
+/**
+ * Murs d'une disposition : le décor (les cultures) et les cases des objets posés, sans les plantes
+ * (jamais des murs), sauf `avecPlantes` (le chemin de la cabane les contourne s'il le peut).
+ */
+function mursDe(pl: Plateau, posees: readonly Posee[], avecPlantes = false): boolean[] {
   const murs = pl.mursDecor.slice();
   for (const p of posees) {
+    if (!avecPlantes && estLeger(p.id)) continue;
     for (const c of casesSur(pl, p.id, p.pose, p.pose.rotation)) murs[indice(pl, c)] = true;
   }
   return murs;
@@ -493,7 +518,10 @@ function verifierParmi(
     return { ok: false, raison: 'hors' };
   }
   const prises = new Set<number>();
+  // Un objet se pose sur une plante (elle s'écartera) ; une plante ne se pose sur rien.
+  const leger = estLeger(objet);
   for (const p of autres) {
+    if (!leger && estLeger(p.id)) continue;
     for (const c of casesSur(pl, p.id, p.pose, p.pose.rotation)) prises.add(indice(pl, c));
   }
   // Devant la porte de la cabane (déjà posée), on ne pose rien : « accès strict ».
@@ -562,6 +590,21 @@ export function dispositionValide(ferme: Ferme): boolean {
       prises.add(k);
     }
   }
+  // Une plante devant la porte de la cabane : on n'y pose rien, pas même une fleur.
+  const devant = devantCabane(pl, posees);
+  if (
+    devant &&
+    dansLaGrille(pl, devant) &&
+    posees.some(
+      (p) =>
+        estLeger(p.id) &&
+        casesSur(pl, p.id, p.pose, p.pose.rotation).some(
+          (c) => c.i === devant.i && c.j === devant.j,
+        ),
+    )
+  ) {
+    return false;
+  }
   return accesOuverts(pl, posees);
 }
 
@@ -590,9 +633,15 @@ export function casesAtteignablesAvec(
       casesAccesSur(pl, p.id, p.pose, p.pose.rotation).some((c) => vu[indice(pl, c)]),
   );
   if (!ouverts) return null;
+  // Les cases des plantes ne sont pas des murs, mais elles ne sont pas libres pour autant.
+  const plantes = mursDe(
+    pl,
+    posees.filter((p) => estLeger(p.id)),
+    true,
+  );
   const cases: CaseFerme[] = [];
   for (let k = 0; k < vu.length; k++) {
-    if (vu[k] && !pl.interdites.has(k)) cases.push(caseDe(pl, k));
+    if (vu[k] && !pl.interdites.has(k) && !plantes[k]) cases.push(caseDe(pl, k));
   }
   return cases;
 }
@@ -639,11 +688,10 @@ export function cheminCabane(ferme: Ferme): CaseFerme[] {
   if (!cabane || !estRotation(cabane.pose.rotation)) return [];
   const devant = porteSur(pl, cabane.pose, cabane.pose.rotation).devant;
   if (!dansLaGrille(pl, devant)) return [];
-  const murs = mursDe(
-    pl,
-    posees.filter((p) => estRotation(p.pose.rotation)),
-  );
-  const dist = distancesAuPortillon(pl, murs);
+  const bienPosees = posees.filter((p) => estRotation(p.pose.rotation));
+  // Le chemin contourne les plantes s'il le peut ; sinon ses pavés passent sous elles.
+  let dist = distancesAuPortillon(pl, mursDe(pl, bienPosees, true));
+  if (dist[indice(pl, devant)]! < 0) dist = distancesAuPortillon(pl, mursDe(pl, bienPosees));
   if (dist[indice(pl, devant)]! < 0) return [];
   const chemin: CaseFerme[] = [devant];
   let ici = devant;
@@ -707,14 +755,18 @@ export function deplacerObjet(
     const cle = v.raison === 'bloque' || v.raison === 'nidOccupe' ? v.raison : 'refuse';
     return { ok: false, ferme, message: message(cle) };
   }
-  return {
-    ok: true,
-    ferme: {
-      ...ferme,
-      disposition: { ...ferme.disposition, [objet]: { i: vers.i, j: vers.j, rotation } },
-    },
-    message: message('pose'),
+  const posee = {
+    ...ferme,
+    disposition: { ...ferme.disposition, [objet]: { i: vers.i, j: vers.j, rotation } },
   };
+  // Posé sur une plante : la plante s'écarte sur la case libre la plus proche. Si elle ne trouve
+  // aucune place (ferme pleine), la pose est refusée : jamais d'autre objet déplacé.
+  const g = reparerDisposition(posee);
+  const intacte = objetsPresents(posee).every(
+    (id) => estLeger(id) || memePose(g.disposition[id], posee.disposition[id]),
+  );
+  if (!intacte || !dispositionValide(g)) return { ok: false, ferme, message: message('refuse') };
+  return { ok: true, ferme: g, message: message('pose') };
 }
 
 const memePose = (a: Pose, b: Pose) => a.i === b.i && a.j === b.j && a.rotation === b.rotation;
@@ -734,17 +786,35 @@ const rotationsDepuis = (premiere: Rotation): Rotation[] => [
  * la première (`plusProche`) ; sinon, plus une seule place : sa pose de départ quand même
  * (l'achat n'est jamais bloqué). L'objet d'une extension (son nid) se pose au milieu de la
  * partie de la bande achetée en face de la ferme de la cabane (`bandesFerme`, rotation de
- * départ), ou à la pose valide la plus proche dans la bande, sinon dans toute la ferme.
+ * départ), ou à la pose valide la plus proche dans la bande, sinon dans toute la ferme. Un arbre
+ * du verger (grand pot) se pose de même, mais à son repère (`repereArbre`). Les objets de
+ * `ignorer` (pas encore posés) ne comptent pas.
  */
-export function caseApparition(ferme: Ferme, objet: ObjetId): Pose {
+export function caseApparition(
+  ferme: Ferme,
+  objet: ObjetId,
+  ignorer: ReadonlySet<ObjetId> = new Set(),
+): Pose {
   const pl = plateauDe(ferme);
   const o = objetDe(objet);
-  const autres = autresPresents(ferme, objet);
+  // Les objets pas encore posés (`ignorer` : ceux du même achat qui viennent après lui) ne comptent pas.
+  const autres = autresPresents(ferme, objet).filter((p) => !ignorer.has(p.id));
   // L'objet d'une extension (le 2e nid) se pose au milieu de sa bande, ou au plus près.
   const bande =
     o.achat !== undefined && estExtension(o.achat)
       ? bandesFerme(ferme).find((b) => b.id === o.achat)
       : undefined;
+  // Un arbre du verger (grand pot) se pose à son repère dans la bande (EMPLACEMENTS_VERGER), ou au
+  // plus près dans la bande, sinon dans toute la ferme.
+  const repere = estArbrePot(objet) ? repereArbre(ferme, ARBRES_POTS.indexOf(objet)) : null;
+  if (bande && repere) {
+    const rotations = rotationsDepuis(o.rotationDepart);
+    return (
+      plusProche(pl, autres, objet, repere, rotations, bande) ??
+      plusProche(pl, autres, objet, repere, rotations) ??
+      poseDepart(o, pl.taille)
+    );
+  }
   if (bande) {
     const { largeur, profondeur } = tailleTournee(pl, o, o.rotationDepart);
     // Le milieu de la partie de la bande en face de la ferme de la cabane (sans les coins pris
@@ -816,22 +886,47 @@ function evoluerCabane(ferme: Ferme): Ferme {
       plusProche(pl, [], 'cabane', ici, rotationsDepuis(rotation)) ??
       depart;
   }
-  return { ...ferme, disposition: { ...ferme.disposition, cabane: pose } };
+  const disposition: Disposition = { ...ferme.disposition, cabane: pose };
+  // Les plantes que le joueur n'a pas déplacées suivent leur bord (pose de départ de la taille),
+  // et les grands pots du verger restés à leur repère suivent la bande du verger.
+  if (avant !== undefined) {
+    for (const o of OBJETS_DEPLACABLES) {
+      if (o.plante && memePose(disposition[o.id], poseDepart(o, avant))) {
+        disposition[o.id] = poseDepart(o, pl.taille);
+      }
+    }
+    ARBRES_POTS.forEach((id, n) => {
+      const p = disposition[id];
+      const avantIci = repereArbre(ferme, n, avant);
+      const apres = repereArbre(ferme, n);
+      if (p && avantIci && apres && p.i === avantIci.i && p.j === avantIci.j) {
+        disposition[id] = { ...apres, rotation: p.rotation };
+      }
+    });
+  }
+  return { ...ferme, disposition };
 }
 
 /**
  * J6 : y a-t-il une place pour ce que cet achat fait apparaître ? Vrai si, une fois l'achat fait
  * et ses objets posés (`caseApparition`), la disposition va (dans la grille, sans chevauchement,
- * accès atteignables), sans déplacer aucun autre objet. Vrai pour un achat sans objet.
+ * accès atteignables), sans déplacer aucun autre objet (une petite plante recouverte s'écarte). Vrai pour un achat sans objet.
  */
 export function aDeLaPlacePour(ferme: Ferme, achat: AchatId): boolean {
   const objets = OBJETS_DEPLACABLES.filter((o) => o.achat === achat);
   if (objets.length === 0) return true;
   let f: Ferme = { ...ferme, achats: [...ferme.achats, achat] };
+  const restent = new Set(objets.map((o) => o.id));
   for (const o of objets) {
-    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id) } };
+    restent.delete(o.id);
+    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id, restent) } };
   }
-  return dispositionValide(f);
+  // Les petites plantes recouvertes s'écartent : elles ne comptent pas comme « déplacées ».
+  const g = reparerDisposition(f);
+  return (
+    dispositionValide(g) &&
+    objetsPresents(f).every((id) => estLeger(id) || memePose(g.disposition[id], f.disposition[id]))
+  );
 }
 
 /**
@@ -842,9 +937,11 @@ export function aDeLaPlacePour(ferme: Ferme, achat: AchatId): boolean {
  */
 export function poserAchat(ferme: Ferme, achat: AchatId): Ferme {
   let f = CABANE_NIVEAUX.includes(achat) ? evoluerCabane(ferme) : ferme;
+  const restent = new Set(OBJETS_DEPLACABLES.filter((o) => o.achat === achat).map((o) => o.id));
   for (const o of OBJETS_DEPLACABLES) {
     if (o.achat !== achat) continue;
-    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id) } };
+    restent.delete(o.id);
+    f = { ...f, disposition: { ...f.disposition, [o.id]: caseApparition(f, o.id, restent) } };
   }
   return reparerDisposition(f);
 }
@@ -854,7 +951,8 @@ export function poserAchat(ferme: Ferme, achat: AchatId): Ferme {
  * sauvegarde d'avant la rotation ou d'une ferme plus grande, contenu changé, bricolée). Règle de
  * relogement, déterministe :
  * 1. dans l'ordre de OBJETS_DEPLACABLES, chaque objet présent garde sa pose si elle va avec ceux
- *    déjà gardés ;
+ *    déjà gardés (les petites plantes passent après tous les autres objets, relogés compris : un
+ *    objet posé sur une plante la pousse) ;
  * 2. puis, dans le même ordre, chaque objet qui n'a pas été gardé prend la pose valide la plus
  *    proche de la sienne (`plusProche` : distance du coin, sa rotation d'abord à égalité, puis
  *    les autres rotations, puis le plus petit j, puis le plus petit i) ;
@@ -879,20 +977,30 @@ function reloger(ferme: Ferme): Ferme | null {
   const pl = plateauDe(ferme);
   const disposition: Disposition = { ...ferme.disposition };
   const posees: Posee[] = [];
-  const aReloger: ObjetId[] = [];
-  for (const id of objetsPresents(ferme)) {
-    const ici = disposition[id];
-    if (verifierParmi(pl, posees, id, ici, ici.rotation).ok) posees.push({ id, pose: ici });
-    else aReloger.push(id);
-  }
-  for (const id of aReloger) {
-    const ici = disposition[id];
-    const repere = { i: Number.isFinite(ici.i) ? ici.i : 0, j: Number.isFinite(ici.j) ? ici.j : 0 };
-    const rotations = rotationsDepuis(estRotation(ici.rotation) ? ici.rotation : 0);
-    const pose = plusProche(pl, posees, id, repere, rotations);
-    if (!pose) return null;
-    disposition[id] = pose;
-    posees.push({ id, pose });
+  // Les objets d'abord, puis les petites plantes : un objet relogé sur une plante la pousse.
+  const presents = objetsPresents(ferme);
+  for (const groupe of [
+    presents.filter((id) => !estLeger(id)),
+    presents.filter((id) => estLeger(id)),
+  ]) {
+    const aReloger: ObjetId[] = [];
+    for (const id of groupe) {
+      const ici = disposition[id];
+      if (verifierParmi(pl, posees, id, ici, ici.rotation).ok) posees.push({ id, pose: ici });
+      else aReloger.push(id);
+    }
+    for (const id of aReloger) {
+      const ici = disposition[id];
+      const repere = {
+        i: Number.isFinite(ici.i) ? ici.i : 0,
+        j: Number.isFinite(ici.j) ? ici.j : 0,
+      };
+      const rotations = rotationsDepuis(estRotation(ici.rotation) ? ici.rotation : 0);
+      const pose = plusProche(pl, posees, id, repere, rotations);
+      if (!pose) return null;
+      disposition[id] = pose;
+      posees.push({ id, pose });
+    }
   }
   const g = { ...ferme, disposition };
   return dispositionValide(g) ? g : null;
