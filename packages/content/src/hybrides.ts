@@ -16,6 +16,7 @@
  *
  * Comme neige.ts, ces fichiers n'importent que des types de ./index (sinon boucle d'import).
  * ========================================================================== */
+import { traduire } from '@foliii/langues';
 import type { MondeId, Recette, TypeCochon, TypeId } from './index';
 import { HYBRIDES_NEIGE } from './hybridesNeige';
 import {
@@ -86,7 +87,7 @@ export const RECETTES_HYBRIDES: readonly Recette[] = TYPES_HYBRIDES.map((t) => {
 });
 
 /** Textes du carnet (70 caractères au plus). */
-export const TEXTES_HYBRIDES = {
+export const TEXTES_HYBRIDES = traduire({
   /** Page cachée, monde ouvert : comment l'obtenir. */
   indice: 'Un copain {monde} + un cochon d’Inde de la ferme, au nid…',
   indiceMelange: 'Un copain {monde} + un copain {autre}, au nid…',
@@ -96,4 +97,4 @@ export const TEXTES_HYBRIDES = {
     jungle: 'de la Jungle',
     espace: 'de l’Espace',
   },
-} as const;
+});

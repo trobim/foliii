@@ -20,6 +20,7 @@ export * from './compte';
 
 /* J3 : placement libre des objets sur la grille de la ferme (voir placement.ts). */
 export * from './placement';
+import { traduire, traduireListe } from '@foliii/langues';
 import { TEXTES_COMPTE } from './compte';
 
 /* Maison en modules : chambre, cuisine, salle de jeu, tunnels, étages (voir maison.ts). */
@@ -141,7 +142,7 @@ export interface Nourriture {
  * garde-manger). « Légumes » n'est plus dans le menu : on donne de vraies carottes, salades et
  * pissenlits du garde-manger (LEGUMES, cultures.ts).
  */
-export const NOURRITURES: readonly Nourriture[] = [
+export const NOURRITURES: readonly Nourriture[] = traduireListe([
   { id: 'foin', nom: 'Foin', emoji: '🌾', rassasie: 25, bonheur: 8 },
   { id: 'legumes', nom: 'Légumes', emoji: '🥕', rassasie: 20, bonheur: 6, retireeDuMenu: true },
   { id: 'granules', nom: 'Granulés', emoji: '🥣', rassasie: 35, bonheur: 2, comptee: true },
@@ -153,7 +154,7 @@ export const NOURRITURES: readonly Nourriture[] = [
     bonheur: 40,
     rare: true,
   },
-];
+]);
 
 /** Stock de champignons exotiques : il se recharge tout seul avec le temps. */
 export const CHAMPIGNONS = {
@@ -219,7 +220,7 @@ export const VISAGES = { content: '😊', bof: '😐', triste: '😟' } as const
  * « petit creux », « ronronner », « plus faim », « déjà toute propre », « Re-bonjour »...) et par
  * game-core (texte de `boit`) : les changer demande de changer ces tests.
  */
-export const TEXTES = {
+export const TEXTES = traduire({
   /** Piquou, le cactus kawaii mascotte (nom validé par Fabio). */
   nomCactus: 'Piquou',
   cactus: {
@@ -583,7 +584,7 @@ export const TEXTES = {
       biberon: 'Biberon rempli à {n} %',
     },
   },
-} as const;
+});
 
 /**
  * Popcorn et Chocolat sont les vrais cochons d'Inde du fils de Fabio : les plus rares et
@@ -616,10 +617,10 @@ export interface Sexe {
   symbole: string;
 }
 
-export const SEXES: readonly Sexe[] = [
+export const SEXES: readonly Sexe[] = traduireListe([
   { id: 'male', libelle: 'Mâle', symbole: '♂' },
   { id: 'femelle', libelle: 'Femelle', symbole: '♀' },
-];
+]);
 
 export type RareteId = 'commun' | 'peu-commun' | 'rare' | 'epique' | 'legendaire';
 
@@ -638,24 +639,24 @@ export interface Rarete {
 }
 
 /** Du plus courant au plus rare. La somme des chances fait 100. */
-export const RARETES: readonly Rarete[] = [
+export const RARETES: readonly Rarete[] = traduireListe([
   { id: 'commun', libelle: 'Commun', couleur: '#b9ae9f', chance: 75, surprise: false },
   { id: 'peu-commun', libelle: 'Peu commun', couleur: '#8ab933', chance: 20, surprise: false },
   { id: 'rare', libelle: 'Rare', couleur: '#7fb6f5', chance: 3, surprise: true },
   { id: 'epique', libelle: 'Épique', couleur: '#b48ad8', chance: 1.8, surprise: true },
   { id: 'legendaire', libelle: 'Légendaire', couleur: '#e8b84a', chance: 0.2, surprise: true },
-];
+]);
 
 /** Monde d'origine affiché dans le carnet. La Prairie est le monde de la ferme du début. */
 export type OrigineId = 'prairie' | MondeId;
 
-export const ORIGINES: Readonly<Record<OrigineId, { nom: string; emoji: string }>> = {
+export const ORIGINES: Readonly<Record<OrigineId, { nom: string; emoji: string }>> = traduireListe({
   prairie: { nom: 'Prairie', emoji: '🌿' },
   neige: { nom: 'Neige', emoji: '❄️' },
   volcan: { nom: 'Volcan', emoji: '🌋' },
   espace: { nom: 'Espace', emoji: '🚀' },
   jungle: { nom: 'Jungle', emoji: '🌴' },
-};
+});
 
 export type TypeId =
   | 'americain'
@@ -775,7 +776,7 @@ export interface TypeCochon {
  * Les pages du carnet, dans l'ordre d'affichage. Les vraies races sont de vraies races de
  * cochons d'Inde (un peu éducatif) ; Skinny et Doré sont les surprises de J2.
  */
-export const TYPES: readonly TypeCochon[] = [
+export const TYPES: readonly TypeCochon[] = traduireListe([
   {
     id: 'americain',
     nom: 'Américain',
@@ -1075,7 +1076,7 @@ export const TYPES: readonly TypeCochon[] = [
     },
   },
   ...TYPES_HYBRIDES,
-];
+]);
 
 export interface Recette {
   /** Ordre sans importance : A × B = B × A. Un héros compte comme sa race d'héritage. */
@@ -1314,7 +1315,7 @@ export interface CartePostale {
  * Les cartes à collectionner, dans l'ordre d'arrivée : le 1er voyage rapporte la 1re carte, et
  * ainsi de suite, puis on recommence (doubles). Pas de hasard : 8 voyages = collection complète.
  */
-export const CARTES_POSTALES: readonly CartePostale[] = [
+export const CARTES_POSTALES: readonly CartePostale[] = traduireListe([
   {
     id: 'machu-picchu',
     lieu: 'Machu Picchu',
@@ -1371,6 +1372,6 @@ export const CARTES_POSTALES: readonly CartePostale[] = [
     couleur: '#e4dcf2',
     texte: '{nom} a un nouvel ami lama 🦙',
   },
-];
+]);
 /* Appui long sur un objet : bouger, vendre, ranger ; la réserve (voir reserve.ts). */
 export * from './reserve';

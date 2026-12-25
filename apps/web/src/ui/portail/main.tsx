@@ -2,8 +2,6 @@
 import '../zodSansJit';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '../../style.css';
-import './portail.css';
 import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
 import { stockageNavigateur } from '../sauvegarde';
 import { Portail } from './Portail';

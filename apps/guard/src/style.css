@@ -779,8 +779,12 @@ dialog h2 {
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     margin-top: 10px;
   }
+  /* Le texte peut prendre deux lignes : l'image lui laisse la place, le bouton reste entier. */
   .vedette {
-    width: 72px;
+    width: auto;
+    max-width: 110px;
+    height: clamp(48px, calc(var(--h) - 262px), 96px);
+    object-fit: contain;
   }
   .moisson img,
   .moisson img:nth-child(2) {

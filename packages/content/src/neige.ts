@@ -22,6 +22,7 @@
  * Ce fichier n'importe que des types de ./index (pas de valeur) : index.ts le réexporte,
  * et un import de valeur créerait une boucle d'import.
  * ========================================================================== */
+import { traduire, traduireListe } from '@foliii/langues';
 import type { MondeId, NourritureId, TypeId } from './index';
 
 const SECONDE = 1000;
@@ -192,54 +193,55 @@ export const NOMS_GIVRE: readonly string[] = [
 export type DecorNeigeId =
   'porte' | 'ile' | 'grotte' | 'mare' | 'toboggan' | 'sapin' | 'igloo' | 'chemin' | 'pont';
 
-export const DECOR_NEIGE: Readonly<Record<DecorNeigeId, { nom: string; description: string }>> = {
-  porte: {
-    nom: 'Porte de glace',
-    description:
-      'Arche ronde en blocs de glace bleu pâle, neige dodue sur le dessus, petits glaçons, ' +
-      'tourbillon bleu et blanc au centre, flocon brodé en haut. Posée au bord de la ferme, ' +
-      'avec une pancarte en bois et un cadenas « 10 » tant qu’elle est fermée.',
-  },
-  ile: {
-    nom: 'Mont Givre',
-    description:
-      'Île carrée flottante en dalles de neige feutrée bleu-blanc aux bords arrondis, tranche ' +
-      'de glace bleu clair dessous, petits glaçons sur le bord. Même grille que la ferme.',
-  },
-  grotte: {
-    nom: 'Grotte de glace',
-    description:
-      'Grosse voûte de glace bleu ciel scintillante, entrée ronde et sombre, rochers enneigés ' +
-      'autour. Fermée au début par un mur de glace givré qui fond quand elle s’ouvre.',
-  },
-  mare: {
-    nom: 'Mare gelée',
-    description: 'Mare ronde en glace bleu lisse et brillante, bord de neige dodu.',
-  },
-  toboggan: {
-    nom: 'Toboggan de glace',
-    description:
-      'Pente de glace bleu translucide en forme de toboggan doux, paillettes de givre, née de la ' +
-      'mare quand Poupi utilise son pouvoir. Les Givre y glissent.',
-  },
-  sapin: {
-    nom: 'Sapin enneigé',
-    description: 'Sapin rond en feutrine vert sapin, trois étages dodus couverts de neige.',
-  },
-  igloo: {
-    nom: 'Igloo',
-    description: 'Petit igloo en blocs de neige arrondis, entrée en tunnel, joints bleutés.',
-  },
-  chemin: {
-    nom: 'Chemin de neige',
-    description:
-      'Galets de neige ronds et dodus qui flottent en file entre la ferme et l’île, petits nuages.',
-  },
-  pont: {
-    nom: 'Pont de bois',
-    description: 'Petit pont arrondi en bois clair, rambardes rondes, neige sur les poteaux.',
-  },
-};
+export const DECOR_NEIGE: Readonly<Record<DecorNeigeId, { nom: string; description: string }>> =
+  traduireListe({
+    porte: {
+      nom: 'Porte de glace',
+      description:
+        'Arche ronde en blocs de glace bleu pâle, neige dodue sur le dessus, petits glaçons, ' +
+        'tourbillon bleu et blanc au centre, flocon brodé en haut. Posée au bord de la ferme, ' +
+        'avec une pancarte en bois et un cadenas « 10 » tant qu’elle est fermée.',
+    },
+    ile: {
+      nom: 'Mont Givre',
+      description:
+        'Île carrée flottante en dalles de neige feutrée bleu-blanc aux bords arrondis, tranche ' +
+        'de glace bleu clair dessous, petits glaçons sur le bord. Même grille que la ferme.',
+    },
+    grotte: {
+      nom: 'Grotte de glace',
+      description:
+        'Grosse voûte de glace bleu ciel scintillante, entrée ronde et sombre, rochers enneigés ' +
+        'autour. Fermée au début par un mur de glace givré qui fond quand elle s’ouvre.',
+    },
+    mare: {
+      nom: 'Mare gelée',
+      description: 'Mare ronde en glace bleu lisse et brillante, bord de neige dodu.',
+    },
+    toboggan: {
+      nom: 'Toboggan de glace',
+      description:
+        'Pente de glace bleu translucide en forme de toboggan doux, paillettes de givre, née de la ' +
+        'mare quand Poupi utilise son pouvoir. Les Givre y glissent.',
+    },
+    sapin: {
+      nom: 'Sapin enneigé',
+      description: 'Sapin rond en feutrine vert sapin, trois étages dodus couverts de neige.',
+    },
+    igloo: {
+      nom: 'Igloo',
+      description: 'Petit igloo en blocs de neige arrondis, entrée en tunnel, joints bleutés.',
+    },
+    chemin: {
+      nom: 'Chemin de neige',
+      description:
+        'Galets de neige ronds et dodus qui flottent en file entre la ferme et l’île, petits nuages.',
+    },
+    pont: {
+      nom: 'Pont de bois',
+      description: 'Petit pont arrondi en bois clair, rambardes rondes, neige sur les poteaux.',
+    },
+  });
 
 /* ============================================================================
  * Textes. Public 10-13 ans : courts, vivants, jamais de punition, pas d'émoji système.
@@ -249,7 +251,7 @@ export const DECOR_NEIGE: Readonly<Record<DecorNeigeId, { nom: string; descripti
  * Vocabulaire : on « apprivoise » et on « adopte », jamais on n'attrape ni on ne capture.
  * ========================================================================== */
 
-export const TEXTES_NEIGE = {
+export const TEXTES_NEIGE = traduire({
   /** Libellés d'écran et noms accessibles (30 caractères au plus). */
   libelles: {
     /** Nom de l'île (voir rendu NEIGE-B2). */
@@ -374,4 +376,4 @@ export const TEXTES_NEIGE = {
     indiceGivre: 'Des Givre sauvages se promènent au Mont Givre.',
     indicePoupi: 'Poupi se cache dans la grotte de glace du Mont Givre.',
   },
-} as const;
+});

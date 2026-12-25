@@ -1,3 +1,4 @@
+import { t } from '@foliii/langues';
 import { adresse, paysage } from './images';
 import { NIVEAUX_PAR_MONDE, aBoss, mondeDe, tourDe, type Progression } from './regles';
 import { MONDES } from './textes';
@@ -20,7 +21,7 @@ function rondin(n: number, p: Progression): string {
   const [x, y] = place((n - 1) % NIVEAUX_PAR_MONDE);
   const grains = `<img src="${adresse('grain')}" alt="" />`.repeat(etoiles);
   return `<button type="button" class="rondin${ici ? ' ici' : ''}" data-n="${n}"
-    data-x="${x * 100}" data-y="${y * 100}" aria-label="Niveau ${n}" ${n > p.niveau ? 'disabled' : ''}>
+    data-x="${x * 100}" data-y="${y * 100}" aria-label="${t('Niveau {n}', { n })}" ${n > p.niveau ? 'disabled' : ''}>
     ${ici ? `<img class="heros" src="${adresse('popcorn')}" alt="" />` : ''}
     ${!ici && aBoss(n) ? `<img class="tete" src="${adresse('boss')}" alt="" />` : ''}
     <b>${n}</b>

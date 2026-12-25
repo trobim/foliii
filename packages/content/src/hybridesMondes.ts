@@ -3,6 +3,7 @@
  * And then the mixes in between the ones from all the worlds ») : un par race de la ferme et par
  * monde, puis un par duo de mondes. Règles : hybrides.ts.
  */
+import { traduireListe } from '@foliii/langues';
 import type { MondeId, NourritureId, TypeCochon, TypeId, VisuelType } from './index';
 import { HYBRIDES_NEIGE } from './hybridesNeige';
 
@@ -37,10 +38,8 @@ const duMonde = (monde: MondeId, dos: string, fiches: readonly Fiche[]): readonl
     };
   });
 
-export const HYBRIDES_VOLCAN = duMonde(
-  'volcan',
-  'couverture de lave aux veines dorées sur le dos',
-  [
+export const HYBRIDES_VOLCAN = traduireListe(
+  duMonde('volcan', 'couverture de lave aux veines dorées sur le dos', [
     {
       race: 'americain',
       id: 'flambeau',
@@ -122,13 +121,11 @@ export const HYBRIDES_VOLCAN = duMonde(
       robes: ['unicolore'],
       poil: 'feutrine dorée qui brille',
     },
-  ],
+  ]),
 );
 
-export const HYBRIDES_JUNGLE = duMonde(
-  'jungle',
-  'couverture de feuilles et petites fleurs roses sur le dos',
-  [
+export const HYBRIDES_JUNGLE = traduireListe(
+  duMonde('jungle', 'couverture de feuilles et petites fleurs roses sur le dos', [
     {
       race: 'americain',
       id: 'palmier',
@@ -210,13 +207,11 @@ export const HYBRIDES_JUNGLE = duMonde(
       robes: ['unicolore'],
       poil: 'feutrine dorée qui brille',
     },
-  ],
+  ]),
 );
 
-export const HYBRIDES_ESPACE = duMonde(
-  'espace',
-  'couverture de ciel de nuit aux étoiles brodées sur le dos',
-  [
+export const HYBRIDES_ESPACE = traduireListe(
+  duMonde('espace', 'couverture de ciel de nuit aux étoiles brodées sur le dos', [
     {
       race: 'americain',
       id: 'satellite',
@@ -298,7 +293,7 @@ export const HYBRIDES_ESPACE = duMonde(
       robes: ['unicolore'],
       poil: 'feutrine dorée qui brille',
     },
-  ],
+  ]),
 );
 
 /** Un mélange de deux mondes : un manteau de chaque côté du dos. */
@@ -311,7 +306,7 @@ interface FicheMelange {
   nourriturePreferee: NourritureId;
 }
 
-const FICHES_MELANGES: readonly FicheMelange[] = [
+const FICHES_MELANGES: readonly FicheMelange[] = traduireListe([
   {
     mondes: ['neige', 'volcan'],
     id: 'vapeur',
@@ -360,7 +355,7 @@ const FICHES_MELANGES: readonly FicheMelange[] = [
     teintes: ['#e9e0c8', '#98876f'],
     nourriturePreferee: 'legumes',
   },
-];
+]);
 
 /**
  * Les mélanges de deux mondes. Leur page attend le monde qui s'ouvre en dernier (`origine`). Pas

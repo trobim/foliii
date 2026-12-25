@@ -1,5 +1,6 @@
 import { NIVEAUX_METAL } from '@foliii/protocol';
 import type { LigneClassementMetal, NiveauMetal } from '@foliii/protocol';
+import { t } from '@foliii/langues';
 import { NIVEAUX, type Heros } from '../regles';
 import { image, LIEUX, NOMS, nombre } from './index';
 
@@ -40,19 +41,24 @@ export function astuce(
   classement: readonly LigneClassementMetal[] | 'attente' | 'panne',
   onglet: Onglet,
 ): string {
-  if (classement === 'attente') return 'Les scores arrivent…';
-  if (classement === 'panne') return 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.';
+  if (classement === 'attente') return t('Les scores arrivent…');
+  if (classement === 'panne')
+    return t('Les scores n’arrivent pas. Vérifie ta connexion et reviens.');
   const rangs = classer(classement, onglet);
   const moi = rangs.find((r) => r.moi);
   if (!moi)
     return onglet === 'total'
-      ? 'Finis un niveau pour entrer dans le classement.'
-      : 'Finis ce niveau pour entrer dans son classement.';
-  if (classement.length === 1) return 'Ajoute des copains dans Popcorn Farm pour les défier ici.';
+      ? t('Finis un niveau pour entrer dans le classement.')
+      : t('Finis ce niveau pour entrer dans son classement.');
+  if (classement.length === 1)
+    return t('Ajoute des copains dans Popcorn Farm pour les défier ici.');
   const devant = rangs.filter((r) => r.score > moi.score).at(-1);
   if (devant)
-    return `Encore ${nombre(devant.score - moi.score + 1)} points pour doubler ${devant.pseudo}.`;
-  return 'Personne devant toi. Garde ta place !';
+    return t('Encore {n} points pour doubler {pseudo}.', {
+      n: nombre(devant.score - moi.score + 1),
+      pseudo: devant.pseudo,
+    });
+  return t('Personne devant toi. Garde ta place !');
 }
 
 export function htmlOnglets(choisi: Onglet): string {
@@ -60,7 +66,7 @@ export function htmlOnglets(choisi: Onglet): string {
   return onglets
     .map(
       (o) => `<button class="plaque ${o === choisi ? 'feu' : ''}" type="button" data-fait="onglet"
-        data-onglet="${o}" aria-pressed="${o === choisi}">${o === 'total' ? 'TOTAL' : LIEUX[o]}</button>`,
+        data-onglet="${o}" aria-pressed="${o === choisi}">${o === 'total' ? t('TOTAL') : LIEUX[o]}</button>`,
     )
     .join('');
 }

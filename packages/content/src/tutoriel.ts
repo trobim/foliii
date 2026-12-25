@@ -16,6 +16,7 @@
  * « confie » un cochon d'Inde. Les lignes des cartes ne portent pas leur numéro : l'interface
  * les numérote (« 1. », « 2. », « 3. »).
  * ========================================================================== */
+import { traduire, traduireListe } from '@foliii/langues';
 import { ACHATS, CONSTRUCTIONS, type AchatId } from './marche';
 import { CACHE_CACHE } from './cacheCache';
 import { NEIGE } from './neige';
@@ -138,7 +139,7 @@ export interface EtapeTuto {
   boutonApresMs?: number;
 }
 
-export const ETAPES_TUTO: readonly EtapeTuto[] = [
+export const ETAPES_TUTO: readonly EtapeTuto[] = traduireListe([
   {
     id: 'bienvenue',
     numero: 1,
@@ -160,7 +161,10 @@ export const ETAPES_TUTO: readonly EtapeTuto[] = [
     numero: 3,
     consigne: 'Popcorn a faim. Touche-le !',
     cible: scene('popcorn'),
-    suite: { cible: ui('nourriture'), consigne: 'Choisis un repas. Le foin, c’est son préféré !' },
+    suite: {
+      cible: ui('nourriture'),
+      consigne: 'Choisis un repas. Le foin, c’est son préféré !',
+    },
     fin: 'nourrir',
     attente: 'Popcorn grignote encore. Il aura faim dans un instant !',
   },
@@ -186,7 +190,10 @@ export const ETAPES_TUTO: readonly EtapeTuto[] = [
     numero: 6,
     consigne: 'Prépare le nid pour avoir des bébés.',
     cible: scene('nid'),
-    suite: { cible: ui('preparerNid'), consigne: 'Touche Préparer, puis réussis le petit défi !' },
+    suite: {
+      cible: ui('preparerNid'),
+      consigne: 'Touche Préparer, puis réussis le petit défi !',
+    },
     fin: 'nid',
     attente: 'Le nid attend des cochons d’Inde contents. Un câlin, un repas ?',
   },
@@ -221,7 +228,7 @@ export const ETAPES_TUTO: readonly EtapeTuto[] = [
     fin: 'acheter',
     attente: 'Encore quelques pièces : un autre bébé à confier, et c’est bon !',
   },
-];
+]);
 
 /** Nombre d'étapes affiché dans le compteur (« n/8 ») : `achat` fait partie de l'étape 8. */
 export const NOMBRE_ETAPES_TUTO = Math.max(...ETAPES_TUTO.map((e) => e.numero));
@@ -283,7 +290,7 @@ export interface CarteNouveau {
 }
 
 /** Dans l'ordre de priorité : si plusieurs sont dues, la première passe d'abord. */
-export const NOUVEAUTES: readonly CarteNouveau[] = [
+export const NOUVEAUTES: readonly CarteNouveau[] = traduireListe([
   {
     id: 'envie',
     titre: 'Nouveau : les envies !',
@@ -453,7 +460,7 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
     declencheur: { genre: 'niveau', niveau: ESPACE.niveauDeblocage },
     cible: scene('portailEspace'),
   },
-];
+]);
 
 /* ----------------------------------------------------------------------------
  * 3. Guide de Piquou
@@ -502,7 +509,7 @@ const niveauNouveau = (id: IdNouveau): number => {
 };
 
 /** Dans l'ordre de la grille (2 colonnes, rendu TUTO-5). */
-export const GUIDE: readonly TuileGuide[] = [
+export const GUIDE: readonly TuileGuide[] = traduireListe([
   {
     id: 'soigner',
     nom: 'Soigner',
@@ -655,7 +662,7 @@ export const GUIDE: readonly TuileGuide[] = [
     ],
     montre: scene('porteGlace'),
   },
-];
+]);
 
 /* ----------------------------------------------------------------------------
  * Réglages et textes autour du tuto
@@ -672,7 +679,7 @@ export const TUTO = {
   doigtGuideMs: 4000,
 } as const;
 
-export const TEXTES_TUTO = {
+export const TEXTES_TUTO = traduire({
   /** Carte de bienvenue (nouvelle ferme, rendu TUTO-1). */
   bienvenue: {
     titre: 'Bienvenue à la ferme !',
@@ -723,4 +730,4 @@ export const TEXTES_TUTO = {
   },
   /** Entrée des Réglages qui rouvre le tuto. */
   reglages: 'Tuto',
-} as const;
+});

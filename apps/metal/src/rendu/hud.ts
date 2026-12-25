@@ -1,3 +1,4 @@
+import { t, traduire } from '@foliii/langues';
 import type { Evenement, Monde } from '../regles';
 import {
   ARME,
@@ -27,14 +28,14 @@ const CAROTTE: Couleurs = { fond: '#f58220', ombre: '#d95b14', clair: '#ffc06a' 
 const ALERTE: Couleurs = { fond: '#ffb52e', ombre: '#f08a1c', clair: '#fff0b0' };
 const MAIS_DORE: Couleurs = { fond: '#ffd23e', ombre: '#eda81f', clair: '#fff3ae' };
 const PUREE: Couleurs = { fond: '#e8502a', ombre: '#b9341f', clair: '#ff9d62' };
-const MESSAGES: Partial<Record<Evenement['type'], string>> = {
+const MESSAGES: Partial<Record<Evenement['type'], string>> = traduire({
   avance: 'EN AVANT !',
   armePlus: 'ARME PLUS FORTE !',
   reprise: 'POINT DE REPRISE',
   sifflet: 'NE SAUTE PAS !',
   decolle: 'EN AVION !',
-};
-const ARMES: Record<Fusil, string> = {
+});
+const ARMES: Record<Fusil, string> = traduire({
   pois: 'POIS-TRAILLEUSE !',
   flammes: 'LANCE-FLAMMES !',
   bulbes: 'LANCE-BULBES !',
@@ -48,8 +49,8 @@ const ARMES: Record<Fusil, string> = {
   conserve: 'LANCE-CONSERVES !',
   fusees: 'LANCE-FUSEES !',
   laser: 'CANON LASER !',
-};
-const BOSS: Partial<Record<TypeEnnemi, string>> = {
+});
+const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   tank: 'LE TANK-PATATE !',
   brocolosse: 'BROCOLOSSE !',
   baron: 'BARON BETTERAVE !',
@@ -61,11 +62,11 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = {
   mixeur: 'LE MEGA-MIXEUR !',
   artichaut: 'BARON ARTICHAUT !',
   empereur: "L'EMPEREUR CHOU !",
-};
+});
 
 function annonce(e: Evenement): string | undefined {
   if (e.type === 'coulee')
-    return e.train ? 'LE TRAIN SE CASSE, COURS !' : 'LA LAVE ARRIVE, COURS !';
+    return e.train ? t('LE TRAIN SE CASSE, COURS !') : t('LA LAVE ARRIVE, COURS !');
   if (e.type === 'boss') return BOSS[e.quoi];
   if (e.type === 'bonus' && e.quoi in ARMES) return ARMES[e.quoi as Fusil];
   return MESSAGES[e.type];
@@ -200,7 +201,7 @@ export class Hud {
     }
     if (!plein) return;
     this.eclairer(x + 40, y + 24, 80 + Math.sin(m.t / 8) * 8);
-    this.texte('SOLO !', x + l - 34, y + h - 3, '#ffe27a', 'center');
+    this.texte(t('SOLO !'), x + l - 34, y + h - 3, '#ffe27a', 'center');
   }
 
   /** Des langues de feu carrées derrière la partie chaude, plus hautes quand le solo est prêt. */
@@ -231,7 +232,7 @@ export class Hud {
     const plein = suivant === undefined || cran >= ARME.max;
     const depart = j.palier > 0 ? paliers[j.palier - 1]! - ECROUS.marge : 0;
     const part = plein ? j.ecrous / ECROUS.max : (j.ecrous - depart) / (suivant - depart);
-    this.texte(`ARME ${cran + 1}`, droite - 58, 49, '#ffe9b8', 'right');
+    this.texte(t('ARME {n}', { n: cran + 1 }), droite - 58, 49, '#ffe9b8', 'right');
     this.jauge(droite - 54, 38, 54, 13, part, part, MAIS_DORE);
   }
 

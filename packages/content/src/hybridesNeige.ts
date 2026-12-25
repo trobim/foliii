@@ -1,8 +1,9 @@
 /* Les hybrides Neige × Prairie : une version givrée de chaque race (règles : hybrides.ts). */
+import { traduireListe } from '@foliii/langues';
 import type { TypeCochon } from './index';
 
 /** Les pages du carnet, dans l'ordre des races de la ferme. */
-export const HYBRIDES_NEIGE: readonly TypeCochon[] = [
+export const HYBRIDES_NEIGE: readonly TypeCochon[] = traduireListe([
   {
     id: 'granite',
     nom: 'Granité',
@@ -178,4 +179,4 @@ export const HYBRIDES_NEIGE: readonly TypeCochon[] = [
         'Cochon d’Inde rond en feutrine dorée qui brille, givre bleu glacé scintillant sur le dos.',
     },
   },
-];
+]);

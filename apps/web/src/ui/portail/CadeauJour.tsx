@@ -1,3 +1,4 @@
+import { enPhrase } from '@foliii/langues';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   cadeauNumero,
@@ -52,7 +53,7 @@ function Contenu({ numero }: { numero: number }) {
     },
     pop: {
       dessins: pop.map((s, i) => <img key={i} src={image(`pop-${s}`)} alt="" />),
-      texte: pop.map((s, i) => (i ? NOMS_SPECIAUX[s].toLowerCase() : NOMS_SPECIAUX[s])).join(', '),
+      texte: pop.map((s, i) => (i ? enPhrase(NOMS_SPECIAUX[s]) : NOMS_SPECIAUX[s])).join(', '),
     },
     guard: {
       dessins: <img src={image('guard-popcorn')} alt="" />,

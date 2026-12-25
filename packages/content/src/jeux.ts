@@ -1,3 +1,5 @@
+import { traduire } from '@foliii/langues';
+
 /**
  * Les jeux de la collection Foliii (décision de Fabio, 25 décembre 2026) : on entre dans son
  * compte, puis on choisit son jeu. Chaque jeu a sa page et ne charge que ses propres fichiers.
@@ -27,7 +29,7 @@ export const PLACES_LIBRES = 1;
 /** Adresse de la page des jeux (connexion et choix). */
 export const ADRESSE_PORTAIL = '/';
 
-export const TEXTES_PORTAIL = {
+export const TEXTES_PORTAIL = traduire({
   /** Nom de la collection (trois i). */
   titre: 'Foliii',
   jouer: 'Jouer',
@@ -37,6 +39,8 @@ export const TEXTES_PORTAIL = {
   /** Dans le panneau du compte : les jeux sont-ils tous gardés sur l'appareil ? */
   horsLignePret: 'Prêt sans Internet',
   horsLigneBientot: 'Bientôt prêt sans Internet',
+  /** Nom accessible du choix de la langue, dans le même panneau. */
+  langue: 'Langue',
   /** Nom accessible d'une place libre. */
   placeLibre: 'Prochain jeu : bientôt',
   /** Nom accessible du bouton du joueur (avatar), en haut à droite. */
@@ -48,4 +52,4 @@ export const TEXTES_PORTAIL = {
    */
   deconnecter: 'Se déconnecter',
   retour: 'Changer de jeu',
-} as const;
+});
