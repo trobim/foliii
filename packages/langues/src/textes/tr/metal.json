@@ -141,7 +141,6 @@
   "Une carotte, et ça repart.": "Bir havuç ye, devam.",
   "ON Y RETOURNE": "GERİ DÖN",
   "REJOUER": "TEKRAR",
-  "SUIVANT": "SONRAKİ",
   "Tourne ton téléphone, ça va chauffer.": "Telefonunu çevir, ortalık ısınacak.",
   "Popcorn Metal": "Popcorn Metal",
   "Pause": "Mola",
@@ -166,5 +165,6 @@
   "DIFFICILE": "ZOR",
   "Difficulté": "Zorluk",
   "Difficulté : {nom}": "Zorluk: {nom}",
-  "Note {note}": "Not: {note}"
+  "Note {note}": "Not: {note}",
+  "Gagne en difficile pour un S !": "S almak için zor modda kazan!"
 }

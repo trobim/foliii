@@ -141,7 +141,6 @@
   "Une carotte, et ça repart.": "Uma cenoura, e siga.",
   "ON Y RETOURNE": "VAMOS LÁ",
   "REJOUER": "REPETIR",
-  "SUIVANT": "SEGUINTE",
   "Tourne ton téléphone, ça va chauffer.": "Vira o telemóvel, isto vai aquecer.",
   "Popcorn Metal": "Popcorn Metal",
   "Pause": "Pausa",
@@ -166,5 +165,6 @@
   "DIFFICILE": "DIFÍCIL",
   "Difficulté": "Dificuldade",
   "Difficulté : {nom}": "Dificuldade: {nom}",
-  "Note {note}": "Nota {note}"
+  "Note {note}": "Nota {note}",
+  "Gagne en difficile pour un S !": "Ganha no difícil para teres um S!"
 }

@@ -248,6 +248,8 @@ export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
   const finis = partie.niveaux[niveau];
   if (!finis?.score) return NIVEAU[niveau]?.phrase ?? '';
   const record = t('Record : {n}', { n: nombre(finis.score) });
+  if (noteNiveau(partie, niveau) === 'A')
+    return `${record}. ${t('Gagne en difficile pour un S !')}`;
   return `${record}, ${DIFFICULTES_NOMS[difficulteDe(finis)]}`;
 }
 

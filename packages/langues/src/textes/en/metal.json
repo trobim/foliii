@@ -141,7 +141,6 @@
   "Une carotte, et ça repart.": "One carrot and off we go again.",
   "ON Y RETOURNE": "BACK IN",
   "REJOUER": "REPLAY",
-  "SUIVANT": "NEXT",
   "Tourne ton téléphone, ça va chauffer.": "Turn your phone, it’s about to get hot.",
   "Popcorn Metal": "Popcorn Metal",
   "Pause": "Pause",
@@ -166,5 +165,6 @@
   "DIFFICILE": "HARD",
   "Difficulté": "Difficulty",
   "Difficulté : {nom}": "Difficulty: {nom}",
-  "Note {note}": "Grade {note}"
+  "Note {note}": "Grade {note}",
+  "Gagne en difficile pour un S !": "Win on hard to get an S!"
 }

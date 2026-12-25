@@ -621,16 +621,7 @@ $('#ecrans').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button, a');
   if (!b) return;
   sons.reveiller();
-  const {
-    va,
-    fait,
-    heros,
-    niveau,
-    monde: page,
-    partie: id,
-    jeter,
-    difficulte: dur,
-  } = b.dataset;
+  const { va, fait, heros, niveau, monde: page, partie: id, jeter, difficulte: dur } = b.dataset;
   manquePlace = false;
   panne = null;
   if (jeter) {

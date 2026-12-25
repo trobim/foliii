@@ -141,7 +141,6 @@
   "Une carotte, et ça repart.": "Eine Karotte, und weiter geht’s.",
   "ON Y RETOURNE": "NOCHMAL REIN",
   "REJOUER": "NOCHMAL",
-  "SUIVANT": "WEITER",
   "Tourne ton téléphone, ça va chauffer.": "Dreh dein Handy, gleich wird’s heiß.",
   "Popcorn Metal": "Popcorn Metal",
   "Pause": "Pause",
@@ -166,5 +165,6 @@
   "DIFFICILE": "SCHWER",
   "Difficulté": "Schwierigkeit",
   "Difficulté : {nom}": "Schwierigkeit: {nom}",
-  "Note {note}": "Note {note}"
+  "Note {note}": "Note {note}",
+  "Gagne en difficile pour un S !": "Gewinne auf schwer für ein S!"
 }
