@@ -28,75 +28,60 @@
 
 .portail {
   /* Debout : quatre scènes carrées, deux par deux, tout tient à l'écran. */
-  --largeur-portail: min(720px, max(260px, calc(100dvh - 312px)));
+  --largeur-portail: min(720px, max(260px, calc(100dvh - 290px)));
 }
 
 .portail-haut {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    'logo compte'
-    'titre titre';
+  display: flex;
   align-items: center;
-  gap: var(--espace-1) var(--espace-3);
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.portail-titre {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  line-height: 0;
 }
 
 .portail-logo {
-  grid-area: logo;
   height: 56px;
   width: auto;
+  max-width: 100%;
+  object-fit: contain;
   filter: drop-shadow(0 3px 6px rgba(74, 59, 44, 0.2));
   user-select: none;
   -webkit-user-select: none;
   pointer-events: none;
 }
 
-.portail-titre {
-  grid-area: titre;
-  margin: 0;
-  font-size: clamp(1.625rem, 4vw, 2.5rem);
-  font-weight: 900;
-  line-height: 1.15;
-  text-align: center;
-}
-
 .portail-droite {
-  grid-area: compte;
   display: flex;
   align-items: center;
-  justify-self: end;
-  gap: var(--espace-3);
-  min-width: 0;
+  gap: var(--espace-2);
 }
 
 .portail-compte {
   position: relative;
-  min-width: 0;
-}
-
-.portail-joueur {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-2);
-  min-height: 56px;
-  max-width: 220px;
-  padding: 4px var(--espace-4) 4px var(--espace-2);
-  background: var(--couleur-creme);
-  border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-rond);
-  box-shadow: var(--ombre-douce);
 }
 
 .portail-avatar {
-  flex: none;
   width: 42px;
   height: 42px;
 }
 
+.portail-trophee {
+  width: 36px;
+  height: 36px;
+}
+
 .portail-pseudo {
+  margin: 0;
   overflow: hidden;
   font-size: var(--texte-normal);
   font-weight: 900;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -229,7 +214,8 @@
 .portail-places {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(0, 480px);
+  justify-content: center;
   gap: var(--espace-portail);
 }
 
@@ -267,25 +253,7 @@
   fill: var(--couleur-creme-fonce);
 }
 
-/* ---------- Champions Foliii : la tuile, puis la course (rendu « B, la course ») ---------- */
-
-.tuile-champions {
-  flex-direction: column;
-  gap: 2px;
-  min-height: 88px;
-  font-size: var(--texte-normal);
-  font-weight: 900;
-  background: linear-gradient(180deg, var(--couleur-or-haut), var(--couleur-or-bas));
-  border: 3px solid var(--couleur-blanc);
-  box-shadow:
-    inset 0 -5px 0 var(--couleur-or-bord),
-    var(--ombre-douce);
-}
-
-.tuile-champions-trophee {
-  width: 46px;
-  height: 46px;
-}
+/* ---------- Champions Foliii : la course (rendu « B, la course ») ---------- */
 
 /* Le même plein écran que le courrier de la ferme, sur le ciel de la page des jeux. */
 .champions {
@@ -446,8 +414,8 @@
 
 .cadeau-bouton {
   flex: none;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   padding: 0;
   background: none;
   border: 0;
@@ -588,43 +556,19 @@
   border-color: var(--couleur-principal);
 }
 
-/* Téléphone debout : le paquet passe à droite du titre, le logo garde sa place. */
+/* Téléphone debout : le logo laisse la place aux trois icônes. */
 @media (max-aspect-ratio: 1/1) and (max-width: 600px) {
-  .portail-haut {
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--espace-2);
-  }
-
   .portail-logo {
     height: 46px;
   }
+}
 
-  .portail-droite {
-    display: contents;
-  }
-
-  .portail-compte {
-    grid-area: compte;
-    justify-self: end;
-    max-width: 100%;
-  }
-
-  .portail-joueur {
-    gap: var(--espace-1);
-    max-width: 100%;
-    padding-right: var(--espace-3);
-  }
-
+/* Peu de place : des icônes un peu plus petites, pour garder un logo lisible. */
+@media (max-width: 350px), (max-aspect-ratio: 1/1) and (max-height: 760px) {
+  .portail-haut .rond,
   .cadeau-bouton {
-    grid-area: titre;
-    justify-self: end;
-    width: 54px;
-    height: 54px;
-    margin-block: 2px -4px;
-  }
-
-  .portail-haut:has(.cadeau-bouton) .portail-titre {
-    text-align: left;
+    width: 48px;
+    height: 48px;
   }
 }
 
@@ -632,11 +576,6 @@
 @media (min-aspect-ratio: 1/1) {
   .portail {
     --largeur-portail: min(1200px, max(600px, calc((100dvh - 110px) * 4.6)));
-  }
-
-  .portail-haut {
-    grid-template-columns: 1fr auto 1fr;
-    grid-template-areas: 'logo titre compte';
   }
 
   .portail-jeux {
@@ -673,10 +612,6 @@
 
 /* Téléphone couché : le paquet à côté de ce qu'il donne, tout tient sans défiler. */
 @media (min-aspect-ratio: 1/1) and (max-height: 559px) {
-  .portail-haut {
-    grid-template-columns: auto 1fr auto;
-  }
-
   .cadeau-fenetre {
     display: grid;
     grid-template-columns: 150px 1fr;

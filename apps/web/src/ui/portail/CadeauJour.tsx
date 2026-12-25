@@ -104,7 +104,8 @@ interface Props {
 
 /**
  * Le cadeau du jour, en haut de la page des jeux (« Yes » de Fabio, 25 décembre 2026) : le paquet
- * gigote tant qu'il attend ; le toucher l'ouvre. Chaque jeu donne ensuite sa part à son ouverture.
+ * gigote tant qu'il attend ; le toucher l'ouvre, puis il s'en va jusqu'au lendemain. Chaque jeu
+ * donne ensuite sa part à son ouverture.
  */
 export function CadeauJour({ api, stockage, joueurId }: Props) {
   /** `null` : pas encore de réponse, ou serveur injoignable (le paquet n'est pas montré). */
@@ -153,7 +154,8 @@ export function CadeauJour({ api, stockage, joueurId }: Props) {
     ]);
     occupe.current = false;
     if (r.ok) setEtat(r.donnees);
-    setFenetre((f) => (f === 'fermee' ? f : r.ok ? 'ouverte' : 'panne'));
+    // Fenêtre refermée trop vite (double appui) : le paquet s'en va, son contenu se montre quand même.
+    setFenetre((f) => (r.ok ? 'ouverte' : f === 'fermee' ? f : 'panne'));
   }, [api]);
 
   const visible = fenetre !== 'fermee';
@@ -170,14 +172,16 @@ export function CadeauJour({ api, stockage, joueurId }: Props) {
   const rang = etat.numero > 0 ? rangCadeau(etat.numero) : 0;
   return (
     <>
-      <button
-        type="button"
-        className={`cadeau-bouton ${etat.aOuvrir ? 'cadeau-attend' : ''}`}
-        aria-label={etat.aOuvrir ? T.aOuvrir : T.ouvert}
-        onClick={() => (etat.aOuvrir ? void ouvrir() : setFenetre('ouverte'))}
-      >
-        <img src={etat.aOuvrir ? paquetFerme : paquetOuvert} alt="" />
-      </button>
+      {etat.aOuvrir && (
+        <button
+          type="button"
+          className="cadeau-bouton cadeau-attend"
+          aria-label={T.aOuvrir}
+          onClick={() => void ouvrir()}
+        >
+          <img src={paquetFerme} alt="" />
+        </button>
+      )}
       {visible && (
         <Dialogue titre={T.titre} classe="cadeau-fenetre" onAnnuler={() => setFenetre('fermee')}>
           <img

@@ -79,7 +79,6 @@ export function cadeauxNonRecus(recu: number, ouvert: number, auPlus: number): n
 export const TEXTES_CADEAU_JOUR = {
   /** Nom accessible du paquet, en haut de la page des jeux. */
   aOuvrir: 'Cadeau du jour à ouvrir',
-  ouvert: 'Cadeau du jour déjà ouvert',
   titre: 'Cadeau du jour',
   attente: 'On défait le ruban…',
   /** Pas de réseau : rien n'est perdu. */
