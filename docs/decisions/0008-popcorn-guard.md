@@ -18,3 +18,11 @@ Date : 25 décembre 2026.
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-guard/planches` ; `tools/guard/decouper.py` en fait toutes les images.
 
 **Essayer vite** : `/guard/?niveau=20` ouvre ce niveau, `&robot` laisse le robot jouer. Rien n'est sauvegardé avec `?niveau=`.
+
+## La carte des niveaux
+
+Demande de Fabio (25 décembre 2026) : plus colorée, comme celle de Popcorn Pop. Six mondes peints se
+suivent de gauche à droite, dix niveaux chacun : jardin, forêt, minuit, neige, volcan, espace, puis on
+refait le tour. Le chemin suit la même courbe partout, les niveaux s'y posent par calcul
+(`apps/guard/src/ecrans.ts`). Le jardin où l'on joue prend la lumière du monde, pas encore son décor.
+Les paysages sont assemblés par `tools/guard/carte.py`.

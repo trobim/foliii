@@ -2,6 +2,9 @@ import { adresse, paysage } from './images';
 import { NIVEAUX_PAR_MONDE, aBoss, mondeDe, tourDe, type Progression } from './regles';
 import { MONDES } from './textes';
 
+/** Où se tient le niveau en cours à l'écran, en part de la largeur : on voit ce qui attend. */
+const ICI = 0.42;
+
 /**
  * Le chemin peint sur chaque paysage : deux vagues, les mêmes partout, pour que les mondes se
  * suivent sans couture. En parts de la largeur et de la hauteur du paysage.
@@ -52,16 +55,16 @@ export function dessinerCarte(ou: HTMLElement, p: Progression, lancer: (n: numbe
   recentrer(ou);
 }
 
-/** Le nom du monde au milieu de l'écran, pour le panneau. */
+/** Le nom du monde en vue, pour le panneau. */
 export function mondeEnVue(ou: HTMLElement): string {
-  const milieu = ou.scrollLeft + ou.clientWidth / 2;
+  const vue = ou.scrollLeft + ou.clientWidth * ICI;
   const terres = [...ou.querySelectorAll<HTMLElement>('.terre')];
-  return terres.findLast((t) => t.offsetLeft <= milieu)?.ariaLabel ?? '';
+  return terres.findLast((t) => t.offsetLeft <= vue)?.ariaLabel ?? '';
 }
 
-/** Le niveau en cours arrive un peu avant le milieu : on voit ce qui attend. */
+/** Ramène le niveau en cours à sa place. */
 export function recentrer(ou: HTMLElement): void {
   const ici = ou.querySelector<HTMLElement>('.ici');
   const monde = ici?.closest<HTMLElement>('.terre');
-  if (ici && monde) ou.scrollLeft = monde.offsetLeft + ici.offsetLeft - ou.clientWidth * 0.42;
+  if (ici && monde) ou.scrollLeft = monde.offsetLeft + ici.offsetLeft - ou.clientWidth * ICI;
 }

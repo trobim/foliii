@@ -107,11 +107,13 @@ test('Popcorn Guard : la carte défile au doigt, téléphone debout', async ({ p
 test('Popcorn Guard : la carte avance à la souris', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto('/guard/');
+  await expect(bouton(page, 'Niveau 1')).toBeVisible();
   const bord = () => page.locator('#chemin').evaluate((c) => c.scrollLeft);
   expect(await bord()).toBe(0);
   await page.mouse.move(600, 700);
   await page.mouse.wheel(0, 300);
-  await expect.poll(bord).toBeGreaterThan(200);
+  // La molette simulée est divisée par la densité de l'écran.
+  await expect.poll(bord).toBeGreaterThan(80);
   // Glisser depuis le niveau ouvert ne le lance pas.
   await page.mouse.wheel(0, -900);
   await expect.poll(bord).toBe(0);
