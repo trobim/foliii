@@ -87,6 +87,7 @@ const jouerFerme = (page: Page) => page.getByRole('link', { name: 'Jouer : Popco
 /** Page des jeux : l'avatar du joueur, puis « Se déconnecter ». */
 async function seDeconnecter(page: Page) {
   await page.getByRole('button', { name: 'Compte de Trobim', exact: true }).click();
+  await expect(page.getByTestId('pseudo-connecte')).toHaveText('Trobim');
   await page.screenshot({ path: 'test-results/se-deconnecter.png' });
   await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click();
 }
@@ -168,7 +169,7 @@ test('@fumee connexion obligatoire, puis choix du jeu, puis la ferme', async ({ 
   await f.locator('button[type=submit]').click();
   await expect(connexion(page)).toBeHidden();
   await expect(choix(page)).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1, name: 'Choisis ton jeu' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Foliii' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Prochain jeu : bientôt' })).toHaveCount(1);
   await page.screenshot({ path: 'test-results/choix-jeu.png' });
   // Page légère : aucun modèle 3D n'est demandé avant de choisir la ferme.
@@ -241,11 +242,23 @@ test('la ferme sans compte renvoie à la connexion ; « Se déconnecter » derri
   page,
 }) => {
   await fauxServeur(page);
+  // Le chargement de la ferme n'est jamais montré à qui n'a pas de compte, même un instant.
+  const montres: string[] = [];
+  page.on('console', (m) => m.text() === 'chargement-ferme' && montres.push(m.text()));
+  await page.addInitScript(() => {
+    const regarder = () => {
+      const image = document.querySelector('#accueil-statique, .accueil-fond');
+      if (image && getComputedStyle(image).visibility !== 'hidden') console.log('chargement-ferme');
+      requestAnimationFrame(regarder);
+    };
+    regarder();
+  });
   await page.goto('/farm/');
   await expect(connexion(page)).toBeVisible();
+  expect(montres).toEqual([]);
   await dejaConnecte(page);
   await page.goto('/');
-  await expect(page.getByTestId('pseudo-connecte')).toHaveText('Trobim');
+  await expect(choix(page)).toBeVisible();
   await seDeconnecter(page);
   await expect(connexion(page)).toBeVisible();
 });

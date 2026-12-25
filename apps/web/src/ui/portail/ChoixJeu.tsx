@@ -103,7 +103,8 @@ interface Props {
 
 /**
  * Choix du jeu (rendu « A, deux grandes scènes », choisi par Fabio le 25 décembre 2026) : une
- * grande scène par jeu, puis des places « Bientôt » pour les prochains.
+ * grande scène par jeu, puis des places « Bientôt » pour les prochains. En haut, rien que des
+ * icônes (Fabio, même jour) : le cadeau s'il attend, les champions, le compte. Pas de titre écrit.
  */
 export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
@@ -111,7 +112,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLDivElement>(null);
   const [course, setCourse] = useState(false);
-  const tuile = useRef<HTMLButtonElement>(null);
+  const trophee = useRef<HTMLButtonElement>(null);
   // Un appui ailleurs ou Échap referme le petit panneau du compte.
   useEffect(() => {
     if (!compteOuvert) return;
@@ -133,26 +134,38 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
     <>
       <main className="portail" data-testid="choix-jeu" inert={course}>
         <header className="portail-haut">
-          <img className="portail-logo" src={logo} alt={T.titre} />
-          <h1 className="portail-titre">{T.choisir}</h1>
+          <h1 className="portail-titre">
+            <img className="portail-logo" src={logo} alt={T.titre} />
+          </h1>
           {joueur !== null && (
             <div className="portail-droite">
               <CadeauJour key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
+              <button
+                ref={trophee}
+                type="button"
+                className="bouton rond"
+                aria-label={TEXTES_CHAMPIONS.titre}
+                aria-haspopup="dialog"
+                disabled={depart}
+                onClick={() => setCourse(true)}
+              >
+                <Trophee classe="portail-trophee" />
+              </button>
               <div ref={compte} className="portail-compte">
                 <button
                   type="button"
-                  className="bouton portail-joueur"
+                  className="bouton rond"
                   aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
                   aria-expanded={compteOuvert}
                   onClick={() => setCompteOuvert(!compteOuvert)}
                 >
                   <AvatarCochon cle={joueur.id} classe="portail-avatar" />
-                  <span className="portail-pseudo" data-testid="pseudo-connecte">
-                    {joueur.pseudo}
-                  </span>
                 </button>
                 {compteOuvert && (
                   <div className="portail-panneau">
+                    <p className="portail-pseudo" data-testid="pseudo-connecte">
+                      {joueur.pseudo}
+                    </p>
                     <button
                       type="button"
                       className="bouton portail-deconnecter"
@@ -177,18 +190,6 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           ))}
         </div>
         <div className="portail-places" inert={depart}>
-          {joueur !== null && (
-            <button
-              ref={tuile}
-              type="button"
-              className="bouton tuile-champions"
-              aria-haspopup="dialog"
-              onClick={() => setCourse(true)}
-            >
-              <Trophee classe="tuile-champions-trophee" />
-              {TEXTES_CHAMPIONS.titre}
-            </button>
-          )}
           {Array.from({ length: PLACES_LIBRES }, (_, i) => (
             <PlaceLibre key={i} />
           ))}
@@ -201,7 +202,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           onFermer={() => {
             // La page n'est plus inerte seulement après le rendu : le focus revient ensuite.
             flushSync(() => setCourse(false));
-            tuile.current?.focus();
+            trophee.current?.focus();
           }}
         />
       )}

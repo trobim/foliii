@@ -29,12 +29,11 @@ export const ADRESSE_PORTAIL = '/';
 export const TEXTES_PORTAIL = {
   /** Nom de la collection (trois i). */
   titre: 'Foliii',
-  choisir: 'Choisis ton jeu',
   jouer: 'Jouer',
   bientot: 'Bientôt',
   /** Nom accessible d'une place libre. */
   placeLibre: 'Prochain jeu : bientôt',
-  /** Nom accessible du bouton du joueur (avatar et pseudo), en haut à droite. */
+  /** Nom accessible du bouton du joueur (avatar), en haut à droite. */
   compte: 'Compte de {pseudo}',
   /*
    * Navigation (décision de Fabio, 25 décembre 2026) : une seule sortie dans chaque jeu, et la
