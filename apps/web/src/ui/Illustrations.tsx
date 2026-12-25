@@ -729,6 +729,47 @@ function Sablier() {
   );
 }
 
+/** Monde Volcan : petite flamme dodue (confiance des Braise, portail, chaleur du feu). */
+function Flamme() {
+  return (
+    <>
+      <path
+        d="M25 4c2 7 11 11 13 21 2 11-5 19-14 19S8 37 10 26c1-6 5-8 6-13 3 1 4 4 4 6 3-3 6-9 5-15z"
+        fill="#f0703a"
+        {...T}
+      />
+      <path
+        d="M25 19c1 5 7 7 7 14 0 5-3 9-8 9s-8-4-8-8c0-5 4-6 5-10 1 1 2 2 2 3 1-2 2-5 2-8z"
+        fill="#ffc24d"
+      />
+      <path d="M24 31c1 3 3 4 3 7s-1 4-3 4-3-2-3-4 2-4 3-7z" fill="#fff3c4" />
+    </>
+  );
+}
+
+/** Monde Volcan : trois souffles qui s'enroulent (bouton Souffler). */
+function Souffle() {
+  const traits = [
+    'M5 19h22c7 0 9-10 2-11-4-.5-6 4-3 6',
+    'M5 27h31c8 0 9 11 1 12-5 .5-7-5-3-7',
+    'M5 35h16c6 0 6 8 1 8-3 0-4-3-2-4.5',
+  ];
+  return (
+    <>
+      {(
+        [
+          ['#6b4a2f', 6.4],
+          ['#a9d8ee', 3.2],
+        ] as const
+      ).map(([c, l]) =>
+        traits.map((d) => (
+          <path key={`${c}${d}`} d={d} fill="none" stroke={c} strokeWidth={l} strokeLinecap="round" />
+        )),
+      )}
+    </>
+  );
+}
+
 /** J7 : flocon dodu bleu glacé, branches en boudins de feutrine (porte de glace, adoptions). */
 function Flocon() {
   const angles = [0, 60, 120];
@@ -1246,6 +1287,8 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '💬': Bulle,
   '⏳': Sablier,
   '❄️': Flocon,
+  '🔥': Flamme,
+  '💨': Souffle,
   '🎁': PaquetCadeau,
   /* Tutoriel (clés internes de l'interface, voir ICONES_TUTO). */
   '🪺': NidBebe,

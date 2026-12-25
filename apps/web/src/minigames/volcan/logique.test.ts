@@ -38,7 +38,8 @@ describe('les pierres chaudes', () => {
           if (!p) return 3;
           if (p.genre === 'grise') return 2;
           if (p.genre === 'orange') return 1;
-          const ok = [0.42, 0.9].every(
+          // Le temps d’arriver, puis de repartir.
+          const ok = [0.42, 1.05].every(
             (d) => etatPlongeuse(p, e.t + d, e.niveau) !== 'sous',
           );
           return ok ? 1.5 : -1;

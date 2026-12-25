@@ -1,0 +1,42 @@
+/**
+ * Les jeux de chaque monde d'après la Neige : l'aventure (gagner la confiance d'un sauvage) et le
+ * défi du héros. Un nouveau monde = une ligne de plus dans JEUX_MONDES.
+ */
+import type { JSX } from 'react';
+import type { MondeAventureId } from '@foliii/content';
+import { GrimpeMimou } from './volcan/Grimpe';
+import { AventureVolcan } from './volcan/Volcan';
+
+export interface PropsAventureMonde {
+  graine: number;
+  /** Le sauvage touché : son id (la graine de sa robe) et sa confiance. */
+  sauvage: { id: string; confiance: number };
+  /** Nombre de sauvages déjà adoptés : chacun rend le suivant plus difficile. */
+  niveau: number;
+  /** Champignons exotiques en stock (l'aide qui vaut plusieurs moments). */
+  champignons: number;
+  /** Un moment réussi : rend la nouvelle confiance, selon game-core (`null` : refusé). */
+  onMoment: () => number | null;
+  onChampignon: () => number | null;
+  /** Jauge pleine, la petite fête est finie. */
+  onGagne: () => void;
+  onFermer: () => void;
+  mouvementReduit?: boolean | undefined;
+}
+
+export interface PropsDefiHeros {
+  graine: number;
+  onGagne: () => void;
+  onFermer: () => void;
+  mouvementReduit?: boolean | undefined;
+}
+
+export const JEUX_MONDES: Record<
+  MondeAventureId,
+  {
+    Aventure: (p: PropsAventureMonde) => JSX.Element;
+    DefiHeros: (p: PropsDefiHeros) => JSX.Element;
+  }
+> = {
+  volcan: { Aventure: AventureVolcan, DefiHeros: GrimpeMimou },
+};

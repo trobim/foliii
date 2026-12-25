@@ -138,7 +138,7 @@ const TAILLE_SOL_APPUI = 200;
 const SEUIL_POSITION = 0.5;
 
 /** Les toucher : un glissé (la vue tourne) ne touche rien. */
-function toucher(f: (() => void) | undefined) {
+export function toucher(f: (() => void) | undefined) {
   return (ev: ThreeEvent<MouseEvent>) => {
     ev.stopPropagation();
     if (ev.delta > SEUIL_GLISSE) return;
@@ -455,7 +455,7 @@ function Jauge({ palette, n, max }: { palette: Palette; n: number; max: number }
 }
 
 /** Ce qui suit un cochon d'Inde de l'île à l'écran (menu ouvert sur lui). */
-function useSuiviEcran(
+export function useSuiviEcran(
   id: string,
   immobile: boolean,
   onPositionEcran: MontGivreProps['onPositionEcran'],
@@ -493,12 +493,16 @@ function useSuiviEcran(
 }
 
 /** Écart d'angle le plus court (radians). */
-function ecartAngle(de: number, vers: number): number {
+export function ecartAngle(de: number, vers: number): number {
   return Math.atan2(Math.sin(vers - de), Math.cos(vers - de));
 }
 
 /** Sa place dans la carte partagée des positions (suivi de la caméra, distances). */
-function usePosition(id: string, positions: { current: Positions }, moi: { current: Position }) {
+export function usePosition(
+  id: string,
+  positions: { current: Positions },
+  moi: { current: Position },
+) {
   useEffect(() => {
     const carte = positions.current;
     carte.set(id, moi.current);
