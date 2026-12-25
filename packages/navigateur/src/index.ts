@@ -1,2 +1,3 @@
 /** Ce que toutes les pages de Foliii font pareil dans le navigateur, quel que soit le jeu. */
 export * from './derniereVersion';
+export * from './horsLigne';

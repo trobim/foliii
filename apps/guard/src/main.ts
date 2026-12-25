@@ -1,5 +1,5 @@
 import '@fontsource-variable/nunito';
-import { garderAJour } from '@foliii/navigateur';
+import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
 import './style.css';
 import { dessinerCarte, recentrer } from './ecrans';
 import { adresse, charger, type NomImage } from './images';
@@ -30,6 +30,7 @@ const ecrans = ['chargement', 'carte', 'jeu'] as const;
 let progression = lireProgression();
 let niveau: Niveau | null = null;
 
+if (import.meta.env.PROD) garderHorsLigne();
 /** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
 const version = garderAJour({
   calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
