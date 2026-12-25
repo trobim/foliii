@@ -95,6 +95,18 @@ const PIRATES: Riff = {
   caisse: [3, 9, 12],
   grosse: [0, 6, 8, 14],
 };
+/** Le marais : lent et lourd, trois notes qui rôdent, et de grands silences. */
+const MARAIS: Riff = {
+  double: 60 / 132 / 4,
+  notes: [
+    ...[0, null, null, 0, null, null, 6, null, 5, null, null, 5, null, null, 1, null],
+    ...[0, null, null, 0, null, null, 8, null, 7, null, 6, null, null, null, null, null],
+    ...[0, null, null, 0, null, null, 6, null, 5, null, null, 5, null, 8, 6, null],
+    ...[-4, null, -4, null, -3, null, -3, null, 1, null, 1, null, 0, 0, 0, 0],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 8, 11],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -114,6 +126,7 @@ const RIFFS = {
   volcan: VOLCAN,
   train: TRAIN,
   pirates: PIRATES,
+  marais: MARAIS,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -290,7 +303,18 @@ export class Sons {
         }
         break;
       case 'tirEnnemi':
-        if (['pois', 'bulbe', 'pioche', 'neige', 'braise', 'echalote'].includes(e.quoi))
+        if (
+          [
+            'pois',
+            'bulbe',
+            'pioche',
+            'neige',
+            'braise',
+            'echalote',
+            'gousse',
+            'flammeche',
+          ].includes(e.quoi)
+        )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
         else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
@@ -333,6 +357,15 @@ export class Sons {
         // Boing : le ressort des tampons.
         this.onde('triangle', 130, 520, t, 0.16, 0.3, s);
         this.onde('square', 900, 700, t, 0.05, 0.08, s);
+        break;
+      case 'ressort':
+        this.onde('sine', 180, 760, t, 0.22, 0.4, s);
+        this.onde('triangle', 360, 1500, t + 0.02, 0.14, 0.12, s);
+        break;
+      case 'hurle':
+        // Hou-ouuu.
+        this.onde('sine', 420, 880, t, 0.22, 0.22, s);
+        this.onde('sine', 880, 300, t + 0.22, 0.5, 0.22, s);
         break;
       case 'plouf':
         this.souffle(t, 0.4, 2400, 0.55, s, 'bandpass', 500);

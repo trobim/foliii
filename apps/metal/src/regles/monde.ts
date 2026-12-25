@@ -107,6 +107,7 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
       })),
     ],
     stalactites: (niveau.stalactites ?? []).map((x) => ({ x, t: 0 })),
+    ressorts: (niveau.ressorts ?? []).map((x) => ({ x, t: 99 })),
     bonus: [],
     apparitionsFaites: niveau.apparitions.filter((a) => a.x < passe).length,
     arenesFaites: niveau.arenes.filter((a) => a.x < passe).length,
