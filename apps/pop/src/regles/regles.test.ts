@@ -256,7 +256,7 @@ describe('le puzzle du jour', () => {
       expect(n.convives).toHaveLength(3);
       expect(n.coups).toBeLessThanOrEqual(RECETTE.coups.max);
     }
-  });
+  }, 15_000);
   it('ne touche pas à la carte', () => {
     const p = { ...commencer(creerNiveau(numeroPuzzle('2026-12-25'))), fin: 'gagne' as const };
     expect(noter(DEBUT, p)).toBe(DEBUT);

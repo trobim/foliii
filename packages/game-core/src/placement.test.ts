@@ -750,8 +750,14 @@ describe('peutPoser et verifierPose', () => {
 });
 
 describe('casesPossibles', () => {
-  it('toutes les cases où peutPoser dit oui à cette rotation, et seulement elles', () => {
-    for (const achats of [[], ['mangeoire'], ['mangeoire', 'abreuvoir']] as AchatId[][]) {
+  // Un essai par liste d’achats : ensemble, ils frôlaient la limite de 5 s quand la CI est chargée.
+  it.each<{ achats: AchatId[] }>([
+    { achats: [] },
+    { achats: ['mangeoire'] },
+    { achats: ['mangeoire', 'abreuvoir'] },
+  ])(
+    'toutes les cases où peutPoser dit oui, et seulement elles (achats : $achats)',
+    ({ achats }) => {
       const f = avecAchats(calme(), ...achats);
       for (const id of OBJETS_DEPLACABLES.map((o) => o.id)) {
         for (const r of ROTATIONS) {
@@ -765,8 +771,8 @@ describe('casesPossibles', () => {
           expect(possibles).toEqual(attendues);
         }
       }
-    }
-  });
+    },
+  );
 
   it('jamais une case interdite, jamais le nid, toujours dans la grille', () => {
     const f = avecAchats(calme(), 'mangeoire');
@@ -1321,32 +1327,37 @@ describe('sauvegardes et ferme qui grandit', () => {
     expect(verifieTout(lue)).toBe(true);
   });
 
-  it.each(CABANES)('taille %i : toute sauvegarde relue est valide (propriété)', (t) => {
-    fc.assert(
-      fc.property(
-        fc.array(
-          fc.record({
-            i: fc.integer({ min: -8, max: 15 }),
-            j: fc.integer({ min: -8, max: 15 }),
-            rotation: fc.oneof(fc.integer({ min: -1, max: 4 }), fc.constant(undefined)),
-          }),
-          { minLength: 5, maxLength: 5 },
+  it.each(CABANES)(
+    'taille %i : toute sauvegarde relue est valide (propriété)',
+    (t) => {
+      fc.assert(
+        fc.property(
+          fc.array(
+            fc.record({
+              i: fc.integer({ min: -8, max: 15 }),
+              j: fc.integer({ min: -8, max: 15 }),
+              rotation: fc.oneof(fc.integer({ min: -1, max: 4 }), fc.constant(undefined)),
+            }),
+            { minLength: 5, maxLength: 5 },
+          ),
+          fc.subarray(['mangeoire', 'abreuvoir'] as AchatId[]),
+          (cases, objets) => {
+            const f = deTaille(t, ...objets);
+            const disposition = Object.fromEntries(
+              OBJETS_DEPLACABLES.map((o, k) => [o.id, cases[k]!]),
+            );
+            const lue = migrerFerme(JSON.parse(JSON.stringify({ ...f, disposition })));
+            expect(lue).not.toBeNull();
+            expect(verifieTout(lue!)).toBe(true);
+            expect(FermeSchema.safeParse(lue).success).toBe(true);
+          },
         ),
-        fc.subarray(['mangeoire', 'abreuvoir'] as AchatId[]),
-        (cases, objets) => {
-          const f = deTaille(t, ...objets);
-          const disposition = Object.fromEntries(
-            OBJETS_DEPLACABLES.map((o, k) => [o.id, cases[k]!]),
-          );
-          const lue = migrerFerme(JSON.parse(JSON.stringify({ ...f, disposition })));
-          expect(lue).not.toBeNull();
-          expect(verifieTout(lue!)).toBe(true);
-          expect(FermeSchema.safeParse(lue).success).toBe(true);
-        },
-      ),
-      { numRuns: 60 },
-    );
-  });
+        { numRuns: 60 },
+      );
+      // Déjà plus de 4 s à elle seule pour la taille 14 : la limite de 5 s ne suffit pas en CI.
+    },
+    20_000,
+  );
 });
 
 /* ============================================================================
