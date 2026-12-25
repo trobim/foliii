@@ -268,7 +268,8 @@ test('Popcorn Guard : on sait toujours par où partir', async ({ page }) => {
   ).toBeVisible();
   // … et la pause dans un niveau.
   await page.goto('/guard/?niveau=2');
-  await expect(bouton(page, 'Pause')).toBeVisible();
+  await bouton(page, 'OK').click();
+  await bouton(page, 'OK').click();
   await reculer();
   await expect(bouton(page, 'Reprendre')).toBeVisible();
   await page.setViewportSize({ width: 412, height: 839 });

@@ -229,6 +229,12 @@ dl {
   min-width: clamp(230px, 32vw, 340px);
   min-height: clamp(46px, 12.5vh, 72px);
 }
+/* Très bas (barres du navigateur) : le panneau laisse la flèche tranquille. */
+@media (max-height: 380px) {
+  .panneau {
+    margin-left: 62px;
+  }
+}
 /* Cadres d'acier : parties et héros. Celui qui est choisi chauffe. */
 .cadre {
   display: flex;
