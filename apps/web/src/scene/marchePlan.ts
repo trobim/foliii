@@ -12,6 +12,7 @@
  */
 import type { BandesScene } from './formeScene';
 import { BANDE_VILLAGE, planDe, type PlanFerme } from './plan';
+import { portailSur } from './horizonPlan';
 import { entreeDans, sortieDe, type PosePorte } from './portePlan';
 
 type Point = readonly [number, number];
@@ -98,14 +99,10 @@ function construireMarche(f: PlanFerme): PlanMarche {
   };
   const allee = dedans.zMax + BANDE_VILLAGE / 2;
   const alleeCote = dedans.xMax + BANDE_VILLAGE / 2;
-  // Une porte magique à deux coins de la route : on arrive par le coin gauche de l'écran (devant à
-  // gauche), on repart par le coin droit (fond à droite).
-  const porteArrivee: PosePorte = {
-    x: route.xMin + BANDE_VILLAGE / 2,
-    z: allee,
-    angle: Math.PI / 2,
-  };
-  const porteDepart: PosePorte = { x: alleeCote, z: route.zMin + BANDE_VILLAGE / 2, angle: 0 };
+  // Monde en cercle (Fabio, 25 décembre 2026) : UN seul portail en pierre pour les villageois,
+  // au milieu du côté gauche, au bord du pré. Ils en sortent et y rentrent.
+  const porteArrivee: PosePorte = portailSur(ile, 'gauche');
+  const porteDepart: PosePorte = porteArrivee;
   // Les places suivent la clôture de devant (z) ; elles restent autour du portillon (x).
   const recul = rect.zMax - TAILLE_DEPART_DEMI;
   const decaleX = f.forme.portillon.i - PORTILLON_DEPART_I;
@@ -196,19 +193,31 @@ export function pointSur(
 }
 
 /**
- * Arrivée d'un villageois : il sort de la porte du coin gauche (de derrière elle, caché), suit
- * l'allée, puis rejoint sa place.
+ * Du devant du portail des villageois à l'allée : tout droit jusqu'à la route du côté gauche, puis
+ * le long de cette route jusqu'à l'allée de devant.
  */
-export function trajetArrivee(place: Point, m: PlanMarche): Point[] {
-  return [...sortieDe(m.porteArrivee), [place[0], m.allee], place];
+function versAllee(m: PlanMarche): Point[] {
+  const x = m.ferme.ile.route.xMin + BANDE_VILLAGE / 2;
+  return [
+    [x, m.porteArrivee.z],
+    [x, m.allee],
+  ];
 }
 
 /**
- * Départ d'un villageois : de sa place à l'allée, le long du chemin jusqu'au coin de devant, puis
- * sur le côté jusqu'à la porte du coin droit, dans laquelle il rentre (et disparaît derrière).
+ * Arrivée d'un villageois : il sort du portail (de derrière lui, caché), rejoint la route, suit
+ * l'allée, puis rejoint sa place.
+ */
+export function trajetArrivee(place: Point, m: PlanMarche): Point[] {
+  return [...sortieDe(m.porteArrivee), ...versAllee(m), [place[0], m.allee], place];
+}
+
+/**
+ * Départ d'un villageois : de sa place à l'allée, puis le long de l'allée jusqu'au portail par
+ * lequel il est arrivé, dans lequel il rentre (et disparaît derrière).
  */
 export function trajetDepart(place: Point, m: PlanMarche): Point[] {
-  return [place, [place[0], m.allee], [m.alleeCote, m.allee], ...entreeDans(m.porteDepart)];
+  return [place, [place[0], m.allee], ...versAllee(m).reverse(), ...entreeDans(m.porteDepart)];
 }
 
 /**

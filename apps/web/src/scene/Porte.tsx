@@ -33,12 +33,12 @@ const GEO_CACHE = new BoxGeometry(1, 1, 1);
  * Ouverture de l'arche dans le modèle (part de la largeur et de la hauteur de la porte) : centrée,
  * un peu plus basse que le milieu, deux fois plus haute que large.
  */
-const OUVERTURE = { x: 0, y: 0.45, rayon: 0.15, allonge: 1.8 } as const;
+export const OUVERTURE = { x: 0, y: 0.45, rayon: 0.15, allonge: 1.8 } as const;
 
 let tourbillon: CanvasTexture | null = null;
 
 /** Halo du tourbillon (rose et lilas, doux) : une seule texture 128 × 128 pour toutes les portes. */
-function textureTourbillon(): CanvasTexture {
+export function textureTourbillon(): CanvasTexture {
   if (tourbillon) return tourbillon;
   const n = 128;
   const toile = document.createElement('canvas');
@@ -77,7 +77,7 @@ function textureTourbillon(): CanvasTexture {
 }
 
 /** Arche de secours (pendant le chargement du modèle) : deux piliers et une arche en feutre. */
-function PorteSecours({ palette }: { palette: Palette }) {
+export function PorteSecours({ palette }: { palette: Palette }) {
   const menthe = palette.porte.cadre;
   const creme = palette.porte.creme;
   const l = PORTE.largeur;
@@ -199,4 +199,4 @@ export function Porte({
 }
 
 /** Disque du halo (rayon en unités de la scène, proportionnel à la largeur de la porte). */
-const GEO_HALO = new CircleGeometry(OUVERTURE.rayon * PORTE.largeur * 1.4, 40);
+export const GEO_HALO = new CircleGeometry(OUVERTURE.rayon * PORTE.largeur * 1.4, 40);

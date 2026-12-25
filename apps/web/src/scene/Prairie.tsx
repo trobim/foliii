@@ -93,7 +93,7 @@ import {
 } from './plan';
 import { ContexteForme } from './planContexte';
 import { Marche } from './Marche';
-import { CoinAventures } from './CoinAventures';
+import { Horizon } from './Horizon';
 import type { ColonnesScene } from './aventurePlan';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
@@ -539,8 +539,6 @@ export function Prairie({
   onToucherGardeManger: toucherGardeManger,
   porteGlace = null,
   onToucherPorteGlace,
-  aventures,
-  pieceSoulevee = null,
   etageVu = null,
   fantomeModule = null,
   placesModule,
@@ -807,13 +805,7 @@ export function Prairie({
           <Soleil palette={palette} ile={plan.ile} decalage={vue} />
           {/* Nouvelle forme (cabane ou bande) : le décor figé est refait (fusion au montage). */}
           <Fige key={plan.forme.cle}>
-            <Sol
-              palette={palette}
-              depuis={iles.avant}
-              chemin={paves}
-              immobile={mouvementReduit}
-              aventures={aventures}
-            />
+            <Sol palette={palette} depuis={iles.avant} chemin={paves} immobile={mouvementReduit} />
           </Fige>
           {/* Jardins des copains achetés : ruisseau, pont, pas japonais, massifs (rendu C). */}
           <JardinsDesCopains palette={palette} caches={caches} paves={paves} />
@@ -1000,14 +992,12 @@ export function Prairie({
             placement={placement}
             deplacement={deplacement}
           />
-          <CoinAventures
-            colonnes={aventures}
-            soulevee={pieceSoulevee}
+          <Horizon
             palette={palette}
             ile={plan.ile}
-            ouverts={porteGlace?.ouverte ? ['neige'] : []}
+            neigeOuverte={porteGlace?.ouverte ?? false}
             niveauNeige={porteGlace ? porteGlace.niveau : null}
-            onToucherPlace={enJeu || !porteGlace ? undefined : onToucherPorteGlace}
+            onToucherNeige={enJeu || !porteGlace ? undefined : onToucherPorteGlace}
             onToucherCourse={onToucherCourse}
             onAutre={() => onSelection(null)}
             course={course}

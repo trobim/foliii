@@ -58,7 +58,9 @@ type Point = readonly [number, number];
  * AVENTURE rangées au fond de l'île, derrière la route, hors de l'enclos. La place des cristaux
  * (départ vers les mondes) et la course y vivent (aventurePlan.ts).
  */
-export const AVENTURE = 4;
+// Clairière dans les nuages (choix de Fabio, 19 décembre 2026 au soir) : la course et les mondes
+// sont derrière les passages entre les nuages (Nuages.tsx) ; la bande du fond n'existe plus.
+export const AVENTURE = 0;
 
 /**
  * L'île entière (choix de Fabio, 19 décembre 2026) : UN CARRÉ parfait, sans rien qui dépasse.

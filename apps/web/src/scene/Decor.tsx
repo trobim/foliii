@@ -14,7 +14,6 @@ import { Bloc, boite, mat, matBrillant, melange } from './partage';
 import type { Palette } from './palettes';
 import { BRINS, CROTTES, hasardFixe, type Ile, type PlanFerme } from './plan';
 import { couleurTuile, genreSurIle } from './tuiles';
-import { aventureDe, type ColonnesScene } from './aventurePlan';
 import type { NiveauCabaneScene } from './cabaneScene';
 import { detailVisible } from './ambiancePlan';
 import { usePlan } from './planContexte';
@@ -78,14 +77,11 @@ export function Sol({
   depuis,
   chemin = SANS_CHEMIN,
   immobile = false,
-  aventures,
 }: {
   palette: Palette;
   depuis?: Ile | undefined;
   chemin?: ReadonlySet<string> | undefined;
   immobile?: boolean;
-  /** Colonnes de la place des cristaux et de la course (dalles et sable du coin des aventures). */
-  aventures?: ColonnesScene | undefined;
 }) {
   const ref = useRef<InstancedMesh>(null);
   const socle = useRef<Group>(null);
@@ -135,19 +131,18 @@ export function Sol({
     const tuiles = ref.current;
     if (!tuiles) return;
     const couleur = new Color();
-    const aventure = aventureDe(ile, aventures);
     let n = 0;
     for (let i = 0; i < ile.largeur; i++) {
       for (let j = 0; j < ile.profondeur; j++) {
         const x = ile.xMin + i + 0.5;
         const z = ile.zMin + j + 0.5;
-        const genre = genreSurIle(ile, chemin, x, z, aventure);
+        const genre = genreSurIle(chemin, x, z);
         tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genre, x, z)));
         n++;
       }
     }
     if (tuiles.instanceColor) tuiles.instanceColor.needsUpdate = true;
-  }, [palette, ile, chemin, aventures]);
+  }, [palette, ile, chemin]);
 
   // Pousse des dalles neuves : seulement pendant la transition (rien à faire ensuite).
   const tampon = useMemo(() => new Object3D(), []);
