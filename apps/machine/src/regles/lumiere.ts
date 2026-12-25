@@ -1,92 +1,82 @@
-import { traitsDe } from './pieces';
-import { ETAGERE, GLACE, HAUTEUR, LARGEUR, LOUPE, PORTE, SEAU, SOLEIL, SOL } from './reglages';
-import type { Piece, Point, Rayon, Trait } from './types';
+import { debout, en, plein } from './plateau';
+import type { Couleur, Etat, Lumiere, Piece, Plateau } from './types';
 
-/** À quelle distance le rayon coupe ce trait, ou null. */
-export function couper(o: Point, d: Point, { a, b }: Trait): number | null {
-  const [ex, ey] = [b.x - a.x, b.y - a.y];
-  const det = d.x * ey - d.y * ex;
-  if (Math.abs(det) < 1e-9) return null;
-  const [fx, fy] = [a.x - o.x, a.y - o.y];
-  const t = (fx * ey - fy * ex) / det;
-  const u = (fx * d.y - fy * d.x) / det;
-  return t > 0.01 && u >= 0 && u <= 1 ? t : null;
-}
+/** Le chemin de la lumière, avec les objets posés et ce qui a déjà fondu ou bougé. */
+export function eclairer(p: Plateau, pieces: readonly Piece[], etat: Etat = p.depart): Lumiere {
+  const sortie: Lumiere = { rayons: [], allumes: new Set(), fondus: new Set() };
+  const vus = new Set<string>();
+  const obstacles = debout(etat);
 
-const boite = (g: number, h: number, d: number, b: number): Trait[] => {
-  const [p, q, r, s] = [
-    { x: g, y: h },
-    { x: d, y: h },
-    { x: d, y: b },
-    { x: g, y: b },
-  ];
-  return [
-    { a: p, b: q },
-    { a: q, b: r },
-    { a: r, b: s },
-    { a: s, b: p },
-  ];
-};
-
-/** Suit le soleil depuis la fenêtre : la loupe le serre, le miroir le renvoie, le reste l'arrête. */
-export function tracer(pieces: readonly Piece[], glace: number, tire: number): Rayon {
-  const { depart, vers } = SOLEIL;
-  const n = Math.hypot(vers.x - depart.x, vers.y - depart.y);
-  let o: Point = depart;
-  let d: Point = { x: (vers.x - depart.x) / n, y: (vers.y - depart.y) / n };
-  const rayon: Rayon = { points: [o], foyer: null, loupe: null, chauffe: false };
-  /** Ce qu'il reste à faire avant le point brûlant. */
-  let reste = Infinity;
-
-  const durs: Trait[] = [
-    ...boite(24, 28, LARGEUR - 24, Math.min(SOL, HAUTEUR)),
-    ETAGERE,
-    ...boite(
-      PORTE.x - PORTE.demi,
-      PORTE.haut - tire * SEAU.course,
-      PORTE.x + PORTE.demi,
-      PORTE.bas - tire * SEAU.course,
-    ),
-    ...pieces.filter((p) => p.objet !== 'miroir').flatMap((p) => traitsDe(p, tire)),
-  ];
-  const demi = GLACE.demi;
-  const blocs =
-    glace > 0 ? boite(GLACE.x - demi, GLACE.y - demi, GLACE.x + demi, GLACE.y + demi) : [];
-
-  for (let saut = 0; saut < 8; saut++) {
-    let proche = Infinity;
-    let quoi: 'dur' | 'glace' | 'loupe' | Trait = 'dur';
-    const essayer = (t: number | null, q: typeof quoi): void => {
-      if (t !== null && t < proche) [proche, quoi] = [t, q];
+  const aller = (
+    x0: number,
+    y0: number,
+    dx: number,
+    dy: number,
+    couleur: Couleur,
+    chaud: boolean,
+  ): void => {
+    const cle = `${x0},${y0},${dx},${dy},${couleur},${chaud}`;
+    if (vus.has(cle)) return;
+    vus.add(cle);
+    let x = x0;
+    let y = y0;
+    const finir = (bout: boolean): void => {
+      if (x === x0 && y === y0 && !bout) return;
+      sortie.rayons.push({ de: { x: x0, y: y0 }, a: { x, y }, couleur, chaud, bout });
     };
-    for (const t of durs) essayer(couper(o, d, t), 'dur');
-    for (const t of blocs) essayer(couper(o, d, t), 'glace');
-    for (const p of pieces) {
-      if (p.objet === 'miroir') for (const t of traitsDe(p, tire)) essayer(couper(o, d, t), t);
-      if (p.objet === 'loupe' && rayon.loupe === null) {
-        const k = (p.x - o.x) * d.x + (p.y - o.y) * d.y;
-        const ecart = Math.abs((p.x - o.x) * d.y - (p.y - o.y) * d.x);
-        if (k > 1 && ecart < LOUPE.rayon) essayer(k, 'loupe');
+    for (;;) {
+      if (plein(p, x + dx, y + dy)) {
+        // Le trait va jusqu'au bord de la case.
+        x += dx * 0.45;
+        y += dy * 0.45;
+        return finir(true);
+      }
+      x += dx;
+      y += dy;
+      const grain = p.grains.findIndex((g) => g.x === x && g.y === y);
+      if (grain >= 0) {
+        const voulue = p.grains[grain]!.couleur;
+        if (couleur === voulue || (couleur === 'blanc' && voulue === 'jaune'))
+          sortie.allumes.add(grain);
+        return finir(true);
+      }
+      const glace = etat.glaces.findIndex((g) => g.x === x && g.y === y);
+      if (glace >= 0) {
+        if (chaud) sortie.fondus.add(glace);
+        return finir(true);
+      }
+      if (en(p.marmites, x, y) || en(obstacles, x, y)) return finir(true);
+      const trou = en(p.trous, x, y);
+      if (trou) {
+        finir(false);
+        const autre = p.trous.find((t) => t !== trou && t.paire === trou.paire);
+        if (autre) aller(autre.x, autre.y, dx, dy, couleur, chaud);
+        return;
+      }
+      const piece = en(pieces, x, y);
+      if (!piece) continue;
+      finir(false);
+      switch (piece.outil) {
+        case 'miroir':
+          if (piece.sens === '/') aller(x, y, -dy, -dx, couleur, chaud);
+          else aller(x, y, dy, dx, couleur, chaud);
+          return;
+        case 'prisme':
+          if (couleur !== 'blanc') return aller(x, y, dx, dy, couleur, chaud);
+          aller(x, y, dy, -dx, 'rouge', chaud);
+          aller(x, y, dx, dy, 'jaune', chaud);
+          aller(x, y, -dy, dx, 'bleu', chaud);
+          return;
+        case 'loupe':
+          return aller(x, y, dx, dy, couleur, true);
+        default:
+          // Un verre ne laisse passer que sa couleur.
+          if (couleur === 'blanc' || couleur === piece.outil)
+            aller(x, y, dx, dy, piece.outil, chaud);
+          return;
       }
     }
-    if (!Number.isFinite(proche)) break;
-    if (reste > 0 && proche >= reste) rayon.foyer = { x: o.x + d.x * reste, y: o.y + d.y * reste };
-    o = { x: o.x + d.x * proche, y: o.y + d.y * proche };
-    reste -= proche;
-    rayon.points.push(o);
-    const touche = quoi as 'dur' | 'glace' | 'loupe' | Trait;
-    if (touche === 'loupe') {
-      rayon.loupe = rayon.points.length - 1;
-      reste = LOUPE.foyer;
-    } else if (typeof touche === 'object') {
-      const [ex, ey] = [touche.b.x - touche.a.x, touche.b.y - touche.a.y];
-      const k = (2 * (d.x * ex + d.y * ey)) / (ex * ex + ey * ey);
-      d = { x: k * ex - d.x, y: k * ey - d.y };
-    } else {
-      rayon.chauffe =
-        touche === 'glace' && rayon.loupe !== null && Math.abs(reste) < LOUPE.tolerance;
-      break;
-    }
-  }
-  return rayon;
+  };
+  for (const t of p.torches) aller(t.x, t.y, t.dx, t.dy, 'blanc', false);
+  return sortie;
 }

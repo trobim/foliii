@@ -1,14 +1,14 @@
-/* Popcorn Machine : jouet mécanique, bois sculpté, laiton et velours. */
+/* Popcorn Machine : dessin animé à l'encre, bois, ciel jaune et bleu. */
 :root {
-  --encre: #4a2c12;
-  --creme: #fff6dd;
-  --laiton: linear-gradient(160deg, #fbe3a0, #d9a441 60%, #a8741f);
-  --vert: linear-gradient(160deg, #6fc463, #2f7f38 60%, #1c5a28);
+  --encre: #3a2012;
+  --creme: #fff8e4;
+  --bois: #c17c45;
+  --vert: #45a349;
   font-family: 'Nunito Variable', system-ui, sans-serif;
   font-size: 18px;
   font-weight: 800;
   color: var(--encre);
-  background: #171c33;
+  background: #ffdf6b;
   -webkit-tap-highlight-color: transparent;
 }
 * {
@@ -47,8 +47,7 @@ a {
   outline: 4px solid #8fc4ff;
   outline-offset: 2px;
 }
-#chargement,
-#tourner {
+#chargement {
   position: fixed;
   inset: 0;
   display: grid;
@@ -56,38 +55,172 @@ a {
   place-content: center;
   justify-items: center;
   padding: 24px;
-  color: var(--creme);
   text-align: center;
-  background: radial-gradient(circle, #33406e, #171c33 75%);
+  background: radial-gradient(circle, #fff6c9 0 18%, #ffdf6b 60%);
 }
 #chargement h1 {
-  font-size: 2.4rem;
+  font-size: 2.6rem;
   font-weight: 900;
-  color: #ffd66b;
 }
+
+/* La carte : un chemin peint qui remplit l'écran et défile. */
+#carte {
+  position: fixed;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+#carte::-webkit-scrollbar {
+  display: none;
+}
+#chemin {
+  --large: max(100vw, 100dvh * 1200 / 2150);
+  --rond: clamp(54px, var(--large) * 0.145, 104px);
+  position: relative;
+  left: calc((100vw - var(--large)) / 2);
+  width: var(--large);
+  aspect-ratio: 1200 / 2150;
+  background-size: 100% 100%;
+}
+.etape {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--rond);
+  height: calc(var(--rond) * 0.86);
+  padding: 0;
+  font-size: calc(var(--rond) * 0.4);
+  font-weight: 900;
+  background: #fff3d6;
+  border: 4px solid var(--encre);
+  border-radius: 50%;
+  box-shadow:
+    0 6px 0 #cfae7c,
+    0 6px 0 4px var(--encre);
+  transform: translate(-50%, -50%);
+}
+.etape img {
+  position: absolute;
+  top: -44%;
+  width: 82%;
+  pointer-events: none;
+}
+.etape.fait {
+  background: #ffc24a;
+}
+.etape.fait span {
+  transform: translateY(16%);
+}
+.etape.courant {
+  background: #ffd93d;
+}
+.etape.courant::before {
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  content: '';
+  border-radius: 50%;
+  box-shadow: 0 0 26px 12px #fff3a0;
+  animation: bat 1.2s infinite alternate ease-in-out;
+}
+.etape.ferme {
+  color: #8d8272;
+  cursor: default;
+  background: #e6dcc8;
+}
+.marcheur {
+  position: absolute;
+  width: calc(var(--rond) * 1.5);
+  pointer-events: none;
+  transform: translate(-50%, -62%);
+}
+
+/* Le plateau : ciel jaune, colline bleue, et le jeu par-dessus. */
 #jeu {
   position: fixed;
   inset: 0;
+  overflow: hidden;
+  background: #ffdf6b;
+}
+.colline {
+  position: absolute;
+  inset: 58% -30% -60%;
+  background: #93d0f4;
+  border-radius: 50% 50% 0 0 / 22% 22% 0 0;
+}
+.nuage {
+  position: absolute;
+  width: clamp(110px, 24vmin, 230px);
+}
+.nuage.un {
+  top: 1%;
+  left: 17%;
+}
+.nuage.deux {
+  right: -7%;
+  bottom: 13%;
+}
+.champignons {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right));
+  bottom: 8px;
+  width: clamp(84px, 21vmin, 170px);
+}
+#cochon {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+}
+#cochon.joie {
+  animation: saute 0.42s infinite alternate ease-out;
+}
+@keyframes saute {
+  to {
+    translate: 0 -16px;
+  }
 }
 #toile {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   touch-action: none;
 }
-.rond {
+#numero {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 56px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+@media (orientation: landscape) {
+  #numero {
+    left: max(84px, calc(env(safe-area-inset-left) + 72px));
+    transform: none;
+  }
+  .nuage.un {
+    top: 22%;
+    left: 4%;
+  }
+}
+.rond {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 56px;
   height: 56px;
   padding: 0;
-  background: var(--laiton);
+  color: #fff;
+  background: var(--bois);
+  border: 4px solid var(--encre);
   border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 3px rgb(255 255 255 / 0.25),
-    0 3px 8px rgb(0 0 0 / 0.5);
+  box-shadow: inset 0 -5px 0 rgb(58 32 18 / 0.25);
 }
 #retour {
   left: max(12px, env(safe-area-inset-left));
@@ -97,25 +230,26 @@ a {
 }
 .icone,
 .roue {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
 }
 .roue {
-  fill: var(--encre);
+  fill: currentColor;
   fill-rule: evenodd;
 }
 #mot {
   position: absolute;
-  padding: 8px 18px;
+  z-index: 1;
+  min-height: 52px;
+  padding: 6px 14px;
   font-size: 1rem;
-  line-height: 1.25;
+  line-height: 1.2;
   text-align: center;
   pointer-events: none;
   background: var(--creme);
-  border: 3px solid #d9a441;
+  border: 4px solid var(--encre);
   border-radius: 18px;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
-  transform: translate(-50%, 0);
+  transform: translateX(-50%);
 }
 #mot:empty {
   display: none;
@@ -127,10 +261,9 @@ a {
   padding: 0;
   color: #fff;
   background: var(--vert);
+  border: 4px solid var(--encre);
   border-radius: 50%;
-  box-shadow:
-    0 0 0 4px #d9a441,
-    0 4px 10px rgb(0 0 0 / 0.6);
+  box-shadow: inset 0 -7px 0 rgb(20 60 20 / 0.3);
   transform: translate(-50%, -50%);
 }
 #lancer .icone {
@@ -138,16 +271,15 @@ a {
   height: 58%;
 }
 #lancer.retour {
-  color: var(--encre);
-  background: var(--laiton);
+  background: var(--bois);
 }
 #lancer.pret::after {
   position: absolute;
-  inset: -8px;
+  inset: -12px;
   content: '';
   border-radius: 50%;
-  box-shadow: 0 0 22px 8px #ffd66b;
-  animation: bat 1.4s infinite alternate ease-in-out;
+  box-shadow: 0 0 24px 10px #fff3a0;
+  animation: bat 0.8s infinite alternate ease-in-out;
 }
 @keyframes bat {
   from {
@@ -162,9 +294,10 @@ a {
   min-height: 56px;
   padding: 6px 28px;
   color: var(--encre);
-  background: var(--laiton);
+  background: #ffd98a;
+  border: 4px solid var(--encre);
   border-radius: 999px;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
+  box-shadow: inset 0 -5px 0 rgb(58 32 18 / 0.2);
 }
 .large.fort {
   color: #fff;
@@ -179,13 +312,13 @@ dialog {
   scrollbar-width: none;
   color: inherit;
   text-align: center;
-  background: linear-gradient(#fffaf0, #fdeecb);
-  border: 5px solid #a8743c;
+  background: var(--creme);
+  border: 5px solid var(--encre);
   border-radius: 26px;
-  box-shadow: 0 14px 40px rgb(0 0 0 / 0.6);
+  box-shadow: 0 14px 40px rgb(30 50 90 / 0.4);
 }
 dialog::backdrop {
-  background: rgb(15 18 36 / 0.45);
+  background: rgb(30 50 90 / 0.4);
 }
 dialog h2 {
   font-size: 26px;
@@ -193,6 +326,7 @@ dialog h2 {
   line-height: 56px;
 }
 dialog .rond {
+  position: absolute;
   top: 12px;
   right: 12px;
 }
@@ -238,42 +372,15 @@ dialog .rond {
 [role='switch'][aria-checked='true'] i {
   background: radial-gradient(circle at calc(100% - 15px) 15px, #fff 11px, transparent 12px) #2f7f38;
 }
-.etoiles {
-  display: flex;
-  gap: 8px;
-  padding: 0;
-  margin: 4px 0;
-  list-style: none;
-}
-.etoiles li {
-  flex: 1;
-  font-size: 0.85rem;
-  line-height: 1.2;
-}
-.etoiles svg {
+.demo {
   display: block;
-  width: 60px;
-  margin: 0 auto 2px;
-  fill: #ffcf3f;
-  stroke: #9a6206;
+  width: min(100%, 330px);
+  margin: 0 auto;
 }
-.etoiles .non svg {
-  fill: #d8c9a8;
-  stroke: #b3a27d;
-}
-#tourner {
-  z-index: 5;
-  display: none;
-  font-size: 1.3rem;
-}
-@media (orientation: portrait) {
-  #tourner {
-    display: grid;
-  }
-  dialog,
-  dialog::backdrop {
-    visibility: hidden;
-  }
+.fete {
+  display: block;
+  width: 150px;
+  margin: -14px auto -10px;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

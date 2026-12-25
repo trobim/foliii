@@ -1,75 +1,103 @@
 import { describe, expect, it } from 'vitest';
+import { solutions } from './chercher';
 import {
-  avancer,
-  commencer,
-  etoilesDe,
-  neuve,
-  poser,
-  SEAU_PENDU,
-  tourner,
-  type Essai,
+  cause,
+  eclairer,
+  gagne,
+  jouer,
+  libre,
+  lire,
+  NIVEAUX,
+  reste,
+  suivre,
   type Piece,
-} from '.';
+} from './index';
 
-const loupe = () => neuve('loupe', 335, 232);
-const seau = () => neuve('seau', SEAU_PENDU.x + 9, SEAU_PENDU.y - 7);
-const rampe = (dx = 0, dy = 0) => neuve('rampe', 950 + dx, 432 + dy);
+const piece = (outil: Piece['outil'], x: number, y: number, sens: Piece['sens'] = '/'): Piece => ({
+  outil,
+  x,
+  y,
+  sens,
+});
+const tiroir = ['miroir', 'prisme', 'loupe', 'rouge', 'bleu'] as const;
 
-function jouer(...pieces: Piece[]): Essai {
-  pieces.forEach(poser);
-  const e = commencer(pieces);
-  while (!e.fin) avancer(e, 24);
-  return e;
-}
-
-describe('la cuisine', () => {
-  it('se gagne avec la loupe, le seau et la rampe', () => {
-    const e = jouer(loupe(), seau(), rampe());
-    expect(e.fin).toBe('pop');
-    expect(e.t).toBeLessThan(9);
-    expect(etoilesDe(e)).toEqual([true, true, false]);
+describe('la lumière', () => {
+  it('tourne sur un miroir et fait sauter un grain jaune', () => {
+    const p = lire({ carte: ['..j', '...', '>..'], tiroir });
+    expect(gagne(p, [], p.depart)).toBe(false);
+    expect(gagne(p, [piece('miroir', 2, 2)], p.depart)).toBe(true);
+    expect(gagne(p, [piece('miroir', 2, 2, '\\')], p.depart)).toBe(false);
   });
-
-  it('pardonne une rampe posée un peu à côté', () => {
-    for (const [dx, dy] of [
-      [-30, 0],
-      [25, 10],
-      [0, -20],
-    ] as const)
-      expect(jouer(loupe(), seau(), rampe(dx, dy)).fin).toBe('pop');
+  it('se sépare en trois dans le prisme : rouge à gauche, jaune tout droit, bleu à droite', () => {
+    const p = lire({ carte: ['.r.', '>.j', '.b.'], tiroir });
+    expect(gagne(p, [piece('prisme', 1, 1)], p.depart)).toBe(true);
   });
-
-  it('se gagne aussi avec le ressort penché, qui fait attraper l’étoile', () => {
-    const ressort = neuve('ressort', 864, 540);
-    tourner(ressort);
-    expect(etoilesDe(jouer(loupe(), seau(), ressort))).toEqual([true, true, true]);
+  it('prend la couleur du verre, et un autre verre l’arrête', () => {
+    const p = lire({ carte: ['>..r'], tiroir });
+    expect(gagne(p, [piece('rouge', 1, 0)], p.depart)).toBe(true);
+    expect(gagne(p, [piece('rouge', 1, 0), piece('bleu', 2, 0)], p.depart)).toBe(false);
+    expect(cause(p, [], p.depart)).toBe('couleur');
   });
-
-  it('ne donne pas l’étoile du peu d’objets quand on en pose quatre', () => {
-    const e = jouer(loupe(), seau(), rampe(), neuve('miroir', 1280, 400));
-    expect(etoilesDe(e)).toEqual([true, false, false]);
+  it('entre dans un trou et sort de son jumeau', () => {
+    const p = lire({ carte: ['>1.', '...', '1.j'], tiroir });
+    expect(gagne(p, [], p.depart)).toBe(true);
   });
-
-  it('dit ce qui a manqué', () => {
-    expect(jouer().fin).toBe('glace');
-    expect(jouer(neuve('loupe', 200, 500)).fin).toBe('glace');
-    expect(jouer(loupe()).fin).toBe('eau');
-    expect(jouer(loupe(), neuve('seau', 540, 560)).fin).toBe('crochet');
-    const rate = jouer(loupe(), seau());
-    expect(rate.fin).toBe('grain');
-    expect(rate.t).toBeLessThan(16);
+  it('ne tourne pas sans fin entre des miroirs', () => {
+    const p = lire({ carte: ['...', '>..', '...'], tiroir });
+    const carre = [
+      piece('prisme', 1, 1),
+      piece('miroir', 1, 0, '/'),
+      piece('miroir', 2, 0, '\\'),
+      piece('miroir', 2, 1, '/'),
+    ];
+    expect(eclairer(p, carre).rayons.length).toBeLessThan(20);
   });
+});
 
-  it('le miroir détourne le soleil', () => {
-    const miroir = neuve('miroir', 240, 190);
-    expect(jouer(miroir, loupe(), seau(), rampe()).fin).toBe('glace');
+describe('la glace et les chutes', () => {
+  const p = lire({ carte: ['..o.', '>.g.', '....', '..M.'], tiroir });
+  it('ne fond que sous la loupe', () => {
+    expect(suivre(p, [], { ...p.depart, mobiles: [] })).toBeNull();
+    expect(suivre(p, [piece('loupe', 1, 1)], p.depart)?.quoi).toBe('fond');
   });
+  it('un grain glisse sur un miroir jusqu’à la marmite', () => {
+    const q = lire({ carte: ['.o.', '.g<', '...', '..M'], tiroir });
+    const pieces = [piece('miroir', 1, 2, '\\')];
+    expect(gagne(q, pieces, jouer(q, pieces))).toBe(false);
+    const libreDeTomber = { ...q.depart, glaces: [] };
+    expect(suivre(q, pieces, libreDeTomber)).toMatchObject({
+      quoi: 'tombe',
+      chemin: [
+        { x: 1, y: 1 },
+        { x: 1, y: 2 },
+        { x: 2, y: 2 },
+        { x: 2, y: 3 },
+      ],
+    });
+  });
+});
 
-  it('finit pareil quel que soit le rythme de l’écran', () => {
-    const lent = commencer([loupe(), seau(), rampe()].map((p) => (poser(p), p)));
-    const vif = commencer(lent.pieces);
-    while (!lent.fin) avancer(lent, 12);
-    while (!vif.fin) avancer(vif, 1);
-    expect(vif.grain).toEqual(lent.grain);
+describe('les niveaux', () => {
+  it.each(NIVEAUX.map((n, i) => [i + 1, n] as const))(
+    'le niveau %i a une seule solution',
+    (_, n) => {
+      const p = lire(n);
+      expect(n.carte).toHaveLength(8);
+      expect(n.carte.every((l) => l.length === 6)).toBe(true);
+      // Rien ne bouge et rien n'est gagné avant de poser un objet.
+      expect(suivre(p, [], p.depart)).toBeNull();
+      const toutes = solutions(p);
+      expect(toutes).toHaveLength(1);
+      expect(toutes[0]!.every((q) => libre(p, q.x, q.y))).toBe(true);
+      expect(reste(p, []).length).toBeGreaterThanOrEqual(toutes[0]!.length);
+    },
+  );
+
+  it('les trous jumeaux servent là où ils sont', () => {
+    for (const n of NIVEAUX.filter((q) => q.carte.join('').includes('1')))
+      for (const autre of ['.', '#']) {
+        const carte = n.carte.map((l) => l.replace(/1/g, autre));
+        expect(solutions(lire({ ...n, carte }), 1)).toHaveLength(0);
+      }
   });
 });

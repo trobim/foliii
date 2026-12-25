@@ -5,30 +5,40 @@ import {
   icone,
   montrerVolumes,
 } from '@foliii/navigateur';
-import { charger, type Images } from './images';
-import {
-  avancer,
-  commencer,
-  etoilesDe,
-  neuve,
-  OBJETS,
-  PAS,
-  poser,
-  SEAU_PENDU,
-  touche,
-  tourner,
-  type Essai,
-  type Objet,
-  type Piece,
-  type Point,
-} from './regles';
-import { BOUTON, Scene } from './scene';
+import { montrer, type Decouverte } from './demo';
+import { adresse, charger, type Images } from './images';
+import { Partie } from './partie';
+import { lire, NIVEAUX } from './regles';
+import { solutions } from './regles/chercher';
 import { Sons } from './sons';
-import { CAUSES, MOTS } from './textes';
+import { CAUSES, DECOUVERTES, MOTS } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
-/** `?robot` : la machine se monte toute seule. */
+/** `?robot` : chaque niveau ouvert se résout tout seul. */
 const robot = new URLSearchParams(location.search).has('robot');
+
+/** Le milieu des étapes sur l'image du chemin, en pour cent, de bas en haut. */
+const ETAPES: readonly (readonly [number, number])[] = [
+  [50, 91.5],
+  [40, 80.5],
+  [64, 73.5],
+  [74, 64],
+  [55, 54],
+  [54, 44],
+  [70, 35],
+  [49, 25],
+  [30, 16.5],
+  [46, 8],
+];
+/** Au premier niveau où l'objet sert, une petite scène montre son effet. */
+const NOUVEAUTES: Readonly<Record<number, Decouverte>> = {
+  1: 'miroir',
+  4: 'verre',
+  5: 'prisme',
+  6: 'loupe',
+  9: 'trous',
+};
+const CLE = 'popcorn-machine.finis';
 
 if (import.meta.env.PROD) garderHorsLigne();
 async function chargerOuReessayer(): Promise<Images> {
@@ -43,80 +53,133 @@ async function chargerOuReessayer(): Promise<Images> {
   }
 }
 
-let pieces: Piece[] = [];
-let essai: Essai | null = null;
-/** L'objet tenu ; `depuis` : où le doigt s'est posé, pour distinguer un toucher d'un glissé. */
-let tenu: { piece: Piece; depuis: Point; ecart: Point; bouge: boolean; id: number } | null = null;
-let essais = 0;
-
+let partie: Partie | null = null;
+let niveau = 0;
+let finis = Math.min(NIVEAUX.length, Math.max(0, Number(localStorage.getItem(CLE)) || 0));
 const fenetre = $<HTMLDialogElement>('#fenetre');
-const version = garderAJour({ calme: () => !essai && pieces.length === 0 && !fenetre.open });
+const version = garderAJour({ calme: () => !partie && !fenetre.open });
 
 const images = await chargerOuReessayer();
 await document.fonts.load("800 18px 'Nunito Variable'", 'Aşğ').catch(() => undefined);
 const sons = new Sons();
 const toile = $<HTMLCanvasElement>('#toile');
-const scene = new Scene(toile, images, matchMedia('(prefers-reduced-motion: reduce)').matches);
 const mot = $('#mot');
 const bouton = $<HTMLButtonElement>('#lancer');
+const cochon = $<HTMLImageElement>('#cochon');
 
 const ROUE =
   '<svg class="roue" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.19 4.94L9.81 2.04L14.19 2.04L14.81 4.94L15 5.02L17.49 3.41L20.59 6.51L18.98 9L19.06 9.19L21.96 9.81L21.96 14.19L19.06 14.81L18.98 15L20.59 17.49L17.49 20.59L15 18.98L14.81 19.06L14.19 21.96L9.81 21.96L9.19 19.06L9 18.98L6.51 20.59L3.41 17.49L5.02 15L4.94 14.81L2.04 14.19L2.04 9.81L4.94 9.19L5.02 9L3.41 6.51L6.51 3.41L9 5.02ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>';
 $('#retour').innerHTML = icone('retour');
 $('#roue').innerHTML = ROUE;
+document.querySelectorAll<HTMLImageElement>('.nuage').forEach((n) => (n.src = adresse('nuage')));
+$<HTMLImageElement>('.champignons').src = adresse('champignons');
 
-const tiroir = (): Objet[] =>
-  OBJETS.filter((o) => tenu?.piece.objet !== o && !pieces.some((p) => p.objet === o));
+// --- La carte --------------------------------------------------------------------------------------
 
-function dire(texte: string): void {
-  if (mot.textContent !== texte) mot.textContent = texte;
+function montrerCarte(): void {
+  partie = null;
+  $('#jeu').hidden = true;
+  const chemin = $('#chemin');
+  chemin.style.backgroundImage = `url(${adresse('carte')})`;
+  chemin.innerHTML = ETAPES.map(([x, y], i) => {
+    const etat = i < finis ? 'fait' : i === finis ? 'courant' : 'ferme';
+    const popcorn = etat === 'fait' ? `<img src="${adresse('popcorn')}" alt="" />` : '';
+    return `<button type="button" class="etape ${etat}" data-niveau="${i + 1}" style="left:${x}%;top:${y}%" aria-label="${MOTS.niveau} ${i + 1}"${etat === 'ferme' ? ' disabled' : ''}>${popcorn}<span>${i + 1}</span></button>`;
+  }).join('');
+  const ici = ETAPES[Math.min(finis, ETAPES.length - 1)]!;
+  // Le cochon attend sur l'herbe, du côté où il y a de la place ; tout en haut, dans la
+  // neige, un peu plus bas que l'étape pour laisser les boutons des coins libres.
+  const [gauche, haut] =
+    finis >= ETAPES.length - 1
+      ? ['74%', '18%']
+      : [`calc(${ici[0]}% + ${ici[0] > 50 ? -1 : 1} * 1.32 * var(--rond))`, `${ici[1]}%`];
+  chemin.insertAdjacentHTML(
+    'beforeend',
+    `<img class="marcheur" src="${adresse('joie')}" alt="" style="left:${gauche};top:${haut}" />`,
+  );
+  const carte = $('#carte');
+  carte.hidden = false;
+  carte.scrollTop = (chemin.offsetHeight * ici[1]) / 100 - carte.clientHeight / 2;
+  version.arrivee();
 }
-/** Boutons et messages suivent la salle, dont la taille dépend de l'écran. */
+$('#chemin').addEventListener('click', (e) => {
+  const n = (e.target as Element).closest<HTMLElement>('[data-niveau]')?.dataset.niveau;
+  if (!n) return;
+  history.pushState({ niveau: Number(n) }, '');
+  ouvrirNiveau(Number(n));
+});
+
+// --- Un niveau -------------------------------------------------------------------------------------
+
+const dire = (texte: string): void => {
+  if (mot.textContent !== texte) mot.textContent = texte;
+};
 function placer(): void {
-  scene.mesurer();
-  const b = scene.versEcran(BOUTON);
-  const taille = Math.max(48, 88 * scene.echelle);
+  if (!partie) return;
+  const { bouton: b, cochon: c, mot: m, taille, largeurMot } = partie.mesurer();
   Object.assign(bouton.style, {
     left: `${b.x}px`,
     top: `${b.y}px`,
     width: `${taille}px`,
     height: `${taille}px`,
   });
-  // Le message se pose sur le mur nu, en haut à droite, jamais sur la machine.
-  const m = scene.versEcran({ x: 1070, y: 62 });
-  Object.assign(mot.style, {
-    left: `${m.x}px`,
-    top: `${m.y}px`,
-    width: `${Math.min(340, 440 * scene.echelle)}px`,
-  });
+  Object.assign(cochon.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.l}px` });
+  Object.assign(mot.style, { left: `${m.x}px`, top: `${m.y}px`, width: `${largeurMot}px` });
+  toile.dataset.reperes = partie.reperes;
+}
+function humeur(nom: 'pense' | 'joie' | 'triste'): void {
+  const src = adresse(nom);
+  if (cochon.getAttribute('src') !== src) cochon.src = src;
+  cochon.className = nom;
 }
 function rafraichir(): void {
-  bouton.innerHTML = icone(essai ? 'recommencer' : 'jouer');
-  bouton.classList.toggle('retour', essai !== null);
-  bouton.classList.toggle('pret', !essai && pieces.length > 1);
-  bouton.setAttribute('aria-label', essai ? MOTS.revenir : MOTS.lancer);
-  if (essai) return;
-  const tournables = pieces.some((p) => p.objet !== 'loupe' && p.objet !== 'seau');
-  dire(essais > 0 ? '' : pieces.length === 0 ? MOTS.debut : tournables ? MOTS.tourne : '');
+  if (!partie) return;
+  const { lance, pret, pieces } = partie;
+  bouton.innerHTML = icone(lance ? 'recommencer' : 'jouer');
+  bouton.classList.toggle('retour', lance);
+  bouton.classList.toggle('pret', !lance && pret);
+  bouton.setAttribute('aria-label', lance ? MOTS.revenir : MOTS.lancer);
+  if (lance) return;
+  humeur('pense');
+  dire(niveau !== 1 || pret ? '' : pieces.length ? MOTS.tourne : MOTS.glisse);
 }
-
-function lancer(): void {
-  essai = commencer(pieces);
-  sons.lance();
+function ouvrirNiveau(n: number): void {
+  niveau = n;
+  $('#carte').hidden = true;
+  $('#jeu').hidden = false;
+  $('#numero').textContent = String(n);
+  const plateau = lire(NIVEAUX[n - 1]!);
+  const celle = (partie = new Partie(toile, images, sons, plateau, {
+    change: rafraichir,
+    rate: (c) => {
+      humeur('triste');
+      dire(CAUSES[c]);
+    },
+    gagne: () => {
+      humeur('joie');
+      finis = Math.max(finis, n);
+      localStorage.setItem(CLE, String(finis));
+      setTimeout(() => partie === celle && celle.lance && gagner(), 1500);
+    },
+  }));
+  placer();
+  rafraichir();
+  const nouveau = NOUVEAUTES[n];
+  if (robot) {
+    celle.installer(solutions(plateau, 1)[0]!);
+    actionner();
+  } else if (nouveau && finis < n) decouvrir(nouveau);
+}
+function actionner(): void {
+  if (!partie) return;
+  if (partie.lance) return partie.revenir();
   dire('');
+  partie.lancer();
   rafraichir();
-}
-function revenir(): void {
-  essai = null;
-  essais++;
-  scene.eteindre();
-  rafraichir();
-  version.arrivee();
 }
 // Au doigt, on agit dès qu'il se lève : juste après un glissement, le navigateur
 // n'envoie pas toujours le « click » du premier toucher.
 let leveA = -1000;
-const actionner = (): void => (essai ? revenir() : lancer());
 bouton.addEventListener('pointerup', (e) => {
   if (e.pointerType === 'mouse') return;
   const r = bouton.getBoundingClientRect();
@@ -129,64 +192,33 @@ bouton.addEventListener('pointerup', (e) => {
 bouton.addEventListener('click', () => {
   if (performance.now() - leveA > 700) actionner();
 });
-
-// --- Les doigts ------------------------------------------------------------------------------------
-
-const ici = (e: PointerEvent): Point => scene.versSalle({ x: e.offsetX, y: e.offsetY });
-/** Sous le bord du tiroir, l'objet se range. */
-const auTiroir = (p: Point): boolean => p.y > 640;
-
 toile.addEventListener('pointerdown', (e) => {
-  if (tenu) return;
-  const p = ici(e);
-  // Après un raté, toucher un objet suffit pour reprendre le montage.
-  if (essai?.fin && essai.fin !== 'pop') revenir();
-  if (essai) return;
-  const rang = pieces.findLastIndex((q) => touche(q, p.x, p.y));
-  let piece = pieces[rang];
-  const neuf = scene.dansTiroir(p, tiroir());
-  if (piece) pieces = pieces.filter((q) => q !== piece);
-  else if (neuf) piece = neuve(neuf, p.x, p.y);
-  if (!piece) return;
-  tenu = {
-    piece,
-    depuis: { x: p.x, y: p.y },
-    ecart: neuf && rang < 0 ? { x: 0, y: 0 } : { x: piece.x - p.x, y: piece.y - p.y },
-    bouge: false,
-    id: e.pointerId,
-  };
+  partie?.appuyer({ x: e.offsetX, y: e.offsetY }, e.pointerId, e.pointerType !== 'mouse');
   toile.setPointerCapture(e.pointerId);
-  sons.prend();
-  rafraichir();
 });
-toile.addEventListener('pointermove', (e) => {
-  if (tenu?.id !== e.pointerId) return;
-  const p = ici(e);
-  if (Math.hypot(p.x - tenu.depuis.x, p.y - tenu.depuis.y) * scene.echelle > 8) tenu.bouge = true;
-  if (!tenu.bouge) return;
-  tenu.piece.x = p.x + tenu.ecart.x;
-  tenu.piece.y = p.y + tenu.ecart.y;
-  if (!auTiroir(p)) poser(tenu.piece);
+toile.addEventListener('pointermove', (e) =>
+  partie?.glisser({ x: e.offsetX, y: e.offsetY }, e.pointerId),
+);
+toile.addEventListener('pointerup', (e) => partie?.lacher(e.pointerId));
+toile.addEventListener('pointercancel', (e) => partie?.lacher(e.pointerId, true));
+
+// --- Aller et revenir ------------------------------------------------------------------------------
+
+$('#retour').addEventListener('click', (e) => {
+  if (!partie) return;
+  e.preventDefault();
+  history.back();
 });
-function lacher(e: PointerEvent): void {
-  if (tenu?.id !== e.pointerId) return;
-  const { piece, bouge, depuis } = tenu;
-  tenu = null;
-  if (!auTiroir(bouge ? ici(e) : depuis)) {
-    if (!bouge) {
-      tourner(piece);
-      sons.tourne();
-    } else sons.pose();
-    poser(piece);
-    pieces = [...pieces, piece];
-  }
-  rafraichir();
-}
-toile.addEventListener('pointerup', lacher);
-toile.addEventListener('pointercancel', lacher);
+window.addEventListener('popstate', () => {
+  if (fenetre.open) fenetre.close();
+  montrerCarte();
+});
+if (history.state?.niveau) history.replaceState(null, '');
 
 // --- Les fenêtres ----------------------------------------------------------------------------------
 
+const CROIX =
+  '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const reglages = (): string =>
   (['son', 'musique'] as const)
     .map(
@@ -194,97 +226,70 @@ const reglages = (): string =>
         `<div class="reglage">${icone(q)}<span>${MOTS[q]}</span><input type="range" min="0" max="100" step="10" data-volume="${q}" aria-label="${MOTS[q]}" /><button type="button" role="switch" data-son="${q}" aria-label="${MOTS[q]}"><i></i></button></div>`,
     )
     .join('');
+const large = (fait: string, contenu: string, fort = false): string =>
+  `<button class="large${fort ? ' fort' : ''}" type="button" data-fait="${fait}">${contenu}</button>`;
 
-function ouvrir(html: string): void {
-  fenetre.innerHTML = `<button class="rond" type="button" data-fait="fermer" aria-label="${MOTS.fermer}">${'<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</button>${html}`;
+let arreterDemo: (() => void) | null = null;
+function ouvrir(html: string, croix = true): void {
+  fenetre.innerHTML = `${croix ? `<button class="rond" type="button" data-fait="fermer" aria-label="${MOTS.fermer}">${CROIX}</button>` : ''}${html}`;
   montrerVolumes(fenetre, sons.volumes);
   if (!fenetre.open) fenetre.showModal();
 }
-$('#roue').addEventListener('click', () =>
+$('#roue').addEventListener('click', () => {
+  const enJeu = partie
+    ? large('vider', icone('recommencer') + MOTS.vider) +
+      large('carte', icone('carte') + MOTS.carte)
+    : '';
   ouvrir(
-    `<h2>${MOTS.menu}</h2>${reglages()}<div class="boutons"><button class="large" type="button" data-fait="vider">${icone('recommencer')}${MOTS.vider}</button><a class="large" href="/" data-partir>${icone('jeux')}${MOTS.jeux}</a></div>`,
-  ),
-);
-function gagner(e: Essai): void {
-  const dessin =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.3 6.8.9-5 4.7 1.3 6.8L12 17.6l-6.1 3.3 1.3-6.8-5-4.7 6.8-.9z" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-  const lignes = [MOTS.reussi, MOTS.peu, MOTS.dore];
+    `<h2>${MOTS.menu}</h2>${reglages()}<div class="boutons">${enJeu}<a class="large" href="/" data-partir>${icone('jeux')}${MOTS.jeux}</a></div>`,
+  );
+});
+function decouvrir(quoi: Decouverte): void {
   ouvrir(
-    `<h2>${MOTS.gagne}</h2><ul class="etoiles">${etoilesDe(e)
-      .map((ok, i) => `<li class="${ok ? 'oui' : 'non'}">${dessin}${lignes[i]}</li>`)
-      .join(
-        '',
-      )}</ul><div class="boutons"><button class="large fort" type="button" data-fait="encore">${icone('recommencer')}${MOTS.encore}</button></div>`,
+    `<h2>${DECOUVERTES[quoi]}</h2><canvas class="demo"></canvas><div class="boutons">${large('fermer', MOTS.compris, true)}</div>`,
+    false,
+  );
+  arreterDemo = montrer(fenetre.querySelector('canvas')!, images, quoi);
+}
+function gagner(): void {
+  const dernier = niveau === NIVEAUX.length;
+  ouvrir(
+    `<h2>${MOTS.gagne}</h2><img class="fete" src="${adresse('marmite2')}" alt="" />${dernier ? `<p>${MOTS.fini}</p>` : ''}<div class="boutons">${dernier ? '' : large('suivant', icone('jouer') + MOTS.suivant, true)}${large('carte', icone('carte') + MOTS.carte, dernier)}</div>`,
+    false,
   );
 }
 fenetre.addEventListener('click', (e) => {
   const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
-  if (fait === 'vider') {
-    pieces = [];
-    revenir();
-  }
-  if (fait) fenetre.close();
+  if (!fait) return;
+  fenetre.close();
+  if (fait === 'vider') partie?.vider();
+  if (fait === 'carte') history.back();
+  if (fait === 'suivant') ouvrirNiveau(niveau + 1);
 });
-// Fermer après une victoire, par n'importe quel moyen, ramène au montage.
 fenetre.addEventListener('close', () => {
-  if (essai?.fin === 'pop') revenir();
+  // L'annonce arrive en retard : une autre fenêtre est peut-être déjà ouverte.
+  if (fenetre.open) return;
+  arreterDemo?.();
+  arreterDemo = null;
+  // Fermée au clavier après une victoire : on revient au montage.
+  if (partie?.lance) partie.revenir();
 });
 brancherVolumes(fenetre, sons.volumes, () => sons.suivre());
 
-// --- Plein écran, son, départ ----------------------------------------------------------------------
+// --- Son, départ -----------------------------------------------------------------------------------
 
-window.addEventListener(
-  'click',
-  (e) => {
-    sons.reveiller();
-    const doigt = (e as PointerEvent).pointerType === 'touch';
-    if (!doigt || document.fullscreenElement || (e.target as Element).closest('[data-partir]'))
-      return;
-    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
-  },
-  { capture: true },
-);
+window.addEventListener('click', () => sons.reveiller(), { capture: true });
 new ResizeObserver(placer).observe(toile);
 
 $('#chargement').hidden = true;
-$('#jeu').hidden = false;
-placer();
-rafraichir();
-if (robot) {
-  pieces = [
-    neuve('loupe', 335, 232),
-    neuve('seau', SEAU_PENDU.x, SEAU_PENDU.y),
-    neuve('rampe', 950, 432),
-  ];
-  pieces.forEach(poser);
-  lancer();
-}
+$('#retour').hidden = $('#roue').hidden = false;
+montrerCarte();
 
 let avant = performance.now();
-let reste = 0;
-/** Téléphone debout, la page demande de le tourner : la machine attend. */
-const debout = matchMedia('(orientation: portrait)');
 function image(maintenant: number): void {
   const dt = Math.min(0.05, (maintenant - avant) / 1000);
   avant = maintenant;
-  if (essai && !essai.fin && !debout.matches && !fenetre.open) {
-    reste += dt;
-    const pas = Math.floor(reste / PAS);
-    reste -= pas * PAS;
-    avancer(essai, pas);
-    for (const { quoi } of essai.evenements) if (quoi !== 'plouf' && quoi !== 'plein') sons[quoi]();
-    scene.montrer(essai.evenements);
-    essai.evenements = [];
-    if (essai.fin === 'pop') {
-      const fini = essai;
-      setTimeout(() => essai === fini && gagner(fini), 2600);
-    } else if (essai.fin) {
-      sons.rate();
-      dire(CAUSES[essai.fin]);
-    }
-  }
-  const range = tenu ? tenu.piece.y > 630 || (!tenu.bouge && auTiroir(tenu.depuis)) : false;
-  scene.peindre({ pieces, tiroir: tiroir(), main: tenu?.piece ?? null, range, essai }, dt);
+  partie?.image(fenetre.open ? 0 : dt);
   requestAnimationFrame(image);
 }
 requestAnimationFrame(image);

@@ -1,28 +1,37 @@
 import { traduire } from '@foliii/langues';
+import type { Decouverte } from './demo';
 import type { Cause } from './regles';
 
 export const MOTS = traduire({
-  debut: 'Fais sauter le grain ! Glisse des objets sur le mur, puis lance la machine.',
-  tourne: 'Touche un objet posé pour le tourner.',
-  lancer: 'Lancer la machine',
-  revenir: 'Revenir au montage',
+  glisse: 'Glisse le miroir sur le plateau.',
+  tourne: 'Touche le miroir pour le tourner.',
+  lancer: 'Lancer',
+  revenir: 'Recommencer',
   gagne: 'Pop !',
-  reussi: 'Le grain a sauté',
-  peu: 'Avec 3 objets, pas plus',
-  dore: 'L’étoile dorée attrapée',
-  encore: 'Encore',
+  suivant: 'Suivant',
+  carte: 'Carte',
+  fini: 'Tu as fini les 10 premiers niveaux ! La suite du chemin arrive bientôt.',
+  compris: 'OK',
   menu: 'Menu',
   fermer: 'Fermer',
   vider: 'Tout ranger',
   jeux: 'Changer de jeu',
   son: 'Son',
   musique: 'Musique',
+  niveau: 'Niveau',
 });
 
 /** Dit ce qui a manqué, sans donner la solution. */
 export const CAUSES: Readonly<Record<Cause, string>> = traduire({
-  glace: 'La glace ne fond pas. Le soleil n’est pas assez fort.',
-  eau: 'L’eau tombe par terre. Quel gâchis !',
-  crochet: 'Le seau est plein, mais il ne tire sur rien.',
-  grain: 'La porte s’ouvre, mais le grain rate la poêle.',
+  lumiere: 'Un grain attend encore sa lumière.',
+  couleur: 'Ce grain veut une autre couleur.',
+  glace: 'La glace est toujours là.',
+  chute: 'Raté ! Le grain n’est pas dans la marmite.',
+});
+export const DECOUVERTES: Readonly<Record<Decouverte, string>> = traduire({
+  miroir: 'Le miroir',
+  verre: 'Le verre de couleur',
+  prisme: 'Le prisme',
+  loupe: 'La loupe',
+  trous: 'Les trous jumeaux',
 });

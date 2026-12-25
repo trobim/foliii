@@ -1,102 +1,95 @@
-"""Fabrique les images de Popcorn Machine à partir des rendus Gemini.
+"""Découpe les planches dessinées de Popcorn Machine (style dessin animé, choix de Fabio).
 
-    python3 tools/machine/decouper.py DOSSIER_DES_RENDUS
+    python3 tools/machine/decouper.py <dossier des planches PMK-*.png>
 
-Les rendus restent hors du dépôt : fichiers du projet, popcorn-machine/sources/rendus.
+Chaque objet est entouré d'un trait foncé fermé : on enlève le fond uni depuis les bords.
+Une image couvre 4/3 de case, centrée sur la case, pour que tous les objets gardent leur échelle.
 """
+
 import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-SRC = Path(sys.argv[1])
-OUT = Path(__file__).resolve().parents[2] / "apps/machine/src/images"
-
-# La planche d'objets, sur fond magenta : (x, y, x2, y2) pour une planche de 1376 x 768, et la largeur voulue.
-OBJETS = {
-    "loupe": (50, 25, 278, 382, 250),
-    "seau": (330, 90, 600, 318, 290),
-    "rampe": (628, 155, 1110, 248, 600),
-    "ressort": (1134, 70, 1322, 334, 190),
-    "miroir": (126, 404, 198, 738, 60),
-    "porte": (380, 386, 556, 738, 90),
-    "grain": (748, 460, 922, 688, 120),
-    "glace": (1074, 458, 1300, 692, 190),
+SOURCES = Path(sys.argv[1])
+SORTIE = Path(__file__).resolve().parents[2] / "apps/machine/src/images"
+ENCRE = np.array([18, 32, 58], np.float32)  # bleu, vert, rouge
+COTE = 540
+PLANCHES = {
+    "objets-1": ["torche", "miroir", "miroir2", "prisme", "rouge", "bleu", "loupe", "glace",
+                 "caisse", "caisse2", "marmite", None],
+    "objets-2": [None] * 11 + ["marmite2"],
+    "persos-1": [None] * 4 + ["trou1", "trou2"] + [None] * 6,
+    "persos-2": ["jaune", "grain-rouge", "grain-bleu", "popcorn", None, None, "flaque", "etoile",
+                 "joie", "pense", "triste", "chocolat"],
 }
 
 
-def ecrire(nom, im, q):
-    cv2.imwrite(str(OUT / f"{nom}.webp"), im, [cv2.IMWRITE_WEBP_QUALITY, q])
+def detourer(img: np.ndarray, fond: np.ndarray) -> np.ndarray:
+    """`fond` : ce qui ressemble au fond ; seul ce qui touche le bord disparaît."""
+    masque = np.zeros((img.shape[0] + 2, img.shape[1] + 2), np.uint8)
+    libre = np.where(fond, 255, 0).astype(np.uint8)
+    libre[[0, -1]] = 255
+    libre[:, [0, -1]] = 255
+    cv2.floodFill(libre, masque, (0, 0), 128)
+    dehors = (libre == 128).astype(np.uint8)
+    dehors = 1 - cv2.morphologyEx(1 - dehors, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    # Les miettes (bout d'étoile, trace d'ombre) partent avec le fond.
+    n, coins, mesures, _ = cv2.connectedComponentsWithStats(1 - dehors)
+    for k in range(1, n):
+        if mesures[k, cv2.CC_STAT_AREA] < 900:
+            dehors[coins == k] = 1
+    # Le bord du trait mélange l'encre et le fond : l'encre seule, plus ou moins transparente.
+    bord = (cv2.dilate(dehors, np.ones((7, 7), np.uint8)) == 1) & (dehors == 0)
+    teinte = np.median(img[dehors == 1], axis=0).astype(np.float32)
+    ecart = teinte - ENCRE
+    part = ((teinte - img.astype(np.float32)) @ ecart) / (ecart @ ecart)
+    alpha = np.where(dehors == 1, 0, 1).astype(np.float32)
+    alpha[bord] = np.clip(part[bord] * 1.1, 0, 1)
+    sortie = img.astype(np.float32)
+    sortie[bord] = ENCRE
+    sortie[dehors == 1] = ENCRE
+    return np.dstack([sortie, alpha * 255]).astype(np.uint8)
 
 
-def sans_fond(bloc):
-    """Le magenta devient transparent, même à travers le verre, et ne teinte pas les bords."""
-    b, v, r = (bloc[..., i].astype(np.float32) for i in range(3))
-    trop = np.clip(np.minimum(r, b) - v, 0, 255)
-    fond = float(np.percentile(trop, 99))
-    a = np.clip(1.06 - 1.12 * trop / fond, 0, 1)
-    clair = np.dstack([np.minimum(b, np.maximum(v * 1.35, b - trop)), v, r - trop * (r < b + 60)])
-    k = np.maximum(a, 0.08)[..., None]
-    pur = np.array([255, 0, 255], np.float32)
-    couleur = np.where(a[..., None] > 0.97, clair, (bloc - (1 - k) * pur) / k)
-    return np.dstack([couleur.clip(0, 255), a * 255]).astype(np.uint8)
+def ecrire(nom: str, img: np.ndarray, taille: tuple[int, int], qualite: int = 88) -> None:
+    alpha = img.shape[2] == 4
+    if alpha:  # moyenne pondérée par la transparence, sinon les bords s'assombrissent
+        a = img[..., 3:].astype(np.float32) / 255
+        c = cv2.resize(img[..., :3] * a, taille, interpolation=cv2.INTER_AREA)
+        a = cv2.resize(a, taille, interpolation=cv2.INTER_AREA)[..., None]
+        img = np.dstack([c / np.maximum(a, 1e-3), a * 255]).clip(0, 255).astype(np.uint8)
+    else:
+        img = cv2.resize(img, taille, interpolation=cv2.INTER_AREA)
+    cv2.imwrite(str(SORTIE / f"{nom}.webp"), img, [cv2.IMWRITE_WEBP_QUALITY, qualite])
 
 
-E = 1.5  # pixels d'image pour un pixel de jeu
+SORTIE.mkdir(parents=True, exist_ok=True)
+for planche, noms in PLANCHES.items():
+    img = cv2.imread(str(SOURCES / f"PMK-{planche}.png"))
+    h, w = img.shape[0] / 3, img.shape[1] / 4
+    for i, nom in enumerate(noms):
+        if not nom:
+            continue
+        x, y = int((i % 4 + 0.5) * w), int((i // 4 + 0.5) * h)
+        cote = COTE
+        if i > 7 and planche == "persos-2":  # les cochons dépassent de leur case
+            y, cote = y - 42, 590
+        bout = img[y - cote // 2 : y + cote // 2, x - cote // 2 : x + cote // 2]
+        b, v, r = (bout[..., k].astype(int) for k in range(3))
+        ecrire(nom, detourer(bout, (v - r > 28) & (v - b > 14)), (288, 288))
 
-
-def scene(nom):
-    return cv2.resize(cv2.imread(str(SRC / f"{nom}.png")), (2688, 1152), interpolation=cv2.INTER_AREA)
-
-
-def retoucher(nuit, jour):
-    """La fenêtre à carreaux vient de la salle éclairée ; le carré sombre autour de Popcorn s'en va."""
-    m = np.zeros(nuit.shape[:2], np.uint8)
-    arche = [(334 + 73 * np.cos(a), 118 - 77 * np.sin(a)) for a in np.linspace(0, np.pi, 30)]
-    cv2.fillPoly(m, [(np.array([(407, 232), *arche, (261, 232)]) * E).astype(np.int32)], 255)
-    m = cv2.GaussianBlur(m, (0, 0), 1).astype(np.float32)[..., None] / 255
-    im = nuit * (1 - m) + jour * [0.8, 0.84, 0.9] * m
-
-    x, y, x2, y2 = (int(v * E) for v in (278, 462, 506, 624))
-    bloc = nuit[y:y2, x:x2]
-    g = np.zeros(bloc.shape[:2], np.uint8)
-    cv2.grabCut(bloc, g, (18, 34, x2 - x - 46, y2 - y - 36), np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_RECT)
-    g = np.where((g == 1) | (g == 3), 255, 0).astype(np.uint8)
-    _, lab, st, _ = cv2.connectedComponentsWithStats(g)
-    g = np.where(lab == 1 + np.argmax(st[1:, 4]), 255, 0).astype(np.uint8)
-    g = cv2.morphologyEx(g, cv2.MORPH_CLOSE, np.ones((13, 13)))
-    # Son ombre au sol reste : on ne repeint le mur que loin du plancher.
-    mur = np.median(im[int(425 * E) : int(458 * E), x:x2], axis=0)[None]
-    pente = np.linspace(1, 0, y2 - y, dtype=np.float32)[:, None] ** 0.4
-    bord = np.minimum(1, np.minimum(np.arange(x2 - x), np.arange(x2 - x)[::-1]) / 12).astype(np.float32)[None]
-    k = ((1 - cv2.GaussianBlur(cv2.dilate(g, np.ones((3, 3))), (0, 0), 1.2) / 255) * pente * bord)[..., None]
-    im[y:y2, x:x2] = im[y:y2, x:x2] * (1 - k) + mur * k
-    return im.clip(0, 255).astype(np.uint8)
-
-
-if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
-    planche = cv2.imread(str(SRC / "PMD-objets-1.png"))
-    e = planche.shape[1] / 1376
-    for nom, (x, y, x2, y2, large) in OBJETS.items():
-        im = sans_fond(planche[int(y * e) : int(y2 * e), int(x * e) : int(x2 * e)])
-        ys, xs = np.where(im[..., 3] > 40)
-        im = im[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
-        k = large / im.shape[1]
-        im = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
-        if nom == "glace":
-            im[..., 2] = np.minimum(im[..., 2], (im[..., 1] * 0.86).astype(np.uint8))
-        ecrire(nom, im, 88)
-        print(nom, im.shape[1], im.shape[0])
-    # Trois grains sautés, pris dans le bouquet de la poêle.
-    pop = cv2.imread(str(SRC / "PMC-pop.png"))
-    for i, (x, y, x2, y2) in enumerate(((1188, 262, 1216, 288), (1203, 318, 1230, 346), (1172, 297, 1199, 323))):
-        bloc = pop[y * 2 : y2 * 2, x * 2 : x2 * 2]
-        m = cv2.morphologyEx((bloc.min(2) > 90).astype(np.uint8) * 255, cv2.MORPH_CLOSE, np.ones((9, 9)))
-        _, lab, st, _ = cv2.connectedComponentsWithStats(m)
-        m = np.where(lab == 1 + np.argmax(st[1:, 4]), 255, 0).astype(np.uint8)
-        ecrire(f"mais{i + 1}", np.dstack([bloc, cv2.GaussianBlur(m, (0, 0), 1)]), 88)
-    nuit, jour = scene("PMD-nuit-2"), scene("PME-jour-1")
-    ecrire("nuit", retoucher(nuit, jour), 86)
-    ecrire("jour", jour, 86)
+# Le décor du plateau : nuage et champignons, posés sur un fond uni.
+ciel = cv2.imread(str(SOURCES / "PMK-ciel-large.png"))
+for nom, (x0, y0, x1, y1), large in (
+    ("nuage", (625, 1300, 1080, 1480), 360),
+    ("champignons", (2285, 1196, 2700, 1515), 360),
+):
+    bout = ciel[y0:y1, x0:x1]
+    b, v, r = (bout[..., k].astype(int) for k in range(3))
+    jaune = (r > 185) & (v > 150) & (b < 150)
+    bleu = (abs(r - 143) < 14) & (abs(v - 205) < 14) & (abs(b - 238) < 14)
+    ecrire(nom, detourer(bout, jaune | bleu), (large, round(large * (y1 - y0) / (x1 - x0))))
+carte = cv2.imread(str(SOURCES / "PMK-carte-1.png"))
+ecrire("carte", carte, (1200, 2150), 80)

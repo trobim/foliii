@@ -2,7 +2,7 @@ import { Volume } from '@foliii/navigateur';
 
 const VOLUME_MUSIQUE = 0.12;
 
-/** Bruits de bois, d'eau et de ressort fabriqués par le navigateur ; la musique est celle de la ferme. */
+/** Bruits de bois, de glace et de popcorn fabriqués par le navigateur ; la musique est celle de la ferme. */
 export class Sons {
   readonly volumes = {
     son: new Volume(localStorage, 'popcorn-machine.sans-son', 'popcorn-machine.volume-son'),
@@ -70,12 +70,8 @@ export class Sons {
     [0, 0.07, 0.14].forEach((r, i) => this.note(330 + i * 110, 0.12, 0.14, 330 + i * 110, r));
   rate = (): void => this.note(260, 0.35, 0.14, 130);
   fond = (): void => this.note(1200, 0.5, 0.05, 1900);
-  goutte = (): void => this.note(900, 0.08, 0.08, 1500);
-  porte = (): void => [0, 0.12, 0.24, 0.36].forEach((r) => this.note(150, 0.08, 0.16, 190, r));
-  ressort = (): void => this.note(180, 0.3, 0.2, 720);
-  etoile = (): void =>
-    [0, 0.08, 0.16].forEach((r, i) => this.note(880 * 1.26 ** i, 0.25, 0.12, 880 * 1.26 ** i, r));
-  poele = (): void => this.note(500, 0.14, 0.18, 300);
+  tombe = (): void => this.note(620, 0.28, 0.1, 240);
+  saute = (): void => this.note(340 + Math.random() * 200, 0.08, 0.22, 900);
   pop(): void {
     for (let i = 0; i < 16; i++) this.note(300 + ((i * 97) % 260), 0.06, 0.2, 700, i * 0.05);
     [523, 659, 784, 1047].forEach((f, i) => this.note(f, 0.4, 0.12, f, 0.35 + i * 0.1));

@@ -3,24 +3,32 @@ const fichiers = import.meta.glob<string>('./images/*.webp', {
   query: '?url',
   import: 'default',
 });
-export const NOMS = [
-  'nuit',
-  'jour',
-  'loupe',
-  'seau',
-  'rampe',
-  'ressort',
+/** Celles du plateau, à charger avant de jouer ; les autres sont dans la page. */
+const NOMS = [
+  'torche',
   'miroir',
-  'porte',
-  'grain',
+  'miroir2',
+  'prisme',
+  'rouge',
+  'bleu',
+  'loupe',
   'glace',
-  'mais1',
-  'mais2',
-  'mais3',
+  'flaque',
+  'caisse',
+  'caisse2',
+  'marmite',
+  'marmite2',
+  'jaune',
+  'grain-rouge',
+  'grain-bleu',
+  'popcorn',
+  'trou1',
+  'trou2',
+  'etoile',
 ] as const;
 export type NomImage = (typeof NOMS)[number];
 export type Images = Readonly<Record<NomImage, HTMLImageElement>>;
-export const adresse = (nom: NomImage): string => fichiers[`./images/${nom}.webp`]!;
+export const adresse = (nom: string): string => fichiers[`./images/${nom}.webp`]!;
 
 export async function charger(): Promise<Images> {
   const paires = await Promise.all(
