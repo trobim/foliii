@@ -42,6 +42,10 @@ test('Popcorn Pop : la carte, un coup au doigt, la pause @fumee', async ({ page 
   await expect(page).toHaveTitle('Popcorn Pop');
   await expect(bouton(page, 'Niveau 1')).toBeVisible();
   await expect(bouton(page, 'Niveau 2')).toBeDisabled();
+  // Une zone qui remplit exactement l'écran ferait glisser les boutons sur Android (style.css).
+  expect(
+    await page.locator('#chemin').evaluate((e) => e.getBoundingClientRect().height - innerHeight),
+  ).toBe(1);
   await page.screenshot({ path: 'test-results/pop-carte.png' });
   await bouton(page, 'Jouer').click();
   await expect(page.getByRole('heading', { name: 'Popcorn a faim' })).toBeVisible();

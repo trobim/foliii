@@ -19,6 +19,11 @@
 * {
   box-sizing: border-box;
 }
+/* Tirer trop loin ne recharge pas la page : Chrome lit cette règle sur html. */
+html {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 body {
   margin: 0;
   overflow: hidden;
@@ -166,10 +171,13 @@ header button {
 #chemin {
   position: absolute;
   inset: 0;
+  /* Un pixel de trop, exprès : sur Android, Chrome prend une zone qui remplit exactement l'écran
+     pour la page elle-même. Ses barres bougent alors avec le doigt, et les boutons avec elles. */
+  bottom: -1px;
   /* Les pierres et les nuages restent sous les boutons. */
   isolation: isolate;
   overflow: hidden auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   scrollbar-width: none;
   background: #fbe3cf;
 }
