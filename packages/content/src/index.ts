@@ -32,6 +32,8 @@ export * from './amis';
 
 /* J7 : le chemin de la Neige (Mont Givre, Givre sauvages, Poupi ; voir neige.ts). */
 export * from './neige';
+/* L'aventure du Mont Givre : pistes, approche, bon moment, glissade de Poupi. */
+export * from './aventureNeige';
 /* Mini-jeu : cache-cache avec Chocolat dans la ferme (voir cacheCache.ts). */
 export * from './cacheCache';
 /* Tutoriel : premiers pas, cartes « Nouveau ! », guide de Piquou (voir tutoriel.ts). */

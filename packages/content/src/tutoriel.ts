@@ -400,7 +400,7 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
     titre: 'Nouveau : le Mont Givre !',
     lignes: [
       'La porte de glace est ouverte.',
-      'Les Givre sont timides : sois gentil.',
+      'Les Givre sont timides : suis leurs traces.',
       'Gagne leur confiance pour les adopter.',
     ],
     bouton: 'Voir',

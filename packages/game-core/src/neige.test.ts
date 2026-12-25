@@ -599,6 +599,70 @@ describe('Poupi, dans la grotte de glace', () => {
   });
 });
 
+describe('l’aventure : le bon moment et la glissade', () => {
+  const grotteOuverte = () => {
+    const f = ouverte();
+    return { ...f, neige: { ...f.neige, givreAdoptes: NEIGE.poupi.givreAvant } };
+  };
+
+  it('chaque bon moment donne un flocon, quel que soit le caractère ; au 5e, il vient', () => {
+    for (const humeur of HUMEURS_GIVRE) {
+      let f = avecHumeur(ouverte(), humeur);
+      const cible = premier(f).id;
+      for (let k = 1; k < NEIGE.flocons; k++) {
+        const r = agir(f, { type: 'momentNeige', cible }, T0);
+        expect(r).toMatchObject({ ok: true, neige: { gain: 1 } });
+        f = r.ferme;
+        expect(premier(f).confiance).toBe(k);
+      }
+      const r = agir(f, { type: 'momentNeige', cible }, T0);
+      expect(r.neige?.adopte).toBe(cible);
+      expect(r.ferme.cochons.some((c) => c.id === cible)).toBe(true);
+      expect(r.ferme.neige.givreAdoptes).toBe(1);
+    }
+  });
+
+  it('ferme pleine : jauge pleine, il attend ; jamais plus de 5 flocons', () => {
+    const f = pleine(avecHumeur(ouverte(), 'timide', NEIGE.flocons - 1));
+    const cible = premier(f).id;
+    const r = agir(f, { type: 'momentNeige', cible }, T0);
+    expect(r.ok).toBe(true);
+    expect(r.neige?.adopte).toBeUndefined();
+    const encore = agir(r.ferme, { type: 'momentNeige', cible }, T0);
+    expect(premier(encore.ferme).confiance).toBe(NEIGE.flocons);
+  });
+
+  it('refusés : sous le niveau 10, un Givre inconnu, et Poupi (il veut sa glissade)', () => {
+    const f = ouverte();
+    const cible = premier(f).id;
+    expect(agir({ ...f, xp: 0 }, { type: 'momentNeige', cible }, T0).ok).toBe(false);
+    expect(agir(f, { type: 'momentNeige', cible: 'givre-999' }, T0).ok).toBe(false);
+    expect(agir(grotteOuverte(), { type: 'momentNeige', cible: 'poupi' }, T0).ok).toBe(false);
+    expect(agir({ ...f, xp: 0 }, { type: 'glissadePoupi' }, T0).ok).toBe(false);
+    // Grotte encore fermée.
+    expect(agir(f, { type: 'glissadePoupi' }, T0).ok).toBe(false);
+  });
+
+  it('glissade gagnée : Poupi vient, une seule fois, avec sa récompense', () => {
+    const f = grotteOuverte();
+    const r = agir(f, { type: 'glissadePoupi' }, T0);
+    expect(r.neige?.adopte).toBe('poupi');
+    expect(r.ferme.xp).toBe(f.xp + NEIGE.recompenses.poupi.xp);
+    expect(r.ferme.pieces).toBe(f.pieces + NEIGE.recompenses.poupi.pieces);
+    expect(agir(r.ferme, { type: 'glissadePoupi' }, T0).ok).toBe(false);
+  });
+
+  it('glissade gagnée, ferme pleine : la victoire compte, Poupi vient dès qu’il y a une place', () => {
+    const f = pleine(grotteOuverte());
+    const r = agir(f, { type: 'glissadePoupi' }, T0);
+    expect(r.ok).toBe(true);
+    expect(r.neige?.adopte).toBeUndefined();
+    expect(r.ferme.neige.poupi.confiance).toBe(NEIGE.poupi.flocons);
+    const place = { ...r.ferme, cochons: r.ferme.cochons.slice(0, -1) };
+    expect(agir(place, { type: 'adopterNeige', cible: 'poupi' }, T0).neige?.adopte).toBe('poupi');
+  });
+});
+
 describe('le carnet et les bébés', () => {
   it('un bébé n’est jamais un Givre ni un Poupi, quels que soient ses parents', () => {
     const opts = { miniDefi: true, tresContents: true };
@@ -624,6 +688,8 @@ describe('protocole', () => {
       { type: 'gesteNeige', cible: 'givre-1', geste: 'parler' },
       { type: 'gesteNeige', cible: 'poupi', geste: 'offrir', nourriture: 'foin' },
       { type: 'adopterNeige', cible: 'givre-2' },
+      { type: 'momentNeige', cible: 'givre-3' },
+      { type: 'glissadePoupi' },
     ]) {
       expect(ActionSchema.parse(a)).toEqual(a);
     }

@@ -397,7 +397,9 @@ function retrouverPoupi(f: Ferme, t: number): ResultatAgirNeige {
 
 export type ActionNeige =
   | { type: 'gesteNeige'; cible: string; geste: GesteId; nourriture?: NourritureId | undefined }
-  | { type: 'adopterNeige'; cible: string };
+  | { type: 'adopterNeige'; cible: string }
+  | { type: 'momentNeige'; cible: string }
+  | { type: 'glissadePoupi' };
 
 const poupiParti = (f: Ferme) =>
   f.neige.poupi.retrouve || f.cochons.some((c) => c.id === CIBLE_POUPI);
@@ -471,6 +473,8 @@ const plusDeChampignons = (f: Ferme): ResultatAgirNeige => ({
  * - `gesteNeige` : la confiance bouge selon `calculerGeste` ; jauge pleine, il vient tout de suite
  *   s'il le peut (message de réaction + suite d'adoption), sinon il attend (suite d'attente).
  * - `adopterNeige` : un Givre (ou Poupi) prêt qui attendait vient, s'il le peut maintenant.
+ * - `momentNeige` (l'aventure, sur un Givre seulement) : un flocon de plus, puis comme un geste.
+ * - `glissadePoupi` : il est battu : sa jauge est pleine et il vient s'il le peut.
  */
 export function agirNeige(f: Ferme, action: ActionNeige): ResultatAgirNeige {
   const t = f.majLe;
@@ -484,7 +488,17 @@ export function agirNeige(f: Ferme, action: ActionNeige): ResultatAgirNeige {
     return refus(msg('porte.verrouillee', { n: NEIGE.niveauDeblocage }));
   }
 
+  if (action.type === 'glissadePoupi') {
+    if (poupiParti(f)) return refus(msg('poupi.grotteVide'));
+    if (f.neige.givreAdoptes < NEIGE.poupi.givreAvant) return refus(grotteFermee(f));
+    const poupi: PoupiNeige = { ...f.neige.poupi, confiance: NEIGE.poupi.flocons };
+    // Gagnée, mais ferme pleine : la victoire compte, il attend jauge pleine (`adopterNeige`).
+    return { ...retrouverPoupi({ ...f, neige: { ...f.neige, poupi } }, t), ok: true };
+  }
+
   if (action.cible === CIBLE_POUPI) {
+    // Poupi ne s'apprivoise pas au bon moment : il veut sa glissade.
+    if (action.type === 'momentNeige') return refus(messageGrotte(f));
     if (poupiParti(f)) return refus(msg('poupi.grotteVide'));
     if (f.neige.givreAdoptes < NEIGE.poupi.givreAvant) return refus(grotteFermee(f));
     const p = f.neige.poupi;
@@ -520,6 +534,17 @@ export function agirNeige(f: Ferme, action: ActionNeige): ResultatAgirNeige {
   if (action.type === 'adopterNeige') {
     if (sauvage.confiance < NEIGE.flocons) return refus(msg(`humeurs.${sauvage.humeur}`));
     return adopterGivre(f, i, t);
+  }
+  if (action.type === 'momentNeige') {
+    const confiance = Math.min(NEIGE.flocons, sauvage.confiance + 1);
+    const givre = f.neige.givre.map((x, j) => (j === i ? { ...x, confiance } : x));
+    const ferme = { ...f, neige: { ...f.neige, givre } };
+    const reaction = msg('reactions.offrir.adore', { nom: nomGivreSauvage() });
+    const detail: ResultatNeige = { resultat: 'aime', gain: 1 };
+    if (confiance < NEIGE.flocons) {
+      return { ok: true, ferme, message: reaction, neige: detail, evenements: [] };
+    }
+    return suiteAdoption(adopterGivre(ferme, i, t), reaction, detail);
   }
   const cible = {
     gains: humeurDe(sauvage.humeur).gains,

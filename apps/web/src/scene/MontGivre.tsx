@@ -317,7 +317,7 @@ function DecorFixe({ palette }: { palette: Palette }) {
 }
 
 /** Petits flocons qui tombent doucement (une seule instance, quelques dizaines de billes). */
-function Flocons({ palette, immobile }: { palette: Palette; immobile: boolean }) {
+export function Flocons({ palette, immobile }: { palette: Palette; immobile: boolean }) {
   const ref = useRef<InstancedMesh>(null);
   const liste = useMemo(() => flocons(NB_FLOCONS), []);
   const o = useMemo(() => new Object3D(), []);

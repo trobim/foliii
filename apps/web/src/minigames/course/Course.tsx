@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { Group } from 'three';
-import { COURSE, TEXTES_COURSE as TC, type TypeId } from '@foliii/content';
+import {
+  COURSE,
+  GLISSADE,
+  TEXTES_AVENTURE,
+  TEXTES_COURSE as TC,
+  type ReglageCourse,
+  type TypeId,
+} from '@foliii/content';
 import { CochonModele } from '../../scene/CochonModele';
 import { GEO, OmbreDouce, boite, mat, matPelage } from '../../scene/partage';
 import { PALETTES, type Palette } from '../../scene/palettes';
@@ -13,6 +20,7 @@ import {
   type Commandes,
   type EtatCourse,
 } from './logique';
+import { Glacon, PisteGlace, TasDeNeige, TouffeDeFoin, Tremplin } from './DecorGlissade';
 import './course.css';
 
 /** Largeur d'un couloir dans la scène (un cochon d'Inde fait 0,9 case de large). */
@@ -25,10 +33,16 @@ const COUREURS: readonly { id: string; type: TypeId; nom: string; couleur: strin
   { id: 'poupi', type: 'poupi', nom: 'Poupi', couleur: '#d9b48a' },
 ];
 
+/** La glissade : Popcorn contre Poupi, tout seul. */
+const GLISSEURS = [COUREURS[0]!, COUREURS[3]!];
+const TG = TEXTES_AVENTURE.glissade;
+
 /** Position x dans la scène d'un couloir (continu) : le couloir 0 est à gauche de l'écran. */
 const xScene = (x: number) => ((COURSE.couloirs - 1) / 2 - x) * LARGEUR_COULOIR;
 
 export interface PropsCourse {
+  /** `glissade` : la course sur la glace contre Poupi (monde Neige). Par défaut, la ferme. */
+  variante?: 'ferme' | 'glissade' | undefined;
   /** Graine de la première course (les suivantes en dérivent). */
   graine: number;
   /** Courses encore récompensées aujourd'hui (`coursesPayeesRestantes` de game-core). */
@@ -37,9 +51,10 @@ export interface PropsCourse {
   meilleure: number | null;
   /**
    * Popcorn a passé la ligne à cette place (1 à 4). Appelé une seule fois par course ; rend le
-   * prix calculé par game-core (`finirCourse`) : 0 pièce quand les prix du jour sont pris.
+   * prix calculé par game-core (`finirCourse`) : 0 pièce quand les prix du jour sont pris ;
+   * `texte` remplace la phrase de la carte de fin.
    */
-  onArrivee: (place: number) => { pieces: number; xp: number };
+  onArrivee: (place: number) => { pieces: number; xp: number; texte?: string | undefined };
   /** Retour à la ferme. */
   onFermer: () => void;
   mouvementReduit?: boolean | undefined;
@@ -53,6 +68,7 @@ type Phase = 'accueil' | 'demo' | 'course' | 'fin';
  * foin ; pissenlits et tunnels donnent de l'élan. Écran plein, sa propre scène 3D.
  */
 export function Course({
+  variante = 'ferme',
   graine,
   restantes,
   meilleure,
@@ -60,17 +76,23 @@ export function Course({
   onFermer,
   mouvementReduit = false,
 }: PropsCourse): JSX.Element {
+  const glissade = variante === 'glissade';
+  const r: ReglageCourse = glissade ? GLISSADE : COURSE;
+  const coureurs = glissade ? GLISSEURS : COUREURS;
+  const T = glissade ? { ...TC, ...TG } : TC;
   const [phase, setPhase] = useState<Phase>('accueil');
   const [manche, setManche] = useState(0);
   const graineManche = (graine + manche * 7919) | 0;
-  const etat = useRef<EtatCourse>(demarrerCourse(graineManche));
+  const etat = useRef<EtatCourse>(demarrerCourse(graineManche, r));
   const commandes = useRef<Commandes>({});
-  const [hud, setHud] = useState({ position: 4, progres: [0, 0, 0, 0] as number[], heurt: false });
+  const depart = { position: coureurs.length, progres: coureurs.map(() => 0), heurt: false };
+  const [hud, setHud] = useState(depart);
   const [fin, setFin] = useState<{
     place: number;
     pieces: number;
     xp: number;
     heurts: number;
+    texte?: string | undefined;
   } | null>(null);
   /** Vrai dès que l'arrivée est envoyée : jamais deux prix pour une course. */
   const arrivee = useRef(false);
@@ -78,25 +100,25 @@ export function Course({
 
   /** Lance la manche `m` (0 : la première) : nouvelle piste, démonstration, puis départ. */
   const lancer = (m: number) => {
-    etat.current = demarrerCourse((graine + m * 7919) | 0);
+    etat.current = demarrerCourse((graine + m * 7919) | 0, r);
     arrivee.current = false;
     setManche(m);
     setFin(null);
-    setHud({ position: 4, progres: [0, 0, 0, 0], heurt: false });
+    setHud(depart);
     setPhase('demo');
   };
 
   // Démonstration : 3 secondes de gestes montrés, puis « Partez ! ».
   useEffect(() => {
     if (phase !== 'demo') return;
-    const id = window.setTimeout(() => setPhase('course'), COURSE.demo * 1000);
+    const id = window.setTimeout(() => setPhase('course'), r.demo * 1000);
     return () => window.clearTimeout(id);
-  }, [phase]);
+  }, [phase, r]);
 
   const pas = useCallback(
     (dt: number) => {
       if (phase !== 'course') return;
-      const e = avancerImage(etat.current, dt, commandes.current);
+      const e = avancerImage(etat.current, dt, commandes.current, r);
       commandes.current = {};
       etat.current = e;
       if (e.place !== null && !arrivee.current) {
@@ -106,7 +128,7 @@ export function Course({
         setPhase('fin');
       }
     },
-    [phase, onArrivee],
+    [phase, onArrivee, r],
   );
 
   // Barre du haut : 8 fois par seconde suffit (pas un rendu React par image).
@@ -116,12 +138,12 @@ export function Course({
       const e = etat.current;
       setHud({
         position: positionActuelle(e),
-        progres: [e.joueur.z, ...e.rivaux.map((r) => r.z)].map((z) => z / COURSE.longueur),
+        progres: [e.joueur.z, ...e.rivaux.map((c) => c.z)].map((z) => z / r.longueur),
         heurt: e.joueur.trebuche > 0,
       });
     }, 125);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase, r]);
 
   // Clavier (ordinateur) : flèches pour changer de couloir, espace ou flèche du haut pour sauter.
   useEffect(() => {
@@ -149,7 +171,7 @@ export function Course({
     const a = appui.current;
     if (!a || a.glisse || a.id !== ev.pointerId) return;
     const dx = ev.clientX - a.x;
-    if (Math.abs(dx) >= COURSE.glisseMin * window.innerWidth) {
+    if (Math.abs(dx) >= r.glisseMin * window.innerWidth) {
       a.glisse = true;
       commandes.current = {
         ...commandes.current,
@@ -166,13 +188,13 @@ export function Course({
 
   return (
     <div
-      className={`course phase-${phase}`}
+      className={`course phase-${phase}${glissade ? ' glissade' : ''}`}
       onPointerDown={bas}
       onPointerMove={bouge}
       onPointerUp={haut}
       onPointerCancel={haut}
       role="application"
-      aria-label={TC.aideGestes}
+      aria-label={T.aideGestes}
       data-phase={phase}
       data-place={fin?.place}
     >
@@ -186,7 +208,10 @@ export function Course({
         <SceneCourse
           etat={etat}
           pas={pas}
-          palette={PALETTES.prairie}
+          r={r}
+          coureursDe={coureurs}
+          glissade={glissade}
+          palette={glissade ? PALETTES.neige : PALETTES.prairie}
           mouvementReduit={mouvementReduit}
           graine={graineManche}
         />
@@ -198,9 +223,9 @@ export function Course({
           <span className="course-ligne">
             {hud.progres.map((p, k) => (
               <span
-                key={COUREURS[k]!.id}
+                key={coureurs[k]!.id}
                 className={`course-pion${k === 0 ? ' joueur' : ''}`}
-                style={{ left: `${Math.min(100, p * 100)}%`, background: COUREURS[k]!.couleur }}
+                style={{ left: `${Math.min(100, p * 100)}%`, background: coureurs[k]!.couleur }}
               />
             ))}
             <span className="course-drapeau" />
@@ -209,7 +234,7 @@ export function Course({
       )}
       {phase === 'course' && hud.heurt && (
         <p className="course-heurt" role="status">
-          {TC.heurt}
+          {T.heurt}
         </p>
       )}
       {(phase === 'course' || phase === 'demo') && (
@@ -227,16 +252,68 @@ export function Course({
         <div className="course-demo" aria-live="polite">
           <div className="course-geste glisse">
             <DessinDoigt />
-            <span>{TC.demoGlisse}</span>
+            <span>{T.demoGlisse}</span>
           </div>
           <div className="course-geste saute">
             <DessinDoigt />
-            <span>{TC.demoSaute}</span>
+            <span>{T.demoSaute}</span>
           </div>
         </div>
       )}
 
-      {phase === 'accueil' && (
+      {phase === 'accueil' && glissade && (
+        <div className="course-carte" role="dialog" aria-label={TG.nom}>
+          <h2>{TG.nom}</h2>
+          <p>{TG.defi}</p>
+          <button
+            type="button"
+            className="course-bouton principal"
+            onClick={() => lancer(0)}
+            autoFocus
+          >
+            {TG.courir}
+          </button>
+          <p className="course-petit">{TG.glacons}</p>
+          <button type="button" className="course-bouton" onClick={onFermer}>
+            {TG.sortir}
+          </button>
+        </div>
+      )}
+
+      {phase === 'fin' && fin && glissade && (
+        <div className="course-carte fin" role="dialog" aria-live="polite">
+          <h2>{fin.place === 1 ? TG.gagne : TG.perdu}</h2>
+          <p>{fin.texte ?? (fin.place === 1 ? TG.gagneTexte : TG.perduTexte)}</p>
+          <div className="course-boutons">
+            {fin.place === 1 ? (
+              <button
+                type="button"
+                className="course-bouton principal"
+                onClick={onFermer}
+                autoFocus
+              >
+                {TG.continuer}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="course-bouton principal"
+                  onClick={() => lancer(manche + 1)}
+                  autoFocus
+                >
+                  {TG.rejouer}
+                </button>
+                <button type="button" className="course-bouton" onClick={onFermer}>
+                  {TG.sortir}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {phase === 'accueil' && !glissade && (
         <div className="course-carte" role="dialog" aria-label={TC.nom}>
           <h2>{TC.nom}</h2>
           <button
@@ -261,7 +338,7 @@ export function Course({
         </div>
       )}
 
-      {phase === 'fin' && fin && (
+      {phase === 'fin' && fin && !glissade && (
         <div className="course-carte fin" role="dialog" aria-live="polite">
           <h2>{TC.places[fin.place - 1]}</h2>
           <p>{TC.fin[fin.place - 1]}</p>
@@ -334,12 +411,18 @@ function SceneCourse({
   palette,
   mouvementReduit,
   graine,
+  r,
+  coureursDe,
+  glissade,
 }: {
   etat: React.RefObject<EtatCourse>;
   pas: (dt: number) => void;
   palette: Palette;
   mouvementReduit: boolean;
   graine: number;
+  r: ReglageCourse;
+  coureursDe: typeof COUREURS;
+  glissade: boolean;
 }): JSX.Element {
   const camera = useThree((s) => s.camera);
   const invalider = useThree((s) => s.invalidate);
@@ -362,7 +445,7 @@ function SceneCourse({
     const j = e.joueur;
     // Caméra derrière Popcorn, qui suit doucement son couloir.
     const cx = xScene(j.x) * 0.6;
-    const choc = j.trebuche > 0 ? COURSE.trebuche.duree - j.trebuche : null;
+    const choc = j.trebuche > 0 ? r.trebuche.duree - j.trebuche : null;
     const secousse =
       choc !== null && choc < DUREE_SECOUSSE && !mouvementReduit
         ? Math.sin(choc * 60) * 0.12 * (1 - choc / DUREE_SECOUSSE)
@@ -370,20 +453,22 @@ function SceneCourse({
     camera.position.set(cx, 3.6 + secousse, j.z - 5.2);
     camera.lookAt(cx, 0, j.z + 5);
     const tous = [j, ...e.rivaux];
-    tous.forEach((r, k) => {
+    tous.forEach((q, k) => {
       const g = coureurs.current[k];
       const b = corps.current[k];
       if (!g || !b) return;
       const culbute = k === 0 ? choc : null;
-      const course = e.place === null && r.arrive === null && r.z > 0 && culbute === null ? 1 : 0;
-      const bond = mouvementReduit ? 0 : Math.abs(Math.sin(t * 11 + k)) * 0.12 * course;
+      const course = e.place === null && q.arrive === null && q.z > 0 && culbute === null ? 1 : 0;
+      const bond = mouvementReduit
+        ? 0
+        : Math.abs(Math.sin(t * 11 + k)) * (glissade ? 0.02 : 0.12) * course;
       // Les rivaux sautent tout seuls par-dessus le foin de leur couloir.
-      let saut = sautRival(e, Math.round(r.x), r.z) * (mouvementReduit ? 0.5 : 1);
+      let saut = sautRival(e, Math.round(q.x), q.z) * (mouvementReduit ? 0.5 : 1);
       if (k === 0) {
-        hauteurVue.current = Math.max(hauteurSaut(j), hauteurVue.current - dt * 6);
+        hauteurVue.current = Math.max(hauteurSaut(j, r), hauteurVue.current - dt * 6);
         saut = hauteurVue.current;
       }
-      g.position.set(xScene(r.x), 0, r.z);
+      g.position.set(xScene(q.x), 0, q.z);
       poserCorps(b, bond + saut, culbute, mouvementReduit);
     });
     for (const [id, f] of fleurs.current) f.visible = !e.ramasses.has(id);
@@ -411,17 +496,33 @@ function SceneCourse({
   });
 
   const e0 = etat.current;
+  /** Au loin : le ciel de la ferme, ou la lumière bleutée au bout de la grotte. */
+  const lointain = glissade ? '#e2f1fc' : palette.lumiere.cielBas;
   return (
     <>
-      <color attach="background" args={[palette.lumiere.cielBas]} />
-      <fog attach="fog" args={[palette.lumiere.cielBas, 28, 70]} />
-      <hemisphereLight args={[palette.lumiere.ciel, palette.lumiere.sol, 1.5]} />
+      <color attach="background" args={[lointain]} />
+      <fog attach="fog" args={[lointain, 28, 70]} />
+      <hemisphereLight
+        args={
+          glissade ? ['#ffffff', '#c3e1f8', 2.0] : [palette.lumiere.ciel, palette.lumiere.sol, 1.5]
+        }
+      />
       <directionalLight position={[-4, 8, -3]} intensity={1.6} color={palette.lumiere.soleil} />
 
-      <Piste palette={palette} />
+      {glissade ? (
+        <PisteGlace palette={palette} longueur={r.longueur} />
+      ) : (
+        <Piste palette={palette} />
+      )}
 
       {e0.obstacles.map((o) => {
         const p: [number, number, number] = [xScene(o.couloir), 0, o.z];
+        if (o.genre === 'glacon') {
+          return <Glacon key={`${graine}-${o.id}`} palette={palette} p={p} />;
+        }
+        if (o.genre === 'tunnel' && glissade) {
+          return <Tremplin key={`${graine}-${o.id}`} palette={palette} p={p} />;
+        }
         if (o.genre === 'foin') {
           return (
             <group
@@ -432,17 +533,21 @@ function SceneCourse({
                 else bottes.current.delete(o.id);
               }}
             >
-              <group position={[0, 0.3, 0]}>
-                <mesh geometry={GEO_FOIN} material={matPelage(c.foin, c.corde)} />
-                {[-0.35, 0.35].map((x) => (
-                  <mesh
-                    key={x}
-                    geometry={GEO_LIEN}
-                    material={mat(c.foinLien)}
-                    position={[x, 0, 0]}
-                  />
-                ))}
-              </group>
+              {glissade ? (
+                <TasDeNeige palette={palette} />
+              ) : (
+                <group position={[0, 0.3, 0]}>
+                  <mesh geometry={GEO_FOIN} material={matPelage(c.foin, c.corde)} />
+                  {[-0.35, 0.35].map((x) => (
+                    <mesh
+                      key={x}
+                      geometry={GEO_LIEN}
+                      material={mat(c.foinLien)}
+                      position={[x, 0, 0]}
+                    />
+                  ))}
+                </group>
+              )}
               <OmbreDouce c={palette.lumiere.ombre} s={[1.3, 0.8]} opacite={0.3} />
             </group>
           );
@@ -475,25 +580,32 @@ function SceneCourse({
               else fleurs.current.delete(o.id);
             }}
           >
-            <mesh
-              geometry={GEO.cylindre}
-              material={mat(c.tige)}
-              position={[0, 0.2, 0]}
-              scale={[0.05, 0.4, 0.05]}
-            />
-            <mesh
-              geometry={GEO.corolle}
-              material={mat(c.pissenlit)}
-              position={[0, 0.45, 0]}
-              scale={0.45}
-              rotation={[-0.5, 0, 0]}
-            />
-            <mesh
-              geometry={GEO.bille}
-              material={mat(c.pissenlitCoeur)}
-              position={[0, 0.47, 0]}
-              scale={0.14}
-            />
+            {glissade ? (
+              <TouffeDeFoin palette={palette} />
+            ) : (
+              <>
+                {' '}
+                <mesh
+                  geometry={GEO.cylindre}
+                  material={mat(c.tige)}
+                  position={[0, 0.2, 0]}
+                  scale={[0.05, 0.4, 0.05]}
+                />
+                <mesh
+                  geometry={GEO.corolle}
+                  material={mat(c.pissenlit)}
+                  position={[0, 0.45, 0]}
+                  scale={0.45}
+                  rotation={[-0.5, 0, 0]}
+                />
+                <mesh
+                  geometry={GEO.bille}
+                  material={mat(c.pissenlitCoeur)}
+                  position={[0, 0.47, 0]}
+                  scale={0.14}
+                />
+              </>
+            )}
           </group>
         );
       })}
@@ -501,13 +613,17 @@ function SceneCourse({
       {/* Brins de foin qui volent quand Popcorn heurte une botte */}
       <group ref={brins} visible={false}>
         {Array.from({ length: NB_BRINS }, (_, i) => (
-          <mesh key={i} geometry={GEO_BRIN} material={mat(i % 2 ? c.foin : c.foinLien)} />
+          <mesh
+            key={i}
+            geometry={GEO_BRIN}
+            material={mat(glissade ? palette.neige.neige : i % 2 ? c.foin : c.foinLien)}
+          />
         ))}
       </group>
 
-      {COUREURS.map((r, k) => (
+      {coureursDe.map((q, k) => (
         <group
-          key={r.id}
+          key={q.id}
           ref={(g) => {
             coureurs.current[k] = g;
           }}
@@ -517,7 +633,7 @@ function SceneCourse({
               corps.current[k] = g;
             }}
           >
-            <CochonModele graine={r.id} type={r.type} nom={r.nom} palette={palette} />
+            <CochonModele graine={q.id} type={q.type} nom={q.nom} palette={palette} />
           </group>
           <OmbreDouce c={palette.lumiere.ombre} s={[0.9, 1.4]} opacite={0.35} />
         </group>

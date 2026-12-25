@@ -3,15 +3,7 @@
  * game-core décide (`etatNeige`, `messageGivre`, `agir`), ces fonctions choisissent seulement quoi
  * montrer et quand. Tous les chiffres viennent de NEIGE, tous les textes de TEXTES_NEIGE.
  */
-import {
-  NEIGE,
-  NOURRITURES,
-  TEXTES_NEIGE,
-  type GesteId,
-  type Nourriture,
-  type OrigineId,
-  type TypeCochon,
-} from '@foliii/content';
+import { NEIGE, TEXTES_NEIGE, type OrigineId, type TypeCochon } from '@foliii/content';
 import {
   CIBLE_POUPI,
   neigeOuverte,
@@ -21,7 +13,6 @@ import {
   type VueGivre,
   type VuePoupi,
 } from '@foliii/game-core';
-import { anglesSurArc } from './geometrie';
 import { remplir } from './textes';
 
 /**
@@ -30,67 +21,27 @@ import { remplir } from './textes';
  */
 export type Lieu = 'ferme' | 'montGivre';
 
-/** Les 3 gestes du menu en cercle, dans l'ordre du rendu NEIGE-C (gauche, bas, droite). */
-export const GESTES_MENU: readonly GesteId[] = ['parler', 'offrir', 'attendre'];
-
-/**
- * Angles des boutons autour d'un Givre (degrés, 0 = en haut) : les 3 gestes sur l'arc du bas
- * (Parler à gauche, Offrir dessous, Attendre à droite, rendu NEIGE-C) ; les 4 nourritures
- * d'Offrir de la gauche à la droite en passant par le bas, les deux du bord un peu remontées pour
- * que les libellés ne touchent pas les disques voisins. La jauge de flocons reste libre au-dessus
- * de sa tête.
- */
-export function anglesGivre(n: number): number[] {
-  if (n <= 1) return [180];
-  if (n === 3) return [244, 180, 116];
-  if (n === 4) return [290, 215, 145, 70];
-  return anglesSurArc(n, 290, 70);
-}
-
-/**
- * Ce qu'on peut offrir (sous-menu d'Offrir) : NEIGE.nourrituresOffertes, le champignon exotique
- * seulement s'il en reste un en stock.
- */
-export function nourrituresAOffrir(ferme: Pick<Ferme, 'champignons'>): Nourriture[] {
-  return NEIGE.nourrituresOffertes
-    .map((id) => NOURRITURES.find((n) => n.id === id))
-    .filter((n): n is Nourriture => n !== undefined && (!n.rare || ferme.champignons > 0));
-}
-
-/** Durée d'un geste (NEIGE.tempo) : pendant ce temps, les boutons attendent. */
-export const dureeGeste = (geste: GesteId): number =>
-  geste === 'attendre' ? NEIGE.tempo.attendreMs : NEIGE.tempo.gesteMs;
-
 /**
  * Ce que fait un toucher sur un Givre (ou sur Poupi) :
- * - `menu` : sa jauge n'est pas pleine, le menu Parler / Offrir / Attendre s'ouvre ;
+ * - `aventure` : sa jauge n'est pas pleine ; le Givre file en forêt et on le suit, Poupi lance sa
+ *   glissade ;
  * - `adopter` : jauge pleine et il peut venir : il vient (`adopterNeige`) ;
  * - `attente` : jauge pleine mais il attend (ferme pleine, plus d'adoption pour l'instant) ;
  * - `rien` : il n'est plus là (adopté entre-temps, grotte fermée).
  */
-export type ToucherNeige = 'menu' | 'adopter' | 'attente' | 'rien';
+export type ToucherNeige = 'aventure' | 'adopter' | 'attente' | 'rien';
 
 export function toucherGivre(givre: VueGivre | undefined): ToucherNeige {
   if (!givre) return 'rien';
-  if (!givre.pleine) return 'menu';
+  if (!givre.pleine) return 'aventure';
   return givre.attente === 'pret' ? 'adopter' : 'attente';
 }
 
 export function toucherPoupi(poupi: VuePoupi): ToucherNeige {
   if (poupi.etat !== 'grotteOuverte') return 'rien';
-  if (poupi.confiance < poupi.flocons) return 'menu';
+  if (poupi.confiance < poupi.flocons) return 'aventure';
   return poupi.attente === 'pret' ? 'adopter' : 'attente';
 }
-
-/** Nom accessible du menu en cercle (TEXTES_NEIGE.libelles.menuGivre / menuPoupi). */
-export const nomMenuNeige = (cible: string) =>
-  cible === CIBLE_POUPI ? TEXTES_NEIGE.libelles.menuPoupi : TEXTES_NEIGE.libelles.menuGivre;
-
-/** Nom accessible de la jauge de flocons (role="meter"). */
-export const nomJaugeNeige = (cible: string) =>
-  cible === CIBLE_POUPI
-    ? TEXTES_NEIGE.libelles.confiancePoupi
-    : TEXTES_NEIGE.libelles.confianceGivre;
 
 /** « Givre aujourd'hui : {n} » (adoptions possibles maintenant). */
 export const texteAdoptions = (stock: number) =>

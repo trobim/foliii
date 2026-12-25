@@ -890,28 +890,37 @@ Idées pour plus tard : Plage, Montagnes, Monde Bonbon.
 
 ### 11.4 Le Mont Givre : le chemin de la Neige (jalon J7)
 
-**La règle pour un enfant :** « Au niveau 10, la porte de glace de ta ferme s'ouvre. Pars au Mont Givre : des Givre sauvages s'y promènent. Parle-leur, offre-leur à manger ou attends sans bouger ; chacun a son caractère, regarde-le bien. Quand ses 5 flocons de confiance sont remplis, le Givre vient vivre à ta ferme. Après 2 Givre, la grotte de glace s'ouvre : Poupi s'y cache, et il adore le foin. »
+**La règle pour un enfant :** « Au niveau 10, la porte de glace de ta ferme s'ouvre. Pars au Mont Givre : des Givre sauvages s'y promènent. Touche-en un : il file dans la forêt ! Trouve la piste fraîche, approche-toi de sapin en sapin sans être vu, puis offre-lui à manger au bon moment. Quand ses 5 flocons de confiance sont remplis, le Givre vient vivre à ta ferme. Après 2 Givre, la grotte de glace s'ouvre : Poupi t'y attend pour une glissade. Bats-le, et il te suit ! »
 
-Tous les chiffres et textes vivent dans `packages/content/src/neige.ts` : `NEIGE`, `HUMEURS`, `GESTES`, `HUMEURS_GIVRE`, `NOMS_GIVRE`, `DECOR_NEIGE`, `TEXTES_NEIGE`. Rendus de référence : `NEIGE-A-porte-de-glace`, `NEIGE-B1-ile-de-la-neige`, `NEIGE-B2-chemin-sur-la-carte`, `NEIGE-C-apprivoiser`, `NEIGE-D-poupi-retrouve`.
+Tous les chiffres et textes vivent dans `packages/content/src/aventureNeige.ts` (`AVENTURE_NEIGE`, `GLISSADE`, `TEXTES_AVENTURE`) et `packages/content/src/neige.ts` : `NEIGE`, `HUMEURS`, `GESTES`, `HUMEURS_GIVRE`, `NOMS_GIVRE`, `DECOR_NEIGE`, `TEXTES_NEIGE`. Rendus de référence : `NEIGE-A-porte-de-glace`, `NEIGE-B1-ile-de-la-neige`, `NEIGE-B2-chemin-sur-la-carte`, `NEIGE-C-apprivoiser`, `NEIGE-D-poupi-retrouve`, et pour l'aventure `AVENTURE-1-pistes`, `AVENTURE-2A-de-sapin-en-sapin`, `AVENTURE-3-bon-moment`, `AVENTURE-4-glissade-poupi`.
 
 **Le voyage.** La **porte de glace** est sur la ferme dès le début, avec une pancarte « Niveau 10 » et un cadenas (rendu A). La toucher avant : « La porte de glace s'ouvre au niveau 10. Encore un effort ! ». Au niveau 10 (`NEIGE.niveauDeblocage`), Piquou l'annonce et la porte propose **« Partir »**. Sur l'île, le chemin du retour propose **« Rentrer »**. Pas de deuxième ferme : l'île du **Mont Givre** (nom du rendu B2) se visite, sans besoins à soigner, sans limite de temps. Le niveau 10 est ajouté par le fil des niveaux 8 à 10 (`NIVEAUX`) ; `neige.ts` ne dépend pas de son existence.
 
-**Les Givre sauvages** : 4 sur l'île (`givreSurIle`) ; un Givre adopté est aussitôt remplacé par un nouveau, de caractère tiré avec la graine. Chaque Givre a un **caractère** (`HUMEURS`), visible à sa posture (consignes `signe` pour artiste-3d, jamais de smiley) et dit par un indice au premier toucher (« Ce Givre renifle tes poches. Un gourmand ! »).
+**Les Givre sauvages** : 4 sur l'île (`givreSurIle`) ; un Givre adopté est aussitôt remplacé par un nouveau, de caractère tiré avec la graine. Chaque Givre a un **caractère** (`HUMEURS`), qui change un peu son défi.
 
-| Caractère | Parler | Offrir (sa nourriture préférée) | Attendre | Ce qu'on voit                              |
-| --------- | ------ | ------------------------------- | -------- | ------------------------------------------ |
-| Timide    | −1     | +1                              | **+2**   | Oreilles plaquées, caché derrière un sapin |
-| Curieux   | **+2** | +1                              | 0        | Tête penchée, petits bonds vers toi        |
-| Gourmand  | +1     | **+2**                          | 0        | Renifle le sol et tes poches               |
+**L'aventure** (décision de Fabio, 25 décembre 2026 : apprivoiser avec Parler, Offrir et Attendre était ennuyeux ; ces boutons ont disparu). Trois étapes, en plein écran, avec Popcorn :
 
-**Un geste, dans cet ordre** (game-core) :
+1. **Les pistes.** Trois pistes dans la neige, une seule est fraîche. Les fausses : une **vieille** (pas à moitié effacés), une **coupée** (elle s'arrête à un tas de neige) et, à partir du 3e Givre, un **retour** (pas nets, mais doigts tournés vers toi). Se tromper : un mot drôle, et trois nouvelles pistes. 1 embranchement pour le premier Givre, puis 2, puis 3. Au tout début, la bonne piste scintille et une touffe de poils bleus aide.
+2. **De sapin en sapin** (version A choisie par Fabio). On voit la clairière d'en haut et ce que regarde le Givre (un éventail jaune). Toucher une cachette voisine : Popcorn y court. Dans l'éventail entre deux cachettes : repéré, le Givre file. Il se redresse et son regard pâlit juste avant qu'il tourne la tête.
+3. **Le bon moment.** Une boule de neige roule autour du Givre ; « Offrir » quand elle est dans le vert donne **1 flocon**, compté par game-core (`momentNeige`). Chaque réussite accélère la boule et rétrécit le vert. À la 3e erreur, il file.
 
-1. **Offrir un champignon exotique** (il en faut un en stock, il est consommé) : **+3 flocons**, toujours. C'est la méthode bonus (`confiance.champignon`).
-2. **Même geste que le précédent** sur ce Givre : rien (« Il connaît déjà ce tour. Essaie autre chose ! »). Offrir compte comme Offrir, quelle que soit la nourriture.
-3. Sinon le gain du tableau. **Offrir** ouvre le choix des 4 nourritures (`nourrituresOffertes`) : sa préférée (`TYPES[].nourriturePreferee` : légumes pour le Givre, foin pour Poupi) donne le gain du tableau, une autre donne 1 de moins, jamais moins que 0 (« Pas trop son truc »).
-4. La confiance reste entre 0 et la taille de la jauge ; un geste ne fait **jamais perdre plus d'un flocon** (le seul cas : parler à un timide). La confiance **ne fond jamais** avec le temps et reste attachée à ce Givre.
+Quand il file, **ses flocons restent** : une seule piste à retrouver, puis on reprend. Rater ne coûte que du temps. Le **champignon exotique** (s'il y en a en stock) vaut toujours 3 flocons d'un coup, sans viser. On peut quitter à tout moment, la confiance est gardée.
 
-Rythme : Parler et Offrir 1,5 s, Attendre 3 s (sablier), puis le menu se rouvre (`tempo`).
+| Caractère | Son défi                                                           |
+| --------- | ------------------------------------------------------------------ |
+| Timide    | Il voit plus large (éventail × 1,2)                                |
+| Curieux   | Il tourne la tête plus souvent (pauses × 0,8)                      |
+| Gourmand  | Éventail un peu plus étroit (× 0,9), mais vert plus petit (× 0,88) |
+
+**La difficulté** monte avec chaque Givre adopté, jusqu'au 6e (`niveauMax`) : regard plus long et plus large, tête plus rapide, boule plus vite, vert plus étroit. Vérifié par des robots (`apps/web/src/minigames/aventure/logique.test.ts`) :
+
+| Givre déjà adoptés | Foncer sans regarder | Regarder avant de courir | 5 flocons, doigt à ± 0,15 s | à ± 0,2 s |
+| ------------------ | -------------------- | ------------------------ | --------------------------- | --------- |
+| 0                  | 39 %                 | 100 % (environ 5 s)      | 100 %                       | 94 %      |
+| 3                  | 33 %                 | 100 %                    | 86 %                        | 56 %      |
+| 6                  | 17 %                 | 100 %                    | 33 %                        | 8 %       |
+
+(Chances de réussir **en une seule rencontre** : les flocons restent, donc on finit toujours par y arriver.)
 
 **L'adoption.** Jauge pleine : si la ferme a une place (`capaciteCabane`) et qu'il reste une adoption, le Givre vient (« Le Givre te fait confiance ! Il s'appelle Glaçon. »). Sinon il **attend sur l'île**, jauge pleine, aussi longtemps qu'il faut : « Plus de place à la ferme ! Ce Givre t'attend ici, promis. » ou « Les Givre voyagent doucement. Celui-ci viendra dans 5 h. ». On peut toujours faire des gestes, même sans adoption disponible.
 
@@ -919,41 +928,33 @@ Rythme : Parler et Offrir 1,5 s, Attendre 3 s (sablier), puis le menu se rouvre 
 - Un **Givre adopté** est adulte (sans parents, comme Popcorn et Chocolat), mâle ou femelle (50 %), robe tirée parmi celles du Givre, nom d'hiver tiré dans `NOMS_GIVRE` (renommable), besoins de départ ; sa fiche dit « Adopté au Mont Givre ». Il va au nid comme les autres, peut être confié à un villageois (120 pièces, prix épique) ou partir au Pérou ; il ne s'offre pas aux copains (les cadeaux sont des bébés nés à la ferme).
 - **Récompense** : **+25 XP** par Givre (`recompenses.givre`), la page du carnet la première fois.
 
-**Poupi**, héros de la Neige, se cache dans la **grotte de glace**. Tant que moins de 2 Givre ont été adoptés (au total, `poupi.givreAvant`), un mur de glace la ferme (« On entend grignoter du foin… », puis « Adopte encore 1 Givre : ils connaissent le chemin de la grotte. »). Au 2e Givre, le mur fond. Poupi a une jauge de **7 flocons**, pas de caractère tiré : Parler +1, **Offrir du foin +2**, Attendre +1, une autre nourriture +1, le champignon +3, le même geste deux fois de suite rien ; il ne recule jamais. Il n'utilise pas le stock d'adoptions. Retrouvé : carte « **Poupi te fait confiance !** », il rejoint la ferme (jamais confié à un villageois, `MARCHE.jamaisConfies`), puis son **pouvoir de glace** gèle la mare en toboggan où glissent les Givre (rendu D). Ferme pleine : il attend dans la grotte, jauge pleine. **Une seule fois par partie**. Récompense : **+100 XP et 100 pièces**.
+**Poupi**, héros de la Neige, se cache dans la **grotte de glace**. Tant que moins de 2 Givre ont été adoptés (au total, `poupi.givreAvant`), un mur de glace la ferme (« On entend grignoter du foin… », puis « Adopte encore 1 Givre : ils connaissent le chemin de la grotte. »). Au 2e Givre, le mur fond. Le toucher lance **la glissade** : une course sur la glace à trois couloirs (moteur de « La course », `GLISSADE`), Popcorn contre Poupi tout seul. Tas de neige à sauter, glaçons à contourner (on ne les saute pas), foin et tremplins qui donnent de l'élan. Battu, sa jauge se remplit et il vient (`glissadePoupi`) ; perdu, rien ne change, on rejoue autant qu'on veut. Un robot parfait gagne environ 9 fois sur 10, un robot distrait 6 sur 10, et sans bouger on perd toujours. Il n'utilise pas le stock d'adoptions. Retrouvé : carte « **Poupi te fait confiance !** », il rejoint la ferme (jamais confié à un villageois, `MARCHE.jamaisConfies`), puis son **pouvoir de glace** gèle la mare en toboggan où glissent les Givre (rendu D). Ferme pleine : il attend dans la grotte, jauge pleine. **Une seule fois par partie**. Récompense : **+100 XP et 100 pièces**.
 
 **Le carnet.** Givre et Poupi ont `source: 'monde'` : ils **ne naissent jamais** à la ferme (la règle `naissable` de game-core exige `source: 'naissance'`). Un bébé d'un parent Givre a la race de l'autre parent ; deux parents Givre donnent un type commun ; Poupi n'a pas de race d'héritage. Les pages de la Neige ne s'obtiennent que par adoption, ce qui pousse à voyager (11.3). Tant que la porte est fermée, leur cadenas dit « Monde Neige, niveau 10 » ; porte ouverte, ce sont des pages « ??? » avec leur indice (« Des Givre sauvages se promènent au Mont Givre. »). `obtenable` passe à `true` pour `givre` et `poupi` dans la PR qui branche l'adoption dans le jeu (pas avant : le carnet afficherait des pages impossibles).
 
-**Ce que dit le simulateur** (`node tools/simulateur/neige.ts`, 20 000 essais, 15 décembre 2026 ; 2 s de réflexion par geste) :
+**L'équilibre** :
 
-| Façon de jouer                     | Gestes pour un Givre (médiane, 90 %) | Temps médian | Reculs | « Déjà fait » | Poupi (médiane) |
-| ---------------------------------- | ------------------------------------ | ------------ | ------ | ------------- | --------------- |
-| Au hasard (ne lit rien)            | 10, 17                               | 39 s         | 9 %    | 30 %          | 9 gestes, 35 s  |
-| Lit le caractère une fois sur deux | 4, 7                                 | 17 s         | 5 %    | 13 %          | 6 gestes, 21 s  |
-| Lit bien (9 fois sur 10)           | 3, 4                                 | 11 s         | 1 %    | 2 %           | 5 gestes, 18 s  |
-| Malin (toujours le meilleur geste) | 3                                    | 11 s         | 0      | 0             | 5 gestes, 18 s  |
-| Malin + 1 champignon               | 2                                    | 9 s          | 0      | 0             | 4 gestes, 14 s  |
-
-- Lire le caractère divise le nombre de gestes par 3 : c'est le petit jeu de lecture. Au hasard, le timide est le plus long (12 gestes en médiane) ; Piquou souffle « Change de geste » et « timide, curieux ou gourmand ? ».
-- Première visite au niveau 10 : 2 Givre puis Poupi en **2 à 3 minutes**, 150 XP et 100 pièces : une grosse fête pour un niveau atteint après de longues heures.
 - Ensuite **2 Givre par jour** (2 visites par jour : 14 en 7 jours). Confiés aux villageois, ~240 pièces par jour au prix de base (jusqu'à 216 pièces l'un avec commande et très content), soit moins de 2 h de jeu à la ferme (~130 à 160 pièces par heure, 8.1) : une belle récompense quotidienne, pas une mine d'or.
 - Le plafond d'XP du classement (`AMIS.plafonds.xpParHeure`, 1 000) reste au-dessus de la borne théorique d'une heure plus tout ce que le Mont Givre donne d'un coup (vérifié par `neige.test.ts`).
 
-**Règles de code à écrire (pour gameplay, pas encore dans game-core)** :
+**Règles de code (game-core)** :
 
 - État de la sauvegarde : pour chaque Givre de l'île (4) son caractère, sa confiance, son geste précédent ; le stock d'adoptions et l'heure de la prochaine recharge ; le nombre de Givre adoptés au total ; Poupi (caché, confiance, geste précédent, retrouvé). Migration : vieille sauvegarde = île neuve, stock plein, Poupi caché.
-- `geste(etat, cible, geste, nourriture, maintenant, graine)` pure, dans l'ordre ci-dessus, avec le résultat (`ResultatGeste`) qui choisit la réaction de `TEXTES_NEIGE.reactions`.
+- `momentNeige` (un flocon de plus) et `glissadePoupi` (Poupi battu). `gesteNeige` reste dans game-core : l'écran ne s'en sert plus que pour le champignon.
 - Recharge des adoptions comme `CHAMPIGNONS` (temps réel, hors-jeu compris, horloge qui recule ignorée).
 - Nouvelles sources d'XP pour l'adoption (25) et pour Poupi (100) : `SourceXp` (`marche.ts`) sera complété par game-designer quand le fil des niveaux 8 à 10 sera mergé, pour éviter un conflit ; en attendant, lire `NEIGE.recompenses`.
 
 **Critères d'acceptation (gameplay, interface, artiste-3d)** :
 
 - Sous le niveau 10, la porte de glace n'a pas de « Partir » ; la toucher affiche `porte.verrouillee` avec 10 ; au niveau 10, Piquou dit `porte.ouverte` et la porte propose « Partir » ; sur l'île, « Rentrer » ramène à la ferme.
-- L'île montre 4 Givre sauvages ; toucher un Givre ouvre un menu en cercle « Parler », « Offrir », « Attendre » et une jauge de 5 flocons au-dessus de lui (rendu C) ; le premier toucher affiche l'indice de son caractère.
-- Les gains suivent le tableau ; le même geste deux fois de suite ne donne rien (`dejaFait`) ; Offrir une autre nourriture que les légumes donne un flocon de moins, jamais négatif ; le champignon donne +3, consomme un champignon, et est grisé sans stock (`TEXTES.reactions.plusDeChampignons`).
-- Jamais plus d'un flocon perdu par geste, jamais sous 0, jamais au-dessus de la jauge ; la confiance d'un Givre ne baisse pas avec le temps (fermer le jeu 8 h ne change rien).
+- L'île montre 4 Givre sauvages ; en toucher un ouvre l'aventure : trois pistes, dont une seule fraîche, puis l'approche, puis le bon moment avec sa jauge de 5 flocons.
+- Fausse piste, repéré, ou 3 erreurs : un message court, puis de nouvelles pistes ; aucun flocon, objet ni cochon d'Inde perdu.
+- Offrir dans le vert donne exactement un flocon ; le champignon donne +3 et en consomme un ; sans stock, son bouton n'est pas là.
+- Tout se joue aussi au clavier ; en mouvements réduits, pas de voile ni de sauts.
+- Quitter garde la confiance ; elle ne baisse jamais avec le temps (fermer le jeu 8 h ne change rien).
 - Jauge pleine + place + adoption disponible : le Givre rejoint la ferme (adulte, sans parents, nom de `NOMS_GIVRE`, fiche « Adopté au Mont Givre »), +25 XP, le stock baisse d'un, un nouveau Givre apparaît sur l'île. Ferme pleine ou stock vide : il reste sur l'île, jauge pleine, avec `adoption.fermePleine` ou `adoption.plusAujourdhui` (heures arrondies au-dessus) ; il vient au premier toucher dès que c'est possible.
 - Le stock d'adoptions part à 2, ne dépasse jamais 2 et regagne 1 toutes les 12 h, même jeu fermé.
-- La grotte est fermée tant que moins de 2 Givre ont été adoptés (`poupi.grotteFermee` + `poupi.indiceGivre`) ; au 2e, `poupi.grotteOuverte`. Poupi : jauge de 7, foin +2 ; retrouvé, carte « Poupi te fait confiance ! », +100 XP, +100 pièces, toboggan sur la mare (`poupi.pouvoir`). Il ne peut jamais être retrouvé deux fois, ni être confié.
+- La grotte est fermée tant que moins de 2 Givre ont été adoptés (`poupi.grotteFermee` + `poupi.indiceGivre`) ; au 2e, `poupi.grotteOuverte`. Poupi : toucher lance la glissade ; battu, carte « Poupi te fait confiance ! », +100 XP, +100 pièces, toboggan sur la mare (`poupi.pouvoir`). Il ne peut jamais être retrouvé deux fois, ni être confié.
 - Un bébé n'est jamais un Givre ni un Poupi, quels que soient ses parents.
 - Même état + même graine + même heure : mêmes caractères, mêmes noms, mêmes résultats.
 - Textes : boutons d'un seul mot, aucun « attraper », « capturer », « piège » ni « combat » à l'écran.

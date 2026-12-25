@@ -1,0 +1,378 @@
+/*
+ * L'aventure du Mont Givre : écran plein, sa propre scène 3D. Même direction que « La course »
+ * (style-foliii) : pilules crème au contour blanc, Nunito grasse, gros bouton « jouet ».
+ */
+
+.aventure {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  font-family: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  font-weight: 700;
+  color: var(--couleur-encre, #4a3b2c);
+  background: #dfe5f3;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.aventure-scene {
+  position: absolute !important;
+  inset: 0;
+}
+
+.aventure-voile {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, #fdfcff 0 35%, #e3f1fb 70%, #cfe6f7);
+  opacity: 0;
+  animation: aventure-voile 0.6s ease-out;
+}
+
+/* On s'approche du Givre : la caméra glisse, pas de voile. */
+.tableau-moment .aventure-voile {
+  animation: none;
+}
+
+@keyframes aventure-voile {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- En haut : la consigne, puis les flocons ---------- */
+
+.aventure-haut {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(440px, calc(100% - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.aventure-consigne {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 9px 22px 10px;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  background: rgba(255, 250, 240, 0.95);
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: 26px;
+  box-shadow: 0 4px 12px rgba(74, 59, 44, 0.18);
+}
+
+.aventure-consigne strong {
+  font-weight: 800;
+}
+
+.aventure-consigne span {
+  font-size: 0.95rem;
+  color: var(--couleur-encre-douce, #7a6450);
+}
+
+.aventure-flocons {
+  display: flex;
+  gap: 4px;
+  padding: 5px 12px;
+  background: rgba(255, 250, 240, 0.95);
+  border: 3px solid var(--couleur-blanc, #fff);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(74, 59, 44, 0.18);
+}
+
+.aventure-flocons[hidden] {
+  display: none;
+}
+
+.aventure-flocons span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+  background: #d3e3f0;
+  border-radius: 50%;
+}
+
+.aventure-flocons .plein {
+  background: #5aaee6;
+  animation: aventure-ressort 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.aventure-flocons span:not(.plein) svg {
+  opacity: 0.35;
+}
+
+.aventure-flocons svg,
+.aventure-disque svg,
+.aventure-fete svg {
+  width: 100%;
+  height: 100%;
+}
+
+.aventure-quitter {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 0.95rem;
+  color: inherit;
+  background: rgba(255, 250, 240, 0.92);
+  border: 2px solid var(--couleur-blanc, #fff);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(74, 59, 44, 0.18);
+}
+
+/* ---------- Clavier : les choix n'apparaissent qu'avec le focus ---------- */
+
+.aventure-clavier {
+  position: absolute;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(255, 250, 240, 0.95);
+  border-radius: 999px;
+  transform: translateX(-50%);
+}
+
+.aventure-clavier:not(:focus-within) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.aventure-clavier button {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  background: var(--couleur-bouton-fond, #fff1c7);
+  border: 2px solid #fff;
+  border-radius: 999px;
+}
+
+/* ---------- Le bon moment : essais, Offrir, Champignon ---------- */
+
+.aventure-bas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.aventure-essais {
+  display: flex;
+  gap: 8px;
+}
+
+.aventure-essais span {
+  width: 14px;
+  height: 14px;
+  background: #7ed3a0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(74, 59, 44, 0.25);
+}
+
+.aventure-essais .perdu {
+  background: #d9d3cb;
+}
+
+.aventure-boutons {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+}
+
+.aventure-rond {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 128px;
+  padding: 0;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: inherit;
+  text-shadow:
+    0 0 4px #fff,
+    0 0 4px #fff;
+  background: none;
+  border: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.aventure-rond.petit {
+  width: 84px;
+  font-size: 0.9rem;
+}
+
+.aventure-disque {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  padding: 22px;
+  background: linear-gradient(180deg, #fffaf0, #fdf0d5);
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -5px 0 #ecd9b0,
+    0 8px 18px rgba(74, 59, 44, 0.28);
+}
+
+.petit .aventure-disque {
+  width: 68px;
+  height: 68px;
+  padding: 13px;
+}
+
+.aventure-rond:active .aventure-disque {
+  transform: translateY(3px) scale(0.96);
+}
+
+.aventure button:focus-visible,
+.aventure-rond:focus-visible .aventure-disque {
+  outline: 3px solid var(--couleur-focus, #2f6fd6);
+  outline-offset: 2px;
+}
+
+.aventure .aventure-rond:focus-visible {
+  outline: none;
+}
+
+/* ---------- Cartons et fête ---------- */
+
+.aventure-carton {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: max-content;
+  max-width: min(360px, calc(100% - 40px));
+  padding: 18px 26px;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: inherit;
+  text-align: center;
+  text-wrap: balance;
+  background: linear-gradient(180deg, #fffaf0, #fdf0d5);
+  border: 3px solid #fff;
+  border-radius: 28px;
+  box-shadow: 0 10px 24px rgba(74, 59, 44, 0.25);
+  transform: translate(-50%, -50%);
+  animation: aventure-carton 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes aventure-carton {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+}
+
+@keyframes aventure-ressort {
+  from {
+    transform: scale(0.3);
+  }
+}
+
+.aventure-fete {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  pointer-events: none;
+}
+
+.aventure-fete span {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  opacity: 0;
+  animation: aventure-fete 1.4s ease-out;
+}
+
+@keyframes aventure-fete {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--tour)) translateY(-20px) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--tour)) translateY(-190px) scale(1.1);
+  }
+}
+
+/* Écran couché (tablette, ordinateur) : les boutons à droite, le cercle reste bien visible. */
+@media (min-aspect-ratio: 1/1) {
+  .aventure-bas {
+    left: auto;
+    right: max(28px, env(safe-area-inset-right));
+    bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  .aventure-boutons span.petit {
+    display: none;
+  }
+}
+
+/* Téléphone couché : tout se serre. */
+@media (max-height: 480px) {
+  .aventure-haut {
+    top: max(8px, env(safe-area-inset-top));
+  }
+  .aventure-disque {
+    width: 84px;
+    height: 84px;
+    padding: 16px;
+  }
+  .aventure-bas {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aventure-voile,
+  .aventure-carton,
+  .aventure-flocons .plein {
+    animation: none;
+  }
+  .aventure-fete {
+    display: none;
+  }
+}

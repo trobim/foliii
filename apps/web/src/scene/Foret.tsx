@@ -17,6 +17,7 @@ import {
   SphereGeometry,
   type BufferGeometry,
 } from 'three';
+import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Bloc, melange } from './partage';
 import type { Palette } from './palettes';
@@ -216,7 +217,12 @@ function Arbres({ ile, essence }: { ile: Ile; essence: Essence }): JSX.Element {
   const houppier = matArbre('houppier');
   const neige = matArbre('neige', essence.neigeCouleur ?? '#ffffff');
   const tronc = matArbre(`tronc-${essence.tronc}`, essence.tronc);
-  for (const m of [houppier, neige, tronc]) m.u.uCoupe.value = coupe;
+  // À chaque image : les matières sont partagées avec l'aventure, qui a sa propre clairière.
+  useFrame(() => {
+    for (const cle of ['houppier', 'neige', `tronc-${essence.tronc}`]) {
+      matArbre(cle).u.uCoupe.value = coupe;
+    }
+  });
   const refs = useRef<Array<InstancedMesh | null>>([]);
   const refsNeige = useRef<Array<InstancedMesh | null>>([]);
   const refTronc = useRef<InstancedMesh>(null);
@@ -469,16 +475,19 @@ export function Foret({
   palette,
   ile,
   monde = 'prairie',
+  decor = true,
 }: {
   palette: Palette;
   ile: Ile;
   monde?: 'prairie' | 'neige';
+  /** Le petit décor de la clairière (faux : la neige toute nue, comme dans l'aventure). */
+  decor?: boolean;
 }): JSX.Element {
   const essence = useMemo(() => essenceDe(palette, monde), [palette, monde]);
   return (
     <group name="foret-et-clairiere">
       <Arbres ile={ile} essence={essence} />
-      <Clairiere palette={palette} ile={ile} essence={essence} />
+      {decor && <Clairiere palette={palette} ile={ile} essence={essence} />}
     </group>
   );
 }
