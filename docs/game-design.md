@@ -504,7 +504,7 @@ Données : `packages/content/src/marche.ts` (`VILLAGEOIS`, `MARCHE`, `ACHATS`, `
 | Achats                  | mangeoire 60 (N1), abreuvoir 60 (N2), agrandir le terrain +4 places 150 (N3), cachettes (N4, J6), jardin des copains +4 places et 2e nid 200 (N5, extension), terrain encore plus grand +4 places 300 (N6), potager +4 places et 3e nid 350 (N6, extension), terrain géant +4 places 500 (N7), verger +4 places et 4e nid 600 (N8, extension) |
 | Mangeoire / abreuvoir   | satiété / eau jamais sous 85 ; si en dessous, remonte de 120 par heure (2 par minute)                                                                                                                                                                                                                                                         |
 | XP                      | vente 10, envie 5, quête 15, chaque bébé né 5, plantation 1, récolte 2                                                                                                                                                                                                                                                                        |
-| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850, N8 1150 (cadeau 100), N9 1500 (cadeau 150), N10 1900 (cadeau 200, chemin de la Neige)                                                                                                                                                                                                    |
+| Niveaux (XP cumulée)    | N1 0, N2 75, N3 185, N4 300, N5 420, N6 600, N7 850, N8 1150 (cadeau 100), N9 1500 (cadeau 150), N10 1900 (cadeau 200, chemin de la Neige), N11 à N50 : section 10.1                                                                                                                                                                          |
 | Envies                  | toutes les 2 à 4 min, une à la fois, 90 s, +15 bonheur ; foin, légumes ou granulés (Doré : foin)                                                                                                                                                                                                                                              |
 | Quêtes « premiers pas » | nourrir 3 fois (10), voir une naissance (10), confier un cochon (10), premier achat (20), une envie (25)                                                                                                                                                                                                                                      |
 
@@ -810,6 +810,18 @@ achète un sac sous 3 granulés et les pots 3 à 6 dès l'abreuvoir, donne 6 fri
 - Le joueur gagne de l'**XP** en faisant naître, nourrissant, vendant, réussissant des quêtes.
 - Chaque niveau débloque quelque chose : un objet, un type de nourriture, un bâtiment, un monde.
 - **Niveaux infinis** : après le contenu prévu (ex. niveau 50), les niveaux continuent avec des récompenses générées (pièces, objets cosmétiques, chances de rareté) et une difficulté croissante des demandes villageois.
+
+**Niveaux 11 à 50, puis sans fin (25 décembre 2026, demande de Fabio)** — données : `NIVEAUX`, `NIVEAUX_SUIVANTS`, `MARCHE_EXIGEANT` (`packages/content/src/marche.ts`) ; règles : `packages/game-core/src/niveaux.ts` (`infosNiveau`, `renommeeDe`).
+
+Pour un enfant : « Tu gagnes toujours des niveaux. À chaque niveau, Piquou te fait un cadeau, et plus ta ferme est connue, mieux les villageois paient. »
+
+- **XP** : N11 2350, N12 2850, N13 3400, N14 4000, N15 4650, N16 5350, puis 700 par niveau, sans fin (N20 8150, N30 15 150, N50 29 150).
+- **Cadeaux** : des pièces à chaque niveau (250 au N11, 700 au N49, 1500 au N50) et souvent 2 à 5 champignons exotiques, qui peuvent dépasser le stock maximal.
+- **Renommée** : +5 % sur tout ce que paient les villageois au N15, puis +5 % tous les 5 niveaux (40 % au N50). Affichée sur la carte « Confier ».
+- **Mondes** : Volcan au N12, Jungle au N14, Espace au N16 ; chaque monde ajoute son `monde` à sa ligne quand il est jouable.
+- **Après le N50** : 700 XP par niveau et un cadeau surprise (gros cadeau tous les 10 niveaux). Dès le N51, commandes plus exigeantes (bébé 30, race 35, très content 20, rareté 15, et du **rare** au moins) mais payées double au lieu de +50 %. Hors commande, le prix ne change pas : jamais de punition. Borne technique : niveau 999.
+- **Simulateur** (24 parties de 170 h, sans quêtes du jour, monde Neige ni autres mondes) : N10 9 h, N12 13 h 30, N16 25 h, N20 41 h, N30 80 h, N40 120 h, N50 160 h ; environ 200 XP par heure, donc à peu près 4 h de jeu par niveau après le N16. Les quêtes du jour (50 XP) retirent environ 15 min par jour.
+- **À faire** : après le verger et la maison complète (vers 22 h de jeu, N15), il n'y a plus rien à acheter ; l'enfant simulé finit avec environ 50 000 pièces. Il faut de nouveaux achats entre le N17 et le N50.
 
 ### 10.2 Quêtes par niveau
 

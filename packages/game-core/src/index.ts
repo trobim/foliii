@@ -42,7 +42,14 @@ export {
 } from './achats';
 export { dureeEnvie, envieDe, enviesEnCours, sorteDisponible, sortesEnvie } from './envies';
 export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
-export { cadeauxDonnes, donnerCadeauxNiveau, niveauDe, type NiveauJoueur } from './niveaux';
+export {
+  cadeauxDonnes,
+  donnerCadeauxNiveau,
+  infosNiveau,
+  niveauDe,
+  renommeeDe,
+  type NiveauJoueur,
+} from './niveaux';
 export {
   avancerQuetesDuJour,
   jourDe,

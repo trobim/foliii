@@ -13,7 +13,9 @@ import {
   SORTES_STOCK,
   FERME_GRILLE,
   MARCHE,
+  MARCHE_EXIGEANT,
   NIVEAUX,
+  NIVEAUX_SUIVANTS,
   QUETES,
   RARETES,
   REPRODUCTION,
@@ -203,8 +205,8 @@ describe('achats et niveaux', () => {
     }
   });
 
-  it('niveaux 1 à 10, XP cumulée croissante, un déblocage, un monde ou un cadeau chacun', () => {
-    expect(NIVEAUX.map((n) => n.niveau)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it('niveaux 1 à 50, XP cumulée croissante, un déblocage, un monde ou un cadeau chacun', () => {
+    expect(NIVEAUX.map((n) => n.niveau)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
     expect(NIVEAUX[0]!.xp).toBe(0);
     for (let i = 1; i < NIVEAUX.length; i++) {
       expect(NIVEAUX[i]!.xp).toBeGreaterThan(NIVEAUX[i - 1]!.xp);
@@ -218,8 +220,29 @@ describe('achats et niveaux', () => {
       expect(n.debloque ?? n.monde ?? n.cadeau).toBeDefined();
       if (n.cadeau !== undefined) expect(n.cadeau).toBeGreaterThan(0);
     }
+    // Les niveaux du plan des mondes (11 à 16, 25 décembre 2026).
+    expect(NIVEAUX.slice(10, 16).map((n) => n.xp)).toEqual([2350, 2850, 3400, 4000, 4650, 5350]);
+    // Après le 50, la marche reste celle des derniers niveaux.
+    expect(NIVEAUX[49]!.xp - NIVEAUX[48]!.xp).toBe(NIVEAUX_SUIVANTS.xpParNiveau);
+    // Le texte dit « champignons » : jamais un seul.
+    for (const n of [...NIVEAUX, ...NIVEAUX_SUIVANTS.cadeaux, NIVEAUX_SUIVANTS.grandCadeau])
+      if ('champignons' in n) expect(n.champignons).toBeGreaterThanOrEqual(2);
     // Le chemin de la Neige s'ouvre au niveau 10 (fil « Construire le monde Neige »).
     expect(NIVEAUX.find((n) => n.monde === 'neige')?.niveau).toBe(10);
+  });
+
+  it('la renommée monte de 5 % tous les 5 niveaux, du 15 au 50', () => {
+    const paliers = NIVEAUX.filter((n) => n.renommee !== undefined);
+    expect(paliers.map((n) => [n.niveau, n.renommee])).toEqual(
+      [15, 20, 25, 30, 35, 40, 45, 50].map((n, i) => [n, 5 * (i + 1)]),
+    );
+  });
+
+  it('commandes exigeantes juste après le dernier niveau écrit, mieux payées', () => {
+    expect(MARCHE_EXIGEANT.niveau).toBe(NIVEAUX.length + 1);
+    expect(MARCHE_EXIGEANT.bonusCommandePourcent).toBeGreaterThan(MARCHE.bonusCommandePourcent);
+    const somme = Object.values(MARCHE_EXIGEANT.poidsCommandes).reduce((s, x) => s + x, 0);
+    expect(somme).toBe(100);
   });
 
   it('l’XP récompense chaque action', () => {

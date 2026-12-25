@@ -95,7 +95,7 @@ export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) 
         <Illustration emoji={ICONES_MARCHE.piece} classe="carte-prix-piece" />
         {remplir(L.prix, { n: prix.prix })}
       </p>
-      {(prix.commandeRemplie || prix.tresContent) && (
+      {(prix.commandeRemplie || prix.tresContent || prix.renommeePourcent > 0) && (
         <ul className="carte-bonus">
           {prix.commandeRemplie && (
             <li className="bonus-commande">
@@ -107,6 +107,12 @@ export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) 
             <li className="bonus-content">
               <Illustration emoji={ICONES_MARCHE.coeur} classe="bonus-icone" />
               {remplir(L.bonusTresContent, { n: prix.bonusTresContentPourcent })}
+            </li>
+          )}
+          {prix.renommeePourcent > 0 && (
+            <li className="bonus-renommee">
+              <Illustration emoji={ICONES_MARCHE.etoile} classe="bonus-icone" />
+              {remplir(L.bonusRenommee, { n: prix.renommeePourcent })}
             </li>
           )}
         </ul>
