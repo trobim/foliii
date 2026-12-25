@@ -1,59 +1,128 @@
 {
-  "contexte": "Screenshot of an original side-scrolling run-and-gun video game: fluffy guinea pigs against an army of mutant vegetables, with a heavy metal attitude. Over the top and funny, suitable for a 10-year-old: only vegetables get smashed, into green, orange or yellow puree (never dark red). No blood, no gore, no skulls, no humans, no real-world military, religious or political symbols, no existing game characters or logos: everything is an original design.",
+  "contexte": "Art for an original video game: fluffy guinea pigs against an army of mutant vegetables, heavy metal attitude, over the top and funny, suitable for a 10-year-old. No blood, no gore, no humans, no skulls, no brand names, no readable text, no real-world military or political insignia, no existing game characters or logos: everything is an original design.",
   "rendus": [
     {
-      "id": "M3-A-mer",
+      "id": "W7-fond",
       "ratio": "16:9",
       "references": [
-        "style-jeu.png",
-        "heros-popcorn.png"
+        "W7.png"
       ],
-      "texte": "Image 1 is a screenshot of another level: use it ONLY for the STYLE and the framing (masterful hand-made 2D pixel art of a 1990s arcade cabinet, same pixel size, same dark outlines, hero small on the left third and seen from the side firing to the right, black silhouettes in the close foreground, layers of depth). Do NOT reuse its place, trees, mushrooms, pumpkins, garlic or colours. Image 2 is the HERO: keep this guinea pig exactly (fur, outfit, weapon), drawn at the size of image 1's hero. The scene fills the whole picture edge to edge, very dense and detailed, several depths of scenery. Every enemy is clearly a VEGETABLE with a face. A few stacks of guitar amplifiers belong in the scenery. No text, no letters, no interface, no frame.\nTHE SCENE: AN UNDERWATER WORLD, turquoise and deep blue light rays, giant colourful corals, kelp forest, sunken city of tin cans and portholes, bubbles everywhere. The hero wears a round brass-and-glass diving helmet with a small air tube and stands on a coral ledge firing glowing popcorn through the water with bubble trails. Enemies: cucumber sharks with fins and teeth, a pufferfish-like spiky artichoke, sea-mine brussels sprouts on chains. BOSS on the right: a gigantic KRAKEN FENNEL, a pale green fennel bulb with an angry face whose stalks are huge curling tentacles, one of them squeezing a small yellow submarine."
+      "texte": "FAR BACKGROUND, opaque and full frame, for the parallax of a side-scrolling game, same place and palette as image 1: bright turquoise water with soft slanted sun rays coming from the surface at the top, faint far away coral hills and tiny silhouettes of fish, deeper blue at the bottom. Muted, low contrast, so that the action in front stands out. No characters, no foreground objects, no floor, no text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
     },
     {
-      "id": "M3-B-dinos",
+      "id": "W7-fond2",
       "ratio": "16:9",
       "references": [
-        "style-jeu.png",
-        "heros-chocolat.png"
+        "W7.png"
       ],
-      "texte": "Image 1 is a screenshot of another level: use it ONLY for the STYLE and the framing (masterful hand-made 2D pixel art of a 1990s arcade cabinet, same pixel size, same dark outlines, hero small on the left third and seen from the side firing to the right, black silhouettes in the close foreground, layers of depth). Do NOT reuse its place, trees, mushrooms, pumpkins, garlic or colours. Image 2 is the HERO: keep this guinea pig exactly (fur, outfit, weapon), drawn at the size of image 1's hero. The scene fills the whole picture edge to edge, very dense and detailed, several depths of scenery. Every enemy is clearly a VEGETABLE with a face. A few stacks of guitar amplifiers belong in the scenery. No text, no letters, no interface, no frame.\nTHE SCENE: A PREHISTORIC JUNGLE, lush saturated greens, pink and gold sunrise sky, giant ferns, waterfalls, huge nests with spotted eggs, amber crystals, big fossil ferns in the rock. The hero RIDES a stocky little green pea-pod triceratops with a saddle, charging and firing sound waves. Enemies: small raptors that are running green beans with claws, a pterodactyl whose wings are big lettuce leaves, baby carrots hatching from eggs. BOSS on the right: a gigantic roaring T-REX made of a knobbly green PICKLE, tiny arms, stone armour plates, huge jaws."
+      "texte": "FAR BACKGROUND, opaque and full frame, for the parallax of a side-scrolling game, same place and palette as image 1: the DARK DEEP SEA: very deep navy and violet water, faint teal light veils, tiny glowing plankton dots, far away silhouettes of black underwater mountains and one smoking underwater vent. Muted, low contrast, so that the action in front stands out. No characters, no foreground objects, no floor, no text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
     },
     {
-      "id": "M3-C-neon",
+      "id": "W7-loin",
       "ratio": "16:9",
       "references": [
-        "style-jeu.png",
-        "heros-mimou.png"
+        "W7.png"
       ],
-      "texte": "Image 1 is a screenshot of another level: use it ONLY for the STYLE and the framing (masterful hand-made 2D pixel art of a 1990s arcade cabinet, same pixel size, same dark outlines, hero small on the left third and seen from the side firing to the right, black silhouettes in the close foreground, layers of depth). Do NOT reuse its place, trees, mushrooms, pumpkins, garlic or colours. Image 2 is the HERO: keep this guinea pig exactly (fur, outfit, weapon), drawn at the size of image 1's hero. The scene fills the whole picture edge to edge, very dense and detailed, several depths of scenery. Every enemy is clearly a VEGETABLE with a face. A few stacks of guitar amplifiers belong in the scenery. No text, no letters, no interface, no frame.\nTHE SCENE: A FUTURISTIC CITY AT NIGHT in the rain, magenta and cyan neon tubes shaped like vegetables, wet reflections, flying delivery vans, high rooftops, steam, giant holographic carrot. The hero rides a heavy chrome HOVER MOTORBIKE along an elevated road and breathes fire from the weapon. Enemies: robot radishes with one glowing eye, asparagus ninjas jumping between signs, brussels sprout drones. BOSS on the right: a gigantic walking robot as tall as the towers, with missiles on its shoulders and a tiny furious BRUSSELS SPROUT pilot visible in its glass cockpit."
+      "texte": "PARALLAX LAYER for a side-scrolling game, side view, filling the whole width, same place and palette as image 1: a continuous row of dark teal silhouettes of sunken towers made of giant tin cans with round portholes, tall kelp and coral arches, with a low continuous bank of rocks and corals along the bottom. The row touches the left and right edges with the same height so it repeats. The wide openings between and above ONLY show the flat magenta background. Dark, low contrast. No characters, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
     },
     {
-      "id": "M3-D-pyramides",
+      "id": "W7-proche",
       "ratio": "16:9",
       "references": [
-        "style-jeu.png",
-        "heros-poupi.png"
+        "decor.png",
+        "W7.png"
       ],
-      "texte": "Image 1 is a screenshot of another level: use it ONLY for the STYLE and the framing (masterful hand-made 2D pixel art of a 1990s arcade cabinet, same pixel size, same dark outlines, hero small on the left third and seen from the side firing to the right, black silhouettes in the close foreground, layers of depth). Do NOT reuse its place, trees, mushrooms, pumpkins, garlic or colours. Image 2 is the HERO: keep this guinea pig exactly (fur, outfit, weapon), drawn at the size of image 1's hero. The scene fills the whole picture edge to edge, very dense and detailed, several depths of scenery. Every enemy is clearly a VEGETABLE with a face. A few stacks of guitar amplifiers belong in the scenery. No text, no letters, no interface, no frame.\nTHE SCENE: A DESERT OF PYRAMIDS at golden hour turning turquoise, half inside a huge open tomb: golden treasure piles, painted columns decorated with vegetable drawings only, flaming bowls, sand falling from the ceiling, swinging stone traps. The hero fires snowballs, freezing an enemy into an ice cube. Enemies: TURNIP MUMMIES wrapped in bandages with leaves sticking out, scarab beetles that are shiny aubergines, onions popping out of jars. BOSS on the right: a gigantic BUTTERNUT SQUASH PHARAOH with a blue and gold striped headdress, crossed golden fork and ladle, floating above an open golden sarcophagus, eyes glowing turquoise."
+      "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in an UNDERWATER WORLD, turquoise sea with corals, kelp and a sunken city of tin cans and portholes. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All amplifiers, crates, signs, screens and panels are completely blank, never any letters, scribbles, labels or digits. Exactly 10 OBJECTS STANDING ON THE SEA FLOOR in 2 rows of 5. Row 1 (tall): (1) a wall of black guitar amplifiers with blank panels covered in small corals; (2) a big branching orange coral; (3) a tower of rusty blank tin cans with lit yellow portholes; (4) a tall bunch of green kelp; (5) a crooked street lamp made of an angler light, glowing yellow. Row 2 (low): (6) a giant open clam with a big white pearl; (7) a cluster of purple tube corals; (8) an open treasure chest full of golden corn cobs; (9) a rusty anchor with a chain; (10) a group of blue and yellow sea anemones. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
     },
     {
-      "id": "M3-E-chateau",
+      "id": "W7-proche2",
       "ratio": "16:9",
       "references": [
-        "style-jeu.png",
-        "heros-chocolat.png"
+        "decor.png",
+        "W7.png"
       ],
-      "texte": "Image 1 is a screenshot of another level: use it ONLY for the STYLE and the framing (masterful hand-made 2D pixel art of a 1990s arcade cabinet, same pixel size, same dark outlines, hero small on the left third and seen from the side firing to the right, black silhouettes in the close foreground, layers of depth). Do NOT reuse its place, trees, mushrooms, pumpkins, garlic or colours. Image 2 is the HERO: keep this guinea pig exactly (fur, outfit, weapon), drawn at the size of image 1's hero. The scene fills the whole picture edge to edge, very dense and detailed, several depths of scenery. Every enemy is clearly a VEGETABLE with a face. A few stacks of guitar amplifiers belong in the scenery. No text, no letters, no interface, no frame.\nTHE SCENE: A MEDIEVAL CASTLE UNDER SIEGE at stormy dusk, purple clouds and lightning, high stone ramparts, coloured banners with plain vegetable shapes, burning torches, catapults throwing cabbages, drawbridge over a green slime moat. The hero fires sound waves from the ramparts. Enemies: carrot knights in plate armour with lances, a leek archer, a wizard mushroom with a pointed hat casting sparks. BOSS on the right: a gigantic winged DRAGON made of a glossy red and orange CHILLI PEPPER, wrapped around the castle tower, breathing a stream of golden fire."
+      "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in a sunken PIRATE SHIPWRECK and a dark deep sea trench, same world. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All amplifiers, crates, signs, screens and panels are completely blank, never any letters, scribbles, labels or digits. Exactly 10 OBJECTS STANDING ON THE SEA FLOOR in 2 rows of 5. Row 1 (tall): (1) the broken bow of a wooden shipwreck with a carrot figurehead; (2) a broken ship mast with a torn sail and ropes; (3) a tall black underwater vent chimney with an orange glowing top; (4) a glowing cyan crystal group; (5) a ruined green stone column decorated with fennel leaves. Row 2 (low): (6) broken wooden barrels with seaweed; (7) a glowing cyan giant shell; (8) a pile of green fennel bulbs like eggs; (9) an old cannon with corals; (10) a round diving bell with one porthole. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
     },
     {
-      "id": "M3-F-foire",
+      "id": "W7-milieu",
       "ratio": "16:9",
       "references": [
-        "style-jeu.png",
-        "heros-popcorn.png"
+        "decor.png",
+        "W7.png"
       ],
-      "texte": "Image 1 is a screenshot of another level: use it ONLY for the STYLE and the framing (masterful hand-made 2D pixel art of a 1990s arcade cabinet, same pixel size, same dark outlines, hero small on the left third and seen from the side firing to the right, black silhouettes in the close foreground, layers of depth). Do NOT reuse its place, trees, mushrooms, pumpkins, garlic or colours. Image 2 is the HERO: keep this guinea pig exactly (fur, outfit, weapon), drawn at the size of image 1's hero. The scene fills the whole picture edge to edge, very dense and detailed, several depths of scenery. Every enemy is clearly a VEGETABLE with a face. A few stacks of guitar amplifiers belong in the scenery. No text, no letters, no interface, no frame.\nTHE SCENE: A CRAZY NIGHT FUNFAIR, warm yellow and pink light bulbs everywhere, big wheel, striped tents, candy-floss stalls, fireworks in a violet sky, carousel. The hero stands in a speeding ROLLERCOASTER CAR on a looping wooden track, firing popcorn. Enemies: tomatoes in bumper cars, juggling radishes on unicycles throwing bombs, a pea cannonball shot from a circus cannon, cauliflower balloons floating. BOSS on the right: a gigantic RINGMASTER BEETROOT with top hat, curly moustache, purple tailcoat and a whip made of vine, standing on top of a mechanical carousel with metal jaws."
+      "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in an UNDERWATER WORLD, turquoise sea with corals, kelp and a sunken city of tin cans and portholes. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All amplifiers, crates, signs, screens and panels are completely blank, never any letters, scribbles, labels or digits. Exactly 10 BACKGROUND OBJECTS of the sea floor in 2 rows of 5. Row 1 (tall): (1) a natural coral rock arch; (2) a round tin can house with portholes and a chimney pipe; (3) a very tall kelp bunch; (4) a tall fan coral, purple-blue; (5) a leaning sunken lighthouse. Row 2 (low): (6) a sunken rowing boat; (7) a round brain coral rock; (8) three little silver fish in a group; (9) a big spiral shell; (10) a rock with starfish. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+    },
+    {
+      "id": "W7-sol",
+      "ratio": "16:9",
+      "references": [
+        "sol.png",
+        "W7.png"
+      ],
+      "texte": "Edit image 1 into the GROUND STRIP of the level of image 2, same framing, same flat horizontal top edge across the whole width at the same height, everything above it is empty magenta background: the strip is the sea floor seen from the side: a flat pale sand edge with a thin light line on top and tiny shells, under it blue-green rock with small corals and fossils at regular intervals, darker towards the bottom. Perfectly regular so it repeats seamlessly left to right. No object standing on it, no snow, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+    },
+    {
+      "id": "W7-ennemis",
+      "ratio": "4:3",
+      "references": [
+        "ennemis.png",
+        "W7.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game, same style, same pixel size and same background as image 1, but THREE NEW vegetable enemies in the spirit of image 2. Strict side view, every character faces RIGHT. Exactly 3 rows of 4 poses, generously spaced, never touching, same size inside a row. Row 1, a CUCUMBER SHARK, long horizontal green cucumber with shark fins, tail and big white teeth: swimming A tail up, swimming B tail down, mouth wide open charging, hit and dizzy upside down. Row 2, a CARROT DIVER, orange carrot with a green leaf tuft, round diving goggles, yellow air tank, black flippers and a harpoon gun: walking step A, walking step B, aiming the harpoon gun forward, hit and dizzy. Row 3, a CAULIFLOWER JELLYFISH, round white cauliflower head with a face and soft pale blue wavy tentacles hanging below: floating A tentacles closed, floating B tentacles spread, glowing bright cyan with small sparks, hit and dizzy. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+    },
+    {
+      "id": "W7-ennemis2",
+      "ratio": "4:3",
+      "references": [
+        "ennemis.png",
+        "W7.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game, same style, same pixel size and same background as image 1, but THREE NEW vegetable enemies in the spirit of image 2. Strict side view, every character faces RIGHT. Exactly 3 rows of 4 poses, generously spaced, never touching, same size inside a row. Row 1, a BEETROOT CRAB, small round dark purple-red beetroot with crab legs, two big orange claws and green leaves on top: walking step A, walking step B, both claws raised high ready to jump, hit and dizzy on its back. Row 2, a RADISH PUFFERFISH, small round red and white radish fish with little fins: small and calm A, small and calm B, inflated into a huge spiky ball, hit and dizzy. Row 3, a BRUSSELS SPROUT SEA MINE, round green sprout with metal spikes and a sleepy face: sleeping with closed eyes, awake with angry eyes, glowing bright orange about to burst with round eyes, broken open with loose leaves. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+    },
+    {
+      "id": "W7-boss",
+      "ratio": "4:3",
+      "references": [
+        "boss.png",
+        "W7.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1. One single boss, the one on the right of image 2: the KRAKEN FENNEL, a gigantic pale green fennel bulb with an angry face, leafy stalks on top and thick curling tentacles below, without any submarine. Poses: (1) floating, frowning; (2) two tentacles raised high in the air; (3) two tentacles slammed down on the ground in front; (4) mouth wide open, cheeks puffed, spitting; (5) furious, bright yellow-green, glowing orange eyes, tentacles everywhere; (6) defeated, tentacles limp, crossed eyes, white popcorn coming out of the top. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+    },
+    {
+      "id": "W7-boss2",
+      "ratio": "4:3",
+      "references": [
+        "boss.png",
+        "W7.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Row 1, KING CRAB BEETROOT, a gigantic dark purple beetroot crab with a golden crown made of forks, two enormous orange claws: (1) standing, frowning; (2) one claw raised high; (3) jumping with legs folded; (4) defeated on its back, crossed eyes, popcorn. Row 2, COMMANDER COURGETTE, a big dark green zucchini shaped like a submarine with an angry face at the front, brass propeller at the back, periscope and two torpedo tubes: (1) cruising; (2) mouth open with torpedo tubes open; (3) nose tilted down, diving; (4) defeated, cracked, smoke bubbles, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+    },
+    {
+      "id": "W7-divers",
+      "ratio": "16:9",
+      "references": [
+        "divers.png",
+        "W7.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style as image 1, same place and palette as image 2. Strict side view, generously spaced, never touching. Exactly 2 rows of 5 objects. Row 1: (1) a platform: one long horizontal coral-covered stone slab with a flat top, hanging from two thick vertical kelp ropes; (2) a big flat green sea turtle-shaped lily leaf platform with a flat top; (3) a barricade of rusty blank tin cans, corals and an anchor one metre high; (4) a small stone sea vent with bubbles hole, flat top; (5) one steel naval sea urchin ball with spikes. Row 2: (6) one harpoon arrow, horizontal, pointing right; (7) one small brass torpedo with a red nose, horizontal, pointing right; (8) a black foreground silhouette of kelp; (9) a black foreground silhouette of branching corals; (10) a black foreground silhouette of an anchor and chains. The black foreground silhouettes are almost black with a faint edge light. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+    },
+    {
+      "id": "W7-vehicule",
+      "ratio": "16:9",
+      "references": [
+        "divers.png",
+        "W7.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style as image 1, same place and palette as image 2. Strict side view, generously spaced, never touching. Exactly 1 row of 4 objects: (1) a small round YELLOW TOY SUBMARINE facing right with an open top hatch, one porthole and a brass propeller, nobody inside; (2) a big iron CAGE with a closed padlock, a cute sad white and brown guinea pig sitting inside; (3) the same iron cage with the door wide open and empty; (4) the same cute guinea pig alone, jumping for joy with both arms up. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+    },
+    {
+      "id": "W7-carte",
+      "ratio": "16:9",
+      "references": [
+        "carte2.png",
+        "W7.png"
+      ],
+      "texte": "WORLD MAP BACKGROUND for the third world of the game, UNDERWATER, same place as image 2: same pixel art style, same pixel size, same painterly moody palette with warm glows, same camera and composition as image 1 (a wide land seen from slightly above, one winding pale sand path linking the places from left to right, dark foreground plants and chains along the bottom edge). EIGHT places, evenly spaced from left to right: 1) a bright coral reef under sun rays; 2) a tall kelp forest; 3) a rocky crab beach cave; 4) a sunken pirate shipwreck; 5) bubbling currents with a small yellow submarine; 6) a submarine harbour made of tin cans; 7) a black glowing trench with cyan crystals; 8) far right, a green ruined palace with huge tentacles around its towers. The lower half stays calm and dark: only ground and the path, because round buttons will be placed there. No characters, no interface, no buttons, no text, no sign."
     }
   ]
 }
