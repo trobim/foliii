@@ -1,4 +1,5 @@
 import {
+  CadeauJourSchema,
   CodeTemporaireSchema,
   ConflitSchema,
   CreerCompteReponseSchema,
@@ -19,6 +20,7 @@ import {
   type CreerCompte,
   type CreerCompteReponse,
   type EnregistrerFermeReponse,
+  type EtatCadeauJour,
   type Entrer,
   type EntrerReponse,
   type FermeServeur,
@@ -238,6 +240,11 @@ export function creerApi(options: OptionsApi) {
         },
         CodeTemporaireSchema,
       ),
+    /* Le cadeau du jour de la page des jeux. */
+    cadeauJour: (): Promise<Reponse<EtatCadeauJour>> =>
+      appel({ methode: 'GET', chemin: '/cadeau-jour', auth: true }, CadeauJourSchema),
+    ouvrirCadeauJour: (): Promise<Reponse<EtatCadeauJour>> =>
+      appel({ methode: 'POST', chemin: '/cadeau-jour/ouvrir', auth: true }, CadeauJourSchema),
     /* J5 : les copains (routes dans amis.ts). */
     ...routesAmis(appel),
   };

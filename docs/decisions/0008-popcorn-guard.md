@@ -1,4 +1,4 @@
-# 0007 : Popcorn Guard, défendre le foin
+# 0008 : Popcorn Guard, défendre le foin
 
 Date : 25 décembre 2026.
 
@@ -14,7 +14,7 @@ Date : 25 décembre 2026.
 - Les règles (`src/regles`) sont pures : `avancer(partie, dt)` fait passer le temps et laisse dans `partie.evenements` ce qu'il faut montrer. Tous les chiffres sont dans `reglages.ts`, les textes dans `textes.ts`.
 - **Niveaux sans fin** : `creerNiveau(numero)` prend le numéro comme graine, donc le niveau 57 est le même pour tout le monde. Un budget achète les ennemis ; une surprise change la partie ; tous les dix niveaux un boss, et une respiration entre deux. Un robot joue chaque niveau : s'il perd, le niveau est allégé jusqu'à ce qu'il gagne. Changer un chiffre change tous les niveaux.
 - **Pour des enfants** : personne n'est blessé. Un cochon bousculé file à la grange, un renard s'enfuit, une carotte zombie redevient une carotte (et le cochon d'à côté la mange). Quatre popcorns en plus après trois échecs.
-- Debout ou couché, tout l'écran sert : les cartes passent en bas quand le téléphone est debout.
+- Téléphone debout, tout le jeu se couche d'un quart de tour, et passe en plein écran au premier toucher (demande de Fabio, 25 décembre 2026). Safari sur iPhone refuse le plein écran : le jeu y est couché, avec la barre du navigateur. Sur tablette debout, les cartes passent en bas.
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-guard/planches` ; `tools/guard/decouper.py` en fait toutes les images.
 
 **Essayer vite** : `/guard/?niveau=20` ouvre ce niveau, `&robot` laisse le robot jouer. Rien n'est sauvegardé avec `?niveau=`.

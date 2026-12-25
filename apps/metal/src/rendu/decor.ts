@@ -72,6 +72,9 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   pupitre: { dx: -20, dy: 86, r: 90, c: 'spectre' },
   marmite: { dx: 0, dy: 84, r: 120, c: 'spectre' },
   'cuve-cuivre': { dx: 4, dy: 82, r: 110, c: 'feu' },
+  'lampe-pont': { dx: 0, dy: 48, r: 140, c: 'feu' },
+  'tour-controle': { dx: 0, dy: 106, r: 130, c: 'feu' },
+  'maison-ballon': { dx: 0, dy: 20, r: 70, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
@@ -84,8 +87,8 @@ export interface Theme {
    * boucle tous les `boucle` pixels.
    */
   file?: { milieu: number; avant: number; boucle: number };
-  /** Au fond, la mer à la place du sol répété. */
-  mer?: boolean;
+  /** Au fond, la mer ou les nuages à la place du sol répété. */
+  fond?: 'mer' | 'nuages';
   /** Sous la montagne : le paysage disparaît, des lampes filent dans le noir. */
   tunnels?: { x: number; l: number }[];
   /** Là où il fait nuit noire : on ne voit que ce qui est éclairé. */

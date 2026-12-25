@@ -1,4 +1,5 @@
 import {
+  CadeauJourSchema,
   ClassementMetalSchema,
   ConflitMetalSchema,
   EnregistrerPartieMetalReponseSchema,
@@ -71,9 +72,16 @@ export class Serveur {
 
   /** Moi et mes amis avec leurs records ; null : pas de réponse utilisable. */
   async classement(): Promise<LigneClassementMetal[] | null> {
-    const r = await this.appel('GET', '', undefined, 'classement');
+    const r = await this.appel('GET', '', undefined, 'metal/classement');
     const lu = r?.statut === 200 ? ClassementMetalSchema.safeParse(r.json) : null;
     return lu?.success ? lu.data.lignes : null;
+  }
+
+  /** Combien de cadeaux du jour le joueur a ouverts sur la page des jeux ; null : pas de réponse. */
+  async cadeaux(): Promise<number | null> {
+    const r = await this.appel('GET', '', undefined, 'cadeau-jour');
+    const lu = r?.statut === 200 ? CadeauJourSchema.safeParse(r.json) : null;
+    return lu?.success ? lu.data.numero : null;
   }
 
   private echec(r: { statut: number; json: unknown } | null): Envoi {
@@ -86,11 +94,11 @@ export class Serveur {
     return compte && compte.joueurId === this.joueurId ? compte.session : null;
   }
 
-  private async appel(methode: string, fin: string, corps?: unknown, quoi = 'parties') {
+  private async appel(methode: string, fin: string, corps?: unknown, quoi = 'metal/parties') {
     const session = this.session();
     this.sessionFinie = !session;
     if (!session) return null;
-    const demander = (s: Session) => this.brut(`/api/metal/${quoi}${fin}`, methode, corps, s);
+    const demander = (s: Session) => this.brut(`/api/${quoi}${fin}`, methode, corps, s);
     const r = await demander(session);
     if (r?.statut !== 401) return r;
     const neuve = await this.rafraichir(session);

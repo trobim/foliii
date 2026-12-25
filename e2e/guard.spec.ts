@@ -80,3 +80,26 @@ test('Popcorn Guard : gagner ouvre le niveau suivant', async ({ page }) => {
   await page.goto('/guard/');
   await expect(bouton(page, 'Niveau 2')).toBeEnabled();
 });
+
+test('Popcorn Guard : la carte défile au doigt, téléphone debout', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/guard/');
+  await expect(bouton(page, 'Niveau 1')).toBeVisible();
+  const haut = () => page.locator('#chemin').evaluate((c) => c.scrollTop);
+  const avant = await haut();
+  // Vers le bas du jeu, donc vers la gauche de l'écran. Le doigt part d'un rondin.
+  const doigt = await page.context().newCDPSession(page);
+  const { x, y, width, height } = (await bouton(page, 'Niveau 1').boundingBox())!;
+  const point = (d: number) => [{ x: x + width / 2 - d, y: y + height / 2 }];
+  await doigt.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+  for (const d of [20, 50, 90])
+    await doigt.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(d) });
+  // Le doigt s'arrête avant de se lever : après un geste lancé, le navigateur ignore le toucher suivant.
+  await page.waitForTimeout(200);
+  await doigt.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(haut).toBeLessThan(avant - 60);
+  // Glisser n'ouvre pas le niveau ; toucher, si.
+  await expect(page.locator('#jeu')).toBeHidden();
+  await bouton(page, 'Niveau 1').tap();
+  await expect(page.locator('#jeu')).toBeVisible();
+});

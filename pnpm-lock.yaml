@@ -79,6 +79,9 @@ importers:
 
   apps/metal:
     dependencies:
+      '@foliii/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@foliii/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -92,6 +95,9 @@ importers:
 
   apps/pop:
     dependencies:
+      '@foliii/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@foliii/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol

@@ -183,6 +183,13 @@ header button {
   /* La pelouse du jardin, tondue en bandes. */
   background: repeating-linear-gradient(#8fc046 0 90px, #7fb03a 90px 180px);
 }
+/* Couchée, la page suit le doigt par le code (voir defiler dans jeu/repere.ts). */
+@media (orientation: portrait) and (max-width: 600px) {
+  #chemin,
+  .rondin {
+    touch-action: none;
+  }
+}
 .colline {
   display: grid;
   gap: 34px;

@@ -2,7 +2,7 @@ import '@fontsource-variable/nunito';
 import './style.css';
 import { dessinerCarte } from './ecrans';
 import { adresse, charger, type NomImage } from './images';
-import { cadre } from './jeu/repere';
+import { cadre, defiler } from './jeu/repere';
 import { Scene } from './jeu/scene';
 import {
   GARDES,
@@ -195,6 +195,8 @@ fenetre.addEventListener('cancel', (e) => {
 });
 
 // --- Écrans ---------------------------------------------------------------------------------------
+
+defiler($('#chemin'));
 
 function voirCarte(): void {
   fermer();
