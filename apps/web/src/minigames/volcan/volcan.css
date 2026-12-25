@@ -48,6 +48,8 @@
   overflow: hidden;
   background: #a5dba0;
   border-radius: 10px;
+  /* Un contour foncé : la zone se voit sans distinguer le vert de l'orange. */
+  box-shadow: inset 0 0 0 3px #2f6b34;
   transition:
     bottom 0.35s ease,
     height 0.35s ease;
@@ -105,6 +107,24 @@
   border-radius: 50%;
   box-shadow: 0 2px 5px rgba(74, 59, 44, 0.3);
   transform: translate(-50%, 50%);
+}
+
+.volcan-pion b {
+  position: absolute;
+  left: 26px;
+  top: 50%;
+  padding: 0 7px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--couleur-encre, #4a3b2c);
+  background: rgba(255, 250, 240, 0.95);
+  border-radius: 999px;
+  /* Au-dessus et au-dessous : côte à côte, les deux noms se lisent. */
+  transform: translateY(-105%);
+}
+
+.volcan-pion.mimou b {
+  transform: translateY(5%);
 }
 
 .volcan-pion.joueur {

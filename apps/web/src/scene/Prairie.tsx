@@ -597,7 +597,7 @@ export function Prairie({
       ]),
     [plan.ile, cleTerrains],
   );
-  // La vue de départ cadre l'île ET le terrain à vendre (rendu A : on voit tout d'un coup d'œil).
+  // La vue de départ recule assez pour l'île ET le terrain à vendre (on voit tout d'un coup d'œil).
   // (Une petite marge en plus : le coin du terrain ne touche pas le bord du téléphone.)
   const cadre = useMemo(() => {
     if (cleTerrains === '') return plan.ile;
@@ -609,7 +609,8 @@ export function Prairie({
       zMax: bornes.zMax + m,
     });
   }, [bornes, cleTerrains, plan.ile]);
-  const vue = useMemo(() => decalageVue(cadre, plan.taille), [cadre, plan.taille]);
+  // Au milieu des portails (et pas du terrain à vendre) : de chaque côté, ils restent entiers.
+  const vue = useMemo(() => decalageVue(plan.ile, plan.taille), [plan.ile, plan.taille]);
   const placement =
     marche?.placement ?? placementDepart(marche?.emplacements, plan.taille, plan.bandes);
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les

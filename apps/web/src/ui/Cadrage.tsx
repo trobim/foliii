@@ -17,9 +17,9 @@ export function decalagePortrait(largeur: number, hauteur: number): number {
 /**
  * En portrait, la Prairie est un peu agrandie mais tient en largeur : Piquou, le biberon et le
  * foin restent entiers à l'écran (2,25 les coupait sur téléphone). Depuis la bande du village
- * (île de 10 cases), les deux portes magiques des coins doivent rester entières : 1,12.
+ * (île de 10 cases), les portails des mondes doivent rester entiers : 1,08.
  */
-const AGRANDI_PORTRAIT = 1.12;
+const AGRANDI_PORTRAIT = 1.08;
 
 /**
  * En paysage (tablette, ordinateur), la ferme commence un peu en retrait : toute l'île de 10 cases et

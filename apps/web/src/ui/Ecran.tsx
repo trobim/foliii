@@ -2824,7 +2824,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (r && (r.neige?.adopte || r.neige?.attente || m?.adopte || m?.attente || m?.pouvoir))
       apresNeige(r);
   };
-  // Le bouton Retour du téléphone rentre au Mont Givre, comme « Quitter ».
+  // Le bouton Retour du téléphone sort du jeu comme « Quitter », puis du monde comme « Rentrer ».
+  useRetour(lieu !== 'ferme' && !enVisite, () => {
+    if (!voyage) voyager('ferme');
+  });
   useRetour(aventure !== null, fermerAventure);
 
   /** Fin de la glissade : battu, Poupi vient ; sinon rien ne change, on peut rejouer. */

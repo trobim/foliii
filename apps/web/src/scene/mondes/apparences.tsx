@@ -327,6 +327,8 @@ function etoile(ctx: CanvasRenderingContext2D) {
 }
 
 const LueurBraise = () => <LueurSol couleur={TEINTES_VOLCAN.lave} taille={2.6} opacite={0.55} />;
+/** Une tache de soleil : la Liane, verte sur le vert, se remarque. */
+const LueurLiane = () => <LueurSol couleur="#fff6b8" taille={3} opacite={0.75} />;
 
 export const APPARENCES: Readonly<Record<MondeAventureId, ApparenceMonde>> = {
   volcan: {
@@ -347,6 +349,7 @@ export const APPARENCES: Readonly<Record<MondeAventureId, ApparenceMonde>> = {
     sol: PALETTES.jungle.sol.tuiles.herbe,
     Decor: DecorJungle,
     Repaire: GrandArbre,
+    SousSauvage: LueurLiane,
     jauge: { couleur: '#6bb84a', tracer: feuille },
   },
   espace: {

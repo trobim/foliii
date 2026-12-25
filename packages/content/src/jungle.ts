@@ -33,7 +33,7 @@ export const JUNGLE: ReglageMonde = {
     'Fougère',
     'Mangue',
     'Kiwi',
-    'Palmito',
+    'Litchi',
     'Orchidée',
     'Basilic',
     'Papaye',

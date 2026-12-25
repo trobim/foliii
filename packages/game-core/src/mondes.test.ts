@@ -191,6 +191,7 @@ describe.each(MONDES_AVENTURE_IDS.map((id) => [id] as [MondeAventureId]))('monde
     const r = jouer({ ...f, cochons: [...f.cochons, ...ajout] }, { type: 'herosMonde', monde });
     expect(etatMonde(r.ferme, monde, T0).heros).toBe('attend');
     expect(r.ferme.pieces).toBe(f.pieces);
+    expect(messageRepaire(r.ferme, monde).cle).toContain('heros.fermePleine');
     const place = { ...r.ferme, cochons: r.ferme.cochons.slice(0, -1) };
     expect(jouer(place, { type: 'herosMonde', monde }).monde?.adopte).toBe(R.heros.type);
   });

@@ -317,6 +317,8 @@ export interface EtatGrimpe {
   etourdi: number;
   /** Hauteur de Mimou et de la mousse, en étages. */
   mimou: number;
+  /** Son allure : 1, puis moins après chaque défaite. */
+  allure: number;
   mousse: number;
   fin: 'gagne' | 'perdu' | 'mousse' | null;
 }
@@ -361,7 +363,9 @@ export function tirerCheminee(graine: number): Etage[] {
   return etages;
 }
 
-export function demarrerGrimpe(graine: number): EtatGrimpe {
+/** `defaites` : combien de fois Mimou a déjà gagné cette fois-ci (il ralentit un peu). */
+export function demarrerGrimpe(graine: number, defaites = 0): EtatGrimpe {
+  const { part, max } = GRIMPE.repos;
   return {
     etages: tirerCheminee(graine),
     t: 0,
@@ -373,6 +377,7 @@ export function demarrerGrimpe(graine: number): EtatGrimpe {
     saut: 0,
     etourdi: 0,
     mimou: 0,
+    allure: 1 - part * Math.min(defaites, max),
     mousse: GRIMPE.mousseDepart,
     fin: null,
   };
@@ -404,7 +409,7 @@ export const avancerGrimpe = (etat: EtatGrimpe, dt: number): EtatGrimpe =>
     if (e0.depart > 0) return { ...e0, depart: e0.depart - pas };
     let e: EtatGrimpe = { ...e0, t: e0.t + pas };
     // Mimou grimpe à son rythme, un peu plus vite puis un peu moins ; la mousse suit le joueur.
-    e.mimou += G.mimou * (1 + Math.sin(e.t * 0.9) * G.variation) * pas;
+    e.mimou += G.mimou * e.allure * (1 + Math.sin(e.t * 0.9) * G.variation) * pas;
     e.mousse = Math.max(e.mousse + G.mousse * pas, e.etage - G.mousseLoin);
     if (e.etourdi > 0) e.etourdi = Math.max(0, e.etourdi - pas);
     else if (e.vers) {

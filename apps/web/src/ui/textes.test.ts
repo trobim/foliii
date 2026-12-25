@@ -46,8 +46,8 @@ describe('decalagePortrait', () => {
 describe('zoomDepart', () => {
   it('un peu plus gros en portrait, et stable pour une même taille', () => {
     // Île carrée de 16 cases au départ (route tout autour, coin des aventures au fond) : toute
-    // l'île tient en largeur sur un téléphone.
-    expect(zoomDepart(412, 915)).toBeGreaterThan(18);
+    // l’île tient en largeur sur un téléphone, les portails des quatre côtés compris.
+    expect(zoomDepart(412, 915)).toBeGreaterThanOrEqual(18);
     expect(zoomDepart(412, 915)).toBe(zoomDepart(412, 915));
     expect(zoomDepart(1024, 768)).toBeGreaterThan(zoomDepart(412, 915));
   });

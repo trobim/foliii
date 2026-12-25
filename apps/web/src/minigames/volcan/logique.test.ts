@@ -118,8 +118,8 @@ describe('souffler sur les braises', () => {
 });
 
 describe('la grimpe de Mimou', () => {
-  function robot(graine: number, reaction: number, malin: boolean): EtatGrimpe {
-    let e = demarrerGrimpe(graine);
+  function robot(graine: number, reaction: number, malin: boolean, defaites = 0): EtatGrimpe {
+    let e = demarrerGrimpe(graine, defaites);
     let attente = reaction;
     while (!e.fin) {
       attente = e.vers || e.etourdi > 0 || e.depart > 0 ? reaction : attente - DT;
@@ -157,6 +157,14 @@ describe('la grimpe de Mimou', () => {
       graines(40).filter((g) => robot(g, reaction, true).fin === 'gagne').length / 40;
     expect(taux(0.35)).toBeGreaterThan(0.95);
     expect(taux(0.95)).toBeLessThan(0.1);
+  });
+
+  it('Mimou ralentit après chaque défaite : un joueur tranquille finit par gagner', () => {
+    const taux = (defaites: number) =>
+      graines(40).filter((g) => robot(g, 0.7, true, defaites).fin === 'gagne').length / 40;
+    expect(taux(0)).toBeLessThan(taux(3));
+    expect(taux(3)).toBeGreaterThan(0.9);
+    expect(demarrerGrimpe(1, 9).allure).toBe(demarrerGrimpe(1, GRIMPE.repos.max).allure);
   });
 
   it('sans bouger, la mousse ramène en bas (jamais pendant le compte à rebours)', () => {
