@@ -2,46 +2,46 @@
  "contexte": "Artwork for an ORIGINAL logic puzzle game for 10 to 13 year-olds, about guinea pigs in a sleeping toy castle.\nART STYLE (very important, unlike other games): everything is a handmade antique WOODEN MECHANICAL TOY, like a precious wind-up automaton seen in a doll's house cut open from the front. Carved and turned wood with visible grain, hand-painted in slightly worn jewel colours (midnight blue, bottle green, cherry red, cream), polished brass fittings, real glass, twine. The guinea pigs are carved, round, hand-painted glossy WOODEN figurines, NOT felt, NOT wool, NOT fur, NOT plush, NOT cartoon line drawing, NOT paper. Cinematic macro photography of a miniature set, deep blue shadows against warm golden light, crisp and readable, strictly side-on orthographic view. No text, no letters, no numbers, no logo, no user interface anywhere.",
  "rendus": [
   {
+   "id": "PMD-vide-1",
    "ratio": "16:9",
-   "id": "PMC-avant-1",
    "references": [
-    "PMB-avant-2.png"
+    "PMC-avant-2.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- The transparent ghostly magnifying glass standing on the wall shelf inside the sunbeam is completely gone: the shelf on the wall is EMPTY, only the smooth soft light passes above it.\n- The sunbeam is a little narrower and ends on the ice block; it stays golden and soft.\n- The golden corn kernel has rolled against the green gate: it touches the gate."
+   "texte": "EDIT the first picture (finished artwork). Same camera, same room, same positions, same dark blue sleepy light. This is the EMPTY STAGE of the game: remove everything that moves, and repaint the plain dark blue wooden wall panels behind. REMOVE completely: the sunbeam and its glow on the wall (only the bright window itself stays), the ice block, the twine and the brass hook, the two green parts of the gate, the golden corn kernel, the small empty shelf on the wall at the left, the white guinea pig, the sleeping brown guinea pig and its cushion, and the five objects of the drawer. KEEP exactly as they are: the ceiling beam, the window, the brass funnel with its bent spout, the two brass pulleys hanging from the ceiling, the short sloping shelf on its post, the hanging copper pans, the black pan on its stand with the lit candle, the closed round-topped door, and the drawer with its five EMPTY green velvet compartments separated by brass strips."
   },
   {
+   "id": "PMD-vide-2",
    "ratio": "16:9",
-   "id": "PMC-avant-2",
    "references": [
-    "PMB-avant-2.png"
+    "PMC-avant-2.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- The transparent ghostly magnifying glass standing on the wall shelf inside the sunbeam is completely gone: the shelf on the wall is EMPTY, only the smooth soft light passes above it.\n- The sunbeam is a little narrower and ends on the ice block; it stays golden and soft.\n- The golden corn kernel has rolled against the green gate: it touches the gate."
+   "texte": "EDIT the first picture (finished artwork). Same camera, same room, same positions, same dark blue sleepy light. This is the EMPTY STAGE of the game: remove everything that moves, and repaint the plain dark blue wooden wall panels behind. REMOVE completely: the sunbeam and its glow on the wall (only the bright window itself stays), the ice block, the twine and the brass hook, the two green parts of the gate, the golden corn kernel, the small empty shelf on the wall at the left, the white guinea pig, the sleeping brown guinea pig and its cushion, and the five objects of the drawer. KEEP exactly as they are: the ceiling beam, the window, the brass funnel with its bent spout, the two brass pulleys hanging from the ceiling, the short sloping shelf on its post, the hanging copper pans, the black pan on its stand with the lit candle, the closed round-topped door, and the drawer with its five EMPTY green velvet compartments separated by brass strips."
   },
   {
+   "id": "PMD-objets-1",
    "ratio": "16:9",
-   "id": "PMC-pop",
    "references": [
-    "PMB-pop-1.png",
-    "popcorn.png"
+    "PMA-reaction-1.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- The guinea pig at the far left: its back and bottom are plain cream white wood, the blue-grey patch at the rear is gone; blue-grey stays only around the eye and on top of the head. It hops joyfully, front paws off the floor, mouth open and happy.\n- The ice block is almost melted: only a small rounded lump, a third of its size, is left in the funnel."
+   "texte": "The first picture shows the style and the objects. Make a SHEET OF GAME SPRITES in exactly this style, on a perfectly flat, uniform, pure magenta (#FF00FF) background, no shadow on the background, no reflection, objects well apart from each other and from the edges, each one complete. Every object seen exactly from the front/side, no perspective. In TWO ROWS of four:\nRow 1: (1) round brass magnifying glass standing upright on a short straight brass stem with a small round base, the glass itself is EMPTY so that the magenta shows through the ring; (2) red wooden bucket with brass band, seen strictly from the side so that the inside is not visible, WITHOUT handle; (3) long flat straight light-wood plank, strictly horizontal, thin, with a small brass screw near each end; (4) brass coil spring standing between two flat green wooden discs.\nRow 2: (5) small rectangular mirror seen from its edge as a thin vertical cherry red wooden slab with a brass pivot in the middle and silver glass on its left side; (6) rectangular green wooden gate panel, tall and narrow, with a brass ring on top; (7) golden glossy corn kernel; (8) cube of clear blue ice with slightly rounded corners."
   },
   {
+   "id": "PMD-objets-2",
    "ratio": "16:9",
-   "id": "PMC-reaction",
    "references": [
-    "PMB-reaction-1.png",
-    "popcorn.png"
+    "PMA-reaction-1.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- The ice block no longer has a round ball or hole in it: the light simply makes a soft bright golden spot on its left side, its corners are rounded and wet.\n- The guinea pig at the far left gets pink feet, a pink cheek and pink ears, body still entirely cream white.\n- The golden kernel leaves a soft golden motion trail behind it, following the ramp up to the short shelf."
+   "texte": "The first picture shows the style and the objects. Make a SHEET OF GAME SPRITES in exactly this style, on a perfectly flat, uniform, pure magenta (#FF00FF) background, no shadow on the background, no reflection, objects well apart from each other and from the edges, each one complete. Every object seen exactly from the front/side, no perspective. In TWO ROWS of four:\nRow 1: (1) round brass magnifying glass standing upright on a short straight brass stem with a small round base, the glass itself is EMPTY so that the magenta shows through the ring; (2) red wooden bucket with brass band, seen strictly from the side so that the inside is not visible, WITHOUT handle; (3) long flat straight light-wood plank, strictly horizontal, thin, with a small brass screw near each end; (4) brass coil spring standing between two flat green wooden discs.\nRow 2: (5) small rectangular mirror seen from its edge as a thin vertical cherry red wooden slab with a brass pivot in the middle and silver glass on its left side; (6) rectangular green wooden gate panel, tall and narrow, with a brass ring on top; (7) golden glossy corn kernel; (8) cube of clear blue ice with slightly rounded corners."
   },
   {
-   "id": "PMC-carte",
-   "ratio": "9:16",
+   "id": "PMD-cochons",
+   "ratio": "4:3",
    "references": [
-    "PMB-carte-1.png"
+    "PMC-pop.png",
+    "PMC-avant-2.png",
+    "chocolat.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- At the very top, in the middle, the battlements and the empty night sky are replaced by one more dark sleeping room above, the same width as the room below, with a ladder going up out of the picture: the castle carries on past the top edge everywhere, no sky.\n- The round-topped observatory and the icy tower also carry on past the top edge."
+   "texte": "The pictures show the characters, carved in glossy painted wood. Make a SHEET OF GAME SPRITES in exactly the same style, on a perfectly flat, uniform, pure green (#00FF00) background, no shadow on the background, no reflection, objects well apart from each other and from the edges, each one complete. Four poses in a 2 by 2 grid, all the same size, the characters face RIGHT in the top row and LEFT in the bottom row:\nTop left: Popcorn (cream white body, blue-grey only around the eyes and on top of the head, pink ears, feet and cheeks) standing, looking up to the right, curious. Top right: Popcorn hopping with joy, mouth open.\nBottom left: Chocolat (dark brown and red-orange swirls) asleep on a small beige cushion, eyes closed. Bottom right: Chocolat awake on the same cushion, sitting up, eyes open, delighted."
   }
  ]
 }
