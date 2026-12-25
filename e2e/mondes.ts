@@ -68,7 +68,7 @@ export async function partirVers(
   );
   await page.goto('/farm/');
   const portail = (name: string) =>
-    page.locator('.jeton-portail').getByRole('button', { name, exact: true });
+    page.locator('.jeton-portail, .jeton-monde').getByRole('button', { name, exact: true });
   const premier = portail(portails[0]!);
   await expect(premier).toHaveCount(1, { timeout: 30_000 });
   if (mondes) {
