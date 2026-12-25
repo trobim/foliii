@@ -40,7 +40,7 @@ export function Connexion({ api, fermeLocale, onCree, onEntre, sessionFinie }: P
         )}
         <div
           ref={carte}
-          className="dialogue carte-compte carte-connexion"
+          className="dialogue carte-compte"
           role="dialog"
           aria-modal="true"
           aria-labelledby={idTitre}

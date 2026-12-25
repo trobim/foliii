@@ -5316,7 +5316,7 @@ body,
 @media (max-height: 700px) and (max-aspect-ratio: 1/1) {
   .page-connexion {
     background-position: center bottom;
-    background-size: auto 122%;
+    background-size: max(100%, 72vh) auto;
   }
 }
 
