@@ -364,7 +364,7 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | Comète    | Épique     | Espace  | Adoption à la Baie des Comètes (11.7)    | Champignons exotiques | 0,3                       |
 | Liane     | Épique     | Jungle  | Adoption au Val Liane (11.6)             | Légumes               | 0,5                       |
 
-Chaque type a aussi ses robes possibles (unicolore, bicolore, tricolore, agouti, masque, ceinture, rouan), ses teintes et une **description visuelle courte** pour le rendu Gemini puis Meshy (`TYPES[].visuel`). Pas d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces. Complétion du carnet = pages obtenues / 26 (17 + les 9 hybrides, 6.6), arrondi à l'entier inférieur (7 % au départ avec Popcorn et Chocolat).
+Chaque type a aussi ses robes possibles (unicolore, bicolore, tricolore, agouti, masque, ceinture, rouan), ses teintes et une **description visuelle courte** pour le rendu Gemini puis Meshy (`TYPES[].visuel`). Pas d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces. Complétion du carnet = pages obtenues / 59 (17 + les 42 hybrides, 6.6), arrondi à l'entier inférieur (3 % au départ avec Popcorn et Chocolat).
 
 #### Les secrets du carnet (4, `RECETTES` dans le code)
 
@@ -411,34 +411,37 @@ Dans le carnet, les secrets non découverts s'affichent « ??? + ??? ». Un secr
 - Un toucher sur le nid occupé affiche « Chut, sieste au nid 💤 Bébés dans {n} min » (arrondi au-dessus) ou « moins d'une minute ».
 - Un bébé mesure 0,55 à la naissance et 1 à 20 min ; il devient adulte à 20 min, Piquou l'annonce.
 - Un nom accepté fait 2 à 12 lettres, sans chiffre ni espace, pas un nom de héros ni Piquou ; le dé propose un nom de `NOMS_BEBES`.
-- Le carnet affiche 26 pages (dont 9 hybrides, 6.6), silhouettes « ??? » pour les types jamais obtenus, cadre à la couleur de la rareté, monde, nourriture préférée, nombre obtenu, pourcentage, et les secrets (4 de la Prairie, 9 d'hybrides une fois la porte de glace ouverte) dans l'onglet « Secrets du carnet » (« ??? + ??? » tant qu'ils ne sont pas découverts).
+- Le carnet affiche 59 pages (dont 42 hybrides, 6.6), silhouettes « ??? » pour les types jamais obtenus, cadre à la couleur de la rareté, monde, nourriture préférée, nombre obtenu, pourcentage, et les secrets (4 de la Prairie, 42 d'hybrides, monde après monde) dans l'onglet « Secrets du carnet » (« ??? + ??? » tant qu'ils ne sont pas découverts).
 - Mini-défi raté (règle du 12/12) : le nid reste plat, aucune naissance ; l'écran de fin montre `rate` et les boutons « Rejouer » (`TEXTES.miniDefis.rejouer`, même défi, essais illimités) et « Passer » (Piquou : `nidPasReussi`). Un nid ne devient préparé qu'après une réussite, et il est alors doré (bonus × 1,25 et 50 % de bébé en plus).
 - Une vieille sauvegarde avec un nid « préparé » sans dorure le garde tel quel (sans bonus) jusqu'à la prochaine naissance.
 - Sauvegarde v2 chargée sans perte (migration v3 : nid absent → plat, nid occupé gardé).
 
 ---
 
-### 6.6 Les hybrides Neige × Prairie (demande de Fabio, 25 décembre 2026)
+### 6.6 Les hybrides (demandes de Fabio, 25 décembre 2026)
 
-**La règle pour un enfant :** « Fais dormir au nid un copain de la Neige (un Givre, ou Poupi) avec un cochon d'Inde de la ferme : le bébé peut naître mi-ferme, mi-glace. Il y en a un par race ! »
+**La règle pour un enfant :** « Fais dormir au nid un copain d'un monde (un Givre, une Braise, une Liane, une Comète) avec un cochon d'Inde de la ferme : le bébé peut naître mi-ferme, mi-glace. Il y en a un par race ! Et deux copains de deux mondes ? Encore autre chose… »
 
-Tout vit dans `packages/content/src/hybrides.ts`. Chaque hybride garde le poil et les couleurs de sa race, avec une couverture de givre bleu sur le dos.
+Tout vit dans `packages/content/src/hybrides.ts` (règles, manteaux, chances) et ses fiches `hybridesNeige.ts` et `hybridesMondes.ts`. Chaque hybride garde le poil de sa race, avec le **manteau de son monde** sur le dos (`MANTEAUX`) : glace et flocons, lave aux veines dorées, feuilles et petites fleurs, ciel de nuit étoilé.
 
-| Hybride    | Givre × …              | Rareté     | Chance par bébé |
-| ---------- | ---------------------- | ---------- | --------------- |
-| Granité    | Américain (ou Popcorn) | Rare       | 40 %            |
-| Bourrasque | Abyssin (ou Chocolat)  | Rare       | 40 %            |
-| Diadème    | Couronné               | Rare       | 40 %            |
-| Polaire    | Teddy                  | Rare       | 40 %            |
-| Mammouth   | Rex                    | Épique     | 30 %            |
-| Avalanche  | Péruvien               | Épique     | 30 %            |
-| Boréal     | Sheltie                | Épique     | 30 %            |
-| Glagla     | Skinny                 | Épique     | 30 %            |
-| Pépite     | Doré                   | Légendaire | 15 %            |
+| × la race              | Givre (Neige) | Braise (Volcan) | Liane (Jungle) | Comète (Espace) | Rareté     | Chance par bébé |
+| ---------------------- | ------------- | --------------- | -------------- | --------------- | ---------- | --------------- |
+| Américain (ou Popcorn) | Granité       | Flambeau        | Palmier        | Satellite       | Rare       | 40 %            |
+| Abyssin (ou Chocolat)  | Bourrasque    | Feu follet      | Broussaille    | Nébuleuse       | Rare       | 40 %            |
+| Couronné               | Diadème       | Bougie          | Nénuphar       | Jupiter         | Rare       | 40 %            |
+| Teddy                  | Polaire       | Bouillotte      | Lichen         | Clair de lune   | Rare       | 40 %            |
+| Rex                    | Mammouth      | Dragonnet       | Buisson        | Astéroïde       | Épique     | 30 %            |
+| Péruvien               | Avalanche     | Coulée          | Cascade        | Météore         | Épique     | 30 %            |
+| Sheltie                | Boréal        | Phénix          | Canopée        | Infini          | Épique     | 30 %            |
+| Skinny                 | Glagla        | Radiateur       | Gecko          | Martien         | Épique     | 30 %            |
+| Doré                   | Pépite        | Soleil          | Eldorado       | Supernova       | Légendaire | 15 %            |
 
+**Les mélanges de deux mondes** (légendaires, 25 % par bébé) portent un manteau de chaque côté du dos : Vapeur (Neige + Volcan), Edelweiss (Neige + Jungle), Aurore (Neige + Espace), Tropique (Volcan + Jungle), Bolide (Volcan + Espace), Luciole (Jungle + Espace).
+
+- Poupi compte comme un Givre, Mimou comme une Braise.
 - Le tirage surprise (6.5) passe d'abord ; sans hybride, le bébé suit l'héritage habituel (la race du parent de la ferme, le plus souvent).
-- Un hybride adulte compte au nid comme sa race de la ferme : avec un Givre d'une autre famille, il redonne le même hybride ; deux hybrides ensemble donnent des races de la ferme. La glace vient toujours de la Neige.
-- Carnet : 9 pages, sous le cadenas « Monde Neige, niveau 10 » tant que la porte est fermée. Leurs secrets n'apparaissent que porte ouverte, et disent « Givre + ??? » dès qu'on a un Givre.
+- Un hybride adulte compte au nid comme sa race de la ferme : avec un Givre d'une autre famille, il redonne le même hybride ; deux hybrides ensemble donnent des races de la ferme. La magie vient toujours d'un copain d'un monde. Un mélange ne fait que des bébés de la ferme.
+- Carnet : 9 pages par monde et 6 mélanges, sous le cadenas de leur monde (pour un mélange, celui qui s'ouvre en dernier). Leurs secrets n'apparaissent que monde ouvert, et disent « Givre + ??? » dès qu'on a un Givre.
 - Un hybride se confie aux villageois au prix de sa rareté (`MARCHE.prix`) et, bébé, s'offre à un copain. Les villageois n'en commandent pas.
 
 ## 7. Le carnet de collection
@@ -1022,7 +1025,7 @@ Chiffres et textes : `packages/content/src/volcan.ts` (`VOLCAN`, `PIERRES_CHAUDE
 - Chaque Braise adoptée durcit les jeux 1 et 2, jusqu'à la 6e (`niveauMax`). Des robots vérifient que tout se gagne (`minigames/volcan/logique.test.ts`).
 - 4 Braise se promènent, 2 adoptions possibles puis une toutes les 12 h, ferme pleine : elles attendent, jauge pleine. Une Braise adoptée : +25 XP. Mimou, une seule fois : +100 XP et 100 pièces.
 - L'état du monde n'est écrit dans la sauvegarde (`ferme.mondes.volcan`) qu'à la première action.
-- À venir : les bébés mi-ferme, mi-feu, comme les hybrides de la Neige (6.6).
+- Une Braise au nid avec un cochon d'Inde de la ferme, ou avec un copain d'un autre monde : les hybrides (6.6).
 
 ### 11.6 Le Val Liane : le monde Jungle (25 décembre 2026)
 
@@ -1086,9 +1089,9 @@ Chiffres et textes : `packages/content/src/espace.ts` (`ESPACE`, `PLANETES`, `CO
 | Plafond          | Valeur | Meilleur joueur honnête                                                                                     |
 | ---------------- | -----: | ----------------------------------------------------------------------------------------------------------- |
 | `xpParHeure`     |  1 000 | champion : 270 XP sur sa meilleure heure (médiane), 340 au plus ; borne théorique (tout au plus vite) : 825 |
-| `carnetParHeure` |     40 | champion : 7 pages au plus par les naissances ; cadeaux de 30 copains : 18 pages nouvelles d'un coup        |
+| `carnetParHeure` |    110 | champion : 7 pages au plus par les naissances ; cadeaux de 30 copains : 51 pages nouvelles d'un coup        |
 | `xpDepart`       |  2 000 | ferme jouée sans compte : 7 h de champion, plus de 10 h de jeu normal                                       |
-| `carnetDepart`   |     30 | plus que tout le carnet (26 pages)                                                                          |
+| `carnetDepart`   |     65 | plus que tout le carnet (59 pages)                                                                          |
 
 Le hors ligne ne fait jamais mieux que le jeu continu (une portée par nid, 3 villageois qui attendent au plus) et l'absence compte dans les heures écoulées. Un enfant honnête n'est donc jamais freiné, même en rafale. À relancer avec J6 (niveaux 6 à 10, nouveaux mondes).
 

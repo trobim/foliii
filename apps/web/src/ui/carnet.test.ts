@@ -6,6 +6,7 @@ import {
   cadenasPage,
   groupesVerrouilles,
   pageObtenable,
+  secretsRanges,
   secretsVisibles,
   indicePageCachee,
   lireVues,
@@ -194,6 +195,20 @@ describe('J2+ et J7 : cadenas des mondes', () => {
     };
     const vapeur = secretsVisibles(avec).find((s) => s.recette.resultat === 'vapeur')!;
     expect(vapeur.parentsConnus).toEqual([true, true]);
+    // À l'écran : une ligne « Givre + ??? » pour tout ce qu'on en ignore encore.
+    const lignes = secretsRanges({
+      ...avec,
+      carnet: { ...avec.carnet, recettes: ['givre+americain'] },
+    });
+    expect(lignes[0]).toMatchObject({ decouverte: true, combien: 1 });
+    expect(lignes.reduce((n, l) => n + l.combien, 0)).toBe(secretsVisibles(avec).length);
+    const givre = lignes.find((l) => l.recette.parents[0] === 'givre' && !l.decouverte)!;
+    // 8 races de la ferme, et les mélanges avec la Liane et la Comète (pas encore rencontrées).
+    expect(givre.combien).toBe(8 + 2);
+    expect(lignes.find((l) => l.recette.resultat === 'vapeur')?.combien).toBe(1);
+    // Un sauvage connu est toujours écrit en premier : une seule ligne « Liane + ??? ».
+    const liane = secretsRanges({ ...f, carnet: { ...f.carnet, types: { liane: 1 } } });
+    expect(liane.map((l) => l.combien)).toContain(9 + 3);
     const type = (id: string) => TYPES.find((t) => t.id === id)!;
     expect(indicePageCachee(type('soleil'))).toContain('Volcan');
     expect(indicePageCachee(type('luciole'))).toMatch(/Jungle.*Espace/);

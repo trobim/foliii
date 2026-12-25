@@ -130,3 +130,32 @@ export function secretsVisibles(ferme: Ferme): SecretVisible[] {
       ),
     }));
 }
+
+/** Le parent connu en premier : « Liane + ??? », jamais « ??? + Liane ». */
+function connuDAbord(s: SecretVisible): SecretVisible {
+  const [a, b] = s.recette.parents;
+  const [aConnu, bConnu] = s.parentsConnus;
+  if (aConnu || !bConnu) return s;
+  return { ...s, recette: { ...s.recette, parents: [b, a] }, parentsConnus: [true, false] };
+}
+
+/**
+ * Les secrets rangés pour l'écran : d'abord les découverts, puis les autres, réunis quand on en
+ * sait la même chose (neuf fois « Braise + ??? » : une seule ligne, « ×9 »).
+ */
+export function secretsRanges(ferme: Ferme): (SecretVisible & { combien: number })[] {
+  const lignes = new Map<string, SecretVisible & { combien: number }>();
+  const secrets = secretsVisibles(ferme);
+  for (const s of [
+    ...secrets.filter((x) => x.decouverte),
+    ...secrets.filter((x) => !x.decouverte).map(connuDAbord),
+  ]) {
+    const cle = s.decouverte
+      ? s.cle
+      : s.recette.parents.map((p, k) => (s.parentsConnus[k] ? p : '?')).join('+');
+    const deja = lignes.get(cle);
+    if (deja) deja.combien++;
+    else lignes.set(cle, { ...s, combien: 1 });
+  }
+  return [...lignes.values()];
+}

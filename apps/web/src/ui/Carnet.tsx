@@ -22,7 +22,7 @@ import {
   cadenasPage,
   groupesVerrouilles,
   pageObtenable,
-  secretsVisibles,
+  secretsRanges,
   indicePageCachee,
   precisionPage,
   pagesEnOrdre,
@@ -424,16 +424,17 @@ function Recettes({ ferme }: { ferme: Ferme }) {
   const nomType = (id: TypeId) => TYPES.find((t) => t.id === id);
   return (
     <ul className="carnet-recettes">
-      {secretsVisibles(ferme).map(({ recette, cle, decouverte, parentsConnus }) => {
+      {secretsRanges(ferme).map(({ recette, cle, decouverte, parentsConnus, combien }) => {
         const [a, b] = recette.parents.map(nomType);
         const c = nomType(recette.resultat);
         if (!a || !b || !c) return null;
         const [aConnu = false, bConnu = false] = parentsConnus;
         const nomA = aConnu ? a.nom : TI.inconnu;
         const nomB = bConnu ? b.nom : TI.inconnu;
+        const fois = combien > 1 ? ` ×${combien}` : '';
         const texte = decouverte
           ? remplir(TI.recetteComplete, { a: a.nom, b: b.nom, c: c.nom })
-          : `${remplir(TI.recette, { a: nomA, b: nomB })} = ${TI.inconnu}`;
+          : `${remplir(TI.recette, { a: nomA, b: nomB })} = ${TI.inconnu}${fois}`;
         return (
           <li key={cle} className={decouverte ? 'recette' : 'recette cachee'} aria-label={texte}>
             <span className="recette-parents" aria-hidden="true">
@@ -449,7 +450,7 @@ function Recettes({ ferme }: { ferme: Ferme }) {
               <span className="recette-signe">=</span>
               <span className="recette-type resultat">
                 <Vignette type={c} obtenu={decouverte} />
-                {decouverte ? c.nom : TI.inconnu}
+                {decouverte ? c.nom : `${TI.inconnu}${fois}`}
               </span>
             </span>
           </li>
