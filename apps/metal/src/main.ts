@@ -11,11 +11,12 @@ import {
   htmlForces,
   htmlHeros,
   htmlMedailles,
+  htmlMondes,
   htmlNiveaux,
   htmlParties,
   image as imageMenu,
   NOMS,
-  FIN,
+  FINS,
   phraseArme,
   phraseCarte,
 } from './menus';
@@ -32,6 +33,8 @@ import {
   HAUTEUR_VUE,
   LARGEUR_VUE,
   medaillesGagnees,
+  MONDES,
+  mondeDe,
   NIVEAUX,
   niveauActuel,
   noter,
@@ -110,6 +113,8 @@ let courante: string | null = parties.recente?.id ?? null;
 let creation: { place: number | undefined } | null = null;
 let herosVu: Heros = 'popcorn';
 let niveauVu: NiveauMetal = 'potager';
+/** La page de la carte : on peut regarder un monde encore fermé. */
+let mondeVu = 0;
 /** L'onglet ouvert dans les records, et le dernier classement reçu du serveur. */
 let onglet: Onglet = 'total';
 let classement: LigneClassementMetal[] | 'attente' | 'panne' = 'attente';
@@ -175,6 +180,7 @@ function aller(vers: Ecran): void {
     if (!p) return aller('titre');
     // Au retour des records, le niveau regardé reste choisi.
     if (!desRecords) niveauVu = niveauEssai ?? niveauActuel(p);
+    mondeVu = mondeDe(niveauVu);
   }
   montrer();
   if (vers !== 'jeu')
@@ -213,11 +219,14 @@ function montrer(): void {
     $('#arme').textContent = ARMES[herosVu];
     $<HTMLImageElement>('#vedette').src = PIEDS[herosVu];
   } else if (ecran === 'carte' && p) {
-    $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu);
+    const ouvert = estOuvert(p, niveauVu);
+    $('#mondes').innerHTML = htmlMondes(mondeVu);
+    $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu, mondeVu);
+    $('.carte [data-fait=jouer]').hidden = !ouvert;
     $('#lieu').textContent = panne ?? phraseCarte(p, niveauVu);
     $('.carte [data-fait=recommencer]').hidden = p.enCours?.niveau !== niveauVu;
     // On prend de l'avance : les dessins du niveau arrivent pendant qu'on regarde la carte.
-    peintre.preparer(niveauVu).catch(() => undefined);
+    if (ouvert) peintre.preparer(niveauVu).catch(() => undefined);
   } else if (ecran === 'records') {
     $('#onglets').innerHTML = htmlOnglets(onglet);
     remplirClassement($('#classement'), Array.isArray(classement) ? classement : [], onglet);
@@ -231,11 +240,7 @@ function montrer(): void {
   } else if (ecran === 'gagne') {
     $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
     $('#butin').textContent =
-      !butin || !p
-        ? ''
-        : niveauVu === NIVEAUX_METAL.at(-1)
-          ? FIN
-          : phraseArme(p.heros, forceArme(p));
+      !butin || !p ? '' : (FINS[niveauVu] ?? phraseArme(p.heros, forceArme(p)));
     $('[data-fait=suivant]').hidden = !niveauSuivant();
     $('#bilan').innerHTML = htmlBilan(monde);
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
@@ -370,6 +375,18 @@ function ouvrirPartie(): void {
   void jouer();
 }
 
+/** Tourne la page de la carte ; le niveau choisi est celui à jouer dans ce monde. */
+function voirMonde(vers: number): void {
+  const p = partie();
+  const niveaux = MONDES[vers];
+  if (!p || !niveaux) return;
+  mondeVu = vers;
+  const actuel = niveauActuel(p);
+  const ouverts = niveaux.filter((n) => estOuvert(p, n));
+  niveauVu = niveaux.includes(actuel) ? actuel : (ouverts.at(-1) ?? niveaux[0]!);
+  rafraichir();
+}
+
 function rangerTemps(): void {
   const secondes = Math.floor(pasJoues / 60);
   if (demo || BROUILLON || !courante || secondes === 0) return;
@@ -476,13 +493,14 @@ $('#ecrans').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button, a');
   if (!b) return;
   sons.reveiller();
-  const { va, fait, heros, niveau, partie: id, jeter } = b.dataset;
+  const { va, fait, heros, niveau, monde: page, partie: id, jeter } = b.dataset;
   manquePlace = false;
   panne = null;
   if (jeter) {
     courante = jeter;
     aller('effacer');
-  } else if (va) aller(va as Ecran);
+  } else if (page) voirMonde(Number(page));
+  else if (va) aller(va as Ecran);
   else if (fait) {
     e.preventDefault();
     FAIT[fait]?.(b);

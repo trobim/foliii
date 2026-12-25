@@ -80,6 +80,33 @@ export function dessinerAccord(
   }
 }
 
+/** Une bouffée de vapeur : trois ronds blancs qui gonflent. */
+export function dessinerVapeur(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  t = 0,
+): void {
+  for (const [couleur, k] of [
+    ['#7f94a4', 1],
+    ['#c6d6de', 0.82],
+    ['#ffffff', 0.5],
+  ] as const) {
+    ctx.fillStyle = couleur;
+    for (const [dx, dy] of [
+      [-0.55, 0.25],
+      [0.1, -0.4],
+      [0.6, 0.3],
+    ] as const) {
+      const d = Math.round(r * k * (0.7 + 0.1 * Math.sin(t + dx * 9)));
+      const [cx, cy] = [Math.round(x + dx * r), Math.round(y + dy * r)];
+      ctx.fillRect(cx - d, cy - Math.round(d * 0.6), d * 2, Math.round(d * 1.2));
+      ctx.fillRect(cx - Math.round(d * 0.6), cy - d, Math.round(d * 1.2), d * 2);
+    }
+  }
+}
+
 /** L'arme à ramasser, ou son icône à côté de sa jauge : une plaque d'acier et son dessin. */
 export function dessinerFusil(
   ctx: CanvasRenderingContext2D,
@@ -116,6 +143,7 @@ export function dessinerFusil(
     });
   else if (fusil === 'givre') dessinerFlocon(ctx, cx, cy, 7);
   else if (fusil === 'guitare') dessinerAccord(ctx, cx - 7, cy, 11, 0);
+  else if (fusil === 'vapeur') dessinerVapeur(ctx, cx, cy, 6);
   else if (fusil === 'couvercle') dessinerCouvercle(ctx, cx, cy, 6, 0);
   else
     for (const [couleur, l, h] of [

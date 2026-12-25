@@ -50,20 +50,38 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   'rocher-lave': { dx: 0, dy: 24, r: 100, c: 'feu' },
   mare: { dx: 0, dy: 16, r: 130, c: 'feu' },
   'cristaux-lave': { dx: 0, dy: 28, r: 130, c: 'feu' },
+  cabine: { dx: 20, dy: 42, r: 130, c: 'feu' },
+  lanterne: { dx: 0, dy: 34, r: 110, c: 'feu' },
+  trappe: { dx: -4, dy: 14, r: 120, c: 'feu' },
+  signal: { dx: 14, dy: 104, r: 90, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
 /** Tout ce qui change d'un niveau à l'autre à l'écran. */
 export interface Theme {
   /** Plans lointains répétés en miroir : plus `vitesse` est petite, plus c'est loin. */
-  lointains: { nom: NomSprite; vitesse: number; y: number; decalage: number }[];
+  lointains: { nom: NomSprite; vitesse: number; y: number; decalage: number; file?: number }[];
+  /**
+   * Le train roule : le paysage file tout seul, en pixels par pas, et ses objets reviennent en
+   * boucle tous les `boucle` pixels.
+   */
+  file?: { milieu: number; avant: number; boucle: number };
+  /** Sous la montagne : le paysage disparaît, des lampes filent dans le noir. */
+  tunnels?: { x: number; l: number }[];
   /** `dessus` : hauteur dessinée au-dessus de la ligne où l'on marche. */
   sol: { nom: NomSprite; dessus: number };
   /**
    * `coupe` : là où commencent les poteaux, étirés jusqu'au sol. Suspendue, ce sont ses chaînes,
    * au-dessus de `coupe`, qui montent jusqu'au plafond.
    */
-  passerelle: { nom: NomSprite; dessus: number; coupe: number; suspendue?: boolean };
+  passerelle: {
+    nom: NomSprite;
+    dessus: number;
+    coupe: number;
+    suspendue?: boolean;
+    /** Une caisse posée sur des pieds d'acier ; ce qui est au-dessus de `coupe` ne se voit pas. */
+    pieds?: boolean;
+  };
   /** Le tas qui barre la route et arrête les tirs. */
   barricade: NomSprite;
   /** Flaque qui ralentit et qui pique : fond, matière, reflet. */

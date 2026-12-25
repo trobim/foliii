@@ -3,6 +3,7 @@ import {
   avancerBaron,
   avancerBrocolosse,
   avancerFrigo,
+  avancerLoco,
   avancerRoi,
   avancerTank,
   frapperSol,
@@ -12,9 +13,12 @@ import { porte } from './pieges';
 import {
   AIL,
   AUBERGINE,
+  BANDIT,
   BARON,
   CELERI,
+  CHAUFFEUR,
   CHOURAVE,
+  DRAISINE,
   ECHALOTE,
   ENNEMIS,
   EPI,
@@ -49,7 +53,7 @@ export const absent = (e: Ennemi): boolean =>
 const inoffensif = (e: Ennemi): boolean =>
   absent(e) ||
   e.etat === 'remonte' ||
-  (['baron', 'frigo', 'roi'].includes(e.type) && e.etat === 'attente') ||
+  (['baron', 'frigo', 'roi', 'loco'].includes(e.type) && e.etat === 'attente') ||
   // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
   e.etat === 'saute' ||
   (e.etat === 'tombe' && e.coups === 0) ||
@@ -69,6 +73,7 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   else if (e.type === 'baron') avancerBaron(m, e);
   else if (e.type === 'frigo') avancerFrigo(m, e);
   else if (e.type === 'roi') avancerRoi(m, e);
+  else if (e.type === 'loco') avancerLoco(m, e);
   else if (e.type === 'piment') avancerPiment(m, e);
   else if (e.type === 'ail') avancerAil(m, e);
   else {
@@ -94,6 +99,9 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     else if (e.type === 'epi') avancerEpi(m, e);
     else if (e.type === 'echalote') avancerEchalote(m, e);
     else if (e.type === 'navet') avancerNavet(m, e);
+    else if (e.type === 'bandit') avancerBandit(m, e);
+    else if (e.type === 'draisine') avancerDraisine(m, e);
+    else if (e.type === 'chauffeur') avancerChauffeur(m, e);
     else avancerTomate(m, e);
   }
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
@@ -134,9 +142,29 @@ function avancerPatate(m: Monde, e: Ennemi): void {
   } else if (e.t >= PATATE.repos) passer(e, 'marche');
 }
 
-function avancerPois(m: Monde, e: Ennemi): void {
+/** Un petit pois, visé un peu vers le héros, sans jamais partir trop en pente. */
+function cracherPois(m: Monde, e: Ennemi, dx: number, dy: number): void {
   const j = m.joueur;
-  const ecart = j.x - e.x;
+  const x = e.x + e.dir * dx;
+  const y = e.y - dy;
+  const loin = Math.max(60, Math.abs(j.x - e.x));
+  const pente = Math.max(-0.45, Math.min(0.45, (j.y - 26 - y) / loin));
+  const a = pente + (hasard(m) - 0.5) * 0.08;
+  ajouterTir(m, {
+    type: 'pois',
+    ami: false,
+    x,
+    y,
+    vx: e.dir * POIS.vitesse * Math.cos(a),
+    vy: POIS.vitesse * Math.sin(a),
+    g: 0,
+    reste: 260,
+  });
+  m.evenements.push({ type: 'tirEnnemi', quoi: 'pois', x, y });
+}
+
+function avancerPois(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
   e.dir = ecart > 0 ? 1 : -1;
   const visible = e.x < m.camera + m.largeurVue - 8 && e.x > m.camera + 8;
   if (e.etat === 'attente') {
@@ -144,24 +172,7 @@ function avancerPois(m: Monde, e: Ennemi): void {
     return;
   }
   const pas = e.t - POIS.visee;
-  if (pas >= 0 && pas % POIS.ecart === 0 && m.fin === 0) {
-    const x = e.x + e.dir * 26;
-    const y = e.y - 34;
-    // Vise un peu vers le héros, sans jamais tirer trop en pente.
-    const pente = Math.max(-0.45, Math.min(0.45, (j.y - 26 - y) / Math.max(60, Math.abs(ecart))));
-    const a = pente + (hasard(m) - 0.5) * 0.08;
-    ajouterTir(m, {
-      type: 'pois',
-      ami: false,
-      x,
-      y,
-      vx: e.dir * POIS.vitesse * Math.cos(a),
-      vy: POIS.vitesse * Math.sin(a),
-      g: 0,
-      reste: 260,
-    });
-    m.evenements.push({ type: 'tirEnnemi', quoi: 'pois', x, y });
-  }
+  if (pas >= 0 && pas % POIS.ecart === 0 && m.fin === 0) cracherPois(m, e, 26, 34);
   if (pas >= (POIS.rafale - 1) * POIS.ecart) passer(e, 'attente');
 }
 
@@ -354,6 +365,14 @@ export function roulerNeige(m: Monde, x: number, y: number, dir: number): void {
   m.evenements.push({ type: 'tirEnnemi', quoi: 'neige', x, y });
 }
 
+/** Il retombe là où était le héros ; la chute elle-même est commune à tous les légumes. */
+function sauterSur(e: Ennemi, ecart: number, elan: number): void {
+  const duree = (2 * elan) / GRAVITE;
+  e.vx = Math.max(-4.5, Math.min(4.5, ecart / duree));
+  e.vy = -elan;
+  e.y -= 1;
+}
+
 function avancerCeleri(m: Monde, e: Ennemi): void {
   const ecart = m.joueur.x - e.x;
   if (e.etat === 'marche') {
@@ -365,11 +384,7 @@ function avancerCeleri(m: Monde, e: Ennemi): void {
     if (e.t < CELERI.elan) return;
     if (e.tour++ % 2 === 0) return passer(e, 'charge');
     passer(e, 'bond');
-    // Il retombe là où était le héros ; la chute elle-même est commune à tous les légumes.
-    const duree = (2 * CELERI.saut) / GRAVITE;
-    e.vx = Math.max(-4.5, Math.min(4.5, ecart / duree));
-    e.vy = -CELERI.saut;
-    e.y -= 1;
+    sauterSur(e, ecart, CELERI.saut);
   } else if (e.etat === 'charge') {
     e.x += e.dir * CELERI.glisse;
     const bord = e.x < m.camera + 16 || e.x > m.camera + m.largeurVue - 16;
@@ -449,10 +464,73 @@ function avancerNavet(m: Monde, e: Ennemi): void {
   if (pas >= NAVET.ecart * (NAVET.coups - 1) + 24) passer(e, 'marche');
 }
 
+function avancerBandit(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
+  if (e.etat === 'marche') {
+    if (Math.abs(ecart) > 6) e.dir = ecart > 0 ? 1 : -1;
+    e.vx = 0;
+    e.x += e.dir * BANDIT.vitesse;
+    if (Math.abs(ecart) < BANDIT.portee && e.t > 24) passer(e, 'elan');
+  } else if (e.etat === 'elan') {
+    if (e.t < BANDIT.elan) return;
+    passer(e, 'bond');
+    sauterSur(e, ecart, BANDIT.saut);
+  } else if (e.etat === 'bond') {
+    e.vx = 0;
+    passer(e, 'attente');
+  } else if (e.t >= BANDIT.repos) passer(e, 'marche');
+}
+
+function avancerDraisine(m: Monde, e: Ennemi): void {
+  const [gauche, droite] = [m.camera + 34, m.camera + m.largeurVue - 34];
+  if (e.etat === 'marche') {
+    // Elle entre dans l'écran, puis prend son élan.
+    e.dir = m.joueur.x > e.x ? 1 : -1;
+    if (e.x < gauche || e.x > droite) e.x += e.dir * DRAISINE.vitesse;
+    else if (e.t > 20) passer(e, 'elan');
+  } else if (e.etat === 'elan') {
+    if (e.t >= DRAISINE.elan) passer(e, 'charge');
+  } else if (e.etat === 'charge') {
+    e.x += e.dir * DRAISINE.charge;
+    if (e.dir > 0 ? e.x < droite : e.x > gauche) return;
+    e.x = e.dir > 0 ? droite : gauche;
+    passer(e, 'pose');
+  } else if (e.etat === 'pose') {
+    if (e.t < DRAISINE.freine) return;
+    e.dir = m.joueur.x > e.x ? 1 : -1;
+    passer(e, 'canon');
+  } else {
+    const pas = e.t - DRAISINE.ecart;
+    if (pas >= 0 && pas % DRAISINE.ecart === 0 && pas < DRAISINE.ecart * DRAISINE.rafale)
+      cracherPois(m, e, 24, 36);
+    if (e.t >= DRAISINE.ecart * DRAISINE.rafale + DRAISINE.repos) passer(e, 'elan');
+  }
+}
+
+function avancerChauffeur(m: Monde, e: Ennemi): void {
+  if (e.etat !== 'lance') return approcher(m, e, CHAUFFEUR);
+  if (e.t === CHAUFFEUR.visee && m.fin === 0)
+    // Un sur le héros, un entre eux deux : reculer suffit.
+    for (const ecart of [0, -85 * e.dir]) {
+      const { elan, gravite } = CHAUFFEUR;
+      lancer(m, 'charbon', e.x + e.dir * 26, e.y - 26, m.joueur.x + ecart, elan, gravite);
+    }
+  if (e.t >= CHAUFFEUR.visee + 20) passer(e, 'marche');
+}
+
 /** Un tir en cloche qui retombe exactement sur `cible`, marquée au sol. */
 export function lancer(
   m: Monde,
-  type: 'boulet' | 'bulbe' | 'fleuron' | 'pioche' | 'cube' | 'braise' | 'echalote' | 'meteore',
+  type:
+    | 'boulet'
+    | 'bulbe'
+    | 'fleuron'
+    | 'pioche'
+    | 'cube'
+    | 'braise'
+    | 'echalote'
+    | 'meteore'
+    | 'charbon',
   x: number,
   y: number,
   cible: number,

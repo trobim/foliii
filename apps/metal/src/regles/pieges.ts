@@ -1,6 +1,16 @@
 import { ajouterTir, blesser, frapper, toucheHeros } from './avancer';
 import { lancer } from './ennemis';
-import { COULEE, METEORE, ENNEMIS, FLAMME, RAFALE, SOL, STALACTITE, VERRE } from './reglages';
+import {
+  COULEE,
+  METEORE,
+  POUTRE,
+  ENNEMIS,
+  FLAMME,
+  RAFALE,
+  SOL,
+  STALACTITE,
+  VERRE,
+} from './reglages';
 import type { Monde, Plateforme } from './types';
 
 /** Une vitre tombée ne porte plus personne jusqu'à son retour. */
@@ -34,6 +44,22 @@ export function tomberMeteore(m: Monde, cible: number): void {
   );
 }
 
+/** Une poutre attend hors de l'écran, le temps d'un coup de sifflet, puis file au-dessus du toit. */
+export function lancerPoutre(m: Monde): void {
+  ajouterTir(m, {
+    type: 'poutre',
+    ami: false,
+    x: m.camera + m.largeurVue + POUTRE.l / 2 + 10,
+    y: SOL - POUTRE.altitude,
+    vx: -POUTRE.vitesse,
+    vy: 0,
+    g: 0,
+    reste: POUTRE.alerte,
+    touches: [],
+  });
+  m.evenements.push({ type: 'sifflet' });
+}
+
 /** Le mur de lave avance sans courir : il avale tout, et pousse le héros devant lui. */
 function avancerCoulee(m: Monde): void {
   const { coulee } = m.niveau;
@@ -44,7 +70,7 @@ function avancerCoulee(m: Monde): void {
     const arene = m.niveau.arenes[m.arenesFaites];
     if (j.x < coulee.de || j.x > coulee.a || (arene && arene.x < coulee.de)) return;
     m.coulee = m.camera - COULEE.retard;
-    m.evenements.push({ type: 'coulee' });
+    m.evenements.push({ type: 'coulee', vide: m.niveau.vide ?? false });
   }
   const front = Math.max(m.coulee + coulee.vitesse, m.camera - COULEE.retard);
   m.coulee = Math.min(coulee.a, front);
@@ -61,6 +87,8 @@ export function avancerPieges(m: Monde): void {
   avancerCoulee(m);
   if (m.t % METEORE.periode === 0 && m.niveau.meteores?.some((z) => j.x > z.x && j.x < z.x + z.l))
     tomberMeteore(m, j.x + [0, 95, -80, 50, 170][(m.t / METEORE.periode) % 5]!);
+  if (m.t % POUTRE.periode === 0 && m.niveau.poutres?.some((z) => j.x > z.x && j.x < z.x + z.l))
+    lancerPoutre(m);
   for (const p of m.plateformes) {
     if (p.wagon) {
       const { de, a, periode } = p.wagon;
