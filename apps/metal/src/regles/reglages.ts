@@ -91,7 +91,21 @@ export type TypeEnnemi =
   | 'dragster'
   | 'araignee'
   | 'dj'
-  | 'robochou';
+  | 'robochou'
+  | 'momie'
+  | 'scarabee'
+  | 'jarre'
+  | 'okra'
+  | 'vautour'
+  | 'gardien'
+  | 'scorpion'
+  | 'croco'
+  | 'genie'
+  | 'sphinx'
+  | 'momiarque'
+  | 'cobra'
+  | 'scarabor'
+  | 'pharaon';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -379,6 +393,20 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   araignee: { vie: 1080, l: 76, h: 100, points: 100000, boss: { garde: 60 } },
   dj: { vie: 1120, l: 104, h: 118, points: 104000, boss: { garde: 74 } },
   robochou: { vie: 1260, l: 100, h: 122, points: 120000, boss: { garde: 74 } },
+  momie: { vie: 10, l: 32, h: 64, points: 460, ecrous: 3, fusil: 'conserve' },
+  scarabee: { vie: 7, l: 34, h: 38, points: 440, ecrous: 2, fusil: 'fusees' },
+  jarre: { vie: 8, l: 32, h: 48, points: 460, ecrous: 3, fusil: 'bulbes' },
+  okra: { vie: 8, l: 28, h: 58, points: 480, ecrous: 2, fusil: 'pois' },
+  vautour: { vie: 8, l: 40, h: 40, points: 480, ecrous: 2, fusil: 'guitare' },
+  gardien: { vie: 11, l: 40, h: 56, points: 500, ecrous: 3, fusil: 'couvercle' },
+  scorpion: { vie: 1000, l: 80, h: 96, points: 92000, boss: { garde: 62 } },
+  croco: { vie: 1020, l: 156, h: 54, points: 94000, boss: { garde: 98 } },
+  genie: { vie: 1020, l: 50, h: 108, points: 98000, boss: { garde: 54 } },
+  sphinx: { vie: 1100, l: 88, h: 84, points: 100000, boss: { garde: 68 } },
+  momiarque: { vie: 1140, l: 74, h: 110, points: 102000, boss: { garde: 64 } },
+  cobra: { vie: 1100, l: 58, h: 108, points: 104000, boss: { garde: 56 } },
+  scarabor: { vie: 1160, l: 68, h: 104, points: 108000, boss: { garde: 60 } },
+  pharaon: { vie: 1320, l: 76, h: 108, points: 125000, boss: { garde: 64 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -1107,6 +1135,78 @@ export const FIL = {
 /** Les projecteurs de la piste : une colonne de lumière sur deux, on se met entre elles. */
 export const FAISCEAU = { alerte: 50, duree: 24, l: 30, pas: 118, ecart: 78 };
 export const VINYLE = { rappel: 0.05, bord: 34, h: 20 };
+
+// --- Les pyramides --------------------------------------------------------------------------------
+
+/** Elle défait un rouleau de bandelettes, qui file au ras du sol. */
+export const MOMIE = {
+  vitesse: 0.9,
+  distance: 170,
+  portee: 280,
+  pause: 70,
+  visee: 34,
+  rouleau: 3.1,
+};
+/** Il plane, descend à la hauteur du héros en tremblant, puis file tout droit. */
+export const SCARABEE = {
+  altitude: 128,
+  distance: 140,
+  vitesse: 2.2,
+  pause: 62,
+  elan: 38,
+  charge: 4.4,
+  duree: 74,
+};
+/** Fermée, rien ne l'abîme ; elle s'ouvre, lance son caillou, et se referme. */
+export const JARRE = {
+  portee: 420,
+  pause: 62,
+  elan: 28,
+  visee: 22,
+  ouverte: 74,
+  jet: 5.2,
+  gravite: 0.14,
+};
+export const OKRA = {
+  vitesse: 1.3,
+  distance: 230,
+  portee: 420,
+  pause: 74,
+  visee: 42,
+  fleche: 4.8,
+};
+/** Il choisit sa cible, tremble, pique droit dessus, et reste planté un moment. */
+export const VAUTOUR = {
+  altitude: 158,
+  vitesse: 2.3,
+  portee: 130,
+  pause: 70,
+  elan: 40,
+  plonge: 6,
+  pose: 48,
+};
+/** Son bouclier d'or arrête tout ; il le baisse pour taper le sol de sa cuillère. */
+export const GARDIEN = { bouclier: 12, vitesse: 0.8, portee: 150, visee: 42, repos: 40 };
+/** La boule à pics se balance au bout de sa chaîne : on passe quand elle remonte. */
+export const BALANCIER = { periode: 200, angle: 0.95, haut: 16, chaine: 232, r: 19 };
+
+/** Le dard du scorpion tombe là où était le héros. */
+export const DARD = { alerte: 40, duree: 14, l: 36, h: 80, ecart: 52 };
+/** Les mâchoires du crocodile sortent du sable. */
+export const MACHOIRE = { alerte: 48, duree: 30, l: 58, h: 108, ecart: 76 };
+export const LARME = { vitesse: 3.1, petit: 4, grand: 8.6, ecart: 58 };
+/** Les pots du génie flottent, puis tombent l'un après l'autre. */
+export const POT = { attend: 54, suite: 16, pas: 62, y: 84, gravite: 0.22 };
+/** L'énigme du sphinx : une dalle sur trois est la bonne. */
+export const RUNE = { alerte: 84, duree: 26, l: 126, h: SOL, tour: 142 };
+/** La bandelette géante se déroule, tremble trois fois, puis claque : on saute. */
+export const BANDE = { deroule: 40, temps: 22, claque: 7, tour: 150 };
+/** Le venin du cobra part en éventail : on se met entre deux gouttes. */
+export const VENIN = { elan: 4.6, gravite: 0.14, ecart: 112, tour: 90, h: 100 };
+export const BOULE_OR = { vitesse: 3.6, r: 22 };
+export const SEMIS = { haut: 160, passage: 3.8, ecart: 22, gravite: 0.11 };
+/** La cuillère du pharaon part en haut et revient en bas, dans le dos. */
+export const CUILLERE = { rappel: 0.05, bord: 60, haut: 82, bas: 18 };
 
 /** Le petit dinosaure : il avance de `defile` par pas, sa corne casse les barrages. */
 export const MONTURE = {

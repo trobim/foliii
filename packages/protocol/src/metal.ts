@@ -48,6 +48,14 @@ export const NIVEAUX_METAL = [
   'atelier',
   'tour',
   'gratteciel',
+  'dunes',
+  'oasis',
+  'souk',
+  'temple',
+  'tombeau',
+  'fleuve',
+  'tresor',
+  'pyramide',
 ] as const;
 export const NiveauMetalSchema = z.enum(NIVEAUX_METAL);
 export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;

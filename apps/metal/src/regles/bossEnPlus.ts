@@ -16,6 +16,7 @@ import {
 } from './attaques';
 import { frapperSol } from './boss';
 import { FICHES_NEON } from './bossNeon';
+import { FICHES_PYRAMIDES } from './bossPyramides';
 import { roulerRocher } from './legumesDinos';
 import { tomberStalactite } from './pieges';
 import { ANCRE, ATTAQUES, COU, MURENE, PTERO, SOL, TORTUE, type TypeEnnemi } from './reglages';
@@ -237,7 +238,7 @@ function lueur(m: Monde, e: Ennemi): void {
 }
 
 export const avancerFiche = (m: Monde, e: Ennemi): void =>
-  conduire(m, e, (FICHES[e.type] ?? FICHES_NEON[e.type])!);
+  conduire(m, e, (FICHES[e.type] ?? FICHES_NEON[e.type] ?? FICHES_PYRAMIDES[e.type])!);
 
 /** Quand il a plus mal : la carapace ouverte, la gueule grande ouverte ou la tête au sol. */
 export function grandOuvert(e: Ennemi): boolean {
@@ -246,6 +247,8 @@ export function grandOuvert(e: Ennemi): boolean {
   // Porte ouverte, à bout de fil ou les bras en l'air : la ville néon a ses points faibles aussi.
   if (e.type === 'metro') return e.etat === 'lance';
   if (e.type === 'araignee') return e.etat === 'pose';
+  // Le dard planté dans le sol, le sphinx qui attend la réponse : on en profite.
+  if (e.type === 'scorpion' || e.type === 'sphinx') return e.etat === 'canon';
   if (e.type === 'diplo')
     return (
       e.etat === 'frappe' && e.t > ATTAQUES.visee && (e.t - ATTAQUES.visee) % COU.ecart <= COU.dure

@@ -87,6 +87,14 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   araignee: 'L’ARAIGNEE-RADIS !',
   dj: 'DJ CHOU-FLEUR !',
   robochou: 'ROBO-CHOU !',
+  scorpion: 'LE SCORPION-CELERI !',
+  croco: 'LE CROCO-COURGETTE !',
+  genie: 'LE GENIE-FENOUIL !',
+  sphinx: 'LE SPHINX-PATATE !',
+  momiarque: 'LA MOMIE GEANTE !',
+  cobra: 'LE COBRA-HARICOT !',
+  scarabor: 'LE SCARABEE D’OR !',
+  pharaon: 'PHARAON-BUTTERNUT !',
 });
 
 function annonce(e: Evenement): string | undefined {

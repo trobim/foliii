@@ -83,7 +83,7 @@ describe('la progression', () => {
       expect(niveauActuel(p)).toBe(n);
       p = finir(p, n, gagne());
     }
-    expect(niveauActuel(p)).toBe('gratteciel');
+    expect(niveauActuel(p)).toBe('pyramide');
   });
 
   it('propose le niveau d’après la victoire, même en rejouant un ancien niveau', () => {

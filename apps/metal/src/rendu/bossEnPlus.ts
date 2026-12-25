@@ -106,6 +106,44 @@ export const POSES_FICHES: Partial<Record<TypeEnnemi, PoseDe>> = {
     if (e.etat === 'elan') return 'leve';
     return furieux(e);
   },
+  scorpion(e) {
+    if (e.etat === 'canon' || e.etat === 'lance' || e.etat === 'frappe') return 'dard';
+    return e.etat === 'charge' ? 'charge' : 'repos';
+  },
+  croco(e, visee) {
+    if (e.etat === 'lance') return 'gueule';
+    if (e.etat === 'charge') return visee || e.t % 12 < 6 ? 'gueule' : 'fonce';
+    return 'repos';
+  },
+  genie(e) {
+    if (e.etat === 'souffle') return 'souffle';
+    return ['rugit', 'lance', 'frappe'].includes(e.etat) ? 'magie' : 'repos';
+  },
+  sphinx(e, visee) {
+    if (e.etat === 'frappe') return coup(e, visee, 56, 'patte', 'repos');
+    if (e.etat === 'canon') return visee ? 'patte' : 'repos';
+    return e.etat === 'souffle' || e.etat === 'lance' ? 'sable' : 'repos';
+  },
+  momiarque(e) {
+    return e.etat === 'canon' || e.etat === 'lance' || e.etat === 'rugit' ? 'lance' : 'repos';
+  },
+  cobra(e, visee) {
+    if (e.etat === 'charge') return visee ? 'crache' : 'mord';
+    return ['canon', 'lance', 'rugit'].includes(e.etat) ? 'crache' : 'repos';
+  },
+  scarabor(e, visee) {
+    if (e.etat === 'lance') return visee ? 'boule' : 'repos';
+    if (e.etat === 'rugit') return 'vole';
+    if (e.etat === 'charge') return 'charge';
+    if (e.etat === 'frappe') return coup(e, visee, 54, 'furieux', 'charge');
+    return furieux(e);
+  },
+  pharaon(e, visee) {
+    if (e.etat === 'lance') return 'cuillere';
+    if (e.etat === 'frappe') return coup(e, visee, 54, 'leve', 'repos');
+    if (e.etat === 'canon') return 'leve';
+    return e.etat === 'rugit' || e.etat === 'souffle' ? 'magie' : furieux(e);
+  },
   mammouth(e, visee) {
     if (e.etat === 'lance') return 'crache';
     if (e.etat === 'souffle') return 'souffle';

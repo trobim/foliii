@@ -89,36 +89,36 @@ lot(
     "W10-milieu",
     [5, 5],
     {"porte-ruine": 150, "pyramide-loin": 124, "tete-geante": 124, "palmiers-loin": 180, "tour-terre": 176}
-    | {"maison-terre": 66, "felouque": 106, "tentes": 50, "arche-roche": 88, "colonnettes": 70},
+    | {"maison-terre": 66, "felouque": 106, "tentes": 50, "arche-sable": 88, "colonnettes": 70},
     96,
 )
 lot(
     "W10-proche",
     [5, 5],
-    {"amplis-sable": 136, "palmier": 142, "obelisque": 140, "etal": 118, "torche-colonne": 142}
+    {"amplis-sable": 136, "dattier": 142, "obelisque": 140, "etal": 118, "torche-colonne": 142}
     | {"jarres": 66, "charrette": 64, "papyrus": 76, "batterie-or": 70, "cactus-fleur": 58},
     128,
 )
 lot(
     "W10-proche2",
     [5, 5],
-    {"colonne-peinte": 150, "statue-cobaye": 138, "sarcophage": 134, "brasero": 134, "miroir-or": 124}
-    | {"tas-or": 48, "coffre-mais": 68, "autel": 68, "colonnes-cassees": 72, "guitare-or": 88},
+    {"colonne-peinte": 150, "statue-cobaye": 138, "sarcophage": 134, "vasque": 134, "miroir-or": 124}
+    | {"tas-or": 48, "coffre-or": 68, "autel": 68, "colonnes-cassees": 72, "guitare-or": 88},
     128,
 )
 cadres(
     "W10-divers",
     {
-        "dalle": (20, 40, 262, 108, 30),
+        "dalle-or": (20, 40, 262, 108, 30),
         "pont-barque": (16, 134, 264, 214, 34),
         "barrage-jarres": (266, 62, 434, 214, 60),
-        "boule-pics": (444, 16, 562, 178, 74),
+        "boule-chaine": (444, 16, 562, 178, 74),
         "bloc-grimace": (574, 40, 680, 148, 46),
         "fleche-okra": (32, 242, 170, 282, 11),
         "bandelette": (190, 236, 254, 292, 16),
         "cuillere": (274, 212, 406, 338, 34),
         "avant-palmier": (424, 192, 556, 322, 128),
-        "avant-chaines": (554, 180, 694, 296, 92),
+        "avant-lanternes": (554, 180, 694, 296, 92),
     },
     96,
 )
@@ -132,11 +132,11 @@ cadres(
     },
     48,
 )
-teinter(["avant-palmier", "avant-chaines"], 0.7)
+teinter(["avant-palmier", "avant-lanternes"], 0.7)
 sans_voisin("sphinx-patte", "sphinx-sable", "sphinx-epave", "cobra-mord", "cobra-crache", "scarabor-boule", "scarabor-vole")
 sans_voisin("momiarque-boule", "momiarque-epave", "scorpion-epave", "palmiers-loin", "genie-epave", "sarcophage")
-sans_voisin("avant-chaines", "tour-terre", "momie-attaque", "pharaon-epave", "colonnettes", "momiarque-lance")
-centrer("fleche-okra", "bandelette", "cuillere", "boule-pics")
+sans_voisin("avant-lanternes", "tour-terre", "momie-attaque", "pharaon-epave", "colonnettes", "momiarque-lance")
+centrer("fleche-okra", "bandelette", "cuillere", "boule-chaine")
 sprites["desert-loin"] = (bande("W10-loin", 0.55, 48, bas=600), 0, 0)
 
 

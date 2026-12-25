@@ -1,8 +1,9 @@
 import { trouverBoss } from './boss';
-import { avantFlamme, avantPresse, sousPresse, tapisSous } from './pieges';
+import { avantFlamme, boule, avantPresse, sousPresse, tapisSous } from './pieges';
 import { enBoule, rayon } from './legumesEspace';
 import { morsure } from './bossEnPlus';
 import { phare } from './bossNeon';
+import { bande } from './bossPyramides';
 import { ATTAQUES, COMMANDANT, COU, ENNEMIS, MURENE, PINCE, PRESSE, REINE, SOL } from './reglages';
 import { enVol } from './vol';
 import type { Commande, Monde } from './types';
@@ -170,12 +171,26 @@ export function robot(m: Monde): Commande {
     c.droite = calme > j.x;
     c.gauche = calme < j.x;
   }
+  // L'énigme du sphinx : on court sur la bonne dalle, et on s'y tient.
+  const bonnes = m.tirs.filter((t) => t.type === 'rune' && t.gros).map((t) => t.x);
+  if (bonnes.length > 0) {
+    const [but] = bonnes.sort((a, b) => Math.abs(a - j.x) - Math.abs(b - j.x));
+    c.droite = but! - j.x > 12;
+    c.gauche = j.x - but! > 12;
+  }
+  // Les pots tombent en file : on va là où ils sont déjà tombés.
+  const pots = m.tirs.filter((t) => t.type === 'pot').map((t) => t.x);
+  if (pots.length > 0 && pots.some((x) => Math.abs(x - j.x) < 40)) {
+    const [g, d] = [Math.min(...pots), Math.max(...pots)];
+    c.gauche = g > m.camera + 60;
+    c.droite = !c.gauche && d < (boss?.x ?? 0) - 150;
+  }
   for (const t of m.tirs) {
-    if (t.ami) continue;
+    if (t.ami || t.type === 'rune' || (t.type === 'pot' && pots.length > 0 && t.vy < 1)) continue;
     const dans = (t.x - j.x) / -t.vx;
     if (t.cible !== undefined) {
       if (
-        (t.vy > 1 || t.type === 'geyser' || t.type === 'faisceau') &&
+        (t.vy > 1 || ['geyser', 'faisceau', 'dard', 'machoire'].includes(t.type)) &&
         Math.abs(t.cible - j.x) < 42
       ) {
         c.droite = t.cible <= j.x;
@@ -255,6 +270,36 @@ export function robot(m: Monde): Commande {
     if (Math.abs(t.x - j.x) > 60) continue;
     c.gauche = j.x > m.camera + 130 && (j.x < t.x || j.x > m.camera + m.largeurVue - 260);
     c.droite = !c.gauche;
+  }
+  // Un vautour a pris sa ligne : on quitte l'endroit qu'il vise.
+  for (const e of m.ennemis)
+    if (e.type === 'vautour' && ['elan', 'bond'].includes(e.etat) && e.ancre !== undefined)
+      if (Math.abs(e.ancre - j.x) < 48) {
+        c.droite = j.x < m.camera + 70 || (j.x >= e.ancre && j.x < m.camera + m.largeurVue - 70);
+        c.gauche = !c.droite;
+      }
+  // Un scarabée fonce : on saute par-dessus.
+  for (const e of m.ennemis)
+    if (e.type === 'scarabee' && e.etat === 'bond' && (j.x - e.x) * e.dir > 0)
+      if (Math.abs(j.x - e.x) < 66) saute();
+  // Une boule à pics se balance devant : on attend qu'elle remonte.
+  for (const b of m.niveau.balanciers ?? []) {
+    if (Math.abs(b.x - j.x) > 230) continue;
+    const touche = (v: number): boolean =>
+      [0, 6, 12, 18, 24, 30].some((d) => {
+        const p = boule(b, m.t + d);
+        return Math.abs(p.x - (j.x + v * d)) < 36 && Math.abs(p.y - j.y + 24) < 46;
+      });
+    const v = c.droite ? 2.2 : c.gauche ? -2.2 : 0;
+    if (!touche(v)) continue;
+    c.droite = c.gauche = false;
+    if (touche(0)) c[touche(-2.2) ? 'droite' : 'gauche'] = true;
+  }
+  // La bandelette va claquer : on saute juste avant.
+  const claque = boss && bande(m, boss);
+  if (claque && claque.avant < 40) {
+    if (claque.avant < 9) saute();
+    else c.saut = false;
   }
   // Un obstacle devant : on saute, en tirant dessus.
   if (m.obstacles.some((o) => o.x > j.x && o.x - j.x < 60 && j.y > SOL - o.h)) {

@@ -54,6 +54,14 @@ import {
   avancerViseur,
   efface,
 } from './legumesNeon';
+import {
+  avancerGardien,
+  avancerJarre,
+  avancerMomie,
+  avancerOkra,
+  avancerScarabee,
+  avancerVautour,
+} from './legumesPyramides';
 import { hasard } from './monde';
 import { porte, tapisSous } from './pieges';
 import {
@@ -132,6 +140,8 @@ const inoffensif = (e: Ennemi): boolean =>
   (e.type === 'reine' && !(e.etat === 'charge' && e.t > REINE.suit + REINE.signal)) ||
   (e.type === 'helichou' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
   (e.type === 'baudroie' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
+  // Le scarabée d'or passe au-dessus : c'est son or qui fait mal.
+  (e.type === 'scarabor' && e.etat === 'rugit') ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
   // L'Empereur flotte : seule sa boule, une fois lancée, fait mal.
@@ -183,6 +193,16 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   araignee: avancerFiche,
   dj: avancerFiche,
   robochou: avancerFiche,
+  scorpion: avancerFiche,
+  croco: avancerFiche,
+  genie: avancerFiche,
+  sphinx: avancerFiche,
+  momiarque: avancerFiche,
+  cobra: avancerFiche,
+  scarabor: avancerFiche,
+  pharaon: avancerFiche,
+  scarabee: avancerScarabee,
+  vautour: avancerVautour,
   helico: avancerHelico,
   meduse: avancerMeduse,
   ballon: avancerBallon,
@@ -221,6 +241,10 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   emeutier: avancerEmeutier,
   viseur: avancerViseur,
   skateur: avancerSkateur,
+  momie: avancerMomie,
+  jarre: avancerJarre,
+  okra: avancerOkra,
+  gardien: avancerGardien,
   plongeur: avancerPlongeur,
   draisine: avancerDraisine,
   chauffeur: avancerChauffeur,
@@ -303,6 +327,9 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
       'ptero',
       'oeuf',
       'helico',
+      'scarabee',
+      'vautour',
+      'jarre',
     ].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
@@ -745,7 +772,10 @@ export function lancer(
     | 'goudron'
     | 'etoile'
     | 'pousse'
-    | 'boulon',
+    | 'boulon'
+    | 'caillou'
+    | 'or'
+    | 'venin',
   x: number,
   y: number,
   cible: number,

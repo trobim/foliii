@@ -12,6 +12,10 @@ import {
   PINCE,
   PLONGEUR,
   HELICO,
+  GARDIEN,
+  JARRE,
+  MOMIE,
+  OKRA,
   NINJA,
   ROBODIS,
   ROBOT,
@@ -287,6 +291,54 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     if (e.etat === 'charge') return { pose: pas(e, 4) };
     if (e.etat === 'pose') return { pose: 'attaque', dx: e.t < 14 ? tremble(e) : 0 };
     return { pose: pas(e, 9) };
+  },
+  momie(e, o) {
+    if (e.etat === 'lance') {
+      const lancee = e.t >= MOMIE.visee - 5;
+      return { pose: lancee ? 'attaque' : 'a', dx: lancee ? 0 : tremble(e) };
+    }
+    if (e.vx !== 0 && e.t % 20 < 10) o.echelleY = 0.97;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 10) };
+  },
+  scarabee(e, o) {
+    if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
+    if (e.etat === 'bond') {
+      o.angle = e.dir * 0.2;
+      return { pose: 'attaque' };
+    }
+    o.echelleY = 1 + Math.sin(e.t / 3) * 0.06;
+    return { pose: 'attaque' };
+  },
+  jarre(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.92 + (e.t / JARRE.elan) * 0.12;
+      return { pose: e.t > JARRE.elan / 2 ? 'b' : 'a', dx: tremble(e, 2) };
+    }
+    if (e.etat === 'lance') return { pose: e.t >= JARRE.visee - 4 ? 'attaque' : 'b' };
+    return { pose: 'a' };
+  },
+  okra(e) {
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < OKRA.visee ? tremble(e) : 0 };
+    return { pose: e.vx === 0 ? 'a' : pas(e, 7) };
+  },
+  vautour(e, o) {
+    if (e.etat === 'elan') return { pose: 'a', dx: tremble(e, 2) };
+    if (e.etat === 'bond') {
+      o.angle = e.dir * 0.5;
+      return { pose: 'attaque' };
+    }
+    // Le bec dans le sable, il tire pour se dégager.
+    if (e.etat === 'pose') return { pose: 'aie', dx: tremble(e) };
+    return { pose: pas(e, 8) };
+  },
+  gardien(e, o) {
+    if (e.etat === 'frappe') {
+      if (e.t < GARDIEN.visee) return { pose: 'attaque', dx: tremble(e, 2) };
+      o.echelleY = 0.92;
+      return { pose: 'attaque' };
+    }
+    if (e.bouclier <= 0 && e.touche > 0) return { pose: 'aie' };
+    return { pose: e.vx === 0 ? 'a' : pas(e, 10) };
   },
   robot(e, o) {
     if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < ROBOT.visee ? tremble(e) : 0 };
