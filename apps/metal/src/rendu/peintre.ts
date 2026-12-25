@@ -6,15 +6,19 @@ import {
   bouche,
   BARON,
   BROCOLOSSE,
+  COULEE,
   ECROUS,
   ENNEMIS,
   FLAMME,
   FRIGO,
   FUSILS,
+  GEYSER,
   GLACON,
   HAUTEUR_VUE,
   INVINCIBLE_APRES_COUP,
+  NAVET,
   porte,
+  ROI,
   SOL,
   STALACTITE,
   TANK,
@@ -23,7 +27,7 @@ import {
 } from '../regles';
 import type { Objet, Theme } from './decor';
 import { LUEURS, VITESSE_AVANT } from './decor';
-import { dessinerCouvercle, dessinerFlocon, dessinerFusil } from './fusils';
+import { dessinerAccord, dessinerCouvercle, dessinerFlocon, dessinerFusil } from './fusils';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
@@ -88,6 +92,7 @@ export class Peintre {
       else if (e.type === 'tir' && e.heros === 'chocolat' && !e.fusil) this.secouer(1.4);
       else if (e.type === 'aie') this.secouer(4);
       else if (e.type === 'frappe') this.secouer(e.y === SOL ? 6 : 3);
+      else if (e.type === 'coulee') this.secouer(9);
       else if (e.type === 'solo' || e.type === 'victoire') {
         this.secouer(10);
         this.flash = 12;
@@ -99,6 +104,8 @@ export class Peintre {
     const creuse = boss?.type === 'baron' && boss.y > SOL + 60;
     if (boss?.etat === 'arrive' || roule || rugit || creuse) this.secouer(1.5);
     if (creuse && m.t % 3 === 0) this.particules.terre(boss.x);
+    if (m.coulee !== null && m.coulee < m.niveau.coulee!.a && m.coulee > m.camera - 60)
+      this.secouer(1.2);
     if (theme(m.niveau.id).neige) {
       if (m.t % (m.vent !== 0 ? 1 : 4) === 0)
         this.particules.flocon(m.camera, m.largeurVue, m.vent);
@@ -144,6 +151,7 @@ export class Peintre {
     this.stalactites(m, cam, decor.pendu);
     this.action(m, cam, decor);
     ctx.restore();
+    this.coulee(m, cam, sx);
     this.vent(m);
     // 5. Les silhouettes toutes proches.
     for (const o of decor.avant)
@@ -227,15 +235,19 @@ export class Peintre {
 
   private plateformes(m: Monde, cam: number, { passerelle }: Theme): void {
     const { ctx, p } = this;
-    const { nom, dessus, coupe } = passerelle;
+    const { nom, dessus, coupe, suspendue = false } = passerelle;
     const { l } = taille(nom);
     // Une tranche droite des poteaux, entre le plateau et les pieds.
     const pied = 8;
     const tranche = { x: 0, y: coupe, l, h: pied };
     for (const f of m.plateformes) {
       if (f.wagon || !visible(f.x + f.l / 2, cam, this.toile.width)) continue;
-      if (f.verre) {
+      if (f.verre && !suspendue) {
         this.vitre(f);
+        continue;
+      }
+      if (suspendue) {
+        if (porte(f)) this.dalle(f, passerelle);
         continue;
       }
       const x = f.x + (f.l - l) / 2;
@@ -243,6 +255,28 @@ export class Peintre {
       // Les poteaux descendent jusqu'au sol, quelle que soit la hauteur.
       for (let y = haut + coupe; y < SOL; y += pied) morceau(ctx, p, nom, tranche, x, y);
       morceau(ctx, p, nom, { x: 0, y: 0, l, h: coupe }, x, haut);
+    }
+  }
+
+  /** Une dalle pendue à ses chaînes. Fendue de lave, elle tremble sous les pattes et tombera. */
+  private dalle(f: Plateforme, { nom, dessus, coupe }: Theme['passerelle']): void {
+    const { ctx, p } = this;
+    const { l, h } = taille(nom);
+    const maillon = 20;
+    const x = f.x + (f.l - l) / 2 + (f.casse > 0 ? (f.casse % 4 < 2 ? 1 : -1) : 0);
+    const haut = f.y - dessus;
+    for (let y = haut - maillon; y > -maillon; y -= maillon)
+      morceau(ctx, p, nom, { x: 0, y: 0, l, h: maillon }, x, y);
+    morceau(ctx, p, nom, { x: 0, y: 0, l, h }, x, haut);
+    if (!f.verre) return;
+    const chaud = f.casse > 0 ? 1 : 0.5;
+    this.eclairer(f.x + f.l / 2, f.y + 6, 130 * chaud + 40);
+    const milieu = haut + coupe + (h - coupe) / 2;
+    for (let i = 0; i < 9; i++) {
+      const fx = Math.round(x + 14 + i * ((l - 28) / 9));
+      ctx.fillStyle = f.casse > VERRE.tient / 2 && f.casse % 8 < 4 ? '#fff6dc' : '#ff8a24';
+      ctx.fillRect(fx, Math.round(milieu - 4 + ((i * 5) % 7)), 7, 2);
+      ctx.fillRect(fx + 5, Math.round(milieu - 6 + ((i * 5) % 7)), 2, 6);
     }
   }
 
@@ -301,6 +335,82 @@ export class Peintre {
         if (t < 50) ctx.fillRect(b.x + 30 + k * 60, SOL - 1 - r, r * 2, r * 2);
       }
     }
+  }
+
+  /** Le mur de lave : une vague épaisse qui bouillonne au bord gauche. */
+  private coulee(m: Monde, cam: number, sx: number): void {
+    if (m.coulee === null) return;
+    const { ctx } = this;
+    const front = m.coulee - cam + sx;
+    if (front < -30) return;
+    this.eclairer(front, SOL - 60, 340);
+    for (let y = SOL - COULEE.h; y < HAUTEUR_VUE; y += 4) {
+      // Ventrue en bas, elle déferle en haut.
+      const part = (y - SOL + COULEE.h) / COULEE.h;
+      const vague = Math.sin(y / 11 + m.t / 6) * 5 + Math.sin(y / 5 - m.t / 9) * 3;
+      const bord = Math.round(front + vague + (part < 0.18 ? 16 * (1 - part / 0.18) - 14 : 0));
+      for (const [couleur, recul] of [
+        ['#fff0a8', 0],
+        ['#ffb52e', 5],
+        ['#ff6a1f', 13],
+        ['#d83c14', 32],
+      ] as const) {
+        ctx.fillStyle = couleur;
+        ctx.fillRect(0, y, Math.max(0, bord - recul), 4);
+      }
+    }
+    // Sa surface ondule.
+    const haut = SOL - COULEE.h;
+    for (let x = 0; x < front - 8; x += 4) {
+      const y = Math.round(
+        haut - 3 + Math.sin(x / 17 + m.t / 13) * 4 + Math.sin(x / 7 - m.t / 8) * 2,
+      );
+      for (const [couleur, d, h] of [
+        ['#ff6a1f', 6, 14],
+        ['#ffb52e', 2, 6],
+        ['#fff0a8', 0, 3],
+      ] as const) {
+        ctx.fillStyle = couleur;
+        ctx.fillRect(x, y + d, 4, h);
+      }
+    }
+    // Des courants plus clairs, et des croûtes noires, poussés vers l'avant.
+    for (let i = 0; i < 22; i++) {
+      const l = 26 + ((i * 13) % 34);
+      const x = Math.round(front - 24 - l - ((((i * 97 + m.t * -0.6) % 420) + 420) % 420));
+      const y = haut + 26 + ((i * 41) % (HAUTEUR_VUE - haut - 34));
+      const croute = i % 4 === 0;
+      for (let k = 0; k < l; k += 4) {
+        const dy = Math.round(Math.sin((x + k) / 10 + m.t / 20 + i) * 3);
+        const bout = k === 0 || k >= l - 4;
+        ctx.fillStyle = croute ? '#4a1812' : i % 3 ? '#ff7a1c' : '#ffb52e';
+        if (x + k < front - 14) ctx.fillRect(x + k, y + dy, 4, croute ? (bout ? 4 : 8) : 3);
+        if (!croute) continue;
+        ctx.fillStyle = '#ff8a24';
+        if (x + k < front - 14) ctx.fillRect(x + k, y + dy + (bout ? 4 : 8), 4, 2);
+      }
+    }
+  }
+
+  /** Le geyser : ça bout, puis une colonne de lave. */
+  private geyser(x: number, reste: number, t: number): void {
+    const { ctx } = this;
+    const pousse = Math.min(1, (GEYSER.duree - reste) / 5 + 0.15, reste / 6);
+    if (reste > GEYSER.duree) {
+      this.eclairer(x, SOL - 4, 50 + (GEYSER.alerte + GEYSER.duree - reste) * 1.5);
+      this.repere(x, t);
+      ctx.fillStyle = t % 6 < 3 ? '#ffd75e' : '#ff8a24';
+      for (let i = 0; i < 5; i++) {
+        const h = (t + i * 9) % 18;
+        ctx.fillRect(Math.round(x - 11 + i * 5), SOL - 2 - h, 3, 3);
+      }
+      return;
+    }
+    this.eclairer(x, SOL - 60, 210);
+    const nom = 'geyser';
+    poser(ctx, this.p, nom, x + (t % 4 < 2 ? 1 : -1), SOL + 4, {
+      echelleY: (pousse * (GEYSER.h + 8)) / taille(nom).h,
+    });
   }
 
   /** Celles qui guettent encore, accrochées au plafond. */
@@ -366,7 +476,37 @@ export class Peintre {
         poser(ctx, p, 'cube', t.x, t.y, { angle: t.reste * 0.1 });
         if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'onde') this.onde(t.x, m.t);
-      else if (t.type === 'flammes') this.langue(t.x, t.y, t.reste / FUSILS.flammes.reste);
+      else if (t.type === 'geyser') this.geyser(t.x, t.reste, m.t);
+      else if (t.type === 'guitare') {
+        this.eclairer(t.x, t.y, 60);
+        const r = 10 + (1 - t.reste / FUSILS.guitare.reste) * 14;
+        dessinerAccord(ctx, t.x, t.y, r, Math.atan2(t.vy, t.vx));
+      } else if (t.type === 'braise') {
+        this.eclairer(t.x, t.y, 36);
+        poser(ctx, p, 'mais-1', t.x, t.y, { angle: t.reste * 0.4 });
+        ctx.fillStyle = t.reste % 4 < 2 ? '#ff8a24' : '#ffd75e';
+        for (let k = 1; k < 4; k++)
+          ctx.fillRect(
+            Math.round(t.x - t.vx * k * 2) - 2,
+            Math.round(t.y - t.vy * k * 2) - 2,
+            5 - k,
+            5 - k,
+          );
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'feu') {
+        this.eclairer(t.x, t.y, 74);
+        const e = 0.8;
+        poser(ctx, p, 'meteore', t.x, t.y, { angle: t.reste * 0.15, echelleX: e, echelleY: e });
+      } else if (t.type === 'echalote') {
+        this.eclairer(t.x, t.y, 60);
+        poser(ctx, p, 'echalote-gonfle', t.x, t.y + 18, { retourne: t.vx < 0 });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'meteore') {
+        this.eclairer(t.x, t.y, 80);
+        this.trainee(t.x, t.y, t.vx, t.vy, t.reste);
+        poser(ctx, p, 'meteore', t.x, t.y, { angle: t.reste * 0.1 });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'flammes') this.langue(t.x, t.y, t.reste / FUSILS.flammes.reste);
       else if (t.type === 'couvercle') {
         this.eclairer(t.x, t.y, 44);
         dessinerCouvercle(ctx, t.x, t.y, 9, t.reste);
@@ -398,6 +538,20 @@ export class Peintre {
       }
     }
     this.particules.dessiner(ctx, p, (x, y, r) => this.eclairer(x, y, r));
+  }
+
+  /** La queue de feu d'une pierre : large et claire contre elle, fine et rouge au bout. */
+  private trainee(x: number, y: number, vx: number, vy: number, t: number): void {
+    const { ctx } = this;
+    const v = Math.hypot(vx, vy) || 1;
+    for (let k = 14; k > 0; k--) {
+      const d = 6 + k * 4;
+      const tremble = Math.sin(k * 2.1 + t * 0.9) * (1 + k * 0.22);
+      const c = Math.max(2, Math.round(17 - k * 1.1));
+      ctx.fillStyle = k < 4 ? '#fff0a8' : k < 8 ? '#ffb52e' : k < 12 ? '#ff7a1c' : '#c8421c';
+      const [px, py] = [x - (vx / v) * d + tremble, y - (vy / v) * d];
+      ctx.fillRect(Math.round(px - c / 2), Math.round(py - c / 2), c, c);
+    }
   }
 
   /** Une bouffée de lance-flammes : blanche au canon, rouge et large au bout. */
@@ -585,6 +739,7 @@ export class Peintre {
     if (e.type === 'brocolosse') return this.brocolosse(e);
     if (e.type === 'baron') return this.baron(e);
     if (e.type === 'frigo') return this.frigo(e);
+    if (e.type === 'roi') return this.roi(e);
     const vole = e.type === 'piment' || e.type === 'ail';
     this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
@@ -611,6 +766,20 @@ export class Peintre {
       }
       pose = e.etat === 'attente' ? 'aie' : 'a';
       if (e.etat === 'marche' && e.t % 16 < 8) o.echelleY = 0.94;
+    } else if (e.type === 'epi') {
+      pose = e.etat === 'lance' && e.t > 18 ? 'attaque' : e.vx === 0 ? 'a' : pose;
+      this.eclairer(e.x, e.y - 46, 54);
+    } else if (e.type === 'navet') {
+      const frappe = (e.t - NAVET.visee + NAVET.ecart) % NAVET.ecart;
+      if (e.etat === 'lance') pose = e.t >= NAVET.visee && frappe < 16 ? 'frappe' : 'leve';
+      else pose = 'a';
+      if (e.etat !== 'lance' && e.vx !== 0 && e.t % 16 < 8) o.echelleY = 0.95;
+    } else if (e.type === 'echalote') {
+      if (e.etat === 'elan') {
+        pose = 'gonfle';
+        x += e.t % 4 < 2 ? 1 : -1;
+        this.eclairer(e.x, e.y - 18, 50 + e.t);
+      }
     } else if (e.type === 'poireau')
       pose = e.etat === 'canon' && e.t > 26 ? 'attaque' : e.vx === 0 ? 'b' : pose;
     else if (e.type === 'celeri') {
@@ -685,6 +854,28 @@ export class Peintre {
       teinte: e.touche > 3 ? 'pale' : 'normal',
     });
     if (pose === 'ouvert') this.eclairer(e.x - 14, e.y - 66, 150, this.spectre);
+  }
+
+  private roi(e: Ennemi): void {
+    const colere = e.vie < e.vieMax / 2;
+    const enLair = e.etat === 'bond' || e.etat === 'saute';
+    let pose = colere ? 'furieux' : 'repos';
+    if (e.etat === 'lance' || e.etat === 'frappe') pose = 'leve';
+    else if (e.etat === 'canon') pose = 'crache';
+    else if (e.etat === 'elan' || e.etat === 'pose' || enLair) pose = 'accroupi';
+    this.ombre(e.x, enLair ? 80 : 110);
+    if (e.etat === 'bond') this.repere(e.x + e.vx * (ROI.vol - e.t), e.t);
+    const prepare = e.t < ROI.visee && ['lance', 'frappe', 'canon', 'elan'].includes(e.etat);
+    const tremble = prepare ? (e.t % 4 < 2 ? 1 : -1) : 0;
+    const marche = e.etat === 'arrive' ? Math.abs(Math.sin(e.t / 9)) * 4 : 0;
+    if (colere) this.eclairer(e.x, e.y - 60, 210 + Math.sin(e.t / 6) * 20);
+    poser(this.ctx, this.p, `roi-${pose}` as NomSprite, e.x + tremble, e.y + 4 - marche, {
+      retourne: true,
+      echelleY: e.etat === 'attente' ? 1 + Math.sin(e.t / 11) * 0.014 : 1,
+      teinte: e.touche > 3 ? 'pale' : 'normal',
+    });
+    if (e.etat === 'canon')
+      this.eclairer(e.x - ROI.bouche[0], e.y - ROI.bouche[1], 40 + Math.min(60, e.t * 1.5));
   }
 
   private brocolosse(e: Ennemi): void {

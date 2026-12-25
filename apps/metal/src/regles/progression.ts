@@ -11,6 +11,7 @@ import { JARDIN } from './niveau';
 import { SURGELES } from './frigo';
 import { GROTTE } from './grotte';
 import { SERRE } from './serre';
+import { VOLCAN } from './volcan';
 import { creerMonde } from './monde';
 import type { Monde } from './types';
 
@@ -20,6 +21,7 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   serre: SERRE,
   grotte: GROTTE,
   frigo: SURGELES,
+  volcan: VOLCAN,
 };
 
 export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({

@@ -19,7 +19,11 @@ export type TypeEnnemi =
   | 'poireau'
   | 'celeri'
   | 'glacon'
-  | 'frigo';
+  | 'frigo'
+  | 'epi'
+  | 'echalote'
+  | 'navet'
+  | 'roi';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -105,7 +109,7 @@ export const ECROUS = {
   points: 10,
 };
 /** Les armes que lâchent certains légumes. Comme le maïs doré, elles ne durent qu'un moment. */
-export type Fusil = 'pois' | 'flammes' | 'bulbes' | 'couvercle' | 'pioche' | 'givre';
+export type Fusil = 'pois' | 'flammes' | 'bulbes' | 'couvercle' | 'pioche' | 'givre' | 'guitare';
 export const FUSILS = {
   pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
   flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
@@ -113,6 +117,7 @@ export const FUSILS = {
   couvercle: { cadence: 28, vitesse: 7, degats: 3, reste: 64, eventail: [0] },
   pioche: { cadence: 17, vitesse: 7.6, degats: 3, reste: 120, eventail: [0] },
   givre: { cadence: 11, vitesse: 7, degats: 2, reste: 62, eventail: [-0.12, 0.12] },
+  guitare: { cadence: 16, vitesse: 8, degats: 4, reste: 74, eventail: [0] },
 } as const satisfies Record<
   Fusil,
   { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
@@ -163,6 +168,10 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   celeri: { vie: 5, l: 26, h: 48, points: 200, ecrous: 2 },
   glacon: { vie: 3, l: 36, h: 38, points: 240, ecrous: 3, fusil: 'givre' },
   frigo: { vie: 400, l: 124, h: 128, points: 16000, boss: { garde: 78 } },
+  epi: { vie: 5, l: 26, h: 50, points: 220, ecrous: 2, fusil: 'flammes' },
+  echalote: { vie: 4, l: 32, h: 36, points: 240, ecrous: 2, fusil: 'bulbes' },
+  navet: { vie: 9, l: 36, h: 48, points: 300, ecrous: 3, fusil: 'guitare' },
+  roi: { vie: 560, l: 116, h: 122, points: 25000, boss: { garde: 76 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -271,6 +280,60 @@ export const FRIGO = {
   souffle: 1.25,
   porteOuverte: 1.5,
 };
+/** Épi en feu : il court, s'arrête et sème trois grains brûlants en cloche. */
+export const EPI = {
+  vitesse: 1.7,
+  distance: 170,
+  portee: 400,
+  pause: 80,
+  visee: 26,
+  gravite: 0.15,
+  elan: 5,
+};
+/** Elle court, se gonfle, puis se jette sur le héros : on l'écrase avant, ou on s'écarte. */
+export const ECHALOTE = {
+  vitesse: 2,
+  portee: 190,
+  elan: 34,
+  gravite: 0.2,
+  saut: 6.2,
+};
+/** Chaque coup de tambour envoie une onde au ras du sol. */
+export const NAVET = {
+  vitesse: 0.8,
+  distance: 230,
+  portee: 440,
+  pause: 95,
+  visee: 34,
+  coups: 2,
+  ecart: 58,
+};
+export const ROI = {
+  repos: 52,
+  visee: 45,
+  recul: 1.6,
+  bouche: [40, 70] as const,
+  /** Ses boules de feu rebondissent haut : on passe dessous, ou on saute. */
+  feu: 3.1,
+  rebond: 5.8,
+  gravite: 0.19,
+  ecartFeux: 48,
+  /** Il bondit sur le héros (deux ondes à sauter), puis rentre d'un bond qui ne blesse pas. */
+  accroupi: 36,
+  vol: 58,
+  hauteur: 150,
+  pose: 54,
+  /** Furieux, le volcan l'aide : une pierre de temps en temps. */
+  colere: 170,
+};
+/** La lave brûle, mais fait rebondir : on peut toujours s'en sortir. */
+export const LAVE = { rebond: 7.4 };
+/** Une pluie de pierres en feu, une à la fois, toujours annoncée par un repère. */
+export const METEORE = { periode: 78, gravite: 0.09 };
+/** Un geyser : le sol bout (c'est le signal), puis la lave jaillit. */
+export const GEYSER = { alerte: 44, duree: 30, l: 26, h: 118 };
+/** Le mur de lave qui poursuit le héros : jamais plus loin que `retard` derrière l'écran. */
+export const COULEE = { retard: 10, h: 150 };
 /** Sur la glace, on démarre et on freine en glissant. */
 export const GLACE = 0.07;
 /** Les rafales du blizzard, contre la marche : elles se lèvent, soufflent, retombent. */

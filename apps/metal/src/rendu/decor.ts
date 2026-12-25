@@ -39,6 +39,17 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   'cristaux-glace': { dx: 0, dy: 60, r: 180, c: 'spectre' },
   'neon-poisson': { dx: 0, dy: 100, r: 130, c: 'spectre' },
   'neon-carotte': { dx: 0, dy: 98, r: 130, c: 'feu' },
+  'projo-volcan': { dx: 0, dy: 100, r: 150, c: 'feu' },
+  orgue: { dx: 0, dy: 110, r: 170, c: 'feu' },
+  'batterie-fer': { dx: 0, dy: 34, r: 110, c: 'feu' },
+  brasero: { dx: 0, dy: 48, r: 160, c: 'feu' },
+  'petit-volcan': { dx: 0, dy: 96, r: 170, c: 'feu' },
+  'arbre-braise': { dx: 0, dy: 84, r: 140, c: 'feu' },
+  cascade: { dx: 0, dy: 54, r: 210, c: 'feu' },
+  statue: { dx: 0, dy: 78, r: 130, c: 'feu' },
+  'rocher-lave': { dx: 0, dy: 24, r: 100, c: 'feu' },
+  mare: { dx: 0, dy: 16, r: 130, c: 'feu' },
+  'cristaux-lave': { dx: 0, dy: 28, r: 130, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
@@ -48,8 +59,11 @@ export interface Theme {
   lointains: { nom: NomSprite; vitesse: number; y: number; decalage: number }[];
   /** `dessus` : hauteur dessinée au-dessus de la ligne où l'on marche. */
   sol: { nom: NomSprite; dessus: number };
-  /** `coupe` : là où commencent les poteaux, étirés jusqu'au sol. */
-  passerelle: { nom: NomSprite; dessus: number; coupe: number };
+  /**
+   * `coupe` : là où commencent les poteaux, étirés jusqu'au sol. Suspendue, ce sont ses chaînes,
+   * au-dessus de `coupe`, qui montent jusqu'au plafond.
+   */
+  passerelle: { nom: NomSprite; dessus: number; coupe: number; suspendue?: boolean };
   /** Le tas qui barre la route et arrête les tirs. */
   barricade: NomSprite;
   /** Flaque qui ralentit et qui pique : fond, matière, reflet. */

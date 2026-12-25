@@ -506,6 +506,10 @@ test.describe('Vrai toucher du doigt', () => {
       [10, 10],
       [-10, 8],
     ];
+    // Sur une machine lente, la scène 3D finit de se monter après les boutons.
+    await expect
+      .poll(async () => (await surEcran(page, 'gardeManger-0', 0.5))?.devant, { timeout: 20_000 })
+      .toBe(true);
     let ouvert = false;
     for (let tour = 0; tour < 3 && !ouvert; tour++) {
       for (const [dx, dy] of essais) {
