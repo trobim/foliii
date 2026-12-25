@@ -581,6 +581,8 @@ function lireV6(x: Objet): Ferme | null {
     const r = (c as { rotation?: unknown }).rotation;
     disposition[id] = { i: c.i, j: c.j, rotation: estRotation(r) ? r : disposition[id].rotation };
   }
+  // Serre à champignons (facultative) : abîmée ou absente, la pousse recommence (`tenirSerre`).
+  if (estObjet(x.serre) && estInstant(x.serre.depuis)) base.serre = { depuis: x.serre.depuis };
   const course = lireCourse(x.course);
   const f = finirV6({ ...base, disposition, ...(course ? { course } : {}) }, absents);
   const cacheCache = lireCompteurCacheCache(x.cacheCache);

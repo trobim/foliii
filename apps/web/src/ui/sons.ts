@@ -99,7 +99,7 @@ export function sonDeLAction(
   // Potager et verger : on pose une graine ou un arbre, on cueille d'un « hop », et un fruit
   // (friandise) fait couiner de joie comme le champignon.
   if (action.type === 'planter' || action.type === 'planterArbre') return 'pose';
-  if (action.type === 'recolter' || action.type === 'cueillir') return 'hop';
+  if (['recolter', 'cueillir', 'cueillirSerre'].includes(action.type)) return 'hop';
   if (action.type === 'donnerRecolte') {
     return FRUITS.some((f) => f.id === action.recolte) ? 'couic' : 'crunch';
   }
