@@ -69,8 +69,7 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
     fini: 'Fantôme en aïoli',
   },
   usine: {
-    phrase:
-      'Le sol roule, le plafond tape, la soupe bout. Et le Méga-Mixeur a toujours soif.',
+    phrase: 'Le sol roule, le plafond tape, la soupe bout. Et le Méga-Mixeur a toujours soif.',
     fini: 'Mixeur débranché',
   },
 };
