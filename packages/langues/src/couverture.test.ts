@@ -9,7 +9,7 @@ import { ecouter, LANGUES } from './index';
 
 const RACINE = fileURLToPath(new URL('../../../', import.meta.url));
 const lire = (f: string): string => readFileSync(RACINE + f, 'utf8');
-const JEUX = ['commun', 'farm', 'metal', 'pop', 'guard'] as const;
+const JEUX = ['commun', 'farm', 'metal', 'pop', 'guard', 'machine'] as const;
 type Jeu = (typeof JEUX)[number];
 
 const dictionnaire = (l: string, jeu: Jeu): Record<string, string> =>

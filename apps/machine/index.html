@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr" translate="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#171c33" />
+    <!-- Essai montré par son adresse seulement : pas encore sur la page des jeux. -->
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="/manifest.webmanifest" vite-ignore />
+    <link rel="icon" href="/icones/foliii-48.png" type="image/png" vite-ignore />
+    <link rel="apple-touch-icon" href="/icones/foliii-180.png" vite-ignore />
+    <meta name="google" content="notranslate" />
+    <title>Popcorn Machine</title>
+  </head>
+  <body>
+    <section id="chargement">
+      <h1>Popcorn Machine</h1>
+      <p role="status">On remonte la mécanique…</p>
+      <button id="recharger" class="large" type="button" hidden>Réessayer</button>
+    </section>
+    <main id="jeu" hidden>
+      <canvas id="toile" role="img" aria-label="La cuisine du château"></canvas>
+      <a id="retour" class="rond" href="/" data-partir aria-label="Retour aux jeux"></a>
+      <button id="roue" class="rond" type="button" aria-label="Menu"></button>
+      <p id="mot" role="status"></p>
+      <button id="lancer" type="button"></button>
+    </main>
+    <div id="tourner">
+      <p>Tourne ton téléphone, la machine est large.</p>
+      <a class="large" href="/" data-partir>Changer de jeu</a>
+    </div>
+    <dialog id="fenetre" aria-label="Popcorn Machine"></dialog>
+    <script type="module" src="./src/depart.ts"></script>
+  </body>
+</html>

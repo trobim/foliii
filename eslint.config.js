@@ -31,6 +31,7 @@ export default tseslint.config(
       'apps/metal/src/regles/**/*.ts',
       'apps/pop/src/regles/**/*.ts',
       'apps/guard/src/regles/**/*.ts',
+      'apps/machine/src/regles/**/*.ts',
     ],
     ignores: ['**/*.test.ts'],
     rules: {
