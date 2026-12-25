@@ -4,6 +4,7 @@ import {
   ACHATS,
   AGRANDISSEMENTS_GARDE_MANGER,
   CONSTRUCTIONS,
+  EXTENSIONS_ACHETABLES,
   POTS_ACHETABLES,
   TEXTES_MARCHE,
   TEXTES_RESERVE,
@@ -17,6 +18,7 @@ import {
   idsRayon,
   pointsConfort,
   rayonDe,
+  rayonObjet,
   RAYONS,
   TC,
   type Rayon,
@@ -226,6 +228,30 @@ describe('les onglets de « Construire »', () => {
     expect(idsRayon(f, 'terrain').deja).toEqual(['cabane']);
     expect(carte(catalogue(f, 'terrain'), 'cabaneEtage')).toContain('avec-cadenas');
     expect(carte(catalogue(f, 'terrain'), 'cabaneManoir')).toBe('');
+  });
+
+  it('un seul terrain à la fois, dans l’ordre du panneau « À vendre »', () => {
+    let f = fermeDuMarche({ xp: 100000, pieces: 100000 });
+    const extensions = EXTENSIONS_ACHETABLES.map((e) => e.id);
+    for (const id of extensions) {
+      const proposes = idsRayon(f, 'terrain').aAcheter.filter((a) =>
+        (extensions as readonly string[]).includes(a),
+      );
+      expect(proposes).toEqual([id]);
+      const r = agir(f, { type: 'acheter', achat: id }, T0);
+      expect(r.ok, id).toBe(true);
+      f = r.ferme;
+    }
+  });
+
+  it('un objet rangé est dans la réserve de son onglet, plus dans « Déjà dans ta ferme »', () => {
+    const f = acheter(niveau5(1000), 'tunnel');
+    expect(idsRayon(f, 'jouets').deja).toContain('tunnel');
+    const r = agir(f, { type: 'rangerObjet', objet: 'tunnel' }, T0);
+    expect(idsRayon(r.ferme, 'jouets').deja).not.toContain('tunnel');
+    expect(idsRayon(r.ferme, 'jouets').aAcheter).not.toContain('tunnel');
+    expect(rayonObjet('mangeoire')).toBe('utile');
+    expect(rayonObjet('fleur1')).toBe('jouets');
   });
 
   it('les pots et les agrandissements du garde-manger ont leur dessin sur la carte d’achat', () => {

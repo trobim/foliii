@@ -3288,7 +3288,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {catalogue && (
         <Catalogue
           ferme={ferme}
-          onChoisir={setAchatOuvert}
+          onChoisir={(id) => {
+            // Un terrain : la carte dit de quel côté, comme le panneau de la scène.
+            const terrains = estExtension(id) ? marcheEnScene(ferme).terrains : null;
+            setCoteAchat(terrains?.cotes[0] ?? null);
+            setAchatOuvert(id);
+          }}
           onSortir={sortirDeLaReserve}
           onFermer={() => setCatalogue(false)}
         />

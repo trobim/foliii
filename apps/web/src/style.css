@@ -3655,7 +3655,6 @@ body,
   width: min(100%, 520px);
 }
 
-/* Place pour la croix en haut à droite : le titre reste centré sans la toucher. */
 .compte-onglets {
   display: flex;
   gap: var(--espace-2);
@@ -3873,8 +3872,7 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Page d'administration : plein écran comme le carnet, croix en haut à droite. */
-/* Le titre tient entre les deux colonnes de 64 px, même sur un petit téléphone. */
+/* Page d'administration : plein écran comme le carnet. */
 .admin-section {
   display: flex;
   flex-direction: column;
@@ -5484,15 +5482,13 @@ body,
   min-width: 0;
 }
 
-.construction.etat-niveau,
-.construction.etat-requiert {
+.construction.etat-niveau {
   background: var(--couleur-cache);
   border-color: var(--couleur-neutre-bord);
   border-style: dashed;
 }
 
-.construction.etat-niveau .construction-vignette,
-.construction.etat-requiert .construction-vignette {
+.construction.etat-niveau .construction-vignette {
   filter: grayscale(0.7) opacity(0.75);
 }
 

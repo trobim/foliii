@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   ACHATS,
   CONSTRUCTIONS,
+  EXTENSIONS_ACHETABLES,
   NOURRITURES,
   TEXTES_MARCHE,
   TEXTES_RESERVE,
@@ -54,19 +55,31 @@ export function rayonDe(achat: Achat): Rayon {
   return achat.effet.genre === 'places' ? 'terrain' : 'utile';
 }
 
+/** L'onglet d'un objet de la réserve : celui de son achat, sinon « Jouets » (petites plantes…). */
+export function rayonObjet(objet: ObjetId): Rayon {
+  const achat = ACHATS.find((a) => a.id === objet);
+  return achat ? rayonDe(achat) : 'jouets';
+}
+
 /**
- * Ce que montre un onglet : à acheter (d'un achat à étages, seulement le prochain), puis ce qu'on
- * a déjà (d'un achat à étages, seulement le dernier).
+ * Ce que montre un onglet : à acheter (d'un achat à étages, seulement le prochain ; des extensions,
+ * une seule à la fois, celle du panneau « À vendre » de la scène), puis ce qu'on a déjà dans la
+ * ferme (d'un achat à étages, seulement le dernier ; rien de ce qui est rangé dans la réserve).
  */
 export function idsRayon(ferme: Ferme, rayon: Rayon): { aAcheter: AchatId[]; deja: AchatId[] } {
   const achats = ACHATS.filter((a) => rayonDe(a) === rayon);
   const pris = (id: AchatId) => etatAchat(ferme, id).etat === 'achete';
+  const extensions: readonly AchatId[] = EXTENSIONS_ACHETABLES.map((e) => e.id);
+  const prochaine = extensions.find((id) => !pris(id));
+  const ranges: readonly string[] = reserveDe(ferme);
   return {
     aAcheter: achats
       .filter((a) => !pris(a.id) && (a.requiert === undefined || pris(a.requiert)))
+      .filter((a) => !extensions.includes(a.id) || a.id === prochaine)
       .map((a) => a.id),
     deja: achats
-      .filter((a) => pris(a.id) && !achats.some((b) => b.requiert === a.id && pris(b.id)))
+      .filter((a) => pris(a.id) && !ranges.includes(a.id))
+      .filter((a) => !achats.some((b) => b.requiert === a.id && pris(b.id)))
       .map((a) => a.id),
   };
 }
@@ -255,7 +268,7 @@ function LigneAchat({
       ) : (
         <p className={`construction-etat${verrou ? ' avec-cadenas' : ''}`}>
           {verrou && <Illustration emoji={ICONES_MARCHE.cadenas} classe="construction-cadenas" />}
-          {ligne?.texte}
+          {etat.etat === 'pasDePlace' ? L.pasDePlace : ligne?.texte}
         </p>
       )}
     </li>
@@ -276,7 +289,7 @@ export function Catalogue({
   rayonDepart = 'jouets',
 }: CatalogueProps) {
   const [rayon, setRayon] = useState<Rayon>(rayonDepart);
-  const reserve = reserveDe(ferme);
+  const reserve = reserveDe(ferme).filter((o) => rayonObjet(o) === rayon);
   const { aAcheter, deja } = idsRayon(ferme, rayon);
   const idBase = useId();
   const carte = useRef<HTMLDivElement>(null);
@@ -330,9 +343,7 @@ export function Catalogue({
           role="tabpanel"
           aria-labelledby={`${idBase}-${rayon}`}
         >
-          {onSortir && rayon === 'jouets' && reserve.length > 0 && (
-            <Reserve objets={reserve} onSortir={onSortir} />
-          )}
+          {onSortir && reserve.length > 0 && <Reserve objets={reserve} onSortir={onSortir} />}
           {aAcheter.length > 0 ? (
             <ul className="catalogue-liste">
               {aAcheter.map((id) => (

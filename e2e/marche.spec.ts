@@ -654,3 +654,21 @@ test.describe('Le marché du village', () => {
     expect(await pieces(page)).toBe(0);
   });
 });
+
+test.describe('Acheter depuis « Construire »', () => {
+  test('Construire : le prix ouvre la carte d’achat ; acheté, la fenêtre se ferme', async ({
+    page,
+  }) => {
+    await ouvrir(page, fermeV5({ pieces: 300 }));
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Construire').click();
+    const catalogue = page.getByRole('dialog', { name: 'Construire' });
+    await catalogue.getByRole('tab', { name: 'Utile' }).click();
+    await catalogue.getByTestId('construction-mangeoire').getByRole('button').click();
+    const carte = page.getByRole('dialog', { name: 'Mangeoire' });
+    await expect(carte).toBeVisible();
+    await carte.getByRole('button', { name: 'Acheter' }).click();
+    await expect(carte).toHaveCount(0);
+    await expect(catalogue).toHaveCount(0);
+  });
+});

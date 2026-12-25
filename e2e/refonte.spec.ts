@@ -251,6 +251,7 @@ test.describe('Piquou', () => {
   });
 });
 
+/** Les boutons visibles de moins de 48 px dans l'une ou l'autre dimension. */
 const petitsBoutons = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('button')]
@@ -432,9 +433,7 @@ test.describe('Éventail « + »', () => {
     expect(erreurs).toEqual([]);
   });
 
-  test('Construire : trois onglets, ce qui s’achète en haut, le prix ouvre la carte d’achat', async ({
-    page,
-  }) => {
+  test('Construire : trois onglets, ce qui s’achète en haut, rien ne déborde', async ({ page }) => {
     await ouvrir(page);
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Construire').click();
@@ -598,7 +597,6 @@ test.describe('Écran dégagé et cibles tactiles', () => {
     expect(part).toBeLessThanOrEqual(0.2);
   });
 
-  /** Les boutons visibles de moins de 48 px dans l'une ou l'autre dimension. */
   test('les coins (barre du haut, Réglages, Courrier, +) ont la même hauteur, les mêmes marges et sont alignés ; Recentrer au-dessus du +', async ({
     page,
   }) => {
