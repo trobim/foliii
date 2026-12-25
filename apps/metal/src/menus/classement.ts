@@ -6,6 +6,9 @@ import { image, LIEUX, NOMS, nombre } from './index';
 /** Tous les niveaux ensemble, ou un seul. */
 export type Onglet = 'total' | NiveauMetal;
 
+/** Un score sur un niveau pas encore sorti ne peut pas être vrai : il ne compte pas. */
+const SORTIS = NIVEAUX_METAL.filter((n) => n in NIVEAUX);
+
 export interface Rang {
   rang: number;
   pseudo: string;
@@ -20,7 +23,7 @@ export interface Rang {
  */
 export function classer(lignes: readonly LigneClassementMetal[], onglet: Onglet): Rang[] {
   const joueurs = lignes.flatMap(({ pseudo, moi, records }) => {
-    const niveaux = onglet === 'total' ? NIVEAUX_METAL : [onglet];
+    const niveaux = onglet === 'total' ? SORTIS : [onglet];
     const siens = niveaux.flatMap((n) => records[n] ?? []);
     // Au total, la tête du héros qui a fait le plus gros score.
     const meilleur = siens.reduce((a, b) => (b.score > a.score ? b : a), siens[0]!);
@@ -53,7 +56,7 @@ export function astuce(
 }
 
 export function htmlOnglets(choisi: Onglet): string {
-  const onglets: Onglet[] = ['total', ...NIVEAUX_METAL.filter((n) => n in NIVEAUX)];
+  const onglets: Onglet[] = ['total', ...SORTIS];
   return onglets
     .map(
       (o) => `<button class="plaque ${o === choisi ? 'feu' : ''}" type="button" data-fait="onglet"

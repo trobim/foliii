@@ -6,6 +6,7 @@ import {
   PARTIE_METAL_MAX_OCTETS,
   NiveauMetalSchema,
   PartieMetalSchema,
+  PseudoSchema,
   RECORD_METAL_MAX,
   RecordMetalSchema,
   RevisionSchema,
@@ -59,7 +60,10 @@ metal.get('/parties', async (c) => {
 metal.get('/classement', async (c) => {
   const { depot } = c.get('deps');
   const moi = c.get('joueur');
-  const amis = (await depot.listerAmities(moi.id)).filter((l) => l.etat === 'amis');
+  const amis = (await depot.listerAmities(moi.id)).filter(
+    // Un compte effacé à l'instant n'a plus de pseudo : il ne doit pas bloquer tout le classement.
+    (l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success,
+  );
   const joueurs = [
     { id: moi.id, pseudo: moi.pseudo, moi: true },
     ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),

@@ -207,6 +207,12 @@ test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ 
   await bouton(page, 'POTAGER').click();
   await expect(rangs.nth(0)).toContainText('Zoe');
   await expect(page.locator('#astuce')).toContainText('Personne devant toi');
+  // Session finie : on le dit, au lieu d'accuser le réseau.
+  await page.route('**/api/compte/rafraichir', (r) => r.fulfill({ status: 401, json: {} }));
+  await page.route('**/api/metal/classement', (r) => r.fulfill({ status: 401, json: {} }));
+  await bouton(page, 'Retour').click();
+  await bouton(page, 'RECORDS').click();
+  await expect(page.locator('#astuce')).toContainText('Reconnecte-toi');
   await bouton(page, 'Retour').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
 });

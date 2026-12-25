@@ -232,6 +232,17 @@ dl {
   font-size: clamp(11px, 3vh, 15px);
 }
 
+/* Très petit écran : les deux boutons du coin s'empilent au lieu de couvrir le menu. */
+@media (max-width: 639px) {
+  .coins {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .coin {
+    justify-content: center;
+  }
+}
+
 /* Cadres d'acier : parties et héros. Celui qui est choisi chauffe. */
 .cadre {
   display: flex;

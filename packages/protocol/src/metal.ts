@@ -93,7 +93,7 @@ export type ConflitMetal = z.infer<typeof ConflitMetalSchema>;
  */
 export const RECORD_METAL_MAX = 200_000;
 
-/** Un record : le meilleur score sur un niveau fini, et le héros qui l'a fait. */
+/** Un record : le meilleur score sur un niveau fini, et le héros de la partie quand il est arrivé. */
 export const RecordMetalSchema = z.object({
   score: z.number().int().min(1).max(RECORD_METAL_MAX),
   heros: HerosMetalSchema,

@@ -158,6 +158,7 @@ function aller(vers: Ecran): void {
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
   if (vers === 'titre' || (vers === 'parties' && !partie())) courante = parties.recente?.id ?? null;
+  const desRecords = ecran === 'records';
   ecran = vers;
   document.documentElement.dataset.ecran = vers;
   for (const s of document.querySelectorAll<HTMLElement>('.ecran'))
@@ -171,7 +172,8 @@ function aller(vers: Ecran): void {
   if (vers === 'carte') {
     const p = partie();
     if (!p) return aller('titre');
-    niveauVu = niveauEssai ?? niveauActuel(p);
+    // Au retour des records, le niveau regardé reste choisi.
+    if (!desRecords) niveauVu = niveauEssai ?? niveauActuel(p);
   }
   montrer();
   if (vers !== 'jeu')
@@ -218,9 +220,11 @@ function montrer(): void {
   } else if (ecran === 'records') {
     $('#onglets').innerHTML = htmlOnglets(onglet);
     remplirClassement($('#classement'), Array.isArray(classement) ? classement : [], onglet);
-    $('#astuce').textContent = parties.dansLeCompte
-      ? astuce(classement, onglet)
-      : 'Connecte-toi sur la page des jeux pour défier tes copains.';
+    $('#astuce').textContent = !parties.dansLeCompte
+      ? 'Connecte-toi sur la page des jeux pour défier tes copains.'
+      : parties.sessionFinie
+        ? 'Reconnecte-toi sur la page des jeux pour voir les scores.'
+        : astuce(classement, onglet);
   } else if (ecran === 'options') {
     montrerOptions();
   } else if (ecran === 'gagne') {
@@ -529,13 +533,20 @@ window.addEventListener('keydown', (e) => {
     else if (ecran === 'jeu') pause();
     else flecheRetour();
   } else if (ecran !== 'jeu' && e.code.startsWith('Arrow')) {
-    deplacerChoix(e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : -1);
+    if (e.code === 'ArrowUp' || e.code === 'ArrowDown') monter(e.code === 'ArrowDown' ? 1 : -1);
+    else deplacerChoix(e.code === 'ArrowRight' ? 1 : -1);
     e.preventDefault();
   }
 });
 
 function flecheRetour(): void {
   document.querySelector<HTMLElement>('.ecran:not([hidden]) .retour')?.click();
+}
+
+/** Haut et bas : le bouton d'à côté, sauf dans les records où ils font défiler la liste. */
+function monter(sens: 1 | -1): void {
+  if (ecran === 'records') $('#classement').scrollBy({ top: sens * 92 });
+  else deplacerChoix(sens);
 }
 
 function deplacerChoix(sens: 1 | -1): void {
@@ -559,8 +570,10 @@ function manette(): Commande {
   if (neuf('pause') && ecran === 'pause') aller('jeu');
   else if (neuf('pause')) pause();
   else if (ecran !== 'jeu') {
-    if (neuf('droite') || neuf('bas')) deplacerChoix(1);
-    else if (neuf('gauche') || neuf('haut')) deplacerChoix(-1);
+    if (neuf('droite')) deplacerChoix(1);
+    else if (neuf('gauche')) deplacerChoix(-1);
+    else if (neuf('bas')) monter(1);
+    else if (neuf('haut')) monter(-1);
     else if (neuf('saut') || neuf('solo')) (document.activeElement as HTMLElement | null)?.click();
     else if (neuf('tir')) flecheRetour();
   }
