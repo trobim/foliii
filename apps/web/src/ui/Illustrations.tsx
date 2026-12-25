@@ -750,6 +750,48 @@ function Flamme() {
   );
 }
 
+/** Monde Jungle : une feuille dodue et sa nervure (jauge de confiance, voyage, fête). */
+function Feuille() {
+  return (
+    <>
+      <path d="M8 42c3-5 7-9 12-13" fill="none" {...T} strokeWidth={5} />
+      <path
+        d="M41 6c2 14-1 25-10 30-7 4-15 2-18-4-3-7 1-14 8-18 6-4 13-4 20-8z"
+        fill="#7cc25a"
+        {...T}
+      />
+      <path
+        d="M34 14c-5 7-11 12-18 18M27 20l1 7M22 25l-6-1"
+        fill="none"
+        stroke="#d9f2bf"
+        strokeWidth={2.6}
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+/** Monde Jungle : la fleur géante du grand arbre. */
+function FleurGeante() {
+  return (
+    <>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <ellipse
+          key={a}
+          cx={24}
+          cy={13}
+          rx={8}
+          ry={9.5}
+          fill="#f59bbb"
+          transform={`rotate(${a} 24 25)`}
+          {...T}
+        />
+      ))}
+      <circle cx={24} cy={25} r={6} fill="#ffd257" {...T} />
+    </>
+  );
+}
+
 /** Monde Volcan : trois souffles qui s'enroulent (bouton Souffler). */
 function Souffle() {
   const traits = [
@@ -1299,6 +1341,8 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '❄️': Flocon,
   '🔥': Flamme,
   '💨': Souffle,
+  '🍃': Feuille,
+  '🌸': FleurGeante,
   '🎁': PaquetCadeau,
   /* Tutoriel (clés internes de l'interface, voir ICONES_TUTO). */
   '🪺': NidBebe,

@@ -5,6 +5,7 @@ import {
   FENETRE_FOND,
   HAUTEUR_FOND,
   HORIZON,
+  planEtoiles,
   planNuages,
 } from './cielPeint';
 
@@ -41,6 +42,16 @@ describe('fond de la Prairie', () => {
     // Vue de dessus, le haut de la fenêtre est sous tous les nuages.
     const bas = Math.max(...nuages.flat().map((b) => b.y + b.r));
     expect(hautFenetre(1) * HAUTEUR_FOND).toBeGreaterThan(bas);
+  });
+
+  it('les étoiles de la nuit sont toutes au-dessus de l’horizon', () => {
+    const etoiles = planEtoiles();
+    expect(etoiles.length).toBeGreaterThan(200);
+    for (const e of etoiles) {
+      expect(e.y + e.r).toBeLessThan(HAUTEUR_FOND * HORIZON);
+      expect(e.eclat).toBeGreaterThanOrEqual(0);
+      expect(e.eclat).toBeLessThanOrEqual(1);
+    }
   });
 
   it('un tour complet de caméra ramène le même ciel', () => {

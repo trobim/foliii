@@ -14,6 +14,7 @@ import {
   REPRODUCTION,
   SOINS,
   type MondeAventureId,
+  type TypeId,
 } from '@foliii/content';
 import { capaciteCabane } from './achats';
 import { HEURE, typeDe } from './etat';
@@ -33,7 +34,7 @@ import type {
 } from './types';
 
 /** Flux de hasard de chaque monde (voir `hasardNumero` ; 1 à 7 sont déjà pris). Ne change jamais. */
-const FLUX: Readonly<Record<MondeAventureId, number>> = { volcan: 11 };
+const FLUX: Readonly<Record<MondeAventureId, number>> = { volcan: 11, jungle: 12, espace: 13 };
 
 const msg = (
   monde: MondeAventureId,
@@ -296,11 +297,31 @@ const repaireFerme = (monde: MondeAventureId, etat: EtatMonde) =>
     msg(monde, 'heros.indice', { n: MONDES[monde].heros.adoptesAvant - etat.adoptes }),
   );
 
-/** Le défi du héros est gagné : il rejoint la ferme, ou attend une place sans rien perdre. */
+/**
+ * Le défi du héros est gagné : il rejoint la ferme, ou attend une place sans rien perdre. Un héros
+ * qui vit déjà à la ferme (Chocolat, Popcorn) gagne son pouvoir.
+ */
 function gagnerHeros(f: Ferme, monde: MondeAventureId): ResultatAgirMonde {
   const { heros, recompenses } = MONDES[monde];
   const etat = mondeDe(f, monde);
-  if (heros.rejoint && fermePleine(f)) {
+  if (!heros.rejoint) {
+    return {
+      ok: true,
+      ferme: avecMonde(
+        {
+          ...f,
+          xp: f.xp + recompenses.heros.xp,
+          pieces: f.pieces + recompenses.heros.pieces,
+        },
+        monde,
+        { ...etat, heros: { gagne: true, retrouve: true } },
+      ),
+      message: msg(monde, 'heros.gagne'),
+      detail: { monde, pouvoir: heros.type },
+      evenements: [],
+    };
+  }
+  if (fermePleine(f)) {
     return {
       ok: true,
       ferme: avecMonde(f, monde, { ...etat, heros: { gagne: true, retrouve: false } }),
@@ -434,6 +455,15 @@ export function etatMonde(ferme: Ferme, monde: MondeAventureId, maintenant: numb
           : 'defi',
   };
 }
+
+/** Ce héros a gagné son pouvoir dans son monde (Chocolat : des fleurs sous ses pas ; Popcorn : il vole). */
+export const aSonPouvoir = (ferme: Ferme, type: TypeId): boolean =>
+  MONDES_AVENTURE_IDS.some(
+    (id) =>
+      MONDES[id].heros.type === type &&
+      !MONDES[id].heros.rejoint &&
+      ferme.mondes?.[id]?.heros.gagne === true,
+  );
 
 /** Le texte du repaire du héros : fermé (et combien d'adoptions il manque), défi, ou vide. */
 export function messageRepaire(ferme: Ferme, monde: MondeAventureId): Message {

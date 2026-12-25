@@ -5,7 +5,7 @@
  * Module pur (pas de Three.js) : testé seul.
  */
 import { hasardFixe, type Ile } from './plan';
-import { rayonPortails } from './horizonPlan';
+import { portailSur, portailsDe, rayonPortails } from './horizonPlan';
 
 /** Un arbre : pied (x, z), taille du houppier, hauteur relative, teinte (0-1), forme (0-2). */
 export interface Arbre {
@@ -89,20 +89,20 @@ export function arbresDe(ile: Ile): Arbre[] {
 
 /**
  * Le décor de la clairière : des massifs de fleurs et de buissons le long de la lisière, quelques
- * cailloux et champignons, deux souches et deux bancs. Rien devant les portails ni sur l'île.
+ * cailloux et champignons, deux souches et deux bancs. Rien devant les portails ni sur l'île ;
+ * `ferme` : avec la place de tous les portails de la ferme (faux dans les mondes).
  */
-export function clairiereDe(ile: Ile): DecorClairiere[] {
+export function clairiereDe(ile: Ile, ferme = true): DecorClairiere[] {
   const bord = bordForet(ile);
   const r = rayonPortails(ile);
+  // Ceux de la ferme, et le milieu de chaque côté (villageois ; « Ferme » dans les mondes).
   const portails = [
-    [ile.centreX - r, ile.centreZ],
-    [ile.centreX + r, ile.centreZ],
-    [ile.centreX, ile.centreZ - r],
-    [ile.centreX, ile.centreZ + r],
-  ] as const;
+    ...(ferme ? portailsDe(ile) : []),
+    ...(['gauche', 'droite', 'fond', 'devant'] as const).map((cote) => portailSur(ile, cote)),
+  ];
   const libre = (x: number, z: number) =>
     !(x > ile.xMin - 0.4 && x < ile.xMax + 0.4 && z > ile.zMin - 0.4 && z < ile.zMax + 0.4) &&
-    portails.every(([px, pz]) => Math.hypot(x - px, z - pz) > 2.4);
+    portails.every((p) => Math.hypot(x - p.x, z - p.z) > 2.4);
   const decor: DecorClairiere[] = [];
   const n = Math.round(bord * 9);
   for (let k = 0; k < n; k++) {

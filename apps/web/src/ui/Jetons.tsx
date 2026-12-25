@@ -395,7 +395,7 @@ export function MondeClavier({
   onSauvage,
   onHeros,
   onRepaire,
-  onPortail,
+  onRentrer,
 }: {
   monde: MondeAventureId;
   sauvages: readonly string[];
@@ -404,7 +404,8 @@ export function MondeClavier({
   onSauvage: (id: string) => void;
   onHeros: () => void;
   onRepaire: () => void;
-  onPortail: () => void;
+  /** Le portail « Ferme ». */
+  onRentrer: () => void;
 }) {
   const L = TEXTES_MONDES[monde].libelles;
   return (
@@ -432,7 +433,7 @@ export function MondeClavier({
       <button type="button" className="bouton jeton-bouton" onClick={onRepaire}>
         {L.repaire}
       </button>
-      <button type="button" className="bouton jeton-bouton" onClick={onPortail}>
+      <button type="button" className="bouton jeton-bouton" onClick={onRentrer}>
         {L.rentrer}
       </button>
     </div>

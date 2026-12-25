@@ -5,6 +5,7 @@ import type {
   AchatId,
   CoteFerme,
   Heros,
+  MondeAventureId,
   NidId,
   NourritureId,
   PotId,
@@ -27,6 +28,7 @@ import {
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
 import { Menage, Saletes, Sol } from './Decor';
+import { FleursChocolat } from './FleursChocolat';
 import { ClotureModele, PiquouModele } from './DecorModeles';
 import { Maison, type FantomeModule, type PlaceFantome } from './Maison';
 import {
@@ -66,6 +68,7 @@ import { englobant, rectTerrain } from './terrainsPlan';
 import { SANS_BANDES, bandesDeCle, cleBandes, type BandesScene } from './formeScene';
 import {
   casesOccupees,
+  surCaseOccupee,
   cheminEnScene,
   cleCase,
   placementDepart,
@@ -93,7 +96,7 @@ import {
 } from './plan';
 import { ContexteForme } from './planContexte';
 import { Marche } from './Marche';
-import { Horizon } from './Horizon';
+import { Horizon, type PortailsMondes } from './Horizon';
 import type { ColonnesScene } from './aventurePlan';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
@@ -289,9 +292,13 @@ export interface PrairieProps {
   porteGlace?: { ouverte: boolean; niveau: number } | null | undefined;
   /** Appui sur la place des cristaux (zone généreuse : toute la place). */
   onToucherPorteGlace?: (() => void) | undefined;
-  /** Le portail du Volcan (niveau atteint ou non) ; `null` ou absent : éteint, sans pancarte. */
-  portailVolcan?: { ouvert: boolean; niveau: number } | null | undefined;
-  onToucherPortailVolcan?: (() => void) | undefined;
+  /** Chocolat a son pouvoir (Jungle) : des fleurs poussent sous les pas de ce cochon d'Inde. */
+  fleursDe?: string | null | undefined;
+  /** Popcorn a son pouvoir (Espace) : ce cochon d'Inde vole au-dessus de l'herbe. */
+  voleDe?: string | null | undefined;
+  /** Les portails des mondes d'après la Neige ; `null` ou absent : éteints, sans pancarte. */
+  portailsMondes?: PortailsMondes | null | undefined;
+  onToucherPortailMonde?: ((monde: MondeAventureId) => void) | undefined;
   /**
    * Coin des aventures : colonnes de la place des cristaux et de la course dans la bande du fond
    * (celles de la ferme, ou celles du glissé en cours). Absent : AVENTURES.depart.
@@ -542,8 +549,10 @@ export function Prairie({
   onToucherGardeManger: toucherGardeManger,
   porteGlace = null,
   onToucherPorteGlace,
-  portailVolcan = null,
-  onToucherPortailVolcan,
+  fleursDe = null,
+  voleDe = null,
+  portailsMondes = null,
+  onToucherPortailMonde,
   etageVu = null,
   fantomeModule = null,
   placesModule,
@@ -1006,8 +1015,8 @@ export function Prairie({
             neigeOuverte={porteGlace?.ouverte ?? false}
             niveauNeige={porteGlace ? porteGlace.niveau : null}
             onToucherNeige={enJeu || !porteGlace ? undefined : onToucherPorteGlace}
-            volcan={portailVolcan}
-            onToucherVolcan={enJeu || !portailVolcan ? undefined : onToucherPortailVolcan}
+            mondes={portailsMondes}
+            onToucherMonde={enJeu || !portailsMondes ? undefined : onToucherPortailMonde}
             onToucherCourse={onToucherCourse}
             onAutre={() => onSelection(null)}
             course={course}
@@ -1038,9 +1047,19 @@ export function Prairie({
                 absent={enJeu && id === idChocolat}
                 retour={id === idChocolat ? retour : null}
                 etageVu={etageVu}
+                vole={id === voleDe}
               />
             );
           })}
+          {/* Pas pendant le cache-cache : ses fleurs diraient où elle se cache. */}
+          {fleursDe && !enJeu && (
+            <FleursChocolat
+              id={fleursDe}
+              positions={positions}
+              libre={(x, z) => !surCaseOccupee(prises, x, z, 0, plan.taille)}
+              immobile={mouvementReduit}
+            />
+          )}
           {cacheCache && (
             <CacheCache3D
               partie={cacheCache.partie}

@@ -19,6 +19,8 @@
 import { ACHATS, CONSTRUCTIONS, type AchatId } from './marche';
 import { CACHE_CACHE } from './cacheCache';
 import { NEIGE } from './neige';
+import { ESPACE } from './espace';
+import { JUNGLE } from './jungle';
 import { VOLCAN } from './volcan';
 
 /** Niveau du joueur qui débloque un achat (lu dans ACHATS). */
@@ -42,7 +44,7 @@ const NIVEAU_CONSTRUIRE = Math.min(...CONSTRUCTIONS.map(niveauAchat));
  * - `villageois` : le premier villageois qui attend à la barrière ;
  * - `terrain` : la pancarte du terrain à acheter (extensions) ;
  * - `porteGlace` : la porte de glace (monde Neige) ;
- * - `portailVolcan` : le portail du monde Volcan ;
+ * - `portailVolcan`, `portailJungle`, `portailEspace` : le portail de ce monde ;
  * - `cochonEnvie` : le cochon d'Inde qui a une envie en ce moment.
  */
 export type CibleSceneTuto =
@@ -57,6 +59,8 @@ export type CibleSceneTuto =
   | 'terrain'
   | 'porteGlace'
   | 'portailVolcan'
+  | 'portailJungle'
+  | 'portailEspace'
   | 'cochonEnvie';
 
 /**
@@ -239,6 +243,8 @@ export const NOUVEAUTES_IDS = [
   'perou',
   'neige',
   'volcan',
+  'jungle',
+  'espace',
 ] as const;
 export type IdNouveau = (typeof NOUVEAUTES_IDS)[number];
 
@@ -422,6 +428,30 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
     bouton: 'Voir',
     declencheur: { genre: 'niveau', niveau: VOLCAN.niveauDeblocage },
     cible: scene('portailVolcan'),
+  },
+  {
+    id: 'jungle',
+    titre: 'Nouveau : le Val Liane !',
+    lignes: [
+      'Le portail de la Jungle est ouvert.',
+      'Trouve les Liane cachées dans les feuilles.',
+      'Chocolat y cherche son pouvoir.',
+    ],
+    bouton: 'Voir',
+    declencheur: { genre: 'niveau', niveau: JUNGLE.niveauDeblocage },
+    cible: scene('portailJungle'),
+  },
+  {
+    id: 'espace',
+    titre: 'Nouveau : la Baie des Comètes !',
+    lignes: [
+      'Le portail de l’Espace est ouvert.',
+      'Suis les Comète de planète en planète.',
+      'Popcorn rêve d’y apprendre à voler.',
+    ],
+    bouton: 'Voir',
+    declencheur: { genre: 'niveau', niveau: ESPACE.niveauDeblocage },
+    cible: scene('portailEspace'),
   },
 ];
 
@@ -615,19 +645,11 @@ export const GUIDE: readonly TuileGuide[] = [
     cartes: [
       depuisNouveau('neige', 'Le Mont Givre'),
       {
-        titre: 'Le Mont Braise',
-        lignes: [
-          `Le portail du Volcan s’ouvre au niveau ${VOLCAN.niveauDeblocage}.`,
-          'Suis les Braise de pierre en pierre.',
-          'Mimou t’attend dans son petit cratère.',
-        ],
-      },
-      {
         titre: 'Les mondes',
         lignes: [
-          'Neige, Volcan, Espace et Jungle.',
-          'Mimou et Poupi t’attendent là-bas.',
-          'La Neige s’ouvre en premier.',
+          `Niveau ${VOLCAN.niveauDeblocage} : le Volcan. Mimou t’y attend.`,
+          `Niveau ${JUNGLE.niveauDeblocage} : la Jungle, par le Volcan.`,
+          `Niveau ${ESPACE.niveauDeblocage} : l’Espace, par le Volcan aussi.`,
         ],
       },
     ],

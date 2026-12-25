@@ -1,5 +1,5 @@
 /** Morceaux 3D communs aux jeux des mondes : la caméra qui cadre, Popcorn et ses copains. */
-import { useRef, type JSX, type RefObject } from 'react';
+import { useRef, type JSX, type ReactNode, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector3, type Group, type PerspectiveCamera } from 'three';
 import type { TypeId } from '@foliii/content';
@@ -64,6 +64,7 @@ export function CochonJeu({
   taille = 1,
   tour = 0,
   ombre = true,
+  children,
 }: {
   racine: RefObject<Group | null>;
   corps: RefObject<Group | null>;
@@ -75,12 +76,15 @@ export function CochonJeu({
   /** Cap de départ. */
   tour?: number;
   ombre?: boolean;
+  /** Ce qu'il porte (casque, cape), dans son repère. */
+  children?: ReactNode;
 }): JSX.Element {
   return (
     <group ref={racine} rotation={[0, tour, 0]}>
       <group ref={corps}>
         <group scale={ECHELLE_COCHON * taille}>
           <CochonModele graine={graine} type={type} nom={nom ?? graine} palette={palette} />
+          {children}
         </group>
       </group>
       {ombre && (

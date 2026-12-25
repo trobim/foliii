@@ -46,6 +46,8 @@ export interface ChoixClavier {
   cle: string;
   nom: string;
   faire: () => void;
+  /** Le bouton prend (ou perd) le focus au clavier : la scène peut montrer ce qu'il vise. */
+  viser?: (oui: boolean) => void;
 }
 
 export function EcranJeu({
@@ -152,7 +154,13 @@ export function EcranJeu({
       {clavier.length > 0 && (
         <div ref={barre} className="aventure-clavier" tabIndex={-1}>
           {clavier.map((c) => (
-            <button key={c.cle} type="button" onClick={c.faire}>
+            <button
+              key={c.cle}
+              type="button"
+              onClick={c.faire}
+              onFocus={(ev) => c.viser?.(ev.currentTarget.matches(':focus-visible'))}
+              onBlur={() => c.viser?.(false)}
+            >
               {c.nom}
             </button>
           ))}

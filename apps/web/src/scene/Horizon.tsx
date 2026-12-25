@@ -2,7 +2,7 @@
  * Le pré sans fin (choix de Fabio, 25 décembre 2026, rendu BRUME-A4) : plus d'île qui flotte ni de
  * nuages autour. Le sol en cases continue dans toutes les directions jusqu'à l'horizon ; le bas de
  * l'écran est toujours plein de cases, et le loin (le haut de l'écran, de quelque côté qu'on
- * tourne) s'efface très lentement dans une brume pastel, jusqu'à rien. Au milieu des quatre côtés
+ * tourne) s'efface très lentement dans une brume pastel, jusqu'à rien. Le long des quatre côtés
  * de la ferme, les portails en pierre (l'arche des villageois, horizonPlan.ts) : tout passe par
  * eux. Un portail ouvert tourbillonne dans la couleur de son monde et laisse filer des étincelles ;
  * un portail pas encore atteint est éteint (arche vide), avec la pancarte du niveau s'il est connu.
@@ -34,7 +34,7 @@ import { portailSur, portailsDe, type IdPortail, type PortailMonde as Pose } fro
 import { GEO_HALO, OUVERTURE, PorteSecours, textureTourbillon } from './Porte';
 import { Modele } from './Modele';
 import { PORTE } from './portePlan';
-import { ORIGINES } from '@foliii/content';
+import { MONDES_AVENTURE_IDS, ORIGINES, type MondeAventureId } from '@foliii/content';
 import { Foret } from './Foret';
 import { PanneauNom } from './PanneauNom';
 
@@ -244,6 +244,9 @@ interface EtatPortail {
 }
 const ETEINT: EtatPortail = { ouvert: false, niveau: null };
 
+/** Chaque monde d'après la Neige : ouvert, ou éteint avec la pancarte du niveau qui l'ouvre. */
+export type PortailsMondes = Readonly<Record<MondeAventureId, { ouvert: boolean; niveau: number }>>;
+
 export interface HorizonProps {
   palette: Palette;
   ile: Ile;
@@ -252,9 +255,9 @@ export interface HorizonProps {
   /** Niveau qui ouvre la Neige (pancarte du portail éteint), `null` : pas de pancarte. */
   niveauNeige: number | null;
   onToucherNeige?: (() => void) | undefined;
-  /** Le portail du Volcan : ouvert, ou éteint avec la pancarte du niveau qui l'ouvre. */
-  volcan?: { ouvert: boolean; niveau: number } | null | undefined;
-  onToucherVolcan?: (() => void) | undefined;
+  /** Les portails des mondes d'après la Neige ; absent : éteint, sans pancarte. */
+  mondes?: PortailsMondes | null | undefined;
+  onToucherMonde?: ((monde: MondeAventureId) => void) | undefined;
   onToucherCourse?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
   /** La course est là (sinon son portail reste éteint). */
@@ -268,8 +271,8 @@ export function Horizon({
   neigeOuverte,
   niveauNeige,
   onToucherNeige,
-  volcan = null,
-  onToucherVolcan,
+  mondes = null,
+  onToucherMonde,
   onToucherCourse,
   onAutre,
   course = true,
@@ -280,12 +283,12 @@ export function Horizon({
   const etats: Partial<Record<IdPortail, EtatPortail>> = {
     course: { ouvert: course, niveau: null, onToucher: onToucherCourse },
     neige: { ouvert: neigeOuverte, niveau: niveauNeige, onToucher: onToucherNeige },
-    volcan: {
-      ouvert: volcan?.ouvert ?? false,
-      niveau: volcan?.niveau ?? null,
-      onToucher: onToucherVolcan,
-    },
   };
+  if (mondes) {
+    for (const id of MONDES_AVENTURE_IDS) {
+      etats[id] = { ...mondes[id], onToucher: onToucherMonde && (() => onToucherMonde(id)) };
+    }
+  }
   return (
     <group name="pre-et-portails">
       <PreSansFin ile={ile} teintes={palette.sol.tuiles.herbe} brume={palette.ambiance.brume} />

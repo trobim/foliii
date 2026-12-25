@@ -15,10 +15,16 @@
  * Ce fichier n'importe que des types de ./index (pas de valeur), comme neige.ts.
  * ========================================================================== */
 import type { MondeId, TypeId } from './index';
+import { ESPACE, TEXTES_ESPACE } from './espace';
+import { JUNGLE, TEXTES_JUNGLE } from './jungle';
 import { TEXTES_VOLCAN, VOLCAN } from './volcan';
 
 /** Les mondes ouverts qui suivent la règle commune, dans l'ordre où ils s'ouvrent. */
-export const MONDES_AVENTURE_IDS = ['volcan'] as const satisfies readonly MondeId[];
+export const MONDES_AVENTURE_IDS = [
+  'volcan',
+  'jungle',
+  'espace',
+] as const satisfies readonly MondeId[];
 export type MondeAventureId = (typeof MONDES_AVENTURE_IDS)[number];
 
 export interface ReglageMonde {
@@ -39,7 +45,7 @@ export interface ReglageMonde {
     type: TypeId;
     /** Adoptions (au total) avant que son repaire s'ouvre. */
     adoptesAvant: number;
-    /** Il rejoint la ferme quand son défi est gagné. */
+    /** Il rejoint la ferme quand son défi est gagné ; faux : il y vit déjà, il gagne son pouvoir. */
     rejoint: boolean;
   };
   recompenses: {
@@ -95,10 +101,16 @@ export interface TextesMonde {
   carnet: { cadenasNiveau: string; indiceSauvage: string; indiceHeros: string };
 }
 
-export const MONDES: Readonly<Record<MondeAventureId, ReglageMonde>> = { volcan: VOLCAN };
+export const MONDES: Readonly<Record<MondeAventureId, ReglageMonde>> = {
+  volcan: VOLCAN,
+  jungle: JUNGLE,
+  espace: ESPACE,
+};
 
 export const TEXTES_MONDES: Readonly<Record<MondeAventureId, TextesMonde>> = {
   volcan: TEXTES_VOLCAN,
+  jungle: TEXTES_JUNGLE,
+  espace: TEXTES_ESPACE,
 };
 
 export const estMondeAventure = (id: string): id is MondeAventureId =>

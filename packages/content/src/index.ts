@@ -45,6 +45,8 @@ export * from './aventureNeige';
 /* Les hybrides Neige × Prairie : une version givrée de chaque race (voir hybrides.ts). */
 export * from './mondes';
 export * from './volcan';
+export * from './jungle';
+export * from './espace';
 
 export * from './hybrides';
 import { RECETTES_HYBRIDES, TYPES_HYBRIDES } from './hybrides';
@@ -709,6 +711,8 @@ export interface VisuelType {
   rosettes?: true;
   /** Une rosette sur le front. */
   couronne?: true;
+  /** Étoiles brodées sur le dos, de la deuxième teinte (Comète). */
+  etoiles?: true;
   /** Poil frisé ou bouclé. */
   frise?: true;
   /** Consigne courte pour le rendu Gemini puis Meshy (style « jouet en feutrine »). */
@@ -1015,6 +1019,7 @@ export const TYPES: readonly TypeCochon[] = [
       robes: ['unicolore'],
       teintes: ['#3d4a7a', '#fff1b8'],
       duvet: 0.3,
+      etoiles: true,
       description: 'Cochon d’Inde rond en feutrine bleu nuit, petites étoiles jaune pâle brodées.',
     },
   },

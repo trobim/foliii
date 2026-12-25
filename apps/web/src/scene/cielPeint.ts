@@ -23,12 +23,15 @@ export interface CouleursFond {
   horizon: string;
   solLoin: string;
   solLoinFonce: string;
+  /** Ciel de nuit : encore profond à mi-hauteur, le rose seulement près de l'horizon. */
+  cielNuit?: string | undefined;
 }
 
 /** Étapes du dégradé (position de 0 = haut à 1 = bas, couleur). */
 export function etapesFond(c: CouleursFond): Array<[number, string]> {
   return [
     [0, c.cielHaut],
+    ...(c.cielNuit ? ([[0.11, c.cielNuit]] satisfies Array<[number, string]>) : []),
     [0.2, c.cielMilieu],
     [HORIZON - 0.06, c.cielBas],
     [HORIZON, c.horizon],
@@ -79,15 +82,43 @@ export function planNuages(graine = 7, nombre = 9): Boule[][] {
   return nuages;
 }
 
+/** Les étoiles du ciel de nuit (px de la texture), toutes au-dessus de l'horizon. */
+export function planEtoiles(graine = 11, nombre = 420): Array<Boule & { eclat: number }> {
+  const alea = hasard(graine);
+  return Array.from({ length: nombre }, () => {
+    const u = alea() ** 1.4;
+    const x = alea() * LARGEUR_FOND;
+    return {
+      x,
+      y: u * HAUTEUR_FOND * (HORIZON - 0.08),
+      r: 0.6 + alea() ** 3 * 1.5,
+      eclat: (1 - u) * (0.45 + alea() * 0.55),
+    };
+  });
+}
+
 /** Dessine le dégradé et les nuages dans un canvas 2D de LARGEUR_FOND × HAUTEUR_FOND. */
 export function peindreFond(
   ctx: CanvasRenderingContext2D,
-  c: CouleursFond & { nuage: string; nuageOmbre: string },
+  c: CouleursFond & { nuage: string; nuageOmbre: string; etoiles?: string | undefined },
 ) {
   const g = ctx.createLinearGradient(0, 0, 0, HAUTEUR_FOND);
   for (const [p, couleur] of etapesFond(c)) g.addColorStop(p, couleur);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, LARGEUR_FOND, HAUTEUR_FOND);
+
+  // La nuit : des étoiles, plus rares et plus pâles vers l'horizon, et pas de nuages.
+  if (c.etoiles) {
+    ctx.fillStyle = c.etoiles;
+    for (const e of planEtoiles()) {
+      ctx.globalAlpha = e.eclat;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
 
   const forme = (boules: Boule[], dx: number, dy: number, grossir: number) => {
     ctx.beginPath();

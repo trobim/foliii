@@ -107,6 +107,7 @@ import {
   messagePorte,
   neigeOuverte,
   type Resultat,
+  aSonPouvoir,
   messagePortail,
   messageRepaire,
   mondeDe,
@@ -2227,7 +2228,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** Le monde d'après la Neige où est le joueur (Mont Braise…), ou `null`. */
   const mondeIci = !enVisite && estMondeAventure(lieu) ? lieu : null;
   const vueMonde = mondeIci ? etatMonde(ferme, mondeIci, maintenant) : null;
-  const vueVolcan = etatMonde(ferme, 'volcan', maintenant);
+  const portailDe = (id: MondeAventureId) => {
+    const { ouvert, niveauDeblocage } = etatMonde(ferme, id, maintenant);
+    return { ouvert, niveau: niveauDeblocage };
+  };
+  const portailsMondes = {
+    volcan: portailDe('volcan'),
+    jungle: portailDe('jungle'),
+    espace: portailDe('espace'),
+  };
   const horsFerme = auMontGivre || mondeIci !== null;
 
   /* ---------- Tutoriel : premiers pas, proposition, cartes « Nouveau ! », guide ---------- */
@@ -2692,6 +2701,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const { tete, suite } = decouperMessage(r.message);
     reagir(texteDe(tete));
     const adopte = r.neige?.adopte ?? r.monde?.adopte;
+    if (r.monde?.pouvoir) {
+      // Il vit déjà à la ferme : sa carte dit le pouvoir qu'il gagne.
+      setFete((f) => ({ n: (f?.n ?? 0) + 1, point: null }));
+      setCarteHeros(r.monde.monde);
+      return;
+    }
     if (adopte) {
       const c = r.ferme.cochons.find((x) => x.id === adopte);
       if (c) adoptesVisite.current.push({ id: c.id, nom: c.nom });
@@ -2776,7 +2791,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setAventure(null);
     const r = suiteAventure.current;
     suiteAventure.current = null;
-    if (r?.neige?.adopte || r?.neige?.attente || r?.monde?.adopte || r?.monde?.attente)
+    const m = r?.monde;
+    if (r && (r.neige?.adopte || r.neige?.attente || m?.adopte || m?.attente || m?.pouvoir))
       apresNeige(r);
   };
   // Le bouton Retour du téléphone rentre au Mont Givre, comme « Quitter ».
@@ -2841,6 +2857,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   };
   const toucherRepaire = () => {
     if (!mondeIci) return;
+    // Le repaire allumé se touche comme le héros qui attend devant : le défi commence.
+    if (vueMonde?.heros === 'defi') return toucherHeros();
     fermerMenu();
     setSalue(false);
     reagir(texteDe(messageRepaire(ferme, mondeIci)));
@@ -3011,13 +3029,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                     ? undefined
                     : () => toucherPortail('montGivre')
                 }
-                portailVolcan={
-                  enVisite ? null : { ouvert: vueVolcan.ouvert, niveau: vueVolcan.niveauDeblocage }
-                }
-                onToucherPortailVolcan={
-                  enVisite || enCacheCache || enModeConstruction
-                    ? undefined
-                    : () => toucherPortail('volcan')
+                fleursDe={aSonPouvoir(fermeVue, 'chocolat') ? CHOCOLAT : null}
+                voleDe={aSonPouvoir(fermeVue, 'popcorn') ? 'popcorn' : null}
+                portailsMondes={enVisite ? null : portailsMondes}
+                onToucherPortailMonde={
+                  enVisite || enCacheCache || enModeConstruction ? undefined : toucherPortail
                 }
               />
             )}
@@ -3121,7 +3137,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             onSauvage={toucherSauvageMonde}
             onHeros={toucherHeros}
             onRepaire={toucherRepaire}
-            onPortail={() => {
+            onRentrer={() => {
               dernierAppui.current = null;
               toucherPortail('ferme');
             }}
