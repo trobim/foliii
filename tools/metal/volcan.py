@@ -33,7 +33,7 @@ lot(
     "NS5-metal",
     [5, 5],
     {"amplis-volcan": 122, "grille-fer": 116, "projo-volcan": 134, "guitare-flamme": 126, "orgue": 130}
-    | {"batterie-fer": 74, "enclume": 58, "brasero": 72, "chaines": 40, "micros": 66},
+    | {"batterie-fer": 74, "enclume-fer": 58, "brasero": 72, "chaines": 40, "micros": 66},
     112,
     seuil=0,
 )
@@ -48,7 +48,7 @@ lot(
     "NS5-divers",
     [5, 5],
     {"dalle": 161, "radeau": 46, "barricade-amplis": 46, "meteore": 32, "bombe": 28}
-    | {"geyser": 126, "avant-ronces": 104, "avant-chaines": 120, "avant-roches": 112, "avant-amplis": 116},
+    | {"geyser": 126, "avant-epines": 104, "avant-chaines": 120, "avant-roches": 112, "avant-amplis": 116},
     80,
     corriger=sans_bas,
 )
@@ -59,11 +59,11 @@ sprites["roi-epave"][0][:86, :14] = 0
 sprites["projo-volcan"][0][90:, -8:] = 0
 sprites["guitare-flamme"][0][:60, :8] = 0
 # Des amplis et des grilles noirs se perdraient dans la nuit.
-for nom in ("amplis-volcan", "grille-fer", "projo-volcan", "colonnes", "barricade-amplis", "micros", "enclume", "statue"):
+for nom in ("amplis-volcan", "grille-fer", "projo-volcan", "colonnes", "barricade-amplis", "micros", "enclume-fer", "statue"):
     image = sprites[nom][0]
     image[..., :3] = np.clip(image[..., :3] * 1.45 + (image[..., 3:] > 0) * 10, 0, 255)
 # Tout devant : presque noir, comme au jardin.
-for nom in ("avant-ronces", "avant-chaines", "avant-roches", "avant-amplis"):
+for nom in ("avant-epines", "avant-chaines", "avant-roches", "avant-amplis"):
     sprites[nom][0][..., :3] = sprites[nom][0][..., :3] * 0.45
 image, _, h = sprites["meteore"]
 # Il tourne en vol, autour de sa pierre et non de ses flammes.
