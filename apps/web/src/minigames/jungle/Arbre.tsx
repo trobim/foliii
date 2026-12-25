@@ -4,7 +4,15 @@ import { GRAND_ARBRE, TEXTES_JEUX_JUNGLE } from '@foliii/content';
 import { DUREE_FETE, EcranJeu } from '../EcranJeu';
 import type { PropsDefiHeros } from '../mondes';
 import { ArbreScene } from './ArbreScene';
-import { arbreRelie, avancerArbre, demarrerArbre, tournerCase, type EtatArbre } from './logique';
+import {
+  arbreRelie,
+  avancerArbre,
+  cheminEau,
+  demarrerArbre,
+  ouvertures,
+  tournerCase,
+  type EtatArbre,
+} from './logique';
 import '../course/course.css';
 import './jungle.css';
 
@@ -12,10 +20,14 @@ const TA = TEXTES_JEUX_JUNGLE.arbre;
 
 /** Ce que l'écran montre ; `cle` change avec lui. */
 const vue = (e: EtatArbre) => {
+  const mouillees = cheminEau(e).cases;
   const n = {
     tableau: e.tableau,
     colonnes: e.colonnes,
-    libres: e.cases.flatMap((c, k) => (c ? [k] : [])),
+    /** Les morceaux : leur case, les côtés qu'ils relient, et l'eau. */
+    morceaux: e.cases.flatMap((c, k) =>
+      c ? [{ k, cotes: [...ouvertures(c)].sort(), eau: mouillees.includes(k) }] : [],
+    ),
     relie: arbreRelie(e),
     bu: e.pause > 0,
     fin: e.fin,
@@ -32,6 +44,7 @@ export function DefiGrandArbre({
   const [enJeu, setEnJeu] = useState(false);
   const [depart] = useState(() => demarrerArbre(graine));
   const etat = useRef<EtatArbre>(depart);
+  const visee = useRef<number | null>(null);
   const [v, setV] = useState(() => vue(depart));
 
   const poser = (e: EtatArbre) => {
@@ -85,11 +98,17 @@ export function DefiGrandArbre({
       }
       clavier={
         enJeu && !v.relie
-          ? v.libres.map((k) => ({
+          ? v.morceaux.map(({ k, cotes, eau }) => ({
               cle: `${v.tableau}-${k}`,
               nom: TA.case
                 .replace('{r}', `${Math.floor(k / v.colonnes) + 1}`)
-                .replace('{c}', `${(k % v.colonnes) + 1}`),
+                .replace('{c}', `${(k % v.colonnes) + 1}`)
+                .replace('{a}', TA.cotes[cotes[0]!]!)
+                .replace('{b}', TA.cotes[cotes[1]!]!)
+                .concat(eau ? `, ${TA.mouillee}` : ''),
+              viser: (oui: boolean) => {
+                visee.current = oui ? k : null;
+              },
               faire: () => tourner(k),
             }))
           : []
@@ -101,6 +120,7 @@ export function DefiGrandArbre({
         <ArbreScene
           key={v.tableau}
           etat={etat}
+          visee={visee}
           pas={(dt) => {
             if (!etat.current.fin) poser(avancerArbre(etat.current, dt));
           }}

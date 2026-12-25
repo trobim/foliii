@@ -64,6 +64,14 @@ export const CACHETTES = {
   tour: [3.4, 2.5] as Progression,
   /** Temps pendant lequel un indice (ou un leurre) reste visible. */
   montre: [2.1, 1.05] as Progression,
+  /** Avant le premier indice d'un tour. */
+  avant: 0.25,
+  /** Chance que ses yeux la trahissent (sinon : une feuille qui bouge). */
+  yeux: 0.65,
+  /** Chance qu'un leurre soit un fruit (sinon : un papillon). */
+  fruit: 0.5,
+  /** Un leurre touché juste après avoir disparu compte encore. */
+  tolerance: 0.3,
   /** Leurres par tour. */
   leurres: [1, 3.4] as Progression,
   /** Elle est trouvée : elle file dans une autre cachette. */
@@ -90,6 +98,11 @@ export const LIANES = {
   /** Écart entre deux points d'attache, et leur différence de hauteur. */
   ecart: [5.9, 7],
   hauteur: 0.55,
+  /** Trop dur à attraper : l'écart se réduit de `reduire`, jamais sous `ecartMin`. */
+  reduire: 0.15,
+  ecartMin: 4,
+  /** La grande feuille, par rapport au bout de la liane qui serait là. */
+  feuille: { x: -0.9, y: -0.2 },
   /** Temps minimum pour lâcher au bon moment, à chaque balancement (vérifié au tirage). */
   fenetre: [0.42, 0.24] as Progression,
   /** Longueur du pointillé qui montre le saut (0 à 1 : jusqu'au bout). */
@@ -113,6 +126,8 @@ export const GRAND_ARBRE = {
   detour: 0.55,
   /** Cases hors du chemin laissées vides (de la mousse). */
   mousse: 0.12,
+  /** Hors du chemin : chance qu'un morceau soit droit (sinon : un coude). */
+  droit: 0.4,
   /** Temps que met l'eau à traverser une case, et pause quand la fleur a bu. */
   goutte: 0.12,
   pause: 1.4,
@@ -217,6 +232,9 @@ export const TEXTES_JEUX_JUNGLE = {
     suivant: 'La fleur s’ouvre un peu plus !',
     gagne: 'La fleur géante est ouverte !',
     tableau: 'Jardins',
-    case: 'Case {r}, {c}',
+    /** Clavier et lecteurs d'écran : la place, puis les deux côtés que le morceau relie. */
+    case: 'Case {r}, {c} : {a} et {b}',
+    mouillee: 'avec de l’eau',
+    cotes: ['haut', 'droite', 'bas', 'gauche'],
   },
 } as const;

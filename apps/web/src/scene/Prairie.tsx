@@ -291,9 +291,9 @@ export interface PrairieProps {
   porteGlace?: { ouverte: boolean; niveau: number } | null | undefined;
   /** Appui sur la place des cristaux (zone généreuse : toute la place). */
   onToucherPorteGlace?: (() => void) | undefined;
-  /** Le portail du Volcan (niveau atteint ou non) ; `null` ou absent : éteint, sans pancarte. */
   /** Chocolat a son pouvoir (Jungle) : des fleurs poussent sous les pas de ce cochon d'Inde. */
   fleursDe?: string | null | undefined;
+  /** Le portail du Volcan (niveau atteint ou non) ; `null` ou absent : éteint, sans pancarte. */
   portailVolcan?: { ouvert: boolean; niveau: number } | null | undefined;
   onToucherPortailVolcan?: (() => void) | undefined;
   /**

@@ -109,6 +109,7 @@ export function LianesScene({
   const points = useRef<InstancedMesh>(null);
   const nenuphar = useRef<Group>(null);
   const angles = useRef(attaches.map((_, k) => (k === 0 ? 0 : -L.amplitude)));
+  const paire = useRef(false);
   const chute = useRef({ x: 0, y: 0 });
   const [o] = useMemo(() => [new Object3D()], []);
 
@@ -175,7 +176,9 @@ export function LianesScene({
       a.scale.setScalar(but.rayon * 0.72 * (reduit ? 1 : 1 + Math.sin(t * 4) * 0.05));
     }
     const m = points.current;
-    if (m) {
+    // Le pointillé, une image sur deux : bien assez fluide.
+    paire.current = !paire.current;
+    if (m && paire.current) {
       const libre = !e.vol && e.plouf <= 0 && !surFeuille && !gagne;
       const chemin = libre ? trajectoire(e, e.phase) : { points: [], attrape: false };
       const vus = chemin.points.length * auNiveau(L.visee, e.niveau, CACHETTES.niveauMax);

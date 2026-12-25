@@ -3,7 +3,7 @@
  * creuse. La source est en haut, la fleur géante en bas ; l'eau remplit tout ce qui est relié.
  * Règles dans logique.ts.
  */
-import { memo, useMemo, useRef, type JSX, type RefObject } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   BoxGeometry,
@@ -37,7 +37,14 @@ import { Soleil } from '../../scene/Prairie';
 import { GestionQualite } from '../../scene/Qualite';
 import { RenduMaquette } from '../../scene/RenduMaquette';
 import { CameraJeu, CochonJeu, type Cadre } from '../scene';
-import { arbreRelie, cheminEau, type EtatArbre, type Morceau } from './logique';
+import {
+  arbreRelie,
+  cheminEau,
+  suivreTour,
+  tourDepart,
+  type EtatArbre,
+  type Morceau,
+} from './logique';
 
 const PALETTE = PALETTES.jungle;
 /** Dessus des cases, et taille du canal. */
@@ -75,11 +82,14 @@ const GEO_CANAL = {
 export function ArbreScene({
   etat,
   pas,
+  visee,
   onTourner,
   mouvementReduit: reduit,
 }: {
   etat: RefObject<EtatArbre>;
   pas: (dt: number) => void;
+  /** La case choisie au clavier (`null` : au doigt), un peu soulevée. */
+  visee: RefObject<number | null>;
   onTourner: (k: number) => void;
   mouvementReduit: boolean;
 }): JSX.Element {
@@ -150,6 +160,7 @@ export function ArbreScene({
           key={k}
           etat={etat}
           mouillees={mouillees}
+          visee={visee}
           k={k}
           genre={m?.genre ?? null}
           p={[x(k % colonnes), z(Math.floor(k / colonnes))]}
@@ -181,6 +192,7 @@ const CENTRE = [0, 0] as const;
 function Case({
   etat,
   mouillees,
+  visee,
   k,
   genre,
   p,
@@ -189,28 +201,27 @@ function Case({
 }: {
   etat: RefObject<EtatArbre>;
   mouillees: RefObject<{ cases: number[] }>;
+  visee: RefObject<number | null>;
   k: number;
   genre: Morceau['genre'] | null;
   p: readonly [number, number];
   onTourner: (k: number) => void;
   immobile: boolean;
 }): JSX.Element {
+  const bloc = useRef<Group>(null);
   const piece = useRef<Group>(null);
   const eau = useRef<Mesh>(null);
-  /** Tours comptés sans revenir à zéro : la case tourne toujours dans le même sens. */
-  const vu = useRef({ tour: etat.current.cases[k]?.tour ?? 0, total: 0 });
+  const vu = useRef(tourDepart(etat.current.cases[k]?.tour ?? 0));
+  useLayoutEffect(() => {
+    // Déjà dans son sens à la première image.
+    if (piece.current) piece.current.rotation.y = (-vu.current.total * Math.PI) / 2;
+  }, []);
   useFrame(({ clock }, dt) => {
     const m = etat.current.cases[k];
     const g = piece.current;
     if (!m || !g) return;
-    if (vu.current.total === 0 && g.rotation.y === 0) {
-      vu.current.total = m.tour;
-      g.rotation.y = (-m.tour * Math.PI) / 2;
-    }
-    if (m.tour !== vu.current.tour) {
-      vu.current.total += (m.tour - vu.current.tour + 4) % 4;
-      vu.current.tour = m.tour;
-    }
+    bloc.current?.position.setY(visee.current === k ? 0.22 : 0);
+    vu.current = suivreTour(vu.current, m.tour);
     const but = (-vu.current.total * Math.PI) / 2;
     const ecart = but - g.rotation.y;
     g.rotation.y = immobile ? but : g.rotation.y + ecart * Math.min(1, dt * 16);
@@ -227,7 +238,7 @@ function Case({
   });
   const teinte = T.houppiers[(k * 7 + Math.floor(k / 3)) % 3]!;
   return (
-    <group position={[p[0], 0, p[1]]}>
+    <group ref={bloc} position={[p[0], 0, p[1]]}>
       <mesh
         geometry={boite(0.95, 0.34, 0.95, 0.14)}
         material={matPelage(teinte, T.reflet)}

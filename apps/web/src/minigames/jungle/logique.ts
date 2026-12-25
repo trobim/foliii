@@ -67,7 +67,7 @@ function tirerTour(
   const duree = auNiveauJungle(CACHETTES.tour, niveau);
   const montre = auNiveauJungle(CACHETTES.montre, niveau);
   const quand = () => {
-    const debut = 0.25 + h() * (duree - montre - 0.25);
+    const debut = CACHETTES.avant + h() * (duree - montre - CACHETTES.avant);
     return { debut, fin: debut + montre };
   };
   const liane = piocher();
@@ -76,10 +76,10 @@ function tirerTour(
   return {
     liane,
     apparitions: [
-      { place: liane, genre: h() < 0.65 ? 'yeux' : 'feuille', ...quand() },
+      { place: liane, genre: h() < CACHETTES.yeux ? 'yeux' : 'feuille', ...quand() },
       ...Array.from({ length: leurres }, (): Apparition => ({
         place: piocher(),
-        genre: h() < 0.5 ? 'fruit' : 'papillon',
+        genre: h() < CACHETTES.fruit ? 'fruit' : 'papillon',
         ...quand(),
       })),
     ],
@@ -122,7 +122,9 @@ export function chercher(e: EtatCachettes, place: number): EtatCachettes {
       pause: CACHETTES.file,
     };
   }
-  const a = e.apparitions.find((x) => x.place === place && e.t >= x.debut && e.t <= x.fin + 0.3);
+  const a = e.apparitions.find(
+    (x) => x.place === place && e.t >= x.debut && e.t <= x.fin + CACHETTES.tolerance,
+  );
   const quoi = a?.genre === 'fruit' || a?.genre === 'papillon' ? a.genre : 'vide';
   return { ...e, erreurs: e.erreurs + 1, dernier: { place, quoi }, pause: CACHETTES.erreur };
 }
@@ -290,13 +292,18 @@ export function tirerParcours(
     const derniere = k === total - 1;
     let ecart = L.ecart[0] + h() * (L.ecart[1] - L.ecart[0]);
     const dy = (h() * 2 - 1) * L.hauteur;
-    for (; ; ecart -= 0.15) {
+    for (; ; ecart -= L.reduire) {
       const a = { x: ici.x + ecart, y: ici.y + dy };
       const essai = derniere
         ? // La grande feuille, un peu plus bas que le bout d'une liane.
-          { attaches, feuille: { x: a.x - 0.9, y: a.y - L.longueur - 0.2 }, liane: k, niveau }
+          {
+            attaches,
+            feuille: { x: a.x + L.feuille.x, y: a.y - L.longueur + L.feuille.y },
+            liane: k,
+            niveau,
+          }
         : { attaches: [...attaches, a], feuille: loin, liane: k, niveau };
-      if (fenetreLacher(essai) < fenetre && ecart > 4) continue;
+      if (fenetreLacher(essai) < fenetre && ecart > L.ecartMin) continue;
       if (derniere) feuille = essai.feuille;
       else attaches.push(a);
       break;
@@ -424,7 +431,8 @@ export interface EtatArbre {
   fin: boolean;
 }
 
-const ouvertures = (m: Morceau): readonly [number, number] =>
+/** Les deux côtés que ce morceau relie (0 haut, 1 droite, 2 bas, 3 gauche). */
+export const ouvertures = (m: Morceau): readonly [number, number] =>
   m.genre === 'droit' ? [m.tour % 4, (m.tour + 2) % 4] : [m.tour % 4, (m.tour + 1) % 4];
 
 /** Le chemin de l'eau depuis la source : les cases traversées, et si elle arrive à la fleur. */
@@ -493,7 +501,7 @@ export function tirerJardin(
     cases: cases.map((c, k): Morceau | null => {
       if (!chemin[k]) {
         if (h() < G.mousse) return null;
-        return { genre: h() < 0.4 ? 'droit' : 'coude', tour: Math.floor(h() * 4) };
+        return { genre: h() < G.droit ? 'droit' : 'coude', tour: Math.floor(h() * 4) };
       }
       // Mélangé : jamais déjà dans le bon sens.
       const tours = c!.genre === 'droit' ? 1 : 1 + Math.floor(h() * 3);
@@ -514,6 +522,15 @@ export function demarrerArbre(graine: number): EtatArbre {
     fin: false,
   };
 }
+
+/** Le tour montré à l'écran : il ne revient jamais à zéro, la case tourne toujours vers la droite. */
+export interface TourMontre {
+  tour: number;
+  total: number;
+}
+export const tourDepart = (tour: number): TourMontre => ({ tour, total: tour });
+export const suivreTour = (vu: TourMontre, tour: number): TourMontre =>
+  tour === vu.tour ? vu : { tour, total: vu.total + ((tour - vu.tour + 4) % 4) };
 
 /** L'eau est reliée à la fleur : elle coule, on ne tourne plus rien. */
 export const arbreRelie = (e: EtatArbre): boolean => e.coule > 0 || e.pause > 0 || e.fin;

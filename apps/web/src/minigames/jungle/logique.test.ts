@@ -16,6 +16,8 @@ import {
   lianesPerdues,
   tirerJardin,
   tirerParcours,
+  suivreTour,
+  tourDepart,
   tournerCase,
   trajectoire,
   visibleDans,
@@ -184,4 +186,20 @@ describe('le grand arbre', () => {
     }
     expect(e.fin).toBe(true);
   });
+});
+
+describe('le tour montré à l’écran suit la règle', () => {
+  it.each([0, 1, 2, 3])(
+    'départ %i : même sens après chaque toucher, jamais en arrière',
+    (depart) => {
+      let vu = tourDepart(depart);
+      for (let n = 1; n <= 9; n++) {
+        const avant = vu.total;
+        vu = suivreTour(vu, (depart + n) % 4);
+        expect(vu.total).toBe(avant + 1);
+        expect(vu.total % 4).toBe((depart + n) % 4);
+        expect(suivreTour(vu, vu.tour)).toBe(vu);
+      }
+    },
+  );
 });

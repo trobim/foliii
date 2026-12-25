@@ -29,10 +29,13 @@
   z-index: 1;
 }
 
-/* Douze à trente cases au clavier : elles passent à la ligne. */
-.jungle .aventure-clavier {
-  flex-wrap: wrap;
-  justify-content: center;
-  width: min(560px, calc(100% - 24px));
-  border-radius: 28px;
+/* Douze à trente cases au clavier : seule celle qui a le focus se montre, le jeu reste visible. */
+.jungle .aventure-clavier button:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
