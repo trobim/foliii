@@ -39,6 +39,7 @@ for (const [feuille, fiches] of [
   ['volcan', ficheVolcan],
 ] as const)
   for (const [nom, f] of Object.entries(fiches)) FICHES.set(nom, { feuille, f: f as Fiche });
+export const feuilleDe = (nom: NomSprite): Feuille => FICHES.get(nom)!.feuille;
 const ficheDe = (nom: NomSprite): { feuille: Feuille; f: Fiche } => FICHES.get(nom)!;
 
 /**
@@ -82,19 +83,18 @@ const COULEURS: Record<Exclude<Teinte, 'normal'>, string> = {
   loin: 'rgba(44, 58, 78, 0.5)',
 };
 /** Une feuille et ses teintes, fabriquées au premier besoin : chacune pèse plusieurs Mo. */
-function teintes(image: HTMLImageElement, dabord: Teinte[]): Atlas {
+function teintes(image: HTMLImageElement): Atlas {
   const faites: Partial<Record<Teinte, CanvasImageSource>> = { normal: image };
-  const atlas = (t: Teinte): CanvasImageSource =>
-    (faites[t] ??= teinter(image, COULEURS[t as keyof typeof COULEURS]));
-  dabord.forEach(atlas);
-  return atlas;
+  return (t) => (faites[t] ??= teinter(image, COULEURS[t as keyof typeof COULEURS]));
 }
 /** Le décor et les coups : prêts avant de jouer, pour ne pas saccader. */
-const DU_NIVEAU: Teinte[] = ['blanc', 'pale', 'proche', 'loin'];
+const DU_NIVEAU: readonly Teinte[] = ['blanc', 'pale', 'proche', 'loin'];
 
 export async function chargerPlanches(): Promise<Planches> {
   const [atlas, ciel] = await Promise.all([charger(atlasUrl), charger(cielUrl)]);
-  return { ciels: { potager: ciel }, atlas: { commune: teintes(atlas, [...DU_NIVEAU, 'eteint']) } };
+  const commune = teintes(atlas);
+  ([...DU_NIVEAU, 'eteint'] as const).forEach(commune);
+  return { ciels: { potager: ciel }, atlas: { commune } };
 }
 
 const ATLAS: Record<Exclude<Feuille, 'commune'>, string> = {
@@ -138,8 +138,11 @@ export async function chargerNiveau(p: Planches, niveau: NiveauMetal): Promise<v
   const [ciel] = await Promise.all([
     charger(plus.ciel),
     ...[...feuillesDe(niveau)].map(async (f) => {
-      if (f === 'commune' || p.atlas[f]) return;
-      p.atlas[f] = teintes(await charger(ATLAS[f]), f === plus.feuille ? DU_NIVEAU : ['blanc']);
+      if (f === 'commune') return;
+      // Deux chargements peuvent se croiser (la carte prend de l'avance) : une seule feuille reste.
+      const image = p.atlas[f] ? null : await charger(ATLAS[f]);
+      const atlas = (p.atlas[f] ??= teintes(image!));
+      (f === plus.feuille ? DU_NIVEAU : (['blanc'] as const)).forEach(atlas);
     }),
   ]);
   p.ciels[niveau] = ciel;
