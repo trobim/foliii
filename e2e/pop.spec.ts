@@ -91,6 +91,55 @@ test('Popcorn Pop : chaque monde a sa façon de jouer', async ({ page }) => {
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Pop : le menu, l’aide et la pause', async ({ page }) => {
+  await page.goto('/pop/');
+  await bouton(page, 'Menu').click();
+  const fenetre = page.getByRole('dialog');
+  const musique = fenetre.getByRole('switch', { name: 'Musique' });
+  await expect(musique).toBeChecked();
+  await musique.click();
+  await expect(musique).not.toBeChecked();
+  await bouton(page, 'Aide').click();
+  await bouton(page, 'Fais rouler les pastèques').click();
+  await expect(fenetre).toContainText('elles sortent par le bas');
+  await page.screenshot({ path: 'test-results/pop-aide.png' });
+  // La flèche ramène au menu, Échap aussi ; la croix ferme tout.
+  await bouton(page, 'Retour').click();
+  await bouton(page, 'Aide').click();
+  await page.keyboard.press('Escape');
+  await expect(bouton(page, 'Changer de jeu')).toBeVisible();
+  await bouton(page, 'Fermer').click();
+  await expect(fenetre).toBeHidden();
+
+  // La pause rappelle ce qu'il faut faire, et le choix du son est gardé.
+  await page.goto('/pop/?niveau=12');
+  await bouton(page, 'OK').click();
+  await bouton(page, 'Pause').click();
+  await expect(fenetre).toContainText('Fais rouler les pastèques');
+  await expect(musique).not.toBeChecked();
+  await bouton(page, 'Reprendre').click();
+  await expect(fenetre).toBeHidden();
+});
+
+test('Popcorn Pop : tout le monde a mangé, le jeu montre ce qui reste', async ({ page }) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  const mission = page.locator('#titre-niveau');
+  await page.goto('/pop/?niveau=12');
+  await bouton(page, 'OK').click();
+  await libre(page);
+  await expect(mission).not.toHaveClass(/manque/);
+  // Les ventres sont pleins : seules les pastèques empêchent de gagner.
+  await page.goto('/pop/?niveau=12&repus');
+  await bouton(page, 'OK').click();
+  await libre(page);
+  await expect(mission).toHaveClass(/manque/);
+  await page.screenshot({ path: 'test-results/pop-manque.png' });
+  await glisser(page);
+  await libre(page);
+  expect(erreurs).toEqual([]);
+});
+
 test('Popcorn Pop : quitter pendant la fête ne perd pas la victoire', async ({ page }) => {
   test.slow();
   await page.goto('/pop/?robot');

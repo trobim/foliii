@@ -14,7 +14,7 @@ export const MISSIONS_TEXTES: Readonly<Record<Mission, Explication>> = {
   pasteques: {
     image: 'pasteque',
     titre: 'Fais rouler les pastèques',
-    texte: 'Vide les cases sous elles : elles sortent par le bas du plateau.',
+    texte: 'Vide les cases sous elles : elles sortent par le bas du plateau.',
   },
   feuilles: {
     image: 'tas',
@@ -112,6 +112,7 @@ export const CRIS = {
   poupi: 'Coups gratuits !',
   miam: 'Miam !',
   festin: 'Festin !',
+  reste: (n: number): string => `Encore ${n} !`,
 } as const;
 
 export const MOTS = {
@@ -126,17 +127,16 @@ export const MOTS = {
   presqueTexte: 'Tout le monde a mangé, mais la mission n’est pas finie.',
   cadeau: (n: number): string => `Tiens, ${n} coups en plus pour la prochaine.`,
   menu: 'Menu',
+  aide: 'Aide',
+  fermer: 'Fermer',
   ok: 'OK',
   suivant: 'Suivant',
   rejouer: 'Rejouer',
-  recommencer: 'Recommencer',
   carte: 'Carte',
   reprendre: 'Reprendre',
   retour: 'Retour',
   son: 'Son',
   musique: 'Musique',
-  oui: 'oui',
-  non: 'non',
   changer: 'Changer de jeu',
   reessayer: 'Réessayer',
   puzzle: 'Puzzle du jour',
