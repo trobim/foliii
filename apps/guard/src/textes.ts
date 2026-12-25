@@ -155,7 +155,6 @@ export const MOTS = traduire({
   rejouer: 'Rejouer',
   carte: 'Carte',
   reprendre: 'Reprendre',
-  retour: 'Retour',
   son: 'Son',
   musique: 'Musique',
   changer: 'Changer de jeu',

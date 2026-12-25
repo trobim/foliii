@@ -3,7 +3,7 @@ import { ADRESSE_PORTAIL, TEXTES, TEXTES_PORTAIL, TEXTES_TUTO } from '@foliii/co
 import type { Joueur } from '@foliii/protocol';
 import { Dialogue } from './Dialogues';
 import { AvatarCochon } from './DessinsCourrier';
-import { IconeCommune, IconeMenu, IconeNuage } from './Icones';
+import { IconeCommune, IconeNuage, IconeReglages } from './Icones';
 import { ICONES_MARCHE, ICONES_NEIGE, ICONES_TUTO, Illustration } from './Illustrations';
 import type { EtatSynchro } from './synchro';
 import { LISTE_MUSIQUES, MUSIQUES, type Musique } from './sons';
@@ -102,7 +102,7 @@ export function BoutonReglages({ ouvert, onOuvrir }: { ouvert: boolean; onOuvrir
       aria-expanded={ouvert}
       onClick={onOuvrir}
     >
-      <IconeMenu />
+      <IconeReglages />
     </button>
   );
 }

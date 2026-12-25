@@ -6,10 +6,10 @@
 
 **Le modèle**
 
-- **Ouvrir** : le même bouton ☰, en haut à droite. Sur la page des jeux, c'est une roue dentée (demande de Fabio) ; dedans, l'avatar et le pseudo, et tout en bas à droite une petite note : prêt hors ligne, synchro ou pas prêt.
-- **Fenêtre** : au centre, titre au milieu. La croix, en haut à droite, ferme tout. La flèche, en haut à gauche, n'apparaît que s'il y a une fenêtre avant..
+- **Ouvrir** : la même roue dentée, en haut à droite, sur la page des jeux comme dans chaque jeu. Sur la page des jeux, le menu montre l'avatar et le pseudo, et tout en bas à droite une petite note : prêt hors ligne, synchro ou pas prêt.
+- **Fenêtre** : au centre, titre au milieu. La croix, en haut à droite, ferme tout. La flèche, en haut à gauche, n'apparaît que s'il y a une fenêtre avant.
 - **Menu** : le son et la musique en interrupteurs, puis ce que le jeu propose (Aide dans Pop, Classement, Records dans Metal, Tuto et Avis dans la ferme), et Changer de jeu en dernier, chacun avec son icône.
-- **Pause** : le nom du niveau, le but à atteindre, le son et la musique, puis Reprendre (le plus visible), Rejouer si le jeu le proposait déjà, et Carte.
+- **Pause** : le nom du niveau, le but à atteindre, le son et la musique, puis Reprendre (le plus visible), Rejouer si le jeu le proposait déjà, et Carte. Après une défaite dans Metal, Carte aussi.
 - **Aide** (Pop) : une image par sujet, on touche l'image pour lire deux lignes.
 - **Sortir** : « Changer de jeu » est la seule sortie d'un jeu ; « Se déconnecter » n'existe que sur la page des jeux.
 
