@@ -34,7 +34,7 @@ Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renommen
 - `packages/content` : toutes les données chiffrées (races, nourritures, réglages). Aucun chiffre de jeu ailleurs.
 - `packages/game-core` : les règles, **pures** : pas d'écran, de réseau, de base, d'heure système ni de `Math.random`. L'heure et la graine de hasard sont passées en paramètre (le lint l'impose).
 - `packages/protocol` : les messages entre le jeu et le serveur, décrits avec Zod.
-- `packages/navigateur` : ce que toutes les pages font pareil dans le navigateur (se recharger quand une nouvelle version sort, `garderAJour`). Tout nouveau jeu l'appelle, et met dans son `index.html` les trois liens de l'icône Foliii.
+- `packages/navigateur` : ce que toutes les pages font pareil dans le navigateur (se recharger quand une nouvelle version sort, `garderAJour` ; se garder sur l'appareil pour jouer sans Internet, `garderHorsLigne`). Tout nouveau jeu appelle les deux, et met dans son `index.html` les trois liens de l'icône Foliii.
 - `apps/web` : le jeu (Vite, React, Three.js via React Three Fiber). Modèles 3D `.glb` générés par Meshy à partir des rendus Gemini (`apps/web/public/modeles`), formes simples en code pour le décor ou en secours.
 - `apps/api` : l'API Hono, servie par Vercel Functions via `api/index.ts`. **Le serveur fait foi** : tout ce que le jeu lit ou écrit passe par l'API.
 - `supabase/` : migrations SQL et configuration. Supabase fournit Postgres, Auth, Realtime, Storage. RLS activée sur toutes les tables, en « tout interdit » par défaut.
@@ -125,6 +125,8 @@ Le conteneur des agents ne joint ni Google ni Meshy : ces appels passent toujour
 - Une migration poussée sur une PR est appliquée tout de suite à la base test (workflow « Migrations Supabase ») : elle est figée, on corrige par une nouvelle migration.
 - Le repo GitHub est **public** : rien de sensible dans les artefacts d'Actions (les sauvegardes sont chiffrées).
 - Les connexions à la base passent par le pooler partagé Supabase (IPv4) : port 6543 pour l'application, 5432 pour les migrations. La connexion directe est en IPv6 et ne marche ni depuis Vercel ni depuis GitHub Actions.
+
+- Jouer sans Internet : `apps/web/public/sw.js` garde ce que liste `dist/hors-ligne.json`, écrit par `tools/hors-ligne.mjs` tout à la fin de `pnpm build`. Un nouveau jeu se construit **avant** lui dans le script `build`, et y entre tout seul. Tout ce qui se joue doit marcher sans l'API ; ce qui en a besoin le dit gentiment (voir `docs/decisions/0009-jouer-sans-internet.md`).
 
 ## Interdits
 

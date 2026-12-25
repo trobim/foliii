@@ -31,6 +31,11 @@ export const TEXTES_PORTAIL = {
   titre: 'Foliii',
   jouer: 'Jouer',
   bientot: 'Bientôt',
+  /** À la place de « Jouer », sans réseau, pour un jeu pas encore gardé sur l'appareil. */
+  internet: 'Avec Internet',
+  /** Dans le panneau du compte : les jeux sont-ils tous gardés sur l'appareil ? */
+  horsLignePret: 'Prêt sans Internet',
+  horsLigneBientot: 'Bientôt prêt sans Internet',
   /** Nom accessible d'une place libre. */
   placeLibre: 'Prochain jeu : bientôt',
   /** Nom accessible du bouton du joueur (avatar), en haut à droite. */

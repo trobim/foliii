@@ -1,15 +1,22 @@
 /*
- * Jeu léger : le jeu gardé sur l'appareil (service worker, sans bibliothèque).
- * - Code et styles (/assets/, noms avec empreinte) : pris dans le cache, jamais périmés.
- * - Modèles 3D, sons et /farm/compte.js (il retient l'affichage de la ferme) : pris dans le cache tout de suite, puis rafraîchis en arrière-plan.
- * - Pages (/ et /farm/, gardées chacune sous son adresse) : réseau d'abord (toujours la dernière version), cache si pas de réseau.
- * - API et tout le reste : jamais mis en cache.
+ * Tous les jeux de Foliii gardés sur l'appareil (service worker, sans bibliothèque) : ils s'ouvrent
+ * sans Internet, et vite. Pourquoi c'est fait ainsi : docs/decisions/0009-jouer-sans-internet.md.
+ * - Une page le demande (packages/navigateur, `garderHorsLigne`) : on télécharge en arrière-plan ce
+ *   que liste /hors-ligne.json (écrit par tools/hors-ligne.mjs à la fin du build), jeu par jeu.
+ * - Pages : réseau d'abord (toujours la dernière version), celle de l'appareil si pas de réseau.
+ *   Une page n'est gardée qu'APRÈS tous ses fichiers : hors ligne, un jeu s'ouvre en entier.
+ * - Code, images, modèles 3D, sons : ceux de l'appareil, sinon le réseau.
+ * - API et tout le reste : jamais gardés.
  */
 const CACHE = 'foliii-v1';
-/** Au-delà, les plus anciens fichiers de code (versions précédentes du jeu) sont oubliés. */
-const MAX_ASSETS = 40;
-/** Une page : au-delà de ce délai sans réponse du réseau, on prend celle du cache. */
+const LISTE = '/hors-ligne.json';
+/** Ce qui est déjà gardé : { fichiers: { adresse: empreinte }, version, menage }. */
+const ETAT = '/hors-ligne/etat';
+/** Une page : au-delà de ce délai sans réponse du réseau, on prend celle de l'appareil. */
 const DELAI_RESEAU_MS = 4000;
+/** Peu à la fois : le jeu ouvert passe devant. */
+const EN_MEME_TEMPS = 3;
+const FICHIER = /^\/([\w-]+\/)?assets\/|^\/(modeles|sons|icones)\/|^\/farm\/compte\.js$/;
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -27,71 +34,142 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Popcorn Metal et Popcorn Pop sont d'autres jeux : leur page ne remplace pas celle de la ferme.
-  if (/^\/(metal|pop)(\/|$)/.test(url.pathname)) return;
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
-  // Lecture d'un son par morceaux (Range) : laissée au réseau, une réponse partielle ne se garde pas.
-  if (req.headers.has('range')) return;
 
-  if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(depuisLeCache(req));
-  } else if (/^\/(modeles\/|sons\/|farm\/compte\.js$)/.test(url.pathname)) {
-    event.respondWith(cacheEtRafraichir(event, req));
-  } else if (req.mode === 'navigate') {
-    event.respondWith(reseauDAbord(req));
-  }
+  if (FICHIER.test(url.pathname)) event.respondWith(fichier(req, url.pathname));
+  else if (req.mode === 'navigate') event.respondWith(page(req, url.pathname));
 });
 
-async function depuisLeCache(req) {
-  const cache = await caches.open(CACHE);
-  const trouve = await cache.match(req);
-  if (trouve) return trouve;
-  const rep = await fetch(req);
-  if (rep.status === 200) {
-    await cache.put(req, rep.clone());
-    await oublierVieuxAssets(cache);
-  }
-  return rep;
-}
+/** L'adresse de ce qui est gardé, quels que soient les en-têtes de la demande. */
+const garde = (cache, adresse) => cache.match(adresse, { ignoreVary: true });
 
-async function oublierVieuxAssets(cache) {
-  const cles = (await cache.keys()).filter((r) => new URL(r.url).pathname.startsWith('/assets/'));
-  for (const r of cles.slice(0, Math.max(0, cles.length - MAX_ASSETS))) await cache.delete(r);
-}
-
-/** Un modèle ou un son absent revient en page HTML (repli de l'appli) : on ne le garde pas. */
+/** Un fichier absent peut revenir en page HTML (repli du site) : on ne le garde pas. */
 function estFichierDuJeu(rep) {
   return rep.status === 200 && !(rep.headers.get('content-type') ?? '').includes('text/html');
 }
 
-async function cacheEtRafraichir(event, req) {
+async function fichier(req, adresse) {
   const cache = await caches.open(CACHE);
-  const trouve = await cache.match(req);
-  const frais = fetch(req).then((rep) => {
-    if (estFichierDuJeu(rep)) cache.put(req, rep.clone());
-    return rep;
-  });
-  if (trouve) {
-    event.waitUntil(frais.catch(() => undefined));
-    return trouve;
-  }
-  return frais;
+  const morceau = req.headers.get('range');
+  const trouve = await garde(cache, adresse);
+  if (trouve) return morceau ? decouper(trouve, morceau) : trouve;
+  const rep = await fetch(req);
+  // Une réponse partielle (206) ne se garde pas.
+  if (estFichierDuJeu(rep)) await cache.put(adresse, rep.clone()).catch(() => undefined);
+  return rep;
 }
 
-async function reseauDAbord(req) {
-  const page = new URL(req.url).pathname.startsWith('/farm') ? '/farm/' : '/';
-  const cache = await caches.open(CACHE);
-  const reseau = fetch(req).then((rep) => {
-    if (rep.status === 200) cache.put(page, rep.clone());
-    return rep;
+/** Les musiques se lisent par morceaux (Range) : Safari refuse le fichier entier à la place. */
+async function decouper(rep, morceau) {
+  const tout = await rep.blob();
+  const [, debutLu, finLue] = /^bytes=(\d*)-(\d*)$/.exec(morceau) ?? [];
+  if (!debutLu && !finLue) return new Response(tout, { headers: rep.headers });
+  const debut = debutLu ? Number(debutLu) : Math.max(0, tout.size - Number(finLue));
+  const fin = debutLu && finLue ? Math.min(Number(finLue), tout.size - 1) : tout.size - 1;
+  const headers = { 'Content-Type': rep.headers.get('content-type') ?? '' };
+  if (debut > fin)
+    return new Response(null, {
+      status: 416,
+      headers: { 'Content-Range': `bytes */${tout.size}` },
+    });
+  return new Response(tout.slice(debut, fin + 1), {
+    status: 206,
+    headers: {
+      ...headers,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': String(fin - debut + 1),
+      'Content-Range': `bytes ${debut}-${fin}/${tout.size}`,
+    },
   });
+}
+
+async function page(req, chemin) {
+  const reseau = fetch(req);
+  let minuteur;
   try {
     return await Promise.race([
       reseau,
-      new Promise((_, rejet) => setTimeout(() => rejet(new Error('lent')), DELAI_RESEAU_MS)),
+      new Promise((_, rejet) => {
+        minuteur = setTimeout(() => rejet(new Error('lent')), DELAI_RESEAU_MS);
+      }),
     ]);
   } catch {
-    // Trop lent ou coupé : la page gardée ; jamais ouverte ici, on attend le réseau.
-    return (await cache.match(page)) ?? reseau;
+    // Trop lent ou coupé : la page gardée (du jeu, sinon le choix du jeu) ; sinon on attend le réseau.
+    const cache = await caches.open(CACHE);
+    const jeu = /^\/[\w-]+/.exec(chemin);
+    return (jeu && (await garde(cache, `${jeu[0]}/`))) ?? (await garde(cache, '/')) ?? reseau;
+  } finally {
+    clearTimeout(minuteur);
   }
+}
+
+/* ---- Télécharger tous les jeux, en arrière-plan ---- */
+
+let enCours = null;
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'garder') return;
+  // Coupé en route (réseau, appareil qui se rendort) : la prochaine demande reprend où on en était.
+  enCours ??= toutGarder(event.data.page)
+    .catch(() => undefined)
+    .finally(() => {
+      enCours = null;
+    });
+  event.waitUntil(enCours);
+});
+
+async function toutGarder(ouverte) {
+  const cache = await caches.open(CACHE);
+  const { version, jeux } = await (await fetch(LISTE, { cache: 'no-store' })).json();
+  const etat = (await (await cache.match(ETAT))?.json()) ?? { fichiers: {} };
+  const noter = () => cache.put(ETAT, new Response(JSON.stringify(etat)));
+
+  if (etat.version === version) {
+    // Rangement seulement à l'ouverture suivante : une page de l'ancienne version a pu rester ouverte.
+    if (etat.menage) {
+      await jeter(cache, jeux);
+      etat.menage = false;
+      await noter();
+    }
+    return;
+  }
+  // La ferme se sert aussi des fichiers de la racine, pris avec le choix du jeu.
+  const connus = new Set(jeux.flatMap((j) => Object.keys(j.fichiers)));
+  // Le choix du jeu, puis le jeu ouvert, puis les autres.
+  const rang = (jeu) => (jeu.page === '/' ? 0 : jeu.page === ouverte ? 1 : 2);
+  for (const jeu of [...jeux].sort((a, b) => rang(a) - rang(b))) {
+    const attendus = Object.entries(jeu.fichiers);
+    const suivant = async () => {
+      for (let f = attendus.shift(); f; f = attendus.shift()) {
+        const [adresse, empreinte] = f;
+        // Un nom à empreinte (/assets/) ne change jamais de contenu.
+        const bon = etat.fichiers[adresse] === empreinte || adresse.includes('/assets/');
+        if (bon && (await garde(cache, adresse))) continue;
+        const rep = await fetch(adresse, { cache: 'no-cache', priority: 'low' });
+        if (!estFichierDuJeu(rep)) throw new Error(`absent : ${adresse}`);
+        await cache.put(adresse, rep);
+        etat.fichiers[adresse] = empreinte;
+        await noter();
+      }
+    };
+    await Promise.all(Array.from({ length: EN_MEME_TEMPS }, suivant));
+
+    const rep = await fetch(jeu.page, { cache: 'no-store' });
+    const html = await rep.text();
+    const cites = [...html.matchAll(/(?:src|href)="(\/[^"]*assets\/[^"]+)"/g)].map((m) => m[1]);
+    // Une version sortie pendant le téléchargement : cette page-là attendra ses propres fichiers.
+    if (rep.status !== 200 || cites.length === 0 || !cites.every((a) => connus.has(a)))
+      throw new Error(`autre version : ${jeu.page}`);
+    await cache.put(jeu.page, new Response(html, { headers: rep.headers }));
+    for (const c of await self.clients.matchAll()) c.postMessage({ type: 'garde', page: jeu.page });
+  }
+  etat.version = version;
+  etat.menage = true;
+  await noter();
+}
+
+/** Oublie les fichiers des versions précédentes. */
+async function jeter(cache, jeux) {
+  const utiles = new Set([ETAT, ...jeux.flatMap((j) => [j.page, ...Object.keys(j.fichiers)])]);
+  for (const r of await cache.keys())
+    if (!utiles.has(new URL(r.url).pathname)) await cache.delete(r);
 }

@@ -86,6 +86,12 @@
   white-space: nowrap;
 }
 
+.portail-hors-ligne {
+  margin: 0;
+  font-size: var(--texte-normal);
+  text-align: center;
+}
+
 .portail-panneau {
   position: absolute;
   top: calc(100% + 8px);
@@ -202,6 +208,8 @@
 
 /* Pas encore jouable : la scène reste belle, le bouton devient une étiquette crème. */
 .jeu-ferme .jeu-bouton {
+  font-size: clamp(1rem, 5.4cqw, 1.5rem);
+  white-space: nowrap;
   color: var(--couleur-encre);
   background: var(--couleur-creme);
   box-shadow: var(--ombre-douce);
