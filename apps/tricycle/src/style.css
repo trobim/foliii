@@ -1,0 +1,657 @@
+/* Popcorn Tricycle : même famille que Popcorn Pop (feutrine, crème, brun chaud, Nunito). */
+:root {
+  --encre: #4a3b2c;
+  --encre-douce: #6b5644;
+  --creme: #fffaf0;
+  --creme-fonce: #fdf0d5;
+  --vert: #4f7d1c;
+  --vert-bord: #365812;
+  --ombre: 0 6px 16px rgba(74, 59, 44, 0.24);
+  --ressort: cubic-bezier(0.3, 1.35, 0.6, 1);
+  --marge: 12px;
+  font-family: 'Nunito Variable', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--encre);
+  background: #8cb35c;
+  -webkit-tap-highlight-color: transparent;
+}
+* {
+  box-sizing: border-box;
+}
+/* Tirer trop loin ne recharge pas la page : Chrome lit cette règle sur html. */
+html {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+p,
+h2 {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ecran {
+  position: fixed;
+  inset: 0;
+}
+
+/* ---------- Boutons et pastilles ---------- */
+button,
+a {
+  text-decoration: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 3px solid #fff;
+  touch-action: manipulation;
+  transition: transform 0.08s;
+}
+:is(button, a):active {
+  transform: translateY(3px);
+}
+:is(button, a):focus-visible {
+  outline: 4px solid #2f6fd6;
+  outline-offset: 2px;
+}
+.gros,
+.petit {
+  min-height: 56px;
+  padding: 6px 28px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  border-radius: 999px;
+}
+.gros {
+  color: #fff;
+  background: linear-gradient(180deg, #5f9228, var(--vert));
+  box-shadow:
+    inset 0 -5px 0 var(--vert-bord),
+    var(--ombre);
+}
+.petit {
+  background: linear-gradient(180deg, #fff, #fdf3e2);
+  box-shadow:
+    inset 0 -4px 0 #e6d6bd,
+    0 3px 8px rgba(74, 59, 44, 0.16);
+}
+.rond {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  background: linear-gradient(180deg, #fff, #fdf3e2);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -4px 0 #e6d6bd,
+    var(--ombre);
+}
+.pause {
+  width: 18px;
+  height: 20px;
+  border: solid var(--encre);
+  border-width: 0 6px;
+  border-radius: 2px;
+}
+.roue {
+  width: 30px;
+  height: 30px;
+  fill: var(--encre);
+  fill-rule: evenodd;
+}
+.pastille {
+  padding: 6px 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: var(--creme);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: var(--ombre);
+}
+header {
+  position: absolute;
+  inset: max(var(--marge), env(safe-area-inset-top)) max(var(--marge), env(safe-area-inset-right))
+    auto max(var(--marge), env(safe-area-inset-left));
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header :is(button, a) {
+  pointer-events: auto;
+}
+/* La flèche et le compteur à gauche, le reste à droite. */
+#carte header .pastille {
+  margin-right: auto;
+}
+
+/* Très petit téléphone : tout tient sur une ligne. */
+@media (max-width: 359px) {
+  header .pastille {
+    padding: 4px 11px;
+    font-size: 0.9rem;
+  }
+}
+
+/* ---------- Chargement ---------- */
+#chargement .paysage {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 80%;
+}
+#chargement .logo {
+  position: absolute;
+  top: max(5vh, env(safe-area-inset-top));
+  left: 50%;
+  width: min(84vw, 62vh, 520px);
+  filter: drop-shadow(0 8px 8px rgba(74, 59, 44, 0.35));
+  transform: translateX(-50%);
+}
+#avance,
+#encore {
+  position: absolute;
+  bottom: max(6vh, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+}
+#avance {
+  width: min(70vw, 340px);
+  height: 26px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--creme);
+  border: 4px solid #fff;
+  border-radius: 999px;
+  box-shadow: var(--ombre);
+}
+#avance::-webkit-progress-bar {
+  background: var(--creme);
+}
+#avance::-webkit-progress-value {
+  background: linear-gradient(180deg, #ffd45e, #f0a01e);
+  border-radius: 999px;
+  transition: width 0.2s;
+}
+#avance::-moz-progress-bar {
+  background: #f7bd3e;
+  border-radius: 999px;
+}
+#encore:not([hidden]) {
+  display: block;
+}
+
+/* ---------- Carte ---------- */
+#chemin {
+  position: absolute;
+  inset: 0;
+  /* Un pixel de trop, exprès : sur Android, Chrome prend une zone qui remplit exactement l'écran
+     pour la page elle-même. Ses barres bougent alors avec le doigt, et les boutons avec elles. */
+  bottom: -1px;
+  isolation: isolate;
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+#etages {
+  position: relative;
+}
+#etages canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pierre {
+  position: absolute;
+  width: 84px;
+  height: 64px;
+  padding: 0;
+  font-size: 1.6rem;
+  font-weight: 900;
+  background: radial-gradient(ellipse at 40% 30%, #fff6e2, #e9cf9f);
+  border-color: #fff8e8;
+  border-radius: 50%;
+  box-shadow:
+    0 6px 0 #b98f5c,
+    0 12px 12px rgba(74, 59, 44, 0.25);
+  translate: -50% -50%;
+}
+.pierre:disabled {
+  color: #75624e;
+  cursor: default;
+  background: #e9dfcd;
+  border-color: #f4ecdd;
+  box-shadow: 0 5px 0 #c9b79b;
+}
+.pierre.ici {
+  background: radial-gradient(ellipse at 40% 30%, #fff, #ffd98f);
+  box-shadow:
+    0 6px 0 #c58a3c,
+    0 0 0 8px rgba(255, 226, 110, 0.75),
+    0 14px 18px rgba(74, 59, 44, 0.3);
+}
+.etoiles {
+  position: absolute;
+  bottom: 84%;
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}
+.etoiles img {
+  width: 28px;
+}
+.etoiles img:nth-child(2) {
+  margin-top: -6px;
+}
+#points,
+#reserve,
+#servis {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 48px;
+  padding-block: 0;
+}
+.pastille img {
+  height: 30px;
+}
+#reserve.vide {
+  color: #9a3412;
+  background: #ffe3d3;
+}
+#carte footer {
+  position: absolute;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#carte footer button {
+  min-width: 200px;
+  min-height: 68px;
+  font-size: 1.5rem;
+  pointer-events: auto;
+}
+
+/* ---------- Jeu ---------- */
+#jeu {
+  overflow: hidden;
+}
+#toile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+/* La route passe au milieu : les deux compteurs restent ensemble, à gauche. */
+#jeu header button {
+  margin-left: auto;
+}
+
+/* ---------- Fenêtres ---------- */
+dialog {
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  padding: 24px 20px;
+  overflow: visible auto;
+  color: inherit;
+  text-align: center;
+  background: linear-gradient(180deg, var(--creme), var(--creme-fonce));
+  border: 4px solid #fff;
+  border-radius: 28px;
+  box-shadow: 0 14px 40px rgba(74, 59, 44, 0.35);
+}
+dialog[open] {
+  animation: arrive 0.32s var(--ressort);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+dialog::backdrop {
+  background: rgba(74, 59, 44, 0.42);
+}
+dialog h2 {
+  margin-bottom: 8px;
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+/* Titre à la hauteur de la croix, qui ne touche jamais la ligne du dessous. */
+.fermer ~ h2 {
+  min-height: 56px;
+  margin: -12px 56px 0;
+  line-height: 56px;
+}
+.vedette {
+  max-width: 170px;
+  height: 124px;
+  object-fit: contain;
+}
+.boutons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+.boutons:empty {
+  display: none;
+}
+/* Le grand bouton prend toute la ligne ; un petit resté seul aussi. */
+.boutons .gros,
+.boutons:not(:has(.gros)) .petit:first-child:nth-last-child(2),
+.boutons .petit:last-child:nth-child(even),
+.boutons:not(:has(.gros)) .petit:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.boutons button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+/* Deux petits côte à côte : le dessin au-dessus du mot, qui a ainsi toute la place. */
+.boutons .petit {
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: 6px;
+  font-size: 1.05rem;
+  border-radius: 24px;
+}
+.boutons .petit:has(.icone) {
+  min-height: 74px;
+}
+.boutons:not(:has(.gros)) .petit:first-child:nth-last-child(2),
+.boutons .petit:last-child:nth-child(even),
+.boutons:not(:has(.gros)) .petit:last-child:nth-child(odd) {
+  flex-direction: row;
+  gap: 8px;
+  min-height: 56px;
+}
+@media (max-width: 359px) {
+  .boutons .petit {
+    font-size: 0.95rem;
+  }
+}
+.icone {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.fermer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+.retour {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+/* Pause : ce qu'il faut faire dans ce niveau. */
+.rappel {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px 10px 10px;
+  margin-top: 10px;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: left;
+  background: #fff;
+  border-radius: 20px;
+}
+.rappel img {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+.rappel b {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.reglages {
+  display: grid;
+  margin-top: 12px;
+  background: #fbe9c6;
+  border-radius: 20px;
+}
+.reglage {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 12px;
+  font-weight: 900;
+}
+.reglage + .reglage {
+  border-top: 2px solid var(--creme);
+}
+.reglage span {
+  flex: none;
+}
+/* Le doigt a toute la hauteur de la ligne, le trait reste fin. */
+.reglage input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  cursor: pointer;
+  background: none;
+  appearance: none;
+}
+.reglage input::-webkit-slider-runnable-track {
+  height: 8px;
+  background: #d8bf95;
+  border-radius: 999px;
+}
+.reglage input::-moz-range-track {
+  height: 8px;
+  background: #d8bf95;
+  border-radius: 999px;
+}
+.reglage input::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  background: var(--vert);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.35);
+  appearance: none;
+}
+.reglage input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--vert);
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+.reglage button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.reglage i {
+  position: relative;
+  width: 58px;
+  height: 34px;
+  background: #8c7a68;
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+.reglage i::after {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 26px;
+  height: 26px;
+  content: '';
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.reglage [aria-checked='true'] i {
+  background: var(--vert);
+}
+.reglage [aria-checked='true'] i::after {
+  transform: translateX(24px);
+}
+.reglage:has([aria-checked='false']) .icone {
+  opacity: 0.45;
+}
+/* Aide : la leçon en haut, les sujets à toucher en dessous. */
+.lecon {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 270px;
+}
+.sujets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.sujets button {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  padding: 0;
+  background: #fff;
+  border-radius: 18px;
+}
+.sujets button[aria-pressed='true'] {
+  background: #ffe08a;
+  border-color: #f0a01e;
+}
+.sujets img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.moisson {
+  display: flex;
+  justify-content: center;
+}
+.moisson img {
+  width: 82px;
+}
+.moisson img:nth-child(2) {
+  width: 98px;
+  margin-top: -14px;
+}
+.score {
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+/* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
+@media (max-height: 480px) {
+  dialog {
+    width: min(700px, calc(100vw - 32px));
+    padding: 14px 20px;
+  }
+  /* Tout sur une ligne : rien à faire défiler. */
+  .fermer ~ h2 {
+    margin-top: -2px;
+  }
+  .boutons {
+    display: flex;
+    margin-top: 10px;
+  }
+  .boutons button.gros,
+  .boutons button.petit {
+    flex: 1 1 auto;
+    flex-direction: row;
+    gap: 6px;
+    min-height: 56px;
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+  .reglages {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reglage + .reglage {
+    border-top: 0;
+    border-left: 2px solid var(--creme);
+  }
+  .aide {
+    padding-left: 52px;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 16px;
+    align-items: center;
+    padding-right: 52px;
+  }
+  .aide h2 {
+    font-size: 1.3rem;
+  }
+  .lecon {
+    min-height: 0;
+  }
+  .sujets {
+    margin: 0;
+  }
+  .vedette {
+    height: 84px;
+  }
+  .moisson img,
+  .moisson img:nth-child(2) {
+    width: 56px;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.croix {
+  width: 19px;
+  height: 19px;
+  background:
+    linear-gradient(45deg, transparent 43%, var(--encre) 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, var(--encre) 43% 57%, transparent 57%);
+}
+.livres {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+.livres img {
+  height: 52px;
+}

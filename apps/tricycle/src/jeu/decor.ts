@@ -156,7 +156,13 @@ export class Decor {
         const img = this.images.prendre(p.nom);
         const h = (p.large * img.naturalHeight) / img.naturalWidth;
         if (p.s + h < bas || p.s - 20 > haut) continue;
-        ctx.drawImage(ombre, p.x - p.large * 0.52, -p.s - p.large * 0.24, p.large * 1.2, p.large * 0.4);
+        ctx.drawImage(
+          ombre,
+          p.x - p.large * 0.52,
+          -p.s - p.large * 0.24,
+          p.large * 1.2,
+          p.large * 0.4,
+        );
         ctx.save();
         ctx.translate(p.x, -p.s);
         if (p.retourne) ctx.scale(-1, 1);

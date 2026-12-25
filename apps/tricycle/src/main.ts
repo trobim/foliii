@@ -1,0 +1,299 @@
+import {
+  brancherVolumes,
+  garderAJour,
+  garderHorsLigne,
+  icone,
+  type Icone,
+} from '@foliii/navigateur';
+import { Carte } from './carte';
+import { adresse, charger, type NomImage, type Planche } from './images';
+import { Scene } from './jeu/scene';
+import {
+  creerNiveau,
+  DERNIER_NIVEAU,
+  etoiles,
+  lire,
+  niveauEnCours,
+  noter,
+  servis,
+  type Partie,
+  type Progression,
+} from './regles';
+import { Sons } from './sons';
+import { stockage } from './stockage';
+import { MOTS, NOUVEAUTES, VICTOIRES } from './textes';
+
+const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
+/** Essais : ?niveau=4 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue.
+ * ?carte=5 montre la carte comme si on en était là. */
+const adresseEssai = new URLSearchParams(location.search);
+const nombreEssai = (nom: string): number =>
+  Math.min(DERNIER_NIVEAU, Math.trunc(Math.max(0, Number(adresseEssai.get(nom)) || 0)));
+const essai = nombreEssai('niveau');
+const carteEssai = nombreEssai('carte');
+
+const CLE = 'popcorn-tricycle.progression';
+let progression: Progression = carteEssai
+  ? { version: 1, etoiles: Array.from({ length: carteEssai - 1 }, (_, i) => 3 - (i % 3)) }
+  : lire(stockage.getItem(CLE));
+
+const sons = new Sons();
+const fenetre = $<HTMLDialogElement>('#fenetre');
+const ecrans = ['chargement', 'carte', 'jeu'] as const;
+/** Le niveau en cours ; 0 sur la carte. */
+let numero = 0;
+
+if (import.meta.env.PROD) garderHorsLigne();
+/** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
+const version = garderAJour({
+  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+});
+
+/** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
+async function chargerOuReessayer(): Promise<Planche> {
+  const barre = $<HTMLProgressElement>('#avance');
+  try {
+    return await charger((part) => (barre.value = part));
+  } catch {
+    const encore = $<HTMLButtonElement>('#encore');
+    encore.hidden = false;
+    barre.hidden = true;
+    await new Promise((fait) => encore.addEventListener('click', fait, { once: true }));
+    encore.hidden = true;
+    barre.hidden = false;
+    return chargerOuReessayer();
+  }
+}
+const [images] = await Promise.all([
+  chargerOuReessayer(),
+  document.fonts.load("900 20px 'Nunito Variable'", 'Aşğ').catch(() => undefined),
+]);
+
+function montrer(ecran: (typeof ecrans)[number]): void {
+  for (const e of ecrans) $(`#${e}`).hidden = e !== ecran;
+}
+const image = (nom: NomImage, classe = ''): string =>
+  `<img src="${adresse(nom)}" alt="" class="${classe}" />`;
+
+/** Un compteur : une image, un nombre, et la phrase complète pour qui l'écoute. */
+function compter(ou: string, nom: NomImage, nombre: string, phrase: string): void {
+  const p = $(ou);
+  if (p.getAttribute('aria-label') === phrase) return;
+  p.innerHTML = `${image(nom)}<b>${nombre}</b>`;
+  p.setAttribute('aria-label', phrase);
+}
+const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
+  compteurs(p) {
+    const n = servis(p);
+    const total = p.niveau.clients.length;
+    compter('#reserve', 'popcorn-1', String(p.popcorn), MOTS.reserve(p.popcorn));
+    $('#reserve').classList.toggle('vide', p.popcorn === 0);
+    compter('#servis', 'cornet', `${n}/${total}`, MOTS.servis(n, total));
+  },
+  conclu(p) {
+    if (essai || carteEssai) return;
+    progression = noter(progression, p.niveau.numero, etoiles(p));
+    stockage.setItem(CLE, JSON.stringify(progression));
+  },
+  fini,
+});
+scene.robot = adresseEssai.has('robot');
+const calme = matchMedia('(prefers-reduced-motion: reduce)');
+const reglerCalme = (): void => void (scene.calme = calme.matches);
+reglerCalme();
+calme.addEventListener('change', reglerCalme);
+
+const carte = new Carte($('#chemin'), $('#etages'), images, lancer);
+
+// --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
+
+type Bouton = { mot: string; fait: () => void; gros?: boolean; icone?: Icone };
+let actions: Bouton[] = [];
+/** Ce que fait Échap, le geste retour ou la flèche. */
+let echap: () => void = fermer;
+
+/**
+ * `croix` : une croix en haut à droite, qui ferme tout ; et, si `quitter` mène à une autre fenêtre,
+ * une flèche en haut à gauche pour y revenir (même règle que les autres jeux).
+ */
+function ouvrir(
+  html: string,
+  boutons: Bouton[],
+  quitter: () => void = fermer,
+  croix = false,
+): void {
+  actions = boutons;
+  echap = quitter;
+  scene.gele = true;
+  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${croix && quitter !== fermer ? `<button type="button" class="rond retour" data-retour aria-label="${MOTS.retour}">${icone('retour')}</button>` : ''}${html}<div class="boutons">${boutons
+    .map(
+      (b, i) =>
+        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
+    )
+    .join('')}</div>`;
+  if (!fenetre.open) fenetre.showModal();
+  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
+}
+function fermer(): void {
+  if (fenetre.open) fenetre.close();
+  scene.gele = false;
+  if (numero) $('#toile').focus({ preventScroll: true });
+}
+fenetre.addEventListener('click', (e) => {
+  const cible = e.target as Element;
+  const b = cible.closest<HTMLButtonElement>('[data-i]');
+  const sujet = cible.closest<HTMLElement>('[data-aide]');
+  if (b) actions[Number(b.dataset.i)]?.fait();
+  else if (sujet) aide(Number(sujet.dataset.aide));
+  else if (cible.closest('[data-ferme]')) fermer();
+  else if (cible.closest('[data-retour]')) echap();
+});
+fenetre.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  echap();
+});
+
+// --- Écrans ---------------------------------------------------------------------------------------
+
+function voirCarte(): void {
+  numero = 0;
+  fermer();
+  scene.fermer();
+  montrer('carte');
+  carte.montrer(progression);
+  const total = progression.etoiles.reduce((a, b) => a + b, 0);
+  compter('#points', 'etoile', String(total), MOTS.sur(total, 3 * DERNIER_NIVEAU));
+  version.arrivee();
+}
+
+function lancer(n: number): void {
+  numero = n;
+  sons.reveiller();
+  montrer('jeu');
+  scene.ouvrir(creerNiveau(n));
+  // On n'explique qu'au premier passage ; toujours sur un lien d'essai.
+  const neuf = essai || n > progression.etoiles.length;
+  expliquer(neuf ? [...(NOUVEAUTES[n] ?? [])] : []);
+}
+function expliquer(reste: { image: NomImage; titre: string; texte: string }[]): void {
+  const n = reste.shift();
+  if (!n) {
+    fermer();
+    return;
+  }
+  ouvrir(
+    `${image(n.image, 'vedette')}<h2>${n.titre}</h2><p>${n.texte}</p>`,
+    [{ mot: MOTS.ok, gros: true, fait: () => expliquer(reste) }],
+    () => expliquer(reste),
+  );
+}
+
+function fini(p: Partie): void {
+  const e = etoiles(p);
+  const n = servis(p);
+  if (e) {
+    sons.gagne();
+    ouvrir(
+      `<div class="moisson" role="img" aria-label="${MOTS.sur(e, 3)}">${[1, 2, 3]
+        .map((k) => image(k > e ? 'etoile-vide' : 'etoile'))
+        .join('')}</div>
+       <h2>${VICTOIRES[p.niveau.numero % VICTOIRES.length]}</h2>
+       <p class="score livres" role="img" aria-label="${MOTS.servis(n, p.niveau.clients.length)}">${image('cornet')}${n} / ${p.niveau.clients.length}</p>`,
+      [{ mot: MOTS.ok, gros: true, fait: voirCarte }],
+      voirCarte,
+    );
+    return;
+  }
+  sons.perdu();
+  ouvrir(
+    `${image('chute', 'vedette')}<h2>${MOTS.presque}</h2><p>${MOTS.presqueTexte(p.niveau.but - n)}</p>`,
+    [
+      {
+        mot: MOTS.rejouer,
+        icone: 'recommencer',
+        gros: true,
+        fait: () => lancer(p.niveau.numero),
+      },
+      { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
+    ],
+    voirCarte,
+  );
+}
+
+/** Son et musique : un curseur et un interrupteur chacun, sans refermer la fenêtre. */
+const reglages = (): string =>
+  `<div class="reglages">${(['son', 'musique'] as const)
+    .map(
+      (quoi) =>
+        `<div class="reglage">${icone(quoi)}<span>${MOTS[quoi]}</span><input type="range" min="0" max="100" step="10" data-volume="${quoi}" aria-label="${MOTS[quoi]}" value="${sons.volumes[quoi].niveau}" aria-valuetext="${sons.volumes[quoi].niveau} %" /><button type="button" role="switch" data-son="${quoi}" aria-label="${MOTS[quoi]}" aria-checked="${sons.volumes[quoi].allume}"><i></i></button></div>`,
+    )
+    .join('')}</div>`;
+brancherVolumes(fenetre, sons.volumes, (quoi, fini) => {
+  sons.reveiller();
+  // Un petit bruit pour entendre la force choisie.
+  if (quoi === 'son' && fini) sons.servi(2);
+});
+
+const changer: Bouton = {
+  mot: MOTS.changer,
+  icone: 'jeux',
+  fait: () => location.assign('/'),
+};
+/** Pause : ce qu'il faut faire dans ce niveau, puis reprendre, recommencer ou partir. */
+function pause(n: number): void {
+  const { but, clients } = creerNiveau(n);
+  ouvrir(
+    `<h2>${MOTS.niveau(n)}</h2>
+     <div class="rappel">${image('cornet')}<p><b>${MOTS.but}</b>${MOTS.butTexte(but, clients.length)}</p></div>
+     ${reglages()}`,
+    [
+      { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
+      { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(n) },
+      { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
+      changer,
+    ],
+  );
+}
+/** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
+function menu(): void {
+  ouvrir(
+    `<h2>${MOTS.menu}</h2>${reglages()}`,
+    [{ mot: MOTS.aide, icone: 'aide', fait: () => aide(0) }, changer],
+    fermer,
+    true,
+  );
+}
+/** L'aide : toutes les consignes du jeu, une image à toucher pour chacune. */
+const AIDE = Object.values(NOUVEAUTES).flat();
+function aide(k: number): void {
+  const { image: dessin, titre, texte } = AIDE[k]!;
+  ouvrir(
+    `<div class="aide"><div class="lecon">${image(dessin, 'vedette')}<h2>${titre}</h2><p>${texte}</p></div>
+     <div class="sujets">${AIDE.map(
+       (a, i) =>
+         `<button type="button" data-aide="${i}" aria-label="${a.titre}" aria-pressed="${i === k}">${image(a.image)}</button>`,
+     ).join('')}</div></div>`,
+    [],
+    menu,
+    true,
+  );
+  fenetre.querySelector<HTMLElement>(`[data-aide="${k}"]`)?.focus();
+}
+
+document.addEventListener('click', (e) => {
+  const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
+  if (!fait) return;
+  sons.reveiller();
+  if (fait === 'jouer') lancer(niveauEnCours(progression));
+  else if (fait === 'pause') pause(numero);
+  else menu();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && numero && !fenetre.open) pause(numero);
+});
+
+if (essai) lancer(essai);
+else voirCarte();
+
+// Les essais automatiques lisent l'état de la partie au lieu de deviner les images.
+if (essai) Object.assign(window, { popcornTricycle: scene });

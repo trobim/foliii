@@ -8,7 +8,7 @@ type Manifeste = {
 
 /** Une seule icône Foliii sur l'écran d'accueil, quel que soit le jeu d'où on l'ajoute. */
 test('@fumee chaque page propose la même icône Foliii, installable', async ({ request }) => {
-  for (const page of ['/', '/farm/', '/metal/', '/pop/', '/guard/']) {
+  for (const page of ['/', '/farm/', '/metal/', '/pop/', '/guard/', '/tricycle/']) {
     const html = await (await request.get(page)).text();
     expect(html, page).toContain('rel="manifest" href="/manifest.webmanifest"');
     expect(html, page).toContain('rel="icon" href="/icones/foliii-48.png"');

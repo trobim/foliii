@@ -75,6 +75,12 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Écran : `apps/guard/src/main.ts` (écrans, cartes, fenêtres), `apps/guard/src/jeu/scene.ts` (jardin, animations, gestes), `apps/guard/src/jeu/disposition.ts` (perspective et tailles), `apps/guard/src/jeu/defiler.ts` (glisser la carte et le classement), `apps/guard/src/ecrans.ts` (carte des niveaux ; paysages : `tools/guard/carte.py`), `apps/guard/src/textes.ts`, `apps/guard/src/sons.ts`, `apps/guard/src/stockage.ts`.
 - Compte et classement : `apps/guard/src/compte.ts`, `apps/guard/src/classement.ts`, `apps/guard/src/cadeau.ts` (cadeau du jour), `packages/protocol/src/guard.ts`, `apps/api/src/routes/guard.ts`, `supabase/migrations/20261225200000_guard.sql`. Session partagée avec Popcorn Pop : `packages/navigateur/src/compte.ts`.
 
+## Popcorn Tricycle (`apps/tricycle`, un jeu à part, en construction)
+
+- Règles pures : `apps/tricycle/src/regles/reglages.ts` (tous les chiffres), `apps/tricycle/src/regles/partie.ts` (rouler, pencher, servir, toucher), `apps/tricycle/src/regles/niveau.ts` (les parcours, une lettre par bout de route), `apps/tricycle/src/regles/route.ts` (les virages), `apps/tricycle/src/regles/robot.ts`, `apps/tricycle/src/regles/progression.ts`.
+- Écran : `apps/tricycle/src/main.ts` (écrans, fenêtres), `apps/tricycle/src/jeu/scene.ts` (la course, le pouce), `apps/tricycle/src/jeu/decor.ts` (herbe, route et village sans fin), `apps/tricycle/src/carte.ts`, `apps/tricycle/src/textes.ts`, `apps/tricycle/src/sons.ts`, `apps/tricycle/src/images.ts` (planches : `tools/tricycle/decouper.py`).
+- Pourquoi c'est fait ainsi : `docs/decisions/0013-popcorn-tricycle.md`.
+
 ## Cadeau du jour (commun à tous les jeux)
 
 - Ce que donne chaque cadeau, textes : `packages/content/src/cadeauJour.ts`. Le serveur ne compte que les cadeaux ouverts : `apps/api/src/routes/cadeauJour.ts`, `supabase/migrations/20261225193000_cadeau_jour.sql`.

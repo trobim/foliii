@@ -241,8 +241,7 @@ export class Scene {
         vy: -120 - Math.random() * 160 - vitesse(p) * 0.6,
       });
   }
-  private readonly grain = (i: number): NomImage =>
-    `popcorn-${((i % 4) + 1) as 1 | 2 | 3 | 4}`;
+  private readonly grain = (i: number): NomImage => `popcorn-${((i % 4) + 1) as 1 | 2 | 3 | 4}`;
 
   private montrer(p: Partie, e: Evenement): void {
     const { sons, suivi } = this;
@@ -257,7 +256,13 @@ export class Scene {
             vie: 0.34 + i * 0.07,
             taille: 22,
           });
-        this.envoyer('coeur', x, c.s + 70, { vy: -60, vers: [x, -c.s - 130], vie: 1, tourne: 0, taille: 30 });
+        this.envoyer('coeur', x, c.s + 70, {
+          vy: -60,
+          vers: [x, -c.s - 130],
+          vie: 1,
+          tourne: 0,
+          taille: 30,
+        });
         sons.servi(e.suite);
         break;
       }
@@ -424,7 +429,12 @@ export class Scene {
     const penche = Math.max(-1.1, Math.min(1.1, p.penche));
     ctx.save();
     ctx.translate(p.x, -p.s);
-    // La carriole, derrière, tourne autour de l'attache.
+    ctx.save();
+    ctx.rotate(cap);
+    ctx.drawImage(ombre, -28, -52, 66, 92);
+    this.poser(alerte ? 'avant-surpris' : 'avant', 0, -20 - roule * 0.5, 74, penche * 0.05);
+    ctx.restore();
+    // La carriole, par-dessus son derrière, tourne autour de l'attache.
     ctx.save();
     ctx.translate(0, 6);
     ctx.rotate(this.angleCarriole);
@@ -438,9 +448,6 @@ export class Scene {
       this.poser(this.grain(i), gx + penche * 5, gy + (i % 2 ? roule : -roule), 25, i * 1.3);
     }
     ctx.restore();
-    ctx.rotate(cap);
-    ctx.drawImage(ombre, -28, -52, 66, 92);
-    this.poser(alerte ? 'avant-surpris' : 'avant', 0, -20 - roule * 0.5, 74, penche * 0.05);
     ctx.restore();
     ctx.globalAlpha = 1;
   }
