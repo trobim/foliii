@@ -365,6 +365,11 @@ export const TEXTES_CULTURES = {
     /** Pas assez de pièces pour le jeune arbre ({n} = pièces qui manquent). */
     pasAssez: 'Encore {n} pièces pour ce petit arbre.',
   },
+  /** La serre à champignons (SERRE). */
+  serre: {
+    cueilli: 'Champignons exotiques : +{n} ! Ça sent bon la forêt.',
+    pousse: 'Ça pousse doucement ! Prochain champignon dans {duree}.',
+  },
   /** Le stock (garde-manger) et les repas. */
   panier: {
     /** Récolte, cueillette ou sac refusé faute de place : rien ne se perd, la plante attend. */

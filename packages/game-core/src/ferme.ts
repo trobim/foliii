@@ -30,6 +30,7 @@ import {
   recolter,
   recolterPot,
 } from './cultures';
+import { cueillirSerre, tenirSerre } from './serre';
 import {
   acheterGranules,
   ajouterStock,
@@ -216,11 +217,11 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
 }
 
 /**
- * Après le temps ou une action : les cadeaux des niveaux atteints (`donnerCadeauxNiveau`), puis
+ * Après le temps ou une action : la serre posée ou retirée (`tenirSerre`), les cadeaux des niveaux atteints (`donnerCadeauxNiveau`), puis
  * les quêtes du jour du jour de `t` (`renouvelerQuetesDuJour`).
  */
 function progression(ferme: Ferme, t: number): Ferme {
-  return renouvelerQuetesDuJour(donnerCadeauxNiveau(ferme), t);
+  return renouvelerQuetesDuJour(donnerCadeauxNiveau(tenirSerre(ferme, t)), t);
 }
 
 /** Heure d'arrivée de la carte postale d'un voyage (ms). */
@@ -352,6 +353,7 @@ type ActionCulture = Extract<
       | 'recolter'
       | 'planterPot'
       | 'recolterPot'
+      | 'cueillirSerre'
       | 'planterArbre'
       | 'cueillir'
       | 'donnerRecolte'
@@ -361,6 +363,7 @@ type ActionCulture = Extract<
 const estActionCulture = (a: Action): a is ActionCulture =>
   a.type === 'planter' ||
   a.type === 'recolter' ||
+  a.type === 'cueillirSerre' ||
   a.type === 'planterPot' ||
   a.type === 'recolterPot' ||
   a.type === 'planterArbre' ||
@@ -528,6 +531,8 @@ function agirCulture(
       return resultatJ3(planterPot(f, action.pot, action.legume, t), evenements);
     case 'recolterPot':
       return resultatJ3(recolterPot(f, action.pot, t), evenements);
+    case 'cueillirSerre':
+      return resultatJ3(cueillirSerre(f, t), evenements);
     case 'acheterGranules':
       return resultatJ3(acheterGranules(f), evenements);
     case 'planterArbre':

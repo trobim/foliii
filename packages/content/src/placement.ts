@@ -160,6 +160,9 @@ export type ObjetId =
   | 'tunnel'
   | 'solDoux'
   | 'aireJeu'
+  | 'fontaine'
+  | 'grandeRoue'
+  | 'serre'
   // Nid, Piquou, boîte aux lettres : toujours là, déplaçables.
   | 'nid'
   // Extensions : un nid de plus par extension (jardin des copains, potager, verger).
@@ -500,6 +503,39 @@ export const OBJETS_DEPLACABLES: readonly ObjetDeplacable[] = [
     acces: ['avant', 'arriere', 'gauche', 'droite'],
     achat: 'aireJeu',
     visuel: 'Rampe large à taquets vers une plateforme ronde basse, arche de feutre.',
+  },
+  /*
+   * Les grands objets (25 décembre 2026), à la taille des cochons d'Inde (≈ 1,6 case de long) : on
+   * se baigne dans la fontaine, on court dans la roue.
+   */
+  {
+    id: 'fontaine',
+    taille: { largeur: 3, profondeur: 3 },
+    caseDepart: { i: 4, j: 3 },
+    rotationDepart: 0,
+    acces: ['avant', 'arriere', 'gauche', 'droite'],
+    achat: 'fontaine',
+    visuel:
+      'Bassin rond en pierre crème à bord dodu, eau turquoise, carotte de pierre à quatre jets.',
+  },
+  {
+    id: 'grandeRoue',
+    taille: { largeur: 3, profondeur: 2 },
+    caseDepart: { i: 3, j: 4 },
+    rotationDepart: 0,
+    // Le tambour est fermé derrière : on y monte par devant.
+    acces: ['avant'],
+    achat: 'grandeRoue',
+    visuel: 'Gros tambour en bois miel ouvert devant, socle arrondi, trois fanions sur le bord.',
+  },
+  {
+    id: 'serre',
+    taille: { largeur: 2, profondeur: 2 },
+    caseDepart: { i: 4, j: 4 },
+    rotationDepart: 0,
+    acces: ['avant'],
+    achat: 'serre',
+    visuel: 'Serre en berceau, arches de bois miel, vitres laiteuses, porte ronde, champignons.',
   },
   {
     // Le garde-manger (19 décembre 2026) : là dès le départ, à gauche du nid, à deux rangées de la
@@ -940,6 +976,9 @@ export const TEXTES_PLACEMENT = {
     tunnel: 'Tunnel étoilé',
     solDoux: 'Sol tout doux',
     aireJeu: 'Aire de jeu',
+    fontaine: 'Fontaine',
+    grandeRoue: 'Grande roue',
+    serre: 'Serre',
     nid: 'Nid',
     nid2: 'Nid du jardin',
     nid3: 'Nid du potager',

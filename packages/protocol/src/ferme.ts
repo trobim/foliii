@@ -187,6 +187,9 @@ export const ObjetIdSchema = z.enum([
   'tunnel',
   'solDoux',
   'aireJeu',
+  'fontaine',
+  'grandeRoue',
+  'serre',
   'nid',
   'nid2',
   'nid3',
@@ -288,6 +291,9 @@ export const DispositionSchema = z.object({
   tunnel: PoseSchema.optional(),
   solDoux: PoseSchema.optional(),
   aireJeu: PoseSchema.optional(),
+  fontaine: PoseSchema.optional(),
+  grandeRoue: PoseSchema.optional(),
+  serre: PoseSchema.optional(),
   // Petites plantes du décor (19 décembre 2026), facultatives à la lecture (ajoutées par migrerFerme).
   fleur1: PoseSchema.optional(),
   fleur2: PoseSchema.optional(),
@@ -704,6 +710,8 @@ export const FermeSchema = z
     stock: StockSchema.optional(),
     /** Les petits pots présents (facultatif à la lecture). */
     pots: PotsSchema.optional(),
+    /** Serre à champignons : depuis quand ils poussent (facultatif). */
+    serre: z.object({ depuis: Instant }).optional(),
     /** J7 : le Mont Givre (facultatif à la lecture). */
     neige: NeigeSchema.optional(),
     /** Mondes d'après la Neige (facultatif, sans changement de version). */
@@ -806,6 +814,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
       'tunnel',
       'solDoux',
       'aireJeu',
+      'fontaine',
+      'grandeRoue',
+      'serre',
       'enclos',
       'cabaneEtage',
       'potager',
@@ -895,6 +906,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('planterPot'), pot: PotIdSchema, legume: LegumeIdSchema }),
   /** Petit pot : récolter le pot prêt. */
   z.object({ type: z.literal('recolterPot'), pot: PotIdSchema }),
+  /** Serre : cueillir les champignons exotiques prêts. */
+  z.object({ type: z.literal('cueillirSerre') }),
   /** Verger : planter un arbre (payé) sur l'emplacement vide n° `emplacement`. */
   z.object({
     type: z.literal('planterArbre'),

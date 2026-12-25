@@ -366,6 +366,29 @@ export interface Palette {
   /** Balai posé contre la cabane et étincelles quand elle est sale (« touche pour nettoyer »). */
   menage: { manche: string; brosse: string; lien: string; etincelle: string };
   /**
+   * Grands objets (rendus OBJET-17, 20 et 23 choisis par Fabio, 25 décembre 2026) : fontaine
+   * carotte, grande roue, serre à champignons.
+   */
+  grandsObjets: {
+    pierre: string;
+    pierreClaire: string;
+    carotte: string;
+    carotteFoncee: string;
+    eau: string;
+    eauClaire: string;
+    bois: string;
+    boisClair: string;
+    boisFonce: string;
+    piste: string;
+    fanions: readonly [string, string, string];
+    vitre: string;
+    terreau: string;
+    bouton: string;
+    /** Chapeau des champignons exotiques, du sommet au bord. */
+    chapeau: readonly [string, string];
+    pied: string;
+  };
+  /**
    * Ambiance autour de la ferme : nuages, petits cailloux, champignons, papillons et grains de
    * pollen dorés qui flottent dans la lumière du soir.
    */
@@ -771,6 +794,24 @@ const PRAIRIE: Palette = {
     tige: '#6fb54e',
   },
   menage: { manche: '#4aa8ff', brosse: '#ffd23f', lien: '#ff6fa8', etincelle: '#fff27a' },
+  grandsObjets: {
+    pierre: '#ead9c4',
+    pierreClaire: '#f6ead9',
+    carotte: '#cbbca8',
+    carotteFoncee: '#9c8d7b',
+    eau: '#62d2cb',
+    eauClaire: '#b4efe9',
+    bois: '#e3ac60',
+    boisClair: '#f0c580',
+    boisFonce: '#c98d47',
+    piste: '#e6bfa0',
+    fanions: ['#e0566a', '#f2cf4a', '#6fb7ea'],
+    vitre: '#fbf6ee',
+    terreau: '#5b3b2e',
+    bouton: '#f0a9a0',
+    chapeau: ['#f0646a', '#8a5fd0'],
+    pied: '#f7e3d0',
+  },
   ambiance: {
     nuage: '#fffaf2',
     nuageOmbre: '#ffe9d2',

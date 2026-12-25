@@ -159,6 +159,13 @@ describe('FermeSchema (v5)', () => {
     expect(FermeSchema.parse({ ...avec, stock: { ...avec.stock, foin: 3 } })).toEqual(avec);
   });
 
+  it('serre à champignons : facultative, gardée à la relecture, et son action', () => {
+    const avec = { ...ferme, serre: { depuis: 1000 } };
+    expect(FermeSchema.parse(avec)).toEqual(avec);
+    expect(FermeSchema.safeParse({ ...ferme, serre: { depuis: 'hier' } }).success).toBe(false);
+    expect(ActionSchema.parse({ type: 'cueillirSerre' })).toEqual({ type: 'cueillirSerre' });
+  });
+
   it('extensions et nids en plus : facultatifs ; l’ancien `enclos` d’un cochon d’Inde est retiré', () => {
     const avec = {
       ...ferme,
