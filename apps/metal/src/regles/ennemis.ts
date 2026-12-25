@@ -17,6 +17,13 @@ import {
 import { avancerFantome, avancerFollet, avancerZombie } from './legumesMarais';
 import { avancerBatteur, avancerChef, avancerMixeur, avancerSoldat } from './legumesUsine';
 import { avancerArtichaut, avancerHaricot, avancerMecano, avancerPara } from './legumesCiel';
+import {
+  avancerAstro,
+  avancerEmpereur,
+  avancerRobot,
+  avancerSoucoupe,
+  enBoule,
+} from './legumesEspace';
 import { hasard } from './monde';
 import { porte, tapisSous } from './pieges';
 import {
@@ -30,6 +37,7 @@ import {
   DRAISINE,
   ECHALOTE,
   ENNEMIS,
+  EMPEREUR,
   EPI,
   GRAVITE,
   GLACON,
@@ -55,7 +63,7 @@ export function passer(e: Ennemi, etat: EtatEnnemi): void {
 
 /** Ce qu'on peut toucher : de la foreuse qui perce, seule la pointe dépasse. */
 export const boite = (e: Ennemi): { l: number; h: number } =>
-  e.etat === 'perce' ? BARON.foret : ENNEMIS[e.type];
+  e.etat === 'perce' ? BARON.foret : enBoule(e) ? EMPEREUR.boule : ENNEMIS[e.type];
 /** Le Baron sous terre ou le frigo plus haut que l'écran : rien ne l'atteint. */
 export const absent = (e: Ennemi): boolean =>
   (e.etat === 'creuse' && e.y > SOL + 60) ||
@@ -78,6 +86,8 @@ const inoffensif = (e: Ennemi): boolean =>
     e.etat === 'attente') ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
+  // L'Empereur flotte : seule sa boule, une fois lancée, fait mal.
+  (e.type === 'empereur' && !(enBoule(e) && e.t > EMPEREUR.visee)) ||
   // Le haricot-fusée arrive vite au bord de l'écran : il ne blesse qu'après avoir montré sa ligne.
   (e.type === 'haricot' && e.etat !== 'charge') ||
   // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
@@ -98,6 +108,8 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   fantome: avancerFantome,
   mixeur: avancerMixeur,
   artichaut: avancerArtichaut,
+  empereur: avancerEmpereur,
+  soucoupe: avancerSoucoupe,
   haricot: avancerHaricot,
   batteur: avancerBatteur,
   vampire: avancerAil,
@@ -129,6 +141,8 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   chef: avancerChef,
   para: avancerPara,
   mecano: avancerMecano,
+  astro: avancerAstro,
+  robot: avancerRobot,
   soldat: avancerSoldat,
 };
 
@@ -148,7 +162,7 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     // Tombé du ciel ou d'une plateforme : il touche terre avant d'agir.
     const sol = solSous(m, e);
     if (e.y < sol) {
-      e.vy = Math.min(6, e.vy + GRAVITE);
+      e.vy = Math.min(6, e.vy + GRAVITE * (m.niveau.gravite ?? 1));
       e.y = Math.min(sol, e.y + e.vy);
       e.x += e.vx;
       if (e.y >= sol) {
@@ -162,15 +176,16 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     }
   }
   // Personne ne s'arrête au-dessus de l'eau : il finit d'abord son bond.
-  const profond = m.niveau.trou === 'mer' || m.niveau.trou === 'ciel';
+  const profond = m.niveau.trou !== undefined && m.niveau.trou !== 'wagons';
   if (profond && !vole && e.y >= SOL && !ENNEMIS[e.type].boss && Math.abs(e.x - avant) < 1)
     if (m.niveau.boue.some((b) => e.x > b.x - 8 && e.x < b.x + b.l + 8)) e.x += e.dir * 2.4;
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
   const { boss } = ENNEMIS[e.type];
   const { l, h } = boite(e);
-  // Patate, piment et ail ne font mal qu'en attaquant, la carotte batteur que par son fouet ; les autres, si on leur rentre dedans.
+  // Patate, piment et ail ne font mal qu'en attaquant, la carotte batteur que par son fouet, la soucoupe que par son rayon ; les autres, si on leur rentre dedans.
   const libre = e.type === 'glacon' && e.bouclier <= 0;
-  const plonge = ['patate', 'piment', 'ail', 'vampire', 'batteur'].includes(e.type) || libre;
+  const plonge =
+    ['patate', 'piment', 'ail', 'vampire', 'batteur', 'soucoupe'].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))
@@ -428,8 +443,8 @@ export function roulerNeige(m: Monde, x: number, y: number, dir: number): void {
 }
 
 /** Il retombe là où était le héros ; la chute elle-même est commune à tous les légumes. */
-export function sauterSur(e: Ennemi, ecart: number, elan: number): void {
-  const duree = (2 * elan) / GRAVITE;
+export function sauterSur(m: Monde, e: Ennemi, ecart: number, elan: number): void {
+  const duree = (2 * elan) / (GRAVITE * (m.niveau.gravite ?? 1));
   e.vx = Math.max(-4.5, Math.min(4.5, ecart / duree));
   e.vy = -elan;
   e.y -= 1;
@@ -446,7 +461,7 @@ function avancerCeleri(m: Monde, e: Ennemi): void {
     if (e.t < CELERI.elan) return;
     if (e.tour++ % 2 === 0) return passer(e, 'charge');
     passer(e, 'bond');
-    sauterSur(e, ecart, CELERI.saut);
+    sauterSur(m, e, ecart, CELERI.saut);
   } else if (e.etat === 'charge') {
     e.x += e.dir * CELERI.glisse;
     const bord = e.x < m.camera + 16 || e.x > m.camera + m.largeurVue - 16;
@@ -536,7 +551,7 @@ export function avancerBandit(m: Monde, e: Ennemi): void {
   } else if (e.etat === 'elan') {
     if (e.t < BANDIT.elan) return;
     passer(e, 'bond');
-    sauterSur(e, ecart, BANDIT.saut);
+    sauterSur(m, e, ecart, BANDIT.saut);
   } else if (e.etat === 'bond') {
     e.vx = 0;
     passer(e, 'attente');
@@ -597,7 +612,8 @@ export function lancer(
     | 'boulet-fer'
     | 'gousse'
     | 'soupe'
-    | 'bombe',
+    | 'bombe'
+    | 'meteorite',
   x: number,
   y: number,
   cible: number,

@@ -54,9 +54,14 @@ export interface Niveau {
   presses?: { x: number; decalage: number }[];
   /**
    * Les flaques sont des trous : entre deux wagons on se cogne aux tampons, entre deux navires on
-   * boit la tasse, dans le ciel les nuages nous renvoient. On y laisse une vie, et on rebondit toujours.
+   * boit la tasse, dans le ciel les nuages nous renvoient,
+   * dans l'espace un champ de force. On y laisse une vie, et on rebondit toujours.
    */
-  trou?: 'wagons' | 'mer' | 'ciel';
+  trou?: 'wagons' | 'mer' | 'ciel' | 'espace';
+  /** Ce que pèsent le héros et les légumes, comparé à la Terre (1 par défaut). */
+  gravite?: number;
+  /** Barrières d'énergie, du sol au plafond ; `decalage` (en pas) les désaccorde. */
+  barrieres?: { x: number; decalage: number }[];
   /** Le vent des rafales pousse surtout les sauts. */
   ventEnLair?: boolean;
   /** Positions des bouches d'air qui soulèvent. */
@@ -67,7 +72,7 @@ export interface Niveau {
   poutres?: { x: number; l: number }[];
   /** Là où il pleut des pierres en feu (ou autre chose : `pluie`). */
   meteores?: { x: number; l: number }[];
-  pluie?: 'meteore' | 'boulet-fer';
+  pluie?: 'meteore' | 'boulet-fer' | 'meteorite';
   /** Positions des champignons ressorts. */
   ressorts?: number[];
   /** Là où des tonneaux dévalent vers le héros. */

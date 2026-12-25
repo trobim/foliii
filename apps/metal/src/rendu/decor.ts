@@ -75,6 +75,13 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   'lampe-pont': { dx: 0, dy: 48, r: 140, c: 'feu' },
   'tour-controle': { dx: 0, dy: 106, r: 130, c: 'feu' },
   'maison-ballon': { dx: 0, dy: 20, r: 70, c: 'feu' },
+  gyrophare: { dx: 0, dy: 32, r: 110, c: 'feu' },
+  'tube-orange': { dx: 0, dy: 62, r: 140, c: 'feu' },
+  'carotte-dome': { dx: 0, dy: 30, r: 90, c: 'feu' },
+  borne: { dx: 0, dy: 50, r: 130, c: 'spectre' },
+  console: { dx: 0, dy: 44, r: 110, c: 'spectre' },
+  'cristaux-lune': { dx: 0, dy: 46, r: 130, c: 'spectre' },
+  dome: { dx: 0, dy: 60, r: 120, c: 'spectre' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
@@ -89,6 +96,8 @@ export interface Theme {
   file?: { milieu: number; avant: number; boucle: number };
   /** Au fond, la mer ou les nuages à la place du sol répété. */
   fond?: 'mer' | 'nuages';
+  /** Un plafond de cette hauteur, au-dessus des lointains. */
+  toit?: number;
   /** Sous la montagne : le paysage disparaît, des lampes filent dans le noir. */
   tunnels?: { x: number; l: number }[];
   /** Là où il fait nuit noire : on ne voit que ce qui est éclairé. */

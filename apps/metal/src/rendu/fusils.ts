@@ -148,7 +148,12 @@ export function dessinerFusil(
   else if (fusil === 'fusees')
     for (const dy of [-6, 0, 6])
       poser(ctx, p, 'roquette', cx, cy + dy, { echelleX: 0.6, echelleY: 0.6 });
-  else if (fusil === 'conserve')
+  else if (fusil === 'laser') {
+    ctx.fillStyle = '#38e6f7';
+    ctx.fillRect(cx - 9, cy - 3, 18, 6);
+    ctx.fillStyle = '#f4ffff';
+    ctx.fillRect(cx - 9, cy - 1, 18, 2);
+  } else if (fusil === 'conserve')
     poser(ctx, p, 'soldat-ferme', cx, cy + 9, { echelleX: 0.45, echelleY: 0.45 });
   else if (fusil === 'follets')
     poser(ctx, p, 'flammeche', cx, cy, { echelleX: 0.8, echelleY: 0.8 });
