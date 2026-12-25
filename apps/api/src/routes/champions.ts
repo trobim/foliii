@@ -39,7 +39,7 @@ champions.get('/', async (c) => {
       niveaux: {
         // On commence au niveau 1 à la ferme et dans Pop : ce niveau-là n'est pas encore gagné.
         farm: borner((ferme.get(id)?.niveau ?? 1) - 1),
-        // Un record par niveau fini.
+        // Un record par niveau fini avec au moins un point.
         metal: metal.filter(
           (r) => r.joueurId === id && NiveauMetalSchema.safeParse(r.niveau).success,
         ).length,

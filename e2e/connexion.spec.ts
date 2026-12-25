@@ -328,3 +328,26 @@ test('champions : la course de tous les jeux entre amis', async ({ page }) => {
   await expect(course).toBeHidden();
   await expect(tuile).toBeFocused();
 });
+
+test('champions : panne puis « Réessayer », et joueur sans copain', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  let demandes = 0;
+  await page.route('**/api/champions', (r) => {
+    demandes += 1;
+    if (demandes === 1) return r.fulfill({ status: 500, json: { erreur: 'interne' } });
+    const moi = { pseudo: 'Trobim', moi: true, niveaux: { farm: 1, metal: 0, pop: 0 } };
+    return r.fulfill({ json: { lignes: [moi] } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Champions', exact: true }).click();
+  const course = page.getByRole('dialog', { name: 'Champions' });
+  await expect(course.getByRole('alert')).toBeVisible();
+  await course.getByRole('button', { name: 'Réessayer', exact: true }).click();
+  await expect(course).toContainText('Ajoute des copains dans Popcorn Farm');
+  await expect(course.getByRole('alert')).toHaveCount(0);
+  await expect(course.getByRole('img', { name: /Popcorn Farm : 20 points/ })).toBeVisible();
+  await page.screenshot({ path: 'test-results/champions-seul.png' });
+  await course.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await expect(course).toBeHidden();
+});
