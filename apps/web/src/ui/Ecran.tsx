@@ -120,6 +120,7 @@ import {
   type ColonnesAventures,
   reserveDe,
 } from '@foliii/game-core';
+import { garderAJour } from '@foliii/navigateur';
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import {
   Aventure,
@@ -2335,6 +2336,32 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     carteProposition ||
     guideOuvert ||
     nouveau !== null;
+
+  /*
+   * Nouvelle version du jeu au retour dans la ferme : on recharge, sauf au milieu d'un mini-jeu,
+   * d'une pose, d'un voyage ou d'une carte où l'on écrit ou envoie. La ferme, elle, est gardée à
+   * chaque action.
+   */
+  const occupe =
+    defi !== null ||
+    course !== null ||
+    aventure !== null ||
+    enCacheCache ||
+    voyage !== null ||
+    construction !== null ||
+    deplacement !== null ||
+    glisseAventure !== null ||
+    dialogue !== null ||
+    carteCompte !== null ||
+    compte.choix !== null ||
+    courrier !== null ||
+    offrirA !== null;
+  const refOccupe = useRef(occupe);
+  useLayoutEffect(() => {
+    refOccupe.current = occupe;
+  });
+  const { finir } = compte;
+  useEffect(() => garderAJour({ calme: () => !refOccupe.current, avant: finir }).fin, [finir]);
 
   /** « Go » de la bienvenue : l'étape suivante (la caméra). */
   const tutoGo = () => {
