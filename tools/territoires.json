@@ -20,6 +20,7 @@
   "mini-jeux": ["apps/web/src/minigames/"],
   "metal": ["apps/metal/", "tools/metal/"],
   "pop": ["apps/pop/", "tools/pop/"],
+  "guard": ["apps/guard/", "tools/guard/"],
   "devops": [
     ".github/",
     "vercel.json",

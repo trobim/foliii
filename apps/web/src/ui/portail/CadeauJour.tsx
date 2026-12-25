@@ -33,7 +33,8 @@ const RUBAN_MS = 700;
 /** Ce que donne un cadeau, jeu par jeu. */
 function Contenu({ numero }: { numero: number }) {
   const { farm, metal, pop } = cadeauNumero(numero);
-  const parts: Record<JeuId, { dessins: ReactNode; texte: string }> = {
+  // Popcorn Guard n'a pas encore sa part : il n'est pas dans la liste.
+  const parts: Partial<Record<JeuId, { dessins: ReactNode; texte: string }>> = {
     farm: {
       dessins: (
         <>
@@ -57,17 +58,22 @@ function Contenu({ numero }: { numero: number }) {
   };
   return (
     <ul className="cadeau-parts">
-      {JEUX.map(({ id, nom }) => (
-        <li key={id} className="cadeau-part">
-          <span className="cadeau-dessins" aria-hidden="true">
-            {parts[id].dessins}
-          </span>
-          <span>
-            <strong>{nom}</strong>
-            {parts[id].texte}
-          </span>
-        </li>
-      ))}
+      {JEUX.map(({ id, nom }) => {
+        const part = parts[id];
+        return (
+          part && (
+            <li key={id} className="cadeau-part">
+              <span className="cadeau-dessins" aria-hidden="true">
+                {part.dessins}
+              </span>
+              <span>
+                <strong>{nom}</strong>
+                {part.texte}
+              </span>
+            </li>
+          )
+        );
+      })}
     </ul>
   );
 }

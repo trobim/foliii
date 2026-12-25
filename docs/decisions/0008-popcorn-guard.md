@@ -1,0 +1,28 @@
+# 0008 : Popcorn Guard, défendre le foin
+
+Date : 25 décembre 2026.
+
+**Décidé par Fabio** : un quatrième jeu, « la version cochons d'Inde » d'un jeu de défense par rangs. Les méchants sont des aspirateurs, des renards rusés et des carottes zombies. Look dessin animé, « jardin peint » (rendu B) : ni feutrine, ni pixel art. Niveaux sans fin. Le nom Popcorn Guard est une proposition.
+
+**Première version jouable** : un jardin, cinq niveaux faits à la main puis des niveaux sans fin, cinq cochons d'Inde et le maïs, six ennemis et un boss. Les cochons mélangés (deux sur la même case), les autres mondes, le classement, le jardin du jour et la sauvegarde dans le compte viennent ensuite ; pour l'instant la progression reste sur l'appareil, une par joueur.
+
+**Pour rester original** : la monnaie est le popcorn qui saute du maïs (pas de soleil ni de tournesol), le tireur est un bébé qui crache des pépins, la dernière défense est une botte de foin qui roule. Personnages, dessins et noms sont les nôtres.
+
+**Choix techniques**
+
+- `apps/guard` est construit dans `apps/web/dist/guard` et servi sous `/guard/`, comme les autres jeux. Une toile 2D, sans moteur de jeu.
+- Les règles (`src/regles`) sont pures : `avancer(partie, dt)` fait passer le temps et laisse dans `partie.evenements` ce qu'il faut montrer. Tous les chiffres sont dans `reglages.ts`, les textes dans `textes.ts`.
+- **Niveaux sans fin** : `creerNiveau(numero)` prend le numéro comme graine, donc le niveau 57 est le même pour tout le monde. Un budget achète les ennemis ; une surprise change la partie ; tous les dix niveaux un boss, et une respiration entre deux. Un robot joue chaque niveau : s'il perd, le niveau est allégé jusqu'à ce qu'il gagne. Changer un chiffre change tous les niveaux.
+- **Pour des enfants** : personne n'est blessé. Un cochon bousculé file à la grange, un renard s'enfuit, une carotte zombie redevient une carotte (et le cochon d'à côté la mange). Quatre popcorns en plus après trois échecs.
+- Téléphone debout, tout le jeu se couche d'un quart de tour, et passe en plein écran au premier toucher (demande de Fabio, 25 décembre 2026). Safari sur iPhone refuse le plein écran : le jeu y est couché, avec la barre du navigateur. Sur tablette debout, les cartes passent en bas.
+- Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-guard/planches` ; `tools/guard/decouper.py` en fait toutes les images.
+
+**Essayer vite** : `/guard/?niveau=20` ouvre ce niveau, `&robot` laisse le robot jouer. Rien n'est sauvegardé avec `?niveau=`.
+
+## La carte des niveaux
+
+Demande de Fabio (25 décembre 2026) : plus colorée, comme celle de Popcorn Pop. Six mondes peints se
+suivent de gauche à droite, dix niveaux chacun : jardin, forêt, minuit, neige, volcan, espace, puis on
+refait le tour. Le chemin suit la même courbe partout, les niveaux s'y posent par calcul
+(`apps/guard/src/ecrans.ts`). Le jardin où l'on joue prend la lumière du monde, pas encore son décor.
+Les paysages sont assemblés par `tools/guard/carte.py`.

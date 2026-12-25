@@ -62,6 +62,11 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Chaque jour : `apps/pop/src/ecrans/loto.ts`, `apps/pop/src/ecrans/classement.ts`, lots dans `packages/content/src/pop.ts`.
 - Compte : `apps/pop/src/compte/index.ts` (appareil et synchro), `apps/pop/src/compte/serveur.ts` (session et appels), `packages/protocol/src/pop.ts` (messages, fusion), `apps/api/src/routes/pop.ts`, `supabase/migrations/20261225190000_pop.sql`.
 
+## Popcorn Guard (`apps/guard`, un jeu à part)
+
+- Règles pures : `apps/guard/src/regles/reglages.ts` (tous les chiffres), `apps/guard/src/regles/partie.ts` (le temps qui passe, poser, ramasser), `apps/guard/src/regles/niveau.ts` (cinq niveaux faits à la main, puis sans fin), `apps/guard/src/regles/robot.ts`, `apps/guard/src/regles/progression.ts`.
+- Écran : `apps/guard/src/main.ts` (écrans, cartes, fenêtres), `apps/guard/src/jeu/scene.ts` (jardin, animations, gestes), `apps/guard/src/jeu/disposition.ts` (perspective et tailles), `apps/guard/src/jeu/repere.ts` (page couchée, téléphone debout), `apps/guard/src/ecrans.ts` (carte des niveaux ; paysages : `tools/guard/carte.py`), `apps/guard/src/textes.ts`, `apps/guard/src/sons.ts`, `apps/guard/src/sauvegarde.ts`.
+
 ## Cadeau du jour (commun à tous les jeux)
 
 - Ce que donne chaque cadeau, textes : `packages/content/src/cadeauJour.ts`. Le serveur ne compte que les cadeaux ouverts : `apps/api/src/routes/cadeauJour.ts`, `supabase/migrations/20261225193000_cadeau_jour.sql`.

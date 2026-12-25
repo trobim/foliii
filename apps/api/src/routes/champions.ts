@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { JeuId } from '@foliii/content';
+import type { JeuChampion } from '@foliii/content';
 import {
   NIVEAUX_CHAMPIONS_MAX,
   NiveauMetalSchema,
@@ -44,7 +44,7 @@ champions.get('/', async (c) => {
           (r) => r.joueurId === id && NiveauMetalSchema.safeParse(r.niveau).success,
         ).length,
         pop: borner((pop.get(id) ?? 1) - 1),
-      } satisfies Record<JeuId, number>,
+      } satisfies Record<JeuChampion, number>,
     })),
   };
   return c.json(reponse, 200);
