@@ -241,8 +241,20 @@ test('la ferme sans compte renvoie à la connexion ; « Se déconnecter » derri
   page,
 }) => {
   await fauxServeur(page);
+  // Le chargement de la ferme n'est jamais montré à qui n'a pas de compte, même un instant.
+  const montres: string[] = [];
+  page.on('console', (m) => m.text() === 'chargement-ferme' && montres.push(m.text()));
+  await page.addInitScript(() => {
+    const regarder = () => {
+      const image = document.querySelector('#accueil-statique, .accueil-fond');
+      if (image && getComputedStyle(image).visibility !== 'hidden') console.log('chargement-ferme');
+      requestAnimationFrame(regarder);
+    };
+    regarder();
+  });
   await page.goto('/farm/');
   await expect(connexion(page)).toBeVisible();
+  expect(montres).toEqual([]);
   await dejaConnecte(page);
   await page.goto('/');
   await expect(page.getByTestId('pseudo-connecte')).toHaveText('Trobim');

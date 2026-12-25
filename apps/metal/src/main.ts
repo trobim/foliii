@@ -2,6 +2,7 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/press-start-2p/latin-ext-400.css';
 import './style.css';
 import './menus/classement.css';
+import { charger } from './chargement';
 import { Clavier } from './entrees/clavier';
 import { boutonPause, lireManette, manettes } from './entrees/manette';
 import { Tactile } from './entrees/tactile';
@@ -54,11 +55,12 @@ import {
   robot,
   trouverBoss,
 } from './regles';
+import fondTitre from './menus/images/fond-titre.webp';
 import piedsPopcorn from './rendu/images/popcorn.png';
 import piedsChocolat from './rendu/images/chocolat.png';
 import { Peintre } from './rendu/peintre';
 import type { Bouton } from './regles';
-import { chargerPlanches } from './rendu/sprites';
+import { chargerImage, chargerPlanches } from './rendu/sprites';
 import { musiqueDe, Sons } from './sons';
 import {
   NIVEAUX_METAL,
@@ -136,7 +138,13 @@ let origine: Ecran = 'titre';
 const sons = new Sons();
 const clavier = new Clavier(() => ecran === 'jeu');
 const tactile = new Tactile(zoneTactile, $('#stick'), $('#pouce'));
-const peintre = new Peintre(toile, await chargerPlanches());
+const planches = await charger(chargerPlanches(), [
+  chargerImage(fondTitre),
+  ...[...document.querySelectorAll<HTMLImageElement>('.titre img')].map((i) => i.decode()),
+  // La police sert aussi dans l'image du jeu.
+  document.fonts.load('8px "Press Start 2P"'),
+]);
+const peintre = new Peintre(toile, planches);
 const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
 const CLE_CALME = 'popcorn-metal.calme';
 /** Le choix du joueur dans OPTIONS, sinon celui de son appareil. */
@@ -721,6 +729,4 @@ lancerDemo();
 aller('titre');
 void parties.synchroniser();
 void releverCadeaux();
-// La police sert aussi dans l'image du jeu : on la demande avant le premier message.
-void document.fonts.load('8px "Press Start 2P"');
 requestAnimationFrame(image);
