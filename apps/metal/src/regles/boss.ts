@@ -1,8 +1,8 @@
-import { ajouterEnnemi, ajouterTir } from './avancer';
-import { lancer, passer } from './ennemis';
+import { ajouterEnnemi, ajouterTir, blesser } from './avancer';
+import { lancer, passer, roulerNeige } from './ennemis';
 import { hasard } from './monde';
 import { tomberStalactite } from './pieges';
-import { BARON, BROCOLOSSE, ENNEMIS, SOL, TANK } from './reglages';
+import { BARON, BROCOLOSSE, ENNEMIS, FRIGO, SOL, TANK } from './reglages';
 import type { Ennemi, Monde } from './types';
 
 export const trouverBoss = (m: Monde): Ennemi | undefined =>
@@ -116,17 +116,7 @@ export function avancerBrocolosse(m: Monde, e: Ennemi): void {
     const coups = colere ? 2 : 1;
     if (pas >= 0 && pas % BROCOLOSSE.ecartOndes === 0) {
       const x = e.x - 62;
-      ajouterTir(m, {
-        type: 'onde',
-        ami: false,
-        x,
-        y: SOL - 3,
-        vx: -BROCOLOSSE.onde,
-        vy: 0,
-        g: 0,
-        reste: 400,
-      });
-      m.evenements.push({ type: 'frappe', x, y: SOL });
+      frapperSol(m, x, -1);
     }
     // Il reste penché un moment après le dernier coup : c'est là qu'on tire.
     if (pas >= BROCOLOSSE.ecartOndes * (coups - 1) + 34) passer(e, 'attente');
@@ -219,5 +209,93 @@ export function avancerBaron(m: Monde, e: Ennemi): void {
     if (e.y > SOL) return;
     m.evenements.push({ type: 'frappe', x: e.x - 50, y: SOL });
     passer(e, 'attente');
+  }
+}
+
+/** Une onde qui court au ras du sol, à sauter. */
+function frapperSol(m: Monde, x: number, sens: 1 | -1): void {
+  const vx = sens * BROCOLOSSE.onde;
+  ajouterTir(m, { type: 'onde', ami: false, x, y: SOL - 3, vx, vy: 0, g: 0, reste: 400 });
+  m.evenements.push({ type: 'frappe', x, y: SOL });
+}
+
+/**
+ * Le grand frigo : il crache des glaçons (repères au sol), fait rouler des boules de neige, saute
+ * hors de l'écran pour retomber sur le héros (deux ondes à sauter), et aspire tout vers ses dents.
+ * Porte ouverte, chaque tir fait plus mal.
+ */
+export function avancerFrigo(m: Monde, e: Ennemi): void {
+  const colere = e.vie < e.vieMax / 2;
+  const place = m.camera + m.largeurVue - 80;
+  e.dir = -1;
+  if (e.etat === 'arrive') {
+    e.x = Math.max(place, e.x - FRIGO.recul);
+    if (e.x === place) passer(e, 'attente');
+    return;
+  }
+  if (e.etat === 'saute') {
+    if (e.t < FRIGO.accroupi) return;
+    if (e.y > FRIGO.haut) {
+      e.y = Math.max(FRIGO.haut, e.y - FRIGO.monte);
+      // On ne compte le temps qu'une fois en haut.
+      e.t = FRIGO.accroupi;
+      return;
+    }
+    const temps = e.t - FRIGO.accroupi;
+    const but = e.coups > 0 ? m.joueur.x : place;
+    if (temps < FRIGO.suit) e.x += Math.max(-FRIGO.suivi, Math.min(FRIGO.suivi, but - e.x));
+    if (e.coups === 0) e.x += Math.max(-6, Math.min(6, place - e.x));
+    if (temps >= FRIGO.suit + FRIGO.signal) passer(e, 'tombe');
+    return;
+  }
+  if (e.etat === 'tombe') {
+    e.y = Math.min(SOL, e.y + FRIGO.chute);
+    if (e.y < SOL) return;
+    if (e.coups === 0) {
+      e.x = place;
+      m.evenements.push({ type: 'frappe', x: e.x, y: SOL });
+      return passer(e, 'attente');
+    }
+    frapperSol(m, e.x - 66, -1);
+    frapperSol(m, e.x + 66, 1);
+    e.coups--;
+    return passer(e, 'pose');
+  }
+  if (m.fin > 0) return;
+  if (e.etat === 'pose') {
+    if (e.t >= FRIGO.pose) passer(e, 'saute');
+    return;
+  }
+  e.x += Math.max(-6, Math.min(6, place - e.x));
+  if (e.etat === 'attente') {
+    if (e.t < (colere ? FRIGO.repos * 0.65 : FRIGO.repos)) return;
+    const attaques = ['lance', 'saute', 'aspire', 'canon'] as const;
+    const attaque = attaques[e.tour % attaques.length]!;
+    passer(e, attaque);
+    e.coups = colere ? 2 : 1;
+    e.tour++;
+    if (attaque === 'aspire') m.evenements.push({ type: 'rafale' });
+    if (colere && e.tour % 4 === 0 && m.ennemis.length < 2)
+      ajouterEnnemi(m, 'celeri', m.camera + m.largeurVue * 0.2, -40);
+    return;
+  }
+  const pas = e.t - FRIGO.visee;
+  const [dx, dy] = FRIGO.bouche;
+  if (e.etat === 'lance') {
+    const coups = colere ? 6 : 4;
+    if (pas >= 0 && pas % 17 === 0 && pas < 17 * coups) {
+      const cible = m.joueur.x + AUTOUR[(pas / 17) % 5]! + (hasard(m) - 0.5) * 16;
+      lancer(m, 'cube', e.x - dx, SOL - dy, cible, 6.5, FRIGO.gravite);
+    }
+    if (pas >= 17 * coups + 20) passer(e, 'attente');
+  } else if (e.etat === 'canon') {
+    const coups = colere ? 3 : 2;
+    if (pas >= 0 && pas % 50 === 0) roulerNeige(m, e.x - dx, SOL - 30, -1);
+    if (pas >= 50 * (coups - 1)) passer(e, 'attente');
+  } else {
+    if (pas < 0) return;
+    if (pas >= FRIGO.aspire) return passer(e, 'attente');
+    m.vent = Math.min(1, pas / 20) * FRIGO.souffle * (colere ? 1.2 : 1);
+    if (m.joueur.x > e.x - ENNEMIS.frigo.boss!.garde - 8) blesser(m, 2, 1);
   }
 }

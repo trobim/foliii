@@ -15,7 +15,11 @@ export type TypeEnnemi =
   | 'radis'
   | 'ail'
   | 'chourave'
-  | 'baron';
+  | 'baron'
+  | 'poireau'
+  | 'celeri'
+  | 'glacon'
+  | 'frigo';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -101,13 +105,14 @@ export const ECROUS = {
   points: 10,
 };
 /** Les armes que lâchent certains légumes. Comme le maïs doré, elles ne durent qu'un moment. */
-export type Fusil = 'pois' | 'flammes' | 'bulbes' | 'couvercle' | 'pioche';
+export type Fusil = 'pois' | 'flammes' | 'bulbes' | 'couvercle' | 'pioche' | 'givre';
 export const FUSILS = {
   pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
   flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
   bulbes: { cadence: 24, vitesse: 6.4, degats: 5, reste: 160, eventail: [0] },
   couvercle: { cadence: 28, vitesse: 7, degats: 3, reste: 64, eventail: [0] },
   pioche: { cadence: 17, vitesse: 7.6, degats: 3, reste: 120, eventail: [0] },
+  givre: { cadence: 11, vitesse: 7, degats: 2, reste: 62, eventail: [-0.12, 0.12] },
 } as const satisfies Record<
   Fusil,
   { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
@@ -115,6 +120,8 @@ export const FUSILS = {
 export const BULBE = { gravite: 0.2, elan: 2.2, souffle: 4, rayon: 56 };
 /** Les pioches volent en cloche et traversent tout ce qu'elles rencontrent. */
 export const PIOCHE = { gravite: 0.17, elan: 1.7 };
+/** Pas pendant lesquels un légume givré ne bouge plus (jamais un boss). */
+export const GEL = 100;
 export const DUREE_FUSIL = 60 * 9;
 /** Un légume armé lâche son arme si aucune n'est tombée depuis tant de légumes écrasés. */
 export const FUSIL_TOUS_LES = 5;
@@ -152,6 +159,10 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   ail: { vie: 2, l: 30, h: 30, points: 140 },
   chourave: { vie: 7, l: 36, h: 36, points: 220, ecrous: 3, fusil: 'couvercle' },
   baron: { vie: 340, l: 176, h: 96, points: 12000, boss: { garde: 88 } },
+  poireau: { vie: 7, l: 26, h: 52, points: 220, ecrous: 2, fusil: 'givre' },
+  celeri: { vie: 5, l: 26, h: 48, points: 200, ecrous: 2 },
+  glacon: { vie: 3, l: 36, h: 38, points: 240, ecrous: 3, fusil: 'givre' },
+  frigo: { vie: 400, l: 124, h: 128, points: 16000, boss: { garde: 78 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -224,6 +235,46 @@ export const BARON = {
   foret: { l: 38, h: 78 },
   fond: 150,
 };
+/** Son canon à neige envoie une boule qui roule : on la saute. */
+export const POIREAU = { vitesse: 0.9, distance: 210, portee: 460, pause: 100, visee: 34 };
+export const NEIGE = { vitesse: 3.3, gravite: 0.3, duree: 230 };
+/** Patineur : il se baisse, file droit ou saute en vrille sur le héros, puis reprend son souffle. */
+export const CELERI = {
+  vitesse: 1.4,
+  portee: 240,
+  elan: 28,
+  glisse: 4.6,
+  duree: 74,
+  saut: 6,
+  repos: 60,
+};
+/** Un pois pris dans la glace : le glaçon glisse, on le brise, et il en sort furieux. */
+export const GLACON = { glace: 7, vitesse: 0.5, portee: 250, elan: 26, pousse: 6, freine: 0.965 };
+export const FRIGO = {
+  repos: 54,
+  visee: 45,
+  recul: 1.6,
+  /** Sa bouche, en avant et au-dessus des pattes. */
+  bouche: [58, 58] as const,
+  gravite: 0.13,
+  /** Il saute hors de l'écran, cherche le héros, s'arrête (c'est le signal), puis retombe. */
+  accroupi: 32,
+  monte: 11,
+  haut: -170,
+  suit: 62,
+  suivi: 4.2,
+  signal: 34,
+  chute: 13,
+  pose: 52,
+  /** Il aspire tout vers ses dents ; porte ouverte, il a plus mal. */
+  aspire: 125,
+  souffle: 1.25,
+  porteOuverte: 1.5,
+};
+/** Sur la glace, on démarre et on freine en glissant. */
+export const GLACE = 0.07;
+/** Les rafales du blizzard, contre la marche : elles se lèvent, soufflent, retombent. */
+export const RAFALE = { periode: 290, duree: 130, montee: 24 };
 /** Stalactites : elles tremblent quand on passe dessous, puis tombent (sur les légumes aussi). */
 export const STALACTITE = { pointe: 62, portee: 44, tremble: 30, gravite: 0.3, degats: 5 };
 /** Wagonnets : ils vont et viennent sur leurs rails et portent le héros. */

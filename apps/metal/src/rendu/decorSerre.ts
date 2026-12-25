@@ -114,6 +114,9 @@ export const SERRE: Theme = {
   passerelle: { nom: 'passerelle', dessus: 25, coupe: 52 },
   barricade: 'pots',
   flaque: ['#1d5a16', '#4fc423', '#c8ff6a'],
+  wagon: 'wagonnet',
+  pendu: 'stalactite',
+  neige: false,
   chauvesSouris: false,
   ambiances: [
     { x: 0, c: [24, 34, 58, 0.34] },

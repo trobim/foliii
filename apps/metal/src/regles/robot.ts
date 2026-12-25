@@ -49,7 +49,7 @@ export function robot(m: Monde): Commande {
         c.gauche = c.droite = false;
         if (ecart > 14) c.droite = true;
         if (ecart < -14) c.gauche = true;
-      } else if (Math.abs(ecart) < 130) {
+      } else if (Math.abs(ecart) <= loin + 40) {
         c.haut = true;
         c[face > 0 ? 'droite' : 'gauche'] = true;
       } else saute();
@@ -69,10 +69,10 @@ export function robot(m: Monde): Commande {
   }
   for (const e of m.ennemis) {
     const ecart = j.x - e.x;
-    const vient = e.type === 'chourave' && e.etat === 'charge' && ecart * e.dir > 0;
+    const vient = e.etat === 'charge' && !ENNEMIS[e.type].boss && ecart * e.dir > 0;
     if (vient && Math.abs(ecart) < 62) saute();
-    // La terre tremble sous nos pattes : on file.
-    const sous = e.etat === 'creuse' || e.etat === 'perce' || e.etat === 'remonte';
+    // La terre tremble sous nos pattes, ou le ciel va nous tomber dessus : on file.
+    const sous = e.etat === 'creuse' || e.etat === 'perce' || e.etat === 'remonte' || e.y < 0;
     if (sous && Math.abs(ecart) < 80) {
       c.droite = j.x < m.camera + 90 || (ecart > 0 && j.x < m.camera + m.largeurVue - 60);
       c.gauche = !c.droite;
@@ -88,6 +88,11 @@ export function robot(m: Monde): Commande {
       }
     } else if (dans > 0 && dans < 17 && Math.abs(t.y - (j.y - 25)) < 36) saute();
     else if (t.type === 'onde' && dans > 0 && dans < 15) saute();
+  }
+  // On l'aspire : il court dans l'autre sens.
+  if (m.vent > 0) {
+    c.gauche = true;
+    c.droite = false;
   }
   // Un jet de gaz : on attend qu'il s'éteigne, et on ne s'arrête jamais dessus.
   for (const f of m.niveau.flammes ?? []) {

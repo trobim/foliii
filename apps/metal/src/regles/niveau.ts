@@ -38,6 +38,10 @@ export interface Niveau {
   wagons?: Wagon[];
   /** Positions des stalactites qui guettent au plafond. */
   stalactites?: number[];
+  /** Sol gelé : on y glisse. */
+  glace?: { x: number; l: number }[];
+  /** Là où souffle le blizzard ; `force` en pixels par pas, négative contre la marche. */
+  rafales?: { x: number; l: number; force: number }[];
   boue: { x: number; l: number }[];
   obstacles: { type: 'sacs' | 'caisse'; x: number; contenu?: 'carotte' | 'mais' }[];
   apparitions: Apparition[];

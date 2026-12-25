@@ -47,6 +47,18 @@ const GROTTE: Riff = {
   caisse: [4, 12],
   grosse: [0, 2, 3, 8, 10, 11],
 };
+/** Le supermarché : une marche glacée, et une petite musique de rayon qui a mal tourné. */
+const FRIGO: Riff = {
+  double: 60 / 156 / 4,
+  notes: [
+    ...[0, null, 0, null, 7, null, 6, null, 0, 0, 3, null, 5, null, 3, null],
+    ...[0, null, 0, null, 7, null, 8, null, 0, 0, 10, null, 8, null, 7, null],
+    ...[-4, null, -4, null, 3, null, 2, null, -4, -4, 0, null, 2, null, 0, null],
+    ...[-2, null, -2, null, 5, null, 3, null, 12, 10, 8, 7, 6, 5, 3, 1],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 2, 6, 8, 10, 14],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -58,7 +70,7 @@ const BOSS: Riff = {
 };
 const SOLO = [24, 27, 29, 30, 31, 34, 36, 39, 36, 39, 41, 43];
 
-const RIFFS = { potager: JARDIN, serre: SERRE, grotte: GROTTE, boss: BOSS };
+const RIFFS = { potager: JARDIN, serre: SERRE, grotte: GROTTE, frigo: FRIGO, boss: BOSS };
 export type Musique = keyof typeof RIFFS;
 /** La musique d'un niveau ; celle du jardin tant qu'il n'a pas la sienne. */
 export const musiqueDe = (niveau: string): Musique =>
@@ -233,7 +245,7 @@ export class Sons {
         }
         break;
       case 'tirEnnemi':
-        if (e.quoi === 'pois' || e.quoi === 'bulbe' || e.quoi === 'pioche')
+        if (e.quoi === 'pois' || e.quoi === 'bulbe' || e.quoi === 'pioche' || e.quoi === 'neige')
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
         else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
@@ -262,6 +274,10 @@ export class Sons {
         for (let i = 0; i < (e.type === 'verre' ? 7 : 2); i++)
           this.onde('triangle', 2200 + i * 370, 1500 + i * 210, t + i * 0.03, 0.07, 0.14, s);
         if (e.type === 'verre') this.souffle(t, 0.22, 6400, 0.35, s, 'highpass');
+        break;
+      case 'rafale':
+        // Le vent se lève, siffle, retombe.
+        this.souffle(t, 2, 500, 0.4, s, 'bandpass', 1500);
         break;
       case 'casse':
         this.souffle(t, 0.16, 1100, 0.6, s);
@@ -313,6 +329,7 @@ export class Sons {
     const s = this.sortie;
     if (fusil === 'pois') this.onde('square', 980, 420, t, 0.06, 0.1, s);
     else if (fusil === 'flammes') this.souffle(t, 0.14, 1300, 0.28, s, 'bandpass', 420);
+    else if (fusil === 'givre') this.onde('sine', 2400, 1300, t, 0.12, 0.14, s);
     else if (fusil === 'pioche') this.onde('triangle', 1700, 520, t, 0.1, 0.2, s);
     else if (fusil === 'bulbes') this.onde('sine', 340, 90, t, 0.16, 0.5, s);
     else this.onde('square', 1500, 700, t, 0.12, 0.07, s);

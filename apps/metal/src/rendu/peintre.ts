@@ -7,8 +7,11 @@ import {
   BARON,
   BROCOLOSSE,
   ECROUS,
+  ENNEMIS,
   FLAMME,
+  FRIGO,
   FUSILS,
+  GLACON,
   HAUTEUR_VUE,
   INVINCIBLE_APRES_COUP,
   porte,
@@ -20,7 +23,7 @@ import {
 } from '../regles';
 import type { Objet, Theme } from './decor';
 import { LUEURS, VITESSE_AVANT } from './decor';
-import { dessinerCouvercle, dessinerFusil } from './fusils';
+import { dessinerCouvercle, dessinerFlocon, dessinerFusil } from './fusils';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
@@ -92,11 +95,14 @@ export class Peintre {
     }
     const boss = trouverBoss(m);
     const roule = boss?.etat === 'charge' && boss.t > TANK.visee;
-    const rugit = boss?.etat === 'rugit' && boss.t < BROCOLOSSE.visee;
+    const rugit = boss?.etat === 'aspire' || (boss?.etat === 'rugit' && boss.t < BROCOLOSSE.visee);
     const creuse = boss?.type === 'baron' && boss.y > SOL + 60;
     if (boss?.etat === 'arrive' || roule || rugit || creuse) this.secouer(1.5);
     if (creuse && m.t % 3 === 0) this.particules.terre(boss.x);
-    if (m.t % 9 === 0) this.particules.braise(m.camera, m.largeurVue);
+    if (theme(m.niveau.id).neige) {
+      if (m.t % (m.vent !== 0 ? 1 : 4) === 0)
+        this.particules.flocon(m.camera, m.largeurVue, m.vent);
+    } else if (m.t % 9 === 0) this.particules.braise(m.camera, m.largeurVue);
   }
 
   private secouer(force: number): void {
@@ -132,11 +138,13 @@ export class Peintre {
     this.repeter(decor.sol.nom, cam - sx, SOL - decor.sol.dessus + sy, false);
     ctx.save();
     ctx.translate(sx - cam, sy);
+    this.glace(m, cam);
     this.boue(m, cam, decor.flaque);
     this.flammes(m, cam);
-    this.stalactites(m, cam);
+    this.stalactites(m, cam, decor.pendu);
     this.action(m, cam, decor);
     ctx.restore();
+    this.vent(m);
     // 5. Les silhouettes toutes proches.
     for (const o of decor.avant)
       this.objet(o.nom, o.x - cam * VITESSE_AVANT, HAUTEUR_VUE + taille(o.nom).h - 58);
@@ -238,6 +246,39 @@ export class Peintre {
     }
   }
 
+  /** Une plaque de verglas : lisse, brillante, on voit de loin où ça va glisser. */
+  private glace(m: Monde, cam: number): void {
+    const { ctx } = this;
+    for (const g of m.niveau.glace ?? []) {
+      if (g.x > cam + this.toile.width || g.x + g.l < cam) continue;
+      for (let i = 0; i < g.l; i += 4) {
+        const h = Math.round(4 + Math.min(1, Math.min(i, g.l - 4 - i) / 20) * 12);
+        ctx.fillStyle = '#2f7fae';
+        ctx.fillRect(g.x + i, SOL - 4, 4, h + 2);
+        ctx.fillStyle = '#7fd8f4';
+        ctx.fillRect(g.x + i, SOL - 3, 4, h - 2);
+      }
+      ctx.fillStyle = '#e8fbff';
+      ctx.fillRect(g.x + 4, SOL - 4, g.l - 8, 2);
+      for (let i = 16; i < g.l - 30; i += 46)
+        for (let k = 0; k < 4; k++)
+          ctx.fillRect(g.x + i + ((i * 7) % 13) - k * 3, SOL + k * 2, 8, 2);
+    }
+  }
+
+  /** Le blizzard : des traits blancs qui filent dans le sens où il pousse. */
+  private vent(m: Monde): void {
+    if (m.vent === 0) return;
+    const { ctx } = this;
+    const l = this.toile.width + 120;
+    ctx.fillStyle = `rgba(232, 248, 255, ${Math.min(0.6, Math.abs(m.vent) * 0.45)})`;
+    for (let i = 0; i < 26; i++) {
+      const avance = m.t * (9 + (i % 4) * 2) * Math.sign(m.vent) + i * 211;
+      const x = ((avance % l) + l) % l;
+      ctx.fillRect(Math.round(x) - 60, 30 + ((i * 73) % 250), 26 + (i % 5) * 9, i % 3 ? 1 : 2);
+    }
+  }
+
   private boue(m: Monde, cam: number, [fond, matiere, reflet]: Theme['flaque']): void {
     const { ctx } = this;
     for (const b of m.niveau.boue) {
@@ -263,12 +304,12 @@ export class Peintre {
   }
 
   /** Celles qui guettent encore, accrochées au plafond. */
-  private stalactites(m: Monde, cam: number): void {
+  private stalactites(m: Monde, cam: number, nom: NomSprite): void {
     const { ctx } = this;
     for (const s of m.stalactites) {
       if (s.t > STALACTITE.tremble || !visible(s.x, cam, this.toile.width)) continue;
       const x = s.x + (s.t > 0 ? (s.t % 4 < 2 ? 2 : -2) : 0);
-      poser(ctx, this.p, 'stalactite', x, STALACTITE.pointe);
+      poser(ctx, this.p, nom, x, STALACTITE.pointe);
       if (s.t > 0) this.repere(s.x, s.t);
     }
   }
@@ -277,7 +318,7 @@ export class Peintre {
     const { ctx, p } = this;
     const l = this.toile.width;
     for (const f of m.plateformes)
-      if (f.wagon && visible(f.x, cam, l)) poser(ctx, p, 'wagonnet', f.x + f.l / 2, SOL + 5);
+      if (f.wagon && visible(f.x, cam, l)) poser(ctx, p, decor.wagon, f.x + f.l / 2, SOL + 5);
     for (const o of m.obstacles)
       if (visible(o.x, cam, l))
         poser(ctx, p, o.type === 'sacs' ? decor.barricade : o.type, o.x, SOL + 3, {
@@ -314,6 +355,16 @@ export class Peintre {
         this.eclairer(t.x, t.y, 28);
         // Les nôtres sont blancs, comme le popcorn : on ne les confond pas avec ceux des légumes.
         poser(ctx, p, 'petit-pois', t.x, t.y, { teinte: t.ami ? 'blanc' : 'normal' });
+      } else if (t.type === 'givre') {
+        this.eclairer(t.x, t.y, 40, this.spectre);
+        dessinerFlocon(ctx, t.x, t.y, 5 + (t.reste % 8 < 4 ? 1 : 0));
+      } else if (t.type === 'neige') {
+        const e = 1.35;
+        poser(ctx, p, 'boule-neige', t.x, t.y, { angle: t.x / 9, echelleX: e, echelleY: e });
+      } else if (t.type === 'cube') {
+        this.eclairer(t.x, t.y, 44, this.spectre);
+        poser(ctx, p, 'cube', t.x, t.y, { angle: t.reste * 0.1 });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'onde') this.onde(t.x, m.t);
       else if (t.type === 'flammes') this.langue(t.x, t.y, t.reste / FUSILS.flammes.reste);
       else if (t.type === 'couvercle') {
@@ -325,7 +376,7 @@ export class Peintre {
         poser(ctx, p, 'pioche', t.x, t.y, { angle, teinte: t.ami ? 'blanc' : 'normal' });
         if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'stalactite') {
-        poser(ctx, p, 'stalactite', t.x, t.y + 6);
+        poser(ctx, p, decor.pendu, t.x, t.y + 6);
         if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'fleuron' || t.type === 'bulbe') {
         this.eclairer(t.x, t.y, 40);
@@ -533,6 +584,7 @@ export class Peintre {
     if (e.type === 'tank') return this.tank(e);
     if (e.type === 'brocolosse') return this.brocolosse(e);
     if (e.type === 'baron') return this.baron(e);
+    if (e.type === 'frigo') return this.frigo(e);
     const vole = e.type === 'piment' || e.type === 'ail';
     this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
@@ -554,10 +606,24 @@ export class Peintre {
       if (boule) {
         const angle = e.etat === 'elan' ? e.t * 0.3 * e.dir : e.x / 17;
         poser(this.ctx, this.p, 'chourave-boule', x, e.y - 15, { angle, teinte: o.teinte! });
+        this.gel(e);
         return;
       }
       pose = e.etat === 'attente' ? 'aie' : 'a';
       if (e.etat === 'marche' && e.t % 16 < 8) o.echelleY = 0.94;
+    } else if (e.type === 'poireau')
+      pose = e.etat === 'canon' && e.t > 26 ? 'attaque' : e.vx === 0 ? 'b' : pose;
+    else if (e.type === 'celeri') {
+      pose = e.etat === 'elan' || e.etat === 'charge' ? 'b' : e.etat === 'bond' ? 'attaque' : 'a';
+      if (e.etat === 'elan') x += e.t % 4 < 2 ? 1 : -1;
+      // Il tourne sur lui-même en l'air.
+      if (e.etat === 'bond') o.echelleX = Math.cos(e.y / 9) || 0.1;
+    } else if (e.type === 'glacon') {
+      pose = e.bouclier <= 0 ? 'libre' : e.bouclier < GLACON.glace * 0.6 ? 'b' : 'a';
+      if (e.etat === 'elan') {
+        x += e.t % 4 < 2 ? 2 : -2;
+        if (e.bouclier <= 0) o.echelleY = 0.86;
+      }
     } else if (e.type === 'piment') {
       this.eclairer(e.x - e.dir * 12, e.y - 12, 44);
       if (e.etat === 'bond') pose = 'attaque';
@@ -580,6 +646,45 @@ export class Peintre {
       this.eclairer(e.x, e.y - 18, 60 + e.t);
     } else if (e.etat === 'bond' || e.vy > 0) pose = 'attaque';
     poser(this.ctx, this.p, `${e.type}-${pose}` as NomSprite, x, e.y + 3, o);
+    this.gel(e);
+  }
+
+  /** Un légume givré est pris dans un bloc, qui tremble avant de céder. */
+  private gel(e: Ennemi): void {
+    if (e.gele <= 0) return;
+    const { ctx } = this;
+    const { l, h } = ENNEMIS[e.type];
+    const x = Math.round(e.x - l / 2 - 5) + (e.gele < 30 && e.gele % 4 < 2 ? 1 : 0);
+    const y = Math.round(e.y - h - 5);
+    ctx.fillStyle = 'rgba(150, 226, 250, 0.42)';
+    ctx.fillRect(x, y, l + 10, h + 7);
+    ctx.fillStyle = '#e8fbff';
+    ctx.fillRect(x, y, l + 10, 2);
+    ctx.fillRect(x, y, 2, h + 7);
+    for (let k = 0; k < 4; k++) ctx.fillRect(x + 6 + k * 2, y + 14 - k * 2, 3, 2);
+    ctx.fillStyle = '#4fa8cc';
+    ctx.fillRect(x + l + 8, y, 2, h + 7);
+  }
+
+  /** Dessiné tourné vers la droite, comme les autres boss : sa porte s'ouvre sur le héros. */
+  private frigo(e: Ennemi): void {
+    const visee = e.t < FRIGO.visee;
+    let pose = 'repos';
+    if (e.etat === 'aspire' || (e.etat === 'lance' && e.t > FRIGO.visee / 2)) pose = 'ouvert';
+    else if (e.etat === 'pose' || (e.etat === 'saute' && e.y === SOL)) pose = 'accroupi';
+    // Ombre et repère montrent où il va retomber.
+    if (e.y < SOL && e.coups > 0) {
+      this.ombre(e.x, 110);
+      if (e.etat === 'tombe' || e.t > FRIGO.accroupi + FRIGO.suit) this.repere(e.x, e.t);
+    } else if (e.y === SOL) this.ombre(e.x, 120);
+    const prepare = e.etat === 'aspire' || (visee && (e.etat === 'lance' || e.etat === 'canon'));
+    const tremble = prepare ? (e.t % 4 < 2 ? 1 : -1) : 0;
+    poser(this.ctx, this.p, `frigo-${pose}` as NomSprite, e.x + tremble, e.y + 4, {
+      retourne: true,
+      echelleY: e.etat === 'attente' ? 1 + Math.sin(e.t / 11) * 0.012 : 1,
+      teinte: e.touche > 3 ? 'pale' : 'normal',
+    });
+    if (pose === 'ouvert') this.eclairer(e.x - 14, e.y - 66, 150, this.spectre);
   }
 
   private brocolosse(e: Ennemi): void {

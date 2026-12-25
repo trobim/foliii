@@ -35,6 +35,11 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   'wagon-cristaux': { dx: 0, dy: 46, r: 110, c: 'feu' },
   portique: { dx: -40, dy: 78, r: 120, c: 'feu' },
   'poteau-lampes': { dx: 0, dy: 84, r: 150, c: 'feu' },
+  'armoire-froide': { dx: 6, dy: 66, r: 150, c: 'spectre' },
+  'cristaux-glace': { dx: 0, dy: 60, r: 180, c: 'spectre' },
+  'neon-poisson': { dx: 0, dy: 100, r: 130, c: 'spectre' },
+  'neon-carotte': { dx: 0, dy: 98, r: 130, c: 'feu' },
+  'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
 /** Tout ce qui change d'un niveau à l'autre à l'écran. */
@@ -49,6 +54,11 @@ export interface Theme {
   barricade: NomSprite;
   /** Flaque qui ralentit et qui pique : fond, matière, reflet. */
   flaque: [string, string, string];
+  /** Ce qui porte le héros au-dessus des flaques, et ce qui guette au plafond. */
+  wagon: NomSprite;
+  pendu: NomSprite;
+  /** Il neige au lieu des braises. */
+  neige: boolean;
   chauvesSouris: boolean;
   /** Couleur (rouge, vert, bleu, force) qui baigne le fond, partie par partie du niveau. */
   ambiances: { x: number; c: [number, number, number, number] }[];
