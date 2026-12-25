@@ -106,6 +106,28 @@ describe('la monture', () => {
     expect(enSelle(m)).toBe(false);
   });
 
+  it.each(TOUS)(
+    '%s : la corne donne ce que la caisse contient, et on ne remonte pas en selle',
+    (h) => {
+      const caisse = { type: 'caisse' as const, x: 700, contenu: 'carotte' as const };
+      const m = monde(h, { ...PISTE, obstacles: [caisse] }, 210);
+      let lache = false;
+      for (let i = 0; i < 230; i++) {
+        avancer(m, RIEN);
+        lache ||= m.bonus.some((b) => b.type === 'carotte');
+      }
+      expect(lache).toBe(true);
+      for (let i = 0; i < 400 && !m.joueur.descendu; i++) avancer(m, RIEN);
+      expect(m.joueur.descendu).toBe(true);
+      const camera = m.camera;
+      for (let i = 0; i < 200; i++) {
+        avancer(m, { ...RIEN, gauche: true });
+        expect(m.evenements.some((e) => e.type === 'enSelle')).toBe(false);
+      }
+      expect(m.camera - camera).toBeLessThan(40);
+    },
+  );
+
   it('rebondit sur la tête des légumes sans se faire mal', () => {
     const m = monde('chocolat', PISTE, 400);
     jouer(m, {}, 2);

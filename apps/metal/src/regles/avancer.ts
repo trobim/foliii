@@ -185,7 +185,10 @@ function avancerJoueur(m: Monde, c: Commande): void {
   j.vx += (vitesse - j.vx) * (surGlace ? GLACE : j.auSol ? 0.35 : 0.2);
   if (sens !== 0) j.dir = sens > 0 ? 1 : -1;
   else if (Math.abs(j.vx) < 0.05) j.vx = 0;
+  // En selle, il se retourne pour tirer derrière, puis regarde de nouveau devant lui.
+  if (j.selle && sens === 0) j.dir = 1;
   j.visee = viser(m, c, sens);
+  if (m.niveau.monture && j.x >= m.niveau.monture.a) j.descendu = true;
   if (enSelle(m)) galoper(m);
   else j.selle = false;
   if (j.elan > 0) avancerElan(m);
@@ -901,7 +904,7 @@ export function souffler(
     if (Math.abs(o.x - x) < rayon + o.l / 2 && y > SOL - o.h - rayon) abimer(m, o, degats);
 }
 
-function abimer(m: Monde, o: Obstacle, degats: number): void {
+export function abimer(m: Monde, o: Obstacle, degats: number): void {
   if (o.vie <= 0) return;
   o.vie -= degats;
   o.touche = 5;

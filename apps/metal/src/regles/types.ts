@@ -79,6 +79,8 @@ export interface Joueur {
   avion: number;
   /** Sur le dos du petit dinosaure. */
   selle: boolean;
+  /** La chevauchée est finie : revenir en arrière ne remet pas en selle. */
+  descendu: boolean;
 }
 
 export type EtatEnnemi =

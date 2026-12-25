@@ -1,4 +1,4 @@
-import { ajouterEnnemi, ajouterTir, frapper } from './avancer';
+import { abimer, ajouterEnnemi, ajouterTir, frapper } from './avancer';
 import { AUTOUR, choisir, entrer, frapperSol } from './boss';
 import { approcher, lancer, passer } from './ennemis';
 import { borner, hasard } from './monde';
@@ -146,6 +146,11 @@ export function avancerStego(m: Monde, e: Ennemi): void {
   if (e.t >= r.visee + 24) passer(e, 'marche');
 }
 
+/** Un renfort arrive en courant du bord, comme dans une arène : jamais d'un coup sur le héros. */
+function entrerParLaGauche(m: Monde, type: 'raptor' | 'ptero'): void {
+  ajouterEnnemi(m, type, m.camera - 24, type === 'ptero' ? SOL - PTERO.altitude : SOL);
+}
+
 // --- Les boss -----------------------------------------------------------------------------------
 
 /** Tricéra-Chou : il gratte la terre et charge, tape du pied, et fait dévaler des rochers. */
@@ -171,8 +176,7 @@ export function avancerTrice(m: Monde, e: Ennemi): void {
   if (e.etat === 'attente') {
     if (!choisir(e, colere ? r.repos * 0.65 : r.repos, ['frappe', 'charge', 'lance', 'charge']))
       return;
-    if (colere && e.tour % 4 === 3 && m.ennemis.length < 3)
-      ajouterEnnemi(m, 'raptor', m.camera + m.largeurVue * 0.15, -20);
+    if (colere && e.tour % 4 === 3 && m.ennemis.length < 3) entrerParLaGauche(m, 'raptor');
     return;
   }
   if (e.etat === 'frappe') {
@@ -277,7 +281,7 @@ export function avancerTrex(m: Monde, e: Ennemi): void {
     if (e.tour % 5 === 4)
       m.evenements.push({ type: 'hurle', x: e.x - 40, y: SOL - 100, grave: true });
     if (colere && e.tour % 5 === 1 && m.ennemis.length < 2)
-      ajouterEnnemi(m, e.tour % 2 ? 'raptor' : 'ptero', m.camera + 30, SOL - 150);
+      entrerParLaGauche(m, e.tour % 2 ? 'raptor' : 'ptero');
     return;
   }
   if (pas < 0) return;
@@ -306,7 +310,8 @@ export function avancerTrex(m: Monde, e: Ennemi): void {
 /** Sur le dos du petit dinosaure ? Une fois la plaine passée, il s'arrête et nous laisse finir à pied. */
 export function enSelle(m: Monde): boolean {
   const { monture } = m.niveau;
-  return monture !== undefined && m.joueur.x > monture.de && m.joueur.x < monture.a;
+  const { x, descendu } = m.joueur;
+  return monture !== undefined && !descendu && x > monture.de && x < monture.a;
 }
 
 /** Il galope tout seul, casse les barrages d'un coup de corne et rebondit sur les légumes. */
@@ -314,11 +319,8 @@ export function galoper(m: Monde): void {
   const j = m.joueur;
   if (!j.selle) m.evenements.push({ type: 'enSelle', x: j.x, y: j.y });
   j.selle = true;
-  j.dir = 1;
   for (const o of m.obstacles)
-    if (o.x > j.x - 20 && o.x - j.x < MONTURE.corne && j.y > SOL - o.h) {
-      frapperBarrage(m, o);
-    }
+    if (o.x > j.x - 20 && o.x - j.x < MONTURE.corne && j.y > SOL - o.h) abimer(m, o, o.vie);
   if (j.vy <= 0) return;
   for (const e of m.ennemis) {
     const { l, h, boss } = ENNEMIS[e.type];
@@ -332,10 +334,4 @@ export function galoper(m: Monde): void {
     m.evenements.push({ type: 'ressort', x: j.x, y: j.y });
     return;
   }
-}
-
-function frapperBarrage(m: Monde, o: Monde['obstacles'][number]): void {
-  if (o.vie <= 0) return;
-  o.vie = 0;
-  m.evenements.push({ type: 'casse', quoi: o.type, x: o.x, y: SOL - o.h / 2 });
 }
