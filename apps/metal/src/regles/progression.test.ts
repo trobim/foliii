@@ -11,6 +11,7 @@ import {
   finir,
   forceArme,
   fusionner,
+  garderBoss,
   herosOuvert,
   mondeDe,
   MONDES,
@@ -22,6 +23,7 @@ import {
   noteNiveau,
   noter,
   nouvellePartie,
+  oublier,
   ouvrir,
   RIEN,
   scoreTotal,
@@ -165,6 +167,37 @@ describe('la progression', () => {
     expect(estOuvert(battu, 'nids')).toBe(true);
     expect(bossNouveau(fusionner(vieille, battu), 'recif')).toBe(false);
     expect(bossNouveau(fusionner(battu, vieille), 'recif')).toBe(false);
+  });
+
+  it('retourner battre un nouveau boss met de côté le niveau commencé, sans perdre sa reprise', () => {
+    let p = partie;
+    for (const n of NIVEAUX_METAL.slice(0, 19)) p = finir(p, n, gagne());
+    for (const n of ['recif', 'epave'] as const) {
+      p.niveaux[n] = { ...p.niveaux[n]! };
+      delete p.niveaux[n].boss;
+    }
+    p = noter(p, 'fougeres', gagne({ reprise: 4 }));
+    expect(niveauActuel(p)).toBe('recif');
+    p = noter(p, 'recif', gagne({ reprise: 5 }));
+    expect(commence(p, 'recif')?.reprise).toBe(5);
+    expect(commence(p, 'fougeres')?.reprise).toBe(4);
+    // Rejouer pour le plaisir ne touche à aucun des deux.
+    expect(noter(p, 'potager', gagne({ reprise: 1 }))).toBe(p);
+    expect(commence(oublier(p, 'fougeres'), 'recif')?.reprise).toBe(5);
+    p = finir(p, 'recif', gagne());
+    expect(niveauApres(p, 'recif')).toBe('epave');
+    p = finir(noter(p, 'epave', gagne({ reprise: 5 })), 'epave', gagne());
+    expect(p.enCours).toMatchObject({ niveau: 'fougeres', reprise: 4 });
+    expect(p.enPause).toBeUndefined();
+    expect(niveauActuel(p)).toBe('fougeres');
+  });
+
+  it('un appareil pas à jour ne fait pas revenir un boss battu', () => {
+    const p = finir(partie, 'recif', gagne());
+    const recue = { ...p, joue: 99, niveaux: { recif: { medailles: [], score: 1 } } };
+    expect(garderBoss(recue, p)).toMatchObject({ joue: 99, niveaux: { recif: { boss: true } } });
+    expect(garderBoss(p, p)).toBe(p);
+    expect(garderBoss({ ...recue, id: 'autre' }, p).niveaux.recif).not.toHaveProperty('boss');
   });
 
   it('fusionner ne perd rien, même quand un côté n’a pas fini le niveau', () => {

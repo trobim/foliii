@@ -95,6 +95,20 @@ describe('les parties sauvegardées', () => {
     expect(ailleurs.liste).toEqual([null, p, null]);
   });
 
+  it('une ancienne version ailleurs ne fait pas revenir un boss battu ici', async () => {
+    const recif = { medailles: ['fini' as const], score: 9 };
+    const p = { ...neuve(), niveaux: { recif: { ...recif, boss: true } } };
+    const [ici, ailleurs] = [ouvrir(), ouvrir()];
+    ici.ajouter(p);
+    await ici.envoyer();
+    await ailleurs.synchroniser();
+    ailleurs.modifier(p.id, (x) => ({ ...x, joue: 50, niveaux: { recif } }));
+    await ailleurs.envoyer();
+    await ici.synchroniser();
+    expect(ici.trouver(p.id)).toMatchObject({ joue: 50, niveaux: { recif: { boss: true } } });
+    expect(serveur.lignes.get(1)?.partie.niveaux.recif?.boss).toBe(true);
+  });
+
   it('sans compte, restent sur l’appareil et rien ne part', async () => {
     const stockage = appareil(false);
     const p = neuve();

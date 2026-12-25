@@ -213,18 +213,18 @@ function lueur(ctx: CanvasRenderingContext2D, t: Tir): void {
   }
 }
 
-/** Les tirs de ces boss ; `eau` : la mer et les geysers des dinosaures. Faux si ce n'en est pas un. */
+/** Les tirs de ces boss. Dans la mer, le geyser est un jet d'eau ; ailleurs, il brûle. Faux si ce n'en est pas un. */
 export function dessinerTirBoss(
   ctx: CanvasRenderingContext2D,
   p: Planches,
   t: Tir,
   temps: number,
-  { mer, eau, boss }: { mer: boolean; eau: boolean; boss: Ennemi | undefined },
+  { mer, boss }: { mer: boolean; boss: Ennemi | undefined },
 ): boolean {
   if (t.type === 'feuille') feuille(ctx, t);
   else if (t.type === 'goudron') goudron(ctx, t, temps);
   else if (t.type === 'ancre') ancre(ctx, p, t, boss);
-  else if (t.type === 'geyser' && eau) jet(ctx, t, temps);
+  else if (t.type === 'geyser' && mer) jet(ctx, t, temps);
   else if (t.type === 'orbe' && mer) lueur(ctx, t);
   else return false;
   return true;

@@ -30,6 +30,7 @@ import type { Commande, Heros, Monde } from './regles';
 import {
   avancer,
   borner,
+  bossBattu,
   commence,
   creerMonde,
   difficulteDe,
@@ -51,6 +52,7 @@ import {
   niveauActuel,
   niveauApres,
   noter,
+  oublier,
   noteGagnee,
   nouvellePartie,
   ouvrir,
@@ -304,7 +306,7 @@ function partie(): PartieMetal | null {
   // Adresse d'essai : la carte montre ouvert tout ce qui mène au niveau à essayer.
   const avant = NIVEAUX_METAL.slice(0, NIVEAUX_METAL.indexOf(niveauEssai));
   const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0, boss: true }]));
-  return { ...p, enCours: null, niveaux: { ...finis, ...p.niveaux } };
+  return { ...p, enCours: null, enPause: undefined, niveaux: { ...finis, ...p.niveaux } };
 }
 
 /** La partie choisie reçoit ses cadeaux et la mission d'aujourd'hui, s'il y a du nouveau. */
@@ -472,8 +474,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   }
   if (ailleurs()) return;
   niveauVu = niveau;
-  if (debut && courante && !BROUILLON)
-    parties.modifier(courante, (p) => (p.enCours?.niveau === niveau ? { ...p, enCours: null } : p));
+  if (debut && courante && !BROUILLON) parties.modifier(courante, (p) => oublier(p, niveau));
   const p = partie();
   if (!p) return;
   demo = false;
@@ -791,7 +792,7 @@ function pas(c: Commande): void {
   if (monde.phase === 'jeu') return;
   if (monde.phase === 'gagne') {
     const avant = partie();
-    butin = !BROUILLON && avant !== null && !(niveauVu in avant.niveaux);
+    butin = !BROUILLON && avant !== null && !bossBattu(avant, niveauVu);
     const reussies = avant ? jourDe(avant).reussies : 0;
     avancerPartie((p) => finirMission(finir(p, niveauVu, monde), niveauVu, monde));
     retenirHeros();

@@ -129,6 +129,13 @@ export function niveauActuel(partie: PartieMetal): NiveauMetal {
  */
 export function niveauApres(partie: PartieMetal, fini: NiveauMetal): NiveauMetal {
   const suivant = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(fini) + 1];
+  // Les nouveaux boss d'abord : inutile de repasser par un niveau où tout est fait.
+  if (suivant && bossBattu(partie, suivant)) {
+    const nouveaux = NIVEAUX_METAL.filter((n) => bossNouveau(partie, n));
+    const vers =
+      nouveaux.find((n) => NIVEAUX_METAL.indexOf(n) > NIVEAUX_METAL.indexOf(fini)) ?? nouveaux[0];
+    if (vers) return vers;
+  }
   if (suivant && estOuvert(partie, suivant)) return suivant;
   return suivant && fini in partie.niveaux ? niveauActuel(partie) : fini;
 }
@@ -170,8 +177,16 @@ const plusDure = (a?: DifficulteMetal, b?: DifficulteMetal): DifficulteMetal =>
 
 /** Le niveau commencé là, si c'est bien dans la difficulté choisie : sinon on repart du début. */
 export function commence(partie: PartieMetal, niveau: NiveauMetal): PartieMetal['enCours'] {
-  const c = partie.enCours;
-  return c?.niveau === niveau && difficulteDe(c) === difficulteDe(partie) ? c : null;
+  const c = [partie.enCours, partie.enPause].find((x) => x?.niveau === niveau);
+  return c && difficulteDe(c) === difficulteDe(partie) ? c : null;
+}
+
+/** Ce niveau n'est plus commencé ; celui qui attendait de côté reprend sa place. */
+export function oublier(partie: PartieMetal, niveau: NiveauMetal): PartieMetal {
+  const { enPause, ...reste } = partie;
+  const cote = enPause?.niveau === niveau ? undefined : enPause;
+  if (partie.enCours?.niveau === niveau) return { ...reste, enCours: cote ?? null };
+  return { ...reste, ...(cote && { enPause: cote }) };
 }
 
 /** De la plus petite à la plus grande : une, deux, trois citrouilles, puis trois et en difficile. */
@@ -215,13 +230,21 @@ export function medaillesGagnees(m: Monde): MedailleMetal[] {
 
 /**
  * Point de passage : ce qu'il faut pour reprendre ici plus tard. Rejouer un ancien niveau ne touche
- * pas au niveau commencé ailleurs.
+ * pas au niveau commencé ailleurs ; aller y battre un nouveau boss le met de côté.
  */
 export function noter(partie: PartieMetal, niveau: NiveauMetal, m: Monde): PartieMetal {
-  const ailleurs = partie.enCours?.niveau === niveau ? null : partie.enCours;
-  if (niveau in partie.niveaux && ailleurs && !(ailleurs.niveau in partie.niveaux)) return partie;
+  const utile = (n: NiveauMetal): boolean => !bossBattu(partie, n);
+  const { enPause, ...reste } = partie;
+  const ailleurs = [partie.enCours, enPause].find(
+    (c) => c && c.niveau !== niveau && utile(c.niveau),
+  );
+  if (!utile(niveau) && ailleurs) return partie;
   const { reprise, score, legumes, chutes, t, difficulte } = m;
-  return { ...partie, enCours: { niveau, reprise, score, legumes, chutes, t, difficulte } };
+  return {
+    ...reste,
+    enCours: { niveau, reprise, score, legumes, chutes, t, difficulte },
+    ...(ailleurs && { enPause: ailleurs }),
+  };
 }
 
 /** Niveau fini : on garde le meilleur score et toutes les citrouilles déjà gagnées. */
@@ -234,8 +257,7 @@ export function finir(partie: PartieMetal, niveau: NiveauMetal, m: Monde): Parti
   const score = Math.max(m.score, avant?.score ?? 0);
   const difficulte = avant ? plusDure(avant.difficulte, m.difficulte) : m.difficulte;
   return {
-    ...partie,
-    enCours: partie.enCours?.niveau === niveau ? null : partie.enCours,
+    ...oublier(partie, niveau),
     niveaux: {
       ...partie.niveaux,
       [niveau]: {
@@ -270,6 +292,15 @@ export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number)
     m.chutes = c.chutes;
   }
   return m;
+}
+
+/** Un appareil pas encore à jour ne connaît pas les nouveaux boss : ceux battus ici le restent. */
+export function garderBoss(recue: PartieMetal, ici: PartieMetal): PartieMetal {
+  const perdus = NIVEAUX_METAL.filter((n) => bossNouveau(recue, n) && bossBattu(ici, n));
+  if (recue.id !== ici.id || perdus.length === 0) return recue;
+  const niveaux = { ...recue.niveaux };
+  for (const n of perdus) niveaux[n] = { ...niveaux[n]!, boss: true };
+  return { ...recue, niveaux };
 }
 
 /**

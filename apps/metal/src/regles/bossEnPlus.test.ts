@@ -148,5 +148,7 @@ describe('les boss arrivés après coup', () => {
     expect(coup()).toBe(10);
     jouer(m, ATTAQUES.visee + COU.dure / 2);
     expect(coup()).toBe(10 * ATTAQUES.ouvert);
+    jouer(m, COU.dure);
+    expect(coup()).toBe(10);
   });
 });

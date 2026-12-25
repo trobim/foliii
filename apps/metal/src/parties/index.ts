@@ -5,7 +5,7 @@ import {
   type PartieMetal,
   type PartieMetalServeur,
 } from '@foliii/protocol';
-import { fusionner } from '../regles';
+import { fusionner, garderBoss } from '../regles';
 import { Serveur, type Stockage } from './serveur';
 
 /** Un des trois emplacements, tel que cet appareil le connaît. */
@@ -147,7 +147,12 @@ export class Parties {
       if (!recues) return;
       const du = (i: number) => recues.find((r) => r.emplacement === i + 1) ?? null;
       this.places.forEach((p, i) => {
-        if (!p.aEnvoyer) this.places[i] = depuisServeur(du(i));
+        if (p.aEnvoyer) return;
+        const place = (this.places[i] = depuisServeur(du(i)));
+        if (!p.partie || !place.partie) return;
+        const partie = garderBoss(place.partie, p.partie);
+        place.aEnvoyer = partie !== place.partie;
+        place.partie = partie;
       });
       this.places.forEach((p, i) => {
         if (p.aEnvoyer && p.revision !== (du(i)?.revision ?? 0)) this.accorder(i, du(i));

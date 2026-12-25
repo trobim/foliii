@@ -1073,7 +1073,6 @@ export class Peintre {
       } else if (
         dessinerTirBoss(ctx, p, t, m.t, {
           mer: m.niveau.nage === true,
-          eau: m.niveau.nage === true || decor.prehistoire === true,
           boss: trouverBoss(m),
         })
       ) {

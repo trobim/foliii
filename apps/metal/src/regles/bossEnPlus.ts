@@ -263,6 +263,8 @@ export function grandOuvert(e: Ennemi): boolean {
   if (e.type === 'tortue') return e.etat === 'lance';
   if (e.type === 'baleine') return e.etat === 'aspire';
   if (e.type === 'diplo')
-    return e.etat === 'frappe' && (e.t - ATTAQUES.visee) % COU.ecart > 4 && e.t > ATTAQUES.visee;
+    return (
+      e.etat === 'frappe' && e.t > ATTAQUES.visee && (e.t - ATTAQUES.visee) % COU.ecart <= COU.dure
+    );
   return false;
 }
