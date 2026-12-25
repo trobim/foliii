@@ -539,6 +539,50 @@ dl {
   height: 100%;
 }
 
+/* Téléphone très bas : les mondes prennent la place du titre (toujours lu à voix haute). */
+@media (max-height: 370px) {
+  .carte h2 {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .carte .mondes {
+    margin-top: 0;
+  }
+}
+
+/* La mission du jour, et l'arme d'une caisse à côté de JOUER. */
+.mission {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 6px 16px;
+  font-size: clamp(10px, 2.9vh, 14px);
+  background-image: none;
+}
+.mission.faite {
+  color: #ffe27a;
+}
+.arme {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(10px, 2.9vh, 14px);
+}
+.arme img {
+  display: block;
+  width: clamp(40px, 12vh, 56px);
+  image-rendering: pixelated;
+}
+.arme b {
+  font-weight: 400;
+}
+
 /* Pause et victoire. */
 .enseigne {
   margin-top: calc(-1 * max(12px, env(safe-area-inset-top)));

@@ -58,6 +58,9 @@ export class Compte {
     }
   }
 
+  get joueurId(): string | null {
+    return this.serveur.joueurId;
+  }
   get connecte(): boolean {
     return this.serveur.joueurId !== null;
   }
