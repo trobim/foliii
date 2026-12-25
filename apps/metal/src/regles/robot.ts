@@ -113,7 +113,8 @@ export function robot(m: Monde): Commande {
     let calme = j.x;
     for (let d = 0; d < 300 && calme === j.x; d += 10)
       for (const x of [j.x - d, j.x + d])
-        if (x > m.camera + 24 && x < fin && bouillons.every((b) => Math.abs(b - x) >= 42)) calme = x;
+        if (x > m.camera + 24 && x < fin && bouillons.every((b) => Math.abs(b - x) >= 42))
+          calme = x;
     c.droite = calme > j.x;
     c.gauche = calme < j.x;
   }
