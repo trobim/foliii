@@ -81,7 +81,11 @@ describe('la progression', () => {
   it('garde le meilleur score et les citrouilles d’avant', () => {
     let p = finir(partie, 'potager', gagne({ chutes: 0, score: 900 }));
     p = finir(p, 'potager', gagne({ legumes: JARDIN.medaille, score: 300 }));
-    expect(p.niveaux.potager).toEqual({ medailles: ['fini', 'sansChute', 'legumes'], score: 900 });
+    expect(p.niveaux.potager).toEqual({
+      medailles: ['fini', 'sansChute', 'legumes'],
+      score: 900,
+      difficulte: 'moyen',
+    });
     expect(scoreTotal(p)).toBe(900);
   });
 

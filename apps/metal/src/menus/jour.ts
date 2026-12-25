@@ -1,11 +1,11 @@
 import { NOMS_FUSILS } from '@foliii/content/cadeauJour';
 import type { MissionMetal, PartieMetal } from '@foliii/protocol';
 import { t } from '@foliii/langues';
-import { estDefi, jourDe, prochaineArme } from '../regles';
+import { butAffiche, estDefi, jourDe, prochaineArme } from '../regles';
 import { image, LIEUX, nombre } from './index';
 
 /** La mission et l'arme en attente, dans les menus. Que des noms et des nombres du jeu. */
-function phraseDefi({ defi, but }: MissionMetal): string {
+function phraseDefi({ defi }: MissionMetal, but: number): string {
   if (!estDefi(defi)) return '';
   if (defi === 'sansChute') return t('zéro chute');
   if (defi === 'legumes') return t('{n} légumes', { n: but });
@@ -20,7 +20,7 @@ export function htmlMission(p: PartieMetal): string {
   const { niveau, faite } = mission;
   return `<button class="plaque mission ${faite ? 'faite' : ''}" type="button" data-niveau="${niveau}">
     <img src="${image(faite ? 'citrouille' : 'drapeau')}" alt="" />
-    <span>${faite ? t('Mission réussie\u00a0! À demain.') : t('MISSION {lieu} : {defi}', { lieu: LIEUX[niveau], defi: phraseDefi(mission) })}</span>
+    <span>${faite ? t('Mission réussie\u00a0! À demain.') : t('MISSION {lieu} : {defi}', { lieu: LIEUX[niveau], defi: phraseDefi(mission, butAffiche(p, mission)) })}</span>
   </button>`;
 }
 

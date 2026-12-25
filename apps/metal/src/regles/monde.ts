@@ -1,3 +1,4 @@
+import type { DifficulteMetal } from '@foliii/protocol';
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
 import type { Fusil, Heros } from './reglages';
@@ -60,6 +61,7 @@ export interface OptionsMonde {
   graine?: number;
   reprise?: number;
   niveau?: Niveau;
+  difficulte?: DifficulteMetal;
   arme?: number;
   /** L'arme d'une caisse, en main dès le départ. */
   cadeau?: { fusil: Fusil; secondes: number } | null;
@@ -79,6 +81,7 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
   }
   return {
     niveau,
+    difficulte: options.difficulte ?? 'moyen',
     phase: 'jeu',
     t: 0,
     fin: 0,
@@ -135,6 +138,7 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
 export function reprendre(m: Monde): Monde {
   const neuf = creerMonde(m.joueur.heros, {
     niveau: m.niveau,
+    difficulte: m.difficulte,
     largeurVue: m.largeurVue,
     graine: m.alea,
     reprise: m.reprise,
