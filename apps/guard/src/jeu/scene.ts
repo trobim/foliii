@@ -32,7 +32,6 @@ import {
   versPlateau,
   type Disposition,
 } from './disposition';
-import { cadre, versJeu, versPage } from './repere';
 
 /** Hauteur de chaque dessin, en cases. */
 const HAUTEUR: Readonly<Record<Defenseur | Ennemi, number>> = {
@@ -290,7 +289,7 @@ export class Scene {
   // --- Gestes ------------------------------------------------------------------------------------
 
   private position(e: PointerEvent): [number, number] {
-    return versJeu(e.clientX, e.clientY);
+    return [e.clientX, e.clientY];
   }
   choisir(qui: Defenseur | null): void {
     const p = this.partie;
@@ -347,8 +346,8 @@ export class Scene {
     });
   }
   private compteur(): [number, number] {
-    const c = cadre(document.querySelector('#compteur')!);
-    return [c.gauche + 24, c.bas];
+    const c = document.querySelector('#compteur')!.getBoundingClientRect();
+    return [c.left + 24, c.bottom];
   }
   private rien(x: number, y: number): Effet {
     return {
@@ -963,7 +962,7 @@ export class Scene {
 
   /** Pour les essais : le milieu d'une case à l'écran. */
   milieuCase(rang: number, col: number): [number, number] {
-    return versPage(...versEcran(this.d, col + 0.5, rang + 0.5));
+    return versEcran(this.d, col + 0.5, rang + 0.5);
   }
   /** Pour les essais : la case sous un point. */
   sous(x: number, y: number): [number, number] {

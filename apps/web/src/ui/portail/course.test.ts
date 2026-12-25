@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POINTS_CHAMPIONS } from '@foliii/content';
+import { POINTS_CHAMPIONS, POINTS_METAL } from '@foliii/content';
 import { courseDesChampions } from './course';
 
 const ligne = (pseudo: string, niveaux: Record<string, number>, moi = false) => ({
@@ -28,6 +28,15 @@ describe('course des champions', () => {
       { jeu: 'pop', points: pop },
       { jeu: 'guard', points: guard },
     ]);
+  });
+
+  it('Popcorn Metal rapporte plus en difficile, moins en facile', () => {
+    const points = (niveaux: Record<string, number>) =>
+      courseDesChampions([ligne('Tom', niveaux)])[0]?.total;
+    expect(points({ metal: 3 })).toBe(3 * POINTS_METAL.moyen);
+    expect(points({ metal: 3, metalFacile: 1, metalDifficile: 1 })).toBe(
+      POINTS_METAL.facile + POINTS_METAL.moyen + POINTS_METAL.difficile,
+    );
   });
 
   it('à égalité, même rang ; le suivant saute une place', () => {

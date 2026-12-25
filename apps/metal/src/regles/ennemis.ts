@@ -24,6 +24,16 @@ import {
   avancerSoucoupe,
   enBoule,
 } from './legumesEspace';
+import {
+  avancerBallon,
+  avancerCommandant,
+  avancerKraken,
+  avancerMeduse,
+  avancerMine,
+  avancerPince,
+  avancerPlongeur,
+  avancerRequin,
+} from './legumesMer';
 import { hasard } from './monde';
 import { porte, tapisSous } from './pieges';
 import {
@@ -35,6 +45,7 @@ import {
   CELERI,
   CHAUFFEUR,
   CHOURAVE,
+  COMMANDANT,
   DRAISINE,
   ECHALOTE,
   ENNEMIS,
@@ -74,6 +85,10 @@ export const absent = (e: Ennemi): boolean =>
   // Le temps de s'effacer ou de réapparaître, on peut encore le toucher.
   (e.etat === 'disparait' && e.t > 12);
 
+/** Ceux qui repoussent sans blesser tant qu'ils n'attaquent pas. */
+const boss = (e: Ennemi): boolean =>
+  ENNEMIS[e.type].boss !== undefined && !['tank', 'brocolosse', 'empereur'].includes(e.type);
+
 /** Le Baron ne blesse pas en remontant ni juste après (il repousse), ni quand sa foreuse rentre déjà. */
 const inoffensif = (e: Ennemi): boolean =>
   absent(e) ||
@@ -82,10 +97,10 @@ const inoffensif = (e: Ennemi): boolean =>
   // Au bout de son parachute, il ne fait que descendre.
   e.etat === 'parachute' ||
   e.etat === 'disparait' ||
-  (['baron', 'frigo', 'roi', 'loco', 'capitaine', 'fantome', 'mixeur', 'artichaut'].includes(
-    e.type,
-  ) &&
-    e.etat === 'attente') ||
+  (boss(e) && e.etat === 'attente') ||
+  // Le Commandant croise partout : seule sa charge, une fois lancée, fait mal.
+  (e.type === 'commandant' &&
+    !(e.etat === 'charge' && e.t > COMMANDANT.suit + COMMANDANT.signal)) ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
   // L'Empereur flotte : seule sa boule, une fois lancée, fait mal.
@@ -111,6 +126,13 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   mixeur: avancerMixeur,
   artichaut: avancerArtichaut,
   empereur: avancerEmpereur,
+  pince: avancerPince,
+  commandant: avancerCommandant,
+  kraken: avancerKraken,
+  requin: avancerRequin,
+  meduse: avancerMeduse,
+  ballon: avancerBallon,
+  mine: avancerMine,
   soucoupe: avancerSoucoupe,
   haricot: avancerHaricot,
   batteur: avancerBatteur,
@@ -134,6 +156,8 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   echalote: avancerEchalote,
   navet: avancerNavet,
   bandit: avancerBandit,
+  crabe: avancerBandit,
+  plongeur: avancerPlongeur,
   draisine: avancerDraisine,
   chauffeur: avancerChauffeur,
   flibustier: avancerFlibustier,
@@ -198,10 +222,21 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
   const { boss } = ENNEMIS[e.type];
   const { l, h } = boite(e);
-  // Patate, piment et ail ne font mal qu'en attaquant, la carotte batteur que par son fouet, la soucoupe que par son rayon ; les autres, si on leur rentre dedans.
+  // Patate, piment et ail ne font mal qu'en attaquant, la carotte batteur que par son fouet, la soucoupe que par son rayon, ceux qui nagent qu'en attaquant ; les autres, si on leur rentre dedans.
   const libre = e.type === 'glacon' && e.bouclier <= 0;
   const plonge =
-    ['patate', 'piment', 'ail', 'vampire', 'batteur', 'soucoupe'].includes(e.type) || libre;
+    [
+      'patate',
+      'piment',
+      'ail',
+      'vampire',
+      'batteur',
+      'soucoupe',
+      'requin',
+      'meduse',
+      'ballon',
+      'mine',
+    ].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))
@@ -629,7 +664,10 @@ export function lancer(
     | 'gousse'
     | 'soupe'
     | 'bombe'
-    | 'meteorite',
+    | 'meteorite'
+    | 'encre'
+    | 'grenade'
+    | 'perle',
   x: number,
   y: number,
   cible: number,

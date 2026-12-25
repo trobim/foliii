@@ -82,6 +82,18 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   console: { dx: 0, dy: 44, r: 110, c: 'spectre' },
   'cristaux-lune': { dx: 0, dy: 46, r: 130, c: 'spectre' },
   dome: { dx: 0, dy: 60, r: 120, c: 'spectre' },
+  'amplis-coraux': { dx: 0, dy: 78, r: 130, c: 'feu' },
+  'maison-bidons': { dx: 0, dy: 54, r: 150, c: 'feu' },
+  'lampe-abysse': { dx: 0, dy: 96, r: 170, c: 'feu' },
+  'perle-geante': { dx: 0, dy: 34, r: 130, c: 'spectre' },
+  'huitre-lueur': { dx: 0, dy: 32, r: 140, c: 'spectre' },
+  'cristaux-mer': { dx: 0, dy: 52, r: 170, c: 'spectre' },
+  'oeufs-fenouil': { dx: 0, dy: 28, r: 120, c: 'spectre' },
+  fumeur: { dx: 0, dy: 90, r: 150, c: 'feu' },
+  'coffre-mais': { dx: 0, dy: 34, r: 100, c: 'feu' },
+  anemones: { dx: 0, dy: 34, r: 90, c: 'spectre' },
+  'phare-englouti': { dx: 0, dy: 132, r: 190, c: 'feu' },
+  'cuve-hublot': { dx: 0, dy: 70, r: 110, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
@@ -125,6 +137,8 @@ export interface Theme {
   pendu: NomSprite;
   /** Il neige au lieu des braises. */
   neige: boolean;
+  /** Sous l'eau : des bulles montent, et le soleil descend en rayons de cette force (0 : aucun). */
+  eau?: number;
   chauvesSouris: boolean;
   /** Couleur (rouge, vert, bleu, force) qui baigne le fond, partie par partie du niveau. */
   ambiances: { x: number; c: [number, number, number, number] }[];

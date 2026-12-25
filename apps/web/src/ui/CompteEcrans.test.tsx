@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TEXTES } from '@foliii/content';
 import { creerFerme } from '@foliii/game-core';
+import { sujetAvis } from './Admin';
 import { Avis } from './Avis';
 import { ChoixFerme, resumeFerme } from './ChoixFerme';
 import { Compte, verifierCreer, verifierEntrer } from './Compte';
@@ -106,6 +107,15 @@ describe('carte Avis', () => {
     expect(html).toContain('0/300');
     expect(html).toContain(T.avis.avertissement);
     expect(html).toMatch(/disabled=""[^>]*>Envoyer<\/button>/);
+  });
+});
+
+describe('administration : de quoi parle un avis', () => {
+  it('le jeu choisi, la ferme (ancien nom compris), ou toute la collection', () => {
+    expect(sujetAvis('ferme')).toBe('Popcorn Farm');
+    expect(sujetAvis('pop')).toBe('Popcorn Pop');
+    expect(sujetAvis('accueil')).toBe('Foliii');
+    expect(sujetAvis(null)).toBe('Foliii');
   });
 });
 

@@ -35,6 +35,16 @@ Date : 25 décembre 2026.
 - Table `metal_records`, un record par joueur et par niveau, mise à jour par la fonction qui enregistre une partie. Effacer une partie ne fait pas perdre un record.
 - Un enfant malin peut envoyer un faux score : entre amis, on l'accepte. `RECORD_METAL_MAX` évite seulement les nombres absurdes. Pour un classement ouvert à tous, il faudrait que le serveur rejoue la partie.
 
+**Facile, moyen, difficile, et les notes** (demandes de Fabio, 25 décembre 2026)
+
+- Le choix se fait dans le menu, ou d'un toucher à côté de JOUER ; il est gardé dans la partie (`difficulte`, absent = moyen). Tous les niveaux s'ouvrent pareil dans les trois.
+- **On ne règle un niveau qu'en moyen** : facile et difficile s'en déduisent par un seul tableau, `DIFFICULTES` dans `reglages.ts` (vie des légumes et des boss, dégâts, vitesse des tirs, temps de pause, carottes, renforts dans les vagues, points). Un nouveau niveau n'a rien à faire, s'il passe par `ajouterEnnemi`, `ajouterTir`, `blesser` et `marquer`. `difficulte.test.ts` fait finir chaque niveau au robot en facile et en difficile (`BILAN=1` affiche temps, chutes et scores).
+- Un tir plus rapide garde sa trajectoire : il tombe toujours sur son repère. Les boss ne se pressent jamais, leurs coups sont comptés pour qu'on puisse les éviter.
+- Un niveau commencé attend dans sa difficulté : en changer fait repartir du début, et y jouer remplace l'ancien point de reprise.
+- Points : la moitié en facile, une fois et demie en difficile. Dans la course des champions, un niveau vaut 20, 30 ou 45 (`POINTS_METAL`), au tarif de la plus dure où il a été fini. `metal_records.difficulte` la retient ; tout ce qui a été gagné avant compte en moyen.
+- Notes : C, B, A pour une, deux, trois citrouilles ; S pour les trois et une victoire en difficile. Un monde affiche ce qui est fini, puis la moyenne de ses niveaux. L'écran de victoire note la partie jouée, la carte garde le meilleur de toutes.
+- Après une victoire, on revient à la carte, le niveau d'après déjà choisi, même en rejouant un ancien niveau.
+
 **Revenir chaque jour** (« Yes » de Fabio, 25 décembre 2026) : la part de Metal dans le cadeau du jour (décision 0007) et une mission par jour, tirée parmi les niveaux déjà finis (zéro chute, assez de légumes, garder la moitié de sa vie, refaire 90 % de son record). Les deux donnent une arme pour le début du prochain niveau, six en attente au plus. Cette arme survit à une chute et reprend après une arme ramassée. Rangé dans le champ facultatif `jour` de la partie.
 
 ## Ajouter un niveau
@@ -46,6 +56,14 @@ Date : 25 décembre 2026.
 La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss plus solide) et l'arme aussi : chaque boss battu la renforce pour de bon (`forceArme`, `GROS_TIR`), sans rien stocker de plus, car elle se déduit des niveaux finis.
 
 **Deux mondes** (Fabio, 25 décembre 2026 : « I like them all », les six idées du monde 2) : la carte a une page par monde (`MONDES`), avec le train, puis les pirates, le marais, l'usine, le ciel et l'espace. Un niveau pas encore fait est marqué « Bientôt ».
+
+**Le monde 3, la mer** (Fabio, 25 décembre 2026 : « more levels and more worlds », puis les six idées proposées, l'une après l'autre) : huit niveaux au lieu de six, et la carte tourne ses mondes avec deux flèches. Les nouveaux niveaux s'écrivent en quelques lignes avec `regles/plan.ts` (étages, trous, troupes, vagues, antre) ; leurs décors se montent avec la fabrique `sousLEau` de `rendu/decorMer.ts`.
+
+- **Nager** (`nage: true`) : chaque appui sur SAUT est une brasse, sans limite, et on coule doucement. Le nageur s'arrête sous la guitare et le score. Les trous sont des failles, qui coûtent une vie et nous rendent sur leurs bulles.
+- **Sans boss** : quatre niveaux finissent devant la cage d'un copain. Eux ne renforcent pas l'arme : `forceArme` compte les boss battus, pas les niveaux finis.
+- **Trois boss** : le Roi Crabe-Betterave, le Commandant Courgette et le Kraken-Fenouil. Chacun montre son coup avant de le donner ; quand le Kraken ouvre la gueule, nos tirs lui font plus mal.
+- **Le petit sous-marin jaune** reprend le vol de l'avion (`vol.engin`).
+- **Un niveau ajouté au milieu d'un monde** ne ferme rien : un niveau plus loin déjà fini ouvre ceux d'avant (`estOuvert`).
 
 **Le train fou** : le train est immobile dans les règles, c'est le paysage qui file (`Theme.file`), bien plus doucement si les secousses sont coupées. Entre deux wagons on rebondit sur les tampons (`Niveau.trou`), comme sur la lave. Une poutre de signal siffle avant de passer au-dessus du toit : là, il ne faut pas sauter. Le bout du train qui se décroche reprend le mur de lave (`coulee`).
 
@@ -63,4 +81,4 @@ La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss
 
 **La station de l'Empereur** : on y pèse deux fois moins lourd (`gravite`, pour le héros, les légumes et le butin), avec un plafond où l'on se cogne doucement. Entre les ponts, un champ de force rend le héros (`trou: 'espace'`) ; des barrières d'énergie vont du sol au plafond (`barrieres`, au rythme des jets de gaz). Les rayons ne sont pas des tirs : `rayon()` dit celui qu'un légume prépare ou tire, les règles et le dessin lisent la même chose, et il s'éteint avec son légume. L'astronaute saute au jetpack, la soucoupe s'arrête puis brûle tout droit sous elle, le robot tire à plat. L'Empereur Chou lance des orbes qu'un tir éteint, tire un laser en bas puis un en haut, appelle les météorites, et roule en boule : rien ne l'abîme alors, mais il finit avec le tournis et a plus mal. Nouvelle arme : le canon laser, qui traverse tout. Les onglets des records tiennent sur deux rangées de six.
 
-**Essayer vite** : `/metal/?niveau=serre&reprise=5` commence devant Brocolosse, `/metal/?niveau=grotte&reprise=5` devant le Baron Betterave, `/metal/?niveau=frigo&reprise=5` devant le Grand Frigo, `/metal/?niveau=volcan&reprise=5` devant le Roi Citrouille, `/metal/?niveau=train&reprise=5` devant la Loco-Patate, `/metal/?niveau=pirates&reprise=5` devant le Capitaine Poireau, `/metal/?niveau=marais&reprise=5` devant le Spectre d'Ail, `/metal/?niveau=usine&reprise=5` devant le Méga-Mixeur, `/metal/?niveau=ciel&reprise=3` devant l'avion, `/metal/?niveau=ciel&reprise=5` devant le Baron Artichaut, `/metal/?niveau=espace&reprise=5` devant l'Empereur Chou, `/metal/?reprise=4` devant le tank, `/metal/?robot` laisse le robot jouer. Rien n'est sauvegardé dans ces modes.
+**Essayer vite** : `/metal/?niveau=serre&reprise=5` commence devant Brocolosse, `/metal/?niveau=grotte&reprise=5` devant le Baron Betterave, `/metal/?niveau=frigo&reprise=5` devant le Grand Frigo, `/metal/?niveau=volcan&reprise=5` devant le Roi Citrouille, `/metal/?niveau=train&reprise=5` devant la Loco-Patate, `/metal/?niveau=pirates&reprise=5` devant le Capitaine Poireau, `/metal/?niveau=marais&reprise=5` devant le Spectre d'Ail, `/metal/?niveau=usine&reprise=5` devant le Méga-Mixeur, `/metal/?niveau=ciel&reprise=3` devant l'avion, `/metal/?niveau=ciel&reprise=5` devant le Baron Artichaut, `/metal/?niveau=espace&reprise=5` devant l'Empereur Chou, `/metal/?reprise=4` devant le tank, `/metal/?difficulte=difficile` choisit la difficulté, `/metal/?robot` laisse le robot jouer. Rien n'est sauvegardé dans ces modes.

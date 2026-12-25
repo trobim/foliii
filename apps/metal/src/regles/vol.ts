@@ -14,7 +14,7 @@ export function piloter(m: Monde, c: Commande): void {
   const j = m.joueur;
   if (j.avion !== 1) {
     j.avion = 1;
-    m.evenements.push({ type: 'decolle', x: j.x, y: j.y });
+    m.evenements.push({ type: 'decolle', engin: m.niveau.vol!.engin ?? 'avion', x: j.x, y: j.y });
   }
   const [dx, dy] =
     c.angle === null

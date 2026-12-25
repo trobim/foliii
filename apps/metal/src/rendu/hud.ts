@@ -33,7 +33,6 @@ const MESSAGES: Partial<Record<Evenement['type'], string>> = traduire({
   armePlus: 'ARME PLUS FORTE !',
   reprise: 'POINT DE REPRISE',
   sifflet: 'NE SAUTE PAS !',
-  decolle: 'EN AVION !',
 });
 const ARMES: Record<Fusil, string> = traduire({
   pois: 'POIS-TRAILLEUSE !',
@@ -49,6 +48,7 @@ const ARMES: Record<Fusil, string> = traduire({
   conserve: 'LANCE-CONSERVES !',
   fusees: 'LANCE-FUSEES !',
   laser: 'CANON LASER !',
+  harpon: 'LANCE-HARPONS !',
 });
 const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   tank: 'LE TANK-PATATE !',
@@ -62,11 +62,15 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   mixeur: 'LE MEGA-MIXEUR !',
   artichaut: 'BARON ARTICHAUT !',
   empereur: "L'EMPEREUR CHOU !",
+  pince: 'LE ROI CRABE !',
+  commandant: 'COMMANDANT COURGETTE !',
+  kraken: 'LE KRAKEN-FENOUIL !',
 });
 
 function annonce(e: Evenement): string | undefined {
   if (e.type === 'coulee')
     return e.train ? t('LE TRAIN SE CASSE, COURS !') : t('LA LAVE ARRIVE, COURS !');
+  if (e.type === 'decolle') return e.engin === 'sous-marin' ? t('EN PLONGEE !') : t('EN AVION !');
   if (e.type === 'boss') return BOSS[e.quoi];
   if (e.type === 'bonus' && e.quoi in ARMES) return ARMES[e.quoi as Fusil];
   return MESSAGES[e.type];

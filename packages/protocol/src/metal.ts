@@ -11,7 +11,7 @@ export const PARTIE_METAL_MAX_OCTETS = 8 * 1024;
 
 export const HerosMetalSchema = z.enum(['popcorn', 'chocolat', 'mimou', 'poupi']);
 
-/** Les niveaux, dans l'ordre de la carte : le monde 1, puis le monde 2. */
+/** Les niveaux, dans l'ordre de la carte : un monde après l'autre. */
 export const NIVEAUX_METAL = [
   'potager',
   'serre',
@@ -24,6 +24,14 @@ export const NIVEAUX_METAL = [
   'usine',
   'ciel',
   'espace',
+  'recif',
+  'algues',
+  'crique',
+  'epave',
+  'courants',
+  'port',
+  'abysses',
+  'palais',
 ] as const;
 export const NiveauMetalSchema = z.enum(NIVEAUX_METAL);
 export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;
@@ -31,6 +39,14 @@ export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;
 /** Les trois citrouilles d'un niveau : le finir, sans chute, en écrasant assez de légumes. */
 export const MEDAILLES_METAL = ['fini', 'sansChute', 'legumes'] as const;
 export type MedailleMetal = (typeof MEDAILLES_METAL)[number];
+
+/**
+ * Facile, moyen, difficile (demande de Fabio, 25 décembre 2026), de la plus douce à la plus dure.
+ * Tout ce qui a été joué avant ce choix l'a été en moyen : absent veut dire moyen.
+ */
+export const DIFFICULTES_METAL = ['facile', 'moyen', 'difficile'] as const;
+export const DifficulteMetalSchema = z.enum(DIFFICULTES_METAL);
+export type DifficulteMetal = z.infer<typeof DifficulteMetalSchema>;
 
 const Score = z.number().int().min(0).max(99_999_999);
 const Compteur = z.number().int().min(0).max(1_000_000);
@@ -65,6 +81,8 @@ export const PartieMetalSchema = z.object({
   /** Tiré au sort à la création : deux parties d'un même emplacement ne se confondent jamais. */
   id: z.uuid(),
   heros: HerosMetalSchema,
+  /** La difficulté choisie pour les prochains niveaux. */
+  difficulte: DifficulteMetalSchema.optional(),
   /** Temps de jeu, en secondes. */
   joue: z.number().int().min(0).max(100_000_000),
   /** Niveaux finis : les citrouilles gagnées et le meilleur score. */
@@ -76,6 +94,8 @@ export const PartieMetalSchema = z.object({
         .max(MEDAILLES_METAL.length)
         .refine((m) => new Set(m).size === m.length),
       score: Score,
+      /** La plus dure où ce niveau a été fini. */
+      difficulte: DifficulteMetalSchema.optional(),
     }),
   ),
   /** Un niveau commencé, à reprendre au dernier point de passage. */
@@ -88,6 +108,7 @@ export const PartieMetalSchema = z.object({
       chutes: Compteur,
       /** Pas de jeu (60 par seconde) depuis le début du niveau. */
       t: z.number().int().min(0).max(100_000_000),
+      difficulte: DifficulteMetalSchema.optional(),
     })
     .nullable(),
   /** Cadeau et mission du jour ; absent d'une partie d'avant le 26 décembre 2026. */
@@ -131,12 +152,14 @@ export type ConflitMetal = z.infer<typeof ConflitMetalSchema>;
  * Plafond d'un record montré aux amis : une très bonne partie en fait bien moins. Le score vient du
  * navigateur : le plafond empêche seulement les nombres absurdes (décision 0005).
  */
-export const RECORD_METAL_MAX = 200_000;
+export const RECORD_METAL_MAX = 400_000;
 
 /** Un record : le meilleur score sur un niveau fini, et le héros de la partie quand il est arrivé. */
 export const RecordMetalSchema = z.object({
   score: z.number().int().min(1).max(RECORD_METAL_MAX),
   heros: HerosMetalSchema,
+  /** La plus dure où le joueur a fini ce niveau. */
+  difficulte: DifficulteMetalSchema.optional(),
 });
 export type RecordMetal = z.infer<typeof RecordMetalSchema>;
 

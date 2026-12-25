@@ -7,6 +7,8 @@ import {
   A_GAGNER,
   ARMES,
   htmlBilan,
+  htmlDifficulte,
+  htmlDifficultes,
   htmlForces,
   htmlHeros,
   htmlMedailles,
@@ -28,11 +30,14 @@ import type { Commande, Heros, Monde } from './regles';
 import {
   avancer,
   borner,
+  commence,
   creerMonde,
+  difficulteDe,
   donnerMission,
   estOuvert,
   finir,
   finirMission,
+  aUnBoss,
   forceArme,
   HAUTEUR_VUE,
   HEROS_A_GAGNER,
@@ -45,7 +50,9 @@ import {
   mondeDe,
   NIVEAUX,
   niveauActuel,
+  niveauApres,
   noter,
+  noteGagnee,
   nouvellePartie,
   ouvrir,
   prendreCaisse,
@@ -75,7 +82,9 @@ import {
   type Icone,
 } from '@foliii/navigateur';
 import {
+  DifficulteMetalSchema,
   NIVEAUX_METAL,
+  type DifficulteMetal,
   type LigneClassementMetal,
   type NiveauMetal,
   type PartieMetal,
@@ -95,10 +104,10 @@ type Ecran =
   | 'perdu'
   | 'gagne';
 const PAS_MS = 1000 / 60;
-/** Adresses d'essai : ?niveau=serre&reprise=5 commence au boss, ?robot laisse le robot jouer, ?heros ouvre tous les héros. */
+/** Adresses d'essai : ?niveau=serre&reprise=5 commence au boss, ?robot laisse le robot jouer, ?heros ouvre tous les héros, ?difficulte=difficile la choisit. */
 const essai = new URLSearchParams(location.search);
 /** Une partie d'essai ne s'enregistre pas. */
-const BROUILLON = ['niveau', 'reprise', 'robot', 'heros'].some((e) => essai.has(e));
+const BROUILLON = ['niveau', 'reprise', 'robot', 'heros', 'difficulte'].some((e) => essai.has(e));
 const niveauEssai = NIVEAUX_METAL.find((n) => n === essai.get('niveau') && n in NIVEAUX);
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
@@ -177,6 +186,26 @@ const retenirHeros = (): void =>
 let niveauVu: NiveauMetal = 'potager';
 /** La page de la carte : on peut regarder un monde encore fermé. */
 let mondeVu = 0;
+/** Le niveau gagné à l'instant : sa note se tamponne sur la carte. */
+let neuf: NiveauMetal | null = null;
+const CLE_DIFFICULTE = 'popcorn-metal.difficulte';
+/** Celle de la partie choisie ; avant toute partie, le dernier choix fait sur cet appareil. */
+function difficulte(): DifficulteMetal {
+  const p = partie();
+  return p ? difficulteDe(p) : dernierChoix();
+}
+const dernierChoix = (): DifficulteMetal =>
+  DifficulteMetalSchema.catch('moyen').parse(
+    essai.get('difficulte') ?? stockage.getItem(CLE_DIFFICULTE),
+  );
+function choisirDifficulte(d: DifficulteMetal): void {
+  try {
+    stockage.setItem(CLE_DIFFICULTE, d);
+  } catch {
+    // Stockage plein : la partie s'en souvient.
+  }
+  if (courante) parties.modifier(courante, (p) => ({ ...p, difficulte: d }));
+}
 /** L'onglet ouvert dans les records, et le dernier classement reçu du serveur. */
 let onglet: Onglet = 'total';
 let classement: LigneClassementMetal[] | 'attente' | 'panne' = 'attente';
@@ -237,6 +266,8 @@ function aller(vers: Ecran, enArriere = false): void {
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
   if (vers === 'titre' || (vers === 'parties' && !partie())) courante = parties.recente?.id ?? null;
+  // La note ne se tamponne qu'une fois, en arrivant de la victoire.
+  if (vers !== 'carte' || ecran !== 'gagne') neuf = null;
   const depuisUneFenetre = ecran === 'records' || ecran === 'options';
   ecran = vers;
   document.documentElement.dataset.ecran = vers;
@@ -253,7 +284,8 @@ function aller(vers: Ecran, enArriere = false): void {
     const p = partie();
     if (!p) return aller('titre');
     // Au retour des records ou du menu, le niveau regardé reste choisi.
-    if (!depuisUneFenetre) niveauVu = niveauEssai ?? niveauActuel(p);
+    if (!depuisUneFenetre)
+      niveauVu = niveauEssai ?? (neuf ? niveauApres(p, neuf) : niveauActuel(p));
     mondeVu = mondeDe(niveauVu);
   }
   montrer();
@@ -261,7 +293,7 @@ function aller(vers: Ecran, enArriere = false): void {
     sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
   const choisi = document.querySelector<HTMLElement>(
-    ':is(.carte, .records):not([hidden]) [aria-pressed=true]:enabled, .ecran:not([hidden]) [data-fait=reprendre]',
+    ':is(.carte, .records):not([hidden]) :is(.niveaux, .onglets) [aria-pressed=true]:enabled, .victoire:not([hidden]) .principal, .ecran:not([hidden]) [data-fait=reprendre]',
   );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
   if (vers === 'titre' || vers === 'carte') version.arrivee();
@@ -312,14 +344,15 @@ function montrer(): void {
     $<HTMLImageElement>('#vedette').src = PIEDS[herosVu];
   } else if (ecran === 'carte' && p) {
     const ouvert = estOuvert(p, niveauVu);
-    $('.carte').classList.toggle('monde2', mondeVu === 1);
-    $('#mondes').innerHTML = htmlMondes(mondeVu);
+    $('.carte').dataset.page = String(mondeVu + 1);
+    $('#mondes').innerHTML = htmlMondes(p, mondeVu);
     $('#mission').innerHTML = htmlMission(p);
-    $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu, mondeVu);
+    $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu, mondeVu, neuf);
     $('#caisse').innerHTML = ouvert ? htmlArme(p) : '';
+    $('#difficulte').innerHTML = ouvert ? htmlDifficulte(difficulteDe(p)) : '';
     $('.carte [data-fait=jouer]').hidden = !ouvert;
     $('#lieu').textContent = panne ?? phraseCarte(p, niveauVu);
-    $('.carte [data-fait=recommencer]').hidden = p.enCours?.niveau !== niveauVu;
+    $('.carte [data-fait=recommencer]').hidden = !commence(p, niveauVu);
     // On prend de l'avance : les dessins du niveau arrivent pendant qu'on regarde la carte.
     if (ouvert) peintre.preparer(niveauVu).catch(() => undefined);
   } else if (ecran === 'records') {
@@ -338,9 +371,11 @@ function montrer(): void {
       ? MISSION_REUSSIE
       : !butin || !p
         ? ''
-        : (FINS[niveauVu] ?? phraseArme(p.heros, forceArme(p)));
-    $('[data-fait=suivant]').hidden = !niveauSuivant();
-    $('#bilan').innerHTML = htmlBilan(monde);
+        : (FINS[niveauVu] ??
+          (aUnBoss(niveauVu)
+            ? phraseArme(p.heros, forceArme(p))
+            : t('Un copain de plus est libre !')));
+    $('#bilan').innerHTML = htmlBilan(monde, noteGagnee(monde));
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
   }
 }
@@ -413,13 +448,6 @@ function lancerDemo(): void {
   ajuster();
 }
 
-/** Le niveau d'après, s'il existe et vient de s'ouvrir. */
-function niveauSuivant(): NiveauMetal | undefined {
-  const p = partie();
-  const n = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(niveauVu) + 1];
-  return p && n && estOuvert(p, n) ? n : undefined;
-}
-
 /** Pourquoi le niveau choisi ne s'est pas ouvert ; oublié au toucher suivant. */
 let panne: string | null = null;
 
@@ -460,6 +488,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
     ? creerMonde(p.heros, {
         niveau: NIVEAUX[niveauVu]!,
         graine,
+        difficulte: difficulteDe(p),
         // Comme si les niveaux d'avant étaient finis.
         arme: NIVEAUX_METAL.indexOf(niveauVu),
         reprise: borner(reprise, 0, NIVEAUX[niveauVu]!.reprises.length - 1),
@@ -474,7 +503,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
 /** Le niveau commencé tout de suite, sinon la carte. */
 function ouvrirPartie(): void {
   const p = partie();
-  if (!p?.enCours) return aller('carte');
+  if (!p?.enCours || !commence(p, p.enCours.niveau)) return aller('carte');
   niveauVu = p.enCours.niveau;
   void jouer();
 }
@@ -533,7 +562,7 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
   choisir: () => {
     if (!ouvertAuJoueur(herosVu)) return;
     if (creation) {
-      const neuve = nouvellePartie(crypto.randomUUID(), herosVu);
+      const neuve = { ...nouvellePartie(crypto.randomUUID(), herosVu), difficulte: dernierChoix() };
       // La place a pu être prise entre-temps par un autre appareil : la première libre ira bien.
       if (!parties.ajouter(neuve, creation.place) && !parties.ajouter(neuve)) {
         manquePlace = true;
@@ -547,7 +576,6 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     aller(origines.heros ?? 'titre', true);
   },
   jouer: () => void jouer(),
-  suivant: () => void jouer(niveauSuivant()),
   recommencer: () => void jouer(niveauVu, true),
   retour: () => aller(ecran === 'parties' ? 'titre' : (origines[ecran] ?? 'titre'), true),
   /** La croix ferme tout : une page ouverte depuis le menu ne repasse pas par lui. */
@@ -588,9 +616,10 @@ function montrerOptions(): void {
   for (const b of document.querySelectorAll('[data-fait=secousses]'))
     b.setAttribute('aria-checked', String(!peintre.calme));
   for (const p of document.querySelectorAll('.commandes')) p.textContent = aide();
+  $('#difficultes').innerHTML = htmlDifficultes(difficulte());
   if (ecran === 'pause') {
     $('#titre-pause').textContent = LIEUX[niveauVu];
-    $('#rappel').innerHTML = htmlRappel(niveauVu);
+    $('#rappel').innerHTML = htmlRappel(niveauVu, monde.difficulte);
   }
 }
 
@@ -604,12 +633,15 @@ $('#ecrans').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button, a');
   if (!b) return;
   sons.reveiller();
-  const { va, fait, heros, niveau, monde: page, partie: id, jeter } = b.dataset;
+  const { va, fait, heros, niveau, monde: page, partie: id, jeter, difficulte: dur } = b.dataset;
   manquePlace = false;
   panne = null;
   if (jeter) {
     courante = jeter;
     aller('effacer');
+  } else if (dur) {
+    choisirDifficulte(dur as DifficulteMetal);
+    rafraichir();
   } else if (page) voirMonde(Number(page));
   else if (va) aller(va as Ecran);
   else if (fait) {
@@ -758,6 +790,7 @@ function pas(c: Commande): void {
     avancerPartie((p) => finirMission(finir(p, niveauVu, monde), niveauVu, monde));
     retenirHeros();
     const apres = partie();
+    neuf = niveauVu;
     mission = apres !== null && jourDe(apres).reussies > reussies;
   }
   // Une chute compte pour la citrouille « zéro chute », même si on quitte ici.
@@ -794,6 +827,7 @@ function image(maintenant: number): void {
 }
 
 lancerDemo();
+if (essai.has('difficulte')) choisirDifficulte(dernierChoix());
 aller('titre');
 void parties.synchroniser();
 void releverCadeaux();

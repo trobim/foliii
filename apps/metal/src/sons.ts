@@ -143,6 +143,54 @@ const ESPACE: Riff = {
   caisse: [4, 12],
   grosse: [0, 3, 6, 8, 10, 14],
 };
+/** Le récif : du surf sous l'eau, des vagues qui montent et retombent. */
+const RECIF: Riff = {
+  double: 60 / 160 / 4,
+  notes: [
+    ...[0, null, 0, 3, 0, null, 7, null, 5, null, 5, 7, 5, null, 3, null],
+    ...[0, null, 0, 3, 0, null, 10, null, 8, null, 7, null, 5, null, 3, null],
+    ...[5, null, 5, 8, 5, null, 12, null, 10, null, 10, 12, 10, null, 8, null],
+    ...[7, null, 7, 8, 7, null, 5, null, 3, 5, 3, 2, 0, null, null, null],
+  ],
+  caisse: [4, 6, 12],
+  grosse: [0, 3, 8, 10],
+};
+/** Les algues et les courants : des arpèges qui tournent comme l'eau. */
+const COURANTS: Riff = {
+  double: 60 / 150 / 4,
+  notes: [
+    ...[0, 7, 12, 7, 0, 7, 10, 7, 0, 7, 12, 7, 0, 7, 15, 14],
+    ...[-4, 3, 8, 3, -4, 3, 12, 3, -4, 3, 8, 3, -4, 3, 10, 8],
+    ...[-2, 5, 10, 5, -2, 5, 14, 5, -2, 5, 10, 5, -2, 5, 12, 10],
+    ...[0, null, 0, 0, 3, null, 3, 3, 5, null, 5, 5, 7, null, 10, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 6, 8, 11, 14],
+};
+/** L'épave et les abysses : lourd, lent, avec un sonar tout en haut. */
+const ABYSSES: Riff = {
+  double: 60 / 124 / 4,
+  notes: [
+    ...[0, null, null, null, 24, null, 0, null, 1, null, null, null, 24, null, 0, null],
+    ...[0, null, null, null, 24, null, 0, null, -2, null, null, null, 25, null, -4, null],
+    ...[0, null, null, null, 24, null, 0, null, 6, null, null, 5, null, null, 1, null],
+    ...[-4, -4, null, -4, -2, -2, null, -2, 0, 0, null, 0, 1, null, null, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 6, 8, 14],
+};
+/** Le port et le palais : une marche militaire qui a bu la tasse. */
+const PORT: Riff = {
+  double: 60 / 154 / 4,
+  notes: [
+    ...[0, null, 0, 0, 0, null, 3, null, 2, null, 2, 2, 2, null, 5, null],
+    ...[3, null, 3, 3, 7, null, 6, null, 3, null, 2, null, 0, null, -1, null],
+    ...[0, null, 0, 0, 0, null, 3, null, 2, null, 2, 2, 2, null, 8, null],
+    ...[7, null, 6, null, 5, null, 3, null, 2, 2, 2, 2, -1, null, 0, null],
+  ],
+  caisse: [4, 7, 12, 14, 15],
+  grosse: [0, 2, 8, 10],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -166,6 +214,14 @@ const RIFFS = {
   usine: USINE,
   ciel: CIEL,
   espace: ESPACE,
+  recif: RECIF,
+  algues: COURANTS,
+  crique: RECIF,
+  epave: ABYSSES,
+  courants: COURANTS,
+  port: PORT,
+  abysses: ABYSSES,
+  palais: PORT,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -389,12 +445,20 @@ export class Sons {
             'bombe',
             'orbe',
             'meteorite',
+            'piquant',
+            'encre',
+            'perle',
+            'grenade',
+            'torpille',
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
         else if (e.quoi === 'laser') {
           this.onde('sawtooth', 1200, 180, t, 0.3, 0.2, s);
           this.onde('sine', 600, 90, t, 0.3, 0.2, s);
+        } else if (e.quoi === 'harpon') {
+          this.souffle(t, 0.16, 2600, 0.4, s, 'bandpass', 700);
+          this.onde('triangle', 700, 240, t, 0.1, 0.2, s);
         } else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
           this.souffle(t, 0.2, 700, 0.5, s);
@@ -461,6 +525,11 @@ export class Sons {
       case 'champ':
         this.onde('sine', 240, 900, t, 0.24, 0.3, s);
         this.onde('square', 120, 420, t, 0.18, 0.1, s);
+        break;
+      case 'bulles':
+        // Bloub, bloub, bloub.
+        for (let i = 0; i < 6; i++)
+          this.onde('sine', 200 + i * 60, 420 + i * 110, t + i * 0.055, 0.07, 0.26, s);
         break;
       case 'decolle':
         // Le moteur tousse, puis prend ses tours.
@@ -533,6 +602,7 @@ export class Sons {
     else if (fusil === 'flammes') this.souffle(t, 0.14, 1300, 0.28, s, 'bandpass', 420);
     else if (fusil === 'guitare')
       this.accord([12, 15, 17, 19][Math.floor(Math.random() * 4)]!, t, 0.12, 0.55);
+    else if (fusil === 'harpon') this.souffle(t, 0.14, 3000, 0.3, s, 'bandpass', 800);
     else if (fusil === 'laser') this.onde('sawtooth', 1500, 320, t, 0.12, 0.13, s);
     else if (fusil === 'fusees') this.souffle(t, 0.26, 1400, 0.4, s, 'bandpass', 420);
     else if (fusil === 'conserve') this.onde('triangle', 900, 260, t, 0.12, 0.26, s);

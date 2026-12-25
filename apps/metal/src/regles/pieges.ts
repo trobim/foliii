@@ -17,6 +17,7 @@ import {
   TONNEAU,
   VERRE,
 } from './reglages';
+import type { Niveau } from './niveau';
 import type { Joueur, Monde, Plateforme } from './types';
 
 /** Une vitre tombée ne porte plus personne jusqu'à son retour. */
@@ -76,7 +77,7 @@ function rafale(m: Monde): number {
 export function tomberMeteore(
   m: Monde,
   cible: number,
-  type: 'meteore' | 'boulet-fer' | 'meteorite' = 'meteore',
+  type: NonNullable<Niveau['pluie']> = 'meteore',
 ): void {
   // Au-delà du bord droit, un tir est oublié : elle naît toujours dans l'écran.
   lancer(

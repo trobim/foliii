@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { HumeurSchema } from '@foliii/protocol';
+import { DIFFICULTES_METAL, HumeurSchema } from '@foliii/protocol';
 import type {
   AmitieLigne,
   AvisLigne,
@@ -174,7 +174,7 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
     async recordsMetalDe(ids) {
       const { data, error } = await db
         .from('metal_records')
-        .select('joueur_id, niveau, score, heros')
+        .select('joueur_id, niveau, score, heros, difficulte')
         .in('joueur_id', ids);
       if (error) echec('records metal', error);
       return (data ?? []).map((l) => ({
@@ -182,6 +182,8 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
         niveau: l.niveau as string,
         score: Number(l.score),
         heros: l.heros as string,
+        // Rangée de 1 à 3 (migration 20261225210000_metal_difficulte.sql).
+        difficulte: DIFFICULTES_METAL[Number(l.difficulte) - 1] ?? 'moyen',
       }));
     },
 
