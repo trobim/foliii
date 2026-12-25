@@ -581,6 +581,8 @@ export class Scene {
     parties.forEach((_, k) => this.vues.delete(cle - k * 1e-3));
     naissent.forEach((v) => (v.taille = 1));
     this.convives = e.convives;
+    // Le dernier grand pop peut aussi finir la mission : les cœurs tout de suite.
+    this.reste = aFaire(this.partie!.niveau.mission, e);
     if (e.genre === 'pouvoir') await this.rentrer(e.convive!);
   }
 
@@ -889,12 +891,15 @@ export class Scene {
       if (mission === 'pasteques') this.flecheVersLeBas(v.l, v.c);
     }
   }
-  /** De la pastèque jusqu'au bord du bas : le chemin à vider, au fond des cases. */
+  /** De la pastèque jusqu'à la dernière case de sa colonne : le chemin à vider, au fond des cases. */
   private flecheVersLeBas(l: number, c: number): void {
     const { p, d } = this;
     const { cote } = d;
     const x = d.x0 + (c + 0.5) * cote;
-    const [haut, bas] = [d.y0 + (l + 1) * cote, d.y0 + LIGNES * cote];
+    const { trous } = this.partie!.niveau;
+    let fin = LIGNES;
+    while (fin > 0 && trous[(fin - 1) * COLONNES + Math.round(c)]) fin--;
+    const [haut, bas] = [d.y0 + (l + 1) * cote, d.y0 + fin * cote];
     if (bas - haut < 1) return;
     p.save();
     p.beginPath();

@@ -92,6 +92,8 @@ test('Popcorn Pop : chaque monde a sa façon de jouer', async ({ page }) => {
 });
 
 test('Popcorn Pop : tout le monde a mangé, le jeu montre ce qui reste', async ({ page }) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
   const mission = page.locator('#titre-niveau');
   await page.goto('/pop/?niveau=12');
   await bouton(page, 'OK').click();
@@ -103,6 +105,9 @@ test('Popcorn Pop : tout le monde a mangé, le jeu montre ce qui reste', async (
   await libre(page);
   await expect(mission).toHaveClass(/manque/);
   await page.screenshot({ path: 'test-results/pop-manque.png' });
+  await glisser(page);
+  await libre(page);
+  expect(erreurs).toEqual([]);
 });
 
 test('Popcorn Pop : quitter pendant la fête ne perd pas la victoire', async ({ page }) => {
