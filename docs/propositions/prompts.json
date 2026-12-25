@@ -2,13 +2,67 @@
   "contexte": "Assets for an original children's match-three game with handmade felt guinea pigs. Original design, no existing game's characters or logos. ",
   "rendus": [
     {
-      "id": "POP-L3-automne",
+      "id": "POP-LJ-jardin-ete",
       "ratio": "4:3",
       "taille": "2K",
       "references": [
-        "large4-automne.png"
+        "large3-jardin-ete.png"
       ],
-      "texte": "RESTORE THIS IMAGE. It is a finished wide autumn game map in a needle-felt toy style, seen from above, with one winding path in the centre. ONE vertical band on the left, at 29 percent of the width, from top to bottom, is out of focus and damaged. Repaint this band in full focus as crisp, clean needle-felt autumn scenery: whole round orange trees with a trunk, whole pumpkins, leaves, grass, and at the top snow with a few complete trees. The stream crosses the band without interruption. Every object must be complete, sharp and solid, no half objects, no blur, no mirror symmetry, no straight vertical line. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No new path, no animals, no characters, no text, no interface."
+      "texte": "RESTORE THIS IMAGE. It is a finished wide game map in a needle-felt toy style, seen from above, with one winding path in the centre. The upper half is one world and the lower half is another world. On the LEFT side and on the RIGHT side of the image, a horizontal band in the exact middle (about 18 percent of the height) is out of focus and damaged. Repaint this band in full focus as crisp, clean needle-felt scenery that joins what is above and what is below naturally, the same way the centre of the image already does it: every object there must be complete, sharp and solid, no half objects, no blur, no mirror symmetry, no straight horizontal line, no change of colour or brightness at a straight line. The two worlds change into each other gradually and irregularly. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same path, same framing, no zoom, no shift. No new path, no animals, no characters, no text, no interface."
+    },
+    {
+      "id": "POP-LJ-ete-automne",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large3-ete-automne.png"
+      ],
+      "texte": "RESTORE THIS IMAGE. It is a finished wide game map in a needle-felt toy style, seen from above, with one winding path in the centre. The upper half is one world and the lower half is another world. On the LEFT side and on the RIGHT side of the image, a horizontal band in the exact middle (about 18 percent of the height) is out of focus and damaged. Repaint this band in full focus as crisp, clean needle-felt scenery that joins what is above and what is below naturally, the same way the centre of the image already does it: every object there must be complete, sharp and solid, no half objects, no blur, no mirror symmetry, no straight horizontal line, no change of colour or brightness at a straight line. The two worlds change into each other gradually and irregularly. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same path, same framing, no zoom, no shift. No new path, no animals, no characters, no text, no interface."
+    },
+    {
+      "id": "POP-LJ-automne-neige",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large3-automne-neige.png"
+      ],
+      "texte": "RESTORE THIS IMAGE. It is a finished wide game map in a needle-felt toy style, seen from above, with one winding path in the centre. The upper half is one world and the lower half is another world. On the LEFT side and on the RIGHT side of the image, a horizontal band in the exact middle (about 18 percent of the height) is out of focus and damaged. Repaint this band in full focus as crisp, clean needle-felt scenery that joins what is above and what is below naturally, the same way the centre of the image already does it: every object there must be complete, sharp and solid, no half objects, no blur, no mirror symmetry, no straight horizontal line, no change of colour or brightness at a straight line. The two worlds change into each other gradually and irregularly. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same path, same framing, no zoom, no shift. No new path, no animals, no characters, no text, no interface."
+    },
+    {
+      "id": "POP-LJ-neige-volcan",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large3-neige-volcan.png"
+      ],
+      "texte": "RESTORE THIS IMAGE. It is a finished wide game map in a needle-felt toy style, seen from above, with one winding path in the centre. The upper half is one world and the lower half is another world. On the LEFT side and on the RIGHT side of the image, a horizontal band in the exact middle (about 18 percent of the height) is out of focus and damaged. Repaint this band in full focus as crisp, clean needle-felt scenery that joins what is above and what is below naturally, the same way the centre of the image already does it: every object there must be complete, sharp and solid, no half objects, no blur, no mirror symmetry, no straight horizontal line, no change of colour or brightness at a straight line. The two worlds change into each other gradually and irregularly. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same path, same framing, no zoom, no shift. No new path, no animals, no characters, no text, no interface."
+    },
+    {
+      "id": "POP-LJ-volcan-jungle",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large3-volcan-jungle.png"
+      ],
+      "texte": "RESTORE THIS IMAGE. It is a finished wide game map in a needle-felt toy style, seen from above, with one winding path in the centre. The upper half is one world and the lower half is another world. On the LEFT side and on the RIGHT side of the image, a horizontal band in the exact middle (about 18 percent of the height) is out of focus and damaged. Repaint this band in full focus as crisp, clean needle-felt scenery that joins what is above and what is below naturally, the same way the centre of the image already does it: every object there must be complete, sharp and solid, no half objects, no blur, no mirror symmetry, no straight horizontal line, no change of colour or brightness at a straight line. The two worlds change into each other gradually and irregularly. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same path, same framing, no zoom, no shift. No new path, no animals, no characters, no text, no interface."
+    },
+    {
+      "id": "POP-LJ-jungle-espace",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large3-jungle-espace.png"
+      ],
+      "texte": "RESTORE THIS IMAGE. It is a finished wide game map in a needle-felt toy style, seen from above, with one winding path in the centre. The upper half is one world and the lower half is another world. On the LEFT side and on the RIGHT side of the image, a horizontal band in the exact middle (about 18 percent of the height) is out of focus and damaged. Repaint this band in full focus as crisp, clean needle-felt scenery that joins what is above and what is below naturally, the same way the centre of the image already does it: every object there must be complete, sharp and solid, no half objects, no blur, no mirror symmetry, no straight horizontal line, no change of colour or brightness at a straight line. The two worlds change into each other gradually and irregularly. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same path, same framing, no zoom, no shift. No new path, no animals, no characters, no text, no interface."
+    },
+    {
+      "id": "POP-LJ-espace-jardin",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large3-espace-jardin.png"
+      ],
+      "texte": "RESTORE THIS IMAGE. It is a finished wide game map in a needle-felt toy style, seen from above, with one winding path in the centre. The upper half is one world and the lower half is another world. On the LEFT side and on the RIGHT side of the image, a horizontal band in the exact middle (about 18 percent of the height) is out of focus and damaged. Repaint this band in full focus as crisp, clean needle-felt scenery that joins what is above and what is below naturally, the same way the centre of the image already does it: every object there must be complete, sharp and solid, no half objects, no blur, no mirror symmetry, no straight horizontal line, no change of colour or brightness at a straight line. The two worlds change into each other gradually and irregularly. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same path, same framing, no zoom, no shift. No new path, no animals, no characters, no text, no interface."
     }
   ]
 }
