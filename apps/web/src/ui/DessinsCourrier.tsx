@@ -162,7 +162,7 @@ export function Enveloppe({ genre, classe }: { genre: 'cadeau' | 'demande'; clas
   );
 }
 
-/** Bulle rose au cœur : « Ton avis », sur la page des jeux. */
+/** Bulle écrite et son crayon : « Ton avis », sur la page des jeux. */
 export function BulleAvis({ classe }: { classe?: string }) {
   return (
     <svg
@@ -172,15 +172,23 @@ export function BulleAvis({ classe }: { classe?: string }) {
       focusable="false"
     >
       <path
-        d="M24 7c10.5 0 18 6.3 18 14.5S34.5 36 24 36c-1.6 0-3.1-.1-4.6-.4L10.5 42l1.6-9.3C8.3 30 6 26 6 21.5 6 13.3 13.5 7 24 7z"
-        fill="#fff6e6"
+        d="M10 6h26a6 6 0 0 1 6 6v17a6 6 0 0 1-6 6H20l-9 8v-8h-1a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z"
+        fill="#8fcbe6"
         {...T}
       />
       <path
-        d="M24 30.5c-5.5-3.6-8.5-6.5-8.5-10a4.6 4.6 0 0 1 8.5-2.5 4.6 4.6 0 0 1 8.5 2.5c0 3.5-3 6.4-8.5 10z"
-        fill="#e8728f"
-        {...T}
+        d="M12 15h20M12 22h11"
+        fill="none"
+        stroke="#fffdf6"
+        strokeWidth="3.6"
+        strokeLinecap="round"
       />
+      <g transform="translate(23 40) rotate(-45)">
+        <path d="M0 0l7-4.5v9z" fill="#ffe3b8" {...T} />
+        <path d="M0 0l2.8-1.8v3.6z" fill="#4a3b2c" />
+        <rect x="7" y="-4.5" width="15" height="9" fill="#f6c445" {...T} />
+        <rect x="22" y="-4.5" width="6" height="9" rx="2.5" fill="#e8728f" {...T} />
+      </g>
     </svg>
   );
 }
