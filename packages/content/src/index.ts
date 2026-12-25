@@ -289,8 +289,6 @@ export const TEXTES = {
     inconnu: '???',
     /** Titre de la petite grille des pages encore cachées du carnet. */
     aDecouvrir: '{n} à découvrir',
-    /** Secret (recette) pas encore découvert. */
-    recetteInconnue: '??? + ???',
     /** Modèle d'un secret découvert, ex. « Américain + Abyssin ». */
     recette: '{a} + {b}',
     completion: '{n} % du carnet',
