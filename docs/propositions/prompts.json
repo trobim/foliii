@@ -1,29 +1,110 @@
 {
- "contexte": "Artwork for an original children's game (ages 10 to 13). Style: exactly the soft needle-felt plush look of the references: matte wool fibres, chubby round shapes, warm soft light, no outlines, not paper. Popcorn is a guinea pig: white, blue-grey patches around both eyes, white stripe, pink ears and nose, no tail. The popcorn tricycle has exactly three wheels: one at the front, one on each side of the red and white popcorn cart behind Popcorn. ",
+ "contexte": "Artwork for an original children's game. Style: exactly the soft needle-felt plush look of the references: matte wool fibres, chubby round shapes, warm soft light from the top left, no outlines, not paper. No words, no letters, no numbers unless asked.",
  "rendus": [
   {
-   "id": "TRI-14-virage",
-   "ratio": "1:1",
+   "id": "T-S1-clients",
+   "ratio": "16:9",
    "references": [
-    "geste-base.png"
+    "../rendus/TRI-8-feutrine-village.png",
+    "feutrine.png"
    ],
-   "texte": "This is an EDIT of the reference picture: keep the same camera from above, the same felt road, the same tricycle, same size, with the front wheel at the TOP and the cart at the BOTTOM. No text, no frame, no border. Change only this: the tricycle takes a bend to the right: the whole tricycle is rotated clockwise by 30 degrees and leans, the left cart wheel is a little off the ground, the popcorn is piled up against the left side of the cart and three pieces fall out on the left. The road bends to the right."
+   "texte": " SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. Two rows of five small chubby customers of the game, whole bodies with feet, three-quarter view turned towards the right, all the same size. Columns: 1 hedgehog, 2 green frog, 3 dark grey mole with round glasses, 4 tortoise with brown shell, 5 orange and cream guinea pig. TOP ROW: each waits, looking up hopefully, holding up an EMPTY red and white striped paper cone. BOTTOM ROW: the same five characters in the same order, very happy, eyes closed, mouth full, hugging a cone FULL of popcorn."
   },
   {
-   "id": "TRI-14-flaque",
+   "id": "T-S2-tricycle",
    "ratio": "1:1",
    "references": [
-    "geste-base.png"
+    "geste-roule.png"
    ],
-   "texte": "This is an EDIT of the reference picture: keep the same camera from above, the same felt road, the same tricycle, same size, with the front wheel at the TOP and the cart at the BOTTOM. No text, no frame, no border. Change only this: the front wheel is in a blue felt puddle with small splashes at the top of the picture, the tricycle is rotated counterclockwise by 15 degrees, about ten popcorn pieces jump out of the cart into the air, Popcorn's eyes are round and surprised, and a small grey pigeon stands at the bottom right pecking at two popcorn pieces on the road."
+   "texte": " SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. Pieces of the tricycle of the reference, seen from straight above exactly as in the reference, everything pointing UP, in a 2 by 2 grid. Top left: the FRONT part alone: front wheel at the top, blue handlebar, Popcorn the guinea pig holding it with both paws, head and whole back, WITHOUT any cart. Top right: the same front part, but Popcorn's eyes are wide open, round and surprised. Bottom left: the popcorn CART alone, seen from straight above, EMPTY inside with a plain cream felt bottom, red and white striped edges, one wheel on its left and one wheel on its right, no wheel below. Bottom right: the same cart FULL of golden popcorn."
   },
   {
-   "id": "TRI-14-chute",
+   "id": "T-S3-chute",
    "ratio": "1:1",
    "references": [
-    "geste-base.png"
+    "../rendus/TRI-14-chute.png"
    ],
-   "texte": "This is an EDIT of the reference picture: keep the same camera from above, the same felt road, the same tricycle, same size, with the front wheel at the TOP and the cart at the BOTTOM. No text, no frame, no border. Change only this: the tricycle has tipped over and lies on its side on the road, one single cart, empty, open side towards the left, its wheel in the air; a big soft heap of popcorn has spilled out at the left, and Popcorn sits in the heap, unhurt, looking up at us laughing with closed happy eyes and one popcorn on the head."
+   "texte": " SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. The scene of the reference cut out in one single piece: the tipped-over tricycle, the heap of popcorn and Popcorn sitting in it laughing, exactly as in the reference, without the road."
+  },
+  {
+   "id": "T-S4-maisons",
+   "ratio": "16:9",
+   "references": [
+    "../rendus/TRI-8-feutrine-village.png"
+   ],
+   "texte": " SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. All objects are seen from high above at the same angle as in the reference village. Two rows of three. Top row: a cottage with a rounded golden thatched roof and green door; a round cottage with a pink mushroom-like roof; a cottage with a blue tiled felt roof and a chimney. Bottom row: a market stall with pink and white striped awning; a market stall with yellow and white striped awning and vegetables; a tiny round kiosk with a pointed lilac and cream roof."
+  },
+  {
+   "id": "T-S5-nature",
+   "ratio": "16:9",
+   "references": [
+    "../rendus/TRI-8-feutrine-village.png"
+   ],
+   "texte": " SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. All objects are seen from high above at the same angle as in the reference village. Three rows of six small garden objects. Row 1: big round light green tree, big round dark green tree, tall tiered green tree, round bush, wide low bush, bush with pink flowers. Row 2: cluster of yellow daisies, cluster of white daisies, cluster of pink and blue flowers, two red mushrooms, three grey stones, tuft of grass. Row 3: short white picket fence seen from the front, small brown soil bed with three big cabbages, small brown soil bed with three carrots, wicker basket of vegetables, small wooden bench, small wooden signboard without writing."
+  },
+  {
+   "id": "T-S6-objets",
+   "ratio": "16:9",
+   "references": [
+    "../rendus/TRI-8-feutrine-village.png"
+   ],
+   "texte": " SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. All objects are seen from high above at the same angle as in the reference village. Three rows. Row 1: four different single pieces of golden popcorn, large. Row 2: a big blue felt puddle, a second blue puddle of another shape, a grey-blue pigeon standing turned to the right, the same pigeon flying with wings spread and one popcorn in the beak. Row 3: a small open burlap sack overflowing with golden popcorn, a red felt heart, a golden felt star, a grey felt star, a red and white striped cone full of popcorn, the same cone empty."
+  },
+  {
+   "id": "T-S7-arrivee",
+   "ratio": "16:9",
+   "references": [
+    "../rendus/TRI-8-feutrine-village.png"
+   ],
+   "texte": " SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. One single object: a festive finish gate seen from the front and slightly above: two chubby red and white striped felt posts with golden popcorn balls on top, wide apart, joined at the top by a hanging garland of colourful felt triangle flags. The space between the posts is empty magenta. No text."
+  },
+  {
+   "id": "T-S8-logo",
+   "ratio": "16:9",
+   "references": [
+    "../rendus/TRI-12-chargement.png"
+   ],
+   "texte": " SPRITE SHEET: every object is separate, complete, evenly spaced with wide gaps, nothing touching, nothing cut by the edges, on a perfectly flat pure magenta background (#FF00FF). NO shadow on the background, no ground, no pink or purple tint on the borders of the objects. One single object: only the logo of the reference picture, cut out, larger, sharp: POPCORN on the first line and TRICYCLE on the second line, slightly arched, with the small wheel. Spelled exactly POPCORN TRICYCLE."
+  },
+  {
+   "id": "T-F1-herbe",
+   "ratio": "1:1",
+   "references": [
+    "../rendus/TRI-8-feutrine-village.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above: only plain fluffy green felt grass, same green as the grass of the reference, completely even light, no object, no flower, no shadow, no path, no vignette, uniform from edge to edge."
+  },
+  {
+   "id": "T-F2-route",
+   "ratio": "1:1",
+   "references": [
+    "../rendus/TRI-8-feutrine-village.png"
+   ],
+   "texte": "A flat seamless texture tile seen from straight above: only plain beige sand-coloured felt, same as the road of the reference, completely even light, no object, no edge, no grass, no shadow, no vignette, uniform from edge to edge."
+  },
+  {
+   "id": "T-F3-carte",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/TRI-8-feutrine-village.png"
+   ],
+   "texte": "This is an EDIT of the reference picture. Remove the tricycle, Popcorn, all three customers with their yellow circles and cones, the flying popcorn, the heart bubble, the puddle, the pigeon, the counter and the pause button. Fill their places with the plain beige road or green grass. Everything else stays exactly the same: road, houses, trees, flowers, light."
+  },
+  {
+   "id": "T-F4-accueil",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/TRI-12-chargement.png"
+   ],
+   "texte": "This is an EDIT of the reference picture. Remove the logo at the top and the loading bar at the bottom completely; the felt village, trees, road and grass continue in their place. Everything else stays exactly the same."
+  },
+  {
+   "id": "T-F5-accueil-large",
+   "ratio": "16:9",
+   "references": [
+    "../rendus/TRI-12-chargement.png"
+   ],
+   "texte": "The wide landscape version of the reference picture, without the logo and without the loading bar: the same Popcorn on the same tricycle in the centre, a little smaller, riding towards us, the hedgehog and the frog cheering at the sides, the same felt village spreading far to the left and right. The upper third stays calm: trees and grass only."
   }
  ]
 }
