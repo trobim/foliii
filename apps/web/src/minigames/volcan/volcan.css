@@ -1,0 +1,134 @@
+/* Les jeux du Mont Braise : ce qui s'ajoute à l'habillage commun (aventure/aventure.css). */
+
+.aventure.volcan {
+  background: #f3c9b0;
+}
+
+.volcan .aventure-voile {
+  background: radial-gradient(circle at 50% 45%, #fff6ea 0 35%, #fddcc0 70%, #f5b48c);
+}
+
+.volcan .aventure-flocons span {
+  background: #f1ddc8;
+}
+
+.volcan .aventure-flocons .plein {
+  background: #ffe2a3;
+}
+
+/* ---------- Le thermomètre du feu ---------- */
+
+.volcan-thermo {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  top: 50%;
+  width: 46px;
+  height: min(330px, 42vh);
+  padding: 9px;
+  background: linear-gradient(180deg, #fffaf0, #fdf0d5);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(74, 59, 44, 0.25);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.volcan-tube {
+  position: relative;
+  display: block;
+  height: 100%;
+  background: #e6d3bb;
+  border-radius: 999px;
+}
+
+.volcan-vert {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  background: #a5dba0;
+  border-radius: 10px;
+  transition:
+    bottom 0.35s ease,
+    height 0.35s ease;
+}
+
+/* Le temps déjà tenu remplit la zone verte. */
+.volcan-vert span {
+  position: absolute;
+  inset: 0;
+  background: #56b85c;
+  transform: scaleY(var(--tenu, 0));
+  transform-origin: bottom;
+}
+
+.volcan-flamme {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--h, 0.3) * 100%);
+  width: 46px;
+  height: 46px;
+  transform: translate(-50%, 50%);
+}
+
+.volcan-flamme svg {
+  width: 100%;
+  height: 100%;
+}
+
+.volcan-thermo.dedans .volcan-flamme {
+  filter: drop-shadow(0 0 5px #ffd35c);
+}
+
+/* ---------- La montée : qui est devant ? ---------- */
+
+.volcan-montee {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  top: 50%;
+  width: 14px;
+  height: min(300px, 40vh);
+  background: rgba(255, 250, 240, 0.9);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(74, 59, 44, 0.22);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.volcan-pion {
+  position: absolute;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(74, 59, 44, 0.3);
+  transform: translate(-50%, 50%);
+}
+
+.volcan-pion.joueur {
+  z-index: 1;
+  background: #8fa6c4;
+  transition: bottom 0.3s ease;
+}
+
+.volcan-pion.mimou {
+  bottom: calc(var(--p, 0) * 100%);
+  background: #f0913a;
+}
+
+/* Écran couché : le thermomètre s'écarte des boutons de droite. */
+@media (min-aspect-ratio: 1/1) {
+  .volcan-thermo {
+    right: auto;
+    left: max(28px, env(safe-area-inset-left));
+  }
+}
+
+@media (max-height: 480px) {
+  .volcan-thermo,
+  .volcan-montee {
+    height: 58vh;
+  }
+}

@@ -357,10 +357,10 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | Doré      | Légendaire | Prairie | Surprise (toute petite chance)           | Champignons exotiques | Court, doré (0,3)         |
 | Popcorn   | Légendaire | Espace  | Au départ (page dorée)                   | Foin                  | Court (0,2)               |
 | Chocolat  | Légendaire | Jungle  | Au départ (page dorée)                   | Légumes               | Rosettes (0,4)            |
-| Mimou     | Légendaire | Volcan  | Plus tard (silhouette)                   | Granulés              | Court (0,2)               |
+| Mimou     | Légendaire | Volcan  | Petit cratère du Mont Braise (11.5)      | Granulés              | Court (0,2)               |
 | Poupi     | Légendaire | Neige   | J7 : grotte du Mont Givre (section 11.4) | Foin                  | Court (0,3)               |
 | Givre     | Épique     | Neige   | J7 : adoption au Mont Givre (11.4)       | Légumes               | 0,4                       |
-| Braise    | Épique     | Volcan  | Plus tard (silhouette)                   | Granulés              | 0,3                       |
+| Braise    | Épique     | Volcan  | Adoption au Mont Braise (11.5)           | Granulés              | 0,3                       |
 | Comète    | Épique     | Espace  | Plus tard (silhouette)                   | Champignons exotiques | 0,3                       |
 | Liane     | Épique     | Jungle  | Plus tard (silhouette)                   | Légumes               | 0,5                       |
 
@@ -1006,6 +1006,21 @@ Quand il file, **ses flocons restent** : une seule piste à retrouver, puis on r
 - Visuels : consignes de `DECOR_NEIGE` (porte, île, grotte, mare, toboggan, sapin, igloo, chemin, pont) et de `TYPES[].visuel.description` pour le Givre (bleu glacé, flocons blancs brodés) et Poupi (crème et caramel, liseré blanc, flocons bleus), au look `style-foliii`, éléments du monde en briques.
 
 ---
+
+### 11.5 Le Mont Braise : le monde Volcan (25 décembre 2026)
+
+**La règle pour un enfant :** « Au niveau 12, le portail du Volcan s'allume. Au Mont Braise, touche une Braise : elle file de l'autre côté de la rivière de lave. Saute de pierre en pierre, puis souffle sur le feu pour gagner sa confiance. Après 2 Braise, le petit cratère s'allume : bats Mimou à la grimpe et elle vient vivre avec toi ! »
+
+Chiffres et textes : `packages/content/src/volcan.ts` (`VOLCAN`, `PIERRES_CHAUDES`, `SOUFFLE`, `GRIMPE`) ; règles communes à tous les mondes d'après la Neige : `mondes.ts` dans `content` et `game-core`. Plan et rendus `VOLCAN-0` à `VOLCAN-3` validés par Fabio le 25 décembre 2026. La lave est « de la mousse chaude » : on y rebondit, on ne se brûle jamais.
+
+1. **Les pierres chaudes.** 3 colonnes, 5 à 9 rangées. Les pierres grises tiennent un moment, les orange coulent vite, d'autres plongent (des bulles préviennent). Plouf : retour à la rive, la rivière ne change pas. Il existe toujours un chemin.
+2. **Souffler sur les braises.** Tenir le bouton fait monter la flamme, le lâcher la fait descendre. Rester dans le vert donne **1 flamme** de confiance (il en faut 5). Tout en haut ou tout en bas trop longtemps : une erreur ; à la 3e, la Braise file et la rivière à refaire est plus courte. Un champignon exotique vaut 3 flammes.
+3. **La grimpe de Mimou.** Monter 26 étages avant elle, et avant la mousse de lave. Corniches fissurées (elles s'effritent), à vapeur (elles repoussent), courants d'air (deux étages d'un coup). Perdu : on rejoue autant qu'on veut.
+
+- Chaque Braise adoptée durcit les jeux 1 et 2, jusqu'à la 6e (`niveauMax`). Des robots vérifient que tout se gagne (`minigames/volcan/logique.test.ts`).
+- 4 Braise se promènent, 2 adoptions possibles puis une toutes les 12 h, ferme pleine : elles attendent, jauge pleine. Une Braise adoptée : +25 XP. Mimou, une seule fois : +100 XP et 100 pièces.
+- L'état du monde n'est écrit dans la sauvegarde (`ferme.mondes.volcan`) qu'à la première action.
+- À venir : les bébés mi-ferme, mi-feu, comme les hybrides de la Neige (6.6).
 
 ## 12. Multijoueur : comptes et leaderboard
 
