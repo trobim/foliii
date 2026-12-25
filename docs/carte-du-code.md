@@ -59,3 +59,4 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Commandes : `apps/metal/src/entrees/tactile.ts`, `apps/metal/src/entrees/clavier.ts`, `apps/metal/src/entrees/manette.ts`. Sons : `apps/metal/src/sons.ts`. Écrans et boucle : `apps/metal/src/main.ts`.
 - Menus : `apps/metal/src/menus/index.ts` (contenu), `apps/metal/index.html`, `apps/metal/src/style.css`. Citrouilles, niveaux ouverts, reprise : `apps/metal/src/regles/progression.ts`.
 - Parties sauvegardées : `apps/metal/src/parties/index.ts` (appareil et synchro), `apps/metal/src/parties/serveur.ts` (session et appels), `packages/protocol/src/metal.ts`, `apps/api/src/routes/metal.ts`, `supabase/migrations/20261225120000_metal_parties.sql`.
+- Records entre amis : `apps/metal/src/menus/classement.ts` (tri, phrases, liste), `GET /api/metal/classement` dans `apps/api/src/routes/metal.ts`, `supabase/migrations/20261225150000_metal_records.sql`.

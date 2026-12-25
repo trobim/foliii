@@ -170,3 +170,49 @@ test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ 
   );
   expect(erreurs).toEqual([]);
 });
+
+test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ page }) => {
+  await bouton(page, 'RECORDS').click();
+  await expect(page.locator('#astuce')).toContainText('Connecte-toi');
+  const potager = (score: number, heros: string) => ({ potager: { score, heros } });
+  const lignes = [
+    { pseudo: 'Zoe', moi: true, records: potager(9000, 'popcorn') },
+    {
+      pseudo: 'Tom',
+      moi: false,
+      records: { ...potager(4000, 'popcorn'), serre: { score: 12500, heros: 'chocolat' } },
+    },
+    { pseudo: 'Lina', moi: false, records: {} },
+  ];
+  await page.route('**/api/metal/parties**', (route) => route.fulfill({ json: { parties: [] } }));
+  await page.route('**/api/metal/classement', (route) => route.fulfill({ json: { lignes } }));
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'foliii.compte.v1',
+      JSON.stringify({
+        session: { accessToken: 'a', refreshToken: 'r', expireLe: 0 },
+        joueur: { id: '22222222-2222-4222-8222-222222222222', pseudo: 'Zoe', admin: false },
+      }),
+    ),
+  );
+  await page.reload();
+  await bouton(page, 'RECORDS').click();
+  const rangs = page.locator('#classement li');
+  await expect(rangs).toHaveCount(2);
+  await expect(rangs.nth(0)).toContainText('Tom');
+  await expect(rangs.nth(0)).toContainText('16 500');
+  await expect(rangs.nth(1)).toHaveClass('moi');
+  await expect(page.locator('#astuce')).toContainText('Encore 7 501 points pour doubler Tom');
+  await page.screenshot({ path: 'test-results/metal-records.png' });
+  await bouton(page, 'POTAGER').click();
+  await expect(rangs.nth(0)).toContainText('Zoe');
+  await expect(page.locator('#astuce')).toContainText('Personne devant toi');
+  // Session finie : on le dit, au lieu d'accuser le réseau.
+  await page.route('**/api/compte/rafraichir', (r) => r.fulfill({ status: 401, json: {} }));
+  await page.route('**/api/metal/classement', (r) => r.fulfill({ status: 401, json: {} }));
+  await bouton(page, 'Retour').click();
+  await bouton(page, 'RECORDS').click();
+  await expect(page.locator('#astuce')).toContainText('Reconnecte-toi');
+  await bouton(page, 'Retour').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
+});

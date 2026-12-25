@@ -21,7 +21,7 @@ export const ARMES: Record<Heros, string> = {
   popcorn: 'Mitraillette à popcorn, double saut',
   chocolat: 'Lance-roquettes, encaisse tout',
 };
-const LIEUX: Record<NiveauMetal, string> = {
+export const LIEUX: Record<NiveauMetal, string> = {
   potager: 'POTAGER',
   serre: 'SERRE',
   grotte: 'GROTTE',
@@ -52,7 +52,7 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
   },
 };
 
-const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
+export const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
 /** 135 min → 2:15 */
 const duree = (secondes: number): string => {
   const min = Math.floor(secondes / 60);

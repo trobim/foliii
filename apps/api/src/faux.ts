@@ -11,6 +11,7 @@ import type {
   AvisLigne,
   ClassementLigne,
   Depot,
+  RecordMetalLigne,
   JoueurLigne,
   OffrirLigne,
   OuvrirLigne,
@@ -75,6 +76,8 @@ export class FauxDepot implements Depot {
     { joueurId: string; emplacement: number; donnees: unknown; revision: number; majLe: number }
   >();
   private derniereRevisionMetal = 0;
+  /* Popcorn Metal : joueur|niveau → record. */
+  private recordsMetal = new Map<string, RecordMetalLigne>();
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
   avantEcritureCadeau: (() => void) | null = null;
   /** Simule une panne de la base sur le classement (la sauvegarde ne doit pas échouer). */
@@ -185,7 +188,17 @@ export class FauxDepot implements Depot {
       revision,
       majLe: this.horloge(),
     });
+    // Comme la fonction SQL : un record ne fait que monter.
+    const partie = donnees as { heros: string; niveaux?: Record<string, { score: number }> };
+    for (const [niveau, { score }] of Object.entries(partie.niveaux ?? {})) {
+      const cleRecord = `${joueurId}|${niveau}`;
+      if (score > (this.recordsMetal.get(cleRecord)?.score ?? 0))
+        this.recordsMetal.set(cleRecord, { joueurId, niveau, score, heros: partie.heros });
+    }
     return revision;
+  }
+  async recordsMetalDe(ids: readonly string[]) {
+    return [...this.recordsMetal.values()].filter((r) => ids.includes(r.joueurId));
   }
   async effacerPartieMetal(joueurId: string, emplacement: number, revision: number) {
     const cle = `${joueurId}|${emplacement}`;

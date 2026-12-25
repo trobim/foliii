@@ -1,6 +1,7 @@
 import {
   EMPLACEMENTS_METAL,
   PartieMetalSchema,
+  type LigneClassementMetal,
   type PartieMetal,
   type PartieMetalServeur,
 } from '@foliii/protocol';
@@ -148,6 +149,12 @@ export class Parties {
 
   envoyer(): Promise<void> {
     return this.enFile(() => this.toutEnvoyer());
+  }
+
+  /** Le classement entre amis, une fois mes derniers scores partis ; null : injoignable. */
+  async classement(): Promise<LigneClassementMetal[] | null> {
+    await this.envoyer();
+    return this.serveur.classement();
   }
 
   /** Un seul échange à la fois, dans l'ordre. */
