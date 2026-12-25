@@ -1,0 +1,53 @@
+{
+  "contexte": "Concept art for an original video game: fluffy guinea pigs against an army of mutant vegetables, with a heavy metal attitude. Dark, fiery, over the top and funny, suitable for a 10-year-old: only vegetables get smashed, into juice and purée. No blood, no gore, no humans, no real-world military or political insignia, no existing game characters or logos: everything is an original design. The two heroes, always recognisable from the reference images: POPCORN, a white smooth-coated guinea pig with blue-grey patches over both eyes and the top of the head, a white blaze down the forehead and pinkish ears; CHOCOLAT, a guinea pig with swirly rosette fur, tortoiseshell, mostly very dark brown-black with red-orange patches. ",
+  "rendus": [
+    {
+      "id": "PM-1-heros",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png"
+      ],
+      "texte": "CHARACTER SHEET, two heroes side by side, full body, standing upright on two short hind legs in heroic wide stances. Image 1 shows the coat of Popcorn (on the LEFT), image 2 the coat of Chocolat (on the RIGHT). Keep the coats, change the style. POPCORN wears a torn red bandana, black spiked shoulder pads, an ammo belt of golden corn kernels, a small old scar over one eye, and carries an oversized smoking multi-barrel popcorn cannon that fires white-hot exploding popcorn. CHOCOLAT wears black and red stage war paint, a steel chain, a mohawk made of the natural rosettes of the fur, and carries a huge steel rocket launcher shaped like an electric guitar amp. Bodies stay round, plump and fluffy with short legs, tiny paws, big front teeth; expressions are deadly serious, which is the joke. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Large sprites filling the height, plain very dark charcoal background with a few embers. No text at all."
+    },
+    {
+      "id": "PM-2-titre",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "TITLE SCREEN of the game. The two heroes of the reference image, same coats and equipment, back to back on top of a hill of smashed vegetables, weapons raised, a colossal evil pumpkin king with a burning grin looming behind them in a storm, lightning, flames, embers. STYLE: epic 1980s heavy metal album cover painting, airbrushed detail, chrome, lightning, deep blacks with burning orange, touches of toxic green. At the top, a huge forged chrome heavy metal logo, spiky but perfectly readable, that reads exactly: POPCORN METAL. Some letters have popcorn bursting out of them. At the bottom, small arcade letters that read exactly: PRESS START. No other text."
+    },
+    {
+      "id": "PM-3-combat-pixel",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "GAMEPLAY SCREENSHOT of a side-scrolling run-and-gun arcade game, strict side view, characters small in a wide level (each hero about one sixth of the image height). Level: a haunted vegetable garden at night, burning greenhouse in the background, broken fences, iron wheelbarrows, purple toxic sludge puddles, parallax hills. On the left, the two heroes of the reference image run to the right: Popcorn fires a stream of exploding popcorn, Chocolat launches a rocket. On the right, the evil vegetable army: carrot soldiers with spears, a round kamikaze tomato with a lit fuse, a pea pod firing peas like a machine gun from a sandbag nest, and a big armoured potato tank with caterpillar tracks. Big orange explosions, splashes of tomato juice and flying purée, chunks of carrot to pick up. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Minimal arcade HUD: top left two small guinea pig portraits with carrot-shaped health bars, top centre a flaming guitar-shaped rage gauge. No words, no logo."
+    },
+    {
+      "id": "PM-4-combat-3d",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-1-heros.png",
+        "style-popcorn.png",
+        "style-chocolat.png"
+      ],
+      "texte": "GAMEPLAY SCREENSHOT of a side-scrolling run-and-gun game, side view with slight depth (2.5D), characters small in a wide level (each hero about one sixth of the image height). Image 1 gives the equipment of the heroes, images 2 and 3 their felt-toy material. Same scene: a haunted vegetable garden at night with a burning greenhouse behind. On the left the two heroes run to the right, Popcorn firing a stream of exploding popcorn, Chocolat a rocket. On the right, evil vegetables: carrot soldiers with spears, a kamikaze tomato with a lit fuse, a pea pod machine gunner behind sandbags, an armoured potato tank with caterpillar tracks. Big explosions, juice and purée splashes. STYLE: cinematic 3D render, heroes in fluffy needle-felt, vegetables glossy and wrinkled, real scratched black steel, stop-motion film feel, dark moody lighting with orange fire and toxic green, shallow depth of field. NOT pixel art. Minimal HUD: top left two small guinea pig portraits with health bars, top centre a flaming guitar-shaped rage gauge. No words, no logo."
+    },
+    {
+      "id": "PM-5-boss-roi-citrouille",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "BOSS FIGHT SCREENSHOT of a side-scrolling run-and-gun arcade game, strict side view. The PUMPKIN KING fills the whole right half of the screen: a gigantic rotten pumpkin with a jagged burning grin, a crown of black iron spikes, arms of thorny vines, sitting on a walking throne of gnarled gourds and organ pipes that spit fire. He throws flaming pumpkin seeds. On the left, tiny in comparison, the two heroes of the reference image leap and shoot back; Popcorn plays a power chord that sends a glowing shockwave across the ground. Background: a cathedral of giant dead roots, stained glass glowing orange, lava cracks. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. At the bottom, one long boss health bar in a spiked iron frame. No words, no logo."
+    },
+    {
+      "id": "PM-6-ennemis",
+      "ratio": "16:9",
+      "texte": "ENEMY LINE-UP SHEET, seven evil vegetable soldiers in one row, standing on one ground line, full body, clearly separated, from small to huge: a furious kamikaze tomato with a lit fuse, a carrot spearman with a dented iron helmet, a pea pod gunner, an onion in a gas mask leaking tear gas, a red chilli breathing fire, an armoured aubergine with a big riveted shield, a potato tank with caterpillar tracks and a cannon. Angry glowing eyes, jagged grins, mould spots, black steel armour with spikes, funny and menacing at once. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Plain very dark charcoal background with a few embers. No text at all."
+    }
+  ]
+}
