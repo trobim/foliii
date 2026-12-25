@@ -9,6 +9,7 @@ import {
   RAFALE,
   SOL,
   STALACTITE,
+  TONNEAU,
   VERRE,
 } from './reglages';
 import type { Monde, Plateforme } from './types';
@@ -30,18 +31,39 @@ function rafale(m: Monde): number {
   return zone.force * Math.min(1, t / RAFALE.montee, (RAFALE.duree - t) / RAFALE.montee);
 }
 
-/** Une pierre en feu tombe du volcan, de biais, sur `cible`. */
-export function tomberMeteore(m: Monde, cible: number): void {
+/** Une pierre en feu tombe du volcan (ou un boulet de la bordée d'en face), de biais, sur `cible`. */
+export function tomberMeteore(
+  m: Monde,
+  cible: number,
+  type: 'meteore' | 'boulet-fer' = 'meteore',
+): void {
   // Au-delà du bord droit, un tir est oublié : elle naît toujours dans l'écran.
   lancer(
     m,
-    'meteore',
+    type,
     Math.min(cible + 90, m.camera + m.largeurVue + 20),
     -40,
     cible,
     -1.5,
     METEORE.gravite,
   );
+}
+
+/** Un tonneau dévale le pont vers la gauche. */
+export function roulerTonneau(m: Monde, x: number): void {
+  const { vitesse, vie } = TONNEAU;
+  ajouterTir(m, {
+    type: 'tonneau',
+    ami: false,
+    x,
+    y: SOL - TONNEAU.r - 26,
+    vx: -vitesse,
+    vy: 0,
+    g: 0.3,
+    reste: 600,
+    roule: true,
+    vie,
+  });
 }
 
 /** Une poutre attend hors de l'écran, le temps d'un coup de sifflet, puis file au-dessus du toit. */
@@ -70,7 +92,7 @@ function avancerCoulee(m: Monde): void {
     const arene = m.niveau.arenes[m.arenesFaites];
     if (j.x < coulee.de || j.x > coulee.a || (arene && arene.x < coulee.de)) return;
     m.coulee = m.camera - COULEE.retard;
-    m.evenements.push({ type: 'coulee', vide: m.niveau.vide ?? false });
+    m.evenements.push({ type: 'coulee', train: m.niveau.trou === 'wagons' });
   }
   const front = Math.max(m.coulee + coulee.vitesse, m.camera - COULEE.retard);
   m.coulee = Math.min(coulee.a, front);
@@ -86,7 +108,14 @@ export function avancerPieges(m: Monde): void {
   m.vent = rafale(m);
   avancerCoulee(m);
   if (m.t % METEORE.periode === 0 && m.niveau.meteores?.some((z) => j.x > z.x && j.x < z.x + z.l))
-    tomberMeteore(m, j.x + [0, 95, -80, 50, 170][(m.t / METEORE.periode) % 5]!);
+    tomberMeteore(m, j.x + [0, 95, -80, 50, 170][(m.t / METEORE.periode) % 5]!, m.niveau.pluie);
+  // Jamais pendant une arène : l'écran est bloqué, il surgirait sur le héros collé au bord.
+  if (
+    !m.arene &&
+    m.t % TONNEAU.periode === 0 &&
+    m.niveau.tonneaux?.some((z) => j.x > z.x && j.x < z.x + z.l)
+  )
+    roulerTonneau(m, m.camera + m.largeurVue + 20);
   const sous = m.niveau.poutres?.some((z) => j.x > z.x && j.x < z.x + z.l);
   // Jamais pendant qu'une draisine charge : il faudrait sauter et rester en bas à la fois.
   const charge = m.ennemis.some((e) => e.type === 'draisine' && e.etat === 'charge');
