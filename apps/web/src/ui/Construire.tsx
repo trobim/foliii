@@ -13,15 +13,9 @@ import {
 } from '@foliii/content';
 import { etatAchat, reserveDe, type EtatAchat, type Ferme } from '@foliii/game-core';
 import { EnTete } from './Fenetre';
-import {
-  ICONES_CULTURES,
-  ICONES_MARCHE,
-  ICONES_OBJET,
-  ICONES_TUTO,
-  Illustration,
-} from './Illustrations';
+import { ICONES_MARCHE, ICONES_OBJET, Illustration } from './Illustrations';
 import { nomObjet } from './deplacement';
-import { DESSIN_ACHAT, ligneEtatAchat } from './MarcheCartes';
+import { avantagesDe, DESSIN_ACHAT, ligneEtatAchat } from './MarcheCartes';
 import { remplir, TI } from './textes';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 
@@ -82,29 +76,6 @@ export function idsRayon(ferme: Ferme, rayon: Rayon): { aAcheter: AchatId[]; dej
       .filter((a) => !achats.some((b) => b.requiert === a.id && pris(b.id)))
       .map((a) => a.id),
   };
-}
-
-/** Ce qu'un achat apporte : un dessin et deux ou trois mots chacun. */
-export function avantagesDe(achat: Achat): { emoji: string; texte: string }[] {
-  const e = achat.effet;
-  const A = EN_PLUS.avantages;
-  switch (e.genre) {
-    case 'confort':
-      return [{ emoji: ICONES_MARCHE.confort, texte: TC.confort(e.points) }];
-    case 'places':
-      return [
-        { emoji: ICONES_MARCHE.cabane, texte: remplir(A.places, { n: e.placesEnPlus }) },
-        ...(e.nidsEnPlus ? [{ emoji: ICONES_TUTO.nid, texte: A.nid }] : []),
-      ];
-    case 'gardeManger':
-      return [{ emoji: ICONES_CULTURES.panier, texte: remplir(A.gardeManger, { n: e.places }) }];
-    case 'pot':
-      return [{ emoji: ICONES_TUTO.carotte, texte: A.pot }];
-    case 'besoinAuto':
-      return [{ emoji: DESSIN_ACHAT[achat.id], texte: A[e.besoin] }];
-    case 'bientot':
-      return [];
-  }
 }
 
 /** Points de confort d'une construction (0 si son effet n'en donne pas). */
@@ -219,18 +190,22 @@ function DessinAchat({ id }: { id: AchatId }) {
 }
 
 /** Une ligne à acheter : dessin, nom, ce que ça apporte, et le prix sur le bouton (ou l'état). */
-function LigneAchat({
+export function LigneAchat({
   achat,
   etat,
   onChoisir,
+  court = false,
 }: {
   achat: Achat;
+  /** Une seule ligne de texte : ce que ça apporte, à la place du nom (carte du garde-manger). */
+  court?: boolean;
   etat: EtatAchat;
   onChoisir: () => void;
 }) {
   const idNom = useId();
   const ligne = ligneEtatAchat(etat);
   const verrou = ligne?.cadenas === true;
+  const avantages = avantagesDe(achat);
   const prix = etat.etat === 'disponible' || etat.etat === 'pasAssez';
   return (
     <li
@@ -241,9 +216,9 @@ function LigneAchat({
       <DessinAchat id={achat.id} />
       <div className="construction-texte">
         <h3 id={idNom} className="construction-nom">
-          {achat.nom}
+          {court ? (avantages[0]?.texte ?? achat.nom) : achat.nom}
         </h3>
-        {avantagesDe(achat).map((a) => (
+        {(court ? [] : avantages).map((a) => (
           <p key={a.texte} className="construction-avantage">
             <Illustration emoji={a.emoji} classe="construction-coeur" />
             {a.texte}

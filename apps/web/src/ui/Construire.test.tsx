@@ -13,7 +13,6 @@ import {
 import { agir, etatAchat, type Ferme } from '@foliii/game-core';
 import {
   achatConstruction,
-  avantagesDe,
   Catalogue,
   idsRayon,
   pointsConfort,
@@ -25,7 +24,7 @@ import {
 } from './Construire';
 import { aUneIllustration } from './Illustrations';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
-import { CarteAchat, DESSIN_ACHAT } from './MarcheCartes';
+import { avantagesDe, CarteAchat, DESSIN_ACHAT } from './MarcheCartes';
 import { fermeDuMarche, T0 } from './marcheTest';
 import { TI } from './textes';
 
@@ -148,7 +147,7 @@ describe('catalogue « Construire » (J6)', () => {
       />,
     );
     expect(html).toContain('carte-construction-vignette');
-    expect(html).toContain(achatConstruction('solDoux').pitch);
+    expect(html).toContain(TC.confort(pointsConfort(achatConstruction('solDoux'))));
   });
 });
 

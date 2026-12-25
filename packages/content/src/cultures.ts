@@ -384,17 +384,13 @@ export const TEXTES_CULTURES = {
     places: '{n} / {max} places',
     /** Ligne des champignons exotiques (stock à part, hors places). */
     champignons: 'Champignons',
-    /** Bouton d'achat du sac (prix dessiné à côté, avec une pièce). */
-    granules: 'Granulés',
-    /** Sous le bouton : la taille du sac ({n} = 10). */
-    sac: 'Sac de {n}',
+    /** La ligne du sac à acheter ({n} = 10) ; le prix est sur le bouton. */
+    sac: '{n} granulés',
     fermer: 'Fermer',
-    /** Bouton vers l'agrandissement suivant (achats d'effet `gardeManger`). */
-    agrandir: 'Agrandir',
     /** Sac acheté ({n} = 10). */
     achete: 'Et hop, +{n} granulés au garde-manger !',
     /** Pas assez de pièces pour un sac ({n} = pièces qui manquent). */
-    pasAssez: 'Encore {n} pièces pour un sac de granulés.',
+    pasAssez: 'Encore {n} pièces',
     /** Pas la place pour tout le sac ({n} = places libres). Rien n'est payé. */
     pasDePlace: 'Plus que {n} places : fais goûter tes cochons d’Inde !',
   },

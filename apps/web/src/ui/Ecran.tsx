@@ -3309,9 +3309,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
               : undefined
           }
           onAcheter={acheterOuvert}
+          onRetour={
+            catalogue
+              ? () => {
+                  setAchatOuvert(null);
+                  setCoteAchat(null);
+                }
+              : undefined
+          }
           onFermer={() => {
             setAchatOuvert(null);
             setCoteAchat(null);
+            setCatalogue(false);
           }}
         />
       )}

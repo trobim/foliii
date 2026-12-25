@@ -117,6 +117,8 @@ export interface MesuresMenu {
   largeurLibelle: number;
   /** Hauteur du libellé sous un bouton. */
   hauteurLibelle: number;
+  /** Tous les libellés sous leur bouton (menu du cochon d'Inde), sinon selon `libelleAuDessus`. */
+  libellesDessous?: boolean;
   /** Fiche du cochon d'Inde posée au-dessus du cercle. */
   carte: { largeur: number; hauteur: number };
   /** Espace entre la fiche et les boutons du haut. */
@@ -136,7 +138,7 @@ export function rectsMenu(angles: readonly number[], m: MesuresMenu, largeurs?: 
     rectsBoutonRond(
       pointSurAnneau(a, m),
       largeurs?.[i] ?? m.largeurLibelle,
-      libelleAuDessus(a),
+      !m.libellesDessous && libelleAuDessus(a),
       m.bouton,
       m.hauteurLibelle,
     ),

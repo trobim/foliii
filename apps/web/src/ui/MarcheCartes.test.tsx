@@ -2,16 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ACHATS, TEXTES_MARCHE, type AchatId } from '@foliii/content';
 import { etatAchat, messageCommande, prixDe, recompenseCommande, texteDe } from '@foliii/game-core';
-import { BandeauCommande, CarteAchat, CarteConfier, ligneEtatAchat } from './MarcheCartes';
+import {
+  avantagesDe,
+  BandeauCommande,
+  CarteAchat,
+  CarteConfier,
+  ligneEtatAchat,
+} from './MarcheCartes';
 import { fermeDuMarche } from './marcheTest';
+import { TI } from './textes';
 
 const achat = (id: AchatId) => ACHATS.find((a) => a.id === id)!;
 const rien = () => {};
 /** Le bouton Acheter, avec ses attributs (désactivé ou non). */
-const boutonAcheter = (html: string) => html.match(/<button[^>]*>Acheter<\/button>/)?.[0] ?? null;
+const boutonAcheter = (html: string) =>
+  html.match(/<button[^>]*carte-achat-acheter[^>]*>/)?.[0] ?? null;
 
 describe('carte d’achat (états de etatAchat, game-core)', () => {
-  it('disponible : nom, pitch, prix, Plus tard et Acheter actif', () => {
+  it('disponible : nom, ce que ça apporte, un seul bouton Acheter avec le prix, et la croix', () => {
     const f = fermeDuMarche({ pieces: 80 });
     expect(etatAchat(f, 'mangeoire').etat).toBe('disponible');
     const html = renderToStaticMarkup(
@@ -24,9 +32,10 @@ describe('carte d’achat (états de etatAchat, game-core)', () => {
     );
     expect(html).toContain('role="dialog"');
     expect(html).toContain('Mangeoire');
-    expect(html).toContain(achat('mangeoire').pitch);
+    expect(html).toContain(avantagesDe(achat('mangeoire'))[0]!.texte);
     expect(html).toContain('60 pièces');
-    expect(html).toContain(TEXTES_MARCHE.libelles.plusTard);
+    expect(html).toContain(`aria-label="${TI.fermer}"`);
+    expect(html).not.toContain(`aria-label="${TI.retourPages}"`);
     expect(boutonAcheter(html)).not.toBeNull();
     expect(boutonAcheter(html)).not.toContain('disabled');
     expect(html).not.toContain('data-testid="etat-achat"');

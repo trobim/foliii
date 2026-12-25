@@ -88,7 +88,7 @@ test.describe('Menu en cercle autour du cochon', () => {
     await expect(menu(page, 'Chocolat').getByRole('img', { name: 'Femelle' })).toBeVisible();
   });
 
-  test('la fiche compacte fait environ 208 x 208 px (avec le bouton Garde-manger) et le cercle a un rayon de 148 px', async ({
+  test('la fiche compacte fait 240 px de large et le cercle a un rayon de 148 px', async ({
     page,
   }) => {
     await ouvrir(page);
@@ -99,11 +99,11 @@ test.describe('Menu en cercle autour du cochon', () => {
     const carte = await m
       .locator('.menu-carte')
       .evaluate((el: HTMLElement) => ({ largeur: el.offsetWidth, hauteur: el.offsetHeight }));
-    expect(carte.largeur).toBeGreaterThanOrEqual(190);
-    expect(carte.largeur).toBeLessThanOrEqual(225);
+    expect(carte.largeur).toBeGreaterThanOrEqual(230);
+    expect(carte.largeur).toBeLessThanOrEqual(250);
     expect(carte.hauteur).toBeGreaterThanOrEqual(130);
-    // La fiche porte aussi le bouton « Garde-manger » (plantations) : environ 208 de haut.
-    expect(carte.hauteur).toBeLessThanOrEqual(215);
+    // Avec un bouton (« Garde-manger », « Garder ») : environ 235 de haut.
+    expect(carte.hauteur).toBeLessThanOrEqual(240);
     // Rayon : distance du centre du menu au centre de chaque bouton rond (le menu fait 2 x 148).
     const boite = await m.boundingBox();
     expect(boite?.width ?? 0).toBeCloseTo(296, -1);

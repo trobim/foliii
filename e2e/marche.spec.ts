@@ -424,7 +424,7 @@ test.describe('Le marché du village', () => {
     await expect(carte).toBeVisible();
     await expect(carte.getByTestId('etat-achat')).toHaveText(/Encore 12 pièces/);
     await expect(carte.getByRole('button', { name: 'Acheter' })).toBeDisabled();
-    await carte.getByRole('button', { name: 'Plus tard' }).click();
+    await carte.getByRole('button', { name: 'Fermer' }).click();
     await expect(carte).toHaveCount(0);
     expect(await pieces(page)).toBe(48);
     expect((await lireSauvegarde(page)).achats).toEqual([]);
@@ -438,7 +438,7 @@ test.describe('Le marché du village', () => {
     const carte = carteDe(page, 'Mangeoire');
     await expect(carte).toBeVisible();
     await expect(carte.getByTestId('etat-achat')).toHaveText(/Encore 50 pièces/);
-    await carte.getByRole('button', { name: 'Plus tard' }).click();
+    await carte.getByRole('button', { name: 'Fermer' }).click();
     await expect(carte).toHaveCount(0);
   });
 

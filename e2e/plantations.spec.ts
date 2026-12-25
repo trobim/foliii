@@ -385,7 +385,7 @@ test.describe('Plantations payantes et garde-manger', () => {
     await expect(caseDe(page, 'Granulés')).toContainText('15 en stock');
     // Plus que 3 pièces : un second sac est grisé, avec la raison.
     await expect(sac).toBeDisabled();
-    await expect(carte).toContainText(/Encore 2 pièces pour un sac/);
+    await expect(carte).toContainText(/Encore 2 pièces/);
     await page.screenshot({ path: 'test-results/plantations-sac.png' });
     // Fermer rend la main au jeu.
     await carte.getByRole('button', { name: 'Fermer' }).click();
