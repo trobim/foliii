@@ -222,15 +222,6 @@ header button {
   height: 100%;
   filter: drop-shadow(0 10px 8px rgba(74, 59, 44, 0.22));
 }
-.gue .pastille {
-  position: absolute;
-  top: 50%;
-  /* À gauche du sentier : le cochon du dernier niveau ne cache pas le nom. */
-  left: 30%;
-  padding: 4px 22px;
-  font-size: 1.25rem;
-  transform: translate(-50%, -50%);
-}
 .socle {
   height: calc(170px + var(--l) * 0.13);
   background: linear-gradient(180deg, #f1e4cf, #fffaf0);

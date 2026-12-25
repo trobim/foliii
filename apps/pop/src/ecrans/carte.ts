@@ -1,6 +1,5 @@
 import { adresse, paysage, VOLANTS } from '../images';
 import { mondeDe, NIVEAUX_PAR_MONDE, type Monde, type Progression } from '../regles';
-import { MONDES_NOMS } from '../textes';
 
 /**
  * Où passe le sentier de chaque paysage à la hauteur de ses dix niveaux, de bas en haut, en part de
@@ -97,8 +96,7 @@ export class Carte {
     }
     // Les paysages se fondent l'un dans l'autre ; des nuages, seulement tout en bas du chemin.
     const nuages = t === 0 ? `<picture><img src="${adresse('nuages')}" alt="" /></picture>` : '';
-    return `${html}<div class="gue">${nuages}
-      <p class="monde pastille">${MONDES_NOMS[monde]}</p></div></section>`;
+    return `${html}${nuages && `<div class="gue">${nuages}</div>`}</section>`;
   }
 
   private pierre(k: number, p: Progression, x: number, y: number): string {

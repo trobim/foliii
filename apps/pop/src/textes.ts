@@ -1,16 +1,6 @@
 import { NOMS_SPECIAUX, type SpecialCadeau } from '@foliii/content/cadeauJour';
 import type { NomImage } from './images';
-import type { Mission, Monde } from './regles';
-
-export const MONDES_NOMS: Readonly<Record<Monde, string>> = {
-  jardin: 'Printemps',
-  ete: 'Été',
-  automne: 'Automne',
-  neige: 'Neige',
-  volcan: 'Volcan',
-  jungle: 'Jungle',
-  espace: 'Espace',
-};
+import type { Mission } from './regles';
 
 type Explication = { readonly image: NomImage; readonly titre: string; readonly texte: string };
 
