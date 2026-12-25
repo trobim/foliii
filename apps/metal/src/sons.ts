@@ -1,0 +1,304 @@
+import type { Evenement } from './regles';
+
+/**
+ * Tous les sons sont fabriqués par le navigateur (aucun fichier) : musique et riffs composés pour
+ * Popcorn Metal. Les notes sont en demi-tons à partir du mi grave de la guitare (82,4 Hz).
+ */
+const MI = 82.41;
+const hz = (n: number): number => MI * 2 ** (n / 12);
+const CLE_MUET = 'popcorn-metal.muet';
+
+type Riff = { double: number; notes: (number | null)[]; caisse: number[]; grosse: number[] };
+/** Un double croche par case. `null` : on laisse sonner. */
+const JARDIN: Riff = {
+  double: 60 / 148 / 4,
+  notes: [
+    ...[0, null, 0, 0, 3, null, 0, 0, 5, null, 0, 0, 6, 5, 3, null],
+    ...[0, null, 0, 0, 3, null, 0, 0, 8, null, 7, null, 3, null, 2, null],
+    ...[0, null, 0, 0, 3, null, 0, 0, 5, null, 0, 0, 6, 5, 3, null],
+    ...[-2, null, -2, -2, 1, null, -2, -2, 3, null, 2, null, 1, null, -1, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 6, 8, 11],
+};
+const TANK: Riff = {
+  double: 60 / 172 / 4,
+  notes: [
+    ...[0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0, 1, 6, null, 5, null],
+    ...[0, 0, 0, 1, 0, 0, 0, 3, 8, null, 7, null, 6, null, 1, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 2, 4, 6, 8, 10, 12, 14],
+};
+const SOLO = [24, 27, 29, 30, 31, 34, 36, 39, 36, 39, 41, 43];
+
+export class Sons {
+  private ctx: AudioContext | null = null;
+  private sortie!: GainNode;
+  private musique!: GainNode;
+  private guitare!: AudioNode;
+  private bruit!: AudioBuffer;
+  private riff: Riff | null = null;
+  private pas = 0;
+  private prochain = 0;
+  private dernierTir = 0;
+  muet: boolean;
+
+  constructor() {
+    this.muet = lire(CLE_MUET) === '1';
+    setInterval(() => this.avancerMusique(), 60);
+  }
+
+  /** À appeler depuis un geste du joueur : avant, les navigateurs interdisent le son. */
+  reveiller(): void {
+    if (!this.ctx) {
+      if (!window.AudioContext) return;
+      const ctx = new AudioContext();
+      this.ctx = ctx;
+      const limite = ctx.createDynamicsCompressor();
+      limite.connect(ctx.destination);
+      this.sortie = gain(ctx, this.muet ? 0 : 0.7, limite);
+      this.musique = gain(ctx, 0.34, this.sortie);
+      this.guitare = ampli(ctx, this.musique);
+      this.bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = this.bruit.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state !== 'running') void this.ctx.resume();
+  }
+
+  dormir(): void {
+    void this.ctx?.suspend();
+  }
+
+  basculer(): void {
+    this.muet = !this.muet;
+    ecrire(CLE_MUET, this.muet ? '1' : '0');
+    if (this.ctx) this.sortie.gain.value = this.muet ? 0 : 0.7;
+  }
+
+  jouerMusique(quoi: 'jardin' | 'tank' | null): void {
+    const riff = quoi === 'jardin' ? JARDIN : quoi === 'tank' ? TANK : null;
+    if (riff === this.riff) return;
+    this.riff = riff;
+    this.pas = 0;
+    if (this.ctx) this.prochain = this.ctx.currentTime + 0.08;
+  }
+
+  // --- Musique ------------------------------------------------------------------------------
+
+  private avancerMusique(): void {
+    const { ctx, riff } = this;
+    if (!ctx || !riff || ctx.state !== 'running') return;
+    // Après une pause de l'onglet, on repart de maintenant au lieu de rattraper le retard.
+    if (this.prochain < ctx.currentTime) this.prochain = ctx.currentTime + 0.05;
+    while (this.prochain < ctx.currentTime + 0.25) {
+      this.case(riff, this.prochain);
+      this.prochain += riff.double;
+      this.pas++;
+    }
+  }
+
+  private case(riff: Riff, quand: number): void {
+    const n = riff.notes.length;
+    const note = riff.notes[this.pas % n];
+    const temps = this.pas % 16;
+    if (note !== null && note !== undefined) {
+      const tenue = riff.notes[(this.pas + 1) % n] === null;
+      this.accord(note, quand, riff.double * (tenue ? 1.9 : 0.75), tenue ? 0.3 : 0.24);
+      this.basse(note, quand, riff.double * (tenue ? 1.9 : 0.9));
+    }
+    if (riff.grosse.includes(temps)) this.grosseCaisse(quand);
+    if (riff.caisse.includes(temps)) this.souffle(quand, 0.13, 1900, 0.5, this.musique);
+    if (temps % 2 === 0) this.souffle(quand, 0.035, 8500, 0.2, this.musique, 'highpass');
+    if (this.pas % n === 0) this.souffle(quand, 0.9, 6000, 0.25, this.musique, 'highpass');
+  }
+
+  /** Accord de puissance : la note, la quinte et l'octave, dans l'ampli saturé. */
+  private accord(note: number, quand: number, duree: number, force: number): void {
+    for (const n of [note, note + 7, note + 12])
+      this.onde('sawtooth', hz(n), hz(n), quand, duree, force, this.guitare);
+  }
+
+  private basse(note: number, quand: number, duree: number): void {
+    this.onde('triangle', hz(note - 12), hz(note - 12), quand, duree, 0.9, this.musique);
+  }
+
+  private grosseCaisse(quand: number): void {
+    this.onde('sine', 150, 42, quand, 0.13, 1.1, this.musique);
+  }
+
+  // --- Briques ------------------------------------------------------------------------------
+
+  private onde(
+    type: OscillatorType,
+    de: number,
+    a: number,
+    quand: number,
+    duree: number,
+    force: number,
+    vers: AudioNode,
+  ): void {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(de, quand);
+    if (a !== de) o.frequency.exponentialRampToValueAtTime(a, quand + duree);
+    o.connect(enveloppe(ctx, quand, duree, force, vers));
+    o.start(quand);
+    o.stop(quand + duree + 0.02);
+  }
+
+  private souffle(
+    quand: number,
+    duree: number,
+    frequence: number,
+    force: number,
+    vers: AudioNode,
+    type: BiquadFilterType = 'bandpass',
+    fin = frequence,
+  ): void {
+    const ctx = this.ctx!;
+    const s = ctx.createBufferSource();
+    s.buffer = this.bruit;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.setValueAtTime(frequence, quand);
+    if (fin !== frequence) f.frequency.exponentialRampToValueAtTime(fin, quand + duree);
+    s.connect(f).connect(enveloppe(ctx, quand, duree, force, vers));
+    s.start(quand, Math.random() * 0.5, duree + 0.02);
+  }
+
+  // --- Bruitages ----------------------------------------------------------------------------
+
+  evenement(e: Evenement): void {
+    const { ctx, sortie: s } = this;
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    switch (e.type) {
+      case 'tir':
+        if (e.heros === 'popcorn') {
+          // « Pop » : jamais deux fois exactement pareil, et pas à chaque grain.
+          if (t - this.dernierTir < 0.07) return;
+          this.dernierTir = t;
+          this.onde('triangle', 520 + Math.random() * 200, 150, t, 0.05, 0.28, s);
+          this.souffle(t, 0.04, 2600, 0.22, s);
+        } else {
+          this.souffle(t, 0.32, 900, 0.7, s, 'bandpass', 260);
+          this.onde('sawtooth', 170, 50, t, 0.2, 0.22, s);
+        }
+        break;
+      case 'tirEnnemi':
+        if (e.quoi === 'pois') this.onde('square', 880, 330, t, 0.07, 0.1, s);
+        else {
+          this.onde('sine', 130, 35, t, 0.3, 0.8, s);
+          this.souffle(t, 0.2, 700, 0.5, s);
+        }
+        break;
+      case 'explosion':
+        this.boum(t, Math.min(1, e.rayon / 50));
+        break;
+      case 'ecrase':
+        // Splotch de purée.
+        this.souffle(t, 0.2, 1400, 0.5, s, 'lowpass', 180);
+        this.onde('sine', 300, 70, t, 0.13, 0.4, s);
+        if (e.quoi === 'tank') for (let i = 0; i < 6; i++) this.boum(t + i * 0.16, 1);
+        break;
+      case 'casse':
+        this.souffle(t, 0.16, 1100, 0.6, s);
+        break;
+      case 'saut':
+        this.onde('square', e.double ? 330 : 220, e.double ? 700 : 460, t, 0.1, 0.07, s);
+        break;
+      case 'aie':
+        this.onde('sawtooth', 620, 240, t, 0.2, 0.2, s);
+        break;
+      case 'ko':
+        [12, 8, 5, 0].forEach((n, i) => this.accord(n, t + i * 0.17, 0.2, 0.5));
+        break;
+      case 'bonus':
+        [36, 40, 43, 48].forEach((n, i) =>
+          this.onde('square', hz(n), hz(n), t + i * 0.055, 0.09, 0.09, s),
+        );
+        break;
+      case 'ragePleine':
+      case 'avance':
+      case 'reprise':
+        this.accord(12, t, 0.12, 0.5);
+        this.accord(19, t + 0.13, 0.35, 0.5);
+        break;
+      case 'meche':
+        this.souffle(t, 0.5, 5200, 0.16, s, 'highpass');
+        break;
+      case 'solo':
+        SOLO.forEach((n, i) =>
+          this.onde('sawtooth', hz(n - 0.6), hz(n), t + i * 0.07, 0.1, 0.8, this.guitare),
+        );
+        this.accord(0, t, 1.2, 0.7);
+        this.boum(t, 1);
+        break;
+      case 'victoire':
+        [0, 3, 5, 12].forEach((n, i) =>
+          this.accord(n, t + 1 + i * 0.25, i === 3 ? 1.6 : 0.24, 0.6),
+        );
+        break;
+    }
+  }
+
+  private boum(quand: number, force: number): void {
+    this.souffle(quand, 0.45 * force + 0.1, 1100, 0.8 * force, this.sortie, 'lowpass', 70);
+    this.onde('sine', 110, 32, quand, 0.3, 0.7 * force, this.sortie);
+  }
+}
+
+function gain(ctx: AudioContext, valeur: number, vers: AudioNode): GainNode {
+  const g = ctx.createGain();
+  g.gain.value = valeur;
+  g.connect(vers);
+  return g;
+}
+
+function enveloppe(
+  ctx: AudioContext,
+  quand: number,
+  duree: number,
+  force: number,
+  vers: AudioNode,
+): GainNode {
+  const g = gain(ctx, 0, vers);
+  g.gain.setValueAtTime(0, quand);
+  g.gain.linearRampToValueAtTime(force, quand + 0.004);
+  g.gain.setValueAtTime(force, quand + duree * 0.35);
+  g.gain.exponentialRampToValueAtTime(0.001, quand + duree);
+  return g;
+}
+
+/** Un ampli à fond : saturation, puis un haut-parleur qui étouffe les aigus. */
+function ampli(ctx: AudioContext, vers: AudioNode): AudioNode {
+  const forme = ctx.createWaveShaper();
+  const courbe = new Float32Array(1024);
+  for (let i = 0; i < courbe.length; i++) courbe[i] = Math.tanh(((i / 1023) * 2 - 1) * 7);
+  forme.curve = courbe;
+  forme.oversample = '2x';
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'lowpass';
+  hp.frequency.value = 3000;
+  forme.connect(hp).connect(gain(ctx, 0.42, vers));
+  return forme;
+}
+
+// Le stockage peut être interdit (navigation privée) : le jeu marche sans.
+function lire(cle: string): string | null {
+  try {
+    return localStorage.getItem(cle);
+  } catch {
+    return null;
+  }
+}
+function ecrire(cle: string, valeur: string): void {
+  try {
+    localStorage.setItem(cle, valeur);
+  } catch {
+    // Tant pis : le réglage vaudra pour cette fois.
+  }
+}

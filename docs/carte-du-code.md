@@ -50,3 +50,9 @@ Le même nom se retrouve dans chaque couche : chiffres et textes dans `packages/
 ## Tenir la carte à jour
 
 Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la même PR. `pnpm territoires` échoue si la carte cite un fichier disparu.
+
+## Popcorn Metal (`apps/metal`, un jeu à part)
+
+- Règles pures et chiffres : `apps/metal/src/regles/reglages.ts` (tous les réglages), `apps/metal/src/regles/niveau.ts` (le niveau), `apps/metal/src/regles/avancer.ts` (héros, tirs, caméra), `apps/metal/src/regles/ennemis.ts`, `apps/metal/src/regles/robot.ts` (joueur automatique des tests).
+- Dessin : `apps/metal/src/rendu/peintre.ts`, `apps/metal/src/rendu/hud.ts`, `apps/metal/src/rendu/decor.ts` (plans de la parallaxe).
+- Commandes : `apps/metal/src/entrees/tactile.ts`, `apps/metal/src/entrees/clavier.ts`, `apps/metal/src/entrees/manette.ts`. Sons : `apps/metal/src/sons.ts`. Écrans et boucle : `apps/metal/src/main.ts`.

@@ -1,0 +1,171 @@
+import type { ANGLE_VISEE, Heros, TypeEnnemi } from './reglages';
+import type { Niveau, Renfort } from './niveau';
+
+/** Ce que le joueur demande pendant un pas. Vient du tactile, du clavier ou d'une manette. */
+export interface Commande {
+  gauche: boolean;
+  droite: boolean;
+  haut: boolean;
+  bas: boolean;
+  saut: boolean;
+  tir: boolean;
+  solo: boolean;
+}
+export const RIEN: Commande = {
+  gauche: false,
+  droite: false,
+  haut: false,
+  bas: false,
+  saut: false,
+  tir: false,
+  solo: false,
+};
+
+export type Visee = keyof typeof ANGLE_VISEE;
+
+export interface Joueur {
+  heros: Heros;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  dir: 1 | -1;
+  visee: Visee;
+  auSol: boolean;
+  /** Pas écoulés depuis le dernier contact avec le sol. */
+  enLair: number;
+  sautsFaits: number;
+  memoireSaut: number;
+  /** Traverse les plateformes vers le bas pendant ce temps. */
+  descend: number;
+  vie: number;
+  invincible: number;
+  rage: number;
+  attenteTir: number;
+  /** Pas depuis le dernier tir (pour le recul à l'écran). */
+  depuisTir: number;
+  bonus: number;
+  boue: number;
+  ko: boolean;
+}
+
+export type EtatEnnemi =
+  | 'marche'
+  | 'attente'
+  | 'elan'
+  | 'bond'
+  | 'gonfle'
+  | 'arrive'
+  | 'canon'
+  | 'mortier'
+  | 'charge'
+  | 'recule';
+
+export interface Ennemi {
+  id: number;
+  type: TypeEnnemi;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  dir: 1 | -1;
+  vie: number;
+  vieMax: number;
+  etat: EtatEnnemi;
+  /** Pas écoulés dans l'état. */
+  t: number;
+  /** Numéro d'attaque (le tank alterne). */
+  tour: number;
+  touche: number;
+}
+
+export type TypeTir = 'mais' | 'roquette' | 'pois' | 'boulet';
+export interface Tir {
+  id: number;
+  type: TypeTir;
+  ami: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  g: number;
+  reste: number;
+  /** Où un boulet de mortier va tomber (repère au sol). */
+  cible?: number;
+  /** Rebondit et roule au sol au lieu d'éclater. */
+  roule?: boolean;
+}
+export interface Obstacle {
+  type: 'sacs' | 'caisse';
+  x: number;
+  l: number;
+  h: number;
+  vie: number;
+  contenu: 'carotte' | 'mais' | undefined;
+  touche: number;
+}
+export interface Bonus {
+  id: number;
+  type: 'carotte' | 'mais';
+  x: number;
+  y: number;
+  vy: number;
+  t: number;
+}
+
+/** Ce qui vient de se passer : l'affichage en fait des particules, des secousses et des sons. */
+export type Evenement =
+  | { type: 'tir'; heros: Heros; x: number; y: number; angle: number }
+  | { type: 'tirEnnemi'; quoi: 'pois' | 'boulet'; x: number; y: number }
+  | { type: 'impact'; x: number; y: number }
+  | { type: 'explosion'; x: number; y: number; rayon: number }
+  | { type: 'ecrase'; quoi: TypeEnnemi; x: number; y: number }
+  | { type: 'casse'; quoi: 'sacs' | 'caisse'; x: number; y: number }
+  | { type: 'saut'; x: number; y: number; double: boolean }
+  | { type: 'atterrit'; x: number; y: number }
+  | { type: 'aie'; x: number; y: number }
+  | { type: 'ko'; x: number; y: number }
+  | { type: 'bonus'; quoi: 'carotte' | 'mais'; x: number; y: number }
+  | { type: 'ragePleine' }
+  | { type: 'solo'; x: number; y: number }
+  | { type: 'meche'; x: number; y: number }
+  | { type: 'arene' }
+  | { type: 'avance' }
+  | { type: 'reprise' }
+  | { type: 'tank' }
+  | { type: 'victoire' };
+
+export interface AreneEnCours {
+  index: number;
+  vague: number;
+  t: number;
+  attendus: Renfort[];
+}
+
+export interface Monde {
+  niveau: Niveau;
+  phase: 'jeu' | 'perdu' | 'gagne';
+  /** Pas depuis le début de la partie. */
+  t: number;
+  /** Pas depuis la chute du héros ou du tank. */
+  fin: number;
+  alea: number;
+  prochainId: number;
+  camera: number;
+  largeurVue: number;
+  joueur: Joueur;
+  ennemis: Ennemi[];
+  tirs: Tir[];
+  obstacles: Obstacle[];
+  bonus: Bonus[];
+  apparitionsFaites: number;
+  arenesFaites: number;
+  arene: AreneEnCours | null;
+  reprise: number;
+  score: number;
+  legumes: number;
+  sansCarotte: number;
+  chutes: number;
+  avant: Commande;
+  evenements: Evenement[];
+}

@@ -1,0 +1,77 @@
+import { SOL } from './reglages';
+import type { Commande, Monde } from './types';
+import { RIEN } from './types';
+
+/**
+ * Un joueur robot tout simple : il sert aux tests (le niveau se finit-il avec chaque héros ?) et
+ * à la démonstration. Il ne triche pas : il ne rend que des boutons.
+ */
+export function robot(m: Monde): Commande {
+  const j = m.joueur;
+  const c: Commande = { ...RIEN };
+  const cibles = m.ennemis
+    .filter((e) => e.vie > 0 && e.x < m.camera + m.largeurVue + 10 && e.x > m.camera - 10)
+    .sort((a, b) => Math.abs(a.x - j.x) - Math.abs(b.x - j.x));
+  const cible = cibles[0];
+  const saute = (): void => {
+    c.saut = !m.avant.saut || (j.vy < 0 && !j.auSol);
+  };
+  if (j.rage >= 100 && (cibles.length > 2 || cible?.type === 'tank')) c.solo = !m.avant.solo;
+  if (!cible) {
+    c.droite = true;
+  } else {
+    const ecart = cible.x - j.x;
+    const face = ecart > 0 ? 1 : -1;
+    const loin = cible.type === 'tank' ? 200 : cible.type === 'tomate' ? 130 : 95;
+    if (Math.abs(ecart) > loin + 40) c[face > 0 ? 'droite' : 'gauche'] = true;
+    else if (
+      Math.abs(ecart) < loin - 30 &&
+      j.x > m.camera + 50 &&
+      j.x < m.camera + m.largeurVue - 50
+    )
+      c[face > 0 ? 'gauche' : 'droite'] = m.t % 40 < 26;
+    if (j.dir !== face && !c.gauche && !c.droite) c[face > 0 ? 'droite' : 'gauche'] = true;
+    c.tir = true;
+    const dessus = j.y - cible.y;
+    if (dessus > 40) {
+      if (Math.abs(ecart) < 30) {
+        c.haut = true;
+        c.gauche = c.droite = false;
+        if (ecart > 14) c.droite = true;
+        if (ecart < -14) c.gauche = true;
+      } else if (Math.abs(ecart) < 130) {
+        c.haut = true;
+        c[face > 0 ? 'droite' : 'gauche'] = true;
+      } else saute();
+    }
+    // Perché, la cible en bas : on redescend à travers la plateforme.
+    if (dessus < -40 && j.auSol && m.t % 30 === 0) {
+      c.haut = false;
+      c.bas = c.saut = true;
+      c.gauche = c.droite = false;
+    } else if (dessus < -30 && Math.abs(ecart) < 90) {
+      // Une cible plus bas, tout près : on lui tire dessus.
+      c.bas = true;
+      if (Math.abs(ecart) < 24) c.gauche = c.droite = false;
+      else c[face > 0 ? 'droite' : 'gauche'] = true;
+    }
+    if (cible.type === 'patate' && cible.etat === 'elan' && cible.t > 14) saute();
+  }
+  for (const t of m.tirs) {
+    if (t.ami) continue;
+    const dans = (t.x - j.x) / -t.vx;
+    if (t.cible !== undefined) {
+      if (t.vy > 1 && Math.abs(t.cible - j.x) < 42) {
+        c.droite = t.cible <= j.x;
+        c.gauche = !c.droite;
+      }
+    } else if (dans > 0 && dans < 17 && Math.abs(t.y - (j.y - 25)) < 36) saute();
+  }
+  // Un obstacle devant : on saute, en tirant dessus.
+  if (m.obstacles.some((o) => o.x > j.x && o.x - j.x < 60 && j.y > SOL - o.h)) {
+    c.tir = true;
+    if (c.droite) saute();
+  }
+  if (m.niveau.boue.some((b) => j.x > b.x - 20 && j.x < b.x + b.l) && c.droite) saute();
+  return c;
+}
