@@ -237,6 +237,10 @@ export const CONSTELLATION = {
   leurres: [1, 5] as Progression,
   /** Distance la plus courte entre deux étoiles (dans le repère du dessin). */
   ecart: 0.36,
+  /** Et aucune à moins de ça d'un trait dont elle n'est pas le bout (le doigt y passe). */
+  ecartTrait: 0.24,
+  /** Un doigt qui glisse accroche une étoile s'il y reste ce temps. */
+  accroche: 0.06,
   /** Les étoiles en plus vont jusque-là (en x et en y). */
   bord: [1.1, 1.15],
   /** Une mauvaise étoile : le dessin se montre encore, moins longtemps. */
@@ -346,6 +350,8 @@ export const TEXTES_JEUX_ESPACE = {
     fort: 'Tirer plus',
     doux: 'Tirer moins',
     lancer: 'Lancer',
+    /** Le même bouton quand le vol réglé au clavier arrive (le pointillé, pour qui ne le voit pas). */
+    lancerBon: 'Lancer, droit sur la lune',
   },
   constellation: {
     regarde: 'Regarde bien le dessin…',
@@ -371,12 +377,15 @@ export const TEXTES_JEUX_ESPACE = {
     ],
     jouer: 'Décoller',
     encore: 'Encore',
+    sortir: 'Rentrer',
     consigne: 'Passe dans les anneaux !',
     anneau: 'Zoum !',
     cogne: 'Aïe ! Un caillou.',
     presque: 'Tu la touches presque !',
     gagne: 'Rejointe ! Popcorn sait voler !',
-    perdu: 'La comète repasse bientôt. On recommence ?',
+    rate: 'À côté ! Le prochain arrive.',
+    perdu: 'La comète est passée !',
+    repasse: 'Elle refait un tour : tu l’auras rejointe au prochain !',
     distance: 'Chemin jusqu’à la comète',
     haut: 'Monter',
     bas: 'Descendre',

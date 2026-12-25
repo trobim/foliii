@@ -25,6 +25,7 @@ export interface Palette {
     solLoinFonce: string;
     /** Ciel de nuit : des étoiles de cette couleur à la place des nuages. */
     etoiles?: string;
+    cielNuit?: string;
   };
   /** `joint` : la fente entre deux dalles d'herbe ; `herbeBord` : le bord de l'île. */
   sol: {
@@ -1031,7 +1032,7 @@ export const TEINTES_ESPACE = {
   hublot: '#5fc4e0',
   flamme: '#ffb347',
   or: '#ffc94a',
-  orClair: '#fff0ae',
+  orClair: '#ffe48c',
   cape: '#e8505c',
   verre: '#dff2ff',
   caillou: '#9a86a8',
@@ -1049,8 +1050,9 @@ const BAIE_COMETES: Palette = {
     soleil: '#ffe2ee',
     ombre: '#1d1646',
     cielHaut: '#2c2168',
-    cielMilieu: '#5b3b98',
-    cielBas: '#b978c4',
+    cielNuit: '#543a96',
+    cielMilieu: '#8558b4',
+    cielBas: '#c68fd2',
     horizon: '#c6b3e6',
     solLoin: '#b9a6de',
     solLoinFonce: '#a693d2',
@@ -1070,7 +1072,7 @@ const BAIE_COMETES: Palette = {
     nuage: '#d9c8f0',
     nuageOmbre: '#a98fd0',
     caillou: ['#8f7fbe', '#a798d2', '#7a6cae'],
-    brume: '#bfaee2',
+    brume: '#c3a9e6',
   },
 };
 

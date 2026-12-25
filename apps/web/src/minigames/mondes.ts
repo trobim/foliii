@@ -4,6 +4,8 @@
  */
 import type { JSX } from 'react';
 import type { MondeAventureId } from '@foliii/content';
+import { AventureEspace } from './espace/Espace';
+import { VolPopcorn } from './espace/Vol';
 import { DefiGrandArbre } from './jungle/Arbre';
 import { AventureJungle } from './jungle/Jungle';
 import { GrimpeMimou } from './volcan/Grimpe';
@@ -44,4 +46,5 @@ export const JEUX_MONDES: Record<
 > = {
   volcan: { Aventure: AventureVolcan, DefiHeros: GrimpeMimou },
   jungle: { Aventure: AventureJungle, DefiHeros: DefiGrandArbre },
+  espace: { Aventure: AventureEspace, DefiHeros: VolPopcorn },
 };

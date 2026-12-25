@@ -1,0 +1,51 @@
+/* Les jeux de la Baie des Comètes : ce qui s'ajoute à l'habillage commun (aventure/aventure.css). */
+
+.aventure.espace {
+  background: #5b3b98;
+}
+
+.espace .aventure-voile {
+  background: radial-gradient(circle at 50% 45%, #f4ecff 0 35%, #c9b2ee 70%, #7a5cb8);
+}
+
+.espace .aventure-flocons span {
+  background: #ddd3ee;
+}
+
+.espace .aventure-flocons .plein {
+  background: #fbe3a0;
+}
+
+/* Sur le ciel de nuit, le nom des boutons ronds reste lisible. */
+.espace .aventure-rond {
+  color: #fff;
+  text-shadow:
+    0 0 5px #3b2a78,
+    0 0 5px #3b2a78,
+    0 1px 3px #3b2a78;
+}
+
+/* Une étoile par bouton au clavier : seule celle qui a le focus se montre, le ciel reste visible. */
+.espace.tableau-constellation .aventure-clavier button:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Au-dessus du champignon. */
+.espace.tableau-constellation .aventure-clavier {
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 150px);
+}
+
+/* L'ordre du dessin, dit aux lecteurs d'écran pendant la démonstration. */
+.espace-ordre {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

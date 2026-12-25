@@ -526,7 +526,9 @@ export function Fusee({
 
 /* ------------------------------------------------------ la comète et ses traces */
 
-const matTrainee = new MeshBasicMaterial({ color: T.etincelle, toneMapped: false });
+/** La comète et la poussière brillent d'elles-mêmes : la brume ne les pâlit pas. */
+const matTrainee = new MeshBasicMaterial({ color: T.etincelle, toneMapped: false, fog: false });
+const matComete = new MeshBasicMaterial({ color: T.orClair, toneMapped: false, fog: false });
 
 /**
  * Une traînée de poussière d'étoiles derrière un point (repère du parent, vers `sens`) : des
@@ -592,7 +594,7 @@ export function GrandeComete({
 }): JSX.Element {
   return (
     <group>
-      <mesh geometry={GEO.boule} material={matLumineux(T.orClair)} scale={taille * 1.5} />
+      <mesh geometry={GEO.boule} material={matComete} scale={taille * 1.5} />
       <mesh geometry={GEO.boule} material={matHalo} scale={taille * 2.3} />
       <Trainee
         sens={sens}
@@ -610,6 +612,7 @@ const matHalo = new MeshBasicMaterial({
   opacity: 0.35,
   depthWrite: false,
   toneMapped: false,
+  fog: false,
 });
 
 /** Tout ce qui flotte : monte et descend doucement, tourne à peine. */
@@ -649,11 +652,42 @@ export function Cape(): JSX.Element {
       <mesh
         geometry={GEO.boule}
         material={tissu}
-        position={[0, 0.83, -0.2]}
-        rotation={[-0.18, 0, 0]}
-        scale={[0.78, 0.09, 0.92]}
+        position={[0, 0.76, -0.3]}
+        rotation={[-0.62, 0, 0]}
+        scale={[0.7, 0.1, 0.9]}
       />
-      <mesh geometry={GEO.bille} material={mat(T.or)} position={[0, 0.84, 0.2]} scale={0.15} />
+      <mesh
+        geometry={GEO.tore}
+        material={tissu}
+        position={[0, 0.5, 0.12]}
+        rotation={[1.35, 0, 0]}
+        scale={[0.86, 0.7, 0.86]}
+      />
+    </group>
+  );
+}
+
+const matVerre = new MeshPhysicalMaterial({
+  color: T.verre,
+  transparent: true,
+  opacity: 0.22,
+  roughness: 0.08,
+  depthWrite: false,
+});
+
+/** Le casque de Popcorn : une bulle claire et son col, dans le repère d'un cochon d'Inde. */
+export function Casque(): JSX.Element {
+  return (
+    <group position={[0, 0.5, 0.26]}>
+      <mesh geometry={GEO.boule} material={matVerre} scale={1.04} renderOrder={4} />
+      {/* Le reflet, en haut à gauche. */}
+      <mesh
+        geometry={GEO.bille}
+        material={matLumineux('#ffffff')}
+        position={[-0.26, 0.34, 0.27]}
+        rotation={[0, 0, 0.7]}
+        scale={[0.16, 0.07, 0.05]}
+      />
     </group>
   );
 }

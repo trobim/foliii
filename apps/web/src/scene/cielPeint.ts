@@ -23,12 +23,15 @@ export interface CouleursFond {
   horizon: string;
   solLoin: string;
   solLoinFonce: string;
+  /** Ciel de nuit : encore profond à mi-hauteur, le rose seulement près de l'horizon. */
+  cielNuit?: string | undefined;
 }
 
 /** Étapes du dégradé (position de 0 = haut à 1 = bas, couleur). */
 export function etapesFond(c: CouleursFond): Array<[number, string]> {
   return [
     [0, c.cielHaut],
+    ...(c.cielNuit ? ([[0.11, c.cielNuit]] satisfies Array<[number, string]>) : []),
     [0.2, c.cielMilieu],
     [HORIZON - 0.06, c.cielBas],
     [HORIZON, c.horizon],

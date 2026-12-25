@@ -11,6 +11,7 @@ import {
   demarrerVol,
   guider,
   lancer,
+  loinDuTrait,
   partReussie,
   partVisee,
   relier,
@@ -109,6 +110,16 @@ describe('la constellation', () => {
           expect(Math.hypot(x - a, y - b), c.nom).toBeGreaterThanOrEqual(CONSTELLATION.ecart);
         }),
       );
+    for (const c of CONSTELLATIONS) {
+      const p = c.points.map(([x, y]) => ({ x, y }));
+      const tour = c.ferme ? [...p, p[0]!] : p;
+      tour.slice(1).forEach((b, k) => {
+        const a = tour[k]!;
+        for (const q of p)
+          if (q !== a && q !== b)
+            expect(loinDuTrait(q, a, b), c.nom).toBeGreaterThanOrEqual(CONSTELLATION.ecartTrait);
+      });
+    }
     for (const [min, max] of CONSTELLATION.etoiles)
       expect(
         CONSTELLATIONS.filter((c) => c.points.length >= min && c.points.length <= max).length,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   Fog,
@@ -13,6 +13,7 @@ import {
   ShaderMaterial,
   Sprite,
   Vector2,
+  Vector3,
   Matrix3,
   Texture,
   WebGLRenderTarget,
@@ -163,7 +164,11 @@ export interface RenduMaquetteProps {
   palette: Palette;
   /** Force du flou de maquette (0 : tout net, pour les jeux où l'on regarde en haut de l'écran). */
   flou?: number;
+  /** Point autour duquel l'air est clair, relu à chaque image (jeu qui avance) ; l'origine sinon. */
+  centre?: RefObject<Vector3>;
 }
+
+const ORIGINE = new Vector3();
 
 /** Tout ce qui change d'une image à l'autre (cible, brume, réglages) : un objet Three.js, pas un état React. */
 /** Écart minimal entre deux images dessinées en rendu logiciel (ms), quel que soit leur coût. */
@@ -259,9 +264,9 @@ class PasseMaquette {
     };
   }
 
-  dessiner(gl: WebGLRenderer, scene: Scene, camera: Camera) {
+  dessiner(gl: WebGLRenderer, scene: Scene, camera: Camera, centre: Vector3) {
     // Brume : commence juste devant l'île, épaisse loin derrière (nuages, horizon).
-    const d = camera.position.length();
+    const d = camera.position.distanceTo(centre);
     this.brume.near = d - 2;
     this.brume.far = d + 42;
 
@@ -360,7 +365,7 @@ class PasseMaquette {
  * Brume pastel, ciel et anticrénelage. À poser une seule fois dans la scène : il prend la main
  * sur le dessin (priorité 1 de `useFrame`).
  */
-export function RenduMaquette({ palette, flou = 1 }: RenduMaquetteProps) {
+export function RenduMaquette({ palette, flou = 1, centre }: RenduMaquetteProps) {
   // La scène est lue dans les effets (via get) : c'est un objet Three.js qu'on règle, pas un état React.
   const lire = useThree((s) => s.get);
   const { brume } = palette.ambiance;
@@ -377,7 +382,10 @@ export function RenduMaquette({ palette, flou = 1 }: RenduMaquetteProps) {
     [passe, cielHaut, cielMilieu, cielBas],
   );
 
-  useFrame(({ gl, scene, camera }) => passe.dessiner(gl, scene, camera), 1);
+  useFrame(
+    ({ gl, scene, camera }) => passe.dessiner(gl, scene, camera, centre?.current ?? ORIGINE),
+    1,
+  );
 
   return null;
 }

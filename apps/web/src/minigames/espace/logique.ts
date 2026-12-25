@@ -303,6 +303,13 @@ export function dureesMontre(e: Pick<EtatConstellation, 'niveau' | 'rappel'>): {
 export const boucle = (e: Pick<EtatConstellation, 'ordre' | 'ferme'>): readonly number[] =>
   e.ferme ? [...e.ordre, e.ordre[0]!] : e.ordre;
 
+/** Distance d'un point au segment [a, b]. */
+export function loinDuTrait(p: Point2, a: Point2, b: Point2): number {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const u = borner(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return Math.hypot(p.x - a.x - dx * u, p.y - a.y - dy * u);
+}
+
 const dessinsDuNiveau = (niveau: number): readonly Constellation[] => {
   const [min, max] = palier(C.etoiles, niveau);
   return CONSTELLATIONS.filter((c) => c.points.length >= min! && c.points.length <= max!);
@@ -319,11 +326,18 @@ function tirerDessin(
   const { nom, points, ferme } = choix[Math.floor(h() * choix.length)]!;
   const miroir = h() < 0.5 ? -1 : 1;
   const etoiles: Point2[] = points.map(([x, y]) => ({ x: x * miroir, y }));
+  const traits = etoiles.flatMap((a, k): Array<[Point2, Point2]> => {
+    const b = etoiles[k + 1] ?? (ferme ? etoiles[0] : undefined);
+    return b ? [[a, b]] : [];
+  });
   const voulu = auNiveauEspace(C.leurres, niveau);
   const total = etoiles.length + Math.floor(voulu) + (h() < voulu % 1 ? 1 : 0);
   for (let k = 0; k < 200 && etoiles.length < total; k++) {
     const p = { x: (h() * 2 - 1) * C.bord[0], y: (h() * 2 - 1) * C.bord[1] };
-    if (etoiles.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= C.ecart)) etoiles.push(p);
+    // Loin des autres, et à côté du trait : le doigt qui le suit ne passe pas dessus.
+    const surLeTrait = traits.some(([a, b]) => loinDuTrait(p, a, b) < C.ecartTrait);
+    if (!surLeTrait && etoiles.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= C.ecart))
+      etoiles.push(p);
   }
   // Mélangées : leur numéro ne dit pas l'ordre du dessin.
   const places = etoiles.map((_, k) => k);
