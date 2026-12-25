@@ -89,8 +89,8 @@ export function geste(p: Partie, joueur: Joueur = VIF): void {
 }
 
 /** Joue un niveau jusqu'au bout. */
-export function jouerSeul(niveau: Niveau, joueur: Joueur = VIF, enPlus = 0, pas = PAS * 4): Partie {
-  const p = commencer(niveau, enPlus);
+export function jouerSeul(niveau: Niveau, joueur: Joueur = VIF, pas = PAS * 4): Partie {
+  const p = commencer(niveau);
   const attente = Math.round(joueur.rythme / pas);
   for (let i = 0; !p.fin && p.t < 600; i++) {
     avancer(p, pas);

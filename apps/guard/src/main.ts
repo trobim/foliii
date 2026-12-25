@@ -95,14 +95,16 @@ function peindreBarre(p: Partie, choix: Defenseur | null): void {
 
 let dernierGuide = '';
 function guider(p: Partie, choix: Defenseur | null): void {
-  if (p.popcorn > 4) ramasse = true;
+  if (p.ramasses > 0) ramasse = true;
   const a = (q: Defenseur) => p.gardes.some((g) => g.qui === q);
   const pas = p.fin
     ? ''
     : !a('mais')
       ? 'mais'
-      : p.grains.length > 0 && !ramasse
-        ? 'ramasse'
+      : !ramasse
+        ? p.grains.length > 0
+          ? 'ramasse'
+          : ''
         : !a('bebe') && p.popcorn >= GARDES.bebe.prix
           ? 'bebe'
           : '';

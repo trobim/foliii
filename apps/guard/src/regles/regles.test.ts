@@ -19,6 +19,7 @@ import {
   noter,
   popcornEnPlus,
   poser,
+  pvMax,
   ramasser,
   rappeler,
   relire,
@@ -77,6 +78,7 @@ describe('poser et ramasser', () => {
     expect(ramasser(p, grain.id)).toBe(true);
     expect(ramasser(p, grain.id)).toBe(false);
     expect(p.popcorn).toBe(avant + 1);
+    expect(p.ramasses).toBe(1);
   });
   it('rappeler un garde rend la moitié de son prix', () => {
     const p = commencer(niveau([LOIN]), 10);
@@ -219,6 +221,9 @@ describe('les niveaux', () => {
     );
     expect(boss).toEqual([5, 10, 20, 30, 40]);
     expect(boss.every(aBoss)).toBe(true);
+    const pv = boss.map((n) => pvMax(niveau([], { numero: n }), 'boss'));
+    expect(pv).toEqual([...pv].sort((x, y) => x - y));
+    expect(pv[0]).toBeLessThan(ENNEMIS.boss.pv);
   });
 });
 
