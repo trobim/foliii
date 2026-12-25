@@ -35,7 +35,11 @@ export type TypeEnnemi =
   | 'zombie'
   | 'vampire'
   | 'follet'
-  | 'fantome';
+  | 'fantome'
+  | 'chef'
+  | 'soldat'
+  | 'batteur'
+  | 'mixeur';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -131,7 +135,8 @@ export type Fusil =
   | 'guitare'
   | 'vapeur'
   | 'canon'
-  | 'follets';
+  | 'follets'
+  | 'conserve';
 export const FUSILS = {
   pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
   flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
@@ -143,6 +148,7 @@ export const FUSILS = {
   vapeur: { cadence: 9, vitesse: 6.4, degats: 2, reste: 24, eventail: [-0.1, 0.1] },
   follets: { cadence: 15, vitesse: 4.8, degats: 3, reste: 120, eventail: [0] },
   canon: { cadence: 25, vitesse: 6.6, degats: 5, reste: 100, eventail: [0] },
+  conserve: { cadence: 19, vitesse: 6, degats: 4, reste: 130, eventail: [0] },
 } as const satisfies Record<
   Fusil,
   { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
@@ -154,6 +160,8 @@ export const PIOCHE = { gravite: 0.17, elan: 1.7 };
 export const BOULET = { gravite: 0.22, elan: 1.4 };
 /** Les feux follets du lance-follets tournent tout seuls vers le légume le plus proche. */
 export const FOLLETS = { portee: 280, virage: 0.13 };
+/** Le lance-conserves : la boîte rebondit par terre et sur les légumes, d'un bout à l'autre. */
+export const CONSERVE = { gravite: 0.24, elan: 1.6, rebond: 4.4 };
 /** Le canon à vapeur traverse tout et repousse les légumes (jamais un boss). */
 export const VAPEUR = { pousse: 9 };
 /** Pas pendant lesquels un légume givré ne bouge plus (jamais un boss). */
@@ -215,6 +223,10 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   vampire: { vie: 5, l: 32, h: 36, points: 300, ecrous: 2 },
   follet: { vie: 7, l: 28, h: 38, points: 340, ecrous: 3, fusil: 'follets' },
   fantome: { vie: 760, l: 92, h: 108, points: 40000, boss: { garde: 74 } },
+  chef: { vie: 8, l: 32, h: 46, points: 300, ecrous: 2, fusil: 'flammes' },
+  soldat: { vie: 8, l: 26, h: 44, points: 300, ecrous: 2, fusil: 'conserve' },
+  batteur: { vie: 6, l: 30, h: 44, points: 320, ecrous: 2, fusil: 'conserve' },
+  mixeur: { vie: 820, l: 84, h: 118, points: 45000, boss: { garde: 70 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -391,6 +403,7 @@ export const CHAUFFEUR = {
   gravite: 0.15,
   elan: 5.2,
 };
+/** Le charbon et la soupe brûlent un moment là où ils tombent. */
 export const CHARBON = { brule: 100, l: 10, h: 9 };
 /** Une poutre de signal balaie le toit : elle siffle, puis passe au-dessus des têtes. */
 export const POUTRE = {
@@ -487,6 +500,54 @@ export const FANTOME = {
   chute: 12,
   pose: 56,
   revient: 40,
+};
+/** Sa louche de soupe retombe sur le héros et reste à fumer par terre. */
+export const CHEF = {
+  vitesse: 1.1,
+  distance: 190,
+  portee: 430,
+  pause: 90,
+  visee: 32,
+  gravite: 0.15,
+  elan: 5.4,
+};
+/** Il se ferme dans sa boîte (rien ne passe), puis saute ; retombé, il a le tournis. */
+export const SOLDAT = { vitesse: 1.5, portee: 190, ferme: 46, saut: 6.8, tournis: 64 };
+/** Elle vole au-dessus de la mêlée et lâche son fouet tout droit, sur un repère. */
+export const BATTEUR = {
+  altitude: 142,
+  vitesse: 1.9,
+  portee: 26,
+  pause: 70,
+  visee: 30,
+  gravite: 0.14,
+};
+export const MIXEUR = {
+  repos: 46,
+  visee: 45,
+  recul: 1.7,
+  gravite: 0.13,
+  ecartOndes: 60,
+  ecartSoupe: 17,
+  ecartPresses: 52,
+  /** Il aspire tout vers ses lames ; couvercle ouvert, il a plus mal. */
+  aspire: 130,
+  souffle: 1.25,
+  couvercleOuvert: 1.5,
+};
+/**
+ * Les presses de l'usine : elles tremblent (c'est le signal), tombent, restent posées un moment
+ * (on ne passe pas au travers), puis remontent. `haut` : la place dessous quand elles attendent.
+ */
+export const PRESSE = {
+  periode: 240,
+  alerte: 52,
+  chute: 9,
+  pose: 34,
+  monte: 40,
+  l: 70,
+  h: 54,
+  haut: 150,
 };
 /** Les champignons ressorts : on retombe dessus, on s'envole. */
 export const RESSORT = { rebond: 10.4, l: 34, h: 24 };
