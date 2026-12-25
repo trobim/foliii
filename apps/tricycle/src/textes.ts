@@ -8,32 +8,32 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = trad
   1: [
     {
       image: 'avant',
-      titre: 'Glisse le pouce',
-      texte: 'À gauche, à droite : le tricycle te suit. Il pédale tout seul !',
+      titre: 'Un pouce dans le coin',
+      texte: 'À gauche, la manette fait tourner. Le tricycle pédale tout seul.',
     },
     {
       image: 'herisson',
-      titre: 'Livre le popcorn',
-      texte: 'Roule dans le rond jaune d’un client pour remplir son cornet.',
+      titre: 'Ramasse, livre',
+      texte: 'Attrape le popcorn sur la route. Un cornet en prend 2. Passe dans les ronds jaunes !',
     },
   ],
   2: [
     {
-      image: 'flaque-1',
-      titre: 'Gare aux flaques',
-      texte: 'Ça glisse, et un popcorn tombe à l’eau.',
+      image: 'buche',
+      titre: 'Saute !',
+      texte: 'Touche à droite pour passer au-dessus. Trois chutes, et c’est à refaire.',
+    },
+    {
+      image: 'etoile',
+      titre: 'Turbo',
+      texte: '4 clients de suite sans en rater : tu fonces, et rien ne t’arrête !',
     },
   ],
   3: [
     {
       image: 'pigeon',
       titre: 'Pigeon gourmand',
-      texte: 'Si tu le touches, il te pique un popcorn.',
-    },
-    {
-      image: 'sac',
-      titre: 'Un sac !',
-      texte: 'Roule dessus : 4 popcorns de plus dans la carriole.',
+      texte: 'Si tu le touches, il te pique 3 popcorns. Tu peux sauter par-dessus.',
     },
   ],
   4: [
@@ -41,6 +41,11 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = trad
       image: 'chute',
       titre: 'Tout doux',
       texte: 'Gauche, droite, gauche trop vite : la carriole bascule !',
+    },
+    {
+      image: 'sac',
+      titre: 'Un sac !',
+      texte: 'Roule dessus : 6 popcorns d’un coup.',
     },
   ],
   5: [
@@ -76,6 +81,10 @@ export const MOTS = traduire({
   presque: 'Presque !',
   presqueTexte: (n: number): string =>
     t('Encore {n} {n|client|clients} à servir pour gagner.', { n }),
+  panne: 'Trois chutes !',
+  panneTexte: 'Popcorn a mal au ventre… de rire. On recommence ?',
+  etat: (coeurs: number, serie: number, total: number): string =>
+    t('Cœurs : {coeurs}. Turbo : {serie} sur {total}', { coeurs, serie, total }),
   niveau: (n: number): string => t('Niveau {n}', { n }),
   sur: (n: number, total: number): string => t('{n} sur {total}', { n, total }),
   servis: (n: number, total: number): string => t('Clients servis : {n} sur {total}', { n, total }),

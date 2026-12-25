@@ -7,12 +7,14 @@ export interface Client {
   readonly qui: Qui;
 }
 export interface Chose {
-  readonly genre: 'flaque' | 'pigeon' | 'sac';
+  readonly genre: 'flaque' | 'pigeon' | 'sac' | 'grain' | 'buche';
   readonly s: number;
   /** Écart au milieu de la route. */
   readonly dx: number;
   /** Le pigeon traverse la route au lieu d'attendre. */
   readonly marche?: -1 | 1;
+  /** Demi-longueur d'une bûche. */
+  readonly demi?: number;
 }
 export interface Niveau {
   readonly numero: number;
@@ -33,12 +35,23 @@ export type Evenement =
   | { quoi: 'servi'; client: number; suite: number }
   | { quoi: 'rate'; client: number }
   | { quoi: 'vide'; client: number }
-  | { quoi: 'flaque' | 'pigeon' | 'sac'; chose: number }
-  | { quoi: 'alerte' | 'tombe' | 'repart' | 'arrive' };
+  | { quoi: Chose['genre']; chose: number }
+  | {
+      quoi:
+        | 'alerte'
+        | 'tombe'
+        | 'panne'
+        | 'repart'
+        | 'arrive'
+        | 'saute'
+        | 'atterrit'
+        | 'turbo'
+        | 'turbo-fini';
+    };
 
 export interface Partie {
   readonly niveau: Niveau;
-  etat: 'roule' | 'tombe' | 'arrive';
+  etat: 'roule' | 'tombe' | 'arrive' | 'panne';
   s: number;
   x: number;
   /** Vitesse de côté. */
@@ -56,7 +69,14 @@ export interface Partie {
   touchees: boolean[];
   /** Où en est chaque pigeon qui traverse. */
   pas: number[];
+  /** Chutes encore permises, celle-ci comprise. */
+  coeurs: number;
+  /** Clients servis de suite, jusqu'au turbo. */
   suite: number;
+  /** Temps qu'il reste en turbo. */
+  turbo: number;
+  /** Temps passé en l'air ; -1 : il roule. */
+  air: number;
   abri: number;
   glisse: number;
   /** Temps passé dans l'état en cours. */

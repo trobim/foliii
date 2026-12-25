@@ -206,6 +206,16 @@ porte.alpha_composite(poteau, (0, 0))
 porte.alpha_composite(ImageOps.mirror(poteau), (porte.width - poteau.width, 0))
 ecrire(porte, "arrivee", 760)
 
+# La bûche à sauter : le corps du poteau, couché, une fois à l'endroit et une fois en miroir.
+corps = poteau.crop((0, round(poteau.height * 0.32), poteau.width, poteau.height)).rotate(90, expand=True)
+corps = corps.crop(corps.getbbox())
+corps = corps.crop((0, round(corps.height * 0.06), round(corps.width * 0.97), corps.height))
+moitie = corps.crop((round(corps.width * 0.06), 0, corps.width, corps.height))
+buche = Image.new("RGBA", (2 * moitie.width - 4, moitie.height))
+buche.alpha_composite(ImageOps.mirror(moitie), (0, 0))
+buche.alpha_composite(moitie, (moitie.width - 4, 0))
+ecrire(buche, "buche", 520)
+
 carreau("T-F1-herbe", "herbe", 512)
 carreau("T-F2-route", "route", 512)
 page("T-F4-accueil", "accueil", (1080, 1935))

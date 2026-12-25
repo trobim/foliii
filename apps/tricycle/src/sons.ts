@@ -95,6 +95,24 @@ export class Sons {
     this.note(hz * 2, 0.1, 0.08, hz * 2.4, 0.05);
     this.bruit('crunch', 0.35);
   }
+  /** Popcorn ramassé : les notes montent et redescendent. */
+  grain(n: number): void {
+    const hz = 520 * 2 ** (GAMME[n % 5]! / 12);
+    this.note(hz, 0.07, 0.08, hz * 1.3);
+  }
+  saute(): void {
+    this.note(300, 0.22, 0.14, 720);
+  }
+  buche(): void {
+    this.note(170, 0.16, 0.24, 80);
+    this.note(110, 0.2, 0.18, 60, 0.05);
+  }
+  turbo(): void {
+    [0, 4, 7, 12, 16, 19].forEach((n, k) =>
+      this.note(392 * 2 ** (n / 12), 0.16, 0.14, undefined, k * 0.05),
+    );
+    this.bruit('couic', 0.5);
+  }
   plouf(): void {
     this.note(420, 0.22, 0.2, 120);
     this.note(700, 0.1, 0.07, 1100, 0.14);

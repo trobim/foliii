@@ -55,6 +55,7 @@ export type NomImage =
   | 'etoile-vide'
   | 'cornet'
   | 'arrivee'
+  | 'buche'
   | 'herbe'
   | 'route';
 

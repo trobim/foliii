@@ -18,22 +18,24 @@ export const ROUTE = {
 
 export const TRICYCLE = {
   /** Vitesse de côté la plus grande, en pas par seconde. */
-  cote: 330,
+  cote: 430,
   /** À quel point il suit le doigt. */
-  suivi: 6.5,
+  suivi: 7.5,
   /** À quel point il change de direction (plus petit : plus lourd). */
-  reprise: 7,
+  reprise: 8,
   /** Ce qui le fait pencher : plus petit, il penche plus. */
-  aplomb: 1050,
+  aplomb: 2250,
   /** Vitesse à laquelle il se penche et se redresse. */
   ressort: 5.5,
   /** Au-delà, il bascule ; au-delà de `alerte`, une roue se lève. */
   bascule: 1,
   alerte: 0.75,
   /** Par terre, puis on repart un peu en arrière. */
-  parTerre: 1.9,
+  /** Trois chutes, et le niveau est à refaire. */
+  coeurs: 3,
+  parTerre: 1.5,
   recul: 170,
-  perdus: 2,
+  perdus: 4,
   /** Demi-largeur et demi-longueur, pour toucher les choses. */
   demiLarge: 24,
   demiLong: 44,
@@ -44,12 +46,27 @@ export const TRICYCLE = {
   obeitGlisse: 0.35,
 } as const;
 
+/** Un petit toucher : il saute. En l'air, il passe au-dessus de tout, mais ne sert personne. */
+export const SAUT = {
+  duree: 0.56,
+  /** Au tout début et à la toute fin, les roues touchent encore. */
+  sol: 0.07,
+  /** En l'air, il tourne moins bien. */
+  obeit: 0.4,
+} as const;
+
+/** Tant de clients servis de suite, et le turbo part : plus vite, et rien ne l'arrête. */
+export const TURBO = { suite: 4, duree: 4.5, vitesse: 1.4, rayon: 34 } as const;
+
 export const POPCORN = {
-  /** Places dans la carriole : une par cornet. */
-  plein: 12,
-  sac: 4,
-  flaque: 1,
-  pigeon: 1,
+  /** Ce que porte la carriole. */
+  plein: 24,
+  depart: 4,
+  cornet: 2,
+  grain: 1,
+  sac: 6,
+  flaque: 2,
+  pigeon: 3,
 } as const;
 
 export const CLIENT = {
@@ -58,10 +75,13 @@ export const CLIENT = {
   rayon: 46,
 } as const;
 
-export const TAILLES = { flaque: 36, pigeon: 20, sac: 26 } as const;
+export const TAILLES = { flaque: 36, pigeon: 20, sac: 26, grain: 20, buche: 14 } as const;
+
+/** Demi-longueur d'une bûche : toute la route et ses bords, ou les deux tiers en laissant un passage. */
+export const BUCHE = { entiere: ROUTE.demi + 14, courte: 62 } as const;
 
 /** Le pigeon qui traverse : sa vitesse, et d'où il part quand on arrive. */
-export const TRAVERSE = { vitesse: 62, vue: 520 } as const;
+export const TRAVERSE = { vitesse: 80, vue: 560 } as const;
 
 /** Part des clients à servir pour gagner, puis pour deux étoiles ; trois : tout le monde. */
-export const PARTS = { gagner: 0.6, deux: 0.8 } as const;
+export const PARTS = { gagner: 0.75, deux: 0.9 } as const;

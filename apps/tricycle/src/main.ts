@@ -15,6 +15,9 @@ import {
   lire,
   niveauEnCours,
   noter,
+  POPCORN,
+  TRICYCLE,
+  TURBO,
   servis,
   type Partie,
   type Progression,
@@ -75,6 +78,19 @@ function montrer(ecran: (typeof ecrans)[number]): void {
 const image = (nom: NomImage, classe = ''): string =>
   `<img src="${adresse(nom)}" alt="" class="${classe}" />`;
 
+/** Les chutes encore permises, et où en est la série qui donne le turbo. */
+function montrerEtat(p: Partie): void {
+  const serie = p.turbo > 0 ? TURBO.suite : p.suite;
+  const e = $('#etat');
+  const phrase = MOTS.etat(p.coeurs, serie, TURBO.suite);
+  e.classList.toggle('turbo', p.turbo > 0);
+  if (e.getAttribute('aria-label') === phrase) return;
+  const rang = (nom: NomImage, n: number, total: number): string =>
+    Array.from({ length: total }, (_, i) => image(nom, i < n ? '' : 'loin')).join('');
+  e.innerHTML = `${rang('coeur', p.coeurs, TRICYCLE.coeurs)}<span class="serie"></span>${rang('popcorn-3', serie, TURBO.suite)}`;
+  e.setAttribute('aria-label', phrase);
+}
+
 /** Un compteur : une image, un nombre, et la phrase complète pour qui l'écoute. */
 function compter(ou: string, nom: NomImage, nombre: string, phrase: string): void {
   const p = $(ou);
@@ -82,12 +98,13 @@ function compter(ou: string, nom: NomImage, nombre: string, phrase: string): voi
   p.innerHTML = `${image(nom)}<b>${nombre}</b>`;
   p.setAttribute('aria-label', phrase);
 }
-const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
+const scene = new Scene($<HTMLCanvasElement>('#toile'), $('#manette'), images, sons, {
   compteurs(p) {
     const n = servis(p);
     const total = p.niveau.clients.length;
     compter('#reserve', 'popcorn-1', String(p.popcorn), MOTS.reserve(p.popcorn));
-    $('#reserve').classList.toggle('vide', p.popcorn === 0);
+    $('#reserve').classList.toggle('vide', p.popcorn < POPCORN.cornet);
+    montrerEtat(p);
     compter('#servis', 'cornet', `${n}/${total}`, MOTS.servis(n, total));
   },
   conclu(p) {
@@ -206,7 +223,7 @@ function fini(p: Partie): void {
   }
   sons.perdu();
   ouvrir(
-    `${image('chute', 'vedette')}<h2>${MOTS.presque}</h2><p>${MOTS.presqueTexte(p.niveau.but - n)}</p>`,
+    `${image('chute', 'vedette')}<h2>${p.etat === 'panne' ? MOTS.panne : MOTS.presque}</h2><p>${p.etat === 'panne' ? MOTS.panneTexte : MOTS.presqueTexte(p.niveau.but - n)}</p>`,
     [
       {
         mot: MOTS.rejouer,

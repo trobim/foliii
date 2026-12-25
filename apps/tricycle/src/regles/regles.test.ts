@@ -14,7 +14,11 @@ import {
   noter,
   placeClient,
   servis,
+  piloter,
+  POPCORN,
+  sauter,
   TRICYCLE,
+  TURBO,
   VIDE,
   type Partie,
 } from './index';
@@ -36,17 +40,25 @@ describe('les niveaux du village', () => {
     expect(p.evenements.filter((e) => e.quoi === 'tombe')).toEqual([]);
     expect(etoiles(p)).toBe(3);
   });
-  it.each(NIVEAUX)('un débutant gagne presque toujours le niveau $numero', (n) => {
-    const gagnes = Array.from({ length: 20 }, (_, k) => etoiles(jouer(n, DEBUTANT, k + 1)) > 0);
-    expect(gagnes.filter(Boolean).length).toBeGreaterThanOrEqual(17);
+  it('un débutant gagne toujours le premier, puis de moins en moins, sans jamais être bloqué', () => {
+    const gagnes = NIVEAUX.map(
+      (n) =>
+        Array.from({ length: 40 }, (_, k) => etoiles(jouer(n, DEBUTANT, k + 1)) > 0).filter(Boolean)
+          .length / 40,
+    );
+    expect(gagnes[0]).toBeGreaterThanOrEqual(0.95);
+    for (const part of gagnes.slice(1)) {
+      expect(part).toBeGreaterThan(0.2);
+      expect(part).toBeLessThan(0.95);
+    }
+    expect(gagnes[4]).toBeLessThan(gagnes[1]!);
   });
   it.each(NIVEAUX)('sans bouger, on perd le niveau $numero', (n) => {
     const p = commencer(n);
-    for (let k = 0; k < 18_000 && p.etat !== 'arrive'; k++) {
+    for (let k = 0; k < 18_000 && p.etat !== 'arrive' && p.etat !== 'panne'; k++) {
       p.cible = milieu(n, p.s);
       avancer(p, 1 / 60);
     }
-    expect(p.etat).toBe('arrive');
     expect(etoiles(p)).toBe(0);
   });
   it('dure entre 15 et 60 secondes, de plus en plus long', () => {
@@ -59,42 +71,92 @@ describe('les niveaux du village', () => {
 });
 
 describe('la conduite', () => {
-  it('un grand coup d’un bord à l’autre et retour renverse la carriole, puis on repart en arrière', () => {
+  it('zigzaguer à fond renverse la carriole, puis on repart en arrière avec un cœur de moins', () => {
     const p = commencer(NIVEAUX[4]!);
-    rouler(p, 2, () => 0);
-    const avant = p.popcorn;
-    const vus = rouler(p, 1.5, (t) => (Math.floor(t / 0.3) % 2 ? 130 : -130));
+    p.s = p.niveau.longueur - 1600;
+    p.x = milieu(p.niveau, p.s);
+    p.touchees.fill(true);
+    const vus: string[] = [];
+    for (let t = 0; t < 3 && p.etat === 'roule'; t += 1 / 60) {
+      p.elan = 1;
+      piloter(p, Math.floor(t / 0.28) % 2 ? 1 : -1);
+      avancer(p, 1 / 60);
+      vus.push(...p.evenements.splice(0).map((e) => e.quoi));
+    }
     expect(vus).toContain('alerte');
-    expect(vus).toContain('tombe');
-    expect(p.popcorn).toBeLessThanOrEqual(avant - TRICYCLE.perdus);
+    expect(p.etat).toBe('tombe');
     const ici = p.s;
     while (p.etat === 'tombe') avancer(p, 1 / 60);
-    expect(p.evenements.at(-1)).toEqual({ quoi: 'repart' });
-    expect(p.s).toBeCloseTo(ici - TRICYCLE.recul);
+    expect(p.coeurs).toBe(TRICYCLE.coeurs - 1);
+    expect(p.s).toBeCloseTo(Math.max(0, ici - TRICYCLE.recul));
   });
   it('changer de côté une fois ne renverse pas', () => {
     const p = commencer(NIVEAUX[4]!);
-    rouler(p, 2, () => -80);
-    expect(rouler(p, 1, () => 80)).not.toContain('tombe');
+    p.s = 60;
+    for (let t = 0; t < 1; t += 1 / 60) {
+      piloter(p, t < 0.4 ? -1 : 1);
+      avancer(p, 1 / 60);
+    }
+    expect(p.coeurs).toBe(TRICYCLE.coeurs);
   });
-  it('sert un client en passant dans son rond, une seule fois', () => {
+
+  const devantUneBuche = (): Partie => {
+    const n = NIVEAUX[1]!;
+    const p = commencer(n);
+    p.s = n.choses.find((c) => c.genre === 'buche')!.s - 90;
+    p.elan = 1;
+    p.x = p.cible = milieu(n, p.s);
+    return p;
+  };
+  it('une bûche se saute, sinon on tombe', () => {
+    const roule = devantUneBuche();
+    expect(rouler(roule, 0.6, () => roule.x)).toContain('tombe');
+    const saute = devantUneBuche();
+    sauter(saute);
+    const vus = rouler(saute, 0.7, () => saute.x);
+    expect(vus).toContain('atterrit');
+    expect(vus).not.toContain('tombe');
+  });
+  it('trois chutes, et c’est la panne : aucune étoile', () => {
+    const p = devantUneBuche();
+    p.coeurs = 1;
+    p.clients.fill('servi');
+    expect(rouler(p, 3, () => p.x)).toContain('panne');
+    expect(etoiles(p)).toBe(0);
+  });
+  it('en turbo, la bûche vole et le tricycle continue', () => {
+    const p = devantUneBuche();
+    p.turbo = 2;
+    const vus = rouler(p, 0.6, () => p.x);
+    expect(vus).toContain('buche');
+    expect(vus).not.toContain('tombe');
+  });
+
+  const devantUnClient = (popcorn: number): Partie => {
     const n = NIVEAUX[0]!;
     const p = commencer(n);
-    p.s = n.clients[0]!.s - 60;
-    p.x = placeClient(n, n.clients[0]!) + 40;
-    rouler(p, 1, () => p.x);
+    const c = n.clients[0]!;
+    p.s = c.s - 60;
+    p.x = placeClient(n, c) - c.cote * 40;
+    p.popcorn = popcorn;
+    return p;
+  };
+  it('sert un client en passant dans son rond, une seule fois', () => {
+    const p = devantUnClient(9);
+    const vus = rouler(p, 0.8, () => p.x);
+    expect(vus.filter((q) => q === 'servi')).toHaveLength(1);
     expect(servis(p)).toBe(1);
-    expect(p.popcorn).toBe(n.popcorn - 1);
   });
-  it('sans popcorn, personne n’est servi ; un sac en redonne', () => {
-    const n = NIVEAUX[2]!;
-    const p = commencer(n);
-    p.popcorn = 0;
-    const sac = n.choses.findIndex((c) => c.genre === 'sac');
-    p.s = n.choses[sac]!.s - 60;
-    p.x = milieu(n, p.s);
-    expect(rouler(p, 0.6, () => milieu(n, p.s))).toContain('sac');
-    expect(p.popcorn).toBeGreaterThan(0);
+  it('sans assez de popcorn, personne n’est servi', () => {
+    const p = devantUnClient(POPCORN.cornet - 1);
+    p.touchees.fill(true);
+    expect(rouler(p, 1.2, () => p.x)).toContain('vide');
+  });
+  it('assez de clients de suite donnent le turbo', () => {
+    const p = devantUnClient(9);
+    p.suite = TURBO.suite - 1;
+    expect(rouler(p, 0.8, () => p.x)).toContain('turbo');
+    expect(p.turbo).toBeGreaterThan(0);
   });
 });
 

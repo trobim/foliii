@@ -308,6 +308,93 @@ header :is(button, a) {
   margin-left: auto;
 }
 
+/* Les cœurs, puis les clients de suite jusqu'au turbo. */
+#etat {
+  position: absolute;
+  top: calc(max(var(--marge), env(safe-area-inset-top)) + 62px);
+  left: max(var(--marge), env(safe-area-inset-left));
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+#etat img {
+  height: 22px;
+}
+#etat .serie {
+  width: 8px;
+}
+#etat .loin {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+#etat.turbo {
+  background: #ffe08a;
+  border-color: #f0a01e;
+}
+/* Les deux pouces, chacun dans son coin. La toile reçoit les gestes, ceci ne fait que montrer. */
+#manette,
+#saut {
+  position: absolute;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 10px));
+  display: grid;
+  place-items: center;
+  height: 104px;
+  pointer-events: none;
+  background: rgba(255, 250, 240, 0.55);
+  border: 4px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+}
+#manette {
+  left: max(16px, env(safe-area-inset-left));
+  width: 148px;
+}
+#manette::before,
+#manette::after,
+#saut b {
+  width: 14px;
+  height: 14px;
+  content: '';
+  border: solid var(--encre);
+  border-width: 5px 0 0 5px;
+  border-radius: 3px;
+}
+#manette::before,
+#manette::after {
+  position: absolute;
+  left: 14px;
+  opacity: 0.6;
+  transform: rotate(-45deg);
+}
+#manette::after {
+  right: 14px;
+  left: auto;
+  transform: rotate(135deg);
+}
+#manette i {
+  width: 66px;
+  height: 66px;
+  background: linear-gradient(180deg, #5f9228, var(--vert));
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: var(--ombre);
+  transform: translateX(var(--braque, 0));
+}
+#saut {
+  right: max(16px, env(safe-area-inset-right));
+  width: 104px;
+  background: rgba(255, 224, 138, 0.8);
+}
+#saut b {
+  width: 30px;
+  height: 30px;
+  margin-top: 14px;
+  border-width: 9px 0 0 9px;
+  transform: rotate(45deg);
+}
+
 /* ---------- Fenêtres ---------- */
 dialog {
   width: min(340px, calc(100vw - 32px));

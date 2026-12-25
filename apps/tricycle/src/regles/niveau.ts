@@ -1,47 +1,58 @@
 import { graine, Hasard } from './hasard';
-import { CLIENT, PARTS, POPCORN, ROUTE } from './reglages';
+import { BUCHE, CLIENT, PARTS, POPCORN, ROUTE } from './reglages';
 import { CLIENTS, type Chose, type Client, type Niveau } from './types';
 
 /**
  * Un parcours se lit de gauche à droite, une lettre par bout de route :
- * `g` `d` client à gauche, à droite ; `f` `F` `q` flaque à gauche, à droite, au milieu ;
- * `p` `P` `n` pigeon à gauche, à droite, au milieu ; `t` `T` pigeon qui traverse vers la droite,
- * vers la gauche ; `s` sac de popcorn ; `.` rien.
+ * `g` `d` client à gauche, à droite ; `(` `o` `)` trois popcorns à ramasser à gauche, au milieu, à
+ * droite ; `=` bûche en travers, il faut sauter ; `^` la même avec du popcorn au-dessus ;
+ * `[` `]` bûche qui laisse passer à droite, à gauche ; `f` `F` `q` flaque à gauche, à droite, au
+ * milieu ; `p` `P` `n` pigeon à gauche, à droite, au milieu ; `t` `T` pigeon qui traverse vers la
+ * droite, vers la gauche ; `s` sac de popcorn ; `.` rien.
  */
 interface Plan {
   readonly vitesse: readonly [number, number];
   readonly virages: number;
-  /** Popcorn en plus d'un par client. */
-  readonly reserve: number;
   readonly parcours: string;
 }
 
 /** Le village, réglé à la main : une nouveauté par niveau. */
 const VILLAGE: readonly Plan[] = [
-  { vitesse: [185, 215], virages: 26, reserve: 3, parcours: 'g...d...d...g..g...d...g...d' },
-  { vitesse: [200, 235], virages: 40, reserve: 2, parcours: 'd..g.q.g...d.f.d..g.F.g..d.q.d..g' },
   {
-    vitesse: [210, 250],
-    virages: 48,
-    reserve: 1,
-    parcours: 'g..d.n.d..g.p.g..d.s.d.q.g..g.P.d..g.n.d',
+    vitesse: [260, 330],
+    virages: 34,
+    parcours: 'o.g.)d.(g.oo.d.g(.d).g.oo.d.q.g.)d.o.g.d',
   },
   {
-    vitesse: [225, 270],
-    virages: 60,
-    reserve: 4,
-    parcours: 'd.g..d.q.d..g.n.g.s.d.F.d..g.f.g.s.d..g.q.d.P.d..g',
+    vitesse: [280, 350],
+    virages: 44,
+    parcours: 'o.^.g.)d.oo.(g.o^.d.g.q.oo.=.d.g.(..)d.q.g.o^.d.g',
   },
   {
-    vitesse: [235, 290],
-    virages: 66,
-    reserve: 4,
-    parcours: 'g..d.t.d..g.q.g.s.d..T.g..d.F.d..g.t.g.s.d..n.d.s.g.T.g.f.d..g',
+    vitesse: [315, 400],
+    virages: 54,
+    parcours: 'oo.g.d.^.g.d)=.(g.[.)d.oo.n.g.].(.d.g.^.d.oo.[.d.=.g.p.)d.o^.g.d',
+  },
+  {
+    vitesse: [340, 430],
+    virages: 62,
+    parcours: 'oo.d.g.=.d.g.)[.)d.s.^.g.F.d.].(g.oo.=.d.q.g.oo[.d.^.g.d.s.].g.=.d.f.oo.d.^.g.d',
+  },
+  {
+    vitesse: [365, 460],
+    virages: 68,
+    parcours:
+      'oo.g.t.d.^.g.d.oo.].g.=.d.T.s.g.[.)d.^.g.q.d.oo=.g.t.d.].(g.s.^.d.F.g.=.d.oo.[.d.T.g.^.d.oo.g.=.d.g',
   },
 ];
 export const DERNIER_NIVEAU = VILLAGE.length;
 
+const court = { genre: 'buche', demi: BUCHE.courte } as const;
 const CHOSES: Readonly<Record<string, Omit<Chose, 's'>>> = {
+  '=': { genre: 'buche', dx: 0, demi: BUCHE.entiere },
+  '^': { genre: 'buche', dx: 0, demi: BUCHE.entiere },
+  '[': { ...court, dx: BUCHE.courte - ROUTE.demi + 4 },
+  ']': { ...court, dx: ROUTE.demi - 4 - BUCHE.courte },
   f: { genre: 'flaque', dx: -52 },
   F: { genre: 'flaque', dx: 52 },
   q: { genre: 'flaque', dx: 0 },
@@ -52,6 +63,8 @@ const CHOSES: Readonly<Record<string, Omit<Chose, 's'>>> = {
   T: { genre: 'pigeon', dx: 78, marche: -1 },
   s: { genre: 'sac', dx: 0 },
 };
+/** Où se pose une ligne de popcorn. */
+const GRAINS: Readonly<Record<string, number>> = { '(': -58, o: 0, ')': 58, '^': 0 };
 
 export function creerNiveau(numero: number): Niveau {
   const plan = VILLAGE[Math.min(DERNIER_NIVEAU, Math.max(1, numero)) - 1]!;
@@ -70,7 +83,11 @@ export function creerNiveau(numero: number): Niveau {
         if (ordre[0] === dernier) ordre.push(ordre.shift()!);
       }
       clients.push({ s, cote: lettre === 'g' ? -1 : 1, qui: ordre.shift()! });
-    } else if (CHOSES[lettre]) choses.push({ s, ...CHOSES[lettre] });
+    }
+    if (CHOSES[lettre]) choses.push({ s, ...CHOSES[lettre] });
+    const dx = GRAINS[lettre];
+    if (dx !== undefined)
+      for (const k of [-1, 0, 1]) choses.push({ genre: 'grain', s: s + k * 38, dx });
   });
   return {
     numero,
@@ -78,10 +95,7 @@ export function creerNiveau(numero: number): Niveau {
     longueur: ROUTE.avant + plan.parcours.length * ROUTE.case + ROUTE.apres - CLIENT.rayon,
     vitesse: plan.vitesse,
     virages: plan.virages,
-    popcorn: Math.min(
-      POPCORN.plein,
-      clients.length + plan.reserve - (plan.parcours.split('s').length - 1) * (POPCORN.sac - 1),
-    ),
+    popcorn: POPCORN.depart,
     clients,
     choses,
     but: Math.ceil(clients.length * PARTS.gagner),

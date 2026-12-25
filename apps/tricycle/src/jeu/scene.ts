@@ -2,13 +2,16 @@ import type { NomImage, Planche } from '../images';
 import {
   avancer,
   BON,
+  doitSauter,
+  piloter,
+  sauter,
+  SAUT,
   CLIENT,
   commencer,
   milieu,
   placeChose,
   placeClient,
   POPCORN,
-  ROUTE,
   servis,
   TRICYCLE,
   viser,
@@ -18,15 +21,17 @@ import {
   type Partie,
 } from '../regles';
 import type { Sons } from '../sons';
-import { Decor, ombre } from './decor';
+import { Decor, Fond, ombre } from './decor';
 
 /** Largeur et hauteur du monde toujours visibles, en pas. */
 const VUE = { large: 412, haut: 640 } as const;
-/** Hauteur du tricycle à l'écran : 1 est tout en bas. */
-const PLACE = 0.72;
-/** Le pouce bouge un peu moins que le tricycle. */
-const PRISE = 1.35;
-const CLAVIER = 300;
+/** Place gardée sous le tricycle pour les pouces, en pas ; et sa hauteur la plus basse (1 : en bas). */
+const POUCES = 215;
+const PLACE = 0.76;
+/** Du milieu de la manette jusqu'à la braquer à fond, en pixels. */
+const COURSE = 46;
+/** Assez net sur tous les écrans, sans en demander trop aux grandes tablettes. */
+const PIXELS = 2_400_000;
 /** Entre la ligne d'arrivée et la fenêtre de fin. */
 const FETE = 1.7;
 
@@ -69,13 +74,38 @@ export interface Suivi {
   fini(partie: Partie): void;
 }
 
+/** Le rond jaune d'un client, peint une fois. */
+const rond = ((): HTMLCanvasElement => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 260;
+  const g = c.getContext('2d')!;
+  const d = g.createRadialGradient(130, 130, 30, 130, 130, 128);
+  d.addColorStop(0, 'rgba(255, 226, 110, 0.75)');
+  d.addColorStop(0.72, 'rgba(255, 210, 70, 0.55)');
+  d.addColorStop(1, 'rgba(255, 210, 70, 0)');
+  g.fillStyle = d;
+  g.fillRect(0, 0, 260, 260);
+  g.beginPath();
+  g.arc(130, 130, 100, 0, 7);
+  g.strokeStyle = '#ffc52e';
+  g.lineWidth = 13;
+  g.stroke();
+  g.strokeStyle = '#fff3bf';
+  g.lineWidth = 4;
+  g.stroke();
+  return c;
+})();
+
 export class Scene {
   partie: Partie | null = null;
-  gele = false;
   calme = false;
   robot = false;
   private readonly ctx: CanvasRenderingContext2D;
   private decor!: Decor;
+  private fond: Fond | null = null;
+  private fige = false;
+  private dpr = 1;
+  private place = PLACE;
   private k = 1;
   private large = 0;
   private haut = 0;
@@ -87,16 +117,19 @@ export class Scene {
   private angleCarriole = 0;
   private envols: Envol[] = [];
   private joies: number[] = [];
-  private doigt: { id: number; depuis: number; cible: number } | null = null;
+  private pouce: number | null = null;
+  private braque = 0;
   private readonly touches = new Set<string>();
 
   constructor(
     private readonly toile: HTMLCanvasElement,
+    /** Le rond du coin, en bas à gauche, et son bouton qui suit le pouce. */
+    private readonly manette: HTMLElement,
     private readonly images: Planche,
     private readonly sons: Sons,
     private readonly suivi: Suivi,
   ) {
-    this.ctx = toile.getContext('2d')!;
+    this.ctx = toile.getContext('2d', { alpha: false })!;
     new ResizeObserver(() => this.mesurer()).observe(toile);
     this.ecouter();
   }
@@ -114,16 +147,28 @@ export class Scene {
     this.joies = niveau.clients.map(() => -1);
     this.angleCarriole = this.temps = 0;
     this.conclue = false;
-    this.doigt = null;
+    this.lacher();
     this.touches.clear();
     this.mesurer();
     this.suivi.compteurs(this.partie);
-    this.avant = performance.now();
-    this.boucle = requestAnimationFrame(this.image);
+    this.relancer();
   }
   fermer(): void {
     cancelAnimationFrame(this.boucle);
     this.partie = null;
+    this.fond = null;
+  }
+  /** Figé, plus rien ne tourne : une pause ne coûte rien au téléphone. */
+  set gele(oui: boolean) {
+    this.fige = oui;
+    if (oui) this.lacher();
+    this.relancer();
+  }
+  private relancer(): void {
+    cancelAnimationFrame(this.boucle);
+    if (this.fige || !this.partie) return;
+    this.avant = performance.now();
+    this.boucle = requestAnimationFrame(this.image);
   }
 
   // --- Le pouce et le clavier ---------------------------------------------------------------------
@@ -131,44 +176,59 @@ export class Scene {
   private ecouter(): void {
     const { toile } = this;
     toile.addEventListener('pointerdown', (e) => {
-      const p = this.partie;
-      if (!p || this.doigt) return;
+      if (!this.partie) return;
       this.sons.reveiller();
       toile.setPointerCapture(e.pointerId);
-      this.doigt = { id: e.pointerId, depuis: e.clientX, cible: p.x };
-      p.cible = p.x;
-    });
-    toile.addEventListener('pointermove', (e) => {
-      const { doigt, partie: p } = this;
-      if (!p || doigt?.id !== e.pointerId) return;
-      const voulu = doigt.cible + ((e.clientX - doigt.depuis) / this.k) * PRISE;
-      const m = milieu(p.niveau, p.s);
-      const max = ROUTE.demi + ROUTE.herbe;
-      p.cible = Math.min(m + max, Math.max(m - max, voulu));
-      // Trop loin : le pouce repart d'ici, le retour répond donc tout de suite.
-      if (p.cible !== voulu) {
-        doigt.depuis = e.clientX;
-        doigt.cible = p.cible;
+      // La moitié gauche tient le guidon, la droite saute : le pouce ne quitte jamais son coin.
+      if (e.clientX > toile.clientWidth / 2) this.sauter();
+      else if (this.pouce === null) {
+        this.pouce = e.pointerId;
+        this.tenir(e.clientX);
       }
     });
-    const lacher = (e: PointerEvent): void => {
-      if (this.doigt?.id === e.pointerId) this.doigt = null;
+    toile.addEventListener('pointermove', (e) => {
+      if (this.pouce === e.pointerId) this.tenir(e.clientX);
+    });
+    const lever = (e: PointerEvent): void => {
+      if (this.pouce === e.pointerId) this.lacher();
     };
-    toile.addEventListener('pointerup', lacher);
-    toile.addEventListener('pointercancel', lacher);
+    toile.addEventListener('pointerup', lever);
+    toile.addEventListener('pointercancel', lever);
     toile.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (![' ', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
       e.preventDefault();
-      this.touches.add(e.key);
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.touches.add(e.key);
+      else if (!e.repeat) this.sauter();
     });
     toile.addEventListener('keyup', (e) => this.touches.delete(e.key));
     toile.addEventListener('blur', () => this.touches.clear());
   }
 
-  private diriger(p: Partie, dt: number): void {
-    if (this.robot) p.cible = viser(p, BON.vue);
+  private sauter(): void {
+    if (this.partie) sauter(this.partie);
+  }
+  /** Le pouce à `x` : plus il est loin du milieu de la manette, plus on tourne. */
+  private tenir(x: number): void {
+    const r = this.manette.getBoundingClientRect();
+    const d = Math.min(1, Math.max(-1, (x - r.left - r.width / 2) / COURSE));
+    // Un petit creux au milieu : le pouce posé ne fait pas zigzaguer.
+    this.braque = Math.abs(d) < 0.08 ? 0 : d;
+    this.manette.style.setProperty('--braque', `${d * COURSE * 0.8}px`);
+  }
+  private lacher(): void {
+    this.pouce = null;
+    this.braque = 0;
+    this.manette.style.setProperty('--braque', '0px');
+  }
+
+  private diriger(p: Partie): void {
+    if (this.robot) {
+      piloter(p, (viser(p, BON.vue) - p.x) / 60);
+      if (doitSauter(p)) sauter(p);
+      return;
+    }
     const sens = Number(this.touches.has('ArrowRight')) - Number(this.touches.has('ArrowLeft'));
-    if (sens) p.cible = p.x + sens * CLAVIER * Math.max(dt, 0.2);
+    piloter(p, sens || this.braque);
   }
 
   // --- La boucle ----------------------------------------------------------------------------------
@@ -176,39 +236,50 @@ export class Scene {
   private mesurer(): void {
     const { clientWidth: l, clientHeight: h } = this.toile;
     if (!l || !h) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.toile.width = Math.round(l * dpr);
-    this.toile.height = Math.round(h * dpr);
+    this.dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(PIXELS / (l * h)));
+    this.toile.width = Math.round(l * this.dpr);
+    this.toile.height = Math.round(h * this.dpr);
     this.k = Math.min(l / VUE.large, h / VUE.haut);
     this.large = l / this.k;
     this.haut = h / this.k;
-    this.ctx.setTransform(this.k * dpr, 0, 0, this.k * dpr, (l * dpr) / 2, h * dpr * PLACE);
-    if (this.partie) this.dessiner(this.partie);
+    // Sur un téléphone debout, il roule plus haut, au-dessus des pouces.
+    this.place = this.large < this.haut ? Math.min(PLACE, 1 - POUCES / this.haut) : PLACE;
+    if (!this.partie) return;
+    this.fond = new Fond(this.decor, this.toile.width, this.k * this.dpr);
+    this.dessiner(this.partie);
   }
 
   private readonly image = (maintenant: number): void => {
     this.boucle = requestAnimationFrame(this.image);
     const p = this.partie;
+    // Un écran à 120 images par seconde n'en demande pas tant : une sur deux suffit.
+    if (!p || maintenant - this.avant < 10) return;
     let reste = Math.min(0.1, (maintenant - this.avant) / 1000);
     this.avant = maintenant;
-    if (!p || this.gele) return;
     while (reste > 0) {
       const dt = Math.min(reste, 1 / 60);
       reste -= dt;
       this.temps += dt;
-      this.diriger(p, dt);
+      this.diriger(p);
       avancer(p, dt);
       for (const e of p.evenements.splice(0)) this.montrer(p, e);
       this.animer(p, dt);
     }
     this.dessiner(p);
-    if (p.etat === 'arrive' && p.depuis > FETE && !this.conclue) {
+    if (this.conclue) return;
+    if (p.etat === 'panne' || (p.etat === 'arrive' && p.depuis > FETE)) {
       this.conclue = true;
       this.suivi.fini(p);
     }
   };
 
   private animer(p: Partie, dt: number): void {
+    // En turbo, le popcorn saute de la carriole… sans jamais en manquer.
+    if (p.turbo > 0 && !this.calme && Math.random() < dt * 16)
+      this.envoyer(this.grain(Math.floor(Math.random() * 4)), p.x, p.s - 60, {
+        vx: (Math.random() - 0.5) * 160,
+        vy: -vitesse(p) * 0.4,
+      });
     const cap = this.cap(p);
     this.angleCarriole += (cap * 0.6 - this.angleCarriole) * Math.min(1, dt * 5);
     for (const e of this.envols) {
@@ -278,11 +349,34 @@ export class Scene {
         this.gerbe(p, 6);
         sons.sac();
         break;
+      case 'grain': {
+        sons.grain(e.chose);
+        break;
+      }
+      case 'buche': {
+        const c = p.niveau.choses[e.chose]!;
+        // En turbo, elle vole ; sinon elle roule et lui tombe.
+        if (p.turbo > 0)
+          this.envoyer('buche', placeChose(p.niveau, c, 0), c.s, {
+            vx: 160,
+            vy: -vitesse(p) - 260,
+            taille: 2 * c.demi!,
+            tourne: 0,
+          });
+        sons.buche();
+        break;
+      }
+      case 'saute':
+        sons.saute();
+        break;
+      case 'turbo':
+        this.gerbe(p, this.calme ? 4 : 14);
+        sons.turbo();
+        break;
       case 'alerte':
         sons.alerte();
         break;
       case 'tombe':
-        this.doigt = null;
         this.gerbe(p, this.calme ? 4 : 12);
         sons.tombe();
         break;
@@ -322,22 +416,22 @@ export class Scene {
 
   private dessiner(p: Partie): void {
     const { ctx } = this;
-    const demi = this.large / 2 + 2;
-    const bas = p.s - this.haut * (1 - PLACE) - 2;
-    const haut = p.s + this.haut * PLACE + 2;
-    ctx.save();
-    ctx.translate(0, p.s);
-    this.decor.sol(ctx, bas, haut, demi);
+    const bas = p.s - this.haut * (1 - this.place) - 2;
+    const haut = p.s + this.haut * this.place + 2;
+    const echelle = this.k * this.dpr;
+    // Au pixel près : le fond glisse sans trembler.
+    const origine = Math.round((p.s + this.haut * this.place) * echelle);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.fond!.dessiner(ctx, origine, this.toile.height);
+    ctx.setTransform(echelle, 0, 0, echelle, this.toile.width / 2, origine);
     this.choses(p, false);
     this.ronds(p, bas, haut);
-    this.decor.village(ctx, bas, haut, demi);
     this.clients(p, bas, haut);
     this.choses(p, true);
-    if (p.etat === 'tombe') this.chute(p);
+    if (p.etat === 'tombe' || p.etat === 'panne') this.chute(p);
     else this.tricycle(p);
     this.porte(p, haut);
     for (const e of this.envols) this.envol(e);
-    ctx.restore();
   }
 
   private ronds(p: Partie, bas: number, haut: number): void {
@@ -346,22 +440,7 @@ export class Scene {
       if (p.clients[i] !== 'attend' || c.s < bas - 80 || c.s > haut + 80) return;
       const x = placeClient(p.niveau, c);
       const r = CLIENT.rayon * (this.calme ? 1 : 1 + 0.05 * Math.sin(this.temps * 4 + i));
-      const lueur = ctx.createRadialGradient(x, -c.s, r * 0.3, x, -c.s, r * 1.25);
-      lueur.addColorStop(0, 'rgba(255, 226, 110, 0.75)');
-      lueur.addColorStop(0.75, 'rgba(255, 210, 70, 0.55)');
-      lueur.addColorStop(1, 'rgba(255, 210, 70, 0)');
-      ctx.fillStyle = lueur;
-      ctx.beginPath();
-      ctx.arc(x, -c.s, r * 1.25, 0, 7);
-      ctx.fill();
-      ctx.strokeStyle = '#ffc52e';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(x, -c.s, r, 0, 7);
-      ctx.stroke();
-      ctx.strokeStyle = '#fff3bf';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      ctx.drawImage(rond, x - r * 1.3, -c.s - r * 1.3, r * 2.6, r * 2.6);
     });
   }
 
@@ -398,7 +477,17 @@ export class Scene {
       const x = placeChose(p.niveau, c, p.pas[i]!);
       const touchee = p.touchees[i];
       if (c.genre === 'flaque') this.poser(i % 2 ? 'flaque-1' : 'flaque-2', x, -c.s, 84);
-      else if (c.genre === 'sac') {
+      else if (c.genre === 'grain') {
+        if (touchee) return;
+        const bond = this.calme ? 0 : Math.sin(this.temps * 6 + c.s) * 2;
+        ctx.drawImage(ombre, x - 12, -c.s + 3, 28, 14);
+        this.poser(this.grain(i), x, -c.s - 4 + bond, 27, i);
+      } else if (c.genre === 'buche') {
+        if (touchee) return;
+        const l = 2 * c.demi! + 12;
+        ctx.drawImage(ombre, x - l / 2, -c.s - 4, l * 1.04, 34);
+        this.poser('buche', x, -c.s - 6, l);
+      } else if (c.genre === 'sac') {
         if (touchee) return;
         const bond = this.calme ? 0 : Math.sin(this.temps * 5) * 3;
         ctx.drawImage(ombre, x - 30, -c.s + 6, 66, 30);
@@ -423,27 +512,41 @@ export class Scene {
     const { ctx } = this;
     // Après une chute ou un choc, il clignote : rien ne peut lui arriver.
     if (p.abri > 0 && !this.calme && Math.sin(p.abri * 26) > 0.55) ctx.globalAlpha = 0.55;
-    const alerte = p.glisse > 0 || Math.abs(p.penche) >= TRICYCLE.alerte;
+    const alerte = p.glisse > 0 || p.air >= 0 || Math.abs(p.penche) >= TRICYCLE.alerte;
     const cap = this.cap(p) + (p.glisse > 0 && !this.calme ? Math.sin(p.glisse * 22) * 0.16 : 0);
     const roule = this.calme ? 0 : Math.sin(this.temps * 19) * 0.7;
     const penche = Math.max(-1.1, Math.min(1.1, p.penche));
+    // En l'air, il grandit et son ombre reste au sol.
+    const vol = p.air < 0 ? 0 : Math.sin((Math.min(p.air, SAUT.duree) / SAUT.duree) * Math.PI);
     ctx.save();
     ctx.translate(p.x, -p.s);
+    if (p.turbo > 0) {
+      // La lueur clignote quand le turbo va finir.
+      if (p.turbo > 1 || this.calme || Math.sin(p.turbo * 24) > -0.2)
+        ctx.drawImage(rond, -92, -92, 184, 196);
+    }
+    if (vol > 0) {
+      ctx.globalAlpha = 0.75;
+      ctx.drawImage(ombre, -44 + vol * 16, -44 + vol * 34, 98, 128);
+      ctx.globalAlpha = 1;
+      ctx.translate(0, -vol * 34);
+      ctx.scale(1 + vol * 0.24, 1 + vol * 0.24);
+    }
     ctx.save();
     ctx.rotate(cap);
-    ctx.drawImage(ombre, -28, -52, 66, 92);
+    if (!vol) ctx.drawImage(ombre, -28, -52, 66, 92);
     this.poser(alerte ? 'avant-surpris' : 'avant', 0, -20 - roule * 0.5, 74, penche * 0.05);
     ctx.restore();
     // La carriole, par-dessus son derrière, tourne autour de l'attache.
     ctx.save();
     ctx.translate(0, 6);
     ctx.rotate(this.angleCarriole);
-    ctx.drawImage(ombre, -44 + penche * -8, 4, 98, 78);
+    if (!vol) ctx.drawImage(ombre, -44 + penche * -8, 4, 98, 78);
     ctx.translate(penche * 9, 40 + roule);
     ctx.rotate(penche * 0.2);
     ctx.scale(1 - Math.abs(penche) * 0.12, 1);
     this.poser('carriole', 0, 0, 92);
-    for (let i = 0; i < Math.min(p.popcorn, POPCORN.plein); i++) {
+    for (let i = 0; i < Math.ceil((p.popcorn / POPCORN.plein) * PLACES.length); i++) {
       const [gx, gy] = PLACES[i]!;
       this.poser(this.grain(i), gx + penche * 5, gy + (i % 2 ? roule : -roule), 25, i * 1.3);
     }

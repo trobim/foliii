@@ -171,3 +171,64 @@ export class Decor {
       }
   }
 }
+
+/** Une bande de décor déjà peinte, en pixels de l'écran. */
+interface Bande {
+  readonly toile: HTMLCanvasElement;
+  readonly ctx: CanvasRenderingContext2D;
+  n: number;
+}
+
+/**
+ * Le décor ne bouge pas : on le peint par bandes, une seule fois, et on fait glisser les bandes.
+ * Repeindre tout le village à chaque image faisait chauffer les téléphones.
+ */
+export class Fond {
+  private bandes: Bande[] = [];
+  private readonly hautPx: number;
+
+  constructor(
+    private readonly decor: Decor,
+    private readonly largePx: number,
+    /** Pixels de l'écran par pas. */
+    private readonly echelle: number,
+  ) {
+    this.hautPx = Math.round(230 * echelle);
+  }
+
+  private bande(n: number, premiere: number): Bande {
+    const faite = this.bandes.find((b) => b.n === n);
+    if (faite) return faite;
+    // Une bande sortie par le bas resservira : pas de nouvelle mémoire en route.
+    let b = this.bandes.find((v) => v.n < premiere);
+    if (!b) {
+      const toile = document.createElement('canvas');
+      toile.width = this.largePx;
+      toile.height = this.hautPx;
+      b = { toile, ctx: toile.getContext('2d', { alpha: false })!, n };
+      this.bandes.push(b);
+    }
+    b.n = n;
+    const { echelle, hautPx } = this;
+    const { ctx } = b;
+    ctx.setTransform(echelle, 0, 0, echelle, this.largePx / 2, (n + 1) * hautPx);
+    const pas = hautPx / echelle;
+    const vue = [n * pas - 1, (n + 1) * pas + 1, this.largePx / echelle / 2 + 1] as const;
+    this.decor.sol(ctx, ...vue);
+    this.decor.village(ctx, ...vue);
+    return b;
+  }
+
+  /** `origine` : où tombe `s` = 0 sur l'écran, en pixels ; `ctx` dessine en pixels. */
+  dessiner(ctx: CanvasRenderingContext2D, origine: number, hautEcran: number): void {
+    const premiere = Math.floor((origine - hautEcran) / this.hautPx);
+    const derniere = Math.floor(origine / this.hautPx);
+    let neuve = false;
+    for (let n = premiere; n <= derniere; n++) {
+      neuve ||= !this.bandes.some((b) => b.n === n);
+      ctx.drawImage(this.bande(n, premiere).toile, 0, origine - (n + 1) * this.hautPx);
+    }
+    // La suivante se peint d'avance, quand il n'y a rien d'autre à peindre.
+    if (!neuve) this.bande(derniere + 1, premiere);
+  }
+}
