@@ -11,6 +11,7 @@ import {
   lireCompte,
   type CompteLocal,
 } from './compte';
+import { effacerVus } from './portail/niveaux';
 import { lireFerme, validerFerme, type Stockage } from './sauvegarde';
 
 /**
@@ -495,6 +496,7 @@ export class Synchro {
       // Toujours une copie de secours (ignorée si la ferme est neuve ou déjà copiée) : la ferme
       // n'est peut-être pas encore sur le serveur (rattachement raté, envoi pas confirmé).
       copierSecours(this.d.stockage, locale, this.d.maintenant());
+      if (c) effacerVus(this.d.stockage, c.joueur.id);
       ecrireDernierJoueur(this.d.stockage, null);
       this.d.remplacerFerme(creerFerme(this.d.maintenant()));
     }

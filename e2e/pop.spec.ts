@@ -283,6 +283,16 @@ test('Popcorn Pop : le puzzle du jour s’ouvre, et sans réseau on le dit', asy
   await expect(bouton(page, 'Niveau 3')).toBeVisible();
 });
 
+test('Popcorn Pop : la bande du jour mène droit au puzzle, une seule fois', async ({ page }) => {
+  await connecter(page, { puzzle: 12_400 });
+  await page.goto('/pop/?puzzle');
+  await expect(page.getByText(/Ton meilleur score : 12.400/)).toBeVisible();
+  await expect(page).toHaveURL(/\/pop\/$/);
+  await page.reload();
+  await expect(bouton(page, 'Puzzle')).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
 test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }) => {
   // Le robot perd le niveau 49 de justesse, puis le gagne avec les coups du goûter.
   test.slow();

@@ -219,7 +219,13 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
         </div>
         {joueur !== null && (
           <div className="portail-jour" inert={depart}>
-            <Aujourdhui key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
+            <Aujourdhui
+              key={joueur.id}
+              api={api}
+              stockage={stockage}
+              joueurId={joueur.id}
+              joignable={horsLigne.joignable}
+            />
           </div>
         )}
         <Prairie

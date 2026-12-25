@@ -65,10 +65,16 @@ export function comparer(vus: Vus, lignes: readonly LigneChampions[], jour: stri
 /** Une clé par joueur : deux enfants sur la même tablette ont chacun leurs copains. */
 const cle = (joueurId: string) => `foliii.niveaux.v1.${joueurId}`;
 
+const estObjet = (x: unknown): x is object => typeof x === 'object' && x !== null;
+
 export function lireVus(stockage: Stockage, joueurId: string): Vus {
   try {
     const lu = JSON.parse(stockage.getItem(cle(joueurId)) ?? 'null') as Partial<Vus> | null;
-    return { ...RIEN, ...lu };
+    const bon =
+      estObjet(lu?.moi) &&
+      (lu.amis === null || (estObjet(lu.amis) && Object.values(lu.amis).every(estObjet))) &&
+      (lu.nouvelle === null || estObjet(lu.nouvelle));
+    return bon ? (lu as Vus) : RIEN;
   } catch {
     return RIEN;
   }
@@ -81,9 +87,18 @@ export function ecrireVus(stockage: Stockage, joueurId: string, vus: Vus): void 
   }
 }
 
+/** À la déconnexion : les pseudos des copains ne restent pas sur une tablette partagée. */
+export function effacerVus(stockage: Stockage, joueurId: string): void {
+  try {
+    stockage.removeItem?.(cle(joueurId));
+  } catch {
+    // Stockage refusé : rien n'y était gardé.
+  }
+}
+
 // --- « Nouveau ! » --------------------------------------------------------------------------------
 
-/** Les nouveautés déjà vues, jeu par jeu : leur mot (`Jeu.nouveau`). */
+/** Les nouveautés déjà vues sur cet appareil, jeu par jeu : leur mot (`Jeu.nouveau`). */
 const CLE_NOUVEAU = 'foliii.nouveau-vu.v1';
 
 export function nouveautesVues(stockage: Stockage): Record<string, unknown> {

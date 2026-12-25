@@ -431,10 +431,10 @@ test('page des jeux : niveaux, « Nouveau ! », coches du jour et nouvelle d’u
   expect(tient).toBe(true);
   await page.screenshot({ path: 'test-results/page-des-jeux.png' });
 
-  // « Nouveau ! » s'en va dès qu'on est entré dans le jeu.
+  // « Nouveau ! » s'en va dès qu'on est entré dans le jeu, même par la mission.
   const metal = page.getByRole('link', { name: /^Jouer : Popcorn Metal/ });
   await expect(metal).toHaveAccessibleName(/Nouveau/);
-  await metal.click();
+  await jour.getByRole('link', { name: 'Mission' }).click();
   await expect(page).toHaveURL(/\/metal\//);
   await page.goto('/');
   await expect(metal).not.toHaveAccessibleName(/Nouveau/);

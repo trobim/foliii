@@ -49,7 +49,12 @@ describe('les nouvelles des copains', () => {
     expect(comparer(apres, [ligne('Zoe', {}, true)], JOUR).nouvelle).toBeNull();
   });
   it('une sauvegarde abîmée repart de zéro', () => {
-    expect(lireVus({ getItem: () => '{oups', setItem: () => undefined }, 'x')).toEqual(VIDE);
+    for (const abimee of [
+      '{oups',
+      '{"moi":null}',
+      '{"moi":{},"amis":{"Tom":null},"nouvelle":null}',
+    ])
+      expect(lireVus({ getItem: () => abimee, setItem: () => undefined }, 'x')).toEqual(VIDE);
   });
 });
 
