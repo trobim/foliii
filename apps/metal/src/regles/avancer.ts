@@ -574,7 +574,8 @@ function exploser(m: Monde, t: Tir): void {
 
 function eclater(m: Monde, t: Tir): void {
   m.evenements.push({ type: 'explosion', x: t.x, y: SOL - 10, rayon: 34 });
-  if (toucheHeros(m, t.x, SOL - 6, 24, 12)) blesser(m, 2, Math.sign(t.x - m.joueur.x) || 1);
+  if (toucheHeros(m, t.x, SOL - 6, 24, 12))
+    blesser(m, t.type === 'bulbe' ? 1 : 2, Math.sign(t.x - m.joueur.x) || 1);
 }
 
 /** Une boîte centrée en (x, y) touche-t-elle le héros ? La boîte du héros est un peu clémente. */

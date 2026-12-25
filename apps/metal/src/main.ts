@@ -268,26 +268,29 @@ function niveauSuivant(): NiveauMetal | undefined {
   return p && n && estOuvert(p, n) ? n : undefined;
 }
 
-let prepare = false;
-async function jouer(): Promise<void> {
-  if (prepare) return;
+/** `debut` : on oublie le point de reprise, une fois sûr que le niveau est là. */
+async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   if (!partie()) return aller('titre');
-  if (niveauEssai) niveauVu = niveauEssai;
-  const depuis = ecran;
-  prepare = true;
+  if (niveauEssai) niveau = niveauEssai;
+  const [depuis, choisi, id] = [ecran, niveauVu, courante];
+  // Pendant le chargement, le joueur a pu partir ailleurs ou choisir autre chose.
+  const ailleurs = (): boolean => ecran !== depuis || niveauVu !== choisi || courante !== id;
+  if (depuis === 'carte') $('#lieu').textContent = 'Ça chauffe…';
   try {
-    await peintre.preparer(niveauVu);
+    await peintre.preparer(niveau);
   } catch {
+    if (ailleurs()) return;
     // Plus de réseau : la carte reste là, on peut réessayer.
     if (ecran !== 'carte') aller('carte');
     $('#lieu').textContent = 'Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.';
     return;
-  } finally {
-    prepare = false;
   }
-  // Pendant le chargement, le joueur a pu partir ailleurs, ou sa partie disparaître.
+  if (ailleurs()) return;
+  niveauVu = niveau;
+  if (debut && courante && !BROUILLON)
+    parties.modifier(courante, (p) => (p.enCours?.niveau === niveau ? { ...p, enCours: null } : p));
   const p = partie();
-  if (ecran !== depuis || !p) return;
+  if (!p) return;
   demo = false;
   pasJoues = 0;
   const graine = Math.floor(Math.random() * 1e9);
@@ -368,14 +371,8 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     aller(origine);
   },
   jouer: () => void jouer(),
-  suivant: () => {
-    niveauVu = niveauSuivant() ?? niveauVu;
-    void jouer();
-  },
-  recommencer: () => {
-    if (courante) parties.modifier(courante, (p) => ({ ...p, enCours: null }));
-    void jouer();
-  },
+  suivant: () => void jouer(niveauSuivant()),
+  recommencer: () => void jouer(niveauVu, true),
   retour: () => aller(ecran === 'parties' ? 'titre' : origine),
   partir: () => {
     // On laisse une seconde à la dernière sauvegarde pour partir ; sinon elle attendra ici.

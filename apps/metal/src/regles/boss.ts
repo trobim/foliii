@@ -88,15 +88,17 @@ const AUTOUR = [0, -95, 95, -190, 190] as const;
 export function avancerBrocolosse(m: Monde, e: Ennemi): void {
   const colere = e.vie < e.vieMax / 2;
   e.dir = -1;
+  const place = m.camera + m.largeurVue - 72;
   if (e.etat === 'arrive') {
     e.x -= BROCOLOSSE.recul;
-    const place = m.camera + m.largeurVue - 72;
     if (e.x > place) return;
     e.x = place;
     passer(e, 'attente');
     return;
   }
   if (m.fin > 0) return;
+  // L'écran a changé de taille : il reste au bord, toujours à portée de tir.
+  e.x += Math.max(-6, Math.min(6, place - e.x));
   if (e.etat === 'attente') {
     if (e.t < (colere ? BROCOLOSSE.repos * 0.65 : BROCOLOSSE.repos)) return;
     const attaques = ['frappe', 'lance', 'frappe', 'rugit'] as const;
@@ -144,5 +146,5 @@ export function avancerBrocolosse(m: Monde, e: Ennemi): void {
     const cible = Math.min(e.x - 70, m.joueur.x + (pas / 14) * 62);
     lancer(m, 'fleuron', cible, -30, cible, 0, 0.09);
   }
-  if (pas >= 14 * coups) passer(e, 'attente');
+  if (pas >= 14 * (coups - 1)) passer(e, 'attente');
 }

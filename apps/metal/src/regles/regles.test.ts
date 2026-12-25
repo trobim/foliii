@@ -273,6 +273,15 @@ describe('la serre', () => {
     expect(e.y).toBeLessThan(bas - 60);
   });
 
+  it('Brocolosse reste à portée si la fenêtre rétrécit en plein combat', () => {
+    const m = creerMonde('popcorn', { niveau: SERRE, reprise: 5, largeurVue: 880 });
+    const boss = () => m.ennemis.find((e) => e.type === 'brocolosse');
+    for (let i = 0; i < 4000 && boss()?.etat !== 'attente'; i++) avancer(m, robot(m));
+    m.largeurVue = 480;
+    jouer(m, {}, 90);
+    expect(boss()!.x).toBeLessThan(m.camera + 480);
+  });
+
   it('l’onde de Brocolosse se saute', () => {
     const onde = { type: 'onde', ami: false, y: SOL - 3, vx: -4, vy: 0, g: 0, reste: 200 } as const;
     for (const saut of [false, true]) {

@@ -53,8 +53,12 @@ export function medaillesGagnees(m: Monde): MedailleMetal[] {
   return MEDAILLES_METAL.filter((x) => gagne.fini && gagne[x]);
 }
 
-/** Point de passage : ce qu'il faut pour reprendre ici plus tard. */
+/**
+ * Point de passage : ce qu'il faut pour reprendre ici plus tard. Rejouer un ancien niveau ne touche
+ * pas au niveau commencé ailleurs.
+ */
 export function noter(partie: PartieMetal, niveau: NiveauMetal, m: Monde): PartieMetal {
+  if (niveau in partie.niveaux && partie.enCours && partie.enCours.niveau !== niveau) return partie;
   const { reprise, score, legumes, chutes, t } = m;
   return { ...partie, enCours: { niveau, reprise, score, legumes, chutes, t } };
 }
@@ -69,7 +73,7 @@ export function finir(partie: PartieMetal, niveau: NiveauMetal, m: Monde): Parti
   const score = Math.max(m.score, avant?.score ?? 0);
   return {
     ...partie,
-    enCours: null,
+    enCours: partie.enCours?.niveau === niveau ? null : partie.enCours,
     niveaux: { ...partie.niveaux, [niveau]: { medailles, score } },
   };
 }

@@ -26,6 +26,13 @@ const gagne = (options: Partial<Monde> = {}): Monde => ({
 });
 
 describe('la progression', () => {
+  it('rejouer le potager garde la partie commencée dans la serre', () => {
+    const serre = noter(finir(partie, 'potager', gagne()), 'serre', gagne({ reprise: 4 }));
+    expect(noter(serre, 'potager', gagne({ reprise: 1 })).enCours).toEqual(serre.enCours);
+    expect(finir(serre, 'potager', gagne()).enCours).toEqual(serre.enCours);
+    expect(finir(serre, 'serre', gagne()).enCours).toBeNull();
+  });
+
   it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {
     expect(medaillesGagnees(gagne())).toEqual(['fini']);
     expect(medaillesGagnees(gagne({ chutes: 0, legumes: JARDIN.medaille }))).toHaveLength(3);
