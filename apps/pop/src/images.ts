@@ -73,7 +73,8 @@ const paysages = import.meta.glob<string>('./images/mondes/*.webp', {
   query: '?url',
   import: 'default',
 });
-export const paysage = (monde: Monde): string => paysages[`./images/mondes/${monde}.webp`]!;
+export const paysage = (monde: Monde | `${Monde}-large`): string =>
+  paysages[`./images/mondes/${monde}.webp`]!;
 
 /** Ce qui flotte au-dessus de chaque monde. */
 export const VOLANTS: Readonly<Record<Monde, readonly NomImage[]>> = {
