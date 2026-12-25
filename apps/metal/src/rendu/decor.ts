@@ -59,6 +59,15 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   'lanterne-pont': { dx: -18, dy: 74, r: 130, c: 'feu' },
   coffre: { dx: 0, dy: 34, r: 80, c: 'feu' },
   phare: { dx: 0, dy: 138, r: 200, c: 'feu' },
+  hutte: { dx: -14, dy: 44, r: 150, c: 'feu' },
+  'lanterne-verte': { dx: -12, dy: 66, r: 150, c: 'spectre' },
+  'champi-bleu': { dx: 0, dy: 88, r: 170, c: 'spectre' },
+  'champis-violets': { dx: 0, dy: 30, r: 100, c: 'spectre' },
+  'racines-champi': { dx: 0, dy: 40, r: 80, c: 'spectre' },
+  'amplis-mousse': { dx: 0, dy: 70, r: 130, c: 'spectre' },
+  chaudron: { dx: 0, dy: 54, r: 110, c: 'spectre' },
+  'citrouilles-pile': { dx: 0, dy: 28, r: 120, c: 'feu' },
+  bougie: { dx: 0, dy: 54, r: 80, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
@@ -75,6 +84,8 @@ export interface Theme {
   mer?: boolean;
   /** Sous la montagne : le paysage disparaît, des lampes filent dans le noir. */
   tunnels?: { x: number; l: number }[];
+  /** Là où il fait nuit noire : on ne voit que ce qui est éclairé. */
+  nuits?: { x: number; l: number }[];
   /** `dessus` : hauteur dessinée au-dessus de la ligne où l'on marche. */
   sol: { nom: NomSprite; dessus: number };
   /**

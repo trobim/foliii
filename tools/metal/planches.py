@@ -191,6 +191,27 @@ def centrer(*noms):
         sprites[nom] = (image, x, round(h / 2))
 
 
+def nettoyer(*noms):
+    """Ne garde que le plus gros morceau : un voisin de planche a pu laisser un bout de lui."""
+    for nom in noms:
+        image = sprites[nom][0]
+        reste, gros = image[..., 3] > 0, []
+        for y0, x0 in zip(*np.nonzero(reste)):
+            pile, ile = [(y0, x0)] if reste[y0, x0] else [], []
+            reste[y0, x0] = False
+            while pile:
+                y, x = pile.pop()
+                ile.append((y, x))
+                for v, u in ((y + b, x + a) for b in (-1, 0, 1) for a in (-1, 0, 1)):
+                    if 0 <= v < reste.shape[0] and 0 <= u < reste.shape[1] and reste[v, u]:
+                        reste[v, u] = False
+                        pile.append((v, u))
+            gros = max(gros, ile, key=len)
+        garde = np.zeros(reste.shape, bool)
+        garde[tuple(zip(*gros))] = True
+        image[~garde] = 0
+
+
 def bande(planche, echelle, couleurs, bas=768, seuil=25, methode=Image.Quantize.MEDIANCUT, corriger=None, limite=95):
     """Un plan qui se répète : toute la largeur de la planche, depuis son premier pixel plein."""
     img = detourer(planche, seuil, limite)

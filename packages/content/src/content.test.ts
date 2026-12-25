@@ -213,10 +213,12 @@ describe('types du carnet', () => {
     for (const h of HEROS) expect(type(h.id).origine).toBe(h.monde);
   });
 
-  it('une race d’héritage est une vraie race qui peut naître (Poupi compte comme un Givre)', () => {
-    for (const t of TYPES.filter((x) => x.heritage && x.id !== 'poupi'))
+  it('une race d’héritage est une vraie race qui peut naître (Poupi et Mimou : le sauvage de leur monde)', () => {
+    const duMonde = ['poupi', 'mimou'];
+    for (const t of TYPES.filter((x) => x.heritage && !duMonde.includes(x.id)))
       expect(type(t.heritage!).source, t.id).toBe('naissance');
     expect(type('poupi').heritage).toBe('givre');
+    expect(type('mimou').heritage).toBe('braise');
   });
 
   it('chaque type obtenable par naissance a un chemin : héritage, recette, autre commun ou surprise', () => {

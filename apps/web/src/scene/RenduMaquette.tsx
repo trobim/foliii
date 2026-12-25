@@ -161,6 +161,8 @@ const FRAGMENT = /* glsl */ `
 
 export interface RenduMaquetteProps {
   palette: Palette;
+  /** Force du flou de maquette (0 : tout net, pour les jeux où l'on regarde en haut de l'écran). */
+  flou?: number;
 }
 
 /** Tout ce qui change d'une image à l'autre (cible, brume, réglages) : un objet Three.js, pas un état React. */
@@ -237,6 +239,10 @@ class PasseMaquette {
   }
 
   /** Couleurs lues telles quelles (sRGB), sans conversion : mélangées après le réglage. */
+  reglerFlou(force: number) {
+    this.materiau.uniforms.uForce!.value = 3 * force;
+  }
+
   reglerCiel(haut: string, milieu: string, bas: string) {
     this.cielHaut.setStyle(haut, 'srgb-linear');
     this.cielMilieu.setStyle(milieu, 'srgb-linear');
@@ -354,7 +360,7 @@ class PasseMaquette {
  * Brume pastel, ciel et anticrénelage. À poser une seule fois dans la scène : il prend la main
  * sur le dessin (priorité 1 de `useFrame`).
  */
-export function RenduMaquette({ palette }: RenduMaquetteProps) {
+export function RenduMaquette({ palette, flou = 1 }: RenduMaquetteProps) {
   // La scène est lue dans les effets (via get) : c'est un objet Three.js qu'on règle, pas un état React.
   const lire = useThree((s) => s.get);
   const { brume } = palette.ambiance;
@@ -363,6 +369,7 @@ export function RenduMaquette({ palette }: RenduMaquetteProps) {
   const { fxaa } = useQualite();
   useEffect(() => passe.regler(fxaa), [passe, fxaa]);
 
+  useEffect(() => passe.reglerFlou(flou), [passe, flou]);
   useEffect(() => () => passe.liberer(), [passe]);
   useEffect(() => passe.poserBrume(lire().scene, brume), [passe, lire, brume]);
   useEffect(

@@ -44,6 +44,7 @@ const ARMES: Record<Fusil, string> = {
   guitare: 'GUITARE-TONNERRE !',
   vapeur: 'CANON VAPEUR !',
   canon: 'CANON DE POCHE !',
+  follets: 'LANCE-FOLLETS !',
 };
 const BOSS: Partial<Record<TypeEnnemi, string>> = {
   tank: 'LE TANK-PATATE !',
@@ -53,6 +54,7 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = {
   roi: 'LE ROI CITROUILLE !',
   loco: 'LA LOCO-PATATE !',
   capitaine: 'CAPITAINE POIREAU !',
+  fantome: 'LE SPECTRE D’AIL !',
 };
 
 function annonce(e: Evenement): string | undefined {

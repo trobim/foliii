@@ -1,11 +1,12 @@
 import type { Ennemi, TypeEnnemi } from '../regles';
-import { CANONNIER } from '../regles';
+import { CANONNIER, ENNEMIS, FOLLET } from '../regles';
 import type { OptionsSprite } from './sprites';
 
 /** Ce qui change dans le dessin d'un légume : sa pose, et un tremblement avant d'attaquer. */
 export interface Pose {
   pose: string;
   dx?: number;
+  dy?: number;
 }
 const tremble = (e: Ennemi, force = 1): number => (e.t % 4 < 2 ? force : -force);
 const pas = (e: Ennemi, rythme = 7): string => (Math.floor(e.t / rythme) % 2 ? 'b' : 'a');
@@ -34,6 +35,31 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     if (e.etat === 'marche' && e.t % 16 < 8) o.echelleY = 0.93;
     return { pose: 'a' };
   },
+  zombie(e, o) {
+    if (e.etat === 'sort') return { pose: 'sort', dx: tremble(e) };
+    o.angle = Math.sin(e.t / 11) * 0.07;
+    return { pose: pas(e, 12) };
+  },
+  vampire(e, o) {
+    if (e.etat === 'dort') {
+      // Pendue la tête en bas, les ailes repliées.
+      // Retournée autour de ses pattes, elle remonte d'autant pour rester dans sa boîte.
+      o.echelleY = -1;
+      return { pose: 'attaque', dy: -ENNEMIS.vampire.h - 6 };
+    }
+    if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
+    return { pose: e.etat === 'bond' ? 'attaque' : pas(e, 6) };
+  },
+  follet(e, o) {
+    if (e.etat === 'disparait') {
+      // Il s'éteint, puis se rallume de l'autre côté.
+      const reste = e.t < FOLLET.eteint ? 1 - e.t / 14 : (e.t - FOLLET.eteint) / 14;
+      o.echelleX = o.echelleY = Math.max(0.05, Math.min(1, reste));
+      return { pose: 'b' };
+    }
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < FOLLET.visee ? tremble(e) : 0 };
+    return { pose: pas(e, 8) };
+  },
   canonnier(e, o) {
     if (e.etat === 'lance') {
       if (e.t >= CANONNIER.visee) return { pose: 'attaque', dx: -e.dir * 3 };
@@ -50,6 +76,12 @@ export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) 
     if (e.etat === 'lance') return visee ? 'arme' : 'lance';
     if (e.etat === 'rugit') return 'ordre';
     if (e.etat === 'canon') return visee ? 'arme' : 'lance';
+    return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
+  },
+  fantome(e) {
+    if (e.etat === 'tombe' || e.etat === 'pose') return 'boule';
+    if (e.etat === 'rugit') return e.t < 45 ? 'aspire' : 'hurle';
+    if (e.etat === 'lance') return 'aspire';
     return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
   },
 };

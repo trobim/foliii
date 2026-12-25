@@ -14,6 +14,7 @@ import {
   avancerFlibustier,
   avancerMatelot,
 } from './legumesPirates';
+import { avancerFantome, avancerFollet, avancerZombie } from './legumesMarais';
 import { hasard } from './monde';
 import { porte } from './pieges';
 import {
@@ -40,6 +41,7 @@ import {
   RADIS,
   SOL,
   TOMATE,
+  VAMPIRE,
 } from './reglages';
 import type { TypeEnnemi } from './reglages';
 import type { Ennemi, EtatEnnemi, Monde } from './types';
@@ -54,13 +56,20 @@ export const boite = (e: Ennemi): { l: number; h: number } =>
   e.etat === 'perce' ? BARON.foret : ENNEMIS[e.type];
 /** Le Baron sous terre ou le frigo plus haut que l'écran : rien ne l'atteint. */
 export const absent = (e: Ennemi): boolean =>
-  (e.etat === 'creuse' && e.y > SOL + 60) || (e.type === 'frigo' && e.y < 0);
+  (e.etat === 'creuse' && e.y > SOL + 60) ||
+  ((e.type === 'frigo' || e.type === 'fantome') && e.y < 0) ||
+  e.etat === 'enterre' ||
+  // Le temps de s'effacer ou de réapparaître, on peut encore le toucher.
+  (e.etat === 'disparait' && e.t > 12);
 
 /** Le Baron ne blesse pas en remontant ni juste après (il repousse), ni quand sa foreuse rentre déjà. */
 const inoffensif = (e: Ennemi): boolean =>
   absent(e) ||
   e.etat === 'remonte' ||
-  (['baron', 'frigo', 'roi', 'loco', 'capitaine'].includes(e.type) && e.etat === 'attente') ||
+  e.etat === 'sort' ||
+  e.etat === 'disparait' ||
+  (['baron', 'frigo', 'roi', 'loco', 'capitaine', 'fantome'].includes(e.type) &&
+    e.etat === 'attente') ||
   // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
   e.etat === 'saute' ||
   (e.etat === 'tombe' && e.coups === 0) ||
@@ -76,6 +85,9 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   roi: avancerRoi,
   loco: avancerLoco,
   capitaine: avancerCapitaine,
+  fantome: avancerFantome,
+  vampire: avancerAil,
+  follet: avancerFollet,
   piment: avancerPiment,
   ail: avancerAil,
 };
@@ -99,6 +111,7 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   flibustier: avancerFlibustier,
   matelot: avancerMatelot,
   canonnier: avancerCanonnier,
+  zombie: avancerZombie,
 };
 
 export function avancerEnnemi(m: Monde, e: Ennemi): void {
@@ -134,7 +147,8 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   const { l, h } = boite(e);
   // Patate, piment et ail ne font mal qu'en attaquant ; les autres, si on leur rentre dedans.
   const libre = e.type === 'glacon' && e.bouclier <= 0;
-  const plonge = e.type === 'patate' || e.type === 'piment' || e.type === 'ail' || libre;
+  const plonge =
+    e.type === 'patate' || e.type === 'piment' || e.type === 'ail' || e.type === 'vampire' || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))
@@ -306,19 +320,20 @@ function avancerRadis(m: Monde, e: Ennemi): void {
 }
 
 function avancerAil(m: Monde, e: Ennemi): void {
+  const r = e.type === 'vampire' ? VAMPIRE : AIL;
   const j = m.joueur;
   const ecart = j.x - e.x;
   if (e.etat === 'dort') {
-    if (Math.abs(ecart) < AIL.reveil || e.touche > 0) passer(e, 'elan');
+    if (Math.abs(ecart) < r.reveil || e.touche > 0) passer(e, 'elan');
     return;
   }
   if (e.etat === 'elan') {
-    if (e.t < AIL.elan) return;
+    if (e.t < r.elan) return;
     passer(e, 'bond');
     // Une belle courbe : au plus bas sur le héros, puis aussi haut de l'autre côté.
-    const v = (ecart * 2) / AIL.plongeon;
+    const v = (ecart * 2) / r.plongeon;
     e.vx = Math.sign(v || e.dir) * Math.max(1.6, Math.min(4.6, Math.abs(v)));
-    e.vy = (4 * Math.max(30, j.y - 14 - e.y)) / AIL.plongeon;
+    e.vy = (4 * Math.max(30, j.y - 14 - e.y)) / r.plongeon;
     return;
   }
   if (Math.abs(ecart) > 8 && e.etat !== 'bond') e.dir = ecart > 0 ? 1 : -1;
@@ -328,17 +343,17 @@ function avancerAil(m: Monde, e: Ennemi): void {
     e.y = Math.min(SOL - 6, e.y + e.vy);
     // La vitesse s'inverse à mi-chemin.
     if (e.t === 1) e.tour = e.vy;
-    e.vy -= (2 * e.tour) / AIL.plongeon;
-    if (e.t >= AIL.plongeon) passer(e, 'marche');
+    e.vy -= (2 * e.tour) / r.plongeon;
+    if (e.t >= r.plongeon) passer(e, 'marche');
     return;
   }
-  const altitude = SOL - AIL.altitude + Math.sin(e.id * 2 + m.t / 15) * 10;
+  const altitude = SOL - r.altitude + Math.sin(e.id * 2 + m.t / 15) * 10;
   // Il reste à l'écran : on doit pouvoir lui tirer dessus et le voir trembler.
   const but = Math.max(m.camera + 40, Math.min(m.camera + m.largeurVue - 40, j.x - e.dir * 100));
-  e.vx = Math.max(-AIL.vitesse, Math.min(AIL.vitesse, (but - e.x) * 0.05));
+  e.vx = Math.max(-r.vitesse, Math.min(r.vitesse, (but - e.x) * 0.05));
   e.x += e.vx;
   e.y += Math.max(-2.4, Math.min(2.4, (altitude - e.y) * 0.08));
-  if (m.fin > 0 || e.t < AIL.pause || Math.abs(ecart) > AIL.portee) return;
+  if (m.fin > 0 || e.t < r.pause || Math.abs(ecart) > r.portee) return;
   if (Math.abs(e.y - altitude) < 14) passer(e, 'elan');
 }
 
@@ -557,7 +572,8 @@ export function lancer(
     | 'echalote'
     | 'meteore'
     | 'charbon'
-    | 'boulet-fer',
+    | 'boulet-fer'
+    | 'gousse',
   x: number,
   y: number,
   cible: number,
