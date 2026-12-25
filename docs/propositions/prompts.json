@@ -1,41 +1,21 @@
 {
-  "contexte": "Key art for the sign-in page of Foliii, an original collection of games of every kind for children. Original design.\n",
+  "contexte": "Background for the sign-in page of an original collection of games for children.\n",
   "rendus": [
     {
-      "id": "LOG-D-ciel-telephone",
-      "ratio": "9:16",
-      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: a calm wide pastel sky, light blue at the top fading to cream, a few very soft felt clouds, and along the bottom two or three simple rounded felt hills in soft greens with tiny pink flowers. Very empty and quiet. Nothing else.  PORTRAIT phone background. The hills are only in the lowest 25%. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
-    },
-    {
-      "id": "LOG-D-ciel-tablette",
-      "ratio": "4:3",
-      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: a calm wide pastel sky, light blue at the top fading to cream, a few very soft felt clouds, and along the bottom two or three simple rounded felt hills in soft greens with tiny pink flowers. Very empty and quiet. Nothing else.  LANDSCAPE tablet background. The hills are only in the lowest 25%. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
-    },
-    {
-      "id": "LOG-E-motif-telephone",
-      "ratio": "9:16",
-      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: flat-lay seen straight from above: small felt objects about playing in general, neatly scattered with regular generous spacing like a wrapping paper pattern on a plain pastel sky-blue felt cloth: game controller, dice, star, puzzle piece, playing card with a heart, trophy, crown, key, magnifying glass, lightning bolt, small flag, chess knight, pink flower, green leaf. All about the same small size, low contrast, calm.  PORTRAIT phone background.  Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
-    },
-    {
-      "id": "LOG-E-motif-tablette",
-      "ratio": "4:3",
-      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: flat-lay seen straight from above: small felt objects about playing in general, neatly scattered with regular generous spacing like a wrapping paper pattern on a plain pastel sky-blue felt cloth: game controller, dice, star, puzzle piece, playing card with a heart, trophy, crown, key, magnifying glass, lightning bolt, small flag, chess knight, pink flower, green leaf. All about the same small size, low contrast, calm.  LANDSCAPE tablet background.  Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
-    },
-    {
-      "id": "LOG-F-porte-telephone",
+      "id": "LOG-E2-motif-telephone",
       "ratio": "9:16",
       "references": [
-        "style-piquou.png"
+        "E-tel.png"
       ],
-      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: one big round-topped felt door, mint green and cream with a star keystone, standing wide open on a small soft grassy mound with a few pink flowers, warm golden magical light and a few small glowing stars streaming out of it, nothing recognisable inside, only light. Beside the door, waiting to welcome us, Piquou the kawaii felt cactus in a terracotta pot with a pink flower (see attached). Behind: plain pastel blue to cream sky, very soft clouds.  PORTRAIT phone background. The whole door and Piquou are complete and centred between 17% and 45% of the height; the top 17% is empty sky; everything below 45% is plain soft green felt grass, because a card will cover it. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
+      "texte": "Same style, same light, same plain pastel sky-blue felt cloth and same kind of small felt objects as the attached image (controller, dice, star, puzzle piece, heart card, trophy, crown, key, magnifying glass, lightning bolt, flag, chess knight, flower, leaf), each object complete, all different neighbours, all at natural small size, varied pastel colours, even soft light over the whole image, no strong shadow or dark corner. PORTRAIT. Change the arrangement: objects are scattered ONLY in the top 11% of the image and in the bottom 22% of the image. Everything between is completely EMPTY plain cloth. The empty area is only plain felt cloth. NO text, NO letters, NO logo, NO buttons, NO frame, NO animals."
     },
     {
-      "id": "LOG-F-porte-tablette",
-      "ratio": "4:3",
+      "id": "LOG-E2-motif-tablette",
+      "ratio": "16:9",
       "references": [
-        "style-piquou.png"
+        "E-tab.png"
       ],
-      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: one big round-topped felt door, mint green and cream with a star keystone, standing wide open on a small soft grassy mound with a few pink flowers, warm golden magical light and a few small glowing stars streaming out of it, nothing recognisable inside, only light. Beside the door, waiting to welcome us, Piquou the kawaii felt cactus in a terracotta pot with a pink flower (see attached). Behind: plain pastel blue to cream sky, very soft clouds.  LANDSCAPE tablet background. The door and Piquou stand complete in the LEFT half; the RIGHT half is only sky and grass, because a card will cover it. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
+      "texte": "Same style, same light, same plain pastel sky-blue felt cloth and same kind of small felt objects as the attached image (controller, dice, star, puzzle piece, heart card, trophy, crown, key, magnifying glass, lightning bolt, flag, chess knight, flower, leaf), each object complete, all different neighbours, all at natural small size, varied pastel colours, even soft light over the whole image, no strong shadow or dark corner. LANDSCAPE. Change the arrangement: objects are evenly scattered over the left third and over the right third of the image, from top to bottom. The central third is completely EMPTY plain cloth from top to bottom. The empty area is only plain felt cloth. NO text, NO letters, NO logo, NO buttons, NO frame, NO animals."
     }
   ]
 }
