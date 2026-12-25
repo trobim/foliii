@@ -78,7 +78,7 @@
   word-spacing: -0.5em;
 }
 .etoile {
-  right: calc(max(10px, env(safe-area-inset-right)) + 62px);
+  right: calc(max(12px, env(safe-area-inset-right)) + 64px);
 }
 .etoile img {
   height: 24px;

@@ -72,7 +72,14 @@ import { Peintre } from './rendu/peintre';
 import type { Bouton } from './regles';
 import { chargerImage, chargerPlanches } from './rendu/sprites';
 import { musiqueDe, Sons } from './sons';
-import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
+import {
+  brancherVolumes,
+  garderAJour,
+  garderHorsLigne,
+  icone,
+  montrerVolumes,
+  type Icone,
+} from '@foliii/navigateur';
 import {
   DifficulteMetalSchema,
   NIVEAUX_METAL,
@@ -207,6 +214,10 @@ let cadeaux = 0;
 let pasJoues = 0;
 /** D'où l'on est entré dans chaque page, pour sa flèche de retour ou sa croix. */
 const origines: Partial<Record<Ecran, Ecran>> = {};
+
+// Les mêmes petits dessins que dans les menus des autres jeux.
+for (const e of document.querySelectorAll<HTMLElement>('[data-icone]'))
+  e.innerHTML = icone(e.dataset.icone as Icone);
 
 const sons = new Sons();
 const clavier = new Clavier(() => ecran === 'jeu');
@@ -407,7 +418,7 @@ function phraseGarde(): string {
 
 function boutons(): HTMLElement[] {
   const liste = document.querySelectorAll<HTMLElement>(
-    '.ecran:not([hidden]) :is(button:not([disabled]), a):not([hidden])',
+    '.ecran:not([hidden]) :is(button:not([disabled]), a, input):not([hidden])',
   );
   // La flèche de retour, la croix et le menu passent en dernier.
   const apres = (b: HTMLElement) => Number(b.matches('.retour, .fermer, .menu'));
@@ -580,14 +591,6 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     onglet = b.dataset.onglet as Onglet;
     rafraichir();
   },
-  son: () => {
-    sons.basculer();
-    montrerOptions();
-  },
-  musique: () => {
-    sons.basculerMusique();
-    montrerOptions();
-  },
   secousses: () => {
     peintre.calme = !peintre.calme;
     try {
@@ -606,13 +609,9 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
 };
 function montrerOptions(): void {
   // Les mêmes interrupteurs servent dans les options et dans la pause.
-  const dire = (quoi: string, oui: boolean): void => {
-    for (const b of document.querySelectorAll(`[data-fait=${quoi}]`))
-      b.setAttribute('aria-checked', String(oui));
-  };
-  dire('son', !sons.muet);
-  dire('musique', !sons.sansMusique);
-  dire('secousses', !peintre.calme);
+  montrerVolumes(document, sons.volumes);
+  for (const b of document.querySelectorAll('[data-fait=secousses]'))
+    b.setAttribute('aria-checked', String(!peintre.calme));
   for (const p of document.querySelectorAll('.commandes')) p.textContent = aide();
   $('#difficultes').innerHTML = htmlDifficultes(difficulte());
   if (ecran === 'pause') {
@@ -621,9 +620,15 @@ function montrerOptions(): void {
   }
 }
 
+brancherVolumes($('#ecrans'), sons.volumes, (quoi, fini) => {
+  sons.reveiller();
+  sons.suivre();
+  // Un coup de feu pour entendre la force choisie.
+  if (quoi === 'son' && fini) sons.essai();
+});
 $('#ecrans').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button, a');
-  if (!b) return;
+  if (!b || b.dataset.son) return;
   sons.reveiller();
   const { va, fait, heros, niveau, monde: page, partie: id, jeter, difficulte: dur } = b.dataset;
   manquePlace = false;
@@ -698,7 +703,7 @@ window.addEventListener('keydown', (e) => {
     else flecheRetour();
   } else if (ecran !== 'jeu' && e.code.startsWith('Arrow')) {
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown') monter(e.code === 'ArrowDown' ? 1 : -1);
-    else deplacerChoix(e.code === 'ArrowRight' ? 1 : -1);
+    else versLeCote(e.code === 'ArrowRight' ? 1 : -1);
     e.preventDefault();
   }
 });
@@ -711,6 +716,15 @@ function flecheRetour(): void {
 function monter(sens: 1 | -1): void {
   if (ecran === 'records') $('#classement').scrollBy({ top: sens * 92 });
   else deplacerChoix(sens);
+}
+
+/** Gauche et droite : la force sur un curseur, le bouton d'à côté ailleurs. */
+function versLeCote(sens: 1 | -1): void {
+  const c = document.activeElement;
+  if (!(c instanceof HTMLInputElement)) return deplacerChoix(sens);
+  if (sens > 0) c.stepUp();
+  else c.stepDown();
+  for (const genre of ['input', 'change']) c.dispatchEvent(new Event(genre, { bubbles: true }));
 }
 
 function deplacerChoix(sens: 1 | -1): void {
@@ -734,8 +748,8 @@ function manette(): Commande {
   if (neuf('pause') && ecran === 'pause') aller('jeu');
   else if (neuf('pause')) pause();
   else if (ecran !== 'jeu') {
-    if (neuf('droite')) deplacerChoix(1);
-    else if (neuf('gauche')) deplacerChoix(-1);
+    if (neuf('droite')) versLeCote(1);
+    else if (neuf('gauche')) versLeCote(-1);
     else if (neuf('bas')) monter(1);
     else if (neuf('haut')) monter(-1);
     else if (neuf('saut') || neuf('solo')) (document.activeElement as HTMLElement | null)?.click();

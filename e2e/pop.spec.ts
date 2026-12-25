@@ -99,6 +99,14 @@ test('Popcorn Pop : le menu, l’aide et la pause', async ({ page }) => {
   await expect(musique).toBeChecked();
   await musique.click();
   await expect(musique).not.toBeChecked();
+  // Le curseur descend à zéro quand c'est coupé ; le bouger rallume, et le choix est gardé.
+  const force = fenetre.getByRole('slider', { name: 'Musique' });
+  await expect(force).toHaveValue('0');
+  await force.fill('80');
+  await expect(musique).toBeChecked();
+  await page.reload();
+  await bouton(page, 'Menu').click();
+  await expect(force).toHaveValue('80');
   await bouton(page, 'Aide').click();
   await bouton(page, 'Fais rouler les pastèques').click();
   await expect(fenetre).toContainText('elles sortent par le bas');
@@ -116,7 +124,7 @@ test('Popcorn Pop : le menu, l’aide et la pause', async ({ page }) => {
   await bouton(page, 'OK').click();
   await bouton(page, 'Pause').click();
   await expect(fenetre).toContainText('Fais rouler les pastèques');
-  await expect(musique).not.toBeChecked();
+  await expect(force).toHaveValue('80');
   await bouton(page, 'Reprendre').click();
   await expect(fenetre).toBeHidden();
 });
@@ -244,7 +252,7 @@ test('Popcorn Pop : le loto du jour, la guirlande et le classement', async ({ pa
   await page.screenshot({ path: 'test-results/pop-loto-deja.png' });
   await bouton(page, 'OK').click();
 
-  await bouton(page, 'Copains').click();
+  await bouton(page, 'Classement').click();
   await expect(page.getByText(/Encore 4.501 points pour doubler Tom\./)).toBeVisible();
   await page.screenshot({ path: 'test-results/pop-classement.png' });
   await bouton(page, 'Puzzle').click();

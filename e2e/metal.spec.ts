@@ -53,8 +53,38 @@ test('Popcorn Metal : créer une partie, jouer, quitter et la retrouver @fumee',
   await expect(son).toBeChecked();
   await son.click();
   await expect(son).not.toBeChecked();
+  await page.locator('.ecran:not([hidden])').getByRole('slider', { name: 'SON' }).fill('30');
+  await expect(son).toBeChecked();
   await page.screenshot({ path: 'test-results/metal-pause.png' });
   await expect(bouton(page, 'REPRENDRE')).toBeVisible();
+  await expect(page.locator('#titre-pause ~ .tuiles').getByRole('link')).toHaveText(
+    /CHANGER DE JEU/,
+  );
+  expect(erreurs).toEqual([]);
+});
+
+test('Popcorn Metal : un ancien « Son » coupé coupe aussi la musique, une seule fois', async ({
+  page,
+}) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.evaluate(() => localStorage.setItem('popcorn-metal.muet', '1'));
+  await page.reload();
+  const menu = page.locator('.ecran:not([hidden])');
+  await bouton(page, 'Menu').click();
+  const musique = menu.getByRole('switch', { name: 'MUSIQUE' });
+  await expect(menu.getByRole('switch', { name: 'SON' })).not.toBeChecked();
+  await expect(musique).not.toBeChecked();
+  // Tout se règle au clavier (et à la manette, qui passe par le même chemin).
+  await musique.press('Enter');
+  await expect(musique).toBeChecked();
+  const force = menu.getByRole('slider', { name: 'MUSIQUE' });
+  await force.press('ArrowRight');
+  await expect(force).toHaveValue('60');
+  await expect(force).toBeFocused();
+  await page.reload();
+  await bouton(page, 'Menu').click();
+  await expect(force).toHaveValue('60');
   expect(erreurs).toEqual([]);
 });
 
@@ -161,7 +191,7 @@ test('Popcorn Metal : le menu et les records se referment comme partout', async 
   await expect(page.getByRole('switch', { name: 'SECOUSSES' })).toBeVisible();
   await expect(page.locator('.commandes').first()).not.toBeEmpty();
   await page.screenshot({ path: 'test-results/metal-menu.png' });
-  await bouton(page, 'RECORDS').click();
+  await bouton(page, 'CLASSEMENT').click();
   await bouton(page, 'Fermer').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
 });
@@ -352,7 +382,7 @@ test('Popcorn Metal : les mondes se tournent comme des pages, le train se joue, 
 
 test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ page }) => {
   await bouton(page, 'Menu').click();
-  await bouton(page, 'RECORDS').click();
+  await bouton(page, 'CLASSEMENT').click();
   await expect(page.locator('#astuce')).toContainText('Connecte-toi');
   const potager = (score: number, heros: string) => ({ potager: { score, heros } });
   const lignes = [
@@ -377,7 +407,7 @@ test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ 
   );
   await page.reload();
   await bouton(page, 'Menu').click();
-  await bouton(page, 'RECORDS').click();
+  await bouton(page, 'CLASSEMENT').click();
   const rangs = page.locator('#classement li');
   await expect(rangs).toHaveCount(2);
   await expect(rangs.nth(0)).toContainText('Tom');
@@ -394,7 +424,7 @@ test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ 
   await page.route('**/api/metal/classement', (r) => r.fulfill({ status: 401, json: {} }));
   await bouton(page, 'Fermer').click();
   await bouton(page, 'Menu').click();
-  await bouton(page, 'RECORDS').click();
+  await bouton(page, 'CLASSEMENT').click();
   await expect(page.locator('#astuce')).toContainText('Reconnecte-toi');
   await bouton(page, 'Fermer').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
