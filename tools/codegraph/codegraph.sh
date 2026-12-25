@@ -21,6 +21,8 @@ if [ ! -d "$outil" ]; then
   npm ci --prefix "$tmp" --ignore-scripts --no-audit --no-fund >&2
   # Deux appels en même temps : le premier arrivé gagne, l'autre jette sa copie.
   mv -T "$tmp" "$outil" 2>/dev/null || [ -d "$outil" ]
+  # `exec` plus bas ne déclenche pas le trap : on nettoie ici.
+  rm -rf "$tmp"
 fi
 cg="$outil/node_modules/.bin/codegraph"
 
