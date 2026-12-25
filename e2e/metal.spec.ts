@@ -117,3 +117,14 @@ test('Popcorn Metal : effacée ailleurs, une partie n’en fait pas effacer une 
   await expect(page.locator('[data-partie]')).toHaveCount(1);
   expect(effacees).toEqual([]);
 });
+
+test('Popcorn Metal : au doigt, le plein écran commence dès le titre', async ({ page }) => {
+  const plein = () => page.evaluate(() => document.fullscreenElement !== null);
+  expect(await plein()).toBe(false);
+  await bouton(page, 'OPTIONS').tap();
+  await expect.poll(plein).toBe(true);
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'options');
+  await bouton(page, 'Retour').tap();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
+  expect(await plein()).toBe(true);
+});

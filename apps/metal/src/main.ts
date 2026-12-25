@@ -263,7 +263,6 @@ function jouer(): void {
     : ouvrir(p, niveauVu, graine);
   peintre.vider();
   ajuster();
-  if (auDoigt) pleinEcran();
   aller('jeu');
 }
 
@@ -282,8 +281,14 @@ function rangerTemps(): void {
   parties.modifier(courante, (p) => ({ ...p, joue: p.joue + secondes }));
 }
 
-/** Sur téléphone, on gagne la barre du navigateur. Safari sur iPhone refuse : tant pis. */
-function pleinEcran(): void {
+/**
+ * Au doigt, le premier toucher cache la barre du navigateur, dès le titre : un navigateur n'accepte
+ * le plein écran qu'après un toucher. Safari sur iPhone refuse : tant pis.
+ */
+function pleinEcran(e: PointerEvent): void {
+  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  // On quitte le jeu : inutile de faire clignoter l'écran.
+  if ((e.target as Element).closest('[data-fait=partir]')) return;
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
 }
 
@@ -426,6 +431,7 @@ window.addEventListener(
   },
   { capture: true },
 );
+window.addEventListener('pointerup', pleinEcran, { capture: true });
 window.addEventListener('keydown', (e) => {
   sons.reveiller();
   if (e.code === 'Escape' || e.code === 'KeyP') {
