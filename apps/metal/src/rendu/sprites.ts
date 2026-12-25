@@ -1,13 +1,34 @@
+import type { NiveauMetal } from '@foliii/protocol';
 import atlasUrl from './images/atlas.png';
 import cielUrl from './images/ciel.png';
-import fiche from './atlas.json';
+import cielSerreUrl from './images/ciel-serre.png';
+import serreUrl from './images/serre.png';
+import ficheCommune from './atlas.json';
+import ficheSerre from './serre.json';
 
-export type NomSprite = keyof typeof fiche;
+export type NomSprite = keyof typeof ficheCommune | keyof typeof ficheSerre;
 export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
+type Atlas = Record<Teinte, CanvasImageSource>;
+type Feuille = 'commune' | 'serre';
+
+/** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
+type Fiche = [number, number, number, number, number, number];
+const FICHES = new Map<string, { feuille: Feuille; f: Fiche }>();
+for (const [feuille, fiches] of [
+  ['commune', ficheCommune],
+  ['serre', ficheSerre],
+] as const)
+  for (const [nom, f] of Object.entries(fiches)) FICHES.set(nom, { feuille, f: f as Fiche });
+const ficheDe = (nom: NomSprite): { feuille: Feuille; f: Fiche } => FICHES.get(nom)!;
+
+/**
+ * La feuille commune (héros, premiers légumes, jardin) est là dès le titre ; celle des autres
+ * niveaux se charge quand on y entre.
+ */
 export interface Planches {
-  ciel: HTMLImageElement;
-  atlas: Record<Teinte, CanvasImageSource>;
+  ciels: Partial<Record<NiveauMetal, HTMLImageElement>>;
+  atlas: { commune: Atlas } & Partial<Record<Feuille, Atlas>>;
 }
 
 async function charger(url: string): Promise<HTMLImageElement> {
@@ -29,24 +50,35 @@ function teinter(image: HTMLImageElement, couleur: string): HTMLCanvasElement {
   return c;
 }
 
+const teintes = (atlas: HTMLImageElement): Atlas => ({
+  normal: atlas,
+  // Un légume touché clignote en blanc.
+  blanc: teinter(atlas, 'rgba(255, 255, 255, 0.75)'),
+  // Un boss est énorme et touché sans arrêt : un éclat très doux, jamais un écran qui clignote.
+  pale: teinter(atlas, 'rgba(255, 220, 160, 0.16)'),
+  // La guitare de rage, froide.
+  eteint: teinter(atlas, 'rgba(24, 20, 34, 0.55)'),
+  // Juste derrière les héros : un peu assombri, pour que l'action ressorte.
+  proche: teinter(atlas, 'rgba(26, 24, 46, 0.42)'),
+  // Le plan du milieu est noyé dans la brume bleue de la nuit.
+  loin: teinter(atlas, 'rgba(44, 58, 78, 0.5)'),
+});
+
 export async function chargerPlanches(): Promise<Planches> {
   const [atlas, ciel] = await Promise.all([charger(atlasUrl), charger(cielUrl)]);
-  return {
-    ciel,
-    atlas: {
-      normal: atlas,
-      // Un légume touché clignote en blanc.
-      blanc: teinter(atlas, 'rgba(255, 255, 255, 0.75)'),
-      // Le tank est énorme et touché sans arrêt : un éclat très doux, jamais un écran qui clignote.
-      pale: teinter(atlas, 'rgba(255, 220, 160, 0.16)'),
-      // La guitare de rage, froide.
-      eteint: teinter(atlas, 'rgba(24, 20, 34, 0.55)'),
-      // Juste derrière les héros : un peu assombri, pour que l'action ressorte.
-      proche: teinter(atlas, 'rgba(26, 24, 46, 0.42)'),
-      // Le plan du milieu est noyé dans la brume bleue de la nuit.
-      loin: teinter(atlas, 'rgba(44, 58, 78, 0.5)'),
-    },
-  };
+  return { ciels: { potager: ciel }, atlas: { commune: teintes(atlas) } };
+}
+
+const EN_PLUS: Partial<Record<NiveauMetal, { feuille: Feuille; atlas: string; ciel: string }>> = {
+  serre: { feuille: 'serre', atlas: serreUrl, ciel: cielSerreUrl },
+};
+/** Les dessins d'un niveau ; rejeté sans réseau, on peut alors réessayer. */
+export async function chargerNiveau(p: Planches, niveau: NiveauMetal): Promise<void> {
+  const plus = EN_PLUS[niveau];
+  if (!plus || p.ciels[niveau]) return;
+  const [atlas, ciel] = await Promise.all([charger(plus.atlas), charger(plus.ciel)]);
+  p.atlas[plus.feuille] ??= teintes(atlas);
+  p.ciels[niveau] = ciel;
 }
 
 /** Hauteur du premier pixel plein de chaque colonne d'un sprite (pour y poser des flammes). */
@@ -65,11 +97,8 @@ export function silhouette(p: Planches, nom: NomSprite): number[] {
   });
 }
 
-/** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
-type Fiche = [number, number, number, number, number, number];
-
 export function taille(nom: NomSprite): { l: number; h: number } {
-  const f = fiche[nom] as Fiche;
+  const { f } = ficheDe(nom);
   return { l: f[2], h: f[3] };
 }
 
@@ -90,8 +119,10 @@ export function poser(
   y: number,
   o: OptionsSprite = {},
 ): void {
-  const [sx, sy, l, h, ax, ay] = fiche[nom] as Fiche;
-  const image = p.atlas[o.teinte ?? 'normal'];
+  const { feuille, f } = ficheDe(nom);
+  const [sx, sy, l, h, ax, ay] = f;
+  const image = p.atlas[feuille]?.[o.teinte ?? 'normal'];
+  if (!image) return;
   const ex = o.echelleX ?? 1;
   const ey = o.echelleY ?? 1;
   if (!o.retourne && !o.angle && ex === 1 && ey === 1) {
@@ -116,8 +147,11 @@ export function morceau(
   y: number,
   teinte: Teinte = 'normal',
 ): void {
-  const [sx, sy] = fiche[nom] as Fiche;
+  const { feuille, f } = ficheDe(nom);
+  const [sx, sy] = f;
+  const image = p.atlas[feuille]?.[teinte];
+  if (!image) return;
   const { l, h } = source;
   const [dx, dy] = [Math.round(x), Math.round(y)];
-  ctx.drawImage(p.atlas[teinte], sx + source.x, sy + source.y, l, h, dx, dy, l, h);
+  ctx.drawImage(image, sx + source.x, sy + source.y, l, h, dx, dy, l, h);
 }

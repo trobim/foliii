@@ -1,0 +1,101 @@
+"""Prépare les images des menus de Popcorn Metal.
+
+    python3 tools/metal/menus.py <dossier popcorn-metal des fichiers du projet> apps/metal/src/menus/images
+
+Fonds et objets : planches Gemini MS7-* (dossier planches). Portraits, vignettes et icônes :
+découpés dans les rendus de menus validés par Fabio (PM-7c, PM-8b, PM-9b, NV-2).
+Demande Pillow et numpy.
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+SOURCE, SORTIE = Path(sys.argv[1]), Path(sys.argv[2])
+SORTIE.mkdir(parents=True, exist_ok=True)
+
+
+def planche(nom):
+    return Image.open(SOURCE / "planches" / f"{nom}.png").convert("RGB")
+
+
+def rendu(nom):
+    return Image.open(SOURCE / f"{nom}.jpg").convert("RGB")
+
+
+def sauver(image, nom, qualite=80):
+    image.save(SORTIE / f"{nom}.webp", quality=qualite, method=6)
+
+
+def sans_magenta(image):
+    """Fond magenta enlevé, reflet magenta du bord ramené vers le vert."""
+    a = np.asarray(image).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    magenta = np.minimum(r, b) - g
+    alpha = np.where(magenta > 70, 0, 255)
+    trop = np.clip(magenta - 25, 0, None)
+    rgb = np.clip(np.stack([r - trop, g, b - trop], -1), 0, 255)
+    return Image.fromarray(np.dstack([rgb, alpha]).astype(np.uint8), "RGBA")
+
+
+def objet(image, boite, hauteur, nom):
+    o = image.crop(boite)
+    o = o.crop(o.getchannel("A").getbbox())
+    sauver(o.resize((round(o.width * hauteur / o.height), hauteur), Image.Resampling.BOX), nom, 85)
+
+
+def icone(image, boite, nom):
+    """Petit dessin sur un fond presque uni : on efface le fond depuis les bords."""
+    i = image.crop(boite)
+    repere = (255, 0, 255)
+    for x in range(0, i.width, 3):
+        for y in (0, i.height - 1):
+            ImageDraw.floodfill(i, (x, y), repere, thresh=48)
+    for y in range(0, i.height, 3):
+        for x in (0, i.width - 1):
+            ImageDraw.floodfill(i, (x, y), repere, thresh=48)
+    a = np.asarray(i)
+    alpha = np.where((a == repere).all(-1), 0, 255).astype(np.uint8)
+    o = Image.fromarray(np.dstack([a, alpha]), "RGBA")
+    sauver(o.crop(o.getchannel("A").getbbox()), nom, 90)
+
+
+for nom in ("titre", "carte", "victoire"):
+    sauver(planche(f"MS7-fond-{nom}").resize((1200, 670), Image.Resampling.LANCZOS), f"fond-{nom}", 72)
+heros = planche("MS7-fond-heros")
+sauver(heros.crop((0, 0, 712, 768)), "scene", 74)
+sauver(heros.crop((745, 0, 1376, 768)), "coulisses", 60)
+
+for nom in ("popcorn", "chocolat"):
+    objet(sans_magenta(planche(f"MS7-{nom}-victoire")), (0, 0, 1024, 1024), 420, f"{nom}-victoire")
+objets = sans_magenta(planche("MS7-objets"))
+objet(objets, (0, 60, 800, 330), 130, "victoire")
+objet(objets, (800, 0, 1376, 380), 230, "pause")
+objet(objets, (0, 384, 440, 768), 150, "citrouille")
+objet(objets, (440, 384, 860, 768), 150, "citrouille-eteinte")
+objet(objets, (900, 384, 1376, 768), 110, "cadenas")
+
+parties = rendu("PM-9b-parties")
+sauver(parties.crop((166, 194, 412, 374)), "portrait-popcorn")
+sauver(parties.crop((573, 194, 819, 374)), "portrait-chocolat")
+sauver(parties.crop((166, 448, 442, 572)), "vue-potager")
+serre = rendu("NV-2-serre").crop((300, 90, 980, 396))
+sauver(serre.resize((276, 124), Image.Resampling.LANCZOS), "vue-serre")
+fiches = rendu("PM-8b-heros")
+sauver(fiches.crop((808, 366, 958, 528)), "ombre-1")
+sauver(fiches.crop((1101, 366, 1251, 528)), "ombre-2")
+
+menu = rendu("PM-7c-menu")
+icone(menu, (186, 476, 254, 524), "cassette")
+icone(menu, (186, 558, 254, 614), "tete-popcorn")
+icone(menu, (494, 558, 562, 614), "tete-chocolat")
+icone(menu, (186, 642, 242, 698), "engrenage")
+icone(parties, (430, 150, 480, 204), "poubelle")
+icone(parties, (174, 582, 216, 624), "drapeau")
+icone(parties, (282, 582, 324, 624), "etoile")
+icone(parties, (388, 582, 430, 624), "horloge")
+icone(fiches, (752, 602, 796, 644), "vie")
+icone(fiches, (752, 648, 796, 694), "vitesse")
+icone(fiches, (750, 698, 798, 738), "force")

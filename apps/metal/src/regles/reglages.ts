@@ -3,7 +3,8 @@
  * simulation (60 par seconde).
  */
 export type Heros = 'popcorn' | 'chocolat';
-export type TypeEnnemi = 'patate' | 'pois' | 'tomate' | 'tank';
+export type TypeEnnemi =
+  'patate' | 'pois' | 'tomate' | 'tank' | 'piment' | 'aubergine' | 'oignon' | 'brocolosse';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -29,6 +30,11 @@ export interface ReglageHeros {
 export const HEROS: Record<Heros, ReglageHeros> = {
   popcorn: { vitesse: 2.5, saut: 6.9, sauts: 2, vie: 8, cadence: 6, cadenceBonus: 6 },
   chocolat: { vitesse: 2.05, saut: 7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
+};
+/** Points forts montrés sur la page des héros, de 1 à 5 (à accorder avec HEROS et les armes). */
+export const FORCES: Record<Heros, { vie: number; vitesse: number; force: number }> = {
+  popcorn: { vie: 3, vitesse: 4, force: 3 },
+  chocolat: { vie: 5, vitesse: 3, force: 4 },
 };
 export const BOITE_HEROS = { l: 26, h: 50 };
 /** Angle du tir, héros tourné vers la droite. */
@@ -75,6 +81,42 @@ export const ROQUETTE = {
   rayon: 48,
   duree: 90,
 };
+/**
+ * Le butin : les légumes écrasés lâchent des écrous d'or qui remplissent la jauge d'arme. Elle se
+ * vide toute seule (`fuite` par pas) : plus on enchaîne, plus l'arme reste forte.
+ */
+export const ECROUS = {
+  paliers: [6, 16],
+  max: 26,
+  fuite: 1 / 110,
+  /** Un cran gagné ne se perd que nettement sous son palier : pas de clignotement. */
+  marge: 3,
+  aimant: 80,
+  duree: 60 * 9,
+  points: 10,
+};
+/** Les armes que lâchent certains légumes. Comme le maïs doré, elles ne durent qu'un moment. */
+export type Fusil = 'pois' | 'flammes' | 'bulbes' | 'couvercle';
+export const FUSILS = {
+  pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
+  flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
+  bulbes: { cadence: 24, vitesse: 6.4, degats: 5, reste: 160, eventail: [0] },
+  couvercle: { cadence: 28, vitesse: 7, degats: 3, reste: 64, eventail: [0] },
+} as const satisfies Record<
+  Fusil,
+  { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
+>;
+export const BULBE = { gravite: 0.2, elan: 2.2, souffle: 4, rayon: 56 };
+export const DUREE_FUSIL = 60 * 9;
+/** Un légume armé lâche son arme si aucune n'est tombée depuis tant de légumes écrasés. */
+export const FUSIL_TOUS_LES = 5;
+/** Crans de l'arme : gros tirs dès 1 (voir GROS_TIR), cadence dès 2, tir double dès 3. */
+export const ARME = { rapide: 2, cadence: 0.82, double: 3, ecart: 0.11, max: 6 };
+/** Un tir sur `tous` devient énorme, un peu plus souvent à chaque cran. */
+export const GROS_TIR = {
+  popcorn: { tous: 5, degats: 3 },
+  chocolat: { tous: 3, degats: 8, souffle: 5, rayon: 72 },
+};
 export const RAGE = { max: 100, parDegat: 1.3, degats: 14, rayon: 330, invincible: 60 };
 
 export interface ReglageEnnemi {
@@ -82,16 +124,53 @@ export interface ReglageEnnemi {
   l: number;
   h: number;
   points: number;
+  /** Écrous d'or lâchés ; 1 par défaut. */
+  ecrous?: number;
+  /** L'arme qu'il peut lâcher. */
+  fusil?: Fusil;
+  /** Un boss finit le niveau ; `garde` : à quelle distance devant lui le héros est repoussé. */
+  boss?: { garde: number };
 }
 export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   patate: { vie: 3, l: 28, h: 36, points: 100 },
-  pois: { vie: 5, l: 24, h: 48, points: 150 },
-  tomate: { vie: 2, l: 30, h: 32, points: 120 },
-  tank: { vie: 190, l: 132, h: 84, points: 5000 },
+  pois: { vie: 5, l: 24, h: 48, points: 150, ecrous: 2, fusil: 'pois' },
+  tomate: { vie: 2, l: 30, h: 32, points: 120, fusil: 'flammes' },
+  tank: { vie: 190, l: 132, h: 84, points: 5000, boss: { garde: 58 } },
+  piment: { vie: 2, l: 30, h: 26, points: 130, fusil: 'flammes' },
+  aubergine: { vie: 7, l: 34, h: 54, points: 250, ecrous: 3, fusil: 'couvercle' },
+  oignon: { vie: 4, l: 32, h: 38, points: 160, ecrous: 2, fusil: 'bulbes' },
+  brocolosse: { vie: 270, l: 104, h: 116, points: 8000, boss: { garde: 56 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
 export const TOMATE = { vitesse: 2.3, portee: 46, meche: 34, rayon: 52, degatsLegumes: 4 };
+/** Vole au-dessus de la mêlée, tremble, puis pique droit sur le héros. */
+export const PIMENT = { altitude: 150, vitesse: 1.7, portee: 170, pause: 70, elan: 28, pique: 4.4 };
+/** Son couvercle arrête les tirs de face : on le casse, ou on passe derrière elle. */
+export const AUBERGINE = {
+  bouclier: 9,
+  vitesse: 0.75,
+  portee: 66,
+  elan: 30,
+  repos: 60,
+  demiTour: 45,
+};
+export const OIGNON = { portee: 460, pause: 120, visee: 34, gravite: 0.13, elan: 5.6 };
+export const BROCOLOSSE = {
+  repos: 58,
+  visee: 48,
+  recul: 1.5,
+  gravite: 0.13,
+  /** Onde de choc au ras du sol, à sauter. */
+  onde: 3.7,
+  ecartOndes: 62,
+  main: [50, 104] as const,
+};
+export const ONDE = { h: 20 };
+/** Jets de gaz de la serre : ils crachotent, brûlent, s'éteignent. */
+export const FLAMME = { periode: 210, alerte: 45, duree: 70, l: 26, h: 84 };
+/** Les vitres craquent sous les pattes, tombent, puis reviennent. */
+export const VERRE = { tient: 48, revient: 260 };
 export const TANK = {
   repos: 55,
   visee: 45,

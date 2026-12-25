@@ -111,6 +111,7 @@ describe('erreurs', () => {
         'cadeauImpossible',
         'cabanePleine',
         'tropDEmojis',
+        'partieInvalide',
       ].sort(),
     );
     for (const code of CODES_ERREUR) {

@@ -1,4 +1,4 @@
-import type { Evenement } from './regles';
+import { ENNEMIS, type Evenement, type Fusil } from './regles';
 
 /**
  * Tous les sons sont fabriqués par le navigateur (aucun fichier) : musique et riffs composés pour
@@ -7,6 +7,8 @@ import type { Evenement } from './regles';
 const MI = 82.41;
 const hz = (n: number): number => MI * 2 ** (n / 12);
 const CLE_MUET = 'popcorn-metal.muet';
+const CLE_SANS_MUSIQUE = 'popcorn-metal.sans-musique';
+const VOLUME_MUSIQUE = 0.34;
 
 type Riff = { double: number; notes: (number | null)[]; caisse: number[]; grosse: number[] };
 /** Un double croche par case. `null` : on laisse sonner. */
@@ -21,7 +23,19 @@ const JARDIN: Riff = {
   caisse: [4, 12],
   grosse: [0, 3, 6, 8, 11],
 };
-const TANK: Riff = {
+/** La serre : plus lourd et plus lent, avec un ricanement en haut du manche. */
+const SERRE: Riff = {
+  double: 60 / 132 / 4,
+  notes: [
+    ...[0, null, null, 0, 1, null, 0, null, 6, null, 5, null, 1, null, 0, null],
+    ...[0, null, null, 0, 1, null, 0, null, 8, 7, 6, 5, 4, null, 3, null],
+    ...[0, null, null, 0, 1, null, 0, null, 6, null, 5, null, 1, null, 0, null],
+    ...[3, null, null, 3, 4, null, 3, null, -2, -1, 0, 1, 12, null, 11, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 7, 8, 10],
+};
+const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
     ...[0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0, 1, 6, null, 5, null],
@@ -31,6 +45,9 @@ const TANK: Riff = {
   grosse: [0, 2, 4, 6, 8, 10, 12, 14],
 };
 const SOLO = [24, 27, 29, 30, 31, 34, 36, 39, 36, 39, 41, 43];
+
+const RIFFS = { potager: JARDIN, serre: SERRE, boss: BOSS };
+export type Musique = keyof typeof RIFFS;
 
 export class Sons {
   private ctx: AudioContext | null = null;
@@ -43,9 +60,11 @@ export class Sons {
   private prochain = 0;
   private dernierTir = 0;
   muet: boolean;
+  sansMusique: boolean;
 
   constructor() {
     this.muet = lire(CLE_MUET) === '1';
+    this.sansMusique = lire(CLE_SANS_MUSIQUE) === '1';
     setInterval(() => this.avancerMusique(), 60);
   }
 
@@ -58,7 +77,7 @@ export class Sons {
       const limite = ctx.createDynamicsCompressor();
       limite.connect(ctx.destination);
       this.sortie = gain(ctx, this.muet ? 0 : 0.7, limite);
-      this.musique = gain(ctx, 0.34, this.sortie);
+      this.musique = gain(ctx, this.sansMusique ? 0 : VOLUME_MUSIQUE, this.sortie);
       this.guitare = ampli(ctx, this.musique);
       this.bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = this.bruit.getChannelData(0);
@@ -77,8 +96,14 @@ export class Sons {
     if (this.ctx) this.sortie.gain.value = this.muet ? 0 : 0.7;
   }
 
-  jouerMusique(quoi: 'jardin' | 'tank' | null): void {
-    const riff = quoi === 'jardin' ? JARDIN : quoi === 'tank' ? TANK : null;
+  basculerMusique(): void {
+    this.sansMusique = !this.sansMusique;
+    ecrire(CLE_SANS_MUSIQUE, this.sansMusique ? '1' : '0');
+    if (this.ctx) this.musique.gain.value = this.sansMusique ? 0 : VOLUME_MUSIQUE;
+  }
+
+  jouerMusique(quoi: Musique | null): void {
+    const riff = quoi && RIFFS[quoi];
     if (riff === this.riff) return;
     this.riff = riff;
     this.pas = 0;
@@ -177,6 +202,10 @@ export class Sons {
     const t = ctx.currentTime;
     switch (e.type) {
       case 'tir':
+        if (e.fusil) {
+          this.tirFusil(e.fusil, t);
+          break;
+        }
         if (e.heros === 'popcorn') {
           // « Pop » : jamais deux fois exactement pareil, et pas à chaque grain.
           if (t - this.dernierTir < 0.07) return;
@@ -189,7 +218,7 @@ export class Sons {
         }
         break;
       case 'tirEnnemi':
-        if (e.quoi === 'pois') this.onde('square', 880, 330, t, 0.07, 0.1, s);
+        if (e.quoi === 'pois' || e.quoi === 'bulbe') this.onde('square', 880, 330, t, 0.07, 0.1, s);
         else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
           this.souffle(t, 0.2, 700, 0.5, s);
@@ -202,7 +231,21 @@ export class Sons {
         // Splotch de purée.
         this.souffle(t, 0.2, 1400, 0.5, s, 'lowpass', 180);
         this.onde('sine', 300, 70, t, 0.13, 0.4, s);
-        if (e.quoi === 'tank') for (let i = 0; i < 6; i++) this.boum(t + i * 0.16, 1);
+        if (ENNEMIS[e.quoi].boss) for (let i = 0; i < 6; i++) this.boum(t + i * 0.16, 1);
+        break;
+      case 'bouclier':
+        // Le couvercle sonne comme une cloche fêlée.
+        this.onde('square', e.casse ? 520 : 1240, e.casse ? 130 : 1180, t, 0.09, 0.09, s);
+        if (e.casse) this.souffle(t, 0.25, 3200, 0.5, s);
+        break;
+      case 'frappe':
+        this.boum(t, 0.6);
+        break;
+      case 'fissure':
+      case 'verre':
+        for (let i = 0; i < (e.type === 'verre' ? 7 : 2); i++)
+          this.onde('triangle', 2200 + i * 370, 1500 + i * 210, t + i * 0.03, 0.07, 0.14, s);
+        if (e.type === 'verre') this.souffle(t, 0.22, 6400, 0.35, s, 'highpass');
         break;
       case 'casse':
         this.souffle(t, 0.16, 1100, 0.6, s);
@@ -217,10 +260,15 @@ export class Sons {
         [12, 8, 5, 0].forEach((n, i) => this.accord(n, t + i * 0.17, 0.2, 0.5));
         break;
       case 'bonus':
+        if (e.quoi === 'ecrou') {
+          this.onde('triangle', hz(48), hz(55), t, 0.07, 0.16, s);
+          break;
+        }
         [36, 40, 43, 48].forEach((n, i) =>
           this.onde('square', hz(n), hz(n), t + i * 0.055, 0.09, 0.09, s),
         );
         break;
+      case 'armePlus':
       case 'ragePleine':
       case 'avance':
       case 'reprise':
@@ -243,6 +291,14 @@ export class Sons {
         );
         break;
     }
+  }
+
+  private tirFusil(fusil: Fusil, t: number): void {
+    const s = this.sortie;
+    if (fusil === 'pois') this.onde('square', 980, 420, t, 0.06, 0.1, s);
+    else if (fusil === 'flammes') this.souffle(t, 0.14, 1300, 0.28, s, 'bandpass', 420);
+    else if (fusil === 'bulbes') this.onde('sine', 340, 90, t, 0.16, 0.5, s);
+    else this.onde('square', 1500, 700, t, 0.12, 0.07, s);
   }
 
   private boum(quand: number, force: number): void {

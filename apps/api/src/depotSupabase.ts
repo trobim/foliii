@@ -133,6 +133,44 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return data === null || data === undefined ? null : Number(data);
     },
 
+    async lirePartiesMetal(joueurId) {
+      const { data, error } = await db
+        .from('metal_parties')
+        .select('emplacement, revision, maj_le, donnees')
+        .eq('joueur_id', joueurId)
+        .order('emplacement');
+      if (error) echec('lire parties metal', error);
+      return (data ?? []).map((l) => ({
+        emplacement: Number(l.emplacement),
+        revision: Number(l.revision),
+        majLe: iso(l.maj_le as string),
+        donnees: l.donnees as unknown,
+      }));
+    },
+
+    async enregistrerPartieMetal(joueurId, emplacement, donnees, revisionAttendue) {
+      const { data, error } = await db.rpc('enregistrer_partie_metal', {
+        p_joueur: joueurId,
+        p_emplacement: emplacement,
+        p_donnees: donnees,
+        p_revision_attendue: revisionAttendue,
+      });
+      if (error) echec('enregistrer partie metal', error);
+      return data === null || data === undefined ? null : Number(data);
+    },
+
+    async effacerPartieMetal(joueurId, emplacement, revision) {
+      const { data, error } = await db
+        .from('metal_parties')
+        .delete()
+        .eq('joueur_id', joueurId)
+        .eq('emplacement', emplacement)
+        .eq('revision', revision)
+        .select('emplacement');
+      if (error) echec('effacer partie metal', error);
+      return (data ?? []).length > 0;
+    },
+
     async noterTentative(pseudoCle, ip, depuis) {
       const { data, error } = await db.rpc('noter_tentative_connexion', {
         p_pseudo_cle: pseudoCle,

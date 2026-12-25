@@ -1,3 +1,4 @@
+import type { NiveauMetal } from '@foliii/protocol';
 import type { TypeEnnemi } from './reglages';
 import { SOL } from './reglages';
 
@@ -22,8 +23,13 @@ export interface Arene {
   vagues: Renfort[][];
 }
 export interface Niveau {
+  id: NiveauMetal;
+  /** Légumes à écraser pour la troisième citrouille. */
+  medaille: number;
   longueur: number;
-  plateformes: { x: number; y: number; l: number }[];
+  plateformes: { x: number; y: number; l: number; verre?: boolean }[];
+  /** Jets de flammes ; `decalage` (en pas) les désaccorde. */
+  flammes?: { x: number; decalage: number }[];
   boue: { x: number; l: number }[];
   obstacles: { type: 'sacs' | 'caisse'; x: number; contenu?: 'carotte' | 'mais' }[];
   apparitions: Apparition[];
@@ -32,11 +38,14 @@ export interface Niveau {
   reprises: number[];
 }
 
-const BAS = SOL - 56;
-const HAUT = SOL - 112;
+export const BAS = SOL - 56;
+export const HAUT = SOL - 112;
 
 /** Niveau 1 : le jardin hanté. */
 export const JARDIN: Niveau = {
+  id: 'potager',
+  // Il en compte 38.
+  medaille: 30,
   longueur: 6800,
   plateformes: [
     { x: 960, y: BAS, l: 150 },

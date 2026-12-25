@@ -1,11 +1,29 @@
-import type { Ennemi, Monde } from '../regles';
-import { ANGLE_VISEE, BOUCHE, HAUTEUR_VUE, INVINCIBLE_APRES_COUP, SOL, TANK } from '../regles';
-import type { Objet } from './decor';
-import { AVANT, LUEURS, MILIEU, PROCHE, VITESSE_AVANT } from './decor';
+import type { NiveauMetal } from '@foliii/protocol';
+import type { Bonus, Ennemi, Monde, Plateforme } from '../regles';
+import {
+  ANGLE_VISEE,
+  avantFlamme,
+  BOUCHE,
+  BROCOLOSSE,
+  ECROUS,
+  FLAMME,
+  FUSILS,
+  HAUTEUR_VUE,
+  INVINCIBLE_APRES_COUP,
+  porte,
+  SOL,
+  TANK,
+  trouverBoss,
+  VERRE,
+} from '../regles';
+import type { Objet, Theme } from './decor';
+import { LUEURS, VITESSE_AVANT } from './decor';
+import { dessinerCouvercle, dessinerFusil } from './fusils';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
-import { morceau, poser, taille } from './sprites';
+import { chargerNiveau, morceau, poser, taille } from './sprites';
+import { theme } from './themes';
 
 /** Une foulée, les jambes sous le corps, l'autre foulée, les jambes sous le corps. */
 const COURSE = ['course1', 'repos', 'course3', 'repos'] as const;
@@ -42,6 +60,11 @@ export class Peintre {
     this.vignette = degrade(largeur, HAUTEUR_VUE, 170, largeur * 0.68, dedans, dehors);
   }
 
+  /** À attendre avant de jouer un niveau : ses dessins. */
+  preparer(niveau: NiveauMetal): Promise<void> {
+    return chargerNiveau(this.p, niveau);
+  }
+
   vider(): void {
     this.particules.vider();
     this.hud.vider();
@@ -57,16 +80,18 @@ export class Peintre {
     for (const e of m.evenements) {
       this.particules.evenement(e);
       if (e.type === 'explosion') this.secouer(e.rayon / 14);
-      else if (e.type === 'tir' && e.heros === 'chocolat') this.secouer(1.4);
+      else if (e.type === 'tir' && e.heros === 'chocolat' && !e.fusil) this.secouer(1.4);
       else if (e.type === 'aie') this.secouer(4);
+      else if (e.type === 'frappe') this.secouer(e.y === SOL ? 6 : 3);
       else if (e.type === 'solo' || e.type === 'victoire') {
         this.secouer(10);
         this.flash = 12;
       }
     }
-    const tank = m.ennemis.find((e) => e.type === 'tank');
-    if (tank && (tank.etat === 'arrive' || (tank.etat === 'charge' && tank.t > TANK.visee)))
-      this.secouer(1.5);
+    const boss = trouverBoss(m);
+    const roule = boss?.etat === 'charge' && boss.t > TANK.visee;
+    const rugit = boss?.etat === 'rugit' && boss.t < BROCOLOSSE.visee;
+    if (boss?.etat === 'arrive' || roule || rugit) this.secouer(1.5);
     if (m.t % 9 === 0) this.particules.braise(m.camera, m.largeurVue);
   }
 
@@ -80,32 +105,35 @@ export class Peintre {
     const sx = Math.round((Math.random() - 0.5) * this.secousse);
     const sy = Math.round((Math.random() - 0.5) * this.secousse);
     const cam = Math.round(m.camera);
+    const decor = theme(m.niveau.id);
+    const ciel = p.ciels[m.niveau.id];
 
     // 1. Le ciel, presque immobile.
-    ctx.drawImage(p.ciel, -Math.round(Math.min(p.ciel.width - l, cam * 0.009)), -70);
-    // 2. Les collines et la serre en feu.
-    this.repeter('collines', cam * 0.18, SOL - 158);
-    this.repeter('horizon', cam * 0.32 + 60, SOL - 34 - taille('horizon').h + 12);
-    this.chauvesSouris(m.t, cam);
+    if (ciel) ctx.drawImage(ciel, -Math.round(Math.min(ciel.width - l, cam * 0.009)), -70);
+    // 2. Les lointains.
+    for (const o of decor.lointains) this.repeter(o.nom, cam * o.vitesse + o.decalage, o.y, true);
+    if (decor.chauvesSouris) this.chauvesSouris(m.t, cam);
     this.nappes(m.t * 0.12 + cam * 0.4, SOL - 74);
-    // 3. Le potager hanté, dans la brume.
-    this.repeter('sol', cam * 0.5 + 90, SOL - 34, 'loin');
-    for (const o of MILIEU) this.decor(o, o.x - cam * 0.5, 'loin', m.t);
+    // 3. Le plan du milieu, dans la brume.
+    this.repeter(decor.sol.nom, cam * 0.5 + 90, SOL - 25 - decor.sol.dessus, false, 'loin');
+    for (const o of decor.milieu) this.decor(o, o.x - cam * 0.5, 'loin', m.t);
     this.nappes(m.t * -0.2 + cam * 0.7, SOL - 46);
+    this.ambiance(decor, m.camera + l / 2);
     // 4. L'action.
-    for (const o of PROCHE) this.decor(o, o.x - cam + sx, 'proche', m.t, sy);
+    for (const o of decor.proche) this.decor(o, o.x - cam + sx, 'proche', m.t, sy);
     ctx.save();
     ctx.translate(sx - cam, sy);
-    this.plateformes(m, cam);
+    this.plateformes(m, cam, decor);
     ctx.restore();
-    this.repeter('sol', cam - sx, SOL - 9 + sy);
+    this.repeter(decor.sol.nom, cam - sx, SOL - decor.sol.dessus + sy, false);
     ctx.save();
     ctx.translate(sx - cam, sy);
-    this.boue(m, cam);
-    this.action(m, cam);
+    this.boue(m, cam, decor.flaque);
+    this.flammes(m, cam);
+    this.action(m, cam, decor);
     ctx.restore();
     // 5. Les silhouettes toutes proches.
-    for (const o of AVANT)
+    for (const o of decor.avant)
       this.objet(o.nom, o.x - cam * VITESSE_AVANT, HAUTEUR_VUE + taille(o.nom).h - 58);
     if (this.vignette) ctx.drawImage(this.vignette, 0, 0);
     if (this.flash > 0 && !this.calme) {
@@ -113,6 +141,17 @@ export class Peintre {
       ctx.fillRect(0, 0, l, HAUTEUR_VUE);
     }
     if (avecHud) this.hud.dessiner(m, l, this.calme);
+  }
+
+  /** Chaque partie du niveau a sa lumière ; on passe de l'une à l'autre en marchant. */
+  private ambiance({ ambiances }: Theme, x: number): void {
+    const i = ambiances.findLastIndex((a) => a.x <= x);
+    const [a, b] = [ambiances[i], ambiances[i + 1]];
+    if (!a) return;
+    const part = b ? (x - a.x) / (b.x - a.x) : 0;
+    const [r, v, bleu, force] = a.c.map((n, k) => n + ((b?.c[k] ?? n) - n) * part);
+    this.ctx.fillStyle = `rgba(${r}, ${v}, ${bleu}, ${force})`;
+    this.ctx.fillRect(0, 0, this.toile.width, HAUTEUR_VUE);
   }
 
   /** Un élément du décor et la lumière qu'il donne, qui vacille doucement. */
@@ -158,38 +197,43 @@ export class Peintre {
   }
 
   private repeter(
-    nom: 'collines' | 'horizon' | 'sol',
+    nom: NomSprite,
     decalage: number,
     y: number,
+    miroir: boolean,
     teinte: Teinte = 'normal',
   ): void {
     const { l, h } = taille(nom);
     for (let i = Math.floor(decalage / l); i * l - decalage < this.toile.width; i++) {
       const x = Math.round(i * l - decalage);
       // Les lointains se répètent en miroir : leurs bords tombent toujours juste.
-      if (nom !== 'sol' && i % 2 !== 0)
-        poser(this.ctx, this.p, nom, x + l, y, { retourne: true, teinte });
+      if (miroir && i % 2 !== 0) poser(this.ctx, this.p, nom, x + l, y, { retourne: true, teinte });
       else morceau(this.ctx, this.p, nom, { x: 0, y: 0, l, h }, x, y, teinte);
     }
   }
 
-  private plateformes(m: Monde, cam: number): void {
+  private plateformes(m: Monde, cam: number, { passerelle }: Theme): void {
     const { ctx, p } = this;
-    const { l, h } = taille('planche');
+    const { nom, dessus, coupe } = passerelle;
+    const { l } = taille(nom);
     // Une tranche droite des poteaux, entre le plateau et les pieds.
     const pied = 8;
-    const tranche = { x: 0, y: h - 14, l, h: pied };
-    for (const f of m.niveau.plateformes) {
+    const tranche = { x: 0, y: coupe, l, h: pied };
+    for (const f of m.plateformes) {
       if (!visible(f.x + f.l / 2, cam, this.toile.width)) continue;
+      if (f.verre) {
+        this.vitre(f);
+        continue;
+      }
       const x = f.x + (f.l - l) / 2;
-      const haut = f.y - 7;
+      const haut = f.y - dessus;
       // Les poteaux descendent jusqu'au sol, quelle que soit la hauteur.
-      for (let y = haut + h - 14; y < SOL; y += pied) morceau(ctx, p, 'planche', tranche, x, y);
-      morceau(ctx, p, 'planche', { x: 0, y: 0, l, h: h - 14 }, x, haut);
+      for (let y = haut + coupe; y < SOL; y += pied) morceau(ctx, p, nom, tranche, x, y);
+      morceau(ctx, p, nom, { x: 0, y: 0, l, h: coupe }, x, haut);
     }
   }
 
-  private boue(m: Monde, cam: number): void {
+  private boue(m: Monde, cam: number, [fond, matiere, reflet]: Theme['flaque']): void {
     const { ctx } = this;
     for (const b of m.niveau.boue) {
       if (b.x > cam + this.toile.width || b.x + b.l < cam) continue;
@@ -198,11 +242,11 @@ export class Peintre {
         const h = Math.round(3 + epais * 9);
         const x = b.x + i;
         const y = SOL - 3 + Math.round(Math.sin(x / 13 + m.t / 34));
-        ctx.fillStyle = '#3c1259';
+        ctx.fillStyle = fond;
         ctx.fillRect(x, y, 4, h + 3);
-        ctx.fillStyle = '#7b22b4';
+        ctx.fillStyle = matiere;
         ctx.fillRect(x, y, 4, h);
-        ctx.fillStyle = '#c264f0';
+        ctx.fillStyle = reflet;
         ctx.fillRect(x, y, 4, 1);
       }
       for (let k = 0; k * 60 < b.l - 30; k++) {
@@ -213,13 +257,24 @@ export class Peintre {
     }
   }
 
-  private action(m: Monde, cam: number): void {
+  private action(m: Monde, cam: number, decor: Theme): void {
     const { ctx, p } = this;
     const l = this.toile.width;
     for (const o of m.obstacles)
       if (visible(o.x, cam, l))
-        poser(ctx, p, o.type, o.x, SOL + 3, { teinte: o.touche > 3 ? 'blanc' : 'normal' });
+        poser(ctx, p, o.type === 'sacs' ? decor.barricade : o.type, o.x, SOL + 3, {
+          teinte: o.touche > 3 ? 'blanc' : 'normal',
+        });
     for (const b of m.bonus) {
+      if (b.type === 'ecrou') {
+        this.ecrou(b);
+        continue;
+      }
+      if (b.type !== 'carotte' && b.type !== 'mais') {
+        this.eclairer(b.x, b.y - 14, 70);
+        dessinerFusil(ctx, p, b.type, b.x, b.y - 14 + Math.sin(b.t / 9) * 2);
+        continue;
+      }
       this.eclairer(b.x, b.y - 12, 46);
       const y = b.y - 3 + Math.sin(b.t / 9) * 2;
       poser(ctx, p, b.type === 'carotte' ? 'carotte' : 'mais-dore', b.x, y);
@@ -228,13 +283,36 @@ export class Peintre {
     this.heros(m);
     for (const t of m.tirs) {
       if (t.type === 'mais') {
-        poser(ctx, p, t.id % 2 ? 'mais-1' : 'mais-2', t.x, t.y, { angle: t.reste * 0.5 });
+        const e = t.gros ? 1.9 : 1;
+        if (t.gros) this.eclairer(t.x, t.y, 52);
+        const o = { angle: t.reste * 0.5, echelleX: e, echelleY: e };
+        poser(ctx, p, t.id % 2 ? 'mais-1' : 'mais-2', t.x, t.y, o);
       } else if (t.type === 'roquette') {
-        this.eclairer(t.x, t.y, 40);
-        poser(ctx, p, 'roquette', t.x, t.y, { angle: Math.atan2(t.vy, t.vx) });
+        const e = t.gros ? 1.8 : 1;
+        this.eclairer(t.x, t.y, 40 * e);
+        const o = { angle: Math.atan2(t.vy, t.vx), echelleX: e, echelleY: e };
+        poser(ctx, p, 'roquette', t.x, t.y, o);
       } else if (t.type === 'pois') {
         this.eclairer(t.x, t.y, 28);
-        poser(ctx, p, 'petit-pois', t.x, t.y);
+        // Les nôtres sont blancs, comme le popcorn : on ne les confond pas avec ceux des légumes.
+        poser(ctx, p, 'petit-pois', t.x, t.y, { teinte: t.ami ? 'blanc' : 'normal' });
+      } else if (t.type === 'onde') this.onde(t.x, m.t);
+      else if (t.type === 'flammes') this.langue(t.x, t.y, t.reste / FUSILS.flammes.reste);
+      else if (t.type === 'couvercle') {
+        this.eclairer(t.x, t.y, 44);
+        dessinerCouvercle(ctx, t.x, t.y, 9, t.reste);
+      } else if (t.type === 'fleuron' || t.type === 'bulbe') {
+        this.eclairer(t.x, t.y, 40);
+        const petit = t.type === 'bulbe';
+        const e = petit ? 0.42 : 1;
+        const nom = petit ? 'oignon-a' : 'fleuron';
+        poser(ctx, p, nom, t.x, t.y + (petit ? 10 : 0), {
+          teinte: t.ami ? 'blanc' : 'normal',
+          angle: petit ? 0 : t.reste * 0.12,
+          echelleX: e,
+          echelleY: e,
+        });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else {
         this.eclairer(t.x, t.y, 60);
         // Le dessin traîne ses flammes en haut à gauche.
@@ -245,7 +323,123 @@ export class Peintre {
     this.particules.dessiner(ctx, p, (x, y, r) => this.eclairer(x, y, r));
   }
 
-  /** Là où une patate de mortier va tomber. */
+  /** Une bouffée de lance-flammes : blanche au canon, rouge et large au bout. */
+  private langue(x: number, y: number, reste: number): void {
+    const { ctx } = this;
+    const r = Math.round(3 + (1 - reste) * 8);
+    this.eclairer(x, y, 30 + r * 4);
+    ctx.fillStyle = reste > 0.7 ? '#fff6dc' : reste > 0.45 ? '#ffd75e' : '#ff8a24';
+    ctx.fillRect(Math.round(x - r), Math.round(y - r / 2), r * 2, r);
+    ctx.fillRect(Math.round(x - r / 2), Math.round(y - r), r, r * 2);
+  }
+
+  /** Un écrou d'or qui tourne ; il clignote avant de disparaître. */
+  private ecrou(b: Bonus): void {
+    if (b.t > ECROUS.duree - 120 && b.t % 10 < 4) return;
+    const { ctx } = this;
+    const demi = [6, 5, 3, 1, 3, 5][Math.floor((b.t + b.id * 7) / 5) % 6]!;
+    const [x, y] = [Math.round(b.x), Math.round(b.y) - 9];
+    this.eclairer(x, y, 34);
+    // Six côtés : les coins du haut et du bas sont coupés.
+    for (const [couleur, d, h] of [
+      ['#3a2208', demi + 1, 7],
+      ['#f2a51e', demi, 6],
+    ] as const) {
+      ctx.fillStyle = couleur;
+      ctx.fillRect(x - d, y - h + 2, d * 2, h * 2 - 4);
+      ctx.fillRect(x - Math.ceil(d / 2), y - h, Math.ceil(d / 2) * 2, h * 2);
+    }
+    ctx.fillStyle = '#ffe98a';
+    ctx.fillRect(x - demi, y - 4, Math.max(1, demi - 1), 5);
+    if (demi < 3) return;
+    ctx.fillStyle = '#5a3408';
+    ctx.fillRect(x - demi + 3, y - 2, demi * 2 - 6 || 1, 4);
+  }
+
+  /** Onde de choc : une gerbe de dalles qui court au ras du sol. */
+  private onde(x: number, t: number): void {
+    const { ctx } = this;
+    for (let i = -3; i <= 3; i++) {
+      const h = Math.max(3, 21 - Math.abs(i) * 5 + Math.round(Math.sin(t * 0.9 + i * 2) * 3));
+      const px = Math.round(x + i * 5) - 2;
+      ctx.fillStyle = '#3a4632';
+      ctx.fillRect(px - 1, SOL - h - 1, 7, h + 3);
+      ctx.fillStyle = i % 2 ? '#8b9a6c' : '#c9d39a';
+      ctx.fillRect(px, SOL - h, 5, h);
+      ctx.fillStyle = '#fff6c8';
+      ctx.fillRect(px, SOL - h, 5, 2);
+    }
+  }
+
+  /** Jets de gaz : une grille au sol, des étincelles d'avertissement, puis la flamme. */
+  private flammes(m: Monde, cam: number): void {
+    const { ctx } = this;
+    for (const f of m.niveau.flammes ?? []) {
+      if (!visible(f.x, cam, this.toile.width)) continue;
+      ctx.fillStyle = '#140d14';
+      ctx.fillRect(f.x - 15, SOL - 3, 30, 7);
+      ctx.fillStyle = '#b06a3a';
+      ctx.fillRect(f.x - 14, SOL - 2, 28, 5);
+      ctx.fillStyle = '#2a1a1a';
+      for (let i = 0; i < 4; i++) ctx.fillRect(f.x - 11 + i * 6, SOL - 1, 4, 3);
+      const reste = avantFlamme(m, f);
+      if (reste > FLAMME.alerte) continue;
+      if (reste > 0) {
+        // Ça crachote de plus en plus fort.
+        this.eclairer(f.x, SOL - 6, 40 + (FLAMME.alerte - reste));
+        ctx.fillStyle = m.t % 6 < 3 ? '#ffd75e' : '#ff8a24';
+        for (let i = 0; i < 4; i++) {
+          const h = (m.t * 2 + i * 9) % 22;
+          ctx.fillRect(f.x - 9 + i * 6 + (h % 3), SOL - 4 - h, 2, 3);
+        }
+        continue;
+      }
+      const brule = FLAMME.periode - ((m.t + f.decalage) % FLAMME.periode);
+      const pousse = Math.min(1, (FLAMME.duree - brule) / 6 + 0.2, brule / 8);
+      this.eclairer(f.x, SOL - 44, 190);
+      for (const [couleur, part, large] of [
+        ['#c8321a', 1, 14],
+        ['#ff8a24', 0.86, 11],
+        ['#ffd75e', 0.64, 7],
+        ['#fff6dc', 0.36, 4],
+      ] as const) {
+        ctx.fillStyle = couleur;
+        for (let i = -large; i < large; i += 2) {
+          const bord = 1 - (Math.abs(i) / large) ** 2;
+          const vague = Math.sin(i * 0.7 + m.t * 0.6) + Math.sin(i * 0.31 - m.t * 0.43);
+          const h = Math.round((FLAMME.h * part * bord + vague * 6) * pousse);
+          if (h > 0) ctx.fillRect(f.x + i, SOL - 2 - h, 2, h);
+        }
+      }
+    }
+  }
+
+  /** Une vitre de la verrière : elle se fend, clignote, puis tombe. */
+  private vitre(f: Plateforme): void {
+    if (!porte(f)) return;
+    const { ctx } = this;
+    const [x, y] = [f.x, f.y - 2 + (f.casse > 0 ? Math.round(Math.sin(f.casse)) : 0)];
+    // Deux câbles la suspendent à la verrière.
+    ctx.fillStyle = '#1c2a2c';
+    for (const cx of [x + 5, x + f.l - 7]) ctx.fillRect(cx, 0, 2, y);
+    ctx.fillStyle = '#10181c';
+    ctx.fillRect(x - 1, y - 1, f.l + 2, 9);
+    ctx.fillStyle = '#5b7f86';
+    ctx.fillRect(x, y, f.l, 7);
+    ctx.fillStyle = f.casse > VERRE.tient / 2 && f.casse % 8 < 4 ? '#ffe9b8' : '#9fd6d8';
+    ctx.fillRect(x + 2, y + 1, f.l - 4, 4);
+    ctx.fillStyle = '#e8ffff';
+    for (let i = 8; i < f.l - 12; i += 26) ctx.fillRect(x + i, y + 1, 9, 1);
+    ctx.fillStyle = '#17343a';
+    const fentes = Math.ceil((f.casse / VERRE.tient) * 9);
+    for (let i = 0; i < fentes; i++) {
+      const fx = x + 6 + ((i * 47) % (f.l - 14));
+      ctx.fillRect(fx, y + 1, 1, 3);
+      ctx.fillRect(fx + 1, y + 3, 3, 1);
+    }
+  }
+
+  /** Là où un tir en cloche va tomber. */
   private repere(x: number, t: number): void {
     const { ctx } = this;
     const clair = t % 12 < 6;
@@ -305,15 +499,27 @@ export class Peintre {
   }
 
   private ennemi(e: Ennemi): void {
-    if (e.type === 'tank') {
-      this.tank(e);
-      return;
-    }
-    this.ombre(e.x, 28, e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
+    if (e.type === 'tank') return this.tank(e);
+    if (e.type === 'brocolosse') return this.brocolosse(e);
+    const vole = e.type === 'piment';
+    this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
     const o: OptionsSprite = { retourne: e.dir < 0, teinte: e.touche > 3 ? 'blanc' : 'normal' };
+    let x = e.x;
     if (e.type === 'pois') pose = e.etat !== 'canon' ? 'a' : e.t > 26 ? 'attaque' : 'b';
-    else if (e.etat === 'elan') {
+    else if (e.type === 'oignon') pose = e.etat !== 'lance' ? 'a' : e.t > 32 ? 'attaque' : 'b';
+    else if (e.type === 'piment') {
+      this.eclairer(e.x - e.dir * 12, e.y - 12, 44);
+      if (e.etat === 'bond') pose = 'attaque';
+      else if (e.etat === 'elan') x += e.t % 4 < 2 ? 2 : -2;
+    } else if (e.type === 'aubergine') {
+      if (e.etat === 'frappe') pose = 'attaque';
+      else if (e.bouclier <= 0) pose = 'aie';
+      else if (e.etat === 'elan') {
+        o.echelleY = 1.08;
+        x += e.t % 4 < 2 ? 1 : -1;
+      }
+    } else if (e.etat === 'elan') {
       // Se tasse avant de bondir : le signal pour sauter.
       pose = 'a';
       o.echelleX = 1.1;
@@ -323,7 +529,26 @@ export class Peintre {
       o.echelleX = o.echelleY = 1 + e.t / 130 + (e.t % 6 < 3 ? 0.05 : 0);
       this.eclairer(e.x, e.y - 18, 60 + e.t);
     } else if (e.etat === 'bond' || e.vy > 0) pose = 'attaque';
-    poser(this.ctx, this.p, `${e.type}-${pose}` as NomSprite, e.x, e.y + 3, o);
+    poser(this.ctx, this.p, `${e.type}-${pose}` as NomSprite, x, e.y + 3, o);
+  }
+
+  private brocolosse(e: Ennemi): void {
+    const pas = e.t - BROCOLOSSE.visee;
+    let pose = 'repos';
+    if (e.etat === 'lance') pose = 'lance';
+    else if (e.etat === 'frappe')
+      pose = pas >= 0 && pas % BROCOLOSSE.ecartOndes < 34 ? 'frappe' : 'leve';
+    this.ombre(e.x, 104);
+    const prepare = pas < 0 && (e.etat === 'frappe' || e.etat === 'rugit' || e.etat === 'lance');
+    const tremble = prepare ? (e.t % 4 < 2 ? 1 : -1) : 0;
+    // Il marche en se dandinant, et souffle quand il se repose.
+    const marche = e.etat === 'arrive' ? Math.abs(Math.sin(e.t / 9)) * 4 : 0;
+    poser(this.ctx, this.p, `brocolosse-${pose}` as NomSprite, e.x + tremble, e.y + 4 - marche, {
+      retourne: e.dir < 0,
+      echelleY: e.etat === 'attente' ? 1 + Math.sin(e.t / 12) * 0.012 : 1,
+      teinte: e.touche > 3 ? 'pale' : 'normal',
+    });
+    if (e.etat === 'lance') this.eclairer(e.x + 40, e.y - 104, 60);
   }
 
   private tank(e: Ennemi): void {

@@ -1,0 +1,116 @@
+import {
+  MEDAILLES_METAL,
+  NIVEAUX_METAL,
+  type MedailleMetal,
+  type NiveauMetal,
+  type PartieMetal,
+} from '@foliii/protocol';
+import type { Heros } from './reglages';
+import type { Niveau } from './niveau';
+import { JARDIN } from './niveau';
+import { SERRE } from './serre';
+import { creerMonde } from './monde';
+import type { Monde } from './types';
+
+/** Les niveaux déjà jouables ; les autres sont fermés sur la carte. */
+export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = { potager: JARDIN, serre: SERRE };
+
+export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({
+  id,
+  heros,
+  joue: 0,
+  niveaux: {},
+  enCours: null,
+});
+
+/** Un niveau s'ouvre quand il existe et que le précédent est fini. */
+export function estOuvert(partie: PartieMetal, niveau: NiveauMetal): boolean {
+  const avant = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(niveau) - 1];
+  return niveau in NIVEAUX && (!avant || avant in partie.niveaux);
+}
+
+/** Où en est la partie : le niveau commencé, sinon le premier pas fini, sinon le dernier ouvert. */
+export function niveauActuel(partie: PartieMetal): NiveauMetal {
+  if (partie.enCours && partie.enCours.niveau in NIVEAUX) return partie.enCours.niveau;
+  const ouverts = NIVEAUX_METAL.filter((n) => estOuvert(partie, n));
+  return ouverts.find((n) => !(n in partie.niveaux)) ?? ouverts.at(-1) ?? NIVEAUX_METAL[0];
+}
+
+export function scoreTotal(partie: PartieMetal): number {
+  const finis = Object.values(partie.niveaux).reduce((s, n) => s + n.score, 0);
+  return Math.max(finis, partie.enCours?.score ?? 0);
+}
+
+/** L'arme grandit d'un cran par boss battu, et le garde partout, même dans les anciens niveaux. */
+export const forceArme = (partie: PartieMetal): number => Object.keys(partie.niveaux).length;
+
+export function medaillesGagnees(m: Monde): MedailleMetal[] {
+  const gagne: Record<MedailleMetal, boolean> = {
+    fini: m.phase === 'gagne',
+    sansChute: m.chutes === 0,
+    legumes: m.legumes >= m.niveau.medaille,
+  };
+  return MEDAILLES_METAL.filter((x) => gagne.fini && gagne[x]);
+}
+
+/**
+ * Point de passage : ce qu'il faut pour reprendre ici plus tard. Rejouer un ancien niveau ne touche
+ * pas au niveau commencé ailleurs.
+ */
+export function noter(partie: PartieMetal, niveau: NiveauMetal, m: Monde): PartieMetal {
+  const ailleurs = partie.enCours?.niveau === niveau ? null : partie.enCours;
+  if (niveau in partie.niveaux && ailleurs && !(ailleurs.niveau in partie.niveaux)) return partie;
+  const { reprise, score, legumes, chutes, t } = m;
+  return { ...partie, enCours: { niveau, reprise, score, legumes, chutes, t } };
+}
+
+/** Niveau fini : on garde le meilleur score et toutes les citrouilles déjà gagnées. */
+export function finir(partie: PartieMetal, niveau: NiveauMetal, m: Monde): PartieMetal {
+  const avant = partie.niveaux[niveau];
+  const gagnees = medaillesGagnees(m);
+  const medailles = MEDAILLES_METAL.filter(
+    (x) => gagnees.includes(x) || avant?.medailles.includes(x),
+  );
+  const score = Math.max(m.score, avant?.score ?? 0);
+  return {
+    ...partie,
+    enCours: partie.enCours?.niveau === niveau ? null : partie.enCours,
+    niveaux: { ...partie.niveaux, [niveau]: { medailles, score } },
+  };
+}
+
+/** Le monde d'une partie : au dernier point de passage du niveau commencé, sinon au début. */
+export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number): Monde {
+  const terrain = NIVEAUX[niveau] ?? JARDIN;
+  const c = partie.enCours?.niveau === niveau ? partie.enCours : null;
+  const m = creerMonde(partie.heros, {
+    niveau: terrain,
+    graine,
+    arme: forceArme(partie),
+    reprise: Math.min(c?.reprise ?? 0, terrain.reprises.length - 1),
+  });
+  if (c) {
+    m.t = c.t;
+    m.score = c.score;
+    m.legumes = c.legumes;
+    m.chutes = c.chutes;
+  }
+  return m;
+}
+
+/**
+ * La même partie jouée sur deux appareils : rien de gagné ne se perd. `a` est la plus récente :
+ * son héros et son niveau commencé restent.
+ */
+export function fusionner(a: PartieMetal, b: PartieMetal): PartieMetal {
+  const niveaux = { ...a.niveaux };
+  for (const n of NIVEAUX_METAL) {
+    const [x, y] = [a.niveaux[n], b.niveaux[n]];
+    if (!y) continue;
+    niveaux[n] = {
+      medailles: MEDAILLES_METAL.filter((m) => x?.medailles.includes(m) || y.medailles.includes(m)),
+      score: Math.max(x?.score ?? 0, y.score),
+    };
+  }
+  return { ...a, niveaux, joue: Math.max(a.joue, b.joue) };
+}

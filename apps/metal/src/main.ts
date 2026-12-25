@@ -4,29 +4,70 @@ import './style.css';
 import { Clavier } from './entrees/clavier';
 import { boutonPause, lireManette, manettes } from './entrees/manette';
 import { Tactile } from './entrees/tactile';
+import {
+  ARMES,
+  htmlBilan,
+  htmlForces,
+  htmlHeros,
+  htmlMedailles,
+  htmlNiveaux,
+  htmlParties,
+  image as imageMenu,
+  NOMS,
+  phraseArme,
+  phraseCarte,
+} from './menus';
+import { Parties } from './parties';
 import type { Commande, Heros, Monde } from './regles';
 import {
   avancer,
   borner,
   creerMonde,
+  estOuvert,
+  finir,
+  forceArme,
   HAUTEUR_VUE,
-  JARDIN,
   LARGEUR_VUE,
+  medaillesGagnees,
+  NIVEAUX,
+  niveauActuel,
+  noter,
+  nouvellePartie,
+  ouvrir,
   RAGE,
   reprendre,
   RIEN,
   robot,
+  trouverBoss,
 } from './regles';
+import piedsPopcorn from './rendu/images/popcorn.png';
+import piedsChocolat from './rendu/images/chocolat.png';
 import { Peintre } from './rendu/peintre';
 import { chargerPlanches } from './rendu/sprites';
 import { Sons } from './sons';
+import { NIVEAUX_METAL, type NiveauMetal, type PartieMetal } from '@foliii/protocol';
 
-type Ecran = 'chargement' | 'titre' | 'heros' | 'jeu' | 'pause' | 'perdu' | 'gagne';
+type Ecran =
+  | 'chargement'
+  | 'titre'
+  | 'parties'
+  | 'effacer'
+  | 'heros'
+  | 'carte'
+  | 'options'
+  | 'jeu'
+  | 'pause'
+  | 'perdu'
+  | 'gagne';
 const PAS_MS = 1000 / 60;
-/** Adresses d'essai : ?reprise=4 commence au tank, ?robot laisse le robot jouer. */
+/** Adresses d'essai : ?niveau=serre&reprise=5 commence au boss, ?robot laisse le robot jouer. */
 const essai = new URLSearchParams(location.search);
+/** Une partie d'essai ne s'enregistre pas. */
+const BROUILLON = ['niveau', 'reprise', 'robot'].some((e) => essai.has(e));
+const niveauEssai = NIVEAUX_METAL.find((n) => n === essai.get('niveau') && n in NIVEAUX);
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
+const PIEDS: Record<Heros, string> = { popcorn: piedsPopcorn, chocolat: piedsChocolat };
 const toile = $<HTMLCanvasElement>('#toile');
 const zoneTactile = $('#tactile');
 const boutonSolo = $('.bouton-jeu.solo');
@@ -38,13 +79,45 @@ let monde: Monde = creerMonde('popcorn');
 let demo = true;
 let auDoigt = matchMedia('(pointer: coarse)').matches;
 
+/** Stockage du navigateur ; en navigation privée stricte, la mémoire de la page. */
+function ouvrirStockage(): Pick<Storage, 'getItem' | 'setItem'> {
+  try {
+    window.localStorage.getItem('popcorn-metal');
+    return window.localStorage;
+  } catch {
+    const memoire = new Map<string, string>();
+    return {
+      getItem: (c) => memoire.get(c) ?? null,
+      setItem: (c, v) => void memoire.set(c, v),
+    };
+  }
+}
+const stockage = ouvrirStockage();
+const parties = new Parties(stockage, (...a) => fetch(...a), Date.now);
+/** La partie choisie, celle que le jeu fait avancer. */
+let courante: string | null = parties.recente?.id ?? null;
+/** Place demandée pour une partie neuve ; null : la page des héros change la partie choisie. */
+let creation: { place: number | undefined } | null = null;
+let herosVu: Heros = 'popcorn';
+let niveauVu: NiveauMetal = 'potager';
+/** Pas de jeu pas encore ajoutés au temps de la partie. */
+let pasJoues = 0;
+/** D'où l'on vient, pour la flèche de retour des options et des héros. */
+let origine: Ecran = 'titre';
+
 const sons = new Sons();
 const clavier = new Clavier(() => ecran === 'jeu');
 const tactile = new Tactile(zoneTactile, $('#stick'), $('#pouce'));
 const peintre = new Peintre(toile, await chargerPlanches());
 const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
-peintre.calme = mouvementReduit.matches;
-mouvementReduit.addEventListener('change', (e) => (peintre.calme = e.matches));
+const CLE_CALME = 'popcorn-metal.calme';
+/** Le choix du joueur dans OPTIONS, sinon celui de son appareil. */
+const reglerCalme = (): void => {
+  const choix = stockage.getItem(CLE_CALME);
+  peintre.calme = choix === null ? mouvementReduit.matches : choix === '1';
+};
+reglerCalme();
+mouvementReduit.addEventListener('change', reglerCalme);
 
 // --- Taille : 360 de haut, la largeur suit l'écran ----------------------------------------------
 
@@ -65,6 +138,13 @@ debout.addEventListener('change', () => debout.matches && pause());
 // --- Écrans ---------------------------------------------------------------------------------------
 
 function aller(vers: Ecran): void {
+  // Depuis la pause, on peut quitter : le temps de jeu est rangé d'abord.
+  if (ecran === 'jeu' || ecran === 'pause') rangerTemps();
+  if (vers === 'options' || (vers === 'heros' && ecran !== 'options')) origine = ecran;
+  if (vers === 'heros' && ecran === 'titre' && !creation && !partie())
+    creation = { place: undefined };
+  if (vers === 'titre' || vers === 'parties') creation = null;
+  if (vers === 'titre' || (vers === 'parties' && !partie())) courante = parties.recente?.id ?? null;
   ecran = vers;
   document.documentElement.dataset.ecran = vers;
   for (const s of document.querySelectorAll<HTMLElement>('.ecran'))
@@ -74,15 +154,88 @@ function aller(vers: Ecran): void {
   pauseBouton.hidden = vers !== 'jeu';
   montrerTactile();
   if (vers === 'titre' && !demo) lancerDemo();
-  if (vers === 'heros') $('#aide').textContent = aide();
-  if (vers === 'gagne') bilan();
-  if (vers !== 'jeu') sons.jouerMusique(vers === 'titre' || vers === 'heros' ? 'jardin' : null);
+  if (vers === 'heros') herosVu = (creation ? null : partie()?.heros) ?? herosVu;
+  if (vers === 'carte') {
+    const p = partie();
+    if (!p) return aller('titre');
+    niveauVu = niveauActuel(p);
+  }
+  montrer();
+  if (vers !== 'jeu')
+    sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
-  boutons()[0]?.focus({ preventScroll: true });
+  const choisi = document.querySelector<HTMLElement>('.carte:not([hidden]) [aria-pressed=true]');
+  (choisi ?? boutons()[0])?.focus({ preventScroll: true });
+}
+
+const partie = (): PartieMetal | null => parties.trouver(courante);
+
+/** Remplit l'écran affiché. */
+function montrer(): void {
+  const p = partie();
+  if (ecran === 'titre') {
+    $('[data-fait=continuer]').hidden = !parties.recente;
+    $('[data-fait=nouvelle]').classList.toggle('feu', !parties.recente);
+  } else if (ecran === 'parties') {
+    $('#parties').innerHTML = htmlParties(parties.liste, courante);
+    $('[data-fait=ouvrir]').hidden = !p;
+    $('#garde').textContent = phraseGarde();
+  } else if (ecran === 'effacer') {
+    $('#question').textContent = `La partie de ${p ? NOMS[p.heros] : ''} partira pour de bon.`;
+  } else if (ecran === 'heros') {
+    $('#heros').innerHTML = htmlHeros(herosVu);
+    $('#forces').innerHTML = htmlForces(herosVu);
+    $('#arme').textContent = ARMES[herosVu];
+    $<HTMLImageElement>('#vedette').src = PIEDS[herosVu];
+  } else if (ecran === 'carte' && p) {
+    $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu);
+    $('#lieu').textContent = panne ?? phraseCarte(p, niveauVu);
+    $('.carte [data-fait=recommencer]').hidden = p.enCours?.niveau !== niveauVu;
+    // On prend de l'avance : les dessins du niveau arrivent pendant qu'on regarde la carte.
+    peintre.preparer(niveauVu).catch(() => undefined);
+  } else if (ecran === 'options') {
+    montrerOptions();
+  } else if (ecran === 'gagne') {
+    $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
+    $('#butin').textContent = p && butin ? phraseArme(p.heros, forceArme(p)) : '';
+    $('[data-fait=suivant]').hidden = !niveauSuivant();
+    $('#bilan').innerHTML = htmlBilan(monde);
+    $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
+  }
+}
+
+/** Le contenu a changé sous le joueur : on redessine sans perdre le bouton choisi. */
+function rafraichir(): void {
+  const i = boutons().indexOf(document.activeElement as HTMLElement);
+  montrer();
+  if (i >= 0) (boutons()[i] ?? boutons()[0])?.focus({ preventScroll: true });
+}
+parties.change = () => {
+  // Une partie peut disparaître (effacée sur un autre appareil) : on ne passe jamais à une autre
+  // sous les doigts du joueur, il revient à la liste. En jeu, il finit son niveau pour le plaisir.
+  const disparue = !partie();
+  if (disparue && (ecran === 'effacer' || ecran === 'carte' || (ecran === 'heros' && !creation)))
+    aller('parties');
+  else if (ecran === 'titre' || ecran === 'parties') {
+    if (disparue) courante = parties.recente?.id ?? null;
+    rafraichir();
+  } else if (ecran === 'carte') rafraichir();
+};
+
+function phraseGarde(): string {
+  if (manquePlace) return 'Tes 3 places sont prises. Efface une partie pour en commencer une.';
+  if (parties.enAttente > 0)
+    return 'Une autre partie attend une place : efface-en une pour la voir.';
+  if (!parties.dansLeCompte) return 'Parties gardées sur cet appareil seulement.';
+  if (parties.sessionFinie) return 'Reconnecte-toi sur la page des jeux pour tout garder.';
+  if (!parties.aJour) return 'Hors ligne : tout partira dans ton compte au retour du réseau.';
+  return 'Parties gardées dans ton compte.';
 }
 
 function boutons(): HTMLElement[] {
-  const liste = document.querySelectorAll<HTMLElement>('.ecran:not([hidden]) :is(button, a)');
+  const liste = document.querySelectorAll<HTMLElement>(
+    '.ecran:not([hidden]) :is(button:not([disabled]), a):not([hidden])',
+  );
   // La flèche de retour passe en dernier.
   return [...liste].sort(
     (a, b) => Number(a.classList.contains('retour')) - Number(b.classList.contains('retour')),
@@ -99,26 +252,6 @@ function aide(): string {
   return 'Flèches : courir et viser. Espace : saut. F : tir. G : solo.';
 }
 
-function bilan(): void {
-  const s = Math.round(monde.t / 60);
-  const lignes: [string, string][] = [
-    ['Score', String(monde.score)],
-    ['Légumes', String(monde.legumes)],
-    ['Temps', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`],
-  ];
-  $('#bilan').replaceChildren(
-    ...lignes.map(([nom, valeur]) => {
-      const bloc = document.createElement('div');
-      const dt = document.createElement('dt');
-      const dd = document.createElement('dd');
-      dt.textContent = nom;
-      dd.textContent = valeur;
-      bloc.append(dt, dd);
-      return bloc;
-    }),
-  );
-}
-
 function lancerDemo(): void {
   demo = true;
   monde = creerMonde(Math.random() < 0.5 ? 'popcorn' : 'chocolat', {
@@ -128,28 +261,145 @@ function lancerDemo(): void {
   ajuster();
 }
 
-function jouer(heros: Heros): void {
+/** Le niveau d'après, s'il existe et vient de s'ouvrir. */
+function niveauSuivant(): NiveauMetal | undefined {
+  const p = partie();
+  const n = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(niveauVu) + 1];
+  return p && n && estOuvert(p, n) ? n : undefined;
+}
+
+/** Pourquoi le niveau choisi ne s'est pas ouvert ; oublié au toucher suivant. */
+let panne: string | null = null;
+
+/** `debut` : on oublie le point de reprise, une fois sûr que le niveau est là. */
+async function jouer(niveau = niveauVu, debut = false): Promise<void> {
+  if (!partie()) return aller('titre');
+  if (niveauEssai) niveau = niveauEssai;
+  const [depuis, choisi, id] = [ecran, niveauVu, courante];
+  // Pendant le chargement, le joueur a pu partir ailleurs ou choisir autre chose.
+  const ailleurs = (): boolean => ecran !== depuis || niveauVu !== choisi || courante !== id;
+  if (depuis === 'carte') $('#lieu').textContent = 'Ça chauffe…';
+  try {
+    await peintre.preparer(niveau);
+  } catch {
+    if (ailleurs()) return;
+    // Plus de réseau : la carte reste là, on peut réessayer.
+    if (ecran !== 'carte') aller('carte');
+    panne = 'Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.';
+    $('#lieu').textContent = panne;
+    return;
+  }
+  if (ailleurs()) return;
+  niveauVu = niveau;
+  if (debut && courante && !BROUILLON)
+    parties.modifier(courante, (p) => (p.enCours?.niveau === niveau ? { ...p, enCours: null } : p));
+  const p = partie();
+  if (!p) return;
   demo = false;
-  monde = creerMonde(heros, {
-    graine: Math.floor(Math.random() * 1e9),
-    reprise: borner(Number(essai.get('reprise')) || 0, 0, JARDIN.reprises.length - 1),
-  });
+  pasJoues = 0;
+  const graine = Math.floor(Math.random() * 1e9);
+  const reprise = Number(essai.get('reprise'));
+  monde = BROUILLON
+    ? creerMonde(p.heros, {
+        niveau: NIVEAUX[niveauVu]!,
+        graine,
+        // Comme si les niveaux d'avant étaient finis.
+        arme: NIVEAUX_METAL.indexOf(niveauVu),
+        reprise: borner(reprise, 0, NIVEAUX[niveauVu]!.reprises.length - 1),
+      })
+    : ouvrir(p, niveauVu, graine);
   peintre.vider();
   ajuster();
-  if (auDoigt) pleinEcran();
   aller('jeu');
 }
 
-/** Sur téléphone, on gagne la barre du navigateur. Safari sur iPhone refuse : tant pis. */
-function pleinEcran(): void {
+/** Le niveau commencé tout de suite, sinon la carte. */
+function ouvrirPartie(): void {
+  const p = partie();
+  if (!p?.enCours) return aller('carte');
+  niveauVu = p.enCours.niveau;
+  void jouer();
+}
+
+function rangerTemps(): void {
+  const secondes = Math.floor(pasJoues / 60);
+  if (demo || BROUILLON || !courante || secondes === 0) return;
+  pasJoues -= secondes * 60;
+  parties.modifier(courante, (p) => ({ ...p, joue: p.joue + secondes }));
+}
+
+/**
+ * Au doigt, le premier toucher cache la barre du navigateur, dès le titre : un navigateur n'accepte
+ * le plein écran qu'après un toucher. Safari sur iPhone refuse : tant pis.
+ */
+function pleinEcran(e: PointerEvent): void {
+  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  // On quitte le jeu : inutile de faire clignoter l'écran.
+  if ((e.target as Element).closest('[data-fait=partir]')) return;
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
 }
 
+/** Toutes les places sont prises : la page des parties l'explique. */
+let manquePlace = false;
+
 const FAIT: Record<string, (b: HTMLElement) => void> = {
+  continuer: () => {
+    courante = parties.recente?.id ?? null;
+    ouvrirPartie();
+  },
+  nouvelle: (b) => {
+    manquePlace = parties.liste.every(Boolean);
+    if (manquePlace) return aller('parties');
+    creation = { place: b.dataset.place ? Number(b.dataset.place) : undefined };
+    aller('heros');
+  },
+  ouvrir: ouvrirPartie,
+  effacer: () => {
+    if (courante) parties.effacer(courante);
+    courante = parties.recente?.id ?? null;
+    aller('parties');
+  },
+  choisir: () => {
+    if (creation) {
+      const neuve = nouvellePartie(crypto.randomUUID(), herosVu);
+      // La place a pu être prise entre-temps par un autre appareil : la première libre ira bien.
+      if (!parties.ajouter(neuve, creation.place) && !parties.ajouter(neuve)) {
+        manquePlace = true;
+        return aller('parties');
+      }
+      courante = neuve.id;
+      creation = null;
+      return aller('carte');
+    }
+    if (courante) parties.modifier(courante, (p) => ({ ...p, heros: herosVu }));
+    aller(origine);
+  },
+  jouer: () => void jouer(),
+  suivant: () => void jouer(niveauSuivant()),
+  recommencer: () => void jouer(niveauVu, true),
+  retour: () => aller(ecran === 'parties' ? 'titre' : origine),
+  partir: () => {
+    // On laisse une seconde à la dernière sauvegarde pour partir ; sinon elle attendra ici.
+    const attente = new Promise((fini) => setTimeout(fini, 1000));
+    void Promise.race([parties.envoyer(), attente]).then(() => location.assign('/'));
+  },
   reprendre: () => aller('jeu'),
   son: () => {
     sons.basculer();
-    montrerSon();
+    montrerOptions();
+  },
+  musique: () => {
+    sons.basculerMusique();
+    montrerOptions();
+  },
+  secousses: () => {
+    peintre.calme = !peintre.calme;
+    try {
+      stockage.setItem(CLE_CALME, peintre.calme ? '1' : '0');
+    } catch {
+      // Stockage plein : le choix vaut pour cette visite.
+    }
+    montrerOptions();
   },
   rejouer: () => {
     monde = reprendre(monde);
@@ -158,17 +408,39 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     aller('jeu');
   },
 };
-function montrerSon(): void {
-  $('[data-fait=son]').textContent = `SON : ${sons.muet ? 'NON' : 'OUI'}`;
+function montrerOptions(): void {
+  const dire = (quoi: string, nom: string, oui: boolean): void => {
+    $(`[data-fait=${quoi}]`).textContent = `${nom} : ${oui ? 'OUI' : 'NON'}`;
+  };
+  dire('son', 'SON', !sons.muet);
+  dire('musique', 'MUSIQUE', !sons.sansMusique);
+  dire('secousses', 'SECOUSSES', !peintre.calme);
+  $('#aide').textContent = aide();
 }
 
 $('#ecrans').addEventListener('click', (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-va], [data-fait], [data-heros]');
+  const b = (e.target as HTMLElement).closest<HTMLElement>('button, a');
   if (!b) return;
   sons.reveiller();
-  if (b.dataset.va) aller(b.dataset.va as Ecran);
-  else if (b.dataset.heros) jouer(b.dataset.heros as Heros);
-  else FAIT[b.dataset.fait!]?.(b);
+  const { va, fait, heros, niveau, partie: id, jeter } = b.dataset;
+  manquePlace = false;
+  panne = null;
+  if (jeter) {
+    courante = jeter;
+    aller('effacer');
+  } else if (va) aller(va as Ecran);
+  else if (fait) {
+    e.preventDefault();
+    FAIT[fait]?.(b);
+  } else {
+    // Un choix dans une page : on le montre, puis JOUER ou CHOISIR le valide.
+    if (heros) herosVu = heros as Heros;
+    if (niveau) niveauVu = niveau as NiveauMetal;
+    if (id) courante = id;
+    rafraichir();
+    // Clavier ou manette (aucun clic de souris) : le bouton qui valide est prêt.
+    if (e.detail === 0) $('.ecran:not([hidden]) .principal').focus({ preventScroll: true });
+  }
 });
 pauseBouton.addEventListener('click', () => pause());
 
@@ -179,12 +451,17 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     pause();
     sons.dormir();
-  } else if (navigator.userActivation?.hasBeenActive) sons.reveiller();
+    rangerTemps();
+  } else {
+    if (navigator.userActivation?.hasBeenActive) sons.reveiller();
+    void parties.synchroniser();
+  }
 });
+window.addEventListener('online', () => void parties.synchroniser());
 window.addEventListener('blur', pause);
 window.addEventListener('gamepaddisconnected', pause);
 window.addEventListener('gamepadconnected', () => {
-  if (ecran === 'heros') $('#aide').textContent = aide();
+  if (ecran === 'options') montrerOptions();
 });
 
 // Le dernier appareil touché décide des commandes affichées.
@@ -200,16 +477,22 @@ window.addEventListener(
   },
   { capture: true },
 );
+window.addEventListener('pointerup', pleinEcran, { capture: true });
 window.addEventListener('keydown', (e) => {
   sons.reveiller();
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (ecran === 'pause') aller('jeu');
-    else pause();
+    else if (ecran === 'jeu') pause();
+    else flecheRetour();
   } else if (ecran !== 'jeu' && e.code.startsWith('Arrow')) {
     deplacerChoix(e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : -1);
     e.preventDefault();
   }
 });
+
+function flecheRetour(): void {
+  document.querySelector<HTMLElement>('.ecran:not([hidden]) .retour')?.click();
+}
 
 function deplacerChoix(sens: 1 | -1): void {
   const liste = boutons();
@@ -235,6 +518,7 @@ function manette(): Commande {
     if (neuf('droite') || neuf('bas')) deplacerChoix(1);
     else if (neuf('gauche') || neuf('haut')) deplacerChoix(-1);
     else if (neuf('saut') || neuf('solo')) (document.activeElement as HTMLElement | null)?.click();
+    else if (neuf('tir')) flecheRetour();
   }
   if (auDoigt && ecran === 'jeu' && Object.values(c).some(Boolean)) {
     auDoigt = false;
@@ -248,6 +532,8 @@ function manette(): Commande {
 
 let avant = performance.now();
 let retard = 0;
+/** Ce boss vient d'être battu pour la première fois : l'arme s'améliore. */
+let butin = false;
 /** Arrêt sur image très court lors des gros chocs : on « sent » l'impact. */
 let arret = 0;
 
@@ -258,12 +544,27 @@ function pas(c: Commande): void {
     if (monde.phase !== 'jeu') lancerDemo();
     return;
   }
+  pasJoues++;
   for (const e of monde.evenements) {
+    if (e.type === 'reprise') avancerPartie((p) => noter(p, niveauVu, monde));
     sons.evenement(e);
     if (e.type === 'solo' || e.type === 'victoire') arret = 7;
     else if (e.type === 'aie' || (e.type === 'explosion' && e.rayon > 40)) arret = 2;
   }
-  if (monde.phase !== 'jeu') aller(monde.phase);
+  if (monde.phase === 'jeu') return;
+  if (monde.phase === 'gagne') {
+    const avant = partie();
+    butin = !BROUILLON && avant !== null && !(niveauVu in avant.niveaux);
+    avancerPartie((p) => finir(p, niveauVu, monde));
+  }
+  // Une chute compte pour la citrouille « zéro chute », même si on quitte ici.
+  else if (partie()?.enCours) avancerPartie((p) => noter(p, niveauVu, monde));
+  aller(monde.phase);
+}
+
+function avancerPartie(quoi: (p: PartieMetal) => PartieMetal): void {
+  rangerTemps();
+  if (courante && !BROUILLON) parties.modifier(courante, quoi);
 }
 
 function image(maintenant: number): void {
@@ -277,8 +578,8 @@ function image(maintenant: number): void {
     clavier.lire(c);
     tactile.lire(c);
     boutonSolo.hidden = monde.joueur.rage < RAGE.max;
-    const boss = monde.ennemis.some((e) => e.type === 'tank');
-    sons.jouerMusique(monde.fin > 0 ? null : boss ? 'tank' : 'jardin');
+    const theme = niveauVu === 'serre' ? 'serre' : 'potager';
+    sons.jouerMusique(monde.fin > 0 ? null : trouverBoss(monde) ? 'boss' : theme);
   }
   // Un écran à 59 ou 61 Hz ne doit pas sauter ou doubler une image de temps en temps.
   while (retard >= PAS_MS - 0.5) {
@@ -289,9 +590,9 @@ function image(maintenant: number): void {
   peintre.dessiner(monde, !demo);
 }
 
-montrerSon();
 lancerDemo();
 aller('titre');
+void parties.synchroniser();
 // La police sert aussi dans l'image du jeu : on la demande avant le premier message.
 void document.fonts.load('8px "Press Start 2P"');
 requestAnimationFrame(image);

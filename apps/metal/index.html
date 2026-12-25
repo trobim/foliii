@@ -25,36 +25,89 @@
 
       <section class="ecran titre" data-ecran="titre" hidden>
         <h1><img src="./src/rendu/images/titre.png" alt="Popcorn Metal" /></h1>
-        <button class="plaque feu" type="button" data-va="heros">JOUER</button>
-        <a class="plaque" href="/">CHANGER DE JEU</a>
+        <nav class="panneau">
+          <button class="plaque feu" type="button" data-fait="continuer">CONTINUER</button>
+          <button class="plaque" type="button" data-fait="nouvelle">
+            <span class="plus" aria-hidden="true"></span>NOUVELLE
+          </button>
+          <button class="plaque" type="button" data-va="parties">
+            <img src="./src/menus/images/cassette.webp" alt="" />PARTIES
+          </button>
+          <button class="plaque" type="button" data-va="heros">
+            <img src="./src/menus/images/tete-popcorn.webp" alt="" />Héros
+          </button>
+          <button class="plaque" type="button" data-va="options">
+            <img src="./src/menus/images/engrenage.webp" alt="" />OPTIONS
+          </button>
+        </nav>
+        <a class="plaque coin" href="/" data-fait="partir">CHANGER DE JEU</a>
+      </section>
+
+      <section class="ecran acier" data-ecran="parties" hidden>
+        <h2>PARTIES</h2>
+        <div class="cartes" id="parties"></div>
+        <footer>
+          <p id="garde"></p>
+          <button class="plaque feu principal" type="button" data-fait="ouvrir">JOUER</button>
+        </footer>
+        <button class="petit retour" type="button" data-fait="retour" aria-label="Retour">
+          &#9664;
+        </button>
+      </section>
+
+      <section class="ecran acier" data-ecran="effacer" hidden>
+        <h2>EFFACER ?</h2>
+        <p id="question"></p>
+        <button class="plaque feu" type="button" data-va="parties">GARDER</button>
+        <button class="plaque" type="button" data-fait="effacer">EFFACER</button>
       </section>
 
       <section class="ecran heros" data-ecran="heros" hidden>
+        <div class="scene"><img id="vedette" alt="" /></div>
+        <div class="choix">
+          <h2>Héros</h2>
+          <div class="portraits" id="heros"></div>
+          <div class="bas">
+            <dl id="forces"></dl>
+            <button class="plaque feu principal" type="button" data-fait="choisir">CHOISIR</button>
+          </div>
+          <p id="arme"></p>
+        </div>
+        <button class="petit retour" type="button" data-fait="retour" aria-label="Retour">
+          &#9664;
+        </button>
+      </section>
+
+      <section class="ecran carte" data-ecran="carte" hidden>
+        <h2>CARTE</h2>
+        <div class="niveaux" id="niveaux"></div>
+        <footer>
+          <p id="lieu"></p>
+          <button class="plaque" type="button" data-fait="recommencer">AU DÉBUT</button>
+          <button class="plaque feu principal" type="button" data-fait="jouer">JOUER</button>
+        </footer>
         <button class="petit retour" type="button" data-va="titre" aria-label="Retour">
           &#9664;
         </button>
-        <h2>Héros</h2>
-        <div class="fiches">
-          <button class="fiche" type="button" data-heros="popcorn">
-            <img src="./src/rendu/images/popcorn.png" alt="" />
-            <strong>POPCORN</strong>
-            <span>Rapide, double saut</span>
-            <span>Mitraillette à popcorn</span>
-          </button>
-          <button class="fiche" type="button" data-heros="chocolat">
-            <img src="./src/rendu/images/chocolat.png" alt="" />
-            <strong>CHOCOLAT</strong>
-            <span>Costaude, plus lente</span>
-            <span>Lance-roquettes</span>
-          </button>
-        </div>
+      </section>
+
+      <section class="ecran acier" data-ecran="options" hidden>
+        <h2>OPTIONS</h2>
+        <button class="plaque" type="button" data-fait="son">SON</button>
+        <button class="plaque" type="button" data-fait="musique">MUSIQUE</button>
+        <button class="plaque" type="button" data-fait="secousses">SECOUSSES</button>
         <p id="aide"></p>
+        <button class="petit retour" type="button" data-fait="retour" aria-label="Retour">
+          &#9664;
+        </button>
       </section>
 
       <section class="ecran voile" data-ecran="pause" hidden>
-        <h2>PAUSE</h2>
+        <h2 class="enseigne"><img src="./src/menus/images/pause.webp" alt="Pause" /></h2>
         <button class="plaque feu" type="button" data-fait="reprendre">REPRENDRE</button>
-        <button class="plaque" type="button" data-fait="son">SON : OUI</button>
+        <button class="plaque" type="button" data-va="options">
+          <img src="./src/menus/images/engrenage.webp" alt="" />OPTIONS
+        </button>
         <button class="plaque" type="button" data-va="titre">QUITTER</button>
       </section>
 
@@ -65,12 +118,17 @@
         <button class="plaque" type="button" data-va="titre">QUITTER</button>
       </section>
 
-      <section class="ecran voile" data-ecran="gagne" hidden>
-        <h2>VICTOIRE</h2>
-        <p>Le tank-patate est en purée.</p>
+      <section class="ecran victoire" data-ecran="gagne" hidden>
+        <h2><img src="./src/menus/images/victoire.webp" alt="Victoire" /></h2>
+        <img id="vainqueur" alt="" />
+        <ul id="medailles"></ul>
         <dl id="bilan"></dl>
-        <button class="plaque feu" type="button" data-va="heros">REJOUER</button>
-        <button class="plaque" type="button" data-va="titre">QUITTER</button>
+        <footer>
+          <p id="butin"></p>
+          <button class="plaque" type="button" data-fait="recommencer">REJOUER</button>
+          <button class="plaque" type="button" data-va="carte">CARTE</button>
+          <button class="plaque feu" type="button" data-fait="suivant">SUIVANT</button>
+        </footer>
       </section>
     </main>
 

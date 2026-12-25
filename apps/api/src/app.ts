@@ -9,6 +9,7 @@ import { amis, cadeaux } from './routes/amis.ts';
 import { avis } from './routes/avis.ts';
 import { compte } from './routes/compte.ts';
 import { ferme } from './routes/ferme.ts';
+import { metal } from './routes/metal.ts';
 
 export type { Deps } from './contexte.ts';
 
@@ -66,6 +67,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/admin', admin);
   app.route('/amis', amis);
   app.route('/cadeaux', cadeaux);
+  app.route('/metal', metal);
 
   app.notFound((c) => erreur(c, 'interne', 404));
   // Jamais le corps de la requête dans les journaux (codes, jetons).

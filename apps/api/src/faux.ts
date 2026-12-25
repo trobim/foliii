@@ -69,6 +69,12 @@ export class FauxDepot implements Depot {
   /** joueur|quoi|jour → envois comptés. */
   limites = new Map<string, number>();
   classement = new Map<string, ClassementLigne>();
+  /* Popcorn Metal : joueur|emplacement → partie. */
+  partiesMetal = new Map<
+    string,
+    { joueurId: string; emplacement: number; donnees: unknown; revision: number; majLe: number }
+  >();
+  private derniereRevisionMetal = 0;
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
   avantEcritureCadeau: (() => void) | null = null;
   /** Simule une panne de la base sur le classement (la sauvegarde ne doit pas échouer). */
@@ -151,6 +157,39 @@ export class FauxDepot implements Depot {
     f.version = version;
     f.revision += 1;
     return f.revision;
+  }
+  async lirePartiesMetal(joueurId: string) {
+    return [...this.partiesMetal.values()]
+      .filter((p) => p.joueurId === joueurId)
+      .sort((a, b) => a.emplacement - b.emplacement)
+      .map((p) => ({
+        emplacement: p.emplacement,
+        revision: p.revision,
+        majLe: new Date(p.majLe).toISOString(),
+        donnees: structuredClone(p.donnees),
+      }));
+  }
+  async enregistrerPartieMetal(
+    joueurId: string,
+    emplacement: number,
+    donnees: unknown,
+    attendue: number,
+  ) {
+    const cle = `${joueurId}|${emplacement}`;
+    if ((this.partiesMetal.get(cle)?.revision ?? 0) !== attendue) return null;
+    const revision = ++this.derniereRevisionMetal;
+    this.partiesMetal.set(cle, {
+      joueurId,
+      emplacement,
+      donnees: structuredClone(donnees),
+      revision,
+      majLe: this.horloge(),
+    });
+    return revision;
+  }
+  async effacerPartieMetal(joueurId: string, emplacement: number, revision: number) {
+    const cle = `${joueurId}|${emplacement}`;
+    return this.partiesMetal.get(cle)?.revision === revision && this.partiesMetal.delete(cle);
   }
   async noterTentative(cle: string, ip: string | null, depuis: Date) {
     const t = this.horloge();

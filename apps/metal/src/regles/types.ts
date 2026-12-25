@@ -1,4 +1,4 @@
-import type { ANGLE_VISEE, Heros, TypeEnnemi } from './reglages';
+import type { ANGLE_VISEE, Fusil, Heros, TypeEnnemi } from './reglages';
 import type { Niveau, Renfort } from './niveau';
 
 /** Ce que le joueur demande pendant un pas. Vient du tactile, du clavier ou d'une manette. */
@@ -41,6 +41,16 @@ export interface Joueur {
   vie: number;
   invincible: number;
   rage: number;
+  /** Crans gagnés pour de bon, un par boss battu. */
+  arme: number;
+  /** Une arme ramassée, et les pas qu'il lui reste. */
+  fusil: Fusil | null;
+  resteFusil: number;
+  /** La jauge d'arme : elle monte avec les écrous d'or et se vide toute seule. */
+  ecrous: number;
+  /** Crans que la jauge donne en ce moment. */
+  palier: number;
+  tirsFaits: number;
   attenteTir: number;
   /** Pas depuis le dernier tir (pour le recul à l'écran). */
   depuisTir: number;
@@ -59,6 +69,9 @@ export type EtatEnnemi =
   | 'canon'
   | 'mortier'
   | 'charge'
+  | 'lance'
+  | 'frappe'
+  | 'rugit'
   | 'recule';
 
 export interface Ennemi {
@@ -74,16 +87,23 @@ export interface Ennemi {
   etat: EtatEnnemi;
   /** Pas écoulés dans l'état. */
   t: number;
-  /** Numéro d'attaque (le tank alterne). */
+  /** Numéro d'attaque (les boss alternent). */
   tour: number;
   touche: number;
+  /** Ce que le bouclier peut encore arrêter. */
+  bouclier: number;
 }
 
-export type TypeTir = 'mais' | 'roquette' | 'pois' | 'boulet';
+export type TypeTir =
+  'mais' | 'roquette' | 'pois' | 'boulet' | 'bulbe' | 'fleuron' | 'onde' | 'flammes' | 'couvercle';
 export interface Tir {
   id: number;
   type: TypeTir;
   ami: boolean;
+  /** Popcorn au caramel ou roquette géante. */
+  gros?: boolean;
+  /** Pour ce qui traverse : les légumes déjà touchés. */
+  touches?: number[];
   x: number;
   y: number;
   vx: number;
@@ -106,17 +126,18 @@ export interface Obstacle {
 }
 export interface Bonus {
   id: number;
-  type: 'carotte' | 'mais';
+  type: 'carotte' | 'mais' | 'ecrou' | Fusil;
   x: number;
   y: number;
+  vx: number;
   vy: number;
   t: number;
 }
 
 /** Ce qui vient de se passer : l'affichage en fait des particules, des secousses et des sons. */
 export type Evenement =
-  | { type: 'tir'; heros: Heros; x: number; y: number; angle: number }
-  | { type: 'tirEnnemi'; quoi: 'pois' | 'boulet'; x: number; y: number }
+  | { type: 'tir'; heros: Heros; fusil: Fusil | null; x: number; y: number; angle: number }
+  | { type: 'tirEnnemi'; quoi: TypeTir; x: number; y: number }
   | { type: 'impact'; x: number; y: number }
   | { type: 'explosion'; x: number; y: number; rayon: number }
   | { type: 'ecrase'; quoi: TypeEnnemi; x: number; y: number }
@@ -125,15 +146,29 @@ export type Evenement =
   | { type: 'atterrit'; x: number; y: number }
   | { type: 'aie'; x: number; y: number }
   | { type: 'ko'; x: number; y: number }
-  | { type: 'bonus'; quoi: 'carotte' | 'mais'; x: number; y: number }
+  | { type: 'bonus'; quoi: Bonus['type']; x: number; y: number }
+  | { type: 'armePlus'; x: number; y: number }
   | { type: 'ragePleine' }
   | { type: 'solo'; x: number; y: number }
   | { type: 'meche'; x: number; y: number }
   | { type: 'arene' }
   | { type: 'avance' }
   | { type: 'reprise' }
-  | { type: 'tank' }
+  | { type: 'boss'; quoi: TypeEnnemi }
+  | { type: 'bouclier'; x: number; y: number; casse: boolean }
+  | { type: 'frappe'; x: number; y: number }
+  | { type: 'fissure'; x: number; y: number }
+  | { type: 'verre'; x: number; y: number; l: number }
   | { type: 'victoire' };
+
+export interface Plateforme {
+  x: number;
+  y: number;
+  l: number;
+  verre: boolean;
+  /** Vitre : pas écoulés depuis qu'on a marché dessus, 0 si elle est intacte. */
+  casse: number;
+}
 
 export interface AreneEnCours {
   index: number;
@@ -147,7 +182,7 @@ export interface Monde {
   phase: 'jeu' | 'perdu' | 'gagne';
   /** Pas depuis le début de la partie. */
   t: number;
-  /** Pas depuis la chute du héros ou du tank. */
+  /** Pas depuis la chute du héros ou du boss. */
   fin: number;
   alea: number;
   prochainId: number;
@@ -157,6 +192,7 @@ export interface Monde {
   ennemis: Ennemi[];
   tirs: Tir[];
   obstacles: Obstacle[];
+  plateformes: Plateforme[];
   bonus: Bonus[];
   apparitionsFaites: number;
   arenesFaites: number;
@@ -165,6 +201,7 @@ export interface Monde {
   score: number;
   legumes: number;
   sansCarotte: number;
+  sansFusil: number;
   chutes: number;
   avant: Commande;
   evenements: Evenement[];

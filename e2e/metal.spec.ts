@@ -1,22 +1,160 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /** Popcorn Metal : un jeu à part, servi sous /metal/ par le même site que la ferme. */
-test('Popcorn Metal : choisir Chocolat, jouer, mettre en pause @fumee', async ({ page }) => {
-  const erreurs: string[] = [];
-  page.on('pageerror', (e) => erreurs.push(e.message));
+const ecran = (page: Page) => page.locator('html');
+const bouton = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
+
+test.beforeEach(async ({ page }) => {
   // Le jeu se joue couché : en hauteur, un téléphone affiche « Tourne ton téléphone ».
   await page.setViewportSize({ width: 860, height: 400 });
   await page.goto('/metal/');
+});
+
+test('Popcorn Metal : créer une partie, jouer, quitter et la retrouver @fumee', async ({
+  page,
+}) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
   await expect(page).toHaveTitle('Popcorn Metal');
-  await page.getByRole('button', { name: 'JOUER' }).click();
-  await page.getByRole('button', { name: /CHOCOLAT/ }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'jeu');
+  await expect(bouton(page, 'CONTINUER')).toBeHidden();
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, 'CHOCOLAT').click();
+  await bouton(page, 'CHOISIR').click();
+  await expect(bouton(page, /SERRE/)).toBeDisabled();
+  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
   await page.keyboard.down('ArrowRight');
   await page.keyboard.down('KeyF');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/metal-jeu.png' });
-  await page.getByRole('button', { name: 'Pause' }).click();
-  await page.getByRole('button', { name: 'REPRENDRE' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'jeu');
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'REPRENDRE').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'QUITTER').click();
+
+  await page.reload();
+  await expect(bouton(page, 'CONTINUER')).toBeVisible();
+  await bouton(page, 'PARTIES').click();
+  await expect(page.locator('[data-partie]')).toHaveCount(1);
+  await expect(page.locator('[data-partie]')).toContainText('CHOCOLAT');
+
+  // Changer de héros, puis CONTINUER ; les options s'ouvrent aussi depuis la pause.
+  await bouton(page, 'Retour').click();
+  await bouton(page, 'Héros').click();
+  await bouton(page, 'POPCORN').click();
+  await bouton(page, 'CHOISIR').click();
+  await bouton(page, 'CONTINUER').click();
+  await expect(page.locator('.niveau .tete')).toHaveAttribute('src', /popcorn|data:/);
+  await bouton(page, 'JOUER').click();
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'OPTIONS').click();
+  await bouton(page, 'SON : OUI').click();
+  await expect(bouton(page, 'SON : NON')).toBeVisible();
+  await bouton(page, 'Retour').click();
+  await expect(bouton(page, 'REPRENDRE')).toBeVisible();
+  expect(erreurs).toEqual([]);
+});
+
+test('Popcorn Metal : trois parties au plus, et effacer demande une confirmation', async ({
+  page,
+}) => {
+  for (const heros of ['POPCORN', 'CHOCOLAT', 'POPCORN']) {
+    await bouton(page, 'NOUVELLE').click();
+    await bouton(page, heros).click();
+    await bouton(page, 'CHOISIR').click();
+    await bouton(page, 'Retour').click();
+  }
+  await bouton(page, 'NOUVELLE').click();
+  await expect(page.getByText('Tes 3 places sont prises')).toBeVisible();
+  const parties = page.locator('[data-partie]');
+  await bouton(page, 'Effacer la partie de CHOCOLAT').click();
+  await bouton(page, 'GARDER').click();
+  await expect(parties).toHaveCount(3);
+  await bouton(page, 'Effacer la partie de CHOCOLAT').click();
+  await bouton(page, 'EFFACER').click();
+  await expect(parties).toHaveCount(2);
+  await expect(bouton(page, 'NOUVELLE')).toBeVisible();
+});
+
+test('Popcorn Metal : effacée ailleurs, une partie n’en fait pas effacer une autre', async ({
+  page,
+}) => {
+  const partie = (n: number, heros: string) => ({
+    emplacement: n,
+    revision: n,
+    majLe: '2026-12-25T12:00:00.000Z',
+    partie: {
+      id: `1111111${n}-1111-4111-8111-111111111111`,
+      heros,
+      joue: 60,
+      niveaux: {},
+      enCours: null,
+    },
+  });
+  let parties = [partie(1, 'popcorn'), partie(2, 'chocolat')];
+  const effacees: string[] = [];
+  await page.route('**/api/metal/parties**', (route) => {
+    if (route.request().method() === 'DELETE') effacees.push(route.request().url());
+    return route.fulfill({ json: { parties } });
+  });
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'foliii.compte.v1',
+      JSON.stringify({
+        session: { accessToken: 'a', refreshToken: 'r', expireLe: 0 },
+        joueur: { id: '22222222-2222-4222-8222-222222222222', pseudo: 'Zoe', admin: false },
+      }),
+    ),
+  );
+  await page.reload();
+  await bouton(page, 'PARTIES').click();
+  await expect(page.getByText('Parties gardées dans ton compte.')).toBeVisible();
+  await bouton(page, 'Effacer la partie de CHOCOLAT').click();
+  parties = [partie(1, 'popcorn')];
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'parties');
+  await expect(page.locator('[data-partie]')).toHaveCount(1);
+  expect(effacees).toEqual([]);
+});
+
+test('Popcorn Metal : au doigt, le plein écran commence dès le titre', async ({ page }) => {
+  const plein = () => page.evaluate(() => document.fullscreenElement !== null);
+  expect(await plein()).toBe(false);
+  await bouton(page, 'OPTIONS').tap();
+  await expect.poll(plein).toBe(true);
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'options');
+  await bouton(page, 'Retour').tap();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
+  expect(await plein()).toBe(true);
+});
+
+test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ page }) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.evaluate(() => {
+    const partie = {
+      id: '11111111-1111-4111-8111-111111111111',
+      heros: 'popcorn',
+      joue: 90,
+      niveaux: { potager: { medailles: ['fini'], score: 9000 } },
+      enCours: null,
+    };
+    const place = { revision: 0, majLe: 1, aEnvoyer: false, idServeur: null, partie };
+    localStorage.setItem(
+      'popcorn-metal.parties.appareil',
+      JSON.stringify({ places: [place, null, null] }),
+    );
+  });
+  await page.reload();
+  await bouton(page, 'CONTINUER').click();
+  await expect(bouton(page, /SERRE/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#lieu')).toContainText('Brocolosse');
+  await expect(bouton(page, /GROTTE/)).toBeDisabled();
+  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/metal-serre.png' });
   expect(erreurs).toEqual([]);
 });

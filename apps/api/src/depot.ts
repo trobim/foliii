@@ -116,7 +116,31 @@ export interface Depot {
   classementDe(ids: string[]): Promise<Map<string, ClassementLigne>>;
   /** Remplace la ligne du classement de ce joueur. */
   ecrireClassement(joueurId: string, ligne: ClassementLigne): Promise<void>;
+
+  /* ---------- Popcorn Metal (migration 20261225120000_metal_parties.sql) ---------- */
+
+  lirePartiesMetal(joueurId: string): Promise<PartieMetalLigne[]>;
+  /**
+   * Nouvelle révision, ou null si l'emplacement n'est plus à `revisionAttendue` (0 : vide).
+   * Atomique ; une révision ne sert jamais deux fois.
+   */
+  enregistrerPartieMetal(
+    joueurId: string,
+    emplacement: number,
+    donnees: unknown,
+    revisionAttendue: number,
+  ): Promise<number | null>;
+  /** false si l'emplacement n'est plus à cette révision. */
+  effacerPartieMetal(joueurId: string, emplacement: number, revision: number): Promise<boolean>;
 }
+
+/** `majLe` en ISO 8601. */
+export type PartieMetalLigne = {
+  emplacement: number;
+  revision: number;
+  majLe: string;
+  donnees: unknown;
+};
 
 /** Une amitié ou une demande, vue du joueur : `autre` est l'autre joueur. */
 export type AmitieLigne = {
