@@ -158,6 +158,23 @@
         "../rendus/PG-1B-jardin-peint.png"
       ],
       "texte": "GAME LOGO, one single object centred on a perfectly flat uniform pure magenta #FF00FF background. The words, spelled exactly, on two lines: POPCORN on top, GUARD below. Big chunky playful rounded cartoon letters, cream and butter yellow for POPCORN with a few letters bursting into white popcorn, leaf green for GUARD on a rustic wooden shield-shaped fence sign with a bit of hay. Thick brown-black outline. No other text, no purple, no magenta, no characters. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
+    },
+    {
+      "id": "PG-S8-boss",
+      "ratio": "1:1",
+      "references": [
+        "../rendus/PG-4b-boss-nuit.png"
+      ],
+      "texte": "ONE SINGLE CHARACTER centred, whole and uncropped with wide margins, on a perfectly flat uniform pure magenta #FF00FF background, no ground, no shadow, no text, no interface: the giant boss VACUUM of the reference image, FACING LEFT: grey-blue riveted metal body on big wheels, glowing yellow headlight eyes, huge open toothy nozzle mouth, patched beige bag at the back, hose, and the sly orange fox pilot with aviator goggles in the cockpit on top. No ice, no carrots, no wind, evenly lit by daylight. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
+    },
+    {
+      "id": "PG-S9-bouille-fin",
+      "ratio": "3:2",
+      "references": [
+        "../rendus/PG-1B-jardin-peint.png",
+        "../rendus/PG-2-equipe.png"
+      ],
+      "texte": "SPRITE SHEET, regular grid of 3 columns and 2 rows, exactly six drawings, all fully visible, well separated by wide empty margins, nothing touching or overlapping. BACKGROUND: one perfectly flat uniform pure magenta #FF00FF everywhere, no shadow on the ground, no gradient, no floor, no grid lines, no text, no numbers. No magenta or purple in the drawings. Row 1: (1) POPCORN, white with blue-grey eye patches and a RED cape, jumping for joy facing the viewer, both arms up; (2) POPCORN with the RED cape sitting on the ground, a bit dizzy but smiling, a wisp of hay on the head; (3) a golden medal shaped like a popcorn bucket. Row 2: (4) a grey round ROCK with a little moss; (5) one round fluffy cream CLOUD; (6) a wooden heart-shaped sign without text. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
     }
   ]
 }
