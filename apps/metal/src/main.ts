@@ -1,7 +1,4 @@
-import '@fontsource/press-start-2p/latin-400.css';
-import '@fontsource/press-start-2p/latin-ext-400.css';
-import './style.css';
-import './menus/classement.css';
+import { t } from '@foliii/langues';
 import { charger } from './chargement';
 import { Clavier } from './entrees/clavier';
 import { boutonPause, lireManette, manettes } from './entrees/manette';
@@ -258,7 +255,9 @@ function montrer(): void {
     $('[data-fait=ouvrir]').hidden = !p;
     $('#garde').textContent = phraseGarde();
   } else if (ecran === 'effacer') {
-    $('#question').textContent = `La partie de ${p ? NOMS[p.heros] : ''} partira pour de bon.`;
+    $('#question').textContent = t('La partie de {nom} partira pour de bon.', {
+      nom: p ? NOMS[p.heros] : '',
+    });
   } else if (ecran === 'heros') {
     $('#heros').innerHTML = htmlHeros(herosVu);
     $('#forces').innerHTML = htmlForces(herosVu);
@@ -280,9 +279,9 @@ function montrer(): void {
     $('#onglets').innerHTML = htmlOnglets(onglet);
     remplirClassement($('#classement'), Array.isArray(classement) ? classement : [], onglet);
     $('#astuce').textContent = !parties.dansLeCompte
-      ? 'Connecte-toi sur la page des jeux pour défier tes copains.'
+      ? t('Connecte-toi sur la page des jeux pour défier tes copains.')
       : parties.sessionFinie
-        ? 'Reconnecte-toi sur la page des jeux pour voir les scores.'
+        ? t('Reconnecte-toi sur la page des jeux pour voir les scores.')
         : astuce(classement, onglet);
   } else if (ecran === 'options' || ecran === 'pause') {
     montrerOptions();
@@ -333,13 +332,13 @@ async function ouvrirRecords(): Promise<void> {
 }
 
 function phraseGarde(): string {
-  if (manquePlace) return 'Tes 3 places sont prises. Efface une partie pour en commencer une.';
+  if (manquePlace) return t('Tes 3 places sont prises. Efface une partie pour en commencer une.');
   if (parties.enAttente > 0)
-    return 'Une autre partie attend une place : efface-en une pour la voir.';
-  if (!parties.dansLeCompte) return 'Parties gardées sur cet appareil seulement.';
-  if (parties.sessionFinie) return 'Reconnecte-toi sur la page des jeux pour tout garder.';
-  if (!parties.aJour) return 'Hors ligne : tout partira dans ton compte au retour du réseau.';
-  return 'Parties gardées dans ton compte.';
+    return t('Une autre partie attend une place : efface-en une pour la voir.');
+  if (!parties.dansLeCompte) return t('Parties gardées sur cet appareil seulement.');
+  if (parties.sessionFinie) return t('Reconnecte-toi sur la page des jeux pour tout garder.');
+  if (!parties.aJour) return t('Hors ligne : tout partira dans ton compte au retour du réseau.');
+  return t('Parties gardées dans ton compte.');
 }
 
 function boutons(): HTMLElement[] {
@@ -356,9 +355,9 @@ function montrerTactile(): void {
 }
 
 function aide(): string {
-  if (manettes().length > 0) return 'Manette : B saute, Y tire, A lance le solo.';
-  if (auDoigt) return 'Pouce gauche : courir, viser. Droit : tirer, sauter.';
-  return 'Flèches : courir et viser. Espace : saut. F : tir. G : solo.';
+  if (manettes().length > 0) return t('Manette : B saute, Y tire, A lance le solo.');
+  if (auDoigt) return t('Pouce gauche : courir, viser. Droit : tirer, sauter.');
+  return t('Flèches : courir et viser. Espace : saut. F : tir. G : solo.');
 }
 
 function lancerDemo(): void {
@@ -387,7 +386,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   const [depuis, choisi, id] = [ecran, niveauVu, courante];
   // Pendant le chargement, le joueur a pu partir ailleurs ou choisir autre chose.
   const ailleurs = (): boolean => ecran !== depuis || niveauVu !== choisi || courante !== id;
-  if (depuis === 'carte') $('#lieu').textContent = 'Ça chauffe…';
+  if (depuis === 'carte') $('#lieu').textContent = t('Ça chauffe…');
   voirLeJour();
   const arme = () => (BROUILLON ? null : prochaineArme(partie() ?? p0)?.fusil);
   try {
@@ -399,7 +398,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
     if (ailleurs()) return;
     // Plus de réseau : la carte reste là, on peut réessayer.
     if (ecran !== 'carte') aller('carte');
-    panne = 'Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.';
+    panne = t('Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.');
     $('#lieu').textContent = panne;
     return;
   }

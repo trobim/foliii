@@ -18,6 +18,7 @@
  * Ce fichier n'importe que des types de ./index (pas de valeur) : index.ts le réexporte,
  * et un import de valeur créerait une boucle d'import.
  */
+import { traduire, traduireListe } from '@foliii/langues';
 import type { MondeId, NourritureId, RareteId, SorteStock, TypeId } from './index';
 
 /* ============================================================================
@@ -59,7 +60,7 @@ export interface Villageois {
  * 4 villageois récurrents, 100 % originaux, variés comme de vraies personnes (idée 9 du fils
  * de Fabio : « tout le monde ») : une mamie jardinière, une fille, un garçon, un homme.
  */
-export const VILLAGEOIS: readonly Villageois[] = [
+export const VILLAGEOIS: readonly Villageois[] = traduireListe([
   {
     id: 'mamie-rose',
     prenom: 'Mamie Rose',
@@ -118,13 +119,17 @@ export const VILLAGEOIS: readonly Villageois[] = [
     visuel: {
       peau: '#9a6440',
       cheveux: { couleur: '#2e211b', forme: 'cheveux courts frisés et petite barbe ronde' },
-      vetements: { haut: '#faf5ee', bas: '#d19c60', detail: 'tablier crème avec trace de farine' },
+      vetements: {
+        haut: '#faf5ee',
+        bas: '#d19c60',
+        detail: 'tablier crème avec trace de farine',
+      },
       accessoire: 'baguette sous le bras et foulard rouge au cou',
       description:
         'Homme rond en feutrine, peau brune, barbe courte, tablier crème fariné, baguette sous le bras.',
     },
   },
-];
+]);
 
 /* ============================================================================
  * Marché : arrivées, commandes et prix
@@ -378,7 +383,7 @@ export interface Achat {
 }
 
 /** Dans l'ordre des niveaux. Un seul exemplaire de chaque achat. */
-export const ACHATS: readonly Achat[] = [
+export const ACHATS: readonly Achat[] = traduireListe([
   {
     id: 'mangeoire',
     nom: 'Mangeoire',
@@ -752,7 +757,7 @@ export const ACHATS: readonly Achat[] = [
         'Serre en berceau, arches de bois miel, vitres laiteuses, trois champignons corail et violet.',
     },
   },
-];
+]);
 
 /**
  * Les 4 tailles du terrain. Avant le 19 décembre 2026, c'était la cabane qui grandissait ; depuis
@@ -963,7 +968,7 @@ export interface Quete {
   consigne: string;
 }
 
-export const QUETES: readonly Quete[] = [
+export const QUETES: readonly Quete[] = traduireListe([
   {
     id: 'nourrir',
     objectif: 'nourrir',
@@ -999,7 +1004,7 @@ export const QUETES: readonly Quete[] = [
     pieces: 25,
     consigne: 'Un cochon d’Inde a une envie ? Donne-lui ce dont il rêve !',
   },
-];
+]);
 
 /* ============================================================================
  * Textes du marché. Public 10-13 ans : courts, vivants, jamais de punition.
@@ -1010,7 +1015,7 @@ export const QUETES: readonly Quete[] = [
  * Jamais le mot « vendre » à l'écran : on « confie » un cochon d'Inde.
  * ========================================================================== */
 
-export const TEXTES_MARCHE = {
+export const TEXTES_MARCHE = traduire({
   /** Libellés d'interface (boutons, noms accessibles), 30 caractères au plus. */
   libelles: {
     /** Nom accessible de la pastille de pièces (role="status"). */
@@ -1199,4 +1204,4 @@ export const TEXTES_MARCHE = {
     /** L'envie s'efface sans rien enlever. */
     passee: '{nom} a oublié son envie. Ce sera pour la prochaine fois !',
   },
-} as const;
+});

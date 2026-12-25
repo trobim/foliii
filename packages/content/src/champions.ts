@@ -2,6 +2,7 @@
  * Champions Foliii (décision de Fabio, 25 décembre 2026) : un seul classement entre amis pour
  * tous les jeux, ouvert depuis la page des jeux et montré comme une course.
  */
+import { traduire } from '@foliii/langues';
 import type { JeuId } from './jeux';
 
 /**
@@ -17,7 +18,7 @@ export const POINTS_CHAMPIONS: Readonly<Record<JeuId, number>> = {
   guard: 2,
 };
 
-export const TEXTES_CHAMPIONS = {
+export const TEXTES_CHAMPIONS = traduire({
   titre: 'Champions',
   fermer: 'Fermer',
   moi: 'Toi',
@@ -29,4 +30,4 @@ export const TEXTES_CHAMPIONS = {
   points: '{n} points',
   /** Détail lu au lecteur d'écran, un par jeu. */
   detail: '{jeu} : {n} points',
-} as const;
+});

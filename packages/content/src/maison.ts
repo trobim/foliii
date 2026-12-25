@@ -15,6 +15,7 @@
  * Repère : celui des poses (placement.ts). Un module est repéré par son coin aux plus petits i, j.
  * La règle vit dans packages/game-core (voir les critères d'acceptation de la section 9.1).
  */
+import { traduire, traduireListe } from '@foliii/langues';
 
 /** Les sortes de modules. Trois pièces (dormir, manger, jouer) et le tunnel. */
 export type SorteModule = 'dormir' | 'manger' | 'jouer' | 'tunnel';
@@ -81,7 +82,7 @@ export interface ModeleModule {
  * Les modules, dans l'ordre du tiroir. Chiffres réglés au simulateur (tools/simulateur/marche.ts,
  * 19 décembre 2026) : la 1re chambre arrive vers 64 min de jeu, au niveau 3 (25 % : 49 min).
  */
-export const MODULES_MAISON: readonly ModeleModule[] = [
+export const MODULES_MAISON: readonly ModeleModule[] = traduireListe([
   {
     sorte: 'dormir',
     nom: 'Chambre',
@@ -143,7 +144,7 @@ export const MODULES_MAISON: readonly ModeleModule[] = [
         'Tube de feutrine lilas sur une case, ouvert aux deux bouts, coutures crème, suit les voisins.',
     },
   },
-];
+]);
 
 /** Le modèle d'une sorte de module (erreur si elle n'existe pas). */
 export function modeleModule(sorte: SorteModule): ModeleModule {
@@ -183,7 +184,7 @@ export const ETAGES_MAISON = {
  * Attention : « pièce » veut dire à la fois la salle et la monnaie. Les phrases de prix parlent
  * de pièces (monnaie) ; pour les salles, on dit leur nom (chambre, cuisine...) ou « module ».
  */
-export const TEXTES_MAISON = {
+export const TEXTES_MAISON = traduire({
   /** Menu de la cabane et mode construction. */
   menu: {
     /** Entrée du menu de la cabane : ouvre le tiroir des sortes. */
@@ -252,4 +253,4 @@ export const TEXTES_MAISON = {
     /** Piquou, au niveau qui ouvre un étage (en plus de l'annonce du niveau). */
     etageOuvert: 'Ta maison peut monter : l’étage {etage} est ouvert !',
   },
-} as const;
+});

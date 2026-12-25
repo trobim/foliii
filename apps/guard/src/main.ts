@@ -1,7 +1,6 @@
-import '@fontsource-variable/nunito';
 import { garderAJour, garderHorsLigne, icone, type Icone } from '@foliii/navigateur';
 import { pointsGuard } from '@foliii/protocol';
-import './style.css';
+import { t } from '@foliii/langues';
 import { prendreCadeau } from './cadeau';
 import { Classement } from './classement';
 import { Compte } from './compte';
@@ -62,7 +61,7 @@ async function chargerOuReessayer(): Promise<Awaited<ReturnType<typeof charger>>
 }
 const [images] = await Promise.all([
   chargerOuReessayer(),
-  document.fonts.load("900 20px 'Nunito Variable'").catch(() => undefined),
+  document.fonts.load("900 20px 'Nunito Variable'", 'Aşğ').catch(() => undefined),
 ]);
 const image = (nom: NomImage, classe = ''): string =>
   `<img src="${adresse(nom)}" alt="" class="${classe}" draggable="false" />`;
@@ -285,7 +284,10 @@ function lancer(numero: number): void {
     numero === compte.progression.niveau || essai ? [...(NOUVEAUTES[numero] ?? [])] : [],
     () => {
       if (cadeau) dire(MOTS.cadeauDuJour(cadeau));
-      else if (numero > 1) dire(`${MOTS.niveau(numero)}${surprise ? ` : ${surprise}` : ''}`);
+      else if (numero > 1)
+        dire(
+          surprise ? t('{a} : {b}', { a: MOTS.niveau(numero), b: surprise }) : MOTS.niveau(numero),
+        );
     },
   );
 }
@@ -317,7 +319,9 @@ function fini(p: Partie): void {
     ouvrir(
       `${image('popcorn-joie', 'vedette')}
        <h2>${VICTOIRES[numero % VICTOIRES.length]}</h2>
-       <div class="moisson" role="img" aria-label="${n} sur 3">${[1, 2, 3]
+       <div class="moisson" role="img" aria-label="${t('{n} sur {total}', { n, total: 3 })}">${[
+         1, 2, 3,
+       ]
          .map((k) => image('grain', k > n ? 'vide' : ''))
          .join('')}</div>
        <p>${MOTS.bottes(p.bottes.filter((b) => !b.partie).length)}</p>`,

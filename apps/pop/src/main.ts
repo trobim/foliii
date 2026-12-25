@@ -1,5 +1,4 @@
-import '@fontsource-variable/nunito';
-import './style.css';
+import { nombre, t } from '@foliii/langues';
 import { prendre, preparer } from './avance';
 import { prendreCadeau } from './cadeau';
 import { aExpliquer } from './consignes';
@@ -42,7 +41,6 @@ const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || nul
 /** Essais : ?carte=25 montre la carte comme si on en était là, sans rien changer au compte. */
 const carteEssai = Math.trunc(Math.max(0, Number(adresseEssai.get('carte'))));
 
-const nombre = new Intl.NumberFormat('fr-FR');
 const sons = new Sons();
 const fenetre = $<HTMLDialogElement>('#fenetre');
 const ecrans = ['chargement', 'carte', 'jeu', 'loto', 'classement'] as const;
@@ -72,7 +70,7 @@ async function chargerOuReessayer(): Promise<Awaited<ReturnType<typeof charger>>
 }
 const [images] = await Promise.all([
   chargerOuReessayer(),
-  document.fonts.load("900 20px 'Nunito Variable'").catch(() => undefined),
+  document.fonts.load("900 20px 'Nunito Variable'", 'Aşğ').catch(() => undefined),
 ]);
 
 function montrer(ecran: (typeof ecrans)[number]): void {
@@ -188,12 +186,11 @@ const vue = (): Progression =>
 /** Les points, les goûters et ce qui attend aujourd'hui. */
 function compter(): void {
   const { etat } = compte;
-  $('#points').innerHTML =
-    `${image('graine')}<b>${nombre.format(compte.points)}</b> ${MOTS.points}${
-      etat?.gouters
-        ? `<span class="sachet" role="img" aria-label="${MOTS.gouters(etat.gouters)}">${image('gouter')}${etat.gouters}</span>`
-        : ''
-    }`;
+  $('#points').innerHTML = `${image('graine')}<b>${nombre(compte.points)}</b> ${MOTS.points}${
+    etat?.gouters
+      ? `<span class="sachet" role="img" aria-label="${MOTS.gouters(etat.gouters)}">${image('gouter')}${etat.gouters}</span>`
+      : ''
+  }`;
   $('#cadeaux').hidden = !compte.connecte;
   $('[data-fait="loto"]').classList.toggle('neuf', etat?.loto === null);
   $('[data-fait="puzzle"]').classList.toggle('neuf', etat?.puzzle === 0);
@@ -279,7 +276,7 @@ function voirPuzzle(): void {
   preparer(numeroPuzzle(etat.jour));
   ouvrir(
     `${image('calendrier', 'vedette')}<h2>${MOTS.puzzle}</h2>
-     <p>${etat.puzzle ? MOTS.puzzleScore(nombre.format(etat.puzzle)) : MOTS.puzzleTexte}</p>`,
+     <p>${etat.puzzle ? MOTS.puzzleScore(nombre(etat.puzzle)) : MOTS.puzzleTexte}</p>`,
     [
       { mot: MOTS.jouer, gros: true, fait: () => lancerPuzzle(etat.jour) },
       { mot: MOTS.classement, icone: 'copains', fait: () => voirClassement('puzzle') },
@@ -297,7 +294,12 @@ function lancer(numero: number): void {
   // Le suivant se fabrique pendant qu'on joue : pas d'attente après « Suivant ».
   preparer(numero + 1);
   const cadeau = essai || carteEssai ? [] : prendreCadeau(stockage, compte.joueurId);
-  entrer(niveau, `Niveau ${numero}`, essai ? 0 : coupsEnPlus(compte.progression, numero), cadeau);
+  entrer(
+    niveau,
+    t('Niveau {n}', { n: numero }),
+    essai ? 0 : coupsEnPlus(compte.progression, numero),
+    cadeau,
+  );
   const neuf = numero === compte.progression.niveau || essai;
   expliquer([...unCadeau(cadeau), ...consigne(niveau), ...((neuf && NOUVEAUTES[numero]) || [])]);
 }
@@ -398,11 +400,13 @@ function fini(partie: Partie): void {
   if (partie.fin === 'gagne') {
     const g = grainesGagnees(partie);
     ouvrir(
-      `<div class="moisson" role="img" aria-label="${g} sur 3">${[1, 2, 3]
+      `<div class="moisson" role="img" aria-label="${t('{n} sur {total}', { n: g, total: 3 })}">${[
+        1, 2, 3,
+      ]
         .map((k) => image('graine', k > g ? 'vide' : ''))
         .join('')}</div>
        <h2>${VICTOIRES[numero % VICTOIRES.length]}</h2>
-       <p class="score">${nombre.format(partie.score)}</p>
+       <p class="score">${nombre(partie.score)}</p>
        <p>${record > 0 && partie.score > record ? MOTS.record : MOTS.points}</p>`,
       puzzle
         ? [

@@ -72,6 +72,9 @@ importers:
       '@foliii/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@foliii/langues':
+        specifier: workspace:*
+        version: link:../../packages/langues
       '@foliii/navigateur':
         specifier: workspace:*
         version: link:../../packages/navigateur
@@ -91,6 +94,9 @@ importers:
       '@foliii/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@foliii/langues':
+        specifier: workspace:*
+        version: link:../../packages/langues
       '@foliii/navigateur':
         specifier: workspace:*
         version: link:../../packages/navigateur
@@ -110,6 +116,9 @@ importers:
       '@foliii/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@foliii/langues':
+        specifier: workspace:*
+        version: link:../../packages/langues
       '@foliii/navigateur':
         specifier: workspace:*
         version: link:../../packages/navigateur
@@ -132,6 +141,9 @@ importers:
       '@foliii/game-core':
         specifier: workspace:*
         version: link:../../packages/game-core
+      '@foliii/langues':
+        specifier: workspace:*
+        version: link:../../packages/langues
       '@foliii/navigateur':
         specifier: workspace:*
         version: link:../../packages/navigateur
@@ -179,7 +191,11 @@ importers:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
 
-  packages/content: {}
+  packages/content:
+    dependencies:
+      '@foliii/langues':
+        specifier: workspace:*
+        version: link:../langues
 
   packages/game-core:
     dependencies:
@@ -191,8 +207,17 @@ importers:
         specifier: ^4.11.0
         version: 4.11.0
 
+  packages/langues:
+    devDependencies:
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
+
   packages/navigateur:
     dependencies:
+      '@foliii/langues':
+        specifier: workspace:*
+        version: link:../langues
       '@foliii/protocol':
         specifier: workspace:*
         version: link:../protocol

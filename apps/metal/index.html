@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" translate="no">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,6 +8,8 @@
     <link rel="manifest" href="/manifest.webmanifest" vite-ignore />
     <link rel="icon" href="/icones/foliii-48.png" type="image/png" vite-ignore />
     <link rel="apple-touch-icon" href="/icones/foliii-180.png" vite-ignore />
+    <!-- Nos traductions, pas celles du navigateur (packages/langues). -->
+    <meta name="google" content="notranslate" />
     <title>Popcorn Metal</title>
   </head>
   <body>
@@ -179,7 +181,12 @@
 
       <section class="ecran voile" data-ecran="pause" hidden>
         <div class="fenetre">
-          <img class="enseigne" src="./src/menus/images/pause.webp" alt="Pause" />
+          <img
+            class="enseigne"
+            src="./src/menus/images/pause.webp"
+            alt="PAUSE"
+            data-dessin="fr en de"
+          />
           <h2 id="titre-pause"></h2>
           <div class="rappel" id="rappel"></div>
           <div class="reglages">
@@ -194,7 +201,7 @@
           <div class="tuiles">
             <button class="plaque" type="button" data-fait="recommencer">
               <svg class="boucle" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 10v10h16V6H11M15 0v12M12 3v6" /></svg
+                <path d="M19 12a7 7 0 1 1-2.2-5.1M19.4 3v5h-5" /></svg
               >REJOUER
             </button>
             <button class="plaque" type="button" data-va="carte">
@@ -212,7 +219,7 @@
       </section>
 
       <section class="ecran victoire" data-ecran="gagne" hidden>
-        <h2><img src="./src/menus/images/victoire.webp" alt="Victoire" /></h2>
+        <h2><img src="./src/menus/images/victoire.webp" alt="VICTOIRE" data-dessin="fr" /></h2>
         <img id="vainqueur" alt="" />
         <ul id="medailles"></ul>
         <dl id="bilan"></dl>
@@ -226,6 +233,6 @@
     </main>
 
     <div id="tourner"><p>Tourne ton téléphone, ça va chauffer.</p></div>
-    <script type="module" src="./src/main.ts"></script>
+    <script type="module" src="./src/depart.ts"></script>
   </body>
 </html>

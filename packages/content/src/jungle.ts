@@ -13,6 +13,7 @@
  * `[a, b]` : valeur au niveau 0, puis au niveau `niveauMax` (chaque Liane adoptée durcit le jeu).
  * Distances en cases, temps en secondes, angles en radians.
  * ========================================================================== */
+import { traduire } from '@foliii/langues';
 import type { Progression } from './aventureNeige';
 import type { ReglageMonde, TextesMonde } from './mondes';
 
@@ -136,7 +137,7 @@ export const GRAND_ARBRE = {
 /** Le pouvoir de Chocolat à la ferme : des fleurs poussent où elle marche, puis s'effacent. */
 export const FLEURS_CHOCOLAT = { ecart: 0.55, vie: 14, max: 26 } as const;
 
-export const TEXTES_JUNGLE: TextesMonde = {
+export const TEXTES_JUNGLE: TextesMonde = traduire({
   libelles: {
     lieu: 'Val Liane',
     scene: 'Val Liane, monde Jungle',
@@ -182,10 +183,10 @@ export const TEXTES_JUNGLE: TextesMonde = {
     indiceSauvage: 'Des Liane sauvages se cachent au Val Liane.',
     indiceHeros: 'Le grand arbre du Val Liane garde le pouvoir de Chocolat.',
   },
-};
+});
 
 /** Les textes des trois jeux (consignes : 50 caractères au plus). */
-export const TEXTES_JEUX_JUNGLE = {
+export const TEXTES_JEUX_JUNGLE = traduire({
   nom: 'L’aventure du Val Liane',
   quitter: 'Quitter',
   cachettes: {
@@ -237,4 +238,4 @@ export const TEXTES_JEUX_JUNGLE = {
     mouillee: 'avec de l’eau',
     cotes: ['haut', 'droite', 'bas', 'gauche'],
   },
-} as const;
+});

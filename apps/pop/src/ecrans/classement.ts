@@ -1,11 +1,11 @@
 import { classer, type Rang } from '@foliii/navigateur';
 import type { LigneClassementPop } from '@foliii/protocol';
+import { nombre } from '@foliii/langues';
 import { adresse } from '../images';
 import { COCHONS } from '../regles';
 import { RANGS } from '../textes';
 
 export type Onglet = 'semaine' | 'toujours' | 'puzzle';
-const nombre = new Intl.NumberFormat('fr-FR');
 
 const rangsDe = (lignes: readonly LigneClassementPop[], onglet: Onglet): Rang[] =>
   classer(lignes, (l) => l[onglet]);
@@ -18,7 +18,7 @@ export function astuce(lignes: readonly LigneClassementPop[], onglet: Onglet): s
   if (lignes.length === 1) return RANGS.seul;
   const devant = rangs.filter((r) => r.points > moi.points).at(-1);
   return devant
-    ? RANGS.doubler(nombre.format(devant.points - moi.points + 1), devant.pseudo)
+    ? RANGS.doubler(nombre(devant.points - moi.points + 1), devant.pseudo)
     : RANGS.premier;
 }
 
@@ -78,7 +78,7 @@ export class Classement {
         element('span', 'rang', String(r.rang)),
         tete,
         element('span', 'pseudo', r.pseudo),
-        element('span', 'total', nombre.format(r.points)),
+        element('span', 'total', nombre(r.points)),
       );
       return li;
     };

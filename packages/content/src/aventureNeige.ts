@@ -13,6 +13,7 @@
  * Distances en cases, temps en secondes, angles en radians. Vérifié par des robots
  * (apps/web/src/minigames/aventure/logique.test.ts et course/glissade.test.ts).
  * ========================================================================== */
+import { traduire } from '@foliii/langues';
 import type { ReglageCourse } from './course';
 import type { HumeurGivreId } from './neige';
 
@@ -163,7 +164,7 @@ export const GLISSADE: ReglageCourse = {
 };
 
 /** Textes de l'aventure (10-13 ans, courts, boutons en un mot). */
-export const TEXTES_AVENTURE = {
+export const TEXTES_AVENTURE = traduire({
   nom: 'Sur la piste du Givre',
   quitter: 'Quitter',
   pistes: {
@@ -217,4 +218,4 @@ export const TEXTES_AVENTURE = {
     continuer: 'Continuer',
     aideGestes: 'Glisse à gauche ou à droite pour changer de couloir, touche pour sauter.',
   },
-} as const;
+});

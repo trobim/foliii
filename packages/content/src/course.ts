@@ -9,6 +9,7 @@
  * un petit quelque chose, et on peut rejouer tout de suite.
  * Ton 10-13 ans, boutons en un seul mot (règle de Fabio), pas d'émoji système.
  * ========================================================================== */
+import { traduire } from '@foliii/langues';
 
 /** Ce qu'on croise sur la piste. */
 export type ObstacleCourseId = 'foin' | 'tunnel' | 'pissenlit' | 'glacon';
@@ -142,7 +143,7 @@ export const COURSE = {
 } as const;
 
 /** Textes de la course (courts, ton 10-13 ans). {n} : un nombre, {place} : « 1er », « 2e »… */
-export const TEXTES_COURSE = {
+export const TEXTES_COURSE = traduire({
   /** Nom de l'arche de départ (carte au toucher, placement). */
   nom: 'Course',
   /** Bouton de la carte. */
@@ -182,4 +183,4 @@ export const TEXTES_COURSE = {
   aideGestes: 'Glisse à gauche ou à droite pour changer de couloir, touche pour sauter.',
   /** Message de Piquou quand la course a rapporté. */
   piquouGain: 'Bravo pour la course ! +{n} pièces.',
-} as const;
+});

@@ -1,15 +1,15 @@
 import { FLEURS_PAR_BOUQUET, type EtatPop, type GainPop } from '@foliii/protocol';
+import { nombre } from '@foliii/langues';
 import { adresse } from '../images';
 import { LOTO, MOTS } from '../textes';
 
 const GRAINS = 9;
-const nombre = new Intl.NumberFormat('fr-FR');
 const image = (nom: Parameters<typeof adresse>[0], classe = '') =>
   `<img src="${adresse(nom)}" alt="" class="${classe}" />`;
 
 /** « +2 000 » et, s'il y en a, le sachet de goûters. */
 export const htmlGain = (g: GainPop): string =>
-  `<span>+${nombre.format(g.points)}</span>${
+  `<span>+${nombre(g.points)}</span>${
     g.gouters
       ? `<span class="sachet" role="img" aria-label="${MOTS.gouters(g.gouters)}">${image('gouter')}×${g.gouters}</span>`
       : ''

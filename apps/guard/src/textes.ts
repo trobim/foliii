@@ -1,14 +1,15 @@
+import { t, traduire, traduireListe } from '@foliii/langues';
 import type { NomImage } from './images';
 import type { Defenseur, Monde, Surprise } from './regles';
 
-export const NOMS: Readonly<Record<Defenseur, string>> = {
+export const NOMS: Readonly<Record<Defenseur, string>> = traduire({
   mais: 'Maïs',
   bebe: 'Bébé',
   geant: 'Grosse Touffe',
   mimou: 'Mimou',
   chocolat: 'Chocolat',
   popcorn: 'Popcorn',
-};
+});
 
 export interface Nouveaute {
   image: NomImage;
@@ -16,7 +17,7 @@ export interface Nouveaute {
   texte: string;
 }
 /** Ce qu'on explique, au premier niveau où ça sert. Une image, un titre, une phrase. */
-export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = {
+export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = traduireListe({
   1: [
     {
       image: 'carotte',
@@ -93,10 +94,10 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = {
       texte: 'Elle porte ses petits sur les épaules. Devine qui continue sans elle ?',
     },
   ],
-};
+});
 
 /** L'aide commence par ce qui sert à chaque partie, sans attendre un niveau. */
-export const GARDES_AIDE: readonly Nouveaute[] = [
+export const GARDES_AIDE: readonly Nouveaute[] = traduireListe([
   {
     image: 'seau',
     titre: 'Poser un garde',
@@ -107,9 +108,9 @@ export const GARDES_AIDE: readonly Nouveaute[] = [
     titre: 'Les bébés tirent',
     texte: 'Ils lancent des pépins droit devant, tout le long de leur rang.',
   },
-];
+]);
 
-export const SURPRISES: Readonly<Record<Surprise, string>> = {
+export const SURPRISES: Readonly<Record<Surprise, string>> = traduire({
   aucune: '',
   brume: 'Brume au jardin',
   rochers: 'Attention aux rochers',
@@ -117,31 +118,31 @@ export const SURPRISES: Readonly<Record<Surprise, string>> = {
   renards: 'La nuit des renards',
   aspirateurs: 'Grand ménage',
   pluie: 'Pluie de popcorn',
-};
+});
 
 /** Les mondes de la carte. */
-export const MONDES: Readonly<Record<Monde, string>> = {
+export const MONDES: Readonly<Record<Monde, string>> = traduire({
   jardin: 'Jardin',
   foret: 'Forêt',
   minuit: 'Minuit',
   neige: 'Neige',
   volcan: 'Volcan',
   espace: 'Espace',
-};
+});
 
-export const VICTOIRES = ['Foin sauvé !', 'Bien gardé !', 'Dehors !', 'Quelle équipe !'] as const;
+export const VICTOIRES = traduire(['Foin sauvé !', 'Bien gardé !', 'Dehors !', 'Quelle équipe !']);
 
-export const RANGS = {
+export const RANGS = traduire({
   attente: 'Les scores arrivent…',
   panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
   seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
   absent: 'Gagne un niveau pour entrer dans le classement.',
   doubler: (n: number, pseudo: string): string =>
-    `Encore ${n} ${n > 1 ? 'popcorns dorés' : 'popcorn doré'} pour doubler ${pseudo}.`,
+    t('Encore {n} {n|popcorn doré|popcorns dorés} pour doubler {pseudo}.', { n, pseudo }),
   premier: 'Personne devant toi. Garde ta place !',
-} as const;
+});
 
-export const MOTS = {
+export const MOTS = traduire({
   poseMais: 'Touche le maïs, puis une case.',
   poseBebe: 'Pose un bébé sur le rang de la carotte.',
   ramasse: 'Touche le popcorn !',
@@ -151,17 +152,17 @@ export const MOTS = {
   cher: 'Pas assez de popcorn',
   perdu: 'Le foin est parti !',
   encore: 'On le récupère à la prochaine.',
-  cadeau: (n: number): string => `Tiens, ${n} popcorns en plus pour la prochaine.`,
-  cadeauDuJour: (n: number): string => `Cadeau du jour : ${n} popcorns de plus !`,
+  cadeau: (n: number): string => t('Tiens, {n} popcorns en plus pour la prochaine.', { n }),
+  cadeauDuJour: (n: number): string => t('Cadeau du jour : {n} popcorns de plus !', { n }),
   bottes: (n: number): string =>
     n === 5
-      ? 'Toutes tes bottes de foin sont là.'
-      : `${n} ${n > 1 ? 'bottes' : 'botte'} de foin sur 5`,
+      ? t('Toutes tes bottes de foin sont là.')
+      : t('{n} {n|botte|bottes} de foin sur 5', { n }),
   menu: 'Menu',
   aide: 'Aide',
   classement: 'Classement',
   fermer: 'Fermer',
-  niveau: (n: number): string => `Niveau ${n}`,
+  niveau: (n: number): string => t('Niveau {n}', { n }),
   but: 'Garde ton foin',
   butTexte: 'Pose des gardes sur chaque rang : personne ne doit atteindre la grange.',
   ok: 'OK',
@@ -173,4 +174,4 @@ export const MOTS = {
   son: 'Son',
   musique: 'Musique',
   changer: 'Changer de jeu',
-} as const;
+});

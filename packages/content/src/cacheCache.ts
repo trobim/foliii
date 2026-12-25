@@ -10,6 +10,7 @@
  *
  * Ce fichier n'importe que des types (pas de valeur) : index.ts le réexporte.
  * ========================================================================== */
+import { traduire } from '@foliii/langues';
 import type { ObjetId } from './placement';
 
 export const CACHE_CACHE = {
@@ -94,7 +95,7 @@ export const VISUEL_BOTTE_CACHE_CACHE =
  * Boutons : un seul mot (règle de Fabio). Sans émoji système : les carottes et le « couic »
  * sont dessinés.
  */
-export const TEXTES_CACHE_CACHE = {
+export const TEXTES_CACHE_CACHE = traduire({
   boutons: {
     /** Menu en cercle de Chocolat, à partir du niveau de déblocage. */
     jouer: 'Jouer',
@@ -142,4 +143,4 @@ export const TEXTES_CACHE_CACHE = {
   debloque: 'Nouveau : cache-cache ! Touche Chocolat, puis Jouer.',
   /** Chocolat touchée avant le niveau de déblocage : la raison, gentiment. {n} = niveau. */
   pasEncore: 'Chocolat prépare ses cachettes. Rendez-vous au niveau {n} !',
-} as const;
+});

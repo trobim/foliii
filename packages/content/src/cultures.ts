@@ -21,6 +21,7 @@
  *
  * Ce fichier n'importe aucune valeur (seulement un type de ./index) : index.ts le réexporte.
  */
+import { traduire, traduireListe } from '@foliii/langues';
 import type { NourritureId } from './index';
 
 /* ============================================================================
@@ -101,7 +102,7 @@ export interface Legume {
  * du potager. La graine coûte `prixGraine` : moins d'une pièce par légume pour la carotte et la
  * salade en pot, un peu plus pour le pissenlit (le plus apprécié).
  */
-export const LEGUMES: readonly Legume[] = [
+export const LEGUMES: readonly Legume[] = traduireListe([
   {
     id: 'carotte',
     nom: 'Carotte',
@@ -132,7 +133,7 @@ export const LEGUMES: readonly Legume[] = [
     bonheur: 20,
     visuel: 'Touffe de feuilles dentelées en feutrine, fleur jaune vif en pompon au milieu.',
   },
-];
+]);
 
 /** Étape visible d'une parcelle plantée (la scène montre un modèle par étape). */
 export type EtapePotager = 'graine' | 'pousse' | 'moitie' | 'pret';
@@ -167,7 +168,7 @@ export interface Arbre {
   visuel: string;
 }
 
-export const ARBRES: readonly Arbre[] = [
+export const ARBRES: readonly Arbre[] = traduireListe([
   {
     id: 'pommier',
     nom: 'Pommier',
@@ -192,7 +193,7 @@ export const ARBRES: readonly Arbre[] = [
     emoji: '🌸',
     visuel: 'Petit arbre en feutrine, feuillage rose pâle et vert, cerises rouges par deux.',
   },
-];
+]);
 
 export interface Fruit {
   id: FruitId;
@@ -205,7 +206,7 @@ export interface Fruit {
   visuel: string;
 }
 
-export const FRUITS: readonly Fruit[] = [
+export const FRUITS: readonly Fruit[] = traduireListe([
   {
     id: 'pomme',
     nom: 'Pomme',
@@ -230,7 +231,7 @@ export const FRUITS: readonly Fruit[] = [
     bonheur: 30,
     visuel: 'Deux cerises rouges brillantes en feutrine, reliées par une queue verte.',
   },
-];
+]);
 
 /**
  * Le verger : un arbre planté grandit pendant `croissanceHeures` (temps réel), puis il donne un
@@ -319,7 +320,7 @@ export const GARDE_MANGER = {
  * garde-manger le 19 décembre 2026.
  * ========================================================================== */
 
-export const TEXTES_CULTURES = {
+export const TEXTES_CULTURES = traduire({
   libelles: {
     /** Nom accessible d'une parcelle ({n} = 1 à 6). */
     parcelle: 'Parcelle {n} du potager',
@@ -401,4 +402,4 @@ export const TEXTES_CULTURES = {
   },
   /** Parcelle, pot, arbre ou graine qui n'existe pas (extension ou pot pas achetés). */
   rienIci: 'Rien à faire ici pour l’instant.',
-} as const;
+});

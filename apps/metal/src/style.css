@@ -667,7 +667,7 @@ dl {
   height: 24px;
   fill: none;
   stroke: currentcolor;
-  stroke-width: 4;
+  stroke-width: 3.4;
   shape-rendering: crispEdges;
 }
 /* Pause : le niveau et ce qui y attend. */
