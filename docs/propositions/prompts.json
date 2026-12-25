@@ -156,6 +156,14 @@
         "../rendus/MP-2-poupi-A.png"
       ],
       "texte": "SPRITE SHEET: two poses of the white guinea pig of image 1 with the frosted horned viking helmet, ice-blue fur collar, snowflake belt and brown eye patch, side by side, widely spaced, same scale, facing right. LEFT: a BELLY SLIDE: lying flat on his belly on the ground, head up on the right looking to the right, back legs stretched out behind on the left, very low and long silhouette; NO weapon, arms hidden.  RIGHT: KNOCKED OUT, funny: sitting on the ground, legs apart, dizzy spiral eyes, tongue out, the weapon lying on the ground beside. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-poupi-victoire2",
+      "ratio": "1:1",
+      "references": [
+        "../rendus/MH-poupi-plein.png"
+      ],
+      "texte": "Edit this image into a VICTORY POSE. Keep the same character, outfit, fur markings, size, pixel art and flat magenta background. Changes: his far paw is raised high in a triumphant fist, the weapon rests in the other arm, a huge confident toothy grin, a small carrot in the corner of the mouth. BOTH eyes stay visible and open: the brown mark around his eye is only fur colour, NOT an eye patch, no strap. No shadow on the ground. No text."
     }
   ]
 }
