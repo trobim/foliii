@@ -34,7 +34,9 @@ export function avancerSoldat(m: Monde, e: Ennemi): void {
 /** Carotte batteur : elle vole au-dessus du héros, tremble, et lâche son fouet. */
 export function avancerBatteur(m: Monde, e: Ennemi): void {
   const ecart = m.joueur.x - e.x;
-  const altitude = SOL - BATTEUR.altitude + Math.sin(e.id * 2 + m.t / 16) * 8;
+  // Toujours au-dessus du héros, même perché : le fouet se voit tomber.
+  const plafond = Math.max(62, Math.min(SOL - BATTEUR.altitude, m.joueur.y - 96));
+  const altitude = plafond + Math.sin(e.id * 2 + m.t / 16) * 8;
   e.y += Math.max(-2.4, Math.min(2.4, (altitude - e.y) * 0.08));
   if (e.etat === 'lance') {
     if (e.t === BATTEUR.visee && m.fin === 0)

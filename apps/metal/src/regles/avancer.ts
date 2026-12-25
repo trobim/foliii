@@ -759,7 +759,9 @@ function avancerTir(m: Monde, t: Tir): boolean {
       return true;
     } else if (t.type === 'charbon' || t.type === 'soupe') {
       // Dans un trou entre deux wagons, il s'éteint sur la voie ; la soupe rejoint la soupe.
-      if (dansUnTrou()) return false;
+      const dansLaSoupe =
+        m.niveau.lave === 'soupe' && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
+      if (dansUnTrou() || dansLaSoupe) return false;
       // Il reste à brûler là où il est tombé.
       m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
       Object.assign(t, { y: SOL - CHARBON.h, vx: 0, vy: 0, g: 0, reste: CHARBON.brule });

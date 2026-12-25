@@ -154,10 +154,9 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
   const { boss } = ENNEMIS[e.type];
   const { l, h } = boite(e);
-  // Patate, piment et ail ne font mal qu'en attaquant ; les autres, si on leur rentre dedans.
+  // Patate, piment et ail ne font mal qu'en attaquant, la carotte batteur que par son fouet ; les autres, si on leur rentre dedans.
   const libre = e.type === 'glacon' && e.bouclier <= 0;
-  const plonge =
-    e.type === 'patate' || e.type === 'piment' || e.type === 'ail' || e.type === 'vampire' || libre;
+  const plonge = ['patate', 'piment', 'ail', 'vampire', 'batteur'].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))

@@ -55,8 +55,9 @@ export function ecraser(m: Monde, x: number, avant: number): void {
   if (avant > 0 || avant < -PRESSE.pose || j.ko || j.y <= SOL - PRESSE.h) return;
   const bord = demi + 11;
   if (Math.abs(j.x - x) >= bord) return;
+  // Elle le pousse dehors sans jamais le téléporter.
   const gauche = j.x < x && x - bord > m.camera + 22;
-  j.x = gauche ? x - bord : x + bord;
+  j.x = gauche ? Math.max(x - bord, j.x - 7) : Math.min(x + bord, j.x + 7);
 }
 
 /** La force du blizzard là où est le héros : il se lève, souffle, retombe. */

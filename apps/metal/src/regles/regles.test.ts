@@ -1279,7 +1279,7 @@ describe('le marais', () => {
 });
 
 describe('l’usine à soupe', () => {
-  const SALLE: Niveau = { ...VIDE, id: 'usine', plateformes: [] };
+  const SALLE: Niveau = { ...VIDE, id: 'usine', lave: 'soupe', plateformes: [] };
 
   it('le tapis emporte le héros, les légumes et les écrous, et on peut le remonter', () => {
     const m = monde('chocolat', { ...SALLE, tapis: [{ x: 0, l: 5000, v: -1.1 }] });
@@ -1377,6 +1377,54 @@ describe('l’usine à soupe', () => {
     expect(coups).toBe(0);
   });
 
+  it('perché sur une grille, on ne risque rien d’elle avant qu’elle lâche son fouet', () => {
+    const m = monde('popcorn', { ...SALLE, plateformes: [{ x: 0, y: SOL - 112, l: 640 }] });
+    Object.assign(m.joueur, { x: 300, y: SOL - 112, invincible: 0 });
+    ajouterEnnemi(m, 'batteur', 330);
+    let fouets = 0;
+    for (let i = 0; i < 400; i++) {
+      const [x, vie] = [m.joueur.x, m.joueur.vie];
+      const e = m.ennemis[0]!;
+      const menace = (e.etat === 'lance' && e.t > 10) || m.tirs.length > 0;
+      jouer(m, menace ? { [x > 320 ? 'gauche' : 'droite']: true } : {}, 1);
+      fouets += m.tirs.filter((t) => t.reste === 299).length;
+      expect(m.joueur.vie).toBe(vie);
+    }
+    expect(fouets).toBeGreaterThan(1);
+  });
+
+  it('on échappe à l’aspiration du Mega-Mixeur furieux, et à ses presses en s’écartant', () => {
+    for (const etat of ['aspire', 'rugit'] as const) {
+      const m = monde('chocolat', { ...SALLE, longueur: 640 });
+      const e = ajouterEnnemi(m, 'mixeur', m.largeurVue - 78, SOL);
+      Object.assign(e, { etat, vie: e.vieMax * 0.4 });
+      m.joueur.x = 420;
+      m.joueur.invincible = 0;
+      let sens = 'gauche';
+      for (let i = 0; i < 320 && (e.etat as string) !== 'attente'; i++) {
+        if (m.joueur.x < 60) sens = 'droite';
+        else if (m.joueur.x > 400) sens = 'gauche';
+        // Il ne marche pas vers une presse qui va tomber devant lui.
+        const vers = sens === 'gauche' ? -1 : 1;
+        const tombe = m.tirs.some((t) => {
+          const devant = (t.x - m.joueur.x) * vers;
+          return t.reste > PRESSE.pose + PRESSE.monte && devant > 46 && devant < 90;
+        });
+        jouer(m, { [sens]: !tombe }, 1);
+        expect(pas(m), etat).toBe(0);
+      }
+    }
+  });
+
+  it('la soupe qui tombe dans une cuve ne brûle pas à la surface', () => {
+    const m = monde('popcorn', { ...SALLE, boue: [{ x: 300, l: 200 }] });
+    m.joueur.x = 60;
+    const goutte = { vx: 0, vy: 2, g: 0.1, reste: 300, cible: 400 };
+    ajouterTir(m, { type: 'soupe', ami: false, x: 400, y: SOL - 40, ...goutte });
+    jouer(m, {}, 30);
+    expect(m.tirs).toEqual([]);
+  });
+
   it('le lance-conserves rebondit et touche plusieurs légumes', () => {
     const m = monde('popcorn', SALLE);
     m.joueur.x = 100;
@@ -1456,6 +1504,7 @@ describe.each([
     const xs = niveau.apparitions.map((a) => a.x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
     for (const r of niveau.reprises) {
+      for (const p of niveau.presses ?? []) expect(Math.abs(p.x - r)).toBeGreaterThan(PRESSE.l);
       expect(niveau.boue.some((b) => r > b.x && r < b.x + b.l)).toBe(false);
       expect(niveau.obstacles.some((o) => Math.abs(o.x - r) < 32)).toBe(false);
       expect((niveau.stalactites ?? []).some((x) => Math.abs(x - r) < 60)).toBe(false);
