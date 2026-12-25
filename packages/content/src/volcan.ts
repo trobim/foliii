@@ -38,7 +38,7 @@ export const VOLCAN: ReglageMonde = {
     'Magma',
     'Fumerolle',
     'Allumette',
-    'Tabasco',
+    'Harissa',
     'Chaudron',
   ],
 };
@@ -125,6 +125,8 @@ export const GRIMPE = {
   /** Mimou : étages par seconde, et ses petites pauses. */
   mimou: 1.02,
   variation: 0.18,
+  /** À chaque défaite, Mimou ralentit de cette part, `max` fois au plus : on finit par y arriver. */
+  repos: { part: 0.08, max: 3 },
   /** La mousse de lave : départ sous le joueur, vitesse (étages par s), et vitesse de rattrapage. */
   mousseDepart: -5,
   mousse: 0.62,
@@ -189,7 +191,7 @@ export const TEXTES_JEUX_VOLCAN = {
   quitter: 'Quitter',
   pierres: {
     consigne: 'Saute de pierre en pierre !',
-    aide: 'Les orange coulent vite.',
+    aide: 'Les pierres rouges coulent vite.',
     aidePlongeuse: 'Des bulles ? La pierre va plonger.',
     presque: 'Plus qu’un saut !',
     plouf: 'Plouf ! Tu rebondis jusqu’à la rive.',
@@ -212,9 +214,11 @@ export const TEXTES_JEUX_VOLCAN = {
   },
   grimpe: {
     titre: 'La grimpe de Mimou',
+    toi: 'Toi',
+    lui: 'Mimou',
     regles: [
       'Touche la corniche où sauter.',
-      'Fissurée : ne traîne pas. Vapeur : attends.',
+      'Ça fume ? Attends. Ça craque ? Saute !',
       'Arrive en haut avant Mimou !',
     ],
     grimper: 'Grimper',

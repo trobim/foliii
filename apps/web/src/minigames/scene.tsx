@@ -1,5 +1,5 @@
 /** Morceaux 3D communs aux jeux des mondes : la caméra qui cadre, Popcorn et ses copains. */
-import { useRef, type JSX, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector3, type Group, type PerspectiveCamera } from 'three';
 import type { TypeId } from '@foliii/content';
@@ -17,6 +17,10 @@ export interface Cadre {
 }
 
 /** La caméra glisse vers le cadre voulu (lu à chaque image). */
+/** Téléphone couché : la consigne prend le haut de l'écran, le tableau se tient dessous. */
+const BAS_ECRAN = 480;
+const PLACE_CONSIGNE = 0.16;
+
 export function CameraJeu({
   cadre,
   sansMouvement,
@@ -27,14 +31,17 @@ export function CameraJeu({
   vitesse?: number;
 }): null {
   const etat = useRef<{ vise: Vector3; angle: number; d: number } | null>(null);
+  const [but] = useState(() => new Vector3());
   useFrame(({ camera, size }, dt) => {
     const c = cadre();
     const demi = Math.tan((((camera as PerspectiveCamera).fov / 2) * Math.PI) / 180);
     const aspect = size.width / Math.max(1, size.height);
-    const d = Math.max(c.l / (2 * demi * aspect), c.h / (2 * demi));
-    const e = (etat.current ??= { vise: c.vise.clone(), angle: c.angle, d });
+    const haut = size.height < BAS_ECRAN ? c.h * PLACE_CONSIGNE : 0;
+    const d = Math.max(c.l / (2 * demi * aspect), (c.h + haut) / (2 * demi));
+    but.copy(c.vise).y += haut / 2;
+    const e = (etat.current ??= { vise: but.clone(), angle: c.angle, d });
     const k = sansMouvement ? 1 : 1 - Math.exp(-dt * vitesse);
-    e.vise.lerp(c.vise, k);
+    e.vise.lerp(but, k);
     e.angle += (c.angle - e.angle) * k;
     e.d += (d - e.d) * k;
     camera.position.set(

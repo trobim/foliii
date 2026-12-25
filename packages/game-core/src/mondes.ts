@@ -469,6 +469,8 @@ export const aSonPouvoir = (ferme: Ferme, type: TypeId): boolean =>
 export function messageRepaire(ferme: Ferme, monde: MondeAventureId): Message {
   const etat = mondeDe(ferme, monde);
   if (herosParti(ferme, monde, etat)) return msg(monde, 'heros.repaireVide');
+  // Défi gagné, ferme pleine : il attend une place.
+  if (etat.heros.gagne && fermePleine(ferme)) return msg(monde, 'heros.fermePleine');
   if (etat.adoptes < MONDES[monde].heros.adoptesAvant) return repaireFerme(monde, etat);
   return msg(monde, 'heros.defi');
 }

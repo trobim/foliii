@@ -609,7 +609,8 @@ export function Prairie({
       zMax: bornes.zMax + m,
     });
   }, [bornes, cleTerrains, plan.ile]);
-  const vue = useMemo(() => decalageVue(cadre, plan.taille), [cadre, plan.taille]);
+  // Au milieu des portails (et pas du terrain à vendre) : de chaque côté, ils restent entiers.
+  const vue = useMemo(() => decalageVue(plan.ile, plan.taille), [plan.ile, plan.taille]);
   const placement =
     marche?.placement ?? placementDepart(marche?.emplacements, plan.taille, plan.bandes);
   // Cases prises par les objets, la cabane comprise (les promenades des cochons d'Inde les

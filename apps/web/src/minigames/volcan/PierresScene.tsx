@@ -315,6 +315,7 @@ function PierreChaude({
       });
     }
   });
+  // Plus foncée que la lave, pour s'en détacher.
   const orange = genre === 'orange';
   return (
     <group position={[x, 0, z]}>
@@ -322,19 +323,20 @@ function PierreChaude({
       <group ref={corps}>
         <mesh
           geometry={GEO.boule}
-          material={orange ? matPelage(T.braise, T.mousse) : matPelage(T.pierre, T.pierreClaire)}
+          material={orange ? matPelage('#a83a1e', '#e8703a') : matPelage(T.pierre, T.pierreClaire)}
           position={[0, 0.05, 0]}
           scale={[1.5, 0.62, 1.24]}
           receiveShadow
         />
-        {!orange && (
-          <mesh
-            geometry={GEO.tore}
-            material={matPelage(genre === 'grise' ? T.anneau : T.basalteClair, '#ffffff')}
-            position={[0, 0.31, 0]}
-            scale={[0.82, 0.7, 0.68]}
-          />
-        )}
+        <mesh
+          geometry={GEO.tore}
+          material={matPelage(
+            orange ? '#ffb45c' : genre === 'grise' ? T.anneau : T.basalteClair,
+            '#ffffff',
+          )}
+          position={[0, 0.31, 0]}
+          scale={[0.82, 0.7, 0.68]}
+        />
       </group>
       {genre === 'plongeuse' && (
         <group ref={bulles} visible={false}>

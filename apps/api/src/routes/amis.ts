@@ -83,8 +83,16 @@ function nomMontrable(nom: string): boolean {
  * visiteur n'a pas à connaître). Aucun autre texte libre n'y est.
  */
 function fermePourVisite(ferme: FermeSauvegardee): FermeSauvegardee {
+  const { mondes, neige } = ferme;
   return {
     ...ferme,
+    // Les sauvages ont un nom eux aussi, et la visite ne les montre pas.
+    ...(neige && { neige: { ...neige, givre: [] } }),
+    ...(mondes && {
+      mondes: Object.fromEntries(
+        Object.entries(mondes).map(([id, m]) => [id, { ...m, sauvages: [] }]),
+      ),
+    }),
     cochons: ferme.cochons.map((x) => {
       const cochon = { ...x };
       if (!nomMontrable(cochon.nom)) {

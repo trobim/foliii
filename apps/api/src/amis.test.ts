@@ -654,6 +654,33 @@ describe('visite', () => {
     expect(visite.ferme.cochons.find((c) => c.id === 'bebe-2')!.nom).toBe('Noisette');
   });
 
+  it('en visite, les sauvages des mondes (et leurs noms) ne partent pas', async () => {
+    const m = mondeDeTest();
+    const t = m.horloge();
+    const sauvage = { id: 'braise-1', nom: 'Va voir ici www', sexe: 'male', confiance: 1 } as const;
+    const zoe = await creer(m, 'Zoe', {
+      ...fermeAvec(t),
+      mondes: {
+        volcan: {
+          graine: 1,
+          prochain: 2,
+          sauvages: [sauvage],
+          adoptions: 1,
+          adoptionsMajLe: t,
+          adoptes: 2,
+          heros: { gagne: true, retrouve: true },
+        },
+      },
+    });
+    const tom = await creer(m, 'Tom');
+    await devenirAmis(m, zoe, tom);
+    const r = await get(m, tom, `/api/amis/${zoe.id}/ferme`);
+    expect(JSON.stringify(r.corps)).not.toContain('Va voir ici');
+    const { volcan } = FermeAmiSchema.parse(r.corps).ferme.mondes!;
+    expect(volcan!.sauvages).toEqual([]);
+    expect(volcan!.heros.gagne).toBe(true);
+  });
+
   it('en visite, « Cadeau de … » est toujours retiré : pas de pseudo d’un tiers', async () => {
     const m = mondeDeTest();
     const t = m.horloge();

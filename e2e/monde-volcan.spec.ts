@@ -62,4 +62,8 @@ test('la grimpe de Mimou : sans bouger, la mousse gagne ; on peut rejouer', asyn
   await expect(jeu).toHaveCount(0);
   await expect(mimou).toBeAttached();
   expect((await lire(page)).mondes?.volcan?.heros?.retrouve ?? false).toBe(false);
+  // Un second Retour rentre à la ferme.
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Courrier' })).toBeAttached();
+  await expect(mimou).toHaveCount(0);
 });

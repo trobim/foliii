@@ -648,8 +648,8 @@ export const GUIDE: readonly TuileGuide[] = [
         titre: 'Les mondes',
         lignes: [
           `Niveau ${VOLCAN.niveauDeblocage} : le Volcan. Mimou t’y attend.`,
-          `Niveau ${JUNGLE.niveauDeblocage} : la Jungle, par le Volcan.`,
-          `Niveau ${ESPACE.niveauDeblocage} : l’Espace, par le Volcan aussi.`,
+          `Niveau ${JUNGLE.niveauDeblocage} : la Jungle. Chocolat t’y emmène.`,
+          `Niveau ${ESPACE.niveauDeblocage} : l’Espace. Popcorn veut voler !`,
         ],
       },
     ],

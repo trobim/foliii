@@ -18,6 +18,7 @@ import {
   type Group,
   type Mesh,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { GRIMPE } from '@foliii/content';
 import { Ciel } from '../../scene/Ciel';
 import { matLave } from '../../scene/DecorVolcan';
@@ -265,33 +266,36 @@ const Cheminee = memo(function Cheminee(): JSX.Element {
   );
 });
 
+/** Un galet tout rond, léger : il y en a des centaines. */
+const GEO_ROCHE = new RoundedBoxGeometry(1, 1, 1, 3, 0.42);
+
 /** Des galets de basalte serrés les uns contre les autres, le dessus à y = 0. */
 function Roche({ couleur, clair }: { couleur: string; clair: string }): JSX.Element {
   const m = matPelage(couleur, clair);
   return (
     <group>
       <mesh
-        geometry={GEO.galet}
+        geometry={GEO_ROCHE}
         material={m}
         position={[0, -0.27, -0.1]}
         scale={[0.98, 0.54, 1.25]}
       />
       <mesh
-        geometry={GEO.galet}
+        geometry={GEO_ROCHE}
         material={m}
         position={[-0.58, -0.3, -0.2]}
         rotation={[0, 0.2, 0.12]}
         scale={[0.62, 0.48, 1.05]}
       />
       <mesh
-        geometry={GEO.galet}
+        geometry={GEO_ROCHE}
         material={m}
         position={[0.6, -0.33, -0.2]}
         rotation={[0, -0.2, -0.1]}
         scale={[0.6, 0.52, 1.05]}
       />
       <mesh
-        geometry={GEO.boule}
+        geometry={GEO.bille}
         material={m}
         position={[0.12, -0.55, -0.4]}
         scale={[1, 0.6, 0.9]}
@@ -311,7 +315,7 @@ function Buisson({ cote, graine }: { cote: number; graine: number }): JSX.Elemen
       ].map(([x, y, z, s], k) => (
         <mesh
           key={k}
-          geometry={GEO.boule}
+          geometry={GEO.bille}
           material={matPelage(T.braises[(graine + k) % T.braises.length]!, '#ffe0a8')}
           position={[x!, y!, z!]}
           scale={s!}
@@ -321,41 +325,49 @@ function Buisson({ cote, graine }: { cote: number; graine: number }): JSX.Elemen
   );
 }
 
-/** Tout ce qui ne bouge pas (fusionné) : les roches sûres et les marches de Mimou. */
+/** Étages fusionnés ensemble : la caméra laisse de côté les paquets hors de l'écran. */
+const PAQUET = 5;
+
+/** Tout ce qui ne bouge pas (fusionné par paquets) : les roches sûres et les marches de Mimou. */
 const Corniches = memo(function Corniches({
   etages,
 }: {
   etages: EtatGrimpe['etages'];
 }): JSX.Element {
   return (
-    <Fige>
-      <group>
-        {etages.map((e, etage) => (
-          <group key={etage}>
-            {e.map((c, col) => {
-              if (c?.genre !== 'roche') return null;
-              const q = place(etage, col);
-              return (
-                <group key={col} position={[q.x, q.y, q.z]} rotation={[0, -q.x * 0.16, 0]}>
-                  <Roche couleur={T.basalteClair} clair="#c2b6c2" />
-                  {col !== 1 && (etage * 7 + col) % 5 < 2 && (
-                    <Buisson cote={col - 1} graine={etage} />
-                  )}
-                </group>
-              );
-            })}
-            {(() => {
-              const q = place(etage, COLONNE_MIMOU);
-              return (
-                <group position={[q.x + 0.1, q.y, q.z]} rotation={[0, -0.6, 0]} scale={0.72}>
-                  <Roche couleur={T.volcan} clair={T.volcanClair} />
-                </group>
-              );
-            })()}
-          </group>
-        ))}
-      </group>
-    </Fige>
+    <>
+      {Array.from({ length: Math.ceil(etages.length / PAQUET) }, (_, p) => (
+        <Fige key={p}>
+          {etages.slice(p * PAQUET, (p + 1) * PAQUET).map((e, k) => {
+            const etage = p * PAQUET + k;
+            return (
+              <group key={etage}>
+                {e.map((c, col) => {
+                  if (c?.genre !== 'roche') return null;
+                  const q = place(etage, col);
+                  return (
+                    <group key={col} position={[q.x, q.y, q.z]} rotation={[0, -q.x * 0.16, 0]}>
+                      <Roche couleur={T.basalteClair} clair="#c2b6c2" />
+                      {col !== 1 && (etage * 7 + col) % 5 < 2 && (
+                        <Buisson cote={col - 1} graine={etage} />
+                      )}
+                    </group>
+                  );
+                })}
+                {(() => {
+                  const q = place(etage, COLONNE_MIMOU);
+                  return (
+                    <group position={[q.x + 0.1, q.y, q.z]} rotation={[0, -0.6, 0]} scale={0.72}>
+                      <Roche couleur={T.volcan} clair={T.volcanClair} />
+                    </group>
+                  );
+                })()}
+              </group>
+            );
+          })}
+        </Fige>
+      ))}
+    </>
   );
 });
 

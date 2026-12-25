@@ -36,9 +36,9 @@ export function GrimpeMimou({
   const [v, setV] = useState(() => vue(depart));
   const mimou = useRef<HTMLSpanElement>(null);
 
-  /** Lance la manche `m` (0 : la première) : une nouvelle cheminée à chaque fois. */
+  /** Lance la manche `m` (0 : la première) : une nouvelle cheminée, et Mimou un peu plus lent. */
   const lancer = (m: number) => {
-    etat.current = demarrerGrimpe((graine + m * 7919) | 0);
+    etat.current = demarrerGrimpe((graine + m * 7919) | 0, m);
     setManche(m);
     setV(vue(etat.current));
     setEnJeu(true);
@@ -115,8 +115,12 @@ export function GrimpeMimou({
           <span
             className="volcan-pion joueur"
             style={{ bottom: `${(v.etage / GRIMPE.etages) * 100}%` }}
-          />
-          <span ref={mimou} className="volcan-pion mimou" />
+          >
+            <b>{TG.toi}</b>
+          </span>
+          <span ref={mimou} className="volcan-pion mimou">
+            <b>{TG.lui}</b>
+          </span>
         </div>
       )}
       {!enJeu && !v.fin && (

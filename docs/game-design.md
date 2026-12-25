@@ -1015,7 +1015,7 @@ Quand il file, **ses flocons restent** : une seule piste à retrouver, puis on r
 
 Chiffres et textes : `packages/content/src/volcan.ts` (`VOLCAN`, `PIERRES_CHAUDES`, `SOUFFLE`, `GRIMPE`) ; règles communes à tous les mondes d'après la Neige : `mondes.ts` dans `content` et `game-core`. Plan et rendus `VOLCAN-0` à `VOLCAN-3` validés par Fabio le 25 décembre 2026. La lave est « de la mousse chaude » : on y rebondit, on ne se brûle jamais.
 
-1. **Les pierres chaudes.** 3 colonnes, 5 à 9 rangées. Les pierres grises tiennent un moment, les orange coulent vite, d'autres plongent (des bulles préviennent). Plouf : retour à la rive, la rivière ne change pas. Il existe toujours un chemin.
+1. **Les pierres chaudes.** 3 colonnes, 5 à 9 rangées. Les pierres grises tiennent un moment, les rouges coulent vite, d'autres plongent (des bulles préviennent). Plouf : retour à la rive, la rivière ne change pas. Il existe toujours un chemin.
 2. **Souffler sur les braises.** Tenir le bouton fait monter la flamme, le lâcher la fait descendre. Rester dans le vert donne **1 flamme** de confiance (il en faut 5). Tout en haut ou tout en bas trop longtemps : une erreur ; à la 3e, la Braise file et la rivière à refaire est plus courte. Un champignon exotique vaut 3 flammes.
 3. **La grimpe de Mimou.** Monter 26 étages avant elle, et avant la mousse de lave. Corniches fissurées (elles s'effritent), à vapeur (elles repoussent), courants d'air (deux étages d'un coup). Perdu : on rejoue autant qu'on veut.
 
