@@ -98,6 +98,12 @@ export const EnregistrerPopSchema = z.object({ progression: ProgressionPopSchema
 /** POST /api/pop/puzzle : `jour` est celui du puzzle joué (minuit a pu passer entre-temps). */
 export const PuzzlePopSchema = z.object({ jour: JourPopSchema, score: Score.min(1) });
 
+/**
+ * POST /api/pop/gouter : `reserve` est ce que le jeu avait avant de le manger. Si la réponse s'est
+ * perdue, redemander avec le même nombre n'en mange pas un deuxième.
+ */
+export const GouterPopSchema = z.object({ reserve: Entier.min(1) });
+
 /** Une ligne du classement : moi ou un ami accepté. */
 export const LigneClassementPopSchema = z.object({
   pseudo: PseudoSchema,

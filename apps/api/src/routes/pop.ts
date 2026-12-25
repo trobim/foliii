@@ -4,6 +4,7 @@ import { BOUQUET_POP, lotPop, LOTS_POP } from '@foliii/content';
 import {
   EnregistrerPopSchema,
   FLEURS_PAR_BOUQUET,
+  GouterPopSchema,
   POP_MAX_OCTETS,
   ProgressionPopSchema,
   PseudoSchema,
@@ -103,9 +104,17 @@ pop.post('/puzzle', async (c) => {
 });
 
 pop.post('/gouter', async (c) => {
-  if (!(await c.get('deps').depot.mangerGouterPop(c.get('joueur').id)))
+  const lu = GouterPopSchema.safeParse(await lireJson(c));
+  if (!lu.success) return erreur(c, 'partieInvalide', 400);
+  const { depot } = c.get('deps');
+  const { id } = c.get('joueur');
+  const jour = aujourdhui(c);
+  const { gouters } = await depot.lirePop(id, jour);
+  // Un de moins que prévu : il est déjà mangé, c'est la réponse qui s'était perdue.
+  const dejaMange = gouters === lu.data.reserve - 1;
+  if (!dejaMange && (gouters !== lu.data.reserve || !(await depot.mangerGouterPop(id))))
     return erreur(c, 'plusDeGouter', 409);
-  return repondre(c, aujourdhui(c));
+  return repondre(c, jour);
 });
 
 /** Les points du joueur et de ses amis acceptés, personne d'autre. */

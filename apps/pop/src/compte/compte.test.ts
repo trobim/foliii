@@ -19,6 +19,8 @@ class FauxServeur {
   };
   jeton = 1;
   horsLigne = false;
+  /** Le serveur enregistre, mais sa réponse se perd. */
+  reponsePerdue = false;
   appels: string[] = [];
   /** Appelé avant chaque réponse. */
   pendant: () => void = () => undefined;
@@ -36,7 +38,12 @@ class FauxServeur {
       this.etat = { ...e, progression: e.progression ? fusionnerPop(e.progression, p) : p };
     }
     if (url.endsWith('/puzzle')) this.etat = { ...e, puzzle: Math.max(e.puzzle, corps.score) };
-    if (url.endsWith('/gouter')) this.etat = { ...e, gouters: e.gouters - 1 };
+    if (url.endsWith('/gouter')) {
+      if (e.gouters !== corps.reserve && e.gouters !== corps.reserve - 1)
+        return Response.json({ erreur: 'plusDeGouter' }, { status: 409 });
+      this.etat = { ...e, gouters: corps.reserve - 1 };
+    }
+    if (this.reponsePerdue) throw new TypeError('réponse perdue');
     this.pendant();
     return Response.json(this.etat);
   }) as unknown as typeof fetch;
@@ -146,7 +153,29 @@ describe('le compte', () => {
     compte.noter(gagnee(1, 5000));
     await compte.synchroniser();
     expect(compte.points).toBe(7000);
-    await compte.mangerGouter();
+  });
+
+  it('un goûter dont la réponse s’est perdue n’est mangé qu’une fois', async () => {
+    serveur.etat.gouters = 3;
+    const compte = ouvrir();
+    await compte.synchroniser();
+    serveur.reponsePerdue = true;
+    expect(await compte.mangerGouter()).toBe('panne');
+    serveur.reponsePerdue = false;
+    // Entre-temps, le jeu a pu relire son état.
+    await compte.synchroniser();
+    expect(await compte.mangerGouter()).toBe('mange');
+    expect(compte.etat?.gouters).toBe(2);
+    expect(await compte.mangerGouter()).toBe('mange');
+    expect(serveur.etat.gouters).toBe(1);
+  });
+
+  it('goûters mangés sur un autre appareil : on relit ce qu’il reste', async () => {
+    serveur.etat.gouters = 3;
+    const compte = ouvrir();
+    await compte.synchroniser();
+    serveur.etat.gouters = 0;
+    expect(await compte.mangerGouter()).toBe('refuse');
     expect(compte.etat?.gouters).toBe(0);
   });
 });

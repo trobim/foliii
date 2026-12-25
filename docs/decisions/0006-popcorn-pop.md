@@ -22,4 +22,4 @@ Date : 25 décembre 2026.
 - La musique et trois bruits viennent de la ferme (`apps/web/public/sons`).
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-pop/planches` ; `tools/pop/decouper.py` en fait toutes les images du jeu et de la page des jeux.
 
-**Essayer vite** : `/pop/?niveau=20` ouvre ce niveau, `&robot` laisse le robot jouer. Rien n’est sauvegardé avec `?niveau=`.
+**Essayer vite** : `/pop/?niveau=20` ouvre ce niveau, `&robot` laisse le robot jouer, `/pop/?carte=25` montre la carte à ce niveau. Rien n’est sauvegardé avec `?niveau=`.

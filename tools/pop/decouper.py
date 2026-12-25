@@ -100,7 +100,7 @@ planche(
     [3, 3],
     120,
 )
-banc_nuages, nuage = morceaux(detourer("POP-S12-nuages"), [1, 1])
+banc_nuages, nuage = morceaux(detourer("POP-S12-nuages", True), [1, 1])
 ecrire(banc_nuages.resize((900, round(900 * banc_nuages.height / banc_nuages.width)), Image.LANCZOS),
        "nuages")
 ecrire(nuage.resize((260, round(260 * nuage.height / nuage.width)), Image.LANCZOS), "nuage")

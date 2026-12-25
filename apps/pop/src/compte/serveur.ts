@@ -50,7 +50,11 @@ export class Serveur {
   ouvrirLoto = (): Promise<EtatPop | null> => this.etat('POST', 'loto');
   noterPuzzle = (jour: string, score: number): Promise<EtatPop | null> =>
     this.etat('POST', 'puzzle', { jour, score });
-  mangerGouter = (): Promise<EtatPop | null> => this.etat('POST', 'gouter');
+  /** 'refuse' : le compte n'en a pas autant que le jeu le croit. */
+  async mangerGouter(reserve: number): Promise<EtatPop | 'refuse' | null> {
+    const r = await this.appel('POST', 'gouter', { reserve });
+    return r?.statut === 409 ? 'refuse' : this.lu(r);
+  }
 
   async classement(): Promise<LigneClassementPop[] | null> {
     const r = await this.appel('GET', 'classement');
@@ -58,7 +62,9 @@ export class Serveur {
   }
 
   private async etat(methode: string, quoi: string, corps?: unknown): Promise<EtatPop | null> {
-    const r = await this.appel(methode, quoi, corps);
+    return this.lu(await this.appel(methode, quoi, corps));
+  }
+  private lu(r: Reponse): EtatPop | null {
     return r?.statut === 200 ? (EtatPopSchema.safeParse(r.json).data ?? null) : null;
   }
 

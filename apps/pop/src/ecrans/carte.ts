@@ -39,7 +39,10 @@ export class Carte {
         const reste = boite.scrollHeight - boite.scrollTop - boite.clientHeight;
         if (reste < boite.clientHeight && this.debut > 0) {
           this.debut--;
-          this.dessiner();
+          // On ajoute sans toucher au reste : pas de clignotement sous le doigt.
+          const socle = etages.querySelector('.socle')!;
+          socle.insertAdjacentHTML('beforebegin', this.terre(this.debut, this.p!));
+          this.placer(socle.previousElementSibling!);
         }
       },
       { passive: true },
@@ -68,8 +71,12 @@ export class Carte {
     let html = '<div class="ciel"></div>';
     for (let t = fin; t >= debut; t--) html += this.terre(t, p);
     this.etages.innerHTML = `${html}<div class="socle"></div>`;
-    // La page interdit les styles écrits dans le HTML (CSP) : les places passent par le script.
-    for (const e of this.etages.querySelectorAll<HTMLElement>('[data-x]')) {
+    this.placer(this.etages);
+  }
+
+  /** La page interdit les styles écrits dans le HTML (CSP) : les places passent par le script. */
+  private placer(dans: Element): void {
+    for (const e of dans.querySelectorAll<HTMLElement>('[data-x]')) {
       e.style.left = `${e.dataset.x}%`;
       e.style.bottom = `${e.dataset.y}%`;
     }

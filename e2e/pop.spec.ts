@@ -189,7 +189,14 @@ test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }
   });
   await page.goto('/pop/?robot');
   await bouton(page, 'Niveau 19').click();
-  await bouton(page, 'Goûter (1)').click({ timeout: 60_000 });
+  await expect(bouton(page, 'Goûter (1)')).toBeVisible({ timeout: 60_000 });
+  // Sans réseau : on le dit, et « Retour » ramène au choix, pas à un plateau figé.
+  await page.route('**/api/pop/gouter', (route) => route.abort());
+  await bouton(page, 'Goûter (1)').click();
+  await expect(page.getByRole('heading', { name: 'Pas de réseau' })).toBeVisible();
+  await bouton(page, 'Retour').click();
+  await page.unroute('**/api/pop/gouter');
+  await bouton(page, 'Goûter (1)').click();
   await expect(page.locator('#coups')).toContainText('coup');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(bouton(page, 'Suivant')).toBeVisible({ timeout: 45_000 });

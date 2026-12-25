@@ -16,8 +16,8 @@ export const htmlGain = (g: GainPop): string =>
   }`;
 
 export interface EcouteLoto {
-  /** Demande le lot au serveur ; null : injoignable. */
-  ouvrir(): Promise<EtatPop | null>;
+  /** Demande le lot au serveur ; null : injoignable (`encore` retouche le même grain). */
+  ouvrir(encore: () => void): Promise<EtatPop | null>;
   /** Un grain vient d'éclater. */
   pop(etat: EtatPop): void;
 }
@@ -67,7 +67,7 @@ export class Loto {
     b.classList.add('chauffe');
     // Le grain tremble au moins un instant, même si le serveur répond tout de suite.
     const [etat] = await Promise.all([
-      this.ecoute.ouvrir(),
+      this.ecoute.ouvrir(() => void this.choisir(b)),
       new Promise((fait) => setTimeout(fait, 700)),
     ]);
     b.classList.remove('chauffe');

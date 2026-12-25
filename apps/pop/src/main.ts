@@ -14,6 +14,7 @@ import {
   numeroPuzzle,
   type Niveau,
   type Partie,
+  type Progression,
 } from './regles';
 import { Sons } from './sons';
 import { stockage } from './stockage';
@@ -23,6 +24,9 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
 const adresseEssai = new URLSearchParams(location.search);
 const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || null;
+
+/** Essais : ?carte=25 montre la carte comme si on en était là, sans rien changer au compte. */
+const carteEssai = Math.trunc(Math.max(0, Number(adresseEssai.get('carte'))));
 
 const nombre = new Intl.NumberFormat('fr-FR');
 const sons = new Sons();
@@ -119,9 +123,17 @@ function voirCarte(): void {
   scene.fermer();
   niveau = null;
   montrer('carte');
-  carte.montrer(compte.progression);
+  carte.montrer(vue());
   compter();
 }
+const vue = (): Progression =>
+  carteEssai
+    ? {
+        ...{ version: 1, niveau: carteEssai, echecs: 0 },
+        graines: Array.from({ length: carteEssai - 1 }, (_, i) => 1 + ((i * 2) % 3)),
+        scores: Array<number>(carteEssai - 1).fill(0),
+      }
+    : compte.progression;
 
 /** Les points, les goûters et ce qui attend aujourd'hui. */
 function compter(): void {
@@ -139,43 +151,50 @@ function compter(): void {
 compte.change = () => {
   if ($('#carte').hidden) return;
   // Un autre appareil a pu aller plus loin.
-  if (carte.niveau !== compte.progression.niveau) carte.montrer(compte.progression);
+  if (carte.niveau !== vue().niveau) carte.montrer(vue());
   compter();
 };
 
 /** Les cadeaux viennent du serveur : on lui parle d'abord, puis on ouvre. */
 let enRoute = false;
-async function avecLeServeur(suite: () => void): Promise<void> {
+async function avecLeServeur(bouton: Element, suite: () => void): Promise<void> {
   if (enRoute) return;
   enRoute = true;
+  bouton.classList.add('patiente');
   const joint = await compte.synchroniser();
+  bouton.classList.remove('patiente');
   enRoute = false;
   // Le joueur est parti ailleurs pendant l'attente.
   if ($('#carte').hidden || fenetre.open) return;
   if (joint) suite();
-  else horsLigne(() => void avecLeServeur(suite));
+  else horsLigne(() => void avecLeServeur(bouton, suite));
 }
-function horsLigne(encore: () => void): void {
-  ouvrir(`${image('chocolat', 'vedette')}<h2>${MOTS.horsLigne}</h2><p>${MOTS.horsLigneTexte}</p>`, [
-    {
-      mot: MOTS.reessayer,
-      gros: true,
-      fait: () => {
-        fermer();
-        encore();
+function horsLigne(encore: () => void, retour: () => void = fermer): void {
+  ouvrir(
+    `${image('chocolat', 'vedette')}<h2>${MOTS.horsLigne}</h2><p>${MOTS.horsLigneTexte}</p>`,
+    [
+      {
+        mot: MOTS.reessayer,
+        gros: true,
+        fait: () => {
+          if (retour === fermer) fermer();
+          encore();
+        },
       },
-    },
-    { mot: MOTS.retour, fait: fermer },
-  ]);
+      { mot: MOTS.retour, fait: retour },
+    ],
+    retour,
+  );
 }
 
 const loto = new Loto($('#loto'), {
-  async ouvrir() {
+  async ouvrir(encore) {
     if (await compte.ouvrirLoto()) return compte.etat;
-    horsLigne(() => undefined);
+    if (!$('#loto').hidden) horsLigne(encore);
     return null;
   },
   pop(etat) {
+    if ($('#loto').hidden) return;
     sons.gagne();
     const bouquet = etat.loto?.bouquet;
     if (!bouquet) return;
@@ -267,7 +286,7 @@ let record = 0;
 /** Sauvegarde tout de suite : une pause ou un onglet fermé pendant la fête ne fait rien perdre. */
 function conclu(partie: Partie): void {
   if (puzzle) {
-    record = compte.etat?.jour === puzzle ? compte.etat.puzzle : 0;
+    record = compte.puzzleDe(puzzle);
     if (partie.fin === 'gagne') compte.noterPuzzle(puzzle, partie.score);
     return;
   }
@@ -277,13 +296,21 @@ function conclu(partie: Partie): void {
 
 /** Plus de coups, mais un goûter en réserve : la partie repart où elle en était. */
 async function gouter(partie: Partie): Promise<void> {
-  if (enRoute) return;
-  enRoute = true;
-  const mange = await compte.mangerGouter();
-  enRoute = false;
-  if (niveau !== partie.niveau) return;
-  if (!mange) {
-    horsLigne(() => fini(partie));
+  // Rien d'autre à toucher pendant l'attente : le goûter serait mangé pour rien.
+  for (const b of fenetre.querySelectorAll('button')) b.disabled = true;
+  fenetre.classList.add('patiente');
+  echap = () => undefined;
+  const issue = await compte.mangerGouter();
+  fenetre.classList.remove('patiente');
+  if (issue === 'panne') {
+    horsLigne(
+      () => void gouter(partie),
+      () => fini(partie),
+    );
+    return;
+  }
+  if (issue === 'refuse') {
+    fini(partie);
     return;
   }
   sons.special();
@@ -360,12 +387,13 @@ function menu(): void {
 }
 
 document.addEventListener('click', (e) => {
-  const fait = (e.target as Element).closest<HTMLElement>('[data-fait]')?.dataset.fait;
-  if (!fait) return;
+  const quoi = (e.target as Element).closest<HTMLElement>('[data-fait]');
+  if (!quoi) return;
+  const { fait } = quoi.dataset;
   sons.reveiller();
   if (fait === 'jouer') lancer(compte.progression.niveau);
-  else if (fait === 'loto') void avecLeServeur(voirLoto);
-  else if (fait === 'puzzle') void avecLeServeur(voirPuzzle);
+  else if (fait === 'loto') void avecLeServeur(quoi, voirLoto);
+  else if (fait === 'puzzle') void avecLeServeur(quoi, voirPuzzle);
   else if (fait === 'classement') voirClassement('semaine');
   else if (fait === 'carte') voirCarte();
   else menu();

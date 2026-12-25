@@ -26,6 +26,8 @@ export class Compte {
   change: () => void = () => undefined;
   /** Un score de puzzle qui n'est pas encore arrivé. */
   private puzzleEnAttente: { jour: string; score: number } | null = null;
+  /** La réserve annoncée pour un goûter dont on n'a pas encore la réponse. */
+  private gouterDemande: number | null = null;
   private readonly serveur: Serveur;
   private file: Promise<unknown> = Promise.resolve();
 
@@ -99,8 +101,27 @@ export class Compte {
   ouvrirLoto(): Promise<boolean> {
     return this.enFile(async () => this.recevoir(await this.serveur.ouvrirLoto()));
   }
-  mangerGouter(): Promise<boolean> {
-    return this.enFile(async () => this.recevoir(await this.serveur.mangerGouter()));
+  /** Un réessai redemande le même goûter : si la réponse s'était perdue, il n'est mangé qu'une fois. */
+  async mangerGouter(): Promise<'mange' | 'refuse' | 'panne'> {
+    const reserve = (this.gouterDemande ??= this.etat?.gouters ?? 0);
+    if (reserve === 0) this.gouterDemande = null;
+    let issue: 'mange' | 'refuse' | 'panne' = reserve ? 'panne' : 'refuse';
+    if (reserve)
+      await this.enFile(async () => {
+        const r = await this.serveur.mangerGouter(reserve);
+        if (r !== null) this.gouterDemande = null;
+        if (r === 'refuse') issue = r;
+        else if (this.recevoir(r)) issue = 'mange';
+        return issue === 'mange';
+      });
+    // Mangé sur un autre appareil : on relit ce qu'il reste vraiment.
+    if (issue === 'refuse') await this.synchroniser();
+    return issue;
+  }
+  /** Le meilleur score connu à ce puzzle, arrivé au serveur ou pas encore. */
+  puzzleDe(jour: string): number {
+    const { etat, puzzleEnAttente: p } = this;
+    return Math.max(etat?.jour === jour ? etat.puzzle : 0, p?.jour === jour ? p.score : 0);
   }
   /** Moi et mes amis, une fois mes derniers points partis ; null : injoignable. */
   async classement(): Promise<LigneClassementPop[] | null> {

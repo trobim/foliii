@@ -130,13 +130,17 @@ describe('/api/pop', () => {
 
   it('les goûters se mangent un par un, jamais en dessous de zéro', async () => {
     const m = await deuxJoueurs();
-    expect((await m.appel(m.zoe, 'POST', 'gouter')).statut).toBe(409);
+    const manger = (reserve: number) => m.appel(m.zoe, 'POST', 'gouter', { reserve });
+    expect((await manger(2)).statut).toBe(409);
+    expect((await manger(0)).statut).toBe(400);
     let gouters = 0;
     while (gouters === 0) {
       ({ gouters } = await m.etat(m.zoe, 'POST', 'loto'));
       m.avancer(JOUR);
     }
-    expect((await m.etat(m.zoe, 'POST', 'gouter')).gouters).toBe(gouters - 1);
+    // La réponse s'est perdue et le jeu redemande : un seul est mangé.
+    for (let essai = 0; essai < 2; essai++)
+      expect((await manger(gouters)).corps).toMatchObject({ gouters: gouters - 1 });
   });
 
   it('le puzzle : le meilleur score du jour, et celui d’hier passé minuit', async () => {

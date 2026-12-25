@@ -228,7 +228,7 @@ header button {
   transform: translate(-50%, -50%);
 }
 .socle {
-  height: 230px;
+  height: calc(170px + var(--l) * 0.13);
   background: linear-gradient(180deg, #f1e4cf, #fffaf0);
 }
 .volant {
@@ -531,6 +531,15 @@ dialog h2 {
   }
   84% {
     transform: rotate(9deg) scale(1.08);
+  }
+}
+/* On attend le serveur. */
+.patiente {
+  animation: patiente 0.7s ease-in-out infinite alternate;
+}
+@keyframes patiente {
+  to {
+    opacity: 0.55;
   }
 }
 .sachet {
