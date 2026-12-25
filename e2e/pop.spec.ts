@@ -15,26 +15,12 @@ type Fenetre = Window & {
   };
 };
 
-test('Popcorn Pop : la carte, un coup au doigt, la pause @fumee', async ({ page }) => {
-  const erreurs: string[] = [];
-  page.on('pageerror', (e) => erreurs.push(e.message));
-  await page.goto('/pop/');
-  await expect(page).toHaveTitle('Popcorn Pop');
-  await expect(bouton(page, 'Niveau 1')).toBeVisible();
-  await expect(bouton(page, 'Niveau 2')).toBeDisabled();
-  await page.screenshot({ path: 'test-results/pop-carte.png' });
-  await bouton(page, 'Jouer').click();
-  await expect(page.getByRole('heading', { name: 'Popcorn a faim' })).toBeVisible();
-  await bouton(page, 'OK').click();
-  await bouton(page, 'Pause').click();
-  await bouton(page, 'Carte').click();
-  await expect(bouton(page, 'Niveau 1')).toBeVisible();
-
-  await page.goto('/pop/?niveau=1');
-  await bouton(page, 'OK').click();
-  const libre = () =>
-    page.waitForFunction(() => !(window as unknown as Fenetre).popcornPop.etat.occupe);
-  await libre();
+/** Attend la fin des animations. */
+const libre = (page: Page) =>
+  page.waitForFunction(() => !(window as unknown as Fenetre).popcornPop.etat.occupe);
+/** Joue un bon coup, du bout du doigt. */
+async function glisser(page: Page): Promise<void> {
+  await libre(page);
   const [a, b] = await page.evaluate(() => {
     const { etat, indiquer } = (window as unknown as Fenetre).popcornPop;
     const { x0, y0, cote } = etat.disposition;
@@ -47,9 +33,61 @@ test('Popcorn Pop : la carte, un coup au doigt, la pause @fumee', async ({ page 
   await page.mouse.down();
   await page.mouse.move(b!.x, b!.y, { steps: 4 });
   await page.mouse.up();
+}
+
+test('Popcorn Pop : la carte, un coup au doigt, la pause @fumee', async ({ page }) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.goto('/pop/');
+  await expect(page).toHaveTitle('Popcorn Pop');
+  await expect(bouton(page, 'Niveau 1')).toBeVisible();
+  await expect(bouton(page, 'Niveau 2')).toBeDisabled();
+  // Une zone qui remplit exactement l'écran ferait glisser les boutons sur Android (style.css).
+  expect(
+    await page.locator('#chemin').evaluate((e) => e.getBoundingClientRect().height - innerHeight),
+  ).toBe(1);
+  await page.screenshot({ path: 'test-results/pop-carte.png' });
+  await bouton(page, 'Jouer').click();
+  await expect(page.getByRole('heading', { name: 'Popcorn a faim' })).toBeVisible();
+  await bouton(page, 'OK').click();
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'Carte').click();
+  await expect(bouton(page, 'Niveau 1')).toBeVisible();
+
+  await page.goto('/pop/?niveau=1');
+  await bouton(page, 'OK').click();
+  await glisser(page);
   await expect(page.locator('#coups')).toHaveText('13 coups');
-  await libre();
+  await libre(page);
   await page.screenshot({ path: 'test-results/pop-jeu.png' });
+  expect(erreurs).toEqual([]);
+});
+
+test('Popcorn Pop : chaque monde a sa façon de jouer', async ({ page }) => {
+  test.slow();
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  for (const [niveau, titre, reste] of [
+    [11, 'Fais rouler les pastèques', /^Pastèques à sortir : [1-9]/],
+    [41, 'Fais chauffer le maïs', /^Grains à faire éclater : [1-9]/],
+    [61, 'La tête en bas', /^Étoiles à sortir : [1-9]/],
+  ] as const) {
+    await page.goto(`/pop/?niveau=${niveau}`);
+    await expect(page.getByRole('heading', { name: titre })).toBeVisible();
+    await bouton(page, 'OK').click();
+    await expect(page.getByRole('img', { name: reste })).toBeVisible();
+  }
+  // Dans l'espace, la gravité se retourne à chaque coup.
+  await expect(page.locator('.fleche')).not.toHaveClass(/haut/);
+  await glisser(page);
+  await expect(page.locator('.fleche')).toHaveClass(/haut/);
+  await glisser(page);
+  await expect(page.locator('.fleche')).not.toHaveClass(/haut/);
+  await page.screenshot({ path: 'test-results/pop-espace.png' });
+  // La carte passe d'un monde à l'autre sans rien entre les deux.
+  await page.goto('/pop/?carte=21');
+  await expect(page.getByText('Automne', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/pop-passage.png' });
   expect(erreurs).toEqual([]);
 });
 
@@ -147,9 +185,15 @@ test('Popcorn Pop : le loto du jour, la guirlande et le classement', async ({ pa
   await page.screenshot({ path: 'test-results/pop-loto-ouvert.png' });
   await expect(page.getByRole('heading', { name: 'Guirlande finie !' })).toBeVisible();
   await page.screenshot({ path: 'test-results/pop-bouquet.png' });
-  await bouton(page, 'OK').click();
-  await bouton(page, 'Fermer').click();
+  // « OK » ferme tout : la carte revient, avec les points gagnés.
+  await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
   await expect(page.locator('#points')).toContainText(/24.000/);
+  // Déjà joué aujourd'hui : on revoit son lot, plus aucun grain à toucher.
+  await bouton(page, 'Loto').click();
+  await expect(page.getByText('Reviens demain')).toBeVisible();
+  await expect(page.locator('#grains button:enabled')).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/pop-loto-deja.png' });
+  await bouton(page, 'OK').click();
 
   await bouton(page, 'Copains').click();
   await expect(page.getByText(/Encore 4.501 points pour doubler Tom\./)).toBeVisible();
@@ -166,9 +210,13 @@ test('Popcorn Pop : le puzzle du jour s’ouvre, et sans réseau on le dit', asy
   await bouton(page, 'Puzzle').click();
   await expect(page.getByText(/Ton meilleur score : 12.400/)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Jouer' }).click();
-  await expect(page.locator('#titre-niveau')).toHaveText('Puzzle du jour');
+  // Un monde encore jamais joué sur cet appareil : sa consigne d'abord.
+  await bouton(page, 'OK').click();
+  // En haut, la mission du monde visité ; le titre se lit en pause.
+  await expect(page.locator('#titre-niveau')).toHaveAttribute('aria-label', / : \d+$/);
   await page.screenshot({ path: 'test-results/pop-puzzle.png' });
   await bouton(page, 'Pause').click();
+  await expect(page.getByRole('heading', { name: 'Puzzle du jour' })).toBeVisible();
   await bouton(page, 'Carte').click();
   await page.unroute('**/api/pop/**');
   await page.route('**/api/pop/**', (route) => route.abort());
@@ -179,16 +227,19 @@ test('Popcorn Pop : le puzzle du jour s’ouvre, et sans réseau on le dit', asy
 });
 
 test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }) => {
-  // Le robot perd le niveau 19 de justesse, puis le gagne avec les coups du goûter.
+  // Le robot perd le niveau 49 de justesse, puis le gagne avec les coups du goûter.
   test.slow();
   await connecter(page, {
     progression: {
-      ...{ version: 1, niveau: 19, echecs: 0 },
-      ...{ graines: Array(18).fill(1), scores: Array(18).fill(6000) },
+      ...{ version: 1, niveau: 49, echecs: 0 },
+      ...{ graines: Array(48).fill(1), scores: Array(48).fill(6000) },
     },
   });
   await page.goto('/pop/?robot');
-  await bouton(page, 'Niveau 19').click();
+  await bouton(page, 'Niveau 49').click();
+  // Première partie au volcan sur cet appareil : sa consigne se lit une fois.
+  await expect(page.getByRole('dialog')).toContainText('maïs');
+  await bouton(page, 'OK').click();
   await expect(bouton(page, 'Goûter (1)')).toBeVisible({ timeout: 60_000 });
   // Sans réseau : on le dit, et « Retour » ramène au choix, pas à un plateau figé.
   await page.route('**/api/pop/gouter', (route) => route.abort());

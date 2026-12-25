@@ -1,7 +1,8 @@
-import { coupsPossibles, duo, suitesEn } from './grille';
+import { autour, coupsPossibles, duo, ligne, suitesEn } from './grille';
 import type { Hasard } from './hasard';
 import { commencer, jouer } from './jouer';
-import type { Niveau, Partie } from './types';
+import { CASES, COLONNES } from './reglages';
+import type { Niveau, Partie, Piece } from './types';
 
 /** Le meilleur coup à première vue : nourrir d'abord, fabriquer des spéciales ensuite. */
 export function choisirCoup(p: Partie, h: Hasard | null): [number, number] | null {
@@ -23,6 +24,7 @@ export function choisirCoup(p: Partie, h: Hasard | null): [number, number] | nul
         n += taille * (veut.has(g[i]!.aliment!) ? 3 : 1);
         if (taille >= 4) n += 5;
         if (g[i]!.special) n += 5;
+        n += mission(p, g, i, x, y);
       }
     }
     // Un enfant ne voit pas tout : l'hésitation du robot fait varier ses parties.
@@ -30,6 +32,35 @@ export function choisirCoup(p: Partie, h: Hasard | null): [number, number] | nul
     if (n > note) [note, mieux] = [n, [a, b]];
   }
   return mieux;
+}
+
+/** Ce que cet alignement fait avancer dans la mission du monde. `h`, `v` : ses suites en `i`. */
+function mission(p: Partie, g: readonly (Piece | null)[], i: number, h: number, v: number): number {
+  if (!p.niveau.mission) return 0;
+  const aliment = g[i]!.aliment;
+  const cases = [i];
+  for (const [suite, pas] of [
+    [h, 1],
+    [v, COLONNES],
+  ] as const) {
+    if (suite < 3) continue;
+    for (const s of [-pas, pas])
+      for (let k = i + s; g[k]?.aliment === aliment; k += s) {
+        if (pas === 1 && ligne(k) !== ligne(i)) break;
+        cases.push(k);
+      }
+  }
+  let n = 0;
+  for (const k of cases) {
+    if (p.feuilles[k]) n += 3;
+    if (g[k]!.prise) n += 5;
+    for (const x of autour(k)) if (g[x]?.objet === 'pot' || g[x]?.objet === 'grain') n += 3;
+    // Vider sous une pastèque la fait descendre.
+    const vers = p.sens === 'bas' ? -COLONNES : COLONNES;
+    for (let x = k + vers; x >= 0 && x < CASES; x += vers)
+      if (g[x]?.objet === 'pasteque' || g[x]?.objet === 'etoile') n += 4;
+  }
+  return n;
 }
 
 /** Joue jusqu'à la victoire et rend le nombre de coups (Infinity : pas gagné en `limite` coups). */

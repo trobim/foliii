@@ -1,6 +1,8 @@
 import '@fontsource-variable/nunito';
 import './style.css';
+import { prendre, preparer } from './avance';
 import { prendreCadeau } from './cadeau';
+import { aExpliquer } from './consignes';
 import { Compte } from './compte';
 import { Carte } from './ecrans/carte';
 import { Classement, type Onglet } from './ecrans/classement';
@@ -10,17 +12,26 @@ import { Scene } from './jeu/scene';
 import {
   COUPS_GOUTER,
   coupsEnPlus,
-  creerNiveau,
   grainesGagnees,
   numeroPuzzle,
+  type Mission,
   type Niveau,
   type Partie,
   type Progression,
+  type Sens,
 } from './regles';
 import { Sons } from './sons';
 import { garderAJour } from '@foliii/navigateur';
 import { stockage } from './stockage';
-import { LOTO, MOTS, NOUVEAUTES, unCadeau, VICTOIRES } from './textes';
+import {
+  LOTO,
+  MISSIONS_NOMS,
+  MISSIONS_TEXTES,
+  MOTS,
+  NOUVEAUTES,
+  unCadeau,
+  VICTOIRES,
+} from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -68,16 +79,31 @@ function montrer(ecran: (typeof ecrans)[number]): void {
 }
 
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
-  compteurs({ coups, gel }) {
+  compteurs({ coups, gel, reste, sens }) {
     const p = $('#coups');
     p.classList.toggle('gel', gel > 0);
     p.classList.toggle('peu', gel === 0 && coups <= 5);
     p.innerHTML = `<b>${gel > 0 ? gel : coups}</b> ${gel > 0 ? MOTS.gratuits : coups > 1 ? MOTS.coups : MOTS.coup}`;
+    if (niveau?.mission) montrerMission(niveau.mission, reste, sens);
   },
   conclu,
   fini,
 });
 scene.robot = adresseEssai.has('robot');
+/** En haut, ce qu'il reste à faire dans la mission du monde. */
+function montrerMission(mission: Mission, reste: number, sens: Sens): void {
+  const p = $('#titre-niveau');
+  // On ne redessine que ce qui change : la flèche tourne au lieu de sauter.
+  if (p.dataset.mission !== mission) {
+    p.dataset.mission = mission;
+    p.innerHTML = `${mission === 'etoiles' ? '<i class="fleche"></i>' : ''}${image(MISSIONS_TEXTES[mission].image)}<b></b>`;
+  }
+  p.querySelector('.fleche')?.classList.toggle('haut', sens === 'haut');
+  p.querySelector('b')!.textContent = reste > 0 ? String(reste) : 'OK';
+  p.classList.toggle('fait', reste === 0);
+  p.setAttribute('role', 'img');
+  p.setAttribute('aria-label', `${MISSIONS_NOMS[mission]} : ${reste}`);
+}
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const reglerCalme = (): void => void (scene.calme = calme.matches);
 reglerCalme();
@@ -134,6 +160,7 @@ function voirCarte(): void {
   carte.montrer(vue());
   compter();
   version.arrivee();
+  preparer(vue().niveau);
 }
 const vue = (): Progression =>
   carteEssai
@@ -211,7 +238,8 @@ const loto = new Loto($('#loto'), {
       if ($('#loto').hidden) return;
       ouvrir(
         `${image('cadeau', 'vedette')}<h2>${LOTO.bouquet}</h2><p class="score gain">${htmlGain(bouquet)}</p>`,
-        [{ mot: MOTS.ok, gros: true, fait: fermer }],
+        [{ mot: MOTS.ok, gros: true, fait: voirCarte }],
+        voirCarte,
       );
     }, 1400);
   },
@@ -234,6 +262,7 @@ function voirClassement(onglet: Onglet): void {
 function voirPuzzle(): void {
   const { etat } = compte;
   if (!etat) return;
+  preparer(numeroPuzzle(etat.jour));
   ouvrir(
     `${image('calendrier', 'vedette')}<h2>${MOTS.puzzle}</h2>
      <p>${etat.puzzle ? MOTS.puzzleScore(nombre.format(etat.puzzle)) : MOTS.puzzleTexte}</p>`,
@@ -245,28 +274,30 @@ function voirPuzzle(): void {
   );
 }
 
-/** Le niveau suivant se fabrique pendant qu'on joue : pas d'attente après « Suivant ». */
-let avance: Niveau | null = null;
-
 function lancer(numero: number): void {
   puzzle = null;
-  niveau = avance?.numero === numero ? avance : creerNiveau(numero);
-  setTimeout(() => {
-    if (niveau && !puzzle && avance?.numero !== niveau.numero + 1)
-      avance = creerNiveau(niveau.numero + 1);
-  }, 1500);
+  niveau = prendre(numero);
+  // Le suivant se fabrique pendant qu'on joue : pas d'attente après « Suivant ».
+  preparer(numero + 1);
   const cadeau = essai || carteEssai ? [] : prendreCadeau(stockage, compte.joueurId);
   entrer(niveau, `Niveau ${numero}`, essai ? 0 : coupsEnPlus(compte.progression, numero), cadeau);
   const neuf = numero === compte.progression.niveau || essai;
-  expliquer([...unCadeau(cadeau), ...((neuf && NOUVEAUTES[numero]) || [])]);
+  expliquer([...unCadeau(cadeau), ...consigne(niveau), ...((neuf && NOUVEAUTES[numero]) || [])]);
 }
 function lancerPuzzle(jour: string): void {
   puzzle = jour;
   const numero = numeroPuzzle(jour);
-  niveau = niveau?.numero === numero ? niveau : creerNiveau(numero);
+  niveau = prendre(numero);
   entrer(niveau, MOTS.puzzle, 0);
-  fermer();
+  // Le puzzle visite tous les mondes, même ceux qu'on n'a pas encore atteints.
+  expliquer(consigne(niveau));
 }
+/** Ce qu'il y a à faire dans ce monde, dit une seule fois ; toujours sur un lien d'essai. */
+const consigne = ({ mission }: Niveau) =>
+  mission && (essai || aExpliquer(stockage, compte.joueurId, mission))
+    ? [MISSIONS_TEXTES[mission]]
+    : [];
+let titreNiveau = '';
 function entrer(
   n: Niveau,
   titre: string,
@@ -274,7 +305,13 @@ function entrer(
   cadeau: ReturnType<typeof prendreCadeau> = [],
 ): void {
   sons.reveiller();
-  $('#titre-niveau').textContent = titre;
+  const p = $('#titre-niveau');
+  delete p.dataset.mission;
+  p.className = 'pastille';
+  p.removeAttribute('role');
+  p.removeAttribute('aria-label');
+  p.textContent = titre;
+  titreNiveau = titre;
   // Derrière le cageot, le monde où l'on joue, un peu flou.
   $('#fond').style.backgroundImage = `url("${paysage(n.monde)}")`;
   montrer('jeu');
@@ -357,13 +394,14 @@ function fini(partie: Partie): void {
     );
   } else {
     sons.perdu();
+    const presque = partie.convives.every((c) => c.tours === 0);
     const cadeau = coupsEnPlus(compte.progression, numero);
     // Au puzzle, tout le monde a les mêmes chances : pas de goûter.
     const reserve = puzzle || essai ? 0 : (compte.etat?.gouters ?? 0);
     ouvrir(
       `${image(partie.convives.find((c) => c.tours > 0)?.qui ?? 'popcorn', 'vedette')}
-       <h2>${MOTS.perdu}</h2>
-       <p>${reserve ? MOTS.gouterTexte(COUPS_GOUTER) : cadeau ? MOTS.cadeau(cadeau) : MOTS.petitCreux}</p>`,
+       <h2>${presque ? MOTS.presque : MOTS.perdu}</h2>
+       <p>${reserve ? MOTS.gouterTexte(COUPS_GOUTER) : cadeau ? MOTS.cadeau(cadeau) : presque ? MOTS.presqueTexte : MOTS.petitCreux}</p>`,
       reserve
         ? [
             { mot: MOTS.gouter(reserve), gros: true, fait: () => void gouter(partie) },
@@ -388,7 +426,7 @@ function menu(): void {
     },
   });
   const enJeu = niveau !== null;
-  ouvrir(`<h2>${enJeu ? MOTS.pause : MOTS.menu}</h2>`, [
+  ouvrir(`<h2>${enJeu ? titreNiveau : MOTS.menu}</h2>`, [
     { mot: enJeu ? MOTS.reprendre : MOTS.retour, gros: true, fait: fermer },
     reglage('son', MOTS.son),
     reglage('musique', MOTS.musique),

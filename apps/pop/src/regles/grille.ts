@@ -1,5 +1,5 @@
 import { COLONNES, LIGNES } from './reglages';
-import type { Aliment, Piece } from './types';
+import type { Aliment, Mission, Piece } from './types';
 
 type Vue = readonly (Piece | null)[];
 
@@ -8,6 +8,19 @@ export const colonne = (i: number): number => i % COLONNES;
 export const place = (l: number, c: number): number => l * COLONNES + c;
 export const dedans = (l: number, c: number): boolean =>
   l >= 0 && l < LIGNES && c >= 0 && c < COLONNES;
+/** Combien il reste à faire dans la mission du monde. */
+export function aFaire(
+  mission: Mission | null,
+  p: { readonly grille: Vue; readonly feuilles: readonly boolean[] },
+): number {
+  if (mission === null) return 0;
+  if (mission === 'feuilles') return p.feuilles.filter(Boolean).length;
+  const compte = (oui: (x: Piece) => boolean) => p.grille.filter((x) => x && oui(x)).length;
+  if (mission === 'glace') return compte((x) => x.prise === 'glace');
+  if (mission === 'lianes') return compte((x) => x.prise === 'liane');
+  const objet = { pots: 'pot', pasteques: 'pasteque', grains: 'grain', etoiles: 'etoile' }[mission];
+  return compte((x) => x.objet === objet);
+}
 export const voisines = (a: number, b: number): boolean =>
   Math.abs(ligne(a) - ligne(b)) + Math.abs(colonne(a) - colonne(b)) === 1;
 
@@ -71,7 +84,8 @@ export function groupes(g: Vue): Groupe[] {
   return faits.map((f) => ({ ...f, cases: [...f.cases] }));
 }
 
-const bouge = (p: Piece | null | undefined): p is Piece => !!p && !p.pot && !p.glace;
+const bouge = (p: Piece | null | undefined): p is Piece =>
+  !!p && p.objet !== 'pot' && p.objet !== 'grain' && !p.prise;
 
 /** Longueur des suites couchée et debout qui passent par la case `i`. */
 export function suitesEn(g: Vue, i: number): { h: number; v: number } {
@@ -92,7 +106,9 @@ export function suitesEn(g: Vue, i: number): { h: number; v: number } {
 
 /** Deux pièces spéciales, ou un champignon arc-en-ciel avec n'importe quoi. */
 export const duo = (a: Piece, b: Piece): boolean =>
-  a.special === 'arc' || b.special === 'arc' || (a.special !== null && b.special !== null);
+  !a.objet &&
+  !b.objet &&
+  (a.special === 'arc' || b.special === 'arc' || (a.special !== null && b.special !== null));
 
 /** Échanger ces deux cases voisines donne-t-il quelque chose ? */
 export function permis(g: Vue, a: number, b: number): boolean {
