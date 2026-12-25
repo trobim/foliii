@@ -1,71 +1,63 @@
 {
-  "contexte": "Screen mockup for a website with two original video games for players aged 10 to 13. The player is already logged in and now chooses which game to play. This is the game choice screen.\nAttached images, in order: (1) the current farm game's title screen: use its exact soft needle-felt toy look, its two guinea pigs, cactus and shed for the FARM side, but NOT its old title 'Guinea Pig Foliii', which must never appear; (2) the battle versions of the same two guinea pigs; (3) the title screen of the metal game: use its chrome spiky lettering; (4) a battle of the metal game: use its pixel art style and scenery.\nThe METAL side is drawn entirely in detailed 16-bit arcade PIXEL ART with clearly visible square pixels, characters included. The FARM side is soft 3D felt, never pixelated. This contrast between the two art styles is the main idea.\nCharacters: Popcorn = white guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = dark brown and red-orange tortoiseshell guinea pig with fur rosettes. They must be recognisably the same two characters on both sides.\nFARM world: bright, pastel sky, green felt grass, small wooden shed, kawaii cactus in a pot, peaceful. Logo 'Popcorn Farm' in puffy cream felt letters with orange and green outlines and one small pink flower.\nMETAL world: dark stormy sky, orange fire glow, sparks, evil vegetables far behind. Logo 'Popcorn Metal' in sharp chrome heavy-metal lettering with a few popcorn kernels. Energetic and funny, not scary: no blood, no red splashes.\nSpell both logos exactly: 'Popcorn Farm' and 'Popcorn Metal'. The two logos have the same size and the two games get the same importance.\nFull bleed app screen, no phone frame, no status bar, no browser bar. All important elements stay well inside the screen margins, nothing cut off. Big touch targets. Uncluttered. The only words on screen are the ones given below, in French, spelled exactly.",
+  "contexte": "Screen mockup for 'Foliii', a small website that groups several original video games for players aged 10 to 13, starring two guinea pigs. Two games exist: 'Popcorn Farm' (soft needle-felt toy 3D look, pastel, peaceful, never pixelated) and 'Popcorn Metal' (detailed 16-bit arcade PIXEL ART, dark sky, orange fire glow, chrome spiky logo, funny not scary, no blood).\nPopcorn = WHITE guinea pig with blue-grey patches on top of the head and around the eyes, pink ears. Chocolat = dark brown and red-orange tortoiseshell guinea pig with fur rosettes. Same two characters in both games.\nThe site logo is the single word 'Foliii' (F, o, l, then exactly three letters i, each dotted with a small pink flower) in puffy cream felt letters with a green outline, as in the attached login screen, but WITHOUT the words 'Guinea Pig', which must never appear.\nFull bleed app screen, no phone frame, no status bar, no browser bar. Every important element stays well inside the margins, nothing cut off. Big touch targets, uncluttered. Rounded bold font like Nunito, warm brown text, cream cards. The only words on screen are the ones given below, in French, spelled exactly.",
   "rendus": [
     {
-      "id": "CHOIX2-A-deux-mondes-telephone",
+      "id": "LOGIN-1-entrer",
       "ratio": "9:16",
       "references": [
-        "farm-accueil.png",
-        "metal-heros.png",
-        "metal-titre.png",
-        "metal-combat.png"
+        "connexion-actuelle.png",
+        "choix-A.png"
       ],
-      "texte": "Concept 'two worlds': the whole screen is split into two giant touch areas, one per game, each a full scene with its logo, its two heroes looking at the viewer, and its button. The border between them is one dramatic diagonal: on the farm side the felt is stitched, on the metal side it breaks up into square pixels and sparks. Farm fills the upper half, Metal fills the lower half. Smartphone portrait. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text."
+      "texte": "Attached: the current login screen (layout, felt style and buttons to keep) and the look of the two games. Smartphone portrait. Background: one calm scene, the pastel felt farm world on the left melting softly into the dark orange pixel-art metal world on the right, both blurred and discreet behind the card. The 'Foliii' logo at the top. Below, a big cream rounded card; Popcorn and Chocolat peek over its top edge: Popcorn on the left in felt, Chocolat on the right in pixel art with a mohawk. In the card: a switch with two tabs, 'Entrer' (selected) and 'Créer'; a field labelled 'Pseudo'; a field labelled 'Code secret'; one big green button 'Entrer'. Nothing else."
     },
     {
-      "id": "CHOIX2-A-deux-mondes-tablette",
-      "ratio": "4:3",
-      "references": [
-        "farm-accueil.png",
-        "metal-heros.png",
-        "metal-titre.png",
-        "metal-combat.png"
-      ],
-      "texte": "Concept 'two worlds': the whole screen is split into two giant touch areas, one per game, each a full scene with its logo, its two heroes looking at the viewer, and its button. The border between them is one dramatic diagonal: on the farm side the felt is stitched, on the metal side it breaks up into square pixels and sparks. Farm fills the left half, Metal fills the right half. Tablet landscape. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text."
-    },
-    {
-      "id": "CHOIX3-B-deux-boites-telephone",
+      "id": "LOGIN-2-creer",
       "ratio": "9:16",
       "references": [
-        "farm-accueil.png",
-        "metal-heros.png",
-        "metal-titre.png",
-        "metal-combat.png"
+        "connexion-actuelle.png",
+        "choix-A.png"
       ],
-      "texte": "Concept 'two game boxes': a calm warm cream background with a soft shadowed wooden shelf. At the top the title 'Choisis ton jeu' in warm brown rounded bold letters. Two big collectible game boxes, same size, standing on the shelf: the farm box is soft, pastel, felt covered; the metal box is dark steel with rivets and an orange glow, with pixel art cover. Each cover shows its logo and its heroes, who pop slightly out of the frame. The button sits under each box. The two boxes are stacked vertically, one shelf each. Smartphone portrait. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text. VERY IMPORTANT: the cover of the metal box is 16-bit PIXEL ART with visible square pixels, like images 2 and 4, not a painted illustration."
+      "texte": "Attached: the current login screen (layout, felt style and buttons to keep) and the look of the two games. Smartphone portrait. Background: one calm scene, the pastel felt farm world on the left melting softly into the dark orange pixel-art metal world on the right, both blurred and discreet behind the card. The 'Foliii' logo at the top. Below, a big cream rounded card; Popcorn and Chocolat peek over its top edge: Popcorn on the left in felt, Chocolat on the right in pixel art with a mohawk. In the card: a switch with two tabs, 'Entrer' and 'Créer' (selected); three fields labelled 'Code d’invitation', 'Pseudo' and 'Code secret'; one big green button 'Créer mon compte'. Nothing else."
     },
     {
-      "id": "CHOIX2-B-deux-boites-tablette",
-      "ratio": "4:3",
-      "references": [
-        "farm-accueil.png",
-        "metal-heros.png",
-        "metal-titre.png",
-        "metal-combat.png"
-      ],
-      "texte": "Concept 'two game boxes': a calm warm cream background with a soft shadowed wooden shelf. At the top the title 'Choisis ton jeu' in warm brown rounded bold letters. Two big collectible game boxes, same size, standing on the shelf: the farm box is soft, pastel, felt covered; the metal box is dark steel with rivets and an orange glow, with pixel art cover. Each cover shows its logo and its heroes, who pop slightly out of the frame. The button sits under each box. The two boxes stand side by side on one shelf. Tablet landscape. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text."
-    },
-    {
-      "id": "CHOIX3-C-popcorn-double-telephone",
+      "id": "SLOTS-A-mondes-telephone",
       "ratio": "9:16",
       "references": [
-        "farm-accueil.png",
-        "metal-heros.png",
-        "metal-titre.png",
+        "choix-A.png",
+        "connexion-actuelle.png",
         "metal-combat.png"
       ],
-      "texte": "Concept 'one Popcorn, two lives': one single huge Popcorn in the middle, facing the viewer, split exactly down the vertical middle of the face and body: the left half is the soft happy felt farm Popcorn chewing a hay strand, the right half is the battle Popcorn in pixel art with red bandana, spiked shoulder pad and determined look. The background is split along the same vertical line: sunny farm on the left, stormy fire on the right. Only Popcorn is in this picture, no Chocolat. Popcorn takes the upper two thirds. At the bottom, two equal columns: left the 'Popcorn Farm' logo above its button, right the 'Popcorn Metal' logo above its button. Smartphone portrait. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text. VERY IMPORTANT: the felt half is Popcorn too: WHITE felt fur with a BLUE-GREY patch around the eye and on top of the head, pink ear, no brown or orange fur anywhere. Both halves have the same eye height, same nose, same size and line up perfectly into one animal. Exactly TWO 'Jouer' buttons in the whole picture, at the same height, one per side."
+      "texte": "Concept 'worlds': a stack of large scene panels with rounded corners. The first two are big full scenes with logo, both heroes and button: Popcorn Farm in felt, then Popcorn Metal in pixel art, same size. Smartphone portrait: the two scenes stacked, and under them one row of two smaller dim panels for future games. In the top left corner the 'Foliii' logo, in the top right corner a small round cream button with a person icon, no text. Title 'Choisis ton jeu'. Each of the two real games has one big rounded button 'Jouer', green for the farm, glowing orange for metal. The future slots are clearly quieter, not buttons, with the single word 'Bientôt' each and a mysterious guinea pig silhouette. "
     },
     {
-      "id": "CHOIX3-C-popcorn-double-tablette",
+      "id": "SLOTS-A-mondes-tablette",
       "ratio": "4:3",
       "references": [
-        "farm-accueil.png",
-        "metal-heros.png",
-        "metal-titre.png",
+        "choix-A.png",
+        "connexion-actuelle.png",
         "metal-combat.png"
       ],
-      "texte": "Concept 'one Popcorn, two lives': one single huge Popcorn in the middle, facing the viewer, split exactly down the vertical middle of the face and body: the left half is the soft happy felt farm Popcorn chewing a hay strand, the right half is the battle Popcorn in pixel art with red bandana, spiked shoulder pad and determined look. The background is split along the same vertical line: sunny farm on the left, stormy fire on the right. Only Popcorn is in this picture, no Chocolat. Popcorn is in the center. On the left side the 'Popcorn Farm' logo above its button, on the right side the 'Popcorn Metal' logo above its button. Tablet landscape. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text. VERY IMPORTANT: the felt half is Popcorn too: WHITE felt fur with a BLUE-GREY patch around the eye and on top of the head, pink ear, no brown or orange fur anywhere. Both halves have the same eye height, same nose, same size and line up perfectly into one animal. Exactly TWO 'Jouer' buttons in the whole picture, at the same height, one per side."
+      "texte": "Concept 'worlds': a stack of large scene panels with rounded corners. The first two are big full scenes with logo, both heroes and button: Popcorn Farm in felt, then Popcorn Metal in pixel art, same size. Tablet landscape: the two scenes side by side taking most of the height, and under them one row of three small dim panels for future games. In the top left corner the 'Foliii' logo, in the top right corner a small round cream button with a person icon, no text. Title 'Choisis ton jeu'. Each of the two real games has one big rounded button 'Jouer', green for the farm, glowing orange for metal. The future slots are clearly quieter, not buttons, with the single word 'Bientôt' each and a mysterious guinea pig silhouette. "
+    },
+    {
+      "id": "SLOTS-B-etagere-telephone",
+      "ratio": "9:16",
+      "references": [
+        "choix-B.png",
+        "connexion-actuelle.png",
+        "metal-combat.png"
+      ],
+      "texte": "Concept 'game shelf': warm cream wall with wooden shelves, collectible game boxes standing on them, exactly four places. Two real boxes of the same size: Popcorn Farm (green felt-covered box, felt scene) and Popcorn Metal (dark steel box with rivets, pixel art cover), each with logo and both heroes on the cover and its button under it. The two other places hold plain pale cardboard boxes of the same size. Smartphone portrait: two shelves with two places each; the two real games on the top shelf, the two future ones on the bottom shelf. In the top left corner the 'Foliii' logo, in the top right corner a small round cream button with a person icon, no text. Title 'Choisis ton jeu'. Each of the two real games has one big rounded button 'Jouer', green for the farm, glowing orange for metal. The future slots are clearly quieter, not buttons, with the single word 'Bientôt' each and a mysterious guinea pig silhouette. "
+    },
+    {
+      "id": "SLOTS-B-etagere-tablette",
+      "ratio": "4:3",
+      "references": [
+        "choix-B.png",
+        "connexion-actuelle.png",
+        "metal-combat.png"
+      ],
+      "texte": "Concept 'game shelf': warm cream wall with wooden shelves, collectible game boxes standing on them, exactly four places. Two real boxes of the same size: Popcorn Farm (green felt-covered box, felt scene) and Popcorn Metal (dark steel box with rivets, pixel art cover), each with logo and both heroes on the cover and its button under it. The two other places hold plain pale cardboard boxes of the same size. Tablet landscape: two shelves with two places each; the two real games larger on the top shelf, the two future ones smaller on the bottom shelf. In the top left corner the 'Foliii' logo, in the top right corner a small round cream button with a person icon, no text. Title 'Choisis ton jeu'. Each of the two real games has one big rounded button 'Jouer', green for the farm, glowing orange for metal. The future slots are clearly quieter, not buttons, with the single word 'Bientôt' each and a mysterious guinea pig silhouette. "
     }
   ]
 }
