@@ -5,6 +5,7 @@ import {
   AUBERGINE,
   BOITE_HEROS,
   BOUE,
+  BOULET,
   BULBE,
   CHARBON,
   CAROTTE_TOUS_LES,
@@ -34,6 +35,7 @@ import {
   PIMENT,
   PIOCHE,
   STALACTITE,
+  TONNEAU,
   POUTRE,
   RAGE,
   TAMPON,
@@ -120,14 +122,15 @@ function avancerJoueur(m: Monde, c: Commande): void {
   else if (Math.abs(j.vx) < 0.05) j.vx = 0;
   j.visee = viser(m, c, sens);
 
-  const ressort = m.niveau.lave ? LAVE : m.niveau.vide ? TAMPON : null;
+  const ressort = m.niveau.lave ? LAVE : m.niveau.trou ? TAMPON : null;
   if (dansLaBoue && ressort) {
     blesser(m, 1, 0);
     j.vy = -ressort.rebond;
     j.auSol = false;
     j.enLair = TOLERANCE_BORD + 1;
     j.sautsFaits = 1;
-    m.evenements.push({ type: m.niveau.lave ? 'lave' : 'tampon', x: j.x, y: SOL });
+    const type = m.niveau.lave ? 'lave' : m.niveau.trou === 'mer' ? 'plouf' : 'tampon';
+    m.evenements.push({ type, x: j.x, y: SOL });
   }
   // La boue pique un peu quand on y traîne ; en ressortir remet le compteur à zéro.
   j.boue = dansLaBoue && !ressort ? j.boue + 1 : 0;
@@ -321,7 +324,8 @@ function tirer(m: Monde): void {
 function tirerFusil(m: Monde, fusil: Fusil, x: number, y: number, angle: number): void {
   const { dir } = m.joueur;
   const { vitesse, reste, eventail } = FUSILS[fusil];
-  const cloche = fusil === 'bulbes' ? BULBE : fusil === 'pioche' ? PIOCHE : null;
+  const cloche =
+    fusil === 'bulbes' ? BULBE : fusil === 'pioche' ? PIOCHE : fusil === 'canon' ? BOULET : null;
   for (const ecart of eventail) {
     const a = angle + ecart + (fusil === 'flammes' ? (hasard(m) - 0.5) * 0.3 : 0);
     ajouterTir(m, {
@@ -343,7 +347,8 @@ const traverse = (type: Tir['type'] | Fusil): boolean =>
   type === 'couvercle' ||
   type === 'pioche' ||
   type === 'guitare' ||
-  type === 'vapeur';
+  type === 'vapeur' ||
+  type === 'canon';
 
 function soloDeGuitare(m: Monde): void {
   const j = m.joueur;
@@ -477,7 +482,14 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
     dir: x > m.joueur.x ? -1 : 1,
     vie: ENNEMIS[type].vie,
     vieMax: ENNEMIS[type].vie,
-    etat: dort ? 'dort' : type === 'pois' || type === 'oignon' ? 'attente' : 'marche',
+    etat:
+      type === 'matelot'
+        ? 'balance'
+        : dort
+          ? 'dort'
+          : type === 'pois' || type === 'oignon'
+            ? 'attente'
+            : 'marche',
     t: 0,
     tour: 0,
     coups: 0,
@@ -659,6 +671,12 @@ function avancerTir(m: Monde, t: Tir): boolean {
     t.vy *= -1;
     t.touches = [];
   }
+  if (t.vie !== undefined && t.vie <= 0) return false;
+  // Le crochet du capitaine va jusqu'au bord, puis rentre à la main.
+  if (t.type === 'crochet') {
+    if (t.vx < 0 && t.x < m.camera + 26) t.vx *= -1;
+    else if (t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 50) return false;
+  }
   t.vy += t.g;
   t.x += t.vx;
   t.y += t.vy;
@@ -669,8 +687,15 @@ function avancerTir(m: Monde, t: Tir): boolean {
   }
   if (t.x < m.camera - 30 || t.x > m.camera + m.largeurVue + 30 || t.y < -260) return false;
 
-  if (t.roule && t.y >= SOL - 9) {
-    t.y = SOL - 9;
+  const dansUnTrou = (): boolean =>
+    m.niveau.trou !== undefined && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
+  const r = t.type === 'tonneau' ? TONNEAU.r : 9;
+  if (t.roule && t.y >= SOL - r) {
+    if (!t.ami && dansUnTrou()) {
+      m.evenements.push({ type: m.niveau.trou === 'mer' ? 'plouf' : 'impact', x: t.x, y: SOL });
+      return false;
+    }
+    t.y = SOL - r;
     t.vy = t.type === 'feu' ? -ROI.rebond : t.vy > 1.2 ? -t.vy * 0.35 : 0;
   }
   if (t.y >= SOL - 2) {
@@ -684,7 +709,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       return true;
     } else if (t.type === 'charbon') {
       // Dans un trou entre deux wagons, il s'éteint sur la voie.
-      if (m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l)) return false;
+      if (dansUnTrou()) return false;
       // Il reste à brûler là où il est tombé.
       m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
       Object.assign(t, { y: SOL - CHARBON.h, vx: 0, vy: 0, g: 0, reste: CHARBON.brule });
@@ -701,6 +726,12 @@ function avancerTir(m: Monde, t: Tir): boolean {
       if (t.reste % 6 === 0) abimer(m, o, force(t).degats);
       continue;
     }
+    if (t.type === 'crochet') continue;
+    if (t.type === 'tonneau') {
+      abimer(m, o, 99);
+      casserTonneau(m, t);
+      return false;
+    }
     if (t.type === 'onde' || (estBombe(t) && !t.ami)) {
       abimer(m, o, 99);
       continue;
@@ -714,6 +745,16 @@ function avancerTir(m: Monde, t: Tir): boolean {
   }
 
   if (t.ami) {
+    for (const o of m.tirs) {
+      if (o.type !== 'tonneau' || !o.vie || o.vie <= 0) continue;
+      if (Math.hypot(t.x - o.x, t.y - o.y) > TONNEAU.r + 5 || t.touches?.includes(o.id)) continue;
+      o.vie -= force(t).degats;
+      m.evenements.push({ type: 'impact', x: t.x, y: t.y });
+      if (o.vie <= 0) casserTonneau(m, o);
+      if (explose(t)) exploser(m, t);
+      if (!t.touches) return false;
+      t.touches.push(o.id);
+    }
     for (const e of m.ennemis) {
       const { l, h } = boite(e);
       if (e.vie <= 0 || absent(e) || e.x - l / 2 > m.camera + m.largeurVue) continue;
@@ -750,7 +791,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       frapper(m, e, STALACTITE.degats, false);
     }
   const bombe = estBombe(t);
-  const rayon = bombe ? 8 : 4;
+  const rayon = t.type === 'tonneau' ? TONNEAU.r - 2 : bombe || t.type === 'crochet' ? 8 : 4;
   const touche =
     t.type === 'onde'
       ? toucheHeros(m, t.x, SOL - ONDE.h / 2, 12, ONDE.h / 2)
@@ -764,6 +805,11 @@ function avancerTir(m: Monde, t: Tir): boolean {
     return false;
   }
   return true;
+}
+
+function casserTonneau(m: Monde, t: Tir): void {
+  m.evenements.push({ type: 'casse', quoi: 'caisse', x: t.x, y: t.y });
+  lacherEcrous(m, t.x, t.y, 1);
 }
 
 /** Elle attend au bord de l'écran, puis balaie tout ce qui dépasse, légumes compris. */
@@ -799,7 +845,7 @@ function force(t: Tir): { degats: number; souffle: number; rayon: number } {
 const explose = (t: Tir): boolean => t.ami && (t.type === 'roquette' || t.type === 'bulbe');
 
 const estBombe = (t: Tir): boolean =>
-  ['boulet', 'bulbe', 'fleuron', 'cube', 'echalote', 'meteore'].includes(t.type);
+  ['boulet', 'bulbe', 'fleuron', 'cube', 'echalote', 'meteore', 'boulet-fer'].includes(t.type);
 
 /** La chourave en boule renvoie tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
 function parer(m: Monde, e: Ennemi, t: Tir): boolean {

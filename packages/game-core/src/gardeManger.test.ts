@@ -159,7 +159,7 @@ describe('sac de granulés', () => {
   it('pas assez de pièces : refus, rien n’est payé', () => {
     const f = ferme(SAC.prix - 2);
     expect(etatSacGranules(f)).toEqual({ etat: 'pasAssez', manque: 2 });
-    refus(f, { type: 'acheterGranules' }, 'Encore 2 pièces pour un sac de granulés.');
+    refus(f, { type: 'acheterGranules' }, 'Encore 2 pièces');
   });
 
   it('pas la place pour tout le sac : refus, rien n’est payé', () => {

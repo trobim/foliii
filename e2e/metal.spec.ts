@@ -195,6 +195,13 @@ test('Popcorn Metal : la carte a deux mondes, le train se joue, un monde fermé 
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/metal-train.png' });
+
+  await page.goto('/metal/?niveau=pirates&reprise=5');
+  await bouton(page, 'CONTINUER').click();
+  await expect(bouton(page, /PIRATES/)).toHaveAttribute('aria-pressed', 'true');
+  await bouton(page, 'JOUER').click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/metal-pirates.png' });
   expect(erreurs).toEqual([]);
 });
 

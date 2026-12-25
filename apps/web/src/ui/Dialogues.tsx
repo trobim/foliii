@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { REGLES_NOM, TEXTES } from '@foliii/content';
 import { nomAuHasard, texteDe, validerNom, type Cochon, type Ferme } from '@foliii/game-core';
-import { IconeFermer } from './Icones';
+import { EnTete } from './Fenetre';
 import { Illustration } from './Illustrations';
 import { remplir, TI } from './textes';
 
@@ -12,6 +12,12 @@ interface DialogueProps {
   classe?: string;
   /** Nom accessible d'une croix en haut à droite (qui annule aussi). */
   fermer?: string;
+  /** La croix ferme tout, quand ce n'est pas la même chose qu'annuler (avec `retour`). */
+  onFermer?: (() => void) | undefined;
+  /** Nom accessible d'une flèche en haut à gauche, qui annule (retour à l'écran d'avant). */
+  retour?: string;
+  /** Petit dessin devant le titre (avec `fermer`). */
+  icone?: ReactNode;
   /** Classe en plus sur le voile (`voile-haut` : carte calée en haut, au-dessus du clavier). */
   classeVoile?: string;
   children: ReactNode;
@@ -26,6 +32,9 @@ export function Dialogue({
   onAnnuler,
   classe,
   fermer,
+  onFermer,
+  retour,
+  icone,
   classeVoile,
   children,
 }: DialogueProps) {
@@ -50,18 +59,19 @@ export function Dialogue({
         aria-labelledby={idTitre}
         tabIndex={-1}
       >
-        <h2 id={idTitre} className="dialogue-titre">
-          {titre}
-        </h2>
-        {fermer && (
-          <button
-            type="button"
-            className="bouton rond fermer dialogue-fermer"
-            aria-label={fermer}
-            onClick={onAnnuler}
-          >
-            <IconeFermer />
-          </button>
+        {fermer ? (
+          <EnTete
+            idTitre={idTitre}
+            titre={titre}
+            icone={icone}
+            nomFermer={fermer}
+            onFermer={onFermer ?? onAnnuler}
+            retour={retour ? { nom: retour, onRetour: onAnnuler } : undefined}
+          />
+        ) : (
+          <h2 id={idTitre} className="dialogue-titre">
+            {titre}
+          </h2>
         )}
         {children}
       </div>

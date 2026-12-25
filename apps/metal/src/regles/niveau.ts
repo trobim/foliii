@@ -26,6 +26,9 @@ export interface Wagon {
   de: number;
   a: number;
   periode: number;
+  /** Hauteur au-dessus du sol et largeur ; celles d'un wagonnet par défaut. */
+  h?: number;
+  l?: number;
 }
 export interface Niveau {
   id: NiveauMetal;
@@ -45,12 +48,18 @@ export interface Niveau {
   boue: { x: number; l: number }[];
   /** Les flaques sont de la lave : elles brûlent et font rebondir. */
   lave?: boolean;
-  /** Les flaques sont des trous entre deux wagons : on se cogne aux tampons, qui font rebondir. */
-  vide?: boolean;
+  /**
+   * Les flaques sont des trous : entre deux wagons on se cogne aux tampons, entre deux navires on
+   * boit la tasse. On y laisse une vie, et on rebondit toujours.
+   */
+  trou?: 'wagons' | 'mer';
   /** Là où des poutres de signal balaient le toit : on ne saute pas. */
   poutres?: { x: number; l: number }[];
-  /** Là où il pleut des pierres en feu. */
+  /** Là où il pleut des pierres en feu (ou autre chose : `pluie`). */
   meteores?: { x: number; l: number }[];
+  pluie?: 'meteore' | 'boulet-fer';
+  /** Là où des tonneaux dévalent vers le héros. */
+  tonneaux?: { x: number; l: number }[];
   /** Le mur de lave (ou, sur le train, le bout qui se décroche) part quand le héros passe `de` et s'arrête en `a`. */
   coulee?: { de: number; a: number; vitesse: number };
   obstacles: { type: 'sacs' | 'caisse'; x: number; contenu?: 'carotte' | 'mais' }[];

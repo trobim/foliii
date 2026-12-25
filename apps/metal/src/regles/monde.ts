@@ -89,8 +89,8 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
       ...niveau.plateformes.map((p) => ({ verre: false, ...p, casse: 0 })),
       ...(niveau.wagons ?? []).map((wagon) => ({
         x: wagon.de,
-        y: SOL - WAGON.h,
-        l: WAGON.l,
+        y: SOL - (wagon.h ?? WAGON.h),
+        l: wagon.l ?? WAGON.l,
         verre: false,
         casse: 0,
         wagon,

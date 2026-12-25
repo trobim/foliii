@@ -134,6 +134,15 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* Aucune barre de défilement visible (Fabio, 25 décembre 2026) : on fait glisser le contenu. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 @supports (animation-timing-function: linear(0, 1)) {
   :root {
     --ressort: linear(
@@ -549,23 +558,6 @@ body,
 }
 
 /* ---------- Réglages ---------- */
-
-.reglages {
-  position: relative;
-}
-
-.panneau-reglages {
-  position: absolute;
-  top: calc(100% + var(--espace-2));
-  right: 0;
-  padding: var(--espace-2);
-  background: var(--couleur-creme);
-  border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-3);
-  box-shadow: var(--ombre-carte);
-  pointer-events: auto;
-  animation: apparait var(--duree-ressort) var(--ressort);
-}
 
 .interrupteur {
   gap: var(--espace-3);
@@ -1066,13 +1058,30 @@ body,
   animation: apparait var(--duree-ressort) var(--ressort);
 }
 
+/* Menu du cochon d'Inde : chaque libellé sous son disque, en pastille crème (28 px, écart compris). */
+.menu-cochon > .bouton-rond {
+  gap: 2px;
+}
+
+.menu-cochon .rond-disque {
+  z-index: 1;
+}
+
+.menu-cochon .rond-texte {
+  padding: 1px 10px;
+  text-shadow: none;
+  background: var(--couleur-creme);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 2px 5px rgba(74, 59, 44, 0.22);
+}
+
 .menu-carte {
   position: absolute;
-  width: 208px;
+  width: 240px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 2px var(--espace-3) var(--espace-3);
+  gap: 6px;
+  padding: 4px var(--espace-3) var(--espace-3);
   background: var(--couleur-creme);
   border: 3px solid var(--couleur-blanc);
   border-radius: 24px;
@@ -1220,7 +1229,33 @@ body,
 }
 
 .menu-carte .jauge-barre {
-  height: 14px;
+  height: 18px;
+}
+
+.menu-carte .carte-nom {
+  font-size: var(--texte-grand);
+  line-height: 32px;
+}
+
+/* Écran bas (petit téléphone) : fiche plus serrée, tout le cercle reste à l'écran. */
+@media (max-height: 700px) {
+  .menu-carte {
+    gap: 2px;
+  }
+
+  .menu-carte .jauge-barre {
+    height: 14px;
+  }
+
+  .menu-carte .carte-nom {
+    font-size: var(--texte-normal);
+    line-height: 26px;
+  }
+
+  .menu-carte .jauge.compacte .jauge-emoji {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 /* Fiche compacte : une ligne icône + barre (+ « ! » doux si la jauge est basse). */
@@ -1229,8 +1264,8 @@ body,
 }
 
 .jauge.compacte .jauge-emoji {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
 }
 
 .jauge.compacte .jauge-barre {
@@ -1401,12 +1436,6 @@ body,
 /* Le chiffre (menu du cochon d'Inde : dessiné ici, hors du nom du bouton). */
 .pastille-compteur[data-n]::before {
   content: attr(data-n);
-}
-
-/* Libellé au-dessus du disque : la pastille passe en haut, pour ne pas le cacher. */
-.libelle-dessus .pastille-compteur {
-  top: -6px;
-  bottom: auto;
 }
 
 /* À 0 : pastille grise en pointillés (la forme le dit aussi, pas seulement la couleur). */
@@ -1586,6 +1615,160 @@ body,
   color: var(--couleur-erreur);
 }
 
+/* ---------- Le haut de toutes les fenêtres (Fenetre.tsx) : titre au milieu, croix à droite ---------- */
+
+.fenetre-tete {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+/* « Construire » : les pièces à gauche prennent la place qu'il leur faut. */
+.fenetre-tete.avec-gauche {
+  grid-template-columns: auto minmax(0, 1fr) 56px;
+}
+
+.fenetre-bouton {
+  width: 56px;
+  height: 56px;
+}
+
+.fenetre-titre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(1.25rem, 6vw, 1.6rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.fenetre-icone {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.carnet > .fenetre-tete {
+  padding: var(--espace-3) var(--espace-3) var(--espace-2);
+}
+
+.dialogue > .fenetre-tete {
+  margin: -4px -8px 0;
+}
+
+@media (max-width: 380px) {
+  .carte-garde-manger .fenetre-icone,
+  .avec-gauche .fenetre-icone {
+    display: none;
+  }
+}
+
+/* ---------- Fenêtre Réglages ---------- */
+
+.fenetre-reglages {
+  width: min(100%, 460px);
+  max-height: 100%;
+  padding-inline: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.fenetre-reglages > .fenetre-tete {
+  margin-inline: 0;
+}
+
+.fenetre-reglages .interrupteur {
+  justify-content: space-between;
+}
+
+.reglages-compte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.reglages-avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.reglages-compte .pastille-sauvegarde {
+  align-self: center;
+  margin: 0;
+}
+
+.reglages-pseudo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.reglages-sons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding: var(--espace-1) var(--espace-3) var(--espace-3);
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-2);
+}
+
+.reglages-tuiles {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.reglage-tuile {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px 12px;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.reglage-tuile,
+.reglage-jeux {
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-2);
+  box-shadow:
+    inset 0 -4px 0 var(--couleur-bouton-bord),
+    0 2px 6px rgba(74, 59, 44, 0.16);
+}
+
+.reglage-jeux {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 56px;
+  font-size: var(--texte-normal);
+  border-radius: var(--rayon-rond);
+}
+
+.reglage-tuile:active,
+.reglage-jeux:active {
+  box-shadow:
+    inset 0 -1px 0 var(--couleur-bouton-bord),
+    0 1px 3px rgba(74, 59, 44, 0.16);
+}
+
+.reglage-tuile-dessin {
+  width: 40px;
+  height: 40px;
+}
+
 /* ---------- Carnet (écran plein, carte crème) ---------- */
 
 .voile-carnet {
@@ -1611,39 +1794,10 @@ body,
 
 .carnet-tete {
   display: grid;
-  grid-template-columns: var(--taille-coin) minmax(0, 1fr) var(--taille-coin);
-  grid-template-areas:
-    'fermer titre .'
-    'completion completion completion';
-  align-items: center;
-  gap: var(--espace-2) var(--espace-3);
-  padding: var(--espace-3) var(--espace-3) var(--espace-2);
-}
-
-.carnet-fermer {
-  grid-area: fermer;
-  width: var(--taille-coin);
-  height: var(--taille-coin);
-}
-
-.carnet-titre {
-  grid-area: titre;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--espace-2);
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 900;
-}
-
-.carnet-titre-icone {
-  width: 40px;
-  height: 40px;
+  padding: 0 var(--espace-3) var(--espace-2);
 }
 
 .carnet-completion {
-  grid-area: completion;
   display: flex;
   align-items: center;
   gap: var(--espace-3);
@@ -2011,10 +2165,6 @@ body,
   transform-origin: 50% 50%;
 }
 
-.panneau-reglages.fantome {
-  transform-origin: 100% 0;
-}
-
 .eventail.fantome {
   transform-origin: 0 0;
 }
@@ -2300,7 +2450,6 @@ body,
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .progression-piquou {
@@ -2597,7 +2746,7 @@ body,
 /* ---------- J3 : cartes du marché (confirmation, achat) ---------- */
 
 .carte-marche {
-  width: min(100%, 340px);
+  width: min(100%, 380px);
   align-items: center;
   text-align: center;
 }
@@ -2660,6 +2809,58 @@ body,
   position: relative;
   display: grid;
   place-items: center;
+}
+
+.carte-achat .fenetre-tete {
+  align-self: stretch;
+}
+
+.carte-achat-illustration {
+  width: 112px;
+  height: 112px;
+}
+
+.carte-achat-avantages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte-achat-avantages > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 10px;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-rond);
+}
+
+.carte-achat-avantage-dessin {
+  width: 28px;
+  height: 28px;
+}
+
+.carte-achat-acheter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  gap: var(--espace-3);
+  font-size: var(--texte-grand);
+  font-weight: 900;
+}
+
+.carte-achat-prix {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .carte-achat-cadenas {
@@ -3295,58 +3496,37 @@ body,
   display: none;
 }
 
-/* ---------- J2+ : réglages (plusieurs interrupteurs) ---------- */
-.panneau-reglages {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-}
-
-.panneau-reglages .interrupteur {
-  justify-content: space-between;
-}
-
-/* Section « Sons » : volumes des effets et de la musique, choix du morceau. */
-.reglages-sons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  max-width: 20rem;
-  padding: var(--espace-2) var(--espace-3) var(--espace-3);
-  background: var(--couleur-creme-fonce);
-  border-radius: var(--rayon-2);
-}
-
-.reglages-sons-fleche {
-  font-size: var(--texte-normal);
-}
-
 .curseur-volume {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--espace-3);
-  min-height: 44px;
+  min-height: 48px;
   font-size: var(--texte-normal);
+}
+
+.curseur-texte {
+  flex: none;
+  width: 4.5rem;
 }
 
 .curseur-volume input {
   flex: 1;
-  max-width: 10rem;
-  min-height: 44px;
+  min-height: 48px;
   accent-color: var(--couleur-vert-fonce);
 }
 
 /* Choix du morceau : « Aucune » ou un morceau, une seule pastille cochée (contour + fond). */
 .choix-musique {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--espace-2);
 }
 
 .choix-musique-bouton {
-  min-height: 44px;
-  padding: var(--espace-1) var(--espace-3);
+  min-height: 48px;
+  padding: 0 var(--espace-1);
+  line-height: 1.1;
   font-size: var(--texte-petit);
   background: var(--couleur-blanc);
   border: 3px solid transparent;
@@ -3519,64 +3699,6 @@ body,
 
 /* ---------- J4 : compte, choix de ferme, avis, administration ---------- */
 
-/* Réglages : les interrupteurs et la partie compte, empilés avec un petit écart. */
-.panneau-reglages {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  width: max-content;
-  max-width: calc(100vw - var(--gauche-ecran) - var(--droite-ecran));
-}
-
-.reglage-compte {
-  flex: 1;
-  min-height: 56px;
-  padding: var(--espace-2) var(--espace-4);
-  font-size: var(--texte-normal);
-  white-space: nowrap;
-  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
-  border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-rond);
-  box-shadow:
-    inset 0 -4px 0 var(--couleur-bouton-bord),
-    0 2px 6px rgba(74, 59, 44, 0.16);
-}
-
-/* « Changer de jeu » : un lien (il change de page) avec l'allure des autres boutons. */
-.reglage-jeux {
-  display: grid;
-  place-items: center;
-  color: inherit;
-  text-decoration: none;
-}
-
-.reglage-compte:active {
-  box-shadow:
-    inset 0 -1px 0 var(--couleur-bouton-bord),
-    0 1px 3px rgba(74, 59, 44, 0.16);
-}
-
-.reglages-compte {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  padding-top: var(--espace-2);
-  border-top: 2px dashed var(--couleur-neutre-contour);
-}
-
-.reglages-pseudo {
-  margin: 0;
-  padding: 0 var(--espace-2);
-  font-size: var(--texte-normal);
-  font-weight: 900;
-}
-
-.reglages-boutons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-2);
-}
-
 /* Pastille de sauvegarde : petit nuage + un mot (le signe dans le nuage porte l'état). */
 .pastille-sauvegarde {
   display: inline-flex;
@@ -3629,20 +3751,6 @@ body,
 
 .carte-choix-ferme {
   width: min(100%, 520px);
-}
-
-/* Place pour la croix en haut à droite : le titre reste centré sans la toucher. */
-.carte-compte .dialogue-titre,
-.carte-avis .dialogue-titre {
-  padding: 0 52px;
-  min-height: 44px;
-  display: grid;
-  place-items: center;
-}
-
-.dialogue-fermer {
-  top: 12px;
-  right: 12px;
 }
 
 .compte-onglets {
@@ -3862,21 +3970,7 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Page d'administration : plein écran comme le carnet, croix en haut à droite. */
-.admin-tete {
-  grid-template-columns: var(--taille-coin) minmax(0, 1fr) var(--taille-coin);
-  grid-template-areas: '. titre fermer';
-}
-
-.admin-fermer {
-  grid-area: fermer;
-}
-
-/* Le titre tient entre les deux colonnes de 64 px, même sur un petit téléphone. */
-.admin-titre {
-  font-size: clamp(1.375rem, 6vw, 1.75rem);
-}
-
+/* Page d'administration : plein écran comme le carnet. */
 .admin-section {
   display: flex;
   flex-direction: column;
@@ -4171,7 +4265,6 @@ body,
   padding: 0 var(--droite-ecran) 0 var(--gauche-ecran);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .courrier-contenu {
@@ -4192,8 +4285,11 @@ body,
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--bas-ecran);
+  bottom: 0;
   display: flex;
+  padding: var(--espace-4) 0 var(--bas-ecran);
+  /* Les lettres se fondent sous le bouton au lieu d'être coupées par lui. */
+  background: linear-gradient(180deg, transparent, var(--couleur-creme) 40%);
   justify-content: center;
   pointer-events: none;
 }
@@ -4224,8 +4320,14 @@ body,
   padding: 4px var(--espace-2) var(--espace-2);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
   list-style: none;
+}
+
+/* Petit téléphone : trois amis et « Ajouter » tiennent en entier. */
+@media (max-width: 380px) {
+  .courrier-amis {
+    gap: 2px;
+  }
 }
 
 .courrier-amis > li {
@@ -4940,8 +5042,21 @@ body,
 
 .offrir-icone {
   flex: none;
-  width: 44px;
+  /* Même largeur que la robe d'un bébé : les noms sont alignés. */
+  width: 60px;
   height: 44px;
+}
+
+.carte-offrir .vignette {
+  flex: none;
+  width: 60px;
+  height: 49px;
+}
+
+.carte-offrir-question .vignette {
+  align-self: center;
+  width: 128px;
+  height: 104px;
 }
 
 .offrir-nom {
@@ -4963,16 +5078,52 @@ body,
   pointer-events: none;
 }
 
+/* Une couche sur tout l'écran : la tête en haut, les dessins en bas, la ferme libre entre les deux. */
 .bandeau-visite {
-  grid-row: 1;
-  grid-column: 1 / -1;
+  position: absolute;
+  inset: 0;
   z-index: 4;
+  display: flex;
   flex-direction: column;
-  align-self: start;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
+  pointer-events: none;
+}
+
+.visite-tete {
+  display: grid;
+  grid-template-columns: var(--taille-coin) minmax(0, 1fr) var(--taille-coin);
+  align-items: center;
+  align-self: stretch;
+  gap: var(--espace-2);
+}
+
+.visite-retour {
+  width: var(--taille-coin);
+  height: var(--taille-coin);
+  pointer-events: auto;
+}
+
+.visite-titre {
   justify-self: center;
-  width: min(100%, 560px);
-  padding: var(--espace-2);
-  background: var(--couleur-panneau);
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 20px;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--couleur-creme);
+  border-radius: var(--rayon-rond);
+  box-shadow: var(--ombre-carte);
+}
+
+.visite-dessins {
+  width: min(100%, 480px);
+  padding: var(--espace-2) var(--espace-2) var(--espace-3);
+  background: var(--couleur-creme);
   border: 3px solid var(--couleur-blanc);
   border-radius: var(--rayon-3);
   box-shadow: var(--ombre-carte);
@@ -4980,26 +5131,11 @@ body,
   animation: apparait var(--duree-ressort) var(--ressort);
 }
 
-.bandeau-visite-ligne {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-3);
-}
-
-.bandeau-retour {
-  flex: 0 0 auto;
-  min-height: var(--toucher-principal);
-  padding: 0 22px;
-}
-
-.bandeau-titre {
-  flex: 1;
-  margin: 0;
-  font-size: 1.5rem;
+.visite-dessins-titre {
+  margin: 0 0 var(--espace-2);
+  font-size: var(--texte-normal);
   font-weight: 900;
-  line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
 }
 
 /* ---------- Écran d'accueil et page de connexion (rendus Gemini « Accueil A », « Connexion A ») ---------- */
@@ -5241,53 +5377,190 @@ body,
 
 /* ---------- J6 : catalogue « Construire » (plein écran, comme le carnet) ---------- */
 
-.catalogue-tete {
-  display: grid;
-  grid-template-columns: var(--taille-coin) minmax(0, 1fr) var(--taille-coin);
-  align-items: center;
-  gap: var(--espace-3);
-  padding: var(--espace-3) var(--espace-3) var(--espace-2);
-}
-
-/* Les classes du carnet posent des zones de grille nommées : ici, trois colonnes simples. */
-.catalogue-tete > * {
-  grid-area: auto;
-}
-
-.catalogue-tete .carnet-titre {
-  font-size: clamp(1.3rem, 6vw, 1.75rem);
-  white-space: nowrap;
-}
-
 .catalogue-pieces {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 6px;
   margin: 0;
+  padding: 6px 10px;
   font-size: var(--texte-normal);
   font-weight: 900;
-  line-height: 1.1;
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-rond);
 }
 
-.catalogue-grille {
+.construction-piece {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.catalogue-liste {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--espace-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--espace-2);
   margin: 0;
-  padding: var(--espace-2) 0 0;
+  padding: 0;
   list-style: none;
 }
 
-@media (min-width: 640px) {
-  .catalogue-grille {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Une ligne à acheter : dessin, nom et avantages, prix sur le bouton. */
+.construction {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-width: 0;
+  padding: var(--espace-2) var(--espace-3) var(--espace-2) var(--espace-2);
+  background: var(--couleur-blanc);
+  border: 2px solid var(--couleur-neutre-contour);
+  border-radius: var(--rayon-2);
+}
+
+.construction-vignette {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.construction-texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.construction-nom {
+  margin: 0;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.construction-avantage {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 0;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--couleur-encre-grise);
+}
+
+.construction-coeur {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.construction-manque {
+  margin: 2px 0 0;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  color: var(--couleur-erreur);
+}
+
+.construction-acheter {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 14px;
+  font-weight: 900;
+}
+
+.construction-etat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 45%;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: var(--texte-petit);
+  font-weight: 900;
+  line-height: 1.2;
+  background: var(--couleur-creme-fonce);
+  border-radius: var(--rayon-rond);
+}
+
+.construction-cadenas {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+/* Cadenas au-dessus de « Niveau 23 » : la place va aux noms longs. */
+.construction-etat.avec-cadenas {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  text-align: center;
+  border-radius: var(--rayon-2);
+}
+
+/* Petit téléphone : un avantage (« +5 confort ») tient sur une ligne. */
+@media (max-width: 380px) {
+  .construction {
+    gap: var(--espace-2);
+    padding-right: var(--espace-2);
+  }
+
+  .construction-vignette {
+    width: 56px;
+    height: 56px;
+  }
+
+  .construction-acheter {
+    gap: 4px;
+    padding: 0 10px;
+  }
+
+  .construction-avantage {
+    gap: 3px;
+    white-space: nowrap;
   }
 }
 
-@media (min-width: 900px) {
-  .catalogue-grille {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.catalogue-vide {
+  margin: var(--espace-4) 0;
+  font-size: var(--texte-normal);
+  text-align: center;
+}
+
+.catalogue-deja-titre {
+  margin: var(--espace-4) var(--espace-1) var(--espace-2);
+  font-size: var(--texte-normal);
+  font-weight: 900;
+}
+
+.catalogue-deja {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalogue-deja > li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-width: 0;
+  padding: 6px 12px 6px 6px;
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  line-height: 1.15;
+  background: var(--couleur-vert-clair);
+  border-radius: 18px;
+}
+
+.catalogue-deja .construction-vignette {
+  width: 44px;
+  height: 44px;
 }
 
 /* La réserve (objets rangés par l'appui long), en haut du catalogue, quand elle n'est pas vide. */
@@ -5358,133 +5631,14 @@ body,
   min-width: 0;
 }
 
-/* Une construction : vignette, nom, confort, puis prix et Acheter (ou l'état) en bas. */
-.construction {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--espace-2) var(--espace-2) var(--espace-3);
-  text-align: center;
-  background: var(--couleur-blanc);
-  border: 4px solid var(--couleur-or-bord);
-  border-radius: var(--rayon-2);
-  box-shadow:
-    inset 0 -4px 0 rgba(74, 59, 44, 0.08),
-    0 3px 8px rgba(74, 59, 44, 0.14);
-}
-
-.construction.etat-niveau,
-.construction.etat-requiert {
+.construction.etat-niveau {
   background: var(--couleur-cache);
   border-color: var(--couleur-neutre-bord);
   border-style: dashed;
 }
 
-.construction.etat-achete {
-  border-color: var(--couleur-nettoyer-bord);
-  background: var(--couleur-vert-clair);
-}
-
-.construction-dessin {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.construction-vignette {
-  width: 104px;
-  height: 104px;
-  object-fit: contain;
-  pointer-events: none;
-  user-select: none;
-}
-
-.construction.etat-niveau .construction-vignette,
-.construction.etat-requiert .construction-vignette {
+.construction.etat-niveau .construction-vignette {
   filter: grayscale(0.7) opacity(0.75);
-}
-
-.construction-cadenas {
-  position: absolute;
-  right: -4px;
-  bottom: 0;
-  width: 38px;
-  height: 38px;
-}
-
-.construction-nom {
-  margin: 0;
-  max-width: 100%;
-  font-size: var(--texte-normal);
-  font-weight: 900;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.construction-confort {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  margin: 0;
-  font-size: var(--texte-petit);
-  font-weight: 800;
-  color: var(--couleur-jauge-bonheur);
-}
-
-.construction-coeur {
-  width: 22px;
-  height: 22px;
-  flex: none;
-}
-
-.construction-bas {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--espace-2);
-  width: 100%;
-  margin-top: auto;
-  padding-top: var(--espace-2);
-}
-
-.construction-prix {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 0;
-  font-size: var(--texte-normal);
-  font-weight: 900;
-}
-
-.construction-piece {
-  width: 28px;
-  height: 28px;
-  flex: none;
-}
-
-.construction-etat {
-  margin: 0;
-  padding: 4px var(--espace-2);
-  font-size: var(--texte-petit);
-  font-weight: 900;
-  line-height: 1.2;
-  background: var(--couleur-creme-fonce);
-  border-radius: var(--rayon-rond);
-}
-
-.construction-etat.installe {
-  color: var(--couleur-vert-fonce);
-  background: var(--couleur-blanc);
-}
-
-.construction-acheter {
-  flex: none;
-  min-height: var(--toucher-principal);
-  padding-inline: var(--espace-2);
 }
 
 /* ---------- J6 : carte d'une construction posée ---------- */
@@ -5495,10 +5649,6 @@ body,
   object-fit: contain;
   pointer-events: none;
   user-select: none;
-}
-
-.carte-construction .construction-confort {
-  font-size: var(--texte-normal);
 }
 
 /* ---------- Pots, potager et verger : bulle de choix (graine, arbre) et garde-manger ---------- */
@@ -5651,144 +5801,125 @@ body,
   text-decoration: line-through;
 }
 
-/* ---------- Carte du garde-manger (rendu PLANT-3) ---------- */
+/* ---------- Fenêtre du garde-manger ---------- */
 
 .carte-garde-manger {
   position: relative;
-  width: min(100%, 420px);
-  padding-inline: var(--espace-3);
+  width: min(100%, 460px);
+  padding-inline: 14px;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  align-items: center;
   text-align: center;
 }
 
-.carte-garde-manger .dialogue-titre {
-  padding: 0 48px;
+.gm-places {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  margin: 0;
+  font-weight: 900;
 }
 
-.gm-places {
-  margin: calc(-1 * var(--espace-2)) 0 0;
-  font-weight: 800;
-  color: var(--couleur-encre-douce);
+.gm-jauge {
+  flex: 1;
+  height: 18px;
+  overflow: hidden;
+  background: var(--couleur-barre-fond);
+  border: 2px solid var(--couleur-barre-contour);
+  border-radius: var(--rayon-rond);
+}
+
+.gm-jauge > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, #7cb342, var(--couleur-vert-fonce));
+  border-radius: var(--rayon-rond);
+  transition: width 0.4s ease;
 }
 
 .gm-grille {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--espace-2) 2px;
-  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .gm-case {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.gm-disque {
-  position: relative;
   display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  background:
-    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.7) 0 22%, transparent 60%), #f1d7b3;
-  border: 3px solid var(--couleur-blanc);
-  border-radius: 50%;
-  box-shadow: inset 0 -4px 0 #e2bf8f;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  column-gap: 8px;
+  min-width: 0;
+  padding: 8px 2px;
+  background: var(--couleur-blanc);
+  border: 2px solid var(--couleur-neutre-contour);
+  border-radius: var(--rayon-1);
 }
 
 .gm-dessin {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
+}
+
+.gm-nombre {
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  line-height: 1;
 }
 
 .gm-nom {
-  max-width: 100%;
-  overflow: hidden;
-  /* « Champignons » tient dans une colonne de 85 px (petit téléphone). */
-  font-size: 0.8125rem;
-  letter-spacing: -0.01em;
+  grid-column: 1 / -1;
+  font-size: var(--texte-petit);
   font-weight: 900;
-  line-height: 20px;
-  text-overflow: ellipsis;
+  line-height: 22px;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-/* Sorte à 0 : grisée (disque gris, dessin pâle, pastille en pointillés). */
-.gm-case.zero .gm-disque {
+/* Sorte à 0 : case grisée, dessin pâle. */
+.gm-case.zero {
+  color: var(--couleur-encre-grise);
   background: var(--couleur-cache);
-  box-shadow: inset 0 -4px 0 var(--couleur-neutre-bord);
 }
 .gm-case.zero .gm-dessin {
   opacity: 0.55;
   filter: grayscale(1);
 }
-.gm-case.zero .gm-nom {
-  color: var(--couleur-encre-grise);
-}
 
-.gm-actions {
+.gm-achats {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--espace-3);
-  width: 100%;
-}
-
-.gm-action {
-  display: flex;
-  flex: 1 1 150px;
   flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  max-width: 220px;
-}
-
-.gm-granules,
-.gm-agrandir {
-  flex: none;
-  gap: var(--espace-1);
-}
-
-.gm-bouton-dessin {
-  width: 30px;
-  height: 30px;
-  flex: none;
-}
-
-.gm-prix {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 4px;
-  padding: 0 8px 0 3px;
-  color: var(--couleur-encre);
-  background: var(--couleur-creme);
-  border-radius: var(--rayon-rond);
-}
-
-.gm-piece {
-  width: 20px;
-  height: 20px;
-}
-
-.gm-granules:disabled .gm-prix {
-  color: var(--couleur-encre-grise);
-}
-
-.gm-sous {
+  gap: var(--espace-2);
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 800;
-  line-height: 18px;
-  color: var(--couleur-encre-douce);
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.gm-achats .construction-vignette {
+  width: 52px;
+  height: 52px;
+}
+
+.gm-reponse:empty {
+  display: none;
+}
+
+@media (max-width: 380px) {
+  .carte-garde-manger {
+    padding-inline: 10px;
+  }
+
+  .gm-grille {
+    gap: 4px;
+  }
+
+  .gm-nom {
+    letter-spacing: -0.04em;
+  }
 }
 
 .gm-reponse {
@@ -6491,10 +6622,6 @@ body,
     0 0 0 6px rgba(246, 217, 138, 0.55),
     0 0 40px rgba(246, 217, 138, 0.6),
     var(--ombre-carte);
-}
-
-.carte-nouveau .dialogue-titre {
-  padding: 0 44px;
 }
 
 .carte-nouveau-dessin {

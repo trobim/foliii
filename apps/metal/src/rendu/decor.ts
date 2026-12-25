@@ -1,3 +1,4 @@
+import { SOL } from '../regles';
 import type { NomSprite } from './sprites';
 
 /** Décor qui ne sert qu'à faire joli, plan par plan. `x` est compté dans son propre plan. */
@@ -54,6 +55,10 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   lanterne: { dx: 0, dy: 34, r: 110, c: 'feu' },
   trappe: { dx: -4, dy: 14, r: 120, c: 'feu' },
   signal: { dx: 14, dy: 104, r: 90, c: 'feu' },
+  'cabine-pont': { dx: 0, dy: 46, r: 150, c: 'feu' },
+  'lanterne-pont': { dx: -18, dy: 74, r: 130, c: 'feu' },
+  coffre: { dx: 0, dy: 34, r: 80, c: 'feu' },
+  phare: { dx: 0, dy: 138, r: 200, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
@@ -66,6 +71,8 @@ export interface Theme {
    * boucle tous les `boucle` pixels.
    */
   file?: { milieu: number; avant: number; boucle: number };
+  /** Au fond, la mer à la place du sol répété. */
+  mer?: boolean;
   /** Sous la montagne : le paysage disparaît, des lampes filent dans le noir. */
   tunnels?: { x: number; l: number }[];
   /** `dessus` : hauteur dessinée au-dessus de la ligne où l'on marche. */
@@ -118,6 +125,29 @@ export function semer(
 /** Une rangée écrite à la main : nom, x, nom, x… ; un x négatif retourne le dessin. */
 export function rangee(y: number, ...liste: [NomSprite, number][]): Objet[] {
   return liste.map(([nom, x]) => ({ nom, x: Math.abs(x), y, retourne: x < 0 }));
+}
+
+/**
+ * Une partie du niveau remplie d'objets, de `de` à `a`, sans rien poser au-dessus d'un trou. Un
+ * nom précédé d'un tiret est retourné.
+ */
+export function remplir(
+  trous: { x: number; l: number }[],
+  de: number,
+  a: number,
+  pas: number,
+  ...noms: (NomSprite | `-${NomSprite}`)[]
+): Objet[] {
+  return Array.from({ length: Math.floor((a - de) / pas) }, (_, i) => {
+    const nom = noms[i % noms.length]!;
+    const retourne = nom.startsWith('-');
+    return {
+      nom: (retourne ? nom.slice(1) : nom) as NomSprite,
+      x: de + i * pas + (((i * 7919) % 23) - 11),
+      y: SOL + 1,
+      retourne,
+    };
+  }).filter((o) => !trous.some((t) => o.x > t.x - 34 && o.x < t.x + t.l + 34));
 }
 
 /** Le premier plan glisse plus vite que le jeu et reste sous les pieds des héros. */

@@ -5,8 +5,8 @@ import { pointsSurArc } from './geometrie';
 import { IconePlus } from './Icones';
 import { TI } from './textes';
 
-export type EntreePlus = 'construire' | 'carnet' | 'boutique';
-const ENTREES: readonly EntreePlus[] = ['construire', 'carnet', 'boutique'];
+export type EntreePlus = 'construire' | 'carnet';
+const ENTREES: readonly EntreePlus[] = ['construire', 'carnet'];
 
 /**
  * Rayon de l'éventail autour du « + » (px CSS) : serré, puisqu'il n'y a plus de libellé
@@ -17,9 +17,9 @@ export const RAYON_EVENTAIL = 100;
  * Les entrées sont des icônes seules, sans libellé écrit (choix de Fabio : les libellés se
  * chevauchaient sur téléphone) ; chacune garde son nom accessible.
  *
- * L'éventail s'ouvre du haut (juste au-dessus du « + », 360°) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
+ * Trois places (la troisième, à gauche du « + », est libre) : l'éventail s'ouvre du haut (juste au-dessus du « + », 360°) vers la gauche (270°) : il reste dans l'écran, en bas à droite.
  */
-export const POINTS_EVENTAIL = pointsSurArc(ENTREES.length, RAYON_EVENTAIL, 360, 270);
+export const POINTS_EVENTAIL = pointsSurArc(3, RAYON_EVENTAIL, 360, 270);
 
 const ID_EVENTAIL = 'eventail-plus';
 
@@ -31,7 +31,7 @@ interface Props {
   entrees?: readonly EntreePlus[] | undefined;
 }
 
-/** Gros bouton « + » en bas à droite, qui s'ouvre en éventail : Construire, Carnet, Boutique. */
+/** Gros bouton « + » en bas à droite, qui s'ouvre en éventail : Construire et Carnet. */
 export function MenuPlus({ ouvert, onBasculer, onEntree, entrees = ENTREES }: Props) {
   const refEventail = useMemo(() => refAvecSortie(), []);
   // Moins d'entrées : elles gardent les premières places de l'éventail (juste au-dessus du « + »).
