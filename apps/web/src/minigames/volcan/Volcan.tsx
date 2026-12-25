@@ -59,10 +59,14 @@ export function AventureVolcan({
   const [gagne, setGagne] = useState(false);
   const { carton, montrer, passer } = useCarton();
 
-  const pierres = useRef<EtatPierres>(demarrerPierres(graine, niveau));
-  const [vueP, setVueP] = useState(() => vuePierres(pierres.current));
-  const souffle = useRef<EtatSouffle>(demarrerSouffle(graine, niveau));
-  const [vueS, setVueS] = useState(() => vueSouffle(souffle.current));
+  const [depart] = useState(() => ({
+    pierres: demarrerPierres(graine, niveau),
+    souffle: demarrerSouffle(graine, niveau),
+  }));
+  const pierres = useRef<EtatPierres>(depart.pierres);
+  const [vueP, setVueP] = useState(() => vuePierres(depart.pierres));
+  const souffle = useRef<EtatSouffle>(depart.souffle);
+  const [vueS, setVueS] = useState(() => vueSouffle(depart.souffle));
   /** Le bouton est tenu. */
   const tenu = useRef(false);
   const flamme = useRef<HTMLDivElement>(null);

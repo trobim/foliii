@@ -396,8 +396,7 @@ export function demarrerGrimpe(graine: number): EtatGrimpe {
 
 /** La vapeur de cette corniche souffle à l'instant `t`. */
 export const vapeurSouffle = (p: Corniche, t: number): boolean =>
-  p.genre === 'vapeur' &&
-  (t + p.phase) % GRIMPE.cycleVapeur < GRIMPE.souffle * GRIMPE.cycleVapeur;
+  p.genre === 'vapeur' && (t + p.phase) % GRIMPE.cycleVapeur < GRIMPE.souffle * GRIMPE.cycleVapeur;
 
 /** Les corniches à portée : l'étage du dessus, une colonne d'écart au plus (tout en haut : la sortie). */
 export function prises(e: EtatGrimpe): { etage: number; col: number }[] {

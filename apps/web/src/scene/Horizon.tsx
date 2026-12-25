@@ -237,6 +237,13 @@ export function PreSansFin({
   );
 }
 
+interface EtatPortail {
+  ouvert: boolean;
+  niveau: number | null;
+  onToucher?: (() => void) | undefined;
+}
+const ETEINT: EtatPortail = { ouvert: false, niveau: null };
+
 export interface HorizonProps {
   palette: Palette;
   ile: Ile;
@@ -245,6 +252,9 @@ export interface HorizonProps {
   /** Niveau qui ouvre la Neige (pancarte du portail éteint), `null` : pas de pancarte. */
   niveauNeige: number | null;
   onToucherNeige?: (() => void) | undefined;
+  /** Le portail du Volcan : ouvert, ou éteint avec la pancarte du niveau qui l'ouvre. */
+  volcan?: { ouvert: boolean; niveau: number } | null | undefined;
+  onToucherVolcan?: (() => void) | undefined;
   onToucherCourse?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
   /** La course est là (sinon son portail reste éteint). */
@@ -258,6 +268,8 @@ export function Horizon({
   neigeOuverte,
   niveauNeige,
   onToucherNeige,
+  volcan = null,
+  onToucherVolcan,
   onToucherCourse,
   onAutre,
   course = true,
@@ -265,6 +277,15 @@ export function Horizon({
 }: HorizonProps): JSX.Element {
   const portails = useMemo(() => portailsDe(ile), [ile]);
   const village = portailSur(ile, 'gauche');
+  const etats: Partial<Record<IdPortail, EtatPortail>> = {
+    course: { ouvert: course, niveau: null, onToucher: onToucherCourse },
+    neige: { ouvert: neigeOuverte, niveau: niveauNeige, onToucher: onToucherNeige },
+    volcan: {
+      ouvert: volcan?.ouvert ?? false,
+      niveau: volcan?.niveau ?? null,
+      onToucher: onToucherVolcan,
+    },
+  };
   return (
     <group name="pre-et-portails">
       <PreSansFin ile={ile} teintes={palette.sol.tuiles.herbe} brume={palette.ambiance.brume} />
@@ -274,17 +295,15 @@ export function Horizon({
         <PanneauNom palette={palette} {...LIEU.village} p={PLACE_PANNEAU} />
       </group>
       {portails.map((p) => {
-        const ouvert = p.id === 'course' ? course : p.id === 'neige' ? neigeOuverte : false;
-        const toucher =
-          p.id === 'course' ? onToucherCourse : p.id === 'neige' ? onToucherNeige : undefined;
+        const { ouvert, niveau, onToucher } = etats[p.id] ?? ETEINT;
         return (
           <PortailMonde
             key={p.id}
             palette={palette}
             p={p}
             ouvert={ouvert}
-            niveau={p.id === 'neige' && !neigeOuverte ? niveauNeige : null}
-            onToucher={toucher}
+            niveau={ouvert ? null : niveau}
+            onToucher={onToucher}
             onAutre={onAutre}
             mouvementReduit={mouvementReduit}
           />

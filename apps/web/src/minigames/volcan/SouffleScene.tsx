@@ -197,7 +197,11 @@ export function SouffleScene({
         ))}
         <group ref={feu} position={[0, 0.3, 0]}>
           <mesh geometry={GEO_FLAMME} material={matLumineux(T.lave)} />
-          <mesh geometry={GEO_FLAMME} material={matLumineux(T.laveClaire)} position={[0, 0, 0.14]} />
+          <mesh
+            geometry={GEO_FLAMME}
+            material={matLumineux(T.laveClaire)}
+            position={[0, 0, 0.14]}
+          />
           <mesh
             geometry={GEO_FLAMME}
             material={matLumineux(T.laveSombre)}

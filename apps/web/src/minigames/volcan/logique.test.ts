@@ -39,9 +39,7 @@ describe('les pierres chaudes', () => {
           if (p.genre === 'grise') return 2;
           if (p.genre === 'orange') return 1;
           // Le temps d’arriver, puis de repartir.
-          const ok = [0.42, 1.05].every(
-            (d) => etatPlongeuse(p, e.t + d, e.niveau) !== 'sous',
-          );
+          const ok = [0.42, 1.05].every((d) => etatPlongeuse(p, e.t + d, e.niveau) !== 'sous');
           return ok ? 1.5 : -1;
         };
         const mieux = choix.toSorted((a, b) => note(b) - note(a))[0]!;
@@ -58,7 +56,8 @@ describe('les pierres chaudes', () => {
         let ici = [0, 1, 2];
         for (const r of tirerRiviere(g, niveau)) {
           ici = [0, 1, 2].filter(
-            (c) => r[c] && (r === tirerRiviere(g, niveau)[0] || ici.some((d) => Math.abs(c - d) <= 1)),
+            (c) =>
+              r[c] && (r === tirerRiviere(g, niveau)[0] || ici.some((d) => Math.abs(c - d) <= 1)),
           );
           expect(ici.length).toBeGreaterThan(0);
         }

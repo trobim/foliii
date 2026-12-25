@@ -11,6 +11,7 @@ import { reperesTuto, type Reperes, type RepereEcran } from '../scene/reperesTut
 import { Dialogue } from './Dialogues';
 import { IconeCadenas, IconeFermer, IconePiquou } from './Icones';
 import { DessinGant, ICONES_TUTO, Illustration } from './Illustrations';
+import { EMBLEMES } from './mondes';
 import { remplir } from './textes';
 import { GUIDE, tuileVerrouillee, typo, type CibleEcran, type VueTuto } from './tuto';
 
@@ -262,7 +263,7 @@ export const DESSIN_NOUVEAU: Record<IdNouveau, string> = {
   copains: ICONES_TUTO.boite,
   perou: ICONES_TUTO.avion,
   neige: ICONES_TUTO.flocon,
-  volcan: '🔥',
+  volcan: EMBLEMES.volcan,
 };
 
 /** Trois lignes (ou moins) numérotées « 1. », « 2. »… par l'interface. */

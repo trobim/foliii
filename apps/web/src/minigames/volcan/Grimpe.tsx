@@ -1,7 +1,7 @@
 /** La grimpe de Mimou : on la bat en haut du volcan, elle fait confiance à Popcorn. */
-import { useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { GRIMPE, TEXTES_JEUX_VOLCAN } from '@foliii/content';
-import { EcranJeu } from '../EcranJeu';
+import { DUREE_FETE, EcranJeu } from '../EcranJeu';
 import type { PropsDefiHeros } from '../mondes';
 import { GrimpeScene } from './GrimpeScene';
 import { avancerGrimpe, demarrerGrimpe, grimperVers, prises, type EtatGrimpe } from './logique';
@@ -27,8 +27,9 @@ export function GrimpeMimou({
 }: PropsDefiHeros): JSX.Element {
   const [manche, setManche] = useState(0);
   const [enJeu, setEnJeu] = useState(false);
-  const etat = useRef<EtatGrimpe>(demarrerGrimpe(graine));
-  const [v, setV] = useState(() => vue(etat.current));
+  const [depart] = useState(() => demarrerGrimpe(graine));
+  const etat = useRef<EtatGrimpe>(depart);
+  const [v, setV] = useState(() => vue(depart));
   const mimou = useRef<HTMLSpanElement>(null);
 
   /** Lance la manche `m` (0 : la première) : une nouvelle cheminée à chaque fois. */
@@ -46,17 +47,27 @@ export function GrimpeMimou({
     const n = vue(e);
     // Redessiné seulement quand ce que l'écran montre a changé.
     if (JSON.stringify(n) !== JSON.stringify(v)) setV(n);
-    if (e.fin) {
-      setEnJeu(false);
-      if (e.fin === 'gagne') onGagne();
-    }
+    if (e.fin) setEnJeu(false);
   };
   const grimper = (col: number) => {
     if (enJeu) etat.current = grimperVers(etat.current, col);
   };
 
+  const gagne = v.fin === 'gagne';
+  const fini = useRef(onGagne);
+  useEffect(() => {
+    fini.current = onGagne;
+  }, [onGagne]);
+  useEffect(() => {
+    if (!gagne) return;
+    const id = window.setTimeout(() => fini.current(), DUREE_FETE);
+    return () => window.clearTimeout(id);
+  }, [gagne]);
+
   const consigne = !enJeu
-    ? null
+    ? gagne
+      ? TG.gagne
+      : null
     : v.compte > 0
       ? `${v.compte}`
       : v.debut
@@ -77,6 +88,7 @@ export function GrimpeMimou({
           ? v.cibles.map((c) => ({ cle: `${c}`, nom: TG.noms[c]!, faire: () => grimper(c) }))
           : []
       }
+      fete={gagne ? '🔥' : null}
       onQuitter={onFermer}
       quitter={TEXTES_JEUX_VOLCAN.quitter}
       scene={

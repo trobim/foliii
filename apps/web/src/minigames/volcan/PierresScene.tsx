@@ -328,9 +328,7 @@ function PierreChaude({
       <group ref={corps}>
         <mesh
           geometry={GEO.boule}
-          material={
-            orange ? matPelage(T.braise, T.mousse) : matPelage(T.pierre, T.pierreClaire)
-          }
+          material={orange ? matPelage(T.braise, T.mousse) : matPelage(T.pierre, T.pierreClaire)}
           position={[0, 0.05, 0]}
           scale={[1.5, 0.62, 1.24]}
           receiveShadow

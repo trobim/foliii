@@ -449,9 +449,7 @@ function CornicheVivante({
 function Halo({ sansMouvement }: { sansMouvement: boolean }): JSX.Element {
   const ref = useRef<Mesh>(null);
   useFrame(({ clock }) => {
-    ref.current?.scale.setScalar(
-      sansMouvement ? 1 : 1 + Math.sin(clock.elapsedTime * 5) * 0.06,
-    );
+    ref.current?.scale.setScalar(sansMouvement ? 1 : 1 + Math.sin(clock.elapsedTime * 5) * 0.06);
   });
   return (
     <mesh

@@ -87,12 +87,13 @@ export function creerPlan(d: DefinitionPlan): PlanMonde {
     devant: [rx, rz + repaire.profondeur / 2 + 0.75],
     libre,
     prochaineCible: (ici, hasard) => {
-      for (let k = 0; k < 16; k++) {
-        const x = ILE.xMin + hasard() * ILE.largeur;
-        const z = ILE.zMin + hasard() * ILE.profondeur;
-        const loin = Math.hypot(x - ici[0], z - ici[1]);
-        // Des petites balades, pas de grandes traversées.
-        if (loin > 0.5 && loin < 4 && libre(x, z) && segmentLibre(ici, [x, z])) return [x, z];
+      for (let k = 0; k < 24; k++) {
+        // Des petites balades, pas de grandes traversées ; de plus en plus courtes si ça coince.
+        const loin = 0.6 + hasard() * (3.4 - k * 0.12);
+        const cap = hasard() * Math.PI * 2;
+        const x = ici[0] + Math.cos(cap) * loin;
+        const z = ici[1] + Math.sin(cap) * loin;
+        if (libre(x, z) && segmentLibre(ici, [x, z])) return [x, z];
       }
       return ici;
     },

@@ -763,7 +763,14 @@ function Souffle() {
         ] as const
       ).map(([c, l]) =>
         traits.map((d) => (
-          <path key={`${c}${d}`} d={d} fill="none" stroke={c} strokeWidth={l} strokeLinecap="round" />
+          <path
+            key={`${c}${d}`}
+            d={d}
+            fill="none"
+            stroke={c}
+            strokeWidth={l}
+            strokeLinecap="round"
+          />
         )),
       )}
     </>

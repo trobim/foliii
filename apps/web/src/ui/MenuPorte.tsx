@@ -1,9 +1,10 @@
 import type { Ref } from 'react';
-import { TEXTES_NEIGE } from '@foliii/content';
+import { TEXTES_MONDES, TEXTES_NEIGE, type MondeAventureId } from '@foliii/content';
 import { BoutonRond } from './BoutonAction';
 import { placerEnEvitant, pointSurCercle, rectsBoutonRond, type Point } from './geometrie';
 import { ICONES_NEIGE } from './Illustrations';
 import { HAUT_RESERVE, obstaclesDuMenu } from './MenuCochon';
+import { EMBLEMES } from './mondes';
 
 /** Mesures du bouton (px CSS), à garder d'accord avec style.css (.menu-porte). */
 const MESURES = { bouton: 64, hauteurLibelle: 30 } as const;
@@ -55,32 +56,36 @@ export function placerMenuPorte(el: HTMLElement | null, point: Point | null) {
 }
 
 /**
- * Le petit menu de la porte de glace : un seul bouton, « Partir » sur la ferme (porte ouverte),
- * « Rentrer » au Mont Givre.
+ * Le petit menu d'un portail : un seul bouton, « Partir » sur la ferme (portail ouvert),
+ * « Rentrer » dans l'autre monde. `monde` : le portail d'un monde d'après la Neige.
  */
 export function MenuPorte({
   ref,
   sens,
+  monde = null,
   onAller,
 }: {
   ref: Ref<HTMLDivElement>;
   sens: 'partir' | 'rentrer';
+  monde?: MondeAventureId | null;
   onAller: () => void;
 }) {
   const r = RAYON_PORTE;
   const p = pointSurCercle(180, r);
+  const L = monde ? TEXTES_MONDES[monde].libelles : TEXTES_NEIGE.libelles;
+  const portail = monde ? TEXTES_MONDES[monde].libelles.portail : TEXTES_NEIGE.libelles.porte;
   return (
     <div
       ref={ref}
       className="menu-nid menu-porte"
       style={{ width: `${2 * r}px`, height: `${2 * r}px` }}
       role="group"
-      aria-label={TEXTES_NEIGE.libelles.porte}
+      aria-label={portail}
     >
       <BoutonRond
-        classe={`porte-neige porte-${sens}`}
-        emoji={ICONES_NEIGE[sens]}
-        texte={TEXTES_NEIGE.libelles[sens]}
+        classe={`porte-${monde ?? 'neige'} porte-${sens}`}
+        emoji={monde && sens === 'partir' ? EMBLEMES[monde] : ICONES_NEIGE[sens]}
+        texte={L[sens]}
         onClick={onAller}
         x={p.x + r}
         y={p.y + r}
