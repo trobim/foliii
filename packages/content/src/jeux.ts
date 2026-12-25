@@ -36,14 +36,19 @@ export const TEXTES_PORTAIL = traduire({
   bientot: 'Bientôt',
   /** À la place de « Jouer », sans réseau, pour un jeu pas encore gardé sur l'appareil. */
   internet: 'Avec Internet',
-  /** Dans le panneau du compte : les jeux sont-ils tous gardés sur l'appareil ? */
-  horsLignePret: 'Prêt sans Internet',
-  horsLigneBientot: 'Bientôt prêt sans Internet',
-  /** Nom accessible du choix de la langue, dans le même panneau. */
+  /** Note en bas du menu : les jeux sont-ils tous gardés sur l'appareil ? */
+  horsLigne: {
+    pret: 'Prêt hors ligne',
+    encours: 'Synchro hors ligne…',
+    absent: 'Pas prêt hors ligne',
+  },
+  /** La fenêtre du compte : le même menu, rangé pareil, que dans chaque jeu. */
+  menu: 'Menu',
+  /** Nom accessible du choix de la langue, dans la même fenêtre. */
   langue: 'Langue',
   /** Nom accessible d'une place libre. */
   placeLibre: 'Prochain jeu : bientôt',
-  /** Nom accessible du bouton du joueur (avatar), en haut à droite. */
+  /** Nom accessible du bouton du menu (roue dentée), en haut à droite. */
   compte: 'Compte de {pseudo}',
   /*
    * Navigation (décision de Fabio, 25 décembre 2026) : une seule sortie dans chaque jeu, et la

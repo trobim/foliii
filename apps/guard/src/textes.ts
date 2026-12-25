@@ -144,18 +144,19 @@ export const MOTS = traduire({
     n === 5
       ? t('Toutes tes bottes de foin sont là.')
       : t('{n} {n|botte|bottes} de foin sur 5', { n }),
-  pause: 'Pause',
   menu: 'Menu',
+  classement: 'Classement',
+  fermer: 'Fermer',
+  niveau: (n: number): string => t('Niveau {n}', { n }),
+  but: 'Garde ton foin',
+  butTexte: 'Pose des gardes sur chaque rang : personne ne doit atteindre la grange.',
   ok: 'OK',
   suivant: 'Suivant',
   rejouer: 'Rejouer',
-  recommencer: 'Recommencer',
   carte: 'Carte',
   reprendre: 'Reprendre',
   retour: 'Retour',
   son: 'Son',
   musique: 'Musique',
-  oui: 'oui',
-  non: 'non',
   changer: 'Changer de jeu',
 });

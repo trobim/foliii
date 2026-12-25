@@ -20,8 +20,7 @@ import {
   type Sens,
 } from './regles';
 import { Sons } from './sons';
-import { icone, type Icone } from './icones';
-import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
+import { garderAJour, garderHorsLigne, icone, type Icone } from '@foliii/navigateur';
 import { stockage } from './stockage';
 import {
   LOTO,

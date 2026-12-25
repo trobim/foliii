@@ -1,6 +1,8 @@
 import {
+  DIFFICULTES_METAL,
   MEDAILLES_METAL,
   NIVEAUX_METAL,
+  type DifficulteMetal,
   type MedailleMetal,
   type NiveauMetal,
   type PartieMetal,
@@ -86,6 +88,12 @@ export function niveauActuel(partie: PartieMetal): NiveauMetal {
   return ouverts.find((n) => !(n in partie.niveaux)) ?? ouverts.at(-1) ?? NIVEAUX_METAL[0];
 }
 
+/** Le niveau proposé après une victoire : celui d'après, même en rejouant un ancien niveau. */
+export function niveauApres(partie: PartieMetal, fini: NiveauMetal): NiveauMetal {
+  const suivant = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(fini) + 1];
+  return suivant && estOuvert(partie, suivant) ? suivant : fini;
+}
+
 /** Les héros à gagner : chacun rejoint la bande quand le boss de ce niveau est battu. */
 export const HEROS_A_GAGNER: Partial<Record<Heros, NiveauMetal>> = {
   mimou: 'volcan',
@@ -114,6 +122,49 @@ export function scoreTotal(partie: PartieMetal): number {
 export const forceArme = (partie: PartieMetal): number =>
   NIVEAUX_METAL.filter((n) => n in partie.niveaux && aUnBoss(n)).length;
 
+/** La difficulté choisie ; une partie d'avant ce choix se joue en moyen, comme toujours. */
+export const difficulteDe = (partie: {
+  difficulte?: DifficulteMetal | undefined;
+}): DifficulteMetal => partie.difficulte ?? 'moyen';
+const plusDure = (a?: DifficulteMetal, b?: DifficulteMetal): DifficulteMetal =>
+  DIFFICULTES_METAL.findLast((d) => d === (a ?? 'moyen') || d === (b ?? 'moyen'))!;
+
+/** Le niveau commencé là, si c'est bien dans la difficulté choisie : sinon on repart du début. */
+export function commence(partie: PartieMetal, niveau: NiveauMetal): PartieMetal['enCours'] {
+  const c = partie.enCours;
+  return c?.niveau === niveau && difficulteDe(c) === difficulteDe(partie) ? c : null;
+}
+
+/** De la plus petite à la plus grande : une, deux, trois citrouilles, puis trois et en difficile. */
+export const NOTES = ['C', 'B', 'A', 'S'] as const;
+export type Note = (typeof NOTES)[number];
+
+const rang = (medailles: readonly MedailleMetal[], difficulte?: DifficulteMetal): number =>
+  medailles.length === MEDAILLES_METAL.length && difficulte === 'difficile'
+    ? 3
+    : Math.max(1, medailles.length) - 1;
+function rangNote(partie: PartieMetal, niveau: NiveauMetal): number {
+  const fini = partie.niveaux[niveau];
+  return fini ? rang(fini.medailles, fini.difficulte) : -1;
+}
+/** La note de la partie qui vient de finir : la carte, elle, garde le meilleur de toutes. */
+export const noteGagnee = (m: Monde): Note => NOTES[rang(medaillesGagnees(m), m.difficulte)]!;
+/** La note d'un niveau ; null tant qu'il n'est pas fini. */
+export const noteNiveau = (partie: PartieMetal, niveau: NiveauMetal): Note | null =>
+  NOTES[rangNote(partie, niveau)] ?? null;
+
+/** Où en est un monde ; sa note, la moyenne de ses niveaux, arrive quand tous sont finis. */
+export function bilanMonde(
+  partie: PartieMetal,
+  monde: number,
+): { finis: number; total: number; note: Note | null } {
+  const rangs = MONDES[monde]!.map((n) => rangNote(partie, n));
+  const total = rangs.length;
+  const finis = rangs.filter((r) => r >= 0).length;
+  const moyenne = Math.floor(rangs.reduce((s, r) => s + r, 0) / total);
+  return { finis, total, note: finis === total ? NOTES[moyenne]! : null };
+}
+
 export function medaillesGagnees(m: Monde): MedailleMetal[] {
   const gagne: Record<MedailleMetal, boolean> = {
     fini: m.phase === 'gagne',
@@ -130,8 +181,8 @@ export function medaillesGagnees(m: Monde): MedailleMetal[] {
 export function noter(partie: PartieMetal, niveau: NiveauMetal, m: Monde): PartieMetal {
   const ailleurs = partie.enCours?.niveau === niveau ? null : partie.enCours;
   if (niveau in partie.niveaux && ailleurs && !(ailleurs.niveau in partie.niveaux)) return partie;
-  const { reprise, score, legumes, chutes, t } = m;
-  return { ...partie, enCours: { niveau, reprise, score, legumes, chutes, t } };
+  const { reprise, score, legumes, chutes, t, difficulte } = m;
+  return { ...partie, enCours: { niveau, reprise, score, legumes, chutes, t, difficulte } };
 }
 
 /** Niveau fini : on garde le meilleur score et toutes les citrouilles déjà gagnées. */
@@ -142,10 +193,11 @@ export function finir(partie: PartieMetal, niveau: NiveauMetal, m: Monde): Parti
     (x) => gagnees.includes(x) || avant?.medailles.includes(x),
   );
   const score = Math.max(m.score, avant?.score ?? 0);
+  const difficulte = avant ? plusDure(avant.difficulte, m.difficulte) : m.difficulte;
   return {
     ...partie,
     enCours: partie.enCours?.niveau === niveau ? null : partie.enCours,
-    niveaux: { ...partie.niveaux, [niveau]: { medailles, score } },
+    niveaux: { ...partie.niveaux, [niveau]: { medailles, score, difficulte } },
   };
 }
 
@@ -155,9 +207,10 @@ export function finir(partie: PartieMetal, niveau: NiveauMetal, m: Monde): Parti
  */
 export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number): Monde {
   const terrain = NIVEAUX[niveau] ?? JARDIN;
-  const c = partie.enCours?.niveau === niveau ? partie.enCours : null;
+  const c = commence(partie, niveau);
   const m = creerMonde(partie.heros, {
     niveau: terrain,
+    difficulte: difficulteDe(partie),
     graine,
     arme: forceArme(partie),
     cadeau: prochaineArme(partie),
@@ -184,6 +237,7 @@ export function fusionner(a: PartieMetal, b: PartieMetal): PartieMetal {
     niveaux[n] = {
       medailles: MEDAILLES_METAL.filter((m) => x?.medailles.includes(m) || y.medailles.includes(m)),
       score: Math.max(x?.score ?? 0, y.score),
+      difficulte: x ? plusDure(x.difficulte, y.difficulte) : difficulteDe(y),
     };
   }
   const jour = fusionnerJour(a.jour, b.jour);

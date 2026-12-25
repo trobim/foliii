@@ -1,8 +1,8 @@
 import { NIVEAUX_METAL } from '@foliii/protocol';
-import type { LigneClassementMetal, NiveauMetal } from '@foliii/protocol';
+import type { DifficulteMetal, LigneClassementMetal, NiveauMetal } from '@foliii/protocol';
 import { t } from '@foliii/langues';
 import { mondeDe, MONDES, NIVEAUX, type Heros } from '../regles';
-import { image, LIEUX, NOMS, nombre } from './index';
+import { DIFFICULTES_NOMS, htmlPiments, image, LIEUX, NOMS, nombre } from './index';
 
 /** Tous les niveaux ensemble, ou un seul. */
 export type Onglet = 'total' | NiveauMetal;
@@ -16,6 +16,8 @@ export interface Rang {
   moi: boolean;
   heros: Heros;
   score: number;
+  /** Sur un seul niveau : la plus dure où il l'a fini. */
+  difficulte: DifficulteMetal | null;
 }
 
 /**
@@ -29,7 +31,17 @@ export function classer(lignes: readonly LigneClassementMetal[], onglet: Onglet)
     // Au total, la tête du héros qui a fait le plus gros score.
     const meilleur = siens.reduce((a, b) => (b.score > a.score ? b : a), siens[0]!);
     const score = siens.reduce((s, r) => s + r.score, 0);
-    return score > 0 ? [{ pseudo, moi, heros: meilleur.heros, score }] : [];
+    return score > 0
+      ? [
+          {
+            pseudo,
+            moi,
+            heros: meilleur.heros,
+            score,
+            difficulte: onglet === 'total' ? null : (meilleur.difficulte ?? 'moyen'),
+          },
+        ]
+      : [];
   });
   return joueurs
     .sort((a, b) => b.score - a.score || a.pseudo.localeCompare(b.pseudo, 'fr'))
@@ -85,6 +97,14 @@ export function remplirClassement(
     e.textContent = contenu;
     return e;
   };
+  const piments = (d: DifficulteMetal | null): HTMLElement => {
+    const e = texte('dur', '');
+    if (!d) return e;
+    e.innerHTML = htmlPiments(d);
+    e.role = 'img';
+    e.ariaLabel = DIFFICULTES_NOMS[d];
+    return e;
+  };
   liste.replaceChildren(
     ...classer(lignes, onglet).map((r) => {
       const li = document.createElement('li');
@@ -96,6 +116,7 @@ export function remplirClassement(
         texte('rang', String(r.rang)),
         tete,
         texte('pseudo', r.pseudo),
+        piments(r.difficulte),
         texte('score', nombre(r.score)),
       );
       return li;

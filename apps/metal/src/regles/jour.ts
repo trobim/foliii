@@ -7,8 +7,8 @@ import {
 } from '@foliii/content/cadeauJour';
 import { CAISSES_METAL_MAX, NIVEAUX_METAL, type NiveauMetal } from '@foliii/protocol';
 import type { JourMetal, MissionMetal, PartieMetal } from '@foliii/protocol';
-import { estOuvert, NIVEAUX } from './progression';
-import { HEROS, type Fusil } from './reglages';
+import { difficulteDe, estOuvert, NIVEAUX } from './progression';
+import { DIFFICULTES, HEROS, type Fusil } from './reglages';
 import type { Monde } from './types';
 
 /**
@@ -47,7 +47,10 @@ export function prendreCaisse(p: PartieMetal): PartieMetal {
 export const DEFIS = ['sansChute', 'legumes', 'vie', 'score'] as const;
 export type Defi = (typeof DEFIS)[number];
 export const estDefi = (d: string): d is Defi => (DEFIS as readonly string[]).includes(d);
-/** Le score à refaire : un peu moins que son propre record. */
+/**
+ * Le score à refaire : un peu moins que son propre record. Il est rangé en points du moyen, pour
+ * rester possible si l'on change de difficulté (voir `butAffiche`).
+ */
 const PART_DU_RECORD = 0.9;
 
 const formatJour = new Intl.DateTimeFormat('en-CA', {
@@ -84,18 +87,23 @@ function viser(
   defi: Defi,
 ): Pick<MissionMetal, 'defi' | 'but'> {
   if (defi === 'vie') return { defi, but: Math.ceil(HEROS[p.heros].vie / 2) };
-  const record = p.niveaux[niveau]?.score ?? 0;
+  const fini = p.niveaux[niveau];
+  const record = fini ? fini.score / DIFFICULTES[difficulteDe(fini)].points : 0;
   const but = Math.floor((record * PART_DU_RECORD) / 100) * 100;
   if (defi === 'score' && but > 0) return { defi, but };
   if (defi === 'sansChute') return { defi, but: 0 };
   return { defi: 'legumes', but: NIVEAUX[niveau]!.medaille };
 }
 
+/** Le but de la mission, en points de la difficulté choisie. */
+export const butAffiche = (p: PartieMetal, { defi, but }: MissionMetal): number =>
+  defi === 'score' ? but * DIFFICULTES[difficulteDe(p)].points : but;
+
 function reussie({ defi, but }: MissionMetal, m: Monde): boolean {
   if (defi === 'sansChute') return m.chutes === 0;
   if (defi === 'legumes') return m.legumes >= but;
   if (defi === 'vie') return m.joueur.vie >= but;
-  return defi === 'score' && m.score >= but;
+  return defi === 'score' && m.score >= but * DIFFICULTES[m.difficulte].points;
 }
 
 /** Niveau gagné : la mission est peut-être réussie. Elle donne une caisse, de plus en plus belle. */

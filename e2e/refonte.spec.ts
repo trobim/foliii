@@ -492,19 +492,19 @@ test.describe('Carnet depuis le « + »', () => {
   });
 });
 
-test.describe('Réglages', () => {
+test.describe('Menu', () => {
   test('Mouvements réduits : se règle, se garde dans localStorage et après rechargement', async ({
     page,
   }) => {
     await ouvrir(page);
     const ecran = page.locator('main.ecran');
     await expect(ecran).not.toHaveClass(/mouvement-reduit/);
-    const reglages = bouton(page, 'Réglages');
+    const reglages = bouton(page, 'Menu');
     await expect(reglages).toHaveAttribute('aria-expanded', 'false');
     await reglages.click();
     // Le coin s'efface dès que la fenêtre s'ouvre : on le retrouve par sa classe, pas par son rôle.
     await expect(page.locator('.bouton-reglages')).toHaveAttribute('aria-expanded', 'true');
-    const panneau = page.getByRole('dialog', { name: 'Réglages' });
+    const panneau = page.getByRole('dialog', { name: 'Menu', exact: true });
     await expect(panneau).toBeVisible();
     const interrupteur = panneau.getByRole('button', { name: 'Calme' });
     await expect(interrupteur).toHaveAttribute('aria-pressed', 'false');
@@ -518,14 +518,16 @@ test.describe('Réglages', () => {
     await page.reload();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
     await expect(page.locator('main.ecran')).toHaveClass(/mouvement-reduit/);
-    await bouton(page, 'Réglages').click();
+    await bouton(page, 'Menu').click();
     await expect(
-      page.getByRole('dialog', { name: 'Réglages' }).getByRole('button', { name: 'Calme' }),
+      page
+        .getByRole('dialog', { name: 'Menu', exact: true })
+        .getByRole('button', { name: 'Calme' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
     // Et on peut le défaire.
     await page
-      .getByRole('dialog', { name: 'Réglages' })
+      .getByRole('dialog', { name: 'Menu', exact: true })
       .getByRole('button', { name: 'Calme' })
       .click();
     await expect(page.locator('main.ecran')).not.toHaveClass(/mouvement-reduit/);
@@ -537,10 +539,10 @@ test.describe('Réglages', () => {
   test('Réglages se ferme par Échap et un réglage cassé ne plante rien', async ({ page }) => {
     await page.addInitScript((c) => localStorage.setItem(c, 'pas du json'), CLE_REGLAGES);
     await ouvrir(page);
-    await bouton(page, 'Réglages').click();
-    await expect(page.getByRole('dialog', { name: 'Réglages' })).toBeVisible();
+    await bouton(page, 'Menu').click();
+    await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toHaveCount(0);
     await expect(page.locator('main.ecran')).not.toHaveClass(/mouvement-reduit/);
   });
 });
@@ -617,7 +619,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
     const barre = await page.getByTestId('barre-progres').boundingBox();
     if (!barre) throw new Error('barre du haut invisible');
     const hg = barre;
-    const hd = await boite('Réglages');
+    const hd = await boite('Menu');
     const bg = await boite('Courrier');
     const bd = await boite('Plus d’actions');
     const recentrer = await boite('Recentrer');
@@ -671,7 +673,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 
   test('cibles tactiles >= 48 px : réglages ouverts', async ({ page }) => {
     await ouvrir(page);
-    await bouton(page, 'Réglages').click();
+    await bouton(page, 'Menu').click();
     await expect(bouton(page, 'Calme')).toBeVisible();
     await expect.poll(() => petitsBoutons(page)).toEqual([]);
   });
@@ -703,7 +705,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
 });
 
 /** Contrôles fixes dont le centre est recouvert par autre chose (le menu ouvert, par exemple). */
-const CONTROLES_FIXES = ['Recentrer', 'Courrier', 'Réglages', 'Plus d’actions'];
+const CONTROLES_FIXES = ['Recentrer', 'Courrier', 'Menu', 'Plus d’actions'];
 function recouverts(page: Page, noms: string[] = CONTROLES_FIXES): Promise<string[]> {
   return page.evaluate((noms) => {
     const res: string[] = [];
@@ -728,7 +730,7 @@ function recouverts(page: Page, noms: string[] = CONTROLES_FIXES): Promise<strin
 }
 
 test.describe('Mode concentration : un menu ouvert efface le reste', () => {
-  const COINS = ['Recentrer', 'Courrier', 'Réglages', 'Plus d’actions'];
+  const COINS = ['Recentrer', 'Courrier', 'Menu', 'Plus d’actions'];
 
   for (const cochon of ['Popcorn', 'Chocolat']) {
     test(`le menu de ${cochon} efface les quatre coins, qui reviennent à la fermeture`, async ({
@@ -756,7 +758,7 @@ test.describe('Mode concentration : un menu ouvert efface le reste', () => {
     // Au départ, Piquou salue : sa bulle s'efface avec le reste dès qu'un panneau s'ouvre.
     await expect(cactus(page)).toBeVisible();
     const panneaux: [string, () => Promise<void>][] = [
-      ['Réglages', () => expect(page.getByRole('dialog', { name: 'Réglages' })).toBeVisible()],
+      ['Menu', () => expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toBeVisible()],
       [
         'Aide de Piquou',
         () => expect(page.getByRole('region', { name: 'Carte de Piquou' })).toBeVisible(),
@@ -776,10 +778,10 @@ test.describe('Mode concentration : un menu ouvert efface le reste', () => {
         // La carte de Piquou est en plein écran : elle couvre tout, et se ferme par sa croix.
         await bouton(page, 'Fermer l’aide').click();
       } else {
-        if (nom === 'Réglages') {
+        if (nom === 'Menu') {
           // Une fenêtre (croix en haut à droite), son coin s'efface avec les autres.
           await bouton(page, 'Fermer').click();
-          await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
+          await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toHaveCount(0);
         } else {
           expect(await recouverts(page, [nom])).toEqual([]);
           await bouton(page, nom).click();
@@ -795,12 +797,12 @@ test.describe('Panneaux ouverts : aucun ne recouvre un contrôle', () => {
     page,
   }) => {
     await ouvrir(page);
-    await bouton(page, 'Réglages').click();
-    await expect(page.getByRole('dialog', { name: 'Réglages' })).toBeVisible();
+    await bouton(page, 'Menu').click();
+    await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toBeVisible();
     // Fenêtre ouverte : Tab et Maj+Tab restent dedans, jamais sur un bouton caché derrière.
     const dedans = () =>
       page
-        .getByRole('dialog', { name: 'Réglages' })
+        .getByRole('dialog', { name: 'Menu', exact: true })
         .evaluate((d) => d !== document.activeElement && d.contains(document.activeElement));
     for (const touche of ['Shift+Tab', 'Tab'])
       for (let i = 0; i < 25; i++) {
@@ -808,16 +810,16 @@ test.describe('Panneaux ouverts : aucun ne recouvre un contrôle', () => {
         expect(await dedans(), `${touche} ${i + 1}`).toBe(true);
       }
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toHaveCount(0);
     // Le clavier repart du bouton qui avait ouvert la fenêtre.
-    await expect(bouton(page, 'Réglages')).toBeFocused();
+    await expect(bouton(page, 'Menu')).toBeFocused();
     const nettoyer = bouton(page, 'Nettoyer');
     for (let i = 0; i < 60; i++) {
       if (await nettoyer.evaluate((el) => el === document.activeElement)) break;
       await page.keyboard.press('Tab');
     }
     await expect(nettoyer).toBeFocused();
-    await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toHaveCount(0);
     expect(await recouverts(page, ['Nettoyer'])).toEqual([]);
   });
 });

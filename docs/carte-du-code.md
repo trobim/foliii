@@ -82,6 +82,11 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - La part de chaque jeu : ferme `packages/game-core/src/cadeauJour.ts` et `apps/web/src/ui/useCadeauJour.ts`, Metal `apps/metal/src/regles/jour.ts`, Pop `apps/pop/src/cadeau.ts` et `apps/pop/src/regles/cadeau.ts`.
 - Pourquoi c'est fait ainsi : `docs/decisions/0007-cadeau-du-jour.md`.
 
+## Menus et navigation (le même modèle dans tous les jeux)
+
+- Les règles : `docs/decisions/0011-menus-et-navigation.md`. Les icônes communes : `packages/navigateur/src/icones.ts`.
+- Page des jeux `apps/web/src/ui/portail/ChoixJeu.tsx`, ferme `apps/web/src/ui/Reglages.tsx`, Pop `apps/pop/src/main.ts`, Guard `apps/guard/src/main.ts`, Metal `apps/metal/src/menus/index.ts`.
+
 ## Popcorn Metal (`apps/metal`, un jeu à part)
 
 - Règles pures et chiffres : `apps/metal/src/regles/reglages.ts` (tous les réglages), `apps/metal/src/regles/niveau.ts` (niveau 1), `apps/metal/src/regles/serre.ts` (niveau 2), `apps/metal/src/regles/grotte.ts` (niveau 3), `apps/metal/src/regles/frigo.ts` (niveau 4), `apps/metal/src/regles/volcan.ts` (niveau 5), `apps/metal/src/regles/train.ts` (monde 2, niveau 1), `apps/metal/src/regles/pirates.ts` (monde 2, niveau 2 ; ses légumes et son boss : `apps/metal/src/regles/legumesPirates.ts`), `apps/metal/src/regles/marais.ts` (monde 2, niveau 3, avec `legumesMarais.ts`), `apps/metal/src/regles/usine.ts` (monde 2, niveau 4, avec `legumesUsine.ts`), `apps/metal/src/regles/ciel.ts` (monde 2, niveau 5, avec `legumesCiel.ts` et l'avion dans `vol.ts`), `apps/metal/src/regles/espace.ts` (monde 2, niveau 6, avec `legumesEspace.ts` : rayons, Empereur Chou), `apps/metal/src/regles/boss.ts`, `apps/metal/src/regles/pieges.ts` (vitres, jets de gaz, wagonnets, stalactites, blizzard, pierres en feu, coulée, poutres, tapis roulants, presses), `apps/metal/src/regles/avancer.ts` (héros, tirs, caméra), `apps/metal/src/regles/ennemis.ts`, `apps/metal/src/regles/robot.ts` (joueur automatique des tests).

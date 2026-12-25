@@ -106,6 +106,17 @@ export function robot(m: Monde): Commande {
     if (boss.y > SOL - 90) c.saut = m.t % 6 === 0;
     else c.saut = false;
   }
+  // Le sable bouillonne autour de nous : on va au coin tranquille le plus proche.
+  const bouillons = m.tirs.filter((t) => t.type === 'tentacule').map((t) => t.x);
+  if (bouillons.some((x) => Math.abs(x - j.x) < 40)) {
+    const fin = (boss?.x ?? m.camera + m.largeurVue) - 90;
+    let calme = j.x;
+    for (let d = 0; d < 300 && calme === j.x; d += 10)
+      for (const x of [j.x - d, j.x + d])
+        if (x > m.camera + 24 && x < fin && bouillons.every((b) => Math.abs(b - x) >= 42)) calme = x;
+    c.droite = calme > j.x;
+    c.gauche = calme < j.x;
+  }
   for (const t of m.tirs) {
     if (t.ami) continue;
     const dans = (t.x - j.x) / -t.vx;

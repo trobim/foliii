@@ -32,7 +32,7 @@ test.describe('sur un téléphone en anglais', () => {
   test.use({ locale: 'en-US', storageState: ESSAI_SANS_COMPTE });
 
   for (const [jeu, mot] of [
-    ['farm', 'Settings'],
+    ['farm', 'Mail'],
     ['metal', 'NEW'],
     ['pop', 'Play'],
     ['guard', 'Play'],

@@ -61,16 +61,10 @@
           <button class="plaque" type="button" data-va="heros">
             <img src="./src/menus/images/tete-popcorn.webp" alt="" />Héros
           </button>
-          <button class="plaque" type="button" data-va="options">
-            <img src="./src/menus/images/engrenage.webp" alt="" />OPTIONS
-          </button>
         </nav>
-        <div class="coins">
-          <button class="plaque coin" type="button" data-fait="records">
-            <img src="./src/menus/images/etoile.webp" alt="" />RECORDS
-          </button>
-          <a class="plaque coin" href="/" data-fait="partir">CHANGER DE JEU</a>
-        </div>
+        <button class="petit menu" type="button" data-va="options" aria-label="Menu">
+          <span class="lignes" aria-hidden="true"></span>
+        </button>
       </section>
 
       <section class="ecran acier" data-ecran="parties" hidden>
@@ -116,11 +110,15 @@
         <footer>
           <p id="lieu"></p>
           <div id="caisse"></div>
+          <div id="difficulte"></div>
           <button class="plaque" type="button" data-fait="recommencer">AU DÉBUT</button>
           <button class="plaque feu principal" type="button" data-fait="jouer">JOUER</button>
         </footer>
         <button class="petit etoile" type="button" data-fait="records" aria-label="Records">
           <img src="./src/menus/images/etoile.webp" alt="" />
+        </button>
+        <button class="petit menu" type="button" data-va="options" aria-label="Menu">
+          <span class="lignes" aria-hidden="true"></span>
         </button>
         <button class="petit retour" type="button" data-va="titre" aria-label="Retour">
           &#9664;
@@ -132,38 +130,76 @@
         <div class="onglets" id="onglets"></div>
         <ol id="classement"></ol>
         <p id="astuce" role="status"></p>
-        <button class="petit retour" type="button" data-fait="retour" aria-label="Retour">
-          &#9664;
+        <button class="petit fermer" type="button" data-fait="fermer" aria-label="Fermer">
+          <span class="croix" aria-hidden="true"></span>
         </button>
       </section>
 
-      <section class="ecran acier" data-ecran="options" hidden>
-        <h2>OPTIONS</h2>
-        <button class="plaque" type="button" data-fait="son">SON</button>
-        <button class="plaque" type="button" data-fait="musique">MUSIQUE</button>
-        <button class="plaque" type="button" data-fait="secousses">SECOUSSES</button>
-        <p id="aide"></p>
-        <button class="petit retour" type="button" data-fait="retour" aria-label="Retour">
-          &#9664;
-        </button>
+      <!-- Le même menu que dans tous les jeux Foliii : croix, interrupteurs, tuiles, une sortie. -->
+      <section class="ecran voile" data-ecran="options" hidden>
+        <div class="fenetre">
+          <h2>MENU</h2>
+          <div class="reglages" id="difficultes" role="group" aria-label="Difficulté"></div>
+          <div class="reglages">
+            <button class="plaque bascule" type="button" role="switch" data-fait="son">
+              SON<i aria-hidden="true"></i>
+            </button>
+            <button class="plaque bascule" type="button" role="switch" data-fait="musique">
+              MUSIQUE<i aria-hidden="true"></i>
+            </button>
+            <button class="plaque bascule" type="button" role="switch" data-fait="secousses">
+              SECOUSSES<i aria-hidden="true"></i>
+            </button>
+          </div>
+          <p class="commandes"></p>
+          <div class="tuiles">
+            <button class="plaque" type="button" data-fait="records">
+              <img src="./src/menus/images/etoile.webp" alt="" />RECORDS
+            </button>
+            <a class="plaque" href="/" data-fait="partir">
+              <span class="manette" aria-hidden="true"></span>CHANGER DE JEU
+            </a>
+          </div>
+          <button class="petit fermer" type="button" data-fait="retour" aria-label="Fermer">
+            <span class="croix" aria-hidden="true"></span>
+          </button>
+        </div>
       </section>
 
       <section class="ecran voile" data-ecran="pause" hidden>
-        <h2 class="enseigne">
-          <img src="./src/menus/images/pause.webp" alt="PAUSE" data-dessin="fr en de" />
-        </h2>
-        <button class="plaque feu" type="button" data-fait="reprendre">REPRENDRE</button>
-        <button class="plaque" type="button" data-va="options">
-          <img src="./src/menus/images/engrenage.webp" alt="" />OPTIONS
-        </button>
-        <button class="plaque" type="button" data-va="titre">QUITTER</button>
+        <div class="fenetre">
+          <img
+            class="enseigne"
+            src="./src/menus/images/pause.webp"
+            alt="PAUSE"
+            data-dessin="fr en de"
+          />
+          <h2 id="titre-pause"></h2>
+          <div class="rappel" id="rappel"></div>
+          <div class="reglages">
+            <button class="plaque bascule" type="button" role="switch" data-fait="son">
+              SON<i aria-hidden="true"></i>
+            </button>
+            <button class="plaque bascule" type="button" role="switch" data-fait="musique">
+              MUSIQUE<i aria-hidden="true"></i>
+            </button>
+            <button class="plaque bascule" type="button" role="switch" data-fait="secousses">
+              SECOUSSES<i aria-hidden="true"></i>
+            </button>
+          </div>
+          <p class="commandes"></p>
+          <button class="plaque feu" type="button" data-fait="reprendre">REPRENDRE</button>
+          <button class="plaque" type="button" data-va="carte">
+            <img src="./src/menus/images/drapeau.webp" alt="" />CARTE
+          </button>
+        </div>
       </section>
 
       <section class="ecran voile" data-ecran="perdu" hidden>
         <h2>AÏE, LA PATATE !</h2>
         <p>Une carotte, et ça repart.</p>
         <button class="plaque feu" type="button" data-fait="rejouer">ON Y RETOURNE</button>
-        <button class="plaque" type="button" data-va="titre">QUITTER</button>
+        <button class="plaque" type="button" data-va="carte">CARTE</button>
       </section>
 
       <section class="ecran victoire" data-ecran="gagne" hidden>
@@ -174,8 +210,7 @@
         <footer>
           <p id="butin"></p>
           <button class="plaque" type="button" data-fait="recommencer">REJOUER</button>
-          <button class="plaque" type="button" data-va="carte">CARTE</button>
-          <button class="plaque feu" type="button" data-fait="suivant">SUIVANT</button>
+          <button class="plaque feu principal" type="button" data-va="carte">CARTE</button>
         </footer>
       </section>
     </main>

@@ -6,6 +6,7 @@ import {
   CreerCompteReponseSchema,
   EnregistrerPartieMetalReponseSchema,
   PartiesMetalSchema,
+  RECORD_METAL_MAX,
   type PartieMetal,
 } from '@foliii/protocol';
 import { appeler, mondeDeTest } from './faux.ts';
@@ -176,7 +177,11 @@ describe('/api/metal/classement', () => {
     expect(brut.corps).toEqual({
       lignes: [
         ...seule,
-        { pseudo: 'Tom', moi: false, records: { potager: { score: 4200, heros: 'chocolat' } } },
+        {
+          pseudo: 'Tom',
+          moi: false,
+          records: { potager: { score: 4200, heros: 'chocolat', difficulte: 'moyen' } },
+        },
       ],
     });
   });
@@ -184,7 +189,7 @@ describe('/api/metal/classement', () => {
   it('un score impossible est ramené au plafond', async () => {
     const m = await deuxAmis();
     await m.ranger(m.zoe, 1, partie({ niveaux: potager(99_999_999) }));
-    expect((await classement(m, m.zoe))[0]?.records.potager?.score).toBe(200_000);
+    expect((await classement(m, m.zoe))[0]?.records.potager?.score).toBe(RECORD_METAL_MAX);
   });
 
   it('garde le meilleur score de toutes les parties, même effacées', async () => {
@@ -193,7 +198,22 @@ describe('/api/metal/classement', () => {
     await m.ranger(m.zoe, 2, partie({ niveaux: potager(300) }));
     await m.appel(m.zoe, 'DELETE', `/1?revision=${r1}`);
     expect((await classement(m, m.zoe))[0]?.records).toEqual({
-      potager: { score: 900, heros: 'chocolat' },
+      potager: { score: 900, heros: 'chocolat', difficulte: 'moyen' },
+    });
+  });
+
+  it('retient la plus dure difficulté, même si le meilleur score vient d’ailleurs', async () => {
+    const m = await deuxAmis();
+    const fini = (score: number, difficulte: 'facile' | 'moyen' | 'difficile') => ({
+      potager: { ...potager(score).potager, difficulte },
+    });
+    await m.ranger(m.zoe, 1, partie({ heros: 'chocolat', niveaux: fini(900, 'moyen') }));
+    await m.ranger(m.zoe, 2, partie({ niveaux: fini(700, 'difficile') }));
+    await m.ranger(m.zoe, 3, partie({ niveaux: fini(100, 'facile') }));
+    expect((await classement(m, m.zoe))[0]?.records.potager).toEqual({
+      score: 900,
+      heros: 'chocolat',
+      difficulte: 'difficile',
     });
   });
 });

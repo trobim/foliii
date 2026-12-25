@@ -34,19 +34,21 @@ champions.get('/', async (c) => {
     depot.niveauxPopDe(ids),
     depot.rangsGuardDe(ids),
   ]);
+  const finis = (id: string) =>
+    metal.filter((r) => r.joueurId === id && NiveauMetalSchema.safeParse(r.niveau).success);
   const reponse: Champions = {
     lignes: joueurs.map(({ id, ...joueur }) => ({
       ...joueur,
       niveaux: {
         // Sauf dans Metal, on commence au niveau 1 : ce niveau-là n'est pas encore gagné.
         farm: borner((ferme.get(id)?.niveau ?? 1) - 1),
-        // Un record par niveau fini avec au moins un point.
-        metal: metal.filter(
-          (r) => r.joueurId === id && NiveauMetalSchema.safeParse(r.niveau).success,
-        ).length,
+        // Un record par niveau fini avec au moins un point ; le plus dur rapporte plus.
+        metal: finis(id).length,
+        metalFacile: finis(id).filter((r) => r.difficulte === 'facile').length,
+        metalDifficile: finis(id).filter((r) => r.difficulte === 'difficile').length,
         pop: borner((pop.get(id) ?? 1) - 1),
         guard: borner((guard.get(id)?.niveau ?? 1) - 1),
-      } satisfies Record<JeuId, number>,
+      } satisfies Record<JeuId | 'metalFacile' | 'metalDifficile', number>,
     })),
   };
   return c.json(reponse, 200);

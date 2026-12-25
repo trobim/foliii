@@ -78,6 +78,7 @@ metal.get('/classement', async (c) => {
         const record = RecordMetalSchema.safeParse({
           score: Math.min(l.score, RECORD_METAL_MAX),
           heros: l.heros,
+          difficulte: l.difficulte,
         });
         if (niveau.success && record.success) records[niveau.data] = record.data;
       }

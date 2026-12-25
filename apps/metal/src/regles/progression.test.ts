@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   aUnBoss,
   avancer,
+  bilanMonde,
+  commence,
   creerMonde,
   estOuvert,
   finir,
@@ -13,6 +15,9 @@ import {
   JARDIN,
   medaillesGagnees,
   niveauActuel,
+  niveauApres,
+  noteGagnee,
+  noteNiveau,
   noter,
   nouvellePartie,
   ouvrir,
@@ -77,6 +82,16 @@ describe('la progression', () => {
     expect(niveauActuel(p)).toBe('palais');
   });
 
+  it('propose le niveau d’après la victoire, même en rejouant un ancien niveau', () => {
+    let p = partie;
+    for (const n of ['potager', 'serre', 'grotte'] as const) p = finir(p, n, gagne());
+    expect(niveauApres(p, 'potager')).toBe('serre');
+    expect(niveauApres(p, 'grotte')).toBe('frigo');
+    // Rien d'ouvert après : on reste où l'on est.
+    expect(niveauApres(p, 'frigo')).toBe('frigo');
+    expect(niveauApres(p, 'espace')).toBe('espace');
+  });
+
   it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {
     expect(medaillesGagnees(gagne())).toEqual(['fini']);
     expect(medaillesGagnees(gagne({ chutes: 0, legumes: JARDIN.medaille }))).toHaveLength(3);
@@ -86,7 +101,11 @@ describe('la progression', () => {
   it('garde le meilleur score et les citrouilles d’avant', () => {
     let p = finir(partie, 'potager', gagne({ chutes: 0, score: 900 }));
     p = finir(p, 'potager', gagne({ legumes: JARDIN.medaille, score: 300 }));
-    expect(p.niveaux.potager).toEqual({ medailles: ['fini', 'sansChute', 'legumes'], score: 900 });
+    expect(p.niveaux.potager).toEqual({
+      medailles: ['fini', 'sansChute', 'legumes'],
+      score: 900,
+      difficulte: 'moyen',
+    });
     expect(scoreTotal(p)).toBe(900);
   });
 
@@ -131,5 +150,55 @@ describe('la progression', () => {
       ...autre,
       niveaux: p.niveaux,
     });
+  });
+});
+
+describe('la difficulté et les notes', () => {
+  const toutes = { chutes: 0, legumes: JARDIN.medaille };
+  const finie = (options: Partial<Monde>) => finir(partie, 'potager', gagne(options));
+
+  it('note de C à S, et le S demande le difficile', () => {
+    expect(noteNiveau(partie, 'potager')).toBeNull();
+    expect(noteNiveau(finie({}), 'potager')).toBe('C');
+    expect(noteNiveau(finie({ chutes: 0 }), 'potager')).toBe('B');
+    expect(noteNiveau(finie(toutes), 'potager')).toBe('A');
+    expect(noteNiveau(finie({ ...toutes, difficulte: 'facile' }), 'potager')).toBe('A');
+    expect(noteNiveau(finie({ ...toutes, difficulte: 'difficile' }), 'potager')).toBe('S');
+    expect(noteGagnee(gagne({ difficulte: 'difficile' }))).toBe('C');
+  });
+
+  it('garde la plus dure, même en rejouant en facile ou sur un autre appareil', () => {
+    const dure = finie({ difficulte: 'difficile' });
+    const rejouee = finir(dure, 'potager', gagne({ difficulte: 'facile' }));
+    expect(rejouee.niveaux.potager?.difficulte).toBe('difficile');
+    const facile = finie({ difficulte: 'facile' });
+    expect(fusionner(facile, dure).niveaux.potager?.difficulte).toBe('difficile');
+    expect(fusionner(partie, facile).niveaux.potager?.difficulte).toBe('facile');
+    // Fini avant que la difficulté existe : c'était en moyen.
+    const ancienne = { ...partie, niveaux: { potager: { medailles: [], score: 5 } } };
+    expect(fusionner(ancienne, facile).niveaux.potager?.difficulte).toBe('moyen');
+  });
+
+  it('le monde a sa note une fois tous ses niveaux finis', () => {
+    let p = partie;
+    MONDES[0]!.forEach((n, i) => {
+      expect(bilanMonde(p, 0)).toMatchObject({ finis: i, note: null });
+      p = finir(p, n, gagne(i === 0 ? {} : { chutes: 0, legumes: 999, difficulte: 'difficile' }));
+    });
+    // Un C et quatre S : A.
+    expect(bilanMonde(p, 0)).toEqual({ finis: 5, total: 5, note: 'A' });
+  });
+
+  it('un niveau commencé attend dans sa difficulté ; dans une autre, on repart du début', () => {
+    const p = noter(partie, 'potager', gagne({ phase: 'jeu', reprise: 2, score: 750 }));
+    expect(ouvrir(p, 'potager', 1).reprise).toBe(2);
+    const dure = { ...p, difficulte: 'difficile' as const };
+    expect(commence(dure, 'potager')).toBeNull();
+    expect(ouvrir(dure, 'potager', 1)).toMatchObject({
+      reprise: 0,
+      score: 0,
+      difficulte: 'difficile',
+    });
+    expect(ouvrir({ ...dure, difficulte: 'moyen' }, 'potager', 1).score).toBe(750);
   });
 });

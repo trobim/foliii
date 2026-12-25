@@ -1,3 +1,4 @@
+import type { DifficulteMetal } from '@foliii/protocol';
 import type { Fusil, Heros, TypeEnnemi } from './reglages';
 import type { Niveau, Renfort, Wagon } from './niveau';
 
@@ -130,6 +131,8 @@ export interface Ennemi {
   ancre?: number;
   /** Pas pendant lesquels il reste givré. */
   gele: number;
+  /** Il n'a pas bougé au dernier pas : il attend ou se prépare (voir DIFFICULTES). */
+  pose: boolean;
   /** Pas pendant lesquels le feu de Mimou le brûle encore. */
   feu: number;
 }
@@ -295,6 +298,7 @@ export interface AreneEnCours {
 
 export interface Monde {
   niveau: Niveau;
+  difficulte: DifficulteMetal;
   phase: 'jeu' | 'perdu' | 'gagne';
   /** Pas depuis le début de la partie. */
   t: number;

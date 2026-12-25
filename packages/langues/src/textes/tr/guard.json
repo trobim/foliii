@@ -62,14 +62,11 @@
   "Menu": "Menü",
   "Suivant": "Sonraki",
   "Rejouer": "Tekrar",
-  "Recommencer": "Baştan",
   "Carte": "Harita",
   "Reprendre": "Devam",
   "Retour": "Geri",
   "Son": "Ses",
   "Musique": "Müzik",
-  "oui": "açık",
-  "non": "kapalı",
   "Niveau {n}": "Seviye {n}",
   "{a} : {b}": "{a}: {b}",
   "{n} sur {total}": "{n} / {total}",
@@ -87,5 +84,7 @@
   "Suite du classement": "Sıralamanın devamı",
   "Gardes": "Korumalar",
   "Vite": "Hızlı",
-  "Avancée": "İlerleme"
+  "Avancée": "İlerleme",
+  "Garde ton foin": "Samanını koru",
+  "Pose des gardes sur chaque rang : personne ne doit atteindre la grange.": "Her sıraya bekçi koy: kimse ahıra ulaşmamalı."
 }

@@ -62,14 +62,11 @@
   "Menu": "Menu",
   "Suivant": "Next",
   "Rejouer": "Replay",
-  "Recommencer": "Restart",
   "Carte": "Map",
   "Reprendre": "Resume",
   "Retour": "Back",
   "Son": "Sound",
   "Musique": "Music",
-  "oui": "on",
-  "non": "off",
   "Niveau {n}": "Level {n}",
   "{a} : {b}": "{a}: {b}",
   "{n} sur {total}": "{n} out of {total}",
@@ -87,5 +84,7 @@
   "Suite du classement": "Rest of the ranking",
   "Gardes": "Guards",
   "Vite": "Fast",
-  "Avancée": "Progress"
+  "Avancée": "Progress",
+  "Garde ton foin": "Guard your hay",
+  "Pose des gardes sur chaque rang : personne ne doit atteindre la grange.": "Place guards on every row: nobody must reach the barn."
 }

@@ -62,14 +62,11 @@
   "Menu": "Menu",
   "Suivant": "Seguinte",
   "Rejouer": "Repetir",
-  "Recommencer": "Recomeçar",
   "Carte": "Mapa",
   "Reprendre": "Retomar",
   "Retour": "Voltar",
   "Son": "Som",
   "Musique": "Música",
-  "oui": "sim",
-  "non": "não",
   "Niveau {n}": "Nível {n}",
   "{a} : {b}": "{a}: {b}",
   "{n} sur {total}": "{n} de {total}",
@@ -87,5 +84,7 @@
   "Suite du classement": "Resto da classificação",
   "Gardes": "Guardas",
   "Vite": "Rápido",
-  "Avancée": "Progresso"
+  "Avancée": "Progresso",
+  "Garde ton foin": "Guarda o teu feno",
+  "Pose des gardes sur chaque rang : personne ne doit atteindre la grange.": "Põe guardas em cada fila: ninguém pode chegar ao celeiro."
 }

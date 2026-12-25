@@ -85,8 +85,9 @@
   "Jouer": "Jogar",
   "Bientôt": "Em breve",
   "Avec Internet": "Com Internet",
-  "Prêt sans Internet": "Pronto sem Internet",
-  "Bientôt prêt sans Internet": "Quase pronto sem Internet",
+  "Prêt hors ligne": "Pronto para offline",
+  "Synchro hors ligne…": "A sincronizar para offline…",
+  "Pas prêt hors ligne": "Não está pronto para offline",
   "Langue": "Língua",
   "Prochain jeu : bientôt": "Próximo jogo: em breve",
   "Compte de {pseudo}": "Conta de {pseudo}",
@@ -125,5 +126,6 @@
   "Canon de poche": "Canhão de bolso",
   "Botte de foin": "Fardo de feno",
   "Boule de maïs": "Bola de milho",
-  "Champignon arc-en-ciel": "Cogumelo arco-íris"
+  "Champignon arc-en-ciel": "Cogumelo arco-íris",
+  "Menu": "Menu"
 }

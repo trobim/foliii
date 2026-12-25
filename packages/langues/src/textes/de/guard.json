@@ -62,14 +62,11 @@
   "Menu": "Menü",
   "Suivant": "Weiter",
   "Rejouer": "Nochmal",
-  "Recommencer": "Neustart",
   "Carte": "Karte",
   "Reprendre": "Weiter",
   "Retour": "Zurück",
   "Son": "Ton",
   "Musique": "Musik",
-  "oui": "an",
-  "non": "aus",
   "Niveau {n}": "Level {n}",
   "{a} : {b}": "{a}: {b}",
   "{n} sur {total}": "{n} von {total}",
@@ -87,5 +84,7 @@
   "Suite du classement": "Rest der Rangliste",
   "Gardes": "Wachen",
   "Vite": "Schnell",
-  "Avancée": "Fortschritt"
+  "Avancée": "Fortschritt",
+  "Garde ton foin": "Bewache dein Heu",
+  "Pose des gardes sur chaque rang : personne ne doit atteindre la grange.": "Stell in jede Reihe Wachen: Niemand darf die Scheune erreichen."
 }

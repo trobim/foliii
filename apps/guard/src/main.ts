@@ -1,4 +1,4 @@
-import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
+import { garderAJour, garderHorsLigne, icone, type Icone } from '@foliii/navigateur';
 import { pointsGuard } from '@foliii/protocol';
 import { t } from '@foliii/langues';
 import { prendreCadeau } from './cadeau';
@@ -175,22 +175,29 @@ cartes.addEventListener('click', (e) => {
 
 // --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
 
-type Bouton = { mot: string; fait: () => void; gros?: boolean };
+type Bouton = { mot: string; fait: () => void; gros?: boolean; icone?: Icone };
 let actions: Bouton[] = [];
+/** L'action quand on ferme avec Échap. */
 let echap: () => void = fermer;
 
-function ouvrir(html: string, boutons: Bouton[], quitter: () => void = fermer): void {
+/** `croix` : une croix en haut à droite, qui ferme (même règle que la ferme et Popcorn Pop). */
+function ouvrir(
+  html: string,
+  boutons: Bouton[],
+  quitter: () => void = fermer,
+  croix = false,
+): void {
   actions = boutons;
   echap = quitter;
   scene.gele = true;
-  fenetre.innerHTML = `${html}<div class="boutons">${boutons
+  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${html}<div class="boutons">${boutons
     .map(
       (b, i) =>
-        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.mot}</button>`,
+        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
     )
     .join('')}</div>`;
   if (!fenetre.open) fenetre.showModal();
-  fenetre.querySelector<HTMLButtonElement>('.gros')?.focus();
+  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
 }
 function fermer(): void {
   if (fenetre.open) fenetre.close();
@@ -200,6 +207,7 @@ function fermer(): void {
 fenetre.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
   if (b) actions[Number(b.dataset.i)]?.fait();
+  else if ((e.target as Element).closest('[data-ferme]')) fermer();
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -266,9 +274,7 @@ function lancer(numero: number): void {
       if (cadeau) dire(MOTS.cadeauDuJour(cadeau));
       else if (numero > 1)
         dire(
-          surprise
-            ? t('{a} : {b}', { a: t('Niveau {n}', { n: numero }), b: surprise })
-            : t('Niveau {n}', { n: numero }),
+          surprise ? t('{a} : {b}', { a: MOTS.niveau(numero), b: surprise }) : MOTS.niveau(numero),
         );
     },
   );
@@ -290,8 +296,12 @@ function expliquer(reste: Nouveaute[], apres: () => void): void {
 function fini(p: Partie): void {
   const numero = p.niveau.numero;
   if (!essai) compte.noter(p);
-  const rejouer: Bouton = { mot: MOTS.rejouer, fait: () => lancer(numero) };
-  const versCarte: Bouton = { mot: MOTS.carte, fait: voirCarte };
+  const rejouer: Bouton = {
+    mot: MOTS.rejouer,
+    icone: 'recommencer',
+    fait: () => lancer(numero),
+  };
+  const versCarte: Bouton = { mot: MOTS.carte, icone: 'carte', fait: voirCarte };
   if (p.fin === 'gagne') {
     const n = etoilesDe(p);
     ouvrir(
@@ -318,30 +328,55 @@ function fini(p: Partie): void {
   }
 }
 
-/** Pause en jeu, et menu sur la carte : mêmes réglages, une seule sortie du jeu. */
-function menu(): void {
-  const oui = (b: boolean) => (b ? MOTS.oui : MOTS.non);
-  const reglage = (quoi: 'son' | 'musique', mot: string): Bouton => ({
-    mot: t('{a} : {b}', { a: mot, b: oui(sons[quoi]) }),
-    fait: () => {
-      sons.basculer(quoi);
-      sons.reveiller();
-      menu();
-    },
-  });
-  const enJeu = niveau !== null;
-  ouvrir(`<h2>${enJeu ? MOTS.pause : MOTS.menu}</h2>`, [
-    { mot: enJeu ? MOTS.reprendre : MOTS.retour, gros: true, fait: fermer },
-    reglage('son', MOTS.son),
-    reglage('musique', MOTS.musique),
-    ...(enJeu
-      ? [
-          { mot: MOTS.recommencer, fait: () => lancer(niveau!.numero) },
-          { mot: MOTS.carte, fait: voirCarte },
-        ]
-      : [{ mot: MOTS.changer, fait: () => location.assign('/') }]),
-  ]);
+/** Son et musique : deux interrupteurs, qui changent sans refermer la fenêtre. */
+const reglages = (): string =>
+  `<div class="reglages">${(['son', 'musique'] as const)
+    .map(
+      (quoi) =>
+        `<button type="button" role="switch" class="reglage" data-son="${quoi}" aria-checked="${sons[quoi]}">${icone(quoi)}<span>${MOTS[quoi]}</span><i></i></button>`,
+    )
+    .join('')}</div>`;
+
+/** Pause : ce qu'il faut faire, puis reprendre, rejouer ou retourner à la carte. */
+function pause(n: Niveau): void {
+  ouvrir(
+    `<h2>${MOTS.niveau(n.numero)}</h2>
+     <div class="rappel">${image('botte')}<p><b>${SURPRISES[n.surprise] || MOTS.but}</b>${MOTS.butTexte}</p></div>
+     ${reglages()}`,
+    [
+      { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
+      { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(n.numero) },
+      { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
+    ],
+  );
 }
+/** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
+function menu(): void {
+  ouvrir(
+    `<h2>${MOTS.menu}</h2>${reglages()}`,
+    [
+      {
+        mot: MOTS.classement,
+        icone: 'copains',
+        fait: () => {
+          fermer();
+          voirClassement();
+        },
+      },
+      { mot: MOTS.changer, icone: 'jeux', fait: () => location.assign('/') },
+    ],
+    fermer,
+    true,
+  );
+}
+fenetre.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-son]');
+  if (!b) return;
+  const quoi = b.dataset.son as 'son' | 'musique';
+  sons.basculer(quoi);
+  sons.reveiller();
+  b.setAttribute('aria-checked', String(sons[quoi]));
+});
 
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-fait]');
@@ -354,7 +389,8 @@ document.addEventListener('click', (e) => {
   else if (fait === 'vite') {
     scene.vitesse = scene.vitesse === 1 ? 2 : 1;
     b.setAttribute('aria-pressed', String(scene.vitesse === 2));
-  } else if (!scene.partie?.fin) menu();
+  } else if (!niveau) menu();
+  else if (!scene.partie?.fin) pause(niveau);
 });
 /**
  * Au doigt, le premier toucher cache les barres du navigateur et couche l'écran pour de bon. Un
@@ -378,7 +414,7 @@ async function pleinEcran(e: PointerEvent): Promise<void> {
 // Au clic, pas au lever du doigt : l'écran changerait avant le clic, qui tomberait à côté.
 window.addEventListener('click', (e) => void pleinEcran(e as PointerEvent), { capture: true });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && niveau && !fenetre.open && !scene.partie?.fin) menu();
+  if (document.hidden && niveau && !fenetre.open && !scene.partie?.fin) pause(niveau);
   if (!document.hidden) void compte.synchroniser();
 });
 window.addEventListener('online', () => void compte.synchroniser());
