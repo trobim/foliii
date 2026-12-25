@@ -55,7 +55,7 @@ export function verifierEntrer(pseudo: string, codeSecret: string): ErreurCompte
  * Le clavier du téléphone ne cache jamais la carte : la zone visible (visualViewport) est
  * recopiée dans --haut-visible / --hauteur-visible, que le voile `voile-haut` suit.
  */
-function useZoneVisible() {
+export function useZoneVisible() {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;

@@ -24,6 +24,7 @@ async function fauxServeur(page: Page) {
   const joueurs = new Map([['trobim', { id: crypto.randomUUID(), pseudo: 'Trobim' }]]);
   const fermes = new Map<string, { ferme: unknown; revision: number }>();
   const appels: string[] = [];
+  const avis: unknown[] = [];
   await page.addInitScript((cle) => localStorage.setItem(cle, '1'), CLE_SANS_TUTO);
   const session = (id: string) => ({
     accessToken: `acces-${id}`,
@@ -64,6 +65,10 @@ async function fauxServeur(page: Page) {
     if (chemin === '/amis') {
       return repondre(200, { amis: [], demandesRecues: [], demandesEnvoyees: [] });
     }
+    if (chemin === '/avis') {
+      avis.push(corps);
+      return repondre(200, { ok: true });
+    }
     if (chemin === '/champions') {
       return repondre(200, {
         lignes: [
@@ -77,7 +82,7 @@ async function fauxServeur(page: Page) {
     }
     return repondre(404, { erreur: 'interne' });
   });
-  return { appels };
+  return { appels, avis };
 }
 
 const connexion = (page: Page) => page.getByRole('dialog', { name: 'Connexion' });
@@ -319,6 +324,60 @@ test('connexion et choix du jeu : pas de problème d’accessibilité grave', as
   await page.getByRole('button', { name: 'Champions', exact: true }).click();
   await expect(page.getByRole('listitem').first()).toBeVisible();
   expect(await graves('[data-testid=champions]')).toEqual([]);
+});
+
+test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee', async ({
+  page,
+}) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  const serveur = await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  const bouton = page.getByRole('button', { name: 'Ton avis', exact: true });
+  await page.screenshot({ path: 'test-results/avis-bouton.png' });
+  await bouton.click();
+  const carte = page.getByRole('dialog', { name: 'Ton avis' });
+  await carte.getByRole('radio', { name: 'J’adore' }).click();
+  await carte.getByRole('button', { name: 'Popcorn Pop' }).click();
+  await carte.getByLabel('Raconte-nous').fill('Encore plus de niveaux !');
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.screenshot({ path: 'test-results/avis-carte.png' });
+  const axe = await new AxeBuilder({ page }).include('.carte-avis').analyze();
+  expect(axe.violations.filter((v) => /critical|serious/.test(v.impact ?? ''))).toEqual([]);
+
+  // Sans réseau : un mot dans la carte, et rien de ce qui est écrit n'est perdu.
+  await page.route('**/api/avis', (r) => r.abort());
+  await carte.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await expect(carte.getByRole('alert')).toContainText('Pas de réseau');
+  await expect(carte.getByLabel('Raconte-nous')).toHaveValue('Encore plus de niveaux !');
+  await page.unroute('**/api/avis');
+  await carte.getByRole('button', { name: 'Envoyer', exact: true }).click();
+
+  const merci = page.getByRole('dialog', { name: 'Merci !' });
+  await expect(merci).toBeVisible();
+  await page.screenshot({ path: 'test-results/avis-merci.png' });
+  await merci.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(merci).toBeHidden();
+  await expect(bouton).toBeFocused();
+  expect(serveur.avis).toEqual([
+    { humeur: 'adore', texte: 'Encore plus de niveaux !', ecran: 'pop' },
+  ]);
+
+  // Le jeu est facultatif : un second appui l'enlève, et l'avis vaut pour tout Foliii.
+  await bouton.click();
+  await carte.getByRole('radio', { name: 'Bug' }).click();
+  const metal = carte.getByRole('button', { name: 'Popcorn Metal' });
+  await metal.click();
+  await metal.click();
+  await carte.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await merci.getByRole('button', { name: 'OK', exact: true }).click();
+  expect(serveur.avis[1]).toEqual({ humeur: 'bug', texte: '', ecran: 'accueil' });
+
+  // Échap referme aussi.
+  await bouton.click();
+  await expect(carte).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(carte).toBeHidden();
 });
 
 test('champions : la course de tous les jeux entre amis', async ({ page }) => {

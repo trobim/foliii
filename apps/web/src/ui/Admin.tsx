@@ -1,6 +1,6 @@
 import { langue, LOCALES } from '@foliii/langues';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { TEXTES } from '@foliii/content';
+import { JEUX, TEXTES } from '@foliii/content';
 import type { ListeAvis, ListeInvitations } from '@foliii/protocol';
 import type { Api } from './api';
 import { texteErreur, type ErreurCompte } from './Compte';
@@ -143,6 +143,10 @@ function Invitations({ api }: { api: ApiAdmin }) {
 
 type AvisRecu = ListeAvis['avis'][number];
 
+/** De quoi parle l'avis : un jeu, ou toute la collection (« accueil »). */
+export const sujetAvis = (ecran: string | null) =>
+  JEUX.find((j) => j.id === (ecran === 'ferme' ? 'farm' : ecran))?.nom ?? 'Foliii';
+
 function ListeDesAvis({ api }: { api: ApiAdmin }) {
   const [liste, setListe] = useState<AvisRecu[] | null>(null);
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
@@ -185,7 +189,9 @@ function ListeDesAvis({ api }: { api: ApiAdmin }) {
                   <span className="admin-date">{dateCourte(a.creeLe)}</span>
                   {!a.lu && <span className="admin-nouveau">{A.nonLu}</span>}
                 </p>
-                <p className="admin-avis-humeur">{T.avis.humeurs[a.humeur]}</p>
+                <p className="admin-avis-humeur">
+                  {T.avis.humeurs[a.humeur]} · {sujetAvis(a.ecran)}
+                </p>
                 {a.texte && <p className="admin-avis-texte">{a.texte}</p>}
               </div>
               {!a.lu && (

@@ -1,37 +1,17 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import {
-  JEUX,
-  POINTS_CHAMPIONS,
-  POINTS_METAL,
-  TEXTES_CHAMPIONS,
-  type JeuId,
-} from '@foliii/content';
+import { JEUX, POINTS_CHAMPIONS, POINTS_METAL, TEXTES_CHAMPIONS } from '@foliii/content';
 import { cleAvatar } from '../amis';
 import type { Api } from '../api';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import { IconeFermer } from '../Icones';
 import { remplir } from '../textes';
-import iconeFarm from '../images/jeu-farm-icone.webp';
-import iconeMetal from '../images/jeu-metal-icone.webp';
-import iconePop from '../images/jeu-pop-icone.webp';
-import iconeGuard from '../images/jeu-guard-icone.webp';
 import { courseDesChampions, type Coureur } from './course';
+import { IconeJeu } from './IconeJeu';
 
 const T = TEXTES_CHAMPIONS;
 
-const ICONES: Readonly<Record<JeuId, string>> = {
-  farm: iconeFarm,
-  metal: iconeMetal,
-  pop: iconePop,
-  guard: iconeGuard,
-};
-
 /** Part de la piste sous laquelle une couleur est trop courte pour porter l'image de son jeu. */
 const PART_ICONE = 0.12;
-
-function IconeJeu({ jeu }: { jeu: JeuId }) {
-  return <img className="champions-icone" src={ICONES[jeu]} alt="" />;
-}
 
 type Etat =
   | { etat: 'chargement' }
@@ -70,7 +50,9 @@ function Couloir({ coureur, cle, trophee }: { coureur: Coureur; cle: string; tro
               className={`couloir-part jeu-couleur-${p.jeu}`}
               style={{ flexGrow: p.points }}
             >
-              {(p.points / total) * avance >= PART_ICONE && <IconeJeu jeu={p.jeu} />}
+              {(p.points / total) * avance >= PART_ICONE && (
+                <IconeJeu jeu={p.jeu} classe="champions-icone" />
+              )}
             </span>
           ))}
           <AvatarCochon cle={cle} classe="couloir-coureur" />
@@ -192,7 +174,7 @@ export function Champions({ api, moi, onFermer }: Props) {
                 <ul>
                   {JEUX.map(({ id, nom }) => (
                     <li key={id}>
-                      <img className="champions-icone" src={ICONES[id]} alt={nom} />
+                      <IconeJeu jeu={id} nom={nom} classe="champions-icone" />
                       {remplir(T.points, {
                         n:
                           id === 'metal'
