@@ -747,11 +747,165 @@ dialog h2 {
 }
 .boutons {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 18px;
 }
+.boutons:empty {
+  display: none;
+}
+/* Le grand bouton prend toute la ligne ; un petit resté seul aussi. */
+.boutons .gros,
+.boutons .petit:last-child:nth-child(even),
+.boutons:not(:has(.gros)) .petit:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .boutons button {
-  padding-inline: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+/* Deux petits côte à côte : le dessin au-dessus du mot, qui a ainsi toute la place. */
+.boutons .petit {
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: 6px;
+  font-size: 1.05rem;
+  border-radius: 24px;
+}
+.boutons .petit:has(.icone) {
+  min-height: 74px;
+}
+.boutons .petit:last-child:nth-child(even),
+.boutons:not(:has(.gros)) .petit:last-child:nth-child(odd) {
+  flex-direction: row;
+  gap: 8px;
+  min-height: 56px;
+}
+@media (max-width: 359px) {
+  .boutons .petit {
+    font-size: 0.95rem;
+  }
+}
+.icone {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.fermer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+.retour {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+/* Pause : ce qu'il faut faire dans ce niveau. */
+.rappel {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px 10px 10px;
+  margin-top: 10px;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: left;
+  background: #fff;
+  border-radius: 20px;
+}
+.rappel img {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+.rappel b {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.reglages {
+  display: grid;
+  margin-top: 12px;
+  background: #fbe9c6;
+  border-radius: 20px;
+}
+.reglage {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 14px;
+  font-weight: 900;
+  background: none;
+  border: 0;
+}
+.reglage + .reglage {
+  border-top: 2px solid var(--creme);
+}
+.reglage i {
+  position: relative;
+  width: 58px;
+  height: 34px;
+  margin-left: auto;
+  background: #8c7a68;
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+.reglage i::after {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 26px;
+  height: 26px;
+  content: '';
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.reglage[aria-checked='true'] i {
+  background: var(--vert);
+}
+.reglage[aria-checked='true'] i::after {
+  transform: translateX(24px);
+}
+.reglage[aria-checked='false'] .icone {
+  opacity: 0.45;
+}
+/* Aide : la leçon en haut, les sujets à toucher en dessous. */
+.lecon {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 270px;
+}
+.sujets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.sujets button {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  padding: 0;
+  background: #fff;
+  border-radius: 18px;
+}
+.sujets button[aria-pressed='true'] {
+  background: #ffe08a;
+  border-color: #f0a01e;
+}
+.sujets img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
 }
 .moisson {
   display: flex;
@@ -775,9 +929,43 @@ dialog h2 {
     width: min(620px, calc(var(--l) - 32px));
     padding: 14px 20px;
   }
+  /* Tout sur une ligne : rien à faire défiler. */
   .boutons {
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    display: flex;
     margin-top: 10px;
+  }
+  .boutons button.gros,
+  .boutons button.petit {
+    flex: 1 1 auto;
+    flex-direction: row;
+    gap: 6px;
+    min-height: 56px;
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+  .reglages {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reglage + .reglage {
+    border-top: 0;
+    border-left: 2px solid var(--creme);
+  }
+  .aide {
+    padding-left: 52px;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 16px;
+    align-items: center;
+    padding-right: 52px;
+  }
+  .aide h2 {
+    font-size: 1.3rem;
+  }
+  .lecon {
+    min-height: 0;
+  }
+  .sujets {
+    margin: 0;
   }
   .vedette {
     width: 72px;

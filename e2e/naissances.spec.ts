@@ -1327,7 +1327,7 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
   test('carnet ouvert : mode concentration, les quatre coins s’effacent puis reviennent', async ({
     page,
   }) => {
-    const COINS = ['Recentrer', 'Courrier', 'Réglages', 'Plus d’actions'];
+    const COINS = ['Recentrer', 'Courrier', 'Menu', 'Plus d’actions'];
     await ouvrir(page);
     await bouton(page, 'Plus d’actions').click();
     await bouton(page, 'Carnet').click();
@@ -1365,8 +1365,8 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     page,
   }) => {
     await ouvrir(page);
-    await bouton(page, 'Réglages').click();
-    const reglages = () => page.getByRole('dialog', { name: 'Réglages' });
+    await bouton(page, 'Menu').click();
+    const reglages = () => page.getByRole('dialog', { name: 'Menu', exact: true });
     const effets = reglages().getByRole('slider', { name: 'Effets' });
     await expect(effets).toHaveValue('30');
     await expect(reglages().getByRole('slider', { name: 'Musique' })).toHaveValue('10');
@@ -1378,7 +1378,7 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     await reglages().getByRole('button', { name: 'Aucune' }).click();
     await page.reload();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
-    await bouton(page, 'Réglages').click();
+    await bouton(page, 'Menu').click();
     await expect(reglages().getByRole('slider', { name: 'Effets' })).toHaveValue('0');
     await expect(reglages().getByRole('button', { name: 'Aucune' })).toHaveAttribute(
       'aria-pressed',

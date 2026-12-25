@@ -66,6 +66,31 @@ test('Popcorn Guard : la carte, poser un garde, la pause @fumee', async ({ page 
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Guard : le menu, l’aide et la pause', async ({ page }) => {
+  await page.goto('/guard/');
+  await bouton(page, 'Menu').click();
+  const musique = page.getByRole('switch', { name: 'Musique' });
+  await expect(musique).toBeChecked();
+  await musique.click();
+  await expect(musique).not.toBeChecked();
+  await expect(bouton(page, 'Changer de jeu')).toBeVisible();
+  await page.screenshot({ path: 'test-results/guard-menu.png' });
+  await bouton(page, 'Aide').click();
+  await bouton(page, 'Le maïs, ta tirelire').click();
+  await expect(page.getByRole('dialog')).toContainText('Il lance du popcorn');
+  // Un ennemi des niveaux à venir reste une surprise.
+  await expect(bouton(page, 'Aïe… le Méga-Aspi')).toHaveCount(0);
+  await bouton(page, 'Retour').click();
+  await bouton(page, 'Fermer').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.goto('/guard/?niveau=9');
+  await bouton(page, 'Pause').click();
+  await expect(page.getByRole('dialog')).toContainText('Niveau 9');
+  await page.screenshot({ path: 'test-results/guard-pause.png' });
+  await bouton(page, 'Reprendre').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
 test('Popcorn Guard : glisser une carte jusqu’au jardin', async ({ page }) => {
   await page.goto('/guard/?niveau=2');
   await bouton(page, 'OK').click();

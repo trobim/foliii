@@ -95,6 +95,20 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = {
   ],
 };
 
+/** L'aide commence par ce qui sert à chaque partie, sans attendre un niveau. */
+export const GARDES_AIDE: readonly Nouveaute[] = [
+  {
+    image: 'seau',
+    titre: 'Poser un garde',
+    texte: 'Touche sa carte, puis une case. Le chiffre sur la carte, c’est son prix en popcorn.',
+  },
+  {
+    image: 'bebe',
+    titre: 'Les bébés tirent',
+    texte: 'Ils lancent des pépins droit devant, tout le long de leur rang.',
+  },
+];
+
 export const SURPRISES: Readonly<Record<Surprise, string>> = {
   aucune: '',
   brume: 'Brume au jardin',
@@ -143,18 +157,20 @@ export const MOTS = {
     n === 5
       ? 'Toutes tes bottes de foin sont là.'
       : `${n} ${n > 1 ? 'bottes' : 'botte'} de foin sur 5`,
-  pause: 'Pause',
   menu: 'Menu',
+  aide: 'Aide',
+  classement: 'Classement',
+  fermer: 'Fermer',
+  niveau: (n: number): string => `Niveau ${n}`,
+  but: 'Garde ton foin',
+  butTexte: 'Pose des gardes sur chaque rang : personne ne doit atteindre la grange.',
   ok: 'OK',
   suivant: 'Suivant',
   rejouer: 'Rejouer',
-  recommencer: 'Recommencer',
   carte: 'Carte',
   reprendre: 'Reprendre',
   retour: 'Retour',
   son: 'Son',
   musique: 'Musique',
-  oui: 'oui',
-  non: 'non',
   changer: 'Changer de jeu',
 } as const;

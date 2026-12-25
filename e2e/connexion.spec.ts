@@ -221,7 +221,7 @@ test('déjà connecté : droit au choix du jeu ; « Changer de jeu » y ramène 
   await page.keyboard.press('Escape');
 
   // « Changer de jeu », la seule sortie : retour au choix, toujours connecté, la ferme intacte.
-  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.getByRole('button', { name: /Sortir|déconnecter/ })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/changer-de-jeu.png' });
   await page.getByRole('link', { name: 'Changer de jeu', exact: true }).click();
@@ -230,7 +230,7 @@ test('déjà connecté : droit au choix du jeu ; « Changer de jeu » y ramène 
   await entrerDansLaFerme(page);
   expect(await calin()).toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('link', { name: 'Changer de jeu', exact: true }).click();
   await seDeconnecter(page);
   await expect(connexion(page)).toBeVisible();
