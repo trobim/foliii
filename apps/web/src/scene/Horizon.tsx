@@ -175,18 +175,24 @@ export function PreSansFin({
   ile,
   teintes,
   brume,
+  trou = true,
 }: {
   ile: Ile;
   /** Les deux teintes du damier (herbe, neige…). */
   teintes: readonly [string, string];
   brume: string;
+  /** Laisse la place des tuiles de l'île (faux : le pré couvre tout, comme dans l'aventure). */
+  trou?: boolean | undefined;
 }): JSX.Element {
-  const { m, u } = materiauPre();
-  u.uA.value.set(teintes[0]);
-  u.uB.value.set(teintes[1]);
-  u.uBrume.value.set(brume);
-  u.uIle.value.set(ile.xMin + 0.03, ile.xMax - 0.03, ile.zMin + 0.03, ile.zMax - 0.03);
+  const { m } = materiauPre();
   useFrame(({ camera }) => {
+    // Matière partagée entre la ferme et l'aventure (deux canvas) : chacun remet ses réglages.
+    const { u } = materiauPre();
+    u.uA.value.set(teintes[0]);
+    u.uB.value.set(teintes[1]);
+    u.uBrume.value.set(brume);
+    if (trou) u.uIle.value.set(ile.xMin + 0.03, ile.xMax - 0.03, ile.zMin + 0.03, ile.zMax - 0.03);
+    else u.uIle.value.set(0, 0, 0, 0);
     // Profondeur du point du sol visé au centre de l'écran (ou de la ferme si on vise le ciel).
     camera.getWorldDirection(visee);
     const p = camera.position;

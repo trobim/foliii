@@ -891,6 +891,10 @@ export const ActionSchema = z.discriminatedUnion('type', [
   }),
   /** J7 : faire venir à la ferme un Givre (ou Poupi) dont la jauge est pleine. */
   z.object({ type: z.literal('adopterNeige'), cible: Id }),
+  /** L'aventure du Mont Givre : un bon moment réussi (un flocon de confiance de plus). */
+  z.object({ type: z.literal('momentNeige'), cible: Id }),
+  /** Poupi battu à la glissade : il vient à la ferme (perdue : aucune action). */
+  z.object({ type: z.literal('glissadePoupi') }),
   /** Fin d'une partie de cache-cache : `trouvee` = Chocolat trouvée à temps (ratée : rien). */
   z.object({ type: z.literal('cacheCache'), trouvee: z.boolean() }),
   /*

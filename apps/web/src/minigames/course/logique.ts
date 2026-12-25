@@ -7,11 +7,9 @@
  * Repère : `z` avance le long de la piste (0 = départ, COURSE.longueur = arrivée), `x` est le
  * couloir en continu (0 à couloirs − 1 ; le joueur glisse d'un couloir à l'autre).
  */
-import { COURSE, type ObstacleCourseId } from '@foliii/content';
+import { COURSE, type ObstacleCourseId, type ReglageCourse } from '@foliii/content';
 import { creerHasard } from '@foliii/game-core';
 import { plafonnerDt } from '../logique';
-
-export type ReglageCourse = typeof COURSE;
 
 export interface Obstacle {
   id: number;
@@ -83,6 +81,16 @@ export function genererPiste(graine: number, r: ReglageCourse = COURSE): Obstacl
   let id = 0;
   let z = r.margeDepart;
   while (z < r.longueur - r.margeArrivee) {
+    // Glaçons qui pendent (glissade de Poupi) : ils ferment un ou deux couloirs, jamais les trois.
+    if (r.chanceGlacon > 0 && h() < r.chanceGlacon) {
+      const libre = tirerCouloir();
+      const seul = h() < r.chanceGlaconSeul ? (libre + 1) % r.couloirs : null;
+      for (let c = 0; c < r.couloirs; c++) {
+        if (c !== libre && c !== seul) obstacles.push({ id: id++, genre: 'glacon', couloir: c, z });
+      }
+      z += r.ecartMin + h() * (r.ecartMax - r.ecartMin);
+      continue;
+    }
     const premier = tirerCouloir();
     const tunnel = h() < r.chanceTunnel;
     obstacles.push({ id: id++, genre: tunnel ? 'tunnel' : 'foin', couloir: premier, z });
@@ -154,7 +162,7 @@ export function vitesseRival(
   phase: number,
   r: ReglageCourse = COURSE,
 ): number {
-  const base = r.vitessesRivaux[k] ?? r.vitessesRivaux[0];
+  const base = r.vitessesRivaux[k] ?? r.vitessesRivaux[0] ?? r.vitesseJoueur;
   return base * (1 + r.variationRivaux * Math.sin(t * r.frequenceVariation + phase));
 }
 
@@ -225,12 +233,13 @@ export function avancerCourse(
       continue;
     }
     if (o.couloir !== ici) continue;
-    if (o.genre === 'foin') {
-      // Il faut être assez haut tout le long de la botte : sauter trop tôt ou trop tard la heurte.
-      if (hauteurSaut(joueur, r) < r.hauteurFoin) {
+    if (o.genre === 'foin' || o.genre === 'glacon') {
+      // Un glaçon ne se saute pas. Une botte : il faut être assez haut tout le long,
+      // sauter trop tôt ou trop tard la heurte.
+      if (o.genre === 'glacon' || hauteurSaut(joueur, r) < r.hauteurFoin) {
         // Un seul choc par rangée : glisser vers la botte d'à côté pendant la culbute ne coûte rien.
         for (const q of etat.obstacles) {
-          if (q.genre === 'foin' && q.z === o.z) passes = avec(passes, q.id);
+          if (q.genre === o.genre && q.z === o.z) passes = avec(passes, q.id);
         }
         heurtes = new Map(heurtes).set(o.id, t);
         joueur = {
@@ -273,12 +282,26 @@ export function avancerCourse(
     const autres = [joueur, ...rivaux, ...etat.rivaux.slice(k + 1)];
     const gene = (couloirVu: number) =>
       autres.some((o) => o.couloir === couloirVu && Math.abs(o.z - zr) < r.ecartCoureurs);
+    // Un glaçon ne se saute pas, pour personne : le rival l'évite avant tout.
+    const glacon = (couloirVu: number) =>
+      r.chanceGlacon > 0 &&
+      etat.obstacles.some(
+        (o) =>
+          o.genre === 'glacon' &&
+          o.couloir === couloirVu &&
+          o.z > zr - r.contact &&
+          o.z < zr + r.regardRival,
+      );
     let vise = c.couloir;
-    if (gene(vise)) {
+    if (glacon(vise) || gene(vise)) {
       const libres = [...Array(r.couloirs).keys()]
-        .filter((q) => !gene(q))
-        .sort((a, b) => Math.abs(a - c.couloir) - Math.abs(b - c.couloir));
-      if (libres[0] !== undefined) vise = libres[0];
+        .filter((q) => !glacon(q))
+        .sort(
+          (a, b) =>
+            Number(gene(a)) - Number(gene(b)) || Math.abs(a - c.couloir) - Math.abs(b - c.couloir),
+        );
+      const choix = libres[0];
+      if (choix !== undefined && (glacon(vise) || !gene(choix))) vise = choix;
     }
     const ecart = vise - c.x;
     const xr = Math.abs(ecart) <= pasX ? vise : c.x + Math.sign(ecart) * pasX;
@@ -356,8 +379,12 @@ export function commandesRobot(
     const vus = devant(etat, c, 6);
     // Jamais de changement de couloir au dernier moment, juste devant une botte.
     if (c !== j.couloir && vus.some((o) => o.genre === 'foin' && o.z - j.z < elan * 1.8)) continue;
+    // Pas à travers un glaçon tout proche du couloir d'à côté.
+    const pas = Math.sign(c - j.couloir);
+    if (pas !== 0 && devant(etat, j.couloir + pas, 1.6).some((o) => o.genre === 'glacon')) continue;
     const n =
-      vus.filter((o) => o.genre !== 'foin').length * 2 -
+      vus.filter((o) => o.genre === 'glacon').length * -12 +
+      vus.filter((o) => o.genre === 'tunnel' || o.genre === 'pissenlit').length * 2 -
       vus.filter((o) => o.genre === 'foin').length * 0.5 -
       Math.abs(c - j.couloir) * 0.1;
     if (n > note) {

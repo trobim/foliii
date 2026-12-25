@@ -5823,72 +5823,13 @@ body,
 
 /* ---------- J7 : le Mont Givre (porte de glace, Givre sauvages, Poupi) ---------- */
 
-/* Menu en cercle autour d'un Givre (rendu NEIGE-C) : l'anneau du nid, un peu plus grand
-   (MESURES_GIVRE dans MenuGivre.tsx), boutons sur l'arc du bas, libellés toujours dessous. */
-.menu-givre::before {
-  border-color: rgba(255, 255, 255, 0.55);
-}
-
-.geste-neige {
-  --fond: var(--couleur-rond-bas);
-  --bord: var(--couleur-rond-bord);
-}
-.geste-parler {
-  --fond: #e6f3fc;
-  --bord: #a9d3f2;
-}
-.geste-offrir {
-  --fond: var(--couleur-calin-fond);
-  --bord: var(--couleur-calin-bord);
-}
-.geste-attendre {
-  --fond: var(--couleur-or-haut);
-  --bord: var(--couleur-or-bord);
-}
-
-/* Geste en cours (NEIGE.tempo) : ce bouton respire, les autres attendent en retrait. */
-.menu-givre.occupe > .bouton-rond:not(.en-cours) {
-  opacity: 0.5;
-  filter: saturate(0.6);
-}
-.menu-givre .bouton-rond[aria-disabled='true'] {
-  cursor: default;
-}
-.bouton-rond.en-cours .rond-disque {
-  animation: geste-neige 0.75s ease-in-out infinite alternate;
-}
-.bouton-rond.geste-attendre.en-cours .rond-emoji {
-  animation: sablier 1.5s ease-in-out infinite;
-}
-
-@keyframes geste-neige {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.12);
-  }
-}
-
-@keyframes sablier {
-  0%,
-  40% {
-    rotate: 0deg;
-  }
-  60%,
-  100% {
-    rotate: 180deg;
-  }
-}
-
 /* Porte de glace : un seul bouton sous la porte (« Partir », « Rentrer »), bleu glace. */
 .porte-neige {
   --fond: #dcf0ff;
   --bord: #8fc3ea;
 }
 
-.menu-porte.fantome,
-.menu-givre.fantome {
+.menu-porte.fantome {
   transform-origin: 50% 50%;
 }
 
