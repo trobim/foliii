@@ -69,6 +69,16 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   trice: 'TRICERA-CHOU !',
   reine: 'LA REINE PTERO !',
   trex: 'LE CORNICHON-REX !',
+  tortue: 'LA TORTUE-ARTICHAUT !',
+  murene: 'LA MURENE-RADIS !',
+  rutabaga: 'CAPITAINE RUTABAGA !',
+  baleine: 'LA BALEINE-AUBERGINE !',
+  baudroie: 'LA BAUDROIE-CELERI !',
+  rhubarbe: 'LE CHEF RHUBARBE !',
+  maman: 'MAMAN PATATE-DOUCE !',
+  diplo: 'LE DIPLO-POIREAU !',
+  spino: 'LE SPINO-BLETTE !',
+  mammouth: 'LE MAMMOUTH-RADIS !',
 });
 
 function annonce(e: Evenement): string | undefined {

@@ -12,7 +12,7 @@ const CIEL_HAUT = SOL - 150;
 export const FOUGERES: Niveau = {
   id: 'fougeres',
   medaille: 32,
-  longueur: 6500,
+  longueur: 7620,
   plateformes: etages({
     bas: [820, 2160, 2640, 4040, 4820],
     haut: [1010, 2400, 4260, 4600],
@@ -22,8 +22,8 @@ export const FOUGERES: Niveau = {
   boue: trous([930, 110], [2480, 130], [4330, 220]),
   obstacles: depots({
     sacs: [680, 2060, 2900, 4740],
-    carotte: [540, 1920, 3820, 5380],
-    mais: [1330, 2990, 5450],
+    carotte: [540, 1920, 3820, 5380, 6570],
+    mais: [1330, 2990, 5450, 6640],
   }),
   apparitions: troupe({
     raptor: [620, 830, 1260, 2100, 2720, 2850, 3960, 4700, 5000, 5120],
@@ -63,15 +63,16 @@ export const FOUGERES: Niveau = {
         vague(['ankylo', 'droite', 10], ['raptor', 'gauche', 110], ['patate', 'droite', 150]),
       ],
     },
+    antre(6740, 'rhubarbe'),
   ],
-  reprises: [60, 1500, 3160, 3720, 5500],
+  reprises: [60, 1500, 3160, 3720, 5500, 6510],
 };
 
 /** Niveau 2 : la vallée des nids. Chaque œuf cache peut-être une carotte de mauvaise humeur. */
 export const NIDS: Niveau = {
   id: 'nids',
   medaille: 36,
-  longueur: 6800,
+  longueur: 7920,
   plateformes: etages({
     bas: [760, 2140, 2940, 4120, 5080],
     haut: [960, 2360, 2740, 4340, 4880],
@@ -81,8 +82,8 @@ export const NIDS: Niveau = {
   boue: trous([1020, 130], [2600, 120], [4700, 130]),
   obstacles: depots({
     sacs: [640, 2040, 3180, 5290],
-    carotte: [520, 1940, 4000, 5640],
-    mais: [1380, 3260, 5710],
+    carotte: [520, 1940, 4000, 5640, 6870],
+    mais: [1380, 3260, 5710, 6940],
   }),
   apparitions: troupe({
     oeuf: [
@@ -139,8 +140,9 @@ export const NIDS: Niveau = {
         vague(['ankylo', 'droite', 10], ['ptero', 'gauche', 90], ['raptor', 'droite', 160]),
       ],
     },
+    antre(7040, 'maman'),
   ],
-  reprises: [60, 1550, 3420, 3900, 5780],
+  reprises: [60, 1550, 3420, 3900, 5780, 6810],
 };
 
 /** Niveau 3 : la grande cascade, et le Tricéra-Chou qui ne veut voir personne sur son herbe. */
@@ -207,7 +209,7 @@ export const CASCADE: Niveau = {
 export const GEYSERS: Niveau = {
   id: 'geysers',
   medaille: 36,
-  longueur: 7000,
+  longueur: 8120,
   plateformes: etages({
     bas: [760, 2140, 2920, 4140, 5180],
     haut: [1000, 2380, 2700, 4400, 4980],
@@ -229,8 +231,8 @@ export const GEYSERS: Niveau = {
   boue: trous([1050, 150], [2560, 150], [4440, 90], [4860, 120]),
   obstacles: depots({
     sacs: [650, 1960, 5330],
-    carotte: [530, 1890, 4000, 5700],
-    mais: [1410, 3260, 5770],
+    carotte: [530, 1890, 4000, 5700, 7070],
+    mais: [1410, 3260, 5770, 7140],
   }),
   apparitions: troupe({
     stego: [700, 1240, 2220, 3040, 4220, 5060, 5560],
@@ -277,15 +279,16 @@ export const GEYSERS: Niveau = {
         vague(['navet', 'droite', 10], ['ankylo', 'gauche', 90], ['raptor', 'droite', 170]),
       ],
     },
+    antre(7240, 'diplo'),
   ],
-  reprises: [60, 1580, 3430, 3900, 5880],
+  reprises: [60, 1580, 3430, 3900, 5880, 7010],
 };
 
 /** Niveau 5 : la cavalcade. Un petit dinosaure nous prend sur son dos, et tout le monde court. */
 export const CAVALCADE: Niveau = {
   id: 'cavalcade',
   medaille: 38,
-  longueur: 9000,
+  longueur: 10120,
   lave: true,
   monture: { de: 2300, a: 7200 },
   plateformes: etages({
@@ -306,8 +309,8 @@ export const CAVALCADE: Niveau = {
   ),
   obstacles: depots({
     sacs: [660, 1980, 2960, 3860, 4240, 5200, 5800, 6460, 6860],
-    carotte: [530, 2160, 4985, 7400],
-    mais: [1260, 2090, 3720, 7480],
+    carotte: [530, 2160, 4985, 7400, 9070],
+    mais: [1260, 2090, 3720, 7480, 9140],
   }),
   apparitions: troupe({
     raptor: [
@@ -347,8 +350,9 @@ export const CAVALCADE: Niveau = {
         vague(['navet', 'droite', 10], ['stego', 'gauche', 80], ['ptero', 'droite', 160]),
       ],
     },
+    antre(9240, 'spino'),
   ],
-  reprises: [60, 1400, 2200, 7260, 7960],
+  reprises: [60, 1400, 2200, 7260, 7960, 9010],
 };
 
 /** Niveau 6 : les falaises des ptéros. Tout en bas, la brume ; tout en haut, leur Reine. */
@@ -426,7 +430,7 @@ export const FALAISE: Niveau = {
 export const GOUDRON: Niveau = {
   id: 'goudron',
   medaille: 40,
-  longueur: 7200,
+  longueur: 8320,
   plateformes: etages({
     bas: [760, 2120, 2960, 4120, 5220],
     haut: [960, 2340, 2760, 4320, 5020],
@@ -436,8 +440,8 @@ export const GOUDRON: Niveau = {
   boue: trous([860, 260], [2300, 420], [2860, 110], [4240, 520], [5300, 140]),
   obstacles: depots({
     sacs: [650, 2040, 3080, 5160],
-    carotte: [530, 1950, 4020, 5640],
-    mais: [1370, 3260, 5720],
+    carotte: [530, 1950, 4020, 5640, 7270],
+    mais: [1370, 3260, 5720, 7340],
   }),
   apparitions: troupe({
     zombie: [700, 1240, 2060, 3140, 4140, 5180, 5480],
@@ -491,8 +495,9 @@ export const GOUDRON: Niveau = {
         vague(['canonnier', 'droite', 10], ['stego', 'gauche', 90], ['raptor', 'droite', 170]),
       ],
     },
+    antre(7440, 'mammouth'),
   ],
-  reprises: [60, 1490, 3420, 3910, 5820],
+  reprises: [60, 1490, 3420, 3910, 5820, 7210],
 };
 
 /** Niveau 8 : le cratère. Des étoiles tombent, la lave court, et le Cornichon-Rex a faim. */

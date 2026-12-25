@@ -484,6 +484,8 @@ export class Sons {
             'pointe',
             'cornichon',
             'coquille',
+            'feuille',
+            'goudron',
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);

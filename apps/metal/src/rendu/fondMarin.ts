@@ -263,20 +263,3 @@ export function dessinerTirMer(
   } else return false;
   return true;
 }
-
-/** La cage du bout du niveau ; gagné, elle s'ouvre et le cochon d'Inde saute de joie. */
-export function dessinerCage(
-  ctx: CanvasRenderingContext2D,
-  p: Planches,
-  x: number,
-  ouverte: boolean,
-  t: number,
-): void {
-  if (!ouverte) {
-    // De temps en temps, il secoue ses barreaux.
-    poser(ctx, p, 'cage', x + (t % 150 < 24 ? (t % 6 < 3 ? 1 : -1) : 0), SOL + 4);
-    return;
-  }
-  poser(ctx, p, 'cage-ouverte', x, SOL + 4);
-  poser(ctx, p, 'cochon-libre', x - 44, SOL + 4 - Math.abs(Math.sin(t / 9)) * 20);
-}

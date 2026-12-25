@@ -17,7 +17,7 @@ export const RECIF: Niveau = {
   ...fond,
   id: 'recif',
   medaille: 26,
-  longueur: 6080,
+  longueur: 7200,
   plateformes: etages({
     bas: [820, 2140, 3960, 4700],
     haut: [1010, 2460, 2780, 4180],
@@ -26,8 +26,8 @@ export const RECIF: Niveau = {
   boue: trous([1020, 150], [2300, 420], [4060, 460]),
   obstacles: depots({
     sacs: [690, 2060, 4640],
-    carotte: [540, 1920, 3820, 5050],
-    mais: [1330, 2960, 4980],
+    carotte: [540, 1920, 3820, 5050, 6150],
+    mais: [1330, 2960, 4980, 6220],
   }),
   apparitions: troupe({
     patate: [600, 780, 1960],
@@ -71,8 +71,9 @@ export const RECIF: Niveau = {
         vague(['aubergine', 'droite', 10], ['requin', 'droite', 90], ['crabe', 'gauche', 150]),
       ],
     },
+    antre(6320, 'tortue'),
   ],
-  reprises: [60, 1500, 3120, 3700, 5100],
+  reprises: [60, 1500, 3120, 3700, 5100, 6090],
 };
 
 /** Niveau 2 : la forêt d'algues. Des choux dorment dans le noir vert : ce sont des mines. */
@@ -80,7 +81,7 @@ export const ALGUES: Niveau = {
   ...fond,
   id: 'algues',
   medaille: 37,
-  longueur: 6680,
+  longueur: 7800,
   plateformes: etages({
     bas: [760, 2200, 4140, 5020],
     haut: [960, 2420, 2960, 4380, 4820],
@@ -90,8 +91,8 @@ export const ALGUES: Niveau = {
   boue: trous([860, 280], [2420, 380], [3050, 120], [4400, 380]),
   obstacles: depots({
     sacs: [640, 3250, 5230],
-    carotte: [520, 2060, 4020, 5560],
-    mais: [1380, 3340, 5630],
+    carotte: [520, 2060, 4020, 5560, 6750],
+    mais: [1380, 3340, 5630, 6820],
   }),
   apparitions: troupe({
     mine: [
@@ -151,8 +152,9 @@ export const ALGUES: Niveau = {
         vague(['navet', 'droite', 10], ['plongeur', 'droite', 110], ['ballon', 'ciel', 170, 0.3]),
       ],
     },
+    antre(6920, 'murene'),
   ],
-  reprises: [60, 1560, 3500, 3900, 5680],
+  reprises: [60, 1560, 3500, 3900, 5680, 6690],
 };
 
 /** Niveau 3 : la crique des perles, chez le Roi Crabe-Betterave. */
@@ -225,7 +227,7 @@ export const EPAVE: Niveau = {
   ...fond,
   id: 'epave',
   medaille: 34,
-  longueur: 6900,
+  longueur: 8020,
   plateformes: etages({
     bas: [780, 1180, 2160, 2900, 4180, 4960],
     haut: [980, 2380, 2700, 4400, 5160],
@@ -236,8 +238,8 @@ export const EPAVE: Niveau = {
   boue: trous([950, 200], [2440, 300], [4420, 420]),
   obstacles: depots({
     sacs: [650, 2060, 5120],
-    carotte: [530, 1970, 4020, 5650],
-    mais: [1370, 3140, 5720],
+    carotte: [530, 1970, 4020, 5650, 6970],
+    mais: [1370, 3140, 5720, 7040],
   }),
   apparitions: troupe({
     plongeur: [590, 1240, 2080, 2860, 4140, 5060, 5440],
@@ -290,8 +292,9 @@ export const EPAVE: Niveau = {
         vague(['canonnier', 'droite', 10], ['requin', 'gauche', 100], ['crabe', 'droite', 170]),
       ],
     },
+    antre(7140, 'rutabaga'),
   ],
-  reprises: [60, 1540, 3300, 3880, 5800],
+  reprises: [60, 1540, 3300, 3880, 5800, 6910],
 };
 
 /** Niveau 5 : les grands courants. Ils poussent, ils portent, et un petit sous-marin attend. */
@@ -299,7 +302,7 @@ export const COURANTS: Niveau = {
   ...fond,
   id: 'courants',
   medaille: 37,
-  longueur: 8200,
+  longueur: 9320,
   ventEnLair: true,
   vol: { de: 3960, a: 6500, engin: 'sous-marin' },
   plateformes: etages({
@@ -316,8 +319,8 @@ export const COURANTS: Niveau = {
   boue: trous([900, 320], [2360, 310], [2830, 110], [4020, 2400]),
   obstacles: depots({
     sacs: [640, 3010],
-    carotte: [530, 1960, 3680, 6680, 7140],
-    mais: [1400, 3090, 3750, 7070],
+    carotte: [530, 1960, 3680, 6680, 7140, 8270],
+    mais: [1400, 3090, 3750, 7070, 8340],
   }),
   apparitions: troupe({
     requin: [
@@ -382,8 +385,9 @@ export const COURANTS: Niveau = {
         vague(['navet', 'droite', 10], ['meduse', 'ciel', 80, 0.3], ['requin', 'gauche', 150]),
       ],
     },
+    antre(8440, 'baleine'),
   ],
-  reprises: [60, 1560, 3220, 3860, 6560, 7220],
+  reprises: [60, 1560, 3220, 3860, 6560, 7220, 8210],
 };
 
 /** Niveau 6 : le port englouti. Des grenades pleuvent, et le Commandant Courgette garde la rade. */
@@ -464,7 +468,7 @@ export const ABYSSES: Niveau = {
   ...fond,
   id: 'abysses',
   medaille: 40,
-  longueur: 7300,
+  longueur: 8420,
   plateformes: etages({
     bas: [760, 2140, 4160, 5440],
     haut: [1000, 2380, 2980, 4420, 5220],
@@ -476,8 +480,8 @@ export const ABYSSES: Niveau = {
   boue: trous([880, 330], [2330, 670], [4280, 860]),
   obstacles: depots({
     sacs: [650, 3200, 5420],
-    carotte: [530, 1960, 4020, 5980],
-    mais: [1330, 3280, 5380, 6050],
+    carotte: [530, 1960, 4020, 5980, 7370],
+    mais: [1330, 3280, 5380, 6050, 7440],
   }),
   apparitions: troupe({
     meduse: [
@@ -544,8 +548,9 @@ export const ABYSSES: Niveau = {
         vague(['aubergine', 'droite', 10], ['meduse', 'gauche', 80], ['requin', 'droite', 150]),
       ],
     },
+    antre(7540, 'baudroie'),
   ],
-  reprises: [60, 1520, 3440, 3900, 5150, 6240],
+  reprises: [60, 1520, 3440, 3900, 5150, 6240, 7310],
 };
 
 /** Niveau 8 : le palais du Kraken-Fenouil. */

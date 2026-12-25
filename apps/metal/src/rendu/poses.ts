@@ -18,6 +18,7 @@ import {
   TREX,
   TRICE,
 } from '../regles';
+import { POSES_FICHES } from './bossEnPlus';
 import type { OptionsSprite } from './sprites';
 
 /** Ce qui change dans le dessin d'un légume : sa pose, et un tremblement avant d'attaquer. */
@@ -243,6 +244,7 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
 
 /** La pose de chaque boss du monde 2 ; `furieux` à moins de la moitié de sa vie. */
 export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) => string>> = {
+  ...POSES_FICHES,
   capitaine(e, visee) {
     if (e.etat === 'lance') return visee ? 'arme' : 'lance';
     if (e.etat === 'rugit') return 'ordre';

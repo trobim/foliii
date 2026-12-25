@@ -89,6 +89,16 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   trice: ['#8be04a', '#d3f58a', '#fff6dc', '#4fae2c'],
   reine: ['#e05ac0', '#ffc2ee', '#8be04a', '#ffd84a'],
   trex: ['#4fae2c', '#8be04a', '#d3f58a', '#ffd84a'],
+  tortue: ['#8be04a', '#4fae2c', '#d3f58a', '#fff6dc'],
+  murene: ['#fff6dc', '#ffe9b8', '#8be04a', '#ffffff'],
+  rutabaga: ['#c08ae0', '#ffe9b8', '#fff6dc', '#8a5ab8'],
+  baleine: ['#9a5ad0', '#e0c0ff', '#8be04a', '#fff6dc'],
+  baudroie: ['#ffe0a0', '#e8c078', '#fff6dc', '#ffd84a'],
+  rhubarbe: ['#ff6a5a', '#8be04a', '#d3f58a', '#ffb0a0'],
+  maman: ['#ff8a4a', '#ffc23e', '#ffe08a', '#8be04a'],
+  diplo: ['#fff6dc', '#8be04a', '#d3f58a', '#4fae2c'],
+  spino: ['#8be04a', '#ffd84a', '#ff8a2e', '#d3f58a'],
+  mammouth: ['#fff6dc', '#ffffff', '#8be04a', '#b8b0c0'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -150,6 +160,16 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   trice: 'trice-epave',
   reine: 'reine-epave',
   trex: 'trex-epave',
+  tortue: 'tortue-epave',
+  murene: 'murene-epave',
+  rutabaga: 'rutabaga-epave',
+  baleine: 'baleine-epave',
+  baudroie: 'baudroie-epave',
+  rhubarbe: 'rhubarbe-epave',
+  maman: 'maman-epave',
+  diplo: 'diplo-epave',
+  spino: 'spino-epave',
+  mammouth: 'mammouth-epave',
 };
 const MAX = 420;
 

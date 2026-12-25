@@ -67,7 +67,17 @@ export type TypeEnnemi =
   | 'stego'
   | 'trice'
   | 'reine'
-  | 'trex';
+  | 'trex'
+  | 'tortue'
+  | 'murene'
+  | 'rutabaga'
+  | 'baleine'
+  | 'baudroie'
+  | 'rhubarbe'
+  | 'maman'
+  | 'diplo'
+  | 'spino'
+  | 'mammouth';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -331,6 +341,16 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   trice: { vie: 1000, l: 124, h: 96, points: 85000, boss: { garde: 80 } },
   reine: { vie: 1020, l: 100, h: 52, points: 90000, boss: { garde: 76 } },
   trex: { vie: 1120, l: 96, h: 128, points: 100000, boss: { garde: 74 } },
+  tortue: { vie: 720, l: 104, h: 84, points: 56000, boss: { garde: 74 } },
+  murene: { vie: 780, l: 96, h: 104, points: 60000, boss: { garde: 66 } },
+  rutabaga: { vie: 900, l: 96, h: 100, points: 66000, boss: { garde: 72 } },
+  baleine: { vie: 930, l: 140, h: 78, points: 72000, boss: { garde: 88 } },
+  baudroie: { vie: 950, l: 104, h: 74, points: 76000, boss: { garde: 76 } },
+  rhubarbe: { vie: 960, l: 74, h: 108, points: 80000, boss: { garde: 64 } },
+  maman: { vie: 980, l: 84, h: 108, points: 82000, boss: { garde: 68 } },
+  diplo: { vie: 1010, l: 110, h: 96, points: 86000, boss: { garde: 74 } },
+  spino: { vie: 1010, l: 120, h: 92, points: 88000, boss: { garde: 76 } },
+  mammouth: { vie: 1040, l: 124, h: 96, points: 92000, boss: { garde: 84 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -944,6 +964,33 @@ export const TREX = {
   /** La gueule ouverte, il a plus mal. */
   gueuleOuverte: 1.5,
 };
+/** Ce que partagent les boss écrits avec `attaques.ts` : signaux, élans et retours, en pas. */
+export const ATTAQUES = {
+  repos: 46,
+  visee: 45,
+  recul: 1.8,
+  retour: 4,
+  ecartOndes: 60,
+  /** Il gratte le sol tant de pas après le signal, puis fonce. */
+  gratte: 12,
+  suit: 46,
+  signal: 36,
+  souffle: 1.15,
+  accroupi: 36,
+  vol: 60,
+  pose: 50,
+  /** Grand ouvert, il a plus mal. */
+  ouvert: 1.5,
+};
+/** Dans sa carapace, rien ne l'atteint : on la saute. */
+export const TORTUE = { place: 86, roule: 5, boule: { l: 72, h: 50 } };
+/** La murène : la ligne qu'elle vise, sa vitesse, et le temps où elle reste étirée. */
+export const MURENE = { signal: 58, bas: 16, haut: 84, demi: 9, allonge: 15, tient: 12 };
+export const ANCRE = { vitesse: 9, rappel: 0.11, h: 15 };
+/** Les feuilles qui filent : en bas on saute, en haut on reste au sol. */
+export const FEUILLE = { vitesse: 4.8, bas: 18, haut: 78, ecart: 36 };
+/** Le cou qui s'abat, de `pres` à `loin` devant lui. */
+export const COU = { pres: 40, loin: 150, dure: 40, ecart: 84 };
 /** Le petit dinosaure : il avance de `defile` par pas, sa corne casse les barrages. */
 export const MONTURE = {
   defile: 2.7,

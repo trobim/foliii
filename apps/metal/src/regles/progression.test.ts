@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { NIVEAUX_METAL } from '@foliii/protocol';
 import {
-  aUnBoss,
   avancer,
   bilanMonde,
+  bossNouveau,
+  bossRestants,
   commence,
   creerMonde,
   estOuvert,
@@ -131,14 +133,38 @@ describe('la progression', () => {
     expect(niveauActuel(p)).toBe('serre');
   });
 
-  it('un niveau sans boss ne change pas l’arme, et un niveau fini ouvre ceux d’avant', () => {
-    const p = finir(partie, 'recif', gagne());
-    expect(aUnBoss('recif')).toBe(false);
-    expect(forceArme(p)).toBe(0);
-    expect(forceArme(finir(p, 'crique', gagne()))).toBe(1);
-    expect(estOuvert(p, 'pirates')).toBe(true);
-    expect(estOuvert(p, 'algues')).toBe(true);
-    expect(estOuvert(p, 'crique')).toBe(false);
+  it('tous les boss d’un monde battus ouvrent le suivant, un seul oublié le garde fermé', () => {
+    let p = partie;
+    for (const n of MONDES[0]!.filter((n) => n !== 'grotte')) p = finir(p, n, gagne());
+    expect(estOuvert(p, 'train')).toBe(false);
+    expect(bossRestants(p)).toEqual({ monde: 0, reste: 1 });
+    // Le dernier niveau rejoué : la carte montre le boss oublié.
+    expect(niveauApres(p, 'volcan')).toBe('grotte');
+    p = finir(p, 'grotte', gagne());
+    expect(estOuvert(p, 'train')).toBe(true);
+    expect(estOuvert(p, 'pirates')).toBe(false);
+  });
+
+  it('un boss arrivé après coup : rien n’est perdu, mais le monde d’après l’attend', () => {
+    let p = partie;
+    for (const n of NIVEAUX_METAL.slice(0, 20)) p = finir(p, n, gagne({ score: 700 }));
+    // Une partie d'avant l'arrivée du boss du récif : le niveau est fini, sans boss battu.
+    const avant = { ...p.niveaux.recif! };
+    delete avant.boss;
+    const vieille = { ...p, niveaux: { ...p.niveaux, recif: avant } };
+    expect(bossNouveau(vieille, 'recif')).toBe(true);
+    expect(noteNiveau(vieille, 'recif')).toBe(noteNiveau(p, 'recif'));
+    expect(scoreTotal(vieille)).toBe(scoreTotal(p));
+    expect(forceArme(vieille)).toBe(forceArme(p) - 1);
+    // Les niveaux finis se rejouent, les autres du monde 4 attendent.
+    expect(estOuvert(vieille, 'fougeres')).toBe(true);
+    expect(estOuvert(vieille, 'nids')).toBe(false);
+    expect(niveauActuel(vieille)).toBe('recif');
+    // Le boss battu, tout s'ouvre, et aucun autre appareil ne le fait revenir.
+    const battu = finir(vieille, 'recif', gagne());
+    expect(estOuvert(battu, 'nids')).toBe(true);
+    expect(bossNouveau(fusionner(vieille, battu), 'recif')).toBe(false);
+    expect(bossNouveau(fusionner(battu, vieille), 'recif')).toBe(false);
   });
 
   it('fusionner ne perd rien, même quand un côté n’a pas fini le niveau', () => {

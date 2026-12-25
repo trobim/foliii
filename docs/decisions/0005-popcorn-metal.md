@@ -62,10 +62,14 @@ La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss
 **Le monde 4, les dinosaures** : huit niveaux, trois boss (Tricéra-Chou, la Reine Ptéro, le Cornichon-Rex, qui garde un corps de cornichon : Fabio veut que les légumes se reconnaissent). L'idée nouvelle est la monture (`monture: { de, a }`) : le petit dinosaure galope tout seul, casse les barrages d'un coup de corne et rebondit sur les légumes ; on saute et on tire. Les pointes du stégo tombent autour du héros, jamais dessus : il faut oser ne pas bouger. Dans ce monde, le geyser bleu porte et le geyser orange brûle (`prehistoire` dans le thème).
 
 - **Nager** (`nage: true`) : chaque appui sur SAUT est une brasse, sans limite, et on coule doucement. Le nageur s'arrête sous la guitare et le score. Les trous sont des failles, qui coûtent une vie et nous rendent sur leurs bulles.
-- **Sans boss** : quatre niveaux finissent devant la cage d'un copain. Eux ne renforcent pas l'arme : `forceArme` compte les boss battus, pas les niveaux finis.
-- **Trois boss** : le Roi Crabe-Betterave, le Commandant Courgette et le Kraken-Fenouil. Chacun montre son coup avant de le donner ; quand le Kraken ouvre la gueule, nos tirs lui font plus mal.
+- **Les grands boss** : le Roi Crabe-Betterave, le Commandant Courgette et le Kraken-Fenouil. Chacun montre son coup avant de le donner ; quand le Kraken ouvre la gueule, nos tirs lui font plus mal.
 - **Le petit sous-marin jaune** reprend le vol de l'avion (`vol.engin`).
 - **Un niveau ajouté au milieu d'un monde** ne ferme rien : un niveau plus loin déjà fini ouvre ceux d'avant (`estOuvert`).
+
+**Un boss à chaque niveau** (Fabio, 25 décembre 2026) : chaque niveau de chaque monde finit devant son propre boss, jamais le même repeint. Dix sont arrivés après coup dans la mer et chez les dinosaures.
+
+- Un boss s'écrit en une fiche (`FICHES` dans `regles/bossEnPlus.ts`) : sa place, l'ordre de ses attaques, et ses attaques prises dans la boîte à outils `regles/attaques.ts` (ondes, pluie, jets, charge, bonds, souffle) ou faites pour lui. Un signal vient toujours avant. Ses poses vont dans `POSES_FICHES` (`rendu/bossEnPlus.ts`), et le robot doit savoir l'éviter.
+- **Un monde s'ouvre quand tous les boss des mondes d'avant sont battus** (demande de Fabio le même jour), même ceux ajoutés plus tard. Un niveau fini avant l'arrivée de son boss (`BOSS_ARRIVES_APRES` dans `progression.ts`) garde ses citrouilles, sa note et ses points, reste rejouable, et porte « BOSS » sur la carte ; la partie retient `boss: true` quand il est battu. À remplir pour chaque boss ajouté à un niveau déjà en ligne.
 
 **Le train fou** : le train est immobile dans les règles, c'est le paysage qui file (`Theme.file`), bien plus doucement si les secousses sont coupées. Entre deux wagons on rebondit sur les tampons (`Niveau.trou`), comme sur la lave. Une poutre de signal siffle avant de passer au-dessus du toit : là, il ne faut pas sauter. Le bout du train qui se décroche reprend le mur de lave (`coulee`).
 

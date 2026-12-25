@@ -1,6 +1,10 @@
 import type { NiveauMetal } from '@foliii/protocol';
 import type { Bonus, Ennemi, Fusil, Monde, Plateforme } from '../regles';
 import {
+  ATTAQUES,
+  chute,
+  COU,
+  morsure,
   avantFlamme,
   avantPresse,
   bouche,
@@ -30,7 +34,6 @@ import {
   LOCO,
   NAVET,
   PINCE,
-  placeCage,
   PLONGEUR,
   porte,
   PRESSE,
@@ -60,7 +63,6 @@ import {
 import { dessinerMer } from './eau';
 import { dessinerGeyser, dessinerMonture, dessinerTirDino } from './prehistoire';
 import {
-  dessinerCage,
   dessinerDecharge,
   dessinerFaille,
   ECART_BULLES,
@@ -87,6 +89,7 @@ import {
 } from './nuages';
 import { Hud } from './hud';
 import { Particules } from './particules';
+import { assombrir, dessinerMorsure, dessinerTirBoss, dessinerToupie } from './bossEnPlus';
 import { POSES, POSES_BOSS } from './poses';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
 import { chargerFusil, chargerNiveau, morceau, poser, taille } from './sprites';
@@ -958,6 +961,7 @@ export class Peintre {
   private action(m: Monde, cam: number, decor: Theme): void {
     const { ctx, p } = this;
     const l = this.toile.width;
+    assombrir(ctx, m, HAUTEUR_VUE);
     for (const f of m.plateformes)
       if (f.wagon && visible(f.x, cam, l)) {
         if (decor.prehistoire)
@@ -978,8 +982,6 @@ export class Peintre {
         else if (m.niveau.trou) this.chariot(f, decor.wagon);
         else poser(ctx, p, decor.wagon, f.x + f.l / 2, SOL + 5);
       }
-    const cage = placeCage(m);
-    if (cage !== null && visible(cage, cam, l)) dessinerCage(ctx, p, cage, m.fin > 0, m.t);
     for (const o of m.obstacles)
       if (visible(o.x, cam, l))
         poser(ctx, p, o.type === 'sacs' ? decor.barricade : o.type, o.x, SOL + 3, {
@@ -1011,6 +1013,11 @@ export class Peintre {
         dessinerLigne(ctx, cam, e.x - 64, e.y - 22, e.t);
       if (e.type === 'reine' && e.etat === 'charge' && e.t > REINE.suit)
         dessinerLigne(ctx, cam, e.x - 52, e.y - 26, e.t);
+      if (e.type === 'baudroie' && e.etat === 'charge' && e.t > ATTAQUES.suit)
+        dessinerLigne(ctx, cam, e.x - 60, e.y - 26, e.t);
+      const vise = morsure(m, e);
+      if (vise?.bout === null) dessinerLigne(ctx, cam, e.x - 50, vise.y, e.t);
+      if (dessinerMorsure(ctx, p, m, e)) continue;
       if (visible(e.x, cam, l)) this.ennemi(e, elanAuTrou(m, e));
       if (e.type === 'meduse') {
         dessinerDecharge(ctx, e);
@@ -1063,6 +1070,15 @@ export class Peintre {
         this.eclairer(t.x, SOL - 30, 120, this.spectre);
         if (t.reste > TENTACULE.duree) this.repere(t.x, m.t);
         dessinerTentacule(ctx, t.x, t.reste, m.t);
+      } else if (
+        dessinerTirBoss(ctx, p, t, m.t, {
+          mer: m.niveau.nage === true,
+          eau: m.niveau.nage === true || decor.prehistoire === true,
+          boss: trouverBoss(m),
+        })
+      ) {
+        this.eclairer(t.x, t.y, 44);
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (dessinerTirMer(ctx, p, t, m.t)) {
         this.eclairer(t.x, t.y, 40, this.spectre);
         if (t.cible !== undefined) this.repere(t.cible, m.t);
@@ -1586,7 +1602,7 @@ export class Peintre {
     this.ombre(e.x, ENNEMIS[e.type].l);
     if (e.type === 'artichaut' && ['charge', 'tombe'].includes(e.etat) && e.ancre)
       this.repere(e.ancre, e.t);
-    if (enBoule(e)) {
+    if (e.type === 'empereur' && enBoule(e)) {
       // Il tourne sur lui-même, et une flèche de poussière montre qu'il va partir.
       const angle = visee ? Math.sin(e.t * 0.7) * 0.12 : e.x / 44;
       const [dx, dy] = [-Math.sin(angle) * 50, Math.cos(angle) * 50];
@@ -1596,6 +1612,12 @@ export class Peintre {
       poser(this.ctx, this.p, 'empereur-boule', e.x + dx, y + dy, o);
       return;
     }
+    if (e.type === 'tortue' && e.etat === 'charge') return dessinerToupie(this.ctx, this.p, e);
+    if (['rhubarbe', 'baleine'].includes(e.type) && e.etat === 'bond') this.repere(chute(e), e.t);
+    // Là où le long cou va s'abattre.
+    if (e.type === 'diplo' && e.etat === 'frappe' && pose === 'pret')
+      for (const d of [COU.pres + 16, (COU.pres + COU.loin) / 2, COU.loin - 10])
+        this.repere(e.x - d, e.t);
     if (e.type === 'pince' && e.etat === 'bond') this.repere(e.x + e.vx * (PINCE.vol - e.t), e.t);
     if (e.type === 'kraken' && e.etat === 'aspire')
       dessinerTourbillon(this.ctx, e.x - 26, e.y - 62, e.t);

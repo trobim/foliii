@@ -5,10 +5,9 @@
 Ses huit niveaux partagent tout. Sorties : mer.png, ciel-mer.png, ciel-abysses.png et ../mer.json.
 """
 
-from planches import bande, cadres, centrer, ecrire_atlas, ecrire_ciel, lot, nettoyer, sprites, teinter
+from planches import bande, cadres, centrer, ecrire_atlas, ecrire_ciel, lot, nettoyer, sans_voisin, sprites, teinter
 
 VIOLET = {"limite": 170, "seuil": 90}
-
 
 
 def mixte(planche, rangs, hauts, violets):
@@ -44,6 +43,29 @@ cadres(
     96,
     **VIOLET,
 )
+# Les cinq boss arrivés ensuite, un au bout de chaque niveau qui n'en avait pas.
+hauts = {f"tortue-{p}": 0.3 for p in ("repos", "boule", "ouverte", "epave")}
+lot("B7-boss3", [4, 4], hauts | {f"rien-{k}": 0.1 for k in range(4)}, 112, "centre", mini=6)
+cadres(
+    "B7-murene",
+    {
+        "murene-repos": (20, 10, 228, 254, 112),
+        "murene-pret": (232, 10, 420, 254, 112),
+        "murene-tete": (560, 134, 676, 254, 54),
+        "murene-corps": (150, 280, 216, 350, 30),
+        "murene-epave": (362, 352, 676, 500, 72),
+    },
+    80,
+)
+hauts = {f"rutabaga-{p}": 0.33 for p in ("repos", "tourne", "frappe", "epave")}
+hauts |= {f"baleine-{p}": 0.37 for p in ("repos", "avale", "jet", "epave")}
+lot("B7-boss4", [4, 4], hauts, 128, "centre", mini=6, **VIOLET)
+poses = ("repos", "eteinte", "mord", "flash", "furieux", "epave")
+lot("B7-boss5", [3, 3], {f"baudroie-{p}": 0.3 for p in poses}, 96, "centre", mini=6)
+for k in range(4):
+    del sprites[f"rien-{k}"]
+sans_voisin("murene-pret", "murene-tete", "rutabaga-repos", "rutabaga-tourne", "rutabaga-frappe")
+sans_voisin("baleine-repos", "baleine-avale", "baleine-jet", "baleine-epave")
 mixte(
     "W7-proche",
     [5, 5],
@@ -86,9 +108,6 @@ cadres(
     "W7-vehicule",
     {
         "sous-marin": (20, 137, 178, 285, 100),
-        "cage": (190, 125, 350, 289, 80),
-        "cage-ouverte": (364, 125, 562, 289, 80),
-        "cochon-libre": (576, 137, 668, 289, 58),
     },
     80,
 )

@@ -96,7 +96,8 @@ export function avancerRobot(m: Monde, e: Ennemi): void {
 }
 
 /** Le chou se referme en boule : plus rien ne l'abîme. */
-export const enBoule = (e: Ennemi): boolean => e.type === 'empereur' && e.etat === 'charge';
+export const enBoule = (e: Ennemi): boolean =>
+  (e.type === 'empereur' || e.type === 'tortue') && e.etat === 'charge';
 
 /**
  * L'Empereur Chou, dernier boss du jeu : il lance des orbes qui suivent le héros (un tir les éteint),

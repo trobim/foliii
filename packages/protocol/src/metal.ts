@@ -104,6 +104,8 @@ export const PartieMetalSchema = z.object({
       score: Score,
       /** La plus dure où ce niveau a été fini. */
       difficulte: DifficulteMetalSchema.optional(),
+      /** Son boss battu, pour un niveau qui n'en avait pas au début (absent : fini avant lui). */
+      boss: z.boolean().optional(),
     }),
   ),
   /** Un niveau commencé, à reprendre au dernier point de passage. */

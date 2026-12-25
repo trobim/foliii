@@ -1,4 +1,5 @@
 import {
+  ATTAQUES,
   ARME,
   AIDE_PLATEFORME,
   AVION,
@@ -90,6 +91,7 @@ import {
   tenue,
 } from './monde';
 import { enSelle, galoper } from './legumesDinos';
+import { grandOuvert } from './bossEnPlus';
 import { enBoule } from './legumesEspace';
 import { sauterMine } from './legumesMer';
 import { enVol, piloter } from './vol';
@@ -259,9 +261,9 @@ function avancerJoueur(m: Monde, c: Commande): void {
   const passe =
     !boss ||
     enBoule(boss) ||
-    (boss.y !== SOL && !['empereur', 'commandant', 'reine'].includes(boss.type)) ||
+    (boss.y !== SOL && !['empereur', 'commandant', 'reine', 'baudroie'].includes(boss.type)) ||
     // Le Commandant passe au-dessus, ou fonce : on file dessous ou dessus.
-    (['commandant', 'reine'].includes(boss.type) &&
+    (['commandant', 'reine', 'baudroie'].includes(boss.type) &&
       ['lance', 'charge', 'recule'].includes(boss.etat)) ||
     ['perce', 'pose', 'saute', 'tombe', 'remonte'].includes(boss.etat);
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
@@ -733,7 +735,6 @@ function avancerNiveau(m: Monde): void {
   m.arene = null;
   m.arenesFaites++;
   if (m.arenesFaites < niveau.arenes.length) m.evenements.push({ type: 'avance' });
-  // Pas de boss au bout : la cage s'ouvre, et le niveau est gagné.
   else finirNiveau(m);
 }
 
@@ -837,6 +838,7 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
 
 /** Le frigo, porte ouverte, le mixeur sans couvercle et le chou qui a le tournis : c'est le moment de tirer. */
 function ouvert(e: Ennemi): number {
+  if (grandOuvert(e)) return ATTAQUES.ouvert;
   if (e.type === 'empereur') return e.etat === 'pose' ? EMPEREUR.tournisMal : 1;
   if (e.etat !== 'aspire' && e.etat !== 'lance') return 1;
   if (e.type === 'frigo') return FRIGO.porteOuverte;
@@ -1034,6 +1036,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
     else if (t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 50) return false;
   }
   if (t.rappel) t.vx += t.rappel;
+  // L'ancre du capitaine rentre au bout de sa chaîne.
+  if (t.type === 'ancre' && t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 50) return false;
   if (t.type === 'flammeche') tourner(t, m.joueur.x, m.joueur.y - 24, FLAMMECHE.virage);
   if (t.type === 'orbe') tourner(t, m.joueur.x, m.joueur.y - 24, ORBE.virage);
   if (t.type === 'torpille') tourner(t, m.joueur.x, m.joueur.y - 24, TORPILLE.virage);
@@ -1077,7 +1081,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       t.y = SOL - 6;
       t.vy = 0;
       return true;
-    } else if (t.type === 'charbon' || t.type === 'soupe' || t.type === 'vinaigre') {
+    } else if (['charbon', 'soupe', 'vinaigre', 'goudron'].includes(t.type)) {
       // Dans un trou entre deux wagons, il s'éteint sur la voie ; la soupe rejoint la soupe.
       const dansLaSoupe =
         m.niveau.lave === 'soupe' && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
@@ -1098,7 +1102,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       if (t.reste % 6 === 0) abimer(m, o, force(t).degats);
       continue;
     }
-    if (t.type === 'crochet') continue;
+    if (t.type === 'crochet' || t.type === 'ancre') continue;
     if (t.type === 'tonneau') {
       abimer(m, o, 99);
       casserTonneau(m, t);
@@ -1172,13 +1176,13 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const rayon =
     t.type === 'tonneau' || t.type === 'rocher'
       ? TONNEAU.r - 2
-      : bombe || t.type === 'crochet'
+      : bombe || t.type === 'crochet' || t.type === 'ancre'
         ? 8
         : 4;
   const touche =
     t.type === 'onde'
       ? toucheHeros(m, t.x, SOL - ONDE.h / 2, 12, ONDE.h / 2)
-      : t.type === 'charbon' || t.type === 'soupe' || t.type === 'vinaigre'
+      : ['charbon', 'soupe', 'vinaigre', 'goudron'].includes(t.type)
         ? toucheHeros(m, t.x, t.y, CHARBON.l, CHARBON.h)
         : toucheHeros(m, t.x, t.y, rayon, rayon);
   if (touche) {

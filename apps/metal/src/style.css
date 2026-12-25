@@ -1052,6 +1052,21 @@ dl {
   top: -8px;
   right: -10px;
 }
+/* Un boss arrivé après coup : le niveau est fini, mais lui attend encore. */
+.rond .boss {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  padding: 2px 5px 1px;
+  border: 2px solid var(--noir);
+  border-radius: 5px;
+  color: #fff6dc;
+  background: #d5261c;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+  transform: translateX(-50%);
+}
 .mondes .plaque {
   display: flex;
   align-items: center;

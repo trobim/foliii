@@ -37,7 +37,6 @@ import {
   estOuvert,
   finir,
   finirMission,
-  aUnBoss,
   forceArme,
   HAUTEUR_VUE,
   HEROS_A_GAGNER,
@@ -293,7 +292,7 @@ function partie(): PartieMetal | null {
   if (!p || !niveauEssai) return p;
   // Adresse d'essai : la carte montre ouvert tout ce qui mène au niveau à essayer.
   const avant = NIVEAUX_METAL.slice(0, NIVEAUX_METAL.indexOf(niveauEssai));
-  const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0 }]));
+  const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0, boss: true }]));
   return { ...p, enCours: null, niveaux: { ...finis, ...p.niveaux } };
 }
 
@@ -360,10 +359,7 @@ function montrer(): void {
       ? MISSION_REUSSIE
       : !butin || !p
         ? ''
-        : (FINS[niveauVu] ??
-          (aUnBoss(niveauVu)
-            ? phraseArme(p.heros, forceArme(p))
-            : t('Un copain de plus est libre !')));
+        : (FINS[niveauVu] ?? phraseArme(p.heros, forceArme(p)));
     $('#bilan').innerHTML = htmlBilan(monde, noteGagnee(monde));
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
   }
@@ -492,7 +488,8 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
 /** Le niveau commencé tout de suite, sinon la carte. */
 function ouvrirPartie(): void {
   const p = partie();
-  if (!p?.enCours || !commence(p, p.enCours.niveau)) return aller('carte');
+  if (!p?.enCours || !commence(p, p.enCours.niveau) || !estOuvert(p, p.enCours.niveau))
+    return aller('carte');
   niveauVu = p.enCours.niveau;
   void jouer();
 }

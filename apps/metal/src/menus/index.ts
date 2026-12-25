@@ -4,11 +4,14 @@ import { remplir, t, traduire } from '@foliii/langues';
 import type { Heros, Monde, Note } from '../regles';
 import {
   bilanMonde,
+  bossNouveau,
+  bossRestants,
   commence,
   difficulteDe,
   estOuvert,
   FORCES,
   MONDES,
+  mondeDe,
   niveauActuel,
   NIVEAUX,
   noteNiveau,
@@ -123,11 +126,11 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   },
   recif: {
     phrase: 'Tout le monde à l’eau ! Tape sur SAUT pour nager, autant que tu veux.',
-    fini: 'Copain libéré',
+    fini: 'Artichaut vinaigrette',
   },
   algues: {
     phrase: 'Une forêt toute verte. Les petits choux endormis, on ne les réveille pas.',
-    fini: 'Copain libéré',
+    fini: 'Daikon râpé',
   },
   crique: {
     phrase: 'Des perles partout ! Leur roi a une couronne, dix pattes et très mauvais caractère.',
@@ -135,11 +138,11 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   },
   epave: {
     phrase: 'Un bateau de concert coulé en plein rappel. Il fait noir, et le plafond tombe.',
-    fini: 'Copain libéré',
+    fini: 'Rutabaga rôti',
   },
   courants: {
     phrase: 'L’eau pousse, l’eau tire. Heureusement, un petit sous-marin jaune t’attend.',
-    fini: 'Copain libéré',
+    fini: 'Caviar d’aubergine',
   },
   port: {
     phrase: 'Les grenades pleuvent. Le Commandant Courgette ne laisse passer personne.',
@@ -147,7 +150,7 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   },
   abysses: {
     phrase: 'Tout au fond, plus de soleil. Suis les lueurs, sauf celles qui ont des dents.',
-    fini: 'Copain libéré',
+    fini: 'Céleri rémoulade',
   },
   palais: {
     phrase: 'Le Kraken-Fenouil a huit bras et une seule envie : te goûter.',
@@ -323,7 +326,8 @@ export function htmlNiveaux(
     return `<button class="niveau ${n}" type="button" data-niveau="${n}"
         aria-pressed="${n === choisi}" ${ouvert ? '' : 'disabled'}>
       <span class="rond">${ouvert ? dedans : img('cadenas', 'cadenas')}
-        ${htmlNote(noteNiveau(partie, n), n === neuf ? 'neuve' : '')}</span>
+        ${htmlNote(noteNiveau(partie, n), n === neuf ? 'neuve' : '')}
+        ${bossNouveau(partie, n) ? '<em class="boss">BOSS</em>' : ''}</span>
       <strong>${LIEUX[n]}</strong>
       <span class="citrouilles" ${ouvert ? `role="img" aria-label="${t('{n} citrouilles sur 3', { n: gagnees.length })}"` : ''}>
         ${ouvert ? citrouilles(gagnees) : n in NIVEAUX ? '' : t('Bientôt')}</span>
@@ -332,8 +336,17 @@ export function htmlNiveaux(
 }
 
 export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
-  if (!estOuvert(partie, niveau)) return t('Finis le monde d’avant pour ouvrir celui-ci.');
+  if (!estOuvert(partie, niveau)) {
+    const attend = bossRestants(partie);
+    return attend && attend.monde < mondeDe(niveau)
+      ? t('Boss à battre dans le monde {m} pour ouvrir celui-ci : {n}.', {
+          m: attend.monde + 1,
+          n: attend.reste,
+        })
+      : t('Finis le niveau d’avant pour ouvrir celui-ci.');
+  }
   if (commence(partie, niveau)) return t('Ton héros t’attend au dernier point de reprise.');
+  if (bossNouveau(partie, niveau)) return t('Un nouveau boss s’est installé ici. Va le déloger !');
   const finis = partie.niveaux[niveau];
   if (!finis?.score) return NIVEAU[niveau]?.phrase ?? '';
   const record = t('Record : {n}', { n: nombre(finis.score) });
