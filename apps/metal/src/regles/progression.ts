@@ -66,6 +66,12 @@ export function niveauActuel(partie: PartieMetal): NiveauMetal {
   return ouverts.find((n) => !(n in partie.niveaux)) ?? ouverts.at(-1) ?? NIVEAUX_METAL[0];
 }
 
+/** Le niveau proposé après une victoire : celui d'après, même en rejouant un ancien niveau. */
+export function niveauApres(partie: PartieMetal, fini: NiveauMetal): NiveauMetal {
+  const suivant = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(fini) + 1];
+  return suivant && estOuvert(partie, suivant) ? suivant : fini;
+}
+
 /** Les héros à gagner : chacun rejoint la bande quand le boss de ce niveau est battu. */
 export const HEROS_A_GAGNER: Partial<Record<Heros, NiveauMetal>> = {
   mimou: 'volcan',

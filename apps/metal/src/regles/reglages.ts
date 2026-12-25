@@ -776,7 +776,7 @@ export interface Difficulte {
   hate: number;
   /** Une carotte tombe un légume sur tant (jamais deux grosses disettes de suite). */
   carotteTousLes: number;
-  /** Dans une vague, un légume sur tant arrive avec un copain, de l'autre côté ; 0 : aucun. */
+  /** Dans une vague, un légume sur tant arrive avec un copain ; 0 : aucun. */
   renfortTousLes: number;
   points: number;
 }

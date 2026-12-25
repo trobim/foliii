@@ -14,6 +14,7 @@ import {
   JARDIN,
   medaillesGagnees,
   niveauActuel,
+  niveauApres,
   noteGagnee,
   noteNiveau,
   noter,
@@ -74,6 +75,16 @@ describe('la progression', () => {
     // Tout est fini : on reste sur le dernier niveau.
     p = finir(p, 'espace', gagne());
     expect(niveauActuel(p)).toBe('espace');
+  });
+
+  it('propose le niveau d’après la victoire, même en rejouant un ancien niveau', () => {
+    let p = partie;
+    for (const n of ['potager', 'serre', 'grotte'] as const) p = finir(p, n, gagne());
+    expect(niveauApres(p, 'potager')).toBe('serre');
+    expect(niveauApres(p, 'grotte')).toBe('frigo');
+    // Rien d'ouvert après : on reste où l'on est.
+    expect(niveauApres(p, 'frigo')).toBe('frigo');
+    expect(niveauApres(p, 'espace')).toBe('espace');
   });
 
   it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {

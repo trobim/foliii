@@ -40,10 +40,10 @@ Date : 25 décembre 2026.
 - Le choix se fait dans le menu, ou d'un toucher à côté de JOUER ; il est gardé dans la partie (`difficulte`, absent = moyen). Tous les niveaux s'ouvrent pareil dans les trois.
 - **On ne règle un niveau qu'en moyen** : facile et difficile s'en déduisent par un seul tableau, `DIFFICULTES` dans `reglages.ts` (vie des légumes et des boss, dégâts, vitesse des tirs, temps de pause, carottes, renforts dans les vagues, points). Un nouveau niveau n'a rien à faire, s'il passe par `ajouterEnnemi`, `ajouterTir`, `blesser` et `marquer`. `difficulte.test.ts` fait finir chaque niveau au robot en facile et en difficile (`BILAN=1` affiche temps, chutes et scores).
 - Un tir plus rapide garde sa trajectoire : il tombe toujours sur son repère. Les boss ne se pressent jamais, leurs coups sont comptés pour qu'on puisse les éviter.
-- Un niveau commencé attend dans sa difficulté : en changer fait repartir du début.
+- Un niveau commencé attend dans sa difficulté : en changer fait repartir du début, et y jouer remplace l'ancien point de reprise.
 - Points : la moitié en facile, une fois et demie en difficile. Dans la course des champions, un niveau vaut 20, 30 ou 45 (`POINTS_METAL`), au tarif de la plus dure où il a été fini. `metal_records.difficulte` la retient ; tout ce qui a été gagné avant compte en moyen.
 - Notes : C, B, A pour une, deux, trois citrouilles ; S pour les trois et une victoire en difficile. Un monde affiche ce qui est fini, puis la moyenne de ses niveaux. L'écran de victoire note la partie jouée, la carte garde le meilleur de toutes.
-- Après une victoire, on revient à la carte, le prochain niveau déjà choisi.
+- Après une victoire, on revient à la carte, le niveau d'après déjà choisi, même en rejouant un ancien niveau.
 
 **Revenir chaque jour** (« Yes » de Fabio, 25 décembre 2026) : la part de Metal dans le cadeau du jour (décision 0007) et une mission par jour, tirée parmi les niveaux déjà finis (zéro chute, assez de légumes, garder la moitié de sa vie, refaire 90 % de son record). Les deux donnent une arme pour le début du prochain niveau, six en attente au plus. Cette arme survit à une chute et reprend après une arme ramassée. Rangé dans le champ facultatif `jour` de la partie.
 

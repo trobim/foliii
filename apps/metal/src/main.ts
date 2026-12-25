@@ -49,6 +49,7 @@ import {
   mondeDe,
   NIVEAUX,
   niveauActuel,
+  niveauApres,
   noter,
   noteGagnee,
   nouvellePartie,
@@ -270,7 +271,7 @@ function aller(vers: Ecran, enArriere = false): void {
     const p = partie();
     if (!p) return aller('titre');
     // Au retour du menu ou des records, le niveau regardé reste choisi.
-    if (!enArriere) niveauVu = niveauEssai ?? niveauActuel(p);
+    if (!enArriere) niveauVu = niveauEssai ?? (neuf ? niveauApres(p, neuf) : niveauActuel(p));
     mondeVu = mondeDe(niveauVu);
   }
   montrer();
