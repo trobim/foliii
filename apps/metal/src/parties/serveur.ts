@@ -38,6 +38,8 @@ function lireCompte(stockage: Stockage) {
 /** Les parties sur le serveur, pour un seul joueur : s'il change en route, plus rien ne part. */
 export class Serveur {
   readonly joueurId: string | null;
+  /** La session ne vaut plus rien : le joueur doit repasser par la page des jeux. */
+  sessionFinie = false;
 
   constructor(
     private readonly stockage: Stockage,
@@ -53,25 +55,15 @@ export class Serveur {
     return lu?.success ? lu.data.parties : null;
   }
 
-  async enregistrer(
-    emplacement: number,
-    partie: PartieMetal,
-    revision: number,
-    keepalive: boolean,
-  ): Promise<Envoi> {
-    const r = await this.appel('PUT', `/${emplacement}`, { partie, revision }, keepalive);
+  async enregistrer(emplacement: number, partie: PartieMetal, revision: number): Promise<Envoi> {
+    const r = await this.appel('PUT', `/${emplacement}`, { partie, revision });
     const lu = r?.statut === 200 ? EnregistrerPartieMetalReponseSchema.safeParse(r.json) : null;
     if (lu?.success) return { etat: 'ok', revision: lu.data.revision };
     return this.echec(r);
   }
 
-  async effacer(emplacement: number, revision: number, keepalive: boolean): Promise<Envoi> {
-    const r = await this.appel(
-      'DELETE',
-      `/${emplacement}?revision=${revision}`,
-      undefined,
-      keepalive,
-    );
+  async effacer(emplacement: number, revision: number): Promise<Envoi> {
+    const r = await this.appel('DELETE', `/${emplacement}?revision=${revision}`);
     return r?.statut === 200 ? { etat: 'ok', revision: 0 } : this.echec(r);
   }
 
@@ -85,11 +77,11 @@ export class Serveur {
     return compte && compte.joueurId === this.joueurId ? compte.session : null;
   }
 
-  private async appel(methode: string, fin: string, corps?: unknown, keepalive = false) {
+  private async appel(methode: string, fin: string, corps?: unknown) {
     const session = this.session();
+    this.sessionFinie = !session;
     if (!session) return null;
-    const demander = (s: Session) =>
-      this.brut(`/api/metal/parties${fin}`, methode, corps, s, keepalive);
+    const demander = (s: Session) => this.brut(`/api/metal/parties${fin}`, methode, corps, s);
     const r = await demander(session);
     if (r?.statut !== 401) return r;
     const neuve = await this.rafraichir(session);
@@ -101,10 +93,13 @@ export class Serveur {
     const actuelle = this.session();
     if (actuelle && actuelle.accessToken !== vieille.accessToken) return actuelle;
     const corps = { refreshToken: vieille.refreshToken };
-    const r = await this.brut('/api/compte/rafraichir', 'POST', corps, null, false);
+    const r = await this.brut('/api/compte/rafraichir', 'POST', corps, null);
+    if (r?.statut === 401) this.sessionFinie = true;
     const lu = r?.statut === 200 ? RafraichirReponseSchema.safeParse(r.json) : null;
     const compte = lireCompte(this.stockage);
     if (!lu?.success || compte?.joueurId !== this.joueurId) return null;
+    // Reconnecté entre-temps dans un autre onglet : sa session, plus neuve, est la bonne.
+    if (compte.session.refreshToken !== vieille.refreshToken) return compte.session;
     try {
       this.stockage.setItem(
         CLE_COMPTE,
@@ -121,7 +116,6 @@ export class Serveur {
     method: string,
     corps: unknown,
     session: Session | null,
-    keepalive: boolean,
   ): Promise<{ statut: number; json: unknown } | null> {
     try {
       const r = await this.leFetch(chemin, {
@@ -132,7 +126,8 @@ export class Serveur {
         },
         body: corps === undefined ? null : JSON.stringify(corps),
         signal: AbortSignal.timeout(DELAI_MS),
-        keepalive,
+        // Toujours : la page peut se fermer juste après (moins de 1 Ko, le navigateur accepte).
+        keepalive: true,
       });
       return { statut: r.status, json: await r.json().catch(() => null) };
     } catch {

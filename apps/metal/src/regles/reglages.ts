@@ -30,6 +30,8 @@ export const HEROS: Record<Heros, ReglageHeros> = {
   popcorn: { vitesse: 2.5, saut: 6.9, sauts: 2, vie: 8, cadence: 6, cadenceBonus: 6 },
   chocolat: { vitesse: 2.05, saut: 7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
 };
+/** Légumes à écraser dans un niveau pour la troisième citrouille (le jardin en compte 38). */
+export const LEGUMES_MEDAILLE = 30;
 /** Points forts montrés sur la page des héros, de 1 à 5 (à accorder avec HEROS et les armes). */
 export const FORCES: Record<Heros, { vie: number; vitesse: number; force: number }> = {
   popcorn: { vie: 3, vitesse: 4, force: 3 },

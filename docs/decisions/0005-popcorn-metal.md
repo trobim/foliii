@@ -15,9 +15,9 @@ Date : 25 décembre 2026.
 
 **Parties sauvegardées** (demande de Fabio : plusieurs parties, plusieurs héros)
 
-- Trois emplacements par joueur, table `metal_parties`, routes `/api/metal/parties`. Le jeu lit la session ouverte sur la page des jeux (`foliii.compte.v1`) ; sans compte, les parties restent sur l'appareil.
-- Tout s'écrit d'abord sur l'appareil, puis part dans le compte : une coupure de réseau n'arrête jamais le jeu. Chaque écriture porte la révision connue ; en cas de conflit, les citrouilles et le meilleur score des deux appareils sont gardés, et une partie effacée ne revient pas.
+- Trois emplacements par joueur, table `metal_parties`, routes `/api/metal/parties`. Le jeu lit la session ouverte sur la page des jeux (`foliii.compte.v1`) ; sans compte, les parties restent sur l'appareil, et rejoignent le premier compte qui s'y connecte.
+- Tout s'écrit d'abord sur l'appareil, puis part dans le compte : une coupure de réseau n'arrête jamais le jeu. Chaque écriture porte la révision connue ; en cas de conflit, les citrouilles et le meilleur score des deux appareils sont gardés, le dernier appareil qui a joué décide du héros et du niveau en cours, et une partie effacée ne revient pas. Une partie jouée hors ligne quand les trois places sont prises attend qu'une se libère.
 - Une partie se note à chaque point de reprise et à la fin du niveau. Trois citrouilles par niveau : le finir, sans chute, en écrasant 30 légumes.
 - Pas de classement pour l'instant : le serveur vérifie la forme et les bornes d'une partie, pas la vérité du score. À revoir avant de comparer des joueurs.
 
-**Essayer vite** : `/metal/?reprise=4` commence devant le tank, `/metal/?robot` laisse le robot jouer.
+**Essayer vite** : `/metal/?reprise=4` commence devant le tank, `/metal/?robot` laisse le robot jouer. Rien n'est sauvegardé dans ces deux modes.

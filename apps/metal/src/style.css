@@ -265,8 +265,8 @@ dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(14px, 3vw, 30px);
-  width: min(100%, 122vh, 860px);
-  height: min(62vh, 480px);
+  width: min(100%, 138vh, 860px);
+  height: min(60vh, 480px);
 }
 .fiche {
   position: relative;
@@ -290,7 +290,7 @@ dl {
   display: flex;
   justify-content: space-between;
   width: 100%;
-  font-size: clamp(8px, 2.4vh, 12px);
+  font-size: clamp(11px, 2.4vh, 13px);
   /* La police est à chasse fixe : l'espace des milliers y paraît énorme. */
   word-spacing: -0.5em;
 }
@@ -472,7 +472,7 @@ dl {
   align-items: center;
   gap: 3px;
   height: clamp(18px, 6vh, 32px);
-  font-size: clamp(9px, 2.4vh, 12px);
+  font-size: clamp(11px, 2.4vh, 13px);
 }
 .citrouilles img {
   height: 100%;
@@ -519,7 +519,7 @@ dl {
 #medailles li {
   width: min(10.5vw, 120px);
   color: #b9b4bd;
-  font-size: clamp(8px, 2.4vh, 12px);
+  font-size: clamp(11px, 2.4vh, 13px);
   line-height: 1.5;
   text-shadow: 0 2px 0 var(--noir);
 }

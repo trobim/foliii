@@ -58,6 +58,8 @@ type Ecran =
 const PAS_MS = 1000 / 60;
 /** Adresses d'essai : ?reprise=4 commence au tank, ?robot laisse le robot jouer. */
 const essai = new URLSearchParams(location.search);
+/** Une partie d'essai ne s'enregistre pas. */
+const BROUILLON = essai.has('reprise') || essai.has('robot');
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const PIEDS: Record<Heros, string> = { popcorn: piedsPopcorn, chocolat: piedsChocolat };
@@ -137,7 +139,7 @@ function aller(vers: Ecran): void {
   if (vers === 'heros' && ecran === 'titre' && !creation && !partie())
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
-  if (vers === 'titre') courante = parties.recente?.id ?? null;
+  if (vers === 'titre' || (vers === 'parties' && !partie())) courante = parties.recente?.id ?? null;
   ecran = vers;
   document.documentElement.dataset.ecran = vers;
   for (const s of document.querySelectorAll<HTMLElement>('.ecran'))
@@ -199,13 +201,23 @@ function rafraichir(): void {
   if (i >= 0) (boutons()[i] ?? boutons()[0])?.focus({ preventScroll: true });
 }
 parties.change = () => {
-  if (!partie() && ecran !== 'jeu') courante = parties.recente?.id ?? null;
-  if (['titre', 'parties', 'carte', 'effacer'].includes(ecran)) rafraichir();
+  // Une partie peut disparaître (effacée sur un autre appareil) : on ne passe jamais à une autre
+  // sous les doigts du joueur, il revient à la liste. En jeu, il finit son niveau pour le plaisir.
+  const disparue = !partie();
+  if (disparue && (ecran === 'effacer' || ecran === 'carte' || (ecran === 'heros' && !creation)))
+    aller('parties');
+  else if (ecran === 'titre' || ecran === 'parties') {
+    if (disparue) courante = parties.recente?.id ?? null;
+    rafraichir();
+  } else if (ecran === 'carte') rafraichir();
 };
 
 function phraseGarde(): string {
   if (manquePlace) return 'Tes 3 places sont prises. Efface une partie pour en commencer une.';
+  if (parties.enAttente > 0)
+    return 'Une autre partie attend une place : efface-en une pour la voir.';
   if (!parties.dansLeCompte) return 'Parties gardées sur cet appareil seulement.';
+  if (parties.sessionFinie) return 'Reconnecte-toi sur la page des jeux pour tout garder.';
   if (!parties.aJour) return 'Hors ligne : tout partira dans ton compte au retour du réseau.';
   return 'Parties gardées dans ton compte.';
 }
@@ -265,7 +277,7 @@ function ouvrirPartie(): void {
 
 function rangerTemps(): void {
   const secondes = Math.floor(pasJoues / 60);
-  if (demo || !courante || secondes === 0) return;
+  if (demo || BROUILLON || !courante || secondes === 0) return;
   pasJoues -= secondes * 60;
   parties.modifier(courante, (p) => ({ ...p, joue: p.joue + secondes }));
 }
@@ -319,7 +331,7 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
   partir: () => {
     // On laisse une seconde à la dernière sauvegarde pour partir ; sinon elle attendra ici.
     const attente = new Promise((fini) => setTimeout(fini, 1000));
-    void Promise.race([parties.envoyer(true), attente]).then(() => location.assign('/'));
+    void Promise.race([parties.envoyer(), attente]).then(() => location.assign('/'));
   },
   reprendre: () => aller('jeu'),
   son: () => {
@@ -388,7 +400,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     pause();
     sons.dormir();
-    void parties.envoyer(true);
+    rangerTemps();
   } else {
     if (navigator.userActivation?.hasBeenActive) sons.reveiller();
     void parties.synchroniser();
@@ -494,7 +506,7 @@ function pas(c: Commande): void {
 
 function avancerPartie(quoi: (p: PartieMetal) => PartieMetal): void {
   rangerTemps();
-  if (courante) parties.modifier(courante, quoi);
+  if (courante && !BROUILLON) parties.modifier(courante, quoi);
 }
 
 function image(maintenant: number): void {

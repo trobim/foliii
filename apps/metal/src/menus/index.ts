@@ -106,7 +106,7 @@ export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal): string {
         aria-pressed="${n === choisi}" ${ouvert ? '' : 'disabled'}>
       <span class="rond">${ouvert ? dedans : img('cadenas', 'cadenas')}</span>
       <strong>${LIEUX[n]}</strong>
-      <span class="citrouilles" aria-label="${gagnees.length} citrouilles sur 3">
+      <span class="citrouilles" ${ouvert ? `role="img" aria-label="${gagnees.length} citrouilles sur 3"` : ''}>
         ${ouvert ? citrouilles(gagnees) : n in NIVEAUX ? '' : 'Bientôt'}</span>
     </button>`;
   }).join('');

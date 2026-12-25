@@ -19,6 +19,8 @@ create table public.metal_parties (
 );
 alter table public.metal_parties enable row level security;
 revoke all on table public.metal_parties from anon, authenticated;
+-- L'API lit et efface directement ; elle écrit par la fonction ci-dessous.
+grant select, delete on table public.metal_parties to service_role;
 
 -- Enregistre la partie si l'emplacement est toujours à la révision attendue (0 : vide).
 -- Rend la nouvelle révision, ou null en cas de conflit. Atomique : une seule écriture.

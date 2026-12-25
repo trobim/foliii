@@ -8,13 +8,12 @@ import {
 import type { Heros } from './reglages';
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
+import { LEGUMES_MEDAILLE } from './reglages';
 import { creerMonde } from './monde';
 import type { Monde } from './types';
 
 /** Les niveaux déjà jouables ; les autres sont fermés sur la carte. */
 export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = { potager: JARDIN };
-/** Légumes à écraser dans un niveau pour la troisième citrouille. */
-export const LEGUMES_MEDAILLE = 30;
 
 export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({
   id,
@@ -91,8 +90,8 @@ export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number)
 }
 
 /**
- * La même partie jouée sur deux appareils : rien de gagné ne se perd. `a` est la plus récente
- * pour ce joueur (héros et niveau commencé).
+ * La même partie jouée sur deux appareils : rien de gagné ne se perd. `a` est la plus récente :
+ * son héros et son niveau commencé restent.
  */
 export function fusionner(a: PartieMetal, b: PartieMetal): PartieMetal {
   const niveaux = { ...a.niveaux };

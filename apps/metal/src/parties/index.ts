@@ -18,6 +18,13 @@ interface Place {
   majLe: number;
   /** Un changement (ou un effacement) attend d'être envoyé ; survit à un rechargement. */
   aEnvoyer: boolean;
+  /** Un envoi est parti sans réponse : le serveur l'a peut-être reçu. */
+  sansReponse: boolean;
+  /**
+   * Partie effacée ici avant que le serveur ait confirmé l'avoir reçue : s'il l'a quand même,
+   * elle doit partir de là-bas aussi.
+   */
+  effacee: string | null;
 }
 
 const vide = (): Place => ({
@@ -26,17 +33,22 @@ const vide = (): Place => ({
   idServeur: null,
   majLe: 0,
   aEnvoyer: false,
+  sansReponse: false,
+  effacee: null,
 });
 const depuisServeur = (s: PartieMetalServeur | null | undefined): Place =>
   s
     ? {
+        ...vide(),
         partie: s.partie,
         revision: s.revision,
         idServeur: s.partie.id,
         majLe: Date.parse(s.majLe),
-        aEnvoyer: false,
       }
     : vide();
+
+/** Une clé par joueur : deux enfants sur la même tablette ne se mélangent pas. */
+const cle = (joueurId: string | null): string => `popcorn-metal.parties.${joueurId ?? 'appareil'}`;
 
 /**
  * Les trois parties du joueur. Tout s'écrit d'abord sur l'appareil (le jeu ne s'arrête jamais
@@ -44,8 +56,9 @@ const depuisServeur = (s: PartieMetalServeur | null | undefined): Place =>
  */
 export class Parties {
   private places: Place[];
+  /** Parties jouées hors ligne ou sans compte, quand les trois places du compte sont prises. */
+  private attente: PartieMetal[];
   private readonly serveur: Serveur;
-  private readonly cle: string;
   private file: Promise<void> = Promise.resolve();
   /** Prévient l'écran quand les parties du compte arrivent. */
   change: () => void = () => undefined;
@@ -56,13 +69,18 @@ export class Parties {
     private readonly maintenant: () => number,
   ) {
     this.serveur = new Serveur(stockage, leFetch);
-    // Une clé par joueur : deux enfants sur la même tablette ne se mélangent pas.
-    this.cle = `popcorn-metal.parties.${this.serveur.joueurId ?? 'appareil'}`;
-    this.places = this.relire();
+    ({ places: this.places, attente: this.attente } = this.relire(this.serveur.joueurId));
   }
 
   get dansLeCompte(): boolean {
     return this.serveur.joueurId !== null;
+  }
+  get sessionFinie(): boolean {
+    return this.serveur.sessionFinie;
+  }
+  /** Combien de parties attendent qu'une place se libère. */
+  get enAttente(): number {
+    return this.attente.length;
   }
   /** Tout est arrivé dans le compte. */
   get aJour(): boolean {
@@ -94,14 +112,16 @@ export class Parties {
   }
   effacer(id: string): void {
     const place = this.places.find((p) => p.partie?.id === id);
-    if (place) this.changer(place, null);
+    if (!place) return;
+    this.changer(place, null);
+    this.caser();
   }
 
   private changer(place: Place, partie: PartieMetal | null): void {
+    if (!partie && place.sansReponse) place.effacee = place.partie?.id ?? null;
     place.partie = partie;
     place.majLe = this.maintenant();
-    // Une partie jamais envoyée s'efface sans rien demander au serveur.
-    place.aEnvoyer = partie !== null || place.revision > 0;
+    place.aEnvoyer = true;
     this.ecrire();
     void this.envoyer();
   }
@@ -118,15 +138,16 @@ export class Parties {
       this.places.forEach((p, i) => {
         if (p.aEnvoyer && p.revision !== (du(i)?.revision ?? 0)) this.accorder(i, du(i));
       });
+      this.adopter();
+      this.caser();
       this.ecrire();
       this.change();
-      await this.toutEnvoyer(false);
+      await this.toutEnvoyer();
     });
   }
 
-  /** `quitte` : la page se ferme, l'envoi doit lui survivre. */
-  envoyer(quitte = false): Promise<void> {
-    return this.enFile(() => this.toutEnvoyer(quitte));
+  envoyer(): Promise<void> {
+    return this.enFile(() => this.toutEnvoyer());
   }
 
   /** Un seul échange à la fois, dans l'ordre. */
@@ -135,16 +156,20 @@ export class Parties {
     return (this.file = this.file.then(quoi, quoi));
   }
 
-  private async toutEnvoyer(quitte: boolean): Promise<void> {
+  private async toutEnvoyer(): Promise<void> {
     // Un conflit s'accorde puis repart : quelques tours suffisent.
     for (let tour = 0; tour < 6; tour++) {
       const i = this.places.findIndex((p) => p.aEnvoyer);
       const place = this.places[i];
       if (!place) return;
       const partie = place.partie;
+      if (partie) {
+        place.sansReponse = true;
+        this.ecrire();
+      }
       const r = partie
-        ? await this.serveur.enregistrer(i + 1, partie, place.revision, quitte)
-        : await this.serveur.effacer(i + 1, place.revision, quitte);
+        ? await this.serveur.enregistrer(i + 1, partie, place.revision)
+        : await this.serveur.effacer(i + 1, place.revision);
       if (r.etat === 'panne') return;
       if (r.etat === 'conflit') {
         this.accorder(i, r.actuelle);
@@ -152,8 +177,10 @@ export class Parties {
       } else {
         place.revision = r.revision;
         place.idServeur = partie?.id ?? null;
-        // Le joueur a pu avancer pendant l'envoi : ce changement-là attend encore.
-        if (place.partie === partie) place.aEnvoyer = false;
+        place.sansReponse = false;
+        place.effacee = null;
+        // Le joueur a pu avancer (ou effacer) pendant l'envoi : ce changement-là attend encore.
+        place.aEnvoyer = place.partie !== partie;
       }
       this.ecrire();
     }
@@ -163,35 +190,61 @@ export class Parties {
   private accorder(i: number, actuelle: PartieMetalServeur | null): void {
     const locale = this.places[i]!;
     const { partie } = locale;
+    if (actuelle && actuelle.partie.id === locale.effacee) {
+      // Notre envoi était arrivé sans que la réponse revienne : on efface ou on remplace.
+      locale.revision = actuelle.revision;
+      locale.idServeur = locale.effacee;
+      locale.effacee = null;
+      locale.sansReponse = false;
+      return;
+    }
     this.places[i] = depuisServeur(actuelle);
     // Effacer une partie qui a encore été jouée ailleurs : on la garde, le joueur décidera.
     if (!partie) return;
     if (actuelle?.partie.id === partie.id) {
+      const { majLe } = this.places[i];
+      const iciDernier = locale.majLe >= majLe;
       this.places[i] = {
         ...this.places[i],
-        partie: fusionner(partie, actuelle.partie),
-        majLe: locale.majLe,
+        partie: iciDernier
+          ? fusionner(partie, actuelle.partie)
+          : fusionner(actuelle.partie, partie),
+        majLe: Math.max(locale.majLe, majLe),
         aEnvoyer: true,
       };
     } else if (partie.id !== locale.idServeur) {
-      // Partie neuve, inconnue du serveur : elle prend la première place libre.
-      const libre = this.places.findIndex((p) => !p.partie && !p.aEnvoyer);
-      if (libre >= 0)
-        this.places[libre] = { ...vide(), partie, majLe: locale.majLe, aEnvoyer: true };
+      // Partie neuve, inconnue du serveur : elle prendra la première place libre.
+      this.attente.push(partie);
+      this.caser();
     }
     // Sinon elle a été effacée sur un autre appareil : elle ne revient pas.
   }
 
-  private relire(): Place[] {
-    let brut: unknown[] = [];
+  /** Les parties en attente prennent les places libres. */
+  private caser(): void {
+    while (this.attente[0] && this.ajouter(this.attente[0])) this.attente.shift();
+    this.ecrire();
+  }
+
+  /** Les parties faites sur cet appareil sans compte rejoignent le compte qui s'y connecte. */
+  private adopter(): void {
+    const sansCompte = this.relire(null);
+    const orphelines = sansCompte.places.flatMap((p) => p.partie ?? []);
+    if (orphelines.length === 0) return;
+    this.attente.push(...orphelines);
+    this.ecrire();
+    this.ranger(null, [], []);
+  }
+
+  private relire(joueurId: string | null): { places: Place[]; attente: PartieMetal[] } {
+    let lu: { places?: Partial<Place>[]; attente?: unknown } = {};
     try {
-      const lu: unknown = JSON.parse(this.stockage.getItem(this.cle) ?? '[]');
-      if (Array.isArray(lu)) brut = lu;
+      lu = Object(JSON.parse(this.stockage.getItem(cle(joueurId)) ?? '{}')) as typeof lu;
     } catch {
       // Stockage refusé ou abîmé : on repart du compte.
     }
-    return Array.from({ length: EMPLACEMENTS_METAL }, (_, i) => {
-      const p = (brut[i] ?? {}) as Partial<Place>;
+    const places = Array.from({ length: EMPLACEMENTS_METAL }, (_, i) => {
+      const p = Object(lu.places?.[i]) as Partial<Place>;
       const partie = PartieMetalSchema.nullable().safeParse(p.partie);
       if (!partie.success || typeof p.revision !== 'number') return vide();
       return {
@@ -200,13 +253,21 @@ export class Parties {
         idServeur: typeof p.idServeur === 'string' ? p.idServeur : null,
         majLe: typeof p.majLe === 'number' ? p.majLe : 0,
         aEnvoyer: p.aEnvoyer === true,
+        sansReponse: p.sansReponse === true,
+        effacee: typeof p.effacee === 'string' ? p.effacee : null,
       };
     });
+    const attente = PartieMetalSchema.array().safeParse(lu.attente);
+    return { places, attente: attente.success ? attente.data : [] };
   }
 
   private ecrire(): void {
+    this.ranger(this.serveur.joueurId, this.places, this.attente);
+  }
+
+  private ranger(joueurId: string | null, places: Place[], attente: PartieMetal[]): void {
     try {
-      this.stockage.setItem(this.cle, JSON.stringify(this.places));
+      this.stockage.setItem(cle(joueurId), JSON.stringify({ places, attente }));
     } catch {
       // Stockage refusé (navigation privée) : la partie vaut pour cette visite.
     }

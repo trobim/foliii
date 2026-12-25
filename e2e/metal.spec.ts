@@ -38,6 +38,21 @@ test('Popcorn Metal : créer une partie, jouer, quitter et la retrouver @fumee',
   await bouton(page, 'PARTIES').click();
   await expect(page.locator('[data-partie]')).toHaveCount(1);
   await expect(page.locator('[data-partie]')).toContainText('CHOCOLAT');
+
+  // Changer de héros, puis CONTINUER ; les options s'ouvrent aussi depuis la pause.
+  await bouton(page, 'Retour').click();
+  await bouton(page, 'Héros').click();
+  await bouton(page, 'POPCORN').click();
+  await bouton(page, 'CHOISIR').click();
+  await bouton(page, 'CONTINUER').click();
+  await expect(page.locator('.niveau .tete')).toHaveAttribute('src', /popcorn|data:/);
+  await bouton(page, 'JOUER').click();
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'OPTIONS').click();
+  await bouton(page, 'SON : OUI').click();
+  await expect(bouton(page, 'SON : NON')).toBeVisible();
+  await bouton(page, 'Retour').click();
+  await expect(bouton(page, 'REPRENDRE')).toBeVisible();
   expect(erreurs).toEqual([]);
 });
 
@@ -60,4 +75,45 @@ test('Popcorn Metal : trois parties au plus, et effacer demande une confirmation
   await bouton(page, 'EFFACER').click();
   await expect(parties).toHaveCount(2);
   await expect(bouton(page, 'NOUVELLE')).toBeVisible();
+});
+
+test('Popcorn Metal : effacée ailleurs, une partie n’en fait pas effacer une autre', async ({
+  page,
+}) => {
+  const partie = (n: number, heros: string) => ({
+    emplacement: n,
+    revision: n,
+    majLe: '2026-12-25T12:00:00.000Z',
+    partie: {
+      id: `1111111${n}-1111-4111-8111-111111111111`,
+      heros,
+      joue: 60,
+      niveaux: {},
+      enCours: null,
+    },
+  });
+  let parties = [partie(1, 'popcorn'), partie(2, 'chocolat')];
+  const effacees: string[] = [];
+  await page.route('**/api/metal/parties**', (route) => {
+    if (route.request().method() === 'DELETE') effacees.push(route.request().url());
+    return route.fulfill({ json: { parties } });
+  });
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'foliii.compte.v1',
+      JSON.stringify({
+        session: { accessToken: 'a', refreshToken: 'r', expireLe: 0 },
+        joueur: { id: '22222222-2222-4222-8222-222222222222', pseudo: 'Zoe', admin: false },
+      }),
+    ),
+  );
+  await page.reload();
+  await bouton(page, 'PARTIES').click();
+  await expect(page.getByText('Parties gardées dans ton compte.')).toBeVisible();
+  await bouton(page, 'Effacer la partie de CHOCOLAT').click();
+  parties = [partie(1, 'popcorn')];
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.locator('html')).toHaveAttribute('data-ecran', 'parties');
+  await expect(page.locator('[data-partie]')).toHaveCount(1);
+  expect(effacees).toEqual([]);
 });

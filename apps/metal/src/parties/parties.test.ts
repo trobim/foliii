@@ -12,6 +12,9 @@ class FauxServeur {
   jeton = 1;
   horsLigne = false;
   appels: string[] = [];
+  /** Le serveur enregistre, mais sa réponse se perd. */
+  reponsePerdue = false;
+  heure = '2026-12-25T12:00:00.000Z';
   /** Appelé pendant un enregistrement, avant la réponse. */
   pendant: () => void = () => undefined;
   private revisions = 0;
@@ -21,7 +24,7 @@ class FauxServeur {
   }
   private ligne(place: number) {
     const l = this.lignes.get(place);
-    return l ? { emplacement: place, majLe: '2026-12-25T12:00:00.000Z', ...l } : null;
+    return l ? { emplacement: place, majLe: this.heure, ...l } : null;
   }
   fetch = (async (url: string, init: RequestInit) => {
     const { pathname, searchParams } = new URL(url, 'http://jeu');
@@ -50,6 +53,7 @@ class FauxServeur {
     }
     this.poser(place, corps.partie);
     this.pendant();
+    if (this.reponsePerdue) throw new TypeError('réponse perdue');
     return Response.json({ revision: this.revisions });
   }) as unknown as typeof fetch;
 }
@@ -194,6 +198,104 @@ describe('les parties sauvegardées', () => {
     serveur.horsLigne = false;
     await parties.synchroniser();
     expect(serveur.lignes.get(1)?.partie).toEqual(b);
+  });
+
+  it.each([true, false])('effacée dès son premier envoi (réponse perdue : %s)', async (perdue) => {
+    const p = neuve();
+    const parties = ouvrir();
+    if (!perdue) serveur.pendant = () => parties.effacer(p.id);
+    serveur.reponsePerdue = perdue;
+    parties.ajouter(p);
+    await parties.envoyer();
+    serveur.reponsePerdue = false;
+    if (perdue) parties.effacer(p.id);
+    await parties.envoyer();
+    await parties.synchroniser();
+    expect(serveur.lignes.size).toBe(0);
+    expect(parties.liste).toEqual([null, null, null]);
+    expect(parties.aJour).toBe(true);
+  });
+
+  it('une partie neuve remplace celle dont la réponse s’était perdue', async () => {
+    const [a, b] = [neuve(), neuve('chocolat')];
+    const parties = ouvrir();
+    serveur.reponsePerdue = true;
+    parties.ajouter(a);
+    await parties.envoyer();
+    serveur.reponsePerdue = false;
+    parties.effacer(a.id);
+    parties.ajouter(b, 0);
+    await parties.envoyer();
+    expect([...serveur.lignes.values()].map((l) => l.partie.id)).toEqual([b.id]);
+    expect(parties.liste).toEqual([b, null, null]);
+  });
+
+  it('un appareil en retard ne fait pas reculer le niveau en cours', async () => {
+    const p = neuve();
+    const [ici, retard] = [ouvrir(), ouvrir()];
+    ici.ajouter(p);
+    await ici.envoyer();
+    await retard.synchroniser();
+    const a = (reprise: number) => (x: PartieMetal) => ({
+      ...x,
+      enCours: { niveau: 'potager' as const, reprise, score: 0, legumes: 0, chutes: 0, t: 0 },
+    });
+    serveur.horsLigne = true;
+    retard.modifier(p.id, a(1));
+    await retard.envoyer();
+    serveur.horsLigne = false;
+    ici.modifier(p.id, a(3));
+    await ici.envoyer();
+    await retard.synchroniser();
+    expect(serveur.lignes.get(1)?.partie.enCours?.reprise).toBe(3);
+    // À l'inverse, le dernier à jouer l'emporte.
+    heure = Date.parse(serveur.heure) + 1000;
+    ici.modifier(p.id, a(4));
+    await ici.envoyer();
+    expect(serveur.lignes.get(1)?.partie.enCours?.reprise).toBe(4);
+  });
+
+  it('neuve hors ligne quand les trois places sont prises, attend qu’une se libère', async () => {
+    const stockage = appareil();
+    const attend = neuve('chocolat');
+    serveur.horsLigne = true;
+    const parties = ouvrir(stockage);
+    parties.ajouter(attend);
+    await parties.envoyer();
+    serveur.horsLigne = false;
+    const prises = [neuve(), neuve(), neuve()];
+    prises.forEach((p, i) => serveur.poser(i + 1, p));
+    await parties.synchroniser();
+    expect(parties.liste).toEqual(prises);
+    expect(parties.enAttente).toBe(1);
+    const apres = ouvrir(stockage);
+    apres.effacer(prises[1]!.id);
+    await apres.envoyer();
+    expect(apres.enAttente).toBe(0);
+    expect(serveur.lignes.get(2)?.partie).toEqual(attend);
+  });
+
+  it('faites sans compte, rejoignent le compte à la connexion', async () => {
+    const stockage = appareil(false);
+    const p = neuve();
+    ouvrir(stockage).ajouter(p);
+    stockage.setItem('foliii.compte.v1', appareil().donnees.get('foliii.compte.v1')!);
+    const dejaLa = neuve('chocolat');
+    serveur.poser(1, dejaLa);
+    const parties = ouvrir(stockage);
+    await parties.synchroniser();
+    expect(parties.liste).toEqual([dejaLa, p, null]);
+    expect(serveur.lignes.get(2)?.partie).toEqual(p);
+    const encore = ouvrir(stockage);
+    await encore.synchroniser();
+    expect(encore.liste).toEqual([dejaLa, p, null]);
+  });
+
+  it('dit quand la session est finie', async () => {
+    serveur.jeton = 9;
+    const parties = ouvrir();
+    await parties.synchroniser();
+    expect(parties.sessionFinie).toBe(true);
   });
 
   it('pas plus de trois, et la dernière jouée est celle de CONTINUER', () => {

@@ -60,5 +60,10 @@ describe('la progression', () => {
     const p = finir(partie, 'potager', gagne({ score: 50 }));
     expect(fusionner(partie, p).niveaux).toEqual(p.niveaux);
     expect(fusionner(p, partie).niveaux).toEqual(p.niveaux);
+    const autre = { ...noter(partie, 'potager', gagne()), heros: 'popcorn' as const, joue: 9 };
+    expect(fusionner({ ...autre, joue: 2 }, { ...p, joue: 9 })).toEqual({
+      ...autre,
+      niveaux: p.niveaux,
+    });
   });
 });
