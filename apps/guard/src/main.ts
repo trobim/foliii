@@ -6,7 +6,7 @@ import { Classement } from './classement';
 import { Compte } from './compte';
 import { dessinerCarte, recentrer } from './ecrans';
 import { adresse, charger, type NomImage } from './images';
-import { cadre, defiler } from './jeu/repere';
+import { defiler } from './jeu/defiler';
 import { Scene } from './jeu/scene';
 import {
   GARDES,
@@ -140,9 +140,10 @@ function dire(texte: string, duree = 2400): void {
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
   marges() {
     const h = $('#jeu').clientHeight;
-    const c = cadre(cartes);
-    const enBas = c.haut > h / 2;
-    return [cadre($(enBas ? '#compteur' : '#barre')).bas + 6, enBas ? h - c.haut + 6 : 4];
+    const place = (e: Element) => e.getBoundingClientRect();
+    const c = place(cartes);
+    const enBas = c.top > h / 2;
+    return [place($(enBas ? '#compteur' : '#barre')).bottom + 6, enBas ? h - c.top + 6 : 4];
   },
   etat: peindreBarre,
   annonce(quoi) {
@@ -175,7 +176,14 @@ cartes.addEventListener('click', (e) => {
 
 // --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
 
-type Bouton = { mot: string; fait: () => void; gros?: boolean; icone?: Icone };
+type Bouton = {
+  mot: string;
+  fait: () => void;
+  gros?: boolean;
+  icone?: Icone;
+  /** Quitte le jeu. */
+  partir?: boolean;
+};
 let actions: Bouton[] = [];
 /** L'action quand on ferme avec Échap. */
 let echap: () => void = fermer;
@@ -193,7 +201,7 @@ function ouvrir(
   fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${html}<div class="boutons">${boutons
     .map(
       (b, i) =>
-        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
+        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}"${b.partir ? ' data-partir' : ''}>${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
     )
     .join('')}</div>`;
   if (!fenetre.open) fenetre.showModal();
@@ -211,7 +219,8 @@ fenetre.addEventListener('click', (e) => {
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
-  echap();
+  // Téléphone debout, la fenêtre est cachée : la fermer relancerait le niveau sans qu'on le voie.
+  if (!debout.matches) echap();
 });
 
 // --- Écrans ---------------------------------------------------------------------------------------
@@ -363,7 +372,7 @@ function menu(): void {
           voirClassement();
         },
       },
-      { mot: MOTS.changer, icone: 'jeux', fait: () => location.assign('/') },
+      { mot: MOTS.changer, icone: 'jeux', partir: true, fait: () => location.assign('/') },
     ],
     fermer,
     true,
@@ -392,29 +401,24 @@ document.addEventListener('click', (e) => {
   } else if (!niveau) menu();
   else if (!scene.partie?.fin) pause(niveau);
 });
-/**
- * Au doigt, le premier toucher cache les barres du navigateur et couche l'écran pour de bon. Un
- * navigateur qui refuse (Safari sur iPhone) garde la page couchée par le style : tout reste jouable.
- * Une seule demande : qui quitte le plein écran n'y est pas ramené.
- */
-let demande = false;
-async function pleinEcran(e: PointerEvent): Promise<void> {
-  if (e.pointerType !== 'touch' || demande) return;
-  demande = true;
-  try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    // Une tablette se tient comme on veut.
-    if (Math.min(screen.width, screen.height) > 600) return;
-    const sens = screen.orientation as ScreenOrientation & { lock?(o: string): Promise<void> };
-    await sens.lock?.('landscape');
-  } catch {
-    // Refusé : tant pis.
-  }
+/** Au doigt, un toucher cache les barres du navigateur, comme dans Popcorn Metal. */
+function pleinEcran(e: PointerEvent): void {
+  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  // On quitte le jeu : inutile de faire clignoter l'écran.
+  if ((e.target as Element).closest('[data-partir]')) return;
+  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
 }
 // Au clic, pas au lever du doigt : l'écran changerait avant le clic, qui tomberait à côté.
-window.addEventListener('click', (e) => void pleinEcran(e as PointerEvent), { capture: true });
+window.addEventListener('click', (e) => pleinEcran(e as PointerEvent), { capture: true });
+/** On ne voit plus le jardin : le niveau se met en pause. */
+function arreter(): void {
+  if (niveau && !fenetre.open && !scene.partie?.fin) pause(niveau);
+}
+// La même règle que #tourner dans style.css : téléphone debout, le jeu est caché.
+const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
+debout.addEventListener('change', () => debout.matches && arreter());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && niveau && !fenetre.open && !scene.partie?.fin) pause(niveau);
+  if (document.hidden) arreter();
   if (!document.hidden) void compte.synchroniser();
 });
 window.addEventListener('online', () => void compte.synchroniser());

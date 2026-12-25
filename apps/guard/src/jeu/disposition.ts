@@ -23,7 +23,7 @@ const borner = (n: number, a: number, b: number): number => Math.max(a, Math.min
 /**
  * Le jardin s'étire pour que sa pelouse remplisse la place laissée par les barres. Debout, la
  * pelouse prend toute la largeur et les cases sont plus hautes que larges : elles restent faciles
- * à toucher sans tourner le téléphone.
+ * à toucher sur une tablette.
  */
 export function disposer(l: number, h: number, haut: number, bas: number): Disposition {
   const debout = h > l;
