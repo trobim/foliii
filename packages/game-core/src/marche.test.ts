@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   MARCHE,
+  NIVEAUX,
+  NIVEAUX_SUIVANTS,
   REPRODUCTION,
   SOINS,
   TEXTES_MARCHE,
@@ -24,6 +26,7 @@ import {
   migrerFerme,
   peutServir,
   prixDe,
+  recompenseCommande,
   texteDe,
   villageoisALaBarriere,
   type Action,
@@ -394,10 +397,45 @@ describe('prix et confier', () => {
       tresContent: false,
       bonusCommandePourcent: MARCHE.bonusCommandePourcent,
       bonusTresContentPourcent: MARCHE.bonusTresContentPourcent,
+      renommeePourcent: 0,
     });
     expect(prixDe(f, 'mamie-rose', 'h').prix).toBe(18);
     expect(prixDe(f, 'mamie-rose', 'h').tresContent).toBe(true);
     expect(prixDe(f, 'mamie-rose', 'r')).toMatchObject({ prix: 25, commandeRemplie: false });
+  });
+
+  it('renommée : tout est mieux payé, la promesse du villageois aussi', () => {
+    const xp = NIVEAUX.find((n) => n.niveau === 40)!.xp;
+    let f: Ferme = { ...attend(calme(), 'mamie-rose', { type: 'bebe' }), xp };
+    // Personne à confier : 10 × 1,5 × 1,3 = 19,5 → 20.
+    expect(recompenseCommande(f, 'mamie-rose')).toBe(20);
+    f = avec(f, ne({ id: 'b' }), ne({ id: 'r', type: 'rex', neLe: T0 - ADULTE }));
+    expect(prixDe(f, 'mamie-rose', 'b')).toMatchObject({ prix: 20, renommeePourcent: 30 });
+    expect(prixDe(f, 'mamie-rose', 'r').prix).toBe(33);
+    expect(recompenseCommande(f, 'mamie-rose')).toBe(20);
+  });
+
+  it('après le niveau 50 : commandes plus exigeantes, payées double ; rien ne change avant', () => {
+    const niveau50 = { ...calme(), xp: NIVEAUX.at(-1)!.xp };
+    const niveau51 = { ...niveau50, xp: niveau50.xp + NIVEAUX_SUIVANTS.xpParNiveau };
+    expect(chancesCommandes(niveau50)).toEqual(chancesCommandes(calme()));
+    expect(chancesCommandes(niveau51).bebe).toBeLessThan(chancesCommandes(niveau50).bebe);
+    const f = avec(attend(niveau51, 'mamie-rose', { type: 'bebe' }), ne({ id: 'b' }));
+    // 10 × 2 × 1,4.
+    expect(prixDe(f, 'mamie-rose', 'b')).toMatchObject({ prix: 28, bonusCommandePourcent: 100 });
+    // Les commandes « rareté » demandent du rare, plus du peu commun.
+    const raretes = (g: Ferme) => {
+      const vues = new Set<string>();
+      const marche = { ...g.marche, prochaineArriveeLe: T0 + MIN };
+      let x: Ferme = { ...g, marche, cadeauxNiveau: 999 };
+      for (let i = 1; i <= 400; i++) {
+        x = avancerFerme(x, T0 + i * 3 * MIN);
+        for (const v of x.villageois) if (v.commande.type === 'rarete') vues.add(v.commande.rarete);
+      }
+      return [...vues];
+    };
+    expect(raretes(niveau50)).toEqual(['peu-commun']);
+    expect(raretes(niveau51)).toEqual(['rare']);
   });
 
   it('peutServir : héros, gardé, parent au nid, avec la raison', () => {

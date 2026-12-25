@@ -51,6 +51,9 @@
  * les gros achats d'environ 1 h (terrain 184 min au lieu de 124, cachette 205 au lieu de 139).
  * Sans jamais jardiner : N5 169 min, N8 499, N9 hors de portée en 10 h (le jardin compte).
  * Récompense toutes les 1,5 min en médiane (récoltes comprises), 90 % sous 4,8 min (4,0 avant).
+ * Niveaux 11 à 50 (25 décembre 2026, 24 parties de 170 h ; cadeaux de niveau et renommée comptés) :
+ * N12 13 h 30, N16 25 h, N20 41 h, N30 80 h, N40 120 h, N50 160 h, ~200 XP par heure. Tout est
+ * acheté vers 22 h : ~50 000 pièces dorment à la fin.
  * (Relancer le simulateur après tout changement de chiffres et mettre à jour ce bloc et
  * docs/game-design.md, section 8.1).
  */
@@ -199,6 +202,7 @@ const heros = new Set<TypeId>(MARCHE.jamaisConfies);
 const uniforme = (h: () => number, i: { min: number; max: number }) =>
   i.min + h() * (i.max - i.min);
 const niveauDe = (xp: number) => NIVEAUX.filter((n) => xp >= n.xp).length;
+const renommee = (xp: number) => NIVEAUX.reduce((r, n) => (xp >= n.xp ? (n.renommee ?? r) : r), 0);
 
 function prix(c: Cochon, remplit: boolean): number {
   let p: number = MARCHE.prix[typeDe(c.type).rarete];
@@ -316,7 +320,10 @@ export function partie(
     xp += XP[source] * fois;
     res.xpSources[source]! += XP[source] * fois;
     const apres = niveauDe(xp);
-    for (let n = avant + 1; n <= apres; n++) res.niveaux[n - 1] ??= t;
+    for (let n = avant + 1; n <= apres; n++) {
+      res.niveaux[n - 1] ??= t;
+      gagnePieces(NIVEAUX[n - 1]!.cadeau ?? 0, t);
+    }
   };
   const gagnePieces = (n: number, t: number) => {
     pieces += n;
@@ -543,7 +550,7 @@ export function partie(
         if (stock.length && h() < JOUEUR.confieQuandMeme) choisi = stock[0];
       }
       if (!choisi) continue;
-      gagnePieces(prix(choisi, bon), t);
+      gagnePieces(Math.round(prix(choisi, bon) * (1 + renommee(xp) / 100)), t);
       gagneXp('vente', t);
       recompense(t);
       res.ventes++;

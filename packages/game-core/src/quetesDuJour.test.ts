@@ -337,11 +337,11 @@ describe('niveaux 8 à 10 : cadeaux de Piquou', () => {
     const ev = evenementsEntre(g, h).filter((e) => e.type === 'niveauGagne');
     expect(ev.map((e) => e.type === 'niveauGagne' && e.niveau)).toEqual([8, 9, 10]);
     expect(texteDe(ev[0]!.message)).toBe(
-      `Niveau 8 ! Tu débloques : Verger Cadeau de Piquou : +${cadeau(8)} pièces ${TEXTES_MAISON.messages.etageOuvert.replace('{etage}', '3')}`,
+      `Niveau 8 ! Tu débloques : Verger Cadeau de Piquou : +${cadeau(8)} pièces ! ${TEXTES_MAISON.messages.etageOuvert.replace('{etage}', '3')}`,
     );
     expect(ev[2]).toMatchObject({ niveau: 10, monde: 'neige', cadeau: cadeau(10) });
     expect(texteDe(ev[2]!.message)).toBe(
-      `Niveau 10 ! Le chemin du monde Neige s’ouvre ! Cadeau de Piquou : +${cadeau(10)} pièces`,
+      `Niveau 10 ! Le chemin du monde Neige s’ouvre ! Cadeau de Piquou : +${cadeau(10)} pièces !`,
     );
   });
 

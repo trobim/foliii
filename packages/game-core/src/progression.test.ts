@@ -9,6 +9,7 @@ import {
   ENVIES,
   FERME_GRILLE,
   NIVEAUX,
+  NIVEAUX_SUIVANTS,
   QUETES,
   REPRODUCTION,
   SOINS,
@@ -35,6 +36,10 @@ import {
   migrerFerme,
   niveauCabane,
   niveauDe,
+  bilanAbsence,
+  donnerCadeauxNiveau,
+  infosNiveau,
+  renommeeDe,
   prochaineCabane,
   queteATerminer,
   queteEnCours,
@@ -141,7 +146,7 @@ describe('achats', () => {
 
 describe('cabane en 4 niveaux (section 9.1)', () => {
   // Cadeaux de niveau déjà donnés : les pièces ne bougent que par l'achat testé.
-  const RICHE = { pieces: 10_000, xp: 99_999, cadeauxNiveau: NIVEAUX.length };
+  const RICHE = { pieces: 10_000, xp: NIVEAUX.at(-1)!.xp, cadeauxNiveau: NIVEAUX.length };
   const PLACES = (id: AchatId) => {
     const e = achat(id).effet;
     return e.genre === 'places' ? e.placesEnPlus : 0;
@@ -602,20 +607,79 @@ describe('XP et niveaux', () => {
     expect(niveauDe(75)).toEqual({ niveau: 2, xpDansNiveau: 0, xpPourSuivant: 110 });
     expect(niveauDe(420)).toEqual({ niveau: 5, xpDansNiveau: 0, xpPourSuivant: 180 });
     expect(niveauDe(600)).toEqual({ niveau: 6, xpDansNiveau: 0, xpPourSuivant: 250 });
-    // Le dernier niveau du contenu (7 aujourd'hui) : plus de « suivant », l'XP continue.
+    // Après le dernier niveau écrit, ça continue : même marche à chaque fois.
     const dernier = NIVEAUX[NIVEAUX.length - 1]!;
     expect(dernier.niveau).toBe(NIVEAUX.length);
     expect(niveauDe(dernier.xp)).toEqual({
       niveau: dernier.niveau,
       xpDansNiveau: 0,
-      xpPourSuivant: null,
+      xpPourSuivant: NIVEAUX_SUIVANTS.xpParNiveau,
     });
     expect(niveauDe(dernier.xp - 1).niveau).toBe(dernier.niveau - 1);
-    expect(niveauDe(9999)).toEqual({
-      niveau: dernier.niveau,
-      xpDansNiveau: 9999 - dernier.xp,
+    expect(niveauDe(dernier.xp + 2 * NIVEAUX_SUIVANTS.xpParNiveau + 5)).toEqual({
+      niveau: dernier.niveau + 2,
+      xpDansNiveau: 5,
+      xpPourSuivant: NIVEAUX_SUIVANTS.xpParNiveau,
+    });
+    // Un compteur trafiqué s'arrête à la borne, et ses cadeaux aussi.
+    expect(niveauDe(1e15)).toMatchObject({
+      niveau: NIVEAUX_SUIVANTS.niveauMax,
       xpPourSuivant: null,
     });
+    expect(donnerCadeauxNiveau({ ...calme(), xp: 1e15 }).cadeauxNiveau).toBe(
+      NIVEAUX_SUIVANTS.niveauMax,
+    );
+  });
+
+  it('niveaux 13, 15 et suivants : pièces, champignons et renommée, annoncés et donnés une fois', () => {
+    const xpDe = (n: number) => infosNiveau(n).xp;
+    const passe = (n: number) => {
+      const avant: Ferme = { ...calme(), xp: xpDe(n) - 5, cadeauxNiveau: n - 1 };
+      const g: Ferme = { ...avant, xp: xpDe(n) };
+      const e = evenementsEntre(avant, g).filter((x) => x.type === 'niveauGagne');
+      expect(e).toHaveLength(1);
+      const apres = donnerCadeauxNiveau(g);
+      expect(donnerCadeauxNiveau(apres)).toBe(apres);
+      return {
+        texte: texteDe(e[0]!.message),
+        pieces: apres.pieces - avant.pieces,
+        champignons: apres.champignons - avant.champignons,
+      };
+    };
+    expect(passe(13)).toEqual({
+      texte: 'Niveau 13 ! Cadeau de Piquou : +300 pièces ! Et 2 champignons exotiques !',
+      pieces: 300,
+      champignons: 2,
+    });
+    expect(passe(15).texte).toBe(
+      'Niveau 15 ! Cadeau de Piquou : +350 pièces ! Ta ferme est connue ! Les villageois paient 5 % de plus !',
+    );
+    expect(renommeeDe(xpDe(15) - 1)).toBe(0);
+    expect(renommeeDe(xpDe(15))).toBe(5);
+    expect(renommeeDe(xpDe(300))).toBe(40);
+    expect(passe(51).texte).toContain(TEXTES_MARCHE.niveaux.exigeants);
+    expect(passe(52).texte).not.toContain(TEXTES_MARCHE.niveaux.exigeants);
+    // Un cadeau fabriqué : toujours le même pour un même niveau, et tous finissent par sortir.
+    const { cadeaux, grandCadeau } = NIVEAUX_SUIVANTS;
+    expect(passe(60)).toMatchObject({ pieces: grandCadeau.cadeau, champignons: 5 });
+    const vus = new Set(Array.from({ length: 40 }, (_, i) => infosNiveau(51 + i).cadeau));
+    expect(vus).toEqual(new Set([...cadeaux.map((c) => c.cadeau), grandCadeau.cadeau]));
+    expect(infosNiveau(77)).toEqual(infosNiveau(77));
+  });
+
+  it('joueur déjà plus haut que l’ancien dernier niveau : une seule annonce, au retour aussi', () => {
+    const f: Ferme = { ...calme(), xp: 5400, cadeauxNiveau: 10 };
+    const g = avancerFerme(f, T0 + MIN);
+    expect(g.pieces - f.pieces).toBe(1950);
+    const e = evenementsEntre(f, g).filter((x) => x.type === 'niveauGagne');
+    expect(e).toHaveLength(1);
+    const texte =
+      'Nouveaux niveaux ! Te voilà au niveau 16 : +1950 pièces ! Et 2 champignons exotiques ! Ta ferme est connue ! Les villageois paient 5 % de plus !';
+    expect(texteDe(e[0]!.message)).toBe(texte);
+    // La carte « Pendant ton absence » remplace les annonces : elle le dit aussi.
+    expect(bilanAbsence(f, g, e)!.lignes.map(texteDe)).toEqual([texte]);
+    const h = avancerFerme(g, T0 + 2 * MIN);
+    expect(evenementsEntre(g, h).filter((x) => x.type === 'niveauGagne')).toEqual([]);
   });
 
   it('niveauDe est croissant et toujours dans les niveaux connus (propriété)', () => {
@@ -624,7 +688,7 @@ describe('XP et niveaux', () => {
         const [x, y] = a <= b ? [a, b] : [b, a];
         expect(niveauDe(x).niveau).toBeLessThanOrEqual(niveauDe(y).niveau);
         expect(niveauDe(x).niveau).toBeGreaterThanOrEqual(1);
-        expect(niveauDe(x).niveau).toBeLessThanOrEqual(NIVEAUX.length);
+        expect(niveauDe(x).niveau).toBeLessThanOrEqual(NIVEAUX_SUIVANTS.niveauMax);
       }),
     );
   });
@@ -659,9 +723,9 @@ describe('XP et niveaux', () => {
       { niveau: 3, debloque: 'cabane' },
     ]);
     const g = { ...f, xp: 0 };
-    const h = { ...g, xp: 9999 };
+    const h = { ...g, xp: NIVEAUX.at(-1)!.xp };
     const tous = evenementsEntre(g, h).filter((e) => e.type === 'niveauGagne');
-    // Un événement par niveau franchi, jusqu'au dernier du contenu, chacun avec son déblocage.
+    // Un événement par niveau franchi, jusqu'au dernier écrit, chacun avec son déblocage.
     expect(tous.map((e) => e.type === 'niveauGagne' && e.niveau)).toEqual(
       NIVEAUX.slice(1).map((x) => x.niveau),
     );
