@@ -60,6 +60,7 @@ import {
   dessinerCage,
   dessinerDecharge,
   dessinerFaille,
+  ECART_BULLES,
   dessinerRayons,
   dessinerSource,
   dessinerTentacule,
@@ -696,8 +697,9 @@ export class Peintre {
     const l = this.toile.width;
     for (const b of m.niveau.boue) {
       if (b.x > cam + l + 20 || b.x + b.l < cam - 20) continue;
-      const x = Math.max(b.x, cam - 60);
-      dessinerFaille(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
+      const premiere = Math.max(0, Math.floor((cam - 60 - b.x) / ECART_BULLES));
+      const x = b.x + premiere * ECART_BULLES;
+      dessinerFaille(this.ctx, { x, premiere, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
     }
     for (const x of m.niveau.souffles ?? [])
       if (visible(x, cam, l)) {

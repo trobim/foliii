@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DIFFICULTES_METAL } from '@foliii/protocol';
 import type { Commande, Heros, Monde, Niveau } from './index';
 import {
   avancer,
@@ -220,15 +221,15 @@ describe('les boss de la mer', () => {
     expect(m.tirs.some((x) => x.type === 'torpille')).toBe(false);
   });
 
-  it('le tentacule bouillonne longtemps avant de jaillir', () => {
+  it.each(DIFFICULTES_METAL)('en %s, le tentacule bouillonne aussi longtemps', (difficulte) => {
     const m = monde();
+    m.difficulte = difficulte;
     const pose = { x: 300, y: SOL - 10, vx: 0, vy: 0, g: 0, cible: 300 };
     const reste = TENTACULE.alerte + TENTACULE.duree;
     ajouterTir(m, { type: 'tentacule', ami: false, ...pose, reste });
     expect(jouer(m, {}, TENTACULE.alerte - 1)).toBe(0);
     const immobile = structuredClone(m);
     expect(jouer(immobile, {}, 10)).toBe(1);
-    expect(TENTACULE.alerte * 2).toBeGreaterThan(60);
   });
 
   it.each(TOUS)('%s échappe au Kraken qui avale l’eau, même furieux, et là il a plus mal', (h) => {

@@ -550,7 +550,8 @@ dl {
   height: clamp(64px, min(22vh, 10.2vw), 122px);
 }
 .niveaux:has(:nth-child(7)) strong {
-  font-size: clamp(8px, min(3vh, 1.25vw), 15px);
+  font-size: clamp(10px, min(3vh, 1.5vw), 16px);
+  letter-spacing: -0.06em;
 }
 @media (min-height: 520px) {
   .niveaux:has(:nth-child(7)) .niveau:nth-child(even) {

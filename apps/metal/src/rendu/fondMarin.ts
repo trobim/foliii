@@ -51,10 +51,14 @@ export function dessinerRayons(
   ctx.globalCompositeOperation = 'source-over';
 }
 
-/** Une faille : le sable s'arrête, et du noir monte un rideau de bulles qui nous rendra. */
+export const ECART_BULLES = 17;
+/**
+ * Une faille : le sable s'arrête, et du noir monte un rideau de bulles qui nous rendra. `premiere` :
+ * le numéro de sa première bulle à l'écran, pour que chacune reste à sa place quand on avance.
+ */
 export function dessinerFaille(
   ctx: CanvasRenderingContext2D,
-  { x, l }: { x: number; l: number },
+  { x, l, premiere }: { x: number; l: number; premiere: number },
   t: number,
 ): void {
   // Au-dessus de la ligne du sol : le sable dessiné dessous ne doit pas dépasser.
@@ -63,9 +67,10 @@ export function dessinerFaille(
     ctx.fillStyle = couleur;
     ctx.fillRect(x, haut + i * 14, l, HAUTEUR_VUE);
   }
-  for (let i = 0; i * 17 < l - 16; i++) {
+  for (let n = 0; n * ECART_BULLES < l - 16; n++) {
+    const i = premiere + n;
     const h = (t * (0.7 + (i % 3) * 0.35) + i * 41) % 84;
-    const px = x + 10 + i * 17 + Math.sin(t / 15 + i) * 3;
+    const px = x + 10 + n * ECART_BULLES + Math.sin(t / 15 + i) * 3;
     dessinerBulle(ctx, px, SOL + 58 - h, 1 + (i % 4), 0.75 * (1 - h / 110));
   }
   // La roche des deux bords, en marches, soulignée de corail clair : on voit de loin où sauter.

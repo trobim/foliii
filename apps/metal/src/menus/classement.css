@@ -27,8 +27,13 @@
     padding-right: 56px;
   }
 }
+/* Huit niveaux : deux rangées de quatre, pour que chaque nom tienne en entier. */
+.onglets div:has(:nth-child(7)) {
+  grid-template-columns: repeat(4, minmax(0, 150px));
+  grid-auto-flow: row;
+}
 .onglets div:has(:nth-child(7)) .plaque {
-  font-size: clamp(8px, min(2.9vh, 1.2vw), 14px);
+  min-height: 40px;
 }
 #classement {
   flex: 0 1 auto;

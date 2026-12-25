@@ -951,7 +951,7 @@ function avancerBonus(m: Monde): void {
 // --- Les tirs -----------------------------------------------------------------------------------
 
 /** Ceux dont la durée est réglée au pas près : ils gardent leur allure. */
-const REGLES: readonly Tir['type'][] = ['geyser', 'presse', 'poutre', 'stalactite'];
+const REGLES: readonly Tir['type'][] = ['geyser', 'tentacule', 'presse', 'poutre', 'stalactite'];
 
 export function ajouterTir(m: Monde, tir: Omit<Tir, 'id'>): void {
   const t: Tir = { id: m.prochainId++, ...tir };
