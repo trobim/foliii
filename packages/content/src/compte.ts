@@ -206,8 +206,6 @@ export const TEXTES_COMPTE = {
     barre: 'Chargement de la ferme',
     /** Titre (nom accessible) de la page de connexion. */
     connexion: 'Connexion',
-    /** Bulle de Piquou sur la page de connexion. */
-    bulle: 'Tes jeux t’attendent !',
     /** Sous la carte de connexion : pas de compte sans invitation. */
     sansInvitation: 'Pas encore de code ? Demande-le à l’adulte qui t’invite.',
   },

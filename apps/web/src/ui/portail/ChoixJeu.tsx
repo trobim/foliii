@@ -143,7 +143,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
                 <div className="portail-panneau">
                   <button
                     type="button"
-                    className="bouton reglage-compte"
+                    className="bouton portail-deconnecter"
                     disabled={depart}
                     aria-busy={depart}
                     onClick={() => {
