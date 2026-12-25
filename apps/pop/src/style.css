@@ -215,6 +215,11 @@ header button {
     display: block;
   }
 }
+/* Un pixel sur le voisin du dessus : aucun trait entre deux mondes, quelle que soit la densité. */
+.paysage {
+  top: -1px;
+  height: calc(100% + 1px);
+}
 .paysage .avant {
   left: calc(1px - 100%);
 }

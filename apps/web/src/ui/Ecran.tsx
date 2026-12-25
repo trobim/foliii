@@ -2339,10 +2339,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   /*
    * Nouvelle version du jeu au retour dans la ferme : on recharge, sauf au milieu d'un mini-jeu,
-   * d'une pose, d'un voyage ou d'une carte où l'on écrit ou envoie. La ferme, elle, est gardée à
+   * d'une pose, d'un voyage, d'une visite, du bilan d'absence ou d'une carte où l'on écrit ou envoie. La ferme, elle, est gardée à
    * chaque action.
    */
   const occupe =
+    bilan !== null ||
+    visite !== null ||
     defi !== null ||
     course !== null ||
     aventure !== null ||
