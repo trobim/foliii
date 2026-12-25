@@ -1,0 +1,8 @@
+{
+  "name": "foliii-codegraph",
+  "private": true,
+  "description": "CodeGraph (MIT), installé à la demande par codegraph.sh, hors du workspace pnpm",
+  "dependencies": {
+    "@colbymchenry/codegraph": "1.6.7"
+  }
+}
