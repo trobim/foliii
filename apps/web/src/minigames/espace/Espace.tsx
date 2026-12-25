@@ -24,7 +24,7 @@ import {
   demarrerPlanetes,
   lancer,
   relier,
-  trajetPlanetes,
+  tirBon,
   viser,
   type EtatConstellation,
   type EtatPlanetes,
@@ -160,11 +160,13 @@ export function AventureEspace({
       force: force + dForce * PLANETES.pasForce,
     };
     const e = viser(planetes.current, tir);
+    // En plein vol, rien ne se règle.
+    if (e === planetes.current) return;
     poserPlanetes(e);
-    setBonTir(e.tir.force > 0.05 && trajetPlanetes(e, e.tir).fin === 'arrivee');
+    setBonTir(tirBon(e));
   };
 
-  const lancerAuClavier = () => {
+  const lancerPopcorn = () => {
     poserPlanetes(lancer(planetes.current));
     setBonTir(false);
   };
@@ -196,7 +198,7 @@ export function AventureEspace({
         { cle: 'droite', nom: TP.droite, faire: () => reglerTir(1, 0) },
         { cle: 'fort', nom: TP.fort, faire: () => reglerTir(0, 1) },
         { cle: 'doux', nom: TP.doux, faire: () => reglerTir(0, -1) },
-        { cle: 'lancer', nom: bonTir ? TP.lancerBon : TP.lancer, faire: lancerAuClavier },
+        { cle: 'lancer', nom: bonTir ? TP.lancerBon : TP.lancer, faire: lancerPopcorn },
       ]
     : dessin.etoiles.map((_, k) => ({
         cle: `${vueC.dessin}-${k}`,
@@ -231,7 +233,7 @@ export function AventureEspace({
             pas={pasPlanetes}
             sauvage={sauvage.id}
             onViser={(tir) => poserPlanetes(viser(planetes.current, tir))}
-            onLancer={() => poserPlanetes(lancer(planetes.current))}
+            onLancer={lancerPopcorn}
             mouvementReduit={mouvementReduit}
           />
         ) : (
@@ -247,16 +249,18 @@ export function AventureEspace({
         )
       }
     >
-      {!surPlanetes && vueC.phase === 'montre' && (
-        <p className="espace-ordre" role="status">
-          {TC.ordre.replace(
-            '{liste}',
-            boucle(dessin)
-              .map((k) => k + 1)
-              .join(', '),
-          )}
-        </p>
-      )}
+      {/* Pour les lecteurs d'écran : le tir est bon, ou l'ordre du dessin pendant qu'il brille. */}
+      <p className="espace-ordre" role="status">
+        {surPlanetes
+          ? bonTir && TP.lancerBon
+          : vueC.phase === 'montre' &&
+            TC.ordre.replace(
+              '{liste}',
+              boucle(dessin)
+                .map((k) => k + 1)
+                .join(', '),
+            )}
+      </p>
       {!surPlanetes && !gagne && (
         <div className="aventure-bas">
           <div

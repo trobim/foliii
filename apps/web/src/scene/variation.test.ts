@@ -14,6 +14,17 @@ describe('variation de chaque cochon d’Inde', () => {
     expect(variationCochon('bebe-1')).toEqual(variationCochon('bebe-1'));
   });
 
+  it('une Comète est toujours bleu nuit, avec les étoiles de sa deuxième teinte', () => {
+    const teintes = TYPES.find((t) => t.id === 'comete')!.visuel.teintes;
+    for (let k = 0; k < 60; k++) {
+      const v = variationCochon(`comete-${k}`, 'comete');
+      // À une petite nuance près, comme toutes les robes.
+      expect(ecart(v.robe.couleurs[0], teintes[0]!)).toBeLessThan(40);
+      expect(v.pelage.etoiles).toBe(teintes[1]);
+    }
+    expect(pelageDuType('americain').etoiles).toBeUndefined();
+  });
+
   it('deux graines différentes donnent deux cochons d’Inde différents', () => {
     const a = variationCochon('bebe-1');
     const b = variationCochon('bebe-2');

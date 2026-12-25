@@ -71,6 +71,8 @@ export const PLANETES = {
   /** Longueur de l'élastique tiré à fond, et angle le plus penché (depuis la verticale). */
   elastique: 2.4,
   angleMax: 1.15,
+  /** En dessous de cette part de l'élastique, rien ne part. */
+  forceMin: 0.05,
   /** Durée la plus longue d'un vol. */
   volMax: 4.5,
   /** Part du vol que montre le pointillé ; chaque raté en montre un peu plus. */
@@ -270,6 +272,9 @@ export const VOL = {
   /** Un caillou de l'espace sur cette part des intervalles, dès le quatrième. */
   cailloux: 0.45,
   rayonCaillou: 0.62,
+  /** Aucun caillou avant cet anneau, et sa distance à la ligne droite entre deux anneaux. */
+  premierCaillou: 4,
+  margeCaillou: 0.75,
   /** L'avance de la comète : elle diminue à chaque anneau, augmente un peu à chaque raté. */
   retard: 12,
   gagne: 1,
@@ -277,6 +282,8 @@ export const VOL = {
   cogne: 0.8,
   /** Après un choc, il tournoie un instant. */
   tourne: 0.6,
+  /** Et avance moins vite sur les côtés pendant ce temps. */
+  ralenti: 0.35,
   /** Un pas au clavier. */
   pas: 0.7,
 } as const;
@@ -385,7 +392,7 @@ export const TEXTES_JEUX_ESPACE = {
     gagne: 'Rejointe ! Popcorn sait voler !',
     rate: 'À côté ! Le prochain arrive.',
     perdu: 'La comète est passée !',
-    repasse: 'Elle refait un tour : tu l’auras rejointe au prochain !',
+    repasse: 'Elle refait un tour. Prêt pour le prochain ?',
     distance: 'Chemin jusqu’à la comète',
     haut: 'Monter',
     bas: 'Descendre',

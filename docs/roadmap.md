@@ -22,7 +22,7 @@ Depuis J4, la ferme est sauvée sur le serveur avec le compte (invitation). Depu
 
 ## Plus tard
 
-Applications iOS et Android avec Capacitor, portraits Gemini, marché entre joueurs, échanges entre mondes, mondes Espace et Jungle, progression infinie.
+Applications iOS et Android avec Capacitor, portraits Gemini, marché entre joueurs, échanges entre mondes, hybrides des mondes Volcan, Jungle et Espace.
 
 ## Questions ouvertes
 

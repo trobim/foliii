@@ -87,11 +87,13 @@ const elan = ({ angle, force }: Tir): Vol => {
 
 function pasDeVol(v: Vol, { planetes, lune }: Ciel, dt: number): Vol {
   let [ax, ay] = [0, 0];
-  // La lune attire aussi : un tir presque bon tombe dessus.
-  for (const p of [...planetes, { ...lune, r: P.poidsLune }]) {
+  for (let k = 0; k <= planetes.length; k++) {
+    // La lune attire aussi : un tir presque bon tombe dessus.
+    const p = planetes[k] ?? lune;
+    const r = planetes[k]?.r ?? P.poidsLune;
     const [dx, dy] = [p.x - v.x, p.y - v.y];
     const d = Math.max(0.2, Math.hypot(dx, dy));
-    const a = Math.min(P.attractionMax, (P.attraction * p.r * p.r) / (d * d));
+    const a = Math.min(P.attractionMax, (P.attraction * r * r) / (d * d));
     ax += (dx / d) * a;
     ay += (dy / d) * a;
   }
@@ -214,7 +216,11 @@ export const viser = (e: EtatPlanetes, tir: Tir): EtatPlanetes =>
 
 /** Lâche l'élastique ; un élastique à peine tiré ne lance rien. */
 export const lancer = (e: EtatPlanetes): EtatPlanetes =>
-  pretATirer(e) && e.tir.force > 0.05 ? { ...e, vol: elan(e.tir), dernier: null } : e;
+  pretATirer(e) && e.tir.force > P.forceMin ? { ...e, vol: elan(e.tir), dernier: null } : e;
+
+/** Ce tir est-il assez tiré, et arrive-t-il sur la lune ? */
+export const tirBon = (e: EtatPlanetes): boolean =>
+  pretATirer(e) && e.tir.force > P.forceMin && trajetPlanetes(e, e.tir).fin === 'arrivee';
 
 /** Part du vol montrée par le pointillé (chaque raté aide un peu plus). */
 export const partVisee = (e: EtatPlanetes): number =>
@@ -473,11 +479,11 @@ export function tirerChemin(graine: number): Pick<EtatVol, 'anneaux' | 'cailloux
       y: borner(ici.y + Math.sin(a) * l, -VOL.cadre[1], VOL.cadre[1]),
     };
     const z = VOL.premier + k * VOL.ecart;
-    if (k > 3 && h() < VOL.cailloux) {
+    if (k >= VOL.premierCaillou && h() < VOL.cailloux) {
       // À mi-chemin, à côté de la ligne droite entre les deux anneaux : jamais dessus.
       const [dx, dy] = [suivant.x - ici.x, suivant.y - ici.y];
       const n = Math.hypot(dx, dy) || 1;
-      const cote = (h() < 0.5 ? 1 : -1) * (VOL.rayonCaillou + 0.75);
+      const cote = (h() < 0.5 ? 1 : -1) * (VOL.rayonCaillou + VOL.margeCaillou);
       cailloux.push({
         x: (ici.x + suivant.x) / 2 + (-dy / n) * cote,
         y: (ici.y + suivant.y) / 2 + (dx / n) * cote,
@@ -525,7 +531,7 @@ export const avancerVol = (etat: EtatVol, dt: number): EtatVol =>
       // Vers le doigt, en douceur, jamais plus vite que `vitesse`.
       const [dx, dy] = [e.but.x - e.x, e.but.y - e.y];
       const d = Math.hypot(dx, dy);
-      const lent = e.tourne > 0 ? 0.35 : 1;
+      const lent = e.tourne > 0 ? VOL.ralenti : 1;
       const v = Math.min(VOL.vitesse, d * VOL.suivi) * lent;
       const x = d > 1e-6 ? e.x + (dx / d) * v * pas : e.x;
       const y = d > 1e-6 ? e.y + (dy / d) * v * pas : e.y;

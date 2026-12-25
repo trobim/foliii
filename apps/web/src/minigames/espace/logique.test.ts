@@ -16,6 +16,7 @@ import {
   partVisee,
   relier,
   suivantes,
+  tirBon,
   tirDepuis,
   tirerChemin,
   tirerCiel,
@@ -81,6 +82,22 @@ describe('de planète en planète', () => {
       }
       expect(e.fin).toBe(true);
     }
+  });
+
+  it('un tir se règle et s’annonce bon seulement quand Popcorn est prêt', () => {
+    let e = demarrerPlanetes(77, 2);
+    expect(tirBon(e)).toBe(false);
+    e = viser(e, bonTir(e));
+    expect(tirBon(e)).toBe(true);
+    e = lancer(e);
+    expect(tirBon(e)).toBe(false);
+    expect(viser(e, { angle: 0, force: 1 })).toBe(e);
+    // L'élastique détendu (geste coupé) : lâcher ne lance rien.
+    const d = viser(viser(demarrerPlanetes(77, 2), { angle: 0.3, force: 1 }), {
+      angle: 0,
+      force: 0,
+    });
+    expect(lancer(d)).toBe(d);
   });
 
   it('un raté ne coûte que du temps, et aide à viser', () => {
@@ -178,7 +195,7 @@ describe('Popcorn s’envole', () => {
     return e;
   }
 
-  it('suivre tous les anneaux gagne toujours, sans toucher un caillou', () => {
+  it('suivre tous les anneaux gagne toujours, un caillou touché au plus', () => {
     for (const g of graines(40)) {
       const e = jouer(g, () => true);
       expect(e.fin, `${g}`).toBe('gagne');

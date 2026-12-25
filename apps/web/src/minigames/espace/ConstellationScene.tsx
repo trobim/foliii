@@ -19,8 +19,8 @@ import { boucle, dureesMontre, type EtatConstellation, type Point2 } from './log
 /** Le dessin dans la scène : son milieu, sa taille, et le plan du ciel où il brille. */
 const MILIEU = [0, 4.75, -1.5] as const;
 const ECHELLE = 2.4;
-/** Rayon d'une étoile au toucher (large : c'est un doigt). */
-const TOUCHE = 0.48;
+/** Rayon d'une étoile au toucher : le plus large sans que deux voisines se chevauchent. */
+const TOUCHE = (C.ecart * ECHELLE) / 2;
 
 const SOL: readonly ElementSol[] = [
   ['arbre', -3.3, -2.6, 1.1],
@@ -76,14 +76,14 @@ export function ConstellationScene({
   const comete = useRef<Group>(null);
   const corpsComete = useRef<Group>(null);
   /** Le doigt posé, l'étoile sous lui et depuis combien de temps. */
-  const doigt = useRef<{ sur: number | null; depuis: number } | null>(null);
+  const doigt = useRef<{ id: number; sur: number | null; depuis: number } | null>(null);
   const vus = useMemo(() => new Float32Array(etoiles.length), [etoiles]);
   const a = useMemo(() => new Vector3(), []);
   const b = useMemo(() => new Vector3(), []);
 
   useEffect(() => {
-    const fin = () => {
-      doigt.current = null;
+    const fin = (ev: PointerEvent) => {
+      if (doigt.current?.id === ev.pointerId) doigt.current = null;
     };
     window.addEventListener('pointerup', fin);
     window.addEventListener('pointercancel', fin);
@@ -111,10 +111,11 @@ export function ConstellationScene({
     const montre = e.phase === 'montre';
     const suite = montre ? tour : e.trait;
     const avance = montre ? e.t / trace : e.trait.length;
-    const allumees = new Set(suite.slice(0, Math.floor(avance + 0.001)));
+    const allumees = Math.floor(avance + 0.001);
     const fete = e.phase === 'pause' && e.dernier === 'reussi';
     astres.current?.children.forEach((g, k) => {
-      const allume = allumees.has(k);
+      const rang = suite.indexOf(k);
+      const allume = rang >= 0 && rang < allumees;
       const but = allume ? 1 : 0;
       vus[k]! += (but - vus[k]!) * Math.min(1, dt * 12);
       const v = vus[k]!;
@@ -130,8 +131,8 @@ export function ConstellationScene({
       const visible = i !== undefined && j !== undefined && (montre ? u > 0 : true);
       m.visible = visible;
       if (!visible) return;
-      a.set(...placer(etoiles[i]!));
-      b.set(...placer(etoiles[j]!));
+      a.set(etoiles[i]!.x * ECHELLE, etoiles[i]!.y * ECHELLE, 0);
+      b.set(etoiles[j]!.x * ECHELLE, etoiles[j]!.y * ECHELLE, 0);
       if (montre) b.lerpVectors(a, b, u);
       const l = a.distanceTo(b);
       m.position.addVectors(a, b).multiplyScalar(0.5);
@@ -188,16 +189,19 @@ export function ConstellationScene({
             position={placer(p)}
             rotation={[Math.PI / 2, 0, 0]}
             scale={[TOUCHE * 2, 0.1, TOUCHE * 2]}
-            onPointerDown={() => {
+            onPointerDown={(ev) => {
+              ev.stopPropagation();
+              if (doigt.current) return;
               // Une touche nette compte tout de suite ; le trait continue en glissant.
-              doigt.current = { sur: null, depuis: 0 };
+              doigt.current = { id: ev.pointerId, sur: null, depuis: 0 };
               onRelier(k);
             }}
-            onPointerEnter={() => {
-              if (doigt.current) doigt.current = { sur: k, depuis: 0 };
+            onPointerEnter={(ev) => {
+              if (doigt.current?.id === ev.pointerId)
+                doigt.current = { id: ev.pointerId, sur: k, depuis: 0 };
             }}
             onPointerLeave={() => {
-              if (doigt.current?.sur === k) doigt.current = { sur: null, depuis: 0 };
+              if (doigt.current?.sur === k) doigt.current.sur = null;
             }}
           />
         ))}
@@ -207,8 +211,8 @@ export function ConstellationScene({
           material={MAT_INVISIBLE}
           position={[0, 0, -0.2]}
           scale={[60, 40, 0.01]}
-          onPointerDown={() => {
-            doigt.current ??= { sur: null, depuis: 0 };
+          onPointerDown={(ev) => {
+            doigt.current ??= { id: ev.pointerId, sur: null, depuis: 0 };
           }}
         />
       </group>

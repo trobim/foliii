@@ -36,9 +36,6 @@ const PAS_BORD = 4;
 const AU_DESSUS_DU_DOIGT = 0.7;
 
 const GEO_CERCEAU = new TorusGeometry(1, 0.13, 14, 44);
-const matOr = matPelage(T.or, T.orClair);
-const matOrVif = matLumineux(T.or);
-const matTerne = matPelage(T.lune, T.luneClaire);
 
 const apparait = (devant: number) => {
   const u = Math.min(1, Math.max(0, (LOIN[1] - devant) / (LOIN[1] - LOIN[0])));
@@ -61,6 +58,10 @@ export function VolScene({
   // Un nouveau départ remonte toute la scène (la clé est posée par Vol.tsx).
   const { anneaux, cailloux } = etat.current;
   const cadre = useRef<Cadre>({ vise: new Vector3(0, Y0 + 0.5, 0), angle: 0.13, l: 6.9, h: 9.6 });
+  const [matOr, matOrVif, matTerne] = useMemo(
+    () => [matPelage(T.or, T.orClair), matLumineux(T.or), matPelage(T.lune, T.luneClaire)],
+    [],
+  );
   const centre = useRef(new Vector3());
   const avec = useRef<Group>(null);
   const popcorn = useRef<Group>(null);
@@ -137,8 +138,11 @@ export function VolScene({
     });
   });
 
+  /** Le doigt suivi : le dernier posé (la souris, elle, guide sans cliquer). */
+  const doigt = useRef<number | null>(null);
   const guider = (ev: ThreeEvent<PointerEvent>) => {
-    if (!enJeu) return;
+    if (ev.type === 'pointerdown' || ev.pointerType === 'mouse') doigt.current = ev.pointerId;
+    if (!enJeu || doigt.current !== ev.pointerId) return;
     const haut = ev.pointerType === 'mouse' ? 0 : AU_DESSUS_DU_DOIGT;
     onGuider(ev.point.x, ev.point.y - Y0 + haut);
   };

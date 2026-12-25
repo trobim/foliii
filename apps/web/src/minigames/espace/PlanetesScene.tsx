@@ -28,6 +28,7 @@ const POINTS = 46;
 /** Le cochon d'Inde est posé sur ses pattes ; ici, on le tient par son milieu. */
 const MILIEU = 0.42;
 const TAILLE = 0.85;
+const DETENDU: Tir = { angle: 0, force: 0 };
 /** Les deux bouts de la fourche. */
 const FOURCHE = [
   [-0.62, 0.02],
@@ -93,29 +94,36 @@ export function PlanetesScene({
   const elastiques = useRef<Group>(null);
   const trace = useRef<Group>(null);
   const points = useRef<InstancedMesh>(null);
-  const prise = useRef<{ x: number; y: number } | null>(null);
+  /** Le doigt qui tire (un second doigt ou la paume ne comptent pas) et d'où il est parti. */
+  const prise = useRef<{ id: number; x: number; y: number } | null>(null);
   const vu = useRef<{ tir: Tir | null; rates: number }>({ tir: null, rates: -1 });
   const o = useMemo(() => new Object3D(), []);
 
-  const relacher = useRef(onLancer);
+  const suite = useRef({ onLancer, onViser });
   useEffect(() => {
-    relacher.current = onLancer;
-  }, [onLancer]);
+    suite.current = { onLancer, onViser };
+  }, [onLancer, onViser]);
   useEffect(() => {
     // Le doigt peut se lever hors de la scène.
-    const fin = () => {
-      if (!prise.current) return;
+    const fin = (ev: PointerEvent) => {
+      if (prise.current?.id !== ev.pointerId) return;
       prise.current = null;
-      relacher.current();
+      suite.current.onLancer();
     };
-    const annule = () => {
+    // Geste coupé (notification, autre fenêtre) : l'élastique se détend, rien ne part.
+    const annule = (ev: Event) => {
+      if (!prise.current || (ev instanceof PointerEvent && ev.pointerId !== prise.current.id))
+        return;
       prise.current = null;
+      suite.current.onViser(DETENDU);
     };
     window.addEventListener('pointerup', fin);
     window.addEventListener('pointercancel', annule);
+    window.addEventListener('blur', annule);
     return () => {
       window.removeEventListener('pointerup', fin);
       window.removeEventListener('pointercancel', annule);
+      window.removeEventListener('blur', annule);
     };
   }, []);
 
@@ -170,7 +178,7 @@ export function PlanetesScene({
 
     // Le pointillé, refait seulement quand le tir change.
     const m = points.current;
-    const tir = tendu && force > 0.05 ? e.tir : null;
+    const tir = tendu && force > P.forceMin ? e.tir : null;
     if (m && (vu.current.tir !== tir || vu.current.rates !== e.rates)) {
       vu.current = { tir, rates: e.rates };
       const chemin = tir ? trajetPlanetes(e, tir).points : [];
@@ -210,10 +218,12 @@ export function PlanetesScene({
         position={[0, Y0 + 4, 0]}
         scale={[80, 60, 0.01]}
         onPointerDown={(ev) => {
-          prise.current = point(ev);
+          if (prise.current) return;
+          prise.current = { id: ev.pointerId, ...point(ev) };
+          onViser(DETENDU);
         }}
         onPointerMove={(ev) => {
-          if (!prise.current) return;
+          if (prise.current?.id !== ev.pointerId) return;
           const p = point(ev);
           onViser(tirDepuis(p.x - prise.current.x, p.y - prise.current.y));
         }}
