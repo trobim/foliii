@@ -3,72 +3,45 @@
  "rendus": [
   {
    "ratio": "16:9",
-   "id": "PMB-avant-1",
+   "id": "PMC-avant-1",
    "references": [
-    "PMA-reaction-1.png",
-    "guide2.png",
+    "PMB-avant-2.png"
+   ],
+   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- The transparent ghostly magnifying glass standing on the wall shelf inside the sunbeam is completely gone: the shelf on the wall is EMPTY, only the smooth soft light passes above it.\n- The sunbeam is a little narrower and ends on the ice block; it stays golden and soft.\n- The golden corn kernel has rolled against the green gate: it touches the gate."
+  },
+  {
+   "ratio": "16:9",
+   "id": "PMC-avant-2",
+   "references": [
+    "PMB-avant-2.png"
+   ],
+   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- The transparent ghostly magnifying glass standing on the wall shelf inside the sunbeam is completely gone: the shelf on the wall is EMPTY, only the smooth soft light passes above it.\n- The sunbeam is a little narrower and ends on the ice block; it stays golden and soft.\n- The golden corn kernel has rolled against the green gate: it touches the gate."
+  },
+  {
+   "ratio": "16:9",
+   "id": "PMC-pop",
+   "references": [
+    "PMB-pop-1.png",
     "popcorn.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Same camera, same room, same style, same positions. This is the room BEFORE the player has solved it. The second picture is the exact layout to obtain. Changes:\n- REMOVE the magnifying glass and its little shelf from the wall. The sunbeam now goes from the window to the ice block wide, soft and pale, not focused. The ice is whole, with sharp edges, and no water drips.\n- REMOVE the red bucket from the room. The twine under the left pulley is shorter and ends in the air, level with the funnel's spout, with an empty brass HOOK.\n- The green gate is now LOWERED: its bottom edge touches the upper short sloping shelf and closes the way. The golden corn kernel waits on that short shelf, just left of the gate, resting against it. No motion trail.\n- REMOVE the long light-wood ramp with its two legs: there is empty space between the short shelf and the pan.\n- The bottom drawer is now an OPEN TRAY seen from the front, lined with dark green velvet, with exactly 5 equal compartments separated by thin brass strips, one toy object standing in each, all fully visible and uncut: the brass magnifying glass on its stand, the empty red bucket, the light-wood ramp, a brass coil spring between two green wooden discs, and a small mirror in a cherry red wooden frame on a pivot.\nChocolat still sleeps on the cushion in front of the closed door, the candle still burns under the pan. The room is dim, blue and sleepy. Popcorn, on the floor at the far left, must be repainted to match the reference of the white guinea pig: body ENTIRELY cream white, with blue-grey ONLY around the eyes and on top of the head, white stripe on the forehead, pink ears, pink feet, pink cheeks; carved glossy wood, looking right."
+   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- The guinea pig at the far left: its back and bottom are plain cream white wood, the blue-grey patch at the rear is gone; blue-grey stays only around the eye and on top of the head. It hops joyfully, front paws off the floor, mouth open and happy.\n- The ice block is almost melted: only a small rounded lump, a third of its size, is left in the funnel."
   },
   {
    "ratio": "16:9",
-   "id": "PMB-avant-2",
+   "id": "PMC-reaction",
    "references": [
-    "PMA-reaction-1.png",
-    "guide2.png",
+    "PMB-reaction-1.png",
     "popcorn.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Same camera, same room, same style, same positions. This is the room BEFORE the player has solved it. The second picture is the exact layout to obtain. Changes:\n- REMOVE the magnifying glass and its little shelf from the wall. The sunbeam now goes from the window to the ice block wide, soft and pale, not focused. The ice is whole, with sharp edges, and no water drips.\n- REMOVE the red bucket from the room. The twine under the left pulley is shorter and ends in the air, level with the funnel's spout, with an empty brass HOOK.\n- The green gate is now LOWERED: its bottom edge touches the upper short sloping shelf and closes the way. The golden corn kernel waits on that short shelf, just left of the gate, resting against it. No motion trail.\n- REMOVE the long light-wood ramp with its two legs: there is empty space between the short shelf and the pan.\n- The bottom drawer is now an OPEN TRAY seen from the front, lined with dark green velvet, with exactly 5 equal compartments separated by thin brass strips, one toy object standing in each, all fully visible and uncut: the brass magnifying glass on its stand, the empty red bucket, the light-wood ramp, a brass coil spring between two green wooden discs, and a small mirror in a cherry red wooden frame on a pivot.\nChocolat still sleeps on the cushion in front of the closed door, the candle still burns under the pan. The room is dim, blue and sleepy. Popcorn, on the floor at the far left, must be repainted to match the reference of the white guinea pig: body ENTIRELY cream white, with blue-grey ONLY around the eyes and on top of the head, white stripe on the forehead, pink ears, pink feet, pink cheeks; carved glossy wood, looking right."
+   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- The ice block no longer has a round ball or hole in it: the light simply makes a soft bright golden spot on its left side, its corners are rounded and wet.\n- The guinea pig at the far left gets pink feet, a pink cheek and pink ears, body still entirely cream white.\n- The golden kernel leaves a soft golden motion trail behind it, following the ramp up to the short shelf."
   },
   {
-   "ratio": "16:9",
-   "id": "PMB-reaction-1",
-   "references": [
-    "PMA-reaction-1.png",
-    "popcorn.png"
-   ],
-   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera and same positions, with only these corrections:\n- The second small motion arc in the air just above the pan is removed.\n- The bucket is brim-full: the water surface is clearly visible at its rim.\n- The ice block is visibly melting: rounded top edges, wet, a small glowing hole where the light touches it, water in the funnel.\n- The drawer front at the bottom stays plain and bare, without the cut-out handle. Popcorn, on the floor at the far left, must be repainted to match the reference of the white guinea pig: body ENTIRELY cream white, with blue-grey ONLY around the eyes and on top of the head, white stripe on the forehead, pink ears, pink feet, pink cheeks; carved glossy wood, looking right."
-  },
-  {
-   "ratio": "16:9",
-   "id": "PMB-pop-1",
-   "references": [
-    "PMA-reaction-1.png",
-    "popcorn.png",
-    "chocolat.png"
-   ],
-   "texte": "EDIT the first picture (finished artwork). Same camera, same room, same machine at the same positions. This is the joyful moment of VICTORY, one second later:\n- The golden kernel has left the ramp and reached the pan: a big joyful burst of white fluffy popcorn leaps up from the black pan into the air, with golden sparkles.\n- Warm golden light has flooded the whole room: the wall panels are now rich bright bottle green and cherry red with cream trims, the hanging pans shine like new copper, garlands of tiny lamps glow along the ceiling beam. The dim blue is gone.\n- The round-topped door at the far right is wide OPEN, with bright golden light and the start of a little staircase behind it.\n- Chocolat is awake on the cushion, eyes open, mouth smiling, looking at the popcorn.\n- Popcorn at the far left hops with joy.\n- The magnifying glass, the ice (almost melted), the bucket full and low, the raised gate and the ramp stay in place.\n- The drawer front stays plain and bare, without the cut-out handle. Popcorn, on the floor at the far left, must be repainted to match the reference of the white guinea pig: body ENTIRELY cream white, with blue-grey ONLY around the eyes and on top of the head, white stripe on the forehead, pink ears, pink feet, pink cheeks; carved glossy wood, looking right."
-  },
-  {
-   "ratio": "16:9",
-   "id": "PMB-pop-2",
-   "references": [
-    "PMA-reaction-1.png",
-    "popcorn.png",
-    "chocolat.png"
-   ],
-   "texte": "EDIT the first picture (finished artwork). Same camera, same room, same machine at the same positions. This is the joyful moment of VICTORY, one second later:\n- The golden kernel has left the ramp and reached the pan: a big joyful burst of white fluffy popcorn leaps up from the black pan into the air, with golden sparkles.\n- Warm golden light has flooded the whole room: the wall panels are now rich bright bottle green and cherry red with cream trims, the hanging pans shine like new copper, garlands of tiny lamps glow along the ceiling beam. The dim blue is gone.\n- The round-topped door at the far right is wide OPEN, with bright golden light and the start of a little staircase behind it.\n- Chocolat is awake on the cushion, eyes open, mouth smiling, looking at the popcorn.\n- Popcorn at the far left hops with joy.\n- The magnifying glass, the ice (almost melted), the bucket full and low, the raised gate and the ramp stay in place.\n- The drawer front stays plain and bare, without the cut-out handle. Popcorn, on the floor at the far left, must be repainted to match the reference of the white guinea pig: body ENTIRELY cream white, with blue-grey ONLY around the eyes and on top of the head, white stripe on the forehead, pink ears, pink feet, pink cheeks; carved glossy wood, looking right."
-  },
-  {
-   "id": "PMB-carte-1",
+   "id": "PMC-carte",
    "ratio": "9:16",
    "references": [
-    "PMA-carte-2.png",
-    "popcorn.png",
-    "chocolat.png"
+    "PMB-carte-1.png"
    ],
-   "texte": "EDIT the first picture (finished artwork), a map of a toy castle. Same style, same framing, same lower half. Changes:\n- EVERYTHING above the greenhouse is asleep: no lit room, no lit window, only deep midnight blue moonlight; the furniture is still softly readable in blue. The observatory with its brass telescope is dark blue too.\n- The icy tower at the left is cut open from the front like the others: two rooms one above the other, with frosted walls, icicles and small ice furniture.\n- The greenhouse is larger, clearly made of glass, full of lush plants, vines and flower pots.\n- At the very top the castle carries on past the edge of the picture: more dark rooms, cut by the frame, no roof, no moon, no empty sky.\n- Every room is linked to the next by a ladder or stairs, so one clear way goes from the bottom to the top.\n- Popcorn: white body, blue-grey only around the eyes and on top of the head. Chocolat: dark brown and red-orange swirls. No one else."
-  },
-  {
-   "id": "PMB-carte-2",
-   "ratio": "9:16",
-   "references": [
-    "PMA-carte-2.png",
-    "popcorn.png",
-    "chocolat.png"
-   ],
-   "texte": "EDIT the first picture (finished artwork), a map of a toy castle. Same style, same framing, same lower half. Changes:\n- EVERYTHING above the greenhouse is asleep: no lit room, no lit window, only deep midnight blue moonlight; the furniture is still softly readable in blue. The observatory with its brass telescope is dark blue too.\n- The icy tower at the left is cut open from the front like the others: two rooms one above the other, with frosted walls, icicles and small ice furniture.\n- The greenhouse is larger, clearly made of glass, full of lush plants, vines and flower pots.\n- At the very top the castle carries on past the edge of the picture: more dark rooms, cut by the frame, no roof, no moon, no empty sky.\n- Every room is linked to the next by a ladder or stairs, so one clear way goes from the bottom to the top.\n- Popcorn: white body, blue-grey only around the eyes and on top of the head. Chocolat: dark brown and red-orange swirls. No one else."
+   "texte": "EDIT the first picture (finished artwork). Keep absolutely everything identical, same camera, same positions, same colours, with ONLY these corrections:\n- At the very top, in the middle, the battlements and the empty night sky are replaced by one more dark sleeping room above, the same width as the room below, with a ladder going up out of the picture: the castle carries on past the top edge everywhere, no sky.\n- The round-topped observatory and the icy tower also carry on past the top edge."
   }
  ]
 }
