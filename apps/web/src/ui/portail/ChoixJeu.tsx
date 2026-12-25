@@ -9,10 +9,10 @@ import {
   type Jeu,
   type JeuId,
 } from '@foliii/content';
-import { langue, LANGUES, NOMS_LANGUES, deuxPoints } from '@foliii/langues';
-import { choisirLangue } from '@foliii/langues/page';
+import { deuxPoints } from '@foliii/langues';
 import { AvatarCochon, BulleAvis, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
+import { IconeReglages } from '../Icones';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { remplir, TI } from '../textes';
@@ -29,6 +29,7 @@ import popLarge from '../images/jeu-pop-large.webp';
 import { AvisPortail } from './AvisPortail';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
+import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useHorsLigne } from './useHorsLigne';
 
 const T = TEXTES_PORTAIL;
@@ -188,7 +189,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
                 aria-expanded={compteOuvert}
                 onClick={() => setCompteOuvert(true)}
               >
-                <AvatarCochon cle={joueur.id} classe="portail-avatar" />
+                <IconeReglages classe="portail-roue" />
               </button>
             </div>
           )}
@@ -219,24 +220,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               {joueur.pseudo}
             </p>
           </section>
-          <div className="portail-langues" role="group" aria-label={T.langue}>
-            {LANGUES.map((l) => (
-              <button
-                key={l}
-                type="button"
-                className="bouton portail-langue"
-                lang={l}
-                aria-pressed={l === langue()}
-                disabled={depart}
-                onClick={() => choisirLangue(l)}
-              >
-                {NOMS_LANGUES[l]}
-              </button>
-            ))}
-          </div>
-          <p className="portail-hors-ligne">
-            {horsLigne.toutPret ? T.horsLignePret : T.horsLigneBientot}
-          </p>
+          <ChoixLangue inactif={depart} />
           <button
             type="button"
             className="bouton reglage-jeux"
@@ -249,6 +233,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           >
             {T.deconnecter}
           </button>
+          <NoteHorsLigne etat={horsLigne.etat} />
         </Dialogue>
       )}
       {avis && joueur !== null && <AvisPortail api={api} onFermer={fermerAvis} />}

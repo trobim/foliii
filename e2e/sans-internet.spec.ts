@@ -143,7 +143,7 @@ test('@fumee Sans Internet : les jeux s’ouvrent, et tout part au retour du ré
   });
   await page.goto(adresse('/'));
   await bouton(page, 'Compte de Zoe').click();
-  await expect(page.getByText('Prêt sans Internet', { exact: true })).toBeVisible({
+  await expect(page.getByText('Prêt hors ligne', { exact: true })).toBeVisible({
     timeout: 20_000,
   });
   await page.screenshot({ path: 'test-results/sans-internet-pret.png' });

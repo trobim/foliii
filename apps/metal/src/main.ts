@@ -4,17 +4,16 @@ import { Clavier } from './entrees/clavier';
 import { boutonPause, lireManette, manettes } from './entrees/manette';
 import { Tactile } from './entrees/tactile';
 import {
+  A_GAGNER,
   ARMES,
   htmlBilan,
   htmlForces,
   htmlHeros,
-  htmlLecon,
   htmlMedailles,
   htmlMondes,
   htmlNiveaux,
   htmlParties,
   htmlRappel,
-  htmlSujets,
   image as imageMenu,
   LIEUX,
   NOMS,
@@ -36,6 +35,8 @@ import {
   finirMission,
   forceArme,
   HAUTEUR_VUE,
+  HEROS_A_GAGNER,
+  herosOuvert,
   jourA,
   jourDe,
   LARGEUR_VUE,
@@ -59,6 +60,8 @@ import {
 import fondTitre from './menus/images/fond-titre.webp';
 import piedsPopcorn from './rendu/images/popcorn.png';
 import piedsChocolat from './rendu/images/chocolat.png';
+import piedsMimou from './rendu/images/mimou.png';
+import piedsPoupi from './rendu/images/poupi.png';
 import { Peintre } from './rendu/peintre';
 import type { Bouton } from './regles';
 import { chargerImage, chargerPlanches } from './rendu/sprites';
@@ -80,20 +83,24 @@ type Ecran =
   | 'carte'
   | 'records'
   | 'options'
-  | 'aide'
   | 'jeu'
   | 'pause'
   | 'perdu'
   | 'gagne';
 const PAS_MS = 1000 / 60;
-/** Adresses d'essai : ?niveau=serre&reprise=5 commence au boss, ?robot laisse le robot jouer. */
+/** Adresses d'essai : ?niveau=serre&reprise=5 commence au boss, ?robot laisse le robot jouer, ?heros ouvre tous les héros. */
 const essai = new URLSearchParams(location.search);
 /** Une partie d'essai ne s'enregistre pas. */
-const BROUILLON = ['niveau', 'reprise', 'robot'].some((e) => essai.has(e));
+const BROUILLON = ['niveau', 'reprise', 'robot', 'heros'].some((e) => essai.has(e));
 const niveauEssai = NIVEAUX_METAL.find((n) => n === essai.get('niveau') && n in NIVEAUX);
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
-const PIEDS: Record<Heros, string> = { popcorn: piedsPopcorn, chocolat: piedsChocolat };
+const PIEDS: Record<Heros, string> = {
+  popcorn: piedsPopcorn,
+  chocolat: piedsChocolat,
+  mimou: piedsMimou,
+  poupi: piedsPoupi,
+};
 const toile = $<HTMLCanvasElement>('#toile');
 const zoneTactile = $('#tactile');
 const boutonSolo = $('.bouton-jeu.solo');
@@ -118,8 +125,20 @@ function ouvrirStockage(): Pick<Storage, 'getItem' | 'setItem'> {
     };
   }
 }
-const stockage = ouvrirStockage();
-const parties = new Parties(stockage, (...a) => fetch(...a), Date.now);
+/** À l'essai, on lit les vraies parties mais rien ne s'écrit, ni sur l'appareil ni dans le compte. */
+function pourEssayer(vrai: ReturnType<typeof ouvrirStockage>): typeof vrai {
+  const memoire = new Map<string, string>();
+  return {
+    getItem: (c) => memoire.get(c) ?? vrai.getItem(c),
+    setItem: (c, v) => void memoire.set(c, v),
+  };
+}
+const stockage = BROUILLON ? pourEssayer(ouvrirStockage()) : ouvrirStockage();
+const leFetch: typeof fetch = (quoi, o) =>
+  BROUILLON && (o?.method ?? 'GET') !== 'GET'
+    ? Promise.reject(new TypeError('essai'))
+    : fetch(quoi, o);
+const parties = new Parties(stockage, leFetch, Date.now);
 /** La partie choisie, celle que le jeu fait avancer. */
 let courante: string | null = parties.recente?.id ?? null;
 /** Place demandée pour une partie neuve ; null : la page des héros change la partie choisie. */
@@ -131,6 +150,23 @@ const version = garderAJour({
   avant: () => parties.envoyer(),
 });
 let herosVu: Heros = 'popcorn';
+const CLE_HEROS = 'popcorn-metal.heros';
+/** Mimou et Poupi se gagnent ; une fois gagnés, ils servent dans toutes les parties. */
+function ouvertAuJoueur(h: Heros): boolean {
+  if (essai.has('heros')) return true;
+  const gagnes = (stockage.getItem(CLE_HEROS) ?? '').split(' ');
+  if (!herosOuvert(h, parties.liste, gagnes)) return false;
+  if (HEROS_A_GAGNER[h] && !gagnes.includes(h))
+    try {
+      stockage.setItem(CLE_HEROS, [...gagnes, h].join(' ').trim());
+    } catch {
+      // Stockage plein : les parties s'en souviennent.
+    }
+  return true;
+}
+/** À la victoire et avant d'effacer une partie : ce qui est gagné le reste. */
+const retenirHeros = (): void =>
+  (Object.keys(PIEDS) as Heros[]).forEach((h) => void ouvertAuJoueur(h));
 let niveauVu: NiveauMetal = 'potager';
 /** La page de la carte : on peut regarder un monde encore fermé. */
 let mondeVu = 0;
@@ -143,8 +179,6 @@ let cadeaux = 0;
 let pasJoues = 0;
 /** D'où l'on est entré dans chaque page, pour sa flèche de retour ou sa croix. */
 const origines: Partial<Record<Ecran, Ecran>> = {};
-/** Le sujet ouvert dans l'aide. */
-let sujet = 0;
 
 const sons = new Sons();
 const clavier = new Clavier(() => ecran === 'jeu');
@@ -188,7 +222,6 @@ function aller(vers: Ecran, enArriere = false): void {
   // Depuis la pause, on peut quitter : le temps de jeu est rangé d'abord.
   if (ecran === 'jeu' || ecran === 'pause') rangerTemps();
   if (!enArriere) origines[vers] = ecran;
-  if (vers === 'aide') sujet = 0;
   if (vers === 'heros' && ecran === 'titre' && !creation && !partie())
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
@@ -259,9 +292,12 @@ function montrer(): void {
       nom: p ? NOMS[p.heros] : '',
     });
   } else if (ecran === 'heros') {
-    $('#heros').innerHTML = htmlHeros(herosVu);
+    const ouvert = ouvertAuJoueur(herosVu);
+    $('#heros').innerHTML = htmlHeros(herosVu, ouvertAuJoueur);
+    $('.heros').classList.toggle('a-gagner', !ouvert);
+    $<HTMLButtonElement>('[data-fait=choisir]').disabled = !ouvert;
     $('#forces').innerHTML = htmlForces(herosVu);
-    $('#arme').textContent = ARMES[herosVu];
+    $('#arme').textContent = (ouvert ? undefined : A_GAGNER[herosVu]) ?? ARMES[herosVu];
     $<HTMLImageElement>('#vedette').src = PIEDS[herosVu];
   } else if (ecran === 'carte' && p) {
     const ouvert = estOuvert(p, niveauVu);
@@ -285,9 +321,6 @@ function montrer(): void {
         : astuce(classement, onglet);
   } else if (ecran === 'options' || ecran === 'pause') {
     montrerOptions();
-  } else if (ecran === 'aide') {
-    $('#lecon').innerHTML = htmlLecon(sujet, aide());
-    $('#sujets').innerHTML = htmlSujets(sujet);
   } else if (ecran === 'gagne') {
     $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
     $('#butin').textContent = mission
@@ -481,11 +514,13 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
   },
   ouvrir: ouvrirPartie,
   effacer: () => {
+    retenirHeros();
     if (courante) parties.effacer(courante);
     courante = parties.recente?.id ?? null;
     aller('parties');
   },
   choisir: () => {
+    if (!ouvertAuJoueur(herosVu)) return;
     if (creation) {
       const neuve = nouvellePartie(crypto.randomUUID(), herosVu);
       // La place a pu être prise entre-temps par un autre appareil : la première libre ira bien.
@@ -553,6 +588,7 @@ function montrerOptions(): void {
   dire('son', !sons.muet);
   dire('musique', !sons.sansMusique);
   dire('secousses', !peintre.calme);
+  for (const p of document.querySelectorAll('.commandes')) p.textContent = aide();
   if (ecran === 'pause') {
     $('#titre-pause').textContent = LIEUX[niveauVu];
     $('#rappel').innerHTML = htmlRappel(niveauVu);
@@ -563,17 +599,14 @@ $('#ecrans').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button, a');
   if (!b) return;
   sons.reveiller();
-  const { va, fait, sujet: lu, heros, niveau, monde: page, partie: id, jeter } = b.dataset;
+  const { va, fait, heros, niveau, monde: page, partie: id, jeter } = b.dataset;
   manquePlace = false;
   panne = null;
   if (jeter) {
     courante = jeter;
     aller('effacer');
   } else if (page) voirMonde(Number(page));
-  else if (lu) {
-    sujet = Number(lu);
-    rafraichir();
-  } else if (va) aller(va as Ecran);
+  else if (va) aller(va as Ecran);
   else if (fait) {
     e.preventDefault();
     FAIT[fait]?.(b);
@@ -611,7 +644,7 @@ window.addEventListener('online', () => void parties.synchroniser());
 window.addEventListener('blur', pause);
 window.addEventListener('gamepaddisconnected', pause);
 window.addEventListener('gamepadconnected', () => {
-  if (ecran === 'aide') rafraichir();
+  if (ecran === 'options') montrerOptions();
 });
 
 // Le dernier appareil touché décide des commandes affichées.
@@ -718,6 +751,7 @@ function pas(c: Commande): void {
     butin = !BROUILLON && avant !== null && !(niveauVu in avant.niveaux);
     const reussies = avant ? jourDe(avant).reussies : 0;
     avancerPartie((p) => finirMission(finir(p, niveauVu, monde), niveauVu, monde));
+    retenirHeros();
     const apres = partie();
     mission = apres !== null && jourDe(apres).reussies > reussies;
   }

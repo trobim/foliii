@@ -11,6 +11,8 @@ const OUVERTS = JEUX.filter((j) => j.ouvert);
 const enLigneVraiment = () =>
   navigator.onLine && !OUVERTS.some((j) => j.adresse === window.location.pathname);
 
+export type EtatHorsLigne = 'pret' | 'encours' | 'absent';
+
 /** Quels jeux s'ouvrent en ce moment : tous avec le réseau, sinon ceux gardés sur l'appareil. */
 export function useHorsLigne() {
   const [{ enLigne, gardees }, setEtat] = useState(() => ({
@@ -30,8 +32,13 @@ export function useHorsLigne() {
       arreter();
     };
   }, []);
+  const etat: EtatHorsLigne = OUVERTS.every((j) => gardees.has(j.adresse))
+    ? 'pret'
+    : enLigne && 'serviceWorker' in navigator
+      ? 'encours'
+      : 'absent';
   return {
     joignable: (jeu: Jeu) => enLigne || gardees.has(jeu.adresse),
-    toutPret: OUVERTS.every((j) => gardees.has(j.adresse)),
+    etat,
   };
 }

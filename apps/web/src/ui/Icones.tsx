@@ -78,6 +78,22 @@ export function IconeMenu({ classe }: Props) {
   );
 }
 
+/** Roue dentée (menu de la page des jeux). */
+export function IconeReglages({ classe }: Props) {
+  return (
+    <svg {...base(classe)}>
+      <path
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+        fillRule="evenodd"
+        d="M9.19 4.94L9.81 2.04L14.19 2.04L14.81 4.94L15 5.02L17.49 3.41L20.59 6.51L18.98 9L19.06 9.19L21.96 9.81L21.96 14.19L19.06 14.81L18.98 15L20.59 17.49L17.49 20.59L15 18.98L14.81 19.06L14.19 21.96L9.81 21.96L9.19 19.06L9 18.98L6.51 20.59L3.41 17.49L5.02 15L4.94 14.81L2.04 14.19L2.04 9.81L4.94 9.19L5.02 9L3.41 6.51L6.51 3.41L9 5.02ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"
+      />
+    </svg>
+  );
+}
+
 /** Les dessins de bouton communs à tous les jeux (packages/navigateur). */
 export function IconeCommune({ nom, classe }: Props & { nom: Icone }) {
   return (

@@ -25,6 +25,7 @@ import {
   type PotId,
   type RecolteId,
 } from '@foliii/content';
+import { enPhrase, t } from '@foliii/langues';
 import { HEURE, MINUTE, borne, modifierCochon, trouverCochon } from './etat';
 import { casesCultures } from './extensions';
 import { satisfaireEnvie } from './envies';
@@ -65,10 +66,11 @@ const fruitDe = (id: unknown) => FRUITS.find((f) => f.id === id);
 /** « 25 min », « 1 h », « 1 h 30 min » : un temps qui reste, arrondi à la minute du dessus. */
 export function dureeCulture(ms: number): string {
   const m = Math.max(1, Math.ceil(Math.max(0, ms) / MINUTE));
-  if (m < 60) return `${m} min`;
+  if (m < 60) return t('{n} min', { n: m });
   const h = Math.floor(m / 60);
   const r = m % 60;
-  return r === 0 ? `${h} h` : `${h} h ${r} min`;
+  const heures = t('{n} h', { n: h });
+  return r === 0 ? heures : `${heures} ${t('{n} min', { n: r })}`;
 }
 
 /** L'étape d'une parcelle qui a poussé de cette part (0 à 1) de son temps (ETAPES_POTAGER). */
@@ -298,7 +300,7 @@ function semer(
       { legume: l.id, planteLe: t },
     ),
     message: message('potager.plante', {
-      type: l.nom.toLowerCase(),
+      type: enPhrase(l.nom),
       duree: dureeCulture(l.pousseMinutes * MINUTE),
     }),
   };
@@ -331,7 +333,7 @@ function recolterSemis(
       stock: ajouterStock(ferme.stock, e.legume, n),
       xp: ferme.xp + XP.recolte,
     }),
-    message: message('potager.recolte', { n, type: legumeDe(e.legume)!.nom.toLowerCase() }),
+    message: message('potager.recolte', { n, type: enPhrase(legumeDe(e.legume)!.nom) }),
   };
 }
 
@@ -386,7 +388,7 @@ export function planterArbre(ferme: Ferme, n: number, arbre: ArbreId, t: number)
     ok: true,
     ferme: { ...ferme, verger, pieces: ferme.pieces - a.prix, xp: ferme.xp + XP.plantation },
     message: message('verger.plante', {
-      type: a.nom.toLowerCase(),
+      type: enPhrase(a.nom),
       duree: dureeCulture(CROISSANCE),
     }),
   };

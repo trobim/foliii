@@ -64,6 +64,25 @@ export function niveauActuel(partie: PartieMetal): NiveauMetal {
   return ouverts.find((n) => !(n in partie.niveaux)) ?? ouverts.at(-1) ?? NIVEAUX_METAL[0];
 }
 
+/** Les héros à gagner : chacun rejoint la bande quand le boss de ce niveau est battu. */
+export const HEROS_A_GAGNER: Partial<Record<Heros, NiveauMetal>> = {
+  mimou: 'volcan',
+  poupi: 'espace',
+};
+/**
+ * Un héros gagné sert dans toutes les parties. `gagnes` : ceux que l'appareil a déjà vus, pour
+ * qu'effacer une partie n'en fasse perdre aucun.
+ */
+export function herosOuvert(
+  heros: Heros,
+  parties: readonly (PartieMetal | null)[],
+  gagnes: readonly string[] = [],
+): boolean {
+  const niveau = HEROS_A_GAGNER[heros];
+  if (!niveau || gagnes.includes(heros)) return true;
+  return parties.some((p) => p !== null && (p.heros === heros || niveau in p.niveaux));
+}
+
 export function scoreTotal(partie: PartieMetal): number {
   const finis = Object.values(partie.niveaux).reduce((s, n) => s + n.score, 0);
   return Math.max(finis, partie.enCours?.score ?? 0);

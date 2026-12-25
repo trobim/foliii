@@ -33,7 +33,8 @@ def medaillon(img, cx, cy, rayon, fond):
     marge = round(c / ech)
     # La planche peut finir avant le médaillon : on agrandit la toile.
     toile = np.pad(img, ((marge, marge), (marge, marge), (0, 0)))
-    tete = reduire(toile, (cx, cy, cx + 2 * marge + 4, cy + 2 * marge + 4), ech)[:cote, :cote]
+    cadre = 2 * marge + max(4, round(1 / ech))
+    tete = reduire(toile, (cx, cy, cx + cadre, cy + cadre), ech)[:cote, :cote]
     y, x = np.mgrid[:cote, :cote]
     d = np.hypot(x - c, y - c)
     m = np.zeros((cote, cote, 4), np.uint8)
@@ -90,6 +91,35 @@ for heros in ("popcorn", "chocolat"):
     ajouter([f"{heros}-{p}" for p in ("repos", "course1", "course3", "saut")], images[:4], "tete")
     ajouter([f"{heros}-ko"], images[5:])
     sprites[f"{heros}-arme"] = (images[4], *pivot)
+
+# Mimou et Poupi : hauteur du corps (flamme et cornes comprises), arme, portrait, puis l'échelle de
+# leur élan (ruée, glissade) et du héros sonné, dessinés plus grands sur leur planche.
+NOUVEAUX = {
+    "mimou": (72, (-13, 0.07, (17, 20)), (566, 330, 186, (120, 44, 40)), 0.104, 260),
+    "poupi": (75, (-8, 0.056, (12, 18)), (500, 330, 186, (40, 74, 104)), 0.132, 300),
+}
+for heros, (haut, (penche, echelle, pivot), tete, action, grand) in NOUVEAUX.items():
+    img = detourer(f"MH-{heros}-plein")
+    boite = morceaux(img, 1)[0]
+    plein = palette([reduire(img, boite, grand / (boite[3] - boite[1]))], 64)[0]
+    Image.fromarray(plein).save(SORTIE / f"{heros}.png", optimize=True)
+    ajouter([f"{heros}-portrait"], [medaillon(img, *tete)])
+    corps = detourer(f"MH-{heros}-corps")
+    boites = ranger(morceaux(corps, 4), [4])
+    ech = haut / (boites[0][3] - boites[0][1])
+    images = [sans_poussiere(reduire(corps, b, ech)) for b in boites]
+    actions = detourer(f"MH-{heros}-actions")
+    images += [
+        sans_poussiere(reduire(actions, b, action))
+        for b in sorted(morceaux(actions, 2))
+    ]
+    arme = Image.fromarray(np.clip(detourer(f"MH-{heros}-arme"), 0, 255).astype(np.uint8), "RGBA")
+    arme = np.asarray(arme.rotate(penche, resample=Image.Resampling.BICUBIC)).astype(np.float32)
+    images.append(sans_poussiere(reduire(arme, morceaux(arme, 1)[0], echelle)))
+    palette(images, 80)
+    ajouter([f"{heros}-{p}" for p in ("repos", "course1", "course3", "saut")], images[:4], "tete")
+    ajouter([f"{heros}-elan", f"{heros}-ko"], images[4:6])
+    sprites[f"{heros}-arme"] = (images[6], *pivot)
 
 img = detourer("MS-ennemis")
 boites = ranger(morceaux(img, 12), [4, 4, 4])

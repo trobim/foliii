@@ -1,6 +1,6 @@
 import { MEDAILLES_METAL, NIVEAUX_METAL } from '@foliii/protocol';
 import type { MedailleMetal, NiveauMetal, PartieMetal } from '@foliii/protocol';
-import { t, traduire, traduireListe } from '@foliii/langues';
+import { remplir, t, traduire } from '@foliii/langues';
 import type { Heros, Monde } from '../regles';
 import { estOuvert, FORCES, MONDES, niveauActuel, NIVEAUX, scoreTotal } from '../regles';
 
@@ -17,10 +17,22 @@ export const image = (nom: string): string => IMAGES[`./images/${nom}.webp`] ?? 
 const img = (nom: string, classe = ''): string =>
   `<img src="${image(nom)}" alt="" class="${classe}" />`;
 
-export const NOMS: Record<Heros, string> = { popcorn: 'POPCORN', chocolat: 'CHOCOLAT' };
+export const NOMS: Record<Heros, string> = {
+  popcorn: 'POPCORN',
+  chocolat: 'CHOCOLAT',
+  mimou: 'MIMOU',
+  poupi: 'POUPI',
+};
 export const ARMES: Record<Heros, string> = traduire({
   popcorn: 'Mitraillette à popcorn, double saut',
   chocolat: 'Lance-roquettes, encaisse tout',
+  mimou: 'Brûle tout de près. Saut deux fois : elle fonce !',
+  poupi: 'Gèle et grimpe dessus. Saut deux fois : il glisse !',
+});
+/** Comment gagner un héros encore caché. */
+export const A_GAGNER: Partial<Record<Heros, string>> = traduire({
+  mimou: 'Bats le Roi Citrouille au volcan, et Mimou te rejoint !',
+  poupi: 'Bats l’Empereur Chou dans l’espace, et Poupi te rejoint !',
 });
 export const LIEUX: Record<NiveauMetal, string> = traduire({
   potager: 'POTAGER',
@@ -117,17 +129,17 @@ export function htmlParties(liste: (PartieMetal | null)[], choisie: string | nul
     .join('');
 }
 
-export function htmlHeros(choisi: Heros): string {
-  const libres = (Object.keys(NOMS) as Heros[]).map(
-    (h) => `<button class="cadre" type="button" data-heros="${h}" aria-pressed="${h === choisi}">
-      ${img(`portrait-${h}`, 'portrait')}<strong>${NOMS[h]}</strong></button>`,
-  );
-  // Mimou et Poupi : une surprise pour plus tard.
-  const surprises = [1, 2].map(
-    (i) => `<div class="cadre ferme" role="img" aria-label="${t('Héros mystère')}">
-      ${img(`ombre-${i}`, 'portrait')}<strong>???</strong></div>`,
-  );
-  return [...libres, ...surprises].join('');
+/** Un héros à gagner reste une ombre ; le toucher dit comment le débloquer. */
+export function htmlHeros(choisi: Heros, ouvert: (h: Heros) => boolean): string {
+  return (Object.keys(NOMS) as Heros[])
+    .map((h) => {
+      const libre = ouvert(h);
+      return `<button class="cadre ${libre ? '' : 'ferme'}" type="button" data-heros="${h}"
+        aria-pressed="${h === choisi}" ${libre ? '' : `aria-label="${remplir(t('{nom}, à débloquer'), { nom: NOMS[h] })}"`}>
+        ${img(`${libre ? 'portrait' : 'ombre'}-${h}`, 'portrait')}
+        <strong>${NOMS[h]}</strong></button>`;
+    })
+    .join('');
 }
 
 export function htmlForces(heros: Heros): string {
@@ -178,55 +190,6 @@ export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
   return t('Record : {n}', { n: nombre(finis.score) });
 }
 
-/** L'aide : une image à toucher par sujet. Le texte du premier dépend des commandes utilisées. */
-const AIDE: readonly { image: string; titre: string; texte?: string }[] = traduireListe([
-  { image: 'tete-popcorn', titre: 'Commandes' },
-  {
-    image: 'vie',
-    titre: 'Vie',
-    texte: 'Les légumes écrasés lâchent parfois une carotte. Croque-la : elle soigne.',
-  },
-  {
-    image: 'vitesse',
-    titre: 'Solo',
-    texte: 'Tape des légumes pour charger ta guitare. Pleine, elle fait tout sauter autour de toi.',
-  },
-  {
-    image: 'engrenage',
-    titre: 'Écrous d’or',
-    texte: 'Ramasse-les : ton arme tape plus fort. Enchaîne, car la jauge se vide toute seule !',
-  },
-  {
-    image: 'drapeau',
-    titre: 'Reprise',
-    texte: 'Tu tombes ? Tu repars du dernier point de reprise. Quitter ne le fait pas perdre.',
-  },
-  {
-    image: 'citrouille',
-    titre: 'Citrouilles',
-    texte: 'Trois par niveau : le finir, ne jamais tomber, écraser assez de légumes.',
-  },
-  {
-    image: 'arme-pois',
-    titre: 'Mission',
-    texte: 'Une par jour, en haut de la carte. Réussie, tu commences un niveau avec une arme rare.',
-  },
-  {
-    image: 'force',
-    titre: 'Boss',
-    texte: 'Un nouveau boss battu, et ton arme devient plus forte pour toujours.',
-  },
-]);
-export function htmlLecon(k: number, commandes: string): string {
-  const { image: dessin, titre, texte } = AIDE[k]!;
-  return `${img(dessin)}<h2>${titre}</h2><p>${texte ?? commandes}</p>`;
-}
-export const htmlSujets = (k: number): string =>
-  AIDE.map(
-    (a, i) => `<button class="cadre" type="button" data-sujet="${i}" aria-label="${a.titre}"
-      aria-pressed="${i === k}">${img(a.image)}</button>`,
-  ).join('');
-
 /** Pause : ce qu'il faut faire dans ce niveau. */
 export const htmlRappel = (niveau: NiveauMetal): string =>
   `${img(`vue-${niveau}`)}<p>${NIVEAU[niveau]?.phrase ?? ''}</p>`;
@@ -248,18 +211,21 @@ export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): stri
 
 /** Un moment de l'histoire, au lieu de l'arme, quand son boss tombe pour la première fois. */
 export const FINS: Partial<Record<NiveauMetal, string>> = traduire({
-  volcan: 'Le Roi est cuit, bravo ! Mais au loin, un train siffle…',
+  volcan: 'Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…',
   ciel: 'Le ciel est à nous ! Mais tout là-haut, une base spatiale clignote…',
-  espace: 'La couronne est tombée, le foin est sauvé, et toute la galaxie chante du metal. Bravo !',
+  espace: 'Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.',
+});
+
+const GROS_COUPS: Record<Heros, string> = traduire({
+  popcorn: 'Nouveau : du popcorn géant au caramel !',
+  chocolat: 'Nouveau : une roquette géante tous les 3 tirs !',
+  mimou: 'Nouveau : des flammes géantes !',
+  poupi: 'Nouveau : une boule géante qui roule sur tout le monde !',
 });
 
 /** Ce que gagne le héros quand il bat un boss pour la première fois. */
-export function phraseArme(heros: Heros, force: number): string {
-  if (force > 1) return t('Ton arme tire encore plus de gros coups !');
-  return heros === 'popcorn'
-    ? t('Nouveau : du popcorn géant au caramel !')
-    : t('Nouveau : une roquette géante tous les 3 tirs !');
-}
+export const phraseArme = (heros: Heros, force: number): string =>
+  force > 1 ? t('Ton arme tire encore plus de gros coups !') : GROS_COUPS[heros];
 
 export function htmlBilan(m: Monde): string {
   const s = Math.round(m.t / 60);

@@ -1235,5 +1235,10 @@
   "Les Andes": "Die Anden",
   "{nom} a un nouvel ami lama 🦙": "{nom} hat einen neuen Lama-Freund 🦙",
   "Village": "Dorf",
-  "La course": "Das Rennen"
+  "La course": "Das Rennen",
+  "{n} jours": "{n} Tage",
+  "{n} h": "{n} Std",
+  "{n} min": "{n} Min",
+  "{a} et {b}": "{a} und {b}",
+  "Reposer": "Aufstellen"
 }

@@ -78,7 +78,7 @@ export function remplir(
       const valeur = valeurs[cle];
       if (valeur === undefined) return tout;
       if (un === undefined) return String(valeur);
-      return estSingulier(Number(String(valeur).replace(/[^\d.-]/g, ''))) ? un : plusieurs!;
+      return estSingulier(Number(String(valeur).replace(/\D/g, ''))) ? un : plusieurs!;
     },
   );
 }

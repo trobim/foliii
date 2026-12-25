@@ -746,7 +746,7 @@
   "Mi-Braise, mi-Abyssin : une flamme danse dans chaque rosette.": "Half Ember, half Abyssinian: a flame dances in every rosette.",
   "Bougie": "Candle",
   "Mi-Braise, mi-Couronné : sa couronne ne s’éteint jamais.": "Half Ember, half Crested: its crown never goes out.",
-  "Bouillotte": "Hottie",
+  "Bouillotte": "Toasty",
   "Mi-Braise, mi-Teddy : le meilleur coussin de l’hiver.": "Half Ember, half Teddy: the best cushion of the winter.",
   "Dragonnet": "Dragonet",
   "Mi-Braise, mi-Rex : il ronfle, et ça fait des étincelles.": "Half Ember, half Rex: it snores, and sparks fly.",
@@ -1235,5 +1235,10 @@
   "Les Andes": "The Andes",
   "{nom} a un nouvel ami lama 🦙": "{nom} has a new llama friend 🦙",
   "Village": "Village",
-  "La course": "The race"
+  "La course": "The race",
+  "{n} jours": "{n} days",
+  "{n} h": "{n} h",
+  "{n} min": "{n} min",
+  "{a} et {b}": "{a} and {b}",
+  "Reposer": "Put back"
 }
