@@ -1,45 +1,30 @@
 {
- "contexte": "Gameplay screen, vertical phone, of an original 2D scrolling game for children aged 10 to 13, from the same studio as the reference pictures. No written words except the number in the counter. The picture fills the canvas edge to edge, no phone frame, no border. No diagonal suburban street, no bicycle, no newspapers.",
+ "contexte": "This is an EDIT of the FIRST reference picture, a game screen. Keep everything not mentioned exactly the same: style, camera, light, places, interface.",
  "rendus": [
   {
-   "id": "TRI-8-feutrine-village",
+   "id": "TRI-9-feutrine-port",
    "ratio": "9:16",
    "references": [
-    "monde-pop.png",
-    "feutrine.png",
-    "trike-feutrine.png"
+    "../rendus/TRI-8-feutrine-port.png"
    ],
-   "texte": "The FIRST reference is a painted world of our own game: use EXACTLY its art style, materials, colours, light, level of detail and its camera, seen from high above. The SECOND reference shows our characters: Popcorn is the first guinea pig. The THIRD reference shows the tricycle seen from above: keep its construction and direction, but paint it in the style of the first reference.\nOne wide winding road runs from the bottom edge to the top edge of the screen and clearly continues beyond both. It takes about 45% of the width.\nOn the road, in the lower half: Popcorn's TRICYCLE seen from above, riding UPWARDS, about 30% of the picture width: one front wheel at the top, wide handlebar, Popcorn's round head with blue-grey eye patches, white stripe and pink ears, white back, and right behind the square red and white striped popcorn cart, open, full of golden popcorn, one wheel on each side. Exactly three wheels.\nExactly three customers at the edges of the road, whole chubby bodies with feet, each about 15% of the picture width, standing in a soft glowing yellow circle on the ground, holding a striped red and white cone. The first one, right beside the cart, is being served: popcorn pieces fly from the cart into its cone, small red heart above. The two others, further up on alternate sides, wait with EMPTY cones. On the road ahead, far from the tricycle: one blue puddle and one cheeky pigeon. Nothing else on the road.\nInterface: small cream pill at top left with a popcorn cone icon and the number 8, one round cream pause button at top right. SCENE: a flowery village: small cottages with round and pointed roofs, striped market stalls, fences, flower beds, round trees, a stream passing under a little bridge of the road. Customers: a hedgehog (served), a frog, a mole with glasses. Soft needle-felt plush look, no outlines, not paper."
+   "texte": "Remove the extra small wheel that sticks out under the bottom of the popcorn cart: the tricycle has exactly three wheels, one at the front (top) and one on each side of the cart. The hedgehog's yellow circle lies on a small round wooden platform attached to the boardwalk, so the hedgehog doesn't stand on the water."
   },
   {
-   "id": "TRI-8-feutrine-port",
+   "id": "TRI-9-cartoon-port",
    "ratio": "9:16",
    "references": [
-    "monde-pop.png",
-    "feutrine.png",
-    "trike-feutrine.png"
+    "../rendus/TRI-8-cartoon-port.png"
    ],
-   "texte": "The FIRST reference is a painted world of our own game: use EXACTLY its art style, materials, colours, light, level of detail and its camera, seen from high above. The SECOND reference shows our characters: Popcorn is the first guinea pig. The THIRD reference shows the tricycle seen from above: keep its construction and direction, but paint it in the style of the first reference.\nOne wide winding road runs from the bottom edge to the top edge of the screen and clearly continues beyond both. It takes about 45% of the width.\nOn the road, in the lower half: Popcorn's TRICYCLE seen from above, riding UPWARDS, about 30% of the picture width: one front wheel at the top, wide handlebar, Popcorn's round head with blue-grey eye patches, white stripe and pink ears, white back, and right behind the square red and white striped popcorn cart, open, full of golden popcorn, one wheel on each side. Exactly three wheels.\nExactly three customers at the edges of the road, whole chubby bodies with feet, each about 15% of the picture width, standing in a soft glowing yellow circle on the ground, holding a striped red and white cone. The first one, right beside the cart, is being served: popcorn pieces fly from the cart into its cone, small red heart above. The two others, further up on alternate sides, wait with EMPTY cones. On the road ahead, far from the tricycle: one blue puddle and one cheeky pigeon. Nothing else on the road.\nInterface: small cream pill at top left with a popcorn cone icon and the number 8, one round cream pause button at top right. SCENE: a little harbour: the road is a wooden boardwalk with the blue sea on the left with rowing boats and a sailing boat, sand on the right with fishermen's cottages, striped stalls, palm trees, crates, life rings, a red and white lighthouse. Customers: an orange and cream guinea pig (served), a hedgehog, a tortoise. Soft needle-felt plush look, no outlines, not paper."
+   "texte": "Remove the extra small wheel that sticks out under the bottom of the popcorn cart: the tricycle has exactly three wheels, one at the front (top) and one on each side of the cart. "
   },
   {
-   "id": "TRI-8-cartoon-village",
+   "id": "TRI-9-cartoon-village",
    "ratio": "9:16",
    "references": [
-    "monde-guard.png",
-    "cartoon.png",
-    "trike-cartoon.png"
+    "../rendus/TRI-8-cartoon-village.png",
+    "trike-cartoon2.png"
    ],
-   "texte": "The FIRST reference is a painted world of our own game: use EXACTLY its art style, materials, colours, light, level of detail and its camera, seen from high above. The SECOND reference shows our characters: Popcorn is the first guinea pig. The THIRD reference shows the tricycle seen from above: keep its construction and direction, but paint it in the style of the first reference.\nOne wide winding road runs from the bottom edge to the top edge of the screen and clearly continues beyond both. It takes about 45% of the width.\nOn the road, in the lower half: Popcorn's TRICYCLE seen from above, riding UPWARDS, about 30% of the picture width: one front wheel at the top, wide handlebar, Popcorn's round head with blue-grey eye patches, white stripe and pink ears, white back, and right behind the square red and white striped popcorn cart, open, full of golden popcorn, one wheel on each side. Exactly three wheels.\nExactly three customers at the edges of the road, whole chubby bodies with feet, each about 15% of the picture width, standing in a soft glowing yellow circle on the ground, holding a striped red and white cone. The first one, right beside the cart, is being served: popcorn pieces fly from the cart into its cone, small red heart above. The two others, further up on alternate sides, wait with EMPTY cones. On the road ahead, far from the tricycle: one blue puddle and one cheeky pigeon. Nothing else on the road.\nInterface: small cream pill at top left with a popcorn cone icon and the number 8, one round cream pause button at top right. SCENE: a flowery village: small cottages with round and pointed roofs, striped market stalls, fences, flower beds, round trees, a stream passing under a little bridge of the road. Customers: a hedgehog (served), a frog, a mole with glasses. Hand-painted cartoon with dark brown outlines, not paper."
-  },
-  {
-   "id": "TRI-8-cartoon-port",
-   "ratio": "9:16",
-   "references": [
-    "monde-guard.png",
-    "cartoon.png",
-    "trike-cartoon.png"
-   ],
-   "texte": "The FIRST reference is a painted world of our own game: use EXACTLY its art style, materials, colours, light, level of detail and its camera, seen from high above. The SECOND reference shows our characters: Popcorn is the first guinea pig. The THIRD reference shows the tricycle seen from above: keep its construction and direction, but paint it in the style of the first reference.\nOne wide winding road runs from the bottom edge to the top edge of the screen and clearly continues beyond both. It takes about 45% of the width.\nOn the road, in the lower half: Popcorn's TRICYCLE seen from above, riding UPWARDS, about 30% of the picture width: one front wheel at the top, wide handlebar, Popcorn's round head with blue-grey eye patches, white stripe and pink ears, white back, and right behind the square red and white striped popcorn cart, open, full of golden popcorn, one wheel on each side. Exactly three wheels.\nExactly three customers at the edges of the road, whole chubby bodies with feet, each about 15% of the picture width, standing in a soft glowing yellow circle on the ground, holding a striped red and white cone. The first one, right beside the cart, is being served: popcorn pieces fly from the cart into its cone, small red heart above. The two others, further up on alternate sides, wait with EMPTY cones. On the road ahead, far from the tricycle: one blue puddle and one cheeky pigeon. Nothing else on the road.\nInterface: small cream pill at top left with a popcorn cone icon and the number 8, one round cream pause button at top right. SCENE: a little harbour: the road is a wooden boardwalk with the blue sea on the left with rowing boats and a sailing boat, sand on the right with fishermen's cottages, striped stalls, palm trees, crates, life rings, a red and white lighthouse. Customers: an orange and cream guinea pig (served), a hedgehog, a tortoise. Hand-painted cartoon with dark brown outlines, not paper."
+   "texte": "Remove the popcorn cart, the small tricycle and its rider at the bottom, and remove the white and grey guinea pig customer on the left. The road continues straight down over the bridge to the bottom edge. In the place of the cart, in the middle of the road beside the hedgehog, draw the tricycle of the SECOND reference picture, seen from above and riding upwards, about 30% of the picture width: front wheel at the top, handlebar, Popcorn white with blue-grey eye patches, and the square popcorn cart right behind at the bottom with one wheel on each side, no wheel underneath. Popcorn pieces fly from this cart to the hedgehog's cone."
   }
  ]
 }
