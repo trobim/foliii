@@ -275,7 +275,7 @@ import {
   toucherPoupi as toucherPoupiVue,
   type Lieu,
 } from './neige';
-import { estPageMonde, portailsDans, toucherSauvage } from './mondes';
+import { estPageMonde, toucherSauvage } from './mondes';
 import { FeteNeige, VoyageNeige, DUREE_VOYAGE_MS } from './VoyageNeige';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
@@ -2228,7 +2228,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** Le monde d'après la Neige où est le joueur (Mont Braise…), ou `null`. */
   const mondeIci = !enVisite && estMondeAventure(lieu) ? lieu : null;
   const vueMonde = mondeIci ? etatMonde(ferme, mondeIci, maintenant) : null;
-  const vueVolcan = etatMonde(ferme, 'volcan', maintenant);
+  const portailDe = (id: MondeAventureId) => {
+    const { ouvert, niveauDeblocage } = etatMonde(ferme, id, maintenant);
+    return { ouvert, niveau: niveauDeblocage };
+  };
+  const portailsMondes = {
+    volcan: portailDe('volcan'),
+    jungle: portailDe('jungle'),
+    espace: portailDe('espace'),
+  };
   const horsFerme = auMontGivre || mondeIci !== null;
 
   /* ---------- Tutoriel : premiers pas, proposition, cartes « Nouveau ! », guide ---------- */
@@ -2950,11 +2958,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             onToucherSauvage={toucherSauvageMonde}
             onToucherHeros={toucherHeros}
             onToucherRepaire={toucherRepaire}
-            onToucherPortail={toucherPortail}
-            portails={portailsDans(mondeIci).map((id) => {
-              const { ouvert, niveauDeblocage } = etatMonde(ferme, id, maintenant);
-              return { id, ouvert, niveau: niveauDeblocage };
-            })}
+            onToucherPortail={() => toucherPortail('ferme')}
             onAutre={fermerMenu}
             recentrer={recentrer}
             mouvementReduit={mouvementReduit}
@@ -3027,13 +3031,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 }
                 fleursDe={aSonPouvoir(fermeVue, 'chocolat') ? CHOCOLAT : null}
                 voleDe={aSonPouvoir(fermeVue, 'popcorn') ? 'popcorn' : null}
-                portailVolcan={
-                  enVisite ? null : { ouvert: vueVolcan.ouvert, niveau: vueVolcan.niveauDeblocage }
-                }
-                onToucherPortailVolcan={
-                  enVisite || enCacheCache || enModeConstruction
-                    ? undefined
-                    : () => toucherPortail('volcan')
+                portailsMondes={enVisite ? null : portailsMondes}
+                onToucherPortailMonde={
+                  enVisite || enCacheCache || enModeConstruction ? undefined : toucherPortail
                 }
               />
             )}
@@ -3137,9 +3137,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             onSauvage={toucherSauvageMonde}
             onHeros={toucherHeros}
             onRepaire={toucherRepaire}
-            onPortail={(vers) => {
+            onRentrer={() => {
               dernierAppui.current = null;
-              toucherPortail(vers);
+              toucherPortail('ferme');
             }}
           />
         </div>

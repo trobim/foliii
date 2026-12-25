@@ -6,7 +6,6 @@
 import {
   MONDES,
   MONDES_AVENTURE_IDS,
-  PORTAIL_DANS,
   TEXTES_MONDES,
   TYPES,
   estMondeAventure,
@@ -24,10 +23,6 @@ export const EMBLEMES: Readonly<Record<MondeAventureId, string>> = {
   jungle: '🍃',
   espace: '⭐',
 };
-
-/** Les portails posés dans un lieu : à la ferme, ou dans un monde carrefour (Mont Braise). */
-export const portailsDans = (lieu: 'ferme' | MondeAventureId): readonly MondeAventureId[] =>
-  MONDES_AVENTURE_IDS.filter((id) => PORTAIL_DANS[id] === lieu);
 
 /** Ce que fait un toucher sur un sauvage (mêmes choix qu'au Mont Givre). */
 export function toucherSauvage(

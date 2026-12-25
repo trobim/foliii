@@ -44,7 +44,7 @@ const NIVEAU_CONSTRUIRE = Math.min(...CONSTRUCTIONS.map(niveauAchat));
  * - `villageois` : le premier villageois qui attend à la barrière ;
  * - `terrain` : la pancarte du terrain à acheter (extensions) ;
  * - `porteGlace` : la porte de glace (monde Neige) ;
- * - `portailVolcan` : le portail du monde Volcan ;
+ * - `portailVolcan`, `portailJungle`, `portailEspace` : le portail de ce monde ;
  * - `cochonEnvie` : le cochon d'Inde qui a une envie en ce moment.
  */
 export type CibleSceneTuto =
@@ -59,6 +59,8 @@ export type CibleSceneTuto =
   | 'terrain'
   | 'porteGlace'
   | 'portailVolcan'
+  | 'portailJungle'
+  | 'portailEspace'
   | 'cochonEnvie';
 
 /**
@@ -431,25 +433,25 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
     id: 'jungle',
     titre: 'Nouveau : le Val Liane !',
     lignes: [
-      'Le portail de la Jungle est au Mont Braise.',
+      'Le portail de la Jungle est ouvert.',
       'Trouve les Liane cachées dans les feuilles.',
       'Chocolat y cherche son pouvoir.',
     ],
     bouton: 'Voir',
     declencheur: { genre: 'niveau', niveau: JUNGLE.niveauDeblocage },
-    cible: scene('portailVolcan'),
+    cible: scene('portailJungle'),
   },
   {
     id: 'espace',
     titre: 'Nouveau : la Baie des Comètes !',
     lignes: [
-      'Le portail de l’Espace est au Mont Braise.',
+      'Le portail de l’Espace est ouvert.',
       'Suis les Comète de planète en planète.',
       'Popcorn rêve d’y apprendre à voler.',
     ],
     bouton: 'Voir',
     declencheur: { genre: 'niveau', niveau: ESPACE.niveauDeblocage },
-    cible: scene('portailVolcan'),
+    cible: scene('portailEspace'),
   },
 ];
 

@@ -4,6 +4,7 @@ import {
   TEXTES_COURSE,
   TEXTES_MAISON,
   TEXTES_MARCHE,
+  MONDES_AVENTURE_IDS,
   TEXTES_MONDES,
   TEXTES_NEIGE,
   TYPES,
@@ -19,7 +20,7 @@ import { Illustration } from './Illustrations';
 import { nomAgrandir, type EvolutionCabane } from './MenuCabane';
 import { nomCulture, type GenreCulture } from './MenuCulture';
 import { Jauge, MiniJauge } from './Jauge';
-import { nomHeros, portailsDans } from './mondes';
+import { nomHeros } from './mondes';
 import { remplir, TI } from './textes';
 
 interface ChoixProps {
@@ -375,7 +376,7 @@ export function PorteClavier({
           {TEXTES_NEIGE.libelles.porte}
         </button>
       </div>
-      {portailsDans('ferme').map((id) => (
+      {MONDES_AVENTURE_IDS.map((id) => (
         <div key={id} className="cache-focus jeton-portail" data-evite-menu="">
           <button type="button" className="bouton bouton-nid" onClick={() => onToucher(id)}>
             {TEXTES_MONDES[id].libelles.portail}
@@ -394,7 +395,7 @@ export function MondeClavier({
   onSauvage,
   onHeros,
   onRepaire,
-  onPortail,
+  onRentrer,
 }: {
   monde: MondeAventureId;
   sauvages: readonly string[];
@@ -403,8 +404,8 @@ export function MondeClavier({
   onSauvage: (id: string) => void;
   onHeros: () => void;
   onRepaire: () => void;
-  /** Un portail : rentrer à la ferme, ou partir vers un monde posé ici. */
-  onPortail: (vers: 'ferme' | MondeAventureId) => void;
+  /** Le portail « Ferme ». */
+  onRentrer: () => void;
 }) {
   const L = TEXTES_MONDES[monde].libelles;
   return (
@@ -432,17 +433,7 @@ export function MondeClavier({
       <button type="button" className="bouton jeton-bouton" onClick={onRepaire}>
         {L.repaire}
       </button>
-      {portailsDans(monde).map((id) => (
-        <button
-          key={id}
-          type="button"
-          className="bouton jeton-bouton"
-          onClick={() => onPortail(id)}
-        >
-          {TEXTES_MONDES[id].libelles.portail}
-        </button>
-      ))}
-      <button type="button" className="bouton jeton-bouton" onClick={() => onPortail('ferme')}>
+      <button type="button" className="bouton jeton-bouton" onClick={onRentrer}>
         {L.rentrer}
       </button>
     </div>

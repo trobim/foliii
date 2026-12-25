@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** Départ vers les mondes d'aventure (Volcan, Jungle) par les jetons clavier de la scène. */
+/** Départ vers les mondes d'aventure (Volcan, Jungle, Espace) par les jetons clavier de la scène. */
 
 const CLE = 'foliii.ferme.v1';
 
@@ -12,12 +12,12 @@ export const lire = (page: Page) =>
   page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? 'null'), CLE);
 
 /**
- * Une ferme avec deux cochons d'Inde et `xp`, puis chaque portail de `portails`, l'un après l'autre.
+ * Une ferme avec deux cochons d'Inde et `xp`, puis départ par le portail `nom`.
  * `mondes` : ce qui est déjà fait dans les mondes (adoptions, héros).
  */
 export async function partirVers(
   page: Page,
-  { xp, portails, mondes }: { xp: number; portails: readonly string[]; mondes?: object },
+  { xp, nom, mondes }: { xp: number; nom: string; mondes?: object },
 ) {
   const T0 = Date.now();
   const cochon = (id: string, nom: string, sexe: string) => ({
@@ -67,10 +67,8 @@ export async function partirVers(
     [CLE, JSON.stringify(ferme)],
   );
   await page.goto('/farm/');
-  const portail = (name: string) =>
-    page.locator('.jeton-portail, .jeton-monde').getByRole('button', { name, exact: true });
-  const premier = portail(portails[0]!);
-  await expect(premier).toHaveCount(1, { timeout: 30_000 });
+  const portail = page.locator('.jeton-portail').getByRole('button', { name: nom, exact: true });
+  await expect(portail).toHaveCount(1, { timeout: 30_000 });
   if (mondes) {
     // La sauvegarde, remise à la dernière version par le jeu, avec ce qui est déjà fait.
     await expect.poll(async () => (await lire(page))?.version).toBeGreaterThan(5);
@@ -84,12 +82,9 @@ export async function partirVers(
       [CLE, JSON.stringify(f)],
     );
     await page.reload();
-    await expect(premier).toHaveCount(1, { timeout: 30_000 });
+    await expect(portail).toHaveCount(1, { timeout: 30_000 });
   }
-  for (const nom of portails) {
-    await expect(portail(nom)).toHaveCount(1, { timeout: 15_000 });
-    await appuyer(portail(nom));
-    await page.getByRole('button', { name: 'Partir', exact: true }).click();
-  }
+  await appuyer(portail);
+  await page.getByRole('button', { name: 'Partir', exact: true }).click();
   await expect(page.locator('.jeton-monde button').first()).toBeAttached({ timeout: 10_000 });
 }

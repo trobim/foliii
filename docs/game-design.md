@@ -1026,7 +1026,7 @@ Chiffres et textes : `packages/content/src/volcan.ts` (`VOLCAN`, `PIERRES_CHAUDE
 
 ### 11.6 Le Val Liane : le monde Jungle (25 décembre 2026)
 
-**La règle pour un enfant :** « Au niveau 14, un nouveau portail s'allume dans le monde Volcan. Au Val Liane, touche une Liane : elle file se cacher dans les feuilles. Trouve-la, puis aide Chocolat à la suivre de liane en liane. Après 2 Liane, le grand arbre se réveille : amène l'eau jusqu'à sa fleur géante, et Chocolat gagne son pouvoir ! »
+**La règle pour un enfant :** « Au niveau 14, le portail de la Jungle s'allume. Au Val Liane, touche une Liane : elle file se cacher dans les feuilles. Trouve-la, puis aide Chocolat à la suivre de liane en liane. Après 2 Liane, le grand arbre se réveille : amène l'eau jusqu'à sa fleur géante, et Chocolat gagne son pouvoir ! »
 
 Chiffres et textes : `packages/content/src/jungle.ts` (`JUNGLE`, `CACHETTES`, `LIANES`, `GRAND_ARBRE`, `FLEURS_CHOCOLAT`). Rendus `JUNGLE-0` à `JUNGLE-3` validés par Fabio le 25 décembre 2026. On y joue avec Chocolat.
 
@@ -1036,11 +1036,11 @@ Chiffres et textes : `packages/content/src/jungle.ts` (`JUNGLE`, `CACHETTES`, `L
 
 - Chocolat vit déjà à la ferme : elle ne « rejoint » pas, elle **gagne son pouvoir** (`rejoint: false`). Des fleurs poussent où elle marche à la ferme, puis s'effacent (`FleursChocolat.tsx`) ; c'est seulement joli, aucune règle n'en dépend. +120 XP et 150 pièces, une seule fois.
 - Chaque Liane adoptée durcit les jeux 1 et 2 ; adoptions et stock comme au Mont Braise. Une Liane adoptée : +30 XP.
-- Les quatre côtés de la ferme sont pris : le portail de la Jungle est dans le monde Volcan (`PORTAIL_DANS`).
+- Tous les portails sont à la ferme (décision de Fabio, 25 décembre 2026) : villageois à gauche, course au fond, Neige et Volcan à droite, Jungle et Espace devant (`horizonPlan.ts`).
 
 ### 11.7 La Baie des Comètes : le monde Espace (25 décembre 2026)
 
-**La règle pour un enfant :** « Au niveau 16, le dernier portail s'allume dans le monde Volcan. À la Baie des Comètes, touche une Comète : elle saute sur sa lune. Lance Popcorn entre les planètes pour la rejoindre, puis relie les constellations de mémoire. Après 2 Comète, la fusée est prête : rejoins la grande comète d'anneau en anneau, et Popcorn saura voler ! »
+**La règle pour un enfant :** « Au niveau 16, le portail de l'Espace s'allume. À la Baie des Comètes, touche une Comète : elle saute sur sa lune. Lance Popcorn entre les planètes pour la rejoindre, puis relie les constellations de mémoire. Après 2 Comète, la fusée est prête : rejoins la grande comète d'anneau en anneau, et Popcorn saura voler ! »
 
 Chiffres et textes : `packages/content/src/espace.ts` (`ESPACE`, `PLANETES`, `CONSTELLATIONS`, `CONSTELLATION`, `VOL`, `VOL_POPCORN`). Rendus `ESPACE-0` à `ESPACE-3` validés par Fabio le 25 décembre 2026. On y joue avec Popcorn.
 

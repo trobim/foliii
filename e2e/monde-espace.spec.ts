@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appuyer, lire, partirVers } from './mondes';
 
 /**
- * La Baie des Comètes : le portail de l'Espace est dans le monde Volcan. Lancer Popcorn entre les
+ * La Baie des Comètes : partir par le portail de l'Espace. Lancer Popcorn entre les
  * planètes jusqu'à la lune (au clavier : le bouton dit quand le tir est bon), puis gagner la
  * confiance de la Comète (deux champignons) ; elle vient à la ferme. Et la fusée : décoller,
  * quitter, revenir. Les règles et les robots sont testés dans
@@ -12,7 +12,7 @@ import { appuyer, lire, partirVers } from './mondes';
 const aLaBaie = (page: Page, adoptes = 0) =>
   partirVers(page, {
     xp: 10_325,
-    portails: ['Portail du Volcan', 'Portail de l’Espace'],
+    nom: 'Portail de l’Espace',
     ...(adoptes > 0 && { mondes: { espace: { adoptes } } }),
   });
 

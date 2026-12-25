@@ -27,17 +27,6 @@ export const MONDES_AVENTURE_IDS = [
 ] as const satisfies readonly MondeId[];
 export type MondeAventureId = (typeof MONDES_AVENTURE_IDS)[number];
 
-/**
- * Où est le portail de chaque monde : à la ferme, ou dans un autre monde (les quatre côtés de la
- * ferme sont pris). Le Mont Braise est un carrefour : la Jungle à sa gauche, l'Espace à sa
- * droite.
- */
-export const PORTAIL_DANS: Readonly<Record<MondeAventureId, 'ferme' | MondeAventureId>> = {
-  volcan: 'ferme',
-  jungle: 'volcan',
-  espace: 'volcan',
-};
-
 export interface ReglageMonde {
   monde: MondeId;
   /** Niveau du joueur qui ouvre le portail. */

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appuyer, lire, partirVers } from './mondes';
 
 /**
- * Le Val Liane : le portail de la Jungle est dans le monde Volcan. Trouver la Liane cachée dans
+ * Le Val Liane : partir par le portail de la Jungle. Trouver la Liane cachée dans
  * les feuilles, puis gagner sa confiance (un saut raté ne coûte rien, deux champignons) ; elle
  * vient à la ferme. Et le grand arbre de Chocolat : tourner un morceau de liane, quitter, revenir.
  * Les règles et les robots sont testés dans apps/web/src/minigames/jungle/logique.test.ts.
@@ -11,7 +11,7 @@ import { appuyer, lire, partirVers } from './mondes';
 const auValLiane = (page: Page, adoptes = 0) =>
   partirVers(page, {
     xp: 4100,
-    portails: ['Portail du Volcan', 'Portail de la Jungle'],
+    nom: 'Portail de la Jungle',
     ...(adoptes > 0 && { mondes: { jungle: { adoptes } } }),
   });
 

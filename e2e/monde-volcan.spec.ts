@@ -11,7 +11,7 @@ import { appuyer, lire, partirVers } from './mondes';
 const auMontBraise = (page: Page, adoptes = 0) =>
   partirVers(page, {
     xp: 2900,
-    portails: ['Portail du Volcan'],
+    nom: 'Portail du Volcan',
     ...(adoptes > 0 && { mondes: { volcan: { adoptes } } }),
   });
 

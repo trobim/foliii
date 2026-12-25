@@ -47,17 +47,13 @@ export interface SceneMondeProps {
   onToucherSauvage?: ((id: string) => void) | undefined;
   onToucherHeros?: (() => void) | undefined;
   onToucherRepaire?: (() => void) | undefined;
-  /** Les portails d'autres mondes posés ici (le Mont Braise est un carrefour). */
-  portails?: readonly { id: MondeAventureId; ouvert: boolean; niveau: number }[] | undefined;
-  /** Un portail : « Ferme » pour rentrer, ou celui d'un autre monde. */
-  onToucherPortail?: ((vers: 'ferme' | MondeAventureId) => void) | undefined;
+  /** Le portail « Ferme », pour rentrer. */
+  onToucherPortail?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
   recentrer?: number | undefined;
   mouvementReduit?: boolean | undefined;
 }
 
-/** Côtés des portails d'autres mondes, dans l'ordre (le fond est pris par « Ferme »). */
-const BORDS_PORTAILS = ['gauche', 'droite'] as const;
 const SANS_DECALAGE = { x: 0, z: 0 } as const;
 const RAYON_APPUI = 0.6 * ECHELLE_COCHON;
 const TAILLE_SOL_APPUI = 200;
@@ -74,7 +70,6 @@ export function SceneMonde({
   onToucherSauvage,
   onToucherHeros,
   onToucherRepaire,
-  portails = [],
   onToucherPortail,
   onAutre,
   recentrer,
@@ -135,25 +130,10 @@ export function SceneMonde({
         p={{ id: 'ferme', bord: 'fond', ...portailSur(ILE_MONDE, 'fond') }}
         ouvert
         niveau={null}
-        onToucher={onToucherPortail ? () => onToucherPortail('ferme') : onAutre}
+        onToucher={onToucherPortail ?? onAutre}
         onAutre={onAutre}
         mouvementReduit={mouvementReduit}
       />
-      {portails.map(({ id, ouvert, niveau }, k) => {
-        const bord = BORDS_PORTAILS[k % BORDS_PORTAILS.length]!;
-        return (
-          <PortailMonde
-            key={id}
-            palette={palette}
-            p={{ id, bord, ...portailSur(ILE_MONDE, bord) }}
-            ouvert={ouvert}
-            niveau={ouvert ? null : niveau}
-            onToucher={onToucherPortail && (() => onToucherPortail(id))}
-            onAutre={onAutre}
-            mouvementReduit={mouvementReduit}
-          />
-        );
-      })}
       {sauvages.map((s, k) => (
         <CochonDuMonde
           key={s.id}

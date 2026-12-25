@@ -1,8 +1,9 @@
 /**
  * Le pré sans fin (choix de Fabio, 25 décembre 2026, rendu BRUME-A4) : plus d'île qui flotte ni
  * de murs de nuages. Le sol en cases continue jusqu'à l'horizon et s'efface au loin dans une brume
- * pastel (Horizon.tsx). Les portails en pierre (l'arche des villageois) sont au milieu des quatre
- * côtés de la ferme, tournés vers elle, sans chemin pour y aller : tout passe par eux (villageois,
+ * pastel (Horizon.tsx). Les portails en pierre (l'arche des villageois) sont tous à la
+ * ferme (Fabio, 25 décembre 2026), le long de ses quatre côtés, tournés vers elle, sans chemin pour
+ * y aller : tout passe par eux (villageois,
  * course, mondes). Module pur (pas de Three.js) : testé seul.
  */
 import type { MondeId } from '@foliii/content';
@@ -38,24 +39,39 @@ const NORMALE: Readonly<Record<BordIle, readonly [number, number]>> = {
   devant: [0, 1],
 };
 
-/** Pose d'un portail au milieu du côté `bord`, tourné vers la ferme. */
-export function portailSur(ile: Ile, bord: BordIle): PosePorte {
-  const [nx, nz] = NORMALE[bord];
-  const r = rayonPortails(ile);
-  return { x: ile.centreX + nx * r, z: ile.centreZ + nz * r, angle: Math.atan2(-nx, -nz) };
+/** Écart de deux portails voisins au milieu de leur côté : la place de l'arche et de ses panneaux. */
+export function decalagePaire(ile: Ile): number {
+  return Math.max(2.3, ile.cote / 5);
 }
 
 /**
- * Les portails des mondes et des jeux. Les villageois ont le côté gauche (marchePlan.ts) ; la
- * course le fond, la Neige la droite ; devant, le prochain monde, encore éteint (Volcan).
+ * Pose d'un portail sur le côté `bord`, tourné vers la ferme : au milieu, ou décalé de `decalage`
+ * le long du côté (positif : vers la droite quand on regarde le portail depuis la ferme).
+ */
+export function portailSur(ile: Ile, bord: BordIle, decalage = 0): PosePorte {
+  const [nx, nz] = NORMALE[bord];
+  const r = rayonPortails(ile);
+  return {
+    x: ile.centreX + nx * r - nz * decalage,
+    z: ile.centreZ + nz * r + nx * decalage,
+    angle: Math.atan2(-nx, -nz),
+  };
+}
+
+/**
+ * Les portails des mondes et des jeux. Les villageois ont le côté gauche (marchePlan.ts), la course
+ * le fond ; les mondes vont deux par deux à droite puis devant, dans l'ordre où ils s'ouvrent.
  */
 export function portailsDe(ile: Ile): readonly PortailMonde[] {
-  const places: ReadonlyArray<readonly [IdPortail, BordIle]> = [
-    ['course', 'fond'],
-    ['neige', 'droite'],
-    ['volcan', 'devant'],
+  const d = decalagePaire(ile);
+  const places: ReadonlyArray<readonly [IdPortail, BordIle, number]> = [
+    ['course', 'fond', 0],
+    ['neige', 'droite', -d],
+    ['volcan', 'droite', d],
+    ['jungle', 'devant', -d],
+    ['espace', 'devant', d],
   ];
-  return places.map(([id, bord]) => ({ id, bord, ...portailSur(ile, bord) }));
+  return places.map(([id, bord, decalage]) => ({ id, bord, ...portailSur(ile, bord, decalage) }));
 }
 
 /**
