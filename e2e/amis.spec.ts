@@ -218,6 +218,8 @@ class FauxCopains {
       this.revision += 1;
       return [200, { revision: this.revision }];
     }
+    // Aucun cadeau du jour ouvert : la ferme le demande en arrivant, et n'a rien à donner.
+    if (chemin === '/cadeau-jour') return [200, { numero: 0, aOuvrir: true }];
     if (chemin === '/amis/nouvelles')
       return [
         200,
