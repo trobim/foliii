@@ -532,7 +532,7 @@ function rangerTemps(): void {
  * le plein écran qu'après un toucher. Safari sur iPhone refuse : tant pis.
  */
 function pleinEcran(e: PointerEvent): void {
-  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  if (e.pointerType !== 'touch' || document.fullscreenElement || debout.matches) return;
   // On quitte le jeu : inutile de faire clignoter l'écran.
   if ((e.target as Element).closest('[data-fait=partir]')) return;
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
@@ -698,6 +698,16 @@ window.addEventListener(
   { capture: true },
 );
 window.addEventListener('pointerup', pleinEcran, { capture: true });
+/** Le geste retour du téléphone sort du plein écran : on montre alors par où partir. */
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement || document.hidden || debout.matches) return;
+  if (ecran === 'jeu') pause();
+  else document.querySelector<HTMLElement>('.ecran:not([hidden]) .menu')?.click();
+});
+$('#tourner a').addEventListener('click', (e) => {
+  e.preventDefault();
+  FAIT.partir!(e.currentTarget as HTMLElement);
+});
 window.addEventListener('keydown', (e) => {
   sons.reveiller();
   if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -712,7 +722,11 @@ window.addEventListener('keydown', (e) => {
 });
 
 function flecheRetour(): void {
-  document.querySelector<HTMLElement>('.ecran:not([hidden]) :is(.retour, .fermer)')?.click();
+  document
+    .querySelector<HTMLElement>(
+      '.ecran:not([hidden]) :is(.retour:not([data-fait=partir]), .fermer)',
+    )
+    ?.click();
 }
 
 /** Haut et bas : le bouton d'à côté, sauf dans les records où ils font défiler la liste. */

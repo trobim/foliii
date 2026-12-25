@@ -12,7 +12,7 @@
 - **Pause** : le nom du niveau, le but à atteindre, le son et la musique, puis Reprendre (le plus visible), Rejouer si le jeu le proposait déjà, Carte, et Changer de jeu. Après une défaite dans Metal, Carte aussi.
 - **Son et musique** (Fabio, le même jour) : dans tous les jeux, un curseur pour la force et un interrupteur pour couper (`volumes.ts`). Curseur à zéro = coupé ; rallumer remet la force d’avant. « Son » ne coupe que les bruitages. Quand un jeu a plusieurs morceaux, on choisit dans une liste déroulante.
 - **Aide** (Pop) : une image par sujet, on touche l'image pour lire deux lignes.
-- **Sortir** : « Changer de jeu » est la seule sortie d'un jeu ; « Se déconnecter » n'existe que sur la page des jeux.
+- **Sortir** : « Changer de jeu » est la seule sortie d'un jeu ; « Se déconnecter » n'existe que sur la page des jeux. Dans Metal, Guard et Pop, une flèche en haut à gauche du premier écran y mène aussi (Fabio, même soir). Metal et Guard, en plein écran, cachent les boutons du téléphone : le geste retour y ouvre la pause ou le menu, et la page « Tourne ton téléphone » a son bouton « Changer de jeu ».
 
 **Les mesures communes** : boutons d'angle et croix de 56 px, à 12 px des bords ; titre de 26 px à la hauteur de la croix ; une icône au trait devant chaque mot (`icones.ts`) ; le même mot partout pour la même chose (Son, Musique, Classement, Carte).
 

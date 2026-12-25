@@ -22,6 +22,19 @@
     <main id="carte" class="ecran" hidden>
       <div id="chemin"></div>
       <header>
+        <a class="rond" href="/" data-partir aria-label="Retour aux jeux"
+          ><svg
+            class="icone"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5" /></svg
+        ></a>
         <p class="pastille" id="total"></p>
         <img id="titre" src="./src/images/logo.webp" alt="" />
         <button
@@ -92,6 +105,22 @@
     <div id="tourner">
       <img src="./src/images/popcorn-assis.webp" alt="" />
       <p>Tourne ton téléphone, le foin t’attend.</p>
+      <a class="petit" href="/" data-partir
+        ><svg
+          class="icone"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M7.5 7h9a4.5 4.5 0 0 1 4.3 5.8l-1 3.5a2.3 2.3 0 0 1-4 .8L14 15h-4l-1.8 2.1a2.3 2.3 0 0 1-4-.8l-1-3.5A4.5 4.5 0 0 1 7.5 7zM8 9.7v3M6.5 11.2h3M15.2 11.2h.01M17.5 11.2h.01"
+          /></svg
+        >Changer de jeu</a
+      >
     </div>
     <dialog id="fenetre" aria-label="Popcorn Guard"></dialog>
     <script type="module" src="./src/depart.ts"></script>
