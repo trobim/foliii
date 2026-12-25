@@ -531,6 +531,34 @@ describe('le supermarché gelé', () => {
     }
   });
 
+  it('collé derrière une caisse en plein blizzard, on s’en éloigne', () => {
+    const niveau: Niveau = {
+      ...VIDE,
+      glace: [{ x: 0, l: 900 }],
+      rafales: [{ x: 0, l: 900, force: -1.1 }],
+      obstacles: [{ type: 'sacs', x: 300 }],
+    };
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, niveau);
+      m.t = RAFALE.montee;
+      m.joueur.x = 337;
+      jouer(m, { droite: true }, 90);
+      expect(m.joueur.x).toBeGreaterThan(380);
+    }
+  });
+
+  it('le frigo qui redécolle ne ramène pas le héros passé à sa droite', () => {
+    const m = monde('chocolat', SALLE);
+    const frigo = ajouterEnnemi(m, 'frigo', 300, SOL);
+    frigo.etat = 'pose';
+    m.joueur.x = 390;
+    for (let i = 0; i < FRIGO.pose + FRIGO.accroupi + 20; i++) {
+      const { x } = m.joueur;
+      jouer(m, { droite: true }, 1);
+      expect(m.joueur.x).toBeGreaterThanOrEqual(x);
+    }
+  });
+
   it('le glaçon se brise avant que le pois ne souffre', () => {
     const m = monde();
     m.joueur.invincible = 9999;

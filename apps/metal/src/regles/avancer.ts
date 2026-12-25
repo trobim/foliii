@@ -73,6 +73,7 @@ export function avancer(m: Monde, c: Commande): void {
 
 function avancerFin(m: Monde): void {
   m.fin++;
+  m.vent = 0;
   const j = m.joueur;
   if (j.ko) {
     j.vx *= 0.94;
@@ -131,12 +132,13 @@ function avancerJoueur(m: Monde, c: Commande): void {
       const dehors = Math.abs(avantX - o.x) >= (o.l + BOITE_HEROS.l) / 2 - 5;
       if (dehors) {
         j.x = avantX;
-        j.vx = 0;
+        // Poussé par le vent contre une caisse, il garde l'élan pris dans l'autre sens.
+        if (j.vx * (o.x - avantX) > 0) j.vx = 0;
       }
     }
   // Personne ne passe derrière un boss : il pousse le héros devant lui.
   const boss = trouverBoss(m);
-  const passe = !boss || boss.y !== SOL || boss.etat === 'perce' || boss.etat === 'pose';
+  const passe = !boss || boss.y !== SOL || ['perce', 'pose', 'saute', 'tombe'].includes(boss.etat);
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
   // Il le repousse sans jamais le téléporter.
   const droite = Math.min(m.camera + m.largeurVue - 22, Math.max(limite, j.x - 7));
