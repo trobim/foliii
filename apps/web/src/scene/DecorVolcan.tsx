@@ -340,7 +340,23 @@ export function PetitVolcan({
         material={matPelage(T.volcan, T.volcanClair)}
         scale={[1, 1.5, 1]}
       />
-      <mesh geometry={GEO_COULEE} material={mat(T.laveSombre)} scale={[1, 1.5, 1]} />
+      {/* Le bord du cratère, et quelques gouttes de lave qui en débordent (rendu VOLCAN-1). */}
+      <mesh
+        geometry={GEO.tore}
+        material={matPelage(T.volcanClair, '#e0b8a8')}
+        position={[0, 1.38, 0]}
+        scale={[0.92, 1.1, 0.92]}
+      />
+      {[0.5, 1.5, 2.3, 3.6, 4.5, 5.6].map((a, k) => (
+        <mesh
+          key={a}
+          geometry={GEO.boule}
+          material={mat(T.laveSombre)}
+          position={[Math.sin(a) * 0.5, 1.27 - (k % 3) * 0.06, Math.cos(a) * 0.5]}
+          rotation={[Math.cos(a) * -0.3, 0, Math.sin(a) * 0.3]}
+          scale={[0.24, 0.42 + (k % 3) * 0.14, 0.2]}
+        />
+      ))}
       <mesh
         geometry={GEO_DISQUE}
         material={matLave()}
