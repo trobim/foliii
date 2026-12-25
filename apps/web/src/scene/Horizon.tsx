@@ -29,10 +29,26 @@ import { GEO, MAT_INVISIBLE, melange } from './partage';
 import { Pancarte, textureBrume } from './PorteGlace';
 import type { Palette } from './palettes';
 import type { Ile } from './plan';
-import { FONDU, portailsDe, type IdPortail, type PortailMonde as Pose } from './horizonPlan';
+import { GLSL_FONDU, UNIFORMES_FONDU } from './fondu';
+import { portailSur, portailsDe, type IdPortail, type PortailMonde as Pose } from './horizonPlan';
 import { GEO_HALO, OUVERTURE, PorteSecours, textureTourbillon } from './Porte';
 import { Modele } from './Modele';
 import { PORTE } from './portePlan';
+import { ORIGINES } from '@foliii/content';
+import { Foret } from './Foret';
+import { PanneauNom } from './PanneauNom';
+
+/** Nom et dessin du lieu où mène chaque portail (panneau à côté). */
+const LIEU: Readonly<Record<IdPortail | 'village', { nom: string; emoji: string }>> = {
+  village: { nom: 'Village', emoji: '🏠' },
+  course: { nom: 'La course', emoji: '🏁' },
+  neige: ORIGINES.neige,
+  volcan: ORIGINES.volcan,
+  espace: ORIGINES.espace,
+  jungle: ORIGINES.jungle,
+};
+/** Place du panneau, dans le repère du portail (son avant regarde la ferme). */
+const PLACE_PANNEAU = [-1.7, 0, 0.9] as const;
 
 /** Le pré : un très grand carré, assez grand pour que son bord soit toujours dans la brume. */
 const GEO_PRE = new PlaneGeometry(1, 1);
@@ -96,8 +112,8 @@ function materiauPre(): { m: MeshLambertMaterial; u: UniformesPre } {
     const u: UniformesPre = {
       uA: { value: new Color() },
       uB: { value: new Color() },
-      uBrume: { value: new Color() },
-      uRef: { value: 30 },
+      uBrume: UNIFORMES_FONDU.uBrume,
+      uRef: UNIFORMES_FONDU.uRef,
       uIle: { value: new Vector4() },
     };
     const m = new MeshLambertMaterial({
@@ -139,11 +155,7 @@ function materiauPre(): { m: MeshLambertMaterial; u: UniformesPre } {
         .replace(
           '#include <dithering_fragment>',
           `#include <dithering_fragment>
-          // Profondeur relative au point visé au centre de l'écran : le bas de l'écran reste plein,
-          // le haut (le loin, de quelque côté qu'on tourne) s'efface, très lentement (Fabio).
-          float k = clamp((vProf / uRef - ${(1 + FONDU.debut).toFixed(3)}) / ${FONDU.longueur.toFixed(3)}, 0.0, 1.0);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, uBrume, smoothstep(0.0, 0.6, k));
-          gl_FragColor.a *= 1.0 - smoothstep(0.2, 1.0, k);`,
+          ${GLSL_FONDU}`,
         );
     };
     m.customProgramCacheKey = () => 'pre-sans-fin';
@@ -214,9 +226,15 @@ export function Horizon({
   mouvementReduit = false,
 }: HorizonProps): JSX.Element {
   const portails = useMemo(() => portailsDe(ile), [ile]);
+  const village = portailSur(ile, 'gauche');
   return (
     <group name="pre-et-portails">
       <PreSansFin palette={palette} ile={ile} />
+      <Foret palette={palette} ile={ile} />
+      {/* Le portail des villageois est posé par Marche.tsx ; son panneau, ici. */}
+      <group position={[village.x, 0, village.z]} rotation={[0, village.angle, 0]}>
+        <PanneauNom palette={palette} {...LIEU.village} p={PLACE_PANNEAU} />
+      </group>
       {portails.map((p) => {
         const ouvert = p.id === 'course' ? course : p.id === 'neige' ? neigeOuverte : false;
         const toucher =
@@ -336,6 +354,7 @@ function PortailMonde({
           />
         </group>
       )}
+      <PanneauNom palette={palette} {...LIEU[p.id]} ferme={!ouvert} p={PLACE_PANNEAU} />
       {niveau !== null && <Pancarte palette={palette} niveau={niveau} p={[1.3, 0, 0.7]} r={0} />}
       <mesh
         name={`appui-portail-${p.id}`}
