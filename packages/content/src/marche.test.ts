@@ -203,8 +203,8 @@ describe('achats et niveaux', () => {
     }
   });
 
-  it('niveaux 1 à 10, XP cumulée croissante, un déblocage, un monde ou un cadeau chacun', () => {
-    expect(NIVEAUX.map((n) => n.niveau)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it('niveaux à la suite, XP cumulée croissante, un déblocage, un monde ou un cadeau chacun', () => {
+    expect(NIVEAUX.map((n) => n.niveau)).toEqual(NIVEAUX.map((_, i) => i + 1));
     expect(NIVEAUX[0]!.xp).toBe(0);
     for (let i = 1; i < NIVEAUX.length; i++) {
       expect(NIVEAUX[i]!.xp).toBeGreaterThan(NIVEAUX[i - 1]!.xp);

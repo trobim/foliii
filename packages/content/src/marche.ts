@@ -737,6 +737,7 @@ export interface Niveau {
  * Niveaux 8 à 10 (15 décembre 2026) : chaque marche un peu plus haute (+300, +350, +400 XP), vers
  * 6 h, 7 h 50 et 10 h de jeu (simulateur, sans les quêtes du jour) ; les quêtes du jour (50 XP par jour) aident ceux qui jouent un peu
  * chaque jour. Chacun donne un cadeau de pièces ; le niveau 10 ouvre le chemin de la Neige.
+ * Niveaux 11 et 12 (25 décembre 2026) : même pente (+450, +500 XP) ; le 12 ouvre le Volcan.
  * Après le dernier niveau, l'XP continue de monter mais le niveau reste le même.
  */
 export const NIVEAUX: readonly Niveau[] = [
@@ -750,6 +751,8 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 8, xp: 1150, debloque: 'verger', cadeau: 100 },
   { niveau: 9, xp: 1500, cadeau: 150 },
   { niveau: 10, xp: 1900, cadeau: 200, monde: 'neige' },
+  { niveau: 11, xp: 2350, cadeau: 250 },
+  { niveau: 12, xp: 2850, cadeau: 300, monde: 'volcan' },
 ];
 
 /* ============================================================================

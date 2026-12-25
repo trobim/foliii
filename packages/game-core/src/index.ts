@@ -207,6 +207,17 @@ export {
   type VueNeige,
   type VuePoupi,
 } from './neige';
+/* Les mondes d'après la Neige (Volcan…) : sauvages, adoptions, héros. */
+export {
+  etatMonde,
+  messagePortail,
+  messageRepaire,
+  mondeDe,
+  mondeOuvert,
+  type ActionMonde,
+  type VueMonde,
+  type VueSauvage,
+} from './mondes';
 /* Cache-cache avec Chocolat : déblocage, parties récompensées du jour, cachettes d'une partie. */
 export {
   cacheCacheDebloque,
