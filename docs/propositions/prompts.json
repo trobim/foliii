@@ -48,6 +48,24 @@
       "id": "PM-6-ennemis",
       "ratio": "16:9",
       "texte": "ENEMY LINE-UP SHEET, seven evil vegetable soldiers in one row, standing on one ground line, full body, clearly separated, from small to huge: a furious kamikaze tomato with a lit fuse, a carrot spearman with a dented iron helmet, a pea pod gunner, an onion in a gas mask leaking tear gas, a red chilli breathing fire, an armoured aubergine with a big riveted shield, a potato tank with caterpillar tracks and a cannon. Angry glowing eyes, jagged grins, mould spots, black steel armour with spikes, funny and menacing at once. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Plain very dark charcoal background with a few embers. No text at all."
+    },
+    {
+      "id": "PM-3b-combat-pixel",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-3-combat-pixel.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "Edit image 1. Keep exactly the same composition, characters, background, layers, HUD and pixel art style. Changes: 1) replace the dark red splash on the right with a bright ORANGE and yellow explosion with thick orange carrot purée, green pea bits and white popcorn, nothing that could look like blood; 2) swap the firing order so that no hero shoots at the other: Popcorn's stream of popcorn passes clearly ABOVE Chocolat's head and flies to the enemies on the right; 3) the potato tank gets angry glowing eyes and black steel spikes; 4) the pea pods look angry, not smiling. Image 2 is the reference of the heroes."
+    },
+    {
+      "id": "PM-5b-boss-roi-citrouille",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-5-boss-roi-citrouille.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "Edit image 1. Keep exactly the same composition, characters, background, layers, HUD and pixel art style. Changes: the white and grey-blue guinea pig on the left (Popcorn) must wear the full equipment of image 2: torn red bandana, black spiked shoulder pads, corn ammo belt, scar over one eye. Popcorn plays an original jagged black steel electric guitar shaped like a battle axe instead of the current guitar. Replace the dark red puddles on the ground with orange purée."
     }
   ]
 }
