@@ -3,6 +3,11 @@ import { NIVEAUX_METAL } from '@foliii/protocol';
 import type { Commande, Heros, Monde, Niveau } from './index';
 import {
   AIL,
+  ECHALOTE,
+  EPI,
+  GEYSER,
+  NAVET,
+  ROI,
   AUBERGINE,
   avancer,
   BARON,
@@ -17,6 +22,7 @@ import {
   FLAMME,
   GROTTE,
   SURGELES,
+  VOLCAN,
   HEROS,
   JARDIN,
   PIMENT,
@@ -653,11 +659,148 @@ describe('le supermarché gelé', () => {
   });
 });
 
+describe('le volcan', () => {
+  const CRATERE: Niveau = { ...VIDE, id: 'volcan', lave: true, plateformes: [] };
+
+  it('la lave brûle un peu et fait rebondir : on en ressort toujours', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...CRATERE, boue: [{ x: 300, l: 250 }] });
+      m.joueur.invincible = 0;
+      m.joueur.x = 330;
+      jouer(m, {}, 2);
+      expect(m.joueur.vie).toBe(HEROS[heros].vie - 1);
+      expect(m.joueur.vy).toBeLessThan(-6);
+      jouer(m, { droite: true }, 200);
+      expect(m.joueur.x).toBeGreaterThan(550);
+      expect(m.joueur.vie).toBeGreaterThanOrEqual(HEROS[heros].vie - 3);
+    }
+  });
+
+  it('le mur de lave rattrape qui traîne, jamais qui court', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const)
+      for (const court of [true, false]) {
+        const m = monde(heros, { ...CRATERE, coulee: { de: 100, a: 1500, vitesse: 1.45 } });
+        m.joueur.x = 120;
+        m.joueur.invincible = 0;
+        const patate = ajouterEnnemi(m, 'patate', 600, SOL);
+        patate.gele = 9999;
+        jouer(m, { droite: court }, 500);
+        if (court) expect(m.joueur.vie).toBe(HEROS[heros].vie);
+        else {
+          expect(m.joueur.vie).toBeLessThan(HEROS[heros].vie);
+          expect(m.joueur.x).toBeGreaterThan(m.coulee ?? Infinity);
+          expect(patate.vie).toBeLessThanOrEqual(0);
+        }
+        jouer(m, {}, 900);
+        expect(m.coulee).toBeLessThanOrEqual(1500);
+      }
+  });
+
+  it('une pierre en feu montre où elle tombe, et on a le temps de filer', () => {
+    for (const file of [false, true]) {
+      const m = monde('chocolat', { ...CRATERE, meteores: [{ x: 0, l: 900 }] });
+      m.joueur.x = 300;
+      m.joueur.invincible = 0;
+      while (!m.tirs.some((t) => t.type === 'meteore')) jouer(m, {}, 1);
+      m.tirs[0]!.cible = m.joueur.x;
+      m.niveau = CRATERE;
+      const premiere = m.t;
+      while (m.tirs.length > 0 && m.t < premiere + 200) {
+        // Un réflexe d'enfant : un quart de seconde avant de bouger.
+        jouer(m, { gauche: file && m.t > premiere + 15 }, 1);
+      }
+      expect(m.t - premiere).toBeGreaterThan(50);
+      if (file) expect(m.joueur.vie).toBe(HEROS.chocolat.vie);
+    }
+  });
+
+  it('l’échalote se gonfle avant de se jeter ; écrasée avant, elle ne part pas', () => {
+    const m = monde();
+    const e = ajouterEnnemi(m, 'echalote', m.joueur.x + 150, SOL);
+    jouer(m, {}, 24);
+    expect(e.etat).toBe('elan');
+    jouer(m, {}, ECHALOTE.elan);
+    expect(m.tirs.some((t) => t.type === 'echalote' && t.cible !== undefined)).toBe(true);
+    const n = monde();
+    const f = ajouterEnnemi(n, 'echalote', n.joueur.x + 150, SOL);
+    jouer(n, {}, 24);
+    frapper(n, f, 99);
+    jouer(n, {}, ECHALOTE.elan);
+    expect(n.tirs).toEqual([]);
+    expect(n.legumes).toBe(1);
+  });
+
+  it('l’épi sème trois grains, le navet envoie une onde par coup de tambour', () => {
+    const m = monde();
+    ajouterEnnemi(m, 'epi', m.joueur.x + 150, SOL).t = EPI.pause;
+    jouer(m, {}, EPI.visee + 2);
+    expect(m.tirs.filter((t) => t.type === 'braise')).toHaveLength(3);
+    const n = monde();
+    ajouterEnnemi(n, 'navet', n.joueur.x + 200, SOL).t = NAVET.pause;
+    let ondes = 0;
+    for (let i = 0; i < NAVET.visee + NAVET.ecart * NAVET.coups; i++) {
+      jouer(n, {}, 1);
+      ondes += n.evenements.filter((x) => x.type === 'frappe').length;
+    }
+    expect(ondes).toBe(NAVET.coups);
+  });
+
+  it('le geyser bout longtemps avant de brûler', () => {
+    const m = monde('popcorn', CRATERE);
+    m.joueur.invincible = 0;
+    const { x } = m.joueur;
+    const reste = GEYSER.alerte + GEYSER.duree;
+    ajouterTir(m, { type: 'geyser', ami: false, x, y: SOL - 10, vx: 0, vy: 0, g: 0, reste });
+    jouer(m, {}, GEYSER.alerte - 1);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie);
+    jouer(m, {}, 3);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie - 1);
+  });
+
+  it('la guitare traverse toute une file de légumes', () => {
+    const m = monde();
+    m.joueur.fusil = 'guitare';
+    m.joueur.resteFusil = 999;
+    const file = [260, 300, 340].map((x) => ajouterEnnemi(m, 'radis', x, SOL));
+    jouer(m, { tir: true }, 1);
+    jouer(m, {}, 40);
+    for (const e of file) expect(e.vie).toBeLessThan(e.vieMax);
+  });
+
+  it('le Roi Citrouille bondit sur le héros, qui peut filer dessous, puis rentre sans blesser', () => {
+    const salle: Niveau = { ...CRATERE, longueur: 640 };
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, salle);
+      const place = m.camera + m.largeurVue - 78;
+      const roi = ajouterEnnemi(m, 'roi', place, SOL);
+      roi.etat = 'elan';
+      m.joueur.x = 260;
+      m.joueur.invincible = 0;
+      const etat = (): string => roi.etat;
+      jouer(m, {}, ROI.accroupi);
+      expect(etat()).toBe('bond');
+      for (let i = 0; etat() === 'bond' && i < 100; i++) jouer(m, { droite: true }, 1);
+      expect(etat()).toBe('pose');
+      expect(m.joueur.vie).toBe(HEROS[heros].vie);
+      m.joueur.x = place;
+      for (let i = 0; etat() !== 'attente' && i < 300; i++) {
+        m.tirs = [];
+        jouer(m, {}, 1);
+      }
+      expect(etat()).toBe('attente');
+      jouer(m, {}, 20);
+      expect(m.joueur.vie).toBe(HEROS[heros].vie);
+      expect(m.joueur.x).toBeLessThan(roi.x);
+    }
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
   ['grotte', GROTTE],
   ['frigo', SURGELES],
+  ['volcan', VOLCAN],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.

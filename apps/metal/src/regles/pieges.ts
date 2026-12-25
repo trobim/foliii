@@ -1,5 +1,6 @@
 import { ajouterTir, blesser, frapper, toucheHeros } from './avancer';
-import { ENNEMIS, FLAMME, RAFALE, SOL, STALACTITE, VERRE } from './reglages';
+import { lancer } from './ennemis';
+import { COULEE, METEORE, ENNEMIS, FLAMME, RAFALE, SOL, STALACTITE, VERRE } from './reglages';
 import type { Monde, Plateforme } from './types';
 
 /** Une vitre tombée ne porte plus personne jusqu'à son retour. */
@@ -19,9 +20,36 @@ function rafale(m: Monde): number {
   return zone.force * Math.min(1, t / RAFALE.montee, (RAFALE.duree - t) / RAFALE.montee);
 }
 
+/** Une pierre en feu tombe du volcan, de biais, sur `cible`. */
+export function tomberMeteore(m: Monde, cible: number): void {
+  lancer(m, 'meteore', cible + 90, -40, cible, -1.5, METEORE.gravite);
+}
+
+/** Le mur de lave avance sans courir : il avale tout, et pousse le héros devant lui. */
+function avancerCoulee(m: Monde): void {
+  const { coulee } = m.niveau;
+  const j = m.joueur;
+  if (!coulee) return;
+  if (m.coulee === null) {
+    if (j.x < coulee.de || j.x > coulee.a) return;
+    m.coulee = m.camera - COULEE.retard;
+    m.evenements.push({ type: 'coulee' });
+  }
+  const front = Math.max(m.coulee + coulee.vitesse, m.camera - COULEE.retard);
+  m.coulee = Math.min(coulee.a, front);
+  for (const o of m.obstacles) if (o.x < m.coulee + 40) o.vie = 0;
+  for (const e of m.ennemis) if (e.x < m.coulee) frapper(m, e, 99, false);
+  if (j.x - 12 > m.coulee) return;
+  blesser(m, 1, -1);
+  j.x = m.coulee + 12;
+}
+
 export function avancerPieges(m: Monde): void {
   const j = m.joueur;
   m.vent = rafale(m);
+  avancerCoulee(m);
+  if (m.t % METEORE.periode === 0 && m.niveau.meteores?.some((z) => j.x > z.x && j.x < z.x + z.l))
+    tomberMeteore(m, j.x + [0, 95, -80, 50, 170][(m.t / METEORE.periode) % 5]!);
   for (const p of m.plateformes) {
     if (p.wagon) {
       const { de, a, periode } = p.wagon;

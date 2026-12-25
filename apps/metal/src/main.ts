@@ -14,6 +14,7 @@ import {
   htmlParties,
   image as imageMenu,
   NOMS,
+  FIN,
   phraseArme,
   phraseCarte,
 } from './menus';
@@ -205,7 +206,12 @@ function montrer(): void {
     montrerOptions();
   } else if (ecran === 'gagne') {
     $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
-    $('#butin').textContent = p && butin ? phraseArme(p.heros, forceArme(p)) : '';
+    $('#butin').textContent =
+      !butin || !p
+        ? ''
+        : niveauVu === NIVEAUX_METAL.at(-1)
+          ? FIN
+          : phraseArme(p.heros, forceArme(p));
     $('[data-fait=suivant]').hidden = !niveauSuivant();
     $('#bilan').innerHTML = htmlBilan(monde);
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
