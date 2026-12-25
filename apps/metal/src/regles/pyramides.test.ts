@@ -87,6 +87,15 @@ describe('les légumes du désert préviennent toujours', () => {
     expect(perdu('gardien', 'marche')).toBe(0);
     expect(perdu('gardien', 'frappe')).toBeGreaterThan(0);
   });
+
+  it('un gardien poussé hors de l’écran revient toujours', () => {
+    const m = monde();
+    m.joueur.x = m.camera + m.largeurVue - 22;
+    const e = ajouterEnnemi(m, 'gardien', m.camera + m.largeurVue + 20, SOL);
+    e.etat = 'marche';
+    jouer(m, {}, 80, () => (m.joueur.invincible = 99));
+    expect(e.x).toBeLessThan(m.camera + m.largeurVue - 14);
+  });
 });
 
 describe('les boules à pics', () => {

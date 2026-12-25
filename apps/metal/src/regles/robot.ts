@@ -19,7 +19,9 @@ export function robot(m: Monde): Commande {
   const c: Commande = { ...RIEN };
   const court = j.heros === 'mimou' && !j.fusil;
   const cibles = m.ennemis
-    .filter((e) => e.vie > 0 && e.x < m.camera + m.largeurVue + 10 && e.x > m.camera - 10)
+    .filter((e) => e.vie > 0 && e.x < m.camera + m.largeurVue + 10)
+    // Hors d'une arène, on oublie ce qui sort de l'écran par la gauche.
+    .filter((e) => e.x > m.camera + (m.arene ? -10 : 24))
     // Le feu de Mimou n'atteint pas ce qui est perché tout là-haut.
     .filter((e) => !court || j.y - e.y < 156)
     .sort((a, b) => Math.abs(a.x - j.x) - Math.abs(b.x - j.x));
@@ -148,6 +150,11 @@ export function robot(m: Monde): Commande {
   // Le cou du Diplo va s'abattre : on recule.
   if (boss?.type === 'diplo' && boss.etat === 'frappe' && boss.x - j.x < COU.loin + 24) {
     c.gauche = true;
+    c.droite = false;
+  }
+  // Le crocodile pleure : Mimou, qui se bat de près, recule pour voir venir ses larmes.
+  if (court && boss?.type === 'croco' && boss.etat === 'lance' && boss.x - j.x < 240) {
+    c.gauche = boss.x - j.x < 190;
     c.droite = false;
   }
   // La Reine Ptéro a pris sa ligne : on saute par-dessus au dernier moment, ou on reste en bas.

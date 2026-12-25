@@ -41,7 +41,11 @@ export function avancerScarabee(m: Monde, e: Ennemi): void {
     if (Math.abs(ecart) > 8) e.dir = ecart > 0 ? 1 : -1;
     const altitude = SOL - r.altitude + Math.sin(e.id * 2 + m.t / 13) * 9;
     e.y += borner((altitude - e.y) * 0.1, -2.6, 2.6);
-    const but = borner(j.x - e.dir * r.distance, m.camera + 34, m.camera + m.largeurVue - 34);
+    const [gauche, droite] = [m.camera + 34, m.camera + m.largeurVue - 34];
+    // Coincé contre le bord de l'écran, il passe de l'autre côté du héros.
+    const place = j.x - e.dir * 90;
+    const cote = place < gauche || place > droite ? e.dir : -e.dir;
+    const but = borner(j.x + cote * r.distance, gauche, droite);
     e.vx = borner((but - e.x) * 0.06, -r.vitesse, r.vitesse);
     e.x += e.vx;
     const pret = e.t >= r.pause && vu(m, e.x, 24) && Math.abs(ecart) > 70 && Math.abs(ecart) < 320;
@@ -132,7 +136,8 @@ export function avancerGardien(m: Monde, e: Ennemi): void {
     return;
   }
   if (Math.abs(ecart) > 10) e.dir = ecart > 0 ? 1 : -1;
-  if (Math.abs(ecart) > 46) e.vx = e.dir * r.vitesse;
+  // Poussé hors de l’écran, il y revient toujours : sinon la vague ne finirait jamais.
+  if (Math.abs(ecart) > 46 || !vu(m, e.x, 24)) e.vx = e.dir * r.vitesse;
   e.x += e.vx;
   if (Math.abs(ecart) < r.portee && e.t > 46 && vu(m, e.x) && m.fin === 0) passer(e, 'frappe');
 }
