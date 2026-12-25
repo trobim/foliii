@@ -80,13 +80,14 @@ function nomMontrable(nom: string): boolean {
 /**
  * La ferme d'un ami telle qu'on la montre en visite : un nom douteux est remplacé par un nom
  * de NOMS_BEBES, et le « Cadeau de … » est toujours retiré (c'est le pseudo d'un tiers, que le
- * visiteur n'a pas à connaître). Aucun autre texte libre n'y est.
+ * visiteur n'a pas à connaître). Les autres noms (sauvages, voyageurs) n'y sont pas.
  */
 function fermePourVisite(ferme: FermeSauvegardee): FermeSauvegardee {
   const { mondes, neige } = ferme;
   return {
     ...ferme,
-    // Les sauvages ont un nom eux aussi, et la visite ne les montre pas.
+    // Les sauvages et les voyageurs du Pérou ont un nom eux aussi, et la visite ne les montre pas.
+    voyages: [],
     ...(neige && { neige: { ...neige, givre: [] } }),
     ...(mondes && {
       mondes: Object.fromEntries(

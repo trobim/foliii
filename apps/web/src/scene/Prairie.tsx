@@ -597,7 +597,7 @@ export function Prairie({
       ]),
     [plan.ile, cleTerrains],
   );
-  // La vue de départ cadre l'île ET le terrain à vendre (rendu A : on voit tout d'un coup d'œil).
+  // La vue de départ recule assez pour l'île ET le terrain à vendre (on voit tout d'un coup d'œil).
   // (Une petite marge en plus : le coin du terrain ne touche pas le bord du téléphone.)
   const cadre = useMemo(() => {
     if (cleTerrains === '') return plan.ile;

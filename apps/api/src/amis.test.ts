@@ -654,12 +654,33 @@ describe('visite', () => {
     expect(visite.ferme.cochons.find((c) => c.id === 'bebe-2')!.nom).toBe('Noisette');
   });
 
-  it('en visite, les sauvages des mondes (et leurs noms) ne partent pas', async () => {
+  it('en visite, les sauvages des mondes et les voyageurs (et leurs noms) ne partent pas', async () => {
     const m = mondeDeTest();
     const t = m.horloge();
     const sauvage = { id: 'braise-1', nom: 'Va voir ici www', sexe: 'male', confiance: 1 } as const;
     const zoe = await creer(m, 'Zoe', {
       ...fermeAvec(t),
+      voyages: [
+        { cochonId: 'b9', nom: 'Va voir ici', type: 'americain', parti: t, carte: 'machu-picchu' },
+      ],
+      neige: {
+        graine: 1,
+        prochainGivre: 2,
+        givre: [
+          {
+            id: 'givre-1',
+            nom: 'Va voir ici www',
+            humeur: 'timide',
+            sexe: 'male',
+            confiance: 0,
+            dernierGeste: null,
+          },
+        ],
+        adoptions: 1,
+        adoptionsMajLe: t,
+        givreAdoptes: 0,
+        poupi: { retrouve: false, confiance: 0, dernierGeste: null },
+      },
       mondes: {
         volcan: {
           graine: 1,

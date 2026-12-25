@@ -2825,7 +2825,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       apresNeige(r);
   };
   // Le bouton Retour du téléphone sort du jeu comme « Quitter », puis du monde comme « Rentrer ».
-  useRetour(lieu !== 'ferme' && !enVisite, () => voyager('ferme'));
+  useRetour(lieu !== 'ferme' && !enVisite, () => {
+    if (!voyage) voyager('ferme');
+  });
   useRetour(aventure !== null, fermerAventure);
 
   /** Fin de la glissade : battu, Poupi vient ; sinon rien ne change, on peut rejouer. */

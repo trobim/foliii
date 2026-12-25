@@ -16,11 +16,11 @@ export interface Cadre {
   h: number;
 }
 
-/** La caméra glisse vers le cadre voulu (lu à chaque image). */
 /** Téléphone couché : la consigne prend le haut de l'écran, le tableau se tient dessous. */
 const BAS_ECRAN = 480;
 const PLACE_CONSIGNE = 0.16;
 
+/** La caméra glisse vers le cadre voulu (lu à chaque image). */
 export function CameraJeu({
   cadre,
   sansMouvement,

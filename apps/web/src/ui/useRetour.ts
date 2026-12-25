@@ -9,7 +9,8 @@ interface Ouvert {
 const pile: Ouvert[] = [];
 /** Retraits d'étape qu'on a demandés nous-mêmes : leur `popstate` ne ferme rien. */
 let aIgnorer = 0;
-/** Retrait de l'étape d'historique, différé : un remontage immédiat (StrictMode) la garde. */
+/** Étapes d'historique à retirer, un peu plus tard : un remontage immédiat (StrictMode) les garde. */
+let aRetirer = 0;
 let retrait: number | null = null;
 
 function surRetour() {
@@ -35,22 +36,24 @@ export function useRetour(ouvert: boolean, fermer: () => void): void {
   });
   useEffect(() => {
     if (!ouvert) return;
-    if (retrait !== null) {
-      window.clearTimeout(retrait);
-      retrait = null;
-    } else window.history.pushState({ ecranPlein: true }, '');
+    if (aRetirer > 0) aRetirer--;
+    else window.history.pushState({ ecranPlein: true }, '');
     const moi: Ouvert = { fermer: () => refFermer.current(), revenu: false };
+    // Un seul écouteur pour toute la page (la même fonction ne s'ajoute pas deux fois), jamais retiré.
     window.addEventListener('popstate', surRetour);
     pile.push(moi);
     return () => {
       const i = pile.indexOf(moi);
       if (i >= 0) pile.splice(i, 1);
       if (moi.revenu) return;
-      retrait = window.setTimeout(() => {
+      aRetirer++;
+      retrait ??= window.setTimeout(() => {
+        const n = aRetirer;
+        aRetirer = 0;
         retrait = null;
-        if ((window.history.state as { ecranPlein?: boolean } | null)?.ecranPlein) {
+        if (n && (window.history.state as { ecranPlein?: boolean } | null)?.ecranPlein) {
           aIgnorer++;
-          window.history.back();
+          window.history.go(-n);
         }
       }, 0);
     };

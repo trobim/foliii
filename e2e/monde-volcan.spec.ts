@@ -57,6 +57,11 @@ test('la grimpe de Mimou : sans bouger, la mousse gagne ; on peut rejouer', asyn
     timeout: 200_000,
   });
   await expect(jeu.getByRole('button', { name: 'Rejouer', exact: true })).toBeVisible();
+  // Sortir par le bouton, revenir : le Retour du téléphone marche encore.
+  await jeu.getByRole('button', { name: 'Quitter', exact: true }).click();
+  await expect(jeu).toHaveCount(0);
+  await appuyer(mimou);
+  await expect(jeu).toBeVisible();
   // Le bouton Retour du téléphone sort de la grimpe sans quitter le jeu ; Mimou attend toujours.
   await page.goBack();
   await expect(jeu).toHaveCount(0);
