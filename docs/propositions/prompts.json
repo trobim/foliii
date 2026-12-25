@@ -2,36 +2,13 @@
  "contexte": "Hand-made 2D pixel art of a 1990s arcade game, crisp visible square pixels, strong dark outlines.",
  "rendus": [
   {
-   "id": "MS4-popcorn-diagonale-bas",
+   "id": "MS5-chocolat-bas",
    "ratio": "1:1",
    "references": [
-    "popcorn-seul.png"
-   ],
-   "texte": "Edit image 1: redraw this same single character, same size, same position, same pixel art style, same colours, same outfit, same body and legs, facing right. ONLY the arms and the multi-barrel cannon (ammo drum, red ring, four thin steel barrels with orange tips) change. The weapon now points DIAGONALLY DOWN to the right at 45 degrees, like someone shooting at the ground two steps in front of them: its back end is high, near the shoulder on the left, and its open muzzle is low on the right, at the height of the feet, beyond the right foot. The head is tilted down, eyes looking down-right. There is exactly ONE weapon in the picture and ONE character. The old weapon position is gone and the body behind it is drawn. No muzzle flash, no projectile, no shadow on the ground, no text. Keep the perfectly flat pure magenta #FF00FF background."
-  },
-  {
-   "id": "MS4-popcorn-bas",
-   "ratio": "1:1",
-   "references": [
-    "popcorn-seul.png"
-   ],
-   "texte": "Edit image 1: redraw this same single character, same size, same position, same pixel art style, same colours, same outfit, same body and legs, facing right. ONLY the arms and the multi-barrel cannon (ammo drum, red ring, four thin steel barrels with orange tips) change. The weapon now points STRAIGHT DOWN, perfectly vertical, held in front of the belly with both paws, like someone drilling the ground: its back end is just under the chin and its open muzzle is at the very bottom, between the two feet, slightly lower than the feet. The head is tilted down, eyes looking down. There is exactly ONE weapon in the picture and ONE character. The old weapon position is gone and the body behind it is drawn. No muzzle flash, no projectile, no shadow on the ground, no text. Keep the perfectly flat pure magenta #FF00FF background."
-  },
-  {
-   "id": "MS4-chocolat-diagonale-bas",
-   "ratio": "1:1",
-   "references": [
+    "pose.png",
     "chocolat-seul.png"
    ],
-   "texte": "Edit image 1: redraw this same single character, same size, same position, same pixel art style, same colours, same outfit, same body and legs, facing right. ONLY the arms and the rocket launcher (small steel cone at the back, black amplifier box, long steel tube, big flared open muzzle) change. The weapon now points DIAGONALLY DOWN to the right at 45 degrees, like someone shooting at the ground two steps in front of them: its back end is high, near the shoulder on the left, and its open muzzle is low on the right, at the height of the feet, beyond the right foot. The head is tilted down, eyes looking down-right. There is exactly ONE weapon in the picture and ONE character. The old weapon position is gone and the body behind it is drawn. No muzzle flash, no projectile, no shadow on the ground, no text. Keep the perfectly flat pure magenta #FF00FF background."
-  },
-  {
-   "id": "MS4-chocolat-bas",
-   "ratio": "1:1",
-   "references": [
-    "chocolat-seul.png"
-   ],
-   "texte": "Edit image 1: redraw this same single character, same size, same position, same pixel art style, same colours, same outfit, same body and legs, facing right. ONLY the arms and the rocket launcher (small steel cone at the back, black amplifier box, long steel tube, big flared open muzzle) change. The weapon now points STRAIGHT DOWN, perfectly vertical, held in front of the belly with both paws, like someone drilling the ground: its back end is just under the chin and its open muzzle is at the very bottom, between the two feet, slightly lower than the feet. The head is tilted down, eyes looking down. There is exactly ONE weapon in the picture and ONE character. The old weapon position is gone and the body behind it is drawn. No muzzle flash, no projectile, no shadow on the ground, no text. Keep the perfectly flat pure magenta #FF00FF background."
+   "texte": "Image 1 shows the POSE: a guinea pig holding its weapon vertically in front of its belly, muzzle pointing straight down between its feet. Image 2 shows the CHARACTER: Chocolat, the brown and orange guinea pig with a mohawk, black war paint and a steel chain, and its rocket launcher (black amplifier box, steel tube, big flared open muzzle). Redraw image 1 with the character of image 2 in place of the white one, and its rocket launcher in place of the cannon: one paw on top of the black amplifier box just under the chin, the steel tube going straight down in front of the belly, the flared open muzzle at the very bottom between the two feet, facing the ground. Exactly ONE character and ONE weapon, nothing beside the body, nothing above the head. No bandana, no shoulder pads, no ammo belt. Same size and same place as image 1. No shadow, no text, no projectile. Perfectly flat pure magenta #FF00FF background."
   }
  ]
 }
