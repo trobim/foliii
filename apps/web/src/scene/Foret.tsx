@@ -8,6 +8,7 @@
  * qu'on tourne, ils ne cachent jamais la ferme ni les portails.
  */
 import { useLayoutEffect, useMemo, useRef, type JSX } from 'react';
+import { useThree } from '@react-three/fiber';
 import {
   Color,
   CylinderGeometry,
@@ -24,10 +25,14 @@ import type { Palette } from './palettes';
 import type { Ile } from './plan';
 import { arbresDe, bordForet, clairiereDe, type Arbre, type DecorClairiere } from './foretPlan';
 import { GLSL_FONDU, UNIFORMES_FONDU } from './fondu';
+import { estRenduLogiciel } from './Qualite';
 
-/** Une boule de houppier (assez de facettes pour rester ronde, peu pour la perf). */
+/**
+ * Une boule de houppier : peu de facettes (des milliers d'arbres), le feutre et la brume
+ * gardent l'air rond.
+ */
 function boule(r: number, x: number, y: number, z: number, sy = 1): BufferGeometry {
-  return new SphereGeometry(r, 14, 10).scale(1, sy, 1).translate(x, y, z);
+  return new SphereGeometry(r, 10, 7).scale(1, sy, 1).translate(x, y, z);
 }
 
 /** Trois formes de houppier, le pied à l'origine : rond, en bouquet, haut et ovale. */
@@ -52,7 +57,7 @@ const VERTS = ['#a9d27c', '#8fc36b', '#77b265', '#9ccf8a', '#6aa86a', '#b7d98a',
 
 /** Un étage de sapin : une boule écrasée en feutre (jamais pointue). */
 function etage(r: number, h: number, y: number): BufferGeometry {
-  return new SphereGeometry(1, 14, 10).scale(r, h, r).translate(0, y, 0);
+  return new SphereGeometry(1, 10, 7).scale(r, h, r).translate(0, y, 0);
 }
 /** Sapins (monde Neige) : 3 étages ronds et leur neige, en trois silhouettes. */
 function sapin(l: number, haut: number): { vert: BufferGeometry; neige: BufferGeometry } {
@@ -244,7 +249,6 @@ function Arbres({ ile, essence }: { ile: Ile; essence: Essence }): JSX.Element {
             refs.current[f] = m;
           }}
           args={[essence.houppiers[f], houppier.m, a.length]}
-          castShadow
         />
       ))}
       {essence.neige?.map((geo, f) => (
@@ -401,7 +405,6 @@ function Clairiere({
         key={`b${buissons.length}`}
         ref={rB}
         args={[GEO_BUISSON, matLambert('buisson'), buissons.length]}
-        castShadow
       />
       {/* Sous chaque massif de fleurs, un coussin de feuilles. */}
       <instancedMesh
@@ -484,6 +487,12 @@ export function Foret({
   decor?: boolean;
 }): JSX.Element {
   const essence = useMemo(() => essenceDe(palette, monde), [palette, monde]);
+  // Carte graphique émulée (machines de CI, vieux ordinateurs sans pilote) : chaque image coûte
+  // très cher ; la forêt et la clairière, pur décor, ne sont pas dessinées (le pré et sa brume
+  // restent).
+  const gl = useThree((e) => e.gl);
+  const logiciel = useMemo(() => estRenduLogiciel(gl), [gl]);
+  if (logiciel) return <group name="foret-et-clairiere" />;
   return (
     <group name="foret-et-clairiere">
       <Arbres ile={ile} essence={essence} />
