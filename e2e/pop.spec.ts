@@ -181,9 +181,15 @@ test('Popcorn Pop : le loto du jour, la guirlande et le classement', async ({ pa
   await page.screenshot({ path: 'test-results/pop-loto-ouvert.png' });
   await expect(page.getByRole('heading', { name: 'Guirlande finie !' })).toBeVisible();
   await page.screenshot({ path: 'test-results/pop-bouquet.png' });
-  await bouton(page, 'OK').click();
-  await bouton(page, 'Fermer').click();
+  // « OK » ferme tout : la carte revient, avec les points gagnés.
+  await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
   await expect(page.locator('#points')).toContainText(/24.000/);
+  // Déjà joué aujourd'hui : on revoit son lot, plus aucun grain à toucher.
+  await bouton(page, 'Loto').click();
+  await expect(page.getByText('Reviens demain')).toBeVisible();
+  await expect(page.locator('#grains button:enabled')).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/pop-loto-deja.png' });
+  await bouton(page, 'OK').click();
 
   await bouton(page, 'Copains').click();
   await expect(page.getByText(/Encore 4.501 points pour doubler Tom\./)).toBeVisible();

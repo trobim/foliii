@@ -40,6 +40,7 @@ export class Loto {
 
   montrer(etat: EtatPop): void {
     this.occupe = false;
+    this.ecran.classList.remove('fini');
     this.grains.innerHTML = Array.from(
       { length: GRAINS },
       (_, i) =>
@@ -86,6 +87,9 @@ export class Loto {
     b.innerHTML = image(loto.dore ? 'grain-or' : 'grain-pop');
     this.gain.innerHTML = htmlGain(loto.gain);
     this.gain.hidden = false;
+    // Un seul grain par jour : les autres s'en vont, il ne reste que « OK » à toucher.
+    this.ecran.classList.add('fini');
+    this.ecran.querySelector<HTMLButtonElement>('#loto-ok')!.focus();
     this.dire(LOTO.demain);
     // La guirlande finie reste pleine jusqu'à demain.
     this.fleurir(loto.bouquet ? FLEURS_PAR_BOUQUET : fleurs % FLEURS_PAR_BOUQUET);

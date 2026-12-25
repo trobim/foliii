@@ -230,7 +230,8 @@ const loto = new Loto($('#loto'), {
       if ($('#loto').hidden) return;
       ouvrir(
         `${image('cadeau', 'vedette')}<h2>${LOTO.bouquet}</h2><p class="score gain">${htmlGain(bouquet)}</p>`,
-        [{ mot: MOTS.ok, gros: true, fait: fermer }],
+        [{ mot: MOTS.ok, gros: true, fait: voirCarte }],
+        voirCarte,
       );
     }, 1400);
   },

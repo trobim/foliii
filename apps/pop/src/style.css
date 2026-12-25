@@ -696,7 +696,7 @@ h1 {
 }
 #grains button:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0;
 }
 #grains .chauffe {
   animation: tremble 0.12s linear infinite;
@@ -707,12 +707,14 @@ h1 {
   }
 }
 #grains button.pop {
+  top: 36%;
+  left: 50%;
   z-index: 1;
-  width: 27%;
+  width: 36%;
   opacity: 1;
   animation: eclate 0.5s var(--ressort);
 }
-#grains .pop img {
+#grains button.pop:nth-child(n) img {
   rotate: none;
 }
 @keyframes eclate {
@@ -720,9 +722,10 @@ h1 {
     transform: translate(-50%, -50%) scale(0.35);
   }
 }
+/* Le lot, comme une étiquette sur le devant de la marmite. */
 #gain {
   position: absolute;
-  top: -41%;
+  bottom: 2%;
   left: 50%;
   z-index: 2;
   padding: 4px 18px;
@@ -741,7 +744,7 @@ h1 {
 @keyframes arrive-gain {
   from {
     opacity: 0;
-    transform: translate(-50%, 120%) scale(0.4);
+    transform: translate(-50%, -80%) scale(0.4);
   }
 }
 .gain,
@@ -765,6 +768,10 @@ h1 {
   border: 3px solid #fff;
   border-radius: 22px;
   box-shadow: var(--ombre);
+}
+/* Sa place est gardée d'avance : rien ne bouge quand il apparaît. */
+#loto:not(.fini) #loto-ok {
+  visibility: hidden;
 }
 #guirlande {
   display: flex;
@@ -911,13 +918,13 @@ h1 {
     gap: 10px 28px;
   }
   #marmite {
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
   }
   #loto-phrase {
     align-self: end;
   }
-  #guirlande {
-    align-self: start;
+  #loto-ok {
+    justify-self: center;
   }
   /* Le podium à gauche, la suite à droite. */
   #classement {
