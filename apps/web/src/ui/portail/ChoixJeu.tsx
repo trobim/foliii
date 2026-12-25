@@ -8,7 +8,7 @@ import {
   type Jeu,
   type JeuId,
 } from '@foliii/content';
-import { langue, LANGUES, NOMS_LANGUES } from '@foliii/langues';
+import { langue, LANGUES, NOMS_LANGUES, deuxPoints } from '@foliii/langues';
 import { choisirLangue } from '@foliii/langues/page';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
@@ -62,7 +62,7 @@ function SceneJeu({ jeu, joignable }: { jeu: Jeu; joignable: boolean }) {
       <div
         className={`jeu jeu-${jeu.id} jeu-ferme`}
         role="img"
-        aria-label={`${jeu.nom} : ${attente}`}
+        aria-label={deuxPoints(jeu.nom, attente)}
       >
         {image}
       </div>
@@ -73,7 +73,7 @@ function SceneJeu({ jeu, joignable }: { jeu: Jeu; joignable: boolean }) {
     <a
       className={`jeu jeu-${jeu.id}`}
       href={`${jeu.adresse}${window.location.search}`}
-      aria-label={`${T.jouer} : ${jeu.nom}`}
+      aria-label={deuxPoints(T.jouer, jeu.nom)}
     >
       {image}
     </a>

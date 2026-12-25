@@ -1,3 +1,4 @@
+import type { Dictionnaire } from '@foliii/langues';
 import { ouvrirEnLangue } from '@foliii/langues/page';
 // Le style d'abord : l'écran de chargement est déjà affiché.
 import '@fontsource/press-start-2p/latin-400.css';
@@ -6,4 +7,8 @@ import './style.css';
 import './menus/classement.css';
 import './chargement/chargement.css';
 
-void ouvrirEnLangue(['commun', 'metal'], () => import('./main'));
+const textes = import.meta.glob<Dictionnaire>(
+  '../../../packages/langues/src/textes/*/{commun,metal}.json',
+  { import: 'default' },
+);
+void ouvrirEnLangue(textes, () => import('./main'));

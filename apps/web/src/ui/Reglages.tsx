@@ -1,3 +1,4 @@
+import { deuxPoints } from '@foliii/langues';
 import { ADRESSE_PORTAIL, TEXTES, TEXTES_PORTAIL, TEXTES_TUTO } from '@foliii/content';
 import type { Joueur } from '@foliii/protocol';
 import { Dialogue } from './Dialogues';
@@ -79,7 +80,7 @@ export function PastilleSauvegarde({ etat }: { etat: EtatSynchro }) {
     <p
       className={`pastille-sauvegarde sauvegarde-${etat}`}
       role="status"
-      aria-label={`${TC.sauvegarde.titre} : ${texteSauvegarde(etat)}`}
+      aria-label={deuxPoints(TC.sauvegarde.titre, texteSauvegarde(etat))}
       data-testid="pastille-sauvegarde"
       data-etat={etat}
     >

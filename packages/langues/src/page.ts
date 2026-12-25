@@ -8,10 +8,11 @@ import { installer, langue, LANGUES, t, type Dictionnaire, type Langue } from '.
 /** Le choix du joueur, gardé sur l'appareil et commun à tous les jeux. */
 export const CLE_LANGUE = 'foliii.langue';
 
-/** Les textes d'un jeu ; `commun` (compte, cadeau…) vient toujours avec. */
-export type Textes = 'commun' | 'farm' | 'metal' | 'pop' | 'guard';
-
-const FICHIERS = import.meta.glob<Dictionnaire>('./textes/*/*.json', { import: 'default' });
+/**
+ * Les textes d'une page, donnés par un `import.meta.glob` : `commun` (compte, cadeau…) et ceux du
+ * jeu, dans toutes les langues. Seuls ceux de la langue du joueur se chargent.
+ */
+export type Textes = Readonly<Record<string, () => Promise<Dictionnaire>>>;
 
 const connue = (l: string | null | undefined): l is Langue =>
   (LANGUES as readonly string[]).includes(l ?? '');
@@ -41,6 +42,13 @@ export function choisirLangue(l: Langue): void {
   location.reload();
 }
 
+function motEcrit(mot: string): HTMLElement {
+  const e = document.createElement('span');
+  e.className = 'mot-ecrit';
+  e.textContent = mot;
+  return e;
+}
+
 /** Traduit ce qui est écrit dans `index.html` : phrases, noms accessibles, mots dessinés. */
 export function traduirePage(racine: ParentNode = document.body): void {
   const textes = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
@@ -59,18 +67,22 @@ export function traduirePage(racine: ParentNode = document.body): void {
     }
   // Un mot dessiné dans une image ne vaut que pour ses langues : ailleurs, il s'écrit.
   for (const e of racine.querySelectorAll<HTMLImageElement>('img[data-dessin]'))
-    if (!e.dataset.dessin!.split(' ').includes(langue())) e.replaceWith(e.alt);
+    if (!e.dataset.dessin!.split(' ').includes(langue())) e.replaceWith(motEcrit(e.alt));
 }
 
 /** Installe la langue, traduit la page, puis lance le jeu. */
 export async function ouvrirEnLangue(
-  textes: readonly Textes[],
+  textes: Textes,
   lancer: () => Promise<unknown>,
 ): Promise<void> {
   const l = langueVoulue(lireChoix(), navigator.languages ?? []);
   if (l !== 'fr') {
     try {
-      const lus = await Promise.all(textes.map((f) => FICHIERS[`./textes/${l}/${f}.json`]!()));
+      const lus = await Promise.all(
+        Object.entries(textes)
+          .filter(([f]) => f.includes(`/${l}/`))
+          .map(([, lire]) => lire()),
+      );
       installer(l, Object.assign({}, ...lus) as Dictionnaire);
       document.documentElement.lang = l;
       traduirePage();
