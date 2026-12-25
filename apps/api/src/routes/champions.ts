@@ -1,0 +1,51 @@
+import { Hono } from 'hono';
+import type { JeuId } from '@foliii/content';
+import {
+  NIVEAUX_CHAMPIONS_MAX,
+  NiveauMetalSchema,
+  PseudoSchema,
+  type Champions,
+} from '@foliii/protocol';
+import { exigerJoueur, type Env } from '../contexte.ts';
+
+/** Champions Foliii : les niveaux gagnés dans tous les jeux, par moi et mes amis acceptés. */
+export const champions = new Hono<Env>();
+
+champions.use('*', exigerJoueur);
+
+const borner = (n: number) =>
+  Number.isFinite(n) ? Math.min(NIVEAUX_CHAMPIONS_MAX, Math.max(0, Math.floor(n))) : 0;
+
+champions.get('/', async (c) => {
+  const { depot } = c.get('deps');
+  const moi = c.get('joueur');
+  const amis = (await depot.listerAmities(moi.id)).filter(
+    // Un compte effacé à l'instant n'a plus de pseudo : il ne doit pas bloquer tout le classement.
+    (l) => l.etat === 'amis' && PseudoSchema.safeParse(l.autrePseudo).success,
+  );
+  const joueurs = [
+    { id: moi.id, pseudo: moi.pseudo, moi: true },
+    ...amis.map((l) => ({ id: l.autreId, pseudo: l.autrePseudo, moi: false })),
+  ];
+  const ids = joueurs.map((j) => j.id);
+  const [ferme, metal, pop] = await Promise.all([
+    depot.classementDe(ids),
+    depot.recordsMetalDe(ids),
+    depot.niveauxPopDe(ids),
+  ]);
+  const reponse: Champions = {
+    lignes: joueurs.map(({ id, ...joueur }) => ({
+      ...joueur,
+      niveaux: {
+        // On commence au niveau 1 à la ferme et dans Pop : ce niveau-là n'est pas encore gagné.
+        farm: borner((ferme.get(id)?.niveau ?? 1) - 1),
+        // Un record par niveau fini.
+        metal: metal.filter(
+          (r) => r.joueurId === id && NiveauMetalSchema.safeParse(r.niveau).success,
+        ).length,
+        pop: borner((pop.get(id) ?? 1) - 1),
+      } satisfies Record<JeuId, number>,
+    })),
+  };
+  return c.json(reponse, 200);
+});

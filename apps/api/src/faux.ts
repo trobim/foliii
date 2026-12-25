@@ -77,7 +77,7 @@ export class FauxDepot implements Depot {
   >();
   private derniereRevisionMetal = 0;
   /* Popcorn Metal : joueur|niveau → record. */
-  private recordsMetal = new Map<string, RecordMetalLigne>();
+  recordsMetal = new Map<string, RecordMetalLigne>();
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
   avantEcritureCadeau: (() => void) | null = null;
   /** Simule une panne de la base sur le classement (la sauvegarde ne doit pas échouer). */
@@ -199,6 +199,11 @@ export class FauxDepot implements Depot {
   }
   async recordsMetalDe(ids: readonly string[]) {
     return [...this.recordsMetal.values()].filter((r) => ids.includes(r.joueurId));
+  }
+  /** Popcorn Pop : prochain niveau à gagner, par joueur. */
+  niveauxPop = new Map<string, number>();
+  async niveauxPopDe(ids: readonly string[]) {
+    return new Map([...this.niveauxPop].filter(([id]) => ids.includes(id)));
   }
   async effacerPartieMetal(joueurId: string, emplacement: number, revision: number) {
     const cle = `${joueurId}|${emplacement}`;

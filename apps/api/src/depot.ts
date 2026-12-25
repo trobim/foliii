@@ -137,6 +137,9 @@ export interface Depot {
    * effacer une partie n'efface pas ses records.
    */
   recordsMetalDe(ids: readonly string[]): Promise<RecordMetalLigne[]>;
+
+  /** Popcorn Pop : le prochain niveau à gagner de ces joueurs (absents : jamais joué). */
+  niveauxPopDe(ids: readonly string[]): Promise<Map<string, number>>;
 }
 
 export type RecordMetalLigne = {

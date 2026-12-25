@@ -3,3 +3,4 @@ export * from './ferme';
 export * from './compte';
 export * from './amis';
 export * from './metal';
+export * from './champions';

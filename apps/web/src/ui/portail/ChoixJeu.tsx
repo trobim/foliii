@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { JEUX, PLACES_LIBRES, TEXTES_PORTAIL, type Jeu, type JeuId } from '@foliii/content';
-import { AvatarCochon } from '../DessinsCourrier';
+import { flushSync } from 'react-dom';
+import {
+  JEUX,
+  PLACES_LIBRES,
+  TEXTES_CHAMPIONS,
+  TEXTES_PORTAIL,
+  type Jeu,
+  type JeuId,
+} from '@foliii/content';
+import type { Api } from '../api';
+import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import { remplir } from '../textes';
 import type { Joueur } from '@foliii/protocol';
+import { Champions } from './Champions';
 import farmCarre from '../images/jeu-farm-carre.webp';
 import farmLarge from '../images/jeu-farm-large.webp';
 import logo from '../images/logo.webp';
@@ -82,6 +92,7 @@ function PlaceLibre() {
 }
 
 interface Props {
+  api: Pick<Api, 'champions' | 'listeAmis'>;
   /** Le joueur connecté (null : parcours automatiques sans compte). */
   joueur: Pick<Joueur, 'id' | 'pseudo'> | null;
   onDeconnecter: () => void;
@@ -91,11 +102,13 @@ interface Props {
  * Choix du jeu (rendu « A, deux grandes scènes », choisi par Fabio le 25 décembre 2026) : une
  * grande scène par jeu, puis des places « Bientôt » pour les prochains.
  */
-export function ChoixJeu({ joueur, onDeconnecter }: Props) {
+export function ChoixJeu({ api, joueur, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
   /** Déconnexion en cours : la ferme finit d'être envoyée. */
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLDivElement>(null);
+  const [course, setCourse] = useState(false);
+  const tuile = useRef<HTMLButtonElement>(null);
   // Un appui ailleurs ou Échap referme le petit panneau du compte.
   useEffect(() => {
     if (!compteOuvert) return;
@@ -114,53 +127,78 @@ export function ChoixJeu({ joueur, onDeconnecter }: Props) {
   }, [compteOuvert]);
 
   return (
-    <main className="portail" data-testid="choix-jeu">
-      <header className="portail-haut">
-        <img className="portail-logo" src={logo} alt={T.titre} />
-        <h1 className="portail-titre">{T.choisir}</h1>
-        {joueur !== null && (
-          <div ref={compte} className="portail-compte">
+    <>
+      <main className="portail" data-testid="choix-jeu" inert={course}>
+        <header className="portail-haut">
+          <img className="portail-logo" src={logo} alt={T.titre} />
+          <h1 className="portail-titre">{T.choisir}</h1>
+          {joueur !== null && (
+            <div ref={compte} className="portail-compte">
+              <button
+                type="button"
+                className="bouton portail-joueur"
+                aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
+                aria-expanded={compteOuvert}
+                onClick={() => setCompteOuvert(!compteOuvert)}
+              >
+                <AvatarCochon cle={joueur.id} classe="portail-avatar" />
+                <span className="portail-pseudo" data-testid="pseudo-connecte">
+                  {joueur.pseudo}
+                </span>
+              </button>
+              {compteOuvert && (
+                <div className="portail-panneau">
+                  <button
+                    type="button"
+                    className="bouton reglage-compte"
+                    disabled={depart}
+                    aria-busy={depart}
+                    onClick={() => {
+                      setDepart(true);
+                      onDeconnecter();
+                    }}
+                  >
+                    {T.deconnecter}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </header>
+        <div className="portail-jeux" inert={depart}>
+          {JEUX.map((jeu) => (
+            <SceneJeu key={jeu.id} jeu={jeu} />
+          ))}
+        </div>
+        <div className="portail-places" inert={depart}>
+          {joueur !== null && (
             <button
+              ref={tuile}
               type="button"
-              className="bouton portail-joueur"
-              aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
-              aria-expanded={compteOuvert}
-              onClick={() => setCompteOuvert(!compteOuvert)}
+              className="bouton tuile-champions"
+              aria-haspopup="dialog"
+              onClick={() => setCourse(true)}
             >
-              <AvatarCochon cle={joueur.id} classe="portail-avatar" />
-              <span className="portail-pseudo" data-testid="pseudo-connecte">
-                {joueur.pseudo}
-              </span>
+              <Trophee classe="tuile-champions-trophee" />
+              {TEXTES_CHAMPIONS.titre}
             </button>
-            {compteOuvert && (
-              <div className="portail-panneau">
-                <button
-                  type="button"
-                  className="bouton reglage-compte"
-                  disabled={depart}
-                  aria-busy={depart}
-                  onClick={() => {
-                    setDepart(true);
-                    onDeconnecter();
-                  }}
-                >
-                  {T.deconnecter}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </header>
-      <div className="portail-jeux" inert={depart}>
-        {JEUX.map((jeu) => (
-          <SceneJeu key={jeu.id} jeu={jeu} />
-        ))}
-      </div>
-      <div className="portail-places">
-        {Array.from({ length: PLACES_LIBRES }, (_, i) => (
-          <PlaceLibre key={i} />
-        ))}
-      </div>
-    </main>
+          )}
+          {Array.from({ length: PLACES_LIBRES }, (_, i) => (
+            <PlaceLibre key={i} />
+          ))}
+        </div>
+      </main>
+      {course && joueur !== null && (
+        <Champions
+          api={api}
+          moi={joueur.id}
+          onFermer={() => {
+            // La page n'est plus inerte seulement après le rendu : le focus revient ensuite.
+            flushSync(() => setCourse(false));
+            tuile.current?.focus();
+          }}
+        />
+      )}
+    </>
   );
 }

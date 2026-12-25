@@ -1,4 +1,5 @@
 import {
+  ChampionsSchema,
   CodeTemporaireSchema,
   ConflitSchema,
   CreerCompteReponseSchema,
@@ -13,6 +14,7 @@ import {
   OkSchema,
   RafraichirReponseSchema,
   type Avis,
+  type Champions,
   type CodeErreur,
   type CodeTemporaire,
   type Conflit,
@@ -238,6 +240,9 @@ export function creerApi(options: OptionsApi) {
         },
         CodeTemporaireSchema,
       ),
+    /** Champions Foliii : mes niveaux et ceux de mes amis dans tous les jeux. */
+    champions: (): Promise<Reponse<Champions>> =>
+      appel({ methode: 'GET', chemin: '/champions', auth: true }, ChampionsSchema),
     /* J5 : les copains (routes dans amis.ts). */
     ...routesAmis(appel),
   };

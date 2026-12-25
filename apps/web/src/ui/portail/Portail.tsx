@@ -55,6 +55,7 @@ export function Portail({ stockage }: { stockage: Stockage }) {
   }
   return (
     <ChoixJeu
+      api={api}
       joueur={joueur}
       onDeconnecter={() => {
         // La ferme reste dans le compte, l'appareil repart à neuf. Une action qui attend encore

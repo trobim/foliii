@@ -185,6 +185,17 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       }));
     },
 
+    async niveauxPopDe(ids) {
+      const { data, error } = await db
+        .from('pop_joueurs')
+        .select('joueur_id, niveau:progression->niveau')
+        .in('joueur_id', ids);
+      if (error) echec('niveaux pop', error);
+      return new Map(
+        (data ?? []).map((l): [string, number] => [l.joueur_id as string, Number(l.niveau)]),
+      );
+    },
+
     async noterTentative(pseudoCle, ip, depuis) {
       const { data, error } = await db.rpc('noter_tentative_connexion', {
         p_pseudo_cle: pseudoCle,
