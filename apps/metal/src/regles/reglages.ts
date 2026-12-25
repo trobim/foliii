@@ -48,31 +48,23 @@ export const FORCES: Record<Heros, { vie: number; vitesse: number; force: number
   chocolat: { vie: 5, vitesse: 3, force: 4 },
 };
 export const BOITE_HEROS = { l: 26, h: 50 };
-/** Angle du tir, héros tourné vers la droite. */
-export const ANGLE_VISEE = {
-  avant: 0,
-  diagonale: -Math.PI / 4,
+/** Angles du tir au clavier et à la croix ; le stick, lui, vise où il veut. */
+export const VISEE = {
+  diagonale: Math.PI / 4,
   haut: -Math.PI / 2,
-  'diagonale-bas': Math.PI / 4,
   bas: Math.PI / 2,
-} as const;
-/** Bout du canon par rapport aux pieds, héros tourné vers la droite : [x, y]. */
-export const BOUCHE = {
-  popcorn: {
-    avant: [36, -25],
-    diagonale: [38, -54],
-    haut: [5, -80],
-    'diagonale-bas': [36, -9],
-    bas: [6, 7],
-  },
-  chocolat: {
-    avant: [42, -30],
-    diagonale: [38, -56],
-    haut: [6, -76],
-    'diagonale-bas': [42, -9],
-    bas: [1, 8],
-  },
-} as const satisfies Record<Heros, Record<keyof typeof ANGLE_VISEE, readonly [number, number]>>;
+  /** Debout par terre, on ne creuse pas : on vise au plus bas devant ses pattes. */
+  auSol: 0.4,
+  /** Un pouce qui court tout droit tremble toujours un peu : sous cet angle, on tire à plat. */
+  aPlat: 0.1,
+  /** Le stick presque vertical ne retourne pas le héros. */
+  demiTour: 0.16,
+};
+/** L'épaule autour de laquelle tourne l'arme, depuis les pieds, et la longueur jusqu'au canon. */
+export const ARME_TENUE: Record<Heros, { x: number; y: number; l: number }> = {
+  popcorn: { x: 5, y: -25, l: 42 },
+  chocolat: { x: 4, y: -28, l: 45 },
+};
 
 /** Sauter encore un peu après avoir quitté le bord, ou un peu avant de toucher le sol. */
 export const TOLERANCE_BORD = 7;
@@ -157,7 +149,7 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   radis: { vie: 6, l: 28, h: 42, points: 180, ecrous: 2, fusil: 'pioche' },
   ail: { vie: 2, l: 30, h: 30, points: 140 },
   chourave: { vie: 7, l: 36, h: 36, points: 220, ecrous: 3, fusil: 'couvercle' },
-  baron: { vie: 340, l: 176, h: 96, points: 12000, boss: { garde: 82 } },
+  baron: { vie: 340, l: 176, h: 96, points: 12000, boss: { garde: 88 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };

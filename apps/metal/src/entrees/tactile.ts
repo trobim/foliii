@@ -1,16 +1,16 @@
-import type { Commande } from '../regles';
+import type { Bouton, Commande } from '../regles';
 
 const MORT = 14;
 const COURSE = 46;
 
 /**
- * Pouce gauche : un stick qui naît là où on pose le doigt (huit directions : on vise aussi en haut et en bas).
+ * Pouce gauche : un stick qui naît là où on pose le doigt (l'arme suit son angle exact).
  * Pouce droit : trois gros boutons ; glisser d'un bouton à l'autre marche aussi,
  * et glisser de TIR vers SAUT saute sans arrêter de tirer.
  */
 export class Tactile {
   private stick: { id: number; x0: number; y0: number; dx: number; dy: number } | null = null;
-  private readonly boutons = new Map<number, (keyof Commande)[]>();
+  private readonly boutons = new Map<number, Bouton[]>();
 
   constructor(
     private readonly zone: HTMLElement,
@@ -30,11 +30,11 @@ export class Tactile {
     this.montrer();
   }
 
-  private bouton(e: PointerEvent): keyof Commande | undefined {
+  private bouton(e: PointerEvent): Bouton | undefined {
     const sous = document
       .elementsFromPoint(e.clientX, e.clientY)
       .find((el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.action);
-    return sous?.dataset.action as keyof Commande | undefined;
+    return sous?.dataset.action as Bouton | undefined;
   }
 
   private poser(e: PointerEvent): void {
@@ -90,14 +90,15 @@ export class Tactile {
 }
 
 /** Ce que tient un doigt qui arrive sur un autre bouton. */
-export function glisser(tenus: (keyof Commande)[], action: keyof Commande): (keyof Commande)[] {
+export function glisser(tenus: Bouton[], action: Bouton): Bouton[] {
   return action === 'saut' && tenus.includes('tir') ? ['tir', 'saut'] : [action];
 }
 
-/** Huit directions, avec une part plus large pour courir tout droit. `dy` descend, comme l'écran. */
+/** L'arme suit l'angle exact ; pour courir et sauter, huit directions, la course un peu plus large. `dy` descend, comme l'écran. */
 export function lireStick(dx: number, dy: number, c: Commande): void {
   if (Math.hypot(dx, dy) < MORT) return;
   const a = Math.atan2(-dy, dx) * (180 / Math.PI);
+  c.angle = Math.atan2(dy, dx);
   if (Math.abs(a) < 67) c.droite = true;
   if (Math.abs(a) > 113) c.gauche = true;
   if (a > 30 && a < 150) c.haut = true;

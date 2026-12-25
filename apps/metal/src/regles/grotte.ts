@@ -89,7 +89,7 @@ export const GROTTE: Niveau = {
     { type: 'pois', x: 5900, y: HAUT },
     { type: 'ail', x: 6080, y: 120 },
     // Les fossiles.
-    { type: 'chourave', x: 6360 },
+    { type: 'chourave', x: 6520 },
     { type: 'radis', x: 6540, y: BAS },
     { type: 'tomate', x: 6640 },
     { type: 'chourave', x: 6780 },

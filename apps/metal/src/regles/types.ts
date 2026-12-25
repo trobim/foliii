@@ -1,4 +1,4 @@
-import type { ANGLE_VISEE, Fusil, Heros, TypeEnnemi } from './reglages';
+import type { Fusil, Heros, TypeEnnemi } from './reglages';
 import type { Niveau, Renfort, Wagon } from './niveau';
 
 /** Ce que le joueur demande pendant un pas. Vient du tactile, du clavier ou d'une manette. */
@@ -10,7 +10,11 @@ export interface Commande {
   saut: boolean;
   tir: boolean;
   solo: boolean;
+  /** Où pointe le stick, en radians (0 à droite, vers le bas en positif) ; null sans stick. */
+  angle: number | null;
 }
+/** Ce qui s'appuie : tout sauf l'angle du stick. */
+export type Bouton = Exclude<keyof Commande, 'angle'>;
 export const RIEN: Commande = {
   gauche: false,
   droite: false,
@@ -19,9 +23,8 @@ export const RIEN: Commande = {
   saut: false,
   tir: false,
   solo: false,
+  angle: null,
 };
-
-export type Visee = keyof typeof ANGLE_VISEE;
 
 export interface Joueur {
   heros: Heros;
@@ -30,7 +33,8 @@ export interface Joueur {
   vx: number;
   vy: number;
   dir: 1 | -1;
-  visee: Visee;
+  /** Angle du canon, héros tourné vers la droite : 0 devant, négatif vers le haut. */
+  visee: number;
   auSol: boolean;
   /** Pas écoulés depuis le dernier contact avec le sol. */
   enLair: number;

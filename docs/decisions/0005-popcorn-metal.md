@@ -9,15 +9,16 @@ Date : 25 décembre 2026.
 - `apps/metal` est construit dans `apps/web/dist/metal` et servi sous `/metal/` : même site, mais chaque jeu ne charge que ses fichiers. Seul `packages/protocol` est partagé (messages des sauvegardes).
 - Pas de moteur de jeu : une toile 2D de 360 pixels de haut, agrandie sans flou. Le jeu pèse environ 1 Mo, images des menus comprises, et tourne sans carte graphique. À revoir si un niveau demande des effets qu'une toile 2D ne sait pas faire.
 - Les règles (`src/regles`) sont pures : 60 pas par seconde, hasard à graine, commandes en entrée. Un robot finit le niveau dans les tests avec les deux héros.
+- **La visée suit le stick au degré près** (demande de Fabio), au doigt comme à la manette ; la croix et le clavier gardent huit directions. Le corps du héros et son arme sont deux images : l'arme tourne autour de l'épaule (`ARME_TENUE`), et le tir part du bout du canon (`bouche`).
 - Éclats en purée orange, verte ou jaune, jamais rouge sombre. Une chute fait repartir du dernier point de reprise, score gardé.
-- Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-metal/planches` ; `tools/metal/decouper.py` en fait l'atlas commun, `tools/metal/serre.py` celui de la serre (outils partagés : `tools/metal/planches.py`).
+- Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-metal/planches` ; `tools/metal/decouper.py` en fait l'atlas commun, `tools/metal/serre.py` celui de la serre, `tools/metal/grotte.py` celui de la mine (outils partagés : `tools/metal/planches.py`).
 - `tools/metal/menus.py` prépare les images des menus, à partir des rendus validés par Fabio (PM-7c à PM-12) et des planches MS7.
 
 **Parties sauvegardées** (demande de Fabio : plusieurs parties, plusieurs héros)
 
 - Trois emplacements par joueur, table `metal_parties`, routes `/api/metal/parties`. Le jeu lit la session ouverte sur la page des jeux (`foliii.compte.v1`) ; sans compte, les parties restent sur l'appareil, et rejoignent le premier compte qui s'y connecte.
 - Tout s'écrit d'abord sur l'appareil, puis part dans le compte : une coupure de réseau n'arrête jamais le jeu. Chaque écriture porte la révision connue ; en cas de conflit, les citrouilles et le meilleur score des deux appareils sont gardés, le dernier appareil qui a joué décide du héros et du niveau en cours, et une partie effacée ne revient pas. Une partie jouée hors ligne quand les trois places sont prises attend qu'une se libère.
-- Une partie se note à chaque point de reprise et à la fin du niveau. Trois citrouilles par niveau : le finir, sans chute, en écrasant assez de légumes (30 au potager, 38 dans la serre).
+- Une partie se note à chaque point de reprise et à la fin du niveau. Trois citrouilles par niveau : le finir, sans chute, en écrasant assez de légumes (30 au potager, 38 dans la serre, 45 dans la mine).
 - Pas de classement pour l'instant : le serveur vérifie la forme et les bornes d'une partie, pas la vérité du score. À revoir avant de comparer des joueurs.
 
 ## Ajouter un niveau

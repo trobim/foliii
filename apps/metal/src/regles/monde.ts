@@ -1,7 +1,16 @@
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
 import type { Heros } from './reglages';
-import { ARME, FUSIL_TOUS_LES, HEROS, LARGEUR_VUE, OBSTACLES, SOL, WAGON } from './reglages';
+import {
+  ARME,
+  ARME_TENUE,
+  FUSIL_TOUS_LES,
+  HEROS,
+  LARGEUR_VUE,
+  OBSTACLES,
+  SOL,
+  WAGON,
+} from './reglages';
 import type { Joueur, Monde } from './types';
 import { RIEN } from './types';
 
@@ -13,7 +22,7 @@ function creerJoueur(heros: Heros, x: number, arme: number): Joueur {
     vx: 0,
     vy: 0,
     dir: 1,
-    visee: 'avant',
+    visee: 0,
     auSol: true,
     enLair: 0,
     sautsFaits: 0,
@@ -116,6 +125,12 @@ export function reprendre(m: Monde): Monde {
   neuf.legumes = m.legumes;
   neuf.chutes = m.chutes;
   return neuf;
+}
+
+/** Le bout du canon, héros et arme tournés comme ils le sont. */
+export function bouche(j: Joueur): { x: number; y: number } {
+  const { x, y, l } = ARME_TENUE[j.heros];
+  return { x: j.x + (x + Math.cos(j.visee) * l) * j.dir, y: j.y + y + Math.sin(j.visee) * l };
 }
 
 /** La force de l'arme : les boss battus, plus la jauge du moment. */

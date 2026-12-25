@@ -30,6 +30,13 @@ export const boite = (e: Ennemi): { l: number; h: number } =>
 /** Sous terre, rien ne l'atteint. */
 export const sousTerre = (e: Ennemi): boolean => e.etat === 'creuse' && e.y > SOL + 60;
 
+/** Le Baron ne blesse pas en remontant (il repousse), ni quand sa foreuse rentre déjà. */
+const inoffensif = (e: Ennemi): boolean =>
+  sousTerre(e) ||
+  e.etat === 'remonte' ||
+  (e.type === 'baron' && e.etat === 'attente' && e.t < 30) ||
+  (e.etat === 'perce' && e.t > BARON.perce - 8);
+
 export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (e.vie <= 0) return;
   e.t++;
@@ -63,7 +70,7 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   const { l, h } = boite(e);
   // Patate, piment et ail ne font mal qu'en attaquant ; les autres, si on leur rentre dedans.
   const plonge = e.type === 'patate' || e.type === 'piment' || e.type === 'ail';
-  if ((plonge && e.etat !== 'bond') || sousTerre(e)) return;
+  if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))
     blesser(m, boss ? 2 : 1, Math.sign(e.x - m.joueur.x) || 1);
@@ -258,7 +265,8 @@ function avancerAil(m: Monde, e: Ennemi): void {
     return;
   }
   const altitude = SOL - AIL.altitude + Math.sin(e.id * 2 + m.t / 15) * 10;
-  const but = j.x - e.dir * 100;
+  // Il reste à l'écran : on doit pouvoir lui tirer dessus et le voir trembler.
+  const but = Math.max(m.camera + 40, Math.min(m.camera + m.largeurVue - 40, j.x - e.dir * 100));
   e.vx = Math.max(-AIL.vitesse, Math.min(AIL.vitesse, (but - e.x) * 0.05));
   e.x += e.vx;
   e.y += Math.max(-2.4, Math.min(2.4, (altitude - e.y) * 0.08));

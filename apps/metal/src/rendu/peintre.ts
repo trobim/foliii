@@ -1,9 +1,9 @@
 import type { NiveauMetal } from '@foliii/protocol';
 import type { Bonus, Ennemi, Monde, Plateforme } from '../regles';
 import {
-  ANGLE_VISEE,
+  ARME_TENUE,
   avantFlamme,
-  BOUCHE,
+  bouche,
   BARON,
   BROCOLOSSE,
   ECROUS,
@@ -504,24 +504,29 @@ export class Peintre {
     if (j.bonus > 0) this.eclairer(j.x, j.y - 26, 90 + Math.sin(m.t / 6) * 10);
     const court = j.auSol && Math.abs(j.vx) > 0.4;
     const pas = Math.floor(m.t / 5) % 4;
-    let pose = 'repos';
-    if (j.visee !== 'avant') pose = j.visee;
-    else if (!j.auSol) pose = 'saut';
-    else if (court) pose = COURSE[pas]!;
-    const tire = j.depuisTir < 3;
-    const recul = tire ? -j.dir * (j.heros === 'chocolat' ? 4 : 1.5) : 0;
+    const pose = !j.auSol ? 'saut' : court ? COURSE[pas]! : 'repos';
     const respire = !court && j.auSol && m.t % 60 < 30;
-    poser(ctx, p, nom(pose), j.x + recul, j.y + 3 - (court && pas % 2 === 1 ? 2 : 0), {
+    const teinte = blesse >= 0 && blesse <= 8 ? 'blanc' : 'normal';
+    const rebond = court && pas % 2 === 1 ? 2 : 0;
+    poser(ctx, p, nom(pose), j.x, j.y + 3 - rebond, {
       retourne,
       echelleY: respire ? 0.985 : j.vy < -2 ? 1.05 : 1,
-      teinte: blesse >= 0 && blesse <= 8 ? 'blanc' : 'normal',
+      teinte,
     });
+    // L'arme tourne autour de l'épaule, à l'angle exact du stick, et recule dans son axe.
+    const tire = j.depuisTir < 3;
+    const recul = tire ? (j.heros === 'chocolat' ? 5 : 2) : 0;
+    const { x, y } = ARME_TENUE[j.heros];
+    const angle = retourne ? -j.visee : j.visee;
+    const epaule = {
+      x: j.x + (x - Math.cos(j.visee) * recul) * j.dir,
+      y: j.y + y - Math.sin(j.visee) * recul - rebond,
+    };
+    poser(ctx, p, nom('arme'), epaule.x, epaule.y, { retourne, angle, teinte });
     if (!tire) return;
-    const [dx, dy] = BOUCHE[j.heros][j.visee];
-    const [bx, by] = [j.x + dx * j.dir, j.y + dy];
-    const angle = ANGLE_VISEE[j.visee];
-    this.eclairer(bx, by, 80);
-    poser(ctx, p, 'flamme', bx, by, { angle: retourne ? -angle : angle, retourne });
+    const canon = bouche(j);
+    this.eclairer(canon.x, canon.y, 80);
+    poser(ctx, p, 'flamme', canon.x, canon.y, { angle, retourne });
   }
 
   private ennemi(e: Ennemi): void {

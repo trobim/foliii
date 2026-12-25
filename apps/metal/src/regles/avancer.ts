@@ -1,10 +1,8 @@
 import {
-  ANGLE_VISEE,
   ARME,
   AIDE_PLATEFORME,
   AUBERGINE,
   BOITE_HEROS,
-  BOUCHE,
   BOUE,
   BULBE,
   CAROTTE_TOUS_LES,
@@ -34,13 +32,14 @@ import {
   SOL,
   TOLERANCE_BORD,
   TOMATE,
+  VISEE,
 } from './reglages';
 import type { Fusil, TypeEnnemi } from './reglages';
 import { trouverBoss } from './boss';
 import { avancerEnnemi, boite, sousTerre } from './ennemis';
-import { borner, cranArme, hasard } from './monde';
+import { borner, bouche, cranArme, hasard } from './monde';
 import { avancerPieges, porte } from './pieges';
-import type { Bonus, Commande, Ennemi, Monde, Obstacle, Tir, Visee } from './types';
+import type { Bonus, Commande, Ennemi, Monde, Obstacle, Tir } from './types';
 
 /**
  * Fait avancer le monde d'un pas (1/60 s). Règles pures : ni écran, ni son, ni heure, ni hasard
@@ -77,7 +76,7 @@ function avancerFin(m: Monde): void {
     if (m.fin > DUREE_KO) m.phase = 'perdu';
   } else {
     j.vx = 0;
-    j.visee = 'avant';
+    j.visee = 0;
     tomber(m);
     if (m.fin > DUREE_VICTOIRE) m.phase = 'gagne';
   }
@@ -138,16 +137,26 @@ function avancerJoueur(m: Monde, c: Commande): void {
   tomber(m);
 
   if (c.tir && j.attenteTir <= 0) tirer(m);
-  if (c.solo && !m.avant.solo && j.rage >= RAGE.max) soloDeGuitare(m);
+  // Le boss est sous terre : le solo ne servirait à rien, on le garde.
+  const perdu = boss !== undefined && sousTerre(boss);
+  if (c.solo && !m.avant.solo && j.rage >= RAGE.max && !perdu) soloDeGuitare(m);
 }
 
-function viser(m: Monde, c: Commande, sens: number): Visee {
+/** L'angle du canon, exactement celui du stick ; sans stick, huit directions. */
+function viser(m: Monde, c: Commande, sens: number): number {
   const j = m.joueur;
-  if (c.haut) return sens !== 0 ? 'diagonale' : 'haut';
-  if (!c.bas) return 'avant';
-  // Tout droit vers le bas : en l'air ou perché. Debout par terre, on vise devant ses pattes.
-  const perche = !j.auSol || j.y < SOL;
-  return sens === 0 && perche ? 'bas' : 'diagonale-bas';
+  const auSol = j.auSol && j.y >= SOL;
+  if (c.angle !== null) {
+    const x = Math.cos(c.angle);
+    if (Math.abs(x) > VISEE.demiTour) j.dir = x > 0 ? 1 : -1;
+    const a = Math.atan2(Math.sin(c.angle), x * j.dir);
+    if (Math.abs(a) < VISEE.aPlat) return 0;
+    return auSol ? Math.min(a, VISEE.auSol) : a;
+  }
+  if (c.haut) return sens !== 0 ? -VISEE.diagonale : VISEE.haut;
+  if (!c.bas) return 0;
+  if (auSol) return VISEE.auSol;
+  return sens === 0 ? VISEE.bas : VISEE.diagonale;
 }
 
 function sauter(m: Monde, c: Commande): void {
@@ -203,10 +212,8 @@ function tomber(m: Monde): void {
 function tirer(m: Monde): void {
   const j = m.joueur;
   const reglage = HEROS[j.heros];
-  const [dx, dy] = BOUCHE[j.heros][j.visee];
-  const x = j.x + dx * j.dir;
-  const y = j.y + dy;
-  const angle = ANGLE_VISEE[j.visee];
+  const { x, y } = bouche(j);
+  const angle = j.visee;
   const cran = cranArme(j);
   // Une arme ramassée gagne aussi à être améliorée, sans jamais devenir une tondeuse à boss.
   const cadence = j.fusil
@@ -249,7 +256,7 @@ function tirer(m: Monde): void {
         reste: ROQUETTE.duree,
         gros: gros && ecart === 0,
       });
-    if (j.auSol && j.visee !== 'haut' && j.visee !== 'bas') j.vx -= 1.2 * j.dir;
+    if (j.auSol && Math.abs(j.visee) < 1.2) j.vx -= 1.2 * j.dir;
   }
   m.evenements.push({
     type: 'tir',

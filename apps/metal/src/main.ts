@@ -43,6 +43,7 @@ import {
 import piedsPopcorn from './rendu/images/popcorn.png';
 import piedsChocolat from './rendu/images/chocolat.png';
 import { Peintre } from './rendu/peintre';
+import type { Bouton } from './regles';
 import { chargerPlanches } from './rendu/sprites';
 import { musiqueDe, Sons } from './sons';
 import { NIVEAUX_METAL, type NiveauMetal, type PartieMetal } from '@foliii/protocol';
@@ -511,7 +512,7 @@ function manette(): Commande {
     lireManette(g, c);
     c.pause ||= boutonPause(g);
   }
-  const neuf = (b: keyof typeof c): boolean => c[b] && !avantManette[b];
+  const neuf = (b: Bouton | 'pause'): boolean => c[b] && !avantManette[b];
   if (neuf('pause') && ecran === 'pause') aller('jeu');
   else if (neuf('pause')) pause();
   else if (ecran !== 'jeu') {
