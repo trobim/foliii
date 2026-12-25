@@ -151,6 +151,8 @@ test('Popcorn Guard : la progression vient du compte, et le classement des copai
     ligne('Max', 8),
     ligne('Samuel-le-Grand', 2),
     ligne('Capucine', 1),
+    // Assez de copains pour devoir faire défiler la suite, dans l'autre onglet.
+    ...Array.from({ length: 12 }, (_, i) => ({ ...ligne(`Ami${i + 10}`, 0), toujours: 2 })),
   ];
   const progression = { version: 1, niveau: 9, etoiles: [3, 3, 2, 3, 1, 2, 3, 3], echecs: 0 };
   await page.route('**/api/guard/**', (route) =>
@@ -170,6 +172,24 @@ test('Popcorn Guard : la progression vient du compte, et le classement des copai
   await page.screenshot({ path: 'test-results/guard-classement.png' });
   await bouton(page, 'Toujours').click();
   await expect(page.locator('#podium .total')).toHaveText(['90', '63', '51']);
+  const suite = page.locator('#suite');
+  const avant = await suite.evaluate((e) => e.scrollTop);
+  if (page.viewportSize()!.width <= 600) {
+    // Téléphone debout, page couchée : « vers le haut » du jeu, c'est vers la droite de l'écran.
+    const r = (await suite.boundingBox())!;
+    const [x, y] = [r.x + r.width / 3, r.y + r.height / 2];
+    const doigt = await page.context().newCDPSession(page);
+    const toucher = (type: 'touchStart' | 'touchMove' | 'touchEnd', dx = 0) =>
+      doigt.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y }],
+      });
+    await toucher('touchStart');
+    for (const dx of [20, 40, 60, 80]) await toucher('touchMove', dx);
+    await toucher('touchEnd');
+    await expect.poll(() => suite.evaluate((e) => e.scrollTop)).toBeGreaterThan(avant + 30);
+    await page.screenshot({ path: 'test-results/guard-classement-defile.png' });
+  }
   await bouton(page, 'Fermer').click();
 
   // Le cadeau du jour sert au premier niveau lancé, une seule fois.

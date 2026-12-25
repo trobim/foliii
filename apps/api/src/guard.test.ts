@@ -47,6 +47,7 @@ describe('/api/guard', () => {
     const { app } = mondeDeTest();
     expect((await appeler(app, 'GET', '/api/guard/moi')).statut).toBe(401);
     expect((await appeler(app, 'GET', '/api/guard/classement')).statut).toBe(401);
+    expect((await appeler(app, 'PUT', '/api/guard/progression')).statut).toBe(401);
   });
 
   it('garde le meilleur de deux appareils', async () => {
