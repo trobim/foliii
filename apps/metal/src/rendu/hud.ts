@@ -1,46 +1,71 @@
-import type { Evenement, Heros, Monde } from '../regles';
+import type { Evenement, Monde } from '../regles';
 import { DUREE_BONUS, HAUTEUR_VUE, HEROS, RAGE } from '../regles';
 import type { NomSprite, Planches } from './sprites';
-import { morceau, poser, taille } from './sprites';
+import { morceau, poser, silhouette, taille } from './sprites';
 
 const NOIR = '#140d14';
 const VIDE = '#3b2c36';
+const ACIER = { clair: '#c3cad6', moyen: '#7c8596', sombre: '#464b5c' };
+interface Couleurs {
+  fond: string;
+  ombre: string;
+  clair: string;
+}
+const CAROTTE: Couleurs = { fond: '#f58220', ombre: '#d95b14', clair: '#ffc06a' };
+const ALERTE: Couleurs = { fond: '#ffb52e', ombre: '#f08a1c', clair: '#fff0b0' };
+const MAIS_DORE: Couleurs = { fond: '#ffd23e', ombre: '#eda81f', clair: '#fff3ae' };
+const PUREE: Couleurs = { fond: '#e8502a', ombre: '#b9341f', clair: '#ff9d62' };
 const MESSAGES: Partial<Record<Evenement['type'], string>> = {
   avance: 'EN AVANT !',
   tank: 'LE TANK-PATATE !',
   reprise: 'POINT DE REPRISE',
 };
 
-/** Vie, guitare de rage, score, barre du tank et messages. */
+/** Portrait, vie, guitare de rage, score, barre du tank et messages. */
 export class Hud {
   private message: { texte: string; reste: number } | null = null;
+  private secousse = 0;
+  private trainee = 0;
+  private traineeTank = 0;
+  private readonly dessus: number[];
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
     private readonly p: Planches,
     private readonly eclairer: (x: number, y: number, r: number) => void,
-  ) {}
+  ) {
+    this.dessus = silhouette(p, 'guitare');
+  }
 
   vider(): void {
     this.message = null;
+    this.secousse = this.trainee = this.traineeTank = 0;
   }
 
   avancer(m: Monde): void {
     if (this.message && --this.message.reste <= 0) this.message = null;
+    if (this.secousse > 0) this.secousse--;
+    const { vie } = m.joueur;
+    this.trainee = Math.max(vie, this.trainee - 0.04);
+    const tank = m.ennemis.find((e) => e.type === 'tank');
+    this.traineeTank = tank ? Math.max(tank.vie, this.traineeTank - 0.5) : 0;
     for (const e of m.evenements) {
+      if (e.type === 'aie') this.secousse = 14;
       const texte = MESSAGES[e.type];
       if (texte) this.message = { texte, reste: e.type === 'reprise' ? 80 : 140 };
     }
   }
 
   dessiner(m: Monde, l: number): void {
-    this.portrait(m.joueur.heros, 10, 8);
-    this.vie(m);
-    this.rage(m, Math.max(196, Math.round(l / 2 - 52)));
-    this.texte(String(m.score).padStart(6, '0'), l - 72, 27, '#ffffff', 'right');
+    const { heros } = m.joueur;
+    const tremble = this.secousse > 0 ? (this.secousse % 4 < 2 ? -1 : 1) : 0;
+    this.vie(m, 58, 14 + tremble);
+    poser(this.ctx, this.p, `${heros}-portrait`, 32, 54 + tremble);
+    this.rage(m, Math.max(190, Math.round(l / 2 - taille('guitare').l / 2)));
+    this.score(m.score, l - 72);
     this.tank(m, l);
     if (this.message && this.message.reste % 24 < 17)
-      this.texte(this.message.texte, l / 2, 92, '#ffe27a', 'center', 2);
+      this.texte(this.message.texte, l / 2, 96, '#ffe27a', 'center', 2);
   }
 
   private rect(couleur: string, x: number, y: number, l: number, h: number): void {
@@ -48,52 +73,123 @@ export class Hud {
     this.ctx.fillRect(x, y, l, h);
   }
 
-  private portrait(heros: Heros, x: number, y: number): void {
-    this.rect(NOIR, x, y, 36, 32);
-    this.rect(heros === 'popcorn' ? '#5c2a2a' : '#4a3a52', x + 2, y + 2, 32, 28);
-    const visage = { x: heros === 'popcorn' ? 8 : 9, y: 0, l: 32, h: 28 };
-    morceau(this.ctx, this.p, `${heros}-repos`, visage, x + 2, y + 2);
+  /** Une plaque aux coins coupés : trois rectangles, donc toujours des pixels francs. */
+  private plaque(couleur: string, x: number, y: number, l: number, h: number, coin = 2): void {
+    for (let i = 0; i <= coin; i++)
+      this.rect(couleur, x + coin - i, y + i, l - 2 * (coin - i), h - 2 * i);
   }
 
-  private vie(m: Monde): void {
+  /** Cadre d'acier : contour noir, métal éclairé d'en haut, creux sombre. */
+  private cadre(x: number, y: number, l: number, h: number): void {
+    this.plaque(NOIR, x, y, l, h, 3);
+    this.plaque(ACIER.moyen, x + 1, y + 1, l - 2, h - 2, 3);
+    this.rect(ACIER.clair, x + 4, y + 1, l - 8, 1);
+    this.rect(ACIER.sombre, x + 4, y + h - 2, l - 8, 1);
+    this.plaque(NOIR, x + 3, y + 3, l - 6, h - 6, 1);
+  }
+
+  /** `part` et `trainee` de 0 à 1 : la traînée claire montre ce qu'on vient de perdre. */
+  private jauge(
+    x: number,
+    y: number,
+    l: number,
+    h: number,
+    part: number,
+    trainee: number,
+    c: Couleurs,
+  ): void {
+    this.cadre(x, y, l, h);
+    const [x0, y0, large, haut] = [x + 4, y + 4, l - 8, h - 8];
+    this.rect(VIDE, x0, y0, large, haut);
+    this.rect('#ffe9b8', x0, y0, Math.round(large * trainee), haut);
+    const plein = part > 0 ? Math.max(1, Math.round(large * part)) : 0;
+    this.rect(c.fond, x0, y0, plein, haut);
+    // Rayures en dents de scie, comme une carotte.
+    for (let i = 0; i < plein; i++) {
+      const dent = Math.abs((i % 8) - 4);
+      const creux = Math.max(1, Math.round((haut * (dent + 1)) / 9));
+      this.rect(c.ombre, x0 + i, y0 + haut - creux, 1, creux);
+    }
+    this.rect(c.clair, x0, y0, plein, haut > 6 ? 2 : 1);
+    if (plein > 1 && plein < large) this.rect('#fff3d0', x0 + plein - 1, y0, 1, haut);
+  }
+
+  private vie(m: Monde, x: number, y: number): void {
     const { vie, heros, bonus } = m.joueur;
-    this.petit('carotte', 50, 11, 18);
-    const couleur = vie <= 2 && m.t % 30 < 15 ? '#ffd35e' : '#f0761f';
-    for (let i = 0; i < HEROS[heros].vie; i++) {
-      const x = 70 + i * 8;
-      this.rect(NOIR, x, 14, 9, 13);
-      this.rect(i < vie ? couleur : VIDE, x + 1, 16, 6, 9);
-      if (i < vie) this.rect('#ffb35c', x + 1, 16, 6, 2);
-    }
-    if (bonus > 0) {
-      this.petit('mais-dore', 50, 32, 14);
-      this.rect('#ffd23e', 70, 38, Math.ceil((bonus / DUREE_BONUS) * 64), 4);
-    }
+    const max = HEROS[heros].vie;
+    // La barre de Chocolat, plus solide, est plus longue.
+    const large = 72 + max * 3;
+    const alerte = vie <= 2 && vie > 0 && m.t % 40 < 20;
+    this.jauge(x - 8, y, large, 18, vie / max, this.trainee / max, alerte ? ALERTE : CAROTTE);
+    this.petit('carotte', x + large - 18, y - 5, 24);
+    if (bonus <= 0) return;
+    const part = bonus / DUREE_BONUS;
+    this.jauge(x - 3, y + 21, 70, 13, part, part, MAIS_DORE);
+    this.petit('mais-dore', x + 60, y + 18, 18);
   }
 
-  /** La guitare s'embrase quand le solo est prêt. */
+  /** La guitare est la jauge : le feu monte du corps vers la tête du manche. */
   private rage(m: Monde, x: number): void {
-    const { rage } = m.joueur;
-    const plein = rage >= RAGE.max;
-    if (plein) this.eclairer(x + 10, 22, 70 + Math.sin(m.t / 5) * 12);
-    poser(this.ctx, this.p, 'guitare', x + 6, 38 + (plein ? Math.sin(m.t / 4) : 0));
-    this.rect(NOIR, x + 36, 17, 74, 11);
-    this.rect(VIDE, x + 38, 19, 70, 7);
-    const couleur = !plein ? '#e2531e' : m.t % 10 < 5 ? '#fff0a8' : '#ff9a2e';
-    this.rect(couleur, x + 38, 19, Math.round((70 * rage) / RAGE.max), 7);
-    if (plein) this.texte('SOLO !', x + 73, 42, '#ffe27a', 'center');
+    const { l, h } = taille('guitare');
+    const part = Math.min(1, m.joueur.rage / RAGE.max);
+    const plein = part >= 1;
+    const y = 5 + (plein ? Math.round(Math.sin(m.t / 6)) : 0);
+    const chaud = Math.round(l * part);
+    if (chaud > 0) this.flammes(m.t, x, y, chaud, plein);
+    morceau(this.ctx, this.p, 'guitare', { x: 0, y: 0, l, h }, x, y, 'eteint');
+    if (chaud > 0) {
+      morceau(this.ctx, this.p, 'guitare-feu', { x: 0, y: 0, l: chaud, h }, x, y);
+    }
+    if (!plein) return;
+    this.eclairer(x + 40, y + 24, 80 + Math.sin(m.t / 8) * 8);
+    this.texte('SOLO !', x + l - 34, y + h - 3, '#ffe27a', 'center');
+  }
+
+  /** Des langues de feu carrées derrière la partie chaude, plus hautes quand le solo est prêt. */
+  private flammes(t: number, x: number, y: number, l: number, plein: boolean): void {
+    for (const [couleur, taux] of [
+      ['#c8321a', 1],
+      ['#ff8a24', 0.62],
+      ['#ffd75e', 0.3],
+    ] as const)
+      for (let i = 0; i < l; i += 2) {
+        const vague = Math.sin(i * 0.55 + t / 7) + Math.sin(i * 0.23 - t / 5) + 2;
+        const haut = Math.round(vague * (plein ? 4.5 : 2.5) * taux);
+        this.rect(couleur, x + i, y + this.dessus[i]! - haut, 2, haut + 1);
+      }
+  }
+
+  private score(score: number, droite: number): void {
+    this.cadre(droite - 64, 14, 64, 20);
+    this.texte(String(score).padStart(6, '0'), droite - 7, 28, '#ffe9b8', 'right');
   }
 
   private tank(m: Monde, l: number): void {
     const tank = m.ennemis.find((e) => e.type === 'tank');
     if (!tank) return;
-    const large = Math.min(300, l - 200);
+    const large = Math.min(300, l - 220);
     const x = Math.round((l - large) / 2);
-    const plein = Math.max(0, Math.round((large * tank.vie) / tank.vieMax));
-    this.rect(NOIR, x - 3, HAUTEUR_VUE - 23, large + 6, 14);
-    this.rect('#4a2018', x, HAUTEUR_VUE - 20, large, 8);
-    this.rect('#f0541f', x, HAUTEUR_VUE - 20, plein, 8);
-    this.rect('#ffab5c', x, HAUTEUR_VUE - 20, plein, 2);
+    const y = HAUTEUR_VUE - 28;
+    // Des pointes de fer sur le cadre, comme sur le blindage.
+    for (const part of [0.2, 0.35, 0.5, 0.65, 0.8, 0.95])
+      for (let i = 0; i < 8; i++) {
+        const [px, demi] = [x + Math.round(large * part), i >> 1];
+        this.rect(NOIR, px - demi - 1, y - 7 + i, 2 * demi + 3, 1);
+        if (i < 1) continue;
+        this.rect(ACIER.clair, px - demi, y - 7 + i, demi + 1, 1);
+        this.rect(ACIER.sombre, px + 1, y - 7 + i, demi, 1);
+      }
+    this.jauge(
+      x,
+      y,
+      large,
+      20,
+      Math.max(0, tank.vie / tank.vieMax),
+      Math.max(0, this.traineeTank / tank.vieMax),
+      PUREE,
+    );
+    // À la moitié, le tank s'énerve : un repère le montre.
+    this.rect(NOIR, x + Math.round(large / 2) - 1, y + 4, 2, 12);
   }
 
   private petit(nom: NomSprite, x: number, y: number, h: number): void {

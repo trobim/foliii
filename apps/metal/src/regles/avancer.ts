@@ -1,4 +1,5 @@
 import {
+  AIDE_PLATEFORME,
   BOITE_HEROS,
   BOUCHE,
   BOUE,
@@ -94,8 +95,6 @@ function avancerJoueur(m: Monde, c: Commande): void {
   if (c.saut && !m.avant.saut) j.memoireSaut = MEMOIRE_SAUT;
   else if (j.memoireSaut > 0) j.memoireSaut--;
   if (j.memoireSaut > 0) sauter(m, c);
-  // Relâcher tôt = petit saut.
-  if (!c.saut && m.avant.saut && j.vy < -2.5) j.vy *= 0.5;
 
   const avantX = j.x;
   j.x += j.vx;
@@ -148,7 +147,8 @@ function tomber(m: Monde): void {
   let sol = SOL;
   if (j.vy >= 0 && j.descend === 0)
     for (const p of m.niveau.plateformes)
-      if (j.x > p.x - 8 && j.x < p.x + p.l + 8 && avantY <= p.y + 0.01) sol = Math.min(sol, p.y);
+      if (j.x > p.x - 8 && j.x < p.x + p.l + 8 && avantY <= p.y + AIDE_PLATEFORME)
+        sol = Math.min(sol, p.y);
   if (j.vy >= 0)
     for (const o of m.obstacles)
       if (Math.abs(j.x - o.x) < (o.l + BOITE_HEROS.l) / 2 - 4 && avantY <= SOL - o.h + 6)

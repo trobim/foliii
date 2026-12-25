@@ -46,4 +46,3 @@ const PLANTES: NomSprite[] = [
   'avant-fourche',
 ];
 export const AVANT: Objet[] = semer(PLANTES, 470, 0, 11200, 60);
-export const CHAINES: Objet[] = semer(['avant-chaine'], 1130, 0, 11200, 760);

@@ -171,6 +171,36 @@ def minigun_en_diagonale(img):
     return np.asarray(toile).astype(np.float32)
 
 
+def medaillon(img, cx, cy, rayon, fond):
+    """Portrait de la barre du haut : la tête dans un anneau d'acier riveté, dont elle dépasse."""
+    cote, c, r = 48, 23.5, 18
+    ech = r / rayon
+    marge = round(c / ech)
+    # La planche peut finir avant le médaillon : on agrandit la toile.
+    toile = np.pad(img, ((marge, marge), (marge, marge), (0, 0)))
+    tete = reduire(toile, (cx, cy, cx + 2 * marge + 4, cy + 2 * marge + 4), ech)[:cote, :cote]
+    y, x = np.mgrid[:cote, :cote]
+    d = np.hypot(x - c, y - c)
+    m = np.zeros((cote, cote, 4), np.uint8)
+    lumiere = (c - x) + (c - y)
+    m[d < 23.6] = (*NUIT, 255)
+    m[d < 22.4] = (104, 112, 128, 255)
+    m[(d < 22.4) & (lumiere > 10)] = (164, 174, 188, 255)
+    m[(d < 22.4) & (lumiere < -14)] = (66, 70, 86, 255)
+    m[d < 19.4] = (*NUIT, 255)
+    m[d < r] = (*fond, 255)
+    m[(d < r) & (y > c + 5)] = (*(v * 3 // 4 for v in fond), 255)
+    for angle in range(45, 360, 90):
+        u, v = c + 20.9 * np.cos(np.radians(angle)), c + 20.9 * np.sin(np.radians(angle))
+        m[np.hypot(x - u, y - v) < 1.6] = (*NUIT, 255)
+        m[np.hypot(x - u + 0.5, y - v + 0.5) < 0.9] = (226, 230, 236, 255)
+    # En bas la tête reste dans l'anneau ; en haut, oreilles et crête passent devant.
+    devant = (tete[..., 3] > 0) & ((d < r) | ((y < c - 4) & (abs(x - c) < 18)))
+    m[devant] = tete[devant]
+    return m
+
+
+NUIT = (20, 13, 20)
 HAUTEUR_HEROS = 64
 POSES = ["repos", "course1", "course2", "course3", "saut", "diagonale", "haut", "ko"]
 for heros in ("popcorn", "chocolat"):
@@ -184,6 +214,8 @@ for heros in ("popcorn", "chocolat"):
     Image.fromarray(grand).save(SORTIE / f"{heros}.png", optimize=True)
     if heros == "popcorn":
         images[5] = sans_poussiere(reduire(minigun_en_diagonale(img), boites[5], ech))
+    tete = (190, 113, 66, (120, 44, 40)) if heros == "popcorn" else (172, 112, 66, (70, 78, 104))
+    ajouter([f"{heros}-portrait"], [medaillon(img, *tete)])
     palette(images, 56)
     noms = [f"{heros}-{p}" for p in POSES]
     ajouter(noms[:5], images[:5], "tete")
@@ -216,7 +248,23 @@ palette(images, 64)
 noms = [f"explosion-{n}" for n in range(1, 7)]
 noms += ["mais-1", "mais-2", "roquette", "petit-pois", "boulet", "flamme"]
 ajouter(noms, images[:12], "milieu")
-ajouter(["carotte", "mais-dore", "caisse", "caisse-cassee", "guitare"], images[12:])
+ajouter(["carotte", "mais-dore", "caisse", "caisse-cassee"], images[12:16])
+
+# La jauge de rage : la guitare couchée, manche à droite.
+x0, y0, x1, y1 = boites[16]
+guitare = Image.fromarray(np.clip(img[y0:y1, x0:x1], 0, 255).astype(np.uint8), "RGBA")
+guitare = guitare.rotate(-26, resample=Image.Resampling.BICUBIC, expand=True)
+boite = guitare.getchannel("A").point(lambda a: 255 * (a > 128)).getbbox()
+couchee = np.asarray(guitare).astype(np.float32)
+couchee = sans_poussiere(reduire(couchee, boite, 120 / (boite[2] - boite[0])))
+couchee = palette([couchee], 40)[0]
+# La même, chauffée : du noir au blanc en passant par le rouge, l'orange et le jaune.
+clarte = couchee[..., :3].max(-1).astype(np.float32)
+paliers = [0, 38, 80, 130, 190, 255]
+feu = [(20, 13, 20), (120, 26, 20), (214, 62, 22), (250, 134, 30), (255, 214, 92), (255, 246, 206)]
+brulante = np.dstack([np.interp(clarte, paliers, [c[k] for c in feu]) for k in range(3)])
+brulante = np.dstack([brulante, couchee[..., 3]]).astype(np.uint8)
+ajouter(["guitare", "guitare-feu"], [couchee, brulante])
 
 img = detourer("MS-decor")
 boites = ranger(morceaux(img, 12), [4, 4, 4])
@@ -228,7 +276,7 @@ ajouter(noms, palette(images, 64))
 
 img = detourer("MS-avant")
 boites = ranger(morceaux(img, 6), [3, 3])
-noms = ["avant-feuille", "avant-poteau", "avant-ronces", "avant-chaine", "avant-chou", "avant-fourche"]
+noms = ["avant-feuille", "avant-poteau", "avant-ronces", None, "avant-chou", "avant-fourche"]
 hauts = [150, 170, 120, 180, 120, 170]
 images = [reduire(img, b, h / (b[3] - b[1])) for b, h in zip(boites, hauts)]
 ajouter(noms, palette(images, 16))

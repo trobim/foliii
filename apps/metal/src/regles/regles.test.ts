@@ -50,6 +50,19 @@ describe('le héros', () => {
     }
   });
 
+  it('une pression très brève suffit pour monter, même depuis la boue', () => {
+    const niveau = { ...VIDE, boue: [{ x: 180, l: 200 }] };
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, niveau);
+      m.joueur.x = 200;
+      jouer(m, { droite: true }, 5);
+      jouer(m, { droite: true, saut: true }, 2);
+      jouer(m, { droite: true }, 45);
+      expect(m.joueur.y).toBe(SOL - 56);
+      expect(m.joueur.auSol).toBe(true);
+    }
+  });
+
   it('seul Popcorn fait un double saut', () => {
     const sommet = (heros: Heros): number => {
       const m = monde(heros);

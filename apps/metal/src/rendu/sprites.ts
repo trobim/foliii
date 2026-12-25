@@ -3,7 +3,7 @@ import cielUrl from './images/ciel.png';
 import fiche from './atlas.json';
 
 export type NomSprite = keyof typeof fiche;
-export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin';
+export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'eteint';
 
 export interface Planches {
   ciel: HTMLImageElement;
@@ -39,10 +39,28 @@ export async function chargerPlanches(): Promise<Planches> {
       blanc: teinter(atlas, 'rgba(255, 255, 255, 0.75)'),
       // Le tank est énorme et touché sans arrêt : un éclat très doux, jamais un écran qui clignote.
       pale: teinter(atlas, 'rgba(255, 220, 160, 0.16)'),
+      // La guitare de rage, froide.
+      eteint: teinter(atlas, 'rgba(24, 20, 34, 0.55)'),
       // Le plan du milieu est noyé dans la brume bleue de la nuit.
       loin: teinter(atlas, 'rgba(44, 58, 78, 0.5)'),
     },
   };
+}
+
+/** Hauteur du premier pixel plein de chaque colonne d'un sprite (pour y poser des flammes). */
+export function silhouette(p: Planches, nom: NomSprite): number[] {
+  const { l, h } = taille(nom);
+  const c = document.createElement('canvas');
+  c.width = l;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  morceau(ctx, p, nom, { x: 0, y: 0, l, h }, 0, 0);
+  const { data } = ctx.getImageData(0, 0, l, h);
+  return Array.from({ length: l }, (_, x) => {
+    let y = 0;
+    while (y < h - 1 && data[(y * l + x) * 4 + 3] === 0) y++;
+    return y;
+  });
 }
 
 /** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */

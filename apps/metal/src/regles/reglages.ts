@@ -22,9 +22,13 @@ export interface ReglageHeros {
   /** Cadence pendant le bonus « maïs doré ». */
   cadenceBonus: number;
 }
+/**
+ * Le saut est toujours entier, même sur une pression très brève : sur un téléphone on tapote, et
+ * un saut raccourci n'atteignait pas les plateformes (56 de haut).
+ */
 export const HEROS: Record<Heros, ReglageHeros> = {
-  popcorn: { vitesse: 2.5, saut: 6.5, sauts: 2, vie: 8, cadence: 6, cadenceBonus: 6 },
-  chocolat: { vitesse: 2.05, saut: 6.7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
+  popcorn: { vitesse: 2.5, saut: 6.9, sauts: 2, vie: 8, cadence: 6, cadenceBonus: 6 },
+  chocolat: { vitesse: 2.05, saut: 7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
 };
 export const BOITE_HEROS = { l: 26, h: 50 };
 /** Bout du canon par rapport aux pieds, héros tourné vers la droite : [x, y]. */
@@ -36,6 +40,8 @@ export const BOUCHE = {
 /** Sauter encore un peu après avoir quitté le bord, ou un peu avant de toucher le sol. */
 export const TOLERANCE_BORD = 7;
 export const MEMOIRE_SAUT = 8;
+/** Pattes à quelques pixels sous une plateforme en retombant : on se hisse dessus. */
+export const AIDE_PLATEFORME = 8;
 export const INVINCIBLE_APRES_COUP = 75;
 export const DUREE_BONUS = 60 * 9;
 

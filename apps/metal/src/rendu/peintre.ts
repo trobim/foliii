@@ -1,6 +1,6 @@
 import type { Ennemi, Monde } from '../regles';
 import { BOUCHE, HAUTEUR_VUE, INVINCIBLE_APRES_COUP, SOL, TANK } from '../regles';
-import { AVANT, CHAINES, MILIEU, PROCHE, VITESSE_AVANT } from './decor';
+import { AVANT, MILIEU, PROCHE, VITESSE_AVANT } from './decor';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
@@ -99,10 +99,6 @@ export class Peintre {
     // 5. Les silhouettes toutes proches.
     for (const o of AVANT)
       this.objet(o.nom, o.x - cam * VITESSE_AVANT, HAUTEUR_VUE + taille(o.nom).h - 58);
-    for (const o of CHAINES) {
-      const balance = Math.sin(m.t / 50 + o.x) * 2;
-      this.objet(o.nom, o.x - cam * VITESSE_AVANT + balance, 82);
-    }
     if (this.vignette) ctx.drawImage(this.vignette, 0, 0);
     if (this.flash > 0 && !this.calme) {
       ctx.fillStyle = `rgba(255, 236, 190, ${this.flash * 0.035})`;
