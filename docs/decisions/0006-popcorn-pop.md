@@ -18,7 +18,7 @@ Date : 25 décembre 2026.
 - **Puzzle du jour** : `creerNiveau(numeroPuzzle(jour))`, un niveau loin de la carte, le même pour tous. On rejoue autant qu'on veut, le meilleur score compte.
 - **Classement** : seulement les amis acceptés dans Popcorn Farm. Les scores viennent du navigateur, comme pour Popcorn Metal : le plafond arrête les nombres absurdes, pas un tricheur appliqué. À revoir si le classement sort du cercle des amis.
 - **La carte** : un paysage peint par monde (dix niveaux), des nuages entre deux. Les rendus suivent un guide de sentier ; les places des niveaux sont dans `SENTIER` (`ecrans/carte.ts`). Au tour suivant des cinq mondes, les paysages sont en miroir.
-- **Le plateau** : debout, les cases prennent toute la largeur et les convives s'assoient sur le bord du cageot (demande de Fabio, 25 décembre 2026 : plus de place pour glisser).
+- **Le plateau** : debout, le cageot entier prend toute la largeur et les convives s'assoient sur son bord (demandes de Fabio, 25 décembre 2026 : plus de place pour glisser, puis de l'air entre les choses : rien de coupé par l'écran, un vide entre les convives, autant de place au-dessus qu'en dessous).
 - La musique et trois bruits viennent de la ferme (`apps/web/public/sons`).
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-pop/planches` ; `tools/pop/decouper.py` en fait toutes les images du jeu et de la page des jeux.
 

@@ -383,6 +383,13 @@ header button {
   /* Au clavier, le plateau dessine lui-même son curseur. */
   outline: none;
 }
+#jeu header .pastille {
+  display: flex;
+  gap: 0.3em;
+  align-items: center;
+  height: 48px;
+  padding-block: 0;
+}
 #coups b {
   font-size: 1.3em;
 }

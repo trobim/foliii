@@ -14,6 +14,8 @@ export interface Disposition {
   readonly x0: number;
   readonly y0: number;
   readonly cote: number;
+  /** Épaisseur des planches du cageot. */
+  readonly bois: number;
   /** Le banc des convives ; null debout : ils sont assis sur le bord du cageot. */
   readonly banc: Boite | null;
   /** Taille d'un cochon d'Inde, et hauteur de ses pattes. */
@@ -27,20 +29,23 @@ export interface Disposition {
   readonly rang: { readonly x: number; readonly l: number };
 }
 
-/** Proportions de l'image du cageot : largeur sur hauteur, et part prise par les cases. */
-const CAGEOT = { rapport: 900 / 1056, cases: 0.885 } as const;
+/** Le cageot, en cases : ses planches, puis un peu de toile avant la première case. */
+const BOIS = 0.27;
+const TOILE = 0.12;
+const CAGEOT = { l: COLONNES + 2 * (BOIS + TOILE), h: LIGNES + 2 * (BOIS + TOILE) } as const;
 const HAUT = 72;
 const MARGE = 10;
-/** Entre les cases et le bord de l'écran, debout. */
-const BORD = 5;
+/** Entre le cageot et le bord de l'écran, debout. */
+const BORD = 6;
 
-/** Hauteur du cageot et taille d'un convive assis dessus, en cases. */
-const CAGEOT_EN_CASES = COLONNES / CAGEOT.cases / CAGEOT.rapport;
-const CONVIVE_EN_CASES = 1.45;
+/** Taille d'un convive assis sur le cageot, et vide entre deux convives, en cases. */
+const CONVIVE = 1.45;
+const ECART = 0.3;
+/** Un convive et sa bulle côte à côte, en largeurs de convive. */
+const GROUPE = 1.7;
 
 /**
- * Debout, les cases prennent toute la largeur (les côtés du cageot sortent de l'écran) et les
- * convives s'assoient sur son bord. Couché, le banc et le cageot sont côte à côte.
+ * Debout, le cageot entier prend toute la largeur et les convives s'assoient sur son bord. Couché, le banc et le cageot sont côte à côte.
  */
 export function disposer(largeur: number, hauteur: number, haut = 0, bas = 0): Disposition {
   return largeur < hauteur * 0.95
@@ -49,42 +54,42 @@ export function disposer(largeur: number, hauteur: number, haut = 0, bas = 0): D
 }
 
 const casesDe = (cageot: Boite) => {
-  const cote = (cageot.l * CAGEOT.cases) / COLONNES;
+  const cote = cageot.l / CAGEOT.l;
   return {
     cote,
-    x0: cageot.x + (cageot.l - cote * COLONNES) / 2,
-    y0: cageot.y + (cageot.h - cote * LIGNES) / 2,
+    bois: cote * BOIS,
+    x0: cageot.x + cote * (BOIS + TOILE),
+    y0: cageot.y + cote * (BOIS + TOILE),
   };
 };
 
 function debout(largeur: number, hauteur: number, haut: number, bas: number): Disposition {
   const y = haut + HAUT;
   const reste = hauteur - y - bas - MARGE;
-  const cote = Math.min(
-    (largeur - 2 * BORD) / COLONNES,
-    reste / (CAGEOT_EN_CASES + CONVIVE_EN_CASES),
-  );
-  const l = (cote * COLONNES) / CAGEOT.cases;
-  const h = l / CAGEOT.rapport;
-  const rang = { x: (largeur - cote * COLONNES) / 2, l: cote * COLONNES };
-  // Un convive et sa bulle, côte à côte, tiennent dans un tiers de la largeur.
-  const cochon = Math.min(cote * CONVIVE_EN_CASES, rang.l / 3 / 1.55);
+  const cote = Math.min((largeur - 2 * BORD) / CAGEOT.l, reste / (CAGEOT.h + CONVIVE));
+  const [l, h] = [cote * CAGEOT.l, cote * CAGEOT.h];
+  // Trois places égales : la première part du bord des cases, la dernière finit à l'autre bord.
+  const ecart = cote * ECART;
+  const rang = { x: (largeur - cote * COLONNES - ecart) / 2, l: cote * COLONNES + ecart };
+  const cochon = Math.min(cote * CONVIVE, (rang.l / 3 - ecart) / GROUPE);
+  const r = cochon * 0.33;
   const cageot = {
     x: (largeur - l) / 2,
-    // La place qui reste se partage : un peu plus en haut, le plateau vient vers le pouce.
-    y: y + cochon + (reste - cochon - h) * 0.6,
+    // Autant d'air au-dessus des convives que sous le cageot.
+    y: y + cochon + (reste - cochon - h) / 2,
     l,
     h,
   };
+  const hJauge = Math.max(9, cote * BOIS * 0.72);
   return {
     ...{ largeur, hauteur, cageot, ...casesDe(cageot), banc: null, cochon, rang },
-    assise: cageot.y + h * 0.008,
-    bulle: { dx: cochon * 0.77, dy: -cochon * 0.55, r: cochon * 0.34 },
+    assise: cageot.y + cote * 0.03,
+    bulle: { dx: cochon * (GROUPE - 0.5) - r, dy: -cochon * 0.6, r },
     jauge: {
-      x: -cochon * 0.42,
-      y: cageot.y + h * 0.006,
-      l: cochon * 1.5,
-      h: Math.max(11, h * 0.027),
+      x: -cochon / 2,
+      y: cageot.y + (cote * BOIS - hJauge) / 2,
+      l: cochon * GROUPE,
+      h: hJauge,
     },
   };
 }
@@ -93,7 +98,7 @@ function couche(largeur: number, hauteur: number, haut: number, bas: number): Di
   const y = haut + HAUT;
   const reste = hauteur - y - bas - MARGE;
   const h = Math.min(hauteur - haut - bas - 2 * MARGE, largeur * 0.62);
-  const l = h * CAGEOT.rapport;
+  const l = (h * CAGEOT.l) / CAGEOT.h;
   const total = Math.min(largeur - 2 * MARGE, l * 2.05);
   // À droite du cageot, le bouton Pause garde sa colonne.
   const x = Math.max(MARGE, Math.min((largeur - total) / 2, largeur - total - HAUT));
@@ -123,9 +128,9 @@ export const centreCase = (d: Disposition, i: number): { x: number; y: number } 
   y: d.y0 + (ligne(i) + 0.5) * d.cote,
 });
 
-/** Les pattes du convive `k` sur `n` ; sa bulle à côté compte dans sa place. */
+/** Les pattes du convive `k` sur `n` : lui, sa bulle et sa jauge sont centrés sur sa place. */
 export const centreConvive = (d: Disposition, k: number, n: number): { x: number; y: number } => ({
-  x: d.rang.x + d.rang.l * (n === 2 ? 0.28 + 0.44 * k : (k + 0.5) / n) - d.bulle.dx * 0.42,
+  x: d.rang.x + d.rang.l * (n === 2 ? 0.28 + 0.44 * k : (k + 0.5) / n) - d.jauge.x - d.jauge.l / 2,
   y: d.assise,
 });
 

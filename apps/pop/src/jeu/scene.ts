@@ -110,6 +110,15 @@ export interface Ecoute {
   fini(partie: Partie): void;
 }
 
+/** L'image du cageot, en pixels : liseré à ne pas prendre, épaisseur d'une planche, coin renforcé. */
+const CAGEOT_IMAGE = { bord: 5, bois: 31, coin: 95 } as const;
+
+/** Un rectangle calé sur des pixels entiers : deux morceaux voisins se touchent sans couture. */
+const pixels = (x: number, y: number, l: number, h: number) => {
+  const [a, b] = [Math.round(x), Math.round(y)];
+  return [a, b, Math.round(x + l) - a, Math.round(y + h) - b] as const;
+};
+
 /** Le plateau vivant : dessine la partie, joue les animations et lit les gestes. */
 export class Scene {
   calme = false;
@@ -668,12 +677,12 @@ export class Scene {
     this.fond.height = this.toile.height;
     const p = this.fond.getContext('2d')!;
     p.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const { cageot: b, cote } = d;
+    const { cote } = d;
     p.save();
     p.shadowColor = 'rgba(74, 59, 44, 0.3)';
     p.shadowBlur = 18 * (p.getTransform().a || 1);
     p.shadowOffsetY = 8 * (p.getTransform().a || 1);
-    p.drawImage(this.images.get('cageot')!, b.x, b.y, b.l, b.h);
+    this.dessinerCageot(p);
     p.restore();
 
     const niveau = this.partie!.niveau;
@@ -699,6 +708,32 @@ export class Scene {
         p.fill();
       }
     });
+  }
+
+  /** Coins à leur taille, bords et toile étirés : les planches gardent la même épaisseur partout. */
+  private dessinerCageot(p: CanvasRenderingContext2D): void {
+    const image = this.images.get('cageot')!;
+    const { cageot: b, bois } = this.d;
+    const f = bois / CAGEOT_IMAGE.bois;
+    const { bord, coin } = CAGEOT_IMAGE;
+    const pose = document.createElement('canvas');
+    const dpr = p.getTransform().a;
+    pose.width = Math.round(b.l * dpr);
+    pose.height = Math.round(b.h * dpr);
+    const q = pose.getContext('2d')!;
+    const c = coin * f * dpr;
+    const bandes = (source: number, but: number) =>
+      [
+        [bord, coin, 0, c],
+        [bord + coin, source - 2 * (bord + coin), c, but - 2 * c],
+        [source - bord - coin, coin, but - c, c],
+      ] as const;
+    for (const [sy, sh, dy, dh] of bandes(image.height, pose.height)) {
+      for (const [sx, sl, dx, dl] of bandes(image.width, pose.width)) {
+        q.drawImage(image, sx, sy, sl, sh, ...pixels(dx, dy, dl, dh));
+      }
+    }
+    p.drawImage(pose, b.x, b.y, b.l, b.h);
   }
 
   private dessinerPlateau(): void {
@@ -731,11 +766,11 @@ export class Scene {
     for (const v of this.vues.values()) {
       const x = d.x0 + (v.c + 0.5) * cote;
       const y = d.y0 + (v.l + 0.5) * cote;
-      let taille = cote * 0.98 * v.taille;
+      let taille = cote * 0.88 * v.taille;
       let angle = 0;
       if (v.piece.id === choisie) taille *= 1.1 + 0.03 * onde;
       if (indices.includes(v.piece.id)) angle = 0.16 * onde;
-      if (v.taille > 0.4) this.ombre(x, y + cote * 0.4, cote * 0.62 * v.taille);
+      if (v.taille > 0.4) this.ombre(x, y + cote * 0.36, cote * 0.56 * v.taille);
       this.dessinerPiece(v.piece, x, y, taille, angle);
     }
     p.restore();
@@ -833,7 +868,7 @@ export class Scene {
     else this.coeur(bx, by, r * 1.1);
     // Combien de fois il a encore faim.
     if (c.tours > 1) {
-      const [px, py, pr] = [bx + r * 0.8, by - r * 0.72, r * 0.42];
+      const [px, py, pr] = [bx + r * 0.68, by - r * 0.76, r * 0.44];
       p.fillStyle = '#c25810';
       p.beginPath();
       p.arc(px, py, pr, 0, TAU);
