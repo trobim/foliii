@@ -3,6 +3,7 @@ import { NIVEAUX_METAL } from '@foliii/protocol';
 import { ajouterEnnemi } from '../regles/avancer';
 import { avancer, creerMonde, ENNEMIS, NIVEAUX, RIEN, type TypeEnnemi } from '../regles';
 import commune from './atlas.json';
+import espace from './espace.json';
 import forteresse from './forteresse.json';
 import frigo from './frigo.json';
 import grotte from './grotte.json';
@@ -46,6 +47,7 @@ describe('les dessins d’un niveau', () => {
       marais,
       usine,
       forteresse,
+      espace,
     ].flatMap((f) => Object.keys(f));
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
@@ -91,6 +93,7 @@ describe('les dessins d’un niveau', () => {
         ...marais,
         ...usine,
         ...forteresse,
+        ...espace,
       }).find((n) => n.startsWith(`${type}-`));
       expect(chargees).toContain(feuilleDe(nom as NomSprite));
     }

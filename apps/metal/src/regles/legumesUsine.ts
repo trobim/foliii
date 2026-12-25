@@ -24,7 +24,7 @@ export function avancerSoldat(m: Monde, e: Ennemi): void {
   } else if (e.etat === 'elan') {
     if (e.t < SOLDAT.ferme) return;
     passer(e, 'bond');
-    sauterSur(e, ecart, SOLDAT.saut);
+    sauterSur(m, e, ecart, SOLDAT.saut);
   } else if (e.etat === 'bond') {
     e.vx = 0;
     passer(e, 'attente');

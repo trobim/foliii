@@ -510,6 +510,9 @@ dl {
 .ciel:not(:disabled) .rond {
   background-image: url('./menus/images/vue-ciel.webp');
 }
+.espace:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-espace.webp');
+}
 .marais:not(:disabled) .rond {
   background-image: url('./menus/images/vue-marais.webp');
 }

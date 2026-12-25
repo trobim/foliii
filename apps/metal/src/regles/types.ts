@@ -157,7 +157,10 @@ export type TypeTir =
   | 'conserve'
   | 'cle'
   | 'bombe'
-  | 'fusees';
+  | 'fusees'
+  | 'laser'
+  | 'orbe'
+  | 'meteorite';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -230,6 +233,7 @@ export type Evenement =
   | { type: 'soupe'; x: number; y: number }
   | { type: 'presse'; x: number; y: number }
   | { type: 'nuage'; x: number; y: number }
+  | { type: 'champ'; x: number; y: number }
   | { type: 'decolle'; x: number; y: number }
   | { type: 'tampon'; x: number; y: number }
   | { type: 'plouf'; x: number; y: number }
