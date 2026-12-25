@@ -5,6 +5,7 @@
   "interface": [
     "apps/web/src/ui/",
     "apps/web/src/App.tsx",
+    "apps/web/src/depart.ts",
     "apps/web/src/style.css",
     "apps/web/index.html",
     "apps/web/farm/",

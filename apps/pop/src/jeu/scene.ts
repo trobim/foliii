@@ -2,6 +2,7 @@ import type { NomImage, Planche } from '../images';
 import type { SpecialCadeau } from '@foliii/content/cadeauJour';
 import {
   aFaire,
+  aViser,
   CHALEUR,
   choisirCoup,
   colonne,
@@ -24,7 +25,7 @@ import {
   type Sens,
 } from '../regles';
 import type { Sons } from '../sons';
-import { CRIS } from '../textes';
+import { CRIS, MISSIONS_TEXTES } from '../textes';
 import {
   caseSous,
   centreCase,
@@ -129,7 +130,9 @@ const imageDe = (p: Piece): NomImage =>
 
 export interface Ecoute {
   /** Coups restants, score ou coups gratuits ont changé. */
-  compteurs(partie: Pick<Partie, 'coups' | 'gel' | 'score' | 'sens'> & { reste: number }): void;
+  compteurs(
+    partie: Pick<Partie, 'coups' | 'gel' | 'score' | 'sens'> & { reste: number; manque: boolean },
+  ): void;
   /** Dès le dernier coup, avant les animations : c'est là qu'on sauvegarde. */
   conclu(partie: Partie): void;
   /** Après la fête : on montre le résultat. */
@@ -158,6 +161,8 @@ export class Scene {
   private jauges: number[] = [];
   private feuilles: readonly boolean[] = [];
   private sens: Sens = 'bas';
+  /** Ce qu'il reste à faire dans la mission, tel qu'on le voit. */
+  private reste = 0;
   private vues = new Map<number, Vue>();
   private vols: Vol[] = [];
   /** Le robot joue tout seul (essais). */
@@ -257,7 +262,12 @@ export class Scene {
   private compter(
     e: Pick<Partie, 'coups' | 'gel' | 'score' | 'sens' | 'grille' | 'feuilles'>,
   ): void {
-    this.ecoute.compteurs({ ...e, reste: aFaire(this.partie?.niveau.mission ?? null, e) });
+    this.reste = aFaire(this.partie?.niveau.mission ?? null, e);
+    this.ecoute.compteurs({ ...e, reste: this.reste, manque: this.manque });
+  }
+  /** Tout le monde a mangé, mais la mission n'est pas finie : on montre ce qui manque. */
+  private get manque(): boolean {
+    return this.reste > 0 && this.convives.every((c) => c.tours === 0);
   }
   fermer(): void {
     this.partie = null;
@@ -402,6 +412,7 @@ export class Scene {
       return;
     }
     const { partie, etapes } = jouer(avant, a, b)!;
+    const manquait = this.manque;
     if (partie.fin) this.ecoute.conclu(partie);
     let suite = 0;
     for (const e of etapes) {
@@ -418,6 +429,10 @@ export class Scene {
       if (this.partie !== partie) return;
       this.ecoute.fini(partie);
       return;
+    }
+    if (this.manque && !manquait) {
+      this.dire(CRIS.reste(this.reste), 0.8, 1600);
+      this.sons.special();
     }
     this.occupe = false;
     this.dernierGeste = this.temps;
@@ -566,6 +581,8 @@ export class Scene {
     parties.forEach((_, k) => this.vues.delete(cle - k * 1e-3));
     naissent.forEach((v) => (v.taille = 1));
     this.convives = e.convives;
+    // Le dernier grand pop peut aussi finir la mission : les cœurs tout de suite.
+    this.reste = aFaire(this.partie!.niveau.mission, e);
     if (e.genre === 'pouvoir') await this.rentrer(e.convive!);
   }
 
@@ -633,12 +650,10 @@ export class Scene {
   private trembler(force: number): void {
     if (!this.calme) this.secousse = Math.max(this.secousse, force);
   }
-  private dire(texte: string, force: number): void {
+  private dire(texte: string, force: number, duree = 950): void {
     const b = this.d.cageot;
     const taille = Math.min(b.l * (0.13 + 0.1 * force), (b.l * 1.5) / texte.length);
-    this.mots = [
-      { texte, x: b.x + b.l / 2, y: b.y + b.h * 0.2, taille, debut: this.temps, duree: 950 },
-    ];
+    this.mots = [{ texte, x: b.x + b.l / 2, y: b.y + b.h * 0.2, taille, debut: this.temps, duree }];
   }
   /** Des popcorns qui sautent de tous les côtés. */
   private gerbe(x: number, y: number, nombre: number, vitesse: number): void {
@@ -827,6 +842,8 @@ export class Scene {
       p.stroke();
     }
 
+    if (this.manque) this.montrerCibles();
+
     // Les pièces : celles qui arrivent restent cachées par le bord du cageot.
     p.save();
     p.beginPath();
@@ -844,6 +861,63 @@ export class Scene {
       if (indices.includes(v.piece.id)) angle = 0.16 * onde;
       if (v.taille > 0.4) this.ombre(x, y + cote * 0.36, cote * 0.56 * v.taille);
       this.dessinerPiece(v.piece, x, y, taille, angle);
+    }
+    p.restore();
+  }
+
+  /** Un halo doré sous ce qui manque ; sous une pastèque, des flèches vers la sortie. */
+  private montrerCibles(): void {
+    const { p, d } = this;
+    const { cote } = d;
+    const mission = this.partie!.niveau.mission!;
+    const bat = this.calme ? 0.5 : 0.5 + 0.5 * Math.sin(this.temps * 0.006);
+    const halo = (l: number, c: number): void => {
+      const t = cote * (0.94 + 0.08 * bat);
+      const [x, y] = [d.x0 + (c + 0.5) * cote, d.y0 + (l + 0.5) * cote];
+      this.pilule({ x: x - t / 2, y: y - t / 2, l: t, h: t }, t * 0.26);
+      p.fillStyle = `rgba(255, 205, 60, ${0.45 + 0.3 * bat})`;
+      p.fill();
+      p.strokeStyle = '#f0a01e';
+      p.lineWidth = cote * 0.07;
+      p.stroke();
+    };
+    if (mission === 'feuilles')
+      this.feuilles.forEach((oui, i) => {
+        if (oui) halo(ligne(i), colonne(i));
+      });
+    for (const v of this.vues.values()) {
+      if (!aViser(mission, v.piece)) continue;
+      halo(v.l, v.c);
+      if (mission === 'pasteques') this.flecheVersLeBas(v.l, v.c);
+    }
+  }
+  /** De la pastèque jusqu'à la dernière case de sa colonne : le chemin à vider, au fond des cases. */
+  private flecheVersLeBas(l: number, c: number): void {
+    const { p, d } = this;
+    const { cote } = d;
+    const x = d.x0 + (c + 0.5) * cote;
+    const { trous } = this.partie!.niveau;
+    let fin = LIGNES;
+    while (fin > 0 && trous[(fin - 1) * COLONNES + Math.round(c)]) fin--;
+    const [haut, bas] = [d.y0 + (l + 1) * cote, d.y0 + fin * cote];
+    if (bas - haut < 1) return;
+    p.save();
+    p.beginPath();
+    p.rect(x - cote / 2, haut, cote, bas - haut);
+    p.clip();
+    p.fillStyle = 'rgba(255, 205, 60, 0.32)';
+    p.fillRect(x - cote / 2 + 1, haut, cote - 2, bas - haut);
+    p.lineJoin = 'round';
+    p.lineWidth = cote * 0.13;
+    p.strokeStyle = 'rgba(240, 160, 30, 0.75)';
+    const pas = cote;
+    const glisse = this.calme ? 0 : (this.temps * 0.03) % pas;
+    for (let y = haut - pas + glisse; y < bas + pas; y += pas) {
+      p.beginPath();
+      p.moveTo(x - cote * 0.44, y - cote * 0.14);
+      p.lineTo(x, y + cote * 0.14);
+      p.lineTo(x + cote * 0.44, y - cote * 0.14);
+      p.stroke();
     }
     p.restore();
   }
@@ -972,7 +1046,8 @@ export class Scene {
 
   private dessinerEnvie(c: Convive, k: number, x: number, y: number): void {
     const { p, d } = this;
-    // La bulle : ce qu'il veut, puis un cœur quand il a bien mangé.
+    // La bulle : ce qu'il veut, puis un cœur quand il a bien mangé. Le cœur dirait « fini » : tant
+    // que la mission ne l'est pas, tous montrent ce qu'il reste à faire.
     const { r } = d.bulle;
     const [bx, by] = [x + d.bulle.dx, y + d.bulle.dy];
     p.fillStyle = 'rgba(255, 255, 255, 0.97)';
@@ -1004,7 +1079,10 @@ export class Scene {
       p.stroke();
     }
     if (c.tours > 0) this.poser(c.envie, bx, by, r * 1.3);
-    else this.coeur(bx, by, r * 0.9);
+    else if (this.manque) {
+      const bat = this.calme ? 0 : Math.sin(this.temps * 0.006) * 0.08;
+      this.poser(MISSIONS_TEXTES[this.partie!.niveau.mission!].image, bx, by, r * (1.25 + bat));
+    } else this.coeur(bx, by, r * 0.9);
     // Combien de fois il a encore faim.
     if (c.tours > 1) {
       const [px, py, pr] = [bx + r * 0.68, by - r * 0.76, r * 0.44];

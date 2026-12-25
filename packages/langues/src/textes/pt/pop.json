@@ -2,7 +2,6 @@
   "Casse les pots": "Parte os vasos",
   "Aligne juste à côté d’un pot pour le casser.": "Alinha mesmo ao lado de um vaso para o partir.",
   "Fais rouler les pastèques": "Faz rolar as melancias",
-  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Esvazia as casas por baixo: elas saem pelo fundo do tabuleiro.",
   "Balaie les feuilles": "Varre as folhas",
   "Aligne sur une case couverte de feuilles pour la nettoyer.": "Alinha numa casa coberta de folhas para a limpar.",
   "Casse la glace": "Parte o gelo",
@@ -49,7 +48,6 @@
   "Menu": "Menu",
   "Suivant": "Seguinte",
   "Rejouer": "Repetir",
-  "Recommencer": "Recomeçar",
   "Carte": "Mapa",
   "Reprendre": "Retomar",
   "Retour": "Voltar",
@@ -100,5 +98,8 @@
   "Chaque jour": "Todos os dias",
   "Suite du classement": "Resto da classificação",
   "Plateau": "Tabuleiro",
-  "Pause": "Pausa"
+  "Pause": "Pausa",
+  "Aide": "Ajuda",
+  "Encore {n} !": "Faltam {n}!",
+  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Esvazia as casas por baixo: elas saem pelo fundo do tabuleiro."
 }

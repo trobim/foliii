@@ -2,7 +2,6 @@
   "Casse les pots": "Zerbrich die Töpfe",
   "Aligne juste à côté d’un pot pour le casser.": "Bilde direkt neben einem Topf eine Reihe, um ihn zu zerbrechen.",
   "Fais rouler les pastèques": "Lass die Melonen rollen",
-  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Leere die Felder darunter: Sie rollen unten vom Brett.",
   "Balaie les feuilles": "Feg die Blätter weg",
   "Aligne sur une case couverte de feuilles pour la nettoyer.": "Bilde eine Reihe auf einem Blätterfeld, um es zu säubern.",
   "Casse la glace": "Brich das Eis",
@@ -49,7 +48,6 @@
   "Menu": "Menü",
   "Suivant": "Weiter",
   "Rejouer": "Nochmal",
-  "Recommencer": "Neustart",
   "Carte": "Karte",
   "Reprendre": "Weiter",
   "Retour": "Zurück",
@@ -100,5 +98,8 @@
   "Chaque jour": "Jeden Tag",
   "Suite du classement": "Rest der Rangliste",
   "Plateau": "Spielbrett",
-  "Pause": "Pause"
+  "Pause": "Pause",
+  "Aide": "Hilfe",
+  "Encore {n} !": "Noch {n}!",
+  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Leere die Felder darunter: Sie rollen unten vom Brett."
 }

@@ -2,7 +2,6 @@
   "Casse les pots": "Break the pots",
   "Aligne juste à côté d’un pot pour le casser.": "Match right next to a pot to break it.",
   "Fais rouler les pastèques": "Roll the watermelons",
-  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Clear the squares below them: they leave at the bottom of the board.",
   "Balaie les feuilles": "Sweep the leaves",
   "Aligne sur une case couverte de feuilles pour la nettoyer.": "Match on a leafy square to clean it.",
   "Casse la glace": "Break the ice",
@@ -49,7 +48,6 @@
   "Menu": "Menu",
   "Suivant": "Next",
   "Rejouer": "Replay",
-  "Recommencer": "Restart",
   "Carte": "Map",
   "Reprendre": "Resume",
   "Retour": "Back",
@@ -100,5 +98,8 @@
   "Chaque jour": "Every day",
   "Suite du classement": "Rest of the ranking",
   "Plateau": "Board",
-  "Pause": "Pause"
+  "Pause": "Pause",
+  "Aide": "Help",
+  "Encore {n} !": "{n} to go!",
+  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Clear the squares below them: they leave at the bottom of the board."
 }

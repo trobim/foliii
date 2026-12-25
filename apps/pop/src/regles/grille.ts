@@ -15,11 +15,16 @@ export function aFaire(
 ): number {
   if (mission === null) return 0;
   if (mission === 'feuilles') return p.feuilles.filter(Boolean).length;
-  const compte = (oui: (x: Piece) => boolean) => p.grille.filter((x) => x && oui(x)).length;
-  if (mission === 'glace') return compte((x) => x.prise === 'glace');
-  if (mission === 'lianes') return compte((x) => x.prise === 'liane');
-  const objet = { pots: 'pot', pasteques: 'pasteque', grains: 'grain', etoiles: 'etoile' }[mission];
-  return compte((x) => x.objet === objet);
+  return p.grille.filter((x) => x && aViser(mission, x)).length;
+}
+/** Cette pièce est-elle à casser, libérer ou sortir ? Les feuilles, elles, sont sous les pièces. */
+export function aViser(mission: Mission, x: Piece): boolean {
+  if (mission === 'feuilles') return false;
+  if (mission === 'glace') return x.prise === 'glace';
+  if (mission === 'lianes') return x.prise === 'liane';
+  return (
+    x.objet === { pots: 'pot', pasteques: 'pasteque', grains: 'grain', etoiles: 'etoile' }[mission]
+  );
 }
 export const voisines = (a: number, b: number): boolean =>
   Math.abs(ligne(a) - ligne(b)) + Math.abs(colonne(a) - colonne(b)) === 1;

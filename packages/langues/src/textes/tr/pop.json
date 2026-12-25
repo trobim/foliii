@@ -2,7 +2,6 @@
   "Casse les pots": "Saksıları kır",
   "Aligne juste à côté d’un pot pour le casser.": "Bir saksıyı kırmak için hemen yanında eşleştir.",
   "Fais rouler les pastèques": "Karpuzları yuvarla",
-  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Altlarındaki kareleri boşalt: tahtanın altından çıkarlar.",
   "Balaie les feuilles": "Yaprakları süpür",
   "Aligne sur une case couverte de feuilles pour la nettoyer.": "Yapraklı bir kareyi temizlemek için üstünde eşleştir.",
   "Casse la glace": "Buzu kır",
@@ -49,7 +48,6 @@
   "Menu": "Menü",
   "Suivant": "Sonraki",
   "Rejouer": "Tekrar",
-  "Recommencer": "Baştan",
   "Carte": "Harita",
   "Reprendre": "Devam",
   "Retour": "Geri",
@@ -100,5 +98,8 @@
   "Chaque jour": "Her gün",
   "Suite du classement": "Sıralamanın devamı",
   "Plateau": "Tahta",
-  "Pause": "Mola"
+  "Pause": "Mola",
+  "Aide": "Yardım",
+  "Encore {n} !": "{n} kaldı!",
+  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Altlarındaki kareleri boşalt: tahtanın altından çıkarlar."
 }
