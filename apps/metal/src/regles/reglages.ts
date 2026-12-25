@@ -47,7 +47,16 @@ export type TypeEnnemi =
   | 'astro'
   | 'soucoupe'
   | 'robot'
-  | 'empereur';
+  | 'empereur'
+  | 'requin'
+  | 'plongeur'
+  | 'meduse'
+  | 'crabe'
+  | 'ballon'
+  | 'mine'
+  | 'pince'
+  | 'commandant'
+  | 'kraken';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -186,7 +195,8 @@ export type Fusil =
   | 'follets'
   | 'conserve'
   | 'fusees'
-  | 'laser';
+  | 'laser'
+  | 'harpon';
 export const FUSILS = {
   pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
   flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
@@ -201,6 +211,7 @@ export const FUSILS = {
   conserve: { cadence: 19, vitesse: 6, degats: 4, reste: 130, eventail: [0] },
   fusees: { cadence: 30, vitesse: 4.4, degats: 3, reste: 80, eventail: [-0.17, 0, 0.17] },
   laser: { cadence: 14, vitesse: 14, degats: 3, reste: 60, eventail: [0] },
+  harpon: { cadence: 21, vitesse: 11, degats: 5, reste: 70, eventail: [0] },
 } as const satisfies Record<
   Fusil,
   { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
@@ -291,6 +302,15 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   soucoupe: { vie: 9, l: 40, h: 42, points: 380, ecrous: 3, fusil: 'laser' },
   robot: { vie: 12, l: 34, h: 52, points: 400, ecrous: 3, fusil: 'laser' },
   empereur: { vie: 900, l: 80, h: 110, points: 60000, boss: { garde: 68 } },
+  requin: { vie: 8, l: 62, h: 28, points: 380, ecrous: 2, fusil: 'harpon' },
+  plongeur: { vie: 8, l: 28, h: 52, points: 380, ecrous: 2, fusil: 'harpon' },
+  meduse: { vie: 8, l: 40, h: 44, points: 400, ecrous: 3, fusil: 'laser' },
+  crabe: { vie: 9, l: 42, h: 42, points: 380, ecrous: 2, fusil: 'couvercle' },
+  ballon: { vie: 7, l: 36, h: 32, points: 400, ecrous: 2, fusil: 'pois' },
+  mine: { vie: 4, l: 38, h: 38, points: 240 },
+  pince: { vie: 880, l: 108, h: 92, points: 65000, boss: { garde: 78 } },
+  commandant: { vie: 920, l: 126, h: 44, points: 70000, boss: { garde: 84 } },
+  kraken: { vie: 980, l: 84, h: 120, points: 80000, boss: { garde: 70 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -707,6 +727,103 @@ export const EMPEREUR = {
   tournis: 84,
   tournisMal: 1.6,
 };
+/** Sous l'eau, chaque appui sur SAUT est une brasse, autant qu'on veut, et on coule tout doucement. */
+export const EAU = { brasse: 4.3, chute: 2.9, plafond: 104 };
+/** Au fond d'une faille, un courant de bulles nous remonte. */
+export const FAILLE = { rebond: 5.6 };
+export const REQUIN = {
+  vitesse: 2.4,
+  distance: 210,
+  pause: 70,
+  elan: 34,
+  file: 5.2,
+  duree: 90,
+  repos: 34,
+};
+export const PLONGEUR = {
+  vitesse: 1.1,
+  distance: 200,
+  portee: 460,
+  pause: 90,
+  visee: 46,
+  harpon: 5.6,
+  /** Hauteur de son harpon : on saute par-dessus. */
+  canon: 24,
+};
+/** `coeur` : le milieu de la décharge, au-dessus de ses pieds. */
+export const MEDUSE = {
+  vitesse: 1.1,
+  pause: 50,
+  elan: 48,
+  duree: 16,
+  repos: 80,
+  rayon: 58,
+  coeur: 26,
+};
+export const BALLON = {
+  vitesse: 1.3,
+  distance: 170,
+  portee: 330,
+  pause: 110,
+  gonfle: 46,
+  piquants: 6,
+};
+export const PIQUANT = { vitesse: 2.7, duree: 120 };
+export const MINE = {
+  reveil: 150,
+  portee: 84,
+  meche: 50,
+  rayon: 62,
+  degats: 5,
+  coeur: 20,
+  place: SOL - 150,
+};
+export const PINCE = {
+  repos: 48,
+  visee: 45,
+  recul: 1.7,
+  ecartOndes: 64,
+  ecartPerles: 18,
+  gravite: 0.13,
+  accroupi: 36,
+  vol: 60,
+  hauteur: 150,
+  pose: 54,
+};
+export const COMMANDANT = {
+  repos: 46,
+  visee: 45,
+  recul: 1.8,
+  gravite: 0.07,
+  repose: 16,
+  haut: 170,
+  passage: 4,
+  retour: 5,
+  demiTour: 24,
+  ecartGrenades: 22,
+  /** Il suit la hauteur du héros, s'arrête (c'est le signal), puis fonce. */
+  suit: 46,
+  signal: 36,
+  charge: 7,
+  ecartTorpilles: 28,
+};
+/** Les torpilles cherchent doucement le héros ; un tir les casse. */
+export const TORPILLE = { vitesse: 2.4, virage: 0.024, duree: 230, vie: 1 };
+export const KRAKEN = {
+  repos: 46,
+  visee: 45,
+  recul: 1.7,
+  gravite: 0.12,
+  ecartTentacules: 22,
+  ecartOndes: 62,
+  ecartEncre: 17,
+  /** Il avale l'eau ; la bouche ouverte, il a plus mal. */
+  aspire: 130,
+  souffle: 1.2,
+  boucheOuverte: 1.5,
+};
+/** Le sable bouillonne (c'est le signal), puis le tentacule jaillit. */
+export const TENTACULE = { alerte: 46, duree: 34, l: 24, h: 128 };
 /** Le champ de force rend le héros à la station. */
 export const CHAMP = { rebond: 5.8 };
 /** Le plafond de la station : on s'y cogne tout doucement. */

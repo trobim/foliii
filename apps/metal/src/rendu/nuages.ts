@@ -1,5 +1,6 @@
-import { AVION, HAUTEUR_VUE, SOL, SOUFFLE, type Joueur } from '../regles';
+import { AVION, HAUTEUR_VUE, SOL, SOUFFLE, type Joueur, type Niveau } from '../regles';
 import type { Planches } from './sprites';
+import { dessinerBulle } from './fondMarin';
 import { poser } from './sprites';
 
 /** Du fond vers le premier rang. */
@@ -105,10 +106,11 @@ export function dessinerSouffle(
 export function dessinerAvion(
   ctx: CanvasRenderingContext2D,
   p: Planches,
-  vol: { de: number; a: number },
+  vol: NonNullable<Niveau['vol']>,
   j: Joueur,
   t: number,
 ): void {
+  if (vol.engin === 'sous-marin') return dessinerSousMarin(ctx, p, vol, j, t);
   if (j.avion === 1) {
     if (j.ko) return;
     const [x, y] = [j.x + 4, j.y + 14 + Math.sin(t / 9) * 1.5];
@@ -125,6 +127,37 @@ export function dessinerAvion(
     poser(ctx, p, 'avion-rouge', vol.de + 26, SOL + 3 + (t % 8 < 4 ? 1 : 0));
     helice(ctx, vol.de + 86, SOL - 28, t);
   }
+}
+
+/** Le petit sous-marin jaune : le héros tire depuis son écoutille. */
+function dessinerSousMarin(
+  ctx: CanvasRenderingContext2D,
+  p: Planches,
+  vol: { de: number; a: number },
+  j: Joueur,
+  t: number,
+): void {
+  let [x, y, angle] = [vol.de + 40, SOL + 6 + Math.sin(t / 20) * 2, 0];
+  if (j.avion === 1) {
+    if (j.ko) return;
+    [x, y] = [j.x - 7, j.y + 38 + Math.sin(t / 14) * 1.5];
+    angle = Math.max(-0.16, Math.min(0.16, j.vy * 0.035));
+  } else if (j.avion > 1) {
+    const u = j.avion / AVION.part;
+    [x, y] = [vol.a + 30 + u * 620, SOL - 40 - u * 60];
+  } else if (j.x > vol.de) return;
+  for (let i = 0; i < 9; i++) {
+    const d = (t * 3 + i * 17) % 90;
+    if (j.avion > 0)
+      dessinerBulle(
+        ctx,
+        x - 60 - d,
+        y - 34 - d * 0.2 + Math.sin(i + t / 9) * 8,
+        1 + (i % 4),
+        0.8 - d / 130,
+      );
+  }
+  poser(ctx, p, 'sous-marin', x, y, { angle });
 }
 
 function helice(ctx: CanvasRenderingContext2D, x: number, y: number, t: number): void {

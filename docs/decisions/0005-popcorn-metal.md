@@ -47,6 +47,14 @@ La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss
 
 **Deux mondes** (Fabio, 25 décembre 2026 : « I like them all », les six idées du monde 2) : la carte a une page par monde (`MONDES`), avec le train, puis les pirates, le marais, l'usine, le ciel et l'espace. Un niveau pas encore fait est marqué « Bientôt ».
 
+**Le monde 3, la mer** (Fabio, 25 décembre 2026 : « more levels and more worlds », puis les six idées proposées, l'une après l'autre) : huit niveaux au lieu de six, et la carte tourne ses mondes avec deux flèches. Les nouveaux niveaux s'écrivent en quelques lignes avec `regles/plan.ts` (étages, trous, troupes, vagues, antre) ; leurs décors se montent avec la fabrique `sousLEau` de `rendu/decorMer.ts`.
+
+- **Nager** (`nage: true`) : chaque appui sur SAUT est une brasse, sans limite, et on coule doucement. Le nageur s'arrête sous la guitare et le score. Les trous sont des failles, qui coûtent une vie et nous rendent sur leurs bulles.
+- **Sans boss** : quatre niveaux finissent devant la cage d'un copain. Eux ne renforcent pas l'arme : `forceArme` compte les boss battus, pas les niveaux finis.
+- **Trois boss** : le Roi Crabe-Betterave, le Commandant Courgette et le Kraken-Fenouil. Chacun montre son coup avant de le donner ; quand le Kraken ouvre la gueule, nos tirs lui font plus mal.
+- **Le petit sous-marin jaune** reprend le vol de l'avion (`vol.engin`).
+- **Un niveau ajouté au milieu d'un monde** ne ferme rien : un niveau plus loin déjà fini ouvre ceux d'avant (`estOuvert`).
+
 **Le train fou** : le train est immobile dans les règles, c'est le paysage qui file (`Theme.file`), bien plus doucement si les secousses sont coupées. Entre deux wagons on rebondit sur les tampons (`Niveau.trou`), comme sur la lave. Une poutre de signal siffle avant de passer au-dessus du toit : là, il ne faut pas sauter. Le bout du train qui se décroche reprend le mur de lave (`coulee`).
 
 **Le volcan** finit le monde 1. Sa lave brûle mais fait rebondir (jamais de chute sans retour), les dalles fendues s'effondrent, et tout ce qui tombe ou jaillit s'annonce par un repère au sol. Le mur de lave (`coulee`) avance moins vite que le plus lent des héros : il presse, il ne punit que si l'on s'arrête.

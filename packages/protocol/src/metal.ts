@@ -11,7 +11,7 @@ export const PARTIE_METAL_MAX_OCTETS = 8 * 1024;
 
 export const HerosMetalSchema = z.enum(['popcorn', 'chocolat', 'mimou', 'poupi']);
 
-/** Les niveaux, dans l'ordre de la carte : le monde 1, puis le monde 2. */
+/** Les niveaux, dans l'ordre de la carte : un monde après l'autre. */
 export const NIVEAUX_METAL = [
   'potager',
   'serre',
@@ -24,6 +24,14 @@ export const NIVEAUX_METAL = [
   'usine',
   'ciel',
   'espace',
+  'recif',
+  'algues',
+  'crique',
+  'epave',
+  'courants',
+  'port',
+  'abysses',
+  'palais',
 ] as const;
 export const NiveauMetalSchema = z.enum(NIVEAUX_METAL);
 export type NiveauMetal = z.infer<typeof NiveauMetalSchema>;

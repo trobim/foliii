@@ -19,6 +19,13 @@ import type { Ennemi, EtatEnnemi, Monde } from './types';
 export const trouverBoss = (m: Monde): Ennemi | undefined =>
   m.ennemis.find((e) => ENNEMIS[e.type].boss && e.vie > 0);
 
+/** Un niveau sans boss finit devant une cage : sa place, une fois arrivé dans la dernière arène. */
+export function placeCage(m: Monde): number | null {
+  const fin = m.niveau.arenes.at(-1);
+  if (!fin || fin.vagues.flat().some((r) => ENNEMIS[r.type].boss)) return null;
+  return fin.x + m.largeurVue - 70;
+}
+
 /**
  * Un boss du monde 2 entre par la droite, puis reste au bord même si l'écran change de taille.
  * Rend vrai tant qu'il n'a rien d'autre à faire.

@@ -31,6 +31,7 @@ import {
   estOuvert,
   finir,
   finirMission,
+  aUnBoss,
   forceArme,
   HAUTEUR_VUE,
   HEROS_A_GAGNER,
@@ -300,7 +301,7 @@ function montrer(): void {
     $<HTMLImageElement>('#vedette').src = PIEDS[herosVu];
   } else if (ecran === 'carte' && p) {
     const ouvert = estOuvert(p, niveauVu);
-    $('.carte').classList.toggle('monde2', mondeVu === 1);
+    $('.carte').dataset.page = String(mondeVu + 1);
     $('#mondes').innerHTML = htmlMondes(mondeVu);
     $('#mission').innerHTML = htmlMission(p);
     $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu, mondeVu);
@@ -326,7 +327,10 @@ function montrer(): void {
       ? MISSION_REUSSIE
       : !butin || !p
         ? ''
-        : (FINS[niveauVu] ?? phraseArme(p.heros, forceArme(p)));
+        : (FINS[niveauVu] ??
+          (aUnBoss(niveauVu)
+            ? phraseArme(p.heros, forceArme(p))
+            : t('Un copain de plus est libre !')));
     $('[data-fait=suivant]').hidden = !niveauSuivant();
     $('#bilan').innerHTML = htmlBilan(monde);
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);

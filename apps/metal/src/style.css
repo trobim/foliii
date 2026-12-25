@@ -147,8 +147,11 @@ dl {
 .carte {
   background: url('./menus/images/fond-carte.webp') center / cover;
 }
-.carte.monde2 {
+.carte[data-page='2'] {
   background-image: url('./menus/images/fond-carte2.webp');
+}
+.carte[data-page='3'] {
+  background-image: url('./menus/images/fond-carte3.webp');
 }
 .victoire {
   background: url('./menus/images/fond-victoire.webp') center bottom / cover;
@@ -447,11 +450,22 @@ dl {
   gap: 12px;
   margin-top: 8px;
 }
+.mondes {
+  align-items: center;
+}
+.mondes strong {
+  min-width: 7.4em;
+  font-size: clamp(12px, 4vh, 18px);
+  font-weight: 400;
+  text-align: center;
+  text-shadow: 0 2px 0 var(--noir);
+}
 .mondes .plaque {
-  min-width: 0;
+  min-width: 52px;
   min-height: 44px;
   padding: 6px 14px;
-  font-size: clamp(10px, 2.9vh, 14px);
+  font-size: 22px;
+  line-height: 1;
   background-image: none;
 }
 .niveaux {
@@ -528,6 +542,43 @@ dl {
 }
 .pirates:not(:disabled) .rond {
   background-image: url('./menus/images/vue-pirates.webp');
+}
+.recif:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-recif.webp');
+}
+.algues:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-algues.webp');
+}
+.crique:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-crique.webp');
+}
+.epave:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-epave.webp');
+}
+.courants:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-courants.webp');
+}
+.port:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-port.webp');
+}
+.abysses:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-abysses.webp');
+}
+.palais:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-palais.webp');
+}
+/* Huit niveaux : des médaillons un peu plus petits, qui montent et descendent avec le chemin. */
+.niveaux:has(:nth-child(7)) .rond {
+  width: clamp(64px, min(22vh, 10.2vw), 122px);
+  height: clamp(64px, min(22vh, 10.2vw), 122px);
+}
+.niveaux:has(:nth-child(7)) strong {
+  font-size: clamp(8px, min(3vh, 1.25vw), 15px);
+}
+@media (min-height: 520px) {
+  .niveaux:has(:nth-child(7)) .niveau:nth-child(even) {
+    translate: 0 -34px;
+  }
 }
 .niveau[aria-pressed='true'] .rond {
   box-shadow:

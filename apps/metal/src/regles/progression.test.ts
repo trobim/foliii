@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aUnBoss,
   avancer,
   creerMonde,
   estOuvert,
@@ -67,9 +68,13 @@ describe('la progression', () => {
     expect(niveauActuel(p)).toBe('ciel');
     p = finir(p, 'ciel', gagne());
     expect(niveauActuel(p)).toBe('espace');
-    // Tout est fini : on reste sur le dernier niveau.
+    // Le monde 3 suit, dans l'ordre ; tout est fini : on reste sur le dernier niveau.
     p = finir(p, 'espace', gagne());
-    expect(niveauActuel(p)).toBe('espace');
+    for (const n of MONDES[2]!) {
+      expect(niveauActuel(p)).toBe(n);
+      p = finir(p, n, gagne());
+    }
+    expect(niveauActuel(p)).toBe('palais');
   });
 
   it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {
@@ -105,6 +110,16 @@ describe('la progression', () => {
     expect(forceArme(p)).toBe(1);
     expect(ouvrir(p, 'potager', 1).joueur.arme).toBe(1);
     expect(niveauActuel(p)).toBe('serre');
+  });
+
+  it('un niveau sans boss ne change pas l’arme, et un niveau fini ouvre ceux d’avant', () => {
+    const p = finir(partie, 'recif', gagne());
+    expect(aUnBoss('recif')).toBe(false);
+    expect(forceArme(p)).toBe(0);
+    expect(forceArme(finir(p, 'crique', gagne()))).toBe(1);
+    expect(estOuvert(p, 'pirates')).toBe(true);
+    expect(estOuvert(p, 'algues')).toBe(true);
+    expect(estOuvert(p, 'crique')).toBe(false);
   });
 
   it('fusionner ne perd rien, même quand un côté n’a pas fini le niveau', () => {

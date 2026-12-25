@@ -1,7 +1,7 @@
 import { NIVEAUX_METAL } from '@foliii/protocol';
 import type { LigneClassementMetal, NiveauMetal } from '@foliii/protocol';
 import { t } from '@foliii/langues';
-import { NIVEAUX, type Heros } from '../regles';
+import { mondeDe, MONDES, NIVEAUX, type Heros } from '../regles';
 import { image, LIEUX, NOMS, nombre } from './index';
 
 /** Tous les niveaux ensemble, ou un seul. */
@@ -62,13 +62,15 @@ export function astuce(
 }
 
 export function htmlOnglets(choisi: Onglet): string {
-  const onglets: Onglet[] = ['total', ...SORTIS];
-  return onglets
-    .map(
-      (o) => `<button class="plaque ${o === choisi ? 'feu' : ''}" type="button" data-fait="onglet"
-        data-onglet="${o}" aria-pressed="${o === choisi}">${o === 'total' ? t('TOTAL') : LIEUX[o]}</button>`,
-    )
-    .join('');
+  const bouton = (o: Onglet, nom: string, oui: boolean): string =>
+    `<button class="plaque ${oui ? 'feu' : ''}" type="button" data-fait="onglet"
+      data-onglet="${o}" aria-pressed="${oui}">${nom}</button>`;
+  // Les mondes d'abord, puis les niveaux de celui qu'on regarde.
+  const monde = choisi === 'total' ? undefined : MONDES[mondeDe(choisi)];
+  const mondes = MONDES.map((m, i) => bouton(m[0]!, t('MONDE {n}', { n: i + 1 }), m === monde));
+  const niveaux = (monde ?? []).filter((n) => n in NIVEAUX);
+  return `<div>${bouton('total', t('TOTAL'), !monde)}${mondes.join('')}</div>
+    ${monde ? `<div>${niveaux.map((n) => bouton(n, LIEUX[n], n === choisi)).join('')}</div>` : ''}`;
 }
 
 /** Les pseudos sont écrits par des joueurs : ils passent par `textContent`, jamais par du HTML. */

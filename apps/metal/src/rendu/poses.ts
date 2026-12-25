@@ -6,7 +6,10 @@ import {
   ENNEMIS,
   FOLLET,
   MECANO,
+  KRAKEN,
   MIXEUR,
+  PINCE,
+  PLONGEUR,
   ROBOT,
   SOLDAT,
 } from '../regles';
@@ -140,6 +143,44 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     o.angle = 0;
     return { pose: 'attaque', dx: tremble(e) };
   },
+  requin(e, o) {
+    o.angle = e.etat === 'marche' ? Math.sin(e.t / 9) * 0.06 : 0;
+    // La gueule grande ouverte : il va foncer.
+    if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
+    return { pose: e.etat === 'bond' ? 'attaque' : pas(e, e.etat === 'pose' ? 14 : 7) };
+  },
+  plongeur(e, o) {
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < PLONGEUR.visee ? tremble(e) : 0 };
+    if (e.vx !== 0 && e.t % 18 < 9) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 9) };
+  },
+  meduse(e, o) {
+    o.echelleY = 1 + Math.sin(e.t / 9) * 0.07;
+    if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e) };
+    if (e.etat === 'frappe') return { pose: 'attaque', dx: tremble(e, 3) };
+    return { pose: pas(e, 12) };
+  },
+  crabe(e, o) {
+    if (e.etat === 'bond') return { pose: 'attaque' };
+    if (e.etat === 'elan') {
+      o.echelleY = 0.84;
+      return { pose: 'a', dx: tremble(e) };
+    }
+    return { pose: e.etat === 'marche' ? pas(e, 5) : 'a' };
+  },
+  ballon(e, o) {
+    o.angle = Math.sin(e.t / 14) * 0.08;
+    if (e.etat !== 'gonfle') return { pose: pas(e, 9) };
+    o.echelleX = o.echelleY = 0.75 + Math.min(0.45, e.t / 90);
+    return { pose: 'gonfle', dx: tremble(e) };
+  },
+  mine(e, o) {
+    if (e.etat === 'gonfle') {
+      o.echelleX = o.echelleY = 1 + (e.t % 10 < 5 ? 0.12 : 0) + e.t / 400;
+      return { pose: e.t % 10 < 5 ? 'attaque' : 'a', dx: tremble(e) };
+    }
+    return { pose: e.etat === 'attente' ? 'a' : 'dort' };
+  },
   robot(e, o) {
     if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < ROBOT.visee ? tremble(e) : 0 };
     if (e.vx !== 0 && e.t % 20 < 10) o.echelleY = 0.95;
@@ -174,6 +215,26 @@ export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) 
     if (e.etat === 'aspire') return e.t % 14 < 7 ? 'bat' : 'repos';
     if (e.vie < e.vieMax / 2) return 'furieux';
     return e.t % 30 < 15 ? 'repos' : 'bat';
+  },
+  pince(e, visee) {
+    if (['bond', 'saute', 'elan'].includes(e.etat)) return 'saute';
+    if (e.etat === 'lance') return 'leve';
+    if (e.etat === 'frappe') {
+      const pas = (e.t - PINCE.visee) % PINCE.ecartOndes;
+      return visee || pas > 24 ? 'leve' : 'repos';
+    }
+    return 'repos';
+  },
+  commandant(e) {
+    if (e.etat === 'canon') return 'tire';
+    return e.etat === 'charge' ? 'pique' : 'repos';
+  },
+  kraken(e, visee) {
+    if (e.etat === 'aspire' || e.etat === 'lance') return 'crache';
+    if (e.etat === 'frappe')
+      return !visee && (e.t - KRAKEN.visee) % KRAKEN.ecartOndes < 26 ? 'frappe' : 'leve';
+    if (e.etat === 'rugit') return 'leve';
+    return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
   },
   empereur(e) {
     if (e.etat === 'charge') return 'boule';
