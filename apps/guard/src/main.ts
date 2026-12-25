@@ -407,7 +407,7 @@ document.addEventListener('click', (e) => {
 });
 /** Au doigt, un toucher cache les barres du navigateur, comme dans Popcorn Metal. */
 function pleinEcran(e: PointerEvent): void {
-  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  if (e.pointerType !== 'touch' || document.fullscreenElement || debout.matches) return;
   // On quitte le jeu : inutile de faire clignoter l'écran.
   if ((e.target as Element).closest('[data-partir]')) return;
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
@@ -421,6 +421,12 @@ function arreter(): void {
 // La même règle que #tourner dans style.css : téléphone debout, le jeu est caché.
 const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
 debout.addEventListener('change', () => debout.matches && arreter());
+/** Le geste retour du téléphone sort du plein écran : on montre alors par où partir. */
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement || document.hidden || debout.matches) return;
+  if (niveau) arreter();
+  else if (!fenetre.open && !$('#carte').hidden) menu();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) arreter();
   if (!document.hidden) void compte.synchroniser();

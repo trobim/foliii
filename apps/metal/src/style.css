@@ -1029,7 +1029,9 @@ dl {
   inset: 0;
   z-index: 10;
   display: none;
-  place-items: center;
+  gap: 28px;
+  align-content: center;
+  justify-items: center;
   padding: 30px;
   background: var(--noir);
   text-align: center;
@@ -1038,6 +1040,16 @@ dl {
   #tourner {
     display: grid;
   }
+}
+
+#tourner .plaque {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px 18px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 /* La difficulté : un, deux ou trois piments. */

@@ -97,5 +97,6 @@
   "Pause": "Mola",
   "Aide": "Yardım",
   "Encore {n} !": "{n} kaldı!",
-  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Altlarındaki kareleri boşalt: tahtanın altından çıkarlar."
+  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Altlarındaki kareleri boşalt: tahtanın altından çıkarlar.",
+  "Retour aux jeux": "Oyunlara dön"
 }

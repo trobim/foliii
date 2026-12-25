@@ -256,3 +256,22 @@ test('Popcorn Guard : la progression vient du compte, et le classement des copai
   await page.screenshot({ path: 'test-results/guard-cadeau.png' });
   expect(erreurs).toEqual([]);
 });
+
+test('Popcorn Guard : on sait toujours par où partir', async ({ page }) => {
+  await page.goto('/guard/');
+  await expect(page.getByRole('link', { name: 'Retour aux jeux' })).toHaveAttribute('href', '/');
+  // Le geste retour du téléphone sort du plein écran : le menu s'ouvre sur la carte…
+  const reculer = () => page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
+  await reculer();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Changer de jeu' }),
+  ).toBeVisible();
+  // … et la pause dans un niveau.
+  await page.goto('/guard/?niveau=2');
+  await expect(bouton(page, 'Pause')).toBeVisible();
+  await reculer();
+  await expect(bouton(page, 'Reprendre')).toBeVisible();
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.locator('#tourner').getByRole('link', { name: 'Changer de jeu' }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+});
