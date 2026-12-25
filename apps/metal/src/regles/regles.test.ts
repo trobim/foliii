@@ -80,6 +80,7 @@ const VIDE: Niveau = {
   arenes: [],
   reprises: [60, 900],
 };
+const TOUS = ['popcorn', 'chocolat', 'mimou', 'poupi'] as const;
 const monde = (heros: Heros = 'popcorn', niveau = VIDE): Monde => creerMonde(heros, { niveau });
 const jouer = (m: Monde, c: Partial<Commande>, pas: number): void => {
   for (let i = 0; i < pas; i++) avancer(m, { ...RIEN, ...c });
@@ -98,7 +99,7 @@ describe('le héros', () => {
   });
 
   it('chaque héros monte sur une plateforme d’un seul saut', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros);
       m.joueur.x = 260;
       jouer(m, { saut: true }, 80);
@@ -112,7 +113,7 @@ describe('le héros', () => {
 
   it('une pression très brève suffit pour monter, même depuis la boue', () => {
     const niveau = { ...VIDE, boue: [{ x: 180, l: 200 }] };
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, niveau);
       m.joueur.x = 200;
       jouer(m, { droite: true }, 5);
@@ -168,7 +169,7 @@ describe('le héros', () => {
   });
 
   it('collé à un légume ou à une caisse, le tir ne passe pas au travers', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       for (const type of ['patate', 'pois', 'radis', 'chourave'] as const)
         for (const ecart of [4, 14, 24, 34]) {
           const m = monde(heros);
@@ -185,7 +186,7 @@ describe('le héros', () => {
   });
 
   it('sur une plateforme, bas + saut descend, mais bas + direction + saut saute', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros);
       m.joueur.x = 260;
       m.joueur.y = SOL - 56;
@@ -196,7 +197,7 @@ describe('le héros', () => {
   });
 
   it('perché sur une plateforme, touche un légume juste en dessous', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros);
       m.joueur.x = 260;
       m.joueur.y = SOL - 56;
@@ -558,7 +559,7 @@ describe('le supermarché gelé', () => {
 
   it('le blizzard pousse le héros, qui avance quand même', () => {
     const niveau = { ...VIDE, rafales: [{ x: 0, l: 900, force: -1.1 }] };
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, niveau);
       m.joueur.x = 300;
       jouer(m, {}, RAFALE.duree);
@@ -577,7 +578,7 @@ describe('le supermarché gelé', () => {
       rafales: [{ x: 0, l: 900, force: -1.1 }],
       obstacles: [{ type: 'sacs', x: 300 }],
     };
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, niveau);
       m.t = RAFALE.montee;
       m.joueur.x = 337;
@@ -644,7 +645,7 @@ describe('le supermarché gelé', () => {
   });
 
   it('le frigo aspire : immobile on est mordu, en courant on s’échappe', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const)
+    for (const heros of TOUS)
       for (const fuit of [false, true]) {
         const m = monde(heros, SALLE);
         const frigo = ajouterEnnemi(m, 'frigo', m.camera + m.largeurVue - 80, SOL);
@@ -659,7 +660,7 @@ describe('le supermarché gelé', () => {
   });
 
   it('le frigo retombe où était le héros : on a le temps de filer, puis il regagne sa place sans blesser', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, SALLE);
       const place = m.camera + m.largeurVue - 80;
       const frigo = ajouterEnnemi(m, 'frigo', place, SOL);
@@ -696,7 +697,7 @@ describe('le volcan', () => {
   const CRATERE: Niveau = { ...VIDE, id: 'volcan', lave: true, plateformes: [] };
 
   it('la lave brûle un peu et fait rebondir : on en ressort toujours', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, { ...CRATERE, boue: [{ x: 300, l: 250 }] });
       m.joueur.invincible = 0;
       m.joueur.x = 330;
@@ -710,7 +711,7 @@ describe('le volcan', () => {
   });
 
   it('le mur de lave rattrape qui traîne, jamais qui court', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const)
+    for (const heros of TOUS)
       for (const court of [true, false]) {
         const m = monde(heros, { ...CRATERE, coulee: { de: 100, a: 1500, vitesse: 1.45 } });
         m.joueur.x = 120;
@@ -831,7 +832,7 @@ describe('le volcan', () => {
 
   it('le Roi Citrouille bondit sur le héros, qui peut filer dessous, puis rentre sans blesser', () => {
     const salle: Niveau = { ...CRATERE, longueur: 640 };
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, salle);
       const place = m.camera + m.largeurVue - 78;
       const roi = ajouterEnnemi(m, 'roi', place, SOL);
@@ -866,7 +867,7 @@ describe('le train', () => {
   };
 
   it('un trou entre deux wagons coûte une vie et renvoie en l’air : on en ressort toujours', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = solide(heros, { ...TOIT, boue: [{ x: 300, l: 250 }] });
       m.joueur.x = 330;
       jouer(m, {}, 2);
@@ -879,7 +880,7 @@ describe('le train', () => {
 
   it('la poutre siffle avant de passer, touche qui saute, jamais qui court', () => {
     for (const saute of [false, true])
-      for (const heros of ['popcorn', 'chocolat'] as const) {
+      for (const heros of TOUS) {
         const m = solide(heros);
         jouer(m, {}, 1);
         lancerPoutre(m);
@@ -897,7 +898,7 @@ describe('le train', () => {
   });
 
   it('la poutre épargne aussi le héros debout sur une caisse', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = solide(heros, { ...TOIT, obstacles: [{ type: 'caisse', x: 300 }] });
       Object.assign(m.joueur, { x: 300, y: SOL - 60 });
       jouer(m, {}, 30);
@@ -1127,7 +1128,7 @@ describe('le marais', () => {
   const VASE: Niveau = { ...VIDE, id: 'marais', plateformes: [] };
 
   it('un champignon ressort envoie bien plus haut qu’un saut, et le rend à chaque fois', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, { ...VASE, ressorts: [300] });
       m.joueur.x = 300;
       m.joueur.y = SOL - 60;
@@ -1241,7 +1242,7 @@ describe('le marais', () => {
   });
 
   it('le cri du Spectre : en haut on reste debout, en bas on saute, sans prendre le suivant', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const)
+    for (const heros of TOUS)
       for (const recul of [120, 240, 400]) {
         const m = creerMonde(heros, { niveau: MARAIS, reprise: 5, largeurVue: 640 });
         m.apparitionsFaites = 999;
@@ -1344,7 +1345,7 @@ describe('l’usine à soupe', () => {
   });
 
   it('on passe sous une presse en partant dès qu’elle remonte', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, { ...SALLE, presses: [{ x: 400, decalage: 0 }] });
       m.joueur.x = 330;
       jouer(m, {}, PRESSE.periode - PRESSE.monte);
@@ -1631,7 +1632,7 @@ describe('la forteresse du ciel', () => {
   });
 
   it('on évite le piqué du Baron Artichaut en marchant, puis il reste planté', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, { ...PONT, longueur: 640 });
       const e = ajouterEnnemi(m, 'artichaut', m.largeurVue - 84, SOL - ARTICHAUT.haut);
       e.etat = 'charge';
@@ -1686,7 +1687,7 @@ describe('la station de l’Empereur', () => {
       expect(m.joueur.y).toBe(SOL);
       return SOL - haut;
     };
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const terre = { ...STATION, gravite: 1 };
       expect(sommet(heros, STATION, false)).toBeGreaterThan(sommet(heros, terre, false) * 1.8);
     }
@@ -1694,7 +1695,7 @@ describe('la station de l’Empereur', () => {
   });
 
   it('le champ de force rend les deux héros à la station', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, { ...STATION, boue: [{ x: 300, l: 160 }] });
       m.joueur.x = 290;
       const vus = new Set<string>();
@@ -1746,7 +1747,7 @@ describe('la station de l’Empereur', () => {
   });
 
   it('le rayon de la soucoupe s’évite en marchant dès qu’elle s’arrête', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, STATION);
       m.joueur.x = 300;
       m.joueur.invincible = 0;
@@ -1763,7 +1764,7 @@ describe('la station de l’Empereur', () => {
   });
 
   it('l’Empereur en boule ne craint rien, se saute à l’aller et au retour, puis a le tournis', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, { ...STATION, longueur: 640 });
       const e = ajouterEnnemi(m, 'empereur', m.largeurVue - 84, SOL - 1);
       e.etat = 'charge';
@@ -1795,7 +1796,7 @@ describe('la station de l’Empereur', () => {
   });
 
   it('ses deux lasers : on saute celui du bas, on reste par terre sous celui du haut', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const heros of TOUS) {
       const m = monde(heros, { ...STATION, longueur: 640 });
       const e = ajouterEnnemi(m, 'empereur', m.largeurVue - 84, SOL - EMPEREUR.repose);
       e.etat = 'canon';
@@ -1866,6 +1867,12 @@ describe.each([
     ['chocolat', 480],
     ['chocolat', 780],
     ['chocolat', 880],
+    ['mimou', 480],
+    ['mimou', 780],
+    ['mimou', 880],
+    ['poupi', 480],
+    ['poupi', 780],
+    ['poupi', 880],
   ] as const)('se finit avec %s sur un écran de %i', (heros, largeur) => {
     const m = finir(heros, 7, largeur);
     if (process.env.BILAN)
@@ -1903,6 +1910,126 @@ describe.each([
         ),
       ).toBe(false);
     }
+  });
+});
+
+describe('Mimou', () => {
+  const enLair = (heros: Heros): Monde => {
+    const m = monde(heros);
+    m.joueur.invincible = 0;
+    jouer(m, { droite: true, saut: true }, 12);
+    jouer(m, { droite: true }, 2);
+    return m;
+  };
+
+  it('son feu brûle toute une file de près, mais ne porte pas loin', () => {
+    const m = monde('mimou');
+    m.joueur.invincible = 9999;
+    const file = [150, 175, 200].map((x) => ajouterEnnemi(m, 'aubergine', x, SOL));
+    const loin = ajouterEnnemi(m, 'pois', 330, SOL);
+    jouer(m, { tir: true }, 30);
+    for (const e of file) expect(e.vie).toBeLessThan(e.vieMax);
+    expect(loin.vie).toBe(loin.vieMax);
+    // Et ils brûlent encore un peu après.
+    const vie = file[0]!.vie;
+    m.tirs = [];
+    jouer(m, {}, 60);
+    expect(file[0]!.vie).toBeLessThan(vie);
+  });
+
+  it('un deuxième appui en l’air la lance à travers les légumes, sans une égratignure', () => {
+    const m = enLair('mimou');
+    const e = ajouterEnnemi(m, 'aubergine', m.joueur.x + 50, SOL);
+    const { x, y } = m.joueur;
+    jouer(m, { droite: true, saut: true }, 1);
+    expect(m.evenements.some((v) => v.type === 'elan')).toBe(true);
+    blesser(m, 1, 1);
+    jouer(m, { droite: true, saut: true }, 13);
+    // Elle file presque à plat.
+    expect(Math.abs(m.joueur.y - y)).toBeLessThan(46);
+    expect(m.joueur.x - x).toBeGreaterThan(90);
+    expect(e.vie).toBeLessThan(e.vieMax);
+    expect(m.joueur.vie).toBe(HEROS.mimou.vie);
+  });
+
+  it('ne fonce qu’une fois par saut, et tout près du sol l’appui prépare le saut suivant', () => {
+    const m = enLair('mimou');
+    let elans = 0;
+    for (let i = 0; i < 50 && !m.joueur.auSol; i++) {
+      avancer(m, { ...RIEN, droite: true, saut: i % 6 < 3 });
+      elans += m.evenements.filter((v) => v.type === 'elan').length;
+    }
+    expect(elans).toBe(1);
+    const n = monde('mimou');
+    n.joueur.y = SOL - 14;
+    n.joueur.vy = 3;
+    n.joueur.auSol = false;
+    n.joueur.enLair = 30;
+    jouer(n, { saut: true }, 8);
+    expect(n.joueur.elan).toBe(0);
+    expect(n.joueur.vy).toBeLessThan(0);
+  });
+});
+
+describe('Poupi', () => {
+  it('change un légume en bloc de glace, monte dessus, puis l’écrase', () => {
+    const m = monde('poupi');
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'patate', 160, SOL);
+    for (let i = 0; i < 60 && e.gele === 0; i++) jouer(m, { tir: i === 0 }, 1);
+    expect(e.gele).toBeGreaterThan(0);
+    expect(e.vie).toBeGreaterThan(0);
+    m.tirs = [];
+    // Un saut, et il est debout sur le bloc.
+    m.joueur.x = 158;
+    m.joueur.y = SOL - 70;
+    m.joueur.auSol = false;
+    jouer(m, {}, 40);
+    expect(m.joueur.auSol).toBe(true);
+    expect(m.joueur.y).toBeLessThan(SOL - 30);
+    expect(m.joueur.vie).toBe(HEROS.poupi.vie);
+    // La glace fond : il redescend.
+    e.gele = 0;
+    e.vie = 0;
+    jouer(m, {}, 30);
+    expect(m.joueur.y).toBe(SOL);
+  });
+
+  it('ne gèle jamais un boss, mais lui fait mal', () => {
+    const m = monde('poupi');
+    const tank = ajouterEnnemi(m, 'tank', 260, SOL);
+    jouer(m, { tir: true }, 60);
+    expect(tank.gele).toBe(0);
+    expect(tank.vie).toBeLessThan(tank.vieMax);
+  });
+
+  it('un deuxième appui en l’air : il plonge et glisse sous les tirs', () => {
+    const m = monde('poupi');
+    m.joueur.invincible = 0;
+    jouer(m, { droite: true, saut: true }, 12);
+    jouer(m, { droite: true }, 2);
+    jouer(m, { droite: true, saut: true }, 2);
+    for (let i = 0; i < 40 && !m.joueur.auSol; i++) jouer(m, {}, 1);
+    const { x } = m.joueur;
+    ajouterTir(m, {
+      type: 'pois',
+      ami: false,
+      x: x + 60,
+      y: SOL - 34,
+      vx: -4,
+      vy: 0,
+      g: 0,
+      reste: 90,
+    });
+    const e = ajouterEnnemi(m, 'aubergine', x + 90, SOL);
+    jouer(m, {}, 24);
+    expect(m.joueur.x - x).toBeGreaterThan(100);
+    expect(e.gele).toBeGreaterThan(0);
+    expect(m.joueur.vie).toBe(HEROS.poupi.vie);
+    // Et il s'arrête tout seul.
+    jouer(m, {}, 60);
+    expect(m.joueur.elan).toBe(0);
+    expect(Math.abs(m.joueur.vx)).toBeLessThan(0.1);
   });
 });
 

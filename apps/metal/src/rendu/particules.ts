@@ -1,4 +1,4 @@
-import type { Evenement, TypeEnnemi } from '../regles';
+import type { Evenement, Joueur, TypeEnnemi } from '../regles';
 import { ENNEMIS, SOL } from '../regles';
 import type { NomSprite, Planches } from './sprites';
 import { poser } from './sprites';
@@ -197,11 +197,31 @@ export class Particules {
     this.jet(x + (Math.random() - 0.5) * 50, SOL - 2, 3, 3.4, ['#8a5a34', '#5e3c26', '#b07a4a']);
   }
 
+  /** Le départ d'un élan : un grand souffle de feu, ou un nuage de neige. */
+  elan(x: number, y: number, feu: boolean): void {
+    if (feu) this.jet(x, y - 22, 22, 4.4, ['#ffe08a', '#ff8a24', '#ff6a1f', '#fff6dc'], -0.04);
+    else this.jet(x, y - 14, 12, 3, ['#ffffff', '#bfe9fb', '#8fd0ee'], 0.1);
+  }
+
+  /** Ce que laisse derrière lui un héros lancé : des flammes, ou de la neige au ras du sol. */
+  trainee(j: Joueur): void {
+    if (j.heros === 'mimou')
+      for (const h of [6, 18, 30])
+        this.jet(j.x - j.sensElan * 16, j.y - h, 2, 1.6, ['#ffe08a', '#ff8a24', '#ff6a1f'], -0.09);
+    else if (j.auSol)
+      this.jet(j.x - j.sensElan * 20, j.y - 3, 3, 2, ['#ffffff', '#bfe9fb', '#8fd0ee'], 0.12);
+  }
+
   evenement(e: Evenement): void {
     switch (e.type) {
+      case 'gele':
+        this.jet(e.x, e.y, 14, 3, ['#ffffff', '#bfe9fb', '#8fd0ee']);
+        break;
       case 'tir':
         if (e.fusil) this.jet(e.x, e.y, 1, 2, ['#ffe98a'], 0.2);
         else if (e.heros === 'popcorn') this.jet(e.x, e.y, 1, 2, ['#fff6dc'], 0.2);
+        else if (e.heros === 'mimou') this.jet(e.x, e.y, 1, 1.6, ['#ffc23e', '#ff8a24'], -0.05);
+        else if (e.heros === 'poupi') this.jet(e.x, e.y, 5, 2, ['#ffffff', '#bfe9fb'], 0.05);
         else this.jet(e.x, e.y, 8, 2.4, ['#8a8078', '#ffb84d', '#5e5650'], -0.02);
         break;
       case 'impact':

@@ -1,4 +1,4 @@
-import { ajouterTir, blesser, souffler, toucheHeros } from './avancer';
+import { ajouterTir, blesser, frapper, souffler, toucheHeros } from './avancer';
 import {
   avancerBaron,
   avancerBrocolosse,
@@ -31,6 +31,7 @@ import {
   AUBERGINE,
   BANDIT,
   BARON,
+  BRASIER,
   CELERI,
   CHAUFFEUR,
   CHOURAVE,
@@ -153,6 +154,8 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     if (e.touche > 0) e.touche--;
     return;
   }
+  if (e.feu > 0 && --e.feu % BRASIER.chaque === 0) frapper(m, e, BRASIER.degats);
+  if (e.vie <= 0) return;
   e.t++;
   if (e.touche > 0) e.touche--;
   const avant = e.x;

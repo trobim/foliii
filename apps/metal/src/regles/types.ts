@@ -64,6 +64,15 @@ export interface Joueur {
   depuisTir: number;
   bonus: number;
   boue: number;
+  /** La ruée de Mimou, la glissade de Poupi : les pas qu'il en reste (0 : aucune). */
+  elan: number;
+  sensElan: 1 | -1;
+  /** Une seule fois par saut. */
+  elanFait: boolean;
+  /** Avant de pouvoir recommencer. */
+  attenteElan: number;
+  /** Les légumes déjà touchés par cet élan. */
+  touchesElan: number[];
   ko: boolean;
   /** 0 à pied, 1 aux commandes, puis les pas depuis qu'il a sauté de l'avion. */
   avion: number;
@@ -121,10 +130,14 @@ export interface Ennemi {
   ancre?: number;
   /** Pas pendant lesquels il reste givré. */
   gele: number;
+  /** Pas pendant lesquels le feu de Mimou le brûle encore. */
+  feu: number;
 }
 
 export type TypeTir =
   | 'mais'
+  | 'brasier'
+  | 'boule'
   | 'roquette'
   | 'pois'
   | 'boulet'
@@ -169,7 +182,7 @@ export interface Tir {
   id: number;
   type: TypeTir;
   ami: boolean;
-  /** Popcorn au caramel ou roquette géante. */
+  /** Popcorn au caramel, roquette, flamme ou boule de neige géante. */
   gros?: boolean;
   /** Pour ce qui traverse : les légumes déjà touchés. */
   touches?: number[];
@@ -216,6 +229,8 @@ export type Evenement =
   | { type: 'ecrase'; quoi: TypeEnnemi; x: number; y: number }
   | { type: 'casse'; quoi: 'sacs' | 'caisse' | 'pierre'; x: number; y: number }
   | { type: 'saut'; x: number; y: number; double: boolean }
+  | { type: 'elan'; heros: Heros; x: number; y: number }
+  | { type: 'gele'; x: number; y: number }
   | { type: 'atterrit'; x: number; y: number }
   | { type: 'aie'; x: number; y: number }
   | { type: 'ko'; x: number; y: number }

@@ -8,11 +8,19 @@ Date : 25 décembre 2026.
 
 - `apps/metal` est construit dans `apps/web/dist/metal` et servi sous `/metal/` : même site, mais chaque jeu ne charge que ses fichiers. Seul `packages/protocol` est partagé (messages des sauvegardes).
 - Pas de moteur de jeu : une toile 2D de 360 pixels de haut, agrandie sans flou. Le jeu pèse environ 1 Mo, images des menus comprises, et tourne sans carte graphique. À revoir si un niveau demande des effets qu'une toile 2D ne sait pas faire.
-- Les règles (`src/regles`) sont pures : 60 pas par seconde, hasard à graine, commandes en entrée. Un robot finit le niveau dans les tests avec les deux héros.
+- Les règles (`src/regles`) sont pures : 60 pas par seconde, hasard à graine, commandes en entrée. Un robot finit chaque niveau dans les tests avec les quatre héros.
 - **La visée suit le stick au degré près** (demande de Fabio), au doigt comme à la manette ; la croix et le clavier gardent huit directions. Le corps du héros et son arme sont deux images : l'arme tourne autour de l'épaule (`ARME_TENUE`), et le tir part du bout du canon (`bouche`).
 - Éclats en purée orange, verte ou jaune, jamais rouge sombre. Une chute fait repartir du dernier point de reprise, score gardé.
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-metal/planches` ; `tools/metal/decouper.py` en fait l'atlas commun, `tools/metal/serre.py` celui de la serre, `tools/metal/grotte.py` celui de la mine, `tools/metal/frigo.py` celui du supermarché, `tools/metal/volcan.py` celui du volcan, `tools/metal/train.py` celui du train, `tools/metal/pirates.py` celui des pirates, `tools/metal/marais.py` celui du marais, `tools/metal/usine.py` celui de l'usine, `tools/metal/forteresse.py` celui du ciel (l'atlas s'appelle `forteresse`), `tools/metal/espace.py` celui de l'espace (outils partagés : `tools/metal/planches.py`).
 - `tools/metal/menus.py` prépare les images des menus, à partir des rendus validés par Fabio (PM-7c à PM-12) et des planches MS7 et NS7.
+
+**Mimou et Poupi** (looks choisis par Fabio, 25 décembre 2026)
+
+- Mimou (le feu) rejoint le joueur quand le volcan est fini, Poupi (la glace) quand la station de l'Empereur l'est : `HEROS_A_GAGNER` et `herosOuvert` dans `progression.ts`. Une victoire dans n'importe quelle partie ouvre le héros pour toutes, et l'appareil s'en souvient (`popcorn-metal.heros`). Avant, la page des héros montre leur ombre, et la toucher dit comment les gagner.
+- Lance-piment de Mimou (`brasier`) : de près seulement, traverse les légumes et les laisse en feu. Canon à neige de Poupi (`boule`) : le premier coup gèle sans écraser, et Poupi seul peut monter sur un légume gelé. Les boss brûlent mais ne gèlent jamais.
+- Un seul geste de plus, le même pour les deux : « saut » une deuxième fois en l'air. Mimou fonce à travers les légumes sans se blesser, Poupi pique au sol et glisse sous les tirs (`FONCE`, `GLISSE`).
+- Mimou, plus fragile et de courte portée, frappe plus fort ; Poupi tire lentement mais arrête tout. Au robot, les quatre héros finissent les onze niveaux dans des temps proches.
+- `/metal/?heros` ouvre tous les héros pour essayer, et n'écrit rien.
 
 **Parties sauvegardées** (demande de Fabio : plusieurs parties, plusieurs héros)
 
@@ -31,7 +39,7 @@ Date : 25 décembre 2026.
 
 ## Ajouter un niveau
 
-1. Règles : un `Niveau` (voir `regles/serre.ts`), ses légumes dans `reglages.ts` et `ennemis.ts`, son boss dans `boss.ts` ; l'inscrire dans `NIVEAUX` (`progression.ts`). Les tests font finir chaque niveau par le robot, avec les deux héros et trois tailles d'écran.
+1. Règles : un `Niveau` (voir `regles/serre.ts`), ses légumes dans `reglages.ts` et `ennemis.ts`, son boss dans `boss.ts` ; l'inscrire dans `NIVEAUX` (`progression.ts`). Les tests font finir chaque niveau par le robot, avec les quatre héros et trois tailles d'écran.
 2. Dessin : un script de découpe, un atlas à part chargé à l'entrée du niveau (`EN_PLUS` dans `rendu/sprites.ts`), un `Theme` inscrit dans `themes.ts`, une musique dans `sons.ts`.
 3. Menus : phrase et citrouille dans `menus/index.ts`, vignette `vue-<niveau>.webp` et sa ligne `.rond` dans `style.css`.
 

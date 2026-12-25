@@ -1,13 +1,14 @@
 import {
   ARME,
-  ARME_TENUE,
   AIDE_PLATEFORME,
   AVION,
   AUBERGINE,
   BATTEUR,
   BOITE_HEROS,
   BOUE,
+  BOULE,
   BOULET,
+  BRASIER,
   BULBE,
   CHAMP,
   CHARBON,
@@ -25,11 +26,13 @@ import {
   FUSILS,
   FLAMMECHE,
   FOLLETS,
+  FONCE,
   FRIGO,
   GEL,
   GLACE,
   GEYSER,
   GLACON,
+  GLISSE,
   GRAVITE,
   GROS_TIR,
   HEROS,
@@ -65,7 +68,17 @@ import {
 import type { Fusil, TypeEnnemi } from './reglages';
 import { trouverBoss } from './boss';
 import { avancerEnnemi, boite, absent } from './ennemis';
-import { borner, bouche, cranArme, hasard, mettreFusilDeCote, sortirFusilCadeau } from './monde';
+import {
+  borner,
+  bouche,
+  cranArme,
+  fonce,
+  glisse,
+  hasard,
+  mettreFusilDeCote,
+  sortirFusilCadeau,
+  tenue,
+} from './monde';
 import { enBoule } from './legumesEspace';
 import { enVol, piloter } from './vol';
 import { avancerPieges, ecraser, porte, tapisSous } from './pieges';
@@ -125,6 +138,7 @@ function avancerJoueur(m: Monde, c: Commande): void {
   if (j.palier > 0 && j.ecrous < ECROUS.paliers[j.palier - 1]! - ECROUS.marge) j.palier--;
   if (j.attenteTir > 0) j.attenteTir--;
   if (j.descend > 0) j.descend--;
+  if (j.attenteElan > 0) j.attenteElan--;
   j.depuisTir++;
 
   if (enVol(m)) {
@@ -144,6 +158,7 @@ function avancerJoueur(m: Monde, c: Commande): void {
   if (sens !== 0) j.dir = sens > 0 ? 1 : -1;
   else if (Math.abs(j.vx) < 0.05) j.vx = 0;
   j.visee = viser(m, c, sens);
+  if (j.elan > 0) avancerElan(m);
 
   const ressort = m.niveau.lave
     ? LAVE
@@ -156,6 +171,7 @@ function avancerJoueur(m: Monde, c: Commande): void {
           : null;
   if (dansLaBoue && ressort) {
     blesser(m, 1, 0);
+    j.elan = 0;
     j.vy = -ressort.rebond;
     j.auSol = false;
     j.enLair = TOLERANCE_BORD + 1;
@@ -245,7 +261,10 @@ function sauter(m: Monde, c: Commande): void {
     j.sautsFaits = 1;
     return;
   }
+  // La glissade s'arrête quand on veut : on saute.
+  if (glisse(j) && j.auSol) j.elan = 0;
   const duSol = j.auSol || (j.enLair <= TOLERANCE_BORD && j.sautsFaits === 0);
+  if (!duSol && !m.avant.saut && sElancer(m, c)) return;
   if (!duSol && j.sautsFaits >= reglage.sauts) return;
   if (!duSol && j.sautsFaits === 0) j.sautsFaits = 1; // tombé d'un bord : le premier saut est perdu
   if (!duSol && j.sautsFaits >= reglage.sauts) return;
@@ -256,25 +275,114 @@ function sauter(m: Monde, c: Commande): void {
   m.evenements.push({ type: 'saut', x: j.x, y: j.y, double: !duSol });
 }
 
+/**
+ * Mimou et Poupi n'ont qu'un saut : le deuxième appui, en l'air, lance leur élan. Tout près du sol,
+ * l'appui est gardé pour resauter en touchant terre, comme avec les autres.
+ */
+function sElancer(m: Monde, c: Commande): boolean {
+  const j = m.joueur;
+  if (j.heros !== 'mimou' && j.heros !== 'poupi') return false;
+  if (j.elanFait || j.attenteElan > 0) return false;
+  if (j.vy > 0 && !surUnTrou(m) && solSous(m, j.y) - j.y < ELAN_BAS) return false;
+  j.sensElan = c.droite ? 1 : c.gauche ? -1 : j.dir;
+  j.elan = j.heros === 'mimou' ? FONCE.duree + FONCE.reste : GLISSE.duree;
+  j.elanFait = true;
+  j.touchesElan = [];
+  j.memoireSaut = 0;
+  j.sautsFaits = 1;
+  if (j.heros === 'poupi') j.vy = GLISSE.plonge;
+  m.evenements.push({ type: 'elan', heros: j.heros, x: j.x, y: j.y });
+  return true;
+}
+/** Sous cette hauteur, en retombant, un appui sur SAUT attend le sol. */
+const ELAN_BAS = 26;
+
+const surUnTrou = ({ niveau, joueur: j }: Monde): boolean =>
+  niveau.boue.some((b) => j.x > b.x - 20 && j.x < b.x + b.l + 20);
+
+/** L'élan mène le héros, et touche une fois chaque légume qu'il traverse. */
+function avancerElan(m: Monde): void {
+  const j = m.joueur;
+  const mimou = j.heros === 'mimou';
+  // Poupi plonge d'abord : sa glissade ne compte qu'à partir du sol.
+  if (mimou || j.auSol) j.elan--;
+  if (j.elan === 0) {
+    j.attenteElan = mimou ? FONCE.repos : 0;
+    return;
+  }
+  if (mimou && j.elan < FONCE.reste) return;
+  j.vx = j.sensElan * (mimou ? FONCE.vitesse : GLISSE.vitesse);
+  // Elle pique un peu vers les légumes, jamais vers un trou.
+  if (mimou) j.vy = surUnTrou(m) ? 0 : FONCE.pique;
+  for (const e of m.ennemis) {
+    const { l, h } = boite(e);
+    if (e.vie <= 0 || absent(e) || j.touchesElan.includes(e.id)) continue;
+    if (Math.abs(e.x - j.x) > l / 2 + 22 || e.y < j.y - BOITE_HEROS.h || e.y - h > j.y + 14)
+      continue;
+    j.touchesElan.push(e.id);
+    if (mimou) {
+      enflammer(e);
+      frapper(m, e, FONCE.degats);
+    } else givrer(m, e, GLISSE.degats, GLISSE.gel);
+    m.evenements.push({ type: 'impact', x: e.x, y: e.y - h / 2 });
+  }
+}
+
+/** Le feu et la glace ne vont pas ensemble : l'un éteint l'autre. */
+function enflammer(e: Ennemi): void {
+  e.feu = BRASIER.feu;
+  e.gele = 0;
+}
+
+/**
+ * Un légume pris dans la glace ne fait plus rien, et Poupi peut monter dessus. Le premier coup ne
+ * l'écrase jamais : il en fait un bloc. Un boss a trop chaud pour geler.
+ */
+function givrer(m: Monde, e: Ennemi, degats: number, gel: number): void {
+  if (ENNEMIS[e.type].boss) return frapper(m, e, degats);
+  const neuf = e.gele <= 0;
+  frapper(m, e, neuf ? Math.min(degats, Math.max(0, e.vie - 1)) : degats);
+  if (e.vie <= 0) return;
+  if (neuf) m.evenements.push({ type: 'gele', x: e.x, y: e.y - ENNEMIS[e.type].h / 2 });
+  e.gele = Math.max(e.gele, gel);
+  e.feu = 0;
+}
+
+/** Le premier appui sous les pattes du héros : la terre, une plateforme, une caisse, un bloc. */
+function solSous(m: Monde, avantY: number): number {
+  const j = m.joueur;
+  let sol = SOL;
+  if (j.descend === 0) {
+    for (const p of m.plateformes)
+      if (porte(p) && j.x > p.x - 8 && j.x < p.x + p.l + 8 && avantY <= p.y + AIDE_PLATEFORME)
+        sol = Math.min(sol, p.y);
+    if (j.heros === 'poupi')
+      for (const e of m.ennemis) {
+        const { l, h } = boite(e);
+        const haut = e.y - h - 3;
+        if (e.gele > 0 && e.vie > 0 && Math.abs(j.x - e.x) < l / 2 + 12 && avantY <= haut + 4)
+          sol = Math.min(sol, haut);
+      }
+  }
+  for (const o of m.obstacles)
+    if (Math.abs(j.x - o.x) < (o.l + BOITE_HEROS.l) / 2 - 4 && avantY <= SOL - o.h + 6)
+      sol = Math.min(sol, SOL - o.h);
+  return sol;
+}
+
 function tomber(m: Monde): void {
   const j = m.joueur;
   const avantY = j.y;
   const { gravite } = m.niveau;
-  j.vy = Math.min(CHUTE_MAX, j.vy + GRAVITE * (gravite ?? 1));
+  // Lancée, Mimou ne tombe pas.
+  const file = fonce(j) && j.elan >= FONCE.reste;
+  if (!file) j.vy = Math.min(CHUTE_MAX, j.vy + GRAVITE * (gravite ?? 1));
   j.y += j.vy;
   if (gravite && j.y < PLAFOND) {
     j.y = PLAFOND;
     j.vy = 0;
   }
-  let sol = SOL;
-  if (j.vy >= 0 && j.descend === 0)
-    for (const p of m.plateformes)
-      if (porte(p) && j.x > p.x - 8 && j.x < p.x + p.l + 8 && avantY <= p.y + AIDE_PLATEFORME)
-        sol = Math.min(sol, p.y);
-  if (j.vy >= 0)
-    for (const o of m.obstacles)
-      if (Math.abs(j.x - o.x) < (o.l + BOITE_HEROS.l) / 2 - 4 && avantY <= SOL - o.h + 6)
-        sol = Math.min(sol, SOL - o.h);
+  const sol = j.vy >= 0 ? solSous(m, avantY) : SOL;
   if (j.y >= sol && j.vy >= 0) {
     if (!j.auSol && j.vy > 4) m.evenements.push({ type: 'atterrit', x: j.x, y: sol });
     j.y = sol;
@@ -282,6 +390,7 @@ function tomber(m: Monde): void {
     j.auSol = true;
     j.enLair = 0;
     j.sautsFaits = 0;
+    j.elanFait = false;
   } else {
     j.auSol = false;
     j.enLair++;
@@ -295,8 +404,8 @@ function tomber(m: Monde): void {
 function depart(m: Monde): { x: number; y: number } {
   const j = m.joueur;
   const canon = bouche(j);
-  const tenue = ARME_TENUE[j.heros];
-  const [ex, ey] = [j.x + tenue.x * j.dir, j.y + tenue.y];
+  const arme = tenue(j);
+  const [ex, ey] = [j.x + arme.x * j.dir, j.y + arme.y];
   const pris = (x: number, y: number): boolean =>
     m.obstacles.some(
       (o) => o.vie > 0 && canon.y >= SOL - o.h && y >= SOL - o.h && Math.abs(x - o.x) <= o.l / 2,
@@ -306,8 +415,8 @@ function depart(m: Monde): { x: number; y: number } {
       if (e.vie <= 0 || absent(e)) return false;
       return Math.abs(x - e.x) <= l / 2 && y >= e.y - h && y <= e.y;
     });
-  for (let d = 0; d < tenue.l; d += 4) {
-    const [x, y] = [ex + ((canon.x - ex) * d) / tenue.l, ey + ((canon.y - ey) * d) / tenue.l];
+  for (let d = 0; d < arme.l; d += 4) {
+    const [x, y] = [ex + ((canon.x - ex) * d) / arme.l, ey + ((canon.y - ey) * d) / arme.l];
     if (pris(x, y)) return { x, y };
   }
   return canon;
@@ -347,6 +456,38 @@ function tirer(m: Monde): void {
         gros: gros && ecart === 0,
       });
     }
+  } else if (j.heros === 'mimou') {
+    for (const ecart of double ? [0, -ARME.ecart * 2] : [0]) {
+      const a = angle + ecart + (hasard(m) - 0.5) * 2 * BRASIER.dispersion;
+      ajouterTir(m, {
+        type: 'brasier',
+        ami: true,
+        x,
+        y,
+        vx: Math.cos(a) * BRASIER.vitesse * j.dir + j.vx * 0.5,
+        vy: Math.sin(a) * BRASIER.vitesse,
+        g: 0,
+        reste: enVol(m) ? BRASIER.enAvion : BRASIER.duree,
+        gros: gros && ecart === 0,
+        touches: [],
+      });
+    }
+  } else if (j.heros === 'poupi') {
+    // En avion, la boule part tout droit.
+    const plat = enVol(m);
+    for (const ecart of double ? [0, -ARME.ecart] : [0])
+      ajouterTir(m, {
+        type: 'boule',
+        ami: true,
+        x,
+        y,
+        vx: Math.cos(angle + ecart) * BOULE.vitesse * j.dir,
+        vy: Math.sin(angle + ecart) * BOULE.vitesse - (plat ? 0 : BOULE.elan * Math.cos(angle)),
+        g: plat ? 0 : BOULE.gravite,
+        reste: BOULE.duree,
+        // La boule géante roule à travers toute la file.
+        ...(gros && ecart === 0 && { gros: true, roule: true, touches: [] }),
+      });
   } else {
     for (const ecart of double ? [0, -ARME.ecart] : [0])
       ajouterTir(m, {
@@ -402,6 +543,7 @@ function tirerFusil(m: Monde, fusil: Fusil, x: number, y: number, angle: number)
 
 const traverse = (type: Tir['type'] | Fusil): boolean =>
   type === 'flammes' ||
+  type === 'brasier' ||
   type === 'couvercle' ||
   type === 'pioche' ||
   type === 'guitare' ||
@@ -423,7 +565,8 @@ function soloDeGuitare(m: Monde): void {
 /** `cote` : d'où vient le coup (le héros recule de l'autre côté), 0 = sans recul. */
 export function blesser(m: Monde, degats: number, cote: number): void {
   const j = m.joueur;
-  if (j.invincible > 0 || j.ko || m.fin > 0) return;
+  if (j.invincible > 0 || fonce(j) || j.ko || m.fin > 0) return;
+  j.elan = 0;
   j.vie = Math.max(0, j.vie - degats);
   j.invincible = INVINCIBLE_APRES_COUP;
   if (cote !== 0) {
@@ -573,6 +716,7 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
     touche: 0,
     bouclier: type === 'aubergine' ? AUBERGINE.bouclier : type === 'glacon' ? GLACON.glace : 0,
     gele: 0,
+    feu: 0,
   };
   m.ennemis.push(e);
   return e;
@@ -829,7 +973,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
   // Sacs et caisses arrêtent tout ce qui vole bas (sauf les boulets, qui les pulvérisent).
   for (const o of m.obstacles) {
     if (o.vie <= 0 || Math.abs(t.x - o.x) > o.l / 2 || t.y < SOL - o.h) continue;
-    if (t.ami && traverse(t.type)) {
+    if (t.ami && (traverse(t.type) || (t.gros === true && t.type === 'boule'))) {
       if (t.reste % 6 === 0) abimer(m, o, force(t).degats);
       continue;
     }
@@ -871,7 +1015,9 @@ function avancerTir(m: Monde, t: Tir): boolean {
         // Flammes et couvercle passent à travers tout, boucliers compris.
         if (t.touches.includes(e.id)) continue;
         t.touches.push(e.id);
-        frapper(m, e, force(t).degats);
+        if (t.type === 'boule') givrer(m, e, force(t).degats, BOULE.gel);
+        else frapper(m, e, force(t).degats);
+        if (t.type === 'brasier') enflammer(e);
         // La boîte repart en l'air vers le légume suivant.
         if (t.type === 'conserve') t.vy = -CONSERVE.rebond * 0.8;
         if (t.type === 'vapeur' && !ENNEMIS[e.type].boss) e.x += Math.sign(t.vx) * VAPEUR.pousse;
@@ -883,7 +1029,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
         frapper(m, e, force(t).degats - force(t).souffle);
         exploser(m, t);
       } else {
-        frapper(m, e, force(t).degats);
+        if (t.type === 'boule') givrer(m, e, force(t).degats, BOULE.gel);
+        else frapper(m, e, force(t).degats);
         if (t.type === 'givre' && !ENNEMIS[e.type].boss) e.gele = GEL;
         m.evenements.push({ type: 'impact', x: t.x, y: t.y });
       }
@@ -909,7 +1056,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
         ? toucheHeros(m, t.x, t.y, CHARBON.l, CHARBON.h)
         : toucheHeros(m, t.x, t.y, rayon, rayon);
   if (touche) {
-    if (m.joueur.invincible > 0) return true;
+    if (m.joueur.invincible > 0 || fonce(m.joueur)) return true;
     blesser(m, t.type === 'boulet' || t.type === 'fleuron' ? 2 : 1, -Math.sign(t.vx));
     if (bombe) m.evenements.push({ type: 'explosion', x: t.x, y: t.y, rayon: 30 });
     return false;
@@ -965,6 +1112,10 @@ function avancerPoutre(m: Monde, t: Tir): boolean {
 /** Ce que fait un tir du héros, normal ou énorme. */
 function force(t: Tir): { degats: number; souffle: number; rayon: number } {
   if (t.type === 'roquette') return t.gros ? GROS_TIR.chocolat : ROQUETTE;
+  if (t.type === 'brasier')
+    return { degats: t.gros ? GROS_TIR.mimou.degats : BRASIER.degats, souffle: 0, rayon: 0 };
+  if (t.type === 'boule')
+    return { degats: t.gros ? GROS_TIR.poupi.degats : BOULE.degats, souffle: 0, rayon: 0 };
   if (t.type === 'fusees') return { degats: FUSILS.fusees.degats, ...FUSEES };
   if (t.type === 'bulbe') return { degats: FUSILS.bulbes.degats, ...BULBE };
   if (['pois', 'givre', 'follets'].includes(t.type) || (t.type !== 'mais' && traverse(t.type)))
@@ -1030,6 +1181,6 @@ export function toucheHeros(m: Monde, x: number, y: number, dl: number, dh: numb
   const j = m.joueur;
   if (j.ko) return false;
   const l = BOITE_HEROS.l / 2 - 3;
-  const h = BOITE_HEROS.h - 8;
+  const h = (glisse(j) && j.auSol ? GLISSE.h : BOITE_HEROS.h) - 8;
   return Math.abs(x - j.x) < l + dl && y + dh > j.y - h && y - dh < j.y;
 }

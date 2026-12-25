@@ -7,6 +7,7 @@ import { Clavier } from './entrees/clavier';
 import { boutonPause, lireManette, manettes } from './entrees/manette';
 import { Tactile } from './entrees/tactile';
 import {
+  A_GAGNER,
   ARMES,
   htmlBilan,
   htmlForces,
@@ -35,6 +36,8 @@ import {
   finirMission,
   forceArme,
   HAUTEUR_VUE,
+  HEROS_A_GAGNER,
+  herosOuvert,
   jourA,
   jourDe,
   LARGEUR_VUE,
@@ -58,6 +61,8 @@ import {
 import fondTitre from './menus/images/fond-titre.webp';
 import piedsPopcorn from './rendu/images/popcorn.png';
 import piedsChocolat from './rendu/images/chocolat.png';
+import piedsMimou from './rendu/images/mimou.png';
+import piedsPoupi from './rendu/images/poupi.png';
 import { Peintre } from './rendu/peintre';
 import type { Bouton } from './regles';
 import { chargerImage, chargerPlanches } from './rendu/sprites';
@@ -84,14 +89,19 @@ type Ecran =
   | 'perdu'
   | 'gagne';
 const PAS_MS = 1000 / 60;
-/** Adresses d'essai : ?niveau=serre&reprise=5 commence au boss, ?robot laisse le robot jouer. */
+/** Adresses d'essai : ?niveau=serre&reprise=5 commence au boss, ?robot laisse le robot jouer, ?heros ouvre tous les héros. */
 const essai = new URLSearchParams(location.search);
 /** Une partie d'essai ne s'enregistre pas. */
-const BROUILLON = ['niveau', 'reprise', 'robot'].some((e) => essai.has(e));
+const BROUILLON = ['niveau', 'reprise', 'robot', 'heros'].some((e) => essai.has(e));
 const niveauEssai = NIVEAUX_METAL.find((n) => n === essai.get('niveau') && n in NIVEAUX);
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
-const PIEDS: Record<Heros, string> = { popcorn: piedsPopcorn, chocolat: piedsChocolat };
+const PIEDS: Record<Heros, string> = {
+  popcorn: piedsPopcorn,
+  chocolat: piedsChocolat,
+  mimou: piedsMimou,
+  poupi: piedsPoupi,
+};
 const toile = $<HTMLCanvasElement>('#toile');
 const zoneTactile = $('#tactile');
 const boutonSolo = $('.bouton-jeu.solo');
@@ -129,6 +139,20 @@ const version = garderAJour({
   avant: () => parties.envoyer(),
 });
 let herosVu: Heros = 'popcorn';
+const CLE_HEROS = 'popcorn-metal.heros';
+/** Mimou et Poupi se gagnent ; une fois gagnés, ils servent dans toutes les parties. */
+function ouvertAuJoueur(h: Heros): boolean {
+  if (essai.has('heros')) return true;
+  const gagnes = (stockage.getItem(CLE_HEROS) ?? '').split(' ');
+  if (!herosOuvert(h, parties.liste, gagnes)) return false;
+  if (HEROS_A_GAGNER[h] && !gagnes.includes(h))
+    try {
+      stockage.setItem(CLE_HEROS, [...gagnes, h].join(' ').trim());
+    } catch {
+      // Stockage plein : les parties s'en souviennent.
+    }
+  return true;
+}
 let niveauVu: NiveauMetal = 'potager';
 /** La page de la carte : on peut regarder un monde encore fermé. */
 let mondeVu = 0;
@@ -253,9 +277,12 @@ function montrer(): void {
   } else if (ecran === 'effacer') {
     $('#question').textContent = `La partie de ${p ? NOMS[p.heros] : ''} partira pour de bon.`;
   } else if (ecran === 'heros') {
-    $('#heros').innerHTML = htmlHeros(herosVu);
+    const ouvert = ouvertAuJoueur(herosVu);
+    $('#heros').innerHTML = htmlHeros(herosVu, ouvertAuJoueur);
+    $('.heros').classList.toggle('a-gagner', !ouvert);
+    $<HTMLButtonElement>('[data-fait=choisir]').disabled = !ouvert;
     $('#forces').innerHTML = htmlForces(herosVu);
-    $('#arme').textContent = ARMES[herosVu];
+    $('#arme').textContent = (ouvert ? undefined : A_GAGNER[herosVu]) ?? ARMES[herosVu];
     $<HTMLImageElement>('#vedette').src = PIEDS[herosVu];
   } else if (ecran === 'carte' && p) {
     const ouvert = estOuvert(p, niveauVu);
@@ -478,6 +505,7 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     aller('parties');
   },
   choisir: () => {
+    if (!ouvertAuJoueur(herosVu)) return;
     if (creation) {
       const neuve = nouvellePartie(crypto.randomUUID(), herosVu);
       // La place a pu être prise entre-temps par un autre appareil : la première libre ira bien.

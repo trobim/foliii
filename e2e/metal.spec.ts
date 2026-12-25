@@ -56,6 +56,22 @@ test('Popcorn Metal : créer une partie, jouer, quitter et la retrouver @fumee',
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Metal : Mimou et Poupi se gagnent, puis se jouent', async ({ page }) => {
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, /^MIMOU/).click();
+  await expect(page.getByText('Mimou te rejoint')).toBeVisible();
+  await expect(page.locator('[data-fait=choisir]')).toBeDisabled();
+  await bouton(page, 'POPCORN').click();
+  await expect(page.locator('[data-fait=choisir]')).toBeEnabled();
+
+  await page.goto('/metal/?heros');
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, /^POUPI/).click();
+  await bouton(page, 'CHOISIR').click();
+  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+});
+
 test('Popcorn Metal : trois parties au plus, et effacer demande une confirmation', async ({
   page,
 }) => {

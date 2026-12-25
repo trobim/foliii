@@ -379,13 +379,22 @@ dl {
   height: clamp(44px, 17vh, 130px);
   object-position: 50% 45%;
 }
+/* À gagner : on ne voit que l'ombre, et la phrase dit comment. */
 .ferme .portrait {
-  object-fit: contain;
-  background: var(--noir);
+  object-position: 50% 20%;
 }
 .ferme {
-  cursor: default;
   color: #a9a9b5;
+}
+.ferme[aria-pressed='true'] {
+  color: var(--texte);
+}
+.a-gagner #vedette {
+  filter: brightness(0) drop-shadow(0 0 3px #ffb84d);
+}
+.a-gagner .bas .plaque,
+.a-gagner #forces {
+  visibility: hidden;
 }
 .bas {
   display: flex;
