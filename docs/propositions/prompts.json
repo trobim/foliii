@@ -2,22 +2,48 @@
  "contexte": "Mockup of a brand-new, fully original mobile game for children aged 10 to 13. The hero is Popcorn, a chubby guinea pig (NOT a hamster, no tail): white body, blue-grey patches over both eyes and ears, white stripe between the eyes, pink nose, rosy cheeks, exactly as the first guinea pig of the reference picture. Popcorn pedals a TRICYCLE with exactly three wheels: one front wheel under the handlebar, two rear wheels on each side of a small popcorn cart. The cart is a real popcorn machine: red and white stripes, glass box glowing warm, popcorn overflowing in a wobbling tower with a few pieces popping out. Original art, no brand, no existing game character. No written words anywhere, no shop signs with letters. Not a suburb, no diagonal street, no bicycle, no newspapers, no broken windows. The picture fills the canvas edge to edge, no phone frame, no border.",
  "rendus": [
   {
-   "id": "TRI-1A3-feutrine",
+   "id": "TRI-1C4-livre-pop-up",
    "ratio": "9:16",
    "references": [
-    "../rendus/TRI-1A-feutrine.png",
-    "tricycle.png"
+    "a-remplir.png"
    ],
-   "texte": "This is an EDIT of the FIRST reference picture. Keep everything in it the same: same material, same camera, same houses, same customers, same light, same interface. Change only this: remove the tricycle and its rider and draw in the same place, at the same size, a new one built like the one in the SECOND reference picture (which is only a construction guide, do not copy its drawing style or its outlines): front wheel and handlebar at the left, Popcorn sitting in the middle, facing left and pedaling, and the glowing popcorn cart BEHIND Popcorn's back at the right, between the two rear wheels, with a tall wobbly tower of popcorn on its roof. Popcorn has nothing on the head. A short arc of popcorn flies from the cart over to the hedgehog's cone. The new tricycle and Popcorn are made of soft needle felt with visible wool fibres, like everything else in the first picture. Also: only one frog, in the lower boat; the upper boat is empty; the small brown creature by the yellow stall on the left is removed."
+   "texte": "This is an EDIT. Fill only the flat grey band at the bottom of the picture: the paper town continues naturally down to the bottom edge, in the same paper material, light and sharpness: paper cobbles, the central fold, the blue paper canal at the left, paper grass and flowers, the cut-out roof of a small house at the bottom right corner. No book edge, no pages, no table. Everything above the grey band stays exactly the same."
   },
   {
-   "id": "TRI-1C3-livre-pop-up",
+   "id": "TRI-2A2-passer-pres",
    "ratio": "9:16",
    "references": [
-    "../rendus/TRI-1C-livre-pop-up.png",
-    "tricycle.png"
+    "papier.png",
+    "tricycle-papier.png"
    ],
-   "texte": "This is an EDIT of the FIRST reference picture. Keep everything in it the same: same material, same camera, same houses, same customers, same light, same interface. Change only this: remove the tricycle and its rider and draw in the same place, at the same size, a new one built like the one in the SECOND reference picture (which is only a construction guide, do not copy its drawing style or its outlines): front wheel and handlebar at the left, Popcorn sitting in the middle, facing left and pedaling, and the glowing popcorn cart BEHIND Popcorn's back at the right, between the two rear wheels, with a tall wobbly tower of popcorn on its roof. Popcorn has nothing on the head. A short arc of popcorn flies from the cart over to the hedgehog's cone. The new tricycle and Popcorn are folded cut-out cardstock with white cut edges and paper-disc wheels, like everything else in the first picture. Also: at the bottom, the white book pages, book edge, blue cover and brown table are replaced by the paper town continuing down to the bottom edge of the picture (paper cobbles, paper flowers, the blue paper canal); at the top, the brown wall is replaced by a pale blue paper sky with cut-out paper clouds and paper hills. The central fold of the book stays visible across the ground."
+   "texte": "The two references are only a guide: the FIRST gives the paper material and light of the world, the SECOND gives Popcorn and the exact tricycle, cart behind Popcorn's back. Draw a NEW picture with a NEW composition. LOOK: a PAPER POP-UP BOOK: everything is layered cut-out cardstock with visible folds, tabs, slots and white cut edges, printed watercolour paper ground crossed by the book's central fold, water in layered blue paper strips, popcorn in little crumpled white and yellow paper balls. Popcorn, the tricycle and the customers are paper too, with paper-disc wheels. Crisp small paper shadows, rich joyful colours. The open pages fill the WHOLE screen edge to edge: no table, no book cover, no page edges visible. Picture explaining HOW TO SERVE BY PASSING CLOSE. Vertical, seen from above at a gentle angle: one wide curved paper street sweeps through the picture in a big S. The tricycle, about 45% of the picture width, rides on it in the centre, towards the left. Along the edge of the street stand exactly three customers, well separated: near the tricycle's right rear, a mole with glasses who has ALREADY been served and is happily eating from a FULL popcorn cone; right next to the tricycle's front, a hedgehog child whose cone is being filled by a short stream of popcorn coming out of the cart, with a red paper heart above; further ahead at the left, a frog who still waits, waving an EMPTY cone. Each of the three stands in a soft glowing yellow circle on the ground; the tricycle's wheels touch the hedgehog's circle, which is the brightest. Paper houses and trees around. Interface: small cream pill with a cone icon and number 7 at top left, round cream pause button at top right."
+  },
+  {
+   "id": "TRI-2B2-viser",
+   "ratio": "9:16",
+   "references": [
+    "papier.png",
+    "tricycle-papier.png"
+   ],
+   "texte": "The two references are only a guide: the FIRST gives the paper material and light of the world, the SECOND gives Popcorn and the exact tricycle, cart behind Popcorn's back. Draw a NEW picture with a NEW composition. LOOK: a PAPER POP-UP BOOK: everything is layered cut-out cardstock with visible folds, tabs, slots and white cut edges, printed watercolour paper ground crossed by the book's central fold, water in layered blue paper strips, popcorn in little crumpled white and yellow paper balls. Popcorn, the tricycle and the customers are paper too, with paper-disc wheels. Crisp small paper shadows, rich joyful colours. The open pages fill the WHOLE screen edge to edge: no table, no book cover, no page edges visible. Picture explaining HOW TO SERVE BY AIMING FROM FAR. Vertical, seen from above at a gentle angle. The tricycle, about 45% of the picture width, is stopped in the lower half on a round paper square, turned towards the left. Far away at the top left, a mole with glasses on a small round balcony raises an EMPTY cone, inside a bright yellow target ring. ONE clean curved dotted line of white paper dots starts at the top of the popcorn cart, rises across the middle of the picture and ends exactly in that cone, with one ball of popcorn flying on the line. Two other customers wait far away with empty cones: a frog in a boat on the canal at the right, a hedgehog child on a small bridge. Interface: small cream pill with a cone icon and number 7 at top left, round cream pause button at top right, one big round cream button with a popcorn icon at the bottom right corner."
+  },
+  {
+   "id": "TRI-3B-couche",
+   "ratio": "16:9",
+   "references": [
+    "papier.png",
+    "tricycle-papier.png"
+   ],
+   "texte": "The two references are only a guide: the FIRST gives the paper material and light of the world, the SECOND gives Popcorn and the exact tricycle, cart behind Popcorn's back. Draw a NEW picture with a NEW composition. LOOK: a PAPER POP-UP BOOK: everything is layered cut-out cardstock with visible folds, tabs, slots and white cut edges, printed watercolour paper ground crossed by the book's central fold, water in layered blue paper strips, popcorn in little crumpled white and yellow paper balls. Popcorn, the tricycle and the customers are paper too, with paper-disc wheels. Crisp small paper shadows, rich joyful colours. The open pages fill the WHOLE screen edge to edge: no table, no book cover, no page edges visible. The game on a phone held SIDEWAYS: wide landscape game screen seen from above at a gentle angle. A round cobbled square with a paper fountain and winding paper lanes leaving to the left and right, canal with a bridge and a rowing boat, stalls and round-roofed paper houses on both sides. The tricycle in the centre about 24% of the picture width, riding to the left. Exactly five customers, all different, one of each: a mole with glasses at a stall, one hedgehog child close to the tricycle receiving a short arc of popcorn in the cone, a tortoise on a bench, a frog in the boat, an orange and cream guinea pig at a window. One pigeon. No writing. Interface: small cream pill with a cone icon and number 7 at top left, round cream pause button at top right."
+  },
+  {
+   "id": "TRI-4B-carte",
+   "ratio": "9:16",
+   "references": [
+    "papier.png",
+    "tricycle-papier.png"
+   ],
+   "texte": "The two references are only a guide: the FIRST gives the paper material and light of the world, the SECOND gives Popcorn and the exact tricycle, cart behind Popcorn's back. Draw a NEW picture with a NEW composition. LOOK: a PAPER POP-UP BOOK: everything is layered cut-out cardstock with visible folds, tabs, slots and white cut edges, printed watercolour paper ground crossed by the book's central fold, water in layered blue paper strips, popcorn in little crumpled white and yellow paper balls. Popcorn, the tricycle and the customers are paper too, with paper-disc wheels. Crisp small paper shadows, rich joyful colours. The open pages fill the WHOLE screen edge to edge: no table, no book cover, no page edges visible. Vertical LEVEL MAP of the game, seen from above. One single winding cobbled paper road climbs from the bottom edge to the top edge in wide S bends. Five colourful paper pop-up worlds, each about one fifth of the height and spanning the FULL WIDTH of the picture, melt gradually into each other, ground colour blending into ground colour, no islands, no borders, no clouds between: at the bottom a flowery village, then a harbour with sailing boats and a lighthouse, then snowy mountains with fir trees, then a city by night with glowing windows and a moon, at the top a funfair with a big wheel and a carousel. On the road, exactly ten round cream paper buttons, evenly spaced, numbered in order from bottom to top 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, each number once: 1 and 2 in the village, 3 and 4 in the harbour, 5 and 6 in the snow, 7 and 8 in the night city, 9 and 10 in the funfair. Beside button 3, not covering any number, Popcorn on the tricycle, about 22% of the picture width. No customers, no words. Interface: one round cream back-arrow button at top left, one round cream trophy button at top right."
   }
  ]
 }
