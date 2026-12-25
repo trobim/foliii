@@ -28,4 +28,6 @@ Date : 25 décembre 2026.
 
 La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss plus solide) et l'arme aussi : chaque boss battu la renforce pour de bon (`forceArme`, `GROS_TIR`), sans rien stocker de plus, car elle se déduit des niveaux finis.
 
+**Le butin (demande de Fabio)** : pendant un niveau, les légumes écrasés lâchent des écrous d'or. Ils remplissent la jauge d'arme, qui se vide toute seule (`ECROUS`). Certains légumes lâchent aussi leur arme, pour quelques secondes comme le maïs doré (`FUSILS`) : le pois sa pois-trailleuse, la tomate et le piment un lance-flammes, l'oignon un lance-bulbes, l'aubergine son couvercle-scie. Rien de tout cela n'est sauvegardé.
+
 **Essayer vite** : `/metal/?niveau=serre&reprise=5` commence devant Brocolosse, `/metal/?reprise=4` devant le tank, `/metal/?robot` laisse le robot jouer. Rien n'est sauvegardé dans ces modes.

@@ -1,4 +1,4 @@
-import { ENNEMIS, type Evenement } from './regles';
+import { ENNEMIS, type Evenement, type Fusil } from './regles';
 
 /**
  * Tous les sons sont fabriqués par le navigateur (aucun fichier) : musique et riffs composés pour
@@ -202,6 +202,10 @@ export class Sons {
     const t = ctx.currentTime;
     switch (e.type) {
       case 'tir':
+        if (e.fusil) {
+          this.tirFusil(e.fusil, t);
+          break;
+        }
         if (e.heros === 'popcorn') {
           // « Pop » : jamais deux fois exactement pareil, et pas à chaque grain.
           if (t - this.dernierTir < 0.07) return;
@@ -256,10 +260,15 @@ export class Sons {
         [12, 8, 5, 0].forEach((n, i) => this.accord(n, t + i * 0.17, 0.2, 0.5));
         break;
       case 'bonus':
+        if (e.quoi === 'ecrou') {
+          this.onde('triangle', hz(48), hz(55), t, 0.07, 0.16, s);
+          break;
+        }
         [36, 40, 43, 48].forEach((n, i) =>
           this.onde('square', hz(n), hz(n), t + i * 0.055, 0.09, 0.09, s),
         );
         break;
+      case 'armePlus':
       case 'ragePleine':
       case 'avance':
       case 'reprise':
@@ -282,6 +291,14 @@ export class Sons {
         );
         break;
     }
+  }
+
+  private tirFusil(fusil: Fusil, t: number): void {
+    const s = this.sortie;
+    if (fusil === 'pois') this.onde('square', 980, 420, t, 0.06, 0.1, s);
+    else if (fusil === 'flammes') this.souffle(t, 0.14, 1300, 0.28, s, 'bandpass', 420);
+    else if (fusil === 'bulbes') this.onde('sine', 340, 90, t, 0.16, 0.5, s);
+    else this.onde('square', 1500, 700, t, 0.12, 0.07, s);
   }
 
   private boum(quand: number, force: number): void {

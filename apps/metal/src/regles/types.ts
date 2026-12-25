@@ -1,4 +1,4 @@
-import type { ANGLE_VISEE, Heros, TypeEnnemi } from './reglages';
+import type { ANGLE_VISEE, Fusil, Heros, TypeEnnemi } from './reglages';
 import type { Niveau, Renfort } from './niveau';
 
 /** Ce que le joueur demande pendant un pas. Vient du tactile, du clavier ou d'une manette. */
@@ -41,8 +41,13 @@ export interface Joueur {
   vie: number;
   invincible: number;
   rage: number;
-  /** Nombre de boss battus : la force de l'arme. */
+  /** Crans gagnés pour de bon, un par boss battu. */
   arme: number;
+  /** Une arme ramassée, et les pas qu'il lui reste. */
+  fusil: Fusil | null;
+  resteFusil: number;
+  /** La jauge d'arme : elle monte avec les écrous d'or et se vide toute seule. */
+  ecrous: number;
   tirsFaits: number;
   attenteTir: number;
   /** Pas depuis le dernier tir (pour le recul à l'écran). */
@@ -87,13 +92,16 @@ export interface Ennemi {
   bouclier: number;
 }
 
-export type TypeTir = 'mais' | 'roquette' | 'pois' | 'boulet' | 'bulbe' | 'fleuron' | 'onde';
+export type TypeTir =
+  'mais' | 'roquette' | 'pois' | 'boulet' | 'bulbe' | 'fleuron' | 'onde' | 'flammes' | 'couvercle';
 export interface Tir {
   id: number;
   type: TypeTir;
   ami: boolean;
   /** Popcorn au caramel ou roquette géante. */
   gros?: boolean;
+  /** Pour ce qui traverse : les légumes déjà touchés. */
+  touches?: number[];
   x: number;
   y: number;
   vx: number;
@@ -116,16 +124,17 @@ export interface Obstacle {
 }
 export interface Bonus {
   id: number;
-  type: 'carotte' | 'mais';
+  type: 'carotte' | 'mais' | 'ecrou' | Fusil;
   x: number;
   y: number;
+  vx: number;
   vy: number;
   t: number;
 }
 
 /** Ce qui vient de se passer : l'affichage en fait des particules, des secousses et des sons. */
 export type Evenement =
-  | { type: 'tir'; heros: Heros; x: number; y: number; angle: number }
+  | { type: 'tir'; heros: Heros; fusil: Fusil | null; x: number; y: number; angle: number }
   | { type: 'tirEnnemi'; quoi: TypeTir; x: number; y: number }
   | { type: 'impact'; x: number; y: number }
   | { type: 'explosion'; x: number; y: number; rayon: number }
@@ -135,7 +144,8 @@ export type Evenement =
   | { type: 'atterrit'; x: number; y: number }
   | { type: 'aie'; x: number; y: number }
   | { type: 'ko'; x: number; y: number }
-  | { type: 'bonus'; quoi: 'carotte' | 'mais'; x: number; y: number }
+  | { type: 'bonus'; quoi: Bonus['type']; x: number; y: number }
+  | { type: 'armePlus'; x: number; y: number }
   | { type: 'ragePleine' }
   | { type: 'solo'; x: number; y: number }
   | { type: 'meche'; x: number; y: number }
@@ -189,6 +199,7 @@ export interface Monde {
   score: number;
   legumes: number;
   sansCarotte: number;
+  sansFusil: number;
   chutes: number;
   avant: Commande;
   evenements: Evenement[];

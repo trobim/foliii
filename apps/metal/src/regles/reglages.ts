@@ -82,9 +82,35 @@ export const ROQUETTE = {
   duree: 90,
 };
 /**
- * Chaque boss battu améliore l'arme pour de bon : un tir sur `tous` devient énorme, puis de plus en
- * plus souvent.
+ * Le butin : les légumes écrasés lâchent des écrous d'or qui remplissent la jauge d'arme. Elle se
+ * vide toute seule (`fuite` par pas) : plus on enchaîne, plus l'arme reste forte.
  */
+export const ECROUS = {
+  paliers: [6, 16],
+  max: 26,
+  fuite: 1 / 110,
+  aimant: 80,
+  duree: 60 * 9,
+  points: 10,
+};
+/** Les armes que lâchent certains légumes. Comme le maïs doré, elles ne durent qu'un moment. */
+export type Fusil = 'pois' | 'flammes' | 'bulbes' | 'couvercle';
+export const FUSILS = {
+  pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
+  flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
+  bulbes: { cadence: 24, vitesse: 6.4, degats: 5, reste: 160, eventail: [0] },
+  couvercle: { cadence: 28, vitesse: 7, degats: 3, reste: 64, eventail: [0] },
+} as const satisfies Record<
+  Fusil,
+  { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
+>;
+export const BULBE = { gravite: 0.2, elan: 2.2, souffle: 4, rayon: 56 };
+export const DUREE_FUSIL = 60 * 9;
+/** Un légume armé lâche son arme si aucune n'est tombée depuis tant de légumes écrasés. */
+export const FUSIL_TOUS_LES = 5;
+/** Crans de l'arme : gros tirs dès 1 (voir GROS_TIR), cadence dès 2, tir double dès 3. */
+export const ARME = { rapide: 2, cadence: 0.82, double: 3, ecart: 0.11, max: 6 };
+/** Un tir sur `tous` devient énorme, un peu plus souvent à chaque cran. */
 export const GROS_TIR = {
   popcorn: { tous: 5, degats: 3 },
   chocolat: { tous: 3, degats: 8, souffle: 5, rayon: 72 },
@@ -96,17 +122,21 @@ export interface ReglageEnnemi {
   l: number;
   h: number;
   points: number;
+  /** Écrous d'or lâchés ; 1 par défaut. */
+  ecrous?: number;
+  /** L'arme qu'il peut lâcher. */
+  fusil?: Fusil;
   /** Un boss finit le niveau ; `garde` : à quelle distance devant lui le héros est repoussé. */
   boss?: { garde: number };
 }
 export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   patate: { vie: 3, l: 28, h: 36, points: 100 },
-  pois: { vie: 5, l: 24, h: 48, points: 150 },
-  tomate: { vie: 2, l: 30, h: 32, points: 120 },
+  pois: { vie: 5, l: 24, h: 48, points: 150, ecrous: 2, fusil: 'pois' },
+  tomate: { vie: 2, l: 30, h: 32, points: 120, fusil: 'flammes' },
   tank: { vie: 190, l: 132, h: 84, points: 5000, boss: { garde: 58 } },
-  piment: { vie: 2, l: 30, h: 26, points: 130 },
-  aubergine: { vie: 7, l: 34, h: 54, points: 250 },
-  oignon: { vie: 4, l: 32, h: 38, points: 160 },
+  piment: { vie: 2, l: 30, h: 26, points: 130, fusil: 'flammes' },
+  aubergine: { vie: 7, l: 34, h: 54, points: 250, ecrous: 3, fusil: 'couvercle' },
+  oignon: { vie: 4, l: 32, h: 38, points: 160, ecrous: 2, fusil: 'bulbes' },
   brocolosse: { vie: 270, l: 104, h: 116, points: 8000, boss: { garde: 56 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };

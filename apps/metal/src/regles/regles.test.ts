@@ -4,7 +4,10 @@ import type { Commande, Heros, Monde, Niveau } from './index';
 import {
   AUBERGINE,
   avancer,
+  cranArme,
   creerMonde,
+  DUREE_FUSIL,
+  ECROUS,
   FLAMME,
   HEROS,
   JARDIN,
@@ -18,7 +21,7 @@ import {
   TOMATE,
   VERRE,
 } from './index';
-import { ajouterEnnemi, ajouterTir, blesser } from './avancer';
+import { ajouterEnnemi, ajouterTir, blesser, frapper } from './avancer';
 
 const VIDE: Niveau = {
   id: 'potager',
@@ -153,6 +156,43 @@ describe('le héros', () => {
       expect(gros(0)).toBe(0);
       expect(gros(1)).toBe(1);
     }
+  });
+
+  it('le butin renforce l’arme un moment, puis la jauge se vide', () => {
+    const m = monde();
+    m.joueur.ecrous = ECROUS.paliers[0]! - 0.6;
+    ajouterEnnemi(m, 'patate', 140, SOL).vie = 1;
+    let mieux = 0;
+    for (let i = 0; i < 90; i++) {
+      jouer(m, { tir: true, droite: i > 30 }, 1);
+      mieux += m.evenements.filter((e) => e.type === 'armePlus').length;
+    }
+    expect(mieux).toBe(1);
+    jouer(m, {}, Math.ceil(1 / ECROUS.fuite) * 2);
+    expect(cranArme(m.joueur)).toBe(0);
+  });
+
+  it.each([
+    ['pois', 'pois'],
+    ['tomate', 'flammes'],
+    ['oignon', 'bulbes'],
+    ['aubergine', 'couvercle'],
+  ] as const)('%s lâche son arme (%s), qui touche puis s’épuise', (type, fusil) => {
+    const m = monde();
+    const e = ajouterEnnemi(m, type, 200, SOL);
+    frapper(m, e, 99);
+    const lache = m.bonus.find((b) => b.type === fusil)!;
+    expect(lache).toBeDefined();
+    m.joueur.x = 200;
+    jouer(m, {}, 40);
+    expect(m.joueur.fusil).toBe(fusil);
+    const cible = ajouterEnnemi(m, 'patate', 290, SOL);
+    m.joueur.invincible = 999;
+    jouer(m, { tir: true }, 70);
+    expect(cible.vie).toBeLessThan(cible.vieMax);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie);
+    jouer(m, {}, DUREE_FUSIL);
+    expect(m.joueur.fusil).toBeNull();
   });
 
   it('un coup rend invincible un moment, zéro vie fait recommencer au point de reprise', () => {
@@ -328,6 +368,7 @@ describe.each([
         `chutes ${m.chutes}`,
         m.score,
         `légumes ${m.legumes}`,
+        `arme ${cranArme(m.joueur)}`,
         `reprise ${m.reprise}`,
         Math.round(m.camera),
       );

@@ -96,7 +96,8 @@ export class Particules {
   evenement(e: Evenement): void {
     switch (e.type) {
       case 'tir':
-        if (e.heros === 'popcorn') this.jet(e.x, e.y, 1, 2, ['#fff6dc'], 0.2);
+        if (e.fusil) this.jet(e.x, e.y, 1, 2, ['#ffe98a'], 0.2);
+        else if (e.heros === 'popcorn') this.jet(e.x, e.y, 1, 2, ['#fff6dc'], 0.2);
         else this.jet(e.x, e.y, 8, 2.4, ['#8a8078', '#ffb84d', '#5e5650'], -0.02);
         break;
       case 'impact':
@@ -144,7 +145,11 @@ export class Particules {
         this.jet(e.x, e.y - 26, 10, 3.4, ['#fff6dc', '#ffd35e']);
         break;
       case 'bonus':
-        this.jet(e.x, e.y, 14, 3, ['#ffe27a', '#ffffff', '#ffb84d'], 0.08);
+        this.jet(e.x, e.y, e.quoi === 'ecrou' ? 3 : 14, 3, ['#ffe27a', '#ffffff', '#ffb84d'], 0.08);
+        break;
+      case 'armePlus':
+        this.anim('onde', e.x, e.y - 28).duree = 18;
+        this.jet(e.x, e.y - 28, 30, 5, ['#ffe98a', '#f2a51e', '#fff6dc'], 0.06);
         break;
       case 'solo':
         this.anim('onde', e.x, e.y - 28);

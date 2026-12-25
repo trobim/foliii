@@ -24,7 +24,15 @@ export function robot(m: Monde): Commande {
   } else {
     const ecart = cible.x - j.x;
     const face = ecart > 0 ? 1 : -1;
-    const loin = ENNEMIS[cible.type].boss ? 200 : cible.type === 'tomate' ? 130 : 95;
+    // Les flammes ne portent pas loin.
+    const loin =
+      j.fusil === 'flammes' && !ENNEMIS[cible.type].boss
+        ? 60
+        : ENNEMIS[cible.type].boss
+          ? 200
+          : cible.type === 'tomate'
+            ? 130
+            : 95;
     if (Math.abs(ecart) > loin + 40) c[face > 0 ? 'droite' : 'gauche'] = true;
     else if (
       Math.abs(ecart) < loin - 30 &&

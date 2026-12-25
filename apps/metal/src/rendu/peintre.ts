@@ -1,11 +1,13 @@
 import type { NiveauMetal } from '@foliii/protocol';
-import type { Ennemi, Monde, Plateforme } from '../regles';
+import type { Bonus, Ennemi, Monde, Plateforme } from '../regles';
 import {
   ANGLE_VISEE,
   avantFlamme,
   BOUCHE,
   BROCOLOSSE,
+  ECROUS,
   FLAMME,
+  FUSILS,
   HAUTEUR_VUE,
   INVINCIBLE_APRES_COUP,
   porte,
@@ -16,6 +18,7 @@ import {
 } from '../regles';
 import type { Objet, Theme } from './decor';
 import { LUEURS, VITESSE_AVANT } from './decor';
+import { dessinerCouvercle, dessinerFusil } from './fusils';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
@@ -77,7 +80,7 @@ export class Peintre {
     for (const e of m.evenements) {
       this.particules.evenement(e);
       if (e.type === 'explosion') this.secouer(e.rayon / 14);
-      else if (e.type === 'tir' && e.heros === 'chocolat') this.secouer(1.4);
+      else if (e.type === 'tir' && e.heros === 'chocolat' && !e.fusil) this.secouer(1.4);
       else if (e.type === 'aie') this.secouer(4);
       else if (e.type === 'frappe') this.secouer(e.y === SOL ? 6 : 3);
       else if (e.type === 'solo' || e.type === 'victoire') {
@@ -263,6 +266,15 @@ export class Peintre {
           teinte: o.touche > 3 ? 'blanc' : 'normal',
         });
     for (const b of m.bonus) {
+      if (b.type === 'ecrou') {
+        this.ecrou(b);
+        continue;
+      }
+      if (b.type !== 'carotte' && b.type !== 'mais') {
+        this.eclairer(b.x, b.y - 14, 70);
+        dessinerFusil(ctx, p, b.type, b.x, b.y - 14 + Math.sin(b.t / 9) * 2);
+        continue;
+      }
       this.eclairer(b.x, b.y - 12, 46);
       const y = b.y - 3 + Math.sin(b.t / 9) * 2;
       poser(ctx, p, b.type === 'carotte' ? 'carotte' : 'mais-dore', b.x, y);
@@ -284,7 +296,11 @@ export class Peintre {
         this.eclairer(t.x, t.y, 28);
         poser(ctx, p, 'petit-pois', t.x, t.y);
       } else if (t.type === 'onde') this.onde(t.x, m.t);
-      else if (t.type === 'fleuron' || t.type === 'bulbe') {
+      else if (t.type === 'flammes') this.langue(t.x, t.y, t.reste / FUSILS.flammes.reste);
+      else if (t.type === 'couvercle') {
+        this.eclairer(t.x, t.y, 44);
+        dessinerCouvercle(ctx, t.x, t.y, 9, t.reste);
+      } else if (t.type === 'fleuron' || t.type === 'bulbe') {
         this.eclairer(t.x, t.y, 40);
         const petit = t.type === 'bulbe';
         const e = petit ? 0.42 : 1;
@@ -303,6 +319,39 @@ export class Peintre {
       }
     }
     this.particules.dessiner(ctx, p, (x, y, r) => this.eclairer(x, y, r));
+  }
+
+  /** Une bouffée de lance-flammes : blanche au canon, rouge et large au bout. */
+  private langue(x: number, y: number, reste: number): void {
+    const { ctx } = this;
+    const r = Math.round(3 + (1 - reste) * 8);
+    this.eclairer(x, y, 30 + r * 4);
+    ctx.fillStyle = reste > 0.7 ? '#fff6dc' : reste > 0.45 ? '#ffd75e' : '#ff8a24';
+    ctx.fillRect(Math.round(x - r), Math.round(y - r / 2), r * 2, r);
+    ctx.fillRect(Math.round(x - r / 2), Math.round(y - r), r, r * 2);
+  }
+
+  /** Un écrou d'or qui tourne ; il clignote avant de disparaître. */
+  private ecrou(b: Bonus): void {
+    if (b.t > ECROUS.duree - 120 && b.t % 10 < 4) return;
+    const { ctx } = this;
+    const demi = [6, 5, 3, 1, 3, 5][Math.floor((b.t + b.id * 7) / 5) % 6]!;
+    const [x, y] = [Math.round(b.x), Math.round(b.y) - 9];
+    this.eclairer(x, y, 34);
+    // Six côtés : les coins du haut et du bas sont coupés.
+    for (const [couleur, d, h] of [
+      ['#3a2208', demi + 1, 7],
+      ['#f2a51e', demi, 6],
+    ] as const) {
+      ctx.fillStyle = couleur;
+      ctx.fillRect(x - d, y - h + 2, d * 2, h * 2 - 4);
+      ctx.fillRect(x - Math.ceil(d / 2), y - h, Math.ceil(d / 2) * 2, h * 2);
+    }
+    ctx.fillStyle = '#ffe98a';
+    ctx.fillRect(x - demi, y - 4, Math.max(1, demi - 1), 5);
+    if (demi < 3) return;
+    ctx.fillStyle = '#5a3408';
+    ctx.fillRect(x - demi + 3, y - 2, demi * 2 - 6 || 1, 4);
   }
 
   /** Onde de choc : une gerbe de dalles qui court au ras du sol. */

@@ -1,5 +1,18 @@
 import type { Evenement, Monde } from '../regles';
-import { DUREE_BONUS, HAUTEUR_VUE, HEROS, RAGE, trouverBoss, type TypeEnnemi } from '../regles';
+import {
+  ARME,
+  cranArme,
+  DUREE_BONUS,
+  ECROUS,
+  HAUTEUR_VUE,
+  HEROS,
+  RAGE,
+  trouverBoss,
+  type TypeEnnemi,
+  DUREE_FUSIL,
+  type Fusil,
+} from '../regles';
+import { dessinerFusil } from './fusils';
 import type { NomSprite, Planches } from './sprites';
 import { morceau, poser, silhouette, taille } from './sprites';
 
@@ -17,12 +30,25 @@ const MAIS_DORE: Couleurs = { fond: '#ffd23e', ombre: '#eda81f', clair: '#fff3ae
 const PUREE: Couleurs = { fond: '#e8502a', ombre: '#b9341f', clair: '#ff9d62' };
 const MESSAGES: Partial<Record<Evenement['type'], string>> = {
   avance: 'EN AVANT !',
+  armePlus: 'ARME PLUS FORTE !',
   reprise: 'POINT DE REPRISE',
+};
+const ARMES: Record<Fusil, string> = {
+  pois: 'POIS-TRAILLEUSE !',
+  flammes: 'LANCE-FLAMMES !',
+  bulbes: 'LANCE-BULBES !',
+  couvercle: 'COUVERCLE-SCIE !',
 };
 const BOSS: Partial<Record<TypeEnnemi, string>> = {
   tank: 'LE TANK-PATATE !',
   brocolosse: 'BROCOLOSSE !',
 };
+
+function annonce(e: Evenement): string | undefined {
+  if (e.type === 'boss') return BOSS[e.quoi];
+  if (e.type === 'bonus' && e.quoi in ARMES) return ARMES[e.quoi as Fusil];
+  return MESSAGES[e.type];
+}
 
 /** Portrait, vie, guitare de rage, score, barre du boss et messages. */
 export class Hud {
@@ -54,7 +80,7 @@ export class Hud {
     this.traineeBoss = boss ? Math.max(boss.vie, this.traineeBoss - 0.5) : 0;
     for (const e of m.evenements) {
       if (e.type === 'aie') this.secousse = 14;
-      const texte = e.type === 'boss' ? BOSS[e.quoi] : MESSAGES[e.type];
+      const texte = annonce(e);
       if (texte) this.message = { texte, reste: e.type === 'reprise' ? 80 : 140 };
     }
   }
@@ -66,6 +92,7 @@ export class Hud {
     poser(this.ctx, this.p, `${heros}-portrait`, 32, 54 + tremble);
     this.rage(m, Math.max(190, Math.round(l / 2 - taille('guitare').l / 2)));
     this.score(m.score, l - 72);
+    this.arme(m, l - 72);
     this.boss(m, l);
     if (this.message && this.message.reste % 24 < 17)
       this.texte(this.message.texte, l / 2, 96, '#ffe27a', 'center', 2);
@@ -118,17 +145,24 @@ export class Hud {
   }
 
   private vie(m: Monde, x: number, y: number): void {
-    const { vie, heros, bonus } = m.joueur;
+    const { vie, heros, bonus, fusil, resteFusil } = m.joueur;
     const max = HEROS[heros].vie;
     // La barre de Chocolat, plus solide, est plus longue.
     const large = 72 + max * 3;
     const alerte = vie <= 2 && vie > 0 && m.t % 40 < 20;
     this.jauge(x - 8, y, large, 18, vie / max, this.trainee / max, alerte ? ALERTE : CAROTTE);
     this.petit('carotte', x + large - 18, y - 5, 24);
+    let bas = y + 21;
+    if (fusil) {
+      const part = resteFusil / DUREE_FUSIL;
+      this.jauge(x - 3, bas, 70, 13, part, part, PUREE);
+      dessinerFusil(this.ctx, this.p, fusil, x + 72, bas + 8);
+      bas += 18;
+    }
     if (bonus <= 0) return;
     const part = bonus / DUREE_BONUS;
-    this.jauge(x - 3, y + 21, 70, 13, part, part, MAIS_DORE);
-    this.petit('mais-dore', x + 60, y + 18, 18);
+    this.jauge(x - 3, bas, 70, 13, part, part, MAIS_DORE);
+    this.petit('mais-dore', x + 60, bas - 3, 18);
   }
 
   /** La guitare est la jauge : le feu monte du corps vers la tête du manche. */
@@ -165,6 +199,19 @@ export class Hud {
   private score(score: number, droite: number): void {
     this.cadre(droite - 64, 14, 64, 20);
     this.texte(String(score).padStart(6, '0'), droite - 7, 28, '#ffe9b8', 'right');
+  }
+
+  /** L'arme : son cran, et la jauge d'écrous, qui se vide toute seule. */
+  private arme(m: Monde, droite: number): void {
+    const j = m.joueur;
+    const cran = cranArme(j);
+    const { paliers } = ECROUS;
+    const suivant = paliers.findIndex((p) => j.ecrous < p);
+    const plein = suivant < 0 || cran >= ARME.max;
+    const depart = suivant > 0 ? paliers[suivant - 1]! : 0;
+    const part = plein ? j.ecrous / ECROUS.max : (j.ecrous - depart) / (paliers[suivant]! - depart);
+    this.texte(`ARME ${cran + 1}`, droite - 58, 49, '#ffe9b8', 'right');
+    this.jauge(droite - 54, 38, 54, 13, part, part, MAIS_DORE);
   }
 
   private boss(m: Monde, l: number): void {
