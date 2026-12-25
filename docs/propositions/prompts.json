@@ -1,29 +1,23 @@
 {
- "contexte": "Screen of a brand-new, fully original 2D mobile game for children aged 10 to 13. Strict TOP-DOWN view: the camera is exactly vertical above the ground, like a city map or a bird's-eye photo, orthographic, zero perspective. We see ONLY roofs, tree tops, awning tops, the tops of heads and backs. NO walls, NO doors, NO horizon, NO sky, NO side view of anything. No written words. No bicycle, no newspapers, no suburb rows of houses. The picture fills the canvas edge to edge, no phone frame, no border.\nTHE HERO: Popcorn, a chubby guinea pig riding a TRICYCLE, seen from straight above, driving UPWARDS towards the top of the screen. From top to bottom in one line: the small front wheel, the wide handlebar with two little pink paws on it, Popcorn's round head with two pinkish ears, blue-grey patches with a white stripe between them and the tip of a pink nose pointing up, the round white back with a blue-grey patch, then BEHIND at the bottom a square popcorn cart: an open glass box seen from above, full of glowing yellow popcorn, red and white striped edges, with one rear wheel on its left and one on its right. Colours of Popcorn as the first guinea pig in the reference.",
+ "contexte": "Screen of an original 2D mobile game for children aged 10 to 13. Strict TOP-DOWN view, camera exactly vertical, orthographic, no perspective: only roofs, tree tops and tops of heads, never walls, doors, horizon or sky. No written words except the number in the counter. The picture fills the canvas edge to edge, no phone frame.",
  "rendus": [
   {
-   "id": "TRI-5A-dessus-feutrine",
+   "id": "TRI-6A-dessus-village",
    "ratio": "9:16",
    "references": [
-    "feutrine.png"
-   ],
-   "texte": "Vertical phone screen. The tricycle is in the centre, slightly below the middle, about 30% of the picture width, riding up a winding cobbled street about half the screen wide which leads to a round square with a fountain at the top, and a side street leaving to the right over a small bridge crossing a blue canal. Around: big colourful roofs of round and square houses, round tree tops, striped market awnings, flower beds, a rowing boat on the canal seen from above. Exactly four customers seen from above at the edges of the street, each about 12% of the picture width, faces tilted up towards us so they are easy to recognise, each standing in a soft yellow circle and holding an EMPTY striped cone: a hedgehog, a frog, a mole with glasses, a tortoise with its shell. The hedgehog is right beside the cart, its circle is brighter, and popcorn hops from the cart into its cone, with a red heart. A little trail of popcorn behind the tricycle, a grey pigeon pecking at it. One puddle. Interface: top left a small cream pill with a popcorn cone icon and the number 7; top right one round cream pause button.\nLOOK: needle-felt plush toy world, matte wool textures, very round chubby shapes, felt houses and felt cobbles, pastel colours, warm soft light, exactly the material of the reference picture. The reference gives only style and colours; the camera is from straight above."
-  },
-  {
-   "id": "TRI-5B-dessus-cartoon",
-   "ratio": "9:16",
-   "references": [
-    "cartoon.png"
-   ],
-   "texte": "Vertical phone screen. The tricycle is in the centre, slightly below the middle, about 30% of the picture width, riding up a winding cobbled street about half the screen wide which leads to a round square with a fountain at the top, and a side street leaving to the right over a small bridge crossing a blue canal. Around: big colourful roofs of round and square houses, round tree tops, striped market awnings, flower beds, a rowing boat on the canal seen from above. Exactly four customers seen from above at the edges of the street, each about 12% of the picture width, faces tilted up towards us so they are easy to recognise, each standing in a soft yellow circle and holding an EMPTY striped cone: a hedgehog, a frog, a mole with glasses, a tortoise with its shell. The hedgehog is right beside the cart, its circle is brighter, and popcorn hops from the cart into its cone, with a red heart. A little trail of popcorn behind the tricycle, a grey pigeon pecking at it. One puddle. Interface: top left a small cream pill with a popcorn cone icon and the number 7; top right one round cream pause button.\nLOOK: hand-painted cartoon with clean dark brown outlines, bright saturated colours, painterly shading, exactly the drawing style of the reference picture. The reference gives only style and colours; the camera is from straight above."
-  },
-  {
-   "id": "TRI-5C-dessus-papier",
-   "ratio": "9:16",
-   "references": [
+    "dessus-village.png",
     "tricycle-papier.png"
    ],
-   "texte": "Vertical phone screen. The tricycle is in the centre, slightly below the middle, about 30% of the picture width, riding up a winding cobbled street about half the screen wide which leads to a round square with a fountain at the top, and a side street leaving to the right over a small bridge crossing a blue canal. Around: big colourful roofs of round and square houses, round tree tops, striped market awnings, flower beds, a rowing boat on the canal seen from above. Exactly four customers seen from above at the edges of the street, each about 12% of the picture width, faces tilted up towards us so they are easy to recognise, each standing in a soft yellow circle and holding an EMPTY striped cone: a hedgehog, a frog, a mole with glasses, a tortoise with its shell. The hedgehog is right beside the cart, its circle is brighter, and popcorn hops from the cart into its cone, with a red heart. A little trail of popcorn behind the tricycle, a grey pigeon pecking at it. One puddle. Interface: top left a small cream pill with a popcorn cone icon and the number 7; top right one round cream pause button.\nLOOK: flat 2D PAPER CUT-OUT collage: layered cut cardstock lying flat, white cut edges, thin crisp paper shadows between the layers, watercolour paper texture, water in layered blue paper strips, scalloped paper roof tiles, rich joyful colours. The reference is only for paper material and Popcorn's colours, its side camera must NOT be used. The reference gives only style and colours; the camera is from straight above."
+   "texte": "Repaint the FIRST reference picture as a finished, beautiful game illustration. Keep exactly its camera straight from above, its layout, the winding road, the position, size and direction of the tricycle, the customers in their yellow circles, the counter and the pause button. The tricycle drives UPWARDS: one front wheel at the top, handlebar, Popcorn the guinea pig, and the square popcorn cart full of popcorn behind at the bottom between two rear wheels. LOOK: real handmade layered PAPER CUT-OUTS photographed from above: thick coloured cardstock, scalloped roof tiles cut one by one, folded paper leaves and flowers, layered paper strips of water, white cut edges, soft real shadows between layers, rich joyful colours and light, same material as the SECOND reference (material and Popcorn's colours only, not its side camera). More depth, more charming details, nothing on the road except the tricycle. Sunny flowery village with a stream under the bridge."
+  },
+  {
+   "id": "TRI-6B-dessus-nuit",
+   "ratio": "9:16",
+   "references": [
+    "dessus-nuit.png",
+    "tricycle-papier.png"
+   ],
+   "texte": "Repaint the FIRST reference picture as a finished, beautiful game illustration. Keep exactly its camera straight from above, its layout, the winding road, the position, size and direction of the tricycle, the customers in their yellow circles, the counter and the pause button. The tricycle drives UPWARDS: one front wheel at the top, handlebar, Popcorn the guinea pig, and the square popcorn cart full of popcorn behind at the bottom between two rear wheels. LOOK: real handmade layered PAPER CUT-OUTS photographed from above: thick coloured cardstock, scalloped roof tiles cut one by one, folded paper leaves and flowers, layered paper strips of water, white cut edges, soft real shadows between layers, rich joyful colours and light, same material as the SECOND reference (material and Popcorn's colours only, not its side camera). More depth, more charming details, nothing on the road except the tricycle. City at night: deep blue paper ground, violet roofs with glowing yellow skylights, warm lanterns, small paper stars; the funfair begins at the top."
   }
  ]
 }
