@@ -98,18 +98,30 @@ test('suivre un Givre dans la forêt et gagner sa confiance', async ({ page }) =
   await expect(aventure).toHaveAttribute('data-tableau', 'pistes');
   await expect(aventure.getByText('Quelle piste est fraîche ?')).toBeVisible();
 
-  // Fausses pistes et « Repéré ! » ne coûtent que du temps : on recommence jusqu'au cercle.
-  let piste = 0;
-  await expect(async () => {
-    const tableau = await aventure.getAttribute('data-tableau');
-    if (tableau !== 'moment') {
-      const choix = aventure.locator('.aventure-clavier button:enabled');
-      const n = await choix.count();
-      // Les pistes à tour de rôle ; dans la clairière, la cachette la plus avancée.
-      if (n > 0) await appuyer(choix.nth(tableau === 'pistes' ? piste++ % n : n - 1));
-    }
-    await expect(aventure).toHaveAttribute('data-tableau', 'moment', { timeout: 1_500 });
-  }).toPass({ timeout: 200_000, intervals: [100] });
+  // Une fausse piste ne coûte que du temps : un carton le dit, puis trois nouvelles pistes.
+  const barre = aventure.locator('.aventure-clavier');
+  const fraiche = async () => Number(await barre.getAttribute('data-libre'));
+  await appuyer(barre.getByRole('button').nth(((await fraiche()) + 1) % 3));
+  await expect(aventure.locator('.aventure-carton')).toBeVisible({ timeout: 60_000 });
+  await expect(barre.getByRole('button').first()).toBeEnabled({ timeout: 15_000 });
+  // La fraîche mène à la clairière.
+  await appuyer(barre.getByRole('button').nth(await fraiche()));
+  await expect(aventure).toHaveAttribute('data-tableau', 'approche', { timeout: 60_000 });
+
+  // De cachette en cachette, quand le Givre regarde ailleurs. Regarder et partir dans la même
+  // image : sur une machine lente, un appui venu d'ici arriverait trop tard.
+  await page.waitForFunction(
+    () => {
+      const tableau = document.querySelector('.aventure')?.getAttribute('data-tableau');
+      if (tableau !== 'approche') return true;
+      const barre = document.querySelector<HTMLElement>('.aventure-clavier');
+      barre?.querySelectorAll('button')[Number(barre.dataset.libre ?? -1)]?.click();
+      return false;
+    },
+    undefined,
+    { timeout: 100_000 },
+  );
+  await expect(aventure).toHaveAttribute('data-tableau', 'moment');
 
   // Offrir compte toujours : un flocon de plus (dans le vert), ou un essai de moins.
   const jauge = aventure.getByRole('meter');

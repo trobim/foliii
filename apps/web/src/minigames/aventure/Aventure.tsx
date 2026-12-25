@@ -30,6 +30,7 @@ import {
   nombreEmbranchements,
   offrir,
   tirerPistes,
+  voieLibre,
   type EtatApproche,
   type EtatMoment,
 } from './logique';
@@ -189,6 +190,9 @@ export function Aventure({
         if (e.fin === 'arrive') versMoment();
         else setCarton({ texte: TA.approche.repere, suite: refaire });
       } else if (avant.vers !== null && e.vers === null) setCibles(ciblesPossibles(e));
+      // Le bouton sans danger à cet instant, pour le parcours de bout en bout (e2e).
+      if (clavier.current)
+        clavier.current.dataset.libre = `${ciblesPossibles(e).indexOf(voieLibre(e) ?? NaN)}`;
       return;
     }
     moment.current = avancerMoment(moment.current, dt);
@@ -338,7 +342,12 @@ export function Aventure({
 
       {/* Pour le clavier et les lecteurs d'écran : à l'œil, on touche la scène. */}
       {tableau === 'pistes' && (
-        <div ref={clavier} className="aventure-clavier" tabIndex={-1}>
+        <div
+          ref={clavier}
+          className="aventure-clavier"
+          tabIndex={-1}
+          data-libre={croisement.pistes.indexOf('fraiche')}
+        >
           {TA.pistes.noms.map((nom, k) => (
             <button key={nom} type="button" onClick={() => choisir(k)} disabled={choisie !== null}>
               {nom}
