@@ -163,6 +163,14 @@
         "../rendus/PM-11-pause.png"
       ],
       "texte": "Edit image 1, a game menu screen. Keep the same layout, pixel art style, steel buttons, colours and characters except for the changes below. All words are in French, spelled exactly as given with their accents; no other words anywhere. Even margins, nothing cut off, nothing overlapping. Changes: this is a single-player game: at the top left keep ONLY the white and grey guinea pig portrait and its health bar, remove the brown guinea pig portrait and its bar; remove any trace of a second hero behind the panel; the title PAUSE becomes brighter, light steel, easy to read; button icons all on the left of the words."
+    },
+    {
+      "id": "PM-7c-menu",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-7b-menu.png"
+      ],
+      "texte": "Redraw image 1 with a new layout. TITLE MENU of a game, pixel art, 16:9. LEFT THIRD of the screen: a vertical stack of FIVE buttons, all the same size, same gaps, from near the top edge to near the bottom edge. Count them, there must be five: 1st glowing orange with a play icon: CONTINUER. 2nd dark steel with a plus icon: NOUVELLE. 3rd dark steel with a cassette icon: PARTIES. 4th dark steel with a guinea pig head icon: HÉROS. 5th dark steel with a gear icon: OPTIONS. RIGHT TWO THIRDS: at the top the same chrome logo, smaller, on one or two lines, reading exactly POPCORN METAL; below it Popcorn and Chocolat exactly as in image 1, on the stack of amplifiers, flames and storm behind. The logo and the heroes never overlap the buttons. No other words."
     }
   ]
 }
