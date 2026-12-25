@@ -1,6 +1,7 @@
 import type { Ennemi, Monde } from '../regles';
 import { ANGLE_VISEE, BOUCHE, HAUTEUR_VUE, INVINCIBLE_APRES_COUP, SOL, TANK } from '../regles';
-import { AVANT, MILIEU, PROCHE, VITESSE_AVANT } from './decor';
+import type { Objet } from './decor';
+import { AVANT, LUEURS, MILIEU, PROCHE, VITESSE_AVANT } from './decor';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
@@ -13,6 +14,8 @@ const COURSE = ['course1', 'repos', 'course3', 'repos'] as const;
 export class Peintre {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly lueur: HTMLCanvasElement;
+  private readonly spectre: HTMLCanvasElement;
+  private readonly brume = nappe();
   private readonly hud: Hud;
   private readonly particules = new Particules();
   private vignette: HTMLCanvasElement | null = null;
@@ -27,6 +30,7 @@ export class Peintre {
   ) {
     this.ctx = toile.getContext('2d', { alpha: false })!;
     this.lueur = degrade(64, 64, 0, 32, 'rgba(255, 170, 60, 0.5)', 'rgba(255, 120, 20, 0)');
+    this.spectre = degrade(64, 64, 0, 32, 'rgba(70, 220, 200, 0.4)', 'rgba(30, 160, 170, 0)');
     this.hud = new Hud(this.ctx, p, (x, y, r) => this.eclairer(x, y, r));
   }
 
@@ -81,13 +85,17 @@ export class Peintre {
     ctx.drawImage(p.ciel, -Math.round(Math.min(p.ciel.width - l, cam * 0.009)), -70);
     // 2. Les collines et la serre en feu.
     this.repeter('collines', cam * 0.18, SOL - 158);
+    this.repeter('horizon', cam * 0.32 + 60, SOL - 34 - taille('horizon').h + 12);
+    this.chauvesSouris(m.t, cam);
+    this.nappes(m.t * 0.12 + cam * 0.4, SOL - 74);
     // 3. Le potager hanté, dans la brume.
     this.repeter('sol', cam * 0.5 + 90, SOL - 34, 'loin');
-    for (const o of MILIEU) this.objet(o.nom, o.x - cam * 0.5, o.y, 'loin');
+    for (const o of MILIEU) this.decor(o, o.x - cam * 0.5, 'loin', m.t);
+    this.nappes(m.t * -0.2 + cam * 0.7, SOL - 46);
     // 4. L'action.
+    for (const o of PROCHE) this.decor(o, o.x - cam + sx, 'proche', m.t, sy);
     ctx.save();
     ctx.translate(sx - cam, sy);
-    for (const o of PROCHE) if (visible(o.x, cam, l)) poser(ctx, p, o.nom, o.x, o.y);
     this.plateformes(m, cam);
     ctx.restore();
     this.repeter('sol', cam - sx, SOL - 9 + sy);
@@ -107,12 +115,50 @@ export class Peintre {
     if (avecHud) this.hud.dessiner(m, l);
   }
 
+  /** Un élément du décor et la lumière qu'il donne, qui vacille doucement. */
+  private decor(o: Objet, x: number, teinte: Teinte, t: number, dy = 0): void {
+    if (x < -160 || x > this.toile.width + 160) return;
+    const { nom, y, retourne = false } = o;
+    poser(this.ctx, this.p, nom, x, y + dy, { teinte, retourne });
+    const lueur = LUEURS[nom];
+    if (!lueur) return;
+    const r = lueur.r * (1 + Math.sin(t / 13 + o.x) * 0.05 + Math.sin(t / 5 + o.x) * 0.025);
+    const cx = x + (retourne ? -lueur.dx : lueur.dx);
+    this.eclairer(cx, y + dy - lueur.dy, r, lueur.c === 'spectre' ? this.spectre : this.lueur);
+  }
+
+  /** Une nappe de brume qui dérive. */
+  private nappes(decalage: number, y: number): void {
+    const l = this.brume.width;
+    let x = -Math.round(((decalage % l) + l) % l);
+    for (; x < this.toile.width; x += l) this.ctx.drawImage(this.brume, x, y);
+  }
+
+  /** Quelques chauves-souris devant la lune. */
+  private chauvesSouris(t: number, cam: number): void {
+    const { ctx } = this;
+    const tour = this.toile.width + 260;
+    ctx.fillStyle = '#1a1626';
+    for (let i = 0; i < 7; i++) {
+      const vitesse = 0.55 + (i % 3) * 0.17;
+      const avance = t * vitesse + i * 173 + cam * 0.1;
+      const x = Math.round(tour - 130 - (avance % tour));
+      const y = Math.round(92 + ((i * 37) % 64) + Math.sin(t / 26 + i * 2) * 9);
+      const aile = Math.round(Math.sin(t / 5 + i) * 3);
+      ctx.fillRect(x - 1, y - 1, 3, 4);
+      ctx.fillRect(x - 4, y - aile, 3, 2);
+      ctx.fillRect(x + 2, y - aile, 3, 2);
+      ctx.fillRect(x - 7, y - aile * 2 + 1, 3, 2);
+      ctx.fillRect(x + 5, y - aile * 2 + 1, 3, 2);
+    }
+  }
+
   private objet(nom: NomSprite, x: number, y: number, teinte: Teinte = 'normal'): void {
     if (x > -160 && x < this.toile.width + 160) poser(this.ctx, this.p, nom, x, y, { teinte });
   }
 
   private repeter(
-    nom: 'collines' | 'sol',
+    nom: 'collines' | 'horizon' | 'sol',
     decalage: number,
     y: number,
     teinte: Teinte = 'normal',
@@ -120,8 +166,8 @@ export class Peintre {
     const { l, h } = taille(nom);
     for (let i = Math.floor(decalage / l); i * l - decalage < this.toile.width; i++) {
       const x = Math.round(i * l - decalage);
-      // Les collines se répètent en miroir : leurs bords tombent toujours juste.
-      if (nom === 'collines' && i % 2 !== 0)
+      // Les lointains se répètent en miroir : leurs bords tombent toujours juste.
+      if (nom !== 'sol' && i % 2 !== 0)
         poser(this.ctx, this.p, nom, x + l, y, { retourne: true, teinte });
       else morceau(this.ctx, this.p, nom, { x: 0, y: 0, l, h }, x, y, teinte);
     }
@@ -216,10 +262,10 @@ export class Peintre {
     this.ctx.fillRect(Math.round(x - l / 2 + 3), Math.round(y) - 1, l - 6, 5);
   }
 
-  private eclairer(x: number, y: number, r: number): void {
+  private eclairer(x: number, y: number, r: number, lueur = this.lueur): void {
     const { ctx } = this;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(this.lueur, x - r / 2, y - r / 2, r, r);
+    ctx.drawImage(lueur, x - r / 2, y - r / 2, r, r);
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -320,5 +366,19 @@ function degrade(
   g.addColorStop(1, b);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, l, h);
+  return c;
+}
+
+/** Une bande de brume qui se répète sans couture. */
+function nappe(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 56;
+  const ctx = c.getContext('2d')!;
+  const bouffee = degrade(128, 128, 0, 64, 'rgba(158, 186, 196, 0.2)', 'rgba(140, 170, 184, 0)');
+  for (let i = 0; i < 14; i++) {
+    const [x, y, l] = [(i * 211) % 640, 6 + ((i * 17) % 22), 150 + ((i * 53) % 130)];
+    for (const tour of [-640, 0]) ctx.drawImage(bouffee, x + tour, y, l, 26);
+  }
   return c;
 }

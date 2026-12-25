@@ -3,7 +3,7 @@ import cielUrl from './images/ciel.png';
 import fiche from './atlas.json';
 
 export type NomSprite = keyof typeof fiche;
-export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'eteint';
+export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
 export interface Planches {
   ciel: HTMLImageElement;
@@ -42,6 +42,8 @@ export async function chargerPlanches(): Promise<Planches> {
       // La guitare de rage, froide.
       eteint: teinter(atlas, 'rgba(24, 20, 34, 0.55)'),
       // Le plan du milieu est noyé dans la brume bleue de la nuit.
+      // Juste derrière les héros : un peu assombri, pour que l'action ressorte.
+      proche: teinter(atlas, 'rgba(26, 24, 46, 0.42)'),
       loin: teinter(atlas, 'rgba(44, 58, 78, 0.5)'),
     },
   };

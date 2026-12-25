@@ -201,6 +201,7 @@ def medaillon(img, cx, cy, rayon, fond):
 
 
 NUIT = (20, 13, 20)
+ZONE_MARQUE = (slice(112, 129), slice(176, 228))
 HAUTEUR_HEROS = 64
 # Pose, planche, milieu des pattes (x, y), hauteur du corps sans l'arme.
 VERS_LE_BAS = {
@@ -298,6 +299,29 @@ hauts = [190, 104, 96, 156, 50, 42, 44, 30, 52, 62, 70, 58]
 images = [reduire(img, b, h / (b[3] - b[1])) for b, h in zip(boites, hauts)]
 ajouter(noms, palette(images, 64))
 
+# Le décor enrichi : bâtiments, légumes géants, jardin de concert.
+RICHE = {
+    "MS6-batiments": ([2, 2], {"cabane": 128, "moulin": 176, "serre": 122, "portail": 104}),
+    "MS6-legumes": (
+        [5, 5],
+        {"tournesol": 112, "rames": 116, "carotte-geante": 92, "arche": 82, "champignons": 88}
+        | {"citrouilles": 56, "chou-geant": 46, "compost": 50, "bulbes": 42, "mais-seche": 78},
+    ),
+    "MS6-metal": (
+        [5, 5],
+        {"amplis": 108, "lampadaire": 112, "puits": 86, "banniere": 104, "projecteur": 118}
+        | {"guitare-plantee": 62, "tonneaux": 44, "muret": 42, "tombe": 50, "foin": 66},
+    ),
+}
+for planche, (rangs, hauts) in RICHE.items():
+    img = detourer(planche)
+    if planche == "MS6-metal":
+        # Une plaque unie à la place du gribouillis de marque sur l'ampli.
+        img[ZONE_MARQUE] = (56, 47, 60, 255)
+    boites = ranger(morceaux(img, sum(rangs)), rangs)
+    lot = [reduire(img, b, h / (b[3] - b[1])) for b, h in zip(boites, hauts.values())]
+    ajouter(hauts, palette([sans_poussiere(i, 5) for i in lot], 96))
+
 img = detourer("MS-avant")
 boites = ranger(morceaux(img, 6), [3, 3])
 noms = ["avant-feuille", "avant-poteau", "avant-ronces", None, "avant-chou", "avant-fourche"]
@@ -309,6 +333,15 @@ ajouter(noms, palette(images, 16))
 img = detourer("MS-collines", 4)
 haut = int(np.nonzero(img[..., 3].max(1) > 128)[0][0])
 sprites["collines"] = (*[palette([reduire(img, (0, haut, 1376, 620), 0.5)], 64, Image.Quantize.MAXCOVERAGE)[0]], 0, 0)
+# Le lointain, noyé dans la brume pour rester derrière le jeu.
+img = detourer("MS6-horizon", 4)
+haut = int(np.nonzero(img[..., 3].max(1) > 128)[0][0])
+horizon = reduire(img, (0, haut, 1376, 668), 0.36)
+plein = horizon[..., 3:] > 0
+chaud = horizon[..., :1].astype(int) > horizon[..., 2:3].astype(int) + 40
+brume = np.where(chaud, horizon[..., :3], horizon[..., :3] * 0.72 + np.array([88, 116, 136]) * 0.28)
+horizon[..., :3] = brume.astype(np.uint8) * plein
+sprites["horizon"] = (palette([horizon], 48)[0], 0, 0)
 img = detourer("MS-sol")
 haut = int(np.nonzero(img[..., 3].max(1) > 128)[0][0])
 sprites["sol"] = (*[palette([reduire(img, (0, haut, 1376, 560), 0.4)], 40)[0]], 0, 0)
