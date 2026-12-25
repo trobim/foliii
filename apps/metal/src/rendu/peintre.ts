@@ -6,6 +6,7 @@ import {
   bouche,
   BARON,
   BROCOLOSSE,
+  CAPITAINE,
   CHARBON,
   CHAUFFEUR,
   COULEE,
@@ -26,6 +27,7 @@ import {
   SOL,
   STALACTITE,
   TANK,
+  TONNEAU,
   trouverBoss,
   VERRE,
 } from '../regles';
@@ -38,8 +40,10 @@ import {
   dessinerFusil,
   dessinerVapeur,
 } from './fusils';
+import { dessinerMer } from './eau';
 import { Hud } from './hud';
 import { Particules } from './particules';
+import { POSES, POSES_BOSS } from './poses';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
 import { chargerNiveau, morceau, poser, taille } from './sprites';
 import { theme } from './themes';
@@ -153,7 +157,8 @@ export class Peintre {
       for (const o of decor.milieu)
         this.decor(o, tourner(o.x - cam * 0.5 - roule * milieu, boucle), 'loin', m.t);
     } else {
-      this.repeter(decor.sol.nom, cam * 0.5 + 90, SOL - 25 - decor.sol.dessus, false, 'loin');
+      if (decor.mer) dessinerMer(ctx, 0, l, SOL - 34, m.t, cam * 0.5);
+      else this.repeter(decor.sol.nom, cam * 0.5 + 90, SOL - 25 - decor.sol.dessus, false, 'loin');
       for (const o of decor.milieu) this.decor(o, o.x - cam * 0.5, 'loin', m.t);
     }
     this.nappes(m.t * -0.2 + cam * 0.7, SOL - 46);
@@ -161,7 +166,7 @@ export class Peintre {
     this.tunnel(decor, m.camera + l / 2, cam + roule * 11);
     // 4. L'action.
     // Les wagons décrochés sont partis avec ce qu'ils portaient.
-    const parti = m.niveau.vide && m.coulee !== null ? m.coulee : -Infinity;
+    const parti = m.niveau.trou && m.coulee !== null ? m.coulee : -Infinity;
     for (const o of decor.proche) if (o.x > parti) this.decor(o, o.x - cam + sx, 'proche', m.t, sy);
     ctx.save();
     ctx.translate(sx - cam, sy);
@@ -171,13 +176,14 @@ export class Peintre {
     ctx.save();
     ctx.translate(sx - cam, sy);
     this.glace(m, cam);
-    if (m.niveau.vide) this.trous(m, cam, roule);
+    if (m.niveau.trou === 'wagons') this.trous(m, cam, roule);
+    else if (m.niveau.trou === 'mer') this.bras(m, cam);
     else this.boue(m, cam, decor.flaque);
     this.flammes(m, cam);
     this.stalactites(m, cam, decor.pendu);
     this.action(m, cam, decor);
     ctx.restore();
-    if (!m.niveau.vide) this.coulee(m, cam, sx);
+    if (!m.niveau.trou) this.coulee(m, cam, sx);
     this.vent(m);
     // 5. Les silhouettes toutes proches.
     for (const o of decor.avant)
@@ -309,7 +315,7 @@ export class Peintre {
   }
 
   private plateformes(m: Monde, cam: number, { passerelle }: Theme): void {
-    const parti = m.niveau.vide && m.coulee !== null ? m.coulee : -Infinity;
+    const parti = m.niveau.trou && m.coulee !== null ? m.coulee : -Infinity;
     const { ctx, p } = this;
     const { nom, dessus, coupe, suspendue = false, pieds = false } = passerelle;
     const { l } = taille(nom);
@@ -519,6 +525,26 @@ export class Peintre {
     }
   }
 
+  /** Un bras de mer entre deux navires : leurs flancs plongent dans l'eau. */
+  private bras(m: Monde, cam: number): void {
+    const { ctx } = this;
+    for (const b of m.niveau.boue) {
+      if (b.x > cam + this.toile.width + 20 || b.x + b.l < cam - 20) continue;
+      dessinerMer(ctx, b.x, b.x + b.l, SOL + 12, m.t);
+      for (const [x, clair] of [
+        [b.x - 5, false],
+        [b.x + b.l - 5, true],
+      ] as const) {
+        ctx.fillStyle = '#1c100e';
+        ctx.fillRect(x, SOL - 6, 10, HAUTEUR_VUE);
+        ctx.fillStyle = clair ? '#8a5a34' : '#5e3a24';
+        ctx.fillRect(x + 2, SOL - 4, 6, HAUTEUR_VUE);
+        ctx.fillStyle = '#c98a4a';
+        ctx.fillRect(x + 1, SOL - 5, 8, 3);
+      }
+    }
+  }
+
   /** Le chariot qui va et vient au fond d'un trou, chargé de caisses jusqu'à hauteur de toit. */
   private chariot(f: Plateforme, nom: NomSprite): void {
     const { ctx, p } = this;
@@ -556,6 +582,21 @@ export class Peintre {
     ctx.fillRect(bord - 22, y - 8, 14, 16);
     ctx.fillStyle = '#fff6dc';
     ctx.fillRect(bord - 20, y - 6, 4, 4);
+  }
+
+  /** Le crochet du capitaine et sa chaîne, jusqu'à sa manche. */
+  private crochet(x: number, y: number, boss: Ennemi | undefined): void {
+    const { ctx } = this;
+    const [bx, by] = [boss ? boss.x - 46 : x, boss ? boss.y - 64 : y];
+    for (let i = 0; i < 1; i += 8 / Math.max(8, Math.hypot(bx - x, by - y))) {
+      const [cx, cy] = [Math.round(x + 10 + (bx - x - 10) * i), Math.round(y + (by - y) * i ** 3)];
+      ctx.fillStyle = '#17121a';
+      ctx.fillRect(cx - 3, cy - 2, 6, 5);
+      ctx.fillStyle = '#c3cad6';
+      ctx.fillRect(cx - 2, cy - 1, 4, 3);
+    }
+    this.eclairer(x, y, 44);
+    poser(ctx, this.p, 'crochet', x, y, { retourne: true });
   }
 
   /** Un charbon : il tourne en l'air, puis reste à brûler sur le toit. */
@@ -671,7 +712,9 @@ export class Peintre {
     const l = this.toile.width;
     for (const f of m.plateformes)
       if (f.wagon && visible(f.x, cam, l)) {
-        if (m.niveau.vide) this.chariot(f, decor.wagon);
+        if (m.niveau.trou === 'mer')
+          poser(ctx, p, decor.wagon, f.x + f.l / 2, f.y + 41 + Math.sin(m.t / 22) * 1.5);
+        else if (m.niveau.trou) this.chariot(f, decor.wagon);
         else poser(ctx, p, decor.wagon, f.x + f.l / 2, SOL + 5);
       }
     for (const o of m.obstacles)
@@ -753,6 +796,17 @@ export class Peintre {
         if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'charbon') {
         this.charbon(t.x, t.y, t.vx === 0 && t.y >= SOL - CHARBON.h, t.reste);
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'tonneau')
+        poser(ctx, p, 'tonneau', t.x, t.y, { angle: t.x / TONNEAU.r, teinte: 'normal' });
+      else if (t.type === 'crochet') this.crochet(t.x, t.y, trouverBoss(m));
+      else if (t.type === 'canon') {
+        this.eclairer(t.x, t.y, 34);
+        // Blanc, comme tous nos tirs : on ne le confond pas avec ceux des canonniers.
+        poser(ctx, p, 'boulet-fer', t.x, t.y - 2, { angle: t.x / 10, teinte: 'blanc' });
+      } else if (t.type === 'boulet-fer') {
+        if (!t.roule) this.eclairer(t.x, t.y, 30);
+        poser(ctx, p, 'boulet-fer', t.x, t.y, { angle: t.x / 10 });
         if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'poutre') this.poutre(t.x, t.y, t.reste, cam + this.toile.width, m.t);
       else if (t.type === 'vapeur')
@@ -993,12 +1047,18 @@ export class Peintre {
     if (e.type === 'frigo') return this.frigo(e);
     if (e.type === 'roi') return this.roi(e);
     if (e.type === 'loco') return this.loco(e);
-    const vole = e.type === 'piment' || e.type === 'ail';
+    if (POSES_BOSS[e.type]) return this.boss(e, POSES_BOSS[e.type]!);
+    const vole = e.type === 'piment' || e.type === 'ail' || e.etat === 'balance';
     this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
     const o: OptionsSprite = { retourne: e.dir < 0, teinte: e.touche > 3 ? 'blanc' : 'normal' };
     let x = e.x;
-    if (e.type === 'pois') pose = e.etat !== 'canon' ? 'a' : e.t > 26 ? 'attaque' : 'b';
+    const monde2 = POSES[e.type]?.(e, o);
+    if (monde2) {
+      pose = monde2.pose;
+      x += monde2.dx ?? 0;
+      if (e.etat === 'balance') this.corde(e);
+    } else if (e.type === 'pois') pose = e.etat !== 'canon' ? 'a' : e.t > 26 ? 'attaque' : 'b';
     else if (e.type === 'oignon') pose = e.etat !== 'lance' ? 'a' : e.t > 32 ? 'attaque' : 'b';
     else if (e.type === 'radis')
       pose = e.etat === 'lance' && e.t > 30 ? 'attaque' : e.vx === 0 ? 'b' : pose;
@@ -1085,6 +1145,38 @@ export class Peintre {
     } else if (e.etat === 'bond' || e.vy > 0) pose = 'attaque';
     poser(this.ctx, this.p, `${e.type}-${pose}` as NomSprite, x, e.y + 3 - saut, o);
     this.gel(e);
+  }
+
+  /** La corde du matelot, jusqu'en haut de l'écran. */
+  private corde(e: Ennemi): void {
+    const { ctx } = this;
+    const haut = e.ancre ?? e.x;
+    for (let y = -4; y < e.y - 44; y += 4) {
+      const x = Math.round(haut + ((e.x - haut) * (y + 4)) / (e.y - 40));
+      ctx.fillStyle = '#2a1a12';
+      ctx.fillRect(x - 2, y, 5, 4);
+      ctx.fillStyle = y % 8 ? '#c99a5a' : '#8a6234';
+      ctx.fillRect(x - 1, y, 3, 4);
+    }
+  }
+
+  /** Les boss du monde 2 : même façon de respirer, de trembler et de s'énerver pour tous. */
+  private boss(e: Ennemi, poseDe: (e: Ennemi, visee: boolean) => string): void {
+    const attaque = !['attente', 'arrive'].includes(e.etat);
+    const visee = attaque && e.t < CAPITAINE.visee;
+    const pose = poseDe(e, visee);
+    this.ombre(e.x, ENNEMIS[e.type].l);
+    const marche = e.etat === 'arrive' ? Math.abs(Math.sin(e.t / 9)) * 4 : 0;
+    if (e.vie < e.vieMax / 2) this.eclairer(e.x, e.y - 60, 190 + Math.sin(e.t / 6) * 20);
+    const x = e.x + (visee ? (e.t % 4 < 2 ? 1 : -1) : 0);
+    // Le tonneau qu'il va pousser se voit d'avance : on sait qu'il faudra sauter.
+    if (e.type === 'capitaine' && e.etat === 'canon' && visee)
+      poser(this.ctx, this.p, 'tonneau', x - 44, SOL - TONNEAU.r);
+    poser(this.ctx, this.p, `${e.type}-${pose}` as NomSprite, x, e.y + 4 - marche, {
+      retourne: true,
+      echelleY: e.etat === 'attente' ? 1 + Math.sin(e.t / 11) * 0.014 : 1,
+      teinte: e.touche > 3 ? 'pale' : 'normal',
+    });
   }
 
   /** Un légume givré est pris dans un bloc, qui tremble avant de céder. */
@@ -1264,9 +1356,10 @@ const tourner = (x: number, boucle: number): number =>
 
 /** Un légume qui court passe d'un wagon à l'autre d'un petit bond. */
 function elanAuTrou(m: Monde, e: Ennemi): number {
-  if (!m.niveau.vide || e.y < SOL || ENNEMIS[e.type].boss) return 0;
+  if (!m.niveau.trou || e.y < SOL || ENNEMIS[e.type].boss) return 0;
   // Arrêté sur l'attelage, il ne reste pas en l'air.
-  if (['pose', 'canon', 'lance', 'elan', 'attente'].includes(e.etat)) return 0;
+  if (m.niveau.trou === 'wagons' && ['pose', 'canon', 'lance', 'elan', 'attente'].includes(e.etat))
+    return 0;
   const trou = m.niveau.boue.find((b) => e.x > b.x - 10 && e.x < b.x + b.l + 10);
   if (!trou) return 0;
   return Math.sin((Math.PI * (e.x - trou.x + 10)) / (trou.l + 20)) * Math.min(34, trou.l * 0.3);

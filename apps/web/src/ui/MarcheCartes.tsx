@@ -2,7 +2,7 @@ import { ACHATS, NOURRITURES, TEXTES_MARCHE, type Achat, type AchatId } from '@f
 import type { EtatAchat, PrixConfier } from '@foliii/game-core';
 import { Dialogue } from './Dialogues';
 import { IconeFermer } from './Icones';
-import { ICONES_CULTURES, ICONES_MARCHE, Illustration } from './Illustrations';
+import { ICONES_CULTURES, ICONES_MARCHE, ICONES_TUTO, Illustration } from './Illustrations';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 import { remplir, TI } from './textes';
 
@@ -164,7 +164,7 @@ export const DESSIN_ACHAT: Record<AchatId, string> = {
   fontaine: ICONES_MARCHE.cabane,
   grandeRoue: ICONES_MARCHE.cabane,
   serre: ICONES_MARCHE.champignon,
-  enclos: '🐹',
+  enclos: ICONES_MARCHE.jardinCopains,
   potager: '🥕',
   verger: '🍎',
   pot3: ICONES_CULTURES.pot,
@@ -181,8 +181,12 @@ interface AchatProps {
   etat: EtatAchat;
   /** Une ligne de plus sous le titre (extension : le côté choisi, « Agrandir à gauche »). */
   sousTitre?: string | undefined;
+  /** Le confort de la ferme est au maximum : la carte n'en promet pas. */
+  confortPlein?: boolean;
   onAcheter: () => void;
   onFermer: () => void;
+  /** Ouverte depuis « Construire » ou le garde-manger : la flèche y revient, la croix ferme tout. */
+  onRetour?: (() => void) | undefined;
 }
 
 /** Ce que dit la carte sous le prix, selon l'état (rien quand on peut l'acheter). */
@@ -211,17 +215,66 @@ export function ligneEtatAchat(etat: EtatAchat): { texte: string; cadenas: boole
 }
 
 /**
- * Petite carte d'achat : nom, pitch, prix, puis Acheter / Plus tard. Pas assez de pièces :
- * Acheter grisé et « Encore 12 pièces » ; niveau trop bas : cadenas et « Niveau 2 » ; déjà
- * acheté : « Déjà installé ». Les règles viennent toutes de `etatAchat` (game-core).
+ * Ce qu'un achat apporte : un dessin et deux ou trois mots chacun. Confort de la ferme déjà au
+ * maximum (`confortPlein`) : un jouet de plus n'en donne pas, il est là pour s'amuser.
  */
-export function CarteAchat({ achat, etat, sousTitre, onAcheter, onFermer }: AchatProps) {
+export function avantagesDe(
+  achat: Achat,
+  confortPlein = false,
+): { emoji: string; texte: string }[] {
+  const e = achat.effet;
+  const A = TEXTES_MARCHE.constructions.avantages;
+  switch (e.genre) {
+    case 'confort':
+      if (confortPlein) return [{ emoji: ICONES_MARCHE.etoile, texte: A.amuser }];
+      return [
+        {
+          emoji: ICONES_MARCHE.confort,
+          texte: remplir(TEXTES_MARCHE.constructions.confort, { n: e.points }),
+        },
+      ];
+    case 'places':
+      return [
+        { emoji: ICONES_MARCHE.cabane, texte: remplir(A.places, { n: e.placesEnPlus }) },
+        ...(e.nidsEnPlus ? [{ emoji: ICONES_TUTO.nid, texte: A.nid }] : []),
+      ];
+    case 'gardeManger':
+      return [{ emoji: ICONES_CULTURES.panier, texte: remplir(A.gardeManger, { n: e.places }) }];
+    case 'serre':
+      return [{ emoji: ICONES_MARCHE.champignon, texte: A.serre }];
+    case 'pot':
+      return [{ emoji: ICONES_TUTO.carotte, texte: A.pot }];
+    case 'besoinAuto':
+      return [{ emoji: DESSIN_ACHAT[achat.id], texte: A[e.besoin] }];
+    case 'bientot':
+      return [];
+  }
+}
+
+/**
+ * Carte d'achat : nom, grand dessin, ce que ça apporte, puis un seul grand bouton « Acheter » avec
+ * le prix ; la croix ferme. Pas assez de pièces : bouton grisé et « Encore 12 pièces » ; niveau trop
+ * bas : cadenas et « Niveau 2 » ; déjà acheté : « Déjà installé », sans bouton. Les règles viennent
+ * toutes de `etatAchat` (game-core).
+ */
+export function CarteAchat({
+  achat,
+  etat,
+  sousTitre,
+  confortPlein = false,
+  onAcheter,
+  onFermer,
+  onRetour,
+}: AchatProps) {
   const ligne = ligneEtatAchat(etat);
   const fini = etat.etat === 'achete' || etat.etat === 'bientot';
   return (
     <Dialogue
       titre={achat.nom}
-      onAnnuler={onFermer}
+      onAnnuler={onRetour ?? onFermer}
+      fermer={TI.fermer}
+      onFermer={onFermer}
+      {...(onRetour ? { retour: TI.retourPages } : {})}
       classe={`carte-marche carte-achat etat-${etat.etat}`}
     >
       <span className="carte-achat-dessin" aria-hidden="true">
@@ -235,7 +288,7 @@ export function CarteAchat({ achat, etat, sousTitre, onAcheter, onFermer }: Acha
             draggable={false}
           />
         ) : (
-          <Illustration emoji={DESSIN_ACHAT[achat.id]} classe="dialogue-illustration" />
+          <Illustration emoji={DESSIN_ACHAT[achat.id]} classe="carte-achat-illustration" />
         )}
         {(etat.etat === 'niveau' || etat.etat === 'requiert') && (
           <Illustration emoji={ICONES_MARCHE.cadenas} classe="carte-achat-cadenas" />
@@ -246,13 +299,14 @@ export function CarteAchat({ achat, etat, sousTitre, onAcheter, onFermer }: Acha
           {sousTitre}
         </p>
       )}
-      <p className="dialogue-texte">{achat.pitch}</p>
-      {!fini && (
-        <p className="carte-prix">
-          <Illustration emoji={ICONES_MARCHE.piece} classe="carte-prix-piece" />
-          {remplir(L.prix, { n: achat.prix })}
-        </p>
-      )}
+      <ul className="carte-achat-avantages">
+        {avantagesDe(achat, confortPlein).map((a) => (
+          <li key={a.texte}>
+            <Illustration emoji={a.emoji} classe="carte-achat-avantage-dessin" />
+            {a.texte}
+          </li>
+        ))}
+      </ul>
       {ligne && (
         <p
           className={`carte-etat-achat${ligne.cadenas ? ' avec-cadenas' : ''}`}
@@ -262,26 +316,21 @@ export function CarteAchat({ achat, etat, sousTitre, onAcheter, onFermer }: Acha
           {ligne.texte}
         </p>
       )}
-      <div className="dialogue-boutons">
+      {!fini && (
         <button
           type="button"
-          className="bouton dialogue-bouton secondaire"
-          data-focus-depart=""
-          onClick={onFermer}
+          className="bouton dialogue-bouton principal carte-achat-acheter"
+          disabled={etat.etat !== 'disponible'}
+          onClick={onAcheter}
         >
-          {fini ? TI.fermer : L.plusTard}
+          {L.acheter}
+          <span className="masque">, {remplir(L.prix, { n: achat.prix })}</span>
+          <span className="carte-achat-prix" aria-hidden="true">
+            <Illustration emoji={ICONES_MARCHE.piece} classe="construction-piece" />
+            {achat.prix}
+          </span>
         </button>
-        {!fini && (
-          <button
-            type="button"
-            className="bouton dialogue-bouton principal"
-            disabled={etat.etat !== 'disponible'}
-            onClick={onAcheter}
-          >
-            {L.acheter}
-          </button>
-        )}
-      </div>
+      )}
     </Dialogue>
   );
 }

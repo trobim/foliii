@@ -155,7 +155,6 @@ export const TEXTES_AMIS = {
   /** Offrir un cadeau à un ami (un par jour, jour de Zurich). */
   offrir: {
     titre: 'Offrir à {pseudo}',
-    choisir: 'Seuls les bébés partent en cadeau. Choisis un bébé ou un champignon',
     /** Libellé du champignon dans la liste des cadeaux possibles. */
     champignon: 'Champignon',
     aucunBebe: 'Pas de bébé à offrir. Un champignon, peut-être ?',
@@ -183,6 +182,8 @@ export const TEXTES_AMIS = {
     chargement: 'On toque chez {pseudo}…',
     /** Toucher un cochon d'Inde de l'ami : juste son nom. */
     nomCochon: '{nom}, de chez {pseudo}',
+    /** Au-dessus des dessins, en bas de l'écran. */
+    dessins: 'Laisse un dessin',
     /** Nom accessible de la rangée d'émojis. */
     laisserUnMot: 'Laisser un dessin à {pseudo}',
     motLaisse: '{pseudo} trouvera ton dessin !',

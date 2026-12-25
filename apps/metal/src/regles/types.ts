@@ -84,7 +84,8 @@ export type EtatEnnemi =
   | 'aspire'
   | 'saute'
   | 'tombe'
-  | 'pose';
+  | 'pose'
+  | 'balance';
 
 export interface Ennemi {
   id: number;
@@ -106,6 +107,8 @@ export interface Ennemi {
   touche: number;
   /** Ce que le bouclier peut encore arrêter. */
   bouclier: number;
+  /** Là où est accrochée la corde du matelot. */
+  ancre?: number;
   /** Pas pendant lesquels il reste givré. */
   gele: number;
 }
@@ -133,7 +136,11 @@ export type TypeTir =
   | 'guitare'
   | 'charbon'
   | 'poutre'
-  | 'vapeur';
+  | 'vapeur'
+  | 'canon'
+  | 'tonneau'
+  | 'boulet-fer'
+  | 'crochet';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -150,6 +157,8 @@ export interface Tir {
   reste: number;
   /** Où un boulet de mortier va tomber (repère au sol). */
   cible?: number;
+  /** Ce qu'il faut de tirs pour casser un tonneau. */
+  vie?: number;
   /** Rebondit et roule au sol au lieu d'éclater. */
   roule?: boolean;
 }
@@ -200,7 +209,8 @@ export type Evenement =
   | { type: 'rafale' }
   | { type: 'lave'; x: number; y: number }
   | { type: 'tampon'; x: number; y: number }
-  | { type: 'coulee'; vide: boolean }
+  | { type: 'plouf'; x: number; y: number }
+  | { type: 'coulee'; train: boolean }
   | { type: 'sifflet' }
   | { type: 'victoire' };
 

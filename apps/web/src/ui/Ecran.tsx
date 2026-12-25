@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Canvas } from '@react-three/fiber';
 import {
+  CONFORT,
   ACHATS,
   ADRESSE_PORTAIL,
   MONDES,
@@ -49,6 +50,7 @@ import {
   type PieceAventure,
 } from '@foliii/content';
 import {
+  confortFerme,
   actionsCochon,
   actionsNid,
   conseilStockVide,
@@ -294,7 +296,7 @@ import {
   type NouvelleEntree,
 } from './journal';
 import { nombreALire } from './amis';
-import { Reglages } from './Reglages';
+import { BoutonReglages, Reglages } from './Reglages';
 import { santeBarre } from './santeBarre';
 import {
   EFFETS_PAR_DEFAUT,
@@ -1617,10 +1619,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     );
     setAchatOuvert(null);
     setCoteAchat(null);
+    // Acheté depuis « Construire » : la fenêtre se ferme, on voit la ferme changer.
+    if (r.ok) setCatalogue(false);
     // J6 : une construction (ou un petit pot) achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
     // Piquou dit le message d'achat.
     if (r.ok && (estConstruction(achatOuvert) || estPot(achatOuvert))) {
-      setCatalogue(false);
       setSalue(false);
       dire(texteDe(r.message));
       retenirAstuce();
@@ -2298,6 +2301,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     aideOuverte ||
     carnet !== null ||
     catalogue ||
+    achatOuvert !== null ||
+    confirmation !== null ||
+    dialogue !== null ||
     carteCompte !== null ||
     compte.choix !== null ||
     courrier !== null ||
@@ -3069,11 +3075,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         </div>
       </div>
 
-      <div className={coin(reglagesOuverts, 'haut-droite')}>
-        <Reglages
+      <div className={coin(false, 'haut-droite')}>
+        <BoutonReglages
           ouvert={reglagesOuverts}
-          onBasculer={() => {
-            setReglagesOuverts((o) => !o);
+          onOuvrir={() => {
+            setReglagesOuverts(true);
             setPlusOuvert(false);
             setAideOuverte(false);
             setMenuNid(null);
@@ -3081,23 +3087,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setMenuCabane(null);
             setConfier(null);
           }}
-          onFermer={() => setReglagesOuverts(false)}
-          mouvementReduit={mouvementReduit}
-          imposeParSysteme={systemeReduit}
-          onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
-          effets={reglages.effets}
-          onEffets={(v) => changerReglage({ effets: v })}
-          volumeMusique={reglages.volumeMusique}
-          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
-          musique={reglages.musique}
-          onMusique={(m) => changerReglage({ musique: m })}
-          joueur={compte.joueur}
-          sauvegarde={compte.etat}
-          onCompte={() => ouvrirCarteCompte('compte')}
-          onAvis={() => ouvrirCarteCompte('avis')}
-          onAdmin={() => ouvrirCarteCompte('admin')}
-          onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
-          onTuto={tutoRevoir}
         />
       </div>
 
@@ -3302,12 +3291,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
               return;
             }
             setAideOuverte(false);
-            if (entree === 'construire') {
-              setSelectionId(null);
-              setCatalogue(true);
-              return;
-            }
-            dire(TEXTES.cactus.bientot);
+            setSelectionId(null);
+            setCatalogue(true);
           }}
         />
       </div>
@@ -3409,10 +3394,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <CarteGardeManger
           ferme={ferme}
           onAcheterGranules={acheterGranules}
-          onAgrandir={(achat) => {
-            setGardeMangerOuvert(false);
-            setAchatOuvert(achat);
-          }}
+          onAgrandir={setAchatOuvert}
           onFermer={() => setGardeMangerOuvert(false)}
         />
       )}
@@ -3500,7 +3482,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {catalogue && (
         <Catalogue
           ferme={ferme}
-          onChoisir={setAchatOuvert}
+          onChoisir={(id) => {
+            // Un terrain : la carte dit de quel côté, comme le panneau de la scène.
+            const terrains = estExtension(id) ? marcheEnScene(ferme).terrains : null;
+            setCoteAchat(terrains?.cotes[0] ?? null);
+            setAchatOuvert(id);
+          }}
           onSortir={sortirDeLaReserve}
           onFermer={() => setCatalogue(false)}
         />
@@ -3510,15 +3497,26 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <CarteAchat
           achat={ACHATS.find((a) => a.id === achatOuvert) ?? ACHATS[0]!}
           etat={etatAchat(ferme, achatOuvert)}
+          confortPlein={confortFerme(ferme) >= CONFORT.max}
           sousTitre={
             coteAchat && estExtension(achatOuvert)
               ? TEXTES_MARCHE.extensions.cotes[coteAchat]
               : undefined
           }
           onAcheter={acheterOuvert}
+          onRetour={
+            catalogue || gardeMangerOuvert
+              ? () => {
+                  setAchatOuvert(null);
+                  setCoteAchat(null);
+                }
+              : undefined
+          }
           onFermer={() => {
             setAchatOuvert(null);
             setCoteAchat(null);
+            setCatalogue(false);
+            setGardeMangerOuvert(false);
           }}
         />
       )}
@@ -3546,6 +3544,27 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       )}
 
+      {reglagesOuverts && (
+        <Reglages
+          onFermer={() => setReglagesOuverts(false)}
+          mouvementReduit={mouvementReduit}
+          imposeParSysteme={systemeReduit}
+          onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
+          effets={reglages.effets}
+          onEffets={(v) => changerReglage({ effets: v })}
+          volumeMusique={reglages.volumeMusique}
+          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
+          musique={reglages.musique}
+          onMusique={(m) => changerReglage({ musique: m })}
+          joueur={compte.joueur}
+          sauvegarde={compte.etat}
+          onCompte={() => ouvrirCarteCompte('compte')}
+          onAvis={() => ouvrirCarteCompte('avis')}
+          onAdmin={() => ouvrirCarteCompte('admin')}
+          onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
+          onTuto={tutoRevoir}
+        />
+      )}
       {carteCompte === 'compte' && (
         <Compte
           api={compte.api}
@@ -3607,10 +3626,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           maintenant={maintenant}
           onOffrir={offrir}
           onRetour={() => {
-            // « Non » ou la croix : retour à la fiche de cet ami.
+            // La flèche : retour à la fiche de cet ami.
             setCourrier({ vue: 'ami', id: offrirA.id });
             setOffrirA(null);
           }}
+          onFermer={fermerCourrier}
         />
       )}
       {sansCompte && (

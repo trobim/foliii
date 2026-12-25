@@ -83,6 +83,18 @@ const TRAIN: Riff = {
   caisse: [4, 12],
   grosse: [0, 3, 4, 7, 8, 11, 12, 15],
 };
+/** Les pirates : une chanson de marins à trois temps cassés, qui tangue. */
+const PIRATES: Riff = {
+  double: 60 / 144 / 4,
+  notes: [
+    ...[0, null, 0, 3, null, 3, 5, null, 5, 7, null, 7, 8, null, 7, null],
+    ...[5, null, 5, 7, null, 5, 3, null, 3, 5, null, 3, 2, null, -2, null],
+    ...[0, null, 0, 3, null, 3, 5, null, 5, 7, null, 7, 10, null, 12, null],
+    ...[8, null, 8, 7, null, 5, 3, null, 2, 3, null, 2, 0, null, null, null],
+  ],
+  caisse: [3, 9, 12],
+  grosse: [0, 6, 8, 14],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -101,6 +113,7 @@ const RIFFS = {
   frigo: FRIGO,
   volcan: VOLCAN,
   train: TRAIN,
+  pirates: PIRATES,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -320,6 +333,10 @@ export class Sons {
         // Boing : le ressort des tampons.
         this.onde('triangle', 130, 520, t, 0.16, 0.3, s);
         this.onde('square', 900, 700, t, 0.05, 0.08, s);
+        break;
+      case 'plouf':
+        this.souffle(t, 0.4, 2400, 0.55, s, 'bandpass', 500);
+        this.onde('sine', 220, 90, t, 0.18, 0.4, s);
         break;
       case 'sifflet':
         for (const f of [740, 932, 1108]) {

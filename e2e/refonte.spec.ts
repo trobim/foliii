@@ -88,7 +88,7 @@ test.describe('Menu en cercle autour du cochon', () => {
     await expect(menu(page, 'Chocolat').getByRole('img', { name: 'Femelle' })).toBeVisible();
   });
 
-  test('la fiche compacte fait environ 208 x 208 px (avec le bouton Garde-manger) et le cercle a un rayon de 148 px', async ({
+  test('la fiche compacte fait 240 px de large et le cercle a un rayon de 148 px', async ({
     page,
   }) => {
     await ouvrir(page);
@@ -99,11 +99,11 @@ test.describe('Menu en cercle autour du cochon', () => {
     const carte = await m
       .locator('.menu-carte')
       .evaluate((el: HTMLElement) => ({ largeur: el.offsetWidth, hauteur: el.offsetHeight }));
-    expect(carte.largeur).toBeGreaterThanOrEqual(190);
-    expect(carte.largeur).toBeLessThanOrEqual(225);
+    expect(carte.largeur).toBeGreaterThanOrEqual(230);
+    expect(carte.largeur).toBeLessThanOrEqual(250);
     expect(carte.hauteur).toBeGreaterThanOrEqual(130);
-    // La fiche porte aussi le bouton « Garde-manger » (plantations) : environ 208 de haut.
-    expect(carte.hauteur).toBeLessThanOrEqual(215);
+    // Avec un bouton (« Garde-manger », « Garder ») : environ 235 de haut.
+    expect(carte.hauteur).toBeLessThanOrEqual(240);
     // Rayon : distance du centre du menu au centre de chaque bouton rond (le menu fait 2 x 148).
     const boite = await m.boundingBox();
     expect(boite?.width ?? 0).toBeCloseTo(296, -1);
@@ -251,6 +251,23 @@ test.describe('Piquou', () => {
   });
 });
 
+/** Les boutons visibles de moins de 48 px dans l'une ou l'autre dimension. */
+const petitsBoutons = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('button')]
+      .filter((b) => {
+        const s = getComputedStyle(b);
+        const r = b.getBoundingClientRect();
+        return s.visibility !== 'hidden' && s.display !== 'none' && r.width > 0 && r.height > 0;
+      })
+      .map((b) => ({
+        nom: b.getAttribute('aria-label') ?? b.textContent?.trim() ?? '?',
+        l: Math.round(b.getBoundingClientRect().width),
+        h: Math.round(b.getBoundingClientRect().height),
+      }))
+      .filter((b) => b.l < 48 || b.h < 48),
+  );
+
 test.describe('Messages en haut', () => {
   test('la bulle de Piquou et la réaction s’affichent en haut, sous les coins, sans se chevaucher', async ({
     page,
@@ -274,7 +291,7 @@ test.describe('Messages en haut', () => {
       }),
     );
     const vue = page.viewportSize();
-    expect(boites.length).toBe(4);
+    expect(boites.map((b) => b.nom)).toHaveLength(4);
     const coins = boites.filter((b) => /barre-progres|reglages/.test(b.nom));
     const messages = boites.filter((b) => !/barre-progres|reglages/.test(b.nom));
     for (const m of messages) {
@@ -345,7 +362,7 @@ test.describe('Éventail « + »', () => {
   }) => {
     await ouvrir(page);
     await bouton(page, 'Plus d’actions').click();
-    await expect(bouton(page, 'Boutique')).toBeVisible();
+    await expect(bouton(page, 'Carnet')).toBeVisible();
     // Après l'animation d'ouverture.
     await page.waitForTimeout(600);
     const boites = await page.evaluate(() =>
@@ -363,7 +380,7 @@ test.describe('Éventail « + »', () => {
     const vue = page.viewportSize();
     // Pas de libellé écrit : les noms restent accessibles (aria-label).
     await expect(page.locator('#eventail-plus .rond-texte')).toHaveCount(0);
-    expect(boites.length).toBe(4);
+    expect(boites.map((b) => b.nom)).toHaveLength(3);
     for (const [i, a] of boites.entries()) {
       expect(a.g, a.nom).toBeGreaterThanOrEqual(0);
       expect(a.h, a.nom).toBeGreaterThanOrEqual(0);
@@ -376,16 +393,16 @@ test.describe('Éventail « + »', () => {
     }
   });
 
-  test('le + ouvre Construire, Carnet, Boutique ; Échap les referme', async ({ page }) => {
+  test('le + ouvre Construire et Carnet ; Échap les referme', async ({ page }) => {
     await ouvrir(page);
     const plus = bouton(page, 'Plus d’actions');
     await expect(plus).toHaveAttribute('aria-expanded', 'false');
-    for (const nom of ['Construire', 'Carnet', 'Boutique']) {
+    for (const nom of ['Construire', 'Carnet']) {
       await expect(bouton(page, nom)).toHaveCount(0);
     }
     await plus.click();
     await expect(plus).toHaveAttribute('aria-expanded', 'true');
-    for (const nom of ['Construire', 'Carnet', 'Boutique']) {
+    for (const nom of ['Construire', 'Carnet']) {
       await expect(bouton(page, nom)).toBeVisible();
     }
     await page.keyboard.press('Escape');
@@ -416,28 +433,40 @@ test.describe('Éventail « + »', () => {
     expect(erreurs).toEqual([]);
   });
 
-  for (const nom of ['Boutique']) {
-    test(`${nom} : Piquou répond « Bientôt ! », rien ne casse`, async ({ page }) => {
-      const erreurs: string[] = [];
-      page.on('pageerror', (e) => erreurs.push(e.message));
-      await ouvrir(page);
-      // On attend que la bulle de bienvenue se replie : « Bientôt ! » doit la rouvrir seul.
-      await page.clock.fastForward(11_000);
-      await page.clock.runFor(200);
-      await expect(cactus(page)).toHaveClass(/masque/);
-      await bouton(page, 'Plus d’actions').click();
-      await bouton(page, nom).click();
-      await expect(cactus(page)).toContainText('Bientôt !');
-      await expect(cactus(page)).not.toHaveClass(/masque/);
-      // Ce n'est pas l'aide qui s'ouvre, seulement le message.
-      await expect(bouton(page, 'Aide de Piquou')).toHaveAttribute('aria-expanded', 'false');
-      await expect(bouton(page, 'Plus d’actions')).toHaveAttribute('aria-expanded', 'false');
-      // Le jeu reste jouable.
-      await appuyer(bouton(page, 'Popcorn'));
-      await expect(menu(page, 'Popcorn')).toBeAttached();
-      expect(erreurs).toEqual([]);
-    });
-  }
+  test('Construire : trois onglets, ce qui s’achète en haut, rien ne déborde', async ({ page }) => {
+    await ouvrir(page);
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Construire').click();
+    const catalogue = page.getByRole('dialog', { name: 'Construire' });
+    for (const [onglet, achat] of [
+      ['Jouets', 'cachetteMaison'],
+      ['Utile', 'mangeoire'],
+      ['Terrain', 'cabane'],
+    ] as const) {
+      await catalogue.getByRole('tab', { name: onglet }).click();
+      await expect(catalogue.getByRole('tab', { name: onglet })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expect(catalogue.getByTestId(`construction-${achat}`)).toBeVisible();
+      await expect.poll(() => petitsBoutons(page)).toEqual([]);
+      // Ça défile sans barre visible (règle de Fabio, 25/12/2026).
+      expect(
+        await catalogue.getByRole('tabpanel').evaluate((e) => getComputedStyle(e).scrollbarWidth),
+      ).toBe('none');
+      // Rien ne déborde en largeur.
+      expect(
+        await catalogue.evaluate((e) =>
+          [...e.querySelectorAll('*')].every(
+            (x) =>
+              x.scrollWidth <= x.clientWidth + 1 ||
+              getComputedStyle(x).overflow === 'hidden' ||
+              getComputedStyle(x).display === 'inline',
+          ),
+        ),
+      ).toBe(true);
+    }
+  });
 });
 
 test.describe('Carnet depuis le « + »', () => {
@@ -473,8 +502,9 @@ test.describe('Réglages', () => {
     const reglages = bouton(page, 'Réglages');
     await expect(reglages).toHaveAttribute('aria-expanded', 'false');
     await reglages.click();
-    await expect(reglages).toHaveAttribute('aria-expanded', 'true');
-    const panneau = page.getByRole('region', { name: 'Réglages' });
+    // Le coin s'efface dès que la fenêtre s'ouvre : on le retrouve par sa classe, pas par son rôle.
+    await expect(page.locator('.bouton-reglages')).toHaveAttribute('aria-expanded', 'true');
+    const panneau = page.getByRole('dialog', { name: 'Réglages' });
     await expect(panneau).toBeVisible();
     const interrupteur = panneau.getByRole('button', { name: 'Calme' });
     await expect(interrupteur).toHaveAttribute('aria-pressed', 'false');
@@ -490,12 +520,12 @@ test.describe('Réglages', () => {
     await expect(page.locator('main.ecran')).toHaveClass(/mouvement-reduit/);
     await bouton(page, 'Réglages').click();
     await expect(
-      page.getByRole('region', { name: 'Réglages' }).getByRole('button', { name: 'Calme' }),
+      page.getByRole('dialog', { name: 'Réglages' }).getByRole('button', { name: 'Calme' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
     // Et on peut le défaire.
     await page
-      .getByRole('region', { name: 'Réglages' })
+      .getByRole('dialog', { name: 'Réglages' })
       .getByRole('button', { name: 'Calme' })
       .click();
     await expect(page.locator('main.ecran')).not.toHaveClass(/mouvement-reduit/);
@@ -508,9 +538,9 @@ test.describe('Réglages', () => {
     await page.addInitScript((c) => localStorage.setItem(c, 'pas du json'), CLE_REGLAGES);
     await ouvrir(page);
     await bouton(page, 'Réglages').click();
-    await expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Réglages' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('region', { name: 'Réglages' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
     await expect(page.locator('main.ecran')).not.toHaveClass(/mouvement-reduit/);
   });
 });
@@ -570,23 +600,6 @@ test.describe('Écran dégagé et cibles tactiles', () => {
       .annotations.push({ type: 'couverture', description: `${(part * 100).toFixed(1)} %` });
     expect(part).toBeLessThanOrEqual(0.2);
   });
-
-  /** Les boutons visibles de moins de 48 px dans l'une ou l'autre dimension. */
-  const petitsBoutons = (page: Page) =>
-    page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('button')]
-        .filter((b) => {
-          const s = getComputedStyle(b);
-          const r = b.getBoundingClientRect();
-          return s.visibility !== 'hidden' && s.display !== 'none' && r.width > 0 && r.height > 0;
-        })
-        .map((b) => ({
-          nom: b.getAttribute('aria-label') ?? b.textContent?.trim() ?? '?',
-          l: Math.round(b.getBoundingClientRect().width),
-          h: Math.round(b.getBoundingClientRect().height),
-        }))
-        .filter((b) => b.l < 48 || b.h < 48),
-    );
 
   test('les coins (barre du haut, Réglages, Courrier, +) ont la même hauteur, les mêmes marges et sont alignés ; Recentrer au-dessus du +', async ({
     page,
@@ -652,7 +665,7 @@ test.describe('Écran dégagé et cibles tactiles', () => {
   test('cibles tactiles >= 48 px : éventail « + » ouvert', async ({ page }) => {
     await ouvrir(page);
     await bouton(page, 'Plus d’actions').click();
-    await expect(bouton(page, 'Boutique')).toBeVisible();
+    await expect(bouton(page, 'Carnet')).toBeVisible();
     await expect.poll(() => petitsBoutons(page)).toEqual([]);
   });
 
@@ -743,12 +756,12 @@ test.describe('Mode concentration : un menu ouvert efface le reste', () => {
     // Au départ, Piquou salue : sa bulle s'efface avec le reste dès qu'un panneau s'ouvre.
     await expect(cactus(page)).toBeVisible();
     const panneaux: [string, () => Promise<void>][] = [
-      ['Réglages', () => expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible()],
+      ['Réglages', () => expect(page.getByRole('dialog', { name: 'Réglages' })).toBeVisible()],
       [
         'Aide de Piquou',
         () => expect(page.getByRole('region', { name: 'Carte de Piquou' })).toBeVisible(),
       ],
-      ['Plus d’actions', () => expect(bouton(page, 'Boutique')).toBeVisible()],
+      ['Plus d’actions', () => expect(bouton(page, 'Carnet')).toBeVisible()],
     ];
     for (const [nom, ouvert] of panneaux) {
       // Piquou se touche dans la ferme : ici, son bouton caché (clavier).
@@ -763,8 +776,14 @@ test.describe('Mode concentration : un menu ouvert efface le reste', () => {
         // La carte de Piquou est en plein écran : elle couvre tout, et se ferme par sa croix.
         await bouton(page, 'Fermer l’aide').click();
       } else {
-        expect(await recouverts(page, [nom])).toEqual([]);
-        await bouton(page, nom).click();
+        if (nom === 'Réglages') {
+          // Une fenêtre (croix en haut à droite), son coin s'efface avec les autres.
+          await bouton(page, 'Fermer').click();
+          await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
+        } else {
+          expect(await recouverts(page, [nom])).toEqual([]);
+          await bouton(page, nom).click();
+        }
       }
       for (const c of COINS) await expect(bouton(page, c), c).toBeVisible();
     }
@@ -777,16 +796,16 @@ test.describe('Panneaux ouverts : aucun ne recouvre un contrôle', () => {
   }) => {
     await ouvrir(page);
     await bouton(page, 'Réglages').click();
-    await expect(page.getByRole('region', { name: 'Réglages' })).toBeVisible();
-    // Le focus quitte les réglages au clavier (Tab) : le panneau se replie. Un focus posé par
-    // programme après un clic souris ne compte pas comme du clavier (:focus-visible).
+    await expect(page.getByRole('dialog', { name: 'Réglages' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
     const nettoyer = bouton(page, 'Nettoyer');
     for (let i = 0; i < 60; i++) {
       if (await nettoyer.evaluate((el) => el === document.activeElement)) break;
       await page.keyboard.press('Tab');
     }
     await expect(nettoyer).toBeFocused();
-    await expect(page.getByRole('region', { name: 'Réglages' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
     expect(await recouverts(page, ['Nettoyer'])).toEqual([]);
   });
 });

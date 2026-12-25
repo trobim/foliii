@@ -6,7 +6,7 @@ export const TRAIN: Niveau = {
   id: 'train',
   medaille: 46,
   longueur: 9600,
-  vide: true,
+  trou: 'wagons',
   plateformes: [
     { x: 760, y: BAS, l: 150 },
     { x: 1180, y: BAS, l: 150 },

@@ -183,7 +183,7 @@ async function fermeAvecProgression(browser: Browser, pieces: number): Promise<F
 
 /** Réglages, puis un bouton du panneau. */
 async function reglages(page: Page, nom?: string) {
-  const panneau = page.getByRole('region', { name: 'Réglages' });
+  const panneau = page.getByRole('dialog', { name: 'Réglages' });
   if (!(await panneau.isVisible())) await bouton(page, 'Réglages').click();
   await expect(panneau).toBeVisible();
   if (nom) await bouton(page, nom).click();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   ACHATS,
   FRUITS,
@@ -10,7 +10,8 @@ import {
   type AchatId,
   type SorteStock,
 } from '@foliii/content';
-import { gardeManger, type EtatSacGranules, type Ferme } from '@foliii/game-core';
+import { etatAchat, gardeManger, type EtatSacGranules, type Ferme } from '@foliii/game-core';
+import { LigneAchat } from './Construire';
 import { Dialogue } from './Dialogues';
 import { ICONES_CULTURES, ICONES_MARCHE, Illustration } from './Illustrations';
 import { remplir, TI } from './textes';
@@ -42,15 +43,13 @@ export function raisonSac(sac: EtatSacGranules): string | null {
   return null;
 }
 
-/** Une case de la grille : le dessin, la pastille du compteur, le nom (0 : grisé). */
+/** Une case de la grille : le dessin et le nombre, le nom dessous (0 : grisé). */
 function Case({ nom, emoji, n }: { nom: string; emoji: string; n: number }) {
   return (
     <li className={n > 0 ? 'gm-case' : 'gm-case zero'}>
-      <span className="gm-disque">
-        <Illustration emoji={emoji} classe="gm-dessin" />
-        <span className={n > 0 ? 'pastille-compteur' : 'pastille-compteur zero'} aria-hidden="true">
-          {n}
-        </span>
+      <Illustration emoji={emoji} classe="gm-dessin" />
+      <span className="gm-nombre" aria-hidden="true">
+        {n}
       </span>
       <span className="gm-nom">{nom}</span>
       <span className="masque">{remplir(TI.enStock, { n })}</span>
@@ -68,65 +67,81 @@ interface Props {
 }
 
 /**
- * Carte crème plein écran (mode concentration) : titre, « 26 / 40 places », grille des sortes,
- * champignons, bouton « Granulés » (prix visible, grisé avec la raison), « Agrandir » s'il reste
- * un agrandissement, Fermer.
+ * La fenêtre du garde-manger : jauge « 8 / 40 », une case par sorte (ce qu'on a d'abord, puis les
+ * zéros grisés), et deux lignes à acheter, comme dans « Construire » : le sac de granulés et
+ * l'agrandissement suivant s'il en reste un.
  */
 export function CarteGardeManger({ ferme, onAcheterGranules, onAgrandir, onFermer }: Props) {
   const vue = gardeManger(ferme);
+  const idSac = useId();
   const [reponse, setReponse] = useState<{ texte: string; n: number } | null>(null);
   const raison = raisonSac(vue.sac);
   const { prix, quantite } = GARDE_MANGER.sacGranules;
   const agrandir = vue.agrandissement ? ACHATS.find((a) => a.id === vue.agrandissement) : null;
+  const cases = [
+    ...vue.sortes.map(({ sorte, n }) => ({ id: sorte as string, ...sorteDuGardeManger(sorte), n })),
+    { id: 'champignons', nom: TG.champignons, emoji: CHAMPIGNON, n: vue.champignons },
+  ];
+  // Rangées à l'ouverture : acheter un sac ne fait pas sauter les cases.
+  const [pleines] = useState(() => new Set(cases.filter((c) => c.n > 0).map((c) => c.id)));
+  const rangees = [
+    ...cases.filter((c) => pleines.has(c.id)),
+    ...cases.filter((c) => !pleines.has(c.id)),
+  ];
   return (
     <Dialogue
       titre={TG.titre}
+      icone={<Illustration emoji={ICONES_CULTURES.gardeManger} classe="fenetre-icone" />}
       onAnnuler={onFermer}
       fermer={TG.fermer}
       classe="carte-garde-manger"
       classeVoile="voile-garde-manger"
     >
-      <p className="gm-places">{remplir(TG.places, { n: vue.places, max: vue.max })}</p>
+      <p className="gm-places">
+        <span className="gm-jauge" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, (100 * vue.places) / vue.max)}%` }} />
+        </span>
+        <span className="masque">{remplir(TG.places, { n: vue.places, max: vue.max })}</span>
+        <span aria-hidden="true">{`${vue.places} / ${vue.max}`}</span>
+      </p>
       <ul className="gm-grille">
-        {vue.sortes.map(({ sorte, n }) => (
-          <Case key={sorte} {...sorteDuGardeManger(sorte)} n={n} />
+        {rangees.map(({ id, ...c }) => (
+          <Case key={id} {...c} />
         ))}
-        <Case nom={TG.champignons} emoji={CHAMPIGNON} n={vue.champignons} />
       </ul>
-      <div className="gm-actions">
-        <div className="gm-action">
+      <ul className="gm-achats">
+        <li className="construction">
+          <Illustration emoji={GRANULES} classe="construction-vignette" />
+          <div className="construction-texte">
+            <h3 id={idSac} className="construction-nom">
+              {remplir(TG.sac, { n: quantite })}
+            </h3>
+            {raison && <p className="construction-manque">{raison}</p>}
+          </div>
           <button
             type="button"
-            className="bouton dialogue-bouton principal gm-granules"
+            className="bouton dialogue-bouton principal construction-acheter"
             data-testid="acheter-granules"
-            data-focus-depart=""
+            aria-describedby={idSac}
             disabled={raison !== null}
             onClick={() => setReponse((r) => ({ texte: onAcheterGranules(), n: (r?.n ?? 0) + 1 }))}
           >
-            <Illustration emoji={GRANULES} classe="gm-bouton-dessin" />
-            {TG.granules}
-            <span className="gm-prix">
-              <Illustration emoji={ICONES_MARCHE.piece} classe="gm-piece" />
-              <span className="masque">{remplir(TEXTES_MARCHE.libelles.prix, { n: prix })}</span>
-              <span aria-hidden="true">{prix}</span>
+            <Illustration emoji={ICONES_MARCHE.piece} classe="construction-piece" />
+            <span aria-hidden="true">{prix}</span>
+            <span className="masque">
+              {TEXTES_MARCHE.libelles.acheter}, {remplir(TEXTES_MARCHE.libelles.prix, { n: prix })}
             </span>
           </button>
-          <p className="gm-sous">{raison ?? remplir(TG.sac, { n: quantite })}</p>
-        </div>
+        </li>
         {agrandir && (
-          <div className="gm-action">
-            <button
-              type="button"
-              className="bouton dialogue-bouton secondaire gm-agrandir"
-              data-testid="agrandir-garde-manger"
-              onClick={() => onAgrandir(agrandir.id)}
-            >
-              <Illustration emoji={ICONES_CULTURES.gardeManger} classe="gm-bouton-dessin" />
-              {TG.agrandir}
-            </button>
-          </div>
+          <LigneAchat
+            achat={agrandir}
+            etat={etatAchat(ferme, agrandir.id)}
+            onChoisir={() => onAgrandir(agrandir.id)}
+            court
+          />
         )}
-      </div>
+      </ul>
       <p className="gm-reponse" role="status" key={reponse?.n}>
         {reponse?.texte}
       </p>
