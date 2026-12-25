@@ -1386,7 +1386,7 @@ describe('l’usine à soupe', () => {
     let fuite = 'droite';
     for (let i = 0; i < 400; i++) {
       if (m.ennemis[0]!.etat !== 'lance') fuite = m.joueur.x > 320 ? 'gauche' : 'droite';
-      const [x, vie] = [m.joueur.x, m.joueur.vie];
+      const { vie } = m.joueur;
       const e = m.ennemis[0]!;
       const menace = (e.etat === 'lance' && e.t > 10) || m.tirs.length > 0;
       jouer(m, menace ? { [fuite]: true } : {}, 1);
