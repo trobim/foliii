@@ -420,9 +420,9 @@
   .cadeau-bouton {
     grid-area: titre;
     justify-self: end;
-    width: 60px;
-    height: 60px;
-    margin-block: -6px;
+    width: 54px;
+    height: 54px;
+    margin-block: 2px -4px;
   }
 
   .portail-haut:has(.cadeau-bouton) .portail-titre {
