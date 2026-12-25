@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CHANCES_HYBRIDE, REPRODUCTION, TYPES, TYPES_HYBRIDES, type TypeId } from '@foliii/content';
+import {
+  CHANCES_HYBRIDE,
+  MELANGES_MONDES,
+  REPRODUCTION,
+  SAUVAGE_DU_MONDE,
+  TYPES,
+  TYPES_HYBRIDES,
+  type TypeId,
+} from '@foliii/content';
 import {
   avancerFerme,
   chancesBebe,
@@ -34,12 +42,17 @@ const cochon = (id: string, type: TypeId, sexe: 'male' | 'femelle', p: Partial<C
 const hybridesDe = (a: TypeId, b: TypeId) =>
   (Object.keys(chancesBebe(a, b, SANS_BONUS)) as TypeId[]).filter((id) => HYBRIDES.has(id));
 
-describe('hybrides Neige × Prairie', () => {
-  it('un Givre et chaque race de la ferme : son hybride, dans les deux sens', () => {
-    for (const h of TYPES_HYBRIDES) {
-      expect(hybridesDe('givre', h.heritage!)).toEqual([h.id]);
-      expect(hybridesDe(h.heritage!, 'givre')).toEqual([h.id]);
-      const p = chancesBebe('givre', h.heritage!, SANS_BONUS)[h.id]!;
+const DE_LA_FERME = TYPES_HYBRIDES.filter((t) => t.heritage);
+const SAUVAGES = Object.values(SAUVAGE_DU_MONDE);
+const sauvageDe = (h: (typeof TYPES_HYBRIDES)[number], k = 0) => SAUVAGE_DU_MONDE[h.mondes![k]!];
+
+describe('hybrides', () => {
+  it('le sauvage d’un monde et chaque race de la ferme : son hybride, dans les deux sens', () => {
+    for (const h of DE_LA_FERME) {
+      const s = sauvageDe(h);
+      expect(hybridesDe(s, h.heritage!)).toEqual([h.id]);
+      expect(hybridesDe(h.heritage!, s)).toEqual([h.id]);
+      const p = chancesBebe(s, h.heritage!, SANS_BONUS)[h.id]!;
       const voulue = CHANCES_HYBRIDE[h.rarete as keyof typeof CHANCES_HYBRIDE] / 100;
       // Un peu moins que la chance écrite : le tirage surprise passe avant.
       expect(p).toBeLessThanOrEqual(voulue);
@@ -47,21 +60,40 @@ describe('hybrides Neige × Prairie', () => {
     }
   });
 
-  it('Popcorn, Chocolat et Poupi comptent comme leur race', () => {
+  it('deux sauvages de deux mondes : leur mélange, dans les deux sens', () => {
+    for (const m of MELANGES_MONDES) {
+      expect(hybridesDe(sauvageDe(m), sauvageDe(m, 1))).toEqual([m.id]);
+      expect(hybridesDe(sauvageDe(m, 1), sauvageDe(m))).toEqual([m.id]);
+    }
+  });
+
+  it('Popcorn, Chocolat, Poupi et Mimou comptent comme leur race', () => {
     expect(hybridesDe('popcorn', 'givre')).toEqual(['granite']);
     expect(hybridesDe('chocolat', 'poupi')).toEqual(['bourrasque']);
+    expect(hybridesDe('popcorn', 'mimou')).toEqual(['flambeau']);
+    expect(hybridesDe('poupi', 'mimou')).toEqual(['vapeur']);
   });
 
-  it('jamais d’hybride sans la Neige, ni entre deux hybrides, ni entre deux Givre', () => {
-    const autres = TYPES.map((t) => t.id).filter((id) => id !== 'givre' && id !== 'poupi');
+  it('jamais d’hybride sans un copain d’un monde, ni entre deux du même monde', () => {
+    const duMonde: TypeId[] = [...SAUVAGES, 'poupi', 'mimou'];
+    const autres = TYPES.map((t) => t.id).filter((id) => !duMonde.includes(id));
     for (const a of autres)
       for (const b of autres) expect(hybridesDe(a, b), `${a} ${b}`).toEqual([]);
-    expect(hybridesDe('givre', 'givre')).toEqual([]);
+    for (const s of SAUVAGES) expect(hybridesDe(s, s)).toEqual([]);
     expect(hybridesDe('givre', 'poupi')).toEqual([]);
+    expect(hybridesDe('braise', 'mimou')).toEqual([]);
   });
 
-  it('un hybride et un Givre d’une autre famille redonnent le même hybride', () => {
-    for (const h of TYPES_HYBRIDES) expect(hybridesDe(h.id, 'givre')).toEqual([h.id]);
+  it('un hybride compte comme sa race ; un mélange ne fait que des bébés de la ferme', () => {
+    for (const h of DE_LA_FERME) expect(hybridesDe(h.id, sauvageDe(h))).toEqual([h.id]);
+    // Il peut aussi changer de monde : un Granité et une Braise font un Flambeau.
+    expect(hybridesDe('granite', 'braise')).toEqual(['flambeau']);
+    for (const m of MELANGES_MONDES)
+      for (const t of TYPES) {
+        expect(hybridesDe(m.id, t.id), `${m.id} ${t.id}`).toEqual([]);
+        const total = Object.values(chancesBebe(m.id, t.id, SANS_BONUS)).reduce((a, p) => a + p, 0);
+        expect(total).toBeCloseTo(1);
+      }
   });
 
   /** La première graine dont la portée contient un Granité. */

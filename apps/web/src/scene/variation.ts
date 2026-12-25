@@ -1,4 +1,4 @@
-import { TEINTES_GIVRE, TYPES, type TypeId, type VisuelType } from '@foliii/content';
+import { TYPES, type MondeId, type TypeId, type VisuelType } from '@foliii/content';
 
 /**
  * Chaque cochon d'Inde est unique (demande de Fabio) : même modèle et même duvet pour tous, mais
@@ -109,8 +109,8 @@ export interface Pelage {
   long: number;
   /** Mèches coiffées vers l'arrière (Sheltie) plutôt que tombantes (Péruvien). */
   arriere: boolean;
-  /** Hybride Neige × Prairie : givre bleu sur le dos (couleurs claire et soutenue), ou rien. */
-  givre?: readonly [string, string];
+  /** Hybride : le manteau d'un monde sur le dos, ou ceux de deux mondes, un de chaque côté. */
+  manteaux?: readonly MondeId[];
   /** Comète : étoiles brodées sur le dos, de cette couleur, ou rien. */
   etoiles?: string;
 }
@@ -158,7 +158,7 @@ export function pelageDuType(type?: TypeId): Pelage {
     brillant: forme === 'dore',
     long: Math.min(1, Math.max(0, (duvet - 0.5) / 0.5)),
     arriere: (forme && FORMES[forme]?.arriere) === true,
-    ...(t?.source === 'hybride' ? { givre: TEINTES_GIVRE } : {}),
+    ...(t?.mondes ? { manteaux: t.mondes } : {}),
     ...(v?.etoiles && v.teintes[1] ? { etoiles: v.teintes[1] } : {}),
   };
 }

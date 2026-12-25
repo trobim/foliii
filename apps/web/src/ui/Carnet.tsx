@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   CARTES_POSTALES,
+  MANTEAUX,
   NOURRITURES,
   ORIGINES,
   TEXTES,
-  TEINTES_GIVRE,
   TYPES,
+  type MondeId,
   type TypeCochon,
   type TypeId,
 } from '@foliii/content';
@@ -21,7 +22,7 @@ import {
   cadenasPage,
   groupesVerrouilles,
   pageObtenable,
-  secretsVisibles,
+  secretsRanges,
   indicePageCachee,
   precisionPage,
   pagesEnOrdre,
@@ -60,7 +61,7 @@ export function Vignette({ type, obtenu }: { type: TypeCochon; obtenu: boolean }
         <>
           <path d="M40 15a16 15 0 0 1 15 14 16 12 0 0 1-12 12q-6-12-3-26z" fill={tache} />
           <circle cx="22" cy="40" r="4" fill={troisieme} opacity="0.8" />
-          {type.source === 'hybride' && <GivreVignette />}
+          {type.mondes && <ManteauVignette mondes={type.mondes} />}
         </>
       )}
       <ellipse
@@ -83,16 +84,62 @@ export function Vignette({ type, obtenu }: { type: TypeCochon; obtenu: boolean }
   );
 }
 
-/** Le givre d'un hybride sur sa vignette : une couverture de glace sur le dos, deux flocons. */
-function GivreVignette() {
+/** Le dos couvert, et sa moitié arrière (deuxième monde d'un mélange). */
+const DOS =
+  'M22 14.5Q32 11.5 42 15.5 53 20 55.4 28 51 33 47 28.5 43 34 38 28 33 32 30 25 24 26 22 14.5z';
+const DOS_ARRIERE = 'M37 13.4Q40 14 42 15.5 53 20 55.4 28 51 33 47 28.5 43 34 38 28z';
+
+/** Le petit dessin d'un manteau, autour de (x, y) : flocons, veines de lave, fleur, étoile. */
+const DETAILS: Record<MondeId, (x: number, y: number, c: string) => ReactNode> = {
+  neige: (x, y, c) => (
+    <>
+      <circle cx={x - 3} cy={y - 1} r="1.8" fill={c} />
+      <circle cx={x + 3} cy={y + 2} r="2.2" fill={c} />
+    </>
+  ),
+  volcan: (x, y, c) => (
+    <path
+      d={`M${x - 7} ${y - 1}l4-2 3 4 4-3 3 3`}
+      fill="none"
+      stroke={c}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  jungle: (x, y, c) => (
+    <>
+      {[0, 1, 2, 3, 4].map((k) => {
+        const a = (k * 2 * Math.PI) / 5;
+        return (
+          <circle key={k} cx={x + 2.3 * Math.sin(a)} cy={y - 2.3 * Math.cos(a)} r="1.7" fill={c} />
+        );
+      })}
+      <circle cx={x} cy={y} r="1.3" fill="#ffd35c" />
+    </>
+  ),
+  espace: (x, y, c) => (
+    <path
+      d={`M${x} ${y - 4.5}l1.3 2.9 3.2.3-2.4 2.1.7 3.1-2.8-1.6-2.8 1.6.7-3.1-2.4-2.1 3.2-.3z`}
+      fill={c}
+    />
+  ),
+};
+
+/** Le manteau d'un hybride sur sa vignette : celui de son monde, ou un pour chaque monde. */
+function ManteauVignette({ mondes }: { mondes: readonly MondeId[] }) {
+  const [a, b] = mondes;
+  if (!a) return null;
   return (
     <>
-      <path
-        d="M22 14.5Q32 11.5 42 15.5 53 20 55.4 28 51 33 47 28.5 43 34 38 28 33 32 30 25 24 26 22 14.5z"
-        fill={TEINTES_GIVRE[0]}
-      />
-      <circle cx="34" cy="20" r="1.8" fill="#f6f2ea" />
-      <circle cx="44" cy="23" r="2.2" fill="#f6f2ea" />
+      <path d={DOS} fill={MANTEAUX[a].milieu} />
+      {DETAILS[a](b ? 30 : 37, 20, MANTEAUX[a].detail)}
+      {b && (
+        <>
+          <path d={DOS_ARRIERE} fill={MANTEAUX[b].milieu} />
+          {DETAILS[b](45, 23, MANTEAUX[b].detail)}
+        </>
+      )}
     </>
   );
 }
@@ -377,16 +424,17 @@ function Recettes({ ferme }: { ferme: Ferme }) {
   const nomType = (id: TypeId) => TYPES.find((t) => t.id === id);
   return (
     <ul className="carnet-recettes">
-      {secretsVisibles(ferme).map(({ recette, cle, decouverte, parentsConnus }) => {
+      {secretsRanges(ferme).map(({ recette, cle, decouverte, parentsConnus, combien }) => {
         const [a, b] = recette.parents.map(nomType);
         const c = nomType(recette.resultat);
         if (!a || !b || !c) return null;
         const [aConnu = false, bConnu = false] = parentsConnus;
         const nomA = aConnu ? a.nom : TI.inconnu;
         const nomB = bConnu ? b.nom : TI.inconnu;
+        const fois = combien > 1 ? ` ×${combien}` : '';
         const texte = decouverte
           ? remplir(TI.recetteComplete, { a: a.nom, b: b.nom, c: c.nom })
-          : `${remplir(TI.recette, { a: nomA, b: nomB })} = ${TI.inconnu}`;
+          : `${remplir(TI.recette, { a: nomA, b: nomB })} = ${TI.inconnu}${fois}`;
         return (
           <li key={cle} className={decouverte ? 'recette' : 'recette cachee'} aria-label={texte}>
             <span className="recette-parents" aria-hidden="true">
@@ -402,7 +450,7 @@ function Recettes({ ferme }: { ferme: Ferme }) {
               <span className="recette-signe">=</span>
               <span className="recette-type resultat">
                 <Vignette type={c} obtenu={decouverte} />
-                {decouverte ? c.nom : TI.inconnu}
+                {decouverte ? c.nom : `${TI.inconnu}${fois}`}
               </span>
             </span>
           </li>

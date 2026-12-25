@@ -162,7 +162,7 @@ import '@fontsource-variable/nunito';
 
 const params = new URLSearchParams(location.search);
 const vue = params.get('vue') ?? 'types';
-/** `?races=peruvien,sheltie` : seulement ces races, vues de plus près. */
+/** `?races=peruvien,sheltie` : seulement ces races, vues de plus près (`&seul`, `&colonnes=3`). */
 /** `?delai=…` (ms) : moment où le bébé de `?vue=naissance` arrive. */
 const delai = Number(params.get('delai') ?? 1000);
 const races = params.get('races')?.split(',') as TypeId[] | undefined;
@@ -1287,7 +1287,11 @@ function Vitrine() {
     return (
       <Canvas shadows="percentage" camera={{ position: [recul, recul, recul], fov: 30 }}>
         <color attach="background" args={['#e4ecef']} />
-        <Galerie filtre={races} colonnes={races ? 4 : undefined} />
+        <Galerie
+          filtre={races}
+          colonnes={Number(params.get('colonnes')) || (races ? 4 : undefined)}
+          parRace={params.has('seul') ? 1 : undefined}
+        />
       </Canvas>
     );
   }

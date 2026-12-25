@@ -198,7 +198,7 @@ export interface OptionsTirage {
   miniDefi: boolean;
 }
 
-/** Race qui compte au nid (Popcorn = Américain, Poupi = Givre, un hybride = sa race de la ferme). */
+/** Race qui compte au nid (Popcorn = Américain, Poupi = Givre, un hybride = sa race de la ferme, sauf un mélange de mondes). */
 const raceHeritee = (id: TypeId): TypeId => typeDe(id).heritage ?? id;
 
 interface Branche {

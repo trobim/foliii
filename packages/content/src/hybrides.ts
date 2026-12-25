@@ -1,198 +1,68 @@
 /* ============================================================================
- * Les hybrides : Neige × Prairie (demande de Fabio, 25 décembre 2026).
+ * Les hybrides : un monde × la ferme, puis deux mondes ensemble (demandes de Fabio, 25 déc. 2026).
  *
- * Règle pour un enfant : « Fais dormir au nid un copain de la Neige (un Givre, ou Poupi) avec un
- * cochon d'Inde de la ferme : le bébé peut naître mi-ferme, mi-glace. Il y en a un par race ! »
+ * Règle pour un enfant : « Fais dormir au nid un copain d'un monde (un Givre, une Braise…) avec un
+ * cochon d'Inde de la ferme : le bébé peut naître mi-ferme, mi-glace. Il y en a un par race ! Et
+ * deux copains de deux mondes ? Encore autre chose… »
  *
- * - Chaque race de la ferme a SON hybride : le même poil (rosettes, bouclettes, longue cape…),
- *   ses couleurs à elle, et du givre bleu qui descend du dos.
- * - Popcorn compte comme un Américain, Chocolat comme un Abyssin, Poupi comme un Givre
- *   (`TYPES[].heritage`).
- * - Un hybride adulte compte au nid comme sa race de la ferme (`heritage`) : la glace vient
- *   toujours d'un Givre ou de Poupi, jamais de deux hybrides.
+ * - Chaque race de la ferme a SON hybride dans chaque monde : le même poil (rosettes, bouclettes,
+ *   longue cape…), ses couleurs à elle, et le manteau du monde sur le dos (glace, lave, feuilles,
+ *   ciel de nuit). Fiches : hybridesNeige.ts, hybridesMondes.ts.
+ * - Popcorn compte comme un Américain, Chocolat comme un Abyssin, Poupi comme un Givre, Mimou
+ *   comme une Braise (`TYPES[].heritage`).
+ * - Un hybride adulte compte au nid comme sa race de la ferme (`heritage`) : la magie vient
+ *   toujours d'un copain d'un monde, jamais de deux hybrides.
  * - Dans le code, ce sont des recettes comme les autres (RECETTES) : au carnet, des « Secrets ».
  *
- * Comme neige.ts, ce fichier n'importe que des types de ./index (sinon boucle d'import).
+ * Comme neige.ts, ces fichiers n'importent que des types de ./index (sinon boucle d'import).
  * ========================================================================== */
-import type { Recette, TypeCochon } from './index';
+import type { MondeId, Recette, TypeCochon, TypeId } from './index';
+import { HYBRIDES_NEIGE } from './hybridesNeige';
+import {
+  HYBRIDES_ESPACE,
+  HYBRIDES_JUNGLE,
+  HYBRIDES_VOLCAN,
+  MELANGES_MONDES,
+} from './hybridesMondes';
 
-/** Le givre du dos, commun à tous les hybrides : clair au milieu, plus bleu sur le bord. */
-export const TEINTES_GIVRE = ['#a9dcf8', '#6fb6ea'] as const;
+export { HYBRIDES_NEIGE, MELANGES_MONDES };
 
-/** Les pages du carnet des hybrides, dans l'ordre des races de la ferme. */
+/** Le copain sauvage qui apporte la magie de chaque monde. */
+export const SAUVAGE_DU_MONDE: Readonly<Record<MondeId, TypeId>> = {
+  neige: 'givre',
+  volcan: 'braise',
+  jungle: 'liane',
+  espace: 'comete',
+};
+
+/** Le manteau d'un monde : couleur du milieu du dos, du bord, et des petits détails dessus. */
+export interface Manteau {
+  milieu: string;
+  bord: string;
+  /** Flocons, veines de lave, fleurs, étoiles. */
+  detail: string;
+}
+
+export const MANTEAUX: Readonly<Record<MondeId, Manteau>> = {
+  neige: { milieu: '#a9dcf8', bord: '#6fb6ea', detail: '#f6f2ea' },
+  volcan: { milieu: '#ee6a35', bord: '#8a2c20', detail: '#ffd35c' },
+  jungle: { milieu: '#8ccb52', bord: '#3f7f33', detail: '#ffc2d8' },
+  espace: { milieu: '#4d5ca6', bord: '#2b3361', detail: '#fff1b8' },
+};
+
+/** Les pages du carnet des hybrides : la Neige, les autres mondes, puis les mélanges. */
 export const TYPES_HYBRIDES: readonly TypeCochon[] = [
-  {
-    id: 'granite',
-    nom: 'Granité',
-    rarete: 'rare',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Américain : orange dessous, glacé dessus.',
-    nourriturePreferee: 'foin',
-    heritage: 'americain',
-    visuel: {
-      robes: ['unicolore', 'bicolore', 'ceinture'],
-      teintes: ['#e27a24', '#f2b366'],
-      duvet: 0.2,
-      description:
-        'Cochon d’Inde rond en feutrine, poil court orange et abricot, givre bleu glacé sur le dos.',
-    },
-  },
-  {
-    id: 'bourrasque',
-    nom: 'Bourrasque',
-    rarete: 'rare',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Abyssin : une tempête de neige dans chaque rosette.',
-    nourriturePreferee: 'legumes',
-    heritage: 'abyssin',
-    visuel: {
-      robes: ['unicolore', 'bicolore', 'agouti'],
-      teintes: ['#8a5a3c', '#c9925f'],
-      duvet: 0.4,
-      rosettes: true,
-      description:
-        'Cochon d’Inde rond en feutrine, rosettes rondes brunes et caramel, givre bleu glacé sur le dos.',
-    },
-  },
-  {
-    id: 'diademe',
-    nom: 'Diadème',
-    rarete: 'rare',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Couronné : sa couronne est en neige, évidemment.',
-    nourriturePreferee: 'granules',
-    heritage: 'couronne',
-    visuel: {
-      robes: ['unicolore', 'bicolore'],
-      teintes: ['#f3d9a4', '#c8662a'],
-      duvet: 0.2,
-      couronne: true,
-      description:
-        'Cochon d’Inde rond en feutrine crème, rosette de neige sur le front, givre bleu glacé sur le dos.',
-    },
-  },
-  {
-    id: 'polaire',
-    nom: 'Polaire',
-    rarete: 'rare',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Teddy : aussi doux que la couverture du même nom.',
-    nourriturePreferee: 'foin',
-    heritage: 'teddy',
-    visuel: {
-      robes: ['unicolore', 'agouti'],
-      teintes: ['#b07a4f', '#d9b48a'],
-      duvet: 0.3,
-      frise: true,
-      description:
-        'Cochon d’Inde très rond en feutrine bouclette caramel, givre bleu glacé sur le dos.',
-    },
-  },
-  {
-    id: 'mammouth',
-    nom: 'Mammouth',
-    rarete: 'epique',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Rex : un mammouth, mais en format de poche.',
-    nourriturePreferee: 'granules',
-    heritage: 'rex',
-    visuel: {
-      robes: ['unicolore', 'agouti'],
-      teintes: ['#6b4a3a', '#c9a27e'],
-      duvet: 0.3,
-      frise: true,
-      description:
-        'Cochon d’Inde rond en feutrine très frisée brun chocolat, givre bleu glacé sur le dos.',
-    },
-  },
-  {
-    id: 'avalanche',
-    nom: 'Avalanche',
-    rarete: 'epique',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Péruvien : ses poils dévalent jusqu’au sol.',
-    nourriturePreferee: 'legumes',
-    heritage: 'peruvien',
-    visuel: {
-      robes: ['unicolore', 'bicolore'],
-      teintes: ['#e2b77a', '#8a5a3c'],
-      duvet: 1,
-      description:
-        'Cochon d’Inde en feutrine aux très longs poils sable qui tombent, givre bleu glacé sur le dos.',
-    },
-  },
-  {
-    id: 'boreal',
-    nom: 'Boréal',
-    rarete: 'epique',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Sheltie : une cape de glace, façon roi du Nord.',
-    nourriturePreferee: 'foin',
-    heritage: 'sheltie',
-    visuel: {
-      robes: ['unicolore', 'bicolore'],
-      teintes: ['#4a3b2c', '#e8c89a'],
-      duvet: 0.8,
-      description:
-        'Cochon d’Inde en feutrine, longue cape de poils bruns vers l’arrière, givre bleu glacé dessus.',
-    },
-  },
-  {
-    id: 'glagla',
-    nom: 'Glagla',
-    rarete: 'epique',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Skinny : tout nu dans la neige, quelle idée !',
-    nourriturePreferee: 'legumes',
-    heritage: 'skinny',
-    visuel: {
-      robes: ['unicolore'],
-      teintes: ['#f2c2b0', '#8a5a3c'],
-      duvet: 0.02,
-      description:
-        'Cochon d’Inde rond presque sans poils, peau rose pêche, léger givre bleu glacé sur le dos.',
-    },
-  },
-  {
-    id: 'pepite',
-    nom: 'Pépite',
-    rarete: 'legendaire',
-    origine: 'neige',
-    source: 'hybride',
-    obtenable: true,
-    particularite: 'Mi-Givre, mi-Doré : de l’or pris dans la glace. Un trésor !',
-    nourriturePreferee: 'champignons-exotiques',
-    heritage: 'dore',
-    visuel: {
-      robes: ['unicolore'],
-      teintes: ['#e8b84a', '#fff1b8'],
-      duvet: 0.3,
-      description:
-        'Cochon d’Inde rond en feutrine dorée qui brille, givre bleu glacé scintillant sur le dos.',
-    },
-  },
+  ...HYBRIDES_NEIGE,
+  ...HYBRIDES_VOLCAN,
+  ...HYBRIDES_JUNGLE,
+  ...HYBRIDES_ESPACE,
+  ...MELANGES_MONDES,
 ];
 
 /**
- * Chance (en %) que chaque bébé d'un duo Neige × Prairie soit l'hybride, selon la rareté de
+ * Chance (en %) que chaque bébé d'un duo monde × ferme soit l'hybride, selon la rareté de
  * l'hybride. Portée de 2 en moyenne : avec une race courante, la première portée en donne un
- * environ deux fois sur trois.
+ * environ deux fois sur trois. Un mélange de deux mondes est légendaire, comme le bébé d'un Doré.
  */
 export const CHANCES_HYBRIDE = { rare: 40, epique: 30, legendaire: 15 } as const;
 
@@ -201,15 +71,29 @@ const chance = (t: TypeCochon) =>
     ? CHANCES_HYBRIDE[t.rarete]
     : CHANCES_HYBRIDE.rare;
 
-/** Un secret du carnet par hybride : Givre + sa race de la ferme. */
-export const RECETTES_HYBRIDES: readonly Recette[] = TYPES_HYBRIDES.map((t) => ({
-  parents: ['givre', t.heritage!],
-  resultat: t.id,
-  chance: chance(t),
-}));
+/** Un secret du carnet par hybride : le sauvage du monde + la race de la ferme, ou deux sauvages. */
+export const RECETTES_HYBRIDES: readonly Recette[] = TYPES_HYBRIDES.map((t) => {
+  const [a, b] = t.mondes ?? [];
+  if (!a) throw new Error(`Hybride sans monde : ${t.id}`);
+  if (b)
+    return {
+      parents: [SAUVAGE_DU_MONDE[a], SAUVAGE_DU_MONDE[b]],
+      resultat: t.id,
+      chance: chance(t),
+    };
+  if (!t.heritage) throw new Error(`Hybride sans race : ${t.id}`);
+  return { parents: [SAUVAGE_DU_MONDE[a], t.heritage], resultat: t.id, chance: chance(t) };
+});
 
 /** Textes du carnet (70 caractères au plus). */
 export const TEXTES_HYBRIDES = {
-  /** Page cachée, porte de glace ouverte : comment l'obtenir. */
-  indice: 'Un copain de la Neige + un cochon d’Inde de la ferme, au nid…',
+  /** Page cachée, monde ouvert : comment l'obtenir. */
+  indice: 'Un copain {monde} + un cochon d’Inde de la ferme, au nid…',
+  indiceMelange: 'Un copain {monde} + un copain {autre}, au nid…',
+  monde: {
+    neige: 'de la Neige',
+    volcan: 'du Volcan',
+    jungle: 'de la Jungle',
+    espace: 'de l’Espace',
+  },
 } as const;

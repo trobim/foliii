@@ -42,12 +42,11 @@ export * from './amis';
 export * from './neige';
 /* L'aventure du Mont Givre : pistes, approche, bon moment, glissade de Poupi. */
 export * from './aventureNeige';
-/* Les hybrides Neige × Prairie : une version givrée de chaque race (voir hybrides.ts). */
 export * from './mondes';
 export * from './volcan';
 export * from './jungle';
 export * from './espace';
-
+/* Les hybrides : un par race et par monde, et un par duo de mondes (voir hybrides.ts). */
 export * from './hybrides';
 import { RECETTES_HYBRIDES, TYPES_HYBRIDES } from './hybrides';
 /* Mini-jeu : cache-cache avec Chocolat dans la ferme (voir cacheCache.ts). */
@@ -684,7 +683,40 @@ export type TypeId =
   | 'avalanche'
   | 'boreal'
   | 'glagla'
-  | 'pepite';
+  | 'pepite'
+  | 'flambeau'
+  | 'feufollet'
+  | 'bougie'
+  | 'bouillotte'
+  | 'dragonnet'
+  | 'coulee'
+  | 'phenix'
+  | 'radiateur'
+  | 'soleil'
+  | 'palmier'
+  | 'broussaille'
+  | 'nenuphar'
+  | 'lichen'
+  | 'buisson'
+  | 'cascade'
+  | 'canopee'
+  | 'gecko'
+  | 'eldorado'
+  | 'satellite'
+  | 'nebuleuse'
+  | 'jupiter'
+  | 'clairdelune'
+  | 'asteroide'
+  | 'meteore'
+  | 'infini'
+  | 'martien'
+  | 'supernova'
+  | 'vapeur'
+  | 'edelweiss'
+  | 'aurore'
+  | 'tropique'
+  | 'bolide'
+  | 'luciole';
 
 /** Dessins de robe que sait faire scene/variation.ts (pas d'épi pointu : refusé par Fabio). */
 export type RobeId =
@@ -695,8 +727,8 @@ export type RobeId =
  * - `naissance` : peut naître à la ferme (héritage, recette ou tirage surprise) ;
  * - `depart` : un héros reçu au début (Popcorn, Chocolat), jamais né d'un croisement ;
  * - `monde` : se trouve dans un monde (plus tard), silhouette dans le carnet en J2 ;
- * - `hybride` : naît à la ferme, mais seulement d'un duo Neige × Prairie (hybrides.ts), jamais
- *   par héritage ni par surprise.
+ * - `hybride` : naît à la ferme, mais seulement d'un duo monde × ferme ou de deux mondes
+ *   (hybrides.ts), jamais par héritage ni par surprise.
  */
 export type SourceType = 'naissance' | 'depart' | 'monde' | 'hybride';
 
@@ -730,8 +762,10 @@ export interface TypeCochon {
   /** Une phrase pour le carnet (70 caractères au plus). */
   particularite: string;
   nourriturePreferee: NourritureId;
-  /** Au nid, il compte comme cette race (Popcorn = Américain, Poupi = Givre, un hybride = sa race de la ferme). */
+  /** Au nid, il compte comme cette race (Popcorn = Américain, Poupi = Givre, un hybride = sa race de la ferme). Un mélange de deux mondes n'en a pas. */
   heritage?: TypeId;
+  /** Hybride : le ou les mondes dont il porte le manteau (hybrides.ts). */
+  mondes?: readonly MondeId[];
   /** Page dorée spéciale dans le carnet. */
   pageDoree?: true;
   visuel: VisuelType;

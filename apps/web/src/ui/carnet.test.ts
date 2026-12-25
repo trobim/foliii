@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { TYPES, TYPES_HYBRIDES } from '@foliii/content';
+import { HYBRIDES_NEIGE, MONDES, NIVEAUX, TYPES, TYPES_HYBRIDES } from '@foliii/content';
 import { agir, avancerFerme, creerFerme, type Ferme } from '@foliii/game-core';
 import {
   bientotMonde,
   cadenasPage,
   groupesVerrouilles,
   pageObtenable,
+  secretsRanges,
   secretsVisibles,
   indicePageCachee,
   lireVues,
@@ -132,7 +133,7 @@ describe('J2+ et J7 : cadenas des mondes', () => {
     expect(cadenasPage('neige')).toBe('Monde Neige, niveau 10');
     const neige = groupesVerrouilles(pagesEnOrdre(ferme), ferme).find((g) => g.origine === 'neige');
     expect(neige?.pages.map((p) => p.type.id).sort()).toEqual(
-      ['givre', 'poupi', ...TYPES_HYBRIDES.map((t) => t.id)].sort(),
+      ['givre', 'poupi', ...HYBRIDES_NEIGE.map((t) => t.id)].sort(),
     );
   });
 
@@ -159,7 +160,7 @@ describe('J2+ et J7 : cadenas des mondes', () => {
       secretsVisibles(f).filter((s) => s.recette.parents[0] === 'givre');
     expect(hybrides(creerFerme(T0))).toEqual([]);
     const ferme = niveau10();
-    expect(hybrides(ferme)).toHaveLength(TYPES_HYBRIDES.length);
+    expect(hybrides(ferme)).toHaveLength(HYBRIDES_NEIGE.length);
     expect(hybrides(ferme)[0]!.parentsConnus).toEqual([false, false]);
     const avecGivre = {
       ...ferme,
@@ -172,6 +173,45 @@ describe('J2+ et J7 : cadenas des mondes', () => {
     };
     expect(hybrides(trouve)[0]!.parentsConnus).toEqual([true, true]);
     expect(indicePageCachee(TYPES_HYBRIDES[0]!)).toContain('Neige');
+  });
+
+  it('chaque monde ouvert amène ses secrets ; un mélange attend ses deux mondes', () => {
+    const secrets = (f: Ferme) =>
+      secretsVisibles(f)
+        .map((s) => TYPES.find((t) => t.id === s.recette.resultat)!)
+        .filter((t) => t.mondes);
+    const niveau = (xp: number) => ({ ...creerFerme(T0), xp });
+    const volcan = NIVEAUX.find((n) => n.niveau === MONDES.volcan.niveauDeblocage)!.xp;
+    const mondes = (f: Ferme) => new Set(secrets(f).flatMap((t) => t.mondes!));
+    expect(mondes(niveau(volcan))).toEqual(new Set(['neige', 'volcan']));
+    expect(secrets(niveau(volcan)).map((t) => t.id)).toContain('vapeur');
+    expect(secrets(niveau(volcan)).map((t) => t.id)).not.toContain('aurore');
+    expect(secrets(niveau(1_000_000))).toHaveLength(TYPES_HYBRIDES.length);
+    // Les deux sauvages au carnet : le duo est écrit, reste à l'essayer.
+    const f = niveau(1_000_000);
+    const avec = {
+      ...f,
+      carnet: { ...f.carnet, types: { ...f.carnet.types, givre: 1, braise: 1 } },
+    };
+    const vapeur = secretsVisibles(avec).find((s) => s.recette.resultat === 'vapeur')!;
+    expect(vapeur.parentsConnus).toEqual([true, true]);
+    // À l'écran : une ligne « Givre + ??? » pour tout ce qu'on en ignore encore.
+    const lignes = secretsRanges({
+      ...avec,
+      carnet: { ...avec.carnet, recettes: ['givre+americain'] },
+    });
+    expect(lignes[0]).toMatchObject({ decouverte: true, combien: 1 });
+    expect(lignes.reduce((n, l) => n + l.combien, 0)).toBe(secretsVisibles(avec).length);
+    const givre = lignes.find((l) => l.recette.parents[0] === 'givre' && !l.decouverte)!;
+    // 8 races de la ferme, et les mélanges avec la Liane et la Comète (pas encore rencontrées).
+    expect(givre.combien).toBe(8 + 2);
+    expect(lignes.find((l) => l.recette.resultat === 'vapeur')?.combien).toBe(1);
+    // Un sauvage connu est toujours écrit en premier : une seule ligne « Liane + ??? ».
+    const liane = secretsRanges({ ...f, carnet: { ...f.carnet, types: { liane: 1 } } });
+    expect(liane.map((l) => l.combien)).toContain(9 + 3);
+    const type = (id: string) => TYPES.find((t) => t.id === id)!;
+    expect(indicePageCachee(type('soleil'))).toContain('Volcan');
+    expect(indicePageCachee(type('luciole'))).toMatch(/Jungle.*Espace/);
   });
 
   it('un Givre adopté au Mont Givre : « Adopté au Mont Givre » sur sa fiche', () => {

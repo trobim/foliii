@@ -52,10 +52,10 @@ const avec = (f: Ferme, ...cs: Cochon[]): Ferme => ({
 });
 
 describe('carnet', () => {
-  it('au départ : Popcorn et Chocolat, 7 %', () => {
+  it('au départ : Popcorn et Chocolat, 3 %', () => {
     const f = creerFerme(T0);
     expect(completionCarnet(f)).toBe(Math.floor((2 / TYPES.length) * 100));
-    expect(completionCarnet(f)).toBe(7);
+    expect(completionCarnet(f)).toBe(3);
     const pages = pagesCarnet(f);
     expect(pages.map((p) => p.type.id)).toEqual(TYPES.map((t) => t.id));
     expect(pages.filter((p) => p.obtenu).map((p) => [p.type.id, p.compte])).toEqual([
