@@ -78,3 +78,119 @@ test('Popcorn Pop : gagner ouvre le niveau suivant', async ({ page }) => {
   await bouton(page, 'Suivant').click();
   await expect(page.locator('#titre-niveau')).toHaveText('Niveau 2');
 });
+
+/** Un joueur connecté et son serveur, joués par la page de test. */
+async function connecter(page: Page, etat: Record<string, unknown>) {
+  const serveur = {
+    jour: '2026-12-25',
+    progression: { version: 1, niveau: 3, graines: [3, 2], scores: [7000, 9000], echecs: 0 },
+    bonus: 1000,
+    gouters: 1,
+    fleurs: 6,
+    loto: null as unknown,
+    puzzle: 0,
+    ...etat,
+  };
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'foliii.compte.v1',
+      JSON.stringify({
+        session: { accessToken: 'a', refreshToken: 'r', expireLe: 0 },
+        joueur: { id: '11111111-1111-4111-8111-111111111111', pseudo: 'Zoe', admin: false },
+      }),
+    ),
+  );
+  await page.route('**/api/pop/**', async (route) => {
+    const quoi = route.request().url().split('/api/pop/')[1];
+    if (quoi === 'loto') {
+      const gain = { points: 2000, gouters: 1 };
+      const bouquet = { points: 5000, gouters: 3 };
+      Object.assign(serveur, { fleurs: 7, gouters: 5, bonus: 8000 });
+      serveur.loto = { gain, dore: false, bouquet };
+    }
+    if (quoi === 'gouter') serveur.gouters--;
+    const ligne = (pseudo: string, semaine: number, moi = false) => ({
+      ...{ pseudo, moi, semaine },
+      ...{ toujours: semaine * 3, puzzle: 0 },
+    });
+    await route.fulfill({
+      json:
+        quoi === 'classement'
+          ? {
+              lignes: [
+                ligne('Zoe', 17_000, true),
+                ligne('Tom', 21_500),
+                ligne('Lina', 30_250),
+                ligne('Max', 8200),
+                ligne('Samuel-le-Grand', 950),
+              ],
+            }
+          : serveur,
+    });
+  });
+}
+
+test('Popcorn Pop : le loto du jour, la guirlande et le classement', async ({ page }) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  await connecter(page, {});
+  await page.goto('/pop/');
+  await expect(page.locator('#points')).toContainText(/17.000/);
+  await page.screenshot({ path: 'test-results/pop-carte-connecte.png' });
+  await bouton(page, 'Loto').click();
+  await expect(page.getByText('Lequel fait pop ?')).toBeVisible();
+  await page.screenshot({ path: 'test-results/pop-loto.png' });
+  await bouton(page, 'Grain 3').click();
+  await expect(page.locator('#gain')).toContainText(/2.000/);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'test-results/pop-loto-ouvert.png' });
+  await expect(page.getByRole('heading', { name: 'Guirlande finie !' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/pop-bouquet.png' });
+  await bouton(page, 'OK').click();
+  await bouton(page, 'Fermer').click();
+  await expect(page.locator('#points')).toContainText(/24.000/);
+
+  await bouton(page, 'Copains').click();
+  await expect(page.getByText(/Encore 4.501 points pour doubler Tom\./)).toBeVisible();
+  await page.screenshot({ path: 'test-results/pop-classement.png' });
+  await bouton(page, 'Puzzle').click();
+  await expect(page.getByText('Gagne le puzzle du jour')).toBeVisible();
+  await bouton(page, 'Fermer').click();
+  expect(erreurs).toEqual([]);
+});
+
+test('Popcorn Pop : le puzzle du jour s’ouvre, et sans réseau on le dit', async ({ page }) => {
+  await connecter(page, { puzzle: 12_400 });
+  await page.goto('/pop/');
+  await bouton(page, 'Puzzle').click();
+  await expect(page.getByText(/Ton meilleur score : 12.400/)).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Jouer' }).click();
+  await expect(page.locator('#titre-niveau')).toHaveText('Puzzle du jour');
+  await page.screenshot({ path: 'test-results/pop-puzzle.png' });
+  await bouton(page, 'Pause').click();
+  await bouton(page, 'Carte').click();
+  await page.unroute('**/api/pop/**');
+  await page.route('**/api/pop/**', (route) => route.abort());
+  await bouton(page, 'Loto').click();
+  await expect(page.getByRole('heading', { name: 'Pas de réseau' })).toBeVisible();
+  await bouton(page, 'Retour').click();
+  await expect(bouton(page, 'Niveau 3')).toBeVisible();
+});
+
+test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }) => {
+  // Le robot perd le niveau 19 de justesse, puis le gagne avec les coups du goûter.
+  test.slow();
+  await connecter(page, {
+    progression: {
+      ...{ version: 1, niveau: 19, echecs: 0 },
+      ...{ graines: Array(18).fill(1), scores: Array(18).fill(6000) },
+    },
+  });
+  await page.goto('/pop/?robot');
+  await bouton(page, 'Niveau 19').click();
+  await bouton(page, 'Goûter (1)').click({ timeout: 60_000 });
+  await expect(page.locator('#coups')).toContainText('coup');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(bouton(page, 'Suivant')).toBeVisible({ timeout: 45_000 });
+});

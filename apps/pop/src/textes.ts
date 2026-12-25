@@ -93,4 +93,39 @@ export const MOTS = {
   oui: 'oui',
   non: 'non',
   changer: 'Changer de jeu',
+  reessayer: 'Réessayer',
+  puzzle: 'Puzzle du jour',
+  puzzleTexte: 'Le même pour tous tes copains. Qui fera le plus gros score ?',
+  puzzleScore: (n: string): string => `Ton meilleur score : ${n}`,
+  jouer: 'Jouer',
+  classement: 'Classement',
+  gouter: (n: number): string => `Goûter (${n})`,
+  gouterTexte: (coups: number): string => `Un goûter ? ${coups} coups en plus, tout de suite.`,
+  gouters: (n: number): string => `${n} goûter${n > 1 ? 's' : ''}`,
+  horsLigne: 'Pas de réseau',
+  horsLigneTexte: 'Les cadeaux arrivent par Internet. Vérifie ta connexion et réessaie.',
+} as const;
+
+export const LOTO = {
+  choisis: 'Un grain par jour. Lequel fait pop ?',
+  grain: (n: number): string => `Grain ${n}`,
+  dore: 'Le grain doré ! Il n’y en a presque jamais.',
+  gagne: 'Pop ! C’est pour toi.',
+  gouter: 'Un goûter donne 5 coups en plus quand tu n’en as plus.',
+  demain: 'Reviens demain : un autre grain t’attend.',
+  guirlande: (n: number, total: number): string => `Guirlande : ${n} fleurs sur ${total}`,
+  bouquet: 'Guirlande finie !',
+} as const;
+
+export const RANGS = {
+  attente: 'Les scores arrivent…',
+  panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
+  seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
+  absent: {
+    semaine: 'Gagne un niveau pour entrer dans le classement.',
+    toujours: 'Gagne un niveau pour entrer dans le classement.',
+    puzzle: 'Gagne le puzzle du jour pour entrer dans le classement.',
+  },
+  doubler: (n: string, pseudo: string): string => `Encore ${n} points pour doubler ${pseudo}.`,
+  premier: 'Personne devant toi. Garde ta place !',
 } as const;

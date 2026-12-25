@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { pointsPop } from '@foliii/protocol';
 import {
   choisirCoup,
   commencer,
+  grainesGagnees,
+  RECETTE,
+  continuer,
   coupsPossibles,
   creerNiveau,
+  numeroPuzzle,
   DEBUT,
   coupsEnPlus,
   jouer,
   noter,
   place,
-  pointsDe,
   relire,
   CASES,
   type Aliment,
@@ -223,7 +227,7 @@ describe('la progression', () => {
     expect(p).toMatchObject({ niveau: 2, graines: [3], scores: [500] });
     p = noter(p, finie(1, 'gagne', 300));
     expect(p).toMatchObject({ niveau: 2, scores: [500] });
-    expect(pointsDe(noter(p, finie(2, 'gagne', 100)))).toBe(600);
+    expect(pointsPop(noter(p, finie(2, 'gagne', 100)))).toBe(600);
   });
   it('trois échecs donnent des coups en plus, et la victoire remet à zéro', () => {
     let p = DEBUT;
@@ -236,5 +240,35 @@ describe('la progression', () => {
     expect(relire(JSON.stringify(p))).toEqual(p);
     for (const t of [null, '', '{}', '{"version":1,"niveau":5,"graines":[],"scores":[]}'])
       expect(relire(t)).toEqual(DEBUT);
+  });
+});
+
+describe('le puzzle du jour', () => {
+  it('est le même pour tous, change chaque jour et se gagne', () => {
+    const [a, b] = ['2026-12-25', '2026-12-26'].map((j) => creerNiveau(numeroPuzzle(j)));
+    expect(creerNiveau(numeroPuzzle('2026-12-25'))).toEqual(a);
+    expect(b!.grille).not.toEqual(a!.grille);
+    expect(b!.monde).not.toBe(a!.monde);
+  });
+  it('se fabrique vite, tous les jours d’un mois', () => {
+    for (let j = 1; j <= 28; j++) {
+      const n = creerNiveau(numeroPuzzle(`2027-02-${String(j).padStart(2, '0')}`));
+      expect(n.convives).toHaveLength(3);
+      expect(n.coups).toBeLessThanOrEqual(RECETTE.coups.max);
+    }
+  });
+  it('ne touche pas à la carte', () => {
+    const p = { ...commencer(creerNiveau(numeroPuzzle('2026-12-25'))), fin: 'gagne' as const };
+    expect(noter(DEBUT, p)).toBe(DEBUT);
+  });
+});
+
+describe('le goûter', () => {
+  it('fait repartir une partie perdue, et la gagner vaut une graine', () => {
+    const perdue = { ...commencer(creerNiveau(3)), coups: 0, fin: 'perdu' as const, score: 900 };
+    const p = continuer(perdue, 5);
+    expect(p).toMatchObject({ coups: 5, fin: null, score: 900 });
+    expect(coupsPossibles(p.grille).length).toBeGreaterThan(0);
+    expect(grainesGagnees({ ...p, coups: 30, fin: 'gagne' })).toBe(1);
   });
 });

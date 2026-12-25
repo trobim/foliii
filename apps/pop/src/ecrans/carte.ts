@@ -6,8 +6,8 @@ import { MONDES_NOMS } from '../textes';
 const PAS = 112;
 const DEVANT = 9;
 const DERRIERE = 14;
-/** Un peu de sol sous le premier niveau : le bouton Jouer ne le cache pas. */
-const SOL = 150;
+/** Un peu de sol sous le premier niveau : les boutons du bas ne le cachent pas. */
+const SOL = 300;
 const COULEURS: Readonly<Record<Monde, string>> = {
   jardin: '#b9d67c',
   neige: '#e9f2f8',
@@ -49,13 +49,18 @@ export class Carte {
     );
   }
 
+  /** Le niveau en cours, tel qu'il est dessiné. */
+  get niveau(): number {
+    return this.p?.niveau ?? 0;
+  }
+
   /** À appeler quand l'écran est visible : le niveau en cours arrive au milieu. */
   montrer(p: Progression): void {
     this.p = p;
     this.debut = Math.max(1, p.niveau - DERRIERE);
     this.dessiner();
     const ici = this.etages.querySelector<HTMLElement>('.ici');
-    if (ici) this.boite.scrollTop = ici.offsetTop - this.boite.clientHeight * 0.52;
+    if (ici) this.boite.scrollTop = ici.offsetTop - this.boite.clientHeight * 0.46;
   }
 
   private dessiner(): void {

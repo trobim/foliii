@@ -4,6 +4,7 @@ import {
   colonne,
   COLONNES,
   commencer,
+  continuer,
   jouer,
   ligne,
   LIGNES,
@@ -198,6 +199,20 @@ export class Scene {
       this.dernierGeste = this.temps;
     });
     this.demarrer();
+  }
+  /** Un goûter : la partie perdue repart avec des coups en plus. */
+  reprendre(coups: number): void {
+    const avant = this.partie;
+    if (avant?.fin !== 'perdu') return;
+    const partie = continuer(avant, coups);
+    this.partie = partie;
+    partie.grille.forEach((piece, i) => {
+      const v = piece && this.vues.get(piece.id);
+      if (v) [v.piece, v.l, v.c] = [piece, ligne(i), colonne(i)];
+    });
+    this.ecoute.compteurs(partie);
+    this.occupe = false;
+    this.dernierGeste = this.temps;
   }
   fermer(): void {
     this.partie = null;

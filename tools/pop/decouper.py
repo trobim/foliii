@@ -2,7 +2,7 @@
 
     python3 tools/pop/decouper.py <dossier des planches> .
 
-Les planches sont dans les fichiers du projet, `popcorn-pop/planches` (POP-S1 à POP-S8).
+Les planches sont dans les fichiers du projet, `popcorn-pop/planches` (POP-S1 à POP-S11).
 Demande numpy, Pillow et scipy.
 """
 
@@ -19,13 +19,14 @@ PORTAIL = RACINE / "apps/web/src/ui/images"
 IMAGES.mkdir(parents=True, exist_ok=True)
 
 
-def detourer(nom, reflets=False):
+def detourer(nom, reflets=False, seuil=190, largeur=90):
     """Enlève le fond magenta. Le champignon violet est proche du magenta : le seuil est haut, et
-    on ne corrige la couleur que sur le bord, sauf avec `reflets` (un dessin sans violet)."""
+    on ne corrige la couleur que sur le bord, sauf avec `reflets` (un dessin sans violet). Un fond
+    plus pâle demande un `seuil` plus bas."""
     a = np.asarray(Image.open(SOURCE / f"{nom}.png").convert("RGB")).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     magenta = np.minimum(r, b) - g
-    alpha = np.clip((190 - magenta) / 90, 0, 1)
+    alpha = np.clip((seuil - magenta) / largeur, 0, 1)
     bord = ndimage.binary_dilation(alpha < 0.5, iterations=4)
     trop = np.where(bord | reflets, np.clip(magenta - (6 if reflets else 20), 0, None), 0)
     # Le premier pixel du bord est toujours sali par le fond.
@@ -100,6 +101,22 @@ planche(
     240,
 )
 
+# Le fond de cette planche est un rose pâle, avec des ombres.
+rose = detourer("POP-S11-loto", seuil=48, largeur=22)
+rose.paste((0, 0, 0, 0), (0, 0, 40, 40))  # Un coin gris laissé par le rendu.
+for n, d in zip(
+    ["grain-ferme", "grain-pop", "grain-or", "etoile", "pousse", "fleur-rose", "fleur-blanche",
+     "cadeau", "marmite-pleine", "calendrier", "podium", "gouter"],
+    morceaux(rose, [4, 4, 4]),
+    strict=True,
+):
+    if n == "cadeau":
+        # Le ruban est du même rose que le fond : on rebouche le trou.
+        a = np.asarray(d).copy()
+        a[..., 3] = np.where(ndimage.binary_fill_holes(a[..., 3] > 100), 255, a[..., 3])
+        d = Image.fromarray(a, "RGBA")
+    ecrire(carre(d, 200), n)
+
 
 def entier(nom, reflets=False):
     img = detourer(nom, reflets)
@@ -110,6 +127,8 @@ def entier(nom, reflets=False):
 ecrire(entier("POP-S4-cageot").resize((900, 1056), Image.LANCZOS), "cageot")
 banc = entier("POP-S5-banc", True)
 ecrire(banc.resize((900, round(900 * banc.height / banc.width)), Image.LANCZOS), "banc")
+marmite = entier("POP-S10-marmite", True)
+ecrire(marmite.resize((900, round(900 * marmite.height / marmite.width)), Image.LANCZOS), "marmite")
 logo = entier("POP-S7-logo", True)
 ecrire(logo.resize((760, round(760 * logo.height / logo.width)), Image.LANCZOS), "logo")
 jardin = Image.open(SOURCE / "POP-S6-fond.png").convert("RGB")
