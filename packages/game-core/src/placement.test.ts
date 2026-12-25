@@ -1327,37 +1327,32 @@ describe('sauvegardes et ferme qui grandit', () => {
     expect(verifieTout(lue)).toBe(true);
   });
 
-  it.each(CABANES)(
-    'taille %i : toute sauvegarde relue est valide (propriété)',
-    (t) => {
-      fc.assert(
-        fc.property(
-          fc.array(
-            fc.record({
-              i: fc.integer({ min: -8, max: 15 }),
-              j: fc.integer({ min: -8, max: 15 }),
-              rotation: fc.oneof(fc.integer({ min: -1, max: 4 }), fc.constant(undefined)),
-            }),
-            { minLength: 5, maxLength: 5 },
-          ),
-          fc.subarray(['mangeoire', 'abreuvoir'] as AchatId[]),
-          (cases, objets) => {
-            const f = deTaille(t, ...objets);
-            const disposition = Object.fromEntries(
-              OBJETS_DEPLACABLES.map((o, k) => [o.id, cases[k]!]),
-            );
-            const lue = migrerFerme(JSON.parse(JSON.stringify({ ...f, disposition })));
-            expect(lue).not.toBeNull();
-            expect(verifieTout(lue!)).toBe(true);
-            expect(FermeSchema.safeParse(lue).success).toBe(true);
-          },
+  it.each(CABANES)('taille %i : toute sauvegarde relue est valide (propriété)', (t) => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            i: fc.integer({ min: -8, max: 15 }),
+            j: fc.integer({ min: -8, max: 15 }),
+            rotation: fc.oneof(fc.integer({ min: -1, max: 4 }), fc.constant(undefined)),
+          }),
+          { minLength: 5, maxLength: 5 },
         ),
-        { numRuns: 60 },
-      );
-      // Déjà plus de 4 s à elle seule pour la taille 14 : la limite de 5 s ne suffit pas en CI.
-    },
-    20_000,
-  );
+        fc.subarray(['mangeoire', 'abreuvoir'] as AchatId[]),
+        (cases, objets) => {
+          const f = deTaille(t, ...objets);
+          const disposition = Object.fromEntries(
+            OBJETS_DEPLACABLES.map((o, k) => [o.id, cases[k]!]),
+          );
+          const lue = migrerFerme(JSON.parse(JSON.stringify({ ...f, disposition })));
+          expect(lue).not.toBeNull();
+          expect(verifieTout(lue!)).toBe(true);
+          expect(FermeSchema.safeParse(lue).success).toBe(true);
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
 });
 
 /* ============================================================================
