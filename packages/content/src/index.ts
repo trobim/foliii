@@ -210,7 +210,7 @@ export const TEXTES = {
     sale: 'Ça commence à sentir le vieux foin ici… Un coup de balai ? 🧹',
     triste: '{nom} s’ennuie un peu. Un câlin, peut-être ? 🤗',
     toutVaBien: 'Tout le monde va bien. Belle gestion de ferme !',
-    /** Pour ce qui n'existe pas encore (Construire, Boutique). */
+    /** Pour ce qui n'existe pas encore (annonces). */
     bientot: 'Bientôt ! Ça se prépare en coulisses 🌵',
   },
   reactions: {
@@ -341,7 +341,6 @@ export const TEXTES = {
       bas: '!',
       champiPlein: '🍄',
       construire: '🔨',
-      boutique: '🏪',
       perou: '✈️',
     },
     /** Émojis qui s'envolent au-dessus du cochon d'Inde dans la scène. */
@@ -360,7 +359,6 @@ export const TEXTES = {
     /** Gros bouton « + » en bas à droite (nom accessible). */
     plus: 'Plus d’actions',
     construire: 'Construire',
-    boutique: 'Boutique',
     /** Bouton de Piquou en haut à gauche : il ouvre l'aide des gestes. */
     aide: 'Aide de Piquou',
     aideTitre: 'Comment jouer ?',

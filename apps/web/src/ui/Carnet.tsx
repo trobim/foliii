@@ -27,6 +27,7 @@ import {
   pagesEnOrdre,
   rareteDe,
 } from './carnet';
+import { EnTete } from './Fenetre';
 import { IconeCadenas, IconeRetour } from './Icones';
 import { Illustration } from './Illustrations';
 import { remplir, TI } from './textes';
@@ -142,19 +143,13 @@ export function Carnet({ ferme, maintenant, nouvelles, onFermer }: Props) {
         aria-label={TI.carnet}
         tabIndex={-1}
       >
-        <header className="carnet-tete">
-          <button
-            type="button"
-            className="bouton rond carnet-fermer"
-            aria-label={TI.fermerCarnet}
-            onClick={onFermer}
-          >
-            <IconeRetour />
-          </button>
-          <h2 className="carnet-titre">
-            <Illustration emoji={TI.emojis.carnet} classe="carnet-titre-icone" />
-            {TI.carnet}
-          </h2>
+        <EnTete
+          titre={TI.carnet}
+          icone={<Illustration emoji={TI.emojis.carnet} classe="fenetre-icone" />}
+          nomFermer={TI.fermerCarnet}
+          onFermer={onFermer}
+        />
+        <div className="carnet-tete">
           <div
             className="carnet-completion"
             role="meter"
@@ -173,7 +168,7 @@ export function Carnet({ ferme, maintenant, nouvelles, onFermer }: Props) {
               />
             </span>
           </div>
-        </header>
+        </div>
 
         {page ? (
           <DetailPage

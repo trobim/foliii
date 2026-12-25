@@ -967,6 +967,19 @@ export const TEXTES_MARCHE = {
   constructions: {
     confort: '+{n} confort',
     deplacer: 'Déplacer',
+    /** Les trois onglets (rayons) de « Construire », et le titre de ce qu'on a déjà. */
+    rayons: { jouets: 'Jouets', utile: 'Utile', terrain: 'Terrain' },
+    dejaLa: 'Déjà dans ta ferme',
+    toutAchete: 'Tu as tout ici. Bravo !',
+    /** Ce qu'un achat apporte, en deux ou trois mots. */
+    avantages: {
+      places: '+{n} places',
+      nid: '+1 nid',
+      gardeManger: '{n} places',
+      pot: '+1 pot',
+      satiete: 'Foin à volonté',
+      hydratation: 'Eau à volonté',
+    },
   },
   /** Garder ou ne plus garder (menu du cochon d'Inde). */
   garder: {

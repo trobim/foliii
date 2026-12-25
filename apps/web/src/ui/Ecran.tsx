@@ -281,7 +281,7 @@ import {
   type NouvelleEntree,
 } from './journal';
 import { nombreALire } from './amis';
-import { Reglages } from './Reglages';
+import { BoutonReglages, Reglages } from './Reglages';
 import { santeBarre } from './santeBarre';
 import {
   EFFETS_PAR_DEFAUT,
@@ -1570,10 +1570,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     );
     setAchatOuvert(null);
     setCoteAchat(null);
+    // Acheté depuis « Construire » : la fenêtre se ferme, on voit la ferme changer.
+    if (r.ok) setCatalogue(false);
     // J6 : une construction (ou un petit pot) achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
     // Piquou dit le message d'achat.
     if (r.ok && (estConstruction(achatOuvert) || estPot(achatOuvert))) {
-      setCatalogue(false);
       setSalue(false);
       dire(texteDe(r.message));
       retenirAstuce();
@@ -2240,6 +2241,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     aideOuverte ||
     carnet !== null ||
     catalogue ||
+    achatOuvert !== null ||
+    confirmation !== null ||
+    dialogue !== null ||
     carteCompte !== null ||
     compte.choix !== null ||
     courrier !== null ||
@@ -2894,11 +2898,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         </div>
       </div>
 
-      <div className={coin(reglagesOuverts, 'haut-droite')}>
-        <Reglages
+      <div className={coin(false, 'haut-droite')}>
+        <BoutonReglages
           ouvert={reglagesOuverts}
-          onBasculer={() => {
-            setReglagesOuverts((o) => !o);
+          onOuvrir={() => {
+            setReglagesOuverts(true);
             setPlusOuvert(false);
             setAideOuverte(false);
             setMenuNid(null);
@@ -2906,23 +2910,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setMenuCabane(null);
             setConfier(null);
           }}
-          onFermer={() => setReglagesOuverts(false)}
-          mouvementReduit={mouvementReduit}
-          imposeParSysteme={systemeReduit}
-          onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
-          effets={reglages.effets}
-          onEffets={(v) => changerReglage({ effets: v })}
-          volumeMusique={reglages.volumeMusique}
-          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
-          musique={reglages.musique}
-          onMusique={(m) => changerReglage({ musique: m })}
-          joueur={compte.joueur}
-          sauvegarde={compte.etat}
-          onCompte={() => ouvrirCarteCompte('compte')}
-          onAvis={() => ouvrirCarteCompte('avis')}
-          onAdmin={() => ouvrirCarteCompte('admin')}
-          onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
-          onTuto={tutoRevoir}
         />
       </div>
 
@@ -3109,12 +3096,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
               return;
             }
             setAideOuverte(false);
-            if (entree === 'construire') {
-              setSelectionId(null);
-              setCatalogue(true);
-              return;
-            }
-            dire(TEXTES.cactus.bientot);
+            setSelectionId(null);
+            setCatalogue(true);
           }}
         />
       </div>
@@ -3351,6 +3334,27 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       )}
 
+      {reglagesOuverts && (
+        <Reglages
+          onFermer={() => setReglagesOuverts(false)}
+          mouvementReduit={mouvementReduit}
+          imposeParSysteme={systemeReduit}
+          onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
+          effets={reglages.effets}
+          onEffets={(v) => changerReglage({ effets: v })}
+          volumeMusique={reglages.volumeMusique}
+          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
+          musique={reglages.musique}
+          onMusique={(m) => changerReglage({ musique: m })}
+          joueur={compte.joueur}
+          sauvegarde={compte.etat}
+          onCompte={() => ouvrirCarteCompte('compte')}
+          onAvis={() => ouvrirCarteCompte('avis')}
+          onAdmin={() => ouvrirCarteCompte('admin')}
+          onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
+          onTuto={tutoRevoir}
+        />
+      )}
       {carteCompte === 'compte' && (
         <Compte
           api={compte.api}

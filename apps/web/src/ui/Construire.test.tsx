@@ -10,7 +10,17 @@ import {
   type Achat,
 } from '@foliii/content';
 import { agir, etatAchat, type Ferme } from '@foliii/game-core';
-import { achatConstruction, Catalogue, idsCatalogue, pointsConfort, TC } from './Construire';
+import {
+  achatConstruction,
+  avantagesDe,
+  Catalogue,
+  idsRayon,
+  pointsConfort,
+  rayonDe,
+  RAYONS,
+  TC,
+  type Rayon,
+} from './Construire';
 import { aUneIllustration } from './Illustrations';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 import { CarteAchat, DESSIN_ACHAT } from './MarcheCartes';
@@ -35,8 +45,10 @@ function acheter(f: Ferme, achat: (typeof CONSTRUCTIONS)[number]): Ferme {
   return r.ferme;
 }
 
-const catalogue = (f: Ferme) =>
-  renderToStaticMarkup(<Catalogue ferme={f} onChoisir={rien} onFermer={rien} />);
+const catalogue = (f: Ferme, rayon: Rayon = 'jouets') =>
+  renderToStaticMarkup(
+    <Catalogue ferme={f} onChoisir={rien} onFermer={rien} rayonDepart={rayon} />,
+  );
 
 /** La carte du catalogue d'une construction (le <li> entier). */
 const carte = (html: string, id: string) =>
@@ -47,8 +59,7 @@ describe('catalogue « Construire » (J6)', () => {
     expect(CONSTRUCTIONS).toHaveLength(6);
     const html = catalogue(niveau5(1000));
     const ordre = [...html.matchAll(/data-testid="construction-(\w+)"/g)].map((m) => m[1]);
-    // Puis le prochain petit pot (voir plus bas).
-    expect(ordre).toEqual([...CONSTRUCTIONS, 'pot3']);
+    expect(ordre).toEqual([...CONSTRUCTIONS]);
     for (const id of CONSTRUCTIONS) {
       expect(VIGNETTES_CONSTRUCTION[id]).toBeTruthy();
       expect(carte(html, id)).toContain(achatConstruction(id).nom);
@@ -71,23 +82,22 @@ describe('catalogue « Construire » (J6)', () => {
     expect(carte(html, 'aireJeu')).toContain(TC.confort(14));
   });
 
-  it('disponible : prix et Acheter actif ; un seul mot par bouton', () => {
+  it('disponible : le prix est sur le bouton, actif', () => {
     const html = catalogue(niveau5(1000));
     const c = carte(html, 'cachetteMaison');
     expect(c).toContain('data-etat="disponible"');
-    expect(c).toContain(`${achatConstruction('cachetteMaison').prix} pièces`);
-    const bouton = c.match(/<button[^>]*>([^<]*)<\/button>/);
-    expect(bouton?.[1]).toBe(L.acheter);
-    expect(bouton?.[0]).not.toContain('disabled');
-    expect(L.acheter.split(' ')).toHaveLength(1);
+    const bouton = c.match(/<button[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
+    expect(bouton).toContain(`>${achatConstruction('cachetteMaison').prix}<`);
+    expect(bouton).toContain(`${L.acheter}, ${achatConstruction('cachetteMaison').prix} pièces`);
+    expect(bouton).not.toContain('disabled');
   });
 
-  it('pas assez de pièces : « Encore N pièces » et Acheter grisé', () => {
+  it('pas assez de pièces : « Encore N pièces » et bouton grisé', () => {
     const html = catalogue(niveau5(45));
     const c = carte(html, 'aireJeu');
     expect(c).toContain('data-etat="pasAssez"');
     expect(c).toContain('Encore 75 pièces');
-    expect(c).toMatch(/<button[^>]*disabled[^>]*>Acheter<\/button>/);
+    expect(c).toMatch(/<button[^>]*disabled/);
   });
 
   it('niveau trop bas : cadenas « Niveau 5 », pas de bouton Acheter', () => {
@@ -115,13 +125,14 @@ describe('catalogue « Construire » (J6)', () => {
     expect(c).not.toContain('<button');
   });
 
-  it('déjà acheté : « Déjà installé », sans prix ni bouton', () => {
-    const f = acheter(niveau5(1000), 'jouets');
-    const c = carte(catalogue(f), 'jouets');
-    expect(c).toContain('data-etat="achete"');
-    expect(c).toContain(L.dejaAchete);
-    expect(c).not.toContain('<button');
-    expect(c).not.toContain('pièces');
+  it('déjà acheté : en bas, dans « Déjà dans ta ferme », sans prix ni bouton', () => {
+    const html = catalogue(acheter(niveau5(1000), 'jouets'));
+    expect(carte(html, 'jouets')).toBe('');
+    const deja = html.match(/<li data-testid="deja-jouets">[\s\S]*?<\/li>/)?.[0] ?? '';
+    expect(deja).toContain(achatConstruction('jouets').nom);
+    expect(deja).not.toContain('<button');
+    expect(html.indexOf('deja-jouets')).toBeGreaterThan(html.lastIndexOf('construction-aireJeu'));
+    expect(html).toContain(TEXTES_MARCHE.constructions.dejaLa);
   });
 
   it('la carte d’achat d’une construction montre sa vignette (pas l’icône de la cabane)', () => {
@@ -182,24 +193,39 @@ describe('la réserve dans « Construire » (appui long → Ranger)', () => {
   });
 });
 
-describe('petits pots dans « Construire »', () => {
-  it('le prochain pot seulement, après les constructions ; plus rien quand les quatre sont là', () => {
+describe('les onglets de « Construire »', () => {
+  it('chaque achat du jeu est dans un onglet, avec un dessin et ce qu’il apporte', () => {
+    for (const a of ACHATS) {
+      expect(RAYONS).toContain(rayonDe(a));
+      expect(aUneIllustration(DESSIN_ACHAT[a.id]), a.id).toBe(true);
+      expect(avantagesDe(a).length, a.id).toBeGreaterThan(0);
+      for (const v of avantagesDe(a)) {
+        expect(aUneIllustration(v.emoji), v.texte).toBe(true);
+        expect(v.texte).not.toContain('{');
+      }
+    }
+    expect(rayonDe(achatConstruction('tunnel'))).toBe('jouets');
+    expect(rayonDe(ACHATS.find((a) => a.id === 'mangeoire')!)).toBe('utile');
+    expect(rayonDe(ACHATS.find((a) => a.id === 'enclos')!)).toBe('terrain');
+  });
+
+  it('achats à étages : seulement le prochain à acheter, et le dernier déjà acheté', () => {
     let f = niveau5(1000);
-    expect(idsCatalogue(f)).toEqual([...CONSTRUCTIONS, 'pot3']);
-    const html = catalogue(f);
-    const ordre = [...html.matchAll(/data-testid="construction-(\w+)"/g)].map((m) => m[1]);
-    expect(ordre).toEqual([...CONSTRUCTIONS, 'pot3']);
-    const c = carte(html, 'pot3');
-    expect(c).toContain(ACHATS.find((a) => a.id === 'pot3')!.nom);
-    expect(c).toContain(ACHATS.find((a) => a.id === 'pot3')!.pitch);
-    expect(c).toContain('data-etat="disponible"');
-    for (const pot of POTS_ACHETABLES) {
-      expect(idsCatalogue(f).at(-1)).toBe(pot);
+    const pots = (l: readonly string[]) =>
+      l.filter((id) => (POTS_ACHETABLES as readonly string[]).includes(id));
+    expect(pots(idsRayon(f, 'utile').aAcheter)).toEqual(['pot3']);
+    expect(pots(idsRayon(f, 'utile').deja)).toEqual([]);
+    for (const [i, pot] of POTS_ACHETABLES.entries()) {
       const r = agir(f, { type: 'acheter', achat: pot }, T0);
       expect(r.ok, pot).toBe(true);
       f = r.ferme;
+      expect(pots(idsRayon(f, 'utile').deja)).toEqual([pot]);
+      expect(pots(idsRayon(f, 'utile').aAcheter)).toEqual(POTS_ACHETABLES.slice(i + 1, i + 2));
     }
-    expect(idsCatalogue(f)).toEqual([...CONSTRUCTIONS]);
+    // Le terrain : « cabane » achetée, la taille d'après attend son niveau.
+    expect(idsRayon(f, 'terrain').deja).toEqual(['cabane']);
+    expect(carte(catalogue(f, 'terrain'), 'cabaneEtage')).toContain('avec-cadenas');
+    expect(carte(catalogue(f, 'terrain'), 'cabaneManoir')).toBe('');
   });
 
   it('les pots et les agrandissements du garde-manger ont leur dessin sur la carte d’achat', () => {

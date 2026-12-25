@@ -1360,11 +1360,7 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
   }) => {
     await ouvrir(page);
     await bouton(page, 'Réglages').click();
-    const reglages = () => page.getByRole('region', { name: 'Réglages' });
-    const sons = reglages().getByRole('button', { name: 'Sons' });
-    await expect(sons).toHaveAttribute('aria-expanded', 'false');
-    await sons.click();
-    await expect(sons).toHaveAttribute('aria-expanded', 'true');
+    const reglages = () => page.getByRole('dialog', { name: 'Réglages' });
     const effets = reglages().getByRole('slider', { name: 'Effets' });
     await expect(effets).toHaveValue('30');
     await expect(reglages().getByRole('slider', { name: 'Musique' })).toHaveValue('10');
@@ -1377,7 +1373,6 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     await page.reload();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
     await bouton(page, 'Réglages').click();
-    await reglages().getByRole('button', { name: 'Sons' }).click();
     await expect(reglages().getByRole('slider', { name: 'Effets' })).toHaveValue('0');
     await expect(reglages().getByRole('button', { name: 'Aucune' })).toHaveAttribute(
       'aria-pressed',

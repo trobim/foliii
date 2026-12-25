@@ -1,9 +1,8 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   ACHATS,
   CONSTRUCTIONS,
   NOURRITURES,
-  POTS_ACHETABLES,
   TEXTES_MARCHE,
   TEXTES_RESERVE,
   type Achat,
@@ -12,12 +11,18 @@ import {
   type ObjetId,
 } from '@foliii/content';
 import { etatAchat, reserveDe, type EtatAchat, type Ferme } from '@foliii/game-core';
-import { IconeFermer } from './Icones';
-import { ICONES_CULTURES, ICONES_MARCHE, ICONES_OBJET, Illustration } from './Illustrations';
+import { EnTete } from './Fenetre';
+import {
+  ICONES_CULTURES,
+  ICONES_MARCHE,
+  ICONES_OBJET,
+  ICONES_TUTO,
+  Illustration,
+} from './Illustrations';
 import { nomObjet } from './deplacement';
-import { ligneEtatAchat } from './MarcheCartes';
+import { DESSIN_ACHAT, ligneEtatAchat } from './MarcheCartes';
 import { remplir, TI } from './textes';
-import { VIGNETTES_CONSTRUCTION } from './constructions';
+import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 
 const L = TEXTES_MARCHE.libelles;
 
@@ -39,30 +44,59 @@ function achatDe(id: AchatId): Achat {
   return ACHATS.find((a) => a.id === id) ?? ACHATS[0]!;
 }
 
-const estPotAchetable = (id: AchatId) => (POTS_ACHETABLES as readonly AchatId[]).includes(id);
+/** Les trois onglets de « Construire ». */
+export const RAYONS = ['jouets', 'utile', 'terrain'] as const;
+export type Rayon = (typeof RAYONS)[number];
+
+/** L'onglet d'un achat : il se lit dans ses données, un nouvel achat trouve sa place tout seul. */
+export function rayonDe(achat: Achat): Rayon {
+  if (achat.effet.genre === 'confort') return 'jouets';
+  return achat.effet.genre === 'places' ? 'terrain' : 'utile';
+}
 
 /**
- * Les cartes du catalogue : les constructions (ordre de CONSTRUCTIONS), puis le prochain petit pot
- * à acheter (un seul à la fois, dans l'ordre de POTS_ACHETABLES ; aucun quand les quatre sont là).
+ * Ce que montre un onglet : à acheter (d'un achat à étages, seulement le prochain), puis ce qu'on
+ * a déjà (d'un achat à étages, seulement le dernier).
  */
-export function idsCatalogue(ferme: Ferme): AchatId[] {
-  const pot = POTS_ACHETABLES.find((p) => etatAchat(ferme, p).etat !== 'achete');
-  return [...CONSTRUCTIONS, ...(pot ? [pot] : [])];
+export function idsRayon(ferme: Ferme, rayon: Rayon): { aAcheter: AchatId[]; deja: AchatId[] } {
+  const achats = ACHATS.filter((a) => rayonDe(a) === rayon);
+  const pris = (id: AchatId) => etatAchat(ferme, id).etat === 'achete';
+  return {
+    aAcheter: achats
+      .filter((a) => !pris(a.id) && (a.requiert === undefined || pris(a.requiert)))
+      .map((a) => a.id),
+    deja: achats
+      .filter((a) => pris(a.id) && !achats.some((b) => b.requiert === a.id && pris(b.id)))
+      .map((a) => a.id),
+  };
+}
+
+/** Ce qu'un achat apporte : un dessin et deux ou trois mots chacun. */
+export function avantagesDe(achat: Achat): { emoji: string; texte: string }[] {
+  const e = achat.effet;
+  const A = EN_PLUS.avantages;
+  switch (e.genre) {
+    case 'confort':
+      return [{ emoji: ICONES_MARCHE.confort, texte: TC.confort(e.points) }];
+    case 'places':
+      return [
+        { emoji: ICONES_MARCHE.cabane, texte: remplir(A.places, { n: e.placesEnPlus }) },
+        ...(e.nidsEnPlus ? [{ emoji: ICONES_TUTO.nid, texte: A.nid }] : []),
+      ];
+    case 'gardeManger':
+      return [{ emoji: ICONES_CULTURES.panier, texte: remplir(A.gardeManger, { n: e.places }) }];
+    case 'pot':
+      return [{ emoji: ICONES_TUTO.carotte, texte: A.pot }];
+    case 'besoinAuto':
+      return [{ emoji: DESSIN_ACHAT[achat.id], texte: A[e.besoin] }];
+    case 'bientot':
+      return [];
+  }
 }
 
 /** Points de confort d'une construction (0 si son effet n'en donne pas). */
 export function pointsConfort(achat: Achat): number {
   return achat.effet.genre === 'confort' ? achat.effet.points : 0;
-}
-
-/** « ❤ +5 confort » : le cœur dessiné et le texte court. */
-function Confort({ points }: { points: number }) {
-  return (
-    <p className="construction-confort">
-      <Illustration emoji={ICONES_MARCHE.confort} classe="construction-coeur" />
-      {TC.confort(points)}
-    </p>
-  );
 }
 
 /* ============================================================================
@@ -76,6 +110,8 @@ interface CatalogueProps {
   /** « Sortir » un objet de la réserve : il revient dans la ferme, à poser (Tourner, OK). */
   onSortir?: ((objet: ObjetId) => void) | undefined;
   onFermer: () => void;
+  /** Onglet ouvert au départ (« Jouets » par défaut). */
+  rayonDepart?: Rayon;
 }
 
 /** Dessin d'un objet de la réserve : la vignette d'une construction, sinon une illustration. */
@@ -153,8 +189,24 @@ function Reserve({
   );
 }
 
-/** Une carte du catalogue : vignette, nom, confort, puis prix et Acheter, ou l'état. */
-function CarteCatalogue({
+/** Le dessin d'un achat : sa vignette 3D (constructions), sinon une illustration. */
+function DessinAchat({ id }: { id: AchatId }) {
+  return estConstruction(id) ? (
+    <img
+      className="construction-vignette"
+      src={VIGNETTES_CONSTRUCTION[id]}
+      alt=""
+      width={256}
+      height={256}
+      draggable={false}
+    />
+  ) : (
+    <Illustration emoji={DESSIN_ACHAT[id]} classe="construction-vignette" />
+  );
+}
+
+/** Une ligne à acheter : dessin, nom, ce que ça apporte, et le prix sur le bouton (ou l'état). */
+function LigneAchat({
   achat,
   etat,
   onChoisir,
@@ -164,80 +216,69 @@ function CarteCatalogue({
   onChoisir: () => void;
 }) {
   const idNom = useId();
-  const id = achat.id;
-  const pot = estPotAchetable(id);
   const ligne = ligneEtatAchat(etat);
-  const verrou = etat.etat === 'niveau' || etat.etat === 'requiert';
-  const achete = etat.etat === 'achete';
+  const verrou = ligne?.cadenas === true;
   const prix = etat.etat === 'disponible' || etat.etat === 'pasAssez';
   return (
     <li
       className={`construction etat-${etat.etat}`}
-      data-testid={`construction-${id}`}
+      data-testid={`construction-${achat.id}`}
       data-etat={etat.etat}
     >
-      <span className="construction-dessin">
-        {pot ? (
-          <Illustration emoji={ICONES_CULTURES.pot} classe="construction-vignette" />
-        ) : (
-          <img
-            className="construction-vignette"
-            src={VIGNETTES_CONSTRUCTION[id as ConstructionId]}
-            alt=""
-            width={256}
-            height={256}
-            draggable={false}
-          />
-        )}
-        {verrou && <Illustration emoji={ICONES_MARCHE.cadenas} classe="construction-cadenas" />}
-      </span>
-      <h3 id={idNom} className="construction-nom">
-        {achat.nom}
-      </h3>
-      {pot ? (
-        <p className="construction-confort">{achat.pitch}</p>
-      ) : (
-        <Confort points={pointsConfort(achat)} />
-      )}
-      <div className="construction-bas">
-        {prix && (
-          <p className="construction-prix">
-            <Illustration emoji={ICONES_MARCHE.piece} classe="construction-piece" />
-            {remplir(L.prix, { n: achat.prix })}
+      <DessinAchat id={achat.id} />
+      <div className="construction-texte">
+        <h3 id={idNom} className="construction-nom">
+          {achat.nom}
+        </h3>
+        {avantagesDe(achat).map((a) => (
+          <p key={a.texte} className="construction-avantage">
+            <Illustration emoji={a.emoji} classe="construction-coeur" />
+            {a.texte}
           </p>
-        )}
-        {ligne && (
-          <p
-            className={`construction-etat${verrou ? ' avec-cadenas' : ''}${achete ? ' installe' : ''}`}
-          >
-            {ligne.texte}
-          </p>
-        )}
-        {prix && (
-          <button
-            type="button"
-            className="bouton dialogue-bouton principal construction-acheter"
-            aria-describedby={idNom}
-            disabled={etat.etat !== 'disponible'}
-            onClick={onChoisir}
-          >
-            {L.acheter}
-          </button>
-        )}
+        ))}
+        {etat.etat === 'pasAssez' && <p className="construction-manque">{ligne?.texte}</p>}
       </div>
+      {prix ? (
+        <button
+          type="button"
+          className="bouton dialogue-bouton principal construction-acheter"
+          aria-describedby={idNom}
+          disabled={etat.etat !== 'disponible'}
+          onClick={onChoisir}
+        >
+          <Illustration emoji={ICONES_MARCHE.piece} classe="construction-piece" />
+          <span aria-hidden="true">{achat.prix}</span>
+          <span className="masque">
+            {L.acheter}, {remplir(L.prix, { n: achat.prix })}
+          </span>
+        </button>
+      ) : (
+        <p className={`construction-etat${verrou ? ' avec-cadenas' : ''}`}>
+          {verrou && <Illustration emoji={ICONES_MARCHE.cadenas} classe="construction-cadenas" />}
+          {ligne?.texte}
+        </p>
+      )}
     </li>
   );
 }
 
 /**
- * « + » → Construire : les constructions dans l'ordre de CONSTRUCTIONS, puis le prochain petit
- * pot (`idsCatalogue`), en grille (2 colonnes sur
- * téléphone, plus sur tablette), qui défile. Les états viennent tous de `etatAchat` (game-core).
- * Acheter ouvre la carte d'achat existante (pitch, prix, Plus tard / Acheter) : l'achat est
- * toujours confirmé.
+ * « + » → Construire : tout ce qui s'achète pour la ferme, en trois onglets (Jouets, Utile,
+ * Terrain). Une ligne par achat, prix sur le bouton, puis ce qu'on a déjà en petit. Les états
+ * viennent tous de `etatAchat` (game-core). Le prix ouvre la carte d'achat : l'achat est toujours
+ * confirmé.
  */
-export function Catalogue({ ferme, onChoisir, onSortir, onFermer }: CatalogueProps) {
+export function Catalogue({
+  ferme,
+  onChoisir,
+  onSortir,
+  onFermer,
+  rayonDepart = 'jouets',
+}: CatalogueProps) {
+  const [rayon, setRayon] = useState<Rayon>(rayonDepart);
   const reserve = reserveDe(ferme);
+  const { aAcheter, deja } = idsRayon(ferme, rayon);
+  const idBase = useId();
   const carte = useRef<HTMLDivElement>(null);
   useEffect(() => {
     carte.current?.focus();
@@ -253,37 +294,74 @@ export function Catalogue({ ferme, onChoisir, onSortir, onFermer }: CataloguePro
         tabIndex={-1}
         data-testid="catalogue"
       >
-        <header className="catalogue-tete">
-          <button
-            type="button"
-            className="bouton rond carnet-fermer"
-            aria-label={TI.fermer}
-            onClick={onFermer}
-          >
-            <IconeFermer />
-          </button>
-          <h2 className="carnet-titre">
-            <Illustration emoji={TI.emojis.construire} classe="carnet-titre-icone" />
-            {TI.construire}
-          </h2>
-          <p className="catalogue-pieces">
-            <Illustration emoji={ICONES_MARCHE.piece} classe="construction-piece" />
-            <span className="masque">{remplir(L.prix, { n: ferme.pieces })}</span>
-            <span aria-hidden="true">{ferme.pieces}</span>
-          </p>
-        </header>
-        <div className="carnet-panneau">
-          {onSortir && reserve.length > 0 && <Reserve objets={reserve} onSortir={onSortir} />}
-          <ul className="catalogue-grille">
-            {idsCatalogue(ferme).map((id) => (
-              <CarteCatalogue
-                key={id}
-                achat={achatDe(id)}
-                etat={etatAchat(ferme, id)}
-                onChoisir={() => onChoisir(id)}
-              />
-            ))}
-          </ul>
+        <EnTete
+          titre={TI.construire}
+          icone={<Illustration emoji={TI.emojis.construire} classe="fenetre-icone" />}
+          nomFermer={TI.fermer}
+          onFermer={onFermer}
+          gauche={
+            <p className="catalogue-pieces">
+              <Illustration emoji={ICONES_MARCHE.piece} classe="construction-piece" />
+              <span className="masque">{remplir(L.prix, { n: ferme.pieces })}</span>
+              <span aria-hidden="true">{ferme.pieces}</span>
+            </p>
+          }
+        />
+        <div className="carnet-onglets" role="tablist" aria-label={TI.construire}>
+          {RAYONS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="tab"
+              id={`${idBase}-${r}`}
+              aria-selected={rayon === r}
+              aria-controls={`${idBase}-panneau`}
+              className="bouton carnet-onglet"
+              onClick={() => setRayon(r)}
+            >
+              {EN_PLUS.rayons[r]}
+            </button>
+          ))}
+        </div>
+        <div
+          key={rayon}
+          id={`${idBase}-panneau`}
+          className="carnet-panneau"
+          role="tabpanel"
+          aria-labelledby={`${idBase}-${rayon}`}
+        >
+          {onSortir && rayon === 'jouets' && reserve.length > 0 && (
+            <Reserve objets={reserve} onSortir={onSortir} />
+          )}
+          {aAcheter.length > 0 ? (
+            <ul className="catalogue-liste">
+              {aAcheter.map((id) => (
+                <LigneAchat
+                  key={id}
+                  achat={achatDe(id)}
+                  etat={etatAchat(ferme, id)}
+                  onChoisir={() => onChoisir(id)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="catalogue-vide">{EN_PLUS.toutAchete}</p>
+          )}
+          {deja.length > 0 && (
+            <section aria-labelledby={`${idBase}-deja`}>
+              <h3 id={`${idBase}-deja`} className="catalogue-deja-titre">
+                {EN_PLUS.dejaLa}
+              </h3>
+              <ul className="catalogue-deja">
+                {deja.map((id) => (
+                  <li key={id} data-testid={`deja-${id}`}>
+                    <DessinAchat id={id} />
+                    {achatDe(id).nom}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
     </div>
