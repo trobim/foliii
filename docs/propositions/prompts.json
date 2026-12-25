@@ -2,32 +2,12 @@
  "contexte": "Artwork for an original children's game (ages 10 to 13). Style: exactly the soft needle-felt plush look of the references: matte wool fibres, chubby round shapes, warm soft light, no outlines, not paper. Popcorn is a guinea pig: white, blue-grey patches around both eyes, white stripe, pink ears and nose, no tail. The popcorn tricycle has exactly three wheels: one at the front, one on each side of the red and white popcorn cart behind Popcorn. ",
  "rendus": [
   {
-   "id": "TRI-12-gestes",
+   "id": "TRI-13-gestes",
    "ratio": "1:1",
    "references": [
-    "trike-feutrine.png",
-    "../rendus/TRI-8-feutrine-village.png"
+    "trike-route.png"
    ],
-   "texte": "One square picture showing four moments of the game, in a 2 by 2 grid of four rounded scenes separated by a cream band, each on the beige felt road with green felt borders, camera from high above as in the SECOND reference, the same tricycle as in the FIRST reference, large in each scene, no text, no interface. Top left: riding straight ahead, calm, popcorn neatly in the cart. Top right: leaning hard in a tight bend, one side wheel lifted off the ground, popcorn sliding to one side of the cart, Popcorn concentrated. Bottom left: slipping on a blue felt puddle, wobbling, some popcorn jumping out, Popcorn wide-eyed, a pigeon delighted with the fallen popcorn. Bottom right: the tricycle has gently tipped over on its side, a soft heap of popcorn everywhere, Popcorn sitting unhurt in the heap, laughing, a popcorn on the head. Funny and kind, never painful."
-  },
-  {
-   "id": "TRI-12-chargement",
-   "ratio": "9:16",
-   "references": [
-    "../rendus/TRI-8-feutrine-village.png",
-    "feutrine.png",
-    "logo-pop.png"
-   ],
-   "texte": "Loading screen of the game, vertical phone, edge to edge. In the upper third, the logo in puffy felt letters in the same spirit as the logo in the THIRD reference, on two lines, spelled exactly: POPCORN on the first line, TRICYCLE on the second line, slightly curved, cream and red felt with golden stitching, a small tricycle wheel hidden in the design. Below, a front three-quarter view of Popcorn happily pedaling the popcorn tricycle towards us down a flowery felt village road, popcorn flying out of the cart behind, a hedgehog and a frog cheering at the side with striped cones. At the bottom a calm grassy area, empty, for a loading bar, with a thick rounded cream felt bar half filled with golden popcorn. No other words."
-  },
-  {
-   "id": "TRI-12-fin",
-   "ratio": "9:16",
-   "references": [
-    "../rendus/TRI-8-feutrine-village.png",
-    "feutrine.png"
-   ],
-   "texte": "End of level screen of the game, vertical phone, edge to edge. Background: the felt village from high above, softly blurred. In the centre a big cream felt card with rounded corners and stitched edge, about 82% of the width. On the card from top to bottom: three big popcorn pieces in golden felt like three stars, the first two shiny gold, the third one pale grey felt; then Popcorn sitting proudly with a full striped popcorn cone, a hedgehog and a frog hugging Popcorn; then a line with a small striped cone icon and the text 12 / 14; then ONE large green felt button with rounded ends with the word OK in cream. A few felt confetti. No other text, no other button."
+   "texte": "CAMERA: from high above, BEHIND nothing: exactly the point of view of the FIRST reference. The tricycle rides UPWARDS on the picture: front wheel and blue handlebar at the TOP, then Popcorn's head seen from above (pink nose at the very front edge of the face towards the top, NO dot on the forehead), white back, then the square popcorn cart at the BOTTOM with one wheel on its left and one on its right. Never a front or side view. One square picture with four scenes in a 2 by 2 grid of rounded squares separated by cream bands. Each on the beige felt road with green felt borders, the same tricycle large in the middle. No text, no interface.\nTop left: riding straight up, calm, cart neatly full.\nTop right: turning right, the whole tricycle rotated about 35 degrees to the right, tilted so that the left cart wheel is lifted and casts a detached shadow, popcorn sliding to the left side of the cart.\nBottom left: the front wheel on a blue felt puddle, the tricycle rotated a little to the left, wobble, popcorn jumping out of the cart, Popcorn's eyes wide open, a happy pigeon beside pecking at fallen popcorn.\nBottom right: the cart has tipped over on its side, a big soft heap of popcorn all around, Popcorn sitting in the heap unhurt and laughing with one popcorn on the head. Funny and kind."
   }
  ]
 }
