@@ -19,11 +19,9 @@ async function pageDesJeux(page: Page): Promise<void> {
 test('le profil change la langue de tous les jeux @fumee', async ({ page }) => {
   await pageDesJeux(page);
   await page.getByRole('button', { name: /Essai/ }).click();
-  await expect(page.getByRole('button', { name: 'Français' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: 'Türkçe' }).click();
+  const choix = page.getByRole('combobox', { name: 'Langue' });
+  await expect(choix).toHaveValue('fr');
+  await choix.selectOption('Türkçe');
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
   await page.goto('/farm/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');

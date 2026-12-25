@@ -34,9 +34,7 @@
   "Artichaut effeuillé": "Artischocke gerupft",
   "Ici tu pèses deux fois moins lourd. Saute très haut : l’Empereur Chou attend au bout.": "Hier wiegst du nur halb so viel. Spring ganz hoch: Am Ende wartet Kaiser Kohl.",
   "Chou en salade": "Krautsalat",
-  "Le Roi est cuit, bravo ! Mais au loin, un train siffle…": "Der König ist gar, bravo! Aber in der Ferne pfeift ein Zug…",
   "Le ciel est à nous ! Mais tout là-haut, une base spatiale clignote…": "Der Himmel gehört uns! Aber ganz oben blinkt eine Raumstation…",
-  "La couronne est tombée, le foin est sauvé, et toute la galaxie chante du metal. Bravo !": "Die Krone ist gefallen, das Heu ist gerettet, und die ganze Galaxie singt Metal. Bravo!",
   "Mission réussie ! Une arme pour toi.": "Mission geschafft! Eine Waffe für dich.",
   "EN AVANT !": "VORWÄRTS!",
   "ARME PLUS FORTE !": "STÄRKERE WAFFE!",
@@ -101,7 +99,6 @@
   "Score": "Punkte",
   "Temps de jeu": "Spielzeit",
   "Effacer la partie de {nom}": "Spiel mit {nom} löschen",
-  "Héros mystère": "Geheimer Held",
   "{n} sur {total}": "{n} von {total}",
   "MONDE {n}": "WELT {n}",
   "{n} citrouilles sur 3": "{n} von 3 Kürbissen",
@@ -170,5 +167,14 @@
   "Boss": "Boss",
   "Un nouveau boss battu, et ton arme devient plus forte pour toujours.": "Besiege einen neuen Boss, und deine Waffe wird für immer stärker.",
   "MENU": "MENÜ",
-  "AIDE": "HILFE"
+  "AIDE": "HILFE",
+  "Brûle tout de près. Saut deux fois : elle fonce !": "Verbrennt alles aus der Nähe. Zweimal springen: Sie stürmt los!",
+  "Gèle et grimpe dessus. Saut deux fois : il glisse !": "Friert ein und klettert drauf. Zweimal springen: Er rutscht!",
+  "Bats le Roi Citrouille au volcan, et Mimou te rejoint !": "Besieg den Kürbiskönig im Vulkan, und Mimou kommt zu dir!",
+  "Bats l’Empereur Chou dans l’espace, et Poupi te rejoint !": "Besieg Kaiser Kohl im Weltall, und Poupi kommt zu dir!",
+  "{nom}, à débloquer": "{nom}, noch gesperrt",
+  "Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…": "Der König ist gar, und Mimou gehört jetzt zu deinen Helden! In der Ferne pfeift ein Zug…",
+  "Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.": "Das Heu ist gerettet, und Poupi gehört jetzt zu deinen Helden! Die ganze Galaxie singt Metal.",
+  "Nouveau : des flammes géantes !": "Neu: Riesenflammen!",
+  "Nouveau : une boule géante qui roule sur tout le monde !": "Neu: eine Riesenkugel, die alle überrollt!"
 }

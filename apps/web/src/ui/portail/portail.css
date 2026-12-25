@@ -72,54 +72,79 @@
   height: 36px;
 }
 
+/* La petite flèche dit seulement si les jeux sont gardés sur l'appareil. */
 .portail-hors-ligne {
-  margin: 0;
-  font-size: var(--texte-normal);
-  text-align: center;
+  display: flex;
+  flex: none;
+  opacity: 0.45;
 }
 
-/* Une seule colonne, même sur un téléphone couché : les langues s'y mettent sur une ligne. */
+.portail-hors-ligne svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.portail-hors-ligne.pret {
+  color: var(--couleur-vert-fonce);
+  opacity: 1;
+}
+
+/* Une seule colonne, même sur un téléphone couché. */
 .fenetre-compte {
   display: flex;
   width: min(100%, 420px);
 }
 
-.portail-langues {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--espace-1);
-}
-
+/* La langue de tous les jeux : une liste déroulante, le choix s'ouvre dans la liste du téléphone. */
 .portail-langue {
-  min-height: 48px;
-  padding: 0 var(--espace-2);
+  position: relative;
+}
+
+.portail-langue select {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 44px;
+  font: inherit;
   font-size: var(--texte-normal);
+  font-weight: 800;
+  color: inherit;
+  cursor: pointer;
   background: var(--couleur-creme-fonce);
-  border: 3px solid transparent;
+  border: 0;
   border-radius: var(--rayon-rond);
+  appearance: none;
 }
 
-.portail-langue:first-child {
-  grid-column: 1 / -1;
+.portail-langue select:focus-visible {
+  outline: 3px solid var(--couleur-vert-fonce);
+  outline-offset: 2px;
 }
 
-.portail-langue[aria-pressed='true'] {
-  background: var(--couleur-vert-clair);
-  border-color: var(--couleur-vert-fonce);
+.portail-langue svg {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  transform: translateY(-50%);
 }
 
-@media (min-width: 640px) and (max-height: 599.98px) {
-  .fenetre-compte {
-    width: min(100%, 640px);
-  }
+.portail-globe {
+  left: 14px;
+}
 
-  .portail-langues {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .portail-langue:first-child {
-    grid-column: auto;
-  }
+.portail-chevron {
+  right: 14px;
 }
 
 .portail-jeux {

@@ -6,6 +6,7 @@ import {
   finir,
   forceArme,
   fusionner,
+  herosOuvert,
   mondeDe,
   MONDES,
   JARDIN,
@@ -28,6 +29,19 @@ const gagne = (options: Partial<Monde> = {}): Monde => ({
 });
 
 describe('la progression', () => {
+  it('Mimou se gagne au volcan, Poupi dans l’espace, et pour toutes les parties', () => {
+    const finies = finir(partie, 'volcan', gagne());
+    const neuve = { ...partie, id: '22222222-2222-4222-8222-222222222222' };
+    expect(herosOuvert('popcorn', [])).toBe(true);
+    expect(herosOuvert('mimou', [neuve, null])).toBe(false);
+    expect(herosOuvert('mimou', [neuve, finies])).toBe(true);
+    expect(herosOuvert('poupi', [neuve, finies])).toBe(false);
+    expect(herosOuvert('poupi', [finir(finies, 'espace', gagne())])).toBe(true);
+    // Partie effacée : l'appareil s'en souvient ; et celle qui le joue déjà le garde.
+    expect(herosOuvert('mimou', [null], ['mimou'])).toBe(true);
+    expect(herosOuvert('mimou', [{ ...neuve, heros: 'mimou' }])).toBe(true);
+  });
+
   it('rejouer le potager garde la partie commencée dans la serre', () => {
     const serre = noter(finir(partie, 'potager', gagne()), 'serre', gagne({ reprise: 4 }));
     expect(noter(serre, 'potager', gagne({ reprise: 1 })).enCours).toEqual(serre.enCours);

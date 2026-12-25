@@ -98,18 +98,37 @@ sauver(volcan.resize((276, 124), Image.Resampling.LANCZOS), "vue-volcan")
 train = rendu("monde2/M2-1-train").crop((40, 120, 508, 330))
 sauver(train.resize((276, 124), Image.Resampling.LANCZOS), "vue-train")
 # Le monde 2 : la flotte (sans le vieux chapeau du capitaine), puis les boss.
-for nom, planche, cadre in (
+for nom, source, cadre in (
     ("pirates", "M2-2-pirates", (230, 150, 772, 393)),
     ("marais", "M2-3-marais", (946, 26, 1376, 219)),
     ("usine", "M2-5-usine", (946, 90, 1376, 283)),
     ("ciel", "M2-4-ciel", (820, 80, 1290, 291)),
     ("espace", "M2-6-espace", (946, 36, 1376, 229)),
 ):
-    vue = rendu(f"monde2/{planche}").crop(cadre)
+    vue = rendu(f"monde2/{source}").crop(cadre)
     sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
 fiches = rendu("PM-8b-heros")
-sauver(fiches.crop((808, 366, 958, 528)), "ombre-1")
-sauver(fiches.crop((1101, 366, 1251, 528)), "ombre-2")
+# Mimou et Poupi : portrait, ombre sous cadenas tant qu'ils sont à gagner, petite tête, victoire.
+serrure = Image.open(SORTIE / "cadenas.webp").convert("RGBA").resize((66, 88))
+for nom, cadre, haut, tete in (
+    ("mimou", (256, 110, 864, 555), 34, (366, 56, 742, 446)),
+    ("poupi", (186, 112, 814, 572), 34, (276, 46, 720, 436)),
+):
+    plein = sans_magenta(planche(f"MH-{nom}-plein"))
+    buste = plein.crop(cadre).resize((246, 180), Image.Resampling.LANCZOS)
+    fond = Image.new("RGB", buste.size, (31, 30, 38))
+    fond.paste(buste, (0, 0), buste)
+    sauver(fond, f"portrait-{nom}")
+    # L'ombre montre la flamme ou les cornes en entier : c'est l'indice.
+    x0, _, x1, bas = cadre
+    buste = plein.crop((x0 - 60, haut, x1 + 60, bas - 20)).resize((246, 180), Image.Resampling.LANCZOS)
+    ombre = Image.new("RGB", buste.size, (74, 72, 88))
+    ombre.paste((0, 0, 0), (0, 0), buste)
+    petite = serrure.resize((48, 64))
+    ombre.paste(petite, (99, 84), petite)
+    sauver(ombre, f"ombre-{nom}")
+    objet(plein, tete, 56, f"tete-{nom}")
+    objet(sans_magenta(planche(f"MH-{nom}-victoire")), (0, 0, 1024, 1024), 420, f"{nom}-victoire")
 
 menu = rendu("PM-7c-menu")
 icone(menu, (186, 476, 254, 524), "cassette")

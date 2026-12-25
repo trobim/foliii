@@ -8,8 +8,7 @@ import {
   type Jeu,
   type JeuId,
 } from '@foliii/content';
-import { langue, LANGUES, NOMS_LANGUES, deuxPoints } from '@foliii/langues';
-import { choisirLangue } from '@foliii/langues/page';
+import { deuxPoints } from '@foliii/langues';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
 import type { Api } from '../api';
@@ -27,6 +26,7 @@ import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
+import { ChoixLangue, PretHorsLigne } from './Profil';
 import { useHorsLigne } from './useHorsLigne';
 
 const T = TEXTES_PORTAIL;
@@ -197,25 +197,9 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
             <p className="reglages-pseudo" data-testid="pseudo-connecte">
               {joueur.pseudo}
             </p>
+            <PretHorsLigne pret={horsLigne.toutPret} />
           </section>
-          <div className="portail-langues" role="group" aria-label={T.langue}>
-            {LANGUES.map((l) => (
-              <button
-                key={l}
-                type="button"
-                className="bouton portail-langue"
-                lang={l}
-                aria-pressed={l === langue()}
-                disabled={depart}
-                onClick={() => choisirLangue(l)}
-              >
-                {NOMS_LANGUES[l]}
-              </button>
-            ))}
-          </div>
-          <p className="portail-hors-ligne">
-            {horsLigne.toutPret ? T.horsLignePret : T.horsLigneBientot}
-          </p>
+          <ChoixLangue inactif={depart} />
           <button
             type="button"
             className="bouton reglage-jeux"
