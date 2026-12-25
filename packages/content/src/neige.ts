@@ -4,12 +4,13 @@
  *
  * Règles pour un enfant :
  * - « Au niveau 10, la porte de glace de ta ferme s'ouvre : pars au Mont Givre ! »
- * - « Des Givre sauvages s'y promènent. Parle-leur, offre-leur à manger ou attends sans
- *   bouger. Chaque Givre a son caractère : timide, curieux ou gourmand. Regarde-le bien ! »
+ * - « Des Givre sauvages s'y promènent. Touche-en un : il file dans la forêt. Suis sa piste,
+ *   approche-toi de sapin en sapin, et offre-lui à manger au bon moment. » (aventureNeige.ts ;
+ *   depuis le 25 décembre 2026, les gestes Parler et Attendre n'ont plus de bouton.)
  * - « Quand ses 5 flocons de confiance sont remplis, le Givre vient vivre à ta ferme. »
  * - « Un champignon exotique, et le Givre fond tout de suite (mais les champignons sont rares). »
  * - « Après 2 Givre adoptés, la grotte de glace s'ouvre : Poupi, le héros de la Neige, s'y
- *   cache. Il adore le foin. »
+ *   cache. Bats-le à la glissade pour qu'il te suive. »
  *
  * Jamais de punition : un geste raté ne fait rien, ou le Givre recule d'un flocon au plus ; la
  * confiance gagnée ne fond jamais avec le temps ; un Givre prêt attend sur l'île (ferme pleine,
@@ -266,11 +267,8 @@ export const TEXTES_NEIGE = {
     offrir: 'Offrir',
     attendre: 'Attendre',
     /** Nom accessible du menu en cercle autour d'un Givre sauvage ou de Poupi. */
-    menuGivre: 'Apprivoiser le Givre',
-    menuPoupi: 'Apprivoiser Poupi',
     /** Noms accessibles de la jauge de flocons (role="meter"). */
     confianceGivre: 'Confiance du Givre',
-    confiancePoupi: 'Confiance de Poupi',
     grotte: 'Grotte de glace',
     /** Nom d'un Givre sauvage (pas encore adopté). */
     givreSauvage: 'Givre sauvage',
@@ -349,8 +347,8 @@ export const TEXTES_NEIGE = {
     grotteOuverte: 'Le mur de glace fond ! Quelqu’un bouge dans la grotte…',
     /** Premier toucher de Poupi. */
     apparait: 'C’est Poupi, le héros de la Neige ! Il a l’air méfiant.',
-    /** Indice sur son geste favori (Piquou, au premier toucher de Poupi). */
-    indiceFoin: 'Psst… Poupi adore le foin. Tout le monde le sait !',
+    /** Comment gagner sa confiance (Piquou). */
+    indiceGlissade: 'Touche-le : il ne suit que ceux qui le battent à la glissade !',
     /** Jauge pleine et place libre : il rejoint la ferme (carte « Poupi te fait confiance ! »). */
     retrouve: 'Poupi te fait confiance ! Il vient vivre à la ferme.',
     /** Son pouvoir de glace, juste après (la mare devient un toboggan). */
@@ -363,8 +361,7 @@ export const TEXTES_NEIGE = {
   /** Lignes de Piquou. */
   piquou: {
     arrivee: 'Bienvenue au Mont Givre ! Ici, on apprivoise en douceur.',
-    conseil: 'Regarde bien chaque Givre : timide, curieux ou gourmand ?',
-    conseilRepete: 'Change de geste : le même deux fois de suite, ça ne marche pas.',
+    conseil: 'Touche un Givre : il file en forêt. À toi de suivre ses traces !',
     conseilChampignon: 'Un champignon exotique ? Aucun Givre n’y résiste.',
     premierGivre: 'Ton premier Givre ! Une page toute bleue dans le carnet.',
     poupiFerme: 'Poupi est là ! Popcorn et Chocolat lui font une fête.',

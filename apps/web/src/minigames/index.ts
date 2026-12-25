@@ -10,6 +10,9 @@ export { MiniDefi, DUREE_MESSAGE_FIN, type PropsMiniDefi } from './MiniDefi';
 export { choisirMiniDefi, type MiniDefiId } from './logique';
 export { TME } from './textes';
 export { Course, type PropsCourse } from './course/Course';
+/** L'aventure du Mont Givre : pistes, approche, bon moment (voir aventure/Aventure.tsx). */
+export { Aventure, type PropsAventure } from './aventure/Aventure';
+export { niveauAventure } from './aventure/logique';
 
 /**
  * Cache-cache avec Chocolat (direction A : la partie se joue dans la ferme 3D).
