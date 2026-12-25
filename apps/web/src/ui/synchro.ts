@@ -141,6 +141,26 @@ export class Synchro {
     return c && (c.enAttente || this.enCours || c.revision === null) ? 'enAttente' : 'sauve';
   }
 
+  /**
+   * Toujours la même entrée dans le même compte qu'au départ de la requête ? On ne compare pas
+   * les jetons : ils changent en pleine requête quand la session (1 h) est rafraîchie, et la
+   * réponse serait jetée (le 25 décembre 2026, une ferme neuve restait à la place de la vraie).
+   */
+  private memeEntree(avant: CompteLocal): boolean {
+    const c = this.compte;
+    return c !== null && c.joueur.id === avant.joueur.id && c.entree === avant.entree;
+  }
+
+  /**
+   * Le serveur refuse la session de cette requête. Un autre onglet (ferme ou Metal) a pu la
+   * rafraîchir entre-temps : la nouvelle est bonne, on la garde (rend faux) et on réessaiera.
+   */
+  private sessionRefusee(avant: CompteLocal): boolean {
+    if (this.compte?.session.refreshToken !== avant.session.refreshToken) return false;
+    this.deconnecter();
+    return true;
+  }
+
   private changer(maj: Partial<CompteLocal>) {
     const c = this.compte;
     if (c) ecrireCompte(this.d.stockage, { ...c, ...maj });
@@ -244,7 +264,7 @@ export class Synchro {
       for (const fin of this.finEnvoi.splice(0)) fin();
     }
     // Sorti pendant l'envoi : rien à noter.
-    if (this.compte?.session.refreshToken !== c.session.refreshToken) {
+    if (!this.memeEntree(c)) {
       this.signaler();
       return;
     }
@@ -263,7 +283,7 @@ export class Synchro {
         this.refuser();
       }
     } else if (r.erreur === 'nonConnecte') {
-      this.deconnecter();
+      if (!this.sessionRefusee(c)) this.planifier(DELAI_ENVOI_MS);
     } else if (r.erreur === 'reseau' || r.erreur === 'interne') {
       // Pas de réseau, panne du serveur : tout reste sur l'appareil, nouvel essai plus tard.
       this.horsLigne = true;
@@ -284,11 +304,12 @@ export class Synchro {
    * attend → elle part ; sinon la ferme du serveur est relue, et adoptée si un autre appareil
    * l'a changée. Sur un ordinateur, la page reste « visible » pendant qu'on joue sur le
    * téléphone : sans cette relève, elle garderait sa vieille ferme jusqu'au prochain geste.
-   * Pas encore rattaché ou ferme refusée : rien (le démarrage et le prochain geste s'en chargent).
+   * Pas encore rattaché (première lecture ratée) : nouvel essai, sinon le joueur resterait devant
+   * une ferme neuve. Choix de ferme en attente ou ferme refusée : rien.
    */
   async releve(): Promise<void> {
     const c = this.compte;
-    if (!c || c.revision === null || this.refuse || this.enCours || this.echangeEnCours) return;
+    if (!c || this.choix || this.refuse || this.enCours || this.echangeEnCours) return;
     if (this.releveEnCours) return;
     this.releveEnCours = true;
     try {
@@ -307,9 +328,9 @@ export class Synchro {
     if (c.enAttente) return this.envoyer();
     const r = await this.d.api.lireFerme();
     const apres = this.compte;
-    if (!apres || apres.session.refreshToken !== c.session.refreshToken) return;
+    if (!apres || !this.memeEntree(c)) return;
     if (!r.ok) {
-      if (r.erreur === 'nonConnecte') this.deconnecter();
+      if (r.erreur === 'nonConnecte') this.sessionRefusee(c);
       else this.horsLigne = true;
       this.signaler();
       return;
@@ -343,9 +364,10 @@ export class Synchro {
     const c = this.compte;
     if (!c) return;
     const r = await this.d.api.lireFerme();
-    if (this.compte?.session.refreshToken !== c.session.refreshToken) return;
+    // Un autre onglet l'a rattaché pendant la lecture : sa ferme est la bonne.
+    if (!this.memeEntree(c) || this.compte?.revision !== null) return;
     if (!r.ok) {
-      if (r.erreur === 'nonConnecte') this.deconnecter();
+      if (r.erreur === 'nonConnecte') this.sessionRefusee(c);
       else this.horsLigne = true;
       this.signaler();
       return;
@@ -353,6 +375,13 @@ export class Synchro {
     this.horsLigne = false;
     const serveur = r.donnees.ferme ? validerFerme(r.donnees.ferme) : null;
     const revision = r.donnees.revision;
+    // Le compte a une ferme, mais illisible ici (abîmée, ou d'une version plus récente du jeu) :
+    // surtout ne pas envoyer celle de l'appareil par-dessus.
+    if (serveur === null && revision > 0) {
+      this.refuser();
+      this.signaler();
+      return;
+    }
     switch (decisionConnexion(this.d.fermeLocale(), serveur)) {
       case 'envoyer':
         this.changer({ revision, enAttente: true });
@@ -388,7 +417,8 @@ export class Synchro {
   compteCree(session: Session, joueur: Joueur, ferme: unknown, revision: number) {
     this.annulerMinuteur();
     this.libererAppareil(joueur.id);
-    ecrireCompte(this.d.stockage, { session, joueur, revision, enAttente: false });
+    const entree = this.d.maintenant();
+    ecrireCompte(this.d.stockage, { session, joueur, revision, enAttente: false, entree });
     const serveur = validerFerme(ferme);
     // Le serveur rend notre propre ferme : pas de copie de secours.
     if (serveur) this.adopter(serveur, revision, false);
@@ -428,7 +458,8 @@ export class Synchro {
   noterEntree(session: Session, joueur: Joueur) {
     this.annulerMinuteur();
     this.libererAppareil(joueur.id);
-    ecrireCompte(this.d.stockage, { session, joueur, revision: null, enAttente: false });
+    const entree = this.d.maintenant();
+    ecrireCompte(this.d.stockage, { session, joueur, revision: null, enAttente: false, entree });
     this.horsLigne = false;
     this.refuse = false;
     this.choix = null;
@@ -512,7 +543,7 @@ export class Synchro {
     if (!c) return { ok: false, erreur: 'nonConnecte' };
     if (c.revision === null) return { ok: false, erreur: 'reseau' };
     if (c.enAttente) return { ok: false, erreur: this.refuse ? 'interne' : 'reseau' };
-    const pareil = () => this.compte?.session.refreshToken === c.session.refreshToken;
+    const pareil = () => this.memeEntree(c);
 
     this.echangeEnCours = true;
     this.signaler();
@@ -528,7 +559,9 @@ export class Synchro {
         if (!pareil()) return { ok: false, erreur: 'nonConnecte' };
       }
       if (!r.ok) {
-        if (r.erreur === 'nonConnecte') this.deconnecter();
+        if (r.erreur === 'nonConnecte' && !this.sessionRefusee(c)) {
+          return { ok: false, erreur: 'reseau' };
+        }
         return { ok: false, erreur: r.erreur };
       }
       const serveur = validerFerme(r.donnees.ferme);
