@@ -362,7 +362,7 @@ function pause(n: Niveau): void {
       { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
       { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(n.numero) },
       { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
-      { mot: MOTS.changer, icone: 'jeux', fait: () => location.assign('/') },
+      { mot: MOTS.changer, icone: 'jeux', partir: true, fait: () => location.assign('/') },
     ],
   );
 }

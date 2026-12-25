@@ -755,6 +755,7 @@ dl {
 .fenetre .suite .plaque {
   gap: 8px;
   padding-inline: 8px;
+  font-size: clamp(11px, 3.2vh, 14px);
 }
 .bascule i {
   position: relative;
@@ -1036,6 +1037,9 @@ dl {
 }
 .piments .eteint rect {
   fill: #6b6b78;
+}
+#difficultes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 #difficultes .plaque {
   flex-direction: column;

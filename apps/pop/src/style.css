@@ -511,6 +511,7 @@ dialog h2 {
 }
 /* Le grand bouton prend toute la ligne ; un petit resté seul aussi. */
 .boutons .gros,
+.boutons:not(:has(.gros)) .petit:first-child:nth-last-child(2),
 .boutons .petit:last-child:nth-child(even),
 .boutons:not(:has(.gros)) .petit:last-child:nth-child(odd) {
   grid-column: 1 / -1;
@@ -532,6 +533,7 @@ dialog h2 {
 .boutons .petit:has(.icone) {
   min-height: 74px;
 }
+.boutons:not(:has(.gros)) .petit:first-child:nth-last-child(2),
 .boutons .petit:last-child:nth-child(even),
 .boutons:not(:has(.gros)) .petit:last-child:nth-child(odd) {
   flex-direction: row;
