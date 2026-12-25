@@ -32,6 +32,7 @@ const MESSAGES: Partial<Record<Evenement['type'], string>> = {
   armePlus: 'ARME PLUS FORTE !',
   reprise: 'POINT DE REPRISE',
   sifflet: 'NE SAUTE PAS !',
+  decolle: 'EN AVION !',
 };
 const ARMES: Record<Fusil, string> = {
   pois: 'POIS-TRAILLEUSE !',
@@ -45,6 +46,7 @@ const ARMES: Record<Fusil, string> = {
   canon: 'CANON DE POCHE !',
   follets: 'LANCE-FOLLETS !',
   conserve: 'LANCE-CONSERVES !',
+  fusees: 'LANCE-FUSEES !',
 };
 const BOSS: Partial<Record<TypeEnnemi, string>> = {
   tank: 'LE TANK-PATATE !',
@@ -56,6 +58,7 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = {
   capitaine: 'CAPITAINE POIREAU !',
   fantome: 'LE SPECTRE D’AIL !',
   mixeur: 'LE MEGA-MIXEUR !',
+  artichaut: 'BARON ARTICHAUT !',
 };
 
 function annonce(e: Evenement): string | undefined {

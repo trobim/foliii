@@ -114,7 +114,7 @@ const PROCHE: Objet[] = [
 
 export const PIRATES: Theme = {
   lointains: [{ nom: 'flotte', vitesse: 0.2, y: SOL + 6 - taille('flotte').h, decalage: 60 }],
-  mer: true,
+  fond: 'mer',
   sol: { nom: 'sol-pont', dessus: 5 },
   passerelle: { nom: 'planche-pendue', dessus: 80, coupe: 74, suspendue: true },
   barricade: 'barricade-pirate',

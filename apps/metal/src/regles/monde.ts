@@ -45,6 +45,7 @@ function creerJoueur(heros: Heros, x: number, arme: number): Joueur {
     bonus: 0,
     boue: 0,
     ko: false,
+    avion: 0,
   };
 }
 

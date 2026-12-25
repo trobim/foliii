@@ -1,5 +1,5 @@
 import type { Ennemi, TypeEnnemi } from '../regles';
-import { BATTEUR, CANONNIER, CHEF, ENNEMIS, FOLLET, MIXEUR, SOLDAT } from '../regles';
+import { BATTEUR, CANONNIER, CHEF, ENNEMIS, FOLLET, MECANO, MIXEUR, SOLDAT } from '../regles';
 import type { OptionsSprite } from './sprites';
 
 /** Ce qui change dans le dessin d'un légume : sa pose, et un tremblement avant d'attaquer. */
@@ -91,6 +91,31 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
       };
     return { pose: pas(e, 4) };
   },
+  para(e, o) {
+    if (e.etat === 'parachute') {
+      o.angle = Math.sin(e.t / 22 + e.id) * 0.12;
+      return { pose: 'parachute' };
+    }
+    if (e.etat === 'elan') {
+      o.echelleY = 0.86;
+      return { pose: 'a', dx: tremble(e) };
+    }
+    if (e.etat === 'attente') return { pose: 'aie' };
+    return { pose: e.etat === 'bond' ? 'b' : pas(e, 6) };
+  },
+  haricot(e) {
+    if (e.etat === 'pose') return { pose: 'freine' };
+    return { pose: pas(e, 4), dx: e.etat === 'elan' ? tremble(e, 2) : 0 };
+  },
+  mecano(e, o) {
+    if (e.etat === 'lance') {
+      if (e.t >= MECANO.visee) return { pose: 'attaque' };
+      o.echelleY = 0.93;
+      return { pose: 'b', dx: tremble(e) };
+    }
+    if (e.vx !== 0 && e.t % 18 < 9) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 9) };
+  },
 };
 
 /** La pose de chaque boss du monde 2 ; `furieux` à moins de la moitié de sa vie. */
@@ -113,5 +138,12 @@ export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) 
       return !visee && (e.t - MIXEUR.visee) % MIXEUR.ecartOndes < 26 ? 'frappe' : 'leve';
     if (e.etat === 'rugit') return 'leve';
     return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
+  },
+  artichaut(e) {
+    if (e.etat === 'tombe' || e.etat === 'pose') return 'pique';
+    if (e.etat === 'rugit') return 'trappe';
+    if (e.etat === 'aspire') return e.t % 14 < 7 ? 'bat' : 'repos';
+    if (e.vie < e.vieMax / 2) return 'furieux';
+    return e.t % 30 < 15 ? 'repos' : 'bat';
   },
 };

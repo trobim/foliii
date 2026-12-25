@@ -10,6 +10,8 @@ import {
   RAFALE,
   SOL,
   RESSORT,
+  SOUFFLE,
+  VENT_AU_SOL,
   STALACTITE,
   TOLERANCE_BORD,
   TONNEAU,
@@ -66,7 +68,8 @@ function rafale(m: Monde): number {
   const t = m.t % RAFALE.periode;
   if (!zone || t > RAFALE.duree) return 0;
   if (t === 1) m.evenements.push({ type: 'rafale' });
-  return zone.force * Math.min(1, t / RAFALE.montee, (RAFALE.duree - t) / RAFALE.montee);
+  const prise = m.niveau.ventEnLair && m.joueur.auSol ? VENT_AU_SOL : 1;
+  return zone.force * prise * Math.min(1, t / RAFALE.montee, (RAFALE.duree - t) / RAFALE.montee);
 }
 
 /** Une pierre en feu tombe du volcan (ou un boulet de la bordée d'en face), de biais, sur `cible`. */
@@ -154,6 +157,15 @@ export function avancerPieges(m: Monde): void {
     m.niveau.tonneaux?.some((z) => j.x > z.x && j.x < z.x + z.l)
   )
     roulerTonneau(m, m.camera + m.largeurVue + 20);
+  for (const x of m.niveau.souffles ?? []) {
+    if (Math.abs(j.x - x) > SOUFFLE.l || j.y < SOL - SOUFFLE.h || j.y > SOL || m.avant.bas)
+      continue;
+    if (j.auSol) m.evenements.push({ type: 'rafale' });
+    j.vy = Math.max(-SOUFFLE.max, j.vy - SOUFFLE.pousse);
+    j.auSol = false;
+    j.enLair = TOLERANCE_BORD + 1;
+    j.sautsFaits = 1;
+  }
   for (const r of m.ressorts) {
     r.t++;
     const dessus = Math.abs(j.x - r.x) < RESSORT.l && j.y > SOL - RESSORT.h && j.y < SOL + 1;
