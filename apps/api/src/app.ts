@@ -13,6 +13,7 @@ import { compte } from './routes/compte.ts';
 import { ferme } from './routes/ferme.ts';
 import { metal } from './routes/metal.ts';
 import { pop } from './routes/pop.ts';
+import { guard } from './routes/guard.ts';
 
 export type { Deps } from './contexte.ts';
 
@@ -74,6 +75,7 @@ export function creerApp(deps: Deps | (() => Deps | null)) {
   app.route('/champions', champions);
   app.route('/cadeau-jour', cadeauJour);
   app.route('/pop', pop);
+  app.route('/guard', guard);
 
   app.notFound((c) => erreur(c, 'interne', 404));
   // Jamais le corps de la requête dans les journaux (codes, jetons).

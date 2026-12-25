@@ -134,8 +134,13 @@ test('@fumee Sans Internet : les jeux s’ouvrent, et tout part au retour du ré
   page,
 }) => {
   const casses: string[] = [];
-  // L'API et les pages (relues pour voir si une version est sortie) échouent, c'est normal.
-  page.on('requestfailed', (r) => /\/api\/|\/$/.test(r.url()) || casses.push(r.url()));
+  // L'API et les pages (relues pour voir si une version est sortie) échouent, c'est normal. Une
+  // musique coupée parce qu'on change de page (ERR_ABORTED) aussi.
+  page.on('requestfailed', (r) => {
+    const erreur = r.failure()?.errorText ?? '';
+    if (/\/api\/|\/$/.test(r.url()) || erreur === 'net::ERR_ABORTED') return;
+    casses.push(`${r.url()} ${erreur}`);
+  });
   await page.goto(adresse('/'));
   await bouton(page, 'Compte de Zoe').click();
   await expect(page.getByText('Prêt sans Internet', { exact: true })).toBeVisible({

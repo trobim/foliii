@@ -11,14 +11,14 @@ const ligne = (pseudo: string, niveaux: Record<string, number>, moi = false) => 
 describe('course des champions', () => {
   it('additionne les points de chaque jeu et range du premier au dernier', () => {
     const [un, deux] = courseDesChampions([
-      ligne('Lulu', { farm: 1, metal: 1, pop: 1 }, true),
-      ligne('Tom', { farm: 2, metal: 2, pop: 2 }),
+      ligne('Lulu', { farm: 1, metal: 1, pop: 1, guard: 1 }, true),
+      ligne('Tom', { farm: 2, metal: 2, pop: 2, guard: 2 }),
     ]);
-    const { farm, metal, pop } = POINTS_CHAMPIONS;
+    const { farm, metal, pop, guard } = POINTS_CHAMPIONS;
     expect(un).toMatchObject({
       pseudo: 'Tom',
       rang: 1,
-      total: 2 * (farm + metal + pop),
+      total: 2 * (farm + metal + pop + guard),
       avance: 1,
     });
     expect(deux).toMatchObject({ pseudo: 'Lulu', moi: true, rang: 2, avance: 0.5 });
@@ -26,6 +26,7 @@ describe('course des champions', () => {
       { jeu: 'farm', points: farm },
       { jeu: 'metal', points: metal },
       { jeu: 'pop', points: pop },
+      { jeu: 'guard', points: guard },
     ]);
   });
 

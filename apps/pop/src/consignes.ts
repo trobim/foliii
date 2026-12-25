@@ -1,4 +1,4 @@
-import type { Stockage } from './compte/serveur';
+import type { Stockage } from '@foliii/navigateur/compte';
 import type { Mission } from './regles';
 
 const cle = (joueur: string) => `popcorn-pop.missions.${joueur}`;

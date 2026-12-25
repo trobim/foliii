@@ -4,7 +4,7 @@ Date : 25 décembre 2026.
 
 **Décidé par Fabio** : un quatrième jeu, « la version cochons d'Inde » d'un jeu de défense par rangs. Les méchants sont des aspirateurs, des renards rusés et des carottes zombies. Look dessin animé, « jardin peint » (rendu B) : ni feutrine, ni pixel art. Niveaux sans fin. Le nom Popcorn Guard est une proposition.
 
-**Première version jouable** : un jardin, cinq niveaux faits à la main puis des niveaux sans fin, cinq cochons d'Inde et le maïs, six ennemis et un boss. Les cochons mélangés (deux sur la même case), les autres mondes, le classement, le jardin du jour et la sauvegarde dans le compte viennent ensuite ; pour l'instant la progression reste sur l'appareil, une par joueur.
+**Première version jouable** : un jardin, cinq niveaux faits à la main puis des niveaux sans fin, cinq cochons d'Inde et le maïs, six ennemis et un boss. Les cochons mélangés (deux sur la même case), les jardins des autres mondes et le jardin du jour viennent ensuite.
 
 **Pour rester original** : la monnaie est le popcorn qui saute du maïs (pas de soleil ni de tournesol), le tireur est un bébé qui crache des pépins, la dernière défense est une botte de foin qui roule. Personnages, dessins et noms sont les nôtres.
 
@@ -26,3 +26,13 @@ suivent de gauche à droite, dix niveaux chacun : jardin, forêt, minuit, neige,
 refait le tour. Le chemin suit la même courbe partout, les niveaux s'y posent par calcul
 (`apps/guard/src/ecrans.ts`). Le jardin où l'on joue prend la lumière du monde, pas encore son décor.
 Les paysages sont assemblés par `tools/guard/carte.py`.
+
+## Compte, classement et cadeau du jour
+
+Demandé par Fabio pour tous les jeux (25 décembre 2026).
+
+- **Progression** : écrite d'abord sur l'appareil, puis envoyée (`apps/guard/src/compte.ts`, `/api/guard`). Entre deux appareils, on garde le meilleur de chaque niveau : jamais de conflit. Ce qui a été joué avant rejoint le compte tout seul.
+- **Classement** entre amis acceptés : le nombre de popcorns dorés (un à trois par niveau), depuis lundi et depuis toujours. Rejouer un niveau ne compte que ce qu'il ajoute. Le résultat vient du navigateur : le serveur refuse les progressions impossibles, pas une triche appliquée, comme pour Popcorn Pop.
+- **Champions Foliii** : deux points par niveau gagné, comme Popcorn Pop (à vérifier avec de vrais joueurs).
+- **Cadeau du jour** : 2 à 10 popcorns de plus au départ du prochain niveau (il commence avec 4), jamais au niveau 1, qui montre les gestes.
+- L'accès au compte (`packages/navigateur/src/compte.ts`) est partagé avec Popcorn Pop.

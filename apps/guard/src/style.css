@@ -194,7 +194,8 @@ header button {
 /* Couchée, la page suit le doigt par le code (voir defiler dans jeu/repere.ts). */
 @media (orientation: portrait) and (max-width: 600px) {
   #chemin,
-  .rondin {
+  .rondin,
+  #suite {
     touch-action: none;
   }
 }
@@ -325,6 +326,220 @@ header button {
 @media (max-height: 480px), (orientation: portrait) and (max-width: 480px) {
   #carte footer button {
     min-height: 58px;
+  }
+}
+
+/* ---------- Classement ---------- */
+#medaille {
+  /* Le total à gauche, les deux boutons ensemble à droite. */
+  margin-left: auto;
+}
+#medaille img {
+  height: 44px;
+}
+.croix {
+  width: 24px;
+  height: 24px;
+  background: var(--encre);
+  clip-path: polygon(
+    14% 0,
+    50% 36%,
+    86% 0,
+    100% 14%,
+    64% 50%,
+    100% 86%,
+    86% 100%,
+    50% 64%,
+    14% 100%,
+    0 86%,
+    36% 50%,
+    0 14%
+  );
+}
+#classement {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: max(8px, var(--bord-haut)) max(var(--marge), var(--bord-droit))
+    max(10px, var(--bord-bas)) max(var(--marge), var(--bord-gauche));
+  background:
+    linear-gradient(rgba(255, 250, 235, 0.35) 0 100%),
+    url('./images/mondes/depart.webp') 12% 50% / cover;
+}
+#classement[hidden] {
+  display: none;
+}
+#classement header {
+  position: static;
+}
+#classement h1 {
+  padding: 4px 20px;
+  margin-right: auto;
+  font-size: 1.5rem;
+  font-weight: 900;
+  background: var(--creme);
+  border-radius: 999px;
+}
+#onglets {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  pointer-events: auto;
+  background: var(--creme);
+  border-radius: 999px;
+}
+#onglets button {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 1.1rem;
+  font-weight: 900;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+}
+#onglets [aria-pressed='true'] {
+  color: #fff;
+  background: var(--vert);
+}
+/* Le podium à gauche, la suite à droite ; l'un sous l'autre quand on tient la tablette debout. */
+#rangs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+#rangs ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+#podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 170px));
+  align-items: end;
+  justify-content: center;
+}
+#podium li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  /* Le premier au milieu, sur le plus haut tas de foin. */
+  order: 1;
+}
+#podium li:nth-child(1) {
+  --foin: clamp(54px, calc(var(--h) * 0.2), 150px);
+  order: 2;
+}
+#podium li:nth-child(2) {
+  --foin: clamp(40px, calc(var(--h) * 0.14), 105px);
+}
+#podium li:nth-child(3) {
+  --foin: clamp(28px, calc(var(--h) * 0.09), 70px);
+  order: 3;
+}
+#podium .cochon {
+  width: 84%;
+  max-height: calc(var(--h) * 0.22);
+  object-fit: contain;
+}
+#podium .pseudo,
+#podium .total {
+  z-index: 1;
+  padding: 0 10px;
+  background: var(--creme);
+}
+#podium .pseudo {
+  max-width: 100%;
+  border-radius: 12px 12px 0 0;
+}
+#podium .total {
+  border-radius: 0 0 12px 12px;
+}
+#podium .rang {
+  display: grid;
+  order: 9;
+  place-items: center;
+  width: 100%;
+  height: var(--foin);
+  margin-top: -6px;
+  font-size: 1.5rem;
+  color: #5b371b;
+  background:
+    repeating-linear-gradient(93deg, rgba(140, 90, 20, 0.22) 0 2px, transparent 2px 9px),
+    linear-gradient(#ffdf83, #e3ac3b);
+  border: 3px solid #7a4e1c;
+  border-radius: 14px 14px 6px 6px;
+}
+.rang,
+.pseudo,
+.total {
+  font-weight: 900;
+}
+.pseudo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.total {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.total img {
+  width: 22px;
+}
+#podium .moi .pseudo,
+#podium .moi .total,
+#suite .moi {
+  background: #ffe07a;
+}
+#suite {
+  align-self: center;
+  max-height: 100%;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+#suite::-webkit-scrollbar {
+  display: none;
+}
+#suite li {
+  display: grid;
+  grid-template-columns: 34px 52px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 56px;
+  padding: 2px 16px;
+  margin-bottom: 6px;
+  background: var(--creme);
+  border-radius: 18px;
+}
+#suite .cochon {
+  width: 52px;
+  height: 44px;
+  object-fit: contain;
+}
+#astuce {
+  justify-self: center;
+  max-width: 100%;
+  padding: 6px 20px;
+  font-weight: 800;
+  text-align: center;
+  background: var(--creme);
+  border-radius: 999px;
+}
+@media (orientation: portrait) and (min-width: 600.02px) {
+  #rangs {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-auto-flow: row;
+    align-content: start;
+    max-width: 620px;
+  }
+  #suite {
+    align-self: start;
   }
 }
 

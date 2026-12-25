@@ -60,6 +60,8 @@ type Invitation = {
   creeLe: number;
 };
 
+type ArgsGuard = Parameters<Depot['enregistrerGuard']>;
+
 export class FauxDepot implements Depot {
   joueurs = new Map<string, JoueurLigne & { pseudoCle: string }>();
   fermes = new Map<string, { donnees: unknown; version: number; revision: number }>();
@@ -96,6 +98,19 @@ export class FauxDepot implements Depot {
   private popJours = new Map<string, JourPopFaux>();
   /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
   avantEcriturePop: (() => Promise<unknown>) | null = null;
+  /* Popcorn Guard : imite la fonction SQL de 20261225200000_guard.sql. */
+  guardJoueurs = new Map<
+    string,
+    {
+      progression: unknown;
+      revision: number;
+      points: number;
+      semaine: number;
+      lundi: string | null;
+    }
+  >();
+  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
+  avantEcritureGuard: (() => Promise<unknown>) | null = null;
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
   avantEcritureCadeau: (() => void) | null = null;
   /** Simule une panne de la base sur le classement (la sauvegarde ne doit pas échouer). */
@@ -316,6 +331,37 @@ export class FauxDepot implements Depot {
       const { puzzle } = this.jourPop(id, jour);
       return [{ joueurId: id, semaine, toujours: p.niveaux + p.bonus, puzzle }];
     });
+  }
+  async lireGuard(id: string) {
+    const { progression = null, revision = 0 } = this.guardJoueurs.get(id) ?? {};
+    return { progression: structuredClone(progression), revision };
+  }
+  async enregistrerGuard(...[id, progression, points, attendue, lundi]: ArgsGuard) {
+    const autre = this.avantEcritureGuard;
+    this.avantEcritureGuard = null;
+    await autre?.();
+    const vide = { progression: null, revision: 0, points: 0, semaine: 0, lundi: null };
+    const l = this.guardJoueurs.get(id) ?? vide;
+    if (l.revision !== attendue) return false;
+    this.guardJoueurs.set(id, {
+      progression: structuredClone(progression),
+      revision: l.revision + 1,
+      points: Math.max(l.points, points),
+      semaine: (l.lundi === lundi ? l.semaine : 0) + Math.max(0, points - l.points),
+      lundi,
+    });
+    return true;
+  }
+  async rangsGuardDe(ids: readonly string[]) {
+    return new Map(
+      ids.flatMap((id) => {
+        const l = this.guardJoueurs.get(id);
+        const niveau = Number((l?.progression as { niveau?: number } | null)?.niveau ?? null);
+        return l
+          ? [[id, { niveau, points: l.points, semaine: l.semaine, lundi: l.lundi }] as const]
+          : [];
+      }),
+    );
   }
   async noterTentative(cle: string, ip: string | null, depuis: Date) {
     const t = this.horloge();

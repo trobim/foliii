@@ -7,7 +7,7 @@
  * - Le serveur ne garde que ce nombre (`numero`). Chaque jeu en tire sa part et retient le dernier
  *   numéro reçu : un nouveau jeu ajoute sa colonne ici et lit `GET /api/cadeau-jour`.
  *
- * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal et Popcorn Pop : chaque jeu ne charge
+ * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop et Popcorn Guard : chaque jeu ne charge
  * que ses fichiers.
  */
 
@@ -45,20 +45,56 @@ export interface CadeauJour {
   metal: { fusil: FusilCadeau; secondes: number };
   /** Popcorn Pop : les aliments spéciaux posés au début du prochain niveau. */
   pop: readonly SpecialCadeau[];
+  /** Popcorn Guard : des popcorns en plus au départ du prochain niveau. */
+  guard: { popcorns: number };
 }
 
-/** Repères : les trois quêtes du jour rapportent 75 à 115 pièces, une arme ramassée dure 9 s. */
+/**
+ * Repères : les trois quêtes du jour rapportent 75 à 115 pièces, une arme ramassée dure 9 s,
+ * un niveau de Popcorn Guard commence avec 4 popcorns.
+ */
 export const CADEAUX_JOUR: readonly CadeauJour[] = [
-  { farm: { pieces: 20 }, metal: { fusil: 'pois', secondes: 25 }, pop: ['botte'] },
-  { farm: { pieces: 25 }, metal: { fusil: 'couvercle', secondes: 25 }, pop: ['mais'] },
-  { farm: { pieces: 30 }, metal: { fusil: 'pioche', secondes: 30 }, pop: ['botte', 'botte'] },
-  { farm: { pieces: 35 }, metal: { fusil: 'givre', secondes: 30 }, pop: ['mais', 'botte'] },
-  { farm: { pieces: 45 }, metal: { fusil: 'bulbes', secondes: 35 }, pop: ['arc'] },
-  { farm: { pieces: 60 }, metal: { fusil: 'guitare', secondes: 40 }, pop: ['arc', 'botte'] },
+  {
+    farm: { pieces: 20 },
+    metal: { fusil: 'pois', secondes: 25 },
+    pop: ['botte'],
+    guard: { popcorns: 2 },
+  },
+  {
+    farm: { pieces: 25 },
+    metal: { fusil: 'couvercle', secondes: 25 },
+    pop: ['mais'],
+    guard: { popcorns: 3 },
+  },
+  {
+    farm: { pieces: 30 },
+    metal: { fusil: 'pioche', secondes: 30 },
+    pop: ['botte', 'botte'],
+    guard: { popcorns: 4 },
+  },
+  {
+    farm: { pieces: 35 },
+    metal: { fusil: 'givre', secondes: 30 },
+    pop: ['mais', 'botte'],
+    guard: { popcorns: 5 },
+  },
+  {
+    farm: { pieces: 45 },
+    metal: { fusil: 'bulbes', secondes: 35 },
+    pop: ['arc'],
+    guard: { popcorns: 6 },
+  },
+  {
+    farm: { pieces: 60 },
+    metal: { fusil: 'guitare', secondes: 40 },
+    pop: ['arc', 'botte'],
+    guard: { popcorns: 8 },
+  },
   {
     farm: { pieces: 100, champignons: 1 },
     metal: { fusil: 'canon', secondes: 60 },
     pop: ['arc', 'mais', 'botte'],
+    guard: { popcorns: 10 },
   },
 ];
 
@@ -90,6 +126,8 @@ export const TEXTES_CADEAU_JOUR = {
   champignon: '+ 1 champignon',
   /** Popcorn Metal : {n} = secondes. */
   duree: 'pendant {n}\u00a0s',
+  /** Popcorn Guard. */
+  popcorns: '{n} popcorns de plus',
   /** Sous la semaine. */
   demain: 'Demain, il sera plus gros.',
   recommence: 'Demain, une nouvelle série commence.',

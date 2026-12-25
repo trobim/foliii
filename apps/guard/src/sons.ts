@@ -1,4 +1,4 @@
-import { stockage } from './sauvegarde';
+import { stockage } from './stockage';
 
 /**
  * Les petits bruits sont fabriqués par le navigateur ; la musique et trois bruits de cochon

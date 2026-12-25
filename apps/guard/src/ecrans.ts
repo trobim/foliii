@@ -32,9 +32,11 @@ function rondin(n: number, p: Progression): string {
 function terre(t: number, p: Progression): string {
   const premier = t * NIVEAUX_PAR_MONDE + 1;
   const monde = mondeDe(premier);
+  // Le monde en cours et ses voisins sont peut-être déjà en vue : pas d'attente.
+  const proche = Math.abs(t - tourDe(p.niveau)) <= 1;
   const numeros = Array.from({ length: NIVEAUX_PAR_MONDE }, (_, k) => premier + k);
   return `<section class="terre" aria-label="${MONDES[monde]}">
-    <img class="paysage" src="${paysage(monde, t === 0)}" alt="" decoding="async" loading="lazy" />
+    <img class="paysage" src="${paysage(monde, t === 0)}" alt="" decoding="async" loading="${proche ? 'eager' : 'lazy'}" />
     ${numeros.map((n) => rondin(n, p)).join('')}
   </section>`;
 }

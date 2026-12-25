@@ -172,7 +172,31 @@ export interface Depot {
 
   /** Popcorn Pop : le prochain niveau à gagner de ces joueurs (absents : jamais joué). */
   niveauxPopDe(ids: readonly string[]): Promise<Map<string, number>>;
+
+  /* ---------- Popcorn Guard (migration 20261225200000_guard.sql) ---------- */
+
+  /** Révision 0 : jamais joué. */
+  lireGuard(joueurId: string): Promise<{ progression: unknown; revision: number }>;
+  /** false si la progression n'est plus à `revisionAttendue`. `lundi` : AAAA-MM-JJ. */
+  enregistrerGuard(
+    joueurId: string,
+    progression: unknown,
+    points: number,
+    revisionAttendue: number,
+    lundi: string,
+  ): Promise<boolean>;
+  /** Qui n'a jamais joué est absent. */
+  rangsGuardDe(ids: readonly string[]): Promise<Map<string, RangGuardLigne>>;
 }
+
+export type RangGuardLigne = {
+  /** Le prochain niveau à gagner. */
+  niveau: number;
+  points: number;
+  /** Points gagnés depuis `lundi` (AAAA-MM-JJ), qui peut être celui d'une vieille semaine. */
+  semaine: number;
+  lundi: string | null;
+};
 
 export type PopLigne = {
   progression: unknown;

@@ -127,3 +127,75 @@ test('Popcorn Guard : la carte avance à la souris', async ({ page }) => {
   await expect.poll(bord).toBeGreaterThan(150);
   await expect(page.locator('#jeu')).toBeHidden();
 });
+
+test('Popcorn Guard : la progression vient du compte, et le classement des copains', async ({
+  page,
+}) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  const joueurId = '11111111-1111-4111-8111-111111111111';
+  await page.addInitScript((id) => {
+    const session = { accessToken: 'a', refreshToken: 'r', expireLe: 0 };
+    const joueur = { id, pseudo: 'Zoe', admin: false };
+    localStorage.setItem('foliii.compte.v1', JSON.stringify({ session, joueur }));
+    localStorage.setItem('foliii.cadeau-jour.v1', JSON.stringify({ joueurId: id, numero: 1 }));
+  }, joueurId);
+  const ligne = (pseudo: string, semaine: number, moi = false) => ({
+    ...{ pseudo, moi, semaine },
+    toujours: semaine * 3,
+  });
+  const lignes = [
+    ligne('Zoe', 17, true),
+    ligne('Tom', 21),
+    ligne('Lina', 30),
+    ligne('Max', 8),
+    ligne('Samuel-le-Grand', 2),
+    ligne('Capucine', 1),
+    // Assez de copains pour devoir faire défiler la suite, dans l'autre onglet.
+    ...Array.from({ length: 12 }, (_, i) => ({ ...ligne(`Ami${i + 10}`, 0), toujours: 2 })),
+  ];
+  const progression = { version: 1, niveau: 9, etoiles: [3, 3, 2, 3, 1, 2, 3, 3], echecs: 0 };
+  await page.route('**/api/guard/**', (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith('classement') ? { lignes } : { progression },
+    }),
+  );
+  await page.goto('/guard/');
+  await expect(bouton(page, 'Niveau 9')).toBeEnabled();
+  await expect(page.locator('#total')).toHaveText('20');
+  await page.screenshot({ path: 'test-results/guard-carte-compte.png' });
+
+  await bouton(page, 'Classement').click();
+  await expect(page.getByText('Encore 5 popcorns dorés pour doubler Tom.')).toBeVisible();
+  await expect(page.locator('#podium .pseudo')).toHaveText(['Lina', 'Tom', 'Zoe']);
+  await expect(page.locator('#suite .pseudo')).toHaveText(['Max', 'Samuel-le-Grand', 'Capucine']);
+  await page.screenshot({ path: 'test-results/guard-classement.png' });
+  await bouton(page, 'Toujours').click();
+  await expect(page.locator('#podium .total')).toHaveText(['90', '63', '51']);
+  const suite = page.locator('#suite');
+  const avant = await suite.evaluate((e) => e.scrollTop);
+  if (page.viewportSize()!.width <= 600) {
+    // Téléphone debout, page couchée : « vers le haut » du jeu, c'est vers la droite de l'écran.
+    const r = (await suite.boundingBox())!;
+    const [x, y] = [r.x + r.width / 3, r.y + r.height / 2];
+    const doigt = await page.context().newCDPSession(page);
+    const toucher = (type: 'touchStart' | 'touchMove' | 'touchEnd', dx = 0) =>
+      doigt.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y }],
+      });
+    await toucher('touchStart');
+    for (const dx of [20, 40, 60, 80]) await toucher('touchMove', dx);
+    await toucher('touchEnd');
+    await expect.poll(() => suite.evaluate((e) => e.scrollTop)).toBeGreaterThan(avant + 30);
+    await page.screenshot({ path: 'test-results/guard-classement-defile.png' });
+  }
+  await bouton(page, 'Fermer').click();
+
+  // Le cadeau du jour sert au premier niveau lancé, une seule fois.
+  await bouton(page, 'Niveau 3').click();
+  await expect(page.locator('#annonce')).toHaveText('Cadeau du jour : 2 popcorns de plus !');
+  await expect(page.locator('#compteur')).toHaveText('6');
+  await page.screenshot({ path: 'test-results/guard-cadeau.png' });
+  expect(erreurs).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import { classer, type Rang } from '@foliii/navigateur';
 import type { LigneClassementPop } from '@foliii/protocol';
 import { adresse } from '../images';
 import { COCHONS } from '../regles';
@@ -6,31 +7,12 @@ import { RANGS } from '../textes';
 export type Onglet = 'semaine' | 'toujours' | 'puzzle';
 const nombre = new Intl.NumberFormat('fr-FR');
 
-export interface Rang {
-  rang: number;
-  pseudo: string;
-  moi: boolean;
-  points: number;
-}
-
-/**
- * Du plus de points au moins ; à égalité, le même rang. Qui n'a rien n'y est pas : on ne montre
- * pas un zéro à un enfant.
- */
-export function classer(lignes: readonly LigneClassementPop[], onglet: Onglet): Rang[] {
-  const joueurs = lignes
-    .map((l) => ({ pseudo: l.pseudo, moi: l.moi, points: l[onglet] }))
-    .filter((j) => j.points > 0)
-    .sort((a, b) => b.points - a.points || a.pseudo.localeCompare(b.pseudo, 'fr'));
-  return joueurs.map((j) => ({
-    ...j,
-    rang: 1 + joueurs.filter((x) => x.points > j.points).length,
-  }));
-}
+const rangsDe = (lignes: readonly LigneClassementPop[], onglet: Onglet): Rang[] =>
+  classer(lignes, (l) => l[onglet]);
 
 /** La phrase du bas : où j'en suis, ou ce qui manque. */
 export function astuce(lignes: readonly LigneClassementPop[], onglet: Onglet): string {
-  const rangs = classer(lignes, onglet);
+  const rangs = rangsDe(lignes, onglet);
   const moi = rangs.find((r) => r.moi);
   if (!moi) return RANGS.absent[onglet];
   if (lignes.length === 1) return RANGS.seul;
@@ -86,7 +68,7 @@ export class Classement {
     for (const b of ecran.querySelectorAll<HTMLElement>('[data-onglet]'))
       b.setAttribute('aria-pressed', String(b.dataset.onglet === onglet));
     const pretes = typeof lignes !== 'string';
-    const rangs = pretes ? classer(lignes, onglet) : [];
+    const rangs = pretes ? rangsDe(lignes, onglet) : [];
     const ligne = (r: Rang) => {
       const li = element('li', r.moi ? 'moi' : '');
       const tete = element('img', 'tete');
