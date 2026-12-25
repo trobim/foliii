@@ -38,6 +38,9 @@ export * from './neige';
 /* L'aventure du Mont Givre : pistes, approche, bon moment, glissade de Poupi. */
 export * from './aventureNeige';
 /* Les hybrides Neige × Prairie : une version givrée de chaque race (voir hybrides.ts). */
+export * from './mondes';
+export * from './volcan';
+
 export * from './hybrides';
 import { RECETTES_HYBRIDES, TYPES_HYBRIDES } from './hybrides';
 /* Mini-jeu : cache-cache avec Chocolat dans la ferme (voir cacheCache.ts). */
@@ -935,6 +938,7 @@ export const TYPES: readonly TypeCochon[] = [
     obtenable: false,
     particularite: 'Héroïne du Volcan, maîtresse du feu. Où se cache-t-elle ?',
     nourriturePreferee: 'granules',
+    heritage: 'braise',
     visuel: {
       robes: ['bicolore'],
       teintes: ['#d9893b', '#fff4e0'],

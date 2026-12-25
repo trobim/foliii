@@ -12,6 +12,8 @@
   font-weight: 700;
   color: var(--couleur-encre, #4a3b2c);
   background: #dfe5f3;
+  /* La ferme laisse passer les touchers de ses calques (.ecran) : pas cet écran plein. */
+  pointer-events: auto;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

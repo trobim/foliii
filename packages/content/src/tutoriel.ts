@@ -19,6 +19,7 @@
 import { ACHATS, CONSTRUCTIONS, type AchatId } from './marche';
 import { CACHE_CACHE } from './cacheCache';
 import { NEIGE } from './neige';
+import { VOLCAN } from './volcan';
 
 /** Niveau du joueur qui débloque un achat (lu dans ACHATS). */
 function niveauAchat(id: AchatId): number {
@@ -41,6 +42,7 @@ const NIVEAU_CONSTRUIRE = Math.min(...CONSTRUCTIONS.map(niveauAchat));
  * - `villageois` : le premier villageois qui attend à la barrière ;
  * - `terrain` : la pancarte du terrain à acheter (extensions) ;
  * - `porteGlace` : la porte de glace (monde Neige) ;
+ * - `portailVolcan` : le portail du monde Volcan ;
  * - `cochonEnvie` : le cochon d'Inde qui a une envie en ce moment.
  */
 export type CibleSceneTuto =
@@ -54,6 +56,7 @@ export type CibleSceneTuto =
   | 'villageois'
   | 'terrain'
   | 'porteGlace'
+  | 'portailVolcan'
   | 'cochonEnvie';
 
 /**
@@ -235,6 +238,7 @@ export const NOUVEAUTES_IDS = [
   'copains',
   'perou',
   'neige',
+  'volcan',
 ] as const;
 export type IdNouveau = (typeof NOUVEAUTES_IDS)[number];
 
@@ -406,6 +410,18 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
     bouton: 'Voir',
     declencheur: { genre: 'niveau', niveau: NEIGE.niveauDeblocage },
     cible: scene('porteGlace'),
+  },
+  {
+    id: 'volcan',
+    titre: 'Nouveau : le Mont Braise !',
+    lignes: [
+      'Le portail du Volcan est ouvert.',
+      'Suis les Braise de pierre en pierre.',
+      'Mimou t’attend dans son petit cratère.',
+    ],
+    bouton: 'Voir',
+    declencheur: { genre: 'niveau', niveau: VOLCAN.niveauDeblocage },
+    cible: scene('portailVolcan'),
   },
 ];
 
@@ -598,6 +614,14 @@ export const GUIDE: readonly TuileGuide[] = [
     niveau: niveauNouveau('neige'),
     cartes: [
       depuisNouveau('neige', 'Le Mont Givre'),
+      {
+        titre: 'Le Mont Braise',
+        lignes: [
+          `Le portail du Volcan s’ouvre au niveau ${VOLCAN.niveauDeblocage}.`,
+          'Suis les Braise de pierre en pierre.',
+          'Mimou t’attend dans son petit cratère.',
+        ],
+      },
       {
         titre: 'Les mondes',
         lignes: [

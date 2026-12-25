@@ -7,11 +7,14 @@ import {
   NEIGE,
   TEXTES_HYBRIDES,
   TEXTES_NEIGE,
+  estMondeAventure,
+  type MondeAventureId,
   type OrigineId,
   type TypeCochon,
 } from '@foliii/content';
 import {
   CIBLE_POUPI,
+  mondeOuvert,
   neigeOuverte,
   type Evenement,
   type Ferme,
@@ -19,13 +22,14 @@ import {
   type VueGivre,
   type VuePoupi,
 } from '@foliii/game-core';
+import { cadenasAventure, indiceAventure } from './mondes';
 import { remplir } from './textes';
 
 /**
  * Où est le joueur : sur sa ferme, ou en visite au Mont Givre. Donnée d'interface seulement (pas
  * dans la sauvegarde) : au rechargement, on revient toujours à la ferme.
  */
-export type Lieu = 'ferme' | 'montGivre';
+export type Lieu = 'ferme' | 'montGivre' | MondeAventureId;
 
 /**
  * Ce que fait un toucher sur un Givre (ou sur Poupi) :
@@ -98,7 +102,7 @@ export const CLE_ARRIVEE_NEIGE = 'foliii.neige.arrivee.v1';
 
 /* ---------- Le carnet ---------- */
 
-/** Le monde de la Neige a sa porte (les autres mondes viendront plus tard). */
+/** Le monde de la Neige a sa porte ; les suivants (Volcan…) : voir mondes.ts. */
 const aUnePorte = (origine: OrigineId) => origine === NEIGE.monde;
 
 /**
@@ -108,6 +112,8 @@ const aUnePorte = (origine: OrigineId) => origine === NEIGE.monde;
  */
 export function obtenableMaintenant(type: TypeCochon, ferme: Ferme): boolean {
   if (type.source !== 'naissance' && aUnePorte(type.origine)) return neigeOuverte(ferme);
+  if (type.source !== 'naissance' && estMondeAventure(type.origine))
+    return mondeOuvert(ferme, type.origine);
   return type.obtenable;
 }
 
@@ -116,7 +122,7 @@ export function cadenasMonde(origine: OrigineId, bientot: (o: OrigineId) => stri
   if (aUnePorte(origine)) {
     return remplir(TEXTES_NEIGE.carnet.cadenasNiveau, { n: NEIGE.niveauDeblocage });
   }
-  return bientot(origine);
+  return cadenasAventure(origine) ?? bientot(origine);
 }
 
 /** L'indice d'une page cachée du Mont Givre (porte ouverte), ou `null` pour les autres. */
@@ -124,5 +130,5 @@ export function indiceNeige(type: TypeCochon): string | null {
   if (type.id === NEIGE.typeSauvage) return TEXTES_NEIGE.carnet.indiceGivre;
   if (type.id === NEIGE.poupi.type) return TEXTES_NEIGE.carnet.indicePoupi;
   if (type.source === 'hybride') return TEXTES_HYBRIDES.indice;
-  return null;
+  return indiceAventure(type);
 }
