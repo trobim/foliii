@@ -383,6 +383,15 @@
         "style-popcorn.png"
       ],
       "texte": "Redraw the attached in-game screenshot of the cozy guinea pig farm game 'Guinea Pig Foliii' as a polished final game render, KEEPING EXACTLY the same camera, the same fenced farm enclosure in the middle with its cabin and guinea pigs, the same four stone arch portals in the middle of each side, and the same endless soft green checkered grass tiles that fade very gradually into a pastel cream-peach-lilac mist toward the top of the screen. Style: soft felt and clay toy diorama, rounded shapes, no sharp edges, pastel candy colors, soft light, like the attached style reference. Remove all UI buttons and text. NEW: the grass outside the enclosure is no longer empty, it is decorated with nature: small groups of round fluffy felt trees (pastel green, some with pink blossoms, a few with tiny fruits), round bushes, clusters of little flowers, a few smooth round rocks and mushrooms. The decoration is densest a few tiles away from the fence and gets sparser and fades into the mist with distance. Keep a clear empty grass ring around the fence and a clear grass area in front of each portal so they stay visible and reachable. Trees are small enough never to hide the farm. No text, no labels, no logo."
+    },
+    {
+      "id": "NATURE-C2-panneaux-tablette",
+      "ratio": "4:3",
+      "references": [
+        "NATURE-C-foret-douce-tablette.png",
+        "style-popcorn.png"
+      ],
+      "texte": "Redraw the attached in-game screenshot of the cozy guinea pig farm game 'Guinea Pig Foliii' as a polished final game render, KEEPING EXACTLY the same camera, the same fenced farm enclosure in the middle with its cabin and guinea pigs, the same four stone arch portals in the middle of each side, and the same endless soft green checkered grass tiles that fade very gradually into a pastel cream-peach-lilac mist toward the top of the screen. Style: soft felt and clay toy diorama, rounded shapes, no sharp edges, pastel candy colors, soft light, like the attached style reference. Remove all UI buttons and text. NEW: the grass outside the enclosure is no longer empty, it is decorated with nature: a soft cute forest edge: closer to the farm only flowers and small bushes, then further away more and more round fluffy felt trees of different pastel greens forming a cozy ring of forest that becomes misty and fades out toward the horizon. Each portal stands in a small clearing of the forest. Some little details: a tree stump, a log, mushrooms, a small wooden bench. NEW: in front of each stone portal stands a small cute rounded wooden sign post with a short French name painted in large, clear, friendly letters, readable for kids: the left portal 'Village', the back portal with the checkered flag 'La course', the right portal glowing icy blue 'Neige', the front portal still dark and locked with a padlock 'Volcan'. Each sign has a small matching icon (house, flag, snowflake, flame). No other text, no UI, no logo."
     }
   ]
 }
