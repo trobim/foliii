@@ -634,7 +634,7 @@
   border-color: var(--couleur-principal);
 }
 
-/* Téléphone debout : le logo laisse la place aux trois icônes. */
+/* Téléphone debout : le logo laisse la place aux icônes. */
 @media (max-aspect-ratio: 1/1) and (max-width: 600px) {
   .portail-logo {
     height: 46px;

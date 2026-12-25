@@ -254,7 +254,7 @@ export const TEXTES_COMPTE = traduire({
     avertissement: 'N’écris pas ton nom, ton adresse ni ton école.',
     compteur: '{n}/300',
     /** Page des jeux seulement : de quel jeu parle l'avis (facultatif). */
-    jeu: 'Pour quel jeu ?',
+    jeu: 'Un jeu en particulier ?',
     reseau: 'Pas de réseau. Réessaie un peu plus tard !',
     /** Page des jeux : la petite fenêtre après l'envoi. */
     merciTitre: 'Merci !',

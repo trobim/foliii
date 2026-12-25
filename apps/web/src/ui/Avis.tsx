@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { COMPTE, TEXTES } from '@foliii/content';
 import { HumeurSchema, type Humeur } from '@foliii/protocol';
 import type { Api } from './api';
-import { texteErreur, type ErreurCompte } from './Compte';
+import { texteErreur, useZoneVisible, type ErreurCompte } from './Compte';
 import { Dialogue } from './Dialogues';
 import { IconeHumeur } from './Icones';
 import { remplir } from './textes';
@@ -26,6 +26,7 @@ interface Props {
  * libre (300 caractères, compteur), l'avertissement « pas de nom, d'adresse ni d'école », Envoyer.
  */
 export function Avis({ api, ecran = 'ferme', children, onEnvoye, onFermer }: Props) {
+  useZoneVisible();
   const [humeur, setHumeur] = useState<Humeur | null>(null);
   const [texte, setTexte] = useState('');
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);

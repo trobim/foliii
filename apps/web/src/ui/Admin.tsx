@@ -144,7 +144,7 @@ function Invitations({ api }: { api: ApiAdmin }) {
 type AvisRecu = ListeAvis['avis'][number];
 
 /** De quoi parle l'avis : un jeu, ou toute la collection (« accueil »). */
-const sujet = (ecran: string | null) =>
+export const sujetAvis = (ecran: string | null) =>
   JEUX.find((j) => j.id === (ecran === 'ferme' ? 'farm' : ecran))?.nom ?? 'Foliii';
 
 function ListeDesAvis({ api }: { api: ApiAdmin }) {
@@ -190,7 +190,7 @@ function ListeDesAvis({ api }: { api: ApiAdmin }) {
                   {!a.lu && <span className="admin-nouveau">{A.nonLu}</span>}
                 </p>
                 <p className="admin-avis-humeur">
-                  {T.avis.humeurs[a.humeur]} · {sujet(a.ecran)}
+                  {T.avis.humeurs[a.humeur]} · {sujetAvis(a.ecran)}
                 </p>
                 {a.texte && <p className="admin-avis-texte">{a.texte}</p>}
               </div>

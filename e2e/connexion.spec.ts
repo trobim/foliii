@@ -363,6 +363,16 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
     { humeur: 'adore', texte: 'Encore plus de niveaux !', ecran: 'pop' },
   ]);
 
+  // Le jeu est facultatif : un second appui l'enlève, et l'avis vaut pour tout Foliii.
+  await bouton.click();
+  await carte.getByRole('radio', { name: 'Bug' }).click();
+  const metal = carte.getByRole('button', { name: 'Popcorn Metal' });
+  await metal.click();
+  await metal.click();
+  await carte.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await merci.getByRole('button', { name: 'OK', exact: true }).click();
+  expect(serveur.avis[1]).toEqual({ humeur: 'bug', texte: '', ecran: 'accueil' });
+
   // Échap referme aussi.
   await bouton.click();
   await expect(carte).toBeVisible();
