@@ -42,7 +42,9 @@ export function conduire(m: Monde, e: Ennemi, f: Fiche): void {
   }
   const route = f.enRoute?.[e.etat];
   if (route) {
-    if (m.fin === 0 && route(m, e, e.t - r.visee, colere)) passer(e, 'recule');
+    // Déjà à sa place, il n'a pas à revenir : ce pas-là blesserait celui qui l'a bien esquivé.
+    if (m.fin === 0 && route(m, e, e.t - r.visee, colere))
+      passer(e, e.x >= place && e.y === repos ? 'attente' : 'recule');
     return;
   }
   if (e.etat === 'arrive') e.y = repos;

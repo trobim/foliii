@@ -556,6 +556,8 @@ export class Sons {
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
+        // Toute la piste s'allume d'un coup : chaque colonne chante doucement.
+        else if (e.quoi === 'faisceau') this.onde('sawtooth', 660, 220, t, 0.2, 0.035, s);
         else if (e.quoi === 'laser') {
           this.onde('sawtooth', 1200, 180, t, 0.3, 0.2, s);
           this.onde('sine', 600, 90, t, 0.3, 0.2, s);

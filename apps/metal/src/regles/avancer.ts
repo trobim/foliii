@@ -269,6 +269,8 @@ function avancerJoueur(m: Monde, c: Commande): void {
     // Le Commandant passe au-dessus, ou fonce : on file dessous ou dessus.
     (['commandant', 'reine', 'baudroie'].includes(boss.type) &&
       ['lance', 'charge', 'recule'].includes(boss.etat)) ||
+    // Le maître ninja passe dans notre dos : on se retourne sur place.
+    (boss.type === 'sensei' && boss.etat === 'disparait') ||
     ['perce', 'pose', 'saute', 'tombe', 'remonte'].includes(boss.etat);
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
   // Il le repousse sans jamais le téléporter.

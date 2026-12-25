@@ -183,4 +183,50 @@ describe('les boss arrivés après coup', () => {
     const { m } = face('helichou', 'charge', 200);
     expect(jouer(m, 260)).toBe(0);
   });
+
+  it('le maître ninja passe dans notre dos sans nous tirer, et ses étoiles nous visent', () => {
+    const { m } = face('sensei', 'disparait', 300);
+    m.joueur.dir = 1;
+    const coups = jouer(m, 200);
+    expect(coups).toBe(1);
+    const autre = face('sensei', 'disparait', 300);
+    jouer(autre.m, SENSEI.efface + SENSEI.absent + SENSEI.signal);
+    expect(autre.m.joueur.x - autre.m.camera).toBeGreaterThan(290);
+  });
+
+  it.each(['araignee', 'sumo', 'robochou'] as const)(
+    '%s ne blesse pas en rentrant celui qui a bien esquivé',
+    (type) => {
+      for (const x of [420, 560, 700, 758]) {
+        const { m, e } = face(type, 'pose', x);
+        e.x = m.camera + 340;
+        e.coups = 1;
+        e.vx = 0;
+        let coups = 0;
+        for (let i = 0; i < 400 && e.etat !== 'attente'; i++) {
+          // On ne regarde que le retour, pas un nouveau bond.
+          if (e.etat === 'elan' || e.etat === 'bond' || e.etat === 'tombe') m.joueur.invincible = 9;
+          avancer(m, RIEN);
+          if (e.etat === 'pose') e.coups = 1 + Number(type === 'araignee');
+          coups += m.evenements.filter((v) => v.type === 'aie').length;
+        }
+        expect(coups, `${x}`).toBe(0);
+      }
+    },
+  );
+
+  it.each([480, 780, 880])('les vinyles vont jusqu’au bord sur un écran de %i', (largeurVue) => {
+    const m = creerMonde('popcorn', { niveau: VIDE, largeurVue });
+    const e = ajouterEnnemi(m, 'dj', m.camera + largeurVue - FICHES.dj!.place);
+    e.etat = 'lance';
+    e.t = 0;
+    let loin = Infinity;
+    jouer(m, 500, () => {
+      m.joueur.invincible = 99;
+      for (const t of m.tirs) if (t.type === 'vinyle') loin = Math.min(loin, t.x - m.camera);
+    });
+    expect(loin).toBeLessThan(60);
+    expect(loin).toBeGreaterThan(0);
+    expect(m.tirs.some((t) => t.type === 'vinyle')).toBe(false);
+  });
 });

@@ -1095,10 +1095,18 @@ export const MISSILE = { vitesse: 2.3, virage: 0.022, duree: 230, vie: 1 };
 /** Les petits pois du métro et les pneus du dragster roulent ; un pneu sur deux rebondit haut. */
 export const ROULANT = { vitesse: 3.6, gravite: 0.3, r: 13, rebond: 8.2 };
 /** L'araignée grimpe au plafond, suit le héros au bout de son fil, puis se laisse tomber. */
-export const FIL = { monte: 34, suit: 58, vitesse: 3.4, signal: 30, haut: 150, chute: 0.7 };
+export const FIL = {
+  monte: 34,
+  suit: 58,
+  vitesse: 3.4,
+  retour: 6,
+  signal: 30,
+  haut: 150,
+  chute: 0.7,
+};
 /** Les projecteurs de la piste : une colonne de lumière sur deux, on se met entre elles. */
 export const FAISCEAU = { alerte: 50, duree: 24, l: 30, pas: 118, ecart: 78 };
-export const VINYLE = { vitesse: 5.4, rappel: 0.05, h: 20 };
+export const VINYLE = { rappel: 0.05, bord: 34, h: 20 };
 
 /** Le petit dinosaure : il avance de `defile` par pas, sa corne casse les barrages. */
 export const MONTURE = {

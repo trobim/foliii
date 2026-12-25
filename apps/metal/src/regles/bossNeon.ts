@@ -33,7 +33,7 @@ import {
   VINYLE,
   type TypeEnnemi,
 } from './reglages';
-import type { Ennemi } from './types';
+import type { Ennemi, Monde } from './types';
 
 /** Les huit boss de la ville néon, chacun avec une attaque qu'on ne voit nulle part ailleurs. */
 
@@ -155,9 +155,20 @@ const lasers: Attaque = (m, e, _, colere) => {
 };
 
 /** Elle grimpe au plafond, suit le héros au bout de son fil, se fige, et se laisse tomber. */
+/** Elle remonte, rejoint sa place au-dessus de tout le monde, et redescend sans blesser. */
+const rentrer = (m: Monde, e: Ennemi): boolean => {
+  const place = m.camera + m.largeurVue - FICHES_NEON.araignee!.place;
+  const arrivee = e.x >= place;
+  if (!arrivee && e.t >= FIL.monte) e.x = Math.min(place, e.x + FIL.retour);
+  e.y += borner((arrivee ? SOL : SOL - FIL.haut) - e.y, -5, 5);
+  if (!arrivee || e.y < SOL) return false;
+  e.coups = 0;
+  return true;
+};
 const auPlafond: Partial<Record<'saute' | 'tombe' | 'pose', Attaque>> = {
   saute(m, e) {
     const r = FIL;
+    if (e.coups < 0) return rentrer(m, e);
     e.y += borner(SOL - r.haut - e.y, -5, 5);
     if (e.t > r.monte && e.t < r.monte + r.suit)
       e.x += borner(
@@ -186,8 +197,10 @@ const auPlafond: Partial<Record<'saute' | 'tombe' | 'pose', Attaque>> = {
       passer(e, 'saute');
       return false;
     }
-    e.coups = 0;
-    return true;
+    // Elle repart par le plafond : celui qui l'a esquivée n'est pas bousculé.
+    e.coups = -1;
+    passer(e, 'saute');
+    return false;
   },
 };
 const grimper: Attaque = (_, e) => {
@@ -199,8 +212,10 @@ const grimper: Attaque = (_, e) => {
 /** Les vinyles filent au ras du sol, ralentissent, et reviennent sur la platine : deux sauts. */
 const vinyles: Attaque = (m, e, pas, colere) => {
   const [n, ecart] = [colere ? 3 : 2, 70];
+  // Ils font demi-tour au bord gauche, quelle que soit la largeur de l'écran.
+  const vitesse = Math.sqrt(2 * VINYLE.rappel * (e.x - 56 - m.camera - VINYLE.bord));
   if (pas % ecart === 0 && pas < ecart * n) {
-    const pose = { x: e.x - 56, y: SOL - VINYLE.h, vx: -VINYLE.vitesse, vy: 0, g: 0, reste: 600 };
+    const pose = { x: e.x - 56, y: SOL - VINYLE.h, vx: -vitesse, vy: 0, g: 0, reste: 600 };
     ajouterTir(m, { type: 'vinyle', ami: false, ...pose, rappel: VINYLE.rappel });
     m.evenements.push({ type: 'tirEnnemi', quoi: 'vinyle', x: pose.x, y: pose.y });
   }
