@@ -49,10 +49,12 @@ describe('la progression', () => {
     expect(niveauActuel(p)).toBe('marais');
     p = finir(p, 'marais', gagne());
     expect(niveauActuel(p)).toBe('usine');
-    // Le ciel n'est pas encore sorti.
     p = finir(p, 'usine', gagne());
-    expect(estOuvert(p, 'ciel')).toBe(false);
-    expect(niveauActuel(p)).toBe('usine');
+    expect(niveauActuel(p)).toBe('ciel');
+    // L'espace n'est pas encore sorti.
+    p = finir(p, 'ciel', gagne());
+    expect(estOuvert(p, 'espace')).toBe(false);
+    expect(niveauActuel(p)).toBe('ciel');
   });
 
   it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {

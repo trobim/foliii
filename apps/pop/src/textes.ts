@@ -1,3 +1,4 @@
+import { NOMS_SPECIAUX, type SpecialCadeau } from '@foliii/content/cadeauJour';
 import type { NomImage } from './images';
 import type { Mission, Monde } from './regles';
 
@@ -98,6 +99,20 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = {
     },
   ],
 };
+
+/** Le cadeau du jour, déjà sur le plateau quand le niveau commence. */
+export const unCadeau = (
+  cadeau: readonly SpecialCadeau[],
+): { image: NomImage; titre: string; texte: string }[] =>
+  cadeau[0]
+    ? [
+        {
+          image: cadeau[0],
+          titre: 'Ton cadeau du jour',
+          texte: `Déjà sur le plateau : ${cadeau.map((c) => NOMS_SPECIAUX[c].toLowerCase()).join(', ')}.`,
+        },
+      ]
+    : [];
 
 export const VICTOIRES = ['Miam !', 'Régalé !', 'Quel festin !', 'Ventres pleins !'] as const;
 

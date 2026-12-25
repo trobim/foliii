@@ -1,5 +1,6 @@
 import '@fontsource-variable/nunito';
 import './style.css';
+import { prendreCadeau } from './cadeau';
 import { Compte } from './compte';
 import { Carte } from './ecrans/carte';
 import { Classement, type Onglet } from './ecrans/classement';
@@ -22,7 +23,15 @@ import {
 } from './regles';
 import { Sons } from './sons';
 import { stockage } from './stockage';
-import { LOTO, MISSIONS_NOMS, MISSIONS_TEXTES, MOTS, NOUVEAUTES, VICTOIRES } from './textes';
+import {
+  LOTO,
+  MISSIONS_NOMS,
+  MISSIONS_TEXTES,
+  MOTS,
+  NOUVEAUTES,
+  unCadeau,
+  VICTOIRES,
+} from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -265,18 +274,16 @@ function lancer(numero: number): void {
     if (niveau && !puzzle && avance?.numero !== niveau.numero + 1)
       avance = creerNiveau(niveau.numero + 1);
   }, 1500);
-  entrer(niveau, `Niveau ${numero}`, essai ? 0 : coupsEnPlus(compte.progression, numero));
+  const cadeau = essai || carteEssai ? [] : prendreCadeau(stockage, compte.joueurId);
+  entrer(niveau, `Niveau ${numero}`, essai ? 0 : coupsEnPlus(compte.progression, numero), cadeau);
   const neuf = numero === compte.progression.niveau || essai;
   // La mission se dit en entrant dans un monde, et la toute première fois.
   const entree = numero % NIVEAUX_PAR_MONDE === 1 || numero === RECETTE.apparait.pots;
-  expliquer(
-    neuf
-      ? [
-          ...(niveau.mission && (entree || essai) ? [MISSIONS_TEXTES[niveau.mission]] : []),
-          ...(NOUVEAUTES[numero] ?? []),
-        ]
-      : [],
-  );
+  expliquer([
+    ...unCadeau(cadeau),
+    ...(neuf && niveau.mission && (entree || essai) ? [MISSIONS_TEXTES[niveau.mission]] : []),
+    ...((neuf && NOUVEAUTES[numero]) || []),
+  ]);
 }
 function lancerPuzzle(jour: string): void {
   puzzle = jour;
@@ -287,7 +294,12 @@ function lancerPuzzle(jour: string): void {
   expliquer(niveau.mission && !compte.puzzleDe(jour) ? [MISSIONS_TEXTES[niveau.mission]] : []);
 }
 let titreNiveau = '';
-function entrer(n: Niveau, titre: string, enPlus: number): void {
+function entrer(
+  n: Niveau,
+  titre: string,
+  enPlus: number,
+  cadeau: ReturnType<typeof prendreCadeau> = [],
+): void {
   sons.reveiller();
   const p = $('#titre-niveau');
   delete p.dataset.mission;
@@ -299,7 +311,7 @@ function entrer(n: Niveau, titre: string, enPlus: number): void {
   // Derrière le cageot, le monde où l'on joue, un peu flou.
   $('#fond').style.backgroundImage = `url("${paysage(n.monde)}")`;
   montrer('jeu');
-  scene.ouvrir(n, enPlus);
+  scene.ouvrir(n, enPlus, cadeau);
 }
 const relancer = (n: Niveau): void => (puzzle ? lancerPuzzle(puzzle) : lancer(n.numero));
 function expliquer(

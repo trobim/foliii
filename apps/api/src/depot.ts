@@ -138,6 +138,12 @@ export interface Depot {
    */
   recordsMetalDe(ids: readonly string[]): Promise<RecordMetalLigne[]>;
 
+  /* ---------- Cadeau du jour (migration 20261225193000_cadeau_jour.sql) ---------- */
+  /** Cadeaux ouverts et jour (AAAA-MM-JJ) du dernier ; null : jamais ouvert. */
+  lireCadeauJour(joueurId: string): Promise<{ numero: number; jour: string } | null>;
+  /** Ouvre celui de ce jour s'il ne l'est pas ; rend le nombre de cadeaux ouverts. */
+  ouvrirCadeauJour(joueurId: string, jour: string): Promise<number>;
+
   /* ---------- Popcorn Pop (migration 20261225190000_pop.sql) ; `jour` : AAAA-MM-JJ ---------- */
 
   /** L'état du joueur et sa journée (`jour`) ; des zéros s'il n'a jamais joué. */

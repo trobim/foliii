@@ -54,9 +54,15 @@ export interface Niveau {
   presses?: { x: number; decalage: number }[];
   /**
    * Les flaques sont des trous : entre deux wagons on se cogne aux tampons, entre deux navires on
-   * boit la tasse. On y laisse une vie, et on rebondit toujours.
+   * boit la tasse, dans le ciel les nuages nous renvoient. On y laisse une vie, et on rebondit toujours.
    */
-  trou?: 'wagons' | 'mer';
+  trou?: 'wagons' | 'mer' | 'ciel';
+  /** Le vent des rafales pousse surtout les sauts. */
+  ventEnLair?: boolean;
+  /** Positions des bouches d'air qui soulèvent. */
+  souffles?: number[];
+  /** De `de` à `a`, le héros pilote l'avion et l'écran avance tout seul. */
+  vol?: { de: number; a: number };
   /** Là où des poutres de signal balaient le toit : on ne saute pas. */
   poutres?: { x: number; l: number }[];
   /** Là où il pleut des pierres en feu (ou autre chose : `pluie`). */

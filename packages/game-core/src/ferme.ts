@@ -61,6 +61,7 @@ import { poserModule, retirerModule } from './maison';
 import { rangerObjet, sortirDeReserve, vendreObjet } from './reserve';
 import { evolutionsTerrain, figerMaison } from './maisonCases';
 import { finirCourse } from './course';
+import { recevoirCadeauxJour } from './cadeauJour';
 import { donnerCadeauxNiveau } from './niveaux';
 import { avancerQuete, recompenserQuete } from './quetes';
 import { recompenserQueteDuJour, renouvelerQuetesDuJour } from './quetesDuJour';
@@ -342,7 +343,8 @@ type ActionMarche = Extract<
       | 'rangerObjet'
       | 'sortirDeReserve'
       | 'finirCourse'
-      | 'cacheCache';
+      | 'cacheCache'
+      | 'cadeauJour';
   }
 >;
 type ActionCulture = Extract<
@@ -407,7 +409,8 @@ const estActionMarche = (a: Action): a is ActionMarche =>
   a.type === 'rangerObjet' ||
   a.type === 'sortirDeReserve' ||
   a.type === 'finirCourse' ||
-  a.type === 'cacheCache';
+  a.type === 'cacheCache' ||
+  a.type === 'cadeauJour';
 
 /** Résultat d'une action J3 : `reaction` n'est qu'un repli, le vrai texte est dans `message`. */
 const resultatJ3 = (
@@ -509,6 +512,8 @@ function agirMarche(
       return resultat(deplacerAventure(f, { place: action.place, course: action.course }));
     case 'cacheCache':
       return resultat(jouerCacheCache(f, action.trouvee, maintenant));
+    case 'cadeauJour':
+      return resultat(recevoirCadeauxJour(f, action.numero));
   }
 }
 

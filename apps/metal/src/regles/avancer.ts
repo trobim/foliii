@@ -2,6 +2,7 @@ import {
   ARME,
   ARME_TENUE,
   AIDE_PLATEFORME,
+  AVION,
   AUBERGINE,
   BATTEUR,
   BOITE_HEROS,
@@ -19,6 +20,7 @@ import {
   DUREE_FUSIL,
   ENNEMIS,
   FUSIL_TOUS_LES,
+  FUSEES,
   FUSILS,
   FLAMMECHE,
   FOLLETS,
@@ -35,6 +37,7 @@ import {
   MAIS,
   MIXEUR,
   MEMOIRE_SAUT,
+  NUAGE,
   ONDE,
   AIL,
   PIMENT,
@@ -57,7 +60,8 @@ import {
 import type { Fusil, TypeEnnemi } from './reglages';
 import { trouverBoss } from './boss';
 import { avancerEnnemi, boite, absent } from './ennemis';
-import { borner, bouche, cranArme, hasard } from './monde';
+import { borner, bouche, cranArme, hasard, mettreFusilDeCote, sortirFusilCadeau } from './monde';
+import { enVol, piloter } from './vol';
 import { avancerPieges, ecraser, porte, tapisSous } from './pieges';
 import type { Bonus, Commande, Ennemi, Monde, Obstacle, Tir } from './types';
 
@@ -110,12 +114,19 @@ function avancerJoueur(m: Monde, c: Commande): void {
   const reglage = HEROS[j.heros];
   if (j.invincible > 0) j.invincible--;
   if (j.bonus > 0) j.bonus--;
-  if (j.resteFusil > 0 && --j.resteFusil === 0) j.fusil = null;
+  if (j.resteFusil > 0 && --j.resteFusil === 0) sortirFusilCadeau(j);
   j.ecrous = Math.max(0, j.ecrous - ECROUS.fuite);
   if (j.palier > 0 && j.ecrous < ECROUS.paliers[j.palier - 1]! - ECROUS.marge) j.palier--;
   if (j.attenteTir > 0) j.attenteTir--;
   if (j.descend > 0) j.descend--;
   j.depuisTir++;
+
+  if (enVol(m)) {
+    piloter(m, c);
+    agir(m, c);
+    return;
+  }
+  if (j.avion > 0) j.avion = j.avion < AVION.part ? j.avion + 1 : 0;
 
   const sens = (c.droite ? 1 : 0) - (c.gauche ? 1 : 0);
   const dansLaBoue =
@@ -128,7 +139,13 @@ function avancerJoueur(m: Monde, c: Commande): void {
   else if (Math.abs(j.vx) < 0.05) j.vx = 0;
   j.visee = viser(m, c, sens);
 
-  const ressort = m.niveau.lave ? LAVE : m.niveau.trou ? TAMPON : null;
+  const ressort = m.niveau.lave
+    ? LAVE
+    : m.niveau.trou === 'ciel'
+      ? NUAGE
+      : m.niveau.trou
+        ? TAMPON
+        : null;
   if (dansLaBoue && ressort) {
     blesser(m, 1, 0);
     j.vy = -ressort.rebond;
@@ -136,7 +153,11 @@ function avancerJoueur(m: Monde, c: Commande): void {
     j.enLair = TOLERANCE_BORD + 1;
     j.sautsFaits = 1;
     const { lave, trou } = m.niveau;
-    const type = lave === 'soupe' ? 'soupe' : lave ? 'lave' : trou === 'mer' ? 'plouf' : 'tampon';
+    const type = lave
+      ? lave === 'soupe'
+        ? 'soupe'
+        : 'lave'
+      : ({ mer: 'plouf', ciel: 'nuage', wagons: 'tampon' } as const)[trou!];
     m.evenements.push({ type, x: j.x, y: SOL });
   }
   // La boue pique un peu quand on y traîne ; en ressortir remet le compteur à zéro.
@@ -171,7 +192,13 @@ function avancerJoueur(m: Monde, c: Commande): void {
   const droite = Math.min(m.camera + m.largeurVue - 22, Math.max(limite, j.x - 7));
   j.x = borner(j.x, m.camera + 22, Math.max(m.camera + 22, droite));
   tomber(m);
+  agir(m, c);
+}
 
+/** Le tir et le solo, à pied comme en avion. */
+function agir(m: Monde, c: Commande): void {
+  const j = m.joueur;
+  const boss = trouverBoss(m);
   if (c.tir && j.attenteTir <= 0) tirer(m);
   // Le boss est sous terre ou dans les airs : le solo ne servirait à rien, on le garde.
   const perdu = boss !== undefined && absent(boss);
@@ -408,7 +435,8 @@ function avancerNiveau(m: Monde): void {
   let but = Math.min(j.x - m.largeurVue * 0.38, niveau.longueur - m.largeurVue);
   const prochaine = niveau.arenes[m.arenesFaites];
   if (prochaine) but = Math.min(but, prochaine.x);
-  if (but > m.camera) m.camera += Math.min(6, (but - m.camera) * 0.12 + 0.05);
+  if (enVol(m)) m.camera = Math.min(m.camera + AVION.defile, niveau.longueur - m.largeurVue);
+  else if (but > m.camera) m.camera += Math.min(6, (but - m.camera) * 0.12 + 0.05);
   if (m.camera > but && but > m.camera - 0.1) m.camera = but;
 
   while (true) {
@@ -495,7 +523,7 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
         : pend
           ? AIL.altitude
           : 0;
-  const y = hauteur ?? SOL - altitude;
+  const y = hauteur ?? (type === 'para' ? -20 : SOL - altitude);
   // Accroché au plafond, l'ail dort ; envoyé en renfort, il est bien réveillé.
   const dort = pend && hauteur !== undefined && hauteur > 0;
   const e: Ennemi = {
@@ -513,11 +541,13 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
         ? 'balance'
         : type === 'zombie'
           ? 'enterre'
-          : dort
-            ? 'dort'
-            : type === 'pois' || type === 'oignon'
-              ? 'attente'
-              : 'marche',
+          : type === 'para'
+            ? 'parachute'
+            : dort
+              ? 'dort'
+              : type === 'pois' || type === 'oignon'
+                ? 'attente'
+                : 'marche',
     t: 0,
     tour: 0,
     coups: 0,
@@ -633,7 +663,8 @@ function avancerBonus(m: Monde): void {
   const j = m.joueur;
   m.bonus = m.bonus.filter((b) => {
     b.t++;
-    b.vy += 0.25;
+    // En avion, le butin flotte : on a le temps d'aller le chercher.
+    b.vy = enVol(m) ? Math.min(0.5, b.vy + 0.25) : b.vy + 0.25;
     b.y = Math.min(SOL, b.y + b.vy);
     b.x += b.vx + (b.y >= SOL ? tapisSous(m, b.x) : 0);
     b.vx *= b.y >= SOL ? 0.8 : 0.99;
@@ -654,8 +685,9 @@ function avancerBonus(m: Monde): void {
       else if (b.type === 'mais') j.bonus = DUREE_BONUS;
       else if (b.type === 'ecrou') ramasserEcrou(m);
       else {
+        mettreFusilDeCote(j);
         j.fusil = b.type;
-        j.resteFusil = DUREE_FUSIL;
+        j.resteFusil = j.dureeFusil = DUREE_FUSIL;
         j.attenteTir = 0;
       }
       if (b.type !== 'ecrou') m.score += 50;
@@ -682,7 +714,7 @@ function avancerTirs(m: Monde): void {
 }
 
 function avancerTir(m: Monde, t: Tir): boolean {
-  if (t.type === 'roquette') {
+  if (t.type === 'roquette' || t.type === 'fusees') {
     const v = Math.hypot(t.vx, t.vy);
     const k = Math.min(ROQUETTE.vitesseMax, v + ROQUETTE.acceleration) / v;
     t.vx *= k;
@@ -717,6 +749,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
     if (t.vx < 0 && t.x < m.camera + 26) t.vx *= -1;
     else if (t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 50) return false;
   }
+  if (t.rappel) t.vx += t.rappel;
   if (t.type === 'flammeche') tourner(t, m.joueur.x, m.joueur.y - 24, FLAMMECHE.virage);
   if (t.type === 'follets') {
     const cible = plusProche(m, t);
@@ -737,7 +770,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const r = t.type === 'tonneau' ? TONNEAU.r : 9;
   if (t.roule && t.y >= SOL - r) {
     if (!t.ami && dansUnTrou()) {
-      m.evenements.push({ type: m.niveau.trou === 'mer' ? 'plouf' : 'impact', x: t.x, y: SOL });
+      const type = m.niveau.trou === 'mer' ? 'plouf' : 'impact';
+      m.evenements.push({ type, x: t.x, y: SOL });
       return false;
     }
     t.y = SOL - r;
@@ -910,6 +944,7 @@ function avancerPoutre(m: Monde, t: Tir): boolean {
 /** Ce que fait un tir du héros, normal ou énorme. */
 function force(t: Tir): { degats: number; souffle: number; rayon: number } {
   if (t.type === 'roquette') return t.gros ? GROS_TIR.chocolat : ROQUETTE;
+  if (t.type === 'fusees') return { degats: FUSILS.fusees.degats, ...FUSEES };
   if (t.type === 'bulbe') return { degats: FUSILS.bulbes.degats, ...BULBE };
   if (['pois', 'givre', 'follets'].includes(t.type) || (t.type !== 'mais' && traverse(t.type)))
     return { degats: FUSILS[t.type as Fusil].degats, souffle: 0, rayon: 0 };
@@ -917,12 +952,20 @@ function force(t: Tir): { degats: number; souffle: number; rayon: number } {
 }
 
 /** Roquettes et bulbes du héros : une explosion qui n'abîme que les légumes. */
-const explose = (t: Tir): boolean => t.ami && (t.type === 'roquette' || t.type === 'bulbe');
+const explose = (t: Tir): boolean => t.ami && ['roquette', 'bulbe', 'fusees'].includes(t.type);
 
 const estBombe = (t: Tir): boolean =>
-  ['boulet', 'bulbe', 'fleuron', 'cube', 'echalote', 'meteore', 'boulet-fer', 'gousse'].includes(
-    t.type,
-  );
+  [
+    'boulet',
+    'bulbe',
+    'fleuron',
+    'cube',
+    'echalote',
+    'meteore',
+    'boulet-fer',
+    'gousse',
+    'bombe',
+  ].includes(t.type);
 
 /** La chourave en boule et l'oignon dans sa conserve renvoient tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
 function parer(m: Monde, e: Ennemi, t: Tir): boolean {
