@@ -16,6 +16,7 @@ import {
   Catalogue,
   idsRayon,
   pointsConfort,
+  rayonAuDepart,
   rayonDe,
   rayonObjet,
   RAYONS,
@@ -97,6 +98,22 @@ describe('catalogue « Construire » (J6)', () => {
     expect(carte(html, 'fontaine')).toContain(TEXTES_MARCHE.constructions.avantages.amuser);
     expect(carte(html, 'fontaine')).not.toContain(TC.confort(14));
     expect(html).toContain('data-testid="deja-aireJeu"');
+  });
+
+  it('potager et verger disent ce qu’on y plante', () => {
+    const A = TEXTES_MARCHE.constructions.avantages;
+    const textes = (id: string) =>
+      avantagesDe(ACHATS.find((a) => a.id === id)!).map((v) => v.texte);
+    expect(textes('potager')[0]).toBe(A.potager);
+    expect(textes('verger')[0]).toBe(A.verger);
+    expect(textes('enclos')).not.toContain(A.potager);
+  });
+
+  it('un objet rangé dans « Utile » : la fenêtre s’ouvre sur cet onglet', () => {
+    const f = niveau5(1000);
+    expect(rayonAuDepart(f)).toBe('jouets');
+    expect(rayonAuDepart({ ...f, reserve: ['abreuvoir'] })).toBe('utile');
+    expect(rayonAuDepart({ ...f, reserve: ['abreuvoir', 'jouets'] })).toBe('jouets');
   });
 
   it('disponible : le prix est sur le bouton, actif', () => {
