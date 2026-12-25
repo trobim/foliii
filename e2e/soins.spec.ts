@@ -13,7 +13,7 @@ const CLE = 'foliii.ferme.v1';
 
 async function ouvrir(page: Page) {
   await page.clock.install({ time: DEPART });
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(bouton(page, 'Popcorn')).toBeAttached();
 }
 

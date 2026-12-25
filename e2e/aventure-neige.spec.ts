@@ -65,7 +65,7 @@ async function auMontGivre(page: Page, givreAdoptes = 0) {
     },
     [CLE, JSON.stringify(ferme)],
   );
-  await page.goto('/');
+  await page.goto('/farm/');
   const porte = page.locator('.jeton-porte button');
   await expect(porte).toHaveCount(1, { timeout: 30_000 });
   if (givreAdoptes > 0) {

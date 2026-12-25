@@ -77,7 +77,7 @@ async function ouvrir(page: Page) {
     [CLE, JSON.stringify(FERME)],
   );
   await page.clock.install({ time: DEPART });
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(bouton(page, 'Popcorn')).toBeAttached();
   await expect(page.locator('canvas')).toBeVisible();
 }

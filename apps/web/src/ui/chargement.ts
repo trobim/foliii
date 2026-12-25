@@ -3,7 +3,7 @@ import { useProgress } from '@react-three/drei';
 
 /**
  * Le chargement du jeu, en UNE seule barre (demande de Fabio, 13 décembre 2026) : l'image de
- * l'accueil s'affiche d'abord (elle est dans index.html, avant le code), puis la barre apparaît
+ * l'accueil s'affiche d'abord (elle est dans farm/index.html, avant le code), puis la barre apparaît
  * et avance une seule fois, sans jamais reculer ni recommencer, jusqu'à ce que TOUT soit prêt :
  * le code, les modèles 3D et leurs textures, les petits sons, la police et la ferme du compte.
  *
@@ -109,7 +109,7 @@ export function useChargement({ sauvegarde, sons }: OptionsChargement) {
 }
 
 /**
- * Retire l'accueil d'index.html (image et barre montrées avant le code) : React a pris le
+ * Retire l'accueil de farm/index.html (image et barre montrées avant le code) : React a pris le
  * relais avec la même image, déjà en cache.
  */
 export function retirerAccueilStatique() {

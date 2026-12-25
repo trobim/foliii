@@ -34,7 +34,7 @@ async function appuyer(loc: import('@playwright/test').Locator) {
 async function ouvrir(page: Page) {
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(page.locator('canvas')).toBeVisible();
   await expect(bouton(page, 'Popcorn')).toBeAttached();
   return erreurs;

@@ -141,7 +141,6 @@ export const TEXTES_COMPTE = {
     compte: 'Compte',
     creer: 'Créer',
     entrer: 'Entrer',
-    sortir: 'Sortir',
     avis: 'Avis',
     admin: 'Admin',
     envoyer: 'Envoyer',
@@ -195,16 +194,12 @@ export const TEXTES_COMPTE = {
     creation: 'Bienvenue {pseudo} ! Ta ferme est rangée au chaud dans ton compte.',
     /** Après l'entrée dans le compte. */
     entree: 'Re-bonjour {pseudo} ! Ta ferme t’attendait, foin compris.',
-    /** Après « Sortir ». */
-    sortie: 'À bientôt ! Ton compte garde ta ferme au chaud.',
   },
   /**
    * Écran d'accueil (titre, héros, chargement de la 3D) puis page de connexion, avant le jeu.
    * Compte obligatoire (décision de Fabio, 12 décembre 2026).
    */
   accueil: {
-    /** Bouton de l'écran d'accueil, une fois la ferme chargée (un mot). */
-    jouer: 'Jouer',
     /** Sous la barre de chargement, pendant le chargement. */
     chargement: 'Chargement…',
     /** Nom accessible de la barre de chargement. */
@@ -212,7 +207,7 @@ export const TEXTES_COMPTE = {
     /** Titre (nom accessible) de la page de connexion. */
     connexion: 'Connexion',
     /** Bulle de Piquou sur la page de connexion. */
-    bulle: 'Ta ferme t’attend !',
+    bulle: 'Tes jeux t’attendent !',
     /** Sous la carte de connexion : pas de compte sans invitation. */
     sansInvitation: 'Pas encore de code ? Demande-le à l’adulte qui t’invite.',
   },

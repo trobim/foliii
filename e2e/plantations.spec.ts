@@ -127,7 +127,7 @@ async function ouvrir(page: Page, sauvegarde?: unknown) {
   await poserLeCrochet(page);
   if (sauvegarde) await injecter(page, sauvegarde);
   await page.clock.install({ time: DEPART });
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(bouton(page, 'Popcorn')).toBeAttached();
   await expect(page.locator('canvas')).toBeVisible();
   await expect(pastille(page)).toBeVisible();

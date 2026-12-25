@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Écran d'accueil et connexion obligatoire (décision de Fabio, 12 décembre 2026) : sans compte,
- * on ne joue pas ; créer un compte demande un code d'invitation. Ce fichier retire la clé qui
- * saute l'accueil (playwright.config.ts). L'API est simulée : aucun réseau réel.
+ * Page des jeux Foliii : connexion obligatoire (décision de Fabio, 12 décembre 2026), puis choix
+ * du jeu (25 décembre 2026). Sans compte, on ne joue pas ; créer un compte demande un code
+ * d'invitation. Ce fichier retire la clé qui saute la connexion (playwright.config.ts). L'API est simulée : aucun réseau réel.
  */
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -66,30 +66,75 @@ async function fauxServeur(page: Page) {
   return { appels };
 }
 
-const accueil = (page: Page) => page.getByTestId('accueil');
 const connexion = (page: Page) => page.getByRole('dialog', { name: 'Connexion' });
-const jouer = (page: Page) => page.getByRole('button', { name: 'Jouer', exact: true });
+const choix = (page: Page) => page.getByTestId('choix-jeu');
+const jouerFerme = (page: Page) => page.getByRole('link', { name: 'Jouer : Popcorn Farm' });
 
-async function passerAccueil(page: Page) {
-  await page.goto('/');
-  await expect(accueil(page)).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Guinea Pig Foliii' }).first()).toBeVisible();
-  await expect(page.getByRole('progressbar', { name: 'Chargement de la ferme' })).toBeVisible();
-  // La ferme se charge derrière : « Jouer » arrive à la fin du chargement.
-  await expect(jouer(page)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+/** Page des jeux : l'avatar du joueur, puis « Se déconnecter ». */
+async function seDeconnecter(page: Page) {
+  await page.getByRole('button', { name: 'Compte de Trobim', exact: true }).click();
+  await page.screenshot({ path: 'test-results/se-deconnecter.png' });
+  await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click();
 }
 
-test('@fumee accueil puis connexion obligatoire : pas de jeu sans compte', async ({ page }) => {
+/** Note dans la page (`window.dits`) chaque phrase de Piquou, même si sa bulle s'en va vite. */
+async function ecouterPiquou(page: Page) {
+  await page.addInitScript(() => {
+    const dits: string[] = [];
+    (window as unknown as { dits: string[] }).dits = dits;
+    new MutationObserver(() => {
+      const texte = document.querySelector('[role=status][aria-label="Le cactus"]')?.textContent;
+      if (texte && dits.at(-1) !== texte) dits.push(texte);
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+}
+
+/** Choisit la ferme et attend la fin de son chargement (elle s'ouvre toute seule). */
+async function entrerDansLaFerme(page: Page, bienvenue?: string) {
+  await jouerFerme(page).click();
+  await expect(page).toHaveURL(/\/farm\/$/);
+  // Le jeu est monté (sinon l'accueil « absent » voudrait dire « pas encore là »), puis chargé.
+  await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached({
+    timeout: 30_000,
+  });
+  await expect(page.getByTestId('accueil')).toBeHidden({ timeout: 30_000 });
+  if (bienvenue) {
+    // Sa bulle se replie après quelques secondes, vite passées sur une machine lente : on relit
+    // tout ce que Piquou a dit depuis l'ouverture (voir `ecouterPiquou`).
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { dits: string[] }).dits.join(' | ')))
+      .toContain(bienvenue);
+  }
+}
+
+/** Un compte déjà ouvert sur l'appareil (une seule fois : « Se déconnecter » l'efface pour de bon). */
+async function dejaConnecte(page: Page) {
+  await page.addInitScript((cle) => {
+    if (sessionStorage.getItem('deja')) return;
+    sessionStorage.setItem('deja', '1');
+    localStorage.setItem(
+      cle,
+      JSON.stringify({
+        session: { accessToken: 'acces-x', refreshToken: 'refresh-x', expireLe: Date.now() + 3e6 },
+        joueur: { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Trobim', admin: false },
+        revision: 0,
+        enAttente: false,
+      }),
+    );
+  }, CLE_COMPTE);
+}
+
+test('@fumee connexion obligatoire, puis choix du jeu, puis la ferme', async ({ page }) => {
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
+  const demandes: string[] = [];
+  page.on('request', (r) => demandes.push(r.url()));
   await fauxServeur(page);
-  await passerAccueil(page);
-  await page.screenshot({ path: 'test-results/accueil-pret.png' });
-  await jouer(page).click();
+  await ecouterPiquou(page);
+  await page.goto('/');
 
-  await expect(accueil(page)).toBeHidden();
   await expect(connexion(page)).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Foliii' })).toBeVisible();
   // Aucun bouton pour fermer ni pour jouer sans compte.
   await expect(connexion(page).getByRole('button', { name: /Fermer|Invité/ })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Entrer' })).toHaveAttribute('aria-selected', 'true');
@@ -108,15 +153,21 @@ test('@fumee accueil puis connexion obligatoire : pas de jeu sans compte', async
   await f.getByLabel('Code secret', { exact: true }).fill(SECRET);
   await f.locator('button[type=submit]').click();
   await expect(connexion(page)).toBeHidden();
-  await expect(page.getByRole('status', { name: 'Le cactus' })).toContainText('Trobim');
-  await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
+  await expect(choix(page)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Choisis ton jeu' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Prochain jeu : bientôt' })).toHaveCount(2);
+  await page.screenshot({ path: 'test-results/choix-jeu.png' });
+  // Page légère : aucun modèle 3D n'est demandé avant de choisir la ferme.
+  expect(demandes.filter((u) => u.includes('/modeles/'))).toEqual([]);
+
+  await entrerDansLaFerme(page, 'Trobim');
   expect(erreurs).toEqual([]);
 });
 
 test('créer un compte demande un code d’invitation valable', async ({ page }) => {
   await fauxServeur(page);
-  await passerAccueil(page);
-  await jouer(page).click();
+  await ecouterPiquou(page);
+  await page.goto('/');
   await page.getByRole('tab', { name: 'Créer', exact: true }).click();
   const f = page.getByTestId('compte-creer');
   await f.getByLabel('Pseudo', { exact: true }).fill('Zozo-12');
@@ -128,38 +179,18 @@ test('créer un compte demande un code d’invitation valable', async ({ page })
 
   await f.getByLabel('Code d’invitation', { exact: true }).fill(INVITATION);
   await f.locator('button[type=submit]').click();
-  await expect(connexion(page)).toBeHidden();
-  await expect(page.getByRole('status', { name: 'Le cactus' })).toContainText('Zozo-12');
+  await expect(choix(page)).toBeVisible();
+  await entrerDansLaFerme(page, 'Zozo-12');
 });
 
-test('déjà connecté sur l’appareil : « Jouer » mène droit à la ferme ; Sortir ramène à la connexion', async ({
+test('déjà connecté : droit au choix du jeu ; « Changer de jeu » y ramène depuis la ferme, « Se déconnecter » de là', async ({
   page,
 }) => {
   await fauxServeur(page);
-  await page.addInitScript(
-    ([cle]) => {
-      if (localStorage.getItem(cle)) return;
-      localStorage.setItem(
-        cle,
-        JSON.stringify({
-          session: {
-            accessToken: 'acces-x',
-            refreshToken: 'refresh-x',
-            expireLe: Date.now() + 3e6,
-          },
-          joueur: { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Trobim', admin: false },
-          revision: 0,
-          enAttente: false,
-        }),
-      );
-    },
-    [CLE_COMPTE],
-  );
-  await passerAccueil(page);
-  await jouer(page).click();
-  await expect(accueil(page)).toBeHidden();
-  await expect(connexion(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Réglages' })).toBeVisible();
+  await dejaConnecte(page);
+  await page.goto('/');
+  await expect(choix(page)).toBeVisible();
+  await entrerDansLaFerme(page);
 
   // Un câlin à Popcorn : la ferme de l'appareil garde sa trace.
   const popcorn = page.getByRole('button', { name: 'Popcorn', exact: true });
@@ -174,23 +205,88 @@ test('déjà connecté sur l’appareil : « Jouer » mène droit à la ferme ; 
   await expect.poll(calin).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
 
+  // « Changer de jeu », la seule sortie : retour au choix, toujours connecté, la ferme intacte.
   await page.getByRole('button', { name: 'Réglages' }).click();
-  await page.getByRole('button', { name: 'Sortir', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Sortir|déconnecter/ })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/changer-de-jeu.png' });
+  await page.getByRole('link', { name: 'Changer de jeu', exact: true }).click();
+  await expect(choix(page)).toBeVisible();
+  expect(await calin()).toBeGreaterThan(0);
+  await entrerDansLaFerme(page);
+  expect(await calin()).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('link', { name: 'Changer de jeu', exact: true }).click();
+  await seDeconnecter(page);
   await expect(connexion(page)).toBeVisible();
   // L'appareil repart d'une ferme neuve pour le joueur suivant (la sienne est dans son compte).
   expect(await calin()).toBe(0);
 });
 
-test('accueil et connexion : pas de problème d’accessibilité grave', async ({ page }) => {
-  const { default: AxeBuilder } = await import('@axe-core/playwright');
+test('la ferme sans compte renvoie à la connexion ; « Se déconnecter » derrière l’avatar du joueur', async ({
+  page,
+}) => {
   await fauxServeur(page);
-  await passerAccueil(page);
-  let r = await new AxeBuilder({ page }).include('[data-testid=accueil]').analyze();
-  expect(r.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
-  await jouer(page).click();
+  await page.goto('/farm/');
   await expect(connexion(page)).toBeVisible();
-  // Contrastes mesurés une fois l'apparition (fondu) terminée.
-  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
-  r = await new AxeBuilder({ page }).include('[data-testid=connexion]').analyze();
-  expect(r.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await expect(page.getByTestId('pseudo-connecte')).toHaveText('Trobim');
+  await seDeconnecter(page);
+  await expect(connexion(page)).toBeVisible();
+});
+
+test('Popcorn Metal s’ouvre depuis le choix du jeu', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Jouer : Popcorn Metal' }).click();
+  await expect(page).toHaveURL(/\/metal\/$/);
+  await expect(page).toHaveTitle(/Popcorn Metal/);
+});
+
+test('« Se déconnecter » avec une session expirée : ce qui attendait reste sur l’appareil', async ({
+  page,
+}) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await entrerDansLaFerme(page);
+  await page.goto('/');
+  // Une action jouée sans réseau attend encore, et le serveur ne reconnaît plus la session.
+  await page.evaluate(
+    ([compte, ferme]) => {
+      const c = JSON.parse(localStorage.getItem(compte!)!);
+      localStorage.setItem(compte!, JSON.stringify({ ...c, revision: 1, enAttente: true }));
+      const f = JSON.parse(localStorage.getItem(ferme!)!);
+      localStorage.setItem(ferme!, JSON.stringify({ ...f, pieces: 777 }));
+    },
+    [CLE_COMPTE, CLE_FERME],
+  );
+  await page.route('**/api/**', (route) =>
+    route.fulfill({ status: 401, json: { erreur: 'nonConnecte' } }),
+  );
+  await page.reload();
+  await seDeconnecter(page);
+  await expect(connexion(page)).toBeVisible();
+  const pieces = await page.evaluate((c) => JSON.parse(localStorage.getItem(c)!).pieces, CLE_FERME);
+  expect(pieces).toBe(777);
+});
+
+test('connexion et choix du jeu : pas de problème d’accessibilité grave', async ({ page }) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  const graves = async (zone: string) => {
+    // Contrastes mesurés une fois l'apparition (fondu) terminée.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    const r = await new AxeBuilder({ page }).include(zone).analyze();
+    return r.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+  };
+  await fauxServeur(page);
+  await page.goto('/');
+  await expect(connexion(page)).toBeVisible();
+  expect(await graves('[data-testid=connexion]')).toEqual([]);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await expect(choix(page)).toBeVisible();
+  expect(await graves('[data-testid=choix-jeu]')).toEqual([]);
 });

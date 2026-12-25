@@ -421,8 +421,11 @@ export class Synchro {
     this.d.remplacerFerme(creerFerme(this.d.maintenant()));
   }
 
-  /** Entrée dans un compte : on lit sa ferme pour décider (voir `rattacher`). */
-  async compteEntre(session: Session, joueur: Joueur): Promise<void> {
+  /**
+   * Entrée dans un compte, sans toucher à sa ferme : la page des jeux note le compte
+   * (`revision: null`), et la ferme se rattache toute seule en s'ouvrant (`relire`).
+   */
+  noterEntree(session: Session, joueur: Joueur) {
     this.annulerMinuteur();
     this.libererAppareil(joueur.id);
     ecrireCompte(this.d.stockage, { session, joueur, revision: null, enAttente: false });
@@ -430,20 +433,27 @@ export class Synchro {
     this.refuse = false;
     this.choix = null;
     this.signaler();
+  }
+
+  /** Entrée dans un compte : on lit sa ferme pour décider (voir `rattacher`). */
+  async compteEntre(session: Session, joueur: Joueur): Promise<void> {
+    this.noterEntree(session, joueur);
     await this.rattacher();
   }
 
   /**
-   * « Sortir » : dernier envoi s'il le faut (au mieux), puis la session est effacée.
+   * « Se déconnecter » : dernier envoi s'il le faut (au mieux), puis la session est effacée.
    * `viderAppareil` (compte obligatoire) : la ferme est rangée dans le compte, l'appareil repart
    * d'une ferme neuve pour le joueur suivant (une action pas encore envoyée part aussi en copie
-   * de secours sur l'appareil).
+   * de secours sur l'appareil). Rend la fin du dernier envoi (à attendre avant de changer de page).
    */
-  sortir(options: { viderAppareil?: boolean } = {}) {
+  sortir(options: { viderAppareil?: boolean } = {}): Promise<unknown> {
+    // Un envoi déjà parti se termine aussi avant de changer de page.
+    let envoi: Promise<unknown> = this.attendreEnvoi();
     const c = this.compte;
     const locale = this.d.fermeLocale();
     if (c && c.enAttente && c.revision !== null && !this.enCours) {
-      void this.d.api.enregistrerFerme(locale, c.revision, { keepalive: true });
+      envoi = this.d.api.enregistrerFerme(locale, c.revision, { keepalive: true });
     }
     this.annulerMinuteur();
     effacerCompte(this.d.stockage);
@@ -458,6 +468,7 @@ export class Synchro {
       this.d.remplacerFerme(creerFerme(this.d.maintenant()));
     }
     this.signaler();
+    return envoi;
   }
 
   /** Attend la fin de l'envoi en cours (s'il y en a un). */
@@ -534,6 +545,16 @@ export class Synchro {
         void this.envoyer();
       }
     }
+  }
+
+  /**
+   * Avant de quitter la ferme pour une autre page (« Changer de jeu », « Se déconnecter ») : les actions en attente partent et
+   * leur réponse est notée. Sinon, au retour, la révision de l'appareil serait en retard et la
+   * ferme passerait pour changée ailleurs.
+   */
+  async finir(): Promise<void> {
+    await this.attendreEnvoi();
+    await this.envoyer();
   }
 
   /** La page passe en arrière-plan (ou se ferme) : envoi tout de suite, en `keepalive`. */

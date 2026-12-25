@@ -14,7 +14,7 @@ async function appuyer(loc: Locator) {
 
 test('course : courir jusqu’à l’arrivée, gagner un prix, revenir à la ferme', async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto('/');
+  await page.goto('/farm/');
   const arche = page.locator('.jeton-course button');
   await expect(arche).toHaveCount(1, { timeout: 30_000 });
   await appuyer(arche);

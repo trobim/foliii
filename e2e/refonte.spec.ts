@@ -24,7 +24,7 @@ const menus = (page: Page) => page.getByRole('group', { name: /^Soins de/ });
 
 async function ouvrir(page: Page) {
   await page.clock.install({ time: DEPART });
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(bouton(page, 'Popcorn')).toBeAttached();
   await expect(page.locator('canvas')).toBeVisible();
 }
