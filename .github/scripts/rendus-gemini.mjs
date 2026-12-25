@@ -27,7 +27,7 @@ async function generer(modele, rendu) {
         contents: [{ parts }],
         generationConfig: {
           responseModalities: ['IMAGE'],
-          imageConfig: { aspectRatio: rendu.ratio ?? '1:1' },
+          imageConfig: { aspectRatio: rendu.ratio ?? '1:1', ...(rendu.taille ? { imageSize: rendu.taille } : {}) },
         },
       }),
     },

@@ -1,53 +1,23 @@
 {
- "contexte": "Assets for an original children's match-three game with handmade felt guinea pigs. Original design, no existing game's characters or logos. ",
- "rendus": [
-  {
-   "id": "POP-J2-volcan-jungle",
-   "ratio": "9:16",
-   "references": [
-    "fondu-volcan-jungle.png"
-   ],
-   "texte": "RESTORE THIS IMAGE. It is a finished vertical game map in a needle-felt toy style, seen from above. A band in the exact middle (about 15 percent of the height) is damaged: it shows blurry ghosts, mirrored reflections and half-transparent doubled objects. Repaint ONLY that band as crisp, clean needle-felt scenery that joins what is above and what is below naturally: every object there must be complete, sharp and solid, no ghost, no mirror symmetry, no haze, no horizontal line, no change of brightness at a straight line. The colours change gradually and irregularly from the lower world to the upper world. The winding path stays continuous, same width, smooth edges, completely EMPTY. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No animals, no characters, no text, no interface."
-  },
-  {
-   "id": "POP-J2-jungle-espace",
-   "ratio": "9:16",
-   "references": [
-    "fondu-jungle-espace.png"
-   ],
-   "texte": "RESTORE THIS IMAGE. It is a finished vertical game map in a needle-felt toy style, seen from above. A band in the exact middle (about 15 percent of the height) is damaged: it shows blurry ghosts, mirrored reflections and half-transparent doubled objects. Repaint ONLY that band as crisp, clean needle-felt scenery that joins what is above and what is below naturally: every object there must be complete, sharp and solid, no ghost, no mirror symmetry, no haze, no horizontal line, no change of brightness at a straight line. The colours change gradually and irregularly from the lower world to the upper world. The winding path stays continuous, same width, smooth edges, completely EMPTY. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No animals, no characters, no text, no interface."
-  },
-  {
-   "id": "POP-J2-espace-jardin",
-   "ratio": "9:16",
-   "references": [
-    "fondu-espace-jardin.png"
-   ],
-   "texte": "RESTORE THIS IMAGE. It is a finished vertical game map in a needle-felt toy style, seen from above. A band in the exact middle (about 15 percent of the height) is damaged: it shows blurry ghosts, mirrored reflections and half-transparent doubled objects. Repaint ONLY that band as crisp, clean needle-felt scenery that joins what is above and what is below naturally: every object there must be complete, sharp and solid, no ghost, no mirror symmetry, no haze, no horizontal line, no change of brightness at a straight line. The colours change gradually and irregularly from the lower world to the upper world. The winding path stays continuous, same width, smooth edges, completely EMPTY. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No animals, no characters, no text, no interface."
-  },
-  {
-   "id": "POP-J2-jardin-ete",
-   "ratio": "9:16",
-   "references": [
-    "fondu-jardin-ete.png"
-   ],
-   "texte": "RESTORE THIS IMAGE. It is a finished vertical game map in a needle-felt toy style, seen from above. A band in the exact middle (about 15 percent of the height) is damaged: it shows blurry ghosts, mirrored reflections and half-transparent doubled objects. Repaint ONLY that band as crisp, clean needle-felt scenery that joins what is above and what is below naturally: every object there must be complete, sharp and solid, no ghost, no mirror symmetry, no haze, no horizontal line, no change of brightness at a straight line. The colours change gradually and irregularly from the lower world to the upper world. The winding path stays continuous, same width, smooth edges, completely EMPTY. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No animals, no characters, no text, no interface."
-  },
-  {
-   "id": "POP-J2-ete-automne",
-   "ratio": "9:16",
-   "references": [
-    "fondu-ete-automne.png"
-   ],
-   "texte": "RESTORE THIS IMAGE. It is a finished vertical game map in a needle-felt toy style, seen from above. A band in the exact middle (about 15 percent of the height) is damaged: it shows blurry ghosts, mirrored reflections and half-transparent doubled objects. Repaint ONLY that band as crisp, clean needle-felt scenery that joins what is above and what is below naturally: every object there must be complete, sharp and solid, no ghost, no mirror symmetry, no haze, no horizontal line, no change of brightness at a straight line. The colours change gradually and irregularly from the lower world to the upper world. The winding path stays continuous, same width, smooth edges, completely EMPTY. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No animals, no characters, no text, no interface. In the band, the path passes OVER the little stream on a simple flat felt-wood footbridge exactly as wide as the path, following the same curve."
-  },
-  {
-   "id": "POP-J2-automne-neige",
-   "ratio": "9:16",
-   "references": [
-    "fondu-automne-neige.png"
-   ],
-   "texte": "RESTORE THIS IMAGE. It is a finished vertical game map in a needle-felt toy style, seen from above. A band in the exact middle (about 15 percent of the height) is damaged: it shows blurry ghosts, mirrored reflections and half-transparent doubled objects. Repaint ONLY that band as crisp, clean needle-felt scenery that joins what is above and what is below naturally: every object there must be complete, sharp and solid, no ghost, no mirror symmetry, no haze, no horizontal line, no change of brightness at a straight line. The colours change gradually and irregularly from the lower world to the upper world. The winding path stays continuous, same width, smooth edges, completely EMPTY. EVERYTHING ELSE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No animals, no characters, no text, no interface."
-  }
- ]
+  "contexte": "Assets for an original children's match-three game with handmade felt guinea pigs. Original design, no existing game's characters or logos. ",
+  "rendus": [
+    {
+      "id": "POP-L-jardin",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large-jardin.png"
+      ],
+      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: a spring vegetable garden: rows of radishes and lettuces, daisies, tulips, round bushes, low white fences, a wheelbarrow, small stones, soft grass. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
+    },
+    {
+      "id": "POP-L-neige",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large-neige.png"
+      ],
+      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: snowy ground: fir trees with snow, snow mounds, ice crystals, frozen puddles, blue frosted plants, blueberries. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
+    }
+  ]
 }
