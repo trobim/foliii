@@ -12,6 +12,8 @@ export * from './pirates';
 export * from './marais';
 export * from './usine';
 export * from './ciel';
+export * from './espace';
+export { enBoule, rayon, type Rayon } from './legumesEspace';
 export * from './vol';
 export * from './grotte';
 export * from './reglages';

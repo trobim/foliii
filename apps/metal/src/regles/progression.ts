@@ -12,6 +12,7 @@ import { SURGELES } from './frigo';
 import { GROTTE } from './grotte';
 import { SERRE } from './serre';
 import { CIEL } from './ciel';
+import { ESPACE } from './espace';
 import { MARAIS } from './marais';
 import { PIRATES } from './pirates';
 import { TRAIN } from './train';
@@ -33,6 +34,7 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   marais: MARAIS,
   usine: USINE,
   ciel: CIEL,
+  espace: ESPACE,
 };
 /** Les niveaux de chaque monde, une page de la carte par monde. */
 export const MONDES: readonly (readonly NiveauMetal[])[] = [

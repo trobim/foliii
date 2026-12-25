@@ -223,6 +223,13 @@ test('Popcorn Metal : la carte a deux mondes, le train se joue, un monde fermé 
   await bouton(page, 'JOUER').click();
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/metal-ciel.png' });
+
+  await page.goto('/metal/?niveau=espace&reprise=3');
+  await bouton(page, 'CONTINUER').click();
+  await expect(bouton(page, /ESPACE/)).toHaveAttribute('aria-pressed', 'true');
+  await bouton(page, 'JOUER').click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/metal-espace.png' });
   expect(erreurs).toEqual([]);
 });
 
@@ -269,5 +276,14 @@ test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ 
   await bouton(page, 'RECORDS').click();
   await expect(page.locator('#astuce')).toContainText('Reconnecte-toi');
   await bouton(page, 'Retour').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
+});
+
+test('Popcorn Metal : dessins introuvables, on peut réessayer', async ({ page }) => {
+  await page.route(/\/atlas-[^/]*\.png$/, (route) => route.abort());
+  await page.reload();
+  await expect(page.getByText('Le jeu n’arrive pas')).toBeVisible();
+  await page.unroute(/\/atlas-[^/]*\.png$/);
+  await bouton(page, 'Réessayer').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
 });

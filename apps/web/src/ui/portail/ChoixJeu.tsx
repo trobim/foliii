@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { JEUX, PLACES_LIBRES, TEXTES_PORTAIL, type Jeu, type JeuId } from '@foliii/content';
-import { AvatarCochon } from '../DessinsCourrier';
+import { flushSync } from 'react-dom';
+import {
+  JEUX,
+  PLACES_LIBRES,
+  TEXTES_CHAMPIONS,
+  TEXTES_PORTAIL,
+  type Jeu,
+  type JeuId,
+} from '@foliii/content';
+import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { remplir } from '../textes';
@@ -15,6 +23,7 @@ import metalLarge from '../images/jeu-metal-large.webp';
 import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
 import { CadeauJour } from './CadeauJour';
+import { Champions } from './Champions';
 
 const T = TEXTES_PORTAIL;
 
@@ -90,7 +99,7 @@ function PlaceLibre() {
 interface Props {
   /** Le joueur connecté (null : parcours automatiques sans compte). */
   joueur: Pick<Joueur, 'id' | 'pseudo'> | null;
-  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour'>;
+  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis'>;
   stockage: Stockage;
   onDeconnecter: () => void;
 }
@@ -104,6 +113,8 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   /** Déconnexion en cours : la ferme finit d'être envoyée. */
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLDivElement>(null);
+  const [course, setCourse] = useState(false);
+  const tuile = useRef<HTMLButtonElement>(null);
   // Un appui ailleurs ou Échap referme le petit panneau du compte.
   useEffect(() => {
     if (!compteOuvert) return;
@@ -122,56 +133,81 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   }, [compteOuvert]);
 
   return (
-    <main className="portail" data-testid="choix-jeu">
-      <header className="portail-haut">
-        <img className="portail-logo" src={logo} alt={T.titre} />
-        <h1 className="portail-titre">{T.choisir}</h1>
-        {joueur !== null && (
-          <div className="portail-droite">
-            <CadeauJour key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
-            <div ref={compte} className="portail-compte">
-              <button
-                type="button"
-                className="bouton portail-joueur"
-                aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
-                aria-expanded={compteOuvert}
-                onClick={() => setCompteOuvert(!compteOuvert)}
-              >
-                <AvatarCochon cle={joueur.id} classe="portail-avatar" />
-                <span className="portail-pseudo" data-testid="pseudo-connecte">
-                  {joueur.pseudo}
-                </span>
-              </button>
-              {compteOuvert && (
-                <div className="portail-panneau">
-                  <button
-                    type="button"
-                    className="bouton portail-deconnecter"
-                    disabled={depart}
-                    aria-busy={depart}
-                    onClick={() => {
-                      setDepart(true);
-                      onDeconnecter();
-                    }}
-                  >
-                    {T.deconnecter}
-                  </button>
-                </div>
-              )}
+    <>
+      <main className="portail" data-testid="choix-jeu" inert={course}>
+        <header className="portail-haut">
+          <img className="portail-logo" src={logo} alt={T.titre} />
+          <h1 className="portail-titre">{T.choisir}</h1>
+          {joueur !== null && (
+            <div className="portail-droite">
+              <CadeauJour key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
+              <div ref={compte} className="portail-compte">
+                <button
+                  type="button"
+                  className="bouton portail-joueur"
+                  aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
+                  aria-expanded={compteOuvert}
+                  onClick={() => setCompteOuvert(!compteOuvert)}
+                >
+                  <AvatarCochon cle={joueur.id} classe="portail-avatar" />
+                  <span className="portail-pseudo" data-testid="pseudo-connecte">
+                    {joueur.pseudo}
+                  </span>
+                </button>
+                {compteOuvert && (
+                  <div className="portail-panneau">
+                    <button
+                      type="button"
+                      className="bouton portail-deconnecter"
+                      disabled={depart}
+                      aria-busy={depart}
+                      onClick={() => {
+                        setDepart(true);
+                        onDeconnecter();
+                      }}
+                    >
+                      {T.deconnecter}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </header>
-      <div className="portail-jeux" inert={depart}>
-        {JEUX.map((jeu) => (
-          <SceneJeu key={jeu.id} jeu={jeu} />
-        ))}
-      </div>
-      <div className="portail-places">
-        {Array.from({ length: PLACES_LIBRES }, (_, i) => (
-          <PlaceLibre key={i} />
-        ))}
-      </div>
-    </main>
+          )}
+        </header>
+        <div className="portail-jeux" inert={depart}>
+          {JEUX.map((jeu) => (
+            <SceneJeu key={jeu.id} jeu={jeu} />
+          ))}
+        </div>
+        <div className="portail-places" inert={depart}>
+          {joueur !== null && (
+            <button
+              ref={tuile}
+              type="button"
+              className="bouton tuile-champions"
+              aria-haspopup="dialog"
+              onClick={() => setCourse(true)}
+            >
+              <Trophee classe="tuile-champions-trophee" />
+              {TEXTES_CHAMPIONS.titre}
+            </button>
+          )}
+          {Array.from({ length: PLACES_LIBRES }, (_, i) => (
+            <PlaceLibre key={i} />
+          ))}
+        </div>
+      </main>
+      {course && joueur !== null && (
+        <Champions
+          api={api}
+          moi={joueur.id}
+          onFermer={() => {
+            // La page n'est plus inerte seulement après le rendu : le focus revient ensuite.
+            flushSync(() => setCourse(false));
+            tuile.current?.focus();
+          }}
+        />
+      )}
+    </>
   );
 }

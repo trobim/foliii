@@ -77,6 +77,10 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
       'Une forteresse qui vole, du vent dans les oreilles, et un petit avion rouge sans pilote…',
     fini: 'Artichaut effeuillé',
   },
+  espace: {
+    phrase: 'Ici tu pèses deux fois moins lourd. Saute très haut : l’Empereur Chou attend au bout.',
+    fini: 'Chou en salade',
+  },
 };
 
 export const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
@@ -190,7 +194,8 @@ export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): stri
 /** Un moment de l'histoire, au lieu de l'arme, quand son boss tombe pour la première fois. */
 export const FINS: Partial<Record<NiveauMetal, string>> = {
   volcan: 'Le Roi est cuit, bravo ! Mais au loin, un train siffle…',
-  ciel: 'Le ciel est à nous ! Mais tout là-haut, une lumière clignote… La suite arrive bientôt.',
+  ciel: 'Le ciel est à nous ! Mais tout là-haut, une base spatiale clignote…',
+  espace: 'La couronne est tombée, le foin est sauvé, et toute la galaxie chante du metal. Bravo !',
 };
 
 /** Ce que gagne le héros quand il bat un boss pour la première fois. */

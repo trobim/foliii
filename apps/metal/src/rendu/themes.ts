@@ -1,6 +1,7 @@
 import type { NiveauMetal } from '@foliii/protocol';
 import type { Theme } from './decor';
 import { CIEL } from './decorCiel';
+import { ESPACE } from './decorEspace';
 import { JARDIN } from './decorJardin';
 import { SURGELES } from './decorFrigo';
 import { GROTTE } from './decorGrotte';
@@ -22,5 +23,6 @@ const THEMES: Partial<Record<NiveauMetal, Theme>> = {
   marais: MARAIS,
   usine: USINE,
   ciel: CIEL,
+  espace: ESPACE,
 };
 export const theme = (niveau: NiveauMetal): Theme => THEMES[niveau] ?? JARDIN;

@@ -1,5 +1,15 @@
 import type { Ennemi, TypeEnnemi } from '../regles';
-import { BATTEUR, CANONNIER, CHEF, ENNEMIS, FOLLET, MECANO, MIXEUR, SOLDAT } from '../regles';
+import {
+  BATTEUR,
+  CANONNIER,
+  CHEF,
+  ENNEMIS,
+  FOLLET,
+  MECANO,
+  MIXEUR,
+  ROBOT,
+  SOLDAT,
+} from '../regles';
 import type { OptionsSprite } from './sprites';
 
 /** Ce qui change dans le dessin d'un légume : sa pose, et un tremblement avant d'attaquer. */
@@ -116,6 +126,25 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     if (e.vx !== 0 && e.t % 18 < 9) o.echelleY = 0.95;
     return { pose: e.vx === 0 ? 'a' : pas(e, 9) };
   },
+  astro(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.86;
+      return { pose: 'a', dx: tremble(e) };
+    }
+    if (e.etat === 'attente') return { pose: 'aie' };
+    return { pose: e.etat === 'bond' || e.vy > 0 ? 'vole' : pas(e, 6) };
+  },
+  soucoupe(e, o) {
+    o.angle = e.vx * 0.05;
+    if (e.etat !== 'lance') return { pose: pas(e, 8) };
+    o.angle = 0;
+    return { pose: 'attaque', dx: tremble(e) };
+  },
+  robot(e, o) {
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < ROBOT.visee ? tremble(e) : 0 };
+    if (e.vx !== 0 && e.t % 20 < 10) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 10) };
+  },
 };
 
 /** La pose de chaque boss du monde 2 ; `furieux` à moins de la moitié de sa vie. */
@@ -145,5 +174,11 @@ export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) 
     if (e.etat === 'aspire') return e.t % 14 < 7 ? 'bat' : 'repos';
     if (e.vie < e.vieMax / 2) return 'furieux';
     return e.t % 30 < 15 ? 'repos' : 'bat';
+  },
+  empereur(e) {
+    if (e.etat === 'charge') return 'boule';
+    if (e.etat === 'canon') return 'charge';
+    if (['lance', 'rugit'].includes(e.etat)) return 'leve';
+    return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
   },
 };

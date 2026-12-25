@@ -76,7 +76,7 @@ function rafale(m: Monde): number {
 export function tomberMeteore(
   m: Monde,
   cible: number,
-  type: 'meteore' | 'boulet-fer' = 'meteore',
+  type: 'meteore' | 'boulet-fer' | 'meteorite' = 'meteore',
 ): void {
   // Au-delà du bord droit, un tir est oublié : elle naît toujours dans l'écran.
   lancer(
@@ -214,16 +214,19 @@ export function avancerPieges(m: Monde): void {
   for (const p of m.niveau.presses ?? [])
     if (p.x > m.camera - 60 && p.x < m.camera + m.largeurVue + 60)
       ecraser(m, p.x, avantPresse(m, p));
-  for (const f of m.niveau.flammes ?? []) {
+  // Les barrières brûlent du sol au plafond, au même rythme que les jets de gaz.
+  const jets = (m.niveau.flammes ?? []).map((f) => ({ ...f, h: FLAMME.h }));
+  const barrieres = (m.niveau.barrieres ?? []).map((f) => ({ ...f, h: SOL }));
+  for (const f of [...jets, ...barrieres]) {
     if (f.x < m.camera - 40 || f.x > m.camera + m.largeurVue + 40 || avantFlamme(m, f) > 0)
       continue;
-    if (toucheHeros(m, f.x, SOL - FLAMME.h / 2, FLAMME.l / 2 - 4, FLAMME.h / 2 - 6))
+    if (toucheHeros(m, f.x, SOL - f.h / 2, FLAMME.l / 2 - 4, f.h / 2 - 6))
       blesser(m, 1, Math.sign(f.x - j.x) || 1);
     // Les légumes grillent aussi : les attirer là est une bonne idée.
     if (m.t % 20 > 0) continue;
     for (const e of m.ennemis) {
       const { l, boss } = ENNEMIS[e.type];
-      if (!boss && Math.abs(e.x - f.x) < (l + FLAMME.l) / 2 && e.y > SOL - FLAMME.h)
+      if (!boss && Math.abs(e.x - f.x) < (l + FLAMME.l) / 2 && e.y > SOL - f.h)
         frapper(m, e, 1, false);
     }
   }

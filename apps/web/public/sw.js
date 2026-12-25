@@ -1,7 +1,7 @@
 /*
  * Jeu léger : le jeu gardé sur l'appareil (service worker, sans bibliothèque).
  * - Code et styles (/assets/, noms avec empreinte) : pris dans le cache, jamais périmés.
- * - Modèles 3D et sons : pris dans le cache tout de suite, puis rafraîchis en arrière-plan.
+ * - Modèles 3D, sons et /farm/compte.js (il retient l'affichage de la ferme) : pris dans le cache tout de suite, puis rafraîchis en arrière-plan.
  * - Pages (/ et /farm/, gardées chacune sous son adresse) : réseau d'abord (toujours la dernière version), cache si pas de réseau.
  * - API et tout le reste : jamais mis en cache.
  */
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(depuisLeCache(req));
-  } else if (url.pathname.startsWith('/modeles/') || url.pathname.startsWith('/sons/')) {
+  } else if (/^\/(modeles\/|sons\/|farm\/compte\.js$)/.test(url.pathname)) {
     event.respondWith(cacheEtRafraichir(event, req));
   } else if (req.mode === 'navigate') {
     event.respondWith(reseauDAbord(req));

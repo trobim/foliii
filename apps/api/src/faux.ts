@@ -89,7 +89,7 @@ export class FauxDepot implements Depot {
   >();
   private derniereRevisionMetal = 0;
   /* Popcorn Metal : joueur|niveau → record. */
-  private recordsMetal = new Map<string, RecordMetalLigne>();
+  recordsMetal = new Map<string, RecordMetalLigne>();
   /* Popcorn Pop : imite les fonctions SQL de 20261225190000_pop.sql. */
   private popJoueurs = new Map<string, PopFaux>();
   /** joueur|jour → sa journée. */
@@ -225,6 +225,17 @@ export class FauxDepot implements Depot {
   }
   async recordsMetalDe(ids: readonly string[]) {
     return [...this.recordsMetal.values()].filter((r) => ids.includes(r.joueurId));
+  }
+  async niveauxPopDe(ids: readonly string[]) {
+    return new Map(
+      ids.flatMap((id): [string, number][] => {
+        const p = this.popJoueurs.get(id);
+        // Comme la base : pas de progression (loto ouvert sans avoir joué) donne 0.
+        return p
+          ? [[id, Number((p.progression as { niveau?: number } | null)?.niveau ?? null)]]
+          : [];
+      }),
+    );
   }
   async effacerPartieMetal(joueurId: string, emplacement: number, revision: number) {
     const cle = `${joueurId}|${emplacement}`;
