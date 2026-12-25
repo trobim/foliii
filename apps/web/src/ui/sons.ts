@@ -103,6 +103,9 @@ export function sonDeLAction(
     return FRUITS.some((f) => f.id === action.recolte) ? 'couic' : 'crunch';
   }
   if (action.type === 'acheter' || action.type === 'servirVillageois') return 'piece';
+  // Appui long : un objet vendu rend des pièces ; rangé ou sorti de la réserve, il se pose.
+  if (action.type === 'vendreObjet') return 'piece';
+  if (action.type === 'rangerObjet' || action.type === 'sortirDeReserve') return 'pose';
   if (action.type === 'recompenseQuete' || action.type === 'recompenseQueteDuJour') return 'bravo';
   // Cache-cache : Chocolat trouvée crie de joie (avec ou sans pièces).
   if (action.type === 'cacheCache' && action.trouvee) return 'couic';

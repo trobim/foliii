@@ -4,6 +4,7 @@ import { Plane, Raycaster, Vector2, Vector3, type Object3D } from 'three';
 import { PLACEMENT, type ObjetId } from '@foliii/content';
 import type { Pose, RectangleCases } from '@foliii/game-core';
 import { caseSousPoint } from '../scene/placementScene';
+import { placeAnneau } from './anneauObjet';
 import { GesteDeplacement, objetSurCase, TOLERANCE_PX, VIBRATION_MS } from './deplacement';
 
 /** Point du sol (x, z) sous le doigt. */
@@ -26,6 +27,16 @@ interface Props {
    * `null`. Retenu, il ne se soulève pas et le toucher qui suit l'appui long ne fait rien d'autre.
    */
   retenu: (objet: ObjetId) => string | null;
+  /** Objet soulevé avec son anneau de boutons (Bouger, Vendre, Ranger), `null` sinon. */
+  anneau?: ObjetId | null | undefined;
+  /** L'appui long sur cet objet ouvre l'anneau de boutons (sinon il suit le doigt). */
+  aUnAnneau?: ((objet: ObjetId) => boolean) | undefined;
+  /** Appui long sur un objet à anneau : il se soulève sur place, l'anneau s'affiche. */
+  onLever?: ((objet: ObjetId) => void) | undefined;
+  /** Anneau de boutons posé au-dessus de l'objet soulevé, à chaque image. */
+  boutonsAnneau?: RefObject<HTMLDivElement | null> | undefined;
+  /** Centre au sol de l'objet soulevé avec son anneau, et sa hauteur (haut de l'objet). */
+  centreAnneau?: (PointSol & { haut: number }) | null | undefined;
   /** Appui long sur un objet retenu : le message court, rien ne bouge. */
   onRetenu: (texte: string) => void;
   /** Appui long (ou reprise de l'objet choisi) : l'objet se soulève, ancré au point du sol touché. */
@@ -69,6 +80,22 @@ export function poserBoutons(
   const avant = el.dataset.place;
   const place = `${Math.round(x)},${Math.round(y)}`;
   if (avant === place) return;
+  el.dataset.place = place;
+  el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+}
+
+/** Pose l'anneau de boutons au-dessus de l'objet soulevé (`placeAnneau`), s'il a bougé. */
+export function poserAnneau(
+  el: HTMLDivElement | null,
+  ox: number,
+  oy: number,
+  oyBas: number,
+  ecran: { width: number; height: number },
+) {
+  if (!el) return;
+  const { x, y } = placeAnneau(ox, oy, oyBas, el.offsetWidth, el.offsetHeight, ecran);
+  const place = `${Math.round(x)},${Math.round(y)}`;
+  if (el.dataset.place === place) return;
   el.dataset.place = place;
   el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 }
@@ -164,11 +191,19 @@ export function GestePlacement(props: Props) {
       const enCours = geste.phase !== 'repos';
       const objet = enCours ? null : objetTouche();
       const choisi = objet !== null && objet === p.choisi;
+      // L'objet soulevé avec son anneau : le doigt posé dessus le fera suivre s'il glisse.
+      const surAnneau = objet !== null && objet === p.anneau;
       ailleurs =
-        !enCours && p.choisi !== null && objet === null
+        !enCours && (p.choisi !== null || p.anneau != null) && objet === null
           ? { doigt: e.pointerId, x: e.clientX, y: e.clientY }
           : null;
-      const commence = geste.poser(e.pointerId, e.clientX, e.clientY, objet, choisi);
+      const commence = geste.poser(
+        e.pointerId,
+        e.clientX,
+        e.clientY,
+        objet,
+        choisi ? true : surAnneau ? 'leve' : false,
+      );
       if (!commence) {
         arreterMinuteur();
         return;
@@ -190,14 +225,26 @@ export function GestePlacement(props: Props) {
         p.onSoulever(objet, depart ?? { x: 0, z: 0 });
         return;
       }
+      if (surAnneau) {
+        // Déjà soulevé : la caméra ne voit pas cet appui (un glissé emmènera l'objet).
+        controles(false);
+        return;
+      }
       arreterMinuteur();
       minuteur = window.setTimeout(() => {
         minuteur = null;
-        if (!geste.appuiLong() || !geste.objet) return;
-        if (retenir(geste.objet)) return;
+        const o = geste.objet;
+        if (!o || geste.phase !== 'attente') return;
+        const d = dernier.current;
+        const anneau = d.onLever !== undefined && (d.aUnAnneau?.(o) ?? false);
+        if (!geste.appuiLong(anneau)) return;
+        if (retenir(o)) return;
         controles(false);
         navigator.vibrate?.(VIBRATION_MS);
-        dernier.current.onSoulever(geste.objet, depart ?? { x: 0, z: 0 });
+        // Objet à anneau : soulevé sur place, ses boutons au-dessus ; il ne suit le doigt que
+        // si celui-ci glisse sans se lever (geste rapide d'avant).
+        if (anneau) d.onLever?.(o);
+        else d.onSoulever(o, depart ?? { x: 0, z: 0 });
       }, PLACEMENT.appuiLongMs);
     };
     const mouvement = (e: PointerEvent) => {
@@ -208,7 +255,11 @@ export function GestePlacement(props: Props) {
       }
       const suite = geste.bouger(e.pointerId, e.clientX, e.clientY);
       if (suite === 'annule') arreterMinuteur();
-      if (suite !== 'suit') return;
+      if (suite === 'decolle' && geste.objet) {
+        // Appui long puis glisser : on bouge directement, l'anneau s'efface.
+        dernier.current.onSoulever(geste.objet, depart ?? { x: 0, z: 0 });
+      }
+      if (suite !== 'suit' && suite !== 'decolle') return;
       viser(e.clientX, e.clientY);
       dernier.current.onViser(pointSol());
     };
@@ -219,9 +270,12 @@ export function GestePlacement(props: Props) {
       if (fin === 'lacher') {
         controles(true);
         dernier.current.onLacher();
+      } else if (fin === 'anneau') {
+        // Levé sur place : l'anneau de boutons reste affiché.
+        controles(true);
       } else if (fin === 'court') {
         arreterMinuteur();
-        const choisi = dernier.current.choisi;
+        const choisi = dernier.current.choisi ?? dernier.current.anneau ?? null;
         if (choisi !== null && objet !== choisi) {
           // Objet choisi : toucher un autre objet ferme le mode, comme toucher ailleurs.
           geste.avalerLeProchainClic();
@@ -240,6 +294,7 @@ export function GestePlacement(props: Props) {
     const annule = (e: PointerEvent) => {
       if (e.pointerId !== geste.doigt) return;
       const glissait = geste.phase === 'glisse';
+      if (geste.phase === 'leve') controles(true);
       geste.annuler();
       arreterMinuteur();
       ailleurs = null;
@@ -269,7 +324,7 @@ export function GestePlacement(props: Props) {
     cible.addEventListener('contextmenu', menu, capture);
     return () => {
       arreterMinuteur();
-      if (geste.phase === 'glisse') controles(true);
+      if (geste.phase === 'glisse' || geste.phase === 'leve') controles(true);
       cible.removeEventListener('pointerdown', appui, capture);
       cible.removeEventListener('pointermove', mouvement, capture);
       cible.removeEventListener('pointerup', leve, capture);
@@ -280,9 +335,23 @@ export function GestePlacement(props: Props) {
   }, [connecte, lire]);
 
   // Boutons Tourner / OK sous l'objet (au-dessus s'il n'y a pas la place), dans l'écran.
-  const { boutons, centreBoutons } = props;
+  const { boutons, centreBoutons, boutonsAnneau, centreAnneau } = props;
   const projete = useRef(new Vector3());
+  const projeteBas = useRef(new Vector3());
   useFrame(({ camera, size }) => {
+    if (centreAnneau && boutonsAnneau) {
+      const haut = projete.current
+        .set(centreAnneau.x, centreAnneau.haut, centreAnneau.z)
+        .project(camera);
+      const bas = projeteBas.current.set(centreAnneau.x, 0, centreAnneau.z).project(camera);
+      poserAnneau(
+        boutonsAnneau.current,
+        ((haut.x + 1) / 2) * size.width,
+        ((1 - haut.y) / 2) * size.height,
+        ((1 - bas.y) / 2) * size.height,
+        size,
+      );
+    }
     if (!centreBoutons) return;
     const p = projete.current.set(centreBoutons.x, 0, centreBoutons.z).project(camera);
     poserBoutons(

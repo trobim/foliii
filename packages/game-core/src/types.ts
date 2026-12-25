@@ -29,6 +29,7 @@ import type {
   ResultatGeste,
   TEXTES_CACHE_CACHE,
   TEXTES_MAISON,
+  TEXTES_RESERVE,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   TEXTES_PLACEMENT,
@@ -426,6 +427,14 @@ export interface Ferme {
    * l'enclos (voir aventures.ts). Facultatif : absent = AVENTURES.depart.
    */
   aventures?: Readonly<Record<PieceAventure, number>> | undefined;
+  /**
+   * Réserve (19 décembre 2026) : les objets rangés par un appui long (« Ranger »), sans doublon,
+   * dans l'ordre où ils ont été rangés. Un objet rangé n'est pas dans la ferme et n'a aucun effet ;
+   * un objet acheté rangé reste acheté (pas de rachat). Seuls les objets que GESTES_OBJETS dit
+   * revendables ou rangeables y vont. Facultatif, sans changement de version : absent = vide.
+   * Voir reserve.ts.
+   */
+  reserve?: ObjetId[] | undefined;
 }
 
 /** Où en est le tuto : une étape des premiers pas, la proposition (ancienne ferme) ou fini. */
@@ -488,6 +497,12 @@ export type Action =
   | { type: 'poserModule'; sorte: SorteModule; i: number; j: number; etage: EtageMaison }
   /** Maison : ranger un module (son prix est rendu, ou son crédit offert). */
   | { type: 'retirerModule'; id: string }
+  /** Appui long : vendre un objet revendable, posé ou rangé (voir reserve.ts). */
+  | { type: 'vendreObjet'; objet: ObjetId }
+  /** Appui long : ranger un objet posé dans la réserve. */
+  | { type: 'rangerObjet'; objet: ObjetId }
+  /** Réserve : reposer gratuitement un objet rangé, coin sur `vers`, tourné de `rotation`. */
+  | { type: 'sortirDeReserve'; objet: ObjetId; vers: CaseFerme; rotation: Rotation }
   /** Mini-jeu : la course est finie à cette place (1 à 4) ; game-core calcule le prix. */
   | { type: 'finirCourse'; place: number }
   /** Coin des aventures : poser la place des cristaux et la course à ces colonnes. */
@@ -575,6 +590,8 @@ export type Message = (
   | { groupe: 'cacheCache'; cle: CleCacheCache; valeurs: Valeurs }
   /** Maison : TEXTES_MAISON, clé en chemin pointé (ex. `refus.solPlein`, `messages.range`). */
   | { groupe: 'maison'; cle: CleMaison; valeurs: Valeurs }
+  /** Appui long et réserve : TEXTES_RESERVE, clé en chemin pointé (ex. `messages.vendu`). */
+  | { groupe: 'reserve'; cle: CleReserve; valeurs: Valeurs }
   /** Maison : message après la pose d'un module (MODULES_MAISON[].pose). */
   | { groupe: 'module'; cle: SorteModule; valeurs: Valeurs }
   /** Tutoriel : TEXTES_TUTO, clé en chemin pointé (ex. `passe`, `proposition.plusTard`). */
@@ -601,6 +618,8 @@ export type CleNeige = Chemins<typeof TEXTES_NEIGE>;
 export type CleCacheCache = Chemins<typeof TEXTES_CACHE_CACHE>;
 /** Clés de TEXTES_MAISON, en chemin pointé. */
 export type CleMaison = Chemins<typeof TEXTES_MAISON>;
+/** Clés de TEXTES_RESERVE, en chemin pointé (`messages.*`, `refus.*`). */
+export type CleReserve = Chemins<Pick<typeof TEXTES_RESERVE, 'messages' | 'refus'>>;
 /** Clés de TEXTES_TUTO, en chemin pointé. */
 export type CleTuto = Chemins<typeof TEXTES_TUTO>;
 

@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Parcours J5 « Les copains » : boîte aux lettres, carte Copains, offrir, ouvrir un cadeau,
+ * Parcours J5 « Les copains » : boîte aux lettres, écran Courrier (lettres, fiche d'un ami,
+ * classement en podium), offrir, ouvrir un cadeau,
  * visite chez un ami, émojis, classement, et la politique CSP de vercel.json.
  * L'API est simulée par un faux serveur en mémoire par page (formes de packages/protocol/src/amis.ts,
  * codes HTTP de apps/api/src/routes/amis.ts). Aucun réseau réel.
@@ -18,6 +20,7 @@ const MOI = { id: '6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f', pseudo: 'Zoe', admin: 
 const LULU = '0a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d';
 const TOM = '1a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d';
 const MILA = '2a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d';
+const SACHA = '3a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d';
 const QUAND = '2027-01-15T08:00:00.000Z';
 
 /** Corps JSON d'une requête (déjà vérifié par le vrai serveur dans ses propres tests). */
@@ -372,22 +375,37 @@ async function ouvrirBoite(page: Page) {
   await b.press('Enter');
 }
 
-async function ouvrirCopains(page: Page, onglet?: 'Amis' | 'Boîte' | 'Top') {
+/** Ouvre l'écran Courrier (vue des lettres). */
+async function ouvrirCourrier(page: Page) {
   await ouvrirBoite(page);
-  const c = carte(page, 'Copains');
+  const c = carte(page, 'Courrier');
   await expect(c).toBeVisible();
-  if (onglet) {
-    await c.getByRole('tab', { name: onglet, exact: true }).click();
-    await expect(c.getByRole('tab', { name: onglet, exact: true })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  }
+  await expect(c).toHaveAttribute('data-vue', 'lettres');
   return c;
 }
 
-const ligneAmi = (page: Page, pseudo: string) =>
-  page.locator('.ami').filter({ has: page.locator('.ami-pseudo', { hasText: pseudo }) });
+/** Le rond d'un ami en haut du courrier (son nom accessible peut dire « Lulu, du neuf ! »). */
+const rondAmi = (page: Page, pseudo: string) =>
+  carte(page, 'Courrier')
+    .getByRole('list', { name: 'Tes amis' })
+    .getByRole('button', { name: new RegExp(`^${pseudo}(,|$)`) });
+
+/** Ouvre le courrier puis la fiche d'un ami. */
+async function ouvrirFiche(page: Page, pseudo: string) {
+  const c = await ouvrirCourrier(page);
+  await rondAmi(page, pseudo).click();
+  await expect(c).toHaveAttribute('data-vue', 'ami');
+  await expect(c.getByRole('heading', { name: pseudo, exact: true })).toBeVisible();
+  return c;
+}
+
+/** Ouvre le courrier puis le classement. */
+async function ouvrirClassement(page: Page) {
+  const c = await ouvrirCourrier(page);
+  await c.getByRole('button', { name: 'Classement', exact: true }).click();
+  await expect(c).toHaveAttribute('data-vue', 'classement');
+  return c;
+}
 
 const lireFermeLocale = (page: Page) =>
   page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? 'null'), CLE_FERME);
@@ -407,11 +425,51 @@ test.describe('Les copains', () => {
     const petite = carte(page, 'La boîte aux lettres');
     await expect(petite).toBeVisible();
     await expect(petite).toContainText('Crée un compte pour jouer avec tes copains !');
-    await expect(carte(page, 'Copains')).toHaveCount(0);
+    await expect(carte(page, 'Courrier')).toHaveCount(0);
     await petite.getByRole('button', { name: 'Compte', exact: true }).click();
     await expect(carte(page, 'Ton compte')).toBeVisible();
     // Sans compte, le jeu ne parle jamais à l'API des copains.
     expect(serveur.appels.filter((a) => a.chemin.startsWith('/amis'))).toEqual([]);
+  });
+
+  test('le bouton Courrier (coin bas gauche) : sans compte, la petite carte ; pas de pastille', async ({
+    page,
+  }) => {
+    await monter(page, null);
+    const courrier = page.getByRole('button', { name: 'Courrier', exact: true });
+    await expect(courrier).toBeVisible();
+    await expect(page.getByTestId('pastille-courrier')).toHaveCount(0);
+    await courrier.click();
+    await expect(carte(page, 'La boîte aux lettres')).toBeVisible();
+  });
+
+  test('le bouton Courrier compte ce qui est à lire et ouvre les lettres (cadeau, demande, dessin)', async ({
+    page,
+  }) => {
+    await monter(
+      page,
+      new FauxCopains({
+        cadeaux: [{ id: 12, dePseudo: 'Lulu', cadeau: CADEAU_NOISETTE, creeLe: QUAND }],
+        demandesRecues: [{ id: MILA, pseudo: 'Mila' }],
+        emojis: [{ id: 5, dePseudo: 'Tom', emoji: 'coeur', creeLe: QUAND, lu: false }],
+      }),
+    );
+    await expect(page.getByTestId('pastille-courrier')).toHaveText('3');
+    await page.getByRole('button', { name: 'Courrier : 3 à lire' }).click();
+    const c = carte(page, 'Courrier');
+    await expect(c).toHaveAttribute('data-vue', 'lettres');
+    await expect(c.getByRole('heading', { name: 'Courrier', exact: true })).toBeVisible();
+    const lettres = c.getByRole('list', { name: 'Tes lettres' });
+    await expect(lettres.getByRole('listitem')).toHaveCount(3);
+    await expect(lettres).toContainText('Mila veut être ton ami');
+    await expect(lettres).toContainText('Lulu t’offre Noisette !');
+    await expect(lettres.getByRole('listitem', { name: 'Tom t’envoie Cœur' })).toBeVisible();
+    // Lulu (cadeau) et Tom (dessin) ont un point sur leur rond.
+    await expect(rondAmi(page, 'Lulu')).toHaveAccessibleName('Lulu, du neuf !');
+    await expect(rondAmi(page, 'Tom')).toHaveAccessibleName('Tom, du neuf !');
+    // La croix ferme, le jeu reprend.
+    await c.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await expect(c).toHaveCount(0);
   });
 
   test('sans compte, la petite carte se ferme et la partie continue', async ({ page }) => {
@@ -429,8 +487,11 @@ test.describe('Les copains', () => {
     const calme = new FauxCopains();
     await monter(page, calme);
     await expect(boite(page)).toHaveText('La boîte aux lettres');
-    await ouvrirCopains(page, 'Boîte');
-    await expect(page.getByText('Boîte vide. Piquou guette le facteur.')).toBeVisible();
+    await ouvrirCourrier(page);
+    await expect(
+      page.getByText('Pas de lettre aujourd’hui. Le facteur fait sa tournée !'),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Vider', exact: true })).toHaveCount(0);
   });
 
   test('le drapeau est levé avec un cadeau, une demande ou un dessin', async ({
@@ -450,15 +511,21 @@ test.describe('Les copains', () => {
     }
   });
 
-  test('ajouter un ami par pseudo : demande envoyée, en attente, pseudo inconnu refusé', async ({
+  test('ajouter un ami par pseudo : le « + », demande envoyée, rond grisé, pseudo inconnu refusé', async ({
     page,
   }) => {
     const serveur = new FauxCopains({ amis: [] });
     await monter(page, serveur);
-    const c = await ouvrirCopains(page);
+    const c = await ouvrirCourrier(page);
     await expect(c).toContainText('Pas encore de copains');
+    const plus = c.getByRole('list', { name: 'Tes amis' }).getByRole('button', { name: 'Ajouter' });
+    await expect(plus).toHaveAttribute('aria-expanded', 'false');
+    await plus.click();
+    await expect(plus).toHaveAttribute('aria-expanded', 'true');
     const champ = c.getByLabel(/Pseudo de ton copain/);
-    const ajouter = c.getByRole('button', { name: 'Ajouter', exact: true });
+    await expect(champ).toBeFocused();
+    await expect(c.locator('form')).toContainText('0/30 amis');
+    const ajouter = c.locator('form').getByRole('button', { name: 'Ajouter', exact: true });
     await expect(ajouter).toBeDisabled();
 
     await champ.fill('Inconnu');
@@ -468,7 +535,7 @@ test.describe('Les copains', () => {
     await champ.fill('Sacha');
     await ajouter.click();
     await expect(c.getByText('Demande envoyée à Sacha !')).toBeVisible();
-    await expect(c.getByText('Sacha n’a pas encore répondu')).toBeVisible();
+    await expect(c.getByRole('listitem', { name: 'Sacha n’a pas encore répondu' })).toBeVisible();
     expect(serveur.appelsDe('POST', /^\/amis\/demandes$/).map((a) => a.corps)).toEqual([
       { pseudo: 'Inconnu' },
       { pseudo: 'Sacha' },
@@ -476,26 +543,21 @@ test.describe('Les copains', () => {
     await expect(champ).toHaveValue('');
   });
 
-  test('accepter une demande d’ami : « Oui », puis l’ami apparaît dans la liste', async ({
-    page,
-  }) => {
+  test('accepter une demande d’ami : « Oui », puis son rond apparaît', async ({ page }) => {
     const serveur = new FauxCopains({
       amis: [],
       demandesRecues: [{ id: MILA, pseudo: 'Mila' }],
     });
     await monter(page, serveur);
     await expect(boite(page)).toHaveText('Du nouveau dans la boîte aux lettres !');
-    // Du nouveau : la carte s'ouvre sur la boîte.
-    await ouvrirBoite(page);
-    const c = carte(page, 'Copains');
-    await expect(c.getByRole('tab', { name: /Boîte/ })).toHaveAttribute('aria-selected', 'true');
+    const c = await ouvrirCourrier(page);
     await expect(c.getByText('Mila veut être ton ami')).toBeVisible();
     await c.getByRole('button', { name: 'Oui', exact: true }).click();
     await expect(c.getByText('Mila et toi, vous êtes amis !')).toBeVisible();
     expect(serveur.appelsDe('POST', new RegExp(`/amis/demandes/${MILA}/accepter`))).toHaveLength(1);
-    await c.getByRole('tab', { name: 'Amis', exact: true }).click();
-    await expect(ligneAmi(page, 'Mila')).toBeVisible();
+    await expect(rondAmi(page, 'Mila')).toBeVisible();
     await expect(c.getByText('Pas encore de copains')).toHaveCount(0);
+    await expect(c.getByText('Mila veut être ton ami')).toHaveCount(0);
   });
 
   test('refuser une demande d’ami : « Non », rien ne s’ajoute', async ({ page }) => {
@@ -504,12 +566,35 @@ test.describe('Les copains', () => {
       demandesRecues: [{ id: MILA, pseudo: 'Mila' }],
     });
     await monter(page, serveur);
-    await ouvrirBoite(page);
-    const c = carte(page, 'Copains');
+    const c = await ouvrirCourrier(page);
     await c.getByRole('button', { name: 'Non', exact: true }).click();
     await expect(c.getByText('Demande refusée. Pas de souci !')).toBeVisible();
-    await c.getByRole('tab', { name: 'Amis', exact: true }).click();
-    await expect(ligneAmi(page, 'Mila')).toHaveCount(0);
+    await expect(rondAmi(page, 'Mila')).toHaveCount(0);
+  });
+
+  test('la fiche d’un ami : Niv., pages, Visiter, Offrir, Dessin ; la flèche revient aux lettres', async ({
+    page,
+  }) => {
+    await monter(
+      page,
+      new FauxCopains({
+        emojis: [{ id: 7, dePseudo: 'Lulu', emoji: 'rire', creeLe: QUAND, lu: true }],
+      }),
+    );
+    const c = await ouvrirFiche(page, 'Lulu');
+    await expect(c).toContainText('Niv. 4');
+    await expect(c).toContainText('7 pages');
+    for (const b of ['Visiter', 'Offrir', 'Dessin', 'Retirer'])
+      await expect(c.getByRole('button', { name: b, exact: true })).toBeVisible();
+    await expect(c.getByText('Dernier dessin de Lulu')).toBeVisible();
+    await expect(c.getByRole('button', { name: 'Classement', exact: true })).toHaveCount(0);
+    await c.getByRole('button', { name: 'Retour', exact: true }).click();
+    await expect(c).toHaveAttribute('data-vue', 'lettres');
+    // Échap ferme tout le courrier, même depuis une fiche.
+    await rondAmi(page, 'Tom').click();
+    await expect(c).toHaveAttribute('data-vue', 'ami');
+    await page.keyboard.press('Escape');
+    await expect(carte(page, 'Courrier')).toHaveCount(0);
   });
 
   test('offrir un bébé : Popcorn, Chocolat et les adultes ne sont jamais proposés', async ({
@@ -517,8 +602,8 @@ test.describe('Les copains', () => {
   }) => {
     const serveur = new FauxCopains();
     await monter(page, serveur);
-    const c = await ouvrirCopains(page);
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Offrir', exact: true }).click();
+    const c = await ouvrirFiche(page, 'Lulu');
+    await c.getByRole('button', { name: 'Offrir', exact: true }).click();
     const choix = carte(page, 'Offrir à Lulu');
     await expect(choix).toBeVisible();
     const noms = choix.locator('.offrir-nom');
@@ -544,6 +629,7 @@ test.describe('Les copains', () => {
       .getByRole('button', { name: 'Oui', exact: true })
       .click();
     await expect(cactus(page)).toContainText('Biscotte part chez Lulu !');
+    await expect(carte(page, 'Courrier')).toHaveCount(0);
     const envois = serveur.appelsDe('POST', new RegExp(`/amis/${LULU}/cadeau$`));
     expect(envois).toHaveLength(1);
     expect(envois[0]!.corps).toMatchObject({ contenu: { type: 'cochon', cochonId: 'bebe-1' } });
@@ -552,11 +638,22 @@ test.describe('Les copains', () => {
     await expect.poll(async () => ids(await lireFermeLocale(page))).not.toContain('bebe-1');
   });
 
+  test('offrir : Échap sur le choix revient à la fiche de l’ami', async ({ page }) => {
+    await monter(page, new FauxCopains());
+    const c = await ouvrirFiche(page, 'Tom');
+    await c.getByRole('button', { name: 'Offrir', exact: true }).click();
+    await expect(carte(page, 'Offrir à Tom')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(carte(page, 'Offrir à Tom')).toHaveCount(0);
+    await expect(c).toHaveAttribute('data-vue', 'ami');
+    await expect(c.getByRole('heading', { name: 'Tom', exact: true })).toBeVisible();
+  });
+
   test('offrir un champignon : confirmation puis stock moins un', async ({ page }) => {
     const serveur = new FauxCopains();
     await monter(page, serveur);
-    await ouvrirCopains(page);
-    await ligneAmi(page, 'Tom').getByRole('button', { name: 'Offrir', exact: true }).click();
+    const c = await ouvrirFiche(page, 'Tom');
+    await c.getByRole('button', { name: 'Offrir', exact: true }).click();
     await carte(page, 'Offrir à Tom').locator('.offrir-choix', { hasText: 'Champignon' }).click();
     await carte(page, 'Offrir un champignon à Tom ?')
       .getByRole('button', { name: 'Oui', exact: true })
@@ -573,8 +670,8 @@ test.describe('Les copains', () => {
   }) => {
     const serveur = new FauxCopains();
     await monter(page, serveur);
-    await ouvrirCopains(page);
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Offrir', exact: true }).click();
+    let c = await ouvrirFiche(page, 'Lulu');
+    await c.getByRole('button', { name: 'Offrir', exact: true }).click();
     await carte(page, 'Offrir à Lulu').locator('.offrir-choix', { hasText: 'Pistache' }).click();
     await carte(page, 'Offrir Pistache à Lulu ?')
       .getByRole('button', { name: 'Oui', exact: true })
@@ -582,8 +679,8 @@ test.describe('Les copains', () => {
     await expect(cactus(page)).toContainText('Pistache part chez Lulu !');
     expect(serveur.cadeauDuJourFait).toBe(true);
 
-    const c = await ouvrirCopains(page, 'Amis');
-    await ligneAmi(page, 'Tom').getByRole('button', { name: 'Offrir', exact: true }).click();
+    c = await ouvrirFiche(page, 'Tom');
+    await c.getByRole('button', { name: 'Offrir', exact: true }).click();
     await expect(c.getByText('Un cadeau par jour : reviens demain !')).toBeVisible();
     await expect(carte(page, 'Offrir à Tom')).toHaveCount(0);
     expect(serveur.appelsDe('POST', /cadeau$/)).toHaveLength(1);
@@ -596,8 +693,8 @@ test.describe('Les copains', () => {
     const serveur = new FauxCopains();
     serveur.refus.set(`POST /amis/${LULU}/cadeau`, [429, 'cadeauDejaFait']);
     await monter(page, serveur);
-    await ouvrirCopains(page);
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Offrir', exact: true }).click();
+    const c = await ouvrirFiche(page, 'Lulu');
+    await c.getByRole('button', { name: 'Offrir', exact: true }).click();
     const choix = carte(page, 'Offrir à Lulu');
     await choix.locator('.offrir-choix', { hasText: 'Biscotte' }).click();
     await carte(page, 'Offrir Biscotte à Lulu ?')
@@ -617,13 +714,12 @@ test.describe('Les copains', () => {
     await monter(page, serveur);
     await expect(bouton(page, 'Noisette')).toHaveCount(0);
     await expect(boite(page)).toHaveText('Du nouveau dans la boîte aux lettres !');
-    await ouvrirBoite(page);
-    const c = carte(page, 'Copains');
+    const c = await ouvrirCourrier(page);
     await expect(c.getByText('Lulu t’offre Noisette !')).toBeVisible();
     await c.getByRole('button', { name: 'Ouvrir', exact: true }).click();
     await expect(cactus(page)).toContainText('Noisette arrive dans ta cabane !');
     expect(serveur.appelsDe('POST', /^\/cadeaux\/12\/ouvrir$/)).toHaveLength(1);
-    await expect(carte(page, 'Copains')).toHaveCount(0);
+    await expect(carte(page, 'Courrier')).toHaveCount(0);
     await expect(bouton(page, 'Noisette')).toBeAttached();
     await expect.poll(async () => ids(await lireFermeLocale(page))).toContain('bebe-10');
     // Le drapeau est retombé.
@@ -641,8 +737,7 @@ test.describe('Les copains', () => {
       cadeaux: [{ id: 13, dePseudo: 'Tom', cadeau: { type: 'champignon' }, creeLe: QUAND }],
     });
     await monter(page, serveur);
-    await ouvrirBoite(page);
-    const c = carte(page, 'Copains');
+    const c = await ouvrirCourrier(page);
     await expect(c.getByText('Tom t’offre un champignon !')).toBeVisible();
     await c.getByRole('button', { name: 'Ouvrir', exact: true }).click();
     await expect(cactus(page)).toContainText('+1 champignon. Merci Tom !');
@@ -655,11 +750,10 @@ test.describe('Les copains', () => {
       cadeaux: [{ id: 12, dePseudo: 'Lulu', cadeau: CADEAU_NOISETTE, creeLe: QUAND }],
     });
     await monter(page, serveur);
-    await ouvrirBoite(page);
-    const c = carte(page, 'Copains');
+    const c = await ouvrirCourrier(page);
     await c.getByRole('button', { name: 'Ouvrir', exact: true }).click();
     await expect(c.getByText('Fais de la place dans la cabane d’abord !')).toBeVisible();
-    // Le cadeau est toujours là, rien n'a changé, la carte reste utilisable.
+    // Le cadeau est toujours là, rien n'a changé, l'écran reste utilisable.
     await expect(c.getByText('Lulu t’offre Noisette !')).toBeVisible();
     await expect(c.getByRole('button', { name: 'Ouvrir', exact: true })).toBeEnabled();
     await expect(bouton(page, 'Noisette')).toHaveCount(0);
@@ -673,12 +767,12 @@ test.describe('Les copains', () => {
     await monter(page, serveur);
     await expect(boite(page)).toBeAttached();
     const avant = await lireFermeLocale(page);
-    const c = await ouvrirCopains(page);
+    const c = await ouvrirFiche(page, 'Lulu');
     // Laisse passer les sauvegardes déjà en route avant de compter.
     await page.waitForTimeout(500);
     const putsAvant = serveur.appelsDe('PUT', /^\/ferme$/).length;
 
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Visiter', exact: true }).click();
+    await c.getByRole('button', { name: 'Visiter', exact: true }).click();
     const bandeau = page.getByRole('region', { name: 'Chez Lulu' });
     await expect(bandeau).toBeVisible();
     await expect(c).toHaveCount(0);
@@ -715,8 +809,8 @@ test.describe('Les copains', () => {
     page,
   }) => {
     await monter(page, new FauxCopains());
-    await ouvrirCopains(page);
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Visiter', exact: true }).click();
+    const c = await ouvrirFiche(page, 'Lulu');
+    await c.getByRole('button', { name: 'Visiter', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Chez Lulu' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('region', { name: 'Chez Lulu' })).toHaveCount(0);
@@ -727,89 +821,172 @@ test.describe('Les copains', () => {
     const serveur = new FauxCopains();
     serveur.refus.set(`GET /amis/${LULU}/ferme`, [403, 'pasAmis']);
     await monter(page, serveur);
-    await ouvrirCopains(page);
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Visiter', exact: true }).click();
+    const c = await ouvrirFiche(page, 'Lulu');
+    await c.getByRole('button', { name: 'Visiter', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Chez Lulu' })).toHaveCount(0);
     await expect(page.getByText('Vous n’êtes pas (encore) amis.')).toBeVisible();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
   });
 
-  test('envoyer un émoji depuis la liste des amis, puis la limite du jour', async ({ page }) => {
+  test('envoyer un dessin depuis la fiche, puis la limite du jour', async ({ page }) => {
     const serveur = new FauxCopains();
     await monter(page, serveur);
-    const c = await ouvrirCopains(page);
-    const rangee = ligneAmi(page, 'Lulu').getByRole('group', { name: 'Envoyer un dessin à Lulu' });
+    const c = await ouvrirFiche(page, 'Lulu');
+    const dessin = c.getByRole('button', { name: 'Dessin', exact: true });
+    const rangee = c.getByRole('group', { name: 'Envoyer un dessin à Lulu' });
+    await expect(rangee).toHaveCount(0);
+    await dessin.click();
+    await expect(dessin).toHaveAttribute('aria-expanded', 'true');
     // 6 dessins, tous maison.
     await expect(rangee.getByRole('button')).toHaveCount(6);
     await rangee.getByRole('button', { name: 'Cœur', exact: true }).click();
     await expect(c.getByText('Dessin envoyé à Lulu !')).toBeVisible();
+    // Envoyé : la rangée se referme.
+    await expect(rangee).toHaveCount(0);
     expect(serveur.appelsDe('POST', new RegExp(`/amis/${LULU}/emoji$`))[0]!.corps).toEqual({
       emoji: 'coeur',
     });
     serveur.refus.set(`POST /amis/${LULU}/emoji`, [429, 'tropDEmojis']);
+    await dessin.click();
     await rangee.getByRole('button', { name: 'Rire', exact: true }).click();
     await expect(c.getByText('30 dessins aujourd’hui, c’est le max. À demain !')).toBeVisible();
+    await expect(rangee).toBeVisible();
   });
 
-  test('dessins reçus : « Lulu : » et son dessin, marqués lus', async ({ page }) => {
+  test('dessins reçus : une lettre avec le dessin en grand, marqués lus', async ({ page }) => {
     const serveur = new FauxCopains({
       emojis: [{ id: 6, dePseudo: 'Lulu', emoji: 'waouh', creeLe: QUAND, lu: false }],
     });
     await monter(page, serveur);
-    await ouvrirBoite(page);
-    const c = carte(page, 'Copains');
+    const c = await ouvrirCourrier(page);
     await expect(c.getByRole('listitem', { name: 'Lulu t’envoie Waouh' })).toBeVisible();
+    await expect(c.getByText('Lulu t’envoie un dessin !')).toBeVisible();
     await expect
       .poll(() => serveur.appelsDe('POST', /^\/amis\/emojis\/lus$/).map((a) => a.corps))
       .toEqual([{ ids: [6] }]);
   });
 
-  test('retirer un ami : confirmation « Oui » / « Non »', async ({ page }) => {
-    const serveur = new FauxCopains();
+  test('« Vider » range les dessins déjà vus', async ({ page }) => {
+    const serveur = new FauxCopains({
+      emojis: [{ id: 8, dePseudo: 'Tom', emoji: 'bravo', creeLe: QUAND, lu: true }],
+    });
     await monter(page, serveur);
-    const c = await ouvrirCopains(page);
-    const tom = ligneAmi(page, 'Tom');
-    await tom.getByRole('button', { name: 'Retirer', exact: true }).click();
-    await expect(tom.getByText('Retirer Tom de tes amis ?')).toBeVisible();
-    await tom.getByRole('button', { name: 'Non', exact: true }).click();
-    await expect(tom.getByText('Retirer Tom de tes amis ?')).toHaveCount(0);
-    expect(serveur.appelsDe('DELETE', /^\/amis\//)).toHaveLength(0);
-    await tom.getByRole('button', { name: 'Retirer', exact: true }).click();
-    await tom.getByRole('button', { name: 'Oui', exact: true }).click();
-    await expect(c.getByText('Tom n’est plus dans ta liste.')).toBeVisible();
-    await expect(ligneAmi(page, 'Tom')).toHaveCount(0);
+    const c = await ouvrirCourrier(page);
+    await c.getByRole('button', { name: 'Vider', exact: true }).click();
+    await expect(c.getByText('Dessins déjà vus rangés !')).toBeVisible();
+    expect(serveur.appelsDe('POST', /^\/amis\/emojis\/vider$/)).toHaveLength(1);
   });
 
-  test('classement : ma ligne est surlignée, « Niveau » et « Carnet » trient', async ({ page }) => {
+  test('retirer un ami : confirmation « Oui » / « Non », retour aux lettres', async ({ page }) => {
+    const serveur = new FauxCopains();
+    await monter(page, serveur);
+    const c = await ouvrirFiche(page, 'Tom');
+    await c.getByRole('button', { name: 'Retirer', exact: true }).click();
+    await expect(c.getByText('Retirer Tom de tes amis ?')).toBeVisible();
+    await c.getByRole('button', { name: 'Non', exact: true }).click();
+    await expect(c.getByText('Retirer Tom de tes amis ?')).toHaveCount(0);
+    expect(serveur.appelsDe('DELETE', /^\/amis\//)).toHaveLength(0);
+    await c.getByRole('button', { name: 'Retirer', exact: true }).click();
+    await c.getByRole('button', { name: 'Oui', exact: true }).click();
+    await expect(c.getByText('Tom n’est plus dans ta liste.')).toBeVisible();
+    await expect(c).toHaveAttribute('data-vue', 'lettres');
+    await expect(rondAmi(page, 'Tom')).toHaveCount(0);
+    await expect(rondAmi(page, 'Lulu')).toBeVisible();
+  });
+
+  test('classement : podium (2e à gauche, 1er au milieu, 3e à droite), « Toi », « Niveau » et « Carnet » trient', async ({
+    page,
+  }) => {
     await monter(page, new FauxCopains());
-    const c = await ouvrirCopains(page, 'Top');
-    const liste = c.getByRole('list', { name: 'Top des copains' });
-    const lignes = liste.locator('.top-ligne');
-    await expect(lignes).toHaveCount(3);
+    const c = await ouvrirClassement(page);
+    await expect(c.getByRole('heading', { name: 'Classement', exact: true })).toBeVisible();
+    const podium = c.getByRole('list', { name: 'Classement' });
+    const places = podium.locator('.podium-place');
+    await expect(places).toHaveCount(3);
     // Par niveau : Lulu (4), Zoe (3), Tom (2).
-    await expect(lignes.locator('.top-pseudo')).toContainText(['Lulu', 'Zoe', 'Tom']);
-    const moi = liste.locator('.top-ligne.moi');
+    await expect(places.locator('.podium-pseudo')).toContainText(['Lulu', 'Zoe', 'Tom']);
+    const x = async (rang: number) =>
+      (await podium.locator(`[data-rang="${rang}"]`).boundingBox())!.x;
+    expect(await x(2)).toBeLessThan(await x(1));
+    expect(await x(1)).toBeLessThan(await x(3));
+    const moi = podium.locator('.podium-place.moi');
     await expect(moi).toHaveCount(1);
     await expect(moi).toContainText('Zoe');
     await expect(moi).toContainText('Toi');
     await expect(moi).toContainText('Niv. 3');
+    await expect(c.locator('.top-ligne')).toHaveCount(0);
 
-    // Par carnet : Tom (9 pages), Lulu (7), Zoe (5). Ma ligne reste surlignée.
+    // Par carnet : Tom (9 pages), Lulu (7), Zoe (5). Ma place reste marquée.
     await c.getByRole('button', { name: 'Carnet', exact: true }).click();
     await expect(c.getByRole('button', { name: 'Carnet', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await expect(lignes.locator('.top-pseudo')).toContainText(['Tom', 'Lulu', 'Zoe']);
-    await expect(liste.locator('.top-ligne.moi')).toContainText('Zoe');
-    await expect(liste.locator('.top-ligne.moi')).toContainText('5 pages');
+    await expect(places.locator('.podium-pseudo')).toContainText(['Tom', 'Lulu', 'Zoe']);
+    await expect(podium.locator('.podium-place.moi')).toContainText('5 pages');
+
+    // La flèche revient aux lettres.
+    await c.getByRole('button', { name: 'Retour', exact: true }).click();
+    await expect(c).toHaveAttribute('data-vue', 'lettres');
   });
 
-  test('classement sans ami : « Ajoute des copains »', async ({ page }) => {
+  test('classement à 5 : 3 marches, puis les lignes 4 et 5', async ({ page }) => {
+    await monter(
+      page,
+      new FauxCopains({
+        amis: [
+          { id: LULU, pseudo: 'Lulu', niveau: 4, carnet: 7 },
+          { id: TOM, pseudo: 'Tom', niveau: 2, carnet: 9 },
+          { id: MILA, pseudo: 'Mila', niveau: 1, carnet: 2 },
+          { id: SACHA, pseudo: 'Sacha', niveau: 5, carnet: 1 },
+        ],
+      }),
+    );
+    const c = await ouvrirClassement(page);
+    await expect(c.locator('.podium-place .podium-pseudo')).toContainText(['Sacha', 'Lulu', 'Zoe']);
+    const lignes = c.locator('.top-ligne');
+    await expect(lignes).toHaveCount(2);
+    await expect(lignes.locator('.top-rang')).toHaveText(['4', '5']);
+    await expect(lignes.locator('.top-pseudo')).toContainText(['Tom', 'Mila']);
+  });
+
+  test('classement sans ami : « Ajoute des copains », ma seule marche', async ({ page }) => {
     await monter(page, new FauxCopains({ amis: [] }));
-    const c = await ouvrirCopains(page, 'Top');
+    const c = await ouvrirClassement(page);
     await expect(c.getByText('Ajoute des copains pour lancer le classement !')).toBeVisible();
-    await expect(c.locator('.top-ligne.moi')).toHaveCount(1);
+    await expect(c.locator('.podium-place.moi')).toHaveCount(1);
+  });
+
+  test('Courrier : aucune violation axe (lettres, ajout, fiche, dessins, classement)', async ({
+    page,
+  }) => {
+    await monter(
+      page,
+      new FauxCopains({
+        cadeaux: [{ id: 12, dePseudo: 'Lulu', cadeau: CADEAU_NOISETTE, creeLe: QUAND }],
+        demandesRecues: [{ id: MILA, pseudo: 'Mila' }],
+        demandesEnvoyees: [{ id: SACHA, pseudo: 'Sacha' }],
+        emojis: [{ id: 5, dePseudo: 'Tom', emoji: 'coeur', creeLe: QUAND, lu: false }],
+      }),
+    );
+    const violations = async () =>
+      (await new AxeBuilder({ page }).include('.ecran-courrier').analyze()).violations.map(
+        (v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+      );
+    const c = await ouvrirCourrier(page);
+    expect(await violations()).toEqual([]);
+    await c
+      .getByRole('list', { name: 'Tes amis' })
+      .getByRole('button', { name: 'Ajouter' })
+      .click();
+    expect(await violations()).toEqual([]);
+    await rondAmi(page, 'Lulu').click();
+    await c.getByRole('button', { name: 'Dessin', exact: true }).click();
+    expect(await violations()).toEqual([]);
+    await c.getByRole('button', { name: 'Retour', exact: true }).click();
+    await c.getByRole('button', { name: 'Classement', exact: true }).click();
+    await expect(c.locator('.podium-place')).toHaveCount(3);
+    expect(await violations()).toEqual([]);
   });
 
   test('séance enfant : tape très vite, deux fois « Oui », « Ouvrir » en rafale', async ({
@@ -823,8 +1000,8 @@ test.describe('Les copains', () => {
     await monter(page, serveur);
 
     // « Ouvrir » tapé trois fois d'affilée : un seul appel, un seul Noisette.
-    await ouvrirBoite(page);
-    const ouvrir = carte(page, 'Copains').getByRole('button', { name: 'Ouvrir', exact: true });
+    await ouvrirCourrier(page);
+    const ouvrir = carte(page, 'Courrier').getByRole('button', { name: 'Ouvrir', exact: true });
     await Promise.all([
       ouvrir.dispatchEvent('click'),
       ouvrir.dispatchEvent('click').catch(() => undefined),
@@ -838,8 +1015,8 @@ test.describe('Les copains', () => {
     );
 
     // « Oui » tapé deux fois : un seul cadeau part.
-    await ouvrirCopains(page, 'Amis');
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Offrir', exact: true }).click();
+    let c = await ouvrirFiche(page, 'Lulu');
+    await c.getByRole('button', { name: 'Offrir', exact: true }).click();
     await carte(page, 'Offrir à Lulu').locator('.offrir-choix', { hasText: 'Biscotte' }).click();
     const oui = carte(page, 'Offrir Biscotte à Lulu ?').getByRole('button', {
       name: 'Oui',
@@ -855,12 +1032,12 @@ test.describe('Les copains', () => {
     await page.waitForTimeout(500);
     expect(serveur.appelsDe('POST', /cadeau$/)).toHaveLength(1);
 
-    // Quitte en pleine visite par Échap, rouvre la boîte aussitôt : rien ne casse.
-    await ouvrirCopains(page, 'Amis');
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Visiter', exact: true }).click();
+    // Quitte en pleine visite par Échap, rouvre le courrier aussitôt : rien ne casse.
+    c = await ouvrirFiche(page, 'Lulu');
+    await c.getByRole('button', { name: 'Visiter', exact: true }).click();
     await page.keyboard.press('Escape');
     await ouvrirBoite(page);
-    await expect(carte(page, 'Copains')).toBeVisible();
+    await expect(carte(page, 'Courrier')).toBeVisible();
     expect(erreurs).toEqual([]);
   });
 
@@ -869,8 +1046,8 @@ test.describe('Les copains', () => {
   }) => {
     const serveur = new FauxCopains();
     await monter(page, serveur);
-    await ouvrirCopains(page);
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Visiter', exact: true }).click();
+    const c = await ouvrirFiche(page, 'Lulu');
+    await c.getByRole('button', { name: 'Visiter', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Chez Lulu' })).toBeVisible();
     await page.reload();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
@@ -964,7 +1141,7 @@ test.describe('CSP de vercel.json', () => {
     expect(erreurs).toEqual([]);
   });
 
-  test('CSP : connecté, la carte Copains, la visite et le classement passent sans violation', async ({
+  test('CSP : connecté, le Courrier, la visite et le classement passent sans violation', async ({
     page,
   }) => {
     const { violations, erreurs } = await servirAvecCsp(page);
@@ -973,16 +1150,16 @@ test.describe('CSP de vercel.json', () => {
       emojis: [{ id: 5, dePseudo: 'Tom', emoji: 'coeur', creeLe: QUAND, lu: false }],
     });
     await monter(page, serveur);
-    const c = await ouvrirCopains(page, 'Boîte');
-    await c.getByRole('tab', { name: 'Top', exact: true }).click();
-    await expect(c.locator('.top-ligne.moi')).toBeVisible();
-    await c.getByRole('tab', { name: 'Amis', exact: true }).click();
-    await ligneAmi(page, 'Lulu').getByRole('button', { name: 'Visiter', exact: true }).click();
+    const c = await ouvrirClassement(page);
+    await expect(c.locator('.podium-place.moi')).toBeVisible();
+    await c.getByRole('button', { name: 'Retour', exact: true }).click();
+    await rondAmi(page, 'Lulu').click();
+    await c.getByRole('button', { name: 'Visiter', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Chez Lulu' })).toBeVisible();
     await page.waitForTimeout(1500);
     await page.getByRole('button', { name: 'Retour', exact: true }).click();
-    await ouvrirCopains(page, 'Boîte');
-    await carte(page, 'Copains').getByRole('button', { name: 'Ouvrir', exact: true }).click();
+    await ouvrirCourrier(page);
+    await carte(page, 'Courrier').getByRole('button', { name: 'Ouvrir', exact: true }).click();
     await expect(bouton(page, 'Noisette')).toBeAttached();
     await page.waitForTimeout(1000);
     expect(violations).toEqual([]);

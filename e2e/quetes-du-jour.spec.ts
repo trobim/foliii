@@ -94,12 +94,12 @@ async function calin(page: Page, nom: string) {
   await page.keyboard.press('Escape');
 }
 
-test('quêtes du jour : 3 quêtes sur la carte de Piquou, 3 câlins → badge → récompense', async ({
+test('quêtes du jour : 3 quêtes sur la carte de Piquou, 3 câlins → étoile → « Prendre »', async ({
   page,
 }, info) => {
   await ouvrir(page);
   const piquou = bouton(page, 'Aide de Piquou');
-  await piquou.click();
+  await appuyer(piquou);
   const carte = page.getByRole('region', { name: 'Carte de Piquou' });
   const jour = carte.getByTestId('quetes-du-jour');
   await expect(jour).toContainText('Quêtes du jour');
@@ -114,16 +114,19 @@ test('quêtes du jour : 3 quêtes sur la carte de Piquou, 3 câlins → badge �
   await page.clock.fastForward(20_000);
   await page.clock.runFor(200);
   await calin(page, 'Popcorn');
-  await expect(page.getByTestId('badge-quete')).toBeVisible();
+  await expect(page.getByTestId('bulle-scene-piquou')).toHaveAttribute('data-icone', 'etoile');
 
-  // Pour une quête du jour, le toucher ouvre la carte : on voit laquelle est finie.
-  await piquou.click();
+  // La carte : la quête du jour finie est en tête de « Quoi de neuf ? », avec « Prendre ».
+  await appuyer(piquou);
   const ligne = carte.getByTestId('quete-du-jour-calins');
   await expect(ligne).toContainText('3/3');
+  const neuf = carte.getByTestId('quoi-de-neuf');
+  await expect(neuf).toContainText('Quête du jour finie !');
   if (CAPTURES) await capture(page, `finie-${info.project.name}`);
-  await ligne.getByRole('button', { name: 'Ma récompense !' }).click();
+  await neuf.getByRole('button', { name: /^Prendre/ }).click();
   await expect.poll(() => pieces(page)).toBe(15);
   await expect(ligne).toContainText('Reçue');
-  await expect(page.getByTestId('badge-quete')).toHaveCount(0);
+  await expect(neuf).not.toContainText('Quête du jour finie !');
+  await expect(page.getByTestId('bulle-scene-piquou')).toHaveCount(0);
   if (CAPTURES) await capture(page, `recue-${info.project.name}`);
 });

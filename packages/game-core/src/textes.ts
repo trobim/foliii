@@ -12,6 +12,7 @@ import {
   TEXTES_MARCHE,
   TEXTES_NEIGE,
   TEXTES_PLACEMENT,
+  TEXTES_RESERVE,
   VILLAGEOIS,
   modeleModule,
 } from '@foliii/content';
@@ -79,6 +80,8 @@ function modeleDe(message: Message): string {
       return parChemin(TEXTES_NEIGE, message.cle);
     case 'maison':
       return parChemin(TEXTES_MAISON, message.cle);
+    case 'reserve':
+      return parChemin(TEXTES_RESERVE, message.cle);
     case 'module':
       return modeleModule(message.cle).pose;
     case 'tuto':

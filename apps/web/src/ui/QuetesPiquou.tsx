@@ -22,6 +22,13 @@ interface Props {
   quetesDuJour?: readonly QueteDuJourEnCours[];
   /** « Ma récompense ! » d'une quête du jour finie. */
   onRecompenseDuJour?: (quete: QueteDuJourId) => void;
+  /** Faux : pas de ligne du niveau (la carte de Piquou l'a dans sa tuile « Niveau »). */
+  avecNiveau?: boolean;
+  /**
+   * Faux : pas de bouton « Ma récompense ! » (la carte de Piquou a son « Prendre » dans
+   * « Quoi de neuf ? »).
+   */
+  avecBoutons?: boolean;
 }
 
 /** Les points d'avancement « ●●○ » et « 2/3 ». */
@@ -45,9 +52,11 @@ function Progres({ progres, nombre }: { progres: number; nombre: number }) {
 function QuetesDuJour({
   quetes,
   onRecompense,
+  avecBoutons,
 }: {
   quetes: readonly QueteDuJourEnCours[];
   onRecompense: (quete: QueteDuJourId) => void;
+  avecBoutons: boolean;
 }) {
   const toutes = quetes.every((q) => q.recue);
   return (
@@ -78,7 +87,7 @@ function QuetesDuJour({
                   </span>
                 )}
               </div>
-              {q.finie && !q.recue && (
+              {avecBoutons && q.finie && !q.recue && (
                 <button
                   type="button"
                   className="bouton quete-bouton"
@@ -112,6 +121,8 @@ export function ProgressionPiquou({
   onRecompense,
   quetesDuJour = [],
   onRecompenseDuJour = () => {},
+  avecNiveau = true,
+  avecBoutons = true,
 }: Props) {
   const xpMax = niveau.xpPourSuivant;
   const texteXp =
@@ -120,26 +131,28 @@ export function ProgressionPiquou({
       : `${niveau.xpDansNiveau} / ${remplir(L.xp, { n: xpMax })}`;
   return (
     <div className="progression-piquou" data-testid="progression-piquou">
-      <div className="niveau-ligne">
-        <span className="niveau-badge">
-          <Illustration emoji={ICONES_MARCHE.etoile} classe="niveau-etoile" />
-          <span className="niveau-nombre">{remplir(L.niveau, { n: niveau.niveau })}</span>
-        </span>
-        <span
-          className="xp-barre"
-          role="meter"
-          aria-label={remplir(L.niveau, { n: niveau.niveau })}
-          aria-valuemin={0}
-          aria-valuemax={xpMax ?? niveau.xpDansNiveau}
-          aria-valuenow={niveau.xpDansNiveau}
-          aria-valuetext={texteXp}
-        >
-          <span className="xp-rempli" style={{ width: `${pourcentXp(niveau)}%` }} />
-        </span>
-        <span className="xp-texte" aria-hidden="true">
-          {texteXp}
-        </span>
-      </div>
+      {avecNiveau && (
+        <div className="niveau-ligne">
+          <span className="niveau-badge">
+            <Illustration emoji={ICONES_MARCHE.etoile} classe="niveau-etoile" />
+            <span className="niveau-nombre">{remplir(L.niveau, { n: niveau.niveau })}</span>
+          </span>
+          <span
+            className="xp-barre"
+            role="meter"
+            aria-label={remplir(L.niveau, { n: niveau.niveau })}
+            aria-valuemin={0}
+            aria-valuemax={xpMax ?? niveau.xpDansNiveau}
+            aria-valuenow={niveau.xpDansNiveau}
+            aria-valuetext={texteXp}
+          >
+            <span className="xp-rempli" style={{ width: `${pourcentXp(niveau)}%` }} />
+          </span>
+          <span className="xp-texte" aria-hidden="true">
+            {texteXp}
+          </span>
+        </div>
+      )}
 
       {quete ? (
         <section
@@ -156,14 +169,18 @@ export function ProgressionPiquou({
               {`+${quete.quete.pieces}`}
             </span>
           </div>
-          {quete.finie && (
+          {avecBoutons && quete.finie && (
             <button type="button" className="bouton quete-bouton" onClick={onRecompense}>
               {L.recupererRecompense}
             </button>
           )}
         </section>
       ) : quetesDuJour.length > 0 ? (
-        <QuetesDuJour quetes={quetesDuJour} onRecompense={onRecompenseDuJour} />
+        <QuetesDuJour
+          quetes={quetesDuJour}
+          onRecompense={onRecompenseDuJour}
+          avecBoutons={avecBoutons}
+        />
       ) : (
         <p className="quete quete-toutes">{L.toutesQuetesFinies}</p>
       )}

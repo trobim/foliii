@@ -246,6 +246,11 @@ export interface PrairieProps {
    */
   onToucherBoite?: (() => void) | undefined;
   /**
+   * Appui court sur Piquou (zone généreuse ; un glissé ne touche pas, l'appui long le déplace
+   * comme avant) : l'interface ouvre sa carte. Absent : Piquou compte comme le décor.
+   */
+  onToucherPiquou?: (() => void) | undefined;
+  /**
    * Potager (15 décembre 2026) : appui sur la parcelle n° `n` (0 à 5, ordre de
    * `ferme.potager` et de PARCELLES_POTAGER), dans tous ses états (zone généreuse, bulle
    * « prêt » comprise ; un glissé ne touche pas). L'interface ouvre le menu des graines (parcelle
@@ -518,6 +523,7 @@ export function Prairie({
   deplacement = null,
   boite = null,
   onToucherBoite: toucherBoite,
+  onToucherPiquou: toucherPiquou,
   course = false,
   onToucherCourse: toucherCourse,
   cacheCache = null,
@@ -546,6 +552,7 @@ export function Prairie({
   const onToucherVillageois = enJeu ? undefined : toucherVillageois;
   const onToucherEmplacement = enJeu ? undefined : toucherEmplacement;
   const onToucherBoite = enJeu ? undefined : toucherBoite;
+  const onToucherPiquou = enJeu ? undefined : toucherPiquou;
   const onToucherCourse = enJeu ? undefined : toucherCourse;
   const onToucherParcelle = enJeu ? undefined : toucherParcelle;
   const onToucherArbre = enJeu ? undefined : toucherArbre;
@@ -759,6 +766,13 @@ export function Prairie({
     onSelection(null);
   };
 
+  const appuiPiquou = (ev: ThreeEvent<MouseEvent>) => {
+    ev.stopPropagation();
+    if (ev.delta > SEUIL_GLISSE) return;
+    if (onToucherPiquou) onToucherPiquou();
+    else onSelection(null);
+  };
+
   const appuiCabane = (ev: ThreeEvent<MouseEvent>) => {
     ev.stopPropagation();
     if (ev.delta > SEUIL_GLISSE || enJeu) return;
@@ -912,12 +926,25 @@ export function Prairie({
             deplacement={deplacement}
             mouvementReduit={mouvementReduit}
           >
-            <PiquouModele
-              palette={palette}
-              position={[0, 0, 0]}
-              immobile={mouvementReduit}
-              ombre={false}
-            />
+            <group name="piquou-corps" {...(onToucherPiquou ? { onClick: appuiPiquou } : {})}>
+              <PiquouModele
+                palette={palette}
+                position={[0, 0, 0]}
+                immobile={mouvementReduit}
+                ombre={false}
+              />
+              {/* Zone d'appui invisible, plus large que le cactus (doigts d'enfant), moins haute
+                  que lui : le haut du repère reste celui de sa fleur. */}
+              {onToucherPiquou && (
+                <mesh
+                  name="zone-piquou"
+                  geometry={GEO.cylindre}
+                  material={MAT_INVISIBLE}
+                  scale={[1.3, 1.3, 1.3]}
+                  position={[0, 0.65, 0]}
+                />
+              )}
+            </group>
           </ObjetPose>
           {sale && <Saletes palette={palette} caches={prises} />}
           {nids.map((n) => (

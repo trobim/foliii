@@ -370,6 +370,9 @@ export const ExtensionsSchema = z.object({
   verger: z.object({ cote: CoteFermeSchema }).optional(),
 });
 
+/** Réserve : au plus autant d'objets qu'il y a d'objets déplaçables (marge). */
+const RESERVE_MAX = 64;
+
 /** Un nid (NIDS de packages/content). */
 export const NidIdSchema = z.enum(['nid', 'nid2', 'nid3', 'nid4']);
 
@@ -687,6 +690,18 @@ export const FermeSchema = z
     tuto: TutoSchema.optional(),
     /** Coin des aventures : où glissent la place des cristaux et la course (facultatif). */
     aventures: AventuresSchema.optional(),
+    /**
+     * Réserve (19 décembre 2026) : les objets rangés par un appui long, sans doublon (facultatif,
+     * sans changement de version : absent = vide). Lesquels ont le droit d'y être (GESTES_OBJETS)
+     * et l'achat d'un objet acheté : vérifiés par game-core (`migrerFerme`).
+     */
+    reserve: z
+      .array(ObjetIdSchema)
+      .max(RESERVE_MAX)
+      .refine((r) => new Set(r).size === r.length, {
+        message: 'Un objet est deux fois dans la réserve.',
+      })
+      .optional(),
   })
   .refine(
     (f) =>
@@ -807,6 +822,17 @@ export const ActionSchema = z.discriminatedUnion('type', [
   }),
   /** Maison : ranger un module (prix rendu). Refus doux s'il porte un étage ou relie la maison. */
   z.object({ type: z.literal('retirerModule'), id: Id }),
+  /** Appui long : vendre un objet (posé ou rangé) ; game-core vérifie qu'il se vend. */
+  z.object({ type: z.literal('vendreObjet'), objet: ObjetIdSchema }),
+  /** Appui long : ranger un objet posé dans la réserve (game-core vérifie qu'il se range). */
+  z.object({ type: z.literal('rangerObjet'), objet: ObjetIdSchema }),
+  /** Réserve : reposer gratuitement un objet rangé (mêmes règles de pose que `deplacerObjet`). */
+  z.object({
+    type: z.literal('sortirDeReserve'),
+    objet: ObjetIdSchema,
+    vers: CaseFermeSchema,
+    rotation: RotationSchema,
+  }),
   /** Potager : planter une graine (payée) sur la parcelle vide n° `parcelle`. */
   z.object({
     type: z.literal('planter'),

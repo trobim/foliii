@@ -580,7 +580,9 @@ test.describe('Placement libre des objets', () => {
     await ouvrir(page, fermeV5(['mangeoire']));
     await expect(page.getByTestId('deplacer-foin')).toHaveCount(0);
     await expect(page.getByTestId('deplacer-gamelle')).toHaveCount(0);
+    // La mangeoire se vend ou se range : son jeton ouvre d'abord ses boutons, puis Bouger.
     await appuyer(page.getByTestId('deplacer-mangeoire'));
+    await page.getByTestId('anneau-objet').getByRole('button', { name: 'Bouger' }).click();
     await expect(barre(page)).toHaveAttribute('data-i', '5');
     await expect(barre(page)).toHaveAttribute('data-j', '2');
   });
@@ -622,5 +624,214 @@ test.describe('Placement libre des objets', () => {
     await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
     expect((await disposition(page)).gamelle).toEqual({ i: 7, j: -2, rotation: 0 });
     expect(erreurs).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------- appui long : Bouger, Vendre, Ranger, réserve */
+
+/**
+ * Décision de Fabio du 19 décembre 2026 (rendu OBJ-A-anneau) : un toucher court sur un jouet ou une
+ * plante n'ouvre plus de menu ; l'appui long le soulève et montre ses boutons au-dessus de lui.
+ * `CAPTURES` (dossier) : les captures de la fiche de relais y sont écrites.
+ */
+test.describe('Appui long : Bouger, Vendre, Ranger et réserve', () => {
+  const anneau = (page: Page) => page.getByTestId('anneau-objet');
+  const boutonAnneau = (page: Page, nom: string | RegExp) =>
+    anneau(page).getByRole('button', { name: nom });
+  const pieces = async (page: Page) => (await lireSauvegarde(page))?.pieces as number;
+  const capture = async (page: Page, nom: string) => {
+    const dossier = process.env.CAPTURES;
+    if (!dossier) return;
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${dossier}/${test.info().project.name}-${nom}.png` });
+  };
+  /** Ferme v5 de niveau 5 avec le tunnel et les jouets achetés (posés à leur case de départ). */
+  const ferme = () => ({ ...fermeV5(['tunnel', 'jouets']), xp: 420, pieces: 40 });
+
+  /**
+   * Appui long (650 ms) sans bouger sur l'objet, puis le doigt se lève. Une petite plante (dessinée
+   * en lot, sans groupe à elle au repos) se prend par sa case.
+   */
+  async function appuiLong(page: Page, cdp: CDPSession, objet: string) {
+    const plante = /^(fleur|buisson|champignons)/.test(objet);
+    const d = plante ? (await disposition(page))[objet] : null;
+    const cible = d
+      ? { x: d.i - 3.5, y: 0, z: d.j - 3.5 }
+      : { nom: `objet-${objet}`, hauteur: 0.15 };
+    await attendreStable(page, cible);
+    const p = (await surEcran(page, cible))!;
+    const toucher = (type: string, q?: Point) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: q ? [{ x: q.x, y: q.y, id: 1 }] : [],
+      });
+    await toucher('touchStart', p);
+    await page.waitForTimeout(APPUI_LONG_MS);
+    await toucher('touchEnd');
+  }
+
+  test('tunnel : toucher court sans menu ; appui long → 3 boutons ; Vendre (Sûr ?) → « Vendu ! +30 »', async ({
+    page,
+  }) => {
+    test.slow();
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page, ferme());
+    const cdp = await page.context().newCDPSession(page);
+    const cible = { nom: 'objet-tunnel', hauteur: 0.15 };
+    await attendreStable(page, cible);
+
+    // Toucher court : aucun menu, aucune carte.
+    const p = (await surEcran(page, cible))!;
+    await page.touchscreen.tap(p.x, p.y);
+    await page.waitForTimeout(400);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(anneau(page)).toHaveCount(0);
+
+    // Appui long, doigt levé sur place : l'objet reste soulevé, ses 3 boutons au-dessus.
+    await appuiLong(page, cdp, 'tunnel');
+    await expect(anneau(page)).toBeVisible();
+    await expect(anneau(page)).toHaveAttribute('data-objet', 'tunnel');
+    await expect(anneau(page).getByRole('button')).toHaveCount(3);
+    await expect(boutonAnneau(page, 'Bouger')).toBeVisible();
+    await expect(boutonAnneau(page, '+30 Vendre')).toBeVisible();
+    await expect(boutonAnneau(page, 'Ranger')).toBeVisible();
+    await expect(mode(page)).toHaveClass(/concentration/);
+    // Boutons entiers dans l'écran, au-dessus du tunnel.
+    const vue = page.viewportSize()!;
+    for (const b of await anneau(page).getByRole('button').all()) {
+      const r = (await b.boundingBox())!;
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.width).toBeLessThanOrEqual(vue.width);
+      expect(r.y).toBeGreaterThanOrEqual(0);
+      expect(r.width).toBeGreaterThanOrEqual(48);
+    }
+    const haut = (await surEcran(page, { nom: 'objet-tunnel', hauteur: 0.5 }))!;
+    const boite = (await anneau(page).boundingBox())!;
+    expect(boite.y + boite.height).toBeLessThanOrEqual(haut.y + 4);
+    await capture(page, 'anneau-tunnel');
+
+    // Vendre : un premier toucher demande « Sûr ? », le second vend.
+    await boutonAnneau(page, '+30 Vendre').click();
+    await expect(boutonAnneau(page, '+30 Sûr ?')).toBeVisible();
+    expect(await pieces(page)).toBe(40);
+    await boutonAnneau(page, '+30 Sûr ?').click();
+    await expect(anneau(page)).toHaveCount(0);
+    await expect(reaction(page)).toHaveText('Vendu ! +30');
+    await expect.poll(() => pieces(page)).toBe(70);
+    expect((await lireSauvegarde(page)).achats).not.toContain('tunnel');
+    await capture(page, 'vendu');
+    expect(erreurs).toEqual([]);
+  });
+
+  test('appui long puis glisser sans lever : le tunnel bouge directement, comme avant', async ({
+    page,
+  }) => {
+    test.slow();
+    await ouvrir(page, ferme());
+    const cdp = await page.context().newCDPSession(page);
+    const avant = (await disposition(page)).tunnel;
+    const i = avant.i >= 4 ? avant.i - 2 : avant.i + 2;
+    await deplacerAuDoigt(page, cdp, 'tunnel', i, avant.j);
+    await expect(anneau(page)).toHaveCount(0);
+    await expect(barre(page)).toHaveAttribute('data-objet', 'tunnel');
+    await expect.poll(async () => (await disposition(page)).tunnel.i).toBe(i);
+  });
+
+  test('Échap ou toucher ailleurs : l’objet se repose, les boutons partent', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, ferme());
+    const cdp = await page.context().newCDPSession(page);
+    await appuiLong(page, cdp, 'jouets');
+    await expect(anneau(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(anneau(page)).toHaveCount(0);
+    await appuiLong(page, cdp, 'jouets');
+    await expect(anneau(page)).toBeVisible();
+    const vue = page.viewportSize()!;
+    await page.touchscreen.tap(vue.width / 2, vue.height - 120);
+    await expect(anneau(page)).toHaveCount(0);
+    await expect(mode(page)).not.toHaveClass(/concentration/);
+    expect((await lireSauvegarde(page)).achats).toEqual(['tunnel', 'jouets']);
+  });
+
+  test('plante : Bouger et Ranger seulement ; Ranger puis réserve à 2 objets, Sortir les repose', async ({
+    page,
+  }) => {
+    test.slow();
+    const erreurs: string[] = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrir(page, ferme());
+    const cdp = await page.context().newCDPSession(page);
+
+    // Une petite plante : pas de « Vendre ».
+    await appuiLong(page, cdp, 'fleur1');
+    await expect(anneau(page)).toHaveAttribute('data-objet', 'fleur1');
+    await expect(anneau(page).getByRole('button')).toHaveCount(2);
+    await expect(boutonAnneau(page, 'Bouger')).toBeVisible();
+    await expect(boutonAnneau(page, 'Ranger')).toBeVisible();
+    await capture(page, 'anneau-plante');
+    await boutonAnneau(page, 'Ranger').click();
+    await expect(reaction(page)).toHaveText('Rangé dans la réserve.');
+    await expect.poll(async () => (await lireSauvegarde(page)).reserve).toEqual(['fleur1']);
+
+    // Le tunnel aussi (au clavier : son jeton ouvre ses boutons, focus sur le premier).
+    await appuyer(page.getByTestId('deplacer-tunnel'));
+    await expect(boutonAnneau(page, 'Bouger')).toBeFocused();
+    await boutonAnneau(page, 'Ranger').click();
+    await expect
+      .poll(async () => (await lireSauvegarde(page)).reserve)
+      .toEqual(['fleur1', 'tunnel']);
+
+    // « + » → Construire : la réserve, en haut, avec ses 2 objets.
+    await page.getByRole('button', { name: 'Plus d’actions' }).click();
+    await page.getByRole('button', { name: 'Construire', exact: true }).click();
+    const reserve = page.getByTestId('reserve');
+    await expect(reserve).toBeVisible();
+    await expect(reserve.getByRole('listitem')).toHaveCount(2);
+    await capture(page, 'reserve');
+
+    // Sortir le tunnel : retour dans la ferme, à ajuster comme après un achat.
+    await page.getByTestId('sortir-tunnel').click();
+    await expect(page.getByRole('dialog', { name: 'Construire' })).toHaveCount(0);
+    await expect(barre(page)).toHaveAttribute('data-objet', 'tunnel');
+    await expect.poll(async () => (await lireSauvegarde(page)).reserve).toEqual(['fleur1']);
+    // Le doigt reprend le tunnel : le fantôme suit, case verte ou rouge (capture en plein glissé).
+    const cible = { nom: 'objet-tunnel', hauteur: 0.15 };
+    await attendreStable(page, cible);
+    const depart = (await surEcran(page, cible))!;
+    const d = (await disposition(page)).tunnel;
+    const arrivee = (await caseEcran(page, d.i >= 4 ? d.i - 2 : d.i + 2, d.j))!;
+    const toucher = (type: string, q?: Point) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: q ? [{ x: q.x, y: q.y, id: 1 }] : [],
+      });
+    await toucher('touchStart', depart);
+    for (let k = 1; k <= 10; k++) {
+      await toucher('touchMove', {
+        x: depart.x + ((arrivee.x - depart.x) * k) / 10,
+        y: depart.y + ((arrivee.y - depart.y) * k) / 10,
+      });
+      await page.waitForTimeout(30);
+    }
+    await capture(page, 'sortie-fantome');
+    await toucher('touchEnd');
+    await page.getByTestId('placement-ok').click();
+    await expect(barre(page)).toHaveCount(0);
+    expect(erreurs).toEqual([]);
+  });
+
+  test('anneau ouvert : aucune violation axe grave', async ({ page }) => {
+    test.slow();
+    await ouvrir(page, ferme());
+    const cdp = await page.context().newCDPSession(page);
+    await appuiLong(page, cdp, 'tunnel');
+    await expect(anneau(page)).toBeVisible();
+    const { default: AxeBuilder } = await import('@axe-core/playwright');
+    const graves = (await new AxeBuilder({ page }).analyze()).violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious',
+    );
+    expect(graves).toEqual([]);
   });
 });

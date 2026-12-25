@@ -142,11 +142,11 @@ test.describe("Choix du cochon d'Inde", () => {
       await expect(bouton(page, nom)).toBeVisible();
     }
     // Mode concentration : menu ouvert, les coins s'effacent ; ils reviennent à la fermeture.
-    for (const nom of ['Recentrer', 'Aide de Piquou']) {
+    for (const nom of ['Recentrer', 'Courrier']) {
       await expect(bouton(page, nom)).toBeHidden();
     }
     await page.keyboard.press('Escape');
-    for (const nom of ['Recentrer', 'Aide de Piquou']) {
+    for (const nom of ['Recentrer', 'Courrier']) {
       await expect(bouton(page, nom)).toBeVisible();
     }
   });
@@ -518,10 +518,24 @@ test.describe('Accessibilité et capture', () => {
     expect(await graves(page)).toEqual([]);
   });
 
-  test("l'écran avec l'aide de Piquou ouverte n'a aucune violation axe grave", async ({ page }) => {
+  test("l'écran avec la carte de Piquou ouverte n'a aucune violation axe grave", async ({
+    page,
+  }) => {
     await ouvrir(page);
-    await bouton(page, 'Aide de Piquou').click();
-    await expect(page.getByRole('region', { name: 'Comment jouer ?' })).toBeVisible();
+    await appuyer(bouton(page, 'Aide de Piquou'));
+    await expect(page.getByRole('region', { name: 'Carte de Piquou' })).toBeVisible();
+    // Contrastes mesurés une fois la carte posée (son apparition passe par la transparence).
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document
+              .querySelector('.carte-piquou')
+              ?.getAnimations({ subtree: true })
+              .filter((a) => a.playState === 'running').length ?? 0,
+        ),
+      )
+      .toBe(0);
     expect(await graves(page)).toEqual([]);
   });
 
@@ -546,7 +560,7 @@ test.describe('Accessibilité et capture', () => {
       'Champignons exotiques',
     ];
     // Les coins (effacés pendant que le menu est ouvert) se mesurent menu fermé.
-    const coins = ['Recentrer', 'Aide de Piquou', 'Réglages', 'Plus d’actions'];
+    const coins = ['Recentrer', 'Courrier', 'Réglages', 'Plus d’actions'];
     for (const nom of [...noms, ...coins]) {
       if (nom === coins[0]) await page.keyboard.press('Escape');
       // Taille finale, une fois l'animation d'ouverture du menu terminée.

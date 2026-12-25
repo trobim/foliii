@@ -2,7 +2,7 @@ import { TEXTES_AMIS, type EmojiAmiId } from '@foliii/content';
 import { avancerFerme, type Ferme } from '@foliii/game-core';
 import type { CodeErreur } from '@foliii/protocol';
 import type { Api } from './api';
-import { RangeeEmojis } from './Copains';
+import { RangeeEmojis } from './Courrier';
 import { validerFerme } from './sauvegarde';
 import { remplir } from './textes';
 

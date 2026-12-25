@@ -906,7 +906,7 @@ export const PLACEMENT = {
 /** Textes du placement (70 caractères au plus, sans émoji). */
 export const TEXTES_PLACEMENT = {
   /** Bulle de Piquou, une seule fois, au premier essai. */
-  astuce: 'Appui long pour déplacer.',
+  astuce: 'Appui long : bouger, vendre ou ranger.',
   /** L'objet est posé sur sa nouvelle case. */
   pose: 'Hop, posé ! Ça te plaît comme ça ?',
   /** Lâché sur une case prise : l'objet revient à sa place. */

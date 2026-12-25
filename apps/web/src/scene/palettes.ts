@@ -214,7 +214,8 @@ export interface Palette {
    * peut aller (vert menthe doux), case visée acceptée (menthe plus franc) ou refusée (rouge doux,
    * jamais agressif).
    */
-  placement: { libre: string; visee: string; refus: string };
+  /** `anneau` : anneau lumineux sous l'objet soulevé par un appui long (boutons au-dessus). */
+  placement: { libre: string; visee: string; refus: string; anneau: string };
   /**
    * Terrains à acheter (extensions) : petits piquets en bois, corde lâche, et friche à défricher
    * (rendu B : sol de terre, tuiles du genre `friche` de `sol.tuiles`).
@@ -649,7 +650,7 @@ const PRAIRIE: Palette = {
     auge: '#d19c60',
     augeBord: '#b07a48',
   },
-  placement: { libre: '#6fe0ac', visee: '#3fcf8e', refus: '#f28a80' },
+  placement: { libre: '#6fe0ac', visee: '#3fcf8e', refus: '#f28a80', anneau: '#fff3cf' },
   terrain: {
     piquet: '#c98f55',
     corde: '#efdcb4',

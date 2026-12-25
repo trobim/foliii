@@ -6,17 +6,11 @@ import {
   CONSTRUCTIONS,
   POTS_ACHETABLES,
   TEXTES_MARCHE,
+  TEXTES_RESERVE,
   type Achat,
 } from '@foliii/content';
 import { agir, etatAchat, type Ferme } from '@foliii/game-core';
-import {
-  achatConstruction,
-  CarteConstruction,
-  Catalogue,
-  idsCatalogue,
-  pointsConfort,
-  TC,
-} from './Construire';
+import { achatConstruction, Catalogue, idsCatalogue, pointsConfort, TC } from './Construire';
 import { aUneIllustration } from './Illustrations';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 import { CarteAchat, DESSIN_ACHAT } from './MarcheCartes';
@@ -145,18 +139,46 @@ describe('catalogue « Construire » (J6)', () => {
   });
 });
 
-describe('carte d’une construction posée (J6)', () => {
-  it('vignette, nom, pitch, confort, puis Fermer et Déplacer (un mot chacun)', () => {
-    const html = renderToStaticMarkup(
-      <CarteConstruction id="tunnel" onDeplacer={rien} onFermer={rien} />,
+describe('la réserve dans « Construire » (appui long → Ranger)', () => {
+  const avecSortir = (f: Ferme) =>
+    renderToStaticMarkup(<Catalogue ferme={f} onChoisir={rien} onSortir={rien} onFermer={rien} />);
+  const ranger = (f: Ferme, objet: 'tunnel' | 'jouets' | 'fleur1'): Ferme => {
+    const r = agir(f, { type: 'rangerObjet', objet }, T0);
+    expect(r.ok).toBe(true);
+    return r.ferme;
+  };
+
+  it('cachée tant qu’elle est vide', () => {
+    const html = avecSortir(acheter(niveau5(1000), 'tunnel'));
+    expect(html).not.toContain('data-testid="reserve"');
+  });
+
+  it('les objets rangés, dessin et nom, chacun avec « Sortir » (un mot), avant les achats', () => {
+    let f = acheter(acheter(niveau5(1000), 'tunnel'), 'jouets');
+    f = ranger(ranger(f, 'tunnel'), 'jouets');
+    const html = avecSortir(f);
+    expect(html).toContain(`>${TEXTES_RESERVE.titre}</h3>`.replace('</h3>', ''));
+    expect(html).toContain('data-testid="reserve-tunnel"');
+    expect(html).toContain('data-testid="reserve-jouets"');
+    expect(html).toContain('data-testid="sortir-tunnel"');
+    expect(html).toContain(`>${TEXTES_RESERVE.boutons.sortir}</button>`);
+    expect(TEXTES_RESERVE.boutons.sortir.split(' ')).toHaveLength(1);
+    expect(html).toContain(VIGNETTES_CONSTRUCTION.tunnel);
+    expect(html.indexOf('data-testid="reserve"')).toBeLessThan(
+      html.indexOf('data-testid="construction-'),
     );
-    expect(html).toContain('role="dialog"');
-    expect(html).toContain(achatConstruction('tunnel').nom);
-    expect(html).toContain(achatConstruction('tunnel').pitch);
-    expect(html).toContain(TC.confort(5));
-    expect(html).toContain(`>${TI.fermer}</button>`);
-    expect(html).toContain(`>${TC.deplacer}</button>`);
-    expect(TC.deplacer.split(' ')).toHaveLength(1);
+  });
+
+  it('une petite plante rangée a son dessin (pas d’émoji système)', () => {
+    const html = avecSortir(ranger(niveau5(1000), 'fleur1'));
+    const li = html.match(/<li[^>]*data-testid="reserve-fleur1"[\s\S]*?<\/li>/)?.[0] ?? '';
+    expect(li).toContain('<svg');
+    expect(li).not.toContain('illustration-emoji');
+  });
+
+  it('sans « Sortir » branché (Mont Givre, visite) : pas de réserve', () => {
+    const f = ranger(acheter(niveau5(1000), 'tunnel'), 'tunnel');
+    expect(catalogue(f)).not.toContain('data-testid="reserve"');
   });
 });
 
