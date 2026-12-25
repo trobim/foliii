@@ -2,10 +2,11 @@ import { borner } from './monde';
 import { AVION, SOL } from './reglages';
 import type { Commande, Monde } from './types';
 
-/** Le héros est-il aux commandes de l'avion ? */
+/** Le héros est-il aux commandes de l'avion ? On n'y monte qu'au départ : une fois quitté, il s'en va. */
 export function enVol(m: Monde): boolean {
   const { vol } = m.niveau;
-  return vol !== undefined && m.joueur.x > vol.de && m.joueur.x < vol.a;
+  const { x, avion } = m.joueur;
+  return vol !== undefined && x > vol.de && x < (avion === 1 ? vol.a : (vol.de + vol.a) / 2);
 }
 
 /** Aux commandes : le stick mène l'avion, le saut le fait monter, et l'écran avance tout seul. */

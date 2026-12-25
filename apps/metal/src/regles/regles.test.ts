@@ -1507,6 +1507,18 @@ describe('la forteresse du ciel', () => {
     expect(passages).toBeGreaterThan(1);
   });
 
+  it('le haricot-fusée ne blesse pas en entrant dans l’écran, même tout au bord', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = m.largeurVue - 22;
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'haricot', m.largeurVue + 24);
+    for (let i = 0; i < 300 && e.etat !== 'charge'; i++) {
+      jouer(m, {}, 1);
+      expect(pas(m)).toBe(0);
+    }
+    expect(e.etat).toBe('charge');
+  });
+
   it('la clé du mécano part, puis revient dans sa main', () => {
     const m = monde('popcorn', PONT);
     m.joueur.x = 200;
@@ -1580,6 +1592,9 @@ describe('la forteresse du ciel', () => {
     for (const t of m.tirs) expect(t.vx).toBeGreaterThan(0);
     for (let i = 0; i < 1200 && m.joueur.x < 1900; i++) jouer(m, {}, 1);
     jouer(m, {}, AVION.part + 60);
+    // Revenir en arrière ne fait pas remonter dedans.
+    jouer(m, { gauche: true }, 60);
+    expect(m.joueur.x).toBeLessThan(1900);
     expect(m.chutes).toBe(0);
     expect(m.joueur.avion).toBe(0);
     expect(m.joueur.y).toBe(SOL);

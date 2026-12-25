@@ -78,6 +78,8 @@ const inoffensif = (e: Ennemi): boolean =>
     e.etat === 'attente') ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
+  // Le haricot-fusée arrive vite au bord de l'écran : il ne blesse qu'après avoir montré sa ligne.
+  (e.type === 'haricot' && e.etat !== 'charge') ||
   // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
   e.etat === 'saute' ||
   (e.etat === 'tombe' && e.coups === 0) ||

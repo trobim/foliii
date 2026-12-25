@@ -9,6 +9,29 @@ const RANGS = [
   { haut: 28, large: 88, bosse: 16, vitesse: 0.4, corps: '#c8cbe6', bord: '#f2eefa' },
 ] as const;
 
+/** Une bosse sur deux est plus petite : le motif revient toutes les deux bosses. */
+const motifs = new Map<number, HTMLCanvasElement>();
+function motif(rang: number): HTMLCanvasElement {
+  const deja = motifs.get(rang);
+  if (deja) return deja;
+  const { large, bosse, corps, bord } = RANGS[rang]!;
+  const toile = document.createElement('canvas');
+  toile.width = large * 2;
+  toile.height = bosse + 3;
+  const ctx = toile.getContext('2d')!;
+  for (let x = 0; x < toile.width; x += 2) {
+    const part = (x % large) / large;
+    const rond = Math.sqrt(Math.max(0, 1 - (part * 2 - 1) ** 2));
+    const y = bosse - Math.round(rond * (x < large ? bosse * 0.65 : bosse));
+    ctx.fillStyle = corps;
+    ctx.fillRect(x, y, 2, toile.height);
+    ctx.fillStyle = bord;
+    ctx.fillRect(x, y, 2, 3);
+  }
+  motifs.set(rang, toile);
+  return toile;
+}
+
 /** Une mer de nuages entre `x0` et `x1` : trois rangs tout ronds qui glissent. */
 export function dessinerNuages(
   ctx: CanvasRenderingContext2D,
@@ -19,20 +42,20 @@ export function dessinerNuages(
   decalage = 0,
 ): void {
   if (x1 <= x0) return;
-  const pas = 4;
-  for (const { haut, large, bosse, vitesse, corps, bord } of RANGS)
-    for (let x = x0; x < x1; x += pas) {
-      const u = (x + decalage + t * vitesse) / large;
-      const part = u - Math.floor(u);
-      // Un rond par bosse, et une bosse sur deux plus petite.
-      const rond = Math.sqrt(Math.max(0, 1 - (part * 2 - 1) ** 2));
-      const h = Math.round(rond * (Math.floor(u) % 2 ? bosse : bosse * 0.65));
-      const l = Math.min(pas, x1 - x);
-      ctx.fillStyle = corps;
-      ctx.fillRect(x, y + haut + 12 - h, l, HAUTEUR_VUE - y);
-      ctx.fillStyle = bord;
-      ctx.fillRect(x, y + haut + 12 - h, l, 3);
-    }
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, 0, x1 - x0, HAUTEUR_VUE);
+  ctx.clip();
+  RANGS.forEach(({ haut, bosse, vitesse, corps }, rang) => {
+    const toile = motif(rang);
+    const sommet = y + haut + 12 - bosse;
+    const glisse = Math.round(decalage + t * vitesse);
+    let x = Math.floor((x0 + glisse) / toile.width) * toile.width - glisse;
+    for (; x < x1; x += toile.width) ctx.drawImage(toile, x, sommet);
+    ctx.fillStyle = corps;
+    ctx.fillRect(x0, sommet + toile.height, x1 - x0, HAUTEUR_VUE);
+  });
+  ctx.restore();
 }
 
 /** Le vide entre deux ponts : on voit de loin, à leurs bords rayés, où il faut sauter. */
