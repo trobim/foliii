@@ -156,22 +156,25 @@ function Carnet() {
   );
 }
 
-function Boutique() {
+/** Jardin des copains : une bande d'herbe, sa clôture et deux têtes de cochon d'Inde. */
+function JardinCopains() {
+  const tete = (x: number, poil: string) => (
+    <g transform={`translate(${x} 27)`}>
+      <circle cx="-6" cy="-6" r="3" fill="#f2a9a0" {...T} />
+      <circle cx="6" cy="-6" r="3" fill="#f2a9a0" {...T} />
+      <ellipse cx="0" cy="0" rx="8.5" ry="7.5" fill={poil} {...T} />
+      <circle cx="-3.2" cy="-1" r="1.3" fill="#4a3b2c" />
+      <circle cx="3.2" cy="-1" r="1.3" fill="#4a3b2c" />
+      <ellipse cx="0" cy="2.4" rx="1.5" ry="1.1" fill="#e5737f" />
+    </g>
+  );
   return (
     <>
-      <rect x="10" y="20" width="28" height="19" rx="3" fill="#d19c60" {...T} />
-      <rect x="18" y="27" width="12" height="12" rx="2" fill="#a8743f" />
-      <path
-        d="M7 13a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3l1 7a4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0z"
-        fill="#fffaf0"
-        {...T}
-      />
-      <path d="M13 10l-2 10M24 10v10M35 10l2 10" stroke="#e5503f" strokeWidth="5" />
-      <path
-        d="M7 13a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3l1 7a4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0z"
-        fill="none"
-        {...T}
-      />
+      <path d="M9 9v15M19 9v15M29 9v15M39 9v15" stroke="#d19c60" strokeWidth="4" />
+      <path d="M6 14h36" stroke="#d19c60" strokeWidth="4" strokeLinecap="round" />
+      <rect x="4" y="25" width="40" height="17" rx="7" fill="#9dc44d" {...T} />
+      {tete(15, '#e27a24')}
+      {tete(33, '#faf5ee')}
     </>
   );
 }
@@ -729,6 +732,54 @@ function Sablier() {
   );
 }
 
+/** Monde Volcan : petite flamme dodue (confiance des Braise, portail, chaleur du feu). */
+function Flamme() {
+  return (
+    <>
+      <path
+        d="M25 4c2 7 11 11 13 21 2 11-5 19-14 19S8 37 10 26c1-6 5-8 6-13 3 1 4 4 4 6 3-3 6-9 5-15z"
+        fill="#f0703a"
+        {...T}
+      />
+      <path
+        d="M25 19c1 5 7 7 7 14 0 5-3 9-8 9s-8-4-8-8c0-5 4-6 5-10 1 1 2 2 2 3 1-2 2-5 2-8z"
+        fill="#ffc24d"
+      />
+      <path d="M24 31c1 3 3 4 3 7s-1 4-3 4-3-2-3-4 2-4 3-7z" fill="#fff3c4" />
+    </>
+  );
+}
+
+/** Monde Volcan : trois souffles qui s'enroulent (bouton Souffler). */
+function Souffle() {
+  const traits = [
+    'M5 19h22c7 0 9-10 2-11-4-.5-6 4-3 6',
+    'M5 27h31c8 0 9 11 1 12-5 .5-7-5-3-7',
+    'M5 35h16c6 0 6 8 1 8-3 0-4-3-2-4.5',
+  ];
+  return (
+    <>
+      {(
+        [
+          ['#6b4a2f', 6.4],
+          ['#a9d8ee', 3.2],
+        ] as const
+      ).map(([c, l]) =>
+        traits.map((d) => (
+          <path
+            key={`${c}${d}`}
+            d={d}
+            fill="none"
+            stroke={c}
+            strokeWidth={l}
+            strokeLinecap="round"
+          />
+        )),
+      )}
+    </>
+  );
+}
+
 /** J7 : flocon dodu bleu glacé, branches en boudins de feutrine (porte de glace, adoptions). */
 function Flocon() {
   const angles = [0, 60, 120];
@@ -1208,7 +1259,7 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '✏️': Crayon,
   '🎲': De,
   '✈️': Avion,
-  '🏪': Boutique,
+  'jardin-copains': JardinCopains,
   '🧹': Balai,
   '🏠': Cabane,
   /* Maison en modules : terrains qui s'agrandissent, modules, ranger (voir ICONES_MAISON). */
@@ -1246,6 +1297,8 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '💬': Bulle,
   '⏳': Sablier,
   '❄️': Flocon,
+  '🔥': Flamme,
+  '💨': Souffle,
   '🎁': PaquetCadeau,
   /* Tutoriel (clés internes de l'interface, voir ICONES_TUTO). */
   '🪺': NidBebe,
@@ -1280,6 +1333,7 @@ export const ICONES_MARCHE = {
   terrain1: 'terrain-1',
   terrain2: 'terrain-2',
   terrain3: 'terrain-3',
+  jardinCopains: 'jardin-copains',
   nettoyer: '🧹',
   /** J6 : le confort d'une construction (cœur). */
   confort: '❤️',
@@ -1335,7 +1389,8 @@ export const ICONES_TUTO = {
   marteau: '🔨',
   flocon: '❄️',
   coeur: '❤️',
-  cabane: '🏡',
+  cabane: '🏠',
+  doigt: '👆',
   salade: '🥬',
   pomme: '🍎',
   avion: '✈️',

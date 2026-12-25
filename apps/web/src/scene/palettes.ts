@@ -860,9 +860,73 @@ const MONT_GIVRE: Palette = {
   },
 };
 
-export const PALETTES = { prairie: PRAIRIE, neige: MONT_GIVRE } as const satisfies Record<
-  string,
-  Palette
->;
+/** Couleurs propres au monde Volcan (rendu VOLCAN-0 validé par Fabio, 25 décembre 2026). */
+export const TEINTES_VOLCAN = {
+  /** Joints lumineux entre les cases, comme de fines coulées de lave. */
+  joint: '#ff7a2e',
+  /** Lave : cœur, clair, creux, et la mousse des bulles. */
+  lave: '#ff8324',
+  laveClaire: '#ffc163',
+  laveSombre: '#f0702c',
+  mousse: '#ffd99a',
+  /** Rebord caramel de la mare. */
+  caramel: '#a5603c',
+  caramelClair: '#c98352',
+  /** Arbres de braise et arbres de charbon. */
+  braises: ['#d0675a', '#df7d52', '#e59254', '#eab263', '#c56058'],
+  charbons: ['#6b6570', '#79717c', '#5f5964'],
+  /** Basalte des rochers et des petits volcans. */
+  basalte: '#6f6470',
+  basalteClair: '#8d808c',
+  volcan: '#96706c',
+  volcanClair: '#b98f86',
+  /** Pierres de la rivière : grise, son anneau de feutre crème, et l'orange qui coule vite. */
+  pierre: '#8fa0b4',
+  pierreClaire: '#b7c4d2',
+  anneau: '#f3dfbd',
+  braise: '#ff9a3d',
+  fumee: '#f3e6e6',
+  creux: '#3a2430',
+  etincelle: '#ffcf6b',
+} as const;
+
+/** Le Mont Braise : cases prune et chocolat, brume pêche, lumière de fin de journée. */
+const MONT_BRAISE: Palette = {
+  ...PRAIRIE,
+  lumiere: {
+    ciel: '#e9b6b4',
+    sol: '#c2664a',
+    soleil: '#ffd0a4',
+    ombre: '#2a1a24',
+    cielHaut: '#e59a86',
+    cielMilieu: '#f1b79d',
+    cielBas: '#f8d3b8',
+    horizon: '#f3c3a8',
+    solLoin: '#e8b09c',
+    solLoinFonce: '#d99c96',
+  },
+  sol: {
+    ...PRAIRIE.sol,
+    terre: '#6b4054',
+    terreFoncee: '#4a2f3c',
+    joint: TEINTES_VOLCAN.joint,
+    herbeBord: '#6b4054',
+    velours: '#e8b0a8',
+    tuiles: { ...PRAIRIE.sol.tuiles, roche: ['#8a6580', '#66505f'] },
+  },
+  ambiance: {
+    ...PRAIRIE.ambiance,
+    nuage: '#fbe3d8',
+    nuageOmbre: '#efc3b4',
+    caillou: ['#6f6470', '#857a86', '#5a505c'],
+    brume: '#fbd0b6',
+  },
+};
+
+export const PALETTES = {
+  prairie: PRAIRIE,
+  neige: MONT_GIVRE,
+  volcan: MONT_BRAISE,
+} as const satisfies Record<string, Palette>;
 
 export type MondeScene = keyof typeof PALETTES;

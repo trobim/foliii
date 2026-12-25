@@ -52,6 +52,7 @@ import {
 } from './marche';
 import { installerAuNid, messageNid, naitre } from './naissances';
 import { agirNeige, neigeDe, neigeDepart, rechargerAdoptions, type ActionNeige } from './neige';
+import { agirMonde, rechargerMondes, type ActionMonde } from './mondes';
 import { aLeNid, auNid as nidDuCochon, avecNid, nidDe, nidsDe } from './nids';
 import { nettoyerNom, validerNom } from './noms';
 import { deplacerObjet, dispositionDepart } from './placement';
@@ -205,7 +206,10 @@ export function avancerFerme(ferme: Ferme, maintenant: number): Ferme {
   const g = avancerMarche(
     ferme,
     renouvelerQuetesDuJour(
-      recevoirCartes({ ...f, ...rechargerChampignons(ferme, maintenant), neige }, t),
+      recevoirCartes(
+        { ...f, ...rechargerChampignons(ferme, maintenant), neige, ...rechargerMondes(ferme, t) },
+        t,
+      ),
       t,
     ),
   );
@@ -278,6 +282,12 @@ export function agir(ferme: Ferme, action: Action, maintenant: number): Resultat
     r = resultatJ3(agirTuto(f, action), evenements);
   } else if (estActionNeige(action)) {
     r = resultatNeige(agirNeige(f, action), evenements);
+  } else if (estActionMonde(action)) {
+    const m = agirMonde(f, action);
+    r = {
+      ...resultatJ3(m, [...evenements, ...m.evenements], m.cochonId),
+      ...(m.detail ? { monde: m.detail } : {}),
+    };
   } else if (estActionMarche(action)) {
     r = agirMarche(f, action, maintenant, evenements);
   } else if (estActionCulture(action)) {
@@ -360,7 +370,15 @@ const estActionCulture = (a: Action): a is ActionCulture =>
   a.type === 'cueillir' ||
   a.type === 'donnerRecolte' ||
   a.type === 'acheterGranules';
-type ActionSoin = Exclude<Action, ActionMarche | ActionCulture | ActionNeige | ActionTuto>;
+type ActionSoin = Exclude<
+  Action,
+  ActionMarche | ActionCulture | ActionNeige | ActionMonde | ActionTuto
+>;
+const estActionMonde = (a: Action): a is ActionMonde =>
+  a.type === 'momentMonde' ||
+  a.type === 'champignonMonde' ||
+  a.type === 'adopterMonde' ||
+  a.type === 'herosMonde';
 const estActionNeige = (a: Action): a is ActionNeige =>
   a.type === 'gesteNeige' ||
   a.type === 'adopterNeige' ||

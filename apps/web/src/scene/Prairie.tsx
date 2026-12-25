@@ -289,6 +289,9 @@ export interface PrairieProps {
   porteGlace?: { ouverte: boolean; niveau: number } | null | undefined;
   /** Appui sur la place des cristaux (zone généreuse : toute la place). */
   onToucherPorteGlace?: (() => void) | undefined;
+  /** Le portail du Volcan (niveau atteint ou non) ; `null` ou absent : éteint, sans pancarte. */
+  portailVolcan?: { ouvert: boolean; niveau: number } | null | undefined;
+  onToucherPortailVolcan?: (() => void) | undefined;
   /**
    * Coin des aventures : colonnes de la place des cristaux et de la course dans la bande du fond
    * (celles de la ferme, ou celles du glissé en cours). Absent : AVENTURES.depart.
@@ -539,6 +542,8 @@ export function Prairie({
   onToucherGardeManger: toucherGardeManger,
   porteGlace = null,
   onToucherPorteGlace,
+  portailVolcan = null,
+  onToucherPortailVolcan,
   etageVu = null,
   fantomeModule = null,
   placesModule,
@@ -1001,6 +1006,8 @@ export function Prairie({
             neigeOuverte={porteGlace?.ouverte ?? false}
             niveauNeige={porteGlace ? porteGlace.niveau : null}
             onToucherNeige={enJeu || !porteGlace ? undefined : onToucherPorteGlace}
+            volcan={portailVolcan}
+            onToucherVolcan={enJeu || !portailVolcan ? undefined : onToucherPortailVolcan}
             onToucherCourse={onToucherCourse}
             onAutre={() => onSelection(null)}
             course={course}

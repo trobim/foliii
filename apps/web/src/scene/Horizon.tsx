@@ -106,6 +106,9 @@ interface UniformesPre {
   uBrume: { value: Color };
   uRef: { value: number };
   uIle: { value: Vector4 };
+  /** Joints lumineux entre les cases (Volcan), et leur force (0 : aucun). */
+  uJoint: { value: Color };
+  uJointForce: { value: number };
 }
 let matPre: MeshLambertMaterial | null = null;
 let uniformesPre: UniformesPre | null = null;
@@ -117,6 +120,8 @@ function materiauPre(): { m: MeshLambertMaterial; u: UniformesPre } {
       uBrume: UNIFORMES_FONDU.uBrume,
       uRef: UNIFORMES_FONDU.uRef,
       uIle: { value: new Vector4() },
+      uJoint: { value: new Color() },
+      uJointForce: { value: 0 },
     };
     const m = new MeshLambertMaterial({ ...MELANGE_DANS_LA_BRUME, depthWrite: true });
     m.onBeforeCompile = (sh) => {
@@ -142,7 +147,9 @@ function materiauPre(): { m: MeshLambertMaterial; u: UniformesPre } {
           uniform vec3 uB;
           uniform vec3 uBrume;
           uniform float uRef;
-          uniform vec4 uIle;`,
+          uniform vec4 uIle;
+          uniform vec3 uJoint;
+          uniform float uJointForce;`,
         )
         .replace(
           'vec4 diffuseColor = vec4( diffuse, opacity );',
@@ -154,10 +161,22 @@ function materiauPre(): { m: MeshLambertMaterial; u: UniformesPre } {
         .replace(
           '#include <dithering_fragment>',
           `#include <dithering_fragment>
+          if (uJointForce > 0.0) {
+            // Un trait fin et une lueur plus large, plus ou moins vive le long du trait ; au loin,
+            // quand une case fait moins de quelques pixels, tout s'efface (pas de fourmillement).
+            vec2 bordCase = 0.5 - abs(fract(vMonde.xz) - 0.5);
+            float ecart = min(bordCase.x, bordCase.y);
+            float flou = max(fwidth(vMonde.x), fwidth(vMonde.z));
+            float vif = 0.55 + 0.45 * sin(vMonde.x * 1.7 + sin(vMonde.z * 1.3) * 2.0);
+            float trait = 1.0 - smoothstep(0.004, 0.012 + flou * 0.7, ecart);
+            float lueur = exp(-ecart * 18.0) * 0.3;
+            float force = uJointForce * (0.3 + 0.7 * vif) * (1.0 - smoothstep(0.08, 0.3, flou));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, uJoint, clamp((trait * 0.6 + lueur) * force, 0.0, 1.0));
+          }
           ${GLSL_FONDU}`,
         );
     };
-    m.customProgramCacheKey = () => 'pre-sans-fin';
+    m.customProgramCacheKey = () => 'pre-sans-fin-2';
     matPre = m;
     uniformesPre = u;
   }
@@ -173,6 +192,7 @@ export function PreSansFin({
   teintes,
   brume,
   trou = true,
+  joint,
 }: {
   ile: Ile;
   /** Les deux teintes du damier (herbe, neige…). */
@@ -180,6 +200,8 @@ export function PreSansFin({
   brume: string;
   /** Laisse la place des tuiles de l'île (faux : le pré couvre tout, comme dans l'aventure). */
   trou?: boolean | undefined;
+  /** Couleur des joints lumineux entre les cases (monde Volcan). */
+  joint?: string | undefined;
 }): JSX.Element {
   const { m } = materiauPre();
   useFrame(({ camera }) => {
@@ -188,6 +210,8 @@ export function PreSansFin({
     u.uA.value.set(teintes[0]);
     u.uB.value.set(teintes[1]);
     u.uBrume.value.set(brume);
+    if (joint) u.uJoint.value.set(joint);
+    u.uJointForce.value = joint ? 1 : 0;
     if (trou) u.uIle.value.set(ile.xMin + 0.03, ile.xMax - 0.03, ile.zMin + 0.03, ile.zMax - 0.03);
     else u.uIle.value.set(0, 0, 0, 0);
     // Profondeur du point du sol visé au centre de l'écran (ou de la ferme si on vise le ciel).
@@ -213,6 +237,13 @@ export function PreSansFin({
   );
 }
 
+interface EtatPortail {
+  ouvert: boolean;
+  niveau: number | null;
+  onToucher?: (() => void) | undefined;
+}
+const ETEINT: EtatPortail = { ouvert: false, niveau: null };
+
 export interface HorizonProps {
   palette: Palette;
   ile: Ile;
@@ -221,6 +252,9 @@ export interface HorizonProps {
   /** Niveau qui ouvre la Neige (pancarte du portail éteint), `null` : pas de pancarte. */
   niveauNeige: number | null;
   onToucherNeige?: (() => void) | undefined;
+  /** Le portail du Volcan : ouvert, ou éteint avec la pancarte du niveau qui l'ouvre. */
+  volcan?: { ouvert: boolean; niveau: number } | null | undefined;
+  onToucherVolcan?: (() => void) | undefined;
   onToucherCourse?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
   /** La course est là (sinon son portail reste éteint). */
@@ -234,6 +268,8 @@ export function Horizon({
   neigeOuverte,
   niveauNeige,
   onToucherNeige,
+  volcan = null,
+  onToucherVolcan,
   onToucherCourse,
   onAutre,
   course = true,
@@ -241,6 +277,15 @@ export function Horizon({
 }: HorizonProps): JSX.Element {
   const portails = useMemo(() => portailsDe(ile), [ile]);
   const village = portailSur(ile, 'gauche');
+  const etats: Partial<Record<IdPortail, EtatPortail>> = {
+    course: { ouvert: course, niveau: null, onToucher: onToucherCourse },
+    neige: { ouvert: neigeOuverte, niveau: niveauNeige, onToucher: onToucherNeige },
+    volcan: {
+      ouvert: volcan?.ouvert ?? false,
+      niveau: volcan?.niveau ?? null,
+      onToucher: onToucherVolcan,
+    },
+  };
   return (
     <group name="pre-et-portails">
       <PreSansFin ile={ile} teintes={palette.sol.tuiles.herbe} brume={palette.ambiance.brume} />
@@ -250,17 +295,15 @@ export function Horizon({
         <PanneauNom palette={palette} {...LIEU.village} p={PLACE_PANNEAU} />
       </group>
       {portails.map((p) => {
-        const ouvert = p.id === 'course' ? course : p.id === 'neige' ? neigeOuverte : false;
-        const toucher =
-          p.id === 'course' ? onToucherCourse : p.id === 'neige' ? onToucherNeige : undefined;
+        const { ouvert, niveau, onToucher } = etats[p.id] ?? ETEINT;
         return (
           <PortailMonde
             key={p.id}
             palette={palette}
             p={p}
             ouvert={ouvert}
-            niveau={p.id === 'neige' && !neigeOuverte ? niveauNeige : null}
-            onToucher={toucher}
+            niveau={ouvert ? null : niveau}
+            onToucher={onToucher}
             onAutre={onAutre}
             mouvementReduit={mouvementReduit}
           />

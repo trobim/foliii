@@ -99,12 +99,12 @@ export function distanceDepartDe(camera: Camera): number {
  */
 export const PLACE_MENU = {
   /**
-   * Au-dessus du centre du cercle : haut des boutons du haut (libellé compris, 149 px pour le menu
-   * à sept boutons de rayon 148) + écart + fiche du cochon d'Inde (152 px depuis J2 : sexe et race).
+   * Au-dessus du centre du cercle : haut des boutons du haut (127 px pour six boutons de rayon 148,
+   * libellés dessous) + écart + fiche du cochon d'Inde (nom, sexe et race, trois barres).
    */
-  dessus: 149 + 22 + 152,
+  dessus: 127 + 22 + 178,
   /** Sous le centre : rayon + demi-bouton + libellé. */
-  dessous: 148 + 32 + 30,
+  dessous: 133 + 32 + 28,
   /** Le centre du cercle est sous le haut de la tête de tant de px. */
   sousLaTete: 22,
   /** Ligne du haut (Piquou, réglages) et marge du bas. */
