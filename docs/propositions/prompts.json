@@ -1,0 +1,17 @@
+{
+  "contexte": "Art for an original video game: fluffy guinea pigs against an army of mutant vegetables, heavy metal attitude, over the top and funny, suitable for a 10-year-old. No blood, no gore, no humans, no skulls, no brand names, no readable text, no real-world military or political insignia, no existing game characters or logos: everything is an original design.",
+  "rendus": [
+    {
+      "id": "W8-epave",
+      "ratio": "1:1",
+      "references": ["trex.png"],
+      "texte": "The SAME character as image 1, same pixel art style, same pixel size, same pickle skin, same size: the giant gherkin dinosaur is DEFEATED: sitting on the ground, legs forward, tiny arms hanging, tail flat, crossed eyes, tongue out, the yellow flower drooping, white popcorn bursting out of the top of its head. It stays a long curved cucumber body, never a pumpkin, no crown. Strict side view, facing RIGHT. One single drawing, centred, nothing cut off. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+    },
+    {
+      "id": "W8-fond3",
+      "ratio": "16:9",
+      "references": ["fond-dinos.png"],
+      "texte": "Edit image 1: same landscape, same framing, same muted low contrast, but at NIGHT: deep blue and violet sky with small falling stars, no sun, the volcano erupts with an orange glowing top, thin lava streams and dark ash clouds lit from below, the jungle hills are dark blue-green with a faint orange light. ONLY far away landscape: no foreground, no fence, no chains, no vines, no crystals, no rocks, no characters, no text."
+    }
+  ]
+}
