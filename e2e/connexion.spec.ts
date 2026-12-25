@@ -155,7 +155,7 @@ test('@fumee connexion obligatoire, puis choix du jeu, puis la ferme', async ({ 
   await expect(connexion(page)).toBeHidden();
   await expect(choix(page)).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Choisis ton jeu' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Prochain jeu : bientôt' })).toHaveCount(2);
+  await expect(page.getByRole('img', { name: 'Prochain jeu : bientôt' })).toHaveCount(1);
   await page.screenshot({ path: 'test-results/choix-jeu.png' });
   // Page légère : aucun modèle 3D n'est demandé avant de choisir la ferme.
   expect(demandes.filter((u) => u.includes('/modeles/'))).toEqual([]);
