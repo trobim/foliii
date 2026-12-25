@@ -22,7 +22,16 @@ function rafale(m: Monde): number {
 
 /** Une pierre en feu tombe du volcan, de biais, sur `cible`. */
 export function tomberMeteore(m: Monde, cible: number): void {
-  lancer(m, 'meteore', cible + 90, -40, cible, -1.5, METEORE.gravite);
+  // Au-delà du bord droit, un tir est oublié : elle naît toujours dans l'écran.
+  lancer(
+    m,
+    'meteore',
+    Math.min(cible + 90, m.camera + m.largeurVue + 20),
+    -40,
+    cible,
+    -1.5,
+    METEORE.gravite,
+  );
 }
 
 /** Le mur de lave avance sans courir : il avale tout, et pousse le héros devant lui. */
@@ -31,7 +40,9 @@ function avancerCoulee(m: Monde): void {
   const j = m.joueur;
   if (!coulee) return;
   if (m.coulee === null) {
-    if (j.x < coulee.de || j.x > coulee.a) return;
+    // Jamais pendant qu'une arène d'avant bloque l'écran : on ne pourrait pas fuir.
+    const arene = m.niveau.arenes[m.arenesFaites];
+    if (j.x < coulee.de || j.x > coulee.a || (arene && arene.x < coulee.de)) return;
     m.coulee = m.camera - COULEE.retard;
     m.evenements.push({ type: 'coulee' });
   }

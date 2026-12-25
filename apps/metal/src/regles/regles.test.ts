@@ -38,6 +38,7 @@ import {
   VISEE,
 } from './index';
 import { ajouterEnnemi, ajouterTir, blesser, frapper } from './avancer';
+import { tomberMeteore } from './pieges';
 
 const VIDE: Niveau = {
   id: 'potager',
@@ -696,14 +697,42 @@ describe('le volcan', () => {
       }
   });
 
+  it('le mur de lave attend la fin de l’arène, même sur un écran très large', () => {
+    const m = creerMonde('popcorn', { niveau: VOLCAN, reprise: 2, largeurVue: 880 });
+    m.arenesFaites = 2;
+    m.apparitionsFaites = 99;
+    m.camera = 4920;
+    m.joueur.x = 5600;
+    for (let i = 0; i < 300; i++) {
+      m.joueur.invincible = 9;
+      jouer(m, { droite: true }, 1);
+    }
+    expect(m.arene).not.toBeNull();
+    expect(m.joueur.x).toBeGreaterThan(5500);
+    expect(m.coulee).toBeNull();
+    m.arene = null;
+    m.arenesFaites = 3;
+    m.ennemis = [];
+    jouer(m, { droite: true }, 2);
+    expect(m.coulee).not.toBeNull();
+  });
+
+  it('une pierre tombe aussi tout au bord droit de l’écran', () => {
+    const m = monde('popcorn', { ...CRATERE, longueur: 640 });
+    m.joueur.invincible = 0;
+    m.joueur.x = 618;
+    tomberMeteore(m, 618);
+    jouer(m, {}, 150);
+    expect(m.joueur.vie).toBeLessThan(HEROS.popcorn.vie);
+  });
+
   it('une pierre en feu montre où elle tombe, et on a le temps de filer', () => {
     for (const file of [false, true]) {
-      const m = monde('chocolat', { ...CRATERE, meteores: [{ x: 0, l: 900 }] });
+      const m = monde('chocolat', CRATERE);
       m.joueur.x = 300;
       m.joueur.invincible = 0;
-      while (!m.tirs.some((t) => t.type === 'meteore')) jouer(m, {}, 1);
-      m.tirs[0]!.cible = m.joueur.x;
-      m.niveau = CRATERE;
+      tomberMeteore(m, 300);
+      expect(m.tirs[0]!.cible).toBe(300);
       const premiere = m.t;
       while (m.tirs.length > 0 && m.t < premiere + 200) {
         // Un réflexe d'enfant : un quart de seconde avant de bouger.
@@ -711,6 +740,7 @@ describe('le volcan', () => {
       }
       expect(m.t - premiere).toBeGreaterThan(50);
       if (file) expect(m.joueur.vie).toBe(HEROS.chocolat.vie);
+      else expect(m.joueur.vie).toBeLessThan(HEROS.chocolat.vie);
     }
   });
 
