@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { sansPeindre } from './images';
 
 /**
  * L'aventure du Mont Givre : partir par la porte de glace, toucher un Givre (jeton clavier), suivre
@@ -70,7 +71,9 @@ async function auMontGivre(page: Page, givreAdoptes = 0) {
   await expect(porte).toHaveCount(1, { timeout: 30_000 });
   if (givreAdoptes > 0) {
     // La sauvegarde, remise à la dernière version par le jeu, avec des Givre déjà adoptés.
-    await expect.poll(async () => (await lire(page))?.neige?.givreAdoptes).toBe(0);
+    await expect
+      .poll(async () => (await lire(page))?.neige?.givreAdoptes, { timeout: 20_000 })
+      .toBe(0);
     const f = await lire(page);
     f.neige.givreAdoptes = givreAdoptes;
     await page.addInitScript(
@@ -152,7 +155,9 @@ test('la glissade de Poupi : sans bouger, il gagne ; rien n’est perdu, on peut
   await appuyer(poupi);
   const course = page.locator('.course.glissade');
   await course.getByRole('button', { name: 'Glisser', exact: true }).click();
-  await expect(course.getByText('Poupi arrive premier !')).toBeVisible({ timeout: 200_000 });
+  await sansPeindre(page, () =>
+    expect(course.getByText('Poupi arrive premier !')).toBeVisible({ timeout: 150_000 }),
+  );
   await expect(course.getByRole('button', { name: 'Rejouer', exact: true })).toBeVisible();
   await course.getByRole('button', { name: 'Sortir', exact: true }).click();
   await expect(course).toHaveCount(0);
