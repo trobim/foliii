@@ -1,0 +1,35 @@
+name: Rendus Gemini
+# TEMPORAIRE (fil Popcorn Metal) : génère les planches de sprites et les commite sur la branche.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-xgjwqt']
+    paths: ['docs/propositions/prompts.json']
+permissions:
+  contents: write
+concurrency:
+  group: rendus-${{ github.ref }}
+jobs:
+  rendus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Références de look (fil « Imagine the look »)
+        run: |
+          git fetch --depth 1 origin claude/project-thread-48t8l7
+          mkdir -p docs/propositions/references
+          for f in PM-1-heros PM-3b-combat-pixel PM-6-ennemis; do
+            git show "FETCH_HEAD:docs/propositions/rendus/$f.png" > "docs/propositions/references/$f.png"
+          done
+      - run: node .github/scripts/rendus-gemini.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Commiter les rendus
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898271+github-actions[bot]@users.noreply.github.com"
+          git add docs/propositions/rendus
+          git diff --cached --quiet || (git commit -m "Planches Gemini de Popcorn Metal" && git push)
