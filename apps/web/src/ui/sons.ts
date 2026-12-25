@@ -110,6 +110,7 @@ export function sonDeLAction(
   if (action.type === 'vendreObjet') return 'piece';
   if (action.type === 'rangerObjet' || action.type === 'sortirDeReserve') return 'pose';
   if (action.type === 'recompenseQuete' || action.type === 'recompenseQueteDuJour') return 'bravo';
+  if (action.type === 'cadeauJour') return 'bravo';
   // Cache-cache : Chocolat trouvée crie de joie (avec ou sans pièces).
   if (action.type === 'cacheCache' && action.trouvee) return 'couic';
   return null;

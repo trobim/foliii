@@ -728,6 +728,8 @@ export const FermeSchema = z
     quetesDuJour: QuetesDuJourSchema.nullable().optional(),
     /** Plus haut niveau dont le cadeau de Piquou est donné (facultatif). */
     cadeauxNiveau: z.number().int().min(1).optional(),
+    /** Numéro du dernier cadeau du jour reçu (facultatif). */
+    cadeauJour: z.number().int().min(1).optional(),
     /** Mini-jeu « La course » : prix du jour et meilleure place (facultatif à la lecture). */
     course: EtatCourseSchema.optional(),
     /** Maison en modules (facultative, sans changement de version). */
@@ -960,6 +962,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('herosMonde'), monde: MondeAventureSchema }),
   /** Fin d'une partie de cache-cache : `trouvee` = Chocolat trouvée à temps (ratée : rien). */
   z.object({ type: z.literal('cacheCache'), trouvee: z.boolean() }),
+  z.object({ type: z.literal('cadeauJour'), numero: z.number().int().min(1) }),
   /*
    * Tutoriel (ni pièces ni XP). `tutoSuivant` : étape finie par un bouton, la caméra ou le carnet
    * ouvert ; `tutoPasser` : premiers pas finis ; `tutoRevoir` : retour à « bienvenue » ;

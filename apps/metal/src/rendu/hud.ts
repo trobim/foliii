@@ -9,7 +9,6 @@ import {
   RAGE,
   trouverBoss,
   type TypeEnnemi,
-  DUREE_FUSIL,
   type Fusil,
 } from '../regles';
 import { dessinerFusil } from './fusils';
@@ -165,7 +164,7 @@ export class Hud {
   }
 
   private vie(m: Monde, x: number, y: number): void {
-    const { vie, heros, bonus, fusil, resteFusil } = m.joueur;
+    const { vie, heros, bonus, fusil, resteFusil, dureeFusil } = m.joueur;
     const max = HEROS[heros].vie;
     // La barre de Chocolat, plus solide, est plus longue.
     const large = 72 + max * 3;
@@ -174,7 +173,7 @@ export class Hud {
     this.petit('carotte', x + large - 18, y - 5, 24);
     let bas = y + 21;
     if (fusil) {
-      const part = resteFusil / DUREE_FUSIL;
+      const part = resteFusil / dureeFusil;
       this.jauge(x - 3, bas, 70, 13, part, part, PUREE);
       dessinerFusil(this.ctx, this.p, fusil, x + 72, bas + 8);
       bas += 18;

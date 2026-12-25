@@ -1,5 +1,6 @@
 import '@fontsource-variable/nunito';
 import './style.css';
+import { prendreCadeau } from './cadeau';
 import { Compte } from './compte';
 import { Carte } from './ecrans/carte';
 import { Classement, type Onglet } from './ecrans/classement';
@@ -18,7 +19,7 @@ import {
 } from './regles';
 import { Sons } from './sons';
 import { stockage } from './stockage';
-import { LOTO, MOTS, NOUVEAUTES, VICTOIRES } from './textes';
+import { LOTO, MOTS, NOUVEAUTES, unCadeau, VICTOIRES } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -246,9 +247,10 @@ function lancer(numero: number): void {
     if (niveau && !puzzle && avance?.numero !== niveau.numero + 1)
       avance = creerNiveau(niveau.numero + 1);
   }, 1500);
-  entrer(niveau, `Niveau ${numero}`, essai ? 0 : coupsEnPlus(compte.progression, numero));
+  const cadeau = essai || carteEssai ? [] : prendreCadeau(stockage, compte.joueurId);
+  entrer(niveau, `Niveau ${numero}`, essai ? 0 : coupsEnPlus(compte.progression, numero), cadeau);
   const neuf = numero === compte.progression.niveau || essai;
-  expliquer(neuf ? [...(NOUVEAUTES[numero] ?? [])] : []);
+  expliquer([...unCadeau(cadeau), ...((neuf && NOUVEAUTES[numero]) || [])]);
 }
 function lancerPuzzle(jour: string): void {
   puzzle = jour;
@@ -257,13 +259,18 @@ function lancerPuzzle(jour: string): void {
   entrer(niveau, MOTS.puzzle, 0);
   fermer();
 }
-function entrer(n: Niveau, titre: string, enPlus: number): void {
+function entrer(
+  n: Niveau,
+  titre: string,
+  enPlus: number,
+  cadeau: ReturnType<typeof prendreCadeau> = [],
+): void {
   sons.reveiller();
   $('#titre-niveau').textContent = titre;
   // Derrière le cageot, le monde où l'on joue, un peu flou.
   $('#fond').style.backgroundImage = `url("${paysage(n.monde)}")`;
   montrer('jeu');
-  scene.ouvrir(n, enPlus);
+  scene.ouvrir(n, enPlus, cadeau);
 }
 const relancer = (n: Niveau): void => (puzzle ? lancerPuzzle(puzzle) : lancer(n.numero));
 function expliquer(

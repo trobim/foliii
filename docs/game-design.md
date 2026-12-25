@@ -843,6 +843,8 @@ Chaque niveau propose quelques quêtes :
 - « Découvre un nouveau secret du carnet »
 - Quêtes du jour / de la semaine pour revenir régulièrement.
 
+**Cadeau du jour (25 décembre 2026)** : un paquet par jour sur la page des jeux, qui donne quelque chose dans chaque jeu et grossit sur sept ouvertures. À la ferme : 20 à 100 pièces, plus un champignon exotique au septième (en moyenne 45 pièces par jour, moins que les quêtes du jour). Manquer un jour ne fait rien perdre. Données : `packages/content/src/cadeauJour.ts`, décision 0007.
+
 **Quêtes du jour (en jeu depuis le 15 décembre 2026)** — données : `packages/content/src/quetesDuJour.ts`, règles : `packages/game-core/src/quetesDuJour.ts`.
 
 - Elles arrivent quand les 5 quêtes « premiers pas » sont faites (jamais deux listes de quêtes pour un nouveau joueur).

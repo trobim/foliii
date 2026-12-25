@@ -9,6 +9,8 @@ export * from './quetesDuJour';
 
 /* Les jeux de la collection Foliii et leur page de choix (voir jeux.ts). */
 export * from './jeux';
+/* Le cadeau du jour, commun à tous les jeux. */
+export * from './cadeauJour';
 /* Popcorn Pop : loto du jour et bouquet (voir pop.ts). */
 export * from './pop';
 
