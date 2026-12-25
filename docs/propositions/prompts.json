@@ -24,7 +24,7 @@
       "texte": "Concept 'two worlds': the whole screen is split into two giant touch areas, one per game, each a full scene with its logo, its two heroes looking at the viewer, and its button. The border between them is one dramatic diagonal: on the farm side the felt is stitched, on the metal side it breaks up into square pixels and sparks. Farm fills the left half, Metal fills the right half. Tablet landscape. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text."
     },
     {
-      "id": "CHOIX2-B-deux-boites-telephone",
+      "id": "CHOIX3-B-deux-boites-telephone",
       "ratio": "9:16",
       "references": [
         "farm-accueil.png",
@@ -32,7 +32,7 @@
         "metal-titre.png",
         "metal-combat.png"
       ],
-      "texte": "Concept 'two game boxes': a calm warm cream background with a soft shadowed wooden shelf. At the top the title 'Choisis ton jeu' in warm brown rounded bold letters. Two big collectible game boxes, same size, standing on the shelf: the farm box is soft, pastel, felt covered; the metal box is dark steel with rivets and an orange glow, with pixel art cover. Each cover shows its logo and its heroes, who pop slightly out of the frame. The button sits under each box. The two boxes are stacked vertically, one shelf each. Smartphone portrait. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text."
+      "texte": "Concept 'two game boxes': a calm warm cream background with a soft shadowed wooden shelf. At the top the title 'Choisis ton jeu' in warm brown rounded bold letters. Two big collectible game boxes, same size, standing on the shelf: the farm box is soft, pastel, felt covered; the metal box is dark steel with rivets and an orange glow, with pixel art cover. Each cover shows its logo and its heroes, who pop slightly out of the frame. The button sits under each box. The two boxes are stacked vertically, one shelf each. Smartphone portrait. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text. VERY IMPORTANT: the cover of the metal box is 16-bit PIXEL ART with visible square pixels, like images 2 and 4, not a painted illustration."
     },
     {
       "id": "CHOIX2-B-deux-boites-tablette",
@@ -46,7 +46,7 @@
       "texte": "Concept 'two game boxes': a calm warm cream background with a soft shadowed wooden shelf. At the top the title 'Choisis ton jeu' in warm brown rounded bold letters. Two big collectible game boxes, same size, standing on the shelf: the farm box is soft, pastel, felt covered; the metal box is dark steel with rivets and an orange glow, with pixel art cover. Each cover shows its logo and its heroes, who pop slightly out of the frame. The button sits under each box. The two boxes stand side by side on one shelf. Tablet landscape. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text."
     },
     {
-      "id": "CHOIX2-C-popcorn-double-telephone",
+      "id": "CHOIX3-C-popcorn-double-telephone",
       "ratio": "9:16",
       "references": [
         "farm-accueil.png",
@@ -54,10 +54,10 @@
         "metal-titre.png",
         "metal-combat.png"
       ],
-      "texte": "Concept 'one Popcorn, two lives': one single huge Popcorn in the middle, facing the viewer, split exactly down the vertical middle of the face and body: the left half is the soft happy felt farm Popcorn chewing a hay strand, the right half is the battle Popcorn in pixel art with red bandana, spiked shoulder pad and determined look. The background is split along the same vertical line: sunny farm on the left, stormy fire on the right. Only Popcorn is in this picture, no Chocolat. Popcorn takes the upper two thirds. At the bottom, two equal columns: left the 'Popcorn Farm' logo above its button, right the 'Popcorn Metal' logo above its button. Smartphone portrait. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text."
+      "texte": "Concept 'one Popcorn, two lives': one single huge Popcorn in the middle, facing the viewer, split exactly down the vertical middle of the face and body: the left half is the soft happy felt farm Popcorn chewing a hay strand, the right half is the battle Popcorn in pixel art with red bandana, spiked shoulder pad and determined look. The background is split along the same vertical line: sunny farm on the left, stormy fire on the right. Only Popcorn is in this picture, no Chocolat. Popcorn takes the upper two thirds. At the bottom, two equal columns: left the 'Popcorn Farm' logo above its button, right the 'Popcorn Metal' logo above its button. Smartphone portrait. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text. VERY IMPORTANT: the felt half is Popcorn too: WHITE felt fur with a BLUE-GREY patch around the eye and on top of the head, pink ear, no brown or orange fur anywhere. Both halves have the same eye height, same nose, same size and line up perfectly into one animal. Exactly TWO 'Jouer' buttons in the whole picture, at the same height, one per side."
     },
     {
-      "id": "CHOIX2-C-popcorn-double-tablette",
+      "id": "CHOIX3-C-popcorn-double-tablette",
       "ratio": "4:3",
       "references": [
         "farm-accueil.png",
@@ -65,7 +65,7 @@
         "metal-titre.png",
         "metal-combat.png"
       ],
-      "texte": "Concept 'one Popcorn, two lives': one single huge Popcorn in the middle, facing the viewer, split exactly down the vertical middle of the face and body: the left half is the soft happy felt farm Popcorn chewing a hay strand, the right half is the battle Popcorn in pixel art with red bandana, spiked shoulder pad and determined look. The background is split along the same vertical line: sunny farm on the left, stormy fire on the right. Only Popcorn is in this picture, no Chocolat. Popcorn is in the center. On the left side the 'Popcorn Farm' logo above its button, on the right side the 'Popcorn Metal' logo above its button. Tablet landscape. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text."
+      "texte": "Concept 'one Popcorn, two lives': one single huge Popcorn in the middle, facing the viewer, split exactly down the vertical middle of the face and body: the left half is the soft happy felt farm Popcorn chewing a hay strand, the right half is the battle Popcorn in pixel art with red bandana, spiked shoulder pad and determined look. The background is split along the same vertical line: sunny farm on the left, stormy fire on the right. Only Popcorn is in this picture, no Chocolat. Popcorn is in the center. On the left side the 'Popcorn Farm' logo above its button, on the right side the 'Popcorn Metal' logo above its button. Tablet landscape. On each game, one big chunky rounded button with a white outline and the single word 'Jouer': green felt-toy style on the farm side, glowing orange metal style on the metal side. In the top right corner, one small round cream button with a simple person icon, no text. VERY IMPORTANT: the felt half is Popcorn too: WHITE felt fur with a BLUE-GREY patch around the eye and on top of the head, pink ear, no brown or orange fur anywhere. Both halves have the same eye height, same nose, same size and line up perfectly into one animal. Exactly TWO 'Jouer' buttons in the whole picture, at the same height, one per side."
     }
   ]
 }
