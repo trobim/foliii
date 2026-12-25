@@ -141,60 +141,76 @@ async function passerLeTemps(page: Page, minutes: number) {
 /* ------------------------------------------------------------------------ toucher en 3D */
 
 interface Vec3 {
-  x: number;
   z: number;
   clone(): Vec3;
-  setY(y: number): Vec3;
+  set(x: number, y: number, z: number): Vec3;
   project(camera: unknown): { x: number; y: number; z: number };
 }
 interface Obj3D {
   name: string;
   position: Vec3;
-  getWorldPosition(cible: Vec3): Vec3;
-  children: Obj3D[];
+  parent: Obj3D | null;
+  localToWorld(v: Vec3): Vec3;
   updateWorldMatrix(parents: boolean, enfants: boolean): void;
+  __r3f?: { handlers?: { onClick?: unknown } };
+}
+interface Etat3D {
+  camera: { updateMatrixWorld(): void };
+  raycaster: {
+    setFromCamera(p: { x: number; y: number }, camera: unknown): void;
+    intersectObjects(objets: unknown, enfants: boolean): { object: Obj3D }[];
+  };
 }
 interface Scene3D {
+  children: unknown;
   traverse(f: (o: Obj3D) => void): void;
-  __r3f?: { root?: { getState?: () => { camera?: { updateMatrixWorld(): void } } } };
+  __r3f?: { root?: { getState?: () => Etat3D } };
 }
 
-/** Où l'objet de la scène nommé `nom` est à l'écran (px de la page), `hauteur` au-dessus du sol. */
-async function surEcran(page: Page, nom: string, hauteur: number) {
-  return page.evaluate(
-    ([n, h]) => {
-      const scenes = (window as unknown as { __e2eScenes: Scene3D[] }).__e2eScenes;
-      for (const scene of scenes) {
-        let trouve: Obj3D | null = null as Obj3D | null;
-        scene.traverse((o) => {
-          if (o.name === n) trouve = o;
-        });
-        const camera = scene.__r3f?.root?.getState?.().camera;
-        const canvas = document.querySelector('canvas');
-        if (!trouve || !camera || !canvas) continue;
-        camera.updateMatrixWorld();
-        // Un groupe posé à l'origine (les emplacements) : on vise son premier enfant, là où est l'objet.
-        const racine: Obj3D = trouve;
-        racine.updateWorldMatrix(true, true);
-        const origine = racine.getWorldPosition(racine.position.clone());
-        const premier = racine.children[0];
-        const centre =
-          premier && Math.hypot(origine.x, origine.z) < 0.001
-            ? premier.getWorldPosition(premier.position.clone())
-            : origine;
-        const monde = centre.setY(h as number);
-        const p = monde.project(camera);
-        const r = canvas.getBoundingClientRect();
-        return {
-          x: r.left + ((p.x + 1) / 2) * r.width,
-          y: r.top + ((1 - p.y) / 2) * r.height,
-          devant: p.z < 1,
-        };
+/**
+ * Un point de l'écran où le doigt touche vraiment `nom` : le premier objet touchable sous le rayon
+ * est lui, pas un cochon d'Inde qui passe devant. `null` si l'objet n'est pas encore dans la scène
+ * ou s'il est caché en entier.
+ */
+async function pointLibre(page: Page, nom: string) {
+  return page.evaluate((n) => {
+    const scenes = (window as unknown as { __e2eScenes: Scene3D[] }).__e2eScenes;
+    for (const scene of scenes) {
+      let trouve: Obj3D | null = null as Obj3D | null;
+      scene.traverse((o) => {
+        if (o.name === n) trouve = o;
+      });
+      const etat = scene.__r3f?.root?.getState?.();
+      const canvas = document.querySelector('canvas');
+      if (!trouve || !etat || !canvas) continue;
+      const objet: Obj3D = trouve;
+      const { camera, raycaster } = etat;
+      camera.updateMatrixWorld();
+      objet.updateWorldMatrix(true, true);
+      const r = canvas.getBoundingClientRect();
+      // La zone d'appui est un cube de côté 1 mis à l'échelle : on essaie des points de sa surface.
+      for (const y of [0.5, 0.2, -0.2]) {
+        for (const x of [0, 0.25, -0.25, 0.42, -0.42]) {
+          for (const z of [0, 0.4, -0.4]) {
+            const p = objet.localToWorld(objet.position.clone().set(x, y, z)).project(camera);
+            if (p.z >= 1) continue;
+            raycaster.setFromCamera({ x: p.x, y: p.y }, camera);
+            for (const { object } of raycaster.intersectObjects(scene.children, true)) {
+              let touchable: Obj3D | null = object;
+              while (touchable && !touchable.__r3f?.handlers?.onClick) touchable = touchable.parent;
+              if (!touchable) continue;
+              if (touchable !== objet) break;
+              return {
+                x: r.left + ((p.x + 1) / 2) * r.width,
+                y: r.top + ((1 - p.y) / 2) * r.height,
+              };
+            }
+          }
+        }
       }
-      return null;
-    },
-    [nom, hauteur] as const,
-  );
+    }
+    return null;
+  }, nom);
 }
 
 /* --------------------------------------------------------------------------- aides */
@@ -508,37 +524,25 @@ test.describe('Séance « enfant » : plantations', () => {
 test.describe('Vrai toucher du doigt', () => {
   test('le garde-manger se touche sur la scène 3D et ouvre sa carte', async ({ page }) => {
     await ouvrir(page, ferme(0));
-    // Au départ les cochons d'Inde se promènent devant le buffet et le cachent en partie : on
-    // touche autour de lui jusqu'à trouver un endroit libre (un cochon touché ouvre son menu).
-    const essais = [
-      [30, 0],
-      [0, -25],
-      [-30, -20],
-      [45, 15],
-      [0, 20],
-      [-45, 0],
-      [15, 0],
-      [0, -12],
-      [-15, -10],
-      [10, 10],
-      [-10, 8],
-    ];
-    let ouvert = false;
-    for (let tour = 0; tour < 3 && !ouvert; tour++) {
-      for (const [dx, dy] of essais) {
-        const c = await surEcran(page, 'gardeManger-0', 0.5);
-        expect(c?.devant).toBe(true);
-        await page.touchscreen.tap(c!.x + dx!, c!.y + dy!);
-        await page.clock.runFor(400);
-        if ((await garde(page).count()) > 0) {
-          ouvert = true;
-          break;
-        }
-        await page.keyboard.press('Escape');
-      }
-      await page.clock.runFor(2000);
-    }
-    expect(ouvert, 'un toucher sur le buffet ouvre sa carte').toBe(true);
+    // La scène 3D arrive après l'écran (lente sur la CI), et les cochons d'Inde se promènent devant
+    // le buffet, tout petit sur un téléphone : on attend qu'un point du buffet soit libre, puis on
+    // touche là. Si un cochon passe au dernier moment, son menu se ferme et on recommence.
+    await expect
+      .poll(
+        async () => {
+          const c = await pointLibre(page, 'gardeManger-0');
+          if (c) {
+            await page.touchscreen.tap(c.x, c.y);
+            await page.clock.runFor(400);
+            if ((await garde(page).count()) > 0) return true;
+            await page.keyboard.press('Escape');
+          }
+          await page.clock.runFor(500);
+          return false;
+        },
+        { message: 'un toucher sur le buffet ouvre sa carte', timeout: 45_000 },
+      )
+      .toBe(true);
     await expect(garde(page)).toContainText('8 / 40 places');
   });
 });

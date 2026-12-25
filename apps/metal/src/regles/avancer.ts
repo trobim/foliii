@@ -6,6 +6,7 @@ import {
   BOITE_HEROS,
   BOUE,
   BULBE,
+  CHARBON,
   CAROTTE_TOUS_LES,
   CHUTE_MAX,
   DUREE_BONUS,
@@ -19,11 +20,13 @@ import {
   FRIGO,
   GEL,
   GLACE,
+  GEYSER,
   GLACON,
   GRAVITE,
   GROS_TIR,
   HEROS,
   INVINCIBLE_APRES_COUP,
+  LAVE,
   MAIS,
   MEMOIRE_SAUT,
   ONDE,
@@ -31,7 +34,11 @@ import {
   PIMENT,
   PIOCHE,
   STALACTITE,
+  POUTRE,
   RAGE,
+  TAMPON,
+  VAPEUR,
+  ROI,
   ROQUETTE,
   SOIN_CAROTTE,
   SOL,
@@ -113,8 +120,17 @@ function avancerJoueur(m: Monde, c: Commande): void {
   else if (Math.abs(j.vx) < 0.05) j.vx = 0;
   j.visee = viser(m, c, sens);
 
+  const ressort = m.niveau.lave ? LAVE : m.niveau.vide ? TAMPON : null;
+  if (dansLaBoue && ressort) {
+    blesser(m, 1, 0);
+    j.vy = -ressort.rebond;
+    j.auSol = false;
+    j.enLair = TOLERANCE_BORD + 1;
+    j.sautsFaits = 1;
+    m.evenements.push({ type: m.niveau.lave ? 'lave' : 'tampon', x: j.x, y: SOL });
+  }
   // La boue pique un peu quand on y traîne ; en ressortir remet le compteur à zéro.
-  j.boue = dansLaBoue ? j.boue + 1 : 0;
+  j.boue = dansLaBoue && !ressort ? j.boue + 1 : 0;
   if (j.boue >= BOUE.delai) {
     j.boue = 0;
     blesser(m, 1, 0);
@@ -323,7 +339,11 @@ function tirerFusil(m: Monde, fusil: Fusil, x: number, y: number, angle: number)
 }
 
 const traverse = (type: Tir['type'] | Fusil): boolean =>
-  type === 'flammes' || type === 'couvercle' || type === 'pioche';
+  type === 'flammes' ||
+  type === 'couvercle' ||
+  type === 'pioche' ||
+  type === 'guitare' ||
+  type === 'vapeur';
 
 function soloDeGuitare(m: Monde): void {
   const j = m.joueur;
@@ -620,6 +640,18 @@ function avancerTir(m: Monde, t: Tir): boolean {
     t.vx *= k;
     t.vy *= k;
   }
+  if (t.type === 'geyser') {
+    t.reste--;
+    if (t.reste === GEYSER.duree)
+      m.evenements.push({ type: 'tirEnnemi', quoi: 'geyser', x: t.x, y: SOL });
+    if (
+      t.reste <= GEYSER.duree &&
+      toucheHeros(m, t.x, SOL - GEYSER.h / 2, GEYSER.l / 2 - 3, GEYSER.h / 2)
+    )
+      blesser(m, 1, Math.sign(t.x - m.joueur.x) || 1);
+    return t.reste > 0;
+  }
+  if (t.type === 'poutre') return avancerPoutre(m, t);
   if (t.type === 'onde') t.y = SOL - 3;
   // Le couvercle revient, et retape au passage.
   if (t.type === 'couvercle' && t.reste === FUSILS.couvercle.reste / 2) {
@@ -639,7 +671,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
 
   if (t.roule && t.y >= SOL - 9) {
     t.y = SOL - 9;
-    t.vy = t.vy > 1.2 ? -t.vy * 0.35 : 0;
+    t.vy = t.type === 'feu' ? -ROI.rebond : t.vy > 1.2 ? -t.vy * 0.35 : 0;
   }
   if (t.y >= SOL - 2) {
     if (explose(t)) exploser(m, t);
@@ -649,6 +681,14 @@ function avancerTir(m: Monde, t: Tir): boolean {
       // Ils glissent au ras du sol au lieu de s'y enfoncer.
       t.y = SOL - 6;
       t.vy = 0;
+      return true;
+    } else if (t.type === 'charbon') {
+      // Dans un trou entre deux wagons, il s'éteint sur la voie.
+      if (m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l)) return false;
+      // Il reste à brûler là où il est tombé.
+      m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
+      Object.assign(t, { y: SOL - CHARBON.h, vx: 0, vy: 0, g: 0, reste: CHARBON.brule });
+      delete t.cible;
       return true;
     } else if (estBombe(t)) eclater(m, t);
     else m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
@@ -683,6 +723,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
         if (t.touches.includes(e.id)) continue;
         t.touches.push(e.id);
         frapper(m, e, force(t).degats);
+        if (t.type === 'vapeur' && !ENNEMIS[e.type].boss) e.x += Math.sign(t.vx) * VAPEUR.pousse;
         m.evenements.push({ type: 'impact', x: t.x, y: t.y });
         continue;
       }
@@ -713,7 +754,9 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const touche =
     t.type === 'onde'
       ? toucheHeros(m, t.x, SOL - ONDE.h / 2, 12, ONDE.h / 2)
-      : toucheHeros(m, t.x, t.y, rayon, rayon);
+      : t.type === 'charbon'
+        ? toucheHeros(m, t.x, t.y, CHARBON.l, CHARBON.h)
+        : toucheHeros(m, t.x, t.y, rayon, rayon);
   if (touche) {
     if (m.joueur.invincible > 0) return true;
     blesser(m, t.type === 'boulet' || t.type === 'fleuron' ? 2 : 1, -Math.sign(t.vx));
@@ -721,6 +764,26 @@ function avancerTir(m: Monde, t: Tir): boolean {
     return false;
   }
   return true;
+}
+
+/** Elle attend au bord de l'écran, puis balaie tout ce qui dépasse, légumes compris. */
+function avancerPoutre(m: Monde, t: Tir): boolean {
+  if (t.reste > 0) {
+    t.reste--;
+    t.x = m.camera + m.largeurVue + POUTRE.l / 2 + 10;
+    return true;
+  }
+  t.x += t.vx;
+  const [dl, dh] = [POUTRE.l / 2, POUTRE.h / 2];
+  if (toucheHeros(m, t.x, t.y, dl, dh)) blesser(m, 1, 1);
+  for (const e of m.ennemis) {
+    const { l, h } = boite(e);
+    if (ENNEMIS[e.type].boss || t.touches?.includes(e.id)) continue;
+    if (Math.abs(t.x - e.x) > dl + l / 2 || t.y - dh > e.y || t.y + dh < e.y - h) continue;
+    t.touches?.push(e.id);
+    frapper(m, e, POUTRE.degats, false);
+  }
+  return t.x > m.camera - dl - 20;
 }
 
 /** Ce que fait un tir du héros, normal ou énorme. */
@@ -736,7 +799,7 @@ function force(t: Tir): { degats: number; souffle: number; rayon: number } {
 const explose = (t: Tir): boolean => t.ami && (t.type === 'roquette' || t.type === 'bulbe');
 
 const estBombe = (t: Tir): boolean =>
-  t.type === 'boulet' || t.type === 'bulbe' || t.type === 'fleuron' || t.type === 'cube';
+  ['boulet', 'bulbe', 'fleuron', 'cube', 'echalote', 'meteore'].includes(t.type);
 
 /** La chourave en boule renvoie tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
 function parer(m: Monde, e: Ennemi, t: Tir): boolean {
@@ -763,7 +826,11 @@ function exploser(m: Monde, t: Tir): void {
 function eclater(m: Monde, t: Tir): void {
   m.evenements.push({ type: 'explosion', x: t.x, y: SOL - 10, rayon: 34 });
   if (toucheHeros(m, t.x, SOL - 6, 24, 12))
-    blesser(m, t.type === 'bulbe' || t.type === 'cube' ? 1 : 2, Math.sign(t.x - m.joueur.x) || 1);
+    blesser(
+      m,
+      t.type === 'boulet' || t.type === 'fleuron' ? 2 : 1,
+      Math.sign(t.x - m.joueur.x) || 1,
+    );
 }
 
 /** Une boîte centrée en (x, y) touche-t-elle le héros ? La boîte du héros est un peu clémente. */

@@ -37,7 +37,9 @@
  * - `?vue=plantations` : les petits pots à toutes les étapes (carotte, salade, pissenlit), le
  *   garde-manger plein et vide, et un cochon d'Inde pour l'échelle. Toucher un pot le fait
  *   pousser d'une étape, toucher un garde-manger le vide ou le remplit.
- * - J6 : `&constructions=1` (vue `marche`) pose les 6 constructions (avec `&cabane=3` : 12 × 12).
+ * - J6 : `&constructions=1` (vue `marche`) pose les 9 constructions (avec `&cabane=4` : 14 × 14) ;
+ *   `&constructions=fontaine,serre` : celles-là. `?vue=objet&id=fontaine|grandeRoue|serre` : un grand
+ *   objet seul, fond transparent (`&prets=0..3` : champignons de la serre).
  * - J5 : `&boite=0|1` (vues `ferme` et `marche`) pose la boîte aux lettres, drapeau baissé ou
  *   levé ; la toucher lève ou baisse le drapeau. `?vue=boite` : les deux boîtes de près.
  * - Coin des aventures (vue `marche`) : la place des cristaux et la piste de la course, au fond.
@@ -117,6 +119,8 @@ import {
 } from '@foliii/game-core';
 import { Cadrage } from '../ui/Cadrage';
 import { useCacheCache } from '../minigames/useCacheCache';
+import { GrandObjet } from './GrandsObjets3D';
+import { GRANDS_OBJETS } from './constructionsScene';
 import { CacheCacheHud } from '../minigames/CacheCacheHud';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
@@ -450,6 +454,9 @@ const PLACES_CONSTRUCTIONS: ReadonlyArray<[ObjetId, number, number]> = [
   ['cachetteMaison', 0, 2],
   ['cachetteFoin', 5, 3],
   ['jouets', -1, 4],
+  ['fontaine', 3, 5],
+  ['grandeRoue', 0, 6],
+  ['serre', 6, 3],
 ];
 function fermeConstructions(demande: string | null = params.get('constructions')): FermeJeu | null {
   if (!demande) return null;
@@ -605,6 +612,7 @@ function Marche() {
     bandes: bandesDeFerme(ferme),
     terrains: terrainsVitrine(ferme),
     cultures: culturesEnScene(ferme, HEURE_VITRINE),
+    serre: { prets: Number(params.get('prets') ?? 2), pousse: 0.6 },
     maison: voisinsMaison(ferme),
   };
   const { fantome, places } = fantomeVitrine(ferme);
@@ -1168,6 +1176,29 @@ function Vitrine() {
         <color attach="background" args={['#e4ecef']} />
         <group position={[-1.2, 0, -0.6]}>
           <Plantations />
+        </group>
+      </Canvas>
+    );
+  }
+  if (vue === 'objet') {
+    return (
+      <Canvas camera={{ position: [3.4, 4.6, 7.4], fov: 21 }} gl={{ alpha: true }}>
+        <hemisphereLight
+          args={[PALETTES.prairie.lumiere.ciel, PALETTES.prairie.lumiere.sol, 1.4]}
+        />
+        <directionalLight
+          position={[-4, 7, 5]}
+          intensity={2.4}
+          color={PALETTES.prairie.lumiere.soleil}
+        />
+        <group position={[0, -1.15, 0]}>
+          <GrandObjet
+            id={GRANDS_OBJETS.find((o) => o === params.get('id')) ?? 'fontaine'}
+            palette={PALETTES.prairie}
+            immobile
+            bulle={params.get('bulle') !== '0'}
+            serre={{ prets: Number(params.get('prets') ?? 3), pousse: 0 }}
+          />
         </group>
       </Canvas>
     );

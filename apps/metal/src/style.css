@@ -147,6 +147,9 @@ dl {
 .carte {
   background: url('./menus/images/fond-carte.webp') center / cover;
 }
+.carte.monde2 {
+  background-image: url('./menus/images/fond-carte2.webp');
+}
 .victoire {
   background: url('./menus/images/fond-victoire.webp') center bottom / cover;
 }
@@ -425,13 +428,26 @@ dl {
   background: var(--feu);
 }
 
-/* Carte : cinq médaillons le long du chemin. */
+/* Carte : les médaillons d'un monde le long du chemin. */
 .carte {
   justify-content: space-between;
 }
+.mondes {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.mondes .plaque {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: clamp(10px, 2.9vh, 14px);
+  background-image: none;
+}
 .niveaux {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   width: 100%;
   margin-top: auto;
 }
@@ -461,8 +477,8 @@ dl {
   display: grid;
   grid-template: 100% / 100%;
   place-items: center;
-  width: clamp(72px, 23vh, 128px);
-  height: clamp(72px, 23vh, 128px);
+  width: clamp(72px, min(23vh, 14vw), 128px);
+  height: clamp(72px, min(23vh, 14vw), 128px);
   border: 4px solid var(--noir);
   border-radius: 50%;
   background: #241a24 center / cover;
@@ -481,6 +497,12 @@ dl {
 }
 .frigo:not(:disabled) .rond {
   background-image: url('./menus/images/vue-frigo.webp');
+}
+.volcan:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-volcan.webp');
+}
+.train:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-train.webp');
 }
 .niveau[aria-pressed='true'] .rond {
   box-shadow:

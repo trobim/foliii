@@ -42,7 +42,14 @@ export {
 } from './achats';
 export { dureeEnvie, envieDe, enviesEnCours, sorteDisponible, sortesEnvie } from './envies';
 export { queteATerminer, queteEnCours, type QueteEnCours } from './quetes';
-export { cadeauxDonnes, donnerCadeauxNiveau, niveauDe, type NiveauJoueur } from './niveaux';
+export {
+  cadeauxDonnes,
+  donnerCadeauxNiveau,
+  infosNiveau,
+  niveauDe,
+  renommeeDe,
+  type NiveauJoueur,
+} from './niveaux';
 export {
   avancerQuetesDuJour,
   jourDe,
@@ -155,6 +162,7 @@ export {
   type EtatArbre,
   type EtatParcelle,
 } from './cultures';
+export { etatSerre, type EtatSerre } from './serre';
 /* Garde-manger : le stock unique (granulés et récoltes), sa capacité, sa carte, le sac de granulés. */
 export {
   capaciteGardeManger,

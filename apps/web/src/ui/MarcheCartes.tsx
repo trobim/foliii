@@ -95,7 +95,7 @@ export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) 
         <Illustration emoji={ICONES_MARCHE.piece} classe="carte-prix-piece" />
         {remplir(L.prix, { n: prix.prix })}
       </p>
-      {(prix.commandeRemplie || prix.tresContent) && (
+      {(prix.commandeRemplie || prix.tresContent || prix.renommeePourcent > 0) && (
         <ul className="carte-bonus">
           {prix.commandeRemplie && (
             <li className="bonus-commande">
@@ -107,6 +107,12 @@ export function CarteConfier({ nom, prenom, prix, onOui, onNon }: ConfierProps) 
             <li className="bonus-content">
               <Illustration emoji={ICONES_MARCHE.coeur} classe="bonus-icone" />
               {remplir(L.bonusTresContent, { n: prix.bonusTresContentPourcent })}
+            </li>
+          )}
+          {prix.renommeePourcent > 0 && (
+            <li className="bonus-renommee">
+              <Illustration emoji={ICONES_MARCHE.etoile} classe="bonus-icone" />
+              {remplir(L.bonusRenommee, { n: prix.renommeePourcent })}
             </li>
           )}
         </ul>
@@ -155,6 +161,9 @@ export const DESSIN_ACHAT: Record<AchatId, string> = {
   tunnel: ICONES_MARCHE.cabane,
   solDoux: ICONES_MARCHE.cabane,
   aireJeu: ICONES_MARCHE.cabane,
+  fontaine: ICONES_MARCHE.cabane,
+  grandeRoue: ICONES_MARCHE.cabane,
+  serre: ICONES_MARCHE.champignon,
   enclos: ICONES_MARCHE.jardinCopains,
   potager: '🥕',
   verger: '🍎',
@@ -172,6 +181,8 @@ interface AchatProps {
   etat: EtatAchat;
   /** Une ligne de plus sous le titre (extension : le côté choisi, « Agrandir à gauche »). */
   sousTitre?: string | undefined;
+  /** Le confort de la ferme est au maximum : la carte n'en promet pas. */
+  confortPlein?: boolean;
   onAcheter: () => void;
   onFermer: () => void;
   /** Ouverte depuis « Construire » ou le garde-manger : la flèche y revient, la croix ferme tout. */
@@ -203,12 +214,19 @@ export function ligneEtatAchat(etat: EtatAchat): { texte: string; cadenas: boole
   }
 }
 
-/** Ce qu'un achat apporte : un dessin et deux ou trois mots chacun. */
-export function avantagesDe(achat: Achat): { emoji: string; texte: string }[] {
+/**
+ * Ce qu'un achat apporte : un dessin et deux ou trois mots chacun. Confort de la ferme déjà au
+ * maximum (`confortPlein`) : un jouet de plus n'en donne pas, il est là pour s'amuser.
+ */
+export function avantagesDe(
+  achat: Achat,
+  confortPlein = false,
+): { emoji: string; texte: string }[] {
   const e = achat.effet;
   const A = TEXTES_MARCHE.constructions.avantages;
   switch (e.genre) {
     case 'confort':
+      if (confortPlein) return [{ emoji: ICONES_MARCHE.etoile, texte: A.amuser }];
       return [
         {
           emoji: ICONES_MARCHE.confort,
@@ -222,6 +240,8 @@ export function avantagesDe(achat: Achat): { emoji: string; texte: string }[] {
       ];
     case 'gardeManger':
       return [{ emoji: ICONES_CULTURES.panier, texte: remplir(A.gardeManger, { n: e.places }) }];
+    case 'serre':
+      return [{ emoji: ICONES_MARCHE.champignon, texte: A.serre }];
     case 'pot':
       return [{ emoji: ICONES_TUTO.carotte, texte: A.pot }];
     case 'besoinAuto':
@@ -237,7 +257,15 @@ export function avantagesDe(achat: Achat): { emoji: string; texte: string }[] {
  * bas : cadenas et « Niveau 2 » ; déjà acheté : « Déjà installé », sans bouton. Les règles viennent
  * toutes de `etatAchat` (game-core).
  */
-export function CarteAchat({ achat, etat, sousTitre, onAcheter, onFermer, onRetour }: AchatProps) {
+export function CarteAchat({
+  achat,
+  etat,
+  sousTitre,
+  confortPlein = false,
+  onAcheter,
+  onFermer,
+  onRetour,
+}: AchatProps) {
   const ligne = ligneEtatAchat(etat);
   const fini = etat.etat === 'achete' || etat.etat === 'bientot';
   return (
@@ -272,7 +300,7 @@ export function CarteAchat({ achat, etat, sousTitre, onAcheter, onFermer, onReto
         </p>
       )}
       <ul className="carte-achat-avantages">
-        {avantagesDe(achat).map((a) => (
+        {avantagesDe(achat, confortPlein).map((a) => (
           <li key={a.texte}>
             <Illustration emoji={a.emoji} classe="carte-achat-avantage-dessin" />
             {a.texte}

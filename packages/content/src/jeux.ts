@@ -3,7 +3,7 @@
  * compte, puis on choisit son jeu. Chaque jeu a sa page et ne charge que ses propres fichiers.
  * Un nouveau jeu = une ligne de plus dans `JEUX` (et ses images dans ui/portail/Portail.tsx).
  */
-export type JeuId = 'farm' | 'metal';
+export type JeuId = 'farm' | 'metal' | 'pop';
 
 export interface Jeu {
   id: JeuId;
@@ -17,10 +17,11 @@ export interface Jeu {
 export const JEUX: readonly Jeu[] = [
   { id: 'farm', nom: 'Popcorn Farm', adresse: '/farm/', ouvert: true },
   { id: 'metal', nom: 'Popcorn Metal', adresse: '/metal/', ouvert: true },
+  { id: 'pop', nom: 'Popcorn Pop', adresse: '/pop/', ouvert: true },
 ];
 
 /** Places « Bientôt » montrées sous les jeux, pour les prochains. */
-export const PLACES_LIBRES = 2;
+export const PLACES_LIBRES = 1;
 
 /** Adresse de la page des jeux (connexion et choix). */
 export const ADRESSE_PORTAIL = '/';

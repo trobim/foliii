@@ -1,5 +1,16 @@
 import { ajouterTir, blesser, frapper, toucheHeros } from './avancer';
-import { ENNEMIS, FLAMME, RAFALE, SOL, STALACTITE, VERRE } from './reglages';
+import { lancer } from './ennemis';
+import {
+  COULEE,
+  METEORE,
+  POUTRE,
+  ENNEMIS,
+  FLAMME,
+  RAFALE,
+  SOL,
+  STALACTITE,
+  VERRE,
+} from './reglages';
 import type { Monde, Plateforme } from './types';
 
 /** Une vitre tombée ne porte plus personne jusqu'à son retour. */
@@ -19,9 +30,67 @@ function rafale(m: Monde): number {
   return zone.force * Math.min(1, t / RAFALE.montee, (RAFALE.duree - t) / RAFALE.montee);
 }
 
+/** Une pierre en feu tombe du volcan, de biais, sur `cible`. */
+export function tomberMeteore(m: Monde, cible: number): void {
+  // Au-delà du bord droit, un tir est oublié : elle naît toujours dans l'écran.
+  lancer(
+    m,
+    'meteore',
+    Math.min(cible + 90, m.camera + m.largeurVue + 20),
+    -40,
+    cible,
+    -1.5,
+    METEORE.gravite,
+  );
+}
+
+/** Une poutre attend hors de l'écran, le temps d'un coup de sifflet, puis file au-dessus du toit. */
+export function lancerPoutre(m: Monde): void {
+  ajouterTir(m, {
+    type: 'poutre',
+    ami: false,
+    x: m.camera + m.largeurVue + POUTRE.l / 2 + 10,
+    y: SOL - POUTRE.altitude,
+    vx: -POUTRE.vitesse,
+    vy: 0,
+    g: 0,
+    reste: POUTRE.alerte,
+    touches: [],
+  });
+  m.evenements.push({ type: 'sifflet' });
+}
+
+/** Le mur de lave avance sans courir : il avale tout, et pousse le héros devant lui. */
+function avancerCoulee(m: Monde): void {
+  const { coulee } = m.niveau;
+  const j = m.joueur;
+  if (!coulee) return;
+  if (m.coulee === null) {
+    // Jamais pendant qu'une arène d'avant bloque l'écran : on ne pourrait pas fuir.
+    const arene = m.niveau.arenes[m.arenesFaites];
+    if (j.x < coulee.de || j.x > coulee.a || (arene && arene.x < coulee.de)) return;
+    m.coulee = m.camera - COULEE.retard;
+    m.evenements.push({ type: 'coulee', vide: m.niveau.vide ?? false });
+  }
+  const front = Math.max(m.coulee + coulee.vitesse, m.camera - COULEE.retard);
+  m.coulee = Math.min(coulee.a, front);
+  for (const o of m.obstacles) if (o.x < m.coulee + 40) o.vie = 0;
+  for (const e of m.ennemis) if (e.x < m.coulee) frapper(m, e, 99, false);
+  if (j.x - 12 > m.coulee) return;
+  blesser(m, 1, -1);
+  j.x = m.coulee + 12;
+}
+
 export function avancerPieges(m: Monde): void {
   const j = m.joueur;
   m.vent = rafale(m);
+  avancerCoulee(m);
+  if (m.t % METEORE.periode === 0 && m.niveau.meteores?.some((z) => j.x > z.x && j.x < z.x + z.l))
+    tomberMeteore(m, j.x + [0, 95, -80, 50, 170][(m.t / METEORE.periode) % 5]!);
+  const sous = m.niveau.poutres?.some((z) => j.x > z.x && j.x < z.x + z.l);
+  // Jamais pendant qu'une draisine charge : il faudrait sauter et rester en bas à la fois.
+  const charge = m.ennemis.some((e) => e.type === 'draisine' && e.etat === 'charge');
+  if (sous && !charge && m.t % POUTRE.periode === 0) lancerPoutre(m);
   for (const p of m.plateformes) {
     if (p.wagon) {
       const { de, a, periode } = p.wagon;

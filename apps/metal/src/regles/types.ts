@@ -124,7 +124,16 @@ export type TypeTir =
   | 'stalactite'
   | 'givre'
   | 'neige'
-  | 'cube';
+  | 'cube'
+  | 'braise'
+  | 'echalote'
+  | 'meteore'
+  | 'geyser'
+  | 'feu'
+  | 'guitare'
+  | 'charbon'
+  | 'poutre'
+  | 'vapeur';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -189,6 +198,10 @@ export type Evenement =
   | { type: 'fissure'; x: number; y: number }
   | { type: 'verre'; x: number; y: number; l: number }
   | { type: 'rafale' }
+  | { type: 'lave'; x: number; y: number }
+  | { type: 'tampon'; x: number; y: number }
+  | { type: 'coulee'; vide: boolean }
+  | { type: 'sifflet' }
   | { type: 'victoire' };
 
 export interface Plateforme {
@@ -227,6 +240,8 @@ export interface Monde {
   largeurVue: number;
   /** Le vent qui pousse le héros en ce moment, en pixels par pas. */
   vent: number;
+  /** Jusqu'où est arrivé le mur de lave ; null tant qu'il ne poursuit personne. */
+  coulee: number | null;
   joueur: Joueur;
   ennemis: Ennemi[];
   tirs: Tir[];

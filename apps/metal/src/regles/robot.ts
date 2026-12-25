@@ -26,7 +26,7 @@ export function robot(m: Monde): Commande {
     const face = ecart > 0 ? 1 : -1;
     // Les flammes ne portent pas loin.
     const loin =
-      j.fusil === 'flammes' && !ENNEMIS[cible.type].boss
+      (j.fusil === 'flammes' || j.fusil === 'vapeur') && !ENNEMIS[cible.type].boss
         ? 60
         : ENNEMIS[cible.type].boss
           ? 200
@@ -82,10 +82,14 @@ export function robot(m: Monde): Commande {
     if (t.ami) continue;
     const dans = (t.x - j.x) / -t.vx;
     if (t.cible !== undefined) {
-      if (t.vy > 1 && Math.abs(t.cible - j.x) < 42) {
+      if ((t.vy > 1 || t.type === 'geyser') && Math.abs(t.cible - j.x) < 42) {
         c.droite = t.cible <= j.x;
         c.gauche = !c.droite;
       }
+    } else if (t.type === 'charbon') {
+      // Un charbon qui brûle par terre, sur le chemin.
+      const devant = (t.x - j.x) * (c.droite ? 1 : c.gauche ? -1 : 0);
+      if (devant > 0 && devant < 46) saute();
     } else if (dans > 0 && dans < 17 && Math.abs(t.y - (j.y - 25)) < 36) saute();
     else if (t.type === 'onde' && dans > 0 && dans < 15) saute();
   }
@@ -93,6 +97,11 @@ export function robot(m: Monde): Commande {
   if (m.vent > 0) {
     c.gauche = true;
     c.droite = false;
+  }
+  // Le mur de lave arrive : on ne traîne pas.
+  if (m.coulee !== null && j.x < m.niveau.coulee!.a && j.x - m.coulee < 200) {
+    c.droite = true;
+    c.gauche = false;
   }
   // Un jet de gaz : on attend qu'il s'éteigne, et on ne s'arrête jamais dessus.
   for (const f of m.niveau.flammes ?? []) {
@@ -110,5 +119,10 @@ export function robot(m: Monde): Commande {
     if (c.droite) saute();
   }
   if (m.niveau.boue.some((b) => j.x > b.x - 20 && j.x < b.x + b.l) && c.droite) saute();
+  // Une poutre arrive au-dessus du toit : on garde les pattes par terre.
+  const poutre = m.tirs.some(
+    (t) => t.type === 'poutre' && t.x > j.x - 110 && t.x - j.x < 380 && t.reste < 20,
+  );
+  if (poutre && j.auSol) c.saut = false;
   return c;
 }

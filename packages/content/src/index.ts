@@ -154,6 +154,17 @@ export const CHAMPIGNONS = {
   rechargeHeures: 2,
 } as const;
 
+/**
+ * La serre à champignons (achat du niveau 23) : un champignon exotique y pousse toutes les
+ * `pousseHeures`, jeu fermé compris, jusqu'à `max` qui attendent. Un toucher les cueille tous ; ils
+ * s'ajoutent au stock, même au-delà de CHAMPIGNONS.stockMax. Rien ne se perd si on tarde.
+ */
+export const SERRE = {
+  /** Autant que de places dessinées dans la serre. */
+  max: 3,
+  pousseHeures: 3,
+} as const;
+
 /** Réglages des soins et du temps qui passe (valeurs sur 100). */
 export const SOINS = {
   /** Valeur de départ des besoins d'un nouveau cochon d'Inde (la cabane, elle, part à 100). */

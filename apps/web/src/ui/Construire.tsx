@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   ACHATS,
+  CONFORT,
   CONSTRUCTIONS,
   EXTENSIONS_ACHETABLES,
   NOURRITURES,
@@ -11,7 +12,7 @@ import {
   type ConstructionId,
   type ObjetId,
 } from '@foliii/content';
-import { etatAchat, reserveDe, type EtatAchat, type Ferme } from '@foliii/game-core';
+import { confortFerme, etatAchat, reserveDe, type EtatAchat, type Ferme } from '@foliii/game-core';
 import { EnTete } from './Fenetre';
 import { ICONES_MARCHE, ICONES_OBJET, Illustration } from './Illustrations';
 import { nomObjet } from './deplacement';
@@ -193,6 +194,7 @@ function DessinAchat({ id }: { id: AchatId }) {
 export function LigneAchat({
   achat,
   etat,
+  confortPlein = false,
   onChoisir,
   court = false,
 }: {
@@ -200,12 +202,14 @@ export function LigneAchat({
   /** Une seule ligne de texte : ce que ça apporte, à la place du nom (carte du garde-manger). */
   court?: boolean;
   etat: EtatAchat;
+  /** Le confort de la ferme est au maximum : un achat de plus n'en donne pas. */
+  confortPlein?: boolean;
   onChoisir: () => void;
 }) {
   const idNom = useId();
   const ligne = ligneEtatAchat(etat);
   const verrou = ligne?.cadenas === true;
-  const avantages = avantagesDe(achat);
+  const avantages = avantagesDe(achat, confortPlein);
   const prix = etat.etat === 'disponible' || etat.etat === 'pasAssez';
   return (
     <li
@@ -267,6 +271,7 @@ export function Catalogue({
   const reserve = reserveDe(ferme).filter((o) => rayonObjet(o) === rayon);
   const { aAcheter, deja } = idsRayon(ferme, rayon);
   const idBase = useId();
+  const confortPlein = confortFerme(ferme) >= CONFORT.max;
   const carte = useRef<HTMLDivElement>(null);
   useEffect(() => {
     carte.current?.focus();
@@ -326,6 +331,7 @@ export function Catalogue({
                   key={id}
                   achat={achatDe(id)}
                   etat={etatAchat(ferme, id)}
+                  confortPlein={confortPlein}
                   onChoisir={() => onChoisir(id)}
                 />
               ))}

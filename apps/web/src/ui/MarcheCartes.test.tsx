@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ACHATS, TEXTES_MARCHE, type AchatId } from '@foliii/content';
+import { ACHATS, TEXTES_MARCHE, type AchatId, NIVEAUX } from '@foliii/content';
 import { etatAchat, messageCommande, prixDe, recompenseCommande, texteDe } from '@foliii/game-core';
 import {
   avantagesDe,
@@ -114,6 +114,22 @@ describe('carte de confirmation « Confier … ? »', () => {
     expect(html).toContain('>Oui<');
     // Jamais « vendre » : on confie.
     expect(html).not.toMatch(/vend/i);
+  });
+
+  it('renommée : une ligne de plus dès le premier palier, rien avant', () => {
+    const f = fermeDuMarche();
+    const carte = (xp: number) =>
+      renderToStaticMarkup(
+        <CarteConfier
+          nom="Biscotte"
+          prenom="Inès"
+          prix={prixDe({ ...f, xp }, 'ines', 'bebe-1')}
+          onOui={rien}
+          onNon={rien}
+        />,
+      );
+    expect(carte(NIVEAUX.find((n) => n.niveau === 20)!.xp)).toContain('Renommée +10 %');
+    expect(carte(0)).not.toContain('Renommée');
   });
 
   it('hors commande : prix de base et un mot gentil du villageois', () => {

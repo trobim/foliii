@@ -28,6 +28,7 @@ import {
   type Ferme,
   type NoeudMaison,
   voisinsMaison,
+  etatSerre,
 } from '@foliii/game-core';
 import { bandesDeFerme, type BandesScene } from './formeScene';
 import type { PlacementEnScene } from './placementScene';
@@ -134,12 +135,26 @@ export interface MarcheEnScene {
    * reste).
    */
   cultures?: CulturesEnScene | undefined;
+  /** La serre à champignons et ce qui y pousse. `null` ou absent : pas posée. */
+  serre?: SerreEnScene | null | undefined;
   /**
    * Maison en modules (19 décembre 2026) : la cabane de base et les modules, avec leurs voisins
    * (arches) et ce qu'il y a dessus et dessous (rampes) : game-core `voisinsMaison`. Absent : la
    * cabane de base seule.
    */
   maison?: readonly NoeudMaison[] | undefined;
+}
+
+/** La serre : champignons prêts à cueillir, et taille (0 à 1, par dixièmes) du suivant. */
+export interface SerreEnScene {
+  prets: number;
+  pousse: number;
+}
+
+/** La serre de la ferme à l'heure `t`, ou `null` si elle n'est pas posée. */
+export function serreEnScene(ferme: Ferme, t: number): SerreEnScene | null {
+  const e = etatSerre(ferme, t);
+  return e ? { prets: e.prets, pousse: Math.floor(e.progression * 10) / 10 } : null;
 }
 
 /** Ce que la scène sait des cultures de la ferme (game-core `parcellesPotager`, `arbresVerger`). */
@@ -219,6 +234,7 @@ export function marcheEnScene(ferme: Ferme, t: number = ferme.majLe): MarcheEnSc
     bandes: bandesDeFerme(ferme),
     terrains: terrainsEnScene(ferme, etats),
     cultures: culturesEnScene(ferme, t),
+    serre: serreEnScene(ferme, t),
     maison: voisinsMaison(ferme),
   };
 }

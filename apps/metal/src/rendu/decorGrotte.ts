@@ -14,7 +14,7 @@ const MILIEU: Objet[] = [
   ...semer(
     [
       'petits-champis',
-      'tonneaux',
+      'tonneaux-mine',
       'tas-cristaux',
       'fossile',
       'patates-germees',
@@ -35,13 +35,13 @@ const PROCHE: Objet[] = [
     // L'entrée de la mine.
     ['portique', 110],
     ['outils', 220],
-    ['tonneaux', 300],
+    ['tonneaux-mine', 300],
     ['poteau-lampes', 390],
     ['wagon-cristaux', 480],
     ['echafaudage', 570],
     ['enclume', 660],
     ['stalagmite', 760],
-    ['tonneaux', -840],
+    ['tonneaux-mine', -840],
     ['treuil', 930],
     ['patates-germees', 1080],
     ['outils', -1170],
@@ -49,7 +49,7 @@ const PROCHE: Objet[] = [
     ['wagon-casse', 1360],
     // Le carrefour : première bataille.
     ['portique', 1480],
-    ['tonneaux', 1590],
+    ['tonneaux-mine', 1590],
     ['treuil', -1680],
     ['petits-champis', 1790],
     // La forêt de champignons.
@@ -86,7 +86,7 @@ const PROCHE: Objet[] = [
     ['enclume', 4640],
     ['poteau-lampes', 4730],
     ['amplis-racines', 4820],
-    ['tonneaux', 4920],
+    ['tonneaux-mine', 4920],
     // Le grand lac de jus.
     ['geants', 5040],
     ['arche-racine', 5170],
@@ -103,11 +103,11 @@ const PROCHE: Objet[] = [
     // Les profondeurs : fossiles et légumes d'avant les légumes.
     ['fossile', 6320],
     ['stalagmite', 6400],
-    ['carotte-geante', 6480],
+    ['carotte-mine', 6480],
     ['patates-germees', 6580],
     ['fossile', -6670],
     ['arche-racine', 6780],
-    ['carotte-geante', -6890],
+    ['carotte-mine', -6890],
     ['stalagmite', -6980],
     ['fossile', 7060],
     ['poteau-lampes', 7150],

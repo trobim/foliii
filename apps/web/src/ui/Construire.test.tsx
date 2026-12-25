@@ -56,14 +56,16 @@ const carte = (html: string, id: string) =>
   html.match(new RegExp(`<li[^>]*data-testid="construction-${id}"[\\s\\S]*?</li>`))?.[0] ?? '';
 
 describe('catalogue « Construire » (J6)', () => {
-  it('les 6 constructions, dans l’ordre de CONSTRUCTIONS, chacune avec sa vignette', () => {
-    expect(CONSTRUCTIONS).toHaveLength(6);
+  it('les 9 constructions, dans l’ordre de CONSTRUCTIONS, chacune avec sa vignette', () => {
+    expect(CONSTRUCTIONS).toHaveLength(9);
     const html = catalogue(niveau5(1000));
+    const utile = catalogue(niveau5(1000), 'utile');
     const ordre = [...html.matchAll(/data-testid="construction-(\w+)"/g)].map((m) => m[1]);
-    expect(ordre).toEqual([...CONSTRUCTIONS]);
+    expect(ordre).toEqual(CONSTRUCTIONS.filter((id) => id !== 'serre'));
     for (const id of CONSTRUCTIONS) {
       expect(VIGNETTES_CONSTRUCTION[id]).toBeTruthy();
-      expect(carte(html, id)).toContain(achatConstruction(id).nom);
+      // La serre fait pousser des champignons : elle est dans « Utile ».
+      expect(carte(id === 'serre' ? utile : html, id)).toContain(achatConstruction(id).nom);
       expect(estConstruction(id)).toBe(true);
     }
     expect(estConstruction('mangeoire')).toBe(false);
@@ -72,15 +74,29 @@ describe('catalogue « Construire » (J6)', () => {
     expect(html).toContain(`aria-label="${TI.fermer}"`);
   });
 
-  it('chaque construction est un achat « construire » qui donne du confort', () => {
+  it('chaque construction est un achat « construire » ; toutes donnent du confort, sauf la serre', () => {
     for (const id of CONSTRUCTIONS) {
       const a: Achat = achatConstruction(id);
       expect(ACHATS.some((x) => x.id === id)).toBe(true);
       expect(a.ou).toBe('construire');
-      expect(pointsConfort(a)).toBeGreaterThan(0);
+      if (id === 'serre') expect(pointsConfort(a)).toBe(0);
+      else expect(pointsConfort(a)).toBeGreaterThan(0);
     }
     const html = catalogue(niveau5(1000));
     expect(carte(html, 'aireJeu')).toContain(TC.confort(14));
+    // La serre dit ce qu'elle fait, pas « +0 confort ».
+    const serre = carte(catalogue(niveau5(1000), 'utile'), 'serre');
+    expect(serre).toContain(TEXTES_MARCHE.constructions.avantages.serre);
+    expect(serre).not.toContain('confort</p>');
+  });
+
+  it('confort déjà au maximum : la carte dit « Pour s’amuser », pas « +14 confort »', () => {
+    const f = niveau5(1000);
+    const achats = CONSTRUCTIONS.slice(0, 6);
+    const html = catalogue({ ...f, achats: [...f.achats, ...achats] });
+    expect(carte(html, 'fontaine')).toContain(TEXTES_MARCHE.constructions.avantages.amuser);
+    expect(carte(html, 'fontaine')).not.toContain(TC.confort(14));
+    expect(html).toContain('data-testid="deja-aireJeu"');
   });
 
   it('disponible : le prix est sur le bouton, actif', () => {

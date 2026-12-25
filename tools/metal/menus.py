@@ -2,7 +2,7 @@
 
     python3 tools/metal/menus.py <dossier popcorn-metal des fichiers du projet> apps/metal/src/menus/images
 
-Fonds et objets : planches Gemini MS7-* (dossier planches). Portraits, vignettes et icônes :
+Fonds et objets : planches Gemini MS7-* et NS7-* (dossier planches). Portraits, vignettes et icônes :
 découpés dans les rendus de menus validés par Fabio (PM-7c, PM-8b, PM-9b, NV-2).
 Demande Pillow et numpy.
 """
@@ -64,6 +64,9 @@ def icone(image, boite, nom):
 
 for nom in ("titre", "carte", "victoire"):
     sauver(planche(f"MS7-fond-{nom}").resize((1200, 670), Image.Resampling.LANCZOS), f"fond-{nom}", 72)
+# Assombrie : les textes de la carte se lisent dessus.
+carte2 = planche("NS7-carte2").resize((1200, 670), Image.Resampling.LANCZOS)
+sauver(carte2.point(lambda v: round(v * 0.72)), "fond-carte2", 72)
 heros = planche("MS7-fond-heros")
 sauver(heros.crop((0, 0, 712, 768)), "scene", 74)
 sauver(heros.crop((745, 0, 1376, 768)), "coulisses", 60)
@@ -88,6 +91,12 @@ sauver(grotte.resize((276, 124), Image.Resampling.LANCZOS), "vue-grotte")
 # Sans l'enseigne en anglais.
 frigo = rendu("NV-4-frigo").crop((590, 180, 1344, 519))
 sauver(frigo.resize((276, 124), Image.Resampling.LANCZOS), "vue-frigo")
+# Le volcan et le trône, sans les amplis griffonnés.
+volcan = rendu("NV-5-volcan").crop((850, 60, 1376, 296))
+sauver(volcan.resize((276, 124), Image.Resampling.LANCZOS), "vue-volcan")
+# Popcorn sur le toit et le canyon.
+train = rendu("monde2/M2-1-train").crop((40, 120, 508, 330))
+sauver(train.resize((276, 124), Image.Resampling.LANCZOS), "vue-train")
 fiches = rendu("PM-8b-heros")
 sauver(fiches.crop((808, 366, 958, 528)), "ombre-1")
 sauver(fiches.crop((1101, 366, 1251, 528)), "ombre-2")

@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Canvas } from '@react-three/fiber';
 import {
+  CONFORT,
   ACHATS,
   ADRESSE_PORTAIL,
   NEIGE,
@@ -45,6 +46,7 @@ import {
   type PieceAventure,
 } from '@foliii/content';
 import {
+  confortFerme,
   actionsCochon,
   actionsNid,
   conseilStockVide,
@@ -331,6 +333,8 @@ const ENTREES_MONT_GIVRE = ['carnet'] as const;
 
 /** Le « click » d'un toucher court arrive dans ce délai après le lever du doigt (ms). */
 const ATTENTE_CLIC_MS = 150;
+/** Après une cueillette dans la serre, un second toucher est ignoré pendant ce temps (ms). */
+const ATTENTE_CUEILLETTE_MS = 1000;
 /** Hauteur (unités de la scène) du haut d'un objet soulevé : l'anneau de boutons va au-dessus. */
 const HAUTEUR_ANNEAU_OBJET = 1.1;
 
@@ -1533,6 +1537,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     agirSurCulture(action);
   };
 
+  /** Serre à champignons : un toucher cueille tout ce qui est prêt (ou dit le temps qui reste). */
+  const derniereCueillette = useRef(Number.NEGATIVE_INFINITY);
+  const cueillirLaSerre = () => {
+    // Un double appui ne remplace pas « +3 ! » par « Ça pousse doucement ! ».
+    if (performance.now() - derniereCueillette.current < ATTENTE_CUEILLETTE_MS) return;
+    const r = faire({ type: 'cueillirSerre' });
+    if (r.ok) derniereCueillette.current = performance.now();
+    reagir(texteDe(r.message));
+  };
+
   /** Toucher le garde-manger : sa carte (stock, sac de granulés, agrandir), en plein écran. */
   const toucherGardeManger = () => {
     dernierEmplacement.current = performance.now();
@@ -2044,6 +2058,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     // frétille ; l'astuce de l'appui long est dite une fois.
     if (fretilleAuToucher(objet) && !refDeplacement.current) {
       if (!mouvementReduit) fretiller(objet);
+      // La serre : un toucher cueille ses champignons (ou dit quand vient le prochain).
+      if (objet === 'serre') {
+        cueillirLaSerre();
+        return;
+      }
       direAstuce();
       return;
     }
@@ -2973,6 +2992,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onArbre={arbreAuClavier}
           gardeManger={TEXTES_CULTURES.gardeManger.titre}
           onGardeManger={toucherGardeManger}
+          onSerre={presents.includes('serre') ? cueillirLaSerre : undefined}
         />
         <PlacementClavier
           presents={presents}
@@ -3300,6 +3320,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <CarteAchat
           achat={ACHATS.find((a) => a.id === achatOuvert) ?? ACHATS[0]!}
           etat={etatAchat(ferme, achatOuvert)}
+          confortPlein={confortFerme(ferme) >= CONFORT.max}
           sousTitre={
             coteAchat && estExtension(achatOuvert)
               ? TEXTES_MARCHE.extensions.cotes[coteAchat]

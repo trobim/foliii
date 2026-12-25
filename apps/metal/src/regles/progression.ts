@@ -11,6 +11,8 @@ import { JARDIN } from './niveau';
 import { SURGELES } from './frigo';
 import { GROTTE } from './grotte';
 import { SERRE } from './serre';
+import { TRAIN } from './train';
+import { VOLCAN } from './volcan';
 import { creerMonde } from './monde';
 import type { Monde } from './types';
 
@@ -20,7 +22,15 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   serre: SERRE,
   grotte: GROTTE,
   frigo: SURGELES,
+  volcan: VOLCAN,
+  train: TRAIN,
 };
+/** Les niveaux de chaque monde, une page de la carte par monde. */
+export const MONDES: readonly (readonly NiveauMetal[])[] = [
+  NIVEAUX_METAL.slice(0, 5),
+  NIVEAUX_METAL.slice(5),
+];
+export const mondeDe = (niveau: NiveauMetal): number => MONDES.findIndex((m) => m.includes(niveau));
 
 export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({
   id,

@@ -5492,6 +5492,15 @@ body,
   height: 24px;
 }
 
+/* Cadenas au-dessus de « Niveau 23 » : la place va aux noms longs. */
+.construction-etat.avec-cadenas {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  text-align: center;
+  border-radius: var(--rayon-2);
+}
+
 /* Petit téléphone : un avantage (« +5 confort ») tient sur une ligne. */
 @media (max-width: 380px) {
   .construction {

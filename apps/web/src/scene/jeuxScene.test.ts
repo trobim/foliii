@@ -4,8 +4,10 @@ import {
   GENRE_JEU,
   HAUTEUR_SOL_DOUX,
   cacheDans,
+  PLACE_BAIN,
   cheminDepuis,
   choisirLieu,
+  hauteurSaut,
   itineraire,
   lieuxDeJeu,
   segmentLibre,
@@ -136,6 +138,76 @@ describe('lieux où les cochons d’Inde mangent, boivent et jouent', () => {
     for (const p of sansTour.points) expect(surEmprise(lieu, p[0], p[1])).toBe(false);
   });
 
+  it('fontaine : une place pour se baigner (devant ou derrière), une pour boire (sur les côtés)', () => {
+    const { placement } = avec('fontaine', 5, 5);
+    const places = lieux(placement).filter((l) => l.objet === 'fontaine');
+    expect(places.map((l) => l.genre).sort()).toEqual(['bain', 'boire']);
+    expect(new Set(places.map((l) => l.cle)).size).toBe(2);
+    const bain = places.find((l) => l.genre === 'bain')!;
+    const bord = places.find((l) => l.genre === 'boire')!;
+    for (const e of bain.entrees) expect(e.sortie[0]).toBe(0);
+    for (const e of bord.entrees) expect(e.sortie[1]).toBe(0);
+    // Le baigneur est dans l'eau, à côté du pied de la carotte ; le buveur reste dehors, cabré.
+    const b = cheminDepuis(bain, 0, auMilieu);
+    const place = b.points[b.arret]!;
+    expect(Math.hypot(place[0] - bain.emprise.x, place[1] - bain.emprise.z)).toBeCloseTo(
+      PLACE_BAIN,
+    );
+    const c = cheminDepuis(bord, 0, auMilieu);
+    expect(c.cabre).toBeGreaterThan(0);
+    const auBord = c.points[c.arret]!;
+    expect(surEmprise(bord, auBord[0], auBord[1])).toBe(false);
+  });
+
+  it('fontaine et roue : il saute par-dessus le bord, et repart du sol', () => {
+    for (const [objet, genre] of [
+      ['fontaine', 'bain'],
+      ['grandeRoue', 'roue'],
+    ] as const) {
+      const { placement } = avec(objet, 5, 5);
+      const lieu = lieux(placement).find((l) => l.genre === genre)!;
+      const c = cheminDepuis(lieu, 0, auMilieu);
+      const [entree, place] = [c.points[0]!, c.points[c.arret]!];
+      const h = (u: number) =>
+        hauteurSaut(
+          lieu,
+          entree[0] + (place[0] - entree[0]) * u,
+          entree[1] + (place[1] - entree[1]) * u,
+        )!;
+      const hauteurs = Array.from({ length: 41 }, (_, k) => h(k / 40));
+      expect(hauteurs[0]).toBeCloseTo(0, 1);
+      expect(Math.max(...hauteurs)).toBeGreaterThan(hauteurs.at(-1)!);
+      // Aucun à-coup : jamais plus d'un petit cran entre deux points voisins.
+      for (let k = 1; k < hauteurs.length; k++) {
+        expect(Math.abs(hauteurs[k]! - hauteurs[k - 1]!)).toBeLessThan(0.13);
+      }
+    }
+    expect(hauteurSaut(avec('tunnel', 4, 6).lieu, 0, 0)).toBeNull();
+  });
+
+  it('grande roue : par devant, au milieu ; il court vers la droite ou la gauche du tambour', () => {
+    for (const rotation of [0, 1, 2, 3] as const) {
+      const { lieu } = avec('grandeRoue', 5, 5, rotation);
+      expect(lieu.entrees).toHaveLength(1);
+      const [sx, sz] = lieu.entrees[0]!.sortie;
+      for (const hasard of [0.2, 0.8]) {
+        const c = cheminDepuis(lieu, 0, () => hasard);
+        expect(Math.abs(c.sens!)).toBe(1);
+        // Son regard est en travers de l'entrée ; `sens` 1 : la droite de l'objet vu de devant.
+        const regard = [Math.sin(c.angle), Math.cos(c.angle)] as const;
+        expect(regard[0] * sx + regard[1] * sz).toBeCloseTo(0);
+        expect((regard[0] * sz - regard[1] * sx) * c.sens!).toBeCloseTo(1);
+      }
+    }
+  });
+
+  it('serre : on la renifle par devant, sans entrer', () => {
+    const { lieu } = avec('serre', 4, 6);
+    expect(lieu.genre).toBe('renifler');
+    for (const e of lieu.entrees) expect(e.sortie).toEqual([0, 1]);
+    expect(cheminDepuis(lieu, 0, auMilieu).points).toHaveLength(1);
+  });
+
   it('l’objet soulevé pendant un déplacement n’est plus un lieu', () => {
     const p = placementDepart(undefined, 8);
     expect(lieux(p, 8, 'foin').some((l) => l.objet === 'foin')).toBe(false);
@@ -151,7 +223,18 @@ describe('lieux où les cochons d’Inde mangent, boivent et jouent', () => {
 
   it('chaque genre a un objet', () => {
     expect(new Set(Object.values(GENRE_JEU))).toEqual(
-      new Set(['manger', 'boire', 'cachette', 'tunnel', 'ronger', 'sieste', 'course']),
+      new Set([
+        'manger',
+        'boire',
+        'cachette',
+        'tunnel',
+        'ronger',
+        'sieste',
+        'course',
+        'bain',
+        'roue',
+        'renifler',
+      ]),
     );
   });
 

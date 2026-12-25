@@ -86,6 +86,7 @@ export function bilanAbsence(
         );
         break;
       case 'maisonOfferte':
+      case 'niveauGagne':
         lignes.push(e.message);
         break;
       case 'nidDefait':

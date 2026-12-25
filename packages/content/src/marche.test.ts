@@ -13,7 +13,9 @@ import {
   SORTES_STOCK,
   FERME_GRILLE,
   MARCHE,
+  MARCHE_EXIGEANT,
   NIVEAUX,
+  NIVEAUX_SUIVANTS,
   QUETES,
   RARETES,
   REPRODUCTION,
@@ -120,6 +122,8 @@ describe('achats et niveaux', () => {
 
   it('J6 : les constructions donnent du confort, au total CONFORT.max, et s’achètent dans Construire', () => {
     const a = (id: string) => ACHATS.find((x) => x.id === id)!;
+    // La serre ne donne pas de confort : elle fait pousser des champignons.
+    expect(a('serre').effet).toEqual({ genre: 'serre' });
     let total = 0;
     for (const id of CONSTRUCTIONS) {
       const c = a(id);
@@ -128,8 +132,10 @@ describe('achats et niveaux', () => {
       expect(c.nom.length).toBeLessThanOrEqual(30);
       expect(c.pitch.length).toBeLessThanOrEqual(70);
       expect(c.achete.length).toBeLessThanOrEqual(70);
+      if (id === 'serre') continue;
       if (c.effet.genre !== 'confort') throw new Error(id);
-      total += c.effet.points;
+      // Les grands objets (niveau 17 et plus) viennent après : le maximum s'atteint sans eux.
+      if (c.niveau < 17) total += c.effet.points;
     }
     expect(total).toBe(CONFORT.max);
     expect(SOINS.plancher + CONFORT.max).toBeLessThanOrEqual(REPRODUCTION.tresContent.seuil);
@@ -137,6 +143,18 @@ describe('achats et niveaux', () => {
       ...POTS_ACHETABLES,
       ...CONSTRUCTIONS,
     ]);
+  });
+
+  it('grands objets : fontaine (17), grande roue (20), serre (23), annoncés par leur niveau', () => {
+    const grands = [
+      ['fontaine', 17, 1000],
+      ['grandeRoue', 20, 1500],
+      ['serre', 23, 2000],
+    ] as const;
+    for (const [id, niveau, prix] of grands) {
+      expect(ACHATS.find((x) => x.id === id)).toMatchObject({ niveau, prix });
+      expect(NIVEAUX.find((n) => n.niveau === niveau)!.debloque).toBe(id);
+    }
   });
 
   it('le terrain grandit en 4 tailles (ids des anciennes cabanes), chacun requiert le précédent', () => {
@@ -203,8 +221,8 @@ describe('achats et niveaux', () => {
     }
   });
 
-  it('niveaux 1 à 10, XP cumulée croissante, un déblocage, un monde ou un cadeau chacun', () => {
-    expect(NIVEAUX.map((n) => n.niveau)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it('niveaux 1 à 50, XP cumulée croissante, un déblocage, un monde ou un cadeau chacun', () => {
+    expect(NIVEAUX.map((n) => n.niveau)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
     expect(NIVEAUX[0]!.xp).toBe(0);
     for (let i = 1; i < NIVEAUX.length; i++) {
       expect(NIVEAUX[i]!.xp).toBeGreaterThan(NIVEAUX[i - 1]!.xp);
@@ -218,8 +236,29 @@ describe('achats et niveaux', () => {
       expect(n.debloque ?? n.monde ?? n.cadeau).toBeDefined();
       if (n.cadeau !== undefined) expect(n.cadeau).toBeGreaterThan(0);
     }
+    // Les niveaux du plan des mondes (11 à 16, 25 décembre 2026).
+    expect(NIVEAUX.slice(10, 16).map((n) => n.xp)).toEqual([2350, 2850, 3400, 4000, 4650, 5350]);
+    // Après le 50, la marche reste celle des derniers niveaux.
+    expect(NIVEAUX[49]!.xp - NIVEAUX[48]!.xp).toBe(NIVEAUX_SUIVANTS.xpParNiveau);
+    // Le texte dit « champignons » : jamais un seul.
+    for (const n of [...NIVEAUX, ...NIVEAUX_SUIVANTS.cadeaux, NIVEAUX_SUIVANTS.grandCadeau])
+      if ('champignons' in n) expect(n.champignons).toBeGreaterThanOrEqual(2);
     // Le chemin de la Neige s'ouvre au niveau 10 (fil « Construire le monde Neige »).
     expect(NIVEAUX.find((n) => n.monde === 'neige')?.niveau).toBe(10);
+  });
+
+  it('la renommée monte de 5 % tous les 5 niveaux, du 15 au 50', () => {
+    const paliers = NIVEAUX.filter((n) => n.renommee !== undefined);
+    expect(paliers.map((n) => [n.niveau, n.renommee])).toEqual(
+      [15, 20, 25, 30, 35, 40, 45, 50].map((n, i) => [n, 5 * (i + 1)]),
+    );
+  });
+
+  it('commandes exigeantes juste après le dernier niveau écrit, mieux payées', () => {
+    expect(MARCHE_EXIGEANT.niveau).toBe(NIVEAUX.length + 1);
+    expect(MARCHE_EXIGEANT.bonusCommandePourcent).toBeGreaterThan(MARCHE.bonusCommandePourcent);
+    const somme = Object.values(MARCHE_EXIGEANT.poidsCommandes).reduce((s, x) => s + x, 0);
+    expect(somme).toBe(100);
   });
 
   it('l’XP récompense chaque action', () => {

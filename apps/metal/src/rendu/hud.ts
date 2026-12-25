@@ -32,6 +32,7 @@ const MESSAGES: Partial<Record<Evenement['type'], string>> = {
   avance: 'EN AVANT !',
   armePlus: 'ARME PLUS FORTE !',
   reprise: 'POINT DE REPRISE',
+  sifflet: 'NE SAUTE PAS !',
 };
 const ARMES: Record<Fusil, string> = {
   pois: 'POIS-TRAILLEUSE !',
@@ -40,15 +41,20 @@ const ARMES: Record<Fusil, string> = {
   couvercle: 'COUVERCLE-SCIE !',
   pioche: 'LANCE-PIOCHES !',
   givre: 'LANCE-GIVRE !',
+  guitare: 'GUITARE-TONNERRE !',
+  vapeur: 'CANON VAPEUR !',
 };
 const BOSS: Partial<Record<TypeEnnemi, string>> = {
   tank: 'LE TANK-PATATE !',
   brocolosse: 'BROCOLOSSE !',
   baron: 'BARON BETTERAVE !',
   frigo: 'LE GRAND FRIGO !',
+  roi: 'LE ROI CITROUILLE !',
+  loco: 'LA LOCO-PATATE !',
 };
 
 function annonce(e: Evenement): string | undefined {
+  if (e.type === 'coulee') return e.vide ? 'LE TRAIN SE CASSE, COURS !' : 'LA LAVE ARRIVE, COURS !';
   if (e.type === 'boss') return BOSS[e.quoi];
   if (e.type === 'bonus' && e.quoi in ARMES) return ARMES[e.quoi as Fusil];
   return MESSAGES[e.type];
