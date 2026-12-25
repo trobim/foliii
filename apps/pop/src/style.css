@@ -147,9 +147,6 @@ header button {
     padding: 4px 11px;
     font-size: 0.9rem;
   }
-  .boutons .petit {
-    font-size: 0.95rem;
-  }
 }
 
 /* Couché, le cageot est à droite : les pastilles restent au-dessus du banc. */
@@ -229,13 +226,14 @@ header button {
 /* Pas encore atteint : on le devine dans la brume, de plus en plus loin. */
 .voile {
   position: absolute;
-  inset: 0;
+  /* Plus haut que le paysage, qui dépasse d'un pixel : sinon un trait vif reste tout en haut. */
+  inset: -3px 0 0;
   background: linear-gradient(
     0deg,
     rgba(255, 241, 221, 0),
     rgba(255, 241, 221, 0.34) 18%,
     rgba(255, 241, 221, 0.4) 65%,
-    #fff1dd
+    #fff1dd calc(100% - 4px)
   );
 }
 .gue {
@@ -539,6 +537,11 @@ dialog h2 {
   gap: 8px;
   min-height: 56px;
 }
+@media (max-width: 359px) {
+  .boutons .petit {
+    font-size: 0.95rem;
+  }
+}
 .icone {
   flex: none;
   width: 26px;
@@ -548,6 +551,12 @@ dialog h2 {
   position: absolute;
   top: 12px;
   right: 12px;
+  z-index: 1;
+}
+.retour {
+  position: absolute;
+  top: 12px;
+  left: 12px;
   z-index: 1;
 }
 /* Pause : ce qu'il faut faire dans ce niveau. */
@@ -696,6 +705,7 @@ dialog h2 {
     border-left: 2px solid var(--creme);
   }
   .aide {
+    padding-left: 52px;
     display: grid;
     grid-template-columns: 1fr 1.1fr;
     gap: 16px;
@@ -1229,7 +1239,6 @@ h1 {
     align-content: center;
     width: 62px;
     height: 66px;
-    font-size: 0.8rem;
     background: none;
     border: 0;
     border-radius: 18px;

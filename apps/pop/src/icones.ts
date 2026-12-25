@@ -8,6 +8,7 @@ const TRAITS = {
   son: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11"/>',
   musique:
     '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.7" cy="17.5" r="2.3" fill="currentColor"/><circle cx="16.7" cy="15.5" r="2.3" fill="currentColor"/>',
+  retour: '<path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/>',
   copains: '<path d="M4 20v-6h5V8h6v4h5v8zM9 14v6M15 12v8"/>',
 } as const;
 export type Icone = keyof typeof TRAITS;

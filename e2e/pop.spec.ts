@@ -103,8 +103,10 @@ test('Popcorn Pop : le menu, l’aide et la pause', async ({ page }) => {
   await bouton(page, 'Fais rouler les pastèques').click();
   await expect(fenetre).toContainText('elles sortent par le bas');
   await page.screenshot({ path: 'test-results/pop-aide.png' });
-  // La croix de l'aide ramène au menu, celle du menu à la carte.
-  await bouton(page, 'Fermer').click();
+  // La flèche ramène au menu, Échap aussi ; la croix ferme tout.
+  await bouton(page, 'Retour').click();
+  await bouton(page, 'Aide').click();
+  await page.keyboard.press('Escape');
   await expect(bouton(page, 'Changer de jeu')).toBeVisible();
   await bouton(page, 'Fermer').click();
   await expect(fenetre).toBeHidden();

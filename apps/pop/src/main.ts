@@ -124,7 +124,10 @@ let actions: Bouton[] = [];
 /** `echap` : l'action quand on ferme avec Échap ou la croix. */
 let echap: () => void = fermer;
 
-/** `croix` : une croix en haut à droite, pour les fenêtres sans grand bouton qui ferme. */
+/**
+ * `croix` : une croix en haut à droite, qui ferme tout ; et, si `quitter` mène à une autre fenêtre,
+ * une flèche en haut à gauche pour y revenir (même règle que la ferme).
+ */
 function ouvrir(
   html: string,
   boutons: Bouton[],
@@ -134,14 +137,14 @@ function ouvrir(
   actions = boutons;
   echap = quitter;
   scene.gele = true;
-  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${html}<div class="boutons">${boutons
+  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${croix && quitter !== fermer ? `<button type="button" class="rond retour" data-retour aria-label="${MOTS.retour}">${icone('retour')}</button>` : ''}${html}<div class="boutons">${boutons
     .map(
       (b, i) =>
         `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
     )
     .join('')}</div>`;
   if (!fenetre.open) fenetre.showModal();
-  fenetre.querySelector<HTMLButtonElement>('.gros')?.focus();
+  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
 }
 function fermer(): void {
   if (fenetre.open) fenetre.close();
@@ -151,7 +154,8 @@ function fermer(): void {
 fenetre.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
   if (b) actions[Number(b.dataset.i)]?.fait();
-  else if ((e.target as Element).closest('[data-ferme]')) echap();
+  else if ((e.target as Element).closest('[data-ferme]')) fermer();
+  else if ((e.target as Element).closest('[data-retour]')) echap();
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -474,7 +478,15 @@ function menu(): void {
     `<h2>${MOTS.menu}</h2>${reglages()}`,
     [
       { mot: MOTS.aide, icone: 'aide', fait: () => aide(0) },
-      { mot: MOTS.classement, icone: 'copains', fait: () => voirClassement('semaine') },
+      ...(compte.connecte
+        ? [
+            {
+              mot: MOTS.classement,
+              icone: 'copains' as const,
+              fait: () => voirClassement('semaine'),
+            },
+          ]
+        : []),
       { mot: MOTS.changer, icone: 'jeux', fait: () => location.assign('/') },
     ],
     fermer,
