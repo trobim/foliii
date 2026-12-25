@@ -54,7 +54,7 @@ for (const rendu of rendus) {
       writeFileSync(sortie, await generer(modele, rendu));
       console.log(`ok : ${rendu.id} (${modele})`);
       fait = true;
-      await pause(4000); // reste sous la limite de requêtes par minute
+      await pause(1000); // reste sous la limite de requêtes par minute
       break;
     } catch (e) {
       console.warn(`échec : ${rendu.id} : ${e.message}`);

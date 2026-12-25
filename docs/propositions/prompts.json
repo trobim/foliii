@@ -64,6 +64,126 @@
     "../rendus/FOND-hiver-tablette.png"
    ],
    "texte": "Character sheet of the two felt guinea pigs of the reference picture, same look, same scarves, on a perfectly flat uniform pure blue background (#0000FF), no ground, no shadow, no scenery, no sign. A 2 by 2 grid with wide blue space around every character, each about 38% of the picture width, whole body visible, nothing touching. Top row, the white and blue-grey one with the red scarf: left, walking to the right, seen three-quarter, eyes open, content; right, jumping for joy, front paws up, mouth open. Bottom row, the dark brown and red-orange one with the green scarf: left, walking to the right, seen three-quarter, eyes open, content; right, jumping for joy, front paws up, mouth open."
+  },
+  {
+   "id": "S-hiver-nuit",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/VIDE-hiver-jour.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). Same snowy winter. Turn it into a cosy evening: deep soft blue-violet sky fading to gentle lavender-pink near the hills, small felt stars and one chubby felt crescent moon near the UPPER LEFT edge above the cloud, ground in soft blue shades with even light, no light spot on the ground. Not dark or scary. "
+  },
+  {
+   "id": "S-printemps-jour",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/VIDE-hiver-jour.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). But in spring: no snow at all and no snowflakes, fluffy fresh green felt meadow with small pink, yellow and white felt flowers, round light green felt trees with a few pink blossoms instead of the fir trees. Clear light blue sky fading to cream."
+  },
+  {
+   "id": "S-printemps-nuit",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/S-printemps-jour.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). Same season, same flowers, leaves and trees. Turn it into a cosy evening: deep soft blue-violet sky fading to gentle lavender-pink near the hills, small felt stars and one chubby felt crescent moon near the UPPER LEFT edge above the cloud, ground in soft blue shades with even light, no light spot on the ground. Not dark or scary. "
+  },
+  {
+   "id": "S-ete-jour",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/VIDE-hiver-jour.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). But in summer: no snow at all and no snowflakes, warm lush green felt meadow with a few red poppies, daisies and golden grass tufts, round deep green felt trees with small red apples instead of the fir trees. Bright blue sky fading to warm light yellow."
+  },
+  {
+   "id": "S-ete-nuit",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/S-ete-jour.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). Same season, same flowers, leaves and trees. Turn it into a cosy evening: deep soft blue-violet sky fading to gentle lavender-pink near the hills, small felt stars and one chubby felt crescent moon near the UPPER LEFT edge above the cloud, ground in soft blue shades with even light, no light spot on the ground. Not dark or scary. "
+  },
+  {
+   "id": "S-automne-jour",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/VIDE-hiver-jour.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). But in autumn: no snow at all and no snowflakes, soft ochre and olive felt meadow with fallen felt leaves in orange, red and gold and a few small felt mushrooms, round orange and golden felt trees instead of the fir trees. Pale blue sky fading to peach."
+  },
+  {
+   "id": "S-automne-nuit",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/S-automne-jour.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). Same season, same flowers, leaves and trees. Turn it into a cosy evening: deep soft blue-violet sky fading to gentle lavender-pink near the hills, small felt stars and one chubby felt crescent moon near the UPPER LEFT edge above the cloud, ground in soft blue shades with even light, no light spot on the ground. Not dark or scary. "
+  },
+  {
+   "id": "S-hiver-nuit-tablette",
+   "ratio": "4:3",
+   "references": [
+    "../rendus/VIDE-hiver-tablette.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). Same snowy winter. Turn it into a cosy evening: deep soft blue-violet sky fading to gentle lavender-pink near the hills, small felt stars and one chubby felt crescent moon near the UPPER LEFT edge above the cloud, ground in soft blue shades with even light, no light spot on the ground. Not dark or scary. "
+  },
+  {
+   "id": "S-printemps-jour-tablette",
+   "ratio": "4:3",
+   "references": [
+    "../rendus/VIDE-hiver-tablette.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). But in spring: no snow at all and no snowflakes, fluffy fresh green felt meadow with small pink, yellow and white felt flowers, round light green felt trees with a few pink blossoms instead of the fir trees. Clear light blue sky fading to cream."
+  },
+  {
+   "id": "S-printemps-nuit-tablette",
+   "ratio": "4:3",
+   "references": [
+    "../rendus/S-printemps-jour-tablette.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). Same season, same flowers, leaves and trees. Turn it into a cosy evening: deep soft blue-violet sky fading to gentle lavender-pink near the hills, small felt stars and one chubby felt crescent moon near the UPPER LEFT edge above the cloud, ground in soft blue shades with even light, no light spot on the ground. Not dark or scary. "
+  },
+  {
+   "id": "S-ete-jour-tablette",
+   "ratio": "4:3",
+   "references": [
+    "../rendus/VIDE-hiver-tablette.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). But in summer: no snow at all and no snowflakes, warm lush green felt meadow with a few red poppies, daisies and golden grass tufts, round deep green felt trees with small red apples instead of the fir trees. Bright blue sky fading to warm light yellow."
+  },
+  {
+   "id": "S-ete-nuit-tablette",
+   "ratio": "4:3",
+   "references": [
+    "../rendus/S-ete-jour-tablette.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). Same season, same flowers, leaves and trees. Turn it into a cosy evening: deep soft blue-violet sky fading to gentle lavender-pink near the hills, small felt stars and one chubby felt crescent moon near the UPPER LEFT edge above the cloud, ground in soft blue shades with even light, no light spot on the ground. Not dark or scary. "
+  },
+  {
+   "id": "S-automne-jour-tablette",
+   "ratio": "4:3",
+   "references": [
+    "../rendus/VIDE-hiver-tablette.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). But in autumn: no snow at all and no snowflakes, soft ochre and olive felt meadow with fallen felt leaves in orange, red and gold and a few small felt mushrooms, round orange and golden felt trees instead of the fir trees. Pale blue sky fading to peach."
+  },
+  {
+   "id": "S-automne-nuit-tablette",
+   "ratio": "4:3",
+   "references": [
+    "../rendus/S-automne-jour-tablette.png"
+   ],
+   "texte": "Repaint the reference picture with exactly the same framing, same clouds, same hills, same tree positions and sizes, same felt style, still completely EMPTY (no animal, no sign, no object, no lamp). Same season, same flowers, leaves and trees. Turn it into a cosy evening: deep soft blue-violet sky fading to gentle lavender-pink near the hills, small felt stars and one chubby felt crescent moon near the UPPER LEFT edge above the cloud, ground in soft blue shades with even light, no light spot on the ground. Not dark or scary. "
+  },
+  {
+   "id": "COCHONS-sans-echarpe",
+   "ratio": "1:1",
+   "references": [
+    "../rendus/COCHONS-hiver.png"
+   ],
+   "texte": "Exactly the same character sheet, same poses, same places and sizes, same flat pure blue background (#0000FF), but WITHOUT the scarves: the two guinea pigs wear nothing. In the two walking poses on the left, both have their eyes OPEN and look content. No smudge, no shadow, nothing else."
   }
  ]
 }
