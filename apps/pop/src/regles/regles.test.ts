@@ -193,16 +193,20 @@ describe('les niveaux sans fin', () => {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 20, 23, 30, 37, 45, 50, 55, 65, 70, 75, 100, 115, 250,
     1000,
   ];
-  it.each(numeros)('niveau %i : jouable, et le robot le gagne avec ses coups', (n) => {
-    const niveau = creerNiveau(n);
-    expect(groupes(niveau.grille)).toEqual([]);
-    expect(coupsPossibles(niveau.grille).length).toBeGreaterThan(0);
-    expect(creerNiveau(n)).toEqual(niveau);
-    // Preuve directe : le robot gagne une partie avec les coups donnés.
-    expect(Math.min(...partiesDuRobot(niveau))).toBeLessThanOrEqual(niveau.coups);
-    expect(niveau.coups).toBeLessThanOrEqual(38);
-    // Les tests de tous les jeux tournent ensemble : sur la CI, le robot peut dépasser 5 secondes.
-  }, 20_000);
+  it.each(numeros)(
+    'niveau %i : jouable, et le robot le gagne avec ses coups',
+    (n) => {
+      const niveau = creerNiveau(n);
+      expect(groupes(niveau.grille)).toEqual([]);
+      expect(coupsPossibles(niveau.grille).length).toBeGreaterThan(0);
+      expect(creerNiveau(n)).toEqual(niveau);
+      // Preuve directe : le robot gagne une partie avec les coups donnés.
+      expect(Math.min(...partiesDuRobot(niveau))).toBeLessThanOrEqual(niveau.coups);
+      expect(niveau.coups).toBeLessThanOrEqual(38);
+      // Les tests de tous les jeux tournent ensemble : sur la CI, le robot peut dépasser 5 secondes.
+    },
+    20_000,
+  );
   it('les mêmes gestes donnent la même partie', () => {
     const finir = () => {
       let p = commencer(creerNiveau(12));
