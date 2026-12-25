@@ -1382,11 +1382,14 @@ describe('l’usine à soupe', () => {
     Object.assign(m.joueur, { x: 300, y: SOL - 112, invincible: 0 });
     ajouterEnnemi(m, 'batteur', 330);
     let fouets = 0;
+    // Il file toujours du même côté tant que ça tombe.
+    let fuite = 'droite';
     for (let i = 0; i < 400; i++) {
+      if (m.ennemis[0]!.etat !== 'lance') fuite = m.joueur.x > 320 ? 'gauche' : 'droite';
       const [x, vie] = [m.joueur.x, m.joueur.vie];
       const e = m.ennemis[0]!;
       const menace = (e.etat === 'lance' && e.t > 10) || m.tirs.length > 0;
-      jouer(m, menace ? { [x > 320 ? 'gauche' : 'droite']: true } : {}, 1);
+      jouer(m, menace ? { [fuite]: true } : {}, 1);
       fouets += m.tirs.filter((t) => t.reste === 299).length;
       expect(m.joueur.vie).toBe(vie);
     }
