@@ -2,20 +2,42 @@
  "contexte": "Artwork for an ORIGINAL logic puzzle game for 10 to 13 year-olds, about guinea pigs in a sleeping toy castle.\nART STYLE (very important, unlike other games): everything is a handmade antique WOODEN MECHANICAL TOY, like a precious wind-up automaton seen in a doll's house cut open from the front. Carved and turned wood with visible grain, hand-painted in slightly worn jewel colours (midnight blue, bottle green, cherry red, cream), polished brass fittings, real glass, twine. The guinea pigs are carved, round, hand-painted glossy WOODEN figurines, NOT felt, NOT wool, NOT fur, NOT plush, NOT cartoon line drawing, NOT paper. Cinematic macro photography of a miniature set, deep blue shadows against warm golden light, crisp and readable, strictly side-on orthographic view. No text, no letters, no numbers, no logo, no user interface anywhere.",
  "rendus": [
   {
-   "id": "PMD-vide-1",
-   "ratio": "16:9",
+   "id": "PMD-nuit-1",
+   "ratio": "21:9",
    "references": [
+    "brut.png",
     "PMC-avant-2.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Same camera, same room, same positions, same dark blue sleepy light. This is the EMPTY STAGE of the game: remove everything that moves, and repaint the plain dark blue wooden wall panels behind. REMOVE completely: the sunbeam and its glow on the wall (only the bright window itself stays), the ice block, the twine and the brass hook, the two green parts of the gate, the golden corn kernel, the small empty shelf on the wall at the left, the white guinea pig, the sleeping brown guinea pig and its cushion, and the five objects of the drawer. KEEP exactly as they are: the ceiling beam, the window, the brass funnel with its bent spout, the two brass pulleys hanging from the ceiling, the short sloping shelf on its post, the hanging copper pans, the black pan on its stand with the lit candle, the closed round-topped door, and the drawer with its five EMPTY green velvet compartments separated by brass strips."
+   "texte": "The FIRST picture is a rough collage of the empty stage of the game. EDIT it into finished artwork, same extra-wide framing, keeping EVERY object at exactly the same position and size: the lit arched window, the brass funnel with its bent spout, the two brass pulleys with the short horizontal twine between them, the thin green vertical rail, the sloping shelf on its post, the white guinea pig on the left, the black pan over the candle, the round-topped closed door, the brown guinea pig asleep on its cushion. Only clean it up:\n- the dark blue wooden wall is one continuous wall from the far left edge to the far right edge, even planks, no visible seams or patches, no square halo around the guinea pig, softly darker towards the far left and far right;\n- the wooden counter and the drawer at the bottom also run seamlessly to both edges. The drawer is open, lined with dark green velvet, with five EMPTY compartments separated by thin brass strips: remove the leftover pieces of objects sticking out;\n- the door and the cushion at the right are complete, not cut.\nNothing is added: no sunbeam, no ice, no bucket, no kernel, no hanging pans, no other rope. The SECOND picture shows the exact quality and materials to reach."
   },
   {
-   "id": "PMD-vide-2",
-   "ratio": "16:9",
+   "id": "PMD-nuit-2",
+   "ratio": "21:9",
    "references": [
+    "brut.png",
     "PMC-avant-2.png"
    ],
-   "texte": "EDIT the first picture (finished artwork). Same camera, same room, same positions, same dark blue sleepy light. This is the EMPTY STAGE of the game: remove everything that moves, and repaint the plain dark blue wooden wall panels behind. REMOVE completely: the sunbeam and its glow on the wall (only the bright window itself stays), the ice block, the twine and the brass hook, the two green parts of the gate, the golden corn kernel, the small empty shelf on the wall at the left, the white guinea pig, the sleeping brown guinea pig and its cushion, and the five objects of the drawer. KEEP exactly as they are: the ceiling beam, the window, the brass funnel with its bent spout, the two brass pulleys hanging from the ceiling, the short sloping shelf on its post, the hanging copper pans, the black pan on its stand with the lit candle, the closed round-topped door, and the drawer with its five EMPTY green velvet compartments separated by brass strips."
+   "texte": "The FIRST picture is a rough collage of the empty stage of the game. EDIT it into finished artwork, same extra-wide framing, keeping EVERY object at exactly the same position and size: the lit arched window, the brass funnel with its bent spout, the two brass pulleys with the short horizontal twine between them, the thin green vertical rail, the sloping shelf on its post, the white guinea pig on the left, the black pan over the candle, the round-topped closed door, the brown guinea pig asleep on its cushion. Only clean it up:\n- the dark blue wooden wall is one continuous wall from the far left edge to the far right edge, even planks, no visible seams or patches, no square halo around the guinea pig, softly darker towards the far left and far right;\n- the wooden counter and the drawer at the bottom also run seamlessly to both edges. The drawer is open, lined with dark green velvet, with five EMPTY compartments separated by thin brass strips: remove the leftover pieces of objects sticking out;\n- the door and the cushion at the right are complete, not cut.\nNothing is added: no sunbeam, no ice, no bucket, no kernel, no hanging pans, no other rope. The SECOND picture shows the exact quality and materials to reach."
+  },
+  {
+   "id": "PMD-jour-1",
+   "ratio": "21:9",
+   "references": [
+    "brut.png",
+    "PMC-avant-2.png",
+    "PMC-pop.png"
+   ],
+   "texte": "The FIRST picture is a rough collage of the stage of the game. EDIT it into finished artwork at the moment of VICTORY, same extra-wide framing, keeping every object at exactly the same position and size (window, funnel, pulleys and short twine, thin green rail, sloping shelf on its post, pan over candle, door, both guinea pigs, drawer). The THIRD picture shows the colours to reach. Changes:\n- the whole wall, seamless from the far left edge to the far right edge, is now painted in wide vertical panels of rich bottle green and cherry red with cream trims, flooded with warm golden light; a garland of tiny lamps runs along the ceiling from edge to edge;\n- the round-topped door is OPEN, golden light and a little staircase behind it;\n- the brown guinea pig is awake on its cushion, delighted; the white one at the left hops with joy, mouth open;\n- the black pan is heaped with white fluffy popcorn, but none flies in the air;\n- the drawer is open, lined with dark green velvet, five EMPTY compartments separated by thin brass strips, seamless wood to both edges, no leftover pieces of objects.\nNo ramp, no bucket, no ice, no hanging pans, no kernel."
+  },
+  {
+   "id": "PMD-jour-2",
+   "ratio": "21:9",
+   "references": [
+    "brut.png",
+    "PMC-avant-2.png",
+    "PMC-pop.png"
+   ],
+   "texte": "The FIRST picture is a rough collage of the stage of the game. EDIT it into finished artwork at the moment of VICTORY, same extra-wide framing, keeping every object at exactly the same position and size (window, funnel, pulleys and short twine, thin green rail, sloping shelf on its post, pan over candle, door, both guinea pigs, drawer). The THIRD picture shows the colours to reach. Changes:\n- the whole wall, seamless from the far left edge to the far right edge, is now painted in wide vertical panels of rich bottle green and cherry red with cream trims, flooded with warm golden light; a garland of tiny lamps runs along the ceiling from edge to edge;\n- the round-topped door is OPEN, golden light and a little staircase behind it;\n- the brown guinea pig is awake on its cushion, delighted; the white one at the left hops with joy, mouth open;\n- the black pan is heaped with white fluffy popcorn, but none flies in the air;\n- the drawer is open, lined with dark green velvet, five EMPTY compartments separated by thin brass strips, seamless wood to both edges, no leftover pieces of objects.\nNo ramp, no bucket, no ice, no hanging pans, no kernel."
   },
   {
    "id": "PMD-objets-1",
@@ -32,16 +54,6 @@
     "PMA-reaction-1.png"
    ],
    "texte": "The first picture shows the style and the objects. Make a SHEET OF GAME SPRITES in exactly this style, on a perfectly flat, uniform, pure magenta (#FF00FF) background, no shadow on the background, no reflection, objects well apart from each other and from the edges, each one complete. Every object seen exactly from the front/side, no perspective. In TWO ROWS of four:\nRow 1: (1) round brass magnifying glass standing upright on a short straight brass stem with a small round base, the glass itself is EMPTY so that the magenta shows through the ring; (2) red wooden bucket with brass band, seen strictly from the side so that the inside is not visible, WITHOUT handle; (3) long flat straight light-wood plank, strictly horizontal, thin, with a small brass screw near each end; (4) brass coil spring standing between two flat green wooden discs.\nRow 2: (5) small rectangular mirror seen from its edge as a thin vertical cherry red wooden slab with a brass pivot in the middle and silver glass on its left side; (6) rectangular green wooden gate panel, tall and narrow, with a brass ring on top; (7) golden glossy corn kernel; (8) cube of clear blue ice with slightly rounded corners."
-  },
-  {
-   "id": "PMD-cochons",
-   "ratio": "4:3",
-   "references": [
-    "PMC-pop.png",
-    "PMC-avant-2.png",
-    "chocolat.png"
-   ],
-   "texte": "The pictures show the characters, carved in glossy painted wood. Make a SHEET OF GAME SPRITES in exactly the same style, on a perfectly flat, uniform, pure green (#00FF00) background, no shadow on the background, no reflection, objects well apart from each other and from the edges, each one complete. Four poses in a 2 by 2 grid, all the same size, the characters face RIGHT in the top row and LEFT in the bottom row:\nTop left: Popcorn (cream white body, blue-grey only around the eyes and on top of the head, pink ears, feet and cheeks) standing, looking up to the right, curious. Top right: Popcorn hopping with joy, mouth open.\nBottom left: Chocolat (dark brown and red-orange swirls) asleep on a small beige cushion, eyes closed. Bottom right: Chocolat awake on the same cushion, sitting up, eyes open, delighted."
   }
  ]
 }
