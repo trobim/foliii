@@ -1,0 +1,21 @@
+{
+  "contexte": "Assets for an original children's match-three game with handmade felt guinea pigs. Original design, no existing game's characters or logos. ",
+  "rendus": [
+    {
+      "id": "POP-S10-marmite",
+      "ratio": "4:3",
+      "references": [
+        "../rendus/POP-4-loto-du-jour.png"
+      ],
+      "texte": "GAME ASSET: one single big round red cooking POT with two side handles and a dark rim, the same pot as the reference image, seen from the front and well from above so that its wide cream inside bottom is clearly visible, completely EMPTY: no corn, no guinea pigs, no star, nothing inside and nothing around. Centred, filling most of the image, both handles entirely visible. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text, no numbers, no letters. Every object is complete, fully separated from the others by wide magenta gaps, never cropped. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes."
+    },
+    {
+      "id": "POP-S11-loto",
+      "ratio": "4:3",
+      "references": [
+        "../rendus/POP-4-loto-du-jour.png"
+      ],
+      "texte": "SPRITE SHEET for a 2D game: exactly twelve objects in a regular grid of 4 columns and 3 rows, each the same size, seen straight from the front, plump and chunky, each filling a square. Row 1: one closed golden CORN KERNEL of the reference image; the same kernel burst open with a fluffy white POPCORN coming out; the same burst kernel but with a shiny GOLD popcorn; a yellow felt STAR. Row 2: a small SPROUT with two green leaves in a little mound of brown soil; a pink FLOWER with a yellow heart and two leaves; a white DAISY with a yellow heart and two leaves; a round GIFT BOX in yellow felt with a pink ribbon bow. Row 3: a small round red cooking POT overflowing with white popcorn; a CALENDAR block page with a red-orange top band, two rings and a carrot drawn on it; a three-step winners PODIUM in cream felt, completely plain without any number; a little brown PAPER SNACK BAG open at the top with a carrot and salad leaves sticking out. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text, no numbers, no letters. Every object is complete, fully separated from the others by wide magenta gaps, never cropped. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+name: Rendus Gemini
+# Génère les images de propositions (maquettes, rendus 3D) et les commite sur la branche.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/propositions-*']
+    paths: ['docs/propositions/prompts.json', '.github/scripts/rendus-gemini.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: rendus-${{ github.ref }}
+jobs:
+  rendus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/scripts/rendus-gemini.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Commiter les rendus
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898271+github-actions[bot]@users.noreply.github.com"
+          git add docs/propositions/rendus
+          git diff --cached --quiet || (git commit -m "Rendus Gemini des propositions" && git push)
