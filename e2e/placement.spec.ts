@@ -98,7 +98,7 @@ async function poserLeCrochet(page: Page) {
 async function ouvrir(page: Page, sauvegarde?: unknown) {
   await poserLeCrochet(page);
   if (sauvegarde) await injecter(page, sauvegarde);
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.getByTestId('pastille-pieces')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();

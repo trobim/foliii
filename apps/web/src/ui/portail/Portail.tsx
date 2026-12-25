@@ -1,0 +1,70 @@
+import { useEffect, useMemo, useReducer, useState } from 'react';
+import { creerFerme } from '@foliii/game-core';
+import { essaiSansCompte, lireDernierJoueur } from '../compte';
+import { ecrireFermeForcee, lireFerme, type Stockage } from '../sauvegarde';
+import { apres } from '../depart';
+import { creerSynchro } from '../useSynchro';
+import { noterBienvenue } from './bienvenue';
+import { ChoixJeu } from './ChoixJeu';
+import { Connexion } from './Connexion';
+
+const maintenant = () => Date.now();
+
+/**
+ * Page des jeux Foliii (demande de Fabio, 25 décembre 2026) : on entre dans son compte (ou on le
+ * crée), puis on choisit son jeu. Elle ne fait tourner aucune ferme : elle note le compte sur
+ * l'appareil avec les mêmes règles que le jeu (synchro.ts), et la ferme se rattache à son
+ * ouverture.
+ */
+export function Portail({ stockage }: { stockage: Stockage }) {
+  const [, rafraichir] = useReducer((n: number) => n + 1, 0);
+  const [api, synchro] = useMemo(
+    () =>
+      creerSynchro(
+        stockage,
+        () => lireFerme(stockage) ?? creerFerme(maintenant()),
+        (ferme) => ecrireFermeForcee(stockage, ferme),
+        rafraichir,
+      ),
+    [stockage],
+  );
+  const [essai] = useState(() => essaiSansCompte(stockage));
+  // Retour du navigateur depuis un jeu : la page revient telle quelle, le compte a pu changer.
+  useEffect(() => {
+    window.addEventListener('pageshow', rafraichir);
+    return () => window.removeEventListener('pageshow', rafraichir);
+  }, []);
+  const { joueur } = synchro;
+
+  if (joueur === null && !essai) {
+    return (
+      <Connexion
+        api={api}
+        fermeLocale={() => synchro.fermePourNouveauCompte()}
+        sessionFinie={lireDernierJoueur(stockage) !== null}
+        onCree={(r) => {
+          noterBienvenue('creation');
+          synchro.compteCree(r.session, r.joueur, r.ferme, r.revision);
+        }}
+        onEntre={(r) => {
+          noterBienvenue('entree');
+          synchro.noterEntree(r.session, r.joueur);
+        }}
+      />
+    );
+  }
+  return (
+    <ChoixJeu
+      joueur={joueur}
+      onDeconnecter={() => {
+        // La ferme reste dans le compte, l'appareil repart à neuf. Une action qui attend encore
+        // (ferme quittée sans réseau) part d'abord ; sinon elle reste en copie de secours.
+        void apres(synchro.finir(), () => {
+          // Session expirée pendant l'envoi : déjà déconnecté, et la ferme attend le retour du
+          // joueur sur l'appareil. La vider perdrait ce qui n'est pas parti.
+          if (synchro.joueur !== null) void synchro.sortir({ viderAppareil: true });
+        });
+      }}
+    />
+  );
+}

@@ -48,8 +48,8 @@ describe('une seule barre de chargement', () => {
   });
 });
 
-describe('accueil d’index.html (montré avant le code)', () => {
-  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+describe('accueil de farm/index.html (montré avant le code)', () => {
+  const html = readFileSync(new URL('../../farm/index.html', import.meta.url), 'utf8');
 
   it('montre la même image que l’écran d’accueil, en priorité', () => {
     expect(html).toMatch(/<img[^>]*src="\/src\/ui\/images\/accueil-fond\.webp"/);

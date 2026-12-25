@@ -10,6 +10,7 @@ import {
 import { Canvas } from '@react-three/fiber';
 import {
   ACHATS,
+  ADRESSE_PORTAIL,
   NEIGE,
   CACHE_CACHE,
   POTS,
@@ -146,10 +147,12 @@ import { Admin } from './Admin';
 import { Avis } from './Avis';
 import { ChoixFerme } from './ChoixFerme';
 import { Compte } from './Compte';
-import { EcranAccueil, PageConnexion } from './Accueil';
-import { retirerAccueilStatique, useModelesCalmes } from './chargement';
+import { EcranAccueil } from './Accueil';
+import { prendreBienvenue } from './portail/bienvenue';
+import { retirerAccueilStatique } from './chargement';
 import { useRetour } from './useRetour';
 import { essaiSansCompte, essaiSansTuto } from './compte';
+import { apres } from './depart';
 import {
   BandeauTuto,
   CarteAccueilTuto,
@@ -557,22 +560,31 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [visite, setVisite] = useState<EtatVisite | null>(null);
   const [envoiEmoji, setEnvoiEmoji] = useState(false);
   /**
-   * Écran d'accueil (chargement de la ferme), puis page de connexion tant qu'aucun compte n'est
-   * ouvert sur l'appareil : sans compte, on ne joue pas (décision de Fabio, 12 décembre 2026).
+   * Écran d'accueil (chargement de la ferme). Sans compte ouvert sur l'appareil (jamais entré,
+   * déconnecté, session expirée), on ne joue pas : retour à la page des jeux, qui demande le compte.
    * Les parcours automatiques du jeu sautent les deux (voir `essaiSansCompte`).
    */
   const [essai] = useState(() => essaiSansCompte(stockage));
   const [accueil, setAccueil] = useState(!essai);
-  /**
-   * Juste après « Entrer » ou « Créer » : la page de connexion reste (son bouton occupé) le
-   * temps que la ferme du compte arrive et que ses modèles 3D (grande cabane…) soient chargés.
-   * On entre dans une ferme déjà complète, sans rien qui apparaisse après coup.
-   */
-  const [entree, setEntree] = useState(false);
-  const modelesCalmes = useModelesCalmes(compte.lue);
-  // Session refusée pendant la lecture (joueur remis à null) : la page redevient utilisable.
-  if (entree && compte.lue && (compte.joueur === null || modelesCalmes)) setEntree(false);
-  const connexion = !essai && !accueil && (compte.joueur === null || entree);
+  const departVersJeux = !essai && compte.joueur === null;
+  useEffect(() => {
+    if (departVersJeux) location.replace(ADRESSE_PORTAIL);
+  }, [departVersJeux]);
+  // Bouton Retour du navigateur : la page gardée en mémoire montre une vieille ferme (ou celle d'un
+  // autre joueur) ; on la rouvre depuis la sauvegarde avant le moindre geste.
+  useEffect(() => {
+    const revenir = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener('pageshow', revenir);
+    return () => window.removeEventListener('pageshow', revenir);
+  }, []);
+  const pseudo = compte.joueur?.pseudo ?? null;
+  const entrerDansLaFerme = useCallback(() => {
+    setAccueil(false);
+    const mot = prendreBienvenue();
+    if (mot && pseudo) dire(remplir(TEXTES.compte.bienvenue[mot], { pseudo }));
+  }, [pseudo, dire]);
   // Parcours automatiques (pas d'accueil) : l'image d'index.html s'en va tout de suite.
   useEffect(() => {
     if (!accueil) retirerAccueilStatique();
@@ -2157,7 +2169,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const tutoPossible =
     !sansTuto &&
     !accueil &&
-    !connexion &&
+    !departVersJeux &&
     compte.choix === null &&
     !enVisite &&
     lieu === 'ferme' &&
@@ -2236,7 +2248,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     cartePoupi ||
     rangerId !== null ||
     accueil ||
-    connexion ||
+    departVersJeux ||
     carteBienvenue ||
     carteProposition ||
     guideOuvert ||
@@ -2909,13 +2921,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onCompte={() => ouvrirCarteCompte('compte')}
           onAvis={() => ouvrirCarteCompte('avis')}
           onAdmin={() => ouvrirCarteCompte('admin')}
+          onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
           onTuto={tutoRevoir}
-          onSortir={() => {
-            // Compte obligatoire : la ferme reste dans le compte, l'appareil repart à neuf.
-            compte.sortir({ viderAppareil: !essai });
-            setReglagesOuverts(false);
-            dire(TEXTES.compte.bienvenue.sortie);
-          }}
         />
       </div>
 
@@ -3417,29 +3424,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onFermer={() => setSansCompte(false)}
         />
       )}
-      {connexion && (
-        <PageConnexion
-          api={compte.api}
-          fermeLocale={compte.fermePourNouveauCompte}
-          attente={entree}
-          onCree={(r) => {
-            setEntree(true);
-            compte.compteCree(r.session, r.joueur, r.ferme, r.revision);
-            dire(remplir(TEXTES.compte.bienvenue.creation, { pseudo: r.joueur.pseudo }));
-          }}
-          onEntre={(r) => {
-            setEntree(true);
-            dire(remplir(TEXTES.compte.bienvenue.entree, { pseudo: r.joueur.pseudo }));
-            void compte.compteEntre(r.session, r.joueur);
-          }}
-        />
-      )}
+      {departVersJeux && !accueil && <div className="page-accueil" aria-hidden="true" />}
       {accueil && (
-        <EcranAccueil
-          onJouer={() => setAccueil(false)}
-          sauvegarde={compte.lue}
-          effets={reglages.effets}
-        />
+        <EcranAccueil onPret={entrerDansLaFerme} sauvegarde={compte.lue} effets={reglages.effets} />
       )}
 
       {carnet && (

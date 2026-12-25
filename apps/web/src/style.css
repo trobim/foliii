@@ -3542,6 +3542,14 @@ body,
     0 2px 6px rgba(74, 59, 44, 0.16);
 }
 
+/* « Changer de jeu » : un lien (il change de page) avec l'allure des autres boutons. */
+.reglage-jeux {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
 .reglage-compte:active {
   box-shadow:
     inset 0 -1px 0 var(--couleur-bouton-bord),
@@ -5105,21 +5113,10 @@ body,
   color: var(--couleur-encre-douce);
 }
 
-.accueil-jouer {
-  flex: none;
-  width: min(100%, 280px);
-  min-height: 72px;
-  font-size: 1.75rem;
-  font-weight: 900;
-  animation: apparait var(--duree-ressort) var(--ressort);
-}
-
-/* Connexion : la ferme floutée derrière, le titre, la carte avec les héros qui dépassent. */
+/* Connexion : les deux mondes floutés derrière, le titre, la carte avec les héros qui dépassent. */
 .page-connexion {
   z-index: 55;
-  background: rgba(161, 207, 245, 0.45);
-  backdrop-filter: blur(6px) saturate(1.05);
-  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  background: #a9ddeb url('./ui/images/mondes-flous.webp') center / cover;
 }
 
 .connexion-contenu {
@@ -5143,7 +5140,7 @@ body,
 
 /* Place en haut de la carte pour les deux héros posés sur son bord. */
 .carte-connexion {
-  margin-top: 76px;
+  margin-top: 100px;
   padding-top: 40px;
 }
 
@@ -5153,7 +5150,7 @@ body,
   top: 0;
   width: 200px;
   height: auto;
-  transform: translate(-50%, -66%);
+  transform: translate(-50%, -76%);
   filter: drop-shadow(0 4px 6px rgba(74, 59, 44, 0.18));
   pointer-events: none;
   user-select: none;
@@ -5192,6 +5189,20 @@ body,
 .connexion-piquou-avatar {
   width: 56px;
   height: 56px;
+}
+
+/* Petit téléphone : le titre et les héros rapetissent, tout le haut reste visible. */
+@media (max-height: 700px) {
+  .connexion-logo {
+    width: 130px;
+  }
+  .connexion-heros {
+    width: 130px;
+  }
+  .carte-connexion {
+    margin-top: 58px;
+    padding-top: 28px;
+  }
 }
 
 /* Petit écran en paysage : le texte d'invitation et Piquou laissent la place au formulaire. */

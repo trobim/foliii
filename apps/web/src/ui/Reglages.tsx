@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { TEXTES, TEXTES_TUTO } from '@foliii/content';
+import { ADRESSE_PORTAIL, TEXTES, TEXTES_PORTAIL, TEXTES_TUTO } from '@foliii/content';
 import type { Joueur } from '@foliii/protocol';
 import { refAvecSortie } from './sortieDouce';
 import { IconeNuage, IconeReglages } from './Icones';
@@ -63,8 +63,9 @@ interface Props {
   sauvegarde?: EtatSynchro;
   onCompte?: () => void;
   onAvis?: () => void;
-  onSortir?: () => void;
   onAdmin?: () => void;
+  /** « Changer de jeu », la seule sortie de la ferme : retour à la page des jeux (la ferme finit d'abord d'être envoyée). */
+  onJeux?: () => void;
   /** Tutoriel : « Tuto » remet les premiers pas à l'étape 1. */
   onTuto?: () => void;
 }
@@ -107,8 +108,8 @@ export function Reglages({
   sauvegarde = 'sauve',
   onCompte,
   onAvis,
-  onSortir,
   onAdmin,
+  onJeux,
   onTuto,
 }: Props) {
   const refPanneau = useMemo(() => refAvecSortie(), []);
@@ -214,13 +215,20 @@ export function Reglages({
                     {TC.boutons.admin}
                   </button>
                 )}
-                {onSortir && (
-                  <button type="button" className="bouton reglage-compte" onClick={onSortir}>
-                    {TC.boutons.sortir}
-                  </button>
-                )}
               </div>
             </section>
+          )}
+          {onJeux && (
+            <a
+              className="bouton reglage-compte reglage-jeux"
+              href={ADRESSE_PORTAIL}
+              onClick={(e) => {
+                e.preventDefault();
+                onJeux();
+              }}
+            >
+              {TEXTES_PORTAIL.retour}
+            </a>
           )}
         </div>
       )}

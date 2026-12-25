@@ -34,7 +34,7 @@ async function appuyer(loc: import('@playwright/test').Locator) {
 async function ouvrir(page: Page) {
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(page.locator('canvas')).toBeVisible();
   await expect(bouton(page, 'Popcorn')).toBeAttached();
   return erreurs;
@@ -246,9 +246,11 @@ test.describe('Ancienne ferme : proposition, puis carte « Nouveau ! » du cache
     // Quelques secondes de jeu : Piquou finit son bonjour, puis la carte due passe.
     // La carte attend un moment calme (pas d'annonce ni de bulle) : sur la CI lente, une annonce
     // peut repousser son minuteur. On avance l'horloge par pas jusqu'à ce qu'elle passe.
+    // `fastForward` et pas `runFor` : `runFor` redessine la scène 3D à chaque image simulée (300
+    // pour 5 s), plus long que tout le délai sur la CI.
     await page.clock.fastForward(30_000);
     await expect(async () => {
-      await page.clock.runFor(5_000);
+      await page.clock.fastForward(5_000);
       await expect(carte).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 45_000 });
     await expect(carte).toContainText('Chocolat se cache.');

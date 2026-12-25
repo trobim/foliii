@@ -131,7 +131,7 @@ const lireFerme = async (page: Page, cle = CLE_FERME): Promise<Ferme | null> =>
   }, cle);
 
 async function ouvrirJeu(page: Page) {
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(bouton(page, 'Popcorn')).toBeAttached();
 }
 

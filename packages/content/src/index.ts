@@ -7,6 +7,9 @@
 export * from './marche';
 export * from './quetesDuJour';
 
+/* Les jeux de la collection Foliii et leur page de choix (voir jeux.ts). */
+export * from './jeux';
+
 /* J4 : comptes, sauvegarde, avis et administration (voir compte.ts). */
 export * from './compte';
 
@@ -230,7 +233,7 @@ export const TEXTES = {
    * Modèles : {nom} = nom du cochon d'Inde, {n} = un nombre.
    */
   interface: {
-    titre: 'Guinea Pig Foliii',
+    titre: 'Popcorn Farm',
     /** Nom accessible du canvas 3D. */
     scene: 'Prairie de Popcorn et Chocolat',
     /** Nom accessible de la bulle de Piquou (role="status"). */

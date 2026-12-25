@@ -25,7 +25,6 @@ describe('textes du compte (J4)', () => {
       ...chaines(TEXTES_COMPTE.boutons),
       ...chaines(TEXTES_COMPTE.onglets),
       ...chaines(TEXTES_COMPTE.avis.humeurs),
-      TEXTES_COMPTE.accueil.jouer,
     ];
     expect(boutons.length).toBeGreaterThanOrEqual(17);
     for (const b of boutons) expect(b, b).toMatch(/^[\p{L}’]+$/u);
@@ -33,11 +32,10 @@ describe('textes du compte (J4)', () => {
 
   it('les boutons demandés par le contrat sont là', () => {
     const b = TEXTES_COMPTE.boutons;
-    expect([b.compte, b.creer, b.entrer, b.sortir, b.avis, b.admin, b.envoyer]).toEqual([
+    expect([b.compte, b.creer, b.entrer, b.avis, b.admin, b.envoyer]).toEqual([
       'Compte',
       'Créer',
       'Entrer',
-      'Sortir',
       'Avis',
       'Admin',
       'Envoyer',
