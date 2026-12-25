@@ -61,6 +61,20 @@ async function fauxServeur(page: Page) {
       fermes.set(id, { ferme: corps.ferme, revision: etat.revision + 1 });
       return repondre(200, { revision: etat.revision + 1 });
     }
+    if (chemin === '/amis') {
+      return repondre(200, { amis: [], demandesRecues: [], demandesEnvoyees: [] });
+    }
+    if (chemin === '/champions') {
+      return repondre(200, {
+        lignes: [
+          { pseudo: 'Trobim', moi: true, niveaux: { farm: 10, metal: 4, pop: 46 } },
+          { pseudo: 'Mila', moi: false, niveaux: { farm: 8, metal: 5, pop: 95 } },
+          { pseudo: 'Tom', moi: false, niveaux: { farm: 5, metal: 7, pop: 30 } },
+          { pseudo: 'Lulu', moi: false, niveaux: { farm: 6, metal: 1, pop: 62 } },
+          { pseudo: 'Capucine', moi: false, niveaux: {} },
+        ],
+      });
+    }
     return repondre(404, { erreur: 'interne' });
   });
   return { appels };
@@ -289,4 +303,51 @@ test('connexion et choix du jeu : pas de problème d’accessibilité grave', as
   await page.goto('/');
   await expect(choix(page)).toBeVisible();
   expect(await graves('[data-testid=choix-jeu]')).toEqual([]);
+  await page.getByRole('button', { name: 'Champions', exact: true }).click();
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+  expect(await graves('[data-testid=champions]')).toEqual([]);
+});
+
+test('champions : la course de tous les jeux entre amis', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  const tuile = page.getByRole('button', { name: 'Champions', exact: true });
+  await tuile.click();
+  const course = page.getByRole('dialog', { name: 'Champions' });
+  // 8 × 20 + 5 × 30 + 95 × 2 = 500 : Mila passe devant Trobim (412).
+  await expect(course.getByRole('listitem').nth(0)).toContainText(/1Mila.*500/);
+  await expect(course.getByRole('listitem').nth(1)).toContainText(/2TrobimToi.*412/);
+  await expect(course.getByRole('listitem').nth(4)).toContainText(/5Capucine.*0/);
+  // Rien ne dépasse de l'écran sur le côté.
+  expect(
+    await course.evaluate((e) => e.querySelector('.courrier-defile')!.scrollWidth <= e.clientWidth),
+  ).toBe(true);
+  await page.screenshot({ path: 'test-results/champions.png' });
+  await page.keyboard.press('Escape');
+  await expect(course).toBeHidden();
+  await expect(tuile).toBeFocused();
+});
+
+test('champions : panne puis « Réessayer », et joueur sans copain', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  let demandes = 0;
+  await page.route('**/api/champions', (r) => {
+    demandes += 1;
+    if (demandes === 1) return r.fulfill({ status: 500, json: { erreur: 'interne' } });
+    const moi = { pseudo: 'Trobim', moi: true, niveaux: { farm: 1, metal: 0, pop: 0 } };
+    return r.fulfill({ json: { lignes: [moi] } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Champions', exact: true }).click();
+  const course = page.getByRole('dialog', { name: 'Champions' });
+  await expect(course.getByRole('alert')).toBeVisible();
+  await course.getByRole('button', { name: 'Réessayer', exact: true }).click();
+  await expect(course).toContainText('Ajoute des copains dans Popcorn Farm');
+  await expect(course.getByRole('alert')).toHaveCount(0);
+  await expect(course.getByRole('img', { name: /Popcorn Farm : 20 points/ })).toBeVisible();
+  await page.screenshot({ path: 'test-results/champions-seul.png' });
+  await course.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await expect(course).toBeHidden();
 });
