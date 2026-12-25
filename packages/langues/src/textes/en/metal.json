@@ -34,9 +34,7 @@
   "Artichaut effeuillé": "Artichoke plucked",
   "Ici tu pèses deux fois moins lourd. Saute très haut : l’Empereur Chou attend au bout.": "You weigh half as much here. Jump really high: Emperor Cabbage waits at the end.",
   "Chou en salade": "Coleslaw",
-  "Le Roi est cuit, bravo ! Mais au loin, un train siffle…": "The King is cooked, well done! But far away, a train whistles…",
   "Le ciel est à nous ! Mais tout là-haut, une base spatiale clignote…": "The sky is ours! But way up there, a space station blinks…",
-  "La couronne est tombée, le foin est sauvé, et toute la galaxie chante du metal. Bravo !": "The crown has fallen, the hay is saved, and the whole galaxy sings metal. Well done!",
   "Mission réussie ! Une arme pour toi.": "Mission complete! A weapon for you.",
   "EN AVANT !": "LET’S GO!",
   "ARME PLUS FORTE !": "STRONGER WEAPON!",
@@ -104,7 +102,6 @@
   "Score": "Score",
   "Temps de jeu": "Play time",
   "Effacer la partie de {nom}": "Delete the {nom} game",
-  "Héros mystère": "Mystery hero",
   "{n} sur {total}": "{n} out of {total}",
   "MONDE {n}": "WORLD {n}",
   "{n} citrouilles sur 3": "{n} {n|pumpkin|pumpkins} out of 3",
@@ -158,5 +155,14 @@
   "Mondes": "Worlds",
   "Records": "Records",
   "PAUSE": "PAUSE",
-  "VICTOIRE": "VICTORY"
+  "VICTOIRE": "VICTORY",
+  "Brûle tout de près. Saut deux fois : elle fonce !": "Burns everything up close. Jump twice: she charges!",
+  "Gèle et grimpe dessus. Saut deux fois : il glisse !": "Freezes, then climbs on top. Jump twice: he slides!",
+  "Bats le Roi Citrouille au volcan, et Mimou te rejoint !": "Beat the Pumpkin King in the volcano and Mimou will join you!",
+  "Bats l’Empereur Chou dans l’espace, et Poupi te rejoint !": "Beat Emperor Cabbage in space and Poupi will join you!",
+  "{nom}, à débloquer": "{nom}, locked",
+  "Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…": "The King is cooked, and Mimou joins your heroes! Far away, a train whistles…",
+  "Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.": "The hay is saved, and Poupi joins your heroes! The whole galaxy sings metal.",
+  "Nouveau : des flammes géantes !": "New: giant flames!",
+  "Nouveau : une boule géante qui roule sur tout le monde !": "New: a giant ball that rolls over everyone!"
 }

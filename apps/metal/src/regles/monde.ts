@@ -6,6 +6,7 @@ import {
   ARME_TENUE,
   DUREE_FUSIL,
   FUSIL_TOUS_LES,
+  GLISSE,
   HEROS,
   LARGEUR_VUE,
   OBSTACLES,
@@ -44,6 +45,11 @@ function creerJoueur(heros: Heros, x: number, arme: number): Joueur {
     depuisTir: 999,
     bonus: 0,
     boue: 0,
+    elan: 0,
+    sensElan: 1,
+    elanFait: false,
+    attenteElan: 0,
+    touchesElan: [],
     ko: false,
     avion: 0,
   };
@@ -159,9 +165,20 @@ export function sortirFusilCadeau(j: Joueur): void {
   j.fusilCadeau = null;
 }
 
+/** Mimou qui fonce : rien ne la touche. */
+export const fonce = (j: Joueur): boolean => j.heros === 'mimou' && j.elan > 0;
+/** Poupi à plat ventre sur la glace. */
+export const glisse = (j: Joueur): boolean => j.heros === 'poupi' && j.elan > 0;
+
+/** L'épaule et la longueur de l'arme : à plat ventre, elle est plus basse. */
+export function tenue(j: Joueur): { x: number; y: number; l: number } {
+  const t = ARME_TENUE[j.heros];
+  return glisse(j) && j.auSol ? { ...t, y: GLISSE.epaule } : t;
+}
+
 /** Le bout du canon, héros et arme tournés comme ils le sont. */
 export function bouche(j: Joueur): { x: number; y: number } {
-  const { x, y, l } = ARME_TENUE[j.heros];
+  const { x, y, l } = tenue(j);
   return { x: j.x + (x + Math.cos(j.visee) * l) * j.dir, y: j.y + y + Math.sin(j.visee) * l };
 }
 

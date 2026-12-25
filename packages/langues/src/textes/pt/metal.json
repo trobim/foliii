@@ -34,9 +34,7 @@
   "Artichaut effeuillé": "Alcachofra desfolhada",
   "Ici tu pèses deux fois moins lourd. Saute très haut : l’Empereur Chou attend au bout.": "Aqui pesas metade. Salta bem alto: o Imperador Couve espera no fim.",
   "Chou en salade": "Salada de couve",
-  "Le Roi est cuit, bravo ! Mais au loin, un train siffle…": "O Rei está cozido, boa! Mas ao longe, um comboio apita…",
   "Le ciel est à nous ! Mais tout là-haut, une base spatiale clignote…": "O céu é nosso! Mas lá bem no alto, uma base espacial pisca…",
-  "La couronne est tombée, le foin est sauvé, et toute la galaxie chante du metal. Bravo !": "A coroa caiu, o feno está salvo, e toda a galáxia canta metal. Boa!",
   "Mission réussie ! Une arme pour toi.": "Missão cumprida! Uma arma para ti.",
   "EN AVANT !": "EM FRENTE!",
   "ARME PLUS FORTE !": "ARMA MAIS FORTE!",
@@ -104,7 +102,6 @@
   "Score": "Pontos",
   "Temps de jeu": "Tempo de jogo",
   "Effacer la partie de {nom}": "Apagar o jogo com {nom}",
-  "Héros mystère": "Herói mistério",
   "{n} sur {total}": "{n} de {total}",
   "MONDE {n}": "MUNDO {n}",
   "{n} citrouilles sur 3": "{n} {n|abóbora|abóboras} em 3",
@@ -158,5 +155,14 @@
   "Mondes": "Mundos",
   "Records": "Recordes",
   "PAUSE": "PAUSA",
-  "VICTOIRE": "VITÓRIA"
+  "VICTOIRE": "VITÓRIA",
+  "Brûle tout de près. Saut deux fois : elle fonce !": "Queima tudo de perto. Salta duas vezes: ela arranca!",
+  "Gèle et grimpe dessus. Saut deux fois : il glisse !": "Congela e sobe para cima. Salta duas vezes: ele desliza!",
+  "Bats le Roi Citrouille au volcan, et Mimou te rejoint !": "Vence o Rei Abóbora no vulcão, e a Mimou junta-se a ti!",
+  "Bats l’Empereur Chou dans l’espace, et Poupi te rejoint !": "Vence o Imperador Couve no espaço, e o Poupi junta-se a ti!",
+  "{nom}, à débloquer": "{nom}, por desbloquear",
+  "Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…": "O Rei está cozido, e a Mimou junta-se aos teus heróis! Ao longe, um comboio apita…",
+  "Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.": "O feno está salvo, e o Poupi junta-se aos teus heróis! Toda a galáxia canta metal.",
+  "Nouveau : des flammes géantes !": "Novo: chamas gigantes!",
+  "Nouveau : une boule géante qui roule sur tout le monde !": "Novo: uma bola gigante que rola por cima de todos!"
 }

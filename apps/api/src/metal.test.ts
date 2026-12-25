@@ -126,7 +126,7 @@ describe('/api/metal/parties', () => {
     const cas = await Promise.all([
       envoyer('/0', partie()),
       envoyer('/4', partie()),
-      envoyer('/1', { ...partie(), heros: 'mimou' }),
+      envoyer('/1', { ...partie(), heros: 'navet' }),
       envoyer('/1', { ...partie(), joue: -1 }),
       envoyer('/1', { ...partie(), niveaux: { lune: { medailles: [], score: 1 } } }),
       envoyer('/1', {

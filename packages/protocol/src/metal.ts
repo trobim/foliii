@@ -9,7 +9,7 @@ export const EMPLACEMENTS_METAL = 3;
 /** Taille maximale d'une partie envoyée (JSON, en octets) : une vraie partie en fait moins de 1 Ko. */
 export const PARTIE_METAL_MAX_OCTETS = 8 * 1024;
 
-export const HerosMetalSchema = z.enum(['popcorn', 'chocolat']);
+export const HerosMetalSchema = z.enum(['popcorn', 'chocolat', 'mimou', 'poupi']);
 
 /** Les niveaux, dans l'ordre de la carte : le monde 1, puis le monde 2. */
 export const NIVEAUX_METAL = [

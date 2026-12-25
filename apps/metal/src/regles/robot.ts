@@ -14,8 +14,11 @@ export function robot(m: Monde): Commande {
   if (enVol(m)) return pilote(m);
   const j = m.joueur;
   const c: Commande = { ...RIEN };
+  const court = j.heros === 'mimou' && !j.fusil;
   const cibles = m.ennemis
     .filter((e) => e.vie > 0 && e.x < m.camera + m.largeurVue + 10 && e.x > m.camera - 10)
+    // Le feu de Mimou n'atteint pas ce qui est perché tout là-haut.
+    .filter((e) => !court || j.y - e.y < 156)
     .sort((a, b) => Math.abs(a.x - j.x) - Math.abs(b.x - j.x));
   const cible = cibles[0];
   const saute = (): void => {
@@ -29,10 +32,12 @@ export function robot(m: Monde): Commande {
     const face = ecart > 0 ? 1 : -1;
     // Les flammes ne portent pas loin.
     const loin =
-      (j.fusil === 'flammes' || j.fusil === 'vapeur') && !ENNEMIS[cible.type].boss
+      (j.fusil === 'flammes' || j.fusil === 'vapeur' || court) && !ENNEMIS[cible.type].boss
         ? 60
         : ENNEMIS[cible.type].boss
-          ? 200
+          ? court
+            ? 110
+            : 200
           : cible.type === 'tomate'
             ? 130
             : 95;
