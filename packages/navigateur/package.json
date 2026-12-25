@@ -8,6 +8,7 @@
     "./compte": "./src/compte.ts"
   },
   "dependencies": {
+    "@foliii/langues": "workspace:*",
     "@foliii/protocol": "workspace:*"
   },
   "scripts": {

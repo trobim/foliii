@@ -1,3 +1,5 @@
+import { traduire } from '@foliii/langues';
+
 /* ============================================================================
  * Piquou dans la ferme et le bouton Courrier (rendus COUR-B-icone et COUR-PIQUOU-carte, choisis
  * par Fabio le 19 décembre 2026).
@@ -12,7 +14,7 @@
  * Modèles : {nom} = cochon d'Inde, {prenom} = villageois, {type} = page du carnet, {n} = nombre.
  * ========================================================================== */
 
-export const TEXTES_COURRIER = {
+export const TEXTES_COURRIER = traduire({
   /** La carte de Piquou. */
   carte: {
     /** Titre de la liste des dernières nouvelles. */
@@ -97,4 +99,4 @@ export const TEXTES_COURRIER = {
   classement: {
     titre: 'Classement',
   },
-} as const;
+});

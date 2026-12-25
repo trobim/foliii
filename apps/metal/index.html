@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" translate="no">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,6 +8,8 @@
     <link rel="manifest" href="/manifest.webmanifest" vite-ignore />
     <link rel="icon" href="/icones/foliii-48.png" type="image/png" vite-ignore />
     <link rel="apple-touch-icon" href="/icones/foliii-180.png" vite-ignore />
+    <!-- Nos traductions, pas celles du navigateur (packages/langues). -->
+    <meta name="google" content="notranslate" />
     <title>Popcorn Metal</title>
   </head>
   <body>
@@ -147,7 +149,9 @@
       </section>
 
       <section class="ecran voile" data-ecran="pause" hidden>
-        <h2 class="enseigne"><img src="./src/menus/images/pause.webp" alt="Pause" /></h2>
+        <h2 class="enseigne">
+          <img src="./src/menus/images/pause.webp" alt="PAUSE" data-dessin="fr en de" />
+        </h2>
         <button class="plaque feu" type="button" data-fait="reprendre">REPRENDRE</button>
         <button class="plaque" type="button" data-va="options">
           <img src="./src/menus/images/engrenage.webp" alt="" />OPTIONS
@@ -163,7 +167,7 @@
       </section>
 
       <section class="ecran victoire" data-ecran="gagne" hidden>
-        <h2><img src="./src/menus/images/victoire.webp" alt="Victoire" /></h2>
+        <h2><img src="./src/menus/images/victoire.webp" alt="VICTOIRE" data-dessin="fr" /></h2>
         <img id="vainqueur" alt="" />
         <ul id="medailles"></ul>
         <dl id="bilan"></dl>
@@ -177,6 +181,6 @@
     </main>
 
     <div id="tourner"><p>Tourne ton téléphone, ça va chauffer.</p></div>
-    <script type="module" src="./src/main.ts"></script>
+    <script type="module" src="./src/depart.ts"></script>
   </body>
 </html>

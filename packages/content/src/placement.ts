@@ -10,6 +10,7 @@
  * d = (T − 8) / 2 (`bornesGrille`). Le décor et les points fixes dépendent du côté
  * (DECOR_PAR_TAILLE, CASES_INTERDITES_PAR_TAILLE, ACCES_FIXES_PAR_TAILLE).
  */
+import { traduire } from '@foliii/langues';
 import { CABANE_NIVEAUX, FERME_GRILLE, type AchatId } from './marche';
 
 /** La grille de la ferme de départ (8 × 8), au milieu de toutes les fermes plus grandes. */
@@ -940,7 +941,7 @@ export const PLACEMENT = {
 } as const;
 
 /** Textes du placement (70 caractères au plus, sans émoji). */
-export const TEXTES_PLACEMENT = {
+export const TEXTES_PLACEMENT = traduire({
   /** Bulle de Piquou, une seule fois, au premier essai. */
   astuce: 'Appui long : bouger, vendre ou ranger.',
   /** L'objet est posé sur sa nouvelle case. */
@@ -1017,4 +1018,4 @@ export const TEXTES_PLACEMENT = {
     champignons3: 'Champignons',
     champignons4: 'Champignons',
   },
-} as const;
+});

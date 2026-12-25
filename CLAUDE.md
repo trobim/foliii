@@ -35,6 +35,7 @@ Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renommen
 - `packages/game-core` : les règles, **pures** : pas d'écran, de réseau, de base, d'heure système ni de `Math.random`. L'heure et la graine de hasard sont passées en paramètre (le lint l'impose).
 - `packages/protocol` : les messages entre le jeu et le serveur, décrits avec Zod.
 - `packages/navigateur` : ce que toutes les pages font pareil dans le navigateur (se recharger quand une nouvelle version sort, `garderAJour` ; se garder sur l'appareil pour jouer sans Internet, `garderHorsLigne`). Tout nouveau jeu appelle les deux, et met dans son `index.html` les trois liens de l'icône Foliii.
+- `packages/langues` : les cinq langues (français, anglais, allemand, portugais, turc). La phrase française est la clé ; tout texte nouveau ou changé s'ajoute dans `src/textes/{en,de,pt,tr}/<jeu>.json`, sinon le test échoue et le cite. Un nouveau jeu démarre par un `depart.ts` qui appelle `ouvrirEnLangue` (voir `docs/decisions/0010-langues.md`).
 - `apps/web` : le jeu (Vite, React, Three.js via React Three Fiber). Modèles 3D `.glb` générés par Meshy à partir des rendus Gemini (`apps/web/public/modeles`), formes simples en code pour le décor ou en secours.
 - `apps/api` : l'API Hono, servie par Vercel Functions via `api/index.ts`. **Le serveur fait foi** : tout ce que le jeu lit ou écrit passe par l'API.
 - `supabase/` : migrations SQL et configuration. Supabase fournit Postgres, Auth, Realtime, Storage. RLS activée sur toutes les tables, en « tout interdit » par défaut.
@@ -48,20 +49,20 @@ Avant de lire des fichiers entiers : `docs/carte-du-code.md` (sujet → fichiers
 
 Chaque agent constructeur ne modifie que son territoire (source de vérité : `tools/territoires.json`, vérifiée en CI).
 
-| Agent          | Territoire                                                                                                                                                             |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| game-designer  | `docs/game-design.md`, `packages/content`, `tools/simulateur`                                                                                                          |
-| gameplay       | `packages/game-core`, `packages/protocol`                                                                                                                              |
-| artiste-3d     | `apps/web/src/scene`, `apps/web/public/modeles`, `tools/meshy`                                                                                                         |
-| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`, `farm/`, `packages/navigateur`, icône (`apps/web/public/icones`), sons (`apps/web/public/sons`, `tools/sons`) |
-| mini-jeux      | `apps/web/src/minigames`                                                                                                                                               |
-| backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                                                                                   |
-| metal          | `apps/metal`, `tools/metal` (le jeu Popcorn Metal, voir `docs/decisions/0005-popcorn-metal.md`)                                                                        |
-| pop            | `apps/pop`, `tools/pop` (le jeu Popcorn Pop, voir `docs/decisions/0006-popcorn-pop.md`)                                                                                |
-| guard          | `apps/guard`, `tools/guard` (le jeu Popcorn Guard, voir `docs/decisions/0008-popcorn-guard.md`)                                                                        |
-| devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`                                                                   |
-| testeur        | `e2e/`, `playwright.config.ts`                                                                                                                                         |
-| chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                                                                           |
+| Agent          | Territoire                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| game-designer  | `docs/game-design.md`, `packages/content`, `tools/simulateur`                                                                                                                              |
+| gameplay       | `packages/game-core`, `packages/protocol`                                                                                                                                                  |
+| artiste-3d     | `apps/web/src/scene`, `apps/web/public/modeles`, `tools/meshy`                                                                                                                             |
+| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`, `farm/`, `packages/navigateur`, `packages/langues`, icône (`apps/web/public/icones`), sons (`apps/web/public/sons`, `tools/sons`) |
+| mini-jeux      | `apps/web/src/minigames`                                                                                                                                                                   |
+| backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                                                                                                       |
+| metal          | `apps/metal`, `tools/metal` (le jeu Popcorn Metal, voir `docs/decisions/0005-popcorn-metal.md`)                                                                                            |
+| pop            | `apps/pop`, `tools/pop` (le jeu Popcorn Pop, voir `docs/decisions/0006-popcorn-pop.md`)                                                                                                    |
+| guard          | `apps/guard`, `tools/guard` (le jeu Popcorn Guard, voir `docs/decisions/0008-popcorn-guard.md`)                                                                                            |
+| devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`                                                                                       |
+| testeur        | `e2e/`, `playwright.config.ts`                                                                                                                                                             |
+| chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                                                                                               |
 
 Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 

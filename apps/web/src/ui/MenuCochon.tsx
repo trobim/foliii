@@ -1,3 +1,4 @@
+import { enPhrase } from '@foliii/langues';
 import { useState, type CSSProperties, type Ref } from 'react';
 import {
   FRUITS,
@@ -474,7 +475,7 @@ export function MenuCochon({
         emoji={emoji}
         texte={nomRecolte}
         nomAccessible={remplir(TEXTES_CULTURES.libelles.donner, {
-          type: nomRecolte.toLowerCase(),
+          type: enPhrase(nomRecolte),
         })}
         conseille={conseille === r.recolte}
         desactive={vide}

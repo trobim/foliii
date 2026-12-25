@@ -1,4 +1,4 @@
-import './chargement.css';
+import { t } from '@foliii/langues';
 
 /** Le temps de voir la guitare prendre feu, même quand tout est déjà sur l'appareil. */
 const DUREE_MIN_MS = 800;
@@ -46,7 +46,7 @@ export async function charger<T>(
     // La guitare s'éteint.
     fini = true;
     chauffer(0);
-    ecran.querySelector('p')!.textContent = 'Le jeu n’arrive pas. Vérifie ta connexion.';
+    ecran.querySelector('p')!.textContent = t('Le jeu n’arrive pas. Vérifie ta connexion.');
     const encore = ecran.querySelector('button')!;
     encore.hidden = false;
     encore.addEventListener('click', () => location.reload());

@@ -5,6 +5,7 @@
   "interface": [
     "apps/web/src/ui/",
     "apps/web/src/App.tsx",
+    "apps/web/src/depart.ts",
     "apps/web/src/style.css",
     "apps/web/index.html",
     "apps/web/farm/",
@@ -14,7 +15,8 @@
     "apps/web/public/sons/",
     "apps/web/public/sw.js",
     "packages/navigateur/",
-    "tools/sons/"
+    "tools/sons/",
+    "packages/langues/"
   ],
   "mini-jeux": ["apps/web/src/minigames/"],
   "metal": ["apps/metal/", "tools/metal/"],

@@ -28,7 +28,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // La scène 3D tourne en WebGL logiciel sur les machines de CI : on leur laisse plus de temps.
   timeout: process.env.CI ? 60_000 : 30_000,
-  use: { baseURL: BASE, storageState: ESSAI_SANS_COMPTE },
+  // Les parcours lisent les textes français ; les autres langues : `e2e/langues.spec.ts`.
+  use: { baseURL: BASE, locale: 'fr-FR', storageState: ESSAI_SANS_COMPTE },
   projects: [
     { name: 'tablette', use: { ...devices['iPad (gen 7)'], browserName: 'chromium' } },
     { name: 'telephone', use: { ...devices['Pixel 7'] } },

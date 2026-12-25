@@ -16,6 +16,7 @@
  * (`parCote` au plus). Les points fixes posés sur un bord de la ferme (le portillon, sur le bord
  * avant) suivent ce bord quand on l'agrandit.
  */
+import { traduire } from '@foliii/langues';
 import type { AchatId } from './marche';
 import { EMPLACEMENTS_VERGER, PARCELLES_POTAGER, type EmplacementBande } from './cultures';
 import { BORNES_GRILLE_MAX } from './placement';
@@ -47,7 +48,7 @@ export const EXTENSIONS = {
  * 2026). C'est le TERRAIN qui est à vendre, jamais un cochon d'Inde : la règle « on confie, on ne
  * vend pas » des textes du marché (TEXTES_MARCHE) vise les cochons d'Inde, d'où ce texte à part.
  */
-export const PANCARTE_TERRAIN = { titre: 'À VENDRE' } as const;
+export const PANCARTE_TERRAIN = traduire({ titre: 'À VENDRE' });
 
 /** Les achats qui sont des extensions (ACHATS dont `ou` vaut 'extension'). */
 export type ExtensionId = Extract<AchatId, 'enclos' | 'potager' | 'verger'>;

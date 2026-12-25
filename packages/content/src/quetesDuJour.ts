@@ -13,6 +13,7 @@
  *   mais pas prise est payée d'office. Le jour suivant en apporte 3 nouvelles.
  */
 
+import { traduireListe } from '@foliii/langues';
 import { FUSEAU_JOUR } from './cadeauJour';
 
 /** Ce qui fait avancer une quête du jour (compté par game-core). */
@@ -51,7 +52,7 @@ export interface QueteDuJour {
  * Les quêtes possibles. Visées : 10 à 20 minutes de jeu pour les 3 (estimation, pas encore
  * mesurée par le simulateur).
  */
-export const QUETES_DU_JOUR: readonly QueteDuJour[] = [
+export const QUETES_DU_JOUR: readonly QueteDuJour[] = traduireListe([
   {
     id: 'repas',
     objectif: 'nourrir',
@@ -108,7 +109,7 @@ export const QUETES_DU_JOUR: readonly QueteDuJour[] = [
     condition: 'toujours',
     consigne: 'Réalise 2 envies de cochons d’Inde.',
   },
-];
+]);
 
 export const REGLES_QUETES_DU_JOUR = {
   /** Quêtes tirées chaque jour (toutes différentes). */

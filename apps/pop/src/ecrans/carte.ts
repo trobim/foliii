@@ -1,3 +1,4 @@
+import { t } from '@foliii/langues';
 import { adresse, paysage, VOLANTS } from '../images';
 import { mondeDe, NIVEAUX_PAR_MONDE, type Monde, type Progression } from '../regles';
 
@@ -112,8 +113,8 @@ export class Carte {
     const graines = p.graines[k - 1] ?? 0;
     const ici = k === p.niveau;
     const nom = graines
-      ? `Niveau ${k}, ${graines} graine${graines > 1 ? 's' : ''} sur 3`
-      : `Niveau ${k}`;
+      ? t('Niveau {k}, {n} {n|graine|graines} sur 3', { k, n: graines })
+      : t('Niveau {n}', { n: k });
     const recolte = [1, 2, 3]
       .map((g) => `<img src="${adresse('graine')}" alt=""${g > graines ? ' class="vide"' : ''} />`)
       .join('');

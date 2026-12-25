@@ -1,3 +1,4 @@
+import { deuxPoints } from '@foliii/langues';
 import { ACHATS, NOURRITURES, TEXTES_MARCHE, type Achat, type AchatId } from '@foliii/content';
 import type { EtatAchat, PrixConfier } from '@foliii/game-core';
 import { Dialogue } from './Dialogues';
@@ -33,7 +34,7 @@ export function BandeauCommande({ prenom, commande, recompense, onAnnuler }: Ban
   return (
     <div className="bandeau-confier" data-testid="bandeau-confier" role="status">
       <p className="bandeau-commande">
-        <strong className="bandeau-nom">{prenom} :</strong> {commande}
+        <strong className="bandeau-nom">{deuxPoints(prenom)}</strong> {commande}
       </p>
       <button
         type="button"

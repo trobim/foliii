@@ -6,6 +6,7 @@
  * Ton 10-13 ans, pas d'émoji système, tous les boutons en un seul mot (règle de Fabio).
  * Modèles : {pseudo} = pseudo d'un copain, {nom} = nom d'un cochon d'Inde, {n} = un nombre.
  * ========================================================================== */
+import { traduire } from '@foliii/langues';
 
 /** Les 6 émojis dessinés qu'on s'envoie entre copains (dessins maison, jamais système). */
 export const EMOJIS_AMIS = ['coeur', 'bravo', 'rire', 'waouh', 'cochon', 'champignon'] as const;
@@ -81,7 +82,7 @@ export const AMIS = {
 } as const;
 
 /** Tous les textes des copains. 70 caractères au plus, boutons et onglets d'un seul mot. */
-export const TEXTES_AMIS = {
+export const TEXTES_AMIS = traduire({
   /** Boutons (un seul mot chacun, règle de Fabio). */
   boutons: {
     visiter: 'Visiter',
@@ -220,4 +221,4 @@ export const TEXTES_AMIS = {
     tropDEmojis: '30 dessins aujourd’hui, c’est le max. À demain !',
     reseau: 'Pas de réseau. Le facteur repassera !',
   },
-} as const;
+});

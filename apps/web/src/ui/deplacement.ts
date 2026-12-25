@@ -11,6 +11,7 @@
  *   (le « click » du navigateur) est avalé : il n'ouvre ni carte d'achat ni fiche ;
  * - objet déjà choisi (mode « posé, ajustable ») : le doigt posé dessus le reprend tout de suite.
  */
+import { deuxPoints } from '@foliii/langues';
 import {
   ACHATS,
   bornesGrille,
@@ -79,7 +80,7 @@ export const TP = {
   deplacer: (objet: ObjetId) =>
     EN_PLUS.deplacer
       ? EN_PLUS.deplacer.replaceAll('{nom}', nomObjet(objet))
-      : `${nomObjet(objet)} : ${TEXTES_PLACEMENT.astuce}`,
+      : deuxPoints(nomObjet(objet), TEXTES_PLACEMENT.astuce),
 } as const;
 
 /* ------------------------------------------------------------------ cases et objets */

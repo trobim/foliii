@@ -12,6 +12,7 @@
  * `[a, b]` : valeur au niveau 0, puis au niveau `niveauMax` (chaque Braise adoptée durcit le jeu).
  * Distances en cases, temps en secondes.
  * ========================================================================== */
+import { traduire } from '@foliii/langues';
 import type { Progression } from './aventureNeige';
 import type { ReglageMonde, TextesMonde } from './mondes';
 
@@ -137,7 +138,7 @@ export const GRIMPE = {
   chances: { fissuree: 0.24, vapeur: 0.2, courant: 0.1, enPlus: 0.6 },
 } as const;
 
-export const TEXTES_VOLCAN: TextesMonde = {
+export const TEXTES_VOLCAN: TextesMonde = traduire({
   libelles: {
     lieu: 'Mont Braise',
     scene: 'Mont Braise, monde Volcan',
@@ -183,10 +184,10 @@ export const TEXTES_VOLCAN: TextesMonde = {
     indiceSauvage: 'Des Braise sauvages se promènent au Mont Braise.',
     indiceHeros: 'Mimou somnole dans le petit cratère du Mont Braise.',
   },
-};
+});
 
 /** Les textes des trois jeux (consignes : 50 caractères au plus). */
-export const TEXTES_JEUX_VOLCAN = {
+export const TEXTES_JEUX_VOLCAN = traduire({
   nom: 'L’aventure du Mont Braise',
   quitter: 'Quitter',
   pierres: {
@@ -233,4 +234,4 @@ export const TEXTES_JEUX_VOLCAN = {
     encore: 'Rien n’est perdu. Mimou veut bien recommencer.',
     noms: ['À gauche', 'Au milieu', 'À droite'],
   },
-} as const;
+});
