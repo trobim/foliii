@@ -63,9 +63,14 @@ describe('les dessins d’un niveau', () => {
     expect(vus.size).toBeGreaterThan(1);
     const chargees = feuillesDe(niveau);
     for (const type of vus) {
-      const nom = Object.keys({ ...commune, ...serre, ...grotte, ...frigo, ...volcan, ...train }).find((n) =>
-        n.startsWith(`${type}-`),
-      );
+      const nom = Object.keys({
+        ...commune,
+        ...serre,
+        ...grotte,
+        ...frigo,
+        ...volcan,
+        ...train,
+      }).find((n) => n.startsWith(`${type}-`));
       expect(chargees).toContain(feuilleDe(nom as NomSprite));
     }
   });
