@@ -1,13 +1,33 @@
 {
- "contexte": "Vertical phone screen of an original children's game.",
+ "contexte": "Artwork for an original children's game (ages 10 to 13). Style: exactly the soft needle-felt plush look of the references: matte wool fibres, chubby round shapes, warm soft light, no outlines, not paper. Popcorn is a guinea pig: white, blue-grey patches around both eyes, white stripe, pink ears and nose, no tail. The popcorn tricycle has exactly three wheels: one at the front, one on each side of the red and white popcorn cart behind Popcorn. ",
  "rendus": [
   {
-   "id": "TRI-11-carte",
+   "id": "TRI-12-gestes",
+   "ratio": "1:1",
+   "references": [
+    "trike-feutrine.png",
+    "../rendus/TRI-8-feutrine-village.png"
+   ],
+   "texte": "One square picture showing four moments of the game, in a 2 by 2 grid of four rounded scenes separated by a cream band, each on the beige felt road with green felt borders, camera from high above as in the SECOND reference, the same tricycle as in the FIRST reference, large in each scene, no text, no interface. Top left: riding straight ahead, calm, popcorn neatly in the cart. Top right: leaning hard in a tight bend, one side wheel lifted off the ground, popcorn sliding to one side of the cart, Popcorn concentrated. Bottom left: slipping on a blue felt puddle, wobbling, some popcorn jumping out, Popcorn wide-eyed, a pigeon delighted with the fallen popcorn. Bottom right: the tricycle has gently tipped over on its side, a soft heap of popcorn everywhere, Popcorn sitting unhurt in the heap, laughing, a popcorn on the head. Funny and kind, never painful."
+  },
+  {
+   "id": "TRI-12-chargement",
    "ratio": "9:16",
    "references": [
-    "../rendus/TRI-10-feutrine-carte.png"
+    "../rendus/TRI-8-feutrine-village.png",
+    "feutrine.png",
+    "logo-pop.png"
    ],
-   "texte": "This is an EDIT of the reference picture, a level map in soft needle felt. Keep everything not mentioned exactly the same, above all every round blank button and the tricycle at exactly the same place. Changes: 1) the road must not end at the top left button: from that button it curves up between the red and white tent and the big wheel, and joins without any gap the beige road that leaves the picture at the top edge. 2) The funfair stands on soft pink felt ground, which melts gradually into green felt at the very top. 3) The ground on both sides around the fir trees is white felt snow everywhere, melting gradually into sand only just above the sea. 4) The night blue fades softly into the snow below and into the pink above, no hard straight lines. Buttons stay blank. No words."
+   "texte": "Loading screen of the game, vertical phone, edge to edge. In the upper third, the logo in puffy felt letters in the same spirit as the logo in the THIRD reference, on two lines, spelled exactly: POPCORN on the first line, TRICYCLE on the second line, slightly curved, cream and red felt with golden stitching, a small tricycle wheel hidden in the design. Below, a front three-quarter view of Popcorn happily pedaling the popcorn tricycle towards us down a flowery felt village road, popcorn flying out of the cart behind, a hedgehog and a frog cheering at the side with striped cones. At the bottom a calm grassy area, empty, for a loading bar, with a thick rounded cream felt bar half filled with golden popcorn. No other words."
+  },
+  {
+   "id": "TRI-12-fin",
+   "ratio": "9:16",
+   "references": [
+    "../rendus/TRI-8-feutrine-village.png",
+    "feutrine.png"
+   ],
+   "texte": "End of level screen of the game, vertical phone, edge to edge. Background: the felt village from high above, softly blurred. In the centre a big cream felt card with rounded corners and stitched edge, about 82% of the width. On the card from top to bottom: three big popcorn pieces in golden felt like three stars, the first two shiny gold, the third one pale grey felt; then Popcorn sitting proudly with a full striped popcorn cone, a hedgehog and a frog hugging Popcorn; then a line with a small striped cone icon and the text 12 / 14; then ONE large green felt button with rounded ends with the word OK in cream. A few felt confetti. No other text, no other button."
   }
  ]
 }
