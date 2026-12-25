@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { creerFerme } from '@foliii/game-core';
 import {
+  ClassementMetalSchema,
   ConflitMetalSchema,
   CreerCompteReponseSchema,
   EnregistrerPartieMetalReponseSchema,
@@ -138,5 +139,61 @@ describe('/api/metal/parties', () => {
     const gros = await envoyer('/1', { ...partie(), poids: 'x'.repeat(9000) });
     expect([gros.statut, gros.corps]).toEqual([413, { erreur: 'partieInvalide' }]);
     expect(await m.lire(m.zoe)).toEqual([]);
+  });
+});
+
+describe('/api/metal/classement', () => {
+  const potager = (score: number) => ({ potager: { medailles: ['fini' as const], score } });
+  const classement = async (m: Awaited<ReturnType<typeof deuxJoueurs>>, jeton: string) =>
+    ClassementMetalSchema.parse(
+      (await appeler(m.app, 'GET', '/api/metal/classement', { jeton })).corps,
+    ).lignes;
+  async function deuxAmis() {
+    const m = await deuxJoueurs();
+    const id = (pseudo: string) =>
+      [...m.depot.joueurs.values()].find((j) => j.pseudo === pseudo)!.id;
+    const demander = () =>
+      appeler(m.app, 'POST', '/api/amis/demandes', { jeton: m.zoe, corps: { pseudo: 'Tom' } });
+    const accepter = () =>
+      appeler(m.app, 'POST', `/api/amis/demandes/${id('Zoe')}/accepter`, { jeton: m.tom });
+    return { ...m, demander, accepter };
+  }
+
+  it('sans session : 401', async () => {
+    const r = await appeler(mondeDeTest().app, 'GET', '/api/metal/classement');
+    expect(r.statut).toBe(401);
+  });
+
+  it('ne montre que moi et mes amis acceptés, sans leur identifiant', async () => {
+    const m = await deuxAmis();
+    await m.ranger(m.tom, 1, partie({ heros: 'chocolat', niveaux: potager(4200) }));
+    const seule = [{ pseudo: 'Zoe', moi: true, records: {} }];
+    expect(await classement(m, m.zoe)).toEqual(seule);
+    await m.demander();
+    expect(await classement(m, m.zoe)).toEqual(seule);
+    expect((await m.accepter()).statut).toBe(200);
+    const brut = await appeler(m.app, 'GET', '/api/metal/classement', { jeton: m.zoe });
+    expect(brut.corps).toEqual({
+      lignes: [
+        ...seule,
+        { pseudo: 'Tom', moi: false, records: { potager: { score: 4200, heros: 'chocolat' } } },
+      ],
+    });
+  });
+
+  it('un score impossible est ramené au plafond', async () => {
+    const m = await deuxAmis();
+    await m.ranger(m.zoe, 1, partie({ niveaux: potager(99_999_999) }));
+    expect((await classement(m, m.zoe))[0]?.records.potager?.score).toBe(200_000);
+  });
+
+  it('garde le meilleur score de toutes les parties, même effacées', async () => {
+    const m = await deuxAmis();
+    const r1 = await m.ranger(m.zoe, 1, partie({ heros: 'chocolat', niveaux: potager(900) }));
+    await m.ranger(m.zoe, 2, partie({ niveaux: potager(300) }));
+    await m.appel(m.zoe, 'DELETE', `/1?revision=${r1}`);
+    expect((await classement(m, m.zoe))[0]?.records).toEqual({
+      potager: { score: 900, heros: 'chocolat' },
+    });
   });
 });

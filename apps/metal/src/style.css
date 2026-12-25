@@ -216,13 +216,31 @@ dl {
   min-width: clamp(230px, 32vw, 340px);
   min-height: clamp(46px, 12.5vh, 72px);
 }
-.coin {
+.coins {
   position: absolute;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 12px;
+}
+.coin {
+  display: flex;
+  gap: 8px;
+  padding: 8px 15px;
   min-width: 0;
   min-height: 44px;
   font-size: clamp(11px, 3vh, 15px);
+}
+
+/* Très petit écran : les deux boutons du coin s'empilent au lieu de couvrir le menu. */
+@media (max-width: 639px) {
+  .coins {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .coin {
+    justify-content: center;
+  }
 }
 
 /* Cadres d'acier : parties et héros. Celui qui est choisi chauffe. */

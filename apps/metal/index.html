@@ -40,7 +40,12 @@
             <img src="./src/menus/images/engrenage.webp" alt="" />OPTIONS
           </button>
         </nav>
-        <a class="plaque coin" href="/" data-fait="partir">CHANGER DE JEU</a>
+        <div class="coins">
+          <button class="plaque coin" type="button" data-fait="records">
+            <img src="./src/menus/images/etoile.webp" alt="" />RECORDS
+          </button>
+          <a class="plaque coin" href="/" data-fait="partir">CHANGER DE JEU</a>
+        </div>
       </section>
 
       <section class="ecran acier" data-ecran="parties" hidden>
@@ -86,7 +91,20 @@
           <button class="plaque" type="button" data-fait="recommencer">AU DÉBUT</button>
           <button class="plaque feu principal" type="button" data-fait="jouer">JOUER</button>
         </footer>
+        <button class="petit etoile" type="button" data-fait="records" aria-label="Records">
+          <img src="./src/menus/images/etoile.webp" alt="" />
+        </button>
         <button class="petit retour" type="button" data-va="titre" aria-label="Retour">
+          &#9664;
+        </button>
+      </section>
+
+      <section class="ecran acier records" data-ecran="records" hidden>
+        <h2>RECORDS</h2>
+        <div class="onglets" id="onglets"></div>
+        <ol id="classement"></ol>
+        <p id="astuce" role="status"></p>
+        <button class="petit retour" type="button" data-fait="retour" aria-label="Retour">
           &#9664;
         </button>
       </section>
