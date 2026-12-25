@@ -9,6 +9,7 @@ import marais from './marais.json';
 import pirates from './pirates.json';
 import serre from './serre.json';
 import train from './train.json';
+import usine from './usine.json';
 import volcan from './volcan.json';
 import { feuilleDe, feuillesDe, type NomSprite } from './sprites';
 import { theme } from './themes';
@@ -33,8 +34,8 @@ describe('les dessins d’un niveau', () => {
   });
 
   it('un nom ne désigne qu’un seul dessin', () => {
-    const noms = [commune, serre, grotte, frigo, volcan, train, pirates, marais].flatMap((f) =>
-      Object.keys(f),
+    const noms = [commune, serre, grotte, frigo, volcan, train, pirates, marais, usine].flatMap(
+      (f) => Object.keys(f),
     );
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
@@ -78,6 +79,7 @@ describe('les dessins d’un niveau', () => {
         ...train,
         ...pirates,
         ...marais,
+        ...usine,
       }).find((n) => n.startsWith(`${type}-`));
       expect(chargees).toContain(feuilleDe(nom as NomSprite));
     }

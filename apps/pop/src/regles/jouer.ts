@@ -24,6 +24,7 @@ export function commencer(niveau: Niveau, coupsEnPlus = 0): Partie {
     alea: niveau.graine,
     prochainId: CASES,
     fin: null,
+    gouter: false,
   };
 }
 
@@ -319,6 +320,16 @@ class Tour {
       if (this.fini) break;
     }
   }
+}
+
+/** Reprend une partie perdue avec quelques coups de plus. */
+export function continuer(partie: Partie, coups: number): Partie {
+  const h = new Hasard(partie.alea);
+  const grille =
+    coupsPossibles(partie.grille).length === 0
+      ? melanger(partie.grille, h, partie.niveau.aliments)
+      : partie.grille;
+  return { ...partie, grille, alea: h.etat, coups, fin: null, gouter: true };
 }
 
 /** Joue un coup. null : cet échange ne donne rien. */

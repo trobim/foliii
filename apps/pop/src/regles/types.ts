@@ -53,6 +53,8 @@ export interface Partie {
   readonly alea: number;
   readonly prochainId: number;
   readonly fin: 'gagne' | 'perdu' | null;
+  /** Un goûter a été mangé pendant cette partie. */
+  readonly gouter: boolean;
 }
 
 export type Effet =

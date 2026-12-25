@@ -147,7 +147,11 @@ export type TypeTir =
   | 'follets'
   | 'flammeche'
   | 'gousse'
-  | 'cri';
+  | 'cri'
+  | 'soupe'
+  | 'fouet'
+  | 'presse'
+  | 'conserve';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -215,6 +219,8 @@ export type Evenement =
   | { type: 'verre'; x: number; y: number; l: number }
   | { type: 'rafale' }
   | { type: 'lave'; x: number; y: number }
+  | { type: 'soupe'; x: number; y: number }
+  | { type: 'presse'; x: number; y: number }
   | { type: 'tampon'; x: number; y: number }
   | { type: 'plouf'; x: number; y: number }
   | { type: 'ressort'; x: number; y: number }

@@ -68,6 +68,10 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   chaudron: { dx: 0, dy: 54, r: 110, c: 'spectre' },
   'citrouilles-pile': { dx: 0, dy: 28, r: 120, c: 'feu' },
   bougie: { dx: 0, dy: 54, r: 80, c: 'feu' },
+  globe: { dx: 0, dy: 100, r: 150, c: 'feu' },
+  pupitre: { dx: -20, dy: 86, r: 90, c: 'spectre' },
+  marmite: { dx: 0, dy: 84, r: 120, c: 'spectre' },
+  'cuve-cuivre': { dx: 4, dy: 82, r: 110, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 

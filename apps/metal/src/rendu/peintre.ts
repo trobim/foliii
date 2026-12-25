@@ -3,6 +3,7 @@ import type { Bonus, Ennemi, Monde, Plateforme } from '../regles';
 import {
   ARME_TENUE,
   avantFlamme,
+  avantPresse,
   bouche,
   BARON,
   BROCOLOSSE,
@@ -25,6 +26,7 @@ import {
   LOCO,
   NAVET,
   porte,
+  PRESSE,
   ROI,
   SOL,
   STALACTITE,
@@ -43,6 +45,7 @@ import {
   dessinerVapeur,
 } from './fusils';
 import { dessinerMer } from './eau';
+import { dessinerCuve, dessinerPresse, dessinerSoupe, dessinerTapis } from './machines';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import { POSES, POSES_BOSS } from './poses';
@@ -186,6 +189,7 @@ export class Peintre {
     if (m.niveau.trou === 'wagons') this.trous(m, cam, roule);
     else if (m.niveau.trou === 'mer') this.bras(m, cam);
     else this.boue(m, cam, decor.flaque);
+    this.tapis(m, cam);
     this.ressorts(m, cam);
     this.flammes(m, cam);
     this.stalactites(m, cam, decor.pendu);
@@ -306,6 +310,22 @@ export class Peintre {
     this.ctx.globalAlpha = Math.min(1, (x - zone.x) / 160, (zone.x + zone.l - x) / 160);
     this.ctx.drawImage(voile, 0, 0, voile.width * 4, HAUTEUR_VUE);
     this.ctx.globalAlpha = 1;
+  }
+
+  /** Les tapis roulants et, au plafond, les presses qui attendent leur tour. */
+  private tapis(m: Monde, cam: number): void {
+    const l = this.toile.width;
+    for (const t of m.niveau.tapis ?? [])
+      if (t.x < cam + l && t.x + t.l > cam) dessinerTapis(this.ctx, this.p, t, m.t);
+    for (const { x, decalage } of m.niveau.presses ?? [])
+      if (visible(x, cam, l)) this.presse(x, avantPresse(m, { decalage }));
+  }
+
+  private presse(x: number, avant: number, descend = 0): void {
+    dessinerPresse(this.ctx, this.p, x, avant, descend);
+    if (avant > PRESSE.alerte || avant < 0) return;
+    this.repere(x, avant);
+    this.eclairer(x, SOL - 90, 90);
   }
 
   /** Les champignons ressorts : ils s'écrasent quand on retombe dessus. */
@@ -479,6 +499,10 @@ export class Peintre {
     const { ctx } = this;
     for (const b of m.niveau.boue) {
       if (b.x > cam + this.toile.width || b.x + b.l < cam) continue;
+      if (m.niveau.lave === 'soupe') {
+        dessinerCuve(ctx, b, m.t);
+        continue;
+      }
       for (let i = 0; i < b.l; i += 4) {
         const epais = Math.min(1, Math.min(i, b.l - 4 - i) / 26);
         const h = Math.round(3 + epais * 9);
@@ -861,6 +885,26 @@ export class Peintre {
       } else if (t.type === 'charbon') {
         this.charbon(t.x, t.y, t.vx === 0 && t.y >= SOL - CHARBON.h, t.reste);
         if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'soupe') {
+        this.eclairer(t.x, t.y, 50, this.spectre);
+        dessinerSoupe(ctx, p, t, CHARBON.h);
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'fouet') {
+        this.eclairer(t.x, t.y, 34);
+        poser(ctx, p, 'fouet', t.x, t.y, { angle: t.reste * 0.35 });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'presse') {
+        const avant = t.reste - PRESSE.pose - PRESSE.monte;
+        // Elle arrive de tout en haut, et y retourne.
+        const debut = Math.max(0, avant - PRESSE.chute - PRESSE.alerte + 24) * 8;
+        this.presse(t.x, avant, debut + Math.max(0, 20 - t.reste) * 8);
+      } else if (t.type === 'conserve') {
+        this.eclairer(t.x, t.y, 34);
+        // Autour de son milieu, et blanche comme tous nos tirs.
+        const angle = t.reste * 0.3;
+        const [dx, dy] = [-Math.sin(angle) * 10, Math.cos(angle) * 10];
+        const o = { angle, echelleX: 0.5, echelleY: 0.5, teinte: 'blanc' as const };
+        poser(ctx, p, 'soldat-ferme', t.x + dx, t.y + dy, o);
       } else if (t.type === 'tonneau')
         poser(ctx, p, 'tonneau', t.x, t.y, { angle: t.x / TONNEAU.r, teinte: 'normal' });
       else if (t.type === 'crochet') this.crochet(t.x, t.y, trouverBoss(m));
@@ -1133,7 +1177,8 @@ export class Peintre {
     }
     if (e.type === 'fantome') return this.fantome(e);
     if (POSES_BOSS[e.type]) return this.boss(e, POSES_BOSS[e.type]!);
-    const vole = ['piment', 'ail', 'vampire', 'follet'].includes(e.type) || e.etat === 'balance';
+    const vole =
+      ['piment', 'ail', 'vampire', 'follet', 'batteur'].includes(e.type) || e.etat === 'balance';
     this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= CIME && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
     const o: OptionsSprite = { retourne: e.dir < 0, teinte: e.touche > 3 ? 'blanc' : 'normal' };

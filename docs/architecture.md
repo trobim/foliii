@@ -3,7 +3,7 @@
 ```
 Tablette ──► Vercel : le jeu (apps/web, fichiers statiques)
          ──► Vercel : Popcorn Metal sous /metal/ (apps/metal, fichiers statiques ; parties via /api/metal)
-         ──► Vercel : Popcorn Pop sous /pop/ (apps/pop, fichiers statiques ; progression sur l'appareil)
+         ──► Vercel : Popcorn Pop sous /pop/ (apps/pop, fichiers statiques ; progression, loto et classement via /api/pop)
          ──► Vercel : Popcorn Guard sous /guard/ (apps/guard, fichiers statiques ; progression sur l'appareil)
     │
     ├──► Vercel Functions : /api/* → api/index.ts → apps/api (Hono) + game-core ──► Supabase Postgres

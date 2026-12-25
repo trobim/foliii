@@ -46,8 +46,12 @@ export interface Niveau {
   /** Là où souffle le blizzard ; `force` en pixels par pas, négative contre la marche. */
   rafales?: { x: number; l: number; force: number }[];
   boue: { x: number; l: number }[];
-  /** Les flaques sont de la lave : elles brûlent et font rebondir. */
-  lave?: boolean;
+  /** Les flaques sont de la lave, ou de la soupe bouillante : elles brûlent et font rebondir. */
+  lave?: true | 'soupe';
+  /** Tapis roulants : `v` pixels par pas, négatif contre la marche. Ils emportent tout. */
+  tapis?: { x: number; l: number; v: number }[];
+  /** Presses du plafond ; `decalage` (en pas) les désaccorde. */
+  presses?: { x: number; decalage: number }[];
   /**
    * Les flaques sont des trous : entre deux wagons on se cogne aux tampons, entre deux navires on
    * boit la tasse. On y laisse une vie, et on rebondit toujours.

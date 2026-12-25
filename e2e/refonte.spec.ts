@@ -797,8 +797,20 @@ test.describe('Panneaux ouverts : aucun ne recouvre un contrôle', () => {
     await ouvrir(page);
     await bouton(page, 'Réglages').click();
     await expect(page.getByRole('dialog', { name: 'Réglages' })).toBeVisible();
+    // Fenêtre ouverte : Tab et Maj+Tab restent dedans, jamais sur un bouton caché derrière.
+    const dedans = () =>
+      page
+        .getByRole('dialog', { name: 'Réglages' })
+        .evaluate((d) => d !== document.activeElement && d.contains(document.activeElement));
+    for (const touche of ['Shift+Tab', 'Tab'])
+      for (let i = 0; i < 25; i++) {
+        await page.keyboard.press(touche);
+        expect(await dedans(), `${touche} ${i + 1}`).toBe(true);
+      }
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Réglages' })).toHaveCount(0);
+    // Le clavier repart du bouton qui avait ouvert la fenêtre.
+    await expect(bouton(page, 'Réglages')).toBeFocused();
     const nettoyer = bouton(page, 'Nettoyer');
     for (let i = 0; i < 60; i++) {
       if (await nettoyer.evaluate((el) => el === document.activeElement)) break;

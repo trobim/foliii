@@ -1,5 +1,5 @@
 import type { Ennemi, TypeEnnemi } from '../regles';
-import { CANONNIER, ENNEMIS, FOLLET } from '../regles';
+import { BATTEUR, CANONNIER, CHEF, ENNEMIS, FOLLET, MIXEUR, SOLDAT } from '../regles';
 import type { OptionsSprite } from './sprites';
 
 /** Ce qui change dans le dessin d'un légume : sa pose, et un tremblement avant d'attaquer. */
@@ -68,6 +68,29 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     if (e.vx !== 0 && e.t % 18 < 9) o.echelleY = 0.95;
     return { pose: e.vx === 0 ? 'a' : pas(e, 9) };
   },
+  chef(e, o) {
+    if (e.etat === 'lance') {
+      if (e.t >= CHEF.visee) return { pose: 'attaque' };
+      o.echelleY = 0.92;
+      return { pose: 'b', dx: tremble(e) };
+    }
+    if (e.vx !== 0 && e.t % 16 < 8) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 8) };
+  },
+  soldat(e) {
+    // Dans sa boîte, il tremble de plus en plus fort avant de sauter.
+    if (e.etat === 'elan') return { pose: 'ferme', dx: tremble(e, e.t > SOLDAT.ferme / 2 ? 2 : 1) };
+    if (e.etat === 'bond') return { pose: 'ferme' };
+    return { pose: e.etat === 'attente' ? 'aie' : pas(e, 8) };
+  },
+  batteur(e) {
+    if (e.etat === 'lance')
+      return {
+        pose: e.t < BATTEUR.visee ? 'attaque' : 'a',
+        dx: e.t < BATTEUR.visee ? tremble(e) : 0,
+      };
+    return { pose: pas(e, 4) };
+  },
 };
 
 /** La pose de chaque boss du monde 2 ; `furieux` à moins de la moitié de sa vie. */
@@ -82,6 +105,13 @@ export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) 
     if (e.etat === 'tombe' || e.etat === 'pose') return 'boule';
     if (e.etat === 'rugit') return e.t < 45 ? 'aspire' : 'hurle';
     if (e.etat === 'lance') return 'aspire';
+    return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
+  },
+  mixeur(e, visee) {
+    if (e.etat === 'aspire' || (e.etat === 'lance' && e.t > MIXEUR.visee / 2)) return 'ouvert';
+    if (e.etat === 'frappe')
+      return !visee && (e.t - MIXEUR.visee) % MIXEUR.ecartOndes < 26 ? 'frappe' : 'leve';
+    if (e.etat === 'rugit') return 'leve';
     return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
   },
 };
