@@ -1,4 +1,5 @@
 import '@fontsource-variable/nunito';
+import { garderAJour } from '@foliii/navigateur';
 import './style.css';
 import { dessinerCarte, recentrer } from './ecrans';
 import { adresse, charger, type NomImage } from './images';
@@ -28,6 +29,11 @@ const fenetre = $<HTMLDialogElement>('#fenetre');
 const ecrans = ['chargement', 'carte', 'jeu'] as const;
 let progression = lireProgression();
 let niveau: Niveau | null = null;
+
+/** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
+const version = garderAJour({
+  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+});
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Awaited<ReturnType<typeof charger>>> {
@@ -208,6 +214,7 @@ function voirCarte(): void {
   $('#total').innerHTML = `${image('grain')}<b>${total}</b>`;
   montrer('carte');
   dessinerCarte($('#chemin'), progression, lancer);
+  version.arrivee();
 }
 
 function lancer(numero: number): void {

@@ -21,6 +21,7 @@ import {
   type Sens,
 } from './regles';
 import { Sons } from './sons';
+import { garderAJour } from '@foliii/navigateur';
 import { stockage } from './stockage';
 import {
   LOTO,
@@ -48,6 +49,12 @@ const compte = new Compte(stockage, (...a) => fetch(...a));
 let niveau: Niveau | null = null;
 /** Le jour du puzzle en cours ; null : un niveau de la carte. */
 let puzzle: string | null = null;
+
+/** Nouvelle version du jeu : jamais pendant un niveau, seulement au chargement ou sur la carte. */
+const version = garderAJour({
+  calme: () => !fenetre.open && (!$('#chargement').hidden || !$('#carte').hidden),
+  avant: () => compte.synchroniser(),
+});
 
 /** Une image perdue en route : on propose de réessayer, au lieu de rester bloqué. */
 async function chargerOuReessayer(): Promise<Awaited<ReturnType<typeof charger>>> {
@@ -152,6 +159,7 @@ function voirCarte(): void {
   montrer('carte');
   carte.montrer(vue());
   compter();
+  version.arrivee();
   preparer(vue().niveau);
 }
 const vue = (): Progression =>
