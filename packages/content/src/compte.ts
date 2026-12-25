@@ -203,8 +203,6 @@ export const TEXTES_COMPTE = {
    * Compte obligatoire (décision de Fabio, 12 décembre 2026).
    */
   accueil: {
-    /** Bouton de l'écran d'accueil, une fois la ferme chargée (un mot). */
-    jouer: 'Jouer',
     /** Sous la barre de chargement, pendant le chargement. */
     chargement: 'Chargement…',
     /** Nom accessible de la barre de chargement. */
@@ -212,7 +210,7 @@ export const TEXTES_COMPTE = {
     /** Titre (nom accessible) de la page de connexion. */
     connexion: 'Connexion',
     /** Bulle de Piquou sur la page de connexion. */
-    bulle: 'Ta ferme t’attend !',
+    bulle: 'Tes jeux t’attendent !',
     /** Sous la carte de connexion : pas de compte sans invitation. */
     sansInvitation: 'Pas encore de code ? Demande-le à l’adulte qui t’invite.',
   },

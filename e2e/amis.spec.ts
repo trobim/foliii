@@ -363,7 +363,7 @@ async function monter(page: Page, serveur: FauxCopains | null, ferme?: object) {
     [CLE_FERME, CLE_COMPTE, CLE_ESSAI, JSON.stringify(local), MOI, serveur !== null],
   );
   if (serveur) await serveur.installer(page);
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(page.locator('canvas')).toBeVisible();
   await expect(bouton(page, 'Popcorn')).toBeAttached();
 }
@@ -1124,7 +1124,7 @@ test.describe('CSP de vercel.json', () => {
       if (r.request().resourceType() === 'document')
         reponses.push(r.headers()['content-security-policy'] ?? '');
     });
-    await page.goto('/');
+    await page.goto('/farm/');
     await expect(page.locator('canvas')).toBeVisible();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
     // On joue un peu : un câlin, la boîte aux lettres.

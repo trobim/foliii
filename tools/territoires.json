@@ -7,6 +7,7 @@
     "apps/web/src/App.tsx",
     "apps/web/src/style.css",
     "apps/web/index.html",
+    "apps/web/farm/",
     "apps/web/public/sons/",
     "apps/web/public/sw.js",
     "apps/web/src/serviceWorker.ts",

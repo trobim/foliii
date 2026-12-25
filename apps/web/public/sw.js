@@ -2,13 +2,13 @@
  * Jeu léger : le jeu gardé sur l'appareil (service worker, sans bibliothèque).
  * - Code et styles (/assets/, noms avec empreinte) : pris dans le cache, jamais périmés.
  * - Modèles 3D et sons : pris dans le cache tout de suite, puis rafraîchis en arrière-plan.
- * - Page d'accueil : réseau d'abord (toujours la dernière version), cache si pas de réseau.
+ * - Pages (/ et /farm/, gardées chacune sous son adresse) : réseau d'abord (toujours la dernière version), cache si pas de réseau.
  * - API et tout le reste : jamais mis en cache.
  */
 const CACHE = 'foliii-v1';
 /** Au-delà, les plus anciens fichiers de code (versions précédentes du jeu) sont oubliés. */
 const MAX_ASSETS = 40;
-/** Page d'accueil : au-delà de ce délai sans réponse du réseau, on prend celle du cache. */
+/** Une page : au-delà de ce délai sans réponse du réseau, on prend celle du cache. */
 const DELAI_RESEAU_MS = 4000;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -77,16 +77,17 @@ async function cacheEtRafraichir(event, req) {
 }
 
 async function reseauDAbord(req) {
+  const page = new URL(req.url).pathname.startsWith('/farm') ? '/farm/' : '/';
   const cache = await caches.open(CACHE);
   try {
     const rep = await Promise.race([
       fetch(req),
       new Promise((_, rejet) => setTimeout(() => rejet(new Error('lent')), DELAI_RESEAU_MS)),
     ]);
-    if (rep.status === 200) cache.put('/', rep.clone());
+    if (rep.status === 200) cache.put(page, rep.clone());
     return rep;
   } catch (e) {
-    const trouve = await cache.match('/');
+    const trouve = await cache.match(page);
     if (trouve) return trouve;
     throw e;
   }

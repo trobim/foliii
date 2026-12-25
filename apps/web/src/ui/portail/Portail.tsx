@@ -1,0 +1,61 @@
+import { useEffect, useMemo, useReducer, useState } from 'react';
+import { creerFerme } from '@foliii/game-core';
+import { essaiSansCompte, lireDernierJoueur } from '../compte';
+import { ecrireFermeForcee, lireFerme, type Stockage } from '../sauvegarde';
+import { creerSynchro } from '../useSynchro';
+import { noterBienvenue } from './bienvenue';
+import { ChoixJeu } from './ChoixJeu';
+import { Connexion } from './Connexion';
+
+const maintenant = () => Date.now();
+
+/**
+ * Page des jeux Foliii (demande de Fabio, 25 décembre 2026) : on entre dans son compte (ou on le
+ * crée), puis on choisit son jeu. Elle ne fait tourner aucune ferme : elle note le compte sur
+ * l'appareil avec les mêmes règles que le jeu (synchro.ts), et la ferme se rattache à son
+ * ouverture.
+ */
+export function Portail({ stockage }: { stockage: Stockage }) {
+  const [, rafraichir] = useReducer((n: number) => n + 1, 0);
+  const [api, synchro] = useMemo(
+    () =>
+      creerSynchro(
+        stockage,
+        () => lireFerme(stockage) ?? creerFerme(maintenant()),
+        (ferme) => ecrireFermeForcee(stockage, ferme),
+        rafraichir,
+      ),
+    [stockage],
+  );
+  const [essai] = useState(() => essaiSansCompte(stockage));
+  // Retour du navigateur depuis un jeu : la page revient telle quelle, le compte a pu changer.
+  useEffect(() => {
+    window.addEventListener('pageshow', rafraichir);
+    return () => window.removeEventListener('pageshow', rafraichir);
+  }, []);
+  const { joueur } = synchro;
+
+  if (joueur === null && !essai) {
+    return (
+      <Connexion
+        api={api}
+        fermeLocale={() => synchro.fermePourNouveauCompte()}
+        sessionFinie={lireDernierJoueur(stockage) !== null}
+        onCree={(r) => {
+          noterBienvenue('creation');
+          synchro.compteCree(r.session, r.joueur, r.ferme, r.revision);
+        }}
+        onEntre={(r) => {
+          noterBienvenue('entree');
+          synchro.noterEntree(r.session, r.joueur);
+        }}
+      />
+    );
+  }
+  return (
+    <ChoixJeu
+      pseudo={joueur?.pseudo ?? null}
+      onSortir={() => void synchro.sortir({ viderAppareil: true })}
+    />
+  );
+}

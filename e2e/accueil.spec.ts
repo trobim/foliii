@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test("l'écran d'accueil montre Popcorn et Chocolat", async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/farm/');
   // Le titre est pour les lecteurs d'écran : à l'œil, la ferme suffit (retour de Fabio).
-  const titre = page.getByRole('heading', { level: 1, name: 'Guinea Pig Foliii' });
+  const titre = page.getByRole('heading', { level: 1, name: 'Popcorn Farm' });
   await expect(titre).toBeAttached();
   expect((await titre.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
   await expect(page.locator('canvas')).toBeVisible();
@@ -26,7 +26,7 @@ test("l'écran d'accueil montre Popcorn et Chocolat", async ({ page }) => {
 });
 
 test("l'écran d'accueil n'a pas de problème d'accessibilité grave", async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(page.locator('canvas')).toBeVisible();
   const r = await new AxeBuilder({ page }).analyze();
   expect(r.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);

@@ -383,6 +383,27 @@ describe('synchro : hors ligne', () => {
     expect(m.locale()).toEqual(creerFerme(m.synchro['d'].maintenant()));
   });
 
+  it('« Jeux » : l’action en attente part et la révision est notée avant de changer de page', async () => {
+    const m = monter();
+    const avant = lireCompte(m.stockage)!.revision!;
+    m.jouer({ ...m.locale(), pieces: 54 });
+    await m.synchro.finir();
+    expect(m.envois).toHaveLength(1);
+    expect(lireCompte(m.stockage)).toMatchObject({ enAttente: false });
+    expect(lireCompte(m.stockage)!.revision).toBeGreaterThan(avant);
+  });
+
+  it('entrer sur la page des jeux note le compte sans toucher à la ferme ni au serveur', () => {
+    const m = monter({ locale: creerFerme(T0) });
+    const { session, joueur } = lireCompte(m.stockage)!;
+    m.synchro.sortir();
+    const ferme = m.locale();
+    m.synchro.noterEntree(session, joueur);
+    expect(lireCompte(m.stockage)).toMatchObject({ joueur, revision: null, enAttente: false });
+    expect(m.locale()).toEqual(ferme);
+    expect(m.envois).toEqual([]);
+  });
+
   it('Sortir en vidant l’appareil, ferme neuve : pas de copie de secours inutile', () => {
     const m = monter({ locale: creerFerme(T0) });
     m.synchro.sortir({ viderAppareil: true });

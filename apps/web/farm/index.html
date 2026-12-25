@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#8fd16a" />
+    <title>Popcorn Farm</title>
+  </head>
+  <body>
+    <!--
+      Accueil montré AVANT le code du jeu (demande de Fabio, 13 décembre 2026) : l'image d'abord,
+      seule ; la barre (invisible ici, elle garde juste sa place) vient avec le code. Mêmes
+      classes que l'écran d'accueil de React (ui/Accueil.tsx), qui prend sa place sans que rien
+      ne bouge et la retire (ui/chargement.ts).
+    -->
+    <div id="accueil-statique" class="page-accueil accueil" aria-hidden="true">
+      <img
+        class="accueil-fond"
+        src="/src/ui/images/accueil-fond.webp"
+        alt=""
+        fetchpriority="high"
+        decoding="sync"
+      />
+      <div class="accueil-bas accueil-bas-cache">
+        <div class="accueil-barre"></div>
+        <p class="accueil-chargement"></p>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

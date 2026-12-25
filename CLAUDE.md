@@ -4,7 +4,8 @@ Lis ce fichier en entier avant toute tâche.
 
 ## Le jeu en 5 lignes
 
-Jeu de gestion de ferme de cochons d'Inde, imaginé par Fabio et son fils.
+**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`. Chaque jeu ne charge que ses fichiers.
+Popcorn Farm : jeu de gestion de ferme de cochons d'Inde, imaginé par Fabio et son fils.
 On commence avec une petite cabane et 2 cochons d'Inde (Mimou et Poupi), on les nourrit et on les fait se reproduire.
 Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la ferme. Des croisements donnent des raretés à collectionner dans un carnet.
 4 mondes : Neige (Poupi, glace), Volcan (Mimou, feu), Espace (Popcorn, vol), Jungle (Chocolat, nature). Mascotte : un cactus kawaii.
@@ -19,7 +20,7 @@ Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renommen
 | But                      | Commande                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------- |
 | Installer                | `pnpm install`                                                                        |
-| Lancer le jeu + l'API    | `pnpm dev` (jeu sur http://localhost:5173, API sur :8787)                             |
+| Lancer le jeu + l'API    | `pnpm dev` (page des jeux sur http://localhost:5173, ferme sur /farm/, API sur :8787) |
 | Tests unitaires          | `pnpm test` (ou `pnpm --filter @foliii/game-core test`)                               |
 | Types                    | `pnpm typecheck`                                                                      |
 | Lint                     | `pnpm lint`                                                                           |
@@ -46,17 +47,17 @@ Avant de lire des fichiers entiers : `docs/carte-du-code.md` (sujet → fichiers
 
 Chaque agent constructeur ne modifie que son territoire (source de vérité : `tools/territoires.json`, vérifiée en CI).
 
-| Agent          | Territoire                                                                                           |
-| -------------- | ---------------------------------------------------------------------------------------------------- |
-| game-designer  | `docs/game-design.md`, `packages/content`, `tools/simulateur`                                        |
-| gameplay       | `packages/game-core`, `packages/protocol`                                                            |
-| artiste-3d     | `apps/web/src/scene`, `apps/web/public/modeles`, `tools/meshy`                                       |
-| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`, sons (`apps/web/public/sons`, `tools/sons`) |
-| mini-jeux      | `apps/web/src/minigames`                                                                             |
-| backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                 |
-| devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation` |
-| testeur        | `e2e/`, `playwright.config.ts`                                                                       |
-| chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                         |
+| Agent          | Territoire                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| game-designer  | `docs/game-design.md`, `packages/content`, `tools/simulateur`                                                 |
+| gameplay       | `packages/game-core`, `packages/protocol`                                                                     |
+| artiste-3d     | `apps/web/src/scene`, `apps/web/public/modeles`, `tools/meshy`                                                |
+| interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`, `farm/`, sons (`apps/web/public/sons`, `tools/sons`) |
+| mini-jeux      | `apps/web/src/minigames`                                                                                      |
+| backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                          |
+| devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`          |
+| testeur        | `e2e/`, `playwright.config.ts`                                                                                |
+| chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                  |
 
 Contrôleurs (ne modifient pas le code) : relecteur, gardien-enfants, securite.
 

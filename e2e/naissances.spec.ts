@@ -76,7 +76,7 @@ async function poserLesAstuces(page: Page) {
 async function ouvrir(page: Page) {
   await poserLesAstuces(page);
   await page.clock.install({ time: DEPART });
-  await page.goto('/');
+  await page.goto('/farm/');
   await expect(bouton(page, 'Popcorn')).toBeAttached();
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -945,7 +945,7 @@ test.describe('Le nid douillet à préparer', () => {
     // Temps réel (les défis durent 8 ou 15 s) : une horloge truquée rejouerait des centaines d'images.
     // Le pas de temps d'un défi est plafonné par image : sur un WebGL logiciel (CI), il dure plus longtemps.
     test.setTimeout(120_000);
-    await page.goto('/');
+    await page.goto('/farm/');
     await expect(bouton(page, 'Chocolat')).toBeAttached();
     await appuyer(nidClavier(page));
     await menuNid(page, 'Nid douillet tout plat')
@@ -1804,7 +1804,7 @@ test.describe('Séance « enfant » du nid', () => {
     await passerLeTemps(page, 0.2);
     const autre = await context.newPage();
     await autre.clock.install({ time: DEPART });
-    await autre.goto('/');
+    await autre.goto('/farm/');
     await expect(autre.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
     await appuyer(autre.getByRole('button', { name: 'Le nid douillet', exact: true }));
     await expect(autre.getByRole('status', { name: 'Le cactus' })).toContainText(

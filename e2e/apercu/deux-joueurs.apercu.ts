@@ -119,7 +119,7 @@ async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 
     // La barre d'outils vercel.live des aperçus est bloquée par notre CSP : attendu, pas le jeu.
     if (m.type() === 'error' && !m.text().includes('vercel.live')) erreurs.push(m.text());
   });
-  await page.goto('/');
+  await page.goto('/farm/');
   await passerAccueil(page);
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();

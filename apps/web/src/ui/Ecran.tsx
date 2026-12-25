@@ -10,6 +10,7 @@ import {
 import { Canvas } from '@react-three/fiber';
 import {
   ACHATS,
+  ADRESSE_PORTAIL,
   NEIGE,
   CACHE_CACHE,
   POTS,
@@ -139,8 +140,9 @@ import { Admin } from './Admin';
 import { Avis } from './Avis';
 import { ChoixFerme } from './ChoixFerme';
 import { Compte } from './Compte';
-import { EcranAccueil, PageConnexion } from './Accueil';
-import { retirerAccueilStatique, useModelesCalmes } from './chargement';
+import { EcranAccueil } from './Accueil';
+import { prendreBienvenue } from './portail/bienvenue';
+import { retirerAccueilStatique } from './chargement';
 import { essaiSansCompte, essaiSansTuto } from './compte';
 import {
   BandeauTuto,
@@ -335,6 +337,16 @@ const DUREE_SALUTATION_MS = 10_000;
 const DUREE_BULLE_MS = 5000;
 /** Chaque annonce de Piquou (naissance, page du carnet…) reste ce temps, puis laisse la suivante. */
 const DUREE_ANNONCE_MS = 4500;
+
+/** « Sortir », « Jeux » : au plus ce temps pour finir d'envoyer la ferme avant de changer de page. */
+const ATTENTE_DEPART_MS = 3000;
+
+/** Fait `suite` quand `envoi` est fini (réussi ou non), ou après ATTENTE_DEPART_MS. */
+const apres = (envoi: Promise<unknown>, suite: () => void) =>
+  Promise.race([
+    envoi.catch(() => {}),
+    new Promise((fin) => window.setTimeout(fin, ATTENTE_DEPART_MS)),
+  ]).then(suite);
 
 /** Graine de hasard du nid préparé (l'interface la tire, game-core s'en sert). */
 const graineAuHasard = () => Math.floor(Math.random() * 2 ** 31);
@@ -553,22 +565,24 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [visite, setVisite] = useState<EtatVisite | null>(null);
   const [envoiEmoji, setEnvoiEmoji] = useState(false);
   /**
-   * Écran d'accueil (chargement de la ferme), puis page de connexion tant qu'aucun compte n'est
-   * ouvert sur l'appareil : sans compte, on ne joue pas (décision de Fabio, 12 décembre 2026).
+   * Écran d'accueil (chargement de la ferme). Sans compte ouvert sur l'appareil (jamais entré,
+   * sorti, session expirée), on ne joue pas : retour à la page des jeux, qui demande le compte.
    * Les parcours automatiques du jeu sautent les deux (voir `essaiSansCompte`).
    */
   const [essai] = useState(() => essaiSansCompte(stockage));
   const [accueil, setAccueil] = useState(!essai);
-  /**
-   * Juste après « Entrer » ou « Créer » : la page de connexion reste (son bouton occupé) le
-   * temps que la ferme du compte arrive et que ses modèles 3D (grande cabane…) soient chargés.
-   * On entre dans une ferme déjà complète, sans rien qui apparaisse après coup.
-   */
-  const [entree, setEntree] = useState(false);
-  const modelesCalmes = useModelesCalmes(compte.lue);
-  // Session refusée pendant la lecture (joueur remis à null) : la page redevient utilisable.
-  if (entree && compte.lue && (compte.joueur === null || modelesCalmes)) setEntree(false);
-  const connexion = !essai && !accueil && (compte.joueur === null || entree);
+  const departVersJeux = !essai && compte.joueur === null;
+  /** Dernier envoi de la ferme après « Sortir » : il se finit avant de changer de page. */
+  const dernierEnvoi = useRef<Promise<unknown>>(Promise.resolve());
+  useEffect(() => {
+    if (departVersJeux) void apres(dernierEnvoi.current, () => location.replace(ADRESSE_PORTAIL));
+  }, [departVersJeux]);
+  const pseudo = compte.joueur?.pseudo ?? null;
+  const entrerDansLaFerme = useCallback(() => {
+    setAccueil(false);
+    const mot = prendreBienvenue();
+    if (mot && pseudo) dire(remplir(TEXTES.compte.bienvenue[mot], { pseudo }));
+  }, [pseudo, dire]);
   // Parcours automatiques (pas d'accueil) : l'image d'index.html s'en va tout de suite.
   useEffect(() => {
     if (!accueil) retirerAccueilStatique();
@@ -2184,7 +2198,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const tutoPossible =
     !sansTuto &&
     !accueil &&
-    !connexion &&
+    !departVersJeux &&
     compte.choix === null &&
     !enVisite &&
     lieu === 'ferme' &&
@@ -2263,7 +2277,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     cartePoupi ||
     rangerId !== null ||
     accueil ||
-    connexion ||
+    departVersJeux ||
     carteBienvenue ||
     carteProposition ||
     guideOuvert ||
@@ -2954,10 +2968,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onCompte={() => ouvrirCarteCompte('compte')}
           onAvis={() => ouvrirCarteCompte('avis')}
           onAdmin={() => ouvrirCarteCompte('admin')}
+          onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
           onTuto={tutoRevoir}
           onSortir={() => {
             // Compte obligatoire : la ferme reste dans le compte, l'appareil repart à neuf.
-            compte.sortir({ viderAppareil: !essai });
+            dernierEnvoi.current = compte.sortir({ viderAppareil: !essai });
             setReglagesOuverts(false);
             dire(TEXTES.compte.bienvenue.sortie);
           }}
@@ -3483,29 +3498,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onFermer={() => setSansCompte(false)}
         />
       )}
-      {connexion && (
-        <PageConnexion
-          api={compte.api}
-          fermeLocale={compte.fermePourNouveauCompte}
-          attente={entree}
-          onCree={(r) => {
-            setEntree(true);
-            compte.compteCree(r.session, r.joueur, r.ferme, r.revision);
-            dire(remplir(TEXTES.compte.bienvenue.creation, { pseudo: r.joueur.pseudo }));
-          }}
-          onEntre={(r) => {
-            setEntree(true);
-            dire(remplir(TEXTES.compte.bienvenue.entree, { pseudo: r.joueur.pseudo }));
-            void compte.compteEntre(r.session, r.joueur);
-          }}
-        />
-      )}
+      {departVersJeux && !accueil && <div className="page-accueil" aria-hidden="true" />}
       {accueil && (
-        <EcranAccueil
-          onJouer={() => setAccueil(false)}
-          sauvegarde={compte.lue}
-          effets={reglages.effets}
-        />
+        <EcranAccueil onPret={entrerDansLaFerme} sauvegarde={compte.lue} effets={reglages.effets} />
       )}
 
       {carnet && (

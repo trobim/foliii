@@ -28,7 +28,9 @@ export interface CompteEcran {
   compteCree: (session: Session, joueur: Joueur, ferme: unknown, revision: number) => void;
   compteEntre: (session: Session, joueur: Joueur) => Promise<void>;
   choisir: (garder: 'compte' | 'appareil') => Promise<void>;
-  sortir: (options?: { viderAppareil?: boolean }) => void;
+  /** Envoie ce qui attend et note la réponse, avant de changer de page. */
+  finir: () => Promise<void>;
+  sortir: (options?: { viderAppareil?: boolean }) => Promise<unknown>;
   /** Ferme à envoyer à la création d'un compte (neuve si elle appartient à un autre joueur). */
   fermePourNouveauCompte: () => Ferme;
   /** À appeler après chaque action du joueur (jamais pour un tic de l'horloge). */
@@ -40,7 +42,7 @@ export interface CompteEcran {
 }
 
 /** Le client de l'API (jetons du compte de l'appareil) et la synchro qui s'en sert. */
-function creerSynchro(
+export function creerSynchro(
   stockage: Stockage,
   fermeLocale: () => Ferme,
   remplacerFerme: (ferme: Ferme) => void,
@@ -138,6 +140,7 @@ export function useSynchro(
     [synchro, lire],
   );
   const choisir = useCallback<CompteEcran['choisir']>((g) => synchro.choisir(g), [synchro]);
+  const finir = useCallback(() => synchro.finir(), [synchro]);
   const sortir = useCallback<CompteEcran['sortir']>((o) => synchro.sortir(o), [synchro]);
   const fermePourNouveauCompte = useCallback(() => synchro.fermePourNouveauCompte(), [synchro]);
   const echanger = useCallback<CompteEcran['echanger']>((r) => synchro.echanger(r), [synchro]);
@@ -151,6 +154,7 @@ export function useSynchro(
     compteCree,
     compteEntre,
     choisir,
+    finir,
     sortir,
     fermePourNouveauCompte,
     actionFaite,
