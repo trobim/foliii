@@ -1,0 +1,532 @@
+/* Popcorn Guard : dessin animé (look B, « jardin peint »), contours bruns, bois et crème. */
+:root {
+  --encre: #4a3b2c;
+  --encre-douce: #6b5644;
+  --creme: #fffaf0;
+  --creme-fonce: #fdf0d5;
+  --vert: #4f7d1c;
+  --vert-bord: #365812;
+  --ombre: 0 6px 16px rgba(74, 59, 44, 0.24);
+  --ressort: cubic-bezier(0.3, 1.35, 0.6, 1);
+  --marge: 12px;
+  font-family: 'Nunito Variable', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--encre);
+  background: #83b33f;
+  -webkit-tap-highlight-color: transparent;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+p,
+h2 {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ecran {
+  position: fixed;
+  inset: 0;
+}
+
+/* ---------- Boutons et pastilles ---------- */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 3px solid #fff;
+  touch-action: manipulation;
+  transition: transform 0.08s;
+}
+button:active {
+  transform: translateY(3px);
+}
+button:focus-visible {
+  outline: 4px solid #2f6fd6;
+  outline-offset: 2px;
+}
+.gros,
+.petit {
+  min-height: 56px;
+  padding: 6px 28px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  border-radius: 999px;
+}
+.gros {
+  color: #fff;
+  background: linear-gradient(180deg, #5f9228, var(--vert));
+  box-shadow:
+    inset 0 -5px 0 var(--vert-bord),
+    var(--ombre);
+}
+.petit {
+  background: linear-gradient(180deg, #fff, #fdf3e2);
+  box-shadow:
+    inset 0 -4px 0 #e6d6bd,
+    0 3px 8px rgba(74, 59, 44, 0.16);
+}
+.rond {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  background: linear-gradient(180deg, #fff, #fdf3e2);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -4px 0 #e6d6bd,
+    var(--ombre);
+}
+.pause {
+  width: 18px;
+  height: 20px;
+  border: solid var(--encre);
+  border-width: 0 6px;
+  border-radius: 2px;
+}
+.barres {
+  width: 24px;
+  height: 18px;
+  background: linear-gradient(
+    var(--encre) 0 4px,
+    transparent 4px 7px,
+    var(--encre) 7px 11px,
+    transparent 11px 14px,
+    var(--encre) 14px
+  );
+}
+.pastille {
+  padding: 6px 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: var(--creme);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: var(--ombre);
+}
+header {
+  position: absolute;
+  inset: max(8px, env(safe-area-inset-top)) max(var(--marge), env(safe-area-inset-right)) auto
+    max(var(--marge), env(safe-area-inset-left));
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header button {
+  pointer-events: auto;
+}
+
+/* ---------- Chargement ---------- */
+#chargement {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+}
+#chargement img {
+  width: min(78vw, 420px);
+}
+
+/* ---------- Carte des niveaux ---------- */
+#chemin {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* La pelouse du jardin, tondue en bandes. */
+  background: repeating-linear-gradient(#8fc046 0 90px, #7fb03a 90px 180px);
+}
+.colline {
+  display: grid;
+  gap: 34px;
+  width: min(100%, 620px);
+  padding: 130px 18px 130px;
+  margin: 0 auto;
+}
+.ligne {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+}
+.retour {
+  direction: rtl;
+}
+/* Le chemin de terre, sous les rondins, et son virage vers la ligne du dessus. */
+.ligne::before {
+  position: absolute;
+  inset: 50% 9% auto;
+  height: 34px;
+  content: '';
+  background: #d9b273;
+  border-radius: 17px;
+  box-shadow: 0 0 0 4px rgba(120, 78, 36, 0.35);
+  transform: translateY(-50%);
+}
+.ligne:not(:first-child)::after {
+  position: absolute;
+  right: calc(10% - 17px);
+  bottom: 50%;
+  width: 34px;
+  height: calc(100% + 34px);
+  content: '';
+  background: #d9b273;
+}
+.retour:not(:first-child)::after {
+  right: auto;
+  left: calc(10% - 17px);
+}
+.rondin {
+  position: relative;
+  z-index: 1;
+  width: 62px;
+  height: 56px;
+  padding: 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+  direction: ltr;
+  background: radial-gradient(ellipse, #f7d9a0 40%, #e3b36a 42% 62%, #f0c98a 64%);
+  border: 3px solid #5b371b;
+  border-radius: 50%;
+  box-shadow:
+    0 7px 0 #8a5a2e,
+    0 12px 10px rgba(50, 40, 10, 0.3);
+}
+.rondin:disabled {
+  color: #5f5140;
+  cursor: default;
+  background: #cfc4ac;
+  border-color: #85745c;
+  box-shadow: 0 6px 0 #a08f74;
+}
+.rondin.ici {
+  background: radial-gradient(ellipse, #fffbe8 40%, #ffd24a);
+  box-shadow:
+    0 7px 0 #b97a1c,
+    0 0 0 7px rgba(255, 250, 210, 0.7);
+}
+.ici b {
+  position: relative;
+  top: 12px;
+}
+.heros {
+  position: absolute;
+  bottom: 46%;
+  left: 50%;
+  width: 76px;
+  transform: translateX(-50%);
+  animation: attend 1.6s ease-in-out infinite;
+}
+@keyframes attend {
+  50% {
+    transform: translateX(-50%) translateY(-7px);
+  }
+}
+.tete {
+  position: absolute;
+  bottom: 70%;
+  left: 50%;
+  width: 54px;
+  transform: translateX(-50%);
+}
+.rondin:disabled .tete {
+  filter: brightness(0.35) opacity(0.55);
+}
+.gains {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}
+.gains img {
+  width: 22px;
+}
+#titre {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: min(112px, 24vh);
+  filter: drop-shadow(0 4px 6px rgba(50, 40, 10, 0.35));
+  transform: translateX(-50%);
+}
+#total,
+#compteur {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#total img {
+  width: 26px;
+}
+#carte footer {
+  position: absolute;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#carte footer button {
+  min-width: 200px;
+  min-height: 68px;
+  font-size: 1.5rem;
+  pointer-events: auto;
+}
+
+/* ---------- Jeu ---------- */
+#toile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  /* Au clavier, le jardin dessine lui-même sa case. */
+  outline: none;
+}
+#barre {
+  --carte: clamp(56px, 13vh, 92px);
+  gap: 10px;
+  align-items: flex-start;
+}
+#compteur {
+  min-width: 96px;
+  padding: 3px 14px 3px 8px;
+  font-size: 1.45rem;
+  border-color: #5b371b;
+}
+#compteur img {
+  height: 40px;
+}
+#barre .rond {
+  font-weight: 900;
+}
+#barre .rond[aria-pressed='true'] {
+  background: #ffd24a;
+}
+#cartes {
+  display: flex;
+  gap: 6px;
+  margin: 0 auto;
+  pointer-events: auto;
+}
+.carte {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  width: var(--carte);
+  height: calc(var(--carte) * 1.12);
+  padding: 3px;
+  overflow: hidden;
+  touch-action: none;
+  background: linear-gradient(#fff8e4, #f3dfb3);
+  border: 3px solid #5b371b;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #5b371b;
+}
+.carte img {
+  max-width: 92%;
+  max-height: calc(var(--carte) * 0.68);
+  pointer-events: none;
+}
+.carte b {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+/* La carte se remplit par le bas pendant qu'elle se recharge. */
+.carte::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--reste, 0) * 100%);
+  content: '';
+  background: rgba(60, 44, 26, 0.55);
+}
+.carte.cher img {
+  filter: grayscale(0.8) opacity(0.6);
+}
+.carte.cher b {
+  color: #9a3412;
+}
+.carte[aria-pressed='true'] {
+  background: #fff3b0;
+  outline: 4px solid #ffd24a;
+  transform: translateY(3px);
+}
+.carte.montre {
+  animation: montre 0.8s ease-in-out infinite;
+}
+@keyframes montre {
+  50% {
+    outline: 7px solid #fff27a;
+  }
+}
+#avancee {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: min(180px, 30vw);
+  height: 12px;
+  overflow: hidden;
+  background: rgba(60, 40, 22, 0.7);
+  border: 2px solid #fff6df;
+  border-radius: 8px;
+}
+#avancee i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #ffc93c;
+  transition: width 0.4s;
+}
+#avancee.chef {
+  display: none;
+}
+#annonce {
+  position: absolute;
+  top: calc(max(8px, env(safe-area-inset-top)) + clamp(56px, 13vh, 92px) * 1.12 + 14px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 22px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  text-align: center;
+  pointer-events: none;
+  background: var(--creme);
+  border: 3px solid #5b371b;
+  border-radius: 999px;
+  opacity: 0;
+  transform: translateX(-50%) scale(0.8);
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--ressort);
+}
+#annonce.visible {
+  opacity: 1;
+  transform: translateX(-50%);
+}
+/* Debout : les cartes passent en bas, sous le pouce. */
+@media (orientation: portrait) {
+  #barre {
+    --carte: min(calc((100vw - 60px) / 6), 104px);
+  }
+  #compteur {
+    margin-right: auto;
+  }
+  #cartes {
+    position: fixed;
+    right: 0;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 22px);
+    left: 0;
+    justify-content: center;
+  }
+  #annonce {
+    top: calc(max(8px, env(safe-area-inset-top)) + 68px);
+  }
+  #avancee {
+    right: 50%;
+    width: min(300px, 70vw);
+    transform: translateX(50%);
+  }
+}
+
+/* ---------- Fenêtres ---------- */
+dialog {
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  padding: 24px 20px;
+  overflow: visible auto;
+  color: inherit;
+  text-align: center;
+  background: linear-gradient(180deg, var(--creme), var(--creme-fonce));
+  border: 4px solid #fff;
+  border-radius: 28px;
+  box-shadow: 0 14px 40px rgba(74, 59, 44, 0.35);
+}
+dialog[open] {
+  animation: arrive 0.32s var(--ressort);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+dialog::backdrop {
+  background: rgba(74, 59, 44, 0.42);
+}
+dialog h2 {
+  margin-bottom: 8px;
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.vedette {
+  width: 116px;
+}
+.boutons {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.moisson {
+  display: flex;
+  justify-content: center;
+}
+.moisson img {
+  width: 82px;
+}
+.moisson img:nth-child(2) {
+  width: 98px;
+  margin-top: -14px;
+}
+.score {
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+/* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
+@media (max-height: 480px) {
+  dialog {
+    width: min(620px, calc(100vw - 32px));
+    padding: 14px 20px;
+  }
+  .boutons {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    margin-top: 10px;
+  }
+  .vedette {
+    width: 72px;
+  }
+  .moisson img,
+  .moisson img:nth-child(2) {
+    width: 56px;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

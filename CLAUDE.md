@@ -4,7 +4,7 @@ Lis ce fichier en entier avant toute tâche.
 
 ## Le jeu en 5 lignes
 
-**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`, **Popcorn Pop** (aligner trois aliments) sur `/pop/`. Chaque jeu ne charge que ses fichiers.
+**Foliii** est une collection de jeux (décision de Fabio, 25 décembre 2026) : la page `/` demande le compte puis fait choisir le jeu. **Popcorn Farm** (ce jeu, avant « Guinea Pig Foliii ») vit sur `/farm/`, **Popcorn Metal** sur `/metal/`, **Popcorn Pop** (aligner trois aliments) sur `/pop/`, **Popcorn Guard** (défendre le foin) sur `/guard/`. Chaque jeu ne charge que ses fichiers.
 Popcorn Farm : jeu de gestion de ferme de cochons d'Inde, imaginé par Fabio et son fils.
 On commence avec une petite cabane et 2 cochons d'Inde (Mimou et Poupi), on les nourrit et on les fait se reproduire.
 Des villageois achètent des cochons d'Inde : l'argent sert à améliorer la ferme. Des croisements donnent des raretés à collectionner dans un carnet.
@@ -57,6 +57,7 @@ Chaque agent constructeur ne modifie que son territoire (source de vérité : `t
 | backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                          |
 | metal          | `apps/metal`, `tools/metal` (le jeu Popcorn Metal, voir `docs/decisions/0005-popcorn-metal.md`)               |
 | pop            | `apps/pop`, `tools/pop` (le jeu Popcorn Pop, voir `docs/decisions/0006-popcorn-pop.md`)                       |
+| guard          | `apps/guard`, `tools/guard` (le jeu Popcorn Guard, voir `docs/decisions/0007-popcorn-guard.md`)               |
 | devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation`          |
 | testeur        | `e2e/`, `playwright.config.ts`                                                                                |
 | chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                                  |

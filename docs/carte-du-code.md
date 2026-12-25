@@ -58,6 +58,11 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Règles pures : `apps/pop/src/regles/reglages.ts` (tous les chiffres), `apps/pop/src/regles/jouer.ts` (un coup, étape par étape), `apps/pop/src/regles/grille.ts` (alignements, coups possibles), `apps/pop/src/regles/niveau.ts` (niveaux sans fin), `apps/pop/src/regles/robot.ts`, `apps/pop/src/regles/progression.ts`.
 - Écran : `apps/pop/src/main.ts` (écrans, fenêtres), `apps/pop/src/jeu/scene.ts` (plateau, animations, gestes), `apps/pop/src/jeu/disposition.ts` (tailles), `apps/pop/src/ecrans/carte.ts` (le chemin), `apps/pop/src/textes.ts`, `apps/pop/src/sons.ts`, `apps/pop/src/sauvegarde.ts`.
 
+## Popcorn Guard (`apps/guard`, un jeu à part)
+
+- Règles pures : `apps/guard/src/regles/reglages.ts` (tous les chiffres), `apps/guard/src/regles/partie.ts` (le temps qui passe, poser, ramasser), `apps/guard/src/regles/niveau.ts` (cinq niveaux faits à la main, puis sans fin), `apps/guard/src/regles/robot.ts`, `apps/guard/src/regles/progression.ts`.
+- Écran : `apps/guard/src/main.ts` (écrans, cartes, fenêtres), `apps/guard/src/jeu/scene.ts` (jardin, animations, gestes), `apps/guard/src/jeu/disposition.ts` (perspective et tailles), `apps/guard/src/ecrans.ts` (carte des niveaux), `apps/guard/src/textes.ts`, `apps/guard/src/sons.ts`, `apps/guard/src/sauvegarde.ts`.
+
 ## Popcorn Metal (`apps/metal`, un jeu à part)
 
 - Règles pures et chiffres : `apps/metal/src/regles/reglages.ts` (tous les réglages), `apps/metal/src/regles/niveau.ts` (niveau 1), `apps/metal/src/regles/serre.ts` (niveau 2), `apps/metal/src/regles/grotte.ts` (niveau 3), `apps/metal/src/regles/frigo.ts` (niveau 4), `apps/metal/src/regles/volcan.ts` (niveau 5), `apps/metal/src/regles/train.ts` (monde 2, niveau 1), `apps/metal/src/regles/pirates.ts` (monde 2, niveau 2 ; ses légumes et son boss : `apps/metal/src/regles/legumesPirates.ts`), `apps/metal/src/regles/boss.ts`, `apps/metal/src/regles/pieges.ts` (vitres, jets de gaz, wagonnets, stalactites, blizzard, pierres en feu, coulée, poutres), `apps/metal/src/regles/avancer.ts` (héros, tirs, caméra), `apps/metal/src/regles/ennemis.ts`, `apps/metal/src/regles/robot.ts` (joueur automatique des tests).

@@ -67,6 +67,16 @@ importers:
         specifier: ^2.1.11
         version: 2.1.11(hono@5.0.1)
 
+  apps/guard:
+    dependencies:
+      '@fontsource-variable/nunito':
+        specifier: ^5.3.1
+        version: 5.3.1
+    devDependencies:
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
+
   apps/metal:
     dependencies:
       '@foliii/protocol':

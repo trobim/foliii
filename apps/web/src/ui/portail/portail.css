@@ -1,4 +1,4 @@
-/* ---------- Page des jeux Foliii : choix du jeu (rendu « A, grandes scènes », trois jeux) ---------- */
+/* ---------- Page des jeux Foliii : choix du jeu (rendu « A, grandes scènes », quatre jeux) ---------- */
 
 .portail {
   --espace-portail: clamp(12px, 2vw, 24px);
@@ -27,8 +27,8 @@
 }
 
 .portail {
-  /* Téléphone : trois scènes larges l'une sous l'autre, tout tient à l'écran. */
-  --largeur-portail: min(560px, max(260px, calc((100dvh - 312px) * 0.55)));
+  /* Debout : quatre scènes carrées, deux par deux, tout tient à l'écran. */
+  --largeur-portail: min(720px, max(260px, calc(100dvh - 312px)));
 }
 
 .portail-haut {
@@ -112,13 +112,14 @@
 
 .portail-jeux {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--espace-portail);
 }
 
 .jeu {
   position: relative;
   display: block;
-  aspect-ratio: 686 / 416;
+  aspect-ratio: 534 / 526;
   overflow: hidden;
   color: var(--couleur-blanc);
   text-decoration: none;
@@ -144,11 +145,11 @@
 .jeu-bouton {
   position: absolute;
   left: 50%;
-  bottom: 4.5%;
+  bottom: 3%;
   display: grid;
   place-items: center;
-  width: 46%;
-  height: 26%;
+  width: 49%;
+  height: 17%;
   transform: translateX(-50%);
   font-size: clamp(1.25rem, 8cqw, 2.25rem);
   font-weight: 900;
@@ -158,7 +159,8 @@
 }
 
 .jeu-farm .jeu-bouton,
-.jeu-pop .jeu-bouton {
+.jeu-pop .jeu-bouton,
+.jeu-guard .jeu-bouton {
   background: linear-gradient(180deg, #5f9228, var(--couleur-principal));
   box-shadow:
     inset 0 -5px 0 var(--couleur-principal-bord),
@@ -235,10 +237,10 @@
   fill: var(--couleur-creme-fonce);
 }
 
-/* Téléphone couché : trois scènes larges côte à côte. */
+/* Téléphone couché : quatre scènes larges côte à côte. */
 @media (min-aspect-ratio: 1/1) {
   .portail {
-    --largeur-portail: min(1200px, max(600px, calc((100dvh - 110px) * 3.6)));
+    --largeur-portail: min(1200px, max(600px, calc((100dvh - 110px) * 4.6)));
   }
 
   .portail-haut {
@@ -247,28 +249,30 @@
   }
 
   .portail-jeux {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-/* Tablette couchée et ordinateur : trois grandes scènes carrées (même condition que ChoixJeu.tsx). */
+@media (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
+  .jeu {
+    aspect-ratio: 686 / 416;
+  }
+
+  .jeu-bouton {
+    bottom: 4.5%;
+    width: 46%;
+    height: 26%;
+  }
+}
+
+/* Tablette couchée et ordinateur : quatre grandes scènes carrées. */
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
   .portail {
-    --largeur-portail: min(1500px, calc((100dvh - 296px) * 3.1));
+    --largeur-portail: min(1500px, calc((100dvh - 296px) * 4.1));
   }
 
   .portail-logo {
     height: 76px;
-  }
-
-  .jeu {
-    aspect-ratio: 534 / 526;
-  }
-
-  .jeu-bouton {
-    bottom: 3%;
-    width: 49%;
-    height: 17%;
   }
 
   .place-libre {

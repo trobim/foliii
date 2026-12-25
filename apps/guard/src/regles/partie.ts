@@ -1,0 +1,358 @@
+import { Hasard, graine } from './hasard';
+import {
+  ASPIRE,
+  BOND,
+  BOSS,
+  BOTTE,
+  CAROTTE,
+  COLONNES,
+  DEPART,
+  ENNEMIS,
+  GARDES,
+  GRAIN,
+  GRILLE,
+  LIANES,
+  PEPIN,
+  RANGS,
+  VOL,
+} from './reglages';
+import type { Defenseur, Ennemi, Garde, Intrus, Niveau, Partie } from './types';
+
+export function commencer(niveau: Niveau, enPlus = 0): Partie {
+  return {
+    niveau,
+    t: 0,
+    popcorn: DEPART.popcorn + enPlus,
+    recharge: {},
+    gardes: [],
+    intrus: [],
+    pepins: [],
+    grains: [],
+    bottes: Array.from({ length: RANGS }, () => ({ x: null, partie: false })),
+    prochaine: 0,
+    prochaineVague: 0,
+    prochainGrain: DEPART.premierGrain,
+    battus: 0,
+    fin: null,
+    rangPerdu: -1,
+    id: 1,
+    hasard: graine(niveau.numero, 77),
+    evenements: [],
+  };
+}
+
+const CAROTTES: readonly Ennemi[] = ['carotte', 'pot', 'geante', 'carottine'];
+/** Les rangs que cet ennemi occupe. */
+const dansRang = (e: Intrus, rang: number): boolean =>
+  e.qui === 'boss' ? (BOSS.rangs as readonly number[]).includes(rang) : e.rang === rang;
+/** Le milieu d'un défenseur. */
+export const milieu = (g: Garde): number => g.col + 0.5;
+
+export function peutPoser(p: Partie, qui: Defenseur, rang: number, col: number): boolean {
+  return (
+    p.fin === null &&
+    p.niveau.equipe.includes(qui) &&
+    p.popcorn >= GARDES[qui].prix &&
+    (p.recharge[qui] ?? 0) <= 0 &&
+    libre(p, rang, col)
+  );
+}
+export const libre = (p: Partie, rang: number, col: number): boolean =>
+  rang >= 0 &&
+  rang < RANGS &&
+  col >= 0 &&
+  col < COLONNES &&
+  !p.niveau.rochers.includes(rang * COLONNES + col) &&
+  !p.gardes.some((g) => g.rang === rang && g.col === col);
+
+export function poser(p: Partie, qui: Defenseur, rang: number, col: number): boolean {
+  if (!peutPoser(p, qui, rang, col)) return false;
+  p.popcorn -= GARDES[qui].prix;
+  p.recharge[qui] = GARDES[qui].recharge;
+  p.gardes.push({
+    id: p.id++,
+    qui,
+    rang,
+    col,
+    pv: GARDES[qui].pv,
+    attente: GARDES[qui].debut,
+    vol: 0,
+    cible: 0,
+  });
+  return true;
+}
+
+/** Ramasse un popcorn. */
+export function ramasser(p: Partie, id: number): boolean {
+  const i = p.grains.findIndex((g) => g.id === id);
+  if (i < 0) return false;
+  p.grains.splice(i, 1);
+  p.popcorn++;
+  return true;
+}
+
+/** Fait rentrer un défenseur : la moitié de son prix revient. */
+export function rappeler(p: Partie, id: number): void {
+  const g = p.gardes.find((x) => x.id === id);
+  if (!g || p.fin) return;
+  p.popcorn += Math.floor(GARDES[g.qui].prix / 2);
+  p.gardes = p.gardes.filter((x) => x !== g);
+  p.evenements.push({ quoi: 'rentre', garde: g });
+}
+
+function tirer(p: Partie): number {
+  const h = new Hasard(p.hasard);
+  const n = h.tirer();
+  p.hasard = h.etat;
+  return n;
+}
+function semer(p: Partie, x: number, y: number, de: number | null): void {
+  const id = p.id++;
+  p.grains.push({ id, x, y, reste: GRAIN.dure });
+  p.evenements.push({ quoi: 'grain', id, de });
+}
+function arriver(p: Partie, qui: Ennemi, rang: number, x: number): void {
+  const f = ENNEMIS[qui];
+  p.intrus.push({
+    id: p.id++,
+    qui,
+    rang,
+    x,
+    pv: pvMax(p.niveau, qui),
+    casque: f.casque ?? 0,
+    tenu: 0,
+    saut: qui === 'renard',
+    bond: 0,
+    pousse: false,
+    attente: BOSS.attente / 2,
+  });
+}
+/** Le boss revient un peu plus solide tous les dix niveaux. */
+export const pvMax = (n: Niveau, qui: Ennemi): number =>
+  ENNEMIS[qui].pv +
+  (qui === 'boss' ? Math.min(BOSS.retours, Math.floor(n.numero / 10)) * BOSS.parRetour : 0);
+
+function blesser(p: Partie, e: Intrus, degats: number, doux = false): void {
+  if (e.pv <= 0) return;
+  if (e.casque > 0) {
+    e.casque -= degats;
+    if (e.casque <= 0) p.evenements.push({ quoi: 'casse', intrus: e.id });
+  } else e.pv -= degats;
+  if (!doux) p.evenements.push({ quoi: 'touche', intrus: e.id });
+  if (e.pv > 0) return;
+  p.battus++;
+  p.evenements.push({ quoi: 'battu', intrus: { ...e } });
+  if (e.qui === 'geante')
+    for (const d of [-0.5, 0.4]) arriver(p, 'carottine', e.rang, Math.max(0.6, e.x + d));
+  if (CAROTTES.includes(e.qui)) {
+    const faim = p.gardes
+      .filter(
+        (g) =>
+          g.rang === e.rang &&
+          g.qui !== 'mais' &&
+          g.pv < GARDES[g.qui].pv &&
+          Math.abs(milieu(g) - e.x) <= CAROTTE.distance,
+      )
+      .sort((a, b) => Math.abs(milieu(a) - e.x) - Math.abs(milieu(b) - e.x))[0];
+    if (faim) {
+      faim.pv = Math.min(GARDES[faim.qui].pv, faim.pv + CAROTTE.soin);
+      p.evenements.push({ quoi: 'miam', garde: faim.id, x: e.x });
+    }
+  }
+}
+
+/** Les ennemis devant ce défenseur, du plus proche au plus loin. Un renard en l'air passe. */
+function devant(p: Partie, g: Garde, portee: number): Intrus[] {
+  const x = milieu(g);
+  return p.intrus
+    .filter(
+      (e) =>
+        e.pv > 0 &&
+        e.bond <= 0 &&
+        dansRang(e, g.rang) &&
+        e.x >= x - 0.4 &&
+        e.x - x <= portee &&
+        e.x < COLONNES + 0.2,
+    )
+    .sort((a, b) => a.x - b.x);
+}
+
+function agir(p: Partie, g: Garde, dt: number): void {
+  const f = GARDES[g.qui];
+  if (g.vol > 0) {
+    g.vol -= dt;
+    if (g.vol > 0) return;
+    g.vol = 0;
+    const cible = p.intrus.find((e) => e.id === g.cible);
+    if (cible) {
+      p.evenements.push({ quoi: 'choc', garde: g.id, rang: g.rang, x: cible.x });
+      for (const e of [...p.intrus])
+        if (dansRang(e, g.rang) && Math.abs(e.x - cible.x) <= VOL.rayon) blesser(p, e, f.degats);
+    }
+    return;
+  }
+  g.attente = Math.max(0, g.attente - dt);
+  if (g.attente > 0 || g.qui === 'geant') return;
+  if (g.qui === 'mais') {
+    semer(p, milieu(g) + tirer(p) * 0.7 - 0.35, g.rang + 0.75, g.id);
+    g.attente = f.cadence;
+    return;
+  }
+  const vus = devant(p, g, f.portee);
+  if (g.qui === 'bebe' && vus.length > 0) {
+    p.pepins.push({ id: p.id++, rang: g.rang, x: g.col + 0.8 });
+    p.evenements.push({ quoi: 'crache', garde: g.id });
+  } else if (g.qui === 'mimou' && vus.length > 0) {
+    p.evenements.push({ quoi: 'flamme', garde: g.id });
+    for (const e of vus) blesser(p, e, f.degats * (CAROTTES.includes(e.qui) ? GRILLE : 1));
+  } else if (g.qui === 'chocolat') {
+    const e = vus.find((v) => v.tenu <= 0);
+    if (!e) return;
+    e.tenu = e.qui === 'boss' ? LIANES / 2 : LIANES;
+    p.evenements.push({ quoi: 'lianes', garde: g.id, intrus: e.id });
+    blesser(p, e, f.degats);
+  } else if (g.qui === 'popcorn' && vus.length > 0) {
+    g.vol = VOL.duree;
+    g.cible = vus[0]!.id;
+    p.evenements.push({ quoi: 'saute', garde: g.id, intrus: g.cible });
+  } else return;
+  g.attente = f.cadence;
+}
+
+function marcher(p: Partie, e: Intrus, dt: number): void {
+  const f = ENNEMIS[e.qui];
+  if (e.qui === 'boss') {
+    e.attente -= dt;
+    if (e.attente <= 0) {
+      e.attente = BOSS.attente;
+      const petit = BOSS.petits[Math.floor(tirer(p) * BOSS.petits.length)]!;
+      arriver(p, petit, Math.floor(tirer(p) * RANGS), Math.max(1.5, e.x - 0.9));
+    }
+  }
+  e.pousse = false;
+  if (e.bond > 0) {
+    e.bond -= dt;
+    e.x -= (BOND.distance / BOND.duree) * dt;
+    return;
+  }
+  if (e.tenu > 0) {
+    e.tenu -= dt;
+    return;
+  }
+  const avant = e.qui === 'boss' ? 1.2 : 0.55;
+  const mur = p.gardes.filter(
+    (g) =>
+      dansRang(e, g.rang) &&
+      e.x - milieu(g) < avant + (g.qui === 'geant' ? 0.2 : 0) &&
+      e.x - milieu(g) > -0.35,
+  );
+  if (mur.length > 0) {
+    if (e.saut) {
+      e.saut = false;
+      e.bond = BOND.duree;
+      p.evenements.push({ quoi: 'bond', intrus: e.id });
+      return;
+    }
+    e.pousse = true;
+    for (const g of mur) g.pv -= f.pousse * dt;
+    return;
+  }
+  e.x -= f.vitesse * dt;
+}
+
+function aspirer(p: Partie): void {
+  for (const e of p.intrus) {
+    const rayon = e.qui in ASPIRE ? ASPIRE[e.qui as keyof typeof ASPIRE] : 0;
+    if (!rayon || e.x > COLONNES) continue;
+    const i = p.grains.findIndex(
+      (g) => g.reste < GRAIN.dure - 2.5 && Math.hypot(g.x - e.x, g.y - e.rang - 0.5) < rayon,
+    );
+    if (i < 0) continue;
+    p.evenements.push({ quoi: 'aspire', id: p.grains[i]!.id, par: e.id });
+    p.grains.splice(i, 1);
+  }
+}
+
+function rouler(p: Partie, dt: number): void {
+  p.bottes.forEach((b, rang) => {
+    if (b.x === null) return;
+    b.x += BOTTE.vitesse * dt;
+    for (const e of [...p.intrus]) {
+      if (!dansRang(e, rang) || Math.abs(e.x - b.x) > 0.6 || e.pv <= 0) continue;
+      if (e.qui === 'boss') {
+        blesser(p, e, BOSS.botte);
+        e.x = Math.min(COLONNES, e.x + BOSS.recul);
+        b.x = COLONNES + 2;
+      } else {
+        e.casque = 0;
+        blesser(p, e, e.pv);
+      }
+    }
+    if (b.x > COLONNES + 1) b.x = null;
+  });
+}
+
+/** Avance la partie de `dt` secondes. `evenements` ne contient que ceux de ce pas. */
+export function avancer(p: Partie, dt: number): void {
+  p.evenements = [];
+  if (p.fin) return;
+  p.t += dt;
+  for (const q of p.niveau.equipe) p.recharge[q] = Math.max(0, (p.recharge[q] ?? 0) - dt);
+
+  const { arrivees, vagues } = p.niveau;
+  while (p.prochaine < arrivees.length && arrivees[p.prochaine]!.t <= p.t) {
+    const a = arrivees[p.prochaine++]!;
+    arriver(p, a.qui, a.rang, COLONNES + (a.qui === 'boss' ? 1.4 : 0.6));
+  }
+  while (p.prochaineVague < vagues.length && vagues[p.prochaineVague]! <= p.t) {
+    p.prochaineVague++;
+    p.evenements.push({ quoi: 'vague', derniere: p.prochaineVague === vagues.length });
+  }
+
+  p.prochainGrain -= dt;
+  if (p.prochainGrain <= 0) {
+    semer(p, 0.8 + tirer(p) * 6.5, 0.5 + tirer(p) * 4, null);
+    p.prochainGrain = p.niveau.surprise === 'pluie' ? GRAIN.cielPluie : GRAIN.ciel;
+  }
+  for (const g of p.grains) g.reste -= dt;
+  p.grains = p.grains.filter((g) => g.reste > 0);
+
+  for (const g of p.gardes) agir(p, g, dt);
+  for (const pep of p.pepins) {
+    pep.x += PEPIN.vitesse * dt;
+    const e = p.intrus.find(
+      (i) =>
+        i.pv > 0 &&
+        i.bond <= 0 &&
+        dansRang(i, pep.rang) &&
+        Math.abs(i.x - pep.x) < (i.qui === 'boss' ? 0.9 : 0.35),
+    );
+    if (!e) continue;
+    blesser(p, e, GARDES.bebe.degats);
+    pep.x = Infinity;
+  }
+  p.pepins = p.pepins.filter((s) => s.x < COLONNES + 0.6);
+
+  for (const e of [...p.intrus]) if (e.pv > 0) marcher(p, e, dt);
+  aspirer(p);
+  rouler(p, dt);
+  p.intrus = p.intrus.filter((e) => e.pv > 0);
+  for (const g of p.gardes) if (g.pv <= 0) p.evenements.push({ quoi: 'rentre', garde: g });
+  p.gardes = p.gardes.filter((g) => g.pv > 0);
+
+  for (const e of p.intrus) {
+    if (e.x > (e.qui === 'boss' ? 0.6 : 0)) continue;
+    const rang = e.qui === 'boss' ? (BOSS.rangs.find((r) => !p.bottes[r]!.partie) ?? 2) : e.rang;
+    const b = p.bottes[rang]!;
+    if (!b.partie) {
+      b.partie = true;
+      b.x = -0.4;
+      p.evenements.push({ quoi: 'botte', rang });
+    } else if (b.x === null && e.x < -0.5) {
+      p.fin = 'perdu';
+      p.rangPerdu = rang;
+    }
+  }
+  if (!p.fin && p.prochaine === arrivees.length && p.intrus.length === 0) p.fin = 'gagne';
+  if (p.fin) p.evenements.push({ quoi: 'fin' });
+}

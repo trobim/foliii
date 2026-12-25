@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#83b33f" />
+    <title>Popcorn Guard</title>
+  </head>
+  <body>
+    <section id="chargement" class="ecran">
+      <img src="./src/images/logo.webp" alt="Popcorn Guard" />
+      <p role="status">On rentre le foin…</p>
+      <button id="encore" class="gros" type="button" hidden>Réessayer</button>
+    </section>
+
+    <main id="carte" class="ecran" hidden>
+      <div id="chemin"></div>
+      <header>
+        <p class="pastille" id="total"></p>
+        <img id="titre" src="./src/images/logo.webp" alt="" />
+        <button class="rond" type="button" data-fait="menu" aria-label="Menu">
+          <span class="barres" aria-hidden="true"></span>
+        </button>
+      </header>
+      <footer><button class="gros" type="button" data-fait="jouer">Jouer</button></footer>
+    </main>
+
+    <main id="jeu" class="ecran" hidden>
+      <canvas
+        id="toile"
+        tabindex="0"
+        role="application"
+        aria-label="Jardin"
+        aria-describedby="consigne"
+      ></canvas>
+      <p id="consigne" class="cache">
+        Choisis un garde, puis touche une case. Au clavier : 1 à 6 pour choisir, flèches pour
+        bouger, Entrée pour poser, Espace pour ramasser le popcorn.
+      </p>
+      <header id="barre">
+        <p class="pastille" id="compteur"></p>
+        <div id="cartes" role="group" aria-label="Gardes"></div>
+        <button class="rond" type="button" data-fait="vite" aria-label="Vite" aria-pressed="false">
+          <span aria-hidden="true">×2</span>
+        </button>
+        <button class="rond" type="button" data-fait="pause" aria-label="Pause">
+          <span class="pause" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div id="avancee" role="progressbar" aria-label="Avancée"><i></i></div>
+      <p id="annonce" role="status"></p>
+    </main>
+
+    <dialog id="fenetre" aria-label="Popcorn Guard"></dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

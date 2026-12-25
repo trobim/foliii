@@ -6,6 +6,8 @@ import type { Joueur } from '@foliii/protocol';
 import farmCarre from '../images/jeu-farm-carre.webp';
 import farmLarge from '../images/jeu-farm-large.webp';
 import logo from '../images/logo.webp';
+import guardCarre from '../images/jeu-guard-carre.webp';
+import guardLarge from '../images/jeu-guard-large.webp';
 import metalCarre from '../images/jeu-metal-carre.webp';
 import metalLarge from '../images/jeu-metal-large.webp';
 import popCarre from '../images/jeu-pop-carre.webp';
@@ -13,23 +15,24 @@ import popLarge from '../images/jeu-pop-large.webp';
 
 const T = TEXTES_PORTAIL;
 
-/** Une scène carrée (tablette, ordinateur) et une large (téléphone), titre compris. */
+/** Une scène carrée, et une large pour le téléphone couché, titre compris. */
 const SCENES: Readonly<Record<JeuId, { carre: string; large: string }>> = {
   farm: { carre: farmCarre, large: farmLarge },
   metal: { carre: metalCarre, large: metalLarge },
   pop: { carre: popCarre, large: popLarge },
+  guard: { carre: guardCarre, large: guardLarge },
 };
 
-/** Même condition que dans portail.css : assez de place pour trois scènes carrées côte à côte. */
-const GRAND_ECRAN = '(min-aspect-ratio: 1/1) and (min-height: 600px)';
+/** Même condition que dans portail.css : pas assez de hauteur pour des scènes carrées. */
+const COUCHE = '(min-aspect-ratio: 1/1) and (max-height: 599.98px)';
 
 /** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt »). */
 function SceneJeu({ jeu }: { jeu: Jeu }) {
   const image = (
     <>
       <picture>
-        <source media={GRAND_ECRAN} srcSet={SCENES[jeu.id].carre} />
-        <img className="jeu-image" src={SCENES[jeu.id].large} alt="" />
+        <source media={COUCHE} srcSet={SCENES[jeu.id].large} />
+        <img className="jeu-image" src={SCENES[jeu.id].carre} alt="" />
       </picture>
       <span className="jeu-bouton" aria-hidden="true">
         {jeu.ouvert ? T.jouer : T.bientot}

@@ -1,0 +1,139 @@
+import type { NomImage } from './images';
+import type { Defenseur, Surprise } from './regles';
+
+export const NOMS: Readonly<Record<Defenseur, string>> = {
+  mais: 'Maïs',
+  bebe: 'Bébé',
+  geant: 'Grosse Touffe',
+  mimou: 'Mimou',
+  chocolat: 'Chocolat',
+  popcorn: 'Popcorn',
+};
+
+export interface Nouveaute {
+  image: NomImage;
+  titre: string;
+  texte: string;
+}
+/** Ce qu'on explique, au premier niveau où ça sert. Une image, un titre, une phrase. */
+export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = {
+  1: [
+    {
+      image: 'carotte',
+      titre: 'On veut ton foin !',
+      texte: 'Des carottes zombies arrivent par la haie. Garde la grange.',
+    },
+    {
+      image: 'mais',
+      titre: 'Le maïs, ta tirelire',
+      texte: 'Il lance du popcorn. Touche-le vite : c’est avec ça que tu poses tes gardes.',
+    },
+  ],
+  2: [
+    {
+      image: 'geant',
+      titre: 'Grosse Touffe',
+      texte: 'Elle ne fait rien. Mais alors, vraiment rien. Et personne ne passe.',
+    },
+    {
+      image: 'robot',
+      titre: 'Un aspirateur !',
+      texte: 'Il avale le popcorn qui traîne sur son chemin. Ramasse avant lui.',
+    },
+  ],
+  3: [
+    {
+      image: 'mimou',
+      titre: 'Mimou souffle le feu',
+      texte: 'Il touche tout ce qui est juste devant lui. Les carottes grillent très bien.',
+    },
+  ],
+  4: [
+    {
+      image: 'chocolat',
+      titre: 'Les lianes de Chocolat',
+      texte: 'Elle attrape un ennemi et ne le lâche plus pendant un moment.',
+    },
+    {
+      image: 'renard',
+      titre: 'Le renard triche',
+      texte: 'Il saute par-dessus ton premier garde. Mets-en un autre derrière.',
+    },
+  ],
+  5: [
+    {
+      image: 'popcorn',
+      titre: 'Voilà Popcorn !',
+      texte: 'Il bondit et retourne n’importe quel aspirateur. Ensuite, il souffle un peu.',
+    },
+    {
+      image: 'boss',
+      titre: 'Aïe… le Méga-Aspi',
+      texte: 'Il tient trois rangs et crache des petits. Tous ensemble !',
+    },
+  ],
+  6: [
+    {
+      image: 'pot',
+      titre: 'Casque obligatoire',
+      texte: 'Il faut d’abord casser son pot. À partir d’ici, les niveaux ne finissent jamais.',
+    },
+  ],
+  7: [
+    {
+      image: 'traineau',
+      titre: 'L’aspirateur-traîneau',
+      texte: 'Gros, têtu, et il avale le popcorn de loin.',
+    },
+  ],
+  11: [
+    {
+      image: 'geante',
+      titre: 'La carotte géante',
+      texte: 'Elle porte ses petits sur les épaules. Devine qui continue sans elle ?',
+    },
+  ],
+};
+
+export const SURPRISES: Readonly<Record<Surprise, string>> = {
+  aucune: '',
+  brume: 'Brume au jardin',
+  rochers: 'Attention aux rochers',
+  carottes: 'Invasion de carottes',
+  renards: 'La nuit des renards',
+  aspirateurs: 'Grand ménage',
+  pluie: 'Pluie de popcorn',
+};
+
+export const VICTOIRES = ['Foin sauvé !', 'Bien gardé !', 'Dehors !', 'Quelle équipe !'] as const;
+
+export const MOTS = {
+  poseMais: 'Touche le maïs, puis une case.',
+  poseBebe: 'Pose un bébé sur le rang de la carotte.',
+  ramasse: 'Touche le popcorn !',
+  vague: 'Ils arrivent tous !',
+  boss: 'Le Méga-Aspi !',
+  botte: 'La botte de foin !',
+  cher: 'Pas assez de popcorn',
+  perdu: 'Le foin est parti !',
+  encore: 'On le récupère à la prochaine.',
+  cadeau: (n: number): string => `Tiens, ${n} popcorns en plus pour la prochaine.`,
+  bottes: (n: number): string =>
+    n === 5
+      ? 'Toutes tes bottes de foin sont là.'
+      : `${n} ${n > 1 ? 'bottes' : 'botte'} de foin sur 5`,
+  pause: 'Pause',
+  menu: 'Menu',
+  ok: 'OK',
+  suivant: 'Suivant',
+  rejouer: 'Rejouer',
+  recommencer: 'Recommencer',
+  carte: 'Carte',
+  reprendre: 'Reprendre',
+  retour: 'Retour',
+  son: 'Son',
+  musique: 'Musique',
+  oui: 'oui',
+  non: 'non',
+  changer: 'Changer de jeu',
+} as const;
