@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { NIVEAUX_METAL } from '@foliii/protocol';
 import type { Commande, Heros, Monde, Niveau } from './index';
 import {
+  AIL,
   AUBERGINE,
   avancer,
+  CHOURAVE,
   cranArme,
   creerMonde,
   DUREE_FUSIL,
   ECROUS,
   FLAMME,
+  GROTTE,
   HEROS,
   JARDIN,
   PIMENT,
@@ -18,6 +21,7 @@ import {
   robot,
   SERRE,
   SOL,
+  STALACTITE,
   TOMATE,
   VERRE,
 } from './index';
@@ -349,9 +353,87 @@ describe('la serre', () => {
   });
 });
 
+describe('la grotte', () => {
+  it('la stalactite tremble, tombe, et on a le temps de s’écarter', () => {
+    const niveau = { ...VIDE, stalactites: [60] };
+    const [reste, part] = [monde('popcorn', niveau), monde('popcorn', niveau)];
+    for (const m of [reste, part]) m.joueur.invincible = 0;
+    jouer(reste, {}, STALACTITE.tremble);
+    expect(reste.joueur.vie).toBe(HEROS.popcorn.vie);
+    jouer(reste, {}, 60);
+    expect(reste.joueur.vie).toBe(HEROS.popcorn.vie - 1);
+    jouer(part, {}, 15);
+    jouer(part, { droite: true }, 75);
+    expect(part.joueur.vie).toBe(HEROS.popcorn.vie);
+  });
+
+  it('la stalactite tombe aussi sur les légumes', () => {
+    const m = monde('popcorn', { ...VIDE, stalactites: [90] });
+    const radis = ajouterEnnemi(m, 'radis', 90, SOL);
+    m.joueur.invincible = 999;
+    jouer(m, {}, 90);
+    expect(radis.vie).toBeLessThan(radis.vieMax);
+  });
+
+  it('le wagonnet emmène le héros', () => {
+    const m = monde('popcorn', { ...VIDE, wagons: [{ de: 100, a: 300, periode: 300 }] });
+    m.joueur.x = 130;
+    m.joueur.y = SOL - 60;
+    jouer(m, {}, 150);
+    expect(m.joueur.x).toBeGreaterThan(300);
+    expect(m.joueur.y).toBeLessThan(SOL);
+  });
+
+  it('l’ail dort jusqu’à ce qu’on approche, prévient, puis remonte de l’autre côté', () => {
+    const m = monde();
+    const ail = ajouterEnnemi(m, 'ail', 420, 130);
+    m.joueur.invincible = 9999;
+    jouer(m, {}, 120);
+    expect(ail.etat).toBe('dort');
+    m.joueur.x = 330;
+    jouer(m, {}, AIL.elan - 2);
+    expect(ail.etat).toBe('elan');
+    jouer(m, {}, 40);
+    expect(ail.y).toBeGreaterThan(SOL - 60);
+    jouer(m, {}, 45);
+    expect(ail.x).toBeLessThan(330);
+    expect(ail.y).toBeLessThan(SOL - 100);
+  });
+
+  it('la chourave en boule renvoie les tirs, puis a le tournis', () => {
+    const m = monde();
+    const e = ajouterEnnemi(m, 'chourave', 400, SOL);
+    e.etat = 'charge';
+    e.dir = 1;
+    jouer(m, { tir: true }, 40);
+    expect(e.vie).toBe(e.vieMax);
+    m.joueur.invincible = 999;
+    jouer(m, {}, CHOURAVE.duree - 38);
+    expect(e.etat).toBe('attente');
+    jouer(m, { tir: true, droite: e.x > m.joueur.x, gauche: e.x < m.joueur.x }, 60);
+    expect(e.vie).toBeLessThan(e.vieMax);
+  });
+
+  it('sous terre le Baron est intouchable, et ne téléporte jamais le héros', () => {
+    const m = creerMonde('popcorn', { niveau: GROTTE, reprise: 5, arme: 2 });
+    const boss = () => m.ennemis.find((e) => e.type === 'baron');
+    let sousTerre = 0;
+    for (let i = 0; i < 60 * 60 && m.phase === 'jeu'; i++) {
+      const [x, vie, etat] = [m.joueur.x, boss()?.vie, boss()?.etat];
+      avancer(m, robot(m));
+      expect(Math.abs(m.joueur.x - x)).toBeLessThan(12);
+      if (etat !== 'creuse' || boss()?.etat !== 'creuse' || boss()!.t < 42) continue;
+      sousTerre++;
+      expect(boss()!.vie).toBe(vie);
+    }
+    expect(sousTerre).toBeGreaterThan(60);
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
+  ['grotte', GROTTE],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.
@@ -397,6 +479,7 @@ describe.each([
     for (const r of niveau.reprises) {
       expect(niveau.boue.some((b) => r > b.x && r < b.x + b.l)).toBe(false);
       expect(niveau.obstacles.some((o) => Math.abs(o.x - r) < 32)).toBe(false);
+      expect((niveau.stalactites ?? []).some((x) => Math.abs(x - r) < 60)).toBe(false);
       expect((niveau.flammes ?? []).some((f) => Math.abs(f.x - r) < 60)).toBe(false);
     }
   });

@@ -1,7 +1,7 @@
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
 import type { Heros } from './reglages';
-import { ARME, FUSIL_TOUS_LES, HEROS, LARGEUR_VUE, OBSTACLES, SOL } from './reglages';
+import { ARME, FUSIL_TOUS_LES, HEROS, LARGEUR_VUE, OBSTACLES, SOL, WAGON } from './reglages';
 import type { Joueur, Monde } from './types';
 import { RIEN } from './types';
 
@@ -74,7 +74,18 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
         contenu: o.contenu,
         touche: 0,
       })),
-    plateformes: niveau.plateformes.map((p) => ({ verre: false, ...p, casse: 0 })),
+    plateformes: [
+      ...niveau.plateformes.map((p) => ({ verre: false, ...p, casse: 0 })),
+      ...(niveau.wagons ?? []).map((wagon) => ({
+        x: wagon.de,
+        y: SOL - WAGON.h,
+        l: WAGON.l,
+        verre: false,
+        casse: 0,
+        wagon,
+      })),
+    ],
+    stalactites: (niveau.stalactites ?? []).map((x) => ({ x, t: 0 })),
     bonus: [],
     apparitionsFaites: niveau.apparitions.filter((a) => a.x < passe).length,
     arenesFaites: niveau.arenes.filter((a) => a.x < passe).length,

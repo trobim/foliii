@@ -62,6 +62,13 @@ export function dessinerFusil(
       poser(ctx, p, 'petit-pois', cx + dx, cy + dy, { echelleX: 0.7, echelleY: 0.7 });
   else if (fusil === 'bulbes')
     poser(ctx, p, 'oignon-a', cx, cy + 8, { echelleX: 0.32, echelleY: 0.32 });
+  else if (fusil === 'pioche')
+    poser(ctx, p, 'pioche', cx, cy, {
+      angle: -0.7,
+      echelleX: 0.75,
+      echelleY: 0.75,
+      teinte: 'blanc',
+    });
   else if (fusil === 'couvercle') dessinerCouvercle(ctx, cx, cy, 6, 0);
   else
     for (const [couleur, l, h] of [

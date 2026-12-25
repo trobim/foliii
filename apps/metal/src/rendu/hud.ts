@@ -38,10 +38,12 @@ const ARMES: Record<Fusil, string> = {
   flammes: 'LANCE-FLAMMES !',
   bulbes: 'LANCE-BULBES !',
   couvercle: 'COUVERCLE-SCIE !',
+  pioche: 'LANCE-PIOCHES !',
 };
 const BOSS: Partial<Record<TypeEnnemi, string>> = {
   tank: 'LE TANK-PATATE !',
   brocolosse: 'BROCOLOSSE !',
+  baron: 'BARON BETTERAVE !',
 };
 
 function annonce(e: Evenement): string | undefined {

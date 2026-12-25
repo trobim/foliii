@@ -1,8 +1,22 @@
 import { ajouterTir, blesser, souffler, toucheHeros } from './avancer';
-import { avancerBrocolosse, avancerTank } from './boss';
+import { avancerBaron, avancerBrocolosse, avancerTank } from './boss';
 import { hasard } from './monde';
 import { porte } from './pieges';
-import { AUBERGINE, ENNEMIS, GRAVITE, OIGNON, PATATE, PIMENT, POIS, SOL, TOMATE } from './reglages';
+import {
+  AIL,
+  AUBERGINE,
+  BARON,
+  CHOURAVE,
+  ENNEMIS,
+  GRAVITE,
+  OIGNON,
+  PATATE,
+  PIMENT,
+  POIS,
+  RADIS,
+  SOL,
+  TOMATE,
+} from './reglages';
 import type { Ennemi, EtatEnnemi, Monde } from './types';
 
 export function passer(e: Ennemi, etat: EtatEnnemi): void {
@@ -10,13 +24,21 @@ export function passer(e: Ennemi, etat: EtatEnnemi): void {
   e.t = 0;
 }
 
+/** Ce qu'on peut toucher : de la foreuse qui perce, seule la pointe dépasse. */
+export const boite = (e: Ennemi): { l: number; h: number } =>
+  e.etat === 'perce' ? BARON.foret : ENNEMIS[e.type];
+/** Sous terre, rien ne l'atteint. */
+export const sousTerre = (e: Ennemi): boolean => e.etat === 'creuse' && e.y > SOL + 60;
+
 export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (e.vie <= 0) return;
   e.t++;
   if (e.touche > 0) e.touche--;
   if (e.type === 'tank') avancerTank(m, e);
   else if (e.type === 'brocolosse') avancerBrocolosse(m, e);
+  else if (e.type === 'baron') avancerBaron(m, e);
   else if (e.type === 'piment') avancerPiment(m, e);
+  else if (e.type === 'ail') avancerAil(m, e);
   else {
     // Tombé du ciel ou d'une plateforme : il touche terre avant d'agir.
     const sol = solSous(m, e);
@@ -32,13 +54,17 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     else if (e.type === 'pois') avancerPois(m, e);
     else if (e.type === 'aubergine') avancerAubergine(m, e);
     else if (e.type === 'oignon') avancerOignon(m, e);
+    else if (e.type === 'radis') avancerRadis(m, e);
+    else if (e.type === 'chourave') avancerChourave(m, e);
     else avancerTomate(m, e);
   }
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
-  const { l, h, boss } = ENNEMIS[e.type];
-  // Patate et piment ne font mal qu'en attaquant ; les autres, si on leur rentre dedans.
-  if ((e.type === 'patate' || e.type === 'piment') && e.etat !== 'bond') return;
-  const marge = boss ? 14 : 4;
+  const { boss } = ENNEMIS[e.type];
+  const { l, h } = boite(e);
+  // Patate, piment et ail ne font mal qu'en attaquant ; les autres, si on leur rentre dedans.
+  const plonge = e.type === 'patate' || e.type === 'piment' || e.type === 'ail';
+  if ((plonge && e.etat !== 'bond') || sousTerre(e)) return;
+  const marge = boss && e.etat !== 'perce' ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))
     blesser(m, boss ? 2 : 1, Math.sign(e.x - m.joueur.x) || 1);
 }
@@ -187,10 +213,80 @@ function avancerOignon(m: Monde, e: Ennemi): void {
   if (e.t >= OIGNON.visee + 20) passer(e, 'attente');
 }
 
+/** S'arrête à bonne distance et lance ses pioches par-dessus tout. */
+function avancerRadis(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
+  if (e.etat !== 'lance') {
+    e.dir = ecart > 0 ? 1 : -1;
+    const visible = e.x < m.camera + m.largeurVue - 12 && e.x > m.camera + 12;
+    e.vx = Math.abs(ecart) > RADIS.distance || !visible ? e.dir * RADIS.vitesse : 0;
+    e.x += e.vx;
+    if (e.t >= RADIS.pause && visible && Math.abs(ecart) < RADIS.portee) passer(e, 'lance');
+    return;
+  }
+  e.vx = 0;
+  if (e.t === RADIS.visee && m.fin === 0)
+    lancer(m, 'pioche', e.x + e.dir * 14, e.y - 34, m.joueur.x, RADIS.elan, RADIS.gravite);
+  if (e.t >= RADIS.visee + 20) passer(e, 'marche');
+}
+
+function avancerAil(m: Monde, e: Ennemi): void {
+  const j = m.joueur;
+  const ecart = j.x - e.x;
+  if (e.etat === 'dort') {
+    if (Math.abs(ecart) < AIL.reveil || e.touche > 0) passer(e, 'elan');
+    return;
+  }
+  if (e.etat === 'elan') {
+    if (e.t < AIL.elan) return;
+    passer(e, 'bond');
+    // Une belle courbe : au plus bas sur le héros, puis aussi haut de l'autre côté.
+    const v = (ecart * 2) / AIL.plongeon;
+    e.vx = Math.sign(v || e.dir) * Math.max(1.6, Math.min(4.6, Math.abs(v)));
+    e.vy = (4 * Math.max(30, j.y - 14 - e.y)) / AIL.plongeon;
+    return;
+  }
+  if (Math.abs(ecart) > 8 && e.etat !== 'bond') e.dir = ecart > 0 ? 1 : -1;
+  if (e.etat === 'bond') {
+    e.dir = e.vx > 0 ? 1 : -1;
+    e.x += e.vx;
+    e.y = Math.min(SOL - 6, e.y + e.vy);
+    // La vitesse s'inverse à mi-chemin.
+    if (e.t === 1) e.tour = e.vy;
+    e.vy -= (2 * e.tour) / AIL.plongeon;
+    if (e.t >= AIL.plongeon) passer(e, 'marche');
+    return;
+  }
+  const altitude = SOL - AIL.altitude + Math.sin(e.id * 2 + m.t / 15) * 10;
+  const but = j.x - e.dir * 100;
+  e.vx = Math.max(-AIL.vitesse, Math.min(AIL.vitesse, (but - e.x) * 0.05));
+  e.x += e.vx;
+  e.y += Math.max(-2.4, Math.min(2.4, (altitude - e.y) * 0.08));
+  if (m.fin > 0 || e.t < AIL.pause || Math.abs(ecart) > AIL.portee) return;
+  if (Math.abs(e.y - altitude) < 14) passer(e, 'elan');
+}
+
+/** Se met en boule, fonce, rebondit au bord de l'écran, puis a le tournis. */
+function avancerChourave(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
+  if (e.etat === 'marche') {
+    if (Math.abs(ecart) > 6) e.dir = ecart > 0 ? 1 : -1;
+    e.x += e.dir * CHOURAVE.vitesse;
+    if (Math.abs(ecart) < CHOURAVE.portee && e.t > 40) passer(e, 'elan');
+  } else if (e.etat === 'elan') {
+    if (e.t >= CHOURAVE.elan) passer(e, 'charge');
+  } else if (e.etat === 'charge') {
+    e.x += e.dir * CHOURAVE.roule;
+    if (e.x < m.camera + 18) e.dir = 1;
+    else if (e.x > m.camera + m.largeurVue - 18) e.dir = -1;
+    if (e.t >= CHOURAVE.duree) passer(e, 'attente');
+  } else if (e.t >= CHOURAVE.tournis) passer(e, 'marche');
+}
+
 /** Un tir en cloche qui retombe exactement sur `cible`, marquée au sol. */
 export function lancer(
   m: Monde,
-  type: 'boulet' | 'bulbe' | 'fleuron',
+  type: 'boulet' | 'bulbe' | 'fleuron' | 'pioche',
   x: number,
   y: number,
   cible: number,

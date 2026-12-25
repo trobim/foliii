@@ -38,6 +38,10 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
     phrase: 'La serre brûle, les vitres cassent, et Brocolosse a faim.',
     fini: 'Brocoli en gratin',
   },
+  grotte: {
+    phrase: 'La mine sous les racines. Le Baron Betterave y creuse, et il déteste le bruit.',
+    fini: 'Betterave au vinaigre',
+  },
 };
 
 const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');

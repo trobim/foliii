@@ -1,16 +1,20 @@
 import type { NiveauMetal } from '@foliii/protocol';
 import atlasUrl from './images/atlas.png';
 import cielUrl from './images/ciel.png';
+import cielGrotteUrl from './images/ciel-grotte.png';
 import cielSerreUrl from './images/ciel-serre.png';
+import grotteUrl from './images/grotte.png';
 import serreUrl from './images/serre.png';
 import ficheCommune from './atlas.json';
+import ficheGrotte from './grotte.json';
 import ficheSerre from './serre.json';
 
-export type NomSprite = keyof typeof ficheCommune | keyof typeof ficheSerre;
+export type NomSprite =
+  keyof typeof ficheCommune | keyof typeof ficheSerre | keyof typeof ficheGrotte;
 export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
 type Atlas = Record<Teinte, CanvasImageSource>;
-type Feuille = 'commune' | 'serre';
+type Feuille = 'commune' | 'serre' | 'grotte';
 
 /** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
 type Fiche = [number, number, number, number, number, number];
@@ -18,6 +22,7 @@ const FICHES = new Map<string, { feuille: Feuille; f: Fiche }>();
 for (const [feuille, fiches] of [
   ['commune', ficheCommune],
   ['serre', ficheSerre],
+  ['grotte', ficheGrotte],
 ] as const)
   for (const [nom, f] of Object.entries(fiches)) FICHES.set(nom, { feuille, f: f as Fiche });
 const ficheDe = (nom: NomSprite): { feuille: Feuille; f: Fiche } => FICHES.get(nom)!;
@@ -71,6 +76,7 @@ export async function chargerPlanches(): Promise<Planches> {
 
 const EN_PLUS: Partial<Record<NiveauMetal, { feuille: Feuille; atlas: string; ciel: string }>> = {
   serre: { feuille: 'serre', atlas: serreUrl, ciel: cielSerreUrl },
+  grotte: { feuille: 'grotte', atlas: grotteUrl, ciel: cielGrotteUrl },
 };
 /** Les dessins d'un niveau ; rejeté sans réseau, on peut alors réessayer. */
 export async function chargerNiveau(p: Planches, niveau: NiveauMetal): Promise<void> {
