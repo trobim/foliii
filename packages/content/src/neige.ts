@@ -267,11 +267,8 @@ export const TEXTES_NEIGE = {
     offrir: 'Offrir',
     attendre: 'Attendre',
     /** Nom accessible du menu en cercle autour d'un Givre sauvage ou de Poupi. */
-    menuGivre: 'Apprivoiser le Givre',
-    menuPoupi: 'Apprivoiser Poupi',
     /** Noms accessibles de la jauge de flocons (role="meter"). */
     confianceGivre: 'Confiance du Givre',
-    confiancePoupi: 'Confiance de Poupi',
     grotte: 'Grotte de glace',
     /** Nom d'un Givre sauvage (pas encore adopté). */
     givreSauvage: 'Givre sauvage',
@@ -350,8 +347,8 @@ export const TEXTES_NEIGE = {
     grotteOuverte: 'Le mur de glace fond ! Quelqu’un bouge dans la grotte…',
     /** Premier toucher de Poupi. */
     apparait: 'C’est Poupi, le héros de la Neige ! Il a l’air méfiant.',
-    /** Indice sur son geste favori (Piquou, au premier toucher de Poupi). */
-    indiceFoin: 'Psst… Poupi adore le foin. Tout le monde le sait !',
+    /** Comment gagner sa confiance (Piquou). */
+    indiceGlissade: 'Touche-le : il ne suit que ceux qui le battent à la glissade !',
     /** Jauge pleine et place libre : il rejoint la ferme (carte « Poupi te fait confiance ! »). */
     retrouve: 'Poupi te fait confiance ! Il vient vivre à la ferme.',
     /** Son pouvoir de glace, juste après (la mare devient un toboggan). */
@@ -365,7 +362,6 @@ export const TEXTES_NEIGE = {
   piquou: {
     arrivee: 'Bienvenue au Mont Givre ! Ici, on apprivoise en douceur.',
     conseil: 'Touche un Givre : il file en forêt. À toi de suivre ses traces !',
-    conseilRepete: 'Change de geste : le même deux fois de suite, ça ne marche pas.',
     conseilChampignon: 'Un champignon exotique ? Aucun Givre n’y résiste.',
     premierGivre: 'Ton premier Givre ! Une page toute bleue dans le carnet.',
     poupiFerme: 'Poupi est là ! Popcorn et Chocolat lui font une fête.',

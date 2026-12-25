@@ -28,6 +28,10 @@ export interface ReglageCourse {
   chanceBarrage: number;
   /** Chance qu'une rangée soit de glaçons qui pendent (0 : jamais) : on ne les saute pas. */
   chanceGlacon: number;
+  /** Chance qu'une rangée de glaçons ne ferme qu'un seul couloir (sinon deux). */
+  chanceGlaconSeul: number;
+  /** À cette distance d'un glaçon, un rival change de couloir. */
+  regardRival: number;
   ecartPissenlit: number;
   avanceRivalLent: number;
   frequenceVariation: number;
@@ -76,6 +80,8 @@ export const COURSE = {
   chanceBarrage: 0.4,
   /** Pas de glaçons sur la piste de la ferme (seulement dans la glissade de Poupi). */
   chanceGlacon: 0,
+  chanceGlaconSeul: 0,
+  regardRival: 0,
   /** Le pissenlit d'une rangée est un peu plus loin qu'elle. */
   ecartPissenlit: 3,
   /** Avance du rival le plus lent au départ (il part devant Popcorn, dans son couloir). */

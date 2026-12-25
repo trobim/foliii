@@ -528,7 +528,7 @@ describe('Poupi, dans la grotte de glace', () => {
     expect(etatNeige(b.ferme, T0).poupi.etat).toBe('grotteOuverte');
     const m = messageGrotte(b.ferme);
     expect(m.cle).toBe('poupi.apparait');
-    expect(m.suite?.cle).toBe('poupi.indiceFoin');
+    expect(m.suite?.cle).toBe('poupi.indiceGlissade');
   });
 
   /** Ferme avec la grotte ouverte. */

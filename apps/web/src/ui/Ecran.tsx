@@ -2596,7 +2596,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     if (adopte) {
       const c = r.ferme.cochons.find((x) => x.id === adopte);
       if (c) adoptesVisite.current.push({ id: c.id, nom: c.nom });
-      setFete((f) => ({ n: (f?.n ?? 0) + 1, point: position.current }));
+      setFete((f) => ({ n: (f?.n ?? 0) + 1, point: null }));
       // Poupi : sa carte plein écran dit tout, Piquou se tait.
       if (adopte === CIBLE_POUPI) {
         setCartePoupi(true);
@@ -2618,7 +2618,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const toucherGivre = (id: string) => {
     const givre = vueNeige.givre.find((g) => g.id === id);
     const quoi = toucherGivreVue(givre);
-    if (!givre || quoi === 'rien') return;
+    // Déjà parti en forêt (deuxième appui sur Entrée derrière l'écran plein) : rien.
+    if (!givre || quoi === 'rien' || aventure) return;
     fermerMenu();
     setSalue(false);
     if (quoi === 'aventure') {
@@ -2639,7 +2640,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   /** Toucher Poupi (grotte ouverte) : il lance son défi, la glissade. */
   const toucherPoupi = () => {
     const quoi = toucherPoupiVue(vueNeige.poupi);
-    if (quoi === 'rien') return;
+    if (quoi === 'rien' || aventure) return;
     fermerMenu();
     setSalue(false);
     if (quoi === 'aventure') {
@@ -2649,10 +2650,19 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     else reagir(TEXTES_NEIGE.poupi.fermePleine);
   };
 
-  /** Un flocon (ou un champignon) dans l'aventure : game-core compte, et rend la confiance. */
-  const flocon = (action: Extract<Action, { type: 'momentNeige' | 'gesteNeige' }>): number => {
+  /**
+   * Un flocon (ou un champignon) dans l'aventure : game-core compte, et rend la confiance ; `null`
+   * s'il refuse. Le Givre n'est plus sur l'île (ferme changée sur un autre appareil) : on rentre.
+   */
+  const flocon = (action: Extract<Action, { type: 'momentNeige' | 'gesteNeige' }>) => {
     const r = faire(action);
-    if (!r.ok) return 0;
+    if (!r.ok) {
+      if (!r.ferme.neige?.givre.some((g) => g.id === action.cible)) {
+        setAventure(null);
+        reagir(TEXTES_NEIGE.reactions.parti);
+      }
+      return null;
+    }
     suiteAventure.current = r;
     // Adopté (il n'est plus sur l'île) ou jauge pleine : tous ses flocons.
     return r.ferme.neige?.givre.find((g) => g.id === action.cible)?.confiance ?? NEIGE.flocons;

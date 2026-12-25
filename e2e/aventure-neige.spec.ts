@@ -17,7 +17,7 @@ const lire = (page: Page) =>
   page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? 'null'), CLE);
 
 /** Une ferme de niveau 10 avec deux cochons d'Inde ; `neige` : l'état du Mont Givre. */
-async function auMontGivre(page: Page) {
+async function auMontGivre(page: Page, givreAdoptes = 0) {
   const T0 = Date.now();
   const cochon = (id: string, nom: string, sexe: string) => ({
     id,
@@ -68,6 +68,22 @@ async function auMontGivre(page: Page) {
   await page.goto('/');
   const porte = page.locator('.jeton-porte button');
   await expect(porte).toHaveCount(1, { timeout: 30_000 });
+  if (givreAdoptes > 0) {
+    // La sauvegarde, remise à la dernière version par le jeu, avec des Givre déjà adoptés.
+    await expect.poll(async () => (await lire(page))?.neige?.givreAdoptes).toBe(0);
+    const f = await lire(page);
+    f.neige.givreAdoptes = givreAdoptes;
+    await page.addInitScript(
+      ([cle, brut]) => {
+        if (sessionStorage.getItem('e2e.givre')) return;
+        sessionStorage.setItem('e2e.givre', '1');
+        localStorage.setItem(cle as string, brut as string);
+      },
+      [CLE, JSON.stringify(f)],
+    );
+    await page.reload();
+    await expect(porte).toHaveCount(1, { timeout: 30_000 });
+  }
   await appuyer(porte);
   await page.getByRole('button', { name: 'Partir', exact: true }).click();
   await expect(page.locator('.jeton-mont-givre button').first()).toBeAttached({ timeout: 10_000 });
@@ -95,15 +111,40 @@ test('suivre un Givre dans la forêt et gagner sa confiance', async ({ page }) =
     await expect(aventure).toHaveAttribute('data-tableau', 'moment', { timeout: 1_500 });
   }).toPass({ timeout: 200_000, intervals: [100] });
 
-  // Offrir compte un essai ou un flocon ; deux champignons (3 flocons chacun) suffisent.
-  await expect(aventure.getByRole('button', { name: 'Offrir', exact: true })).toBeVisible();
+  // Offrir compte toujours : un flocon de plus (dans le vert), ou un essai de moins.
+  const jauge = aventure.getByRole('meter');
+  await expect(async () => {
+    await aventure.getByRole('button', { name: 'Offrir', exact: true }).click();
+    const flocons = Number(await jauge.getAttribute('aria-valuenow'));
+    const deuxEssais = await aventure.getByRole('img', { name: 'Essais : 2' }).count();
+    expect(flocons + deuxEssais).toBeGreaterThan(0);
+  }).toPass({ timeout: 15_000 });
+  // Deux champignons (3 flocons chacun) suffisent ensuite.
   const champignon = aventure.getByRole('button', { name: 'Champignon', exact: true });
   await champignon.click();
-  await expect(aventure.getByRole('meter')).toHaveAttribute('aria-valuenow', '3');
+  await expect(jauge).toHaveAttribute('aria-valuenow', /^[34]$/);
   await champignon.click();
   await expect(aventure).toHaveCount(0, { timeout: 15_000 });
 
   await expect
     .poll(async () => (await lire(page))?.neige?.givreAdoptes, { timeout: 10_000 })
     .toBe(1);
+});
+
+test('la glissade de Poupi : sans bouger, il gagne ; rien n’est perdu, on peut rejouer', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await auMontGivre(page, 2);
+  const poupi = page.locator('.jeton-mont-givre').getByRole('button', { name: 'Poupi' });
+  await appuyer(poupi);
+  const course = page.locator('.course.glissade');
+  await course.getByRole('button', { name: 'Glisser', exact: true }).click();
+  await expect(course.getByText('Poupi arrive premier !')).toBeVisible({ timeout: 200_000 });
+  await expect(course.getByRole('button', { name: 'Rejouer', exact: true })).toBeVisible();
+  await course.getByRole('button', { name: 'Sortir', exact: true }).click();
+  await expect(course).toHaveCount(0);
+  // Il est toujours dans sa grotte, prêt pour la revanche.
+  await expect(poupi).toBeAttached();
+  expect((await lire(page)).neige.poupi.retrouve).toBe(false);
 });

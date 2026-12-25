@@ -115,6 +115,16 @@ export function Course({
     return () => window.clearTimeout(id);
   }, [phase, r]);
 
+  // La glissade se quitte aussi avec Échap, comme le reste de l'aventure.
+  useEffect(() => {
+    if (!glissade) return;
+    const touche = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onFermer();
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, [glissade, onFermer]);
+
   const pas = useCallback(
     (dt: number) => {
       if (phase !== 'course') return;

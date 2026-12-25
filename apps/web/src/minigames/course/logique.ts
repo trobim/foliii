@@ -84,7 +84,7 @@ export function genererPiste(graine: number, r: ReglageCourse = COURSE): Obstacl
     // Glaçons qui pendent (glissade de Poupi) : ils ferment un ou deux couloirs, jamais les trois.
     if (r.chanceGlacon > 0 && h() < r.chanceGlacon) {
       const libre = tirerCouloir();
-      const seul = h() < 0.4 ? (libre + 1) % r.couloirs : null;
+      const seul = h() < r.chanceGlaconSeul ? (libre + 1) % r.couloirs : null;
       for (let c = 0; c < r.couloirs; c++) {
         if (c !== libre && c !== seul) obstacles.push({ id: id++, genre: 'glacon', couloir: c, z });
       }
@@ -234,7 +234,8 @@ export function avancerCourse(
     }
     if (o.couloir !== ici) continue;
     if (o.genre === 'foin' || o.genre === 'glacon') {
-      // Un glaçon ne se saute pas. Une botte : il faut être assez haut tout le long de la botte : sauter trop tôt ou trop tard la heurte.
+      // Un glaçon ne se saute pas. Une botte : il faut être assez haut tout le long,
+      // sauter trop tôt ou trop tard la heurte.
       if (o.genre === 'glacon' || hauteurSaut(joueur, r) < r.hauteurFoin) {
         // Un seul choc par rangée : glisser vers la botte d'à côté pendant la culbute ne coûte rien.
         for (const q of etat.obstacles) {
@@ -281,12 +282,26 @@ export function avancerCourse(
     const autres = [joueur, ...rivaux, ...etat.rivaux.slice(k + 1)];
     const gene = (couloirVu: number) =>
       autres.some((o) => o.couloir === couloirVu && Math.abs(o.z - zr) < r.ecartCoureurs);
+    // Un glaçon ne se saute pas, pour personne : le rival l'évite avant tout.
+    const glacon = (couloirVu: number) =>
+      r.chanceGlacon > 0 &&
+      etat.obstacles.some(
+        (o) =>
+          o.genre === 'glacon' &&
+          o.couloir === couloirVu &&
+          o.z > zr - r.contact &&
+          o.z < zr + r.regardRival,
+      );
     let vise = c.couloir;
-    if (gene(vise)) {
+    if (glacon(vise) || gene(vise)) {
       const libres = [...Array(r.couloirs).keys()]
-        .filter((q) => !gene(q))
-        .sort((a, b) => Math.abs(a - c.couloir) - Math.abs(b - c.couloir));
-      if (libres[0] !== undefined) vise = libres[0];
+        .filter((q) => !glacon(q))
+        .sort(
+          (a, b) =>
+            Number(gene(a)) - Number(gene(b)) || Math.abs(a - c.couloir) - Math.abs(b - c.couloir),
+        );
+      const choix = libres[0];
+      if (choix !== undefined && (glacon(vise) || !gene(choix))) vise = choix;
     }
     const ecart = vise - c.x;
     const xr = Math.abs(ecart) <= pasX ? vise : c.x + Math.sign(ecart) * pasX;

@@ -32,12 +32,28 @@ describe('la glissade de Poupi', () => {
     expect(e.heurtes.size).toBe(1);
   });
 
-  it('bien glisser bat Poupi, rater une fois sur trois le bat rarement, ne rien faire jamais', () => {
+  it('Poupi contourne les glaçons, lui aussi', () => {
+    for (const g of GRAINES) {
+      let e = demarrerCourse(g, GLISSADE);
+      const glacons = e.obstacles.filter((o) => o.genre === 'glacon');
+      for (let k = 0; k < 60 * 60 && e.rivaux[0]!.arrive === null; k++) {
+        const avant = e.rivaux[0]!.z;
+        e = avancerCourse(e, 1 / 60, {}, GLISSADE);
+        const p = e.rivaux[0]!;
+        for (const o of glacons) {
+          if (o.z > avant && o.z <= p.z) expect(Math.abs(p.x - o.couloir)).toBeGreaterThan(0.9);
+        }
+      }
+    }
+  });
+
+  it('bien glisser bat presque toujours Poupi, distrait un peu moins souvent, ne rien faire jamais', () => {
     const victoires = (genre: 'parfait' | 'distrait' | 'inactif') =>
       GRAINES.filter((g) => jouerCourse(g, genre, 1 / 60, GLISSADE).place === 1).length /
       GRAINES.length;
     expect(victoires('parfait')).toBeGreaterThan(0.8);
-    expect(victoires('distrait')).toBeLessThan(0.7);
+    expect(victoires('distrait')).toBeLessThan(0.75);
+    expect(victoires('distrait')).toBeGreaterThan(0.4);
     expect(victoires('inactif')).toBe(0);
   });
 });

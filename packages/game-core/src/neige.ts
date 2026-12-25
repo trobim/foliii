@@ -504,7 +504,7 @@ export function agirNeige(f: Ferme, action: ActionNeige): ResultatAgirNeige {
     const p = f.neige.poupi;
     const { flocons } = NEIGE.poupi;
     if (action.type === 'adopterNeige') {
-      return p.confiance >= flocons ? retrouverPoupi(f, t) : refus(msg('poupi.indiceFoin'));
+      return p.confiance >= flocons ? retrouverPoupi(f, t) : refus(msg('poupi.indiceGlissade'));
     }
     const cible = {
       gains: NEIGE.poupi.gains,
@@ -690,7 +690,7 @@ export function messageGrotte(ferme: Ferme): Message {
   const f = { ...ferme, neige };
   if (poupiParti(f)) return msg('poupi.grotteVide');
   if (neige.givreAdoptes < NEIGE.poupi.givreAvant) return grotteFermee(f);
-  return msg('poupi.apparait', {}, msg('poupi.indiceFoin'));
+  return msg('poupi.apparait', {}, msg('poupi.indiceGlissade'));
 }
 
 /** Le texte de la porte de glace sur la ferme : verrouillée (niveau requis) ou « En route ». */

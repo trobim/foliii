@@ -59,6 +59,8 @@ export const AVENTURE_NEIGE = {
     /** Colonnes possibles des cachettes (x), et leur petit décalage au hasard. */
     colonnes: [-2.7, 0, 2.7],
     decalage: 0.35,
+    /** Part des cachettes qui sont des tas de neige (les autres : des sapins). */
+    buttes: 0.25,
     /** Course de Popcorn entre deux cachettes (cases par seconde). */
     vitesse: 3.5,
     /** Rayon où une cachette (ou le départ) protège. */
@@ -70,6 +72,9 @@ export const AVENTURE_NEIGE = {
     demiAngle: [0.36, 0.44] as Progression,
     pause: [1.7, 1.1] as Progression,
     tourne: [0.7, 0.45] as Progression,
+    /** Répit au départ (en plus de la première pause), et variation de chaque pause (facteurs). */
+    repit: 1.2,
+    variationPause: [0.8, 1.2],
     /** Directions où il regarde (0 : vers Popcorn). */
     directions: [-0.95, -0.5, 0, 0.5, 0.95],
     /** Les oreilles se dressent ce temps avant qu'il tourne la tête : on peut anticiper. */
@@ -78,6 +83,8 @@ export const AVENTURE_NEIGE = {
     tolerance: [0.22, 0.12] as Progression,
   },
   moment: {
+    /** Le temps de voir le cercle avant que la boule parte. */
+    depart: 0.8,
     /** Vitesse de la boule de neige autour du cercle. */
     vitesse: [2.1, 3.1] as Progression,
     /** Largeur du vert. */
@@ -132,6 +139,8 @@ export const GLISSADE: ReglageCourse = {
   chanceDeuxiemeFoin: 0.55,
   chanceBarrage: 0.35,
   chanceGlacon: 0.35,
+  chanceGlaconSeul: 0.4,
+  regardRival: 4,
   ecartPissenlit: 3,
   avanceRivalLent: 4,
   frequenceVariation: 0.5,

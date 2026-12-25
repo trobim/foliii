@@ -111,7 +111,7 @@ export function demarrerApproche(
         x: x + (h() - 0.5) * 2 * r.decalage,
         z: -pas * k + (h() - 0.5) * 2 * r.decalage,
         rangee: k,
-        genre: h() < 0.25 ? 'butte' : 'sapin',
+        genre: h() < r.buttes ? 'butte' : 'sapin',
       });
     }
   }
@@ -122,12 +122,13 @@ export function demarrerApproche(
   // Au début il regarde ailleurs : le temps de lire la scène.
   let angle: number = h() < 0.5 ? r.directions[0]! : r.directions.at(-1)!;
   regards.push({ debut: 0, tourne: 0, angle });
-  let t = 1.2 + pause;
+  let t = r.repit + pause;
+  const [varieMin, varieMax] = r.variationPause;
   while (t < HORIZON) {
     const autres = r.directions.filter((a) => a !== angle);
     angle = autres[Math.floor(h() * autres.length)]!;
     regards.push({ debut: t, tourne, angle });
-    t += tourne + pause * (0.8 + h() * 0.4);
+    t += tourne + pause * (varieMin + h() * (varieMax - varieMin));
   }
   return {
     t: 0,
@@ -312,7 +313,7 @@ export function demarrerMoment(graine: number, niveau: number, humeur: HumeurGiv
     niveau,
     humeur,
     vert: { angle: placerVert(debut), largeur: largeurVert(niveau, humeur, 0) },
-    pause: 0.8, // le temps de voir le cercle
+    pause: A.moment.depart,
     dernier: null,
   };
 }

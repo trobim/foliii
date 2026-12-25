@@ -50,7 +50,7 @@
 
 .aventure-haut {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 56px);
   left: 50%;
   display: flex;
   flex-direction: column;
@@ -82,7 +82,7 @@
 }
 
 .aventure-consigne span {
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: var(--couleur-encre-douce, #7a6450);
 }
 
@@ -129,10 +129,10 @@
   position: absolute;
   top: max(10px, env(safe-area-inset-top));
   right: max(10px, env(safe-area-inset-right));
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 16px;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: inherit;
   background: rgba(255, 250, 240, 0.92);
   border: 2px solid var(--couleur-blanc, #fff);
@@ -154,7 +154,7 @@
   transform: translateX(-50%);
 }
 
-.aventure-clavier:not(:focus-within) {
+.aventure-clavier:not(:has(button:focus-visible)) {
   width: 1px;
   height: 1px;
   padding: 0;
@@ -162,8 +162,12 @@
   clip-path: inset(50%);
 }
 
+.aventure-clavier:focus {
+  outline: none;
+}
+
 .aventure-clavier button {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 14px;
   font: inherit;
   color: inherit;
@@ -233,8 +237,8 @@
 }
 
 .aventure-rond.petit {
-  width: 84px;
-  font-size: 0.9rem;
+  width: 92px;
+  font-size: 1rem;
 }
 
 .aventure-disque {

@@ -44,10 +44,10 @@ export interface PropsAventure {
   niveau: number;
   /** Champignons exotiques en stock (l'aide qui vaut plusieurs flocons). */
   champignons: number;
-  /** Un flocon gagné : rend la nouvelle confiance, selon game-core. */
-  onFlocon: () => number;
+  /** Un flocon gagné : rend la nouvelle confiance, selon game-core (`null` : refusé). */
+  onFlocon: () => number | null;
   /** Un champignon exotique offert : rend la nouvelle confiance. */
-  onChampignon: () => number;
+  onChampignon: () => number | null;
   /** Jauge pleine, la petite fête est finie. */
   onGagne: () => void;
   onFermer: () => void;
@@ -195,6 +195,11 @@ export function Aventure({
   };
   const finMarche = useRef(false);
 
+  const finFete = useRef(onGagne);
+  useEffect(() => {
+    finFete.current = onGagne;
+  }, [onGagne]);
+
   // Un carton disparaît tout seul ; le toucher le passe plus vite.
   const passer = useCallback(() => {
     if (!carton) return;
@@ -209,11 +214,21 @@ export function Aventure({
 
   useEffect(() => {
     if (!gagne) return;
-    const id = window.setTimeout(onGagne, DUREE_FETE);
+    // Par la ref : un nouveau rendu de la ferme ne relance pas la fête.
+    const id = window.setTimeout(() => finFete.current(), DUREE_FETE);
     return () => window.clearTimeout(id);
-  }, [gagne, onGagne]);
+  }, [gagne]);
 
-  const compter = (nouvelle: number) => {
+  // Clavier : le premier choix prend le focus à chaque étape (la barre ne se montre qu'au clavier).
+  const clavier = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const c = clavier.current;
+    if (!c || document.activeElement?.classList.contains('aventure-quitter')) return;
+    (c.querySelector<HTMLElement>('button:enabled') ?? c).focus({ preventScroll: true });
+  }, [tableau, cibles, croisement, choisie]);
+
+  const compter = (nouvelle: number | null) => {
+    if (nouvelle === null) return;
     setConfiance(nouvelle);
     if (nouvelle >= givre.flocons) setGagne(true);
   };
@@ -323,7 +338,7 @@ export function Aventure({
 
       {/* Pour le clavier et les lecteurs d'écran : à l'œil, on touche la scène. */}
       {tableau === 'pistes' && (
-        <div className="aventure-clavier">
+        <div ref={clavier} className="aventure-clavier" tabIndex={-1}>
           {TA.pistes.noms.map((nom, k) => (
             <button key={nom} type="button" onClick={() => choisir(k)} disabled={choisie !== null}>
               {nom}
@@ -332,7 +347,7 @@ export function Aventure({
         </div>
       )}
       {tableau === 'approche' && (
-        <div className="aventure-clavier">
+        <div ref={clavier} className="aventure-clavier" tabIndex={-1}>
           {cibles.map((c) => (
             <button key={c} type="button" onClick={() => courir(c)}>
               {c === GIVRE ? TA.approche.givre : TA.approche.cachette.replace('{n}', `${c}`)}
