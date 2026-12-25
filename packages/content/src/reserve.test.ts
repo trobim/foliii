@@ -35,7 +35,7 @@ describe('Réserve et revente : classement des objets déplaçables', () => {
         o.id,
       ).toBe(false);
       // Il ne donne ni places, ni extension, ni garde-manger : seulement du confort ou un besoin.
-      expect(['confort', 'besoinAuto'], o.id).toContain(achat.effet.genre);
+      expect(['confort', 'besoinAuto', 'serre'], o.id).toContain(achat.effet.genre);
     }
   });
 
@@ -77,6 +77,9 @@ describe('Réserve et revente : classement des objets déplaçables', () => {
       'tunnel',
       'solDoux',
       'aireJeu',
+      'fontaine',
+      'grandeRoue',
+      'serre',
     ];
     for (const id of ids) expect(GESTES_OBJETS[id], id).toBe('revendable');
   });

@@ -11,7 +11,10 @@ import type { ObjetId } from '@foliii/content';
 import type { NomModele } from './Modele';
 import { tailleObjet } from './placementScene';
 
-/** Les constructions de J6 (ObjetId = AchatId), dans l'ordre de dessin. */
+/**
+ * Les constructions (ObjetId = AchatId), dans l'ordre de dessin : celles de J6 (modèles Meshy), puis
+ * les grands objets du 25 décembre 2026 (formes en code, GrandsObjets3D.tsx).
+ */
 export const CONSTRUCTIONS = [
   'cachetteMaison',
   'cachetteFoin',
@@ -19,9 +22,20 @@ export const CONSTRUCTIONS = [
   'tunnel',
   'solDoux',
   'aireJeu',
+  'fontaine',
+  'grandeRoue',
+  'serre',
 ] as const satisfies readonly ObjetId[];
 
 export type ConstructionId = (typeof CONSTRUCTIONS)[number];
+
+/** Les grands objets, dessinés en code : pas de fichier à télécharger. */
+export const GRANDS_OBJETS = ['fontaine', 'grandeRoue', 'serre'] as const;
+export type GrandObjetId = (typeof GRANDS_OBJETS)[number];
+export type ConstructionMeshyId = Exclude<ConstructionId, GrandObjetId>;
+
+export const estGrandObjet = (id: ConstructionId): id is GrandObjetId =>
+  (GRANDS_OBJETS as readonly ConstructionId[]).includes(id);
 
 export function estConstruction(id: ObjetId): id is ConstructionId {
   return (CONSTRUCTIONS as readonly ObjetId[]).includes(id);
@@ -61,7 +75,7 @@ const MARGE = 0.06;
  * porte de la cachette et le tube du tunnel sont à sa taille. Les briques plates (sol tout doux,
  * aire de jeu) restent basses pour qu'on voie les cochons d'Inde derrière.
  */
-export const REGLAGES: Readonly<Record<ConstructionId, ReglageConstruction>> = {
+export const REGLAGES: Readonly<Record<ConstructionMeshyId, ReglageConstruction>> = {
   cachetteMaison: {
     modele: 'cachetteMaison',
     marge: MARGE,
@@ -123,5 +137,7 @@ export function modelesAPrecharger(
   achetables: readonly ObjetId[] = [],
 ): NomModele[] {
   const voulus = new Set<ObjetId>([...presents, ...achetables]);
-  return CONSTRUCTIONS.filter((id) => voulus.has(id)).map((id) => REGLAGES[id].modele);
+  return CONSTRUCTIONS.flatMap((id) =>
+    voulus.has(id) && !estGrandObjet(id) ? [REGLAGES[id].modele] : [],
+  );
 }

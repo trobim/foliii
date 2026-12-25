@@ -30,6 +30,7 @@ import {
   VITESSE_COURSE,
   cacheDans,
   faufile,
+  hauteurSaut,
   cheminDepuis,
   profilEn,
   surEmprise,
@@ -84,6 +85,11 @@ interface Props {
   /** Qui occupe chaque lieu (clé du lieu → id du cochon d'Inde), partagé : une place par lieu. */
   reserves?: RefObject<Map<string, string>> | undefined;
   /**
+   * Jeux en train de se jouer (clé du lieu → sens de la course, ou 1), partagé : la grande roue
+   * tourne et la fontaine éclabousse tant qu'un cochon d'Inde y est.
+   */
+  enAction?: RefObject<Map<string, number>> | undefined;
+  /**
    * Cache-cache : ce cochon d'Inde (Chocolat) joue ailleurs. Il est caché, figé, ne se touche
    * plus et libère sa place (les autres ne le contournent plus). Redevenu présent, il reprend là
    * où il était, ou à `retour` s'il est donné (devant la cachette d'où il est sorti), tourné vers
@@ -111,6 +117,9 @@ interface Jeu {
   /** Regard pendant l'action, et hauteur sur l'objet (sol tout doux). */
   angle: number;
   hauteur: number;
+  /** Fontaine : cabré au bord ; grande roue : sens de la course (voir `CheminJeu`). */
+  cabre: number;
+  sens: number;
   etape: number;
   /** Fin de l'action à l'arrêt (temps d'animation), `null` en marche. */
   fin: number | null;
@@ -139,6 +148,9 @@ const HOCHE = { vitesse: 11, angle: 0.13 } as const;
 const ALLONGE = 0.8;
 /** Petits bonds en courant autour de l'aire de jeu (en tailles de cochon d'Inde). */
 const BOND_COURSE = { vitesse: 9, hauteur: 0.16 } as const;
+
+/** Il barbote dans la fontaine : petits bonds et balancement (rad/s, tailles, radians). */
+const BARBOTE = { vitesse: 5, hauteur: 0.12, angle: 0.16 } as const;
 
 /** Distance (unités) entre le centre d'un cochon d'Inde et le bord d'une case prise par un objet. */
 const MARGE_OBJET = 0.4;
@@ -252,6 +264,7 @@ export function CochonPromeneur({
   obstacles = SANS_OBSTACLE,
   lieux = SANS_LIEU,
   reserves,
+  enAction,
   absent = false,
   retour = null,
   etageVu = null,
@@ -301,6 +314,7 @@ export function CochonPromeneur({
   /** Hauteur (sur le sol tout doux) et tassement (allongé) affichés, qui suivent en douceur. */
   const leve = useRef(0);
   const tasse = useRef(1);
+  const cabre = useRef(0);
   /** Absent (cache-cache) à l'image d'avant. */
   const etaitAbsent = useRef(false);
 
@@ -330,9 +344,11 @@ export function CochonPromeneur({
   useEffect(
     () => () => {
       const j = jeu.current;
-      if (j && reserves?.current.get(j.lieu.cle) === id) reserves.current.delete(j.lieu.cle);
+      if (!j || reserves?.current.get(j.lieu.cle) !== id) return;
+      reserves.current.delete(j.lieu.cle);
+      enAction?.current.delete(j.lieu.cle);
     },
-    [id, reserves],
+    [id, reserves, enAction],
   );
 
   // Remet le curseur normal si ce cochon d'Inde l'avait changé et disparaît sous la souris.
@@ -386,7 +402,10 @@ export function CochonPromeneur({
     const finirJeu = () => {
       const j = jeu.current;
       if (!j) return;
-      if (reserves?.current.get(j.lieu.cle) === id) reserves.current.delete(j.lieu.cle);
+      if (reserves?.current.get(j.lieu.cle) === id) {
+        reserves.current.delete(j.lieu.cle);
+        enAction?.current.delete(j.lieu.cle);
+      }
       jeu.current = null;
       prochainJeu.current = t + auHasard(ENTRE_JEUX[0], ENTRE_JEUX[1]);
       e.marche = false;
@@ -429,7 +448,7 @@ export function CochonPromeneur({
     // Le nid ou le menu passent avant : il sort tout de suite de sa cachette ou du sol tout doux.
     if (jeu.current && (auNid || immobile || lieuParti)) {
       const j = jeu.current;
-      if (cacheDans(j.lieu, e.x, e.z) || leve.current > 0.01) {
+      if (cacheDans(j.lieu, e.x, e.z) || leve.current > 0.01 || surEmprise(j.lieu, e.x, e.z)) {
         const [sx, sz] = j.chemin[j.entree]!;
         e.x = sx;
         e.z = sz;
@@ -492,6 +511,7 @@ export function CochonPromeneur({
         e.angle += mouvementReduit ? ecart : ecart * Math.min(1, dt * 5);
         if (t >= j.fin) {
           j.fin = null;
+          enAction?.current.delete(j.lieu.cle);
           j.etape++;
           if (j.etape >= j.chemin.length) finirJeu();
         }
@@ -507,6 +527,7 @@ export function CochonPromeneur({
           if (j.etape === j.arret) {
             const [d0, d1] = DUREES[genre];
             j.fin = t + auHasard(d0, d1);
+            enAction?.current.set(j.lieu.cle, j.sens);
           } else {
             j.etape++;
             if (j.etape >= j.chemin.length) {
@@ -591,6 +612,8 @@ export function CochonPromeneur({
             arret: ch.arret < 0 ? -1 : ch.arret + entree,
             angle: ch.angle,
             hauteur: ch.hauteur,
+            cabre: ch.cabre ?? 0,
+            sens: ch.sens ?? 1,
             etape: 0,
             fin: null,
             bloque: 0,
@@ -676,8 +699,12 @@ export function CochonPromeneur({
     if (joieEnCours !== null && joieEnCours >= 1) joieDebut.current = null;
     const bond = poseJoie(joieEnCours ?? -1);
     const saut = (pose.hauteur * 0.6 + bond.hauteur) * ta;
-    const appui = e.marche && !mouvementReduit ? Math.abs(Math.sin(t * 11)) : 1;
-    const dandine = e.marche && !mouvementReduit ? appui * 0.05 * ta : 0;
+    // Dans la grande roue, il court sur place : mêmes petits pas qu'en marche, plus vifs.
+    const surPlace = jeu.current?.fin != null && jeu.current.lieu.genre === 'roue';
+    const trotte = (e.marche || surPlace) && !mouvementReduit;
+    const cadence = surPlace ? 17 : 11;
+    const appui = trotte ? Math.abs(Math.sin(t * cadence)) : 1;
+    const dandine = trotte ? appui * (surPlace ? 0.08 : 0.05) * ta : 0;
     // Respiration ; au nid, la sieste : lente et un peu plus ample.
     const respire = mouvementReduit
       ? 1
@@ -702,14 +729,25 @@ export function CochonPromeneur({
         ? faufile(j.lieu, e.x, e.z)
         : 1;
     const cache = serre < 0.02;
-    const surObjet = j !== null && j.hauteur > 0 && surEmprise(j.lieu, e.x, e.z);
+    const surObjet =
+      j !== null && j.hauteur > 0 && (j.cabre > 0 ? j.fin !== null : surEmprise(j.lieu, e.x, e.z));
+    // Fontaine et grande roue : il saute par-dessus le bord (seulement une fois à l'entrée).
+    const bondBord = j !== null && j.etape > j.entree ? hauteurSaut(j.lieu, e.x, e.z) : null;
     const lisse = (v: number, cible: number, k: number) =>
       mouvementReduit ? cible : v + (cible - v) * (1 - Math.exp(-dt * k));
     leve.current = dansMaison
       ? lisse(leve.current, dansMaison.h, 16)
-      : lisse(leve.current, surObjet ? j.hauteur : 0, 6);
+      : bondBord !== null
+        ? lisse(leve.current, bondBord, 16)
+        : lisse(leve.current, surObjet ? j.hauteur : 0, 6);
     tasse.current = lisse(tasse.current, action === 'sieste' ? ALLONGE : 1, 3);
-    const grignote = action === 'manger' || action === 'boire' || action === 'ronger';
+    cabre.current = lisse(cabre.current, j !== null && j.fin !== null ? j.cabre : 0, 5);
+    const grignote =
+      action === 'manger' || action === 'boire' || action === 'ronger' || action === 'renifler';
+    const barbote = action === 'bain' && !mouvementReduit;
+    const bondBain = barbote
+      ? Math.max(0, Math.sin(t * BARBOTE.vitesse)) * BARBOTE.hauteur * ta
+      : 0;
     const hoche =
       grignote && !mouvementReduit ? Math.max(0, Math.sin(t * HOCHE.vitesse)) * HOCHE.angle : 0;
     const course = j !== null && j.lieu.genre === 'course' && j.etape > j.entree && e.marche;
@@ -727,11 +765,15 @@ export function CochonPromeneur({
       racine.current.visible = !cache;
     }
     if (modele.current) {
-      modele.current.position.y = saut + dandine + bondCourse;
+      modele.current.position.y = saut + dandine + bondCourse + bondBain;
       modele.current.rotation.order = 'YXZ';
-      modele.current.rotation.x = hoche;
+      modele.current.rotation.x = hoche - cabre.current;
       modele.current.rotation.y = e.angle + bond.tour;
-      modele.current.rotation.z = e.marche && !mouvementReduit ? Math.sin(t * 11) * 0.04 : 0;
+      modele.current.rotation.z = trotte
+        ? Math.sin(t * cadence) * 0.04
+        : barbote
+          ? Math.sin(t * BARBOTE.vitesse) * BARBOTE.angle
+          : 0;
       const k = ECHELLE_COCHON * ta * ressort * (mouvementReduit ? 1 : serre);
       modele.current.scale.set(k * ex, k * ey, k * ex);
     }

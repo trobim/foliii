@@ -671,6 +671,7 @@ export function Prairie({
     [lieuxObjets, noeuds, porte, prisesLieux, plan.taille, souleve],
   );
   const reserves = useRef(new Map<string, string>());
+  const enAction = useRef(new Map<string, number>());
   // Pendant la partie : les bottes sont des obstacles, et personne ne va jouer aux objets.
   // Une petite plante n'est jamais un mur (règle de game-core) : Chocolat passe à travers les
   // fleurs, sinon une rangée de plantes pourrait l'empêcher d'atteindre sa cachette.
@@ -926,6 +927,8 @@ export function Prairie({
             deplacement={deplacement}
             mouvementReduit={mouvementReduit}
             achetables={marche?.constructionsAchetables}
+            serre={marche?.serre}
+            enAction={enAction}
           />
           <Surbrillance palette={palette} deplacement={deplacement} />
           <ObjetPose
@@ -1036,6 +1039,7 @@ export function Prairie({
                 obstacles={prisesJeu}
                 lieux={lieuxJeu}
                 reserves={reserves}
+                enAction={enAction}
                 absent={enJeu && id === idChocolat}
                 retour={id === idChocolat ? retour : null}
                 etageVu={etageVu}

@@ -1,0 +1,417 @@
+/* Popcorn Pop : même famille que la ferme (feutrine, crème, brun chaud, Nunito). */
+:root {
+  --encre: #4a3b2c;
+  --encre-douce: #6b5644;
+  --creme: #fffaf0;
+  --creme-fonce: #fdf0d5;
+  --vert: #4f7d1c;
+  --vert-bord: #365812;
+  --ombre: 0 6px 16px rgba(74, 59, 44, 0.24);
+  --ressort: cubic-bezier(0.3, 1.35, 0.6, 1);
+  --marge: 12px;
+  font-family: 'Nunito Variable', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--encre);
+  background: #f8d9c4;
+  -webkit-tap-highlight-color: transparent;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+p,
+h2 {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ecran {
+  position: fixed;
+  inset: 0;
+}
+
+/* ---------- Boutons et pastilles ---------- */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 3px solid #fff;
+  touch-action: manipulation;
+  transition: transform 0.08s;
+}
+button:active {
+  transform: translateY(3px);
+}
+button:focus-visible {
+  outline: 4px solid #2f6fd6;
+  outline-offset: 2px;
+}
+.gros,
+.petit {
+  min-height: 56px;
+  padding: 6px 28px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  border-radius: 999px;
+}
+.gros {
+  color: #fff;
+  background: linear-gradient(180deg, #5f9228, var(--vert));
+  box-shadow:
+    inset 0 -5px 0 var(--vert-bord),
+    var(--ombre);
+}
+.petit {
+  background: linear-gradient(180deg, #fff, #fdf3e2);
+  box-shadow:
+    inset 0 -4px 0 #e6d6bd,
+    0 3px 8px rgba(74, 59, 44, 0.16);
+}
+.rond {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  background: linear-gradient(180deg, #fff, #fdf3e2);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -4px 0 #e6d6bd,
+    var(--ombre);
+}
+.pause {
+  width: 18px;
+  height: 20px;
+  border: solid var(--encre);
+  border-width: 0 6px;
+  border-radius: 2px;
+}
+.barres {
+  width: 24px;
+  height: 18px;
+  background: linear-gradient(
+    var(--encre) 0 4px,
+    transparent 4px 7px,
+    var(--encre) 7px 11px,
+    transparent 11px 14px,
+    var(--encre) 14px
+  );
+}
+.pastille {
+  padding: 6px 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: var(--creme);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: var(--ombre);
+}
+header {
+  position: absolute;
+  inset: max(8px, env(safe-area-inset-top)) max(var(--marge), env(safe-area-inset-right)) auto
+    max(var(--marge), env(safe-area-inset-left));
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header button {
+  pointer-events: auto;
+}
+
+/* Couché, le cageot est à droite : les pastilles restent au-dessus du banc. */
+@media (min-aspect-ratio: 19/20) {
+  #jeu header button {
+    margin-left: auto;
+  }
+}
+
+/* ---------- Chargement ---------- */
+#chargement {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+}
+#chargement img {
+  width: min(78vw, 420px);
+}
+
+/* ---------- Carte ---------- */
+#chemin {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: #c9dff0;
+}
+#etages {
+  position: relative;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  /* On passe d'un écran large à la bande du chemin sans bord net. */
+  box-shadow: 0 0 60px 30px rgba(255, 250, 240, 0.35);
+}
+.sentier {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sentier polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.sentier .bord {
+  stroke: rgba(122, 84, 48, 0.28);
+  stroke-width: 74px;
+}
+.sentier .sable {
+  stroke: #ecd3a6;
+  stroke-width: 64px;
+}
+.decor,
+.pierre,
+.monde {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.decor {
+  filter: drop-shadow(0 6px 4px rgba(74, 59, 44, 0.22));
+  pointer-events: none;
+}
+.pierre {
+  width: 84px;
+  height: 64px;
+  padding: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+  background: radial-gradient(ellipse at 40% 30%, #fff6e2, #e9cf9f);
+  border-color: #fff8e8;
+  border-radius: 50%;
+  box-shadow:
+    0 6px 0 #b98f5c,
+    0 12px 12px rgba(74, 59, 44, 0.25);
+}
+.pierre:active {
+  transform: translate(-50%, calc(-50% + 3px));
+}
+.pierre:disabled {
+  color: #75624e;
+  cursor: default;
+  background: #e9dfcd;
+  border-color: #f4ecdd;
+  box-shadow: 0 5px 0 #c9b79b;
+}
+.pierre.ici {
+  background: radial-gradient(ellipse at 40% 30%, #fff, #ffd98f);
+  box-shadow:
+    0 6px 0 #c58a3c,
+    0 0 0 8px rgba(255, 244, 200, 0.75),
+    0 14px 18px rgba(74, 59, 44, 0.3);
+}
+.pierre.ici > span {
+  position: relative;
+  top: 12px;
+}
+.heros {
+  position: absolute;
+  bottom: 52%;
+  left: 50%;
+  width: 78px;
+  transform: translateX(-50%);
+  animation: attend 1.8s ease-in-out infinite;
+}
+@keyframes attend {
+  50% {
+    transform: translateX(-50%) translateY(-7px);
+  }
+}
+.graines {
+  position: absolute;
+  bottom: 86%;
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}
+.graines img {
+  width: 26px;
+}
+.graines img:nth-child(2) {
+  margin-top: -5px;
+}
+.vide {
+  filter: grayscale(1) opacity(0.4);
+}
+#points {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#points img {
+  width: 24px;
+}
+#carte footer {
+  position: absolute;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#carte footer button {
+  min-width: 200px;
+  min-height: 68px;
+  font-size: 1.5rem;
+  pointer-events: auto;
+}
+
+/* ---------- Jeu ---------- */
+#fond {
+  position: absolute;
+  inset: 0;
+  background-position: top center;
+  background-size: cover;
+}
+/* Le même jardin, dans la lumière de chaque monde. */
+#fond::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  mix-blend-mode: soft-light;
+}
+[data-monde='neige'] #fond::after {
+  background: linear-gradient(#dcefff, #fff);
+  mix-blend-mode: normal;
+  opacity: 0.72;
+}
+[data-monde='volcan'] #fond::after {
+  background: linear-gradient(#ff6a2a, #b8431c);
+}
+[data-monde='jungle'] #fond::after {
+  background: linear-gradient(#1f8a4c, #0f6b3a);
+}
+[data-monde='espace'] #fond::after {
+  background: linear-gradient(#5b4bb8, #8a7be0);
+  mix-blend-mode: normal;
+  opacity: 0.62;
+}
+#toile {
+  --haut: env(safe-area-inset-top, 0px);
+  --bas: env(safe-area-inset-bottom, 0px);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  /* Au clavier, le plateau dessine lui-même son curseur. */
+  outline: none;
+}
+#coups b {
+  font-size: 1.3em;
+}
+#coups.peu {
+  color: #9a3412;
+}
+#coups.gel {
+  background: #dcf0ff;
+}
+
+/* ---------- Fenêtres ---------- */
+dialog {
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  padding: 24px 20px;
+  overflow: visible auto;
+  color: inherit;
+  text-align: center;
+  background: linear-gradient(180deg, var(--creme), var(--creme-fonce));
+  border: 4px solid #fff;
+  border-radius: 28px;
+  box-shadow: 0 14px 40px rgba(74, 59, 44, 0.35);
+}
+dialog[open] {
+  animation: arrive 0.32s var(--ressort);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+dialog::backdrop {
+  background: rgba(74, 59, 44, 0.42);
+}
+dialog h2 {
+  margin-bottom: 8px;
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.vedette {
+  width: 116px;
+}
+.boutons {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.moisson {
+  display: flex;
+  justify-content: center;
+}
+.moisson img {
+  width: 82px;
+}
+.moisson img:nth-child(2) {
+  width: 98px;
+  margin-top: -14px;
+}
+.score {
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+/* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
+@media (max-height: 480px) {
+  dialog {
+    width: min(620px, calc(100vw - 32px));
+    padding: 14px 20px;
+  }
+  .boutons {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    margin-top: 10px;
+  }
+  .vedette {
+    width: 72px;
+  }
+  .moisson img,
+  .moisson img:nth-child(2) {
+    width: 56px;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

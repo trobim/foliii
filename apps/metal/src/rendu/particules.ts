@@ -45,6 +45,10 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   echalote: ['#d58ae8', '#ffe9b8', '#ffb84d', '#b05ac8'],
   navet: ['#fff6dc', '#e2b8f0', '#8be04a', '#b48ae0'],
   roi: ['#ffb84d', '#ff8a24', '#fff6dc', '#ffe08a'],
+  bandit: ['#ff8ab4', '#fff6dc', '#ffc2d6', '#8be04a'],
+  draisine: ['#8be04a', '#4fae2c', '#d3f58a', '#9aa6b4'],
+  chauffeur: ['#ffb84d', '#f08a24', '#ffe08a', '#fff6dc'],
+  loco: ['#ffe08a', '#ffb84d', '#fff6dc', '#9aa6b4'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -65,6 +69,10 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   echalote: 'echalote-aie',
   navet: 'navet-aie',
   roi: 'roi-epave',
+  bandit: 'bandit-aie',
+  draisine: 'draisine-aie',
+  chauffeur: 'chauffeur-aie',
+  loco: 'loco-epave',
 };
 const MAX = 420;
 
@@ -113,6 +121,20 @@ export class Particules {
       taille: Math.random() < 0.3 ? 2 : 1,
       couleur: Math.random() < 0.5 ? '#ff8a2e' : '#ffc23e',
       reste: 200 + Math.random() * 120,
+    });
+  }
+
+  /** Le sable et les étincelles que le train laisse filer. */
+  poussiere(camera: number, largeur: number): void {
+    this.grains.push({
+      x: camera + Math.random() * (largeur + 260),
+      y: 40 + Math.random() * (SOL - 20),
+      vx: -7 - Math.random() * 5,
+      vy: Math.random() * 0.4 - 0.2,
+      g: 0,
+      taille: Math.random() < 0.25 ? 2 : 1,
+      couleur: Math.random() < 0.7 ? '#ffd9a8' : '#ff9a4a',
+      reste: 90,
     });
   }
 
@@ -189,6 +211,9 @@ export class Particules {
         break;
       case 'lave':
         this.jet(e.x, e.y - 4, 16, 5, ['#ffe27a', '#ff8a24', '#ff5a1f']);
+        break;
+      case 'tampon':
+        this.jet(e.x, e.y, 14, 4.4, ['#fff6dc', '#ffd35e', '#c6d6de']);
         break;
       case 'saut':
       case 'atterrit':

@@ -7,7 +7,7 @@
  * Ce que chaque objet déplaçable permet (`GESTES_OBJETS`) :
  * - 'revendable' : bouger, vendre et ranger. Les objets achetés au marché ou dans Construire, un
  *   achat = un objet de même id (mangeoire, abreuvoir, cachettes, jouets, tunnel, sol doux, aire de
- *   jeu). Vendre retire l'achat (on peut le racheter) ; ranger le garde acheté (pas de rachat).
+ *   jeu, fontaine, grande roue, serre). Vendre retire l'achat (on peut le racheter) ; ranger le garde acheté (pas de rachat).
  *   Leur effet (confort, mangeoire ou abreuvoir automatiques) part avec eux, vendus ou rangés ; ce
  *   qu'ils remplaçaient (foin et gamelle, biberon) revient dans la ferme.
  * - 'rangeable' : bouger et ranger. Les objets gratuits : les petites plantes du décor.
@@ -34,6 +34,9 @@ export const GESTES_OBJETS: Readonly<Record<ObjetId, GestesPermis>> = {
   tunnel: 'revendable',
   solDoux: 'revendable',
   aireJeu: 'revendable',
+  fontaine: 'revendable',
+  grandeRoue: 'revendable',
+  serre: 'revendable',
   gardeManger: 'bouger',
   pot1: 'bouger',
   pot2: 'bouger',

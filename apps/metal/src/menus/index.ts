@@ -1,7 +1,7 @@
 import { MEDAILLES_METAL, NIVEAUX_METAL } from '@foliii/protocol';
 import type { MedailleMetal, NiveauMetal, PartieMetal } from '@foliii/protocol';
 import type { Heros, Monde } from '../regles';
-import { estOuvert, FORCES, niveauActuel, NIVEAUX, scoreTotal } from '../regles';
+import { estOuvert, FORCES, MONDES, niveauActuel, NIVEAUX, scoreTotal } from '../regles';
 
 /**
  * Le contenu des menus, en HTML. Tout vient du jeu (noms fixes, nombres) : aucun texte écrit par
@@ -27,6 +27,12 @@ export const LIEUX: Record<NiveauMetal, string> = {
   grotte: 'GROTTE',
   frigo: 'FRIGO',
   volcan: 'VOLCAN',
+  train: 'TRAIN',
+  pirates: 'PIRATES',
+  marais: 'MARAIS',
+  usine: 'USINE',
+  ciel: 'CIEL',
+  espace: 'ESPACE',
 };
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
@@ -49,6 +55,10 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
   volcan: {
     phrase: 'Le volcan est branché sur les amplis. Le Roi Citrouille t’attend tout en haut.',
     fini: 'Roi en soupe',
+  },
+  train: {
+    phrase: 'Le train fou file dans le désert. Cours sur les toits, et baisse les oreilles !',
+    fini: 'Loco-patate en frites',
   },
 };
 
@@ -115,8 +125,15 @@ const citrouilles = (gagnees: readonly MedailleMetal[]): string =>
     '',
   );
 
-export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal): string {
-  return NIVEAUX_METAL.map((n) => {
+/** Une page de la carte par monde. */
+export const htmlMondes = (vu: number): string =>
+  MONDES.map(
+    (_, i) => `<button class="plaque ${i === vu ? 'feu' : ''}" type="button" data-monde="${i}"
+      aria-current="${i === vu}">MONDE ${i + 1}</button>`,
+  ).join('');
+
+export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal, monde: number): string {
+  return MONDES[monde]!.map((n) => {
     const ouvert = estOuvert(partie, n);
     const gagnees = partie.niveaux[n]?.medailles ?? [];
     const dedans = ouvert && n === choisi ? img(`tete-${partie.heros}`, 'tete') : '';
@@ -131,6 +148,7 @@ export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal): string {
 }
 
 export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
+  if (!estOuvert(partie, niveau)) return 'Finis le monde d’avant pour ouvrir celui-ci.';
   if (partie.enCours?.niveau === niveau) return 'Ton héros t’attend au dernier point de reprise.';
   const finis = partie.niveaux[niveau];
   if (!finis?.score) return NIVEAU[niveau]?.phrase ?? '';
@@ -152,8 +170,11 @@ export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): stri
   }).join('');
 }
 
-/** Le dernier boss battu pour la première fois. */
-export const FIN = 'Le Roi est cuit, le foin est sauvé. Bravo, tu as fini le jeu !';
+/** Un moment de l'histoire, au lieu de l'arme, quand son boss tombe pour la première fois. */
+export const FINS: Partial<Record<NiveauMetal, string>> = {
+  volcan: 'Le Roi est cuit, bravo ! Mais au loin, un train siffle…',
+  train: 'Terminus ! La suite du voyage arrive bientôt.',
+};
 
 /** Ce que gagne le héros quand il bat un boss pour la première fois. */
 export function phraseArme(heros: Heros, force: number): string {

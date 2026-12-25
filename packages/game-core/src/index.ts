@@ -162,6 +162,7 @@ export {
   type EtatArbre,
   type EtatParcelle,
 } from './cultures';
+export { etatSerre, type EtatSerre } from './serre';
 /* Garde-manger : le stock unique (granulés et récoltes), sa capacité, sa carte, le sac de granulés. */
 export {
   capaciteGardeManger,

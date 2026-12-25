@@ -6,6 +6,8 @@ import {
   finir,
   forceArme,
   fusionner,
+  mondeDe,
+  MONDES,
   JARDIN,
   medaillesGagnees,
   niveauActuel,
@@ -31,6 +33,20 @@ describe('la progression', () => {
     expect(noter(serre, 'potager', gagne({ reprise: 1 })).enCours).toEqual(serre.enCours);
     expect(finir(serre, 'potager', gagne()).enCours).toEqual(serre.enCours);
     expect(finir(serre, 'serre', gagne()).enCours).toBeNull();
+  });
+
+  it('le volcan fini, même dans une vieille partie, ouvre le monde 2 par le train', () => {
+    let p = partie;
+    for (const n of MONDES[0]!) {
+      expect(estOuvert(p, 'train')).toBe(false);
+      p = finir(p, n, gagne());
+    }
+    expect(niveauActuel(p)).toBe('train');
+    expect([mondeDe('volcan'), mondeDe('train')]).toEqual([0, 1]);
+    // Les pirates ne sont pas encore sortis.
+    p = finir(p, 'train', gagne());
+    expect(estOuvert(p, 'pirates')).toBe(false);
+    expect(niveauActuel(p)).toBe('train');
   });
 
   it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {

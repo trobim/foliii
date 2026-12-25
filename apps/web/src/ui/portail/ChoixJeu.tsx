@@ -8,6 +8,8 @@ import farmLarge from '../images/jeu-farm-large.webp';
 import logo from '../images/logo.webp';
 import metalCarre from '../images/jeu-metal-carre.webp';
 import metalLarge from '../images/jeu-metal-large.webp';
+import popCarre from '../images/jeu-pop-carre.webp';
+import popLarge from '../images/jeu-pop-large.webp';
 
 const T = TEXTES_PORTAIL;
 
@@ -15,9 +17,10 @@ const T = TEXTES_PORTAIL;
 const SCENES: Readonly<Record<JeuId, { carre: string; large: string }>> = {
   farm: { carre: farmCarre, large: farmLarge },
   metal: { carre: metalCarre, large: metalLarge },
+  pop: { carre: popCarre, large: popLarge },
 };
 
-/** Même condition que dans portail.css : assez de place pour deux scènes carrées côte à côte. */
+/** Même condition que dans portail.css : assez de place pour trois scènes carrées côte à côte. */
 const GRAND_ECRAN = '(min-aspect-ratio: 1/1) and (min-height: 600px)';
 
 /** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt »). */

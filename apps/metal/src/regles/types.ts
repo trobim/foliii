@@ -130,7 +130,10 @@ export type TypeTir =
   | 'meteore'
   | 'geyser'
   | 'feu'
-  | 'guitare';
+  | 'guitare'
+  | 'charbon'
+  | 'poutre'
+  | 'vapeur';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -196,7 +199,9 @@ export type Evenement =
   | { type: 'verre'; x: number; y: number; l: number }
   | { type: 'rafale' }
   | { type: 'lave'; x: number; y: number }
-  | { type: 'coulee' }
+  | { type: 'tampon'; x: number; y: number }
+  | { type: 'coulee'; vide: boolean }
+  | { type: 'sifflet' }
   | { type: 'victoire' };
 
 export interface Plateforme {

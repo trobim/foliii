@@ -71,6 +71,18 @@ const VOLCAN: Riff = {
   caisse: [4, 12],
   grosse: [0, 2, 3, 6, 8, 10, 11, 14],
 };
+/** Le train : un galop de roues sur les rails, et le sifflet qui répond. */
+const TRAIN: Riff = {
+  double: 60 / 152 / 4,
+  notes: [
+    ...[0, null, 0, 0, 0, null, 0, 0, 3, null, 5, null, 0, null, 0, 0],
+    ...[0, null, 0, 0, 0, null, 0, 0, 7, null, 5, null, 3, null, 5, null],
+    ...[5, null, 5, 5, 5, null, 5, 5, 8, null, 10, null, 5, null, 5, 5],
+    ...[0, null, 0, 0, 3, null, 3, 3, 12, null, 10, 12, null, 10, 7, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 4, 7, 8, 11, 12, 15],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -88,6 +100,7 @@ const RIFFS = {
   grotte: GROTTE,
   frigo: FRIGO,
   volcan: VOLCAN,
+  train: TRAIN,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -302,6 +315,17 @@ export class Sons {
         // Le volcan gronde.
         this.souffle(t, 2.4, 160, 1, s, 'lowpass', 420);
         this.boum(t, 1);
+        break;
+      case 'tampon':
+        // Boing : le ressort des tampons.
+        this.onde('triangle', 130, 520, t, 0.16, 0.3, s);
+        this.onde('square', 900, 700, t, 0.05, 0.08, s);
+        break;
+      case 'sifflet':
+        for (const f of [740, 932, 1108]) {
+          this.onde('square', f * 0.94, f, t, 0.16, 0.045, s);
+          this.onde('square', f, f, t + 0.2, 0.42, 0.045, s);
+        }
         break;
       case 'rafale':
         // Le vent se lève, siffle, retombe.

@@ -2,7 +2,9 @@
  * Les cochons d'Inde vont d'eux-mêmes vers les objets de la ferme (visuel seulement, aucun
  * chiffre de jeu ne change) : ils mangent au foin, à la gamelle et à la mangeoire, boivent au
  * biberon et à l'abreuvoir, se cachent dans les cachettes, traversent le tunnel, rongent les
- * jouets, s'allongent sur le sol tout doux et font le tour de l'aire de jeu en courant.
+ * jouets, s'allongent sur le sol tout doux et font le tour de l'aire de jeu en courant. Ils se
+ * baignent dans la fontaine (un copain boit au bord), courent dans la grande roue et reniflent la
+ * serre à champignons.
  *
  * Module pur (pas de Three.js) : il calcule, pour chaque objet posé, son « lieu de jeu » à partir
  * de ses cases d'accès (`casesAcces` de game-core : les règles de pose garantissent qu'au moins
@@ -30,7 +32,17 @@ import {
 } from './placementScene';
 
 /** Ce que le cochon d'Inde fait au lieu de jeu. */
-export type GenreJeu = 'manger' | 'boire' | 'cachette' | 'tunnel' | 'ronger' | 'sieste' | 'course';
+export type GenreJeu =
+  | 'manger'
+  | 'boire'
+  | 'cachette'
+  | 'tunnel'
+  | 'ronger'
+  | 'sieste'
+  | 'course'
+  | 'bain'
+  | 'roue'
+  | 'renifler';
 
 /** Les objets où l'on va jouer, manger ou boire (le nid, Piquou et la boîte n'en sont pas). */
 export const GENRE_JEU = {
@@ -45,6 +57,9 @@ export const GENRE_JEU = {
   jouets: 'ronger',
   solDoux: 'sieste',
   aireJeu: 'course',
+  fontaine: 'bain',
+  grandeRoue: 'roue',
+  serre: 'renifler',
 } as const satisfies Partial<Record<ObjetId, GenreJeu>>;
 
 export type ObjetJeu = keyof typeof GENRE_JEU;
@@ -56,6 +71,12 @@ const OBJETS_JEU = Object.keys(GENRE_JEU) as ObjetJeu[];
  * un mur derrière ; le sol tout doux n'est libre que devant (coussins et petit dôme au fond).
  */
 const PAR_DEVANT_SEULEMENT: ReadonlySet<ObjetJeu> = new Set(['cachetteMaison', 'solDoux']);
+
+/**
+ * Grands objets ronds : on n'y monte que par le milieu d'un côté (le bord est le plus bas et le plus
+ * proche là, et le chemin va droit au centre).
+ */
+const PAR_LE_MILIEU: ReadonlySet<ObjetJeu> = new Set(['fontaine', 'grandeRoue']);
 
 export type Point = readonly [number, number];
 
@@ -94,6 +115,10 @@ export interface CheminJeu {
   angle: number;
   /** Hauteur à laquelle il est posé sur l'objet (le sol tout doux). */
   hauteur: number;
+  /** Fontaine : il boit cabré, les pattes avant sur le bord (radians). */
+  cabre?: number | undefined;
+  /** Grande roue : le côté vers lequel il court (1 : la droite de l'objet, −1 : sa gauche). */
+  sens?: number | undefined;
   /**
    * Maison : pour chaque point du chemin, sa hauteur (plancher, rampe), son étage et s'il est
    * dans un tunnel (le cochon d'Inde y disparaît) ; on passe de l'un à l'autre en douceur.
@@ -126,6 +151,48 @@ const MARGE_CLOTURE = 0.45;
 export const HAUTEUR_SOL_DOUX = 0.3;
 /** Sur le sol tout doux, il s'allonge à cette fraction du centre vers le bord par où il monte. */
 const PLACE_SIESTE = 0.5;
+/** Fontaine : distance du centre où il se baigne (à côté du pied de la carotte), et où il boit. */
+export const PLACE_BAIN = 0.78;
+const PLACE_BORD = 1.95;
+/** Il boit au bord de la fontaine : cabré de cet angle, et levé d'autant (l'arrière reste au sol). */
+const CABRE = { angle: 0.22, hauteur: 0.16 } as const;
+
+/**
+ * Saut par-dessus le bord d'un grand objet : hauteur du cochon d'Inde selon sa distance au centre
+ * (de loin à près) ; entre deux points, on glisse en douceur. Dernier point : à sa place.
+ */
+export const SAUTS: Readonly<Partial<Record<GenreJeu, readonly (readonly [number, number])[]>>> = {
+  // Bord de la fontaine à 1,24 du centre, haut de 0,6 ; dans l'eau, il trempe à moitié.
+  bain: [
+    [2.2, 0],
+    [1.75, 0.62],
+    [1.2, 0.66],
+    [PLACE_BAIN, 0.14],
+  ],
+  // Bord de la roue à 0,8 devant son centre ; il se pose sur le fond du tambour.
+  roue: [
+    [1.75, 0],
+    [1.35, 0.5],
+    [0.5, 0.5],
+    [0, 0.44],
+  ],
+};
+
+/** Hauteur du cochon d'Inde qui saute dans la fontaine ou la roue ; `null` pour les autres jeux. */
+export function hauteurSaut(lieu: LieuJeu, x: number, z: number): number | null {
+  const s = SAUTS[lieu.genre];
+  if (!s) return null;
+  const d = Math.hypot(x - lieu.emprise.x, z - lieu.emprise.z);
+  if (d >= s[0]![0]) return s[0]![1];
+  for (let k = 1; k < s.length; k++) {
+    const [da, ha] = s[k - 1]!;
+    const [db, hb] = s[k]!;
+    if (d < db) continue;
+    const u = (da - d) / (da - db);
+    return ha + (hb - ha) * u * u * (3 - 2 * u);
+  }
+  return s.at(-1)![1];
+}
 
 /** Durées des actions (s) : [min, max], tirées au hasard. */
 export const DUREES: Readonly<Record<GenreJeu, readonly [number, number]>> = {
@@ -136,6 +203,9 @@ export const DUREES: Readonly<Record<GenreJeu, readonly [number, number]>> = {
   ronger: [4, 7],
   sieste: [9, 14],
   course: [0, 0],
+  bain: [6, 10],
+  roue: [7, 12],
+  renifler: [3, 5],
 };
 
 /** Attente (s) entre deux jeux d'un même cochon d'Inde, et avant le premier. */
@@ -217,12 +287,27 @@ export function lieuxDeJeu(
       if (PAR_DEVANT_SEULEMENT.has(id) && (sortie[0] !== devant[0] || sortie[1] !== devant[1])) {
         continue;
       }
+      const travers = sortie[0] === 0 ? ox : oz;
+      if (PAR_LE_MILIEU.has(id) && Math.abs(travers) > 0.25) continue;
       entrees.push({ point: libre ? recule : point, sortie });
     }
     if (entrees.length === 0) continue;
     const genre: GenreJeu = GENRE_JEU[id];
+    const cle = `${id}@${pose.i},${pose.j},${pose.rotation}`;
+    if (id === 'fontaine') {
+      // Deux places : on se baigne par devant ou derrière, un copain boit à gauche ou à droite.
+      const dansLAxe = (e: Entree) => Math.abs(e.sortie[0]) === Math.abs(devant[0]);
+      const bain = entrees.filter(dansLAxe);
+      const bord = entrees.filter((e) => !dansLAxe(e));
+      const commun = { objet: id, tour: null, emprise };
+      if (bain.length > 0) lieux.push({ ...commun, cle, genre, entrees: bain });
+      if (bord.length > 0) {
+        lieux.push({ ...commun, cle: `${cle}@bord`, genre: 'boire', entrees: bord });
+      }
+      continue;
+    }
     lieux.push({
-      cle: `${id}@${pose.i},${pose.j},${pose.rotation}`,
+      cle,
       objet: id,
       genre,
       entrees,
@@ -269,10 +354,39 @@ export function cheminDepuis(lieu: LieuJeu, n: number, hasard: () => number): Ch
   const { emprise: e } = lieu;
   const centre: Point = [e.x, e.z];
   if (lieu.maison) return cheminMaison(lieu, n, E);
+  if (lieu.objet === 'fontaine' && lieu.genre === 'boire') {
+    // Il s'avance jusqu'au bord, se cabre, boit, puis recule d'un pas.
+    const bord: Point = [e.x + sx * PLACE_BORD, e.z + sz * PLACE_BORD];
+    const angle = versAngle([-sx, -sz]);
+    return { points: [E, bord, E], arret: 1, angle, hauteur: CABRE.hauteur, cabre: CABRE.angle };
+  }
   switch (lieu.genre) {
+    case 'bain': {
+      // Un saut par-dessus le bord, et il barbote en travers.
+      const place: Point = [e.x + sx * PLACE_BAIN, e.z + sz * PLACE_BAIN];
+      const cote = hasard() < 0.5 ? 1 : -1;
+      return {
+        points: [E, place, E],
+        arret: 1,
+        angle: versAngle([sz * cote, -sx * cote]),
+        hauteur: 0,
+      };
+    }
+    case 'roue': {
+      // Il monte par devant et court sur place, vers la droite ou la gauche du tambour.
+      const sens = hasard() < 0.5 ? 1 : -1;
+      return {
+        points: [E, centre, E],
+        arret: 1,
+        angle: versAngle([sz * sens, -sx * sens]),
+        hauteur: 0,
+        sens,
+      };
+    }
     case 'manger':
     case 'boire':
     case 'ronger':
+    case 'renifler':
       // Devant, tourné vers l'objet.
       return { points: [E], arret: 0, angle: versAngle([-sx, -sz]), hauteur: 0 };
     case 'cachette':
