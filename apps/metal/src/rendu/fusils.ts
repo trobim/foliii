@@ -144,6 +144,7 @@ export function dessinerFusil(
   else if (fusil === 'givre') dessinerFlocon(ctx, cx, cy, 7);
   else if (fusil === 'guitare') dessinerAccord(ctx, cx - 7, cy, 11, 0);
   else if (fusil === 'vapeur') dessinerVapeur(ctx, cx, cy, 6);
+  else if (fusil === 'canon') poser(ctx, p, 'boulet-fer', cx, cy, { echelleX: 0.8, echelleY: 0.8 });
   else if (fusil === 'couvercle') dessinerCouvercle(ctx, cx, cy, 6, 0);
   else
     for (const [couleur, l, h] of [

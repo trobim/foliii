@@ -1,16 +1,14 @@
-import { useMemo, useState } from 'react';
 import { ADRESSE_PORTAIL, TEXTES, TEXTES_PORTAIL, TEXTES_TUTO } from '@foliii/content';
 import type { Joueur } from '@foliii/protocol';
-import { refAvecSortie } from './sortieDouce';
+import { Dialogue } from './Dialogues';
+import { AvatarCochon } from './DessinsCourrier';
 import { IconeNuage, IconeReglages } from './Icones';
+import { ICONES_MARCHE, ICONES_NEIGE, ICONES_TUTO, Illustration } from './Illustrations';
 import type { EtatSynchro } from './synchro';
 import { LISTE_MUSIQUES, MUSIQUES, type Musique } from './sons';
 import { remplir, TI } from './textes';
 
 const TC = TEXTES.compte;
-
-const ID_PANNEAU = 'panneau-reglages';
-const ID_SONS = 'reglages-sons';
 
 /** Un curseur de volume (0 à 100 %, par pas de 10), enregistré entre 0 et 1. */
 function Curseur({
@@ -40,8 +38,6 @@ function Curseur({
 }
 
 interface Props {
-  ouvert: boolean;
-  onBasculer: () => void;
   /** Mouvements réduits en vigueur (choix du joueur ou réglage du système). */
   mouvementReduit: boolean;
   /** Le système impose déjà les mouvements réduits : l'interrupteur est verrouillé. */
@@ -56,7 +52,7 @@ interface Props {
   /** Musique de fond choisie (null : aucune). Choix montré seulement s'il y a des musiques. */
   musique: Musique | null;
   onMusique?: ((m: Musique | null) => void) | undefined;
-  /** Le focus clavier quitte les réglages : le panneau se replie (il ne cache rien derrière lui). */
+  /** La croix, Échap ou un appui à côté. */
   onFermer: () => void;
   /** J4 : le joueur connecté (null : pas de compte, seul « Compte » est proposé). */
   joueur?: Joueur | null;
@@ -90,10 +86,38 @@ export function PastilleSauvegarde({ etat }: { etat: EtatSynchro }) {
   );
 }
 
-/** Bouton ⚙️ en haut à droite et son petit panneau : mouvements réduits, sons. */
+/** Bouton des réglages, en haut à droite : il ouvre la fenêtre `Reglages`. */
+export function BoutonReglages({ ouvert, onOuvrir }: { ouvert: boolean; onOuvrir: () => void }) {
+  return (
+    <button
+      type="button"
+      className="bouton rond bouton-reglages"
+      data-evite-menu=""
+      aria-label={TI.reglages}
+      aria-haspopup="dialog"
+      aria-expanded={ouvert}
+      onClick={onOuvrir}
+    >
+      <IconeReglages />
+    </button>
+  );
+}
+
+/** Une tuile (dessin et mot) : « Tuto », « Avis »… */
+function Tuile({ emoji, texte, onClick }: { emoji: string; texte: string; onClick: () => void }) {
+  return (
+    <button type="button" className="bouton reglage-tuile" onClick={onClick}>
+      <Illustration emoji={emoji} classe="reglage-tuile-dessin" />
+      {texte}
+    </button>
+  );
+}
+
+/**
+ * La fenêtre Réglages : le joueur et sa sauvegarde, les sons, « Calme », puis Tuto, Avis et
+ * « Changer de jeu ». Tout se voit d'un coup, rien à déplier.
+ */
 export function Reglages({
-  ouvert,
-  onBasculer,
   mouvementReduit,
   imposeParSysteme,
   onMouvementReduit,
@@ -112,126 +136,82 @@ export function Reglages({
   onJeux,
   onTuto,
 }: Props) {
-  const refPanneau = useMemo(() => refAvecSortie(), []);
-  const [sonsOuverts, setSonsOuverts] = useState(false);
   return (
-    <div
-      className="reglages"
-      data-evite-menu=""
-      onBlur={(e) => {
-        const vers = e.relatedTarget;
-        if (ouvert && vers instanceof Node && !e.currentTarget.contains(vers)) onFermer();
-      }}
+    <Dialogue
+      titre={TI.reglages}
+      classe="fenetre-reglages"
+      icone={<IconeReglages classe="fenetre-icone" />}
+      fermer={TI.fermer}
+      onAnnuler={onFermer}
     >
+      {joueur !== null && (
+        <section className="reglages-compte" aria-label={TC.titre}>
+          <AvatarCochon cle={joueur.id} classe="reglages-avatar" />
+          <p className="reglages-pseudo" data-testid="pseudo-connecte">
+            {remplir(TC.connecte, { pseudo: joueur.pseudo })}
+          </p>
+          <PastilleSauvegarde etat={sauvegarde} />
+        </section>
+      )}
+      <section className="reglages-sons" aria-label={TI.sons}>
+        <Curseur texte={TI.effets} valeur={effets} onChange={onEffets} />
+        {onMusique && LISTE_MUSIQUES.length > 0 && (
+          <>
+            <Curseur texte={TI.musique} valeur={volumeMusique} onChange={onVolumeMusique} />
+            <div className="choix-musique" role="group" aria-label={TI.musique}>
+              {[null, ...LISTE_MUSIQUES].map((m) => (
+                <button
+                  key={m ?? 'aucune'}
+                  type="button"
+                  className="bouton choix-musique-bouton"
+                  aria-pressed={musique === m}
+                  onClick={() => onMusique(m)}
+                >
+                  {m === null ? TI.aucuneMusique : MUSIQUES[m].nom}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
       <button
         type="button"
-        className="bouton rond bouton-reglages"
-        aria-label={TI.reglages}
-        aria-expanded={ouvert}
-        aria-controls={ouvert ? ID_PANNEAU : undefined}
-        onClick={onBasculer}
+        className="bouton interrupteur"
+        aria-pressed={mouvementReduit}
+        disabled={imposeParSysteme}
+        onClick={() => onMouvementReduit(!mouvementReduit)}
       >
-        <IconeReglages />
+        <span className="interrupteur-texte">{TI.mouvementsReduits}</span>
+        <span className="interrupteur-piste" aria-hidden="true">
+          <span className="interrupteur-bouton" />
+        </span>
       </button>
-      {ouvert && (
-        <div
-          ref={refPanneau}
-          id={ID_PANNEAU}
-          className="panneau-reglages"
-          role="region"
-          aria-label={TI.reglages}
+      <div className="reglages-tuiles">
+        {onTuto && (
+          <Tuile emoji={ICONES_TUTO.doigt} texte={TEXTES_TUTO.reglages} onClick={onTuto} />
+        )}
+        {joueur === null && onCompte && (
+          <Tuile emoji={ICONES_TUTO.villageois} texte={TC.boutons.compte} onClick={onCompte} />
+        )}
+        {joueur !== null && onAvis && (
+          <Tuile emoji={ICONES_NEIGE.parler} texte={TC.boutons.avis} onClick={onAvis} />
+        )}
+        {joueur?.admin && onAdmin && (
+          <Tuile emoji={ICONES_MARCHE.cadenas} texte={TC.boutons.admin} onClick={onAdmin} />
+        )}
+      </div>
+      {onJeux && (
+        <a
+          className="bouton reglage-jeux"
+          href={ADRESSE_PORTAIL}
+          onClick={(e) => {
+            e.preventDefault();
+            onJeux();
+          }}
         >
-          <button
-            type="button"
-            className="bouton interrupteur"
-            aria-pressed={mouvementReduit}
-            disabled={imposeParSysteme}
-            onClick={() => onMouvementReduit(!mouvementReduit)}
-          >
-            <span className="interrupteur-texte">{TI.mouvementsReduits}</span>
-            <span className="interrupteur-piste" aria-hidden="true">
-              <span className="interrupteur-bouton" />
-            </span>
-          </button>
-          <button
-            type="button"
-            className="bouton interrupteur reglages-sons-bouton"
-            aria-expanded={sonsOuverts}
-            aria-controls={sonsOuverts ? ID_SONS : undefined}
-            onClick={() => setSonsOuverts(!sonsOuverts)}
-          >
-            <span className="interrupteur-texte">{TI.sons}</span>
-            <span className="reglages-sons-fleche" aria-hidden="true">
-              {sonsOuverts ? '▾' : '▸'}
-            </span>
-          </button>
-          {sonsOuverts && (
-            <section id={ID_SONS} className="reglages-sons" aria-label={TI.sons}>
-              <Curseur texte={TI.effets} valeur={effets} onChange={onEffets} />
-              {onMusique && LISTE_MUSIQUES.length > 0 && (
-                <>
-                  <Curseur texte={TI.musique} valeur={volumeMusique} onChange={onVolumeMusique} />
-                  <div className="choix-musique" role="group" aria-label={TI.musique}>
-                    {[null, ...LISTE_MUSIQUES].map((m) => (
-                      <button
-                        key={m ?? 'aucune'}
-                        type="button"
-                        className="bouton choix-musique-bouton"
-                        aria-pressed={musique === m}
-                        onClick={() => onMusique(m)}
-                      >
-                        {m === null ? TI.aucuneMusique : MUSIQUES[m].nom}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </section>
-          )}
-          {onTuto && (
-            <button type="button" className="bouton reglage-compte reglage-tuto" onClick={onTuto}>
-              {TEXTES_TUTO.reglages}
-            </button>
-          )}
-          {joueur === null && onCompte && (
-            <button type="button" className="bouton reglage-compte" onClick={onCompte}>
-              {TC.boutons.compte}
-            </button>
-          )}
-          {joueur !== null && (
-            <section className="reglages-compte" aria-label={TC.titre}>
-              <p className="reglages-pseudo" data-testid="pseudo-connecte">
-                {remplir(TC.connecte, { pseudo: joueur.pseudo })}
-              </p>
-              <PastilleSauvegarde etat={sauvegarde} />
-              <div className="reglages-boutons">
-                {onAvis && (
-                  <button type="button" className="bouton reglage-compte" onClick={onAvis}>
-                    {TC.boutons.avis}
-                  </button>
-                )}
-                {joueur.admin && onAdmin && (
-                  <button type="button" className="bouton reglage-compte" onClick={onAdmin}>
-                    {TC.boutons.admin}
-                  </button>
-                )}
-              </div>
-            </section>
-          )}
-          {onJeux && (
-            <a
-              className="bouton reglage-compte reglage-jeux"
-              href={ADRESSE_PORTAIL}
-              onClick={(e) => {
-                e.preventDefault();
-                onJeux();
-              }}
-            >
-              {TEXTES_PORTAIL.retour}
-            </a>
-          )}
-        </div>
+          {TEXTES_PORTAIL.retour}
+        </a>
       )}
-    </div>
+    </Dialogue>
   );
 }

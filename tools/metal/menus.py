@@ -97,6 +97,16 @@ sauver(volcan.resize((276, 124), Image.Resampling.LANCZOS), "vue-volcan")
 # Popcorn sur le toit et le canyon.
 train = rendu("monde2/M2-1-train").crop((40, 120, 508, 330))
 sauver(train.resize((276, 124), Image.Resampling.LANCZOS), "vue-train")
+# Le monde 2 : la flotte (sans le vieux chapeau du capitaine), puis les boss.
+for nom, planche, cadre in (
+    ("pirates", "M2-2-pirates", (230, 150, 772, 393)),
+    ("marais", "M2-3-marais", (946, 26, 1376, 219)),
+    ("usine", "M2-5-usine", (946, 90, 1376, 283)),
+    ("ciel", "M2-4-ciel", (820, 80, 1290, 291)),
+    ("espace", "M2-6-espace", (946, 36, 1376, 229)),
+):
+    vue = rendu(f"monde2/{planche}").crop(cadre)
+    sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
 fiches = rendu("PM-8b-heros")
 sauver(fiches.crop((808, 366, 958, 528)), "ombre-1")
 sauver(fiches.crop((1101, 366, 1251, 528)), "ombre-2")

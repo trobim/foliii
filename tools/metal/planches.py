@@ -1,4 +1,5 @@
-"""Outils communs pour découper les planches Gemini de Popcorn Metal (voir decouper.py, serre.py, grotte.py, frigo.py, volcan.py, train.py).
+"""Outils communs pour découper les planches Gemini de Popcorn Metal (voir decouper.py, serre.py, grotte.py,
+frigo.py, volcan.py, train.py, pirates.py, marais.py, usine.py, forteresse.py, espace.py).
 
 Les scripts reçoivent le dossier des planches et le dossier des images du jeu.
 """
@@ -13,12 +14,13 @@ from PIL import Image
 SOURCE, SORTIE = Path(sys.argv[1]), Path(sys.argv[2])
 
 
-def detourer(nom, seuil=25):
-    """Rend l'image en RGBA flottant prémultiplié, fond magenta (et ombres magenta) enlevé."""
+def detourer(nom, seuil=25, limite=95):
+    """Rend l'image en RGBA flottant prémultiplié, fond magenta (et ombres magenta) enlevé.
+    `limite` : au-delà, c'est du fond ; à monter pour une planche aux dessins violets."""
     a = np.asarray(Image.open(SOURCE / f"{nom}.png").convert("RGB")).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     magenta = np.minimum(r, b) - g
-    alpha = np.clip((95 - magenta) / 45, 0, 1)
+    alpha = np.clip((limite - magenta) / 45, 0, 1)
     # Le bord garde un reflet magenta : on ramène rouge et bleu vers le vert.
     trop = np.clip(magenta - seuil, 0, None)
     rgb = np.stack([r - trop, g, b - trop], -1)
@@ -150,10 +152,10 @@ def ajouter(noms, images, ancre="centre"):
         sprites[nom] = (i, round(float(x), 1), h if ancre != "milieu" else round(h / 2))
 
 
-def lot(planche, rangs, hauts, couleurs, ancre="centre", corriger=None, mini=5, seuil=25):
+def lot(planche, rangs, hauts, couleurs, ancre="centre", corriger=None, mini=5, seuil=25, limite=95):
     """Découpe une planche entière : `hauts` donne le nom et la hauteur de chaque dessin (moins de
     1 : une échelle, pour garder les proportions entre les poses)."""
-    img = detourer(planche, seuil)
+    img = detourer(planche, seuil, limite)
     if corriger:
         corriger(img)
     boites = ranger(morceaux(img, sum(rangs)), rangs)
@@ -161,9 +163,37 @@ def lot(planche, rangs, hauts, couleurs, ancre="centre", corriger=None, mini=5, 
     ajouter(hauts, palette([sans_poussiere(i, mini) for i in images], couleurs), ancre)
 
 
-def bande(planche, echelle, couleurs, bas=768, seuil=25, methode=Image.Quantize.MEDIANCUT, corriger=None):
+def cadres(planche, dessins, couleurs, seuil=25, limite=95):
+    """Pour une planche en désordre : chaque dessin est pris dans son cadre (x0, y0, x1, y1), mesuré
+    sur la planche ramenée à 700 de large ; la cinquième valeur est sa hauteur dans le jeu."""
+    img = detourer(planche, seuil, limite)
+    k = img.shape[1] / 700
+    images = []
+    for x0, y0, x1, y1, haut in dessins.values():
+        coupe = img[round(y0 * k) : round(y1 * k), round(x0 * k) : round(x1 * k)]
+        ys, xs = np.nonzero(coupe[..., 3] > 128)
+        boite = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+        images.append(sans_poussiere(reduire(coupe, boite, haut / (boite[3] - boite[1])), 5))
+    ajouter(dessins, palette(images, couleurs))
+
+
+def teinter(noms, facteur, plus=(0, 0, 0)):
+    """Éclaire, assombrit ou colore des dessins déjà découpés."""
+    for nom in noms:
+        image = sprites[nom][0]
+        image[..., :3] = np.clip(image[..., :3] * facteur + (image[..., 3:] > 0) * np.array(plus), 0, 255)
+
+
+def centrer(*noms):
+    """Ce qui vole ou tourne se pose par son milieu."""
+    for nom in noms:
+        image, x, h = sprites[nom]
+        sprites[nom] = (image, x, round(h / 2))
+
+
+def bande(planche, echelle, couleurs, bas=768, seuil=25, methode=Image.Quantize.MEDIANCUT, corriger=None, limite=95):
     """Un plan qui se répète : toute la largeur de la planche, depuis son premier pixel plein."""
-    img = detourer(planche, seuil)
+    img = detourer(planche, seuil, limite)
     if corriger:
         corriger(img)
     haut = int(np.nonzero(img[..., 3].max(1) > 128)[0][0])

@@ -20,7 +20,6 @@ describe('Illustrations (style jouet des rendus, pas d’émojis système)', () 
       e.calin,
       e.construire,
       e.carnet,
-      e.boutique,
       e.preparerNid,
       e.defaireNid,
       e.crayon,

@@ -156,22 +156,25 @@ function Carnet() {
   );
 }
 
-function Boutique() {
+/** Jardin des copains : une bande d'herbe, sa clôture et deux têtes de cochon d'Inde. */
+function JardinCopains() {
+  const tete = (x: number, poil: string) => (
+    <g transform={`translate(${x} 27)`}>
+      <circle cx="-6" cy="-6" r="3" fill="#f2a9a0" {...T} />
+      <circle cx="6" cy="-6" r="3" fill="#f2a9a0" {...T} />
+      <ellipse cx="0" cy="0" rx="8.5" ry="7.5" fill={poil} {...T} />
+      <circle cx="-3.2" cy="-1" r="1.3" fill="#4a3b2c" />
+      <circle cx="3.2" cy="-1" r="1.3" fill="#4a3b2c" />
+      <ellipse cx="0" cy="2.4" rx="1.5" ry="1.1" fill="#e5737f" />
+    </g>
+  );
   return (
     <>
-      <rect x="10" y="20" width="28" height="19" rx="3" fill="#d19c60" {...T} />
-      <rect x="18" y="27" width="12" height="12" rx="2" fill="#a8743f" />
-      <path
-        d="M7 13a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3l1 7a4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0z"
-        fill="#fffaf0"
-        {...T}
-      />
-      <path d="M13 10l-2 10M24 10v10M35 10l2 10" stroke="#e5503f" strokeWidth="5" />
-      <path
-        d="M7 13a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3l1 7a4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7 0z"
-        fill="none"
-        {...T}
-      />
+      <path d="M9 9v15M19 9v15M29 9v15M39 9v15" stroke="#d19c60" strokeWidth="4" />
+      <path d="M6 14h36" stroke="#d19c60" strokeWidth="4" strokeLinecap="round" />
+      <rect x="4" y="25" width="40" height="17" rx="7" fill="#9dc44d" {...T} />
+      {tete(15, '#e27a24')}
+      {tete(33, '#faf5ee')}
     </>
   );
 }
@@ -1298,7 +1301,7 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '✏️': Crayon,
   '🎲': De,
   '✈️': Avion,
-  '🏪': Boutique,
+  'jardin-copains': JardinCopains,
   '🧹': Balai,
   '🏠': Cabane,
   /* Maison en modules : terrains qui s'agrandissent, modules, ranger (voir ICONES_MAISON). */
@@ -1374,6 +1377,7 @@ export const ICONES_MARCHE = {
   terrain1: 'terrain-1',
   terrain2: 'terrain-2',
   terrain3: 'terrain-3',
+  jardinCopains: 'jardin-copains',
   nettoyer: '🧹',
   /** J6 : le confort d'une construction (cœur). */
   confort: '❤️',
@@ -1429,7 +1433,8 @@ export const ICONES_TUTO = {
   marteau: '🔨',
   flocon: '❄️',
   coeur: '❤️',
-  cabane: '🏡',
+  cabane: '🏠',
+  doigt: '👆',
   salade: '🥬',
   pomme: '🍎',
   avion: '✈️',

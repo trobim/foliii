@@ -27,7 +27,11 @@ export type TypeEnnemi =
   | 'bandit'
   | 'draisine'
   | 'chauffeur'
-  | 'loco';
+  | 'loco'
+  | 'flibustier'
+  | 'matelot'
+  | 'canonnier'
+  | 'capitaine';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -114,7 +118,7 @@ export const ECROUS = {
 };
 /** Les armes que lâchent certains légumes. Comme le maïs doré, elles ne durent qu'un moment. */
 export type Fusil =
-  'pois' | 'flammes' | 'bulbes' | 'couvercle' | 'pioche' | 'givre' | 'guitare' | 'vapeur';
+  'pois' | 'flammes' | 'bulbes' | 'couvercle' | 'pioche' | 'givre' | 'guitare' | 'vapeur' | 'canon';
 export const FUSILS = {
   pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
   flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
@@ -124,6 +128,7 @@ export const FUSILS = {
   givre: { cadence: 11, vitesse: 7, degats: 2, reste: 62, eventail: [-0.12, 0.12] },
   guitare: { cadence: 16, vitesse: 8, degats: 4, reste: 74, eventail: [0] },
   vapeur: { cadence: 9, vitesse: 6.4, degats: 2, reste: 24, eventail: [-0.1, 0.1] },
+  canon: { cadence: 25, vitesse: 6.6, degats: 5, reste: 100, eventail: [0] },
 } as const satisfies Record<
   Fusil,
   { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
@@ -131,6 +136,8 @@ export const FUSILS = {
 export const BULBE = { gravite: 0.2, elan: 2.2, souffle: 4, rayon: 56 };
 /** Les pioches volent en cloche et traversent tout ce qu'elles rencontrent. */
 export const PIOCHE = { gravite: 0.17, elan: 1.7 };
+/** Le canon de poche : son boulet retombe, puis roule à travers toute la file. */
+export const BOULET = { gravite: 0.22, elan: 1.4 };
 /** Le canon à vapeur traverse tout et repousse les légumes (jamais un boss). */
 export const VAPEUR = { pousse: 9 };
 /** Pas pendant lesquels un légume givré ne bouge plus (jamais un boss). */
@@ -184,6 +191,10 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   draisine: { vie: 10, l: 48, h: 46, points: 320, ecrous: 3, fusil: 'pois' },
   chauffeur: { vie: 9, l: 28, h: 50, points: 300, ecrous: 3, fusil: 'vapeur' },
   loco: { vie: 640, l: 100, h: 120, points: 30000, boss: { garde: 80 } },
+  flibustier: { vie: 7, l: 28, h: 48, points: 260, ecrous: 2, fusil: 'pioche' },
+  matelot: { vie: 6, l: 26, h: 48, points: 280, ecrous: 2, fusil: 'pois' },
+  canonnier: { vie: 11, l: 44, h: 44, points: 340, ecrous: 3, fusil: 'canon' },
+  capitaine: { vie: 700, l: 72, h: 118, points: 35000, boss: { garde: 62 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -382,6 +393,45 @@ export const LOCO = {
   ecartOndes: 60,
   /** Entre deux poutres, quand il est furieux. */
   ecartPoutres: 74,
+};
+/** Il court, lève son sabre (c'est le signal), puis fonce en taillant devant lui. */
+export const FLIBUSTIER = {
+  vitesse: 1.9,
+  portee: 130,
+  elan: 24,
+  charge: 4.7,
+  duree: 24,
+  repos: 48,
+};
+/** Il se balance au bout de sa corde et lâche prise au-dessus du héros. */
+export const MATELOT = {
+  corde: 210,
+  altitude: 62,
+  angle: 0.52,
+  periode: 170,
+  lache: 34,
+  patience: 340,
+};
+/** Il pousse son canon : le boulet roule jusqu'au héros, qui le saute. */
+export const CANONNIER = {
+  vitesse: 0.8,
+  distance: 240,
+  portee: 470,
+  pause: 100,
+  visee: 36,
+  boulet: 3.9,
+};
+/** Les tonneaux qui dévalent le pont : on les saute, ou on les casse. */
+export const TONNEAU = { periode: 150, vitesse: 2.9, vie: 4, r: 13 };
+export const CAPITAINE = {
+  repos: 48,
+  visee: 45,
+  recul: 1.7,
+  /** Son crochet part au ras des pattes, va au bout de l'écran et revient : deux sauts. */
+  crochet: 5.2,
+  altitude: 17,
+  ecartTonneaux: 58,
+  ecartBoulets: 19,
 };
 /** La lave brûle, mais fait rebondir : on peut toujours s'en sortir. */
 export const LAVE = { rebond: 7.4 };

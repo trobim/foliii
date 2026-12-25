@@ -24,7 +24,6 @@ import {
   anglesSurArc,
   basDeLaCarte,
   boiteMenu,
-  libelleAuDessus,
   piecesMenu,
   placerEnEvitant,
   rayonXPourLargeur,
@@ -49,8 +48,9 @@ export const MESURES_MENU: MesuresMenu = {
   rayon: 148,
   bouton: 64,
   largeurLibelle: 124,
-  hauteurLibelle: 30,
-  carte: { largeur: 208, hauteur: 152 },
+  hauteurLibelle: 28,
+  libellesDessous: true,
+  carte: { largeur: 240, hauteur: 178 },
   ecart: 22,
 };
 
@@ -67,8 +67,11 @@ export const ORDRE_MENU: readonly BoutonMenu[] = [
   'legumes',
 ];
 
-/** Six boutons de soin, avec une ouverture en haut pour la fiche (de 60° à 300°). */
-export const ANGLES_MENU = anglesSurArc(6, 60, 300);
+/**
+ * Six boutons de soin, avec une ouverture en haut pour la fiche (de 50° à 310°) : assez d'écart
+ * pour le libellé en pastille sous chaque disque.
+ */
+export const ANGLES_MENU = anglesSurArc(6, 50, 310);
 
 /**
  * Les boutons et leurs angles (les mêmes pour un bébé et pour un adulte). Avec `actions`
@@ -114,12 +117,25 @@ const estRecolte = (a: string): a is RecolteId =>
 
 /**
  * Les récoltes du menu de ce cochon d'Inde, dans l'ordre de `actionsCochon` (légumes, puis fruits
- * avec le verger), chacune avec son compteur du garde-manger (0 compris : bouton grisé).
+ * avec le verger), chacune avec son compteur du garde-manger. Avec `montrees`, seulement celles
+ * qu'on a en stock et celles de `montrees` (0 compris : bouton grisé).
  */
-export function recoltesDuMenu(ferme: Ferme, actions: readonly ActionCochon[]): RecolteDuMenu[] {
+export function recoltesDuMenu(
+  ferme: Ferme,
+  actions: readonly ActionCochon[],
+  montrees?: ReadonlySet<string>,
+): RecolteDuMenu[] {
   return actions
     .filter(estRecolte)
-    .map((recolte) => ({ recolte, n: compteurMenu(ferme, recolte) ?? 0 }));
+    .map((recolte) => ({ recolte, n: compteurMenu(ferme, recolte) ?? 0 }))
+    .filter((r) => !montrees || r.n > 0 || montrees.has(r.recolte));
+}
+
+/** Les actions du menu qu'on a en stock (ou qui ne se comptent pas : foin, eau, câlin). */
+export function sortesEnStock(ferme: Ferme, actions: readonly ActionCochon[]): Set<string> {
+  return new Set(
+    actions.filter((a) => a === 'eau' || a === 'calin' || compteurMenu(ferme, a) !== 0),
+  );
 }
 
 /**
@@ -366,9 +382,14 @@ export function MenuCochon({
 }: Props) {
   const [modePanier, setModePanier] = useState(false);
   const envie = conseille && estRecolte(conseille) ? conseille : null;
+  // Le cercle ne montre que ce qu'on peut donner (et l'envie du moment, même à 0). Ce qui était là
+  // à l'ouverture y reste, grisé, quand on donne le dernier : rien ne disparaît sous le doigt.
+  const [auDepart] = useState(() => sortesEnStock(ferme, actions));
+  const montrees = new Set<string>([...auDepart, ...(conseille ? [conseille] : [])]);
+  const enStock = sortesEnStock(ferme, actions);
   const avecPanier = dispositionAvecPanier(
-    actions,
-    onDonner ? recoltesDuMenu(ferme, actions) : [],
+    actions.filter((a) => enStock.has(a) || montrees.has(a)),
+    onDonner ? recoltesDuMenu(ferme, actions, montrees) : [],
     modePanier,
     envie,
   );
@@ -381,7 +402,7 @@ export function MenuCochon({
   const { sexe, race, etat } = identiteCochon(cochon, bebe, auNid);
 
   const bouton = (b: BoutonMenu, angle: number) => {
-    const place = { ...surAnneau(angle), dessus: libelleAuDessus(angle) };
+    const place = surAnneau(angle);
     if (b === 'eau') {
       return (
         <BoutonRond
@@ -454,7 +475,6 @@ export function MenuCochon({
         onClick={() => (vide ? onVide?.(r.recolte) : onDonner?.(r.recolte))}
         decritPar={idStock(r.recolte)}
         {...surAnneau(r.angle)}
-        dessus={libelleAuDessus(r.angle)}
       >
         <Pastille n={r.n} />
       </BoutonRond>

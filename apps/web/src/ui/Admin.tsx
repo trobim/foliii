@@ -3,7 +3,8 @@ import { TEXTES } from '@foliii/content';
 import type { ListeAvis, ListeInvitations } from '@foliii/protocol';
 import type { Api } from './api';
 import { texteErreur, type ErreurCompte } from './Compte';
-import { IconeFermer, IconeHumeur } from './Icones';
+import { EnTete } from './Fenetre';
+import { IconeHumeur } from './Icones';
 import { remplir } from './textes';
 
 const T = TEXTES.compte;
@@ -300,17 +301,7 @@ export function Admin({ api, onFermer }: Props) {
         tabIndex={-1}
         data-testid="admin"
       >
-        <header className="carnet-tete admin-tete">
-          <h2 className="carnet-titre admin-titre">{A.titre}</h2>
-          <button
-            type="button"
-            className="bouton rond carnet-fermer admin-fermer"
-            aria-label={T.boutons.fermer}
-            onClick={onFermer}
-          >
-            <IconeFermer />
-          </button>
-        </header>
+        <EnTete titre={A.titre} nomFermer={T.boutons.fermer} onFermer={onFermer} />
         <div className="carnet-onglets" role="tablist" aria-label={A.titre}>
           {ONGLETS.map((o) => (
             <button

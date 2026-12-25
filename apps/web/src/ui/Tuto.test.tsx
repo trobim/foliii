@@ -214,8 +214,6 @@ describe('guide de Piquou (rendu TUTO-5)', () => {
     expect(piquou).toContain(`${TEXTES_TUTO.guide.bouton}</span></button>`);
     const reglages = renderToStaticMarkup(
       <Reglages
-        ouvert
-        onBasculer={rien}
         onFermer={rien}
         mouvementReduit={false}
         imposeParSysteme={false}
@@ -228,7 +226,7 @@ describe('guide de Piquou (rendu TUTO-5)', () => {
         onTuto={rien}
       />,
     );
-    expect(reglages).toContain(`>${TEXTES_TUTO.reglages}</button>`);
+    expect(reglages).toContain(`${TEXTES_TUTO.reglages}</button>`);
   });
 });
 

@@ -3,6 +3,7 @@ import { avancerFerme, type Ferme } from '@foliii/game-core';
 import type { CodeErreur } from '@foliii/protocol';
 import type { Api } from './api';
 import { RangeeEmojis } from './Courrier';
+import { IconeRetour } from './Icones';
 import { validerFerme } from './sauvegarde';
 import { remplir } from './textes';
 
@@ -49,32 +50,39 @@ interface Props {
 }
 
 /**
- * Bandeau du haut pendant une visite : « Chez Lulu », « Retour », et les dessins pour lui
- * laisser un mot. Les coins de ma ferme sont cachés (l'écran s'en charge).
+ * Pendant une visite : en haut, la flèche ronde pour rentrer et la pastille « Chez Lulu » ; en bas,
+ * sous le pouce, les dessins à lui laisser. La ferme de l'ami reste dégagée au milieu. Les coins de
+ * ma ferme sont cachés (l'écran s'en charge).
  */
 export function BandeauVisite({ pseudo, chargement, onRetour, onEmoji, envoi }: Props) {
   return (
-    <section className="zone bandeau-visite" aria-label={remplir(TA.visite.bandeau, { pseudo })}>
-      <div className="bandeau-visite-ligne">
+    <section className="bandeau-visite" aria-label={remplir(TA.visite.bandeau, { pseudo })}>
+      <div className="visite-tete">
         <button
           type="button"
-          className="bouton dialogue-bouton principal bandeau-retour"
+          className="bouton rond visite-retour"
+          aria-label={TA.boutons.retour}
           onClick={onRetour}
         >
-          {TA.boutons.retour}
+          <IconeRetour />
         </button>
-        <h2 className="bandeau-titre">
+        <h2 className="visite-titre">
           {chargement
             ? remplir(TA.visite.chargement, { pseudo })
             : remplir(TA.visite.bandeau, { pseudo })}
         </h2>
       </div>
       {!chargement && (
-        <RangeeEmojis
-          nom={remplir(TA.visite.laisserUnMot, { pseudo })}
-          desactive={envoi}
-          onEnvoyer={onEmoji}
-        />
+        <div className="visite-dessins">
+          <p className="visite-dessins-titre" aria-hidden="true">
+            {TA.visite.dessins}
+          </p>
+          <RangeeEmojis
+            nom={remplir(TA.visite.laisserUnMot, { pseudo })}
+            desactive={envoi}
+            onEnvoyer={onEmoji}
+          />
+        </div>
       )}
     </section>
   );

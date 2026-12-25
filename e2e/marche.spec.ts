@@ -424,7 +424,7 @@ test.describe('Le marché du village', () => {
     await expect(carte).toBeVisible();
     await expect(carte.getByTestId('etat-achat')).toHaveText(/Encore 12 pièces/);
     await expect(carte.getByRole('button', { name: 'Acheter' })).toBeDisabled();
-    await carte.getByRole('button', { name: 'Plus tard' }).click();
+    await carte.getByRole('button', { name: 'Fermer' }).click();
     await expect(carte).toHaveCount(0);
     expect(await pieces(page)).toBe(48);
     expect((await lireSauvegarde(page)).achats).toEqual([]);
@@ -438,7 +438,7 @@ test.describe('Le marché du village', () => {
     const carte = carteDe(page, 'Mangeoire');
     await expect(carte).toBeVisible();
     await expect(carte.getByTestId('etat-achat')).toHaveText(/Encore 50 pièces/);
-    await carte.getByRole('button', { name: 'Plus tard' }).click();
+    await carte.getByRole('button', { name: 'Fermer' }).click();
     await expect(carte).toHaveCount(0);
   });
 
@@ -652,5 +652,23 @@ test.describe('Le marché du village', () => {
     await expect(page.getByTestId('bandeau-confier')).toHaveCount(0);
     await expect(villageoisClavier(page, 'ines')).toBeAttached();
     expect(await pieces(page)).toBe(0);
+  });
+});
+
+test.describe('Acheter depuis « Construire »', () => {
+  test('Construire : le prix ouvre la carte d’achat ; acheté, la fenêtre se ferme', async ({
+    page,
+  }) => {
+    await ouvrir(page, fermeV5({ pieces: 300 }));
+    await bouton(page, 'Plus d’actions').click();
+    await bouton(page, 'Construire').click();
+    const catalogue = page.getByRole('dialog', { name: 'Construire' });
+    await catalogue.getByRole('tab', { name: 'Utile' }).click();
+    await catalogue.getByTestId('construction-mangeoire').getByRole('button').click();
+    const carte = page.getByRole('dialog', { name: 'Mangeoire' });
+    await expect(carte).toBeVisible();
+    await carte.getByRole('button', { name: 'Acheter' }).click();
+    await expect(carte).toHaveCount(0);
+    await expect(catalogue).toHaveCount(0);
   });
 });
