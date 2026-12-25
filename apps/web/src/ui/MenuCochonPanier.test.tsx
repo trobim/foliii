@@ -145,6 +145,21 @@ describe('donner une récolte depuis le menu du cochon d’Inde (garde-manger)',
     expect(menu(g)).toContain(TEXTES_CULTURES.libelles.panier);
   });
 
+  it('donner la dernière carotte ne déplace pas les autres sous le doigt', () => {
+    const avant = servie({ carotte: 1, salade: 2 });
+    const actions = actionsCochon(avant, 'bebe-1');
+    const auDepart = new Set(['carotte', 'salade']);
+    const places = (f: Ferme) =>
+      dispositionAvecPanier(
+        actions,
+        recoltesDuMenu(f, actions, auDepart),
+        false,
+        null,
+        auDepart,
+      ).recoltes.map((r) => [r.recolte, r.angle]);
+    expect(places(servie({ salade: 2 }))).toEqual(places(avant));
+  });
+
   it('sans gestionnaire (en visite) : aucune récolte au menu', () => {
     const html = menu(servie({ carotte: 2 }), 'bebe-1', false);
     expect(html).not.toContain(donner('carotte'));

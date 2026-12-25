@@ -235,6 +235,8 @@ export function avantagesDe(
       ];
     case 'places':
       return [
+        ...(achat.id === 'potager' ? [{ emoji: ICONES_TUTO.carotte, texte: A.potager }] : []),
+        ...(achat.id === 'verger' ? [{ emoji: DESSIN_ACHAT.verger, texte: A.verger }] : []),
         { emoji: ICONES_MARCHE.cabane, texte: remplir(A.places, { n: e.placesEnPlus }) },
         ...(e.nidsEnPlus ? [{ emoji: ICONES_TUTO.nid, texte: A.nid }] : []),
       ];

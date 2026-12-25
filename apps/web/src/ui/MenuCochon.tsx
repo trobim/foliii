@@ -149,6 +149,8 @@ export function dispositionAvecPanier(
   recoltes: readonly RecolteDuMenu[],
   modePanier: boolean,
   envie: RecolteId | null = null,
+  /** Ce qu'on avait à l'ouverture du menu : l'ordre ne change plus quand on donne le dernier. */
+  auDepart?: ReadonlySet<string>,
 ): {
   soins: { bouton: BoutonMenu; angle: number }[];
   recoltes: RecolteEnPlace[];
@@ -161,7 +163,8 @@ export function dispositionAvecPanier(
   if (recoltes.length === 0) return { soins, recoltes: [], bascule: false };
   if (modePanier) return { soins: [], recoltes: poser(recoltes, PLACES_PANIER), bascule: true };
   const libres = PLACES_PANIER.filter((p) => !soins.some((s) => s.bouton === p));
-  const rang = (r: RecolteDuMenu) => (r.recolte === envie ? 0 : r.n > 0 ? 1 : 2);
+  const rang = (r: RecolteDuMenu) =>
+    r.recolte === envie ? 0 : (auDepart ? auDepart.has(r.recolte) : r.n > 0) ? 1 : 2;
   const ordre = [...recoltes].sort((a, b) => rang(a) - rang(b));
   const posees = poser(ordre, libres);
   return { soins, recoltes: posees, bascule: posees.length < recoltes.length };
@@ -379,13 +382,15 @@ export function MenuCochon({
   // Le cercle ne montre que ce qu'on peut donner (et l'envie du moment, même à 0). Ce qui était là
   // à l'ouverture y reste, grisé, quand on donne le dernier : rien ne disparaît sous le doigt.
   const [auDepart] = useState(() => sortesEnStock(ferme, actions));
+  const [envieAuDepart] = useState(envie);
   const montrees = new Set<string>([...auDepart, ...(conseille ? [conseille] : [])]);
   const enStock = sortesEnStock(ferme, actions);
   const avecPanier = dispositionAvecPanier(
     actions.filter((a) => enStock.has(a) || montrees.has(a)),
     onDonner ? recoltesDuMenu(ferme, actions, montrees) : [],
     modePanier,
-    envie,
+    envieAuDepart ?? envie,
+    auDepart,
   );
   const disposition = avecPanier.soins;
   const enModePanier = modePanier && avecPanier.bascule;

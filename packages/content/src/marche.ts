@@ -1136,6 +1136,8 @@ export const TEXTES_MARCHE = {
       satiete: 'Foin à volonté',
       hydratation: 'Eau à volonté',
       serre: 'Champignons',
+      potager: 'Légumes',
+      verger: 'Fruits',
       /** Un jouet de plus quand le confort de la ferme est déjà au maximum. */
       amuser: 'Pour s’amuser',
     },

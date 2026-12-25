@@ -3843,11 +3843,6 @@ body,
   flex: none;
 }
 
-.dialogue-bouton:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
 .compte-rassure {
   text-align: center;
 }
@@ -5496,7 +5491,7 @@ body,
 .construction-etat.avec-cadenas {
   flex-direction: column;
   gap: 2px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   text-align: center;
   border-radius: var(--rayon-2);
 }
