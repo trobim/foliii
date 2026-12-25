@@ -20,6 +20,7 @@
     "pnpm-workspace.yaml",
     "pnpm-lock.yaml",
     "docs/exploitation/",
+    "tools/codegraph/",
     "tools/territoires.mjs",
     "tools/territoires.json",
     "supabase/config.toml"

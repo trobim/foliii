@@ -25,6 +25,7 @@ Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renommen
 | Lint                     | `pnpm lint`                                                                           |
 | Tout vérifier            | `pnpm check`                                                                          |
 | Parcours de bout en bout | `pnpm build && pnpm e2e`                                                              |
+| Chercher dans le code    | `tools/codegraph/codegraph.sh node <nom>` (voir `docs/carte-du-code.md`)              |
 | Territoires              | `pnpm territoires` (avec `AGENT=gameplay BASE=origin/main` pour vérifier une branche) |
 
 ## Architecture
@@ -36,6 +37,10 @@ Les noms Mimou, Poupi, Popcorn, Chocolat, les mondes et le cactus ne se renommen
 - `apps/api` : l'API Hono, servie par Vercel Functions via `api/index.ts`. **Le serveur fait foi** : tout ce que le jeu lit ou écrit passe par l'API.
 - `supabase/` : migrations SQL et configuration. Supabase fournit Postgres, Auth, Realtime, Storage. RLS activée sur toutes les tables, en « tout interdit » par défaut.
 - Détails : `docs/architecture.md`.
+
+## Trouver le code sans tout relire
+
+Avant de lire des fichiers entiers : `docs/carte-du-code.md` (sujet → fichiers), puis `tools/codegraph/codegraph.sh node <nom>`, `callers <nom>` ou `impact <nom>` pour le morceau exact et ce qui en dépend. Lui donner des noms du code, pas des phrases. Un fichier principal créé, renommé ou supprimé : corriger la carte dans la même PR.
 
 ## Carte des territoires
 
