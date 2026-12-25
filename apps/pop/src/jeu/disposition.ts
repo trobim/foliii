@@ -23,8 +23,8 @@ export interface Disposition {
   readonly assise: number;
   /** La bulle d'un convive, comptée depuis ses pattes. */
   readonly bulle: { readonly dx: number; readonly dy: number; readonly r: number };
-  /** Son ventre à remplir : même repère pour `x`. */
-  readonly jauge: Boite;
+  /** Du bord gauche du convive au bord droit de sa bulle. */
+  readonly groupe: number;
   /** Où se range le convive `k` sur `n`. */
   readonly rang: { readonly x: number; readonly l: number };
 }
@@ -42,7 +42,7 @@ const BORD = 6;
 const CONVIVE = 1.45;
 const ECART = 0.3;
 /** Un convive et sa bulle côte à côte, en largeurs de convive. */
-const GROUPE = 1.7;
+const GROUPE = 1.78;
 
 /**
  * Debout, le cageot entier prend toute la largeur et les convives s'assoient sur son bord. Couché, le banc et le cageot sont côte à côte.
@@ -72,7 +72,7 @@ function debout(largeur: number, hauteur: number, haut: number, bas: number): Di
   const ecart = cote * ECART;
   const rang = { x: (largeur - cote * COLONNES - ecart) / 2, l: cote * COLONNES + ecart };
   const cochon = Math.min(cote * CONVIVE, (rang.l / 3 - ecart) / GROUPE);
-  const r = cochon * 0.33;
+  const r = cochon * 0.39;
   const cageot = {
     x: (largeur - l) / 2,
     // Autant d'air au-dessus des convives que sous le cageot.
@@ -80,17 +80,11 @@ function debout(largeur: number, hauteur: number, haut: number, bas: number): Di
     l,
     h,
   };
-  const hJauge = Math.max(9, cote * BOIS * 0.72);
   return {
     ...{ largeur, hauteur, cageot, ...casesDe(cageot), banc: null, cochon, rang },
     assise: cageot.y + cote * 0.03,
-    bulle: { dx: cochon * (GROUPE - 0.5) - r, dy: -cochon * 0.6, r },
-    jauge: {
-      x: -cochon / 2,
-      y: cageot.y + (cote * BOIS - hJauge) / 2,
-      l: cochon * GROUPE,
-      h: hJauge,
-    },
+    bulle: { dx: cochon * (GROUPE - 0.5) - r, dy: -cochon * 0.62, r },
+    groupe: cochon * GROUPE,
   };
 }
 
@@ -114,12 +108,7 @@ function couche(largeur: number, hauteur: number, haut: number, bas: number): Di
     rang: { x: banc.x + lBanc * 0.035, l: lBanc * 0.93 },
     assise: banc.y + hBanc * 0.2,
     bulle: { dx: 0, dy: -cochon * 1.02 - r, r },
-    jauge: {
-      x: -cochon * 0.44,
-      y: banc.y + hBanc * 0.42,
-      l: cochon * 0.88,
-      h: Math.max(12, cochon * 0.17),
-    },
+    groupe: cochon,
   };
 }
 
@@ -128,9 +117,9 @@ export const centreCase = (d: Disposition, i: number): { x: number; y: number } 
   y: d.y0 + (ligne(i) + 0.5) * d.cote,
 });
 
-/** Les pattes du convive `k` sur `n` : lui, sa bulle et sa jauge sont centrés sur sa place. */
+/** Les pattes du convive `k` sur `n` : lui et sa bulle sont centrés sur sa place. */
 export const centreConvive = (d: Disposition, k: number, n: number): { x: number; y: number } => ({
-  x: d.rang.x + d.rang.l * (n === 2 ? 0.28 + 0.44 * k : (k + 0.5) / n) - d.jauge.x - d.jauge.l / 2,
+  x: d.rang.x + d.rang.l * (n === 2 ? 0.28 + 0.44 * k : (k + 0.5) / n) - (d.groupe - d.cochon) / 2,
   y: d.assise,
 });
 

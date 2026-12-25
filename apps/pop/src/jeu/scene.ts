@@ -38,6 +38,13 @@ const COULEURS: Readonly<Record<Aliment, string>> = {
   myrtille: '#4a78c8',
   champignon: '#8a45b0',
 };
+/** Le tour de la bulle : plus foncé que l'aliment, pour se lire sur sa piste crème. */
+const TOURS: Readonly<Record<Aliment, string>> = {
+  ...COULEURS,
+  carotte: '#d0660f',
+  salade: '#5a8f24',
+  pissenlit: '#b07d00',
+};
 /** Petits brins qui sautent : jamais rouge sombre, on dirait autre chose que du poivron. */
 const BRINS: Readonly<Record<Aliment, string>> = { ...COULEURS, poivron: '#ff8f6b' };
 const DUREE = {
@@ -864,8 +871,22 @@ export class Scene {
     p.lineTo(r * 0.3, r * 0.88);
     p.fill();
     p.restore();
-    if (c.tours > 0) this.poser(c.envie, bx, by, r * 1.6);
-    else this.coeur(bx, by, r * 1.1);
+    // Le tour de la bulle se remplit à mesure qu'il mange.
+    const plein = this.jauges[k]!;
+    p.lineCap = 'round';
+    p.lineWidth = r * 0.2;
+    p.strokeStyle = '#f1e6d3';
+    p.beginPath();
+    p.arc(bx, by, r * 0.86, 0, TAU);
+    p.stroke();
+    if (plein > 0.01) {
+      p.strokeStyle = c.tours === 0 ? '#d6487a' : TOURS[c.envie];
+      p.beginPath();
+      p.arc(bx, by, r * 0.86, -TAU / 4, -TAU / 4 + TAU * plein);
+      p.stroke();
+    }
+    if (c.tours > 0) this.poser(c.envie, bx, by, r * 1.3);
+    else this.coeur(bx, by, r * 0.9);
     // Combien de fois il a encore faim.
     if (c.tours > 1) {
       const [px, py, pr] = [bx + r * 0.68, by - r * 0.76, r * 0.44];
@@ -882,22 +903,6 @@ export class Scene {
       p.textBaseline = 'middle';
       p.fillText(`×${c.tours}`, px, py + pr * 0.06);
     }
-    // Le ventre qui se remplit, posé sur le bois.
-    const b = { ...d.jauge, x: x + d.jauge.x };
-    this.pilule(b);
-    p.fillStyle = '#8a6a4c';
-    p.fill();
-    p.save();
-    p.clip();
-    p.fillStyle = c.tours === 0 ? '#e2628a' : COULEURS[c.envie];
-    p.fillRect(b.x, b.y, b.l * this.jauges[k]!, b.h);
-    p.fillStyle = 'rgba(255, 255, 255, 0.3)';
-    p.fillRect(b.x, b.y, b.l * this.jauges[k]!, b.h * 0.4);
-    p.restore();
-    this.pilule(b);
-    p.strokeStyle = '#fff';
-    p.lineWidth = 2.5;
-    p.stroke();
   }
   private coeur(x: number, y: number, t: number): void {
     const { p } = this;
