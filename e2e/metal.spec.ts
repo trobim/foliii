@@ -156,5 +156,17 @@ test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ 
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/metal-serre.png' });
+
+  // Une adresse d'essai ouvre la carte sur son niveau, sans toucher à la partie.
+  await page.goto('/metal/?niveau=frigo');
+  const garde = await page.evaluate(() => localStorage.getItem('popcorn-metal.parties.appareil'));
+  await bouton(page, 'CONTINUER').click();
+  await expect(bouton(page, /FRIGO/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#lieu')).toContainText('Grand Frigo');
+  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+  expect(await page.evaluate(() => localStorage.getItem('popcorn-metal.parties.appareil'))).toBe(
+    garde,
+  );
   expect(erreurs).toEqual([]);
 });

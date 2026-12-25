@@ -129,7 +129,7 @@ export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal): string {
 export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
   if (partie.enCours?.niveau === niveau) return 'Ton héros t’attend au dernier point de reprise.';
   const finis = partie.niveaux[niveau];
-  if (!finis) return NIVEAU[niveau]?.phrase ?? '';
+  if (!finis?.score) return NIVEAU[niveau]?.phrase ?? '';
   return `Record : ${nombre(finis.score)}`;
 }
 

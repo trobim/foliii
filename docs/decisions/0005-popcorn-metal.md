@@ -25,7 +25,7 @@ Date : 25 décembre 2026.
 
 1. Règles : un `Niveau` (voir `regles/serre.ts`), ses légumes dans `reglages.ts` et `ennemis.ts`, son boss dans `boss.ts` ; l'inscrire dans `NIVEAUX` (`progression.ts`). Les tests font finir chaque niveau par le robot, avec les deux héros et trois tailles d'écran.
 2. Dessin : un script de découpe, un atlas à part chargé à l'entrée du niveau (`EN_PLUS` dans `rendu/sprites.ts`), un `Theme` inscrit dans `themes.ts`, une musique dans `sons.ts`.
-3. Menus : phrase et citrouille dans `menus/index.ts`, vignette `vue-<niveau>.webp`.
+3. Menus : phrase et citrouille dans `menus/index.ts`, vignette `vue-<niveau>.webp` et sa ligne `.rond` dans `style.css`.
 
 La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss plus solide) et l'arme aussi : chaque boss battu la renforce pour de bon (`forceArme`, `GROS_TIR`), sans rien stocker de plus, car elle se déduit des niveaux finis.
 
