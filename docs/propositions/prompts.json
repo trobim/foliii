@@ -1,5 +1,5 @@
 {
-  "contexte": "Concept art for an ORIGINAL funny lane-defence game for children aged 10 to 13. Original characters and design only: no characters, plants, zombies, logos or interface copied from any existing game. STYLE: hand-drawn 2D CARTOON for a mobile game: bold clean dark outlines, big expressive goofy faces with large round eyes, exaggerated silly shapes, saturated cheerful colours, smooth cel shading with soft gradients and glossy highlights. NOT felt, NOT wool, NOT 3D render, NOT pixel art, NOT photo. The reference images show the heroes ONLY for their fur colours and markings: redraw them completely in the cartoon style, never copy the felt texture. Image 1 = POPCORN: white body, blue-grey patches around the eyes, white stripe on the forehead, pink ears. Image 2 = CHOCOLAT: dark brown and red-orange swirly tousled fur. Image 3 = MIMOU: orange and cream bands. Image 4 = POUPI: white with light brown patches. Guinea pigs are round and potato-shaped, with small round ears and tiny paws and NO TAIL. Slapstick only: no blood, no injuries, no dark red liquid, no weapons that look real. NO text, NO letters, NO logo anywhere in the image.\n",
+  "contexte": "Game assets for an original children's cartoon lane-defence game with guinea pigs. Original design, no existing game's characters or logos.\n",
   "rendus": [
     {
       "id": "PG-1A-jardin-trait",
@@ -98,6 +98,66 @@
         "../rendus/PG-1B-jardin-peint.png"
       ],
       "texte": "LEVEL MAP SCREEN of the game, no lawn and no cards here: a joyful painted bird's-eye landscape with one winding dirt path with round wooden stepping discs as levels, passing through six lands from left to right: the sunny garden with the red barn, the garden at night with lanterns, a snowy land, a friendly volcano, a jungle, and a rocket pad leading to a starry space island. Popcorn in his red cape stands on the third disc; the first two discs carry gold popcorn-bucket medals; later lands are partly hidden under soft clouds. A fox peeks from behind a bush, a zombie carrot sticks out of the ground, a robot vacuum hides behind a rock. A back button at the top left. STYLE REFERENCE, very important: match exactly the drawing style of the LAST reference image (brown-black medium outlines, painterly shading, warm rich light, lush details, same character designs; Popcorn's cape is RED). Same five-row checkerboard lawn, same slim card row and popcorn counter. "
+    },
+    {
+      "id": "PG-S1-equipe",
+      "ratio": "3:2",
+      "references": [
+        "../rendus/PG-1B-jardin-peint.png",
+        "../rendus/PG-2-equipe.png"
+      ],
+      "texte": "SPRITE SHEET, regular grid of 3 columns and 2 rows, exactly six drawings, all fully visible, well separated by wide empty margins, nothing touching or overlapping. BACKGROUND: one perfectly flat uniform pure magenta #FF00FF everywhere, no shadow on the ground, no gradient, no floor, no grid lines, no text, no numbers. No magenta or purple in the drawings. Guinea pigs have no tail, small round ears and tiny paws. All drawn from the side in slight three-quarter view, FACING RIGHT, standing on the same kind of ground line. Row 1: (1) POPCORN, white with blue-grey eye patches and a RED cape, standing ready with a brave smile; (2) CHOCOLAT, dark brown and red-orange swirly fur with a green leafy vine headband, standing calmly; (3) MIMOU, orange and cream bands, standing with a mischievous smile. Row 2: (4) a tiny BABY guinea pig, light orange and white, with big puffed cheeks; (5) the FLUFFY GIANT, a huge beige long-haired guinea pig like a mop, calm; (6) a CORN PLANT in a terracotta pot with a cute smiling face on the pot and one plump yellow cob, not popped yet. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
+    },
+    {
+      "id": "PG-S2-equipe-action",
+      "ratio": "3:2",
+      "references": [
+        "../rendus/PG-1B-jardin-peint.png",
+        "../rendus/PG-2-equipe.png"
+      ],
+      "texte": "SPRITE SHEET, regular grid of 3 columns and 2 rows, exactly six drawings, all fully visible, well separated by wide empty margins, nothing touching or overlapping. BACKGROUND: one perfectly flat uniform pure magenta #FF00FF everywhere, no shadow on the ground, no gradient, no floor, no grid lines, no text, no numbers. No magenta or purple in the drawings. Guinea pigs have no tail, small round ears and tiny paws. All drawn from the side in slight three-quarter view, FACING RIGHT, standing on the same kind of ground line. The same six characters in ACTION. Row 1: (1) POPCORN, white with blue-grey eye patches and a RED cape, flying in a horizontal leap to the right, both front paws stretched forward, cape streaming behind; (2) CHOCOLAT with the green vine headband, stamping the ground with both front paws raised, eyes shining, small vines curling around her feet; (3) MIMOU, orange and cream bands, leaning forward, cheeks hugely puffed and mouth open in a small round O, WITHOUT any flame. Row 2: (4) the tiny BABY guinea pig leaning back and spitting, mouth in a small O, WITHOUT any pips; (5) the FLUFFY GIANT, very ruffled, hair in a mess with little leaves in it, eyes squeezed shut, holding on bravely; (6) the CORN PLANT in the smiling terracotta pot, its cob bursting with fluffy white popcorn, laughing with joy. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
+    },
+    {
+      "id": "PG-S3-ennemis",
+      "ratio": "3:2",
+      "references": [
+        "../rendus/PG-1B-jardin-peint.png",
+        "../rendus/PG-3-ennemis.png"
+      ],
+      "texte": "SPRITE SHEET, regular grid of 3 columns and 2 rows, exactly six drawings, all fully visible, well separated by wide empty margins, nothing touching or overlapping. BACKGROUND: one perfectly flat uniform pure magenta #FF00FF everywhere, no shadow on the ground, no gradient, no floor, no grid lines, no text, no numbers. No magenta or purple in the drawings. All drawn from the side in slight three-quarter view, FACING LEFT. Goofy, never frightening. Row 1: (1) a round flat grey ROBOT VACUUM with grumpy headlight eyes and a brush moustache; (2) a tall blue CANISTER VACUUM on wheels with a beige bulging bag and a hose, with ANGRY determined eyes; (3) an orange FOX tiptoeing with a mischievous grin and an empty sack on its shoulder. Row 2: (4) a ZOMBIE CARROT walking stiffly, arms stretched forward to the left, wilted leaves, droopy eyelids; (5) a zombie carrot wearing an upside-down cracked terracotta FLOWERPOT as a helmet, walking; (6) a very fat GIANT zombie carrot with two baby carrots on its shoulders, walking. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
+    },
+    {
+      "id": "PG-S4-battus",
+      "ratio": "3:2",
+      "references": [
+        "../rendus/PG-1B-jardin-peint.png",
+        "../rendus/PG-3-ennemis.png"
+      ],
+      "texte": "SPRITE SHEET, regular grid of 3 columns and 2 rows, exactly six drawings, all fully visible, well separated by wide empty margins, nothing touching or overlapping. BACKGROUND: one perfectly flat uniform pure magenta #FF00FF everywhere, no shadow on the ground, no gradient, no floor, no grid lines, no text, no numbers. No magenta or purple in the drawings. Funny defeated or special poses of the enemies, slapstick, nobody hurt. Row 1: (1) the round grey ROBOT VACUUM flipped upside down on its back, little wheels in the air, dizzy spiral eyes; (2) the blue CANISTER VACUUM collapsed, hose tied in a knot, bag deflated, dizzy eyes; (3) the orange FOX running away TO THE RIGHT in panic, sack flying, sweat drops. Row 2: (4) one ordinary fresh orange CARROT with green leaves, no face, lying down; (5) the orange FOX leaping sideways high in the air, facing LEFT, cunning grin; (6) a cracked terracotta flowerpot broken in three pieces. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
+    },
+    {
+      "id": "PG-S5-objets",
+      "ratio": "3:2",
+      "references": [
+        "../rendus/PG-1B-jardin-peint.png"
+      ],
+      "texte": "SPRITE SHEET, regular grid of 3 columns and 2 rows, exactly six drawings, all fully visible, well separated by wide empty margins, nothing touching or overlapping. BACKGROUND: one perfectly flat uniform pure magenta #FF00FF everywhere, no shadow on the ground, no gradient, no floor, no grid lines, no text, no numbers. No magenta or purple in the drawings. Six separate objects. Row 1: (1) a small cheerful FLAME shape blowing horizontally to the right; (2) one big round golden HAY BALE seen from the side, spiral visible; (3) one big fluffy white-and-butter-yellow POPPED CORN piece, plump, shiny. Row 2: (4) a red-and-white striped BUCKET full of popcorn; (5) a tangle of curling green VINES with leaves, wide and low, ready to grab feet; (6) a round puff of beige DUST cloud. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
+    },
+    {
+      "id": "PG-S6-jardin",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PG-1B-jardin-peint.png"
+      ],
+      "texte": "Take the reference image and REMOVE every character, every enemy, every corn plant, all interface, cards, numbers and buttons, and REMOVE the checkerboard. Result: an EMPTY game background. In the middle, one large completely plain smooth green lawn, evenly lit, without any squares, lines, flowers or objects, filling from 17% to 90% of the width and from 20% to 95% of the height, seen from the front and slightly above. Keep on the far left the red barn overflowing with golden hay but no separate round bales, on the far right the hedge with the broken wooden gate, blue sky, bushes and trees in a thin band at the top, colourful flowers only along the bottom edge and corners. No text. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
+    },
+    {
+      "id": "PG-S7-logo",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PG-1B-jardin-peint.png"
+      ],
+      "texte": "GAME LOGO, one single object centred on a perfectly flat uniform pure magenta #FF00FF background. The words, spelled exactly, on two lines: POPCORN on top, GUARD below. Big chunky playful rounded cartoon letters, cream and butter yellow for POPCORN with a few letters bursting into white popcorn, leaf green for GUARD on a rustic wooden shield-shaped fence sign with a bit of hay. Thick brown-black outline. No other text, no purple, no magenta, no characters. STYLE: exactly the drawing style, colours and character designs of the reference images: hand-drawn 2D cartoon, brown-black medium outlines, painterly cel shading, warm light from the upper left. "
     }
   ]
 }
