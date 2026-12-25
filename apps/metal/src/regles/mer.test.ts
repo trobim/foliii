@@ -11,7 +11,6 @@ import {
   MEDUSE,
   MINE,
   PINCE,
-  placeCage,
   PLONGEUR,
   RECIF,
   REQUIN,
@@ -142,14 +141,13 @@ describe('les légumes de la mer', () => {
     expect(voisine.vie).toBeLessThanOrEqual(0);
   });
 
-  it('un niveau sans boss finit devant la cage, une mine oubliée ne bloque rien', () => {
+  it('une mine oubliée ne bloque pas la dernière arène', () => {
     const fin: Niveau = {
       ...FOND,
       boue: [],
       arenes: [{ x: 0, vagues: [[{ type: 'patate', cote: 'droite', apres: 5 }]] }],
     };
     const m = creerMonde('popcorn', { niveau: fin });
-    expect(placeCage(m)).toBe(m.largeurVue - 70);
     ajouterEnnemi(m, 'mine', 600, SOL - 80);
     for (let i = 0; i < 40; i++) avancer(m, RIEN);
     const patate = m.ennemis.find((e) => e.type === 'patate')!;

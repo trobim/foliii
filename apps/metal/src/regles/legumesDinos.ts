@@ -24,7 +24,7 @@ const glisser = (de: number, but: number, v: number, part = 0.1): number =>
   de + borner((but - de) * part, -v, v);
 
 /** Un rocher qui roule vers la gauche : on le saute. */
-function roulerRocher(m: Monde, x: number, y: number): void {
+export function roulerRocher(m: Monde, x: number, y: number): void {
   const pose = { x, y, vx: -ROCHER.vitesse, vy: 0, g: ROCHER.gravite, reste: 400 };
   ajouterTir(m, { type: 'rocher', ami: false, ...pose, roule: true });
   m.evenements.push({ type: 'tirEnnemi', quoi: 'rocher', x, y });

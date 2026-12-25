@@ -191,25 +191,45 @@ def centrer(*noms):
         sprites[nom] = (image, x, round(h / 2))
 
 
+def iles(plein):
+    """Les morceaux séparés d'un dessin, chacun en liste de points."""
+    reste, trouvees = plein.copy(), []
+    for y0, x0 in zip(*np.nonzero(plein)):
+        if not reste[y0, x0]:
+            continue
+        pile, ile = [(y0, x0)], []
+        reste[y0, x0] = False
+        while pile:
+            y, x = pile.pop()
+            ile.append((y, x))
+            for v, u in ((y + b, x + a) for b in (-1, 0, 1) for a in (-1, 0, 1)):
+                if 0 <= v < reste.shape[0] and 0 <= u < reste.shape[1] and reste[v, u]:
+                    reste[v, u] = False
+                    pile.append((v, u))
+        trouvees.append(ile)
+    return trouvees
+
+
 def nettoyer(*noms):
     """Ne garde que le plus gros morceau : un voisin de planche a pu laisser un bout de lui."""
     for nom in noms:
         image = sprites[nom][0]
-        reste, gros = image[..., 3] > 0, []
-        for y0, x0 in zip(*np.nonzero(reste)):
-            pile, ile = [(y0, x0)] if reste[y0, x0] else [], []
-            reste[y0, x0] = False
-            while pile:
-                y, x = pile.pop()
-                ile.append((y, x))
-                for v, u in ((y + b, x + a) for b in (-1, 0, 1) for a in (-1, 0, 1)):
-                    if 0 <= v < reste.shape[0] and 0 <= u < reste.shape[1] and reste[v, u]:
-                        reste[v, u] = False
-                        pile.append((v, u))
-            gros = max(gros, ile, key=len)
-        garde = np.zeros(reste.shape, bool)
-        garde[tuple(zip(*gros))] = True
+        garde = np.zeros(image.shape[:2], bool)
+        garde[tuple(zip(*max(iles(image[..., 3] > 0), key=len)))] = True
         image[~garde] = 0
+
+
+def sans_voisin(*noms, pieds=False):
+    """Enlève seulement ce qui dépasse du dessin d'à côté (ça touche le bord), et garde les miettes.
+    `pieds` : l'ancre se met entre les pattes, pour un dessin qui s'allonge d'un seul côté."""
+    for nom in noms:
+        image = sprites[nom][0]
+        h, l = image.shape[:2]
+        morceaux_ = sorted(iles(image[..., 3] > 0), key=len)
+        for ile in morceaux_[:-1]:
+            if any(x in (0, l - 1) or y == h - 1 or (y == 0 and len(ile) > 12) for y, x in ile):
+                image[tuple(zip(*ile))] = 0
+        ajouter([nom], [sans_poussiere(image, 2)], "pieds" if pieds else "centre")
 
 
 def bande(planche, echelle, couleurs, bas=768, seuil=25, methode=Image.Quantize.MEDIANCUT, corriger=None, limite=95):

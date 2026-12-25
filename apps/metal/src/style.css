@@ -160,6 +160,12 @@ dl {
 .carte[data-page='4'] {
   background-image: url('./menus/images/fond-carte4.webp');
 }
+.carte[data-page='5'] {
+  background-image: url('./menus/images/fond-carte5.webp');
+}
+.carte[data-page='6'] {
+  background-image: url('./menus/images/fond-carte6.webp');
+}
 .victoire {
   background: url('./menus/images/fond-victoire.webp') center bottom / cover;
 }
@@ -228,6 +234,12 @@ dl {
   gap: 12px;
   min-width: clamp(230px, 32vw, 340px);
   min-height: clamp(46px, 12.5vh, 72px);
+}
+/* Très bas (barres du navigateur) : le panneau laisse la flèche tranquille. */
+@media (max-height: 380px) {
+  .panneau {
+    margin-left: 62px;
+  }
 }
 /* Cadres d'acier : parties et héros. Celui qui est choisi chauffe. */
 .cadre {
@@ -570,6 +582,54 @@ dl {
 }
 .cratere:not(:disabled) .rond {
   background-image: url('./menus/images/vue-cratere.webp');
+}
+.ruelle:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-ruelle.webp');
+}
+.toits:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-toits.webp');
+}
+.marche:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-marche.webp');
+}
+.metro:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-metro.webp');
+}
+.autoroute:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-autoroute.webp');
+}
+.atelier:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-atelier.webp');
+}
+.tour:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-tour.webp');
+}
+.gratteciel:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-gratteciel.webp');
+}
+.dunes:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-dunes.webp');
+}
+.oasis:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-oasis.webp');
+}
+.souk:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-souk.webp');
+}
+.temple:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-temple.webp');
+}
+.tombeau:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-tombeau.webp');
+}
+.fleuve:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-fleuve.webp');
+}
+.tresor:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-tresor.webp');
+}
+.pyramide:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-pyramide.webp');
 }
 /* Huit niveaux : des médaillons un peu plus petits, qui montent et descendent avec le chemin. */
 .niveaux:has(:nth-child(7)) .rond {
@@ -1029,7 +1089,9 @@ dl {
   inset: 0;
   z-index: 10;
   display: none;
-  place-items: center;
+  gap: 28px;
+  align-content: center;
+  justify-items: center;
   padding: 30px;
   background: var(--noir);
   text-align: center;
@@ -1038,6 +1100,16 @@ dl {
   #tourner {
     display: grid;
   }
+}
+
+#tourner .plaque {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px 18px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 /* La difficulté : un, deux ou trois piments. */
@@ -1132,6 +1204,21 @@ dl {
   position: absolute;
   top: -8px;
   right: -10px;
+}
+/* Un boss arrivé après coup : le niveau est fini, mais lui attend encore. */
+.rond .boss {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  padding: 2px 5px 1px;
+  border: 2px solid var(--noir);
+  border-radius: 5px;
+  color: #fff6dc;
+  background: #d5261c;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+  transform: translateX(-50%);
 }
 .mondes .plaque {
   display: flex;

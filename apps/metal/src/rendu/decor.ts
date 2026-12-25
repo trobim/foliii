@@ -104,7 +104,21 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   champignon: { dx: 0, dy: 110, r: 170, c: 'feu' },
   'chute-eau': { dx: 0, dy: 40, r: 150, c: 'spectre' },
   'hutte-feuilles': { dx: -6, dy: 30, r: 90, c: 'feu' },
+  'enseigne-chou': { dx: 0, dy: 72, r: 150, c: 'spectre' },
+  'cabine-jungle': { dx: 0, dy: 70, r: 130, c: 'spectre' },
+  distributeur: { dx: 0, dy: 66, r: 120, c: 'spectre' },
+  'stand-ramen': { dx: 0, dy: 44, r: 130, c: 'feu' },
+  echoppe: { dx: 0, dy: 34, r: 120, c: 'feu' },
+  reverbere: { dx: 0, dy: 128, r: 140, c: 'feu' },
+  'cuve-navet': { dx: 0, dy: 70, r: 140, c: 'spectre' },
+  'console-neon': { dx: 0, dy: 50, r: 110, c: 'spectre' },
+  'tour-anneau': { dx: 0, dy: 110, r: 170, c: 'spectre' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
+  'torche-colonne': { dx: 0, dy: 118, r: 160, c: 'spectre' },
+  vasque: { dx: 0, dy: 108, r: 170, c: 'feu' },
+  autel: { dx: 0, dy: 50, r: 130, c: 'spectre' },
+  'tas-or': { dx: 0, dy: 26, r: 100, c: 'feu' },
+  'coffre-or': { dx: 0, dy: 40, r: 110, c: 'feu' },
 };
 
 /** Tout ce qui change d'un niveau à l'autre à l'écran. */
@@ -135,6 +149,8 @@ export interface Theme {
     dessus: number;
     coupe: number;
     suspendue?: boolean;
+    /** Elle flotte toute seule, sur ses petits réacteurs. */
+    flotte?: boolean;
     /** Une caisse posée sur des pieds d'acier ; ce qui est au-dessus de `coupe` ne se voit pas. */
     pieds?: boolean;
   };
@@ -152,6 +168,10 @@ export interface Theme {
   chauvesSouris: boolean;
   /** Chez les dinosaures : geysers de roche, champignons orange, berges de pierre, étoiles filantes. */
   prehistoire?: boolean;
+  /** Dans la ville néon : le courant passe, la vapeur bleue porte ; `pluie` : il pleut. */
+  neon?: 'sec' | 'pluie';
+  /** Dans le désert : le sable tourbillonne et jaillit, les dalles flottent par magie. */
+  desert?: boolean;
   /** Couleur (rouge, vert, bleu, force) qui baigne le fond, partie par partie du niveau. */
   ambiances: { x: number; c: [number, number, number, number] }[];
   milieu: Objet[];

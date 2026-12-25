@@ -50,6 +50,7 @@
 
       <section class="ecran titre" data-ecran="titre" hidden>
         <h1><img src="./src/rendu/images/titre.png" alt="Popcorn Metal" /></h1>
+        <a class="petit retour" href="/" data-fait="partir" aria-label="Retour aux jeux">&#9664;</a>
         <nav class="panneau">
           <button class="plaque feu" type="button" data-fait="continuer">CONTINUER</button>
           <button class="plaque" type="button" data-fait="nouvelle">
@@ -252,7 +253,12 @@
       </section>
     </main>
 
-    <div id="tourner"><p>Tourne ton téléphone, ça va chauffer.</p></div>
+    <div id="tourner">
+      <p>Tourne ton téléphone, ça va chauffer.</p>
+      <a class="plaque" href="/" data-fait="partir"
+        ><span class="manette" aria-hidden="true"></span>CHANGER DE JEU</a
+      >
+    </div>
     <script type="module" src="./src/depart.ts"></script>
   </body>
 </html>

@@ -51,7 +51,9 @@ h2 {
 }
 
 /* ---------- Boutons et pastilles ---------- */
-button {
+button,
+a {
+  text-decoration: none;
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -59,10 +61,10 @@ button {
   touch-action: manipulation;
   transition: transform 0.08s;
 }
-button:active {
+:is(button, a):active {
   transform: translateY(3px);
 }
-button:focus-visible {
+:is(button, a):focus-visible {
   outline: 4px solid #2f6fd6;
   outline-offset: 2px;
 }
@@ -132,8 +134,12 @@ header {
   justify-content: space-between;
   pointer-events: none;
 }
-header button {
+header :is(button, a) {
   pointer-events: auto;
+}
+/* La flèche et le compteur à gauche, le reste à droite. */
+#carte header .pastille {
+  margin-right: auto;
 }
 
 /* Très petit téléphone : tout tient sur une ligne. */

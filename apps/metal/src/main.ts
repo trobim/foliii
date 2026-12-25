@@ -30,6 +30,7 @@ import type { Commande, Heros, Monde } from './regles';
 import {
   avancer,
   borner,
+  bossBattu,
   commence,
   creerMonde,
   difficulteDe,
@@ -37,7 +38,6 @@ import {
   estOuvert,
   finir,
   finirMission,
-  aUnBoss,
   forceArme,
   HAUTEUR_VUE,
   HEROS_A_GAGNER,
@@ -52,6 +52,7 @@ import {
   niveauActuel,
   niveauApres,
   noter,
+  oublier,
   noteGagnee,
   nouvellePartie,
   ouvrir,
@@ -304,8 +305,8 @@ function partie(): PartieMetal | null {
   if (!p || !niveauEssai) return p;
   // Adresse d'essai : la carte montre ouvert tout ce qui mène au niveau à essayer.
   const avant = NIVEAUX_METAL.slice(0, NIVEAUX_METAL.indexOf(niveauEssai));
-  const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0 }]));
-  return { ...p, enCours: null, niveaux: { ...finis, ...p.niveaux } };
+  const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0, boss: true }]));
+  return { ...p, enCours: null, enPause: undefined, niveaux: { ...finis, ...p.niveaux } };
 }
 
 /** La partie choisie reçoit ses cadeaux et la mission d'aujourd'hui, s'il y a du nouveau. */
@@ -371,10 +372,7 @@ function montrer(): void {
       ? MISSION_REUSSIE
       : !butin || !p
         ? ''
-        : (FINS[niveauVu] ??
-          (aUnBoss(niveauVu)
-            ? phraseArme(p.heros, forceArme(p))
-            : t('Un copain de plus est libre !')));
+        : (FINS[niveauVu] ?? phraseArme(p.heros, forceArme(p)));
     $('#bilan').innerHTML = htmlBilan(monde, noteGagnee(monde));
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
   }
@@ -476,8 +474,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   }
   if (ailleurs()) return;
   niveauVu = niveau;
-  if (debut && courante && !BROUILLON)
-    parties.modifier(courante, (p) => (p.enCours?.niveau === niveau ? { ...p, enCours: null } : p));
+  if (debut && courante && !BROUILLON) parties.modifier(courante, (p) => oublier(p, niveau));
   const p = partie();
   if (!p) return;
   demo = false;
@@ -503,7 +500,8 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
 /** Le niveau commencé tout de suite, sinon la carte. */
 function ouvrirPartie(): void {
   const p = partie();
-  if (!p?.enCours || !commence(p, p.enCours.niveau)) return aller('carte');
+  if (!p?.enCours || !commence(p, p.enCours.niveau) || !estOuvert(p, p.enCours.niveau))
+    return aller('carte');
   niveauVu = p.enCours.niveau;
   void jouer();
 }
@@ -532,7 +530,7 @@ function rangerTemps(): void {
  * le plein écran qu'après un toucher. Safari sur iPhone refuse : tant pis.
  */
 function pleinEcran(e: PointerEvent): void {
-  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  if (e.pointerType !== 'touch' || document.fullscreenElement || debout.matches) return;
   // On quitte le jeu : inutile de faire clignoter l'écran.
   if ((e.target as Element).closest('[data-fait=partir]')) return;
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
@@ -698,6 +696,16 @@ window.addEventListener(
   { capture: true },
 );
 window.addEventListener('pointerup', pleinEcran, { capture: true });
+/** Le geste retour du téléphone sort du plein écran : on montre alors par où partir. */
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement || document.hidden || debout.matches) return;
+  if (ecran === 'jeu') pause();
+  else document.querySelector<HTMLElement>('.ecran:not([hidden]) .menu')?.click();
+});
+$('#tourner a').addEventListener('click', (e) => {
+  e.preventDefault();
+  FAIT.partir!(e.currentTarget as HTMLElement);
+});
 window.addEventListener('keydown', (e) => {
   sons.reveiller();
   if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -712,7 +720,11 @@ window.addEventListener('keydown', (e) => {
 });
 
 function flecheRetour(): void {
-  document.querySelector<HTMLElement>('.ecran:not([hidden]) :is(.retour, .fermer)')?.click();
+  document
+    .querySelector<HTMLElement>(
+      '.ecran:not([hidden]) :is(.retour:not([data-fait=partir]), .fermer)',
+    )
+    ?.click();
 }
 
 /** Haut et bas : le bouton d'à côté, sauf dans les records où ils font défiler la liste. */
@@ -794,7 +806,7 @@ function pas(c: Commande): void {
   if (monde.phase === 'jeu') return;
   if (monde.phase === 'gagne') {
     const avant = partie();
-    butin = !BROUILLON && avant !== null && !(niveauVu in avant.niveaux);
+    butin = !BROUILLON && avant !== null && !bossBattu(avant, niveauVu);
     const reussies = avant ? jourDe(avant).reussies : 0;
     avancerPartie((p) => finirMission(finir(p, niveauVu, monde), niveauVu, monde));
     retenirHeros();
