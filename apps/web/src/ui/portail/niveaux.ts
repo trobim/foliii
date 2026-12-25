@@ -17,7 +17,7 @@ export interface Nouvelle {
 /** Ce que cet appareil a vu la dernière fois : sert sans réseau, et à trouver les nouvelles. */
 export interface Vus {
   moi: Niveaux;
-  /** `null` : jamais lus, tout serait « nouveau ». */
+  /** `null` : jamais lus sur cet appareil. */
   amis: Record<string, Niveaux> | null;
   nouvelle: Nouvelle | null;
 }
@@ -48,11 +48,12 @@ export function comparer(vus: Vus, lignes: readonly LigneChampions[], jour: stri
   let mieux = 0;
   for (const [pseudo, niveaux] of Object.entries(amis)) {
     const avant = vus.amis && Object.hasOwn(vus.amis, pseudo) ? vus.amis[pseudo] : undefined;
-    // Nouveau copain : on ne sait pas encore d'où il part.
-    if (!avant) continue;
+    // Nouveau copain : on ne sait pas encore d'où il part. À la toute première visite, on présente
+    // plutôt celui qui est le plus loin.
+    if (!avant && vus.amis) continue;
     for (const { id } of JEUX) {
       const niveau = niveaux[id] ?? 1;
-      const gain = niveau - (avant[id] ?? 1);
+      const gain = niveau - (avant?.[id] ?? 1);
       if (gain <= mieux) continue;
       mieux = gain;
       nouvelle = { pseudo, jeu: id, niveau, jour };

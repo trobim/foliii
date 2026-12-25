@@ -9,7 +9,7 @@
 - **« Nouveau ! »** quand un jeu a du neuf : `nouveau` dans `JEUX`. Le bandeau s'en va dès qu'on entre dans le jeu ; changer le mot le remontre.
 - **La bande du jour** : cadeau, puzzle de Pop, mission de Metal, avec une coche quand c'est fait. Manquer un jour ne perd rien.
 - **La prairie** : fond peint selon la saison et l'heure de l'appareil ; Popcorn et Chocolat s'y promènent et sautent quand on les touche.
-- **Les nouvelles des copains** : une phrase dans la bulle de Popcorn, seulement sur des amis acceptés (C). L'appareil compare avec sa dernière visite : aucune nouvelle table, aucun journal d'activité gardé sur le serveur.
+- **Les nouvelles des copains** : une phrase dans la bulle de Popcorn, seulement sur des amis acceptés (C). L'appareil compare avec sa dernière visite (la première fois, il présente le copain le plus avancé) : aucune nouvelle table, aucun journal d'activité gardé sur le serveur.
 - **Plus de carte « Bientôt »**, pas de bandeau « Continuer ».
 
 ## Technique

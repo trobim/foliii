@@ -22,10 +22,16 @@ describe('mes niveaux', () => {
 });
 
 describe('les nouvelles des copains', () => {
-  it('rien à la première visite, ni pour un nouveau copain', () => {
-    const un = comparer(VIDE, [ligne('Zoe', { pop: 3 }, true), ligne('Tom', { pop: 9 })], JOUR);
-    expect(un).toMatchObject({ moi: { pop: 4 }, nouvelle: null });
-    const deux = comparer(un, [ligne('Tom', { pop: 9 }), ligne('constructor', { pop: 5 })], JOUR);
+  it('à la première visite, le copain qui est le plus loin', () => {
+    const lignes = [ligne('Zoe', { pop: 30 }, true), ligne('Tom', { pop: 9 }), ligne('Lulu', {})];
+    const { moi, nouvelle } = comparer(VIDE, lignes, JOUR);
+    expect(moi).toEqual({ pop: 31 });
+    expect(nouvelle).toEqual({ pseudo: 'Tom', jeu: 'pop', niveau: 10, jour: JOUR });
+    expect(comparer(VIDE, [ligne('Lulu', {})], JOUR).nouvelle).toBeNull();
+  });
+  it('rien de plus pour un nouveau copain', () => {
+    const un = comparer(VIDE, [ligne('Tom', {})], JOUR);
+    const deux = comparer(un, [ligne('Tom', {}), ligne('constructor', { pop: 5 })], JOUR);
     expect(deux.nouvelle).toBeNull();
   });
   it('dit le plus grand progrès, le garde la journée, puis se tait', () => {

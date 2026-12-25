@@ -410,9 +410,9 @@ test('page des jeux : niveaux, « Nouveau ! », coches du jour et nouvelle d’u
   await jour.getByRole('button', { name: 'Cadeau : fait' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
 
-  // Première visite : on ne sait pas encore qui a avancé.
+  // Première visite : où en est le copain le plus avancé ; ensuite, qui a progressé.
   const nouvelle = page.getByTestId('nouvelle');
-  await expect(nouvelle).toHaveCount(0);
+  await expect(nouvelle).toHaveText('Mila est au niveau 31 dans Popcorn Pop !');
   mila = 34;
   await page.reload();
   await expect(nouvelle).toHaveText('Mila est au niveau 35 dans Popcorn Pop !');
