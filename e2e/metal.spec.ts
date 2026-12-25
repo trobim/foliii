@@ -88,6 +88,28 @@ test('Popcorn Metal : un ancien « Son » coupé coupe aussi la musique, une seu
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Metal : on sait toujours par où partir', async ({ page }) => {
+  await expect(page.getByRole('link', { name: 'Retour aux jeux' })).toBeVisible();
+  // Le geste retour du téléphone sort du plein écran : le menu s'ouvre sur le titre…
+  const reculer = () => page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
+  await reculer();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'options');
+  await bouton(page, 'Fermer').click();
+  // Échap ne quitte pas le jeu depuis le titre.
+  await page.keyboard.press('Escape');
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
+  // … et la pause dans un niveau.
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, 'CHOISIR').click();
+  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+  await reculer();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'pause');
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.locator('#tourner').getByRole('link', { name: 'CHANGER DE JEU' }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+});
+
 test('Popcorn Metal : Mimou et Poupi se gagnent, puis se jouent', async ({ page }) => {
   await bouton(page, 'NOUVELLE').click();
   await bouton(page, /^MIMOU/).click();

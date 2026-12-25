@@ -97,5 +97,6 @@
   "Pause": "Pause",
   "Aide": "Help",
   "Encore {n} !": "{n} to go!",
-  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Clear the squares below them: they leave at the bottom of the board."
+  "Vide les cases sous elles : elles sortent par le bas du plateau.": "Clear the squares below them: they leave at the bottom of the board.",
+  "Retour aux jeux": "Back to the games"
 }
