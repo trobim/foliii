@@ -1,3 +1,4 @@
+import { Volume } from '@foliii/navigateur';
 import { ENNEMIS, type Evenement, type Fusil } from './regles';
 
 /**
@@ -6,9 +7,8 @@ import { ENNEMIS, type Evenement, type Fusil } from './regles';
  */
 const MI = 82.41;
 const hz = (n: number): number => MI * 2 ** (n / 12);
-const CLE_MUET = 'popcorn-metal.muet';
-const CLE_SANS_MUSIQUE = 'popcorn-metal.sans-musique';
-const VOLUME_MUSIQUE = 0.34;
+const VOLUME_BRUITS = 0.7;
+const VOLUME_MUSIQUE = 0.24;
 
 type Riff = { double: number; notes: (number | null)[]; caisse: number[]; grosse: number[] };
 /** Un double croche par case. `null` : on laisse sonner. */
@@ -178,17 +178,23 @@ export class Sons {
   private sortie!: GainNode;
   private musique!: GainNode;
   private guitare!: AudioNode;
+  /** La même guitare pour les bruitages : elle suit « Son », pas « Musique ». */
+  private guitareBruit!: AudioNode;
   private bruit!: AudioBuffer;
   private riff: Riff | null = null;
   private pas = 0;
   private prochain = 0;
   private dernierTir = 0;
-  muet: boolean;
-  sansMusique: boolean;
+  readonly volumes = {
+    son: new Volume(coffre, 'popcorn-metal.muet', 'popcorn-metal.volume-son'),
+    musique: new Volume(coffre, 'popcorn-metal.sans-musique', 'popcorn-metal.volume-musique'),
+  };
 
   constructor() {
-    this.muet = lire(CLE_MUET) === '1';
-    this.sansMusique = lire(CLE_SANS_MUSIQUE) === '1';
+    // Avant les curseurs, « Son » coupait aussi la musique : qui avait tout coupé garde le silence.
+    const { son, musique } = this.volumes;
+    if (!son.allume && !coffre.getItem('popcorn-metal.volume-son') && musique.allume)
+      musique.basculer();
     setInterval(() => this.avancerMusique(), 60);
   }
 
@@ -200,9 +206,11 @@ export class Sons {
       this.ctx = ctx;
       const limite = ctx.createDynamicsCompressor();
       limite.connect(ctx.destination);
-      this.sortie = gain(ctx, this.muet ? 0 : 0.7, limite);
-      this.musique = gain(ctx, this.sansMusique ? 0 : VOLUME_MUSIQUE, this.sortie);
+      this.sortie = gain(ctx, 0, limite);
+      this.musique = gain(ctx, 0, limite);
+      this.suivre();
       this.guitare = ampli(ctx, this.musique);
+      this.guitareBruit = ampli(ctx, gain(ctx, 0.34, this.sortie));
       this.bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = this.bruit.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -214,16 +222,11 @@ export class Sons {
     void this.ctx?.suspend();
   }
 
-  basculer(): void {
-    this.muet = !this.muet;
-    ecrire(CLE_MUET, this.muet ? '1' : '0');
-    if (this.ctx) this.sortie.gain.value = this.muet ? 0 : 0.7;
-  }
-
-  basculerMusique(): void {
-    this.sansMusique = !this.sansMusique;
-    ecrire(CLE_SANS_MUSIQUE, this.sansMusique ? '1' : '0');
-    if (this.ctx) this.musique.gain.value = this.sansMusique ? 0 : VOLUME_MUSIQUE;
+  /** Applique les réglages ; à appeler quand ils changent. */
+  suivre(): void {
+    if (!this.ctx) return;
+    this.sortie.gain.value = VOLUME_BRUITS * this.volumes.son.force;
+    this.musique.gain.value = VOLUME_MUSIQUE * this.volumes.musique.force;
   }
 
   jouerMusique(quoi: Musique | null): void {
@@ -254,7 +257,13 @@ export class Sons {
     const temps = this.pas % 16;
     if (note !== null && note !== undefined) {
       const tenue = riff.notes[(this.pas + 1) % n] === null;
-      this.accord(note, quand, riff.double * (tenue ? 1.9 : 0.75), tenue ? 0.3 : 0.24);
+      this.accord(
+        note,
+        quand,
+        riff.double * (tenue ? 1.9 : 0.75),
+        tenue ? 0.3 : 0.24,
+        this.guitare,
+      );
       this.basse(note, quand, riff.double * (tenue ? 1.9 : 0.9));
     }
     if (riff.grosse.includes(temps)) this.grosseCaisse(quand);
@@ -264,9 +273,15 @@ export class Sons {
   }
 
   /** Accord de puissance : la note, la quinte et l'octave, dans l'ampli saturé. */
-  private accord(note: number, quand: number, duree: number, force: number): void {
+  private accord(
+    note: number,
+    quand: number,
+    duree: number,
+    force: number,
+    vers = this.guitareBruit,
+  ): void {
     for (const n of [note, note + 7, note + 12])
-      this.onde('sawtooth', hz(n), hz(n), quand, duree, force, this.guitare);
+      this.onde('sawtooth', hz(n), hz(n), quand, duree, force, vers);
   }
 
   private basse(note: number, quand: number, duree: number): void {
@@ -499,7 +514,7 @@ export class Sons {
         break;
       case 'solo':
         SOLO.forEach((n, i) =>
-          this.onde('sawtooth', hz(n - 0.6), hz(n), t + i * 0.07, 0.1, 0.8, this.guitare),
+          this.onde('sawtooth', hz(n - 0.6), hz(n), t + i * 0.07, 0.1, 0.8, this.guitareBruit),
         );
         this.accord(0, t, 1.2, 0.7);
         this.boum(t, 1);
@@ -525,6 +540,11 @@ export class Sons {
     else if (fusil === 'pioche') this.onde('triangle', 1700, 520, t, 0.1, 0.2, s);
     else if (fusil === 'bulbes') this.onde('sine', 340, 90, t, 0.16, 0.5, s);
     else this.onde('square', 1500, 700, t, 0.12, 0.07, s);
+  }
+
+  /** Pour entendre la force choisie dans le menu. */
+  essai(): void {
+    if (this.ctx?.state === 'running') this.boum(this.ctx.currentTime, 0.4);
   }
 
   private boum(quand: number, force: number): void {
@@ -569,18 +589,20 @@ function ampli(ctx: AudioContext, vers: AudioNode): AudioNode {
   return forme;
 }
 
-// Le stockage peut être interdit (navigation privée) : le jeu marche sans.
-function lire(cle: string): string | null {
-  try {
-    return localStorage.getItem(cle);
-  } catch {
-    return null;
-  }
-}
-function ecrire(cle: string, valeur: string): void {
-  try {
-    localStorage.setItem(cle, valeur);
-  } catch {
-    // Tant pis : le réglage vaudra pour cette fois.
-  }
-}
+/** Le stockage peut être interdit (navigation privée) : le jeu marche sans. */
+const coffre = {
+  getItem(cle: string): string | null {
+    try {
+      return localStorage.getItem(cle);
+    } catch {
+      return null;
+    }
+  },
+  setItem(cle: string, valeur: string): void {
+    try {
+      localStorage.setItem(cle, valeur);
+    } catch {
+      // Tant pis : le réglage vaudra pour cette fois.
+    }
+  },
+};

@@ -104,7 +104,7 @@
   --toucher-min: 48px;
   --toucher-principal: 64px;
   /* Les quatre boutons de coin (Piquou, Réglages, Recentrer, « + ») : même taille, mêmes marges. */
-  --taille-coin: 64px;
+  --taille-coin: 56px;
   /* Mise en page sans panneau : marge aux bords et colonne de la cabane */
   --marge-ecran: 12px;
   --largeur-jetons: 140px;
@@ -446,8 +446,8 @@ body,
 
 .bouton-reglages .icone,
 .recentrer .icone {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
 }
 
 .illustration {
@@ -1750,11 +1750,11 @@ body,
 .reglage-jeux {
   color: inherit;
   text-decoration: none;
-  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-bouton-fond));
+  background: linear-gradient(180deg, var(--couleur-rond-haut), var(--couleur-rond-bas));
   border: 3px solid var(--couleur-blanc);
-  border-radius: var(--rayon-2);
+  border-radius: 24px;
   box-shadow:
-    inset 0 -4px 0 var(--couleur-bouton-bord),
+    inset 0 -4px 0 var(--couleur-rond-bord),
     0 2px 6px rgba(74, 59, 44, 0.16);
 }
 
@@ -1789,21 +1789,22 @@ body,
     grid-row: span 3;
   }
 
+  /* Couché, le dessin passe à côté du mot, comme dans Pop et Guard. */
   .fenetre-reglages .reglage-tuile {
-    padding-block: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--espace-2);
+    min-height: 56px;
+    padding-block: 4px;
   }
 }
 
 .reglage-tuile:active,
 .reglage-jeux:active {
   box-shadow:
-    inset 0 -1px 0 var(--couleur-bouton-bord),
+    inset 0 -1px 0 var(--couleur-rond-bord),
     0 1px 3px rgba(74, 59, 44, 0.16);
-}
-
-.reglage-tuile-dessin {
-  width: 40px;
-  height: 40px;
 }
 
 /* ---------- Carnet (écran plein, carte crème) ---------- */
@@ -3540,6 +3541,7 @@ body,
   gap: var(--espace-3);
   min-height: 48px;
   font-size: var(--texte-normal);
+  font-weight: 900;
 }
 
 .curseur-texte {
@@ -3549,31 +3551,105 @@ body,
 
 .curseur-volume input {
   flex: 1;
-  min-height: 48px;
-  accent-color: var(--couleur-vert-fonce);
+  width: 0;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  cursor: pointer;
+  background: none;
+  appearance: none;
 }
 
-/* Choix du morceau : « Aucune » ou un morceau, une seule pastille cochée (contour + fond). */
-.choix-musique {
+.curseur-volume input::-webkit-slider-runnable-track {
+  height: 8px;
+  background: #d8bf95;
+  border-radius: 999px;
+}
+
+.curseur-volume input::-moz-range-track {
+  height: 8px;
+  background: #d8bf95;
+  border-radius: 999px;
+}
+
+.curseur-volume input::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  background: var(--couleur-vert-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.35);
+  appearance: none;
+}
+
+.curseur-volume input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--couleur-vert-fonce);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 50%;
+}
+
+.curseur-interrupteur {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--espace-2);
-}
-
-.choix-musique-bouton {
+  flex: none;
+  place-items: center;
   min-height: 48px;
-  padding: 0 var(--espace-1);
-  line-height: 1.1;
-  font-size: var(--texte-petit);
-  background: var(--couleur-blanc);
-  border: 3px solid transparent;
-  border-radius: var(--rayon-rond);
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
 }
 
-.choix-musique-bouton[aria-pressed='true'] {
-  color: var(--couleur-blanc);
+.curseur-interrupteur[aria-checked='true'] .interrupteur-piste {
   background: var(--couleur-vert-fonce);
   border-color: var(--couleur-vert-fonce);
+}
+
+.curseur-interrupteur[aria-checked='true'] .interrupteur-bouton {
+  background: var(--couleur-blanc);
+  transform: translateX(22px);
+}
+
+/* Choix du morceau : une liste déroulante, comme celle des langues. */
+.choix-musique {
+  position: relative;
+}
+
+.choix-musique select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 44px 0 var(--espace-3);
+  font: inherit;
+  font-size: var(--texte-normal);
+  font-weight: 800;
+  color: inherit;
+  cursor: pointer;
+  background: var(--couleur-blanc);
+  border: 0;
+  border-radius: var(--rayon-rond);
+  appearance: none;
+}
+
+.choix-musique select:focus-visible {
+  outline: 3px solid var(--couleur-vert-fonce);
+  outline-offset: 2px;
+}
+
+.choix-musique svg {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  transform: translateY(-50%);
 }
 
 /* ---------- J2+ : carnet, pages des mondes à venir (cadenas) ---------- */

@@ -66,7 +66,14 @@ import { Peintre } from './rendu/peintre';
 import type { Bouton } from './regles';
 import { chargerImage, chargerPlanches } from './rendu/sprites';
 import { musiqueDe, Sons } from './sons';
-import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
+import {
+  brancherVolumes,
+  garderAJour,
+  garderHorsLigne,
+  icone,
+  montrerVolumes,
+  type Icone,
+} from '@foliii/navigateur';
 import {
   NIVEAUX_METAL,
   type LigneClassementMetal,
@@ -179,6 +186,10 @@ let cadeaux = 0;
 let pasJoues = 0;
 /** D'où l'on est entré dans chaque page, pour sa flèche de retour ou sa croix. */
 const origines: Partial<Record<Ecran, Ecran>> = {};
+
+// Les mêmes petits dessins que dans les menus des autres jeux.
+for (const e of document.querySelectorAll<HTMLElement>('[data-icone]'))
+  e.innerHTML = icone(e.dataset.icone as Icone);
 
 const sons = new Sons();
 const clavier = new Clavier(() => ecran === 'jeu');
@@ -555,14 +566,6 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     onglet = b.dataset.onglet as Onglet;
     rafraichir();
   },
-  son: () => {
-    sons.basculer();
-    montrerOptions();
-  },
-  musique: () => {
-    sons.basculerMusique();
-    montrerOptions();
-  },
   secousses: () => {
     peintre.calme = !peintre.calme;
     try {
@@ -581,13 +584,9 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
 };
 function montrerOptions(): void {
   // Les mêmes interrupteurs servent dans les options et dans la pause.
-  const dire = (quoi: string, oui: boolean): void => {
-    for (const b of document.querySelectorAll(`[data-fait=${quoi}]`))
-      b.setAttribute('aria-checked', String(oui));
-  };
-  dire('son', !sons.muet);
-  dire('musique', !sons.sansMusique);
-  dire('secousses', !peintre.calme);
+  montrerVolumes(document, sons.volumes);
+  for (const b of document.querySelectorAll('[data-fait=secousses]'))
+    b.setAttribute('aria-checked', String(!peintre.calme));
   for (const p of document.querySelectorAll('.commandes')) p.textContent = aide();
   if (ecran === 'pause') {
     $('#titre-pause').textContent = LIEUX[niveauVu];
@@ -595,6 +594,12 @@ function montrerOptions(): void {
   }
 }
 
+brancherVolumes($('#ecrans'), sons.volumes, (quoi, fini) => {
+  sons.reveiller();
+  sons.suivre();
+  // Un coup de feu pour entendre la force choisie.
+  if (quoi === 'son' && fini) sons.essai();
+});
 $('#ecrans').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button, a');
   if (!b) return;

@@ -1,4 +1,10 @@
-import { garderAJour, garderHorsLigne, icone, type Icone } from '@foliii/navigateur';
+import {
+  brancherVolumes,
+  garderAJour,
+  garderHorsLigne,
+  icone,
+  type Icone,
+} from '@foliii/navigateur';
 import { pointsGuard } from '@foliii/protocol';
 import { t } from '@foliii/langues';
 import { prendreCadeau } from './cadeau';
@@ -328,12 +334,12 @@ function fini(p: Partie): void {
   }
 }
 
-/** Son et musique : deux interrupteurs, qui changent sans refermer la fenêtre. */
+/** Son et musique : un curseur et un interrupteur chacun, sans refermer la fenêtre. */
 const reglages = (): string =>
   `<div class="reglages">${(['son', 'musique'] as const)
     .map(
       (quoi) =>
-        `<button type="button" role="switch" class="reglage" data-son="${quoi}" aria-checked="${sons[quoi]}">${icone(quoi)}<span>${MOTS[quoi]}</span><i></i></button>`,
+        `<div class="reglage">${icone(quoi)}<span>${MOTS[quoi]}</span><input type="range" min="0" max="100" step="10" data-volume="${quoi}" aria-label="${MOTS[quoi]}" value="${sons.volumes[quoi].niveau}" aria-valuetext="${sons.volumes[quoi].niveau} %" /><button type="button" role="switch" data-son="${quoi}" aria-label="${MOTS[quoi]}" aria-checked="${sons.volumes[quoi].allume}"><i></i></button></div>`,
     )
     .join('')}</div>`;
 
@@ -347,6 +353,7 @@ function pause(n: Niveau): void {
       { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
       { mot: MOTS.rejouer, icone: 'recommencer', fait: () => lancer(n.numero) },
       { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
+      { mot: MOTS.changer, icone: 'jeux', fait: () => location.assign('/') },
     ],
   );
 }
@@ -369,13 +376,10 @@ function menu(): void {
     true,
   );
 }
-fenetre.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('[data-son]');
-  if (!b) return;
-  const quoi = b.dataset.son as 'son' | 'musique';
-  sons.basculer(quoi);
+brancherVolumes(fenetre, sons.volumes, (quoi, fini) => {
   sons.reveiller();
-  b.setAttribute('aria-checked', String(sons[quoi]));
+  // Un petit bruit pour entendre la force choisie.
+  if (quoi === 'son' && fini) sons.grain();
 });
 
 document.addEventListener('click', (e) => {

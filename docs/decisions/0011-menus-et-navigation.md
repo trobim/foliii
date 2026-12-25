@@ -8,9 +8,12 @@
 
 - **Ouvrir** : la même roue dentée, en haut à droite, sur la page des jeux comme dans chaque jeu. Sur la page des jeux, le menu montre l'avatar et le pseudo, et tout en bas à droite une petite note : prêt hors ligne, synchro ou pas prêt.
 - **Fenêtre** : au centre, titre au milieu. La croix, en haut à droite, ferme tout. La flèche, en haut à gauche, n'apparaît que s'il y a une fenêtre avant.
-- **Menu** : le son et la musique en interrupteurs, puis ce que le jeu propose (Aide dans Pop, Classement, Records dans Metal, Tuto et Avis dans la ferme), et Changer de jeu en dernier, chacun avec son icône.
-- **Pause** : le nom du niveau, le but à atteindre, le son et la musique, puis Reprendre (le plus visible), Rejouer si le jeu le proposait déjà, et Carte. Après une défaite dans Metal, Carte aussi.
+- **Menu** : le son et la musique, puis ce que le jeu propose (Aide dans Pop, Classement, Tuto et Avis dans la ferme), et Changer de jeu en dernier, chacun avec son icône.
+- **Pause** : le nom du niveau, le but à atteindre, le son et la musique, puis Reprendre (le plus visible), Rejouer si le jeu le proposait déjà, Carte, et Changer de jeu. Après une défaite dans Metal, Carte aussi.
+- **Son et musique** (Fabio, le même jour) : dans tous les jeux, un curseur pour la force et un interrupteur pour couper (`volumes.ts`). Curseur à zéro = coupé ; rallumer remet la force d’avant. « Son » ne coupe que les bruitages. Quand un jeu a plusieurs morceaux, on choisit dans une liste déroulante.
 - **Aide** (Pop) : une image par sujet, on touche l'image pour lire deux lignes.
 - **Sortir** : « Changer de jeu » est la seule sortie d'un jeu ; « Se déconnecter » n'existe que sur la page des jeux.
 
-**Ce qui change d'un jeu à l'autre** : les couleurs, la police, la matière des boutons. La ferme garde ses curseurs de volume, son choix de musique et son mode calme. Metal garde son écran titre (parties, héros), le jeu à la manette ses secousses et le rappel des commandes, dans le menu comme en pause.
+**Les mesures communes** : boutons d'angle et croix de 56 px, à 12 px des bords ; titre de 26 px à la hauteur de la croix ; une icône au trait devant chaque mot (`icones.ts`) ; le même mot partout pour la même chose (Son, Musique, Classement, Carte).
+
+**Ce qui change d'un jeu à l'autre** : les couleurs, la police, la matière des boutons. La ferme garde son choix de musique et son mode calme. Metal garde son écran titre (parties, héros), le jeu à la manette ses secousses et le rappel des commandes, dans le menu comme en pause.

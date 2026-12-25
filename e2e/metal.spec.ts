@@ -53,8 +53,13 @@ test('Popcorn Metal : créer une partie, jouer, quitter et la retrouver @fumee',
   await expect(son).toBeChecked();
   await son.click();
   await expect(son).not.toBeChecked();
+  await page.locator('.ecran:not([hidden])').getByRole('slider', { name: 'SON' }).fill('30');
+  await expect(son).toBeChecked();
   await page.screenshot({ path: 'test-results/metal-pause.png' });
   await expect(bouton(page, 'REPRENDRE')).toBeVisible();
+  await expect(page.locator('#titre-pause ~ .tuiles').getByRole('link')).toHaveText(
+    /CHANGER DE JEU/,
+  );
   expect(erreurs).toEqual([]);
 });
 
@@ -161,7 +166,7 @@ test('Popcorn Metal : le menu et les records se referment comme partout', async 
   await expect(page.getByRole('switch', { name: 'SECOUSSES' })).toBeVisible();
   await expect(page.locator('.commandes').first()).not.toBeEmpty();
   await page.screenshot({ path: 'test-results/metal-menu.png' });
-  await bouton(page, 'RECORDS').click();
+  await bouton(page, 'CLASSEMENT').click();
   await bouton(page, 'Fermer').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
 });
@@ -287,7 +292,7 @@ test('Popcorn Metal : la carte a deux mondes, le train se joue, un monde fermé 
 
 test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ page }) => {
   await bouton(page, 'Menu').click();
-  await bouton(page, 'RECORDS').click();
+  await bouton(page, 'CLASSEMENT').click();
   await expect(page.locator('#astuce')).toContainText('Connecte-toi');
   const potager = (score: number, heros: string) => ({ potager: { score, heros } });
   const lignes = [
@@ -312,7 +317,7 @@ test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ 
   );
   await page.reload();
   await bouton(page, 'Menu').click();
-  await bouton(page, 'RECORDS').click();
+  await bouton(page, 'CLASSEMENT').click();
   const rangs = page.locator('#classement li');
   await expect(rangs).toHaveCount(2);
   await expect(rangs.nth(0)).toContainText('Tom');
@@ -328,7 +333,7 @@ test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ 
   await page.route('**/api/metal/classement', (r) => r.fulfill({ status: 401, json: {} }));
   await bouton(page, 'Fermer').click();
   await bouton(page, 'Menu').click();
-  await bouton(page, 'RECORDS').click();
+  await bouton(page, 'CLASSEMENT').click();
   await expect(page.locator('#astuce')).toContainText('Reconnecte-toi');
   await bouton(page, 'Fermer').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');

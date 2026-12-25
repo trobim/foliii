@@ -222,6 +222,9 @@ describe('guide de Piquou (rendu TUTO-5)', () => {
         onEffets={rien}
         volumeMusique={1}
         onVolumeMusique={rien}
+        onBasculerEffets={() => {}}
+        onBasculerMusique={() => {}}
+        onMusique={() => {}}
         musique={null}
         onTuto={rien}
       />,

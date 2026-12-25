@@ -11,7 +11,7 @@ import {
 import { deuxPoints } from '@foliii/langues';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
-import { IconeReglages } from '../Icones';
+import { IconeCommune, IconeReglages } from '../Icones';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { remplir, TI } from '../textes';
@@ -210,6 +210,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
               onDeconnecter();
             }}
           >
+            <IconeCommune nom="sortir" classe="reglage-icone" />
             {T.deconnecter}
           </button>
           <NoteHorsLigne etat={horsLigne.etat} />

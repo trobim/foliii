@@ -1,19 +1,23 @@
+import { Volume } from '@foliii/navigateur';
 import { stockage } from './stockage';
 
 /**
  * Les petits bruits sont fabriqués par le navigateur ; la musique et trois bruits de cochon
  * d'Inde sont ceux de la ferme (apps/web/public/sons, même site).
  */
-const CLE = { son: 'popcorn-guard.sans-son', musique: 'popcorn-guard.sans-musique' } as const;
 const VOLUME_MUSIQUE = 0.14;
 
 export class Sons {
-  son = stockage.getItem(CLE.son) !== '1';
-  musique = stockage.getItem(CLE.musique) !== '1';
+  readonly volumes = {
+    son: new Volume(stockage, 'popcorn-guard.sans-son', 'popcorn-guard.volume-son'),
+    musique: new Volume(stockage, 'popcorn-guard.sans-musique', 'popcorn-guard.volume-musique'),
+  };
   private ctx: AudioContext | null = null;
+  private sortie!: GainNode;
+  private sortieMusique!: GainNode;
   private souffle: AudioBuffer | null = null;
   private readonly air = new Audio();
-  private readonly bruits = new Map<string, HTMLAudioElement>();
+  private readonly bruits = new Map<string, { audio: HTMLAudioElement; gain: GainNode }>();
   /** Le même bruit ne se répète pas à toute vitesse quand le jardin est plein. */
   private readonly dernier = new Map<string, number>();
 
@@ -21,27 +25,30 @@ export class Sons {
     this.air.src = '/sons/musique-playdate.mp3';
     this.air.preload = 'none';
     this.air.loop = true;
-    this.air.volume = VOLUME_MUSIQUE;
     document.addEventListener('visibilitychange', () => this.suivre());
   }
 
   /** À appeler sur un geste : les navigateurs n'autorisent le son qu'après. */
   reveiller(): void {
-    this.ctx ??= new AudioContext();
+    if (!this.ctx) {
+      const ctx = (this.ctx = new AudioContext());
+      this.sortie = ctx.createGain();
+      this.sortieMusique = ctx.createGain();
+      this.sortie.connect(ctx.destination);
+      this.sortieMusique.connect(ctx.destination);
+      // Par ici et pas par `audio.volume`, que l'iPhone ignore.
+      ctx.createMediaElementSource(this.air).connect(this.sortieMusique);
+    }
     void this.ctx.resume();
     this.suivre();
   }
-  basculer(quoi: 'son' | 'musique'): void {
-    this[quoi] = !this[quoi];
-    try {
-      stockage.setItem(CLE[quoi], this[quoi] ? '0' : '1');
-    } catch {
-      // Plus de place : le réglage vaut pour cette fois.
+  /** Applique les réglages ; à appeler quand ils changent. */
+  suivre(): void {
+    if (this.ctx) {
+      this.sortie.gain.value = this.volumes.son.force;
+      this.sortieMusique.gain.value = VOLUME_MUSIQUE * this.volumes.musique.force;
     }
-    this.suivre();
-  }
-  private suivre(): void {
-    if (this.ctx && this.musique && !document.hidden) {
+    if (this.ctx && this.volumes.musique.allume && !document.hidden) {
       if (this.air.paused) this.air.play().catch(() => undefined);
     } else this.air.pause();
   }
@@ -53,7 +60,7 @@ export class Sons {
   }
 
   private note(hz: number, duree: number, volume: number, vers = hz, retard = 0): void {
-    if (!this.son || !this.ctx) return;
+    if (!this.volumes.son.allume || !this.ctx) return;
     const t = this.ctx.currentTime + retard;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -63,13 +70,13 @@ export class Sons {
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(volume, t + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duree);
-    osc.connect(gain).connect(this.ctx.destination);
+    osc.connect(gain).connect(this.sortie);
     osc.start(t);
     osc.stop(t + duree + 0.02);
   }
   /** Un souffle : flamme, botte de foin qui roule, aspirateur. */
   private vent(hz: number, duree: number, volume: number, vers = hz): void {
-    if (!this.son || !this.ctx) return;
+    if (!this.volumes.son.allume || !this.ctx) return;
     if (!this.souffle) {
       this.souffle = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
       const d = this.souffle.getChannelData(0);
@@ -86,17 +93,21 @@ export class Sons {
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duree);
-    source.connect(filtre).connect(gain).connect(this.ctx.destination);
+    source.connect(filtre).connect(gain).connect(this.sortie);
     source.start(t);
     source.stop(t + duree);
   }
   private bruit(nom: 'couic' | 'crunch' | 'bravo', volume: number): void {
-    if (!this.son || !this.ctx) return;
-    let a = this.bruits.get(nom);
-    if (!a) this.bruits.set(nom, (a = new Audio(`/sons/${nom}.mp3`)));
-    a.volume = volume;
-    a.currentTime = 0;
-    a.play().catch(() => undefined);
+    if (!this.volumes.son.allume || !this.ctx) return;
+    let b = this.bruits.get(nom);
+    if (!b) {
+      b = { audio: new Audio(`/sons/${nom}.mp3`), gain: this.ctx.createGain() };
+      this.ctx.createMediaElementSource(b.audio).connect(b.gain).connect(this.sortie);
+      this.bruits.set(nom, b);
+    }
+    b.gain.gain.value = volume;
+    b.audio.currentTime = 0;
+    b.audio.play().catch(() => undefined);
   }
 
   grain(): void {

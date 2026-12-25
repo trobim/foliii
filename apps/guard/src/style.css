@@ -146,7 +146,7 @@ button:focus-visible {
 }
 header {
   position: absolute;
-  inset: max(8px, var(--bord-haut)) max(var(--marge), var(--bord-droit)) auto
+  inset: max(var(--marge), var(--bord-haut)) max(var(--marge), var(--bord-droit)) auto
     max(var(--marge), var(--bord-gauche));
   display: flex;
   gap: 8px;
@@ -333,8 +333,8 @@ header button {
   height: 44px;
 }
 .croix {
-  width: 24px;
-  height: 24px;
+  width: 19px;
+  height: 19px;
   background: var(--encre);
   clip-path: polygon(
     14% 0,
@@ -734,8 +734,14 @@ dialog::backdrop {
 }
 dialog h2 {
   margin-bottom: 8px;
-  font-size: 1.7rem;
+  font-size: 1.6rem;
   font-weight: 900;
+}
+/* Titre à la hauteur de la croix, qui ne touche jamais la ligne du dessous. */
+.fermer ~ h2 {
+  min-height: 56px;
+  margin: -12px 56px 0;
+  line-height: 56px;
 }
 .vedette {
   width: 116px;
@@ -826,22 +832,69 @@ dialog h2 {
 }
 .reglage {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
   min-height: 56px;
-  padding: 0 14px;
+  padding: 0 12px;
   font-weight: 900;
-  background: none;
-  border: 0;
 }
 .reglage + .reglage {
   border-top: 2px solid var(--creme);
+}
+.reglage span {
+  flex: none;
+}
+/* Le doigt a toute la hauteur de la ligne, le trait reste fin. */
+.reglage input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  cursor: pointer;
+  background: none;
+  appearance: none;
+}
+.reglage input::-webkit-slider-runnable-track {
+  height: 8px;
+  background: #d8bf95;
+  border-radius: 999px;
+}
+.reglage input::-moz-range-track {
+  height: 8px;
+  background: #d8bf95;
+  border-radius: 999px;
+}
+.reglage input::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  background: var(--vert);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(74, 59, 44, 0.35);
+  appearance: none;
+}
+.reglage input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--vert);
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+.reglage button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
 }
 .reglage i {
   position: relative;
   width: 58px;
   height: 34px;
-  margin-left: auto;
   background: #8c7a68;
   border-radius: 999px;
   transition: background 0.15s;
@@ -857,13 +910,13 @@ dialog h2 {
   border-radius: 50%;
   transition: transform 0.15s;
 }
-.reglage[aria-checked='true'] i {
+.reglage [aria-checked='true'] i {
   background: var(--vert);
 }
-.reglage[aria-checked='true'] i::after {
+.reglage [aria-checked='true'] i::after {
   transform: translateX(24px);
 }
-.reglage[aria-checked='false'] .icone {
+.reglage:has([aria-checked='false']) .icone {
   opacity: 0.45;
 }
 .moisson {
@@ -885,10 +938,13 @@ dialog h2 {
 /* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
 @media (max-height: 480px), (orientation: portrait) and (max-width: 480px) {
   dialog {
-    width: min(620px, calc(var(--l) - 32px));
+    width: min(700px, calc(var(--l) - 32px));
     padding: 14px 20px;
   }
   /* Tout sur une ligne : rien à faire défiler. */
+  .fermer ~ h2 {
+    margin-top: -2px;
+  }
   .boutons {
     display: flex;
     margin-top: 10px;

@@ -4,32 +4,38 @@ import type { Joueur } from '@foliii/protocol';
 import { Dialogue } from './Dialogues';
 import { AvatarCochon } from './DessinsCourrier';
 import { IconeCommune, IconeNuage, IconeReglages } from './Icones';
-import { ICONES_MARCHE, ICONES_NEIGE, ICONES_TUTO, Illustration } from './Illustrations';
+import type { Icone } from '@foliii/navigateur';
 import type { EtatSynchro } from './synchro';
 import { LISTE_MUSIQUES, MUSIQUES, type Musique } from './sons';
 import { remplir, TI } from './textes';
 
 const TC = TEXTES.compte;
 
-/** Un curseur de volume (0 à 100 %, par pas de 10), enregistré entre 0 et 1. */
+/**
+ * Un volume, comme dans tous les jeux : un curseur (0 à 100 %, enregistré entre 0 et 1) et un
+ * interrupteur. À zéro, c'est coupé.
+ */
 function Curseur({
   icone,
   texte,
   valeur,
   onChange,
+  onBasculer,
 }: {
   icone: 'son' | 'musique';
   texte: string;
   valeur: number;
   onChange: (v: number) => void;
+  onBasculer: () => void;
 }) {
   const pourcent = Math.round(valeur * 100);
   return (
-    <label className="curseur-volume">
+    <div className="curseur-volume">
       <IconeCommune nom={icone} classe="reglage-icone" />
       <span className="curseur-texte">{texte}</span>
       <input
         type="range"
+        aria-label={texte}
         min={0}
         max={100}
         step={10}
@@ -37,7 +43,19 @@ function Curseur({
         aria-valuetext={`${pourcent} %`}
         onChange={(e) => onChange(Number(e.currentTarget.value) / 100)}
       />
-    </label>
+      <button
+        type="button"
+        role="switch"
+        className="curseur-interrupteur"
+        aria-label={texte}
+        aria-checked={valeur > 0}
+        onClick={onBasculer}
+      >
+        <span className="interrupteur-piste" aria-hidden="true">
+          <span className="interrupteur-bouton" />
+        </span>
+      </button>
+    </div>
   );
 }
 
@@ -50,12 +68,14 @@ interface Props {
   /** Volume des effets (0 à 1, 0 = coupés). */
   effets: number;
   onEffets: (v: number) => void;
+  onBasculerEffets: () => void;
   /** Volume de la musique (0 à 1). */
   volumeMusique: number;
   onVolumeMusique: (v: number) => void;
-  /** Musique de fond choisie (null : aucune). Choix montré seulement s'il y a des musiques. */
+  onBasculerMusique: () => void;
+  /** Morceau choisi (null : le jeu n'en a aucun, pas de choix montré). */
   musique: Musique | null;
-  onMusique?: ((m: Musique | null) => void) | undefined;
+  onMusique: (m: Musique) => void;
   /** La croix, Échap ou un appui à côté. */
   onFermer: () => void;
   /** J4 : le joueur connecté (null : pas de compte, seul « Compte » est proposé). */
@@ -108,10 +128,10 @@ export function BoutonReglages({ ouvert, onOuvrir }: { ouvert: boolean; onOuvrir
 }
 
 /** Une tuile (dessin et mot) : « Tuto », « Avis »… */
-function Tuile({ emoji, texte, onClick }: { emoji: string; texte: string; onClick: () => void }) {
+function Tuile({ icone, texte, onClick }: { icone: Icone; texte: string; onClick: () => void }) {
   return (
     <button type="button" className="bouton reglage-tuile" onClick={onClick}>
-      <Illustration emoji={emoji} classe="reglage-tuile-dessin" />
+      <IconeCommune nom={icone} classe="reglage-icone" />
       {texte}
     </button>
   );
@@ -127,8 +147,10 @@ export function Reglages({
   onMouvementReduit,
   effets,
   onEffets,
+  onBasculerEffets,
   volumeMusique,
   onVolumeMusique,
+  onBasculerMusique,
   musique,
   onMusique,
   onFermer,
@@ -152,27 +174,37 @@ export function Reglages({
         </section>
       )}
       <section className="reglages-sons" aria-label={TI.sons}>
-        <Curseur icone="son" texte={TI.effets} valeur={effets} onChange={onEffets} />
-        {onMusique && LISTE_MUSIQUES.length > 0 && (
+        <Curseur
+          icone="son"
+          texte={TI.effets}
+          valeur={effets}
+          onChange={onEffets}
+          onBasculer={onBasculerEffets}
+        />
+        {musique !== null && (
           <>
             <Curseur
               icone="musique"
               texte={TI.musique}
               valeur={volumeMusique}
               onChange={onVolumeMusique}
+              onBasculer={onBasculerMusique}
             />
-            <div className="choix-musique" role="group" aria-label={TI.musique}>
-              {[null, ...LISTE_MUSIQUES].map((m) => (
-                <button
-                  key={m ?? 'aucune'}
-                  type="button"
-                  className="bouton choix-musique-bouton"
-                  aria-pressed={musique === m}
-                  onClick={() => onMusique(m)}
-                >
-                  {m === null ? TI.aucuneMusique : MUSIQUES[m].nom}
-                </button>
-              ))}
+            <div className="choix-musique">
+              <select
+                aria-label={TI.morceau}
+                value={musique}
+                onChange={(e) => onMusique(e.currentTarget.value as Musique)}
+              >
+                {LISTE_MUSIQUES.map((m) => (
+                  <option key={m} value={m}>
+                    {MUSIQUES[m].nom}
+                  </option>
+                ))}
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9.5l6 6 6-6" />
+              </svg>
             </div>
           </>
         )}
@@ -191,17 +223,15 @@ export function Reglages({
         </span>
       </button>
       <div className="reglages-tuiles">
-        {onTuto && (
-          <Tuile emoji={ICONES_TUTO.doigt} texte={TEXTES_TUTO.reglages} onClick={onTuto} />
-        )}
+        {onTuto && <Tuile icone="aide" texte={TEXTES_TUTO.reglages} onClick={onTuto} />}
         {joueur === null && onCompte && (
-          <Tuile emoji={ICONES_TUTO.villageois} texte={TC.boutons.compte} onClick={onCompte} />
+          <Tuile icone="compte" texte={TC.boutons.compte} onClick={onCompte} />
         )}
         {joueur !== null && onAvis && (
-          <Tuile emoji={ICONES_NEIGE.parler} texte={TC.boutons.avis} onClick={onAvis} />
+          <Tuile icone="avis" texte={TC.boutons.avis} onClick={onAvis} />
         )}
         {joueur?.admin && onAdmin && (
-          <Tuile emoji={ICONES_MARCHE.cadenas} texte={TC.boutons.admin} onClick={onAdmin} />
+          <Tuile icone="cadenas" texte={TC.boutons.admin} onClick={onAdmin} />
         )}
       </div>
       {onJeux && (
