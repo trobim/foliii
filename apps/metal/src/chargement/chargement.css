@@ -1,0 +1,55 @@
+/* Chargement : la guitare de rage du jeu prend feu entre deux amplis, dans les coulisses. */
+.chargement {
+  --px: clamp(2px, min(0.58vh, 0.42vw), 6px);
+  gap: calc(var(--px) * 9);
+}
+.chauffe {
+  --chaud: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--px) * 7);
+}
+.chauffe img {
+  display: block;
+  image-rendering: pixelated;
+}
+.ampli {
+  width: calc(var(--px) * 46);
+  filter: brightness(calc(0.35 + 0.65 * var(--chaud)));
+  transition: filter 0.4s;
+}
+.ampli:last-child {
+  transform: scaleX(-1);
+}
+.guitare {
+  position: relative;
+  align-self: center;
+}
+.guitare img {
+  width: calc(var(--px) * 120);
+}
+.guitare-froide {
+  filter: brightness(0.4) saturate(0.5);
+}
+.guitare-chaude {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc((1 - var(--chaud)) * 100%) 0 0);
+  transition: clip-path 0.4s;
+}
+.chauffe[aria-valuenow='100'] .guitare {
+  filter: drop-shadow(0 0 calc(var(--px) * 4) rgb(240 100 31 / 80%));
+}
+.chargement p {
+  text-shadow: 0 2px 0 var(--noir);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chauffe[aria-valuenow='100'] .guitare {
+    animation: gronde 0.12s steps(2) infinite;
+  }
+}
+@keyframes gronde {
+  50% {
+    transform: translateY(var(--px));
+  }
+}

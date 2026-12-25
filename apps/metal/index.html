@@ -21,7 +21,26 @@
     </button>
 
     <main id="ecrans">
-      <section class="ecran" data-ecran="chargement"><p>Chargement…</p></section>
+      <!-- Montré avant le code ; la suite dans src/chargement. -->
+      <section class="ecran acier chargement" data-ecran="chargement">
+        <div
+          class="chauffe"
+          role="progressbar"
+          aria-label="Chargement"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <img class="ampli" src="./src/chargement/amplis.png" alt="" />
+          <div class="guitare">
+            <img class="guitare-froide" src="./src/chargement/guitare.png" alt="" />
+            <img class="guitare-chaude" src="./src/chargement/guitare-feu.png" alt="" />
+          </div>
+          <img class="ampli" src="./src/chargement/amplis.png" alt="" />
+        </div>
+        <p role="status">Ça chauffe…</p>
+        <button class="plaque feu" type="button" hidden>Réessayer</button>
+      </section>
 
       <section class="ecran titre" data-ecran="titre" hidden>
         <h1><img src="./src/rendu/images/titre.png" alt="Popcorn Metal" /></h1>

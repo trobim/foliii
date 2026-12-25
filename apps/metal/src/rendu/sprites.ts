@@ -72,7 +72,7 @@ export interface Planches {
   atlas: { commune: Atlas } & Partial<Record<Feuille, Atlas>>;
 }
 
-async function charger(url: string): Promise<HTMLImageElement> {
+export async function chargerImage(url: string): Promise<HTMLImageElement> {
   const image = new Image();
   image.src = url;
   await image.decode();
@@ -112,7 +112,7 @@ function teintes(image: HTMLImageElement): Atlas {
 const DU_NIVEAU: readonly Teinte[] = ['blanc', 'pale', 'proche', 'loin'];
 
 export async function chargerPlanches(): Promise<Planches> {
-  const [atlas, ciel] = await Promise.all([charger(atlasUrl), charger(cielUrl)]);
+  const [atlas, ciel] = await Promise.all([chargerImage(atlasUrl), chargerImage(cielUrl)]);
   const commune = teintes(atlas);
   ([...DU_NIVEAU, 'eteint'] as const).forEach(commune);
   return { ciels: { potager: ciel }, atlas: { commune } };
@@ -171,11 +171,11 @@ export async function chargerNiveau(p: Planches, niveau: NiveauMetal): Promise<v
   const plus = EN_PLUS[niveau];
   if (!plus || p.ciels[niveau]) return;
   const [ciel] = await Promise.all([
-    charger(plus.ciel),
+    chargerImage(plus.ciel),
     ...[...feuillesDe(niveau)].map(async (f) => {
       if (f === 'commune') return;
       // Deux chargements peuvent se croiser (la carte prend de l'avance) : une seule feuille reste.
-      const image = p.atlas[f] ? null : await charger(ATLAS[f]);
+      const image = p.atlas[f] ? null : await chargerImage(ATLAS[f]);
       const atlas = (p.atlas[f] ??= teintes(image!));
       (f === plus.feuille ? DU_NIVEAU : (['blanc'] as const)).forEach(atlas);
     }),
