@@ -100,12 +100,17 @@ planche(
     [3, 3],
     120,
 )
-planche(
+obstacles = planche(
     "POP-S14-obstacles",
     ["pasteque", "tas", "liane", "erable", "coccinelle", "aigrette"],
     [3, 3],
     176,
 )
+# La liane : on ouvre le milieu, l'aliment pris dedans doit se reconnaître.
+liane = np.asarray(carre(obstacles["liane"], 176)).copy()
+loin = np.hypot(*(np.indices((176, 176)) - 87.5))
+liane[..., 3] = (liane[..., 3] * np.clip((loin - 52) / 6, 0, 1)).astype(np.uint8)
+ecrire(Image.fromarray(liane, "RGBA"), "liane")
 banc_nuages, nuage = morceaux(detourer("POP-S12-nuages", True), [1, 1])
 ecrire(banc_nuages.resize((900, round(900 * banc_nuages.height / banc_nuages.width)), Image.LANCZOS),
        "nuages")
