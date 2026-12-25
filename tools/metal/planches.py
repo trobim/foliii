@@ -1,5 +1,5 @@
 """Outils communs pour découper les planches Gemini de Popcorn Metal (voir decouper.py, serre.py, grotte.py,
-frigo.py, volcan.py, train.py, pirates.py, marais.py, usine.py, forteresse.py, espace.py, mer.py).
+frigo.py, volcan.py, train.py, pirates.py, marais.py, usine.py, forteresse.py, espace.py, mer.py, dinos.py).
 
 Les scripts reçoivent le dossier des planches et le dossier des images du jeu.
 """

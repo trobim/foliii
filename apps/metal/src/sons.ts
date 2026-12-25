@@ -191,6 +191,42 @@ const PORT: Riff = {
   caisse: [4, 7, 12, 14, 15],
   grosse: [0, 2, 8, 10],
 };
+/** La jungle : un gros riff de tambours, qui marche comme un dinosaure. */
+const JUNGLE: Riff = {
+  double: 60 / 138 / 4,
+  notes: [
+    ...[0, null, null, 0, null, 0, 3, null, 0, null, null, 0, null, 5, 3, null],
+    ...[0, null, null, 0, null, 0, 3, null, 7, null, 5, null, 3, 5, 3, null],
+    ...[-2, null, null, -2, null, -2, 1, null, -2, null, null, -2, null, 3, 1, null],
+    ...[0, null, 0, 3, 5, null, 6, 5, 3, null, 0, null, 10, null, 7, null],
+  ],
+  caisse: [4, 10, 12],
+  grosse: [0, 2, 3, 6, 8, 11, 14],
+};
+/** La cavalcade et les falaises : au grand galop. */
+const GALOP: Riff = {
+  double: 60 / 168 / 4,
+  notes: [
+    ...[0, null, 0, 0, 7, null, 7, 7, 8, null, 7, null, 5, null, 3, null],
+    ...[0, null, 0, 0, 7, null, 7, 7, 10, null, 8, null, 7, null, 5, null],
+    ...[-4, null, -4, -4, 3, null, 3, 3, -2, null, -2, -2, 5, null, 5, 5],
+    ...[0, null, 0, 0, 12, null, 10, null, 8, null, 7, null, 5, 3, 2, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 2, 3, 6, 7, 8, 10, 11, 14, 15],
+};
+/** Le goudron et le cratère : très lourd, avec des pas de géant. */
+const REX: Riff = {
+  double: 60 / 126 / 4,
+  notes: [
+    ...[0, null, null, null, 0, 0, null, 1, null, null, 0, null, 6, null, 5, null],
+    ...[0, null, null, null, 0, 0, null, 1, null, null, 3, null, 1, null, -2, null],
+    ...[0, null, null, null, 0, 0, null, 1, null, null, 0, null, 8, null, 7, null],
+    ...[-4, null, -4, null, -2, null, -2, null, 0, 1, 3, 4, 6, null, null, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 1, 6, 8, 9, 14],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -222,6 +258,14 @@ const RIFFS = {
   port: PORT,
   abysses: ABYSSES,
   palais: PORT,
+  fougeres: JUNGLE,
+  nids: JUNGLE,
+  cascade: GALOP,
+  geysers: JUNGLE,
+  cavalcade: GALOP,
+  falaise: GALOP,
+  goudron: REX,
+  cratere: REX,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -435,6 +479,11 @@ export class Sons {
             'perle',
             'grenade',
             'torpille',
+            'crachat',
+            'vinaigre',
+            'pointe',
+            'cornichon',
+            'coquille',
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
@@ -493,11 +542,23 @@ export class Sons {
         this.onde('triangle', 130, 520, t, 0.16, 0.3, s);
         this.onde('square', 900, 700, t, 0.05, 0.08, s);
         break;
+      case 'enSelle':
+        // Trois coups de sabots, et c'est parti.
+        for (let i = 0; i < 6; i++)
+          this.onde('sine', i % 3 ? 190 : 260, 70, t + i * 0.09, 0.07, 0.4, s);
+        break;
       case 'ressort':
         this.onde('sine', 180, 760, t, 0.22, 0.4, s);
         this.onde('triangle', 360, 1500, t + 0.02, 0.14, 0.12, s);
         break;
       case 'hurle':
+        if (e.grave) {
+          // Le Cornichon-Rex : un rugissement qui descend tout au fond.
+          this.onde('sawtooth', 190, 48, t, 0.9, 0.34, s);
+          this.onde('square', 97, 30, t, 0.9, 0.2, s);
+          this.souffle(t, 0.9, 700, 0.6, s, 'lowpass', 160);
+          break;
+        }
         // Hou-ouuu.
         this.onde('sine', 420, 880, t, 0.22, 0.22, s);
         this.onde('sine', 880, 300, t + 0.22, 0.5, 0.22, s);

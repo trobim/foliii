@@ -34,6 +34,16 @@ import {
   avancerPlongeur,
   avancerRequin,
 } from './legumesMer';
+import {
+  avancerAnkylo,
+  avancerCracheur,
+  avancerOeuf,
+  avancerPtero,
+  avancerReine,
+  avancerStego,
+  avancerTrex,
+  avancerTrice,
+} from './legumesDinos';
 import { hasard } from './monde';
 import { porte, tapisSous } from './pieges';
 import {
@@ -62,6 +72,8 @@ import {
   POIREAU,
   POIS,
   RADIS,
+  RAPTOR,
+  REINE,
   SOL,
   TOMATE,
   VAMPIRE,
@@ -101,6 +113,7 @@ const inoffensif = (e: Ennemi): boolean =>
   // Le Commandant croise partout : seule sa charge, une fois lancée, fait mal.
   (e.type === 'commandant' &&
     !(e.etat === 'charge' && e.t > COMMANDANT.suit + COMMANDANT.signal)) ||
+  (e.type === 'reine' && !(e.etat === 'charge' && e.t > REINE.suit + REINE.signal)) ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
   // L'Empereur flotte : seule sa boule, une fois lancée, fait mal.
@@ -130,6 +143,10 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   commandant: avancerCommandant,
   kraken: avancerKraken,
   requin: avancerRequin,
+  ptero: avancerPtero,
+  trice: avancerTrice,
+  reine: avancerReine,
+  trex: avancerTrex,
   meduse: avancerMeduse,
   ballon: avancerBallon,
   mine: avancerMine,
@@ -157,6 +174,11 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   navet: avancerNavet,
   bandit: avancerBandit,
   crabe: avancerBandit,
+  raptor: avancerBandit,
+  oeuf: avancerOeuf,
+  ankylo: avancerAnkylo,
+  cracheur: avancerCracheur,
+  stego: avancerStego,
   plongeur: avancerPlongeur,
   draisine: avancerDraisine,
   chauffeur: avancerChauffeur,
@@ -236,6 +258,8 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
       'meduse',
       'ballon',
       'mine',
+      'ptero',
+      'oeuf',
     ].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
@@ -593,20 +617,21 @@ function avancerNavet(m: Monde, e: Ennemi): void {
 }
 
 export function avancerBandit(m: Monde, e: Ennemi): void {
+  const r = e.type === 'raptor' ? RAPTOR : BANDIT;
   const ecart = m.joueur.x - e.x;
   if (e.etat === 'marche') {
     if (Math.abs(ecart) > 6) e.dir = ecart > 0 ? 1 : -1;
     e.vx = 0;
-    e.x += e.dir * BANDIT.vitesse;
-    if (Math.abs(ecart) < BANDIT.portee && e.t > 24) passer(e, 'elan');
+    e.x += e.dir * r.vitesse;
+    if (Math.abs(ecart) < r.portee && e.t > 24) passer(e, 'elan');
   } else if (e.etat === 'elan') {
-    if (e.t < BANDIT.elan) return;
+    if (e.t < r.elan) return;
     passer(e, 'bond');
-    sauterSur(m, e, ecart, BANDIT.saut);
+    sauterSur(m, e, ecart, r.saut);
   } else if (e.etat === 'bond') {
     e.vx = 0;
     passer(e, 'attente');
-  } else if (e.t >= BANDIT.repos) passer(e, 'marche');
+  } else if (e.t >= r.repos) passer(e, 'marche');
 }
 
 function avancerDraisine(m: Monde, e: Ennemi): void {
@@ -667,7 +692,12 @@ export function lancer(
     | 'meteorite'
     | 'encre'
     | 'grenade'
-    | 'perle',
+    | 'perle'
+    | 'coquille'
+    | 'crachat'
+    | 'vinaigre'
+    | 'pointe'
+    | 'cornichon',
   x: number,
   y: number,
   cible: number,

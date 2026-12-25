@@ -65,6 +65,14 @@ export const LIEUX: Record<NiveauMetal, string> = traduire({
   port: 'PORT',
   abysses: 'ABYSSES',
   palais: 'PALAIS',
+  fougeres: 'FOUGERES',
+  nids: 'NIDS',
+  cascade: 'CASCADE',
+  geysers: 'GEYSERS',
+  cavalcade: 'CAVALCADE',
+  falaise: 'FALAISE',
+  goudron: 'GOUDRON',
+  cratere: 'CRATERE',
 });
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = traduire({
@@ -144,6 +152,44 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   palais: {
     phrase: 'Le Kraken-Fenouil a huit bras et une seule envie : te goûter.',
     fini: 'Fenouil braisé',
+  },
+  fougeres: {
+    phrase:
+      'Tu tombes dans un œuf, et te voilà il y a très, très longtemps. Les raptors sont verts et pressés.',
+    fini: 'Raptors en purée',
+  },
+  nids: {
+    phrase:
+      'Des œufs partout. S’ils craquent, recule : il y a une carotte de mauvaise humeur dedans.',
+    fini: 'Omelette de carottes',
+  },
+  cascade: {
+    phrase:
+      'Saute de pierre en pierre au pied des cascades. Derrière l’eau, un gros chou à trois cornes gratte la terre.',
+    fini: 'Chou farci',
+  },
+  geysers: {
+    phrase:
+      'L’eau bleue te lance en l’air, le feu orange te grille les moustaches. Ne te trompe pas !',
+    fini: 'Légumes vapeur',
+  },
+  cavalcade: {
+    phrase: 'Un petit dinosaure t’attend avec une selle. Accroche-toi, il ne sait pas freiner !',
+    fini: 'Meilleur cavalier',
+  },
+  falaise: {
+    phrase:
+      'Tout en haut des falaises, le vent souffle et des laitues volent. Leur Reine a vu ton casque.',
+    fini: 'Salade de Reine',
+  },
+  goudron: {
+    phrase:
+      'La nuit tombe, le goudron colle aux pattes, et l’ambre brille. Quelqu’un ronfle là-dessous.',
+    fini: 'Pattes toutes propres',
+  },
+  cratere: {
+    phrase: 'Des étoiles tombent, la lave court, et le Cornichon-Rex a faim. Vise la bouche !',
+    fini: 'Rex au vinaigre',
   },
 });
 
@@ -322,6 +368,8 @@ export const FINS: Partial<Record<NiveauMetal, string>> = traduire({
   ciel: 'Le ciel est à nous ! Mais tout là-haut, une base spatiale clignote…',
   espace: 'Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.',
   palais: 'La mer est calme, et tous les copains sont libres ! Sur la plage, un œuf géant craque…',
+  cratere:
+    'Les dinosaures dansent, et tu rentres chez toi à dos de Rex ! Mais en ville, tous les néons s’allument…',
 });
 
 const GROS_COUPS: Record<Heros, string> = traduire({

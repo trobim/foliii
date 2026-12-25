@@ -3,6 +3,7 @@ import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
 import type { Fusil, Heros } from './reglages';
 import {
+  MONTURE,
   ARME,
   ARME_TENUE,
   DUREE_FUSIL,
@@ -53,6 +54,8 @@ function creerJoueur(heros: Heros, x: number, arme: number): Joueur {
     touchesElan: [],
     ko: false,
     avion: 0,
+    selle: false,
+    descendu: false,
   };
 }
 
@@ -176,7 +179,8 @@ export const glisse = (j: Joueur): boolean => j.heros === 'poupi' && j.elan > 0;
 
 /** L'épaule et la longueur de l'arme : à plat ventre, elle est plus basse. */
 export function tenue(j: Joueur): { x: number; y: number; l: number } {
-  const t = ARME_TENUE[j.heros];
+  const pied = ARME_TENUE[j.heros];
+  const t = j.selle ? { ...pied, y: pied.y - MONTURE.selle } : pied;
   return glisse(j) && j.auSol ? { ...t, y: GLISSE.epaule } : t;
 }
 

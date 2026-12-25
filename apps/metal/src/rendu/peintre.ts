@@ -34,12 +34,14 @@ import {
   PLONGEUR,
   porte,
   PRESSE,
+  REINE,
   rayon,
   ROI,
   SOL,
   STALACTITE,
   TANK,
   TENTACULE,
+  MONTURE,
   tenue,
   TONNEAU,
   trouverBoss,
@@ -56,6 +58,7 @@ import {
   dessinerVapeur,
 } from './fusils';
 import { dessinerMer } from './eau';
+import { dessinerGeyser, dessinerMonture, dessinerTirDino } from './prehistoire';
 import {
   dessinerCage,
   dessinerDecharge,
@@ -101,6 +104,7 @@ const VOLENT: readonly Ennemi['type'][] = [
   'meduse',
   'ballon',
   'mine',
+  'ptero',
 ];
 /** Une foulée, les jambes sous le corps, l'autre foulée, les jambes sous le corps. */
 const COURSE = ['course1', 'repos', 'course3', 'repos'] as const;
@@ -249,6 +253,12 @@ export class Peintre {
     else if (m.niveau.trou === 'espace') this.champ(m, cam);
     else if (m.niveau.trou === 'faille') this.failles(m, cam);
     else this.boue(m, cam, decor.flaque);
+    if (decor.prehistoire)
+      for (const x of m.niveau.souffles ?? [])
+        if (visible(x, cam, l)) {
+          this.eclairer(x, SOL - 40, 110, this.spectre);
+          dessinerGeyser(ctx, p, x, m.t);
+        }
     this.tapis(m, cam);
     this.ressorts(m, cam);
     this.flammes(m, cam);
@@ -411,6 +421,15 @@ export class Peintre {
     for (const r of m.ressorts) {
       if (!visible(r.x, cam, this.toile.width)) continue;
       const plat = r.t < 7;
+      if (theme(m.niveau.id).prehistoire) {
+        this.eclairer(r.x, SOL - 26, 100);
+        const saute = Math.sin(r.t / 2.4) * 0.22 * Math.max(0, 1 - r.t / 30);
+        poser(this.ctx, this.p, 'champi-bond', r.x, SOL + 3, {
+          echelleY: plat ? 0.6 : 1 + saute,
+          echelleX: plat ? 1.25 : 1,
+        });
+        continue;
+      }
       this.eclairer(r.x, SOL - 26, 110 + Math.sin(m.t / 15 + r.x) * 8, this.spectre);
       poser(this.ctx, this.p, plat ? 'rebond-ecrase' : 'rebond-champi', r.x, SOL + 3, {
         echelleY: plat ? 1 : 1 + Math.sin(r.t / 2.4) * 0.22 * Math.max(0, 1 - r.t / 30),
@@ -686,10 +705,16 @@ export class Peintre {
       if (b.x > cam + l + 20 || b.x + b.l < cam - 20) continue;
       // Sous l'avion, le vide est bien plus large que l'écran.
       const x = Math.max(b.x, cam - 60);
-      dessinerVide(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
+      dessinerVide(
+        this.ctx,
+        { x, l: Math.min(b.x + b.l, cam + l + 60) - x },
+        m.t,
+        theme(m.niveau.id).prehistoire,
+      );
     }
     for (const x of m.niveau.souffles ?? [])
-      if (visible(x, cam, l)) dessinerSouffle(this.ctx, this.p, x, m.t);
+      if (visible(x, cam, l) && !theme(m.niveau.id).prehistoire)
+        dessinerSouffle(this.ctx, this.p, x, m.t);
   }
 
   /** Les failles, et les sources de bulles qui aident à les passer. */
@@ -736,6 +761,9 @@ export class Peintre {
   /** Un bras de mer entre deux navires : leurs flancs plongent dans l'eau. */
   private bras(m: Monde, cam: number): void {
     const { ctx } = this;
+    const [ombre, corps, bord] = theme(m.niveau.id).prehistoire
+      ? ['#4a4438', '#7a7058', '#7cb83c']
+      : ['#5e3a24', '#8a5a34', '#c98a4a'];
     for (const b of m.niveau.boue) {
       if (b.x > cam + this.toile.width + 20 || b.x + b.l < cam - 20) continue;
       dessinerMer(ctx, b.x, b.x + b.l, SOL + 12, m.t);
@@ -745,9 +773,9 @@ export class Peintre {
       ] as const) {
         ctx.fillStyle = '#1c100e';
         ctx.fillRect(x, SOL - 6, 10, HAUTEUR_VUE);
-        ctx.fillStyle = clair ? '#8a5a34' : '#5e3a24';
+        ctx.fillStyle = clair ? corps! : ombre!;
         ctx.fillRect(x + 2, SOL - 4, 6, HAUTEUR_VUE);
-        ctx.fillStyle = '#c98a4a';
+        ctx.fillStyle = bord!;
         ctx.fillRect(x + 1, SOL - 5, 8, 3);
       }
     }
@@ -932,7 +960,15 @@ export class Peintre {
     const l = this.toile.width;
     for (const f of m.plateformes)
       if (f.wagon && visible(f.x, cam, l)) {
-        if (m.niveau.trou === 'mer')
+        if (decor.prehistoire)
+          poser(
+            ctx,
+            p,
+            decor.wagon,
+            f.x + f.l / 2,
+            f.y + taille(decor.wagon).h - 6 + Math.sin(m.t / 22),
+          );
+        else if (m.niveau.trou === 'mer')
           poser(ctx, p, decor.wagon, f.x + f.l / 2, f.y + 41 + Math.sin(m.t / 22) * 1.5);
         else if (m.niveau.trou === 'ciel') poser(ctx, p, decor.wagon, f.x + f.l / 2, f.y + 28);
         else if (m.niveau.trou === 'faille')
@@ -973,6 +1009,8 @@ export class Peintre {
         dessinerLigne(ctx, e.x + e.dir * 40, e.dir > 0 ? cam + l : cam, e.y - 14, e.t);
       if (e.type === 'commandant' && e.etat === 'charge' && e.t > COMMANDANT.suit)
         dessinerLigne(ctx, cam, e.x - 64, e.y - 22, e.t);
+      if (e.type === 'reine' && e.etat === 'charge' && e.t > REINE.suit)
+        dessinerLigne(ctx, cam, e.x - 52, e.y - 26, e.t);
       if (visible(e.x, cam, l)) this.ennemi(e, elanAuTrou(m, e));
       if (e.type === 'meduse') {
         dessinerDecharge(ctx, e);
@@ -981,6 +1019,7 @@ export class Peintre {
       this.rayon(e, cam);
     }
     this.heros(m);
+    if (m.niveau.monture) dessinerMonture(ctx, p, m.niveau.monture, m.joueur, m.t);
     if (m.niveau.vol) dessinerAvion(ctx, p, m.niveau.vol, m.joueur, m.t);
     for (const t of m.tirs) {
       if (t.type === 'mais') {
@@ -1027,6 +1066,9 @@ export class Peintre {
       } else if (dessinerTirMer(ctx, p, t, m.t)) {
         this.eclairer(t.x, t.y, 40, this.spectre);
         if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (dessinerTirDino(ctx, p, t, m.t)) {
+        this.eclairer(t.x, t.y, 30);
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'onde') this.onde(t.x, m.t);
       else if (t.type === 'geyser') this.geyser(t.x, t.reste, m.t);
       else if (t.type === 'guitare') {
@@ -1056,7 +1098,8 @@ export class Peintre {
       } else if (t.type === 'meteore') {
         this.eclairer(t.x, t.y, 80);
         this.trainee(t.x, t.y, t.vx, t.vy, t.reste);
-        poser(ctx, p, 'meteore', t.x, t.y, { angle: t.reste * 0.1 });
+        const pierre = decor.prehistoire ? 'etoile-feu' : 'meteore';
+        poser(ctx, p, pierre, t.x, t.y, { angle: t.reste * 0.1 });
         if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'charbon') {
         this.charbon(t.x, t.y, t.vx === 0 && t.y >= SOL - CHARBON.h, t.reste);
@@ -1253,12 +1296,8 @@ export class Peintre {
     const { ctx } = this;
     for (const f of m.niveau.flammes ?? []) {
       if (!visible(f.x, cam, this.toile.width)) continue;
-      ctx.fillStyle = '#140d14';
-      ctx.fillRect(f.x - 15, SOL - 3, 30, 7);
-      ctx.fillStyle = '#b06a3a';
-      ctx.fillRect(f.x - 14, SOL - 2, 28, 5);
-      ctx.fillStyle = '#2a1a1a';
-      for (let i = 0; i < 4; i++) ctx.fillRect(f.x - 11 + i * 6, SOL - 1, 4, 3);
+      if (theme(m.niveau.id).prehistoire) poser(ctx, this.p, 'geyser-roche', f.x, SOL + 6);
+      else this.grille(f.x);
       const reste = avantFlamme(m, f);
       if (reste > FLAMME.alerte) continue;
       if (reste > 0) {
@@ -1289,6 +1328,16 @@ export class Peintre {
         }
       }
     }
+  }
+
+  private grille(x: number): void {
+    const { ctx } = this;
+    ctx.fillStyle = '#140d14';
+    ctx.fillRect(x - 15, SOL - 3, 30, 7);
+    ctx.fillStyle = '#b06a3a';
+    ctx.fillRect(x - 14, SOL - 2, 28, 5);
+    ctx.fillStyle = '#2a1a1a';
+    for (let i = 0; i < 4; i++) ctx.fillRect(x - 11 + i * 6, SOL - 1, 4, 3);
   }
 
   /** Une vitre de la verrière : elle se fend, clignote, puis tombe. */
@@ -1345,6 +1394,7 @@ export class Peintre {
     const j = m.joueur;
     const retourne = j.dir < 0;
     const nom = (pose: string): NomSprite => `${j.heros}-${pose}` as NomSprite;
+    const assis = j.selle ? MONTURE.selle : 0;
     if (j.avion !== 1) this.ombre(j.x, 34, j.auSol ? j.y : SOL);
     if (j.ko) {
       poser(ctx, p, nom('ko'), j.x, j.y + 3, { retourne, angle: j.auSol ? 0 : -0.4 * j.dir });
@@ -1354,14 +1404,14 @@ export class Peintre {
     if (blesse > 8 && j.invincible > 0 && m.t % 6 < 2) return;
     if (j.bonus > 0) this.eclairer(j.x, j.y - 26, 90 + Math.sin(m.t / 6) * 10);
     if (fonce(j)) this.eclairer(j.x, j.y - 22, 130);
-    const court = j.auSol && Math.abs(j.vx) > 0.4;
+    const court = j.auSol && !j.selle && Math.abs(j.vx) > 0.4;
     const pas = Math.floor(m.t / 5) % 4;
     const lance = j.elan > 0 && !(j.heros === 'mimou' && j.elan < FONCE.reste);
     const pose = lance ? 'elan' : !j.auSol ? 'saut' : court ? COURSE[pas]! : 'repos';
     const respire = !court && j.auSol && m.t % 60 < 30;
     const teinte = blesse >= 0 && blesse <= 8 ? 'blanc' : 'normal';
     const rebond = court && pas % 2 === 1 ? 2 : 0;
-    poser(ctx, p, nom(pose), j.x, j.y + 3 - rebond, {
+    poser(ctx, p, nom(pose), j.x, j.y + 3 - rebond - assis, {
       retourne,
       echelleY: respire ? 0.985 : j.vy < -2 ? 1.05 : 1,
       teinte,
@@ -1400,6 +1450,15 @@ export class Peintre {
       return;
     }
     if (e.type === 'fantome') return this.fantome(e);
+    if (e.type === 'reine' && e.etat === 'charge') return this.pique(e);
+    if (e.type === 'ankylo' && ['elan', 'charge'].includes(e.etat)) {
+      const angle = e.etat === 'elan' ? e.t * 0.3 * e.dir : e.x / 20;
+      const o = { angle, teinte: e.touche > 3 ? ('blanc' as const) : ('normal' as const) };
+      this.ombre(e.x, 34);
+      poser(this.ctx, this.p, 'ankylo-boule', e.x, e.y - 22, o);
+      this.gel(e);
+      return;
+    }
     if (POSES_BOSS[e.type]) return this.boss(e, POSES_BOSS[e.type]!);
     const vole = VOLENT.includes(e.type) || ['balance', 'parachute'].includes(e.etat);
     this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= CIME && e.vy === 0 ? e.y : SOL);
@@ -1553,6 +1612,19 @@ export class Peintre {
       // Le tournis de l'Empereur : il se balance.
       angle: e.type === 'empereur' && e.etat === 'pose' ? Math.sin(e.t / 7) * 0.16 : 0,
       echelleY: e.etat === 'attente' ? 1 + Math.sin(e.t / 11) * 0.014 : 1,
+      teinte: e.touche > 3 ? 'pale' : 'normal',
+    });
+  }
+
+  /** La Reine replie ses ailes et tourne son bec vers le héros, puis file tout droit. */
+  private pique(e: Ennemi): void {
+    const tourne = Math.min(1, e.t / REINE.suit);
+    const attend = e.t < REINE.suit + REINE.signal;
+    this.ombre(e.x, ENNEMIS.reine.l);
+    this.eclairer(e.x, e.y - 26, 150);
+    poser(this.ctx, this.p, 'reine-pique', e.x + (attend ? (e.t % 4 < 2 ? 1 : -1) : 0), e.y - 26, {
+      retourne: true,
+      angle: tourne * 1.05,
       teinte: e.touche > 3 ? 'pale' : 'normal',
     });
   }

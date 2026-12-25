@@ -332,15 +332,17 @@ test('Popcorn Metal : les mondes se tournent comme des pages, le train se joue, 
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/metal-espace.png' });
 
-  // Le monde 3 : on nage au récif, on finit devant le Kraken.
+  // Le monde 3 : on nage au récif, on finit devant le Kraken. Le monde 4 : la cavalcade, puis le Rex.
   for (const [niveau, nom, reprise] of [
     ['recif', /RECIF/, 1],
     ['palais', /PALAIS/, 5],
+    ['cavalcade', /CAVALCADE/, 2],
+    ['cratere', /CRATERE/, 5],
   ] as const) {
     await page.goto(`/metal/?niveau=${niveau}&reprise=${reprise}`);
     await bouton(page, 'CONTINUER').click();
     await expect(bouton(page, nom)).toHaveAttribute('aria-pressed', 'true');
-    await page.screenshot({ path: 'test-results/metal-monde3.png' });
+    await page.screenshot({ path: `test-results/metal-carte-${niveau}.png` });
     await bouton(page, 'JOUER').click();
     await page.waitForTimeout(800);
     await page.screenshot({ path: `test-results/metal-${niveau}.png` });

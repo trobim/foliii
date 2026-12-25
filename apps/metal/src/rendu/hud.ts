@@ -33,6 +33,7 @@ const MESSAGES: Partial<Record<Evenement['type'], string>> = traduire({
   armePlus: 'ARME PLUS FORTE !',
   reprise: 'POINT DE REPRISE',
   sifflet: 'NE SAUTE PAS !',
+  enSelle: 'EN SELLE !',
 });
 const ARMES: Record<Fusil, string> = traduire({
   pois: 'POIS-TRAILLEUSE !',
@@ -65,6 +66,9 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   pince: 'LE ROI CRABE !',
   commandant: 'COMMANDANT COURGETTE !',
   kraken: 'LE KRAKEN-FENOUIL !',
+  trice: 'TRICERA-CHOU !',
+  reine: 'LA REINE PTERO !',
+  trex: 'LE CORNICHON-REX !',
 });
 
 function annonce(e: Evenement): string | undefined {

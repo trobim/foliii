@@ -64,6 +64,7 @@ export function dessinerVide(
   ctx: CanvasRenderingContext2D,
   trou: { x: number; l: number },
   t: number,
+  falaise = false,
 ): void {
   const { x, l } = trou;
   ctx.fillStyle = '#4a5690';
@@ -76,8 +77,9 @@ export function dessinerVide(
   ] as const) {
     ctx.fillStyle = '#140d14';
     ctx.fillRect(sens > 0 ? bord - 4 : bord - 6, SOL - 6, 10, HAUTEUR_VUE);
-    ctx.fillStyle = '#6a7690';
+    ctx.fillStyle = falaise ? '#7a7058' : '#6a7690';
     ctx.fillRect(sens > 0 ? bord - 2 : bord - 4, SOL - 4, 6, HAUTEUR_VUE);
+    if (falaise) continue;
     for (let i = 0; i < 5; i++) {
       ctx.fillStyle = i % 2 ? '#140d14' : '#ffc23e';
       ctx.fillRect(sens > 0 ? bord - 6 * (i + 1) : bord + 6 * i, SOL - 5, 6, 4);

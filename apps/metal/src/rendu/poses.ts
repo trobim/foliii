@@ -3,6 +3,7 @@ import {
   BATTEUR,
   CANONNIER,
   CHEF,
+  CRACHEUR,
   ENNEMIS,
   FOLLET,
   MECANO,
@@ -12,6 +13,10 @@ import {
   PLONGEUR,
   ROBOT,
   SOLDAT,
+  OEUF,
+  STEGO,
+  TREX,
+  TRICE,
 } from '../regles';
 import type { OptionsSprite } from './sprites';
 
@@ -181,6 +186,54 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     }
     return { pose: e.etat === 'attente' ? 'a' : 'dort' };
   },
+  raptor(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.9;
+      return { pose: 'attaque', dx: tremble(e) };
+    }
+    if (e.etat === 'bond') return { pose: 'attaque' };
+    return { pose: e.etat === 'marche' ? pas(e, 4) : 'a' };
+  },
+  ptero(e, o) {
+    if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
+    if (e.etat === 'bond') return { pose: 'attaque' };
+    // Une seule paire d'ailes dessinée : elle bat en s'écrasant un peu.
+    o.echelleY = 1 + Math.sin(e.t / 5) * 0.14;
+    return { pose: pas(e, 8) };
+  },
+  oeuf(e, o) {
+    if (e.etat === 'dort' || e.etat === 'marche') return { pose: 'dort' };
+    if (e.etat === 'elan')
+      return { pose: e.t > OEUF.eclosion / 2 ? 'a' : 'dort', dx: tremble(e, 2) };
+    if (e.etat === 'attente') return { pose: 'attaque' };
+    if (e.t < OEUF.visee) o.echelleX = 1.08;
+    return { pose: 'attaque', dx: e.t < OEUF.visee ? tremble(e) : 0 };
+  },
+  ankylo(e, o) {
+    if (e.etat === 'attente') return { pose: 'aie' };
+    if (e.etat === 'frappe') {
+      o.angle = -e.dir * 0.08;
+      return { pose: 'b', dx: tremble(e) };
+    }
+    return { pose: pas(e, 9) };
+  },
+  cracheur(e, o) {
+    if (e.etat === 'lance') {
+      // La collerette s'ouvre d'un coup : c'est le signal.
+      if (e.t < CRACHEUR.visee / 3) o.echelleY = 0.9;
+      return {
+        pose: e.t < CRACHEUR.visee / 3 ? 'a' : 'attaque',
+        dx: e.t < CRACHEUR.visee ? tremble(e) : 0,
+      };
+    }
+    if (e.vx !== 0 && e.t % 18 < 9) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 9) };
+  },
+  stego(e, o) {
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < STEGO.visee ? tremble(e) : 0 };
+    if (e.vx !== 0 && e.t % 20 < 10) o.echelleY = 0.96;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 10) };
+  },
   robot(e, o) {
     if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < ROBOT.visee ? tremble(e) : 0 };
     if (e.vx !== 0 && e.t % 20 < 10) o.echelleY = 0.95;
@@ -234,6 +287,21 @@ export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) 
     if (e.etat === 'frappe')
       return !visee && (e.t - KRAKEN.visee) % KRAKEN.ecartOndes < 26 ? 'frappe' : 'leve';
     if (e.etat === 'rugit') return 'leve';
+    return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
+  },
+  trice(e, visee) {
+    if (e.etat === 'charge') return e.t < TRICE.gratte ? 'gratte' : 'galop';
+    if (e.etat === 'frappe')
+      return !visee && (e.t - TRICE.visee) % TRICE.ecartOndes < 22 ? 'gratte' : 'galop';
+    return e.etat === 'lance' ? 'gratte' : 'repos';
+  },
+  reine: (e) => (e.t % 24 < 12 ? 'repos' : 'bat'),
+  trex(e, visee) {
+    if (e.etat === 'aspire') return e.t < TREX.gueule / 2 ? 'rugit' : 'mord';
+    if (e.etat === 'lance') return 'mord';
+    if (e.etat === 'rugit') return 'rugit';
+    if (e.etat === 'frappe')
+      return visee || (e.t - TREX.visee) % TREX.ecartOndes > 22 ? 'leve' : 'repos';
     return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
   },
   empereur(e) {

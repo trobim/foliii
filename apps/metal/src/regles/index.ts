@@ -14,6 +14,8 @@ export * from './usine';
 export * from './ciel';
 export * from './espace';
 export * from './mer';
+export * from './dinos';
+export { enSelle } from './legumesDinos';
 export { enBoule, rayon, type Rayon } from './legumesEspace';
 export * from './vol';
 export * from './grotte';

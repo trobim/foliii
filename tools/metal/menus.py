@@ -157,3 +157,18 @@ icone(parties, (388, 582, 430, 624), "horloge")
 icone(fiches, (752, 602, 796, 644), "vie")
 icone(fiches, (752, 648, 796, 694), "vitesse")
 icone(fiches, (750, 698, 798, 738), "force")
+# Le monde 4, pareil.
+dinos = planche("W8-carte")
+sauver(dinos.resize((1200, 670), Image.Resampling.LANCZOS).point(lambda v: round(v * 0.8)), "fond-carte4", 72)
+for nom, x, y in (
+    ("fougeres", 190, 300),
+    ("nids", 330, 320),
+    ("cascade", 461, 150),
+    ("geysers", 640, 215),
+    ("cavalcade", 808, 330),
+    ("falaise", 930, 300),
+    ("goudron", 1090, 320),
+    ("cratere", 1190, 190),
+):
+    vue = dinos.crop((x - 184, y - 83, x + 184, y + 83))
+    sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
