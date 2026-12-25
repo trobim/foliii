@@ -63,6 +63,33 @@ describe('le héros', () => {
     }
   });
 
+  it('vise dans les huit directions, tout droit vers le bas seulement en l’air ou perché', () => {
+    const m = monde();
+    const vise = (c: Partial<Commande>): string => {
+      jouer(m, c, 1);
+      return m.joueur.visee;
+    };
+    expect(vise({ bas: true })).toBe('diagonale-bas');
+    expect(vise({ bas: true, droite: true })).toBe('diagonale-bas');
+    expect(vise({ haut: true, droite: true })).toBe('diagonale');
+    jouer(m, { saut: true }, 5);
+    expect(vise({ bas: true })).toBe('bas');
+    expect(vise({ bas: true, gauche: true })).toBe('diagonale-bas');
+    expect(m.joueur.dir).toBe(-1);
+  });
+
+  it('perché sur une plateforme, touche un légume juste en dessous', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros);
+      m.joueur.x = 260;
+      m.joueur.y = SOL - 56;
+      const pois = ajouterEnnemi(m, 'pois', 262, SOL);
+      jouer(m, { bas: true, tir: true }, 40);
+      expect(m.joueur.y).toBe(SOL - 56);
+      expect(pois.vie).toBeLessThan(pois.vieMax);
+    }
+  });
+
   it('seul Popcorn fait un double saut', () => {
     const sommet = (heros: Heros): number => {
       const m = monde(heros);

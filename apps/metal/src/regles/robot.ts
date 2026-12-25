@@ -48,6 +48,12 @@ export function robot(m: Monde): Commande {
     if (dessus < -40 && j.auSol && m.t % 30 === 0) {
       c.haut = false;
       c.bas = c.saut = true;
+      c.gauche = c.droite = false;
+    } else if (dessus < -30 && Math.abs(ecart) < 90) {
+      // Une cible plus bas, tout près : on lui tire dessus.
+      c.bas = true;
+      if (Math.abs(ecart) < 24) c.gauche = c.droite = false;
+      else c[face > 0 ? 'droite' : 'gauche'] = true;
     }
     if (cible.type === 'patate' && cible.etat === 'elan' && cible.t > 14) saute();
   }

@@ -1,4 +1,4 @@
-import type { Heros, TypeEnnemi } from './reglages';
+import type { ANGLE_VISEE, Heros, TypeEnnemi } from './reglages';
 import type { Niveau, Renfort } from './niveau';
 
 /** Ce que le joueur demande pendant un pas. Vient du tactile, du clavier ou d'une manette. */
@@ -21,7 +21,7 @@ export const RIEN: Commande = {
   solo: false,
 };
 
-export type Visee = 'avant' | 'diagonale' | 'haut';
+export type Visee = keyof typeof ANGLE_VISEE;
 
 export interface Joueur {
   heros: Heros;

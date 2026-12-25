@@ -4,7 +4,7 @@ const MORT = 14;
 const COURSE = 46;
 
 /**
- * Pouce gauche : un stick qui naît là où on pose le doigt (vers le haut = viser en l'air).
+ * Pouce gauche : un stick qui naît là où on pose le doigt (huit directions : on vise aussi en haut et en bas).
  * Pouce droit : trois gros boutons ; glisser d'un bouton à l'autre marche aussi,
  * et glisser de TIR vers SAUT saute sans arrêter de tirer.
  */
@@ -98,8 +98,8 @@ export function glisser(tenus: (keyof Commande)[], action: keyof Commande): (key
 export function lireStick(dx: number, dy: number, c: Commande): void {
   if (Math.hypot(dx, dy) < MORT) return;
   const a = Math.atan2(-dy, dx) * (180 / Math.PI);
-  if (Math.abs(a) < 65) c.droite = true;
-  if (Math.abs(a) > 115) c.gauche = true;
+  if (Math.abs(a) < 67) c.droite = true;
+  if (Math.abs(a) > 113) c.gauche = true;
   if (a > 30 && a < 150) c.haut = true;
-  if (a < -40 && a > -140) c.bas = true;
+  if (a < -33 && a > -147) c.bas = true;
 }

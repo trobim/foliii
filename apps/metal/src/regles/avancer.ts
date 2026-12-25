@@ -1,4 +1,5 @@
 import {
+  ANGLE_VISEE,
   AIDE_PLATEFORME,
   BOITE_HEROS,
   BOUCHE,
@@ -24,7 +25,7 @@ import {
 import type { TypeEnnemi } from './reglages';
 import { avancerEnnemi } from './ennemis';
 import { borner, hasard } from './monde';
-import type { Commande, Ennemi, Monde, Obstacle, Tir } from './types';
+import type { Commande, Ennemi, Monde, Obstacle, Tir, Visee } from './types';
 
 /**
  * Fait avancer le monde d'un pas (1/60 s). Règles pures : ni écran, ni son, ni heure, ni hasard
@@ -83,7 +84,7 @@ function avancerJoueur(m: Monde, c: Commande): void {
   j.vx += (vitesse - j.vx) * (j.auSol ? 0.35 : 0.2);
   if (sens !== 0) j.dir = sens > 0 ? 1 : -1;
   else if (Math.abs(j.vx) < 0.05) j.vx = 0;
-  j.visee = c.haut ? (sens !== 0 ? 'diagonale' : 'haut') : 'avant';
+  j.visee = viser(m, c, sens);
 
   // La boue pique un peu quand on y traîne ; en ressortir remet le compteur à zéro.
   j.boue = dansLaBoue ? j.boue + 1 : 0;
@@ -117,10 +118,20 @@ function avancerJoueur(m: Monde, c: Commande): void {
   if (c.solo && !m.avant.solo && j.rage >= RAGE.max) soloDeGuitare(m);
 }
 
+function viser(m: Monde, c: Commande, sens: number): Visee {
+  const j = m.joueur;
+  if (c.haut) return sens !== 0 ? 'diagonale' : 'haut';
+  if (!c.bas) return 'avant';
+  // Tout droit vers le bas : en l'air ou perché. Debout par terre, on vise devant ses pattes.
+  const perche = !j.auSol || j.y < SOL;
+  return sens === 0 && perche ? 'bas' : 'diagonale-bas';
+}
+
 function sauter(m: Monde, c: Commande): void {
   const j = m.joueur;
   const reglage = HEROS[j.heros];
-  if (c.bas && j.auSol && j.y < SOL && !m.avant.saut) {
+  // Bas + saut, sans courir : on descend de la plateforme. En courant, on saute en visant en bas.
+  if (c.bas && !c.gauche && !c.droite && j.auSol && j.y < SOL && !m.avant.saut) {
     j.descend = 12;
     j.memoireSaut = 0;
     j.auSol = false;
@@ -172,7 +183,7 @@ function tirer(m: Monde): void {
   const [dx, dy] = BOUCHE[j.heros][j.visee];
   const x = j.x + dx * j.dir;
   const y = j.y + dy;
-  const angle = j.visee === 'avant' ? 0 : j.visee === 'diagonale' ? -Math.PI / 4 : -Math.PI / 2;
+  const angle = ANGLE_VISEE[j.visee];
   j.attenteTir = j.bonus > 0 ? reglage.cadenceBonus : reglage.cadence;
   j.depuisTir = 0;
   if (j.heros === 'popcorn') {
@@ -201,7 +212,7 @@ function tirer(m: Monde): void {
       g: 0,
       reste: ROQUETTE.duree,
     });
-    if (j.auSol && j.visee !== 'haut') j.vx -= 1.2 * j.dir;
+    if (j.auSol && j.visee !== 'haut' && j.visee !== 'bas') j.vx -= 1.2 * j.dir;
   }
   m.evenements.push({
     type: 'tir',

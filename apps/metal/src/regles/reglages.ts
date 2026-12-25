@@ -31,11 +31,31 @@ export const HEROS: Record<Heros, ReglageHeros> = {
   chocolat: { vitesse: 2.05, saut: 7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
 };
 export const BOITE_HEROS = { l: 26, h: 50 };
+/** Angle du tir, héros tourné vers la droite. */
+export const ANGLE_VISEE = {
+  avant: 0,
+  diagonale: -Math.PI / 4,
+  haut: -Math.PI / 2,
+  'diagonale-bas': Math.PI / 4,
+  bas: Math.PI / 2,
+} as const;
 /** Bout du canon par rapport aux pieds, héros tourné vers la droite : [x, y]. */
 export const BOUCHE = {
-  popcorn: { avant: [36, -25], diagonale: [38, -54], haut: [5, -80] },
-  chocolat: { avant: [42, -30], diagonale: [38, -56], haut: [6, -76] },
-} as const satisfies Record<Heros, Record<string, readonly [number, number]>>;
+  popcorn: {
+    avant: [36, -25],
+    diagonale: [38, -54],
+    haut: [5, -80],
+    'diagonale-bas': [36, -9],
+    bas: [6, 7],
+  },
+  chocolat: {
+    avant: [42, -30],
+    diagonale: [38, -56],
+    haut: [6, -76],
+    'diagonale-bas': [42, -9],
+    bas: [1, 8],
+  },
+} as const satisfies Record<Heros, Record<keyof typeof ANGLE_VISEE, readonly [number, number]>>;
 
 /** Sauter encore un peu après avoir quitté le bord, ou un peu avant de toucher le sol. */
 export const TOLERANCE_BORD = 7;

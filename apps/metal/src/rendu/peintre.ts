@@ -1,5 +1,5 @@
 import type { Ennemi, Monde } from '../regles';
-import { BOUCHE, HAUTEUR_VUE, INVINCIBLE_APRES_COUP, SOL, TANK } from '../regles';
+import { ANGLE_VISEE, BOUCHE, HAUTEUR_VUE, INVINCIBLE_APRES_COUP, SOL, TANK } from '../regles';
 import { AVANT, MILIEU, PROCHE, VITESSE_AVANT } from './decor';
 import { Hud } from './hud';
 import { Particules } from './particules';
@@ -253,7 +253,7 @@ export class Peintre {
     if (!tire) return;
     const [dx, dy] = BOUCHE[j.heros][j.visee];
     const [bx, by] = [j.x + dx * j.dir, j.y + dy];
-    const angle = { avant: 0, diagonale: -Math.PI / 4, haut: -Math.PI / 2 }[j.visee];
+    const angle = ANGLE_VISEE[j.visee];
     this.eclairer(bx, by, 80);
     poser(ctx, p, 'flamme', bx, by, { angle: retourne ? -angle : angle, retourne });
   }
