@@ -21,16 +21,21 @@ import {
   phraseCarte,
 } from './menus';
 import { astuce, htmlOnglets, remplirClassement, type Onglet } from './menus/classement';
+import { htmlArme, htmlMission, MISSION_REUSSIE } from './menus/jour';
 import { Parties } from './parties';
 import type { Commande, Heros, Monde } from './regles';
 import {
   avancer,
   borner,
   creerMonde,
+  donnerMission,
   estOuvert,
   finir,
+  finirMission,
   forceArme,
   HAUTEUR_VUE,
+  jourA,
+  jourDe,
   LARGEUR_VUE,
   medaillesGagnees,
   MONDES,
@@ -40,7 +45,10 @@ import {
   noter,
   nouvellePartie,
   ouvrir,
+  prendreCaisse,
+  prochaineArme,
   RAGE,
+  recevoirCadeaux,
   reprendre,
   RIEN,
   robot,
@@ -118,6 +126,8 @@ let mondeVu = 0;
 /** L'onglet ouvert dans les records, et le dernier classement reçu du serveur. */
 let onglet: Onglet = 'total';
 let classement: LigneClassementMetal[] | 'attente' | 'panne' = 'attente';
+/** Cadeaux du jour ouverts sur la page des jeux, selon le serveur. */
+let cadeaux = 0;
 /** Pas de jeu pas encore ajoutés au temps de la partie. */
 let pasJoues = 0;
 /** D'où l'on vient, pour la flèche de retour des options, des héros et des records. */
@@ -176,6 +186,7 @@ function aller(vers: Ecran): void {
   if (vers === 'titre' && !demo) lancerDemo();
   if (vers === 'heros') herosVu = (creation ? null : partie()?.heros) ?? herosVu;
   if (vers === 'carte') {
+    voirLeJour();
     const p = partie();
     if (!p) return aller('titre');
     // Au retour des records, le niveau regardé reste choisi.
@@ -201,6 +212,18 @@ function partie(): PartieMetal | null {
   return { ...p, enCours: null, niveaux: { ...finis, ...p.niveaux } };
 }
 
+/** La partie choisie reçoit ses cadeaux et la mission d'aujourd'hui, s'il y a du nouveau. */
+function voirLeJour(): void {
+  if (!courante || BROUILLON) return;
+  parties.modifier(courante, (p) => donnerMission(recevoirCadeaux(p, cadeaux), jourA(Date.now())));
+}
+async function releverCadeaux(): Promise<void> {
+  cadeaux = (await parties.cadeaux()) ?? cadeaux;
+  if (ecran !== 'carte') return;
+  voirLeJour();
+  rafraichir();
+}
+
 /** Remplit l'écran affiché. */
 function montrer(): void {
   const p = partie();
@@ -222,7 +245,9 @@ function montrer(): void {
     const ouvert = estOuvert(p, niveauVu);
     $('.carte').classList.toggle('monde2', mondeVu === 1);
     $('#mondes').innerHTML = htmlMondes(mondeVu);
+    $('#mission').innerHTML = htmlMission(p);
     $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu, mondeVu);
+    $('#caisse').innerHTML = ouvert ? htmlArme(p) : '';
     $('.carte [data-fait=jouer]').hidden = !ouvert;
     $('#lieu').textContent = panne ?? phraseCarte(p, niveauVu);
     $('.carte [data-fait=recommencer]').hidden = p.enCours?.niveau !== niveauVu;
@@ -240,8 +265,11 @@ function montrer(): void {
     montrerOptions();
   } else if (ecran === 'gagne') {
     $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
-    $('#butin').textContent =
-      !butin || !p ? '' : (FINS[niveauVu] ?? phraseArme(p.heros, forceArme(p)));
+    $('#butin').textContent = mission
+      ? MISSION_REUSSIE
+      : !butin || !p
+        ? ''
+        : (FINS[niveauVu] ?? phraseArme(p.heros, forceArme(p)));
     $('[data-fait=suivant]').hidden = !niveauSuivant();
     $('#bilan').innerHTML = htmlBilan(monde);
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
@@ -334,8 +362,10 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   // Pendant le chargement, le joueur a pu partir ailleurs ou choisir autre chose.
   const ailleurs = (): boolean => ecran !== depuis || niveauVu !== choisi || courante !== id;
   if (depuis === 'carte') $('#lieu').textContent = 'Ça chauffe…';
+  voirLeJour();
+  const caisse = BROUILLON ? null : prochaineArme(partie()!);
   try {
-    await peintre.preparer(niveau);
+    await peintre.preparer(niveau, caisse?.fusil);
   } catch {
     if (ailleurs()) return;
     // Plus de réseau : la carte reste là, on peut réessayer.
@@ -363,6 +393,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
         reprise: borner(reprise, 0, NIVEAUX[niveauVu]!.reprises.length - 1),
       })
     : ouvrir(p, niveauVu, graine);
+  if (courante && !BROUILLON) parties.modifier(courante, prendreCaisse);
   peintre.vider();
   ajuster();
   aller('jeu');
@@ -508,7 +539,11 @@ $('#ecrans').addEventListener('click', (e) => {
   } else {
     // Un choix dans une page : on le montre, puis JOUER ou CHOISIR le valide.
     if (heros) herosVu = heros as Heros;
-    if (niveau) niveauVu = niveau as NiveauMetal;
+    if (niveau) {
+      niveauVu = niveau as NiveauMetal;
+      // La mission peut être dans l'autre monde.
+      mondeVu = mondeDe(niveauVu);
+    }
     if (id) courante = id;
     rafraichir();
     // Clavier ou manette (aucun clic de souris) : le bouton qui valide est prêt.
@@ -528,6 +563,7 @@ document.addEventListener('visibilitychange', () => {
   } else {
     if (navigator.userActivation?.hasBeenActive) sons.reveiller();
     void parties.synchroniser();
+    void releverCadeaux();
   }
 });
 window.addEventListener('online', () => void parties.synchroniser());
@@ -616,6 +652,8 @@ let avant = performance.now();
 let retard = 0;
 /** Ce boss vient d'être battu pour la première fois : l'arme s'améliore. */
 let butin = false;
+/** La mission du jour vient d'être réussie. */
+let mission = false;
 /** Arrêt sur image très court lors des gros chocs : on « sent » l'impact. */
 let arret = 0;
 
@@ -637,7 +675,10 @@ function pas(c: Commande): void {
   if (monde.phase === 'gagne') {
     const avant = partie();
     butin = !BROUILLON && avant !== null && !(niveauVu in avant.niveaux);
-    avancerPartie((p) => finir(p, niveauVu, monde));
+    const reussies = avant ? jourDe(avant).reussies : 0;
+    avancerPartie((p) => finirMission(finir(p, niveauVu, monde), niveauVu, monde));
+    const apres = partie();
+    mission = apres !== null && jourDe(apres).reussies > reussies;
   }
   // Une chute compte pour la citrouille « zéro chute », même si on quitte ici.
   else if (partie()?.enCours) avancerPartie((p) => noter(p, niveauVu, monde));
@@ -675,6 +716,7 @@ function image(maintenant: number): void {
 lancerDemo();
 aller('titre');
 void parties.synchroniser();
+void releverCadeaux();
 // La police sert aussi dans l'image du jeu : on la demande avant le premier message.
 void document.fonts.load('8px "Press Start 2P"');
 requestAnimationFrame(image);

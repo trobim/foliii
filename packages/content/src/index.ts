@@ -9,6 +9,8 @@ export * from './quetesDuJour';
 
 /* Les jeux de la collection Foliii et leur page de choix (voir jeux.ts). */
 export * from './jeux';
+/* Le cadeau du jour, commun à tous les jeux. */
+export * from './cadeauJour';
 
 /* J4 : comptes, sauvegarde, avis et administration (voir compte.ts). */
 export * from './compte';

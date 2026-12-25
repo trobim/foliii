@@ -1,5 +1,6 @@
 import '@fontsource-variable/nunito';
 import './style.css';
+import { prendreCadeau } from './cadeau';
 import { Carte } from './ecrans/carte';
 import { adresse, charger } from './images';
 import { Scene } from './jeu/scene';
@@ -12,9 +13,9 @@ import {
   type Niveau,
   type Partie,
 } from './regles';
-import { garder, lireProgression } from './sauvegarde';
+import { garder, joueurId, lireProgression, stockage } from './sauvegarde';
 import { Sons } from './sons';
-import { MOTS, NOUVEAUTES, VICTOIRES } from './textes';
+import { MOTS, NOUVEAUTES, unCadeau, VICTOIRES } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -130,8 +131,10 @@ function lancer(numero: number): void {
   $('#titre-niveau').textContent = `Niveau ${numero}`;
   $('#jeu').dataset.monde = niveau.monde;
   montrer('jeu');
-  scene.ouvrir(niveau, essai ? 0 : coupsEnPlus(progression, numero));
-  expliquer(numero === progression.niveau || essai ? [...(NOUVEAUTES[numero] ?? [])] : []);
+  const cadeau = essai ? [] : prendreCadeau(stockage, joueurId());
+  scene.ouvrir(niveau, essai ? 0 : coupsEnPlus(progression, numero), cadeau);
+  const neuf = numero === progression.niveau || essai;
+  expliquer([...unCadeau(cadeau), ...((neuf && NOUVEAUTES[numero]) || [])]);
 }
 function expliquer(
   reste: { image: Parameters<typeof adresse>[0]; titre: string; texte: string }[],

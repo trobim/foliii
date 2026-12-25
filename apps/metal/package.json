@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@foliii/content": "workspace:*",
     "@foliii/protocol": "workspace:*",
     "@fontsource/press-start-2p": "^5.2.7"
   },

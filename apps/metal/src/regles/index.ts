@@ -13,3 +13,4 @@ export * from './grotte';
 export * from './reglages';
 export * from './types';
 export * from './progression';
+export * from './jour';

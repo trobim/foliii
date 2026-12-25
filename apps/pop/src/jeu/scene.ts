@@ -1,4 +1,5 @@
 import type { NomImage, Planche } from '../images';
+import type { SpecialCadeau } from '@foliii/content/cadeauJour';
 import {
   choisirCoup,
   colonne,
@@ -8,6 +9,7 @@ import {
   ligne,
   LIGNES,
   permis,
+  poserCadeau,
   voisines,
   type Aliment,
   type Convive,
@@ -170,8 +172,9 @@ export class Scene {
   readonly indiquer = (): [number, number] | null =>
     this.partie ? choisirCoup(this.partie, null) : null;
 
-  ouvrir(niveau: Niveau, coupsEnPlus: number): void {
-    const partie = commencer(niveau, coupsEnPlus);
+  /** `cadeau` : les aliments spéciaux du cadeau du jour, déjà sur le plateau. */
+  ouvrir(niveau: Niveau, coupsEnPlus: number, cadeau: readonly SpecialCadeau[] = []): void {
+    const partie = poserCadeau(commencer(niveau, coupsEnPlus), cadeau);
     this.partie = partie;
     this.convives = partie.convives;
     this.jauges = partie.convives.map(() => 0);

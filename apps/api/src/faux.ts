@@ -70,6 +70,8 @@ export class FauxDepot implements Depot {
   /** joueur|quoi|jour → envois comptés. */
   limites = new Map<string, number>();
   classement = new Map<string, ClassementLigne>();
+  /* Cadeau du jour : joueur → cadeaux ouverts. */
+  private cadeauxJour = new Map<string, { numero: number; jour: string }>();
   /* Popcorn Metal : joueur|emplacement → partie. */
   partiesMetal = new Map<
     string,
@@ -160,6 +162,14 @@ export class FauxDepot implements Depot {
     f.version = version;
     f.revision += 1;
     return f.revision;
+  }
+  async lireCadeauJour(joueurId: string) {
+    return this.cadeauxJour.get(joueurId) ?? null;
+  }
+  async ouvrirCadeauJour(joueurId: string, jour: string) {
+    const avant = this.cadeauxJour.get(joueurId) ?? { numero: 0, jour: '' };
+    if (avant.jour < jour) this.cadeauxJour.set(joueurId, { numero: avant.numero + 1, jour });
+    return this.cadeauxJour.get(joueurId)!.numero;
   }
   async lirePartiesMetal(joueurId: string) {
     return [...this.partiesMetal.values()]

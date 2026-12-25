@@ -50,6 +50,10 @@ export interface Joueur {
   /** Une arme ramassée, et les pas qu'il lui reste. */
   fusil: Fusil | null;
   resteFusil: number;
+  /** Combien de pas elle dure en tout (pour sa jauge). */
+  dureeFusil: number;
+  /** L'arme d'une caisse attend ici pendant qu'on se sert d'une arme ramassée. */
+  fusilCadeau: { fusil: Fusil; reste: number; duree: number } | null;
   /** La jauge d'arme : elle monte avec les écrous d'or et se vide toute seule. */
   ecrous: number;
   /** Crans que la jauge donne en ce moment. */

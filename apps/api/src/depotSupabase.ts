@@ -185,6 +185,25 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       }));
     },
 
+    async lireCadeauJour(joueurId) {
+      const { data, error } = await db
+        .from('cadeaux_jour')
+        .select('numero, jour')
+        .eq('joueur_id', joueurId)
+        .maybeSingle();
+      if (error) echec('lire cadeau du jour', error);
+      return data ? { numero: Number(data.numero), jour: data.jour as string } : null;
+    },
+
+    async ouvrirCadeauJour(joueurId, jour) {
+      const { data, error } = await db.rpc('ouvrir_cadeau_jour', {
+        p_joueur: joueurId,
+        p_jour: jour,
+      });
+      if (error) echec('ouvrir cadeau du jour', error);
+      return Number(data);
+    },
+
     async noterTentative(pseudoCle, ip, depuis) {
       const { data, error } = await db.rpc('noter_tentative_connexion', {
         p_pseudo_cle: pseudoCle,

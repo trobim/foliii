@@ -1,9 +1,10 @@
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
-import type { Heros } from './reglages';
+import type { Fusil, Heros } from './reglages';
 import {
   ARME,
   ARME_TENUE,
+  DUREE_FUSIL,
   FUSIL_TOUS_LES,
   HEROS,
   LARGEUR_VUE,
@@ -34,6 +35,8 @@ function creerJoueur(heros: Heros, x: number, arme: number): Joueur {
     arme,
     fusil: null,
     resteFusil: 0,
+    dureeFusil: DUREE_FUSIL,
+    fusilCadeau: null,
     ecrous: 0,
     palier: 0,
     tirsFaits: 0,
@@ -51,6 +54,8 @@ export interface OptionsMonde {
   reprise?: number;
   niveau?: Niveau;
   arme?: number;
+  /** L'arme d'une caisse, en main dès le départ. */
+  cadeau?: { fusil: Fusil; secondes: number } | null;
 }
 
 /** Une partie neuve, ou qui repart d'un point de reprise du niveau. */
@@ -60,6 +65,11 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
   const depart = niveau.reprises[reprise] ?? 60;
   // Rien de ce qui se trouve avant le point de reprise ne revient.
   const passe = reprise === 0 ? 0 : depart;
+  const joueur = creerJoueur(heros, depart, options.arme ?? 0);
+  if (options.cadeau) {
+    joueur.fusil = options.cadeau.fusil;
+    joueur.resteFusil = joueur.dureeFusil = options.cadeau.secondes * 60;
+  }
   return {
     niveau,
     phase: 'jeu',
@@ -71,7 +81,7 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
     coulee: null,
     camera: Math.max(0, depart - 60),
     largeurVue: borner(options.largeurVue ?? 640, LARGEUR_VUE.min, LARGEUR_VUE.max),
-    joueur: creerJoueur(heros, depart, options.arme ?? 0),
+    joueur,
     ennemis: [],
     tirs: [],
     obstacles: niveau.obstacles
@@ -126,7 +136,25 @@ export function reprendre(m: Monde): Monde {
   neuf.score = m.score;
   neuf.legumes = m.legumes;
   neuf.chutes = m.chutes;
+  // Une arme ramassée est perdue, celle d'une caisse revient avec le temps qu'il lui restait.
+  mettreFusilDeCote(m.joueur);
+  neuf.joueur.fusilCadeau = m.joueur.fusilCadeau;
+  sortirFusilCadeau(neuf.joueur);
   return neuf;
+}
+
+/** Avant de prendre une arme par terre : celle d'une caisse, qui dure plus longtemps, attend. */
+export function mettreFusilDeCote(j: Joueur): void {
+  if (j.fusil && j.dureeFusil !== DUREE_FUSIL)
+    j.fusilCadeau = { fusil: j.fusil, reste: j.resteFusil, duree: j.dureeFusil };
+}
+/** L'arme en main est finie : celle de la caisse revient, sinon l'arme du héros. */
+export function sortirFusilCadeau(j: Joueur): void {
+  const c = j.fusilCadeau;
+  j.fusil = c?.fusil ?? null;
+  j.resteFusil = c?.reste ?? 0;
+  j.dureeFusil = c?.duree ?? DUREE_FUSIL;
+  j.fusilCadeau = null;
 }
 
 /** Le bout du canon, héros et arme tournés comme ils le sont. */
