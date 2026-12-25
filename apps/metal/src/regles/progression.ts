@@ -8,12 +8,12 @@ import {
 import type { Heros } from './reglages';
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
-import { LEGUMES_MEDAILLE } from './reglages';
+import { SERRE } from './serre';
 import { creerMonde } from './monde';
 import type { Monde } from './types';
 
 /** Les niveaux déjà jouables ; les autres sont fermés sur la carte. */
-export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = { potager: JARDIN };
+export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = { potager: JARDIN, serre: SERRE };
 
 export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({
   id,
@@ -41,11 +41,14 @@ export function scoreTotal(partie: PartieMetal): number {
   return Math.max(finis, partie.enCours?.score ?? 0);
 }
 
+/** L'arme grandit d'un cran par boss battu, et le garde partout, même dans les anciens niveaux. */
+export const forceArme = (partie: PartieMetal): number => Object.keys(partie.niveaux).length;
+
 export function medaillesGagnees(m: Monde): MedailleMetal[] {
   const gagne: Record<MedailleMetal, boolean> = {
     fini: m.phase === 'gagne',
     sansChute: m.chutes === 0,
-    legumes: m.legumes >= LEGUMES_MEDAILLE,
+    legumes: m.legumes >= m.niveau.medaille,
   };
   return MEDAILLES_METAL.filter((x) => gagne.fini && gagne[x]);
 }
@@ -78,6 +81,7 @@ export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number)
   const m = creerMonde(partie.heros, {
     niveau: terrain,
     graine,
+    arme: forceArme(partie),
     reprise: Math.min(c?.reprise ?? 0, terrain.reprises.length - 1),
   });
   if (c) {

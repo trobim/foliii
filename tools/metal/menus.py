@@ -3,7 +3,7 @@
     python3 tools/metal/menus.py <dossier popcorn-metal des fichiers du projet> apps/metal/src/menus/images
 
 Fonds et objets : planches Gemini MS7-* (dossier planches). Portraits, vignettes et icônes :
-découpés dans les rendus de menus validés par Fabio (PM-7c, PM-8b, PM-9b).
+découpés dans les rendus de menus validés par Fabio (PM-7c, PM-8b, PM-9b, NV-2).
 Demande Pillow et numpy.
 """
 
@@ -81,6 +81,8 @@ parties = rendu("PM-9b-parties")
 sauver(parties.crop((166, 194, 412, 374)), "portrait-popcorn")
 sauver(parties.crop((573, 194, 819, 374)), "portrait-chocolat")
 sauver(parties.crop((166, 448, 442, 572)), "vue-potager")
+serre = rendu("NV-2-serre").crop((300, 90, 980, 396))
+sauver(serre.resize((276, 124), Image.Resampling.LANCZOS), "vue-serre")
 fiches = rendu("PM-8b-heros")
 sauver(fiches.crop((808, 366, 958, 528)), "ombre-1")
 sauver(fiches.crop((1101, 366, 1251, 528)), "ombre-2")

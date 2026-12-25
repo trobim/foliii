@@ -5,7 +5,7 @@ import { HEROS, LARGEUR_VUE, OBSTACLES, SOL } from './reglages';
 import type { Joueur, Monde } from './types';
 import { RIEN } from './types';
 
-function creerJoueur(heros: Heros, x: number): Joueur {
+function creerJoueur(heros: Heros, x: number, arme: number): Joueur {
   return {
     heros,
     x,
@@ -22,6 +22,8 @@ function creerJoueur(heros: Heros, x: number): Joueur {
     vie: HEROS[heros].vie,
     invincible: 60,
     rage: 0,
+    arme,
+    tirsFaits: 0,
     attenteTir: 0,
     depuisTir: 999,
     bonus: 0,
@@ -35,6 +37,7 @@ export interface OptionsMonde {
   graine?: number;
   reprise?: number;
   niveau?: Niveau;
+  arme?: number;
 }
 
 /** Une partie neuve, ou qui repart d'un point de reprise du niveau. */
@@ -53,7 +56,7 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
     prochainId: 1,
     camera: Math.max(0, depart - 60),
     largeurVue: borner(options.largeurVue ?? 640, LARGEUR_VUE.min, LARGEUR_VUE.max),
-    joueur: creerJoueur(heros, depart),
+    joueur: creerJoueur(heros, depart, options.arme ?? 0),
     ennemis: [],
     tirs: [],
     obstacles: niveau.obstacles
@@ -67,6 +70,7 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
         contenu: o.contenu,
         touche: 0,
       })),
+    plateformes: niveau.plateformes.map((p) => ({ verre: false, ...p, casse: 0 })),
     bonus: [],
     apparitionsFaites: niveau.apparitions.filter((a) => a.x < passe).length,
     arenesFaites: niveau.arenes.filter((a) => a.x < passe).length,
@@ -88,6 +92,7 @@ export function reprendre(m: Monde): Monde {
     largeurVue: m.largeurVue,
     graine: m.alea,
     reprise: m.reprise,
+    arme: m.joueur.arme,
   });
   neuf.t = m.t;
   neuf.score = m.score;

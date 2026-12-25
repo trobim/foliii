@@ -128,3 +128,33 @@ test('Popcorn Metal : au doigt, le plein écran commence dès le titre', async (
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
   expect(await plein()).toBe(true);
 });
+
+test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ page }) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.evaluate(() => {
+    const partie = {
+      id: '11111111-1111-4111-8111-111111111111',
+      heros: 'popcorn',
+      joue: 90,
+      niveaux: { potager: { medailles: ['fini'], score: 9000 } },
+      enCours: null,
+    };
+    const place = { revision: 0, majLe: 1, aEnvoyer: false, idServeur: null, partie };
+    localStorage.setItem(
+      'popcorn-metal.parties.appareil',
+      JSON.stringify({ places: [place, null, null] }),
+    );
+  });
+  await page.reload();
+  await bouton(page, 'CONTINUER').click();
+  await expect(bouton(page, /SERRE/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#lieu')).toContainText('Brocolosse');
+  await expect(bouton(page, /GROTTE/)).toBeDisabled();
+  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/metal-serre.png' });
+  expect(erreurs).toEqual([]);
+});

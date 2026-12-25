@@ -1,4 +1,4 @@
-import type { Evenement } from './regles';
+import { ENNEMIS, type Evenement } from './regles';
 
 /**
  * Tous les sons sont fabriqués par le navigateur (aucun fichier) : musique et riffs composés pour
@@ -23,7 +23,19 @@ const JARDIN: Riff = {
   caisse: [4, 12],
   grosse: [0, 3, 6, 8, 11],
 };
-const TANK: Riff = {
+/** La serre : plus lourd et plus lent, avec un ricanement en haut du manche. */
+const SERRE: Riff = {
+  double: 60 / 132 / 4,
+  notes: [
+    ...[0, null, null, 0, 1, null, 0, null, 6, null, 5, null, 1, null, 0, null],
+    ...[0, null, null, 0, 1, null, 0, null, 8, 7, 6, 5, 4, null, 3, null],
+    ...[0, null, null, 0, 1, null, 0, null, 6, null, 5, null, 1, null, 0, null],
+    ...[3, null, null, 3, 4, null, 3, null, -2, -1, 0, 1, 12, null, 11, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 7, 8, 10],
+};
+const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
     ...[0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0, 1, 6, null, 5, null],
@@ -33,6 +45,9 @@ const TANK: Riff = {
   grosse: [0, 2, 4, 6, 8, 10, 12, 14],
 };
 const SOLO = [24, 27, 29, 30, 31, 34, 36, 39, 36, 39, 41, 43];
+
+const RIFFS = { potager: JARDIN, serre: SERRE, boss: BOSS };
+export type Musique = keyof typeof RIFFS;
 
 export class Sons {
   private ctx: AudioContext | null = null;
@@ -87,8 +102,8 @@ export class Sons {
     if (this.ctx) this.musique.gain.value = this.sansMusique ? 0 : VOLUME_MUSIQUE;
   }
 
-  jouerMusique(quoi: 'jardin' | 'tank' | null): void {
-    const riff = quoi === 'jardin' ? JARDIN : quoi === 'tank' ? TANK : null;
+  jouerMusique(quoi: Musique | null): void {
+    const riff = quoi && RIFFS[quoi];
     if (riff === this.riff) return;
     this.riff = riff;
     this.pas = 0;
@@ -199,7 +214,7 @@ export class Sons {
         }
         break;
       case 'tirEnnemi':
-        if (e.quoi === 'pois') this.onde('square', 880, 330, t, 0.07, 0.1, s);
+        if (e.quoi === 'pois' || e.quoi === 'bulbe') this.onde('square', 880, 330, t, 0.07, 0.1, s);
         else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
           this.souffle(t, 0.2, 700, 0.5, s);
@@ -212,7 +227,21 @@ export class Sons {
         // Splotch de purée.
         this.souffle(t, 0.2, 1400, 0.5, s, 'lowpass', 180);
         this.onde('sine', 300, 70, t, 0.13, 0.4, s);
-        if (e.quoi === 'tank') for (let i = 0; i < 6; i++) this.boum(t + i * 0.16, 1);
+        if (ENNEMIS[e.quoi].boss) for (let i = 0; i < 6; i++) this.boum(t + i * 0.16, 1);
+        break;
+      case 'bouclier':
+        // Le couvercle sonne comme une cloche fêlée.
+        this.onde('square', e.casse ? 520 : 1240, e.casse ? 130 : 1180, t, 0.09, 0.09, s);
+        if (e.casse) this.souffle(t, 0.25, 3200, 0.5, s);
+        break;
+      case 'frappe':
+        this.boum(t, 0.6);
+        break;
+      case 'fissure':
+      case 'verre':
+        for (let i = 0; i < (e.type === 'verre' ? 7 : 2); i++)
+          this.onde('triangle', 2200 + i * 370, 1500 + i * 210, t + i * 0.03, 0.07, 0.14, s);
+        if (e.type === 'verre') this.souffle(t, 0.22, 6400, 0.35, s, 'highpass');
         break;
       case 'casse':
         this.souffle(t, 0.16, 1100, 0.6, s);

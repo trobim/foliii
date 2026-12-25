@@ -4,8 +4,9 @@ import {
   creerMonde,
   estOuvert,
   finir,
+  forceArme,
   fusionner,
-  LEGUMES_MEDAILLE,
+  JARDIN,
   medaillesGagnees,
   niveauActuel,
   noter,
@@ -27,13 +28,13 @@ const gagne = (options: Partial<Monde> = {}): Monde => ({
 describe('la progression', () => {
   it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {
     expect(medaillesGagnees(gagne())).toEqual(['fini']);
-    expect(medaillesGagnees(gagne({ chutes: 0, legumes: LEGUMES_MEDAILLE }))).toHaveLength(3);
+    expect(medaillesGagnees(gagne({ chutes: 0, legumes: JARDIN.medaille }))).toHaveLength(3);
     expect(medaillesGagnees(gagne({ phase: 'perdu', chutes: 0 }))).toEqual([]);
   });
 
   it('garde le meilleur score et les citrouilles d’avant', () => {
     let p = finir(partie, 'potager', gagne({ chutes: 0, score: 900 }));
-    p = finir(p, 'potager', gagne({ legumes: LEGUMES_MEDAILLE, score: 300 }));
+    p = finir(p, 'potager', gagne({ legumes: JARDIN.medaille, score: 300 }));
     expect(p.niveaux.potager).toEqual({ medailles: ['fini', 'sansChute', 'legumes'], score: 900 });
     expect(scoreTotal(p)).toBe(900);
   });
@@ -52,8 +53,12 @@ describe('la progression', () => {
   it('n’ouvre que les niveaux qui existent', () => {
     const p = finir(partie, 'potager', gagne());
     expect(estOuvert(partie, 'potager')).toBe(true);
-    expect(estOuvert(p, 'serre')).toBe(false);
-    expect(niveauActuel(p)).toBe('potager');
+    expect(estOuvert(partie, 'serre')).toBe(false);
+    expect(estOuvert(p, 'serre')).toBe(true);
+    // Un boss battu : l'arme est meilleure partout, même en rejouant le potager.
+    expect(forceArme(p)).toBe(1);
+    expect(ouvrir(p, 'potager', 1).joueur.arme).toBe(1);
+    expect(niveauActuel(p)).toBe('serre');
   });
 
   it('fusionner ne perd rien, même quand un côté n’a pas fini le niveau', () => {

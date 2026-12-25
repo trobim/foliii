@@ -1,5 +1,5 @@
 import type { Evenement, TypeEnnemi } from '../regles';
-import { SOL } from '../regles';
+import { ENNEMIS, SOL } from '../regles';
 import type { NomSprite, Planches } from './sprites';
 import { poser } from './sprites';
 
@@ -29,11 +29,19 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   pois: ['#8be04a', '#4fae2c', '#d3f58a', '#ff9a2e'],
   tomate: ['#ff8a2e', '#ffc23e', '#ff6a1f', '#ffe08a'],
   tank: ['#ffb84d', '#f08a24', '#ffe08a', '#8a7a70'],
+  piment: ['#ff8a2e', '#ffc23e', '#ffe08a', '#8be04a'],
+  aubergine: ['#b48ae0', '#f3ecc0', '#8f63c4', '#e2f0a0'],
+  oignon: ['#ffe9b8', '#ffc865', '#fff6dc', '#e39a3a'],
+  brocolosse: ['#8be04a', '#4fae2c', '#d3f58a', '#2f7a2a'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
   pois: 'pois-aie',
   tank: 'tank-epave',
+  piment: 'piment-aie',
+  aubergine: 'aubergine-aie',
+  oignon: 'oignon-aie',
+  brocolosse: 'brocolosse-frappe',
 };
 const MAX = 420;
 
@@ -99,19 +107,34 @@ export class Particules {
         this.jet(e.x, e.y, 16, 5, ['#ffb84d', '#ff6a1f', '#ffe08a', '#fff6dc']);
         break;
       case 'ecrase': {
-        const tank = e.quoi === 'tank';
+        const boss = ENNEMIS[e.quoi].boss !== undefined;
         const reste = RESTES[e.quoi];
         if (reste) {
           const a = this.anim('reste', e.x, SOL + 4);
           a.sprite = reste;
-          if (tank) a.duree = Infinity;
+          if (boss) a.duree = Infinity;
+          // Brocolosse finit aplati, comme une purée de gratin.
+          if (e.quoi === 'brocolosse') a.echelle = 0.62;
         }
-        this.anim('explosion', e.x, e.y, tank ? 2.2 : 0.62);
-        this.jet(e.x, e.y, tank ? 90 : 20, tank ? 9 : 4.4, PUREE[e.quoi]);
+        this.anim('explosion', e.x, e.y, boss ? 2.2 : 0.62);
+        this.jet(e.x, e.y, boss ? 90 : 20, boss ? 9 : 4.4, PUREE[e.quoi]);
         break;
       }
       case 'casse':
         this.jet(e.x, e.y, 16, 4, ['#a8662e', '#d08a45', '#6e5230']);
+        break;
+      case 'bouclier':
+        this.jet(e.x, e.y, e.casse ? 22 : 3, e.casse ? 5 : 2.4, ['#e6ecf2', '#9aa6b4', '#ffe08a']);
+        break;
+      case 'frappe':
+        this.jet(e.x, e.y - 4, 14, 3.6, ['#c9d39a', '#8b9a6c', '#e8e2c8']);
+        break;
+      case 'fissure':
+        this.jet(e.x, e.y, 5, 1.6, ['#e8ffff', '#9fd6d8']);
+        break;
+      case 'verre':
+        for (let i = 0; i < 5; i++)
+          this.jet(e.x + (i - 2) * (e.l / 5), e.y, 7, 2.6, ['#e8ffff', '#9fd6d8', '#5b7f86']);
         break;
       case 'saut':
       case 'atterrit':
@@ -156,7 +179,7 @@ export class Particules {
     for (const a of this.anims) {
       if (a.genre === 'reste') {
         if (a.duree === Infinity || a.t < 20 || a.t % 4 < 2)
-          poser(ctx, p, a.sprite!, a.x, a.y, { retourne: true });
+          poser(ctx, p, a.sprite!, a.x, a.y, { retourne: true, echelleY: a.echelle });
       } else if (a.genre === 'explosion') {
         const n = Math.min(6, 1 + Math.floor(a.t / (a.t < 15 ? 4 : 6)));
         if (a.t < 16) eclairer(a.x, a.y, 190 * a.echelle);

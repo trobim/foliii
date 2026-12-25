@@ -1,7 +1,7 @@
 import { MEDAILLES_METAL, NIVEAUX_METAL } from '@foliii/protocol';
 import type { MedailleMetal, NiveauMetal, PartieMetal } from '@foliii/protocol';
 import type { Heros, Monde } from '../regles';
-import { estOuvert, FORCES, LEGUMES_MEDAILLE, niveauActuel, NIVEAUX, scoreTotal } from '../regles';
+import { estOuvert, FORCES, niveauActuel, NIVEAUX, scoreTotal } from '../regles';
 
 /**
  * Le contenu des menus, en HTML. Tout vient du jeu (noms fixes, nombres) : aucun texte écrit par
@@ -28,10 +28,16 @@ const LIEUX: Record<NiveauMetal, string> = {
   frigo: 'FRIGO',
   volcan: 'VOLCAN',
 };
-const MEDAILLES: Record<MedailleMetal, string> = {
-  fini: 'Tank en purée',
-  sansChute: 'Zéro chute',
-  legumes: `${LEGUMES_MEDAILLE} légumes`,
+/** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
+const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
+  potager: {
+    phrase: 'Le jardin hanté. Un tank-patate garde la sortie.',
+    fini: 'Tank en purée',
+  },
+  serre: {
+    phrase: 'La serre brûle, les vitres cassent, et Brocolosse a faim.',
+    fini: 'Brocoli en gratin',
+  },
 };
 
 const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
@@ -115,17 +121,31 @@ export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal): string {
 export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
   if (partie.enCours?.niveau === niveau) return 'Ton héros t’attend au dernier point de reprise.';
   const finis = partie.niveaux[niveau];
-  if (!finis) return 'Le jardin hanté. Un tank-patate garde la sortie.';
+  if (!finis) return NIVEAU[niveau]?.phrase ?? '';
   return `Record : ${nombre(finis.score)}`;
 }
 
-export function htmlMedailles(gagnees: readonly MedailleMetal[]): string {
-  return MEDAILLES_METAL.map((m) => {
-    const oui = gagnees.includes(m);
+export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): string {
+  const { id, medaille } = m.niveau;
+  const noms: Record<MedailleMetal, string> = {
+    fini: NIVEAU[id]?.fini ?? 'Niveau fini',
+    sansChute: 'Zéro chute',
+    legumes: `${medaille} légumes`,
+  };
+  return MEDAILLES_METAL.map((quoi) => {
+    const oui = gagnees.includes(quoi);
     return `<li class="${oui ? 'gagnee' : ''}">
       <img src="${image(oui ? 'citrouille' : 'citrouille-eteinte')}" alt="${oui ? 'Gagnée' : 'Pas encore'} : " />
-      ${MEDAILLES[m]}</li>`;
+      ${noms[quoi]}</li>`;
   }).join('');
+}
+
+/** Ce que gagne le héros quand il bat un boss pour la première fois. */
+export function phraseArme(heros: Heros, force: number): string {
+  if (force > 1) return 'Ton arme tire encore plus de gros coups !';
+  return heros === 'popcorn'
+    ? 'Nouveau : du popcorn géant au caramel !'
+    : 'Nouveau : une roquette géante tous les 3 tirs !';
 }
 
 export function htmlBilan(m: Monde): string {

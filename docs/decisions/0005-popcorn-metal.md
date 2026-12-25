@@ -10,7 +10,7 @@ Date : 25 décembre 2026.
 - Pas de moteur de jeu : une toile 2D de 360 pixels de haut, agrandie sans flou. Le jeu pèse environ 1 Mo, images des menus comprises, et tourne sans carte graphique. À revoir si un niveau demande des effets qu'une toile 2D ne sait pas faire.
 - Les règles (`src/regles`) sont pures : 60 pas par seconde, hasard à graine, commandes en entrée. Un robot finit le niveau dans les tests avec les deux héros.
 - Éclats en purée orange, verte ou jaune, jamais rouge sombre. Une chute fait repartir du dernier point de reprise, score gardé.
-- Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-metal/planches` ; `tools/metal/decouper.py` en fait l'atlas.
+- Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-metal/planches` ; `tools/metal/decouper.py` en fait l'atlas commun, `tools/metal/serre.py` celui de la serre (outils partagés : `tools/metal/planches.py`).
 - `tools/metal/menus.py` prépare les images des menus, à partir des rendus validés par Fabio (PM-7c à PM-12) et des planches MS7.
 
 **Parties sauvegardées** (demande de Fabio : plusieurs parties, plusieurs héros)
@@ -20,4 +20,12 @@ Date : 25 décembre 2026.
 - Une partie se note à chaque point de reprise et à la fin du niveau. Trois citrouilles par niveau : le finir, sans chute, en écrasant 30 légumes.
 - Pas de classement pour l'instant : le serveur vérifie la forme et les bornes d'une partie, pas la vérité du score. À revoir avant de comparer des joueurs.
 
-**Essayer vite** : `/metal/?reprise=4` commence devant le tank, `/metal/?robot` laisse le robot jouer. Rien n'est sauvegardé dans ces deux modes.
+## Ajouter un niveau
+
+1. Règles : un `Niveau` (voir `regles/serre.ts`), ses légumes dans `reglages.ts` et `ennemis.ts`, son boss dans `boss.ts` ; l'inscrire dans `NIVEAUX` (`progression.ts`). Les tests font finir chaque niveau par le robot, avec les deux héros et trois tailles d'écran.
+2. Dessin : un script de découpe, un atlas à part chargé à l'entrée du niveau (`EN_PLUS` dans `rendu/sprites.ts`), un `Theme` inscrit dans `themes.ts`, une musique dans `sons.ts`.
+3. Menus : phrase et citrouille dans `menus/index.ts`, vignette `vue-<niveau>.webp`.
+
+La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss plus solide) et l'arme aussi : chaque boss battu la renforce pour de bon (`forceArme`, `GROS_TIR`), sans rien stocker de plus, car elle se déduit des niveaux finis.
+
+**Essayer vite** : `/metal/?niveau=serre&reprise=5` commence devant Brocolosse, `/metal/?reprise=4` devant le tank, `/metal/?robot` laisse le robot jouer. Rien n'est sauvegardé dans ces modes.

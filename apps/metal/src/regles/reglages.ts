@@ -3,7 +3,8 @@
  * simulation (60 par seconde).
  */
 export type Heros = 'popcorn' | 'chocolat';
-export type TypeEnnemi = 'patate' | 'pois' | 'tomate' | 'tank';
+export type TypeEnnemi =
+  'patate' | 'pois' | 'tomate' | 'tank' | 'piment' | 'aubergine' | 'oignon' | 'brocolosse';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -30,8 +31,6 @@ export const HEROS: Record<Heros, ReglageHeros> = {
   popcorn: { vitesse: 2.5, saut: 6.9, sauts: 2, vie: 8, cadence: 6, cadenceBonus: 6 },
   chocolat: { vitesse: 2.05, saut: 7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
 };
-/** Légumes à écraser dans un niveau pour la troisième citrouille (le jardin en compte 38). */
-export const LEGUMES_MEDAILLE = 30;
 /** Points forts montrés sur la page des héros, de 1 à 5 (à accorder avec HEROS et les armes). */
 export const FORCES: Record<Heros, { vie: number; vitesse: number; force: number }> = {
   popcorn: { vie: 3, vitesse: 4, force: 3 },
@@ -82,6 +81,14 @@ export const ROQUETTE = {
   rayon: 48,
   duree: 90,
 };
+/**
+ * Chaque boss battu améliore l'arme pour de bon : un tir sur `tous` devient énorme, puis de plus en
+ * plus souvent.
+ */
+export const GROS_TIR = {
+  popcorn: { tous: 5, degats: 3 },
+  chocolat: { tous: 3, degats: 8, souffle: 5, rayon: 72 },
+};
 export const RAGE = { max: 100, parDegat: 1.3, degats: 14, rayon: 330, invincible: 60 };
 
 export interface ReglageEnnemi {
@@ -89,16 +96,49 @@ export interface ReglageEnnemi {
   l: number;
   h: number;
   points: number;
+  /** Un boss finit le niveau ; `garde` : à quelle distance devant lui le héros est repoussé. */
+  boss?: { garde: number };
 }
 export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   patate: { vie: 3, l: 28, h: 36, points: 100 },
   pois: { vie: 5, l: 24, h: 48, points: 150 },
   tomate: { vie: 2, l: 30, h: 32, points: 120 },
-  tank: { vie: 190, l: 132, h: 84, points: 5000 },
+  tank: { vie: 190, l: 132, h: 84, points: 5000, boss: { garde: 58 } },
+  piment: { vie: 2, l: 30, h: 26, points: 130 },
+  aubergine: { vie: 7, l: 34, h: 54, points: 250 },
+  oignon: { vie: 4, l: 32, h: 38, points: 160 },
+  brocolosse: { vie: 270, l: 104, h: 116, points: 8000, boss: { garde: 56 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
 export const TOMATE = { vitesse: 2.3, portee: 46, meche: 34, rayon: 52, degatsLegumes: 4 };
+/** Vole au-dessus de la mêlée, tremble, puis pique droit sur le héros. */
+export const PIMENT = { altitude: 150, vitesse: 1.7, portee: 170, pause: 70, elan: 28, pique: 4.4 };
+/** Son couvercle arrête les tirs de face : on le casse, ou on passe derrière elle. */
+export const AUBERGINE = {
+  bouclier: 9,
+  vitesse: 0.75,
+  portee: 66,
+  elan: 30,
+  repos: 60,
+  demiTour: 45,
+};
+export const OIGNON = { portee: 460, pause: 120, visee: 34, gravite: 0.13, elan: 5.6 };
+export const BROCOLOSSE = {
+  repos: 58,
+  visee: 48,
+  recul: 1.5,
+  gravite: 0.13,
+  /** Onde de choc au ras du sol, à sauter. */
+  onde: 3.7,
+  ecartOndes: 62,
+  main: [50, 104] as const,
+};
+export const ONDE = { h: 20 };
+/** Jets de gaz de la serre : ils crachotent, brûlent, s'éteignent. */
+export const FLAMME = { periode: 210, alerte: 45, duree: 70, l: 26, h: 84 };
+/** Les vitres craquent sous les pattes, tombent, puis reviennent. */
+export const VERRE = { tient: 48, revient: 260 };
 export const TANK = {
   repos: 55,
   visee: 45,

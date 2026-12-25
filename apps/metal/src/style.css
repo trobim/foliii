@@ -455,6 +455,9 @@ dl {
 .potager .rond {
   background-image: url('./menus/images/vue-potager.webp');
 }
+.serre:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-serre.webp');
+}
 .niveau[aria-pressed='true'] .rond {
   box-shadow:
     inset 0 0 0 5px var(--feu-clair),

@@ -1,4 +1,6 @@
-import { SOL } from './reglages';
+import { trouverBoss } from './boss';
+import { avantFlamme } from './pieges';
+import { ENNEMIS, SOL } from './reglages';
 import type { Commande, Monde } from './types';
 import { RIEN } from './types';
 
@@ -16,13 +18,13 @@ export function robot(m: Monde): Commande {
   const saute = (): void => {
     c.saut = !m.avant.saut || (j.vy < 0 && !j.auSol);
   };
-  if (j.rage >= 100 && (cibles.length > 2 || cible?.type === 'tank')) c.solo = !m.avant.solo;
+  if (j.rage >= 100 && (cibles.length > 2 || trouverBoss(m))) c.solo = !m.avant.solo;
   if (!cible) {
     c.droite = true;
   } else {
     const ecart = cible.x - j.x;
     const face = ecart > 0 ? 1 : -1;
-    const loin = cible.type === 'tank' ? 200 : cible.type === 'tomate' ? 130 : 95;
+    const loin = ENNEMIS[cible.type].boss ? 200 : cible.type === 'tomate' ? 130 : 95;
     if (Math.abs(ecart) > loin + 40) c[face > 0 ? 'droite' : 'gauche'] = true;
     else if (
       Math.abs(ecart) < loin - 30 &&
@@ -66,6 +68,17 @@ export function robot(m: Monde): Commande {
         c.gauche = !c.droite;
       }
     } else if (dans > 0 && dans < 17 && Math.abs(t.y - (j.y - 25)) < 36) saute();
+    else if (t.type === 'onde' && dans > 0 && dans < 15) saute();
+  }
+  // Un jet de gaz : on attend qu'il s'éteigne, et on ne s'arrête jamais dessus.
+  for (const f of m.niveau.flammes ?? []) {
+    const sens = c.droite ? 1 : c.gauche ? -1 : 0;
+    const devant = (f.x - j.x) * (sens || 1);
+    if (Math.abs(f.x - j.x) < 30 && avantFlamme(m, f) < 60) {
+      c.droite = f.x <= j.x;
+      c.gauche = !c.droite;
+    } else if (sens !== 0 && devant > 0 && devant < 62 && avantFlamme(m, f) < 60)
+      c.droite = c.gauche = false;
   }
   // Un obstacle devant : on saute, en tirant dessus.
   if (m.obstacles.some((o) => o.x > j.x && o.x - j.x < 60 && j.y > SOL - o.h)) {

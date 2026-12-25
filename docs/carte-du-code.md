@@ -54,8 +54,8 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 
 ## Popcorn Metal (`apps/metal`, un jeu à part)
 
-- Règles pures et chiffres : `apps/metal/src/regles/reglages.ts` (tous les réglages), `apps/metal/src/regles/niveau.ts` (le niveau), `apps/metal/src/regles/avancer.ts` (héros, tirs, caméra), `apps/metal/src/regles/ennemis.ts`, `apps/metal/src/regles/robot.ts` (joueur automatique des tests).
-- Dessin : `apps/metal/src/rendu/peintre.ts`, `apps/metal/src/rendu/hud.ts`, `apps/metal/src/rendu/decor.ts` (plans de la parallaxe).
+- Règles pures et chiffres : `apps/metal/src/regles/reglages.ts` (tous les réglages), `apps/metal/src/regles/niveau.ts` (niveau 1), `apps/metal/src/regles/serre.ts` (niveau 2), `apps/metal/src/regles/boss.ts`, `apps/metal/src/regles/pieges.ts` (vitres, jets de gaz), `apps/metal/src/regles/avancer.ts` (héros, tirs, caméra), `apps/metal/src/regles/ennemis.ts`, `apps/metal/src/regles/robot.ts` (joueur automatique des tests).
+- Dessin : `apps/metal/src/rendu/peintre.ts`, `apps/metal/src/rendu/hud.ts`, `apps/metal/src/rendu/themes.ts` (le décor de chaque niveau : `apps/metal/src/rendu/decorJardin.ts`, `apps/metal/src/rendu/decorSerre.ts`), `apps/metal/src/rendu/sprites.ts` (atlas).
 - Commandes : `apps/metal/src/entrees/tactile.ts`, `apps/metal/src/entrees/clavier.ts`, `apps/metal/src/entrees/manette.ts`. Sons : `apps/metal/src/sons.ts`. Écrans et boucle : `apps/metal/src/main.ts`.
 - Menus : `apps/metal/src/menus/index.ts` (contenu), `apps/metal/index.html`, `apps/metal/src/style.css`. Citrouilles, niveaux ouverts, reprise : `apps/metal/src/regles/progression.ts`.
 - Parties sauvegardées : `apps/metal/src/parties/index.ts` (appareil et synchro), `apps/metal/src/parties/serveur.ts` (session et appels), `packages/protocol/src/metal.ts`, `apps/api/src/routes/metal.ts`, `supabase/migrations/20261225120000_metal_parties.sql`.

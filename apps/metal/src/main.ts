@@ -14,6 +14,7 @@ import {
   htmlParties,
   image as imageMenu,
   NOMS,
+  phraseArme,
   phraseCarte,
 } from './menus';
 import { Parties } from './parties';
@@ -22,11 +23,13 @@ import {
   avancer,
   borner,
   creerMonde,
+  estOuvert,
   finir,
+  forceArme,
   HAUTEUR_VUE,
-  JARDIN,
   LARGEUR_VUE,
   medaillesGagnees,
+  NIVEAUX,
   niveauActuel,
   noter,
   nouvellePartie,
@@ -35,13 +38,14 @@ import {
   reprendre,
   RIEN,
   robot,
+  trouverBoss,
 } from './regles';
 import piedsPopcorn from './rendu/images/popcorn.png';
 import piedsChocolat from './rendu/images/chocolat.png';
 import { Peintre } from './rendu/peintre';
 import { chargerPlanches } from './rendu/sprites';
 import { Sons } from './sons';
-import type { NiveauMetal, PartieMetal } from '@foliii/protocol';
+import { NIVEAUX_METAL, type NiveauMetal, type PartieMetal } from '@foliii/protocol';
 
 type Ecran =
   | 'chargement'
@@ -56,10 +60,11 @@ type Ecran =
   | 'perdu'
   | 'gagne';
 const PAS_MS = 1000 / 60;
-/** Adresses d'essai : ?reprise=4 commence au tank, ?robot laisse le robot jouer. */
+/** Adresses d'essai : ?niveau=serre&reprise=5 commence au boss, ?robot laisse le robot jouer. */
 const essai = new URLSearchParams(location.search);
 /** Une partie d'essai ne s'enregistre pas. */
-const BROUILLON = essai.has('reprise') || essai.has('robot');
+const BROUILLON = ['niveau', 'reprise', 'robot'].some((e) => essai.has(e));
+const niveauEssai = NIVEAUX_METAL.find((n) => n === essai.get('niveau') && n in NIVEAUX);
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const PIEDS: Record<Heros, string> = { popcorn: piedsPopcorn, chocolat: piedsChocolat };
@@ -157,9 +162,10 @@ function aller(vers: Ecran): void {
   }
   montrer();
   if (vers !== 'jeu')
-    sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'jardin');
+    sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
-  boutons()[0]?.focus({ preventScroll: true });
+  const choisi = document.querySelector<HTMLElement>('.carte:not([hidden]) [aria-pressed=true]');
+  (choisi ?? boutons()[0])?.focus({ preventScroll: true });
 }
 
 const partie = (): PartieMetal | null => parties.trouver(courante);
@@ -185,10 +191,14 @@ function montrer(): void {
     $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu);
     $('#lieu').textContent = phraseCarte(p, niveauVu);
     $('.carte [data-fait=recommencer]').hidden = p.enCours?.niveau !== niveauVu;
+    // On prend de l'avance : les dessins du niveau arrivent pendant qu'on regarde la carte.
+    peintre.preparer(niveauVu).catch(() => undefined);
   } else if (ecran === 'options') {
     montrerOptions();
   } else if (ecran === 'gagne') {
-    $('#medailles').innerHTML = htmlMedailles(medaillesGagnees(monde));
+    $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
+    $('#butin').textContent = p && butin ? phraseArme(p.heros, forceArme(p)) : '';
+    $('[data-fait=suivant]').hidden = !niveauSuivant();
     $('#bilan').innerHTML = htmlBilan(monde);
     $<HTMLImageElement>('#vainqueur').src = imageMenu(`${monde.joueur.heros}-victoire`);
   }
@@ -251,15 +261,45 @@ function lancerDemo(): void {
   ajuster();
 }
 
-function jouer(): void {
+/** Le niveau d'après, s'il existe et vient de s'ouvrir. */
+function niveauSuivant(): NiveauMetal | undefined {
   const p = partie();
-  if (!p) return aller('titre');
+  const n = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(niveauVu) + 1];
+  return p && n && estOuvert(p, n) ? n : undefined;
+}
+
+let prepare = false;
+async function jouer(): Promise<void> {
+  if (prepare) return;
+  if (!partie()) return aller('titre');
+  if (niveauEssai) niveauVu = niveauEssai;
+  const depuis = ecran;
+  prepare = true;
+  try {
+    await peintre.preparer(niveauVu);
+  } catch {
+    // Plus de réseau : la carte reste là, on peut réessayer.
+    if (ecran !== 'carte') aller('carte');
+    $('#lieu').textContent = 'Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.';
+    return;
+  } finally {
+    prepare = false;
+  }
+  // Pendant le chargement, le joueur a pu partir ailleurs, ou sa partie disparaître.
+  const p = partie();
+  if (ecran !== depuis || !p) return;
   demo = false;
   pasJoues = 0;
   const graine = Math.floor(Math.random() * 1e9);
   const reprise = Number(essai.get('reprise'));
-  monde = reprise
-    ? creerMonde(p.heros, { graine, reprise: borner(reprise, 0, JARDIN.reprises.length - 1) })
+  monde = BROUILLON
+    ? creerMonde(p.heros, {
+        niveau: NIVEAUX[niveauVu]!,
+        graine,
+        // Comme si les niveaux d'avant étaient finis.
+        arme: NIVEAUX_METAL.indexOf(niveauVu),
+        reprise: borner(reprise, 0, NIVEAUX[niveauVu]!.reprises.length - 1),
+      })
     : ouvrir(p, niveauVu, graine);
   peintre.vider();
   ajuster();
@@ -271,7 +311,7 @@ function ouvrirPartie(): void {
   const p = partie();
   if (!p?.enCours) return aller('carte');
   niveauVu = p.enCours.niveau;
-  jouer();
+  void jouer();
 }
 
 function rangerTemps(): void {
@@ -327,10 +367,14 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     if (courante) parties.modifier(courante, (p) => ({ ...p, heros: herosVu }));
     aller(origine);
   },
-  jouer,
+  jouer: () => void jouer(),
+  suivant: () => {
+    niveauVu = niveauSuivant() ?? niveauVu;
+    void jouer();
+  },
   recommencer: () => {
     if (courante) parties.modifier(courante, (p) => ({ ...p, enCours: null }));
-    jouer();
+    void jouer();
   },
   retour: () => aller(ecran === 'parties' ? 'titre' : origine),
   partir: () => {
@@ -486,6 +530,8 @@ function manette(): Commande {
 
 let avant = performance.now();
 let retard = 0;
+/** Ce boss vient d'être battu pour la première fois : l'arme s'améliore. */
+let butin = false;
 /** Arrêt sur image très court lors des gros chocs : on « sent » l'impact. */
 let arret = 0;
 
@@ -504,7 +550,11 @@ function pas(c: Commande): void {
     else if (e.type === 'aie' || (e.type === 'explosion' && e.rayon > 40)) arret = 2;
   }
   if (monde.phase === 'jeu') return;
-  if (monde.phase === 'gagne') avancerPartie((p) => finir(p, niveauVu, monde));
+  if (monde.phase === 'gagne') {
+    const avant = partie();
+    butin = !BROUILLON && avant !== null && !(niveauVu in avant.niveaux);
+    avancerPartie((p) => finir(p, niveauVu, monde));
+  }
   // Une chute compte pour la citrouille « zéro chute », même si on quitte ici.
   else if (partie()?.enCours) avancerPartie((p) => noter(p, niveauVu, monde));
   aller(monde.phase);
@@ -526,8 +576,8 @@ function image(maintenant: number): void {
     clavier.lire(c);
     tactile.lire(c);
     boutonSolo.hidden = monde.joueur.rage < RAGE.max;
-    const boss = monde.ennemis.some((e) => e.type === 'tank');
-    sons.jouerMusique(monde.fin > 0 ? null : boss ? 'tank' : 'jardin');
+    const theme = niveauVu === 'serre' ? 'serre' : 'potager';
+    sons.jouerMusique(monde.fin > 0 ? null : trouverBoss(monde) ? 'boss' : theme);
   }
   // Un écran à 59 ou 61 Hz ne doit pas sauter ou doubler une image de temps en temps.
   while (retard >= PAS_MS - 0.5) {

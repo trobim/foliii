@@ -1,5 +1,5 @@
 import type { Evenement, Monde } from '../regles';
-import { DUREE_BONUS, HAUTEUR_VUE, HEROS, RAGE } from '../regles';
+import { DUREE_BONUS, HAUTEUR_VUE, HEROS, RAGE, trouverBoss, type TypeEnnemi } from '../regles';
 import type { NomSprite, Planches } from './sprites';
 import { morceau, poser, silhouette, taille } from './sprites';
 
@@ -17,16 +17,19 @@ const MAIS_DORE: Couleurs = { fond: '#ffd23e', ombre: '#eda81f', clair: '#fff3ae
 const PUREE: Couleurs = { fond: '#e8502a', ombre: '#b9341f', clair: '#ff9d62' };
 const MESSAGES: Partial<Record<Evenement['type'], string>> = {
   avance: 'EN AVANT !',
-  tank: 'LE TANK-PATATE !',
   reprise: 'POINT DE REPRISE',
 };
+const BOSS: Partial<Record<TypeEnnemi, string>> = {
+  tank: 'LE TANK-PATATE !',
+  brocolosse: 'BROCOLOSSE !',
+};
 
-/** Portrait, vie, guitare de rage, score, barre du tank et messages. */
+/** Portrait, vie, guitare de rage, score, barre du boss et messages. */
 export class Hud {
   private message: { texte: string; reste: number } | null = null;
   private secousse = 0;
   private trainee = 0;
-  private traineeTank = 0;
+  private traineeBoss = 0;
   private readonly dessus: number[];
 
   constructor(
@@ -39,7 +42,7 @@ export class Hud {
 
   vider(): void {
     this.message = null;
-    this.secousse = this.trainee = this.traineeTank = 0;
+    this.secousse = this.trainee = this.traineeBoss = 0;
   }
 
   avancer(m: Monde): void {
@@ -47,11 +50,11 @@ export class Hud {
     if (this.secousse > 0) this.secousse--;
     const { vie } = m.joueur;
     this.trainee = Math.max(vie, this.trainee - 0.04);
-    const tank = m.ennemis.find((e) => e.type === 'tank');
-    this.traineeTank = tank ? Math.max(tank.vie, this.traineeTank - 0.5) : 0;
+    const boss = trouverBoss(m);
+    this.traineeBoss = boss ? Math.max(boss.vie, this.traineeBoss - 0.5) : 0;
     for (const e of m.evenements) {
       if (e.type === 'aie') this.secousse = 14;
-      const texte = MESSAGES[e.type];
+      const texte = e.type === 'boss' ? BOSS[e.quoi] : MESSAGES[e.type];
       if (texte) this.message = { texte, reste: e.type === 'reprise' ? 80 : 140 };
     }
   }
@@ -63,7 +66,7 @@ export class Hud {
     poser(this.ctx, this.p, `${heros}-portrait`, 32, 54 + tremble);
     this.rage(m, Math.max(190, Math.round(l / 2 - taille('guitare').l / 2)));
     this.score(m.score, l - 72);
-    this.tank(m, l);
+    this.boss(m, l);
     if (this.message && this.message.reste % 24 < 17)
       this.texte(this.message.texte, l / 2, 96, '#ffe27a', 'center', 2);
   }
@@ -164,9 +167,9 @@ export class Hud {
     this.texte(String(score).padStart(6, '0'), droite - 7, 28, '#ffe9b8', 'right');
   }
 
-  private tank(m: Monde, l: number): void {
-    const tank = m.ennemis.find((e) => e.type === 'tank');
-    if (!tank) return;
+  private boss(m: Monde, l: number): void {
+    const boss = trouverBoss(m);
+    if (!boss) return;
     const large = Math.min(300, l - 220);
     const x = Math.round((l - large) / 2);
     const y = HAUTEUR_VUE - 28;
@@ -184,11 +187,11 @@ export class Hud {
       y,
       large,
       20,
-      Math.max(0, tank.vie / tank.vieMax),
-      Math.max(0, this.traineeTank / tank.vieMax),
+      Math.max(0, boss.vie / boss.vieMax),
+      Math.max(0, this.traineeBoss / boss.vieMax),
       PUREE,
     );
-    // À la moitié, le tank s'énerve : un repère le montre.
+    // À la moitié, le boss s'énerve : un repère le montre.
     this.rect(NOIR, x + Math.round(large / 2) - 1, y + 4, 2, 12);
   }
 

@@ -1,9 +1,11 @@
-import { ajouterEnnemi, ajouterTir, blesser, souffler, toucheHeros } from './avancer';
+import { ajouterTir, blesser, souffler, toucheHeros } from './avancer';
+import { avancerBrocolosse, avancerTank } from './boss';
 import { hasard } from './monde';
-import { ENNEMIS, GRAVITE, PATATE, POIS, SOL, TANK, TOMATE } from './reglages';
+import { porte } from './pieges';
+import { AUBERGINE, ENNEMIS, GRAVITE, OIGNON, PATATE, PIMENT, POIS, SOL, TOMATE } from './reglages';
 import type { Ennemi, EtatEnnemi, Monde } from './types';
 
-function passer(e: Ennemi, etat: EtatEnnemi): void {
+export function passer(e: Ennemi, etat: EtatEnnemi): void {
   e.etat = etat;
   e.t = 0;
 }
@@ -13,6 +15,8 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   e.t++;
   if (e.touche > 0) e.touche--;
   if (e.type === 'tank') avancerTank(m, e);
+  else if (e.type === 'brocolosse') avancerBrocolosse(m, e);
+  else if (e.type === 'piment') avancerPiment(m, e);
   else {
     // Tombé du ciel ou d'une plateforme : il touche terre avant d'agir.
     const sol = solSous(m, e);
@@ -26,21 +30,23 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
       }
     } else if (e.type === 'patate') avancerPatate(m, e);
     else if (e.type === 'pois') avancerPois(m, e);
+    else if (e.type === 'aubergine') avancerAubergine(m, e);
+    else if (e.type === 'oignon') avancerOignon(m, e);
     else avancerTomate(m, e);
   }
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
-  const { l, h } = ENNEMIS[e.type];
-  // Une patate ne fait mal qu'en mordant ; un pois, seulement si on lui rentre dedans.
-  if (e.type === 'patate' && e.etat !== 'bond') return;
-  const marge = e.type === 'tank' ? 14 : 4;
+  const { l, h, boss } = ENNEMIS[e.type];
+  // Patate et piment ne font mal qu'en attaquant ; les autres, si on leur rentre dedans.
+  if ((e.type === 'patate' || e.type === 'piment') && e.etat !== 'bond') return;
+  const marge = boss ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))
-    blesser(m, e.type === 'tank' ? 2 : 1, Math.sign(e.x - m.joueur.x) || 1);
+    blesser(m, boss ? 2 : 1, Math.sign(e.x - m.joueur.x) || 1);
 }
 
 function solSous(m: Monde, e: Ennemi): number {
   let sol = SOL;
-  for (const p of m.niveau.plateformes)
-    if (e.x > p.x && e.x < p.x + p.l && e.y <= p.y + 0.01) sol = Math.min(sol, p.y);
+  for (const p of m.plateformes)
+    if (porte(p) && e.x > p.x && e.x < p.x + p.l && e.y <= p.y + 0.01) sol = Math.min(sol, p.y);
   return sol;
 }
 
@@ -115,86 +121,94 @@ function avancerTomate(m: Monde, e: Ennemi): void {
   e.vie = 0;
 }
 
-/**
- * Le tank-patate : il alterne tir droit (à sauter), mortier (repères au sol à éviter) et charge.
- * Chaque attaque s'annonce, et il se fatigue plus vite que le joueur.
- */
-function avancerTank(m: Monde, e: Ennemi): void {
+/** Ça tourne au-dessus du héros, ça tremble, ça pique, puis ça remonte. */
+function avancerPiment(m: Monde, e: Ennemi): void {
   const j = m.joueur;
-  const place = m.camera + m.largeurVue - 78;
-  const colere = e.vie < e.vieMax / 2;
-  e.dir = -1;
-  if (e.etat === 'arrive' || e.etat === 'recule') {
-    e.x += e.etat === 'arrive' ? -TANK.recul : TANK.recul;
-    if (e.etat === 'arrive' ? e.x <= place : e.x >= place) {
-      e.x = place;
-      passer(e, 'attente');
-    }
+  const ecart = j.x - e.x;
+  const altitude = SOL - PIMENT.altitude + Math.sin(e.id * 2 + m.t / 17) * 9;
+  if (e.etat === 'elan') {
+    if (e.t < PIMENT.elan) return;
+    const dy = j.y - 14 - e.y;
+    const d = Math.max(1, Math.hypot(ecart, dy));
+    passer(e, 'bond');
+    e.vx = (ecart / d) * PIMENT.pique;
+    e.vy = (Math.max(40, dy) / d) * PIMENT.pique;
     return;
   }
-  if (m.fin > 0) return;
-  if (e.etat === 'attente') {
-    if (e.t < (colere ? TANK.repos * 0.65 : TANK.repos)) return;
-    const attaques = ['canon', 'mortier', 'canon', 'charge'] as const;
-    passer(e, attaques[e.tour % attaques.length]!);
-    e.tour++;
-    if (colere && e.tour % 4 === 2 && m.ennemis.length < 4) {
-      ajouterEnnemi(m, 'patate', m.camera + m.largeurVue * 0.55, -20);
-      ajouterEnnemi(m, 'patate', m.camera + m.largeurVue * 0.25, -60);
-    }
+  if (e.etat === 'bond') {
+    e.x += e.vx;
+    e.y += e.vy;
+    if (e.y >= SOL - 2 || e.t > 70) passer(e, 'marche');
     return;
   }
-  const pas = e.t - TANK.visee;
-  if (e.etat === 'canon') {
-    const coups = colere ? 3 : 2;
-    if (pas >= 0 && pas % 42 === 0) {
-      // La patate sort du canon, retombe devant le tank et roule vers le héros : on la saute.
-      const x = e.x - TANK.bouche[0];
-      const y = SOL - TANK.bouche[1];
-      ajouterTir(m, {
-        type: 'boulet',
-        ami: false,
-        x,
-        y,
-        vx: -TANK.boulet,
-        vy: 1,
-        g: 0.3,
-        reste: 300,
-        roule: true,
-      });
-      m.evenements.push({ type: 'tirEnnemi', quoi: 'boulet', x, y });
+  if (Math.abs(ecart) > 8) e.dir = ecart > 0 ? 1 : -1;
+  // Garde un peu ses distances : on le voit venir, on peut l'avoir en diagonale.
+  const but = j.x - e.dir * 90;
+  e.vx = Math.max(-PIMENT.vitesse, Math.min(PIMENT.vitesse, (but - e.x) * 0.05));
+  e.x += e.vx;
+  e.y += Math.max(-2.2, Math.min(2.2, (altitude - e.y) * 0.08));
+  if (m.fin > 0 || e.t < PIMENT.pause || Math.abs(ecart) > PIMENT.portee) return;
+  if (Math.abs(e.y - altitude) < 12) passer(e, 'elan');
+}
+
+/** Lente, cachée derrière son couvercle : elle met du temps à se retourner. */
+function avancerAubergine(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
+  if (e.etat === 'marche') {
+    const sens = ecart > 0 ? 1 : -1;
+    // `tour` compte le temps passé à nous tourner le dos.
+    e.tour = sens === e.dir ? 0 : e.tour + 1;
+    if (e.tour > AUBERGINE.demiTour) {
+      e.dir = sens;
+      e.tour = 0;
     }
-    if (pas >= 42 * (coups - 1)) passer(e, 'attente');
+    if (e.tour === 0 && Math.abs(ecart) > 30) e.x += e.dir * AUBERGINE.vitesse;
+    if (e.tour === 0 && Math.abs(ecart) < AUBERGINE.portee && e.t > 30) passer(e, 'elan');
+  } else if (e.etat === 'elan') {
+    if (e.t < AUBERGINE.elan) return;
+    passer(e, 'frappe');
+    const x = e.x + e.dir * 34;
+    m.evenements.push({ type: 'frappe', x, y: e.y });
+    if (m.fin === 0 && toucheHeros(m, x, e.y - 12, 26, 14)) blesser(m, 1, -e.dir);
+  } else if (e.t >= AUBERGINE.repos) passer(e, 'marche');
+}
+
+/** Pleure de rage et lance ses bulbes en cloche, par-dessus les obstacles. */
+function avancerOignon(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
+  if (e.etat !== 'lance') {
+    e.dir = ecart > 0 ? 1 : -1;
+    const visible = e.x < m.camera + m.largeurVue - 8 && e.x > m.camera + 8;
+    if (e.t >= OIGNON.pause && visible && Math.abs(ecart) < OIGNON.portee) passer(e, 'lance');
     return;
   }
-  if (e.etat === 'mortier') {
-    const coups = colere ? 5 : 3;
-    if (pas >= 0 && pas % 16 === 0) {
-      const n = pas / 16;
-      const x = e.x - TANK.boucheMortier[0];
-      const y = SOL - TANK.boucheMortier[1];
-      // Autour du héros : un sur lui, les autres à côté, il y a toujours un trou où se mettre.
-      const cible = j.x + [0, -95, 95, -190, 190][n % 5]! + (hasard(m) - 0.5) * 16;
-      const vy = -7.5;
-      const duree = (-vy + Math.sqrt(vy * vy + 2 * TANK.gravite * (SOL - 2 - y))) / TANK.gravite;
-      ajouterTir(m, {
-        type: 'boulet',
-        ami: false,
-        x,
-        y,
-        vx: (cible - x) / duree,
-        vy,
-        g: TANK.gravite,
-        reste: 400,
-        cible,
-      });
-      m.evenements.push({ type: 'tirEnnemi', quoi: 'boulet', x, y });
-    }
-    if (pas >= 16 * (coups - 1)) passer(e, 'attente');
-    return;
-  }
-  // Charge : s'arrête avant le bord gauche, il reste toujours de la place derrière.
-  if (pas < 0) return;
-  e.x -= TANK.charge;
-  if (e.x < m.camera + m.largeurVue * 0.46) passer(e, 'recule');
+  if (e.t === OIGNON.visee && m.fin === 0)
+    lancer(m, 'bulbe', e.x + e.dir * 10, e.y - 44, m.joueur.x, OIGNON.elan, OIGNON.gravite);
+  if (e.t >= OIGNON.visee + 20) passer(e, 'attente');
+}
+
+/** Un tir en cloche qui retombe exactement sur `cible`, marquée au sol. */
+export function lancer(
+  m: Monde,
+  type: 'boulet' | 'bulbe' | 'fleuron',
+  x: number,
+  y: number,
+  cible: number,
+  elan: number,
+  g: number,
+): void {
+  const vy = -elan;
+  const duree = (-vy + Math.sqrt(vy * vy + 2 * g * (SOL - 2 - y))) / g;
+  ajouterTir(m, {
+    type,
+    ami: false,
+    x,
+    y,
+    vx: (cible - x) / duree,
+    vy,
+    g,
+    reste: 400,
+    cible,
+  });
+  m.evenements.push({ type: 'tirEnnemi', quoi: type, x, y });
 }

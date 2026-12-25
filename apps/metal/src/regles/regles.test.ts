@@ -1,20 +1,28 @@
 import { describe, expect, it } from 'vitest';
+import { NIVEAUX_METAL } from '@foliii/protocol';
 import type { Commande, Heros, Monde, Niveau } from './index';
 import {
+  AUBERGINE,
   avancer,
   creerMonde,
+  FLAMME,
   HEROS,
   JARDIN,
+  PIMENT,
   RAGE,
   reprendre,
   RIEN,
   robot,
+  SERRE,
   SOL,
   TOMATE,
+  VERRE,
 } from './index';
 import { ajouterEnnemi, ajouterTir, blesser } from './avancer';
 
 const VIDE: Niveau = {
+  id: 'potager',
+  medaille: 30,
   longueur: 3000,
   plateformes: [{ x: 200, y: SOL - 56, l: 130 }],
   boue: [],
@@ -128,6 +136,25 @@ describe('le héros', () => {
     expect(diagonale.vy).toBeLessThan(-5);
   });
 
+  it('après un boss, un tir sur cinq ou sur trois devient énorme', () => {
+    for (const [heros, pas] of [
+      ['popcorn', 5 * HEROS.popcorn.cadence],
+      ['chocolat', 3 * HEROS.chocolat.cadence],
+    ] as const) {
+      const gros = (arme: number): number => {
+        const m = creerMonde(heros, { niveau: VIDE, arme });
+        const vus = new Set<number>();
+        for (let i = 0; i < pas; i++) {
+          jouer(m, { tir: true }, 1);
+          for (const t of m.tirs) if (t.gros) vus.add(t.id);
+        }
+        return vus.size;
+      };
+      expect(gros(0)).toBe(0);
+      expect(gros(1)).toBe(1);
+    }
+  });
+
   it('un coup rend invincible un moment, zéro vie fait recommencer au point de reprise', () => {
     const m = monde();
     jouer(m, { droite: true }, 400);
@@ -185,9 +212,88 @@ describe('les légumes', () => {
   });
 });
 
-describe('le niveau du jardin', () => {
+describe('la serre', () => {
+  it('le couvercle de l’aubergine pare de face, pas de dos, et finit par casser', () => {
+    const m = monde();
+    const e = ajouterEnnemi(m, 'aubergine', 260, SOL);
+    jouer(m, { tir: true }, 20);
+    expect(e.vie).toBe(e.vieMax);
+    expect(e.bouclier).toBeLessThan(AUBERGINE.bouclier);
+    const dos = monde();
+    const f = ajouterEnnemi(dos, 'aubergine', 200, SOL);
+    f.dir = 1;
+    jouer(dos, { tir: true }, 25);
+    expect(f.vie).toBeLessThan(f.vieMax);
+    for (let i = 0; i < 90 && e.vie > 0; i++) {
+      m.joueur.invincible = 9;
+      jouer(m, { tir: true }, 1);
+    }
+    expect(e.bouclier).toBeLessThanOrEqual(0);
+    expect(e.vie).toBeLessThan(e.vieMax);
+  });
+
+  it('une vitre craque sous les pattes, tombe, puis revient', () => {
+    const niveau = { ...VIDE, plateformes: [{ x: 200, y: SOL - 56, l: 130, verre: true }] };
+    const m = monde('popcorn', niveau);
+    m.joueur.x = 260;
+    m.joueur.y = SOL - 56;
+    jouer(m, {}, 20);
+    expect(m.joueur.y).toBe(SOL - 56);
+    jouer(m, {}, VERRE.tient + 40);
+    expect(m.joueur.y).toBe(SOL);
+    jouer(m, {}, VERRE.revient);
+    expect(m.plateformes[0]!.casse).toBe(0);
+  });
+
+  it('un jet de gaz prévient, brûle, et grille aussi les légumes', () => {
+    const niveau = { ...VIDE, flammes: [{ x: 60, decalage: 0 }] };
+    const m = monde('popcorn', niveau);
+    const eteint = FLAMME.periode - FLAMME.duree;
+    m.joueur.invincible = 0;
+    jouer(m, {}, eteint - 1);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie);
+    const patate = ajouterEnnemi(m, 'patate', 62, SOL);
+    jouer(m, {}, 30);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie - 1);
+    expect(patate.vie).toBeLessThan(patate.vieMax);
+  });
+
+  it('le piment tremble avant de piquer, puis remonte', () => {
+    const m = monde();
+    const e = ajouterEnnemi(m, 'piment', 160);
+    let prevenu = 0;
+    for (let i = 0; i < 300 && e.etat !== 'bond'; i++) {
+      jouer(m, {}, 1);
+      if (e.etat === 'elan') prevenu++;
+    }
+    expect(prevenu).toBeGreaterThanOrEqual(PIMENT.elan - 1);
+    for (let i = 0; i < 200 && e.etat === 'bond'; i++) jouer(m, {}, 1);
+    const bas = e.y;
+    jouer(m, {}, 60);
+    expect(e.y).toBeLessThan(bas - 60);
+  });
+
+  it('l’onde de Brocolosse se saute', () => {
+    const onde = { type: 'onde', ami: false, y: SOL - 3, vx: -4, vy: 0, g: 0, reste: 200 } as const;
+    for (const saut of [false, true]) {
+      const m = monde();
+      m.joueur.invincible = 0;
+      ajouterTir(m, { ...onde, x: 130 });
+      jouer(m, {}, 5);
+      jouer(m, { saut }, 40);
+      expect(m.joueur.vie).toBe(HEROS.popcorn.vie - (saut ? 0 : 1));
+    }
+  });
+});
+
+describe.each([
+  ['potager', JARDIN],
+  ['serre', SERRE],
+] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
-    let m = creerMonde(heros, { graine, largeurVue });
+    // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.
+    const arme = NIVEAUX_METAL.indexOf(niveau.id);
+    let m = creerMonde(heros, { graine, largeurVue, niveau, arme });
     for (let i = 0; i < 60 * 60 * 12 && m.phase !== 'gagne'; i++) {
       if (m.phase === 'perdu') m = reprendre(m);
       avancer(m, robot(m));
@@ -206,17 +312,33 @@ describe('le niveau du jardin', () => {
     const m = finir(heros, 7, largeur);
     if (process.env.BILAN)
       console.log(
+        niveau.id,
         heros,
         largeur,
         `${Math.round(m.t / 60)} s`,
         `chutes ${m.chutes}`,
         m.score,
         `légumes ${m.legumes}`,
-        m.camera,
+        `reprise ${m.reprise}`,
+        Math.round(m.camera),
       );
     expect(m.phase).toBe('gagne');
+    // La citrouille des légumes demande un effort, mais reste possible.
+    expect(m.legumes).toBeGreaterThanOrEqual(niveau.medaille);
   });
 
+  it('est rangé dans l’ordre et ses reprises sont à l’abri', () => {
+    const xs = niveau.apparitions.map((a) => a.x);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    for (const r of niveau.reprises) {
+      expect(niveau.boue.some((b) => r > b.x && r < b.x + b.l)).toBe(false);
+      expect(niveau.obstacles.some((o) => Math.abs(o.x - r) < 32)).toBe(false);
+      expect((niveau.flammes ?? []).some((f) => Math.abs(f.x - r) < 60)).toBe(false);
+    }
+  });
+});
+
+describe('les arènes et la fin', () => {
   it('un pois dépassé sans l’écraser ne bloque pas l’arène', () => {
     const m = creerMonde('popcorn', { largeurVue: 640 });
     m.apparitionsFaites = 99;
@@ -237,13 +359,6 @@ describe('le niveau du jardin', () => {
     jouer(m, {}, 200);
     expect(tank.vie).toBe(1);
     expect(m.phase).toBe('perdu');
-  });
-
-  it('est rangé dans l’ordre et ses reprises sont hors de la boue', () => {
-    const xs = JARDIN.apparitions.map((a) => a.x);
-    expect(xs).toEqual([...xs].sort((a, b) => a - b));
-    for (const r of JARDIN.reprises)
-      expect(JARDIN.boue.some((b) => r > b.x && r < b.x + b.l)).toBe(false);
   });
 
   it('même graine et mêmes boutons donnent exactement la même partie', () => {

@@ -41,6 +41,9 @@ export interface Joueur {
   vie: number;
   invincible: number;
   rage: number;
+  /** Nombre de boss battus : la force de l'arme. */
+  arme: number;
+  tirsFaits: number;
   attenteTir: number;
   /** Pas depuis le dernier tir (pour le recul à l'écran). */
   depuisTir: number;
@@ -59,6 +62,9 @@ export type EtatEnnemi =
   | 'canon'
   | 'mortier'
   | 'charge'
+  | 'lance'
+  | 'frappe'
+  | 'rugit'
   | 'recule';
 
 export interface Ennemi {
@@ -74,16 +80,20 @@ export interface Ennemi {
   etat: EtatEnnemi;
   /** Pas écoulés dans l'état. */
   t: number;
-  /** Numéro d'attaque (le tank alterne). */
+  /** Numéro d'attaque (les boss alternent). */
   tour: number;
   touche: number;
+  /** Ce que le bouclier peut encore arrêter. */
+  bouclier: number;
 }
 
-export type TypeTir = 'mais' | 'roquette' | 'pois' | 'boulet';
+export type TypeTir = 'mais' | 'roquette' | 'pois' | 'boulet' | 'bulbe' | 'fleuron' | 'onde';
 export interface Tir {
   id: number;
   type: TypeTir;
   ami: boolean;
+  /** Popcorn au caramel ou roquette géante. */
+  gros?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -116,7 +126,7 @@ export interface Bonus {
 /** Ce qui vient de se passer : l'affichage en fait des particules, des secousses et des sons. */
 export type Evenement =
   | { type: 'tir'; heros: Heros; x: number; y: number; angle: number }
-  | { type: 'tirEnnemi'; quoi: 'pois' | 'boulet'; x: number; y: number }
+  | { type: 'tirEnnemi'; quoi: TypeTir; x: number; y: number }
   | { type: 'impact'; x: number; y: number }
   | { type: 'explosion'; x: number; y: number; rayon: number }
   | { type: 'ecrase'; quoi: TypeEnnemi; x: number; y: number }
@@ -132,8 +142,21 @@ export type Evenement =
   | { type: 'arene' }
   | { type: 'avance' }
   | { type: 'reprise' }
-  | { type: 'tank' }
+  | { type: 'boss'; quoi: TypeEnnemi }
+  | { type: 'bouclier'; x: number; y: number; casse: boolean }
+  | { type: 'frappe'; x: number; y: number }
+  | { type: 'fissure'; x: number; y: number }
+  | { type: 'verre'; x: number; y: number; l: number }
   | { type: 'victoire' };
+
+export interface Plateforme {
+  x: number;
+  y: number;
+  l: number;
+  verre: boolean;
+  /** Vitre : pas écoulés depuis qu'on a marché dessus, 0 si elle est intacte. */
+  casse: number;
+}
 
 export interface AreneEnCours {
   index: number;
@@ -147,7 +170,7 @@ export interface Monde {
   phase: 'jeu' | 'perdu' | 'gagne';
   /** Pas depuis le début de la partie. */
   t: number;
-  /** Pas depuis la chute du héros ou du tank. */
+  /** Pas depuis la chute du héros ou du boss. */
   fin: number;
   alea: number;
   prochainId: number;
@@ -157,6 +180,7 @@ export interface Monde {
   ennemis: Ennemi[];
   tirs: Tir[];
   obstacles: Obstacle[];
+  plateformes: Plateforme[];
   bonus: Bonus[];
   apparitionsFaites: number;
   arenesFaites: number;
