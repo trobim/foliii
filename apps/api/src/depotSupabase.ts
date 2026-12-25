@@ -171,6 +171,20 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       return (data ?? []).length > 0;
     },
 
+    async recordsMetalDe(ids) {
+      const { data, error } = await db
+        .from('metal_records')
+        .select('joueur_id, niveau, score, heros')
+        .in('joueur_id', ids);
+      if (error) echec('records metal', error);
+      return (data ?? []).map((l) => ({
+        joueurId: l.joueur_id as string,
+        niveau: l.niveau as string,
+        score: Number(l.score),
+        heros: l.heros as string,
+      }));
+    },
+
     async noterTentative(pseudoCle, ip, depuis) {
       const { data, error } = await db.rpc('noter_tentative_connexion', {
         p_pseudo_cle: pseudoCle,

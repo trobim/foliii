@@ -216,10 +216,17 @@ dl {
   min-width: clamp(230px, 32vw, 340px);
   min-height: clamp(46px, 12.5vh, 72px);
 }
-.coin {
+.coins {
   position: absolute;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 12px;
+}
+.coin {
+  display: flex;
+  gap: 8px;
+  padding: 8px 15px;
   min-width: 0;
   min-height: 44px;
   font-size: clamp(11px, 3vh, 15px);

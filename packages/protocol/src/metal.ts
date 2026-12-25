@@ -3,7 +3,7 @@
  * Le jeu et l'API relisent les deux côtés avec ces schémas.
  */
 import { z } from 'zod';
-import { HorodatageSchema, RevisionSchema } from './compte';
+import { HorodatageSchema, PseudoSchema, RevisionSchema } from './compte';
 
 export const EMPLACEMENTS_METAL = 3;
 /** Taille maximale d'une partie envoyée (JSON, en octets) : une vraie partie en fait moins de 1 Ko. */
@@ -86,3 +86,28 @@ export const ConflitMetalSchema = z.object({
   actuelle: PartieMetalServeurSchema.nullable(),
 });
 export type ConflitMetal = z.infer<typeof ConflitMetalSchema>;
+
+/**
+ * Plafond d'un record montré aux amis : une très bonne partie en fait moins de 30 000. Le score vient
+ * du navigateur : le plafond empêche seulement les nombres absurdes (décision 0005).
+ */
+export const RECORD_METAL_MAX = 200_000;
+
+/** Un record : le meilleur score sur un niveau fini, et le héros qui l'a fait. */
+export const RecordMetalSchema = z.object({
+  score: z.number().int().min(1).max(RECORD_METAL_MAX),
+  heros: HerosMetalSchema,
+});
+export type RecordMetal = z.infer<typeof RecordMetalSchema>;
+
+/** Une ligne du classement : moi ou un ami accepté, avec ses records. */
+export const LigneClassementMetalSchema = z.object({
+  pseudo: PseudoSchema,
+  moi: z.boolean(),
+  records: z.partialRecord(NiveauMetalSchema, RecordMetalSchema),
+});
+export type LigneClassementMetal = z.infer<typeof LigneClassementMetalSchema>;
+
+/** GET /api/metal/classement : moi et mes amis, dans aucun ordre (le jeu trie par niveau). */
+export const ClassementMetalSchema = z.object({ lignes: z.array(LigneClassementMetalSchema) });
+export type ClassementMetal = z.infer<typeof ClassementMetalSchema>;

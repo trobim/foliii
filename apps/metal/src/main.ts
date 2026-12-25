@@ -1,6 +1,7 @@
 import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/press-start-2p/latin-ext-400.css';
 import './style.css';
+import './menus/classement.css';
 import { Clavier } from './entrees/clavier';
 import { boutonPause, lireManette, manettes } from './entrees/manette';
 import { Tactile } from './entrees/tactile';
@@ -17,6 +18,7 @@ import {
   phraseArme,
   phraseCarte,
 } from './menus';
+import { astuce, htmlOnglets, remplirClassement, type Onglet } from './menus/classement';
 import { Parties } from './parties';
 import type { Commande, Heros, Monde } from './regles';
 import {
@@ -46,7 +48,12 @@ import { Peintre } from './rendu/peintre';
 import type { Bouton } from './regles';
 import { chargerPlanches } from './rendu/sprites';
 import { musiqueDe, Sons } from './sons';
-import { NIVEAUX_METAL, type NiveauMetal, type PartieMetal } from '@foliii/protocol';
+import {
+  NIVEAUX_METAL,
+  type LigneClassementMetal,
+  type NiveauMetal,
+  type PartieMetal,
+} from '@foliii/protocol';
 
 type Ecran =
   | 'chargement'
@@ -55,6 +62,7 @@ type Ecran =
   | 'effacer'
   | 'heros'
   | 'carte'
+  | 'records'
   | 'options'
   | 'jeu'
   | 'pause'
@@ -101,9 +109,12 @@ let courante: string | null = parties.recente?.id ?? null;
 let creation: { place: number | undefined } | null = null;
 let herosVu: Heros = 'popcorn';
 let niveauVu: NiveauMetal = 'potager';
+/** L'onglet ouvert dans les records, et le dernier classement reçu du serveur. */
+let onglet: Onglet = 'total';
+let classement: LigneClassementMetal[] | 'attente' | 'panne' = 'attente';
 /** Pas de jeu pas encore ajoutés au temps de la partie. */
 let pasJoues = 0;
-/** D'où l'on vient, pour la flèche de retour des options et des héros. */
+/** D'où l'on vient, pour la flèche de retour des options, des héros et des records. */
 let origine: Ecran = 'titre';
 
 const sons = new Sons();
@@ -141,7 +152,8 @@ debout.addEventListener('change', () => debout.matches && pause());
 function aller(vers: Ecran): void {
   // Depuis la pause, on peut quitter : le temps de jeu est rangé d'abord.
   if (ecran === 'jeu' || ecran === 'pause') rangerTemps();
-  if (vers === 'options' || (vers === 'heros' && ecran !== 'options')) origine = ecran;
+  if (vers === 'options' || vers === 'records' || (vers === 'heros' && ecran !== 'options'))
+    origine = ecran;
   if (vers === 'heros' && ecran === 'titre' && !creation && !partie())
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
@@ -165,7 +177,9 @@ function aller(vers: Ecran): void {
   if (vers !== 'jeu')
     sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
-  const choisi = document.querySelector<HTMLElement>('.carte:not([hidden]) [aria-pressed=true]');
+  const choisi = document.querySelector<HTMLElement>(
+    ':is(.carte, .records):not([hidden]) [aria-pressed=true]',
+  );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
 }
 
@@ -201,6 +215,12 @@ function montrer(): void {
     $('.carte [data-fait=recommencer]').hidden = p.enCours?.niveau !== niveauVu;
     // On prend de l'avance : les dessins du niveau arrivent pendant qu'on regarde la carte.
     peintre.preparer(niveauVu).catch(() => undefined);
+  } else if (ecran === 'records') {
+    $('#onglets').innerHTML = htmlOnglets(onglet);
+    remplirClassement($('#classement'), Array.isArray(classement) ? classement : [], onglet);
+    $('#astuce').textContent = parties.dansLeCompte
+      ? astuce(classement, onglet)
+      : 'Connecte-toi sur la page des jeux pour défier tes copains.';
   } else if (ecran === 'options') {
     montrerOptions();
   } else if (ecran === 'gagne') {
@@ -229,6 +249,18 @@ parties.change = () => {
     rafraichir();
   } else if (ecran === 'carte') rafraichir();
 };
+
+/** Les records s'ouvrent tout de suite ; les scores des amis arrivent après. */
+async function ouvrirRecords(): Promise<void> {
+  onglet = ecran === 'carte' ? niveauVu : 'total';
+  if (!Array.isArray(classement)) classement = 'attente';
+  aller('records');
+  const recu = await parties.classement();
+  // Sans réseau, le dernier classement vu reste affiché.
+  if (recu) classement = recu;
+  else if (!Array.isArray(classement)) classement = 'panne';
+  if (ecran === 'records') rafraichir();
+}
 
 function phraseGarde(): string {
   if (manquePlace) return 'Tes 3 places sont prises. Efface une partie pour en commencer une.';
@@ -391,6 +423,11 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
     void Promise.race([parties.envoyer(), attente]).then(() => location.assign('/'));
   },
   reprendre: () => aller('jeu'),
+  records: () => void ouvrirRecords(),
+  onglet: (b) => {
+    onglet = b.dataset.onglet as Onglet;
+    rafraichir();
+  },
   son: () => {
     sons.basculer();
     montrerOptions();

@@ -1,0 +1,95 @@
+import { NIVEAUX_METAL } from '@foliii/protocol';
+import type { LigneClassementMetal, NiveauMetal } from '@foliii/protocol';
+import { NIVEAUX, type Heros } from '../regles';
+import { image, LIEUX, NOMS, nombre } from './index';
+
+/** Tous les niveaux ensemble, ou un seul. */
+export type Onglet = 'total' | NiveauMetal;
+
+export interface Rang {
+  rang: number;
+  pseudo: string;
+  moi: boolean;
+  heros: Heros;
+  score: number;
+}
+
+/**
+ * Du meilleur score au plus petit ; à égalité, le même rang. Qui n'a rien fini n'y est pas : on ne
+ * montre pas un zéro à un enfant.
+ */
+export function classer(lignes: readonly LigneClassementMetal[], onglet: Onglet): Rang[] {
+  const joueurs = lignes.flatMap(({ pseudo, moi, records }) => {
+    const niveaux = onglet === 'total' ? NIVEAUX_METAL : [onglet];
+    const siens = niveaux.flatMap((n) => records[n] ?? []);
+    // Au total, la tête du héros qui a fait le plus gros score.
+    const meilleur = siens.reduce((a, b) => (b.score > a.score ? b : a), siens[0]!);
+    const score = siens.reduce((s, r) => s + r.score, 0);
+    return score > 0 ? [{ pseudo, moi, heros: meilleur.heros, score }] : [];
+  });
+  return joueurs
+    .sort((a, b) => b.score - a.score || a.pseudo.localeCompare(b.pseudo, 'fr'))
+    .map((j) => ({ ...j, rang: 1 + joueurs.filter((x) => x.score > j.score).length }));
+}
+
+/** La phrase sous le classement : où j'en suis, ou ce qui manque. */
+export function astuce(
+  classement: readonly LigneClassementMetal[] | 'attente' | 'panne',
+  onglet: Onglet,
+): string {
+  if (classement === 'attente') return 'Les scores arrivent…';
+  if (classement === 'panne') return 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.';
+  const rangs = classer(classement, onglet);
+  const moi = rangs.find((r) => r.moi);
+  if (!moi)
+    return onglet === 'total'
+      ? 'Finis un niveau pour entrer dans le classement.'
+      : 'Finis ce niveau pour entrer dans son classement.';
+  if (classement.length === 1) return 'Ajoute des copains dans Popcorn Farm pour les défier ici.';
+  const devant = rangs.filter((r) => r.score > moi.score).at(-1);
+  if (devant)
+    return `Encore ${nombre(devant.score - moi.score + 1)} points pour doubler ${devant.pseudo}.`;
+  return 'Personne devant toi. Garde ta place !';
+}
+
+export function htmlOnglets(choisi: Onglet): string {
+  const onglets: Onglet[] = ['total', ...NIVEAUX_METAL.filter((n) => n in NIVEAUX)];
+  return onglets
+    .map(
+      (o) => `<button class="plaque ${o === choisi ? 'feu' : ''}" type="button" data-fait="onglet"
+        data-onglet="${o}" aria-pressed="${o === choisi}">${o === 'total' ? 'TOTAL' : LIEUX[o]}</button>`,
+    )
+    .join('');
+}
+
+/** Les pseudos sont écrits par des joueurs : ils passent par `textContent`, jamais par du HTML. */
+export function remplirClassement(
+  liste: HTMLElement,
+  lignes: readonly LigneClassementMetal[],
+  onglet: Onglet,
+): void {
+  const texte = (classe: string, contenu: string): HTMLElement => {
+    const e = document.createElement('span');
+    e.className = classe;
+    e.textContent = contenu;
+    return e;
+  };
+  liste.replaceChildren(
+    ...classer(lignes, onglet).map((r) => {
+      const li = document.createElement('li');
+      li.classList.toggle('moi', r.moi);
+      const tete = document.createElement('img');
+      tete.src = image(`tete-${r.heros}`);
+      tete.alt = NOMS[r.heros];
+      li.append(
+        texte('rang', String(r.rang)),
+        tete,
+        texte('pseudo', r.pseudo),
+        texte('score', nombre(r.score)),
+      );
+      return li;
+    }),
+  );
+  liste.hidden = liste.childElementCount === 0;
+  liste.querySelector('.moi')?.scrollIntoView({ block: 'nearest' });
+}
