@@ -1,68 +1,92 @@
 {
-  "contexte": "Concept art for an original mobile match-three puzzle game called POPCORN POP, for children aged 10 to 13, set in a cosy world of handmade felt guinea pigs. Completely original design: no sweets or candy, no existing game's characters, logos or board frames. The guinea pigs, always recognisable from the reference images: POPCORN, white with blue-grey patches over both eyes and the top of the head, a white blaze down the forehead, pinkish ears; CHOCOLAT, swirly rosette fur, very dark brown with red-orange patches; MIMOU, orange with a cream blaze and cream belt; POUPI, white with light beige-brown patches. All round loaf-shaped bodies, big glossy black eyes, pink cheeks, tiny paws, four-legged animals without clothes. THE SIX FOOD TILES, each with its own colour AND its own silhouette so nobody confuses them: orange CARROT (long triangle with green top), green SALAD (round ruffled lettuce head), yellow DANDELION flower (round with many petals), red BELL PEPPER (squarish with a green stem), blue BLUEBERRY (small perfect ball with a star crown), purple exotic MUSHROOM (umbrella cap with pale dots). ",
+  "contexte": "Assets for an original children's match-three game with handmade felt guinea pigs. Original design, no existing game's characters or logos. ",
   "rendus": [
     {
-      "id": "POP-1A-plateau-feutrine",
-      "ratio": "9:16",
+      "id": "POP-S1-aliments",
+      "ratio": "3:2",
+      "references": [
+        "../rendus/POP-1A-plateau-feutrine.png"
+      ],
+      "texte": "SPRITE SHEET for a 2D game: exactly six objects in a regular grid of 3 columns and 2 rows, each the same size, seen straight from the front, very plump and chunky so that each fills a square. Row 1: orange CARROT tilted slightly with a green top; round light-green SALAD head; yellow DANDELION flower head seen from the front, with two small green leaves. Row 2: red BELL PEPPER; BLUEBERRY ball with its star crown; purple MUSHROOM with pale pink dots. The same objects as the tiles of the reference image. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text, no numbers. Every object is complete, fully separated from the others by wide magenta gaps, never cropped. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
+    },
+    {
+      "id": "POP-S2-speciaux",
+      "ratio": "3:2",
+      "references": [
+        "../rendus/POP-1A-plateau-feutrine.png"
+      ],
+      "texte": "SPRITE SHEET for a 2D game: exactly six objects in a regular grid of 3 columns and 2 rows, each the same size, seen straight from the front, very plump, each filling a square. Row 1: a round golden HAY BALE rolled in a spiral, tied with a red ribbon; a big magical MUSHROOM whose cap has rainbow stripes with small golden stars; a very round chubby golden CORN BALL covered with fat corn kernels, with green husk leaves at the bottom and one white popcorn bursting out of its top. Row 2: a terracotta FLOWER POT upside down, plain and closed, with a small crack; one single fluffy white-cream POPCORN piece; one golden shiny SUNFLOWER SEED standing upright. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text, no numbers. Every object is complete, fully separated from the others by wide magenta gaps, never cropped. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
+    },
+    {
+      "id": "POP-S3-cochons",
+      "ratio": "16:9",
       "references": [
         "style-popcorn.png",
         "style-chocolat.png",
-        "style-mimou.png"
+        "style-mimou.png",
+        "style-poupi.png"
       ],
-      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. LAYOUT from top to bottom: 1) one slim line: at left a cream pill reading exactly '18' with a tiny paw icon (moves left), in the centre a cream pill reading exactly 'Niveau 27', at right a small round pause button. 2) A wooden garden bench where three hungry guinea pigs sit side by side facing us, very expressive: Popcorn, Chocolat, Mimou. Above each one floats ONE small white round bubble holding the food wanted (Popcorn: carrot, Chocolat: mushroom, Mimou: dandelion), and under each one a thick rounded belly gauge, filled at different levels. 3) The BOARD, occupying the full width and about 60 percent of the height: a perfectly regular grid of exactly 7 columns and 8 rows, one food tile centred in every cell, all tiles the same size, straight-on view, random mix of the six foods. No other text, no other buttons. The board is a wooden vegetable crate with a cream linen bottom, subtle rounded cells; the tiles are plump felt toys. Background: soft blurred pastel vegetable garden. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+      "texte": "SPRITE SHEET for a 2D game: exactly eight guinea pigs in a regular grid of 4 columns and 2 rows, all the same size, seen from the front, facing the viewer. Columns from left to right: POPCORN, CHOCOLAT, MIMOU, POUPI, with the exact coats of the four reference images (image 1 Popcorn, image 2 Chocolat, image 3 Mimou, image 4 Poupi). Row 1: sitting calmly on their four short legs, small smile. Row 2: the same guinea pigs jumping for joy, front paws spread wide open to the sides, mouth open laughing, eyes shining. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text, no numbers. Every object is complete, fully separated from the others by wide magenta gaps, never cropped. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
     },
     {
-      "id": "POP-1B-plateau-brillant",
+      "id": "POP-S4-cageot",
+      "ratio": "3:4",
+      "references": [
+        "../rendus/POP-1A-plateau-feutrine.png"
+      ],
+      "texte": "GAME ASSET: one single EMPTY wooden vegetable crate seen perfectly from above, straight-on, no perspective: a clean light-wood rounded frame of even thin thickness on the four sides with small corner pieces, and inside a completely flat, plain, empty cream linen cloth, evenly lit, with no objects at all. The crate is a portrait rectangle, 7 wide for 8 high, centred, filling most of the image. Same crate as the reference image but EMPTY. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text, no numbers. Every object is complete, fully separated from the others by wide magenta gaps, never cropped. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
+    },
+    {
+      "id": "POP-S5-banc",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/POP-1A-plateau-feutrine.png"
+      ],
+      "texte": "GAME ASSET: one single long low wooden garden bench without a backrest, seen from the front, straight-on, light warm wood with rounded edges, plain and empty, very wide and low, centred, filling the width. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text, no numbers. Every object is complete, fully separated from the others by wide magenta gaps, never cropped. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
+    },
+    {
+      "id": "POP-S6-fond",
       "ratio": "9:16",
       "references": [
-        "style-popcorn.png",
-        "style-chocolat.png",
-        "style-mimou.png"
+        "../rendus/POP-1A-plateau-feutrine.png"
       ],
-      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. LAYOUT from top to bottom: 1) one slim line: at left a cream pill reading exactly '18' with a tiny paw icon (moves left), in the centre a cream pill reading exactly 'Niveau 27', at right a small round pause button. 2) A wooden garden bench where three hungry guinea pigs sit side by side facing us, very expressive: Popcorn, Chocolat, Mimou. Above each one floats ONE small white round bubble holding the food wanted (Popcorn: carrot, Chocolat: mushroom, Mimou: dandelion), and under each one a thick rounded belly gauge, filled at different levels. 3) The BOARD, occupying the full width and about 60 percent of the height: a perfectly regular grid of exactly 7 columns and 8 rows, one food tile centred in every cell, all tiles the same size, straight-on view, random mix of the six foods. No other text, no other buttons. The board is a deep midnight-blue rounded tray with subtle cells; the tiles are super shiny, juicy, glossy glass-like toy foods with bright highlights and a faint inner glow, very saturated. Background: a warm summer night fair in a garden, strings of lights, bokeh, giant popcorn machine glowing in the distance. STYLE: polished glossy 3D arcade look, high contrast, joyful and electric; the guinea pigs stay soft and fluffy. Interface pieces are midnight-blue rounded pills with a golden outline and white rounded bold lettering. "
+      "texte": "BACKGROUND for a vertical phone game: only the softly blurred pastel vegetable garden of the reference image: pale pink-peach wooden fence far away at the top, blurred vegetable beds on both sides, soft light green lawn filling the whole lower two thirds, very calm, low contrast, evenly lit. EMPTY: no bench, no crate, no guinea pigs, no interface, no text. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
     },
     {
-      "id": "POP-2-grand-pop",
-      "ratio": "9:16",
+      "id": "POP-S7-logo",
+      "ratio": "3:2",
       "references": [
-        "../rendus/POP-1A-plateau-feutrine.png",
-        "style-popcorn.png",
-        "style-chocolat.png",
-        "style-mimou.png"
+        "../rendus/POP-1A-plateau-feutrine.png"
       ],
-      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. Same game, same screen, same style and same layout as image 1, at the most spectacular moment: Popcorn's belly gauge is full, Popcorn has leapt from the bench to the middle of the board, mid-air, paws spread, eyes shining with joy, and a big round burst of white fluffy popcorn explodes around, blowing away the food tiles in a circle; tiles fly outward, some cells are empty, new tiles are falling from above. On the left a golden HAY BALE rolls along one row leaving a trail of straw. Chocolat and Mimou cheer from the bench. Big plump felt lettering over the top of the board reads exactly 'POP !'. A small floating '+1200'. No other text than the top line. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+      "texte": "GAME LOGO: the words POPCORN POP on two lines, 'POPCORN' above, 'POP' bigger below, in huge plump cream-white felt letters with a warm brown felt outline, slightly bouncy; the second letter O of the logo is a fluffy white popcorn piece with a small smile. Perfectly readable, spelled exactly: POPCORN POP. No other text. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no shadow on the background. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
     },
     {
-      "id": "POP-3-carte-infinie",
-      "ratio": "9:16",
+      "id": "POP-S8-decor",
+      "ratio": "16:9",
       "references": [
-        "../rendus/POP-1A-plateau-feutrine.png",
-        "style-popcorn.png",
-        "style-chocolat.png",
-        "style-mimou.png"
+        "../rendus/POP-1A-plateau-feutrine.png"
       ],
-      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. LEVEL MAP of the same game, same style as image 1. A winding garden path climbs from the bottom to the top of the screen, seen from a high angle, and never ends: it goes on up into soft clouds with a faint hint of the next worlds. Along the path, big round stepping-stone buttons with numbers in order from bottom to top: '24', '25', '26', '27', '28', '29'. Stones 24, 25 and 26 are done, each with three small golden sunflowers seeds above; Popcorn sits on stone 27, the current one, which glows; 28 and 29 are paler. Scenery changes along the way: green vegetable garden at the bottom, snowy felt hills in the middle, a gentle felt volcano at the top. Top line: a cream pill with a star reading exactly '12 450' at left, a small round menu button at right. Bottom: one row of three equal round felt icon buttons without any words: a pot of popcorn with a small red dot, a calendar page with a carrot, a podium. No other text. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+      "texte": "SPRITE SHEET for a 2D game map: exactly eight scenery objects in a regular grid of 4 columns and 2 rows, all the same size, seen from slightly above. Row 1: a round fluffy green bush with small pink flowers; a wooden vegetable bed with carrots; a snowy fir tree; a small igloo. Row 2: a small gentle volcano with orange felt lava at the top; a jungle palm tree with big leaves; a yellow and violet ringed planet; a small round rocket, cream and red. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text, no numbers. Every object is complete, fully separated from the others by wide magenta gaps, never cropped. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
     },
     {
-      "id": "POP-4-loto-du-jour",
-      "ratio": "9:16",
+      "id": "POP-S9-jeu-large",
+      "ratio": "3:2",
       "references": [
         "../rendus/POP-1A-plateau-feutrine.png",
         "style-popcorn.png",
         "style-chocolat.png"
       ],
-      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. DAILY SURPRISE screen of the same game, same style as image 1. Title at the top in plump felt letters reads exactly 'Le pop du jour'. In the centre a large round red enamel cooking pot seen slightly from above, holding nine big golden corn kernels arranged 3 by 3; the child taps one kernel and it has just burst into a giant fluffy popcorn, revealing a glowing prize floating above it: a golden star with '+500' written under it. Popcorn and Chocolat lean on the rim of the pot and look at it in wonder. Below, a row of seven small round felt medallions showing the days of the week as a garland of growing plants, the first four bloomed, the last one a wrapped present. At the bottom one big green felt button that reads exactly 'Prendre'. It must feel like a birthday surprise, not a casino: no slot machine, no wheel, no dice, no coins, no tickets. No other text. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+      "texte": "KEY ART for a game, wide banner: the title POPCORN POP in huge plump cream felt letters with a brown outline at the top centre, spelled exactly; below, POPCORN (reference image 2) leaps out laughing from the middle of a burst of white popcorn, paws spread, CHOCOLAT (reference image 3) cheers next to it; felt carrots, blueberries, red peppers, dandelions and purple mushrooms fly all around. Sunny pastel sky background, soft garden. Keep the bottom centre calm and empty for a button. No other text. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
     },
     {
-      "id": "POP-5-classement",
-      "ratio": "9:16",
+      "id": "POP-S9b-jeu-carre",
+      "ratio": "1:1",
       "references": [
-        "../rendus/POP-1A-plateau-feutrine.png",
+        "../rendus/POP-S9-jeu-large.png",
         "style-popcorn.png",
-        "style-chocolat.png",
-        "style-mimou.png"
+        "style-chocolat.png"
       ],
-      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. FRIENDS LEADERBOARD screen of the same game, same style as image 1. Title at the top in plump felt letters reads exactly 'Classement'. Under it two rounded tabs reading exactly 'Semaine' (selected, green) and 'Toujours'. A felt podium with three guinea pigs: Popcorn on the highest middle step with a small crown of dandelions, Chocolat on the left step, Mimou on the right step, with numbers '1', '2', '3' on the steps. Under it a clean list of four cream rounded rows, each with a rank, a round guinea pig portrait, a name and a score: '4 Lina 8 200', '5 Tom 7 950', '6 Zoé 6 100', '7 Max 5 400'; the row of Tom is highlighted in soft green. A round close button with a cross at top right. No other text. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+      "texte": "KEY ART for a game, square: the title POPCORN POP in huge plump cream felt letters with a brown outline at the top centre, spelled exactly; below, POPCORN (reference image 2) leaps out laughing from the middle of a burst of white popcorn, paws spread, CHOCOLAT (reference image 3) cheers next to it; felt carrots, blueberries, red peppers, dandelions and purple mushrooms fly all around. Sunny pastel sky background, soft garden. Keep the bottom centre calm and empty for a button. No other text. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the front left, vivid pastel colours, crisp silhouettes. "
     }
   ]
 }
