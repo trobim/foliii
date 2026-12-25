@@ -80,6 +80,16 @@ importers:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
 
+  apps/pop:
+    dependencies:
+      '@fontsource-variable/nunito':
+        specifier: ^5.3.1
+        version: 5.3.1
+    devDependencies:
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
+
   apps/web:
     dependencies:
       '@foliii/content':
