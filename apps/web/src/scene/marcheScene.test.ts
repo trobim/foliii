@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ACHATS, NIVEAUX, VILLAGEOIS, type VillageoisId } from '@foliii/content';
-import { creerFerme } from '@foliii/game-core';
+import { ACHATS, NIVEAUX, SERRE, VILLAGEOIS, type VillageoisId } from '@foliii/content';
+import { agir, creerFerme } from '@foliii/game-core';
 import {
   NB_PLACES,
   marcheEnScene,
+  serreEnScene,
   synchroniserAffiches,
   terrainsEnScene,
   type Affiche,
@@ -114,6 +115,17 @@ describe('marcheEnScene : extensions (bandes achetées et terrains à acheter)',
       },
     };
     expect(terrainsEnScene(h)).toBeNull();
+  });
+});
+
+describe('serreEnScene', () => {
+  it('rien sans serre ; sinon les champignons prêts et la taille du suivant, par dixièmes', () => {
+    const f = { ...creerFerme(0), xp: 10_250, pieces: 5000 };
+    expect(serreEnScene(f, 0)).toBeNull();
+    const avec = agir(f, { type: 'acheter', achat: 'serre' }, 0).ferme;
+    const pousse = SERRE.pousseHeures * 3_600_000;
+    expect(serreEnScene(avec, 0)).toEqual({ prets: 0, pousse: 0 });
+    expect(serreEnScene(avec, pousse * 1.58)).toEqual({ prets: 1, pousse: 0.5 });
   });
 });
 

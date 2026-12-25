@@ -12,6 +12,7 @@ import {
 import { CIBLE_POUPI, satisfaction, type Ferme } from '@foliii/game-core';
 import { ACHATS_EMPLACEMENT, type AchatEmplacement } from '../scene/marcheScene';
 import { Etoile } from './BoutonAction';
+import { nomObjet } from './deplacement';
 import { Illustration } from './Illustrations';
 import { nomAgrandir, type EvolutionCabane } from './MenuCabane';
 import { nomCulture, type GenreCulture } from './MenuCulture';
@@ -296,6 +297,7 @@ export function CulturesClavier({
   onArbre,
   gardeManger,
   onGardeManger,
+  onSerre,
 }: {
   pots?: readonly number[];
   parcelles: number;
@@ -308,13 +310,15 @@ export function CulturesClavier({
   /** Nom du garde-manger (son bouton n'existe qu'avec `onGardeManger`). */
   gardeManger?: string;
   onGardeManger?: (() => void) | undefined;
+  /** Serre à champignons posée : cueillir (absent : pas de bouton). */
+  onSerre?: (() => void) | undefined;
 }) {
   const places = [
     ...(onPot ? pots.map((n) => ({ genre: 'pot' as const, n })) : []),
     ...Array.from({ length: parcelles }, (_, n) => ({ genre: 'parcelle' as const, n })),
     ...Array.from({ length: arbres }, (_, n) => ({ genre: 'arbre' as const, n })),
   ];
-  if (places.length === 0 && !onGardeManger) return null;
+  if (places.length === 0 && !onGardeManger && !onSerre) return null;
   const toucher = (genre: GenreCulture, n: number) =>
     genre === 'pot' ? onPot?.(n) : genre === 'parcelle' ? onParcelle(n) : onArbre(n);
   return (
@@ -327,6 +331,16 @@ export function CulturesClavier({
           onClick={onGardeManger}
         >
           {gardeManger}
+        </button>
+      )}
+      {onSerre && (
+        <button
+          type="button"
+          className="bouton bouton-emplacement"
+          data-culture="serre"
+          onClick={onSerre}
+        >
+          {nomObjet('serre')}
         </button>
       )}
       {places.map(({ genre, n }) => (

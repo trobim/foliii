@@ -385,6 +385,11 @@ export interface Ferme {
   /** Les petits pots présents et leur plante. Facultatif dans la sauvegarde v6. */
   pots: PotsFerme;
   /**
+   * Serre à champignons : depuis quand poussent ceux qui attendent (ms). Présent seulement tant que
+   * la serre est posée dans la ferme (`tenirSerre`). Facultatif, sans changement de version.
+   */
+  serre?: { depuis: number } | undefined;
+  /**
    * J7 : le Mont Givre. Facultatif dans la sauvegarde v6 (`migrerFerme` le complète : île neuve,
    * stock plein, Poupi caché).
    */
@@ -515,6 +520,8 @@ export type Action =
   | { type: 'planterPot'; pot: PotId; legume: LegumeId }
   /** Petit pot : récolter le pot prêt (CULTURES.recolteParPot au garde-manger). */
   | { type: 'recolterPot'; pot: PotId }
+  /** Serre : cueillir tous les champignons exotiques prêts (SERRE). */
+  | { type: 'cueillirSerre' }
   /** Verger : planter un arbre (payé, ARBRES[].prix) sur l'emplacement vide n° `emplacement` (0 à 2). */
   | { type: 'planterArbre'; emplacement: number; arbre: ArbreId }
   /** Verger : cueillir les fruits qui attendent sur l'arbre (autant que le garde-manger en prend). */

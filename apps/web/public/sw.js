@@ -27,8 +27,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Popcorn Metal est un autre jeu : sa page ne doit pas remplacer celle de la ferme en cache.
-  if (url.pathname === '/metal' || url.pathname.startsWith('/metal/')) return;
+  // Popcorn Metal et Popcorn Pop sont d'autres jeux : leur page ne remplace pas celle de la ferme.
+  if (/^\/(metal|pop)(\/|$)/.test(url.pathname)) return;
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
   // Lecture d'un son par morceaux (Range) : laissée au réseau, une réponse partielle ne se garde pas.
   if (req.headers.has('range')) return;

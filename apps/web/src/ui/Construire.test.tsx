@@ -43,8 +43,8 @@ const carte = (html: string, id: string) =>
   html.match(new RegExp(`<li[^>]*data-testid="construction-${id}"[\\s\\S]*?</li>`))?.[0] ?? '';
 
 describe('catalogue « Construire » (J6)', () => {
-  it('les 6 constructions, dans l’ordre de CONSTRUCTIONS, chacune avec sa vignette', () => {
-    expect(CONSTRUCTIONS).toHaveLength(6);
+  it('les 9 constructions, dans l’ordre de CONSTRUCTIONS, chacune avec sa vignette', () => {
+    expect(CONSTRUCTIONS).toHaveLength(9);
     const html = catalogue(niveau5(1000));
     const ordre = [...html.matchAll(/data-testid="construction-(\w+)"/g)].map((m) => m[1]);
     // Puis le prochain petit pot (voir plus bas).
@@ -60,14 +60,27 @@ describe('catalogue « Construire » (J6)', () => {
     expect(html).toContain(`aria-label="${TI.fermer}"`);
   });
 
-  it('chaque construction est un achat « construire » qui donne du confort', () => {
+  it('chaque construction est un achat « construire » ; toutes donnent du confort, sauf la serre', () => {
     for (const id of CONSTRUCTIONS) {
       const a: Achat = achatConstruction(id);
       expect(ACHATS.some((x) => x.id === id)).toBe(true);
       expect(a.ou).toBe('construire');
-      expect(pointsConfort(a)).toBeGreaterThan(0);
+      if (id === 'serre') expect(pointsConfort(a)).toBe(0);
+      else expect(pointsConfort(a)).toBeGreaterThan(0);
     }
     const html = catalogue(niveau5(1000));
+    expect(carte(html, 'aireJeu')).toContain(TC.confort(14));
+    // La serre dit ce qu'elle fait, pas « +0 confort ».
+    expect(carte(html, 'serre')).toContain(achatConstruction('serre').pitch);
+    expect(carte(html, 'serre')).not.toContain('confort</p>');
+  });
+
+  it('confort déjà au maximum : la carte dit ce que fait l’objet, pas « +14 confort »', () => {
+    const f = niveau5(1000);
+    const achats = CONSTRUCTIONS.slice(0, 6);
+    const html = catalogue({ ...f, achats: [...f.achats, ...achats] });
+    expect(carte(html, 'fontaine')).toContain(achatConstruction('fontaine').pitch);
+    expect(carte(html, 'fontaine')).not.toContain(TC.confort(14));
     expect(carte(html, 'aireJeu')).toContain(TC.confort(14));
   });
 
