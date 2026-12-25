@@ -100,7 +100,23 @@ export const FAITS_MAIN = A_LA_MAIN.length;
 
 export const aBoss = (numero: number): boolean => numero === 5 || numero % 10 === 0;
 export const respire = (numero: number): boolean => numero > 5 && numero % 10 === 5;
-const AMBIANCES: readonly Ambiance[] = ['jour', 'soir', 'nuit', 'neige'];
+
+/** Dix niveaux par monde ; après le dernier, on refait le tour. Chacun a sa lumière au jardin. */
+export const NIVEAUX_PAR_MONDE = 10;
+const LUMIERES = {
+  jardin: 'jour',
+  foret: 'soir',
+  minuit: 'nuit',
+  neige: 'neige',
+  volcan: 'soir',
+  espace: 'nuit',
+} as const satisfies Record<string, Ambiance>;
+export type Monde = keyof typeof LUMIERES;
+const ORDRE = Object.keys(LUMIERES) as Monde[];
+/** Combien de mondes traversés avant ce niveau. */
+export const tourDe = (numero: number): number => Math.floor((numero - 1) / NIVEAUX_PAR_MONDE);
+export const mondeDe = (numero: number): Monde => ORDRE[tourDe(numero) % ORDRE.length]!;
+
 const SURPRISES: readonly Surprise[] = [
   'aucune',
   'brume',
@@ -175,7 +191,7 @@ function essayer(numero: number, essai: number): Niveau {
   return {
     numero,
     surprise,
-    ambiance: AMBIANCES[Math.floor((numero - 1) / 5) % AMBIANCES.length]!,
+    ambiance: LUMIERES[mondeDe(numero)],
     rochers,
     equipe: TOUS,
     arrivees: arrivees.sort((x, y) => x.t - y.t),

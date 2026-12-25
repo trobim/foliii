@@ -4,6 +4,7 @@ import {
   COLONNES,
   DEBUT,
   ENNEMIS,
+  mondeDe,
   GARDES,
   PAS,
   aBoss,
@@ -190,6 +191,17 @@ describe('les niveaux', () => {
       for (const { image } of liste)
         if (image in ENNEMIS)
           expect(creerNiveau(Number(n)).arrivees.map((a) => a.qui)).toContain(image);
+  });
+  it('dix niveaux par monde, puis on refait le tour', () => {
+    expect([1, 10, 11, 31, 60, 61].map(mondeDe)).toEqual([
+      'jardin',
+      'jardin',
+      'foret',
+      'neige',
+      'espace',
+      'jardin',
+    ]);
+    expect(creerNiveau(33).ambiance).toBe('neige');
   });
   it('un boss au 5, puis tous les dix niveaux', () => {
     const boss = Array.from({ length: 40 }, (_, i) => i + 1).filter((n) =>

@@ -1,5 +1,5 @@
 import type { NomImage } from './images';
-import type { Defenseur, Surprise } from './regles';
+import type { Defenseur, Monde, Surprise } from './regles';
 
 export const NOMS: Readonly<Record<Defenseur, string>> = {
   mais: 'Maïs',
@@ -103,6 +103,16 @@ export const SURPRISES: Readonly<Record<Surprise, string>> = {
   renards: 'La nuit des renards',
   aspirateurs: 'Grand ménage',
   pluie: 'Pluie de popcorn',
+};
+
+/** Les mondes de la carte. */
+export const MONDES: Readonly<Record<Monde, string>> = {
+  jardin: 'Jardin',
+  foret: 'Forêt',
+  minuit: 'Minuit',
+  neige: 'Neige',
+  volcan: 'Volcan',
+  espace: 'Espace',
 };
 
 export const VICTOIRES = ['Foin sauvé !', 'Bien gardé !', 'Dehors !', 'Quelle équipe !'] as const;

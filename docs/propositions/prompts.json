@@ -1,23 +1,14 @@
 {
-  "contexte": "Game assets for an original children's cartoon lane-defence game with guinea pigs. Original design, no existing game's characters or logos.\n",
+  "contexte": "Game assets for an original children's cartoon game with guinea pigs. Original design.\n",
   "rendus": [
     {
-      "id": "PG-J-volcan-espace",
+      "id": "PG-J-jardin-foret",
       "ratio": "21:9",
       "taille": "2K",
       "references": [
-        "couture-volcan-espace.png"
+        "reprise.png"
       ],
-      "texte": "Image 1 is a game map made of two paintings glued side by side: on the left a turquoise and green volcano jungle, on the right a deep violet outer space with floating grass islands. There is an ugly hard vertical seam exactly in the middle. REPAINT ONLY THE MIDDLE THIRD so that the first world melts naturally and playfully into the second one: scenery of both worlds mixes, ground colours blend softly, objects cut by the seam become whole, no straight vertical line anywhere. The left third and the right third stay EXACTLY as they are, same objects, same places. The winding path keeps EXACTLY the same course, the same curves and the same width, one continuous empty ribbon through the whole image, its colour changing smoothly from one side to the other. Same hand-painted cartoon style with thin dark outlines. No pigs, no text, no numbers, no frame."
-    },
-    {
-      "id": "PG-J-espace-jardin",
-      "ratio": "21:9",
-      "taille": "2K",
-      "references": [
-        "couture-espace-jardin.png"
-      ],
-      "texte": "Image 1 is a game map made of two paintings glued side by side: on the left a deep violet outer space with floating grass islands, on the right a sunny green garden. There is an ugly hard vertical seam exactly in the middle. REPAINT ONLY THE MIDDLE THIRD so that the first world melts naturally and playfully into the second one: scenery of both worlds mixes, ground colours blend softly, objects cut by the seam become whole, no straight vertical line anywhere. The left third and the right third stay EXACTLY as they are, same objects, same places. The winding path keeps EXACTLY the same course, the same curves and the same width, one continuous empty ribbon through the whole image, its colour changing smoothly from one side to the other. Same hand-painted cartoon style with thin dark outlines. No pigs, no text, no numbers, no frame."
+      "texte": "Edit image 1, a very wide game map where a sunny green garden (left) becomes an orange autumn forest (right). There is ONE mistake: at the bottom, exactly in the middle of the image, the white fence with the rose bush is cut by a hard vertical line where the orange forest starts. FIX IT: remove the rose bush and the part of the fence near the middle, and paint there open ground that turns gradually from green grass to orange fallen leaves, with one whole round golden bush, a few pumpkins and scattered leaves, so that no vertical line is left anywhere. EVERYTHING ELSE stays EXACTLY identical: same winding path with the same course and width, same pond, corn, sunflowers, trees, stream, same positions, same framing, same hand-painted cartoon style with thin dark outlines. No text, no frame."
     }
   ]
 }

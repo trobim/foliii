@@ -1,4 +1,4 @@
-import type { Defenseur, Ennemi } from './regles';
+import type { Defenseur, Ennemi, Monde } from './regles';
 
 const adresses = import.meta.glob<string>('./images/*.webp', {
   eager: true,
@@ -28,6 +28,15 @@ export type NomImage =
   | 'nuage'
   | 'jardin'
   | 'logo';
+
+const paysages = import.meta.glob<string>('./images/mondes/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+/** Le tout premier paysage ne vient de nulle part : son bord gauche n'est pas mélangé. */
+export const paysage = (monde: Monde, premier: boolean): string =>
+  paysages[`./images/mondes/${premier ? 'depart' : monde}.webp`]!;
 
 export const adresse = (nom: NomImage): string => adresses[`./images/${nom}.webp`]!;
 export type Planche = ReadonlyMap<NomImage, HTMLImageElement>;

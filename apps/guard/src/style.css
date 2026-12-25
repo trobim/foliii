@@ -175,13 +175,21 @@ header button {
 }
 
 /* ---------- Carte des niveaux ---------- */
+/* Les mondes se suivent de gauche à droite, chacun à la hauteur de l'écran. */
 #chemin {
+  --pierre: clamp(54px, calc(var(--h) * 0.145), 118px);
   position: absolute;
   inset: 0;
-  overflow: hidden auto;
+  /* Les rondins restent sous les boutons. */
+  isolation: isolate;
+  overflow: auto hidden;
+  scrollbar-width: none;
   overscroll-behavior: contain;
-  /* La pelouse du jardin, tondue en bandes. */
-  background: repeating-linear-gradient(#8fc046 0 90px, #7fb03a 90px 180px);
+  background: #6fae3a;
+  cursor: grab;
+}
+#chemin::-webkit-scrollbar {
+  display: none;
 }
 /* Couchée, la page suit le doigt par le code (voir defiler dans jeu/repere.ts). */
 @media (orientation: portrait) and (max-width: 600px) {
@@ -190,84 +198,80 @@ header button {
     touch-action: none;
   }
 }
-.colline {
-  display: grid;
-  gap: 34px;
-  width: min(100%, 620px);
-  padding: 130px 18px 130px;
-  margin: 0 auto;
+.mondes {
+  display: flex;
+  width: max-content;
+  height: 100%;
 }
-.ligne {
+.terre {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  justify-items: center;
+  flex: none;
+  height: 100%;
+  aspect-ratio: 33 / 14;
 }
-.retour {
-  direction: rtl;
-}
-/* Le chemin de terre, sous les rondins, et son virage vers la ligne du dessus. */
-.ligne::before {
+.paysage {
   position: absolute;
-  inset: 50% 9% auto;
-  height: 34px;
-  content: '';
-  background: #d9b273;
-  border-radius: 17px;
-  box-shadow: 0 0 0 4px rgba(120, 78, 36, 0.35);
-  transform: translateY(-50%);
+  inset: 0;
+  /* Un pixel de plus : pas de fil clair entre deux mondes. */
+  width: calc(100% + 1px);
+  height: 100%;
+  pointer-events: none;
 }
-.ligne:not(:first-child)::after {
+#monde {
   position: absolute;
-  right: calc(10% - 17px);
-  bottom: 50%;
-  width: 34px;
-  height: calc(100% + 34px);
-  content: '';
-  background: #d9b273;
-}
-.retour:not(:first-child)::after {
-  right: auto;
-  left: calc(10% - 17px);
+  bottom: max(14px, var(--bord-bas));
+  left: max(var(--marge), var(--bord-gauche));
+  padding: 6px 22px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #fff6df;
+  pointer-events: none;
+  background: linear-gradient(#a5713c, #855526);
+  border: 3px solid #5b371b;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 235, 190, 0.45),
+    0 4px 0 #5b371b;
+  rotate: -2deg;
 }
 .rondin {
-  position: relative;
+  position: absolute;
   z-index: 1;
-  width: 62px;
-  height: 56px;
+  width: var(--pierre);
+  height: calc(var(--pierre) * 0.86);
   padding: 0;
-  font-size: 1.35rem;
+  font-size: calc(var(--pierre) * 0.42);
   font-weight: 900;
-  direction: ltr;
-  background: radial-gradient(ellipse, #f7d9a0 40%, #e3b36a 42% 62%, #f0c98a 64%);
+  background: radial-gradient(ellipse, #ffe9bd 42%, #eebd70 44% 62%, #f9d69a 64%);
   border: 3px solid #5b371b;
   border-radius: 50%;
   box-shadow:
-    0 7px 0 #8a5a2e,
-    0 12px 10px rgba(50, 40, 10, 0.3);
+    0 calc(var(--pierre) * 0.1) 0 #8a5a2e,
+    0 calc(var(--pierre) * 0.18) 10px rgba(40, 30, 10, 0.35);
+  translate: -50% -50%;
 }
 .rondin:disabled {
-  color: #5f5140;
-  cursor: default;
-  background: #cfc4ac;
-  border-color: #85745c;
-  box-shadow: 0 6px 0 #a08f74;
+  color: #6b5644;
+  cursor: inherit;
+  background: radial-gradient(ellipse, #f6ecd6 62%, #e2d2b0 64%);
+  border-color: #a08660;
+  box-shadow: 0 calc(var(--pierre) * 0.1) 0 #b39a72;
 }
 .rondin.ici {
   background: radial-gradient(ellipse, #fffbe8 40%, #ffd24a);
   box-shadow:
-    0 7px 0 #b97a1c,
-    0 0 0 7px rgba(255, 250, 210, 0.7);
+    0 calc(var(--pierre) * 0.1) 0 #b97a1c,
+    0 0 0 7px rgba(255, 250, 210, 0.75);
 }
 .ici b {
   position: relative;
-  top: 12px;
+  top: 16%;
 }
 .heros {
   position: absolute;
-  bottom: 46%;
+  bottom: 48%;
   left: 50%;
-  width: 76px;
+  width: 124%;
   transform: translateX(-50%);
   animation: attend 1.6s ease-in-out infinite;
 }
@@ -278,23 +282,26 @@ header button {
 }
 .tete {
   position: absolute;
-  bottom: 70%;
+  bottom: 74%;
   left: 50%;
-  width: 54px;
+  width: 104%;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(40, 30, 10, 0.35));
   transform: translateX(-50%);
 }
-.rondin:disabled .tete {
-  filter: brightness(0.35) opacity(0.55);
+/* Le chiffre reste devant le Méga-Aspi. */
+.rondin b {
+  position: relative;
 }
 .gains {
   position: absolute;
-  bottom: -20px;
+  bottom: -34%;
   left: 50%;
   display: flex;
   transform: translateX(-50%);
 }
 .gains img {
-  width: 22px;
+  width: calc(var(--pierre) * 0.36);
 }
 #titre {
   position: absolute;
@@ -331,6 +338,11 @@ header button {
   min-height: 68px;
   font-size: 1.5rem;
   pointer-events: auto;
+}
+@media (max-height: 480px), (orientation: portrait) and (max-width: 480px) {
+  #carte footer button {
+    min-height: 58px;
+  }
 }
 
 /* ---------- Jeu ---------- */

@@ -85,21 +85,42 @@ test('Popcorn Guard : la carte défile au doigt, téléphone debout', async ({ p
   await page.setViewportSize({ width: 412, height: 839 });
   await page.goto('/guard/');
   await expect(bouton(page, 'Niveau 1')).toBeVisible();
-  const haut = () => page.locator('#chemin').evaluate((c) => c.scrollTop);
-  const avant = await haut();
-  // Vers le bas du jeu, donc vers la gauche de l'écran. Le doigt part d'un rondin.
+  const bord = () => page.locator('#chemin').evaluate((c) => c.scrollLeft);
+  const avant = await bord();
+  // Vers la gauche du jeu, donc vers le haut de l'écran. Le doigt part d'un rondin.
   const doigt = await page.context().newCDPSession(page);
-  const { x, y, width, height } = (await bouton(page, 'Niveau 1').boundingBox())!;
-  const point = (d: number) => [{ x: x + width / 2 - d, y: y + height / 2 }];
+  const { x, y, width, height } = (await bouton(page, 'Niveau 3').boundingBox())!;
+  const point = (d: number) => [{ x: x + width / 2, y: y + height / 2 - d }];
   await doigt.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
   for (const d of [20, 50, 90])
     await doigt.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(d) });
   // Le doigt s'arrête avant de se lever : après un geste lancé, le navigateur ignore le toucher suivant.
   await page.waitForTimeout(200);
   await doigt.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect.poll(haut).toBeLessThan(avant - 60);
+  await expect.poll(bord).toBeGreaterThan(avant + 60);
   // Glisser n'ouvre pas le niveau ; toucher, si.
   await expect(page.locator('#jeu')).toBeHidden();
   await bouton(page, 'Niveau 1').tap();
   await expect(page.locator('#jeu')).toBeVisible();
+});
+
+test('Popcorn Guard : la carte avance à la souris', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto('/guard/');
+  const bord = () => page.locator('#chemin').evaluate((c) => c.scrollLeft);
+  expect(await bord()).toBe(0);
+  await page.mouse.move(600, 700);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(bord).toBeGreaterThan(200);
+  // Glisser depuis le niveau ouvert ne le lance pas.
+  await page.mouse.wheel(0, -900);
+  await expect.poll(bord).toBe(0);
+  const { x, y } = (await bouton(page, 'Niveau 1').boundingBox())!;
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(x - 200, y + 20, { steps: 4 });
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+  await expect.poll(bord).toBeGreaterThan(150);
+  await expect(page.locator('#jeu')).toBeHidden();
 });

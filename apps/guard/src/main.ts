@@ -1,6 +1,6 @@
 import '@fontsource-variable/nunito';
 import './style.css';
-import { dessinerCarte } from './ecrans';
+import { dessinerCarte, mondeEnVue, recentrer } from './ecrans';
 import { adresse, charger, type NomImage } from './images';
 import { cadre, defiler } from './jeu/repere';
 import { Scene } from './jeu/scene';
@@ -197,6 +197,13 @@ fenetre.addEventListener('cancel', (e) => {
 // --- Écrans ---------------------------------------------------------------------------------------
 
 defiler($('#chemin'));
+const nommer = (): void => {
+  const nom = mondeEnVue($('#chemin'));
+  if ($('#monde').textContent !== nom) $('#monde').textContent = nom;
+};
+$('#chemin').addEventListener('scroll', nommer, { passive: true });
+// L'écran tourne, ou passe en plein écran : le niveau en cours reste en vue.
+new ResizeObserver(() => recentrer($('#chemin'))).observe($('#chemin'));
 
 function voirCarte(): void {
   fermer();
@@ -206,6 +213,7 @@ function voirCarte(): void {
   $('#total').innerHTML = `${image('grain')}<b>${total}</b>`;
   montrer('carte');
   dessinerCarte($('#chemin'), progression, lancer);
+  nommer();
 }
 
 function lancer(numero: number): void {

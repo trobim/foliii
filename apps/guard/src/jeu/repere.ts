@@ -21,8 +21,9 @@ export function cadre(e: Element): { gauche: number; haut: number; bas: number }
 }
 
 /**
- * Page couchée, le navigateur ne sait plus faire défiler au doigt : on suit le doigt nous-mêmes, avec
- * un peu d'élan. Un glissement ne compte pas comme un toucher.
+ * La carte défile de côté. Au doigt, le navigateur s'en charge, sauf page couchée : il ne sait plus
+ * le faire. Là, et à la souris, on suit nous-mêmes, avec un peu d'élan. La molette aussi avance.
+ * Un glissement ne compte pas comme un toucher.
  */
 export function defiler(zone: HTMLElement): void {
   let doigt: number | null = null;
@@ -34,20 +35,20 @@ export function defiler(zone: HTMLElement): void {
   zone.addEventListener('pointerdown', (e) => {
     glisse = false;
     elan = 0;
-    if (!couche.matches || e.pointerType !== 'touch') return;
+    if (e.pointerType === 'mouse' ? e.button !== 0 : !couche.matches) return;
     doigt = e.pointerId;
-    depart = avant = versJeu(e.clientX, e.clientY)[1];
+    depart = avant = versJeu(e.clientX, e.clientY)[0];
     instant = e.timeStamp;
   });
   window.addEventListener('pointermove', (e) => {
     if (e.pointerId !== doigt) return;
-    const y = versJeu(e.clientX, e.clientY)[1];
-    if (!glisse && Math.abs(y - depart) < 8) return;
+    const x = versJeu(e.clientX, e.clientY)[0];
+    if (!glisse && Math.abs(x - depart) < 8) return;
     glisse = true;
-    zone.scrollTop -= y - avant;
+    zone.scrollLeft -= x - avant;
     // En pixels par milliseconde.
-    elan = Math.max(-3, Math.min(3, (avant - y) / Math.max(1, e.timeStamp - instant)));
-    avant = y;
+    elan = Math.max(-3, Math.min(3, (avant - x) / Math.max(1, e.timeStamp - instant)));
+    avant = x;
     instant = e.timeStamp;
   });
   const lacher = (e: PointerEvent): void => {
@@ -60,10 +61,10 @@ export function defiler(zone: HTMLElement): void {
       if (Math.abs(elan) < 0.02) return;
       const dt = Math.min(50, Math.max(0, maintenant - t));
       t = maintenant;
-      const ici = zone.scrollTop;
-      zone.scrollTop += elan * dt;
+      const ici = zone.scrollLeft;
+      zone.scrollLeft += elan * dt;
       // Au bout de la carte, l'élan s'arrête.
-      if (dt > 0 && zone.scrollTop === ici && Math.abs(elan * dt) >= 1) return;
+      if (dt > 0 && zone.scrollLeft === ici && Math.abs(elan * dt) >= 1) return;
       elan *= Math.exp(-dt / 260);
       requestAnimationFrame(suite);
     };
@@ -77,5 +78,14 @@ export function defiler(zone: HTMLElement): void {
       if (glisse && e.detail > 0) e.stopPropagation();
     },
     { capture: true },
+  );
+  zone.addEventListener(
+    'wheel',
+    (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      zone.scrollLeft += e.deltaY;
+    },
+    { passive: false },
   );
 }
