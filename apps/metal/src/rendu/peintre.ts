@@ -335,6 +335,15 @@ export class Peintre {
     for (const f of m.plateformes) if (f.wagon) trouer(f.x + f.l / 2, f.y, 90);
     for (const e of m.ennemis) if (e.etat !== 'enterre') trouer(e.x, e.y - 26, 62);
     for (const t of m.tirs) trouer(t.x, t.y, 48);
+    // Un rayon et sa ligne d'avertissement se voient sur toute leur longueur.
+    for (const e of m.ennemis) {
+      const r = rayon(e);
+      if (!r) continue;
+      const bout = e.dir > 0 ? cam + l : cam;
+      const [px, large] = [Math.min(r.x, bout), Math.abs(bout - r.x)];
+      if (r.vertical) v.fillRect((r.x - cam - 12) / 4, r.y / 4, 6, (SOL - r.y) / 4);
+      else v.fillRect((px - cam) / 4, (r.y - 10) / 4, large / 4, 5);
+    }
     for (const b of m.bonus) trouer(b.x, b.y - 12, 50);
     this.ctx.globalAlpha = Math.min(1, (x - zone.x) / 160, (zone.x + zone.l - x) / 160);
     this.ctx.drawImage(voile, 0, 0, voile.width * 4, HAUTEUR_VUE);

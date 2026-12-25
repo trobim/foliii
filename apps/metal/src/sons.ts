@@ -360,7 +360,10 @@ export class Sons {
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
-        else {
+        else if (e.quoi === 'laser') {
+          this.onde('sawtooth', 1200, 180, t, 0.3, 0.2, s);
+          this.onde('sine', 600, 90, t, 0.3, 0.2, s);
+        } else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
           this.souffle(t, 0.2, 700, 0.5, s);
         }

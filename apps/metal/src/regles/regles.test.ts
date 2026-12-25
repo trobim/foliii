@@ -1782,6 +1782,18 @@ describe('la station de l’Empereur', () => {
     }
   });
 
+  it('l’Empereur flotte, mais on ne passe pas derrière lui', () => {
+    const m = monde('popcorn', { ...STATION, longueur: 640 });
+    const e = ajouterEnnemi(m, 'empereur', m.largeurVue - 84, SOL - EMPEREUR.repose);
+    e.etat = 'attente';
+    m.joueur.x = 420;
+    for (let i = 0; i < 40; i++) {
+      jouer(m, { droite: true }, 1);
+      expect(m.joueur.x).toBeLessThan(e.x - 60);
+    }
+    expect(m.joueur.x).toBeGreaterThan(460);
+  });
+
   it('ses deux lasers : on saute celui du bas, on reste par terre sous celui du haut', () => {
     for (const heros of ['popcorn', 'chocolat'] as const) {
       const m = monde(heros, { ...STATION, longueur: 640 });

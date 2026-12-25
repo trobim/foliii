@@ -63,5 +63,12 @@ sprites["base"] = (bande("W6-loin", 0.42, 80, bas=520, limite=170, seuil=90), 0,
 teinter(["base"], 0.8, (16, 14, 34))
 sprites["sol-espace"] = (bande("W6-sol", 0.4, 64, limite=170, seuil=90), 0, 0)
 teinter(["sol-espace"], 0.62, (10, 8, 34))
+# Des bouts des dessins voisins, sur la planche, touchent ces trois-là.
+for nom, boite in {
+    "empereur-epave": (0, 25, 12, 90),
+    "empereur-furieux": (115, 100, 129, 129),
+    "radiotelescope": (0, 80, 8, 136),
+}.items():
+    sprites[nom][0].paste((0, 0, 0, 0), boite)
 ecrire_atlas("espace")
 ecrire_ciel("W6-fond", "ciel-espace")
