@@ -4,3 +4,4 @@ export * from './monde';
 export * from './niveau';
 export * from './reglages';
 export * from './types';
+export * from './progression';

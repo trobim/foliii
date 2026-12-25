@@ -47,6 +47,8 @@ export const CODES_ERREUR = [
   'cadeauImpossible',
   'cabanePleine',
   'tropDEmojis',
+  /* Popcorn Metal (voir metal.ts). */
+  'partieInvalide',
 ] as const;
 export const CodeErreurSchema = z.enum(CODES_ERREUR);
 export type CodeErreur = z.infer<typeof CodeErreurSchema>;

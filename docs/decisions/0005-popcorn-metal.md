@@ -6,10 +6,18 @@ Date : 25 décembre 2026.
 
 **Choix techniques**
 
-- `apps/metal` est construit dans `apps/web/dist/metal` et servi sous `/metal/` : même site, mais aucun code partagé, chaque jeu ne charge que ses fichiers.
-- Pas de moteur de jeu : une toile 2D de 360 pixels de haut, agrandie sans flou. Le jeu pèse environ 600 Ko et tourne sans carte graphique. À revoir si un niveau demande des effets qu'une toile 2D ne sait pas faire.
+- `apps/metal` est construit dans `apps/web/dist/metal` et servi sous `/metal/` : même site, mais chaque jeu ne charge que ses fichiers. Seul `packages/protocol` est partagé (messages des sauvegardes).
+- Pas de moteur de jeu : une toile 2D de 360 pixels de haut, agrandie sans flou. Le jeu pèse environ 1 Mo, images des menus comprises, et tourne sans carte graphique. À revoir si un niveau demande des effets qu'une toile 2D ne sait pas faire.
 - Les règles (`src/regles`) sont pures : 60 pas par seconde, hasard à graine, commandes en entrée. Un robot finit le niveau dans les tests avec les deux héros.
 - Éclats en purée orange, verte ou jaune, jamais rouge sombre. Une chute fait repartir du dernier point de reprise, score gardé.
 - Les planches d'origine (Gemini) sont dans les fichiers du projet, `popcorn-metal/planches` ; `tools/metal/decouper.py` en fait l'atlas.
+- `tools/metal/menus.py` prépare les images des menus, à partir des rendus validés par Fabio (PM-7c à PM-12) et des planches MS7.
+
+**Parties sauvegardées** (demande de Fabio : plusieurs parties, plusieurs héros)
+
+- Trois emplacements par joueur, table `metal_parties`, routes `/api/metal/parties`. Le jeu lit la session ouverte sur la page des jeux (`foliii.compte.v1`) ; sans compte, les parties restent sur l'appareil.
+- Tout s'écrit d'abord sur l'appareil, puis part dans le compte : une coupure de réseau n'arrête jamais le jeu. Chaque écriture porte la révision connue ; en cas de conflit, les citrouilles et le meilleur score des deux appareils sont gardés, et une partie effacée ne revient pas.
+- Une partie se note à chaque point de reprise et à la fin du niveau. Trois citrouilles par niveau : le finir, sans chute, en écrasant 30 légumes.
+- Pas de classement pour l'instant : le serveur vérifie la forme et les bornes d'une partie, pas la vérité du score. À revoir avant de comparer des joueurs.
 
 **Essayer vite** : `/metal/?reprise=4` commence devant le tank, `/metal/?robot` laisse le robot jouer.

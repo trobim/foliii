@@ -7,6 +7,8 @@ import type { Evenement } from './regles';
 const MI = 82.41;
 const hz = (n: number): number => MI * 2 ** (n / 12);
 const CLE_MUET = 'popcorn-metal.muet';
+const CLE_SANS_MUSIQUE = 'popcorn-metal.sans-musique';
+const VOLUME_MUSIQUE = 0.34;
 
 type Riff = { double: number; notes: (number | null)[]; caisse: number[]; grosse: number[] };
 /** Un double croche par case. `null` : on laisse sonner. */
@@ -43,9 +45,11 @@ export class Sons {
   private prochain = 0;
   private dernierTir = 0;
   muet: boolean;
+  sansMusique: boolean;
 
   constructor() {
     this.muet = lire(CLE_MUET) === '1';
+    this.sansMusique = lire(CLE_SANS_MUSIQUE) === '1';
     setInterval(() => this.avancerMusique(), 60);
   }
 
@@ -58,7 +62,7 @@ export class Sons {
       const limite = ctx.createDynamicsCompressor();
       limite.connect(ctx.destination);
       this.sortie = gain(ctx, this.muet ? 0 : 0.7, limite);
-      this.musique = gain(ctx, 0.34, this.sortie);
+      this.musique = gain(ctx, this.sansMusique ? 0 : VOLUME_MUSIQUE, this.sortie);
       this.guitare = ampli(ctx, this.musique);
       this.bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = this.bruit.getChannelData(0);
@@ -75,6 +79,12 @@ export class Sons {
     this.muet = !this.muet;
     ecrire(CLE_MUET, this.muet ? '1' : '0');
     if (this.ctx) this.sortie.gain.value = this.muet ? 0 : 0.7;
+  }
+
+  basculerMusique(): void {
+    this.sansMusique = !this.sansMusique;
+    ecrire(CLE_SANS_MUSIQUE, this.sansMusique ? '1' : '0');
+    if (this.ctx) this.musique.gain.value = this.sansMusique ? 0 : VOLUME_MUSIQUE;
   }
 
   jouerMusique(quoi: 'jardin' | 'tank' | null): void {

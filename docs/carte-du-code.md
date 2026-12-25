@@ -56,3 +56,5 @@ Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la
 - Règles pures et chiffres : `apps/metal/src/regles/reglages.ts` (tous les réglages), `apps/metal/src/regles/niveau.ts` (le niveau), `apps/metal/src/regles/avancer.ts` (héros, tirs, caméra), `apps/metal/src/regles/ennemis.ts`, `apps/metal/src/regles/robot.ts` (joueur automatique des tests).
 - Dessin : `apps/metal/src/rendu/peintre.ts`, `apps/metal/src/rendu/hud.ts`, `apps/metal/src/rendu/decor.ts` (plans de la parallaxe).
 - Commandes : `apps/metal/src/entrees/tactile.ts`, `apps/metal/src/entrees/clavier.ts`, `apps/metal/src/entrees/manette.ts`. Sons : `apps/metal/src/sons.ts`. Écrans et boucle : `apps/metal/src/main.ts`.
+- Menus : `apps/metal/src/menus/index.ts` (contenu), `apps/metal/index.html`, `apps/metal/src/style.css`. Citrouilles, niveaux ouverts, reprise : `apps/metal/src/regles/progression.ts`.
+- Parties sauvegardées : `apps/metal/src/parties/index.ts` (appareil et synchro), `apps/metal/src/parties/serveur.ts` (session et appels), `packages/protocol/src/metal.ts`, `apps/api/src/routes/metal.ts`, `supabase/migrations/20261225120000_metal_parties.sql`.

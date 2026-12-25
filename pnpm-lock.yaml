@@ -69,6 +69,9 @@ importers:
 
   apps/metal:
     dependencies:
+      '@foliii/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
       '@fontsource/press-start-2p':
         specifier: ^5.2.7
         version: 5.3.1

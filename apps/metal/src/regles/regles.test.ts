@@ -211,6 +211,7 @@ describe('le niveau du jardin', () => {
         `${Math.round(m.t / 60)} s`,
         `chutes ${m.chutes}`,
         m.score,
+        `légumes ${m.legumes}`,
         m.camera,
       );
     expect(m.phase).toBe('gagne');

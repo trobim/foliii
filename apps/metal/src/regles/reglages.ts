@@ -30,6 +30,11 @@ export const HEROS: Record<Heros, ReglageHeros> = {
   popcorn: { vitesse: 2.5, saut: 6.9, sauts: 2, vie: 8, cadence: 6, cadenceBonus: 6 },
   chocolat: { vitesse: 2.05, saut: 7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
 };
+/** Points forts montrés sur la page des héros, de 1 à 5 (à accorder avec HEROS et les armes). */
+export const FORCES: Record<Heros, { vie: number; vitesse: number; force: number }> = {
+  popcorn: { vie: 3, vitesse: 4, force: 3 },
+  chocolat: { vie: 5, vitesse: 3, force: 4 },
+};
 export const BOITE_HEROS = { l: 26, h: 50 };
 /** Angle du tir, héros tourné vers la droite. */
 export const ANGLE_VISEE = {

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import {
+  avancer,
+  creerMonde,
+  estOuvert,
+  finir,
+  fusionner,
+  LEGUMES_MEDAILLE,
+  medaillesGagnees,
+  niveauActuel,
+  noter,
+  nouvellePartie,
+  ouvrir,
+  RIEN,
+  scoreTotal,
+  type Monde,
+} from './index';
+
+const partie = nouvellePartie('11111111-1111-4111-8111-111111111111', 'chocolat');
+const gagne = (options: Partial<Monde> = {}): Monde => ({
+  ...creerMonde('chocolat'),
+  phase: 'gagne',
+  chutes: 2,
+  ...options,
+});
+
+describe('la progression', () => {
+  it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {
+    expect(medaillesGagnees(gagne())).toEqual(['fini']);
+    expect(medaillesGagnees(gagne({ chutes: 0, legumes: LEGUMES_MEDAILLE }))).toHaveLength(3);
+    expect(medaillesGagnees(gagne({ phase: 'perdu', chutes: 0 }))).toEqual([]);
+  });
+
+  it('garde le meilleur score et les citrouilles d’avant', () => {
+    let p = finir(partie, 'potager', gagne({ chutes: 0, score: 900 }));
+    p = finir(p, 'potager', gagne({ legumes: LEGUMES_MEDAILLE, score: 300 }));
+    expect(p.niveaux.potager).toEqual({ medailles: ['fini', 'sansChute', 'legumes'], score: 900 });
+    expect(scoreTotal(p)).toBe(900);
+  });
+
+  it('reprend au dernier point de passage, avec le score et le héros', () => {
+    const m = gagne({ phase: 'jeu', reprise: 2, score: 750, legumes: 9, t: 3600 });
+    const p = noter(partie, 'potager', m);
+    const repris = ouvrir(p, 'potager', 1);
+    expect(repris).toMatchObject({ reprise: 2, score: 750, legumes: 9, chutes: 2, t: 3600 });
+    expect(repris.joueur.heros).toBe('chocolat');
+    avancer(repris, RIEN);
+    expect(repris.joueur.x).toBeGreaterThan(m.niveau.reprises[1]!);
+    expect(finir(p, 'potager', gagne()).enCours).toBeNull();
+  });
+
+  it('n’ouvre que les niveaux qui existent', () => {
+    const p = finir(partie, 'potager', gagne());
+    expect(estOuvert(partie, 'potager')).toBe(true);
+    expect(estOuvert(p, 'serre')).toBe(false);
+    expect(niveauActuel(p)).toBe('potager');
+  });
+
+  it('fusionner ne perd rien, même quand un côté n’a pas fini le niveau', () => {
+    const p = finir(partie, 'potager', gagne({ score: 50 }));
+    expect(fusionner(partie, p).niveaux).toEqual(p.niveaux);
+    expect(fusionner(p, partie).niveaux).toEqual(p.niveaux);
+  });
+});

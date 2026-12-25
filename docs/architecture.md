@@ -2,7 +2,7 @@
 
 ```
 Tablette ──► Vercel : le jeu (apps/web, fichiers statiques)
-         ──► Vercel : Popcorn Metal sous /metal/ (apps/metal, fichiers statiques, sans serveur)
+         ──► Vercel : Popcorn Metal sous /metal/ (apps/metal, fichiers statiques ; parties via /api/metal)
     │
     ├──► Vercel Functions : /api/* → api/index.ts → apps/api (Hono) + game-core ──► Supabase Postgres
     ├──► Supabase Auth : connexion (pseudo + code d'invitation)            ▲
