@@ -64,9 +64,7 @@ describe('tous les hybrides', () => {
       const [a, b] = h.mondes!;
       const autre = b ? SAUVAGE_DU_MONDE[b] : h.heritage;
       expect(r[0]!.parents).toEqual([SAUVAGE_DU_MONDE[a!], autre]);
-      expect(r[0]!.chance).toBe(
-        b ? CHANCES_HYBRIDE.melange : CHANCES_HYBRIDE[h.rarete as keyof typeof CHANCES_HYBRIDE],
-      );
+      expect(r[0]!.chance).toBe(CHANCES_HYBRIDE[h.rarete as keyof typeof CHANCES_HYBRIDE]);
     }
     expect(RECETTES_HYBRIDES).toHaveLength(TYPES_HYBRIDES.length);
     // Deux secrets ne demandent jamais le même duo.

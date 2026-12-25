@@ -62,9 +62,9 @@ export const TYPES_HYBRIDES: readonly TypeCochon[] = [
 /**
  * Chance (en %) que chaque bébé d'un duo monde × ferme soit l'hybride, selon la rareté de
  * l'hybride. Portée de 2 en moyenne : avec une race courante, la première portée en donne un
- * environ deux fois sur trois. `melange` : deux copains de deux mondes.
+ * environ deux fois sur trois. Un mélange de deux mondes est légendaire, comme le bébé d'un Doré.
  */
-export const CHANCES_HYBRIDE = { rare: 40, epique: 30, legendaire: 15, melange: 25 } as const;
+export const CHANCES_HYBRIDE = { rare: 40, epique: 30, legendaire: 15 } as const;
 
 const chance = (t: TypeCochon) =>
   t.rarete === 'legendaire' || t.rarete === 'epique' || t.rarete === 'rare'
@@ -79,7 +79,7 @@ export const RECETTES_HYBRIDES: readonly Recette[] = TYPES_HYBRIDES.map((t) => {
     return {
       parents: [SAUVAGE_DU_MONDE[a], SAUVAGE_DU_MONDE[b]],
       resultat: t.id,
-      chance: CHANCES_HYBRIDE.melange,
+      chance: chance(t),
     };
   if (!t.heritage) throw new Error(`Hybride sans race : ${t.id}`);
   return { parents: [SAUVAGE_DU_MONDE[a], t.heritage], resultat: t.id, chance: chance(t) };

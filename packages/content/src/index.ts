@@ -762,7 +762,7 @@ export interface TypeCochon {
   /** Une phrase pour le carnet (70 caractères au plus). */
   particularite: string;
   nourriturePreferee: NourritureId;
-  /** Au nid, il compte comme cette race (Popcorn = Américain, Poupi = Givre, un hybride = sa race de la ferme). */
+  /** Au nid, il compte comme cette race (Popcorn = Américain, Poupi = Givre, un hybride = sa race de la ferme). Un mélange de deux mondes n'en a pas. */
   heritage?: TypeId;
   /** Hybride : le ou les mondes dont il porte le manteau (hybrides.ts). */
   mondes?: readonly MondeId[];

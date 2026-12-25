@@ -436,7 +436,7 @@ Tout vit dans `packages/content/src/hybrides.ts` (règles, manteaux, chances) et
 | Skinny                 | Glagla        | Radiateur       | Gecko          | Martien         | Épique     | 30 %            |
 | Doré                   | Pépite        | Soleil          | Eldorado       | Supernova       | Légendaire | 15 %            |
 
-**Les mélanges de deux mondes** (légendaires, 25 % par bébé) portent un manteau de chaque côté du dos : Vapeur (Neige + Volcan), Edelweiss (Neige + Jungle), Aurore (Neige + Espace), Tropique (Volcan + Jungle), Bolide (Volcan + Espace), Luciole (Jungle + Espace).
+**Les mélanges de deux mondes** (légendaires, 15 % par bébé) portent un manteau de chaque côté du dos : Vapeur (Neige + Volcan), Edelweiss (Neige + Jungle), Aurore (Neige + Espace), Tropique (Volcan + Jungle), Bolide (Volcan + Espace), Luciole (Jungle + Espace).
 
 - Poupi compte comme un Givre, Mimou comme une Braise.
 - Le tirage surprise (6.5) passe d'abord ; sans hybride, le bébé suit l'héritage habituel (la race du parent de la ferme, le plus souvent).
