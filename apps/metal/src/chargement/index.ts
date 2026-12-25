@@ -32,18 +32,19 @@ export async function charger<T>(
     jauge.style.setProperty('--chaud', String(part));
     jauge.setAttribute('aria-valuenow', String(Math.round(part * 100)));
   };
-  let perdu = false;
-  suivre([vital, ...decor], (part) => perdu || chauffer(part));
+  let fini = false;
+  suivre([vital, ...decor], (part) => fini || chauffer(part));
   try {
     const recu = await vital;
     await Promise.race([Promise.allSettled(decor), attendre(PATIENCE_MS)]);
     await debut;
+    fini = true;
     chauffer(1);
     await attendre(FINALE_MS);
     return recu;
   } catch (erreur) {
     // La guitare s'éteint.
-    perdu = true;
+    fini = true;
     chauffer(0);
     ecran.querySelector('p')!.textContent = 'Le jeu n’arrive pas. Vérifie ta connexion.';
     const encore = ecran.querySelector('button')!;
