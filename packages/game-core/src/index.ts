@@ -246,3 +246,6 @@ export {
   perouPossible,
   type ContexteNouveautes,
 } from './tuto';
+
+/* Cadeau du jour de la page des jeux. */
+export { recevoirCadeauxJour } from './cadeauJour';

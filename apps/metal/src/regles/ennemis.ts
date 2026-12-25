@@ -16,6 +16,7 @@ import {
 } from './legumesPirates';
 import { avancerFantome, avancerFollet, avancerZombie } from './legumesMarais';
 import { avancerBatteur, avancerChef, avancerMixeur, avancerSoldat } from './legumesUsine';
+import { avancerArtichaut, avancerHaricot, avancerMecano, avancerPara } from './legumesCiel';
 import { hasard } from './monde';
 import { porte, tapisSous } from './pieges';
 import {
@@ -68,9 +69,17 @@ const inoffensif = (e: Ennemi): boolean =>
   absent(e) ||
   e.etat === 'remonte' ||
   e.etat === 'sort' ||
+  // Au bout de son parachute, il ne fait que descendre.
+  e.etat === 'parachute' ||
   e.etat === 'disparait' ||
-  (['baron', 'frigo', 'roi', 'loco', 'capitaine', 'fantome', 'mixeur'].includes(e.type) &&
+  (['baron', 'frigo', 'roi', 'loco', 'capitaine', 'fantome', 'mixeur', 'artichaut'].includes(
+    e.type,
+  ) &&
     e.etat === 'attente') ||
+  // L'artichaut vole partout : seul son piqué fait mal.
+  (e.type === 'artichaut' && e.etat !== 'tombe') ||
+  // Le haricot-fusée arrive vite au bord de l'écran : il ne blesse qu'après avoir montré sa ligne.
+  (e.type === 'haricot' && e.etat !== 'charge') ||
   // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
   e.etat === 'saute' ||
   (e.etat === 'tombe' && e.coups === 0) ||
@@ -88,6 +97,8 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   capitaine: avancerCapitaine,
   fantome: avancerFantome,
   mixeur: avancerMixeur,
+  artichaut: avancerArtichaut,
+  haricot: avancerHaricot,
   batteur: avancerBatteur,
   vampire: avancerAil,
   follet: avancerFollet,
@@ -116,6 +127,8 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   canonnier: avancerCanonnier,
   zombie: avancerZombie,
   chef: avancerChef,
+  para: avancerPara,
+  mecano: avancerMecano,
   soldat: avancerSoldat,
 };
 
@@ -129,7 +142,7 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   e.t++;
   if (e.touche > 0) e.touche--;
   const avant = e.x;
-  const vole = e.etat === 'balance' || LIBRES[e.type];
+  const vole = e.etat === 'balance' || e.etat === 'parachute' || LIBRES[e.type];
   if (vole) (LIBRES[e.type] ?? AU_SOL[e.type]!)(m, e);
   else {
     // Tombé du ciel ou d'une plateforme : il touche terre avant d'agir.
@@ -149,7 +162,8 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     }
   }
   // Personne ne s'arrête au-dessus de l'eau : il finit d'abord son bond.
-  if (m.niveau.trou === 'mer' && e.y >= SOL && !ENNEMIS[e.type].boss && Math.abs(e.x - avant) < 1)
+  const profond = m.niveau.trou === 'mer' || m.niveau.trou === 'ciel';
+  if (profond && !vole && e.y >= SOL && !ENNEMIS[e.type].boss && Math.abs(e.x - avant) < 1)
     if (m.niveau.boue.some((b) => e.x > b.x - 8 && e.x < b.x + b.l + 8)) e.x += e.dir * 2.4;
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
   const { boss } = ENNEMIS[e.type];
@@ -582,7 +596,8 @@ export function lancer(
     | 'charbon'
     | 'boulet-fer'
     | 'gousse'
-    | 'soupe',
+    | 'soupe'
+    | 'bombe',
   x: number,
   y: number,
   cible: number,

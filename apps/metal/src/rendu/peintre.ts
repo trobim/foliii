@@ -1,5 +1,5 @@
 import type { NiveauMetal } from '@foliii/protocol';
-import type { Bonus, Ennemi, Monde, Plateforme } from '../regles';
+import type { Bonus, Ennemi, Fusil, Monde, Plateforme } from '../regles';
 import {
   ARME_TENUE,
   avantFlamme,
@@ -46,11 +46,18 @@ import {
 } from './fusils';
 import { dessinerMer } from './eau';
 import { dessinerCuve, dessinerPresse, dessinerSoupe, dessinerTapis } from './machines';
+import {
+  dessinerAvion,
+  dessinerLigne,
+  dessinerNuages,
+  dessinerSouffle,
+  dessinerVide,
+} from './nuages';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import { POSES, POSES_BOSS } from './poses';
 import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
-import { chargerNiveau, morceau, poser, taille } from './sprites';
+import { chargerFusil, chargerNiveau, morceau, poser, taille } from './sprites';
 import { theme } from './themes';
 
 /** Une foulée, les jambes sous le corps, l'autre foulée, les jambes sous le corps. */
@@ -93,8 +100,9 @@ export class Peintre {
   }
 
   /** À attendre avant de jouer un niveau : ses dessins. */
-  preparer(niveau: NiveauMetal): Promise<void> {
-    return chargerNiveau(this.p, niveau);
+  /** `fusil` : l'arme d'une caisse, dont les tirs viennent peut-être d'un autre niveau. */
+  async preparer(niveau: NiveauMetal, fusil: Fusil | null = null): Promise<void> {
+    await Promise.all([chargerNiveau(this.p, niveau), chargerFusil(this.p, fusil)]);
   }
 
   vider(): void {
@@ -167,7 +175,8 @@ export class Peintre {
       for (const o of decor.milieu)
         this.decor(o, tourner(o.x - cam * 0.5 - roule * milieu, boucle), 'loin', m.t);
     } else {
-      if (decor.mer) dessinerMer(ctx, 0, l, SOL - 34, m.t, cam * 0.5);
+      if (decor.fond === 'mer') dessinerMer(ctx, 0, l, SOL - 34, m.t, cam * 0.5);
+      else if (decor.fond) dessinerNuages(ctx, 0, l, SOL - 52, m.t, cam * 0.5);
       else this.repeter(decor.sol.nom, cam * 0.5 + 90, SOL - 25 - decor.sol.dessus, false, 'loin');
       for (const o of decor.milieu) this.decor(o, o.x - cam * 0.5, 'loin', m.t);
     }
@@ -188,6 +197,7 @@ export class Peintre {
     this.glace(m, cam);
     if (m.niveau.trou === 'wagons') this.trous(m, cam, roule);
     else if (m.niveau.trou === 'mer') this.bras(m, cam);
+    else if (m.niveau.trou === 'ciel') this.vide(m, cam);
     else this.boue(m, cam, decor.flaque);
     this.tapis(m, cam);
     this.ressorts(m, cam);
@@ -199,6 +209,12 @@ export class Peintre {
     this.nuit(m, cam, decor);
     this.vent(m);
     // 5. Les silhouettes toutes proches.
+    // En plein ciel, il n'y a rien pour les porter : elles s'effacent.
+    const { vol } = m.niveau;
+    const milieu = cam + l / 2;
+    ctx.globalAlpha = vol
+      ? Math.max(0, Math.min(1, Math.max(vol.de - 100 - milieu, milieu - vol.a) / 160))
+      : 1;
     for (const o of decor.avant)
       this.objet(
         o.nom,
@@ -207,6 +223,7 @@ export class Peintre {
           : o.x - cam * VITESSE_AVANT,
         HAUTEUR_VUE + taille(o.nom).h - 58,
       );
+    ctx.globalAlpha = 1;
     if (this.vignette) ctx.drawImage(this.vignette, 0, 0);
     if (this.flash > 0 && !this.calme) {
       ctx.fillStyle = `rgba(255, 236, 190, ${this.flash * 0.035})`;
@@ -601,6 +618,19 @@ export class Peintre {
     }
   }
 
+  /** Le vide entre les ponts, et les bouches d'air qui aident à le passer. */
+  private vide(m: Monde, cam: number): void {
+    const l = this.toile.width;
+    for (const b of m.niveau.boue) {
+      if (b.x > cam + l + 20 || b.x + b.l < cam - 20) continue;
+      // Sous l'avion, le vide est bien plus large que l'écran.
+      const x = Math.max(b.x, cam - 60);
+      dessinerVide(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
+    }
+    for (const x of m.niveau.souffles ?? [])
+      if (visible(x, cam, l)) dessinerSouffle(this.ctx, this.p, x, m.t);
+  }
+
   /** Un bras de mer entre deux navires : leurs flancs plongent dans l'eau. */
   private bras(m: Monde, cam: number): void {
     const { ctx } = this;
@@ -802,6 +832,7 @@ export class Peintre {
       if (f.wagon && visible(f.x, cam, l)) {
         if (m.niveau.trou === 'mer')
           poser(ctx, p, decor.wagon, f.x + f.l / 2, f.y + 41 + Math.sin(m.t / 22) * 1.5);
+        else if (m.niveau.trou === 'ciel') poser(ctx, p, decor.wagon, f.x + f.l / 2, f.y + 28);
         else if (m.niveau.trou) this.chariot(f, decor.wagon);
         else poser(ctx, p, decor.wagon, f.x + f.l / 2, SOL + 5);
       }
@@ -824,8 +855,13 @@ export class Peintre {
       const y = b.y - 3 + Math.sin(b.t / 9) * 2;
       poser(ctx, p, b.type === 'carotte' ? 'carotte' : 'mais-dore', b.x, y);
     }
-    for (const e of m.ennemis) if (visible(e.x, cam, l)) this.ennemi(e, elanAuTrou(m, e));
+    for (const e of m.ennemis) {
+      if (e.type === 'haricot' && e.etat === 'elan')
+        dessinerLigne(ctx, e.x + e.dir * 40, e.dir > 0 ? cam + l : cam, e.y - 14, e.t);
+      if (visible(e.x, cam, l)) this.ennemi(e, elanAuTrou(m, e));
+    }
     this.heros(m);
+    if (m.niveau.vol) dessinerAvion(ctx, p, m.niveau.vol, m.joueur, m.t);
     for (const t of m.tirs) {
       if (t.type === 'mais') {
         const e = t.gros ? 1.9 : 1;
@@ -892,6 +928,18 @@ export class Peintre {
       } else if (t.type === 'fouet') {
         this.eclairer(t.x, t.y, 34);
         poser(ctx, p, 'fouet', t.x, t.y, { angle: t.reste * 0.35 });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'fusees') {
+        this.eclairer(t.x, t.y, 34);
+        const o = { angle: Math.atan2(t.vy, t.vx), echelleX: 0.75, echelleY: 0.75 };
+        poser(ctx, p, 'roquette', t.x, t.y, { ...o, teinte: 'blanc' });
+      } else if (t.type === 'cle') {
+        this.eclairer(t.x, t.y, 30);
+        poser(ctx, p, 'cle', t.x, t.y, { angle: t.reste * 0.35 });
+      } else if (t.type === 'bombe') {
+        this.eclairer(t.x, t.y, 34);
+        const angle = t.roule ? t.x / 11 : Math.sin(t.reste / 5) * 0.4;
+        poser(ctx, p, 'bombe-artichaut', t.x, t.y, { angle });
         if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'presse') {
         const avant = t.reste - PRESSE.pose - PRESSE.monte;
@@ -1124,7 +1172,7 @@ export class Peintre {
     const j = m.joueur;
     const retourne = j.dir < 0;
     const nom = (pose: string): NomSprite => `${j.heros}-${pose}` as NomSprite;
-    this.ombre(j.x, 34, j.auSol ? j.y : SOL);
+    if (j.avion !== 1) this.ombre(j.x, 34, j.auSol ? j.y : SOL);
     if (j.ko) {
       poser(ctx, p, nom('ko'), j.x, j.y + 3, { retourne, angle: j.auSol ? 0 : -0.4 * j.dir });
       return;
@@ -1178,7 +1226,8 @@ export class Peintre {
     if (e.type === 'fantome') return this.fantome(e);
     if (POSES_BOSS[e.type]) return this.boss(e, POSES_BOSS[e.type]!);
     const vole =
-      ['piment', 'ail', 'vampire', 'follet', 'batteur'].includes(e.type) || e.etat === 'balance';
+      ['piment', 'ail', 'vampire', 'follet', 'batteur', 'haricot'].includes(e.type) ||
+      ['balance', 'parachute'].includes(e.etat);
     this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= CIME && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
     const o: OptionsSprite = { retourne: e.dir < 0, teinte: e.touche > 3 ? 'blanc' : 'normal' };
@@ -1302,6 +1351,8 @@ export class Peintre {
     const visee = attaque && e.t < CAPITAINE.visee;
     const pose = poseDe(e, visee);
     this.ombre(e.x, ENNEMIS[e.type].l);
+    if (e.type === 'artichaut' && ['charge', 'tombe'].includes(e.etat) && e.ancre)
+      this.repere(e.ancre, e.t);
     const marche = e.etat === 'arrive' ? Math.abs(Math.sin(e.t / 9)) * 4 : 0;
     if (e.vie < e.vieMax / 2) this.eclairer(e.x, e.y - 60, 190 + Math.sin(e.t / 6) * 20);
     const x = e.x + (visee ? (e.t % 4 < 2 ? 1 : -1) : 0);

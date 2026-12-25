@@ -8,11 +8,11 @@ import {
   type Jeu,
   type JeuId,
 } from '@foliii/content';
-import type { Api } from '../api';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
+import type { Api } from '../api';
+import type { Stockage } from '../sauvegarde';
 import { remplir } from '../textes';
 import type { Joueur } from '@foliii/protocol';
-import { Champions } from './Champions';
 import farmCarre from '../images/jeu-farm-carre.webp';
 import farmLarge from '../images/jeu-farm-large.webp';
 import logo from '../images/logo.webp';
@@ -20,6 +20,8 @@ import metalCarre from '../images/jeu-metal-carre.webp';
 import metalLarge from '../images/jeu-metal-large.webp';
 import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
+import { CadeauJour } from './CadeauJour';
+import { Champions } from './Champions';
 
 const T = TEXTES_PORTAIL;
 
@@ -92,9 +94,10 @@ function PlaceLibre() {
 }
 
 interface Props {
-  api: Pick<Api, 'champions' | 'listeAmis'>;
   /** Le joueur connecté (null : parcours automatiques sans compte). */
   joueur: Pick<Joueur, 'id' | 'pseudo'> | null;
+  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis'>;
+  stockage: Stockage;
   onDeconnecter: () => void;
 }
 
@@ -102,7 +105,7 @@ interface Props {
  * Choix du jeu (rendu « A, deux grandes scènes », choisi par Fabio le 25 décembre 2026) : une
  * grande scène par jeu, puis des places « Bientôt » pour les prochains.
  */
-export function ChoixJeu({ api, joueur, onDeconnecter }: Props) {
+export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
   /** Déconnexion en cours : la ferme finit d'être envoyée. */
   const [depart, setDepart] = useState(false);
@@ -133,35 +136,38 @@ export function ChoixJeu({ api, joueur, onDeconnecter }: Props) {
           <img className="portail-logo" src={logo} alt={T.titre} />
           <h1 className="portail-titre">{T.choisir}</h1>
           {joueur !== null && (
-            <div ref={compte} className="portail-compte">
-              <button
-                type="button"
-                className="bouton portail-joueur"
-                aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
-                aria-expanded={compteOuvert}
-                onClick={() => setCompteOuvert(!compteOuvert)}
-              >
-                <AvatarCochon cle={joueur.id} classe="portail-avatar" />
-                <span className="portail-pseudo" data-testid="pseudo-connecte">
-                  {joueur.pseudo}
-                </span>
-              </button>
-              {compteOuvert && (
-                <div className="portail-panneau">
-                  <button
-                    type="button"
-                    className="bouton portail-deconnecter"
-                    disabled={depart}
-                    aria-busy={depart}
-                    onClick={() => {
-                      setDepart(true);
-                      onDeconnecter();
-                    }}
-                  >
-                    {T.deconnecter}
-                  </button>
-                </div>
-              )}
+            <div className="portail-droite">
+              <CadeauJour key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
+              <div ref={compte} className="portail-compte">
+                <button
+                  type="button"
+                  className="bouton portail-joueur"
+                  aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
+                  aria-expanded={compteOuvert}
+                  onClick={() => setCompteOuvert(!compteOuvert)}
+                >
+                  <AvatarCochon cle={joueur.id} classe="portail-avatar" />
+                  <span className="portail-pseudo" data-testid="pseudo-connecte">
+                    {joueur.pseudo}
+                  </span>
+                </button>
+                {compteOuvert && (
+                  <div className="portail-panneau">
+                    <button
+                      type="button"
+                      className="bouton portail-deconnecter"
+                      disabled={depart}
+                      aria-busy={depart}
+                      onClick={() => {
+                        setDepart(true);
+                        onDeconnecter();
+                      }}
+                    >
+                      {T.deconnecter}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </header>

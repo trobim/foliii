@@ -109,7 +109,20 @@ export class Parties {
   /** Change une partie si elle existe encore (elle a pu être effacée sur un autre appareil). */
   modifier(id: string, quoi: (p: PartieMetal) => PartieMetal): void {
     const place = this.places.find((p) => p.partie?.id === id);
-    if (place?.partie) this.changer(place, quoi(place.partie));
+    const neuve = place?.partie && quoi(place.partie);
+    if (place && neuve && neuve !== place.partie) this.changer(place, neuve);
+  }
+  /**
+   * Comme `modifier`, pour ce que le jeu ajoute tout seul (cadeau, mission) : la partie n'est pas
+   * « jouée ici en dernier » pour autant, et ne passe pas devant celle d'un autre appareil.
+   */
+  completer(id: string, quoi: (p: PartieMetal) => PartieMetal): void {
+    const place = this.places.find((p) => p.partie?.id === id);
+    const majLe = place?.majLe ?? 0;
+    this.modifier(id, quoi);
+    if (!place || place.majLe === majLe) return;
+    place.majLe = majLe;
+    this.ecrire();
   }
   effacer(id: string): void {
     const place = this.places.find((p) => p.partie?.id === id);
@@ -155,6 +168,16 @@ export class Parties {
   async classement(): Promise<LigneClassementMetal[] | null> {
     await this.envoyer();
     return this.serveur.classement();
+  }
+
+  /** Cadeaux du jour ouverts sur la page des jeux ; null : injoignable, ou pas de compte. */
+  async cadeaux(): Promise<number | null> {
+    // Dans la file : un jeton ne se rafraîchit qu'une fois.
+    let numero: number | null = null;
+    await this.enFile(async () => {
+      numero = await this.serveur.cadeaux();
+    });
+    return numero;
   }
 
   /** Un seul échange à la fois, dans l'ordre. */

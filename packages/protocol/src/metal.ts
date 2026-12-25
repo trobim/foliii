@@ -35,6 +35,32 @@ export type MedailleMetal = (typeof MEDAILLES_METAL)[number];
 const Score = z.number().int().min(0).max(99_999_999);
 const Compteur = z.number().int().min(0).max(1_000_000);
 
+/** Armes gagnées (cadeau du jour, missions) qui attendent un début de niveau, au plus. */
+export const CAISSES_METAL_MAX = 6;
+
+/** La mission du jour. `defi` et `but` : voir apps/metal/src/regles/jour.ts. */
+export const MissionMetalSchema = z.object({
+  jour: z.iso.date(),
+  niveau: NiveauMetalSchema,
+  /** Libre : un défi ajouté plus tard ne rend pas la partie illisible sur un vieil onglet. */
+  defi: z.string().min(1).max(20),
+  but: Score,
+  faite: z.boolean(),
+});
+export type MissionMetal = z.infer<typeof MissionMetalSchema>;
+
+/** Ce qui change chaque jour dans une partie. */
+export const JourMetalSchema = z.object({
+  /** Numéro du dernier cadeau du jour reçu par cette partie (0 : aucun). */
+  cadeau: z.number().int().min(0).max(1_000_000),
+  /** Armes en attente : leur rang (1 à 7) dans CADEAUX_JOUR, la prochaine d'abord. */
+  caisses: z.array(z.number().int().min(1).max(7)).max(CAISSES_METAL_MAX),
+  mission: MissionMetalSchema.nullable(),
+  /** Missions réussies depuis le début. */
+  reussies: Compteur,
+});
+export type JourMetal = z.infer<typeof JourMetalSchema>;
+
 export const PartieMetalSchema = z.object({
   /** Tiré au sort à la création : deux parties d'un même emplacement ne se confondent jamais. */
   id: z.uuid(),
@@ -64,6 +90,8 @@ export const PartieMetalSchema = z.object({
       t: z.number().int().min(0).max(100_000_000),
     })
     .nullable(),
+  /** Cadeau et mission du jour ; absent d'une partie d'avant le 26 décembre 2026. */
+  jour: JourMetalSchema.optional(),
 });
 export type PartieMetal = z.infer<typeof PartieMetalSchema>;
 

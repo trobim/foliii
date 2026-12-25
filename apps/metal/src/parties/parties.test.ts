@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { PartieMetal } from '@foliii/protocol';
-import { nouvellePartie } from '../regles';
+import { nouvellePartie, recevoirCadeaux } from '../regles';
 import { Parties } from './index';
 
 const JOUEUR = '11111111-1111-4111-8111-111111111111';
@@ -80,6 +80,7 @@ const temps = (joue: number) => (p: PartieMetal) => ({ ...p, joue });
 
 beforeEach(() => {
   serveur = new FauxServeur();
+  heure = 0;
 });
 
 describe('les parties sauvegardées', () => {
@@ -253,6 +254,33 @@ describe('les parties sauvegardées', () => {
     ici.modifier(p.id, a(4));
     await ici.envoyer();
     expect(serveur.lignes.get(1)?.partie.enCours?.reprise).toBe(4);
+  });
+
+  it('un cadeau reçu sur un appareil en retard ne passe pas devant la partie jouée ailleurs', async () => {
+    const p = neuve();
+    const tablette = appareil();
+    const vieille = ouvrir(tablette);
+    vieille.ajouter(p);
+    await vieille.envoyer();
+    const telephone = ouvrir();
+    await telephone.synchroniser();
+    const enCours = {
+      niveau: 'potager' as const,
+      reprise: 3,
+      score: 900,
+      legumes: 0,
+      chutes: 0,
+      t: 0,
+    };
+    telephone.modifier(p.id, (q) => ({ ...q, heros: 'chocolat', enCours }));
+    await telephone.envoyer();
+    heure = Date.parse(serveur.heure) + 1000;
+    const cadeau = (q: PartieMetal) => recevoirCadeaux(q, 1);
+    const ici = ouvrir(tablette);
+    ici.completer(p.id, cadeau);
+    await ici.envoyer();
+    expect(ici.trouver(p.id)).toMatchObject({ heros: 'chocolat', enCours, jour: { cadeau: 1 } });
+    expect(ici.aJour).toBe(true);
   });
 
   it('neuve hors ligne quand les trois places sont prises, attend qu’une se libère', async () => {
