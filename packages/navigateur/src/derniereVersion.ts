@@ -64,13 +64,16 @@ export function garderAJour({ calme, avant }: Options): { arrivee: () => void; f
       if (fichiers.every((f) => ici.has(f))) return;
       const version = fichiers.join(' ');
       if (dejaTente(sessionStorage.getItem(CLE), version, Date.now())) return;
-      if (avant)
-        await Promise.race([
-          avant().catch(() => undefined),
-          new Promise((fini) => setTimeout(fini, ENVOI_MS)),
-        ]);
-      // Le joueur a pu lancer un niveau pendant l'attente : ce sera pour la prochaine fois.
-      if (!calme()) return;
+      // Envoi trop long : couper une réponse en route pourrait faire perdre la suite. On reste.
+      const parti = await Promise.race([
+        Promise.resolve(avant?.()).then(
+          () => true,
+          () => true,
+        ),
+        new Promise<false>((fini) => setTimeout(() => fini(false), ENVOI_MS)),
+      ]);
+      // Le joueur a aussi pu lancer un niveau pendant l'attente : ce sera pour la prochaine fois.
+      if (!parti || !calme()) return;
       sessionStorage.setItem(CLE, `${Date.now()}|${version}`);
       location.reload();
     } catch {
