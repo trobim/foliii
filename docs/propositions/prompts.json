@@ -1,64 +1,41 @@
 {
-  "contexte": "Key art for the sign-in page of Foliii, an original collection of children's games (10 to 13 years old) starring guinea pigs. Original design, no existing game's characters.\n",
+  "contexte": "Key art for the sign-in page of Foliii, an original collection of games of every kind for children. Original design.\n",
   "rendus": [
     {
-      "id": "LOG-A-boite-telephone",
+      "id": "LOG-D-ciel-telephone",
+      "ratio": "9:16",
+      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: a calm wide pastel sky, light blue at the top fading to cream, a few very soft felt clouds, and along the bottom two or three simple rounded felt hills in soft greens with tiny pink flowers. Very empty and quiet. Nothing else.  PORTRAIT phone background. The hills are only in the lowest 25%. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
+    },
+    {
+      "id": "LOG-D-ciel-tablette",
+      "ratio": "4:3",
+      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: a calm wide pastel sky, light blue at the top fading to cream, a few very soft felt clouds, and along the bottom two or three simple rounded felt hills in soft greens with tiny pink flowers. Very empty and quiet. Nothing else.  LANDSCAPE tablet background. The hills are only in the lowest 25%. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
+    },
+    {
+      "id": "LOG-E-motif-telephone",
+      "ratio": "9:16",
+      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: flat-lay seen straight from above: small felt objects about playing in general, neatly scattered with regular generous spacing like a wrapping paper pattern on a plain pastel sky-blue felt cloth: game controller, dice, star, puzzle piece, playing card with a heart, trophy, crown, key, magnifying glass, lightning bolt, small flag, chess knight, pink flower, green leaf. All about the same small size, low contrast, calm.  PORTRAIT phone background.  Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
+    },
+    {
+      "id": "LOG-E-motif-tablette",
+      "ratio": "4:3",
+      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: flat-lay seen straight from above: small felt objects about playing in general, neatly scattered with regular generous spacing like a wrapping paper pattern on a plain pastel sky-blue felt cloth: game controller, dice, star, puzzle piece, playing card with a heart, trophy, crown, key, magnifying glass, lightning bolt, small flag, chess knight, pink flower, green leaf. All about the same small size, low contrast, calm.  LANDSCAPE tablet background.  Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
+    },
+    {
+      "id": "LOG-F-porte-telephone",
       "ratio": "9:16",
       "references": [
-        "style-popcorn.png",
-        "heros-carte.png",
-        "style-mimou.png",
-        "guard-equipe.png"
+        "style-piquou.png"
       ],
-      "texte": "CAST, four guinea pigs, each drawn in the art style of its own game, all the same size, all friends, none of them more important than the others: (1) Popcorn, white with blue-grey patches on top of the head and around the eyes, SOFT NEEDLE-FELT PLUSH 3D style (see style-popcorn), a small daisy behind the ear. (2) Chocolat, orange and dark brown with a rock mohawk and dark face paint, in crisp visible-pixel PIXEL ART style (see the right-hand animal of heros-carte), grinning like a rock star, no weapon. (3) Mimou, orange and cream, SOFT NEEDLE-FELT PLUSH 3D style (see style-mimou), jumping with joy with white felt popcorn around. (4) Poupi, white with light brown patches, in hand-painted 2D CARTOON style with dark outlines (see the animal with the blue scarf in guard-equipe), wearing a light blue scarf. SCENE: one giant classic red and white striped popcorn box made of felt. The four guinea pigs pop out of the top of the box together, side by side in one happy group, surrounded by big fluffy white popcorn, some popcorn flying up.  PORTRAIT phone background. The top 14% of the image is plain pastel blue sky, left empty. The four heads and the top of the box are between 14% and 45% of the height, and the group fits fully within the width. The striped box continues straight down and fills the whole lower half of the image from edge to edge, simple and clean, because a card will cover it. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO weapons anywhere."
+      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: one big round-topped felt door, mint green and cream with a star keystone, standing wide open on a small soft grassy mound with a few pink flowers, warm golden magical light and a few small glowing stars streaming out of it, nothing recognisable inside, only light. Beside the door, waiting to welcome us, Piquou the kawaii felt cactus in a terracotta pot with a pink flower (see attached). Behind: plain pastel blue to cream sky, very soft clouds.  PORTRAIT phone background. The whole door and Piquou are complete and centred between 17% and 45% of the height; the top 17% is empty sky; everything below 45% is plain soft green felt grass, because a card will cover it. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
     },
     {
-      "id": "LOG-A-boite-tablette",
+      "id": "LOG-F-porte-tablette",
       "ratio": "4:3",
       "references": [
-        "style-popcorn.png",
-        "heros-carte.png",
-        "style-mimou.png",
-        "guard-equipe.png"
+        "style-piquou.png"
       ],
-      "texte": "CAST, four guinea pigs, each drawn in the art style of its own game, all the same size, all friends, none of them more important than the others: (1) Popcorn, white with blue-grey patches on top of the head and around the eyes, SOFT NEEDLE-FELT PLUSH 3D style (see style-popcorn), a small daisy behind the ear. (2) Chocolat, orange and dark brown with a rock mohawk and dark face paint, in crisp visible-pixel PIXEL ART style (see the right-hand animal of heros-carte), grinning like a rock star, no weapon. (3) Mimou, orange and cream, SOFT NEEDLE-FELT PLUSH 3D style (see style-mimou), jumping with joy with white felt popcorn around. (4) Poupi, white with light brown patches, in hand-painted 2D CARTOON style with dark outlines (see the animal with the blue scarf in guard-equipe), wearing a light blue scarf. SCENE: one giant classic red and white striped popcorn box made of felt. The four guinea pigs pop out of the top of the box together, side by side in one happy group, surrounded by big fluffy white popcorn, some popcorn flying up.  LANDSCAPE tablet background. The box and the four animals stand in the LEFT half of the image, complete and centred in that half, below an empty strip of sky of 25% of the height. The RIGHT half is almost empty: plain pastel blue to cream gradient with a few soft popcorn pieces, because a card will cover it. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO weapons anywhere."
-    },
-    {
-      "id": "LOG-B-village-telephone",
-      "ratio": "9:16",
-      "references": [
-        "style-popcorn.png",
-        "heros-carte.png",
-        "style-mimou.png",
-        "guard-equipe.png",
-        "jeu-farm-carre.png",
-        "jeu-pop-carre.png"
-      ],
-      "texte": "CAST, four guinea pigs, each drawn in the art style of its own game, all the same size, all friends, none of them more important than the others: (1) Popcorn, white with blue-grey patches on top of the head and around the eyes, SOFT NEEDLE-FELT PLUSH 3D style (see style-popcorn), a small daisy behind the ear. (2) Chocolat, orange and dark brown with a rock mohawk and dark face paint, in crisp visible-pixel PIXEL ART style (see the right-hand animal of heros-carte), grinning like a rock star, no weapon. (3) Mimou, orange and cream, SOFT NEEDLE-FELT PLUSH 3D style (see style-mimou), jumping with joy with white felt popcorn around. (4) Poupi, white with light brown patches, in hand-painted 2D CARTOON style with dark outlines (see the animal with the blue scarf in guard-equipe), wearing a light blue scarf. SCENE: one single friendly miniature world, one continuous rounded green hill seen from slightly above, with ONE winding cream path linking FOUR places of equal size, spread out and clearly separate: (1) a small wooden guinea pig cabin with a terracotta roof and a fenced meadow, felt plush style, with Popcorn in front; (2) an open-air rock concert stage with glowing orange lights and big speakers, in pixel art style, with Chocolat on stage holding an electric guitar; (3) a red and white striped popcorn stand with crates of carrots, blueberries and peppers, felt plush style, with Mimou jumping; (4) a cosy red barn full of golden hay behind a small hedge maze garden with corn plants, painted cartoon style with outlines, with Poupi standing guard. One same soft sunny daylight and one same pastel blue sky over all of it, so that the four styles live happily in one world. In the distance, small empty misty hills where new places will be built one day.  PORTRAIT phone background. The path climbs in a zigzag from the bottom to the top of the image, one place per level, alternating left and right, the four places evenly spread between 18% and 95% of the height; the top 18% is empty pastel sky. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO weapons anywhere."
-    },
-    {
-      "id": "LOG-B-village-tablette",
-      "ratio": "4:3",
-      "references": [
-        "style-popcorn.png",
-        "heros-carte.png",
-        "style-mimou.png",
-        "guard-equipe.png",
-        "jeu-farm-carre.png",
-        "jeu-pop-carre.png"
-      ],
-      "texte": "CAST, four guinea pigs, each drawn in the art style of its own game, all the same size, all friends, none of them more important than the others: (1) Popcorn, white with blue-grey patches on top of the head and around the eyes, SOFT NEEDLE-FELT PLUSH 3D style (see style-popcorn), a small daisy behind the ear. (2) Chocolat, orange and dark brown with a rock mohawk and dark face paint, in crisp visible-pixel PIXEL ART style (see the right-hand animal of heros-carte), grinning like a rock star, no weapon. (3) Mimou, orange and cream, SOFT NEEDLE-FELT PLUSH 3D style (see style-mimou), jumping with joy with white felt popcorn around. (4) Poupi, white with light brown patches, in hand-painted 2D CARTOON style with dark outlines (see the animal with the blue scarf in guard-equipe), wearing a light blue scarf. SCENE: one single friendly miniature world, one continuous rounded green hill seen from slightly above, with ONE winding cream path linking FOUR places of equal size, spread out and clearly separate: (1) a small wooden guinea pig cabin with a terracotta roof and a fenced meadow, felt plush style, with Popcorn in front; (2) an open-air rock concert stage with glowing orange lights and big speakers, in pixel art style, with Chocolat on stage holding an electric guitar; (3) a red and white striped popcorn stand with crates of carrots, blueberries and peppers, felt plush style, with Mimou jumping; (4) a cosy red barn full of golden hay behind a small hedge maze garden with corn plants, painted cartoon style with outlines, with Poupi standing guard. One same soft sunny daylight and one same pastel blue sky over all of it, so that the four styles live happily in one world. In the distance, small empty misty hills where new places will be built one day.  LANDSCAPE tablet background. The four places are spread over the whole width of the image, two at the back and two in front, evenly spaced; the top 25% is empty pastel sky. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO weapons anywhere."
-    },
-    {
-      "id": "LOG-C-heros-magenta",
-      "ratio": "16:9",
-      "references": [
-        "style-popcorn.png",
-        "heros-carte.png",
-        "style-mimou.png",
-        "guard-equipe.png"
-      ],
-      "texte": "CAST, four guinea pigs, each drawn in the art style of its own game, all the same size, all friends, none of them more important than the others: (1) Popcorn, white with blue-grey patches on top of the head and around the eyes, SOFT NEEDLE-FELT PLUSH 3D style (see style-popcorn), a small daisy behind the ear. (2) Chocolat, orange and dark brown with a rock mohawk and dark face paint, in crisp visible-pixel PIXEL ART style (see the right-hand animal of heros-carte), grinning like a rock star, no weapon. (3) Mimou, orange and cream, SOFT NEEDLE-FELT PLUSH 3D style (see style-mimou), jumping with joy with white felt popcorn around. (4) Poupi, white with light brown patches, in hand-painted 2D CARTOON style with dark outlines (see the animal with the blue scarf in guard-equipe), wearing a light blue scarf. Sticker asset: the four guinea pigs side by side in one row, shoulders touching, order from left to right: Popcorn, Chocolat, Mimou, Poupi, all seen from the front, same height, peeking over an invisible ledge: heads, shoulders and small front paws resting on one straight horizontal line, everything below that line is background. No popcorn pieces. Background: perfectly flat solid pure magenta #ff00ff everywhere, no shadow, no gradient, no floor, crisp edges, wide margins around the group. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO weapons anywhere."
+      "texte": "STYLE: soft needle-felt toy 3D look, matte, rounded, pastel, gentle peach sunlight from front-left, elegant and uncluttered, appealing to 10-13 year olds, not babyish. SCENE: one big round-topped felt door, mint green and cream with a star keystone, standing wide open on a small soft grassy mound with a few pink flowers, warm golden magical light and a few small glowing stars streaming out of it, nothing recognisable inside, only light. Beside the door, waiting to welcome us, Piquou the kawaii felt cactus in a terracotta pot with a pink flower (see attached). Behind: plain pastel blue to cream sky, very soft clouds.  LANDSCAPE tablet background. The door and Piquou stand complete in the LEFT half; the RIGHT half is only sky and grass, because a card will cover it. Absolutely NO text, NO letters, NO logo, NO buttons, NO interface, NO guinea pigs, NO weapons, NO popcorn. One single even image with no bands or borders."
     }
   ]
 }
