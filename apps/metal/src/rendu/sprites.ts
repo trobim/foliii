@@ -1,4 +1,6 @@
 import type { NiveauMetal } from '@foliii/protocol';
+import type { Fusil, TypeEnnemi } from '../regles';
+import { ENNEMIS, NIVEAUX } from '../regles';
 import atlasUrl from './images/atlas.png';
 import cielUrl from './images/ciel.png';
 import cielFrigoUrl from './images/ciel-frigo.png';
@@ -23,7 +25,7 @@ export type NomSprite =
   | keyof typeof ficheVolcan;
 export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
-type Atlas = Record<Teinte, CanvasImageSource>;
+type Atlas = (teinte: Teinte) => CanvasImageSource;
 type Feuille = 'commune' | 'serre' | 'grotte' | 'frigo' | 'volcan';
 
 /** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
@@ -67,37 +69,79 @@ function teinter(image: HTMLImageElement, couleur: string): HTMLCanvasElement {
   return c;
 }
 
-const teintes = (atlas: HTMLImageElement): Atlas => ({
-  normal: atlas,
+const COULEURS: Record<Exclude<Teinte, 'normal'>, string> = {
   // Un légume touché clignote en blanc.
-  blanc: teinter(atlas, 'rgba(255, 255, 255, 0.75)'),
+  blanc: 'rgba(255, 255, 255, 0.75)',
   // Un boss est énorme et touché sans arrêt : un éclat très doux, jamais un écran qui clignote.
-  pale: teinter(atlas, 'rgba(255, 220, 160, 0.16)'),
+  pale: 'rgba(255, 220, 160, 0.16)',
   // La guitare de rage, froide.
-  eteint: teinter(atlas, 'rgba(24, 20, 34, 0.55)'),
+  eteint: 'rgba(24, 20, 34, 0.55)',
   // Juste derrière les héros : un peu assombri, pour que l'action ressorte.
-  proche: teinter(atlas, 'rgba(26, 24, 46, 0.42)'),
+  proche: 'rgba(26, 24, 46, 0.42)',
   // Le plan du milieu est noyé dans la brume bleue de la nuit.
-  loin: teinter(atlas, 'rgba(44, 58, 78, 0.5)'),
-});
+  loin: 'rgba(44, 58, 78, 0.5)',
+};
+/** Une feuille et ses teintes, fabriquées au premier besoin : chacune pèse plusieurs Mo. */
+function teintes(image: HTMLImageElement, dabord: Teinte[]): Atlas {
+  const faites: Partial<Record<Teinte, CanvasImageSource>> = { normal: image };
+  const atlas = (t: Teinte): CanvasImageSource =>
+    (faites[t] ??= teinter(image, COULEURS[t as keyof typeof COULEURS]));
+  dabord.forEach(atlas);
+  return atlas;
+}
+/** Le décor et les coups : prêts avant de jouer, pour ne pas saccader. */
+const DU_NIVEAU: Teinte[] = ['blanc', 'pale', 'proche', 'loin'];
 
 export async function chargerPlanches(): Promise<Planches> {
   const [atlas, ciel] = await Promise.all([charger(atlasUrl), charger(cielUrl)]);
-  return { ciels: { potager: ciel }, atlas: { commune: teintes(atlas) } };
+  return { ciels: { potager: ciel }, atlas: { commune: teintes(atlas, [...DU_NIVEAU, 'eteint']) } };
 }
 
-const EN_PLUS: Partial<Record<NiveauMetal, { feuille: Feuille; atlas: string; ciel: string }>> = {
-  serre: { feuille: 'serre', atlas: serreUrl, ciel: cielSerreUrl },
-  grotte: { feuille: 'grotte', atlas: grotteUrl, ciel: cielGrotteUrl },
-  frigo: { feuille: 'frigo', atlas: frigoUrl, ciel: cielFrigoUrl },
-  volcan: { feuille: 'volcan', atlas: volcanUrl, ciel: cielVolcanUrl },
+const ATLAS: Record<Exclude<Feuille, 'commune'>, string> = {
+  serre: serreUrl,
+  grotte: grotteUrl,
+  frigo: frigoUrl,
+  volcan: volcanUrl,
 };
+const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: string }>> = {
+  serre: { feuille: 'serre', ciel: cielSerreUrl },
+  grotte: { feuille: 'grotte', ciel: cielGrotteUrl },
+  frigo: { feuille: 'frigo', ciel: cielFrigoUrl },
+  volcan: { feuille: 'volcan', ciel: cielVolcanUrl },
+};
+/** Les armes dont les tirs sont dessinés avec un sprite. */
+const TIRS: Partial<Record<Fusil, NomSprite>> = { bulbes: 'oignon-a', pioche: 'pioche' };
+
+/** La sienne, plus celles des légumes venus d'autres niveaux et des armes qu'ils lâchent. */
+export function feuillesDe(niveau: NiveauMetal): Set<Feuille> {
+  const feuilles = new Set<Feuille>(['commune']);
+  const plus = EN_PLUS[niveau];
+  if (plus) feuilles.add(plus.feuille);
+  const { apparitions = [], arenes = [] } = NIVEAUX[niveau] ?? {};
+  for (const { type } of [...apparitions, ...arenes.flatMap((a) => a.vagues.flat())]) {
+    feuilles.add(feuilleDuLegume(type));
+    const tir = TIRS[ENNEMIS[type].fusil!];
+    if (tir) feuilles.add(ficheDe(tir).feuille);
+  }
+  return feuilles;
+}
+
+function feuilleDuLegume(type: TypeEnnemi): Feuille {
+  for (const [nom, { feuille }] of FICHES) if (nom.startsWith(`${type}-`)) return feuille;
+  throw new Error(`Aucun dessin pour ${type}`);
+}
+
 /** Les dessins d'un niveau ; rejeté sans réseau, on peut alors réessayer. */
 export async function chargerNiveau(p: Planches, niveau: NiveauMetal): Promise<void> {
   const plus = EN_PLUS[niveau];
   if (!plus || p.ciels[niveau]) return;
-  const [atlas, ciel] = await Promise.all([charger(plus.atlas), charger(plus.ciel)]);
-  p.atlas[plus.feuille] ??= teintes(atlas);
+  const [ciel] = await Promise.all([
+    charger(plus.ciel),
+    ...[...feuillesDe(niveau)].map(async (f) => {
+      if (f === 'commune' || p.atlas[f]) return;
+      p.atlas[f] = teintes(await charger(ATLAS[f]), f === plus.feuille ? DU_NIVEAU : ['blanc']);
+    }),
+  ]);
   p.ciels[niveau] = ciel;
 }
 
@@ -141,7 +185,7 @@ export function poser(
 ): void {
   const { feuille, f } = ficheDe(nom);
   const [sx, sy, l, h, ax, ay] = f;
-  const image = p.atlas[feuille]?.[o.teinte ?? 'normal'];
+  const image = p.atlas[feuille]?.(o.teinte ?? 'normal');
   if (!image) return;
   const ex = o.echelleX ?? 1;
   const ey = o.echelleY ?? 1;
@@ -169,7 +213,7 @@ export function morceau(
 ): void {
   const { feuille, f } = ficheDe(nom);
   const [sx, sy] = f;
-  const image = p.atlas[feuille]?.[teinte];
+  const image = p.atlas[feuille]?.(teinte);
   if (!image) return;
   const { l, h } = source;
   const [dx, dy] = [Math.round(x), Math.round(y)];
