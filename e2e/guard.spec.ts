@@ -24,6 +24,11 @@ const caseDe = (page: Page, rang: number, col: number) =>
     [rang, col],
   );
 
+test.beforeEach(async ({ page }) => {
+  // Un téléphone se tient couché, comme pour Popcorn Metal ; debout, le jeu demande de le tourner.
+  if (page.viewportSize()!.width <= 600) await page.setViewportSize({ width: 860, height: 400 });
+});
+
 test('Popcorn Guard : la carte, poser un garde, la pause @fumee', async ({ page }) => {
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
@@ -40,11 +45,6 @@ test('Popcorn Guard : la carte, poser un garde, la pause @fumee', async ({ page 
   await bouton(page, 'OK').click();
   await bouton(page, 'OK').click();
   await expect(page.locator('#annonce')).toHaveText('Touche le maïs, puis une case.');
-  // Téléphone debout, le jardin se couche tout seul.
-  if (page.viewportSize()!.width <= 600)
-    expect(await page.locator('#toile').evaluate((t) => t.clientWidth > t.clientHeight * 1.5)).toBe(
-      true,
-    );
   // En touchant : la carte, puis la case.
   await bouton(page, 'Maïs, 2 popcorns').click();
   await page.mouse.click(...(await caseDe(page, 2, 0)));
@@ -120,16 +120,35 @@ test('Popcorn Guard : gagner ouvre le niveau suivant', async ({ page }) => {
   await expect(bouton(page, 'Niveau 2')).toBeEnabled();
 });
 
-test('Popcorn Guard : la carte défile au doigt, téléphone debout', async ({ page }) => {
+test('Popcorn Guard : téléphone debout, on demande de le tourner et le niveau attend', async ({
+  page,
+}) => {
+  const tourner = page.getByText('Tourne ton téléphone, le foin t’attend.');
+  await page.goto('/guard/?niveau=9');
+  await expect(bouton(page, 'Pause')).toBeVisible();
+  await expect(tourner).toBeHidden();
   await page.setViewportSize({ width: 412, height: 839 });
+  await expect(tourner).toBeVisible();
+  // La fenêtre de pause attend derrière, et le temps ne passe plus.
+  await expect(page.locator('#fenetre')).toHaveJSProperty('open', true);
+  await expect(page.locator('#fenetre')).toBeHidden();
+  await page.screenshot({ path: 'test-results/guard-debout.png' });
+  await page.setViewportSize({ width: 860, height: 400 });
+  await expect(tourner).toBeHidden();
+  await bouton(page, 'Reprendre').click();
+  await expect(bouton(page, 'Pause')).toBeVisible();
+  await page.screenshot({ path: 'test-results/guard-couche.png' });
+});
+
+test('Popcorn Guard : la carte défile au doigt', async ({ page }) => {
   await page.goto('/guard/');
   await expect(bouton(page, 'Niveau 1')).toBeVisible();
   const bord = () => page.locator('#chemin').evaluate((c) => c.scrollLeft);
   const avant = await bord();
-  // Vers la gauche du jeu, donc vers le haut de l'écran. Le doigt part d'un rondin.
+  // Le doigt part d'un rondin.
   const doigt = await page.context().newCDPSession(page);
   const { x, y, width, height } = (await bouton(page, 'Niveau 3').boundingBox())!;
-  const point = (d: number) => [{ x: x + width / 2, y: y + height / 2 - d }];
+  const point = (d: number) => [{ x: x + width / 2 - d, y: y + height / 2 }];
   await doigt.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
   for (const d of [20, 50, 90])
     await doigt.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(d) });
@@ -212,18 +231,18 @@ test('Popcorn Guard : la progression vient du compte, et le classement des copai
   await expect(page.locator('#podium .total')).toHaveText(['90', '63', '51']);
   const suite = page.locator('#suite');
   const avant = await suite.evaluate((e) => e.scrollTop);
-  if (page.viewportSize()!.width <= 600) {
-    // Téléphone debout, page couchée : « vers le haut » du jeu, c'est vers la droite de l'écran.
+  if (page.viewportSize()!.height <= 480) {
+    // Au doigt, sur téléphone.
     const r = (await suite.boundingBox())!;
     const [x, y] = [r.x + r.width / 3, r.y + r.height / 2];
     const doigt = await page.context().newCDPSession(page);
-    const toucher = (type: 'touchStart' | 'touchMove' | 'touchEnd', dx = 0) =>
+    const toucher = (type: 'touchStart' | 'touchMove' | 'touchEnd', dy = 0) =>
       doigt.send('Input.dispatchTouchEvent', {
         type,
-        touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y }],
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y: y - dy }],
       });
     await toucher('touchStart');
-    for (const dx of [20, 40, 60, 80]) await toucher('touchMove', dx);
+    for (const dy of [20, 40, 60, 80]) await toucher('touchMove', dy);
     await toucher('touchEnd');
     await expect.poll(() => suite.evaluate((e) => e.scrollTop)).toBeGreaterThan(avant + 30);
     await page.screenshot({ path: 'test-results/guard-classement-defile.png' });

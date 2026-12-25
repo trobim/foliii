@@ -1,32 +1,10 @@
 /**
- * Téléphone debout, la page entière est couchée d'un quart de tour (voir style.css). Le navigateur,
- * lui, compte toujours dans l'écran tel qu'on le tient : ici, on passe de l'un à l'autre.
- */
-const couche = matchMedia('(orientation: portrait) and (max-width: 600px)');
-
-/** Un point de l'écran, dans le repère du jeu. */
-export function versJeu(x: number, y: number): [number, number] {
-  return couche.matches ? [y, window.innerWidth - x] : [x, y];
-}
-/** Un point du jeu, à l'écran. */
-export function versPage(x: number, y: number): [number, number] {
-  return couche.matches ? [window.innerWidth - y, x] : [x, y];
-}
-/** La place d'un élément, dans le repère du jeu. */
-export function cadre(e: Element): { gauche: number; haut: number; bas: number } {
-  const r = e.getBoundingClientRect();
-  return couche.matches
-    ? { gauche: r.top, haut: window.innerWidth - r.right, bas: window.innerWidth - r.left }
-    : { gauche: r.left, haut: r.top, bas: r.bottom };
-}
-
-/**
- * La carte défile de côté, le classement de haut en bas. Au doigt, le navigateur s'en charge, sauf page couchée : il ne sait plus
- * le faire. Là, et à la souris, on suit nous-mêmes, avec un peu d'élan. La molette aussi avance.
- * Un glissement ne compte pas comme un toucher.
+ * La carte défile de côté, le classement de haut en bas. Au doigt, le navigateur s'en charge ; à la
+ * souris, on suit nous-mêmes, avec un peu d'élan. La molette aussi avance. Un glissement ne compte
+ * pas comme un toucher.
  */
 export function defiler(zone: HTMLElement, sens: 'x' | 'y' = 'x'): void {
-  const place = (e: PointerEvent): number => versJeu(e.clientX, e.clientY)[sens === 'x' ? 0 : 1];
+  const place = (e: PointerEvent): number => (sens === 'x' ? e.clientX : e.clientY);
   const bord = sens === 'x' ? 'scrollLeft' : 'scrollTop';
   let doigt: number | null = null;
   let depart = 0;
@@ -37,7 +15,7 @@ export function defiler(zone: HTMLElement, sens: 'x' | 'y' = 'x'): void {
   zone.addEventListener('pointerdown', (e) => {
     glisse = false;
     elan = 0;
-    if (e.pointerType === 'mouse' ? e.button !== 0 : !couche.matches) return;
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
     doigt = e.pointerId;
     depart = avant = place(e);
     instant = e.timeStamp;

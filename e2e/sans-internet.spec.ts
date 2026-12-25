@@ -173,9 +173,14 @@ test('@fumee Sans Internet : les jeux s’ouvrent, et tout part au retour du ré
 
   await page.goto(adresse('/metal/'));
   await expect(page.locator('html')).toHaveAttribute('data-ecran', 'titre', { timeout: 20_000 });
+  // Popcorn Guard se joue couché, sur téléphone.
+  const taille = page.viewportSize()!;
+  if (taille.width <= 600)
+    await page.setViewportSize({ width: taille.height, height: taille.width });
   await page.goto(adresse('/guard/'));
   await bouton(page, 'Jouer').click();
   await expect(page.getByRole('heading', { name: 'On veut ton foin !' })).toBeVisible();
+  await page.setViewportSize(taille);
   await page.goto(adresse('/farm/'));
   await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('progressbar')).toHaveCount(0, { timeout: 40_000 });
