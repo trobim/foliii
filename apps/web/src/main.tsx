@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './style.css';
-import { installerServiceWorker } from './serviceWorker';
+import { garderHorsLigne } from '@foliii/navigateur';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -12,4 +12,4 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-installerServiceWorker();
+if (import.meta.env.PROD) garderHorsLigne();

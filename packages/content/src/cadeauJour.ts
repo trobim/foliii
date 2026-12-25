@@ -127,7 +127,7 @@ export const TEXTES_CADEAU_JOUR = {
   /** Popcorn Metal : {n} = secondes. */
   duree: 'pendant {n}\u00a0s',
   /** Popcorn Guard. */
-  popcorns: '{n} popcorns de plus au départ',
+  popcorns: '{n} popcorns de plus',
   /** Sous la semaine. */
   demain: 'Demain, il sera plus gros.',
   recommence: 'Demain, une nouvelle série commence.',

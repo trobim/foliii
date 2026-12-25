@@ -2,7 +2,8 @@
 
     python3 tools/pop/decouper.py <dossier des planches> .
 
-Les planches sont dans les fichiers du projet, `popcorn-pop/planches` (POP-S1 à POP-S14, POP-M-*, POP-J-*).
+Les planches sont dans les fichiers du projet, `popcorn-pop/planches` (POP-S1 à POP-S14, POP-M-*, POP-J-*,
+POP-L-*, POP-LJ-*).
 Demande numpy, Pillow et scipy.
 """
 
@@ -122,25 +123,30 @@ ecrire(nuage.resize((260, round(260 * nuage.height / nuage.width)), Image.LANCZO
 MONDES = ["jardin", "ete", "automne", "neige", "volcan", "jungle", "espace"]
 DOSSIER = IMAGES / "mondes"
 DOSSIER.mkdir(exist_ok=True)
-LARGE, HAUTE = 768, 1376
-MOITIE = HAUTE // 2
 
 
-def paysage(nom):
-    img = Image.open(SOURCE / f"{nom}.png").convert("RGB").resize((LARGE, HAUTE), Image.LANCZOS)
-    return np.asarray(img).astype(np.float32)
+def paysages(tuile, passage, largeur, hauteur, suffixe, qualite):
+    def lire(nom):
+        img = Image.open(SOURCE / f"{nom}.png").convert("RGB")
+        return np.asarray(img.resize((largeur, hauteur), Image.LANCZOS)).astype(np.float32)
+
+    milieu = hauteur // 2
+    # De 1 au bord du paysage à 0 en son milieu : la part du passage.
+    part = np.clip((0.436 - np.arange(milieu) / hauteur) / 0.131, 0, 1)
+    part = (part * part * (3 - 2 * part))[:, None, None]
+    for k, monde in enumerate(MONDES):
+        a = lire(f"{tuile}-{monde}")
+        vers = lire(f"{passage}-{monde}-{MONDES[(k + 1) % len(MONDES)]}")[milieu:]
+        depuis = lire(f"{passage}-{MONDES[k - 1]}-{monde}")[:milieu]
+        a[:milieu] = a[:milieu] * (1 - part) + vers * part
+        a[milieu:] = a[milieu:] * (1 - part[::-1]) + depuis * part[::-1]
+        ecrire(Image.fromarray(a.astype(np.uint8)), monde + suffixe, DOSSIER, qualite)
 
 
-# De 1 au bord du paysage à 0 en son milieu : la part du passage.
-part = np.clip((600 - np.arange(MOITIE)) / 180, 0, 1)
-part = (part * part * (3 - 2 * part))[:, None, None]
-for k, monde in enumerate(MONDES):
-    a = paysage(f"POP-M-{monde}")
-    vers = paysage(f"POP-J-{monde}-{MONDES[(k + 1) % len(MONDES)]}")[MOITIE:]
-    depuis = paysage(f"POP-J-{MONDES[k - 1]}-{monde}")[:MOITIE]
-    a[:MOITIE] = a[:MOITIE] * (1 - part) + vers * part
-    a[MOITIE:] = a[MOITIE:] * (1 - part[::-1]) + depuis * part[::-1]
-    ecrire(Image.fromarray(a.astype(np.uint8)), monde, DOSSIER, 80)
+paysages("POP-M", "POP-J", 768, 1376, "", 80)
+# Les mêmes avec leurs côtés peints, pour les tablettes couchées et les ordinateurs : le sentier est
+# au même endroit, au milieu, et le paysage est 2,39 fois plus large.
+paysages("POP-L", "POP-LJ", 2400, 1792, "-large", 74)
 
 # Le fond de cette planche est un rose pâle, avec des ombres.
 rose = detourer("POP-S11-loto", seuil=48, largeur=22)

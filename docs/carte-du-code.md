@@ -55,6 +55,12 @@ Le même nom se retrouve dans chaque couche : chiffres et textes dans `packages/
 
 Un fichier principal créé, renommé ou supprimé : on corrige sa ligne dans la même PR. `pnpm territoires` échoue si la carte cite un fichier disparu.
 
+## Jouer sans Internet (commun à tous les jeux)
+
+- Ce qui garde les jeux sur l'appareil : `apps/web/public/sw.js`, avec la liste écrite à la fin du build par `tools/hors-ligne.mjs`.
+- Chaque page le demande : `packages/navigateur/src/horsLigne.ts`. La page des jeux dit ce qui est prêt : `apps/web/src/ui/portail/useHorsLigne.ts`.
+- Parcours réseau coupé pour de vrai : `e2e/sans-internet.spec.ts`. Pourquoi c'est fait ainsi : `docs/decisions/0009-jouer-sans-internet.md`.
+
 ## Popcorn Pop (`apps/pop`, un jeu à part)
 
 - Règles pures : `apps/pop/src/regles/reglages.ts` (tous les chiffres), `apps/pop/src/regles/jouer.ts` (un coup, étape par étape), `apps/pop/src/regles/grille.ts` (alignements, coups possibles), `apps/pop/src/regles/niveau.ts` (niveaux sans fin), `apps/pop/src/regles/robot.ts`, `apps/pop/src/regles/progression.ts`.

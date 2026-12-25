@@ -24,6 +24,7 @@ import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
+import { useHorsLigne } from './useHorsLigne';
 
 const T = TEXTES_PORTAIL;
 
@@ -38,8 +39,10 @@ const SCENES: Readonly<Record<JeuId, { carre: string; large: string }>> = {
 /** Même condition que dans portail.css : pas assez de hauteur pour des scènes carrées. */
 const COUCHE = '(min-aspect-ratio: 1/1) and (max-height: 599.98px)';
 
-/** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt »). */
-function SceneJeu({ jeu }: { jeu: Jeu }) {
+/** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt », ou « Avec Internet »). */
+function SceneJeu({ jeu, joignable }: { jeu: Jeu; joignable: boolean }) {
+  const jouable = jeu.ouvert && joignable;
+  const attente = jeu.ouvert ? T.internet : T.bientot;
   const image = (
     <>
       <picture>
@@ -47,16 +50,16 @@ function SceneJeu({ jeu }: { jeu: Jeu }) {
         <img className="jeu-image" src={SCENES[jeu.id].carre} alt="" />
       </picture>
       <span className="jeu-bouton" aria-hidden="true">
-        {jeu.ouvert ? T.jouer : T.bientot}
+        {jouable ? T.jouer : attente}
       </span>
     </>
   );
-  if (!jeu.ouvert) {
+  if (!jouable) {
     return (
       <div
         className={`jeu jeu-${jeu.id} jeu-ferme`}
         role="img"
-        aria-label={`${jeu.nom} : ${T.bientot}`}
+        aria-label={`${jeu.nom} : ${attente}`}
       >
         {image}
       </div>
@@ -114,6 +117,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   /** Déconnexion en cours : la ferme finit d'être envoyée. */
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLDivElement>(null);
+  const horsLigne = useHorsLigne();
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
   // Un appui ailleurs ou Échap referme le petit panneau du compte.
@@ -169,6 +173,9 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
                     <p className="portail-pseudo" data-testid="pseudo-connecte">
                       {joueur.pseudo}
                     </p>
+                    <p className="portail-hors-ligne">
+                      {horsLigne.toutPret ? T.horsLignePret : T.horsLigneBientot}
+                    </p>
                     <button
                       type="button"
                       className="bouton portail-deconnecter"
@@ -189,7 +196,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
         </header>
         <div className="portail-jeux" inert={depart}>
           {JEUX.map((jeu) => (
-            <SceneJeu key={jeu.id} jeu={jeu} />
+            <SceneJeu key={jeu.id} jeu={jeu} joignable={horsLigne.joignable(jeu)} />
           ))}
         </div>
         <div className="portail-places" inert={depart}>
