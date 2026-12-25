@@ -93,7 +93,6 @@
   "Synchro hors ligne…": "Offline-Sync läuft…",
   "Pas prêt hors ligne": "Offline nicht bereit",
   "Langue": "Sprache",
-  "Prochain jeu : bientôt": "Nächstes Spiel: bald",
   "Compte de {pseudo}": "Konto von {pseudo}",
   "Se déconnecter": "Abmelden",
   "Changer de jeu": "Spiel wechseln",
@@ -131,5 +130,14 @@
   "Botte de foin": "Heuballen",
   "Boule de maïs": "Maiskugel",
   "Champignon arc-en-ciel": "Regenbogenpilz",
-  "Menu": "Menü"
+  "Menu": "Menü",
+  "Nouveau !": "Neu!",
+  "niveau {n}": "Level {n}",
+  "Aujourd’hui": "Heute",
+  "Cadeau": "Geschenk",
+  "Puzzle": "Rätsel",
+  "Mission": "Mission",
+  "{quoi} : fait": "{quoi}: erledigt",
+  "{pseudo} est au niveau {n} dans {jeu} !": "{pseudo} ist auf Level {n} in {jeu}!",
+  "Caresser {nom}": "{nom} streicheln"
 }

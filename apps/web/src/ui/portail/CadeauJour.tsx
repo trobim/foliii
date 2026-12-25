@@ -9,6 +9,7 @@ import {
   NOMS_SPECIAUX,
   rangCadeau,
   TEXTES_CADEAU_JOUR,
+  TEXTES_PORTAIL,
   type JeuId,
 } from '@foliii/content';
 import type { EtatCadeauJour } from '@foliii/protocol';
@@ -102,12 +103,12 @@ interface Props {
 }
 
 /**
- * Le cadeau du jour, en haut de la page des jeux (« Yes » de Fabio, 25 décembre 2026) : le paquet
- * gigote tant qu'il attend ; le toucher l'ouvre, puis il s'en va jusqu'au lendemain. Chaque jeu
- * donne ensuite sa part à son ouverture.
+ * Le cadeau du jour, dans la bande du jour de la page des jeux (« Yes » de Fabio, 25 décembre
+ * 2026) : le paquet gigote tant qu'il attend ; le toucher l'ouvre, puis il porte une coche jusqu'au
+ * lendemain, et le toucher remontre ce qu'il a donné. Chaque jeu donne sa part à son ouverture.
  */
 export function CadeauJour({ api, stockage, joueurId }: Props) {
-  /** `null` : pas encore de réponse, ou serveur injoignable (le paquet n'est pas montré). */
+  /** `null` : pas encore de réponse, ou serveur injoignable (le paquet est grisé). */
   const [etat, setEtat] = useState<EtatCadeauJour | null>(null);
   const [fenetre, setFenetre] = useState<'fermee' | 'ruban' | 'ouverte' | 'panne'>('fermee');
   const occupe = useRef(false);
@@ -125,10 +126,12 @@ export function CadeauJour({ api, stockage, joueurId }: Props) {
     const relire = () => void lire();
     document.addEventListener('visibilitychange', relire);
     window.addEventListener('pageshow', relire);
+    window.addEventListener('online', relire);
     return () => {
       parti = true;
       document.removeEventListener('visibilitychange', relire);
       window.removeEventListener('pageshow', relire);
+      window.removeEventListener('online', relire);
     };
   }, [api]);
 
@@ -167,20 +170,30 @@ export function CadeauJour({ api, stockage, joueurId }: Props) {
     return () => document.removeEventListener('keydown', echap);
   }, [visible]);
 
-  if (etat === null) return null;
-  const rang = etat.numero > 0 ? rangCadeau(etat.numero) : 0;
+  const rang = etat && etat.numero > 0 ? rangCadeau(etat.numero) : 0;
+  const ouvert = etat !== null && !etat.aOuvrir;
+  const mot = TEXTES_PORTAIL.jour.cadeau;
   return (
     <>
-      {etat.aOuvrir && (
-        <button
-          type="button"
-          className="cadeau-bouton cadeau-attend"
-          aria-label={T.aOuvrir}
-          onClick={() => void ouvrir()}
-        >
+      <button
+        type="button"
+        className="jour-case"
+        aria-label={
+          etat?.aOuvrir
+            ? T.aOuvrir
+            : ouvert
+              ? remplir(TEXTES_PORTAIL.jour.fait, { quoi: mot })
+              : mot
+        }
+        // Pas de réponse du serveur : le cadeau attend Internet.
+        disabled={etat === null}
+        onClick={() => (ouvert ? setFenetre('ouverte') : void ouvrir())}
+      >
+        <span className={`jour-dessin ${ouvert ? 'jour-fait' : etat ? 'cadeau-attend' : ''}`}>
           <img src={paquetFerme} alt="" />
-        </button>
-      )}
+        </span>
+        <span aria-hidden="true">{mot}</span>
+      </button>
       {visible && (
         <Dialogue titre={T.titre} classe="cadeau-fenetre" onAnnuler={() => setFenetre('fermee')}>
           <img
@@ -199,7 +212,7 @@ export function CadeauJour({ api, stockage, joueurId }: Props) {
               {T.panne}
             </p>
           )}
-          {fenetre === 'ouverte' && (
+          {fenetre === 'ouverte' && etat && (
             <>
               <Contenu numero={etat.numero} />
               <Semaine rang={rang} />

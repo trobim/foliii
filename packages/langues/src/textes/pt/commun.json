@@ -93,7 +93,6 @@
   "Synchro hors ligne…": "A sincronizar para offline…",
   "Pas prêt hors ligne": "Não está pronto para offline",
   "Langue": "Língua",
-  "Prochain jeu : bientôt": "Próximo jogo: em breve",
   "Compte de {pseudo}": "Conta de {pseudo}",
   "Se déconnecter": "Terminar sessão",
   "Changer de jeu": "Mudar de jogo",
@@ -131,5 +130,14 @@
   "Botte de foin": "Fardo de feno",
   "Boule de maïs": "Bola de milho",
   "Champignon arc-en-ciel": "Cogumelo arco-íris",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Nouveau !": "Novo!",
+  "niveau {n}": "nível {n}",
+  "Aujourd’hui": "Hoje",
+  "Cadeau": "Presente",
+  "Puzzle": "Puzzle",
+  "Mission": "Missão",
+  "{quoi} : fait": "{quoi}: feito",
+  "{pseudo} est au niveau {n} dans {jeu} !": "{pseudo} está no nível {n} em {jeu}!",
+  "Caresser {nom}": "Fazer festinhas a {nom}"
 }

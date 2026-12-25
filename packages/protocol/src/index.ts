@@ -5,5 +5,6 @@ export * from './amis';
 export * from './metal';
 export * from './champions';
 export * from './cadeauJour';
+export * from './jour';
 export * from './pop';
 export * from './guard';

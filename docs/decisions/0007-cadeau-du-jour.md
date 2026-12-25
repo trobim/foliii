@@ -13,3 +13,5 @@
 ## Ajouter un jeu
 
 Une colonne dans `CADEAUX_JOUR`, une ligne dans `Contenu` (`CadeauJour.tsx`), et dans le jeu : lire le numéro, donner la différence, le retenir.
+
+Depuis la décision 0012, le paquet vit dans la bande du jour ; une fois ouvert, il garde une coche.

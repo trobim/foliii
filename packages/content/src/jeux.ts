@@ -14,17 +14,25 @@ export interface Jeu {
   adresse: string;
   /** Faux : pas encore jouable, sa scène porte « Bientôt » au lieu de « Jouer ». */
   ouvert: boolean;
+  /**
+   * Il y a du neuf dedans : sa carte porte « Nouveau ! » jusqu'à ce que le joueur y entre. Changer
+   * ce mot à la prochaine nouveauté la remontre à tous ; l'enlever l'éteint.
+   */
+  nouveau?: string;
 }
 
 export const JEUX: readonly Jeu[] = [
   { id: 'farm', nom: 'Popcorn Farm', adresse: '/farm/', ouvert: true },
-  { id: 'metal', nom: 'Popcorn Metal', adresse: '/metal/', ouvert: true },
+  {
+    id: 'metal',
+    nom: 'Popcorn Metal',
+    adresse: '/metal/',
+    ouvert: true,
+    nouveau: 'mer-dinosaures',
+  },
   { id: 'pop', nom: 'Popcorn Pop', adresse: '/pop/', ouvert: true },
   { id: 'guard', nom: 'Popcorn Guard', adresse: '/guard/', ouvert: true },
 ];
-
-/** Places « Bientôt » montrées sous les jeux, pour les prochains. */
-export const PLACES_LIBRES = 1;
 
 /** Adresse de la page des jeux (connexion et choix). */
 export const ADRESSE_PORTAIL = '/';
@@ -42,12 +50,26 @@ export const TEXTES_PORTAIL = traduire({
     encours: 'Synchro hors ligne…',
     absent: 'Pas prêt hors ligne',
   },
+  /** Bandeau d'une carte dont le jeu a du neuf. */
+  nouveau: 'Nouveau !',
+  /** Lu au lecteur d'écran pour la pastille ronde d'une carte. */
+  niveau: 'niveau {n}',
+  /** La bande du jour : trois choses à faire, une coche quand c'est fait. */
+  jour: {
+    titre: 'Aujourd’hui',
+    cadeau: 'Cadeau',
+    puzzle: 'Puzzle',
+    mission: 'Mission',
+    fait: '{quoi} : fait',
+  },
+  /** Popcorn donne des nouvelles d'un copain. */
+  nouvelle: '{pseudo} est au niveau\u00a0{n} dans {jeu} !',
+  /** Nom accessible d'un cochon d'Inde de la prairie : le toucher le fait sauter. */
+  caresser: 'Caresser {nom}',
   /** La fenêtre du compte : le même menu, rangé pareil, que dans chaque jeu. */
   menu: 'Menu',
   /** Nom accessible du choix de la langue, dans la même fenêtre. */
   langue: 'Langue',
-  /** Nom accessible d'une place libre. */
-  placeLibre: 'Prochain jeu : bientôt',
   /** Nom accessible du bouton du menu (roue dentée), en haut à droite. */
   compte: 'Compte de {pseudo}',
   /*

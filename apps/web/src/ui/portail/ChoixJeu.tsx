@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   JEUX,
-  PLACES_LIBRES,
   TEXTES,
   TEXTES_CHAMPIONS,
   TEXTES_PORTAIL,
@@ -26,11 +25,14 @@ import metalCarre from '../images/jeu-metal-carre.webp';
 import metalLarge from '../images/jeu-metal-large.webp';
 import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
+import { Aujourdhui } from './Aujourdhui';
 import { AvisPortail } from './AvisPortail';
-import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
+import { noterNouveauteVue, nouveautesVues } from './niveaux';
+import { Prairie } from './Prairie';
 import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useHorsLigne } from './useHorsLigne';
+import { useNiveaux } from './useNiveaux';
 
 const T = TEXTES_PORTAIL;
 
@@ -45,8 +47,17 @@ const SCENES: Readonly<Record<JeuId, { carre: string; large: string }>> = {
 /** Même condition que dans portail.css : pas assez de hauteur pour des scènes carrées. */
 const COUCHE = '(min-aspect-ratio: 1/1) and (max-height: 599.98px)';
 
+interface SceneProps {
+  jeu: Jeu;
+  joignable: boolean;
+  /** Le niveau où en est le joueur : une petite pastille ronde dans le coin (Fabio, 25 décembre 2026). */
+  niveau: number | undefined;
+  stockage: Stockage;
+}
+
 /** Une scène de jeu : toute l'image se touche, le bouton dit « Jouer » (ou « Bientôt », ou « Avec Internet »). */
-function SceneJeu({ jeu, joignable }: { jeu: Jeu; joignable: boolean }) {
+function SceneJeu({ jeu, joignable, niveau, stockage }: SceneProps) {
+  const neuf = jeu.nouveau !== undefined && nouveautesVues(stockage)[jeu.id] !== jeu.nouveau;
   const jouable = jeu.ouvert && joignable;
   const attente = jeu.ouvert ? T.internet : T.bientot;
   const image = (
@@ -60,47 +71,45 @@ function SceneJeu({ jeu, joignable }: { jeu: Jeu; joignable: boolean }) {
       </span>
     </>
   );
-  if (!jouable) {
-    return (
-      <div
-        className={`jeu jeu-${jeu.id} jeu-ferme`}
-        role="img"
-        aria-label={deuxPoints(jeu.nom, attente)}
-      >
-        {image}
-      </div>
-    );
-  }
-  // Les réglages d'essai de l'adresse (?fps, ?qualite=…) suivent dans le jeu.
-  return (
+  const carte = jouable ? (
+    // Les réglages d'essai de l'adresse (?fps, ?qualite=…) suivent dans le jeu.
     <a
       className={`jeu jeu-${jeu.id}`}
       href={`${jeu.adresse}${window.location.search}`}
-      aria-label={deuxPoints(T.jouer, jeu.nom)}
+      aria-label={[
+        deuxPoints(T.jouer, jeu.nom),
+        ...(niveau === undefined ? [] : [remplir(T.niveau, { n: niveau })]),
+        ...(neuf ? [T.nouveau] : []),
+      ].join(', ')}
+      onClick={() => {
+        if (jeu.nouveau !== undefined) noterNouveauteVue(stockage, jeu.id, jeu.nouveau);
+      }}
     >
       {image}
     </a>
+  ) : (
+    <div
+      className={`jeu jeu-${jeu.id} jeu-ferme`}
+      role="img"
+      aria-label={deuxPoints(jeu.nom, attente)}
+    >
+      {image}
+    </div>
   );
-}
-
-/** Silhouette du prochain jeu : un cochon d'Inde qu'on ne connaît pas encore. */
-function PlaceLibre() {
+  // Posés sur la carte, pas dedans : le lien les dit déjà dans son nom.
   return (
-    <div className="place-libre" role="img" aria-label={T.placeLibre}>
-      <svg viewBox="0 0 100 84" aria-hidden="true">
-        <ellipse cx="50" cy="78" rx="42" ry="5" className="place-ombre" />
-        <g className="place-cochon">
-          <ellipse cx="16" cy="22" rx="12" ry="10" transform="rotate(-35 16 22)" />
-          <ellipse cx="84" cy="22" rx="12" ry="10" transform="rotate(35 84 22)" />
-          <rect x="18" y="62" width="18" height="17" rx="8" />
-          <rect x="64" y="62" width="18" height="17" rx="8" />
-          <ellipse cx="50" cy="41" rx="42" ry="33" />
-        </g>
-        <text x="50" y="53" textAnchor="middle" className="place-question">
-          ?
-        </text>
-      </svg>
-      <span>{T.bientot}</span>
+    <div className="jeu-place">
+      {carte}
+      {niveau !== undefined && (
+        <span className="jeu-niveau" aria-hidden="true">
+          {niveau}
+        </span>
+      )}
+      {neuf && (
+        <span className="jeu-nouveau" aria-hidden="true">
+          {T.nouveau}
+        </span>
+      )}
     </div>
   );
 }
@@ -108,15 +117,18 @@ function PlaceLibre() {
 interface Props {
   /** Le joueur connecté (null : parcours automatiques sans compte). */
   joueur: Pick<Joueur, 'id' | 'pseudo'> | null;
-  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'envoyerAvis'>;
+  api: Pick<
+    Api,
+    'cadeauJour' | 'ouvrirCadeauJour' | 'faitDuJour' | 'champions' | 'listeAmis' | 'envoyerAvis'
+  >;
   stockage: Stockage;
   onDeconnecter: () => void;
 }
 
 /**
- * Choix du jeu (rendu « A, deux grandes scènes », choisi par Fabio le 25 décembre 2026) : une
- * grande scène par jeu, puis des places « Bientôt » pour les prochains. En haut, rien que des
- * icônes (Fabio, même jour) : le cadeau s'il attend, l'avis, les champions, le compte. Pas de titre écrit.
+ * Choix du jeu (rendus choisis par Fabio le 25 décembre 2026). Tout en haut, sur une ligne, le logo
+ * et trois icônes : l'avis, les champions, le menu. Puis une scène par jeu, la bande du jour, et la
+ * prairie où se promènent Popcorn et Chocolat. Pas de titre écrit.
  */
 export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
@@ -124,6 +136,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLButtonElement>(null);
   const horsLigne = useHorsLigne();
+  const { moi, nouvelle } = useNiveaux(api, stockage, joueur?.id ?? null);
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
   const [avis, setAvis] = useState(false);
@@ -157,7 +170,6 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           </h1>
           {joueur !== null && (
             <div className="portail-droite">
-              <CadeauJour key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
               <button
                 ref={bulle}
                 type="button"
@@ -196,14 +208,30 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
         </header>
         <div className="portail-jeux" inert={depart}>
           {JEUX.map((jeu) => (
-            <SceneJeu key={jeu.id} jeu={jeu} joignable={horsLigne.joignable(jeu)} />
+            <SceneJeu
+              key={jeu.id}
+              jeu={jeu}
+              joignable={horsLigne.joignable(jeu)}
+              niveau={moi[jeu.id]}
+              stockage={stockage}
+            />
           ))}
         </div>
-        <div className="portail-places" inert={depart}>
-          {Array.from({ length: PLACES_LIBRES }, (_, i) => (
-            <PlaceLibre key={i} />
-          ))}
-        </div>
+        {joueur !== null && (
+          <div className="portail-jour" inert={depart}>
+            <Aujourdhui key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
+          </div>
+        )}
+        <Prairie
+          nouvelle={
+            nouvelle &&
+            remplir(T.nouvelle, {
+              pseudo: nouvelle.pseudo,
+              n: nouvelle.niveau,
+              jeu: JEUX.find((j) => j.id === nouvelle.jeu)?.nom ?? '',
+            })
+          }
+        />
       </main>
       {compteOuvert && joueur !== null && (
         <Dialogue
