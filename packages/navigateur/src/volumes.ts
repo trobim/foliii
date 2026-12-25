@@ -9,6 +9,8 @@ const PAR_DEFAUT = 50;
 
 export class Volume {
   allume: boolean;
+  /** Le curseur, même coupé ; et la dernière force choisie pour de bon, doigt levé. */
+  private courant: number;
   private garde: number;
 
   /** `cleCoupe` garde « 1 » quand c'est coupé, `cleNiveau` la force de 10 à 100. */
@@ -19,12 +21,12 @@ export class Volume {
   ) {
     this.allume = this.lire(cleCoupe) !== '1';
     const n = Number(this.lire(cleNiveau));
-    this.garde = n >= 1 && n <= 100 ? n : PAR_DEFAUT;
+    this.courant = this.garde = n >= 1 && n <= 100 ? n : PAR_DEFAUT;
   }
 
   /** Ce que montre le curseur, de 0 à 100. */
   get niveau(): number {
-    return this.allume ? this.garde : 0;
+    return this.allume ? this.courant : 0;
   }
   /** Par quoi multiplier les sons du jeu : 1 au milieu du curseur, 2 à fond, 0 coupé. */
   get force(): number {
@@ -36,8 +38,13 @@ export class Volume {
   }
   regler(niveau: number): void {
     this.allume = niveau > 0;
-    this.garde = niveau > 0 ? Math.min(100, niveau) : PAR_DEFAUT;
+    // À zéro, on revient à la force d'avant le glissé, pas au dernier cran traversé.
+    this.courant = niveau > 0 ? Math.min(100, niveau) : this.garde;
     this.ecrire();
+  }
+  /** Le doigt se lève : cette force est celle que rallumer remettra. */
+  fixer(): void {
+    this.garde = this.courant;
   }
 
   // Le stockage peut être plein ou interdit : le réglage vaut alors pour cette visite.
@@ -51,7 +58,7 @@ export class Volume {
   private ecrire(): void {
     try {
       this.stockage.setItem(this.cleCoupe, this.allume ? '0' : '1');
-      this.stockage.setItem(this.cleNiveau, String(this.garde));
+      this.stockage.setItem(this.cleNiveau, String(this.courant));
     } catch {
       // Rien à faire.
     }
@@ -95,7 +102,7 @@ export function brancherVolumes(
       if (genre === 'input') {
         volumes[quoi].regler(Number(c.value));
         montrerVolumes(racine, volumes);
-      }
+      } else volumes[quoi].fixer();
       apres(quoi, genre === 'change');
     });
 }

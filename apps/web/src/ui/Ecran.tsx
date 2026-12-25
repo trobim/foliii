@@ -447,7 +447,8 @@ function lireReglages(stockage: Stockage): ReglagesJoueur {
           : bornerVolume(r.volumeMusique, VOLUME_MUSIQUE_PAR_DEFAUT),
       effetsAvant: bornerVolume(r.effetsAvant, EFFETS_PAR_DEFAUT) || EFFETS_PAR_DEFAUT,
       volumeMusiqueAvant:
-        bornerVolume(r.volumeMusiqueAvant, VOLUME_MUSIQUE_PAR_DEFAUT) || VOLUME_MUSIQUE_PAR_DEFAUT,
+        bornerVolume(r.volumeMusiqueAvant ?? r.volumeMusique, VOLUME_MUSIQUE_PAR_DEFAUT) ||
+        VOLUME_MUSIQUE_PAR_DEFAUT,
       musique: estMusique(r.musique) ? r.musique : MUSIQUE_PAR_DEFAUT,
     };
   } catch {
@@ -3615,23 +3616,13 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           imposeParSysteme={systemeReduit}
           onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
           effets={reglages.effets}
-          onEffets={(v) => changerReglage({ effets: v })}
-          onBasculerEffets={() =>
-            changerReglage(
-              reglages.effets > 0
-                ? { effets: 0, effetsAvant: reglages.effets }
-                : { effets: reglages.effetsAvant },
-            )
-          }
+          effetsAvant={reglages.effetsAvant}
+          onEffets={(effets, effetsAvant) => changerReglage({ effets, effetsAvant })}
           volumeMusique={reglages.volumeMusique}
-          onBasculerMusique={() =>
-            changerReglage(
-              reglages.volumeMusique > 0
-                ? { volumeMusique: 0, volumeMusiqueAvant: reglages.volumeMusique }
-                : { volumeMusique: reglages.volumeMusiqueAvant },
-            )
+          volumeMusiqueAvant={reglages.volumeMusiqueAvant}
+          onVolumeMusique={(volumeMusique, volumeMusiqueAvant) =>
+            changerReglage({ volumeMusique, volumeMusiqueAvant })
           }
-          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
           musique={reglages.musique}
           onMusique={(m) => changerReglage({ musique: m })}
           joueur={compte.joueur}

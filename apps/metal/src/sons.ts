@@ -249,7 +249,7 @@ export class Sons {
   constructor() {
     // Avant les curseurs, « Son » coupait aussi la musique : qui avait tout coupé garde le silence.
     const { son, musique } = this.volumes;
-    if (!son.allume && !coffre.getItem('popcorn-metal.volume-son') && musique.allume)
+    if (!son.allume && !coffre.getItem('popcorn-metal.volume-musique') && musique.allume)
       musique.basculer();
     setInterval(() => this.avancerMusique(), 60);
   }

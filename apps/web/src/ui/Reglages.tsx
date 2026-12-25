@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { deuxPoints } from '@foliii/langues';
 import { ADRESSE_PORTAIL, TEXTES, TEXTES_PORTAIL, TEXTES_TUTO } from '@foliii/content';
 import type { Joueur } from '@foliii/protocol';
@@ -11,6 +12,9 @@ import { remplir, TI } from './textes';
 
 const TC = TEXTES.compte;
 
+/** Une force (0 à 1) et celle que rallumer remettra. */
+type Regler = (force: number, avant: number) => void;
+
 /**
  * Un volume, comme dans tous les jeux : un curseur (0 à 100 %, enregistré entre 0 et 1) et un
  * interrupteur. À zéro, c'est coupé.
@@ -19,15 +23,21 @@ function Curseur({
   icone,
   texte,
   valeur,
+  avant,
   onChange,
-  onBasculer,
 }: {
   icone: 'son' | 'musique';
   texte: string;
   valeur: number;
-  onChange: (v: number) => void;
-  onBasculer: () => void;
+  /** La force que rallumer remet. */
+  avant: number;
+  onChange: Regler;
 }) {
+  // La force au début du glissé : descendre à zéro ne garde pas le dernier cran traversé.
+  const depart = useRef(valeur);
+  const partir = () => {
+    depart.current = valeur > 0 ? valeur : avant;
+  };
   const pourcent = Math.round(valeur * 100);
   return (
     <div className="curseur-volume">
@@ -41,7 +51,12 @@ function Curseur({
         step={10}
         value={pourcent}
         aria-valuetext={`${pourcent} %`}
-        onChange={(e) => onChange(Number(e.currentTarget.value) / 100)}
+        onPointerDown={partir}
+        onKeyDown={partir}
+        onChange={(e) => {
+          const v = Number(e.currentTarget.value) / 100;
+          onChange(v, v > 0 ? v : depart.current);
+        }}
       />
       <button
         type="button"
@@ -49,7 +64,7 @@ function Curseur({
         className="curseur-interrupteur"
         aria-label={texte}
         aria-checked={valeur > 0}
-        onClick={onBasculer}
+        onClick={() => (valeur > 0 ? onChange(0, valeur) : onChange(avant, avant))}
       >
         <span className="interrupteur-piste" aria-hidden="true">
           <span className="interrupteur-bouton" />
@@ -67,12 +82,12 @@ interface Props {
   onMouvementReduit: (oui: boolean) => void;
   /** Volume des effets (0 à 1, 0 = coupés). */
   effets: number;
-  onEffets: (v: number) => void;
-  onBasculerEffets: () => void;
+  effetsAvant: number;
+  onEffets: Regler;
   /** Volume de la musique (0 à 1). */
   volumeMusique: number;
-  onVolumeMusique: (v: number) => void;
-  onBasculerMusique: () => void;
+  volumeMusiqueAvant: number;
+  onVolumeMusique: Regler;
   /** Morceau choisi (null : le jeu n'en a aucun, pas de choix montré). */
   musique: Musique | null;
   onMusique: (m: Musique) => void;
@@ -146,11 +161,11 @@ export function Reglages({
   imposeParSysteme,
   onMouvementReduit,
   effets,
+  effetsAvant,
   onEffets,
-  onBasculerEffets,
   volumeMusique,
+  volumeMusiqueAvant,
   onVolumeMusique,
-  onBasculerMusique,
   musique,
   onMusique,
   onFermer,
@@ -179,7 +194,7 @@ export function Reglages({
           texte={TI.effets}
           valeur={effets}
           onChange={onEffets}
-          onBasculer={onBasculerEffets}
+          avant={effetsAvant}
         />
         {musique !== null && (
           <>
@@ -188,7 +203,7 @@ export function Reglages({
               texte={TI.musique}
               valeur={volumeMusique}
               onChange={onVolumeMusique}
-              onBasculer={onBasculerMusique}
+              avant={volumeMusiqueAvant}
             />
             <div className="choix-musique">
               <select

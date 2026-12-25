@@ -63,6 +63,31 @@ test('Popcorn Metal : créer une partie, jouer, quitter et la retrouver @fumee',
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Metal : un ancien « Son » coupé coupe aussi la musique, une seule fois', async ({
+  page,
+}) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.evaluate(() => localStorage.setItem('popcorn-metal.muet', '1'));
+  await page.reload();
+  const menu = page.locator('.ecran:not([hidden])');
+  await bouton(page, 'Menu').click();
+  const musique = menu.getByRole('switch', { name: 'MUSIQUE' });
+  await expect(menu.getByRole('switch', { name: 'SON' })).not.toBeChecked();
+  await expect(musique).not.toBeChecked();
+  // Tout se règle au clavier (et à la manette, qui passe par le même chemin).
+  await musique.press('Enter');
+  await expect(musique).toBeChecked();
+  const force = menu.getByRole('slider', { name: 'MUSIQUE' });
+  await force.press('ArrowRight');
+  await expect(force).toHaveValue('60');
+  await expect(force).toBeFocused();
+  await page.reload();
+  await bouton(page, 'Menu').click();
+  await expect(force).toHaveValue('60');
+  expect(erreurs).toEqual([]);
+});
+
 test('Popcorn Metal : Mimou et Poupi se gagnent, puis se jouent', async ({ page }) => {
   await bouton(page, 'NOUVELLE').click();
   await bouton(page, /^MIMOU/).click();

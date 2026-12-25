@@ -47,7 +47,7 @@ export const SONS: Readonly<Record<Son, { fichier: string; volume: number }>> = 
 };
 
 /**
- * Les musiques de fond, choisies dans Réglages (ou « Aucune »), jouées en boucle, bas, en flux.
+ * Les musiques de fond, choisies dans le menu, jouées en boucle, bas, en flux.
  * Choisies par Fabio (12 décembre 2026). L'ordre ici est celui des choix ; la première est
  * celle par défaut. Crédits dans tools/sons/SOURCES.md.
  */

@@ -124,7 +124,7 @@ test('Popcorn Pop : le menu, l’aide et la pause', async ({ page }) => {
   await bouton(page, 'OK').click();
   await bouton(page, 'Pause').click();
   await expect(fenetre).toContainText('Fais rouler les pastèques');
-  await expect(musique).not.toBeChecked();
+  await expect(force).toHaveValue('80');
   await bouton(page, 'Reprendre').click();
   await expect(fenetre).toBeHidden();
 });

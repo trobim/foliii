@@ -74,7 +74,7 @@ describe('sons (J2+)', () => {
     expect(sonDeLAction(poser, { ok: true })).toBe('pose');
   });
 
-  it('la musique par défaut est la première du choix, « Aucune » reste possible', () => {
+  it('la musique par défaut est la première du choix', () => {
     expect(MUSIQUE_PAR_DEFAUT).toBe(LISTE_MUSIQUES[0]);
     expect(LISTE_MUSIQUES).toHaveLength(4);
     expect(estMusique('fatCat')).toBe(true);

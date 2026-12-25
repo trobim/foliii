@@ -24,7 +24,11 @@ export class Sons {
     this.air.src = '/sons/musique-playdate.mp3';
     this.air.preload = 'none';
     this.air.loop = true;
-    document.addEventListener('visibilitychange', () => this.suivre());
+    document.addEventListener('visibilitychange', () => {
+      // Au retour d'un appel ou d'un écran verrouillé, le navigateur a pu tout suspendre.
+      if (this.ctx && !document.hidden) this.reveiller();
+      else this.suivre();
+    });
   }
 
   /** À appeler sur un geste : les navigateurs n'autorisent le son qu'après. */

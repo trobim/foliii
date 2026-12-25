@@ -1388,6 +1388,24 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     await expect(reglages().getByRole('slider', { name: 'Musique' })).toHaveValue('10');
   });
 
+  test('ancien choix « Aucune » : musique coupée, et rallumer remet son volume', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'foliii.reglages.v1',
+        JSON.stringify({ musique: null, volumeMusique: 0.6 }),
+      ),
+    );
+    await ouvrir(page);
+    await bouton(page, 'Menu').click();
+    const reglages = page.getByRole('dialog', { name: 'Menu', exact: true });
+    const musique = reglages.getByRole('switch', { name: 'Musique' });
+    await expect(musique).not.toBeChecked();
+    await musique.click();
+    await expect(reglages.getByRole('slider', { name: 'Musique' })).toHaveValue('60');
+  });
+
   test('nourrir joue le « crunch » sans aucune erreur', async ({ page }) => {
     const erreurs: string[] = [];
     page.on('pageerror', (e) => erreurs.push(e.message));

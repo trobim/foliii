@@ -35,6 +35,15 @@ describe('Volume', () => {
     v.regler(30);
     expect([v.allume, v.niveau]).toEqual([true, 30]);
   });
+  it('glisser jusqu’à zéro puis rallumer remet la force d’avant le glissé', () => {
+    const v = new Volume(boite(), 'coupe', 'niveau');
+    v.regler(80);
+    v.fixer();
+    for (const n of [50, 10, 0]) v.regler(n);
+    v.fixer();
+    v.basculer();
+    expect(v.niveau).toBe(80);
+  });
   it('marche sans stockage', () => {
     const interdit = () => {
       throw new Error('interdit');
