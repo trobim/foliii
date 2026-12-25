@@ -10,7 +10,7 @@ export function poserCadeau(partie: Partie, cadeau: readonly SpecialCadeau[]): P
   if (cadeau.length === 0) return partie;
   const h = new Hasard(partie.alea);
   const libres = partie.grille.flatMap((p, i) =>
-    p && !p.pot && !p.glace && p.special === null ? [i] : [],
+    p && !p.objet && !p.prise && p.special === null ? [i] : [],
   );
   const places = h.melanger(libres).slice(0, cadeau.length);
   const grille = [...partie.grille];

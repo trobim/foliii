@@ -2,7 +2,7 @@
 
     python3 tools/pop/decouper.py <dossier des planches> .
 
-Les planches sont dans les fichiers du projet, `popcorn-pop/planches` (POP-S1 à POP-S13, POP-M-*).
+Les planches sont dans les fichiers du projet, `popcorn-pop/planches` (POP-S1 à POP-S14, POP-M-*, POP-J-*).
 Demande numpy, Pillow et scipy.
 """
 
@@ -100,16 +100,47 @@ planche(
     [3, 3],
     120,
 )
+obstacles = planche(
+    "POP-S14-obstacles",
+    ["pasteque", "tas", "liane", "erable", "coccinelle", "aigrette"],
+    [3, 3],
+    176,
+)
+# La liane : on ouvre le milieu, l'aliment pris dedans doit se reconnaître.
+liane = np.asarray(carre(obstacles["liane"], 176)).copy()
+loin = np.hypot(*(np.indices((176, 176)) - 87.5))
+liane[..., 3] = (liane[..., 3] * np.clip((loin - 52) / 6, 0, 1)).astype(np.uint8)
+ecrire(Image.fromarray(liane, "RGBA"), "liane")
 banc_nuages, nuage = morceaux(detourer("POP-S12-nuages", True), [1, 1])
 ecrire(banc_nuages.resize((900, round(900 * banc_nuages.height / banc_nuages.width)), Image.LANCZOS),
        "nuages")
 ecrire(nuage.resize((260, round(260 * nuage.height / nuage.width)), Image.LANCZOS), "nuage")
 
-# La carte : un paysage peint par monde. Le sentier suit le guide donné au rendu (carte.ts).
-MONDES = IMAGES / "mondes"
-MONDES.mkdir(exist_ok=True)
-for monde in ["jardin", "neige", "volcan", "jungle", "espace"]:
-    ecrire(Image.open(SOURCE / f"POP-M-{monde}.png").convert("RGB"), monde, MONDES, 80)
+# La carte : un paysage peint par monde. Le sentier suit le guide donné au rendu (carte.ts). Un
+# passage (POP-J-a-b) montre le haut du monde a, en bas, qui se fond dans le bas du monde b : chaque
+# paysage prend la moitié des deux passages qui le touchent, donc deux voisins se suivent sans couture.
+MONDES = ["jardin", "ete", "automne", "neige", "volcan", "jungle", "espace"]
+DOSSIER = IMAGES / "mondes"
+DOSSIER.mkdir(exist_ok=True)
+LARGE, HAUTE = 768, 1376
+MOITIE = HAUTE // 2
+
+
+def paysage(nom):
+    img = Image.open(SOURCE / f"{nom}.png").convert("RGB").resize((LARGE, HAUTE), Image.LANCZOS)
+    return np.asarray(img).astype(np.float32)
+
+
+# De 1 au bord du paysage à 0 en son milieu : la part du passage.
+part = np.clip((600 - np.arange(MOITIE)) / 180, 0, 1)
+part = (part * part * (3 - 2 * part))[:, None, None]
+for k, monde in enumerate(MONDES):
+    a = paysage(f"POP-M-{monde}")
+    vers = paysage(f"POP-J-{monde}-{MONDES[(k + 1) % len(MONDES)]}")[MOITIE:]
+    depuis = paysage(f"POP-J-{MONDES[k - 1]}-{monde}")[:MOITIE]
+    a[:MOITIE] = a[:MOITIE] * (1 - part) + vers * part
+    a[MOITIE:] = a[MOITIE:] * (1 - part[::-1]) + depuis * part[::-1]
+    ecrire(Image.fromarray(a.astype(np.uint8)), monde, DOSSIER, 80)
 
 # Le fond de cette planche est un rose pâle, avec des ombres.
 rose = detourer("POP-S11-loto", seuil=48, largeur=22)
