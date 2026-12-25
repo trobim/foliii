@@ -66,7 +66,7 @@ export function CachettesScene({
   onChercher: (place: number) => void;
   mouvementReduit: boolean;
 }): JSX.Element {
-  const cadre = useRef<Cadre>({ vise: new Vector3(0, 2.45, 0), angle: 0.2, l: 6.1, h: 9.6 });
+  const cadre = useRef<Cadre>({ vise: new Vector3(0, 3.05, 0), angle: 0.2, l: 6.1, h: 9.6 });
   const liane = useRef<Group>(null);
   const corpsLiane = useRef<Group>(null);
   const chocolat = useRef<Group>(null);

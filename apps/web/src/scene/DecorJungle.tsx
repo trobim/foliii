@@ -91,12 +91,12 @@ const GEO_GRANDES = mergeGeometries([
 ]);
 /** Une fronde de fougère : de petites folioles rondes de plus en plus courtes. */
 const GEO_FRONDE = mergeGeometries(
-  Array.from({ length: 7 }, (_, k) => {
-    const u = k / 6;
+  Array.from({ length: 5 }, (_, k) => {
+    const u = k / 4;
     const l = 0.34 * Math.sin((0.28 + u * 0.72) * Math.PI) + 0.07;
     return [1, -1].map((s) =>
       new SphereGeometry(0.5, 8, 6)
-        .scale(0.13, 0.05, l)
+        .scale(0.21, 0.06, l)
         .translate(0, 0, (s * l) / 2)
         .rotateY(s * -0.35)
         .translate(0.1 + u * 0.86, Math.sin(u * 2.4) * 0.34, 0),

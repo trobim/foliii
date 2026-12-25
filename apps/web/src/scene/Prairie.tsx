@@ -27,6 +27,7 @@ import {
 } from './CochonPromeneur';
 import { BarreSante } from './BarreSante';
 import { Menage, Saletes, Sol } from './Decor';
+import { FleursChocolat } from './FleursChocolat';
 import { ClotureModele, PiquouModele } from './DecorModeles';
 import { Maison, type FantomeModule, type PlaceFantome } from './Maison';
 import {
@@ -66,6 +67,7 @@ import { englobant, rectTerrain } from './terrainsPlan';
 import { SANS_BANDES, bandesDeCle, cleBandes, type BandesScene } from './formeScene';
 import {
   casesOccupees,
+  surCaseOccupee,
   cheminEnScene,
   cleCase,
   placementDepart,
@@ -290,6 +292,8 @@ export interface PrairieProps {
   /** Appui sur la place des cristaux (zone généreuse : toute la place). */
   onToucherPorteGlace?: (() => void) | undefined;
   /** Le portail du Volcan (niveau atteint ou non) ; `null` ou absent : éteint, sans pancarte. */
+  /** Chocolat a son pouvoir (Jungle) : des fleurs poussent sous les pas de ce cochon d'Inde. */
+  fleursDe?: string | null | undefined;
   portailVolcan?: { ouvert: boolean; niveau: number } | null | undefined;
   onToucherPortailVolcan?: (() => void) | undefined;
   /**
@@ -542,6 +546,7 @@ export function Prairie({
   onToucherGardeManger: toucherGardeManger,
   porteGlace = null,
   onToucherPorteGlace,
+  fleursDe = null,
   portailVolcan = null,
   onToucherPortailVolcan,
   etageVu = null,
@@ -1037,6 +1042,15 @@ export function Prairie({
               />
             );
           })}
+          {/* Pas pendant le cache-cache : ses fleurs diraient où elle se cache. */}
+          {fleursDe && !enJeu && (
+            <FleursChocolat
+              id={fleursDe}
+              positions={positions}
+              libre={(x, z) => !surCaseOccupee(prises, x, z, 0, plan.taille)}
+              immobile={mouvementReduit}
+            />
+          )}
           {cacheCache && (
             <CacheCache3D
               partie={cacheCache.partie}

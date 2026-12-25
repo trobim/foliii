@@ -768,6 +768,27 @@ function Feuille() {
   );
 }
 
+/** Monde Jungle : la fleur géante du grand arbre. */
+function FleurGeante() {
+  return (
+    <>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <ellipse
+          key={a}
+          cx={24}
+          cy={13}
+          rx={8}
+          ry={9.5}
+          fill="#f59bbb"
+          transform={`rotate(${a} 24 25)`}
+          {...T}
+        />
+      ))}
+      <circle cx={24} cy={25} r={6} fill="#ffd257" {...T} />
+    </>
+  );
+}
+
 /** Monde Volcan : trois souffles qui s'enroulent (bouton Souffler). */
 function Souffle() {
   const traits = [
@@ -1318,6 +1339,7 @@ const DESSINS: Record<string, () => React.JSX.Element> = {
   '🔥': Flamme,
   '💨': Souffle,
   '🍃': Feuille,
+  '🌸': FleurGeante,
   '🎁': PaquetCadeau,
   /* Tutoriel (clés internes de l'interface, voir ICONES_TUTO). */
   '🪺': NidBebe,

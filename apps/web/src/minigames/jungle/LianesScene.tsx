@@ -57,7 +57,7 @@ const POINTS = 26;
 
 const GEO_ANNEAU = new RingGeometry(0.82, 1, 44);
 const matAnneau = new MeshBasicMaterial({
-  color: '#fff6d8',
+  color: '#ffd84a',
   transparent: true,
   opacity: 0.95,
   depthWrite: false,
@@ -94,7 +94,7 @@ export function LianesScene({
   const milieu = feuille.x / 2;
   const { ile, ombres } = useMemo(
     () => ({
-      ile: ileSimple({ xMin: milieu - 3, xMax: milieu + 3, zMin: -9, zMax: -3 }),
+      ile: ileSimple({ xMin: milieu - 3, xMax: milieu + 3, zMin: -4, zMax: 6 }),
       ombres: ileSimple({ xMin: milieu - 16, xMax: milieu + 16, zMin: -10, zMax: 10 }),
     }),
     [milieu],
@@ -237,7 +237,7 @@ export function LianesScene({
       <mesh ref={anneau} geometry={GEO_ANNEAU} material={matAnneau} renderOrder={5} />
       <instancedMesh
         ref={points}
-        args={[GEO.bille, matLumineux('#fff6d8'), POINTS]}
+        args={[GEO.bille, matLumineux('#ffd84a'), POINTS]}
         frustumCulled={false}
       />
       <CochonJeu
@@ -300,8 +300,8 @@ function Plateforme(): JSX.Element {
       <mesh
         geometry={GEO.capsule}
         material={tige}
-        position={[0.4, -4, -0.2]}
-        scale={[0.34, 3.8, 0.34]}
+        position={[0.4, -3.6, -0.2]}
+        scale={[0.42, 4, 0.42]}
       />
       <group position={[1.7, 0.05, 0.6]}>
         <FleurGeante couleur={T.roses[0]} taille={0.6} />
@@ -360,7 +360,7 @@ const Rives = memo(function Rives({
   }));
   return (
     <group position={[milieu, 0, 0]}>
-      <mesh geometry={GEO.plan} material={matEau()} position={[0, 0.06, 6]} scale={[90, 1, 15]} />
+      <mesh geometry={GEO.plan} material={matEau()} position={[0, 0.06, 13]} scale={[90, 1, 29]} />
       <group position={[-5, 0, -4]}>
         <Cascade palette={PALETTE} taille={2.2} immobile={immobile} />
       </group>
@@ -381,6 +381,8 @@ const Rives = memo(function Rives({
           {Array.from({ length: 13 }, (_, k) => {
             const x = (k - 6) * 2.5 + Math.sin(k * 3.1) * 0.6;
             const z = -2.5 - (k % 3) * 0.5;
+            // Rien devant les cascades.
+            if (Math.abs(x + 5) < 2.4 || Math.abs(x - 7) < 1.8) return null;
             return (
               <group key={k} position={[x, 0, z]} rotation={[0, k, 0]}>
                 {k % 4 === 0 ? (

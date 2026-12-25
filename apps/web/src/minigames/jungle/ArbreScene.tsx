@@ -95,10 +95,10 @@ export function ArbreScene({
     [],
   );
   const cadre = useRef<Cadre>({
-    vise: new Vector3(0, 0, 0.35),
+    vise: new Vector3(0, 0, -0.15),
     angle: 1.02,
-    l: colonnes + 1.5,
-    h: rangees + 6.2,
+    l: colonnes + 1.2,
+    h: rangees + 6.6,
   });
   const chocolat = useRef<Group>(null);
   const corps = useRef<Group>(null);
@@ -143,6 +143,8 @@ export function ArbreScene({
           scale={[CANAL + 0.06, 1, 0.36]}
         />
       </group>
+      {/* Le dernier bout de canal, du jardin à la fleur. */}
+      <Sortie etat={etat} p={[x(fleur), z(rangees - 1) + 0.86]} />
       {cases.map((m, k) => (
         <Case
           key={k}
@@ -155,10 +157,10 @@ export function ArbreScene({
           immobile={reduit}
         />
       ))}
-      <group position={[x(fleur), 0, z(rangees - 1) + 1.15]}>
+      <group position={[x(fleur), 0, z(rangees - 1) + 1.5]}>
         <GrandeFleur etat={etat} tableau={tableau} immobile={reduit} />
       </group>
-      <group position={[x(fleur) + (fleur * 2 >= colonnes ? -1.5 : 1.5), 0, z(rangees - 1) + 1.7]}>
+      <group position={[x(fleur) + (fleur * 2 >= colonnes ? -1.5 : 1.5), 0, z(rangees - 1) + 1.95]}>
         <CochonJeu
           racine={chocolat}
           corps={corps}
@@ -271,6 +273,33 @@ function Case({
   );
 }
 
+/** Le bout de canal qui entre dans la fleur : mouillé quand tout est relié. */
+function Sortie({
+  etat,
+  p,
+}: {
+  etat: RefObject<EtatArbre>;
+  p: readonly [number, number];
+}): JSX.Element {
+  const eau = useRef<Mesh>(null);
+  useFrame(() => {
+    if (eau.current) eau.current.visible = arbreRelie(etat.current);
+  });
+  return (
+    <group position={[p[0], DESSUS - 0.01, p[1]]} scale={[1, 1, 0.72]}>
+      <mesh geometry={GEO_CANAL.droit.fond} material={mat(T.creuxCanal)} />
+      <mesh
+        ref={eau}
+        geometry={GEO_CANAL.droit.fond}
+        material={matEau()}
+        position={[0, 0.02, 0]}
+        visible={false}
+      />
+      <mesh geometry={GEO_CANAL.droit.bords} material={matPelage(T.feuilles[2], T.mousseClaire)} />
+    </group>
+  );
+}
+
 /** La fleur géante sur sa souche : chaque jardin arrosé l'ouvre un peu plus. */
 function GrandeFleur({
   etat,
@@ -297,7 +326,7 @@ function GrandeFleur({
     lueur.current?.scale.setScalar(0.2 + o * 1.1);
   });
   return (
-    <group>
+    <group scale={1.15}>
       <mesh
         geometry={GEO.pot}
         material={matPelage(T.tronc, T.ecorce)}
@@ -311,12 +340,12 @@ function GrandeFleur({
       <group ref={petales} position={[0, 0.48, 0]}>
         {Array.from({ length: 10 }, (_, k) => (
           <group key={k} rotation={[0, (k / 10) * Math.PI * 2, 0]}>
-            <group position={[0.1, 0, 0]}>
+            <group position={[0.15, 0, 0]}>
               <mesh
                 geometry={GEO.boule}
                 material={matPelage(T.roses[k % 2]!, '#ffffff')}
                 position={[0.4, 0.02 + (k % 2) * 0.05, 0]}
-                scale={[0.95, 0.12, 0.52]}
+                scale={[0.92, 0.1, k % 2 ? 0.4 : 0.5]}
               />
             </group>
           </group>
@@ -362,6 +391,21 @@ const Decor = memo(function Decor({
             [-l - 0.7, h, 'fougere', 0.6],
             [l + 0.9, h + 1.9, 'feuilles', 0.8],
             [-l - 0.8, h + 2, 'fleur', 0.5],
+            // De quoi voir sur les côtés d'une tablette.
+            [-l - 3, -h + 1.5, 'feuilles', 1.1],
+            [l + 3.2, -h + 1.2, 'fougere', 1.1],
+            [-l - 4.6, -h - 0.4, 'palmier', 1.3],
+            [l + 4.9, -h + 0.2, 'palmier', 1.25],
+            [-l - 2.6, h - 0.8, 'palmier', 1],
+            [l + 3, h - 0.2, 'palmier', 1.1],
+            [-l - 4.9, h + 0.4, 'feuilles', 1.2],
+            [l + 5.2, h + 1, 'fougere', 1.2],
+            [-l - 5.8, 0.4, 'fougere', 1.2],
+            [l + 6, -0.6, 'feuilles', 1.2],
+            [-l - 2.9, h + 2.4, 'fougere', 1],
+            [l + 3.2, h + 2.6, 'fleur', 0.8],
+            [-l - 3.7, 0, 'fleur', 0.8],
+            [l + 4, 0.6, 'fleur', 0.7],
           ] as const
         ).map(([a, b, genre, s], k) => (
           <group key={k} position={[a, 0, b]} rotation={[0, k * 1.1, 0]}>

@@ -105,6 +105,7 @@ import {
   messagePorte,
   neigeOuverte,
   type Resultat,
+  aSonPouvoir,
   messagePortail,
   messageRepaire,
   mondeDe,
@@ -2991,6 +2992,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                     ? undefined
                     : () => toucherPortail('montGivre')
                 }
+                fleursDe={aSonPouvoir(fermeVue, 'chocolat') ? CHOCOLAT : null}
                 portailVolcan={
                   enVisite ? null : { ouvert: vueVolcan.ouvert, niveau: vueVolcan.niveauDeblocage }
                 }
