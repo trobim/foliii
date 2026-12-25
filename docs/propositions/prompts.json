@@ -1,0 +1,68 @@
+{
+  "contexte": "Concept art for an original mobile match-three puzzle game called POPCORN POP, for children aged 10 to 13, set in a cosy world of handmade felt guinea pigs. Completely original design: no sweets or candy, no existing game's characters, logos or board frames. The guinea pigs, always recognisable from the reference images: POPCORN, white with blue-grey patches over both eyes and the top of the head, a white blaze down the forehead, pinkish ears; CHOCOLAT, swirly rosette fur, very dark brown with red-orange patches; MIMOU, orange with a cream blaze and cream belt; POUPI, white with light beige-brown patches. All round loaf-shaped bodies, big glossy black eyes, pink cheeks, tiny paws, four-legged animals without clothes. THE SIX FOOD TILES, each with its own colour AND its own silhouette so nobody confuses them: orange CARROT (long triangle with green top), green SALAD (round ruffled lettuce head), yellow DANDELION flower (round with many petals), red BELL PEPPER (squarish with a green stem), blue BLUEBERRY (small perfect ball with a star crown), purple exotic MUSHROOM (umbrella cap with pale dots). ",
+  "rendus": [
+    {
+      "id": "POP-1A-plateau-feutrine",
+      "ratio": "9:16",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png"
+      ],
+      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. LAYOUT from top to bottom: 1) one slim line: at left a cream pill reading exactly '18' with a tiny paw icon (moves left), in the centre a cream pill reading exactly 'Niveau 27', at right a small round pause button. 2) A wooden garden bench where three hungry guinea pigs sit side by side facing us, very expressive: Popcorn, Chocolat, Mimou. Above each one floats ONE small white round bubble holding the food wanted (Popcorn: carrot, Chocolat: mushroom, Mimou: dandelion), and under each one a thick rounded belly gauge, filled at different levels. 3) The BOARD, occupying the full width and about 60 percent of the height: a perfectly regular grid of exactly 7 columns and 8 rows, one food tile centred in every cell, all tiles the same size, straight-on view, random mix of the six foods. No other text, no other buttons. The board is a wooden vegetable crate with a cream linen bottom, subtle rounded cells; the tiles are plump felt toys. Background: soft blurred pastel vegetable garden. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+    },
+    {
+      "id": "POP-1B-plateau-brillant",
+      "ratio": "9:16",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png"
+      ],
+      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. LAYOUT from top to bottom: 1) one slim line: at left a cream pill reading exactly '18' with a tiny paw icon (moves left), in the centre a cream pill reading exactly 'Niveau 27', at right a small round pause button. 2) A wooden garden bench where three hungry guinea pigs sit side by side facing us, very expressive: Popcorn, Chocolat, Mimou. Above each one floats ONE small white round bubble holding the food wanted (Popcorn: carrot, Chocolat: mushroom, Mimou: dandelion), and under each one a thick rounded belly gauge, filled at different levels. 3) The BOARD, occupying the full width and about 60 percent of the height: a perfectly regular grid of exactly 7 columns and 8 rows, one food tile centred in every cell, all tiles the same size, straight-on view, random mix of the six foods. No other text, no other buttons. The board is a deep midnight-blue rounded tray with subtle cells; the tiles are super shiny, juicy, glossy glass-like toy foods with bright highlights and a faint inner glow, very saturated. Background: a warm summer night fair in a garden, strings of lights, bokeh, giant popcorn machine glowing in the distance. STYLE: polished glossy 3D arcade look, high contrast, joyful and electric; the guinea pigs stay soft and fluffy. Interface pieces are midnight-blue rounded pills with a golden outline and white rounded bold lettering. "
+    },
+    {
+      "id": "POP-2-grand-pop",
+      "ratio": "9:16",
+      "references": [
+        "../rendus/POP-1A-plateau-feutrine.png",
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png"
+      ],
+      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. Same game, same screen, same style and same layout as image 1, at the most spectacular moment: Popcorn's belly gauge is full, Popcorn has leapt from the bench to the middle of the board, mid-air, paws spread, eyes shining with joy, and a big round burst of white fluffy popcorn explodes around, blowing away the food tiles in a circle; tiles fly outward, some cells are empty, new tiles are falling from above. On the left a golden HAY BALE rolls along one row leaving a trail of straw. Chocolat and Mimou cheer from the bench. Big plump felt lettering over the top of the board reads exactly 'POP !'. A small floating '+1200'. No other text than the top line. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+    },
+    {
+      "id": "POP-3-carte-infinie",
+      "ratio": "9:16",
+      "references": [
+        "../rendus/POP-1A-plateau-feutrine.png",
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png"
+      ],
+      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. LEVEL MAP of the same game, same style as image 1. A winding garden path climbs from the bottom to the top of the screen, seen from a high angle, and never ends: it goes on up into soft clouds with a faint hint of the next worlds. Along the path, big round stepping-stone buttons with numbers in order from bottom to top: '24', '25', '26', '27', '28', '29'. Stones 24, 25 and 26 are done, each with three small golden sunflowers seeds above; Popcorn sits on stone 27, the current one, which glows; 28 and 29 are paler. Scenery changes along the way: green vegetable garden at the bottom, snowy felt hills in the middle, a gentle felt volcano at the top. Top line: a cream pill with a star reading exactly '12 450' at left, a small round menu button at right. Bottom: one row of three equal round felt icon buttons without any words: a pot of popcorn with a small red dot, a calendar page with a carrot, a podium. No other text. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+    },
+    {
+      "id": "POP-4-loto-du-jour",
+      "ratio": "9:16",
+      "references": [
+        "../rendus/POP-1A-plateau-feutrine.png",
+        "style-popcorn.png",
+        "style-chocolat.png"
+      ],
+      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. DAILY SURPRISE screen of the same game, same style as image 1. Title at the top in plump felt letters reads exactly 'Le pop du jour'. In the centre a large round red enamel cooking pot seen slightly from above, holding nine big golden corn kernels arranged 3 by 3; the child taps one kernel and it has just burst into a giant fluffy popcorn, revealing a glowing prize floating above it: a golden star with '+500' written under it. Popcorn and Chocolat lean on the rim of the pot and look at it in wonder. Below, a row of seven small round felt medallions showing the days of the week as a garland of growing plants, the first four bloomed, the last one a wrapped present. At the bottom one big green felt button that reads exactly 'Prendre'. It must feel like a birthday surprise, not a casino: no slot machine, no wheel, no dice, no coins, no tickets. No other text. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+    },
+    {
+      "id": "POP-5-classement",
+      "ratio": "9:16",
+      "references": [
+        "../rendus/POP-1A-plateau-feutrine.png",
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png"
+      ],
+      "texte": "Vertical phone game screenshot, full screen, no phone frame, sharp, uncluttered, safe margins at the edges. FRIENDS LEADERBOARD screen of the same game, same style as image 1. Title at the top in plump felt letters reads exactly 'Classement'. Under it two rounded tabs reading exactly 'Semaine' (selected, green) and 'Toujours'. A felt podium with three guinea pigs: Popcorn on the highest middle step with a small crown of dandelions, Chocolat on the left step, Mimou on the right step, with numbers '1', '2', '3' on the steps. Under it a clean list of four cream rounded rows, each with a rank, a round guinea pig portrait, a name and a score: '4 Lina 8 200', '5 Tom 7 950', '6 Zoé 6 100', '7 Max 5 400'; the row of Tom is highlighted in soft green. A round close button with a cross at top right. No other text. STYLE: soft 3D handmade needle-felt toy look, matte wool texture, plump rounded shapes, warm peach sunlight, soft shadows, pastel but vivid colours. Interface pieces are cream #fdf0d5 rounded pills with a white outline and warm brown rounded bold lettering. "
+    }
+  ]
+}
