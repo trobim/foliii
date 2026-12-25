@@ -241,7 +241,7 @@ export const TEXTES_COMPTE = traduire({
     reseau: 'Pas de réseau : ta ferme reste sur cet appareil.',
     interne: 'Petit souci de notre côté. Réessaie dans un moment !',
   },
-  /** Carte Avis (Réglages, compte requis). */
+  /** Carte Avis (menu de la ferme et page des jeux, compte requis). */
   avis: {
     titre: 'Ton avis',
     /** Nom accessible du groupe des 3 humeurs. */
@@ -253,6 +253,12 @@ export const TEXTES_COMPTE = traduire({
     exemple: 'Une idée, un souci, un truc génial ?',
     avertissement: 'N’écris pas ton nom, ton adresse ni ton école.',
     compteur: '{n}/300',
+    /** Page des jeux seulement : de quel jeu parle l'avis (facultatif). */
+    jeu: 'Pour quel jeu ?',
+    reseau: 'Pas de réseau. Réessaie un peu plus tard !',
+    /** Page des jeux : la petite fenêtre après l'envoi. */
+    merciTitre: 'Merci !',
+    merciTexte: 'Ton avis est bien arrivé.',
     merci: 'Merci ! Piquou a glissé ton avis dans la boîte aux lettres.',
   },
   /** Page d'administration (compte admin seulement). */

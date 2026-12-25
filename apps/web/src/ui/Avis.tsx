@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { COMPTE, TEXTES } from '@foliii/content';
 import { HumeurSchema, type Humeur } from '@foliii/protocol';
 import type { Api } from './api';
@@ -12,16 +12,20 @@ const HUMEURS: readonly Humeur[] = HumeurSchema.options;
 
 interface Props {
   api: Pick<Api, 'envoyerAvis'>;
+  /** D'où vient l'avis (lu par l'admin) : la ferme, la page des jeux ou un jeu choisi. */
+  ecran?: string;
+  /** Une question de plus, entre l'humeur et le texte (page des jeux : quel jeu ?). */
+  children?: ReactNode;
   /** Avis bien reçu : la carte se ferme et Piquou dit merci en haut. */
   onEnvoye: () => void;
   onFermer: () => void;
 }
 
 /**
- * Carte « Ton avis » (Réglages → Avis, compte requis) : trois humeurs dessinées, un petit texte
+ * Carte « Ton avis » (ferme : Menu → Avis ; page des jeux ; compte requis) : trois humeurs dessinées, un petit texte
  * libre (300 caractères, compteur), l'avertissement « pas de nom, d'adresse ni d'école », Envoyer.
  */
-export function Avis({ api, onEnvoye, onFermer }: Props) {
+export function Avis({ api, ecran = 'ferme', children, onEnvoye, onFermer }: Props) {
   const [humeur, setHumeur] = useState<Humeur | null>(null);
   const [texte, setTexte] = useState('');
   const [erreur, setErreur] = useState<ErreurCompte | null>(null);
@@ -35,7 +39,7 @@ export function Avis({ api, onEnvoye, onFermer }: Props) {
     if (!humeur || envoi) return;
     setEnvoi(true);
     setErreur(null);
-    const r = await api.envoyerAvis({ humeur, texte: texte.trim().slice(0, max), ecran: 'ferme' });
+    const r = await api.envoyerAvis({ humeur, texte: texte.trim().slice(0, max), ecran });
     setEnvoi(false);
     if (r.ok) onEnvoye();
     else setErreur(r.erreur);
@@ -66,6 +70,7 @@ export function Avis({ api, onEnvoye, onFermer }: Props) {
             </button>
           ))}
         </div>
+        {children}
         <div className="champ">
           <p className="avis-tete-champ">
             <label className="champ-label" htmlFor={idChamp}>
@@ -93,7 +98,7 @@ export function Avis({ api, onEnvoye, onFermer }: Props) {
           </p>
         </div>
         <p className="compte-erreur" role="alert">
-          {erreur ? texteErreur(erreur) : ''}
+          {erreur === 'reseau' ? T.avis.reseau : erreur ? texteErreur(erreur) : ''}
         </p>
         <button
           type="submit"

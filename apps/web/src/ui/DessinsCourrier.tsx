@@ -162,6 +162,29 @@ export function Enveloppe({ genre, classe }: { genre: 'cadeau' | 'demande'; clas
   );
 }
 
+/** Bulle rose au cœur : « Ton avis », sur la page des jeux. */
+export function BulleAvis({ classe }: { classe?: string }) {
+  return (
+    <svg
+      className={classe ? `illustration ${classe}` : 'illustration'}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M24 7c10.5 0 18 6.3 18 14.5S34.5 36 24 36c-1.6 0-3.1-.1-4.6-.4L10.5 42l1.6-9.3C8.3 30 6 26 6 21.5 6 13.3 13.5 7 24 7z"
+        fill="#fff6e6"
+        {...T}
+      />
+      <path
+        d="M24 30.5c-5.5-3.6-8.5-6.5-8.5-10a4.6 4.6 0 0 1 8.5-2.5 4.6 4.6 0 0 1 8.5 2.5c0 3.5-3 6.4-8.5 10z"
+        fill="#e8728f"
+        {...T}
+      />
+    </svg>
+  );
+}
+
 /** Trophée doré à l'étoile (bouton et titre du classement). */
 export function Trophee({ classe }: { classe?: string }) {
   return (

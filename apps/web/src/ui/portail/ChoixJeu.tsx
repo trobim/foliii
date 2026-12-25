@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import {
   JEUX,
   PLACES_LIBRES,
+  TEXTES,
   TEXTES_CHAMPIONS,
   TEXTES_PORTAIL,
   type Jeu,
@@ -10,7 +11,7 @@ import {
 } from '@foliii/content';
 import { langue, LANGUES, NOMS_LANGUES, deuxPoints } from '@foliii/langues';
 import { choisirLangue } from '@foliii/langues/page';
-import { AvatarCochon, Trophee } from '../DessinsCourrier';
+import { AvatarCochon, BulleAvis, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
@@ -25,6 +26,7 @@ import metalCarre from '../images/jeu-metal-carre.webp';
 import metalLarge from '../images/jeu-metal-large.webp';
 import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
+import { AvisPortail } from './AvisPortail';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
 import { useHorsLigne } from './useHorsLigne';
@@ -105,7 +107,7 @@ function PlaceLibre() {
 interface Props {
   /** Le joueur connecté (null : parcours automatiques sans compte). */
   joueur: Pick<Joueur, 'id' | 'pseudo'> | null;
-  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis'>;
+  api: Pick<Api, 'cadeauJour' | 'ouvrirCadeauJour' | 'champions' | 'listeAmis' | 'envoyerAvis'>;
   stockage: Stockage;
   onDeconnecter: () => void;
 }
@@ -113,7 +115,7 @@ interface Props {
 /**
  * Choix du jeu (rendu « A, deux grandes scènes », choisi par Fabio le 25 décembre 2026) : une
  * grande scène par jeu, puis des places « Bientôt » pour les prochains. En haut, rien que des
- * icônes (Fabio, même jour) : le cadeau s'il attend, les champions, le compte. Pas de titre écrit.
+ * icônes (Fabio, même jour) : le cadeau s'il attend, l'avis, les champions, le compte. Pas de titre écrit.
  */
 export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
@@ -123,23 +125,31 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
   const horsLigne = useHorsLigne();
   const [course, setCourse] = useState(false);
   const trophee = useRef<HTMLButtonElement>(null);
+  const [avis, setAvis] = useState(false);
+  const bulle = useRef<HTMLButtonElement>(null);
+  const fermerAvis = () => {
+    flushSync(() => setAvis(false));
+    bulle.current?.focus();
+  };
   const fermerCompte = () => {
     // La page n'est plus inerte seulement après le rendu : le focus revient ensuite.
     flushSync(() => setCompteOuvert(false));
     compte.current?.focus();
   };
   useEffect(() => {
-    if (!compteOuvert || depart) return;
+    if (!(compteOuvert || avis) || depart) return;
     const echap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') fermerCompte();
+      if (e.key !== 'Escape') return;
+      if (avis) fermerAvis();
+      else fermerCompte();
     };
     document.addEventListener('keydown', echap);
     return () => document.removeEventListener('keydown', echap);
-  }, [compteOuvert, depart]);
+  }, [compteOuvert, avis, depart]);
 
   return (
     <>
-      <main className="portail" data-testid="choix-jeu" inert={course || compteOuvert}>
+      <main className="portail" data-testid="choix-jeu" inert={course || compteOuvert || avis}>
         <header className="portail-haut">
           <h1 className="portail-titre">
             <img className="portail-logo" src={logo} alt={T.titre} />
@@ -147,6 +157,17 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           {joueur !== null && (
             <div className="portail-droite">
               <CadeauJour key={joueur.id} api={api} stockage={stockage} joueurId={joueur.id} />
+              <button
+                ref={bulle}
+                type="button"
+                className="bouton rond"
+                aria-label={TEXTES.compte.avis.titre}
+                aria-haspopup="dialog"
+                disabled={depart}
+                onClick={() => setAvis(true)}
+              >
+                <BulleAvis classe="portail-bulle" />
+              </button>
               <button
                 ref={trophee}
                 type="button"
@@ -230,6 +251,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           </button>
         </Dialogue>
       )}
+      {avis && joueur !== null && <AvisPortail api={api} onFermer={fermerAvis} />}
       {course && joueur !== null && (
         <Champions
           api={api}
