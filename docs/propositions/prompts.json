@@ -66,6 +66,61 @@
         "../rendus/PM-1-heros.png"
       ],
       "texte": "Edit image 1. Keep exactly the same composition, characters, background, layers, HUD and pixel art style. Changes: the white and grey-blue guinea pig on the left (Popcorn) must wear the full equipment of image 2: torn red bandana, black spiked shoulder pads, corn ammo belt, scar over one eye. Popcorn plays an original jagged black steel electric guitar shaped like a battle axe instead of the current guitar. Replace the dark red puddles on the ground with orange purée."
+    },
+    {
+      "id": "PM-7-menu",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-2-titre.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "MAIN MENU. GAME MENU SCREEN, full screen 16:9, flat frontal view, designed for a phone held sideways and a gamepad: very few words, huge readable pixel lettering, big chunky buttons of forged black steel with rivets and spikes, generous even margins, everything aligned on a clean grid, nothing cut off at the edges. Exactly ONE main button is glowing orange like hot metal; the others are dark steel. All words are in French, spelled exactly as given with their accents, and there are NO other words, numbers or letters anywhere. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Background: the stormy burning garden of image 1 redrawn in pixel art, Popcorn and Chocolat from image 2 standing large on the right half on a stage of stacked amplifiers. Top left: the chrome logo of image 1 reading exactly: POPCORN METAL. Below it on the left, a vertical column of four equal wide buttons, each with one icon and one word: glowing JOUER (play icon), then PARTIES (cassette tape icon), HÉROS (guinea pig head icon), RÉGLAGES (gear icon)."
+    },
+    {
+      "id": "PM-8-heros",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-1-heros.png",
+        "style-mimou.png",
+        "style-poupi.png"
+      ],
+      "texte": "CHARACTER SELECT SCREEN. GAME MENU SCREEN, full screen 16:9, flat frontal view, designed for a phone held sideways and a gamepad: very few words, huge readable pixel lettering, big chunky buttons of forged black steel with rivets and spikes, generous even margins, everything aligned on a clean grid, nothing cut off at the edges. Exactly ONE main button is glowing orange like hot metal; the others are dark steel. All words are in French, spelled exactly as given with their accents, and there are NO other words, numbers or letters anywhere. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Top left: one small square steel button with a left arrow. Top centre title: HÉROS. Left half: Popcorn of image 1, very large, full body, with full equipment, on a round concert stage with spotlights and flames; under the feet the name POPCORN. Right half: a 2 by 2 grid of four equal square steel frames with a bust portrait and the name under each: POPCORN (selected, glowing orange frame), CHOCOLAT (from image 1), MIMOU (coat of image 2, wearing welding goggles and carrying a flamethrower), POUPI (coat of image 3, wearing a horned ice-blue helmet and carrying an ice cannon). MIMOU and POUPI are darkened with a big iron padlock in the corner of the frame. Under the grid, three stat rows shown only as icon plus a bar of five segments: a heart, a lightning bolt, an explosion. Bottom right: the glowing button CHOISIR."
+    },
+    {
+      "id": "PM-9-parties",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-8-heros.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "SAVED GAMES SCREEN. GAME MENU SCREEN, full screen 16:9, flat frontal view, designed for a phone held sideways and a gamepad: very few words, huge readable pixel lettering, big chunky buttons of forged black steel with rivets and spikes, generous even margins, everything aligned on a clean grid, nothing cut off at the edges. Exactly ONE main button is glowing orange like hot metal; the others are dark steel. All words are in French, spelled exactly as given with their accents, and there are NO other words, numbers or letters anywhere. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Top left: one small square steel button with a left arrow. Top centre title: PARTIES. In the centre, three equal large vertical steel frames side by side, each one a saved game shaped like a giant cassette tape standing in an amplifier rack. Frame 1 (selected, glowing orange outline): portrait of Popcorn, name POPCORN, a small picture of the burning garden level, a row of five skull-shaped pumpkin medals with three lit. Frame 2: portrait of Chocolat, name CHOCOLAT, a small picture of an underground root cave, a row of five medals with one lit. Frame 3: an empty dark frame with a huge plus sign and the word NOUVELLE. Frames 1 and 2 each have a small trash can icon button in their top right corner. Bottom right: the glowing button JOUER."
+    },
+    {
+      "id": "PM-10-carte",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-3b-combat-pixel.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "LEVEL MAP SCREEN. GAME MENU SCREEN, full screen 16:9, flat frontal view, designed for a phone held sideways and a gamepad: very few words, huge readable pixel lettering, big chunky buttons of forged black steel with rivets and spikes, generous even margins, everything aligned on a clean grid, nothing cut off at the edges. Exactly ONE main button is glowing orange like hot metal; the others are dark steel. All words are in French, spelled exactly as given with their accents, and there are NO other words, numbers or letters anywhere. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Top left: one small square steel button with a left arrow. Top centre title: CARTE. A side view world map drawn like a scorched land in the night, crossed from left to right by one winding glowing path linking five round iron medallions, each showing its place: 1 the haunted vegetable garden, 2 a burning greenhouse, 3 an underground root cave, 4 a frozen supermarket, 5 a volcano made of compost. The first medallion is won (a lit pumpkin medal), the second is the current one, glowing orange, with a small Popcorn standing on it, the last three are dark with an iron padlock. Bottom right: the glowing button JOUER."
+    },
+    {
+      "id": "PM-11-pause",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-3b-combat-pixel.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "PAUSE SCREEN. GAME MENU SCREEN, full screen 16:9, flat frontal view, designed for a phone held sideways and a gamepad: very few words, huge readable pixel lettering, big chunky buttons of forged black steel with rivets and spikes, generous even margins, everything aligned on a clean grid, nothing cut off at the edges. Exactly ONE main button is glowing orange like hot metal; the others are dark steel. All words are in French, spelled exactly as given with their accents, and there are NO other words, numbers or letters anywhere. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. The battle of image 1 is frozen and strongly darkened behind. In the centre, one forged steel panel hanging from two chains, title PAUSE, and three equal wide buttons stacked: glowing REPRENDRE (play icon), RÉGLAGES (gear icon), QUITTER (door icon)."
+    },
+    {
+      "id": "PM-12-victoire",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/PM-3b-combat-pixel.png",
+        "../rendus/PM-1-heros.png"
+      ],
+      "texte": "LEVEL WON SCREEN. GAME MENU SCREEN, full screen 16:9, flat frontal view, designed for a phone held sideways and a gamepad: very few words, huge readable pixel lettering, big chunky buttons of forged black steel with rivets and spikes, generous even margins, everything aligned on a clean grid, nothing cut off at the edges. Exactly ONE main button is glowing orange like hot metal; the others are dark steel. All words are in French, spelled exactly as given with their accents, and there are NO other words, numbers or letters anywhere. STYLE: masterful hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, dense detail, limited rich palette, strong dark outlines, dramatic rim light, chunky squash-and-stretch animation poses. No blur, no smooth gradients. Huge chrome spiky title at the top: VICTOIRE. In the centre, Popcorn of image 2 in full equipment on top of a hill of smashed vegetables and orange purée, eating a carrot, one fist raised, fireworks and lightning behind. Left and right of Popcorn, three big round pumpkin medals, two lit and one dark. Below, two equal buttons side by side: dark CARTE (map icon) and glowing SUIVANT (right arrow icon)."
     }
   ]
 }
