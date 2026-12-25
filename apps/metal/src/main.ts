@@ -9,13 +9,11 @@ import {
   htmlBilan,
   htmlForces,
   htmlHeros,
-  htmlLecon,
   htmlMedailles,
   htmlMondes,
   htmlNiveaux,
   htmlParties,
   htmlRappel,
-  htmlSujets,
   image as imageMenu,
   LIEUX,
   NOMS,
@@ -85,7 +83,6 @@ type Ecran =
   | 'carte'
   | 'records'
   | 'options'
-  | 'aide'
   | 'jeu'
   | 'pause'
   | 'perdu'
@@ -182,8 +179,6 @@ let cadeaux = 0;
 let pasJoues = 0;
 /** D'où l'on est entré dans chaque page, pour sa flèche de retour ou sa croix. */
 const origines: Partial<Record<Ecran, Ecran>> = {};
-/** Le sujet ouvert dans l'aide. */
-let sujet = 0;
 
 const sons = new Sons();
 const clavier = new Clavier(() => ecran === 'jeu');
@@ -227,7 +222,6 @@ function aller(vers: Ecran, enArriere = false): void {
   // Depuis la pause, on peut quitter : le temps de jeu est rangé d'abord.
   if (ecran === 'jeu' || ecran === 'pause') rangerTemps();
   if (!enArriere) origines[vers] = ecran;
-  if (vers === 'aide') sujet = 0;
   if (vers === 'heros' && ecran === 'titre' && !creation && !partie())
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
@@ -327,9 +321,6 @@ function montrer(): void {
         : astuce(classement, onglet);
   } else if (ecran === 'options' || ecran === 'pause') {
     montrerOptions();
-  } else if (ecran === 'aide') {
-    $('#lecon').innerHTML = htmlLecon(sujet, aide());
-    $('#sujets').innerHTML = htmlSujets(sujet);
   } else if (ecran === 'gagne') {
     $('#medailles').innerHTML = htmlMedailles(monde, medaillesGagnees(monde));
     $('#butin').textContent = mission
@@ -597,6 +588,7 @@ function montrerOptions(): void {
   dire('son', !sons.muet);
   dire('musique', !sons.sansMusique);
   dire('secousses', !peintre.calme);
+  for (const p of document.querySelectorAll('.commandes')) p.textContent = aide();
   if (ecran === 'pause') {
     $('#titre-pause').textContent = LIEUX[niveauVu];
     $('#rappel').innerHTML = htmlRappel(niveauVu);
@@ -607,17 +599,14 @@ $('#ecrans').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button, a');
   if (!b) return;
   sons.reveiller();
-  const { va, fait, sujet: lu, heros, niveau, monde: page, partie: id, jeter } = b.dataset;
+  const { va, fait, heros, niveau, monde: page, partie: id, jeter } = b.dataset;
   manquePlace = false;
   panne = null;
   if (jeter) {
     courante = jeter;
     aller('effacer');
   } else if (page) voirMonde(Number(page));
-  else if (lu) {
-    sujet = Number(lu);
-    rafraichir();
-  } else if (va) aller(va as Ecran);
+  else if (va) aller(va as Ecran);
   else if (fait) {
     e.preventDefault();
     FAIT[fait]?.(b);
@@ -655,7 +644,7 @@ window.addEventListener('online', () => void parties.synchroniser());
 window.addEventListener('blur', pause);
 window.addEventListener('gamepaddisconnected', pause);
 window.addEventListener('gamepadconnected', () => {
-  if (ecran === 'aide') rafraichir();
+  if (ecran === 'options') montrerOptions();
 });
 
 // Le dernier appareil touché décide des commandes affichées.

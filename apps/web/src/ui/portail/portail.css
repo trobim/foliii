@@ -62,9 +62,9 @@
   gap: var(--espace-2);
 }
 
-.portail-avatar {
-  width: 42px;
-  height: 42px;
+.portail-roue {
+  width: 32px;
+  height: 32px;
 }
 
 .portail-trophee {
@@ -72,16 +72,22 @@
   height: 36px;
 }
 
-/* La petite flèche dit seulement si les jeux sont gardés sur l'appareil. */
+/* Note de bas de menu : les jeux sont-ils gardés sur l'appareil ? */
 .portail-hors-ligne {
   display: flex;
-  flex: none;
-  opacity: 0.45;
+  gap: 6px;
+  align-items: center;
+  align-self: flex-end;
+  margin: var(--espace-2) 0 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  opacity: 0.8;
 }
 
 .portail-hors-ligne svg {
-  width: 20px;
-  height: 20px;
+  flex: none;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;
@@ -89,9 +95,8 @@
   stroke-width: 2;
 }
 
-.portail-hors-ligne.pret {
+.portail-hors-ligne.pret svg {
   color: var(--couleur-vert-fonce);
-  opacity: 1;
 }
 
 /* Une seule colonne, même sur un téléphone couché. */

@@ -667,18 +667,10 @@ dl {
     linear-gradient(currentcolor, currentcolor) center / 6px 28px no-repeat;
   rotate: 45deg;
 }
-.question {
-  font-size: 24px;
-  line-height: 24px;
-  color: var(--feu-clair);
-}
-.boucle {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 3.4;
-  shape-rendering: crispEdges;
+/* Les commandes de l'appareil utilisé, au doigt, au clavier ou à la manette. */
+.commandes {
+  font-size: clamp(10px, 2.9vh, 14px);
+  line-height: 1.6;
 }
 /* Pause : le niveau et ce qui y attend. */
 .rappel {
@@ -703,44 +695,6 @@ dl {
   .fenetre .enseigne {
     display: none;
   }
-}
-/* Aide : la leçon à gauche, les sujets à toucher à droite. */
-.fenetre.large {
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  width: min(100%, 760px);
-  padding-block: 70px clamp(14px, 4vh, 30px);
-}
-#lecon {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  min-height: 190px;
-  align-content: start;
-}
-#lecon h2 {
-  padding: 0;
-  font-size: clamp(14px, 4vh, 20px);
-}
-#lecon img {
-  height: 60px;
-  image-rendering: pixelated;
-}
-#sujets {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-#sujets .cadre {
-  justify-content: center;
-  height: clamp(60px, 20vh, 84px);
-  padding: 6px;
-}
-#sujets img {
-  max-width: 44px;
-  height: 40px;
-  object-fit: contain;
-  image-rendering: pixelated;
 }
 /* Une petite manette en pixels : on change de jeu. */
 .manette {

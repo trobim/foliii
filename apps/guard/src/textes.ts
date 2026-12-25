@@ -96,20 +96,6 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = tradui
   ],
 });
 
-/** L'aide commence par ce qui sert à chaque partie, sans attendre un niveau. */
-export const GARDES_AIDE: readonly Nouveaute[] = traduireListe([
-  {
-    image: 'seau',
-    titre: 'Poser un garde',
-    texte: 'Touche sa carte, puis une case. Le chiffre sur la carte, c’est son prix en popcorn.',
-  },
-  {
-    image: 'bebe',
-    titre: 'Les bébés tirent',
-    texte: 'Ils lancent des pépins droit devant, tout le long de leur rang.',
-  },
-]);
-
 export const SURPRISES: Readonly<Record<Surprise, string>> = traduire({
   aucune: '',
   brume: 'Brume au jardin',
@@ -159,7 +145,6 @@ export const MOTS = traduire({
       ? t('Toutes tes bottes de foin sont là.')
       : t('{n} {n|botte|bottes} de foin sur 5', { n }),
   menu: 'Menu',
-  aide: 'Aide',
   classement: 'Classement',
   fermer: 'Fermer',
   niveau: (n: number): string => t('Niveau {n}', { n }),

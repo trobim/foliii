@@ -11,6 +11,7 @@ import {
 import { deuxPoints } from '@foliii/langues';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import { Dialogue } from '../Dialogues';
+import { IconeReglages } from '../Icones';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
 import { remplir, TI } from '../textes';
@@ -26,7 +27,7 @@ import popCarre from '../images/jeu-pop-carre.webp';
 import popLarge from '../images/jeu-pop-large.webp';
 import { CadeauJour } from './CadeauJour';
 import { Champions } from './Champions';
-import { ChoixLangue, PretHorsLigne } from './Profil';
+import { ChoixLangue, NoteHorsLigne } from './Profil';
 import { useHorsLigne } from './useHorsLigne';
 
 const T = TEXTES_PORTAIL;
@@ -167,7 +168,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
                 aria-expanded={compteOuvert}
                 onClick={() => setCompteOuvert(true)}
               >
-                <AvatarCochon cle={joueur.id} classe="portail-avatar" />
+                <IconeReglages classe="portail-roue" />
               </button>
             </div>
           )}
@@ -197,7 +198,6 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
             <p className="reglages-pseudo" data-testid="pseudo-connecte">
               {joueur.pseudo}
             </p>
-            <PretHorsLigne pret={horsLigne.toutPret} />
           </section>
           <ChoixLangue inactif={depart} />
           <button
@@ -212,6 +212,7 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
           >
             {T.deconnecter}
           </button>
+          <NoteHorsLigne etat={horsLigne.etat} />
         </Dialogue>
       )}
       {course && joueur !== null && (

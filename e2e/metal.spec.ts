@@ -154,24 +154,14 @@ test('Popcorn Metal : au doigt, le plein écran commence dès le titre', async (
   expect(await plein()).toBe(true);
 });
 
-test('Popcorn Metal : le menu, l’aide et les records se referment comme partout', async ({
-  page,
-}) => {
+test('Popcorn Metal : le menu et les records se referment comme partout', async ({ page }) => {
   await bouton(page, 'Menu').click();
   await expect(page.getByRole('link', { name: 'CHANGER DE JEU' }).last()).toBeVisible();
-  await bouton(page, 'AIDE').click();
-  await bouton(page, 'Citrouilles').click();
-  await expect(page.locator('#lecon')).toContainText('Trois par niveau');
-  await page.screenshot({ path: 'test-results/metal-aide.png' });
-  // La flèche ramène au menu, et la croix du menu ramène au titre.
-  await bouton(page, 'Retour').click();
-  await expect(ecran(page)).toHaveAttribute('data-ecran', 'options');
-  // La croix ferme tout d'un coup, dans les records comme dans l'aide.
+  // Les réglages et les commandes du jeu y restent tous.
+  await expect(page.getByRole('switch', { name: 'SECOUSSES' })).toBeVisible();
+  await expect(page.locator('.commandes').first()).not.toBeEmpty();
+  await page.screenshot({ path: 'test-results/metal-menu.png' });
   await bouton(page, 'RECORDS').click();
-  await bouton(page, 'Fermer').click();
-  await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
-  await bouton(page, 'Menu').click();
-  await bouton(page, 'AIDE').click();
   await bouton(page, 'Fermer').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
 });

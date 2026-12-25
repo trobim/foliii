@@ -1,6 +1,6 @@
 import { MEDAILLES_METAL, NIVEAUX_METAL } from '@foliii/protocol';
 import type { MedailleMetal, NiveauMetal, PartieMetal } from '@foliii/protocol';
-import { remplir, t, traduire, traduireListe } from '@foliii/langues';
+import { remplir, t, traduire } from '@foliii/langues';
 import type { Heros, Monde } from '../regles';
 import { estOuvert, FORCES, MONDES, niveauActuel, NIVEAUX, scoreTotal } from '../regles';
 
@@ -189,55 +189,6 @@ export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
   if (!finis?.score) return NIVEAU[niveau]?.phrase ?? '';
   return t('Record : {n}', { n: nombre(finis.score) });
 }
-
-/** L'aide : une image à toucher par sujet. Le texte du premier dépend des commandes utilisées. */
-const AIDE: readonly { image: string; titre: string; texte?: string }[] = traduireListe([
-  { image: 'tete-popcorn', titre: 'Commandes' },
-  {
-    image: 'vie',
-    titre: 'Vie',
-    texte: 'Les légumes écrasés lâchent parfois une carotte. Croque-la : elle soigne.',
-  },
-  {
-    image: 'vitesse',
-    titre: 'Solo',
-    texte: 'Tape des légumes pour charger ta guitare. Pleine, elle fait tout sauter autour de toi.',
-  },
-  {
-    image: 'engrenage',
-    titre: 'Écrous d’or',
-    texte: 'Ramasse-les : ton arme tape plus fort. Enchaîne, car la jauge se vide toute seule !',
-  },
-  {
-    image: 'drapeau',
-    titre: 'Reprise',
-    texte: 'Tu tombes ? Tu repars du dernier point de reprise. Quitter ne le fait pas perdre.',
-  },
-  {
-    image: 'citrouille',
-    titre: 'Citrouilles',
-    texte: 'Trois par niveau : le finir, ne jamais tomber, écraser assez de légumes.',
-  },
-  {
-    image: 'arme-pois',
-    titre: 'Mission',
-    texte: 'Une par jour, en haut de la carte. Réussie, tu commences un niveau avec une arme rare.',
-  },
-  {
-    image: 'force',
-    titre: 'Boss',
-    texte: 'Un nouveau boss battu, et ton arme devient plus forte pour toujours.',
-  },
-]);
-export function htmlLecon(k: number, commandes: string): string {
-  const { image: dessin, titre, texte } = AIDE[k]!;
-  return `${img(dessin)}<h2>${titre}</h2><p>${texte ?? commandes}</p>`;
-}
-export const htmlSujets = (k: number): string =>
-  AIDE.map(
-    (a, i) => `<button class="cadre" type="button" data-sujet="${i}" aria-label="${a.titre}"
-      aria-pressed="${i === k}">${img(a.image)}</button>`,
-  ).join('');
 
 /** Pause : ce qu'il faut faire dans ce niveau. */
 export const htmlRappel = (niveau: NiveauMetal): string =>
