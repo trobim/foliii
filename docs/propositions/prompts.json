@@ -1,0 +1,21 @@
+{
+ "contexte": "BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no frames, no text, no numbers. Never use magenta or pink-purple in the drawings. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, strong dark outlines, orange rim light. No blur.",
+ "rendus": [
+  {
+   "id": "MS3-popcorn-bas",
+   "ratio": "16:9",
+   "references": [
+    "MS-popcorn.png"
+   ],
+   "texte": "Image 1 is the existing sprite sheet of POPCORN. Draw a NEW sprite sheet with exactly 2 new poses of exactly the same character, same pixel art style, same pixel size, same proportions, same colours and equipment, side by side, widely spaced, never touching, both facing RIGHT, feet on the same line.\nPose 1 (left): standing on both feet, body leaning slightly forward, looking down to the right, the multi-barrel popcorn cannon held at the hip and pointing DIAGONALLY DOWN to the right at exactly 45 degrees: the back of the weapon is high near the shoulder, the open muzzle is low, in front of the feet, close to the ground.\nPose 2 (right): standing on both feet with legs apart, looking down, the multi-barrel popcorn cannon held VERTICALLY in front of the belly with both paws, pointing STRAIGHT DOWN: the back of the weapon is at chin level, the open muzzle is at the bottom, between the feet, facing the ground.\nThe weapon is the same as in image 1: four thin parallel steel barrels, a red ring, an ammo drum; not a tube. In both poses the muzzle is clearly the LOWEST part of the weapon; the weapon must never point up or horizontally. No muzzle flash, no smoke, no projectile."
+  },
+  {
+   "id": "MS3-chocolat-bas",
+   "ratio": "16:9",
+   "references": [
+    "MS-chocolat.png"
+   ],
+   "texte": "Image 1 is the existing sprite sheet of CHOCOLAT. Draw a NEW sprite sheet with exactly 2 new poses of exactly the same character, same pixel art style, same pixel size, same proportions, same colours and equipment, side by side, widely spaced, never touching, both facing RIGHT, feet on the same line.\nPose 1 (left): standing on both feet, body leaning slightly forward, looking down to the right, the rocket launcher held at the hip and pointing DIAGONALLY DOWN to the right at exactly 45 degrees: the back of the weapon is high near the shoulder, the open muzzle is low, in front of the feet, close to the ground.\nPose 2 (right): standing on both feet with legs apart, looking down, the rocket launcher held VERTICALLY in front of the belly with both paws, pointing STRAIGHT DOWN: the back of the weapon is at chin level, the open muzzle is at the bottom, between the feet, facing the ground.\nThe weapon is the same as in image 1: a steel tube widening into a big flared open muzzle, with a black amplifier box in the middle. In both poses the muzzle is clearly the LOWEST part of the weapon; the weapon must never point up or horizontally. No muzzle flash, no smoke, no projectile."
+  }
+ ]
+}
