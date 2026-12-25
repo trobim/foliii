@@ -112,6 +112,18 @@ export class Parties {
     const neuve = place?.partie && quoi(place.partie);
     if (place && neuve && neuve !== place.partie) this.changer(place, neuve);
   }
+  /**
+   * Comme `modifier`, pour ce que le jeu ajoute tout seul (cadeau, mission) : la partie n'est pas
+   * « jouée ici en dernier » pour autant, et ne passe pas devant celle d'un autre appareil.
+   */
+  completer(id: string, quoi: (p: PartieMetal) => PartieMetal): void {
+    const place = this.places.find((p) => p.partie?.id === id);
+    const majLe = place?.majLe ?? 0;
+    this.modifier(id, quoi);
+    if (!place || place.majLe === majLe) return;
+    place.majLe = majLe;
+    this.ecrire();
+  }
   effacer(id: string): void {
     const place = this.places.find((p) => p.partie?.id === id);
     if (!place) return;

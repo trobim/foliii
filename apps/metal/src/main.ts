@@ -215,7 +215,7 @@ function partie(): PartieMetal | null {
 /** La partie choisie reçoit ses cadeaux et la mission d'aujourd'hui, s'il y a du nouveau. */
 function voirLeJour(): void {
   if (!courante || BROUILLON) return;
-  parties.modifier(courante, (p) => donnerMission(recevoirCadeaux(p, cadeaux), jourA(Date.now())));
+  parties.completer(courante, (p) => donnerMission(recevoirCadeaux(p, cadeaux), jourA(Date.now())));
 }
 async function releverCadeaux(): Promise<void> {
   cadeaux = (await parties.cadeaux()) ?? cadeaux;
@@ -357,15 +357,19 @@ let panne: string | null = null;
 
 /** `debut` : on oublie le point de reprise, une fois sûr que le niveau est là. */
 async function jouer(niveau = niveauVu, debut = false): Promise<void> {
-  if (!partie()) return aller('titre');
+  const p0 = partie();
+  if (!p0) return aller('titre');
   const [depuis, choisi, id] = [ecran, niveauVu, courante];
   // Pendant le chargement, le joueur a pu partir ailleurs ou choisir autre chose.
   const ailleurs = (): boolean => ecran !== depuis || niveauVu !== choisi || courante !== id;
   if (depuis === 'carte') $('#lieu').textContent = 'Ça chauffe…';
   voirLeJour();
-  const caisse = BROUILLON ? null : prochaineArme(partie()!);
+  const arme = () => (BROUILLON ? null : prochaineArme(partie() ?? p0)?.fusil);
   try {
-    await peintre.preparer(niveau, caisse?.fusil);
+    let prete;
+    // Un cadeau peut arriver pendant le chargement : son arme se charge aussi.
+    do await peintre.preparer(niveau, (prete = arme()));
+    while (prete !== arme());
   } catch {
     if (ailleurs()) return;
     // Plus de réseau : la carte reste là, on peut réessayer.

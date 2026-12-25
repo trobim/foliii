@@ -1,7 +1,6 @@
 import {
   cadeauNumero,
   CADEAUX_EN_ATTENTE,
-  CADEAUX_JOUR,
   cadeauxNonRecus,
   FUSEAU_JOUR,
   rangCadeau,
@@ -105,7 +104,7 @@ export function finirMission(p: PartieMetal, niveau: NiveauMetal, m: Monde): Par
   const { mission } = j;
   if (!mission || mission.faite || mission.niveau !== niveau || m.phase !== 'gagne') return p;
   if (!reussie(mission, m)) return p;
-  const rang = (j.reussies % CADEAUX_JOUR.length) + 1;
+  const rang = rangCadeau(j.reussies + 1);
   return {
     ...p,
     jour: {
@@ -121,9 +120,17 @@ export function fusionnerJour(a?: JourMetal, b?: JourMetal): JourMetal | undefin
   if (!a || !b) return a ?? b;
   const faite =
     a.mission?.jour === b.mission?.jour && (a.mission?.faite || b.mission?.faite) === true;
+  const avance = (j: JourMetal) => j.cadeau + j.reussies;
+  // On part du plus avancé (à égalité, de celui qui s'est le plus servi)…
+  const ecart = avance(a) - avance(b) || b.caisses.length - a.caisses.length;
+  const [base, autre] = ecart >= 0 ? [a, b] : [b, a];
+  // … et on lui ajoute les caisses que seul l'autre a gagnées.
+  const enPlus = [
+    ...cadeauxNonRecus(base.cadeau, autre.cadeau, CADEAUX_EN_ATTENTE.metal),
+    ...cadeauxNonRecus(base.reussies, autre.reussies, CAISSES_METAL_MAX),
+  ].map(rangCadeau);
   return {
-    // Les caisses suivent le numéro : le plus avancé des deux a reçu les cadeaux de l'autre.
-    caisses: b.cadeau > a.cadeau || b.reussies > a.reussies ? b.caisses : a.caisses,
+    caisses: ajouterCaisses(base, enPlus).caisses,
     cadeau: Math.max(a.cadeau, b.cadeau),
     reussies: Math.max(a.reussies, b.reussies),
     mission: a.mission && { ...a.mission, faite },

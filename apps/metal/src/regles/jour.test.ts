@@ -105,5 +105,12 @@ describe('la mission du jour', () => {
     for (const f of [fusionner(p, q), fusionner(q, p)])
       expect(jourDe(f)).toMatchObject({ reussies: 1, caisses: [1], mission: { faite: true } });
     expect(fusionner(neuve, q).jour).toEqual(q.jour);
+    // L'un réussit la mission, l'autre reçoit deux cadeaux : les trois armes sont là.
+    const r = recevoirCadeaux(p, 2);
+    for (const f of [fusionner(q, r), fusionner(r, q)])
+      expect(jourDe(f)).toMatchObject({ cadeau: 2, reussies: 1, caisses: [1, 2, 1] });
+    // Une arme déjà utilisée sur un appareil ne revient pas.
+    for (const f of [fusionner(r, prendreCaisse(r)), fusionner(prendreCaisse(r), r)])
+      expect(jourDe(f).caisses).toEqual([2]);
   });
 });
