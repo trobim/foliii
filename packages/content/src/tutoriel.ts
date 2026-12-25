@@ -631,8 +631,8 @@ export const GUIDE: readonly TuileGuide[] = [
       {
         titre: 'Les mondes',
         lignes: [
-          `Le Volcan s’ouvre au niveau ${VOLCAN.niveauDeblocage}. Mimou t’attend là-bas.`,
-          `La Jungle, au niveau ${JUNGLE.niveauDeblocage} : son portail est au Volcan.`,
+          `Niveau ${VOLCAN.niveauDeblocage} : le Volcan. Mimou t’y attend.`,
+          `Niveau ${JUNGLE.niveauDeblocage} : la Jungle, par le Volcan.`,
           'L’Espace dort encore…',
         ],
       },

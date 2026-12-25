@@ -362,7 +362,7 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | Givre     | Épique     | Neige   | J7 : adoption au Mont Givre (11.4)       | Légumes               | 0,4                       |
 | Braise    | Épique     | Volcan  | Adoption au Mont Braise (11.5)           | Granulés              | 0,3                       |
 | Comète    | Épique     | Espace  | Plus tard (silhouette)                   | Champignons exotiques | 0,3                       |
-| Liane     | Épique     | Jungle  | Plus tard (silhouette)                   | Légumes               | 0,5                       |
+| Liane     | Épique     | Jungle  | Adoption au Val Liane (11.6)             | Légumes               | 0,5                       |
 
 Chaque type a aussi ses robes possibles (unicolore, bicolore, tricolore, agouti, masque, ceinture, rouan), ses teintes et une **description visuelle courte** pour le rendu Gemini puis Meshy (`TYPES[].visuel`). Pas d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces. Complétion du carnet = pages obtenues / 26 (17 + les 9 hybrides, 6.6), arrondi à l'entier inférieur (7 % au départ avec Popcorn et Chocolat).
 
@@ -1021,6 +1021,20 @@ Chiffres et textes : `packages/content/src/volcan.ts` (`VOLCAN`, `PIERRES_CHAUDE
 - 4 Braise se promènent, 2 adoptions possibles puis une toutes les 12 h, ferme pleine : elles attendent, jauge pleine. Une Braise adoptée : +25 XP. Mimou, une seule fois : +100 XP et 100 pièces.
 - L'état du monde n'est écrit dans la sauvegarde (`ferme.mondes.volcan`) qu'à la première action.
 - À venir : les bébés mi-ferme, mi-feu, comme les hybrides de la Neige (6.6).
+
+### 11.6 Le Val Liane : le monde Jungle (25 décembre 2026)
+
+**La règle pour un enfant :** « Au niveau 14, un nouveau portail s'allume dans le monde Volcan. Au Val Liane, touche une Liane : elle file se cacher dans les feuilles. Trouve-la, puis aide Chocolat à la suivre de liane en liane. Après 2 Liane, le grand arbre se réveille : amène l'eau jusqu'à sa fleur géante, et Chocolat gagne son pouvoir ! »
+
+Chiffres et textes : `packages/content/src/jungle.ts` (`JUNGLE`, `CACHETTES`, `LIANES`, `GRAND_ARBRE`, `FLEURS_CHOCOLAT`). Rendus `JUNGLE-0` à `JUNGLE-3` validés par Fabio le 25 décembre 2026. On y joue avec Chocolat.
+
+1. **Qui se cache ?** Un mur de feuilles, 12 cachettes. Deux yeux, ou une feuille qui bouge toute seule, trahissent la Liane ; un fruit ou un papillon trompent. Se tromper ne fait que perdre un peu de temps.
+2. **De liane en liane.** Toucher l'écran lâche la liane ; le pointillé montre le saut, l'anneau clair la prise suivante. Arriver sur la grande feuille donne **1 feuille** de confiance (il en faut 5). Dans l'eau, un nénuphar renvoie Chocolat à sa liane ; au 3e plouf, la Liane file se cacher. Un champignon exotique vaut 3 feuilles.
+3. **Le grand arbre.** Trois jardins (3 × 4, 4 × 5, 5 × 6 cases) : tourner les morceaux de liane creuse pour relier la source à la fleur. Pas de chrono, pas d'échec ; chaque jardin a toujours une solution.
+
+- Chocolat vit déjà à la ferme : elle ne « rejoint » pas, elle **gagne son pouvoir** (`rejoint: false`). Des fleurs poussent où elle marche à la ferme, puis s'effacent (`FleursChocolat.tsx`) ; c'est seulement joli, aucune règle n'en dépend. +120 XP et 150 pièces, une seule fois.
+- Chaque Liane adoptée durcit les jeux 1 et 2 ; adoptions et stock comme au Mont Braise. Une Liane adoptée : +30 XP.
+- Les quatre côtés de la ferme sont pris : le portail de la Jungle est dans le monde Volcan (`PORTAIL_DANS`).
 
 ## 12. Multijoueur : comptes et leaderboard
 
