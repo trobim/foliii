@@ -10,6 +10,7 @@ import {
   TEXTES_CACHE_CACHE,
   TEXTES_MAISON,
   TEXTES_MARCHE,
+  TEXTES_MONDES,
   TEXTES_NEIGE,
   TEXTES_PLACEMENT,
   TEXTES_RESERVE,
@@ -78,6 +79,8 @@ function modeleDe(message: Message): string {
       return parChemin(TEXTES_CULTURES, message.cle);
     case 'neige':
       return parChemin(TEXTES_NEIGE, message.cle);
+    case 'monde':
+      return parChemin(TEXTES_MONDES[message.monde], message.cle);
     case 'maison':
       return parChemin(TEXTES_MAISON, message.cle);
     case 'reserve':

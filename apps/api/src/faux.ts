@@ -36,6 +36,16 @@ type EmojiFaux = {
   creeLe: number;
 };
 
+type PopFaux = {
+  progression: unknown;
+  revision: number;
+  niveaux: number;
+  bonus: number;
+  gouters: number;
+  fleurs: number;
+};
+type JourPopFaux = { points: number; lot: string | null; bouquet: boolean; puzzle: number };
+
 const paire = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
 
 type Invitation = {
@@ -78,6 +88,12 @@ export class FauxDepot implements Depot {
   private derniereRevisionMetal = 0;
   /* Popcorn Metal : joueur|niveau → record. */
   recordsMetal = new Map<string, RecordMetalLigne>();
+  /* Popcorn Pop : imite les fonctions SQL de 20261225190000_pop.sql. */
+  private popJoueurs = new Map<string, PopFaux>();
+  /** joueur|jour → sa journée. */
+  private popJours = new Map<string, JourPopFaux>();
+  /** Appelé juste avant l'écriture d'une progression (simule un autre appareil). */
+  avantEcriturePop: (() => Promise<unknown>) | null = null;
   /** Appelé juste avant l'écriture atomique d'un cadeau (simule un autre appareil). */
   avantEcritureCadeau: (() => void) | null = null;
   /** Simule une panne de la base sur le classement (la sauvegarde ne doit pas échouer). */
@@ -200,14 +216,96 @@ export class FauxDepot implements Depot {
   async recordsMetalDe(ids: readonly string[]) {
     return [...this.recordsMetal.values()].filter((r) => ids.includes(r.joueurId));
   }
-  /** Popcorn Pop : prochain niveau à gagner, par joueur. */
-  niveauxPop = new Map<string, number>();
   async niveauxPopDe(ids: readonly string[]) {
-    return new Map([...this.niveauxPop].filter(([id]) => ids.includes(id)));
+    return new Map(
+      ids.flatMap((id): [string, number][] => {
+        const p = this.popJoueurs.get(id);
+        // Comme la base : pas de progression (loto ouvert sans avoir joué) donne 0.
+        return p
+          ? [[id, Number((p.progression as { niveau?: number } | null)?.niveau ?? null)]]
+          : [];
+      }),
+    );
   }
   async effacerPartieMetal(joueurId: string, emplacement: number, revision: number) {
     const cle = `${joueurId}|${emplacement}`;
     return this.partiesMetal.get(cle)?.revision === revision && this.partiesMetal.delete(cle);
+  }
+  private popDe(id: string) {
+    const vide = { progression: null, revision: 0, niveaux: 0, bonus: 0, gouters: 0, fleurs: 0 };
+    if (!this.popJoueurs.has(id)) this.popJoueurs.set(id, vide);
+    return this.popJoueurs.get(id)!;
+  }
+  private jourPop(id: string, jour: string) {
+    const cle = `${id}|${jour}`;
+    const vide = { points: 0, lot: null, bouquet: false, puzzle: 0 };
+    if (!this.popJours.has(cle)) this.popJours.set(cle, vide);
+    return this.popJours.get(cle)!;
+  }
+  async lirePop(id: string, jour: string) {
+    const { progression, revision, bonus, gouters, fleurs } = this.popDe(id);
+    const { lot, bouquet, puzzle } = this.jourPop(id, jour);
+    return {
+      ...{ progression: structuredClone(progression), revision, bonus, gouters, fleurs },
+      ...{ lot, bouquet, puzzle },
+    };
+  }
+  async enregistrerProgressionPop(
+    id: string,
+    progression: unknown,
+    points: number,
+    attendue: number,
+    jour: string,
+  ) {
+    const avant = this.avantEcriturePop;
+    this.avantEcriturePop = null;
+    await avant?.();
+    const p = this.popDe(id);
+    if (p.revision !== attendue) return false;
+    this.jourPop(id, jour).points += Math.max(0, points - p.niveaux);
+    p.niveaux = Math.max(p.niveaux, points);
+    p.progression = structuredClone(progression);
+    p.revision++;
+    return true;
+  }
+  async ouvrirLotoPop(
+    ...[id, jour, lot, bouquet]: Parameters<Depot['ouvrirLotoPop']>
+  ): Promise<boolean> {
+    const [p, j] = [this.popDe(id), this.jourPop(id, jour)];
+    if (j.lot !== null) return false;
+    p.fleurs++;
+    j.lot = lot.id;
+    j.bouquet = p.fleurs % bouquet.palier === 0;
+    const points = lot.points + (j.bouquet ? bouquet.points : 0);
+    j.points += points;
+    p.bonus += points;
+    p.gouters += lot.gouters + (j.bouquet ? bouquet.gouters : 0);
+    return true;
+  }
+  async noterPuzzlePop(id: string, jour: string, score: number) {
+    const j = this.jourPop(id, jour);
+    const gain = Math.max(0, score - j.puzzle);
+    j.puzzle += gain;
+    j.points += gain;
+    this.popDe(id).bonus += gain;
+  }
+  async mangerGouterPop(id: string) {
+    const p = this.popDe(id);
+    if (p.gouters === 0) return false;
+    p.gouters--;
+    return true;
+  }
+  async classementPop(ids: readonly string[], lundi: string, jour: string) {
+    return ids.flatMap((id) => {
+      const p = this.popJoueurs.get(id);
+      if (!p) return [];
+      const semaine = [...this.popJours]
+        .filter(([cle]) => cle.startsWith(`${id}|`))
+        .filter(([cle]) => cle.slice(-10) >= lundi && cle.slice(-10) <= jour)
+        .reduce((s, [, j]) => s + j.points, 0);
+      const { puzzle } = this.jourPop(id, jour);
+      return [{ joueurId: id, semaine, toujours: p.niveaux + p.bonus, puzzle }];
+    });
   }
   async noterTentative(cle: string, ip: string | null, depuis: Date) {
     const t = this.horloge();

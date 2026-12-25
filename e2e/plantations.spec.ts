@@ -426,6 +426,16 @@ test.describe('Plantations payantes et garde-manger', () => {
     await expect(garde(page)).toHaveCount(0);
   });
 
+  test('garde-manger agrandi : la fenêtre se ferme et le message se voit', async ({ page }) => {
+    await ouvrir(page, { ...ferme(300), xp: 100000 });
+    await appuyer(bouton(page, 'Garde-manger'));
+    await garde(page).getByTestId('construction-gardeManger2').getByRole('button').click();
+    const achat = page.getByRole('dialog', { name: 'Grand garde-manger' });
+    await achat.getByRole('button', { name: /^Acheter/ }).click();
+    await expect(garde(page)).toHaveCount(0);
+    await expect(page.getByText('Ton garde-manger a grandi')).toBeVisible();
+  });
+
   test('garde-manger plein : la récolte est refusée gentiment et la plante reste prête', async ({
     page,
   }) => {

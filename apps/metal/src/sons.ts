@@ -95,6 +95,30 @@ const PIRATES: Riff = {
   caisse: [3, 9, 12],
   grosse: [0, 6, 8, 14],
 };
+/** Le marais : lent et lourd, trois notes qui rôdent, et de grands silences. */
+const MARAIS: Riff = {
+  double: 60 / 132 / 4,
+  notes: [
+    ...[0, null, null, 0, null, null, 6, null, 5, null, null, 5, null, null, 1, null],
+    ...[0, null, null, 0, null, null, 8, null, 7, null, 6, null, null, null, null, null],
+    ...[0, null, null, 0, null, null, 6, null, 5, null, null, 5, null, 8, 6, null],
+    ...[-4, null, -4, null, -3, null, -3, null, 1, null, 1, null, 0, 0, 0, 0],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 8, 11],
+};
+/** L'usine : une machine qui martèle, avec des à-coups qui ne tombent jamais où on les attend. */
+const USINE: Riff = {
+  double: 60 / 148 / 4,
+  notes: [
+    ...[0, 0, null, 0, null, 0, 0, null, 0, null, 6, null, 5, null, 3, null],
+    ...[0, 0, null, 0, null, 0, 0, null, 0, null, 8, null, 6, null, 5, null],
+    ...[3, 3, null, 3, null, 3, 3, null, 5, 5, null, 5, null, 5, 5, null],
+    ...[0, 0, null, 0, null, 0, 1, null, 3, null, 1, null, 0, null, -2, null],
+  ],
+  caisse: [4, 7, 12],
+  grosse: [0, 1, 3, 5, 8, 10, 14],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -114,6 +138,8 @@ const RIFFS = {
   volcan: VOLCAN,
   train: TRAIN,
   pirates: PIRATES,
+  marais: MARAIS,
+  usine: USINE,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -290,7 +316,19 @@ export class Sons {
         }
         break;
       case 'tirEnnemi':
-        if (['pois', 'bulbe', 'pioche', 'neige', 'braise', 'echalote'].includes(e.quoi))
+        if (
+          [
+            'pois',
+            'bulbe',
+            'pioche',
+            'neige',
+            'braise',
+            'echalote',
+            'gousse',
+            'flammeche',
+            'soupe',
+          ].includes(e.quoi)
+        )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
         else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
@@ -320,6 +358,13 @@ export class Sons {
           this.onde('triangle', 2200 + i * 370, 1500 + i * 210, t + i * 0.03, 0.07, 0.14, s);
         if (e.type === 'verre') this.souffle(t, 0.22, 6400, 0.35, s, 'highpass');
         break;
+      case 'presse':
+        // Clang.
+        this.onde('square', 210, 60, t, 0.16, 0.16, s);
+        this.onde('triangle', 1320, 1180, t, 0.22, 0.12, s);
+        this.souffle(t + 0.04, 0.3, 4200, 0.2, s, 'highpass');
+        break;
+      case 'soupe':
       case 'lave':
         this.souffle(t, 0.35, 3000, 0.4, s, 'highpass', 900);
         this.onde('sine', 160, 420, t, 0.14, 0.3, s);
@@ -333,6 +378,15 @@ export class Sons {
         // Boing : le ressort des tampons.
         this.onde('triangle', 130, 520, t, 0.16, 0.3, s);
         this.onde('square', 900, 700, t, 0.05, 0.08, s);
+        break;
+      case 'ressort':
+        this.onde('sine', 180, 760, t, 0.22, 0.4, s);
+        this.onde('triangle', 360, 1500, t + 0.02, 0.14, 0.12, s);
+        break;
+      case 'hurle':
+        // Hou-ouuu.
+        this.onde('sine', 420, 880, t, 0.22, 0.22, s);
+        this.onde('sine', 880, 300, t + 0.22, 0.5, 0.22, s);
         break;
       case 'plouf':
         this.souffle(t, 0.4, 2400, 0.55, s, 'bandpass', 500);
@@ -400,6 +454,7 @@ export class Sons {
     else if (fusil === 'flammes') this.souffle(t, 0.14, 1300, 0.28, s, 'bandpass', 420);
     else if (fusil === 'guitare')
       this.accord([12, 15, 17, 19][Math.floor(Math.random() * 4)]!, t, 0.12, 0.55);
+    else if (fusil === 'conserve') this.onde('triangle', 900, 260, t, 0.12, 0.26, s);
     else if (fusil === 'givre') this.onde('sine', 2400, 1300, t, 0.12, 0.14, s);
     else if (fusil === 'pioche') this.onde('triangle', 1700, 520, t, 0.1, 0.2, s);
     else if (fusil === 'bulbes') this.onde('sine', 340, 90, t, 0.16, 0.5, s);

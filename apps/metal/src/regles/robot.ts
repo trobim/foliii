@@ -1,6 +1,6 @@
 import { trouverBoss } from './boss';
-import { avantFlamme } from './pieges';
-import { ENNEMIS, SOL } from './reglages';
+import { avantFlamme, avantPresse, sousPresse, tapisSous } from './pieges';
+import { ENNEMIS, PRESSE, SOL } from './reglages';
 import type { Commande, Monde } from './types';
 import { RIEN } from './types';
 
@@ -86,7 +86,7 @@ export function robot(m: Monde): Commande {
         c.droite = t.cible <= j.x;
         c.gauche = !c.droite;
       }
-    } else if (t.type === 'charbon') {
+    } else if (t.type === 'charbon' || t.type === 'soupe') {
       // Un charbon qui brûle par terre, sur le chemin.
       const devant = (t.x - j.x) * (c.droite ? 1 : c.gauche ? -1 : 0);
       if (devant > 0 && devant < 46) saute();
@@ -112,6 +112,28 @@ export function robot(m: Monde): Commande {
       c.gauche = !c.droite;
     } else if (sens !== 0 && devant > 0 && devant < 62 && avantFlamme(m, f) < 60)
       c.droite = c.gauche = false;
+  }
+  // Une presse : on ne passe que si elle vient de remonter.
+  for (const p of m.niveau.presses ?? []) {
+    const avant = avantPresse(m, p);
+    const danger = avant < 70 && !(avant < 0 && sousPresse(avant) > 70);
+    if (!danger || j.y < SOL - 60) continue;
+    const devant = (p.x - j.x) * (c.droite ? 1 : c.gauche ? -1 : 0);
+    if (Math.abs(p.x - j.x) < 48 && avant > 0) {
+      c.droite = p.x <= j.x;
+      c.gauche = !c.droite;
+    } else if (devant > 0 && devant < 92) {
+      c.droite = c.gauche = false;
+      // Le tapis nous y mène : on marche à contresens.
+      const v = tapisSous(m, j.x);
+      if (v * (p.x - j.x) > 0) c[v > 0 ? 'gauche' : 'droite'] = true;
+    }
+  }
+  for (const t of m.tirs) {
+    if (t.type !== 'presse' || t.reste < PRESSE.pose + PRESSE.monte) continue;
+    if (Math.abs(t.x - j.x) > 60) continue;
+    c.gauche = j.x > m.camera + 130 && (j.x < t.x || j.x > m.camera + m.largeurVue - 260);
+    c.droite = !c.gauche;
   }
   // Un obstacle devant : on saute, en tirant dessus.
   if (m.obstacles.some((o) => o.x > j.x && o.x - j.x < 60 && j.y > SOL - o.h)) {

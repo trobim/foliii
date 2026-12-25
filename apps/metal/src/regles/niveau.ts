@@ -11,10 +11,10 @@ export interface Apparition {
 }
 export interface Renfort {
   type: TypeEnnemi;
-  cote: 'gauche' | 'droite' | 'ciel';
+  cote: 'gauche' | 'droite' | 'ciel' | 'terre';
   /** Attente, en pas, depuis le début de la vague. */
   apres: number;
-  /** Pour « ciel » : position dans l'écran, de 0 à 1. */
+  /** Pour « ciel » et « terre » : position dans l'écran, de 0 à 1. */
   place?: number;
 }
 export interface Arene {
@@ -46,8 +46,12 @@ export interface Niveau {
   /** Là où souffle le blizzard ; `force` en pixels par pas, négative contre la marche. */
   rafales?: { x: number; l: number; force: number }[];
   boue: { x: number; l: number }[];
-  /** Les flaques sont de la lave : elles brûlent et font rebondir. */
-  lave?: boolean;
+  /** Les flaques sont de la lave, ou de la soupe bouillante : elles brûlent et font rebondir. */
+  lave?: true | 'soupe';
+  /** Tapis roulants : `v` pixels par pas, négatif contre la marche. Ils emportent tout. */
+  tapis?: { x: number; l: number; v: number }[];
+  /** Presses du plafond ; `decalage` (en pas) les désaccorde. */
+  presses?: { x: number; decalage: number }[];
   /**
    * Les flaques sont des trous : entre deux wagons on se cogne aux tampons, entre deux navires on
    * boit la tasse. On y laisse une vie, et on rebondit toujours.
@@ -58,6 +62,8 @@ export interface Niveau {
   /** Là où il pleut des pierres en feu (ou autre chose : `pluie`). */
   meteores?: { x: number; l: number }[];
   pluie?: 'meteore' | 'boulet-fer';
+  /** Positions des champignons ressorts. */
+  ressorts?: number[];
   /** Là où des tonneaux dévalent vers le héros. */
   tonneaux?: { x: number; l: number }[];
   /** Le mur de lave (ou, sur le train, le bout qui se décroche) part quand le héros passe `de` et s'arrête en `a`. */
@@ -71,6 +77,8 @@ export interface Niveau {
 
 export const BAS = SOL - 56;
 export const HAUT = SOL - 112;
+/** Hors d'atteinte d'un saut : il faut un champignon ressort. */
+export const CIME = SOL - 168;
 
 /** Niveau 1 : le jardin hanté. */
 export const JARDIN: Niveau = {

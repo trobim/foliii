@@ -744,7 +744,7 @@ export const ACHATS: readonly Achat[] = [
     niveau: 23,
     ou: 'construire',
     pitch: 'Des champignons exotiques y poussent tout seuls !',
-    achete: 'Serre posée ! Les premiers champignons pointent déjà',
+    achete: 'Serre posée ! Touche-la quand la bulle champignon apparaît',
     effet: { genre: 'serre' },
     visuel: {
       couleurs: ['#d99a48', '#f4efe6', '#5a3a2c', '#e8626a', '#8a5fd0'],
@@ -828,6 +828,7 @@ export interface Niveau {
  * reste à 700 XP : environ 4 h de jeu par niveau (simulateur), pour ne jamais s'essouffler.
  * Chaque niveau donne des pièces, souvent des champignons, et tous les 5 niveaux dès le 15 la
  * renommée monte de 5 % (40 % au niveau 50).
+ * Le 12 ouvre le Volcan.
  * Les mondes Jungle (14) et Espace (16) ajouteront leur `monde` quand ils seront jouables.
  * Après le niveau 50 : voir NIVEAUX_SUIVANTS, les niveaux ne s'arrêtent plus.
  */
@@ -843,7 +844,7 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 9, xp: 1500, cadeau: 150 },
   { niveau: 10, xp: 1900, cadeau: 200, monde: 'neige' },
   { niveau: 11, xp: 2350, cadeau: 250 },
-  { niveau: 12, xp: 2850, cadeau: 300 },
+  { niveau: 12, xp: 2850, cadeau: 300, monde: 'volcan' },
   { niveau: 13, xp: 3400, cadeau: 300, champignons: 2 },
   { niveau: 14, xp: 4000, cadeau: 350 },
   { niveau: 15, xp: 4650, cadeau: 350, renommee: 5 },
@@ -1135,7 +1136,9 @@ export const TEXTES_MARCHE = {
       pot: '+1 pot',
       satiete: 'Foin à volonté',
       hydratation: 'Eau à volonté',
-      serre: 'Champignons',
+      serre: 'À cueillir',
+      potager: 'Légumes',
+      verger: 'Fruits',
       /** Un jouet de plus quand le confort de la ferme est déjà au maximum. */
       amuser: 'Pour s’amuser',
     },

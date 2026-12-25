@@ -85,7 +85,10 @@ export type EtatEnnemi =
   | 'saute'
   | 'tombe'
   | 'pose'
-  | 'balance';
+  | 'balance'
+  | 'enterre'
+  | 'sort'
+  | 'disparait';
 
 export interface Ennemi {
   id: number;
@@ -140,7 +143,15 @@ export type TypeTir =
   | 'canon'
   | 'tonneau'
   | 'boulet-fer'
-  | 'crochet';
+  | 'crochet'
+  | 'follets'
+  | 'flammeche'
+  | 'gousse'
+  | 'cri'
+  | 'soupe'
+  | 'fouet'
+  | 'presse'
+  | 'conserve';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -157,7 +168,7 @@ export interface Tir {
   reste: number;
   /** Où un boulet de mortier va tomber (repère au sol). */
   cible?: number;
-  /** Ce qu'il faut de tirs pour casser un tonneau. */
+  /** Ce qu'il faut de tirs pour casser un tonneau ou éteindre une flammèche. */
   vie?: number;
   /** Rebondit et roule au sol au lieu d'éclater. */
   roule?: boolean;
@@ -208,8 +219,12 @@ export type Evenement =
   | { type: 'verre'; x: number; y: number; l: number }
   | { type: 'rafale' }
   | { type: 'lave'; x: number; y: number }
+  | { type: 'soupe'; x: number; y: number }
+  | { type: 'presse'; x: number; y: number }
   | { type: 'tampon'; x: number; y: number }
   | { type: 'plouf'; x: number; y: number }
+  | { type: 'ressort'; x: number; y: number }
+  | { type: 'hurle'; x: number; y: number }
   | { type: 'coulee'; train: boolean }
   | { type: 'sifflet' }
   | { type: 'victoire' };
@@ -258,6 +273,8 @@ export interface Monde {
   obstacles: Obstacle[];
   plateformes: Plateforme[];
   stalactites: Stalactite[];
+  /** Les champignons ressorts ; `t` : pas depuis le dernier rebond. */
+  ressorts: { x: number; t: number }[];
   bonus: Bonus[];
   apparitionsFaites: number;
   arenesFaites: number;

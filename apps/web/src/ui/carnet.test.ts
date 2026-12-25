@@ -73,7 +73,8 @@ describe('carnet', () => {
   it('une page cachée dit où chercher : à la ferme ou dans un monde', () => {
     const type = (id: string) => TYPES.find((t) => t.id === id)!;
     expect(indicePageCachee(type('skinny'))).toMatch(/ferme/);
-    expect(indicePageCachee(type('braise'))).toContain('Volcan');
+    expect(indicePageCachee(type('braise'))).toContain('Mont Braise');
+    expect(indicePageCachee(type('comete'))).toContain('Espace');
   });
 
   it('relit les pages vues, même abîmées', () => {
@@ -147,8 +148,9 @@ describe('J2+ et J7 : cadenas des mondes', () => {
     expect(pageObtenable(poupi, ferme)).toBe(true);
     expect(indicePageCachee(givre.type)).toContain('Mont Givre');
     expect(indicePageCachee(poupi.type)).toContain('grotte');
-    // Les autres mondes gardent « bientôt ».
-    expect(cadenasPage('volcan')).toBe('Monde Volcan, bientôt');
+    // Le Volcan a son portail ; les autres mondes gardent « bientôt ».
+    expect(cadenasPage('volcan')).toBe('Monde Volcan, niveau 12');
+    expect(cadenasPage('jungle')).toBe('Monde Jungle, bientôt');
   });
 
   it('hybrides : secrets cachés porte fermée, puis « ??? + ??? », puis « Givre + ??? »', () => {

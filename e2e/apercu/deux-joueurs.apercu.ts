@@ -263,6 +263,36 @@ test('deux joueurs sur l’aperçu : ami, cadeau, visite, dessin, classement', a
   const recue = fermeB.ferme.cochons.find((x: Corps) => x.nom === NOM_BEBE);
   expect(recue?.offertPar).toBe(A.pseudo);
 
+  // 8. Champions : trois niveaux gagnés dans Popcorn Pop font avancer B dans la course.
+  await json(
+    await request.put('/api/pop/progression', {
+      data: {
+        progression: {
+          version: 1,
+          niveau: 4,
+          graines: [1, 2, 3],
+          scores: [5000, 6000, 7000],
+          echecs: 0,
+        },
+      },
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  const { lignes } = await json(
+    await request.get('/api/champions', {
+      headers: { authorization: `Bearer ${compteB.session.accessToken}` },
+    }),
+  );
+  const niveaux = (pseudo: string) => lignes.find((l: Corps) => l.pseudo === pseudo)?.niveaux;
+  expect(niveaux(B.pseudo)).toMatchObject({ metal: 0, pop: 3 });
+  expect(niveaux(A.pseudo)).toMatchObject({ metal: 0, pop: 0 });
+  await a.page.goto('/');
+  await a.page.getByRole('button', { name: 'Champions', exact: true }).click();
+  const course = carte(a.page, 'Champions');
+  await expect(course.locator('.couloir')).toHaveCount(2);
+  await expect(course.locator('.couloir.moi')).toContainText(A.pseudo);
+  await capture(a.page, '11-A-champions');
+
   expect(a.erreurs, 'erreurs console chez A').toEqual([]);
   expect(b.erreurs, 'erreurs console chez B').toEqual([]);
 });

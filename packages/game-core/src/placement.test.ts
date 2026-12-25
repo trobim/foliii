@@ -750,8 +750,14 @@ describe('peutPoser et verifierPose', () => {
 });
 
 describe('casesPossibles', () => {
-  it('toutes les cases où peutPoser dit oui à cette rotation, et seulement elles', () => {
-    for (const achats of [[], ['mangeoire'], ['mangeoire', 'abreuvoir']] as AchatId[][]) {
+  // Un essai par liste d’achats : ensemble, ils frôlaient la limite de 5 s quand la CI est chargée.
+  it.each<{ achats: AchatId[] }>([
+    { achats: [] },
+    { achats: ['mangeoire'] },
+    { achats: ['mangeoire', 'abreuvoir'] },
+  ])(
+    'toutes les cases où peutPoser dit oui, et seulement elles (achats : $achats)',
+    ({ achats }) => {
       const f = avecAchats(calme(), ...achats);
       for (const id of OBJETS_DEPLACABLES.map((o) => o.id)) {
         for (const r of ROTATIONS) {
@@ -765,8 +771,8 @@ describe('casesPossibles', () => {
           expect(possibles).toEqual(attendues);
         }
       }
-    }
-  });
+    },
+  );
 
   it('jamais une case interdite, jamais le nid, toujours dans la grille', () => {
     const f = avecAchats(calme(), 'mangeoire');

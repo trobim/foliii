@@ -138,9 +138,54 @@ export interface Depot {
    */
   recordsMetalDe(ids: readonly string[]): Promise<RecordMetalLigne[]>;
 
+  /* ---------- Popcorn Pop (migration 20261225190000_pop.sql) ; `jour` : AAAA-MM-JJ ---------- */
+
+  /** L'état du joueur et sa journée (`jour`) ; des zéros s'il n'a jamais joué. */
+  lirePop(joueurId: string, jour: string): Promise<PopLigne>;
+  /** false si la progression n'est plus à `revisionAttendue`. Les points gagnés vont au `jour`. */
+  enregistrerProgressionPop(
+    joueurId: string,
+    progression: unknown,
+    points: number,
+    revisionAttendue: number,
+    jour: string,
+  ): Promise<boolean>;
+  /** Ouvre le loto du jour (atomique) ; false s'il l'était déjà. */
+  ouvrirLotoPop(
+    joueurId: string,
+    jour: string,
+    lot: { id: string; points: number; gouters: number },
+    bouquet: { palier: number; points: number; gouters: number },
+  ): Promise<boolean>;
+  /** Garde le meilleur score au puzzle de ce jour. */
+  noterPuzzlePop(joueurId: string, jour: string, score: number): Promise<void>;
+  /** false s'il n'y a plus de goûter. */
+  mangerGouterPop(joueurId: string): Promise<boolean>;
+  /** Qui n'a jamais joué est absent. */
+  classementPop(ids: readonly string[], lundi: string, jour: string): Promise<RangPopLigne[]>;
+
   /** Popcorn Pop : le prochain niveau à gagner de ces joueurs (absents : jamais joué). */
   niveauxPopDe(ids: readonly string[]): Promise<Map<string, number>>;
 }
+
+export type PopLigne = {
+  progression: unknown;
+  revision: number;
+  bonus: number;
+  gouters: number;
+  fleurs: number;
+  /** Le lot tiré ce jour-là (id de LOTS_POP) ; null : pas encore ouvert. */
+  lot: string | null;
+  bouquet: boolean;
+  puzzle: number;
+};
+
+export type RangPopLigne = {
+  joueurId: string;
+  semaine: number;
+  toujours: number;
+  puzzle: number;
+};
 
 export type RecordMetalLigne = {
   joueurId: string;

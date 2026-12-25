@@ -1,15 +1,24 @@
 import { coupsPossibles, groupes, place } from './grille';
 import { graine, Hasard } from './hasard';
 import { melanger, piece } from './jouer';
-import { ALIMENTS, CASES, COCHONS, MONDES, NIVEAUX_PAR_MONDE, RECETTE } from './reglages';
+import { ALIMENTS, CASES, COCHONS, MONDES, NIVEAUX_PAR_MONDE, PUZZLE, RECETTE } from './reglages';
 import { coupsPourGagner } from './robot';
 import type { Cochon, Convive, Monde, Niveau, Piece } from './types';
 
+/** Le numéro du puzzle de ce jour (AAAA-MM-JJ) : le même pour tout le monde. */
+export const numeroPuzzle = (jour: string): number =>
+  PUZZLE.numero + Math.round(Date.parse(jour) / 86_400_000);
+
+/** Dix niveaux par décor ; les puzzles en changent chaque jour. */
 export const mondeDe = (numero: number): Monde =>
-  MONDES[Math.floor((numero - 1) / NIVEAUX_PAR_MONDE) % MONDES.length]!;
+  MONDES[
+    (numero >= PUZZLE.numero ? numero : Math.floor((numero - 1) / NIVEAUX_PAR_MONDE)) %
+      MONDES.length
+  ]!;
 
 /** De 0 à presque 1 : ça monte par vagues, le dernier de chaque cinq est le plus dur. */
 export function difficulte(numero: number): number {
+  if (numero >= PUZZLE.numero) return PUZZLE.difficulte;
   const fond = numero / (numero + RECETTE.miChemin);
   const vague = [-0.1, -0.04, 0, 0.06, 0.12][(numero - 1) % 5]!;
   return Math.min(1, Math.max(0, fond + (numero > 5 ? vague : 0)));

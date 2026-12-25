@@ -64,6 +64,14 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
     phrase: 'Des pirates ont volé tout le maïs ! Saute de pont en pont, et gare au crochet.',
     fini: 'Poireau en vinaigrette',
   },
+  marais: {
+    phrase: 'Il fait noir, ça remue sous la terre, et un ail géant ne trouve pas le sommeil.',
+    fini: 'Fantôme en aïoli',
+  },
+  usine: {
+    phrase: 'Le sol roule, le plafond tape, la soupe bout. Et le Méga-Mixeur a toujours soif.',
+    fini: 'Mixeur débranché',
+  },
 };
 
 export const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
@@ -177,7 +185,7 @@ export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): stri
 /** Un moment de l'histoire, au lieu de l'arme, quand son boss tombe pour la première fois. */
 export const FINS: Partial<Record<NiveauMetal, string>> = {
   volcan: 'Le Roi est cuit, bravo ! Mais au loin, un train siffle…',
-  pirates: 'Le maïs est sauvé ! La suite du voyage arrive bientôt.',
+  usine: 'L’usine est débranchée, plus de soupe à la grimace ! La suite du voyage arrive bientôt.',
 };
 
 /** Ce que gagne le héros quand il bat un boss pour la première fois. */

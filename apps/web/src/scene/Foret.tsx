@@ -21,7 +21,7 @@ import {
 import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Bloc, melange } from './partage';
-import type { Palette } from './palettes';
+import { TEINTES_VOLCAN, type Palette } from './palettes';
 import type { Ile } from './plan';
 import { arbresDe, bordForet, clairiereDe, type Arbre, type DecorClairiere } from './foretPlan';
 import { GLSL_FONDU, MELANGE_DANS_LA_BRUME, UNIFORMES_FONDU } from './fondu';
@@ -78,7 +78,7 @@ const SAPINS = [sapin(1, 1), sapin(0.85, 1.2), sapin(1.15, 0.9)];
 
 /**
  * L'essence de la forêt et les teintes de sa clairière : feuillus ronds à la ferme, sapins
- * enneigés à la Neige. Chaque nouveau monde ajoute la sienne (décision de Fabio : tous les mondes
+ * enneigés à la Neige, arbres de braise et de charbon au Volcan. Chaque nouveau monde ajoute la sienne (décision de Fabio : tous les mondes
  * suivent ce modèle).
  */
 export interface Essence {
@@ -97,7 +97,34 @@ export interface Essence {
   champignons: boolean;
 }
 
-export function essenceDe(palette: Palette, monde: 'prairie' | 'neige'): Essence {
+/** Les mondes qui ont leur forêt. */
+export type MondeForet = 'prairie' | 'neige' | 'volcan';
+
+export function essenceDe(palette: Palette, monde: MondeForet): Essence {
+  if (monde === 'volcan') {
+    const v = TEINTES_VOLCAN;
+    return {
+      nom: 'braises',
+      houppiers: HOUPPIERS,
+      // Un arbre de charbon pour deux arbres de braise (rendu VOLCAN-0).
+      verts: [
+        v.braises[0],
+        v.charbons[0],
+        v.braises[2],
+        v.braises[3],
+        v.charbons[1],
+        v.braises[1],
+        v.braises[4],
+        v.charbons[2],
+      ],
+      tronc: v.charbons[2],
+      buissons: [v.braises[2], v.braises[3], v.charbons[1], v.braises[0]],
+      boutons: [v.laveClaire, v.lave, v.braises[3], v.mousse],
+      coussin: v.charbons[1],
+      cailloux: palette.ambiance.caillou,
+      champignons: true,
+    };
+  }
   if (monde === 'neige') {
     const n = palette.neige;
     return {
@@ -215,8 +242,25 @@ function poserArbres(
   m.computeBoundingSphere();
 }
 
-function Arbres({ ile, essence }: { ile: Ile; essence: Essence }): JSX.Element {
-  const liste = useMemo(() => arbresDe(ile), [ile]);
+/** Une bande sans arbres, d'un bord à l'autre (la rivière de lave) : de `zMin` à `zMax`. */
+export interface BandeLibre {
+  zMin: number;
+  zMax: number;
+}
+
+function Arbres({
+  ile,
+  essence,
+  sauf,
+}: {
+  ile: Ile;
+  essence: Essence;
+  sauf?: BandeLibre | undefined;
+}): JSX.Element {
+  const liste = useMemo(
+    () => arbresDe(ile).filter((a) => !sauf || a.z < sauf.zMin || a.z > sauf.zMax),
+    [ile, sauf],
+  );
   const parForme = useMemo(() => [0, 1, 2].map((f) => liste.filter((a) => a.forme === f)), [liste]);
   const coupe = bordForet(ile);
   const houppier = matArbre('houppier');
@@ -479,12 +523,14 @@ export function Foret({
   ile,
   monde = 'prairie',
   decor = true,
+  sauf,
 }: {
   palette: Palette;
   ile: Ile;
-  monde?: 'prairie' | 'neige';
+  monde?: MondeForet;
   /** Le petit décor de la clairière (faux : la neige toute nue, comme dans l'aventure). */
   decor?: boolean;
+  sauf?: BandeLibre;
 }): JSX.Element {
   const essence = useMemo(() => essenceDe(palette, monde), [palette, monde]);
   // Carte graphique émulée (machines de CI, vieux ordinateurs sans pilote) : chaque image coûte
@@ -495,7 +541,7 @@ export function Foret({
   if (logiciel) return <group name="foret-et-clairiere" />;
   return (
     <group name="foret-et-clairiere">
-      <Arbres ile={ile} essence={essence} />
+      <Arbres ile={ile} essence={essence} sauf={sauf} />
       {decor && <Clairiere palette={palette} ile={ile} essence={essence} />}
     </group>
   );
