@@ -75,6 +75,15 @@ describe('catalogue « Construire » (J6)', () => {
     expect(carte(html, 'serre')).not.toContain('confort</p>');
   });
 
+  it('confort déjà au maximum : la carte dit ce que fait l’objet, pas « +14 confort »', () => {
+    const f = niveau5(1000);
+    const achats = CONSTRUCTIONS.slice(0, 6);
+    const html = catalogue({ ...f, achats: [...f.achats, ...achats] });
+    expect(carte(html, 'fontaine')).toContain(achatConstruction('fontaine').pitch);
+    expect(carte(html, 'fontaine')).not.toContain(TC.confort(14));
+    expect(carte(html, 'aireJeu')).toContain(TC.confort(14));
+  });
+
   it('disponible : prix et Acheter actif ; un seul mot par bouton', () => {
     const html = catalogue(niveau5(1000));
     const c = carte(html, 'cachetteMaison');

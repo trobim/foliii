@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import {
   ACHATS,
+  CONFORT,
   CONSTRUCTIONS,
   NOURRITURES,
   POTS_ACHETABLES,
@@ -11,7 +12,7 @@ import {
   type ConstructionId,
   type ObjetId,
 } from '@foliii/content';
-import { etatAchat, reserveDe, type EtatAchat, type Ferme } from '@foliii/game-core';
+import { confortFerme, etatAchat, reserveDe, type EtatAchat, type Ferme } from '@foliii/game-core';
 import { IconeFermer } from './Icones';
 import { ICONES_CULTURES, ICONES_MARCHE, ICONES_OBJET, Illustration } from './Illustrations';
 import { nomObjet } from './deplacement';
@@ -157,10 +158,13 @@ function Reserve({
 function CarteCatalogue({
   achat,
   etat,
+  confortPlein,
   onChoisir,
 }: {
   achat: Achat;
   etat: EtatAchat;
+  /** Le confort de la ferme est au maximum : un achat de plus n'en donne pas. */
+  confortPlein: boolean;
   onChoisir: () => void;
 }) {
   const idNom = useId();
@@ -169,6 +173,7 @@ function CarteCatalogue({
   const ligne = ligneEtatAchat(etat);
   const verrou = etat.etat === 'niveau' || etat.etat === 'requiert';
   const achete = etat.etat === 'achete';
+  const points = pointsConfort(achat);
   const prix = etat.etat === 'disponible' || etat.etat === 'pasAssez';
   return (
     <li
@@ -194,10 +199,10 @@ function CarteCatalogue({
       <h3 id={idNom} className="construction-nom">
         {achat.nom}
       </h3>
-      {pointsConfort(achat) === 0 ? (
+      {points === 0 || (confortPlein && !achete) ? (
         <p className="construction-confort">{achat.pitch}</p>
       ) : (
-        <Confort points={pointsConfort(achat)} />
+        <Confort points={points} />
       )}
       <div className="construction-bas">
         {prix && (
@@ -238,6 +243,7 @@ function CarteCatalogue({
  */
 export function Catalogue({ ferme, onChoisir, onSortir, onFermer }: CatalogueProps) {
   const reserve = reserveDe(ferme);
+  const confortPlein = confortFerme(ferme) >= CONFORT.max;
   const carte = useRef<HTMLDivElement>(null);
   useEffect(() => {
     carte.current?.focus();
@@ -280,6 +286,7 @@ export function Catalogue({ ferme, onChoisir, onSortir, onFermer }: CataloguePro
                 key={id}
                 achat={achatDe(id)}
                 etat={etatAchat(ferme, id)}
+                confortPlein={confortPlein}
                 onChoisir={() => onChoisir(id)}
               />
             ))}
