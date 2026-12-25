@@ -72,6 +72,9 @@ importers:
       '@foliii/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@foliii/navigateur':
+        specifier: workspace:*
+        version: link:../../packages/navigateur
       '@foliii/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -88,6 +91,9 @@ importers:
       '@foliii/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@foliii/navigateur':
+        specifier: workspace:*
+        version: link:../../packages/navigateur
       '@foliii/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -107,6 +113,9 @@ importers:
       '@foliii/game-core':
         specifier: workspace:*
         version: link:../../packages/game-core
+      '@foliii/navigateur':
+        specifier: workspace:*
+        version: link:../../packages/navigateur
       '@foliii/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -162,6 +171,8 @@ importers:
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
+
+  packages/navigateur: {}
 
   packages/protocol:
     dependencies:

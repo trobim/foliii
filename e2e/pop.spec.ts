@@ -86,7 +86,7 @@ test('Popcorn Pop : chaque monde a sa façon de jouer', async ({ page }) => {
   await page.screenshot({ path: 'test-results/pop-espace.png' });
   // La carte passe d'un monde à l'autre sans rien entre les deux.
   await page.goto('/pop/?carte=21');
-  await expect(page.getByText('Automne', { exact: true })).toBeVisible();
+  await expect(bouton(page, 'Niveau 21')).toBeVisible();
   await page.screenshot({ path: 'test-results/pop-passage.png' });
   expect(erreurs).toEqual([]);
 });

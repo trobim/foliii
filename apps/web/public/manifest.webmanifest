@@ -1,0 +1,29 @@
+{
+  "id": "/",
+  "name": "Foliii",
+  "short_name": "Foliii",
+  "description": "Les jeux de Popcorn et Chocolat, les cochons d'Inde.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "background_color": "#a9ddeb",
+  "theme_color": "#a9ddeb",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "/icones/foliii-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icones/foliii-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icones/foliii-192-masque.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icones/foliii-512-masque.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

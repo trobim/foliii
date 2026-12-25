@@ -62,6 +62,7 @@ import { Peintre } from './rendu/peintre';
 import type { Bouton } from './regles';
 import { chargerImage, chargerPlanches } from './rendu/sprites';
 import { musiqueDe, Sons } from './sons';
+import { garderAJour } from '@foliii/navigateur';
 import {
   NIVEAUX_METAL,
   type LigneClassementMetal,
@@ -121,6 +122,11 @@ const parties = new Parties(stockage, (...a) => fetch(...a), Date.now);
 let courante: string | null = parties.recente?.id ?? null;
 /** Place demandée pour une partie neuve ; null : la page des héros change la partie choisie. */
 let creation: { place: number | undefined } | null = null;
+/** Nouvelle version du jeu : jamais pendant un niveau, ni la pause ou les options (on y revient). */
+const version = garderAJour({
+  calme: () => ['chargement', 'titre', 'parties', 'carte'].includes(ecran),
+  avant: () => parties.envoyer(),
+});
 let herosVu: Heros = 'popcorn';
 let niveauVu: NiveauMetal = 'potager';
 /** La page de la carte : on peut regarder un monde encore fermé. */
@@ -209,6 +215,7 @@ function aller(vers: Ecran): void {
     ':is(.carte, .records):not([hidden]) [aria-pressed=true]:enabled',
   );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
+  if (vers === 'titre' || vers === 'carte') version.arrivee();
 }
 
 function partie(): PartieMetal | null {
