@@ -1533,6 +1533,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     agirSurCulture(action);
   };
 
+  /** Serre à champignons : un toucher cueille tout ce qui est prêt (ou dit le temps qui reste). */
+  const cueillirLaSerre = () => agirSurCulture({ type: 'cueillirSerre' });
+
   /** Toucher le garde-manger : sa carte (stock, sac de granulés, agrandir), en plein écran. */
   const toucherGardeManger = () => {
     dernierEmplacement.current = performance.now();
@@ -2043,6 +2046,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     // frétille ; l'astuce de l'appui long est dite une fois.
     if (fretilleAuToucher(objet) && !refDeplacement.current) {
       if (!mouvementReduit) fretiller(objet);
+      // La serre : un toucher cueille ses champignons (ou dit quand vient le prochain).
+      if (objet === 'serre') {
+        cueillirLaSerre();
+        return;
+      }
       direAstuce();
       return;
     }
@@ -2986,6 +2994,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onArbre={arbreAuClavier}
           gardeManger={TEXTES_CULTURES.gardeManger.titre}
           onGardeManger={toucherGardeManger}
+          onSerre={presents.includes('serre') ? cueillirLaSerre : undefined}
         />
         <PlacementClavier
           presents={presents}

@@ -194,7 +194,7 @@ function CarteCatalogue({
       <h3 id={idNom} className="construction-nom">
         {achat.nom}
       </h3>
-      {pot ? (
+      {pointsConfort(achat) === 0 ? (
         <p className="construction-confort">{achat.pitch}</p>
       ) : (
         <Confort points={pointsConfort(achat)} />

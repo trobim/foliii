@@ -228,6 +228,10 @@ export type AchatId =
   | 'tunnel'
   | 'solDoux'
   | 'aireJeu'
+  // Les grands objets (25 décembre 2026) : fontaine, grande roue, serre à champignons.
+  | 'fontaine'
+  | 'grandeRoue'
+  | 'serre'
   | 'enclos'
   | 'cabaneEtage'
   | 'potager'
@@ -243,7 +247,9 @@ export type AchatId =
 
 /**
  * Les constructions (J6, choix de Fabio sur les rendus Gemini du 12 décembre 2026) : on les achète
- * dans « + » → Construire, puis on les pose où on veut sur la grille. Chacune donne du confort.
+ * dans « + » → Construire, puis on les pose où on veut sur la grille. Chacune donne du confort, sauf
+ * la serre, qui fait pousser des champignons exotiques. Les trois dernières (rendus OBJET-17, 20 et
+ * 23 choisis par Fabio, 25 décembre 2026) donnent un but aux pièces après le niveau 16.
  */
 export const CONSTRUCTIONS = [
   'cachetteMaison',
@@ -252,6 +258,9 @@ export const CONSTRUCTIONS = [
   'tunnel',
   'solDoux',
   'aireJeu',
+  'fontaine',
+  'grandeRoue',
+  'serre',
 ] as const satisfies readonly AchatId[];
 export type ConstructionId = (typeof CONSTRUCTIONS)[number];
 
@@ -320,6 +329,10 @@ export type EffetAchat =
        */
       genre: 'confort';
       points: number;
+    }
+  | {
+      /** La serre : des champignons exotiques y poussent tout seuls (SERRE). */
+      genre: 'serre';
     }
   | {
       /** Un petit pot de plus (objet déplaçable de même id, une plante à la fois). */
@@ -690,6 +703,55 @@ export const ACHATS: readonly Achat[] = [
         'Bande d’herbe tendre en feutrine, trois places d’arbres rondes, même clôture autour.',
     },
   },
+  /*
+   * Les grands objets (Fabio, 25 décembre 2026) : à acheter après le niveau 16, quand tout le reste
+   * est déjà là. Formes en code (pas de Meshy), d'après les rendus OBJET-17, OBJET-20 et OBJET-23.
+   */
+  {
+    id: 'fontaine',
+    nom: 'Fontaine carotte',
+    prix: 1000,
+    niveau: 17,
+    ou: 'construire',
+    pitch: 'On y boit, on y saute, on éclabousse les copains.',
+    achete: 'Fontaine posée ! Le premier à l’eau a gagné',
+    effet: { genre: 'confort', points: 14 },
+    visuel: {
+      couleurs: ['#f0e2cf', '#4fc4bd', '#b9ab9a'],
+      description:
+        'Bassin rond en pierre crème à bord dodu, eau turquoise, carotte de pierre et quatre jets.',
+    },
+  },
+  {
+    id: 'grandeRoue',
+    nom: 'Grande roue',
+    prix: 1500,
+    niveau: 20,
+    ou: 'construire',
+    pitch: 'Cours, cours, cours… et reste sur place !',
+    achete: 'Grande roue posée ! Prêts pour le marathon ?',
+    effet: { genre: 'confort', points: 14 },
+    visuel: {
+      couleurs: ['#dca552', '#e0566a', '#f2cf4a', '#6fb7ea'],
+      description:
+        'Gros tambour en bois miel ouvert devant, socle arrondi, trois fanions rouge, jaune et bleu.',
+    },
+  },
+  {
+    id: 'serre',
+    nom: 'Serre à champignons',
+    prix: 2000,
+    niveau: 23,
+    ou: 'construire',
+    pitch: 'Des champignons exotiques y poussent tout seuls !',
+    achete: 'Serre posée ! Les premiers champignons pointent déjà',
+    effet: { genre: 'serre' },
+    visuel: {
+      couleurs: ['#d99a48', '#f4efe6', '#5a3a2c', '#e8626a', '#8a5fd0'],
+      description:
+        'Serre en berceau, arches de bois miel, vitres laiteuses, trois champignons corail et violet.',
+    },
+  },
 ];
 
 /**
@@ -786,13 +848,13 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 14, xp: 4000, cadeau: 350 },
   { niveau: 15, xp: 4650, cadeau: 350, renommee: 5 },
   { niveau: 16, xp: 5350, cadeau: 400 },
-  { niveau: 17, xp: 6050, cadeau: 400, champignons: 2 },
+  { niveau: 17, xp: 6050, debloque: 'fontaine', cadeau: 400, champignons: 2 },
   { niveau: 18, xp: 6750, cadeau: 400 },
   { niveau: 19, xp: 7450, cadeau: 400, champignons: 2 },
-  { niveau: 20, xp: 8150, cadeau: 500, renommee: 10 },
+  { niveau: 20, xp: 8150, debloque: 'grandeRoue', cadeau: 500, renommee: 10 },
   { niveau: 21, xp: 8850, cadeau: 450 },
   { niveau: 22, xp: 9550, cadeau: 450, champignons: 2 },
-  { niveau: 23, xp: 10250, cadeau: 450 },
+  { niveau: 23, xp: 10250, debloque: 'serre', cadeau: 450 },
   { niveau: 24, xp: 10950, cadeau: 450, champignons: 2 },
   { niveau: 25, xp: 11650, cadeau: 650, renommee: 15 },
   { niveau: 26, xp: 12350, cadeau: 500 },

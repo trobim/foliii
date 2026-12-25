@@ -5,12 +5,15 @@ import { OBJETS_DEPLACABLES, type ObjetId } from '@foliii/content';
 import { casesDe, dispositionDepart } from '@foliii/game-core';
 import {
   CONSTRUCTIONS,
+  GRANDS_OBJETS,
   REGLAGES,
   cadrerEmprise,
   empriseConstruction,
   estConstruction,
+  estGrandObjet,
   modelesAPrecharger,
   ombreConstruction,
+  type ConstructionMeshyId,
 } from './constructionsScene';
 import { constructionsAchetables } from './marcheScene';
 import { casesOccupees, empriseObjet, surCaseOccupee } from './placementScene';
@@ -19,7 +22,7 @@ import { casesOccupees, empriseObjet, surCaseOccupee } from './placementScene';
  * Dimensions (x, y, z) des modèles allégés de apps/web/public/modeles (mesurées après
  * `tools/meshy/lisser.mjs` + gltf-transform, section « Constructions repensées à la taille des cochons d'Inde » de tools/meshy/LISEZMOI.md).
  */
-const DIMS: Record<(typeof CONSTRUCTIONS)[number], [number, number, number]> = {
+const DIMS: Record<ConstructionMeshyId, [number, number, number]> = {
   cachetteMaison: [1.901, 1.589, 1.876],
   cachetteFoin: [1.893, 1.517, 1.781],
   jouets: [1.883, 1.864, 1.743],
@@ -27,6 +30,9 @@ const DIMS: Record<(typeof CONSTRUCTIONS)[number], [number, number, number]> = {
   solDoux: [1.903, 0.698, 1.903],
   aireJeu: [1.894, 0.818, 1.902],
 };
+
+/** Les constructions qui ont un modèle Meshy (les grands objets sont des formes en code). */
+const MESHY = Object.keys(DIMS) as ConstructionMeshyId[];
 
 const EPS = 1e-9;
 
@@ -43,7 +49,7 @@ describe('constructions de J6 dans la scène', () => {
 
   it('les fichiers des modèles existent et restent légers (moins de 300 Ko)', async () => {
     const { MODELES } = await import('./Modele');
-    for (const id of CONSTRUCTIONS) {
+    for (const id of MESHY) {
       const url = MODELES[REGLAGES[id].modele];
       const chemin = fileURLToPath(new URL(`../../public${url}`, import.meta.url));
       expect(existsSync(chemin), chemin).toBe(true);
@@ -51,17 +57,20 @@ describe('constructions de J6 dans la scène', () => {
     }
   });
 
-  it('emprises en cases : 1×1 (jouets), 2×1 (tunnel), 2×2', () => {
+  it('emprises en cases : 1×1 (jouets), 2×1 (tunnel), 2×2, grands objets 3×3 et 3×2', () => {
     expect(empriseConstruction('jouets')).toEqual({ largeur: 1, profondeur: 1 });
     expect(empriseConstruction('cachetteMaison')).toEqual({ largeur: 2, profondeur: 2 });
     expect(empriseConstruction('cachetteFoin')).toEqual({ largeur: 2, profondeur: 2 });
     expect(empriseConstruction('tunnel')).toEqual({ largeur: 2, profondeur: 1 });
     expect(empriseConstruction('solDoux')).toEqual({ largeur: 2, profondeur: 2 });
     expect(empriseConstruction('aireJeu')).toEqual({ largeur: 2, profondeur: 2 });
+    expect(empriseConstruction('fontaine')).toEqual({ largeur: 3, profondeur: 3 });
+    expect(empriseConstruction('grandeRoue')).toEqual({ largeur: 3, profondeur: 2 });
+    expect(empriseConstruction('serre')).toEqual({ largeur: 2, profondeur: 2 });
   });
 
   it('chaque modèle tient dans son emprise moins la marge, sous sa hauteur maximale', () => {
-    for (const id of CONSTRUCTIONS) {
+    for (const id of MESHY) {
       const r = REGLAGES[id];
       const { largeur, profondeur } = empriseConstruction(id);
       const [dx, dy, dz] = DIMS[id];
@@ -135,6 +144,12 @@ describe('constructions de J6 dans la scène', () => {
     expect(modelesAPrecharger([])).toEqual([]);
     expect(modelesAPrecharger(['foin', 'mangeoire'])).toEqual([]);
     expect(modelesAPrecharger(['aireJeu'], ['tunnel', 'mangeoire'])).toEqual(['tunnel', 'aireJeu']);
+  });
+
+  it('les grands objets sont en code : rien à télécharger', () => {
+    expect(CONSTRUCTIONS.filter(estGrandObjet)).toEqual([...GRANDS_OBJETS]);
+    expect([...MESHY, ...GRANDS_OBJETS].sort()).toEqual([...CONSTRUCTIONS].sort());
+    expect(modelesAPrecharger([...GRANDS_OBJETS])).toEqual([]);
   });
 
   it('achetables : niveau atteint, pas encore achetées, constructions seulement', () => {

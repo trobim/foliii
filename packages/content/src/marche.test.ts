@@ -122,6 +122,8 @@ describe('achats et niveaux', () => {
 
   it('J6 : les constructions donnent du confort, au total CONFORT.max, et s’achètent dans Construire', () => {
     const a = (id: string) => ACHATS.find((x) => x.id === id)!;
+    // La serre ne donne pas de confort : elle fait pousser des champignons.
+    expect(a('serre').effet).toEqual({ genre: 'serre' });
     let total = 0;
     for (const id of CONSTRUCTIONS) {
       const c = a(id);
@@ -130,8 +132,10 @@ describe('achats et niveaux', () => {
       expect(c.nom.length).toBeLessThanOrEqual(30);
       expect(c.pitch.length).toBeLessThanOrEqual(70);
       expect(c.achete.length).toBeLessThanOrEqual(70);
+      if (id === 'serre') continue;
       if (c.effet.genre !== 'confort') throw new Error(id);
-      total += c.effet.points;
+      // Les grands objets (niveau 17 et plus) viennent après : le maximum s'atteint sans eux.
+      if (c.niveau < 17) total += c.effet.points;
     }
     expect(total).toBe(CONFORT.max);
     expect(SOINS.plancher + CONFORT.max).toBeLessThanOrEqual(REPRODUCTION.tresContent.seuil);
@@ -139,6 +143,18 @@ describe('achats et niveaux', () => {
       ...POTS_ACHETABLES,
       ...CONSTRUCTIONS,
     ]);
+  });
+
+  it('grands objets : fontaine (17), grande roue (20), serre (23), annoncés par leur niveau', () => {
+    const grands = [
+      ['fontaine', 17, 1000],
+      ['grandeRoue', 20, 1500],
+      ['serre', 23, 2000],
+    ] as const;
+    for (const [id, niveau, prix] of grands) {
+      expect(ACHATS.find((x) => x.id === id)).toMatchObject({ niveau, prix });
+      expect(NIVEAUX.find((n) => n.niveau === niveau)!.debloque).toBe(id);
+    }
   });
 
   it('le terrain grandit en 4 tailles (ids des anciennes cabanes), chacun requiert le précédent', () => {

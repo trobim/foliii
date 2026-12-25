@@ -366,7 +366,7 @@ describe('J6 : le confort des constructions', () => {
 
 describe('J6 : plus de place pour une construction', () => {
   it('sur une petite ferme, une construction finit par ne plus tenir : refus sans rien payer', () => {
-    let f: Ferme = { ...calme(), pieces: 5000, xp: 9999 };
+    let f: Ferme = { ...calme(), pieces: 9000, xp: 10_250 };
     let refus = 0;
     for (const id of CONSTRUCTIONS) {
       const e = etatAchat(f, id);
