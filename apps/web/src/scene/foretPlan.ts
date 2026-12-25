@@ -89,15 +89,16 @@ export function arbresDe(ile: Ile): Arbre[] {
 
 /**
  * Le décor de la clairière : des massifs de fleurs et de buissons le long de la lisière, quelques
- * cailloux et champignons, deux souches et deux bancs. Rien devant les portails ni sur l'île.
+ * cailloux et champignons, deux souches et deux bancs. Rien devant les portails ni sur l'île ;
+ * `ferme` : avec la place de tous les portails de la ferme (faux dans les mondes).
  */
-export function clairiereDe(ile: Ile): DecorClairiere[] {
+export function clairiereDe(ile: Ile, ferme = true): DecorClairiere[] {
   const bord = bordForet(ile);
   const r = rayonPortails(ile);
   // Ceux de la ferme, et le milieu de chaque côté (villageois ; « Ferme » dans les mondes).
   const portails = [
-    ...portailsDe(ile),
-    ...(['gauche', 'droite', 'fond', 'devant'] as const).map((bord) => portailSur(ile, bord)),
+    ...(ferme ? portailsDe(ile) : []),
+    ...(['gauche', 'droite', 'fond', 'devant'] as const).map((cote) => portailSur(ile, cote)),
   ];
   const libre = (x: number, z: number) =>
     !(x > ile.xMin - 0.4 && x < ile.xMax + 0.4 && z > ile.zMin - 0.4 && z < ile.zMax + 0.4) &&

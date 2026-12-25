@@ -407,12 +407,15 @@ function Clairiere({
   palette,
   ile,
   essence,
+  ferme,
 }: {
   palette: Palette;
   ile: Ile;
   essence: Essence;
+  /** À la ferme : la place de tous ses portails reste libre. */
+  ferme: boolean;
 }): JSX.Element {
-  const decor = useMemo(() => clairiereDe(ile), [ile]);
+  const decor = useMemo(() => clairiereDe(ile, ferme), [ile, ferme]);
   const de = (g: DecorClairiere['genre']) => decor.filter((d) => d.genre === g);
   const buissons = useMemo(() => decor.filter((d) => d.genre === 'buisson'), [decor]);
   const fleurs = useMemo(() => decor.filter((d) => d.genre === 'fleurs'), [decor]);
@@ -611,7 +614,9 @@ export function Foret({
   return (
     <group name="foret-et-clairiere">
       <Arbres ile={ile} essence={essence} sauf={sauf} />
-      {decor && <Clairiere palette={palette} ile={ile} essence={essence} />}
+      {decor && (
+        <Clairiere palette={palette} ile={ile} essence={essence} ferme={monde === 'prairie'} />
+      )}
     </group>
   );
 }

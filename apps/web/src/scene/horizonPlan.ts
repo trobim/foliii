@@ -1,10 +1,9 @@
 /**
  * Le pré sans fin (choix de Fabio, 25 décembre 2026, rendu BRUME-A4) : plus d'île qui flotte ni
  * de murs de nuages. Le sol en cases continue jusqu'à l'horizon et s'efface au loin dans une brume
- * pastel (Horizon.tsx). Les portails en pierre (l'arche des villageois) sont tous à la
- * ferme (Fabio, 25 décembre 2026), le long de ses quatre côtés, tournés vers elle, sans chemin pour
- * y aller : tout passe par eux (villageois,
- * course, mondes). Module pur (pas de Three.js) : testé seul.
+ * pastel (Horizon.tsx). Les portails en pierre (l'arche des villageois) sont tous à la ferme (Fabio,
+ * 25 décembre 2026), le long de ses quatre côtés, tournés vers elle, sans chemin pour y aller : tout
+ * passe par eux (villageois, course, mondes). Module pur (pas de Three.js) : testé seul.
  */
 import type { MondeId } from '@foliii/content';
 import type { PosePorte } from './portePlan';
