@@ -72,6 +72,90 @@
         "../rendus/MP-2-poupi-A.png"
       ],
       "texte": "Edit image 1, the hero selection screen. Keep the layout, frames, button, title and pixel art identical, with these changes. The two locked frames at the bottom right are now unlocked: no padlocks; the first shows a head-and-shoulders portrait of the orange guinea pig of image 2 with the name MIMOU under it, the second a head-and-shoulders portrait of the white viking guinea pig of image 3 with the name POUPI. The selected, glowing orange frame is now MIMOU; the POPCORN frame is dark grey like the others. On the stage on the left, the big character is now the orange guinea pig of image 2, full body with the chilli flamethrower, and the name below is MIMOU. The small icon frame at the bottom left shows a red chilli with a flame; the small icon frame at the right of the stage shows a fiery dash. Keep HÉROS and CHOISIR. No other text."
+    },
+    {
+      "id": "MH-mimou-plein",
+      "ratio": "1:1",
+      "references": [
+        "../rendus/MP-1-mimou-A2.png"
+      ],
+      "texte": "Redraw exactly the same character, pose, outfit and weapon as image 1, full body, whole weapon visible. No flame at the tip of the nozzle. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-mimou-victoire",
+      "ratio": "1:1",
+      "references": [
+        "../rendus/MP-1-mimou-A2.png"
+      ],
+      "texte": "VICTORY POSE of the ginger-orange and cream guinea pig of image 1 with brass goggles on the forehead, flame-shaped hair and black leather vest, full body, same outfit: one paw raised in a triumphant fist, the weapon resting in the other arm, a huge confident toothy grin, a small carrot in the mouth. Same size and proportions as image 1. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-mimou-corps",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/MP-1-mimou-A2.png",
+        "VIS-popcorn-corps.png"
+      ],
+      "texte": "SPRITE SHEET: four poses of the ginger-orange and cream guinea pig of image 1 with brass goggles on the forehead, flame-shaped hair and black leather vest, in one row, evenly and widely spaced, all the same size, all facing right in three-quarter view. Image 2 gives ONLY the layout and the four poses (its character must not appear): 1) standing, 2) running with a big stride, 3) running with the opposite stride, legs gathered under the body, 4) jumping with feet hanging. IMPORTANT: NO WEAPON and NO visible arms: the arms are hidden behind the back, the chest and belly are fully visible. The barrel with the yellow flame symbol stays on her back in every pose, seen from the side behind the left shoulder; no hose. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-mimou-arme",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/MP-1-mimou-A2.png",
+        "VIS-popcorn-arme.png"
+      ],
+      "texte": "ONE SINGLE OBJECT: only the weapon of image 1, detached, in strict side view, perfectly horizontal, muzzle to the right, large and centred: the chilli flamethrower: giant red chilli held by two steel rings, brass nozzle on the right, and the short start of the black hose under it. NO barrel, no flame. Two short orange furry forearms with pink paws hold it, exactly like in image 2: one at the back grip coming from the upper left, one under the barrel. The arms stop at the shoulder. NO body, NO head. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-mimou-actions",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/MP-1-mimou-A2.png"
+      ],
+      "texte": "SPRITE SHEET: two poses of the ginger-orange and cream guinea pig of image 1 with brass goggles on the forehead, flame-shaped hair and black leather vest, side by side, widely spaced, same scale, facing right. LEFT: a FIRE DASH: body stretched and leaning far forward to the right, almost horizontal, legs trailing behind, hair flame streaming backwards; NO weapon, arms hidden. The barrel with the yellow flame symbol stays on her back in every pose, seen from the side behind the left shoulder; no hose. RIGHT: KNOCKED OUT, funny: sitting on the ground, legs apart, dizzy spiral eyes, tongue out, the weapon lying on the ground beside. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-poupi-plein",
+      "ratio": "1:1",
+      "references": [
+        "../rendus/MP-2-poupi-A.png"
+      ],
+      "texte": "Redraw exactly the same character, pose, outfit and weapon as image 1, full body, whole weapon visible. No mist from the cannon. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-poupi-victoire",
+      "ratio": "1:1",
+      "references": [
+        "../rendus/MP-2-poupi-A.png"
+      ],
+      "texte": "VICTORY POSE of the white guinea pig of image 1 with the frosted horned viking helmet, ice-blue fur collar, snowflake belt and brown eye patch, full body, same outfit: one paw raised in a triumphant fist, the weapon resting in the other arm, a huge confident toothy grin, a small carrot in the mouth. Same size and proportions as image 1. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-poupi-corps",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/MP-2-poupi-A.png",
+        "VIS-popcorn-corps.png"
+      ],
+      "texte": "SPRITE SHEET: four poses of the white guinea pig of image 1 with the frosted horned viking helmet, ice-blue fur collar, snowflake belt and brown eye patch, in one row, evenly and widely spaced, all the same size, all facing right in three-quarter view. Image 2 gives ONLY the layout and the four poses (its character must not appear): 1) standing, 2) running with a big stride, 3) running with the opposite stride, legs gathered under the body, 4) jumping with feet hanging. IMPORTANT: NO WEAPON and NO visible arms: the arms are hidden behind the back, the chest and belly are fully visible.  Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-poupi-arme",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/MP-2-poupi-A.png",
+        "VIS-popcorn-arme.png"
+      ],
+      "texte": "ONE SINGLE OBJECT: only the weapon of image 1, detached, in strict side view, perfectly horizontal, muzzle to the right, large and centred: the snowball cannon: frosted steel tube pointing right, glass drum full of snowballs, crank, icicles under the barrel. NO mist, nothing coming out. Two short white furry forearms with pink paws hold it, exactly like in image 2: one at the back grip coming from the upper left, one under the barrel. The arms stop at the shoulder. NO body, NO head. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
+    },
+    {
+      "id": "MH-poupi-actions",
+      "ratio": "16:9",
+      "references": [
+        "../rendus/MP-2-poupi-A.png"
+      ],
+      "texte": "SPRITE SHEET: two poses of the white guinea pig of image 1 with the frosted horned viking helmet, ice-blue fur collar, snowflake belt and brown eye patch, side by side, widely spaced, same scale, facing right. LEFT: a BELLY SLIDE: lying flat on his belly on the ground, head up on the right looking to the right, back legs stretched out behind on the left, very low and long silhouette; NO weapon, arms hidden.  RIGHT: KNOCKED OUT, funny: sitting on the ground, legs apart, dizzy spiral eyes, tongue out, the weapon lying on the ground beside. Background: perfectly flat pure magenta (#FF00FF) everywhere, no ground, no shadow, no glow, no smoke, no embers, no text. Crisp pixel art with clean dark outlines exactly like image 1. Nothing magenta or pink-purple on the character itself."
     }
   ]
 }
