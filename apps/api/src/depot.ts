@@ -169,6 +169,9 @@ export interface Depot {
   mangerGouterPop(joueurId: string): Promise<boolean>;
   /** Qui n'a jamais joué est absent. */
   classementPop(ids: readonly string[], lundi: string, jour: string): Promise<RangPopLigne[]>;
+
+  /** Popcorn Pop : le prochain niveau à gagner de ces joueurs (absents : jamais joué). */
+  niveauxPopDe(ids: readonly string[]): Promise<Map<string, number>>;
 }
 
 export type PopLigne = {

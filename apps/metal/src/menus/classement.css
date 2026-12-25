@@ -3,13 +3,14 @@
   justify-content: flex-start;
 }
 .onglets {
-  display: flex;
+  display: grid;
+  /* Le total et onze niveaux : deux rangées de six. */
+  grid-template-columns: repeat(6, minmax(0, 150px));
   justify-content: center;
-  gap: clamp(6px, 1.2vw, 12px);
+  gap: 6px clamp(6px, 1.2vw, 12px);
   width: 100%;
 }
 .onglets .plaque {
-  flex: 0 1 150px;
   min-width: 0;
   min-height: 44px;
   padding: 6px 2px;

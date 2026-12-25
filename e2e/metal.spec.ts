@@ -223,6 +223,13 @@ test('Popcorn Metal : la carte a deux mondes, le train se joue, un monde fermé 
   await bouton(page, 'JOUER').click();
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/metal-ciel.png' });
+
+  await page.goto('/metal/?niveau=espace&reprise=3');
+  await bouton(page, 'CONTINUER').click();
+  await expect(bouton(page, /ESPACE/)).toHaveAttribute('aria-pressed', 'true');
+  await bouton(page, 'JOUER').click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/metal-espace.png' });
   expect(erreurs).toEqual([]);
 });
 
