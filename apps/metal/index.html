@@ -110,6 +110,7 @@
         <footer>
           <p id="lieu"></p>
           <div id="caisse"></div>
+          <div id="difficulte"></div>
           <button class="plaque" type="button" data-fait="recommencer">AU DÉBUT</button>
           <button class="plaque feu principal" type="button" data-fait="jouer">JOUER</button>
         </footer>
@@ -138,6 +139,7 @@
       <section class="ecran voile" data-ecran="options" hidden>
         <div class="fenetre">
           <h2>MENU</h2>
+          <div class="reglages" id="difficultes" role="group" aria-label="Difficulté"></div>
           <div class="reglages">
             <button class="plaque bascule" type="button" role="switch" data-fait="son">
               SON<i aria-hidden="true"></i>
@@ -208,8 +210,7 @@
         <footer>
           <p id="butin"></p>
           <button class="plaque" type="button" data-fait="recommencer">REJOUER</button>
-          <button class="plaque" type="button" data-va="carte">CARTE</button>
-          <button class="plaque feu" type="button" data-fait="suivant">SUIVANT</button>
+          <button class="plaque feu principal" type="button" data-va="carte">CARTE</button>
         </footer>
       </section>
     </main>

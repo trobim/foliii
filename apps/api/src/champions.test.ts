@@ -40,6 +40,9 @@ async function deuxJoueurs() {
         niveau,
         score: 100,
         heros: 'popcorn',
+        // Le premier niveau en facile, le deuxième en difficile, la suite en moyen.
+        difficulte:
+          ({ potager: 'facile', serre: 'difficile' } as const)[niveau as string] ?? 'moyen',
       });
     }
     // `pop` niveaux gagnés, par la vraie route du jeu.
@@ -68,7 +71,11 @@ describe('/api/champions', () => {
   it('un nouveau joueur part de zéro partout', async () => {
     const m = await deuxJoueurs();
     expect(await m.lire()).toEqual([
-      { pseudo: 'Zoe', moi: true, niveaux: { farm: 0, metal: 0, pop: 0, guard: 0 } },
+      {
+        pseudo: 'Zoe',
+        moi: true,
+        niveaux: { farm: 0, metal: 0, metalFacile: 0, metalDifficile: 0, pop: 0, guard: 0 },
+      },
     ]);
   });
 
@@ -76,7 +83,11 @@ describe('/api/champions', () => {
     const m = await deuxJoueurs();
     await m.progresser(m.zoe, 9, 2, 30);
     await m.progresser(m.tom, 4, 5, 0);
-    const zoe = { pseudo: 'Zoe', moi: true, niveaux: { farm: 8, metal: 2, pop: 30, guard: 0 } };
+    const zoe = {
+      pseudo: 'Zoe',
+      moi: true,
+      niveaux: { farm: 8, metal: 2, metalFacile: 1, metalDifficile: 1, pop: 30, guard: 0 },
+    };
     await m.demander();
     expect(await m.lire()).toEqual([zoe]);
     expect((await m.accepter()).statut).toBe(200);
@@ -85,7 +96,11 @@ describe('/api/champions', () => {
     expect(brut.corps).toEqual({
       lignes: [
         zoe,
-        { pseudo: 'Tom', moi: false, niveaux: { farm: 3, metal: 5, pop: 0, guard: 0 } },
+        {
+          pseudo: 'Tom',
+          moi: false,
+          niveaux: { farm: 3, metal: 5, metalFacile: 1, metalDifficile: 1, pop: 0, guard: 0 },
+        },
       ],
     });
   });

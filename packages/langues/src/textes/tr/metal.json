@@ -141,7 +141,6 @@
   "Une carotte, et ça repart.": "Bir havuç ye, devam.",
   "ON Y RETOURNE": "GERİ DÖN",
   "REJOUER": "TEKRAR",
-  "SUIVANT": "SONRAKİ",
   "Tourne ton téléphone, ça va chauffer.": "Telefonunu çevir, ortalık ısınacak.",
   "Popcorn Metal": "Popcorn Metal",
   "Pause": "Mola",
@@ -160,5 +159,12 @@
   "Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…": "Kral pişti ve Mimou kahramanlarına katıldı! Uzakta bir tren düdük çalıyor…",
   "Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.": "Saman kurtuldu ve Poupi kahramanlarına katıldı! Bütün galaksi metal söylüyor.",
   "Nouveau : des flammes géantes !": "Yeni: dev alevler!",
-  "Nouveau : une boule géante qui roule sur tout le monde !": "Yeni: herkesin üstünden yuvarlanan dev bir top!"
+  "Nouveau : une boule géante qui roule sur tout le monde !": "Yeni: herkesin üstünden yuvarlanan dev bir top!",
+  "FACILE": "KOLAY",
+  "MOYEN": "ORTA",
+  "DIFFICILE": "ZOR",
+  "Difficulté": "Zorluk",
+  "Difficulté : {nom}": "Zorluk: {nom}",
+  "Note {note}": "Not: {note}",
+  "Gagne en difficile pour un S !": "S almak için zor modda kazan!"
 }

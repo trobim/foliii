@@ -2,6 +2,8 @@
  * Tous les chiffres de Popcorn Metal. Unités : pixels du jeu (écran de 360 de haut) et pas de
  * simulation (60 par seconde).
  */
+import type { DifficulteMetal } from '@foliii/protocol';
+
 export type Heros = 'popcorn' | 'chocolat' | 'mimou' | 'poupi';
 export type TypeEnnemi =
   | 'patate'
@@ -753,9 +755,60 @@ export const OBSTACLES = {
   caisse: { vie: 3, l: 34, h: 34 },
 } as const;
 export const SOIN_CAROTTE = 3;
-/** Une carotte tombe un légume sur N (jamais deux grosses disettes de suite). */
-export const CAROTTE_TOUS_LES = 6;
 export const BOUE = { ralenti: 0.55, delai: 70 };
 /** Temps entre la chute du héros et l'écran « on recommence ». */
 export const DUREE_KO = 100;
 export const DUREE_VICTOIRE = 170;
+
+/**
+ * Facile et difficile se déduisent du moyen, pour tous les niveaux à la fois : on ne règle un
+ * niveau, un légume ou un boss qu'en moyen.
+ */
+export interface Difficulte {
+  /** Ce que la vie des légumes et des boss devient. */
+  vie: number;
+  vieBoss: number;
+  /** Ce que le héros perd à chaque coup. */
+  degats: number;
+  /** Vitesse des tirs ennemis ; leur trajectoire et leur point de chute ne changent pas. */
+  tirs: number;
+  /** Un légume immobile (il attend, il prépare son coup) gagne ou perd un pas sur tant ; 0 : aucun. */
+  hate: number;
+  /** Une carotte tombe un légume sur tant (jamais deux grosses disettes de suite). */
+  carotteTousLes: number;
+  /** Dans une vague, un légume sur tant arrive avec un copain ; 0 : aucun. */
+  renfortTousLes: number;
+  points: number;
+}
+export const DIFFICULTES: Record<DifficulteMetal, Difficulte> = {
+  facile: {
+    vie: 0.7,
+    vieBoss: 0.6,
+    degats: 0.5,
+    tirs: 0.8,
+    hate: -4,
+    carotteTousLes: 4,
+    renfortTousLes: 0,
+    points: 0.5,
+  },
+  moyen: {
+    vie: 1,
+    vieBoss: 1,
+    degats: 1,
+    tirs: 1,
+    hate: 0,
+    carotteTousLes: 6,
+    renfortTousLes: 0,
+    points: 1,
+  },
+  difficile: {
+    vie: 1.25,
+    vieBoss: 1.2,
+    degats: 1.5,
+    tirs: 1.25,
+    hate: 3,
+    carotteTousLes: 8,
+    renfortTousLes: 3,
+    points: 1.5,
+  },
+};

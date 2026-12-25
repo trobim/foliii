@@ -141,7 +141,6 @@
   "Une carotte, et ça repart.": "Eine Karotte, und weiter geht’s.",
   "ON Y RETOURNE": "NOCHMAL REIN",
   "REJOUER": "NOCHMAL",
-  "SUIVANT": "WEITER",
   "Tourne ton téléphone, ça va chauffer.": "Dreh dein Handy, gleich wird’s heiß.",
   "Popcorn Metal": "Popcorn Metal",
   "Pause": "Pause",
@@ -160,5 +159,12 @@
   "Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…": "Der König ist gar, und Mimou gehört jetzt zu deinen Helden! In der Ferne pfeift ein Zug…",
   "Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.": "Das Heu ist gerettet, und Poupi gehört jetzt zu deinen Helden! Die ganze Galaxie singt Metal.",
   "Nouveau : des flammes géantes !": "Neu: Riesenflammen!",
-  "Nouveau : une boule géante qui roule sur tout le monde !": "Neu: eine Riesenkugel, die alle überrollt!"
+  "Nouveau : une boule géante qui roule sur tout le monde !": "Neu: eine Riesenkugel, die alle überrollt!",
+  "FACILE": "LEICHT",
+  "MOYEN": "MITTEL",
+  "DIFFICILE": "SCHWER",
+  "Difficulté": "Schwierigkeit",
+  "Difficulté : {nom}": "Schwierigkeit: {nom}",
+  "Note {note}": "Note {note}",
+  "Gagne en difficile pour un S !": "Gewinne auf schwer für ein S!"
 }

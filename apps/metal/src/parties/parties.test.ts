@@ -155,6 +155,7 @@ describe('les parties sauvegardées', () => {
     expect(garde?.niveaux.potager).toEqual({
       medailles: ['fini', 'sansChute', 'legumes'],
       score: 900,
+      difficulte: 'moyen',
     });
     expect(garde?.joue).toBe(40);
   });

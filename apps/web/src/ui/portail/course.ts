@@ -1,4 +1,4 @@
-import { JEUX, POINTS_CHAMPIONS, type JeuId } from '@foliii/content';
+import { JEUX, POINTS_CHAMPIONS, POINTS_METAL, type JeuId } from '@foliii/content';
 import type { LigneChampions } from '@foliii/protocol';
 
 /** Un joueur dans la course : son rang, ses points par jeu (ordre de la page des jeux), son total. */
@@ -13,13 +13,24 @@ export interface Coureur {
   avance: number;
 }
 
+function pointsDe(jeu: JeuId, niveaux: LigneChampions['niveaux']): number {
+  const points = (niveaux[jeu] ?? 0) * POINTS_CHAMPIONS[jeu];
+  if (jeu !== 'metal') return points;
+  const { facile, moyen, difficile } = POINTS_METAL;
+  return (
+    points +
+    (niveaux.metalFacile ?? 0) * (facile - moyen) +
+    (niveaux.metalDifficile ?? 0) * (difficile - moyen)
+  );
+}
+
 /** Compte les points et range les joueurs, le premier en tête. Un jeu inconnu est ignoré. */
 export function courseDesChampions(lignes: readonly LigneChampions[]): Coureur[] {
   const joueurs = lignes
     .map(({ pseudo, moi, niveaux }) => {
       const points = JEUX.map(({ id }) => ({
         jeu: id,
-        points: (niveaux[id] ?? 0) * POINTS_CHAMPIONS[id],
+        points: pointsDe(id, niveaux),
       }));
       return { pseudo, moi, points, total: points.reduce((n, p) => n + p.points, 0) };
     })

@@ -6,6 +6,13 @@ import { traduire } from '@foliii/langues';
 import type { JeuId } from './jeux';
 
 /**
+ * Un niveau de Metal compte une fois, au tarif de la plus dure difficulté où il a été fini (« The
+ * harder they chose the more points », Fabio, 25 décembre 2026). Le moyen vaut ce que valait un
+ * niveau avant ce choix : personne n'a perdu de points.
+ */
+export const POINTS_METAL = { facile: 20, moyen: 30, difficile: 45 } as const;
+
+/**
  * Points d'un niveau gagné dans chaque jeu. Réglés pour qu'une dizaine d'heures pèsent à peu près
  * autant à la ferme (niveau 10 vers 9 h, simulateur) que dans Popcorn Pop (100 à 150 niveaux,
  * estimation à vérifier). Popcorn Guard va au même rythme que Pop (deux à trois minutes par niveau,
@@ -13,7 +20,7 @@ import type { JeuId } from './jeux';
  */
 export const POINTS_CHAMPIONS: Readonly<Record<JeuId, number>> = {
   farm: 20,
-  metal: 30,
+  metal: POINTS_METAL.moyen,
   pop: 2,
   guard: 2,
 };

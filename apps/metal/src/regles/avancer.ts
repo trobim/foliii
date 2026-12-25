@@ -13,8 +13,8 @@ import {
   CHAMP,
   CHARBON,
   CONSERVE,
-  CAROTTE_TOUS_LES,
   CHUTE_MAX,
+  DIFFICULTES,
   DUREE_BONUS,
   DUREE_KO,
   DUREE_VICTOIRE,
@@ -83,6 +83,7 @@ import {
 import { enBoule } from './legumesEspace';
 import { enVol, piloter } from './vol';
 import { avancerPieges, ecraser, porte, tapisSous } from './pieges';
+import type { Renfort } from './niveau';
 import type { Bonus, Commande, Ennemi, Monde, Obstacle, Tir } from './types';
 
 /**
@@ -100,7 +101,7 @@ export function avancer(m: Monde, c: Commande): void {
     avancerNiveau(m);
     avancerPieges(m);
   }
-  for (const e of m.ennemis) avancerEnnemi(m, e);
+  for (const e of m.ennemis) animer(m, e);
   avancerTirs(m);
   avancerBonus(m);
   // Un légume derrière l'écran est oublié ; un légume écrasé disparaît.
@@ -108,6 +109,20 @@ export function avancer(m: Monde, c: Commande): void {
   for (const o of m.obstacles) if (o.touche > 0) o.touche--;
   m.obstacles = m.obstacles.filter((o) => o.vie > 0);
   m.avant = { ...c };
+}
+
+/**
+ * Un légume qui bouge va toujours à la même allure ; immobile, il se décide plus ou moins vite
+ * selon la difficulté. Un boss ne se presse jamais : ses coups sont comptés pour qu'on les évite.
+ */
+function animer(m: Monde, e: Ennemi): void {
+  const { hate } = DIFFICULTES[m.difficulte];
+  const cale = e.pose && e.gele <= 0 && hate !== 0 && m.t % hate === 0;
+  if (cale && hate < 0) return;
+  const [x, y] = [e.x, e.y];
+  avancerEnnemi(m, e);
+  if (cale && !ENNEMIS[e.type].boss) avancerEnnemi(m, e);
+  e.pose = Math.hypot(e.x - x, e.y - y) < 0.6;
 }
 
 function avancerFin(m: Monde): void {
@@ -571,7 +586,7 @@ export function blesser(m: Monde, degats: number, cote: number): void {
   const j = m.joueur;
   if (j.invincible > 0 || fonce(j) || j.ko || m.fin > 0) return;
   j.elan = 0;
-  j.vie = Math.max(0, j.vie - degats);
+  j.vie = Math.max(0, j.vie - degats * DIFFICULTES[m.difficulte].degats);
   j.invincible = INVINCIBLE_APRES_COUP;
   if (cote !== 0) {
     j.vx = cote > 0 ? -3.4 : 3.4;
@@ -627,7 +642,7 @@ function avancerNiveau(m: Monde): void {
         index: m.arenesFaites,
         vague: 0,
         t: 0,
-        attendus: [...(prochaine.vagues[0] ?? [])],
+        attendus: renforts(m, prochaine.vagues[0] ?? []),
       };
       m.evenements.push({ type: 'arene' });
     }
@@ -659,7 +674,7 @@ function avancerNiveau(m: Monde): void {
   arene.t = 0;
   const vague = vagues[arene.vague];
   if (vague) {
-    arene.attendus = [...vague];
+    arene.attendus = renforts(m, vague);
     return;
   }
   m.arene = null;
@@ -677,6 +692,16 @@ function aBattre(m: Monde, e: Ennemi): boolean {
   return !immobile || (e.x > m.camera - 8 && e.x < m.camera + m.largeurVue);
 }
 
+/** La vague du niveau, et en difficile quelques légumes venus en plus. */
+function renforts(m: Monde, vague: readonly Renfort[]): Renfort[] {
+  const { renfortTousLes: n } = DIFFICULTES[m.difficulte];
+  return vague.flatMap((r, i) => {
+    if (n === 0 || i % n !== n - 1 || ENNEMIS[r.type].boss) return [r];
+    const copain = { ...r, apres: r.apres + 45 };
+    return [r, r.place === undefined ? copain : { ...copain, place: 1 - r.place }];
+  });
+}
+
 export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: number): Ennemi {
   const pend = type === 'ail' || type === 'vampire';
   const altitude =
@@ -692,6 +717,9 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
   const y = hauteur ?? (type === 'para' ? -20 : SOL - altitude);
   // Accroché au plafond, l'ail dort ; envoyé en renfort, il est bien réveillé.
   const dort = pend && hauteur !== undefined && hauteur > 0;
+  const reglage = ENNEMIS[type];
+  const { vie: normale, vieBoss } = DIFFICULTES[m.difficulte];
+  const vie = Math.max(1, Math.round(reglage.vie * (reglage.boss ? vieBoss : normale)));
   const e: Ennemi = {
     id: m.prochainId++,
     type,
@@ -700,8 +728,8 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
     vx: 0,
     vy: 0,
     dir: x > m.joueur.x ? -1 : 1,
-    vie: ENNEMIS[type].vie,
-    vieMax: ENNEMIS[type].vie,
+    vie,
+    vieMax: vie,
     etat:
       type === 'matelot'
         ? 'balance'
@@ -720,6 +748,7 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
     touche: 0,
     bouclier: type === 'aubergine' ? AUBERGINE.bouclier : type === 'glacon' ? GLACON.glace : 0,
     gele: 0,
+    pose: false,
     feu: 0,
   };
   m.ennemis.push(e);
@@ -736,6 +765,11 @@ function ouvert(e: Ennemi): number {
   return e.type === 'mixeur' ? MIXEUR.couvercleOuvert : 1;
 }
 
+/** Tous les points passent par ici : plus c'est dur, plus ça rapporte (demande de Fabio). */
+function marquer(m: Monde, points: number): void {
+  m.score += Math.round(points * DIFFICULTES[m.difficulte].points);
+}
+
 export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void {
   if (e.vie <= 0 || absent(e) || enBoule(e)) return;
   const j = m.joueur;
@@ -748,7 +782,7 @@ export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void 
     if (j.rage >= RAGE.max) m.evenements.push({ type: 'ragePleine' });
   }
   if (e.vie > 0) return;
-  m.score += ENNEMIS[e.type].points;
+  marquer(m, ENNEMIS[e.type].points);
   m.legumes++;
   m.evenements.push({ type: 'ecrase', quoi: e.type, x: e.x, y: e.y - ENNEMIS[e.type].h / 2 });
   if (ENNEMIS[e.type].boss) {
@@ -772,7 +806,7 @@ export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void 
     ajouterBonus(m, fusil, e.x, e.y - 20, -0.8);
   }
   m.sansCarotte++;
-  if (m.sansCarotte >= CAROTTE_TOUS_LES) {
+  if (m.sansCarotte >= DIFFICULTES[m.difficulte].carotteTousLes) {
     m.sansCarotte = 0;
     ajouterBonus(m, 'carotte', e.x, e.y - 20, 0.8);
   }
@@ -820,7 +854,7 @@ function lacherEcrous(m: Monde, x: number, y: number, nombre: number): void {
 function ramasserEcrou(m: Monde): void {
   const j = m.joueur;
   j.ecrous = Math.min(ECROUS.max, j.ecrous + 1);
-  m.score += ECROUS.points;
+  marquer(m, ECROUS.points);
   const suivant = ECROUS.paliers[j.palier];
   if (suivant === undefined || j.ecrous < suivant) return;
   j.palier++;
@@ -858,7 +892,7 @@ function avancerBonus(m: Monde): void {
         j.resteFusil = j.dureeFusil = DUREE_FUSIL;
         j.attenteTir = 0;
       }
-      if (b.type !== 'ecrou') m.score += 50;
+      if (b.type !== 'ecrou') marquer(m, 50);
       m.evenements.push({ type: 'bonus', quoi: b.type, x: b.x, y: b.y - 12 });
       return false;
     }
@@ -868,8 +902,21 @@ function avancerBonus(m: Monde): void {
 
 // --- Les tirs -----------------------------------------------------------------------------------
 
-export function ajouterTir(m: Monde, t: Omit<Tir, 'id'>): void {
-  m.tirs.push({ id: m.prochainId++, ...t });
+/** Ceux dont la durée est réglée au pas près : ils gardent leur allure. */
+const REGLES: readonly Tir['type'][] = ['geyser', 'presse', 'poutre', 'stalactite'];
+
+export function ajouterTir(m: Monde, tir: Omit<Tir, 'id'>): void {
+  const t: Tir = { id: m.prochainId++, ...tir };
+  const k = DIFFICULTES[m.difficulte].tirs;
+  if (!t.ami && k !== 1 && !REGLES.includes(t.type)) {
+    // Le même chemin, parcouru plus ou moins vite : il tombe toujours sur son repère.
+    t.vx *= k;
+    t.vy *= k;
+    t.g *= k * k;
+    if (t.rappel) t.rappel *= k * k;
+    t.reste = Math.round(t.reste / k);
+  }
+  m.tirs.push(t);
 }
 
 function avancerTirs(m: Monde): void {
