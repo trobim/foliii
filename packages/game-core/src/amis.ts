@@ -16,7 +16,7 @@ import {
   type TypeId,
 } from '@foliii/content';
 import { capaciteCabane } from './achats';
-import { borne, HEURE, MINUTE } from './etat';
+import { borne, HEURE, MINUTE, naitALaFerme } from './etat';
 import { avancerFerme } from './ferme';
 import { estHeros } from './marche';
 import { estAdulte } from './naissances';
@@ -170,7 +170,7 @@ export function recevoirCadeau(
   if (
     !type ||
     !type.obtenable ||
-    type.source !== 'naissance' ||
+    !naitALaFerme(type) ||
     MARCHE.jamaisConfies.includes(type.id) ||
     !SEXES.some((s) => s.id === c.sexe)
   ) {

@@ -25,7 +25,7 @@ interface Case {
  * cochons par race pour voir que chacun est unique), puis un bébé qui vient de naître.
  */
 export function casesGalerie(filtre?: readonly TypeId[]): Case[] {
-  const races = TYPES.filter((t) => t.obtenable && t.source === 'naissance');
+  const races = TYPES.filter((t) => t.obtenable && t.source !== 'depart');
   const cases: Case[] = [
     { graine: 'popcorn', type: 'popcorn', taille: 1, legende: 'Popcorn' },
     { graine: 'chocolat', type: 'chocolat', taille: 1, legende: 'Chocolat' },

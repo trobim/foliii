@@ -327,6 +327,9 @@ uniform float uRosettes;
 uniform float uCouronne;
 uniform vec3 uFront;
 uniform float uBrillant;
+uniform float uGivre;
+uniform vec3 uGlace;
+uniform vec3 uGlaceFoncee;
 uniform float uLong;
 uniform float uArriere;
 varying vec3 vPosModele;
@@ -435,6 +438,19 @@ vec3 robe(vec3 q) {
     float p = smoothstep(0.82, 0.9, bruit(q * 46.0 + d));
     c = mix(c, vec3(1.0, 0.97, 0.82), p * 0.55);
   }
+  // Hybride Neige × Prairie : une couverture de givre descend du dos en festons ronds, et laisse
+  // la tête et le bas du corps aux couleurs de la race. Petits flocons blancs dedans.
+  if (uGivre > 0.5) {
+    float bord = 0.02 + 0.6 * smoothstep(0.2, 0.62, q.z) + 0.55 * (bruit(q * 4.2 + d) - 0.5);
+    float h = q.y - bord;
+    float glace = smoothstep(-0.03, 0.05, h);
+    vec3 g = mix(uGlaceFoncee, uGlace, smoothstep(0.0, 0.3, h));
+    // On garde un peu du relief de la robe (rosettes, taches) sous la glace.
+    g *= 0.88 + 0.2 * smoothstep(0.0, 0.8, lum(c));
+    float flocon = smoothstep(0.76, 0.82, bruit(q * 15.0 + d + 5.0));
+    g = mix(g, uBlanc, flocon * 0.9);
+    c = mix(c, g, glace * 0.94);
+  }
   // Légères variations de ton, comme un vrai pelage (jamais tout à fait uni).
   return c * (0.94 + 0.12 * bruit(q * 3.0 + d + 47.0));
 }
@@ -513,6 +529,9 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, boite: Box3) {
     uCouronne: { value: p.couronne ? 1 : 0 },
     uFront: { value: new Vector3(...FRONT) },
     uBrillant: { value: p.brillant ? 1 : 0 },
+    uGivre: { value: p.givre ? 1 : 0 },
+    uGlace: { value: new Color(p.givre?.[0] ?? COULEURS_PELAGE.blanc) },
+    uGlaceFoncee: { value: new Color(p.givre?.[1] ?? COULEURS_PELAGE.blanc) },
     uLong: { value: p.long },
     uArriere: { value: p.arriere ? 1 : 0 },
     uCentre: { value: centre },

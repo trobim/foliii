@@ -222,7 +222,7 @@ describe('naissance', () => {
 describe('tirage du type', () => {
   const sansBonus = { tresContents: false, miniDefi: false };
 
-  it('les chances font 100 % et ne donnent que des types qui naissent', () => {
+  it('les chances font 100 % et ne donnent que des types qui naissent (hybrides : avec la Neige)', () => {
     const naissables = TYPES.filter((t) => NAISSABLES.has(t.id) || t.heritage).map((t) => t.id);
     fc.assert(
       fc.property(
@@ -235,7 +235,9 @@ describe('tirage du type', () => {
           const somme = Object.values(chances).reduce((s, v) => s + (v ?? 0), 0);
           expect(somme).toBeCloseTo(1, 9);
           for (const [id, p] of Object.entries(chances)) {
-            expect(NAISSABLES.has(id as TypeId)).toBe(true);
+            const neige = [a, b].some((x) => x === 'poupi');
+            const hybride = typeDe(id as TypeId).source === 'hybride';
+            expect(NAISSABLES.has(id as TypeId) || (hybride && neige)).toBe(true);
             expect(p).toBeGreaterThan(0);
           }
         },

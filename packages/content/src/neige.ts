@@ -168,7 +168,8 @@ export const NEIGE = {
  * Un Givre adopté : adulte (sans parents, comme Popcorn et Chocolat), mâle ou femelle selon
  * REPRODUCTION.chanceMale, robe tirée parmi TYPES.givre.visuel.robes, nom tiré dans NOMS_GIVRE
  * (renommable ensuite, REGLES_NOM), besoins à SOINS.depart. Il ne naît jamais à la ferme (source
- * « monde ») : ses bébés ont la race de l'autre parent, ou un type commun avec deux parents Givre.
+ * « monde ») : avec un cochon d'Inde de la ferme, ses bébés sont des hybrides (hybrides.ts) ou
+ * de la race de l'autre parent ; deux parents Givre donnent un type commun.
  * Noms d'hiver, 100 % originaux.
  */
 export const NOMS_GIVRE: readonly string[] = [

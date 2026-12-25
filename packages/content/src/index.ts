@@ -32,6 +32,9 @@ export * from './amis';
 
 /* J7 : le chemin de la Neige (Mont Givre, Givre sauvages, Poupi ; voir neige.ts). */
 export * from './neige';
+/* Les hybrides Neige × Prairie : une version givrée de chaque race (voir hybrides.ts). */
+export * from './hybrides';
+import { RECETTES_HYBRIDES, TYPES_HYBRIDES } from './hybrides';
 /* Mini-jeu : cache-cache avec Chocolat dans la ferme (voir cacheCache.ts). */
 export * from './cacheCache';
 /* Tutoriel : premiers pas, cartes « Nouveau ! », guide de Piquou (voir tutoriel.ts). */
@@ -286,8 +289,6 @@ export const TEXTES = {
     inconnu: '???',
     /** Titre de la petite grille des pages encore cachées du carnet. */
     aDecouvrir: '{n} à découvrir',
-    /** Secret (recette) pas encore découvert. */
-    recetteInconnue: '??? + ???',
     /** Modèle d'un secret découvert, ex. « Américain + Abyssin ». */
     recette: '{a} + {b}',
     completion: '{n} % du carnet',
@@ -650,7 +651,16 @@ export type TypeId =
   | 'givre'
   | 'braise'
   | 'comete'
-  | 'liane';
+  | 'liane'
+  | 'granite'
+  | 'bourrasque'
+  | 'diademe'
+  | 'polaire'
+  | 'mammouth'
+  | 'avalanche'
+  | 'boreal'
+  | 'glagla'
+  | 'pepite';
 
 /** Dessins de robe que sait faire scene/variation.ts (pas d'épi pointu : refusé par Fabio). */
 export type RobeId =
@@ -660,9 +670,11 @@ export type RobeId =
  * D'où vient un type :
  * - `naissance` : peut naître à la ferme (héritage, recette ou tirage surprise) ;
  * - `depart` : un héros reçu au début (Popcorn, Chocolat), jamais né d'un croisement ;
- * - `monde` : se trouve dans un monde (plus tard), silhouette dans le carnet en J2.
+ * - `monde` : se trouve dans un monde (plus tard), silhouette dans le carnet en J2 ;
+ * - `hybride` : naît à la ferme, mais seulement d'un duo Neige × Prairie (hybrides.ts), jamais
+ *   par héritage ni par surprise.
  */
-export type SourceType = 'naissance' | 'depart' | 'monde';
+export type SourceType = 'naissance' | 'depart' | 'monde' | 'hybride';
 
 export interface VisuelType {
   /** Robes possibles ; la robe d'un bébé est tirée avec sa graine. */
@@ -692,7 +704,7 @@ export interface TypeCochon {
   /** Une phrase pour le carnet (70 caractères au plus). */
   particularite: string;
   nourriturePreferee: NourritureId;
-  /** Pour l'héritage, un héros compte comme cette race (Popcorn = Américain…). */
+  /** Au nid, il compte comme cette race (Popcorn = Américain, Poupi = Givre, un hybride = sa race de la ferme). */
   heritage?: TypeId;
   /** Page dorée spéciale dans le carnet. */
   pageDoree?: true;
@@ -925,6 +937,7 @@ export const TYPES: readonly TypeCochon[] = [
     obtenable: false,
     particularite: 'Héros de la Neige, maître de la glace. Où se cache-t-il ?',
     nourriturePreferee: 'foin',
+    heritage: 'givre',
     visuel: {
       robes: ['bicolore'],
       teintes: ['#f4f1ea', '#8a5a3c'],
@@ -999,6 +1012,7 @@ export const TYPES: readonly TypeCochon[] = [
         'Cochon d’Inde rond en feutrine vert tendre, petites feuilles douces dans le poil.',
     },
   },
+  ...TYPES_HYBRIDES,
 ];
 
 export interface Recette {
@@ -1019,6 +1033,7 @@ export const RECETTES: readonly Recette[] = [
   { parents: ['couronne', 'americain'], resultat: 'sheltie', chance: 40 },
   { parents: ['couronne', 'abyssin'], resultat: 'peruvien', chance: 40 },
   { parents: ['teddy', 'abyssin'], resultat: 'rex', chance: 40 },
+  ...RECETTES_HYBRIDES,
 ];
 
 /**

@@ -1,4 +1,4 @@
-import { TYPES, type TypeId, type VisuelType } from '@foliii/content';
+import { TEINTES_GIVRE, TYPES, type TypeId, type VisuelType } from '@foliii/content';
 
 /**
  * Chaque cochon d'Inde est unique (demande de Fabio) : même modèle et même duvet pour tous, mais
@@ -109,6 +109,8 @@ export interface Pelage {
   long: number;
   /** Mèches coiffées vers l'arrière (Sheltie) plutôt que tombantes (Péruvien). */
   arriere: boolean;
+  /** Hybride Neige × Prairie : givre bleu sur le dos (couleurs claire et soutenue), ou rien. */
+  givre?: readonly [string, string];
 }
 
 export interface Variation {
@@ -134,18 +136,27 @@ const FORMES: Partial<Record<TypeId, { echelle: Vec3; arriere?: true }>> = {
 
 type Vec3 = [number, number, number];
 
+/** La race qui donne la forme et le poil : un hybride garde ceux de sa race de la ferme. */
+function raceDeForme(type?: TypeId): TypeId | undefined {
+  const t = type ? TYPES.find((x) => x.id === type) : undefined;
+  return t?.source === 'hybride' ? t.heritage : type;
+}
+
 /** Pelage d'une race, d'après son visuel (contenu) ; un type inconnu a le poil court. */
 export function pelageDuType(type?: TypeId): Pelage {
-  const v = type ? TYPES.find((t) => t.id === type)?.visuel : undefined;
+  const t = type ? TYPES.find((x) => x.id === type) : undefined;
+  const v = t?.visuel;
+  const forme = raceDeForme(type);
   const duvet = v?.duvet ?? 0.2;
   return {
     duvet,
     frise: v?.frise === true,
     rosettes: v?.rosettes === true,
     couronne: v?.couronne === true,
-    brillant: type === 'dore',
+    brillant: forme === 'dore',
     long: Math.min(1, Math.max(0, (duvet - 0.5) / 0.5)),
-    arriere: (type && FORMES[type]?.arriere) === true,
+    arriere: (forme && FORMES[forme]?.arriere) === true,
+    ...(t?.source === 'hybride' ? { givre: TEINTES_GIVRE } : {}),
   };
 }
 
@@ -293,7 +304,8 @@ export function variationCochon(graine: string, type?: TypeId): Variation {
   const r = hasard(graine);
   const entre = (a: number, b: number) => a + (b - a) * r();
   const typeReel = type ?? (estHeros(graine) ? (graine as TypeId) : undefined);
-  const forme = typeReel ? FORMES[typeReel]?.echelle : undefined;
+  const race = raceDeForme(typeReel);
+  const forme = race ? FORMES[race]?.echelle : undefined;
   const echelle: Vec3 = [
     entre(0.93, 1.07) * (forme?.[0] ?? 1),
     entre(0.94, 1.06) * (forme?.[1] ?? 1),
