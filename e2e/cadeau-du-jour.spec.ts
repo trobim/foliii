@@ -48,7 +48,6 @@ async function fauxServeur(page: Page, numero: number) {
 }
 
 const aOuvrir = (page: Page) => page.getByRole('button', { name: 'Cadeau du jour à ouvrir' });
-const dejaOuvert = (page: Page) => page.getByRole('button', { name: 'Cadeau du jour déjà ouvert' });
 
 test('Cadeau du jour : ouvert une fois, il sert dans les trois jeux', async ({ page }) => {
   const serveur = await fauxServeur(page, 0);
@@ -63,9 +62,14 @@ test('Cadeau du jour : ouvert une fois, il sert dans les trois jeux', async ({ p
   ]);
   await page.screenshot({ path: 'test-results/cadeau-ouvert.png' });
   await fenetre.getByRole('button', { name: 'OK' }).click();
-  await expect(dejaOuvert(page)).toBeVisible();
+  // Ouvert, le paquet s'en va jusqu'au lendemain.
+  await expect(fenetre).toBeHidden();
+  await expect(aOuvrir(page)).toHaveCount(0);
+  const relu = page.waitForResponse('**/api/cadeau-jour');
   await page.reload();
-  await expect(dejaOuvert(page)).toBeVisible();
+  await relu;
+  await expect(page.getByRole('button', { name: 'Champions', exact: true })).toBeVisible();
+  await expect(aOuvrir(page)).toHaveCount(0);
 
   await page.goto('/pop/?niveau=3');
   const cadeauPop = page.getByText('Ton cadeau du jour');
@@ -80,6 +84,18 @@ test('Cadeau du jour : ouvert une fois, il sert dans les trois jeux', async ({ p
   await page.goto('/farm/');
   await expect(page.getByTestId('accueil')).toBeHidden({ timeout: 30_000 });
   await expect.poll(() => serveur.ferme()?.cadeauJour, { timeout: 20_000 }).toBe(1);
+});
+
+test('Cadeau du jour : refermé pendant le ruban, il montre quand même son contenu', async ({
+  page,
+}) => {
+  await fauxServeur(page, 0);
+  await page.goto('/');
+  await aOuvrir(page).click();
+  const fenetre = page.getByRole('dialog', { name: 'Cadeau du jour' });
+  await expect(fenetre).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(fenetre.getByRole('listitem')).toHaveCount(3);
 });
 
 test('Popcorn Metal : l’arme du cadeau et la mission du jour sont sur la carte', async ({
