@@ -33,6 +33,8 @@ test('course : courir jusqu’à l’arrivée, gagner un prix, revenir à la fer
 
   await expect(course).toHaveAttribute('data-phase', 'fin', { timeout: 150_000 });
   await expect(course.getByText(/^\+\d+ pièces, \+\d+ XP$/)).toBeVisible();
+  // Presque sans sauter, Popcorn a heurté des bottes de foin : la carte de fin les compte.
+  await expect(course.getByText(/bottes? heurtées?/)).toBeVisible();
   await course.getByRole('button', { name: 'Ferme', exact: true }).click();
   await expect(course).toHaveCount(0);
 

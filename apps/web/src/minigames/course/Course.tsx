@@ -65,8 +65,13 @@ export function Course({
   const graineManche = (graine + manche * 7919) | 0;
   const etat = useRef<EtatCourse>(demarrerCourse(graineManche));
   const commandes = useRef<Commandes>({});
-  const [hud, setHud] = useState({ position: 4, progres: [0, 0, 0, 0] as number[] });
-  const [fin, setFin] = useState<{ place: number; pieces: number; xp: number } | null>(null);
+  const [hud, setHud] = useState({ position: 4, progres: [0, 0, 0, 0] as number[], heurt: false });
+  const [fin, setFin] = useState<{
+    place: number;
+    pieces: number;
+    xp: number;
+    heurts: number;
+  } | null>(null);
   /** Vrai dès que l'arrivée est envoyée : jamais deux prix pour une course. */
   const arrivee = useRef(false);
   const appui = useRef<{ x: number; y: number; glisse: boolean } | null>(null);
@@ -77,7 +82,7 @@ export function Course({
     arrivee.current = false;
     setManche(m);
     setFin(null);
-    setHud({ position: 4, progres: [0, 0, 0, 0] });
+    setHud({ position: 4, progres: [0, 0, 0, 0], heurt: false });
     setPhase('demo');
   };
 
@@ -97,7 +102,7 @@ export function Course({
       if (e.place !== null && !arrivee.current) {
         arrivee.current = true;
         const prix = onArrivee(e.place);
-        setFin({ place: e.place, ...prix });
+        setFin({ place: e.place, heurts: e.heurtes.size, ...prix });
         setPhase('fin');
       }
     },
@@ -112,6 +117,7 @@ export function Course({
       setHud({
         position: positionActuelle(e),
         progres: [e.joueur.z, ...e.rivaux.map((r) => r.z)].map((z) => z / COURSE.longueur),
+        heurt: e.joueur.trebuche > 0,
       });
     }, 125);
     return () => window.clearInterval(id);
@@ -132,11 +138,12 @@ export function Course({
     return () => window.removeEventListener('keydown', touche);
   }, [phase]);
 
-  // Toucher = sauter tout de suite (le timing compte) ; glisser ensuite change aussi de couloir.
+  // Toucher = sauter tout de suite (le timing compte) ; glisser ensuite change de couloir et
+  // annule le petit saut à peine parti (un geste = une action).
   const bas = (ev: React.PointerEvent) => {
     if (phase !== 'course') return;
     appui.current = { x: ev.clientX, y: ev.clientY, glisse: false };
-    commandes.current = { ...commandes.current, sauter: true };
+    commandes.current = { ...commandes.current, sauter: true, annulerSaut: false };
   };
   const bouge = (ev: React.PointerEvent) => {
     const a = appui.current;
@@ -144,7 +151,11 @@ export function Course({
     const dx = ev.clientX - a.x;
     if (Math.abs(dx) >= COURSE.glisseMin * window.innerWidth) {
       a.glisse = true;
-      commandes.current = { ...commandes.current, couloir: dx < 0 ? -1 : 1 };
+      commandes.current = {
+        ...commandes.current,
+        couloir: dx < 0 ? -1 : 1,
+        annulerSaut: true,
+      };
     }
   };
   const haut = () => {
@@ -195,6 +206,11 @@ export function Course({
             <span className="course-drapeau" />
           </span>
         </div>
+      )}
+      {phase === 'course' && hud.heurt && (
+        <p className="course-heurt" role="status">
+          {TC.heurt}
+        </p>
       )}
       {(phase === 'course' || phase === 'demo') && (
         <button
@@ -249,6 +265,7 @@ export function Course({
         <div className="course-carte fin" role="dialog" aria-live="polite">
           <h2>{TC.places[fin.place - 1]}</h2>
           <p>{TC.fin[fin.place - 1]}</p>
+          <p className="course-petit">{texteHeurts(fin.heurts)}</p>
           <p className="course-gain">
             {fin.pieces > 0
               ? TC.gain.replace('{a}', String(fin.pieces)).replace('{b}', String(fin.xp))
@@ -271,6 +288,12 @@ export function Course({
       )}
     </div>
   );
+}
+
+/** Combien de bottes heurtées pendant la course (carte de fin). */
+function texteHeurts(n: number): string {
+  if (n === 0) return TC.sansFaute;
+  return n === 1 ? TC.uneBotte : TC.bottes.replace('{n}', String(n));
 }
 
 /** Un doigt qui montre le geste (dessin maison, pas d'émoji système). */
@@ -321,7 +344,13 @@ function SceneCourse({
   const camera = useThree((s) => s.camera);
   const invalider = useThree((s) => s.invalidate);
   const coureurs = useRef<(Group | null)[]>([]);
+  /** Le corps de chaque coureur : il saute et fait la culbute, l'ombre reste au sol. */
+  const corps = useRef<(Group | null)[]>([]);
   const fleurs = useRef<Map<number, Group>>(new Map());
+  const bottes = useRef<Map<number, Group>>(new Map());
+  const brins = useRef<Group>(null);
+  /** Hauteur montrée de Popcorn : un saut annulé redescend vite, sans à-coup. */
+  const hauteurVue = useRef(0);
   const c = palette.course;
   // La piste change à chaque manche : on redessine la scène arrêtée.
   useEffect(() => invalider(), [graine, invalider]);
@@ -333,20 +362,52 @@ function SceneCourse({
     const j = e.joueur;
     // Caméra derrière Popcorn, qui suit doucement son couloir.
     const cx = xScene(j.x) * 0.6;
-    camera.position.set(cx, 3.6, j.z - 5.2);
+    const choc = j.trebuche > 0 ? COURSE.trebuche.duree - j.trebuche : null;
+    const secousse =
+      choc !== null && choc < DUREE_SECOUSSE && !mouvementReduit
+        ? Math.sin(choc * 60) * 0.12 * (1 - choc / DUREE_SECOUSSE)
+        : 0;
+    camera.position.set(cx, 3.6 + secousse, j.z - 5.2);
     camera.lookAt(cx, 0, j.z + 5);
     const tous = [j, ...e.rivaux];
     tous.forEach((r, k) => {
       const g = coureurs.current[k];
-      if (!g) return;
-      const course = e.place === null && r.arrive === null && r.z > 0 ? 1 : 0;
+      const b = corps.current[k];
+      if (!g || !b) return;
+      const culbute = k === 0 ? choc : null;
+      const course = e.place === null && r.arrive === null && r.z > 0 && culbute === null ? 1 : 0;
       const bond = mouvementReduit ? 0 : Math.abs(Math.sin(t * 11 + k)) * 0.12 * course;
       // Les rivaux sautent tout seuls par-dessus le foin de leur couloir.
-      const saut =
-        k === 0 ? hauteurSaut(j) : sautRival(e, Math.round(r.x), r.z) * (mouvementReduit ? 0.5 : 1);
-      g.position.set(xScene(r.x), bond + saut, r.z);
+      let saut = sautRival(e, Math.round(r.x), r.z) * (mouvementReduit ? 0.5 : 1);
+      if (k === 0) {
+        hauteurVue.current = Math.max(hauteurSaut(j), hauteurVue.current - dt * 6);
+        saut = hauteurVue.current;
+      }
+      g.position.set(xScene(r.x), 0, r.z);
+      poserCorps(b, bond + saut, culbute, mouvementReduit);
     });
     for (const [id, f] of fleurs.current) f.visible = !e.ramasses.has(id);
+    for (const [id, f] of bottes.current) {
+      const quand = e.heurtes.get(id);
+      volerBotte(f, quand === undefined ? null : e.t - quand, mouvementReduit);
+    }
+    if (brins.current) {
+      const vole = choc !== null && choc < DUREE_BRINS && !mouvementReduit;
+      brins.current.visible = vole;
+      if (vole) {
+        brins.current.position.set(xScene(j.x), 0, j.z + 0.8);
+        brins.current.children.forEach((m, i) => {
+          const a = (i / NB_BRINS) * Math.PI * 2;
+          const loin = 0.3 + choc * (1 + (i % 3) * 0.5);
+          m.position.set(
+            Math.cos(a) * loin,
+            Math.max(0.05, 0.5 + choc * (2.4 + (i % 4) * 0.5) - choc * choc * 6),
+            Math.sin(a) * loin,
+          );
+          m.rotation.set(a + choc * 7, a, choc * 5);
+        });
+      }
+    }
   });
 
   const e0 = etat.current;
@@ -363,20 +424,25 @@ function SceneCourse({
         const p: [number, number, number] = [xScene(o.couloir), 0, o.z];
         if (o.genre === 'foin') {
           return (
-            <group key={`${graine}-${o.id}`} position={p}>
-              <mesh
-                geometry={GEO_FOIN}
-                material={matPelage(c.foin, c.corde)}
-                position={[0, 0.3, 0]}
-              />
-              {[-0.35, 0.35].map((x) => (
-                <mesh
-                  key={x}
-                  geometry={GEO_LIEN}
-                  material={mat(c.foinLien)}
-                  position={[x, 0.3, 0]}
-                />
-              ))}
+            <group
+              key={`${graine}-${o.id}`}
+              position={p}
+              ref={(g) => {
+                if (g) bottes.current.set(o.id, g);
+                else bottes.current.delete(o.id);
+              }}
+            >
+              <group position={[0, 0.3, 0]}>
+                <mesh geometry={GEO_FOIN} material={matPelage(c.foin, c.corde)} />
+                {[-0.35, 0.35].map((x) => (
+                  <mesh
+                    key={x}
+                    geometry={GEO_LIEN}
+                    material={mat(c.foinLien)}
+                    position={[x, 0, 0]}
+                  />
+                ))}
+              </group>
               <OmbreDouce c={palette.lumiere.ombre} s={[1.3, 0.8]} opacite={0.3} />
             </group>
           );
@@ -432,6 +498,13 @@ function SceneCourse({
         );
       })}
 
+      {/* Brins de foin qui volent quand Popcorn heurte une botte */}
+      <group ref={brins} visible={false}>
+        {Array.from({ length: NB_BRINS }, (_, i) => (
+          <mesh key={i} geometry={GEO_BRIN} material={mat(i % 2 ? c.foin : c.foinLien)} />
+        ))}
+      </group>
+
       {COUREURS.map((r, k) => (
         <group
           key={r.id}
@@ -439,12 +512,53 @@ function SceneCourse({
             coureurs.current[k] = g;
           }}
         >
-          <CochonModele graine={r.id} type={r.type} nom={r.nom} palette={palette} />
+          <group
+            ref={(g) => {
+              corps.current[k] = g;
+            }}
+          >
+            <CochonModele graine={r.id} type={r.type} nom={r.nom} palette={palette} />
+          </group>
           <OmbreDouce c={palette.lumiere.ombre} s={[0.9, 1.4]} opacite={0.35} />
         </group>
       ))}
     </>
   );
+}
+
+/** Durées des effets d'un choc (s) : secousse de la caméra, brins de foin, roulade, botte. */
+const DUREE_SECOUSSE = 0.35;
+const DUREE_BRINS = 0.9;
+const DUREE_ROULADE = 0.6;
+const DUREE_BOTTE = 0.8;
+const NB_BRINS = 10;
+/** Hauteur du centre d'un cochon d'Inde : il roule autour de lui-même. */
+const CENTRE_CORPS = 0.45;
+
+/** Pose le corps d'un coureur : en l'air, ou en pleine culbute (une roulade, puis il s'ébroue). */
+function poserCorps(b: Group, y: number, culbute: number | null, mouvementReduit: boolean) {
+  let roule = 0;
+  let ebroue = 0;
+  if (culbute !== null && !mouvementReduit) {
+    if (culbute < DUREE_ROULADE) roule = (culbute / DUREE_ROULADE) * Math.PI * 2;
+    else ebroue = Math.sin(culbute * 28) * 0.14;
+  }
+  b.rotation.set(roule, 0, ebroue);
+  b.position.set(0, y + CENTRE_CORPS * (1 - Math.cos(roule)), -CENTRE_CORPS * Math.sin(roule));
+}
+
+/**
+ * Une botte heurtée est projetée devant et disparaît, son ombre avec elle. `depuis` : temps depuis
+ * le choc (s), `null` si elle est intacte. Le groupe contient la botte, puis son ombre.
+ */
+function volerBotte(g: Group, depuis: number | null, mouvementReduit: boolean) {
+  const [botte, ombre] = g.children;
+  if (!botte || !ombre) return;
+  const d = depuis ?? 0;
+  botte.visible = depuis === null || (!mouvementReduit && d < DUREE_BOTTE);
+  botte.position.set(0, 0.3 + d * 4 - d * d * 5, d * 5);
+  botte.rotation.set(d * 6, 0, d * 2);
+  ombre.visible = depuis === null;
 }
 
 /** Hauteur du petit saut automatique d'un rival au-dessus du foin de son couloir. */
@@ -458,6 +572,7 @@ function sautRival(e: EtatCourse, couloir: number, z: number): number {
 }
 
 const GEO_FOIN = boite(1.2, 0.6, 0.7, 0.2, 4);
+const GEO_BRIN = boite(0.05, 0.05, 0.34, 0.02, 2);
 const GEO_LIEN = boite(0.06, 0.64, 0.74, 0.03, 2);
 const GEO_TUNNEL = (() => {
   const g = GEO.cylindre.clone();

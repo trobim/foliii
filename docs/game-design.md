@@ -811,7 +811,7 @@ Chaque niveau propose quelques quêtes :
 
 En plus des mini-défis d'action (section 6.3), des mini-jeux un peu plus longs :
 
-- ⭐ **Course de cochons d'Inde** dans un parcours de tunnels (prioritaire, choix du fils de Fabio)
+- ⭐ **Course de cochons d'Inde** dans un parcours de tunnels (prioritaire, choix du fils de Fabio). Course corsée (demande de Fabio, 25 décembre 2026) : heurter une botte de foin, même en plein saut, fait faire la culbute (élan perdu, 1,5 s presque à l'arrêt) ; certaines rangées barrent les trois couloirs ; tout accélère de 20 % jusqu'à l'arrivée. Réglages : `COURSE` dans `packages/content/src/course.ts`
 - ⭐ **Cache-cache** dans la paille (prioritaire, choix du fils de Fabio)
 - **Cueillette** au potager contre la montre
 
