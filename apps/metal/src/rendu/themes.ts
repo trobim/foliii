@@ -3,6 +3,7 @@ import type { Theme } from './decor';
 import { JARDIN } from './decorJardin';
 import { SURGELES } from './decorFrigo';
 import { GROTTE } from './decorGrotte';
+import { MARAIS } from './decorMarais';
 import { PIRATES } from './decorPirates';
 import { SERRE } from './decorSerre';
 import { TRAIN } from './decorTrain';
@@ -16,5 +17,6 @@ const THEMES: Partial<Record<NiveauMetal, Theme>> = {
   volcan: VOLCAN,
   train: TRAIN,
   pirates: PIRATES,
+  marais: MARAIS,
 };
 export const theme = (niveau: NiveauMetal): Theme => THEMES[niveau] ?? JARDIN;

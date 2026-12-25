@@ -20,6 +20,10 @@ import {
   POUTRE,
   TRAIN,
   PIRATES,
+  MARAIS,
+  FANTOME,
+  FLAMMECHE,
+  FOLLET,
   CAPITAINE,
   MATELOT,
   TONNEAU,
@@ -1100,6 +1104,115 @@ describe('les pirates', () => {
   });
 });
 
+describe('le marais', () => {
+  const VASE: Niveau = { ...VIDE, id: 'marais', plateformes: [] };
+  const pas = (m: Monde): number => m.evenements.filter((e) => e.type === 'aie').length;
+
+  it('un champignon ressort envoie bien plus haut qu’un saut, et le rend à chaque fois', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...VASE, ressorts: [300] });
+      m.joueur.x = 300;
+      m.joueur.y = SOL - 60;
+      let haut = SOL;
+      for (let i = 0; i < 200; i++) {
+        jouer(m, {}, 1);
+        haut = Math.min(haut, m.joueur.y);
+      }
+      expect(SOL - haut).toBeGreaterThan(176);
+    }
+  });
+
+  it('la citrouille attend sous terre sans rien risquer, prévient, puis sort sans blesser', () => {
+    const m = monde('popcorn', VASE);
+    m.joueur.x = 300;
+    const e = ajouterEnnemi(m, 'zombie', 700, SOL);
+    jouer(m, {}, 60);
+    expect(e.etat).toBe('enterre');
+    e.x = 310;
+    let coups = 0;
+    for (let i = 0; i < 40; i++) {
+      jouer(m, {}, 1);
+      coups += pas(m);
+    }
+    expect(e.etat).toBe('sort');
+    expect(coups).toBe(0);
+    jouer(m, { gauche: true }, 60);
+    expect(e.etat).toBe('marche');
+  });
+
+  it('la flammèche suit le héros, un tir l’éteint, et elle finit par s’éteindre seule', () => {
+    const lance = (tir: boolean): Monde => {
+      const m = monde('popcorn', VASE);
+      m.joueur.x = 200;
+      m.joueur.invincible = 9999;
+      const { vitesse, duree, vie } = FLAMMECHE;
+      const flamme = { vx: -vitesse, vy: 0, g: 0, reste: duree, vie };
+      ajouterTir(m, { type: 'flammeche', ami: false, x: 420, y: SOL - 34, ...flamme });
+      jouer(m, { tir }, 30);
+      return m;
+    };
+    const feux = (m: Monde): number => m.tirs.filter((t) => t.type === 'flammeche').length;
+    expect(feux(lance(true))).toBe(0);
+    const m = lance(false);
+    expect(feux(m)).toBe(1);
+    jouer(m, {}, FLAMMECHE.duree);
+    expect(feux(m)).toBe(0);
+  });
+
+  it('le follet se rallume de l’autre côté, jamais sur le héros ni hors de l’écran', () => {
+    for (const x of [80, 300, 700]) {
+      const m = monde('chocolat', VASE);
+      m.joueur.x = x;
+      const e = ajouterEnnemi(m, 'follet', x < 400 ? x + 150 : x - 150, SOL);
+      for (let i = 0; i < 900; i++) {
+        m.joueur.invincible = 99;
+        const avant = e.x;
+        jouer(m, {}, 1);
+        if (Math.abs(e.x - avant) < 20) continue;
+        expect(Math.abs(e.x - m.joueur.x)).toBeGreaterThan(FOLLET.distance / 3);
+        expect(e.x).toBeGreaterThan(m.camera);
+        expect(e.x).toBeLessThan(m.camera + m.largeurVue);
+      }
+    }
+  });
+
+  it('le lance-follets tourne tout seul vers le légume', () => {
+    const m = monde('popcorn', VASE);
+    m.joueur.x = 200;
+    m.joueur.invincible = 999;
+    m.joueur.fusil = 'follets';
+    m.joueur.resteFusil = DUREE_FUSIL;
+    const e = ajouterEnnemi(m, 'navet', 360, SOL - 90);
+    e.vx = 0;
+    const vie = e.vie;
+    const tirs = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      jouer(m, { tir: true }, 1);
+      for (const t of m.tirs) if (t.type === 'follets' && Math.abs(t.vy) > 0.5) tirs.add(t.id);
+    }
+    expect(tirs.size).toBeGreaterThan(0);
+    expect(e.vie).toBeLessThan(vie);
+  });
+
+  it('le Spectre d’Ail s’arrête au-dessus de sa cible assez longtemps pour qu’on s’écarte', () => {
+    const m = creerMonde('chocolat', { niveau: MARAIS, reprise: 5, graine: 3 });
+    let e = m.ennemis.find((x) => x.type === 'fantome');
+    let chutes = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      m.joueur.vie = HEROS.chocolat.vie;
+      e ??= m.ennemis.find((x) => x.type === 'fantome');
+      const fige = e?.etat === 'saute' && e.t > FANTOME.efface + FANTOME.suit;
+      // On court se mettre à l'abri dès que son ombre se fige, vers le milieu de l'écran.
+      const cote = e && e.x < m.camera + m.largeurVue / 2 ? 'droite' : 'gauche';
+      const avant = e?.etat;
+      jouer(m, !e ? { droite: true } : fige || e.etat === 'tombe' ? { [cote]: true } : {}, 1);
+      if (avant === 'tombe') expect(pas(m)).toBe(0);
+      if (avant === 'tombe' && e?.etat === 'pose') chutes++;
+    }
+    expect(chutes).toBeGreaterThan(2);
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
@@ -1108,6 +1221,7 @@ describe.each([
   ['volcan', VOLCAN],
   ['train', TRAIN],
   ['pirates', PIRATES],
+  ['marais', MARAIS],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.

@@ -53,6 +53,10 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   matelot: ['#8be04a', '#d3f58a', '#fff6dc', '#4fae2c'],
   canonnier: ['#e2b8f0', '#ffe9b8', '#c98ad8', '#9aa6b4'],
   capitaine: ['#8be04a', '#fff6dc', '#d3f58a', '#ffb84d'],
+  zombie: ['#ff8a2e', '#ffc23e', '#ffe08a', '#8be04a'],
+  vampire: ['#fff6dc', '#d8c2f0', '#ffe9b8', '#b48ae0'],
+  follet: ['#8ae8ff', '#e8ffff', '#4fb8e8', '#e2b8f0'],
+  fantome: ['#e8ffff', '#a8e4f0', '#fff6dc', '#8ab8e0'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -81,6 +85,10 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   matelot: 'matelot-aie',
   canonnier: 'canonnier-aie',
   capitaine: 'capitaine-epave',
+  zombie: 'zombie-aie',
+  vampire: 'vampire-aie',
+  follet: 'follet-aie',
+  fantome: 'fantome-epave',
 };
 const MAX = 420;
 
@@ -225,6 +233,9 @@ export class Particules {
         break;
       case 'plouf':
         this.jet(e.x, e.y, 26, 5.6, ['#e8ffff', '#7fd6cc', '#1c7a88']);
+        break;
+      case 'ressort':
+        this.jet(e.x, e.y, 16, 4, ['#8ae8ff', '#e8ffff', '#4f8af0'], 0.08);
         break;
       case 'saut':
       case 'atterrit':
