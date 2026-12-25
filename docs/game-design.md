@@ -364,7 +364,7 @@ Tous les chiffres vivent dans `packages/content` : `REPRODUCTION`, `RARETES`, `T
 | Comète    | Épique     | Espace  | Plus tard (silhouette)                   | Champignons exotiques | 0,3                       |
 | Liane     | Épique     | Jungle  | Plus tard (silhouette)                   | Légumes               | 0,5                       |
 
-Chaque type a aussi ses robes possibles (unicolore, bicolore, tricolore, agouti, masque, ceinture, rouan), ses teintes et une **description visuelle courte** pour le rendu Gemini puis Meshy (`TYPES[].visuel`). Pas d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces. Complétion du carnet = pages obtenues / 17, arrondi à l'entier inférieur (11 % au départ avec Popcorn et Chocolat).
+Chaque type a aussi ses robes possibles (unicolore, bicolore, tricolore, agouti, masque, ceinture, rouan), ses teintes et une **description visuelle courte** pour le rendu Gemini puis Meshy (`TYPES[].visuel`). Pas d'épi pointu (refusé par Fabio) : rosettes et couronne sont rondes et douces. Complétion du carnet = pages obtenues / 26 (17 + les 9 hybrides, 6.6), arrondi à l'entier inférieur (7 % au départ avec Popcorn et Chocolat).
 
 #### Les secrets du carnet (4, `RECETTES` dans le code)
 
@@ -398,7 +398,7 @@ Dans le carnet, les secrets non découverts s'affichent « ??? + ??? ». Un secr
 
 #### Critères d'acceptation (pour gameplay, interface, artiste-3d)
 
-- Une nouvelle ferme contient Popcorn (mâle, race d'héritage Américain) et Chocolat (femelle, Abyssin), adultes ; le carnet contient leurs deux pages dorées (11 %).
+- Une nouvelle ferme contient Popcorn (mâle, race d'héritage Américain) et Chocolat (femelle, Abyssin), adultes ; le carnet contient leurs deux pages dorées (7 %).
 - Une ancienne sauvegarde v1 devient v2 : Mimou → Popcorn, Poupi → Chocolat, besoins gardés, adultes, carnet initial Popcorn + Chocolat.
 - Plus d'action « Bébés » dans le menu du cochon ; le nid a trois états (plat, préparé ou doré, occupé) et ne donne aucune naissance sans avoir été préparé ; un nid préparé donne au plus une portée puis redevient plat.
 - Jamais de duo parent × enfant ni avec un parent commun ; le mâle et la femelle câlinés il y a moins de 10 min passent avant les plus contents ; même câlins + même graine + même heure → même duo et mêmes bébés.
@@ -411,12 +411,35 @@ Dans le carnet, les secrets non découverts s'affichent « ??? + ??? ». Un secr
 - Un toucher sur le nid occupé affiche « Chut, sieste au nid 💤 Bébés dans {n} min » (arrondi au-dessus) ou « moins d'une minute ».
 - Un bébé mesure 0,55 à la naissance et 1 à 20 min ; il devient adulte à 20 min, Piquou l'annonce.
 - Un nom accepté fait 2 à 12 lettres, sans chiffre ni espace, pas un nom de héros ni Piquou ; le dé propose un nom de `NOMS_BEBES`.
-- Le carnet affiche 17 pages, silhouettes « ??? » pour les types jamais obtenus, cadre à la couleur de la rareté, monde, nourriture préférée, nombre obtenu, pourcentage, et les 4 secrets dans l'onglet « Secrets du carnet » (« ??? + ??? » tant qu'ils ne sont pas découverts).
+- Le carnet affiche 26 pages (dont 9 hybrides, 6.6), silhouettes « ??? » pour les types jamais obtenus, cadre à la couleur de la rareté, monde, nourriture préférée, nombre obtenu, pourcentage, et les secrets (4 de la Prairie, 9 d'hybrides une fois la porte de glace ouverte) dans l'onglet « Secrets du carnet » (« ??? + ??? » tant qu'ils ne sont pas découverts).
 - Mini-défi raté (règle du 12/12) : le nid reste plat, aucune naissance ; l'écran de fin montre `rate` et les boutons « Rejouer » (`TEXTES.miniDefis.rejouer`, même défi, essais illimités) et « Passer » (Piquou : `nidPasReussi`). Un nid ne devient préparé qu'après une réussite, et il est alors doré (bonus × 1,25 et 50 % de bébé en plus).
 - Une vieille sauvegarde avec un nid « préparé » sans dorure le garde tel quel (sans bonus) jusqu'à la prochaine naissance.
 - Sauvegarde v2 chargée sans perte (migration v3 : nid absent → plat, nid occupé gardé).
 
 ---
+
+### 6.6 Les hybrides Neige × Prairie (demande de Fabio, 25 décembre 2026)
+
+**La règle pour un enfant :** « Fais dormir au nid un copain de la Neige (un Givre, ou Poupi) avec un cochon d'Inde de la ferme : le bébé peut naître mi-ferme, mi-glace. Il y en a un par race ! »
+
+Tout vit dans `packages/content/src/hybrides.ts`. Chaque hybride garde le poil et les couleurs de sa race, avec une couverture de givre bleu sur le dos.
+
+| Hybride    | Givre × …              | Rareté     | Chance par bébé |
+| ---------- | ---------------------- | ---------- | --------------- |
+| Granité    | Américain (ou Popcorn) | Rare       | 40 %            |
+| Bourrasque | Abyssin (ou Chocolat)  | Rare       | 40 %            |
+| Diadème    | Couronné               | Rare       | 40 %            |
+| Polaire    | Teddy                  | Rare       | 40 %            |
+| Mammouth   | Rex                    | Épique     | 30 %            |
+| Avalanche  | Péruvien               | Épique     | 30 %            |
+| Boréal     | Sheltie                | Épique     | 30 %            |
+| Glagla     | Skinny                 | Épique     | 30 %            |
+| Pépite     | Doré                   | Légendaire | 15 %            |
+
+- Le tirage surprise (6.5) passe d'abord ; sans hybride, le bébé suit l'héritage habituel (la race du parent de la ferme, le plus souvent).
+- Un hybride adulte compte au nid comme sa race de la ferme : avec un Givre d'une autre famille, il redonne le même hybride ; deux hybrides ensemble donnent des races de la ferme. La glace vient toujours de la Neige.
+- Carnet : 9 pages, sous le cadenas « Monde Neige, niveau 10 » tant que la porte est fermée. Leurs secrets n'apparaissent que porte ouverte, et disent « Givre + ??? » dès qu'on a un Givre.
+- Un hybride se confie aux villageois au prix de sa rareté (`MARCHE.prix`) et, bébé, s'offre à un copain. Les villageois n'en commandent pas.
 
 ## 7. Le carnet de collection
 
@@ -930,7 +953,7 @@ Quand il file, **ses flocons restent** : une seule piste à retrouver, puis on r
 
 **Poupi**, héros de la Neige, se cache dans la **grotte de glace**. Tant que moins de 2 Givre ont été adoptés (au total, `poupi.givreAvant`), un mur de glace la ferme (« On entend grignoter du foin… », puis « Adopte encore 1 Givre : ils connaissent le chemin de la grotte. »). Au 2e Givre, le mur fond. Le toucher lance **la glissade** : une course sur la glace à trois couloirs (moteur de « La course », `GLISSADE`), Popcorn contre Poupi tout seul. Tas de neige à sauter, glaçons à contourner (on ne les saute pas), foin et tremplins qui donnent de l'élan. Battu, sa jauge se remplit et il vient (`glissadePoupi`) ; perdu, rien ne change, on rejoue autant qu'on veut. Un robot parfait gagne environ 9 fois sur 10, un robot distrait 6 sur 10, et sans bouger on perd toujours. Il n'utilise pas le stock d'adoptions. Retrouvé : carte « **Poupi te fait confiance !** », il rejoint la ferme (jamais confié à un villageois, `MARCHE.jamaisConfies`), puis son **pouvoir de glace** gèle la mare en toboggan où glissent les Givre (rendu D). Ferme pleine : il attend dans la grotte, jauge pleine. **Une seule fois par partie**. Récompense : **+100 XP et 100 pièces**.
 
-**Le carnet.** Givre et Poupi ont `source: 'monde'` : ils **ne naissent jamais** à la ferme (la règle `naissable` de game-core exige `source: 'naissance'`). Un bébé d'un parent Givre a la race de l'autre parent ; deux parents Givre donnent un type commun ; Poupi n'a pas de race d'héritage. Les pages de la Neige ne s'obtiennent que par adoption, ce qui pousse à voyager (11.3). Tant que la porte est fermée, leur cadenas dit « Monde Neige, niveau 10 » ; porte ouverte, ce sont des pages « ??? » avec leur indice (« Des Givre sauvages se promènent au Mont Givre. »). `obtenable` passe à `true` pour `givre` et `poupi` dans la PR qui branche l'adoption dans le jeu (pas avant : le carnet afficherait des pages impossibles).
+**Le carnet.** Givre et Poupi ont `source: 'monde'` : ils **ne naissent jamais** à la ferme (la règle `naissable` de game-core exige `source: 'naissance'`). Un Givre et un cochon d'Inde de la ferme donnent des **hybrides** (6.6) ou la race de l'autre parent ; deux parents Givre donnent un type commun ; Poupi compte comme un Givre au nid. Les pages de la Neige ne s'obtiennent que par adoption, ce qui pousse à voyager (11.3). Tant que la porte est fermée, leur cadenas dit « Monde Neige, niveau 10 » ; porte ouverte, ce sont des pages « ??? » avec leur indice (« Des Givre sauvages se promènent au Mont Givre. »). `obtenable` passe à `true` pour `givre` et `poupi` dans la PR qui branche l'adoption dans le jeu (pas avant : le carnet afficherait des pages impossibles).
 
 **L'équilibre** :
 
@@ -997,9 +1020,9 @@ Quand il file, **ses flocons restent** : une seule piste à retrouver, puis on r
 | Plafond          | Valeur | Meilleur joueur honnête                                                                                     |
 | ---------------- | -----: | ----------------------------------------------------------------------------------------------------------- |
 | `xpParHeure`     |  1 000 | champion : 270 XP sur sa meilleure heure (médiane), 340 au plus ; borne théorique (tout au plus vite) : 825 |
-| `carnetParHeure` |     20 | champion : 7 pages au plus par les naissances ; cadeaux de 30 copains : 9 pages nouvelles d'un coup         |
+| `carnetParHeure` |     40 | champion : 7 pages au plus par les naissances ; cadeaux de 30 copains : 18 pages nouvelles d'un coup        |
 | `xpDepart`       |  2 000 | ferme jouée sans compte : 7 h de champion, plus de 10 h de jeu normal                                       |
-| `carnetDepart`   |     20 | plus que tout le carnet (17 pages)                                                                          |
+| `carnetDepart`   |     30 | plus que tout le carnet (26 pages)                                                                          |
 
 Le hors ligne ne fait jamais mieux que le jeu continu (une portée par nid, 3 villageois qui attendent au plus) et l'absence compte dans les heures écoulées. Un enfant honnête n'est donc jamais freiné, même en rafale. À relancer avec J6 (niveaux 6 à 10, nouveaux mondes).
 

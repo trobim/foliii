@@ -3,7 +3,13 @@
  * game-core décide (`etatNeige`, `messageGivre`, `agir`), ces fonctions choisissent seulement quoi
  * montrer et quand. Tous les chiffres viennent de NEIGE, tous les textes de TEXTES_NEIGE.
  */
-import { NEIGE, TEXTES_NEIGE, type OrigineId, type TypeCochon } from '@foliii/content';
+import {
+  NEIGE,
+  TEXTES_HYBRIDES,
+  TEXTES_NEIGE,
+  type OrigineId,
+  type TypeCochon,
+} from '@foliii/content';
 import {
   CIBLE_POUPI,
   neigeOuverte,
@@ -97,11 +103,11 @@ const aUnePorte = (origine: OrigineId) => origine === NEIGE.monde;
 
 /**
  * La page peut s'obtenir maintenant : les types de la ferme selon `obtenable`, ceux du monde
- * Neige dès que la porte de glace est ouverte (adoption au Mont Givre), quel que soit le drapeau
+ * Neige (et ses hybrides) dès que la porte de glace est ouverte, quel que soit le drapeau
  * `obtenable` du contenu.
  */
 export function obtenableMaintenant(type: TypeCochon, ferme: Ferme): boolean {
-  if (type.source === 'monde' && aUnePorte(type.origine)) return neigeOuverte(ferme);
+  if (type.source !== 'naissance' && aUnePorte(type.origine)) return neigeOuverte(ferme);
   return type.obtenable;
 }
 
@@ -117,5 +123,6 @@ export function cadenasMonde(origine: OrigineId, bientot: (o: OrigineId) => stri
 export function indiceNeige(type: TypeCochon): string | null {
   if (type.id === NEIGE.typeSauvage) return TEXTES_NEIGE.carnet.indiceGivre;
   if (type.id === NEIGE.poupi.type) return TEXTES_NEIGE.carnet.indicePoupi;
+  if (type.source === 'hybride') return TEXTES_HYBRIDES.indice;
   return null;
 }

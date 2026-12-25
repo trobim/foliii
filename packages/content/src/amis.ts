@@ -61,22 +61,22 @@ export const AMIS = {
    *   cadeaux reçus puis confiés aux villageois).
    * - Carnet : le champion remplit au plus 7 pages en une heure par les naissances (médiane 4).
    *   Mais ouvrir d'un coup les cadeaux de 30 copains peut remplir toutes les pages obtenables
-   *   (9 nouvelles en J5 : 11 obtenables moins Popcorn et Chocolat). 20 pages/h = ×2,2 cette
-   *   borne, ×2,9 le champion.
+   *   (18 nouvelles avec les hybrides : 20 obtenables moins Popcorn et Chocolat). 40 pages/h =
+   *   ×2,2 cette borne.
    * - Départ (ferme jouée sans compte, parfois des jours, avant d'en créer un) : 2 000 XP, soit
    *   7 h de champion (1 645 XP en 8 h en médiane) et plus de 10 h de jeu normal (565 XP en
-   *   3 h) ; 20 pages, plus que tout le carnet (17 pages). Au-delà, la ligne rattrape la ferme
+   *   3 h) ; 30 pages, plus que tout le carnet (26 pages). Au-delà, la ligne rattrape la ferme
    *   en 1 000 XP par heure d'horloge.
    * Garde-fou à prévoir dans game-core (`scoreClassement`) : ne compter que les pages qui
-   * existent dans TYPES, pour qu'une sauvegarde trafiquée ne dépasse jamais 17.
+   * existent dans TYPES, pour qu'une sauvegarde trafiquée ne dépasse jamais 26.
    * À relancer quand les chiffres du marché, des naissances ou du carnet changent (J6 :
    * niveaux 6 à 10, nouveaux mondes) : un test de content vérifie la marge.
    */
   plafonds: {
     xpParHeure: 1000,
-    carnetParHeure: 20,
+    carnetParHeure: 40,
     xpDepart: 2000,
-    carnetDepart: 20,
+    carnetDepart: 30,
   },
 } as const;
 

@@ -8,6 +8,10 @@ export const MAX = 100;
 
 export const borne = (v: number) => Math.min(MAX, Math.max(0, v));
 
+/** Ce type peut-il naître d'un duo de la ferme (race de la Prairie ou hybride) ? */
+export const naitALaFerme = (t: TypeCochon): boolean =>
+  t.source === 'naissance' || t.source === 'hybride';
+
 export function typeDe(id: TypeId): TypeCochon {
   const t = TYPES.find((x) => x.id === id);
   if (!t) throw new Error(`Type inconnu : ${id}`);

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { TYPES } from '@foliii/content';
+import { TYPES, TYPES_HYBRIDES } from '@foliii/content';
 import { agir, avancerFerme, creerFerme, type Ferme } from '@foliii/game-core';
 import {
   bientotMonde,
   cadenasPage,
   groupesVerrouilles,
   pageObtenable,
+  secretsVisibles,
   indicePageCachee,
   lireVues,
   precisionPage,
@@ -129,7 +130,9 @@ describe('J2+ et J7 : cadenas des mondes', () => {
     const ferme = creerFerme(T0);
     expect(cadenasPage('neige')).toBe('Monde Neige, niveau 10');
     const neige = groupesVerrouilles(pagesEnOrdre(ferme), ferme).find((g) => g.origine === 'neige');
-    expect(neige?.pages.map((p) => p.type.id).sort()).toEqual(['givre', 'poupi']);
+    expect(neige?.pages.map((p) => p.type.id).sort()).toEqual(
+      ['givre', 'poupi', ...TYPES_HYBRIDES.map((t) => t.id)].sort(),
+    );
   });
 
   it('porte ouverte : Givre et Poupi sont des pages cachées ordinaires, avec leur indice', () => {
@@ -146,6 +149,26 @@ describe('J2+ et J7 : cadenas des mondes', () => {
     expect(indicePageCachee(poupi.type)).toContain('grotte');
     // Les autres mondes gardent « bientôt ».
     expect(cadenasPage('volcan')).toBe('Monde Volcan, bientôt');
+  });
+
+  it('hybrides : secrets cachés porte fermée, puis « ??? + ??? », puis « Givre + ??? »', () => {
+    const hybrides = (f: Ferme) =>
+      secretsVisibles(f).filter((s) => s.recette.parents[0] === 'givre');
+    expect(hybrides(creerFerme(T0))).toEqual([]);
+    const ferme = niveau10();
+    expect(hybrides(ferme)).toHaveLength(TYPES_HYBRIDES.length);
+    expect(hybrides(ferme)[0]!.parentsConnus).toEqual([false, false]);
+    const avecGivre = {
+      ...ferme,
+      carnet: { ...ferme.carnet, types: { ...ferme.carnet.types, givre: 1 } },
+    };
+    expect(hybrides(avecGivre)[0]!.parentsConnus).toEqual([true, false]);
+    const trouve = {
+      ...avecGivre,
+      carnet: { ...avecGivre.carnet, recettes: ['givre+americain'] },
+    };
+    expect(hybrides(trouve)[0]!.parentsConnus).toEqual([true, true]);
+    expect(indicePageCachee(TYPES_HYBRIDES[0]!)).toContain('Neige');
   });
 
   it('un Givre adopté au Mont Givre : « Adopté au Mont Givre » sur sa fiche', () => {

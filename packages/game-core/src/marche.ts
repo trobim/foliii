@@ -18,7 +18,7 @@ import {
   type VillageoisId,
 } from '@foliii/content';
 import { appliquerBesoinsAuto, besoinsAuto } from './achats';
-import { HEURE, MINUTE, satisfaction, typeDe } from './etat';
+import { HEURE, MINUTE, naitALaFerme, satisfaction, typeDe } from './etat';
 import { avancerEnvies, envieDe, evenementsEnvie, intervalleEnvie, FLUX_ENVIES } from './envies';
 import { estSorteStock, stockDe } from './gardeManger';
 import { hasardNumero } from './hasard';
@@ -383,7 +383,7 @@ export function recompenseCommande(ferme: Ferme, villageoisId: VillageoisId): nu
 export function estHeros(cochon: Cochon): boolean {
   if (MARCHE.jamaisConfies.includes(cochon.type)) return true;
   if (cochon.adopteAu !== undefined) return false;
-  return typeDe(cochon.type).source !== 'naissance' || !cochon.parents;
+  return !naitALaFerme(typeDe(cochon.type)) || !cochon.parents;
 }
 
 /** Pourquoi un cochon d'Inde ne peut pas partir (= clés de TEXTES_MARCHE.refus). */

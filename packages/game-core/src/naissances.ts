@@ -10,7 +10,7 @@ import {
 } from '@foliii/content';
 import { capaciteCabane } from './achats';
 import { cleRecette } from './carnet';
-import { MINUTE, satisfaction, trouverCochon, typeDe } from './etat';
+import { MINUTE, naitALaFerme, satisfaction, trouverCochon, typeDe } from './etat';
 import { creerHasard } from './hasard';
 import { nomAuHasard } from './noms';
 import { aLeNid, avecNid, enSiesteAuNid, nidDe, nidsDe } from './nids';
@@ -30,7 +30,7 @@ const GESTATION_MS = REPRODUCTION.gestationMinutes * MINUTE;
 const PAUSE_MS = REPRODUCTION.pauseMinutes * MINUTE;
 const INVITATION_MS = REPRODUCTION.invitationCalinMinutes * MINUTE;
 
-/** Peut naître à la ferme en J2 (jamais un héros ni un type des mondes). */
+/** Peut naître par héritage ou par surprise (jamais un héros, un type des mondes ni un hybride). */
 const naissable = (id: TypeId) => {
   const t = typeDe(id);
   return t.obtenable && t.source === 'naissance';
@@ -198,7 +198,7 @@ export interface OptionsTirage {
   miniDefi: boolean;
 }
 
-/** Race qui compte pour l'héritage (Popcorn = Américain, Chocolat = Abyssin). */
+/** Race qui compte au nid (Popcorn = Américain, Poupi = Givre, un hybride = sa race de la ferme). */
 const raceHeritee = (id: TypeId): TypeId => typeDe(id).heritage ?? id;
 
 interface Branche {
@@ -251,7 +251,8 @@ function arbre(a: TypeId, b: TypeId, opts: OptionsTirage): Branche[] {
     (r) =>
       (r.parents[0] === ta && r.parents[1] === tb) || (r.parents[0] === tb && r.parents[1] === ta),
   );
-  if (recette && naissable(recette.resultat)) {
+  const resultat = recette && typeDe(recette.resultat);
+  if (recette && resultat?.obtenable && naitALaFerme(resultat)) {
     const p = reste * (recette.chance / 100);
     branches.push({ p, types: [recette.resultat], surprise: false, recette: cleRecette(recette) });
     reste -= p;

@@ -213,8 +213,10 @@ describe('types du carnet', () => {
     for (const h of HEROS) expect(type(h.id).origine).toBe(h.monde);
   });
 
-  it('une race d’héritage est une vraie race qui peut naître', () => {
-    for (const t of TYPES) if (t.heritage) expect(type(t.heritage).source).toBe('naissance');
+  it('une race d’héritage est une vraie race qui peut naître (Poupi compte comme un Givre)', () => {
+    for (const t of TYPES.filter((x) => x.heritage && x.id !== 'poupi'))
+      expect(type(t.heritage!).source, t.id).toBe('naissance');
+    expect(type('poupi').heritage).toBe('givre');
   });
 
   it('chaque type obtenable par naissance a un chemin : héritage, recette, autre commun ou surprise', () => {
@@ -233,10 +235,13 @@ describe('types du carnet', () => {
 describe('recettes', () => {
   const type = (id: string) => TYPES.find((t) => t.id === id);
 
-  it('3 ou 4 recettes, entre types existants qui peuvent naître, chances entre 0 et 100', () => {
-    expect(RECETTES.length).toBeGreaterThanOrEqual(3);
-    expect(RECETTES.length).toBeLessThanOrEqual(4);
-    for (const r of RECETTES) {
+  /** Les secrets de la Prairie (ceux des hybrides : hybrides.test.ts). */
+  const PRAIRIE = RECETTES.filter((r) => type(r.resultat)?.source !== 'hybride');
+
+  it('3 ou 4 recettes de la Prairie, entre types existants qui peuvent naître, chances entre 0 et 100', () => {
+    expect(PRAIRIE.length).toBeGreaterThanOrEqual(3);
+    expect(PRAIRIE.length).toBeLessThanOrEqual(4);
+    for (const r of PRAIRIE) {
       for (const p of r.parents) expect(type(p)?.source).toBe('naissance');
       expect(type(r.resultat)?.obtenable).toBe(true);
       expect(r.parents[0]).not.toBe(r.parents[1]);
