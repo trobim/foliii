@@ -201,7 +201,8 @@ describe('les niveaux sans fin', () => {
     // Preuve directe : le robot gagne une partie avec les coups donnés.
     expect(Math.min(...partiesDuRobot(niveau))).toBeLessThanOrEqual(niveau.coups);
     expect(niveau.coups).toBeLessThanOrEqual(38);
-  });
+    // Les tests de tous les jeux tournent ensemble : sur la CI, le robot peut dépasser 5 secondes.
+  }, 20_000);
   it('les mêmes gestes donnent la même partie', () => {
     const finir = () => {
       let p = commencer(creerNiveau(12));
