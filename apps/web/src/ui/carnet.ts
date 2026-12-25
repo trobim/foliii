@@ -1,5 +1,19 @@
-import { ORIGINES, RARETES, type OrigineId, type TypeCochon, type TypeId } from '@foliii/content';
-import { pagesCarnet, type Ferme, type PageCarnet } from '@foliii/game-core';
+import {
+  ORIGINES,
+  RARETES,
+  TYPES,
+  type OrigineId,
+  type TypeCochon,
+  type TypeId,
+} from '@foliii/content';
+import {
+  neigeOuverte,
+  pagesCarnet,
+  recettesCarnet,
+  type Ferme,
+  type PageCarnet,
+  type RecetteCarnet,
+} from '@foliii/game-core';
 import { remplir, TI } from './textes';
 import { TEXTES } from '@foliii/content';
 import { cadenasMonde, indiceNeige, obtenableMaintenant } from './neige';
@@ -89,4 +103,26 @@ export function groupesVerrouilles(
   }
   const ordre = Object.keys(ORIGINES);
   return groupes.sort((a, b) => ordre.indexOf(a.origine) - ordre.indexOf(b.origine));
+}
+
+/** Un secret du carnet, et les parents qu'on montre déjà (les autres restent « ??? »). */
+export interface SecretVisible extends RecetteCarnet {
+  parentsConnus: readonly boolean[];
+}
+
+const estHybride = (id: TypeId) => TYPES.find((t) => t.id === id)?.source === 'hybride';
+
+/**
+ * Les secrets à montrer : ceux des hybrides (Neige × Prairie) n'arrivent qu'avec la porte de
+ * glace ouverte, et dès qu'on a un Givre au carnet, leur parent Givre est écrit : « Givre + ??? ».
+ */
+export function secretsVisibles(ferme: Ferme): SecretVisible[] {
+  return recettesCarnet(ferme)
+    .filter((r) => r.decouverte || !estHybride(r.recette.resultat) || neigeOuverte(ferme))
+    .map((r) => ({
+      ...r,
+      parentsConnus: r.recette.parents.map(
+        (p) => r.decouverte || (p === 'givre' && (ferme.carnet.types.givre ?? 0) > 0),
+      ),
+    }));
 }

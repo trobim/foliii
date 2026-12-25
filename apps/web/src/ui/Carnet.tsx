@@ -4,6 +4,7 @@ import {
   NOURRITURES,
   ORIGINES,
   TEXTES,
+  TEINTES_GIVRE,
   TYPES,
   type TypeCochon,
   type TypeId,
@@ -12,7 +13,6 @@ import {
   cartesEnRoute,
   cartesRecues,
   completionCarnet,
-  recettesCarnet,
   remplirTexte,
   type Ferme,
   type PageCarnet,
@@ -21,6 +21,7 @@ import {
   cadenasPage,
   groupesVerrouilles,
   pageObtenable,
+  secretsVisibles,
   indicePageCachee,
   precisionPage,
   pagesEnOrdre,
@@ -58,6 +59,7 @@ export function Vignette({ type, obtenu }: { type: TypeCochon; obtenu: boolean }
         <>
           <path d="M40 15a16 15 0 0 1 15 14 16 12 0 0 1-12 12q-6-12-3-26z" fill={tache} />
           <circle cx="22" cy="40" r="4" fill={troisieme} opacity="0.8" />
+          {type.source === 'hybride' && <GivreVignette />}
         </>
       )}
       <ellipse
@@ -77,6 +79,20 @@ export function Vignette({ type, obtenu }: { type: TypeCochon; obtenu: boolean }
         </text>
       )}
     </svg>
+  );
+}
+
+/** Le givre d'un hybride sur sa vignette : une couverture de glace sur le dos, deux flocons. */
+function GivreVignette() {
+  return (
+    <>
+      <path
+        d="M22 14.5Q32 11.5 42 15.5 53 20 55.4 28 51 33 47 28.5 43 34 38 28 33 32 30 25 24 26 22 14.5z"
+        fill={TEINTES_GIVRE[0]}
+      />
+      <circle cx="34" cy="20" r="1.8" fill="#f6f2ea" />
+      <circle cx="44" cy="23" r="2.2" fill="#f6f2ea" />
+    </>
   );
 }
 
@@ -366,24 +382,27 @@ function Recettes({ ferme }: { ferme: Ferme }) {
   const nomType = (id: TypeId) => TYPES.find((t) => t.id === id);
   return (
     <ul className="carnet-recettes">
-      {recettesCarnet(ferme).map(({ recette, cle, decouverte }) => {
+      {secretsVisibles(ferme).map(({ recette, cle, decouverte, parentsConnus }) => {
         const [a, b] = recette.parents.map(nomType);
         const c = nomType(recette.resultat);
         if (!a || !b || !c) return null;
+        const [aConnu = false, bConnu = false] = parentsConnus;
+        const nomA = aConnu ? a.nom : TI.inconnu;
+        const nomB = bConnu ? b.nom : TI.inconnu;
         const texte = decouverte
           ? remplir(TI.recetteComplete, { a: a.nom, b: b.nom, c: c.nom })
-          : `${TI.recetteInconnue} = ${TI.inconnu}`;
+          : `${remplir(TI.recette, { a: nomA, b: nomB })} = ${TI.inconnu}`;
         return (
           <li key={cle} className={decouverte ? 'recette' : 'recette cachee'} aria-label={texte}>
             <span className="recette-parents" aria-hidden="true">
               <span className="recette-type">
-                <Vignette type={a} obtenu={decouverte} />
-                {decouverte ? a.nom : TI.inconnu}
+                <Vignette type={a} obtenu={aConnu} />
+                {nomA}
               </span>
               <span className="recette-signe">+</span>
               <span className="recette-type">
-                <Vignette type={b} obtenu={decouverte} />
-                {decouverte ? b.nom : TI.inconnu}
+                <Vignette type={b} obtenu={bConnu} />
+                {nomB}
               </span>
               <span className="recette-signe">=</span>
               <span className="recette-type resultat">
