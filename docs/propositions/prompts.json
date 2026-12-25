@@ -1,53 +1,75 @@
 {
- "contexte": "Art for an original video game: fluffy guinea pigs against an army of mutant vegetables, heavy metal attitude, over the top and funny, suitable for a 10-year-old. No blood, no gore, no humans, no skulls, no brand names, no real-world military or political insignia, no existing game characters or logos: everything is an original design.",
- "rendus": [
-  {
-   "id": "M2-1-train",
-   "ratio": "16:9",
-   "references": [
-    "look.png"
-   ],
-   "texte": "SCREENSHOT CONCEPT of a new level. THE RUNAWAY TRAIN: the action takes place ON THE ROOFS of a speeding steel freight train at sunset in a desert canyon, telegraph poles and red rock arches rushing by, a dark tunnel entrance far ahead, gaps between the wagons, one flat wagon carrying giant amplifiers. Enemies: angry green peas in goggles on a hand-pumped rail cart, and radishes in bandanas jumping between wagons. BOSS: the Potato Locomotive, a gigantic grumpy potato merged with a black steam engine, chimney hat, glowing furnace mouth, piston arms. Palette: burnt orange, dusty pink, teal shadows. Image 1 is another level of the SAME game: keep exactly its pixel art style, pixel size, camera (strict side view of a side-scrolling run-and-gun, full screenshot, wide landscape), character scale and density of scenery, but a completely different place and colours. The hero on the left is the white and blue-grey guinea pig of image 1 with the red bandana, spiked shoulder pads and multi-barrel popcorn cannon, firing popcorn to the right. The boss is on the right, big and funny. Several depth layers: sky, far scenery, middle scenery, action platforms, dark silhouettes in the close foreground. Splashes are vegetable puree, never red. No interface, no life bars, no text, no letters or logos anywhere, all amplifiers and signs are blank. 1990s arcade pixel art, crisp square pixels, strong dark outlines."
-  },
-  {
-   "id": "M2-2-pirates",
-   "ratio": "16:9",
-   "references": [
-    "look.png"
-   ],
-   "texte": "SCREENSHOT CONCEPT of a new level. THE PIRATE BAY: wooden pirate ships with torn sails and rope bridges in a stormy turquoise lagoon at dusk, waves between the decks, barrels, cannons, treasure chests of golden corn, palm island behind. Enemies: chilli peppers with small cutlasses and eye patches, and cucumbers in striped shirts swinging on ropes. BOSS: Captain Leek, a very tall leek pirate captain with a plumed hat and a hook, standing on his galleon whose cannons shoot onions. Palette: turquoise, deep blue, warm lantern gold. Image 1 is another level of the SAME game: keep exactly its pixel art style, pixel size, camera (strict side view of a side-scrolling run-and-gun, full screenshot, wide landscape), character scale and density of scenery, but a completely different place and colours. The hero on the left is the white and blue-grey guinea pig of image 1 with the red bandana, spiked shoulder pads and multi-barrel popcorn cannon, firing popcorn to the right. The boss is on the right, big and funny. Several depth layers: sky, far scenery, middle scenery, action platforms, dark silhouettes in the close foreground. Splashes are vegetable puree, never red. No interface, no life bars, no text, no letters or logos anywhere, all amplifiers and signs are blank. 1990s arcade pixel art, crisp square pixels, strong dark outlines."
-  },
-  {
-   "id": "M2-3-marais",
-   "ratio": "16:9",
-   "references": [
-    "look.png"
-   ],
-   "texte": "SCREENSHOT CONCEPT of a new level. THE HAUNTED SWAMP: a moonlit foggy swamp with crooked trees, wooden walkways, will-o'-the-wisps, giant glowing blue and violet mushrooms used as platforms, a crooked cabin with a lit window. Enemies: small eggplant bats with wings, and zombie-like sleepy pumpkins sprouts climbing out of the mud, cute rather than scary. BOSS: the Garlic Ghost, an enormous floating translucent garlic bulb with a mischievous grin, swirling cloves around it and rattling chains. Palette: midnight blue, violet, glowing cyan and pale green. Image 1 is another level of the SAME game: keep exactly its pixel art style, pixel size, camera (strict side view of a side-scrolling run-and-gun, full screenshot, wide landscape), character scale and density of scenery, but a completely different place and colours. The hero on the left is the white and blue-grey guinea pig of image 1 with the red bandana, spiked shoulder pads and multi-barrel popcorn cannon, firing popcorn to the right. The boss is on the right, big and funny. Several depth layers: sky, far scenery, middle scenery, action platforms, dark silhouettes in the close foreground. Splashes are vegetable puree, never red. No interface, no life bars, no text, no letters or logos anywhere, all amplifiers and signs are blank. 1990s arcade pixel art, crisp square pixels, strong dark outlines."
-  },
-  {
-   "id": "M2-4-ciel",
-   "ratio": "16:9",
-   "references": [
-    "look.png"
-   ],
-   "texte": "SCREENSHOT CONCEPT of a new level. THE SKY FORTRESS: riveted airships and floating steel platforms high above a sea of clouds in bright morning light, propellers, windsocks showing strong wind, hanging chains, a small red propeller plane parked on a deck. Enemies: broccoli with parachutes, and green beans riding small rockets. BOSS: Baron Artichoke, a giant armoured artichoke with a monocle and aviator scarf, in the cockpit of a huge baroque flying machine with leaf-shaped steel wings. Palette: sky blue, cream clouds, brass and red accents. Image 1 is another level of the SAME game: keep exactly its pixel art style, pixel size, camera (strict side view of a side-scrolling run-and-gun, full screenshot, wide landscape), character scale and density of scenery, but a completely different place and colours. The hero on the left is the white and blue-grey guinea pig of image 1 with the red bandana, spiked shoulder pads and multi-barrel popcorn cannon, firing popcorn to the right. The boss is on the right, big and funny. Several depth layers: sky, far scenery, middle scenery, action platforms, dark silhouettes in the close foreground. Splashes are vegetable puree, never red. No interface, no life bars, no text, no letters or logos anywhere, all amplifiers and signs are blank. 1990s arcade pixel art, crisp square pixels, strong dark outlines."
-  },
-  {
-   "id": "M2-5-usine",
-   "ratio": "16:9",
-   "references": [
-    "look.png"
-   ],
-   "texte": "SCREENSHOT CONCEPT of a new level. THE SOUP FACTORY: inside a huge industrial kitchen factory, conveyor belts, hydraulic crushers, giant copper pots boiling with green soup, pipes, steam, gears, warning lamps. Enemies: tomatoes in chef hats throwing ladles, and robot tin cans with leek legs. BOSS: the Mega Blender, a towering mechanical blender with an evil face, spinning blades in green soup and two whisk arms, driven by a tiny furious brussels sprout. Palette: copper, steel grey, acid green, warm lamp yellow. Image 1 is another level of the SAME game: keep exactly its pixel art style, pixel size, camera (strict side view of a side-scrolling run-and-gun, full screenshot, wide landscape), character scale and density of scenery, but a completely different place and colours. The hero on the left is the white and blue-grey guinea pig of image 1 with the red bandana, spiked shoulder pads and multi-barrel popcorn cannon, firing popcorn to the right. The boss is on the right, big and funny. Several depth layers: sky, far scenery, middle scenery, action platforms, dark silhouettes in the close foreground. Splashes are vegetable puree, never red. No interface, no life bars, no text, no letters or logos anywhere, all amplifiers and signs are blank. 1990s arcade pixel art, crisp square pixels, strong dark outlines."
-  },
-  {
-   "id": "M2-6-espace",
-   "ratio": "16:9",
-   "references": [
-    "look.png"
-   ],
-   "texte": "SCREENSHOT CONCEPT of a new level. THE SPACE STATION: a steel space station on a small moon with a huge ringed planet and stars behind the windows and domes, greenhouse domes, antennas, floating crates, the hero makes a huge low-gravity jump and wears a round glass helmet over the bandana. Enemies: carrots in space suits with jet packs, and little radish flying saucers. BOSS: Emperor Cabbage, a colossal purple cabbage on a floating throne with a glowing energy crown, layers of leaves opening like armour. Palette: deep violet, neon pink-free cyan, white steel, orange lights. Image 1 is another level of the SAME game: keep exactly its pixel art style, pixel size, camera (strict side view of a side-scrolling run-and-gun, full screenshot, wide landscape), character scale and density of scenery, but a completely different place and colours. The hero on the left is the white and blue-grey guinea pig of image 1 with the red bandana, spiked shoulder pads and multi-barrel popcorn cannon, firing popcorn to the right. The boss is on the right, big and funny. Several depth layers: sky, far scenery, middle scenery, action platforms, dark silhouettes in the close foreground. Splashes are vegetable puree, never red. No interface, no life bars, no text, no letters or logos anywhere, all amplifiers and signs are blank. 1990s arcade pixel art, crisp square pixels, strong dark outlines."
-  }
- ]
+  "contexte": "Art for an original video game: fluffy guinea pigs against an army of mutant vegetables, heavy metal attitude, over the top and funny, suitable for a 10-year-old. No blood, no gore, no humans, no skulls, no brand names, no readable text, no real-world military or political insignia, no existing game characters or logos: everything is an original design.",
+  "rendus": [
+    {
+      "id": "NS6-fond",
+      "ratio": "16:9",
+      "references": [
+        "look.png"
+      ],
+      "texte": "FAR BACKGROUND, opaque and full frame, for the parallax of a side-scrolling game: the desert of image 1 alone at sunset, a huge low sun, long flat-topped red mesas and one natural rock arch in the far distance, layered dusty clouds, tiny far cactus silhouettes at the bottom. Dusty orange, terracotta and dark teal shadows, muted, low contrast, so that the action in front stands out. No train, no rails, no characters, no poles, no foreground objects, no text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines, warm orange sunset rim light. No blur, no smooth gradients."
+    },
+    {
+      "id": "NS6-canyon",
+      "ratio": "16:9",
+      "references": [
+        "look.png"
+      ],
+      "texte": "PARALLAX LAYER for a side-scrolling game, side view, filling the whole width: a continuous row of tall red sandstone pillars, natural rock arches and mesas rising from a low continuous ridge of dark rocks and cactus along the bottom. The row touches the left and right edges with the same height so it repeats. The wide openings between and above the rocks show ONLY the flat magenta background. Dark brown-red and dark teal tones, low contrast. No train, no characters, no signs, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines, warm orange sunset rim light. No blur, no smooth gradients."
+    },
+    {
+      "id": "NS6-wagons",
+      "ratio": "16:9",
+      "references": [
+        "decor.png",
+        "look.png"
+      ],
+      "texte": "SCENERY SPRITE SHEET for a side-scrolling game set on the roofs of a RUNAWAY FREIGHT TRAIN crossing a red desert canyon at sunset. Same pixel art style and pixel size as image 1, same place as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All amplifiers, crates, signs and panels are completely blank, never any letters, scribbles, labels or digits. Exactly 10 OBJECTS STANDING ON THE WAGON ROOFS in 2 rows of 5. Row 1 (tall): (1) a wall of black guitar amplifiers with blank front panels tied down with chains; (2) a tall round wooden water tank on a steel frame; (3) a steel crane arm with a hook and chain; (4) a tall stack of wooden crates and barrels under a rope net; (5) a brakeman's cabin, a small wooden hut with a round chimney and a lit window. Row 2 (low): (6) a heap of black coal in a low steel tub; (7) a brass roof ventilator that turns; (8) a red signal lantern on a short post; (9) a roof hatch half open with golden light coming out; (10) three big rolled tarpaulins tied with rope. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines, warm orange sunset rim light. No blur, no smooth gradients."
+    },
+    {
+      "id": "NS6-voie",
+      "ratio": "16:9",
+      "references": [
+        "decor.png",
+        "look.png"
+      ],
+      "texte": "SCENERY SPRITE SHEET for a side-scrolling game set on the roofs of a RUNAWAY FREIGHT TRAIN crossing a red desert canyon at sunset. Same pixel art style and pixel size as image 1, same place as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All amplifiers, crates, signs and panels are completely blank, never any letters, scribbles, labels or digits. Exactly 10 TRACKSIDE OBJECTS rushing past in 2 rows of 5. Row 1 (tall): (1) a wooden telegraph pole with two cross arms, no wires; (2) a railway signal mast with two round lamps, one lit red; (3) a tall saguaro cactus with a tiny black metal spiked collar; (4) a tall water crane for steam engines with a hanging leather pipe; (5) an abandoned small wooden station front with a porch and a blank sign board. Row 2 (low): (6) a red boulder; (7) a round prickly cactus with flowers in orange; (8) a broken wagon wheel leaning on a rock; (9) a pile of wooden railway sleepers; (10) a tumbleweed. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines, warm orange sunset rim light. No blur, no smooth gradients."
+    },
+    {
+      "id": "NS6-sol",
+      "ratio": "16:9",
+      "references": [
+        "sol.png",
+        "look.png"
+      ],
+      "texte": "Edit image 1 into the GROUND STRIP of the train level of image 2, same framing, same flat horizontal top edge across the whole width at the same height, everything above it is empty magenta background: the strip is the long side of a freight wagon seen from the side: a flat riveted steel roof edge with a thin light line on top, under it reddish-brown wooden planks with vertical steel ribs and rivets at regular intervals, darker towards the bottom. Perfectly regular so it repeats seamlessly left to right. No doors, no wheels, no object standing on it, no snow, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines, warm orange sunset rim light. No blur, no smooth gradients."
+    },
+    {
+      "id": "NS6-ennemis",
+      "ratio": "4:3",
+      "references": [
+        "ennemis.png",
+        "look.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game, same style, same pixel size and same background as image 1, but THREE NEW vegetable enemies in the spirit of image 2. Strict side view, every character faces RIGHT. Exactly 3 rows of 4 poses, generously spaced, never touching, same size inside a row. Row 1, a RADISH BANDIT, a round red radish with leafy hair, a dark blue bandana over the mouth and a brown hat, thin legs, holding a rope lasso: running step A, running step B, leaping forward with both arms open, hit and dizzy. Row 2, two angry green PEAS in aviator goggles standing on a small steel HAND-PUMPED RAIL CART with four wheels: pumping with the left pea down, pumping with the right pea down, both peas leaning back while the cart brakes with sparks, hit and dizzy with the cart broken. Row 3, a PUMPKIN-COLOURED SWEET POTATO STOKER, long orange sweet potato with a flat cap, sooty face and a big shovel full of glowing coals: walking step A, shovel pulled back, shovel swung forward and empty, hit and dizzy. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+    },
+    {
+      "id": "NS6-boss",
+      "ratio": "4:3",
+      "references": [
+        "boss.png",
+        "look.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1. One single boss, the POTATO LOCOMOTIVE of image 2: a gigantic grumpy brown potato merged with a black steam engine, two chimneys through a small hat, a furnace door as mouth, steel cowcatcher in front, piston arms, big wheels. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching: (1) standing still, frowning; (2) both chimneys puffed up and red hot, eyes looking up; (3) furnace mouth wide open and glowing orange, WITHOUT any flame leaving it; (4) leaning back, wheels locked, piston arms pulled back, ready to charge; (5) furious, skin cracked and glowing orange, steam jets from the sides; (6) defeated, wheels fallen off, crossed eyes, white popcorn coming out of the chimneys. No rails, no tunnel, no wagons, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+    },
+    {
+      "id": "NS6-divers",
+      "ratio": "16:9",
+      "references": [
+        "divers.png",
+        "look.png"
+      ],
+      "texte": "SPRITE SHEET for a side-scrolling game set on a train, same pixel art style as image 1. Strict side view, generously spaced, never touching. Exactly 2 rows. Row 1, 5 objects: (1) a platform: one long horizontal wooden crate lid with steel corners and a flat top, hanging from two thick vertical iron chains; (2) a small flat rail wagon with four wheels and an empty flat top; (3) a barricade of stacked blank amplifiers, coal sacks and iron spikes one metre high; (4) a long heavy horizontal steel signal beam with yellow and black diagonal stripes and a round red lamp under each end; (5) one round glowing piece of coal. Row 2, 5 objects: (6) one steel wagon wheel, front view; (7) a steel wagon coupling with a hook and buffers, horizontal; (8) a black foreground silhouette of a cactus group; (9) a black foreground silhouette of a telegraph pole top with cross arms; (10) a black foreground silhouette of jagged desert rocks. The silhouettes are almost black with a faint orange edge light. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines, warm orange sunset rim light. No blur, no smooth gradients."
+    }
+  ]
 }
