@@ -428,6 +428,22 @@ header button {
 #titre-niveau.fait {
   color: var(--vert);
 }
+/* Tout le monde a mangé, il ne manque plus que ça. */
+#titre-niveau.manque {
+  background: #ffe08a;
+  border-color: #f0a01e;
+  animation: manque 1s ease-in-out infinite alternate;
+}
+@keyframes manque {
+  to {
+    transform: scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #titre-niveau.manque {
+    animation: none;
+  }
+}
 /* La flèche de l'espace : de quel côté le prochain coup va tomber. */
 .fleche {
   width: 20px;

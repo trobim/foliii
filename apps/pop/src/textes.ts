@@ -112,6 +112,7 @@ export const CRIS = {
   poupi: 'Coups gratuits !',
   miam: 'Miam !',
   festin: 'Festin !',
+  reste: (n: number): string => `Encore ${n} !`,
 } as const;
 
 export const MOTS = {

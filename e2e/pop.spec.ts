@@ -91,6 +91,20 @@ test('Popcorn Pop : chaque monde a sa façon de jouer', async ({ page }) => {
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Pop : tout le monde a mangé, le jeu montre ce qui reste', async ({ page }) => {
+  const mission = page.locator('#titre-niveau');
+  await page.goto('/pop/?niveau=12');
+  await bouton(page, 'OK').click();
+  await libre(page);
+  await expect(mission).not.toHaveClass(/manque/);
+  // Les ventres sont pleins : seules les pastèques empêchent de gagner.
+  await page.goto('/pop/?niveau=12&repus');
+  await bouton(page, 'OK').click();
+  await libre(page);
+  await expect(mission).toHaveClass(/manque/);
+  await page.screenshot({ path: 'test-results/pop-manque.png' });
+});
+
 test('Popcorn Pop : quitter pendant la fête ne perd pas la victoire', async ({ page }) => {
   test.slow();
   await page.goto('/pop/?robot');

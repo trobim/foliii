@@ -34,7 +34,8 @@ import {
 } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
-/** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
+/** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue,
+ * &repus commence avec tous les ventres pleins : il ne reste que la mission. */
 const adresseEssai = new URLSearchParams(location.search);
 const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || null;
 
@@ -80,12 +81,13 @@ function montrer(ecran: (typeof ecrans)[number]): void {
 }
 
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
-  compteurs({ coups, gel, reste, sens }) {
+  compteurs({ coups, gel, reste, sens, manque }) {
     const p = $('#coups');
     p.classList.toggle('gel', gel > 0);
     p.classList.toggle('peu', gel === 0 && coups <= 5);
     p.innerHTML = `<b>${gel > 0 ? gel : coups}</b> ${gel > 0 ? MOTS.gratuits : coups > 1 ? MOTS.coups : MOTS.coup}`;
     if (niveau?.mission) montrerMission(niveau.mission, reste, sens);
+    $('#titre-niveau').classList.toggle('manque', manque);
   },
   conclu,
   fini,
@@ -278,6 +280,8 @@ function voirPuzzle(): void {
 function lancer(numero: number): void {
   puzzle = null;
   niveau = prendre(numero);
+  if (essai && adresseEssai.has('repus'))
+    niveau = { ...niveau, convives: niveau.convives.map((c) => ({ ...c, tours: 0 })) };
   // Le suivant se fabrique pendant qu'on joue : pas d'attente après « Suivant ».
   preparer(numero + 1);
   const cadeau = essai || carteEssai ? [] : prendreCadeau(stockage, compte.joueurId);
