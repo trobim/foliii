@@ -178,7 +178,7 @@ function proposer(numero: number, essai: number): Niveau {
  * gagné : ses coups de réserve viennent des parties du robot, donc le niveau est gagnable.
  */
 export function creerNiveau(numero: number): Niveau {
-  const { coups, essaisRobot, marge, reussite } = RECETTE;
+  const { coups, essaisRobot, marge, margeMission, reussite } = RECETTE;
   const d = difficulte(numero);
   const part = reussite.facile + (reussite.dur - reussite.facile) * d;
   for (let essai = 0; ; essai++) {
@@ -186,7 +186,8 @@ export function creerNiveau(numero: number): Niveau {
     if (groupes(niveau.grille).length > 0 || coupsPossibles(niveau.grille).length === 0) continue;
     const essais = partiesDuRobot(niveau, essai).sort((a, b) => a - b);
     const juste = essais[Math.min(essaisRobot - 1, Math.floor(part * essaisRobot))]!;
-    const donnes = Math.round(juste * (marge.facile + (marge.dur - marge.facile) * d));
+    const plus = (niveau.mission && margeMission[niveau.mission]) || 1;
+    const donnes = Math.round(juste * plus * (marge.facile + (marge.dur - marge.facile) * d));
     if (donnes <= coups.max) return { ...niveau, coups: Math.max(coups.min, donnes) };
   }
 }

@@ -1,6 +1,8 @@
 import '@fontsource-variable/nunito';
 import './style.css';
+import { prendre, preparer } from './avance';
 import { prendreCadeau } from './cadeau';
+import { aExpliquer } from './consignes';
 import { Compte } from './compte';
 import { Carte } from './ecrans/carte';
 import { Classement, type Onglet } from './ecrans/classement';
@@ -10,11 +12,8 @@ import { Scene } from './jeu/scene';
 import {
   COUPS_GOUTER,
   coupsEnPlus,
-  creerNiveau,
   grainesGagnees,
   numeroPuzzle,
-  NIVEAUX_PAR_MONDE,
-  RECETTE,
   type Mission,
   type Niveau,
   type Partie,
@@ -153,6 +152,7 @@ function voirCarte(): void {
   montrer('carte');
   carte.montrer(vue());
   compter();
+  preparer(vue().niveau);
 }
 const vue = (): Progression =>
   carteEssai
@@ -253,6 +253,7 @@ function voirClassement(onglet: Onglet): void {
 function voirPuzzle(): void {
   const { etat } = compte;
   if (!etat) return;
+  preparer(numeroPuzzle(etat.jour));
   ouvrir(
     `${image('calendrier', 'vedette')}<h2>${MOTS.puzzle}</h2>
      <p>${etat.puzzle ? MOTS.puzzleScore(nombre.format(etat.puzzle)) : MOTS.puzzleTexte}</p>`,
@@ -264,35 +265,29 @@ function voirPuzzle(): void {
   );
 }
 
-/** Le niveau suivant se fabrique pendant qu'on joue : pas d'attente après « Suivant ». */
-let avance: Niveau | null = null;
-
 function lancer(numero: number): void {
   puzzle = null;
-  niveau = avance?.numero === numero ? avance : creerNiveau(numero);
-  setTimeout(() => {
-    if (niveau && !puzzle && avance?.numero !== niveau.numero + 1)
-      avance = creerNiveau(niveau.numero + 1);
-  }, 1500);
+  niveau = prendre(numero);
+  // Le suivant se fabrique pendant qu'on joue : pas d'attente après « Suivant ».
+  preparer(numero + 1);
   const cadeau = essai || carteEssai ? [] : prendreCadeau(stockage, compte.joueurId);
   entrer(niveau, `Niveau ${numero}`, essai ? 0 : coupsEnPlus(compte.progression, numero), cadeau);
   const neuf = numero === compte.progression.niveau || essai;
-  // La mission se dit en entrant dans un monde, et la toute première fois.
-  const entree = numero % NIVEAUX_PAR_MONDE === 1 || numero === RECETTE.apparait.pots;
-  expliquer([
-    ...unCadeau(cadeau),
-    ...(neuf && niveau.mission && (entree || essai) ? [MISSIONS_TEXTES[niveau.mission]] : []),
-    ...((neuf && NOUVEAUTES[numero]) || []),
-  ]);
+  expliquer([...unCadeau(cadeau), ...consigne(niveau), ...((neuf && NOUVEAUTES[numero]) || [])]);
 }
 function lancerPuzzle(jour: string): void {
   puzzle = jour;
   const numero = numeroPuzzle(jour);
-  niveau = niveau?.numero === numero ? niveau : creerNiveau(numero);
+  niveau = prendre(numero);
   entrer(niveau, MOTS.puzzle, 0);
   // Le puzzle visite tous les mondes, même ceux qu'on n'a pas encore atteints.
-  expliquer(niveau.mission && !compte.puzzleDe(jour) ? [MISSIONS_TEXTES[niveau.mission]] : []);
+  expliquer(consigne(niveau));
 }
+/** Ce qu'il y a à faire dans ce monde, dit une seule fois ; toujours sur un lien d'essai. */
+const consigne = ({ mission }: Niveau) =>
+  mission && (essai || aExpliquer(stockage, compte.joueurId, mission))
+    ? [MISSIONS_TEXTES[mission]]
+    : [];
 let titreNiveau = '';
 function entrer(
   n: Niveau,

@@ -200,6 +200,8 @@ test('Popcorn Pop : le puzzle du jour s’ouvre, et sans réseau on le dit', asy
   await bouton(page, 'Puzzle').click();
   await expect(page.getByText(/Ton meilleur score : 12.400/)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Jouer' }).click();
+  // Un monde encore jamais joué sur cet appareil : sa consigne d'abord.
+  await bouton(page, 'OK').click();
   // En haut, la mission du monde visité ; le titre se lit en pause.
   await expect(page.locator('#titre-niveau')).toHaveAttribute('aria-label', / : \d+$/);
   await page.screenshot({ path: 'test-results/pop-puzzle.png' });
@@ -225,6 +227,9 @@ test('Popcorn Pop : un goûter fait repartir une partie perdue', async ({ page }
   });
   await page.goto('/pop/?robot');
   await bouton(page, 'Niveau 49').click();
+  // Première partie au volcan sur cet appareil : sa consigne se lit une fois.
+  await expect(page.getByRole('dialog')).toContainText('maïs');
+  await bouton(page, 'OK').click();
   await expect(bouton(page, 'Goûter (1)')).toBeVisible({ timeout: 60_000 });
   // Sans réseau : on le dit, et « Retour » ramène au choix, pas à un plateau figé.
   await page.route('**/api/pop/gouter', (route) => route.abort());

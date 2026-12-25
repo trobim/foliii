@@ -84,7 +84,7 @@ export const RECETTE = {
     glace: { min: 4, max: 13 },
     grains: { min: 3, max: 6 },
     lianes: { min: 3, max: 9 },
-    etoiles: { min: 2, max: 4 },
+    etoiles: { min: 2, max: 3 },
   },
   /** Les lianes repoussent, mais jamais plus de tant au-delà du départ. */
   lianesEnPlus: 3,
@@ -96,6 +96,8 @@ export const RECETTE = {
   reussite: { facile: 0.95, dur: 0.6 },
   /** Un enfant cherche plus longtemps que le robot : une marge sur les coups. */
   marge: { facile: 1.3, dur: 1.08 },
+  /** Ces missions tiennent plus à la chance : encore un peu de marge. */
+  margeMission: { pasteques: 1.12, etoiles: 1.25 } as Partial<Record<Mission, number>>,
   coups: { min: 12, max: 38 },
   essaisRobot: 13,
 } as const;
