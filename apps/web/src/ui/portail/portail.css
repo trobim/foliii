@@ -263,6 +263,181 @@
   fill: var(--couleur-creme-fonce);
 }
 
+/* ---------- Champions Foliii : la tuile, puis la course (rendu « B, la course ») ---------- */
+
+.tuile-champions {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 88px;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  background: linear-gradient(180deg, var(--couleur-or-haut), var(--couleur-or-bas));
+  border: 3px solid var(--couleur-blanc);
+  box-shadow:
+    inset 0 -5px 0 var(--couleur-or-bord),
+    var(--ombre-douce);
+}
+
+.tuile-champions-trophee {
+  width: 46px;
+  height: 46px;
+}
+
+/* Le même plein écran que le courrier de la ferme, sur le ciel de la page des jeux. */
+.champions {
+  background: linear-gradient(180deg, #a9ddeb 0%, #cfe3ea 45%, #f7ecd8 100%);
+}
+
+.champions .courrier-contenu {
+  width: min(100%, 620px);
+}
+
+.champions-mot {
+  display: grid;
+  justify-items: center;
+  gap: var(--espace-3);
+  margin: var(--espace-2) 0 0;
+  padding: var(--espace-4);
+  font-size: var(--texte-normal);
+  line-height: 1.3;
+  text-align: center;
+  background: var(--couleur-creme);
+  border-radius: var(--rayon-2);
+}
+
+.champions-mot p,
+.champions-regle p {
+  margin: 0;
+}
+
+.champions-course {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: var(--espace-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.couloir {
+  padding: var(--espace-2) var(--espace-4) var(--espace-4);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: 24px;
+  box-shadow: var(--ombre-douce);
+}
+
+.couloir.moi {
+  background: var(--couleur-choisi-fond);
+  border-color: var(--couleur-choisi-bord);
+}
+
+.couloir-haut {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: 36px;
+}
+
+.couloir-trophee {
+  width: 32px;
+  height: 32px;
+}
+
+.couloir-total {
+  margin-left: auto;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.couloir-piste {
+  --coureur: 54px;
+  height: 36px;
+  margin-top: 6px;
+  background: var(--couleur-barre-fond);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+}
+
+/* Le chemin finit sous le milieu du coureur : au départ comme à l'arrivée, il reste sur la piste. */
+.couloir-chemin {
+  position: relative;
+  display: flex;
+  width: calc((100% - var(--coureur)) * var(--avance) + var(--coureur) / 2);
+  height: 100%;
+  padding-right: calc(var(--coureur) / 2);
+  border-radius: var(--rayon-rond) 0 0 var(--rayon-rond);
+  box-shadow: inset 0 -4px 0 rgba(74, 59, 44, 0.18);
+}
+
+.couloir-part {
+  display: grid;
+  flex-basis: 0;
+  place-items: center;
+  min-width: 0;
+  box-shadow: inset 0 -4px 0 rgba(74, 59, 44, 0.18);
+}
+
+.couloir-part:first-child {
+  border-radius: var(--rayon-rond) 0 0 var(--rayon-rond);
+}
+
+.jeu-couleur-farm {
+  background-color: #8ab933;
+}
+
+.jeu-couleur-metal {
+  background-color: #d4581a;
+}
+
+.jeu-couleur-pop {
+  background-color: #ef8fb0;
+}
+
+.couloir-coureur {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--coureur) / -2);
+  width: var(--coureur);
+  height: var(--coureur);
+  transform: translateY(-52%);
+}
+
+.champions-icone {
+  display: block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--couleur-blanc);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(74, 59, 44, 0.3);
+}
+
+.champions-regle {
+  padding: var(--espace-3);
+  font-size: var(--texte-petit);
+  font-weight: 800;
+  text-align: center;
+  background: rgba(255, 250, 240, 0.8);
+  border-radius: var(--rayon-2);
+}
+
+.champions-regle ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px var(--espace-3);
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.champions-regle li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-1);
+}
+
 /* ---------- Cadeau du jour ---------- */
 
 .cadeau-bouton {

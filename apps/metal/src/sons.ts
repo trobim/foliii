@@ -131,6 +131,18 @@ const CIEL: Riff = {
   caisse: [4, 12],
   grosse: [0, 2, 3, 6, 8, 10, 11, 14],
 };
+/** L'espace : lent et large comme un orgue, avec des arpèges qui clignotent au-dessus. */
+const ESPACE: Riff = {
+  double: 60 / 136 / 4,
+  notes: [
+    ...[0, 12, 15, 19, 0, 12, 15, 19, 0, 12, 15, 22, 0, 12, 19, 15],
+    ...[-4, 8, 12, 15, -4, 8, 12, 15, -4, 8, 12, 20, -4, 8, 15, 12],
+    ...[-7, 5, 8, 12, -7, 5, 8, 12, -7, 5, 8, 17, -7, 5, 12, 8],
+    ...[-5, 7, 11, 14, -5, 7, 11, 14, -5, null, -5, null, -1, null, 2, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 6, 8, 10, 14],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -153,6 +165,7 @@ const RIFFS = {
   marais: MARAIS,
   usine: USINE,
   ciel: CIEL,
+  espace: ESPACE,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -342,10 +355,15 @@ export class Sons {
             'soupe',
             'cle',
             'bombe',
+            'orbe',
+            'meteorite',
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
-        else {
+        else if (e.quoi === 'laser') {
+          this.onde('sawtooth', 1200, 180, t, 0.3, 0.2, s);
+          this.onde('sine', 600, 90, t, 0.3, 0.2, s);
+        } else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
           this.souffle(t, 0.2, 700, 0.5, s);
         }
@@ -407,6 +425,10 @@ export class Sons {
         // Pouf.
         this.souffle(t, 0.3, 900, 0.5, s, 'lowpass', 260);
         this.onde('sine', 160, 480, t, 0.18, 0.3, s);
+        break;
+      case 'champ':
+        this.onde('sine', 240, 900, t, 0.24, 0.3, s);
+        this.onde('square', 120, 420, t, 0.18, 0.1, s);
         break;
       case 'decolle':
         // Le moteur tousse, puis prend ses tours.
@@ -479,6 +501,7 @@ export class Sons {
     else if (fusil === 'flammes') this.souffle(t, 0.14, 1300, 0.28, s, 'bandpass', 420);
     else if (fusil === 'guitare')
       this.accord([12, 15, 17, 19][Math.floor(Math.random() * 4)]!, t, 0.12, 0.55);
+    else if (fusil === 'laser') this.onde('sawtooth', 1500, 320, t, 0.12, 0.13, s);
     else if (fusil === 'fusees') this.souffle(t, 0.26, 1400, 0.4, s, 'bandpass', 420);
     else if (fusil === 'conserve') this.onde('triangle', 900, 260, t, 0.12, 0.26, s);
     else if (fusil === 'givre') this.onde('sine', 2400, 1300, t, 0.12, 0.14, s);

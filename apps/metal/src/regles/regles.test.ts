@@ -23,6 +23,12 @@ import {
   MARAIS,
   USINE,
   CIEL,
+  ESPACE,
+  EMPEREUR,
+  LASER,
+  PLAFOND,
+  ROBOT,
+  SOUCOUPE,
   ARTICHAUT,
   AVION,
   HARICOT,
@@ -1660,6 +1666,175 @@ describe('la forteresse du ciel', () => {
   });
 });
 
+describe('la station de l’Empereur', () => {
+  const STATION: Niveau = {
+    ...VIDE,
+    id: 'espace',
+    trou: 'espace',
+    gravite: 0.5,
+    plateformes: [],
+  };
+
+  it('on saute deux fois plus haut que sur Terre, sans sortir de l’écran', () => {
+    const sommet = (heros: Heros, niveau: Niveau, doubler: boolean): number => {
+      const m = monde(heros, niveau);
+      let haut: number = SOL;
+      for (let i = 0; i < 160; i++) {
+        jouer(m, { saut: i === 0 || (doubler && i === 40) }, 1);
+        haut = Math.min(haut, m.joueur.y);
+      }
+      expect(m.joueur.y).toBe(SOL);
+      return SOL - haut;
+    };
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const terre = { ...STATION, gravite: 1 };
+      expect(sommet(heros, STATION, false)).toBeGreaterThan(sommet(heros, terre, false) * 1.8);
+    }
+    expect(sommet('popcorn', STATION, true)).toBeCloseTo(SOL - PLAFOND);
+  });
+
+  it('le champ de force rend les deux héros à la station', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...STATION, boue: [{ x: 300, l: 160 }] });
+      m.joueur.x = 290;
+      const vus = new Set<string>();
+      for (let i = 0; i < 260; i++) {
+        jouer(m, { droite: true }, 1);
+        for (const e of m.evenements) vus.add(e.type);
+      }
+      expect(vus).toContain('champ');
+      expect(m.joueur.x).toBeGreaterThan(460);
+      expect(m.phase).toBe('jeu');
+    }
+  });
+
+  it('la barrière d’énergie brûle jusqu’au plafond, puis laisse passer', () => {
+    const m = monde('popcorn', { ...STATION, barrieres: [{ x: 300, decalage: 0 }] });
+    Object.assign(m.joueur, { x: 300, y: 90, invincible: 0 });
+    jouer(m, {}, 1);
+    expect(pas(m)).toBe(0);
+    m.t = FLAMME.periode - FLAMME.duree;
+    m.joueur.y = 90;
+    jouer(m, {}, 1);
+    expect(pas(m)).toBe(1);
+  });
+
+  it('le laser du robot prévient, se saute, et s’éteint avec lui', () => {
+    for (const saute of [true, false]) {
+      const m = monde('chocolat', STATION);
+      m.joueur.x = 200;
+      m.joueur.invincible = 0;
+      const e = ajouterEnnemi(m, 'robot', 420, SOL);
+      Object.assign(e, { etat: 'lance', dir: -1 });
+      let coups = 0;
+      for (let i = 0; i < ROBOT.visee + LASER.duree + 4; i++) {
+        jouer(m, { saut: saute && i === ROBOT.visee - 12 }, 1);
+        if (i < ROBOT.visee - 1) expect(pas(m)).toBe(0);
+        coups += pas(m);
+      }
+      expect(coups).toBe(saute ? 0 : 1);
+    }
+    const m = monde('chocolat', STATION);
+    m.joueur.x = 200;
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'robot', 420, SOL);
+    Object.assign(e, { etat: 'lance', dir: -1 });
+    jouer(m, {}, ROBOT.visee - 2);
+    frapper(m, e, 99);
+    jouer(m, {}, 60);
+    expect(m.joueur.vie).toBe(HEROS.chocolat.vie);
+  });
+
+  it('le rayon de la soucoupe s’évite en marchant dès qu’elle s’arrête', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, STATION);
+      m.joueur.x = 300;
+      m.joueur.invincible = 0;
+      const e = ajouterEnnemi(m, 'soucoupe', 300);
+      let rayons = 0;
+      for (let i = 0; i < 700; i++) {
+        const fuit = e.etat === 'lance' && Math.abs(m.joueur.x - e.x) < 40;
+        jouer(m, { droite: fuit && m.joueur.x < 560, gauche: fuit && m.joueur.x >= 560 }, 1);
+        if (e.etat === 'lance' && e.t === SOUCOUPE.visee) rayons++;
+        expect(pas(m), heros).toBe(0);
+      }
+      expect(rayons).toBeGreaterThan(1);
+    }
+  });
+
+  it('l’Empereur en boule ne craint rien, se saute à l’aller et au retour, puis a le tournis', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...STATION, longueur: 640 });
+      const e = ajouterEnnemi(m, 'empereur', m.largeurVue - 84, SOL - 1);
+      e.etat = 'charge';
+      m.joueur.x = 280;
+      m.joueur.invincible = 0;
+      frapper(m, e, 50);
+      expect(e.vie).toBe(e.vieMax);
+      for (let i = 0; i < 400 && (e.etat as string) !== 'pose'; i++) {
+        const vers = (m.joueur.x - e.x) * e.vx;
+        jouer(m, { saut: vers > 0 && Math.abs(m.joueur.x - e.x) < 116 }, 1);
+        expect(pas(m), heros).toBe(0);
+      }
+      expect(e.etat).toBe('pose');
+      frapper(m, e, 10);
+      expect(e.vieMax - e.vie).toBe(10 * EMPEREUR.tournisMal);
+    }
+  });
+
+  it('l’Empereur flotte, mais on ne passe pas derrière lui', () => {
+    const m = monde('popcorn', { ...STATION, longueur: 640 });
+    const e = ajouterEnnemi(m, 'empereur', m.largeurVue - 84, SOL - EMPEREUR.repose);
+    e.etat = 'attente';
+    m.joueur.x = 420;
+    for (let i = 0; i < 40; i++) {
+      jouer(m, { droite: true }, 1);
+      expect(m.joueur.x).toBeLessThan(e.x - 60);
+    }
+    expect(m.joueur.x).toBeGreaterThan(460);
+  });
+
+  it('ses deux lasers : on saute celui du bas, on reste par terre sous celui du haut', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...STATION, longueur: 640 });
+      const e = ajouterEnnemi(m, 'empereur', m.largeurVue - 84, SOL - EMPEREUR.repose);
+      e.etat = 'canon';
+      m.joueur.x = 250;
+      m.joueur.invincible = 0;
+      let tirs = 0;
+      for (let i = 0; i < EMPEREUR.ecartLasers * 2 - 32; i++) {
+        jouer(m, { saut: i === EMPEREUR.signal - 14 }, 1);
+        tirs += m.evenements.filter((v) => v.type === 'tirEnnemi').length;
+        expect(pas(m), heros).toBe(0);
+      }
+      expect(tirs).toBe(2);
+    }
+  });
+
+  it('un tir éteint ses orbes', () => {
+    const m = monde('popcorn', STATION);
+    m.joueur.x = 100;
+    const orbe = { vx: -2, vy: 0, g: 0, reste: 200, vie: 1 };
+    ajouterTir(m, { type: 'orbe', ami: false, x: 260, y: SOL - 25, ...orbe });
+    jouer(m, { tir: true }, 40);
+    expect(m.tirs.filter((t) => t.type === 'orbe')).toEqual([]);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie);
+  });
+
+  it('le canon laser traverse toute la file', () => {
+    const m = monde('popcorn', STATION);
+    m.joueur.x = 100;
+    m.joueur.invincible = 999;
+    m.joueur.fusil = 'laser';
+    m.joueur.resteFusil = DUREE_FUSIL;
+    const cibles = [240, 320, 400].map((x) => ajouterEnnemi(m, 'navet', x, SOL));
+    for (const e of cibles) e.gele = 9999;
+    jouer(m, { tir: true }, 1);
+    jouer(m, {}, 40);
+    expect(cibles.map((e) => e.vieMax - e.vie)).toEqual([3, 3, 3]);
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
@@ -1671,6 +1846,7 @@ describe.each([
   ['marais', MARAIS],
   ['usine', USINE],
   ['ciel', CIEL],
+  ['espace', ESPACE],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.
@@ -1721,7 +1897,11 @@ describe.each([
       expect(niveau.boue.some((b) => r > b.x && r < b.x + b.l)).toBe(false);
       expect(niveau.obstacles.some((o) => Math.abs(o.x - r) < 32)).toBe(false);
       expect((niveau.stalactites ?? []).some((x) => Math.abs(x - r) < 60)).toBe(false);
-      expect((niveau.flammes ?? []).some((f) => Math.abs(f.x - r) < 60)).toBe(false);
+      expect(
+        [...(niveau.flammes ?? []), ...(niveau.barrieres ?? [])].some(
+          (f) => Math.abs(f.x - r) < 60,
+        ),
+      ).toBe(false);
     }
   });
 });

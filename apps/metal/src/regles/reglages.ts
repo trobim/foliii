@@ -43,7 +43,11 @@ export type TypeEnnemi =
   | 'para'
   | 'haricot'
   | 'mecano'
-  | 'artichaut';
+  | 'artichaut'
+  | 'astro'
+  | 'soucoupe'
+  | 'robot'
+  | 'empereur';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -141,7 +145,8 @@ export type Fusil =
   | 'canon'
   | 'follets'
   | 'conserve'
-  | 'fusees';
+  | 'fusees'
+  | 'laser';
 export const FUSILS = {
   pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
   flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
@@ -155,6 +160,7 @@ export const FUSILS = {
   canon: { cadence: 25, vitesse: 6.6, degats: 5, reste: 100, eventail: [0] },
   conserve: { cadence: 19, vitesse: 6, degats: 4, reste: 130, eventail: [0] },
   fusees: { cadence: 30, vitesse: 4.4, degats: 3, reste: 80, eventail: [-0.17, 0, 0.17] },
+  laser: { cadence: 14, vitesse: 14, degats: 3, reste: 60, eventail: [0] },
 } as const satisfies Record<
   Fusil,
   { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
@@ -239,6 +245,10 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   haricot: { vie: 8, l: 44, h: 36, points: 360, ecrous: 3, fusil: 'fusees' },
   mecano: { vie: 10, l: 34, h: 48, points: 340, ecrous: 2, fusil: 'fusees' },
   artichaut: { vie: 860, l: 100, h: 92, points: 50000, boss: { garde: 70 } },
+  astro: { vie: 9, l: 28, h: 52, points: 360, ecrous: 2, fusil: 'fusees' },
+  soucoupe: { vie: 9, l: 40, h: 42, points: 380, ecrous: 3, fusil: 'laser' },
+  robot: { vie: 12, l: 34, h: 52, points: 400, ecrous: 3, fusil: 'laser' },
+  empereur: { vie: 900, l: 80, h: 110, points: 60000, boss: { garde: 68 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -615,6 +625,50 @@ export const SOUFFLE = { l: 24, h: 200, pousse: 0.95, max: 4.6 };
 export const NUAGE = { rebond: 8 };
 /** Là où le vent ne gêne que les sauts, il en reste un peu par terre. */
 export const VENT_AU_SOL = 0.25;
+/** Elle court, se tasse, puis son jetpack l'emporte jusqu'au héros. */
+export const ASTRO = { vitesse: 1.7, portee: 220, elan: 30, saut: 5.2, repos: 54 };
+/** Une ligne montre où passera un rayon ; puis il brûle `duree` pas, sur deux fois `epais`. */
+export const LASER = { duree: 24, epais: 5 };
+export const SOUCOUPE = {
+  altitude: 156,
+  vitesse: 2.2,
+  portee: 26,
+  pause: 70,
+  visee: 44,
+};
+export const ROBOT = {
+  vitesse: 1,
+  distance: 210,
+  portee: 460,
+  pause: 95,
+  visee: 48,
+  /** Hauteur de son canon : on saute par-dessus son laser. */
+  canon: 26,
+};
+/** Les orbes de l'Empereur suivent doucement le héros ; un tir les éteint. */
+export const ORBE = { vitesse: 2.1, virage: 0.026, duree: 250, vie: 1 };
+export const EMPEREUR = {
+  repos: 46,
+  visee: 45,
+  recul: 1.7,
+  repose: 14,
+  ecartOrbes: 26,
+  ecartMeteores: 19,
+  /** Ses lasers, un en bas puis un en haut : entre les deux, on a le temps de retomber. */
+  signal: 50,
+  ecartLasers: 118,
+  laserBas: 20,
+  laserHaut: 70,
+  /** En boule, il roule jusqu'au bord et revient ; puis il a le tournis, et plus mal. */
+  roule: 4.3,
+  boule: { l: 76, h: 86 },
+  tournis: 84,
+  tournisMal: 1.6,
+};
+/** Le champ de force rend le héros à la station. */
+export const CHAMP = { rebond: 5.8 };
+/** Le plafond de la station : on s'y cogne tout doucement. */
+export const PLAFOND = 56;
 /** Les champignons ressorts : on retombe dessus, on s'envole. */
 export const RESSORT = { rebond: 10.4, l: 34, h: 24 };
 /** La lave brûle, mais fait rebondir : on peut toujours s'en sortir. */

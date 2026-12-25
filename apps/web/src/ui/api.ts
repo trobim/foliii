@@ -1,4 +1,5 @@
 import {
+  ChampionsSchema,
   CadeauJourSchema,
   CodeTemporaireSchema,
   ConflitSchema,
@@ -14,6 +15,7 @@ import {
   OkSchema,
   RafraichirReponseSchema,
   type Avis,
+  type Champions,
   type CodeErreur,
   type CodeTemporaire,
   type Conflit,
@@ -240,6 +242,9 @@ export function creerApi(options: OptionsApi) {
         },
         CodeTemporaireSchema,
       ),
+    /** Champions Foliii : mes niveaux et ceux de mes amis dans tous les jeux. */
+    champions: (): Promise<Reponse<Champions>> =>
+      appel({ methode: 'GET', chemin: '/champions', auth: true }, ChampionsSchema),
     /* Le cadeau du jour de la page des jeux. */
     cadeauJour: (): Promise<Reponse<EtatCadeauJour>> =>
       appel({ methode: 'GET', chemin: '/cadeau-jour', auth: true }, CadeauJourSchema),

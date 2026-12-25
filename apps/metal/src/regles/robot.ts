@@ -1,5 +1,6 @@
 import { trouverBoss } from './boss';
 import { avantFlamme, avantPresse, sousPresse, tapisSous } from './pieges';
+import { enBoule, rayon } from './legumesEspace';
 import { ENNEMIS, PRESSE, SOL } from './reglages';
 import { enVol } from './vol';
 import type { Commande, Monde } from './types';
@@ -100,6 +101,18 @@ export function robot(m: Monde): Commande {
     } else if (dans > 0 && dans < 17 && Math.abs(t.y - (j.y - 25)) < 36) saute();
     else if (t.type === 'onde' && dans > 0 && dans < 15) saute();
   }
+  for (const e of m.ennemis) {
+    // Un rayon se prépare : on s'écarte de celui qui descend, on saute celui qui file en bas.
+    const r = rayon(e);
+    if (r?.vertical && Math.abs(r.x - j.x) < 44) {
+      c.droite = j.x < m.camera + 70 || (r.x <= j.x && j.x < m.camera + m.largeurVue - 70);
+      c.gauche = !c.droite;
+    } else if (r && !r.vertical && (j.x - r.x) * e.dir > -20) {
+      if (r.y < j.y - 54) c.saut = false;
+      else if (r.y < j.y + 6 && r.avant < 14) saute();
+    }
+    if (enBoule(e) && (j.x - e.x) * e.vx > 0 && Math.abs(j.x - e.x) < 120) saute();
+  }
   // On l'aspire : il court dans l'autre sens.
   if (m.vent > 0 && trouverBoss(m)) {
     c.gauche = true;
@@ -117,7 +130,7 @@ export function robot(m: Monde): Commande {
     c.gauche = false;
   }
   // Un jet de gaz : on attend qu'il s'éteigne, et on ne s'arrête jamais dessus.
-  for (const f of m.niveau.flammes ?? []) {
+  for (const f of [...(m.niveau.flammes ?? []), ...(m.niveau.barrieres ?? [])]) {
     const sens = c.droite ? 1 : c.gauche ? -1 : 0;
     const devant = (f.x - j.x) * (sens || 1);
     if (Math.abs(f.x - j.x) < 30 && avantFlamme(m, f) < 60) {
