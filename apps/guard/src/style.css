@@ -109,16 +109,11 @@ button:focus-visible {
   border-width: 0 6px;
   border-radius: 2px;
 }
-.barres {
-  width: 24px;
-  height: 18px;
-  background: linear-gradient(
-    var(--encre) 0 4px,
-    transparent 4px 7px,
-    var(--encre) 7px 11px,
-    transparent 11px 14px,
-    var(--encre) 14px
-  );
+.roue {
+  width: 30px;
+  height: 30px;
+  fill: var(--encre);
+  fill-rule: evenodd;
 }
 .pastille {
   padding: 6px 16px;
@@ -759,12 +754,6 @@ dialog h2 {
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 1;
-}
-.retour {
-  position: absolute;
-  top: 12px;
-  left: 12px;
   z-index: 1;
 }
 /* Pause : ce qu'il faut faire dans ce niveau. */

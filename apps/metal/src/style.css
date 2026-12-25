@@ -602,9 +602,6 @@ dl {
 .fenetre .fermer {
   right: clamp(8px, 2.4vh, 16px);
 }
-.fenetre .retour {
-  left: clamp(8px, 2.4vh, 16px);
-}
 .fenetre h2 {
   min-height: 40px;
   padding-inline: 56px;
@@ -654,10 +651,11 @@ dl {
   left: 24px;
   background: #ffe27a;
 }
-.lignes {
-  width: 24px;
-  height: 20px;
-  background: repeating-linear-gradient(currentcolor 0 4px, transparent 4px 8px);
+.menu img {
+  /* Le même engrenage, plus clair que le bouton d’acier. */
+  filter: grayscale(1) brightness(1.6);
+  width: 32px;
+  image-rendering: pixelated;
 }
 .croix {
   width: 24px;
