@@ -9,8 +9,10 @@ import {
 } from 'react';
 import { Canvas } from '@react-three/fiber';
 import {
+  CONFORT,
   ACHATS,
   ADRESSE_PORTAIL,
+  MONDES,
   NEIGE,
   CACHE_CACHE,
   POTS,
@@ -23,13 +25,16 @@ import {
   TEXTES_CACHE_CACHE,
   TEXTES_CULTURES,
   TEXTES_MARCHE,
+  TEXTES_MONDES,
   TEXTES_NEIGE,
   TEXTES_TUTO,
   TUTO,
   type AchatId,
   type IdNouveau,
   type TuileGuide,
+  estMondeAventure,
   type CoteFerme,
+  type MondeAventureId,
   type EmojiAmiId,
   type Nourriture,
   type ObjetId,
@@ -45,6 +50,7 @@ import {
   type PieceAventure,
 } from '@foliii/content';
 import {
+  confortFerme,
   actionsCochon,
   actionsNid,
   conseilStockVide,
@@ -94,12 +100,16 @@ import {
   etatCourse,
   type ContenuCadeau,
   CIBLE_POUPI,
+  etatMonde,
   etatNeige,
   messageGivre,
   messageGrotte,
   messagePorte,
   neigeOuverte,
   type Resultat,
+  messagePortail,
+  messageRepaire,
+  mondeDe,
   type VueGivre,
   etapeTuto,
   etapeTutoEnAttente,
@@ -112,6 +122,7 @@ import {
 import type { CadeauRecu, CodeErreur } from '@foliii/protocol';
 import {
   Aventure,
+  JEUX_MONDES,
   choisirMiniDefi,
   Course,
   MiniDefi,
@@ -132,6 +143,7 @@ import { nidEnScene } from '../scene/nidScene';
 import { ACHATS_EMPLACEMENT, marcheEnScene, type AchatEmplacement } from '../scene/marcheScene';
 import { DUREE_DEPART_MS } from '../scene/marchePlan';
 import { MontGivre } from '../scene/MontGivre';
+import { SceneMonde } from '../scene/mondes/SceneMonde';
 import { ReperesTuto } from '../scene/ReperesTuto';
 import { reperesTuto } from '../scene/reperesTuto';
 import {
@@ -142,6 +154,7 @@ import {
 } from '../scene/Prairie';
 import { CarteAbsence } from './Absence';
 import { CarteGardeManger } from './CarteGardeManger';
+import { CarteHeros } from './CarteHeros';
 import { CartePoupi } from './CartePoupi';
 import { Admin } from './Admin';
 import { Avis } from './Avis';
@@ -197,6 +210,7 @@ import {
   ChoixCochons,
   CulturesClavier,
   EmplacementsClavier,
+  MondeClavier,
   MontGivreClavier,
   NidClavier,
   PorteClavier,
@@ -260,6 +274,7 @@ import {
   toucherPoupi as toucherPoupiVue,
   type Lieu,
 } from './neige';
+import { estPageMonde, toucherSauvage } from './mondes';
 import { FeteNeige, VoyageNeige, DUREE_VOYAGE_MS } from './VoyageNeige';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
@@ -282,7 +297,7 @@ import {
   type NouvelleEntree,
 } from './journal';
 import { nombreALire } from './amis';
-import { Reglages } from './Reglages';
+import { BoutonReglages, Reglages } from './Reglages';
 import { santeBarre } from './santeBarre';
 import {
   EFFETS_PAR_DEFAUT,
@@ -327,8 +342,8 @@ import { planDe } from '../scene/plan';
 import { BarrePlacement, PlacementClavier } from './Placement';
 import type { AnnonceSynchro } from './synchro';
 
-/** J7 : au Mont Givre, le « + » n'ouvre que le carnet (rien à construire sur l'île). */
-const ENTREES_MONT_GIVRE = ['carnet'] as const;
+/** Hors de la ferme (Mont Givre, Mont Braise…), le « + » n'ouvre que le carnet. */
+const ENTREES_HORS_FERME = ['carnet'] as const;
 
 /** Le « click » d'un toucher court arrive dans ce délai après le lever du doigt (ms). */
 const ATTENTE_CLIC_MS = 150;
@@ -475,7 +490,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       for (const e of evenements) {
         if (e.type === 'villageoisArrive' || e.type === 'enviePropose') continue;
         // J7 : les pages du Mont Givre sont annoncées avec l'adoption (apresNeige).
-        if (estPageNeige(e)) continue;
+        if (estPageNeige(e) || estPageMonde(e)) continue;
         setBilan(null);
         if (e.type === 'villageoisParti') reagir(texteDe(e.message));
         else textes.push(texteDe(e.message));
@@ -705,11 +720,17 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    */
   const [lieu, setLieu] = useState<Lieu>('ferme');
   /** Voyage en cours par la porte de glace (voile de neige, puis l'autre île). */
-  const [voyage, setVoyage] = useState<{ vers: Lieu; n: number } | null>(null);
-  /** Petit menu de la porte de glace (« Partir » ou « Rentrer »), ouvert là où on l'a touchée. */
-  const [menuPorte, setMenuPorte] = useState<{ point: { x: number; y: number } | null } | null>(
-    null,
-  );
+  const [voyage, setVoyage] = useState<{
+    vers: Lieu;
+    n: number;
+    /** Le monde dont le voile prend les couleurs (`null` : la Neige). */
+    monde: MondeAventureId | null;
+  } | null>(null);
+  /** Petit menu d'un portail (« Partir » ou « Rentrer »), ouvert là où on l'a touché. */
+  const [menuPorte, setMenuPorte] = useState<{
+    point: { x: number; y: number } | null;
+    vers: Lieu;
+  } | null>(null);
   /**
    * L'aventure ouverte (écran plein) : le Givre touché, qui a filé dans la forêt, ou la glissade
    * contre Poupi. Données du départ : le Givre peut être adopté avant la fin de la petite fête.
@@ -717,12 +738,23 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [aventure, setAventure] = useState<
     | { genre: 'givre'; graine: number; givre: VueGivre; niveau: number }
     | { genre: 'glissade'; graine: number }
+    /** Un monde d'après la Neige : un sauvage à suivre, ou le défi de son héros. */
+    | {
+        genre: 'sauvage';
+        monde: MondeAventureId;
+        graine: number;
+        sauvage: { id: string; confiance: number };
+        niveau: number;
+      }
+    | { genre: 'heros'; monde: MondeAventureId; graine: number }
     | null
   >(null);
   /** Ce que game-core a répondu au dernier geste de l'aventure (annoncé quand elle se ferme). */
   const suiteAventure = useRef<Resultat | null>(null);
   /** Carte plein écran « Poupi te fait confiance ! ». */
   const [cartePoupi, setCartePoupi] = useState(false);
+  /** Carte plein écran du héros d'un monde (« Mimou te fait confiance ! »). */
+  const [carteHeros, setCarteHeros] = useState<MondeAventureId | null>(null);
   /** Petite fête de flocons quand un Givre vient (compteur : chaque fête rejoue). */
   const [fete, setFete] = useState<{ n: number; point: { x: number; y: number } | null } | null>(
     null,
@@ -1031,6 +1063,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         setCartePoupi(false);
         return;
       }
+      if (carteHeros) {
+        setCarteHeros(null);
+        return;
+      }
       if (dialogue) {
         setDialogue(null);
         return;
@@ -1088,6 +1124,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     visite,
     quitterVisite,
     cartePoupi,
+    carteHeros,
     aventure,
   ]);
 
@@ -1584,10 +1621,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     );
     setAchatOuvert(null);
     setCoteAchat(null);
+    // Acheté depuis « Construire » : la fenêtre se ferme, on voit la ferme changer.
+    if (r.ok) setCatalogue(false);
     // J6 : une construction (ou un petit pot) achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
     // Piquou dit le message d'achat.
     if (r.ok && (estConstruction(achatOuvert) || estPot(achatOuvert))) {
-      setCatalogue(false);
       setSalue(false);
       dire(texteDe(r.message));
       retenirAstuce();
@@ -2180,6 +2218,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
 
   const auMontGivre = lieu === 'montGivre' && !enVisite;
   const vueNeige = etatNeige(ferme, maintenant);
+  /** Le monde d'après la Neige où est le joueur (Mont Braise…), ou `null`. */
+  const mondeIci = !enVisite && estMondeAventure(lieu) ? lieu : null;
+  const vueMonde = mondeIci ? etatMonde(ferme, mondeIci, maintenant) : null;
+  const vueVolcan = etatMonde(ferme, 'volcan', maintenant);
+  const horsFerme = auMontGivre || mondeIci !== null;
 
   /* ---------- Tutoriel : premiers pas, proposition, cartes « Nouveau ! », guide ---------- */
 
@@ -2230,6 +2273,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     offrirA !== null ||
     sansCompte ||
     cartePoupi ||
+    carteHeros !== null ||
     aideOuverte ||
     reglagesOuverts ||
     guideOuvert ||
@@ -2259,12 +2303,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     aideOuverte ||
     carnet !== null ||
     catalogue ||
+    achatOuvert !== null ||
+    confirmation !== null ||
+    dialogue !== null ||
     carteCompte !== null ||
     compte.choix !== null ||
     courrier !== null ||
     offrirA !== null ||
     sansCompte ||
     cartePoupi ||
+    carteHeros !== null ||
     rangerId !== null ||
     accueil ||
     departVersJeux ||
@@ -2389,7 +2437,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     !menuOuvert &&
     !premiersPas &&
     !enVisite &&
-    !auMontGivre &&
+    !horsFerme &&
     !enCacheCache &&
     !defi &&
     !course &&
@@ -2404,7 +2452,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     !course &&
     !aventure &&
     !enVisite &&
-    !auMontGivre &&
+    !horsFerme &&
     voyage === null &&
     !dialogue &&
     !confirmation &&
@@ -2551,6 +2599,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const arriver = (vers: Lieu) => {
     setLieu(vers);
     setRecentrer((r) => r + 1);
+    if (estMondeAventure(vers)) {
+      adoptesVisite.current = [];
+      reagir(texteDe(messagePortail(ferme, vers)));
+      return;
+    }
     if (vers === 'montGivre') {
       adoptesVisite.current = [];
       reagir(texteDe(messagePorte(ferme)));
@@ -2565,11 +2618,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       }
       return;
     }
-    reagir(TEXTES_NEIGE.porte.retour);
+    reagir((estMondeAventure(lieu) ? TEXTES_MONDES[lieu] : TEXTES_NEIGE).porte.retour);
     const fete = annonceRetour(adoptesVisite.current);
     adoptesVisite.current = [];
     if (fete) dire(fete);
   };
+
+  /** Le monde d'après la Neige d'un voyage : celui où on va, ou celui qu'on quitte. */
+  const mondeDuVoyage = (vers: Lieu): MondeAventureId | null =>
+    estMondeAventure(vers) ? vers : vers === 'ferme' ? mondeIci : null;
 
   /** « Partir » ou « Rentrer » : un voile de neige passe, l'autre île apparaît derrière. */
   const voyager = (vers: Lieu) => {
@@ -2582,16 +2639,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       return;
     }
     const n = (voyage?.n ?? 0) + 1;
-    setVoyage({ vers, n });
+    setVoyage({ vers, n, monde: mondeDuVoyage(vers) });
     window.setTimeout(() => arriver(vers), DUREE_VOYAGE_MS / 2);
     window.setTimeout(() => setVoyage((v) => (v?.n === n ? null : v)), DUREE_VOYAGE_MS);
   };
 
   /**
-   * Toucher la porte de glace (ferme ou île). Sur la ferme, porte fermée : le niveau qu'il faut ;
-   * ouverte : le bouton « Partir ». Au Mont Givre : « Rentrer ». Un second toucher ferme le menu.
+   * Toucher un portail vers `vers`. Depuis la ferme, portail fermé : le niveau qu'il faut ; ouvert :
+   * le bouton « Partir ». Dans un autre monde : « Rentrer ». Un second toucher ferme le menu.
    */
-  const toucherPorte = () => {
+  const toucherPortail = (vers: Lieu) => {
     if (voyage) return;
     if (menuPorte) {
       setMenuPorte(null);
@@ -2599,11 +2656,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     }
     fermerMenu();
     setSalue(false);
-    if (lieu === 'ferme' && !neigeOuverte(ferme)) {
+    if (vers === 'montGivre' && !neigeOuverte(ferme)) {
       reagir(texteDe(messagePorte(ferme)));
       return;
     }
-    setMenuPorte({ point: dernierAppui.current });
+    if (estMondeAventure(vers) && !etatMonde(ferme, vers, maintenant).ouvert) {
+      reagir(texteDe(messagePortail(ferme, vers)));
+      return;
+    }
+    setMenuPorte({ point: dernierAppui.current, vers });
   };
   const pointPorte = menuPorte?.point ?? null;
   const poserMenuPorte = useMemo(
@@ -2624,7 +2685,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setSalue(false);
     const { tete, suite } = decouperMessage(r.message);
     reagir(texteDe(tete));
-    const adopte = r.neige?.adopte;
+    const adopte = r.neige?.adopte ?? r.monde?.adopte;
     if (adopte) {
       const c = r.ferme.cochons.find((x) => x.id === adopte);
       if (c) adoptesVisite.current.push({ id: c.id, nom: c.nom });
@@ -2632,6 +2693,10 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       // Poupi : sa carte plein écran dit tout, Piquou se tait.
       if (adopte === CIBLE_POUPI) {
         setCartePoupi(true);
+        return;
+      }
+      if (r.monde && adopte === MONDES[r.monde.monde].heros.type) {
+        setCarteHeros(r.monde.monde);
         return;
       }
     }
@@ -2705,7 +2770,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setAventure(null);
     const r = suiteAventure.current;
     suiteAventure.current = null;
-    if (r?.neige?.adopte || r?.neige?.attente) apresNeige(r);
+    if (r?.neige?.adopte || r?.neige?.attente || r?.monde?.adopte || r?.monde?.attente)
+      apresNeige(r);
   };
   // Le bouton Retour du téléphone rentre au Mont Givre, comme « Quitter ».
   useRetour(aventure !== null, fermerAventure);
@@ -2729,6 +2795,77 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setSalue(false);
     reagir(texteDe(messageGrotte(ferme)));
   };
+
+  /* ---------- Les mondes d'après la Neige (Mont Braise…) ---------- */
+
+  /** Toucher un sauvage : il file et l'aventure commence ; prêt, il vient (ou il attend). */
+  const toucherSauvageMonde = (id: string) => {
+    if (!mondeIci || !vueMonde || aventure) return;
+    const sauvage = vueMonde.sauvages.find((x) => x.id === id);
+    const quoi = toucherSauvage(sauvage, vueMonde, cochons.length >= capaciteCabane(ferme));
+    if (!sauvage || quoi === 'rien') return;
+    fermerMenu();
+    setSalue(false);
+    if (quoi !== 'aventure') {
+      // Prêt ou en attente : game-core l'adopte, ou dit gentiment pourquoi il attend.
+      apresNeige(faire({ type: 'adopterMonde', monde: mondeIci, cible: id }));
+      return;
+    }
+    suiteAventure.current = null;
+    setAventure({
+      genre: 'sauvage',
+      monde: mondeIci,
+      graine: graineAuHasard(),
+      sauvage: { id, confiance: sauvage.confiance },
+      niveau: vueMonde.adoptes,
+    });
+  };
+
+  /** Toucher le héros : son défi ; déjà battu mais ferme pleine : il vient dès qu'il y a une place. */
+  const toucherHeros = () => {
+    if (!mondeIci || !vueMonde || aventure) return;
+    fermerMenu();
+    setSalue(false);
+    if (vueMonde.heros === 'attend') {
+      apresNeige(faire({ type: 'herosMonde', monde: mondeIci }));
+    } else if (vueMonde.heros === 'defi') {
+      suiteAventure.current = null;
+      setAventure({ genre: 'heros', monde: mondeIci, graine: graineAuHasard() });
+    }
+  };
+  const toucherRepaire = () => {
+    if (!mondeIci) return;
+    fermerMenu();
+    setSalue(false);
+    reagir(texteDe(messageRepaire(ferme, mondeIci)));
+  };
+
+  /** Un moment réussi (ou un champignon) : rend la nouvelle confiance, `null` si refusé. */
+  const momentMonde = (
+    type: 'momentMonde' | 'champignonMonde',
+    monde: MondeAventureId,
+    cible: string,
+  ) => {
+    const r = faire({ type, monde, cible });
+    const encoreLa = mondeDe(r.ferme, monde).sauvages.find((x) => x.id === cible);
+    if (!r.ok) {
+      if (!encoreLa) {
+        setAventure(null);
+        reagir(TEXTES_MONDES[monde].reactions.parti);
+      }
+      return null;
+    }
+    suiteAventure.current = r;
+    return encoreLa?.confiance ?? MONDES[monde].confiance;
+  };
+  /** Le héros est battu : compté tout de suite, annoncé quand son défi se ferme. */
+  const gagnerHeros = (monde: MondeAventureId) => {
+    suiteAventure.current = faire({ type: 'herosMonde', monde });
+  };
+  const jeuMonde =
+    aventure?.genre === 'sauvage' || aventure?.genre === 'heros'
+      ? JEUX_MONDES[aventure.monde]
+      : null;
 
   /** J4 : ouvre une carte du compte depuis Réglages (le panneau se replie derrière elle). */
   const ouvrirCarteCompte = (carte: 'compte' | 'avis' | 'admin') => {
@@ -2788,14 +2925,28 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       >
         <Cadrage />
         <ReperesTuto />
-        {auMontGivre ? (
+        {mondeIci && vueMonde ? (
+          <SceneMonde
+            key={mondeIci}
+            monde={mondeIci}
+            sauvages={vueMonde.sauvages}
+            heros={vueMonde.heros}
+            onToucherSauvage={toucherSauvageMonde}
+            onToucherHeros={toucherHeros}
+            onToucherRepaire={toucherRepaire}
+            onToucherPortail={() => toucherPortail('ferme')}
+            onAutre={fermerMenu}
+            recentrer={recentrer}
+            mouvementReduit={mouvementReduit}
+          />
+        ) : auMontGivre ? (
           <MontGivre
             givres={vueNeige.givre}
             poupi={vueNeige.poupi}
             onToucherGivre={toucherGivre}
             onToucherPoupi={toucherPoupi}
             onToucherGrotte={toucherGrotte}
-            onToucherPorte={toucherPorte}
+            onToucherPorte={() => toucherPortail('ferme')}
             onAutre={fermerMenu}
             recentrer={recentrer}
             mouvementReduit={mouvementReduit}
@@ -2850,21 +3001,31 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                 aventures={glisseAventure?.colonnes ?? colonnesPosees}
                 pieceSoulevee={glisseAventure?.piece ?? null}
                 onToucherPorteGlace={
-                  enVisite || enCacheCache || enModeConstruction ? undefined : toucherPorte
+                  enVisite || enCacheCache || enModeConstruction
+                    ? undefined
+                    : () => toucherPortail('montGivre')
+                }
+                portailVolcan={
+                  enVisite ? null : { ouvert: vueVolcan.ouvert, niveau: vueVolcan.niveauDeblocage }
+                }
+                onToucherPortailVolcan={
+                  enVisite || enCacheCache || enModeConstruction
+                    ? undefined
+                    : () => toucherPortail('volcan')
                 }
               />
             )}
           </AvecCacheCache>
         )}
         <GesteAventures
-          actif={gesteActif && !enVisite && !auMontGivre && deplacement === null}
+          actif={gesteActif && !enVisite && !horsFerme && deplacement === null}
           onSoulever={souleverAventure}
           onViser={viserAventure}
           onLacher={lacherAventure}
           onAnnuler={() => setGlisseAventure(null)}
         />
         <GestePlacement
-          actif={gesteActif && !enVisite && !auMontGivre}
+          actif={gesteActif && !enVisite && !horsFerme}
           presents={presents}
           disposition={ferme.disposition}
           taille={tailleGrille(ferme)}
@@ -2887,7 +3048,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           centreAnneau={centreAnneau}
         />
         <GesteModule
-          actif={construction !== null && rangerId === null && !enVisite && !auMontGivre}
+          actif={construction !== null && rangerId === null && !enVisite && !horsFerme}
           sorte={construction?.sorte ?? null}
           etage={etageCible}
           coin={construction?.coin ?? null}
@@ -2909,15 +3070,18 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           <BarreNiveau niveau={niveauDe(ferme.xp)} />
           <CompteurCochons nombre={cochons.length} places={capaciteCabane(ferme)} />
           {auMontGivre && <PastilleAdoptions stock={vueNeige.adoptions.stock} />}
+          {mondeIci && vueMonde && (
+            <PastilleAdoptions stock={vueMonde.adoptions.stock} monde={mondeIci} />
+          )}
           <PastillePieces pieces={ferme.pieces} mouvementReduit={mouvementReduit} />
         </div>
       </div>
 
-      <div className={coin(reglagesOuverts, 'haut-droite')}>
-        <Reglages
+      <div className={coin(false, 'haut-droite')}>
+        <BoutonReglages
           ouvert={reglagesOuverts}
-          onBasculer={() => {
-            setReglagesOuverts((o) => !o);
+          onOuvrir={() => {
+            setReglagesOuverts(true);
             setPlusOuvert(false);
             setAideOuverte(false);
             setMenuNid(null);
@@ -2925,23 +3089,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             setMenuCabane(null);
             setConfier(null);
           }}
-          onFermer={() => setReglagesOuverts(false)}
-          mouvementReduit={mouvementReduit}
-          imposeParSysteme={systemeReduit}
-          onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
-          effets={reglages.effets}
-          onEffets={(v) => changerReglage({ effets: v })}
-          volumeMusique={reglages.volumeMusique}
-          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
-          musique={reglages.musique}
-          onMusique={(m) => changerReglage({ musique: m })}
-          joueur={compte.joueur}
-          sauvegarde={compte.etat}
-          onCompte={() => ouvrirCarteCompte('compte')}
-          onAvis={() => ouvrirCarteCompte('avis')}
-          onAdmin={() => ouvrirCarteCompte('admin')}
-          onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
-          onTuto={tutoRevoir}
         />
       </div>
 
@@ -2954,16 +3101,33 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onGrotte={toucherGrotte}
           onPorte={() => {
             dernierAppui.current = null;
-            toucherPorte();
+            toucherPortail('ferme');
           }}
         />
       </div>
 
-      <div className="zone zone-jetons" hidden={enVisite || auMontGivre || enCacheCache}>
+      {mondeIci && vueMonde && (
+        <div className="zone zone-jetons">
+          <MondeClavier
+            monde={mondeIci}
+            sauvages={vueMonde.sauvages.map((x) => x.id)}
+            heros={vueMonde.heros === 'defi' || vueMonde.heros === 'attend'}
+            onSauvage={toucherSauvageMonde}
+            onHeros={toucherHeros}
+            onRepaire={toucherRepaire}
+            onPortail={() => {
+              dernierAppui.current = null;
+              toucherPortail('ferme');
+            }}
+          />
+        </div>
+      )}
+
+      <div className="zone zone-jetons" hidden={enVisite || horsFerme || enCacheCache}>
         <PorteClavier
-          onToucher={() => {
+          onToucher={(vers) => {
             dernierAppui.current = null;
-            toucherPorte();
+            toucherPortail(vers);
           }}
         />
         {/* On nettoie en touchant la cabane, et on choisit un cochon d'Inde en le touchant dans la
@@ -3107,7 +3271,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         </button>
         <MenuPlus
           ouvert={plusOuvert}
-          entrees={auMontGivre ? ENTREES_MONT_GIVRE : undefined}
+          entrees={horsFerme ? ENTREES_HORS_FERME : undefined}
           onBasculer={() => {
             setPlusOuvert((o) => !o);
             setReglagesOuverts(false);
@@ -3129,12 +3293,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
               return;
             }
             setAideOuverte(false);
-            if (entree === 'construire') {
-              setSelectionId(null);
-              setCatalogue(true);
-              return;
-            }
-            dire(TEXTES.cactus.bientot);
+            setSelectionId(null);
+            setCatalogue(true);
           }}
         />
       </div>
@@ -3201,14 +3361,16 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {menuPorte && (
         <MenuPorte
           ref={poserMenuPorte}
-          sens={lieu === 'ferme' ? 'partir' : 'rentrer'}
-          onAller={() => voyager(lieu === 'ferme' ? 'montGivre' : 'ferme')}
+          sens={menuPorte.vers === 'ferme' ? 'rentrer' : 'partir'}
+          monde={mondeDuVoyage(menuPorte.vers)}
+          onAller={() => voyager(menuPorte.vers)}
         />
       )}
 
-      {fete && <FeteNeige key={`fete-${fete.n}`} point={fete.point} />}
-      {voyage && <VoyageNeige key={`voyage-${voyage.n}`} />}
+      {fete && <FeteNeige key={`fete-${fete.n}`} point={fete.point} monde={mondeIci} />}
+      {voyage && <VoyageNeige key={`voyage-${voyage.n}`} monde={voyage.monde} />}
       {cartePoupi && <CartePoupi onFermer={() => setCartePoupi(false)} />}
+      {carteHeros && <CarteHeros monde={carteHeros} onFermer={() => setCarteHeros(null)} />}
 
       {nidOuvert && actionsDuNid.length > 0 && !defi && (
         <MenuNid
@@ -3234,10 +3396,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <CarteGardeManger
           ferme={ferme}
           onAcheterGranules={acheterGranules}
-          onAgrandir={(achat) => {
-            setGardeMangerOuvert(false);
-            setAchatOuvert(achat);
-          }}
+          onAgrandir={setAchatOuvert}
           onFermer={() => setGardeMangerOuvert(false)}
         />
       )}
@@ -3325,7 +3484,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
       {catalogue && (
         <Catalogue
           ferme={ferme}
-          onChoisir={setAchatOuvert}
+          onChoisir={(id) => {
+            // Un terrain : la carte dit de quel côté, comme le panneau de la scène.
+            const terrains = estExtension(id) ? marcheEnScene(ferme).terrains : null;
+            setCoteAchat(terrains?.cotes[0] ?? null);
+            setAchatOuvert(id);
+          }}
           onSortir={sortirDeLaReserve}
           onFermer={() => setCatalogue(false)}
         />
@@ -3335,15 +3499,26 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         <CarteAchat
           achat={ACHATS.find((a) => a.id === achatOuvert) ?? ACHATS[0]!}
           etat={etatAchat(ferme, achatOuvert)}
+          confortPlein={confortFerme(ferme) >= CONFORT.max}
           sousTitre={
             coteAchat && estExtension(achatOuvert)
               ? TEXTES_MARCHE.extensions.cotes[coteAchat]
               : undefined
           }
           onAcheter={acheterOuvert}
+          onRetour={
+            catalogue || gardeMangerOuvert
+              ? () => {
+                  setAchatOuvert(null);
+                  setCoteAchat(null);
+                }
+              : undefined
+          }
           onFermer={() => {
             setAchatOuvert(null);
             setCoteAchat(null);
+            setCatalogue(false);
+            setGardeMangerOuvert(false);
           }}
         />
       )}
@@ -3371,6 +3546,27 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
         />
       )}
 
+      {reglagesOuverts && (
+        <Reglages
+          onFermer={() => setReglagesOuverts(false)}
+          mouvementReduit={mouvementReduit}
+          imposeParSysteme={systemeReduit}
+          onMouvementReduit={(oui) => changerReglage({ mouvementReduit: oui })}
+          effets={reglages.effets}
+          onEffets={(v) => changerReglage({ effets: v })}
+          volumeMusique={reglages.volumeMusique}
+          onVolumeMusique={(v) => changerReglage({ volumeMusique: v })}
+          musique={reglages.musique}
+          onMusique={(m) => changerReglage({ musique: m })}
+          joueur={compte.joueur}
+          sauvegarde={compte.etat}
+          onCompte={() => ouvrirCarteCompte('compte')}
+          onAvis={() => ouvrirCarteCompte('avis')}
+          onAdmin={() => ouvrirCarteCompte('admin')}
+          onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
+          onTuto={tutoRevoir}
+        />
+      )}
       {carteCompte === 'compte' && (
         <Compte
           api={compte.api}
@@ -3432,10 +3628,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           maintenant={maintenant}
           onOffrir={offrir}
           onRetour={() => {
-            // « Non » ou la croix : retour à la fiche de cet ami.
+            // La flèche : retour à la fiche de cet ami.
             setCourrier({ vue: 'ami', id: offrirA.id });
             setOffrirA(null);
           }}
+          onFermer={fermerCourrier}
         />
       )}
       {sansCompte && (
@@ -3494,6 +3691,30 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           restantes={0}
           meilleure={null}
           onArrivee={arriveeGlissade}
+          onFermer={fermerAventure}
+          mouvementReduit={mouvementReduit}
+        />
+      )}
+
+      {aventure?.genre === 'sauvage' && jeuMonde && (
+        <jeuMonde.Aventure
+          key={aventure.graine}
+          graine={aventure.graine}
+          sauvage={aventure.sauvage}
+          niveau={aventure.niveau}
+          champignons={ferme.champignons}
+          onMoment={() => momentMonde('momentMonde', aventure.monde, aventure.sauvage.id)}
+          onChampignon={() => momentMonde('champignonMonde', aventure.monde, aventure.sauvage.id)}
+          onGagne={fermerAventure}
+          onFermer={fermerAventure}
+          mouvementReduit={mouvementReduit}
+        />
+      )}
+      {aventure?.genre === 'heros' && jeuMonde && (
+        <jeuMonde.DefiHeros
+          key={aventure.graine}
+          graine={aventure.graine}
+          onGagne={() => gagnerHeros(aventure.monde)}
           onFermer={fermerAventure}
           mouvementReduit={mouvementReduit}
         />

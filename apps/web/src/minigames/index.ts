@@ -13,6 +13,8 @@ export { Course, type PropsCourse } from './course/Course';
 /** L'aventure du Mont Givre : pistes, approche, bon moment (voir aventure/Aventure.tsx). */
 export { Aventure, type PropsAventure } from './aventure/Aventure';
 export { niveauAventure } from './aventure/logique';
+/** Les jeux des mondes d'après la Neige (Volcan…) : voir mondes.ts. */
+export { JEUX_MONDES, type PropsAventureMonde, type PropsDefiHeros } from './mondes';
 
 /**
  * Cache-cache avec Chocolat (direction A : la partie se joue dans la ferme 3D).

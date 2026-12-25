@@ -10,6 +10,7 @@ import type {
   LegumeId,
   GesteId,
   HumeurGivreId,
+  MondeAventureId,
   IdNouveau,
   MondeId,
   NidId,
@@ -33,6 +34,7 @@ import type {
   TEXTES_RESERVE,
   TEXTES_MARCHE,
   TEXTES_NEIGE,
+  TextesMonde,
   TEXTES_PLACEMENT,
   TEXTES_TUTO,
   TypeId,
@@ -305,6 +307,31 @@ export interface PoupiNeige {
   dernierGeste: GesteId | null;
 }
 
+/** Un cochon d'Inde sauvage d'un monde (mondes.ts). Son `id` (`braise-3`) est la graine de sa robe. */
+export interface SauvageMonde {
+  id: string;
+  /** Tiré dans MONDES[].noms (révélé à l'adoption). */
+  nom: string;
+  sexe: SexeId;
+  /** 0 à MONDES[].confiance. Ne baisse jamais. */
+  confiance: number;
+}
+
+/** L'état d'un monde (Volcan, puis Jungle et Espace). Voir mondes.ts. */
+export interface EtatMonde {
+  graine: number;
+  /** Numéro du prochain sauvage tiré. */
+  prochain: number;
+  sauvages: SauvageMonde[];
+  /** Stock d'adoptions, et le début de sa recharge en cours. */
+  adoptions: number;
+  adoptionsMajLe: number;
+  /** Adoptés depuis le début (ouvre le repaire du héros). */
+  adoptes: number;
+  /** `gagne` : défi réussi ; `retrouve` : il a rejoint la ferme (sinon il attend une place). */
+  heros: { gagne: boolean; retrouve: boolean };
+}
+
 /** J7 : le Mont Givre (monde Neige), visité depuis la ferme. Voir neige.ts. */
 export interface EtatNeige {
   /** Graine des tirages de l'île (dérivée de `creeLe`). */
@@ -395,6 +422,11 @@ export interface Ferme {
    * stock plein, Poupi caché).
    */
   neige: EtatNeige;
+  /**
+   * Les mondes d'après (Volcan…), facultatif : un monde n'y entre qu'à la première action
+   * (`mondeDe` rend son état de départ avant).
+   */
+  mondes?: Partial<Record<MondeAventureId, EtatMonde>> | undefined;
   /**
    * Quêtes du jour, `null` (ou absent) tant que les « premiers pas » ne sont pas finis. Facultatif
    * dans la sauvegarde v6 : `renouvelerQuetesDuJour` le remplit.
@@ -547,6 +579,14 @@ export type Action =
   | { type: 'glissadePoupi' }
   /** J7 : toucher un Givre (ou Poupi) dont la jauge est pleine, pour qu'il vienne à la ferme. */
   | { type: 'adopterNeige'; cible: string }
+  /** Mondes (mondes.ts) : une réussite du jeu de confiance sur ce sauvage. */
+  | { type: 'momentMonde'; monde: MondeAventureId; cible: string }
+  /** Mondes : un champignon exotique offert à ce sauvage. */
+  | { type: 'champignonMonde'; monde: MondeAventureId; cible: string }
+  /** Mondes : un sauvage à la jauge pleine vient à la ferme. */
+  | { type: 'adopterMonde'; monde: MondeAventureId; cible: string }
+  /** Mondes : le défi du héros est gagné (perdu : aucune action). */
+  | { type: 'herosMonde'; monde: MondeAventureId }
   /**
    * Fin d'une partie de cache-cache avec Chocolat : `trouvee` = le joueur l'a trouvée à temps.
    * Ratée : rien ne change.
@@ -605,6 +645,8 @@ export type Message = (
   | { groupe: 'cultures'; cle: CleCultures; valeurs: Valeurs }
   /** J7 : TEXTES_NEIGE, clé en chemin pointé (ex. `reactions.parler.adore`, `poupi.retrouve`). */
   | { groupe: 'neige'; cle: CleNeige; valeurs: Valeurs }
+  /** Mondes : TEXTES_MONDES[monde], clé en chemin pointé (ex. `heros.gagne`). */
+  | { groupe: 'monde'; monde: MondeAventureId; cle: CleMonde; valeurs: Valeurs }
   /** Cache-cache : TEXTES_CACHE_CACHE, clé en chemin pointé (ex. `fin.gagne`, `pasEncore`). */
   | { groupe: 'cacheCache'; cle: CleCacheCache; valeurs: Valeurs }
   /** Cadeau du jour de la page des jeux (TEXTES_CADEAU_JOUR). */
@@ -635,6 +677,8 @@ export type CleMarche = Chemins<typeof TEXTES_MARCHE>;
 export type CleCultures = Chemins<typeof TEXTES_CULTURES>;
 /** Clés de TEXTES_NEIGE, en chemin pointé. */
 export type CleNeige = Chemins<typeof TEXTES_NEIGE>;
+/** Clés des textes d'un monde (les mêmes pour tous), en chemin pointé. */
+export type CleMonde = Chemins<TextesMonde>;
 /** Clés de TEXTES_CACHE_CACHE, en chemin pointé. */
 export type CleCacheCache = Chemins<typeof TEXTES_CACHE_CACHE>;
 /** Clés de TEXTES_MAISON, en chemin pointé. */
@@ -711,6 +755,8 @@ export interface Resultat {
   cochonId?: string;
   /** J7 : ce qu'a donné une action de la Neige (animation, jauge). Voir `agirNeige`. */
   neige?: ResultatNeige;
+  /** Ce qu'a donné une action d'un monde. Voir `agirMonde`. */
+  monde?: ResultatMonde;
 }
 
 /** J7 : le détail d'une action de la Neige réussie ou en attente. */
@@ -722,6 +768,15 @@ export interface ResultatNeige {
   /** Id du cochon d'Inde arrivé à la ferme (Givre adopté ou Poupi). */
   adopte?: string;
   /** Jauge pleine mais il attend : ferme pleine ou plus d'adoption pour l'instant. */
+  attente?: AttenteNeige;
+}
+
+/** Le détail d'une action d'un monde. */
+export interface ResultatMonde {
+  monde: MondeAventureId;
+  /** Id du cochon d'Inde arrivé à la ferme (sauvage adopté ou héros). */
+  adopte?: string;
+  /** Jauge pleine (ou défi gagné), mais il attend sur place. */
   attente?: AttenteNeige;
 }
 

@@ -244,7 +244,9 @@ test.describe('Champignons exotiques', () => {
     await expect(reaction(page)).toContainText(/Plus de champignons/);
   });
 
-  test('en alternant Popcorn et Chocolat, 3 acceptés puis le 4e refusé', async ({ page }) => {
+  test('en alternant Popcorn et Chocolat, 3 acceptés, puis plus de bouton (plus de stock)', async ({
+    page,
+  }) => {
     // Beaucoup d'appuis sur une scène WebGL logicielle : lent sur les machines de CI.
     test.slow();
     await ouvrir(page);
@@ -257,9 +259,10 @@ test.describe('Champignons exotiques', () => {
     await manger('Popcorn', '2');
     await manger('Chocolat', '1');
     await manger('Popcorn', '0');
+    // Le menu ne montre que ce qu'on peut donner (Fabio, 25/12/2026) : ouvert à 0, pas de bouton.
     await choisir(page, 'Chocolat');
-    await champi.click({ force: true });
-    await expect(reaction(page)).toContainText(/Plus de champignons/);
+    await expect(bouton(page, 'Câlin')).toBeVisible();
+    await expect(champi).toHaveCount(0);
   });
 });
 
