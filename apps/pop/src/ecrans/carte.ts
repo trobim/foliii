@@ -11,15 +11,15 @@ const SENTIERS: Partial<Record<Monde, readonly number[]>> = {
 };
 /** Premier niveau et pas d'un niveau à l'autre, en part de la hauteur du paysage. */
 const [BAS, PAS] = [0.075, 0.0944];
+/** Dès cette largeur, chaque paysage a ses côtés peints : ils vont d'un bord à l'autre (style.css). */
+const LARGE = 901;
+/** Les nuages du bas du chemin, et leurs reflets sur un écran large. */
+const NUAGES = ['', 'avant', 'apres']
+  .map((c) => `<img class="${c}" src="${adresse('nuages')}" alt="" />`)
+  .join('');
 
 /** La terre d'un niveau : le numéro du paysage, depuis le début du chemin. */
 const terreDe = (niveau: number): number => Math.floor((niveau - 1) / NIVEAUX_PAR_MONDE);
-
-/** Une image et ses deux reflets : sur un écran large, le décor continue jusqu'aux bords. */
-const large = (src: string): string =>
-  ['', 'reflet avant', 'reflet apres']
-    .map((c) => `<img class="${c}" src="${src}" alt="" decoding="async" />`)
-    .join('');
 
 /**
  * Le chemin sans fin, de bas en haut : la terre en cours, la suivante derrière un voile, et la
@@ -92,7 +92,10 @@ export class Carte {
     const monde = mondeDe(premier);
     const sentier = SENTIERS[monde] ?? SENTIER;
     let html = `<section class="terre">
-      <picture class="paysage">${large(paysage(monde))}</picture>`;
+      <picture>
+        <source media="(min-width: ${LARGE}px)" srcset="${paysage(`${monde}-large`)}" />
+        <img class="paysage" src="${paysage(monde)}" alt="" decoding="async" />
+      </picture>`;
     if (premier > p.niveau) html += '<div class="voile"></div>';
     html += VOLANTS[monde].map((v) => `<img class="volant" src="${adresse(v)}" alt="" />`).join('');
     // Du haut vers le bas : le plus proche se dessine par-dessus.
@@ -101,7 +104,7 @@ export class Carte {
       html += this.pierre(premier + k, p, x, (BAS + k * PAS) * 100);
     }
     // Les paysages se fondent l'un dans l'autre ; des nuages, seulement tout en bas du chemin.
-    const nuages = t === 0 ? `<picture>${large(adresse('nuages'))}</picture>` : '';
+    const nuages = t === 0 ? NUAGES : '';
     return `${html}${nuages && `<div class="gue">${nuages}</div>`}</section>`;
   }
 
