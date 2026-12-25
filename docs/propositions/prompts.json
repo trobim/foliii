@@ -50,14 +50,14 @@
       "texte": "Concept 'game shelf': warm cream wall with wooden shelves, collectible game boxes standing on them, exactly four places. Two real boxes of the same size: Popcorn Farm (green felt-covered box, felt scene) and Popcorn Metal (dark steel box with rivets, pixel art cover), each with logo and both heroes on the cover and its button under it. The two other places hold plain pale cardboard boxes of the same size. Smartphone portrait: two shelves with two places each; the two real games on the top shelf, the two future ones on the bottom shelf. In the top left corner the 'Foliii' logo, in the top right corner a small round cream button with a person icon, no text. Title 'Choisis ton jeu'. Each of the two real games has one big rounded button 'Jouer', green for the farm, glowing orange for metal. The future slots are clearly quieter, not buttons, with the single word 'Bientôt' each and a mysterious guinea pig silhouette. "
     },
     {
-      "id": "SLOTS-B-etagere-tablette",
+      "id": "SLOTS2-B-etagere-tablette",
       "ratio": "4:3",
       "references": [
         "choix-B.png",
         "connexion-actuelle.png",
         "metal-combat.png"
       ],
-      "texte": "Concept 'game shelf': warm cream wall with wooden shelves, collectible game boxes standing on them, exactly four places. Two real boxes of the same size: Popcorn Farm (green felt-covered box, felt scene) and Popcorn Metal (dark steel box with rivets, pixel art cover), each with logo and both heroes on the cover and its button under it. The two other places hold plain pale cardboard boxes of the same size. Tablet landscape: two shelves with two places each; the two real games larger on the top shelf, the two future ones smaller on the bottom shelf. In the top left corner the 'Foliii' logo, in the top right corner a small round cream button with a person icon, no text. Title 'Choisis ton jeu'. Each of the two real games has one big rounded button 'Jouer', green for the farm, glowing orange for metal. The future slots are clearly quieter, not buttons, with the single word 'Bientôt' each and a mysterious guinea pig silhouette. "
+      "texte": "Concept 'game shelf': warm cream wall with wooden shelves, collectible game boxes standing on them, exactly four places. Two real boxes of the same size: Popcorn Farm (green felt-covered box, felt scene) and Popcorn Metal (dark steel box with rivets, pixel art cover), each with logo and both heroes on the cover and its button under it. The two other places hold plain pale cardboard boxes of the same size. Tablet landscape: ONE single long shelf across the middle of the screen holding all four boxes in one row, in this order: Popcorn Farm, Popcorn Metal, plain box, plain box. The two real boxes are a bit larger. All four boxes are entirely visible, with free wall above and below. Both plain boxes look identical: guinea pig silhouette and the word 'Bientôt'. In the top left corner the 'Foliii' logo, in the top right corner a small round cream button with a person icon, no text. Title 'Choisis ton jeu'. Each of the two real games has one big rounded button 'Jouer', green for the farm, glowing orange for metal. The future slots are clearly quieter, not buttons, with the single word 'Bientôt' each and a mysterious guinea pig silhouette. "
     }
   ]
 }
