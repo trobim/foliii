@@ -1,0 +1,20 @@
+{
+  "name": "@foliii/tricycle",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5177",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@foliii/langues": "workspace:*",
+    "@foliii/navigateur": "workspace:*",
+    "@fontsource-variable/nunito": "^5.3.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}

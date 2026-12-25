@@ -133,6 +133,22 @@ importers:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
 
+  apps/tricycle:
+    dependencies:
+      '@foliii/langues':
+        specifier: workspace:*
+        version: link:../../packages/langues
+      '@foliii/navigateur':
+        specifier: workspace:*
+        version: link:../../packages/navigateur
+      '@fontsource-variable/nunito':
+        specifier: ^5.3.1
+        version: 5.3.1
+    devDependencies:
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
+
   apps/web:
     dependencies:
       '@foliii/content':
