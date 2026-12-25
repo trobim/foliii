@@ -1,6 +1,7 @@
 import type { Joueur, Niveau, Tir } from '../regles';
 import { SOL, SOUFFLE } from '../regles';
 import { MOTO } from './neon';
+import { TAPIS_VOLANT } from './pyramides';
 import type { Planches } from './sprites';
 import { poser } from './sprites';
 
@@ -37,7 +38,7 @@ export function dessinerMonture(
   j: Joueur,
   t: number,
 ): void {
-  const nom = engin ? MOTO : PETIT_DINO;
+  const nom = engin ? { moto: MOTO, tapis: TAPIS_VOLANT }[engin] : PETIT_DINO;
   if (!j.selle || j.ko) {
     const content = !engin && t % 40 < 8 ? 3 : 0;
     poser(ctx, p, nom.assis, (j.x >= a ? a : j.x > de ? j.x - 30 : de) + 6, SOL + 3 - content);

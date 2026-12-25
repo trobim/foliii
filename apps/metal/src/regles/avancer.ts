@@ -34,6 +34,14 @@ import {
   TORPILLE,
   EMEUTIER,
   FAISCEAU,
+  BOULE_OR,
+  CUILLERE,
+  DARD,
+  GARDIEN,
+  LARME,
+  MACHOIRE,
+  POT,
+  RUNE,
   MISSILE,
   ROULANT,
   MONTURE,
@@ -265,12 +273,14 @@ function avancerJoueur(m: Monde, c: Commande): void {
   const passe =
     !boss ||
     enBoule(boss) ||
-    (boss.y !== SOL && !['empereur', 'commandant', 'reine', 'baudroie'].includes(boss.type)) ||
+    (boss.y !== SOL &&
+      !['empereur', 'commandant', 'reine', 'baudroie', 'genie'].includes(boss.type)) ||
     // Le Commandant passe au-dessus, ou fonce : on file dessous ou dessus.
     (['commandant', 'reine', 'baudroie'].includes(boss.type) &&
       ['lance', 'charge', 'recule'].includes(boss.etat)) ||
     // Le maître ninja passe dans notre dos : on se retourne sur place.
-    (boss.type === 'sensei' && boss.etat === 'disparait') ||
+    // Le crocodile nage sous le sable.
+    (['sensei', 'croco'].includes(boss.type) && boss.etat === 'disparait') ||
     ['perce', 'pose', 'saute', 'tombe', 'remonte'].includes(boss.etat);
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
   // Il le repousse sans jamais le téléporter.
@@ -832,8 +842,8 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
     coups: 0,
     touche: 0,
     bouclier:
-      { aubergine: AUBERGINE, emeutier: EMEUTIER }[type as 'aubergine']?.bouclier ??
-      (type === 'glacon' ? GLACON.glace : 0),
+      { aubergine: AUBERGINE, emeutier: EMEUTIER, gardien: GARDIEN }[type as 'aubergine']
+        ?.bouclier ?? (type === 'glacon' ? GLACON.glace : 0),
     gele: 0,
     pose: false,
     feu: 0,
@@ -992,6 +1002,10 @@ const REGLES: readonly Tir['type'][] = [
   'poutre',
   'stalactite',
   'faisceau',
+  'dard',
+  'machoire',
+  'rune',
+  'pot',
 ];
 
 export function ajouterTir(m: Monde, tir: Omit<Tir, 'id'>): void {
@@ -1024,11 +1038,17 @@ function avancerTir(m: Monde, t: Tir): boolean {
     t.vx *= k;
     t.vy *= k;
   }
-  if (t.type === 'geyser' || t.type === 'tentacule' || t.type === 'faisceau') {
-    const { duree, l, h } = { geyser: GEYSER, tentacule: TENTACULE, faisceau: PISTE }[t.type];
+  const jet = JETS[t.type];
+  if (jet) {
+    const { duree, h } = jet;
+    const l = t.large ?? jet.l;
     t.reste--;
-    if (t.reste === duree) m.evenements.push({ type: 'tirEnnemi', quoi: t.type, x: t.x, y: SOL });
-    if (t.reste <= duree && toucheHeros(m, t.x, SOL - h / 2, l / 2 - 3, h / 2))
+    // Les dalles s'allument ensemble : un seul son pour toutes.
+    const deja = t.type === 'rune' && m.evenements.some((e) => 'quoi' in e && e.quoi === 'rune');
+    if (t.reste === duree && !deja)
+      m.evenements.push({ type: 'tirEnnemi', quoi: t.type, x: t.x, y: SOL });
+    // La bonne dalle de l'énigme ne brûle pas.
+    if (t.reste <= duree && !t.gros && toucheHeros(m, t.x, SOL - h / 2, l / 2 - 3, h / 2))
       blesser(m, 1, Math.sign(t.x - m.joueur.x) || 1);
     return t.reste > 0;
   }
@@ -1037,6 +1057,19 @@ function avancerTir(m: Monde, t: Tir): boolean {
     return t.reste > 0;
   }
   if (t.type === 'poutre') return avancerPoutre(m, t);
+  // Le pot du génie flotte encore : il ne tombe qu'à son tour.
+  if (t.type === 'pot' && t.reste > POT_TOMBE) {
+    if (--t.reste === POT_TOMBE) t.g = POT.gravite;
+    return true;
+  }
+  if (t.type === 'boule-or') {
+    if (t.vx < 0 && t.x < m.camera + BOULE_OR.r + 6) {
+      t.vx *= -1;
+      m.evenements.push({ type: 'frappe', x: t.x, y: SOL });
+    } else if (t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 50) return false;
+  }
+  // La cuillère redescend au bout de sa course, et revient dans le dos du héros.
+  if (t.type === 'cuillere' && t.vx > 0) t.y = Math.min(SOL - CUILLERE.bas, t.y + 2.6);
   if (t.type === 'onde') t.y = SOL - 3;
   // Le couvercle revient, et retape au passage.
   if (t.type === 'couvercle' && t.reste === FUSILS.couvercle.reste / 2) {
@@ -1053,7 +1086,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
   if (t.rappel) t.vx += t.rappel;
   // L'ancre du capitaine rentre au bout de sa chaîne.
   if (
-    (t.type === 'ancre' || t.type === 'vinyle') &&
+    ['ancre', 'vinyle', 'cuillere'].includes(t.type) &&
     t.vx > 0 &&
     t.x > (trouverBoss(m)?.x ?? 0) - 50
   )
@@ -1079,7 +1112,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const dansUnTrou = (): boolean =>
     m.niveau.trou !== undefined && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
   const r =
-    t.type === 'tonneau' ? TONNEAU.r : t.type === 'rocher' ? ROCHER.r : roulant(t) ? ROULANT.r : 9;
+    { tonneau: TONNEAU.r, rocher: ROCHER.r, 'boule-or': BOULE_OR.r }[t.type as 'rocher'] ??
+    (roulant(t) ? ROULANT.r : 9);
   if (t.roule && t.y >= SOL - r) {
     if (!t.ami && dansUnTrou()) {
       const type = m.niveau.trou === 'mer' ? 'plouf' : 'impact';
@@ -1087,14 +1121,18 @@ function avancerTir(m: Monde, t: Tir): boolean {
       return false;
     }
     t.y = SOL - r;
+    // Le rebond suit la difficulté comme le reste du tir : toujours la même hauteur.
+    const allure = t.ami ? 1 : DIFFICULTES[m.difficulte].tirs;
     t.vy =
       t.type === 'feu'
         ? -ROI.rebond
         : t.type === 'pneu' && t.gros
-          ? -ROULANT.rebond
-          : t.vy > 1.2
-            ? -t.vy * 0.35
-            : 0;
+          ? -ROULANT.rebond * allure
+          : t.type === 'larme'
+            ? -(t.gros ? LARME.grand : LARME.petit) * allure
+            : t.vy > 1.2
+              ? -t.vy * 0.35
+              : 0;
   }
   if (t.y >= SOL - 2) {
     if (explose(t)) exploser(m, t);
@@ -1131,7 +1169,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       if (t.reste % 6 === 0) abimer(m, o, force(t).degats);
       continue;
     }
-    if (t.type === 'crochet' || t.type === 'ancre' || t.type === 'vinyle') continue;
+    if (['crochet', 'ancre', 'vinyle', 'cuillere', 'boule-or'].includes(t.type)) continue;
     if (t.type === 'tonneau') {
       abimer(m, o, 99);
       casserTonneau(m, t);
@@ -1205,11 +1243,13 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const rayon =
     t.type === 'tonneau' || t.type === 'rocher'
       ? TONNEAU.r - 2
-      : roulant(t)
-        ? ROULANT.r - 3
-        : bombe || t.type === 'crochet' || t.type === 'ancre'
-          ? 8
-          : 4;
+      : t.type === 'boule-or'
+        ? BOULE_OR.r - 5
+        : roulant(t)
+          ? ROULANT.r - 3
+          : bombe || ['crochet', 'ancre', 'cuillere'].includes(t.type)
+            ? 8
+            : 4;
   const touche =
     t.type === 'onde'
       ? toucheHeros(m, t.x, SOL - ONDE.h / 2, 12, ONDE.h / 2)
@@ -1270,6 +1310,9 @@ function avancerPoutre(m: Monde, t: Tir): boolean {
   return t.x > m.camera - dl - 20;
 }
 
+/** Il reste tant de pas au pot du génie quand il se met à tomber. */
+export const POT_TOMBE = 300;
+
 /** Ce que fait un tir du héros, normal ou énorme. */
 function force(t: Tir): { degats: number; souffle: number; rayon: number } {
   if (t.type === 'roquette') return t.gros ? GROS_TIR.chocolat : ROQUETTE;
@@ -1313,12 +1356,28 @@ const estBombe = (t: Tir): boolean =>
     'boulon',
     'petit-roulant',
     'pneu',
+    'bandelette',
+    'caillou',
+    'or',
+    'pot',
+    'larme',
+    'venin',
   ].includes(t.type);
 
 /** Les pois du métro et les pneus du dragster. */
-const roulant = (t: Tir): boolean => t.type === 'petit-roulant' || t.type === 'pneu';
+const roulant = (t: Tir): boolean =>
+  ['petit-roulant', 'pneu', 'bandelette', 'larme'].includes(t.type);
 /** Un projecteur éclaire du plafond jusqu'au sol. */
 const PISTE = { duree: FAISCEAU.duree, l: FAISCEAU.l, h: SOL };
+/** Ce qui sort du sol (ou tombe droit) sur son repère, et ne bouge plus. */
+const JETS: Partial<Record<Tir['type'], { duree: number; l: number; h: number }>> = {
+  geyser: GEYSER,
+  tentacule: TENTACULE,
+  faisceau: PISTE,
+  dard: DARD,
+  machoire: MACHOIRE,
+  rune: RUNE,
+};
 
 /** La chourave en boule et l'oignon dans sa conserve renvoient tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
 function parer(m: Monde, e: Ennemi, t: Tir): boolean {
@@ -1328,6 +1387,11 @@ function parer(m: Monde, e: Ennemi, t: Tir): boolean {
   }
   if (e.type === 'chourave' || e.type === 'ankylo' || e.type === 'soldat') {
     if (e.etat !== (e.type === 'soldat' ? 'elan' : 'charge') || explose(t)) return false;
+    m.evenements.push({ type: 'bouclier', x: t.x, y: t.y, casse: false });
+    return true;
+  }
+  // Une jarre fermée est dure comme la pierre.
+  if (e.type === 'jarre' && e.etat === 'marche') {
     m.evenements.push({ type: 'bouclier', x: t.x, y: t.y, casse: false });
     return true;
   }

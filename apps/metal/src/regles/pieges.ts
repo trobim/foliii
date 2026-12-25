@@ -1,6 +1,7 @@
 import { ajouterTir, blesser, frapper, toucheHeros } from './avancer';
 import { lancer } from './ennemis';
 import {
+  BALANCIER,
   COULEE,
   METEORE,
   POUTRE,
@@ -35,6 +36,13 @@ export const tapisSous = (m: Monde, x: number): number =>
 /** Pas avant qu'une presse tape le sol ; négatif depuis qu'elle a tapé. */
 export const avantPresse = (m: Monde, p: { decalage: number }): number =>
   PRESSE.periode - PRESSE.pose - PRESSE.monte - ((m.t + p.decalage) % PRESSE.periode);
+
+/** Où est la boule à pics d'un balancier au pas `t`. */
+export function boule(b: { x: number; decalage: number }, t: number): { x: number; y: number } {
+  const { periode, angle, haut, chaine } = BALANCIER;
+  const a = angle * Math.cos((2 * Math.PI * (t + b.decalage)) / periode);
+  return { x: b.x + Math.sin(a) * chaine, y: haut + Math.cos(a) * chaine };
+}
 
 /** La place sous une presse, du sol à son plateau. */
 export function sousPresse(avant: number): number {
@@ -222,6 +230,11 @@ export function avancerPieges(m: Monde): void {
   for (const p of m.niveau.presses ?? [])
     if (p.x > m.camera - 60 && p.x < m.camera + m.largeurVue + 60)
       ecraser(m, p.x, avantPresse(m, p));
+  for (const b of m.niveau.balanciers ?? []) {
+    const { x, y } = boule(b, m.t);
+    const r = BALANCIER.r - 5;
+    if (toucheHeros(m, x, y, r, r)) blesser(m, 1, Math.sign(x - j.x) || 1);
+  }
   // Les barrières brûlent du sol au plafond, au même rythme que les jets de gaz.
   const jets = (m.niveau.flammes ?? []).map((f) => ({ ...f, h: FLAMME.h }));
   const barrieres = (m.niveau.barrieres ?? []).map((f) => ({ ...f, h: SOL }));

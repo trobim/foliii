@@ -84,6 +84,14 @@ export const LIEUX: Record<NiveauMetal, string> = traduire({
   atelier: 'ATELIER',
   tour: 'TOUR',
   gratteciel: 'GRATTE-CIEL',
+  dunes: 'DUNES',
+  oasis: 'OASIS',
+  souk: 'SOUK',
+  temple: 'TEMPLE',
+  tombeau: 'TOMBEAU',
+  fleuve: 'FLEUVE',
+  tresor: 'TRESOR',
+  pyramide: 'PYRAMIDE',
 });
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = traduire({
@@ -233,6 +241,38 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   gratteciel: {
     phrase: 'Le dernier toit, dans le vent. Un petit chou conduit un très gros robot.',
     fini: 'Robot en compote',
+  },
+  dunes: {
+    phrase: 'Du sable partout, même dans la fourrure. Si ça bouge dessous, saute !',
+    fini: 'Céleri en branche',
+  },
+  oasis: {
+    phrase: 'De l’eau, des palmiers, des barques… et un tronc vert à rayures qui te regarde.',
+    fini: 'Courgette farcie',
+  },
+  souk: {
+    phrase: 'Ce tapis vole, et il n’est même pas cher. Mais qui a frotté la lampe ?',
+    fini: 'Vœu exaucé',
+  },
+  temple: {
+    phrase: 'Des boules à pics se balancent. Au fond, un sphinx pose des colles.',
+    fini: 'Bonne réponse',
+  },
+  tombeau: {
+    phrase: 'Chut, les momies dorment. Enfin… elles dormaient.',
+    fini: 'Navet déballé',
+  },
+  fleuve: {
+    phrase: 'Saute de barque en barque, et surveille le ciel. Un cobra sort de son panier.',
+    fini: 'Haricot charmé',
+  },
+  tresor: {
+    phrase: 'Tout brille, tout est piégé. Et la plus grosse pièce roule vers toi !',
+    fini: 'Aubergine dorée',
+  },
+  pyramide: {
+    phrase: 'Le Pharaon-Butternut a une cuillère géante, et il a mis ton nom au menu.',
+    fini: 'Velouté royal',
   },
 });
 
@@ -425,6 +465,8 @@ export const FINS: Partial<Record<NiveauMetal, string>> = traduire({
     'Les dinosaures dansent, et tu rentres chez toi à dos de Rex ! Mais en ville, tous les néons s’allument…',
   gratteciel:
     'La ville fait la fête, et les néons chantent du metal ! Mais dans le désert, une pyramide s’ouvre…',
+  pyramide:
+    'Le désert danse, et les momies jouent de la batterie ! Mais sur la colline, un château s’allume…',
 });
 
 const GROS_COUPS: Record<Heros, string> = traduire({

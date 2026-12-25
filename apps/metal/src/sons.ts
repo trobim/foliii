@@ -263,6 +263,42 @@ const SCENE: Riff = {
   caisse: [4, 12],
   grosse: [0, 4, 8, 12, 14],
 };
+/** Le désert : la gamme qui serpente, lourde comme une caravane de métal. */
+const DESERT: Riff = {
+  double: 60 / 132 / 4,
+  notes: [
+    ...[0, null, 0, 1, 4, null, 1, 0, 0, null, 0, 1, 5, 4, 1, null],
+    ...[0, null, 0, 1, 4, null, 5, 4, 7, null, 5, 4, 5, 4, 1, null],
+    ...[-2, null, -2, 0, 1, null, 0, -2, -2, null, -2, 0, 4, 1, 0, null],
+    ...[0, null, 0, 1, 4, 5, 7, 8, 7, 5, 4, 1, 0, null, 0, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 3, 6, 8, 11],
+};
+/** Le tapis volant et le fleuve : la même gamme, au galop. */
+const CARAVANE: Riff = {
+  double: 60 / 172 / 4,
+  notes: [
+    ...[0, null, 0, 0, 4, null, 1, 0, 0, null, 0, 0, 5, 4, 1, 0],
+    ...[0, null, 0, 0, 7, null, 8, 7, 5, null, 4, 5, 4, 1, 0, null],
+    ...[1, null, 1, 1, 5, null, 4, 1, 1, null, 1, 1, 8, 7, 5, 4],
+    ...[0, 1, 4, 5, 7, 5, 4, 1, 0, 1, 4, 5, 12, null, 11, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 2, 6, 8, 10, 14],
+};
+/** Dans la pierre : lent, très lourd, avec des pas qui résonnent. */
+const TOMBE: Riff = {
+  double: 60 / 104 / 4,
+  notes: [
+    ...[0, null, null, null, 0, null, 1, null, null, null, 0, null, 4, null, 1, null],
+    ...[0, null, null, null, 0, null, 1, null, 7, null, 6, null, 4, null, 1, null],
+    ...[-4, null, null, null, -4, null, -3, null, null, null, -4, null, 0, null, -3, null],
+    ...[0, null, 0, null, 1, null, 4, null, 5, null, 4, null, 1, null, 0, null],
+  ],
+  caisse: [8],
+  grosse: [0, 4, 6, 12],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -310,6 +346,14 @@ const RIFFS = {
   atelier: NEON,
   tour: SCENE,
   gratteciel: SCENE,
+  dunes: DESERT,
+  oasis: DESERT,
+  souk: CARAVANE,
+  temple: DESERT,
+  tombeau: TOMBE,
+  fleuve: CARAVANE,
+  tresor: TOMBE,
+  pyramide: TOMBE,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -553,11 +597,26 @@ export class Sons {
             'vinyle',
             'pneu',
             'petit-roulant',
+            'bandelette',
+            'caillou',
+            'or',
+            'venin',
+            'larme',
+            'cuillere',
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
         // Toute la piste s'allume d'un coup : chaque colonne chante doucement.
         else if (e.quoi === 'faisceau') this.onde('sawtooth', 660, 220, t, 0.2, 0.035, s);
+        else if (e.quoi === 'fleche') {
+          this.souffle(t, 0.12, 3200, 0.3, s, 'bandpass', 900);
+          this.onde('triangle', 620, 300, t, 0.08, 0.16, s);
+        }
+        // La magie : trois notes qui montent.
+        else if (e.quoi === 'pot')
+          for (const [i, f] of [523, 659, 988].entries())
+            this.onde('sine', f, f, t + i * 0.08, 0.16, 0.2, s);
+        else if (e.quoi === 'rune') this.souffle(t, 0.3, 1600, 0.14, s, 'lowpass', 500);
         else if (e.quoi === 'laser') {
           this.onde('sawtooth', 1200, 180, t, 0.3, 0.2, s);
           this.onde('sine', 600, 90, t, 0.3, 0.2, s);

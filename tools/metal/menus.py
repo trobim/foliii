@@ -187,3 +187,18 @@ for nom, x, y in (
 ):
     vue = neon.crop((x - 184, y - 83, x + 184, y + 83))
     sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
+# Le monde 6, pareil.
+desert = planche("W10-carte2")
+sauver(desert.resize((1200, 670), Image.Resampling.LANCZOS).point(lambda v: round(v * 0.85)), "fond-carte6", 72)
+for nom, x, y in (
+    ("dunes", 184, 330),
+    ("oasis", 372, 280),
+    ("souk", 400, 485),
+    ("temple", 630, 215),
+    ("tombeau", 832, 250),
+    ("fleuve", 1040, 395),
+    ("tresor", 1068, 270),
+    ("pyramide", 1192, 200),
+):
+    vue = desert.crop((x - 184, y - 83, x + 184, y + 83))
+    sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
