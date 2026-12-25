@@ -95,6 +95,8 @@ dl {
   touch-action: manipulation;
 }
 .plaque {
+  display: grid;
+  place-items: center;
   min-width: min(300px, 70vw);
   min-height: 48px;
   padding: 8px 26px;
