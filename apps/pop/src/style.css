@@ -183,7 +183,7 @@ header button {
 }
 /* La carte : un paysage peint par monde, chacun se fond dans le suivant. */
 #etages {
-  --l: clamp(480px, 100vw, 900px);
+  --l: clamp(480px, 100vw, 1280px);
   position: relative;
   left: 50%;
   width: var(--l);
@@ -198,11 +198,33 @@ header button {
   height: calc(var(--l) * 1.79);
   background: #e9dcc0;
 }
-.paysage {
+.paysage,
+.paysage img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+/* Plus large que le paysage : son reflet le prolonge de chaque côté, sans couture. */
+.terre .reflet {
+  display: none;
+  scale: -1 1;
+}
+@media (min-width: 1281px) {
+  .terre .reflet {
+    display: block;
+  }
+}
+.paysage .avant {
+  left: calc(1px - 100%);
+}
+.paysage .apres {
+  left: calc(100% - 1px);
+}
+.ciel,
+.socle,
+.voile {
+  margin: 0 -100%;
 }
 /* Pas encore atteint : on le devine dans la brume, de plus en plus loin. */
 .voile {
@@ -226,9 +248,17 @@ header button {
   pointer-events: none;
 }
 .gue img {
+  position: absolute;
+  left: 0;
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 10px 8px rgba(74, 59, 44, 0.22));
+}
+.gue .avant {
+  left: -90%;
+}
+.gue .apres {
+  left: 90%;
 }
 .socle {
   height: calc(170px + var(--l) * 0.13);
@@ -966,14 +996,17 @@ h1 {
   #marmite {
     --l: min(46vw, 78vh);
   }
-  /* La carte garde sa hauteur : les boutons du jour à côté de Jouer. */
+}
+/* Écran large : les boutons dans les coins, le sentier reste libre au milieu. */
+@media (min-aspect-ratio: 1/1) {
   #carte footer {
+    right: max(var(--marge), env(safe-area-inset-right));
+    left: max(var(--marge), env(safe-area-inset-left));
     display: flex;
-    gap: 24px;
-    align-items: center;
-    justify-content: center;
+    align-items: end;
+    justify-content: flex-end;
   }
   #cadeaux {
-    margin: 0;
+    margin: 0 auto 0 0;
   }
 }
