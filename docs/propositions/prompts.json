@@ -1,0 +1,163 @@
+{
+ "contexte": "Art for an original video game: fluffy guinea pigs against an army of mutant vegetables, heavy metal attitude, over the top and funny, suitable for a 10-year-old. No blood, no gore, no humans, no skulls, no brand names, no readable text, no real-world military or political insignia, no existing game characters or logos: everything is an original design.",
+ "rendus": [
+  {
+   "id": "W10-boss",
+   "ratio": "4:3",
+   "references": [
+    "boss.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. The boss is the BUTTERNUT PHARAOH of image 2: a gigantic orange butternut squash with a pharaoh headdress striped blue and gold, golden collar, small arms, a giant golden fork and a giant golden spoon, floating a little above the ground with a turquoise glow. Poses: (1) arms crossed, proud; (2) fork raised high, eyes glowing turquoise; (3) throwing the spoon like a boomerang; (4) both arms open, golden dust swirling around the hands; (5) furious, headdress crooked, amber eyes; (6) defeated, sitting on the ground, headdress fallen, crossed eyes, white popcorn pouring out of the top. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+  },
+  {
+   "id": "W10-boss2",
+   "ratio": "4:3",
+   "references": [
+    "boss.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Row 1, the CELERY SCORPION, a gigantic pale green celery bunch turned into a scorpion: ribbed celery stalks as body, two big claws made of celery ribs, a long curved tail of celery ending in a leafy tuft with a green sting: (1) standing, claws open, frowning; (2) tail raised high, sting glowing amber; (3) claws forward, charging; (4) defeated, on its back, legs curled, crossed eyes, popcorn. Row 2, the COURGETTE CROCODILE, a gigantic long dark green striped courgette with a yellow flower on its tail end, turned into a crocodile with a huge jaw full of corn-kernel teeth and four short legs: (1) lying low, sly smile; (2) jaw wide open; (3) running with the jaw forward; (4) defeated, on its back, tongue out, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+  },
+  {
+   "id": "W10-boss3",
+   "ratio": "4:3",
+   "references": [
+    "boss.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Row 1, the FENNEL GENIE, a gigantic white and pale green fennel bulb with feathery green leaves as hair, golden earrings and bracelets, folded arms, coming out of a small golden oil lamp in a swirl of turquoise smoke instead of legs: (1) arms folded, smirking; (2) arms up, turquoise sparks in the hands; (3) blowing a strong wind, cheeks puffed; (4) defeated, half sucked back into the lamp, crossed eyes, popcorn. Row 2, the POTATO SPHINX, a gigantic knobbly brown potato with small sprouts, in the shape of a lying sphinx, sandstone paws and a striped blue and gold headdress: (1) lying, calm, eyes half closed; (2) one front paw raised high; (3) mouth wide open, breathing out sand; (4) defeated, cracked, headdress broken, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+  },
+  {
+   "id": "W10-boss4",
+   "ratio": "4:3",
+   "references": [
+    "boss.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Row 1, the GIANT TURNIP MUMMY, a gigantic round white and violet turnip with green leaves on top, wrapped in loose cream bandages, thick arms and legs, one glowing green eye visible: (1) standing, arms forward; (2) throwing a long bandage like a whip; (3) rolling itself into a big ball of bandages; (4) defeated, unwrapped and tangled, crossed eyes, popcorn. Row 2, the GREEN BEAN COBRA, a gigantic long thin green bean turned into a cobra with a wide hood made of an open bean pod showing its beans, body coiled in a big woven basket: (1) swaying, hood open; (2) head drawn back, mouth open, green drops; (3) striking forward, very long neck; (4) defeated, limp over the basket, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+  },
+  {
+   "id": "W10-boss5",
+   "ratio": "4:3",
+   "references": [
+    "boss.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. The boss is the AUBERGINE SCARAB, a gigantic shiny very dark blue-violet aubergine with a green star-shaped stem as a helmet, turned into a scarab beetle with six golden legs, a golden horn and golden wing covers. Poses: (1) standing, frowning; (2) pushing a huge ball of gold coins in front of it; (3) wing covers open, transparent wings beating, flying; (4) horn lowered, charging; (5) furious, amber eyes, gold dust; (6) defeated, on its back, legs in the air, crossed eyes, white popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+  },
+  {
+   "id": "W10-ennemis",
+   "ratio": "4:3",
+   "references": [
+    "ennemis.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same style, same pixel size and same background as image 1, but THREE NEW vegetable enemies in the spirit of image 2. Each one is FIRST a real vegetable with its skin, colour, leaves and stem. Strict side view, every character faces RIGHT. Exactly 3 rows of 4 poses, generously spaced, never touching, same size inside a row. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Row 1, a TURNIP MUMMY, small white turnip with green leaves on top wrapped in cream bandages, green eyes: walking A arms forward, walking B, throwing a roll of bandage, hit and dizzy with bandages undone. Row 2, a BABY AUBERGINE SCARAB, small very dark blue-violet aubergine beetle with a green stem hat and golden legs: walking A, walking B, wings open and flying, hit and dizzy on its back. Row 3, a PICKLED ONION IN A CLAY JAR, a small pale onion with a green sprout peeking out of a round clay jar that has a funny face: hidden in the jar with only the eyes visible, popping out surprised, popping out and throwing a pebble, jar broken and dizzy. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+  },
+  {
+   "id": "W10-ennemis2",
+   "ratio": "4:3",
+   "references": [
+    "ennemis.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same style, same pixel size and same background as image 1, but THREE NEW vegetable enemies in the spirit of image 2. Each one is FIRST a real vegetable with its skin, colour, leaves and stem. Strict side view, every character faces RIGHT. Exactly 3 rows of 4 poses, generously spaced, never touching, same size inside a row. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Row 1, an OKRA ARCHER, a thin ribbed green okra pod with a golden headband and a small bow: walking A, walking B, bow drawn and aiming, hit and dizzy with a broken bow. Row 2, a KALE VULTURE, a bird whose wings are big curly dark green kale leaves, with an orange beak: flying wings up, flying wings down, diving straight ahead with wings folded, hit and dizzy. Row 3, a RED BELL PEPPER GUARD, a big red bell pepper with a golden round shield and a long golden spoon used like a spear: walking A behind the shield, walking B behind the shield, spoon raised and shield lowered, hit and dizzy with the shield bent. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+  },
+  {
+   "id": "W10-fond",
+   "ratio": "16:9",
+   "references": [
+    "W10.png"
+   ],
+   "texte": "FAR BACKGROUND, opaque and full frame, for the parallax of a side-scrolling game, same place and palette as image 1: a huge desert at golden hour, turquoise sky with thin bands of cloud, distant dunes and three far away pyramids in haze. Muted, low contrast, so that the action in front stands out. No characters, no foreground objects, no fence, no chains, no floor, no text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-fond2",
+   "ratio": "16:9",
+   "references": [
+    "W10.png"
+   ],
+   "texte": "FAR BACKGROUND, opaque and full frame, for the parallax of a side-scrolling game, same place and palette as image 1: the inside of an immense dark temple, rows of enormous carved columns fading into deep blue-brown shadow, thin beams of golden light with dust, turquoise lamps very far away. Muted, low contrast, so that the action in front stands out. No characters, no foreground objects, no fence, no chains, no floor, no text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-fond3",
+   "ratio": "16:9",
+   "references": [
+    "W10.png"
+   ],
+   "texte": "FAR BACKGROUND, opaque and full frame, for the parallax of a side-scrolling game, same place and palette as image 1: the same desert at night, deep blue sky full of stars, big pale moon, dark pyramids with small amber torches at their feet. Muted, low contrast, so that the action in front stands out. No characters, no foreground objects, no fence, no chains, no floor, no text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-loin",
+   "ratio": "16:9",
+   "references": [
+    "W10.png"
+   ],
+   "texte": "PARALLAX LAYER for a side-scrolling game, side view, filling the whole width, same place and palette as image 1: a continuous row of muted brown and sand silhouettes of dunes, ruined temples, obelisks, palm trees and small stepped pyramids. The row touches the left and right edges with the same height so it repeats, and is solid down to the bottom edge. The sky between and above ONLY shows the flat magenta background. Low contrast. No characters, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-proche",
+   "ratio": "16:9",
+   "references": [
+    "decor.png",
+    "W10.png"
+   ],
+   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in a DESERT with an oasis, a village market and a heavy metal concert. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Exactly 10 OBJECTS in 2 rows of 5. Row 1 (tall): (1) a wall of black guitar amplifiers half buried in sand; (2) a palm tree with dates; (3) a tall obelisk with a carrot carving; (4) a market stall with a striped cloth roof and spices; (5) a stone torch column with a flame. Row 2 (low): (6) a pile of clay jars; (7) a small camel-shaped wooden cart full of vegetables; (8) reeds and papyrus with water lilies; (9) a drum kit decorated with gold; (10) a cactus with a small flower. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-proche2",
+   "ratio": "16:9",
+   "references": [
+    "decor.png",
+    "W10.png"
+   ],
+   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set INSIDE A PYRAMID and its treasure room. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Exactly 10 OBJECTS in 2 rows of 5. Row 1 (tall): (1) a thick painted column with a lotus top; (2) a big statue of a sitting guinea pig in golden stone; (3) a standing golden sarcophagus with a carrot face; (4) a wall torch bowl on a tall golden stand with a flame; (5) a tall wall mirror of polished gold on a stand. Row 2 (low): (6) a big heap of gold coins; (7) an open treasure chest full of golden corn cobs; (8) a stone altar with turquoise lamps; (9) broken column pieces; (10) a golden electric guitar on a stand. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-milieu",
+   "ratio": "16:9",
+   "references": [
+    "decor.png",
+    "W10.png"
+   ],
+   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in a DESERT, objects of the middle distance, darker, browner and hazier. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Exactly 10 OBJECTS in 2 rows of 5. Row 1 (tall): (1) a ruined temple gate; (2) a stepped pyramid; (3) a giant broken guinea pig statue head half buried in sand; (4) two tall palm trees; (5) a watchtower of dry mud with a cloth flag. Row 2 (low): (6) a small mud brick house; (7) a wooden boat with a triangular sail; (8) a camp of two tents; (9) a rock arch; (10) a row of small columns. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-sol",
+   "ratio": "16:9",
+   "references": [
+    "sol.png",
+    "W10.png"
+   ],
+   "texte": "Edit image 1 into the GROUND STRIP of the level of image 2, same framing, same flat horizontal top edge across the whole width at the same height, everything above it is empty magenta background: the strip is a floor of big pale sandstone slabs seen from the side: a flat edge with a thin light golden line on top and a little sand, under it large sandstone blocks with small cracks and simple painted blue and ochre bands at regular intervals, darker towards the bottom. Perfectly regular so it repeats seamlessly left to right. No object standing on it, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-divers",
+   "ratio": "16:9",
+   "references": [
+    "divers.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style as image 1, same place and palette as image 2. Strict side view, generously spaced, never touching. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. Exactly 2 rows of 5 objects. Row 1: (1) a platform: one long horizontal carved sandstone slab with a flat top; (2) a platform: one long horizontal wooden boat deck with a flat top; (3) a barricade of stone blocks and clay jars one metre high; (4) a large round spiked iron ball hanging on a short chain; (5) a square stone trap block with an angry face. Row 2: (6) one arrow with a green tip; (7) one small roll of bandage; (8) one big golden spoon; (9) a black foreground silhouette of a broken palm and dry branches; (10) a black foreground silhouette of hanging chains and an oil lamp. The black foreground silhouettes are almost black with a faint edge light. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-monture",
+   "ratio": "16:9",
+   "references": [
+    "divers.png",
+    "W10.png"
+   ],
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style as image 1, same place as image 2. A FLYING CARPET, always the same and the same size, NOBODY on it: thick deep red carpet with gold borders, a simple carrot pattern and golden tassels, seen in strict side view so that its top is a nearly flat line. Facing RIGHT, generously spaced, never touching. Exactly 1 row of 4 poses: (1) flying, front edge slightly up; (2) flying, wave moving along the carpet; (3) going up, front edge raised; (4) resting rolled out on the floor. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  },
+  {
+   "id": "W10-carte",
+   "ratio": "16:9",
+   "references": [
+    "carte2.png",
+    "W10.png"
+   ],
+   "texte": "WORLD MAP BACKGROUND for the sixth world of the game, DESERT OF THE PYRAMIDS, same place as image 2: same pixel art style, same pixel size, same painterly moody palette with warm glows, same camera and composition as image 1 (a wide land seen from slightly above, one winding pale path linking the places from left to right). EIGHT places that melt into each other, evenly spaced from left to right: 1) golden dunes; 2) a green oasis with palm trees; 3) a village market with striped cloth roofs; 4) a big stone sphinx with a potato-like body; 5) the dark entrance of a tomb; 6) a wide river with sailing boats; 7) a treasure hall glowing with gold; 8) far right, a gigantic pyramid with a turquoise glow at its top under the first stars. The lower half stays calm and dark: only ground and the path, because round buttons will be placed there. All magic glows, eyes and lamps are turquoise, amber or gold, NEVER magenta or pink. All amplifiers, walls, jars and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, hieroglyphs, scribbles, labels or digits. No skulls, no bones. No characters, no interface, no buttons, no text, no sign. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+  }
+ ]
+}
