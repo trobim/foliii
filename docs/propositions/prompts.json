@@ -1,0 +1,40 @@
+{
+ "contexte": "STYLE: exactly the pixel art of the reference images: 1990s arcade cabinet, crisp visible square pixels, strong dark outlines, muted dark browns and slate blues with warm orange rim light, spooky but funny, for children: no blood, no skulls, no bones. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow halo, no floating embers, no grid lines, no frames, no text, no letters, no numbers. Never use magenta or pink-purple in the drawings.",
+ "rendus": [
+  {
+   "id": "MS6-batiments",
+   "ratio": "16:9",
+   "references": [
+    "decor.png",
+    "look.png"
+   ],
+   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in a HAUNTED VEGETABLE GARDEN at night. Image 1 is the existing sheet: draw NEW objects in the same style and pixel size, do not repeat its objects. Exactly 4 LARGE background buildings in 2 rows of 2, rich in detail. Strict side view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. Row 1: (1) a crooked haunted garden shed with a pointed bent roof, glowing orange windows and ivy; (2) a tall broken wooden windmill with torn sails. Row 2: (3) a ruined iron and glass greenhouse, broken panes, flames and giant twisted vines inside; (4) a spiky wrought iron garden gate between two stone pillars topped with grinning carved pumpkins lit from inside."
+  },
+  {
+   "id": "MS6-legumes",
+   "ratio": "16:9",
+   "references": [
+    "decor.png",
+    "look.png"
+   ],
+   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in a HAUNTED VEGETABLE GARDEN at night. Image 1 is the existing sheet: draw NEW objects in the same style and pixel size, do not repeat its objects. Exactly 10 objects in 2 rows of 5. Strict side view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. Row 1 (tall): (1) a giant withered sunflower with a grumpy face, drooping; (2) tall bean poles tied in a tipi covered with dark vines; (3) a gigantic half-buried carrot leaning out of the soil with a bite taken from it; (4) a giant thorny bramble arch; (5) a tall twisted mushroom cluster glowing pale teal. Row 2 (low): (6) a heap of carved jack-o-lantern pumpkins lit orange from inside; (7) a giant rotten cabbage with holes; (8) a compost heap with peelings and bubbling green goo; (9) three big garlic and onion bulbs with sprouts; (10) a patch of tall dry corn stalks."
+  },
+  {
+   "id": "MS6-metal",
+   "ratio": "16:9",
+   "references": [
+    "decor.png",
+    "look.png"
+   ],
+   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in a HAUNTED VEGETABLE GARDEN at night. Image 1 is the existing sheet: draw NEW objects in the same style and pixel size, do not repeat its objects. Exactly 10 objects in 2 rows of 5, mixing garden tools and a heavy metal concert. Strict side view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. Row 1 (tall): (1) a tall stack of black guitar amplifiers with torn speaker cones, one of them on fire; (2) an iron lamp post with a lit orange lantern; (3) an old stone water well with a little wooden roof; (4) a pole with a tattered black banner showing a white popcorn kernel; (5) a stage spotlight on a steel truss tower. Row 2 (low): (6) a jagged electric guitar planted in the ground; (7) two wooden barrels and a leaking watering can; (8) a mossy cracked stone wall, half collapsed; (9) a mossy garden tombstone engraved with a simple carrot drawing, wilted flowers in front; (10) round hay bales with a pitchfork stuck in."
+  },
+  {
+   "id": "MS6-horizon",
+   "ratio": "16:9",
+   "references": [
+    "look.png"
+   ],
+   "texte": "A long horizontal BACKGROUND STRIP for the parallax scenery of a side-scrolling game, side view, filling the full image width from the left edge to the right edge, standing on a continuous dark hedge and ground line along the bottom: a dense misty skyline of a haunted vegetable garden at night. From left to right: thick bare forest, a crooked farmhouse on a small hill with three tiny lit orange windows, a tall silo, a row of giant dead sunflowers and bean poles, a stone bridge arch, a burnt windmill, more dense forest and high thorny hedges. Everything in a few flat tones of dark slate blue and teal, low contrast, only the small windows are orange. The strip fills the lower 60 percent of the image; above the uneven skyline there is ONLY the flat pure magenta background: no sky, no clouds, no moon."
+  }
+ ]
+}
