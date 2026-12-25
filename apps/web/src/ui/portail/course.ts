@@ -1,4 +1,4 @@
-import { JEUX, POINTS_CHAMPIONS, type JeuId } from '@foliii/content';
+import { JEUX_CHAMPIONS, POINTS_CHAMPIONS, type JeuChampion } from '@foliii/content';
 import type { LigneChampions } from '@foliii/protocol';
 
 /** Un joueur dans la course : son rang, ses points par jeu (ordre de la page des jeux), son total. */
@@ -7,7 +7,7 @@ export interface Coureur {
   moi: boolean;
   /** 1 = premier ; à égalité de points, même rang. */
   rang: number;
-  points: { jeu: JeuId; points: number }[];
+  points: { jeu: JeuChampion; points: number }[];
   total: number;
   /** Chemin parcouru, de 0 à 1 : le premier est au bout de la piste. */
   avance: number;
@@ -17,7 +17,7 @@ export interface Coureur {
 export function courseDesChampions(lignes: readonly LigneChampions[]): Coureur[] {
   const joueurs = lignes
     .map(({ pseudo, moi, niveaux }) => {
-      const points = JEUX.map(({ id }) => ({
+      const points = JEUX_CHAMPIONS.map(({ id }) => ({
         jeu: id,
         points: (niveaux[id] ?? 0) * POINTS_CHAMPIONS[id],
       }));

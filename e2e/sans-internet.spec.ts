@@ -18,7 +18,7 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.mp3': 'audio/mpeg',
 };
-const JEUX = ['Popcorn Farm', 'Popcorn Metal', 'Popcorn Pop'];
+const JEUX = ['Popcorn Farm', 'Popcorn Metal', 'Popcorn Pop', 'Popcorn Guard'];
 
 interface Liste {
   version: string;
@@ -168,6 +168,9 @@ test('@fumee Sans Internet : les jeux s’ouvrent, et tout part au retour du ré
 
   await page.goto(adresse('/metal/'));
   await expect(page.locator('html')).toHaveAttribute('data-ecran', 'titre', { timeout: 20_000 });
+  await page.goto(adresse('/guard/'));
+  await bouton(page, 'Jouer').click();
+  await expect(page.getByRole('heading', { name: 'On veut ton foin !' })).toBeVisible();
   await page.goto(adresse('/farm/'));
   await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('progressbar')).toHaveCount(0, { timeout: 40_000 });
