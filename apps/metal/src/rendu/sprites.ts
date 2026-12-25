@@ -4,23 +4,27 @@ import cielUrl from './images/ciel.png';
 import cielFrigoUrl from './images/ciel-frigo.png';
 import cielGrotteUrl from './images/ciel-grotte.png';
 import cielSerreUrl from './images/ciel-serre.png';
+import cielVolcanUrl from './images/ciel-volcan.png';
 import frigoUrl from './images/frigo.png';
 import grotteUrl from './images/grotte.png';
 import serreUrl from './images/serre.png';
+import volcanUrl from './images/volcan.png';
 import ficheCommune from './atlas.json';
 import ficheFrigo from './frigo.json';
 import ficheGrotte from './grotte.json';
 import ficheSerre from './serre.json';
+import ficheVolcan from './volcan.json';
 
 export type NomSprite =
   | keyof typeof ficheCommune
   | keyof typeof ficheSerre
   | keyof typeof ficheGrotte
-  | keyof typeof ficheFrigo;
+  | keyof typeof ficheFrigo
+  | keyof typeof ficheVolcan;
 export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
 type Atlas = Record<Teinte, CanvasImageSource>;
-type Feuille = 'commune' | 'serre' | 'grotte' | 'frigo';
+type Feuille = 'commune' | 'serre' | 'grotte' | 'frigo' | 'volcan';
 
 /** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
 type Fiche = [number, number, number, number, number, number];
@@ -30,6 +34,7 @@ for (const [feuille, fiches] of [
   ['serre', ficheSerre],
   ['grotte', ficheGrotte],
   ['frigo', ficheFrigo],
+  ['volcan', ficheVolcan],
 ] as const)
   for (const [nom, f] of Object.entries(fiches)) FICHES.set(nom, { feuille, f: f as Fiche });
 const ficheDe = (nom: NomSprite): { feuille: Feuille; f: Fiche } => FICHES.get(nom)!;
@@ -85,6 +90,7 @@ const EN_PLUS: Partial<Record<NiveauMetal, { feuille: Feuille; atlas: string; ci
   serre: { feuille: 'serre', atlas: serreUrl, ciel: cielSerreUrl },
   grotte: { feuille: 'grotte', atlas: grotteUrl, ciel: cielGrotteUrl },
   frigo: { feuille: 'frigo', atlas: frigoUrl, ciel: cielFrigoUrl },
+  volcan: { feuille: 'volcan', atlas: volcanUrl, ciel: cielVolcanUrl },
 };
 /** Les dessins d'un niveau ; rejeté sans réseau, on peut alors réessayer. */
 export async function chargerNiveau(p: Planches, niveau: NiveauMetal): Promise<void> {

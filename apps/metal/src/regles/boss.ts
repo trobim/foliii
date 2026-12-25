@@ -1,8 +1,8 @@
 import { ajouterEnnemi, ajouterTir, blesser } from './avancer';
 import { lancer, passer, roulerNeige } from './ennemis';
 import { hasard } from './monde';
-import { tomberStalactite } from './pieges';
-import { BARON, BROCOLOSSE, ENNEMIS, FRIGO, SOL, TANK } from './reglages';
+import { tomberMeteore, tomberStalactite } from './pieges';
+import { BARON, BROCOLOSSE, ENNEMIS, FRIGO, GEYSER, ROI, SOL, TANK } from './reglages';
 import type { Ennemi, Monde } from './types';
 
 export const trouverBoss = (m: Monde): Ennemi | undefined =>
@@ -213,7 +213,7 @@ export function avancerBaron(m: Monde, e: Ennemi): void {
 }
 
 /** Une onde qui court au ras du sol, à sauter. */
-function frapperSol(m: Monde, x: number, sens: 1 | -1): void {
+export function frapperSol(m: Monde, x: number, sens: 1 | -1): void {
   const vx = sens * BROCOLOSSE.onde;
   ajouterTir(m, { type: 'onde', ami: false, x, y: SOL - 3, vx, vy: 0, g: 0, reste: 400 });
   m.evenements.push({ type: 'frappe', x, y: SOL });
@@ -297,5 +297,105 @@ export function avancerFrigo(m: Monde, e: Ennemi): void {
     if (pas >= FRIGO.aspire) return passer(e, 'attente');
     m.vent = Math.min(1, pas / 20) * FRIGO.souffle * (colere ? 1.2 : 1);
     if (m.joueur.x > e.x - ENNEMIS.frigo.boss!.garde - 8) blesser(m, 2, 1);
+  }
+}
+
+/**
+ * Le Roi Citrouille, dernier boss : il appelle les pierres du volcan (repères au sol), crache des
+ * boules de feu qui rebondissent, fait jaillir la lave là où ça bout, et bondit sur le héros (deux
+ * ondes à sauter).
+ */
+export function avancerRoi(m: Monde, e: Ennemi): void {
+  const colere = e.vie < e.vieMax / 2;
+  const place = m.camera + m.largeurVue - 78;
+  e.dir = -1;
+  if (e.etat === 'arrive') {
+    e.x = Math.max(place, e.x - ROI.recul);
+    if (e.x === place) passer(e, 'attente');
+    return;
+  }
+  if (e.etat === 'bond' || e.etat === 'saute') {
+    const part = e.t / ROI.vol;
+    e.x += e.vx;
+    e.y = SOL - 4 * ROI.hauteur * part * (1 - part);
+    if (part < 1) return;
+    e.y = SOL;
+    if (e.etat === 'saute') {
+      m.evenements.push({ type: 'frappe', x: e.x, y: SOL });
+      return passer(e, 'attente');
+    }
+    frapperSol(m, e.x - 60, -1);
+    frapperSol(m, e.x + 60, 1);
+    return passer(e, 'pose');
+  }
+  if (m.fin > 0) return;
+  if (e.etat === 'pose') {
+    if (e.t < ROI.pose) return;
+    passer(e, 'saute');
+    e.vx = (place - e.x) / ROI.vol;
+    return;
+  }
+  e.x += Math.max(-6, Math.min(6, place - e.x));
+  if (colere && e.etat !== 'lance' && m.t % ROI.colere === 0) tomberMeteore(m, m.joueur.x);
+  if (e.etat === 'attente') {
+    if (e.t < (colere ? ROI.repos * 0.65 : ROI.repos)) return;
+    const attaques = ['lance', 'canon', 'elan', 'frappe'] as const;
+    passer(e, attaques[e.tour % attaques.length]!);
+    e.tour++;
+    if (colere && e.tour % 4 === 0 && m.ennemis.length < 3) {
+      ajouterEnnemi(m, 'echalote', m.camera + m.largeurVue * 0.15, -20);
+      ajouterEnnemi(m, 'epi', m.camera + m.largeurVue * 0.4, -70);
+    }
+    return;
+  }
+  if (e.etat === 'elan') {
+    if (e.t < ROI.accroupi) return;
+    passer(e, 'bond');
+    const but = Math.max(m.camera + 90, Math.min(place - 60, m.joueur.x));
+    e.vx = (but - e.x) / ROI.vol;
+    return;
+  }
+  const pas = e.t - ROI.visee;
+  if (e.etat === 'lance') {
+    const coups = colere ? 7 : 5;
+    if (pas >= 0 && pas % 18 === 0)
+      tomberMeteore(m, m.joueur.x + AUTOUR[(pas / 18) % 5]! + (hasard(m) - 0.5) * 16);
+    if (pas >= 18 * (coups - 1)) passer(e, 'attente');
+  } else if (e.etat === 'canon') {
+    const coups = colere ? 4 : 3;
+    if (pas >= 0 && pas % ROI.ecartFeux === 0) {
+      const [x, y] = [e.x - ROI.bouche[0], SOL - ROI.bouche[1]];
+      ajouterTir(m, {
+        type: 'feu',
+        ami: false,
+        x,
+        y,
+        vx: -ROI.feu,
+        vy: 0,
+        g: ROI.gravite,
+        reste: 400,
+        roule: true,
+      });
+      m.evenements.push({ type: 'tirEnnemi', quoi: 'feu', x, y });
+    }
+    if (pas >= ROI.ecartFeux * (coups - 1)) passer(e, 'attente');
+  } else {
+    const coups = colere ? 6 : 4;
+    if (pas >= 0 && pas % 22 === 0) {
+      const x = Math.min(e.x - 80, m.joueur.x + AUTOUR[(pas / 22) % 5]!);
+      const reste = GEYSER.alerte + GEYSER.duree;
+      ajouterTir(m, {
+        type: 'geyser',
+        ami: false,
+        x,
+        y: SOL - 10,
+        vx: 0,
+        vy: 0,
+        g: 0,
+        reste,
+        cible: x,
+      });
+    }
+    if (pas >= 22 * (coups - 1) + 30) passer(e, 'attente');
   }
 }

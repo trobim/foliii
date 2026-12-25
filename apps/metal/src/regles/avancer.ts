@@ -19,11 +19,13 @@ import {
   FRIGO,
   GEL,
   GLACE,
+  GEYSER,
   GLACON,
   GRAVITE,
   GROS_TIR,
   HEROS,
   INVINCIBLE_APRES_COUP,
+  LAVE,
   MAIS,
   MEMOIRE_SAUT,
   ONDE,
@@ -32,6 +34,7 @@ import {
   PIOCHE,
   STALACTITE,
   RAGE,
+  ROI,
   ROQUETTE,
   SOIN_CAROTTE,
   SOL,
@@ -113,8 +116,16 @@ function avancerJoueur(m: Monde, c: Commande): void {
   else if (Math.abs(j.vx) < 0.05) j.vx = 0;
   j.visee = viser(m, c, sens);
 
+  if (dansLaBoue && m.niveau.lave) {
+    blesser(m, 1, 0);
+    j.vy = -LAVE.rebond;
+    j.auSol = false;
+    j.enLair = TOLERANCE_BORD + 1;
+    j.sautsFaits = 1;
+    m.evenements.push({ type: 'lave', x: j.x, y: SOL });
+  }
   // La boue pique un peu quand on y traîne ; en ressortir remet le compteur à zéro.
-  j.boue = dansLaBoue ? j.boue + 1 : 0;
+  j.boue = dansLaBoue && !m.niveau.lave ? j.boue + 1 : 0;
   if (j.boue >= BOUE.delai) {
     j.boue = 0;
     blesser(m, 1, 0);
@@ -323,7 +334,7 @@ function tirerFusil(m: Monde, fusil: Fusil, x: number, y: number, angle: number)
 }
 
 const traverse = (type: Tir['type'] | Fusil): boolean =>
-  type === 'flammes' || type === 'couvercle' || type === 'pioche';
+  type === 'flammes' || type === 'couvercle' || type === 'pioche' || type === 'guitare';
 
 function soloDeGuitare(m: Monde): void {
   const j = m.joueur;
@@ -620,6 +631,17 @@ function avancerTir(m: Monde, t: Tir): boolean {
     t.vx *= k;
     t.vy *= k;
   }
+  if (t.type === 'geyser') {
+    t.reste--;
+    if (t.reste === GEYSER.duree)
+      m.evenements.push({ type: 'tirEnnemi', quoi: 'geyser', x: t.x, y: SOL });
+    if (
+      t.reste <= GEYSER.duree &&
+      toucheHeros(m, t.x, SOL - GEYSER.h / 2, GEYSER.l / 2 - 3, GEYSER.h / 2)
+    )
+      blesser(m, 1, Math.sign(t.x - m.joueur.x) || 1);
+    return t.reste > 0;
+  }
   if (t.type === 'onde') t.y = SOL - 3;
   // Le couvercle revient, et retape au passage.
   if (t.type === 'couvercle' && t.reste === FUSILS.couvercle.reste / 2) {
@@ -639,7 +661,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
 
   if (t.roule && t.y >= SOL - 9) {
     t.y = SOL - 9;
-    t.vy = t.vy > 1.2 ? -t.vy * 0.35 : 0;
+    t.vy = t.type === 'feu' ? -ROI.rebond : t.vy > 1.2 ? -t.vy * 0.35 : 0;
   }
   if (t.y >= SOL - 2) {
     if (explose(t)) exploser(m, t);
@@ -736,7 +758,7 @@ function force(t: Tir): { degats: number; souffle: number; rayon: number } {
 const explose = (t: Tir): boolean => t.ami && (t.type === 'roquette' || t.type === 'bulbe');
 
 const estBombe = (t: Tir): boolean =>
-  t.type === 'boulet' || t.type === 'bulbe' || t.type === 'fleuron' || t.type === 'cube';
+  ['boulet', 'bulbe', 'fleuron', 'cube', 'echalote', 'meteore'].includes(t.type);
 
 /** La chourave en boule renvoie tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
 function parer(m: Monde, e: Ennemi, t: Tir): boolean {
@@ -763,7 +785,11 @@ function exploser(m: Monde, t: Tir): void {
 function eclater(m: Monde, t: Tir): void {
   m.evenements.push({ type: 'explosion', x: t.x, y: SOL - 10, rayon: 34 });
   if (toucheHeros(m, t.x, SOL - 6, 24, 12))
-    blesser(m, t.type === 'bulbe' || t.type === 'cube' ? 1 : 2, Math.sign(t.x - m.joueur.x) || 1);
+    blesser(
+      m,
+      t.type === 'boulet' || t.type === 'fleuron' ? 2 : 1,
+      Math.sign(t.x - m.joueur.x) || 1,
+    );
 }
 
 /** Une boîte centrée en (x, y) touche-t-elle le héros ? La boîte du héros est un peu clémente. */

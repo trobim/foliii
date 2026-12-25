@@ -46,6 +46,10 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
     phrase: 'Le supermarché gelé. Ça glisse, ça souffle, et le Grand Frigo a un petit creux.',
     fini: 'Frigo dégivré',
   },
+  volcan: {
+    phrase: 'Le volcan est branché sur les amplis. Le Roi Citrouille t’attend tout en haut.',
+    fini: 'Roi en soupe',
+  },
 };
 
 export const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
@@ -147,6 +151,9 @@ export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): stri
       ${noms[quoi]}</li>`;
   }).join('');
 }
+
+/** Le dernier boss battu pour la première fois. */
+export const FIN = 'Le Roi est cuit, le foin est sauvé. Bravo, tu as fini le jeu !';
 
 /** Ce que gagne le héros quand il bat un boss pour la première fois. */
 export function phraseArme(heros: Heros, force: number): string {

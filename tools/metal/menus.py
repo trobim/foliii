@@ -88,6 +88,9 @@ sauver(grotte.resize((276, 124), Image.Resampling.LANCZOS), "vue-grotte")
 # Sans l'enseigne en anglais.
 frigo = rendu("NV-4-frigo").crop((590, 180, 1344, 519))
 sauver(frigo.resize((276, 124), Image.Resampling.LANCZOS), "vue-frigo")
+# Le volcan et le trône, sans les amplis griffonnés.
+volcan = rendu("NV-5-volcan").crop((850, 60, 1376, 296))
+sauver(volcan.resize((276, 124), Image.Resampling.LANCZOS), "vue-volcan")
 fiches = rendu("PM-8b-heros")
 sauver(fiches.crop((808, 366, 958, 528)), "ombre-1")
 sauver(fiches.crop((1101, 366, 1251, 528)), "ombre-2")

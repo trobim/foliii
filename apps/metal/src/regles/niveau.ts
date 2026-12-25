@@ -43,6 +43,12 @@ export interface Niveau {
   /** Là où souffle le blizzard ; `force` en pixels par pas, négative contre la marche. */
   rafales?: { x: number; l: number; force: number }[];
   boue: { x: number; l: number }[];
+  /** Les flaques sont de la lave : elles brûlent et font rebondir. */
+  lave?: boolean;
+  /** Là où il pleut des pierres en feu. */
+  meteores?: { x: number; l: number }[];
+  /** Le mur de lave part quand le héros passe `de` et s'arrête en `a`. */
+  coulee?: { de: number; a: number; vitesse: number };
   obstacles: { type: 'sacs' | 'caisse'; x: number; contenu?: 'carotte' | 'mais' }[];
   apparitions: Apparition[];
   arenes: Arene[];
