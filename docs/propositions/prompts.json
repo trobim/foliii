@@ -1,45 +1,13 @@
 {
- "contexte": "Vertical phone screen of an original 2D scrolling game for children aged 10 to 13, from the same studio as the reference pictures. No written words except the number in the counter. The picture fills the canvas edge to edge, no phone frame, no border. No diagonal suburban street, no bicycle, no newspapers.",
+ "contexte": "Vertical phone screen of an original children's game.",
  "rendus": [
   {
-   "id": "TRI-10-feutrine-neige",
+   "id": "TRI-11-carte",
    "ratio": "9:16",
    "references": [
-    "../rendus/TRI-8-feutrine-village.png",
-    "feutrine.png",
-    "trike-feutrine.png"
+    "../rendus/TRI-10-feutrine-carte.png"
    ],
-   "texte": "The FIRST reference is another world of this same game: use EXACTLY its art style, materials, colours, light, level of detail and its camera, seen from high above. The SECOND reference shows our characters: Popcorn is the first guinea pig. The THIRD reference shows the tricycle seen from above: copy it exactly, no wheel under the cart. Draw a NEW world with a NEW road shape and new places for the customers, not a copy of the first reference.\nOne wide winding road runs from the bottom edge to the top edge of the screen and clearly continues beyond both. It takes about 45% of the width.\nOn the road, in the lower half: Popcorn's TRICYCLE seen from above, riding UPWARDS, about 30% of the picture width: one front wheel at the top, wide handlebar, Popcorn's round head with blue-grey eye patches, white stripe and pink ears, white back, and right behind the square red and white striped popcorn cart, open, full of golden popcorn, one wheel on each side. Exactly three wheels.\nExactly three customers at the edges of the road, whole chubby bodies with feet, each about 15% of the picture width, standing in a soft glowing yellow circle on the ground, holding a striped red and white cone. The first one, right beside the cart, is being served: popcorn pieces fly from the cart into its cone, small red heart above. The two others, further up on alternate sides, wait with EMPTY cones. On the road ahead, far from the tricycle: one blue puddle and one cheeky pigeon. Nothing else on the road.\nInterface: small cream pill at top left with a popcorn cone icon and the number 8, one round cream pause button at top right. SCENE: snowy mountain village: road of packed light-blue snow, thick white felt snow, round fir trees with snow, cottages with snowy roofs and warm windows, frozen pond, a snowman, small rocks. Instead of the puddle, a patch of shiny ice. Customers: a mole with glasses (served), a tortoise with a small scarf, a frog with a woolly hat. Soft needle-felt plush look, no outlines, not paper. "
-  },
-  {
-   "id": "TRI-10-feutrine-nuit",
-   "ratio": "9:16",
-   "references": [
-    "../rendus/TRI-8-feutrine-village.png",
-    "feutrine.png",
-    "trike-feutrine.png"
-   ],
-   "texte": "The FIRST reference is another world of this same game: use EXACTLY its art style, materials, colours, light, level of detail and its camera, seen from high above. The SECOND reference shows our characters: Popcorn is the first guinea pig. The THIRD reference shows the tricycle seen from above: copy it exactly, no wheel under the cart. Draw a NEW world with a NEW road shape and new places for the customers, not a copy of the first reference.\nOne wide winding road runs from the bottom edge to the top edge of the screen and clearly continues beyond both. It takes about 45% of the width.\nOn the road, in the lower half: Popcorn's TRICYCLE seen from above, riding UPWARDS, about 30% of the picture width: one front wheel at the top, wide handlebar, Popcorn's round head with blue-grey eye patches, white stripe and pink ears, white back, and right behind the square red and white striped popcorn cart, open, full of golden popcorn, one wheel on each side. Exactly three wheels.\nExactly three customers at the edges of the road, whole chubby bodies with feet, each about 15% of the picture width, standing in a soft glowing yellow circle on the ground, holding a striped red and white cone. The first one, right beside the cart, is being served: popcorn pieces fly from the cart into its cone, small red heart above. The two others, further up on alternate sides, wait with EMPTY cones. On the road ahead, far from the tricycle: one blue puddle and one cheeky pigeon. Nothing else on the road.\nInterface: small cream pill at top left with a popcorn cone icon and the number 8, one round cream pause button at top right. SCENE: a cosy city at night: deep soft blue ground, lavender cobbled road, chubby town houses with glowing yellow windows, round street lamps with warm light pools, round dark teal trees, a little park with a bench, felt stars scattered on the lawns. Cosy, never scary, Popcorn and customers well lit. Customers: an orange and cream guinea pig (served), a hedgehog, a mole with glasses. Soft needle-felt plush look, no outlines, not paper. "
-  },
-  {
-   "id": "TRI-10-feutrine-fete",
-   "ratio": "9:16",
-   "references": [
-    "../rendus/TRI-8-feutrine-village.png",
-    "feutrine.png",
-    "trike-feutrine.png"
-   ],
-   "texte": "The FIRST reference is another world of this same game: use EXACTLY its art style, materials, colours, light, level of detail and its camera, seen from high above. The SECOND reference shows our characters: Popcorn is the first guinea pig. The THIRD reference shows the tricycle seen from above: copy it exactly, no wheel under the cart. Draw a NEW world with a NEW road shape and new places for the customers, not a copy of the first reference.\nOne wide winding road runs from the bottom edge to the top edge of the screen and clearly continues beyond both. It takes about 45% of the width.\nOn the road, in the lower half: Popcorn's TRICYCLE seen from above, riding UPWARDS, about 30% of the picture width: one front wheel at the top, wide handlebar, Popcorn's round head with blue-grey eye patches, white stripe and pink ears, white back, and right behind the square red and white striped popcorn cart, open, full of golden popcorn, one wheel on each side. Exactly three wheels.\nExactly three customers at the edges of the road, whole chubby bodies with feet, each about 15% of the picture width, standing in a soft glowing yellow circle on the ground, holding a striped red and white cone. The first one, right beside the cart, is being served: popcorn pieces fly from the cart into its cone, small red heart above. The two others, further up on alternate sides, wait with EMPTY cones. On the road ahead, far from the tricycle: one blue puddle and one cheeky pigeon. Nothing else on the road.\nInterface: small cream pill at top left with a popcorn cone icon and the number 8, one round cream pause button at top right. SCENE: a funfair: pink and mint ground, golden road, a carousel, a red and white big top, a small big wheel, teacups, striped stalls, balloons, garlands of little flags at the sides. Customers: a frog (served), a tortoise, a hedgehog holding a balloon. Soft needle-felt plush look, no outlines, not paper. "
-  },
-  {
-   "id": "TRI-10-feutrine-carte",
-   "ratio": "9:16",
-   "references": [
-    "../rendus/TRI-8-feutrine-village.png",
-    "plan-carte.png",
-    "trike-feutrine.png"
-   ],
-   "texte": "LEVEL MAP of the game, not a gameplay screen. Use EXACTLY the soft needle-felt plush style, materials, light and high camera of the FIRST reference. The SECOND reference is only a blurred LAYOUT PLAN: same single winding road, same order of the worlds, same places of the round buttons. The worlds melt softly into each other, felt ground colour blending into felt ground colour, spanning the full width, no islands, no straight borders, no clouds, no white cut edges, no paper. From bottom to top: flowery village with chubby felt cottages; harbour with felt sea, little boats and a lighthouse; snowy mountains with round felt fir trees; cosy city at night with glowing windows and a felt moon; pink funfair with a big wheel and a carousel. The road goes on beyond the top edge of the screen, into the green of a new village. On the road, round cream felt buttons at the places of the plan, all BLANK, no numbers. Next to the third button from the bottom, Popcorn's tricycle exactly as in the THIRD reference, seen from above, about 20% of the width, covering no button. No customers, no yellow circles, no words, no counter. Interface: only one round cream felt back-arrow button at top left and one round cream felt trophy button at top right."
+   "texte": "This is an EDIT of the reference picture, a level map in soft needle felt. Keep everything not mentioned exactly the same, above all every round blank button and the tricycle at exactly the same place. Changes: 1) the road must not end at the top left button: from that button it curves up between the red and white tent and the big wheel, and joins without any gap the beige road that leaves the picture at the top edge. 2) The funfair stands on soft pink felt ground, which melts gradually into green felt at the very top. 3) The ground on both sides around the fir trees is white felt snow everywhere, melting gradually into sand only just above the sea. 4) The night blue fades softly into the snow below and into the pink above, no hard straight lines. Buttons stay blank. No words."
   }
  ]
 }
