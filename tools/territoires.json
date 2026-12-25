@@ -14,7 +14,8 @@
     "apps/web/public/sons/",
     "apps/web/public/sw.js",
     "packages/navigateur/",
-    "tools/sons/"
+    "tools/sons/",
+    "packages/langues/"
   ],
   "mini-jeux": ["apps/web/src/minigames/"],
   "metal": ["apps/metal/", "tools/metal/"],

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" translate="no">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,6 +8,8 @@
     <link rel="manifest" href="/manifest.webmanifest" vite-ignore />
     <link rel="icon" href="/icones/foliii-48.png" type="image/png" vite-ignore />
     <link rel="apple-touch-icon" href="/icones/foliii-180.png" vite-ignore />
+    <!-- Nos traductions, pas celles du navigateur (packages/langues). -->
+    <meta name="google" content="notranslate" />
     <title>Popcorn Pop</title>
   </head>
   <body>
@@ -100,6 +102,6 @@
     </main>
 
     <dialog id="fenetre" aria-label="Popcorn Pop"></dialog>
-    <script type="module" src="./src/main.ts"></script>
+    <script type="module" src="./src/depart.ts"></script>
   </body>
 </html>

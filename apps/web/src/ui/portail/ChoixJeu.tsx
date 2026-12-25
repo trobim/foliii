@@ -8,6 +8,8 @@ import {
   type Jeu,
   type JeuId,
 } from '@foliii/content';
+import { langue, LANGUES, NOMS_LANGUES } from '@foliii/langues';
+import { choisirLangue } from '@foliii/langues/page';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
 import type { Api } from '../api';
 import type { Stockage } from '../sauvegarde';
@@ -176,6 +178,21 @@ export function ChoixJeu({ joueur, api, stockage, onDeconnecter }: Props) {
                     <p className="portail-hors-ligne">
                       {horsLigne.toutPret ? T.horsLignePret : T.horsLigneBientot}
                     </p>
+                    <div className="portail-langues" role="group" aria-label={T.langue}>
+                      {LANGUES.map((l) => (
+                        <button
+                          key={l}
+                          type="button"
+                          className="bouton portail-langue"
+                          lang={l}
+                          aria-pressed={l === langue()}
+                          disabled={depart}
+                          onClick={() => choisirLangue(l)}
+                        >
+                          {NOMS_LANGUES[l]}
+                        </button>
+                      ))}
+                    </div>
                     <button
                       type="button"
                       className="bouton portail-deconnecter"

@@ -16,6 +16,7 @@
  *   et le biberon (les repas de départ), et les cultures (petits pots, bacs du potager, arbres du
  *   verger : ils portent ce qui pousse ; les pots achetés se suivent en chaîne).
  */
+import { traduire } from '@foliii/langues';
 import type { ObjetId } from './placement';
 
 /** Ce qu'un appui long permet sur un objet (voir plus haut). */
@@ -83,7 +84,7 @@ export const GESTES_OBJETS: Readonly<Record<ObjetId, GestesPermis>> = {
 export const REVENTE = { part: 0.5 } as const;
 
 /** Textes de l'appui long et de la réserve (10-13 ans ; boutons d'un seul mot). */
-export const TEXTES_RESERVE = {
+export const TEXTES_RESERVE = traduire({
   /** Les boutons autour de l'objet soulevé, et celui de la réserve. */
   boutons: {
     bouger: 'Bouger',
@@ -118,4 +119,4 @@ export const TEXTES_RESERVE = {
     /** Ce qui revient (foin et gamelle, biberon) ne trouve pas de place. */
     pasDePlace: 'Pas la place ! Libère une case.',
   },
-} as const;
+});

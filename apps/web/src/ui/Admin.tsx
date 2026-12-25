@@ -1,3 +1,4 @@
+import { langue, LOCALES } from '@foliii/langues';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { TEXTES } from '@foliii/content';
 import type { ListeAvis, ListeInvitations } from '@foliii/protocol';
@@ -20,7 +21,7 @@ type ApiAdmin = Pick<
 
 /** Date courte d'une ligne (jour et mois), lue dans le fuseau de l'appareil. */
 const dateCourte = (iso: string) =>
-  new Date(iso).toLocaleDateString('fr', { day: 'numeric', month: 'short' });
+  new Date(iso).toLocaleDateString(LOCALES[langue()], { day: 'numeric', month: 'short' });
 
 type Invitation = ListeInvitations['invitations'][number];
 

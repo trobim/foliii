@@ -8,6 +8,7 @@
  * Ton 10-13 ans, pas d'émoji système, tous les boutons en un seul mot (règle de Fabio).
  * Modèles : {pseudo}, {n}, {code}, {cochons}, {pieces}, {niveau}, {quand}.
  * ========================================================================== */
+import { traduire } from '@foliii/langues';
 
 /** Réglages chiffrés des comptes (l'API et le jeu les lisent ici, jamais ailleurs). */
 export const COMPTE = {
@@ -134,7 +135,7 @@ export const CODES_SECRETS_FACILES: readonly string[] = [
   'piquou',
 ];
 
-export const TEXTES_COMPTE = {
+export const TEXTES_COMPTE = traduire({
   /** Tous les boutons : un seul mot chacun (vérifié par les tests). */
   boutons: {
     /** Bouton des Réglages qui ouvre la carte du compte. */
@@ -276,4 +277,4 @@ export const TEXTES_COMPTE = {
     codeTemporaire: 'Code secret temporaire de {pseudo} : {code}',
     codeTemporaireAide: 'À donner à {pseudo} en main propre. Montré une seule fois.',
   },
-} as const;
+});

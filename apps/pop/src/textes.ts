@@ -1,11 +1,12 @@
 import { NOMS_SPECIAUX, type SpecialCadeau } from '@foliii/content/cadeauJour';
+import { enPhrase, t, traduire, traduireListe } from '@foliii/langues';
 import type { NomImage } from './images';
 import type { Mission } from './regles';
 
 type Explication = { readonly image: NomImage; readonly titre: string; readonly texte: string };
 
 /** Ce qu'il faut faire dans chaque monde, dit en y entrant. */
-export const MISSIONS_TEXTES: Readonly<Record<Mission, Explication>> = {
+export const MISSIONS_TEXTES: Readonly<Record<Mission, Explication>> = traduireListe({
   pots: {
     image: 'pot',
     titre: 'Casse les pots',
@@ -41,9 +42,9 @@ export const MISSIONS_TEXTES: Readonly<Record<Mission, Explication>> = {
     titre: 'La tête en bas',
     texte: 'À chaque coup, la gravité se retourne. Fais sortir les étoiles par le haut ou le bas.',
   },
-};
+});
 /** Pour ceux qui n'ont que le son : « Pots à casser : 3 ». */
-export const MISSIONS_NOMS: Readonly<Record<Mission, string>> = {
+export const MISSIONS_NOMS: Readonly<Record<Mission, string>> = traduire({
   pots: 'Pots à casser',
   pasteques: 'Pastèques à sortir',
   feuilles: 'Feuilles à balayer',
@@ -51,10 +52,10 @@ export const MISSIONS_NOMS: Readonly<Record<Mission, string>> = {
   grains: 'Grains à faire éclater',
   lianes: 'Lianes à couper',
   etoiles: 'Étoiles à sortir',
-};
+});
 
 /** Ce qu'on explique, au premier niveau où ça sert. Une image, un titre, une phrase. */
-export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = {
+export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = traduireListe({
   1: [
     {
       image: 'popcorn',
@@ -88,7 +89,7 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = {
       texte: 'Ventre plein, Poupi gèle le compteur : trois coups gratuits !',
     },
   ],
-};
+});
 
 /** Le cadeau du jour, déjà sur le plateau quand le niveau commence. */
 export const unCadeau = (
@@ -98,23 +99,25 @@ export const unCadeau = (
     ? [
         {
           image: cadeau[0],
-          titre: 'Ton cadeau du jour',
-          texte: `Déjà sur le plateau : ${cadeau.map((c) => NOMS_SPECIAUX[c].toLowerCase()).join(', ')}.`,
+          titre: t('Ton cadeau du jour'),
+          texte: t('Déjà sur le plateau : {liste}.', {
+            liste: cadeau.map((c) => enPhrase(NOMS_SPECIAUX[c])).join(', '),
+          }),
         },
       ]
     : [];
 
-export const VICTOIRES = ['Miam !', 'Régalé !', 'Quel festin !', 'Ventres pleins !'] as const;
+export const VICTOIRES = traduire(['Miam !', 'Régalé !', 'Quel festin !', 'Ventres pleins !']);
 
 /** Les mots qui éclatent sur le plateau. */
-export const CRIS = {
+export const CRIS = traduire({
   pop: 'POP !',
   poupi: 'Coups gratuits !',
   miam: 'Miam !',
   festin: 'Festin !',
-} as const;
+});
 
-export const MOTS = {
+export const MOTS = traduire({
   coup: 'coup',
   coups: 'coups',
   gratuits: 'gratuits',
@@ -124,7 +127,7 @@ export const MOTS = {
   petitCreux: 'Il restait un petit creux.',
   presque: 'Presque !',
   presqueTexte: 'Tout le monde a mangé, mais la mission n’est pas finie.',
-  cadeau: (n: number): string => `Tiens, ${n} coups en plus pour la prochaine.`,
+  cadeau: (n: number): string => t('Tiens, {n} coups en plus pour la prochaine.', { n }),
   menu: 'Menu',
   ok: 'OK',
   suivant: 'Suivant',
@@ -141,28 +144,30 @@ export const MOTS = {
   reessayer: 'Réessayer',
   puzzle: 'Puzzle du jour',
   puzzleTexte: 'Le même pour tous tes copains. Qui fera le plus gros score ?',
-  puzzleScore: (n: string): string => `Ton meilleur score : ${n}`,
+  puzzleScore: (n: string): string => t('Ton meilleur score : {n}', { n }),
   jouer: 'Jouer',
   classement: 'Classement',
-  gouter: (n: number): string => `Goûter (${n})`,
-  gouterTexte: (coups: number): string => `Un goûter ? ${coups} coups en plus, tout de suite.`,
-  gouters: (n: number): string => `${n} goûter${n > 1 ? 's' : ''}`,
+  gouter: (n: number): string => t('Goûter ({n})', { n }),
+  gouterTexte: (coups: number): string =>
+    t('Un goûter ? {n} coups en plus, tout de suite.', { n: coups }),
+  gouters: (n: number): string => t('{n} {n|goûter|goûters}', { n }),
   horsLigne: 'Pas de réseau',
   horsLigneTexte: 'Les cadeaux arrivent par Internet. Vérifie ta connexion et réessaie.',
-} as const;
+});
 
-export const LOTO = {
+export const LOTO = traduire({
   choisis: 'Un grain par jour. Lequel fait pop ?',
-  grain: (n: number): string => `Grain ${n}`,
+  grain: (n: number): string => t('Grain {n}', { n }),
   dore: 'Le grain doré ! Il n’y en a presque jamais.',
   gagne: 'Pop ! C’est pour toi.',
   gouter: 'Un goûter donne 5 coups en plus quand tu n’en as plus.',
   demain: 'Reviens demain : un autre grain t’attend.',
-  guirlande: (n: number, total: number): string => `Guirlande : ${n} fleurs sur ${total}`,
+  guirlande: (n: number, total: number): string =>
+    t('Guirlande : {n} fleurs sur {total}', { n, total }),
   bouquet: 'Guirlande finie !',
-} as const;
+});
 
-export const RANGS = {
+export const RANGS = traduire({
   attente: 'Les scores arrivent…',
   panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
   seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
@@ -171,6 +176,7 @@ export const RANGS = {
     toujours: 'Gagne un niveau pour entrer dans le classement.',
     puzzle: 'Gagne le puzzle du jour pour entrer dans le classement.',
   },
-  doubler: (n: string, pseudo: string): string => `Encore ${n} points pour doubler ${pseudo}.`,
+  doubler: (n: string, pseudo: string): string =>
+    t('Encore {n} points pour doubler {pseudo}.', { n, pseudo }),
   premier: 'Personne devant toi. Garde ta place !',
-} as const;
+});

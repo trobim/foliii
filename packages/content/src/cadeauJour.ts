@@ -10,6 +10,7 @@
  * Importé par `@foliii/content/cadeauJour` dans Popcorn Metal, Popcorn Pop et Popcorn Guard : chaque jeu ne charge
  * que ses fichiers.
  */
+import { traduire } from '@foliii/langues';
 
 /**
  * Fuseau du changement de jour (minuit), pour le cadeau, les quêtes et les missions. La famille et
@@ -112,7 +113,7 @@ export function cadeauxNonRecus(recu: number, ouvert: number, auPlus: number): n
   return Array.from({ length: Math.max(0, ouvert - debut) }, (_, i) => debut + 1 + i);
 }
 
-export const TEXTES_CADEAU_JOUR = {
+export const TEXTES_CADEAU_JOUR = traduire({
   /** Nom accessible du paquet, en haut de la page des jeux. */
   aOuvrir: 'Cadeau du jour à ouvrir',
   titre: 'Cadeau du jour',
@@ -137,9 +138,9 @@ export const TEXTES_CADEAU_JOUR = {
   fermeChampignon: 'Ton cadeau du jour : {n} pièces et un champignon exotique !',
   /** {nom} = nombre de champignons (2 au moins). */
   fermeChampignons: 'Tes cadeaux du jour : {n} pièces et {nom} champignons exotiques !',
-} as const;
+});
 
-export const NOMS_FUSILS: Readonly<Record<FusilCadeau, string>> = {
+export const NOMS_FUSILS: Readonly<Record<FusilCadeau, string>> = traduire({
   pois: 'Triple pois',
   couvercle: 'Couvercle volant',
   pioche: 'Pioches folles',
@@ -147,10 +148,10 @@ export const NOMS_FUSILS: Readonly<Record<FusilCadeau, string>> = {
   bulbes: 'Oignons-bombes',
   guitare: 'Riff de guitare',
   canon: 'Canon de poche',
-};
+});
 
-export const NOMS_SPECIAUX: Readonly<Record<SpecialCadeau, string>> = {
+export const NOMS_SPECIAUX: Readonly<Record<SpecialCadeau, string>> = traduire({
   botte: 'Botte de foin',
   mais: 'Boule de maïs',
   arc: 'Champignon arc-en-ciel',
-};
+});

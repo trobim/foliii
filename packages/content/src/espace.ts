@@ -13,6 +13,7 @@
  * `[a, b]` : valeur au niveau 0, puis au niveau `niveauMax` (chaque Comète adoptée durcit le jeu).
  * Distances en cases, temps en secondes, angles en radians.
  * ========================================================================== */
+import { traduire, traduireListe } from '@foliii/langues';
 import type { Progression } from './aventureNeige';
 import type { ReglageMonde, TextesMonde } from './mondes';
 
@@ -100,7 +101,7 @@ export interface Constellation {
 }
 
 /** Du plus simple au plus long. */
-export const CONSTELLATIONS: readonly Constellation[] = [
+export const CONSTELLATIONS: readonly Constellation[] = traduireListe([
   {
     nom: 'la montagne',
     ferme: true,
@@ -220,7 +221,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
       [-0.6, -0.6],
     ],
   },
-];
+]);
 
 export const CONSTELLATION = {
   /** Les dessins possibles : ceux dont le nombre d'étoiles est dans cette fourchette, par niveau. */
@@ -291,7 +292,7 @@ export const VOL = {
 /** Le pouvoir de Popcorn à la ferme : il flotte au-dessus de l'herbe, une traînée d'étoiles. */
 export const VOL_POPCORN = { hauteur: 0.75, balance: 0.12, etoiles: 14, vie: 1.4 } as const;
 
-export const TEXTES_ESPACE: TextesMonde = {
+export const TEXTES_ESPACE: TextesMonde = traduire({
   libelles: {
     lieu: 'Baie des Comètes',
     scene: 'Baie des Comètes, monde Espace',
@@ -337,10 +338,10 @@ export const TEXTES_ESPACE: TextesMonde = {
     indiceSauvage: 'Des Comète filent dans l’Espace, à la Baie des Comètes.',
     indiceHeros: 'La fusée de la Baie des Comètes garde le pouvoir de Popcorn.',
   },
-};
+});
 
 /** Les textes des trois jeux (consignes : 50 caractères au plus). */
-export const TEXTES_JEUX_ESPACE = {
+export const TEXTES_JEUX_ESPACE = traduire({
   nom: 'L’aventure de la Baie des Comètes',
   quitter: 'Quitter',
   planetes: {
@@ -399,4 +400,4 @@ export const TEXTES_JEUX_ESPACE = {
     gauche: 'À gauche',
     droite: 'À droite',
   },
-} as const;
+});

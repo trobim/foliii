@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" translate="no">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,6 +8,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icones/foliii-48.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icones/foliii-180.png" />
+    <!-- Nos traductions, pas celles du navigateur (packages/langues). -->
+    <meta name="google" content="notranslate" />
     <title>Foliii</title>
   </head>
   <body>
@@ -16,6 +18,6 @@
       sur sa propre page (farm/index.html), Popcorn Metal sur la sienne (/metal/).
     -->
     <div id="root"></div>
-    <script type="module" src="/src/ui/portail/main.tsx"></script>
+    <script type="module" src="/src/ui/portail/depart.ts"></script>
   </body>
 </html>

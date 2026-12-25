@@ -7,6 +7,7 @@
  * eux. Un portail ouvert tourbillonne dans la couleur de son monde et laisse filer des étincelles ;
  * un portail pas encore atteint est éteint (arche vide), avec la pancarte du niveau s'il est connu.
  */
+import { t } from '@foliii/langues';
 import { useMemo, useRef, type JSX } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import {
@@ -40,9 +41,9 @@ import { PanneauNom } from './PanneauNom';
 
 /** Nom et dessin du lieu où mène chaque portail (panneau à côté). */
 const LIEU: Readonly<Record<IdPortail | 'village', { nom: string; emoji: string }>> = {
-  village: { nom: 'Village', emoji: '🏠' },
-  course: { nom: 'La course', emoji: '🏁' },
-  ferme: { nom: 'Ferme', emoji: '🏡' },
+  village: { nom: t('Village'), emoji: '🏠' },
+  course: { nom: t('La course'), emoji: '🏁' },
+  ferme: { nom: t('Ferme'), emoji: '🏡' },
   neige: ORIGINES.neige,
   volcan: ORIGINES.volcan,
   espace: ORIGINES.espace,
