@@ -4291,8 +4291,11 @@ body,
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--bas-ecran);
+  bottom: 0;
   display: flex;
+  padding: var(--espace-4) 0 var(--bas-ecran);
+  /* Les lettres se fondent sous le bouton au lieu d'être coupées par lui. */
+  background: linear-gradient(180deg, transparent, var(--couleur-creme) 40%);
   justify-content: center;
   pointer-events: none;
 }
@@ -4324,6 +4327,13 @@ body,
   overflow-x: auto;
   overscroll-behavior-x: contain;
   list-style: none;
+}
+
+/* Petit téléphone : trois amis et « Ajouter » tiennent en entier. */
+@media (max-width: 380px) {
+  .courrier-amis {
+    gap: 2px;
+  }
 }
 
 .courrier-amis > li {
@@ -5038,8 +5048,21 @@ body,
 
 .offrir-icone {
   flex: none;
-  width: 44px;
+  /* Même largeur que la robe d'un bébé : les noms sont alignés. */
+  width: 60px;
   height: 44px;
+}
+
+.carte-offrir .vignette {
+  flex: none;
+  width: 60px;
+  height: 49px;
+}
+
+.carte-offrir-question .vignette {
+  align-self: center;
+  width: 128px;
+  height: 104px;
 }
 
 .offrir-nom {
@@ -5061,16 +5084,52 @@ body,
   pointer-events: none;
 }
 
+/* Une couche sur tout l'écran : la tête en haut, les dessins en bas, la ferme libre entre les deux. */
 .bandeau-visite {
-  grid-row: 1;
-  grid-column: 1 / -1;
+  position: absolute;
+  inset: 0;
   z-index: 4;
+  display: flex;
   flex-direction: column;
-  align-self: start;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
+  pointer-events: none;
+}
+
+.visite-tete {
+  display: grid;
+  grid-template-columns: var(--taille-coin) minmax(0, 1fr) var(--taille-coin);
+  align-items: center;
+  align-self: stretch;
+  gap: var(--espace-2);
+}
+
+.visite-retour {
+  width: var(--taille-coin);
+  height: var(--taille-coin);
+  pointer-events: auto;
+}
+
+.visite-titre {
   justify-self: center;
-  width: min(100%, 560px);
-  padding: var(--espace-2);
-  background: var(--couleur-panneau);
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 20px;
+  font-size: var(--texte-grand);
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--couleur-creme);
+  border-radius: var(--rayon-rond);
+  box-shadow: var(--ombre-carte);
+}
+
+.visite-dessins {
+  width: min(100%, 480px);
+  padding: var(--espace-2) var(--espace-2) var(--espace-3);
+  background: var(--couleur-creme);
   border: 3px solid var(--couleur-blanc);
   border-radius: var(--rayon-3);
   box-shadow: var(--ombre-carte);
@@ -5078,26 +5137,11 @@ body,
   animation: apparait var(--duree-ressort) var(--ressort);
 }
 
-.bandeau-visite-ligne {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-3);
-}
-
-.bandeau-retour {
-  flex: 0 0 auto;
-  min-height: var(--toucher-principal);
-  padding: 0 22px;
-}
-
-.bandeau-titre {
-  flex: 1;
-  margin: 0;
-  font-size: 1.5rem;
+.visite-dessins-titre {
+  margin: 0 0 var(--espace-2);
+  font-size: var(--texte-normal);
   font-weight: 900;
-  line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
 }
 
 /* ---------- Écran d'accueil et page de connexion (rendus Gemini « Accueil A », « Connexion A ») ---------- */

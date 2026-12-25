@@ -3430,10 +3430,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           maintenant={maintenant}
           onOffrir={offrir}
           onRetour={() => {
-            // « Non » ou la croix : retour à la fiche de cet ami.
+            // La flèche : retour à la fiche de cet ami.
             setCourrier({ vue: 'ami', id: offrirA.id });
             setOffrirA(null);
           }}
+          onFermer={fermerCourrier}
         />
       )}
       {sansCompte && (

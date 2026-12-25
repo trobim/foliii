@@ -647,6 +647,12 @@ test.describe('Les copains', () => {
     await expect(carte(page, 'Offrir à Tom')).toHaveCount(0);
     await expect(c).toHaveAttribute('data-vue', 'ami');
     await expect(c.getByRole('heading', { name: 'Tom', exact: true })).toBeVisible();
+    // La croix, elle, ferme tout : retour à la ferme.
+    await c.getByRole('button', { name: 'Offrir', exact: true }).click();
+    await carte(page, 'Offrir à Tom').getByRole('button', { name: 'Fermer' }).click();
+    await expect(carte(page, 'Offrir à Tom')).toHaveCount(0);
+    await expect(c).toHaveCount(0);
+    await expect(boite(page)).toBeAttached();
   });
 
   test('offrir un champignon : confirmation puis stock moins un', async ({ page }) => {
@@ -779,6 +785,12 @@ test.describe('Les copains', () => {
     expect(serveur.appelsDe('GET', new RegExp(`^/amis/${LULU}/ferme$`))).toHaveLength(1);
     // Ses cochons d'Inde sont dans la scène, les miens aussi (au clavier).
     await expect(bandeau.getByRole('button', { name: 'Retour', exact: true })).toBeVisible();
+    // La flèche en haut, les dessins en bas : la ferme de Lulu est libre au milieu.
+    const hauteur = page.viewportSize()!.height;
+    const dessins = await bandeau.getByRole('group').boundingBox();
+    const fleche = await bandeau.getByRole('button', { name: 'Retour', exact: true }).boundingBox();
+    expect(fleche!.y).toBeLessThan(40);
+    expect(dessins!.y).toBeGreaterThan(hauteur * 0.7);
     // Aucun menu de soin, de cabane ni de nid ne s'ouvre en visite.
     await expect(page.locator('.menu-cochon, .menu-nid, .menu-cabane')).toHaveCount(0);
     await page.waitForTimeout(1500);
