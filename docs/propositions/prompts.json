@@ -1,66 +1,63 @@
 {
-  "contexte": "Assets for an original children's match-three game with handmade felt guinea pigs. Original design, no existing game's characters or logos. ",
-  "rendus": [
-    {
-      "id": "POP-M-jardin",
-      "ratio": "9:16",
-      "references": [
-        "guide-chemin.png",
-        "../rendus/POP-3-carte-infinie.png"
-      ],
-      "texte": "BACKGROUND MAP ILLUSTRATION for a vertical phone game, seen from high above in a gentle bird's-eye view, filling the whole image edge to edge, NO horizon and NO sky. LAYOUT IS CRUCIAL: image 1 is the layout guide. Paint ONE single smooth winding path with EXACTLY the same course, the same curves and the same width as the pale path of image 1: it enters at the exact middle of the bottom edge, swings right, then left, then right, and leaves at the exact middle of the top edge. The path is completely EMPTY and unobstructed: no stones, no numbers, no signs, nothing standing on it. Everything else, on both sides of the path, is rich, generous, imaginative scenery with a few big charming landmarks in the open spaces inside the curves, and small details everywhere, with soft hills and depth, like a handmade miniature diorama. STYLE: exactly the needle-felt toy look of image 2: matte wool texture, plump rounded shapes, warm soft light from the upper left, vivid pastel colours. No animals, no characters, no text, no letters, no interface, no buttons. THE WORLD: a cosy vegetable garden of giants: sandy path; rows of huge carrots with green tops in brown soil, giant cabbages, a little pond with a wooden bridge beside the path and water lilies, a tiny shed with a flowered roof, a giant watering can making a small rainbow, sunflowers, daisies, wicker baskets of vegetables, white picket fences."
-    },
-    {
-      "id": "POP-M-neige",
-      "ratio": "9:16",
-      "references": [
-        "guide-chemin.png",
-        "../rendus/POP-3-carte-infinie.png"
-      ],
-      "texte": "BACKGROUND MAP ILLUSTRATION for a vertical phone game, seen from high above in a gentle bird's-eye view, filling the whole image edge to edge, NO horizon and NO sky. LAYOUT IS CRUCIAL: image 1 is the layout guide. Paint ONE single smooth winding path with EXACTLY the same course, the same curves and the same width as the pale path of image 1: it enters at the exact middle of the bottom edge, swings right, then left, then right, and leaves at the exact middle of the top edge. The path is completely EMPTY and unobstructed: no stones, no numbers, no signs, nothing standing on it. Everything else, on both sides of the path, is rich, generous, imaginative scenery with a few big charming landmarks in the open spaces inside the curves, and small details everywhere, with soft hills and depth, like a handmade miniature diorama. STYLE: exactly the needle-felt toy look of image 2: matte wool texture, plump rounded shapes, warm soft light from the upper left, vivid pastel colours. No animals, no characters, no text, no letters, no interface, no buttons. THE WORLD: a snowy winter wonderland: pale packed-snow path edged with small blue pebbles; round snow hills, a frozen turquoise lake with ice-skate traces, a cosy igloo with warm golden light in its door, felt fir trees with snow caps and tiny string lights, a big snowman with a carrot nose and scarf, giant ice crystals in soft blue and lilac, blueberry bushes under the snow."
-    },
-    {
-      "id": "POP-M-volcan",
-      "ratio": "9:16",
-      "references": [
-        "guide-chemin.png",
-        "../rendus/POP-3-carte-infinie.png"
-      ],
-      "texte": "BACKGROUND MAP ILLUSTRATION for a vertical phone game, seen from high above in a gentle bird's-eye view, filling the whole image edge to edge, NO horizon and NO sky. LAYOUT IS CRUCIAL: image 1 is the layout guide. Paint ONE single smooth winding path with EXACTLY the same course, the same curves and the same width as the pale path of image 1: it enters at the exact middle of the bottom edge, swings right, then left, then right, and leaves at the exact middle of the top edge. The path is completely EMPTY and unobstructed: no stones, no numbers, no signs, nothing standing on it. Everything else, on both sides of the path, is rich, generous, imaginative scenery with a few big charming landmarks in the open spaces inside the curves, and small details everywhere, with soft hills and depth, like a handmade miniature diorama. STYLE: exactly the needle-felt toy look of image 2: matte wool texture, plump rounded shapes, warm soft light from the upper left, vivid pastel colours. No animals, no characters, no text, no letters, no interface, no buttons. THE WORLD: a friendly warm volcano land: sandy orange path; a big round volcano with creamy pink-orange icing-like lava flowing gently into a glowing honey-orange pool, warm terracotta hills, giant red bell peppers and chilli plants, popcorn popping out of small round craters, hot springs with fluffy steam, golden crystals, peach and coral colours, never dark, never scary, no dark red."
-    },
-    {
-      "id": "POP-M-jungle",
-      "ratio": "9:16",
-      "references": [
-        "guide-chemin.png",
-        "../rendus/POP-3-carte-infinie.png"
-      ],
-      "texte": "BACKGROUND MAP ILLUSTRATION for a vertical phone game, seen from high above in a gentle bird's-eye view, filling the whole image edge to edge, NO horizon and NO sky. LAYOUT IS CRUCIAL: image 1 is the layout guide. Paint ONE single smooth winding path with EXACTLY the same course, the same curves and the same width as the pale path of image 1: it enters at the exact middle of the bottom edge, swings right, then left, then right, and leaves at the exact middle of the top edge. The path is completely EMPTY and unobstructed: no stones, no numbers, no signs, nothing standing on it. Everything else, on both sides of the path, is rich, generous, imaginative scenery with a few big charming landmarks in the open spaces inside the curves, and small details everywhere, with soft hills and depth, like a handmade miniature diorama. STYLE: exactly the needle-felt toy look of image 2: matte wool texture, plump rounded shapes, warm soft light from the upper left, vivid pastel colours. No animals, no characters, no text, no letters, no interface, no buttons. THE WORLD: a lush magical jungle: mossy light-brown path; giant round leaves, plump palm trees, a waterfall in felt falling into a turquoise pool, huge purple and pink mushrooms with pale dots, lianas with flowers, an old wooden treehouse with a rope ladder and lantern, giant pineapples and strawberries, bright greens and teal."
-    },
-    {
-      "id": "POP-M-espace",
-      "ratio": "9:16",
-      "references": [
-        "guide-chemin.png",
-        "../rendus/POP-3-carte-infinie.png"
-      ],
-      "texte": "BACKGROUND MAP ILLUSTRATION for a vertical phone game, seen from high above in a gentle bird's-eye view, filling the whole image edge to edge, NO horizon and NO sky. LAYOUT IS CRUCIAL: image 1 is the layout guide. Paint ONE single smooth winding path with EXACTLY the same course, the same curves and the same width as the pale path of image 1: it enters at the exact middle of the bottom edge, swings right, then left, then right, and leaves at the exact middle of the top edge. The path is completely EMPTY and unobstructed: no stones, no numbers, no signs, nothing standing on it. Everything else, on both sides of the path, is rich, generous, imaginative scenery with a few big charming landmarks in the open spaces inside the curves, and small details everywhere, with soft hills and depth, like a handmade miniature diorama. STYLE: exactly the needle-felt toy look of image 2: matte wool texture, plump rounded shapes, warm soft light from the upper left, vivid pastel colours. No animals, no characters, no text, no letters, no interface, no buttons. THE WORLD: a dreamy outer-space world made of felt: a path of pale lilac stardust floating through a deep soft-violet and indigo starry space; plump pastel planets with rings, a big smiling-free crescent moon made of cheese-yellow felt, a chubby red-and-white rocket, a popcorn galaxy swirl, floating small islands with tiny carrots growing on them, golden stars, comets with rainbow tails."
-    },
-    {
-      "id": "POP-S12-nuages",
-      "ratio": "16:9",
-      "references": [
-        "../rendus/POP-3-carte-infinie.png"
-      ],
-      "texte": "GAME ASSETS, exactly two objects one above the other: on top, one very WIDE long horizontal bank of many fluffy cream-white felt clouds side by side, about eight times wider than high, bumpy above and below, dense without any hole; below it, one single small round fluffy cream-white felt cloud. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text. Every object is complete, never cropped, fully separated by wide magenta gaps. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the upper left, crisp silhouettes."
-    },
-    {
-      "id": "POP-S13-volants",
-      "ratio": "3:2",
-      "references": [
-        "../rendus/POP-3-carte-infinie.png"
-      ],
-      "texte": "SPRITE SHEET: exactly six small objects in a regular grid of 3 columns and 2 rows, same size, plump. Row 1: a yellow and orange BUTTERFLY seen from above with open wings; a pale-blue SNOWFLAKE; a glowing golden round SPARK like a little soft sun without face. Row 2: a bright green LEAF; a golden five-pointed STAR; a blue and lilac-white BUTTERFLY seen from above with open wings. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text. Every object is complete, never cropped, fully separated by wide magenta gaps. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the upper left, crisp silhouettes."
-    }
-  ]
+ "contexte": "Assets for an original children's match-three game with handmade felt guinea pigs. Original design, no existing game's characters or logos. ",
+ "rendus": [
+  {
+   "id": "POP-M-ete",
+   "ratio": "9:16",
+   "references": [
+    "guide-chemin.png",
+    "../rendus/POP-3-carte-infinie.png"
+   ],
+   "texte": "BACKGROUND MAP ILLUSTRATION for a vertical phone game, seen from high above in a gentle bird's-eye view, filling the whole image edge to edge, NO horizon and NO sky. LAYOUT IS CRUCIAL: image 1 is the layout guide. Paint ONE single smooth winding path with EXACTLY the same course, the same curves and the same width as the pale path of image 1: it enters at the exact middle of the bottom edge, swings right, then left, then right, and leaves at the exact middle of the top edge. The path is completely EMPTY and unobstructed: no stones, no numbers, no signs, nothing standing on it. Everything else, on both sides of the path, is rich, generous, imaginative scenery with a few big charming landmarks in the open spaces inside the curves, and small details everywhere, with soft hills and depth, like a handmade miniature diorama. STYLE: exactly the needle-felt toy look of image 2: matte wool texture, plump rounded shapes, warm soft light from the upper left, vivid pastel colours. No animals, no characters, no text, no letters, no interface, no buttons. THE WORLD: a radiant summer countryside by a small beach: golden sandy path; huge smiling-free sunflowers, a field of giant striped watermelons on green vines, golden round hay bales, a little turquoise swimming cove with a striped parasol, a wooden sun lounger, a small boat and an inflatable ring, big strawberries, poppy-free wheat field in warm yellow, a white lemonade stand with a striped awning, bright green grass, sunshine, lemon-yellow and turquoise colours."
+  },
+  {
+   "id": "POP-M-automne",
+   "ratio": "9:16",
+   "references": [
+    "guide-chemin.png",
+    "../rendus/POP-3-carte-infinie.png"
+   ],
+   "texte": "BACKGROUND MAP ILLUSTRATION for a vertical phone game, seen from high above in a gentle bird's-eye view, filling the whole image edge to edge, NO horizon and NO sky. LAYOUT IS CRUCIAL: image 1 is the layout guide. Paint ONE single smooth winding path with EXACTLY the same course, the same curves and the same width as the pale path of image 1: it enters at the exact middle of the bottom edge, swings right, then left, then right, and leaves at the exact middle of the top edge. The path is completely EMPTY and unobstructed: no stones, no numbers, no signs, nothing standing on it. Everything else, on both sides of the path, is rich, generous, imaginative scenery with a few big charming landmarks in the open spaces inside the curves, and small details everywhere, with soft hills and depth, like a handmade miniature diorama. STYLE: exactly the needle-felt toy look of image 2: matte wool texture, plump rounded shapes, warm soft light from the upper left, vivid pastel colours. No animals, no characters, no text, no letters, no interface, no buttons. THE WORLD: a cosy golden autumn: honey-brown path; round felt trees with orange, gold and copper foliage, big piles of fallen leaves, giant plump orange pumpkins, a pumpkin cottage with a glowing window and a crooked chimney with soft smoke, a wooden wheelbarrow full of apples and corn, hazelnuts and acorns with hats, brown and cream mushrooms, a small stream with floating leaves and a stone bridge beside the path, warm amber light, orange, ochre and soft olive colours, no dark red."
+  },
+  {
+   "id": "POP-S14-obstacles",
+   "ratio": "3:2",
+   "references": [
+    "../rendus/POP-3-carte-infinie.png"
+   ],
+   "texte": "SPRITE SHEET: exactly six objects in a regular grid of 3 columns and 2 rows, same size, plump. Row 1: a small round whole WATERMELON, green with darker green stripes and a tiny curly stem, no face; a square-shaped flat heap of FALLEN AUTUMN LEAVES in orange, gold and copper that completely fills a square with softly rounded corners, seen from above; a square WREATH OF GREEN VINES: thick braided green liana ropes with small leaves and one tiny pink flower forming a square frame plus one diagonal cross of thin vines, with the magenta background clearly visible through the gaps. Row 2: a single orange MAPLE LEAF; a red LADYBUG with black dots seen from above, cute, no face; a fluffy white DANDELION SEED parachute. FLAT PURE MAGENTA #FF00FF background everywhere, perfectly uniform, no gradient, no shadow on the background, no floor, no frame, no text. Every object is complete, never cropped, fully separated by wide magenta gaps. STYLE: soft 3D handmade needle-felt toy look exactly like the reference image, matte wool texture, plump rounded shapes, warm soft light from the upper left, crisp silhouettes."
+  },
+  {
+   "id": "POP-J-neige-volcan",
+   "ratio": "9:16",
+   "references": [
+    "jonction-neige-volcan.png"
+   ],
+   "texte": "EDIT THIS IMAGE. It is a vertical game map seen from above: the BOTTOM half is a snowy winter land, the TOP half is a warm friendly volcano land, and today there is an ugly hard horizontal cut in the exact middle. Repaint ONLY the middle band (roughly the central 45 percent of the height) so that the lower world melts gradually and naturally into the upper world, with NO visible line, no border, no fence, no wall, no cloud bank: the snow melts into little puddles and patches between warm terracotta ground, with soft steam where ice meets heat. The transition must be irregular and organic, with elements of both worlds intermingled at different heights on the left and on the right. The winding path is continuous: it crosses the middle without any break or sideways jump, keeps the same width, and its colour changes gradually from the lower path's colour to the upper path's colour. The path stays completely EMPTY. KEEP the top quarter and the bottom quarter of the image EXACTLY as they are, same objects at the same places, same framing, no zoom, no shift. Same needle-felt toy style, same light. No animals, no characters, no text, no letters, no interface."
+  },
+  {
+   "id": "POP-J-volcan-jungle",
+   "ratio": "9:16",
+   "references": [
+    "jonction-volcan-jungle.png"
+   ],
+   "texte": "EDIT THIS IMAGE. It is a vertical game map seen from above: the BOTTOM half is a warm friendly volcano land, the TOP half is a lush green jungle, and today there is an ugly hard horizontal cut in the exact middle. Repaint ONLY the middle band (roughly the central 45 percent of the height) so that the lower world melts gradually and naturally into the upper world, with NO visible line, no border, no fence, no wall, no cloud bank: young green plants, ferns and moss grow over the warm terracotta rocks, more and more until the jungle is dense. The transition must be irregular and organic, with elements of both worlds intermingled at different heights on the left and on the right. The winding path is continuous: it crosses the middle without any break or sideways jump, keeps the same width, and its colour changes gradually from the lower path's colour to the upper path's colour. The path stays completely EMPTY. KEEP the top quarter and the bottom quarter of the image EXACTLY as they are, same objects at the same places, same framing, no zoom, no shift. Same needle-felt toy style, same light. No animals, no characters, no text, no letters, no interface."
+  },
+  {
+   "id": "POP-J-jungle-espace",
+   "ratio": "9:16",
+   "references": [
+    "jonction-jungle-espace.png"
+   ],
+   "texte": "EDIT THIS IMAGE. It is a vertical game map seen from above: the BOTTOM half is a lush green jungle, the TOP half is a violet starry outer space, and today there is an ugly hard horizontal cut in the exact middle. Repaint ONLY the middle band (roughly the central 45 percent of the height) so that the lower world melts gradually and naturally into the upper world, with NO visible line, no border, no fence, no wall, no cloud bank: the jungle leaves turn teal, blue then violet at dusk, the ground breaks into small floating islands and the first stars and fireflies appear. The transition must be irregular and organic, with elements of both worlds intermingled at different heights on the left and on the right. The winding path is continuous: it crosses the middle without any break or sideways jump, keeps the same width, and its colour changes gradually from the lower path's colour to the upper path's colour. The path stays completely EMPTY. KEEP the top quarter and the bottom quarter of the image EXACTLY as they are, same objects at the same places, same framing, no zoom, no shift. Same needle-felt toy style, same light. No animals, no characters, no text, no letters, no interface."
+  },
+  {
+   "id": "POP-J-espace-jardin",
+   "ratio": "9:16",
+   "references": [
+    "jonction-espace-jardin.png"
+   ],
+   "texte": "EDIT THIS IMAGE. It is a vertical game map seen from above: the BOTTOM half is a violet starry outer space, the TOP half is a spring vegetable garden, and today there is an ugly hard horizontal cut in the exact middle. Repaint ONLY the middle band (roughly the central 45 percent of the height) so that the lower world melts gradually and naturally into the upper world, with NO visible line, no border, no fence, no wall, no cloud bank: the violet starry space softens into a pink and peach dawn mist, small floating grassy islands with flowers join together and become the green spring garden. The transition must be irregular and organic, with elements of both worlds intermingled at different heights on the left and on the right. The winding path is continuous: it crosses the middle without any break or sideways jump, keeps the same width, and its colour changes gradually from the lower path's colour to the upper path's colour. The path stays completely EMPTY. KEEP the top quarter and the bottom quarter of the image EXACTLY as they are, same objects at the same places, same framing, no zoom, no shift. Same needle-felt toy style, same light. No animals, no characters, no text, no letters, no interface."
+  }
+ ]
 }
