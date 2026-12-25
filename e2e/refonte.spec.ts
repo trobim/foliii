@@ -629,7 +629,8 @@ test.describe('Écran dégagé et cibles tactiles', () => {
       expect(Math.abs(b.height - hd.height)).toBeLessThanOrEqual(1);
     }
     // La barre du haut : une ligne fine et discrète (Fabio), centrée sur la hauteur de Réglages.
-    expect(hg.height).toBeLessThanOrEqual(hd.height / 2 + 1);
+    // 33 px au plus : la mesure d'avant, quand les coins faisaient 64 px (56 px depuis la PR 201).
+    expect(hg.height).toBeLessThanOrEqual(33);
     expect(Math.abs(hg.y + hg.height / 2 - (hd.y + hd.height / 2))).toBeLessThanOrEqual(1);
     // Alignés deux à deux : même bas en bas, mêmes colonnes.
     expect(Math.abs(bg.y - bd.y)).toBeLessThanOrEqual(1);
