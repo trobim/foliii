@@ -945,7 +945,16 @@ export const TREX = {
   gueuleOuverte: 1.5,
 };
 /** Le petit dinosaure : il avance de `defile` par pas, sa corne casse les barrages. */
-export const MONTURE = { defile: 2.7, marge: 60, corne: 46, selle: 24, degats: 6, rebond: 6.2 };
+export const MONTURE = {
+  defile: 2.7,
+  marge: 60,
+  /** Il ne dépasse pas cette part de l'écran. */
+  devant: 0.58,
+  corne: 46,
+  selle: 24,
+  degats: 6,
+  rebond: 6.2,
+};
 /** Le champ de force rend le héros à la station. */
 export const CHAMP = { rebond: 5.8 };
 /** Le plafond de la station : on s'y cogne tout doucement. */

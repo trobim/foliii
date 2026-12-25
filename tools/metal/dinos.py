@@ -76,6 +76,14 @@ cadres(
     80,
 )
 teinter(["avant-palme", "avant-lianes"], 0.6)
+# La monture est bleue : au milieu des légumes verts, on voit tout de suite que c'est une amie.
+for pose in ("a", "b", "saute", "assis"):
+    image = sprites[f"monture-{pose}"][0]
+    r, v, b = (image[..., k].astype(int) for k in range(3))
+    peau = (v > r + 6) & (v > b + 12)
+    image[..., 0][peau] = (b * 0.7 + r * 0.2)[peau]
+    image[..., 1][peau] = (v * 0.86)[peau]
+    image[..., 2][peau] = (v * 1.12 + 14).clip(0, 255)[peau]
 # Des miettes du dessin d'à côté.
 nettoyer("champignon", "palmier", "roche-fossile", "pic-lave", "hutte-feuilles", "fougere-geante", "totem-carotte", "tour-guet")
 nettoyer("arbre-brule", "ambre", "arche-cotes", "chute-eau", "diplo-poireau", "monture-a", "monture-b", "monture-saute")

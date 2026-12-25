@@ -705,7 +705,12 @@ export class Peintre {
       if (b.x > cam + l + 20 || b.x + b.l < cam - 20) continue;
       // Sous l'avion, le vide est bien plus large que l'écran.
       const x = Math.max(b.x, cam - 60);
-      dessinerVide(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
+      dessinerVide(
+        this.ctx,
+        { x, l: Math.min(b.x + b.l, cam + l + 60) - x },
+        m.t,
+        theme(m.niveau.id).prehistoire,
+      );
     }
     for (const x of m.niveau.souffles ?? [])
       if (visible(x, cam, l) && !theme(m.niveau.id).prehistoire)

@@ -264,7 +264,11 @@ function avancerJoueur(m: Monde, c: Commande): void {
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
   // Il le repousse sans jamais le téléporter.
   const marge = j.selle ? MONTURE.marge : 22;
-  const droite = Math.min(m.camera + m.largeurVue - marge, Math.max(limite, j.x - 7));
+  // Au galop, on garde de quoi voir venir.
+  const bord = j.selle
+    ? Math.max(m.camera + m.largeurVue * MONTURE.devant, j.x - 5)
+    : m.camera + m.largeurVue - marge;
+  const droite = Math.min(bord, Math.max(limite, j.x - 7));
   j.x = borner(j.x, m.camera + marge, Math.max(m.camera + marge, droite));
   tomber(m);
   agir(m, c);
