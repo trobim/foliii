@@ -63,6 +63,10 @@ describe('course : robots', () => {
   it('rater des bottes coûte des places : un robot distrait gagne moins souvent', () => {
     const courses = GRAINES.map((g) => jouerCourse(g, 'distrait'));
     expect(courses.some((e) => e.heurtes.size > 0)).toBe(true);
+    // À piste égale, chaque course avec un choc finit plus tard que la course sans faute.
+    courses.forEach((e, k) => {
+      if (e.heurtes.size > 0) expect(e.t).toBeGreaterThan(jouerCourse(GRAINES[k]!, 'parfait').t);
+    });
     const victoires = courses.filter((e) => e.place === 1).length;
     expect(victoires).toBeGreaterThan(0);
     expect(victoires).toBeLessThan(GRAINES.length * 0.75);
@@ -132,10 +136,32 @@ describe('course : règles', () => {
     expect(e.joueur.z - z).toBeLessThan(COURSE.vitesseJoueur * 0.25);
   });
 
+  it('glisser vers la botte d’à côté pendant la culbute : un seul choc par rangée', () => {
+    for (const nombre of [2, 3]) {
+      const e0 = demarrerCourse(1);
+      const obstacles = [1, 2, 0]
+        .slice(0, nombre)
+        .map((couloir, id) => ({ id, genre: 'foin' as const, couloir, z: 20 }));
+      let e: typeof e0 = { ...e0, obstacles, joueur: { ...e0.joueur, z: 19 } };
+      while (e.heurtes.size === 0) e = avancerCourse(e, 1 / 60);
+      for (let i = 0; i < 12; i++) e = avancerCourse(e, 1 / 60);
+      const reste = e.joueur.trebuche;
+      e = avancerCourse(e, 1 / 60, { couloir: 1 });
+      for (let i = 0; i < 20; i++) e = avancerCourse(e, 1 / 60);
+      expect(e.joueur.couloir).toBe(2);
+      expect(e.heurtes.size).toBe(1);
+      expect(e.joueur.trebuche).toBeLessThan(reste);
+    }
+  });
+
   it('un glissé annule le saut à peine parti, pas un vrai saut', () => {
     const debut = avancerCourse(demarrerCourse(1), 0.05, { sauter: true });
     const glisse = { couloir: 1 as const, annulerSaut: true };
     expect(avancerCourse(debut, 0.02, glisse).joueur.saut).toBeNull();
+    // Toucher et glissé reçus dans la même image : pas de saut du tout.
+    expect(
+      avancerCourse(demarrerCourse(1), 0.02, { ...glisse, sauter: true }).joueur.saut,
+    ).toBeNull();
     const haut = avancerCourse(avancerCourse(debut, 0.1), 0.1);
     expect(avancerCourse(haut, 0.02, glisse).joueur.saut).not.toBeNull();
   });

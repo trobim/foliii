@@ -74,7 +74,7 @@ export function Course({
   } | null>(null);
   /** Vrai dès que l'arrivée est envoyée : jamais deux prix pour une course. */
   const arrivee = useRef(false);
-  const appui = useRef<{ x: number; y: number; glisse: boolean } | null>(null);
+  const appui = useRef<{ id: number; x: number; y: number; glisse: boolean } | null>(null);
 
   /** Lance la manche `m` (0 : la première) : nouvelle piste, démonstration, puis départ. */
   const lancer = (m: number) => {
@@ -142,12 +142,12 @@ export function Course({
   // annule le petit saut à peine parti (un geste = une action).
   const bas = (ev: React.PointerEvent) => {
     if (phase !== 'course') return;
-    appui.current = { x: ev.clientX, y: ev.clientY, glisse: false };
+    appui.current = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, glisse: false };
     commandes.current = { ...commandes.current, sauter: true, annulerSaut: false };
   };
   const bouge = (ev: React.PointerEvent) => {
     const a = appui.current;
-    if (!a || a.glisse) return;
+    if (!a || a.glisse || a.id !== ev.pointerId) return;
     const dx = ev.clientX - a.x;
     if (Math.abs(dx) >= COURSE.glisseMin * window.innerWidth) {
       a.glisse = true;
@@ -158,8 +158,8 @@ export function Course({
       };
     }
   };
-  const haut = () => {
-    appui.current = null;
+  const haut = (ev: React.PointerEvent) => {
+    if (appui.current?.id === ev.pointerId) appui.current = null;
   };
 
   const textePlace = (p: number | null) => (p === null ? TC.jamais : (TC.places[p - 1] ?? ''));
@@ -170,7 +170,7 @@ export function Course({
       onPointerDown={bas}
       onPointerMove={bouge}
       onPointerUp={haut}
-      onPointerCancel={() => (appui.current = null)}
+      onPointerCancel={haut}
       role="application"
       aria-label={TC.aideGestes}
       data-phase={phase}

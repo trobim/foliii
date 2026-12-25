@@ -228,7 +228,10 @@ export function avancerCourse(
     if (o.genre === 'foin') {
       // Il faut être assez haut tout le long de la botte : sauter trop tôt ou trop tard la heurte.
       if (hauteurSaut(joueur, r) < r.hauteurFoin) {
-        passes = avec(passes, o.id);
+        // Un seul choc par rangée : glisser vers la botte d'à côté pendant la culbute ne coûte rien.
+        for (const q of etat.obstacles) {
+          if (q.genre === 'foin' && q.z === o.z) passes = avec(passes, q.id);
+        }
         heurtes = new Map(heurtes).set(o.id, t);
         joueur = {
           ...joueur,
