@@ -1,8 +1,19 @@
-import { MEDAILLES_METAL, NIVEAUX_METAL } from '@foliii/protocol';
-import type { MedailleMetal, NiveauMetal, PartieMetal } from '@foliii/protocol';
+import { DIFFICULTES_METAL, MEDAILLES_METAL, NIVEAUX_METAL } from '@foliii/protocol';
+import type { DifficulteMetal, MedailleMetal, NiveauMetal, PartieMetal } from '@foliii/protocol';
 import { remplir, t, traduire } from '@foliii/langues';
-import type { Heros, Monde } from '../regles';
-import { estOuvert, FORCES, MONDES, niveauActuel, NIVEAUX, scoreTotal } from '../regles';
+import type { Heros, Monde, Note } from '../regles';
+import {
+  bilanMonde,
+  commence,
+  difficulteDe,
+  estOuvert,
+  FORCES,
+  MONDES,
+  niveauActuel,
+  NIVEAUX,
+  noteNiveau,
+  scoreTotal,
+} from '../regles';
 
 /**
  * Le contenu des menus, en HTML. Tout vient du jeu (noms fixes, nombres) : aucun texte écrit par
@@ -159,21 +170,71 @@ const citrouilles = (gagnees: readonly MedailleMetal[]): string =>
     '',
   );
 
-/** Une page de la carte par monde. */
-export const htmlMondes = (vu: number): string =>
-  MONDES.map(
-    (_, i) => `<button class="plaque ${i === vu ? 'feu' : ''}" type="button" data-monde="${i}"
-      aria-current="${i === vu}">${t('MONDE {n}', { n: i + 1 })}</button>`,
+/** Un piment dessiné au pixel : v la queue, r le fruit, c son reflet. */
+const PIMENT = ['......vv', '.....v..', '...rrv..', '..rcrr..', '..rrrr..', '.rrrr...', 'rrr.....'];
+const PIXELS = PIMENT.flatMap((ligne, y) =>
+  [...ligne].flatMap((c, x) =>
+    c === '.' ? [] : [`<rect class="${c}" x="${x}" y="${y}" width="1.02" height="1.02" />`],
+  ),
+).join('');
+export const DIFFICULTES_NOMS: Record<DifficulteMetal, string> = traduire({
+  facile: 'FACILE',
+  moyen: 'MOYEN',
+  difficile: 'DIFFICILE',
+});
+/** Un, deux ou trois piments allumés. */
+export function htmlPiments(d: DifficulteMetal): string {
+  const allumes = DIFFICULTES_METAL.indexOf(d);
+  return `<span class="piments" aria-hidden="true">${DIFFICULTES_METAL.map(
+    (_, i) => `<svg class="${i <= allumes ? '' : 'eteint'}" viewBox="0 0 8 7">${PIXELS}</svg>`,
+  ).join('')}</span>`;
+}
+/** Le choix dans le menu : les trois à la fois. */
+export const htmlDifficultes = (choisie: DifficulteMetal): string =>
+  DIFFICULTES_METAL.map(
+    (
+      d,
+    ) => `<button class="plaque ${d === choisie ? 'feu' : ''}" type="button" data-difficulte="${d}"
+      aria-pressed="${d === choisie}">${htmlPiments(d)}${DIFFICULTES_NOMS[d]}</button>`,
   ).join('');
+/** À côté de JOUER : celle du prochain niveau ; la toucher passe à la suivante. */
+export function htmlDifficulte(d: DifficulteMetal): string {
+  const suivante = DIFFICULTES_METAL[(DIFFICULTES_METAL.indexOf(d) + 1) % 3]!;
+  return `<button class="plaque" type="button" data-difficulte="${suivante}"
+    aria-label="${t('Difficulté : {nom}', { nom: DIFFICULTES_NOMS[d] })}">${htmlPiments(d)}
+    <span>${DIFFICULTES_NOMS[d]}</span></button>`;
+}
 
-export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal, monde: number): string {
+/** Le tampon d'une note, de C à S. */
+export const htmlNote = (note: Note | null, classe = ''): string =>
+  note
+    ? `<b class="note note-${note} ${classe}" role="img" aria-label="${t('Note {note}', { note })}">${note}</b>`
+    : '';
+
+/** Une page de la carte par monde : ce qui y est fini, puis sa note. */
+export const htmlMondes = (partie: PartieMetal, vu: number): string =>
+  MONDES.map((_, i) => {
+    const { finis, total, note } = bilanMonde(partie, i);
+    return `<button class="plaque ${i === vu ? 'feu' : ''}" type="button" data-monde="${i}"
+      aria-current="${i === vu}">${t('MONDE {n}', { n: i + 1 })}
+      ${htmlNote(note) || `<small>${finis}/${total}</small>`}</button>`;
+  }).join('');
+
+/** `neuf` : le niveau qui vient d'être fini, sa note se tamponne sous les yeux du joueur. */
+export function htmlNiveaux(
+  partie: PartieMetal,
+  choisi: NiveauMetal,
+  monde: number,
+  neuf: NiveauMetal | null = null,
+): string {
   return MONDES[monde]!.map((n) => {
     const ouvert = estOuvert(partie, n);
     const gagnees = partie.niveaux[n]?.medailles ?? [];
     const dedans = ouvert && n === choisi ? img(`tete-${partie.heros}`, 'tete') : '';
     return `<button class="niveau ${n}" type="button" data-niveau="${n}"
         aria-pressed="${n === choisi}" ${ouvert ? '' : 'disabled'}>
-      <span class="rond">${ouvert ? dedans : img('cadenas', 'cadenas')}</span>
+      <span class="rond">${ouvert ? dedans : img('cadenas', 'cadenas')}
+        ${htmlNote(noteNiveau(partie, n), n === neuf ? 'neuve' : '')}</span>
       <strong>${LIEUX[n]}</strong>
       <span class="citrouilles" ${ouvert ? `role="img" aria-label="${t('{n} citrouilles sur 3', { n: gagnees.length })}"` : ''}>
         ${ouvert ? citrouilles(gagnees) : n in NIVEAUX ? '' : t('Bientôt')}</span>
@@ -183,16 +244,17 @@ export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal, monde: num
 
 export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
   if (!estOuvert(partie, niveau)) return t('Finis le monde d’avant pour ouvrir celui-ci.');
-  if (partie.enCours?.niveau === niveau)
-    return t('Ton héros t’attend au dernier point de reprise.');
+  if (commence(partie, niveau)) return t('Ton héros t’attend au dernier point de reprise.');
   const finis = partie.niveaux[niveau];
   if (!finis?.score) return NIVEAU[niveau]?.phrase ?? '';
-  return t('Record : {n}', { n: nombre(finis.score) });
+  const record = t('Record : {n}', { n: nombre(finis.score) });
+  return `${record}, ${DIFFICULTES_NOMS[difficulteDe(finis)]}`;
 }
 
 /** Pause : ce qu'il faut faire dans ce niveau. */
-export const htmlRappel = (niveau: NiveauMetal): string =>
-  `${img(`vue-${niveau}`)}<p>${NIVEAU[niveau]?.phrase ?? ''}</p>`;
+export const htmlRappel = (niveau: NiveauMetal, d: DifficulteMetal): string =>
+  `${img(`vue-${niveau}`)}<p>${NIVEAU[niveau]?.phrase ?? ''}</p>
+  <span role="img" aria-label="${DIFFICULTES_NOMS[d]}">${htmlPiments(d)}</span>`;
 
 export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): string {
   const { id, medaille } = m.niveau;
@@ -227,12 +289,15 @@ const GROS_COUPS: Record<Heros, string> = traduire({
 export const phraseArme = (heros: Heros, force: number): string =>
   force > 1 ? t('Ton arme tire encore plus de gros coups !') : GROS_COUPS[heros];
 
-export function htmlBilan(m: Monde): string {
+export function htmlBilan(m: Monde, note: Note): string {
   const s = Math.round(m.t / 60);
   const lignes = [
     [t('Score'), nombre(m.score)],
     [t('Légumes'), nombre(m.legumes)],
     [t('Temps'), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`],
   ];
-  return lignes.map(([nom, v]) => `<div><dt>${nom}</dt><dd>${v}</dd></div>`).join('');
+  return (
+    `<div class="bilan-note">${htmlNote(note, 'neuve')}${htmlPiments(m.difficulte)}</div>` +
+    lignes.map(([nom, v]) => `<div><dt>${nom}</dt><dd>${v}</dd></div>`).join('')
+  );
 }

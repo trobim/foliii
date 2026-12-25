@@ -15,8 +15,8 @@ const LINA = { pseudo: 'Lina', moi: false, records: {} };
 describe('classer', () => {
   it('additionne les niveaux au total, avec le héros du plus gros score', () => {
     expect(classer([TOM, LINA, ZOE], 'total')).toEqual([
-      { rang: 1, pseudo: 'Zoe', moi: true, heros: 'chocolat', score: 12000 },
-      { rang: 2, pseudo: 'Tom', moi: false, heros: 'chocolat', score: 6000 },
+      { rang: 1, pseudo: 'Zoe', moi: true, heros: 'chocolat', score: 12000, difficulte: null },
+      { rang: 2, pseudo: 'Tom', moi: false, heros: 'chocolat', score: 6000, difficulte: null },
     ]);
   });
 

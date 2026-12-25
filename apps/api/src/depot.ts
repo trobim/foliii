@@ -1,4 +1,4 @@
-import type { Avis, EmojiAmi, Humeur } from '@foliii/protocol';
+import type { Avis, DifficulteMetal, EmojiAmi, Humeur } from '@foliii/protocol';
 
 /**
  * Tout ce que l'API lit et écrit dans la base. L'implémentation réelle (depotSupabase.ts) passe
@@ -222,6 +222,8 @@ export type RecordMetalLigne = {
   niveau: string;
   score: number;
   heros: string;
+  /** La plus dure où le niveau a été fini. */
+  difficulte: DifficulteMetal;
 };
 
 /** `majLe` en ISO 8601. */

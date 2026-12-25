@@ -3,6 +3,7 @@ import { CADEAUX_JOUR } from '@foliii/content/cadeauJour';
 import { NIVEAUX_METAL, PartieMetalSchema, type PartieMetal } from '@foliii/protocol';
 import {
   avancer,
+  butAffiche,
   creerMonde,
   donnerMission,
   DUREE_FUSIL,
@@ -97,6 +98,20 @@ describe('la mission du jour', () => {
       rate.joueur.vie = 1;
       expect(finirMission(p, niveau, rate)).toBe(p);
     }
+  });
+
+  it('le score à refaire suit la difficulté choisie', () => {
+    const record = finir(neuve, 'potager', gagne({ difficulte: 'difficile', score: 15_000 }));
+    const p = jours
+      .map((j) => donnerMission(record, j))
+      .find((q) => jourDe(q).mission!.defi === 'score')!;
+    const mission = jourDe(p).mission!;
+    expect(butAffiche({ ...p, difficulte: 'difficile' }, mission)).toBe(13_500);
+    expect(butAffiche({ ...p, difficulte: 'moyen' }, mission)).toBe(9_000);
+    const reussit = (difficulte: 'moyen' | 'difficile', score: number) =>
+      jourDe(finirMission(p, 'potager', gagne({ difficulte, score }))).mission!.faite;
+    expect(reussit('moyen', 9_000)).toBe(true);
+    expect(reussit('difficile', 9_000)).toBe(false);
   });
 
   it('deux appareils : rien de gagné ne se perd', () => {

@@ -160,5 +160,11 @@
   "Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…": "O Rei está cozido, e a Mimou junta-se aos teus heróis! Ao longe, um comboio apita…",
   "Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.": "O feno está salvo, e o Poupi junta-se aos teus heróis! Toda a galáxia canta metal.",
   "Nouveau : des flammes géantes !": "Novo: chamas gigantes!",
-  "Nouveau : une boule géante qui roule sur tout le monde !": "Novo: uma bola gigante que rola por cima de todos!"
+  "Nouveau : une boule géante qui roule sur tout le monde !": "Novo: uma bola gigante que rola por cima de todos!",
+  "FACILE": "FÁCIL",
+  "MOYEN": "MÉDIO",
+  "DIFFICILE": "DIFÍCIL",
+  "Difficulté": "Dificuldade",
+  "Difficulté : {nom}": "Dificuldade: {nom}",
+  "Note {note}": "Nota {note}"
 }

@@ -12,7 +12,10 @@ export const NIVEAUX_CHAMPIONS_MAX = 9_999;
 export const LigneChampionsSchema = z.object({
   pseudo: PseudoSchema,
   moi: z.boolean(),
-  /** Par id de jeu. Texte libre : une page déjà ouverte ignore un jeu ajouté depuis. */
+  /**
+   * Par id de jeu. `metal` compte tous les niveaux finis, dont `metalFacile` seulement en facile et
+   * `metalDifficile` en difficile. Texte libre : une page déjà ouverte ignore ce qui est ajouté depuis.
+   */
   niveaux: z.record(z.string(), z.number().int().min(0).max(NIVEAUX_CHAMPIONS_MAX)),
 });
 export type LigneChampions = z.infer<typeof LigneChampionsSchema>;

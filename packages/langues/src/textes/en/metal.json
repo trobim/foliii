@@ -160,5 +160,11 @@
   "Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…": "The King is cooked, and Mimou joins your heroes! Far away, a train whistles…",
   "Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.": "The hay is saved, and Poupi joins your heroes! The whole galaxy sings metal.",
   "Nouveau : des flammes géantes !": "New: giant flames!",
-  "Nouveau : une boule géante qui roule sur tout le monde !": "New: a giant ball that rolls over everyone!"
+  "Nouveau : une boule géante qui roule sur tout le monde !": "New: a giant ball that rolls over everyone!",
+  "FACILE": "EASY",
+  "MOYEN": "MEDIUM",
+  "DIFFICILE": "HARD",
+  "Difficulté": "Difficulty",
+  "Difficulté : {nom}": "Difficulty: {nom}",
+  "Note {note}": "Grade {note}"
 }

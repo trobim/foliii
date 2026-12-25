@@ -39,7 +39,7 @@
 }
 #classement li {
   display: grid;
-  grid-template-columns: 2.4em 34px 1fr auto;
+  grid-template-columns: 2.4em 34px 1fr auto auto;
   align-items: center;
   gap: 12px;
   padding: 5px 12px;

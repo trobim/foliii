@@ -4,7 +4,7 @@ import { ajouterEnnemi, ajouterTir, avancer, blesser, frapper } from './avancer'
 import { creerMonde, reprendre } from './monde';
 import { JARDIN, type Niveau } from './niveau';
 import { NIVEAUX } from './progression';
-import { DIFFICULTES, ENNEMIS, HEROS, SOL, type Heros } from './reglages';
+import { DIFFICULTES, HEROS, SOL, type Heros } from './reglages';
 import { robot } from './robot';
 import { RIEN, type Monde } from './types';
 

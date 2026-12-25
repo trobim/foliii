@@ -94,8 +94,9 @@ export function scoreTotal(partie: PartieMetal): number {
 export const forceArme = (partie: PartieMetal): number => Object.keys(partie.niveaux).length;
 
 /** La difficulté choisie ; une partie d'avant ce choix se joue en moyen, comme toujours. */
-export const difficulteDe = (partie: { difficulte?: DifficulteMetal | undefined }): DifficulteMetal =>
-  partie.difficulte ?? 'moyen';
+export const difficulteDe = (partie: {
+  difficulte?: DifficulteMetal | undefined;
+}): DifficulteMetal => partie.difficulte ?? 'moyen';
 const plusDure = (a?: DifficulteMetal, b?: DifficulteMetal): DifficulteMetal =>
   DIFFICULTES_METAL.findLast((d) => d === (a ?? 'moyen') || d === (b ?? 'moyen'))!;
 
@@ -109,13 +110,16 @@ export function commence(partie: PartieMetal, niveau: NiveauMetal): PartieMetal[
 export const NOTES = ['C', 'B', 'A', 'S'] as const;
 export type Note = (typeof NOTES)[number];
 
+const rang = (medailles: readonly MedailleMetal[], difficulte?: DifficulteMetal): number =>
+  medailles.length === MEDAILLES_METAL.length && difficulte === 'difficile'
+    ? 3
+    : Math.max(1, medailles.length) - 1;
 function rangNote(partie: PartieMetal, niveau: NiveauMetal): number {
   const fini = partie.niveaux[niveau];
-  if (!fini) return -1;
-  const toutes = fini.medailles.length === MEDAILLES_METAL.length;
-  if (toutes && fini.difficulte === 'difficile') return 3;
-  return Math.max(1, fini.medailles.length) - 1;
+  return fini ? rang(fini.medailles, fini.difficulte) : -1;
 }
+/** La note de la partie qui vient de finir : la carte, elle, garde le meilleur de toutes. */
+export const noteGagnee = (m: Monde): Note => NOTES[rang(medaillesGagnees(m), m.difficulte)]!;
 /** La note d'un niveau ; null tant qu'il n'est pas fini. */
 export const noteNiveau = (partie: PartieMetal, niveau: NiveauMetal): Note | null =>
   NOTES[rangNote(partie, niveau)] ?? null;

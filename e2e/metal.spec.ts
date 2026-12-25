@@ -208,6 +208,41 @@ test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ 
   expect(erreurs).toEqual([]);
 });
 
+test('Popcorn Metal : la difficulté se choisit, et la victoire ramène à la carte avec une note', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  // Avant toute partie, dans le menu du titre : la partie neuve la garde.
+  await bouton(page, 'Menu').click();
+  await bouton(page, 'FACILE').click();
+  await expect(bouton(page, 'FACILE')).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: 'test-results/metal-difficulte.png' });
+  await bouton(page, 'Fermer').click();
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, 'CHOISIR').click();
+  await expect(bouton(page, 'Difficulté : FACILE')).toBeVisible();
+  // D'un toucher sur la carte, on passe à la suivante ; elle reste après un rechargement.
+  await bouton(page, 'Difficulté : FACILE').click();
+  await bouton(page, 'Difficulté : MOYEN').click();
+  await page.reload();
+  await bouton(page, 'CONTINUER').click();
+  await expect(bouton(page, 'Difficulté : DIFFICILE')).toBeVisible();
+
+  // Le robot bat le tank en facile : la carte revient, la serre est déjà choisie.
+  await page.goto('/metal/?robot&reprise=4&niveau=potager&difficulte=facile');
+  await bouton(page, 'CONTINUER').click();
+  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'gagne', { timeout: 90_000 });
+  await expect(page.locator('#bilan .note')).toBeVisible();
+  await bouton(page, 'CARTE').click();
+  await expect(bouton(page, /POTAGER/).locator('.note')).toBeVisible();
+  await expect(page.locator('#niveaux').getByRole('button', { name: /SERRE/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.screenshot({ path: 'test-results/metal-notes.png' });
+});
+
 test('Popcorn Metal : la carte a deux mondes, le train se joue, un monde fermé se regarde', async ({
   page,
 }) => {
