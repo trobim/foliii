@@ -39,7 +39,13 @@ export type NomImage =
   | 'flocon'
   | 'etincelle'
   | 'feuille'
-  | 'etoile-filante';
+  | 'etoile-filante'
+  | 'pasteque'
+  | 'tas'
+  | 'liane'
+  | 'erable'
+  | 'coccinelle'
+  | 'aigrette';
 
 export const adresse = (nom: NomImage): string => adresses[`./images/${nom}.webp`]!;
 export type Planche = ReadonlyMap<string, HTMLImageElement>;
@@ -72,6 +78,8 @@ export const paysage = (monde: Monde): string => paysages[`./images/mondes/${mon
 /** Ce qui flotte au-dessus de chaque monde. */
 export const VOLANTS: Readonly<Record<Monde, readonly NomImage[]>> = {
   jardin: ['papillon-jaune', 'papillon-bleu', 'papillon-jaune', 'nuage'],
+  ete: ['coccinelle', 'aigrette', 'papillon-jaune', 'aigrette'],
+  automne: ['erable', 'aigrette', 'erable', 'erable'],
   neige: ['flocon', 'flocon', 'nuage', 'flocon'],
   volcan: ['etincelle', 'popcorn-grain', 'etincelle', 'popcorn-grain'],
   jungle: ['feuille', 'papillon-bleu', 'feuille', 'papillon-jaune'],

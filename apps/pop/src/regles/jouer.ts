@@ -1,4 +1,5 @@
 import {
+  aFaire,
   autour,
   colonne,
   coupsPossibles,
@@ -10,13 +11,15 @@ import {
   place,
 } from './grille';
 import { Hasard } from './hasard';
-import { CASES, COLONNES, GEL_POUPI, LIGNES, POINTS } from './reglages';
-import type { Aliment, Convive, Effet, Etape, Niveau, Partie, Piece, Special } from './types';
+import { CASES, CHALEUR, COLONNES, GEL_POUPI, LIGNES, POINTS, RECETTE } from './reglages';
+import type { Aliment, Convive, Effet, Etape, Niveau, Partie, Piece, Sens, Special } from './types';
 
 export function commencer(niveau: Niveau, coupsEnPlus = 0): Partie {
   return {
     niveau,
     grille: niveau.grille,
+    feuilles: niveau.feuilles,
+    sens: 'bas',
     convives: niveau.convives,
     coups: niveau.coups + coupsEnPlus,
     gel: 0,
@@ -32,18 +35,19 @@ export const piece = (id: number, aliment: Aliment | null, plus: Partial<Piece> 
   id,
   aliment,
   special: null,
-  glace: false,
-  pot: false,
+  prise: null,
+  objet: null,
+  chaleur: 0,
   ...plus,
 });
 
-/** Mélange les aliments sans toucher aux pots ni à la glace, jusqu'à ce qu'on puisse jouer. */
+/** Mélange les aliments sans toucher aux objets ni à ce qui est pris, jusqu'à ce qu'on puisse jouer. */
 export function melanger(
   grille: readonly (Piece | null)[],
   h: Hasard,
   aliments: readonly Aliment[],
 ): (Piece | null)[] {
-  const libres = grille.flatMap((p, i) => (p && !p.pot && !p.glace ? [i] : []));
+  const libres = grille.flatMap((p, i) => (p && !p.objet && !p.prise ? [i] : []));
   let g = [...grille];
   for (let essai = 0; essai < 300; essai++) {
     const pieces = h.melanger(libres.map((i) => grille[i]!));
@@ -61,6 +65,10 @@ export function melanger(
 /** Déroule un coup jusqu'au bout. `filmer` : false pour le robot, qui n'a pas besoin des images. */
 class Tour {
   grille: (Piece | null)[];
+  feuilles: boolean[];
+  readonly sens: Sens;
+  /** Une liane a été coupée pendant ce coup. */
+  coupe = false;
   convives: Convive[];
   score: number;
   gel: number;
@@ -74,6 +82,8 @@ class Tour {
     readonly filmer: boolean,
   ) {
     this.grille = [...partie.grille];
+    this.feuilles = [...partie.feuilles];
+    this.sens = partie.sens;
     this.convives = [...partie.convives];
     this.score = partie.score;
     this.gel = partie.gel;
@@ -86,6 +96,8 @@ class Tour {
     this.etapes.push({
       genre,
       grille: [...this.grille],
+      feuilles: [...this.feuilles],
+      sens: this.sens,
       convives: [...this.convives],
       score: this.score,
       gel: this.gel,
@@ -130,7 +142,7 @@ class Tour {
 
   /**
    * Fait éclater des cases, avec toutes les réactions en chaîne. `alignees` : celles qui cassent
-   * les pots voisins. `naissances` : pièces spéciales qui apparaissent à la place.
+   * les pots voisins et chauffent les grains. `naissances` : pièces spéciales qui apparaissent à la place.
    */
   eclater(
     cases: Iterable<number>,
@@ -147,16 +159,28 @@ class Tour {
     const manges: { i: number; id: number; pour: number | null }[] = [];
     const vues = new Set<number>();
     const file = [...cases];
-    for (const i of options.alignees ?? [])
-      for (const v of autour(i)) if (this.grille[v]?.pot) file.push(v);
+    for (const v of new Set([...(options.alignees ?? [])].flatMap(autour))) {
+      const p = this.grille[v];
+      if (p?.objet === 'pot') file.push(v);
+      if (p?.objet !== 'grain') continue;
+      this.grille[v] = { ...p, chaleur: p.chaleur + 1 };
+      if (p.chaleur + 1 >= CHALEUR) file.push(v);
+    }
     while (file.length > 0) {
       const i = file.pop()!;
       const p = this.grille[i];
-      if (!p || vues.has(i)) continue;
+      // Rien ne casse une pastèque ni une étoile : elles sortent par le bord.
+      if (!p || vues.has(i) || p.objet === 'pasteque' || p.objet === 'etoile') continue;
       vues.add(i);
-      if (p.glace && !fort) {
-        this.grille[i] = { ...p, glace: false };
+      this.feuilles[i] = false;
+      if (p.prise === 'liane') this.coupe = true;
+      if (p.prise && !fort) {
+        this.grille[i] = { ...p, prise: null };
         continue;
+      }
+      if (p.objet === 'grain') {
+        effets.push({ genre: 'mais', i, rayon: 1 });
+        file.push(...this.carre(i, 1));
       }
       if (p.special) file.push(...this.souffle(i, p.special, effets));
       manges.push({ i, id: p.id, pour: this.nourrir(p.aliment) });
@@ -183,12 +207,49 @@ class Tour {
     return k;
   }
 
+  /** Les cases d'une colonne, en partant du bord où ça tombe. */
+  private pile(c: number): number[] {
+    const { trous } = this.partie.niveau;
+    return Array.from({ length: LIGNES }, (_, l) =>
+      place(this.sens === 'bas' ? LIGNES - 1 - l : l, c),
+    ).filter((i) => !trous[i]);
+  }
+
+  /** Les pastèques et les étoiles arrivées au bord s'en vont. */
+  sortir(): boolean {
+    const sorties = Array.from({ length: COLONNES }, (_, c) => this.pile(c)[0]).flatMap((i) => {
+      const p = i === undefined ? null : this.grille[i];
+      return p?.objet === 'pasteque' || p?.objet === 'etoile'
+        ? [{ i: i!, id: p.id, pour: null }]
+        : [];
+    });
+    if (sorties.length === 0) return false;
+    for (const { i } of sorties) this.grille[i] = null;
+    this.score += sorties.length * POINTS.pouvoir;
+    this.noter('eclat', { manges: sorties });
+    return true;
+  }
+
+  /** Sans coup de sécateur, les lianes gagnent une case. */
+  pousser(): void {
+    const { niveau } = this.partie;
+    const reste = this.grille.flatMap((p, i) => (p?.prise === 'liane' ? [i] : []));
+    const depart = aFaire('lianes', niveau);
+    if (this.coupe || reste.length === 0 || reste.length >= depart + RECETTE.lianesEnPlus) return;
+    const libres = reste.flatMap(autour).filter((i) => {
+      const p = this.grille[i];
+      return p && !p.objet && !p.prise && !p.special;
+    });
+    if (libres.length === 0) return;
+    const i = this.h.choisir(libres);
+    this.grille[i] = { ...this.grille[i]!, prise: 'liane' };
+    this.noter('liane', { centre: i });
+  }
+
   tomber(): void {
-    const { aliments, trous } = this.partie.niveau;
+    const { aliments } = this.partie.niveau;
     for (let c = 0; c < COLONNES; c++) {
-      const cases = Array.from({ length: LIGNES }, (_, l) => place(LIGNES - 1 - l, c)).filter(
-        (i) => !trous[i],
-      );
+      const cases = this.pile(c);
       const reste = cases.flatMap((i) => this.grille[i] ?? []);
       cases.forEach((i, k) => {
         this.grille[i] = reste[k] ?? piece(this.id++, this.h.choisir(aliments));
@@ -214,8 +275,8 @@ class Tour {
               : g.v === 4
                 ? 'botte-v'
                 : null;
-      // Une pièce prise dans la glace garde sa place : la spéciale naît à côté.
-      const libres = g.cases.filter((i) => !this.grille[i]!.glace);
+      // Une pièce prise garde sa place : la spéciale naît à côté.
+      const libres = g.cases.filter((i) => !this.grille[i]!.prise);
       const i = ou.find((o) => libres.includes(o)) ?? libres[Math.floor(libres.length / 2)];
       if (special && i !== undefined)
         naissances.set(i, piece(this.id++, special === 'arc' ? null : g.aliment, { special }));
@@ -244,7 +305,7 @@ class Tour {
         if (p?.aliment !== autre.aliment) return;
         touches.push(i);
         // Avec une spéciale, tout l'aliment devient cette spéciale… et part avec.
-        if (autre.special && !p.special && !p.glace)
+        if (autre.special && !p.special && !p.prise)
           this.grille[i] = {
             ...p,
             special:
@@ -292,7 +353,7 @@ class Tour {
       );
     if (c.qui === 'chocolat')
       for (let n = 0; n < LIGNES; n++) cases.push(place(n, col), place(n, col + 1));
-    if (c.qui === 'mimou') cases = [...this.carre(centre, 1), ...this.glaces()];
+    if (c.qui === 'mimou') cases = [...this.carre(centre, 1), ...this.prises()];
     if (c.qui === 'poupi') this.gel += GEL_POUPI;
     this.eclater(cases, {
       genre: 'pouvoir',
@@ -302,19 +363,21 @@ class Tour {
     return true;
   }
 
-  private glaces(): number[] {
-    return this.grille.flatMap((p, i) => (p?.glace ? [i] : []));
+  private prises(): number[] {
+    return this.grille.flatMap((p, i) => (p?.prise ? [i] : []));
   }
 
   get fini(): boolean {
-    return this.convives.every((c) => c.tours === 0);
+    return (
+      this.convives.every((c) => c.tours === 0) && aFaire(this.partie.niveau.mission, this) === 0
+    );
   }
 
   derouler(ou: readonly number[]): void {
     let coup = ou;
     // Le plateau se calme toujours, mais on ne tourne jamais sans fin.
     for (let n = 0; n < 200; n++) {
-      if (!this.aligner(coup) && !this.pouvoir()) break;
+      if (!this.aligner(coup) && !this.sortir() && !this.pouvoir()) break;
       coup = [];
       this.tomber();
       if (this.fini) break;
@@ -353,6 +416,7 @@ export function jouer(
     t.tomber();
   }
   t.derouler([b, a]);
+  if (!t.fini) t.pousser();
   const coups = partie.coups - (gratuit ? 0 : 1);
   const fin = t.fini ? 'gagne' : coups <= 0 && t.gel === 0 ? 'perdu' : null;
   if (fin === null && coupsPossibles(t.grille).length === 0) {
@@ -364,6 +428,8 @@ export function jouer(
     partie: {
       ...partie,
       grille: t.grille,
+      feuilles: t.feuilles,
+      sens: partie.niveau.mission === 'etoiles' && partie.sens === 'bas' ? 'haut' : 'bas',
       convives: t.convives,
       coups,
       gel: t.gel,

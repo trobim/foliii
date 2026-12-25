@@ -1,6 +1,5 @@
 import { adresse, paysage, VOLANTS } from '../images';
 import { mondeDe, NIVEAUX_PAR_MONDE, type Monde, type Progression } from '../regles';
-import { MONDES_NOMS } from '../textes';
 
 /**
  * Où passe le sentier de chaque paysage à la hauteur de ses dix niveaux, de bas en haut, en part de
@@ -15,6 +14,12 @@ const [BAS, PAS] = [0.075, 0.0944];
 
 /** La terre d'un niveau : le numéro du paysage, depuis le début du chemin. */
 const terreDe = (niveau: number): number => Math.floor((niveau - 1) / NIVEAUX_PAR_MONDE);
+
+/** Une image et ses deux reflets : sur un écran large, le décor continue jusqu'aux bords. */
+const large = (src: string): string =>
+  ['', 'reflet avant', 'reflet apres']
+    .map((c) => `<img class="${c}" src="${src}" alt="" decoding="async" />`)
+    .join('');
 
 /**
  * Le chemin sans fin, de bas en haut : la terre en cours, la suivante derrière un voile, et la
@@ -85,20 +90,19 @@ export class Carte {
   private terre(t: number, p: Progression): string {
     const premier = t * NIVEAUX_PAR_MONDE + 1;
     const monde = mondeDe(premier);
-    // Au tour suivant des cinq mondes, les paysages se retournent.
-    const miroir = Math.floor(t / Object.keys(MONDES_NOMS).length) % 2 === 1;
     const sentier = SENTIERS[monde] ?? SENTIER;
-    let html = `<section class="terre${miroir ? ' miroir' : ''}">
-      <picture><img class="paysage" src="${paysage(monde)}" alt="" decoding="async" /></picture>`;
+    let html = `<section class="terre">
+      <picture class="paysage">${large(paysage(monde))}</picture>`;
     if (premier > p.niveau) html += '<div class="voile"></div>';
     html += VOLANTS[monde].map((v) => `<img class="volant" src="${adresse(v)}" alt="" />`).join('');
     // Du haut vers le bas : le plus proche se dessine par-dessus.
     for (let k = NIVEAUX_PAR_MONDE - 1; k >= 0; k--) {
       const x = sentier[k]! * 100;
-      html += this.pierre(premier + k, p, miroir ? 100 - x : x, (BAS + k * PAS) * 100);
+      html += this.pierre(premier + k, p, x, (BAS + k * PAS) * 100);
     }
-    return `${html}<div class="gue"><picture><img src="${adresse('nuages')}" alt="" /></picture>
-      <p class="monde pastille">${MONDES_NOMS[monde]}</p></div></section>`;
+    // Les paysages se fondent l'un dans l'autre ; des nuages, seulement tout en bas du chemin.
+    const nuages = t === 0 ? `<picture>${large(adresse('nuages'))}</picture>` : '';
+    return `${html}${nuages && `<div class="gue">${nuages}</div>`}</section>`;
   }
 
   private pierre(k: number, p: Progression, x: number, y: number): string {

@@ -1,19 +1,60 @@
 import { NOMS_SPECIAUX, type SpecialCadeau } from '@foliii/content/cadeauJour';
 import type { NomImage } from './images';
-import type { Monde } from './regles';
+import type { Mission } from './regles';
 
-export const MONDES_NOMS: Readonly<Record<Monde, string>> = {
-  jardin: 'Jardin',
-  neige: 'Neige',
-  volcan: 'Volcan',
-  jungle: 'Jungle',
-  espace: 'Espace',
+type Explication = { readonly image: NomImage; readonly titre: string; readonly texte: string };
+
+/** Ce qu'il faut faire dans chaque monde, dit en y entrant. */
+export const MISSIONS_TEXTES: Readonly<Record<Mission, Explication>> = {
+  pots: {
+    image: 'pot',
+    titre: 'Casse les pots',
+    texte: 'Aligne juste à côté d’un pot pour le casser.',
+  },
+  pasteques: {
+    image: 'pasteque',
+    titre: 'Fais rouler les pastèques',
+    texte: 'Vide les cases sous elles : elles sortent par le bas du plateau.',
+  },
+  feuilles: {
+    image: 'tas',
+    titre: 'Balaie les feuilles',
+    texte: 'Aligne sur une case couverte de feuilles pour la nettoyer.',
+  },
+  glace: {
+    image: 'flocon',
+    titre: 'Casse la glace',
+    texte: 'Un aliment gelé ne bouge plus. Mets-le dans un alignement pour le libérer.',
+  },
+  grains: {
+    image: 'grain-ferme',
+    titre: 'Fais chauffer le maïs',
+    texte: 'Aligne trois fois à côté d’un grain : il éclate en popcorn, et tout autour aussi !',
+  },
+  lianes: {
+    image: 'liane',
+    titre: 'Coupe les lianes',
+    texte: 'Aligne un aliment pris dans une liane. Si tu n’en coupes pas, elles poussent !',
+  },
+  etoiles: {
+    image: 'etoile',
+    titre: 'La tête en bas',
+    texte: 'À chaque coup, la gravité se retourne. Fais sortir les étoiles par le haut ou le bas.',
+  },
+};
+/** Pour ceux qui n'ont que le son : « Pots à casser : 3 ». */
+export const MISSIONS_NOMS: Readonly<Record<Mission, string>> = {
+  pots: 'Pots à casser',
+  pasteques: 'Pastèques à sortir',
+  feuilles: 'Feuilles à balayer',
+  glace: 'Aliments gelés',
+  grains: 'Grains à faire éclater',
+  lianes: 'Lianes à couper',
+  etoiles: 'Étoiles à sortir',
 };
 
 /** Ce qu'on explique, au premier niveau où ça sert. Une image, un titre, une phrase. */
-export const NOUVEAUTES: Readonly<
-  Record<number, readonly { image: NomImage; titre: string; texte: string }[]>
-> = {
+export const NOUVEAUTES: Readonly<Record<number, readonly Explication[]>> = {
   1: [
     {
       image: 'popcorn',
@@ -40,19 +81,7 @@ export const NOUVEAUTES: Readonly<
       texte: 'Échange le champignon arc-en-ciel avec un aliment : il disparaît partout.',
     },
   ],
-  6: [
-    {
-      image: 'pot',
-      titre: 'Des pots',
-      texte: 'Ils prennent de la place. Aligne juste à côté pour les casser.',
-    },
-  ],
-  11: [
-    {
-      image: 'flocon',
-      titre: 'Ça gèle',
-      texte: 'Un aliment gelé ne bouge plus. Mets-le dans un alignement pour le libérer.',
-    },
+  31: [
     {
       image: 'poupi',
       titre: 'Voilà Poupi',
@@ -93,8 +122,9 @@ export const MOTS = {
   record: 'Nouveau record !',
   perdu: 'Encore faim !',
   petitCreux: 'Il restait un petit creux.',
+  presque: 'Presque !',
+  presqueTexte: 'Tout le monde a mangé, mais la mission n’est pas finie.',
   cadeau: (n: number): string => `Tiens, ${n} coups en plus pour la prochaine.`,
-  pause: 'Pause',
   menu: 'Menu',
   ok: 'OK',
   suivant: 'Suivant',
