@@ -3,6 +3,7 @@ import {
   COU,
   GEYSER,
   morsure,
+  SENSEI,
   SOL,
   type Ennemi,
   type Monde,
@@ -62,6 +63,48 @@ export const POSES_FICHES: Partial<Record<TypeEnnemi, PoseDe>> = {
   spino(e, visee) {
     if (e.etat === 'rugit' || e.etat === 'lance') return 'rugit';
     return e.etat === 'charge' && !visee && e.t % 12 < 6 ? 'court' : 'repos';
+  },
+  sensei(e, visee) {
+    if (e.etat === 'disparait') return e.t > SENSEI.efface ? 'lance' : 'repos';
+    if (e.etat === 'charge') return 'file';
+    return e.etat === 'lance' || e.etat === 'rugit' || visee ? 'lance' : 'repos';
+  },
+  helichou(e) {
+    if (e.etat === 'canon') return 'phare';
+    return e.etat === 'lance' || e.etat === 'rugit' ? 'largue' : 'repos';
+  },
+  sumo(e, visee) {
+    if (e.etat === 'frappe') return coup(e, visee, 54, 'leve', 'repos');
+    if (e.etat === 'charge' || e.etat === 'souffle') return 'charge';
+    if (e.etat === 'elan') return 'leve';
+    return e.etat === 'lance' ? 'leve' : 'repos';
+  },
+  metro(e, visee) {
+    if (e.etat === 'lance') return 'ouvre';
+    if (e.etat === 'charge') return !visee && e.t % 10 < 5 ? 'repos' : 'fonce';
+    return e.etat === 'canon' || e.etat === 'rugit' ? 'fonce' : 'repos';
+  },
+  dragster(e, visee) {
+    if (e.etat === 'lance') return 'pneus';
+    if (e.etat === 'charge') return visee || e.t < ATTAQUES.visee + 22 ? 'cabre' : 'repos';
+    return e.etat === 'rugit' ? 'cabre' : 'repos';
+  },
+  araignee(e) {
+    if (['saute', 'tombe', 'elan'].includes(e.etat)) return 'griffes';
+    return ['canon', 'lance', 'rugit'].includes(e.etat) ? 'charge' : 'repos';
+  },
+  dj(e, visee) {
+    if (e.etat === 'lance') return 'disque';
+    if (e.etat === 'frappe') return coup(e, visee, 46, 'mixe', 'basse');
+    if (e.etat === 'rugit') return e.t % 20 < 10 ? 'mixe' : 'basse';
+    return furieux(e);
+  },
+  robochou(e, visee) {
+    if (e.etat === 'frappe') return coup(e, visee, ATTAQUES.ecartOndes, 'leve', 'frappe');
+    if (e.etat === 'lance' || e.etat === 'rugit') return 'missiles';
+    if (e.etat === 'charge') return visee ? 'leve' : 'frappe';
+    if (e.etat === 'elan') return 'leve';
+    return furieux(e);
   },
   mammouth(e, visee) {
     if (e.etat === 'lance') return 'crache';

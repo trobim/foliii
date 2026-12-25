@@ -77,13 +77,13 @@ describe('la progression', () => {
     expect(niveauActuel(p)).toBe('ciel');
     p = finir(p, 'ciel', gagne());
     expect(niveauActuel(p)).toBe('espace');
-    // Les mondes 3 et 4 suivent, dans l'ordre ; tout est fini : on reste sur le dernier niveau.
+    // Les mondes suivants viennent dans l'ordre ; tout est fini : on reste sur le dernier niveau.
     p = finir(p, 'espace', gagne());
-    for (const n of [...MONDES[2]!, ...MONDES[3]!]) {
+    for (const n of MONDES.slice(2).flat()) {
       expect(niveauActuel(p)).toBe(n);
       p = finir(p, n, gagne());
     }
-    expect(niveauActuel(p)).toBe('cratere');
+    expect(niveauActuel(p)).toBe('gratteciel');
   });
 
   it('propose le niveau d’après la victoire, même en rejouant un ancien niveau', () => {

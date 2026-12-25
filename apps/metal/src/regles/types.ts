@@ -201,7 +201,16 @@ export type TypeTir =
   | 'cornichon'
   | 'feuille'
   | 'ancre'
-  | 'goudron';
+  | 'goudron'
+  | 'etoile'
+  | 'balle'
+  | 'pousse'
+  | 'missile'
+  | 'petit-roulant'
+  | 'pneu'
+  | 'boulon'
+  | 'vinyle'
+  | 'faisceau';
 export interface Tir {
   id: number;
   type: TypeTir;

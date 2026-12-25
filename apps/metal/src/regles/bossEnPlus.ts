@@ -10,23 +10,15 @@ import {
   parLaGauche,
   pluie,
   souffler,
+  volee,
   type Attaque,
   type Fiche,
 } from './attaques';
 import { frapperSol } from './boss';
+import { FICHES_NEON } from './bossNeon';
 import { roulerRocher } from './legumesDinos';
 import { tomberStalactite } from './pieges';
-import {
-  ANCRE,
-  ATTAQUES,
-  COU,
-  FEUILLE,
-  MURENE,
-  PTERO,
-  SOL,
-  TORTUE,
-  type TypeEnnemi,
-} from './reglages';
+import { ANCRE, ATTAQUES, COU, MURENE, PTERO, SOL, TORTUE, type TypeEnnemi } from './reglages';
 import type { Ennemi, Monde } from './types';
 
 /**
@@ -90,21 +82,6 @@ const plafond: Attaque = (m, e, pas, colere) => {
   }
   return pas >= 20 * (coups - 1) + 20;
 };
-
-/** Des feuilles qui filent tout droit, une en bas (on saute), une en haut (on reste au sol). */
-const volee =
-  (coups: number, retour = 0): Attaque =>
-  (m, e, pas, colere) => {
-    const { ecart, bas, haut, vitesse } = FEUILLE;
-    const n = colere ? coups + 2 : coups;
-    if (pas % ecart === 0 && pas < ecart * n) {
-      const y = SOL - ((pas / ecart) % 3 === 2 ? haut : bas);
-      const tir = { x: e.x - 50, y, vx: -vitesse, vy: 0, g: 0, reste: 400 };
-      ajouterTir(m, { type: 'feuille', ami: false, ...tir, ...(retour && { rappel: retour }) });
-      m.evenements.push({ type: 'tirEnnemi', quoi: 'feuille', x: tir.x, y });
-    }
-    return pas >= ecart * (n - 1) + 30;
-  };
 
 /** Le long cou s'abat devant lui, et la secousse continue toute seule. La tête au sol, il a mal. */
 const abattre: Attaque = (m, e, pas, colere) => {
@@ -199,7 +176,7 @@ export const FICHES: Partial<Record<TypeEnnemi, Fiche>> = {
     place: 78,
     suite: ['elan', 'lance', 'charge', 'rugit'],
     enRoute: { charge: foncer(7), ...bondir(2, 120, 78) },
-    surPlace: { lance: volee(3), rugit: pluie('feuille', 6, [10, 110], { elan: 6 }) },
+    surPlace: { lance: volee('feuille', 3), rugit: pluie('feuille', 6, [10, 110], { elan: 6 }) },
     renfort: { appeler: parLaGauche('raptor'), max: 2 },
   },
   /** Maman Patate-Douce : on a dérangé ses œufs. Le dernier lancé éclot. */
@@ -229,7 +206,10 @@ export const FICHES: Partial<Record<TypeEnnemi, Fiche>> = {
     place: 86,
     suite: ['rugit', 'charge', 'lance', 'charge'],
     enRoute: { charge: foncer(7.2) },
-    surPlace: { rugit: volee(5), lance: pluie('feuille', 7, [0, 110], { elan: 6.5, ecart: 16 }) },
+    surPlace: {
+      rugit: volee('feuille', 5),
+      lance: pluie('feuille', 7, [0, 110], { elan: 6.5, ecart: 16 }),
+    },
     renfort: { appeler: parLaGauche('ptero', PTERO.altitude), max: 1 },
   },
   /** Mammouth-Radis : il crache du goudron qui colle, souffle des pierres, et fonce. */
@@ -256,12 +236,16 @@ function lueur(m: Monde, e: Ennemi): void {
   m.evenements.push({ type: 'tirEnnemi', quoi: 'orbe', x, y });
 }
 
-export const avancerFiche = (m: Monde, e: Ennemi): void => conduire(m, e, FICHES[e.type]!);
+export const avancerFiche = (m: Monde, e: Ennemi): void =>
+  conduire(m, e, (FICHES[e.type] ?? FICHES_NEON[e.type])!);
 
 /** Quand il a plus mal : la carapace ouverte, la gueule grande ouverte ou la tête au sol. */
 export function grandOuvert(e: Ennemi): boolean {
   if (e.type === 'tortue') return e.etat === 'lance';
   if (e.type === 'baleine') return e.etat === 'aspire';
+  // Porte ouverte, à bout de fil ou les bras en l'air : la ville néon a ses points faibles aussi.
+  if (e.type === 'metro') return e.etat === 'lance';
+  if (e.type === 'araignee') return e.etat === 'pose';
   if (e.type === 'diplo')
     return (
       e.etat === 'frappe' && e.t > ATTAQUES.visee && (e.t - ATTAQUES.visee) % COU.ecart <= COU.dure

@@ -10,6 +10,7 @@ import frigo from './frigo.json';
 import grotte from './grotte.json';
 import marais from './marais.json';
 import mer from './mer.json';
+import neon from './neon.json';
 import pirates from './pirates.json';
 import serre from './serre.json';
 import train from './train.json';
@@ -52,6 +53,7 @@ describe('les dessins d’un niveau', () => {
       espace,
       mer,
       dinos,
+      neon,
     ].flatMap((f) => Object.keys(f));
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
@@ -103,6 +105,7 @@ describe('les dessins d’un niveau', () => {
         ...espace,
         ...mer,
         ...dinos,
+        ...neon,
       }).find((n) => n.startsWith(`${type}-`));
       expect(chargees).toContain(feuilleDe(nom as NomSprite));
     }

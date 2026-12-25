@@ -368,6 +368,8 @@ test('Popcorn Metal : les mondes se tournent comme des pages, le train se joue, 
     ['palais', /PALAIS/, 5],
     ['cavalcade', /CAVALCADE/, 2],
     ['cratere', /CRATERE/, 5],
+    ['autoroute', /AUTOROUTE/, 2],
+    ['gratteciel', /GRATTE-CIEL/, 5],
   ] as const) {
     await page.goto(`/metal/?niveau=${niveau}&reprise=${reprise}`);
     await bouton(page, 'CONTINUER').click();

@@ -70,13 +70,13 @@ export interface Niveau {
   souffles?: number[];
   /** De `de` à `a`, le héros pilote l'avion (ou le sous-marin) et l'écran avance tout seul. */
   vol?: { de: number; a: number; engin?: 'avion' | 'sous-marin' };
-  /** De `de` à `a`, un petit dinosaure nous porte et l'écran avance tout seul. */
-  monture?: { de: number; a: number };
+  /** De `de` à `a`, un petit dinosaure (ou une moto) nous porte et l'écran avance tout seul. */
+  monture?: { de: number; a: number; engin?: 'moto' };
   /** Là où des poutres de signal balaient le toit : on ne saute pas. */
   poutres?: { x: number; l: number }[];
   /** Là où il pleut des pierres en feu (ou autre chose : `pluie`). */
   meteores?: { x: number; l: number }[];
-  pluie?: 'meteore' | 'boulet-fer' | 'meteorite' | 'grenade';
+  pluie?: 'meteore' | 'boulet-fer' | 'meteorite' | 'grenade' | 'pousse';
   /** Positions des champignons ressorts. */
   ressorts?: number[];
   /** Là où des tonneaux dévalent vers le héros. */

@@ -2,8 +2,8 @@ import { ajouterEnnemi, ajouterTir, blesser, toucheHeros } from './avancer';
 import { AUTOUR, choisir, entrer, frapperSol } from './boss';
 import { lancer, passer } from './ennemis';
 import { borner, hasard } from './monde';
-import { ATTAQUES, GEYSER, PLAFOND, SOL, TENTACULE, type TypeEnnemi } from './reglages';
-import type { Ennemi, EtatEnnemi, Monde } from './types';
+import { ATTAQUES, FEUILLE, GEYSER, PLAFOND, SOL, TENTACULE, type TypeEnnemi } from './reglages';
+import type { Ennemi, EtatEnnemi, Monde, TypeTir } from './types';
 
 /**
  * De quoi écrire un boss en peu de lignes : ses attaques, prises dans cette boîte à outils ou
@@ -117,13 +117,43 @@ export const jaillir =
     return pas >= ecart * (n - 1) + 40;
   };
 
+/** Des tirs qui filent tout droit, un en bas (on saute), un en haut (on reste au sol). */
+export const volee =
+  (type: TypeTir, coups: number, vitesse: number = FEUILLE.vitesse): Attaque =>
+  (m, e, pas, colere) => {
+    const { ecart, bas, haut } = FEUILLE;
+    const n = colere ? coups + 2 : coups;
+    if (pas % ecart === 0 && pas < ecart * n) {
+      const y = SOL - ((pas / ecart) % 3 === 2 ? haut : bas);
+      const tir = { x: e.x - 50, y, vx: -vitesse, vy: 0, g: 0, reste: 400 };
+      ajouterTir(m, { type, ami: false, ...tir });
+      m.evenements.push({ type: 'tirEnnemi', quoi: type, x: tir.x, y });
+    }
+    return pas >= ecart * (n - 1) + 30;
+  };
+
+/** Il traverse tout l'écran là-haut et lâche ce qu'il porte, chaque coup sur son repère. */
+export const survoler =
+  (
+    type: Parameters<typeof lancer>[1],
+    { haut, passage, ecart, gravite }: Record<'haut' | 'passage' | 'ecart' | 'gravite', number>,
+  ): Attaque =>
+  (m, e, pas) => {
+    e.y = glisser(e.y, SOL - haut, 5, 0.14);
+    if (pas < 0) return false;
+    e.x -= passage;
+    const large = e.x > m.camera + 20 && e.x < m.camera + m.largeurVue - 130;
+    if (large && pas % ecart === 0) lancer(m, type, e.x, e.y + 4, e.x, 0, gravite);
+    return e.x < m.camera + 70;
+  };
+
 /** Il fonce au ras du sol, et s'arrête à temps : il reste toujours de la place derrière. */
 export const foncer =
-  (vitesse: number): Attaque =>
+  (vitesse: number, jusque = 0.47): Attaque =>
   (m, e, pas) => {
     if (pas < ATTAQUES.gratte) return false;
     e.x -= vitesse;
-    if (e.x > m.camera + m.largeurVue * 0.47) return false;
+    if (e.x > m.camera + m.largeurVue * jusque) return false;
     m.evenements.push({ type: 'frappe', x: e.x - 50, y: SOL });
     return true;
   };

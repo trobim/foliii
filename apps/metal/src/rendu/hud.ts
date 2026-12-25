@@ -79,6 +79,14 @@ const BOSS: Partial<Record<TypeEnnemi, string>> = traduire({
   diplo: 'LE DIPLO-POIREAU !',
   spino: 'LE SPINO-BLETTE !',
   mammouth: 'LE MAMMOUTH-RADIS !',
+  sensei: 'MAITRE ASPERGE !',
+  helichou: 'L’HELICHOU !',
+  sumo: 'OIGNON SUMO !',
+  metro: 'LE METRO-COSSE !',
+  dragster: 'LE DRAGSTER-CAROTTE !',
+  araignee: 'L’ARAIGNEE-RADIS !',
+  dj: 'DJ CHOU-FLEUR !',
+  robochou: 'ROBO-CHOU !',
 });
 
 function annonce(e: Evenement): string | undefined {

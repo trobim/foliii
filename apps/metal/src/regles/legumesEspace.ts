@@ -3,7 +3,18 @@ import { AUTOUR, choisir, entrer } from './boss';
 import { approcher, passer, sauterSur } from './ennemis';
 import { hasard } from './monde';
 import { tomberMeteore } from './pieges';
-import { ASTRO, EMPEREUR, LASER, ORBE, ROBOT, SOL, SOUCOUPE } from './reglages';
+import {
+  ASTRO,
+  EMPEREUR,
+  LASER,
+  LASERS,
+  ORBE,
+  ROBODIS,
+  ROBOT,
+  SOL,
+  SOUCOUPE,
+  type TypeEnnemi,
+} from './reglages';
 import type { Ennemi, Monde } from './types';
 
 /** Carotte astronaute : elle court, se tasse, puis son jetpack l'emporte jusqu'au héros. */
@@ -32,6 +43,9 @@ export interface Rayon {
   avant: number;
 }
 
+/** D'où partent les lasers des boss de la ville néon, devant eux. */
+const OEILS: Partial<Record<TypeEnnemi, number>> = { metro: 100, araignee: 34, robochou: 52 };
+
 /** Le rayon que ce légume prépare ou tire en ce moment. Il s'éteint avec lui. */
 export function rayon(e: Ennemi): Rayon | null {
   if (e.type === 'soucoupe' && e.etat === 'lance') {
@@ -42,6 +56,19 @@ export function rayon(e: Ennemi): Rayon | null {
     const avant = ROBOT.visee - e.t;
     if (avant <= -LASER.duree) return null;
     return { x: e.x + e.dir * 40, y: e.y - ROBOT.canon, vertical: false, avant };
+  }
+  if (e.type === 'robodis' && e.etat === 'lance') {
+    const avant = ROBODIS.visee - e.t;
+    if (avant <= -LASER.duree) return null;
+    return { x: e.x + e.dir * 20, y: e.y - ROBODIS.canon, vertical: false, avant };
+  }
+  const oeil = e.etat === 'canon' && OEILS[e.type];
+  if (oeil) {
+    const avant = LASERS.signal - (e.t % LASERS.ecart);
+    if (avant <= -LASER.duree) return null;
+    const haut = Math.floor(e.t / LASERS.ecart) % 2;
+    const y = SOL - (haut ? LASERS.haut : LASERS.bas);
+    return { x: e.x - oeil, y, vertical: false, avant };
   }
   if (e.type === 'empereur' && e.etat === 'canon') {
     const avant = EMPEREUR.signal - (e.t % EMPEREUR.ecartLasers);
@@ -55,7 +82,7 @@ export function rayon(e: Ennemi): Rayon | null {
 }
 
 /** Il brûle tout ce qu'il traverse, jusqu'au bord de l'écran ou jusqu'au sol. */
-function brulerRayon(m: Monde, e: Ennemi): void {
+export function bruler(m: Monde, e: Ennemi): void {
   const r = rayon(e);
   if (!r || r.avant > 0 || m.fin > 0) return;
   if (r.avant === 0) m.evenements.push({ type: 'tirEnnemi', quoi: 'laser', x: r.x, y: r.y });
@@ -74,7 +101,7 @@ export function avancerSoucoupe(m: Monde, e: Ennemi): void {
   const altitude = SOL - SOUCOUPE.altitude + Math.sin(e.id * 2 + m.t / 18) * 8;
   e.y += Math.max(-2.4, Math.min(2.4, (altitude - e.y) * 0.08));
   if (e.etat === 'lance') {
-    brulerRayon(m, e);
+    bruler(m, e);
     if (e.t >= SOUCOUPE.visee + LASER.duree + 14) passer(e, 'marche');
     return;
   }
@@ -91,7 +118,7 @@ export function avancerSoucoupe(m: Monde, e: Ennemi): void {
 /** Maïs robot : une ligne montre où ira son laser, puis il traverse tout l'écran : on saute. */
 export function avancerRobot(m: Monde, e: Ennemi): void {
   if (e.etat !== 'lance') return approcher(m, e, ROBOT);
-  brulerRayon(m, e);
+  bruler(m, e);
   if (e.t >= ROBOT.visee + LASER.duree + 16) passer(e, 'marche');
 }
 
@@ -149,7 +176,7 @@ export function avancerEmpereur(m: Monde, e: Ennemi): void {
     return;
   }
   if (e.etat === 'canon') {
-    brulerRayon(m, e);
+    bruler(m, e);
     if (e.t >= r.ecartLasers * (colere ? 3 : 2) - 30) passer(e, 'attente');
     return;
   }

@@ -76,6 +76,14 @@ export const LIEUX: Record<NiveauMetal, string> = traduire({
   falaise: 'FALAISE',
   goudron: 'GOUDRON',
   cratere: 'CRATERE',
+  ruelle: 'RUELLE',
+  toits: 'TOITS',
+  marche: 'MARCHE',
+  metro: 'METRO',
+  autoroute: 'AUTOROUTE',
+  atelier: 'ATELIER',
+  tour: 'TOUR',
+  gratteciel: 'GRATTE-CIEL',
 });
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = traduire({
@@ -193,6 +201,38 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   cratere: {
     phrase: 'Des étoiles tombent, la lave court, et le Cornichon-Rex a faim. Vise la bouche !',
     fini: 'Rex au vinaigre',
+  },
+  ruelle: {
+    phrase: 'Des néons, de la pluie, et des asperges ninjas dans l’ombre. Leur maître t’observe.',
+    fini: 'Asperge en botte',
+  },
+  toits: {
+    phrase: 'Saute de toit en toit ! Si un hélico tremble au-dessus de toi, bouge vite.',
+    fini: 'Chou haché',
+  },
+  marche: {
+    phrase: 'Au marché de nuit, tout le monde fait du skate. Au bout, un sumo a très faim.',
+    fini: 'Oignon caramélisé',
+  },
+  metro: {
+    phrase: 'Il fait noir, et le courant passe par moments. Attention à la fermeture des portes !',
+    fini: 'Petits pois en gare',
+  },
+  autoroute: {
+    phrase: 'Une moto t’attend, le plein est fait. Le Dragster-Carotte veut faire la course.',
+    fini: 'Carotte sans permis',
+  },
+  atelier: {
+    phrase: 'L’usine de robots tourne jour et nuit. Quelque chose marche au plafond…',
+    fini: 'Radis débranché',
+  },
+  tour: {
+    phrase: 'Un concert tout en haut de la tour ! DJ Chou-Fleur monte le son, garde le rythme.',
+    fini: 'Meilleur danseur',
+  },
+  gratteciel: {
+    phrase: 'Le dernier toit, dans le vent. Un petit chou conduit un très gros robot.',
+    fini: 'Robot en compote',
   },
 });
 
@@ -383,6 +423,8 @@ export const FINS: Partial<Record<NiveauMetal, string>> = traduire({
   palais: 'La mer est calme, et tous les copains sont libres ! Sur la plage, un œuf géant craque…',
   cratere:
     'Les dinosaures dansent, et tu rentres chez toi à dos de Rex ! Mais en ville, tous les néons s’allument…',
+  gratteciel:
+    'La ville fait la fête, et les néons chantent du metal ! Mais dans le désert, une pyramide s’ouvre…',
 });
 
 const GROS_COUPS: Record<Heros, string> = traduire({

@@ -11,7 +11,11 @@ import {
   MIXEUR,
   PINCE,
   PLONGEUR,
+  HELICO,
+  NINJA,
+  ROBODIS,
   ROBOT,
+  VISEUR,
   SOLDAT,
   OEUF,
   STEGO,
@@ -234,6 +238,55 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < STEGO.visee ? tremble(e) : 0 };
     if (e.vx !== 0 && e.t % 20 < 10) o.echelleY = 0.96;
     return { pose: e.vx === 0 ? 'a' : pas(e, 10) };
+  },
+  robodis(e, o) {
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < ROBODIS.visee ? tremble(e) : 0 };
+    if (e.vx !== 0 && e.t % 12 < 6) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 5) };
+  },
+  ninja(e, o) {
+    if (e.etat === 'lance') {
+      const lancee = e.t >= NINJA.visee - 4;
+      return { pose: lancee ? 'attaque' : 'a', dx: lancee ? 0 : tremble(e) };
+    }
+    if (e.etat === 'elan') {
+      o.echelleY = 0.84;
+      return { pose: 'a', dx: tremble(e) };
+    }
+    if (e.etat === 'bond') {
+      // Il fait une galipette au-dessus du héros.
+      o.angle = Math.sin(e.y / 40) * 0.5;
+      return { pose: 'b' };
+    }
+    return { pose: e.vx === 0 ? 'a' : pas(e, 5) };
+  },
+  helico(e) {
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < HELICO.visee ? tremble(e, 2) : 0 };
+    return { pose: pas(e, 3) };
+  },
+  emeutier(e, o) {
+    if (e.bouclier <= 0) return { pose: 'aie', dx: e.etat === 'elan' ? tremble(e) : 0 };
+    if (e.etat === 'elan') {
+      o.echelleY = 0.92;
+      return { pose: 'attaque', dx: tremble(e, 2) };
+    }
+    if (e.etat === 'charge') return { pose: 'attaque' };
+    // Essoufflé, il laisse pendre son bouclier.
+    if (e.etat === 'attente') return { pose: 'b', dy: e.t % 24 < 12 ? 1 : 0 };
+    return { pose: pas(e, 9) };
+  },
+  viseur(e) {
+    if (e.etat !== 'canon') return { pose: 'a' };
+    return { pose: e.t > VISEUR.suit + VISEUR.signal ? 'attaque' : 'b' };
+  },
+  skateur(e, o) {
+    if (e.etat === 'elan') {
+      o.echelleY = 0.9;
+      return { pose: 'a', dx: tremble(e, 2) };
+    }
+    if (e.etat === 'charge') return { pose: pas(e, 4) };
+    if (e.etat === 'pose') return { pose: 'attaque', dx: e.t < 14 ? tremble(e) : 0 };
+    return { pose: pas(e, 9) };
   },
   robot(e, o) {
     if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < ROBOT.visee ? tremble(e) : 0 };

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Heros, Monde, Niveau, TypeEnnemi } from './index';
 import { avancer, creerMonde, ENNEMIS, morsure, MURENE, NIVEAUX, RIEN, SOL, TORTUE } from './index';
-import { ATTAQUES, COU } from './reglages';
+import { ATTAQUES, COU, PHARE, SENSEI } from './reglages';
 import { ajouterEnnemi, ajouterTir, frapper } from './avancer';
-import { FICHES } from './bossEnPlus';
+import { FICHES as DEUX_MONDES } from './bossEnPlus';
+import { FICHES_NEON, phare } from './bossNeon';
+import { efface } from './legumesNeon';
 
 const VIDE: Niveau = {
   id: 'recif',
@@ -16,6 +18,7 @@ const VIDE: Niveau = {
   arenes: [],
   reprises: [60],
 };
+const FICHES = { ...DEUX_MONDES, ...FICHES_NEON };
 const NOUVEAUX = Object.keys(FICHES) as TypeEnnemi[];
 
 /** Le boss à sa place, au début de cet état, le héros à `x` de la caméra. */
@@ -150,5 +153,34 @@ describe('les boss arrivés après coup', () => {
     expect(coup()).toBe(10 * ATTAQUES.ouvert);
     jouer(m, COU.dure);
     expect(coup()).toBe(10);
+  });
+
+  it('le maître ninja disparaît, puis nous laisse le temps de nous retourner', () => {
+    const { m, e } = face('sensei', 'disparait', 400);
+    let cache = 0;
+    let tot = Infinity;
+    jouer(m, 200, () => {
+      m.joueur.invincible = 99;
+      if (efface(e) === 1 && tot === Infinity) cache = e.t;
+      if (tot === Infinity && m.tirs.some((t) => t.type === 'etoile')) tot = e.t;
+    });
+    expect(cache).toBeGreaterThan(0);
+    expect(tot - cache).toBeGreaterThanOrEqual(SENSEI.signal - 2);
+  });
+
+  it('le phare de l’hélichou se fige avant les balles', () => {
+    const { m, e } = face('helichou', 'canon', 300);
+    let fige = 0;
+    for (let i = 0; i < 300 && !m.tirs.some((t) => t.type === 'balle'); i++) {
+      m.joueur.invincible = 99;
+      avancer(m, RIEN);
+      if (phare(e)?.fige) fige++;
+    }
+    expect(fige).toBeGreaterThanOrEqual(PHARE.signal - 2);
+  });
+
+  it('l’hélichou passe au ras des têtes : sans sauter, on n’a rien', () => {
+    const { m } = face('helichou', 'charge', 200);
+    expect(jouer(m, 260)).toBe(0);
   });
 });

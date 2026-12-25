@@ -66,6 +66,8 @@ La difficulté monte à chaque niveau (nouveaux légumes, nouveaux pièges, boss
 - **Le petit sous-marin jaune** reprend le vol de l'avion (`vol.engin`).
 - **Un niveau ajouté au milieu d'un monde** ne ferme rien : un niveau plus loin déjà fini ouvre ceux d'avant (`estOuvert`).
 
+**Le monde 5, la ville néon** : huit niveaux, huit boss, un par niveau (Maître Asperge, l'Hélichou, l'Oignon Sumo, le Métro-Cosse, le Dragster-Carotte, l'Araignée-Radis, DJ Chou-Fleur, Robo-Chou). Chacun a une attaque à lui, écrite dans `bossNeon.ts` ; le reste vient de la boîte à outils. La monture revient en moto (`monture: { de, a, engin: 'moto' }`). Les plateformes hautes flottent sur de petits réacteurs (`flotte`), sinon elles dessinaient de grands murs sombres. Quand l'hélichou traverse l'écran, il passe juste au-dessus des têtes : il faut oser ne pas sauter.
+
 **Un boss à chaque niveau** (Fabio, 25 décembre 2026) : chaque niveau de chaque monde finit devant son propre boss, jamais le même repeint. Dix sont arrivés après coup dans la mer et chez les dinosaures.
 
 - Un boss s'écrit en une fiche (`FICHES` dans `regles/bossEnPlus.ts`) : sa place, l'ordre de ses attaques, et ses attaques prises dans la boîte à outils `regles/attaques.ts` (ondes, pluie, jets, charge, bonds, souffle) ou faites pour lui. Un signal vient toujours avant. Ses poses vont dans `POSES_FICHES` (`rendu/bossEnPlus.ts`), et le robot doit savoir l'éviter.

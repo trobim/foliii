@@ -45,6 +45,15 @@ import {
   avancerTrex,
   avancerTrice,
 } from './legumesDinos';
+import {
+  avancerEmeutier,
+  avancerHelico,
+  avancerNinja,
+  avancerRobodis,
+  avancerSkateur,
+  avancerViseur,
+  efface,
+} from './legumesNeon';
 import { hasard } from './monde';
 import { porte, tapisSous } from './pieges';
 import {
@@ -102,7 +111,7 @@ export const absent = (e: Ennemi): boolean =>
   ((e.type === 'frigo' || e.type === 'fantome') && e.y < 0) ||
   e.etat === 'enterre' ||
   // Le temps de s'effacer ou de réapparaître, on peut encore le toucher.
-  (e.etat === 'disparait' && e.t > 12);
+  (e.etat === 'disparait' && (e.type === 'sensei' ? efface(e) >= 1 : e.t > 12));
 
 /** Ceux qui repoussent sans blesser tant qu'ils n'attaquent pas. */
 const boss = (e: Ennemi): boolean =>
@@ -121,6 +130,7 @@ const inoffensif = (e: Ennemi): boolean =>
   (e.type === 'commandant' &&
     !(e.etat === 'charge' && e.t > COMMANDANT.suit + COMMANDANT.signal)) ||
   (e.type === 'reine' && !(e.etat === 'charge' && e.t > REINE.suit + REINE.signal)) ||
+  (e.type === 'helichou' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
   (e.type === 'baudroie' && !(e.etat === 'charge' && e.t > ATTAQUES.suit + ATTAQUES.signal)) ||
   // L'artichaut vole partout : seul son piqué fait mal.
   (e.type === 'artichaut' && e.etat !== 'tombe') ||
@@ -165,6 +175,15 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   diplo: avancerFiche,
   spino: avancerFiche,
   mammouth: avancerFiche,
+  sensei: avancerFiche,
+  helichou: avancerFiche,
+  sumo: avancerFiche,
+  metro: avancerFiche,
+  dragster: avancerFiche,
+  araignee: avancerFiche,
+  dj: avancerFiche,
+  robochou: avancerFiche,
+  helico: avancerHelico,
   meduse: avancerMeduse,
   ballon: avancerBallon,
   mine: avancerMine,
@@ -197,6 +216,11 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   ankylo: avancerAnkylo,
   cracheur: avancerCracheur,
   stego: avancerStego,
+  robodis: avancerRobodis,
+  ninja: avancerNinja,
+  emeutier: avancerEmeutier,
+  viseur: avancerViseur,
+  skateur: avancerSkateur,
   plongeur: avancerPlongeur,
   draisine: avancerDraisine,
   chauffeur: avancerChauffeur,
@@ -278,6 +302,7 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
       'mine',
       'ptero',
       'oeuf',
+      'helico',
     ].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
@@ -717,7 +742,10 @@ export function lancer(
     | 'pointe'
     | 'cornichon'
     | 'feuille'
-    | 'goudron',
+    | 'goudron'
+    | 'etoile'
+    | 'pousse'
+    | 'boulon',
   x: number,
   y: number,
   cible: number,

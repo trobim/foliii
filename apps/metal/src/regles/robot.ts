@@ -2,6 +2,7 @@ import { trouverBoss } from './boss';
 import { avantFlamme, avantPresse, sousPresse, tapisSous } from './pieges';
 import { enBoule, rayon } from './legumesEspace';
 import { morsure } from './bossEnPlus';
+import { phare } from './bossNeon';
 import { ATTAQUES, COMMANDANT, COU, ENNEMIS, MURENE, PINCE, PRESSE, REINE, SOL } from './reglages';
 import { enVol } from './vol';
 import type { Commande, Monde } from './types';
@@ -94,7 +95,11 @@ export function robot(m: Monde): Commande {
   }
   const boss = trouverBoss(m);
   // Le Roi Crabe va retomber sur nous : on file.
-  if (boss && ['pince', 'rhubarbe', 'baleine'].includes(boss.type) && boss.etat === 'bond') {
+  if (
+    boss &&
+    ['pince', 'rhubarbe', 'baleine', 'sumo', 'robochou'].includes(boss.type) &&
+    boss.etat === 'bond'
+  ) {
     const la = boss.x + boss.vx * (PINCE.vol - boss.t);
     if (Math.abs(la - j.x) < 100) {
       const coin = la - m.camera < 112;
@@ -103,7 +108,11 @@ export function robot(m: Monde): Commande {
     }
   }
   // Il se tasse pour bondir : on ne reste pas collé à lui.
-  if (boss && ['rhubarbe', 'baleine'].includes(boss.type) && boss.etat === 'elan') {
+  if (
+    boss &&
+    ['rhubarbe', 'baleine', 'sumo', 'robochou'].includes(boss.type) &&
+    boss.etat === 'elan'
+  ) {
     if (Math.abs(boss.x - j.x) < 90) {
       c.droite = j.x < m.camera + 90 || (j.x > boss.x && j.x < m.camera + m.largeurVue - 60);
       c.gauche = !c.droite;
@@ -118,6 +127,15 @@ export function robot(m: Monde): Commande {
   if (boss?.type === 'baudroie' && boss.etat === 'charge' && boss.t > ATTAQUES.suit) {
     c.bas = false;
     c.saut = boss.y > SOL - 90 && m.t % 6 === 0;
+  }
+  // L'Hélichou passe au ras des têtes : on garde les pattes par terre, et on sort de sa lumière.
+  if (boss?.type === 'helichou' && boss.etat === 'charge' && boss.t > ATTAQUES.suit) c.saut = false;
+  const rond = boss && phare(boss);
+  const pend = boss?.type === 'araignee' && ['saute', 'tombe'].includes(boss.etat) ? boss.x : null;
+  const fuir = rond?.fige ? rond.x : pend;
+  if (fuir !== null && Math.abs(fuir - j.x) < (pend === null ? 56 : 84)) {
+    c.droite = j.x < m.camera + 70 || (j.x > fuir && j.x < m.camera + m.largeurVue - 90);
+    c.gauche = !c.droite;
   }
   // La murène vise : en bas on nage au-dessus, en haut on reste au fond.
   const ligne = boss && morsure(m, boss);
@@ -156,7 +174,10 @@ export function robot(m: Monde): Commande {
     if (t.ami) continue;
     const dans = (t.x - j.x) / -t.vx;
     if (t.cible !== undefined) {
-      if ((t.vy > 1 || t.type === 'geyser') && Math.abs(t.cible - j.x) < 42) {
+      if (
+        (t.vy > 1 || t.type === 'geyser' || t.type === 'faisceau') &&
+        Math.abs(t.cible - j.x) < 42
+      ) {
         c.droite = t.cible <= j.x;
         c.gauche = !c.droite;
       }

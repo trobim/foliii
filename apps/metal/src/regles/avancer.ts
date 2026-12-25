@@ -32,6 +32,10 @@ import {
   KRAKEN,
   TENTACULE,
   TORPILLE,
+  EMEUTIER,
+  FAISCEAU,
+  MISSILE,
+  ROULANT,
   MONTURE,
   PTERO,
   ROCHER,
@@ -825,7 +829,9 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
     tour: 0,
     coups: 0,
     touche: 0,
-    bouclier: type === 'aubergine' ? AUBERGINE.bouclier : type === 'glacon' ? GLACON.glace : 0,
+    bouclier:
+      { aubergine: AUBERGINE, emeutier: EMEUTIER }[type as 'aubergine']?.bouclier ??
+      (type === 'glacon' ? GLACON.glace : 0),
     gele: 0,
     pose: false,
     feu: 0,
@@ -977,7 +983,14 @@ function avancerBonus(m: Monde): void {
 // --- Les tirs -----------------------------------------------------------------------------------
 
 /** Ceux dont la durée est réglée au pas près : ils gardent leur allure. */
-const REGLES: readonly Tir['type'][] = ['geyser', 'tentacule', 'presse', 'poutre', 'stalactite'];
+const REGLES: readonly Tir['type'][] = [
+  'geyser',
+  'tentacule',
+  'presse',
+  'poutre',
+  'stalactite',
+  'faisceau',
+];
 
 export function ajouterTir(m: Monde, tir: Omit<Tir, 'id'>): void {
   const t: Tir = { id: m.prochainId++, ...tir };
@@ -1009,8 +1022,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
     t.vx *= k;
     t.vy *= k;
   }
-  if (t.type === 'geyser' || t.type === 'tentacule') {
-    const { duree, l, h } = t.type === 'geyser' ? GEYSER : TENTACULE;
+  if (t.type === 'geyser' || t.type === 'tentacule' || t.type === 'faisceau') {
+    const { duree, l, h } = { geyser: GEYSER, tentacule: TENTACULE, faisceau: PISTE }[t.type];
     t.reste--;
     if (t.reste === duree) m.evenements.push({ type: 'tirEnnemi', quoi: t.type, x: t.x, y: SOL });
     if (t.reste <= duree && toucheHeros(m, t.x, SOL - h / 2, l / 2 - 3, h / 2))
@@ -1037,10 +1050,16 @@ function avancerTir(m: Monde, t: Tir): boolean {
   }
   if (t.rappel) t.vx += t.rappel;
   // L'ancre du capitaine rentre au bout de sa chaîne.
-  if (t.type === 'ancre' && t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 50) return false;
+  if (
+    (t.type === 'ancre' || t.type === 'vinyle') &&
+    t.vx > 0 &&
+    t.x > (trouverBoss(m)?.x ?? 0) - 50
+  )
+    return false;
   if (t.type === 'flammeche') tourner(t, m.joueur.x, m.joueur.y - 24, FLAMMECHE.virage);
   if (t.type === 'orbe') tourner(t, m.joueur.x, m.joueur.y - 24, ORBE.virage);
   if (t.type === 'torpille') tourner(t, m.joueur.x, m.joueur.y - 24, TORPILLE.virage);
+  if (t.type === 'missile') tourner(t, m.joueur.x, m.joueur.y - 24, MISSILE.virage);
   if (t.type === 'follets') {
     const cible = plusProche(m, t);
     if (cible) tourner(t, cible.x, cible.y - ENNEMIS[cible.type].h / 2, FOLLETS.virage);
@@ -1057,7 +1076,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
 
   const dansUnTrou = (): boolean =>
     m.niveau.trou !== undefined && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
-  const r = t.type === 'tonneau' ? TONNEAU.r : t.type === 'rocher' ? ROCHER.r : 9;
+  const r =
+    t.type === 'tonneau' ? TONNEAU.r : t.type === 'rocher' ? ROCHER.r : roulant(t) ? ROULANT.r : 9;
   if (t.roule && t.y >= SOL - r) {
     if (!t.ami && dansUnTrou()) {
       const type = m.niveau.trou === 'mer' ? 'plouf' : 'impact';
@@ -1065,7 +1085,14 @@ function avancerTir(m: Monde, t: Tir): boolean {
       return false;
     }
     t.y = SOL - r;
-    t.vy = t.type === 'feu' ? -ROI.rebond : t.vy > 1.2 ? -t.vy * 0.35 : 0;
+    t.vy =
+      t.type === 'feu'
+        ? -ROI.rebond
+        : t.type === 'pneu' && t.gros
+          ? -ROULANT.rebond
+          : t.vy > 1.2
+            ? -t.vy * 0.35
+            : 0;
   }
   if (t.y >= SOL - 2) {
     if (explose(t)) exploser(m, t);
@@ -1102,7 +1129,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       if (t.reste % 6 === 0) abimer(m, o, force(t).degats);
       continue;
     }
-    if (t.type === 'crochet' || t.type === 'ancre') continue;
+    if (t.type === 'crochet' || t.type === 'ancre' || t.type === 'vinyle') continue;
     if (t.type === 'tonneau') {
       abimer(m, o, 99);
       casserTonneau(m, t);
@@ -1176,9 +1203,11 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const rayon =
     t.type === 'tonneau' || t.type === 'rocher'
       ? TONNEAU.r - 2
-      : bombe || t.type === 'crochet' || t.type === 'ancre'
-        ? 8
-        : 4;
+      : roulant(t)
+        ? ROULANT.r - 3
+        : bombe || t.type === 'crochet' || t.type === 'ancre'
+          ? 8
+          : 4;
   const touche =
     t.type === 'onde'
       ? toucheHeros(m, t.x, SOL - ONDE.h / 2, 12, ONDE.h / 2)
@@ -1277,7 +1306,17 @@ const estBombe = (t: Tir): boolean =>
     'crachat',
     'pointe',
     'cornichon',
+    'pousse',
+    'missile',
+    'boulon',
+    'petit-roulant',
+    'pneu',
   ].includes(t.type);
+
+/** Les pois du métro et les pneus du dragster. */
+const roulant = (t: Tir): boolean => t.type === 'petit-roulant' || t.type === 'pneu';
+/** Un projecteur éclaire du plafond jusqu'au sol. */
+const PISTE = { duree: FAISCEAU.duree, l: FAISCEAU.l, h: SOL };
 
 /** La chourave en boule et l'oignon dans sa conserve renvoient tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
 function parer(m: Monde, e: Ennemi, t: Tir): boolean {
@@ -1290,7 +1329,9 @@ function parer(m: Monde, e: Ennemi, t: Tir): boolean {
     m.evenements.push({ type: 'bouclier', x: t.x, y: t.y, casse: false });
     return true;
   }
+  // L'agent essoufflé baisse son bouclier.
   if (e.bouclier <= 0 || e.etat === 'frappe') return false;
+  if (e.type === 'emeutier' && e.etat === 'attente') return false;
   // La glace entoure le pois de tous les côtés ; le couvercle n'arrête que de face.
   if (e.type !== 'glacon' && (t.vx * e.dir >= -1 || t.y < e.y - ENNEMIS[e.type].h + 4))
     return false;
