@@ -395,7 +395,7 @@ export function MondeClavier({
   const L = TEXTES_MONDES[monde].libelles;
   return (
     <div
-      className="cache-focus choix-cochons jeton-mont-givre"
+      className="cache-focus choix-cochons jeton-monde"
       role="group"
       aria-label={L.scene}
       data-evite-menu=""

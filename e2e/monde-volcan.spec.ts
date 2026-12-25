@@ -56,7 +56,6 @@ async function auMontBraise(page: Page, adoptes = 0) {
       prochaineArriveeLe: T0 + 3_600_000,
       prochaineEnvieLe: T0 + 3_600_000,
     },
-    ...(adoptes > 0 ? { mondes: { volcan: { adoptes } } } : {}),
   };
   await page.addInitScript(
     ([cle, brut]) => {
@@ -71,9 +70,24 @@ async function auMontBraise(page: Page, adoptes = 0) {
     .locator('.jeton-portail')
     .getByRole('button', { name: 'Portail du Volcan', exact: true });
   await expect(portail).toHaveCount(1, { timeout: 30_000 });
+  if (adoptes > 0) {
+    // La sauvegarde, remise à la dernière version par le jeu, avec des Braise déjà adoptées.
+    await expect.poll(async () => (await lire(page))?.version).toBeGreaterThan(5);
+    const f = { ...(await lire(page)), mondes: { volcan: { adoptes } } };
+    await page.addInitScript(
+      ([cle, brut]) => {
+        if (sessionStorage.getItem('e2e.braise')) return;
+        sessionStorage.setItem('e2e.braise', '1');
+        localStorage.setItem(cle as string, brut as string);
+      },
+      [CLE, JSON.stringify(f)],
+    );
+    await page.reload();
+    await expect(portail).toHaveCount(1, { timeout: 30_000 });
+  }
   await appuyer(portail);
   await page.getByRole('button', { name: 'Partir', exact: true }).click();
-  await expect(page.locator('.jeton-mont-givre button').first()).toBeAttached({ timeout: 10_000 });
+  await expect(page.locator('.jeton-monde button').first()).toBeAttached({ timeout: 10_000 });
 }
 
 test('suivre une Braise sur les pierres chaudes et gagner sa confiance', async ({ page }) => {
@@ -110,9 +124,7 @@ test('suivre une Braise sur les pierres chaudes et gagner sa confiance', async (
 test('la grimpe de Mimou : sans bouger, la mousse gagne ; on peut rejouer', async ({ page }) => {
   test.setTimeout(240_000);
   await auMontBraise(page, 2);
-  const mimou = page
-    .locator('.jeton-mont-givre')
-    .getByRole('button', { name: 'Mimou', exact: true });
+  const mimou = page.locator('.jeton-monde').getByRole('button', { name: 'Mimou', exact: true });
   await appuyer(mimou);
   const jeu = page.locator('.aventure.volcan');
   await jeu.getByRole('button', { name: 'Grimper', exact: true }).click();

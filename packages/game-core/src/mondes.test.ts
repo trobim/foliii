@@ -141,7 +141,9 @@ describe.each(MONDES_AVENTURE_IDS.map((id) => [id] as [MondeAventureId]))('monde
     const pleine = {
       ...f,
       cochons: Array.from({ length: capaciteCabane(f) }, (_, i) =>
-        i < f.cochons.length ? f.cochons[i]! : { ...modele, id: `b${i}`, type: 'americain' as const },
+        i < f.cochons.length
+          ? f.cochons[i]!
+          : { ...modele, id: `b${i}`, type: 'americain' as const },
       ),
     };
     const r = adopter(pleine);
@@ -217,16 +219,19 @@ describe.each(MONDES_AVENTURE_IDS.map((id) => [id] as [MondeAventureId]))('monde
 describe('contenu des mondes', () => {
   const textes = (x: unknown): string[] =>
     typeof x === 'string' ? [x] : Object.values(x as object).flatMap(textes);
-  it.each(MONDES_AVENTURE_IDS.map((id) => [id] as [MondeAventureId]))('%s : textes et types', (id) => {
-    const { libelles, ...messages } = TEXTES_MONDES[id];
-    for (const t of textes(libelles)) expect(t.length, t).toBeLessThanOrEqual(30);
-    for (const t of textes(messages)) expect(t.length, t).toBeLessThanOrEqual(70);
-    for (const t of textes(TEXTES_MONDES[id]))
-      expect(t).not.toMatch(/attrap|captur|piège|combat|vendre/i);
-    expect(libelles.partir).not.toContain(' ');
-    expect(libelles.rentrer).not.toContain(' ');
-    const { typeSauvage, heros, monde } = MONDES[id];
-    expect(TYPES.find((t) => t.id === typeSauvage)?.origine).toBe(monde);
-    expect(TYPES.find((t) => t.id === heros.type)?.heritage).toBeDefined();
-  });
+  it.each(MONDES_AVENTURE_IDS.map((id) => [id] as [MondeAventureId]))(
+    '%s : textes et types',
+    (id) => {
+      const { libelles, ...messages } = TEXTES_MONDES[id];
+      for (const t of textes(libelles)) expect(t.length, t).toBeLessThanOrEqual(30);
+      for (const t of textes(messages)) expect(t.length, t).toBeLessThanOrEqual(70);
+      for (const t of textes(TEXTES_MONDES[id]))
+        expect(t).not.toMatch(/attrap|captur|piège|combat|vendre/i);
+      expect(libelles.partir).not.toContain(' ');
+      expect(libelles.rentrer).not.toContain(' ');
+      const { typeSauvage, heros, monde } = MONDES[id];
+      expect(TYPES.find((t) => t.id === typeSauvage)?.origine).toBe(monde);
+      expect(TYPES.find((t) => t.id === heros.type)?.heritage).toBeDefined();
+    },
+  );
 });
