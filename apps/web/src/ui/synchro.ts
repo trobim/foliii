@@ -151,6 +151,16 @@ export class Synchro {
     return c !== null && c.joueur.id === avant.joueur.id && c.entree === avant.entree;
   }
 
+  /**
+   * Le serveur refuse la session de cette requête. Un autre onglet (ferme ou Metal) a pu la
+   * rafraîchir entre-temps : la nouvelle est bonne, on la garde (rend faux) et on réessaiera.
+   */
+  private sessionRefusee(avant: CompteLocal): boolean {
+    if (this.compte?.session.refreshToken !== avant.session.refreshToken) return false;
+    this.deconnecter();
+    return true;
+  }
+
   private changer(maj: Partial<CompteLocal>) {
     const c = this.compte;
     if (c) ecrireCompte(this.d.stockage, { ...c, ...maj });
@@ -273,7 +283,7 @@ export class Synchro {
         this.refuser();
       }
     } else if (r.erreur === 'nonConnecte') {
-      this.deconnecter();
+      if (!this.sessionRefusee(c)) this.planifier(DELAI_ENVOI_MS);
     } else if (r.erreur === 'reseau' || r.erreur === 'interne') {
       // Pas de réseau, panne du serveur : tout reste sur l'appareil, nouvel essai plus tard.
       this.horsLigne = true;
@@ -320,7 +330,7 @@ export class Synchro {
     const apres = this.compte;
     if (!apres || !this.memeEntree(c)) return;
     if (!r.ok) {
-      if (r.erreur === 'nonConnecte') this.deconnecter();
+      if (r.erreur === 'nonConnecte') this.sessionRefusee(c);
       else this.horsLigne = true;
       this.signaler();
       return;
@@ -357,7 +367,7 @@ export class Synchro {
     // Un autre onglet l'a rattaché pendant la lecture : sa ferme est la bonne.
     if (!this.memeEntree(c) || this.compte?.revision !== null) return;
     if (!r.ok) {
-      if (r.erreur === 'nonConnecte') this.deconnecter();
+      if (r.erreur === 'nonConnecte') this.sessionRefusee(c);
       else this.horsLigne = true;
       this.signaler();
       return;
@@ -365,6 +375,13 @@ export class Synchro {
     this.horsLigne = false;
     const serveur = r.donnees.ferme ? validerFerme(r.donnees.ferme) : null;
     const revision = r.donnees.revision;
+    // Le compte a une ferme, mais illisible ici (abîmée, ou d'une version plus récente du jeu) :
+    // surtout ne pas envoyer celle de l'appareil par-dessus.
+    if (serveur === null && revision > 0) {
+      this.refuser();
+      this.signaler();
+      return;
+    }
     switch (decisionConnexion(this.d.fermeLocale(), serveur)) {
       case 'envoyer':
         this.changer({ revision, enAttente: true });
@@ -542,7 +559,9 @@ export class Synchro {
         if (!pareil()) return { ok: false, erreur: 'nonConnecte' };
       }
       if (!r.ok) {
-        if (r.erreur === 'nonConnecte') this.deconnecter();
+        if (r.erreur === 'nonConnecte' && !this.sessionRefusee(c)) {
+          return { ok: false, erreur: 'reseau' };
+        }
         return { ok: false, erreur: r.erreur };
       }
       const serveur = validerFerme(r.donnees.ferme);
