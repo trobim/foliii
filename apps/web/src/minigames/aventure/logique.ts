@@ -236,6 +236,18 @@ function pasApproche(e: EtatApproche, dt: number): EtatApproche {
   return { ...e, t, x, z, vu, fin: vu > e.reglage.tolerance ? 'repere' : null };
 }
 
+/** La cachette devant Popcorn (ou le Givre) qu'il atteint sans être vu s'il part maintenant. */
+export function voieLibre(e: EtatApproche): number | undefined {
+  const { rangee } = e.cachettes[e.ici]!;
+  return ciblesPossibles(e).find((c) => {
+    if (c !== GIVRE && e.cachettes[c]!.rangee <= rangee) return false;
+    let essai = courirVers(e, c);
+    // Pas un regard, même bref : le vrai trajet n'avance pas exactement aux mêmes instants.
+    while (essai.vers !== null && !essai.fin && essai.vu === 0) essai = avancerApproche(essai, PAS);
+    return essai.vu === 0;
+  });
+}
+
 /** Façon de jouer d'un robot (tests) : `attentif` regarde avant de courir, `presse` non. */
 export type GenreRobot = 'attentif' | 'presse';
 
@@ -247,17 +259,10 @@ export function jouerApproche(depart: EtatApproche, genre: GenreRobot, max = 90)
     pause -= PAS;
     if (e.vers === null && pause <= 0) {
       const rangee = e.cachettes[e.ici]!.rangee;
-      const devant = ciblesPossibles(e).filter(
-        (c) => c === GIVRE || e.cachettes[c]!.rangee > rangee,
-      );
       const choix =
-        genre === 'presse'
-          ? devant[0]
-          : devant.find((c) => {
-              let essai = courirVers(e, c);
-              while (essai.vers !== null && !essai.fin) essai = avancerApproche(essai, PAS);
-              return essai.fin !== 'repere';
-            });
+        genre === 'attentif'
+          ? voieLibre(e)
+          : ciblesPossibles(e).find((c) => c === GIVRE || e.cachettes[c]!.rangee > rangee);
       if (choix !== undefined) {
         e = courirVers(e, choix);
         pause = 0.4; // un petit temps de réflexion à chaque cachette
