@@ -1046,7 +1046,6 @@ export const TEXTES_MARCHE = {
     bonusRenommee: 'Renommée +{n} %',
     /** Carte d'achat. */
     acheter: 'Acheter',
-    plusTard: 'Plus tard',
     manque: 'Encore {n} pièces',
     cadenasNiveau: 'Niveau {n}',
     bientot: 'Bientôt !',
@@ -1124,6 +1123,22 @@ export const TEXTES_MARCHE = {
   constructions: {
     confort: '+{n} confort',
     deplacer: 'Déplacer',
+    /** Les trois onglets (rayons) de « Construire », et le titre de ce qu'on a déjà. */
+    rayons: { jouets: 'Jouets', utile: 'Utile', terrain: 'Terrain' },
+    dejaLa: 'Déjà dans ta ferme',
+    toutAchete: 'Tu as tout ici. Bravo !',
+    /** Ce qu'un achat apporte, en deux ou trois mots. */
+    avantages: {
+      places: '+{n} places',
+      nid: '+1 nid',
+      gardeManger: '{n} places',
+      pot: '+1 pot',
+      satiete: 'Foin à volonté',
+      hydratation: 'Eau à volonté',
+      serre: 'Champignons',
+      /** Un jouet de plus quand le confort de la ferme est déjà au maximum. */
+      amuser: 'Pour s’amuser',
+    },
   },
   /** Garder ou ne plus garder (menu du cochon d'Inde). */
   garder: {

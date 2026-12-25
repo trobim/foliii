@@ -39,11 +39,10 @@ describe('carte du garde-manger (rendu PLANT-3)', () => {
     expect(html).toContain(`aria-label="${TG.fermer}"`);
   });
 
-  it('sac de granulés : prix visible, « Sac de 10 » ; acheter passe par game-core', () => {
+  it('sac de granulés : prix visible, « 10 granulés » ; acheter passe par game-core', () => {
     const f: Ferme = { ...creerFerme(T0), pieces: 20, stock: {} };
     const html = carte(f);
     expect(boutonGranules(html)).not.toContain('disabled');
-    expect(html).toContain(`>${TG.granules}<`);
     expect(html).toContain(`>${GARDE_MANGER.sacGranules.prix}<`);
     expect(html).toContain(remplir(TG.sac, { n: GARDE_MANGER.sacGranules.quantite }));
     const r = agir(f, { type: 'acheterGranules' }, T0);
@@ -52,7 +51,7 @@ describe('carte du garde-manger (rendu PLANT-3)', () => {
     expect(texteDe(r.message)).toBe(remplir(TG.achete, { n: GARDE_MANGER.sacGranules.quantite }));
   });
 
-  it('pas assez de pièces, ou pas la place : bouton grisé et la raison écrite dessous', () => {
+  it('pas assez de pièces, ou pas la place : bouton grisé et la raison écrite à côté', () => {
     const pauvre: Ferme = { ...creerFerme(T0), pieces: 2, stock: {} };
     expect(boutonGranules(carte(pauvre))).toContain('disabled');
     expect(carte(pauvre)).toContain(remplir(TG.pasAssez, { n: 3 }));
@@ -61,12 +60,20 @@ describe('carte du garde-manger (rendu PLANT-3)', () => {
     expect(boutonGranules(carte(plein))).toContain('disabled');
   });
 
-  it('« Agrandir » tant qu’il reste un agrandissement, avec son dessin', () => {
-    const f: Ferme = { ...creerFerme(T0), pieces: 1000, stock: {} };
-    expect(carte(f)).toContain(`>${TG.agrandir}<`);
+  it('l’agrandissement suivant (« 80 places ») et son prix, tant qu’il en reste un', () => {
+    const f: Ferme = { ...creerFerme(T0), xp: 100000, pieces: 1000, stock: {} };
+    const html = carte(f);
+    expect(html).toContain('data-testid="construction-gardeManger2"');
+    expect(html).toContain('>80 places<');
     expect(aUneIllustration(ICONES_CULTURES.gardeManger)).toBe(true);
     const fini: Ferme = { ...f, achats: [...f.achats, 'gardeManger2', 'gardeManger3'] };
     expect(gardeManger(fini).agrandissement).toBeNull();
-    expect(carte(fini)).not.toContain(`>${TG.agrandir}<`);
+    expect(carte(fini)).not.toContain('data-testid="construction-');
+  });
+
+  it('ce qu’on a d’abord, les zéros à la fin', () => {
+    const f: Ferme = { ...creerFerme(T0), champignons: 0, stock: { granules: 1, cerise: 2 } };
+    const noms = [...carte(f).matchAll(/class="gm-nom">([^<]+)</g)].map((m) => m[1]);
+    expect(noms.slice(0, 2)).toEqual(['Granulés', 'Cerise']);
   });
 });

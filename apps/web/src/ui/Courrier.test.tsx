@@ -302,10 +302,15 @@ describe('Offrir', () => {
         maintenant={T0}
         onOffrir={async () => null}
         onRetour={rien}
+        onFermer={rien}
       />,
     );
     expect(html).toContain(remplirTitre());
     expect(html).toContain('>Noisette<');
+    // Sa vraie robe, la flèche (retour à la fiche) et la croix (ferme tout).
+    expect(html).toContain('class="vignette"');
+    expect(html).toContain(`aria-label="${TA.boutons.retour}"`);
+    expect(html).toContain('aria-label="Fermer"');
     expect(html).toContain(`>${TA.offrir.champignon}<`);
     expect(html).not.toContain('>Popcorn<');
     expect(html).not.toContain('>Chocolat<');
@@ -319,6 +324,7 @@ describe('Offrir', () => {
         maintenant={T0}
         onOffrir={async () => null}
         onRetour={rien}
+        onFermer={rien}
       />,
     );
     expect(html).toContain(TA.offrir.aucunBebe);
@@ -340,9 +346,11 @@ describe('visite chez un copain (lecture seule)', () => {
       />,
     );
     expect(html).toContain('>Chez Lulu<');
-    expect(html).toContain(`>${TA.boutons.retour}</button>`);
+    expect(html).toContain(`aria-label="${TA.boutons.retour}"`);
+    expect(html).toContain(`>${TA.visite.dessins}<`);
     for (const e of EMOJIS_AMIS) expect(html).toContain(`aria-label="${TA.emojis[e]}"`);
-    expect(boutons(html)).toEqual([TA.boutons.retour]);
+    // Rien d'autre à toucher : la flèche et les 6 dessins.
+    expect(html.match(/<button/g)).toHaveLength(1 + EMOJIS_AMIS.length);
   });
 
   it('charger la ferme du copain ne lit que sa route et n’écrit rien sur l’appareil', async () => {

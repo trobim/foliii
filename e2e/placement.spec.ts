@@ -420,7 +420,7 @@ test.describe('Placement libre des objets', () => {
     // Un toucher court ne soulève rien.
     await expect(mode(page)).not.toHaveAttribute('data-deplacement', /.+/);
     await expect(barre(page)).toHaveCount(0);
-    await carte.getByRole('button', { name: 'Plus tard' }).click();
+    await carte.getByRole('button', { name: 'Fermer' }).click();
     await expect(carte).toHaveCount(0);
     expect((await disposition(page)).biberon).toEqual({ i: 5, j: 0, rotation: 0 });
     expect(erreurs).toEqual([]);

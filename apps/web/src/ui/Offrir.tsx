@@ -4,9 +4,10 @@ import { peutOffrir, type Cochon, type ContenuCadeau, type Ferme } from '@foliii
 import type { CodeErreur } from '@foliii/protocol';
 import type { AmiChoisi } from './Courrier';
 import { texteErreurAmis } from './Courrier';
+import { Vignette } from './Carnet';
 import { Dialogue } from './Dialogues';
 import { IconeAmi } from './Illustrations';
-import { remplir } from './textes';
+import { remplir, TI } from './textes';
 
 const TA = TEXTES_AMIS;
 
@@ -15,29 +16,38 @@ export function bebesAOffrir(ferme: Ferme, maintenant: number): Cochon[] {
   return ferme.cochons.filter((c) => peutOffrir(ferme, c.id, maintenant) === true);
 }
 
+/** Le bébé dans sa vraie robe, comme dans le carnet. */
+function Robe({ type }: { type: Cochon['type'] }) {
+  const t = TYPES.find((x) => x.id === type);
+  return t ? <Vignette type={t} obtenu /> : <IconeAmi id="cochon" classe="offrir-icone" />;
+}
+
 interface Props {
   ami: AmiChoisi;
   ferme: Ferme;
   maintenant: number;
   /** Offre (le serveur écrit la ferme) ; rend l'erreur, ou null si le cadeau est parti. */
   onOffrir: (contenu: ContenuCadeau) => Promise<CodeErreur | null>;
-  /** « Non » sur le choix, la croix ou le voile : retour à la fiche de l’ami (Courrier). */
+  /** La flèche, Échap ou le voile : retour à la fiche de l’ami (Courrier). */
   onRetour: () => void;
+  /** La croix : ferme tout, retour à la ferme. */
+  onFermer: () => void;
 }
 
 /**
  * « Offrir à Lulu » : choisir un bébé ou un champignon, puis « Offrir Noisette à Lulu ? » Oui / Non.
  * Un cadeau par jour (le serveur compte) ; rien ne part sans le « Oui ».
  */
-export function Offrir({ ami, ferme, maintenant, onOffrir, onRetour }: Props) {
+export function Offrir({ ami, ferme, maintenant, onOffrir, onRetour, onFermer }: Props) {
   const [choix, setChoix] = useState<ContenuCadeau | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<CodeErreur | null>(null);
   const bebes = bebesAOffrir(ferme, maintenant);
   const pseudo = ami.pseudo;
 
-  const nomDuChoix =
-    choix?.type === 'cochon' ? ferme.cochons.find((c) => c.id === choix.cochonId)?.nom : undefined;
+  const bebeChoisi =
+    choix?.type === 'cochon' ? ferme.cochons.find((c) => c.id === choix.cochonId) : undefined;
+  const nomDuChoix = bebeChoisi?.nom;
   // Le bébé est parti entre-temps (grandi, confié…) : retour à la liste.
   if (choix?.type === 'cochon' && !bebes.some((b) => b.id === choix.cochonId) && !envoi) {
     setChoix(null);
@@ -70,10 +80,11 @@ export function Offrir({ ami, ferme, maintenant, onOffrir, onRetour }: Props) {
         classe="carte-offrir carte-offrir-question"
       >
         {ligneErreur}
-        <IconeAmi
-          id={choix.type === 'cochon' ? 'cochon' : 'champignon'}
-          classe="dialogue-illustration"
-        />
+        {bebeChoisi ? (
+          <Robe type={bebeChoisi.type} />
+        ) : (
+          <IconeAmi id="champignon" classe="dialogue-illustration" />
+        )}
         <div className="dialogue-boutons">
           <button
             type="button"
@@ -101,12 +112,13 @@ export function Offrir({ ami, ferme, maintenant, onOffrir, onRetour }: Props) {
     <Dialogue
       titre={remplir(TA.offrir.titre, { pseudo })}
       onAnnuler={onRetour}
-      fermer={TA.boutons.retour}
+      retour={TA.boutons.retour}
+      fermer={TI.fermer}
+      onFermer={onFermer}
       classe="carte-compte carte-offrir"
       classeVoile="voile-haut"
     >
       {ligneErreur}
-      <p className="dialogue-texte">{TA.offrir.choisir}</p>
       <ul className="offrir-liste">
         {bebes.map((b) => (
           <li key={b.id}>
@@ -115,7 +127,7 @@ export function Offrir({ ami, ferme, maintenant, onOffrir, onRetour }: Props) {
               className="bouton offrir-choix"
               onClick={() => setChoix({ type: 'cochon', cochonId: b.id })}
             >
-              <IconeAmi id="cochon" classe="offrir-icone" />
+              <Robe type={b.type} />
               <span className="offrir-nom">{b.nom}</span>
               <span className="offrir-race">{TYPES.find((t) => t.id === b.type)?.nom}</span>
             </button>
