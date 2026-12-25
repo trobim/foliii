@@ -2,58 +2,36 @@
  "contexte": "Artwork for an ORIGINAL logic puzzle game for 10 to 13 year-olds, about guinea pigs in a sleeping toy castle.\nART STYLE (very important, unlike other games): everything is a handmade antique WOODEN MECHANICAL TOY, like a precious wind-up automaton seen in a doll's house cut open from the front. Carved and turned wood with visible grain, hand-painted in slightly worn jewel colours (midnight blue, bottle green, cherry red, cream), polished brass fittings, real glass, twine. The guinea pigs are carved, round, hand-painted glossy WOODEN figurines, NOT felt, NOT wool, NOT fur, NOT plush, NOT cartoon line drawing, NOT paper. Cinematic macro photography of a miniature set, deep blue shadows against warm golden light, crisp and readable, strictly side-on orthographic view. No text, no letters, no numbers, no logo, no user interface anywhere.",
  "rendus": [
   {
-   "id": "PMD-nuit-1",
+   "id": "PME-nuit",
    "ratio": "21:9",
    "references": [
-    "brut.png",
-    "PMC-avant-2.png"
+    "nuit-2.png"
    ],
-   "texte": "The FIRST picture is a rough collage of the empty stage of the game. EDIT it into finished artwork, same extra-wide framing, keeping EVERY object at exactly the same position and size: the lit arched window, the brass funnel with its bent spout, the two brass pulleys with the short horizontal twine between them, the thin green vertical rail, the sloping shelf on its post, the white guinea pig on the left, the black pan over the candle, the round-topped closed door, the brown guinea pig asleep on its cushion. Only clean it up:\n- the dark blue wooden wall is one continuous wall from the far left edge to the far right edge, even planks, no visible seams or patches, no square halo around the guinea pig, softly darker towards the far left and far right;\n- the wooden counter and the drawer at the bottom also run seamlessly to both edges. The drawer is open, lined with dark green velvet, with five EMPTY compartments separated by thin brass strips: remove the leftover pieces of objects sticking out;\n- the door and the cushion at the right are complete, not cut.\nNothing is added: no sunbeam, no ice, no bucket, no kernel, no hanging pans, no other rope. The SECOND picture shows the exact quality and materials to reach."
+   "texte": "EDIT this finished artwork, keep EVERYTHING identical and at the same position, only: the arched window becomes a real little window with a wooden cross bar and four panes of glowing warm glass, softly lit; the darker square halo on the wall around the white guinea pig disappears, only a soft natural contact shadow is left; the thin dark vertical stain on the wall above the sloping shelf disappears; the green velvet in the compartments is plain and even; the wooden counter is one even plank without small leftover marks."
   },
   {
-   "id": "PMD-nuit-2",
+   "id": "PME-jour-1",
    "ratio": "21:9",
    "references": [
-    "brut.png",
-    "PMC-avant-2.png"
+    "nuit-2.png"
    ],
-   "texte": "The FIRST picture is a rough collage of the empty stage of the game. EDIT it into finished artwork, same extra-wide framing, keeping EVERY object at exactly the same position and size: the lit arched window, the brass funnel with its bent spout, the two brass pulleys with the short horizontal twine between them, the thin green vertical rail, the sloping shelf on its post, the white guinea pig on the left, the black pan over the candle, the round-topped closed door, the brown guinea pig asleep on its cushion. Only clean it up:\n- the dark blue wooden wall is one continuous wall from the far left edge to the far right edge, even planks, no visible seams or patches, no square halo around the guinea pig, softly darker towards the far left and far right;\n- the wooden counter and the drawer at the bottom also run seamlessly to both edges. The drawer is open, lined with dark green velvet, with five EMPTY compartments separated by thin brass strips: remove the leftover pieces of objects sticking out;\n- the door and the cushion at the right are complete, not cut.\nNothing is added: no sunbeam, no ice, no bucket, no kernel, no hanging pans, no other rope. The SECOND picture shows the exact quality and materials to reach."
+   "texte": "EDIT this finished artwork: same framing, and every object stays at EXACTLY the same position and size (window, funnel, two pulleys with their short horizontal twine, thin green rail, sloping shelf on its post, pan over candle, door, both guinea pigs, wooden counter, open drawer with green velvet). ADD NO NEW OBJECT to the machine. It is the moment of victory, so only this changes:\n- the dark blue wall is now painted in wide vertical panels of rich bottle green and cherry red separated by cream trims, from the far left edge to the far right edge, in warm golden light; a garland of tiny lamps hangs along the ceiling from edge to edge;\n- the arched window has a wooden cross bar and four panes of glowing golden glass;\n- the round-topped door, at the same place, is open inwards: golden light and a small staircase behind it;\n- the brown guinea pig on its cushion in front of the door is awake and laughing; the white guinea pig at the left hops with joy, mouth open;\n- the black pan contains a small heap of white popcorn, not higher than the pan itself, nothing in the air."
   },
   {
-   "id": "PMD-jour-1",
+   "id": "PME-jour-2",
    "ratio": "21:9",
    "references": [
-    "brut.png",
-    "PMC-avant-2.png",
-    "PMC-pop.png"
+    "nuit-2.png"
    ],
-   "texte": "The FIRST picture is a rough collage of the stage of the game. EDIT it into finished artwork at the moment of VICTORY, same extra-wide framing, keeping every object at exactly the same position and size (window, funnel, pulleys and short twine, thin green rail, sloping shelf on its post, pan over candle, door, both guinea pigs, drawer). The THIRD picture shows the colours to reach. Changes:\n- the whole wall, seamless from the far left edge to the far right edge, is now painted in wide vertical panels of rich bottle green and cherry red with cream trims, flooded with warm golden light; a garland of tiny lamps runs along the ceiling from edge to edge;\n- the round-topped door is OPEN, golden light and a little staircase behind it;\n- the brown guinea pig is awake on its cushion, delighted; the white one at the left hops with joy, mouth open;\n- the black pan is heaped with white fluffy popcorn, but none flies in the air;\n- the drawer is open, lined with dark green velvet, five EMPTY compartments separated by thin brass strips, seamless wood to both edges, no leftover pieces of objects.\nNo ramp, no bucket, no ice, no hanging pans, no kernel."
+   "texte": "EDIT this finished artwork: same framing, and every object stays at EXACTLY the same position and size (window, funnel, two pulleys with their short horizontal twine, thin green rail, sloping shelf on its post, pan over candle, door, both guinea pigs, wooden counter, open drawer with green velvet). ADD NO NEW OBJECT to the machine. It is the moment of victory, so only this changes:\n- the dark blue wall is now painted in wide vertical panels of rich bottle green and cherry red separated by cream trims, from the far left edge to the far right edge, in warm golden light; a garland of tiny lamps hangs along the ceiling from edge to edge;\n- the arched window has a wooden cross bar and four panes of glowing golden glass;\n- the round-topped door, at the same place, is open inwards: golden light and a small staircase behind it;\n- the brown guinea pig on its cushion in front of the door is awake and laughing; the white guinea pig at the left hops with joy, mouth open;\n- the black pan contains a small heap of white popcorn, not higher than the pan itself, nothing in the air."
   },
   {
-   "id": "PMD-jour-2",
+   "id": "PME-jour-3",
    "ratio": "21:9",
    "references": [
-    "brut.png",
-    "PMC-avant-2.png",
-    "PMC-pop.png"
+    "nuit-2.png"
    ],
-   "texte": "The FIRST picture is a rough collage of the stage of the game. EDIT it into finished artwork at the moment of VICTORY, same extra-wide framing, keeping every object at exactly the same position and size (window, funnel, pulleys and short twine, thin green rail, sloping shelf on its post, pan over candle, door, both guinea pigs, drawer). The THIRD picture shows the colours to reach. Changes:\n- the whole wall, seamless from the far left edge to the far right edge, is now painted in wide vertical panels of rich bottle green and cherry red with cream trims, flooded with warm golden light; a garland of tiny lamps runs along the ceiling from edge to edge;\n- the round-topped door is OPEN, golden light and a little staircase behind it;\n- the brown guinea pig is awake on its cushion, delighted; the white one at the left hops with joy, mouth open;\n- the black pan is heaped with white fluffy popcorn, but none flies in the air;\n- the drawer is open, lined with dark green velvet, five EMPTY compartments separated by thin brass strips, seamless wood to both edges, no leftover pieces of objects.\nNo ramp, no bucket, no ice, no hanging pans, no kernel."
-  },
-  {
-   "id": "PMD-objets-1",
-   "ratio": "16:9",
-   "references": [
-    "PMA-reaction-1.png"
-   ],
-   "texte": "The first picture shows the style and the objects. Make a SHEET OF GAME SPRITES in exactly this style, on a perfectly flat, uniform, pure magenta (#FF00FF) background, no shadow on the background, no reflection, objects well apart from each other and from the edges, each one complete. Every object seen exactly from the front/side, no perspective. In TWO ROWS of four:\nRow 1: (1) round brass magnifying glass standing upright on a short straight brass stem with a small round base, the glass itself is EMPTY so that the magenta shows through the ring; (2) red wooden bucket with brass band, seen strictly from the side so that the inside is not visible, WITHOUT handle; (3) long flat straight light-wood plank, strictly horizontal, thin, with a small brass screw near each end; (4) brass coil spring standing between two flat green wooden discs.\nRow 2: (5) small rectangular mirror seen from its edge as a thin vertical cherry red wooden slab with a brass pivot in the middle and silver glass on its left side; (6) rectangular green wooden gate panel, tall and narrow, with a brass ring on top; (7) golden glossy corn kernel; (8) cube of clear blue ice with slightly rounded corners."
-  },
-  {
-   "id": "PMD-objets-2",
-   "ratio": "16:9",
-   "references": [
-    "PMA-reaction-1.png"
-   ],
-   "texte": "The first picture shows the style and the objects. Make a SHEET OF GAME SPRITES in exactly this style, on a perfectly flat, uniform, pure magenta (#FF00FF) background, no shadow on the background, no reflection, objects well apart from each other and from the edges, each one complete. Every object seen exactly from the front/side, no perspective. In TWO ROWS of four:\nRow 1: (1) round brass magnifying glass standing upright on a short straight brass stem with a small round base, the glass itself is EMPTY so that the magenta shows through the ring; (2) red wooden bucket with brass band, seen strictly from the side so that the inside is not visible, WITHOUT handle; (3) long flat straight light-wood plank, strictly horizontal, thin, with a small brass screw near each end; (4) brass coil spring standing between two flat green wooden discs.\nRow 2: (5) small rectangular mirror seen from its edge as a thin vertical cherry red wooden slab with a brass pivot in the middle and silver glass on its left side; (6) rectangular green wooden gate panel, tall and narrow, with a brass ring on top; (7) golden glossy corn kernel; (8) cube of clear blue ice with slightly rounded corners."
+   "texte": "EDIT this finished artwork: same framing, and every object stays at EXACTLY the same position and size (window, funnel, two pulleys with their short horizontal twine, thin green rail, sloping shelf on its post, pan over candle, door, both guinea pigs, wooden counter, open drawer with green velvet). ADD NO NEW OBJECT to the machine. It is the moment of victory, so only this changes:\n- the dark blue wall is now painted in wide vertical panels of rich bottle green and cherry red separated by cream trims, from the far left edge to the far right edge, in warm golden light; a garland of tiny lamps hangs along the ceiling from edge to edge;\n- the arched window has a wooden cross bar and four panes of glowing golden glass;\n- the round-topped door, at the same place, is open inwards: golden light and a small staircase behind it;\n- the brown guinea pig on its cushion in front of the door is awake and laughing; the white guinea pig at the left hops with joy, mouth open;\n- the black pan contains a small heap of white popcorn, not higher than the pan itself, nothing in the air."
   }
  ]
 }
