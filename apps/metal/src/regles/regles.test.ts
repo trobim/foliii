@@ -22,6 +22,12 @@ import {
   PIRATES,
   MARAIS,
   USINE,
+  CIEL,
+  ARTICHAUT,
+  AVION,
+  HARICOT,
+  MECANO,
+  SOUFFLE,
   PRESSE,
   SOLDAT,
   MIXEUR,
@@ -1319,6 +1325,18 @@ describe('l’usine à soupe', () => {
     expect(m.joueur.vie).toBe(6);
   });
 
+  it('une presse posée écarte le héros sans le téléporter', () => {
+    const m = monde('popcorn', { ...SALLE, presses: [{ x: 400, decalage: 0 }] });
+    jouer(m, {}, PRESSE.periode - PRESSE.pose - PRESSE.monte + 2);
+    m.joueur.x = 398;
+    for (let i = 0; i < 12; i++) {
+      const { x } = m.joueur;
+      jouer(m, {}, 1);
+      expect(Math.abs(m.joueur.x - x)).toBeLessThan(8);
+    }
+    expect(Math.abs(m.joueur.x - 400)).toBeGreaterThanOrEqual(PRESSE.l / 2);
+  });
+
   it('on passe sous une presse en partant dès qu’elle remonte', () => {
     for (const heros of ['popcorn', 'chocolat'] as const) {
       const m = monde(heros, { ...SALLE, presses: [{ x: 400, decalage: 0 }] });
@@ -1451,6 +1469,182 @@ describe('l’usine à soupe', () => {
   });
 });
 
+describe('la forteresse du ciel', () => {
+  const PONT: Niveau = { ...VIDE, id: 'ciel', trou: 'ciel', ventEnLair: true, plateformes: [] };
+
+  it('le parachutiste descend sans blesser, puis court', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = 300;
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'para', 300);
+    expect(e.etat).toBe('parachute');
+    for (let i = 0; i < 400 && e.etat === 'parachute'; i++) {
+      jouer(m, {}, 1);
+      if (e.etat === 'parachute') expect(pas(m)).toBe(0);
+    }
+    expect(e.y).toBe(SOL);
+    expect(e.etat).toBe('marche');
+  });
+
+  it('le haricot-fusée montre sa ligne, puis traverse : on saute par-dessus', () => {
+    const m = monde('chocolat', PONT);
+    m.joueur.x = 320;
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'haricot', m.largeurVue - 40);
+    let passages = 0;
+    let signal = 0;
+    for (let i = 0; i < 700; i++) {
+      if (e.etat === 'elan') signal++;
+      if (e.etat === 'charge' && e.t === 1) {
+        expect(signal).toBeGreaterThanOrEqual(HARICOT.elan - 1);
+        signal = 0;
+        passages++;
+      }
+      const devant = (m.joueur.x - e.x) * e.dir;
+      jouer(m, { saut: e.etat === 'charge' && devant > 0 && devant < 130 }, 1);
+      expect(pas(m)).toBe(0);
+    }
+    expect(passages).toBeGreaterThan(1);
+  });
+
+  it('la clé du mécano part, puis revient dans sa main', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = 200;
+    const e = ajouterEnnemi(m, 'mecano', 420, SOL);
+    e.etat = 'lance';
+    e.dir = -1;
+    const xs: number[] = [];
+    for (let i = 0; i < MECANO.visee + 170; i++) {
+      m.joueur.invincible = 99;
+      jouer(m, { haut: true }, 1);
+      for (const t of m.tirs) if (t.type === 'cle') xs.push(t.x);
+      if (xs.length && !m.tirs.length) break;
+    }
+    expect(Math.min(...xs)).toBeLessThan(250);
+    expect(Math.abs(xs.at(-1)! - xs[0]!)).toBeLessThan(20);
+    expect(m.tirs).toEqual([]);
+  });
+
+  it('une bouche d’air soulève le héros, et « bas » le laisse dessus', () => {
+    const niveau: Niveau = { ...PONT, souffles: [300] };
+    const m = monde('chocolat', niveau);
+    m.joueur.x = 300;
+    let haut: number = SOL;
+    for (let i = 0; i < 90; i++) {
+      jouer(m, {}, 1);
+      haut = Math.min(haut, m.joueur.y);
+    }
+    expect(haut).toBeLessThan(SOL - SOUFFLE.h * 0.8);
+    const b = monde('chocolat', niveau);
+    b.joueur.x = 300;
+    jouer(b, { bas: true }, 90);
+    expect(b.joueur.y).toBe(SOL);
+  });
+
+  it('le vent pousse surtout les sauts', () => {
+    const derive = (saut: boolean): number => {
+      const m = monde('chocolat', { ...PONT, rafales: [{ x: 0, l: 3000, force: 1.2 }] });
+      m.joueur.x = 300;
+      let total = 0;
+      for (let i = 0; i < 900; i++) {
+        const { x } = m.joueur;
+        jouer(m, { saut: saut && m.joueur.auSol }, 1);
+        total += m.joueur.x - x;
+        m.joueur.x = 300;
+      }
+      return total;
+    };
+    expect(derive(false)).toBeGreaterThan(0);
+    expect(derive(true)).toBeGreaterThan(derive(false) * 2);
+  });
+
+  it('en avion, l’écran avance, on monte et descend, et rien ne fait tomber', () => {
+    const m = monde('popcorn', {
+      ...PONT,
+      longueur: 4000,
+      boue: [{ x: 300, l: 1500 }],
+      vol: { de: 260, a: 1900 },
+    });
+    m.joueur.x = 250;
+    jouer(m, { droite: true }, 20);
+    expect(m.joueur.avion).toBe(1);
+    const camera = m.camera;
+    jouer(m, { saut: true }, 60);
+    expect(m.camera).toBeCloseTo(camera + 60 * AVION.defile);
+    expect(m.joueur.y).toBeCloseTo(AVION.haut);
+    jouer(m, { bas: true, gauche: true, tir: true }, 100);
+    expect(m.joueur.y).toBeCloseTo(SOL - AVION.bas);
+    expect(m.joueur.x).toBeGreaterThanOrEqual(m.camera);
+    // Il tire droit devant, même en reculant.
+    expect(m.tirs.length).toBeGreaterThan(0);
+    for (const t of m.tirs) expect(t.vx).toBeGreaterThan(0);
+    for (let i = 0; i < 1200 && m.joueur.x < 1900; i++) jouer(m, {}, 1);
+    jouer(m, {}, AVION.part + 60);
+    expect(m.chutes).toBe(0);
+    expect(m.joueur.avion).toBe(0);
+    expect(m.joueur.y).toBe(SOL);
+  });
+
+  it('les nuages rendent le héros sur le pont', () => {
+    const m = monde('chocolat', { ...PONT, boue: [{ x: 300, l: 200 }] });
+    m.joueur.x = 290;
+    const vus = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      jouer(m, { droite: true }, 1);
+      for (const e of m.evenements) vus.add(e.type);
+    }
+    expect(vus).toContain('nuage');
+    expect(m.phase).toBe('jeu');
+  });
+
+  it('le lance-fusées touche un groupe d’un seul boum', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = 100;
+    m.joueur.invincible = 999;
+    m.joueur.fusil = 'fusees';
+    m.joueur.resteFusil = DUREE_FUSIL;
+    const cibles = [260, 280].map((x) => ajouterEnnemi(m, 'navet', x, SOL));
+    for (const e of cibles) e.gele = 9999;
+    jouer(m, { tir: true }, 40);
+    expect(cibles.filter((e) => e.vie < e.vieMax)).toHaveLength(2);
+  });
+
+  it('on évite le piqué du Baron Artichaut en marchant, puis il reste planté', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...PONT, longueur: 640 });
+      const e = ajouterEnnemi(m, 'artichaut', m.largeurVue - 84, SOL - ARTICHAUT.haut);
+      e.etat = 'charge';
+      m.joueur.x = 400;
+      m.joueur.invincible = 0;
+      let plante = 0;
+      for (let i = 0; i < 260 && (e.etat as string) !== 'recule'; i++) {
+        const signal = e.etat === 'charge' && e.t > ARTICHAUT.suit;
+        jouer(m, { gauche: signal || (e.etat as string) === 'tombe' }, 1);
+        expect(pas(m), heros).toBe(0);
+        if ((e.etat as string) === 'pose') plante++;
+      }
+      expect(plante).toBe(ARTICHAUT.plante);
+      expect(Math.abs(m.joueur.x - e.x)).toBeLessThan(260);
+    }
+  });
+
+  it('ses bombes qui roulent dans le vent se sautent', () => {
+    const m = monde('chocolat', { ...PONT, longueur: 640 });
+    const e = ajouterEnnemi(m, 'artichaut', m.largeurVue - 84, SOL - ARTICHAUT.repose);
+    e.etat = 'aspire';
+    m.joueur.x = 300;
+    m.joueur.invincible = 0;
+    let bombes = 0;
+    for (let i = 0; i < 260 && (e.etat as string) !== 'attente'; i++) {
+      const proche = m.tirs.some((t) => t.x > m.joueur.x && t.x - m.joueur.x < 62);
+      jouer(m, { droite: m.joueur.x < 300, saut: proche }, 1);
+      bombes = Math.max(bombes, m.tirs.length);
+      expect(pas(m)).toBe(0);
+    }
+    expect(bombes).toBeGreaterThan(0);
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
@@ -1461,6 +1655,7 @@ describe.each([
   ['pirates', PIRATES],
   ['marais', MARAIS],
   ['usine', USINE],
+  ['ciel', CIEL],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.
