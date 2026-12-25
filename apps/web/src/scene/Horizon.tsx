@@ -29,7 +29,7 @@ import { GEO, MAT_INVISIBLE, melange } from './partage';
 import { Pancarte, textureBrume } from './PorteGlace';
 import type { Palette } from './palettes';
 import type { Ile } from './plan';
-import { GLSL_FONDU, UNIFORMES_FONDU } from './fondu';
+import { GLSL_FONDU, MELANGE_DANS_LA_BRUME, UNIFORMES_FONDU } from './fondu';
 import { portailSur, portailsDe, type IdPortail, type PortailMonde as Pose } from './horizonPlan';
 import { GEO_HALO, OUVERTURE, PorteSecours, textureTourbillon } from './Porte';
 import { Modele } from './Modele';
@@ -118,10 +118,7 @@ function materiauPre(): { m: MeshLambertMaterial; u: UniformesPre } {
       uRef: UNIFORMES_FONDU.uRef,
       uIle: { value: new Vector4() },
     };
-    const m = new MeshLambertMaterial({
-      transparent: true,
-      depthWrite: true,
-    });
+    const m = new MeshLambertMaterial({ ...MELANGE_DANS_LA_BRUME, depthWrite: true });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader

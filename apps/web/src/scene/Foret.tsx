@@ -24,7 +24,7 @@ import { Bloc, melange } from './partage';
 import type { Palette } from './palettes';
 import type { Ile } from './plan';
 import { arbresDe, bordForet, clairiereDe, type Arbre, type DecorClairiere } from './foretPlan';
-import { GLSL_FONDU, UNIFORMES_FONDU } from './fondu';
+import { GLSL_FONDU, MELANGE_DANS_LA_BRUME, UNIFORMES_FONDU } from './fondu';
 import { estRenduLogiciel } from './Qualite';
 
 /**
@@ -146,7 +146,7 @@ function matArbre(cle: string, couleur?: string): { m: MeshLambertMaterial; u: U
   let e = arbres.get(cle);
   if (!e) {
     const u: UniformesArbre = { uCoupe: { value: 10 } };
-    const m = new MeshLambertMaterial({ color: couleur ?? '#ffffff', transparent: true });
+    const m = new MeshLambertMaterial({ color: couleur ?? '#ffffff', ...MELANGE_DANS_LA_BRUME });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, UNIFORMES_FONDU, u);
       sh.vertexShader = sh.vertexShader
