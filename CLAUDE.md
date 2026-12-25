@@ -54,6 +54,7 @@ Chaque agent constructeur ne modifie que son territoire (source de vérité : `t
 | interface      | `apps/web/src/ui`, `App.tsx`, `style.css`, `index.html`, sons (`apps/web/public/sons`, `tools/sons`) |
 | mini-jeux      | `apps/web/src/minigames`                                                                             |
 | backend        | `apps/api`, `api/`, `supabase/` (sauf `config.toml`)                                                 |
+| metal          | `apps/metal`, `tools/metal` (le jeu Popcorn Metal, voir `docs/decisions/0005-popcorn-metal.md`)      |
 | devops         | `.github/`, `vercel.json`, fichiers racine du workspace, `supabase/config.toml`, `docs/exploitation` |
 | testeur        | `e2e/`, `playwright.config.ts`                                                                       |
 | chef-de-projet | `docs/roadmap.md`, `docs/decisions/`, `docs/architecture.md`                                         |

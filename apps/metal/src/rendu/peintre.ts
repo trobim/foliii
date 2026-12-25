@@ -1,0 +1,328 @@
+import type { Ennemi, Monde } from '../regles';
+import { BOUCHE, HAUTEUR_VUE, INVINCIBLE_APRES_COUP, SOL, TANK } from '../regles';
+import { AVANT, CHAINES, MILIEU, PROCHE, VITESSE_AVANT } from './decor';
+import { Hud } from './hud';
+import { Particules } from './particules';
+import type { NomSprite, OptionsSprite, Planches, Teinte } from './sprites';
+import { morceau, poser, taille } from './sprites';
+
+/** Une foulée, les jambes sous le corps, l'autre foulée, les jambes sous le corps. */
+const COURSE = ['course1', 'repos', 'course3', 'repos'] as const;
+
+/** Dessine un monde sur une toile basse résolution (360 de haut), agrandie par le navigateur. */
+export class Peintre {
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly lueur: HTMLCanvasElement;
+  private readonly hud: Hud;
+  private readonly particules = new Particules();
+  private vignette: HTMLCanvasElement | null = null;
+  private secousse = 0;
+  private flash = 0;
+  /** Ni secousse ni flash si l'appareil demande moins de mouvement. */
+  calme = false;
+
+  constructor(
+    private readonly toile: HTMLCanvasElement,
+    private readonly p: Planches,
+  ) {
+    this.ctx = toile.getContext('2d', { alpha: false })!;
+    this.lueur = degrade(64, 64, 0, 32, 'rgba(255, 170, 60, 0.5)', 'rgba(255, 120, 20, 0)');
+    this.hud = new Hud(this.ctx, p, (x, y, r) => this.eclairer(x, y, r));
+  }
+
+  taille(largeur: number): void {
+    this.toile.width = largeur;
+    this.toile.height = HAUTEUR_VUE;
+    this.ctx.imageSmoothingEnabled = false;
+    const [dedans, dehors] = ['rgba(10, 6, 20, 0)', 'rgba(10, 6, 20, 0.5)'];
+    this.vignette = degrade(largeur, HAUTEUR_VUE, 170, largeur * 0.68, dedans, dehors);
+  }
+
+  vider(): void {
+    this.particules.vider();
+    this.hud.vider();
+    this.secousse = this.flash = 0;
+  }
+
+  /** À appeler après chaque pas du monde. */
+  avancer(m: Monde): void {
+    this.secousse = this.secousse < 0.3 ? 0 : this.secousse * 0.88;
+    if (this.flash > 0) this.flash--;
+    this.particules.avancer();
+    this.hud.avancer(m);
+    for (const e of m.evenements) {
+      this.particules.evenement(e);
+      if (e.type === 'explosion') this.secouer(e.rayon / 14);
+      else if (e.type === 'tir' && e.heros === 'chocolat') this.secouer(1.4);
+      else if (e.type === 'aie') this.secouer(4);
+      else if (e.type === 'solo' || e.type === 'victoire') {
+        this.secouer(10);
+        this.flash = 12;
+      }
+    }
+    const tank = m.ennemis.find((e) => e.type === 'tank');
+    if (tank && (tank.etat === 'arrive' || (tank.etat === 'charge' && tank.t > TANK.visee)))
+      this.secouer(1.5);
+    if (m.t % 9 === 0) this.particules.braise(m.camera, m.largeurVue);
+  }
+
+  private secouer(force: number): void {
+    if (!this.calme) this.secousse = Math.max(this.secousse, force);
+  }
+
+  dessiner(m: Monde, avecHud = true): void {
+    const { ctx, p } = this;
+    const l = this.toile.width;
+    const sx = Math.round((Math.random() - 0.5) * this.secousse);
+    const sy = Math.round((Math.random() - 0.5) * this.secousse);
+    const cam = Math.round(m.camera);
+
+    // 1. Le ciel, presque immobile.
+    ctx.drawImage(p.ciel, -Math.round(Math.min(p.ciel.width - l, cam * 0.009)), -70);
+    // 2. Les collines et la serre en feu.
+    this.repeter('collines', cam * 0.18, SOL - 158);
+    // 3. Le potager hanté, dans la brume.
+    this.repeter('sol', cam * 0.5 + 90, SOL - 34, 'loin');
+    for (const o of MILIEU) this.objet(o.nom, o.x - cam * 0.5, o.y, 'loin');
+    // 4. L'action.
+    ctx.save();
+    ctx.translate(sx - cam, sy);
+    for (const o of PROCHE) if (visible(o.x, cam, l)) poser(ctx, p, o.nom, o.x, o.y);
+    this.plateformes(m, cam);
+    ctx.restore();
+    this.repeter('sol', cam - sx, SOL - 9 + sy);
+    ctx.save();
+    ctx.translate(sx - cam, sy);
+    this.boue(m, cam);
+    this.action(m, cam);
+    ctx.restore();
+    // 5. Les silhouettes toutes proches.
+    for (const o of AVANT)
+      this.objet(o.nom, o.x - cam * VITESSE_AVANT, HAUTEUR_VUE + taille(o.nom).h - 58);
+    for (const o of CHAINES) {
+      const balance = Math.sin(m.t / 50 + o.x) * 2;
+      this.objet(o.nom, o.x - cam * VITESSE_AVANT + balance, 82);
+    }
+    if (this.vignette) ctx.drawImage(this.vignette, 0, 0);
+    if (this.flash > 0 && !this.calme) {
+      ctx.fillStyle = `rgba(255, 236, 190, ${this.flash * 0.035})`;
+      ctx.fillRect(0, 0, l, HAUTEUR_VUE);
+    }
+    if (avecHud) this.hud.dessiner(m, l);
+  }
+
+  private objet(nom: NomSprite, x: number, y: number, teinte: Teinte = 'normal'): void {
+    if (x > -160 && x < this.toile.width + 160) poser(this.ctx, this.p, nom, x, y, { teinte });
+  }
+
+  private repeter(
+    nom: 'collines' | 'sol',
+    decalage: number,
+    y: number,
+    teinte: Teinte = 'normal',
+  ): void {
+    const { l, h } = taille(nom);
+    for (let i = Math.floor(decalage / l); i * l - decalage < this.toile.width; i++) {
+      const x = Math.round(i * l - decalage);
+      // Les collines se répètent en miroir : leurs bords tombent toujours juste.
+      if (nom === 'collines' && i % 2 !== 0)
+        poser(this.ctx, this.p, nom, x + l, y, { retourne: true, teinte });
+      else morceau(this.ctx, this.p, nom, { x: 0, y: 0, l, h }, x, y, teinte);
+    }
+  }
+
+  private plateformes(m: Monde, cam: number): void {
+    const { ctx, p } = this;
+    const { l, h } = taille('planche');
+    // Une tranche droite des poteaux, entre le plateau et les pieds.
+    const pied = 8;
+    const tranche = { x: 0, y: h - 14, l, h: pied };
+    for (const f of m.niveau.plateformes) {
+      if (!visible(f.x + f.l / 2, cam, this.toile.width)) continue;
+      const x = f.x + (f.l - l) / 2;
+      const haut = f.y - 7;
+      // Les poteaux descendent jusqu'au sol, quelle que soit la hauteur.
+      for (let y = haut + h - 14; y < SOL; y += pied) morceau(ctx, p, 'planche', tranche, x, y);
+      morceau(ctx, p, 'planche', { x: 0, y: 0, l, h: h - 14 }, x, haut);
+    }
+  }
+
+  private boue(m: Monde, cam: number): void {
+    const { ctx } = this;
+    for (const b of m.niveau.boue) {
+      if (b.x > cam + this.toile.width || b.x + b.l < cam) continue;
+      for (let i = 0; i < b.l; i += 4) {
+        const epais = Math.min(1, Math.min(i, b.l - 4 - i) / 26);
+        const h = Math.round(3 + epais * 9);
+        const x = b.x + i;
+        const y = SOL - 3 + Math.round(Math.sin(x / 13 + m.t / 34));
+        ctx.fillStyle = '#3c1259';
+        ctx.fillRect(x, y, 4, h + 3);
+        ctx.fillStyle = '#7b22b4';
+        ctx.fillRect(x, y, 4, h);
+        ctx.fillStyle = '#c264f0';
+        ctx.fillRect(x, y, 4, 1);
+      }
+      for (let k = 0; k * 60 < b.l - 30; k++) {
+        const t = (m.t + k * 37) % 90;
+        const r = 1 + Math.floor(t / 14);
+        if (t < 50) ctx.fillRect(b.x + 30 + k * 60, SOL - 1 - r, r * 2, r * 2);
+      }
+    }
+  }
+
+  private action(m: Monde, cam: number): void {
+    const { ctx, p } = this;
+    const l = this.toile.width;
+    for (const o of m.obstacles)
+      if (visible(o.x, cam, l))
+        poser(ctx, p, o.type, o.x, SOL + 3, { teinte: o.touche > 3 ? 'blanc' : 'normal' });
+    for (const b of m.bonus) {
+      this.eclairer(b.x, b.y - 12, 46);
+      const y = b.y - 3 + Math.sin(b.t / 9) * 2;
+      poser(ctx, p, b.type === 'carotte' ? 'carotte' : 'mais-dore', b.x, y);
+    }
+    for (const e of m.ennemis) if (visible(e.x, cam, l)) this.ennemi(e);
+    this.heros(m);
+    for (const t of m.tirs) {
+      if (t.type === 'mais') {
+        poser(ctx, p, t.id % 2 ? 'mais-1' : 'mais-2', t.x, t.y, { angle: t.reste * 0.5 });
+      } else if (t.type === 'roquette') {
+        this.eclairer(t.x, t.y, 40);
+        poser(ctx, p, 'roquette', t.x, t.y, { angle: Math.atan2(t.vy, t.vx) });
+      } else if (t.type === 'pois') {
+        this.eclairer(t.x, t.y, 28);
+        poser(ctx, p, 'petit-pois', t.x, t.y);
+      } else {
+        this.eclairer(t.x, t.y, 60);
+        // Le dessin traîne ses flammes en haut à gauche.
+        poser(ctx, p, 'boulet', t.x, t.y, { angle: Math.atan2(t.vy, t.vx) - Math.PI / 4 });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      }
+    }
+    this.particules.dessiner(ctx, p, (x, y, r) => this.eclairer(x, y, r));
+  }
+
+  /** Là où une patate de mortier va tomber. */
+  private repere(x: number, t: number): void {
+    const { ctx } = this;
+    const clair = t % 12 < 6;
+    const e = clair ? 16 : 14;
+    ctx.fillStyle = clair ? '#ffdf5e' : '#ff5a1f';
+    ctx.fillRect(Math.round(x - e), SOL - 1, 9, 2);
+    ctx.fillRect(Math.round(x + e - 9), SOL - 1, 9, 2);
+    ctx.fillRect(Math.round(x - 1), SOL - 3, 3, 5);
+  }
+
+  private ombre(x: number, l: number, y: number = SOL): void {
+    this.ctx.fillStyle = 'rgba(12, 6, 10, 0.4)';
+    this.ctx.fillRect(Math.round(x - l / 2), Math.round(y), l, 3);
+    this.ctx.fillRect(Math.round(x - l / 2 + 3), Math.round(y) - 1, l - 6, 5);
+  }
+
+  private eclairer(x: number, y: number, r: number): void {
+    const { ctx } = this;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(this.lueur, x - r / 2, y - r / 2, r, r);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  private heros(m: Monde): void {
+    const { ctx, p } = this;
+    const j = m.joueur;
+    const retourne = j.dir < 0;
+    const nom = (pose: string): NomSprite => `${j.heros}-${pose}` as NomSprite;
+    this.ombre(j.x, 34, j.auSol ? j.y : SOL);
+    if (j.ko) {
+      poser(ctx, p, nom('ko'), j.x, j.y + 3, { retourne, angle: j.auSol ? 0 : -0.4 * j.dir });
+      return;
+    }
+    const blesse = INVINCIBLE_APRES_COUP - j.invincible;
+    if (blesse > 8 && j.invincible > 0 && m.t % 6 < 2) return;
+    if (j.bonus > 0) this.eclairer(j.x, j.y - 26, 90 + Math.sin(m.t / 6) * 10);
+    const court = j.auSol && Math.abs(j.vx) > 0.4;
+    const pas = Math.floor(m.t / 5) % 4;
+    let pose = 'repos';
+    if (j.visee !== 'avant') pose = j.visee;
+    else if (!j.auSol) pose = 'saut';
+    else if (court) pose = COURSE[pas]!;
+    const tire = j.depuisTir < 3;
+    const recul = tire ? -j.dir * (j.heros === 'chocolat' ? 4 : 1.5) : 0;
+    const respire = !court && j.auSol && m.t % 60 < 30;
+    poser(ctx, p, nom(pose), j.x + recul, j.y + 3 - (court && pas % 2 === 1 ? 2 : 0), {
+      retourne,
+      echelleY: respire ? 0.985 : j.vy < -2 ? 1.05 : 1,
+      teinte: blesse >= 0 && blesse <= 8 ? 'blanc' : 'normal',
+    });
+    if (!tire) return;
+    const [dx, dy] = BOUCHE[j.heros][j.visee];
+    const [bx, by] = [j.x + dx * j.dir, j.y + dy];
+    const angle = { avant: 0, diagonale: -Math.PI / 4, haut: -Math.PI / 2 }[j.visee];
+    this.eclairer(bx, by, 80);
+    poser(ctx, p, 'flamme', bx, by, { angle: retourne ? -angle : angle, retourne });
+  }
+
+  private ennemi(e: Ennemi): void {
+    if (e.type === 'tank') {
+      this.tank(e);
+      return;
+    }
+    this.ombre(e.x, 28, e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
+    let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
+    const o: OptionsSprite = { retourne: e.dir < 0, teinte: e.touche > 3 ? 'blanc' : 'normal' };
+    if (e.type === 'pois') pose = e.etat !== 'canon' ? 'a' : e.t > 26 ? 'attaque' : 'b';
+    else if (e.etat === 'elan') {
+      // Se tasse avant de bondir : le signal pour sauter.
+      pose = 'a';
+      o.echelleX = 1.1;
+      o.echelleY = 0.88;
+    } else if (e.etat === 'gonfle') {
+      pose = 'attaque';
+      o.echelleX = o.echelleY = 1 + e.t / 130 + (e.t % 6 < 3 ? 0.05 : 0);
+      this.eclairer(e.x, e.y - 18, 60 + e.t);
+    } else if (e.etat === 'bond' || e.vy > 0) pose = 'attaque';
+    poser(this.ctx, this.p, `${e.type}-${pose}` as NomSprite, e.x, e.y + 3, o);
+  }
+
+  private tank(e: Ennemi): void {
+    const attaque = e.etat === 'canon' || e.etat === 'mortier' || e.etat === 'charge';
+    const prepare = attaque && e.t < TANK.visee;
+    let nom: NomSprite = 'tank-canon';
+    if (e.etat === 'mortier') nom = 'tank-mortier';
+    else if (e.vie < e.vieMax / 2) nom = 'tank-abime';
+    this.ombre(e.x, 110);
+    const tremble = prepare ? (e.t % 4 < 2 ? 1 : -1) : 0;
+    poser(this.ctx, this.p, nom, e.x + tremble, e.y + 4, {
+      retourne: e.dir < 0,
+      teinte: e.touche > 3 ? 'pale' : 'normal',
+    });
+    if (!prepare || e.etat === 'charge') return;
+    const [dx, dy] = e.etat === 'canon' ? TANK.bouche : TANK.boucheMortier;
+    this.eclairer(e.x - dx, e.y - dy, 20 + e.t * 1.6);
+  }
+}
+
+function visible(x: number, cam: number, l: number): boolean {
+  return x > cam - 100 && x < cam + l + 100;
+}
+
+/** Un rond de lumière (ou de nuit) préparé une fois pour toutes. */
+function degrade(
+  l: number,
+  h: number,
+  r0: number,
+  r1: number,
+  a: string,
+  b: string,
+): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = l;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(l / 2, h / 2, r0, l / 2, h / 2, r1);
+  g.addColorStop(0, a);
+  g.addColorStop(1, b);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, l, h);
+  return c;
+}

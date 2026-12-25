@@ -1,0 +1,91 @@
+/**
+ * Tous les chiffres de Popcorn Metal. Unités : pixels du jeu (écran de 360 de haut) et pas de
+ * simulation (60 par seconde).
+ */
+export type Heros = 'popcorn' | 'chocolat';
+export type TypeEnnemi = 'patate' | 'pois' | 'tomate' | 'tank';
+
+export const HAUTEUR_VUE = 360;
+export const LARGEUR_VUE = { min: 480, max: 880 };
+/** Hauteur (y) du dessus de la terre. */
+export const SOL = 292;
+export const GRAVITE = 0.32;
+export const CHUTE_MAX = 7;
+
+export interface ReglageHeros {
+  vitesse: number;
+  saut: number;
+  /** Nombre de sauts avant de retoucher le sol. */
+  sauts: number;
+  vie: number;
+  cadence: number;
+  /** Cadence pendant le bonus « maïs doré ». */
+  cadenceBonus: number;
+}
+export const HEROS: Record<Heros, ReglageHeros> = {
+  popcorn: { vitesse: 2.5, saut: 6.5, sauts: 2, vie: 8, cadence: 6, cadenceBonus: 6 },
+  chocolat: { vitesse: 2.05, saut: 6.7, sauts: 1, vie: 12, cadence: 32, cadenceBonus: 18 },
+};
+export const BOITE_HEROS = { l: 26, h: 50 };
+/** Bout du canon par rapport aux pieds, héros tourné vers la droite : [x, y]. */
+export const BOUCHE = {
+  popcorn: { avant: [36, -25], diagonale: [38, -54], haut: [5, -80] },
+  chocolat: { avant: [42, -30], diagonale: [38, -56], haut: [6, -76] },
+} as const satisfies Record<Heros, Record<string, readonly [number, number]>>;
+
+/** Sauter encore un peu après avoir quitté le bord, ou un peu avant de toucher le sol. */
+export const TOLERANCE_BORD = 7;
+export const MEMOIRE_SAUT = 8;
+export const INVINCIBLE_APRES_COUP = 75;
+export const DUREE_BONUS = 60 * 9;
+
+export const MAIS = { vitesse: 8.5, degats: 1, duree: 58, dispersion: 0.05, eventail: 0.2 };
+export const ROQUETTE = {
+  vitesse: 4,
+  acceleration: 0.28,
+  vitesseMax: 10,
+  degats: 5,
+  souffle: 3,
+  rayon: 48,
+  duree: 90,
+};
+export const RAGE = { max: 100, parDegat: 1.3, degats: 14, rayon: 330, invincible: 60 };
+
+export interface ReglageEnnemi {
+  vie: number;
+  l: number;
+  h: number;
+  points: number;
+}
+export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
+  patate: { vie: 3, l: 28, h: 36, points: 100 },
+  pois: { vie: 5, l: 24, h: 48, points: 150 },
+  tomate: { vie: 2, l: 30, h: 32, points: 120 },
+  tank: { vie: 190, l: 132, h: 84, points: 5000 },
+};
+export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
+export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
+export const TOMATE = { vitesse: 2.3, portee: 46, meche: 34, rayon: 52, degatsLegumes: 4 };
+export const TANK = {
+  repos: 55,
+  visee: 45,
+  boulet: 4.1,
+  charge: 3.4,
+  recul: 1.6,
+  gravite: 0.13,
+  /** Bout du canon, en avant et au-dessus des chenilles : tir droit, puis mortier. */
+  bouche: [64, 78] as const,
+  boucheMortier: [54, 98] as const,
+};
+
+export const OBSTACLES = {
+  sacs: { vie: 12, l: 54, h: 28 },
+  caisse: { vie: 3, l: 34, h: 34 },
+} as const;
+export const SOIN_CAROTTE = 3;
+/** Une carotte tombe un légume sur N (jamais deux grosses disettes de suite). */
+export const CAROTTE_TOUS_LES = 6;
+export const BOUE = { ralenti: 0.55, delai: 70 };
+/** Temps entre la chute du héros et l'écran « on recommence ». */
+export const DUREE_KO = 100;
+export const DUREE_VICTOIRE = 170;
