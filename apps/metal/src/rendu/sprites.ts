@@ -3,6 +3,7 @@ import type { Fusil, TypeEnnemi } from '../regles';
 import { ENNEMIS, NIVEAUX } from '../regles';
 import atlasUrl from './images/atlas.png';
 import cielUrl from './images/ciel.png';
+import cielForteresseUrl from './images/ciel-forteresse.png';
 import cielFrigoUrl from './images/ciel-frigo.png';
 import cielGrotteUrl from './images/ciel-grotte.png';
 import cielMaraisUrl from './images/ciel-marais.png';
@@ -11,6 +12,7 @@ import cielSerreUrl from './images/ciel-serre.png';
 import cielTrainUrl from './images/ciel-train.png';
 import cielUsineUrl from './images/ciel-usine.png';
 import cielVolcanUrl from './images/ciel-volcan.png';
+import forteresseUrl from './images/forteresse.png';
 import frigoUrl from './images/frigo.png';
 import grotteUrl from './images/grotte.png';
 import maraisUrl from './images/marais.png';
@@ -20,6 +22,7 @@ import trainUrl from './images/train.png';
 import usineUrl from './images/usine.png';
 import volcanUrl from './images/volcan.png';
 import ficheCommune from './atlas.json';
+import ficheForteresse from './forteresse.json';
 import ficheFrigo from './frigo.json';
 import ficheGrotte from './grotte.json';
 import ficheMarais from './marais.json';
@@ -38,12 +41,22 @@ export type NomSprite =
   | keyof typeof ficheTrain
   | keyof typeof fichePirates
   | keyof typeof ficheMarais
-  | keyof typeof ficheUsine;
+  | keyof typeof ficheUsine
+  | keyof typeof ficheForteresse;
 export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
 type Atlas = (teinte: Teinte) => CanvasImageSource;
 type Feuille =
-  'commune' | 'serre' | 'grotte' | 'frigo' | 'volcan' | 'train' | 'pirates' | 'marais' | 'usine';
+  | 'commune'
+  | 'serre'
+  | 'grotte'
+  | 'frigo'
+  | 'volcan'
+  | 'train'
+  | 'pirates'
+  | 'marais'
+  | 'usine'
+  | 'forteresse';
 
 /** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
 type Fiche = [number, number, number, number, number, number];
@@ -58,6 +71,7 @@ for (const [feuille, fiches] of [
   ['pirates', fichePirates],
   ['marais', ficheMarais],
   ['usine', ficheUsine],
+  ['forteresse', ficheForteresse],
 ] as const)
   for (const [nom, f] of Object.entries(fiches)) FICHES.set(nom, { feuille, f: f as Fiche });
 export const feuilleDe = (nom: NomSprite): Feuille => FICHES.get(nom)!.feuille;
@@ -127,6 +141,7 @@ const ATLAS: Record<Exclude<Feuille, 'commune'>, string> = {
   pirates: piratesUrl,
   marais: maraisUrl,
   usine: usineUrl,
+  forteresse: forteresseUrl,
 };
 const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: string }>> = {
   serre: { feuille: 'serre', ciel: cielSerreUrl },
@@ -137,6 +152,7 @@ const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: 
   pirates: { feuille: 'pirates', ciel: cielPiratesUrl },
   marais: { feuille: 'marais', ciel: cielMaraisUrl },
   usine: { feuille: 'usine', ciel: cielUsineUrl },
+  ciel: { feuille: 'forteresse', ciel: cielForteresseUrl },
 };
 /** Les armes dont les tirs sont dessinés avec un sprite. */
 const TIRS: Partial<Record<Fusil, NomSprite>> = {
@@ -181,6 +197,14 @@ export async function chargerNiveau(p: Planches, niveau: NiveauMetal): Promise<v
     }),
   ]);
   p.ciels[niveau] = ciel;
+}
+
+export async function chargerFusil(p: Planches, fusil: Fusil | null): Promise<void> {
+  const tir = fusil && TIRS[fusil];
+  const f = tir ? ficheDe(tir).feuille : 'commune';
+  if (f === 'commune' || p.atlas[f]) return;
+  const image = await chargerImage(ATLAS[f]);
+  (p.atlas[f] ??= teintes(image))('blanc');
 }
 
 /** Hauteur du premier pixel plein de chaque colonne d'un sprite (pour y poser des flammes). */

@@ -1,3 +1,4 @@
+import { NOMS_SPECIAUX, type SpecialCadeau } from '@foliii/content/cadeauJour';
 import type { NomImage } from './images';
 import type { Monde } from './regles';
 
@@ -48,7 +49,7 @@ export const NOUVEAUTES: Readonly<
   ],
   11: [
     {
-      image: 'igloo',
+      image: 'flocon',
       titre: 'Ça gèle',
       texte: 'Un aliment gelé ne bouge plus. Mets-le dans un alignement pour le libérer.',
     },
@@ -59,6 +60,20 @@ export const NOUVEAUTES: Readonly<
     },
   ],
 };
+
+/** Le cadeau du jour, déjà sur le plateau quand le niveau commence. */
+export const unCadeau = (
+  cadeau: readonly SpecialCadeau[],
+): { image: NomImage; titre: string; texte: string }[] =>
+  cadeau[0]
+    ? [
+        {
+          image: cadeau[0],
+          titre: 'Ton cadeau du jour',
+          texte: `Déjà sur le plateau : ${cadeau.map((c) => NOMS_SPECIAUX[c].toLowerCase()).join(', ')}.`,
+        },
+      ]
+    : [];
 
 export const VICTOIRES = ['Miam !', 'Régalé !', 'Quel festin !', 'Ventres pleins !'] as const;
 
@@ -93,4 +108,39 @@ export const MOTS = {
   oui: 'oui',
   non: 'non',
   changer: 'Changer de jeu',
+  reessayer: 'Réessayer',
+  puzzle: 'Puzzle du jour',
+  puzzleTexte: 'Le même pour tous tes copains. Qui fera le plus gros score ?',
+  puzzleScore: (n: string): string => `Ton meilleur score : ${n}`,
+  jouer: 'Jouer',
+  classement: 'Classement',
+  gouter: (n: number): string => `Goûter (${n})`,
+  gouterTexte: (coups: number): string => `Un goûter ? ${coups} coups en plus, tout de suite.`,
+  gouters: (n: number): string => `${n} goûter${n > 1 ? 's' : ''}`,
+  horsLigne: 'Pas de réseau',
+  horsLigneTexte: 'Les cadeaux arrivent par Internet. Vérifie ta connexion et réessaie.',
+} as const;
+
+export const LOTO = {
+  choisis: 'Un grain par jour. Lequel fait pop ?',
+  grain: (n: number): string => `Grain ${n}`,
+  dore: 'Le grain doré ! Il n’y en a presque jamais.',
+  gagne: 'Pop ! C’est pour toi.',
+  gouter: 'Un goûter donne 5 coups en plus quand tu n’en as plus.',
+  demain: 'Reviens demain : un autre grain t’attend.',
+  guirlande: (n: number, total: number): string => `Guirlande : ${n} fleurs sur ${total}`,
+  bouquet: 'Guirlande finie !',
+} as const;
+
+export const RANGS = {
+  attente: 'Les scores arrivent…',
+  panne: 'Les scores n’arrivent pas. Vérifie ta connexion et reviens.',
+  seul: 'Ajoute des copains dans Popcorn Farm pour les défier ici.',
+  absent: {
+    semaine: 'Gagne un niveau pour entrer dans le classement.',
+    toujours: 'Gagne un niveau pour entrer dans le classement.',
+    puzzle: 'Gagne le puzzle du jour pour entrer dans le classement.',
+  },
+  doubler: (n: string, pseudo: string): string => `Encore ${n} points pour doubler ${pseudo}.`,
+  premier: 'Personne devant toi. Garde ta place !',
 } as const;

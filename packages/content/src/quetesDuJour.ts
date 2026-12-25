@@ -13,6 +13,8 @@
  *   mais pas prise est payée d'office. Le jour suivant en apporte 3 nouvelles.
  */
 
+import { FUSEAU_JOUR } from './cadeauJour';
+
 /** Ce qui fait avancer une quête du jour (compté par game-core). */
 export type ObjectifQueteDuJour =
   | 'nourrir'
@@ -118,9 +120,6 @@ export const REGLES_QUETES_DU_JOUR = {
    * exotique (la nourriture rare préférée ; ce cadeau peut dépasser le stock maximal).
    */
   bonus: { pieces: 30, xp: 20, champignons: 1 },
-  /**
-   * Fuseau du changement de jour (minuit). La famille et ses copains jouent en Suisse : un seul
-   * fuseau pour tous, et le serveur comme le jeu tombent d'accord sur « aujourd'hui ».
-   */
-  fuseau: 'Europe/Zurich',
+  /** Fuseau du changement de jour (minuit). */
+  fuseau: FUSEAU_JOUR,
 } as const;

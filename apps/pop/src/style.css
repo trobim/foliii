@@ -136,6 +136,14 @@ header button {
   pointer-events: auto;
 }
 
+/* Très petit téléphone : tout tient sur une ligne. */
+@media (max-width: 359px) {
+  header .pastille {
+    padding: 4px 11px;
+    font-size: 0.9rem;
+  }
+}
+
 /* Couché, le cageot est à droite : les pastilles restent au-dessus du banc. */
 @media (min-aspect-ratio: 19/20) {
   #jeu header button {
@@ -158,50 +166,118 @@ header button {
 #chemin {
   position: absolute;
   inset: 0;
+  /* Les pierres et les nuages restent sous les boutons. */
+  isolation: isolate;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  background: #c9dff0;
+  scrollbar-width: none;
+  background: #fbe3cf;
 }
+/* La carte : un paysage peint par monde, l'un au-dessus de l'autre, des nuages entre les deux. */
 #etages {
+  --l: clamp(480px, 100vw, 900px);
   position: relative;
-  width: min(100%, 520px);
-  margin: 0 auto;
-  /* On passe d'un écran large à la bande du chemin sans bord net. */
-  box-shadow: 0 0 60px 30px rgba(255, 250, 240, 0.35);
+  left: 50%;
+  width: var(--l);
+  margin-left: calc(var(--l) / -2);
 }
-.sentier {
+.ciel {
+  height: 170px;
+  background: linear-gradient(180deg, #ffd9b8, #fff1dd);
+}
+.terre {
+  position: relative;
+  height: calc(var(--l) * 1.79);
+  background: #e9dcc0;
+}
+.paysage {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.sentier polyline {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+.miroir .paysage {
+  transform: scaleX(-1);
 }
-.sentier .bord {
-  stroke: rgba(122, 84, 48, 0.28);
-  stroke-width: 74px;
-}
-.sentier .sable {
-  stroke: #ecd3a6;
-  stroke-width: 64px;
-}
-.decor,
-.pierre,
-.monde {
+/* Pas encore atteint : on le devine derrière un voile. */
+.voile {
   position: absolute;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  background: rgba(255, 246, 230, 0.34);
 }
-.decor {
-  filter: drop-shadow(0 6px 4px rgba(74, 59, 44, 0.22));
+.gue {
+  position: absolute;
+  bottom: calc(var(--l) * -0.12);
+  left: -10%;
+  z-index: 1;
+  width: 120%;
+  height: calc(var(--l) * 0.24);
   pointer-events: none;
 }
+.gue img {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 10px 8px rgba(74, 59, 44, 0.22));
+}
+.gue .pastille {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 4px 22px;
+  font-size: 1.25rem;
+  transform: translate(-50%, -50%);
+}
+.socle {
+  height: calc(170px + var(--l) * 0.13);
+  background: linear-gradient(180deg, #f1e4cf, #fffaf0);
+}
+.volant {
+  position: absolute;
+  z-index: 2;
+  width: calc(var(--l) * 0.085);
+  filter: drop-shadow(0 14px 5px rgba(74, 59, 44, 0.2));
+  pointer-events: none;
+  animation: flotte 15s ease-in-out infinite alternate;
+}
+.volant:nth-of-type(1) {
+  top: 22%;
+  left: 24%;
+}
+.volant:nth-of-type(2) {
+  top: 41%;
+  left: 74%;
+  animation-delay: -6s;
+}
+.volant:nth-of-type(3) {
+  top: 63%;
+  left: 18%;
+  animation-delay: -11s;
+}
+.volant:nth-of-type(4) {
+  top: 82%;
+  left: 78%;
+  animation-delay: -3s;
+}
+@keyframes flotte {
+  25% {
+    transform: translate(60%, -90%) rotate(14deg);
+  }
+  50% {
+    transform: translate(-40%, -40%) rotate(-10deg);
+  }
+  75% {
+    transform: translate(90%, 60%) rotate(18deg);
+  }
+  100% {
+    transform: translate(-70%, 90%) rotate(-14deg);
+  }
+}
 .pierre {
-  width: 84px;
-  height: 64px;
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, 50%);
+  width: clamp(82px, calc(var(--l) * 0.15), 124px);
+  aspect-ratio: 84 / 62;
   padding: 0;
   font-size: 1.5rem;
   font-weight: 900;
@@ -213,7 +289,7 @@ header button {
     0 12px 12px rgba(74, 59, 44, 0.25);
 }
 .pierre:active {
-  transform: translate(-50%, calc(-50% + 3px));
+  transform: translate(-50%, calc(50% + 3px));
 }
 .pierre:disabled {
   color: #75624e;
@@ -285,34 +361,16 @@ header button {
 }
 
 /* ---------- Jeu ---------- */
+#jeu {
+  overflow: hidden;
+}
 #fond {
   position: absolute;
-  inset: 0;
-  background-position: top center;
+  /* Le flou mange les bords : on déborde. */
+  inset: -20px;
+  background-position: center 30%;
   background-size: cover;
-}
-/* Le même jardin, dans la lumière de chaque monde. */
-#fond::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  mix-blend-mode: soft-light;
-}
-[data-monde='neige'] #fond::after {
-  background: linear-gradient(#dcefff, #fff);
-  mix-blend-mode: normal;
-  opacity: 0.72;
-}
-[data-monde='volcan'] #fond::after {
-  background: linear-gradient(#ff6a2a, #b8431c);
-}
-[data-monde='jungle'] #fond::after {
-  background: linear-gradient(#1f8a4c, #0f6b3a);
-}
-[data-monde='espace'] #fond::after {
-  background: linear-gradient(#5b4bb8, #8a7be0);
-  mix-blend-mode: normal;
-  opacity: 0.62;
+  filter: blur(5px) brightness(1.06) saturate(0.85);
 }
 #toile {
   --haut: env(safe-area-inset-top, 0px);
@@ -324,6 +382,13 @@ header button {
   touch-action: none;
   /* Au clavier, le plateau dessine lui-même son curseur. */
   outline: none;
+}
+#jeu header .pastille {
+  display: flex;
+  gap: 0.3em;
+  align-items: center;
+  height: 48px;
+  padding-block: 0;
 }
 #coups b {
   font-size: 1.3em;
@@ -413,5 +478,473 @@ dialog h2 {
   ::backdrop {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---------- Chaque jour : boutons de la carte ---------- */
+#cadeaux {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+#cadeaux .rond {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  pointer-events: auto;
+}
+#carte footer #cadeaux button {
+  min-width: 0;
+  min-height: 0;
+  font-size: 0.85rem;
+}
+#cadeaux img {
+  width: 52px;
+  margin-top: -6px;
+}
+#cadeaux span {
+  position: absolute;
+  bottom: -9px;
+  padding: 0 9px;
+  font-weight: 900;
+  line-height: 1.5;
+  background: #fff;
+  border-radius: 999px;
+}
+/* Quelque chose attend aujourd'hui. */
+.neuf::after {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  content: '';
+  background: #f0702c;
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+.neuf img {
+  animation: appelle 2.6s ease-in-out infinite;
+}
+@keyframes appelle {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  78%,
+  90% {
+    transform: rotate(-9deg) scale(1.08);
+  }
+  84% {
+    transform: rotate(9deg) scale(1.08);
+  }
+}
+/* On attend le serveur. */
+.patiente {
+  animation: patiente 0.7s ease-in-out infinite alternate;
+}
+@keyframes patiente {
+  to {
+    opacity: 0.55;
+  }
+}
+.sachet {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+#points .sachet {
+  padding-left: 8px;
+  margin-left: 2px;
+  border-left: 2px solid #ead9bd;
+}
+
+/* ---------- Loto et classement ---------- */
+.jardin {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  padding: calc(76px + env(safe-area-inset-top)) var(--marge) max(16px, env(safe-area-inset-bottom));
+  background-position: top center;
+  background-size: cover;
+}
+h1 {
+  margin: 0 0 0 64px;
+  flex: 1;
+  font-size: clamp(1.25rem, 6.5vw, 1.7rem);
+  font-weight: 900;
+  text-align: center;
+  text-shadow:
+    0 2px 0 #fff,
+    0 -2px 0 #fff,
+    2px 0 0 #fff,
+    -2px 0 0 #fff,
+    0 4px 8px rgba(74, 59, 44, 0.3);
+}
+.croix {
+  width: 24px;
+  height: 24px;
+  background:
+    linear-gradient(45deg, transparent 43%, var(--encre) 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, var(--encre) 43% 57%, transparent 57%);
+}
+#marmite {
+  --l: min(92vw, 480px, 74vh);
+  position: relative;
+  width: var(--l);
+  height: calc(var(--l) * 0.702);
+  margin-top: calc(var(--l) * 0.29);
+}
+#marmite .pot {
+  width: 100%;
+  filter: drop-shadow(0 14px 12px rgba(74, 59, 44, 0.3));
+}
+.perche {
+  position: absolute;
+  top: -21%;
+  width: 29%;
+  filter: drop-shadow(0 5px 4px rgba(74, 59, 44, 0.25));
+}
+.perche.gauche {
+  left: 9%;
+}
+.perche.droite {
+  right: 9%;
+}
+#grains button {
+  position: absolute;
+  width: 16%;
+  padding: 0;
+  line-height: 0;
+  background: none;
+  border: 0;
+  border-radius: 40%;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.4s;
+}
+#grains img {
+  width: 100%;
+  filter: drop-shadow(0 4px 3px rgba(74, 59, 44, 0.3));
+}
+#grains button:nth-child(1) {
+  top: 23%;
+  left: 34%;
+}
+#grains button:nth-child(2) {
+  top: 20%;
+  left: 50%;
+}
+#grains button:nth-child(3) {
+  top: 23%;
+  left: 66%;
+}
+#grains button:nth-child(4) {
+  top: 39%;
+  left: 27%;
+}
+#grains button:nth-child(5) {
+  top: 39%;
+  left: 50%;
+}
+#grains button:nth-child(6) {
+  top: 39%;
+  left: 73%;
+}
+#grains button:nth-child(7) {
+  top: 54%;
+  left: 34%;
+}
+#grains button:nth-child(8) {
+  top: 58%;
+  left: 50%;
+}
+#grains button:nth-child(9) {
+  top: 54%;
+  left: 66%;
+}
+#grains button:nth-child(3n) img {
+  rotate: 70deg;
+}
+#grains button:nth-child(3n + 1) img {
+  rotate: -25deg;
+}
+#grains button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+#grains .chauffe {
+  animation: tremble 0.12s linear infinite;
+}
+@keyframes tremble {
+  50% {
+    transform: translate(-46%, -54%) rotate(7deg);
+  }
+}
+#grains button.pop {
+  z-index: 1;
+  width: 27%;
+  opacity: 1;
+  animation: eclate 0.5s var(--ressort);
+}
+#grains .pop img {
+  rotate: none;
+}
+@keyframes eclate {
+  from {
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+}
+#gain {
+  position: absolute;
+  top: -41%;
+  left: 50%;
+  z-index: 2;
+  padding: 4px 18px;
+  font-size: 1.7rem;
+  font-weight: 900;
+  color: #6b3f0a;
+  text-align: center;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #ffe58a, #f7bd3e);
+  border: 4px solid #fff;
+  border-radius: 24px;
+  box-shadow: var(--ombre);
+  transform: translateX(-50%);
+  animation: arrive-gain 0.5s var(--ressort) 0.15s backwards;
+}
+@keyframes arrive-gain {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 120%) scale(0.4);
+  }
+}
+.gain,
+#gain {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+#gain img,
+.gain img {
+  width: 38px;
+}
+#loto-phrase,
+#astuce {
+  max-width: 420px;
+  padding: 8px 18px;
+  font-weight: 800;
+  text-align: center;
+  background: var(--creme);
+  border: 3px solid #fff;
+  border-radius: 22px;
+  box-shadow: var(--ombre);
+}
+#guirlande {
+  display: flex;
+  justify-content: center;
+  width: min(100%, 440px);
+}
+#guirlande img {
+  width: calc(100% / 7);
+  filter: drop-shadow(0 3px 3px rgba(74, 59, 44, 0.25));
+}
+#guirlande .attend {
+  opacity: 0.7;
+}
+#guirlande .gagne {
+  animation: attend-cadeau 1s ease-in-out infinite;
+}
+@keyframes attend-cadeau {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+#onglets {
+  display: flex;
+  padding: 4px;
+  background: var(--creme);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  box-shadow: var(--ombre);
+}
+#onglets button {
+  min-height: 48px;
+  padding: 0 clamp(10px, 4vw, 18px);
+  font-weight: 900;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+}
+#onglets [aria-pressed='true'] {
+  color: #fff;
+  background: var(--vert);
+}
+#marches,
+#suite {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+#marches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  width: min(100%, 420px);
+}
+#marches li {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+  justify-items: center;
+}
+#marches li:nth-child(2) {
+  grid-column: 1;
+}
+#marches li:nth-child(3) {
+  grid-column: 3;
+}
+#marches .tete {
+  order: -1;
+  width: 78%;
+  margin-bottom: -9%;
+  z-index: 1;
+}
+#marches .rang {
+  display: grid;
+  order: 0;
+  width: 100%;
+  height: 74px;
+  padding-top: 6px;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #a2744a;
+  text-align: center;
+  background: linear-gradient(180deg, #fffaf0 14px, #efdfc4 14px);
+  border-radius: 14px 14px 0 0;
+  place-items: center;
+}
+#marches li:nth-child(1) .rang {
+  height: 118px;
+}
+#marches li:nth-child(3) .rang {
+  height: 52px;
+}
+#marches .pseudo,
+#marches .total {
+  width: 100%;
+  overflow: hidden;
+  font-weight: 900;
+  text-align: center;
+  text-overflow: ellipsis;
+  background: var(--creme);
+}
+#marches .total {
+  padding-bottom: 6px;
+  border-radius: 0 0 14px 14px;
+}
+#marches .moi .pseudo,
+#marches .moi .total,
+#suite .moi {
+  background: #cfe8a8;
+}
+#suite {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 420px);
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+#suite li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 16px;
+  font-weight: 900;
+  background: var(--creme);
+  border: 3px solid #fff;
+  border-radius: 18px;
+}
+#suite .tete {
+  width: 44px;
+}
+#suite .pseudo {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Téléphone couché : la marmite à gauche, la guirlande à droite. */
+@media (max-height: 480px) {
+  .jardin {
+    padding-top: 66px;
+  }
+  #loto {
+    display: grid;
+    grid-template-columns: auto minmax(0, 340px);
+    gap: 10px 28px;
+  }
+  #marmite {
+    grid-row: 1 / 3;
+  }
+  #loto-phrase {
+    align-self: end;
+  }
+  #guirlande {
+    align-self: start;
+  }
+  /* Le podium à gauche, la suite à droite. */
+  #classement {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 380px));
+    gap: 10px 28px;
+  }
+  #onglets,
+  #astuce {
+    grid-column: 1 / 3;
+    justify-self: center;
+  }
+  #marches {
+    align-self: end;
+  }
+  #marches:has(+ [hidden]) {
+    grid-column: 1 / 3;
+    justify-self: center;
+  }
+  #suite {
+    align-self: center;
+    max-height: 100%;
+  }
+  #marches .rang {
+    height: 40px;
+    padding-top: 12px;
+    font-size: 1.3rem;
+  }
+  #marches li:nth-child(1) .rang {
+    height: 54px;
+  }
+  #marches li:nth-child(3) .rang {
+    height: 34px;
+  }
+  #marches .tete {
+    width: 52px;
+    margin-bottom: -4px;
+  }
+  #marmite {
+    --l: min(46vw, 78vh);
+  }
+  /* La carte garde sa hauteur : les boutons du jour à côté de Jouer. */
+  #carte footer {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: center;
+  }
+  #cadeaux {
+    margin: 0;
   }
 }

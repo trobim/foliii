@@ -1,13 +1,16 @@
 import type { NomImage, Planche } from '../images';
+import type { SpecialCadeau } from '@foliii/content/cadeauJour';
 import {
   choisirCoup,
   colonne,
   COLONNES,
   commencer,
+  continuer,
   jouer,
   ligne,
   LIGNES,
   permis,
+  poserCadeau,
   voisines,
   type Aliment,
   type Convive,
@@ -36,6 +39,13 @@ const COULEURS: Readonly<Record<Aliment, string>> = {
   poivron: '#cf2f27',
   myrtille: '#4a78c8',
   champignon: '#8a45b0',
+};
+/** Le tour de la bulle : plus foncé que l'aliment, pour se lire sur sa piste crème. */
+const TOURS: Readonly<Record<Aliment, string>> = {
+  ...COULEURS,
+  carotte: '#d0660f',
+  salade: '#5a8f24',
+  pissenlit: '#b07d00',
 };
 /** Petits brins qui sautent : jamais rouge sombre, on dirait autre chose que du poivron. */
 const BRINS: Readonly<Record<Aliment, string>> = { ...COULEURS, poivron: '#ff8f6b' };
@@ -109,6 +119,15 @@ export interface Ecoute {
   fini(partie: Partie): void;
 }
 
+/** L'image du cageot, en pixels : liseré à ne pas prendre, épaisseur d'une planche, coin renforcé. */
+const CAGEOT_IMAGE = { bord: 5, bois: 31, coin: 95 } as const;
+
+/** Un rectangle calé sur des pixels entiers : deux morceaux voisins se touchent sans couture. */
+const pixels = (x: number, y: number, l: number, h: number) => {
+  const [a, b] = [Math.round(x), Math.round(y)];
+  return [a, b, Math.round(x + l) - a, Math.round(y + h) - b] as const;
+};
+
 /** Le plateau vivant : dessine la partie, joue les animations et lit les gestes. */
 export class Scene {
   calme = false;
@@ -170,8 +189,9 @@ export class Scene {
   readonly indiquer = (): [number, number] | null =>
     this.partie ? choisirCoup(this.partie, null) : null;
 
-  ouvrir(niveau: Niveau, coupsEnPlus: number): void {
-    const partie = commencer(niveau, coupsEnPlus);
+  /** `cadeau` : les aliments spéciaux du cadeau du jour, déjà sur le plateau. */
+  ouvrir(niveau: Niveau, coupsEnPlus: number, cadeau: readonly SpecialCadeau[] = []): void {
+    const partie = poserCadeau(commencer(niveau, coupsEnPlus), cadeau);
     this.partie = partie;
     this.convives = partie.convives;
     this.jauges = partie.convives.map(() => 0);
@@ -198,6 +218,20 @@ export class Scene {
       this.dernierGeste = this.temps;
     });
     this.demarrer();
+  }
+  /** Un goûter : la partie perdue repart avec des coups en plus. */
+  reprendre(coups: number): void {
+    const avant = this.partie;
+    if (avant?.fin !== 'perdu') return;
+    const partie = continuer(avant, coups);
+    this.partie = partie;
+    partie.grille.forEach((piece, i) => {
+      const v = piece && this.vues.get(piece.id);
+      if (v) [v.piece, v.l, v.c] = [piece, ligne(i), colonne(i)];
+    });
+    this.ecoute.compteurs(partie);
+    this.occupe = false;
+    this.dernierGeste = this.temps;
   }
   fermer(): void {
     this.partie = null;
@@ -653,12 +687,12 @@ export class Scene {
     this.fond.height = this.toile.height;
     const p = this.fond.getContext('2d')!;
     p.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const { cageot: b, cote } = d;
+    const { cote } = d;
     p.save();
     p.shadowColor = 'rgba(74, 59, 44, 0.3)';
     p.shadowBlur = 18 * (p.getTransform().a || 1);
     p.shadowOffsetY = 8 * (p.getTransform().a || 1);
-    p.drawImage(this.images.get('cageot')!, b.x, b.y, b.l, b.h);
+    this.dessinerCageot(p);
     p.restore();
 
     const niveau = this.partie!.niveau;
@@ -684,6 +718,32 @@ export class Scene {
         p.fill();
       }
     });
+  }
+
+  /** Coins à leur taille, bords et toile étirés : les planches gardent la même épaisseur partout. */
+  private dessinerCageot(p: CanvasRenderingContext2D): void {
+    const image = this.images.get('cageot')!;
+    const { cageot: b, bois } = this.d;
+    const f = bois / CAGEOT_IMAGE.bois;
+    const { bord, coin } = CAGEOT_IMAGE;
+    const pose = document.createElement('canvas');
+    const dpr = p.getTransform().a;
+    pose.width = Math.round(b.l * dpr);
+    pose.height = Math.round(b.h * dpr);
+    const q = pose.getContext('2d')!;
+    const c = coin * f * dpr;
+    const bandes = (source: number, but: number) =>
+      [
+        [bord, coin, 0, c],
+        [bord + coin, source - 2 * (bord + coin), c, but - 2 * c],
+        [source - bord - coin, coin, but - c, c],
+      ] as const;
+    for (const [sy, sh, dy, dh] of bandes(image.height, pose.height)) {
+      for (const [sx, sl, dx, dl] of bandes(image.width, pose.width)) {
+        q.drawImage(image, sx, sy, sl, sh, ...pixels(dx, dy, dl, dh));
+      }
+    }
+    p.drawImage(pose, b.x, b.y, b.l, b.h);
   }
 
   private dessinerPlateau(): void {
@@ -716,11 +776,11 @@ export class Scene {
     for (const v of this.vues.values()) {
       const x = d.x0 + (v.c + 0.5) * cote;
       const y = d.y0 + (v.l + 0.5) * cote;
-      let taille = cote * 0.98 * v.taille;
+      let taille = cote * 0.88 * v.taille;
       let angle = 0;
       if (v.piece.id === choisie) taille *= 1.1 + 0.03 * onde;
       if (indices.includes(v.piece.id)) angle = 0.16 * onde;
-      if (v.taille > 0.4) this.ombre(x, y + cote * 0.4, cote * 0.62 * v.taille);
+      if (v.taille > 0.4) this.ombre(x, y + cote * 0.36, cote * 0.56 * v.taille);
       this.dessinerPiece(v.piece, x, y, taille, angle);
     }
     p.restore();
@@ -773,8 +833,10 @@ export class Scene {
   private dessinerConvives(): void {
     const { p, d } = this;
     const { banc } = d;
-    this.ombre(banc.x + banc.l / 2, banc.y + banc.h * 0.97, banc.l * 0.8, 0.12);
-    p.drawImage(this.images.get('banc')!, banc.x, banc.y, banc.l, banc.h);
+    if (banc) {
+      this.ombre(banc.x + banc.l / 2, banc.y + banc.h * 0.97, banc.l * 0.8, 0.12);
+      p.drawImage(this.images.get('banc')!, banc.x, banc.y, banc.l, banc.h);
+    }
     const n = this.convives.length;
     this.convives.forEach((c, k) => {
       const { x, y } = centreConvive(d, k, n);
@@ -795,24 +857,42 @@ export class Scene {
 
   private dessinerEnvie(c: Convive, k: number, x: number, y: number): void {
     const { p, d } = this;
-    const t = d.cochon;
     // La bulle : ce qu'il veut, puis un cœur quand il a bien mangé.
-    const r = t * 0.31;
-    const by = y - t * 1.02 - r;
+    const { r } = d.bulle;
+    const [bx, by] = [x + d.bulle.dx, y + d.bulle.dy];
     p.fillStyle = 'rgba(255, 255, 255, 0.97)';
     p.beginPath();
-    p.arc(x, by, r, 0, TAU);
+    p.arc(bx, by, r, 0, TAU);
     p.fill();
+    // La pointe montre le cochon : en dessous, ou à côté.
+    p.save();
+    p.translate(bx, by);
+    if (d.bulle.dx > 0) p.rotate(Math.PI / 2.6);
     p.beginPath();
-    p.moveTo(x - r * 0.3, by + r * 0.88);
-    p.lineTo(x, by + r * 1.3);
-    p.lineTo(x + r * 0.3, by + r * 0.88);
+    p.moveTo(-r * 0.3, r * 0.88);
+    p.lineTo(0, r * 1.3);
+    p.lineTo(r * 0.3, r * 0.88);
     p.fill();
-    if (c.tours > 0) this.poser(c.envie, x, by, r * 1.55);
-    else this.coeur(x, by, r * 1.1);
+    p.restore();
+    // Le tour de la bulle se remplit à mesure qu'il mange.
+    const plein = this.jauges[k]!;
+    p.lineCap = 'round';
+    p.lineWidth = r * 0.2;
+    p.strokeStyle = '#f1e6d3';
+    p.beginPath();
+    p.arc(bx, by, r * 0.86, 0, TAU);
+    p.stroke();
+    if (plein > 0.01) {
+      p.strokeStyle = c.tours === 0 ? '#d6487a' : TOURS[c.envie];
+      p.beginPath();
+      p.arc(bx, by, r * 0.86, -TAU / 4, -TAU / 4 + TAU * plein);
+      p.stroke();
+    }
+    if (c.tours > 0) this.poser(c.envie, bx, by, r * 1.3);
+    else this.coeur(bx, by, r * 0.9);
     // Combien de fois il a encore faim.
     if (c.tours > 1) {
-      const [px, py, pr] = [x + r * 0.85, by - r * 0.7, r * 0.42];
+      const [px, py, pr] = [bx + r * 0.68, by - r * 0.76, r * 0.44];
       p.fillStyle = '#c25810';
       p.beginPath();
       p.arc(px, py, pr, 0, TAU);
@@ -826,27 +906,6 @@ export class Scene {
       p.textBaseline = 'middle';
       p.fillText(`×${c.tours}`, px, py + pr * 0.06);
     }
-    // Le ventre qui se remplit, posé sur le banc.
-    const b = {
-      x: x - t * 0.44,
-      y: d.banc.y + d.banc.h * 0.42,
-      l: t * 0.88,
-      h: Math.max(12, t * 0.17),
-    };
-    this.pilule(b);
-    p.fillStyle = '#8a6a4c';
-    p.fill();
-    p.save();
-    p.clip();
-    p.fillStyle = c.tours === 0 ? '#e2628a' : COULEURS[c.envie];
-    p.fillRect(b.x, b.y, b.l * this.jauges[k]!, b.h);
-    p.fillStyle = 'rgba(255, 255, 255, 0.3)';
-    p.fillRect(b.x, b.y, b.l * this.jauges[k]!, b.h * 0.4);
-    p.restore();
-    this.pilule(b);
-    p.strokeStyle = '#fff';
-    p.lineWidth = 2.5;
-    p.stroke();
   }
   private coeur(x: number, y: number, t: number): void {
     const { p } = this;

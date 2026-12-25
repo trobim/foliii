@@ -112,6 +112,7 @@ describe('erreurs', () => {
         'cabanePleine',
         'tropDEmojis',
         'partieInvalide',
+        'plusDeGouter',
       ].sort(),
     );
     for (const code of CODES_ERREUR) {

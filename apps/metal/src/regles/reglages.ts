@@ -39,7 +39,11 @@ export type TypeEnnemi =
   | 'chef'
   | 'soldat'
   | 'batteur'
-  | 'mixeur';
+  | 'mixeur'
+  | 'para'
+  | 'haricot'
+  | 'mecano'
+  | 'artichaut';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -136,7 +140,8 @@ export type Fusil =
   | 'vapeur'
   | 'canon'
   | 'follets'
-  | 'conserve';
+  | 'conserve'
+  | 'fusees';
 export const FUSILS = {
   pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
   flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
@@ -149,6 +154,7 @@ export const FUSILS = {
   follets: { cadence: 15, vitesse: 4.8, degats: 3, reste: 120, eventail: [0] },
   canon: { cadence: 25, vitesse: 6.6, degats: 5, reste: 100, eventail: [0] },
   conserve: { cadence: 19, vitesse: 6, degats: 4, reste: 130, eventail: [0] },
+  fusees: { cadence: 30, vitesse: 4.4, degats: 3, reste: 80, eventail: [-0.17, 0, 0.17] },
 } as const satisfies Record<
   Fusil,
   { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
@@ -160,6 +166,8 @@ export const PIOCHE = { gravite: 0.17, elan: 1.7 };
 export const BOULET = { gravite: 0.22, elan: 1.4 };
 /** Les feux follets du lance-follets tournent tout seuls vers le légume le plus proche. */
 export const FOLLETS = { portee: 280, virage: 0.13 };
+/** Le lance-fusées : trois petites fusées d'un coup, chacune fait son petit boum. */
+export const FUSEES = { souffle: 1, rayon: 32 };
 /** Le lance-conserves : la boîte rebondit par terre et sur les légumes, d'un bout à l'autre. */
 export const CONSERVE = { gravite: 0.24, elan: 1.6, rebond: 4.4 };
 /** Le canon à vapeur traverse tout et repousse les légumes (jamais un boss). */
@@ -227,6 +235,10 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   soldat: { vie: 8, l: 26, h: 44, points: 300, ecrous: 2, fusil: 'conserve' },
   batteur: { vie: 6, l: 30, h: 44, points: 320, ecrous: 2, fusil: 'conserve' },
   mixeur: { vie: 820, l: 84, h: 118, points: 45000, boss: { garde: 70 } },
+  para: { vie: 8, l: 28, h: 44, points: 320, ecrous: 2, fusil: 'couvercle' },
+  haricot: { vie: 8, l: 44, h: 36, points: 360, ecrous: 3, fusil: 'fusees' },
+  mecano: { vie: 10, l: 34, h: 48, points: 340, ecrous: 2, fusil: 'fusees' },
+  artichaut: { vie: 860, l: 100, h: 92, points: 50000, boss: { garde: 70 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -549,6 +561,60 @@ export const PRESSE = {
   h: 54,
   haut: 150,
 };
+/** Il descend en parachute sans danger, puis il court et bondit comme le bandit. */
+export const PARA = { descente: 1.1, balance: 0.7 };
+/** Il vise du bord de l'écran (une ligne le montre), puis traverse tout. */
+export const HARICOT = { vitesse: 6, pause: 50, elan: 42, charge: 6.2, freine: 34 };
+/** Sa clé part à plat puis revient dans sa main. */
+export const MECANO = {
+  vitesse: 1.1,
+  distance: 125,
+  portee: 250,
+  pause: 70,
+  visee: 30,
+  cle: 5.6,
+  rappel: 0.075,
+};
+export const ARTICHAUT = {
+  repos: 44,
+  visee: 45,
+  recul: 1.8,
+  gravite: 0.13,
+  /** Hauteur de ses pattes quand il attend, et quand il passe au-dessus de tout. */
+  repose: 30,
+  haut: 172,
+  passage: 4,
+  retour: 5,
+  ecartBombes: 19,
+  /** Il se place au-dessus du héros, s'arrête, pique de biais, et reste planté. */
+  suit: 62,
+  suivi: 6.5,
+  biais: 70,
+  signal: 38,
+  chute: 14,
+  plante: 74,
+  /** Il bat des ailes : le vent, et ses bombes qui roulent. */
+  souffle: 0.9,
+  roule: 3.2,
+  ecartRoule: 62,
+};
+/** Le petit avion rouge : l'écran avance de `defile` par pas, le héros va où il veut dedans. */
+export const AVION = {
+  defile: 2.2,
+  vitesse: 3.4,
+  reprise: 0.16,
+  marge: 62,
+  haut: 96,
+  bas: 16,
+  /** Pas pendant lesquels on le voit repartir tout seul. */
+  part: 110,
+};
+/** Les bouches d'air : elles soulèvent le héros tant qu'il reste dessus (bas : il se laisse tomber). */
+export const SOUFFLE = { l: 24, h: 200, pousse: 0.95, max: 4.6 };
+/** Les nuages rendent toujours le héros, un peu secoué. */
+export const NUAGE = { rebond: 8 };
+/** Là où le vent ne gêne que les sauts, il en reste un peu par terre. */
+export const VENT_AU_SOL = 0.25;
 /** Les champignons ressorts : on retombe dessus, on s'envole. */
 export const RESSORT = { rebond: 10.4, l: 34, h: 24 };
 /** La lave brûle, mais fait rebondir : on peut toujours s'en sortir. */

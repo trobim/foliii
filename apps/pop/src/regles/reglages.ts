@@ -36,6 +36,12 @@ export const RESERVE_GRAINES = { deux: 0.15, trois: 0.33 } as const;
 /** Après ce nombre d'échecs de suite au même niveau, des coups en plus. */
 export const COUP_DE_POUCE = { echecs: 3, coups: 4 } as const;
 
+/** Un goûter : des coups en plus quand il n'en reste plus. */
+export const COUPS_GOUTER = 5;
+
+/** Le puzzle du jour : un niveau à part, loin de la carte, toujours aussi corsé. */
+export const PUZZLE = { numero: 1_000_000, difficulte: 0.42 } as const;
+
 export const RECETTE = {
   /** Premier niveau où chaque nouveauté apparaît. */
   apparait: { deuxieme: 2, formes: 4, troisieme: 4, pots: 6, sixAliments: 8, glace: 11, poupi: 11 },

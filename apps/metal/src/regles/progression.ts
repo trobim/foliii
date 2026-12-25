@@ -11,11 +11,13 @@ import { JARDIN } from './niveau';
 import { SURGELES } from './frigo';
 import { GROTTE } from './grotte';
 import { SERRE } from './serre';
+import { CIEL } from './ciel';
 import { MARAIS } from './marais';
 import { PIRATES } from './pirates';
 import { TRAIN } from './train';
 import { USINE } from './usine';
 import { VOLCAN } from './volcan';
+import { fusionnerJour, prochaineArme } from './jour';
 import { creerMonde } from './monde';
 import type { Monde } from './types';
 
@@ -30,6 +32,7 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   pirates: PIRATES,
   marais: MARAIS,
   usine: USINE,
+  ciel: CIEL,
 };
 /** Les niveaux de chaque monde, une page de la carte par monde. */
 export const MONDES: readonly (readonly NiveauMetal[])[] = [
@@ -102,7 +105,10 @@ export function finir(partie: PartieMetal, niveau: NiveauMetal, m: Monde): Parti
   };
 }
 
-/** Le monde d'une partie : au dernier point de passage du niveau commencé, sinon au début. */
+/**
+ * Le monde d'une partie : au dernier point de passage du niveau commencé, sinon au début. L'arme de
+ * la prochaine caisse est en main (l'appelant retire la caisse, voir `prendreCaisse`).
+ */
 export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number): Monde {
   const terrain = NIVEAUX[niveau] ?? JARDIN;
   const c = partie.enCours?.niveau === niveau ? partie.enCours : null;
@@ -110,6 +116,7 @@ export function ouvrir(partie: PartieMetal, niveau: NiveauMetal, graine: number)
     niveau: terrain,
     graine,
     arme: forceArme(partie),
+    cadeau: prochaineArme(partie),
     reprise: Math.min(c?.reprise ?? 0, terrain.reprises.length - 1),
   });
   if (c) {
@@ -135,5 +142,6 @@ export function fusionner(a: PartieMetal, b: PartieMetal): PartieMetal {
       score: Math.max(x?.score ?? 0, y.score),
     };
   }
-  return { ...a, niveaux, joue: Math.max(a.joue, b.joue) };
+  const jour = fusionnerJour(a.jour, b.jour);
+  return { ...a, niveaux, joue: Math.max(a.joue, b.joue), ...(jour && { jour }) };
 }

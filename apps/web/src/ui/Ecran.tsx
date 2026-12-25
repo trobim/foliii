@@ -196,6 +196,7 @@ import {
 import { Offrir } from './Offrir';
 import { BandeauVisite, chargerVisite, type EtatVisite } from './Visite';
 import { useAmis } from './useAmis';
+import { useCadeauJour } from './useCadeauJour';
 import { Carnet } from './Carnet';
 import { Catalogue } from './Construire';
 import { estConstruction } from './constructions';
@@ -583,6 +584,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
    */
   const [essai] = useState(() => essaiSansCompte(stockage));
   const [accueil, setAccueil] = useState(!essai);
+  useCadeauJour(compte, ferme, !accueil, faire, dire);
   const departVersJeux = !essai && compte.joueur === null;
   useEffect(() => {
     if (departVersJeux) location.replace(ADRESSE_PORTAIL);
@@ -1278,6 +1280,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const cabanePleine = cochons.length >= capaciteCabane(ferme);
 
   const cochonDialogue = dialogue ? cochons.find((c) => c.id === dialogue.cochonId) : undefined;
+  // Le cochon d'Inde n'est plus là : la carte se ferme d'elle-même (les coins reviennent).
+  if (dialogue && !cochonDialogue) setDialogue(null);
 
   /** Nettoyer (menu de la cabane, ou au clavier) : nettoie et referme le menu ouvert. */
   const nettoyer = () => {
@@ -1619,8 +1623,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     );
     setAchatOuvert(null);
     setCoteAchat(null);
-    // Acheté depuis « Construire » : la fenêtre se ferme, on voit la ferme changer.
-    if (r.ok) setCatalogue(false);
+    // Acheté depuis « Construire » ou le garde-manger : la fenêtre se ferme, on voit la ferme
+    // changer et le message.
+    if (r.ok) {
+      setCatalogue(false);
+      setGardeMangerOuvert(false);
+    }
     // J6 : une construction (ou un petit pot) achetée se pose tout de suite là où l'enfant veut (Tourner, OK) ;
     // Piquou dit le message d'achat.
     if (r.ok && (estConstruction(achatOuvert) || estPot(achatOuvert))) {
