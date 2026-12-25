@@ -6,13 +6,13 @@ export const COLONNES = 9;
 /** Durée d'un pas de la simulation : le robot en fait quatre d'un coup. */
 export const PAS = 1 / 60;
 
-export const DEPART = { popcorn: 4, premierGrain: 4 } as const;
+export const DEPART = { popcorn: 10, premierGrain: 3 } as const;
 export const GRAIN = {
   /** Du popcorn tombe du ciel. */
-  ciel: 7.5,
-  cielPluie: 3,
+  ciel: 4,
+  cielPluie: 2,
   /** Il reste dans l'herbe ce temps-là. */
-  dure: 14,
+  dure: 18,
 } as const;
 
 interface FicheGarde {
@@ -27,7 +27,7 @@ interface FicheGarde {
   readonly portee: number;
 }
 export const GARDES: Readonly<Record<Defenseur, FicheGarde>> = {
-  mais: { prix: 2, pv: 6, recharge: 5, cadence: 12, debut: 5, degats: 0, portee: 0 },
+  mais: { prix: 2, pv: 6, recharge: 4, cadence: 7, debut: 4, degats: 0, portee: 0 },
   bebe: { prix: 4, pv: 6, recharge: 5, cadence: 1.4, debut: 0.4, degats: 1, portee: 9 },
   geant: { prix: 2, pv: 70, recharge: 16, cadence: 1, debut: 0, degats: 0, portee: 0 },
   mimou: { prix: 6, pv: 10, recharge: 7, cadence: 1.3, debut: 0.4, degats: 2, portee: 2.6 },
@@ -70,12 +70,14 @@ export const BOND = { duree: 0.7, distance: 1.45 } as const;
 export const ASPIRE = { robot: 0.9, traineau: 2.2, boss: 3 } as const;
 /** Le boss tient trois rangs et crache des petits. */
 export const BOSS = {
-  attente: 9,
+  attente: 11,
   rangs: [1, 2, 3],
   /** Une botte de foin ne l'arrête pas : elle le fait reculer. */
   botte: 70,
   recul: 3,
   petits: ['carotte', 'robot', 'carotte'],
+  /** Points de vie en moins à la première rencontre (niveau 5). */
+  premiereFois: 80,
   /** Points de vie en plus à chaque retour. */
   parRetour: 45,
   /** Il ne grossit plus après ce nombre de retours. */
@@ -85,8 +87,8 @@ export const BOTTE = { vitesse: 6 } as const;
 
 /** Étoiles : autant de bottes de foin encore là. */
 export const ETOILES = { trois: 5, deux: 3 } as const;
-/** Après trois échecs au même niveau, on part avec plus de popcorn. */
-export const COUP_DE_POUCE = { echecs: 3, popcorn: 4 } as const;
+/** Dès le premier échec, on repart avec plus de popcorn ; encore plus à chaque nouvel échec. */
+export const COUP_DE_POUCE = { parEchec: 4, max: 16 } as const;
 
 /** Les niveaux sans fin (à partir du 6). Changer un chiffre change tous les niveaux. */
 export const RECETTE = {

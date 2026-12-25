@@ -1,12 +1,29 @@
 import { avancer, commencer, libre, peutPoser, poser, ramasser } from './partie';
-import { ENNEMIS, GARDES, PAS, RANGS } from './reglages';
+import { ENNEMIS, GARDES, GRAIN, PAS, RANGS } from './reglages';
 import type { Defenseur, Niveau, Partie } from './types';
 
+/** Façon de jouer du robot : vive (il ne traîne jamais) ou comme un enfant qui découvre. */
+export interface Joueur {
+  /** Secondes entre deux gestes. */
+  readonly rythme: number;
+  /** Secondes avant de toucher un popcorn tombé. */
+  readonly retard: number;
+  /** Il oublie un popcorn sur ce nombre-là (0 : aucun). */
+  readonly oublie: number;
+  /** Il s'arrête de planter à ce nombre de maïs. */
+  readonly mais: number;
+}
+export const VIF: Joueur = { rythme: 0.8, retard: 2, oublie: 0, mais: 5 };
+export const DEBUTANT: Joueur = { rythme: 2.4, retard: 4, oublie: 4, mais: 3 };
+
 /**
- * Un joueur moyen : il ramasse le popcorn avec un peu de retard, plante du maïs d'abord, puis
- * renforce le rang le plus menacé. Il ne pose qu'un cochon à la fois.
+ * Il plante du maïs d'abord, puis renforce le rang le plus menacé. Il ne pose qu'un cochon à la
+ * fois.
  */
-export function conseil(p: Partie): { qui: Defenseur; rang: number; col: number } | null {
+export function conseil(
+  p: Partie,
+  joueur: Joueur = VIF,
+): { qui: Defenseur; rang: number; col: number } | null {
   const a = (q: Defenseur) => p.niveau.equipe.includes(q);
   const compte = (rang: number, ...q: Defenseur[]) =>
     p.gardes.filter((g) => g.rang === rang && q.includes(g.qui)).length;
@@ -31,7 +48,7 @@ export function conseil(p: Partie): { qui: Defenseur; rang: number; col: number 
   const mais = p.gardes.filter((g) => g.qui === 'mais').length;
   const pire = [...danger].sort((x, y) => y.manque - x.manque)[0]!;
   const urgent = pire.manque > 0.5;
-  if (!urgent && mais < 5 && peutPayer(p, 'mais')) {
+  if (!urgent && mais < joueur.mais && peutPayer(p, 'mais')) {
     for (const rang of [2, 1, 3, 0, 4]) {
       const ou = place('mais', rang, [0]);
       if (ou) return ou;
@@ -61,19 +78,23 @@ const peutPayer = (p: Partie, q: Defenseur): boolean =>
   p.niveau.equipe.includes(q) && p.popcorn >= GARDES[q].prix && (p.recharge[q] ?? 0) <= 0;
 
 /** Un geste du robot : ramasser ce qui traîne depuis un moment, puis poser. */
-export function geste(p: Partie): void {
-  const vieux = p.grains.find((g) => g.reste < 12);
+export function geste(p: Partie, joueur: Joueur = VIF): void {
+  const vieux = p.grains.find(
+    (g) =>
+      g.reste < GRAIN.dure - joueur.retard && (joueur.oublie === 0 || g.id % joueur.oublie !== 0),
+  );
   if (vieux) ramasser(p, vieux.id);
-  const c = conseil(p);
+  const c = conseil(p, joueur);
   if (c && peutPoser(p, c.qui, c.rang, c.col)) poser(p, c.qui, c.rang, c.col);
 }
 
 /** Joue un niveau jusqu'au bout. */
-export function jouerSeul(niveau: Niveau, pas = PAS * 4): Partie {
+export function jouerSeul(niveau: Niveau, joueur: Joueur = VIF, pas = PAS * 4): Partie {
   const p = commencer(niveau);
+  const attente = Math.round(joueur.rythme / pas);
   for (let i = 0; !p.fin && p.t < 600; i++) {
     avancer(p, pas);
-    if (i % 12 === 0) geste(p);
+    if (i % attente === 0) geste(p, joueur);
   }
   return p;
 }

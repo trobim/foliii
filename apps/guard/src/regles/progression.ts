@@ -35,7 +35,7 @@ export function noter(avant: Progression, partie: Partie): Progression {
 }
 
 export const popcornEnPlus = (p: Progression, numero: number): number =>
-  numero === p.niveau && p.echecs >= COUP_DE_POUCE.echecs ? COUP_DE_POUCE.popcorn : 0;
+  numero === p.niveau ? Math.min(COUP_DE_POUCE.max, p.echecs * COUP_DE_POUCE.parEchec) : 0;
 
 /** Relit une sauvegarde ; tout ce qui est bizarre fait repartir de zéro plutôt que planter. */
 export function relire(texte: string | null): Progression {

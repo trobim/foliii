@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   BOSS,
   COLONNES,
+  COUP_DE_POUCE,
   DEBUT,
+  DEBUTANT,
   ENNEMIS,
   mondeDe,
   GARDES,
   PAS,
+  VIF,
   aBoss,
   avancer,
   commencer,
@@ -16,6 +19,7 @@ import {
   noter,
   popcornEnPlus,
   poser,
+  pvMax,
   ramasser,
   rappeler,
   relire,
@@ -74,6 +78,7 @@ describe('poser et ramasser', () => {
     expect(ramasser(p, grain.id)).toBe(true);
     expect(ramasser(p, grain.id)).toBe(false);
     expect(p.popcorn).toBe(avant + 1);
+    expect(p.ramasses).toBe(1);
   });
   it('rappeler un garde rend la moitié de son prix', () => {
     const p = commencer(niveau([LOIN]), 10);
@@ -180,12 +185,19 @@ describe('les niveaux', () => {
     expect(creerNiveau(57)).toEqual(creerNiveau(57));
     expect(creerNiveau(57)).not.toEqual(creerNiveau(58));
   });
-  it('le robot gagne tous les niveaux, du premier au cent-vingtième', () => {
-    const perdus = Array.from({ length: 120 }, (_, i) => i + 1).filter(
-      (n) => jouerSeul(creerNiveau(n)).fin !== 'gagne',
-    );
-    expect(perdus).toEqual([]);
-  }, 60_000);
+  it.each([
+    ['vif', VIF],
+    ['débutant', DEBUTANT],
+  ])(
+    'un joueur %s gagne tous les niveaux, du premier au cent-vingtième',
+    (_, joueur) => {
+      const perdus = Array.from({ length: 120 }, (_, i) => i + 1).filter(
+        (n) => jouerSeul(creerNiveau(n), joueur).fin !== 'gagne',
+      );
+      expect(perdus).toEqual([]);
+    },
+    60_000,
+  );
   it('un ennemi présenté vient dans son niveau', () => {
     for (const [n, liste] of Object.entries(NOUVEAUTES))
       for (const { image } of liste)
@@ -209,6 +221,9 @@ describe('les niveaux', () => {
     );
     expect(boss).toEqual([5, 10, 20, 30, 40]);
     expect(boss.every(aBoss)).toBe(true);
+    const pv = boss.map((n) => pvMax(niveau([], { numero: n }), 'boss'));
+    expect(pv).toEqual([...pv].sort((x, y) => x - y));
+    expect(pv[0]).toBeLessThan(ENNEMIS.boss.pv);
   });
 });
 
@@ -224,10 +239,16 @@ describe('la progression', () => {
     moins.bottes[0]!.partie = true;
     expect(noter(p, moins).etoiles).toEqual([3]);
   });
-  it('trois échecs donnent du popcorn en plus', () => {
+  it('chaque échec donne du popcorn en plus, jusqu’à une limite', () => {
     let p = DEBUT;
-    for (let i = 0; i < 3; i++) p = noter(p, finie('perdu'));
-    expect(popcornEnPlus(p, 1)).toBeGreaterThan(0);
+    expect(popcornEnPlus(p, 1)).toBe(0);
+    p = noter(p, finie('perdu'));
+    const un = popcornEnPlus(p, 1);
+    expect(un).toBeGreaterThan(0);
+    p = noter(p, finie('perdu'));
+    expect(popcornEnPlus(p, 1)).toBeGreaterThan(un);
+    for (let i = 0; i < 20; i++) p = noter(p, finie('perdu'));
+    expect(popcornEnPlus(p, 1)).toBe(COUP_DE_POUCE.max);
     expect(noter(p, finie('gagne')).echecs).toBe(0);
   });
   it('une sauvegarde abîmée repart de zéro', () => {

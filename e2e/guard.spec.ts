@@ -6,7 +6,11 @@ const bouton = (page: Page, name: string | RegExp) =>
 /** Ce que le jeu laisse lire en mode essai (`?niveau=`). */
 type Fenetre = Window & {
   popcornGuard: {
-    partie: { popcorn: number; gardes: { qui: string; rang: number; col: number }[] };
+    partie: {
+      popcorn: number;
+      grains: { x: number; y: number }[];
+      gardes: { qui: string; rang: number; col: number }[];
+    };
     milieuCase: (rang: number, col: number) => [number, number];
   };
 };
@@ -45,7 +49,16 @@ test('Popcorn Guard : la carte, poser un garde, la pause @fumee', async ({ page 
   await bouton(page, 'Maïs, 2 popcorns').click();
   await page.mouse.click(...(await caseDe(page, 2, 0)));
   expect(await gardes(page)).toEqual([['mais', 2, 0]]);
-  await expect(page.locator('#compteur')).toHaveText('2');
+  await expect(page.locator('#compteur')).toHaveText('8');
+  // Le geste suivant : toucher un popcorn tombé, puis seulement poser le bébé.
+  await expect(page.locator('#annonce')).toHaveText('Touche le popcorn !');
+  const [y, x] = await page.evaluate(() => {
+    const g = (window as unknown as Fenetre).popcornGuard.partie.grains[0]!;
+    return [g.y, g.x];
+  });
+  await page.mouse.click(...(await caseDe(page, y! - 0.5, x! - 0.5)));
+  await expect(page.locator('#compteur')).toHaveText('9');
+  await expect(page.locator('#annonce')).toHaveText('Pose un bébé sur le rang de la carotte.');
   await page.screenshot({ path: 'test-results/guard-jeu.png' });
   await bouton(page, 'Pause').click();
   await bouton(page, 'Carte').click();
@@ -195,7 +208,7 @@ test('Popcorn Guard : la progression vient du compte, et le classement des copai
   // Le cadeau du jour sert au premier niveau lancé, une seule fois.
   await bouton(page, 'Niveau 3').click();
   await expect(page.locator('#annonce')).toHaveText('Cadeau du jour : 2 popcorns de plus !');
-  await expect(page.locator('#compteur')).toHaveText('6');
+  await expect(page.locator('#compteur')).toHaveText('12');
   await page.screenshot({ path: 'test-results/guard-cadeau.png' });
   expect(erreurs).toEqual([]);
 });

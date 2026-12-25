@@ -1,6 +1,6 @@
 import { Hasard, graine } from './hasard';
 import { COLONNES, ENNEMIS, RANGS, RECETTE } from './reglages';
-import { jouerSeul } from './robot';
+import { DEBUTANT, VIF, jouerSeul } from './robot';
 import type { Ambiance, Arrivee, Defenseur, Ennemi, Niveau, Surprise } from './types';
 
 const TOUS: readonly Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
@@ -64,21 +64,19 @@ const A_LA_MAIN: readonly Omit<Niveau, 'numero' | 'rochers' | 'surprise'>[] = [
     ambiance: 'soir',
     equipe: ['mais', 'bebe', 'geant', 'mimou', 'chocolat'],
     arrivees: [
-      a(18, 'carotte', 2),
-      a(30, 'renard', 1),
-      a(42, 'robot', 3),
-      a(48, 'renard', 4),
-      a(58, 'carotte', 0),
-      a(60, 'carotte', 1),
+      a(20, 'carotte', 2),
+      a(34, 'renard', 1),
+      a(46, 'robot', 3),
+      a(57, 'carotte', 0),
       a(66, 'renard', 2),
-      a(80, 'renard', 0),
-      a(81, 'renard', 3),
-      a(83, 'robot', 1),
-      a(85, 'carotte', 2),
-      a(86, 'carotte', 4),
-      a(88, 'robot', 4),
+      a(74, 'carotte', 4),
+      a(90, 'renard', 3),
+      a(92, 'carotte', 1),
+      a(95, 'robot', 0),
+      a(98, 'carotte', 2),
+      a(101, 'carotte', 4),
     ],
-    vagues: [78],
+    vagues: [88],
   },
   {
     ambiance: 'nuit',
@@ -89,11 +87,11 @@ const A_LA_MAIN: readonly Omit<Niveau, 'numero' | 'rochers' | 'surprise'>[] = [
       a(36, 'renard', 2),
       a(44, 'carotte', 0),
       a(46, 'robot', 4),
-      a(62, 'boss', 2),
-      a(74, 'carotte', 0),
-      a(84, 'robot', 4),
+      a(68, 'boss', 2),
+      a(82, 'carotte', 0),
+      a(94, 'robot', 4),
     ],
-    vagues: [60],
+    vagues: [66],
   },
 ];
 export const FAITS_MAIN = A_LA_MAIN.length;
@@ -199,12 +197,17 @@ function essayer(numero: number, essai: number): Niveau {
   };
 }
 
-/** Le même numéro donne toujours le même niveau. Le robot le joue : perdu, il est allégé. */
+const gagnable = (niveau: Niveau): boolean =>
+  [DEBUTANT, VIF].every((joueur) => jouerSeul(niveau, joueur).fin === 'gagne');
+
+/**
+ * Le même numéro donne toujours le même niveau. Le robot le joue comme un débutant, puis vite :
+ * perdu une fois, le niveau est allégé.
+ */
 export function creerNiveau(numero: number): Niveau {
   const main = A_LA_MAIN[numero - 1];
   if (main) return { numero, surprise: 'aucune', rochers: [], ...main };
   let niveau = essayer(numero, 0);
-  for (let e = 1; e <= RECETTE.essais && jouerSeul(niveau).fin !== 'gagne'; e++)
-    niveau = essayer(numero, e);
+  for (let e = 1; e <= RECETTE.essais && !gagnable(niveau); e++) niveau = essayer(numero, e);
   return niveau;
 }

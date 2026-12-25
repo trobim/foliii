@@ -109,6 +109,8 @@ export interface Partie {
   prochaine: number;
   prochaineVague: number;
   prochainGrain: number;
+  /** Popcorns ramassés depuis le début. */
+  ramasses: number;
   battus: number;
   fin: 'gagne' | 'perdu' | null;
   /** Le rang par où le foin est parti. */
