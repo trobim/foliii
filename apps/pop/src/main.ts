@@ -21,6 +21,7 @@ import {
   type Sens,
 } from './regles';
 import { Sons } from './sons';
+import { icone, type Icone } from './icones';
 import { garderAJour, garderHorsLigne } from '@foliii/navigateur';
 import { stockage } from './stockage';
 import {
@@ -34,7 +35,8 @@ import {
 } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
-/** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
+/** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue,
+ * &repus commence avec tous les ventres pleins : il ne reste que la mission. */
 const adresseEssai = new URLSearchParams(location.search);
 const essai = Math.trunc(Math.max(0, Number(adresseEssai.get('niveau')))) || null;
 
@@ -80,12 +82,13 @@ function montrer(ecran: (typeof ecrans)[number]): void {
 }
 
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
-  compteurs({ coups, gel, reste, sens }) {
+  compteurs({ coups, gel, reste, sens, manque }) {
     const p = $('#coups');
     p.classList.toggle('gel', gel > 0);
     p.classList.toggle('peu', gel === 0 && coups <= 5);
     p.innerHTML = `<b>${gel > 0 ? gel : coups}</b> ${gel > 0 ? MOTS.gratuits : coups > 1 ? MOTS.coups : MOTS.coup}`;
     if (niveau?.mission) montrerMission(niveau.mission, reste, sens);
+    $('#titre-niveau').classList.toggle('manque', manque);
   },
   conclu,
   fini,
@@ -116,23 +119,32 @@ for (const e of ['#loto', '#classement'])
 
 // --- Fenêtre : une seule à la fois, le jeu se fige derrière ---------------------------------------
 
-type Bouton = { mot: string; fait: () => void; gros?: boolean };
+type Bouton = { mot: string; fait: () => void; gros?: boolean; icone?: Icone };
 let actions: Bouton[] = [];
-/** `echap` : l'action quand on ferme avec Échap. */
+/** `echap` : l'action quand on ferme avec Échap ou la croix. */
 let echap: () => void = fermer;
 
-function ouvrir(html: string, boutons: Bouton[], quitter: () => void = fermer): void {
+/**
+ * `croix` : une croix en haut à droite, qui ferme tout ; et, si `quitter` mène à une autre fenêtre,
+ * une flèche en haut à gauche pour y revenir (même règle que la ferme).
+ */
+function ouvrir(
+  html: string,
+  boutons: Bouton[],
+  quitter: () => void = fermer,
+  croix = false,
+): void {
   actions = boutons;
   echap = quitter;
   scene.gele = true;
-  fenetre.innerHTML = `${html}<div class="boutons">${boutons
+  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${croix && quitter !== fermer ? `<button type="button" class="rond retour" data-retour aria-label="${MOTS.retour}">${icone('retour')}</button>` : ''}${html}<div class="boutons">${boutons
     .map(
       (b, i) =>
-        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.mot}</button>`,
+        `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}">${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
     )
     .join('')}</div>`;
   if (!fenetre.open) fenetre.showModal();
-  fenetre.querySelector<HTMLButtonElement>('.gros')?.focus();
+  (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
 }
 function fermer(): void {
   if (fenetre.open) fenetre.close();
@@ -142,6 +154,8 @@ function fermer(): void {
 fenetre.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
   if (b) actions[Number(b.dataset.i)]?.fait();
+  else if ((e.target as Element).closest('[data-ferme]')) fermer();
+  else if ((e.target as Element).closest('[data-retour]')) echap();
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -269,15 +283,18 @@ function voirPuzzle(): void {
      <p>${etat.puzzle ? MOTS.puzzleScore(nombre.format(etat.puzzle)) : MOTS.puzzleTexte}</p>`,
     [
       { mot: MOTS.jouer, gros: true, fait: () => lancerPuzzle(etat.jour) },
-      { mot: MOTS.classement, fait: () => voirClassement('puzzle') },
-      { mot: MOTS.retour, fait: fermer },
+      { mot: MOTS.classement, icone: 'copains', fait: () => voirClassement('puzzle') },
     ],
+    fermer,
+    true,
   );
 }
 
 function lancer(numero: number): void {
   puzzle = null;
   niveau = prendre(numero);
+  if (essai && adresseEssai.has('repus'))
+    niveau = { ...niveau, convives: niveau.convives.map((c) => ({ ...c, tours: 0 })) };
   // Le suivant se fabrique pendant qu'on joue : pas d'attente après « Suivant ».
   preparer(numero + 1);
   const cadeau = essai || carteEssai ? [] : prendreCadeau(stockage, compte.joueurId);
@@ -373,8 +390,12 @@ async function gouter(partie: Partie): Promise<void> {
 
 function fini(partie: Partie): void {
   const numero = partie.niveau.numero;
-  const rejouer: Bouton = { mot: MOTS.rejouer, fait: () => relancer(partie.niveau) };
-  const versCarte: Bouton = { mot: MOTS.carte, fait: voirCarte };
+  const rejouer: Bouton = {
+    mot: MOTS.rejouer,
+    icone: 'recommencer',
+    fait: () => relancer(partie.niveau),
+  };
+  const versCarte: Bouton = { mot: MOTS.carte, icone: 'carte', fait: voirCarte };
   if (partie.fin === 'gagne') {
     const g = grainesGagnees(partie);
     ouvrir(
@@ -415,30 +436,83 @@ function fini(partie: Partie): void {
   }
 }
 
-/** Pause en jeu, et menu sur la carte : mêmes réglages, une seule sortie du jeu. */
-function menu(): void {
-  const oui = (b: boolean) => (b ? MOTS.oui : MOTS.non);
-  const reglage = (quoi: 'son' | 'musique', mot: string): Bouton => ({
-    mot: `${mot} : ${oui(sons[quoi])}`,
-    fait: () => {
-      sons.basculer(quoi);
-      sons.reveiller();
-      menu();
-    },
-  });
-  const enJeu = niveau !== null;
-  ouvrir(`<h2>${enJeu ? titreNiveau : MOTS.menu}</h2>`, [
-    { mot: enJeu ? MOTS.reprendre : MOTS.retour, gros: true, fait: fermer },
-    reglage('son', MOTS.son),
-    reglage('musique', MOTS.musique),
-    ...(enJeu
-      ? [
-          { mot: MOTS.recommencer, fait: () => relancer(niveau!) },
-          { mot: MOTS.carte, fait: voirCarte },
-        ]
-      : [{ mot: MOTS.changer, fait: () => location.assign('/') }]),
-  ]);
+/** Son et musique : deux interrupteurs, qui changent sans refermer la fenêtre. */
+const reglages = (): string =>
+  `<div class="reglages">${(['son', 'musique'] as const)
+    .map(
+      (quoi) =>
+        `<button type="button" role="switch" class="reglage" data-son="${quoi}" aria-checked="${sons[quoi]}">${icone(quoi)}<span>${MOTS[quoi]}</span><i></i></button>`,
+    )
+    .join('')}</div>`;
+fenetre.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-son]');
+  if (!b) return;
+  const quoi = b.dataset.son as 'son' | 'musique';
+  sons.basculer(quoi);
+  sons.reveiller();
+  b.setAttribute('aria-checked', String(sons[quoi]));
+  if (quoi === 'son') sons.pop(2);
+});
+
+/** Pause : ce qu'il faut faire dans ce niveau, puis reprendre, recommencer ou partir. */
+function pause(n: Niveau): void {
+  const {
+    image: dessin,
+    titre,
+    texte,
+  } = n.mission ? MISSIONS_TEXTES[n.mission] : NOUVEAUTES[1]![0]!;
+  ouvrir(
+    `<h2>${titreNiveau}</h2>
+     <div class="rappel">${image(dessin)}<p><b>${titre}</b>${texte}</p></div>
+     ${reglages()}`,
+    [
+      { mot: MOTS.reprendre, icone: 'jouer', gros: true, fait: fermer },
+      { mot: MOTS.rejouer, icone: 'recommencer', fait: () => relancer(n) },
+      { mot: MOTS.carte, icone: 'carte', fait: voirCarte },
+    ],
+  );
 }
+/** Menu de la carte. La croix le ferme ; une seule sortie du jeu. */
+function menu(): void {
+  ouvrir(
+    `<h2>${MOTS.menu}</h2>${reglages()}`,
+    [
+      { mot: MOTS.aide, icone: 'aide', fait: () => aide(0) },
+      ...(compte.connecte
+        ? [
+            {
+              mot: MOTS.classement,
+              icone: 'copains' as const,
+              fait: () => voirClassement('semaine'),
+            },
+          ]
+        : []),
+      { mot: MOTS.changer, icone: 'jeux', fait: () => location.assign('/') },
+    ],
+    fermer,
+    true,
+  );
+}
+/** L'aide : toutes les consignes du jeu, une image à toucher pour chacune. */
+const AIDE = [...Object.values(NOUVEAUTES).flat(), ...Object.values(MISSIONS_TEXTES)];
+function aide(k: number): void {
+  const { image: dessin, titre, texte } = AIDE[k]!;
+  ouvrir(
+    `<div class="aide"><div class="lecon">${image(dessin, 'vedette')}<h2>${titre}</h2><p>${texte}</p></div>
+     <div class="sujets">${AIDE.map(
+       (a, i) =>
+         `<button type="button" data-aide="${i}" aria-label="${a.titre}" aria-pressed="${i === k}">${image(a.image)}</button>`,
+     ).join('')}</div></div>`,
+    [],
+    menu,
+    true,
+  );
+  fenetre.querySelector<HTMLElement>(`[data-aide="${k}"]`)?.focus();
+}
+fenetre.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-aide]');
+  if (b) aide(Number(b.dataset.aide));
+});
 
 document.addEventListener('click', (e) => {
   const quoi = (e.target as Element).closest<HTMLElement>('[data-fait]');
@@ -450,10 +524,11 @@ document.addEventListener('click', (e) => {
   else if (fait === 'puzzle') void avecLeServeur(quoi, voirPuzzle);
   else if (fait === 'classement') voirClassement('semaine');
   else if (fait === 'carte') voirCarte();
+  else if (niveau) pause(niveau);
   else menu();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && niveau && !fenetre.open) menu();
+  if (document.hidden && niveau && !fenetre.open) pause(niveau);
   // De retour, peut-être le lendemain : on relit la journée.
   if (!document.hidden) void compte.synchroniser();
 });
