@@ -30,12 +30,12 @@ export const boite = (e: Ennemi): { l: number; h: number } =>
 /** Sous terre, rien ne l'atteint. */
 export const sousTerre = (e: Ennemi): boolean => e.etat === 'creuse' && e.y > SOL + 60;
 
-/** Le Baron ne blesse pas en remontant (il repousse), ni quand sa foreuse rentre déjà. */
+/** Le Baron ne blesse pas en remontant ni juste après (il repousse), ni quand sa foreuse rentre déjà. */
 const inoffensif = (e: Ennemi): boolean =>
   sousTerre(e) ||
   e.etat === 'remonte' ||
-  (e.type === 'baron' && e.etat === 'attente' && e.t < 30) ||
-  (e.etat === 'perce' && e.t > BARON.perce - 8);
+  (e.type === 'baron' && e.etat === 'attente') ||
+  (e.etat === 'perce' && e.t > BARON.perce - BARON.rentre);
 
 export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (e.vie <= 0) return;

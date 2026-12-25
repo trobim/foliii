@@ -59,6 +59,8 @@ export const VISEE = {
   aPlat: 0.1,
   /** Le stick presque vertical ne retourne pas le héros. */
   demiTour: 0.16,
+  /** Au-delà de cet angle, la roquette ne fait plus reculer Chocolat. */
+  recul: 1.2,
 };
 /** L'épaule autour de laquelle tourne l'arme, depuis les pieds, et la longueur jusqu'au canon. */
 export const ARME_TENUE: Record<Heros, { x: number; y: number; l: number }> = {
@@ -216,6 +218,8 @@ export const BARON = {
   signal: 34,
   suivi: 2.9,
   perce: 46,
+  /** Les derniers instants où elle rentre : elle ne blesse plus. */
+  rentre: 8,
   /** La foreuse qui sort de terre, et sa profondeur quand on ne la voit plus. */
   foret: { l: 38, h: 78 },
   fond: 150,

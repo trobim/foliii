@@ -1,5 +1,6 @@
 import {
   ARME,
+  ARME_TENUE,
   AIDE_PLATEFORME,
   AUBERGINE,
   BOITE_HEROS,
@@ -209,10 +210,35 @@ function tomber(m: Monde): void {
   }
 }
 
+/**
+ * D'où part le tir : du canon, ou d'avant s'il est déjà dans un légume ou une caisse, sinon le tir
+ * naîtrait derrière et les traverserait. Une caisse que le canon dépasse par le haut ne gêne pas.
+ */
+function depart(m: Monde): { x: number; y: number } {
+  const j = m.joueur;
+  const canon = bouche(j);
+  const tenue = ARME_TENUE[j.heros];
+  const [ex, ey] = [j.x + tenue.x * j.dir, j.y + tenue.y];
+  const pris = (x: number, y: number): boolean =>
+    m.obstacles.some(
+      (o) => o.vie > 0 && canon.y >= SOL - o.h && y >= SOL - o.h && Math.abs(x - o.x) <= o.l / 2,
+    ) ||
+    m.ennemis.some((e) => {
+      const { l, h } = boite(e);
+      if (e.vie <= 0 || sousTerre(e)) return false;
+      return Math.abs(x - e.x) <= l / 2 && y >= e.y - h && y <= e.y;
+    });
+  for (let d = 0; d < tenue.l; d += 4) {
+    const [x, y] = [ex + ((canon.x - ex) * d) / tenue.l, ey + ((canon.y - ey) * d) / tenue.l];
+    if (pris(x, y)) return { x, y };
+  }
+  return canon;
+}
+
 function tirer(m: Monde): void {
   const j = m.joueur;
   const reglage = HEROS[j.heros];
-  const { x, y } = bouche(j);
+  const { x, y } = depart(m);
   const angle = j.visee;
   const cran = cranArme(j);
   // Une arme ramassée gagne aussi à être améliorée, sans jamais devenir une tondeuse à boss.
@@ -256,14 +282,13 @@ function tirer(m: Monde): void {
         reste: ROQUETTE.duree,
         gros: gros && ecart === 0,
       });
-    if (j.auSol && Math.abs(j.visee) < 1.2) j.vx -= 1.2 * j.dir;
+    if (j.auSol && Math.abs(j.visee) < VISEE.recul) j.vx -= 1.2 * j.dir;
   }
   m.evenements.push({
     type: 'tir',
     heros: j.heros,
     fusil: j.fusil,
-    x,
-    y,
+    ...bouche(j),
     angle: j.dir > 0 ? angle : Math.PI - angle,
   });
 }

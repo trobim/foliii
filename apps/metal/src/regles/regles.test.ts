@@ -114,6 +114,33 @@ describe('le héros', () => {
     expect(m.joueur.visee).toBe(VISEE.auSol);
   });
 
+  it('le stick presque droit tire à plat, presque vertical ne retourne pas le héros', () => {
+    const m = monde();
+    jouer(m, { angle: -VISEE.aPlat / 2 }, 1);
+    expect(m.joueur.visee).toBe(0);
+    jouer(m, { angle: -Math.PI / 2 - VISEE.demiTour / 2 }, 1);
+    expect(m.joueur.dir).toBe(1);
+    jouer(m, { angle: -Math.PI / 2 - VISEE.demiTour * 2 }, 1);
+    expect(m.joueur.dir).toBe(-1);
+  });
+
+  it('collé à un légume ou à une caisse, le tir ne passe pas au travers', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      for (const type of ['patate', 'pois', 'radis', 'chourave'] as const)
+        for (const ecart of [4, 14, 24, 34]) {
+          const m = monde(heros);
+          m.joueur.invincible = 999;
+          const e = ajouterEnnemi(m, type, m.joueur.x + ecart, SOL);
+          jouer(m, { tir: true }, 2);
+          expect(e.vie, `${type} à ${ecart}`).toBeLessThan(e.vieMax);
+        }
+      const m = monde(heros, { ...VIDE, obstacles: [{ type: 'caisse', x: 226 }] });
+      m.joueur.x = 200;
+      jouer(m, { tir: true }, 60);
+      expect(m.obstacles).toHaveLength(0);
+    }
+  });
+
   it('sur une plateforme, bas + saut descend, mais bas + direction + saut saute', () => {
     for (const heros of ['popcorn', 'chocolat'] as const) {
       const m = monde(heros);
@@ -436,13 +463,17 @@ describe('la grotte', () => {
   });
 
   it('le Baron remonte sans écraser le héros coincé à droite, il le repousse', () => {
-    for (const heros of ['popcorn', 'chocolat'] as const) {
+    for (const [heros, stick] of [
+      ['popcorn', {}],
+      ['popcorn', { droite: true }],
+      ['chocolat', { droite: true }],
+    ] as const) {
       const m = monde(heros);
       const baron = ajouterEnnemi(m, 'baron', 500, SOL + BARON.fond);
       baron.etat = 'remonte';
       m.joueur.x = m.camera + m.largeurVue - 40;
       m.joueur.invincible = 0;
-      jouer(m, {}, 80);
+      jouer(m, stick, 80);
       expect(baron.etat).toBe('attente');
       expect(m.joueur.vie).toBe(HEROS[heros].vie);
       expect(m.joueur.x).toBeLessThan(baron.x);
