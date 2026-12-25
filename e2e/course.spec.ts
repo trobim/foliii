@@ -22,10 +22,23 @@ test('course : courir jusqu’à l’arrivée, gagner un prix, revenir à la fer
   const course = page.locator('.course');
   await expect(course).toHaveAttribute('data-phase', 'accueil');
   await expect(course.getByText('Prix du jour : 3 sur 3')).toBeVisible();
+  // La démonstration dure 3 s : sur une CI lente (2 images par seconde), elle peut finir avant que
+  // le clic rende la main. On note donc dans la page les phases traversées et ce qu'elles montrent.
+  await course.evaluate((el) => {
+    const vues: Record<string, boolean> = {};
+    (window as unknown as { phasesVues: typeof vues }).phasesVues = vues;
+    new MutationObserver(() => {
+      const geste = el.querySelector('.course-geste');
+      vues[el.getAttribute('data-phase') ?? ''] =
+        !!geste && geste.getClientRects().length > 0 && !!geste.textContent?.includes('Glisse');
+    }).observe(el, { attributes: true, attributeFilter: ['data-phase'] });
+  });
   await course.getByRole('button', { name: 'Courir', exact: true }).click();
-  await expect(course).toHaveAttribute('data-phase', 'demo');
-  await expect(course.getByText('Glisse')).toBeVisible();
-  await expect(course).toHaveAttribute('data-phase', 'course', { timeout: 10_000 });
+  await expect(course).toHaveAttribute('data-phase', 'course', { timeout: 20_000 });
+  // La démonstration a bien eu lieu, avec le geste « Glisse » à l'écran, et disparaît en course.
+  expect(
+    await page.evaluate(() => (window as unknown as { phasesVues: unknown }).phasesVues),
+  ).toEqual({ demo: true, course: false });
 
   // Quelques gestes au clavier (changer de couloir, sauter) : la course continue.
   await page.keyboard.press('ArrowLeft');

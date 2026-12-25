@@ -571,12 +571,22 @@ test.describe('Le marché du village', () => {
     await expect(bulle).toHaveAttribute('data-visible', 'oui');
     // La bulle suit Piquou image après image (horloge du test) : on laisse la caméra se poser.
     await page.clock.runFor(3000);
-    // Le doigt touche le cactus lui-même, juste sous la queue de la bulle.
-    const b = await bulle.locator('.bulle-scene-piquou-corps').boundingBox();
-    if (!b) throw new Error('bulle invisible');
-    await page.mouse.click(b.x + b.width / 2, b.y + b.height + 22);
+    // Le doigt touche le cactus lui-même, juste sous la queue de la bulle. Un cochon d'Inde qui se
+    // promène devant Piquou prend le toucher (son menu s'ouvre) : on le ferme, on le laisse passer
+    // et on touche à nouveau.
     const carte = page.getByRole('region', { name: 'Carte de Piquou' });
-    await expect(carte).toBeVisible();
+    await expect(async () => {
+      if (await carte.isVisible()) return; // ouverte tard par l'essai d'avant (CI lente)
+      if ((await page.getByRole('group', { name: /^Soins de / }).count()) > 0) {
+        await page.keyboard.press('Escape');
+        await expect(bulle).toHaveAttribute('data-visible', 'oui', { timeout: 3000 });
+        await page.clock.runFor(2000);
+      }
+      const b = await bulle.locator('.bulle-scene-piquou-corps').boundingBox({ timeout: 3000 });
+      if (!b) throw new Error('bulle invisible');
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height + 22);
+      await expect(carte).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 40_000 });
     await expect(carte.getByTestId('quoi-de-neuf')).toContainText('Quête finie !');
     // Un menu ouvert : la bulle s'efface avec le reste.
     await expect(bulle).toHaveCount(0);
