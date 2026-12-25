@@ -784,7 +784,7 @@ export const NIVEAUX: readonly Niveau[] = [
   { niveau: 11, xp: 2350, cadeau: 250 },
   { niveau: 12, xp: 2850, cadeau: 300, monde: 'volcan' },
   { niveau: 13, xp: 3400, cadeau: 300, champignons: 2 },
-  { niveau: 14, xp: 4000, cadeau: 350 },
+  { niveau: 14, xp: 4000, cadeau: 350, monde: 'jungle' },
   { niveau: 15, xp: 4650, cadeau: 350, renommee: 5 },
   { niveau: 16, xp: 5350, cadeau: 400 },
   { niveau: 17, xp: 6050, cadeau: 400, champignons: 2 },

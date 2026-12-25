@@ -11,11 +11,10 @@ import {
   ArbreBraise,
   Etincelles,
   Fumee,
-  LaveVivante,
-  LueurSol,
   PetitVolcan,
   RocherBasalte,
 } from '../../scene/DecorVolcan';
+import { LiquideVivant, LueurSol } from '../../scene/liquide';
 import { Fige } from '../../scene/Fige';
 import { Foret } from '../../scene/Foret';
 import { PreSansFin } from '../../scene/Horizon';
@@ -153,7 +152,7 @@ export function SouffleScene({
   return (
     <GestionQualite>
       <CameraJeu cadre={() => CADRE} sansMouvement={reduit} />
-      <LaveVivante immobile={reduit} />
+      <LiquideVivant immobile={reduit} />
       <Ciel palette={PALETTE} />
       <RenduMaquette palette={PALETTE} />
       <hemisphereLight args={[PALETTE.lumiere.ciel, PALETTE.lumiere.sol, 1.5]} />
@@ -182,7 +181,7 @@ export function SouffleScene({
       <group position={[2.6, 0, -5.4]} rotation={[0, -0.3, 0]}>
         <PetitVolcan palette={PALETTE} taille={1.5} immobile={reduit} />
       </group>
-      <LueurSol p={[0, 0, 0.3]} taille={4.6} opacite={0.55} />
+      <LueurSol couleur={T.lave} p={[0, 0, 0.3]} taille={4.6} opacite={0.55} />
       <group position={[0, 0, 0.15]}>
         <OmbreDouce c={PALETTE.lumiere.ombre} s={[1.9, 1.6]} opacite={0.45} />
         <mesh geometry={GEO_BOL} material={matPelage(T.basalteClair, '#c5b8c2')} castShadow />

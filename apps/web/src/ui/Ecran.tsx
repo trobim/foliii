@@ -271,7 +271,7 @@ import {
   toucherPoupi as toucherPoupiVue,
   type Lieu,
 } from './neige';
-import { estPageMonde, toucherSauvage } from './mondes';
+import { estPageMonde, portailsDans, toucherSauvage } from './mondes';
 import { FeteNeige, VoyageNeige, DUREE_VOYAGE_MS } from './VoyageNeige';
 import { MenuPlus } from './MenuPlus';
 import { useMouvementReduit } from './mouvementReduit';
@@ -2661,6 +2661,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     const { tete, suite } = decouperMessage(r.message);
     reagir(texteDe(tete));
     const adopte = r.neige?.adopte ?? r.monde?.adopte;
+    if (r.monde?.pouvoir) {
+      // Il vit déjà à la ferme : sa carte dit le pouvoir qu'il gagne.
+      setFete((f) => ({ n: (f?.n ?? 0) + 1, point: null }));
+      setCarteHeros(r.monde.monde);
+      return;
+    }
     if (adopte) {
       const c = r.ferme.cochons.find((x) => x.id === adopte);
       if (c) adoptesVisite.current.push({ id: c.id, nom: c.nom });
@@ -2745,7 +2751,8 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     setAventure(null);
     const r = suiteAventure.current;
     suiteAventure.current = null;
-    if (r?.neige?.adopte || r?.neige?.attente || r?.monde?.adopte || r?.monde?.attente)
+    const m = r?.monde;
+    if (r && (r.neige?.adopte || r.neige?.attente || m?.adopte || m?.attente || m?.pouvoir))
       apresNeige(r);
   };
   // Le bouton Retour du téléphone rentre au Mont Givre, comme « Quitter ».
@@ -2909,7 +2916,11 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             onToucherSauvage={toucherSauvageMonde}
             onToucherHeros={toucherHeros}
             onToucherRepaire={toucherRepaire}
-            onToucherPortail={() => toucherPortail('ferme')}
+            onToucherPortail={toucherPortail}
+            portails={portailsDans(mondeIci).map((id) => {
+              const { ouvert, niveauDeblocage } = etatMonde(ferme, id, maintenant);
+              return { id, ouvert, niveau: niveauDeblocage };
+            })}
             onAutre={fermerMenu}
             recentrer={recentrer}
             mouvementReduit={mouvementReduit}
@@ -3107,9 +3118,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
             onSauvage={toucherSauvageMonde}
             onHeros={toucherHeros}
             onRepaire={toucherRepaire}
-            onPortail={() => {
+            onPortail={(vers) => {
               dernierAppui.current = null;
-              toucherPortail('ferme');
+              toucherPortail(vers);
             }}
           />
         </div>

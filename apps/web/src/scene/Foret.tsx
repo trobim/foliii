@@ -21,7 +21,8 @@ import {
 import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Bloc, melange } from './partage';
-import { TEINTES_VOLCAN, type Palette } from './palettes';
+import { geoCouronne, geoFeuille } from './DecorJungle';
+import { TEINTES_JUNGLE, TEINTES_VOLCAN, type Palette } from './palettes';
 import type { Ile } from './plan';
 import { arbresDe, bordForet, clairiereDe, type Arbre, type DecorClairiere } from './foretPlan';
 import { GLSL_FONDU, MELANGE_DANS_LA_BRUME, UNIFORMES_FONDU } from './fondu';
@@ -76,10 +77,26 @@ function sapin(l: number, haut: number): { vert: BufferGeometry; neige: BufferGe
 }
 const SAPINS = [sapin(1, 1), sapin(0.85, 1.2), sapin(1.15, 0.9)];
 
+/** Jungle : un palmier, un bouquet de grandes feuilles, un bananier et son bouquet. */
+const PALMIERS: readonly BufferGeometry[] = [
+  geoCouronne(geoFeuille(1.2, 0.55, 0.8, [7, 5]), 7, 1.45),
+  mergeGeometries([
+    geoCouronne(geoFeuille(1.25, 1.1, 0.45, [8, 5]), 5, 0.35, 0.5),
+    geoCouronne(geoFeuille(0.95, 0.85, 0.2, [8, 5]), 3, 0.7, 0.95),
+  ]),
+  mergeGeometries([
+    geoCouronne(geoFeuille(1.1, 0.8, 0.7, [8, 5]), 6, 1.5, 0.15),
+    geoCouronne(geoFeuille(0.8, 0.6, 0.3, [7, 5]), 4, 1.6, 0.7),
+    geoCouronne(geoFeuille(0.9, 0.8, 0.3, [7, 5]), 4, 0.15, 0.5),
+  ]),
+];
+const TRONC_PALMIER = new CylinderGeometry(0.13, 0.2, 1.45, 10).translate(0, 0.72, 0);
+
 /**
  * L'essence de la forêt et les teintes de sa clairière : feuillus ronds à la ferme, sapins
- * enneigés à la Neige, arbres de braise et de charbon au Volcan. Chaque nouveau monde ajoute la sienne (décision de Fabio : tous les mondes
- * suivent ce modèle).
+ * enneigés à la Neige, arbres de braise et de charbon au Volcan, palmiers et
+ * grandes feuilles à la Jungle. Chaque nouveau monde ajoute la sienne (décision de Fabio : tous les
+ * mondes suivent ce modèle).
  */
 export interface Essence {
   nom: string;
@@ -89,6 +106,8 @@ export interface Essence {
   neige?: readonly BufferGeometry[];
   neigeCouleur?: string;
   tronc: string;
+  /** Le tronc, s'il n'est pas celui de tout le monde (palmiers : plus haut). */
+  troncGeo?: BufferGeometry;
   /** Buissons, boutons des massifs, coussin sous les massifs, cailloux. */
   buissons: readonly string[];
   boutons: readonly string[];
@@ -98,7 +117,7 @@ export interface Essence {
 }
 
 /** Les mondes qui ont leur forêt. */
-export type MondeForet = 'prairie' | 'neige' | 'volcan';
+export type MondeForet = 'prairie' | 'neige' | 'volcan' | 'jungle';
 
 export function essenceDe(palette: Palette, monde: MondeForet): Essence {
   if (monde === 'volcan') {
@@ -121,6 +140,21 @@ export function essenceDe(palette: Palette, monde: MondeForet): Essence {
       buissons: [v.braises[2], v.braises[3], v.charbons[1], v.braises[0]],
       boutons: [v.laveClaire, v.lave, v.braises[3], v.mousse],
       coussin: v.charbons[1],
+      cailloux: palette.ambiance.caillou,
+      champignons: true,
+    };
+  }
+  if (monde === 'jungle') {
+    const j = TEINTES_JUNGLE;
+    return {
+      nom: 'palmiers',
+      houppiers: PALMIERS,
+      verts: [...j.palmes, ...j.feuilles, ...j.fougeres],
+      tronc: j.tronc,
+      troncGeo: TRONC_PALMIER,
+      buissons: [...j.feuilles, ...j.fougeres],
+      boutons: [j.roses[0], j.jaune, j.roses[1], '#ffffff'],
+      coussin: j.feuilles[1],
       cailloux: palette.ambiance.caillou,
       champignons: true,
     };
@@ -304,7 +338,11 @@ function Arbres({
           args={[geo, neige.m, parForme[f]!.length]}
         />
       ))}
-      <instancedMesh key={liste.length} ref={refTronc} args={[TRONC, tronc.m, liste.length]} />
+      <instancedMesh
+        key={`${liste.length}-${essence.nom}`}
+        ref={refTronc}
+        args={[essence.troncGeo ?? TRONC, tronc.m, liste.length]}
+      />
     </group>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from '@foliii/content';
 import { ActionSchema, FermeSchema, MondeAventureSchema } from '../../protocol/src/index';
 import {
+  aSonPouvoir,
   agir,
   avancerFerme,
   capaciteCabane,
@@ -162,6 +163,13 @@ describe.each(MONDES_AVENTURE_IDS.map((id) => [id] as [MondeAventureId]))('monde
     expect(r.ok).toBe(true);
     expect(r.ferme.pieces).toBe(f.pieces + R.recompenses.heros.pieces);
     expect(etatMonde(r.ferme, monde, T0).heros).toBe('parti');
+    expect(aSonPouvoir(f, R.heros.type)).toBe(false);
+    if (!R.heros.rejoint) {
+      // Il vit déjà à la ferme : personne n'arrive, il gagne son pouvoir pour toujours.
+      expect(r.ferme.cochons).toEqual(f.cochons);
+      expect(r.monde).toMatchObject({ monde, pouvoir: R.heros.type });
+      expect(aSonPouvoir(r.ferme, R.heros.type)).toBe(true);
+    }
     if (R.heros.rejoint) {
       expect(r.ferme.cochons.at(-1)).toMatchObject({ id: R.heros.type, type: R.heros.type });
       expect(peutServir(r.ferme, R.heros.type).ok).toBe(false);

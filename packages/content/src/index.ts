@@ -40,6 +40,7 @@ export * from './aventureNeige';
 /* Les hybrides Neige × Prairie : une version givrée de chaque race (voir hybrides.ts). */
 export * from './mondes';
 export * from './volcan';
+export * from './jungle';
 
 export * from './hybrides';
 import { RECETTES_HYBRIDES, TYPES_HYBRIDES } from './hybrides';

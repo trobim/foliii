@@ -20,7 +20,8 @@ import {
 } from 'three';
 import { GRIMPE } from '@foliii/content';
 import { Ciel } from '../../scene/Ciel';
-import { LaveVivante, matLave, matLueur } from '../../scene/DecorVolcan';
+import { matLave } from '../../scene/DecorVolcan';
+import { LiquideVivant, matLueur } from '../../scene/liquide';
 import { Fige } from '../../scene/Fige';
 import { PALETTES, TEINTES_VOLCAN as T } from '../../scene/palettes';
 import { GEO, MAT_INVISIBLE, matLumineux, matPelage } from '../../scene/partage';
@@ -170,7 +171,7 @@ export function GrimpeScene({
   return (
     <GestionQualite>
       <CameraJeu cadre={() => cadre.current} sansMouvement={reduit} vitesse={5} />
-      <LaveVivante immobile={reduit} />
+      <LiquideVivant immobile={reduit} />
       <Ciel palette={PALETTES.prairie} />
       <RenduMaquette palette={PALETTE} flou={0} />
       <hemisphereLight args={['#fff4ea', '#f7a67c', 2.1]} />

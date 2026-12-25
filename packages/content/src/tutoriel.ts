@@ -19,6 +19,7 @@
 import { ACHATS, CONSTRUCTIONS, type AchatId } from './marche';
 import { CACHE_CACHE } from './cacheCache';
 import { NEIGE } from './neige';
+import { JUNGLE } from './jungle';
 import { VOLCAN } from './volcan';
 
 /** Niveau du joueur qui débloque un achat (lu dans ACHATS). */
@@ -239,6 +240,7 @@ export const NOUVEAUTES_IDS = [
   'perou',
   'neige',
   'volcan',
+  'jungle',
 ] as const;
 export type IdNouveau = (typeof NOUVEAUTES_IDS)[number];
 
@@ -421,6 +423,18 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
     ],
     bouton: 'Voir',
     declencheur: { genre: 'niveau', niveau: VOLCAN.niveauDeblocage },
+    cible: scene('portailVolcan'),
+  },
+  {
+    id: 'jungle',
+    titre: 'Nouveau : le Val Liane !',
+    lignes: [
+      'Le portail de la Jungle est au Mont Braise.',
+      'Trouve les Liane cachées dans les feuilles.',
+      'Chocolat y cherche son pouvoir.',
+    ],
+    bouton: 'Voir',
+    declencheur: { genre: 'niveau', niveau: JUNGLE.niveauDeblocage },
     cible: scene('portailVolcan'),
   },
 ];
@@ -615,19 +629,11 @@ export const GUIDE: readonly TuileGuide[] = [
     cartes: [
       depuisNouveau('neige', 'Le Mont Givre'),
       {
-        titre: 'Le Mont Braise',
-        lignes: [
-          `Le portail du Volcan s’ouvre au niveau ${VOLCAN.niveauDeblocage}.`,
-          'Suis les Braise de pierre en pierre.',
-          'Mimou t’attend dans son petit cratère.',
-        ],
-      },
-      {
         titre: 'Les mondes',
         lignes: [
-          'Neige, Volcan, Espace et Jungle.',
-          'Mimou et Poupi t’attendent là-bas.',
-          'La Neige s’ouvre en premier.',
+          `Le Volcan s’ouvre au niveau ${VOLCAN.niveauDeblocage}. Mimou t’attend là-bas.`,
+          `La Jungle, au niveau ${JUNGLE.niveauDeblocage} : son portail est au Volcan.`,
+          'L’Espace dort encore…',
         ],
       },
     ],

@@ -4,7 +4,6 @@ import {
   TEXTES_COURSE,
   TEXTES_MAISON,
   TEXTES_MARCHE,
-  MONDES_AVENTURE_IDS,
   TEXTES_MONDES,
   TEXTES_NEIGE,
   TYPES,
@@ -19,7 +18,7 @@ import { Illustration } from './Illustrations';
 import { nomAgrandir, type EvolutionCabane } from './MenuCabane';
 import { nomCulture, type GenreCulture } from './MenuCulture';
 import { Jauge, MiniJauge } from './Jauge';
-import { nomHeros } from './mondes';
+import { nomHeros, portailsDans } from './mondes';
 import { remplir, TI } from './textes';
 
 interface ChoixProps {
@@ -362,7 +361,7 @@ export function PorteClavier({
           {TEXTES_NEIGE.libelles.porte}
         </button>
       </div>
-      {MONDES_AVENTURE_IDS.map((id) => (
+      {portailsDans('ferme').map((id) => (
         <div key={id} className="cache-focus jeton-portail" data-evite-menu="">
           <button type="button" className="bouton bouton-nid" onClick={() => onToucher(id)}>
             {TEXTES_MONDES[id].libelles.portail}
@@ -390,7 +389,8 @@ export function MondeClavier({
   onSauvage: (id: string) => void;
   onHeros: () => void;
   onRepaire: () => void;
-  onPortail: () => void;
+  /** Un portail : rentrer à la ferme, ou partir vers un monde posé ici. */
+  onPortail: (vers: 'ferme' | MondeAventureId) => void;
 }) {
   const L = TEXTES_MONDES[monde].libelles;
   return (
@@ -418,7 +418,17 @@ export function MondeClavier({
       <button type="button" className="bouton jeton-bouton" onClick={onRepaire}>
         {L.repaire}
       </button>
-      <button type="button" className="bouton jeton-bouton" onClick={onPortail}>
+      {portailsDans(monde).map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="bouton jeton-bouton"
+          onClick={() => onPortail(id)}
+        >
+          {TEXTES_MONDES[id].libelles.portail}
+        </button>
+      ))}
+      <button type="button" className="bouton jeton-bouton" onClick={() => onPortail('ferme')}>
         {L.rentrer}
       </button>
     </div>

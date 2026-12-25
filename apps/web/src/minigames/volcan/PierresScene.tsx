@@ -7,14 +7,8 @@ import { useFrame } from '@react-three/fiber';
 import { MeshBasicMaterial, RingGeometry, Vector3, type Group, type Mesh } from 'three';
 import { PIERRES_CHAUDES } from '@foliii/content';
 import { Ciel } from '../../scene/Ciel';
-import {
-  Etincelles,
-  LaveVivante,
-  LueurSol,
-  PetitVolcan,
-  RocherBasalte,
-  matLave,
-} from '../../scene/DecorVolcan';
+import { Etincelles, PetitVolcan, RocherBasalte, matLave } from '../../scene/DecorVolcan';
+import { LiquideVivant, LueurSol } from '../../scene/liquide';
 import { Fige } from '../../scene/Fige';
 import { Foret } from '../../scene/Foret';
 import { PreSansFin } from '../../scene/Horizon';
@@ -139,7 +133,7 @@ export function PierresScene({
   return (
     <GestionQualite>
       <CameraJeu cadre={() => cadre.current} sansMouvement={reduit} />
-      <LaveVivante immobile={reduit} />
+      <LiquideVivant immobile={reduit} />
       <Ciel palette={PALETTE} />
       <RenduMaquette palette={PALETTE} />
       <hemisphereLight args={[PALETTE.lumiere.ciel, PALETTE.lumiere.sol, 1.5]} />
@@ -214,7 +208,7 @@ export function PierresScene({
           palette={PALETTE}
           taille={0.95}
         />
-        <LueurSol taille={2.8} opacite={0.6} />
+        <LueurSol couleur={T.lave} taille={2.8} opacite={0.6} />
       </group>
       <group position={[0, 0, milieu]}>
         <Etincelles immobile={reduit} />

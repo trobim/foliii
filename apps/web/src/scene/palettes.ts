@@ -882,10 +882,80 @@ const MONT_BRAISE: Palette = {
   },
 };
 
+/** Couleurs propres au monde Jungle (rendu JUNGLE-0 validé par Fabio, 25 décembre 2026). */
+export const TEINTES_JUNGLE = {
+  eau: '#3fc4c9',
+  eauClaire: '#a8f0e6',
+  eauSombre: '#2aa3b4',
+  ecume: '#f2fffb',
+  /** Mousse des rebords et des cases. */
+  mousse: '#6fa84f',
+  mousseClaire: '#b4dc84',
+  /** Lumière sur les feuilles. */
+  reflet: '#d8f0a0',
+  palmes: ['#74b84a', '#5da24a', '#8cc653'],
+  fougeres: ['#6cb04c', '#4f9a52', '#8ac25a'],
+  feuilles: ['#3f8f5a', '#58a558', '#2f7f5c', '#7ab850'],
+  houppiers: ['#6fa552', '#7fb45c', '#5f9850'],
+  tronc: '#8a5a3c',
+  troncClair: '#a06a45',
+  ecorce: '#c99568',
+  noix: '#7a4a30',
+  pierre: '#9a9c94',
+  pierreClaire: '#cfd3c6',
+  roses: ['#f07fa8', '#f4a0bc'],
+  jaune: '#f6b04c',
+  coeur: '#ffd257',
+  lueur: '#ffe89a',
+  creux: '#3a2a1e',
+  /** Fond d'un canal à sec. */
+  creuxCanal: '#4a5a34',
+  papillons: [
+    ['#ff7a5c', '#4fc3e8'],
+    ['#ffc93d', '#ff8fc0'],
+    ['#6fd0ff', '#a98bff'],
+  ],
+  pollen: '#fff0a8',
+} as const;
+
+/** Le Val Liane : cases de mousse émeraude et sarcelle, brume menthe, soleil doux. */
+const VAL_LIANE: Palette = {
+  ...PRAIRIE,
+  lumiere: {
+    ciel: '#c4ecd8',
+    sol: '#7fae6a',
+    soleil: '#fff0c4',
+    ombre: '#17362c',
+    cielHaut: '#8fd3c0',
+    cielMilieu: '#b4e4d0',
+    cielBas: '#d8f2de',
+    horizon: '#c4ead4',
+    solLoin: '#a9dcc2',
+    solLoinFonce: '#97cfb8',
+  },
+  sol: {
+    ...PRAIRIE.sol,
+    terre: '#6d4a34',
+    terreFoncee: '#523626',
+    joint: '#3f8a5a',
+    herbeBord: '#4f9a5a',
+    velours: '#c8e8b4',
+    tuiles: { ...PRAIRIE.sol.tuiles, herbe: ['#78b65a', '#459478'] },
+  },
+  ambiance: {
+    ...PRAIRIE.ambiance,
+    nuage: '#ecf9ee',
+    nuageOmbre: '#c4e6d2',
+    caillou: ['#9a9c94', '#b4b8a8', '#868a80'],
+    brume: '#c0ead2',
+  },
+};
+
 export const PALETTES = {
   prairie: PRAIRIE,
   neige: MONT_GIVRE,
   volcan: MONT_BRAISE,
+  jungle: VAL_LIANE,
 } as const satisfies Record<string, Palette>;
 
 export type MondeScene = keyof typeof PALETTES;

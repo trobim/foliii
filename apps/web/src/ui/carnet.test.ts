@@ -148,9 +148,10 @@ describe('J2+ et J7 : cadenas des mondes', () => {
     expect(pageObtenable(poupi, ferme)).toBe(true);
     expect(indicePageCachee(givre.type)).toContain('Mont Givre');
     expect(indicePageCachee(poupi.type)).toContain('grotte');
-    // Le Volcan a son portail ; les autres mondes gardent « bientôt ».
+    // Le Volcan et la Jungle ont leur portail ; l'Espace garde « bientôt ».
     expect(cadenasPage('volcan')).toBe('Monde Volcan, niveau 12');
-    expect(cadenasPage('jungle')).toBe('Monde Jungle, bientôt');
+    expect(cadenasPage('jungle')).toBe('Monde Jungle, niveau 14');
+    expect(cadenasPage('espace')).toBe('Monde Espace, bientôt');
   });
 
   it('hybrides : secrets cachés porte fermée, puis « ??? + ??? », puis « Givre + ??? »', () => {

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { MONDES } from '@foliii/content';
-import { PLAN_VOLCAN } from './planMonde';
+import { PLAN_JUNGLE, PLAN_VOLCAN } from './planMonde';
 
-describe.each([['volcan', PLAN_VOLCAN] as const])('plan du monde %s', (monde, plan) => {
+describe.each([
+  ['volcan', PLAN_VOLCAN],
+  ['jungle', PLAN_JUNGLE],
+] as const)('plan du monde %s', (monde, plan) => {
   it('une place libre par sauvage, loin les unes des autres', () => {
     expect(plan.places).toHaveLength(MONDES[monde].sauvages);
     plan.places.forEach(([x, z], k) => {

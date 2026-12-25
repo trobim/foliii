@@ -5,8 +5,8 @@ import { ICONES_MARCHE, Illustration } from './Illustrations';
 import { remplir, TI } from './textes';
 
 /**
- * La carte plein écran « Mimou te fait confiance ! » : le héros d'un monde rejoint la ferme, avec
- * ce qu'il rapporte. Même habillage que celle de Poupi (CartePoupi.tsx), aux couleurs du monde.
+ * La carte plein écran « Mimou te fait confiance ! » : le héros d'un monde rejoint la ferme (ou
+ * gagne son pouvoir, s'il y vit déjà), avec ce qu'il rapporte. Même habillage que celle de Poupi (CartePoupi.tsx), aux couleurs du monde.
  */
 export function CarteHeros({ monde, onFermer }: { monde: MondeAventureId; onFermer: () => void }) {
   const { heros, recompenses } = MONDES[monde];
@@ -23,6 +23,7 @@ export function CarteHeros({ monde, onFermer }: { monde: MondeAventureId; onFerm
         <span className="poupi-eclat" />
         {type && <Vignette type={type} obtenu />}
       </div>
+      {!heros.rejoint && <p className="poupi-pouvoir">{TEXTES_MONDES[monde].heros.gagne}</p>}
       <ul className="poupi-gains">
         <li className="pastille-gain">
           <Illustration emoji={ICONES_MARCHE.piece} classe="gain-icone" />

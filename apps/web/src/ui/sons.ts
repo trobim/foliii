@@ -75,7 +75,7 @@ export function sonDeLAction(
 ): Son | null {
   if (!resultat.ok) return null;
   // J7 : un Givre (ou Poupi) qui vient à la ferme, c'est la fête ; sinon le geste fait son bruit.
-  if (resultat.neige?.adopte || resultat.monde?.adopte) return 'bravo';
+  if (resultat.neige?.adopte || resultat.monde?.adopte || resultat.monde?.pouvoir) return 'bravo';
   if (action.type === 'momentMonde') return 'crunch';
   if (action.type === 'champignonMonde') return 'couic';
   if (action.type === 'momentNeige') return 'crunch';

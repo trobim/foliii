@@ -264,6 +264,7 @@ export const DESSIN_NOUVEAU: Record<IdNouveau, string> = {
   perou: ICONES_TUTO.avion,
   neige: ICONES_TUTO.flocon,
   volcan: EMBLEMES.volcan,
+  jungle: EMBLEMES.jungle,
 };
 
 /** Trois lignes (ou moins) numérotées « 1. », « 2. »… par l'interface. */

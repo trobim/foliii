@@ -1,0 +1,38 @@
+/* Les jeux du Val Liane : ce qui s'ajoute à l'habillage commun (aventure/aventure.css). */
+
+.aventure.jungle {
+  background: #c0ead2;
+}
+
+.jungle .aventure-voile {
+  background: radial-gradient(circle at 50% 45%, #f8fff2 0 35%, #d3f0cf 70%, #9ad9b4);
+}
+
+.jungle .aventure-flocons span {
+  background: #dfe9d2;
+}
+
+.jungle .aventure-flocons .plein {
+  background: #d3f0b4;
+}
+
+/* Toute la scène est un bouton : on lâche la liane où l'on veut. */
+.jungle-toucher {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.jungle .aventure-haut,
+.jungle .aventure-bas,
+.jungle .aventure-quitter {
+  z-index: 1;
+}
+
+/* Douze à trente cases au clavier : elles passent à la ligne. */
+.jungle .aventure-clavier {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(560px, calc(100% - 24px));
+  border-radius: 28px;
+}

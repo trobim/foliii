@@ -15,11 +15,21 @@
  * Ce fichier n'importe que des types de ./index (pas de valeur), comme neige.ts.
  * ========================================================================== */
 import type { MondeId, TypeId } from './index';
+import { JUNGLE, TEXTES_JUNGLE } from './jungle';
 import { TEXTES_VOLCAN, VOLCAN } from './volcan';
 
 /** Les mondes ouverts qui suivent la règle commune, dans l'ordre où ils s'ouvrent. */
-export const MONDES_AVENTURE_IDS = ['volcan'] as const satisfies readonly MondeId[];
+export const MONDES_AVENTURE_IDS = ['volcan', 'jungle'] as const satisfies readonly MondeId[];
 export type MondeAventureId = (typeof MONDES_AVENTURE_IDS)[number];
+
+/**
+ * Où est le portail de chaque monde : à la ferme, ou dans un autre monde (les quatre côtés de la
+ * ferme sont pris). Le Mont Braise est un carrefour : la Jungle à sa gauche.
+ */
+export const PORTAIL_DANS: Readonly<Record<MondeAventureId, 'ferme' | MondeAventureId>> = {
+  volcan: 'ferme',
+  jungle: 'volcan',
+};
 
 export interface ReglageMonde {
   monde: MondeId;
@@ -39,7 +49,7 @@ export interface ReglageMonde {
     type: TypeId;
     /** Adoptions (au total) avant que son repaire s'ouvre. */
     adoptesAvant: number;
-    /** Il rejoint la ferme quand son défi est gagné. */
+    /** Il rejoint la ferme quand son défi est gagné ; faux : il y vit déjà, il gagne son pouvoir. */
     rejoint: boolean;
   };
   recompenses: {
@@ -95,10 +105,14 @@ export interface TextesMonde {
   carnet: { cadenasNiveau: string; indiceSauvage: string; indiceHeros: string };
 }
 
-export const MONDES: Readonly<Record<MondeAventureId, ReglageMonde>> = { volcan: VOLCAN };
+export const MONDES: Readonly<Record<MondeAventureId, ReglageMonde>> = {
+  volcan: VOLCAN,
+  jungle: JUNGLE,
+};
 
 export const TEXTES_MONDES: Readonly<Record<MondeAventureId, TextesMonde>> = {
   volcan: TEXTES_VOLCAN,
+  jungle: TEXTES_JUNGLE,
 };
 
 export const estMondeAventure = (id: string): id is MondeAventureId =>
