@@ -504,6 +504,9 @@ dl {
 .train:not(:disabled) .rond {
   background-image: url('./menus/images/vue-train.webp');
 }
+.pirates:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-pirates.webp');
+}
 .niveau[aria-pressed='true'] .rond {
   box-shadow:
     inset 0 0 0 5px var(--feu-clair),

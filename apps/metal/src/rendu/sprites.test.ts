@@ -5,6 +5,7 @@ import { avancer, creerMonde, ENNEMIS, NIVEAUX, RIEN, type TypeEnnemi } from '..
 import commune from './atlas.json';
 import frigo from './frigo.json';
 import grotte from './grotte.json';
+import pirates from './pirates.json';
 import serre from './serre.json';
 import train from './train.json';
 import volcan from './volcan.json';
@@ -31,7 +32,9 @@ describe('les dessins d’un niveau', () => {
   });
 
   it('un nom ne désigne qu’un seul dessin', () => {
-    const noms = [commune, serre, grotte, frigo, volcan, train].flatMap((f) => Object.keys(f));
+    const noms = [commune, serre, grotte, frigo, volcan, train, pirates].flatMap((f) =>
+      Object.keys(f),
+    );
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
 
@@ -40,6 +43,8 @@ describe('les dessins d’un niveau', () => {
     const noms: NomSprite[] = [
       ...[...t.lointains, ...t.milieu, ...t.proche, ...t.avant].map((o) => o.nom),
       ...[t.sol.nom, t.passerelle.nom, t.barricade],
+      ...(NIVEAUX[niveau]!.wagons ? [t.wagon] : []),
+      ...(NIVEAUX[niveau]!.stalactites ? [t.pendu] : []),
     ];
     const chargees = feuillesDe(niveau);
     expect(noms.filter((n) => !chargees.has(feuilleDe(n)))).toEqual([]);
@@ -70,6 +75,7 @@ describe('les dessins d’un niveau', () => {
         ...frigo,
         ...volcan,
         ...train,
+        ...pirates,
       }).find((n) => n.startsWith(`${type}-`));
       expect(chargees).toContain(feuilleDe(nom as NomSprite));
     }

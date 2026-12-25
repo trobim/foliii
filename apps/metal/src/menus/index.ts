@@ -60,6 +60,10 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
     phrase: 'Le train fou file dans le désert. Cours sur les toits, et baisse les oreilles !',
     fini: 'Loco-patate en frites',
   },
+  pirates: {
+    phrase: 'Des pirates ont volé tout le maïs ! Saute de pont en pont, et gare au crochet.',
+    fini: 'Poireau en vinaigrette',
+  },
 };
 
 export const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
@@ -173,7 +177,7 @@ export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): stri
 /** Un moment de l'histoire, au lieu de l'arme, quand son boss tombe pour la première fois. */
 export const FINS: Partial<Record<NiveauMetal, string>> = {
   volcan: 'Le Roi est cuit, bravo ! Mais au loin, un train siffle…',
-  train: 'Terminus ! La suite du voyage arrive bientôt.',
+  pirates: 'Le maïs est sauvé ! La suite du voyage arrive bientôt.',
 };
 
 /** Ce que gagne le héros quand il bat un boss pour la première fois. */
