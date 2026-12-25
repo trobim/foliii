@@ -19,6 +19,7 @@
 import { ACHATS, CONSTRUCTIONS, type AchatId } from './marche';
 import { CACHE_CACHE } from './cacheCache';
 import { NEIGE } from './neige';
+import { ESPACE } from './espace';
 import { JUNGLE } from './jungle';
 import { VOLCAN } from './volcan';
 
@@ -241,6 +242,7 @@ export const NOUVEAUTES_IDS = [
   'neige',
   'volcan',
   'jungle',
+  'espace',
 ] as const;
 export type IdNouveau = (typeof NOUVEAUTES_IDS)[number];
 
@@ -435,6 +437,18 @@ export const NOUVEAUTES: readonly CarteNouveau[] = [
     ],
     bouton: 'Voir',
     declencheur: { genre: 'niveau', niveau: JUNGLE.niveauDeblocage },
+    cible: scene('portailVolcan'),
+  },
+  {
+    id: 'espace',
+    titre: 'Nouveau : la Baie des Comètes !',
+    lignes: [
+      'Le portail de l’Espace est au Mont Braise.',
+      'Suis les Comète de planète en planète.',
+      'Popcorn rêve d’y apprendre à voler.',
+    ],
+    bouton: 'Voir',
+    declencheur: { genre: 'niveau', niveau: ESPACE.niveauDeblocage },
     cible: scene('portailVolcan'),
   },
 ];
@@ -633,7 +647,7 @@ export const GUIDE: readonly TuileGuide[] = [
         lignes: [
           `Niveau ${VOLCAN.niveauDeblocage} : le Volcan. Mimou t’y attend.`,
           `Niveau ${JUNGLE.niveauDeblocage} : la Jungle, par le Volcan.`,
-          'L’Espace dort encore…',
+          `Niveau ${ESPACE.niveauDeblocage} : l’Espace, par le Volcan aussi.`,
         ],
       },
     ],

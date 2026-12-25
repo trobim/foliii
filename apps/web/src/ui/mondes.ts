@@ -22,6 +22,7 @@ import { remplir } from './textes';
 export const EMBLEMES: Readonly<Record<MondeAventureId, string>> = {
   volcan: '🔥',
   jungle: '🍃',
+  espace: '⭐',
 };
 
 /** Les portails posés dans un lieu : à la ferme, ou dans un monde carrefour (Mont Braise). */

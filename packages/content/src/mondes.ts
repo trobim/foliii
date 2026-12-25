@@ -15,20 +15,27 @@
  * Ce fichier n'importe que des types de ./index (pas de valeur), comme neige.ts.
  * ========================================================================== */
 import type { MondeId, TypeId } from './index';
+import { ESPACE, TEXTES_ESPACE } from './espace';
 import { JUNGLE, TEXTES_JUNGLE } from './jungle';
 import { TEXTES_VOLCAN, VOLCAN } from './volcan';
 
 /** Les mondes ouverts qui suivent la règle commune, dans l'ordre où ils s'ouvrent. */
-export const MONDES_AVENTURE_IDS = ['volcan', 'jungle'] as const satisfies readonly MondeId[];
+export const MONDES_AVENTURE_IDS = [
+  'volcan',
+  'jungle',
+  'espace',
+] as const satisfies readonly MondeId[];
 export type MondeAventureId = (typeof MONDES_AVENTURE_IDS)[number];
 
 /**
  * Où est le portail de chaque monde : à la ferme, ou dans un autre monde (les quatre côtés de la
- * ferme sont pris). Le Mont Braise est un carrefour : la Jungle à sa gauche.
+ * ferme sont pris). Le Mont Braise est un carrefour : la Jungle à sa gauche, l'Espace à sa
+ * droite.
  */
 export const PORTAIL_DANS: Readonly<Record<MondeAventureId, 'ferme' | MondeAventureId>> = {
   volcan: 'ferme',
   jungle: 'volcan',
+  espace: 'volcan',
 };
 
 export interface ReglageMonde {
@@ -108,11 +115,13 @@ export interface TextesMonde {
 export const MONDES: Readonly<Record<MondeAventureId, ReglageMonde>> = {
   volcan: VOLCAN,
   jungle: JUNGLE,
+  espace: ESPACE,
 };
 
 export const TEXTES_MONDES: Readonly<Record<MondeAventureId, TextesMonde>> = {
   volcan: TEXTES_VOLCAN,
   jungle: TEXTES_JUNGLE,
+  espace: TEXTES_ESPACE,
 };
 
 export const estMondeAventure = (id: string): id is MondeAventureId =>

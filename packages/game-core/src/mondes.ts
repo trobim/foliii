@@ -34,7 +34,7 @@ import type {
 } from './types';
 
 /** Flux de hasard de chaque monde (voir `hasardNumero` ; 1 à 7 sont déjà pris). Ne change jamais. */
-const FLUX: Readonly<Record<MondeAventureId, number>> = { volcan: 11, jungle: 12 };
+const FLUX: Readonly<Record<MondeAventureId, number>> = { volcan: 11, jungle: 12, espace: 13 };
 
 const msg = (
   monde: MondeAventureId,
@@ -456,7 +456,7 @@ export function etatMonde(ferme: Ferme, monde: MondeAventureId, maintenant: numb
   };
 }
 
-/** Ce héros a gagné son pouvoir dans son monde (Chocolat : des fleurs sous ses pas). */
+/** Ce héros a gagné son pouvoir dans son monde (Chocolat : des fleurs sous ses pas ; Popcorn : il vole). */
 export const aSonPouvoir = (ferme: Ferme, type: TypeId): boolean =>
   MONDES_AVENTURE_IDS.some(
     (id) =>

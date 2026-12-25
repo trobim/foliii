@@ -5978,6 +5978,11 @@ body,
   --bord: #86c46a;
 }
 
+.porte-espace {
+  --fond: #e6defb;
+  --bord: #a18be0;
+}
+
 .menu-porte.fantome {
   transform-origin: 50% 50%;
 }
@@ -6001,6 +6006,10 @@ body,
 /* Vers le Val Liane : une brume verte et des feuilles. */
 .voyage-jungle {
   background: radial-gradient(circle at 50% 45%, #f8fff2 0 35%, #d3f0cf 70%, #9ad9b4);
+}
+
+.voyage-espace {
+  background: radial-gradient(circle at 50% 45%, #fbf7ff 0 35%, #d9ccf7 70%, #a28be0);
 }
 
 @keyframes voyage-neige {
@@ -6162,6 +6171,10 @@ body,
 
 .voile-jungle {
   background: rgba(190, 232, 196, 0.6);
+}
+
+.voile-espace {
+  background: rgba(206, 192, 244, 0.6);
 }
 
 /* Le pouvoir gagné par un héros qui vit déjà à la ferme (Chocolat). */

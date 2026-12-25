@@ -41,6 +41,7 @@ export * from './aventureNeige';
 export * from './mondes';
 export * from './volcan';
 export * from './jungle';
+export * from './espace';
 
 export * from './hybrides';
 import { RECETTES_HYBRIDES, TYPES_HYBRIDES } from './hybrides';
