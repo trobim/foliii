@@ -54,7 +54,7 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   canonnier: ['#e2b8f0', '#ffe9b8', '#c98ad8', '#9aa6b4'],
   capitaine: ['#8be04a', '#fff6dc', '#d3f58a', '#ffb84d'],
   zombie: ['#ff8a2e', '#ffc23e', '#ffe08a', '#8be04a'],
-  vampire: ['#fff6dc', '#d8c2f0', '#ffe9b8', '#b48ae0'],
+  vampire: ['#b48ae0', '#f3ecc0', '#8f63c4', '#e2f0a0'],
   follet: ['#8ae8ff', '#e8ffff', '#4fb8e8', '#e2b8f0'],
   fantome: ['#e8ffff', '#a8e4f0', '#fff6dc', '#8ab8e0'],
 };

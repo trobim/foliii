@@ -1194,6 +1194,65 @@ describe('le marais', () => {
     expect(e.vie).toBeLessThan(vie);
   });
 
+  it('le lance-follets ne vise pas un légume déjà sorti de l’écran', () => {
+    const m = monde('popcorn', VASE);
+    m.camera = 400;
+    m.joueur.x = 440;
+    m.joueur.invincible = 999;
+    ajouterEnnemi(m, 'pois', 380, SOL);
+    const e = ajouterEnnemi(m, 'navet', 640, SOL);
+    m.joueur.fusil = 'follets';
+    m.joueur.resteFusil = DUREE_FUSIL;
+    jouer(m, { tir: true }, 60);
+    expect(e.vie).toBeLessThan(e.vieMax / 2);
+  });
+
+  it('la vampire dort, se réveille quand on approche, et son plongeon s’évite en courant', () => {
+    const m = monde('popcorn', VASE);
+    m.joueur.x = 200;
+    const e = ajouterEnnemi(m, 'vampire', 500, 100);
+    jouer(m, {}, 60);
+    expect(e.etat).toBe('dort');
+    let coups = 0;
+    for (let i = 0; i < 100; i++) {
+      jouer(m, { droite: true }, 1);
+      coups += pas(m);
+    }
+    expect(e.etat).not.toBe('dort');
+    expect(coups).toBe(0);
+  });
+
+  it('le cri du Spectre : en haut on reste debout, en bas on saute, sans prendre le suivant', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const)
+      for (const recul of [120, 240, 400]) {
+        const m = creerMonde(heros, { niveau: MARAIS, reprise: 5, largeurVue: 640 });
+        m.apparitionsFaites = 999;
+        m.arenesFaites = 999;
+        m.niveau = { ...MARAIS, longueur: MARAIS.reprises[5]! + 700 };
+        m.camera = MARAIS.reprises[5]!;
+        const e = ajouterEnnemi(m, 'fantome', m.camera + m.largeurVue - 78, SOL);
+        m.joueur.x = e.x - recul;
+        e.etat = 'rugit';
+        let cris = 0;
+        for (let i = 0; i < 300; i++) {
+          const onde = m.tirs.find((t) => t.type === 'onde' && t.x > m.joueur.x);
+          jouer(m, { saut: onde !== undefined && onde.x - m.joueur.x < 48 }, 1);
+          cris += m.evenements.filter((x) => x.type === 'hurle').length;
+          expect(pas(m), `${heros} à ${recul}`).toBe(0);
+        }
+        expect(cris).toBeGreaterThan(1);
+      }
+  });
+
+  it('à la victoire, même les citrouilles encore enterrées finissent en purée', () => {
+    const m = monde('popcorn', VASE);
+    const z = ajouterEnnemi(m, 'zombie', 600, SOL);
+    const e = ajouterEnnemi(m, 'fantome', 400, SOL);
+    e.etat = 'attente';
+    frapper(m, e, 9999);
+    expect(z.vie).toBeLessThanOrEqual(0);
+  });
+
   it('le Spectre d’Ail s’arrête au-dessus de sa cible assez longtemps pour qu’on s’écarte', () => {
     const m = creerMonde('chocolat', { niveau: MARAIS, reprise: 5, graine: 3 });
     let e = m.ennemis.find((x) => x.type === 'fantome');

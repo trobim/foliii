@@ -533,7 +533,12 @@ export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void 
   if (ENNEMIS[e.type].boss) {
     m.fin = 1;
     m.tirs = [];
-    for (const autre of m.ennemis) if (autre !== e) frapper(m, autre, 999, false);
+    for (const autre of m.ennemis) {
+      if (autre === e) continue;
+      // Même ceux qui attendaient sous la terre.
+      if (autre.etat === 'enterre') autre.etat = 'marche';
+      frapper(m, autre, 999, false);
+    }
     m.evenements.push({ type: 'victoire' });
     return;
   }
@@ -835,7 +840,8 @@ function plusProche(m: Monde, t: Tir): Ennemi | undefined {
   let [proche, d]: [Ennemi | undefined, number] = [undefined, FOLLETS.portee];
   for (const e of m.ennemis) {
     const l = Math.hypot(e.x - t.x, e.y - 20 - t.y);
-    if (e.vie > 0 && !absent(e) && e.x < m.camera + m.largeurVue && l < d) [proche, d] = [e, l];
+    const vu = e.x > m.camera && e.x < m.camera + m.largeurVue;
+    if (e.vie > 0 && !absent(e) && vu && l < d) [proche, d] = [e, l];
   }
   return proche;
 }

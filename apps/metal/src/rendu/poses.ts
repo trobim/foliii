@@ -1,11 +1,12 @@
 import type { Ennemi, TypeEnnemi } from '../regles';
-import { CANONNIER, FOLLET } from '../regles';
+import { CANONNIER, ENNEMIS, FOLLET } from '../regles';
 import type { OptionsSprite } from './sprites';
 
 /** Ce qui change dans le dessin d'un légume : sa pose, et un tremblement avant d'attaquer. */
 export interface Pose {
   pose: string;
   dx?: number;
+  dy?: number;
 }
 const tremble = (e: Ennemi, force = 1): number => (e.t % 4 < 2 ? force : -force);
 const pas = (e: Ennemi, rythme = 7): string => (Math.floor(e.t / rythme) % 2 ? 'b' : 'a');
@@ -42,8 +43,9 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
   vampire(e, o) {
     if (e.etat === 'dort') {
       // Pendue la tête en bas, les ailes repliées.
+      // Retournée autour de ses pattes, elle remonte d'autant pour rester dans sa boîte.
       o.echelleY = -1;
-      return { pose: 'attaque' };
+      return { pose: 'attaque', dy: -ENNEMIS.vampire.h - 6 };
     }
     if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
     return { pose: e.etat === 'bond' ? 'attaque' : pas(e, 6) };

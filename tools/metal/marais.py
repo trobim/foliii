@@ -54,7 +54,9 @@ cadres(
     96,
 )
 teinter(["avant-roseaux", "avant-racines", "avant-barriere"], 0.6)
-nettoyer("champi-bleu", "arbre-visage", "hutte", "gousse")
+# La lueur de la lanterne, collée au chapeau.
+sprites["champi-bleu"][0][36:64, 66:] = 0
+nettoyer("arbre-penche", "grille", "champi-bleu", "arbre-visage", "hutte", "gousse")
 centrer("gousse", "flammeche")
 sprites["foret-morte"] = (bande("W3-loin", 0.36, 64), 0, 0)
 teinter(["foret-morte"], 0.7, (12, 34, 52))

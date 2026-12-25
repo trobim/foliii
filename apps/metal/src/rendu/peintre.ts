@@ -8,6 +8,7 @@ import {
   BROCOLOSSE,
   CAPITAINE,
   CHARBON,
+  CIME,
   CHAUFFEUR,
   COULEE,
   DRAISINE,
@@ -1133,7 +1134,7 @@ export class Peintre {
     if (e.type === 'fantome') return this.fantome(e);
     if (POSES_BOSS[e.type]) return this.boss(e, POSES_BOSS[e.type]!);
     const vole = ['piment', 'ail', 'vampire', 'follet'].includes(e.type) || e.etat === 'balance';
-    this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
+    this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= CIME && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
     const o: OptionsSprite = { retourne: e.dir < 0, teinte: e.touche > 3 ? 'blanc' : 'normal' };
     let x = e.x;
@@ -1141,6 +1142,12 @@ export class Peintre {
     if (monde2) {
       pose = monde2.pose;
       x += monde2.dx ?? 0;
+      saut -= monde2.dy ?? 0;
+      if (e.type === 'vampire' && e.etat === 'dort') {
+        // Pendue à une liane.
+        this.ctx.fillStyle = '#24381c';
+        this.ctx.fillRect(Math.round(e.x) - 1, 0, 3, e.y - ENNEMIS.vampire.h);
+      }
       if (e.etat === 'balance') this.corde(e);
     } else if (e.type === 'pois') pose = e.etat !== 'canon' ? 'a' : e.t > 26 ? 'attaque' : 'b';
     else if (e.type === 'oignon') pose = e.etat !== 'lance' ? 'a' : e.t > 32 ? 'attaque' : 'b';
@@ -1268,7 +1275,7 @@ export class Peintre {
     const { efface, suit } = FANTOME;
     if (e.y < 0) {
       // Son ombre suit le héros, puis se fige : c'est là qu'il va tomber.
-      const fige = e.t > efface + suit;
+      const fige = e.etat === 'tombe' || e.t > efface + suit;
       this.ombre(e.x, fige ? 96 : 50);
       if (fige) this.repere(e.x, e.t);
       return;
