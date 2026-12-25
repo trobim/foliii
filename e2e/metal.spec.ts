@@ -306,11 +306,15 @@ test('Popcorn Metal : les records entre amis, au total et par niveau', async ({ 
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
 });
 
-test('Popcorn Metal : dessins introuvables, on peut réessayer', async ({ page }) => {
-  await page.route(/\/atlas-[^/]*\.png$/, (route) => route.abort());
-  await page.reload();
-  await expect(page.getByText('Le jeu n’arrive pas')).toBeVisible();
-  await page.unroute(/\/atlas-[^/]*\.png$/);
-  await bouton(page, 'Réessayer').click();
-  await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
+test.describe('Sans rien de gardé sur l’appareil', () => {
+  // Le service worker rendrait les dessins qu'on fait semblant de perdre.
+  test.use({ serviceWorkers: 'block' });
+  test('Popcorn Metal : dessins introuvables, on peut réessayer', async ({ page }) => {
+    await page.route(/\/atlas-[^/]*\.png$/, (route) => route.abort());
+    await page.reload();
+    await expect(page.getByText('Le jeu n’arrive pas')).toBeVisible();
+    await page.unroute(/\/atlas-[^/]*\.png$/);
+    await bouton(page, 'Réessayer').click();
+    await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
+  });
 });
