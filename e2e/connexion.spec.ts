@@ -87,7 +87,7 @@ async function fauxServeur(page: Page) {
 
 const connexion = (page: Page) => page.getByRole('dialog', { name: 'Connexion' });
 const choix = (page: Page) => page.getByTestId('choix-jeu');
-const jouerFerme = (page: Page) => page.getByRole('link', { name: 'Jouer : Popcorn Farm' });
+const jouerFerme = (page: Page) => page.getByRole('link', { name: /^Jouer : Popcorn Farm/ });
 
 /** Page des jeux : l'avatar du joueur, puis « Se déconnecter ». */
 async function seDeconnecter(page: Page) {
@@ -175,7 +175,6 @@ test('@fumee connexion obligatoire, puis choix du jeu, puis la ferme', async ({ 
   await expect(connexion(page)).toBeHidden();
   await expect(choix(page)).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Foliii' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Prochain jeu : bientôt' })).toHaveCount(1);
   await page.screenshot({ path: 'test-results/choix-jeu.png' });
   // Page légère : aucun modèle 3D n'est demandé avant de choisir la ferme.
   expect(demandes.filter((u) => u.includes('/modeles/'))).toEqual([]);
@@ -380,6 +379,47 @@ test('ton avis depuis la page des jeux : humeur, jeu, texte, puis merci @fumee',
   await expect(carte).toBeHidden();
 });
 
+test('page des jeux : niveaux, « Nouveau ! » et cartes au milieu @fumee', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.route('**/api/champions', (r) =>
+    r.fulfill({
+      json: {
+        lignes: [{ pseudo: 'Trobim', moi: true, niveaux: { farm: 22, metal: 4, pop: 0 } }],
+      },
+    }),
+  );
+  await page.goto('/?saison=hiver&moment=jour');
+
+  // Dans le coin de la carte : le niveau où l'on en est, rien pour un jeu pas commencé.
+  await expect(page.getByRole('link', { name: 'Jouer : Popcorn Farm, niveau 23' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Jouer : Popcorn Pop', exact: true })).toBeVisible();
+  // Rien ne dépasse, les cartes sont au milieu, et les cochons d'Inde restent dessous.
+  await page.getByRole('button', { name: 'Caresser Chocolat' }).click();
+  const tient = await page.evaluate(() => {
+    const boite = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+    const portail = document.querySelector('.portail')!;
+    const jeux = boite('.portail-jeux');
+    return {
+      large: portail.scrollWidth <= portail.clientWidth,
+      milieu: Math.abs((jeux.top + jeux.bottom) / 2 - window.innerHeight / 2) <= 8,
+      dessous:
+        boite('.cochon-popcorn').top >= jeux.bottom &&
+        boite('.cochon-popcorn').bottom <= window.innerHeight,
+    };
+  });
+  expect(tient).toEqual({ large: true, milieu: true, dessous: true });
+  await page.screenshot({ path: 'test-results/page-des-jeux.png' });
+
+  // « Nouveau ! » s'en va dès qu'on est entré dans le jeu.
+  const metal = page.getByRole('link', { name: /^Jouer : Popcorn Metal/ });
+  await expect(metal).toHaveAccessibleName(/Nouveau/);
+  await metal.click();
+  await expect(page).toHaveURL(/\/metal\//);
+  await page.goto('/');
+  await expect(metal).not.toHaveAccessibleName(/Nouveau/);
+});
+
 test('champions : la course de tous les jeux entre amis', async ({ page }) => {
   await fauxServeur(page);
   await dejaConnecte(page);
@@ -404,10 +444,10 @@ test('champions : la course de tous les jeux entre amis', async ({ page }) => {
 test('champions : panne puis « Réessayer », et joueur sans copain', async ({ page }) => {
   await fauxServeur(page);
   await dejaConnecte(page);
-  let demandes = 0;
+  // La page le demande aussi pour ses pastilles : la panne dure jusqu'à « Réessayer ».
+  let panne = true;
   await page.route('**/api/champions', (r) => {
-    demandes += 1;
-    if (demandes === 1) return r.fulfill({ status: 500, json: { erreur: 'interne' } });
+    if (panne) return r.fulfill({ status: 500, json: { erreur: 'interne' } });
     const moi = { pseudo: 'Trobim', moi: true, niveaux: { farm: 1, metal: 0, pop: 0 } };
     return r.fulfill({ json: { lignes: [moi] } });
   });
@@ -415,6 +455,7 @@ test('champions : panne puis « Réessayer », et joueur sans copain', async ({ 
   await page.getByRole('button', { name: 'Champions', exact: true }).click();
   const course = page.getByRole('dialog', { name: 'Champions' });
   await expect(course.getByRole('alert')).toBeVisible();
+  panne = false;
   await course.getByRole('button', { name: 'Réessayer', exact: true }).click();
   await expect(course).toContainText('Ajoute des copains dans Popcorn Farm');
   await expect(course.getByRole('alert')).toHaveCount(0);

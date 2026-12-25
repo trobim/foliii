@@ -210,8 +210,13 @@ function ouvrir(
         `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}"${b.partir ? ' data-partir' : ''}>${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
     )
     .join('')}</div>`;
-  if (!fenetre.open) fenetre.showModal();
+  if (!fenetre.open) poser();
   (fenetre.querySelector<HTMLElement>('.gros') ?? fenetre.querySelector('button'))?.focus();
+}
+/** Debout, la fenêtre cachée ne bloque pas la page : « Changer de jeu » doit répondre. */
+function poser(): void {
+  if (debout.matches) fenetre.show();
+  else fenetre.showModal();
 }
 function fermer(): void {
   if (fenetre.open) fenetre.close();
@@ -407,7 +412,7 @@ document.addEventListener('click', (e) => {
 });
 /** Au doigt, un toucher cache les barres du navigateur, comme dans Popcorn Metal. */
 function pleinEcran(e: PointerEvent): void {
-  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  if (e.pointerType !== 'touch' || document.fullscreenElement || debout.matches) return;
   // On quitte le jeu : inutile de faire clignoter l'écran.
   if ((e.target as Element).closest('[data-partir]')) return;
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
@@ -420,7 +425,18 @@ function arreter(): void {
 }
 // La même règle que #tourner dans style.css : téléphone debout, le jeu est caché.
 const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
-debout.addEventListener('change', () => debout.matches && arreter());
+debout.addEventListener('change', () => {
+  if (fenetre.open) {
+    fenetre.close();
+    poser();
+  } else if (debout.matches) arreter();
+});
+/** Le geste retour du téléphone sort du plein écran : on montre alors par où partir. */
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement || document.hidden || debout.matches) return;
+  if (niveau) arreter();
+  else if (!fenetre.open && !$('#carte').hidden) menu();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) arreter();
   if (!document.hidden) void compte.synchroniser();

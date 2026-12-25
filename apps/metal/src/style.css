@@ -232,6 +232,12 @@ dl {
   min-width: clamp(230px, 32vw, 340px);
   min-height: clamp(46px, 12.5vh, 72px);
 }
+/* Très bas (barres du navigateur) : le panneau laisse la flèche tranquille. */
+@media (max-height: 380px) {
+  .panneau {
+    margin-left: 62px;
+  }
+}
 /* Cadres d'acier : parties et héros. Celui qui est choisi chauffe. */
 .cadre {
   display: flex;
@@ -1056,7 +1062,9 @@ dl {
   inset: 0;
   z-index: 10;
   display: none;
-  place-items: center;
+  gap: 28px;
+  align-content: center;
+  justify-items: center;
   padding: 30px;
   background: var(--noir);
   text-align: center;
@@ -1065,6 +1073,16 @@ dl {
   #tourner {
     display: grid;
   }
+}
+
+#tourner .plaque {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px 18px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 /* La difficulté : un, deux ou trois piments. */
