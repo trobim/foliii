@@ -336,10 +336,27 @@ export class Sons {
           this.dernierTir = t;
           this.onde('triangle', 520 + Math.random() * 200, 150, t, 0.05, 0.28, s);
           this.souffle(t, 0.04, 2600, 0.22, s);
+        } else if (e.heros === 'mimou') {
+          // Le souffle continu du chalumeau.
+          if (t - this.dernierTir < 0.09) return;
+          this.dernierTir = t;
+          this.souffle(t, 0.2, 900, 0.3, s, 'bandpass', 360);
+        } else if (e.heros === 'poupi') {
+          // « Pouf » : une boule bien tassée.
+          this.onde('sine', 420, 120, t, 0.12, 0.36, s);
+          this.souffle(t, 0.1, 5200, 0.22, s, 'highpass');
         } else {
           this.souffle(t, 0.32, 900, 0.7, s, 'bandpass', 260);
           this.onde('sawtooth', 170, 50, t, 0.2, 0.22, s);
         }
+        break;
+      case 'elan':
+        if (e.heros === 'mimou') this.souffle(t, 0.4, 500, 0.8, s, 'bandpass', 1900);
+        else this.souffle(t, 0.5, 6400, 0.4, s, 'highpass', 2400);
+        break;
+      case 'gele':
+        for (let i = 0; i < 3; i++)
+          this.onde('sine', 1500 + i * 420, 1420 + i * 420, t + i * 0.035, 0.16, 0.12, s);
         break;
       case 'tirEnnemi':
         if (

@@ -18,19 +18,8 @@ import {
   VILLAGEOIS,
   modeleModule,
 } from '@foliii/content';
+import { remplir } from '@foliii/langues';
 import type { Message, Valeurs } from './types';
-
-const CLES: readonly (keyof Valeurs)[] = [
-  'nom',
-  'nom2',
-  'n',
-  'type',
-  'a',
-  'b',
-  'noms',
-  'duree',
-  'etage',
-];
 
 /**
  * Remplit un modèle de TEXTES. Avec une chaîne, remplace `{nom}` (usage J1) ; avec des valeurs,
@@ -38,13 +27,7 @@ const CLES: readonly (keyof Valeurs)[] = [
  */
 export function remplirTexte(modele: string, valeurs?: string | Valeurs): string {
   if (valeurs === undefined) return modele;
-  const v: Valeurs = typeof valeurs === 'string' ? { nom: valeurs } : valeurs;
-  let texte = modele;
-  for (const cle of CLES) {
-    const val = v[cle];
-    if (val !== undefined) texte = texte.replaceAll(`{${cle}}`, String(val));
-  }
-  return texte;
+  return remplir(modele, typeof valeurs === 'string' ? { nom: valeurs } : { ...valeurs });
 }
 
 /** Suit un chemin pointé (`refus.heros`) dans un objet de textes imbriqués. */

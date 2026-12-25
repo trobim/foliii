@@ -57,6 +57,42 @@ export function dessinerFlocon(
   ctx.fillRect(cx - 1, cy - r, 2, r * 2);
 }
 
+/** Une boule de neige, qui tourne sur elle-même. */
+export function dessinerBoule(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  tour: number,
+): void {
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  for (const [couleur, rayon, d] of [
+    ['#1c3a54', r + 1, 0],
+    ['#9fd6f0', r, 0],
+    ['#ffffff', r - 1.5, -0.12 * r],
+  ] as const) {
+    ctx.fillStyle = couleur;
+    for (let i = -Math.floor(rayon); i <= rayon; i++) {
+      const demi = Math.round(Math.sqrt(rayon * rayon - i * i));
+      ctx.fillRect(Math.round(cx - demi + d), Math.round(cy + i + d), demi * 2, 1);
+    }
+  }
+  ctx.fillStyle = '#b8e2f4';
+  for (const [a, k] of [
+    [0, 0.5],
+    [2.2, 0.55],
+    [4.1, 0.35],
+  ] as const) {
+    const c = Math.max(1, Math.round(r / 4));
+    ctx.fillRect(
+      Math.round(cx + Math.cos(a + tour) * r * k),
+      Math.round(cy + Math.sin(a + tour) * r * k),
+      c,
+      c,
+    );
+  }
+}
+
 /** Une onde de guitare : un éclair en arc, qui grandit en filant. */
 export function dessinerAccord(
   ctx: CanvasRenderingContext2D,

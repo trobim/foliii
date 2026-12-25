@@ -19,11 +19,9 @@ async function pageDesJeux(page: Page): Promise<void> {
 test('le profil change la langue de tous les jeux @fumee', async ({ page }) => {
   await pageDesJeux(page);
   await page.getByRole('button', { name: /Essai/ }).click();
-  await expect(page.getByRole('button', { name: 'Français' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: 'Türkçe' }).click();
+  const choix = page.getByRole('combobox', { name: 'Langue' });
+  await expect(choix).toHaveValue('fr');
+  await choix.selectOption('Türkçe');
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
   await page.goto('/farm/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
@@ -33,12 +31,18 @@ test('le profil change la langue de tous les jeux @fumee', async ({ page }) => {
 test.describe('sur un téléphone en anglais', () => {
   test.use({ locale: 'en-US', storageState: ESSAI_SANS_COMPTE });
 
-  for (const jeu of ['farm', 'metal', 'pop', 'guard'])
+  for (const [jeu, mot] of [
+    ['farm', 'Mail'],
+    ['metal', 'NEW'],
+    ['pop', 'Play'],
+    ['guard', 'Play'],
+  ])
     test(`${jeu} s'ouvre en anglais, sans que le navigateur traduise par-dessus`, async ({
       page,
     }) => {
       await page.goto(`/${jeu}/`);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.locator('html')).toHaveAttribute('translate', 'no');
+      await expect(page.getByRole('button', { name: mot, exact: true }).first()).toBeAttached();
     });
 });

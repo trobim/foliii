@@ -1,4 +1,4 @@
-import { NOUVEAUTES, TEXTES_COURRIER, type IdNouveau } from '@foliii/content';
+import { NOUVEAUTES, TEXTES_COURRIER, TYPES, type IdNouveau } from '@foliii/content';
 import type { Evenement } from '@foliii/game-core';
 import type { Stockage } from './sauvegarde';
 import { remplir } from './textes';
@@ -112,8 +112,8 @@ export function entreesDesEvenements(evenements: readonly Evenement[]): Nouvelle
         n: e.bebes.length,
       });
     } else if (e.type === 'nouvellePage') {
-      const type = e.message.valeurs.type;
-      entrees.push({ genre: 'page', type: typeof type === 'string' ? type : e.typeId });
+      // L'identifiant, pas le nom : le journal reste juste si le joueur change de langue.
+      entrees.push({ genre: 'page', type: e.typeId });
     }
   }
   return entrees;
@@ -131,7 +131,7 @@ export function texteEntree(e: EntreeJournal): string {
     case 'adoption':
       return remplir(TC.adoption, { prenom: e.prenom, nom: e.nom });
     case 'page':
-      return remplir(TC.page, { type: e.type });
+      return remplir(TC.page, { type: TYPES.find((x) => x.id === e.type)?.nom ?? e.type });
     case 'nouveaute':
       return remplir(TC.nouveaute, {
         titre: NOUVEAUTES.find((c) => c.id === e.id)?.titre ?? '',

@@ -5,7 +5,7 @@
 
 ## Décision
 
-Toute la plateforme (connexion, page des jeux, Popcorn Farm, Metal, Pop et Guard) se joue en français, anglais, allemand, portugais et turc. La langue se choisit dans le profil, sur la page des jeux.
+Toute la plateforme (connexion, page des jeux, Popcorn Farm, Metal, Pop et Guard) se joue en français, anglais, allemand, portugais et turc. La langue se choisit dans une liste déroulante du profil, sur la page des jeux.
 
 ## Comment
 

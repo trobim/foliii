@@ -1,11 +1,11 @@
 import type { NiveauMetal } from '@foliii/protocol';
 import type { Bonus, Ennemi, Fusil, Monde, Plateforme } from '../regles';
 import {
-  ARME_TENUE,
   avantFlamme,
   avantPresse,
   bouche,
   BARON,
+  BRASIER,
   BROCOLOSSE,
   CAPITAINE,
   CHARBON,
@@ -18,6 +18,8 @@ import {
   ENNEMIS,
   FANTOME,
   FLAMME,
+  fonce,
+  FONCE,
   FRIGO,
   FUSILS,
   GEYSER,
@@ -33,6 +35,7 @@ import {
   SOL,
   STALACTITE,
   TANK,
+  tenue,
   TONNEAU,
   trouverBoss,
   VERRE,
@@ -41,6 +44,7 @@ import type { Objet, Theme } from './decor';
 import { LUEURS, VITESSE_AVANT } from './decor';
 import {
   dessinerAccord,
+  dessinerBoule,
   dessinerCouvercle,
   dessinerFlocon,
   dessinerFusil,
@@ -125,10 +129,12 @@ export class Peintre {
     this.secousse = this.secousse < 0.3 ? 0 : this.secousse * 0.88;
     if (this.flash > 0) this.flash--;
     this.particules.avancer();
+    if (m.joueur.elan > 0) this.particules.trainee(m.joueur);
     this.hud.avancer(m);
     for (const e of m.evenements) {
       this.particules.evenement(e);
       if (e.type === 'explosion') this.secouer(e.rayon / 14);
+      else if (e.type === 'elan') this.particules.elan(e.x, e.y, e.heros === 'mimou');
       else if (e.type === 'tir' && e.heros === 'chocolat' && !e.fusil) this.secouer(1.4);
       else if (e.type === 'aie') this.secouer(4);
       else if (e.type === 'frappe') this.secouer(e.y === SOL ? 6 : 3);
@@ -923,6 +929,19 @@ export class Peintre {
         this.eclairer(t.x, t.y, 40 * e);
         const o = { angle: Math.atan2(t.vy, t.vx), echelleX: e, echelleY: e };
         poser(ctx, p, 'roquette', t.x, t.y, o);
+      } else if (t.type === 'brasier') {
+        const k = t.gros ? 1.9 : 1.15;
+        // Trois langues par tir : le jet reste d'un seul tenant.
+        for (const d of [4, 2, 0])
+          this.langue(
+            t.x - t.vx * d,
+            t.y - t.vy * d,
+            Math.min(1, (t.reste + d) / BRASIER.duree),
+            k,
+          );
+      } else if (t.type === 'boule') {
+        this.eclairer(t.x, t.y, t.gros ? 70 : 34, this.spectre);
+        dessinerBoule(ctx, t.x, t.y, t.gros ? 13 : 6, t.x / 9);
       } else if (t.type === 'pois') {
         this.eclairer(t.x, t.y, 28);
         // Les nôtres sont blancs, comme le popcorn : on ne les confond pas avec ceux des légumes.
@@ -1111,9 +1130,9 @@ export class Peintre {
   }
 
   /** Une bouffée de lance-flammes : blanche au canon, rouge et large au bout. */
-  private langue(x: number, y: number, reste: number): void {
+  private langue(x: number, y: number, reste: number, taille = 1): void {
     const { ctx } = this;
-    const r = Math.round(3 + (1 - reste) * 8);
+    const r = Math.round((3 + (1 - reste) * 8) * taille);
     this.eclairer(x, y, 30 + r * 4);
     ctx.fillStyle = reste > 0.7 ? '#fff6dc' : reste > 0.45 ? '#ffd75e' : '#ff8a24';
     ctx.fillRect(Math.round(x - r), Math.round(y - r / 2), r * 2, r);
@@ -1263,9 +1282,11 @@ export class Peintre {
     const blesse = INVINCIBLE_APRES_COUP - j.invincible;
     if (blesse > 8 && j.invincible > 0 && m.t % 6 < 2) return;
     if (j.bonus > 0) this.eclairer(j.x, j.y - 26, 90 + Math.sin(m.t / 6) * 10);
+    if (fonce(j)) this.eclairer(j.x, j.y - 22, 130);
     const court = j.auSol && Math.abs(j.vx) > 0.4;
     const pas = Math.floor(m.t / 5) % 4;
-    const pose = !j.auSol ? 'saut' : court ? COURSE[pas]! : 'repos';
+    const lance = j.elan > 0 && !(j.heros === 'mimou' && j.elan < FONCE.reste);
+    const pose = lance ? 'elan' : !j.auSol ? 'saut' : court ? COURSE[pas]! : 'repos';
     const respire = !court && j.auSol && m.t % 60 < 30;
     const teinte = blesse >= 0 && blesse <= 8 ? 'blanc' : 'normal';
     const rebond = court && pas % 2 === 1 ? 2 : 0;
@@ -1277,7 +1298,7 @@ export class Peintre {
     // L'arme tourne autour de l'épaule, à l'angle exact du stick, et recule dans son axe.
     const tire = j.depuisTir < 3;
     const recul = tire ? (j.heros === 'chocolat' ? 5 : 2) : 0;
-    const { x, y } = ARME_TENUE[j.heros];
+    const { x, y } = tenue(j);
     const angle = retourne ? -j.visee : j.visee;
     const epaule = {
       x: j.x + (x - Math.cos(j.visee) * recul) * j.dir,
@@ -1286,6 +1307,7 @@ export class Peintre {
     poser(ctx, p, nom('arme'), epaule.x, epaule.y, { retourne, angle, teinte });
     if (!tire) return;
     const canon = bouche(j);
+    if (j.heros === 'poupi' && !j.fusil) return this.eclairer(canon.x, canon.y, 80, this.spectre);
     this.eclairer(canon.x, canon.y, 80);
     poser(ctx, p, 'flamme', canon.x, canon.y, { angle, retourne });
   }
@@ -1492,8 +1514,30 @@ export class Peintre {
     this.ctx.globalAlpha = 1;
   }
 
+  /** Des flammèches dansent sur un légume qui brûle encore. */
+  private feu(e: Ennemi): void {
+    const { ctx } = this;
+    const { l, h } = ENNEMIS[e.type];
+    this.eclairer(e.x, e.y - h / 2, 40 + l);
+    for (let i = 0; i < 4; i++) {
+      const haut = 5 + ((e.feu + i * 7) % 12) / 2;
+      const x = Math.round(e.x + (i - 1.5) * (l / 4));
+      const y = Math.round(e.y - h * (0.45 + (i % 2) * 0.4));
+      for (const [couleur, k] of [
+        ['#ff6a1f', 1],
+        ['#ffc23e', 0.6],
+        ['#fff6dc', 0.3],
+      ] as const) {
+        ctx.fillStyle = couleur;
+        const c = Math.max(1, Math.round(4 * k));
+        ctx.fillRect(x - c, y - Math.round(haut * k), c * 2, Math.round(haut * k));
+      }
+    }
+  }
+
   /** Un légume givré est pris dans un bloc, qui tremble avant de céder. */
   private gel(e: Ennemi): void {
+    if (e.feu > 0) this.feu(e);
     if (e.gele <= 0) return;
     const { ctx } = this;
     const { l, h } = ENNEMIS[e.type];

@@ -19,15 +19,7 @@ import {
 } from './regles';
 import { stockage } from './stockage';
 import { Sons } from './sons';
-import {
-  GARDES_AIDE,
-  MOTS,
-  NOMS,
-  NOUVEAUTES,
-  SURPRISES,
-  VICTOIRES,
-  type Nouveaute,
-} from './textes';
+import { MOTS, NOMS, NOUVEAUTES, SURPRISES, VICTOIRES, type Nouveaute } from './textes';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 /** Essais : ?niveau=27 ouvre ce niveau tout de suite, sans rien sauvegarder ; &robot le joue. */
@@ -196,10 +188,7 @@ let actions: Bouton[] = [];
 /** L'action quand on ferme avec Échap. */
 let echap: () => void = fermer;
 
-/**
- * `croix` : une croix en haut à droite, qui ferme tout ; et, si `quitter` mène à une autre fenêtre,
- * une flèche en haut à gauche pour y revenir (même règle que la ferme et Popcorn Pop).
- */
+/** `croix` : une croix en haut à droite, qui ferme (même règle que la ferme et Popcorn Pop). */
 function ouvrir(
   html: string,
   boutons: Bouton[],
@@ -209,7 +198,7 @@ function ouvrir(
   actions = boutons;
   echap = quitter;
   scene.gele = true;
-  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${croix && quitter !== fermer ? `<button type="button" class="rond retour" data-retour aria-label="${MOTS.retour}">${icone('retour')}</button>` : ''}${html}<div class="boutons">${boutons
+  fenetre.innerHTML = `${croix ? `<button type="button" class="rond fermer" data-ferme aria-label="${MOTS.fermer}"><span class="croix"></span></button>` : ''}${html}<div class="boutons">${boutons
     .map(
       (b, i) =>
         `<button type="button" class="${b.gros ? 'gros' : 'petit'}" data-i="${i}"${b.partir ? ' data-partir' : ''}>${b.icone ? icone(b.icone) : ''}${b.mot}</button>`,
@@ -227,7 +216,6 @@ fenetre.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-i]');
   if (b) actions[Number(b.dataset.i)]?.fait();
   else if ((e.target as Element).closest('[data-ferme]')) fermer();
-  else if ((e.target as Element).closest('[data-retour]')) echap();
 });
 fenetre.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -376,7 +364,6 @@ function menu(): void {
   ouvrir(
     `<h2>${MOTS.menu}</h2>${reglages()}`,
     [
-      { mot: MOTS.aide, icone: 'aide', fait: () => aide(0) },
       {
         mot: MOTS.classement,
         icone: 'copains',
@@ -391,33 +378,9 @@ function menu(): void {
     true,
   );
 }
-/** L'aide : une image à toucher par garde ou ennemi. Ceux des niveaux à venir restent une surprise. */
-function aide(k: number): void {
-  const vus = [
-    ...GARDES_AIDE,
-    ...Object.entries(NOUVEAUTES)
-      .filter(([numero]) => Number(numero) <= compte.progression.niveau)
-      .flatMap(([, sujets]) => sujets),
-  ];
-  const { image: dessin, titre, texte } = vus[k]!;
-  ouvrir(
-    `<div class="aide"><div class="lecon">${image(dessin, 'vedette')}<h2>${titre}</h2><p>${texte}</p></div>
-     <div class="sujets">${vus
-       .map(
-         (a, i) =>
-           `<button type="button" data-aide="${i}" aria-label="${a.titre}" aria-pressed="${i === k}">${image(a.image)}</button>`,
-       )
-       .join('')}</div></div>`,
-    [],
-    menu,
-    true,
-  );
-  fenetre.querySelector<HTMLElement>(`[data-aide="${k}"]`)?.focus();
-}
 fenetre.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('[data-son], [data-aide]');
+  const b = (e.target as Element).closest<HTMLElement>('[data-son]');
   if (!b) return;
-  if (b.dataset.aide) return aide(Number(b.dataset.aide));
   const quoi = b.dataset.son as 'son' | 'musique';
   sons.basculer(quoi);
   sons.reveiller();

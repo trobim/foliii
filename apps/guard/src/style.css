@@ -839,36 +839,6 @@ dialog h2 {
 .reglage[aria-checked='false'] .icone {
   opacity: 0.45;
 }
-/* Aide : la leçon en haut, les sujets à toucher en dessous. */
-.lecon {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  min-height: 270px;
-}
-.sujets {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-top: 14px;
-}
-.sujets button {
-  display: grid;
-  place-items: center;
-  height: 60px;
-  padding: 0;
-  background: #fff;
-  border-radius: 18px;
-}
-.sujets button[aria-pressed='true'] {
-  background: #ffe08a;
-  border-color: #f0a01e;
-}
-.sujets img {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-}
 .moisson {
   display: flex;
   justify-content: center;
@@ -911,23 +881,6 @@ dialog h2 {
   .reglage + .reglage {
     border-top: 0;
     border-left: 2px solid var(--creme);
-  }
-  .aide {
-    padding-left: 52px;
-    display: grid;
-    grid-template-columns: 1fr 1.1fr;
-    gap: 16px;
-    align-items: center;
-    padding-right: 52px;
-  }
-  .aide h2 {
-    font-size: 1.3rem;
-  }
-  .lecon {
-    min-height: 0;
-  }
-  .sujets {
-    margin: 0;
   }
   /* Le texte peut prendre deux lignes : l'image lui laisse la place, le bouton reste entier. */
   .vedette {

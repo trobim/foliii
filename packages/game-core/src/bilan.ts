@@ -1,4 +1,5 @@
 import { CARTES_POSTALES, type CartePostale, type CartePostaleId } from '@foliii/content';
+import { t } from '@foliii/langues';
 import { HEURE, MINUTE } from './etat';
 import { arriveeCarte } from './ferme';
 import type { BilanAbsence, Evenement, Ferme, Message, Voyage } from './types';
@@ -8,15 +9,15 @@ const JOUR = 24 * HEURE;
 /** « 12 min », « 3 h », « 2 jours » : le temps passé loin de la ferme, arrondi vers le bas. */
 export function dureeAbsence(ms: number): string {
   const d = Math.max(0, ms);
-  if (d >= 2 * JOUR) return `${Math.floor(d / JOUR)} jours`;
-  if (d >= HEURE) return `${Math.floor(d / HEURE)} h`;
-  return `${Math.max(1, Math.floor(d / MINUTE))} min`;
+  if (d >= 2 * JOUR) return t('{n} jours', { n: Math.floor(d / JOUR) });
+  if (d >= HEURE) return t('{n} h', { n: Math.floor(d / HEURE) });
+  return t('{n} min', { n: Math.max(1, Math.floor(d / MINUTE)) });
 }
 
 /** « Pistache », « Pistache et Nougat », « Pistache, Nougat et Biscotte ». */
 export function joindreNoms(noms: readonly string[]): string {
   if (noms.length <= 1) return noms[0] ?? '';
-  return `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`;
+  return t('{a} et {b}', { a: noms.slice(0, -1).join(', '), b: noms.at(-1) });
 }
 
 const ligne = (cle: Extract<Message, { groupe: 'absence' }>['cle'], valeurs = {}): Message => ({
