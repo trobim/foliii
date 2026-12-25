@@ -26,6 +26,7 @@ import {
   FUSILS,
   FLAMMECHE,
   FOLLETS,
+  ELAN,
   FONCE,
   FRIGO,
   GEL,
@@ -121,6 +122,7 @@ function avancerFin(m: Monde): void {
   } else {
     j.vx = 0;
     j.visee = 0;
+    j.elan = 0;
     tomber(m);
     if (m.fin > DUREE_VICTOIRE) m.phase = 'gagne';
   }
@@ -283,7 +285,7 @@ function sElancer(m: Monde, c: Commande): boolean {
   const j = m.joueur;
   if (j.heros !== 'mimou' && j.heros !== 'poupi') return false;
   if (j.elanFait || j.attenteElan > 0) return false;
-  if (j.vy > 0 && !surUnTrou(m) && solSous(m, j.y) - j.y < ELAN_BAS) return false;
+  if (j.vy > 0 && !surUnTrou(m) && solSous(m, j.y) - j.y < ELAN.bas) return false;
   j.sensElan = c.droite ? 1 : c.gauche ? -1 : j.dir;
   j.elan = j.heros === 'mimou' ? FONCE.duree + FONCE.reste : GLISSE.duree;
   j.elanFait = true;
@@ -294,8 +296,6 @@ function sElancer(m: Monde, c: Commande): boolean {
   m.evenements.push({ type: 'elan', heros: j.heros, x: j.x, y: j.y });
   return true;
 }
-/** Sous cette hauteur, en retombant, un appui sur SAUT attend le sol. */
-const ELAN_BAS = 26;
 
 const surUnTrou = ({ niveau, joueur: j }: Monde): boolean =>
   niveau.boue.some((b) => j.x > b.x - 20 && j.x < b.x + b.l + 20);
@@ -317,7 +317,11 @@ function avancerElan(m: Monde): void {
   for (const e of m.ennemis) {
     const { l, h } = boite(e);
     if (e.vie <= 0 || absent(e) || j.touchesElan.includes(e.id)) continue;
-    if (Math.abs(e.x - j.x) > l / 2 + 22 || e.y < j.y - BOITE_HEROS.h || e.y - h > j.y + 14)
+    if (
+      Math.abs(e.x - j.x) > l / 2 + ELAN.portee ||
+      e.y < j.y - BOITE_HEROS.h ||
+      e.y - h > j.y + ELAN.dessous
+    )
       continue;
     j.touchesElan.push(e.id);
     if (mimou) {

@@ -125,6 +125,10 @@ export const BOULE = { vitesse: 7.4, degats: 3, duree: 80, gravite: 0.13, elan: 
  * touche pendant `duree` pas, puis encore pendant `reste` pas.
  */
 export const FONCE = { vitesse: 7.4, duree: 15, reste: 10, degats: 4, repos: 40, pique: 3 };
+/** Pour les deux. Sous `bas`, en retombant, l'appui attend le sol ; `portee` et `dessous` : ce que l'élan touche autour. */
+export const ELAN = { bas: 26, portee: 22, dessous: 14 };
+/** Quand la glace fond sous Poupi, il rebondit, un instant à l'abri. */
+export const FONTE = { rebond: 5, abri: 45 };
 /** Poupi, lui, plonge et glisse sur le ventre : il passe sous les tirs et givre ce qu'il touche. */
 export const GLISSE = {
   plonge: 6.5,

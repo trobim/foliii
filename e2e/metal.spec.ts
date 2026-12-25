@@ -70,6 +70,13 @@ test('Popcorn Metal : Mimou et Poupi se gagnent, puis se jouent', async ({ page 
   await bouton(page, 'CHOISIR').click();
   await bouton(page, 'JOUER').click();
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+
+  // L'essai n'a rien laissé : ni partie, ni héros ouvert.
+  await page.goto('/metal/');
+  await expect(bouton(page, 'CONTINUER')).toBeHidden();
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, /^POUPI/).click();
+  await expect(page.locator('[data-fait=choisir]')).toBeDisabled();
 });
 
 test('Popcorn Metal : trois parties au plus, et effacer demande une confirmation', async ({

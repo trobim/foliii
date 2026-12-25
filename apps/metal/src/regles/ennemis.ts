@@ -40,6 +40,7 @@ import {
   ENNEMIS,
   EMPEREUR,
   EPI,
+  FONTE,
   GRAVITE,
   GLACON,
   NAVET,
@@ -147,10 +148,22 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   soldat: avancerSoldat,
 };
 
+/** La glace cède sous les pieds de Poupi : un petit bond, jamais une blessure. */
+function fondre({ joueur: j }: Monde, e: Ennemi): void {
+  const { l, h } = boite(e);
+  const dessus = Math.abs(j.x - e.x) < l / 2 + 12 && Math.abs(j.y - (e.y - h - 3)) < 4;
+  if (j.heros !== 'poupi' || !j.auSol || !dessus) return;
+  j.vy = -FONTE.rebond;
+  j.auSol = false;
+  j.sautsFaits = 1;
+  j.invincible = Math.max(j.invincible, FONTE.abri);
+}
+
 export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (e.vie <= 0) return;
   if (e.gele > 0) {
     e.gele--;
+    if (e.gele === 0) fondre(m, e);
     if (e.touche > 0) e.touche--;
     return;
   }

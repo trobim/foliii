@@ -1995,6 +1995,41 @@ describe('Poupi', () => {
     expect(m.joueur.y).toBe(SOL);
   });
 
+  it('la glace qui fond sous ses pieds le fait rebondir, sans le blesser', () => {
+    const m = monde('poupi');
+    const e = ajouterEnnemi(m, 'radis', 160, SOL);
+    e.gele = 60;
+    Object.assign(m.joueur, { x: 160, y: SOL - 70, auSol: false, invincible: 0 });
+    jouer(m, {}, 50);
+    expect(m.joueur.auSol).toBe(true);
+    jouer(m, {}, 12);
+    expect(m.joueur.vy).toBeLessThan(0);
+    jouer(m, { gauche: true }, 40);
+    expect(m.joueur.vie).toBe(HEROS.poupi.vie);
+  });
+
+  it('une bouche d’air ou un champignon arrête sa glissade : il reprend la main', () => {
+    for (const piege of ['souffles', 'ressorts'] as const) {
+      const m = monde('poupi', { ...VIDE, [piege]: [172] });
+      Object.assign(m.joueur, { x: 130, y: SOL - 60, auSol: false, enLair: 30, vy: 0 });
+      jouer(m, { droite: true, saut: true }, 1);
+      expect(m.joueur.elan).toBeGreaterThan(0);
+      for (let i = 0; i < 60 && m.joueur.elan > 0; i++) jouer(m, {}, 1);
+      expect([piege, m.joueur.auSol]).toEqual([piege, false]);
+      const { x } = m.joueur;
+      jouer(m, { gauche: true }, 30);
+      expect(m.joueur.x).toBeLessThan(x);
+    }
+  });
+
+  it('son élan s’arrête quand le niveau est gagné', () => {
+    const m = monde('poupi');
+    m.joueur.elan = 20;
+    m.fin = 1;
+    jouer(m, {}, 1);
+    expect(m.joueur.elan).toBe(0);
+  });
+
   it('ne gèle jamais un boss, mais lui fait mal', () => {
     const m = monde('poupi');
     const tank = ajouterEnnemi(m, 'tank', 260, SOL);

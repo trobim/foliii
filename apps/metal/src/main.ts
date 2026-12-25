@@ -126,8 +126,20 @@ function ouvrirStockage(): Pick<Storage, 'getItem' | 'setItem'> {
     };
   }
 }
-const stockage = ouvrirStockage();
-const parties = new Parties(stockage, (...a) => fetch(...a), Date.now);
+/** À l'essai, on lit les vraies parties mais rien ne s'écrit, ni sur l'appareil ni dans le compte. */
+function pourEssayer(vrai: ReturnType<typeof ouvrirStockage>): typeof vrai {
+  const memoire = new Map<string, string>();
+  return {
+    getItem: (c) => memoire.get(c) ?? vrai.getItem(c),
+    setItem: (c, v) => void memoire.set(c, v),
+  };
+}
+const stockage = BROUILLON ? pourEssayer(ouvrirStockage()) : ouvrirStockage();
+const leFetch: typeof fetch = (quoi, o) =>
+  BROUILLON && (o?.method ?? 'GET') !== 'GET'
+    ? Promise.reject(new TypeError('essai'))
+    : fetch(quoi, o);
+const parties = new Parties(stockage, leFetch, Date.now);
 /** La partie choisie, celle que le jeu fait avancer. */
 let courante: string | null = parties.recente?.id ?? null;
 /** Place demandée pour une partie neuve ; null : la page des héros change la partie choisie. */
@@ -153,6 +165,9 @@ function ouvertAuJoueur(h: Heros): boolean {
     }
   return true;
 }
+/** À la victoire et avant d'effacer une partie : ce qui est gagné le reste. */
+const retenirHeros = (): void =>
+  (Object.keys(PIEDS) as Heros[]).forEach((h) => void ouvertAuJoueur(h));
 let niveauVu: NiveauMetal = 'potager';
 /** La page de la carte : on peut regarder un monde encore fermé. */
 let mondeVu = 0;
@@ -500,6 +515,7 @@ const FAIT: Record<string, (b: HTMLElement) => void> = {
   },
   ouvrir: ouvrirPartie,
   effacer: () => {
+    retenirHeros();
     if (courante) parties.effacer(courante);
     courante = parties.recente?.id ?? null;
     aller('parties');
@@ -725,6 +741,7 @@ function pas(c: Commande): void {
     butin = !BROUILLON && avant !== null && !(niveauVu in avant.niveaux);
     const reussies = avant ? jourDe(avant).reussies : 0;
     avancerPartie((p) => finirMission(finir(p, niveauVu, monde), niveauVu, monde));
+    retenirHeros();
     const apres = partie();
     mission = apres !== null && jourDe(apres).reussies > reussies;
   }
