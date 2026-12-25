@@ -2,208 +2,39 @@
  "contexte": "Art for an original video game: fluffy guinea pigs against an army of mutant vegetables, heavy metal attitude, over the top and funny, suitable for a 10-year-old. No blood, no gore, no humans, no skulls, no brand names, no readable text, no real-world military or political insignia, no existing game characters or logos: everything is an original design.",
  "rendus": [
   {
-   "id": "B7-boss3",
+   "id": "B7-murene",
    "ratio": "4:3",
    "references": [
     "boss.png",
     "W7.png"
    ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. Row 1, the ARTICHOKE SEA TURTLE, a huge sea turtle whose shell is a giant green artichoke with pointed leaves, grumpy old face, big flippers: (1) standing, frowning; (2) head and flippers pulled inside, only the closed artichoke shell with two angry eyes in the dark opening; (3) standing up on its back flippers, shell leaves open like a flower, ready to throw its leaves; (4) defeated upside down on its shell, crossed eyes, popcorn. Row 2, the DAIKON MORAY EEL, a very long thick white daikon radish moray eel with a tuft of green leaves as a crest, sharp teeth and yellow eyes, the back end of its body cut straight because it comes out of a hole: (1) head and neck stretched out horizontally, mouth closed, watching; (2) neck pulled back in an S shape, mouth open, ready to snap; (3) fully stretched straight forward, jaws biting; (4) defeated, limp, tongue out, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. The boss is the DAIKON MORAY EEL: a very long thick smooth white daikon radish used as the body of a moray eel, with thin ring lines like the real root, a big tuft of green daikon leaves on the head as a crest, sharp teeth and angry yellow eyes. Its body always comes from the LEFT edge of the drawing and is cut straight and plain white there. Poses: (1) head and neck raised in a gentle curve, mouth closed, watching; (2) neck pulled back in an S shape, mouth wide open, ready to snap; (3) body stretched perfectly straight and horizontal, very long, jaws wide open, EYES OPEN and angry; (4) body stretched perfectly straight and horizontal, very long, jaws closed; (5) furious, orange glowing eyes, neck raised; (6) defeated, limp on the ground, tongue out, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
   },
   {
-   "id": "B7-boss4",
-   "ratio": "4:3",
-   "references": [
-    "boss.png",
-    "W7.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. Row 1, the GHOST CAPTAIN RUTABAGA, a huge round purple and cream rutabaga, drowned pirate captain, with a torn captain hat, a beard of roots and seaweed, a wooden leg, holding a big rusty ship anchor on a chain: (1) standing, anchor on the shoulder, frowning; (2) spinning the anchor above his head on its chain; (3) anchor smashed on the ground in front of him; (4) defeated, sitting, hat fallen, crossed eyes, popcorn. Row 2, the AUBERGINE WHALE, a gigantic shiny dark violet aubergine whale with the green aubergine cap as its tail end, small angry eyes, wide mouth with white baleen and a studded leather collar: (1) swimming, mouth closed, frowning; (2) mouth wide open, sucking in water; (3) cheeks full, blowhole spouting a jet of white water; (4) defeated upside down, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "B7-boss5",
-   "ratio": "4:3",
-   "references": [
-    "boss.png",
-    "W7.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. The boss is the CELERIAC ANGLERFISH, a deep-sea anglerfish made of a gigantic knobbly beige celeriac root, tangled roots as fins and beard, huge underbite with long crooked teeth, a green celery stalk growing from its forehead like a fishing rod with a glowing golden lamp at the end. Poses: (1) floating, lamp on, frowning; (2) lamp off, only half closed glowing eyes, sneaky smile; (3) mouth enormous, wide open, lunging forward; (4) lamp raised very high and extremely bright, ready to flash; (5) furious, orange glowing eyes, roots spread; (6) defeated, lamp broken, crossed eyes, white popcorn coming out of the top. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "B8-boss3",
+   "id": "B8-maman",
    "ratio": "4:3",
    "references": [
     "boss.png",
     "W8.png"
    ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. Row 1, the RHUBARB RAPTOR CHIEF, a tall fast raptor whose body, neck and legs are long bright red and green rhubarb stalks, with an enormous crinkled green rhubarb leaf as a crest on the head like a big punk haircut and a spiked leather collar: (1) standing, arms crossed, smirking; (2) crouched low, ready to leap; (3) leaping through the air, claws forward; (4) defeated on its back, crest wilted, crossed eyes, popcorn. Row 2, MOTHER SWEET POTATO, a massive round reddish-brown sweet potato dinosaur mother with a beak, small feathered arms of green leaves, a flowery apron and a wooden spoon, protecting her nest: (1) standing, hands on hips, very cross; (2) holding a big spotted egg above her head, ready to throw it; (3) running forward, spoon raised, shouting; (4) defeated, sitting, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. The boss is MOTHER SWEET POTATO: her whole body IS one big fat sweet potato, pointed at both ends, reddish-brown skin with little roots, eyes and dents of the real vegetable, a green sprout with heart-shaped sweet potato leaves on top of her head like a bun, short thick potato arms and dinosaur legs, a short potato tail, a wide toothy dinosaur mouth (NO beak, NO feathers, not a bird), a flowery apron and a wooden spoon. Poses: (1) standing, hands on hips, very cross; (2) holding a big spotted egg above her head, ready to throw it; (3) running forward, spoon raised, shouting; (4) spoon smashed on the ground; (5) furious, red, steam, orange glowing eyes; (6) defeated, sitting, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
   },
   {
-   "id": "B8-boss4",
+   "id": "B8-mammouth",
    "ratio": "4:3",
    "references": [
     "boss.png",
     "W8.png"
    ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. Row 1, the LEEK DIPLODOCUS, a gigantic long-necked dinosaur made of a leek: white thick body and legs, a very long neck turning from white to dark green, dark green leek leaves as a mane and tail, tiny grumpy head: (1) standing, neck up; (2) neck pulled far back, ready to strike; (3) neck slammed down to the ground in front, head at ground level; (4) defeated, lying down, neck in a loose knot, crossed eyes, popcorn. Row 2, the RAINBOW CHARD SPINOSAURUS, a big dark green spinosaurus with a long crocodile snout, whose tall back sail is a fan of huge crinkled swiss chard leaves with bright yellow, orange and red stalks: (1) running A, snout closed; (2) running B, snout wide open biting; (3) roaring, sail fully spread and glowing yellow; (4) defeated on its side, sail torn, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
+   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. The boss is the BLACK RADISH MAMMOTH: its whole body and head are ONE perfectly round giant black radish, like a ball, with rough matt charcoal skin with fine rings, one big slice cut out on the side showing the bright white radish flesh, a huge tuft of long green radish leaves on top, a long thin tapering root as a trunk, two curved white tusks, four short stubby legs, small ears made of radish leaves, a little hair of brown roots under the belly. Cute and funny, NOT a realistic elephant. No written sound effects, no letters. Poses: (1) standing, frowning; (2) trunk raised high, trumpeting; (3) trunk pointing forward and squirting black tar; (4) up on its back legs, ready to stomp; (5) furious, running with tusks low, orange glowing eyes; (6) defeated, sitting, crossed eyes, white popcorn coming out of the top. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
   },
   {
-   "id": "B8-boss5",
-   "ratio": "4:3",
-   "references": [
-    "boss.png",
-    "W8.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. The boss is the BLACK RADISH MAMMOTH, a gigantic round black radish mammoth, rough matt black radish skin with a few cuts showing its white flesh, shaggy brown root hair, a tuft of green radish leaves on its head, two huge curved white tusks, and a long root as a trunk, dripping shiny black tar. Poses: (1) standing, frowning; (2) trunk raised high, trumpeting; (3) trunk forward, squirting black tar; (4) up on its back legs, ready to stomp; (5) furious, charging with tusks low, orange glowing eyes; (6) defeated, sitting, crossed eyes, white popcorn coming out of the top. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "W9-boss2",
-   "ratio": "4:3",
-   "references": [
-    "boss.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Row 1, MASTER ASPARAGUS, an old ninja master who is a very tall green asparagus, purple tip like a pointed hood, long white root beard, black ninja robe, a huge folded steel fan: (1) standing calmly, arms in sleeves; (2) both hands full of throwing stars; (3) dashing forward with the open fan; (4) defeated, sitting bent, crossed eyes, popcorn. Row 2, the CABBAGE HELICOPTER, a gigantic round crinkled green savoy cabbage turned into a police helicopter: cockpit eyes, one big rotor on top, tail rotor, a yellow searchlight and two rocket pods: (1) flying level, frowning; (2) nose down, searchlight on; (3) hatch open below, dropping small round sprouts; (4) defeated, rotor broken, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "W9-boss3",
-   "ratio": "4:3",
-   "references": [
-    "boss.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Row 1, the SUMO ONION, an enormous golden brown onion sumo wrestler with thick legs and arms, dry onion skin, a sprout tied in a top knot and a dark blue sumo belt: (1) standing in sumo stance, frowning; (2) one leg raised very high, ready to stomp; (3) belly forward, both palms pushing, charging; (4) defeated, sitting, crying big tears, crossed eyes, popcorn. Row 2, the PEA POD METRO, a long subway train that is a giant green pea pod: the open side shows five big round angry peas like windows, front of the pod is a train face with two round headlights and a grille of teeth: (1) rolling, frowning; (2) headlights very bright, mouth open; (3) side doors open, one pea jumping out; (4) defeated, derailed and bent, crossed eyes, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "W9-boss4",
-   "ratio": "4:3",
-   "references": [
-    "boss.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. TWO NEW BOSSES, strict side view, facing RIGHT. Exactly 8 poses in 2 rows of 4, same size inside a row, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Row 1, the CARROT DRAGSTER, a very long orange carrot turned into a dragster racing car: pointed tip in front, huge back wheels, small front wheels, chrome exhaust pipes with flames, green leaves flying at the back, an angry face on the front: (1) driving, frowning; (2) front wheels lifted, wheelie, big flames; (3) back hatch open throwing out spare tyres; (4) defeated, wheels falling off, crossed eyes, popcorn. Row 2, the RADISH SPIDER ROBOT, a gigantic round shiny red radish with a white tip and green leaves on top, one big round orange camera eye, on six long articulated steel spider legs: (1) standing, eye half closed; (2) eye wide open and bright yellow, charging a laser; (3) two front legs raised high, ready to stab the ground; (4) defeated, legs collapsed, spring sticking out, crossed eye, popcorn. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "W9-boss5",
-   "ratio": "4:3",
-   "references": [
-    "boss.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. The boss is DJ CAULIFLOWER, a huge white cauliflower head like a giant afro haircut, round sunglasses, big headphones, gold chain, standing behind a DJ deck with two turntables and a tall loudspeaker on each side. Poses: (1) one hand on the headphones, cool; (2) both hands scratching the records; (3) both arms up, loudspeakers bulging and glowing cyan; (4) throwing a vinyl record like a frisbee; (5) furious, sunglasses fallen, orange eyes, loudspeakers smoking; (6) defeated, slumped on the deck, crossed eyes, white popcorn coming out of the top. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "W9-boss",
-   "ratio": "4:3",
-   "references": [
-    "boss.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style, same pixel size and same background as image 1, same world as image 2. One single boss. Strict side view, facing RIGHT. Exactly 6 poses in 2 rows of 3, same character, same size, generously spaced, never touching, nothing cut off by the edges. Each boss is FIRST a real, instantly recognisable vegetable, with its skin, colour, leaves and stem, GIGANTIC, very funny and full of character, and only then a creature or machine. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. The boss is the BRUSSELS SPROUT GIANT ROBOT of image 2: a tall heavy walking robot in the shape of a round green Brussels sprout, with armour plates made like overlapping green sprout leaves, a glass cockpit with a small very angry Brussels sprout pilot inside, two rocket launchers on the shoulders and two big steel fists. Poses: (1) standing, pilot frowning; (2) one fist raised high; (3) fist smashed on the ground in front; (4) rocket launchers open, red rockets ready; (5) furious, armour half torn off, sparks, orange lights; (6) defeated, robot sitting, cockpit open, the pilot dizzy with crossed eyes, white popcorn pouring out. No ground, no scenery, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "W9-ennemis",
-   "ratio": "4:3",
-   "references": [
-    "ennemis.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same style, same pixel size and same background as image 1, but THREE NEW vegetable enemies in the spirit of image 2. Each one is FIRST a real vegetable with its skin, colour, leaves and stem. Strict side view, every character faces RIGHT. Exactly 3 rows of 4 poses, generously spaced, never touching, same size inside a row. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Row 1, a RADISH SPIDER BOT, small round red radish with one camera eye and four steel spider legs: walking A, walking B, crouched with eye bright yellow ready to jump, hit and dizzy with a spring out. Row 2, an ASPARAGUS NINJA, green asparagus with a black mask and scarf: running A, running B, throwing a star in the air, hit and dizzy. Row 3, a BRUSSELS SPROUT DRONE, round green sprout hanging under one small propeller with a tiny lamp: flying A, flying B, looking down with a small bomb held below, hit and dizzy with a broken propeller. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "W9-ennemis2",
-   "ratio": "4:3",
-   "references": [
-    "ennemis.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same style, same pixel size and same background as image 1, but THREE NEW vegetable enemies in the spirit of image 2. Each one is FIRST a real vegetable with its skin, colour, leaves and stem. Strict side view, every character faces RIGHT. Exactly 3 rows of 4 poses, generously spaced, never touching, same size inside a row. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Row 1, a YELLOW BELL PEPPER GUARD, big yellow bell pepper with a helmet and a tall transparent blue shield: walking A behind the shield, walking B behind the shield, shield lowered and stun stick raised with sparks, hit and dizzy with shield broken. Row 2, a LEEK SNIPER, tall thin leek with a hat and a long laser rifle: standing watching, kneeling and aiming, shooting, hit and dizzy. Row 3, a TURNIP ON A HOVERBOARD, white and purple turnip with sunglasses on a floating skateboard with cyan jets: riding A, riding B leaning forward, jumping high with the board, hit and dizzy falling off. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves."
-  },
-  {
-   "id": "W9-fond",
+   "id": "W9-carte2",
    "ratio": "16:9",
    "references": [
-    "W9.png"
+    "W9-carte.png"
    ],
-   "texte": "FAR BACKGROUND, opaque and full frame, for the parallax of a side-scrolling game, same place and palette as image 1: a rainy night over an immense city, deep blue sky with low clouds lit teal from below, countless distant skyscrapers with small cyan and amber windows, fine rain. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Muted, low contrast, so that the action in front stands out. No characters, no flying cars, no foreground objects, no pipes, no fence, no floor, no text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-fond2",
-   "ratio": "16:9",
-   "references": [
-    "W9.png"
-   ],
-   "texte": "FAR BACKGROUND, opaque and full frame, for the parallax of a side-scrolling game, same place and palette as image 1: the same immense city seen from very high above the clouds just before dawn, violet and orange horizon, tops of a few skyscrapers coming out of a sea of clouds, big pale moon. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Muted, low contrast, so that the action in front stands out. No characters, no flying cars, no foreground objects, no pipes, no fence, no floor, no text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-loin",
-   "ratio": "16:9",
-   "references": [
-    "W9.png"
-   ],
-   "texte": "PARALLAX LAYER for a side-scrolling game, side view, filling the whole width, same place and palette as image 1: a continuous row of dark blue silhouettes of skyscrapers of various heights with a few small lit cyan and amber windows, water tanks, antennas and aerial bridges. The row touches the left and right edges with the same height so it repeats, and is solid down to the bottom edge. The sky between and above ONLY shows the flat magenta background. Dark, low contrast. No characters, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-proche",
-   "ratio": "16:9",
-   "references": [
-    "decor.png",
-    "W9.png"
-   ],
-   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in a RAINY NEON CITY STREET with a heavy metal concert. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Exactly 10 OBJECTS in 2 rows of 5. Row 1 (tall): (1) a wall of black guitar amplifiers with blank panels and cyan light strips; (2) a tall street lamp with a cyan lamp; (3) a vertical neon sign with a big green cabbage drawing; (4) a phone booth full of plants; (5) a vending machine full of tomatoes and corn. Row 2 (low): (6) a small noodle stall with a cloth roof and paper lanterns; (7) a parked scooter; (8) a pile of rubbish bags and crates; (9) a drum kit with glowing cyan rims; (10) a steaming manhole with a small barrier. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-proche2",
-   "ratio": "16:9",
-   "references": [
-    "decor.png",
-    "W9.png"
-   ],
-   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set on ROOFTOPS, in a METRO and in a ROBOT FACTORY of a neon city. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Exactly 10 OBJECTS in 2 rows of 5. Row 1 (tall): (1) a rooftop water tank on legs; (2) a big antenna with satellite dishes and an amber lamp; (3) a metro ticket gate with a green light; (4) a tall robot arm holding a wrench; (5) a glass tube with a sleeping radish inside in green liquid. Row 2 (low): (6) a big air conditioning box with a fan; (7) a metro bench with a plant pot; (8) a control desk with blank green screens; (9) a stack of tyres with an amber warning lamp; (10) an open crate full of steel spider legs. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-milieu",
-   "ratio": "16:9",
-   "references": [
-    "decor.png",
-    "W9.png"
-   ],
-   "texte": "SCENERY SPRITE SHEET for a side-scrolling game set in a RAINY NEON CITY, objects of the middle distance, darker and bluer. Same pixel art style and pixel size as image 1, same place, palette and mood as image 2. Strict side or front view, each object complete and separate, generously spaced, never touching or overlapping, bases aligned on each row. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Exactly 10 OBJECTS in 2 rows of 5. Row 1 (tall): (1) a narrow building with lit windows, balconies and an iron staircase; (2) a large screen on a building showing a carrot drawing; (3) a tower with a big round cyan neon ring; (4) a temple gate with paper lanterns; (5) a crane with cables. Row 2 (low): (6) a flying delivery van with cyan jets; (7) a small shop with an open amber window; (8) a monorail train; (9) a rooftop garden with small trees; (10) a big loudspeaker on a mast. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-sol",
-   "ratio": "16:9",
-   "references": [
-    "sol.png",
-    "W9.png"
-   ],
-   "texte": "Edit image 1 into the GROUND STRIP of the level of image 2, same framing, same flat horizontal top edge across the whole width at the same height, everything above it is empty magenta background: the strip is a wet city street seen from the side: a flat dark blue-grey asphalt edge with a thin light cyan line of reflections on top, under it steel plates, rivets, small gratings and pipes at regular intervals, darker towards the bottom. Perfectly regular so it repeats seamlessly left to right. No object standing on it, no text. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-divers",
-   "ratio": "16:9",
-   "references": [
-    "divers.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style as image 1, same place and palette as image 2. Strict side view, generously spaced, never touching. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. Exactly 2 rows of 5 objects. Row 1: (1) a platform: one long horizontal steel balcony with a flat top and a cyan light strip; (2) a platform: one long horizontal flat blank neon sign with an amber frame; (3) a barricade of traffic barriers and tyres one metre high; (4) a small flying delivery van with a flat roof and cyan jets; (5) a steel box with two electrodes on top. Row 2: (6) one steel throwing star; (7) one small red rocket; (8) one small round sprout bomb with a blinking lamp; (9) a black foreground silhouette of pipes; (10) a black foreground silhouette of hanging cables and a lantern. The black foreground silhouettes are almost black with a faint edge light. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-monture",
-   "ratio": "16:9",
-   "references": [
-    "divers.png",
-    "W9.png"
-   ],
-   "texte": "SPRITE SHEET for a side-scrolling game, same pixel art style as image 1, same place as image 2. The heavy MOTORBIKE of image 2, always the same and the same size, NOBODY on it: black and chrome chopper with orange flame paint, long front fork, studded leather seat. Strict side view, facing RIGHT, generously spaced, never touching. Exactly 1 row of 4 poses: (1) driving; (2) driving, wheels turned a little and small flames from the exhaust; (3) front wheel lifted; (4) parked on its stand. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no smoke haze, no grid lines, no frames, no text, no numbers. Never use magenta or pink in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
-  },
-  {
-   "id": "W9-carte",
-   "ratio": "16:9",
-   "references": [
-    "carte2.png",
-    "W9.png"
-   ],
-   "texte": "WORLD MAP BACKGROUND for the fifth world of the game, NEON CITY IN THE RAIN, same place as image 2: same pixel art style, same pixel size, same painterly moody palette with warm glows, same camera and composition as image 1 (a wide land seen from slightly above, one winding pale path linking the places from left to right). EIGHT places that melt into each other, evenly spaced from left to right: 1) narrow rainy alleys; 2) rooftops with water tanks; 3) a night market with lanterns; 4) a metro station entrance; 5) a big raised motorway with light trails; 6) a robot factory; 7) a tall television tower with cyan rings; 8) far right, a gigantic skyscraper above the clouds at dawn. The lower half stays calm and dark: only ground and the path, because round buttons will be placed there. All neon lights are cyan, amber, lime green or deep violet-blue, NEVER magenta or pink. All amplifiers, crates, signs, screens and panels are completely blank or show only a simple vegetable drawing, no brand name on the amplifiers, never any letters, scribbles, labels or digits. No characters, no interface, no buttons, no text, no sign. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
+   "texte": "Edit image 1, a world map for a game. Keep everything the same, same places, same path, same colours, except: (a) completely REMOVE the fence, posts, chains, thorns and dark plants along the bottom edge and replace them with the same calm dark wet ground; (b) replace the grey tower far right by an original gigantic futuristic skyscraper, dark blue with cyan light strips and a landing platform on top, above the clouds at dawn. No text. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines. No blur, no smooth gradients."
   }
  ]
 }
