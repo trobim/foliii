@@ -228,14 +228,28 @@ test('Popcorn Metal : la difficulté se choisit, et la victoire ramène à la ca
   await bouton(page, 'CONTINUER').click();
   await expect(bouton(page, 'Difficulté : DIFFICILE')).toBeVisible();
 
-  // Le robot bat le tank en facile : la carte revient, la serre est déjà choisie.
-  await page.goto('/metal/?robot&reprise=4&niveau=potager&difficulte=facile');
+  // Devant le tank en facile, il suffit de tirer : la carte revient, la serre est déjà choisie.
+  await page.evaluate(() => {
+    const cle = 'popcorn-metal.parties.appareil';
+    const garde = JSON.parse(localStorage.getItem(cle)!);
+    const enCours = { niveau: 'potager', reprise: 4, score: 900, legumes: 35, chutes: 0, t: 5000 };
+    Object.assign(garde.places[0].partie, {
+      difficulte: 'facile',
+      enCours: { ...enCours, difficulte: 'facile' },
+    });
+    localStorage.setItem(cle, JSON.stringify(garde));
+  });
+  await page.reload();
   await bouton(page, 'CONTINUER').click();
-  await bouton(page, 'JOUER').click();
+  await expect(ecran(page)).toHaveAttribute('data-ecran', 'jeu');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(5000);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('f');
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'gagne', { timeout: 90_000 });
   await expect(page.locator('#bilan .note')).toBeVisible();
   await bouton(page, 'CARTE').click();
-  await expect(bouton(page, /POTAGER/).locator('.note')).toBeVisible();
+  await expect(page.locator('.niveau.potager .note')).toBeVisible();
   await expect(page.locator('#niveaux').getByRole('button', { name: /SERRE/ })).toHaveAttribute(
     'aria-pressed',
     'true',
