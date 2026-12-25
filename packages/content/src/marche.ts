@@ -1073,13 +1073,18 @@ export const TEXTES_MARCHE = {
     gagne: 'Niveau {n} ! Tu débloques : {nom}',
     bientot: 'Niveau {n} ! {nom} arrive bientôt, patience',
     /** Niveau sans achat à débloquer : le cadeau de Piquou. {nom} = nombre de pièces. */
-    cadeau: 'Niveau {n} ! Cadeau de Piquou : +{nom} pièces',
+    cadeau: 'Niveau {n} ! Cadeau de Piquou : +{nom} pièces !',
     /** Le cadeau, après l'annonce d'un monde ou d'un achat. */
-    cadeauEnPlus: 'Cadeau de Piquou : +{nom} pièces',
+    cadeauEnPlus: 'Cadeau de Piquou : +{nom} pièces !',
+    /**
+     * De nouveaux niveaux sont arrivés dans le jeu et l'XP les dépassait déjà : un seul message
+     * pour tous. {n} = le niveau maintenant, {nom} = total des pièces.
+     */
+    rattrapage: 'Nouveaux niveaux ! Te voilà au niveau {n} : +{nom} pièces !',
     /** Les champignons offerts, après les pièces. {nom} = nombre (2 au moins). */
     champignons: 'Et {nom} champignons exotiques !',
     /** La renommée monte. {nom} = le nouveau % en plus chez les villageois. */
-    renommee: 'Ta ferme est connue ! Les villageois paient {nom} % de plus',
+    renommee: 'Ta ferme est connue ! Les villageois paient {nom} % de plus !',
     /** Au premier niveau de MARCHE_EXIGEANT. */
     exigeants: 'Les commandes se corsent, mais elles paient double !',
     /** Le chemin d'un monde s'ouvre. {nom} = nom du monde. */

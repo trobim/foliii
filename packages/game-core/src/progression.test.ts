@@ -36,6 +36,7 @@ import {
   migrerFerme,
   niveauCabane,
   niveauDe,
+  bilanAbsence,
   donnerCadeauxNiveau,
   infosNiveau,
   renommeeDe,
@@ -646,12 +647,12 @@ describe('XP et niveaux', () => {
       };
     };
     expect(passe(13)).toEqual({
-      texte: 'Niveau 13 ! Cadeau de Piquou : +300 pièces Et 2 champignons exotiques !',
+      texte: 'Niveau 13 ! Cadeau de Piquou : +300 pièces ! Et 2 champignons exotiques !',
       pieces: 300,
       champignons: 2,
     });
     expect(passe(15).texte).toBe(
-      'Niveau 15 ! Cadeau de Piquou : +350 pièces Ta ferme est connue ! Les villageois paient 5 % de plus',
+      'Niveau 15 ! Cadeau de Piquou : +350 pièces ! Ta ferme est connue ! Les villageois paient 5 % de plus !',
     );
     expect(renommeeDe(xpDe(15) - 1)).toBe(0);
     expect(renommeeDe(xpDe(15))).toBe(5);
@@ -664,6 +665,21 @@ describe('XP et niveaux', () => {
     const vus = new Set(Array.from({ length: 40 }, (_, i) => infosNiveau(51 + i).cadeau));
     expect(vus).toEqual(new Set([...cadeaux.map((c) => c.cadeau), grandCadeau.cadeau]));
     expect(infosNiveau(77)).toEqual(infosNiveau(77));
+  });
+
+  it('joueur déjà plus haut que l’ancien dernier niveau : une seule annonce, au retour aussi', () => {
+    const f: Ferme = { ...calme(), xp: 5400, cadeauxNiveau: 10 };
+    const g = avancerFerme(f, T0 + MIN);
+    expect(g.pieces - f.pieces).toBe(1950);
+    const e = evenementsEntre(f, g).filter((x) => x.type === 'niveauGagne');
+    expect(e).toHaveLength(1);
+    const texte =
+      'Nouveaux niveaux ! Te voilà au niveau 16 : +1950 pièces ! Et 2 champignons exotiques ! Ta ferme est connue ! Les villageois paient 5 % de plus !';
+    expect(texteDe(e[0]!.message)).toBe(texte);
+    // La carte « Pendant ton absence » remplace les annonces : elle le dit aussi.
+    expect(bilanAbsence(f, g, e)!.lignes.map(texteDe)).toEqual([texte]);
+    const h = avancerFerme(g, T0 + 2 * MIN);
+    expect(evenementsEntre(g, h).filter((x) => x.type === 'niveauGagne')).toEqual([]);
   });
 
   it('niveauDe est croissant et toujours dans les niveaux connus (propriété)', () => {

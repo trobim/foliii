@@ -100,13 +100,18 @@ export function donnerCadeauxNiveau(ferme: Ferme): Ferme {
  * puis les champignons, la renommée et les commandes qui se corsent.
  */
 function annonce(n: Niveau): Message {
+  const exigeants = n.niveau === MARCHE_EXIGEANT.niveau;
+  return suitesDe(n, exigeants).reduce(auBout, annoncePrincipale(n));
+}
+
+function suitesDe(n: Pick<Niveau, 'champignons' | 'renommee'>, exigeants: boolean): Message[] {
   const suites: Message[] = [];
   const suite = (cle: Extract<Message, { groupe: 'marche' }>['cle'], nom?: number) =>
     suites.push({ groupe: 'marche', cle, valeurs: nom === undefined ? {} : { nom: String(nom) } });
   if (n.champignons !== undefined) suite('niveaux.champignons', n.champignons);
   if (n.renommee !== undefined) suite('niveaux.renommee', n.renommee);
-  if (n.niveau === MARCHE_EXIGEANT.niveau) suite('niveaux.exigeants');
-  return suites.reduce(auBout, annoncePrincipale(n));
+  if (exigeants) suite('niveaux.exigeants');
+  return suites;
 }
 
 function annoncePrincipale(n: Niveau): Message {
@@ -132,6 +137,39 @@ function annoncePrincipale(n: Niveau): Message {
     return cadeau ? { ...m, suite: cadeau } : m;
   }
   return { groupe: 'marche', cle: 'niveaux.cadeau', valeurs };
+}
+
+/**
+ * Le jeu a gagné des niveaux que l'XP du joueur dépassait déjà : aucun n'est franchi, mais leurs
+ * cadeaux viennent d'arriver. Une seule annonce pour tous (total des cadeaux, renommée du moment).
+ */
+export function evenementRattrapage(avant: Ferme, apres: Ferme): Evenement[] {
+  const de = cadeauxDonnes(avant);
+  const a = Math.min(niveauDe(avant.xp).niveau, cadeauxDonnes(apres));
+  if (a <= de) return [];
+  const rates = niveauxEntre(de, a);
+  const somme = (cle: 'cadeau' | 'champignons') => rates.reduce((s, n) => s + (n[cle] ?? 0), 0);
+  const cadeau = somme('cadeau');
+  const champignons = somme('champignons');
+  const renommee = renommeeDe(infosNiveau(a).xp);
+  const bonus = {
+    ...(champignons > 0 ? { champignons } : {}),
+    ...(renommee > renommeeDe(infosNiveau(de).xp) ? { renommee } : {}),
+  };
+  const debut: Message = {
+    groupe: 'marche',
+    cle: 'niveaux.rattrapage',
+    valeurs: { n: a, nom: String(cadeau) },
+  };
+  const exigeants = rates.some((n) => n.niveau === MARCHE_EXIGEANT.niveau);
+  return [
+    {
+      type: 'niveauGagne',
+      niveau: a,
+      cadeau,
+      message: suitesDe(bonus, exigeants).reduce(auBout, debut),
+    },
+  ];
 }
 
 /** Un événement `niveauGagne` par niveau franchi entre deux XP (annoncé par Piquou). */
