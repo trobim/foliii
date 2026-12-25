@@ -93,6 +93,23 @@
         "PM-3b-combat-pixel.png"
       ],
       "texte": "LOGO on an empty background: a huge forged steel heavy metal logo on two lines, spiky but perfectly readable, that reads exactly: POPCORN METAL. Some letters have white popcorn bursting out of them, small orange flames. Nothing else. BACKGROUND: one perfectly flat, uniform, pure magenta #FF00FF colour everywhere around and between the drawings (it will be keyed out): no shadow, no ground, no glow, no embers, no grid lines, no frames, no text, no numbers. Never use magenta or pink-purple in the drawings themselves. STYLE: hand-made 2D pixel art of a 1990s arcade cabinet, crisp visible square pixels, limited rich palette, strong dark outlines, dramatic orange rim light. No blur, no smooth gradients. "
+    },
+    {
+      "id": "MS2-popcorn-diagonale",
+      "ratio": "1:1",
+      "references": [
+        "../rendus/MS-popcorn.png",
+        "PM-1-heros.png"
+      ],
+      "texte": "Image 1 is the sprite sheet of POPCORN. Draw ONE single new pose, large, of exactly the same character in exactly the same pixel art style and pixel size: standing on both feet, facing right, aiming the SAME short MULTI-BARREL popcorn cannon (four thin barrels, red ring, ammo drum, as in the first pose) diagonally up-right at 45 degrees. Not a tube, not a bazooka. Keep the flat uniform pure magenta #FF00FF background, no shadow, no text."
+    },
+    {
+      "id": "MS2-tank",
+      "ratio": "4:3",
+      "references": [
+        "../rendus/MS-tank.png"
+      ],
+      "texte": "Edit image 1. Keep exactly the same 4 poses, positions, sizes, colours, background and pixel art style. The only change: the two intact tanks of the top row get the same furious face as the bottom-left one, with one glowing red eye and an angry jagged mouth on the potato, and no cracks. Keep the flat uniform pure magenta #FF00FF background, no shadow, no text."
     }
   ]
 }
