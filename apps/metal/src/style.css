@@ -147,6 +147,9 @@ dl {
 .carte {
   background: url('./menus/images/fond-carte.webp') center / cover;
 }
+.carte.monde2 {
+  background-image: url('./menus/images/fond-carte2.webp');
+}
 .victoire {
   background: url('./menus/images/fond-victoire.webp') center bottom / cover;
 }

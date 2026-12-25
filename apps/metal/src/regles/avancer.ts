@@ -683,6 +683,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
       t.vy = 0;
       return true;
     } else if (t.type === 'charbon') {
+      // Dans un trou entre deux wagons, il s'éteint sur la voie.
+      if (m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l)) return false;
       // Il reste à brûler là où il est tombé.
       m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
       Object.assign(t, { y: SOL - CHARBON.h, vx: 0, vy: 0, g: 0, reste: CHARBON.brule });

@@ -2,7 +2,7 @@
 
     python3 tools/metal/menus.py <dossier popcorn-metal des fichiers du projet> apps/metal/src/menus/images
 
-Fonds et objets : planches Gemini MS7-* (dossier planches). Portraits, vignettes et icônes :
+Fonds et objets : planches Gemini MS7-* et NS7-* (dossier planches). Portraits, vignettes et icônes :
 découpés dans les rendus de menus validés par Fabio (PM-7c, PM-8b, PM-9b, NV-2).
 Demande Pillow et numpy.
 """
@@ -64,6 +64,9 @@ def icone(image, boite, nom):
 
 for nom in ("titre", "carte", "victoire"):
     sauver(planche(f"MS7-fond-{nom}").resize((1200, 670), Image.Resampling.LANCZOS), f"fond-{nom}", 72)
+# Assombrie : les textes de la carte se lisent dessus.
+carte2 = planche("NS7-carte2").resize((1200, 670), Image.Resampling.LANCZOS)
+sauver(carte2.point(lambda v: round(v * 0.72)), "fond-carte2", 72)
 heros = planche("MS7-fond-heros")
 sauver(heros.crop((0, 0, 712, 768)), "scene", 74)
 sauver(heros.crop((745, 0, 1376, 768)), "coulisses", 60)

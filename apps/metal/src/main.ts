@@ -220,6 +220,7 @@ function montrer(): void {
     $<HTMLImageElement>('#vedette').src = PIEDS[herosVu];
   } else if (ecran === 'carte' && p) {
     const ouvert = estOuvert(p, niveauVu);
+    $('.carte').classList.toggle('monde2', mondeVu === 1);
     $('#mondes').innerHTML = htmlMondes(mondeVu);
     $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu, mondeVu);
     $('.carte [data-fait=jouer]').hidden = !ouvert;

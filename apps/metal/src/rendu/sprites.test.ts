@@ -6,6 +6,7 @@ import commune from './atlas.json';
 import frigo from './frigo.json';
 import grotte from './grotte.json';
 import serre from './serre.json';
+import train from './train.json';
 import volcan from './volcan.json';
 import { feuilleDe, feuillesDe, type NomSprite } from './sprites';
 import { theme } from './themes';
@@ -30,7 +31,7 @@ describe('les dessins d’un niveau', () => {
   });
 
   it('un nom ne désigne qu’un seul dessin', () => {
-    const noms = [commune, serre, grotte, frigo, volcan].flatMap((f) => Object.keys(f));
+    const noms = [commune, serre, grotte, frigo, volcan, train].flatMap((f) => Object.keys(f));
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
 
@@ -62,7 +63,7 @@ describe('les dessins d’un niveau', () => {
     expect(vus.size).toBeGreaterThan(1);
     const chargees = feuillesDe(niveau);
     for (const type of vus) {
-      const nom = Object.keys({ ...commune, ...serre, ...grotte, ...frigo, ...volcan }).find((n) =>
+      const nom = Object.keys({ ...commune, ...serre, ...grotte, ...frigo, ...volcan, ...train }).find((n) =>
         n.startsWith(`${type}-`),
       );
       expect(chargees).toContain(feuilleDe(nom as NomSprite));

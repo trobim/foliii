@@ -32,7 +32,7 @@ export const TRAIN: Niveau = {
     { de: 2680, a: 2830, periode: 260 },
     { de: 6420, a: 6540, periode: 250 },
   ],
-  // Des soupapes qui crachent leur vapeur brûlante.
+  // Des bouches de chaudière, à ras du toit.
   flammes: [
     { x: 1440, decalage: 0 },
     { x: 7300, decalage: 0 },
