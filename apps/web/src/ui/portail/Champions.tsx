@@ -1,5 +1,11 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { JEUX, POINTS_CHAMPIONS, TEXTES_CHAMPIONS, type JeuId } from '@foliii/content';
+import {
+  JEUX,
+  POINTS_CHAMPIONS,
+  POINTS_METAL,
+  TEXTES_CHAMPIONS,
+  type JeuId,
+} from '@foliii/content';
 import { cleAvatar } from '../amis';
 import type { Api } from '../api';
 import { AvatarCochon, Trophee } from '../DessinsCourrier';
@@ -187,7 +193,12 @@ export function Champions({ api, moi, onFermer }: Props) {
                   {JEUX.map(({ id, nom }) => (
                     <li key={id}>
                       <img className="champions-icone" src={ICONES[id]} alt={nom} />
-                      {remplir(T.points, { n: String(POINTS_CHAMPIONS[id]) })}
+                      {remplir(T.points, {
+                        n:
+                          id === 'metal'
+                            ? Object.values(POINTS_METAL).join(' / ')
+                            : String(POINTS_CHAMPIONS[id]),
+                      })}
                     </li>
                   ))}
                 </ul>

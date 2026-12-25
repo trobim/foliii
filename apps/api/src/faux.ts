@@ -2,7 +2,7 @@
  * Faux dépôt et fausse authentification en mémoire, pour les tests des routes.
  * Ils imitent les règles des fonctions SQL (réservation atomique, révision, limite d'avis).
  */
-import type { Session } from '@foliii/protocol';
+import { DIFFICULTES_METAL, type DifficulteMetal, type Session } from '@foliii/protocol';
 import { AuthIndisponible, type Authentification } from './auth.ts';
 import { empreinte } from './codes.ts';
 import { creerApp, type Deps } from './app.ts';
@@ -230,11 +230,22 @@ export class FauxDepot implements Depot {
       majLe: this.horloge(),
     });
     // Comme la fonction SQL : un record ne fait que monter.
-    const partie = donnees as { heros: string; niveaux?: Record<string, { score: number }> };
-    for (const [niveau, { score }] of Object.entries(partie.niveaux ?? {})) {
+    const partie = donnees as {
+      heros: string;
+      niveaux?: Record<string, { score: number; difficulte?: DifficulteMetal }>;
+    };
+    for (const [niveau, { score, difficulte = 'moyen' }] of Object.entries(partie.niveaux ?? {})) {
       const cleRecord = `${joueurId}|${niveau}`;
-      if (score > (this.recordsMetal.get(cleRecord)?.score ?? 0))
-        this.recordsMetal.set(cleRecord, { joueurId, niveau, score, heros: partie.heros });
+      if (score <= 0) continue;
+      const avant = this.recordsMetal.get(cleRecord);
+      const mieux = score > (avant?.score ?? 0);
+      this.recordsMetal.set(cleRecord, {
+        joueurId,
+        niveau,
+        score: mieux ? score : avant!.score,
+        heros: mieux ? partie.heros : avant!.heros,
+        difficulte: DIFFICULTES_METAL.findLast((d) => d === difficulte || d === avant?.difficulte)!,
+      });
     }
     return revision;
   }
