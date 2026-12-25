@@ -152,6 +152,7 @@ import { prendreBienvenue } from './portail/bienvenue';
 import { retirerAccueilStatique } from './chargement';
 import { useRetour } from './useRetour';
 import { essaiSansCompte, essaiSansTuto } from './compte';
+import { apres } from './depart';
 import {
   BandeauTuto,
   CarteAccueilTuto,
@@ -341,16 +342,6 @@ const DUREE_SALUTATION_MS = 10_000;
 const DUREE_BULLE_MS = 5000;
 /** Chaque annonce de Piquou (naissance, page du carnet…) reste ce temps, puis laisse la suivante. */
 const DUREE_ANNONCE_MS = 4500;
-
-/** « Sortir », « Jeux » : au plus ce temps pour finir d'envoyer la ferme avant de changer de page. */
-const ATTENTE_DEPART_MS = 3000;
-
-/** Fait `suite` quand `envoi` est fini (réussi ou non), ou après ATTENTE_DEPART_MS. */
-const apres = (envoi: Promise<unknown>, suite: () => void) =>
-  Promise.race([
-    envoi.catch(() => {}),
-    new Promise((fin) => window.setTimeout(fin, ATTENTE_DEPART_MS)),
-  ]).then(suite);
 
 /** Graine de hasard du nid préparé (l'interface la tire, game-core s'en sert). */
 const graineAuHasard = () => Math.floor(Math.random() * 2 ** 31);
@@ -570,16 +561,14 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   const [envoiEmoji, setEnvoiEmoji] = useState(false);
   /**
    * Écran d'accueil (chargement de la ferme). Sans compte ouvert sur l'appareil (jamais entré,
-   * sorti, session expirée), on ne joue pas : retour à la page des jeux, qui demande le compte.
+   * déconnecté, session expirée), on ne joue pas : retour à la page des jeux, qui demande le compte.
    * Les parcours automatiques du jeu sautent les deux (voir `essaiSansCompte`).
    */
   const [essai] = useState(() => essaiSansCompte(stockage));
   const [accueil, setAccueil] = useState(!essai);
   const departVersJeux = !essai && compte.joueur === null;
-  /** Dernier envoi de la ferme après « Sortir » : il se finit avant de changer de page. */
-  const dernierEnvoi = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
-    if (departVersJeux) void apres(dernierEnvoi.current, () => location.replace(ADRESSE_PORTAIL));
+    if (departVersJeux) location.replace(ADRESSE_PORTAIL);
   }, [departVersJeux]);
   // Bouton Retour du navigateur : la page gardée en mémoire montre une vieille ferme (ou celle d'un
   // autre joueur) ; on la rouvre depuis la sauvegarde avant le moindre geste.
@@ -2934,15 +2923,6 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onAdmin={() => ouvrirCarteCompte('admin')}
           onJeux={() => void apres(compte.finir(), () => location.assign(ADRESSE_PORTAIL))}
           onTuto={tutoRevoir}
-          onSortir={() => {
-            // Compte obligatoire : la ferme reste dans le compte, l'appareil repart à neuf.
-            // Tout ce qui attend part d'abord, pour ne laisser aucune action derrière.
-            setReglagesOuverts(false);
-            void apres(compte.finir(), () => {
-              dernierEnvoi.current = compte.sortir({ viderAppareil: !essai });
-              dire(TEXTES.compte.bienvenue.sortie);
-            });
-          }}
         />
       </div>
 

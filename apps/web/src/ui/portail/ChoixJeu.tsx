@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { JEUX, PLACES_LIBRES, TEXTES, TEXTES_PORTAIL, type Jeu, type JeuId } from '@foliii/content';
+import { JEUX, PLACES_LIBRES, TEXTES_PORTAIL, type Jeu, type JeuId } from '@foliii/content';
+import { AvatarCochon } from '../DessinsCourrier';
 import { remplir } from '../textes';
+import type { Joueur } from '@foliii/protocol';
 import farmCarre from '../images/jeu-farm-carre.webp';
 import farmLarge from '../images/jeu-farm-large.webp';
 import logo from '../images/logo.webp';
@@ -77,17 +79,19 @@ function PlaceLibre() {
 }
 
 interface Props {
-  /** Pseudo du joueur (null : parcours automatiques sans compte). */
-  pseudo: string | null;
-  onSortir: () => void;
+  /** Le joueur connecté (null : parcours automatiques sans compte). */
+  joueur: Pick<Joueur, 'id' | 'pseudo'> | null;
+  onDeconnecter: () => void;
 }
 
 /**
  * Choix du jeu (rendu « A, deux grandes scènes », choisi par Fabio le 25 décembre 2026) : une
  * grande scène par jeu, puis des places « Bientôt » pour les prochains.
  */
-export function ChoixJeu({ pseudo, onSortir }: Props) {
+export function ChoixJeu({ joueur, onDeconnecter }: Props) {
   const [compteOuvert, setCompteOuvert] = useState(false);
+  /** Déconnexion en cours : la ferme finit d'être envoyée. */
+  const [depart, setDepart] = useState(false);
   const compte = useRef<HTMLDivElement>(null);
   // Un appui ailleurs ou Échap referme le petit panneau du compte.
   useEffect(() => {
@@ -111,25 +115,33 @@ export function ChoixJeu({ pseudo, onSortir }: Props) {
       <header className="portail-haut">
         <img className="portail-logo" src={logo} alt={T.titre} />
         <h1 className="portail-titre">{T.choisir}</h1>
-        {pseudo !== null && (
+        {joueur !== null && (
           <div ref={compte} className="portail-compte">
             <button
               type="button"
-              className="bouton rond"
-              aria-label={T.compte}
+              className="bouton portail-joueur"
+              aria-label={remplir(T.compte, { pseudo: joueur.pseudo })}
               aria-expanded={compteOuvert}
               onClick={() => setCompteOuvert(!compteOuvert)}
             >
-              <svg viewBox="0 0 24 24" className="portail-personne" aria-hidden="true">
-                <circle cx="12" cy="8" r="4.2" />
-                <path d="M4 20.5c0-4.4 3.4-7 8-7s8 2.6 8 7Z" />
-              </svg>
+              <AvatarCochon cle={joueur.id} classe="portail-avatar" />
+              <span className="portail-pseudo" data-testid="pseudo-connecte">
+                {joueur.pseudo}
+              </span>
             </button>
             {compteOuvert && (
-              <div className="portail-panneau" role="region" aria-label={T.compte}>
-                <p data-testid="pseudo-connecte">{remplir(T.connecte, { pseudo })}</p>
-                <button type="button" className="bouton reglage-compte" onClick={onSortir}>
-                  {TEXTES.compte.boutons.sortir}
+              <div className="portail-panneau">
+                <button
+                  type="button"
+                  className="bouton reglage-compte"
+                  disabled={depart}
+                  aria-busy={depart}
+                  onClick={() => {
+                    setDepart(true);
+                    onDeconnecter();
+                  }}
+                >
+                  {T.deconnecter}
                 </button>
               </div>
             )}

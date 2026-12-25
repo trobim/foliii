@@ -3542,6 +3542,14 @@ body,
     0 2px 6px rgba(74, 59, 44, 0.16);
 }
 
+/* « Changer de jeu » : un lien (il change de page) avec l'allure des autres boutons. */
+.reglage-jeux {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
 .reglage-compte:active {
   box-shadow:
     inset 0 -1px 0 var(--couleur-bouton-bord),

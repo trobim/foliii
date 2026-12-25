@@ -442,7 +442,7 @@ export class Synchro {
   }
 
   /**
-   * « Sortir » : dernier envoi s'il le faut (au mieux), puis la session est effacée.
+   * « Se déconnecter » : dernier envoi s'il le faut (au mieux), puis la session est effacée.
    * `viderAppareil` (compte obligatoire) : la ferme est rangée dans le compte, l'appareil repart
    * d'une ferme neuve pour le joueur suivant (une action pas encore envoyée part aussi en copie
    * de secours sur l'appareil). Rend la fin du dernier envoi (à attendre avant de changer de page).
@@ -548,7 +548,7 @@ export class Synchro {
   }
 
   /**
-   * Avant de quitter la ferme pour une autre page (« Jeux ») : les actions en attente partent et
+   * Avant de quitter la ferme pour une autre page (« Changer de jeu », « Se déconnecter ») : les actions en attente partent et
    * leur réponse est notée. Sinon, au retour, la révision de l'appareil serait en retard et la
    * ferme passerait pour changée ailleurs.
    */

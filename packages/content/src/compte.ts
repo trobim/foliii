@@ -141,7 +141,6 @@ export const TEXTES_COMPTE = {
     compte: 'Compte',
     creer: 'Créer',
     entrer: 'Entrer',
-    sortir: 'Sortir',
     avis: 'Avis',
     admin: 'Admin',
     envoyer: 'Envoyer',
@@ -195,8 +194,6 @@ export const TEXTES_COMPTE = {
     creation: 'Bienvenue {pseudo} ! Ta ferme est rangée au chaud dans ton compte.',
     /** Après l'entrée dans le compte. */
     entree: 'Re-bonjour {pseudo} ! Ta ferme t’attendait, foin compris.',
-    /** Après « Sortir ». */
-    sortie: 'À bientôt ! Ton compte garde ta ferme au chaud.',
   },
   /**
    * Écran d'accueil (titre, héros, chargement de la 3D) puis page de connexion, avant le jeu.

@@ -70,6 +70,13 @@ const connexion = (page: Page) => page.getByRole('dialog', { name: 'Connexion' }
 const choix = (page: Page) => page.getByTestId('choix-jeu');
 const jouerFerme = (page: Page) => page.getByRole('link', { name: 'Jouer : Popcorn Farm' });
 
+/** Page des jeux : l'avatar du joueur, puis « Se déconnecter ». */
+async function seDeconnecter(page: Page) {
+  await page.getByRole('button', { name: 'Compte de Trobim', exact: true }).click();
+  await page.screenshot({ path: 'test-results/se-deconnecter.png' });
+  await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click();
+}
+
 /** Note dans la page (`window.dits`) chaque phrase de Piquou, même si sa bulle s'en va vite. */
 async function ecouterPiquou(page: Page) {
   await page.addInitScript(() => {
@@ -100,7 +107,7 @@ async function entrerDansLaFerme(page: Page, bienvenue?: string) {
   }
 }
 
-/** Un compte déjà ouvert sur l'appareil (une seule fois : « Sortir » l'efface pour de bon). */
+/** Un compte déjà ouvert sur l'appareil (une seule fois : « Se déconnecter » l'efface pour de bon). */
 async function dejaConnecte(page: Page) {
   await page.addInitScript((cle) => {
     if (sessionStorage.getItem('deja')) return;
@@ -176,7 +183,7 @@ test('créer un compte demande un code d’invitation valable', async ({ page })
   await entrerDansLaFerme(page, 'Zozo-12');
 });
 
-test('déjà connecté : droit au choix du jeu ; « Jeux » et « Sortir » y ramènent depuis la ferme', async ({
+test('déjà connecté : droit au choix du jeu ; « Changer de jeu » y ramène depuis la ferme, « Se déconnecter » de là', async ({
   page,
 }) => {
   await fauxServeur(page);
@@ -198,22 +205,25 @@ test('déjà connecté : droit au choix du jeu ; « Jeux » et « Sortir » y ra
   await expect.poll(calin).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
 
-  // « Jeux » : retour au choix, toujours connecté, la ferme intacte.
+  // « Changer de jeu », la seule sortie : retour au choix, toujours connecté, la ferme intacte.
   await page.getByRole('button', { name: 'Réglages' }).click();
-  await page.getByRole('link', { name: 'Jeux', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Sortir|déconnecter/ })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/changer-de-jeu.png' });
+  await page.getByRole('link', { name: 'Changer de jeu', exact: true }).click();
   await expect(choix(page)).toBeVisible();
   expect(await calin()).toBeGreaterThan(0);
   await entrerDansLaFerme(page);
   expect(await calin()).toBeGreaterThan(0);
 
   await page.getByRole('button', { name: 'Réglages' }).click();
-  await page.getByRole('button', { name: 'Sortir', exact: true }).click();
+  await page.getByRole('link', { name: 'Changer de jeu', exact: true }).click();
+  await seDeconnecter(page);
   await expect(connexion(page)).toBeVisible();
   // L'appareil repart d'une ferme neuve pour le joueur suivant (la sienne est dans son compte).
   expect(await calin()).toBe(0);
 });
 
-test('la ferme sans compte renvoie à la connexion ; « Compte » puis « Sortir » sur la page des jeux', async ({
+test('la ferme sans compte renvoie à la connexion ; « Se déconnecter » derrière l’avatar du joueur', async ({
   page,
 }) => {
   await fauxServeur(page);
@@ -221,9 +231,8 @@ test('la ferme sans compte renvoie à la connexion ; « Compte » puis « Sortir
   await expect(connexion(page)).toBeVisible();
   await dejaConnecte(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Compte', exact: true }).click();
-  await expect(page.getByTestId('pseudo-connecte')).toContainText('Trobim');
-  await page.getByRole('button', { name: 'Sortir', exact: true }).click();
+  await expect(page.getByTestId('pseudo-connecte')).toHaveText('Trobim');
+  await seDeconnecter(page);
   await expect(connexion(page)).toBeVisible();
 });
 

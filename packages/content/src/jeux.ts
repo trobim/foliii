@@ -33,9 +33,13 @@ export const TEXTES_PORTAIL = {
   bientot: 'Bientôt',
   /** Nom accessible d'une place libre. */
   placeLibre: 'Prochain jeu : bientôt',
-  /** Bouton rond du compte, en haut à droite, et son petit panneau. */
-  compte: 'Compte',
-  connecte: 'Connecté : {pseudo}',
-  /** Bouton des Réglages d'un jeu qui ramène au choix du jeu. */
-  retour: 'Jeux',
+  /** Nom accessible du bouton du joueur (avatar et pseudo), en haut à droite. */
+  compte: 'Compte de {pseudo}',
+  /*
+   * Navigation (décision de Fabio, 25 décembre 2026) : une seule sortie dans chaque jeu, et la
+   * déconnexion seulement sur la page des jeux. Exceptions voulues aux boutons d'un seul mot :
+   * « Sortir » laissait croire qu'on revenait au choix du jeu.
+   */
+  deconnecter: 'Se déconnecter',
+  retour: 'Changer de jeu',
 } as const;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useState } from 'react';
 import { creerFerme } from '@foliii/game-core';
 import { essaiSansCompte, lireDernierJoueur } from '../compte';
 import { ecrireFermeForcee, lireFerme, type Stockage } from '../sauvegarde';
+import { apres } from '../depart';
 import { creerSynchro } from '../useSynchro';
 import { noterBienvenue } from './bienvenue';
 import { ChoixJeu } from './ChoixJeu';
@@ -54,8 +55,12 @@ export function Portail({ stockage }: { stockage: Stockage }) {
   }
   return (
     <ChoixJeu
-      pseudo={joueur?.pseudo ?? null}
-      onSortir={() => void synchro.sortir({ viderAppareil: true })}
+      joueur={joueur}
+      onDeconnecter={() => {
+        // La ferme reste dans le compte, l'appareil repart à neuf. Une action qui attend encore
+        // (ferme quittée sans réseau) part d'abord ; sinon elle reste en copie de secours.
+        void apres(synchro.finir(), () => void synchro.sortir({ viderAppareil: true }));
+      }}
     />
   );
 }

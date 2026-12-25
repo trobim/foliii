@@ -66,10 +66,31 @@
   justify-self: end;
 }
 
-.portail-personne {
-  width: 30px;
-  height: 30px;
-  fill: var(--couleur-encre-douce);
+.portail-joueur {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: 56px;
+  max-width: 220px;
+  padding: 4px var(--espace-4) 4px var(--espace-2);
+  background: var(--couleur-creme);
+  border: 3px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: var(--ombre-douce);
+}
+
+.portail-avatar {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+
+.portail-pseudo {
+  overflow: hidden;
+  font-size: var(--texte-normal);
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .portail-panneau {
@@ -82,17 +103,11 @@
   gap: var(--espace-2);
   width: max-content;
   max-width: 280px;
-  padding: var(--espace-3) var(--espace-4);
+  padding: var(--espace-3);
   background: var(--couleur-creme);
   border: 3px solid var(--couleur-blanc);
   border-radius: var(--rayon-2);
   box-shadow: var(--ombre-carte);
-}
-
-.portail-panneau p {
-  margin: 0;
-  font-size: var(--texte-normal);
-  overflow-wrap: anywhere;
 }
 
 .portail-jeux {
