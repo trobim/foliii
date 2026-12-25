@@ -51,26 +51,6 @@ h2 {
   position: fixed;
   inset: 0;
 }
-/* Téléphone debout : toute la page se couche (même règle dans jeu/repere.ts). */
-@media (orientation: portrait) and (max-width: 600px) {
-  :root {
-    --l: 100dvh;
-    --h: 100dvw;
-    --bord-haut: env(safe-area-inset-right);
-    --bord-droit: env(safe-area-inset-bottom);
-    --bord-bas: env(safe-area-inset-left);
-    --bord-gauche: env(safe-area-inset-top);
-  }
-  body {
-    position: fixed;
-    top: 0;
-    left: 100%;
-    width: var(--l);
-    height: var(--h);
-    transform: rotate(90deg);
-    transform-origin: 0 0;
-  }
-}
 
 /* ---------- Boutons et pastilles ---------- */
 button {
@@ -186,14 +166,6 @@ header button {
 #chemin::-webkit-scrollbar {
   display: none;
 }
-/* Couchée, la page suit le doigt par le code (voir defiler dans jeu/repere.ts). */
-@media (orientation: portrait) and (max-width: 600px) {
-  #chemin,
-  .rondin,
-  #suite {
-    touch-action: none;
-  }
-}
 .mondes {
   display: flex;
   width: max-content;
@@ -291,7 +263,7 @@ header button {
   transform: translateX(-50%);
 }
 /* Couché, le chemin a besoin de toute la hauteur. */
-@media (max-height: 480px), (orientation: portrait) and (max-width: 480px) {
+@media (max-height: 480px) {
   #titre {
     display: none;
   }
@@ -318,7 +290,7 @@ header button {
   font-size: 1.5rem;
   pointer-events: auto;
 }
-@media (max-height: 480px), (orientation: portrait) and (max-width: 480px) {
+@media (max-height: 480px) {
   #carte footer button {
     min-height: 58px;
   }
@@ -710,16 +682,6 @@ dialog {
   border-radius: 28px;
   box-shadow: 0 14px 40px rgba(74, 59, 44, 0.35);
 }
-/* Une fenêtre passe au-dessus de la page : elle se couche toute seule. */
-@media (orientation: portrait) and (max-width: 600px) {
-  dialog {
-    inset: 50% auto auto 50%;
-    max-width: none;
-    margin: 0;
-    translate: -50% -50%;
-    rotate: 90deg;
-  }
-}
 dialog[open] {
   animation: arrive 0.32s var(--ressort);
 }
@@ -883,7 +845,7 @@ dialog h2 {
   line-height: 1.1;
 }
 /* Téléphone couché : la fenêtre s'élargit, les boutons se rangent côte à côte. */
-@media (max-height: 480px), (orientation: portrait) and (max-width: 480px) {
+@media (max-height: 480px) {
   dialog {
     width: min(620px, calc(var(--l) - 32px));
     padding: 14px 20px;
@@ -920,6 +882,34 @@ dialog h2 {
   .moisson img:nth-child(2) {
     width: 56px;
     margin: 0;
+  }
+}
+/* ---------- Téléphone debout : le jeu attend qu'on le tourne (même règle dans main.ts) ---------- */
+#tourner {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  gap: 16px;
+  align-content: center;
+  justify-items: center;
+  padding: 30px;
+  font-size: 1.4rem;
+  font-weight: 900;
+  text-align: center;
+  background: linear-gradient(180deg, var(--creme), var(--creme-fonce));
+}
+#tourner img {
+  height: 130px;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  #tourner {
+    display: grid;
+  }
+  /* Une fenêtre passe au-dessus de tout : elle attend aussi. */
+  dialog,
+  dialog::backdrop {
+    visibility: hidden;
   }
 }
 @media (prefers-reduced-motion: reduce) {
