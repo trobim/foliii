@@ -29,14 +29,14 @@ lot(
     "NS3-nature",
     [5, 5],
     {"geants": 138, "cristaux": 122, "stalagmite": 128, "arche-racine": 124, "fougere-lampe": 112}
-    | {"petits-champis": 56, "tas-cristaux": 50, "fossile": 66, "patates-germees": 58, "carotte-geante": 40},
+    | {"petits-champis": 56, "tas-cristaux": 50, "fossile": 66, "patates-germees": 58, "carotte-mine": 40},
     96,
 )
 lot(
     "NS3-mine",
     [5, 5],
     {"portique": 122, "poteau-lampes": 118, "treuil": 116, "amplis-racines": 110, "echafaudage": 122}
-    | {"wagon-cristaux": 60, "tonneaux": 50, "outils": 56, "enclume": 58, "wagon-casse": 50},
+    | {"wagon-cristaux": 60, "tonneaux-mine": 50, "outils": 56, "enclume": 58, "wagon-casse": 50},
     96,
     seuil=60,
 )
