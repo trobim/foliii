@@ -1,4 +1,4 @@
-import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
@@ -20,11 +20,18 @@ const TYPES: Record<string, string> = {
 };
 const JEUX = ['Popcorn Farm', 'Popcorn Metal', 'Popcorn Pop'];
 
+interface Liste {
+  version: string;
+  jeux: { page: string; fichiers: Record<string, string> }[];
+}
+
 class Site {
   /** Fichiers que le serveur n'arrive pas à donner. */
   perdu: (chemin: string) => boolean = () => false;
   /** Ce que la page d'accueil devient à la prochaine version. */
   titre: string | null = null;
+  /** Publie une nouvelle version : un modèle changé, un fichier de Pop en moins. */
+  sortie: { modele: string; parti: string } | null = null;
   recus: { quoi: string; corps: unknown }[] = [];
   port = 0;
   private serveur: Server | null = null;
@@ -46,6 +53,15 @@ class Site {
       const fichier = join(DIST, pathname.endsWith('/') ? `${pathname}index.html` : pathname);
       if (this.perdu(pathname) || !existsSync(fichier)) return void res.writeHead(503).end();
       res.setHeader('Content-Type', TYPES[extname(fichier)] ?? 'application/octet-stream');
+      if (this.sortie && pathname === '/hors-ligne.json') {
+        const liste = JSON.parse(readFileSync(fichier, 'utf8')) as Liste;
+        for (const { fichiers } of liste.jeux) {
+          if (this.sortie.modele in fichiers) fichiers[this.sortie.modele] = 'change';
+          delete fichiers[this.sortie.parti];
+        }
+        return void res.end(JSON.stringify({ ...liste, version: 'neuve' }));
+      }
+      if (this.sortie?.modele === pathname) return void res.end('modèle tout neuf');
       // Comme Vercel : la réponse dépend des en-têtes de la demande.
       res.setHeader('Vary', 'Accept, Accept-Encoding');
       const flux = createReadStream(fichier);
@@ -193,4 +209,39 @@ test('Avec Internet, c’est toujours la dernière version qui s’ouvre', async
   site.titre = 'Foliii tout neuf';
   await page.goto(adresse('/'));
   await expect(page).toHaveTitle('Foliii tout neuf');
+});
+
+test('Une version sort : l’appareil se met à jour, et range sans gêner une page ouverte', async ({
+  page,
+}) => {
+  const modele = '/modeles/gamelle.glb';
+  await page.goto(adresse('/'));
+  const liste = (): Promise<string | null> =>
+    page.evaluate(async () => {
+      const etat = await caches.match('/hors-ligne/etat');
+      return etat ? ((await etat.json()).version ?? null) : null;
+    });
+  await expect.poll(liste, { timeout: 20_000 }).toBeTruthy();
+  const parti = await page.evaluate(async () => {
+    const { jeux } = (await (await fetch('/hors-ligne.json')).json()) as Liste;
+    return Object.keys(jeux.find((j) => j.page === '/pop/')!.fichiers).find((f) =>
+      f.endsWith('.webp'),
+    )!;
+  });
+  const revenir = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+  site.sortie = { modele, parti };
+  await revenir();
+  await expect.poll(liste, { timeout: 20_000 }).toBe('neuve');
+  expect(await page.evaluate((m) => fetch(m).then((r) => r.text()), modele)).toBe(
+    'modèle tout neuf',
+  );
+  // La page restée ouverte garde ses anciens fichiers, même en revenant plusieurs fois.
+  await revenir();
+  await page.waitForTimeout(500);
+  expect(await garde(page, parti)).toBe(true);
+  // Une nouvelle ouverture fait le ménage.
+  await page.reload();
+  await expect.poll(() => garde(page, parti), { timeout: 20_000 }).toBe(false);
+  expect(await garde(page, '/pop/')).toBe(true);
 });

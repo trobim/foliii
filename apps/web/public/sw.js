@@ -8,7 +8,8 @@
  * - Code, images, modèles 3D, sons : ceux de l'appareil, sinon le réseau.
  * - API et tout le reste : jamais gardés.
  */
-const CACHE = 'foliii-v1';
+/** v2 : la v1 gardait des pages sans tous leurs fichiers, on ne la reprend pas. */
+const CACHE = 'foliii-v2';
 const LISTE = '/hors-ligne.json';
 /** Ce qui est déjà gardé : { fichiers: { adresse: empreinte }, version, menage }. */
 const ETAT = '/hors-ligne/etat';
@@ -109,7 +110,7 @@ let enCours = null;
 self.addEventListener('message', (event) => {
   if (event.data?.type !== 'garder') return;
   // Coupé en route (réseau, appareil qui se rendort) : la prochaine demande reprend où on en était.
-  enCours ??= toutGarder(event.data.page)
+  enCours ??= toutGarder(event.data)
     .catch(() => undefined)
     .finally(() => {
       enCours = null;
@@ -117,26 +118,26 @@ self.addEventListener('message', (event) => {
   event.waitUntil(enCours);
 });
 
-async function toutGarder(ouverte) {
+async function toutGarder({ page: ouverte, ouverture }) {
   const cache = await caches.open(CACHE);
   const { version, jeux } = await (await fetch(LISTE, { cache: 'no-store' })).json();
   const etat = (await (await cache.match(ETAT))?.json()) ?? { fichiers: {} };
   const noter = () => cache.put(ETAT, new Response(JSON.stringify(etat)));
 
   if (etat.version === version) {
-    // Rangement seulement à l'ouverture suivante : une page de l'ancienne version a pu rester ouverte.
-    if (etat.menage) {
+    // Rangement seulement quand une page s'ouvre, seule : une autre, restée ouverte pendant un
+    // niveau, peut encore demander un fichier de l'ancienne version.
+    const pages = await self.clients.matchAll({ type: 'window' });
+    if (etat.menage && ouverture && pages.length <= 1) {
       await jeter(cache, jeux);
       etat.menage = false;
       await noter();
     }
     return;
   }
-  // La ferme se sert aussi des fichiers de la racine, pris avec le choix du jeu.
-  const connus = new Set(jeux.flatMap((j) => Object.keys(j.fichiers)));
   // Le choix du jeu, puis le jeu ouvert, puis les autres.
   const rang = (jeu) => (jeu.page === '/' ? 0 : jeu.page === ouverte ? 1 : 2);
-  for (const jeu of [...jeux].sort((a, b) => rang(a) - rang(b))) {
+  const garderJeu = async (jeu) => {
     const attendus = Object.entries(jeu.fichiers);
     const suivant = async () => {
       for (let f = attendus.shift(); f; f = attendus.shift()) {
@@ -157,11 +158,18 @@ async function toutGarder(ouverte) {
     const html = await rep.text();
     const cites = [...html.matchAll(/(?:src|href)="(\/[^"]*assets\/[^"]+)"/g)].map((m) => m[1]);
     // Une version sortie pendant le téléchargement : cette page-là attendra ses propres fichiers.
-    if (rep.status !== 200 || cites.length === 0 || !cites.every((a) => connus.has(a)))
+    if (rep.status !== 200 || cites.length === 0 || !cites.every((a) => a in jeu.fichiers))
       throw new Error(`autre version : ${jeu.page}`);
     await cache.put(jeu.page, new Response(html, { headers: rep.headers }));
     for (const c of await self.clients.matchAll()) c.postMessage({ type: 'garde', page: jeu.page });
-  }
+  };
+  // Un jeu qui échoue ne prive pas des autres ; il sera redemandé.
+  let complet = true;
+  for (const jeu of [...jeux].sort((a, b) => rang(a) - rang(b)))
+    await garderJeu(jeu).catch(() => {
+      complet = false;
+    });
+  if (!complet) return;
   etat.version = version;
   etat.menage = true;
   await noter();

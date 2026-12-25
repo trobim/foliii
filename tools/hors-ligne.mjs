@@ -36,7 +36,8 @@ function fichiersDe(page) {
   return fichiers.filter((a) => {
     if (a.startsWith('/sons/')) return sons;
     if (a.startsWith('/modeles/')) return page === '/farm/';
-    return dossier(a) === page;
+    // La page des jeux et la ferme sortent du même build : leur code est rangé ensemble.
+    return dossier(a) === page || (page === '/farm/' && a.startsWith('/assets/'));
   });
 }
 

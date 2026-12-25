@@ -12,20 +12,20 @@ const ATTENTE_MS = 3000;
 export function garderHorsLigne(): void {
   if (!('serviceWorker' in navigator)) return;
   const { serviceWorker } = navigator;
-  const demander = (): void => {
+  const demander = (ouverture: boolean): void => {
     void serviceWorker.ready.then(({ active }) =>
-      active?.postMessage({ type: 'garder', page: location.pathname }),
+      active?.postMessage({ type: 'garder', page: location.pathname, ouverture }),
     );
   };
   const commencer = (): void => {
     serviceWorker.register('/sw.js').catch(() => undefined);
     // Un nouveau service worker vient de prendre la place : lui n'a encore rien entendu.
-    serviceWorker.addEventListener('controllerchange', demander);
-    setTimeout(demander, ATTENTE_MS);
+    serviceWorker.addEventListener('controllerchange', () => demander(false));
+    setTimeout(() => demander(true), ATTENTE_MS);
     // Un téléchargement coupé reprend au retour du réseau, ou du joueur.
-    window.addEventListener('online', demander);
+    window.addEventListener('online', () => demander(false));
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') demander();
+      if (document.visibilityState === 'visible') demander(false);
     });
     // Posé sur l'écran d'accueil : l'appareil ne doit pas effacer les jeux pour faire de la place.
     if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)
