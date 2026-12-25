@@ -3018,6 +3018,7 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
                     : () => toucherPortail('montGivre')
                 }
                 fleursDe={aSonPouvoir(fermeVue, 'chocolat') ? CHOCOLAT : null}
+                voleDe={aSonPouvoir(fermeVue, 'popcorn') ? 'popcorn' : null}
                 portailVolcan={
                   enVisite ? null : { ouvert: vueVolcan.ouvert, niveau: vueVolcan.niveauDeblocage }
                 }

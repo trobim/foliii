@@ -293,6 +293,8 @@ export interface PrairieProps {
   onToucherPorteGlace?: (() => void) | undefined;
   /** Chocolat a son pouvoir (Jungle) : des fleurs poussent sous les pas de ce cochon d'Inde. */
   fleursDe?: string | null | undefined;
+  /** Popcorn a son pouvoir (Espace) : ce cochon d'Inde vole au-dessus de l'herbe. */
+  voleDe?: string | null | undefined;
   /** Le portail du Volcan (niveau atteint ou non) ; `null` ou absent : éteint, sans pancarte. */
   portailVolcan?: { ouvert: boolean; niveau: number } | null | undefined;
   onToucherPortailVolcan?: (() => void) | undefined;
@@ -547,6 +549,7 @@ export function Prairie({
   porteGlace = null,
   onToucherPorteGlace,
   fleursDe = null,
+  voleDe = null,
   portailVolcan = null,
   onToucherPortailVolcan,
   etageVu = null,
@@ -1043,6 +1046,7 @@ export function Prairie({
                 absent={enJeu && id === idChocolat}
                 retour={id === idChocolat ? retour : null}
                 etageVu={etageVu}
+                vole={id === voleDe}
               />
             );
           })}

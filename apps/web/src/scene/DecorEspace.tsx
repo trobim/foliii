@@ -23,15 +23,7 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LueurSol, Mare, matLiquide, matLueur } from './liquide';
 import { TEINTES_ESPACE as T, type Palette } from './palettes';
-import {
-  GEO,
-  OmbreDouce,
-  mat,
-  matBrillant,
-  matLumineux,
-  matPelage,
-  textureFibres,
-} from './partage';
+import { GEO, OmbreDouce, matBrillant, matLumineux, matPelage, textureFibres } from './partage';
 import { avancerTemps } from './tempsContinu';
 
 /* ---------------------------------------------------------------- les étoiles */
@@ -652,9 +644,9 @@ export function Cape(): JSX.Element {
       <mesh
         geometry={GEO.boule}
         material={tissu}
-        position={[0, 0.76, -0.3]}
+        position={[0, 0.78, -0.3]}
         rotation={[-0.62, 0, 0]}
-        scale={[0.7, 0.1, 0.9]}
+        scale={[0.6, 0.1, 0.72]}
       />
       <mesh
         geometry={GEO.tore}
