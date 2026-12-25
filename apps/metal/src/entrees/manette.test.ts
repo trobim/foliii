@@ -11,7 +11,7 @@ const manette = (axes: number[], ...appuis: number[]): EtatManette => ({
 const lire = (g: EtatManette): Partial<Commande> => {
   const c = { ...RIEN };
   lireManette(g, c);
-  return Object.fromEntries(Object.entries(c).filter(([, v]) => v));
+  return Object.fromEntries(Object.entries(c).filter(([k, v]) => v && k !== 'angle'));
 };
 
 describe('manette Switch', () => {
@@ -22,6 +22,14 @@ describe('manette Switch', () => {
   it('stick et croix déplacent, en diagonale aussi', () => {
     expect(lire(manette([0.8, -0.7]))).toEqual({ droite: true, haut: true });
     expect(lire(manette([0, 0], 14))).toEqual({ gauche: true });
+  });
+
+  it('le stick donne son angle exact, la croix non', () => {
+    const c = { ...RIEN };
+    lireManette(manette([0, 0], 14), c);
+    expect(c.angle).toBeNull();
+    lireManette(manette([0.9, -0.35]), c);
+    expect(c.angle).toBeCloseTo(Math.atan2(-0.35, 0.9));
   });
 
   it('B saute, Y et les gâchettes tirent, A lance le solo, + met en pause', () => {

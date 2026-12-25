@@ -22,6 +22,11 @@ export interface Arene {
   x: number;
   vagues: Renfort[][];
 }
+export interface Wagon {
+  de: number;
+  a: number;
+  periode: number;
+}
 export interface Niveau {
   id: NiveauMetal;
   /** Légumes à écraser pour la troisième citrouille. */
@@ -30,6 +35,9 @@ export interface Niveau {
   plateformes: { x: number; y: number; l: number; verre?: boolean }[];
   /** Jets de flammes ; `decalage` (en pas) les désaccorde. */
   flammes?: { x: number; decalage: number }[];
+  wagons?: Wagon[];
+  /** Positions des stalactites qui guettent au plafond. */
+  stalactites?: number[];
   boue: { x: number; l: number }[];
   obstacles: { type: 'sacs' | 'caisse'; x: number; contenu?: 'carotte' | 'mais' }[];
   apparitions: Apparition[];

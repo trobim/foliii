@@ -33,6 +33,10 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   aubergine: ['#b48ae0', '#f3ecc0', '#8f63c4', '#e2f0a0'],
   oignon: ['#ffe9b8', '#ffc865', '#fff6dc', '#e39a3a'],
   brocolosse: ['#8be04a', '#4fae2c', '#d3f58a', '#2f7a2a'],
+  radis: ['#ff8ab4', '#fff6dc', '#ffc2d6', '#8be04a'],
+  ail: ['#fff6dc', '#ffe9b8', '#ff9a4a', '#ffffff'],
+  chourave: ['#b9e07a', '#8be04a', '#e2f0a0', '#9aa6b4'],
+  baron: ['#e05ac0', '#ff8ae0', '#ffc2ee', '#8a7a70'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -42,6 +46,9 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   aubergine: 'aubergine-aie',
   oignon: 'oignon-aie',
   brocolosse: 'brocolosse-frappe',
+  ail: 'ail-aie',
+  chourave: 'chourave-aie',
+  baron: 'baron-epave',
 };
 const MAX = 420;
 
@@ -93,6 +100,11 @@ export class Particules {
     });
   }
 
+  /** La terre qui se soulève au-dessus de la foreuse. */
+  terre(x: number): void {
+    this.jet(x + (Math.random() - 0.5) * 50, SOL - 2, 3, 3.4, ['#8a5a34', '#5e3c26', '#b07a4a']);
+  }
+
   evenement(e: Evenement): void {
     switch (e.type) {
       case 'tir':
@@ -122,7 +134,15 @@ export class Particules {
         break;
       }
       case 'casse':
-        this.jet(e.x, e.y, 16, 4, ['#a8662e', '#d08a45', '#6e5230']);
+        this.jet(
+          e.x,
+          e.y,
+          16,
+          4,
+          e.quoi === 'pierre'
+            ? ['#b4b0b4', '#7d7a82', '#55515c']
+            : ['#a8662e', '#d08a45', '#6e5230'],
+        );
         break;
       case 'bouclier':
         this.jet(e.x, e.y, e.casse ? 22 : 3, e.casse ? 5 : 2.4, ['#e6ecf2', '#9aa6b4', '#ffe08a']);

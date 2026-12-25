@@ -35,6 +35,18 @@ const SERRE: Riff = {
   caisse: [4, 12],
   grosse: [0, 3, 7, 8, 10],
 };
+/** La grotte : un galop de mineur, avec l'écho qui répond dans le grave. */
+const GROTTE: Riff = {
+  double: 60 / 140 / 4,
+  notes: [
+    ...[0, null, 0, 0, 0, null, 0, 0, 3, null, 3, 3, 2, null, 2, 2],
+    ...[0, null, 0, 0, 0, null, 0, 0, 7, null, 6, null, 3, null, 1, null],
+    ...[0, null, 0, 0, 0, null, 0, 0, 3, null, 3, 3, 2, null, 2, 2],
+    ...[-4, null, -4, -4, -2, null, -2, -2, 0, 3, 5, 6, 7, null, null, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 2, 3, 8, 10, 11],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -46,8 +58,11 @@ const BOSS: Riff = {
 };
 const SOLO = [24, 27, 29, 30, 31, 34, 36, 39, 36, 39, 41, 43];
 
-const RIFFS = { potager: JARDIN, serre: SERRE, boss: BOSS };
+const RIFFS = { potager: JARDIN, serre: SERRE, grotte: GROTTE, boss: BOSS };
 export type Musique = keyof typeof RIFFS;
+/** La musique d'un niveau ; celle du jardin tant qu'il n'a pas la sienne. */
+export const musiqueDe = (niveau: string): Musique =>
+  niveau in RIFFS ? (niveau as Musique) : 'potager';
 
 export class Sons {
   private ctx: AudioContext | null = null;
@@ -218,7 +233,8 @@ export class Sons {
         }
         break;
       case 'tirEnnemi':
-        if (e.quoi === 'pois' || e.quoi === 'bulbe') this.onde('square', 880, 330, t, 0.07, 0.1, s);
+        if (e.quoi === 'pois' || e.quoi === 'bulbe' || e.quoi === 'pioche')
+          this.onde('square', 880, 330, t, 0.07, 0.1, s);
         else {
           this.onde('sine', 130, 35, t, 0.3, 0.8, s);
           this.souffle(t, 0.2, 700, 0.5, s);
@@ -297,6 +313,7 @@ export class Sons {
     const s = this.sortie;
     if (fusil === 'pois') this.onde('square', 980, 420, t, 0.06, 0.1, s);
     else if (fusil === 'flammes') this.souffle(t, 0.14, 1300, 0.28, s, 'bandpass', 420);
+    else if (fusil === 'pioche') this.onde('triangle', 1700, 520, t, 0.1, 0.2, s);
     else if (fusil === 'bulbes') this.onde('sine', 340, 90, t, 0.16, 0.5, s);
     else this.onde('square', 1500, 700, t, 0.12, 0.07, s);
   }

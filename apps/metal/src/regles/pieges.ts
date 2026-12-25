@@ -1,5 +1,5 @@
-import { blesser, frapper, toucheHeros } from './avancer';
-import { ENNEMIS, FLAMME, SOL, VERRE } from './reglages';
+import { ajouterTir, blesser, frapper, toucheHeros } from './avancer';
+import { ENNEMIS, FLAMME, SOL, STALACTITE, VERRE } from './reglages';
 import type { Monde, Plateforme } from './types';
 
 /** Une vitre tombée ne porte plus personne jusqu'à son retour. */
@@ -13,6 +13,16 @@ export function avantFlamme(m: Monde, f: { decalage: number }): number {
 export function avancerPieges(m: Monde): void {
   const j = m.joueur;
   for (const p of m.plateformes) {
+    if (p.wagon) {
+      const { de, a, periode } = p.wagon;
+      const x = de + ((a - de) * (1 - Math.cos((2 * Math.PI * m.t) / periode))) / 2;
+      // Il emmène le héros avec lui.
+      const dedans = j.auSol && j.y === p.y && j.x > p.x - 8 && j.x < p.x + p.l + 8;
+      if (dedans)
+        j.x = Math.max(m.camera + 22, Math.min(m.camera + m.largeurVue - 22, j.x + x - p.x));
+      p.x = x;
+      continue;
+    }
     if (!p.verre) continue;
     const dessus = j.auSol && j.y === p.y && j.x > p.x - 8 && j.x < p.x + p.l + 8;
     if (p.casse === 0) {
@@ -23,6 +33,14 @@ export function avancerPieges(m: Monde): void {
     if (p.casse === VERRE.tient + 1)
       m.evenements.push({ type: 'verre', x: p.x + p.l / 2, y: p.y, l: p.l });
     else if (p.casse > VERRE.tient + VERRE.revient) p.casse = 0;
+  }
+  for (const s of m.stalactites) {
+    if (s.t === 0) {
+      if (Math.abs(j.x - s.x) > STALACTITE.portee) continue;
+      m.evenements.push({ type: 'fissure', x: s.x, y: STALACTITE.pointe - 30 });
+    }
+    if (s.t > STALACTITE.tremble) continue;
+    if (++s.t > STALACTITE.tremble) tomberStalactite(m, s.x, STALACTITE.pointe);
   }
   for (const f of m.niveau.flammes ?? []) {
     if (f.x < m.camera - 40 || f.x > m.camera + m.largeurVue + 40 || avantFlamme(m, f) > 0)
@@ -37,4 +55,20 @@ export function avancerPieges(m: Monde): void {
         frapper(m, e, 1, false);
     }
   }
+}
+
+/** `cible` : marquée au sol quand rien d'autre ne prévient. */
+export function tomberStalactite(m: Monde, x: number, y: number, cible?: number): void {
+  ajouterTir(m, {
+    type: 'stalactite',
+    ami: false,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    g: cible === undefined ? STALACTITE.gravite : 0.11,
+    reste: 400,
+    touches: [],
+    ...(cible !== undefined && { cible }),
+  });
 }

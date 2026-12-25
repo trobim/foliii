@@ -9,7 +9,7 @@ Demande Pillow et numpy.
 """
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from planches import (
     SORTIE,
@@ -24,22 +24,6 @@ from planches import (
     sans_poussiere,
     sprites,
 )
-
-
-def minigun_en_diagonale(img):
-    """La pose en diagonale de Popcorn a reçu un tube au lieu de sa mitraillette : on efface le
-    tube et on y pose, tournés, les canons de la pose « tir en l'air »."""
-    toile = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA")
-    canons = toile.crop((872, 352, 942, 494))
-    tube = [(590, 545), (600, 521), (612, 519), (640, 488), (670, 450), (685, 436), (745, 460)]
-    tube += [(745, 516), (700, 520), (668, 540), (636, 554), (612, 584), (596, 580)]
-    ImageDraw.Draw(toile).polygon(tube, fill=(0, 0, 0, 0))
-    # Rotation autour du bas des canons, posé à la base du tube.
-    grand = Image.new("RGBA", toile.size)
-    grand.paste(canons, (596 - 35, 562 - 138))
-    grand = grand.rotate(-53, resample=Image.Resampling.NEAREST, center=(596, 562))
-    toile.alpha_composite(grand)
-    return np.asarray(toile).astype(np.float32)
 
 
 def medaillon(img, cx, cy, rayon, fond):
@@ -74,47 +58,38 @@ def medaillon(img, cx, cy, rayon, fond):
 NUIT = (20, 13, 20)
 ZONE_MARQUE = (slice(112, 129), slice(176, 228))
 HAUTEUR_HEROS = 64
-# Pose, planche, milieu des pattes (x, y), hauteur du corps sans l'arme.
-VERS_LE_BAS = {
-    "popcorn": [
-        ("diagonale-bas", "MS4-popcorn-diagonale-bas", 455, 840, 537),
-        ("bas", "MS4-popcorn-bas", 461, 840, 537),
-    ],
-    "chocolat": [
-        ("diagonale-bas", "MS4-chocolat-diagonale-bas", 410, 840, 577),
-        ("bas", "MS5-chocolat-bas", 500, 840, 626),
-    ],
+# Le corps sans arme : une planche de quatre poses, redessinées chacune à son échelle.
+CORPS = {
+    "popcorn": (0.1861, 0.2004, 0.1947, 0.1918),
+    "chocolat": (0.2215, 0.2243, 0.2135, 0.2055),
 }
-POSES = ["repos", "course1", "course2", "course3", "saut", "diagonale", "haut", "ko"]
+# L'arme et ses deux pattes : redressement (degrés), échelle, et le pivot, à l'épaule, en
+# pixels du jeu depuis le coin de l'image. Le jeu la tourne à l'angle du stick.
+ARMES = {"popcorn": (-9, 0.118, (18, 12)), "chocolat": (0, 0.0615, (22, 9))}
 for heros in ("popcorn", "chocolat"):
     img = detourer(f"MS-{heros}")
     boites = ranger(morceaux(img, 8), [4, 4])
-    ech = HAUTEUR_HEROS / (boites[0][3] - boites[0][1])
-    images = [sans_poussiere(reduire(img, b, ech)) for b in boites]
     # Le grand portrait de l'écran de choix.
     grand = palette([reduire(img, boites[0], 0.5)], 64)[0]
     SORTIE.mkdir(parents=True, exist_ok=True)
     Image.fromarray(grand).save(SORTIE / f"{heros}.png", optimize=True)
-    if heros == "popcorn":
-        images[5] = sans_poussiere(reduire(minigun_en_diagonale(img), boites[5], ech))
     tete = (190, 113, 66, (120, 44, 40)) if heros == "popcorn" else (172, 112, 66, (70, 78, 104))
     ajouter([f"{heros}-portrait"], [medaillon(img, *tete)])
-    # Viser vers le bas : une planche par pose, ancrée aux pattes (le canon descend plus bas).
-    coins = []
-    for n, (pose, planche, x, y, corps) in enumerate(VERS_LE_BAS[heros]):
-        dessin = detourer(planche)
-        boite = morceaux(dessin, 1)[0]
-        e = HAUTEUR_HEROS / corps
-        images.append(reduire(dessin, boite, e))
-        VERS_LE_BAS[heros][n] = (pose, planche, round(x * e), round(y * e), corps)
-        coins.append((round(boite[0] * e), round(boite[1] * e)))
-    palette(images, 56)
-    noms = [f"{heros}-{p}" for p in POSES]
-    ajouter(noms[:5], images[:5], "tete")
-    ajouter(noms[5:7], images[5:7], "pieds")
-    ajouter(noms[7:], images[7:8])
-    for (pose, _, x, y, _), i, (gauche, haut) in zip(VERS_LE_BAS[heros], images[8:], coins):
-        sprites[f"{heros}-{pose}"] = (i, x - gauche, y - haut)
+    ko = sans_poussiere(reduire(img, boites[7], HAUTEUR_HEROS / (boites[0][3] - boites[0][1])))
+    corps = detourer(f"VIS-{heros}-corps")
+    images = [
+        sans_poussiere(reduire(corps, b, e))
+        for b, e in zip(ranger(morceaux(corps, 4), [4]), CORPS[heros])
+    ]
+    penche, echelle, pivot = ARMES[heros]
+    arme = Image.fromarray(np.clip(detourer(f"VIS-{heros}-arme"), 0, 255).astype(np.uint8), "RGBA")
+    arme = np.asarray(arme.rotate(penche, resample=Image.Resampling.BICUBIC)).astype(np.float32)
+    images.append(sans_poussiere(reduire(arme, morceaux(arme, 1)[0], echelle)))
+    images.append(ko)
+    palette(images, 72)
+    ajouter([f"{heros}-{p}" for p in ("repos", "course1", "course3", "saut")], images[:4], "tete")
+    ajouter([f"{heros}-ko"], images[5:])
+    sprites[f"{heros}-arme"] = (images[4], *pivot)
 
 img = detourer("MS-ennemis")
 boites = ranger(morceaux(img, 12), [4, 4, 4])

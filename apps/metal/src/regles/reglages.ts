@@ -4,7 +4,18 @@
  */
 export type Heros = 'popcorn' | 'chocolat';
 export type TypeEnnemi =
-  'patate' | 'pois' | 'tomate' | 'tank' | 'piment' | 'aubergine' | 'oignon' | 'brocolosse';
+  | 'patate'
+  | 'pois'
+  | 'tomate'
+  | 'tank'
+  | 'piment'
+  | 'aubergine'
+  | 'oignon'
+  | 'brocolosse'
+  | 'radis'
+  | 'ail'
+  | 'chourave'
+  | 'baron';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -37,31 +48,25 @@ export const FORCES: Record<Heros, { vie: number; vitesse: number; force: number
   chocolat: { vie: 5, vitesse: 3, force: 4 },
 };
 export const BOITE_HEROS = { l: 26, h: 50 };
-/** Angle du tir, héros tourné vers la droite. */
-export const ANGLE_VISEE = {
-  avant: 0,
-  diagonale: -Math.PI / 4,
+/** Angles du tir au clavier et à la croix ; le stick, lui, vise où il veut. */
+export const VISEE = {
+  diagonale: Math.PI / 4,
   haut: -Math.PI / 2,
-  'diagonale-bas': Math.PI / 4,
   bas: Math.PI / 2,
-} as const;
-/** Bout du canon par rapport aux pieds, héros tourné vers la droite : [x, y]. */
-export const BOUCHE = {
-  popcorn: {
-    avant: [36, -25],
-    diagonale: [38, -54],
-    haut: [5, -80],
-    'diagonale-bas': [36, -9],
-    bas: [6, 7],
-  },
-  chocolat: {
-    avant: [42, -30],
-    diagonale: [38, -56],
-    haut: [6, -76],
-    'diagonale-bas': [42, -9],
-    bas: [1, 8],
-  },
-} as const satisfies Record<Heros, Record<keyof typeof ANGLE_VISEE, readonly [number, number]>>;
+  /** Debout par terre, on ne creuse pas : on vise au plus bas devant ses pattes. */
+  auSol: 0.4,
+  /** Un pouce qui court tout droit tremble toujours un peu : sous cet angle, on tire à plat. */
+  aPlat: 0.1,
+  /** Le stick presque vertical ne retourne pas le héros. */
+  demiTour: 0.16,
+  /** Au-delà de cet angle, la roquette ne fait plus reculer Chocolat. */
+  recul: 1.2,
+};
+/** L'épaule autour de laquelle tourne l'arme, depuis les pieds, et la longueur jusqu'au canon. */
+export const ARME_TENUE: Record<Heros, { x: number; y: number; l: number }> = {
+  popcorn: { x: 5, y: -25, l: 42 },
+  chocolat: { x: 4, y: -28, l: 45 },
+};
 
 /** Sauter encore un peu après avoir quitté le bord, ou un peu avant de toucher le sol. */
 export const TOLERANCE_BORD = 7;
@@ -96,17 +101,20 @@ export const ECROUS = {
   points: 10,
 };
 /** Les armes que lâchent certains légumes. Comme le maïs doré, elles ne durent qu'un moment. */
-export type Fusil = 'pois' | 'flammes' | 'bulbes' | 'couvercle';
+export type Fusil = 'pois' | 'flammes' | 'bulbes' | 'couvercle' | 'pioche';
 export const FUSILS = {
   pois: { cadence: 7, vitesse: 7.5, degats: 1, reste: 60, eventail: [-0.13, 0, 0.13] },
   flammes: { cadence: 4, vitesse: 5.2, degats: 1, reste: 26, eventail: [0] },
   bulbes: { cadence: 24, vitesse: 6.4, degats: 5, reste: 160, eventail: [0] },
   couvercle: { cadence: 28, vitesse: 7, degats: 3, reste: 64, eventail: [0] },
+  pioche: { cadence: 17, vitesse: 7.6, degats: 3, reste: 120, eventail: [0] },
 } as const satisfies Record<
   Fusil,
   { cadence: number; vitesse: number; degats: number; reste: number; eventail: readonly number[] }
 >;
 export const BULBE = { gravite: 0.2, elan: 2.2, souffle: 4, rayon: 56 };
+/** Les pioches volent en cloche et traversent tout ce qu'elles rencontrent. */
+export const PIOCHE = { gravite: 0.17, elan: 1.7 };
 export const DUREE_FUSIL = 60 * 9;
 /** Un légume armé lâche son arme si aucune n'est tombée depuis tant de légumes écrasés. */
 export const FUSIL_TOUS_LES = 5;
@@ -140,6 +148,10 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   aubergine: { vie: 7, l: 34, h: 54, points: 250, ecrous: 3, fusil: 'couvercle' },
   oignon: { vie: 4, l: 32, h: 38, points: 160, ecrous: 2, fusil: 'bulbes' },
   brocolosse: { vie: 270, l: 104, h: 116, points: 8000, boss: { garde: 56 } },
+  radis: { vie: 6, l: 28, h: 42, points: 180, ecrous: 2, fusil: 'pioche' },
+  ail: { vie: 2, l: 30, h: 30, points: 140 },
+  chourave: { vie: 7, l: 36, h: 36, points: 220, ecrous: 3, fusil: 'couvercle' },
+  baron: { vie: 340, l: 176, h: 96, points: 12000, boss: { garde: 88 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -166,6 +178,56 @@ export const BROCOLOSSE = {
   ecartOndes: 62,
   main: [50, 104] as const,
 };
+/** Mineur : il garde ses distances et lance ses pioches en cloche. */
+export const RADIS = {
+  vitesse: 1,
+  distance: 180,
+  portee: 420,
+  pause: 95,
+  visee: 32,
+  gravite: 0.14,
+  elan: 5.2,
+};
+/** Dort la tête en bas ; réveillé, il plonge à travers le héros et remonte de l'autre côté. */
+export const AIL = {
+  altitude: 150,
+  reveil: 125,
+  elan: 26,
+  plongeon: 64,
+  vitesse: 1.8,
+  portee: 200,
+  pause: 75,
+};
+/** En boule, son armure renvoie les tirs : on la saute, puis on tire quand elle a le tournis. */
+export const CHOURAVE = {
+  vitesse: 0.8,
+  portee: 240,
+  elan: 34,
+  roule: 4,
+  duree: 95,
+  tournis: 80,
+};
+export const BARON = {
+  repos: 56,
+  visee: 45,
+  recul: 1.7,
+  charge: 3.8,
+  /** Il s'enfonce, suit le héros sous terre, s'arrête (c'est le signal), puis perce. */
+  enfonce: 40,
+  suit: 78,
+  signal: 34,
+  suivi: 2.9,
+  perce: 46,
+  /** Les derniers instants où elle rentre : elle ne blesse plus. */
+  rentre: 8,
+  /** La foreuse qui sort de terre, et sa profondeur quand on ne la voit plus. */
+  foret: { l: 38, h: 78 },
+  fond: 150,
+};
+/** Stalactites : elles tremblent quand on passe dessous, puis tombent (sur les légumes aussi). */
+export const STALACTITE = { pointe: 62, portee: 44, tremble: 30, gravite: 0.3, degats: 5 };
+/** Wagonnets : ils vont et viennent sur leurs rails et portent le héros. */
+export const WAGON = { l: 66, h: 38 };
 export const ONDE = { h: 20 };
 /** Jets de gaz de la serre : ils crachotent, brûlent, s'éteignent. */
 export const FLAMME = { periode: 210, alerte: 45, duree: 70, l: 26, h: 84 };

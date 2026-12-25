@@ -67,6 +67,17 @@ export function robot(m: Monde): Commande {
     }
     if (cible.type === 'patate' && cible.etat === 'elan' && cible.t > 14) saute();
   }
+  for (const e of m.ennemis) {
+    const ecart = j.x - e.x;
+    const vient = e.type === 'chourave' && e.etat === 'charge' && ecart * e.dir > 0;
+    if (vient && Math.abs(ecart) < 62) saute();
+    // La terre tremble sous nos pattes : on file.
+    const sous = e.etat === 'creuse' || e.etat === 'perce' || e.etat === 'remonte';
+    if (sous && Math.abs(ecart) < 80) {
+      c.droite = j.x < m.camera + 90 || (ecart > 0 && j.x < m.camera + m.largeurVue - 60);
+      c.gauche = !c.droite;
+    }
+  }
   for (const t of m.tirs) {
     if (t.ami) continue;
     const dans = (t.x - j.x) / -t.vx;

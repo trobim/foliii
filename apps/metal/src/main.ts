@@ -43,8 +43,9 @@ import {
 import piedsPopcorn from './rendu/images/popcorn.png';
 import piedsChocolat from './rendu/images/chocolat.png';
 import { Peintre } from './rendu/peintre';
+import type { Bouton } from './regles';
 import { chargerPlanches } from './rendu/sprites';
-import { Sons } from './sons';
+import { musiqueDe, Sons } from './sons';
 import { NIVEAUX_METAL, type NiveauMetal, type PartieMetal } from '@foliii/protocol';
 
 type Ecran =
@@ -511,7 +512,7 @@ function manette(): Commande {
     lireManette(g, c);
     c.pause ||= boutonPause(g);
   }
-  const neuf = (b: keyof typeof c): boolean => c[b] && !avantManette[b];
+  const neuf = (b: Bouton | 'pause'): boolean => c[b] && !avantManette[b];
   if (neuf('pause') && ecran === 'pause') aller('jeu');
   else if (neuf('pause')) pause();
   else if (ecran !== 'jeu') {
@@ -578,8 +579,8 @@ function image(maintenant: number): void {
     clavier.lire(c);
     tactile.lire(c);
     boutonSolo.hidden = monde.joueur.rage < RAGE.max;
-    const theme = niveauVu === 'serre' ? 'serre' : 'potager';
-    sons.jouerMusique(monde.fin > 0 ? null : trouverBoss(monde) ? 'boss' : theme);
+    const combat = trouverBoss(monde) ? 'boss' : musiqueDe(monde.niveau.id);
+    sons.jouerMusique(monde.fin > 0 ? null : combat);
   }
   // Un écran à 59 ou 61 Hz ne doit pas sauter ou doubler une image de temps en temps.
   while (retard >= PAS_MS - 0.5) {

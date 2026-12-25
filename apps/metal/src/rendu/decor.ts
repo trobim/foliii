@@ -27,6 +27,14 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   'verre-casse': { dx: 0, dy: 22, r: 90, c: 'feu' },
   souche: { dx: 0, dy: 22, r: 100, c: 'spectre' },
   nepenthes: { dx: -8, dy: 88, r: 80, c: 'spectre' },
+  geants: { dx: 0, dy: 96, r: 190, c: 'spectre' },
+  'petits-champis': { dx: 0, dy: 34, r: 120, c: 'spectre' },
+  'fougere-lampe': { dx: 0, dy: 60, r: 90, c: 'spectre' },
+  cristaux: { dx: 0, dy: 56, r: 190, c: 'feu' },
+  'tas-cristaux': { dx: 0, dy: 24, r: 120, c: 'feu' },
+  'wagon-cristaux': { dx: 0, dy: 46, r: 110, c: 'feu' },
+  portique: { dx: -40, dy: 78, r: 120, c: 'feu' },
+  'poteau-lampes': { dx: 0, dy: 84, r: 150, c: 'feu' },
 };
 
 /** Tout ce qui change d'un niveau à l'autre à l'écran. */

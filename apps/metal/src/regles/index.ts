@@ -5,6 +5,7 @@ export * from './niveau';
 export { trouverBoss } from './boss';
 export * from './pieges';
 export * from './serre';
+export * from './grotte';
 export * from './reglages';
 export * from './types';
 export * from './progression';

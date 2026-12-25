@@ -1,5 +1,5 @@
-import type { ANGLE_VISEE, Fusil, Heros, TypeEnnemi } from './reglages';
-import type { Niveau, Renfort } from './niveau';
+import type { Fusil, Heros, TypeEnnemi } from './reglages';
+import type { Niveau, Renfort, Wagon } from './niveau';
 
 /** Ce que le joueur demande pendant un pas. Vient du tactile, du clavier ou d'une manette. */
 export interface Commande {
@@ -10,7 +10,11 @@ export interface Commande {
   saut: boolean;
   tir: boolean;
   solo: boolean;
+  /** Où pointe le stick, en radians (0 à droite, vers le bas en positif) ; null sans stick. */
+  angle: number | null;
 }
+/** Ce qui s'appuie : tout sauf l'angle du stick. */
+export type Bouton = Exclude<keyof Commande, 'angle'>;
 export const RIEN: Commande = {
   gauche: false,
   droite: false,
@@ -19,9 +23,8 @@ export const RIEN: Commande = {
   saut: false,
   tir: false,
   solo: false,
+  angle: null,
 };
-
-export type Visee = keyof typeof ANGLE_VISEE;
 
 export interface Joueur {
   heros: Heros;
@@ -30,7 +33,8 @@ export interface Joueur {
   vx: number;
   vy: number;
   dir: 1 | -1;
-  visee: Visee;
+  /** Angle du canon, héros tourné vers la droite : 0 devant, négatif vers le haut. */
+  visee: number;
   auSol: boolean;
   /** Pas écoulés depuis le dernier contact avec le sol. */
   enLair: number;
@@ -72,7 +76,11 @@ export type EtatEnnemi =
   | 'lance'
   | 'frappe'
   | 'rugit'
-  | 'recule';
+  | 'recule'
+  | 'dort'
+  | 'creuse'
+  | 'perce'
+  | 'remonte';
 
 export interface Ennemi {
   id: number;
@@ -89,13 +97,25 @@ export interface Ennemi {
   t: number;
   /** Numéro d'attaque (les boss alternent). */
   tour: number;
+  /** Coups encore à donner dans l'attaque en cours. */
+  coups: number;
   touche: number;
   /** Ce que le bouclier peut encore arrêter. */
   bouclier: number;
 }
 
 export type TypeTir =
-  'mais' | 'roquette' | 'pois' | 'boulet' | 'bulbe' | 'fleuron' | 'onde' | 'flammes' | 'couvercle';
+  | 'mais'
+  | 'roquette'
+  | 'pois'
+  | 'boulet'
+  | 'bulbe'
+  | 'fleuron'
+  | 'onde'
+  | 'flammes'
+  | 'couvercle'
+  | 'pioche'
+  | 'stalactite';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -141,7 +161,7 @@ export type Evenement =
   | { type: 'impact'; x: number; y: number }
   | { type: 'explosion'; x: number; y: number; rayon: number }
   | { type: 'ecrase'; quoi: TypeEnnemi; x: number; y: number }
-  | { type: 'casse'; quoi: 'sacs' | 'caisse'; x: number; y: number }
+  | { type: 'casse'; quoi: 'sacs' | 'caisse' | 'pierre'; x: number; y: number }
   | { type: 'saut'; x: number; y: number; double: boolean }
   | { type: 'atterrit'; x: number; y: number }
   | { type: 'aie'; x: number; y: number }
@@ -168,6 +188,13 @@ export interface Plateforme {
   verre: boolean;
   /** Vitre : pas écoulés depuis qu'on a marché dessus, 0 si elle est intacte. */
   casse: number;
+  /** Un wagonnet : il va de `de` à `a` et revient, en `periode` pas. */
+  wagon?: Wagon;
+}
+/** `t` : 0 accrochée, puis elle tremble, puis elle est tombée. */
+export interface Stalactite {
+  x: number;
+  t: number;
 }
 
 export interface AreneEnCours {
@@ -193,6 +220,7 @@ export interface Monde {
   tirs: Tir[];
   obstacles: Obstacle[];
   plateformes: Plateforme[];
+  stalactites: Stalactite[];
   bonus: Bonus[];
   apparitionsFaites: number;
   arenesFaites: number;

@@ -1,7 +1,8 @@
 import { ajouterEnnemi, ajouterTir } from './avancer';
 import { lancer, passer } from './ennemis';
 import { hasard } from './monde';
-import { BROCOLOSSE, ENNEMIS, SOL, TANK } from './reglages';
+import { tomberStalactite } from './pieges';
+import { BARON, BROCOLOSSE, ENNEMIS, SOL, TANK } from './reglages';
 import type { Ennemi, Monde } from './types';
 
 export const trouverBoss = (m: Monde): Ennemi | undefined =>
@@ -147,4 +148,76 @@ export function avancerBrocolosse(m: Monde, e: Ennemi): void {
     lancer(m, 'fleuron', cible, -30, cible, 0, 0.09);
   }
   if (pas >= 14 * (coups - 1)) passer(e, 'attente');
+}
+
+/**
+ * Baron Betterave et sa foreuse : il charge, secoue le plafond (des stalactites tombent sur des
+ * repères), ou plonge sous terre et perce le sol là où le héros s'est arrêté.
+ */
+export function avancerBaron(m: Monde, e: Ennemi): void {
+  const colere = e.vie < e.vieMax / 2;
+  const place = m.camera + m.largeurVue - 88;
+  e.dir = -1;
+  if (e.etat === 'arrive' || e.etat === 'recule') {
+    const sens = e.x > place ? -1 : 1;
+    e.x += sens * Math.min(BARON.recul, Math.abs(place - e.x));
+    if (Math.abs(place - e.x) < 1) passer(e, 'attente');
+    return;
+  }
+  if (m.fin > 0) return;
+  const pas = e.t - BARON.visee;
+  if (e.etat === 'attente') {
+    e.x += Math.max(-6, Math.min(6, place - e.x));
+    if (e.t < (colere ? BARON.repos * 0.65 : BARON.repos)) return;
+    const attaques = ['charge', 'rugit', 'creuse', 'rugit'] as const;
+    const attaque = attaques[e.tour % attaques.length]!;
+    passer(e, attaque);
+    e.coups = colere ? 3 : 2;
+    e.tour++;
+    if (attaque === 'creuse') m.evenements.push({ type: 'frappe', x: e.x - 50, y: SOL });
+    if (colere && e.tour % 4 === 0 && m.ennemis.length < 3) {
+      ajouterEnnemi(m, 'ail', m.camera + m.largeurVue * 0.5, -20);
+      ajouterEnnemi(m, 'ail', m.camera + m.largeurVue * 0.2, -60);
+    }
+  } else if (e.etat === 'charge') {
+    if (pas < 0) return;
+    e.x -= BARON.charge;
+    // Il reste toujours de la place derrière.
+    if (e.x < m.camera + m.largeurVue * 0.47) passer(e, 'recule');
+  } else if (e.etat === 'rugit') {
+    const coups = colere ? 6 : 4;
+    if (pas >= 0 && pas % 20 === 0) {
+      const x = m.joueur.x + AUTOUR[(pas / 20) % 5]! + (hasard(m) - 0.5) * 16;
+      tomberStalactite(m, x, -20, x);
+    }
+    if (pas >= 20 * (coups - 1)) passer(e, 'attente');
+  } else if (e.etat === 'creuse') {
+    if (e.t <= BARON.enfonce) {
+      e.y = SOL + (BARON.fond * e.t) / BARON.enfonce;
+      return;
+    }
+    const but = m.joueur.x;
+    if (e.t < BARON.enfonce + BARON.suit)
+      e.x += Math.max(-BARON.suivi, Math.min(BARON.suivi, but - e.x));
+    if (e.t < BARON.enfonce + BARON.suit + BARON.signal) return;
+    passer(e, 'perce');
+    e.y = SOL;
+    m.evenements.push({ type: 'frappe', x: e.x, y: SOL });
+  } else if (e.etat === 'perce') {
+    if (e.t < BARON.perce) return;
+    e.y = SOL + BARON.fond;
+    const encore = --e.coups > 0;
+    passer(e, encore ? 'creuse' : 'remonte');
+    // Déjà en dessous : il repart tout de suite à la poursuite du héros.
+    if (encore) e.t = BARON.enfonce;
+    else e.x = place;
+  } else {
+    // Il remonte à sa place ; la terre tremble là aussi avant qu'il sorte.
+    e.x = place;
+    if (e.t < BARON.signal) return;
+    e.y = Math.max(SOL, e.y - 6);
+    if (e.y > SOL) return;
+    m.evenements.push({ type: 'frappe', x: e.x - 50, y: SOL });
+    passer(e, 'attente');
+  }
 }

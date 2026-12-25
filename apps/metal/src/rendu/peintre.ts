@@ -1,9 +1,10 @@
 import type { NiveauMetal } from '@foliii/protocol';
 import type { Bonus, Ennemi, Monde, Plateforme } from '../regles';
 import {
-  ANGLE_VISEE,
+  ARME_TENUE,
   avantFlamme,
-  BOUCHE,
+  bouche,
+  BARON,
   BROCOLOSSE,
   ECROUS,
   FLAMME,
@@ -12,6 +13,7 @@ import {
   INVINCIBLE_APRES_COUP,
   porte,
   SOL,
+  STALACTITE,
   TANK,
   trouverBoss,
   VERRE,
@@ -91,7 +93,9 @@ export class Peintre {
     const boss = trouverBoss(m);
     const roule = boss?.etat === 'charge' && boss.t > TANK.visee;
     const rugit = boss?.etat === 'rugit' && boss.t < BROCOLOSSE.visee;
-    if (boss?.etat === 'arrive' || roule || rugit) this.secouer(1.5);
+    const creuse = boss?.type === 'baron' && boss.y > SOL + 60;
+    if (boss?.etat === 'arrive' || roule || rugit || creuse) this.secouer(1.5);
+    if (creuse && m.t % 3 === 0) this.particules.terre(boss.x);
     if (m.t % 9 === 0) this.particules.braise(m.camera, m.largeurVue);
   }
 
@@ -130,6 +134,7 @@ export class Peintre {
     ctx.translate(sx - cam, sy);
     this.boue(m, cam, decor.flaque);
     this.flammes(m, cam);
+    this.stalactites(m, cam);
     this.action(m, cam, decor);
     ctx.restore();
     // 5. Les silhouettes toutes proches.
@@ -220,7 +225,7 @@ export class Peintre {
     const pied = 8;
     const tranche = { x: 0, y: coupe, l, h: pied };
     for (const f of m.plateformes) {
-      if (!visible(f.x + f.l / 2, cam, this.toile.width)) continue;
+      if (f.wagon || !visible(f.x + f.l / 2, cam, this.toile.width)) continue;
       if (f.verre) {
         this.vitre(f);
         continue;
@@ -257,9 +262,22 @@ export class Peintre {
     }
   }
 
+  /** Celles qui guettent encore, accrochées au plafond. */
+  private stalactites(m: Monde, cam: number): void {
+    const { ctx } = this;
+    for (const s of m.stalactites) {
+      if (s.t > STALACTITE.tremble || !visible(s.x, cam, this.toile.width)) continue;
+      const x = s.x + (s.t > 0 ? (s.t % 4 < 2 ? 2 : -2) : 0);
+      poser(ctx, this.p, 'stalactite', x, STALACTITE.pointe);
+      if (s.t > 0) this.repere(s.x, s.t);
+    }
+  }
+
   private action(m: Monde, cam: number, decor: Theme): void {
     const { ctx, p } = this;
     const l = this.toile.width;
+    for (const f of m.plateformes)
+      if (f.wagon && visible(f.x, cam, l)) poser(ctx, p, 'wagonnet', f.x + f.l / 2, SOL + 5);
     for (const o of m.obstacles)
       if (visible(o.x, cam, l))
         poser(ctx, p, o.type === 'sacs' ? decor.barricade : o.type, o.x, SOL + 3, {
@@ -301,6 +319,14 @@ export class Peintre {
       else if (t.type === 'couvercle') {
         this.eclairer(t.x, t.y, 44);
         dessinerCouvercle(ctx, t.x, t.y, 9, t.reste);
+      } else if (t.type === 'pioche') {
+        this.eclairer(t.x, t.y, 34);
+        const angle = t.reste * 0.4;
+        poser(ctx, p, 'pioche', t.x, t.y, { angle, teinte: t.ami ? 'blanc' : 'normal' });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'stalactite') {
+        poser(ctx, p, 'stalactite', t.x, t.y + 6);
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
       } else if (t.type === 'fleuron' || t.type === 'bulbe') {
         this.eclairer(t.x, t.y, 40);
         const petit = t.type === 'bulbe';
@@ -478,37 +504,61 @@ export class Peintre {
     if (j.bonus > 0) this.eclairer(j.x, j.y - 26, 90 + Math.sin(m.t / 6) * 10);
     const court = j.auSol && Math.abs(j.vx) > 0.4;
     const pas = Math.floor(m.t / 5) % 4;
-    let pose = 'repos';
-    if (j.visee !== 'avant') pose = j.visee;
-    else if (!j.auSol) pose = 'saut';
-    else if (court) pose = COURSE[pas]!;
-    const tire = j.depuisTir < 3;
-    const recul = tire ? -j.dir * (j.heros === 'chocolat' ? 4 : 1.5) : 0;
+    const pose = !j.auSol ? 'saut' : court ? COURSE[pas]! : 'repos';
     const respire = !court && j.auSol && m.t % 60 < 30;
-    poser(ctx, p, nom(pose), j.x + recul, j.y + 3 - (court && pas % 2 === 1 ? 2 : 0), {
+    const teinte = blesse >= 0 && blesse <= 8 ? 'blanc' : 'normal';
+    const rebond = court && pas % 2 === 1 ? 2 : 0;
+    poser(ctx, p, nom(pose), j.x, j.y + 3 - rebond, {
       retourne,
       echelleY: respire ? 0.985 : j.vy < -2 ? 1.05 : 1,
-      teinte: blesse >= 0 && blesse <= 8 ? 'blanc' : 'normal',
+      teinte,
     });
+    // L'arme tourne autour de l'épaule, à l'angle exact du stick, et recule dans son axe.
+    const tire = j.depuisTir < 3;
+    const recul = tire ? (j.heros === 'chocolat' ? 5 : 2) : 0;
+    const { x, y } = ARME_TENUE[j.heros];
+    const angle = retourne ? -j.visee : j.visee;
+    const epaule = {
+      x: j.x + (x - Math.cos(j.visee) * recul) * j.dir,
+      y: j.y + y - Math.sin(j.visee) * recul - rebond,
+    };
+    poser(ctx, p, nom('arme'), epaule.x, epaule.y, { retourne, angle, teinte });
     if (!tire) return;
-    const [dx, dy] = BOUCHE[j.heros][j.visee];
-    const [bx, by] = [j.x + dx * j.dir, j.y + dy];
-    const angle = ANGLE_VISEE[j.visee];
-    this.eclairer(bx, by, 80);
-    poser(ctx, p, 'flamme', bx, by, { angle: retourne ? -angle : angle, retourne });
+    const canon = bouche(j);
+    this.eclairer(canon.x, canon.y, 80);
+    poser(ctx, p, 'flamme', canon.x, canon.y, { angle, retourne });
   }
 
   private ennemi(e: Ennemi): void {
     if (e.type === 'tank') return this.tank(e);
     if (e.type === 'brocolosse') return this.brocolosse(e);
-    const vole = e.type === 'piment';
+    if (e.type === 'baron') return this.baron(e);
+    const vole = e.type === 'piment' || e.type === 'ail';
     this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
     const o: OptionsSprite = { retourne: e.dir < 0, teinte: e.touche > 3 ? 'blanc' : 'normal' };
     let x = e.x;
     if (e.type === 'pois') pose = e.etat !== 'canon' ? 'a' : e.t > 26 ? 'attaque' : 'b';
     else if (e.type === 'oignon') pose = e.etat !== 'lance' ? 'a' : e.t > 32 ? 'attaque' : 'b';
-    else if (e.type === 'piment') {
+    else if (e.type === 'radis')
+      pose = e.etat === 'lance' && e.t > 30 ? 'attaque' : e.vx === 0 ? 'b' : pose;
+    else if (e.type === 'ail') {
+      if (e.etat === 'dort') {
+        // Pendu à une racine.
+        this.ctx.fillStyle = '#2a1c18';
+        this.ctx.fillRect(Math.round(e.x) - 1, 0, 3, e.y - 38);
+        pose = 'dort';
+      } else if (e.etat === 'elan') x += e.t % 4 < 2 ? 2 : -2;
+    } else if (e.type === 'chourave') {
+      const boule = e.etat === 'elan' || e.etat === 'charge';
+      if (boule) {
+        const angle = e.etat === 'elan' ? e.t * 0.3 * e.dir : e.x / 17;
+        poser(this.ctx, this.p, 'chourave-boule', x, e.y - 15, { angle, teinte: o.teinte! });
+        return;
+      }
+      pose = e.etat === 'attente' ? 'aie' : 'a';
+      if (e.etat === 'marche' && e.t % 16 < 8) o.echelleY = 0.94;
+    } else if (e.type === 'piment') {
       this.eclairer(e.x - e.dir * 12, e.y - 12, 44);
       if (e.etat === 'bond') pose = 'attaque';
       else if (e.etat === 'elan') x += e.t % 4 < 2 ? 2 : -2;
@@ -549,6 +599,57 @@ export class Peintre {
       teinte: e.touche > 3 ? 'pale' : 'normal',
     });
     if (e.etat === 'lance') this.eclairer(e.x + 40, e.y - 104, 60);
+  }
+
+  private baron(e: Ennemi): void {
+    const { ctx, p } = this;
+    const teinte = e.touche > 3 ? 'pale' : 'normal';
+    if (e.etat === 'creuse' && e.y >= SOL + BARON.fond) {
+      this.monticule(e.x, e.t);
+      // Il s'est arrêté : c'est ici que ça va percer.
+      if (e.t > BARON.enfonce + BARON.suit) this.repere(e.x, e.t);
+      return;
+    }
+    if (e.etat === 'perce') {
+      // Seule la foreuse sort, tournée vers le ciel.
+      const sort = Math.min(1, e.t / 5, (BARON.perce - e.t) / 8);
+      const { l, h } = BARON.foret;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(e.x - l * 2, SOL - h - 40, l * 4, h + 42);
+      ctx.clip();
+      const y = SOL + 84 - h * sort + (e.t % 4 < 2 ? 1 : 0);
+      poser(ctx, p, 'baron-repos', e.x + 50, y, { angle: -Math.PI / 2, teinte });
+      ctx.restore();
+      return this.monticule(e.x, e.t);
+    }
+    const prepare = e.t < BARON.visee && (e.etat === 'charge' || e.etat === 'rugit');
+    const x = e.x + (prepare ? (e.t % 4 < 2 ? 1 : -1) : 0);
+    const dessous = e.y > SOL;
+    if (!dessous) this.ombre(e.x, 130);
+    ctx.save();
+    if (dessous) {
+      ctx.beginPath();
+      ctx.rect(e.x - 120, 0, 240, SOL + 2);
+      ctx.clip();
+    }
+    const leve = e.etat === 'rugit' ? 'baron-leve' : 'baron-repos';
+    const nom = e.vie < e.vieMax / 2 && e.etat !== 'rugit' ? 'baron-abime' : leve;
+    poser(ctx, p, nom, x, e.y + 4, { retourne: e.dir < 0, teinte });
+    ctx.restore();
+    if (dessous) this.monticule(e.x, e.t);
+  }
+
+  /** La bosse de terre qui trahit la foreuse. */
+  private monticule(x: number, t: number): void {
+    const { ctx } = this;
+    for (let i = -30; i <= 30; i += 4) {
+      const h = Math.round((1 - (i / 32) ** 2) * 13 + Math.sin(t * 0.8 + i) * 2);
+      ctx.fillStyle = '#2c1a16';
+      ctx.fillRect(Math.round(x + i) - 1, SOL - h - 1, 6, h + 5);
+      ctx.fillStyle = i % 8 ? '#7a4c30' : '#94623c';
+      ctx.fillRect(Math.round(x + i), SOL - h, 4, h + 3);
+    }
   }
 
   private tank(e: Ennemi): void {

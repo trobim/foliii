@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { NIVEAUX_METAL } from '@foliii/protocol';
 import type { Commande, Heros, Monde, Niveau } from './index';
 import {
+  AIL,
   AUBERGINE,
   avancer,
+  BARON,
+  CHOURAVE,
   cranArme,
   creerMonde,
   DUREE_FUSIL,
   ECROUS,
   FLAMME,
+  GROTTE,
   HEROS,
   JARDIN,
   PIMENT,
@@ -18,8 +22,10 @@ import {
   robot,
   SERRE,
   SOL,
+  STALACTITE,
   TOMATE,
   VERRE,
+  VISEE,
 } from './index';
 import { ajouterEnnemi, ajouterTir, blesser, frapper } from './avancer';
 
@@ -74,19 +80,65 @@ describe('le héros', () => {
     }
   });
 
-  it('vise dans les huit directions, tout droit vers le bas seulement en l’air ou perché', () => {
+  it('sans stick, vise dans huit directions, vers le bas seulement en l’air ou perché', () => {
     const m = monde();
-    const vise = (c: Partial<Commande>): string => {
+    const vise = (c: Partial<Commande>): number => {
       jouer(m, c, 1);
       return m.joueur.visee;
     };
-    expect(vise({ bas: true })).toBe('diagonale-bas');
-    expect(vise({ bas: true, droite: true })).toBe('diagonale-bas');
-    expect(vise({ haut: true, droite: true })).toBe('diagonale');
+    expect(vise({ bas: true })).toBe(VISEE.auSol);
+    expect(vise({ haut: true })).toBe(VISEE.haut);
+    expect(vise({ haut: true, droite: true })).toBe(-VISEE.diagonale);
     jouer(m, { saut: true }, 5);
-    expect(vise({ bas: true })).toBe('bas');
-    expect(vise({ bas: true, gauche: true })).toBe('diagonale-bas');
+    expect(vise({ bas: true })).toBe(VISEE.bas);
+    expect(vise({ bas: true, gauche: true })).toBe(VISEE.diagonale);
     expect(m.joueur.dir).toBe(-1);
+  });
+
+  it('le tir part exactement là où pointe le stick, tout autour du héros', () => {
+    for (let degres = -180; degres < 180; degres += 15) {
+      const angle = (degres * Math.PI) / 180;
+      const m = monde('chocolat');
+      m.joueur.y = SOL - 150;
+      m.joueur.auSol = false;
+      jouer(m, { angle, tir: true }, 1);
+      const { vx, vy } = m.tirs[0]!;
+      const ecart = Math.atan2(vy, vx) - angle;
+      expect(Math.abs(Math.atan2(Math.sin(ecart), Math.cos(ecart)))).toBeLessThan(0.02);
+    }
+  });
+
+  it('debout par terre, le canon ne vise pas sous ses pattes', () => {
+    const m = monde();
+    jouer(m, { angle: Math.PI / 2 }, 1);
+    expect(m.joueur.visee).toBe(VISEE.auSol);
+  });
+
+  it('le stick presque droit tire à plat, presque vertical ne retourne pas le héros', () => {
+    const m = monde();
+    jouer(m, { angle: -VISEE.aPlat / 2 }, 1);
+    expect(m.joueur.visee).toBe(0);
+    jouer(m, { angle: -Math.PI / 2 - VISEE.demiTour / 2 }, 1);
+    expect(m.joueur.dir).toBe(1);
+    jouer(m, { angle: -Math.PI / 2 - VISEE.demiTour * 2 }, 1);
+    expect(m.joueur.dir).toBe(-1);
+  });
+
+  it('collé à un légume ou à une caisse, le tir ne passe pas au travers', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      for (const type of ['patate', 'pois', 'radis', 'chourave'] as const)
+        for (const ecart of [4, 14, 24, 34]) {
+          const m = monde(heros);
+          m.joueur.invincible = 999;
+          const e = ajouterEnnemi(m, type, m.joueur.x + ecart, SOL);
+          jouer(m, { tir: true }, 2);
+          expect(e.vie, `${type} à ${ecart}`).toBeLessThan(e.vieMax);
+        }
+      const m = monde(heros, { ...VIDE, obstacles: [{ type: 'caisse', x: 226 }] });
+      m.joueur.x = 200;
+      jouer(m, { tir: true }, 60);
+      expect(m.obstacles).toHaveLength(0);
+    }
   });
 
   it('sur une plateforme, bas + saut descend, mais bas + direction + saut saute', () => {
@@ -349,9 +401,105 @@ describe('la serre', () => {
   });
 });
 
+describe('la grotte', () => {
+  it('la stalactite tremble, tombe, et on a le temps de s’écarter', () => {
+    const niveau = { ...VIDE, stalactites: [60] };
+    const [reste, part] = [monde('popcorn', niveau), monde('popcorn', niveau)];
+    for (const m of [reste, part]) m.joueur.invincible = 0;
+    jouer(reste, {}, STALACTITE.tremble);
+    expect(reste.joueur.vie).toBe(HEROS.popcorn.vie);
+    jouer(reste, {}, 60);
+    expect(reste.joueur.vie).toBe(HEROS.popcorn.vie - 1);
+    jouer(part, {}, 15);
+    jouer(part, { droite: true }, 75);
+    expect(part.joueur.vie).toBe(HEROS.popcorn.vie);
+  });
+
+  it('la stalactite tombe aussi sur les légumes', () => {
+    const m = monde('popcorn', { ...VIDE, stalactites: [90] });
+    const radis = ajouterEnnemi(m, 'radis', 90, SOL);
+    m.joueur.invincible = 999;
+    jouer(m, {}, 90);
+    expect(radis.vie).toBeLessThan(radis.vieMax);
+  });
+
+  it('le wagonnet emmène le héros', () => {
+    const m = monde('popcorn', { ...VIDE, wagons: [{ de: 100, a: 300, periode: 300 }] });
+    m.joueur.x = 130;
+    m.joueur.y = SOL - 60;
+    jouer(m, {}, 150);
+    expect(m.joueur.x).toBeGreaterThan(300);
+    expect(m.joueur.y).toBeLessThan(SOL);
+  });
+
+  it('l’ail dort jusqu’à ce qu’on approche, prévient, puis remonte de l’autre côté', () => {
+    const m = monde();
+    const ail = ajouterEnnemi(m, 'ail', 420, 130);
+    m.joueur.invincible = 9999;
+    jouer(m, {}, 120);
+    expect(ail.etat).toBe('dort');
+    m.joueur.x = 330;
+    jouer(m, {}, AIL.elan - 2);
+    expect(ail.etat).toBe('elan');
+    jouer(m, {}, 40);
+    expect(ail.y).toBeGreaterThan(SOL - 60);
+    jouer(m, {}, 45);
+    expect(ail.x).toBeLessThan(330);
+    expect(ail.y).toBeLessThan(SOL - 100);
+  });
+
+  it('la chourave en boule renvoie les tirs, puis a le tournis', () => {
+    const m = monde();
+    const e = ajouterEnnemi(m, 'chourave', 400, SOL);
+    e.etat = 'charge';
+    e.dir = 1;
+    jouer(m, { tir: true }, 40);
+    expect(e.vie).toBe(e.vieMax);
+    m.joueur.invincible = 999;
+    jouer(m, {}, CHOURAVE.duree - 38);
+    expect(e.etat).toBe('attente');
+    jouer(m, { tir: true, droite: e.x > m.joueur.x, gauche: e.x < m.joueur.x }, 60);
+    expect(e.vie).toBeLessThan(e.vieMax);
+  });
+
+  it('le Baron remonte sans écraser le héros coincé à droite, il le repousse', () => {
+    for (const [heros, stick] of [
+      ['popcorn', {}],
+      ['popcorn', { droite: true }],
+      ['chocolat', { droite: true }],
+    ] as const) {
+      const m = monde(heros);
+      const baron = ajouterEnnemi(m, 'baron', 500, SOL + BARON.fond);
+      baron.etat = 'remonte';
+      m.joueur.x = m.camera + m.largeurVue - 40;
+      m.joueur.invincible = 0;
+      jouer(m, stick, 80);
+      expect(baron.etat).toBe('attente');
+      expect(m.joueur.vie).toBe(HEROS[heros].vie);
+      expect(m.joueur.x).toBeLessThan(baron.x);
+    }
+  });
+
+  it('sous terre le Baron est intouchable, et ne téléporte jamais le héros', () => {
+    const m = creerMonde('popcorn', { niveau: GROTTE, reprise: 5, arme: 2 });
+    const boss = () => m.ennemis.find((e) => e.type === 'baron');
+    let sousTerre = 0;
+    for (let i = 0; i < 60 * 60 && m.phase === 'jeu'; i++) {
+      const [x, vie, etat] = [m.joueur.x, boss()?.vie, boss()?.etat];
+      avancer(m, robot(m));
+      expect(Math.abs(m.joueur.x - x)).toBeLessThan(12);
+      if (etat !== 'creuse' || boss()?.etat !== 'creuse' || boss()!.t < 42) continue;
+      sousTerre++;
+      expect(boss()!.vie).toBe(vie);
+    }
+    expect(sousTerre).toBeGreaterThan(60);
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
+  ['grotte', GROTTE],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.
@@ -392,11 +540,15 @@ describe.each([
   });
 
   it('est rangé dans l’ordre et ses reprises sont à l’abri', () => {
+    // Rien n'attend le héros à l'endroit où il réapparaît.
+    for (const r of niveau.reprises)
+      expect(niveau.apparitions.filter((a) => a.x >= r && a.x < r + 110)).toEqual([]);
     const xs = niveau.apparitions.map((a) => a.x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
     for (const r of niveau.reprises) {
       expect(niveau.boue.some((b) => r > b.x && r < b.x + b.l)).toBe(false);
       expect(niveau.obstacles.some((o) => Math.abs(o.x - r) < 32)).toBe(false);
+      expect((niveau.stalactites ?? []).some((x) => Math.abs(x - r) < 60)).toBe(false);
       expect((niveau.flammes ?? []).some((f) => Math.abs(f.x - r) < 60)).toBe(false);
     }
   });

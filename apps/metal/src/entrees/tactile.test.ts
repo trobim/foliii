@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { Commande } from '../regles';
 import { RIEN } from '../regles';
 import { glisser, lireStick } from './tactile';
 
@@ -13,11 +12,20 @@ describe('le pouce droit', () => {
 });
 
 describe('le stick', () => {
-  const lire = (dx: number, dy: number): (keyof Commande)[] => {
+  const lire = (dx: number, dy: number): string[] => {
     const c = { ...RIEN };
     lireStick(dx, dy, c);
-    return (Object.keys(c) as (keyof Commande)[]).filter((k) => c[k]);
+    return Object.entries(c)
+      .filter(([k, v]) => v && k !== 'angle')
+      .map(([k]) => k);
   };
+  it('donne l’angle exact du pouce, et rien au repos', () => {
+    const c = { ...RIEN };
+    lireStick(3, -4, c);
+    expect(c.angle).toBeNull();
+    lireStick(30, -17, c);
+    expect(c.angle).toBeCloseTo(Math.atan2(-17, 30));
+  });
   it('donne les directions du bas comme celles du haut', () => {
     expect(lire(0, 40)).toEqual(['bas']);
     expect(lire(30, 30).sort()).toEqual(['bas', 'droite']);

@@ -8,12 +8,17 @@ import {
 import type { Heros } from './reglages';
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
+import { GROTTE } from './grotte';
 import { SERRE } from './serre';
 import { creerMonde } from './monde';
 import type { Monde } from './types';
 
 /** Les niveaux déjà jouables ; les autres sont fermés sur la carte. */
-export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = { potager: JARDIN, serre: SERRE };
+export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
+  potager: JARDIN,
+  serre: SERRE,
+  grotte: GROTTE,
+};
 
 export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({
   id,

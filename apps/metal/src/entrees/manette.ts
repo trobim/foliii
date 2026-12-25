@@ -23,6 +23,8 @@ export function lireManette(g: EtatManette, c: Commande): void {
   if (x > SEUIL || b(15) || [1, 2, 3].includes(pas)) c.droite = true;
   if (y < -SEUIL || b(12) || [7, 0, 1].includes(pas)) c.haut = true;
   if (y > SEUIL || b(13) || [3, 4, 5].includes(pas)) c.bas = true;
+  // Le stick vise où il veut ; la croix garde ses huit directions.
+  if (Math.hypot(x, y) > SEUIL) c.angle = Math.atan2(y, x);
   if (b(0)) c.saut = true;
   if (b(1)) c.solo = true;
   if ([2, 3, 4, 5, 6, 7].some(b)) c.tir = true;

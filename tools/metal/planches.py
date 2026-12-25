@@ -1,4 +1,4 @@
-"""Outils communs pour découper les planches Gemini de Popcorn Metal (voir decouper.py, serre.py).
+"""Outils communs pour découper les planches Gemini de Popcorn Metal (voir decouper.py, serre.py, grotte.py).
 
 Les scripts reçoivent le dossier des planches et le dossier des images du jeu.
 """
@@ -151,12 +151,13 @@ def ajouter(noms, images, ancre="centre"):
 
 
 def lot(planche, rangs, hauts, couleurs, ancre="centre", corriger=None, mini=5, seuil=25):
-    """Découpe une planche entière : `hauts` donne le nom et la hauteur de chaque dessin."""
+    """Découpe une planche entière : `hauts` donne le nom et la hauteur de chaque dessin (moins de
+    1 : une échelle, pour garder les proportions entre les poses)."""
     img = detourer(planche, seuil)
     if corriger:
         corriger(img)
     boites = ranger(morceaux(img, sum(rangs)), rangs)
-    images = [reduire(img, b, h / (b[3] - b[1])) for b, h in zip(boites, hauts.values())]
+    images = [reduire(img, b, h if h < 1 else h / (b[3] - b[1])) for b, h in zip(boites, hauts.values())]
     ajouter(hauts, palette([sans_poussiere(i, mini) for i in images], couleurs), ancre)
 
 

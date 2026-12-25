@@ -1,7 +1,7 @@
-import type { Commande } from '../regles';
+import type { Bouton, Commande } from '../regles';
 
 /** Touches par leur place sur le clavier (marche en QWERTZ, AZERTY et QWERTY). */
-const TOUCHES: Record<string, keyof Commande> = {
+const TOUCHES: Record<string, Bouton> = {
   ArrowLeft: 'gauche',
   KeyA: 'gauche',
   ArrowRight: 'droite',
