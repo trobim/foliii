@@ -576,6 +576,7 @@ test.describe('Le marché du village', () => {
     // et on touche à nouveau.
     const carte = page.getByRole('region', { name: 'Carte de Piquou' });
     await expect(async () => {
+      if (await carte.isVisible()) return; // ouverte tard par l'essai d'avant (CI lente)
       if ((await page.getByRole('group', { name: /^Soins de / }).count()) > 0) {
         await page.keyboard.press('Escape');
         await expect(bulle).toHaveAttribute('data-visible', 'oui', { timeout: 3000 });
