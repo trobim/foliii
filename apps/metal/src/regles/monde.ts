@@ -67,6 +67,7 @@ export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
     fin: 0,
     alea: (options.graine ?? 1) >>> 0,
     prochainId: 1,
+    vent: 0,
     camera: Math.max(0, depart - 60),
     largeurVue: borner(options.largeurVue ?? 640, LARGEUR_VUE.min, LARGEUR_VUE.max),
     joueur: creerJoueur(heros, depart, options.arme ?? 0),

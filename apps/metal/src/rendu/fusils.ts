@@ -35,6 +35,28 @@ export function dessinerCouvercle(
   }
 }
 
+/** Un flocon de givre, en étoile. */
+export function dessinerFlocon(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+): void {
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  ctx.fillStyle = '#9fe6ff';
+  for (let i = 2; i < r - 1; i++)
+    for (const [a, b] of [
+      [i, i],
+      [-i, i],
+      [i, -i],
+      [-i, -i],
+    ] as const)
+      ctx.fillRect(cx + a - 1, cy + b - 1, 2, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(cx - r, cy - 1, r * 2, 2);
+  ctx.fillRect(cx - 1, cy - r, 2, r * 2);
+}
+
 /** L'arme à ramasser, ou son icône à côté de sa jauge : une plaque d'acier et son dessin. */
 export function dessinerFusil(
   ctx: CanvasRenderingContext2D,
@@ -69,6 +91,7 @@ export function dessinerFusil(
       echelleY: 0.75,
       teinte: 'blanc',
     });
+  else if (fusil === 'givre') dessinerFlocon(ctx, cx, cy, 7);
   else if (fusil === 'couvercle') dessinerCouvercle(ctx, cx, cy, 6, 0);
   else
     for (const [couleur, l, h] of [

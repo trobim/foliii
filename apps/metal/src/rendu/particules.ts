@@ -37,6 +37,10 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   ail: ['#fff6dc', '#ffe9b8', '#ff9a4a', '#ffffff'],
   chourave: ['#b9e07a', '#8be04a', '#e2f0a0', '#9aa6b4'],
   baron: ['#e05ac0', '#ff8ae0', '#ffc2ee', '#8a7a70'],
+  poireau: ['#8be04a', '#fff6dc', '#d3f58a', '#4fae2c'],
+  celeri: ['#8be04a', '#d3f58a', '#4fae2c', '#fff6dc'],
+  glacon: ['#8be04a', '#d8f6ff', '#4fae2c', '#9fd6e8'],
+  frigo: ['#d8f6ff', '#9fd6e8', '#ffffff', '#8a98a4'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -49,6 +53,10 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   ail: 'ail-aie',
   chourave: 'chourave-aie',
   baron: 'baron-epave',
+  poireau: 'poireau-aie',
+  celeri: 'celeri-aie',
+  glacon: 'glacon-aie',
+  frigo: 'frigo-epave',
 };
 const MAX = 420;
 
@@ -97,6 +105,20 @@ export class Particules {
       taille: Math.random() < 0.3 ? 2 : 1,
       couleur: Math.random() < 0.5 ? '#ff8a2e' : '#ffc23e',
       reste: 200 + Math.random() * 120,
+    });
+  }
+
+  /** Un flocon, que le vent emporte. */
+  flocon(camera: number, largeur: number, vent: number): void {
+    this.grains.push({
+      x: camera + Math.random() * (largeur + 200) - 40,
+      y: -4,
+      vx: -0.5 - Math.random() * 0.6 + vent * 3,
+      vy: 0.9 + Math.random() * 0.9,
+      g: 0,
+      taille: Math.random() < 0.3 ? 3 : 2,
+      couleur: Math.random() < 0.6 ? '#e8f8ff' : '#a8d4e8',
+      reste: 230,
     });
   }
 

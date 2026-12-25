@@ -6,6 +6,9 @@ import {
   AUBERGINE,
   avancer,
   BARON,
+  FRIGO,
+  GLACON,
+  RAFALE,
   CHOURAVE,
   cranArme,
   creerMonde,
@@ -13,6 +16,7 @@ import {
   ECROUS,
   FLAMME,
   GROTTE,
+  SURGELES,
   HEROS,
   JARDIN,
   PIMENT,
@@ -496,10 +500,164 @@ describe('la grotte', () => {
   });
 });
 
+describe('le supermarché gelé', () => {
+  /** Une salle grande comme l'écran : la caméra ne bouge pas, comme pendant une bataille. */
+  const SALLE = { ...VIDE, longueur: 640 };
+
+  it('sur la glace, le héros glisse après avoir lâché le stick', () => {
+    const glisse = (niveau: Niveau): number => {
+      const m = monde('popcorn', niveau);
+      m.joueur.x = 200;
+      jouer(m, { droite: true }, 60);
+      const x = m.joueur.x;
+      jouer(m, {}, 40);
+      return m.joueur.x - x;
+    };
+    expect(glisse(VIDE)).toBeLessThan(8);
+    expect(glisse({ ...VIDE, glace: [{ x: 0, l: 900 }] })).toBeGreaterThan(24);
+  });
+
+  it('le blizzard pousse le héros, qui avance quand même', () => {
+    const niveau = { ...VIDE, rafales: [{ x: 0, l: 900, force: -1.1 }] };
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, niveau);
+      m.joueur.x = 300;
+      jouer(m, {}, RAFALE.duree);
+      expect(m.joueur.x).toBeLessThan(230);
+      m.t = 0;
+      const x = m.joueur.x;
+      jouer(m, { droite: true }, RAFALE.duree);
+      expect(m.joueur.x).toBeGreaterThan(x + 80);
+    }
+  });
+
+  it('collé derrière une caisse en plein blizzard, on s’en éloigne', () => {
+    const niveau: Niveau = {
+      ...VIDE,
+      glace: [{ x: 0, l: 900 }],
+      rafales: [{ x: 0, l: 900, force: -1.1 }],
+      obstacles: [{ type: 'sacs', x: 300 }],
+    };
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, niveau);
+      m.t = RAFALE.montee;
+      m.joueur.x = 337;
+      jouer(m, { droite: true }, 90);
+      expect(m.joueur.x).toBeGreaterThan(380);
+    }
+  });
+
+  it('le frigo qui redécolle ne ramène pas le héros passé à sa droite', () => {
+    const m = monde('chocolat', SALLE);
+    const frigo = ajouterEnnemi(m, 'frigo', 300, SOL);
+    frigo.etat = 'pose';
+    m.joueur.x = 390;
+    for (let i = 0; i < FRIGO.pose + FRIGO.accroupi + 20; i++) {
+      const { x } = m.joueur;
+      jouer(m, { droite: true }, 1);
+      expect(m.joueur.x).toBeGreaterThanOrEqual(x);
+    }
+  });
+
+  it('le glaçon se brise avant que le pois ne souffre', () => {
+    const m = monde();
+    m.joueur.invincible = 9999;
+    const e = ajouterEnnemi(m, 'glacon', 300, SOL);
+    jouer(m, { tir: true }, 25);
+    expect(e.vie).toBe(e.vieMax);
+    expect(e.bouclier).toBeLessThan(GLACON.glace);
+    jouer(m, { tir: true, droite: true }, 160);
+    expect(e.vie).toBeLessThan(e.vieMax);
+  });
+
+  it('le lance-givre fige un légume, qui ne blesse plus, mais jamais un boss', () => {
+    const m = monde();
+    m.joueur.fusil = 'givre';
+    m.joueur.resteFusil = 999;
+    const radis = ajouterEnnemi(m, 'radis', 260, SOL);
+    jouer(m, { tir: true }, 35);
+    expect(radis.gele).toBeGreaterThan(0);
+    m.joueur.invincible = 0;
+    m.joueur.x = radis.x;
+    jouer(m, {}, 20);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie);
+    m.ennemis = [];
+    m.joueur.x = 200;
+    const frigo = ajouterEnnemi(m, 'frigo', 420, SOL);
+    jouer(m, { tir: true }, 40);
+    expect(frigo.vie).toBeLessThan(frigo.vieMax);
+    expect(frigo.gele).toBe(0);
+  });
+
+  it('la boule de neige roule jusqu’au héros, un saut l’évite', () => {
+    const jet = (saute: boolean): number => {
+      const m = monde();
+      m.joueur.invincible = 0;
+      ajouterEnnemi(m, 'poireau', m.joueur.x + 200, SOL).t = 99;
+      for (let i = 0; i < 160; i++) {
+        const t = m.tirs.find((x) => x.type === 'neige');
+        jouer(m, { saut: saute && t !== undefined && t.x - m.joueur.x < 50 }, 1);
+      }
+      return m.joueur.vie;
+    };
+    expect(jet(false)).toBeLessThan(HEROS.popcorn.vie);
+    expect(jet(true)).toBe(HEROS.popcorn.vie);
+  });
+
+  it('le frigo aspire : immobile on est mordu, en courant on s’échappe', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const)
+      for (const fuit of [false, true]) {
+        const m = monde(heros, SALLE);
+        const frigo = ajouterEnnemi(m, 'frigo', m.camera + m.largeurVue - 80, SOL);
+        frigo.etat = 'aspire';
+        frigo.vie = 100;
+        m.joueur.x = frigo.x - 160;
+        m.joueur.invincible = 0;
+        jouer(m, { gauche: fuit }, FRIGO.visee + FRIGO.aspire);
+        if (fuit) expect(m.joueur.vie).toBe(HEROS[heros].vie);
+        else expect(m.joueur.vie).toBeLessThan(HEROS[heros].vie);
+      }
+  });
+
+  it('le frigo retombe où était le héros : on a le temps de filer, puis il regagne sa place sans blesser', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, SALLE);
+      const place = m.camera + m.largeurVue - 80;
+      const frigo = ajouterEnnemi(m, 'frigo', place, SOL);
+      frigo.etat = 'saute';
+      frigo.coups = 1;
+      m.joueur.x = 320;
+      m.joueur.invincible = 0;
+      const etat = (): string => frigo.etat;
+      while (frigo.y > FRIGO.haut || frigo.t < FRIGO.accroupi + FRIGO.suit) {
+        jouer(m, {}, 1);
+        expect(m.joueur.vie).toBe(HEROS[heros].vie);
+      }
+      expect(Math.abs(frigo.x - 320)).toBeLessThan(4);
+      for (let i = 0; etat() !== 'pose' && i < 120; i++) jouer(m, { droite: true }, 1);
+      expect(etat()).toBe('pose');
+      expect(m.joueur.vie).toBe(HEROS[heros].vie);
+      // Il repart : même juste sous sa place, le retour ne fait que repousser.
+      m.tirs = [];
+      m.joueur.invincible = 0;
+      m.joueur.x = place;
+      for (let i = 0; etat() !== 'attente' && i < 400; i++) {
+        m.tirs = [];
+        jouer(m, {}, 1);
+      }
+      expect(etat()).toBe('attente');
+      jouer(m, { droite: true }, 30);
+      expect(m.joueur.vie).toBe(HEROS[heros].vie);
+      expect(m.joueur.x).toBeLessThan(frigo.x);
+    }
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
   ['grotte', GROTTE],
+  ['frigo', SURGELES],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.

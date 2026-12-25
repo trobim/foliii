@@ -1,5 +1,5 @@
 import { ajouterTir, blesser, frapper, toucheHeros } from './avancer';
-import { ENNEMIS, FLAMME, SOL, STALACTITE, VERRE } from './reglages';
+import { ENNEMIS, FLAMME, RAFALE, SOL, STALACTITE, VERRE } from './reglages';
 import type { Monde, Plateforme } from './types';
 
 /** Une vitre tombée ne porte plus personne jusqu'à son retour. */
@@ -10,8 +10,18 @@ export function avantFlamme(m: Monde, f: { decalage: number }): number {
   return Math.max(0, FLAMME.periode - FLAMME.duree - ((m.t + f.decalage) % FLAMME.periode));
 }
 
+/** La force du blizzard là où est le héros : il se lève, souffle, retombe. */
+function rafale(m: Monde): number {
+  const zone = m.niveau.rafales?.find((r) => m.joueur.x > r.x && m.joueur.x < r.x + r.l);
+  const t = m.t % RAFALE.periode;
+  if (!zone || t > RAFALE.duree) return 0;
+  if (t === 1) m.evenements.push({ type: 'rafale' });
+  return zone.force * Math.min(1, t / RAFALE.montee, (RAFALE.duree - t) / RAFALE.montee);
+}
+
 export function avancerPieges(m: Monde): void {
   const j = m.joueur;
+  m.vent = rafale(m);
   for (const p of m.plateformes) {
     if (p.wagon) {
       const { de, a, periode } = p.wagon;

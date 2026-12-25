@@ -1,17 +1,21 @@
 import { ajouterTir, blesser, souffler, toucheHeros } from './avancer';
-import { avancerBaron, avancerBrocolosse, avancerTank } from './boss';
+import { avancerBaron, avancerBrocolosse, avancerFrigo, avancerTank } from './boss';
 import { hasard } from './monde';
 import { porte } from './pieges';
 import {
   AIL,
   AUBERGINE,
   BARON,
+  CELERI,
   CHOURAVE,
   ENNEMIS,
   GRAVITE,
+  GLACON,
+  NEIGE,
   OIGNON,
   PATATE,
   PIMENT,
+  POIREAU,
   POIS,
   RADIS,
   SOL,
@@ -27,23 +31,33 @@ export function passer(e: Ennemi, etat: EtatEnnemi): void {
 /** Ce qu'on peut toucher : de la foreuse qui perce, seule la pointe dépasse. */
 export const boite = (e: Ennemi): { l: number; h: number } =>
   e.etat === 'perce' ? BARON.foret : ENNEMIS[e.type];
-/** Sous terre, rien ne l'atteint. */
-export const sousTerre = (e: Ennemi): boolean => e.etat === 'creuse' && e.y > SOL + 60;
+/** Le Baron sous terre ou le frigo plus haut que l'écran : rien ne l'atteint. */
+export const absent = (e: Ennemi): boolean =>
+  (e.etat === 'creuse' && e.y > SOL + 60) || (e.type === 'frigo' && e.y < 0);
 
 /** Le Baron ne blesse pas en remontant ni juste après (il repousse), ni quand sa foreuse rentre déjà. */
 const inoffensif = (e: Ennemi): boolean =>
-  sousTerre(e) ||
+  absent(e) ||
   e.etat === 'remonte' ||
-  (e.type === 'baron' && e.etat === 'attente') ||
+  ((e.type === 'baron' || e.type === 'frigo') && e.etat === 'attente') ||
+  // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
+  e.etat === 'saute' ||
+  (e.etat === 'tombe' && e.coups === 0) ||
   (e.etat === 'perce' && e.t > BARON.perce - BARON.rentre);
 
 export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (e.vie <= 0) return;
+  if (e.gele > 0) {
+    e.gele--;
+    if (e.touche > 0) e.touche--;
+    return;
+  }
   e.t++;
   if (e.touche > 0) e.touche--;
   if (e.type === 'tank') avancerTank(m, e);
   else if (e.type === 'brocolosse') avancerBrocolosse(m, e);
   else if (e.type === 'baron') avancerBaron(m, e);
+  else if (e.type === 'frigo') avancerFrigo(m, e);
   else if (e.type === 'piment') avancerPiment(m, e);
   else if (e.type === 'ail') avancerAil(m, e);
   else {
@@ -63,13 +77,17 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     else if (e.type === 'oignon') avancerOignon(m, e);
     else if (e.type === 'radis') avancerRadis(m, e);
     else if (e.type === 'chourave') avancerChourave(m, e);
+    else if (e.type === 'poireau') avancerPoireau(m, e);
+    else if (e.type === 'celeri') avancerCeleri(m, e);
+    else if (e.type === 'glacon') avancerGlacon(m, e);
     else avancerTomate(m, e);
   }
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
   const { boss } = ENNEMIS[e.type];
   const { l, h } = boite(e);
   // Patate, piment et ail ne font mal qu'en attaquant ; les autres, si on leur rentre dedans.
-  const plonge = e.type === 'patate' || e.type === 'piment' || e.type === 'ail';
+  const libre = e.type === 'glacon' && e.bouclier <= 0;
+  const plonge = e.type === 'patate' || e.type === 'piment' || e.type === 'ail' || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))
@@ -291,10 +309,88 @@ function avancerChourave(m: Monde, e: Ennemi): void {
   } else if (e.t >= CHOURAVE.tournis) passer(e, 'marche');
 }
 
+/** Garde ses distances et tire une boule de neige qui retombe puis roule. */
+function avancerPoireau(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
+  if (e.etat !== 'canon') {
+    e.dir = ecart > 0 ? 1 : -1;
+    const visible = e.x < m.camera + m.largeurVue - 12 && e.x > m.camera + 12;
+    e.vx = Math.abs(ecart) > POIREAU.distance || !visible ? e.dir * POIREAU.vitesse : 0;
+    e.x += e.vx;
+    if (e.t >= POIREAU.pause && visible && Math.abs(ecart) < POIREAU.portee) passer(e, 'canon');
+    return;
+  }
+  e.vx = 0;
+  if (e.t === POIREAU.visee && m.fin === 0) roulerNeige(m, e.x + e.dir * 28, e.y - 34, e.dir);
+  if (e.t >= POIREAU.visee + 22) passer(e, 'marche');
+}
+
+export function roulerNeige(m: Monde, x: number, y: number, dir: number): void {
+  ajouterTir(m, {
+    type: 'neige',
+    ami: false,
+    x,
+    y,
+    vx: dir * NEIGE.vitesse,
+    vy: 0,
+    g: NEIGE.gravite,
+    reste: NEIGE.duree,
+    roule: true,
+  });
+  m.evenements.push({ type: 'tirEnnemi', quoi: 'neige', x, y });
+}
+
+function avancerCeleri(m: Monde, e: Ennemi): void {
+  const ecart = m.joueur.x - e.x;
+  if (e.etat === 'marche') {
+    if (Math.abs(ecart) > 6) e.dir = ecart > 0 ? 1 : -1;
+    e.vx = 0;
+    e.x += e.dir * CELERI.vitesse;
+    if (Math.abs(ecart) < CELERI.portee && e.t > 36) passer(e, 'elan');
+  } else if (e.etat === 'elan') {
+    if (e.t < CELERI.elan) return;
+    if (e.tour++ % 2 === 0) return passer(e, 'charge');
+    passer(e, 'bond');
+    // Il retombe là où était le héros ; la chute elle-même est commune à tous les légumes.
+    const duree = (2 * CELERI.saut) / GRAVITE;
+    e.vx = Math.max(-4.5, Math.min(4.5, ecart / duree));
+    e.vy = -CELERI.saut;
+    e.y -= 1;
+  } else if (e.etat === 'charge') {
+    e.x += e.dir * CELERI.glisse;
+    const bord = e.x < m.camera + 16 || e.x > m.camera + m.largeurVue - 16;
+    if (e.t >= CELERI.duree || (bord && e.t > 12)) passer(e, 'attente');
+  } else if (e.etat === 'bond') {
+    e.vx = 0;
+    passer(e, 'attente');
+  } else if (e.t >= CELERI.repos) passer(e, 'marche');
+}
+
+function avancerGlacon(m: Monde, e: Ennemi): void {
+  if (e.bouclier <= 0) return avancerPatate(m, e);
+  const ecart = m.joueur.x - e.x;
+  if (e.etat === 'elan') {
+    if (e.t < GLACON.elan) return;
+    passer(e, 'charge');
+    e.vx = e.dir * GLACON.pousse;
+  } else if (e.etat === 'charge') {
+    e.x += e.vx;
+    e.vx *= GLACON.freine;
+    // Il rebondit sur les bords, comme un palet.
+    if (e.x < m.camera + 20) e.vx = Math.abs(e.vx);
+    else if (e.x > m.camera + m.largeurVue - 20) e.vx = -Math.abs(e.vx);
+    if (Math.abs(e.vx) < 0.5) passer(e, 'marche');
+  } else {
+    if (Math.abs(ecart) > 6) e.dir = ecart > 0 ? 1 : -1;
+    e.x += e.dir * GLACON.vitesse;
+    if (Math.abs(ecart) < GLACON.portee && e.t > 45) passer(e, 'elan');
+  }
+}
+
 /** Un tir en cloche qui retombe exactement sur `cible`, marquée au sol. */
 export function lancer(
   m: Monde,
-  type: 'boulet' | 'bulbe' | 'fleuron' | 'pioche',
+  type: 'boulet' | 'bulbe' | 'fleuron' | 'pioche' | 'cube',
   x: number,
   y: number,
   cible: number,

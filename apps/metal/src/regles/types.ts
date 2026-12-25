@@ -80,7 +80,11 @@ export type EtatEnnemi =
   | 'dort'
   | 'creuse'
   | 'perce'
-  | 'remonte';
+  | 'remonte'
+  | 'aspire'
+  | 'saute'
+  | 'tombe'
+  | 'pose';
 
 export interface Ennemi {
   id: number;
@@ -102,6 +106,8 @@ export interface Ennemi {
   touche: number;
   /** Ce que le bouclier peut encore arrêter. */
   bouclier: number;
+  /** Pas pendant lesquels il reste givré. */
+  gele: number;
 }
 
 export type TypeTir =
@@ -115,7 +121,10 @@ export type TypeTir =
   | 'flammes'
   | 'couvercle'
   | 'pioche'
-  | 'stalactite';
+  | 'stalactite'
+  | 'givre'
+  | 'neige'
+  | 'cube';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -179,6 +188,7 @@ export type Evenement =
   | { type: 'frappe'; x: number; y: number }
   | { type: 'fissure'; x: number; y: number }
   | { type: 'verre'; x: number; y: number; l: number }
+  | { type: 'rafale' }
   | { type: 'victoire' };
 
 export interface Plateforme {
@@ -215,6 +225,8 @@ export interface Monde {
   prochainId: number;
   camera: number;
   largeurVue: number;
+  /** Le vent qui pousse le héros en ce moment, en pixels par pas. */
+  vent: number;
   joueur: Joueur;
   ennemis: Ennemi[];
   tirs: Tir[];

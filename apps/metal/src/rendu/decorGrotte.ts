@@ -131,6 +131,9 @@ export const GROTTE: Theme = {
   barricade: 'eboulis',
   // Du jus de betterave bien rose.
   flaque: ['#541a58', '#c23aa8', '#ff9ae6'],
+  wagon: 'wagonnet',
+  pendu: 'stalactite',
+  neige: false,
   chauvesSouris: false,
   ambiances: [
     { x: 0, c: [20, 34, 70, 0.3] },

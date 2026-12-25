@@ -461,6 +461,9 @@ dl {
 .grotte:not(:disabled) .rond {
   background-image: url('./menus/images/vue-grotte.webp');
 }
+.frigo:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-frigo.webp');
+}
 .niveau[aria-pressed='true'] .rond {
   box-shadow:
     inset 0 0 0 5px var(--feu-clair),

@@ -159,7 +159,7 @@ function aller(vers: Ecran): void {
   if (vers === 'carte') {
     const p = partie();
     if (!p) return aller('titre');
-    niveauVu = niveauActuel(p);
+    niveauVu = niveauEssai ?? niveauActuel(p);
   }
   montrer();
   if (vers !== 'jeu')
@@ -169,7 +169,14 @@ function aller(vers: Ecran): void {
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
 }
 
-const partie = (): PartieMetal | null => parties.trouver(courante);
+function partie(): PartieMetal | null {
+  const p = parties.trouver(courante);
+  if (!p || !niveauEssai) return p;
+  // Adresse d'essai : la carte montre ouvert tout ce qui mène au niveau à essayer.
+  const avant = NIVEAUX_METAL.slice(0, NIVEAUX_METAL.indexOf(niveauEssai));
+  const finis = Object.fromEntries(avant.map((n) => [n, { medailles: [], score: 0 }]));
+  return { ...p, enCours: null, niveaux: { ...finis, ...p.niveaux } };
+}
 
 /** Remplit l'écran affiché. */
 function montrer(): void {
@@ -275,7 +282,6 @@ let panne: string | null = null;
 /** `debut` : on oublie le point de reprise, une fois sûr que le niveau est là. */
 async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   if (!partie()) return aller('titre');
-  if (niveauEssai) niveau = niveauEssai;
   const [depuis, choisi, id] = [ecran, niveauVu, courante];
   // Pendant le chargement, le joueur a pu partir ailleurs ou choisir autre chose.
   const ailleurs = (): boolean => ecran !== depuis || niveauVu !== choisi || courante !== id;
@@ -299,7 +305,7 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   demo = false;
   pasJoues = 0;
   const graine = Math.floor(Math.random() * 1e9);
-  const reprise = Number(essai.get('reprise'));
+  const reprise = niveauEssai && niveau !== niveauEssai ? 0 : Number(essai.get('reprise'));
   monde = BROUILLON
     ? creerMonde(p.heros, {
         niveau: NIVEAUX[niveauVu]!,

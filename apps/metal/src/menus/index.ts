@@ -42,6 +42,10 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
     phrase: 'La mine sous les racines. Le Baron Betterave y creuse, et il déteste le bruit.',
     fini: 'Betterave au vinaigre',
   },
+  frigo: {
+    phrase: 'Le supermarché gelé. Ça glisse, ça souffle, et le Grand Frigo a un petit creux.',
+    fini: 'Frigo dégivré',
+  },
 };
 
 const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
@@ -125,7 +129,7 @@ export function htmlNiveaux(partie: PartieMetal, choisi: NiveauMetal): string {
 export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
   if (partie.enCours?.niveau === niveau) return 'Ton héros t’attend au dernier point de reprise.';
   const finis = partie.niveaux[niveau];
-  if (!finis) return NIVEAU[niveau]?.phrase ?? '';
+  if (!finis?.score) return NIVEAU[niveau]?.phrase ?? '';
   return `Record : ${nombre(finis.score)}`;
 }
 

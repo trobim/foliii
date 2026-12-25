@@ -1,4 +1,4 @@
-"""Outils communs pour découper les planches Gemini de Popcorn Metal (voir decouper.py, serre.py, grotte.py).
+"""Outils communs pour découper les planches Gemini de Popcorn Metal (voir decouper.py, serre.py, grotte.py, frigo.py).
 
 Les scripts reçoivent le dossier des planches et le dossier des images du jeu.
 """
@@ -161,9 +161,11 @@ def lot(planche, rangs, hauts, couleurs, ancre="centre", corriger=None, mini=5, 
     ajouter(hauts, palette([sans_poussiere(i, mini) for i in images], couleurs), ancre)
 
 
-def bande(planche, echelle, couleurs, bas=768, seuil=25, methode=Image.Quantize.MEDIANCUT):
+def bande(planche, echelle, couleurs, bas=768, seuil=25, methode=Image.Quantize.MEDIANCUT, corriger=None):
     """Un plan qui se répète : toute la largeur de la planche, depuis son premier pixel plein."""
     img = detourer(planche, seuil)
+    if corriger:
+        corriger(img)
     haut = int(np.nonzero(img[..., 3].max(1) > 128)[0][0])
     return palette([reduire(img, (0, haut, img.shape[1], bas), echelle)], couleurs, methode)[0]
 
