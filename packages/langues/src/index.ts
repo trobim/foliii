@@ -143,3 +143,7 @@ export const nombre = (n: number): string => new Intl.NumberFormat(LOCALES[actue
 /** Un nom au milieu d'une phrase : sans majuscule, sauf en allemand où les noms la gardent. */
 export const enPhrase = (nom: string): string =>
   actuelle === 'de' ? nom : nom.toLocaleLowerCase(LOCALES[actuelle]);
+
+/** « Inès : bonjour » : le français met une espace avant les deux-points, les autres langues non. */
+export const deuxPoints = (avant: string, apres = ''): string =>
+  `${avant}${actuelle === 'fr' ? ' :' : ':'} ${apres}`.trimEnd();
