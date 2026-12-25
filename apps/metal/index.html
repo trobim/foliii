@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#140d14" />
+    <title>Popcorn Metal</title>
+  </head>
+  <body>
+    <canvas id="toile" width="640" height="360" aria-label="Popcorn Metal"></canvas>
+
+    <!-- Commandes tactiles : seulement pendant le jeu, et seulement si on joue avec les doigts. -->
+    <div id="tactile" hidden>
+      <div id="stick"><div id="pouce"></div></div>
+      <div class="bouton-jeu solo" data-action="solo" hidden>SOLO</div>
+      <div class="bouton-jeu saut" data-action="saut">SAUT</div>
+      <div class="bouton-jeu tir" data-action="tir">TIR</div>
+    </div>
+    <button id="bouton-pause" class="petit" type="button" aria-label="Pause" hidden>
+      <span class="barres" aria-hidden="true"></span>
+    </button>
+
+    <main id="ecrans">
+      <section class="ecran" data-ecran="chargement"><p>Chargement…</p></section>
+
+      <section class="ecran titre" data-ecran="titre" hidden>
+        <h1><img src="./src/rendu/images/titre.png" alt="Popcorn Metal" /></h1>
+        <button class="plaque feu" type="button" data-va="heros">JOUER</button>
+        <a class="plaque" href="/">CHANGER DE JEU</a>
+      </section>
+
+      <section class="ecran heros" data-ecran="heros" hidden>
+        <button class="petit retour" type="button" data-va="titre" aria-label="Retour">
+          &#9664;
+        </button>
+        <h2>Héros</h2>
+        <div class="fiches">
+          <button class="fiche" type="button" data-heros="popcorn">
+            <img src="./src/rendu/images/popcorn.png" alt="" />
+            <strong>POPCORN</strong>
+            <span>Rapide, double saut</span>
+            <span>Mitraillette à popcorn</span>
+          </button>
+          <button class="fiche" type="button" data-heros="chocolat">
+            <img src="./src/rendu/images/chocolat.png" alt="" />
+            <strong>CHOCOLAT</strong>
+            <span>Costaude, plus lente</span>
+            <span>Lance-roquettes</span>
+          </button>
+        </div>
+        <p id="aide"></p>
+      </section>
+
+      <section class="ecran voile" data-ecran="pause" hidden>
+        <h2>PAUSE</h2>
+        <button class="plaque feu" type="button" data-fait="reprendre">REPRENDRE</button>
+        <button class="plaque" type="button" data-fait="son">SON : OUI</button>
+        <button class="plaque" type="button" data-va="titre">QUITTER</button>
+      </section>
+
+      <section class="ecran voile" data-ecran="perdu" hidden>
+        <h2>AÏE, LA PATATE !</h2>
+        <p>Une carotte, et ça repart.</p>
+        <button class="plaque feu" type="button" data-fait="rejouer">ON Y RETOURNE</button>
+        <button class="plaque" type="button" data-va="titre">QUITTER</button>
+      </section>
+
+      <section class="ecran voile" data-ecran="gagne" hidden>
+        <h2>VICTOIRE</h2>
+        <p>Le tank-patate est en purée.</p>
+        <dl id="bilan"></dl>
+        <button class="plaque feu" type="button" data-va="heros">REJOUER</button>
+        <button class="plaque" type="button" data-va="titre">QUITTER</button>
+      </section>
+    </main>
+
+    <div id="tourner"><p>Tourne ton téléphone, ça va chauffer.</p></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

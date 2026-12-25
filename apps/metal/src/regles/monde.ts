@@ -1,0 +1,110 @@
+import type { Niveau } from './niveau';
+import { JARDIN } from './niveau';
+import type { Heros } from './reglages';
+import { HEROS, LARGEUR_VUE, OBSTACLES, SOL } from './reglages';
+import type { Joueur, Monde } from './types';
+import { RIEN } from './types';
+
+function creerJoueur(heros: Heros, x: number): Joueur {
+  return {
+    heros,
+    x,
+    y: SOL,
+    vx: 0,
+    vy: 0,
+    dir: 1,
+    visee: 'avant',
+    auSol: true,
+    enLair: 0,
+    sautsFaits: 0,
+    memoireSaut: 0,
+    descend: 0,
+    vie: HEROS[heros].vie,
+    invincible: 60,
+    rage: 0,
+    attenteTir: 0,
+    depuisTir: 999,
+    bonus: 0,
+    boue: 0,
+    ko: false,
+  };
+}
+
+export interface OptionsMonde {
+  largeurVue?: number;
+  graine?: number;
+  reprise?: number;
+  niveau?: Niveau;
+}
+
+/** Une partie neuve, ou qui repart d'un point de reprise du niveau. */
+export function creerMonde(heros: Heros, options: OptionsMonde = {}): Monde {
+  const niveau = options.niveau ?? JARDIN;
+  const reprise = options.reprise ?? 0;
+  const depart = niveau.reprises[reprise] ?? 60;
+  // Rien de ce qui se trouve avant le point de reprise ne revient.
+  const passe = reprise === 0 ? 0 : depart;
+  return {
+    niveau,
+    phase: 'jeu',
+    t: 0,
+    fin: 0,
+    alea: (options.graine ?? 1) >>> 0,
+    prochainId: 1,
+    camera: Math.max(0, depart - 60),
+    largeurVue: borner(options.largeurVue ?? 640, LARGEUR_VUE.min, LARGEUR_VUE.max),
+    joueur: creerJoueur(heros, depart),
+    ennemis: [],
+    tirs: [],
+    obstacles: niveau.obstacles
+      .filter((o) => o.x >= passe)
+      .map((o) => ({
+        type: o.type,
+        x: o.x,
+        l: OBSTACLES[o.type].l,
+        h: OBSTACLES[o.type].h,
+        vie: OBSTACLES[o.type].vie,
+        contenu: o.contenu,
+        touche: 0,
+      })),
+    bonus: [],
+    apparitionsFaites: niveau.apparitions.filter((a) => a.x < passe).length,
+    arenesFaites: niveau.arenes.filter((a) => a.x < passe).length,
+    arene: null,
+    reprise,
+    score: 0,
+    legumes: 0,
+    sansCarotte: 0,
+    chutes: 0,
+    avant: RIEN,
+    evenements: [],
+  };
+}
+
+/** Après une chute : on repart du dernier point de reprise, sans rien perdre de son score. */
+export function reprendre(m: Monde): Monde {
+  const neuf = creerMonde(m.joueur.heros, {
+    niveau: m.niveau,
+    largeurVue: m.largeurVue,
+    graine: m.alea,
+    reprise: m.reprise,
+  });
+  neuf.t = m.t;
+  neuf.score = m.score;
+  neuf.legumes = m.legumes;
+  neuf.chutes = m.chutes;
+  return neuf;
+}
+
+export function borner(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+/** Hasard à graine (mulberry32) : la même partie rejouée donne exactement le même résultat. */
+export function hasard(m: Monde): number {
+  m.alea = (m.alea + 0x6d2b79f5) >>> 0;
+  let t = m.alea;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}

@@ -16,7 +16,7 @@ export interface Jeu {
 
 export const JEUX: readonly Jeu[] = [
   { id: 'farm', nom: 'Popcorn Farm', adresse: '/farm/', ouvert: true },
-  { id: 'metal', nom: 'Popcorn Metal', adresse: '/metal/', ouvert: false },
+  { id: 'metal', nom: 'Popcorn Metal', adresse: '/metal/', ouvert: true },
 ];
 
 /** Places « Bientôt » montrées sous les jeux, pour les prochains. */

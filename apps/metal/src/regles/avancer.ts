@@ -1,0 +1,545 @@
+import {
+  ANGLE_VISEE,
+  AIDE_PLATEFORME,
+  BOITE_HEROS,
+  BOUCHE,
+  BOUE,
+  CAROTTE_TOUS_LES,
+  CHUTE_MAX,
+  DUREE_BONUS,
+  DUREE_KO,
+  DUREE_VICTOIRE,
+  ENNEMIS,
+  GRAVITE,
+  HEROS,
+  INVINCIBLE_APRES_COUP,
+  MAIS,
+  MEMOIRE_SAUT,
+  RAGE,
+  ROQUETTE,
+  SOIN_CAROTTE,
+  SOL,
+  TOLERANCE_BORD,
+  TOMATE,
+} from './reglages';
+import type { TypeEnnemi } from './reglages';
+import { avancerEnnemi } from './ennemis';
+import { borner, hasard } from './monde';
+import type { Commande, Ennemi, Monde, Obstacle, Tir, Visee } from './types';
+
+/**
+ * Fait avancer le monde d'un pas (1/60 s). Règles pures : ni écran, ni son, ni heure, ni hasard
+ * système. Le monde est modifié sur place (60 fois par seconde : pas de copie).
+ */
+export function avancer(m: Monde, c: Commande): void {
+  m.evenements = [];
+  m.t++;
+  if (m.phase !== 'jeu') return;
+  if (m.fin > 0) {
+    avancerFin(m);
+  } else {
+    avancerJoueur(m, c);
+    avancerNiveau(m);
+  }
+  for (const e of m.ennemis) avancerEnnemi(m, e);
+  avancerTirs(m);
+  avancerBonus(m);
+  // Un légume derrière l'écran est oublié ; un légume écrasé disparaît.
+  m.ennemis = m.ennemis.filter((e) => e.vie > 0 && e.x > m.camera - 160);
+  for (const o of m.obstacles) if (o.touche > 0) o.touche--;
+  m.obstacles = m.obstacles.filter((o) => o.vie > 0);
+  m.avant = { ...c };
+}
+
+function avancerFin(m: Monde): void {
+  m.fin++;
+  const j = m.joueur;
+  if (j.ko) {
+    j.vx *= 0.94;
+    j.x += j.vx;
+    tomber(m);
+    if (m.fin > DUREE_KO) m.phase = 'perdu';
+  } else {
+    j.vx = 0;
+    j.visee = 'avant';
+    tomber(m);
+    if (m.fin > DUREE_VICTOIRE) m.phase = 'gagne';
+  }
+}
+
+// --- Le héros ---------------------------------------------------------------------------------
+
+function avancerJoueur(m: Monde, c: Commande): void {
+  const j = m.joueur;
+  const reglage = HEROS[j.heros];
+  if (j.invincible > 0) j.invincible--;
+  if (j.bonus > 0) j.bonus--;
+  if (j.attenteTir > 0) j.attenteTir--;
+  if (j.descend > 0) j.descend--;
+  j.depuisTir++;
+
+  const sens = (c.droite ? 1 : 0) - (c.gauche ? 1 : 0);
+  const dansLaBoue =
+    j.auSol && j.y >= SOL && m.niveau.boue.some((b) => j.x > b.x + 8 && j.x < b.x + b.l - 8);
+  const vitesse = sens * reglage.vitesse * (dansLaBoue ? BOUE.ralenti : 1);
+  j.vx += (vitesse - j.vx) * (j.auSol ? 0.35 : 0.2);
+  if (sens !== 0) j.dir = sens > 0 ? 1 : -1;
+  else if (Math.abs(j.vx) < 0.05) j.vx = 0;
+  j.visee = viser(m, c, sens);
+
+  // La boue pique un peu quand on y traîne ; en ressortir remet le compteur à zéro.
+  j.boue = dansLaBoue ? j.boue + 1 : 0;
+  if (j.boue >= BOUE.delai) {
+    j.boue = 0;
+    blesser(m, 1, 0);
+  }
+
+  if (c.saut && !m.avant.saut) j.memoireSaut = MEMOIRE_SAUT;
+  else if (j.memoireSaut > 0) j.memoireSaut--;
+  if (j.memoireSaut > 0) sauter(m, c);
+
+  const avantX = j.x;
+  j.x += j.vx;
+  const surObstacle = (o: Obstacle): boolean => Math.abs(j.x - o.x) < (o.l + BOITE_HEROS.l) / 2 - 4;
+  for (const o of m.obstacles)
+    if (surObstacle(o) && j.y > SOL - o.h + 6) {
+      const dehors = Math.abs(avantX - o.x) >= (o.l + BOITE_HEROS.l) / 2 - 5;
+      if (dehors) {
+        j.x = avantX;
+        j.vx = 0;
+      }
+    }
+  // Personne ne passe derrière le tank : il pousse le héros devant lui.
+  const tank = m.ennemis.find((e) => e.type === 'tank' && e.vie > 0);
+  const droite = Math.min(m.camera + m.largeurVue - 22, tank ? tank.x - 58 : Infinity);
+  j.x = borner(j.x, m.camera + 22, Math.max(m.camera + 22, droite));
+  tomber(m);
+
+  if (c.tir && j.attenteTir <= 0) tirer(m);
+  if (c.solo && !m.avant.solo && j.rage >= RAGE.max) soloDeGuitare(m);
+}
+
+function viser(m: Monde, c: Commande, sens: number): Visee {
+  const j = m.joueur;
+  if (c.haut) return sens !== 0 ? 'diagonale' : 'haut';
+  if (!c.bas) return 'avant';
+  // Tout droit vers le bas : en l'air ou perché. Debout par terre, on vise devant ses pattes.
+  const perche = !j.auSol || j.y < SOL;
+  return sens === 0 && perche ? 'bas' : 'diagonale-bas';
+}
+
+function sauter(m: Monde, c: Commande): void {
+  const j = m.joueur;
+  const reglage = HEROS[j.heros];
+  // Bas + saut, sans courir : on descend de la plateforme. En courant, on saute en visant en bas.
+  if (c.bas && !c.gauche && !c.droite && j.auSol && j.y < SOL && !m.avant.saut) {
+    j.descend = 12;
+    j.memoireSaut = 0;
+    j.auSol = false;
+    j.enLair = TOLERANCE_BORD + 1;
+    j.sautsFaits = 1;
+    return;
+  }
+  const duSol = j.auSol || (j.enLair <= TOLERANCE_BORD && j.sautsFaits === 0);
+  if (!duSol && j.sautsFaits >= reglage.sauts) return;
+  if (!duSol && j.sautsFaits === 0) j.sautsFaits = 1; // tombé d'un bord : le premier saut est perdu
+  if (!duSol && j.sautsFaits >= reglage.sauts) return;
+  j.vy = -reglage.saut * (duSol ? 1 : 0.92);
+  j.auSol = false;
+  j.memoireSaut = 0;
+  j.sautsFaits++;
+  m.evenements.push({ type: 'saut', x: j.x, y: j.y, double: !duSol });
+}
+
+function tomber(m: Monde): void {
+  const j = m.joueur;
+  const avantY = j.y;
+  j.vy = Math.min(CHUTE_MAX, j.vy + GRAVITE);
+  j.y += j.vy;
+  let sol = SOL;
+  if (j.vy >= 0 && j.descend === 0)
+    for (const p of m.niveau.plateformes)
+      if (j.x > p.x - 8 && j.x < p.x + p.l + 8 && avantY <= p.y + AIDE_PLATEFORME)
+        sol = Math.min(sol, p.y);
+  if (j.vy >= 0)
+    for (const o of m.obstacles)
+      if (Math.abs(j.x - o.x) < (o.l + BOITE_HEROS.l) / 2 - 4 && avantY <= SOL - o.h + 6)
+        sol = Math.min(sol, SOL - o.h);
+  if (j.y >= sol && j.vy >= 0) {
+    if (!j.auSol && j.vy > 4) m.evenements.push({ type: 'atterrit', x: j.x, y: sol });
+    j.y = sol;
+    j.vy = 0;
+    j.auSol = true;
+    j.enLair = 0;
+    j.sautsFaits = 0;
+  } else {
+    j.auSol = false;
+    j.enLair++;
+  }
+}
+
+function tirer(m: Monde): void {
+  const j = m.joueur;
+  const reglage = HEROS[j.heros];
+  const [dx, dy] = BOUCHE[j.heros][j.visee];
+  const x = j.x + dx * j.dir;
+  const y = j.y + dy;
+  const angle = ANGLE_VISEE[j.visee];
+  j.attenteTir = j.bonus > 0 ? reglage.cadenceBonus : reglage.cadence;
+  j.depuisTir = 0;
+  if (j.heros === 'popcorn') {
+    const eventail = j.bonus > 0 ? [-MAIS.eventail, 0, MAIS.eventail] : [0];
+    for (const ecart of eventail) {
+      const a = angle + ecart + (hasard(m) - 0.5) * 2 * MAIS.dispersion;
+      ajouterTir(m, {
+        type: 'mais',
+        ami: true,
+        x,
+        y,
+        vx: Math.cos(a) * MAIS.vitesse * j.dir,
+        vy: Math.sin(a) * MAIS.vitesse,
+        g: 0,
+        reste: MAIS.duree,
+      });
+    }
+  } else {
+    ajouterTir(m, {
+      type: 'roquette',
+      ami: true,
+      x,
+      y,
+      vx: Math.cos(angle) * ROQUETTE.vitesse * j.dir,
+      vy: Math.sin(angle) * ROQUETTE.vitesse,
+      g: 0,
+      reste: ROQUETTE.duree,
+    });
+    if (j.auSol && j.visee !== 'haut' && j.visee !== 'bas') j.vx -= 1.2 * j.dir;
+  }
+  m.evenements.push({
+    type: 'tir',
+    heros: j.heros,
+    x,
+    y,
+    angle: j.dir > 0 ? angle : Math.PI - angle,
+  });
+}
+
+function soloDeGuitare(m: Monde): void {
+  const j = m.joueur;
+  j.rage = 0;
+  j.invincible = Math.max(j.invincible, RAGE.invincible);
+  m.tirs = m.tirs.filter((t) => t.ami);
+  m.evenements.push({ type: 'solo', x: j.x, y: j.y });
+  for (const e of m.ennemis)
+    if (e.vie > 0 && Math.abs(e.x - j.x) < RAGE.rayon) frapper(m, e, RAGE.degats, false);
+}
+
+/** `cote` : d'où vient le coup (le héros recule de l'autre côté), 0 = sans recul. */
+export function blesser(m: Monde, degats: number, cote: number): void {
+  const j = m.joueur;
+  if (j.invincible > 0 || j.ko || m.fin > 0) return;
+  j.vie = Math.max(0, j.vie - degats);
+  j.invincible = INVINCIBLE_APRES_COUP;
+  if (cote !== 0) {
+    j.vx = cote > 0 ? -3.4 : 3.4;
+    j.vy = -3;
+    j.auSol = false;
+  }
+  if (j.vie > 0) {
+    m.evenements.push({ type: 'aie', x: j.x, y: j.y });
+    return;
+  }
+  j.ko = true;
+  j.vy = -5;
+  j.auSol = false;
+  m.fin = 1;
+  m.chutes++;
+  m.evenements.push({ type: 'ko', x: j.x, y: j.y });
+}
+
+// --- Le niveau : caméra, apparitions, arènes ----------------------------------------------------
+
+function avancerNiveau(m: Monde): void {
+  const j = m.joueur;
+  const { niveau } = m;
+  // La caméra ne revient jamais en arrière et laisse voir ce qui arrive.
+  let but = Math.min(j.x - m.largeurVue * 0.38, niveau.longueur - m.largeurVue);
+  const prochaine = niveau.arenes[m.arenesFaites];
+  if (prochaine) but = Math.min(but, prochaine.x);
+  if (but > m.camera) m.camera += Math.min(6, (but - m.camera) * 0.12 + 0.05);
+  if (m.camera > but && but > m.camera - 0.1) m.camera = but;
+
+  while (true) {
+    const a = niveau.apparitions[m.apparitionsFaites];
+    if (!a || a.x > m.camera + m.largeurVue + 30) break;
+    m.apparitionsFaites++;
+    ajouterEnnemi(m, a.type, a.x, a.y ?? SOL);
+  }
+
+  // Un point de reprise se prend en le dépassant, hors combat bloqué.
+  const suivante = niveau.reprises[m.reprise + 1];
+  if (!m.arene && suivante !== undefined && j.x > suivante) {
+    const bloque = prochaine !== undefined && prochaine.x < suivante;
+    if (!bloque) {
+      m.reprise++;
+      m.evenements.push({ type: 'reprise' });
+    }
+  }
+
+  if (!m.arene) {
+    if (prochaine && m.camera >= prochaine.x - 0.5) {
+      m.camera = prochaine.x;
+      m.arene = {
+        index: m.arenesFaites,
+        vague: 0,
+        t: 0,
+        attendus: [...(prochaine.vagues[0] ?? [])],
+      };
+      m.evenements.push({ type: 'arene' });
+    }
+    return;
+  }
+  const arene = m.arene;
+  arene.t++;
+  const gauche = m.camera;
+  arene.attendus = arene.attendus.filter((r) => {
+    if (r.apres > arene.t) return true;
+    if (r.cote === 'ciel') {
+      ajouterEnnemi(m, r.type, gauche + (r.place ?? 0.5) * m.largeurVue, -20);
+    } else {
+      const x = r.cote === 'gauche' ? gauche - 24 : gauche + m.largeurVue + 24;
+      const e = ajouterEnnemi(m, r.type, r.type === 'tank' ? x + 70 : x, SOL);
+      if (r.type === 'tank') {
+        e.etat = 'arrive';
+        m.evenements.push({ type: 'tank' });
+      }
+    }
+    return false;
+  });
+  if (arene.attendus.length > 0 || m.ennemis.some((e) => aBattre(m, e))) return;
+  const vagues = niveau.arenes[arene.index]!.vagues;
+  arene.vague++;
+  arene.t = 0;
+  const vague = vagues[arene.vague];
+  if (vague) {
+    arene.attendus = [...vague];
+    return;
+  }
+  m.arene = null;
+  m.arenesFaites++;
+  if (m.arenesFaites < niveau.arenes.length) m.evenements.push({ type: 'avance' });
+}
+
+/**
+ * Un pois ne bouge pas : dépassé sans être écrasé, ou trop loin devant, il est hors d'atteinte et
+ * ne doit pas bloquer l'arène. Les autres légumes viennent toujours au contact.
+ */
+function aBattre(m: Monde, e: Ennemi): boolean {
+  if (e.vie <= 0) return false;
+  return e.type !== 'pois' || (e.x > m.camera - 8 && e.x < m.camera + m.largeurVue);
+}
+
+export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, y: number): Ennemi {
+  const e: Ennemi = {
+    id: m.prochainId++,
+    type,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    dir: x > m.joueur.x ? -1 : 1,
+    vie: ENNEMIS[type].vie,
+    vieMax: ENNEMIS[type].vie,
+    etat: type === 'pois' ? 'attente' : 'marche',
+    t: 0,
+    tour: 0,
+    touche: 0,
+  };
+  m.ennemis.push(e);
+  return e;
+}
+
+// --- Dégâts aux légumes -------------------------------------------------------------------------
+
+export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void {
+  if (e.vie <= 0) return;
+  const j = m.joueur;
+  // Le héros est tombé : ses derniers tirs ne gagnent plus la partie à sa place.
+  if (j.ko && e.type === 'tank') return;
+  e.vie -= degats;
+  e.touche = 6;
+  if (rage && j.rage < RAGE.max) {
+    j.rage = Math.min(RAGE.max, j.rage + degats * RAGE.parDegat);
+    if (j.rage >= RAGE.max) m.evenements.push({ type: 'ragePleine' });
+  }
+  if (e.vie > 0) return;
+  m.score += ENNEMIS[e.type].points;
+  m.legumes++;
+  m.evenements.push({ type: 'ecrase', quoi: e.type, x: e.x, y: e.y - ENNEMIS[e.type].h / 2 });
+  if (e.type === 'tank') {
+    m.fin = 1;
+    m.tirs = [];
+    for (const autre of m.ennemis) if (autre !== e) frapper(m, autre, 999, false);
+    m.evenements.push({ type: 'victoire' });
+    return;
+  }
+  if (e.type === 'tomate') souffler(m, e.x, e.y - 16, TOMATE.rayon * 0.8, TOMATE.degatsLegumes, e);
+  m.sansCarotte++;
+  if (m.sansCarotte >= CAROTTE_TOUS_LES) {
+    m.sansCarotte = 0;
+    ajouterBonus(m, 'carotte', e.x, e.y - 20);
+  }
+}
+
+/** Explosion qui abîme les légumes, les sacs et les caisses autour. */
+export function souffler(
+  m: Monde,
+  x: number,
+  y: number,
+  rayon: number,
+  degats: number,
+  sauf?: Ennemi,
+): void {
+  for (const e of m.ennemis) {
+    if (e === sauf || e.vie <= 0) continue;
+    const { l, h } = ENNEMIS[e.type];
+    const dx = Math.max(0, Math.abs(e.x - x) - l / 2);
+    const dy = Math.max(0, Math.abs(e.y - h / 2 - y) - h / 2);
+    if (Math.hypot(dx, dy) < rayon) frapper(m, e, degats);
+  }
+  for (const o of m.obstacles)
+    if (Math.abs(o.x - x) < rayon + o.l / 2 && y > SOL - o.h - rayon) abimer(m, o, degats);
+}
+
+function abimer(m: Monde, o: Obstacle, degats: number): void {
+  if (o.vie <= 0) return;
+  o.vie -= degats;
+  o.touche = 5;
+  if (o.vie > 0) return;
+  m.evenements.push({ type: 'casse', quoi: o.type, x: o.x, y: SOL - o.h / 2 });
+  if (o.contenu) ajouterBonus(m, o.contenu, o.x, SOL - 24);
+}
+
+function ajouterBonus(m: Monde, type: 'carotte' | 'mais', x: number, y: number): void {
+  m.bonus.push({ id: m.prochainId++, type, x, y, vy: -4, t: 0 });
+}
+
+function avancerBonus(m: Monde): void {
+  const j = m.joueur;
+  m.bonus = m.bonus.filter((b) => {
+    b.t++;
+    b.vy += 0.25;
+    b.y = Math.min(SOL, b.y + b.vy);
+    const proche = Math.abs(b.x - j.x) < 26 && b.y > j.y - 60 && b.y < j.y + 22;
+    if (b.t > 15 && proche && !j.ko) {
+      if (b.type === 'carotte') j.vie = Math.min(HEROS[j.heros].vie, j.vie + SOIN_CAROTTE);
+      else j.bonus = DUREE_BONUS;
+      m.score += 50;
+      m.evenements.push({ type: 'bonus', quoi: b.type, x: b.x, y: b.y - 12 });
+      return false;
+    }
+    return b.x > m.camera - 40;
+  });
+}
+
+// --- Les tirs -----------------------------------------------------------------------------------
+
+export function ajouterTir(m: Monde, t: Omit<Tir, 'id'>): void {
+  m.tirs.push({ id: m.prochainId++, ...t });
+}
+
+function avancerTirs(m: Monde): void {
+  // Les tirs ajoutés pendant la boucle (il n'y en a pas) ou retirés par un solo restent cohérents :
+  // on parcourt une liste figée.
+  const gardes: Tir[] = [];
+  const liste = m.tirs;
+  for (const t of liste) if (avancerTir(m, t)) gardes.push(t);
+  m.tirs = m.fin > 0 && !m.joueur.ko ? gardes.filter((t) => t.ami) : gardes;
+}
+
+function avancerTir(m: Monde, t: Tir): boolean {
+  if (t.type === 'roquette') {
+    const v = Math.hypot(t.vx, t.vy);
+    const k = Math.min(ROQUETTE.vitesseMax, v + ROQUETTE.acceleration) / v;
+    t.vx *= k;
+    t.vy *= k;
+  }
+  t.vy += t.g;
+  t.x += t.vx;
+  t.y += t.vy;
+  t.reste--;
+  if (t.reste <= 0) {
+    if (t.type === 'roquette') exploser(m, t);
+    return false;
+  }
+  if (t.x < m.camera - 30 || t.x > m.camera + m.largeurVue + 30 || t.y < -260) return false;
+
+  if (t.roule && t.y >= SOL - 9) {
+    t.y = SOL - 9;
+    t.vy = t.vy > 1.2 ? -t.vy * 0.35 : 0;
+  }
+  if (t.y >= SOL - 2) {
+    if (t.type === 'roquette') exploser(m, t);
+    else if (t.type === 'boulet') eclater(m, t);
+    else m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
+    return false;
+  }
+  // Sacs et caisses arrêtent tout ce qui vole bas (sauf les boulets, qui les pulvérisent).
+  for (const o of m.obstacles) {
+    if (o.vie <= 0 || Math.abs(t.x - o.x) > o.l / 2 || t.y < SOL - o.h) continue;
+    if (t.type === 'boulet') {
+      abimer(m, o, 99);
+      continue;
+    }
+    if (t.type === 'roquette') exploser(m, t);
+    else {
+      if (t.ami) abimer(m, o, MAIS.degats);
+      m.evenements.push({ type: 'impact', x: t.x, y: t.y });
+    }
+    return false;
+  }
+
+  if (t.ami) {
+    for (const e of m.ennemis) {
+      const { l, h } = ENNEMIS[e.type];
+      if (e.vie <= 0 || e.x - l / 2 > m.camera + m.largeurVue) continue;
+      if (Math.abs(t.x - e.x) > l / 2 + 4 || t.y < e.y - h - 4 || t.y > e.y + 2) continue;
+      if (t.type === 'roquette') {
+        frapper(m, e, ROQUETTE.degats - ROQUETTE.souffle);
+        exploser(m, t);
+      } else {
+        frapper(m, e, MAIS.degats);
+        m.evenements.push({ type: 'impact', x: t.x, y: t.y });
+      }
+      return false;
+    }
+    return true;
+  }
+  const rayon = t.type === 'boulet' ? 8 : 4;
+  if (toucheHeros(m, t.x, t.y, rayon, rayon)) {
+    if (m.joueur.invincible > 0) return true;
+    blesser(m, t.type === 'boulet' ? 2 : 1, -Math.sign(t.vx));
+    if (t.type === 'boulet') m.evenements.push({ type: 'explosion', x: t.x, y: t.y, rayon: 30 });
+    return false;
+  }
+  return true;
+}
+
+function exploser(m: Monde, t: Tir): void {
+  m.evenements.push({ type: 'explosion', x: t.x, y: t.y, rayon: ROQUETTE.rayon });
+  souffler(m, t.x, t.y, ROQUETTE.rayon, ROQUETTE.souffle);
+}
+
+function eclater(m: Monde, t: Tir): void {
+  m.evenements.push({ type: 'explosion', x: t.x, y: SOL - 10, rayon: 34 });
+  if (toucheHeros(m, t.x, SOL - 6, 24, 12)) blesser(m, 2, Math.sign(t.x - m.joueur.x) || 1);
+}
+
+/** Une boîte centrée en (x, y) touche-t-elle le héros ? La boîte du héros est un peu clémente. */
+export function toucheHeros(m: Monde, x: number, y: number, dl: number, dh: number): boolean {
+  const j = m.joueur;
+  if (j.ko) return false;
+  const l = BOITE_HEROS.l / 2 - 3;
+  const h = BOITE_HEROS.h - 8;
+  return Math.abs(x - j.x) < l + dl && y + dh > j.y - h && y - dh < j.y;
+}

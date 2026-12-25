@@ -236,6 +236,15 @@ test('la ferme sans compte renvoie à la connexion ; « Se déconnecter » derri
   await expect(connexion(page)).toBeVisible();
 });
 
+test('Popcorn Metal s’ouvre depuis le choix du jeu', async ({ page }) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Jouer : Popcorn Metal' }).click();
+  await expect(page).toHaveURL(/\/metal\/$/);
+  await expect(page).toHaveTitle(/Popcorn Metal/);
+});
+
 test('« Se déconnecter » avec une session expirée : ce qui attendait reste sur l’appareil', async ({
   page,
 }) => {

@@ -67,6 +67,16 @@ importers:
         specifier: ^2.1.11
         version: 2.1.11(hono@5.0.1)
 
+  apps/metal:
+    dependencies:
+      '@fontsource/press-start-2p':
+        specifier: ^5.2.7
+        version: 5.3.1
+    devDependencies:
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
+
   apps/web:
     dependencies:
       '@foliii/content':
@@ -422,6 +432,9 @@ packages:
 
   '@fontsource-variable/nunito@5.3.1':
     resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
+
+  '@fontsource/press-start-2p@5.3.1':
+    resolution: {integrity: sha512-dyMnUtvCuQsIDrPk77UkTeqzw2YO+7wsmOJcxaGlf3s1WQ6WDXqVO3SBpkBfZZLvUtegLAKkbRoMyUZK7g+OSA==}
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -1878,6 +1891,8 @@ snapshots:
       levn: 0.4.1
 
   '@fontsource-variable/nunito@5.3.1': {}
+
+  '@fontsource/press-start-2p@5.3.1': {}
 
   '@hono/node-server@2.1.11(hono@5.0.1)':
     dependencies:

@@ -1,0 +1,188 @@
+import type { Evenement, TypeEnnemi } from '../regles';
+import { SOL } from '../regles';
+import type { NomSprite, Planches } from './sprites';
+import { poser } from './sprites';
+
+interface Grain {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  g: number;
+  taille: number;
+  couleur: string;
+  reste: number;
+}
+interface Anim {
+  x: number;
+  y: number;
+  t: number;
+  duree: number;
+  echelle: number;
+  genre: 'explosion' | 'reste' | 'onde';
+  sprite?: NomSprite;
+}
+
+/** Purée, jamais de rouge sombre : les légumes éclatent en orange, vert et jaune. */
+const PUREE: Record<TypeEnnemi, string[]> = {
+  patate: ['#ffb84d', '#f08a24', '#ffe08a', '#c98232'],
+  pois: ['#8be04a', '#4fae2c', '#d3f58a', '#ff9a2e'],
+  tomate: ['#ff8a2e', '#ffc23e', '#ff6a1f', '#ffe08a'],
+  tank: ['#ffb84d', '#f08a24', '#ffe08a', '#8a7a70'],
+};
+const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
+  patate: 'patate-aie',
+  pois: 'pois-aie',
+  tank: 'tank-epave',
+};
+const MAX = 420;
+
+/** Tout ce qui vole pour faire joli. Ne change jamais les règles du jeu. */
+export class Particules {
+  private grains: Grain[] = [];
+  private anims: Anim[] = [];
+
+  vider(): void {
+    this.grains = [];
+    this.anims = [];
+  }
+
+  private jet(x: number, y: number, n: number, force: number, couleurs: string[], g = 0.22): void {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = force * (0.3 + Math.random() * 0.7);
+      this.grains.push({
+        x,
+        y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v - force * 0.45,
+        g,
+        taille: 2 + Math.floor(Math.random() * 3),
+        couleur: couleurs[i % couleurs.length]!,
+        reste: 28 + Math.random() * 34,
+      });
+    }
+    if (this.grains.length > MAX) this.grains.splice(0, this.grains.length - MAX);
+  }
+
+  private anim(genre: Anim['genre'], x: number, y: number, echelle = 1): Anim {
+    const a: Anim = { genre, x, y, t: 0, duree: 34, echelle };
+    this.anims.push(a);
+    return a;
+  }
+
+  /** Une braise qui monte dans la nuit. */
+  braise(camera: number, largeur: number): void {
+    this.grains.push({
+      x: camera + Math.random() * (largeur + 100),
+      y: SOL + 4,
+      vx: -0.3 - Math.random() * 0.4,
+      vy: -0.5 - Math.random() * 0.8,
+      g: -0.002,
+      taille: Math.random() < 0.3 ? 2 : 1,
+      couleur: Math.random() < 0.5 ? '#ff8a2e' : '#ffc23e',
+      reste: 200 + Math.random() * 120,
+    });
+  }
+
+  evenement(e: Evenement): void {
+    switch (e.type) {
+      case 'tir':
+        if (e.heros === 'popcorn') this.jet(e.x, e.y, 1, 2, ['#fff6dc'], 0.2);
+        else this.jet(e.x, e.y, 8, 2.4, ['#8a8078', '#ffb84d', '#5e5650'], -0.02);
+        break;
+      case 'impact':
+        this.jet(e.x, e.y, 4, 2, ['#fff6dc', '#ffd35e']);
+        break;
+      case 'explosion':
+        this.anim('explosion', e.x, e.y, e.rayon / 42);
+        this.jet(e.x, e.y, 16, 5, ['#ffb84d', '#ff6a1f', '#ffe08a', '#fff6dc']);
+        break;
+      case 'ecrase': {
+        const tank = e.quoi === 'tank';
+        const reste = RESTES[e.quoi];
+        if (reste) {
+          const a = this.anim('reste', e.x, SOL + 4);
+          a.sprite = reste;
+          if (tank) a.duree = Infinity;
+        }
+        this.anim('explosion', e.x, e.y, tank ? 2.2 : 0.62);
+        this.jet(e.x, e.y, tank ? 90 : 20, tank ? 9 : 4.4, PUREE[e.quoi]);
+        break;
+      }
+      case 'casse':
+        this.jet(e.x, e.y, 16, 4, ['#a8662e', '#d08a45', '#6e5230']);
+        break;
+      case 'saut':
+      case 'atterrit':
+        this.jet(e.x, e.y, 5, 1.4, ['#b89a6a', '#8a7048'], 0.05);
+        break;
+      case 'aie':
+        this.jet(e.x, e.y - 26, 10, 3.4, ['#fff6dc', '#ffd35e']);
+        break;
+      case 'bonus':
+        this.jet(e.x, e.y, 14, 3, ['#ffe27a', '#ffffff', '#ffb84d'], 0.08);
+        break;
+      case 'solo':
+        this.anim('onde', e.x, e.y - 28);
+        this.jet(e.x, e.y - 28, 60, 9, ['#ffe27a', '#ff8a2e', '#fff6dc', '#c264f0'], 0.05);
+        break;
+    }
+  }
+
+  avancer(): void {
+    for (const a of this.anims) a.t++;
+    this.anims = this.anims.filter((a) => a.t < a.duree);
+    for (const g of this.grains) {
+      g.vy += g.g;
+      g.x += g.vx;
+      g.y += g.vy;
+      g.reste--;
+      // La purée s'étale sur la terre.
+      if (g.y > SOL && g.vy > 0 && g.g > 0) {
+        g.y = SOL;
+        g.vx *= 0.5;
+        g.vy = 0;
+      }
+    }
+    this.grains = this.grains.filter((g) => g.reste > 0);
+  }
+
+  dessiner(
+    ctx: CanvasRenderingContext2D,
+    p: Planches,
+    eclairer: (x: number, y: number, r: number) => void,
+  ): void {
+    for (const a of this.anims) {
+      if (a.genre === 'reste') {
+        if (a.duree === Infinity || a.t < 20 || a.t % 4 < 2)
+          poser(ctx, p, a.sprite!, a.x, a.y, { retourne: true });
+      } else if (a.genre === 'explosion') {
+        const n = Math.min(6, 1 + Math.floor(a.t / (a.t < 15 ? 4 : 6)));
+        if (a.t < 16) eclairer(a.x, a.y, 190 * a.echelle);
+        const taille = { echelleX: a.echelle, echelleY: a.echelle };
+        poser(ctx, p, `explosion-${n}` as NomSprite, a.x, a.y, taille);
+      } else this.onde(ctx, a);
+    }
+    for (const g of this.grains) {
+      ctx.fillStyle = g.couleur;
+      const t = g.reste < 8 ? Math.max(1, g.taille - 1) : g.taille;
+      ctx.fillRect(Math.round(g.x), Math.round(g.y), t, t);
+    }
+  }
+
+  /** L'accord de guitare : des anneaux qui s'ouvrent. */
+  private onde(ctx: CanvasRenderingContext2D, a: Anim): void {
+    ctx.globalAlpha = Math.max(0, 1 - a.t / a.duree);
+    ['#fff6dc', '#ffc23e', '#ff6a1f'].forEach((couleur, k) => {
+      const r = (a.t - k * 5) * 15;
+      if (r <= 0) return;
+      ctx.strokeStyle = couleur;
+      ctx.lineWidth = 6 - k;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+  }
+}
