@@ -422,11 +422,11 @@ export const TEXTES = traduire({
     /** Réglages : la section des sons (volumes, choix de la musique). */
     sons: 'Sons',
     /** Réglage : volume des effets (gestes, cochons d'Inde). */
-    effets: 'Effets',
+    effets: 'Son',
     /** Réglage : musique de fond. */
     musique: 'Musique',
-    /** Réglage : pas de musique de fond. */
-    aucuneMusique: 'Aucune',
+    /** Réglage : la liste des morceaux (nom accessible). */
+    morceau: 'Morceau',
     /** Carte « Pendant ton absence » (nom accessible et bouton). */
     fermerAbsence: 'Fermer le bilan',
   },

@@ -3,3 +3,4 @@ export * from './derniereVersion';
 export * from './classement';
 export * from './horsLigne';
 export * from './icones';
+export * from './volumes';

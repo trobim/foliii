@@ -114,7 +114,7 @@
           <button class="plaque" type="button" data-fait="recommencer">AU DÉBUT</button>
           <button class="plaque feu principal" type="button" data-fait="jouer">JOUER</button>
         </footer>
-        <button class="petit etoile" type="button" data-fait="records" aria-label="Records">
+        <button class="petit etoile" type="button" data-fait="records" aria-label="Classement">
           <img src="./src/menus/images/etoile.webp" alt="" />
         </button>
         <button class="petit menu" type="button" data-va="options" aria-label="Menu">
@@ -126,7 +126,7 @@
       </section>
 
       <section class="ecran acier records" data-ecran="records" hidden>
-        <h2>RECORDS</h2>
+        <h2>CLASSEMENT</h2>
         <div class="onglets" id="onglets"></div>
         <ol id="classement"></ol>
         <p id="astuce" role="status"></p>
@@ -141,20 +141,35 @@
           <h2>MENU</h2>
           <div class="reglages" id="difficultes" role="group" aria-label="Difficulté"></div>
           <div class="reglages">
-            <button class="plaque bascule" type="button" role="switch" data-fait="son">
-              SON<i aria-hidden="true"></i>
-            </button>
-            <button class="plaque bascule" type="button" role="switch" data-fait="musique">
-              MUSIQUE<i aria-hidden="true"></i>
-            </button>
+            <div class="plaque bascule volume">
+              <span data-icone="son"></span><b>SON</b>
+              <input type="range" min="0" max="100" step="10" data-volume="son" aria-label="SON" />
+              <button type="button" role="switch" data-son="son" aria-label="SON">
+                <i aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="plaque bascule volume">
+              <span data-icone="musique"></span><b>MUSIQUE</b>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="10"
+                data-volume="musique"
+                aria-label="MUSIQUE"
+              />
+              <button type="button" role="switch" data-son="musique" aria-label="MUSIQUE">
+                <i aria-hidden="true"></i>
+              </button>
+            </div>
             <button class="plaque bascule" type="button" role="switch" data-fait="secousses">
-              SECOUSSES<i aria-hidden="true"></i>
+              <span data-icone="secousses"></span><b>SECOUSSES</b><i aria-hidden="true"></i>
             </button>
+            <p class="commandes"></p>
           </div>
-          <p class="commandes"></p>
           <div class="tuiles">
             <button class="plaque" type="button" data-fait="records">
-              <img src="./src/menus/images/etoile.webp" alt="" />RECORDS
+              <img src="./src/menus/images/etoile.webp" alt="" />CLASSEMENT
             </button>
             <a class="plaque" href="/" data-fait="partir">
               <span class="manette" aria-hidden="true"></span>CHANGER DE JEU
@@ -177,21 +192,43 @@
           <h2 id="titre-pause"></h2>
           <div class="rappel" id="rappel"></div>
           <div class="reglages">
-            <button class="plaque bascule" type="button" role="switch" data-fait="son">
-              SON<i aria-hidden="true"></i>
-            </button>
-            <button class="plaque bascule" type="button" role="switch" data-fait="musique">
-              MUSIQUE<i aria-hidden="true"></i>
-            </button>
+            <div class="plaque bascule volume">
+              <span data-icone="son"></span><b>SON</b>
+              <input type="range" min="0" max="100" step="10" data-volume="son" aria-label="SON" />
+              <button type="button" role="switch" data-son="son" aria-label="SON">
+                <i aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="plaque bascule volume">
+              <span data-icone="musique"></span><b>MUSIQUE</b>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="10"
+                data-volume="musique"
+                aria-label="MUSIQUE"
+              />
+              <button type="button" role="switch" data-son="musique" aria-label="MUSIQUE">
+                <i aria-hidden="true"></i>
+              </button>
+            </div>
             <button class="plaque bascule" type="button" role="switch" data-fait="secousses">
-              SECOUSSES<i aria-hidden="true"></i>
+              <span data-icone="secousses"></span><b>SECOUSSES</b><i aria-hidden="true"></i>
             </button>
+            <p class="commandes"></p>
           </div>
-          <p class="commandes"></p>
-          <button class="plaque feu" type="button" data-fait="reprendre">REPRENDRE</button>
-          <button class="plaque" type="button" data-va="carte">
-            <img src="./src/menus/images/drapeau.webp" alt="" />CARTE
-          </button>
+          <div class="tuiles suite">
+            <button class="plaque feu" type="button" data-fait="reprendre">
+              <span data-icone="jouer"></span>REPRENDRE
+            </button>
+            <button class="plaque" type="button" data-va="carte">
+              <img src="./src/menus/images/drapeau.webp" alt="" />CARTE
+            </button>
+            <a class="plaque" href="/" data-fait="partir">
+              <span class="manette" aria-hidden="true"></span>CHANGER DE JEU
+            </a>
+          </div>
         </div>
       </section>
 

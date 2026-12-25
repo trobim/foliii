@@ -1367,23 +1367,43 @@ test.describe('J2+ : retour à la ferme, cadenas des mondes, sons', () => {
     await ouvrir(page);
     await bouton(page, 'Menu').click();
     const reglages = () => page.getByRole('dialog', { name: 'Menu', exact: true });
-    const effets = reglages().getByRole('slider', { name: 'Effets' });
+    const effets = reglages().getByRole('slider', { name: 'Son' });
     await expect(effets).toHaveValue('30');
     await expect(reglages().getByRole('slider', { name: 'Musique' })).toHaveValue('10');
-    await expect(reglages().getByRole('button', { name: 'Fat Cat' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    const morceau = () => reglages().getByRole('combobox', { name: 'Morceau' });
+    const musique = () => reglages().getByRole('switch', { name: 'Musique' });
+    await expect(morceau()).toHaveValue('fatCat');
     await effets.fill('0');
-    await reglages().getByRole('button', { name: 'Aucune' }).click();
+    await expect(reglages().getByRole('switch', { name: 'Son' })).not.toBeChecked();
+    await morceau().selectOption({ label: 'Fun Fair' });
+    await musique().click();
     await page.reload();
     await expect(bouton(page, 'Popcorn')).toBeAttached();
     await bouton(page, 'Menu').click();
-    await expect(reglages().getByRole('slider', { name: 'Effets' })).toHaveValue('0');
-    await expect(reglages().getByRole('button', { name: 'Aucune' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
+    await expect(reglages().getByRole('slider', { name: 'Son' })).toHaveValue('0');
+    await expect(morceau()).toHaveValue('funFair');
+    await expect(musique()).not.toBeChecked();
+    // Rallumer remet la force d'avant.
+    await musique().click();
+    await expect(reglages().getByRole('slider', { name: 'Musique' })).toHaveValue('10');
+  });
+
+  test('ancien choix « Aucune » : musique coupée, et rallumer remet son volume', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'foliii.reglages.v1',
+        JSON.stringify({ musique: null, volumeMusique: 0.6 }),
+      ),
     );
+    await ouvrir(page);
+    await bouton(page, 'Menu').click();
+    const reglages = page.getByRole('dialog', { name: 'Menu', exact: true });
+    const musique = reglages.getByRole('switch', { name: 'Musique' });
+    await expect(musique).not.toBeChecked();
+    await musique.click();
+    await expect(reglages.getByRole('slider', { name: 'Musique' })).toHaveValue('60');
   });
 
   test('nourrir joue le « crunch » sans aucune erreur', async ({ page }) => {
