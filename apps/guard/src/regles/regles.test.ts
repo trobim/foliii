@@ -3,6 +3,7 @@ import {
   BOSS,
   COLONNES,
   DEBUT,
+  ENNEMIS,
   GARDES,
   PAS,
   aBoss,
@@ -22,6 +23,7 @@ import {
   type Niveau,
   type Partie,
 } from '.';
+import { NOUVEAUTES } from '../textes';
 
 const TOUS: Defenseur[] = ['mais', 'bebe', 'geant', 'mimou', 'chocolat', 'popcorn'];
 const niveau = (arrivees: Arrivee[], plus: Partial<Niveau> = {}): Niveau => ({
@@ -76,7 +78,7 @@ describe('poser et ramasser', () => {
     const p = commencer(niveau([LOIN]), 10);
     poser(p, 'mimou', 1, 1);
     const avant = p.popcorn;
-    rappeler(p, p.gardes[0]!.id);
+    expect(rappeler(p, p.gardes[0]!.id)?.qui).toBe('mimou');
     expect(p.popcorn).toBe(avant + GARDES.mimou.prix / 2);
     expect(p.gardes).toHaveLength(0);
   });
@@ -165,7 +167,8 @@ describe('les bottes de foin et la fin', () => {
     passer(p, 1);
     p.intrus[0]!.x = 0.5;
     p.intrus = p.intrus.slice(0, 1);
-    passer(p, 2, () => p.intrus[0]!.x > 2);
+    const vus = passer(p, 3, () => p.intrus[0]!.x > 2);
+    expect(vus.filter((q) => q === 'botte')).toHaveLength(1);
     expect(p.intrus[0]!.x).toBeGreaterThan(BOSS.recul - 0.5);
     expect(p.fin).toBeNull();
   });
@@ -182,6 +185,12 @@ describe('les niveaux', () => {
     );
     expect(perdus).toEqual([]);
   }, 60_000);
+  it('un ennemi présenté vient dans son niveau', () => {
+    for (const [n, liste] of Object.entries(NOUVEAUTES))
+      for (const { image } of liste)
+        if (image in ENNEMIS)
+          expect(creerNiveau(Number(n)).arrivees.map((a) => a.qui)).toContain(image);
+  });
   it('un boss au 5, puis tous les dix niveaux', () => {
     const boss = Array.from({ length: 40 }, (_, i) => i + 1).filter((n) =>
       creerNiveau(n).arrivees.some((a) => a.qui === 'boss'),

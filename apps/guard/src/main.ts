@@ -116,7 +116,12 @@ function dire(texte: string, duree = 2400): void {
   clearTimeout(effacer);
   a.textContent = texte;
   a.classList.toggle('visible', texte !== '');
-  if (duree && texte) effacer = window.setTimeout(() => a.classList.remove('visible'), duree);
+  if (duree && texte)
+    effacer = window.setTimeout(() => {
+      a.classList.remove('visible');
+      // La consigne du premier niveau revient, si elle attend toujours.
+      dernierGuide = '';
+    }, duree);
 }
 
 const scene = new Scene($<HTMLCanvasElement>('#toile'), images, sons, {
@@ -148,8 +153,7 @@ cartes.addEventListener('pointerdown', (e) => {
   sons.reveiller();
   // Le doigt peut continuer jusqu'au jardin : la carte se glisse aussi.
   c.releasePointerCapture?.(e.pointerId);
-  scene.choisir(c.dataset.carte as Defenseur);
-  scene.prendre(e);
+  scene.prendre(c.dataset.carte as Defenseur, e);
 });
 // Au clavier, un clic arrive sans doigt.
 cartes.addEventListener('click', (e) => {

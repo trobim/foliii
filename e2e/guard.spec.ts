@@ -51,6 +51,8 @@ test('Popcorn Guard : glisser une carte jusqu’au jardin', async ({ page }) => 
   await page.goto('/guard/?niveau=2');
   await bouton(page, 'OK').click();
   await bouton(page, 'OK').click();
+  // Déjà choisie d'un premier toucher, la carte se glisse quand même.
+  await bouton(page, 'Bébé, 4 popcorns').click();
   const carte = (await bouton(page, 'Bébé, 4 popcorns').boundingBox())!;
   const but = await caseDe(page, 1, 1);
   await page.mouse.move(carte.x + carte.width / 2, carte.y + carte.height / 2);

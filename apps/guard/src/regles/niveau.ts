@@ -115,6 +115,9 @@ const BANDES: Partial<Record<Surprise, readonly Ennemi[]>> = {
   aspirateurs: ['robot', 'traineau'],
 };
 
+/** L'ennemi présenté à ce niveau (voir NOUVEAUTES) : il vient à coup sûr. */
+const PRESENTES: Readonly<Record<number, Ennemi>> = { 6: 'pot', 7: 'traineau', 11: 'geante' };
+
 function budgetDe(n: number): number {
   const doux = Math.min(n, RECETTE.douceur);
   const b = RECETTE.budget + doux * RECETTE.parNiveau + (n - doux) * RECETTE.apres;
@@ -123,7 +126,12 @@ function budgetDe(n: number): number {
 
 function essayer(numero: number, essai: number): Niveau {
   const h = new Hasard(graine(numero, 11));
-  const surprise = respire(numero) ? 'pluie' : aBoss(numero) ? 'aucune' : h.choisir(SURPRISES);
+  const nouveau = PRESENTES[numero];
+  const surprise = respire(numero)
+    ? 'pluie'
+    : aBoss(numero) || nouveau
+      ? 'aucune'
+      : h.choisir(SURPRISES);
   const rochers =
     surprise === 'rochers'
       ? h
@@ -140,6 +148,10 @@ function essayer(numero: number, essai: number): Niveau {
   const arrivees: Arrivee[] = [];
   const vagues: number[] = [];
   let dernier = -1;
+  if (nouveau) {
+    arrivees.push(a(RECETTE.debut + RECETTE.entreVagues, nouveau, h.entier(RANGS)));
+    reste -= ENNEMIS[nouveau].prix;
+  }
   for (let v = 0; v < RECETTE.vagues; v++) {
     // Chaque vague est plus grosse que la précédente ; la dernière prend tout ce qui reste.
     const fini = v === RECETTE.vagues - 1;

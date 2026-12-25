@@ -122,6 +122,7 @@ export class Scene {
   private doigt: [number, number] | null = null;
   /** Une carte est tenue : lâchée sur le jardin, elle s'y pose. */
   private porte = false;
+  private reposer = false;
   private curseur: { rang: number; col: number } | null = null;
   private ouvert: number | null = null;
   private fini = 0;
@@ -309,7 +310,10 @@ export class Scene {
     this.choix = this.choix === qui ? null : qui;
   }
   /** On peut aussi glisser une carte jusqu'au jardin. */
-  prendre(e: PointerEvent): void {
+  prendre(qui: Defenseur, e: PointerEvent): void {
+    // Une carte déjà choisie ne se repose qu'en relâchant dessus : on peut encore la glisser.
+    this.reposer = this.choix === qui;
+    if (!this.reposer) this.choisir(qui);
     this.doigt = this.position(e);
     this.porte = true;
   }
@@ -376,8 +380,8 @@ export class Scene {
       if (g) {
         const [bx, by] = this.bouton(g);
         if (Math.hypot(bx - ici[0], by - ici[1]) < 30) {
-          rappeler(p, g.id);
-          this.sons.rentre();
+          const parti = rappeler(p, g.id);
+          if (parti) this.montrer({ quoi: 'rentre', garde: parti }, p);
           return;
         }
       }
@@ -399,7 +403,9 @@ export class Scene {
     if (p && !this.gele && this.choix && portait) {
       const ici = this.position(e);
       const dessus = document.elementFromPoint(e.clientX, e.clientY);
-      const c = dessus?.closest('[data-carte]') ? null : caseSous(this.d, ...ici);
+      const surCarte = dessus?.closest('[data-carte]');
+      if (surCarte && this.reposer) this.choix = null;
+      const c = surCarte ? null : caseSous(this.d, ...ici);
       if (c) this.poserIci(c.rang, c.col);
     }
     if (e.pointerType !== 'mouse') this.doigt = null;

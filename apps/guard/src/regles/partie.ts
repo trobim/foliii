@@ -92,12 +92,12 @@ export function ramasser(p: Partie, id: number): boolean {
 }
 
 /** Fait rentrer un défenseur : la moitié de son prix revient. */
-export function rappeler(p: Partie, id: number): void {
+export function rappeler(p: Partie, id: number): Garde | null {
   const g = p.gardes.find((x) => x.id === id);
-  if (!g || p.fin) return;
+  if (!g || p.fin) return null;
   p.popcorn += Math.floor(GARDES[g.qui].prix / 2);
   p.gardes = p.gardes.filter((x) => x !== g);
-  p.evenements.push({ quoi: 'rentre', garde: g });
+  return g;
 }
 
 function tirer(p: Partie): number {
@@ -342,6 +342,8 @@ export function avancer(p: Partie, dt: number): void {
 
   for (const e of p.intrus) {
     if (e.x > (e.qui === 'boss' ? 0.6 : 0)) continue;
+    // Le boss tient trois rangs : une seule botte à la fois.
+    if (e.qui === 'boss' && BOSS.rangs.some((r) => p.bottes[r]!.x !== null)) continue;
     const rang = e.qui === 'boss' ? (BOSS.rangs.find((r) => !p.bottes[r]!.partie) ?? 2) : e.rang;
     const b = p.bottes[rang]!;
     if (!b.partie) {

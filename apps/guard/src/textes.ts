@@ -64,7 +64,7 @@ export const NOUVEAUTES: Readonly<Record<number, readonly Nouveaute[]>> = {
     {
       image: 'popcorn',
       titre: 'Voilà Popcorn !',
-      texte: 'Il bondit et retourne n’importe quel aspirateur. Ensuite, il souffle un peu.',
+      texte: 'D’un bond, il retourne un petit aspirateur. Ensuite, il souffle un peu.',
     },
     {
       image: 'boss',
