@@ -1,6 +1,7 @@
 import { trouverBoss } from './boss';
 import { avantFlamme, avantPresse, sousPresse, tapisSous } from './pieges';
 import { ENNEMIS, PRESSE, SOL } from './reglages';
+import { enVol } from './vol';
 import type { Commande, Monde } from './types';
 import { RIEN } from './types';
 
@@ -9,6 +10,7 @@ import { RIEN } from './types';
  * à la démonstration. Il ne triche pas : il ne rend que des boutons.
  */
 export function robot(m: Monde): Commande {
+  if (enVol(m)) return pilote(m);
   const j = m.joueur;
   const c: Commande = { ...RIEN };
   const cibles = m.ennemis
@@ -73,6 +75,11 @@ export function robot(m: Monde): Commande {
     if (vient && Math.abs(ecart) < 62) saute();
     // La terre tremble sous nos pattes, ou le ciel va nous tomber dessus : on file.
     const sous = e.etat === 'creuse' || e.etat === 'perce' || e.etat === 'remonte' || e.y < 0;
+    const pique = e.type === 'artichaut' && ['charge', 'tombe'].includes(e.etat);
+    if (pique && e.t > 40 && Math.abs(j.x - e.ancre!) < 84) {
+      c.droite = j.x < m.camera + 100 || (j.x > e.ancre! && j.x < m.camera + m.largeurVue - 60);
+      c.gauche = !c.droite;
+    }
     if (sous && Math.abs(ecart) < 80) {
       c.droite = j.x < m.camera + 90 || (ecart > 0 && j.x < m.camera + m.largeurVue - 60);
       c.gauche = !c.droite;
@@ -94,9 +101,15 @@ export function robot(m: Monde): Commande {
     else if (t.type === 'onde' && dans > 0 && dans < 15) saute();
   }
   // On l'aspire : il court dans l'autre sens.
-  if (m.vent > 0) {
+  if (m.vent > 0 && trouverBoss(m)) {
     c.gauche = true;
     c.droite = false;
+  }
+  // Une bouche d'air porte, mais on ne s'y arrête pas.
+  const souffle = m.niveau.souffles?.find((x) => Math.abs(x - j.x) < 36);
+  if (souffle !== undefined && !c.droite && !c.gauche) {
+    c.droite = cible === undefined || cible.x > j.x;
+    c.gauche = !c.droite;
   }
   // Le mur de lave arrive : on ne traîne pas.
   if (m.coulee !== null && j.x < m.niveau.coulee!.a && j.x - m.coulee < 200) {
@@ -146,5 +159,27 @@ export function robot(m: Monde): Commande {
     (t) => t.type === 'poutre' && t.x > j.x - 110 && t.x - j.x < 380 && t.reste < 20,
   );
   if (poutre && j.auSol) c.saut = false;
+  return c;
+}
+
+/** En avion : il se met à la hauteur d'un légume et tire, et s'écarte de ce qui arrive. */
+function pilote(m: Monde): Commande {
+  const j = m.joueur;
+  const c: Commande = { ...RIEN, tir: true };
+  if (j.rage >= 100 && m.ennemis.length > 1) c.solo = !m.avant.solo;
+  const cible = m.ennemis
+    .filter((e) => e.x > j.x + 30 && e.x < m.camera + m.largeurVue && e.y > 60)
+    .sort((a, b) => a.x - b.x)[0];
+  let but = cible ? cible.y + 4 : SOL - 90;
+  const fonce = m.ennemis.find((e) => e.type === 'haricot' && ['elan', 'charge'].includes(e.etat));
+  const tir = m.tirs.find((t) => !t.ami && Math.abs(t.x - j.x) < 110 && (j.x - t.x) * t.vx > 0);
+  const danger = fonce ? fonce.y - 18 : tir?.y;
+  if (danger !== undefined && Math.abs(danger - (j.y - 25)) < 62)
+    but = danger > SOL - 110 ? danger - 50 : danger + 110;
+  c.bas = but > j.y + 5;
+  c.haut = but < j.y - 5;
+  const place = m.camera + m.largeurVue * 0.24;
+  c.droite = j.x < place - 8;
+  c.gauche = j.x > place + 8;
   return c;
 }

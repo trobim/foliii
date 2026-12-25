@@ -61,6 +61,8 @@ export interface Joueur {
   bonus: number;
   boue: number;
   ko: boolean;
+  /** 0 à pied, 1 aux commandes, puis les pas depuis qu'il a sauté de l'avion. */
+  avion: number;
 }
 
 export type EtatEnnemi =
@@ -88,7 +90,8 @@ export type EtatEnnemi =
   | 'balance'
   | 'enterre'
   | 'sort'
-  | 'disparait';
+  | 'disparait'
+  | 'parachute';
 
 export interface Ennemi {
   id: number;
@@ -110,7 +113,7 @@ export interface Ennemi {
   touche: number;
   /** Ce que le bouclier peut encore arrêter. */
   bouclier: number;
-  /** Là où est accrochée la corde du matelot. */
+  /** Là où est accrochée la corde du matelot, ou là où l'artichaut va piquer. */
   ancre?: number;
   /** Pas pendant lesquels il reste givré. */
   gele: number;
@@ -151,7 +154,10 @@ export type TypeTir =
   | 'soupe'
   | 'fouet'
   | 'presse'
-  | 'conserve';
+  | 'conserve'
+  | 'cle'
+  | 'bombe'
+  | 'fusees';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -170,6 +176,8 @@ export interface Tir {
   cible?: number;
   /** Ce qu'il faut de tirs pour casser un tonneau ou éteindre une flammèche. */
   vie?: number;
+  /** La clé du mécano : ce qui la ramène, en pixels par pas et par pas. */
+  rappel?: number;
   /** Rebondit et roule au sol au lieu d'éclater. */
   roule?: boolean;
 }
@@ -221,6 +229,8 @@ export type Evenement =
   | { type: 'lave'; x: number; y: number }
   | { type: 'soupe'; x: number; y: number }
   | { type: 'presse'; x: number; y: number }
+  | { type: 'nuage'; x: number; y: number }
+  | { type: 'decolle'; x: number; y: number }
   | { type: 'tampon'; x: number; y: number }
   | { type: 'plouf'; x: number; y: number }
   | { type: 'ressort'; x: number; y: number }

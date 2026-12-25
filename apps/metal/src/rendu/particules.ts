@@ -61,6 +61,10 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   soldat: ['#fff6dc', '#8be04a', '#d3f58a', '#9aa6b4'],
   batteur: ['#ff8a2e', '#ffc23e', '#8be04a', '#ffe08a'],
   mixeur: ['#a8f03a', '#e4ff7a', '#fff6dc', '#ffb84d'],
+  para: ['#8be04a', '#4fae2c', '#d3f58a', '#fff6dc'],
+  haricot: ['#8be04a', '#d3f58a', '#ffb84d', '#fff6dc'],
+  mecano: ['#fff6dc', '#ffe9b8', '#d3f58a', '#c99a5a'],
+  artichaut: ['#8be04a', '#d3f58a', '#4fae2c', '#fff6dc'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -97,6 +101,10 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   soldat: 'soldat-aie',
   batteur: 'batteur-aie',
   mixeur: 'mixeur-epave',
+  para: 'para-aie',
+  haricot: 'haricot-aie',
+  mecano: 'mecano-aie',
+  artichaut: 'artichaut-epave',
 };
 const MAX = 420;
 
@@ -242,6 +250,12 @@ export class Particules {
       case 'presse':
         for (const cote of [-34, 34])
           this.jet(e.x + cote, e.y - 4, 6, 3, ['#e6ecf2', '#9aa6b4', '#ffe08a']);
+        break;
+      case 'nuage':
+        this.jet(e.x, e.y, 22, 4, ['#ffffff', '#c8cbe6', '#f2eefa'], 0.04);
+        break;
+      case 'decolle':
+        this.jet(e.x, e.y, 24, 4, ['#fff6dc', '#c6d6de', '#ffd35e'], 0.02);
         break;
       case 'tampon':
         this.jet(e.x, e.y, 14, 4.4, ['#fff6dc', '#ffd35e', '#c6d6de']);

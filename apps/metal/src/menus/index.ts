@@ -72,6 +72,11 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = {
     phrase: 'Le sol roule, le plafond tape, la soupe bout. Et le Méga-Mixeur a toujours soif.',
     fini: 'Mixeur débranché',
   },
+  ciel: {
+    phrase:
+      'Une forteresse qui vole, du vent dans les oreilles, et un petit avion rouge sans pilote…',
+    fini: 'Artichaut effeuillé',
+  },
 };
 
 export const nombre = (n: number): string => n.toLocaleString('fr-CH').replace(/[^\d]/g, ' ');
@@ -185,7 +190,7 @@ export function htmlMedailles(m: Monde, gagnees: readonly MedailleMetal[]): stri
 /** Un moment de l'histoire, au lieu de l'arme, quand son boss tombe pour la première fois. */
 export const FINS: Partial<Record<NiveauMetal, string>> = {
   volcan: 'Le Roi est cuit, bravo ! Mais au loin, un train siffle…',
-  usine: 'L’usine est débranchée, plus de soupe à la grimace ! La suite du voyage arrive bientôt.',
+  ciel: 'Le ciel est à nous ! Mais tout là-haut, une lumière clignote… La suite arrive bientôt.',
 };
 
 /** Ce que gagne le héros quand il bat un boss pour la première fois. */

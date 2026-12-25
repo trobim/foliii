@@ -11,6 +11,8 @@ export * from './train';
 export * from './pirates';
 export * from './marais';
 export * from './usine';
+export * from './ciel';
+export * from './vol';
 export * from './grotte';
 export * from './reglages';
 export * from './types';
