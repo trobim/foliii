@@ -93,7 +93,6 @@
   "Synchro hors ligne…": "Çevrimdışı eşitleniyor…",
   "Pas prêt hors ligne": "Çevrimdışı hazır değil",
   "Langue": "Dil",
-  "Prochain jeu : bientôt": "Sıradaki oyun: yakında",
   "Compte de {pseudo}": "{pseudo} hesabı",
   "Se déconnecter": "Çıkış yap",
   "Changer de jeu": "Oyun değiştir",
@@ -131,5 +130,8 @@
   "Botte de foin": "Saman balyası",
   "Boule de maïs": "Mısır topu",
   "Champignon arc-en-ciel": "Gökkuşağı mantarı",
-  "Menu": "Menü"
+  "Menu": "Menü",
+  "Nouveau !": "Yeni!",
+  "niveau {n}": "seviye {n}",
+  "Caresser {nom}": "{nom} okşa"
 }

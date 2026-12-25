@@ -4,24 +4,37 @@
   --espace-portail: clamp(12px, 2vw, 24px);
   position: fixed;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  /* Les jeux au milieu de l'écran : autant de place au-dessus (la ligne du haut) qu'en dessous. */
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto minmax(72px, 1fr);
+  justify-items: center;
   gap: var(--espace-portail);
   padding: var(--haut-ecran) var(--droite-ecran) var(--bas-ecran) var(--gauche-ecran);
   overflow-y: auto;
   background: linear-gradient(180deg, #a9ddeb 0%, #cfe3ea 55%, #f7ecd8 100%);
 }
 
-/* Contenu centré en hauteur quand il reste de la place, jamais coupé en haut sinon. */
-.portail::before,
-.portail::after {
-  content: '';
-  margin-block: auto;
+/* Hors de la grille : il ne prend pas de rangée. */
+.portail > picture {
+  position: absolute;
+  width: 0;
+}
+
+/* Le décor peint, bord à bord : il ne défile pas, et son sol reste en bas. */
+.portail-fond {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
 }
 
 .portail > * {
-  flex: none;
   width: 100%;
   max-width: var(--largeur-portail);
 }
@@ -32,6 +45,7 @@
 }
 
 .portail-haut {
+  align-self: start;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -163,11 +177,17 @@
   gap: var(--espace-portail);
 }
 
+/* La carte et ce qui est posé dessus bougent ensemble. */
+.jeu-place {
+  position: relative;
+  container-type: inline-size;
+  transition: transform var(--duree-douce) var(--rebond-doux);
+}
+
 .jeu {
   position: relative;
   display: block;
   aspect-ratio: 534 / 526;
-  overflow: hidden;
   color: var(--couleur-blanc);
   text-decoration: none;
   background: var(--couleur-creme-fonce);
@@ -178,8 +198,10 @@
   transition: transform var(--duree-douce) var(--rebond-doux);
 }
 
+/* Arrondie elle-même : la pastille et « Nouveau ! » dépassent un peu de la carte. */
 .jeu-image {
   display: block;
+  border-radius: calc(var(--rayon-3) - 4px);
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -223,12 +245,12 @@
     0 0 22px 6px rgba(255, 140, 30, 0.6);
 }
 
-.jeu:active {
+.jeu-place:active {
   transform: scale(0.98);
 }
 
 @media (hover: hover) {
-  a.jeu:hover {
+  .jeu-place:has(a:hover) {
     transform: translateY(-3px);
   }
 }
@@ -247,46 +269,160 @@
   box-shadow: var(--ombre-douce);
 }
 
-.portail-places {
+/* Le niveau du joueur : un coin blanc qui prolonge le bord de la carte et en suit l'arrondi. */
+.jeu-niveau {
+  position: absolute;
+  top: 3px;
+  left: 3px;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 480px);
-  justify-content: center;
-  gap: var(--espace-portail);
-}
-
-.place-libre {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 88px;
-  padding: var(--espace-2);
-  font-size: var(--texte-normal);
-  font-weight: 800;
-  background: rgba(253, 240, 213, 0.75);
-  border: 3px dashed var(--couleur-blanc);
-  border-radius: var(--rayon-2);
-}
-
-.place-libre svg {
-  width: 62px;
-  height: auto;
-}
-
-.place-ombre {
-  fill: rgba(74, 59, 44, 0.16);
-}
-
-.place-cochon {
-  fill: var(--couleur-encre-douce);
-}
-
-.place-question {
-  font-size: 34px;
+  pointer-events: none;
+  place-items: center;
+  min-width: clamp(24px, 17.5cqw, 32px);
+  height: clamp(22px, 15.5cqw, 28px);
+  padding: 0 5px 0 7px;
+  font-size: clamp(0.75rem, 7.8cqw, 0.875rem);
   font-weight: 900;
-  fill: var(--couleur-creme-fonce);
+  color: var(--couleur-encre);
+  background: var(--couleur-blanc);
+  border-radius: calc(var(--rayon-3) - 4px) 0 16px;
+}
+
+/* Du neuf dans ce jeu, jusqu'à ce qu'on y entre. */
+.jeu-nouveau {
+  position: absolute;
+  top: -9px;
+  right: -6px;
+  pointer-events: none;
+  padding: 3px 11px 4px;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--couleur-blanc);
+  background: var(--couleur-nouveau);
+  border: 2px solid var(--couleur-blanc);
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 3px 8px rgba(74, 59, 44, 0.34);
+  transform: rotate(5deg);
+}
+
+/* ---------- La prairie : Popcorn et Chocolat ---------- */
+
+/* Toute la place sous les jeux ; ils marchent tout en bas. */
+.portail > .prairie {
+  max-width: 720px;
+  container-type: size;
+}
+
+.prairie-scene {
+  --cochon: min(37cqw, 200px, 84cqh);
+  position: relative;
+  height: 100%;
+}
+
+.cochon {
+  position: absolute;
+  bottom: 0;
+  width: var(--cochon);
+  aspect-ratio: 1.18;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  transform: translateX(calc(var(--ou) * 5cqw));
+  transition: transform 2.4s ease-in-out;
+  touch-action: manipulation;
+}
+
+.cochon-popcorn {
+  left: calc(48cqw - var(--cochon));
+}
+
+.cochon-chocolat {
+  left: 52cqw;
+}
+
+/* Son ombre, posée au sol, ne bouge pas quand il saute. */
+.cochon::before {
+  content: '';
+  position: absolute;
+  right: 4%;
+  bottom: -5%;
+  left: 4%;
+  height: 20%;
+  background: radial-gradient(closest-side, rgba(74, 59, 80, 0.42), rgba(74, 59, 80, 0));
+}
+
+.cochon-corps {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+
+.cochon img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  margin-left: -50%;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+.prairie-nuit .cochon img {
+  filter: brightness(0.82) saturate(0.95) hue-rotate(-4deg);
+}
+
+.cochon .cochon-saut {
+  visibility: hidden;
+}
+
+.cochon-saute .cochon-saut {
+  visibility: visible;
+}
+
+.cochon-saute .cochon-debout {
+  visibility: hidden;
+}
+
+.cochon-marche {
+  animation: cochon-marche 0.4s ease-in-out 6;
+}
+
+.cochon-saute .cochon-corps {
+  animation: cochon-saute 0.45s ease-in-out 2;
+}
+
+.cochon:focus-visible {
+  outline: 4px solid var(--couleur-focus);
+  outline-offset: 2px;
+  border-radius: var(--rayon-3);
+}
+
+@keyframes cochon-marche {
+  25% {
+    transform: translateY(-3%) rotate(-2.5deg);
+  }
+  75% {
+    transform: translateY(-3%) rotate(2.5deg);
+  }
+}
+
+@keyframes cochon-saute {
+  0%,
+  100% {
+    transform: scale(1.05, 0.93);
+  }
+  50% {
+    transform: translateY(-20%) scale(0.98, 1.04);
+  }
+}
+
+/* Téléphone debout très court : ils sont plus petits. */
+@container (max-height: 159px) and (max-width: 500px) {
+  .prairie-scene {
+    --cochon: 64cqh;
+  }
 }
 
 /* ---------- Champions Foliii : la course (rendu « B, la course ») ---------- */
@@ -712,10 +848,6 @@
   .portail-logo {
     height: 76px;
   }
-
-  .place-libre {
-    min-height: 116px;
-  }
 }
 
 /* Téléphone couché : le paquet à côté de ce qu'il donne, tout tient sans défiler. */
@@ -778,7 +910,12 @@
     animation: none;
   }
 
-  .jeu {
+  .jeu-place,
+  .cochon {
     transition: none;
+  }
+
+  .cochon-corps {
+    animation: none !important;
   }
 }

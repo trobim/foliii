@@ -93,7 +93,6 @@
   "Synchro hors ligne…": "Syncing for offline…",
   "Pas prêt hors ligne": "Not ready for offline",
   "Langue": "Language",
-  "Prochain jeu : bientôt": "Next game: coming soon",
   "Compte de {pseudo}": "{pseudo}’s account",
   "Se déconnecter": "Log out",
   "Changer de jeu": "Change game",
@@ -131,5 +130,8 @@
   "Botte de foin": "Hay bale",
   "Boule de maïs": "Corn ball",
   "Champignon arc-en-ciel": "Rainbow mushroom",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Nouveau !": "New!",
+  "niveau {n}": "level {n}",
+  "Caresser {nom}": "Pet {nom}"
 }
