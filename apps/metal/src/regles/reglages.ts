@@ -401,7 +401,7 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   gardien: { vie: 11, l: 40, h: 56, points: 500, ecrous: 3, fusil: 'couvercle' },
   scorpion: { vie: 1000, l: 80, h: 96, points: 92000, boss: { garde: 62 } },
   croco: { vie: 1020, l: 156, h: 54, points: 94000, boss: { garde: 98 } },
-  genie: { vie: 1020, l: 50, h: 108, points: 98000, boss: { garde: 54 } },
+  genie: { vie: 900, l: 50, h: 108, points: 98000, boss: { garde: 54 } },
   sphinx: { vie: 1100, l: 88, h: 84, points: 100000, boss: { garde: 68 } },
   momiarque: { vie: 1140, l: 74, h: 110, points: 102000, boss: { garde: 64 } },
   cobra: { vie: 1100, l: 58, h: 108, points: 104000, boss: { garde: 56 } },
@@ -1201,8 +1201,8 @@ export const POT = { attend: 54, suite: 16, pas: 62, y: 84, gravite: 0.22 };
 export const RUNE = { alerte: 84, duree: 26, l: 126, h: SOL, tour: 142 };
 /** La bandelette géante se déroule, tremble trois fois, puis claque : on saute. */
 export const BANDE = { deroule: 40, temps: 22, claque: 7, tour: 150 };
-/** Le venin du cobra part en éventail : on se met entre deux gouttes. */
-export const VENIN = { elan: 4.6, gravite: 0.14, ecart: 112, tour: 90, h: 100 };
+/** Le venin du cobra monte haut et retombe presque droit : on se met entre deux gouttes. */
+export const VENIN = { elan: 9, gravite: 0.2, ecart: 116, tour: 104, h: 100 };
 export const BOULE_OR = { vitesse: 3.6, r: 22 };
 export const SEMIS = { haut: 160, passage: 3.8, ecart: 22, gravite: 0.11 };
 /** La cuillère du pharaon part en haut et revient en bas, dans le dos. */

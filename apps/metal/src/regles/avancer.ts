@@ -1043,7 +1043,10 @@ function avancerTir(m: Monde, t: Tir): boolean {
     const { duree, h } = jet;
     const l = t.large ?? jet.l;
     t.reste--;
-    if (t.reste === duree) m.evenements.push({ type: 'tirEnnemi', quoi: t.type, x: t.x, y: SOL });
+    // Les dalles s'allument ensemble : un seul son pour toutes.
+    const deja = t.type === 'rune' && m.evenements.some((e) => 'quoi' in e && e.quoi === 'rune');
+    if (t.reste === duree && !deja)
+      m.evenements.push({ type: 'tirEnnemi', quoi: t.type, x: t.x, y: SOL });
     // La bonne dalle de l'énigme ne brûle pas.
     if (t.reste <= duree && !t.gros && toucheHeros(m, t.x, SOL - h / 2, l / 2 - 3, h / 2))
       blesser(m, 1, Math.sign(t.x - m.joueur.x) || 1);
@@ -1118,13 +1121,15 @@ function avancerTir(m: Monde, t: Tir): boolean {
       return false;
     }
     t.y = SOL - r;
+    // Le rebond suit la difficulté comme le reste du tir : toujours la même hauteur.
+    const allure = t.ami ? 1 : DIFFICULTES[m.difficulte].tirs;
     t.vy =
       t.type === 'feu'
         ? -ROI.rebond
         : t.type === 'pneu' && t.gros
-          ? -ROULANT.rebond
+          ? -ROULANT.rebond * allure
           : t.type === 'larme'
-            ? -(t.gros ? LARME.grand : LARME.petit)
+            ? -(t.gros ? LARME.grand : LARME.petit) * allure
             : t.vy > 1.2
               ? -t.vy * 0.35
               : 0;

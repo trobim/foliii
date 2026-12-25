@@ -15,6 +15,7 @@ import {
   RUNE,
   SCARABEE,
   VAUTOUR,
+  VENIN,
 } from './reglages';
 
 const SABLE: Niveau = {
@@ -119,21 +120,70 @@ describe('les attaques des boss du désert', () => {
     return { m, e };
   };
 
-  it('l’énigme du sphinx a toujours une bonne dalle, tout près', () => {
+  it.each(['popcorn', 'chocolat', 'mimou', 'poupi'] as const)(
+    'l’énigme du sphinx : %s a toujours le temps de courir sur la bonne dalle',
+    (heros) => {
+      for (const largeurVue of [480, 780, 880])
+        for (const depart of [22, 60, 90, 200, 330])
+          for (const graine of [1, 2, 3, 4, 5, 6]) {
+            const m = creerMonde(heros, { niveau: SABLE, largeurVue, graine });
+            m.joueur.x = m.camera + depart;
+            m.joueur.invincible = 0;
+            const e = ajouterEnnemi(m, 'sphinx', m.camera + largeurVue - 78);
+            [e.etat, e.t] = ['canon', 0];
+            jouer(m, {}, ATTAQUES.visee + 2);
+            const bonnes = m.tirs.filter((t) => t.type === 'rune' && t.gros);
+            const loin = (x: number): number => Math.abs(x - m.joueur.x);
+            const but = bonnes.reduce((a, b) => (loin(b.x) < loin(a.x) ? b : a)).x;
+            let coups = 0;
+            for (let i = 0; i < RUNE.alerte + RUNE.duree; i++) {
+              const ecart = but - m.joueur.x;
+              coups += jouer(m, { droite: ecart > 6, gauche: ecart < -6 }, 1);
+            }
+            expect(coups, `${largeurVue} ${depart} ${graine}`).toBe(0);
+          }
+    },
+  );
+
+  it('les mauvaises dalles brûlent', () => {
     const { m } = face('sphinx', 300);
     jouer(m, {}, ATTAQUES.visee + 2);
-    const dalles = m.tirs.filter((t) => t.type === 'rune');
-    const bonnes = dalles.filter((t) => t.gros);
-    expect(bonnes.length).toBeGreaterThan(0);
-    const bonne = Math.min(...bonnes.map((t) => Math.abs(t.x - m.joueur.x)));
-    expect(bonne).toBeLessThan(RUNE.l * 2);
-    // Sur la bonne dalle, rien. Sur une autre, aïe.
-    m.joueur.x = bonnes[0]!.x;
-    expect(jouer(m, {}, RUNE.alerte + RUNE.duree)).toBe(0);
-    const { m: n } = face('sphinx', 300);
-    jouer(n, {}, ATTAQUES.visee + 2);
-    n.joueur.x = n.tirs.find((t) => t.type === 'rune' && !t.gros)!.x;
-    expect(jouer(n, {}, RUNE.alerte + RUNE.duree)).toBe(1);
+    m.joueur.x = m.tirs.find((t) => t.type === 'rune' && !t.gros)!.x;
+    expect(jouer(m, {}, RUNE.alerte + RUNE.duree)).toBe(1);
+  });
+
+  it('au milieu de deux gouttes du cobra, on ne sent rien, partout sur l’écran', () => {
+    for (const difficulte of ['facile', 'moyen', 'difficile'] as const)
+      for (const largeurVue of [480, 780, 880])
+        for (let x = 80; x < largeurVue - 200; x += 40) {
+          const m = creerMonde('popcorn', { niveau: SABLE, largeurVue, difficulte });
+          m.joueur.x = m.camera + x;
+          m.joueur.invincible = 0;
+          const e = ajouterEnnemi(m, 'cobra', m.camera + largeurVue - 68);
+          [e.etat, e.t] = ['canon', 0];
+          while (!m.tirs.length) avancer(m, RIEN);
+          m.joueur.x -= VENIN.ecart / 2;
+          const salve = m.tirs.map((t) => t.id);
+          let coups = 0;
+          while (m.tirs.some((t) => salve.includes(t.id))) coups += jouer(m, {}, 1);
+          expect(coups, `${difficulte} ${largeurVue} ${x}`).toBe(0);
+        }
+  });
+
+  it('les larmes du crocodile rebondissent à la même hauteur, facile ou difficile', () => {
+    const hauteur = (difficulte: 'facile' | 'difficile'): number => {
+      const m = creerMonde('popcorn', { niveau: SABLE, largeurVue: 780, difficulte });
+      const e = ajouterEnnemi(m, 'croco', m.camera + 680);
+      [e.etat, e.t] = ['lance', 0];
+      let haut = SOL;
+      jouer(m, {}, 260, () => {
+        m.joueur.invincible = 99;
+        const t = m.tirs.find((l) => l.type === 'larme' && !l.gros);
+        if (t) haut = Math.min(haut, t.y);
+      });
+      return SOL - haut;
+    };
+    expect(Math.abs(hauteur('facile') - hauteur('difficile'))).toBeLessThan(4);
   });
 
   it('la bandelette géante tremble trois fois, puis claque : en l’air, on ne sent rien', () => {

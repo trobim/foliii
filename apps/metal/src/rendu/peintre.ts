@@ -432,6 +432,7 @@ export class Peintre {
       const { x: px, y } = boule(b, m.t);
       trouer(px, y, 58);
     }
+    for (const f of m.niveau.flammes ?? []) trouer(f.x, SOL - 40, 62);
     for (const b of m.niveau.presses ?? [])
       trouer(b.x, SOL - sousPresse(avantPresse(m, b)) - 24, 66);
     // Un rayon et sa ligne d'avertissement se voient sur toute leur longueur.

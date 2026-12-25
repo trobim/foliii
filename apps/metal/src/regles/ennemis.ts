@@ -337,7 +337,8 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
     blesser(m, boss ? 2 : 1, Math.sign(e.x - m.joueur.x) || 1);
 }
 
-function solSous(m: Monde, e: Ennemi): number {
+/** Le premier appui sous ce point : la terre, ou une plateforme. */
+export function solSous(m: Monde, e: { x: number; y: number }): number {
   let sol = SOL;
   for (const p of m.plateformes)
     if (porte(p) && e.x > p.x && e.x < p.x + p.l && e.y <= p.y + 0.01) sol = Math.min(sol, p.y);

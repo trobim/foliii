@@ -1,6 +1,6 @@
 import { ajouterTir } from './avancer';
 import { frapperSol } from './boss';
-import { approcher, lancer, passer } from './ennemis';
+import { approcher, lancer, passer, solSous } from './ennemis';
 import { viser } from './legumesNeon';
 import { borner } from './monde';
 import { GARDIEN, JARRE, MOMIE, OKRA, ROULANT, SCARABEE, SOL, VAUTOUR } from './reglages';
@@ -92,7 +92,8 @@ export function avancerVautour(m: Monde, e: Ennemi): void {
   if (e.etat === 'elan') {
     if (e.t === 1) {
       e.ancre = j.x;
-      e.coups = Math.round(j.y);
+      // Il vise ce qui nous porte, jamais le vide sous un saut.
+      e.coups = solSous(m, j);
       e.dir = j.x > e.x ? 1 : -1;
     }
     if (e.t >= r.elan) passer(e, 'bond');

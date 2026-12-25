@@ -121,10 +121,12 @@ const enigme: Attaque = (m, e, pas, colere) => {
   const n = colere ? 3 : 2;
   if (pas % tour === 0 && pas < tour * n) {
     const debut = m.camera + 4;
-    const chez = Math.floor((m.joueur.x - debut) / l);
-    // Jamais celle où l'on est déjà, toujours une voisine.
-    const bonne = (((chez + (hasard(m) < 0.5 ? 1 : 2)) % 3) + 3) % 3;
-    for (let i = 0; debut + (i + 0.5) * l < e.x - 20; i++)
+    const dalles = Math.ceil((e.x - 20 - debut) / l - 0.5);
+    const chez = borner(Math.floor((m.joueur.x - debut) / l), 0, dalles - 1);
+    // Jamais celle où l'on est déjà, toujours une voisine : même Chocolat a le temps d'y courir.
+    const voisines = [chez - 1, chez + 1].filter((i) => i >= 0 && i < dalles);
+    const bonne = voisines[Math.floor(hasard(m) * voisines.length)]! % 3;
+    for (let i = 0; i < dalles; i++)
       marquerIci(m, 'rune', debut + (i + 0.5) * l, alerte + duree, {
         large: l,
         gros: i % 3 === bonne,
@@ -247,7 +249,7 @@ export const FICHES_PYRAMIDES: Partial<Record<TypeEnnemi, Fiche>> = {
     suite: ['rugit', 'lance', 'souffle', 'rugit', 'frappe'],
     surPlace: {
       rugit: jongler,
-      lance: volee('or', 4),
+      lance: volee('or', 3),
       souffle: tempete('caillou'),
       frappe: jaillir('geyser', 5),
     },
