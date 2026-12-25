@@ -206,10 +206,10 @@ export class Hud {
     const j = m.joueur;
     const cran = cranArme(j);
     const { paliers } = ECROUS;
-    const suivant = paliers.findIndex((p) => j.ecrous < p);
-    const plein = suivant < 0 || cran >= ARME.max;
-    const depart = suivant > 0 ? paliers[suivant - 1]! : 0;
-    const part = plein ? j.ecrous / ECROUS.max : (j.ecrous - depart) / (paliers[suivant]! - depart);
+    const suivant = paliers[j.palier];
+    const plein = suivant === undefined || cran >= ARME.max;
+    const depart = j.palier > 0 ? paliers[j.palier - 1]! - ECROUS.marge : 0;
+    const part = plein ? j.ecrous / ECROUS.max : (j.ecrous - depart) / (suivant - depart);
     this.texte(`ARME ${cran + 1}`, droite - 58, 49, '#ffe9b8', 'right');
     this.jauge(droite - 54, 38, 54, 13, part, part, MAIS_DORE);
   }

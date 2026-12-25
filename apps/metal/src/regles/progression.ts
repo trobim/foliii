@@ -58,7 +58,8 @@ export function medaillesGagnees(m: Monde): MedailleMetal[] {
  * pas au niveau commencé ailleurs.
  */
 export function noter(partie: PartieMetal, niveau: NiveauMetal, m: Monde): PartieMetal {
-  if (niveau in partie.niveaux && partie.enCours && partie.enCours.niveau !== niveau) return partie;
+  const ailleurs = partie.enCours?.niveau === niveau ? null : partie.enCours;
+  if (niveau in partie.niveaux && ailleurs && !(ailleurs.niveau in partie.niveaux)) return partie;
   const { reprise, score, legumes, chutes, t } = m;
   return { ...partie, enCours: { niveau, reprise, score, legumes, chutes, t } };
 }

@@ -168,7 +168,7 @@ describe('le héros', () => {
       mieux += m.evenements.filter((e) => e.type === 'armePlus').length;
     }
     expect(mieux).toBe(1);
-    jouer(m, {}, Math.ceil(1 / ECROUS.fuite) * 2);
+    jouer(m, {}, Math.ceil((ECROUS.marge + 2) / ECROUS.fuite));
     expect(cranArme(m.joueur)).toBe(0);
   });
 
@@ -187,12 +187,26 @@ describe('le héros', () => {
     jouer(m, {}, 40);
     expect(m.joueur.fusil).toBe(fusil);
     const cible = ajouterEnnemi(m, 'patate', 290, SOL);
-    m.joueur.invincible = 999;
-    jouer(m, { tir: true }, 70);
+    cible.x = 330;
+    m.joueur.invincible = 0;
+    for (let i = 0; i < 70; i++) {
+      jouer(m, { tir: true }, 1);
+      // Elle reste à distance : seuls nos propres tirs pourraient nous blesser.
+      if (cible.vie > 0) cible.x = Math.max(cible.x, 275);
+    }
     expect(cible.vie).toBeLessThan(cible.vieMax);
     expect(m.joueur.vie).toBe(HEROS.popcorn.vie);
     jouer(m, {}, DUREE_FUSIL);
     expect(m.joueur.fusil).toBeNull();
+  });
+
+  it('un bulbe tiré en l’air retombe sans blesser le héros', () => {
+    const m = monde();
+    m.joueur.invincible = 0;
+    m.joueur.fusil = 'bulbes';
+    m.joueur.resteFusil = 60;
+    jouer(m, { haut: true, tir: true }, 200);
+    expect(m.joueur.vie).toBe(HEROS.popcorn.vie);
   });
 
   it('un coup rend invincible un moment, zéro vie fait recommencer au point de reprise', () => {

@@ -89,6 +89,7 @@ function avancerJoueur(m: Monde, c: Commande): void {
   if (j.bonus > 0) j.bonus--;
   if (j.resteFusil > 0 && --j.resteFusil === 0) j.fusil = null;
   j.ecrous = Math.max(0, j.ecrous - ECROUS.fuite);
+  if (j.palier > 0 && j.ecrous < ECROUS.paliers[j.palier - 1]! - ECROUS.marge) j.palier--;
   if (j.attenteTir > 0) j.attenteTir--;
   if (j.descend > 0) j.descend--;
   j.depuisTir++;
@@ -202,9 +203,12 @@ function tirer(m: Monde): void {
   const y = j.y + dy;
   const angle = ANGLE_VISEE[j.visee];
   const cran = cranArme(j);
-  const normale = j.fusil ? FUSILS[j.fusil].cadence : reglage.cadence;
-  const cadence = j.bonus > 0 ? Math.min(normale, reglage.cadenceBonus) : normale;
-  j.attenteTir = Math.round(cadence * (cran >= ARME.rapide ? ARME.cadence : 1));
+  // Une arme ramassée gagne aussi à être améliorée, sans jamais devenir une tondeuse à boss.
+  const cadence = j.fusil
+    ? FUSILS[j.fusil].cadence * (j.bonus > 0 ? 0.75 : 1) * 0.92 ** cran
+    : (j.bonus > 0 ? reglage.cadenceBonus : reglage.cadence) *
+      (cran >= ARME.rapide ? ARME.cadence : 1);
+  j.attenteTir = Math.max(3, Math.round(cadence));
   j.depuisTir = 0;
   j.tirsFaits++;
   const gros = cran > 0 && j.tirsFaits % Math.max(2, GROS_TIR[j.heros].tous - cran + 1) === 0;
@@ -494,10 +498,12 @@ function lacherEcrous(m: Monde, x: number, y: number, nombre: number): void {
 
 function ramasserEcrou(m: Monde): void {
   const j = m.joueur;
-  const avant = cranArme(j);
   j.ecrous = Math.min(ECROUS.max, j.ecrous + 1);
   m.score += ECROUS.points;
-  if (cranArme(j) > avant) m.evenements.push({ type: 'armePlus', x: j.x, y: j.y });
+  const suivant = ECROUS.paliers[j.palier];
+  if (suivant === undefined || j.ecrous < suivant) return;
+  j.palier++;
+  m.evenements.push({ type: 'armePlus', x: j.x, y: j.y });
 }
 
 function avancerBonus(m: Monde): void {
@@ -520,7 +526,7 @@ function avancerBonus(m: Monde): void {
       }
     }
     const proche = Math.abs(b.x - j.x) < 26 && b.y > j.y - 60 && b.y < j.y + 22;
-    if (b.t > 15 && proche && !j.ko) {
+    if (b.t > 15 && proche && m.fin === 0) {
       if (b.type === 'carotte') j.vie = Math.min(HEROS[j.heros].vie, j.vie + SOIN_CAROTTE);
       else if (b.type === 'mais') j.bonus = DUREE_BONUS;
       else if (b.type === 'ecrou') ramasserEcrou(m);
@@ -582,8 +588,12 @@ function avancerTir(m: Monde, t: Tir): boolean {
   }
   if (t.y >= SOL - 2) {
     if (explose(t)) exploser(m, t);
-    else if (traverse(t.type)) return true;
-    else if (estBombe(t)) eclater(m, t);
+    else if (traverse(t.type)) {
+      // Ils glissent au ras du sol au lieu de s'y enfoncer.
+      t.y = SOL - 6;
+      t.vy = 0;
+      return true;
+    } else if (estBombe(t)) eclater(m, t);
     else m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
     return false;
   }

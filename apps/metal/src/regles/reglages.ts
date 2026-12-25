@@ -89,6 +89,8 @@ export const ECROUS = {
   paliers: [6, 16],
   max: 26,
   fuite: 1 / 110,
+  /** Un cran gagné ne se perd que nettement sous son palier : pas de clignotement. */
+  marge: 3,
   aimant: 80,
   duree: 60 * 9,
   points: 10,

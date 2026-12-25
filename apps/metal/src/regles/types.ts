@@ -48,6 +48,8 @@ export interface Joueur {
   resteFusil: number;
   /** La jauge d'arme : elle monte avec les écrous d'or et se vide toute seule. */
   ecrous: number;
+  /** Crans que la jauge donne en ce moment. */
+  palier: number;
   tirsFaits: number;
   attenteTir: number;
   /** Pas depuis le dernier tir (pour le recul à l'écran). */

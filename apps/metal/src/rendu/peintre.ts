@@ -294,7 +294,8 @@ export class Peintre {
         poser(ctx, p, 'roquette', t.x, t.y, o);
       } else if (t.type === 'pois') {
         this.eclairer(t.x, t.y, 28);
-        poser(ctx, p, 'petit-pois', t.x, t.y);
+        // Les nôtres sont blancs, comme le popcorn : on ne les confond pas avec ceux des légumes.
+        poser(ctx, p, 'petit-pois', t.x, t.y, { teinte: t.ami ? 'blanc' : 'normal' });
       } else if (t.type === 'onde') this.onde(t.x, m.t);
       else if (t.type === 'flammes') this.langue(t.x, t.y, t.reste / FUSILS.flammes.reste);
       else if (t.type === 'couvercle') {
@@ -306,6 +307,7 @@ export class Peintre {
         const e = petit ? 0.42 : 1;
         const nom = petit ? 'oignon-a' : 'fleuron';
         poser(ctx, p, nom, t.x, t.y + (petit ? 10 : 0), {
+          teinte: t.ami ? 'blanc' : 'normal',
           angle: petit ? 0 : t.reste * 0.12,
           echelleX: e,
           echelleY: e,

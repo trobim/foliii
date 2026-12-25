@@ -1,7 +1,7 @@
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
 import type { Heros } from './reglages';
-import { ARME, ECROUS, FUSIL_TOUS_LES, HEROS, LARGEUR_VUE, OBSTACLES, SOL } from './reglages';
+import { ARME, FUSIL_TOUS_LES, HEROS, LARGEUR_VUE, OBSTACLES, SOL } from './reglages';
 import type { Joueur, Monde } from './types';
 import { RIEN } from './types';
 
@@ -26,6 +26,7 @@ function creerJoueur(heros: Heros, x: number, arme: number): Joueur {
     fusil: null,
     resteFusil: 0,
     ecrous: 0,
+    palier: 0,
     tirsFaits: 0,
     attenteTir: 0,
     depuisTir: 999,
@@ -108,7 +109,7 @@ export function reprendre(m: Monde): Monde {
 
 /** La force de l'arme : les boss battus, plus la jauge du moment. */
 export function cranArme(j: Joueur): number {
-  return Math.min(ARME.max, j.arme + ECROUS.paliers.filter((p) => j.ecrous >= p).length);
+  return Math.min(ARME.max, j.arme + j.palier);
 }
 
 export function borner(v: number, min: number, max: number): number {

@@ -189,7 +189,7 @@ function montrer(): void {
     $<HTMLImageElement>('#vedette').src = PIEDS[herosVu];
   } else if (ecran === 'carte' && p) {
     $('#niveaux').innerHTML = htmlNiveaux(p, niveauVu);
-    $('#lieu').textContent = phraseCarte(p, niveauVu);
+    $('#lieu').textContent = panne ?? phraseCarte(p, niveauVu);
     $('.carte [data-fait=recommencer]').hidden = p.enCours?.niveau !== niveauVu;
     // On prend de l'avance : les dessins du niveau arrivent pendant qu'on regarde la carte.
     peintre.preparer(niveauVu).catch(() => undefined);
@@ -268,6 +268,9 @@ function niveauSuivant(): NiveauMetal | undefined {
   return p && n && estOuvert(p, n) ? n : undefined;
 }
 
+/** Pourquoi le niveau choisi ne s'est pas ouvert ; oublié au toucher suivant. */
+let panne: string | null = null;
+
 /** `debut` : on oublie le point de reprise, une fois sûr que le niveau est là. */
 async function jouer(niveau = niveauVu, debut = false): Promise<void> {
   if (!partie()) return aller('titre');
@@ -282,7 +285,8 @@ async function jouer(niveau = niveauVu, debut = false): Promise<void> {
     if (ailleurs()) return;
     // Plus de réseau : la carte reste là, on peut réessayer.
     if (ecran !== 'carte') aller('carte');
-    $('#lieu').textContent = 'Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.';
+    panne = 'Ce niveau n’arrive pas. Vérifie ta connexion et réessaie.';
+    $('#lieu').textContent = panne;
     return;
   }
   if (ailleurs()) return;
@@ -420,6 +424,7 @@ $('#ecrans').addEventListener('click', (e) => {
   sons.reveiller();
   const { va, fait, heros, niveau, partie: id, jeter } = b.dataset;
   manquePlace = false;
+  panne = null;
   if (jeter) {
     courante = jeter;
     aller('effacer');
