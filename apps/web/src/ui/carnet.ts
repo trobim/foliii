@@ -1,13 +1,13 @@
 import {
   ORIGINES,
   RARETES,
+  SAUVAGE_DU_MONDE,
   TYPES,
   type OrigineId,
   type TypeCochon,
   type TypeId,
 } from '@foliii/content';
 import {
-  neigeOuverte,
   pagesCarnet,
   recettesCarnet,
   type Ferme,
@@ -110,19 +110,23 @@ export interface SecretVisible extends RecetteCarnet {
   parentsConnus: readonly boolean[];
 }
 
-const estHybride = (id: TypeId) => TYPES.find((t) => t.id === id)?.source === 'hybride';
+/** Les copains sauvages des mondes : au carnet, leur nom est écrit dans les secrets. */
+const SAUVAGES: ReadonlySet<TypeId> = new Set(Object.values(SAUVAGE_DU_MONDE));
 
 /**
- * Les secrets à montrer : ceux des hybrides (Neige × Prairie) n'arrivent qu'avec la porte de
- * glace ouverte, et dès qu'on a un Givre au carnet, leur parent Givre est écrit : « Givre + ??? ».
+ * Les secrets à montrer : ceux des hybrides n'arrivent qu'avec leur monde (le dernier des deux
+ * pour un mélange), et dès qu'on a un Givre au carnet, ce parent est écrit : « Givre + ??? ».
  */
 export function secretsVisibles(ferme: Ferme): SecretVisible[] {
   return recettesCarnet(ferme)
-    .filter((r) => r.decouverte || !estHybride(r.recette.resultat) || neigeOuverte(ferme))
+    .filter((r) => {
+      const t = TYPES.find((x) => x.id === r.recette.resultat);
+      return r.decouverte || t?.source !== 'hybride' || obtenableMaintenant(t, ferme);
+    })
     .map((r) => ({
       ...r,
       parentsConnus: r.recette.parents.map(
-        (p) => r.decouverte || (p === 'givre' && (ferme.carnet.types.givre ?? 0) > 0),
+        (p) => r.decouverte || (SAUVAGES.has(p) && (ferme.carnet.types[p] ?? 0) > 0),
       ),
     }));
 }

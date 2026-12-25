@@ -24,15 +24,17 @@ interface Case {
  * Cases de la galerie : les deux héros de départ, chaque race qu'on peut obtenir en J2 (deux
  * cochons par race pour voir que chacun est unique), puis un bébé qui vient de naître.
  */
-export function casesGalerie(filtre?: readonly TypeId[]): Case[] {
+export function casesGalerie(filtre?: readonly TypeId[], parRace = 2): Case[] {
   const races = TYPES.filter((t) => t.obtenable && t.source !== 'depart');
   const cases: Case[] = [
     { graine: 'popcorn', type: 'popcorn', taille: 1, legende: 'Popcorn' },
     { graine: 'chocolat', type: 'chocolat', taille: 1, legende: 'Chocolat' },
-    ...races.flatMap((t, k) => [
-      { graine: `bebe-${k * 2 + 1}`, type: t.id, taille: 1, legende: t.nom },
-      { graine: `bebe-${k * 2 + 2}`, type: t.id, taille: 1, legende: t.nom },
-    ]),
+    ...races.flatMap((t, k) =>
+      [
+        { graine: `bebe-${k * 2 + 1}`, type: t.id, taille: 1, legende: t.nom },
+        { graine: `bebe-${k * 2 + 2}`, type: t.id, taille: 1, legende: t.nom },
+      ].slice(0, parRace),
+    ),
     {
       graine: 'bebe-99',
       type: 'couronne',
@@ -59,15 +61,18 @@ export function Galerie({
   legendes = true,
   filtre,
   colonnes: colonnesVoulues,
+  parRace,
 }: {
   legendes?: boolean;
   /** Seulement ces races (pour regarder de près). */
   filtre?: readonly TypeId[] | undefined;
   colonnes?: number | undefined;
+  /** Combien de cochons par race (2 par défaut, pour voir que chacun est unique). */
+  parRace?: number | undefined;
 }) {
   const palette = PALETTES.prairie;
   const colonnes = colonnesVoulues ?? COLONNES;
-  const cases = casesGalerie(filtre);
+  const cases = casesGalerie(filtre, parRace);
   const rangees = Math.ceil(cases.length / colonnes);
   return (
     <>
@@ -108,7 +113,7 @@ export function Galerie({
                 <CochonModele graine={c.graine} type={c.type} palette={palette} />
               </group>
               {/* Une barre d'exemple sur la dernière rangée (bébé compris) : hauteur juste. */}
-              {k >= cases.length - 3 && (
+              {parRace !== 1 && k >= cases.length - 3 && (
                 <BarreSante
                   sante={SANTES[k % SANTES.length] ?? 100}
                   palette={palette}

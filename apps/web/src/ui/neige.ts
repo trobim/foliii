@@ -107,12 +107,14 @@ const aUnePorte = (origine: OrigineId) => origine === NEIGE.monde;
 
 /**
  * La page peut s'obtenir maintenant : les types de la ferme selon `obtenable`, ceux du monde
- * Neige (et ses hybrides) dès que la porte de glace est ouverte, quel que soit le drapeau
+ * Neige (et ses hybrides) dès que la porte de glace est ouverte, ceux des autres mondes dès que
+ * leur portail s'ouvre, quel que soit le drapeau
  * `obtenable` du contenu.
  */
 export function obtenableMaintenant(type: TypeCochon, ferme: Ferme): boolean {
   if (type.source !== 'naissance' && aUnePorte(type.origine)) return neigeOuverte(ferme);
-  if (type.source === 'monde' && estMondeAventure(type.origine))
+  // Un hybride ou un sauvage (Popcorn et Chocolat, eux, sont là depuis le début).
+  if ((type.mondes || type.source === 'monde') && estMondeAventure(type.origine))
     return mondeOuvert(ferme, type.origine);
   return type.obtenable;
 }
@@ -125,10 +127,14 @@ export function cadenasMonde(origine: OrigineId, bientot: (o: OrigineId) => stri
   return cadenasAventure(origine) ?? bientot(origine);
 }
 
-/** L'indice d'une page cachée du Mont Givre (porte ouverte), ou `null` pour les autres. */
+/** L'indice d'une page cachée des mondes ouverts, ou `null` pour les autres. */
 export function indiceNeige(type: TypeCochon): string | null {
   if (type.id === NEIGE.typeSauvage) return TEXTES_NEIGE.carnet.indiceGivre;
   if (type.id === NEIGE.poupi.type) return TEXTES_NEIGE.carnet.indicePoupi;
-  if (type.source === 'hybride') return TEXTES_HYBRIDES.indice;
+  if (type.mondes) {
+    const [a, b] = type.mondes.map((m) => TEXTES_HYBRIDES.monde[m]);
+    if (a && b) return remplir(TEXTES_HYBRIDES.indiceMelange, { monde: a, autre: b });
+    if (a) return remplir(TEXTES_HYBRIDES.indice, { monde: a });
+  }
   return indiceAventure(type);
 }

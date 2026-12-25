@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEINTES_GIVRE, TYPES, TYPES_HYBRIDES } from '@foliii/content';
+import { TYPES, TYPES_HYBRIDES } from '@foliii/content';
 import {
   TYPES_ROBE,
   hasard,
@@ -121,13 +121,13 @@ describe('variation de chaque cochon d’Inde', () => {
     expect(pelageDuType(undefined).duvet).toBe(0.2);
   });
 
-  it('un hybride garde le poil de sa race, avec du givre en plus ; les autres n’en ont pas', () => {
+  it('un hybride garde le poil de sa race, avec le manteau de son monde ; les autres n’en ont pas', () => {
     for (const h of TYPES_HYBRIDES) {
-      const { givre, ...poil } = pelageDuType(h.id);
-      expect(poil, h.id).toEqual(pelageDuType(h.heritage));
-      expect(givre).toEqual(TEINTES_GIVRE);
+      const { manteaux, ...poil } = pelageDuType(h.id);
+      if (h.heritage) expect(poil, h.id).toEqual(pelageDuType(h.heritage));
+      expect(manteaux, h.id).toEqual(h.mondes);
     }
-    expect(pelageDuType('givre').givre).toBeUndefined();
+    expect(pelageDuType('givre').manteaux).toBeUndefined();
   });
 
   it('les races aux poils longs sont plus larges, sans déformer le cochon', () => {

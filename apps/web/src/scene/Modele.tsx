@@ -15,7 +15,7 @@ import {
   Vector3,
   type Object3D,
 } from 'three';
-import type { TypeId } from '@foliii/content';
+import { MANTEAUX, type Manteau, type MondeId, type TypeId } from '@foliii/content';
 import { cadrerEmprise, type ReglageCadre } from './constructionsScene';
 import { textureFibres } from './partage';
 import { COULEURS_PELAGE, TYPES_ROBE, variationCochon, type Variation } from './variation';
@@ -327,11 +327,16 @@ uniform float uRosettes;
 uniform float uCouronne;
 uniform vec3 uFront;
 uniform float uBrillant;
-uniform float uGivre;
+uniform int uManteau1;
+uniform int uManteau2;
 uniform float uEtoiles;
 uniform vec3 uEtoile;
-uniform vec3 uGlace;
-uniform vec3 uGlaceFoncee;
+uniform vec3 uMilieu1;
+uniform vec3 uBord1;
+uniform vec3 uDetail1;
+uniform vec3 uMilieu2;
+uniform vec3 uBord2;
+uniform vec3 uDetail2;
 uniform float uLong;
 uniform float uArriere;
 varying vec3 vPosModele;
@@ -381,6 +386,49 @@ float etoile5(vec2 p, float r, float tour) {
   return length(p) - r * mix(1.0, 0.5, smoothstep(0.0, 1.0, pow(a, 0.75)));
 }
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+// Huit étoiles brodées sur le dos et les flancs (autour du corps, puis le long) : 1 dedans.
+float etoiles(vec3 q) {
+  vec3 d = uDecalage;
+  vec2 u = vec2(atan(q.x, q.y + 0.35) * 0.62, q.z);
+  vec2 g = 0.05 * (vec2(bruit(d), bruit(d + 9.0)) - 0.5);
+  float e = etoile5(u - vec2(0.02, -0.12) - g, 0.19, d.x);
+  e = min(e, etoile5(u - vec2(0.36, 0.16) + g, 0.13, d.y));
+  e = min(e, etoile5(u - vec2(-0.4, 0.06) - g, 0.14, d.z));
+  e = min(e, etoile5(u - vec2(0.42, -0.36) - g, 0.14, d.y + 1.0));
+  e = min(e, etoile5(u - vec2(-0.38, -0.46) + g, 0.12, d.x + 1.0));
+  e = min(e, etoile5(u - vec2(-0.04, -0.62) + g, 0.11, d.z + 1.0));
+  e = min(e, etoile5(u - vec2(0.7, -0.08) + g, 0.11, d.x + 2.0));
+  e = min(e, etoile5(u - vec2(-0.74, -0.2) - g, 0.12, d.z + 2.0));
+  return 1.0 - smoothstep(-0.008, 0.012, e);
+}
+// Le manteau d'un monde (1 glace, 2 lave, 3 feuilles, 4 ciel de nuit), à la hauteur h de son bord.
+vec3 manteau(int monde, vec3 milieu, vec3 bord, vec3 detail, vec3 q, float h) {
+  vec3 d = uDecalage;
+  vec3 g = mix(bord, milieu, smoothstep(0.0, 0.3, h));
+  if (monde == 1) return mix(g, detail, 0.9 * smoothstep(0.76, 0.82, bruit(q * 15.0 + d + 5.0)));
+  if (monde == 2) {
+    // Des veines dorées qui se rejoignent, comme la lave entre deux croûtes.
+    float v = abs(bruit(q * 5.5 + d + 3.0) - 0.5) + 0.25 * abs(bruit(q * 12.0 + d) - 0.5);
+    return mix(g, detail, 1.0 - smoothstep(0.03, 0.1, v));
+  }
+  if (monde == 3) {
+    // Des feuilles rondes en écailles, une nervure claire, et quelques fleurs.
+    vec2 u = vec2(atan(q.x, q.y + 0.35) * 0.62, -q.z) * 5.2 + d.xy;
+    float rang = floor(u.y);
+    float colonne = u.x + 0.5 * mod(rang, 2.0);
+    vec2 f = vec2(fract(colonne) - 0.5, fract(u.y));
+    float feuille = length(vec2(f.x * 1.75, f.y - 0.12));
+    g *= 1.0 - 0.38 * smoothstep(0.55, 0.95, feuille);
+    g = mix(g, milieu * 1.25, 0.5 * (1.0 - smoothstep(0.02, 0.06, abs(f.x))) * step(f.y, 0.7));
+    // Une feuille sur sept porte une fleur : cinq pétales ronds et un cœur jaune.
+    float sort = hachage(vec3(floor(colonne), rang, 3.0));
+    if (sort < 0.86) return g;
+    vec2 p = f - vec2(0.0, 0.5);
+    g = mix(g, detail, 1.0 - smoothstep(-0.03, 0.03, etoile5(p, 0.46, sort * 40.0)));
+    return mix(g, vec3(1.0, 0.72, 0.18), 1.0 - smoothstep(0.1, 0.14, length(p)));
+  }
+  return mix(g, detail, etoiles(q));
+}
 vec3 robe(vec3 q) {
   // Bords des zones ondulés, jamais des traits droits.
   vec3 d = uDecalage;
@@ -448,33 +496,24 @@ vec3 robe(vec3 q) {
     float p = smoothstep(0.82, 0.9, bruit(q * 46.0 + d));
     c = mix(c, vec3(1.0, 0.97, 0.82), p * 0.55);
   }
-  // Hybride Neige × Prairie : une couverture de givre descend du dos en festons ronds, et laisse
-  // la tête et le bas du corps aux couleurs de la race. Petits flocons blancs dedans.
-  if (uGivre > 0.5) {
+  // Hybride : le manteau de son monde descend du dos en festons ronds, et laisse la tête et le bas
+  // du corps aux couleurs de la race. Deux mondes : un de chaque côté, bord ondulé sur le dos.
+  if (uManteau1 > 0) {
     float bord = 0.02 + 0.6 * smoothstep(0.2, 0.62, q.z) + 0.55 * (bruit(q * 4.2 + d) - 0.5);
     float h = q.y - bord;
-    float glace = smoothstep(-0.03, 0.05, h);
-    vec3 g = mix(uGlaceFoncee, uGlace, smoothstep(0.0, 0.3, h));
-    // On garde un peu du relief de la robe (rosettes, taches) sous la glace.
-    g *= 0.88 + 0.2 * smoothstep(0.0, 0.8, lum(c));
-    float flocon = smoothstep(0.76, 0.82, bruit(q * 15.0 + d + 5.0));
-    g = mix(g, uBlanc, flocon * 0.9);
-    c = mix(c, g, glace * 0.94);
+    float pose = smoothstep(-0.03, 0.05, h);
+    float relief = 0.88 + 0.2 * smoothstep(0.0, 0.8, lum(c));
+    vec3 g = manteau(uManteau1, uMilieu1, uBord1, uDetail1, q, h);
+    if (uManteau2 > 0) {
+      vec3 g2 = manteau(uManteau2, uMilieu2, uBord2, uDetail2, q, h);
+      float cote = q.x + 0.3 * (bruit(vec3(2.0, 2.0, q.z * 4.0) + d) - 0.5);
+      g = mix(g, g2, smoothstep(-0.02, 0.02, cote));
+    }
+    // On garde un peu du relief de la robe (rosettes, taches) sous le manteau.
+    c = mix(c, g * relief, pose * 0.94);
   }
-  // Comète : des étoiles brodées sur le dos et les flancs (autour du corps, puis le long).
-  if (uEtoiles > 0.5) {
-    vec2 u = vec2(atan(q.x, q.y + 0.35) * 0.62, q.z);
-    vec2 g = 0.05 * (vec2(bruit(d), bruit(d + 9.0)) - 0.5);
-    float e = etoile5(u - vec2(0.02, -0.12) - g, 0.19, d.x);
-    e = min(e, etoile5(u - vec2(0.36, 0.16) + g, 0.13, d.y));
-    e = min(e, etoile5(u - vec2(-0.4, 0.06) - g, 0.14, d.z));
-    e = min(e, etoile5(u - vec2(0.42, -0.36) - g, 0.14, d.y + 1.0));
-    e = min(e, etoile5(u - vec2(-0.38, -0.46) + g, 0.12, d.x + 1.0));
-    e = min(e, etoile5(u - vec2(-0.04, -0.62) + g, 0.11, d.z + 1.0));
-    e = min(e, etoile5(u - vec2(0.7, -0.08) + g, 0.11, d.x + 2.0));
-    e = min(e, etoile5(u - vec2(-0.74, -0.2) - g, 0.12, d.z + 2.0));
-    c = mix(c, uEtoile, 1.0 - smoothstep(-0.008, 0.012, e));
-  }
+  // Comète : des étoiles brodées sur le dos et les flancs.
+  if (uEtoiles > 0.5) c = mix(c, uEtoile, etoiles(q));
   // Légères variations de ton, comme un vrai pelage (jamais tout à fait uni).
   return c * (0.94 + 0.12 * bruit(q * 3.0 + d + 47.0));
 }
@@ -515,6 +554,13 @@ const OEIL = { centre: [0.37, 0.17, 0.82] as const, rayon: 0.16 };
 /** Milieu du front (repère de la géométrie de popcorn.glb) : rosette du Couronné. */
 const FRONT = [0, 0.42, 0.78] as const;
 
+/** Les manteaux des mondes, dans l'ordre que lit le shader (`manteau` dans GLSL_ROBE). */
+const ORDRE_MANTEAUX: readonly MondeId[] = ['neige', 'volcan', 'jungle', 'espace'];
+const numeroManteau = (m: MondeId | undefined) => (m ? ORDRE_MANTEAUX.indexOf(m) + 1 : 0);
+const teinteManteau = (m: MondeId | undefined, quoi: keyof Manteau) => ({
+  value: new Color(m ? MANTEAUX[m][quoi] : COULEURS_PELAGE.blanc),
+});
+
 /**
  * Pelage entièrement dessiné par le shader (robe du cochon + grain du poil) : aucune couleur du
  * pelage n'est lue dans la texture, donc aucun liseré ni contour hérité du modèle d'origine.
@@ -532,6 +578,7 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, boite: Box3) {
     mat.roughness = 0.5;
     mat.metalness = 0.18;
   }
+  const [m1, m2] = p.manteaux ?? [];
   const uniformes = {
     uType: { value: TYPES_ROBE.indexOf(r.type) },
     uC1: { value: new Color(r.couleurs[0]) },
@@ -553,11 +600,16 @@ function ajouterRobe(mat: MeshStandardMaterial, v: Variation, boite: Box3) {
     uCouronne: { value: p.couronne ? 1 : 0 },
     uFront: { value: new Vector3(...FRONT) },
     uBrillant: { value: p.brillant ? 1 : 0 },
-    uGivre: { value: p.givre ? 1 : 0 },
+    uManteau1: { value: numeroManteau(m1) },
+    uManteau2: { value: numeroManteau(m2) },
+    uMilieu1: teinteManteau(m1, 'milieu'),
+    uBord1: teinteManteau(m1, 'bord'),
+    uDetail1: teinteManteau(m1, 'detail'),
+    uMilieu2: teinteManteau(m2, 'milieu'),
+    uBord2: teinteManteau(m2, 'bord'),
+    uDetail2: teinteManteau(m2, 'detail'),
     uEtoiles: { value: p.etoiles ? 1 : 0 },
     uEtoile: { value: new Color(p.etoiles ?? COULEURS_PELAGE.blanc) },
-    uGlace: { value: new Color(p.givre?.[0] ?? COULEURS_PELAGE.blanc) },
-    uGlaceFoncee: { value: new Color(p.givre?.[1] ?? COULEURS_PELAGE.blanc) },
     uLong: { value: p.long },
     uArriere: { value: p.arriere ? 1 : 0 },
     uCentre: { value: centre },
