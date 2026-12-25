@@ -63,22 +63,7 @@ export function IconeRecentrer({ classe }: Props) {
   );
 }
 
-/** Trois barres : le menu, au même endroit et avec le même dessin que dans les autres jeux. */
-export function IconeMenu({ classe }: Props) {
-  return (
-    <svg {...base(classe)}>
-      <path
-        d="M4 6.5h16M4 12h16M4 17.5h16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/** Roue dentée (menu de la page des jeux). */
+/** Roue dentée (le bouton du menu). */
 export function IconeReglages({ classe }: Props) {
   return (
     <svg {...base(classe)}>

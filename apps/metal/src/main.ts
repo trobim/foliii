@@ -257,6 +257,7 @@ function aller(vers: Ecran, enArriere = false): void {
   if (vers === 'titre' || (vers === 'parties' && !partie())) courante = parties.recente?.id ?? null;
   // La note ne se tamponne qu'une fois, en arrivant de la victoire.
   if (vers !== 'carte' || ecran !== 'gagne') neuf = null;
+  const depuisUneFenetre = ecran === 'records' || ecran === 'options';
   ecran = vers;
   document.documentElement.dataset.ecran = vers;
   for (const s of document.querySelectorAll<HTMLElement>('.ecran'))
@@ -271,8 +272,9 @@ function aller(vers: Ecran, enArriere = false): void {
     voirLeJour();
     const p = partie();
     if (!p) return aller('titre');
-    // Au retour du menu ou des records, le niveau regardé reste choisi.
-    if (!enArriere) niveauVu = niveauEssai ?? (neuf ? niveauApres(p, neuf) : niveauActuel(p));
+    // Au retour des records ou du menu, le niveau regardé reste choisi.
+    if (!depuisUneFenetre)
+      niveauVu = niveauEssai ?? (neuf ? niveauApres(p, neuf) : niveauActuel(p));
     mondeVu = mondeDe(niveauVu);
   }
   montrer();
@@ -280,7 +282,7 @@ function aller(vers: Ecran, enArriere = false): void {
     sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
   const choisi = document.querySelector<HTMLElement>(
-    ':is(.carte, .records):not([hidden]) :is(.niveaux, .onglets) [aria-pressed=true]:enabled, .victoire:not([hidden]) .principal',
+    ':is(.carte, .records):not([hidden]) :is(.niveaux, .onglets) [aria-pressed=true]:enabled, .victoire:not([hidden]) .principal, .ecran:not([hidden]) [data-fait=reprendre]',
   );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
   if (vers === 'titre' || vers === 'carte') version.arrivee();
@@ -674,7 +676,7 @@ window.addEventListener('online', () => void parties.synchroniser());
 window.addEventListener('blur', pause);
 window.addEventListener('gamepaddisconnected', pause);
 window.addEventListener('gamepadconnected', () => {
-  if (ecran === 'options') montrerOptions();
+  if (ecran === 'options' || ecran === 'pause') montrerOptions();
 });
 
 // Le dernier appareil touché décide des commandes affichées.

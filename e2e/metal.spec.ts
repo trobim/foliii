@@ -166,6 +166,21 @@ test('Popcorn Metal : le menu et les records se referment comme partout', async 
   await expect(ecran(page)).toHaveAttribute('data-ecran', 'titre');
 });
 
+test('Popcorn Metal : le menu garde le niveau choisi, la pause est prête à reprendre', async ({
+  page,
+}) => {
+  await page.goto('/metal/?niveau=grotte');
+  await bouton(page, 'NOUVELLE').click();
+  await bouton(page, 'CHOISIR').click();
+  await page.locator('[data-niveau=serre]').click();
+  await bouton(page, 'Menu').click();
+  await bouton(page, 'Fermer').click();
+  await expect(page.locator('[data-niveau=serre]')).toHaveAttribute('aria-pressed', 'true');
+  await bouton(page, 'JOUER').click();
+  await bouton(page, 'Pause').click();
+  await expect(bouton(page, 'REPRENDRE')).toBeFocused();
+});
+
 test('Popcorn Metal : le potager fini, la serre s’ouvre et se joue', async ({ page }) => {
   const erreurs: string[] = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
