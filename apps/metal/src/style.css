@@ -170,7 +170,7 @@ dl {
   color: var(--feu-clair);
 }
 .fiche span {
-  font-size: clamp(8px, 2.3vh, 11px);
+  font-size: clamp(10px, 2.6vh, 13px);
   line-height: 1.4;
 }
 .fiche:hover,
@@ -183,7 +183,7 @@ dl {
 }
 #aide {
   max-width: 94vw;
-  font-size: clamp(8px, 2.5vh, 12px);
+  font-size: clamp(11px, 2.7vh, 13px);
 }
 #bilan {
   display: flex;

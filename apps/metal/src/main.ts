@@ -58,6 +58,9 @@ function ajuster(): void {
   if (toile.width !== largeur || toile.height !== HAUTEUR_VUE) peintre.taille(largeur);
 }
 window.addEventListener('resize', ajuster);
+// La même règle que #tourner dans style.css : téléphone debout, le jeu est caché, donc en pause.
+const debout = matchMedia('(orientation: portrait) and (max-width: 600px)');
+debout.addEventListener('change', () => debout.matches && pause());
 
 // --- Écrans ---------------------------------------------------------------------------------------
 
@@ -92,7 +95,7 @@ function montrerTactile(): void {
 
 function aide(): string {
   if (manettes().length > 0) return 'Manette : B saute, Y tire, A lance le solo.';
-  if (auDoigt) return 'Pouce gauche pour courir et viser, pouce droit pour tirer et sauter.';
+  if (auDoigt) return 'Pouce gauche : courir, viser. Droit : tirer, sauter.';
   return 'Flèches : courir et viser. Espace : saut. F : tir. G : solo.';
 }
 

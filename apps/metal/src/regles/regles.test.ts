@@ -147,8 +147,10 @@ describe('le niveau du jardin', () => {
   it.each([
     ['popcorn', 480],
     ['popcorn', 780],
+    ['popcorn', 880],
     ['chocolat', 480],
     ['chocolat', 780],
+    ['chocolat', 880],
   ] as const)('se finit avec %s sur un écran de %i', (heros, largeur) => {
     const m = finir(heros, 7, largeur);
     if (process.env.BILAN)
@@ -161,6 +163,28 @@ describe('le niveau du jardin', () => {
         m.camera,
       );
     expect(m.phase).toBe('gagne');
+  });
+
+  it('un pois dépassé sans l’écraser ne bloque pas l’arène', () => {
+    const m = creerMonde('popcorn', { largeurVue: 640 });
+    m.apparitionsFaites = 99;
+    m.camera = 1420;
+    m.joueur.x = 1600;
+    ajouterEnnemi(m, 'pois', 1350, SOL);
+    for (let i = 0; i < 60 * 90 && m.arenesFaites === 0; i++) avancer(m, robot(m));
+    expect(m.arenesFaites).toBe(1);
+  });
+
+  it('un tir encore en vol ne détruit pas le tank après la chute du héros', () => {
+    const m = monde();
+    const tank = ajouterEnnemi(m, 'tank', 300, SOL);
+    tank.vie = 1;
+    m.joueur.invincible = 0;
+    ajouterTir(m, { type: 'mais', ami: true, x: 200, y: 260, vx: 8, vy: 0, g: 0, reste: 60 });
+    blesser(m, 99, 1);
+    jouer(m, {}, 200);
+    expect(tank.vie).toBe(1);
+    expect(m.phase).toBe('perdu');
   });
 
   it('est rangé dans l’ordre et ses reprises sont hors de la boue', () => {

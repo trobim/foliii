@@ -25,8 +25,8 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    // game-core est pur : pas d'heure système ni de hasard global.
-    files: ['packages/game-core/src/**/*.ts'],
+    // game-core et les règles de Popcorn Metal sont purs : pas d'heure système ni de hasard global.
+    files: ['packages/game-core/src/**/*.ts', 'apps/metal/src/regles/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: {
       'no-restricted-properties': [

@@ -304,7 +304,7 @@ function avancerNiveau(m: Monde): void {
     }
     return false;
   });
-  if (arene.attendus.length > 0 || m.ennemis.some((e) => e.vie > 0)) return;
+  if (arene.attendus.length > 0 || m.ennemis.some((e) => aBattre(m, e))) return;
   const vagues = niveau.arenes[arene.index]!.vagues;
   arene.vague++;
   arene.t = 0;
@@ -316,6 +316,15 @@ function avancerNiveau(m: Monde): void {
   m.arene = null;
   m.arenesFaites++;
   if (m.arenesFaites < niveau.arenes.length) m.evenements.push({ type: 'avance' });
+}
+
+/**
+ * Un pois ne bouge pas : dépassé sans être écrasé, ou trop loin devant, il est hors d'atteinte et
+ * ne doit pas bloquer l'arène. Les autres légumes viennent toujours au contact.
+ */
+function aBattre(m: Monde, e: Ennemi): boolean {
+  if (e.vie <= 0) return false;
+  return e.type !== 'pois' || (e.x > m.camera - 8 && e.x < m.camera + m.largeurVue);
 }
 
 export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, y: number): Ennemi {
@@ -343,6 +352,8 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, y: number):
 export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void {
   if (e.vie <= 0) return;
   const j = m.joueur;
+  // Le héros est tombé : ses derniers tirs ne gagnent plus la partie à sa place.
+  if (j.ko && e.type === 'tank') return;
   e.vie -= degats;
   e.touche = 6;
   if (rage && j.rage < RAGE.max) {
