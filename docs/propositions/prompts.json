@@ -50,6 +50,54 @@
         "style-poupi.png"
       ],
       "texte": "GAMEPLAY SCREENSHOT of a landscape phone game, BOSS BATTLE at night. A garden lawn made of a checkerboard of five horizontal rows, blue moonlight, glowing fireflies, lanterns, stars, low mist on the right. On the left, the hay barn with warm light in its windows and five round hay bales. On the RIGHT, filling the full height of the lawn, the giant boss: a colossal old-fashioned vacuum cleaner on huge wheels, with angry glowing yellow headlights, a giant toothy nozzle mouth, a patched swollen bag, and a sly fox pilot with aviator goggles sitting in a cockpit on top; zombie carrots pour out of a hatch at its side. It sucks in leaves, hay and popcorn in a big swirling wind. On the left, the guinea pigs hold on: Popcorn in a cape leaping at the boss, Chocolat's vines wrapped around the hose, Mimou blowing flame, Poupi freezing a wheel in a block of ice, a huge fluffy guinea pig whose long hair is blown sideways. INTERFACE: a slim row of six rounded cards along the top, a boss health bar at the bottom. Epic and funny, not frightening."
+    },
+    {
+      "id": "PG-4b-boss-nuit",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png",
+        "style-poupi.png",
+        "../rendus/PG-1B-jardin-peint.png"
+      ],
+      "texte": "GAMEPLAY SCREENSHOT of a landscape phone game, BOSS BATTLE at night. A garden lawn made of a checkerboard of five horizontal rows, blue moonlight, glowing fireflies, lanterns, stars, low mist on the right. On the left, the hay barn with warm light in its windows and five round hay bales. On the RIGHT, filling the full height of the lawn, the giant boss: a colossal old-fashioned vacuum cleaner on huge wheels, with angry glowing yellow headlights, a giant toothy nozzle mouth, a patched swollen bag, and a sly fox pilot with aviator goggles sitting in a cockpit on top; zombie carrots pour out of a hatch at its side. It sucks in leaves, hay and popcorn in a big swirling wind. On the left, the guinea pigs hold on: Popcorn in a cape leaping at the boss, Chocolat's vines wrapped around the hose, Mimou blowing flame, Poupi blowing an icy breath onto the boss's FRONT WHEEL, and that wheel alone is stuck in a block of ice, a huge fluffy guinea pig whose long hair is blown sideways. INTERFACE: a slim row of six rounded cards along the top, a boss health bar at the bottom. Epic and funny, not frightening. No guinea pig is ever inside ice or hurt. STYLE REFERENCE, very important: match exactly the drawing style of the LAST reference image (brown-black medium outlines, painterly shading, warm rich light, lush details, same character designs; Popcorn's cape is RED). Same five-row checkerboard lawn, same slim card row and popcorn counter. "
+    },
+    {
+      "id": "PG-5-hybrides",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png",
+        "style-poupi.png",
+        "../rendus/PG-1B-jardin-peint.png"
+      ],
+      "texte": "GAMEPLAY SCREENSHOT, sunny garden, THE HYBRID MOMENT. In the centre, two guinea pigs merge on one tile in a burst of golden sparkles and popcorn: the resulting HYBRID is Popcorn mixed with Mimou, half blue-grey and white, half orange and cream, red cape, flying forward to the right as a cheerful flaming comet and bowling over a row of round robot vacuums like skittles, their brushes and springs flying. On another row, a second hybrid mixing Chocolat and Poupi, dark swirly fur with white patches, shoots vines made of sparkling ice that hold a surprised fox. On a third row, a beaten zombie carrot has become an ordinary carrot that the fluffy giant guinea pig munches happily. STYLE REFERENCE, very important: match exactly the drawing style of the LAST reference image (brown-black medium outlines, painterly shading, warm rich light, lush details, same character designs; Popcorn's cape is RED). Same five-row checkerboard lawn, same slim card row and popcorn counter. "
+    },
+    {
+      "id": "PG-6-neige",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png",
+        "style-poupi.png",
+        "../rendus/PG-1B-jardin-peint.png"
+      ],
+      "texte": "GAMEPLAY SCREENSHOT of the SNOW WORLD: the five-row checkerboard is made of pale snow and light blue ice tiles, snowy pine trees, a cosy snow-covered barn full of golden hay on the left with round hay bales, soft pink winter sunset. On the left the defenders wear woolly hats and scarves: Popcorn, Chocolat, Mimou, Poupi, the fluffy giant. From the right: a zombie carrot stuck as the nose of a walking snowman, a fox on skis with a hay sack, robot vacuums sliding out of control on the ice, and behind them a big grumpy snow blower machine spraying snow. STYLE REFERENCE, very important: match exactly the drawing style of the LAST reference image (brown-black medium outlines, painterly shading, warm rich light, lush details, same character designs; Popcorn's cape is RED). Same five-row checkerboard lawn, same slim card row and popcorn counter. "
+    },
+    {
+      "id": "PG-7-carte",
+      "ratio": "16:9",
+      "references": [
+        "style-popcorn.png",
+        "style-chocolat.png",
+        "style-mimou.png",
+        "style-poupi.png",
+        "../rendus/PG-1B-jardin-peint.png"
+      ],
+      "texte": "LEVEL MAP SCREEN of the game, no lawn and no cards here: a joyful painted bird's-eye landscape with one winding dirt path with round wooden stepping discs as levels, passing through six lands from left to right: the sunny garden with the red barn, the garden at night with lanterns, a snowy land, a friendly volcano, a jungle, and a rocket pad leading to a starry space island. Popcorn in his red cape stands on the third disc; the first two discs carry gold popcorn-bucket medals; later lands are partly hidden under soft clouds. A fox peeks from behind a bush, a zombie carrot sticks out of the ground, a robot vacuum hides behind a rock. A back button at the top left. STYLE REFERENCE, very important: match exactly the drawing style of the LAST reference image (brown-black medium outlines, painterly shading, warm rich light, lush details, same character designs; Popcorn's cape is RED). Same five-row checkerboard lawn, same slim card row and popcorn counter. "
     }
   ]
 }
