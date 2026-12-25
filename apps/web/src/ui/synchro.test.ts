@@ -369,6 +369,19 @@ describe('synchro : hors ligne', () => {
     expect(m.locale().pieces).toBe(52);
   });
 
+  it('« Sortir » pendant un envoi : rend la fin de cet envoi, à attendre avant de changer de page', async () => {
+    const m = monter();
+    m.jouer({ ...m.locale(), pieces: 52 });
+    let fini = false;
+    const envoi = m.synchro.envoyer().then(() => (fini = true));
+    let sorti = false;
+    const sortie = m.synchro.sortir({ viderAppareil: true }).then(() => (sorti = true));
+    expect([fini, sorti]).toEqual([false, false]);
+    await Promise.all([envoi, sortie]);
+    expect(m.envois).toHaveLength(1);
+    expect(m.envois[0]!.ferme.pieces).toBe(52);
+  });
+
   it('Sortir en vidant l’appareil : ferme neuve pour le joueur suivant, rien de perdu', async () => {
     const m = monter();
     m.jouer({ ...m.locale(), pieces: 53 });

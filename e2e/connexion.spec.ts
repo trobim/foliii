@@ -70,16 +70,34 @@ const connexion = (page: Page) => page.getByRole('dialog', { name: 'Connexion' }
 const choix = (page: Page) => page.getByTestId('choix-jeu');
 const jouerFerme = (page: Page) => page.getByRole('link', { name: 'Jouer : Popcorn Farm' });
 
+/** Note dans la page (`window.dits`) chaque phrase de Piquou, même si sa bulle s'en va vite. */
+async function ecouterPiquou(page: Page) {
+  await page.addInitScript(() => {
+    const dits: string[] = [];
+    (window as unknown as { dits: string[] }).dits = dits;
+    new MutationObserver(() => {
+      const texte = document.querySelector('[role=status][aria-label="Le cactus"]')?.textContent;
+      if (texte && dits.at(-1) !== texte) dits.push(texte);
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+}
+
 /** Choisit la ferme et attend la fin de son chargement (elle s'ouvre toute seule). */
 async function entrerDansLaFerme(page: Page, bienvenue?: string) {
   await jouerFerme(page).click();
   await expect(page).toHaveURL(/\/farm\/$/);
+  // Le jeu est monté (sinon l'accueil « absent » voudrait dire « pas encore là »), puis chargé.
+  await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached({
+    timeout: 30_000,
+  });
   await expect(page.getByTestId('accueil')).toBeHidden({ timeout: 30_000 });
-  // Piquou salue tout de suite, et sa bulle se replie après quelques secondes.
   if (bienvenue) {
-    await expect(page.getByRole('status', { name: 'Le cactus' })).toContainText(bienvenue);
+    // Sa bulle se replie après quelques secondes, vite passées sur une machine lente : on relit
+    // tout ce que Piquou a dit depuis l'ouverture (voir `ecouterPiquou`).
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { dits: string[] }).dits.join(' | ')))
+      .toContain(bienvenue);
   }
-  await expect(page.getByRole('button', { name: 'Popcorn', exact: true })).toBeAttached();
 }
 
 /** Un compte déjà ouvert sur l'appareil (une seule fois : « Sortir » l'efface pour de bon). */
@@ -105,6 +123,7 @@ test('@fumee connexion obligatoire, puis choix du jeu, puis la ferme', async ({ 
   const demandes: string[] = [];
   page.on('request', (r) => demandes.push(r.url()));
   await fauxServeur(page);
+  await ecouterPiquou(page);
   await page.goto('/');
 
   await expect(connexion(page)).toBeVisible();
@@ -140,6 +159,7 @@ test('@fumee connexion obligatoire, puis choix du jeu, puis la ferme', async ({ 
 
 test('créer un compte demande un code d’invitation valable', async ({ page }) => {
   await fauxServeur(page);
+  await ecouterPiquou(page);
   await page.goto('/');
   await page.getByRole('tab', { name: 'Créer', exact: true }).click();
   const f = page.getByTestId('compte-creer');

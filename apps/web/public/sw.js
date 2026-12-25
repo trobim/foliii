@@ -79,16 +79,17 @@ async function cacheEtRafraichir(event, req) {
 async function reseauDAbord(req) {
   const page = new URL(req.url).pathname.startsWith('/farm') ? '/farm/' : '/';
   const cache = await caches.open(CACHE);
-  try {
-    const rep = await Promise.race([
-      fetch(req),
-      new Promise((_, rejet) => setTimeout(() => rejet(new Error('lent')), DELAI_RESEAU_MS)),
-    ]);
+  const reseau = fetch(req).then((rep) => {
     if (rep.status === 200) cache.put(page, rep.clone());
     return rep;
-  } catch (e) {
-    const trouve = await cache.match(page);
-    if (trouve) return trouve;
-    throw e;
+  });
+  try {
+    return await Promise.race([
+      reseau,
+      new Promise((_, rejet) => setTimeout(() => rejet(new Error('lent')), DELAI_RESEAU_MS)),
+    ]);
+  } catch {
+    // Trop lent ou coupé : la page gardée ; jamais ouverte ici, on attend le réseau.
+    return (await cache.match(page)) ?? reseau;
   }
 }

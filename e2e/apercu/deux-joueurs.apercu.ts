@@ -126,12 +126,10 @@ async function ouvrirJeu(browser: Browser, compte: Corps, appareil: 'Pixel 7' | 
   return { page, erreurs };
 }
 
-/** Depuis la connexion obligatoire (PR 69), l'écran d'accueil s'affiche à chaque ouverture. */
+/** Depuis la connexion obligatoire (PR 69), l'écran d'accueil s'affiche à chaque ouverture, puis s'en va seul. */
 async function passerAccueil(page: Page) {
   const accueil = page.getByTestId('accueil');
-  await expect(accueil).toHaveAttribute('data-pret', '', { timeout: 60_000 });
-  await accueil.locator('.accueil-jouer').click();
-  await expect(accueil).toHaveCount(0);
+  await expect(accueil).toHaveCount(0, { timeout: 60_000 });
   // Connecté : jamais la page de connexion.
   await expect(page.locator('.page-connexion')).toHaveCount(0);
 }

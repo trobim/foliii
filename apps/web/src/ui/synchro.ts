@@ -448,7 +448,8 @@ export class Synchro {
    * de secours sur l'appareil). Rend la fin du dernier envoi (à attendre avant de changer de page).
    */
   sortir(options: { viderAppareil?: boolean } = {}): Promise<unknown> {
-    let envoi: Promise<unknown> = Promise.resolve();
+    // Un envoi déjà parti se termine aussi avant de changer de page.
+    let envoi: Promise<unknown> = this.attendreEnvoi();
     const c = this.compte;
     const locale = this.d.fermeLocale();
     if (c && c.enAttente && c.revision !== null && !this.enCours) {

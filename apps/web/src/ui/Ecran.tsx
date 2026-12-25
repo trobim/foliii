@@ -577,6 +577,15 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
   useEffect(() => {
     if (departVersJeux) void apres(dernierEnvoi.current, () => location.replace(ADRESSE_PORTAIL));
   }, [departVersJeux]);
+  // Bouton Retour du navigateur : la page gardée en mémoire montre une vieille ferme (ou celle d'un
+  // autre joueur) ; on la rouvre depuis la sauvegarde avant le moindre geste.
+  useEffect(() => {
+    const revenir = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener('pageshow', revenir);
+    return () => window.removeEventListener('pageshow', revenir);
+  }, []);
   const pseudo = compte.joueur?.pseudo ?? null;
   const entrerDansLaFerme = useCallback(() => {
     setAccueil(false);
@@ -2972,9 +2981,12 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
           onTuto={tutoRevoir}
           onSortir={() => {
             // Compte obligatoire : la ferme reste dans le compte, l'appareil repart à neuf.
-            dernierEnvoi.current = compte.sortir({ viderAppareil: !essai });
+            // Tout ce qui attend part d'abord, pour ne laisser aucune action derrière.
             setReglagesOuverts(false);
-            dire(TEXTES.compte.bienvenue.sortie);
+            void apres(compte.finir(), () => {
+              dernierEnvoi.current = compte.sortir({ viderAppareil: !essai });
+              dire(TEXTES.compte.bienvenue.sortie);
+            });
           }}
         />
       </div>
