@@ -15,8 +15,9 @@ import {
   avancerMatelot,
 } from './legumesPirates';
 import { avancerFantome, avancerFollet, avancerZombie } from './legumesMarais';
+import { avancerBatteur, avancerChef, avancerMixeur, avancerSoldat } from './legumesUsine';
 import { hasard } from './monde';
-import { porte } from './pieges';
+import { porte, tapisSous } from './pieges';
 import {
   AIL,
   AUBERGINE,
@@ -68,7 +69,7 @@ const inoffensif = (e: Ennemi): boolean =>
   e.etat === 'remonte' ||
   e.etat === 'sort' ||
   e.etat === 'disparait' ||
-  (['baron', 'frigo', 'roi', 'loco', 'capitaine', 'fantome'].includes(e.type) &&
+  (['baron', 'frigo', 'roi', 'loco', 'capitaine', 'fantome', 'mixeur'].includes(e.type) &&
     e.etat === 'attente') ||
   // Le frigo ne blesse ni en décollant, ni en revenant à sa place.
   e.etat === 'saute' ||
@@ -86,6 +87,8 @@ const LIBRES: Partial<Record<TypeEnnemi, Conduite>> = {
   loco: avancerLoco,
   capitaine: avancerCapitaine,
   fantome: avancerFantome,
+  mixeur: avancerMixeur,
+  batteur: avancerBatteur,
   vampire: avancerAil,
   follet: avancerFollet,
   piment: avancerPiment,
@@ -112,6 +115,8 @@ const AU_SOL: Partial<Record<TypeEnnemi, Conduite>> = {
   matelot: avancerMatelot,
   canonnier: avancerCanonnier,
   zombie: avancerZombie,
+  chef: avancerChef,
+  soldat: avancerSoldat,
 };
 
 export function avancerEnnemi(m: Monde, e: Ennemi): void {
@@ -137,7 +142,11 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
         e.vy = 0;
         m.evenements.push({ type: 'atterrit', x: e.x, y: e.y });
       }
-    } else AU_SOL[e.type]?.(m, e);
+    } else {
+      // Ils y piétinent un peu, mais finissent toujours par arriver.
+      if (e.y >= SOL) e.x += tapisSous(m, e.x) * 0.6;
+      AU_SOL[e.type]?.(m, e);
+    }
   }
   // Personne ne s'arrête au-dessus de l'eau : il finit d'abord son bond.
   if (m.niveau.trou === 'mer' && e.y >= SOL && !ENNEMIS[e.type].boss && Math.abs(e.x - avant) < 1)
@@ -145,10 +154,9 @@ export function avancerEnnemi(m: Monde, e: Ennemi): void {
   if (m.fin > 0 || e.vie <= 0 || e.type === 'tomate') return;
   const { boss } = ENNEMIS[e.type];
   const { l, h } = boite(e);
-  // Patate, piment et ail ne font mal qu'en attaquant ; les autres, si on leur rentre dedans.
+  // Patate, piment et ail ne font mal qu'en attaquant, la carotte batteur que par son fouet ; les autres, si on leur rentre dedans.
   const libre = e.type === 'glacon' && e.bouclier <= 0;
-  const plonge =
-    e.type === 'patate' || e.type === 'piment' || e.type === 'ail' || e.type === 'vampire' || libre;
+  const plonge = ['patate', 'piment', 'ail', 'vampire', 'batteur'].includes(e.type) || libre;
   if ((plonge && e.etat !== 'bond') || inoffensif(e)) return;
   const marge = boss && e.etat !== 'perce' ? 14 : 4;
   if (toucheHeros(m, e.x, e.y - h / 2, l / 2 - marge, h / 2 - marge))
@@ -406,7 +414,7 @@ export function roulerNeige(m: Monde, x: number, y: number, dir: number): void {
 }
 
 /** Il retombe là où était le héros ; la chute elle-même est commune à tous les légumes. */
-function sauterSur(e: Ennemi, ecart: number, elan: number): void {
+export function sauterSur(e: Ennemi, ecart: number, elan: number): void {
   const duree = (2 * elan) / GRAVITE;
   e.vx = Math.max(-4.5, Math.min(4.5, ecart / duree));
   e.vy = -elan;
@@ -573,7 +581,8 @@ export function lancer(
     | 'meteore'
     | 'charbon'
     | 'boulet-fer'
-    | 'gousse',
+    | 'gousse'
+    | 'soupe',
   x: number,
   y: number,
   cible: number,
