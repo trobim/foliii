@@ -20,6 +20,20 @@ import {
   POUTRE,
   TRAIN,
   PIRATES,
+  MARAIS,
+  USINE,
+  CIEL,
+  ARTICHAUT,
+  AVION,
+  HARICOT,
+  MECANO,
+  SOUFFLE,
+  PRESSE,
+  SOLDAT,
+  MIXEUR,
+  FANTOME,
+  FLAMMECHE,
+  FOLLET,
   CAPITAINE,
   MATELOT,
   TONNEAU,
@@ -64,6 +78,9 @@ const monde = (heros: Heros = 'popcorn', niveau = VIDE): Monde => creerMonde(her
 const jouer = (m: Monde, c: Partial<Commande>, pas: number): void => {
   for (let i = 0; i < pas; i++) avancer(m, { ...RIEN, ...c });
 };
+
+/** Coups reçus pendant ce pas. */
+const pas = (m: Monde): number => m.evenements.filter((e) => e.type === 'aie').length;
 
 describe('le héros', () => {
   it('court, et Popcorn court plus vite que Chocolat', () => {
@@ -1100,6 +1117,549 @@ describe('les pirates', () => {
   });
 });
 
+describe('le marais', () => {
+  const VASE: Niveau = { ...VIDE, id: 'marais', plateformes: [] };
+
+  it('un champignon ressort envoie bien plus haut qu’un saut, et le rend à chaque fois', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...VASE, ressorts: [300] });
+      m.joueur.x = 300;
+      m.joueur.y = SOL - 60;
+      let haut = SOL;
+      for (let i = 0; i < 200; i++) {
+        jouer(m, {}, 1);
+        haut = Math.min(haut, m.joueur.y);
+      }
+      expect(SOL - haut).toBeGreaterThan(176);
+    }
+  });
+
+  it('la citrouille attend sous terre sans rien risquer, prévient, puis sort sans blesser', () => {
+    const m = monde('popcorn', VASE);
+    m.joueur.x = 300;
+    const e = ajouterEnnemi(m, 'zombie', 700, SOL);
+    jouer(m, {}, 60);
+    expect(e.etat).toBe('enterre');
+    e.x = 310;
+    let coups = 0;
+    for (let i = 0; i < 40; i++) {
+      jouer(m, {}, 1);
+      coups += pas(m);
+    }
+    expect(e.etat).toBe('sort');
+    expect(coups).toBe(0);
+    jouer(m, { gauche: true }, 60);
+    expect(e.etat).toBe('marche');
+  });
+
+  it('la flammèche suit le héros, un tir l’éteint, et elle finit par s’éteindre seule', () => {
+    const lance = (tir: boolean): Monde => {
+      const m = monde('popcorn', VASE);
+      m.joueur.x = 200;
+      m.joueur.invincible = 9999;
+      const { vitesse, duree, vie } = FLAMMECHE;
+      const flamme = { vx: -vitesse, vy: 0, g: 0, reste: duree, vie };
+      ajouterTir(m, { type: 'flammeche', ami: false, x: 420, y: SOL - 34, ...flamme });
+      jouer(m, { tir }, 30);
+      return m;
+    };
+    const feux = (m: Monde): number => m.tirs.filter((t) => t.type === 'flammeche').length;
+    expect(feux(lance(true))).toBe(0);
+    const m = lance(false);
+    expect(feux(m)).toBe(1);
+    jouer(m, {}, FLAMMECHE.duree);
+    expect(feux(m)).toBe(0);
+  });
+
+  it('le follet se rallume de l’autre côté, jamais sur le héros ni hors de l’écran', () => {
+    for (const x of [80, 300, 700]) {
+      const m = monde('chocolat', VASE);
+      m.joueur.x = x;
+      const e = ajouterEnnemi(m, 'follet', x < 400 ? x + 150 : x - 150, SOL);
+      for (let i = 0; i < 900; i++) {
+        m.joueur.invincible = 99;
+        const avant = e.x;
+        jouer(m, {}, 1);
+        if (Math.abs(e.x - avant) < 20) continue;
+        expect(Math.abs(e.x - m.joueur.x)).toBeGreaterThan(FOLLET.distance / 3);
+        expect(e.x).toBeGreaterThan(m.camera);
+        expect(e.x).toBeLessThan(m.camera + m.largeurVue);
+      }
+    }
+  });
+
+  it('le lance-follets tourne tout seul vers le légume', () => {
+    const m = monde('popcorn', VASE);
+    m.joueur.x = 200;
+    m.joueur.invincible = 999;
+    m.joueur.fusil = 'follets';
+    m.joueur.resteFusil = DUREE_FUSIL;
+    const e = ajouterEnnemi(m, 'navet', 360, SOL - 90);
+    e.vx = 0;
+    const vie = e.vie;
+    const tirs = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      jouer(m, { tir: true }, 1);
+      for (const t of m.tirs) if (t.type === 'follets' && Math.abs(t.vy) > 0.5) tirs.add(t.id);
+    }
+    expect(tirs.size).toBeGreaterThan(0);
+    expect(e.vie).toBeLessThan(vie);
+  });
+
+  it('le lance-follets ne vise pas un légume déjà sorti de l’écran', () => {
+    const m = monde('popcorn', VASE);
+    m.camera = 400;
+    m.joueur.x = 440;
+    m.joueur.invincible = 999;
+    ajouterEnnemi(m, 'pois', 380, SOL);
+    const e = ajouterEnnemi(m, 'navet', 640, SOL);
+    m.joueur.fusil = 'follets';
+    m.joueur.resteFusil = DUREE_FUSIL;
+    jouer(m, { tir: true }, 60);
+    expect(e.vie).toBeLessThan(e.vieMax / 2);
+  });
+
+  it('la vampire dort, se réveille quand on approche, et son plongeon s’évite en courant', () => {
+    const m = monde('popcorn', VASE);
+    m.joueur.x = 200;
+    const e = ajouterEnnemi(m, 'vampire', 500, 100);
+    jouer(m, {}, 60);
+    expect(e.etat).toBe('dort');
+    let coups = 0;
+    for (let i = 0; i < 100; i++) {
+      jouer(m, { droite: true }, 1);
+      coups += pas(m);
+    }
+    expect(e.etat).not.toBe('dort');
+    expect(coups).toBe(0);
+  });
+
+  it('le cri du Spectre : en haut on reste debout, en bas on saute, sans prendre le suivant', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const)
+      for (const recul of [120, 240, 400]) {
+        const m = creerMonde(heros, { niveau: MARAIS, reprise: 5, largeurVue: 640 });
+        m.apparitionsFaites = 999;
+        m.arenesFaites = 999;
+        m.niveau = { ...MARAIS, longueur: MARAIS.reprises[5]! + 700 };
+        m.camera = MARAIS.reprises[5]!;
+        const e = ajouterEnnemi(m, 'fantome', m.camera + m.largeurVue - 78, SOL);
+        m.joueur.x = e.x - recul;
+        e.etat = 'rugit';
+        let cris = 0;
+        for (let i = 0; i < 300; i++) {
+          const onde = m.tirs.find((t) => t.type === 'onde' && t.x > m.joueur.x);
+          jouer(m, { saut: onde !== undefined && onde.x - m.joueur.x < 48 }, 1);
+          cris += m.evenements.filter((x) => x.type === 'hurle').length;
+          expect(pas(m), `${heros} à ${recul}`).toBe(0);
+        }
+        expect(cris).toBeGreaterThan(1);
+      }
+  });
+
+  it('à la victoire, même les citrouilles encore enterrées finissent en purée', () => {
+    const m = monde('popcorn', VASE);
+    const z = ajouterEnnemi(m, 'zombie', 600, SOL);
+    const e = ajouterEnnemi(m, 'fantome', 400, SOL);
+    e.etat = 'attente';
+    frapper(m, e, 9999);
+    expect(z.vie).toBeLessThanOrEqual(0);
+  });
+
+  it('le Spectre d’Ail s’arrête au-dessus de sa cible assez longtemps pour qu’on s’écarte', () => {
+    const m = creerMonde('chocolat', { niveau: MARAIS, reprise: 5, graine: 3 });
+    let e = m.ennemis.find((x) => x.type === 'fantome');
+    let chutes = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      m.joueur.vie = HEROS.chocolat.vie;
+      e ??= m.ennemis.find((x) => x.type === 'fantome');
+      const fige = e?.etat === 'saute' && e.t > FANTOME.efface + FANTOME.suit;
+      // On court se mettre à l'abri dès que son ombre se fige, vers le milieu de l'écran.
+      const cote = e && e.x < m.camera + m.largeurVue / 2 ? 'droite' : 'gauche';
+      const avant = e?.etat;
+      jouer(m, !e ? { droite: true } : fige || e.etat === 'tombe' ? { [cote]: true } : {}, 1);
+      if (avant === 'tombe') expect(pas(m)).toBe(0);
+      if (avant === 'tombe' && e?.etat === 'pose') chutes++;
+    }
+    expect(chutes).toBeGreaterThan(2);
+  });
+});
+
+describe('l’usine à soupe', () => {
+  const SALLE: Niveau = { ...VIDE, id: 'usine', lave: 'soupe', plateformes: [] };
+
+  it('le tapis emporte le héros, les légumes et les écrous, et on peut le remonter', () => {
+    const m = monde('chocolat', { ...SALLE, tapis: [{ x: 0, l: 5000, v: -1.1 }] });
+    m.joueur.x = 300;
+    const e = ajouterEnnemi(m, 'pois', 500, SOL);
+    jouer(m, {}, 60);
+    expect(m.joueur.x).toBeLessThan(260);
+    expect(e.x).toBeLessThan(500);
+    const x = m.joueur.x;
+    jouer(m, { droite: true }, 60);
+    expect(m.joueur.x).toBeGreaterThan(x + 30);
+    // En l'air, il n'emporte plus personne.
+    const vol = monde('popcorn', { ...SALLE, tapis: [{ x: 0, l: 5000, v: -1.1 }] });
+    vol.joueur.x = 300;
+    jouer(vol, { saut: true }, 20);
+    expect(vol.joueur.x).toBeGreaterThan(297);
+  });
+
+  it('la presse prévient, écrase tout le monde, puis barre la route sans blesser', () => {
+    const m = monde('popcorn', { ...SALLE, presses: [{ x: 400, decalage: 0 }] });
+    const impact = PRESSE.periode - PRESSE.pose - PRESSE.monte;
+    m.joueur.x = 396;
+    const e = ajouterEnnemi(m, 'navet', 410, SOL);
+    e.gele = 9999;
+    jouer(m, {}, impact - 1);
+    m.joueur.vie = 8;
+    m.joueur.invincible = 0;
+    jouer(m, {}, 1);
+    expect(m.joueur.vie).toBe(6);
+    expect(e.vie).toBeLessThanOrEqual(0);
+    // Posée, on bute dessus.
+    m.joueur.invincible = 0;
+    m.joueur.vx = 0;
+    m.joueur.x = 300;
+    jouer(m, { droite: true }, PRESSE.pose - 2);
+    expect(m.joueur.x).toBeLessThan(400 - PRESSE.l / 2);
+    expect(m.joueur.vie).toBe(6);
+  });
+
+  it('une presse posée écarte le héros sans le téléporter', () => {
+    const m = monde('popcorn', { ...SALLE, presses: [{ x: 400, decalage: 0 }] });
+    jouer(m, {}, PRESSE.periode - PRESSE.pose - PRESSE.monte + 2);
+    m.joueur.x = 398;
+    for (let i = 0; i < 12; i++) {
+      const { x } = m.joueur;
+      jouer(m, {}, 1);
+      expect(Math.abs(m.joueur.x - x)).toBeLessThan(8);
+    }
+    expect(Math.abs(m.joueur.x - 400)).toBeGreaterThanOrEqual(PRESSE.l / 2);
+  });
+
+  it('on passe sous une presse en partant dès qu’elle remonte', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...SALLE, presses: [{ x: 400, decalage: 0 }] });
+      m.joueur.x = 330;
+      jouer(m, {}, PRESSE.periode - PRESSE.monte);
+      const { vie } = m.joueur;
+      jouer(m, { droite: true }, 90);
+      expect(m.joueur.x).toBeGreaterThan(400 + PRESSE.l / 2);
+      expect(m.joueur.vie).toBe(vie);
+    }
+  });
+
+  it('la conserve fermée renvoie les tirs, puis s’ouvre après son saut', () => {
+    const m = monde('popcorn', SALLE);
+    m.joueur.x = 200;
+    const e = ajouterEnnemi(m, 'soldat', 330, SOL);
+    e.etat = 'elan';
+    jouer(m, { tir: true }, SOLDAT.ferme - 1);
+    expect(e.vie).toBe(e.vieMax);
+    m.joueur.invincible = 999;
+    jouer(m, { tir: true }, 100);
+    expect(e.vie).toBeLessThan(e.vieMax);
+  });
+
+  it('la soupe du chef reste à fumer là où elle tombe, puis disparaît', () => {
+    const m = monde('popcorn', SALLE);
+    m.joueur.x = 200;
+    const e = ajouterEnnemi(m, 'chef', 380, SOL);
+    e.etat = 'lance';
+    let posee = 0;
+    for (let i = 0; i < 140; i++) {
+      m.joueur.x = 200;
+      m.joueur.invincible = 99;
+      jouer(m, {}, 1);
+      posee += m.tirs.filter((t) => t.type === 'soupe' && t.vx === 0).length;
+    }
+    expect(posee).toBeGreaterThan(20);
+    e.vie = 0;
+    jouer(m, {}, 300);
+    expect(m.tirs.filter((t) => t.type === 'soupe')).toEqual([]);
+  });
+
+  it('la carotte batteur ne lâche son fouet que sur un repère, qu’on évite en marchant', () => {
+    const m = monde('chocolat', SALLE);
+    m.joueur.x = 300;
+    ajouterEnnemi(m, 'batteur', 300);
+    let fouets = 0;
+    let coups = 0;
+    for (let i = 0; i < 500; i++) {
+      const menace = m.ennemis[0]!.etat === 'lance' || m.tirs.length > 0;
+      jouer(m, menace && m.joueur.x < 600 ? { droite: true } : {}, 1);
+      fouets += m.tirs.filter((t) => t.type === 'fouet' && t.reste === 299).length;
+      coups += pas(m);
+    }
+    expect(fouets).toBeGreaterThan(1);
+    expect(coups).toBe(0);
+  });
+
+  it('perché sur une grille, on ne risque rien d’elle avant qu’elle lâche son fouet', () => {
+    const m = monde('popcorn', { ...SALLE, plateformes: [{ x: 0, y: SOL - 112, l: 640 }] });
+    Object.assign(m.joueur, { x: 300, y: SOL - 112, invincible: 0 });
+    ajouterEnnemi(m, 'batteur', 330);
+    let fouets = 0;
+    // Il file toujours du même côté tant que ça tombe.
+    let fuite = 'droite';
+    for (let i = 0; i < 400; i++) {
+      if (m.ennemis[0]!.etat !== 'lance') fuite = m.joueur.x > 320 ? 'gauche' : 'droite';
+      const { vie } = m.joueur;
+      const e = m.ennemis[0]!;
+      const menace = (e.etat === 'lance' && e.t > 10) || m.tirs.length > 0;
+      jouer(m, menace ? { [fuite]: true } : {}, 1);
+      fouets += m.tirs.filter((t) => t.reste === 299).length;
+      expect(m.joueur.vie).toBe(vie);
+    }
+    expect(fouets).toBeGreaterThan(1);
+  });
+
+  it('on échappe à l’aspiration du Mega-Mixeur furieux, et à ses presses en s’écartant', () => {
+    for (const etat of ['aspire', 'rugit'] as const) {
+      const m = monde('chocolat', { ...SALLE, longueur: 640 });
+      const e = ajouterEnnemi(m, 'mixeur', m.largeurVue - 78, SOL);
+      Object.assign(e, { etat, vie: e.vieMax * 0.4 });
+      m.joueur.x = 420;
+      m.joueur.invincible = 0;
+      let sens = 'gauche';
+      for (let i = 0; i < 320 && (e.etat as string) !== 'attente'; i++) {
+        if (m.joueur.x < 60) sens = 'droite';
+        else if (m.joueur.x > 400) sens = 'gauche';
+        // Il ne marche pas vers une presse qui va tomber devant lui.
+        const vers = sens === 'gauche' ? -1 : 1;
+        const tombe = m.tirs.some((t) => {
+          const devant = (t.x - m.joueur.x) * vers;
+          return t.reste > PRESSE.pose + PRESSE.monte && devant > 46 && devant < 90;
+        });
+        jouer(m, { [sens]: !tombe }, 1);
+        expect(pas(m), etat).toBe(0);
+      }
+    }
+  });
+
+  it('la soupe qui tombe dans une cuve ne brûle pas à la surface', () => {
+    const m = monde('popcorn', { ...SALLE, boue: [{ x: 300, l: 200 }] });
+    m.joueur.x = 60;
+    const goutte = { vx: 0, vy: 2, g: 0.1, reste: 300, cible: 400 };
+    ajouterTir(m, { type: 'soupe', ami: false, x: 400, y: SOL - 40, ...goutte });
+    jouer(m, {}, 30);
+    expect(m.tirs).toEqual([]);
+  });
+
+  it('le lance-conserves rebondit et touche plusieurs légumes', () => {
+    const m = monde('popcorn', SALLE);
+    m.joueur.x = 100;
+    m.joueur.invincible = 999;
+    m.joueur.fusil = 'conserve';
+    m.joueur.resteFusil = DUREE_FUSIL;
+    const cibles = [260, 380, 500].map((x) => ajouterEnnemi(m, 'navet', x, SOL));
+    for (const e of cibles) e.gele = 9999;
+    jouer(m, { tir: true }, 160);
+    expect(cibles.filter((e) => e.vie < e.vieMax).length).toBeGreaterThan(1);
+  });
+
+  it('le Mega-Mixeur sans couvercle a plus mal', () => {
+    const m = monde('popcorn', SALLE);
+    const e = ajouterEnnemi(m, 'mixeur', 500, SOL);
+    e.etat = 'attente';
+    frapper(m, e, 10);
+    e.etat = 'aspire';
+    frapper(m, e, 10);
+    expect(e.vieMax - e.vie).toBe(10 + 10 * MIXEUR.couvercleOuvert);
+  });
+});
+
+describe('la forteresse du ciel', () => {
+  const PONT: Niveau = { ...VIDE, id: 'ciel', trou: 'ciel', ventEnLair: true, plateformes: [] };
+
+  it('le parachutiste descend sans blesser, puis court', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = 300;
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'para', 300);
+    expect(e.etat).toBe('parachute');
+    for (let i = 0; i < 400 && e.etat === 'parachute'; i++) {
+      jouer(m, {}, 1);
+      if (e.etat === 'parachute') expect(pas(m)).toBe(0);
+    }
+    expect(e.y).toBe(SOL);
+    expect(e.etat).toBe('marche');
+  });
+
+  it('le haricot-fusée montre sa ligne, puis traverse : on saute par-dessus', () => {
+    const m = monde('chocolat', PONT);
+    m.joueur.x = 320;
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'haricot', m.largeurVue - 40);
+    let passages = 0;
+    let signal = 0;
+    for (let i = 0; i < 700; i++) {
+      if (e.etat === 'elan') signal++;
+      if (e.etat === 'charge' && e.t === 1) {
+        expect(signal).toBeGreaterThanOrEqual(HARICOT.elan - 1);
+        signal = 0;
+        passages++;
+      }
+      const devant = (m.joueur.x - e.x) * e.dir;
+      jouer(m, { saut: e.etat === 'charge' && devant > 0 && devant < 130 }, 1);
+      expect(pas(m)).toBe(0);
+    }
+    expect(passages).toBeGreaterThan(1);
+  });
+
+  it('le haricot-fusée ne blesse pas en entrant dans l’écran, même tout au bord', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = m.largeurVue - 22;
+    m.joueur.invincible = 0;
+    const e = ajouterEnnemi(m, 'haricot', m.largeurVue + 24);
+    for (let i = 0; i < 300 && e.etat !== 'charge'; i++) {
+      jouer(m, {}, 1);
+      expect(pas(m)).toBe(0);
+    }
+    expect(e.etat).toBe('charge');
+  });
+
+  it('la clé du mécano part, puis revient dans sa main', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = 200;
+    const e = ajouterEnnemi(m, 'mecano', 420, SOL);
+    e.etat = 'lance';
+    e.dir = -1;
+    const xs: number[] = [];
+    for (let i = 0; i < MECANO.visee + 170; i++) {
+      m.joueur.invincible = 99;
+      jouer(m, { haut: true }, 1);
+      for (const t of m.tirs) if (t.type === 'cle') xs.push(t.x);
+      if (xs.length && !m.tirs.length) break;
+    }
+    expect(Math.min(...xs)).toBeLessThan(250);
+    expect(Math.abs(xs.at(-1)! - xs[0]!)).toBeLessThan(20);
+    expect(m.tirs).toEqual([]);
+  });
+
+  it('une bouche d’air soulève le héros, et « bas » le laisse dessus', () => {
+    const niveau: Niveau = { ...PONT, souffles: [300] };
+    const m = monde('chocolat', niveau);
+    m.joueur.x = 300;
+    let haut: number = SOL;
+    for (let i = 0; i < 90; i++) {
+      jouer(m, {}, 1);
+      haut = Math.min(haut, m.joueur.y);
+    }
+    expect(haut).toBeLessThan(SOL - SOUFFLE.h * 0.8);
+    const b = monde('chocolat', niveau);
+    b.joueur.x = 300;
+    jouer(b, { bas: true }, 90);
+    expect(b.joueur.y).toBe(SOL);
+  });
+
+  it('le vent pousse surtout les sauts', () => {
+    const derive = (saut: boolean): number => {
+      const m = monde('chocolat', { ...PONT, rafales: [{ x: 0, l: 3000, force: 1.2 }] });
+      m.joueur.x = 300;
+      let total = 0;
+      for (let i = 0; i < 900; i++) {
+        const { x } = m.joueur;
+        jouer(m, { saut: saut && m.joueur.auSol }, 1);
+        total += m.joueur.x - x;
+        m.joueur.x = 300;
+      }
+      return total;
+    };
+    expect(derive(false)).toBeGreaterThan(0);
+    expect(derive(true)).toBeGreaterThan(derive(false) * 2);
+  });
+
+  it('en avion, l’écran avance, on monte et descend, et rien ne fait tomber', () => {
+    const m = monde('popcorn', {
+      ...PONT,
+      longueur: 4000,
+      boue: [{ x: 300, l: 1500 }],
+      vol: { de: 260, a: 1900 },
+    });
+    m.joueur.x = 250;
+    jouer(m, { droite: true }, 20);
+    expect(m.joueur.avion).toBe(1);
+    const camera = m.camera;
+    jouer(m, { saut: true }, 60);
+    expect(m.camera).toBeCloseTo(camera + 60 * AVION.defile);
+    expect(m.joueur.y).toBeCloseTo(AVION.haut);
+    jouer(m, { bas: true, gauche: true, tir: true }, 100);
+    expect(m.joueur.y).toBeCloseTo(SOL - AVION.bas);
+    expect(m.joueur.x).toBeGreaterThanOrEqual(m.camera);
+    // Il tire droit devant, même en reculant.
+    expect(m.tirs.length).toBeGreaterThan(0);
+    for (const t of m.tirs) expect(t.vx).toBeGreaterThan(0);
+    for (let i = 0; i < 1200 && m.joueur.x < 1900; i++) jouer(m, {}, 1);
+    jouer(m, {}, AVION.part + 60);
+    // Revenir en arrière ne fait pas remonter dedans.
+    jouer(m, { gauche: true }, 60);
+    expect(m.joueur.x).toBeLessThan(1900);
+    expect(m.chutes).toBe(0);
+    expect(m.joueur.avion).toBe(0);
+    expect(m.joueur.y).toBe(SOL);
+  });
+
+  it('les nuages rendent le héros sur le pont', () => {
+    const m = monde('chocolat', { ...PONT, boue: [{ x: 300, l: 200 }] });
+    m.joueur.x = 290;
+    const vus = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      jouer(m, { droite: true }, 1);
+      for (const e of m.evenements) vus.add(e.type);
+    }
+    expect(vus).toContain('nuage');
+    expect(m.phase).toBe('jeu');
+  });
+
+  it('le lance-fusées touche un groupe d’un seul boum', () => {
+    const m = monde('popcorn', PONT);
+    m.joueur.x = 100;
+    m.joueur.invincible = 999;
+    m.joueur.fusil = 'fusees';
+    m.joueur.resteFusil = DUREE_FUSIL;
+    const cibles = [260, 280].map((x) => ajouterEnnemi(m, 'navet', x, SOL));
+    for (const e of cibles) e.gele = 9999;
+    jouer(m, { tir: true }, 40);
+    expect(cibles.filter((e) => e.vie < e.vieMax)).toHaveLength(2);
+  });
+
+  it('on évite le piqué du Baron Artichaut en marchant, puis il reste planté', () => {
+    for (const heros of ['popcorn', 'chocolat'] as const) {
+      const m = monde(heros, { ...PONT, longueur: 640 });
+      const e = ajouterEnnemi(m, 'artichaut', m.largeurVue - 84, SOL - ARTICHAUT.haut);
+      e.etat = 'charge';
+      m.joueur.x = 400;
+      m.joueur.invincible = 0;
+      let plante = 0;
+      for (let i = 0; i < 260 && (e.etat as string) !== 'recule'; i++) {
+        const signal = e.etat === 'charge' && e.t > ARTICHAUT.suit;
+        jouer(m, { gauche: signal || (e.etat as string) === 'tombe' }, 1);
+        expect(pas(m), heros).toBe(0);
+        if ((e.etat as string) === 'pose') plante++;
+      }
+      expect(plante).toBe(ARTICHAUT.plante);
+      expect(Math.abs(m.joueur.x - e.x)).toBeLessThan(260);
+    }
+  });
+
+  it('ses bombes qui roulent dans le vent se sautent', () => {
+    const m = monde('chocolat', { ...PONT, longueur: 640 });
+    const e = ajouterEnnemi(m, 'artichaut', m.largeurVue - 84, SOL - ARTICHAUT.repose);
+    e.etat = 'aspire';
+    m.joueur.x = 300;
+    m.joueur.invincible = 0;
+    let bombes = 0;
+    for (let i = 0; i < 260 && (e.etat as string) !== 'attente'; i++) {
+      const proche = m.tirs.some((t) => t.x > m.joueur.x && t.x - m.joueur.x < 62);
+      jouer(m, { droite: m.joueur.x < 300, saut: proche }, 1);
+      bombes = Math.max(bombes, m.tirs.length);
+      expect(pas(m)).toBe(0);
+    }
+    expect(bombes).toBeGreaterThan(0);
+  });
+});
+
 describe.each([
   ['potager', JARDIN],
   ['serre', SERRE],
@@ -1108,6 +1668,9 @@ describe.each([
   ['volcan', VOLCAN],
   ['train', TRAIN],
   ['pirates', PIRATES],
+  ['marais', MARAIS],
+  ['usine', USINE],
+  ['ciel', CIEL],
 ] as const)('le niveau %s', (_, niveau) => {
   const finir = (heros: Heros, graine: number, largeurVue: number): Monde => {
     // On arrive au niveau N avec l'arme gagnée dans les N - 1 premiers.
@@ -1154,6 +1717,7 @@ describe.each([
     const xs = niveau.apparitions.map((a) => a.x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
     for (const r of niveau.reprises) {
+      for (const p of niveau.presses ?? []) expect(Math.abs(p.x - r)).toBeGreaterThan(PRESSE.l);
       expect(niveau.boue.some((b) => r > b.x && r < b.x + b.l)).toBe(false);
       expect(niveau.obstacles.some((o) => Math.abs(o.x - r) < 32)).toBe(false);
       expect((niveau.stalactites ?? []).some((x) => Math.abs(x - r) < 60)).toBe(false);

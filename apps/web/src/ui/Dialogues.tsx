@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { REGLES_NOM, TEXTES } from '@foliii/content';
 import { nomAuHasard, texteDe, validerNom, type Cochon, type Ferme } from '@foliii/game-core';
 import { EnTete } from './Fenetre';
 import { Illustration } from './Illustrations';
 import { remplir, TI } from './textes';
+import { useFenetre } from './useFenetre';
 
 interface DialogueProps {
   titre: string;
@@ -40,10 +41,7 @@ export function Dialogue({
 }: DialogueProps) {
   const idTitre = useId();
   const carte = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const premier = carte.current?.querySelector<HTMLElement>('[data-focus-depart]');
-    (premier ?? carte.current)?.focus();
-  }, []);
+  useFenetre(carte);
   return (
     <div
       className={classeVoile ? `voile ${classeVoile}` : 'voile'}

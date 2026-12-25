@@ -185,6 +185,91 @@ export function creerDepotSupabase(url: string, cleSecrete: string): Depot {
       }));
     },
 
+    async lirePop(joueurId, jour) {
+      const [joueur, jours] = await Promise.all([
+        db
+          .from('pop_joueurs')
+          .select('progression, revision, points_bonus, gouters, fleurs')
+          .eq('joueur_id', joueurId)
+          .maybeSingle(),
+        db
+          .from('pop_jours')
+          .select('lot, bouquet, puzzle')
+          .eq('joueur_id', joueurId)
+          .eq('jour', jour)
+          .maybeSingle(),
+      ]);
+      if (joueur.error) echec('lire pop', joueur.error);
+      if (jours.error) echec('lire jour pop', jours.error);
+      return {
+        progression: (joueur.data?.progression ?? null) as unknown,
+        revision: Number(joueur.data?.revision ?? 0),
+        bonus: Number(joueur.data?.points_bonus ?? 0),
+        gouters: Number(joueur.data?.gouters ?? 0),
+        fleurs: Number(joueur.data?.fleurs ?? 0),
+        lot: (jours.data?.lot ?? null) as string | null,
+        bouquet: jours.data?.bouquet === true,
+        puzzle: Number(jours.data?.puzzle ?? 0),
+      };
+    },
+
+    async enregistrerProgressionPop(joueurId, progression, points, revisionAttendue, jour) {
+      const { data, error } = await db.rpc('enregistrer_progression_pop', {
+        p_joueur: joueurId,
+        p_progression: progression,
+        p_points: points,
+        p_revision_attendue: revisionAttendue,
+        p_jour: jour,
+      });
+      if (error) echec('enregistrer progression pop', error);
+      return data === true;
+    },
+
+    async ouvrirLotoPop(joueurId, jour, lot, bouquet) {
+      const { data, error } = await db.rpc('ouvrir_loto_pop', {
+        p_joueur: joueurId,
+        p_jour: jour,
+        p_lot: lot.id,
+        p_points: lot.points,
+        p_gouters: lot.gouters,
+        p_palier: bouquet.palier,
+        p_bouquet_points: bouquet.points,
+        p_bouquet_gouters: bouquet.gouters,
+      });
+      if (error) echec('ouvrir loto pop', error);
+      return data === true;
+    },
+
+    async noterPuzzlePop(joueurId, jour, score) {
+      const { error } = await db.rpc('noter_puzzle_pop', {
+        p_joueur: joueurId,
+        p_jour: jour,
+        p_score: score,
+      });
+      if (error) echec('noter puzzle pop', error);
+    },
+
+    async mangerGouterPop(joueurId) {
+      const { data, error } = await db.rpc('manger_gouter_pop', { p_joueur: joueurId });
+      if (error) echec('manger gouter pop', error);
+      return data === true;
+    },
+
+    async classementPop(ids, lundi, jour) {
+      const { data, error } = await db.rpc('classement_pop', {
+        p_ids: ids,
+        p_lundi: lundi,
+        p_jour: jour,
+      });
+      if (error) echec('classement pop', error);
+      return ((data ?? []) as Record<string, unknown>[]).map((l) => ({
+        joueurId: l.joueur_id as string,
+        semaine: Number(l.semaine),
+        toujours: Number(l.toujours),
+        puzzle: Number(l.puzzle),
+      }));
+    },
+
     async noterTentative(pseudoCle, ip, depuis) {
       const { data, error } = await db.rpc('noter_tentative_connexion', {
         p_pseudo_cle: pseudoCle,

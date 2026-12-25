@@ -744,7 +744,7 @@ export const ACHATS: readonly Achat[] = [
     niveau: 23,
     ou: 'construire',
     pitch: 'Des champignons exotiques y poussent tout seuls !',
-    achete: 'Serre posée ! Les premiers champignons pointent déjà',
+    achete: 'Serre posée ! Touche-la quand la bulle champignon apparaît',
     effet: { genre: 'serre' },
     visuel: {
       couleurs: ['#d99a48', '#f4efe6', '#5a3a2c', '#e8626a', '#8a5fd0'],
@@ -1135,7 +1135,9 @@ export const TEXTES_MARCHE = {
       pot: '+1 pot',
       satiete: 'Foin à volonté',
       hydratation: 'Eau à volonté',
-      serre: 'Champignons',
+      serre: 'À cueillir',
+      potager: 'Légumes',
+      verger: 'Fruits',
       /** Un jouet de plus quand le confort de la ferme est déjà au maximum. */
       amuser: 'Pour s’amuser',
     },

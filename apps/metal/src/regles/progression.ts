@@ -11,8 +11,11 @@ import { JARDIN } from './niveau';
 import { SURGELES } from './frigo';
 import { GROTTE } from './grotte';
 import { SERRE } from './serre';
+import { CIEL } from './ciel';
+import { MARAIS } from './marais';
 import { PIRATES } from './pirates';
 import { TRAIN } from './train';
+import { USINE } from './usine';
 import { VOLCAN } from './volcan';
 import { creerMonde } from './monde';
 import type { Monde } from './types';
@@ -26,6 +29,9 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   volcan: VOLCAN,
   train: TRAIN,
   pirates: PIRATES,
+  marais: MARAIS,
+  usine: USINE,
+  ciel: CIEL,
 };
 /** Les niveaux de chaque monde, une page de la carte par monde. */
 export const MONDES: readonly (readonly NiveauMetal[])[] = [

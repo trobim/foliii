@@ -45,10 +45,16 @@ describe('la progression', () => {
     expect([mondeDe('volcan'), mondeDe('train')]).toEqual([0, 1]);
     p = finir(p, 'train', gagne());
     expect(niveauActuel(p)).toBe('pirates');
-    // Le marais n'est pas encore sorti.
     p = finir(p, 'pirates', gagne());
-    expect(estOuvert(p, 'marais')).toBe(false);
-    expect(niveauActuel(p)).toBe('pirates');
+    expect(niveauActuel(p)).toBe('marais');
+    p = finir(p, 'marais', gagne());
+    expect(niveauActuel(p)).toBe('usine');
+    p = finir(p, 'usine', gagne());
+    expect(niveauActuel(p)).toBe('ciel');
+    // L'espace n'est pas encore sorti.
+    p = finir(p, 'ciel', gagne());
+    expect(estOuvert(p, 'espace')).toBe(false);
+    expect(niveauActuel(p)).toBe('ciel');
   });
 
   it('donne une citrouille pour finir, une sans chute, une pour les légumes', () => {

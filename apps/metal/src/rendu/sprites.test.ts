@@ -3,11 +3,14 @@ import { NIVEAUX_METAL } from '@foliii/protocol';
 import { ajouterEnnemi } from '../regles/avancer';
 import { avancer, creerMonde, ENNEMIS, NIVEAUX, RIEN, type TypeEnnemi } from '../regles';
 import commune from './atlas.json';
+import forteresse from './forteresse.json';
 import frigo from './frigo.json';
 import grotte from './grotte.json';
+import marais from './marais.json';
 import pirates from './pirates.json';
 import serre from './serre.json';
 import train from './train.json';
+import usine from './usine.json';
 import volcan from './volcan.json';
 import { feuilleDe, feuillesDe, type NomSprite } from './sprites';
 import { theme } from './themes';
@@ -32,9 +35,18 @@ describe('les dessins d’un niveau', () => {
   });
 
   it('un nom ne désigne qu’un seul dessin', () => {
-    const noms = [commune, serre, grotte, frigo, volcan, train, pirates].flatMap((f) =>
-      Object.keys(f),
-    );
+    const noms = [
+      commune,
+      serre,
+      grotte,
+      frigo,
+      volcan,
+      train,
+      pirates,
+      marais,
+      usine,
+      forteresse,
+    ].flatMap((f) => Object.keys(f));
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
 
@@ -76,6 +88,9 @@ describe('les dessins d’un niveau', () => {
         ...volcan,
         ...train,
         ...pirates,
+        ...marais,
+        ...usine,
+        ...forteresse,
       }).find((n) => n.startsWith(`${type}-`));
       expect(chargees).toContain(feuilleDe(nom as NomSprite));
     }

@@ -1,11 +1,12 @@
 import type { Ennemi, TypeEnnemi } from '../regles';
-import { CANONNIER } from '../regles';
+import { BATTEUR, CANONNIER, CHEF, ENNEMIS, FOLLET, MECANO, MIXEUR, SOLDAT } from '../regles';
 import type { OptionsSprite } from './sprites';
 
 /** Ce qui change dans le dessin d'un légume : sa pose, et un tremblement avant d'attaquer. */
 export interface Pose {
   pose: string;
   dx?: number;
+  dy?: number;
 }
 const tremble = (e: Ennemi, force = 1): number => (e.t % 4 < 2 ? force : -force);
 const pas = (e: Ennemi, rythme = 7): string => (Math.floor(e.t / rythme) % 2 ? 'b' : 'a');
@@ -34,9 +35,82 @@ export const POSES: Partial<Record<TypeEnnemi, (e: Ennemi, o: OptionsSprite) => 
     if (e.etat === 'marche' && e.t % 16 < 8) o.echelleY = 0.93;
     return { pose: 'a' };
   },
+  zombie(e, o) {
+    if (e.etat === 'sort') return { pose: 'sort', dx: tremble(e) };
+    o.angle = Math.sin(e.t / 11) * 0.07;
+    return { pose: pas(e, 12) };
+  },
+  vampire(e, o) {
+    if (e.etat === 'dort') {
+      // Pendue la tête en bas, les ailes repliées.
+      // Retournée autour de ses pattes, elle remonte d'autant pour rester dans sa boîte.
+      o.echelleY = -1;
+      return { pose: 'attaque', dy: -ENNEMIS.vampire.h - 6 };
+    }
+    if (e.etat === 'elan') return { pose: 'attaque', dx: tremble(e, 2) };
+    return { pose: e.etat === 'bond' ? 'attaque' : pas(e, 6) };
+  },
+  follet(e, o) {
+    if (e.etat === 'disparait') {
+      // Il s'éteint, puis se rallume de l'autre côté.
+      const reste = e.t < FOLLET.eteint ? 1 - e.t / 14 : (e.t - FOLLET.eteint) / 14;
+      o.echelleX = o.echelleY = Math.max(0.05, Math.min(1, reste));
+      return { pose: 'b' };
+    }
+    if (e.etat === 'lance') return { pose: 'attaque', dx: e.t < FOLLET.visee ? tremble(e) : 0 };
+    return { pose: pas(e, 8) };
+  },
   canonnier(e, o) {
     if (e.etat === 'lance') {
       if (e.t >= CANONNIER.visee) return { pose: 'attaque', dx: -e.dir * 3 };
+      return { pose: 'b', dx: tremble(e) };
+    }
+    if (e.vx !== 0 && e.t % 18 < 9) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 9) };
+  },
+  chef(e, o) {
+    if (e.etat === 'lance') {
+      if (e.t >= CHEF.visee) return { pose: 'attaque' };
+      o.echelleY = 0.92;
+      return { pose: 'b', dx: tremble(e) };
+    }
+    if (e.vx !== 0 && e.t % 16 < 8) o.echelleY = 0.95;
+    return { pose: e.vx === 0 ? 'a' : pas(e, 8) };
+  },
+  soldat(e) {
+    // Dans sa boîte, il tremble de plus en plus fort avant de sauter.
+    if (e.etat === 'elan') return { pose: 'ferme', dx: tremble(e, e.t > SOLDAT.ferme / 2 ? 2 : 1) };
+    if (e.etat === 'bond') return { pose: 'ferme' };
+    return { pose: e.etat === 'attente' ? 'aie' : pas(e, 8) };
+  },
+  batteur(e) {
+    if (e.etat === 'lance')
+      return {
+        pose: e.t < BATTEUR.visee ? 'attaque' : 'a',
+        dx: e.t < BATTEUR.visee ? tremble(e) : 0,
+      };
+    return { pose: pas(e, 4) };
+  },
+  para(e, o) {
+    if (e.etat === 'parachute') {
+      o.angle = Math.sin(e.t / 22 + e.id) * 0.12;
+      return { pose: 'parachute' };
+    }
+    if (e.etat === 'elan') {
+      o.echelleY = 0.86;
+      return { pose: 'a', dx: tremble(e) };
+    }
+    if (e.etat === 'attente') return { pose: 'aie' };
+    return { pose: e.etat === 'bond' ? 'b' : pas(e, 6) };
+  },
+  haricot(e) {
+    if (e.etat === 'pose') return { pose: 'freine' };
+    return { pose: pas(e, 4), dx: e.etat === 'elan' ? tremble(e, 2) : 0 };
+  },
+  mecano(e, o) {
+    if (e.etat === 'lance') {
+      if (e.t >= MECANO.visee) return { pose: 'attaque' };
+      o.echelleY = 0.93;
       return { pose: 'b', dx: tremble(e) };
     }
     if (e.vx !== 0 && e.t % 18 < 9) o.echelleY = 0.95;
@@ -51,5 +125,25 @@ export const POSES_BOSS: Partial<Record<TypeEnnemi, (e: Ennemi, visee: boolean) 
     if (e.etat === 'rugit') return 'ordre';
     if (e.etat === 'canon') return visee ? 'arme' : 'lance';
     return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
+  },
+  fantome(e) {
+    if (e.etat === 'tombe' || e.etat === 'pose') return 'boule';
+    if (e.etat === 'rugit') return e.t < 45 ? 'aspire' : 'hurle';
+    if (e.etat === 'lance') return 'aspire';
+    return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
+  },
+  mixeur(e, visee) {
+    if (e.etat === 'aspire' || (e.etat === 'lance' && e.t > MIXEUR.visee / 2)) return 'ouvert';
+    if (e.etat === 'frappe')
+      return !visee && (e.t - MIXEUR.visee) % MIXEUR.ecartOndes < 26 ? 'frappe' : 'leve';
+    if (e.etat === 'rugit') return 'leve';
+    return e.vie < e.vieMax / 2 ? 'furieux' : 'repos';
+  },
+  artichaut(e) {
+    if (e.etat === 'tombe' || e.etat === 'pose') return 'pique';
+    if (e.etat === 'rugit') return 'trappe';
+    if (e.etat === 'aspire') return e.t % 14 < 7 ? 'bat' : 'repos';
+    if (e.vie < e.vieMax / 2) return 'furieux';
+    return e.t % 30 < 15 ? 'repos' : 'bat';
   },
 };

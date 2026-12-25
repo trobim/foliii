@@ -53,6 +53,18 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   matelot: ['#8be04a', '#d3f58a', '#fff6dc', '#4fae2c'],
   canonnier: ['#e2b8f0', '#ffe9b8', '#c98ad8', '#9aa6b4'],
   capitaine: ['#8be04a', '#fff6dc', '#d3f58a', '#ffb84d'],
+  zombie: ['#ff8a2e', '#ffc23e', '#ffe08a', '#8be04a'],
+  vampire: ['#b48ae0', '#f3ecc0', '#8f63c4', '#e2f0a0'],
+  follet: ['#8ae8ff', '#e8ffff', '#4fb8e8', '#e2b8f0'],
+  fantome: ['#e8ffff', '#a8e4f0', '#fff6dc', '#8ab8e0'],
+  chef: ['#ff8a2e', '#ffc23e', '#fff6dc', '#ffe08a'],
+  soldat: ['#fff6dc', '#8be04a', '#d3f58a', '#9aa6b4'],
+  batteur: ['#ff8a2e', '#ffc23e', '#8be04a', '#ffe08a'],
+  mixeur: ['#a8f03a', '#e4ff7a', '#fff6dc', '#ffb84d'],
+  para: ['#8be04a', '#4fae2c', '#d3f58a', '#fff6dc'],
+  haricot: ['#8be04a', '#d3f58a', '#ffb84d', '#fff6dc'],
+  mecano: ['#fff6dc', '#ffe9b8', '#d3f58a', '#c99a5a'],
+  artichaut: ['#8be04a', '#d3f58a', '#4fae2c', '#fff6dc'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -81,6 +93,18 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   matelot: 'matelot-aie',
   canonnier: 'canonnier-aie',
   capitaine: 'capitaine-epave',
+  zombie: 'zombie-aie',
+  vampire: 'vampire-aie',
+  follet: 'follet-aie',
+  fantome: 'fantome-epave',
+  chef: 'chef-aie',
+  soldat: 'soldat-aie',
+  batteur: 'batteur-aie',
+  mixeur: 'mixeur-epave',
+  para: 'para-aie',
+  haricot: 'haricot-aie',
+  mecano: 'mecano-aie',
+  artichaut: 'artichaut-epave',
 };
 const MAX = 420;
 
@@ -220,11 +244,27 @@ export class Particules {
       case 'lave':
         this.jet(e.x, e.y - 4, 16, 5, ['#ffe27a', '#ff8a24', '#ff5a1f']);
         break;
+      case 'soupe':
+        this.jet(e.x, e.y - 4, 16, 5, ['#e4ff7a', '#8ed21c', '#fff6dc']);
+        break;
+      case 'presse':
+        for (const cote of [-34, 34])
+          this.jet(e.x + cote, e.y - 4, 6, 3, ['#e6ecf2', '#9aa6b4', '#ffe08a']);
+        break;
+      case 'nuage':
+        this.jet(e.x, e.y, 22, 4, ['#ffffff', '#c8cbe6', '#f2eefa'], 0.04);
+        break;
+      case 'decolle':
+        this.jet(e.x, e.y, 24, 4, ['#fff6dc', '#c6d6de', '#ffd35e'], 0.02);
+        break;
       case 'tampon':
         this.jet(e.x, e.y, 14, 4.4, ['#fff6dc', '#ffd35e', '#c6d6de']);
         break;
       case 'plouf':
         this.jet(e.x, e.y, 26, 5.6, ['#e8ffff', '#7fd6cc', '#1c7a88']);
+        break;
+      case 'ressort':
+        this.jet(e.x, e.y, 16, 4, ['#8ae8ff', '#e8ffff', '#4f8af0'], 0.08);
         break;
       case 'saut':
       case 'atterrit':

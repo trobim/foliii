@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   ACHATS,
   CONFORT,
@@ -18,6 +18,7 @@ import { ICONES_MARCHE, ICONES_OBJET, Illustration } from './Illustrations';
 import { nomObjet } from './deplacement';
 import { avantagesDe, DESSIN_ACHAT, ligneEtatAchat } from './MarcheCartes';
 import { remplir, TI } from './textes';
+import { useFenetre } from './useFenetre';
 import { estConstruction, VIGNETTES_CONSTRUCTION } from './constructions';
 
 const L = TEXTES_MARCHE.libelles;
@@ -54,6 +55,12 @@ export function rayonDe(achat: Achat): Rayon {
 export function rayonObjet(objet: ObjetId): Rayon {
   const achat = ACHATS.find((a) => a.id === objet);
   return achat ? rayonDe(achat) : 'jouets';
+}
+
+/** « Jouets », sauf si des objets rangés attendent seulement dans un autre onglet. */
+export function rayonAuDepart(ferme: Ferme): Rayon {
+  const ranges = new Set(reserveDe(ferme).map(rayonObjet));
+  return RAYONS.find((r) => ranges.has(r)) ?? 'jouets';
 }
 
 /**
@@ -95,7 +102,7 @@ interface CatalogueProps {
   /** « Sortir » un objet de la réserve : il revient dans la ferme, à poser (Tourner, OK). */
   onSortir?: ((objet: ObjetId) => void) | undefined;
   onFermer: () => void;
-  /** Onglet ouvert au départ (« Jouets » par défaut). */
+  /** Onglet ouvert au départ (par défaut, voir `rayonAuDepart`). */
   rayonDepart?: Rayon;
 }
 
@@ -260,22 +267,14 @@ export function LigneAchat({
  * viennent tous de `etatAchat` (game-core). Le prix ouvre la carte d'achat : l'achat est toujours
  * confirmé.
  */
-export function Catalogue({
-  ferme,
-  onChoisir,
-  onSortir,
-  onFermer,
-  rayonDepart = 'jouets',
-}: CatalogueProps) {
-  const [rayon, setRayon] = useState<Rayon>(rayonDepart);
+export function Catalogue({ ferme, onChoisir, onSortir, onFermer, rayonDepart }: CatalogueProps) {
+  const [rayon, setRayon] = useState<Rayon>(() => rayonDepart ?? rayonAuDepart(ferme));
   const reserve = reserveDe(ferme).filter((o) => rayonObjet(o) === rayon);
   const { aAcheter, deja } = idsRayon(ferme, rayon);
   const idBase = useId();
   const confortPlein = confortFerme(ferme) >= CONFORT.max;
   const carte = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    carte.current?.focus();
-  }, []);
+  useFenetre(carte);
   return (
     <div className="voile voile-carnet">
       <div

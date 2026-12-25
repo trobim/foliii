@@ -21,7 +21,55 @@
           <span class="barres" aria-hidden="true"></span>
         </button>
       </header>
-      <footer><button class="gros" type="button" data-fait="jouer">Jouer</button></footer>
+      <footer>
+        <nav id="cadeaux" aria-label="Chaque jour" hidden>
+          <button class="rond" type="button" data-fait="loto">
+            <img src="./src/images/marmite-pleine.webp" alt="" /><span>Loto</span>
+          </button>
+          <button class="rond" type="button" data-fait="puzzle">
+            <img src="./src/images/calendrier.webp" alt="" /><span>Puzzle</span>
+          </button>
+          <button class="rond" type="button" data-fait="classement">
+            <img src="./src/images/podium.webp" alt="" /><span>Copains</span>
+          </button>
+        </nav>
+        <button class="gros" type="button" data-fait="jouer">Jouer</button>
+      </footer>
+    </main>
+
+    <main id="loto" class="ecran jardin" hidden>
+      <header>
+        <h1>Le pop du jour</h1>
+        <button class="rond" type="button" data-fait="carte" aria-label="Fermer">
+          <span class="croix" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div id="marmite">
+        <img class="pot" src="./src/images/marmite.webp" alt="" />
+        <img class="perche gauche" src="./src/images/popcorn.webp" alt="" />
+        <img class="perche droite" src="./src/images/chocolat.webp" alt="" />
+        <div id="grains"></div>
+        <p id="gain" hidden></p>
+      </div>
+      <p id="loto-phrase" role="status"></p>
+      <div id="guirlande" role="img"></div>
+    </main>
+
+    <main id="classement" class="ecran jardin" hidden>
+      <header>
+        <h1>Classement</h1>
+        <button class="rond" type="button" data-fait="carte" aria-label="Fermer">
+          <span class="croix" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div id="onglets" role="group" aria-label="Classement">
+        <button type="button" data-onglet="semaine">Semaine</button>
+        <button type="button" data-onglet="toujours">Toujours</button>
+        <button type="button" data-onglet="puzzle">Puzzle</button>
+      </div>
+      <ol id="marches"></ol>
+      <ol id="suite" tabindex="0" aria-label="Suite du classement"></ol>
+      <p id="astuce" role="status"></p>
     </main>
 
     <main id="jeu" class="ecran" hidden>

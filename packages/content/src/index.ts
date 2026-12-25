@@ -9,6 +9,8 @@ export * from './quetesDuJour';
 
 /* Les jeux de la collection Foliii et leur page de choix (voir jeux.ts). */
 export * from './jeux';
+/* Popcorn Pop : loto du jour et bouquet (voir pop.ts). */
+export * from './pop';
 
 /* J4 : comptes, sauvegarde, avis et administration (voir compte.ts). */
 export * from './compte';

@@ -59,6 +59,22 @@ export const LUEURS: Partial<Record<NomSprite, { dx: number; dy: number; r: numb
   'lanterne-pont': { dx: -18, dy: 74, r: 130, c: 'feu' },
   coffre: { dx: 0, dy: 34, r: 80, c: 'feu' },
   phare: { dx: 0, dy: 138, r: 200, c: 'feu' },
+  hutte: { dx: -14, dy: 44, r: 150, c: 'feu' },
+  'lanterne-verte': { dx: -12, dy: 66, r: 150, c: 'spectre' },
+  'champi-bleu': { dx: 0, dy: 88, r: 170, c: 'spectre' },
+  'champis-violets': { dx: 0, dy: 30, r: 100, c: 'spectre' },
+  'racines-champi': { dx: 0, dy: 40, r: 80, c: 'spectre' },
+  'amplis-mousse': { dx: 0, dy: 70, r: 130, c: 'spectre' },
+  chaudron: { dx: 0, dy: 54, r: 110, c: 'spectre' },
+  'citrouilles-pile': { dx: 0, dy: 28, r: 120, c: 'feu' },
+  bougie: { dx: 0, dy: 54, r: 80, c: 'feu' },
+  globe: { dx: 0, dy: 100, r: 150, c: 'feu' },
+  pupitre: { dx: -20, dy: 86, r: 90, c: 'spectre' },
+  marmite: { dx: 0, dy: 84, r: 120, c: 'spectre' },
+  'cuve-cuivre': { dx: 4, dy: 82, r: 110, c: 'feu' },
+  'lampe-pont': { dx: 0, dy: 48, r: 140, c: 'feu' },
+  'tour-controle': { dx: 0, dy: 106, r: 130, c: 'feu' },
+  'maison-ballon': { dx: 0, dy: 20, r: 70, c: 'feu' },
   'bidon-feu': { dx: 0, dy: 54, r: 150, c: 'feu' },
 };
 
@@ -71,10 +87,12 @@ export interface Theme {
    * boucle tous les `boucle` pixels.
    */
   file?: { milieu: number; avant: number; boucle: number };
-  /** Au fond, la mer à la place du sol répété. */
-  mer?: boolean;
+  /** Au fond, la mer ou les nuages à la place du sol répété. */
+  fond?: 'mer' | 'nuages';
   /** Sous la montagne : le paysage disparaît, des lampes filent dans le noir. */
   tunnels?: { x: number; l: number }[];
+  /** Là où il fait nuit noire : on ne voit que ce qui est éclairé. */
+  nuits?: { x: number; l: number }[];
   /** `dessus` : hauteur dessinée au-dessus de la ligne où l'on marche. */
   sol: { nom: NomSprite; dessus: number };
   /**

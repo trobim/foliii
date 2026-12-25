@@ -145,6 +145,13 @@ export function dessinerFusil(
   else if (fusil === 'guitare') dessinerAccord(ctx, cx - 7, cy, 11, 0);
   else if (fusil === 'vapeur') dessinerVapeur(ctx, cx, cy, 6);
   else if (fusil === 'canon') poser(ctx, p, 'boulet-fer', cx, cy, { echelleX: 0.8, echelleY: 0.8 });
+  else if (fusil === 'fusees')
+    for (const dy of [-6, 0, 6])
+      poser(ctx, p, 'roquette', cx, cy + dy, { echelleX: 0.6, echelleY: 0.6 });
+  else if (fusil === 'conserve')
+    poser(ctx, p, 'soldat-ferme', cx, cy + 9, { echelleX: 0.45, echelleY: 0.45 });
+  else if (fusil === 'follets')
+    poser(ctx, p, 'flammeche', cx, cy, { echelleX: 0.8, echelleY: 0.8 });
   else if (fusil === 'couvercle') dessinerCouvercle(ctx, cx, cy, 6, 0);
   else
     for (const [couleur, l, h] of [

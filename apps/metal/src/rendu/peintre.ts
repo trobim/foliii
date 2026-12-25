@@ -3,16 +3,19 @@ import type { Bonus, Ennemi, Monde, Plateforme } from '../regles';
 import {
   ARME_TENUE,
   avantFlamme,
+  avantPresse,
   bouche,
   BARON,
   BROCOLOSSE,
   CAPITAINE,
   CHARBON,
+  CIME,
   CHAUFFEUR,
   COULEE,
   DRAISINE,
   ECROUS,
   ENNEMIS,
+  FANTOME,
   FLAMME,
   FRIGO,
   FUSILS,
@@ -23,6 +26,7 @@ import {
   LOCO,
   NAVET,
   porte,
+  PRESSE,
   ROI,
   SOL,
   STALACTITE,
@@ -41,6 +45,14 @@ import {
   dessinerVapeur,
 } from './fusils';
 import { dessinerMer } from './eau';
+import { dessinerCuve, dessinerPresse, dessinerSoupe, dessinerTapis } from './machines';
+import {
+  dessinerAvion,
+  dessinerLigne,
+  dessinerNuages,
+  dessinerSouffle,
+  dessinerVide,
+} from './nuages';
 import { Hud } from './hud';
 import { Particules } from './particules';
 import { POSES, POSES_BOSS } from './poses';
@@ -56,6 +68,10 @@ export class Peintre {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly lueur: HTMLCanvasElement;
   private readonly spectre: HTMLCanvasElement;
+  /** Un trou de lumière dans la nuit noire. */
+  private readonly trou = degrade(64, 64, 8, 32, 'rgba(0, 0, 0, 1)', 'rgba(0, 0, 0, 0)');
+  private voile: HTMLCanvasElement | null = null;
+  private t = 0;
   private readonly brume = nappe();
   private readonly hud: Hud;
   private readonly particules = new Particules();
@@ -134,6 +150,7 @@ export class Peintre {
 
   dessiner(m: Monde, avecHud = true): void {
     const { ctx, p } = this;
+    this.t = m.t;
     const l = this.toile.width;
     const sx = Math.round((Math.random() - 0.5) * this.secousse);
     const sy = Math.round((Math.random() - 0.5) * this.secousse);
@@ -157,7 +174,8 @@ export class Peintre {
       for (const o of decor.milieu)
         this.decor(o, tourner(o.x - cam * 0.5 - roule * milieu, boucle), 'loin', m.t);
     } else {
-      if (decor.mer) dessinerMer(ctx, 0, l, SOL - 34, m.t, cam * 0.5);
+      if (decor.fond === 'mer') dessinerMer(ctx, 0, l, SOL - 34, m.t, cam * 0.5);
+      else if (decor.fond) dessinerNuages(ctx, 0, l, SOL - 52, m.t, cam * 0.5);
       else this.repeter(decor.sol.nom, cam * 0.5 + 90, SOL - 25 - decor.sol.dessus, false, 'loin');
       for (const o of decor.milieu) this.decor(o, o.x - cam * 0.5, 'loin', m.t);
     }
@@ -178,14 +196,24 @@ export class Peintre {
     this.glace(m, cam);
     if (m.niveau.trou === 'wagons') this.trous(m, cam, roule);
     else if (m.niveau.trou === 'mer') this.bras(m, cam);
+    else if (m.niveau.trou === 'ciel') this.vide(m, cam);
     else this.boue(m, cam, decor.flaque);
+    this.tapis(m, cam);
+    this.ressorts(m, cam);
     this.flammes(m, cam);
     this.stalactites(m, cam, decor.pendu);
     this.action(m, cam, decor);
     ctx.restore();
     if (!m.niveau.trou) this.coulee(m, cam, sx);
+    this.nuit(m, cam, decor);
     this.vent(m);
     // 5. Les silhouettes toutes proches.
+    // En plein ciel, il n'y a rien pour les porter : elles s'effacent.
+    const { vol } = m.niveau;
+    const milieu = cam + l / 2;
+    ctx.globalAlpha = vol
+      ? Math.max(0, Math.min(1, Math.max(vol.de - 100 - milieu, milieu - vol.a) / 160))
+      : 1;
     for (const o of decor.avant)
       this.objet(
         o.nom,
@@ -194,6 +222,7 @@ export class Peintre {
           : o.x - cam * VITESSE_AVANT,
         HAUTEUR_VUE + taille(o.nom).h - 58,
       );
+    ctx.globalAlpha = 1;
     if (this.vignette) ctx.drawImage(this.vignette, 0, 0);
     if (this.flash > 0 && !this.calme) {
       ctx.fillStyle = `rgba(255, 236, 190, ${this.flash * 0.035})`;
@@ -266,6 +295,65 @@ export class Peintre {
     const r = lueur.r * (1 + Math.sin(t / 13 + o.x) * 0.05 + Math.sin(t / 5 + o.x) * 0.025);
     const cx = x + (retourne ? -lueur.dx : lueur.dx);
     this.eclairer(cx, y + dy - lueur.dy, r, lueur.c === 'spectre' ? this.spectre : this.lueur);
+  }
+
+  /** La nuit noire, percée par tout ce qui éclaire : le héros, les lampes, les tirs, les légumes. */
+  private nuit(m: Monde, cam: number, { nuits, proche }: Theme): void {
+    const l = this.toile.width;
+    const x = m.camera + l / 2;
+    const zone = nuits?.find((n) => x > n.x && x < n.x + n.l);
+    if (!zone) return;
+    // Au quart de la taille : c'est du flou, et c'est bien plus léger.
+    const voile = (this.voile ??= document.createElement('canvas'));
+    [voile.width, voile.height] = [Math.ceil(l / 4), HAUTEUR_VUE / 4];
+    const v = voile.getContext('2d')!;
+    v.fillStyle = 'rgba(3, 8, 20, 0.86)';
+    v.fillRect(0, 0, voile.width, voile.height);
+    v.globalCompositeOperation = 'destination-out';
+    const trouer = (px: number, y: number, r: number): void => {
+      v.drawImage(this.trou, (px - cam - r) / 4, (y - r) / 4, r / 2, r / 2);
+    };
+    trouer(m.joueur.x + m.joueur.dir * 40, m.joueur.y - 30, 170);
+    for (const o of proche) {
+      const lueur = LUEURS[o.nom];
+      if (lueur && visible(o.x, cam, l))
+        trouer(o.x + (o.retourne ? -lueur.dx : lueur.dx), o.y - lueur.dy, lueur.r * 0.8);
+    }
+    for (const r of m.ressorts) trouer(r.x, SOL - 30, 70);
+    for (const e of m.ennemis) if (e.etat !== 'enterre') trouer(e.x, e.y - 26, 62);
+    for (const t of m.tirs) trouer(t.x, t.y, 48);
+    for (const b of m.bonus) trouer(b.x, b.y - 12, 50);
+    this.ctx.globalAlpha = Math.min(1, (x - zone.x) / 160, (zone.x + zone.l - x) / 160);
+    this.ctx.drawImage(voile, 0, 0, voile.width * 4, HAUTEUR_VUE);
+    this.ctx.globalAlpha = 1;
+  }
+
+  /** Les tapis roulants et, au plafond, les presses qui attendent leur tour. */
+  private tapis(m: Monde, cam: number): void {
+    const l = this.toile.width;
+    for (const t of m.niveau.tapis ?? [])
+      if (t.x < cam + l && t.x + t.l > cam) dessinerTapis(this.ctx, this.p, t, m.t);
+    for (const { x, decalage } of m.niveau.presses ?? [])
+      if (visible(x, cam, l)) this.presse(x, avantPresse(m, { decalage }));
+  }
+
+  private presse(x: number, avant: number, descend = 0): void {
+    dessinerPresse(this.ctx, this.p, x, avant, descend);
+    if (avant > PRESSE.alerte || avant < 0) return;
+    this.repere(x, avant);
+    this.eclairer(x, SOL - 90, 90);
+  }
+
+  /** Les champignons ressorts : ils s'écrasent quand on retombe dessus. */
+  private ressorts(m: Monde, cam: number): void {
+    for (const r of m.ressorts) {
+      if (!visible(r.x, cam, this.toile.width)) continue;
+      const plat = r.t < 7;
+      this.eclairer(r.x, SOL - 26, 110 + Math.sin(m.t / 15 + r.x) * 8, this.spectre);
+      poser(this.ctx, this.p, plat ? 'rebond-ecrase' : 'rebond-champi', r.x, SOL + 3, {
+        echelleY: plat ? 1 : 1 + Math.sin(r.t / 2.4) * 0.22 * Math.max(0, 1 - r.t / 30),
+      });
+    }
   }
 
   /** Une nappe de brume qui dérive. */
@@ -427,6 +515,10 @@ export class Peintre {
     const { ctx } = this;
     for (const b of m.niveau.boue) {
       if (b.x > cam + this.toile.width || b.x + b.l < cam) continue;
+      if (m.niveau.lave === 'soupe') {
+        dessinerCuve(ctx, b, m.t);
+        continue;
+      }
       for (let i = 0; i < b.l; i += 4) {
         const epais = Math.min(1, Math.min(i, b.l - 4 - i) / 26);
         const h = Math.round(3 + epais * 9);
@@ -525,6 +617,19 @@ export class Peintre {
     }
   }
 
+  /** Le vide entre les ponts, et les bouches d'air qui aident à le passer. */
+  private vide(m: Monde, cam: number): void {
+    const l = this.toile.width;
+    for (const b of m.niveau.boue) {
+      if (b.x > cam + l + 20 || b.x + b.l < cam - 20) continue;
+      // Sous l'avion, le vide est bien plus large que l'écran.
+      const x = Math.max(b.x, cam - 60);
+      dessinerVide(this.ctx, { x, l: Math.min(b.x + b.l, cam + l + 60) - x }, m.t);
+    }
+    for (const x of m.niveau.souffles ?? [])
+      if (visible(x, cam, l)) dessinerSouffle(this.ctx, this.p, x, m.t);
+  }
+
   /** Un bras de mer entre deux navires : leurs flancs plongent dans l'eau. */
   private bras(m: Monde, cam: number): void {
     const { ctx } = this;
@@ -582,6 +687,18 @@ export class Peintre {
     ctx.fillRect(bord - 22, y - 8, 14, 16);
     ctx.fillStyle = '#fff6dc';
     ctx.fillRect(bord - 20, y - 6, 4, 4);
+  }
+
+  /** Le hurlement du fantôme : des arcs de son qui filent au-dessus des oreilles. */
+  private cri(x: number, y: number, t: number): void {
+    const { ctx } = this;
+    this.eclairer(x, y, 90, this.spectre);
+    for (let k = 0; k < 3; k++) {
+      const h = 11 + ((t + k * 5) % 8) - k * 2;
+      ctx.fillStyle = k ? '#8ae8ff' : '#f4ffff';
+      for (let i = -h; i <= h; i += 3)
+        ctx.fillRect(Math.round(x + k * 9 + (i * i) / 26 - 4), Math.round(y + i), 4, 3);
+    }
   }
 
   /** Le crochet du capitaine et sa chaîne, jusqu'à sa manche. */
@@ -714,6 +831,7 @@ export class Peintre {
       if (f.wagon && visible(f.x, cam, l)) {
         if (m.niveau.trou === 'mer')
           poser(ctx, p, decor.wagon, f.x + f.l / 2, f.y + 41 + Math.sin(m.t / 22) * 1.5);
+        else if (m.niveau.trou === 'ciel') poser(ctx, p, decor.wagon, f.x + f.l / 2, f.y + 28);
         else if (m.niveau.trou) this.chariot(f, decor.wagon);
         else poser(ctx, p, decor.wagon, f.x + f.l / 2, SOL + 5);
       }
@@ -736,8 +854,13 @@ export class Peintre {
       const y = b.y - 3 + Math.sin(b.t / 9) * 2;
       poser(ctx, p, b.type === 'carotte' ? 'carotte' : 'mais-dore', b.x, y);
     }
-    for (const e of m.ennemis) if (visible(e.x, cam, l)) this.ennemi(e, elanAuTrou(m, e));
+    for (const e of m.ennemis) {
+      if (e.type === 'haricot' && e.etat === 'elan')
+        dessinerLigne(ctx, e.x + e.dir * 40, e.dir > 0 ? cam + l : cam, e.y - 14, e.t);
+      if (visible(e.x, cam, l)) this.ennemi(e, elanAuTrou(m, e));
+    }
     this.heros(m);
+    if (m.niveau.vol) dessinerAvion(ctx, p, m.niveau.vol, m.joueur, m.t);
     for (const t of m.tirs) {
       if (t.type === 'mais') {
         const e = t.gros ? 1.9 : 1;
@@ -797,6 +920,38 @@ export class Peintre {
       } else if (t.type === 'charbon') {
         this.charbon(t.x, t.y, t.vx === 0 && t.y >= SOL - CHARBON.h, t.reste);
         if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'soupe') {
+        this.eclairer(t.x, t.y, 50, this.spectre);
+        dessinerSoupe(ctx, p, t, CHARBON.h);
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'fouet') {
+        this.eclairer(t.x, t.y, 34);
+        poser(ctx, p, 'fouet', t.x, t.y, { angle: t.reste * 0.35 });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'fusees') {
+        this.eclairer(t.x, t.y, 34);
+        const o = { angle: Math.atan2(t.vy, t.vx), echelleX: 0.75, echelleY: 0.75 };
+        poser(ctx, p, 'roquette', t.x, t.y, { ...o, teinte: 'blanc' });
+      } else if (t.type === 'cle') {
+        this.eclairer(t.x, t.y, 30);
+        poser(ctx, p, 'cle', t.x, t.y, { angle: t.reste * 0.35 });
+      } else if (t.type === 'bombe') {
+        this.eclairer(t.x, t.y, 34);
+        const angle = t.roule ? t.x / 11 : Math.sin(t.reste / 5) * 0.4;
+        poser(ctx, p, 'bombe-artichaut', t.x, t.y, { angle });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'presse') {
+        const avant = t.reste - PRESSE.pose - PRESSE.monte;
+        // Elle arrive de tout en haut, et y retourne.
+        const debut = Math.max(0, avant - PRESSE.chute - PRESSE.alerte + 24) * 8;
+        this.presse(t.x, avant, debut + Math.max(0, 20 - t.reste) * 8);
+      } else if (t.type === 'conserve') {
+        this.eclairer(t.x, t.y, 34);
+        // Autour de son milieu, et blanche comme tous nos tirs.
+        const angle = t.reste * 0.3;
+        const [dx, dy] = [-Math.sin(angle) * 10, Math.cos(angle) * 10];
+        const o = { angle, echelleX: 0.5, echelleY: 0.5, teinte: 'blanc' as const };
+        poser(ctx, p, 'soldat-ferme', t.x + dx, t.y + dy, o);
       } else if (t.type === 'tonneau')
         poser(ctx, p, 'tonneau', t.x, t.y, { angle: t.x / TONNEAU.r, teinte: 'normal' });
       else if (t.type === 'crochet') this.crochet(t.x, t.y, trouverBoss(m));
@@ -808,7 +963,19 @@ export class Peintre {
         if (!t.roule) this.eclairer(t.x, t.y, 30);
         poser(ctx, p, 'boulet-fer', t.x, t.y, { angle: t.x / 10 });
         if (t.cible !== undefined) this.repere(t.cible, m.t);
-      } else if (t.type === 'poutre') this.poutre(t.x, t.y, t.reste, cam + this.toile.width, m.t);
+      } else if (t.type === 'gousse') {
+        this.eclairer(t.x, t.y, 34, this.spectre);
+        poser(ctx, p, 'gousse', t.x, t.y, { angle: t.reste * 0.22 });
+        if (t.cible !== undefined) this.repere(t.cible, m.t);
+      } else if (t.type === 'flammeche' || t.type === 'follets') {
+        // Les nôtres sont blancs ; ceux des légumes, bleus, s'éteignent d'un tir.
+        this.eclairer(t.x, t.y, 60, this.spectre);
+        const e = 1 + Math.sin(t.reste / 3) * 0.12;
+        const o = { echelleX: t.ami ? 0.8 : e, echelleY: t.ami ? 0.8 : 1 / e };
+        const angle = Math.atan2(t.vy, t.vx) + Math.PI / 2;
+        poser(ctx, p, 'flammeche', t.x, t.y, { ...o, angle, teinte: t.ami ? 'blanc' : 'normal' });
+      } else if (t.type === 'cri') this.cri(t.x, t.y, t.reste);
+      else if (t.type === 'poutre') this.poutre(t.x, t.y, t.reste, cam + this.toile.width, m.t);
       else if (t.type === 'vapeur')
         dessinerVapeur(ctx, t.x, t.y, 5 + (1 - t.reste / FUSILS.vapeur.reste) * 13, t.reste);
       else if (t.type === 'flammes') this.langue(t.x, t.y, t.reste / FUSILS.flammes.reste);
@@ -1004,7 +1171,7 @@ export class Peintre {
     const j = m.joueur;
     const retourne = j.dir < 0;
     const nom = (pose: string): NomSprite => `${j.heros}-${pose}` as NomSprite;
-    this.ombre(j.x, 34, j.auSol ? j.y : SOL);
+    if (j.avion !== 1) this.ombre(j.x, 34, j.auSol ? j.y : SOL);
     if (j.ko) {
       poser(ctx, p, nom('ko'), j.x, j.y + 3, { retourne, angle: j.auSol ? 0 : -0.4 * j.dir });
       return;
@@ -1047,9 +1214,20 @@ export class Peintre {
     if (e.type === 'frigo') return this.frigo(e);
     if (e.type === 'roi') return this.roi(e);
     if (e.type === 'loco') return this.loco(e);
+    if (e.etat === 'enterre') {
+      // Rien ne dépasse, sauf un petit tas de terre qui frémit.
+      this.ctx.fillStyle = '#2c1a14';
+      this.ctx.fillRect(Math.round(e.x) - 14 + (e.t % 40 < 4 ? 1 : 0), SOL - 4, 28, 5);
+      this.ctx.fillStyle = '#5a3a26';
+      this.ctx.fillRect(Math.round(e.x) - 10 + (e.t % 40 < 4 ? 1 : 0), SOL - 6, 20, 3);
+      return;
+    }
+    if (e.type === 'fantome') return this.fantome(e);
     if (POSES_BOSS[e.type]) return this.boss(e, POSES_BOSS[e.type]!);
-    const vole = e.type === 'piment' || e.type === 'ail' || e.etat === 'balance';
-    this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= SOL - 112 && e.vy === 0 ? e.y : SOL);
+    const vole =
+      ['piment', 'ail', 'vampire', 'follet', 'batteur', 'haricot'].includes(e.type) ||
+      ['balance', 'parachute'].includes(e.etat);
+    this.ombre(e.x, vole ? 18 : 28, !vole && e.y >= CIME && e.vy === 0 ? e.y : SOL);
     let pose = Math.floor(e.t / (e.type === 'tomate' ? 5 : 8)) % 2 ? 'b' : 'a';
     const o: OptionsSprite = { retourne: e.dir < 0, teinte: e.touche > 3 ? 'blanc' : 'normal' };
     let x = e.x;
@@ -1057,6 +1235,12 @@ export class Peintre {
     if (monde2) {
       pose = monde2.pose;
       x += monde2.dx ?? 0;
+      saut -= monde2.dy ?? 0;
+      if (e.type === 'vampire' && e.etat === 'dort') {
+        // Pendue à une liane.
+        this.ctx.fillStyle = '#24381c';
+        this.ctx.fillRect(Math.round(e.x) - 1, 0, 3, e.y - ENNEMIS.vampire.h);
+      }
       if (e.etat === 'balance') this.corde(e);
     } else if (e.type === 'pois') pose = e.etat !== 'canon' ? 'a' : e.t > 26 ? 'attaque' : 'b';
     else if (e.type === 'oignon') pose = e.etat !== 'lance' ? 'a' : e.t > 32 ? 'attaque' : 'b';
@@ -1166,6 +1350,8 @@ export class Peintre {
     const visee = attaque && e.t < CAPITAINE.visee;
     const pose = poseDe(e, visee);
     this.ombre(e.x, ENNEMIS[e.type].l);
+    if (e.type === 'artichaut' && ['charge', 'tombe'].includes(e.etat) && e.ancre)
+      this.repere(e.ancre, e.t);
     const marche = e.etat === 'arrive' ? Math.abs(Math.sin(e.t / 9)) * 4 : 0;
     if (e.vie < e.vieMax / 2) this.eclairer(e.x, e.y - 60, 190 + Math.sin(e.t / 6) * 20);
     const x = e.x + (visee ? (e.t % 4 < 2 ? 1 : -1) : 0);
@@ -1177,6 +1363,35 @@ export class Peintre {
       echelleY: e.etat === 'attente' ? 1 + Math.sin(e.t / 11) * 0.014 : 1,
       teinte: e.touche > 3 ? 'pale' : 'normal',
     });
+  }
+
+  /** Il flotte, se voit au travers, et s'efface avant de tomber en boule. */
+  private fantome(e: Ennemi): void {
+    const { efface, suit } = FANTOME;
+    if (e.y < 0) {
+      // Son ombre suit le héros, puis se fige : c'est là qu'il va tomber.
+      const fige = e.etat === 'tombe' || e.t > efface + suit;
+      this.ombre(e.x, fige ? 96 : 50);
+      if (fige) this.repere(e.x, e.t);
+      return;
+    }
+    const visee = ['lance', 'rugit'].includes(e.etat) && e.t < FANTOME.visee;
+    const boule = e.etat === 'tombe' || e.etat === 'pose';
+    const flotte = boule ? 0 : Math.sin(this.t / 25) * 5 - 6;
+    let alpha = 0.92;
+    if (e.etat === 'saute') alpha *= 1 - e.t / efface;
+    if (e.etat === 'remonte') alpha *= Math.abs(e.t - FANTOME.revient / 2) / (FANTOME.revient / 2);
+    this.ombre(e.x, 84);
+    this.eclairer(e.x, e.y - 60, 230 * alpha, this.spectre);
+    this.ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    const nom = `fantome-${POSES_BOSS.fantome!(e, visee)}` as NomSprite;
+    const x = e.x + (visee ? (e.t % 4 < 2 ? 1 : -1) : 0);
+    poser(this.ctx, this.p, nom, x, e.y + 4 + flotte, {
+      retourne: true,
+      echelleY: e.etat === 'pose' && e.t < 10 ? 0.8 : 1,
+      teinte: e.touche > 3 ? 'pale' : 'normal',
+    });
+    this.ctx.globalAlpha = 1;
   }
 
   /** Un légume givré est pris dans un bloc, qui tremble avant de céder. */

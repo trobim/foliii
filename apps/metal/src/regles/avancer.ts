@@ -2,12 +2,15 @@ import {
   ARME,
   ARME_TENUE,
   AIDE_PLATEFORME,
+  AVION,
   AUBERGINE,
+  BATTEUR,
   BOITE_HEROS,
   BOUE,
   BOULET,
   BULBE,
   CHARBON,
+  CONSERVE,
   CAROTTE_TOUS_LES,
   CHUTE_MAX,
   DUREE_BONUS,
@@ -17,7 +20,10 @@ import {
   DUREE_FUSIL,
   ENNEMIS,
   FUSIL_TOUS_LES,
+  FUSEES,
   FUSILS,
+  FLAMMECHE,
+  FOLLETS,
   FRIGO,
   GEL,
   GLACE,
@@ -29,7 +35,9 @@ import {
   INVINCIBLE_APRES_COUP,
   LAVE,
   MAIS,
+  MIXEUR,
   MEMOIRE_SAUT,
+  NUAGE,
   ONDE,
   AIL,
   PIMENT,
@@ -37,6 +45,7 @@ import {
   STALACTITE,
   TONNEAU,
   POUTRE,
+  PRESSE,
   RAGE,
   TAMPON,
   VAPEUR,
@@ -52,7 +61,8 @@ import type { Fusil, TypeEnnemi } from './reglages';
 import { trouverBoss } from './boss';
 import { avancerEnnemi, boite, absent } from './ennemis';
 import { borner, bouche, cranArme, hasard } from './monde';
-import { avancerPieges, porte } from './pieges';
+import { enVol, piloter } from './vol';
+import { avancerPieges, ecraser, porte, tapisSous } from './pieges';
 import type { Bonus, Commande, Ennemi, Monde, Obstacle, Tir } from './types';
 
 /**
@@ -111,6 +121,13 @@ function avancerJoueur(m: Monde, c: Commande): void {
   if (j.descend > 0) j.descend--;
   j.depuisTir++;
 
+  if (enVol(m)) {
+    piloter(m, c);
+    agir(m, c);
+    return;
+  }
+  if (j.avion > 0) j.avion = j.avion < AVION.part ? j.avion + 1 : 0;
+
   const sens = (c.droite ? 1 : 0) - (c.gauche ? 1 : 0);
   const dansLaBoue =
     j.auSol && j.y >= SOL && m.niveau.boue.some((b) => j.x > b.x + 8 && j.x < b.x + b.l - 8);
@@ -122,14 +139,25 @@ function avancerJoueur(m: Monde, c: Commande): void {
   else if (Math.abs(j.vx) < 0.05) j.vx = 0;
   j.visee = viser(m, c, sens);
 
-  const ressort = m.niveau.lave ? LAVE : m.niveau.trou ? TAMPON : null;
+  const ressort = m.niveau.lave
+    ? LAVE
+    : m.niveau.trou === 'ciel'
+      ? NUAGE
+      : m.niveau.trou
+        ? TAMPON
+        : null;
   if (dansLaBoue && ressort) {
     blesser(m, 1, 0);
     j.vy = -ressort.rebond;
     j.auSol = false;
     j.enLair = TOLERANCE_BORD + 1;
     j.sautsFaits = 1;
-    const type = m.niveau.lave ? 'lave' : m.niveau.trou === 'mer' ? 'plouf' : 'tampon';
+    const { lave, trou } = m.niveau;
+    const type = lave
+      ? lave === 'soupe'
+        ? 'soupe'
+        : 'lave'
+      : ({ mer: 'plouf', ciel: 'nuage', wagons: 'tampon' } as const)[trou!];
     m.evenements.push({ type, x: j.x, y: SOL });
   }
   // La boue pique un peu quand on y traîne ; en ressortir remet le compteur à zéro.
@@ -144,7 +172,7 @@ function avancerJoueur(m: Monde, c: Commande): void {
   if (j.memoireSaut > 0) sauter(m, c);
 
   const avantX = j.x;
-  j.x += j.vx + m.vent;
+  j.x += j.vx + m.vent + (j.auSol && j.y >= SOL ? tapisSous(m, j.x) : 0);
   const surObstacle = (o: Obstacle): boolean => Math.abs(j.x - o.x) < (o.l + BOITE_HEROS.l) / 2 - 4;
   for (const o of m.obstacles)
     if (surObstacle(o) && j.y > SOL - o.h + 6) {
@@ -157,13 +185,20 @@ function avancerJoueur(m: Monde, c: Commande): void {
     }
   // Personne ne passe derrière un boss : il pousse le héros devant lui.
   const boss = trouverBoss(m);
-  const passe = !boss || boss.y !== SOL || ['perce', 'pose', 'saute', 'tombe'].includes(boss.etat);
+  const passe =
+    !boss || boss.y !== SOL || ['perce', 'pose', 'saute', 'tombe', 'remonte'].includes(boss.etat);
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
   // Il le repousse sans jamais le téléporter.
   const droite = Math.min(m.camera + m.largeurVue - 22, Math.max(limite, j.x - 7));
   j.x = borner(j.x, m.camera + 22, Math.max(m.camera + 22, droite));
   tomber(m);
+  agir(m, c);
+}
 
+/** Le tir et le solo, à pied comme en avion. */
+function agir(m: Monde, c: Commande): void {
+  const j = m.joueur;
+  const boss = trouverBoss(m);
   if (c.tir && j.attenteTir <= 0) tirer(m);
   // Le boss est sous terre ou dans les airs : le solo ne servirait à rien, on le garde.
   const perdu = boss !== undefined && absent(boss);
@@ -320,12 +355,19 @@ function tirer(m: Monde): void {
   });
 }
 
+/** Celles dont le tir retombe. */
+const CLOCHES: Partial<Record<Fusil, { gravite: number; elan: number }>> = {
+  bulbes: BULBE,
+  pioche: PIOCHE,
+  canon: BOULET,
+  conserve: CONSERVE,
+};
+
 /** Les armes ramassées tirent pareil avec les deux héros. */
 function tirerFusil(m: Monde, fusil: Fusil, x: number, y: number, angle: number): void {
   const { dir } = m.joueur;
   const { vitesse, reste, eventail } = FUSILS[fusil];
-  const cloche =
-    fusil === 'bulbes' ? BULBE : fusil === 'pioche' ? PIOCHE : fusil === 'canon' ? BOULET : null;
+  const cloche = CLOCHES[fusil];
   for (const ecart of eventail) {
     const a = angle + ecart + (fusil === 'flammes' ? (hasard(m) - 0.5) * 0.3 : 0);
     ajouterTir(m, {
@@ -348,7 +390,8 @@ const traverse = (type: Tir['type'] | Fusil): boolean =>
   type === 'pioche' ||
   type === 'guitare' ||
   type === 'vapeur' ||
-  type === 'canon';
+  type === 'canon' ||
+  type === 'conserve';
 
 function soloDeGuitare(m: Monde): void {
   const j = m.joueur;
@@ -392,7 +435,8 @@ function avancerNiveau(m: Monde): void {
   let but = Math.min(j.x - m.largeurVue * 0.38, niveau.longueur - m.largeurVue);
   const prochaine = niveau.arenes[m.arenesFaites];
   if (prochaine) but = Math.min(but, prochaine.x);
-  if (but > m.camera) m.camera += Math.min(6, (but - m.camera) * 0.12 + 0.05);
+  if (enVol(m)) m.camera = Math.min(m.camera + AVION.defile, niveau.longueur - m.largeurVue);
+  else if (but > m.camera) m.camera += Math.min(6, (but - m.camera) * 0.12 + 0.05);
   if (m.camera > but && but > m.camera - 0.1) m.camera = but;
 
   while (true) {
@@ -430,7 +474,9 @@ function avancerNiveau(m: Monde): void {
   const gauche = m.camera;
   arene.attendus = arene.attendus.filter((r) => {
     if (r.apres > arene.t) return true;
-    if (r.cote === 'ciel') {
+    if (r.cote === 'terre') {
+      ajouterEnnemi(m, r.type, gauche + (r.place ?? 0.5) * m.largeurVue);
+    } else if (r.cote === 'ciel') {
       ajouterEnnemi(m, r.type, gauche + (r.place ?? 0.5) * m.largeurVue, -20);
     } else {
       const x = r.cote === 'gauche' ? gauche - 24 : gauche + m.largeurVue + 24;
@@ -468,10 +514,18 @@ function aBattre(m: Monde, e: Ennemi): boolean {
 }
 
 export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: number): Ennemi {
-  const altitude = type === 'piment' ? PIMENT.altitude : type === 'ail' ? AIL.altitude : 0;
-  const y = hauteur ?? SOL - altitude;
+  const pend = type === 'ail' || type === 'vampire';
+  const altitude =
+    type === 'piment'
+      ? PIMENT.altitude
+      : type === 'batteur'
+        ? BATTEUR.altitude
+        : pend
+          ? AIL.altitude
+          : 0;
+  const y = hauteur ?? (type === 'para' ? -20 : SOL - altitude);
   // Accroché au plafond, l'ail dort ; envoyé en renfort, il est bien réveillé.
-  const dort = type === 'ail' && hauteur !== undefined && hauteur > 0;
+  const dort = pend && hauteur !== undefined && hauteur > 0;
   const e: Ennemi = {
     id: m.prochainId++,
     type,
@@ -485,11 +539,15 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
     etat:
       type === 'matelot'
         ? 'balance'
-        : dort
-          ? 'dort'
-          : type === 'pois' || type === 'oignon'
-            ? 'attente'
-            : 'marche',
+        : type === 'zombie'
+          ? 'enterre'
+          : type === 'para'
+            ? 'parachute'
+            : dort
+              ? 'dort'
+              : type === 'pois' || type === 'oignon'
+                ? 'attente'
+                : 'marche',
     t: 0,
     tour: 0,
     coups: 0,
@@ -503,16 +561,19 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
 
 // --- Dégâts aux légumes -------------------------------------------------------------------------
 
-/** Le frigo, porte ouverte : c'est le moment de tirer. */
-const portesOuvertes = (e: Ennemi): boolean =>
-  e.type === 'frigo' && (e.etat === 'aspire' || e.etat === 'lance');
+/** Le frigo, porte ouverte, et le mixeur sans couvercle : c'est le moment de tirer. */
+function ouvert(e: Ennemi): number {
+  if (e.etat !== 'aspire' && e.etat !== 'lance') return 1;
+  if (e.type === 'frigo') return FRIGO.porteOuverte;
+  return e.type === 'mixeur' ? MIXEUR.couvercleOuvert : 1;
+}
 
 export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void {
   if (e.vie <= 0 || absent(e)) return;
   const j = m.joueur;
   // Le héros est tombé : ses derniers tirs ne gagnent plus la partie à sa place.
   if (j.ko && ENNEMIS[e.type].boss) return;
-  e.vie -= portesOuvertes(e) ? degats * FRIGO.porteOuverte : degats;
+  e.vie -= degats * ouvert(e);
   e.touche = 6;
   if (rage && j.rage < RAGE.max) {
     j.rage = Math.min(RAGE.max, j.rage + degats * RAGE.parDegat);
@@ -525,7 +586,12 @@ export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void 
   if (ENNEMIS[e.type].boss) {
     m.fin = 1;
     m.tirs = [];
-    for (const autre of m.ennemis) if (autre !== e) frapper(m, autre, 999, false);
+    for (const autre of m.ennemis) {
+      if (autre === e) continue;
+      // Même ceux qui attendaient sous la terre.
+      if (autre.etat === 'enterre') autre.etat = 'marche';
+      frapper(m, autre, 999, false);
+    }
     m.evenements.push({ type: 'victoire' });
     return;
   }
@@ -597,9 +663,10 @@ function avancerBonus(m: Monde): void {
   const j = m.joueur;
   m.bonus = m.bonus.filter((b) => {
     b.t++;
-    b.vy += 0.25;
+    // En avion, le butin flotte : on a le temps d'aller le chercher.
+    b.vy = enVol(m) ? Math.min(0.5, b.vy + 0.25) : b.vy + 0.25;
     b.y = Math.min(SOL, b.y + b.vy);
-    b.x += b.vx;
+    b.x += b.vx + (b.y >= SOL ? tapisSous(m, b.x) : 0);
     b.vx *= b.y >= SOL ? 0.8 : 0.99;
     if (b.type === 'ecrou') {
       if (b.t > ECROUS.duree) return false;
@@ -646,7 +713,7 @@ function avancerTirs(m: Monde): void {
 }
 
 function avancerTir(m: Monde, t: Tir): boolean {
-  if (t.type === 'roquette') {
+  if (t.type === 'roquette' || t.type === 'fusees') {
     const v = Math.hypot(t.vx, t.vy);
     const k = Math.min(ROQUETTE.vitesseMax, v + ROQUETTE.acceleration) / v;
     t.vx *= k;
@@ -663,6 +730,10 @@ function avancerTir(m: Monde, t: Tir): boolean {
       blesser(m, 1, Math.sign(t.x - m.joueur.x) || 1);
     return t.reste > 0;
   }
+  if (t.type === 'presse') {
+    ecraser(m, t.x, --t.reste - PRESSE.pose - PRESSE.monte);
+    return t.reste > 0;
+  }
   if (t.type === 'poutre') return avancerPoutre(m, t);
   if (t.type === 'onde') t.y = SOL - 3;
   // Le couvercle revient, et retape au passage.
@@ -676,6 +747,12 @@ function avancerTir(m: Monde, t: Tir): boolean {
   if (t.type === 'crochet') {
     if (t.vx < 0 && t.x < m.camera + 26) t.vx *= -1;
     else if (t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 50) return false;
+  }
+  if (t.rappel) t.vx += t.rappel;
+  if (t.type === 'flammeche') tourner(t, m.joueur.x, m.joueur.y - 24, FLAMMECHE.virage);
+  if (t.type === 'follets') {
+    const cible = plusProche(m, t);
+    if (cible) tourner(t, cible.x, cible.y - ENNEMIS[cible.type].h / 2, FOLLETS.virage);
   }
   t.vy += t.g;
   t.x += t.vx;
@@ -692,7 +769,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const r = t.type === 'tonneau' ? TONNEAU.r : 9;
   if (t.roule && t.y >= SOL - r) {
     if (!t.ami && dansUnTrou()) {
-      m.evenements.push({ type: m.niveau.trou === 'mer' ? 'plouf' : 'impact', x: t.x, y: SOL });
+      const type = m.niveau.trou === 'mer' ? 'plouf' : 'impact';
+      m.evenements.push({ type, x: t.x, y: SOL });
       return false;
     }
     t.y = SOL - r;
@@ -703,13 +781,20 @@ function avancerTir(m: Monde, t: Tir): boolean {
     else if (t.type === 'stalactite')
       m.evenements.push({ type: 'casse', quoi: 'pierre', x: t.x, y: SOL - 8 });
     else if (traverse(t.type) && t.type !== 'pioche') {
+      if (t.type === 'conserve') {
+        t.y = SOL - 6;
+        t.vy = -CONSERVE.rebond;
+        return true;
+      }
       // Ils glissent au ras du sol au lieu de s'y enfoncer.
       t.y = SOL - 6;
       t.vy = 0;
       return true;
-    } else if (t.type === 'charbon') {
-      // Dans un trou entre deux wagons, il s'éteint sur la voie.
-      if (dansUnTrou()) return false;
+    } else if (t.type === 'charbon' || t.type === 'soupe') {
+      // Dans un trou entre deux wagons, il s'éteint sur la voie ; la soupe rejoint la soupe.
+      const dansLaSoupe =
+        m.niveau.lave === 'soupe' && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
+      if (dansUnTrou() || dansLaSoupe) return false;
       // Il reste à brûler là où il est tombé.
       m.evenements.push({ type: 'impact', x: t.x, y: SOL - 2 });
       Object.assign(t, { y: SOL - CHARBON.h, vx: 0, vy: 0, g: 0, reste: CHARBON.brule });
@@ -746,11 +831,12 @@ function avancerTir(m: Monde, t: Tir): boolean {
 
   if (t.ami) {
     for (const o of m.tirs) {
-      if (o.type !== 'tonneau' || !o.vie || o.vie <= 0) continue;
-      if (Math.hypot(t.x - o.x, t.y - o.y) > TONNEAU.r + 5 || t.touches?.includes(o.id)) continue;
+      if (o.ami || !o.vie || o.vie <= 0) continue;
+      const r = o.type === 'tonneau' ? TONNEAU.r : FLAMMECHE.r;
+      if (Math.hypot(t.x - o.x, t.y - o.y) > r + 5 || t.touches?.includes(o.id)) continue;
       o.vie -= force(t).degats;
       m.evenements.push({ type: 'impact', x: t.x, y: t.y });
-      if (o.vie <= 0) casserTonneau(m, o);
+      if (o.vie <= 0 && o.type === 'tonneau') casserTonneau(m, o);
       if (explose(t)) exploser(m, t);
       if (!t.touches) return false;
       t.touches.push(o.id);
@@ -764,6 +850,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
         if (t.touches.includes(e.id)) continue;
         t.touches.push(e.id);
         frapper(m, e, force(t).degats);
+        // La boîte repart en l'air vers le légume suivant.
+        if (t.type === 'conserve') t.vy = -CONSERVE.rebond * 0.8;
         if (t.type === 'vapeur' && !ENNEMIS[e.type].boss) e.x += Math.sign(t.vx) * VAPEUR.pousse;
         m.evenements.push({ type: 'impact', x: t.x, y: t.y });
         continue;
@@ -795,7 +883,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const touche =
     t.type === 'onde'
       ? toucheHeros(m, t.x, SOL - ONDE.h / 2, 12, ONDE.h / 2)
-      : t.type === 'charbon'
+      : t.type === 'charbon' || t.type === 'soupe'
         ? toucheHeros(m, t.x, t.y, CHARBON.l, CHARBON.h)
         : toucheHeros(m, t.x, t.y, rayon, rayon);
   if (touche) {
@@ -805,6 +893,26 @@ function avancerTir(m: Monde, t: Tir): boolean {
     return false;
   }
   return true;
+}
+
+/** Tourne la course d'un tir vers un point, d'au plus `virage` radians. */
+function tourner(t: Tir, x: number, y: number, virage: number): void {
+  const v = Math.hypot(t.vx, t.vy);
+  const a = Math.atan2(t.vy, t.vx);
+  const ecart = Math.atan2(y - t.y, x - t.x) - a;
+  const b = a + borner(Math.atan2(Math.sin(ecart), Math.cos(ecart)), -virage, virage);
+  t.vx = Math.cos(b) * v;
+  t.vy = Math.sin(b) * v;
+}
+
+function plusProche(m: Monde, t: Tir): Ennemi | undefined {
+  let [proche, d]: [Ennemi | undefined, number] = [undefined, FOLLETS.portee];
+  for (const e of m.ennemis) {
+    const l = Math.hypot(e.x - t.x, e.y - 20 - t.y);
+    const vu = e.x > m.camera && e.x < m.camera + m.largeurVue;
+    if (e.vie > 0 && !absent(e) && vu && l < d) [proche, d] = [e, l];
+  }
+  return proche;
 }
 
 function casserTonneau(m: Monde, t: Tir): void {
@@ -835,22 +943,33 @@ function avancerPoutre(m: Monde, t: Tir): boolean {
 /** Ce que fait un tir du héros, normal ou énorme. */
 function force(t: Tir): { degats: number; souffle: number; rayon: number } {
   if (t.type === 'roquette') return t.gros ? GROS_TIR.chocolat : ROQUETTE;
+  if (t.type === 'fusees') return { degats: FUSILS.fusees.degats, ...FUSEES };
   if (t.type === 'bulbe') return { degats: FUSILS.bulbes.degats, ...BULBE };
-  if (t.type === 'pois' || t.type === 'givre' || (t.type !== 'mais' && traverse(t.type)))
+  if (['pois', 'givre', 'follets'].includes(t.type) || (t.type !== 'mais' && traverse(t.type)))
     return { degats: FUSILS[t.type as Fusil].degats, souffle: 0, rayon: 0 };
   return { degats: t.gros ? GROS_TIR.popcorn.degats : MAIS.degats, souffle: 0, rayon: 0 };
 }
 
 /** Roquettes et bulbes du héros : une explosion qui n'abîme que les légumes. */
-const explose = (t: Tir): boolean => t.ami && (t.type === 'roquette' || t.type === 'bulbe');
+const explose = (t: Tir): boolean => t.ami && ['roquette', 'bulbe', 'fusees'].includes(t.type);
 
 const estBombe = (t: Tir): boolean =>
-  ['boulet', 'bulbe', 'fleuron', 'cube', 'echalote', 'meteore', 'boulet-fer'].includes(t.type);
+  [
+    'boulet',
+    'bulbe',
+    'fleuron',
+    'cube',
+    'echalote',
+    'meteore',
+    'boulet-fer',
+    'gousse',
+    'bombe',
+  ].includes(t.type);
 
-/** La chourave en boule renvoie tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
+/** La chourave en boule et l'oignon dans sa conserve renvoient tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
 function parer(m: Monde, e: Ennemi, t: Tir): boolean {
-  if (e.type === 'chourave') {
-    if (e.etat !== 'charge' || explose(t)) return false;
+  if (e.type === 'chourave' || e.type === 'soldat') {
+    if (e.etat !== (e.type === 'soldat' ? 'elan' : 'charge') || explose(t)) return false;
     m.evenements.push({ type: 'bouclier', x: t.x, y: t.y, casse: false });
     return true;
   }
