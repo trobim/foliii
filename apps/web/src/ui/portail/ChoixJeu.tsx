@@ -148,7 +148,7 @@ export function ChoixJeu({ joueur, onDeconnecter }: Props) {
           </div>
         )}
       </header>
-      <div className="portail-jeux">
+      <div className="portail-jeux" inert={depart}>
         {JEUX.map((jeu) => (
           <SceneJeu key={jeu.id} jeu={jeu} />
         ))}

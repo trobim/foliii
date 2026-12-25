@@ -236,6 +236,34 @@ test('la ferme sans compte renvoie à la connexion ; « Se déconnecter » derri
   await expect(connexion(page)).toBeVisible();
 });
 
+test('« Se déconnecter » avec une session expirée : ce qui attendait reste sur l’appareil', async ({
+  page,
+}) => {
+  await fauxServeur(page);
+  await dejaConnecte(page);
+  await page.goto('/');
+  await entrerDansLaFerme(page);
+  await page.goto('/');
+  // Une action jouée sans réseau attend encore, et le serveur ne reconnaît plus la session.
+  await page.evaluate(
+    ([compte, ferme]) => {
+      const c = JSON.parse(localStorage.getItem(compte!)!);
+      localStorage.setItem(compte!, JSON.stringify({ ...c, revision: 1, enAttente: true }));
+      const f = JSON.parse(localStorage.getItem(ferme!)!);
+      localStorage.setItem(ferme!, JSON.stringify({ ...f, pieces: 777 }));
+    },
+    [CLE_COMPTE, CLE_FERME],
+  );
+  await page.route('**/api/**', (route) =>
+    route.fulfill({ status: 401, json: { erreur: 'nonConnecte' } }),
+  );
+  await page.reload();
+  await seDeconnecter(page);
+  await expect(connexion(page)).toBeVisible();
+  const pieces = await page.evaluate((c) => JSON.parse(localStorage.getItem(c)!).pieces, CLE_FERME);
+  expect(pieces).toBe(777);
+});
+
 test('connexion et choix du jeu : pas de problème d’accessibilité grave', async ({ page }) => {
   const { default: AxeBuilder } = await import('@axe-core/playwright');
   const graves = async (zone: string) => {

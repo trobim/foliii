@@ -30,7 +30,6 @@ export interface CompteEcran {
   choisir: (garder: 'compte' | 'appareil') => Promise<void>;
   /** Envoie ce qui attend et note la réponse, avant de changer de page. */
   finir: () => Promise<void>;
-  sortir: (options?: { viderAppareil?: boolean }) => Promise<unknown>;
   /** Ferme à envoyer à la création d'un compte (neuve si elle appartient à un autre joueur). */
   fermePourNouveauCompte: () => Ferme;
   /** À appeler après chaque action du joueur (jamais pour un tic de l'horloge). */
@@ -141,7 +140,6 @@ export function useSynchro(
   );
   const choisir = useCallback<CompteEcran['choisir']>((g) => synchro.choisir(g), [synchro]);
   const finir = useCallback(() => synchro.finir(), [synchro]);
-  const sortir = useCallback<CompteEcran['sortir']>((o) => synchro.sortir(o), [synchro]);
   const fermePourNouveauCompte = useCallback(() => synchro.fermePourNouveauCompte(), [synchro]);
   const echanger = useCallback<CompteEcran['echanger']>((r) => synchro.echanger(r), [synchro]);
 
@@ -155,7 +153,6 @@ export function useSynchro(
     compteEntre,
     choisir,
     finir,
-    sortir,
     fermePourNouveauCompte,
     actionFaite,
     evenementHorloge,
