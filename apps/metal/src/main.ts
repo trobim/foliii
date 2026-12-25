@@ -226,7 +226,7 @@ function aller(vers: Ecran, enArriere = false): void {
     creation = { place: undefined };
   if (vers === 'titre' || vers === 'parties') creation = null;
   if (vers === 'titre' || (vers === 'parties' && !partie())) courante = parties.recente?.id ?? null;
-  const desRecords = ecran === 'records';
+  const depuisUneFenetre = ecran === 'records' || ecran === 'options';
   ecran = vers;
   document.documentElement.dataset.ecran = vers;
   for (const s of document.querySelectorAll<HTMLElement>('.ecran'))
@@ -241,8 +241,8 @@ function aller(vers: Ecran, enArriere = false): void {
     voirLeJour();
     const p = partie();
     if (!p) return aller('titre');
-    // Au retour des records, le niveau regardé reste choisi.
-    if (!desRecords) niveauVu = niveauEssai ?? niveauActuel(p);
+    // Au retour des records ou du menu, le niveau regardé reste choisi.
+    if (!depuisUneFenetre) niveauVu = niveauEssai ?? niveauActuel(p);
     mondeVu = mondeDe(niveauVu);
   }
   montrer();
@@ -250,7 +250,7 @@ function aller(vers: Ecran, enArriere = false): void {
     sons.jouerMusique(['pause', 'perdu', 'gagne'].includes(vers) ? null : 'potager');
   // Clavier et manette : le premier bouton est prêt, on valide tout de suite.
   const choisi = document.querySelector<HTMLElement>(
-    ':is(.carte, .records):not([hidden]) [aria-pressed=true]:enabled',
+    ':is(.carte, .records):not([hidden]) [aria-pressed=true]:enabled, .ecran:not([hidden]) [data-fait=reprendre]',
   );
   (choisi ?? boutons()[0])?.focus({ preventScroll: true });
   if (vers === 'titre' || vers === 'carte') version.arrivee();
@@ -644,7 +644,7 @@ window.addEventListener('online', () => void parties.synchroniser());
 window.addEventListener('blur', pause);
 window.addEventListener('gamepaddisconnected', pause);
 window.addEventListener('gamepadconnected', () => {
-  if (ecran === 'options') montrerOptions();
+  if (ecran === 'options' || ecran === 'pause') montrerOptions();
 });
 
 // Le dernier appareil touché décide des commandes affichées.
