@@ -2,22 +2,49 @@
   "contexte": "Assets for an original children's match-three game with handmade felt guinea pigs. Original design, no existing game's characters or logos. ",
   "rendus": [
     {
-      "id": "POP-L-jardin",
+      "id": "POP-L-ete",
       "ratio": "4:3",
       "taille": "2K",
       "references": [
-        "large-jardin.png"
+        "large-ete.png"
       ],
-      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: a spring vegetable garden: rows of radishes and lettuces, daisies, tulips, round bushes, low white fences, a wheelbarrow, small stones, soft grass. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
+      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: summer fields: golden wheat, hay bales, watermelon plants, strawberries, sunflowers without faces, poppies, a small beach by turquoise water where the water touches the edge. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
     },
     {
-      "id": "POP-L-neige",
+      "id": "POP-L-automne",
       "ratio": "4:3",
       "taille": "2K",
       "references": [
-        "large-neige.png"
+        "large-automne.png"
       ],
-      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: snowy ground: fir trees with snow, snow mounds, ice crystals, frozen puddles, blue frosted plants, blueberries. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
+      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: an autumn wood: orange and russet round trees, piles of fallen leaves, pumpkins, acorns, mushrooms, a small stream. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
+    },
+    {
+      "id": "POP-L-volcan",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large-volcan.png"
+      ],
+      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: warm terracotta volcanic hills: small craters, golden crystals, chilli pepper plants, popcorn, soft steam, warm stones. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
+    },
+    {
+      "id": "POP-L-jungle",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large-jungle.png"
+      ],
+      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: a lush jungle: big leaves, palm trees, ferns, giant purple mushrooms, pineapples, exotic flowers, vines, small pools. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
+    },
+    {
+      "id": "POP-L-espace",
+      "ratio": "4:3",
+      "taille": "2K",
+      "references": [
+        "large-espace.png"
+      ],
+      "texte": "OUTPAINTING. This is a wide canvas. The CENTRE is a finished vertical game map in a needle-felt toy style, seen from above, with a winding path. The two flat GREY areas on the left and on the right are empty and must be painted. Fill BOTH grey areas completely with more of the same needle-felt scenery, as if the camera had simply been wider: a purple felt night sky: ringed planets, stars, small floating islands with carrots, comets, soft nebula clouds. Same scale of objects, same camera angle, same soft light, same wool texture as the centre. Objects cut by the edge of the centre picture are completed naturally in the new areas. Where the world changes at the top and at the bottom of the centre picture, the ground of the new areas changes at the same height in the same way. NO path and no road in the new areas, only scenery. No mirror symmetry, no copy of the centre objects at the same height. The CENTRE stays EXACTLY identical: same objects at the same places, same framing, no zoom, no shift. No vertical line, no frame, no border, no grey left. No animals, no characters, no faces, no text, no interface."
     }
   ]
 }
