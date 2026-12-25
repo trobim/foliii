@@ -1,0 +1,65 @@
+{
+  "contexte": "Final in-game screenshot of 'Guinea Pig Foliii', an original cozy guinea pig game for players aged 10 to 13. World shown: the Snow world (Neige), EXACTLY the same place as the attached snowy forest game capture: an endless flat floor of soft white-lilac snow tiles (very subtle checkered pattern), an endless forest of rounded, plump, tiered felt fir trees in teal green with small caps of snow, row after row, fading very gradually into pale lilac-grey pastel mist toward the top of the image. It is NOT a floating island: no island edge, no sky, no void. Art style: soft needle-felt plush toy diorama, matte, very rounded chunky shapes, no sharp edges, no facets, pastel colours, soft peach light, soft contact shadows. Popcorn = the attached white fuzzy felt guinea pig, a round loaf with blue-grey patches on top of the head and around the eyes, pinkish ears. A Givre = a wild guinea pig, same round felt loaf shape, icy pastel-blue coat with tiny embroidered white snowflakes. Guinea pigs walk on their four tiny feet, wear no clothes, never stand upright. No smileys or emojis above the guinea pigs, no weapons, nobody hurt, no real brand, no logo. Interface: minimal, plump rounded cream shapes, warm brown rounded font. Only the text quoted in the prompt may appear, spelled exactly; no other text, no permanent panels.",
+  "rendus": [
+    {
+      "id": "AVENTURE-1-pistes",
+      "ratio": "9:16",
+      "references": [
+        "neige-foret-telephone.png",
+        "style-popcorn.png",
+        "givre.png"
+      ],
+      "texte": "STEP 1, FOLLOW THE TRACKS. Phone portrait, three-quarter top-down camera, closer than the capture. Popcorn stands in the snowy clearing at the bottom centre, seen from behind, nose sniffing the snow. Three separate trails of small guinea pig footprints start from Popcorn and go in three clearly different directions between the fir trees: left, middle, right. The RIGHT trail is fresh: deep crisp prints with a faint icy-blue sparkle, and far along it a small tuft of blue wool is caught on a low branch. The LEFT and MIDDLE trails are old: shallow prints half filled with new snow; the middle one simply stops in front of a round snow mound. No Givre is visible anywhere. At the top a single small cream pill with the text 'Quelle piste est fraîche ?'."
+    },
+    {
+      "id": "AVENTURE-2A-de-sapin-en-sapin",
+      "ratio": "9:16",
+      "references": [
+        "neige-foret-telephone.png",
+        "style-popcorn.png",
+        "givre.png"
+      ],
+      "texte": "STEP 2, SNEAK UP, version A 'from tree to tree'. Phone portrait, high three-quarter top-down camera over a snowy glade so the whole route is readable. At the bottom left Popcorn hides behind a plump fir tree, peeking out. At the top right ONE Givre sits and looks toward the left; a soft translucent pale-yellow fan-shaped patch of light on the snow in front of its face shows the area it can see. Between them four isolated fir trees and one snow mound are possible hiding places, each with a soft glowing cream ring on the snow at its base; a dotted trail of small cream dots goes from Popcorn to the next hiding tree, avoiding the yellow fan. Exactly one Popcorn and one Givre. No text."
+    },
+    {
+      "id": "AVENTURE-2B-un-deux-trois",
+      "ratio": "9:16",
+      "references": [
+        "neige-foret-telephone.png",
+        "style-popcorn.png",
+        "givre.png"
+      ],
+      "texte": "STEP 2, SNEAK UP, version B 'freeze when it turns around'. Phone portrait, low camera behind Popcorn, looking straight ahead along a snowy path between fir trees. In the foreground at the bottom, Popcorn seen from behind, large, frozen in mid-step and half hidden by a fir tree. In the middle distance ONE Givre has just turned its head back over its shoulder toward us, ears straight up, suspicious but cute. Fresh paw prints on the path between them. At the very bottom centre one big plump round cream button with a paw icon, and under it the text 'Maintiens pour avancer'. At the top a thin rounded progress bar with a small paw marker about two thirds of the way to a small blue snowflake. Exactly one Popcorn and one Givre."
+    },
+    {
+      "id": "AVENTURE-3-bon-moment",
+      "ratio": "9:16",
+      "references": [
+        "neige-foret-telephone.png",
+        "givre.png",
+        "style-popcorn.png"
+      ],
+      "texte": "STEP 3, CATCH THE RIGHT MOMENT. Phone portrait, close three-quarter view in a small glade of the snowy forest. ONE Givre sits in the centre, large, curious, facing us, both ears perked straight up. Around it on the snow lies a large flat ring: a thick pale cream circle with one clearly highlighted mint-green arc covering about a fifth of it, and one small round white snowball marker that travels along the circle and is now just entering the green arc. Above the Givre a small rounded cream pill with a row of exactly 5 snowflakes, the first 3 bright blue, the last 2 pale grey. At the bottom centre one single big round plump cream button with a green lettuce leaf icon, under it the text 'Offrir'. No other buttons."
+    },
+    {
+      "id": "AVENTURE-4-glissade-poupi",
+      "ratio": "9:16",
+      "references": [
+        "neige-foret-telephone.png",
+        "poupi.png",
+        "style-popcorn.png"
+      ],
+      "texte": "FINAL CHALLENGE, POUPI'S ICE SLIDE RACE. Phone portrait, camera behind and slightly above the racers, dynamic but soft. Inside a large glowing ice cave with rounded pale-blue felt and glass walls, a wide smooth ice slide with three lanes goes down and away from us in a gentle curve toward a bright exit where the snowy fir forest appears. In the foreground Popcorn slides on its belly, seen from behind. Just ahead in the next lane slides Poupi (the attached white guinea pig with soft light-brown patches on head and back and tiny pale-blue snowflakes), looking back playfully. Obstacles ahead: a gap in the ice with a rounded snow ramp before it, plump rounded blunt icicles hanging down with a soft round shadow under them, one low snow mound. A few golden-green hay tufts float as bonuses. At the top a thin rounded progress bar with two small round portraits, Popcorn and Poupi, and a small flag at the end. No text. Exactly two guinea pigs."
+    },
+    {
+      "id": "AVENTURE-2A-tablette",
+      "ratio": "4:3",
+      "references": [
+        "neige-foret-tablette.png",
+        "style-popcorn.png",
+        "givre.png"
+      ],
+      "texte": "STEP 2, SNEAK UP, version A 'from tree to tree', tablet landscape. High three-quarter top-down camera over a snowy glade surrounded by the endless misty forest, the whole route readable. At the lower left Popcorn hides behind a plump fir tree, peeking out. At the upper right ONE Givre sits and looks toward the left; a soft translucent pale-yellow fan-shaped patch of light on the snow in front of its face shows the area it can see. Between them five isolated fir trees and one snow mound are hiding places, each with a soft glowing cream ring on the snow at its base; a dotted trail of small cream dots goes from Popcorn to the next hiding tree, avoiding the yellow fan. Exactly one Popcorn and one Givre. No portal, no igloo, no text."
+    }
+  ]
+}
