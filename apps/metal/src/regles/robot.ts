@@ -1,7 +1,9 @@
 import { trouverBoss } from './boss';
 import { avantFlamme, avantPresse, sousPresse, tapisSous } from './pieges';
 import { enBoule, rayon } from './legumesEspace';
-import { COMMANDANT, ENNEMIS, PINCE, PRESSE, REINE, SOL } from './reglages';
+import { morsure } from './bossEnPlus';
+import { phare } from './bossNeon';
+import { ATTAQUES, COMMANDANT, COU, ENNEMIS, MURENE, PINCE, PRESSE, REINE, SOL } from './reglages';
 import { enVol } from './vol';
 import type { Commande, Monde } from './types';
 import { RIEN } from './types';
@@ -93,10 +95,26 @@ export function robot(m: Monde): Commande {
   }
   const boss = trouverBoss(m);
   // Le Roi Crabe va retomber sur nous : on file.
-  if (boss?.type === 'pince' && boss.etat === 'bond') {
+  if (
+    boss &&
+    ['pince', 'rhubarbe', 'baleine', 'sumo', 'robochou'].includes(boss.type) &&
+    boss.etat === 'bond'
+  ) {
     const la = boss.x + boss.vx * (PINCE.vol - boss.t);
     if (Math.abs(la - j.x) < 100) {
-      c.droite = j.x < m.camera + 120 || (j.x > la && j.x < m.camera + m.largeurVue - 60);
+      const coin = la - m.camera < 112;
+      c.droite = (coin && j.x > la - 40) || (j.x > la && j.x < m.camera + m.largeurVue - 60);
+      c.gauche = !c.droite;
+    }
+  }
+  // Il se tasse pour bondir : on ne reste pas collé à lui.
+  if (
+    boss &&
+    ['rhubarbe', 'baleine', 'sumo', 'robochou'].includes(boss.type) &&
+    boss.etat === 'elan'
+  ) {
+    if (Math.abs(boss.x - j.x) < 90) {
+      c.droite = j.x < m.camera + 90 || (j.x > boss.x && j.x < m.camera + m.largeurVue - 60);
       c.gauche = !c.droite;
     }
   }
@@ -105,6 +123,31 @@ export function robot(m: Monde): Commande {
     c.bas = false;
     if (boss.y > SOL - 90) c.saut = m.t % 6 === 0;
     else c.saut = false;
+  }
+  if (boss?.type === 'baudroie' && boss.etat === 'charge' && boss.t > ATTAQUES.suit) {
+    c.bas = false;
+    c.saut = boss.y > SOL - 90 && m.t % 6 === 0;
+  }
+  // L'Hélichou passe au ras des têtes : on garde les pattes par terre, et on sort de sa lumière.
+  if (boss?.type === 'helichou' && boss.etat === 'charge' && boss.t > ATTAQUES.suit) c.saut = false;
+  const rond = boss && phare(boss);
+  const pend = boss?.type === 'araignee' && ['saute', 'tombe'].includes(boss.etat) ? boss.x : null;
+  const fuir = rond?.fige ? rond.x : pend;
+  if (fuir !== null && Math.abs(fuir - j.x) < (pend === null ? 56 : 84)) {
+    c.droite = j.x < m.camera + 70 || (j.x > fuir && j.x < m.camera + m.largeurVue - 90);
+    c.gauche = !c.droite;
+  }
+  // La murène vise : en bas on nage au-dessus, en haut on reste au fond.
+  const ligne = boss && morsure(m, boss);
+  if (ligne) {
+    c.bas = false;
+    if (ligne.y < SOL - 50) c.saut = false;
+    else if (boss.t > MURENE.signal - 16) c.saut = m.t % 6 === 0;
+  }
+  // Le cou du Diplo va s'abattre : on recule.
+  if (boss?.type === 'diplo' && boss.etat === 'frappe' && boss.x - j.x < COU.loin + 24) {
+    c.gauche = true;
+    c.droite = false;
   }
   // La Reine Ptéro a pris sa ligne : on saute par-dessus au dernier moment, ou on reste en bas.
   if (boss?.type === 'reine' && boss.etat === 'charge' && boss.t > REINE.suit) {
@@ -131,11 +174,14 @@ export function robot(m: Monde): Commande {
     if (t.ami) continue;
     const dans = (t.x - j.x) / -t.vx;
     if (t.cible !== undefined) {
-      if ((t.vy > 1 || t.type === 'geyser') && Math.abs(t.cible - j.x) < 42) {
+      if (
+        (t.vy > 1 || t.type === 'geyser' || t.type === 'faisceau') &&
+        Math.abs(t.cible - j.x) < 42
+      ) {
         c.droite = t.cible <= j.x;
         c.gauche = !c.droite;
       }
-    } else if (['charbon', 'soupe', 'vinaigre'].includes(t.type)) {
+    } else if (['charbon', 'soupe', 'vinaigre', 'goudron'].includes(t.type)) {
       // Un charbon qui brûle par terre, sur le chemin.
       const devant = (t.x - j.x) * (c.droite ? 1 : c.gauche ? -1 : 0);
       if (devant > 0 && devant < 46) saute();

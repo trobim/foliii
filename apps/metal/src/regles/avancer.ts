@@ -1,4 +1,5 @@
 import {
+  ATTAQUES,
   ARME,
   AIDE_PLATEFORME,
   AVION,
@@ -31,6 +32,10 @@ import {
   KRAKEN,
   TENTACULE,
   TORPILLE,
+  EMEUTIER,
+  FAISCEAU,
+  MISSILE,
+  ROULANT,
   MONTURE,
   PTERO,
   ROCHER,
@@ -90,6 +95,7 @@ import {
   tenue,
 } from './monde';
 import { enSelle, galoper } from './legumesDinos';
+import { grandOuvert } from './bossEnPlus';
 import { enBoule } from './legumesEspace';
 import { sauterMine } from './legumesMer';
 import { enVol, piloter } from './vol';
@@ -259,10 +265,12 @@ function avancerJoueur(m: Monde, c: Commande): void {
   const passe =
     !boss ||
     enBoule(boss) ||
-    (boss.y !== SOL && !['empereur', 'commandant', 'reine'].includes(boss.type)) ||
+    (boss.y !== SOL && !['empereur', 'commandant', 'reine', 'baudroie'].includes(boss.type)) ||
     // Le Commandant passe au-dessus, ou fonce : on file dessous ou dessus.
-    (['commandant', 'reine'].includes(boss.type) &&
+    (['commandant', 'reine', 'baudroie'].includes(boss.type) &&
       ['lance', 'charge', 'recule'].includes(boss.etat)) ||
+    // Le maître ninja passe dans notre dos : on se retourne sur place.
+    (boss.type === 'sensei' && boss.etat === 'disparait') ||
     ['perce', 'pose', 'saute', 'tombe', 'remonte'].includes(boss.etat);
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
   // Il le repousse sans jamais le téléporter.
@@ -733,7 +741,6 @@ function avancerNiveau(m: Monde): void {
   m.arene = null;
   m.arenesFaites++;
   if (m.arenesFaites < niveau.arenes.length) m.evenements.push({ type: 'avance' });
-  // Pas de boss au bout : la cage s'ouvre, et le niveau est gagné.
   else finirNiveau(m);
 }
 
@@ -824,7 +831,9 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
     tour: 0,
     coups: 0,
     touche: 0,
-    bouclier: type === 'aubergine' ? AUBERGINE.bouclier : type === 'glacon' ? GLACON.glace : 0,
+    bouclier:
+      { aubergine: AUBERGINE, emeutier: EMEUTIER }[type as 'aubergine']?.bouclier ??
+      (type === 'glacon' ? GLACON.glace : 0),
     gele: 0,
     pose: false,
     feu: 0,
@@ -837,6 +846,7 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
 
 /** Le frigo, porte ouverte, le mixeur sans couvercle et le chou qui a le tournis : c'est le moment de tirer. */
 function ouvert(e: Ennemi): number {
+  if (grandOuvert(e)) return ATTAQUES.ouvert;
   if (e.type === 'empereur') return e.etat === 'pose' ? EMPEREUR.tournisMal : 1;
   if (e.etat !== 'aspire' && e.etat !== 'lance') return 1;
   if (e.type === 'frigo') return FRIGO.porteOuverte;
@@ -975,7 +985,14 @@ function avancerBonus(m: Monde): void {
 // --- Les tirs -----------------------------------------------------------------------------------
 
 /** Ceux dont la durée est réglée au pas près : ils gardent leur allure. */
-const REGLES: readonly Tir['type'][] = ['geyser', 'tentacule', 'presse', 'poutre', 'stalactite'];
+const REGLES: readonly Tir['type'][] = [
+  'geyser',
+  'tentacule',
+  'presse',
+  'poutre',
+  'stalactite',
+  'faisceau',
+];
 
 export function ajouterTir(m: Monde, tir: Omit<Tir, 'id'>): void {
   const t: Tir = { id: m.prochainId++, ...tir };
@@ -1007,8 +1024,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
     t.vx *= k;
     t.vy *= k;
   }
-  if (t.type === 'geyser' || t.type === 'tentacule') {
-    const { duree, l, h } = t.type === 'geyser' ? GEYSER : TENTACULE;
+  if (t.type === 'geyser' || t.type === 'tentacule' || t.type === 'faisceau') {
+    const { duree, l, h } = { geyser: GEYSER, tentacule: TENTACULE, faisceau: PISTE }[t.type];
     t.reste--;
     if (t.reste === duree) m.evenements.push({ type: 'tirEnnemi', quoi: t.type, x: t.x, y: SOL });
     if (t.reste <= duree && toucheHeros(m, t.x, SOL - h / 2, l / 2 - 3, h / 2))
@@ -1034,9 +1051,17 @@ function avancerTir(m: Monde, t: Tir): boolean {
     else if (t.vx > 0 && t.x > (trouverBoss(m)?.x ?? 0) - 50) return false;
   }
   if (t.rappel) t.vx += t.rappel;
+  // L'ancre du capitaine rentre au bout de sa chaîne.
+  if (
+    (t.type === 'ancre' || t.type === 'vinyle') &&
+    t.vx > 0 &&
+    t.x > (trouverBoss(m)?.x ?? 0) - 50
+  )
+    return false;
   if (t.type === 'flammeche') tourner(t, m.joueur.x, m.joueur.y - 24, FLAMMECHE.virage);
   if (t.type === 'orbe') tourner(t, m.joueur.x, m.joueur.y - 24, ORBE.virage);
   if (t.type === 'torpille') tourner(t, m.joueur.x, m.joueur.y - 24, TORPILLE.virage);
+  if (t.type === 'missile') tourner(t, m.joueur.x, m.joueur.y - 24, MISSILE.virage);
   if (t.type === 'follets') {
     const cible = plusProche(m, t);
     if (cible) tourner(t, cible.x, cible.y - ENNEMIS[cible.type].h / 2, FOLLETS.virage);
@@ -1053,7 +1078,8 @@ function avancerTir(m: Monde, t: Tir): boolean {
 
   const dansUnTrou = (): boolean =>
     m.niveau.trou !== undefined && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
-  const r = t.type === 'tonneau' ? TONNEAU.r : t.type === 'rocher' ? ROCHER.r : 9;
+  const r =
+    t.type === 'tonneau' ? TONNEAU.r : t.type === 'rocher' ? ROCHER.r : roulant(t) ? ROULANT.r : 9;
   if (t.roule && t.y >= SOL - r) {
     if (!t.ami && dansUnTrou()) {
       const type = m.niveau.trou === 'mer' ? 'plouf' : 'impact';
@@ -1061,7 +1087,14 @@ function avancerTir(m: Monde, t: Tir): boolean {
       return false;
     }
     t.y = SOL - r;
-    t.vy = t.type === 'feu' ? -ROI.rebond : t.vy > 1.2 ? -t.vy * 0.35 : 0;
+    t.vy =
+      t.type === 'feu'
+        ? -ROI.rebond
+        : t.type === 'pneu' && t.gros
+          ? -ROULANT.rebond
+          : t.vy > 1.2
+            ? -t.vy * 0.35
+            : 0;
   }
   if (t.y >= SOL - 2) {
     if (explose(t)) exploser(m, t);
@@ -1077,7 +1110,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       t.y = SOL - 6;
       t.vy = 0;
       return true;
-    } else if (t.type === 'charbon' || t.type === 'soupe' || t.type === 'vinaigre') {
+    } else if (['charbon', 'soupe', 'vinaigre', 'goudron'].includes(t.type)) {
       // Dans un trou entre deux wagons, il s'éteint sur la voie ; la soupe rejoint la soupe.
       const dansLaSoupe =
         m.niveau.lave === 'soupe' && m.niveau.boue.some((b) => t.x > b.x && t.x < b.x + b.l);
@@ -1098,7 +1131,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
       if (t.reste % 6 === 0) abimer(m, o, force(t).degats);
       continue;
     }
-    if (t.type === 'crochet') continue;
+    if (t.type === 'crochet' || t.type === 'ancre' || t.type === 'vinyle') continue;
     if (t.type === 'tonneau') {
       abimer(m, o, 99);
       casserTonneau(m, t);
@@ -1172,13 +1205,15 @@ function avancerTir(m: Monde, t: Tir): boolean {
   const rayon =
     t.type === 'tonneau' || t.type === 'rocher'
       ? TONNEAU.r - 2
-      : bombe || t.type === 'crochet'
-        ? 8
-        : 4;
+      : roulant(t)
+        ? ROULANT.r - 3
+        : bombe || t.type === 'crochet' || t.type === 'ancre'
+          ? 8
+          : 4;
   const touche =
     t.type === 'onde'
       ? toucheHeros(m, t.x, SOL - ONDE.h / 2, 12, ONDE.h / 2)
-      : t.type === 'charbon' || t.type === 'soupe' || t.type === 'vinaigre'
+      : ['charbon', 'soupe', 'vinaigre', 'goudron'].includes(t.type)
         ? toucheHeros(m, t.x, t.y, CHARBON.l, CHARBON.h)
         : toucheHeros(m, t.x, t.y, rayon, rayon);
   if (touche) {
@@ -1273,7 +1308,17 @@ const estBombe = (t: Tir): boolean =>
     'crachat',
     'pointe',
     'cornichon',
+    'pousse',
+    'missile',
+    'boulon',
+    'petit-roulant',
+    'pneu',
   ].includes(t.type);
+
+/** Les pois du métro et les pneus du dragster. */
+const roulant = (t: Tir): boolean => t.type === 'petit-roulant' || t.type === 'pneu';
+/** Un projecteur éclaire du plafond jusqu'au sol. */
+const PISTE = { duree: FAISCEAU.duree, l: FAISCEAU.l, h: SOL };
 
 /** La chourave en boule et l'oignon dans sa conserve renvoient tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
 function parer(m: Monde, e: Ennemi, t: Tir): boolean {
@@ -1286,7 +1331,9 @@ function parer(m: Monde, e: Ennemi, t: Tir): boolean {
     m.evenements.push({ type: 'bouclier', x: t.x, y: t.y, casse: false });
     return true;
   }
+  // L'agent essoufflé baisse son bouclier.
   if (e.bouclier <= 0 || e.etat === 'frappe') return false;
+  if (e.type === 'emeutier' && e.etat === 'attente') return false;
   // La glace entoure le pois de tous les côtés ; le couvercle n'arrête que de face.
   if (e.type !== 'glacon' && (t.vx * e.dir >= -1 || t.y < e.y - ENNEMIS[e.type].h + 4))
     return false;

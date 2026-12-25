@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NIVEAUX_METAL } from '@foliii/protocol';
 import { ajouterEnnemi } from '../regles/avancer';
-import { aUnBoss, avancer, creerMonde, ENNEMIS, NIVEAUX, RIEN, type TypeEnnemi } from '../regles';
+import { avancer, creerMonde, ENNEMIS, NIVEAUX, RIEN, type TypeEnnemi } from '../regles';
 import commune from './atlas.json';
 import dinos from './dinos.json';
 import espace from './espace.json';
@@ -10,6 +10,7 @@ import frigo from './frigo.json';
 import grotte from './grotte.json';
 import marais from './marais.json';
 import mer from './mer.json';
+import neon from './neon.json';
 import pirates from './pirates.json';
 import serre from './serre.json';
 import train from './train.json';
@@ -52,6 +53,7 @@ describe('les dessins d’un niveau', () => {
       espace,
       mer,
       dinos,
+      neon,
     ].flatMap((f) => Object.keys(f));
     expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
   });
@@ -71,43 +73,41 @@ describe('les dessins d’un niveau', () => {
     expect(noms.filter((n) => !chargees.has(feuilleDe(n)))).toEqual([]);
   });
 
-  it.each(SORTIS.filter(aUnBoss))(
-    '%s : les renforts du boss furieux sont chargés aussi',
-    (niveau) => {
-      const m = creerMonde('popcorn', { niveau: NIVEAUX[niveau]! });
-      const boss = NIVEAUX[niveau]!.arenes.at(-1)!.vagues.flat()[0]!.type;
-      m.apparitionsFaites = 999;
-      m.arenesFaites = 999;
-      const e = ajouterEnnemi(m, boss, m.largeurVue - 80);
-      e.etat = 'attente';
-      e.vie = e.vieMax * 0.4;
-      const vus = new Set<TypeEnnemi>();
-      for (let i = 0; i < 3000; i++) {
-        m.joueur.invincible = 99;
-        avancer(m, RIEN);
-        for (const x of m.ennemis) vus.add(x.type);
-        m.ennemis = m.ennemis.filter((x) => ENNEMIS[x.type].boss);
-      }
-      expect(vus.size).toBeGreaterThan(1);
-      const chargees = feuillesDe(niveau);
-      for (const type of vus) {
-        const nom = Object.keys({
-          ...commune,
-          ...serre,
-          ...grotte,
-          ...frigo,
-          ...volcan,
-          ...train,
-          ...pirates,
-          ...marais,
-          ...usine,
-          ...forteresse,
-          ...espace,
-          ...mer,
-          ...dinos,
-        }).find((n) => n.startsWith(`${type}-`));
-        expect(chargees).toContain(feuilleDe(nom as NomSprite));
-      }
-    },
-  );
+  it.each(SORTIS)('%s : les renforts du boss furieux sont chargés aussi', (niveau) => {
+    const m = creerMonde('popcorn', { niveau: NIVEAUX[niveau]! });
+    const boss = NIVEAUX[niveau]!.arenes.at(-1)!.vagues.flat()[0]!.type;
+    m.apparitionsFaites = 999;
+    m.arenesFaites = 999;
+    const e = ajouterEnnemi(m, boss, m.largeurVue - 80);
+    e.etat = 'attente';
+    e.vie = e.vieMax * 0.4;
+    const vus = new Set<TypeEnnemi>();
+    for (let i = 0; i < 3000; i++) {
+      m.joueur.invincible = 99;
+      avancer(m, RIEN);
+      for (const x of m.ennemis) vus.add(x.type);
+      m.ennemis = m.ennemis.filter((x) => ENNEMIS[x.type].boss);
+    }
+    expect(vus.size).toBeGreaterThan(1);
+    const chargees = feuillesDe(niveau);
+    for (const type of vus) {
+      const nom = Object.keys({
+        ...commune,
+        ...serre,
+        ...grotte,
+        ...frigo,
+        ...volcan,
+        ...train,
+        ...pirates,
+        ...marais,
+        ...usine,
+        ...forteresse,
+        ...espace,
+        ...mer,
+        ...dinos,
+        ...neon,
+      }).find((n) => n.startsWith(`${type}-`));
+      expect(chargees).toContain(feuilleDe(nom as NomSprite));
+    }
+  });
 });

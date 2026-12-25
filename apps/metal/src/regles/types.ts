@@ -102,6 +102,7 @@ export type EtatEnnemi =
   | 'perce'
   | 'remonte'
   | 'aspire'
+  | 'souffle'
   | 'saute'
   | 'tombe'
   | 'pose'
@@ -197,7 +198,19 @@ export type TypeTir =
   | 'crachat'
   | 'vinaigre'
   | 'pointe'
-  | 'cornichon';
+  | 'cornichon'
+  | 'feuille'
+  | 'ancre'
+  | 'goudron'
+  | 'etoile'
+  | 'balle'
+  | 'pousse'
+  | 'missile'
+  | 'petit-roulant'
+  | 'pneu'
+  | 'boulon'
+  | 'vinyle'
+  | 'faisceau';
 export interface Tir {
   id: number;
   type: TypeTir;

@@ -172,3 +172,18 @@ for nom, x, y in (
 ):
     vue = dinos.crop((x - 184, y - 83, x + 184, y + 83))
     sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
+# Le monde 5, pareil.
+neon = planche("W9-carte2")
+sauver(neon.resize((1200, 670), Image.Resampling.LANCZOS).point(lambda v: round(v * 0.85)), "fond-carte5", 72)
+for nom, x, y in (
+    ("ruelle", 184, 210),
+    ("toits", 340, 150),
+    ("marche", 520, 230),
+    ("metro", 650, 270),
+    ("autoroute", 830, 250),
+    ("atelier", 1000, 200),
+    ("tour", 1115, 190),
+    ("gratteciel", 1192, 160),
+):
+    vue = neon.crop((x - 184, y - 83, x + 184, y + 83))
+    sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")

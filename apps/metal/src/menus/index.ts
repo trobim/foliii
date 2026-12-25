@@ -4,11 +4,14 @@ import { remplir, t, traduire } from '@foliii/langues';
 import type { Heros, Monde, Note } from '../regles';
 import {
   bilanMonde,
+  bossNouveau,
+  bossRestants,
   commence,
   difficulteDe,
   estOuvert,
   FORCES,
   MONDES,
+  mondeDe,
   niveauActuel,
   NIVEAUX,
   noteNiveau,
@@ -73,6 +76,14 @@ export const LIEUX: Record<NiveauMetal, string> = traduire({
   falaise: 'FALAISE',
   goudron: 'GOUDRON',
   cratere: 'CRATERE',
+  ruelle: 'RUELLE',
+  toits: 'TOITS',
+  marche: 'MARCHE',
+  metro: 'METRO',
+  autoroute: 'AUTOROUTE',
+  atelier: 'ATELIER',
+  tour: 'TOUR',
+  gratteciel: 'GRATTE-CIEL',
 });
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = traduire({
@@ -123,11 +134,11 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   },
   recif: {
     phrase: 'Tout le monde à l’eau ! Tape sur SAUT pour nager, autant que tu veux.',
-    fini: 'Copain libéré',
+    fini: 'Artichaut vinaigrette',
   },
   algues: {
     phrase: 'Une forêt toute verte. Les petits choux endormis, on ne les réveille pas.',
-    fini: 'Copain libéré',
+    fini: 'Daikon râpé',
   },
   crique: {
     phrase: 'Des perles partout ! Leur roi a une couronne, dix pattes et très mauvais caractère.',
@@ -135,11 +146,11 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   },
   epave: {
     phrase: 'Un bateau de concert coulé en plein rappel. Il fait noir, et le plafond tombe.',
-    fini: 'Copain libéré',
+    fini: 'Rutabaga rôti',
   },
   courants: {
     phrase: 'L’eau pousse, l’eau tire. Heureusement, un petit sous-marin jaune t’attend.',
-    fini: 'Copain libéré',
+    fini: 'Caviar d’aubergine',
   },
   port: {
     phrase: 'Les grenades pleuvent. Le Commandant Courgette ne laisse passer personne.',
@@ -147,7 +158,7 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   },
   abysses: {
     phrase: 'Tout au fond, plus de soleil. Suis les lueurs, sauf celles qui ont des dents.',
-    fini: 'Copain libéré',
+    fini: 'Céleri rémoulade',
   },
   palais: {
     phrase: 'Le Kraken-Fenouil a huit bras et une seule envie : te goûter.',
@@ -190,6 +201,38 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   cratere: {
     phrase: 'Des étoiles tombent, la lave court, et le Cornichon-Rex a faim. Vise la bouche !',
     fini: 'Rex au vinaigre',
+  },
+  ruelle: {
+    phrase: 'Des néons, de la pluie, et des asperges ninjas dans l’ombre. Leur maître t’observe.',
+    fini: 'Asperge en botte',
+  },
+  toits: {
+    phrase: 'Saute de toit en toit ! Si un hélico tremble au-dessus de toi, bouge vite.',
+    fini: 'Chou haché',
+  },
+  marche: {
+    phrase: 'Au marché de nuit, tout le monde fait du skate. Au bout, un sumo a très faim.',
+    fini: 'Oignon caramélisé',
+  },
+  metro: {
+    phrase: 'Il fait noir, et le courant passe par moments. Attention à la fermeture des portes !',
+    fini: 'Petits pois en gare',
+  },
+  autoroute: {
+    phrase: 'Une moto t’attend, le plein est fait. Le Dragster-Carotte veut faire la course.',
+    fini: 'Carotte sans permis',
+  },
+  atelier: {
+    phrase: 'L’usine de robots tourne jour et nuit. Quelque chose marche au plafond…',
+    fini: 'Radis débranché',
+  },
+  tour: {
+    phrase: 'Un concert tout en haut de la tour ! DJ Chou-Fleur monte le son, garde le rythme.',
+    fini: 'Meilleur danseur',
+  },
+  gratteciel: {
+    phrase: 'Le dernier toit, dans le vent. Un petit chou conduit un très gros robot.',
+    fini: 'Robot en compote',
   },
 });
 
@@ -323,7 +366,8 @@ export function htmlNiveaux(
     return `<button class="niveau ${n}" type="button" data-niveau="${n}"
         aria-pressed="${n === choisi}" ${ouvert ? '' : 'disabled'}>
       <span class="rond">${ouvert ? dedans : img('cadenas', 'cadenas')}
-        ${htmlNote(noteNiveau(partie, n), n === neuf ? 'neuve' : '')}</span>
+        ${htmlNote(noteNiveau(partie, n), n === neuf ? 'neuve' : '')}
+        ${bossNouveau(partie, n) ? '<em class="boss">BOSS</em>' : ''}</span>
       <strong>${LIEUX[n]}</strong>
       <span class="citrouilles" ${ouvert ? `role="img" aria-label="${t('{n} citrouilles sur 3', { n: gagnees.length })}"` : ''}>
         ${ouvert ? citrouilles(gagnees) : n in NIVEAUX ? '' : t('Bientôt')}</span>
@@ -332,8 +376,17 @@ export function htmlNiveaux(
 }
 
 export function phraseCarte(partie: PartieMetal, niveau: NiveauMetal): string {
-  if (!estOuvert(partie, niveau)) return t('Finis le monde d’avant pour ouvrir celui-ci.');
+  if (!estOuvert(partie, niveau)) {
+    const attend = bossRestants(partie);
+    return attend && attend.monde < mondeDe(niveau)
+      ? t('Boss à battre dans le monde {m} pour ouvrir celui-ci : {n}.', {
+          m: attend.monde + 1,
+          n: attend.reste,
+        })
+      : t('Finis le niveau d’avant pour ouvrir celui-ci.');
+  }
   if (commence(partie, niveau)) return t('Ton héros t’attend au dernier point de reprise.');
+  if (bossNouveau(partie, niveau)) return t('Un nouveau boss s’est installé ici. Va le déloger !');
   const finis = partie.niveaux[niveau];
   if (!finis?.score) return NIVEAU[niveau]?.phrase ?? '';
   const record = t('Record : {n}', { n: nombre(finis.score) });
@@ -370,6 +423,8 @@ export const FINS: Partial<Record<NiveauMetal, string>> = traduire({
   palais: 'La mer est calme, et tous les copains sont libres ! Sur la plage, un œuf géant craque…',
   cratere:
     'Les dinosaures dansent, et tu rentres chez toi à dos de Rex ! Mais en ville, tous les néons s’allument…',
+  gratteciel:
+    'La ville fait la fête, et les néons chantent du metal ! Mais dans le désert, une pyramide s’ouvre…',
 });
 
 const GROS_COUPS: Record<Heros, string> = traduire({

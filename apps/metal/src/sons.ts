@@ -227,6 +227,42 @@ const REX: Riff = {
   caisse: [4, 12],
   grosse: [0, 1, 6, 8, 9, 14],
 };
+/** La ville néon : un riff serré comme une machine, avec un arpège qui clignote en haut. */
+const NEON: Riff = {
+  double: 60 / 144 / 4,
+  notes: [
+    ...[0, 0, 12, 0, 0, 10, 0, 0, 0, 0, 12, 0, 0, 15, 14, 12],
+    ...[-4, -4, 8, -4, -4, 7, -4, -4, -4, -4, 8, -4, -4, 12, 10, 8],
+    ...[-2, -2, 10, -2, -2, 8, -2, -2, -2, -2, 10, -2, -2, 14, 12, 10],
+    ...[0, 0, 12, 0, 0, 10, 0, 0, 3, 3, 15, 3, 5, 5, 7, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 4, 8, 12],
+};
+/** L'autoroute et les toits : plein gaz. */
+const BITUME: Riff = {
+  double: 60 / 176 / 4,
+  notes: [
+    ...[0, null, 0, 0, 0, null, 3, null, 0, null, 0, 0, 5, null, 3, null],
+    ...[0, null, 0, 0, 0, null, 3, null, 7, null, 6, null, 5, null, 3, null],
+    ...[-4, null, -4, -4, -4, null, 0, null, -2, null, -2, -2, 2, null, 0, null],
+    ...[0, null, 0, 0, 12, 10, 7, 5, 12, 10, 7, 5, 3, 5, 3, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 2, 6, 8, 10, 14],
+};
+/** La tour et le gratte-ciel : le plus gros concert de la ville. */
+const SCENE: Riff = {
+  double: 60 / 128 / 4,
+  notes: [
+    ...[0, null, null, 0, 0, null, 3, null, null, 0, null, 0, 7, null, 6, null],
+    ...[0, null, null, 0, 0, null, 3, null, null, 0, null, 5, 3, null, 1, null],
+    ...[-4, null, null, -4, -4, null, 0, null, null, -4, null, -4, 3, null, 2, null],
+    ...[-2, null, null, -2, -2, null, 1, 3, 5, 6, 7, 8, 10, null, 12, null],
+  ],
+  caisse: [4, 12],
+  grosse: [0, 4, 8, 12, 14],
+};
 const BOSS: Riff = {
   double: 60 / 172 / 4,
   notes: [
@@ -266,6 +302,14 @@ const RIFFS = {
   falaise: GALOP,
   goudron: REX,
   cratere: REX,
+  ruelle: NEON,
+  toits: BITUME,
+  marche: NEON,
+  metro: NEON,
+  autoroute: BITUME,
+  atelier: NEON,
+  tour: SCENE,
+  gratteciel: SCENE,
   boss: BOSS,
 };
 export type Musique = keyof typeof RIFFS;
@@ -499,9 +543,21 @@ export class Sons {
             'pointe',
             'cornichon',
             'coquille',
+            'feuille',
+            'goudron',
+            'etoile',
+            'balle',
+            'pousse',
+            'missile',
+            'boulon',
+            'vinyle',
+            'pneu',
+            'petit-roulant',
           ].includes(e.quoi)
         )
           this.onde('square', 880, 330, t, 0.07, 0.1, s);
+        // Toute la piste s'allume d'un coup : chaque colonne chante doucement.
+        else if (e.quoi === 'faisceau') this.onde('sawtooth', 660, 220, t, 0.2, 0.035, s);
         else if (e.quoi === 'laser') {
           this.onde('sawtooth', 1200, 180, t, 0.3, 0.2, s);
           this.onde('sine', 600, 90, t, 0.3, 0.2, s);

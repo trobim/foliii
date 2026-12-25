@@ -67,7 +67,31 @@ export type TypeEnnemi =
   | 'stego'
   | 'trice'
   | 'reine'
-  | 'trex';
+  | 'trex'
+  | 'tortue'
+  | 'murene'
+  | 'rutabaga'
+  | 'baleine'
+  | 'baudroie'
+  | 'rhubarbe'
+  | 'maman'
+  | 'diplo'
+  | 'spino'
+  | 'mammouth'
+  | 'robodis'
+  | 'ninja'
+  | 'helico'
+  | 'emeutier'
+  | 'viseur'
+  | 'skateur'
+  | 'sensei'
+  | 'helichou'
+  | 'sumo'
+  | 'metro'
+  | 'dragster'
+  | 'araignee'
+  | 'dj'
+  | 'robochou';
 
 export const HAUTEUR_VUE = 360;
 export const LARGEUR_VUE = { min: 480, max: 880 };
@@ -331,6 +355,30 @@ export const ENNEMIS: Record<TypeEnnemi, ReglageEnnemi> = {
   trice: { vie: 1000, l: 124, h: 96, points: 85000, boss: { garde: 80 } },
   reine: { vie: 1020, l: 100, h: 52, points: 90000, boss: { garde: 76 } },
   trex: { vie: 1120, l: 96, h: 128, points: 100000, boss: { garde: 74 } },
+  tortue: { vie: 720, l: 104, h: 84, points: 56000, boss: { garde: 74 } },
+  murene: { vie: 780, l: 96, h: 104, points: 60000, boss: { garde: 66 } },
+  rutabaga: { vie: 900, l: 96, h: 100, points: 66000, boss: { garde: 72 } },
+  baleine: { vie: 930, l: 140, h: 78, points: 72000, boss: { garde: 88 } },
+  baudroie: { vie: 950, l: 104, h: 74, points: 76000, boss: { garde: 76 } },
+  rhubarbe: { vie: 960, l: 74, h: 108, points: 80000, boss: { garde: 64 } },
+  maman: { vie: 980, l: 84, h: 108, points: 82000, boss: { garde: 68 } },
+  diplo: { vie: 1010, l: 110, h: 96, points: 86000, boss: { garde: 74 } },
+  spino: { vie: 1010, l: 120, h: 92, points: 88000, boss: { garde: 76 } },
+  mammouth: { vie: 1040, l: 124, h: 96, points: 92000, boss: { garde: 84 } },
+  robodis: { vie: 9, l: 34, h: 46, points: 420, ecrous: 3, fusil: 'laser' },
+  ninja: { vie: 8, l: 26, h: 54, points: 440, ecrous: 2, fusil: 'couvercle' },
+  helico: { vie: 7, l: 36, h: 36, points: 440, ecrous: 2, fusil: 'fusees' },
+  emeutier: { vie: 10, l: 34, h: 52, points: 460, ecrous: 3, fusil: 'conserve' },
+  viseur: { vie: 8, l: 28, h: 56, points: 460, ecrous: 2, fusil: 'pois' },
+  skateur: { vie: 8, l: 36, h: 48, points: 420, ecrous: 2, fusil: 'guitare' },
+  sensei: { vie: 980, l: 48, h: 108, points: 88000, boss: { garde: 52 } },
+  helichou: { vie: 860, l: 74, h: 76, points: 90000, boss: { garde: 66 } },
+  sumo: { vie: 1060, l: 78, h: 104, points: 94000, boss: { garde: 68 } },
+  metro: { vie: 1080, l: 176, h: 84, points: 96000, boss: { garde: 104 } },
+  dragster: { vie: 1060, l: 170, h: 60, points: 98000, boss: { garde: 104 } },
+  araignee: { vie: 1080, l: 76, h: 100, points: 100000, boss: { garde: 60 } },
+  dj: { vie: 1120, l: 104, h: 118, points: 104000, boss: { garde: 74 } },
+  robochou: { vie: 1260, l: 100, h: 122, points: 120000, boss: { garde: 74 } },
 };
 export const PATATE = { vitesse: 1.15, portee: 62, elan: 24, bond: 3.6, repos: 40 };
 export const POIS = { portee: 430, pause: 105, visee: 28, rafale: 3, ecart: 9, vitesse: 3.1 };
@@ -944,6 +992,122 @@ export const TREX = {
   /** La gueule ouverte, il a plus mal. */
   gueuleOuverte: 1.5,
 };
+/** Ce que partagent les boss écrits avec `attaques.ts` : signaux, élans et retours, en pas. */
+export const ATTAQUES = {
+  repos: 46,
+  visee: 45,
+  recul: 1.8,
+  retour: 4,
+  ecartOndes: 60,
+  /** Il gratte le sol tant de pas après le signal, puis fonce. */
+  gratte: 12,
+  suit: 46,
+  signal: 36,
+  souffle: 1.15,
+  accroupi: 36,
+  vol: 60,
+  pose: 50,
+  /** Grand ouvert, il a plus mal. */
+  ouvert: 1.5,
+};
+/** Dans sa carapace, rien ne l'atteint : on la saute. */
+export const TORTUE = { place: 86, roule: 5, boule: { l: 72, h: 50 } };
+/** La murène : la ligne qu'elle vise, sa vitesse, et le temps où elle reste étirée. */
+export const MURENE = { signal: 58, bas: 16, haut: 84, demi: 9, allonge: 15, tient: 12 };
+export const ANCRE = { vitesse: 9, rappel: 0.11, h: 15 };
+/** Les feuilles qui filent : en bas on saute, en haut on reste au sol. */
+export const FEUILLE = { vitesse: 4.8, bas: 18, haut: 78, ecart: 36 };
+/** Le cou qui s'abat, de `pres` à `loin` devant lui. */
+export const COU = { pres: 40, loin: 150, dure: 40, ecart: 84 };
+// --- La ville néon --------------------------------------------------------------------------------
+
+/** Ses yeux s'allument, puis son laser file au ras du sol. */
+export const ROBODIS = {
+  vitesse: 1.4,
+  distance: 180,
+  portee: 440,
+  pause: 80,
+  visee: 44,
+  canon: 22,
+};
+/** Il lance deux étoiles, puis passe d'un bond de l'autre côté du héros. */
+export const NINJA = {
+  vitesse: 2.4,
+  distance: 150,
+  portee: 230,
+  pause: 48,
+  visee: 26,
+  ecart: 14,
+  etoile: 3.5,
+  elan: 18,
+  saut: 7.6,
+  derriere: 110,
+  repos: 34,
+};
+export const HELICO = {
+  altitude: 150,
+  vitesse: 2,
+  portee: 30,
+  pause: 62,
+  visee: 26,
+  gravite: 0.11,
+};
+/** Il fonce derrière son bouclier, puis le baisse, essoufflé : c'est là qu'on tire. */
+export const EMEUTIER = {
+  bouclier: 11,
+  vitesse: 0.8,
+  portee: 200,
+  elan: 34,
+  charge: 3.3,
+  duree: 46,
+  repos: 70,
+};
+/** Son trait suit le héros, se fige, puis la balle part tout droit dessus. */
+export const VISEUR = { portee: 480, pause: 80, suit: 44, signal: 24, vitesse: 8, canon: 34 };
+export const SKATEUR = { vitesse: 1.7, elan: 26, charge: 4.4, duree: 110, freine: 42 };
+
+/** Les lasers des boss, un en bas (on saute) puis un en haut (on reste sur ses pattes). */
+export const LASERS = { signal: 50, ecart: 112, bas: 20, haut: 72 };
+/** Le maître ninja s'efface dans sa fumée et revient de l'autre côté. */
+export const SENSEI = {
+  etoile: 4.6,
+  efface: 28,
+  absent: 12,
+  /** Il est là : on a ce temps pour se retourner. */
+  signal: 40,
+  ecart: 32,
+  lances: 3,
+};
+/** Son projecteur suit le héros, se fige, puis tout tombe dans le rond de lumière. */
+export const PHARE = { suit: 64, vitesse: 2.2, signal: 26, balles: 5, ecart: 6, v: 7.5, rond: 30 };
+export const HELICHOU = {
+  repose: 34,
+  haut: 168,
+  passage: 3.8,
+  ecart: 24,
+  gravite: 0.11,
+  /** Il passe au ras des têtes : on reste sur ses pattes. */
+  rase: 64,
+  charge: 6.8,
+};
+/** Un missile qui cherche le héros : un tir le casse. */
+export const MISSILE = { vitesse: 2.3, virage: 0.022, duree: 230, vie: 1 };
+/** Les petits pois du métro et les pneus du dragster roulent ; un pneu sur deux rebondit haut. */
+export const ROULANT = { vitesse: 3.6, gravite: 0.3, r: 13, rebond: 8.2 };
+/** L'araignée grimpe au plafond, suit le héros au bout de son fil, puis se laisse tomber. */
+export const FIL = {
+  monte: 34,
+  suit: 58,
+  vitesse: 3.4,
+  retour: 6,
+  signal: 30,
+  haut: 150,
+  chute: 0.7,
+};
+/** Les projecteurs de la piste : une colonne de lumière sur deux, on se met entre elles. */
+export const FAISCEAU = { alerte: 50, duree: 24, l: 30, pas: 118, ecart: 78 };
+export const VINYLE = { rappel: 0.05, bord: 34, h: 20 };
+
 /** Le petit dinosaure : il avance de `defile` par pas, sa corne casse les barrages. */
 export const MONTURE = {
   defile: 2.7,
