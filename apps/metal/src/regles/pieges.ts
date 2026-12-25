@@ -8,7 +8,9 @@ import {
   FLAMME,
   RAFALE,
   SOL,
+  RESSORT,
   STALACTITE,
+  TOLERANCE_BORD,
   TONNEAU,
   VERRE,
 } from './reglages';
@@ -116,6 +118,17 @@ export function avancerPieges(m: Monde): void {
     m.niveau.tonneaux?.some((z) => j.x > z.x && j.x < z.x + z.l)
   )
     roulerTonneau(m, m.camera + m.largeurVue + 20);
+  for (const r of m.ressorts) {
+    r.t++;
+    const dessus = Math.abs(j.x - r.x) < RESSORT.l && j.y > SOL - RESSORT.h && j.y < SOL + 1;
+    if (!dessus || j.auSol || j.vy < 1) continue;
+    r.t = 0;
+    j.y = SOL - RESSORT.h;
+    j.vy = -RESSORT.rebond;
+    j.sautsFaits = 1;
+    j.enLair = TOLERANCE_BORD + 1;
+    m.evenements.push({ type: 'ressort', x: r.x, y: SOL - RESSORT.h });
+  }
   const sous = m.niveau.poutres?.some((z) => j.x > z.x && j.x < z.x + z.l);
   // Jamais pendant qu'une draisine charge : il faudrait sauter et rester en bas à la fois.
   const charge = m.ennemis.some((e) => e.type === 'draisine' && e.etat === 'charge');
