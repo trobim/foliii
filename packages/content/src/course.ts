@@ -11,7 +11,47 @@
  * ========================================================================== */
 
 /** Ce qu'on croise sur la piste. */
-export type ObstacleCourseId = 'foin' | 'tunnel' | 'pissenlit';
+export type ObstacleCourseId = 'foin' | 'tunnel' | 'pissenlit' | 'glacon';
+
+/** Les réglages d'une course à couloirs (« La course », et la glissade de Poupi au Mont Givre). */
+export interface ReglageCourse {
+  couloirs: number;
+  longueur: number;
+  margeDepart: number;
+  margeArrivee: number;
+  ecartMin: number;
+  ecartMax: number;
+  resserrement: number;
+  chancePissenlit: number;
+  chanceTunnel: number;
+  chanceDeuxiemeFoin: number;
+  chanceBarrage: number;
+  /** Chance qu'une rangée soit de glaçons qui pendent (0 : jamais) : on ne les saute pas. */
+  chanceGlacon: number;
+  /** Chance qu'une rangée de glaçons ne ferme qu'un seul couloir (sinon deux). */
+  chanceGlaconSeul: number;
+  /** À cette distance d'un glaçon, un rival change de couloir. */
+  regardRival: number;
+  ecartPissenlit: number;
+  avanceRivalLent: number;
+  frequenceVariation: number;
+  ecartCoureurs: number;
+  acceleration: number;
+  vitesseJoueur: number;
+  vitessesRivaux: readonly number[];
+  variationRivaux: number;
+  elanPissenlit: { readonly vitesse: number; readonly duree: number };
+  elanTunnel: { readonly vitesse: number; readonly duree: number };
+  trebuche: { readonly vitesse: number; readonly duree: number };
+  saut: { readonly duree: number; readonly hauteur: number };
+  hauteurFoin: number;
+  contactFoin: number;
+  sautAnnulable: number;
+  changementCouloir: number;
+  contact: number;
+  glisseMin: number;
+  demo: number;
+}
 
 /**
  * Réglages chiffrés de la course (le mini-jeu et game-core les lisent ici, jamais ailleurs).
@@ -38,6 +78,10 @@ export const COURSE = {
   chanceDeuxiemeFoin: 0.6,
   /** Chance qu'une rangée à deux bottes en ait une 3e : toute la piste est barrée, il faut sauter. */
   chanceBarrage: 0.4,
+  /** Pas de glaçons sur la piste de la ferme (seulement dans la glissade de Poupi). */
+  chanceGlacon: 0,
+  chanceGlaconSeul: 0,
+  regardRival: 0,
   /** Le pissenlit d'une rangée est un peu plus loin qu'elle. */
   ecartPissenlit: 3,
   /** Avance du rival le plus lent au départ (il part devant Popcorn, dans son couloir). */

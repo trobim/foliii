@@ -361,7 +361,6 @@ interface MontGivreClavierProps {
   givres: readonly string[];
   /** Poupi se montre (grotte ouverte) : son jeton. */
   poupi: boolean;
-  choisi: string | null;
   onGivre: (id: string) => void;
   onPoupi: () => void;
   onGrotte: () => void;
@@ -375,7 +374,6 @@ interface MontGivreClavierProps {
 export function MontGivreClavier({
   givres,
   poupi,
-  choisi,
   onGivre,
   onPoupi,
   onGrotte,
@@ -390,23 +388,12 @@ export function MontGivreClavier({
       data-evite-menu=""
     >
       {givres.map((id, i) => (
-        <button
-          key={id}
-          type="button"
-          className="bouton jeton-bouton"
-          aria-pressed={id === choisi}
-          onClick={() => onGivre(id)}
-        >
+        <button key={id} type="button" className="bouton jeton-bouton" onClick={() => onGivre(id)}>
           {`${L.givreSauvage} ${i + 1}`}
         </button>
       ))}
       {poupi && (
-        <button
-          type="button"
-          className="bouton jeton-bouton"
-          aria-pressed={choisi === CIBLE_POUPI}
-          onClick={onPoupi}
-        >
+        <button type="button" className="bouton jeton-bouton" onClick={onPoupi}>
           {TYPES.find((t) => t.id === CIBLE_POUPI)?.nom ?? L.grotte}
         </button>
       )}

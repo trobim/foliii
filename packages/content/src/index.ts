@@ -32,6 +32,8 @@ export * from './amis';
 
 /* J7 : le chemin de la Neige (Mont Givre, Givre sauvages, Poupi ; voir neige.ts). */
 export * from './neige';
+/* L'aventure du Mont Givre : pistes, approche, bon moment, glissade de Poupi. */
+export * from './aventureNeige';
 /* Les hybrides Neige × Prairie : une version givrée de chaque race (voir hybrides.ts). */
 export * from './hybrides';
 import { RECETTES_HYBRIDES, TYPES_HYBRIDES } from './hybrides';

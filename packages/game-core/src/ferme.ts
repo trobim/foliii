@@ -359,7 +359,10 @@ const estActionCulture = (a: Action): a is ActionCulture =>
   a.type === 'acheterGranules';
 type ActionSoin = Exclude<Action, ActionMarche | ActionCulture | ActionNeige | ActionTuto>;
 const estActionNeige = (a: Action): a is ActionNeige =>
-  a.type === 'gesteNeige' || a.type === 'adopterNeige';
+  a.type === 'gesteNeige' ||
+  a.type === 'adopterNeige' ||
+  a.type === 'momentNeige' ||
+  a.type === 'glissadePoupi';
 
 /** Résultat d'une action de la Neige (J7) : comme J3, avec le détail `neige` et la page du carnet. */
 const resultatNeige = (

@@ -528,6 +528,10 @@ export type Action =
    * `nourriture` : obligatoire pour Offrir (NEIGE.nourrituresOffertes), ignorée sinon.
    */
   | { type: 'gesteNeige'; cible: string; geste: GesteId; nourriture?: NourritureId | undefined }
+  /** L'aventure : un bon moment réussi sur ce Givre sauvage, un flocon de confiance de plus. */
+  | { type: 'momentNeige'; cible: string }
+  /** L'aventure : Poupi battu à la glissade, il vient à la ferme (perdue : aucune action). */
+  | { type: 'glissadePoupi' }
   /** J7 : toucher un Givre (ou Poupi) dont la jauge est pleine, pour qu'il vienne à la ferme. */
   | { type: 'adopterNeige'; cible: string }
   /**
