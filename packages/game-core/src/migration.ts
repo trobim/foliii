@@ -32,6 +32,7 @@ import {
 import { champsJ3 } from './marche';
 import { tailleGrille } from './achats';
 import { estCoteFerme, estExtension, reparerExtensions } from './extensions';
+import { lireMondes } from './mondes';
 import { lireNeige, neigeDepart } from './neige';
 import { estJour } from './jours';
 import { reparerNids } from './nids';
@@ -559,6 +560,9 @@ function lireV6(x: Objet): Ferme | null {
     neige: lireNeige(x.neige, v5),
     ...lireProgression(x),
   });
+  // Mondes d'après la Neige (facultatif, sans changement de version) : absent = jamais visités.
+  const mondes = lireMondes(x.mondes, v5);
+  if (mondes) base.mondes = mondes;
   // Maison en modules (facultative, sans changement de version) : absente = ancien joueur.
   const maison = lireMaison(x.maison);
   if (maison) base.maison = maison;

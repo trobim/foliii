@@ -50,6 +50,8 @@
  *   jauge pleine) ; `&poupi=cache|ouverte|retrouve` (défaut : ouverte) ; toucher un Givre ou
  *   Poupi le choisit (la vue le centre) et lui donne un flocon, toucher la grotte fermée l'ouvre,
  *   toucher ailleurs ferme le choix. `?vue=neige` : les objets de la Neige de près.
+ * - Mondes d'après la Neige : `?vue=monde&monde=volcan` (`&heros=ferme|defi|attend|parti`).
+ *   `?vue=jeu&monde=volcan` : son aventure, `&jeu=heros` : le défi du héros (`&niveau=`, `&graine=`).
  * - Cache-cache : `?vue=cachecache` lance une partie avec Chocolat dans la ferme (par défaut avec
  *   la cachette maison, la cachette en foin et le tunnel ; `&constructions=` comme la vue
  *   `marche`, `&graine=` tire une autre partie). Toucher les cachettes pendant la recherche.
@@ -92,7 +94,9 @@ import {
   type PotId,
   type TypeId,
   type VillageoisId,
+  MONDES,
   OBJETS_DEPLACABLES,
+  estMondeAventure,
 } from '@foliii/content';
 import {
   poserModule,
@@ -122,6 +126,7 @@ import { useCacheCache } from '../minigames/useCacheCache';
 import { GrandObjet } from './GrandsObjets3D';
 import { GRANDS_OBJETS } from './constructionsScene';
 import { CacheCacheHud } from '../minigames/CacheCacheHud';
+import { JEUX_MONDES } from '../minigames/mondes';
 import { FOV_PRAIRIE } from './CameraLibre';
 import { Galerie } from './Galerie';
 import { VillageoisMeshy } from './Villageois';
@@ -129,6 +134,7 @@ import { Abreuvoir, Mangeoire } from './Achats3D';
 import { BoiteAuxLettres } from './BoiteAuxLettres';
 import { BOITE } from './plan';
 import { textureCommande, textureEnvie } from './iconesMarche';
+import { SceneMonde, type SceneMondeProps } from './mondes/SceneMonde';
 import { PALETTES } from './palettes';
 import { OmbreDouce } from './partage';
 import { Maison } from './Maison';
@@ -1031,6 +1037,56 @@ const POUPI_DEMANDE = params.get('poupi');
 const POUPI_VITRINE: PoupiEnScene['etat'] =
   POUPI_DEMANDE === 'cache' ? 'cache' : POUPI_DEMANDE === 'retrouve' ? 'retrouve' : 'grotteOuverte';
 
+/** Un monde d'après la Neige (`?vue=monde&monde=volcan&heros=ferme|defi|attend|parti`). */
+function MondeVitrine() {
+  const id = params.get('monde') ?? 'volcan';
+  if (!estMondeAventure(id)) return null;
+  const heros = (params.get('heros') ?? 'defi') as SceneMondeProps['heros'];
+  const { typeSauvage, confiance } = MONDES[id];
+  return (
+    <SceneMonde
+      monde={id}
+      heros={heros}
+      sauvages={[0, 3, 0, confiance].map((n, k) => ({
+        id: `${typeSauvage}-${k + 1}`,
+        confiance: n,
+        max: confiance,
+        pleine: n >= confiance,
+      }))}
+    />
+  );
+}
+
+/** Les jeux d'un monde (`?vue=jeu&monde=volcan`, `&jeu=heros`) : la confiance monte toute seule. */
+function JeuMondeVitrine() {
+  const id = params.get('monde') ?? 'volcan';
+  const confiance = useRef(1);
+  const [partie, setPartie] = useState(0);
+  if (!estMondeAventure(id)) return null;
+  const { Aventure, DefiHeros } = JEUX_MONDES[id];
+  const graine = Number(params.get('graine') ?? 7) + partie;
+  const encore = () => {
+    confiance.current = 1;
+    setPartie((n) => n + 1);
+  };
+  const gagner = (n: number) => () => (confiance.current += n);
+  return params.get('jeu') === 'heros' ? (
+    <DefiHeros key={partie} graine={graine} onGagne={encore} onFermer={encore} />
+  ) : (
+    <Aventure
+      key={partie}
+      graine={graine}
+      sauvage={{ id: `${MONDES[id].typeSauvage}-1`, confiance: 1 }}
+      niveau={Number(params.get('niveau') ?? 0)}
+      champignons={2}
+      onMoment={gagner(1)}
+      onChampignon={gagner(MONDES[id].champignon)}
+      onGagne={encore}
+      onFermer={encore}
+    />
+  );
+}
+
 /** J7 : le Mont Givre (`?vue=montgivre`). */
 function MontGivreVitrine() {
   const [givres, setGivres] = useState(GIVRES_VITRINE);
@@ -1140,6 +1196,7 @@ function Vitrine() {
       </Canvas>
     );
   }
+  if (vue === 'jeu') return <JeuMondeVitrine />;
   if (vue === 'neige') {
     const d = 13 * Math.max(1, (0.75 * innerHeight) / innerWidth);
     return (
@@ -1248,7 +1305,15 @@ function Vitrine() {
     >
       <Cadrage />
       {params.get('mesure') === '1' && <Mesure />}
-      {vue === 'montgivre' ? <MontGivreVitrine /> : vue === 'marche' ? <Marche /> : <Ferme />}
+      {vue === 'monde' ? (
+        <MondeVitrine />
+      ) : vue === 'montgivre' ? (
+        <MontGivreVitrine />
+      ) : vue === 'marche' ? (
+        <Marche />
+      ) : (
+        <Ferme />
+      )}
     </Canvas>
   );
 }

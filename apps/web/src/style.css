@@ -5968,6 +5968,11 @@ body,
   --bord: #8fc3ea;
 }
 
+.porte-volcan {
+  --fond: #ffe6cf;
+  --bord: #ee9d66;
+}
+
 .menu-porte.fantome {
   transform-origin: 50% 50%;
 }
@@ -5981,6 +5986,11 @@ body,
   pointer-events: auto;
   background: radial-gradient(circle at 50% 45%, #fdfcff 0 35%, #e3f1fb 70%, #cfe6f7);
   animation: voyage-neige 0.7s ease-in-out forwards;
+}
+
+/* Vers le Mont Braise : un souffle chaud et des flammes. */
+.voyage-volcan {
+  background: radial-gradient(circle at 50% 45%, #fff6ea 0 35%, #fddcc0 70%, #f5b48c);
 }
 
 @keyframes voyage-neige {
@@ -6134,6 +6144,10 @@ body,
 /* Carte plein écran « Poupi te fait confiance ! » (rendu NEIGE-D). */
 .voile-poupi {
   background: rgba(207, 230, 247, 0.55);
+}
+
+.voile-volcan {
+  background: rgba(250, 206, 172, 0.6);
 }
 
 .dialogue-poupi {

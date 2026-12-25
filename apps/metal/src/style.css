@@ -504,6 +504,9 @@ dl {
 .train:not(:disabled) .rond {
   background-image: url('./menus/images/vue-train.webp');
 }
+.marais:not(:disabled) .rond {
+  background-image: url('./menus/images/vue-marais.webp');
+}
 .pirates:not(:disabled) .rond {
   background-image: url('./menus/images/vue-pirates.webp');
 }

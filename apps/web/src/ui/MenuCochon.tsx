@@ -9,7 +9,9 @@ import {
   TEXTES_CACHE_CACHE,
   TEXTES_MARCHE,
   TEXTES_CULTURES,
+  TEXTES_MONDES,
   TEXTES_NEIGE,
+  estMondeAventure,
   TYPES,
   type Nourriture,
   type RecolteId,
@@ -352,7 +354,11 @@ export function identiteCochon(cochon: Cochon, bebe: boolean, auNid: boolean) {
 
 /** J7 : d'où vient un cochon d'Inde adopté dans un monde (« Adopté au Mont Givre »), sinon `null`. */
 export function origineCochon(cochon: Pick<Cochon, 'adopteAu'>): string | null {
-  return cochon.adopteAu === NEIGE.monde ? TEXTES_NEIGE.libelles.origineAdopte : null;
+  const { adopteAu } = cochon;
+  if (adopteAu === NEIGE.monde) return TEXTES_NEIGE.libelles.origineAdopte;
+  return adopteAu && estMondeAventure(adopteAu)
+    ? TEXTES_MONDES[adopteAu].libelles.origineAdopte
+    : null;
 }
 
 /** Menu en cercle autour du cochon d'Inde choisi, avec sa fiche compacte au-dessus. */

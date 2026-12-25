@@ -565,6 +565,35 @@ export const NeigeSchema = z.object({
   }),
 });
 
+/* ---------- Les mondes d'après la Neige (Volcan…) ---------- */
+
+/** Les mondes ouverts (MONDES_AVENTURE_IDS de packages/content), recopiés ; un test les compare. */
+export const MondeAventureSchema = z.enum(['volcan']);
+
+/** Un monde (même forme que `EtatMonde` dans game-core, qui vérifie les vraies bornes). */
+export const EtatMondeSchema = z.object({
+  graine: z.number().int(),
+  prochain: z.number().int().min(1),
+  sauvages: z
+    .array(
+      z.object({
+        id: Id,
+        nom: Id,
+        sexe: z.enum(['male', 'femelle']),
+        confiance: z.number().int().min(0).max(20),
+      }),
+    )
+    .max(8)
+    .refine(idsUniques, { message: 'Un cochon d’Inde sauvage est en double.' }),
+  adoptions: z.number().int().min(0).max(10),
+  adoptionsMajLe: Instant,
+  adoptes: z.number().int().min(0),
+  heros: z.object({ gagne: z.boolean(), retrouve: z.boolean() }),
+});
+
+/** Les mondes déjà visités (facultatif : un monde n'y entre qu'à la première action). */
+export const MondesSchema = z.object({ volcan: EtatMondeSchema.optional() });
+
 /**
  * Cache-cache avec Chocolat : parties gagnées et payées ce jour-là (AAAA-MM-JJ, jour de Zurich).
  * Facultatif (pas de changement de version) : absent tant qu'aucune partie n'a été payée.
@@ -606,6 +635,7 @@ export const IdNouveauSchema = z.enum([
   'copains',
   'perou',
   'neige',
+  'volcan',
 ]);
 
 /**
@@ -684,6 +714,8 @@ export const FermeSchema = z
     serre: z.object({ depuis: Instant }).optional(),
     /** J7 : le Mont Givre (facultatif à la lecture). */
     neige: NeigeSchema.optional(),
+    /** Mondes d'après la Neige (facultatif, sans changement de version). */
+    mondes: MondesSchema.optional(),
     /** Cache-cache : le compteur du jour (facultatif). */
     cacheCache: CompteurCacheCacheSchema.optional(),
     /** Quêtes du jour (facultatif ; `null` avant la fin des premiers pas). */
@@ -732,7 +764,14 @@ export const FermeSchema = z
   })
   .refine((f) => (f.neige?.givre ?? []).every((g) => !f.cochons.some((c) => c.id === g.id)), {
     message: 'Un Givre est à la fois sur l’île et à la ferme.',
-  });
+  })
+  .refine(
+    (f) =>
+      Object.values(f.mondes ?? {}).every((m) =>
+        (m?.sauvages ?? []).every((s) => !f.cochons.some((c) => c.id === s.id)),
+      ),
+    { message: 'Un cochon d’Inde est à la fois dans un monde et à la ferme.' },
+  );
 export type FermeSauvegardee = z.infer<typeof FermeSchema>;
 
 /**
@@ -908,6 +947,11 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('momentNeige'), cible: Id }),
   /** Poupi battu à la glissade : il vient à la ferme (perdue : aucune action). */
   z.object({ type: z.literal('glissadePoupi') }),
+  /** Mondes : confiance gagnée, champignon offert, adoption, défi du héros gagné. */
+  z.object({ type: z.literal('momentMonde'), monde: MondeAventureSchema, cible: Id }),
+  z.object({ type: z.literal('champignonMonde'), monde: MondeAventureSchema, cible: Id }),
+  z.object({ type: z.literal('adopterMonde'), monde: MondeAventureSchema, cible: Id }),
+  z.object({ type: z.literal('herosMonde'), monde: MondeAventureSchema }),
   /** Fin d'une partie de cache-cache : `trouvee` = Chocolat trouvée à temps (ratée : rien). */
   z.object({ type: z.literal('cacheCache'), trouvee: z.boolean() }),
   /*
