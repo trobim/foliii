@@ -1,4 +1,4 @@
-import { RECUL_PORTAIL } from './nuagesPlan';
+import { portailSur } from './horizonPlan';
 import { describe, expect, it } from 'vitest';
 import { COTES_FERME, EXTENSIONS, type CoteFerme } from '@foliii/content';
 import { creerFerme, portillonDe, rectangleFerme, type Ferme } from '@foliii/game-core';
@@ -177,7 +177,7 @@ describe('route du village d’une ferme agrandie', () => {
         expect(interieur.zMax).toBeGreaterThanOrEqual(rect.zMax);
         expect(m.allee).toBe(interieur.zMax + 1);
         expect(m.alleeCote).toBe(interieur.xMax + 1);
-        expect(m.porteArrivee).toMatchObject({ x: ile.xMin - RECUL_PORTAIL, z: m.allee });
+        expect(m.porteArrivee).toEqual(portailSur(ile, 'gauche'));
         expect(m.porteDepart).toBe(m.porteArrivee);
         expect(route.xMin).toBeGreaterThanOrEqual(ile.xMin);
         // Le portillon : l'ouverture de la clôture de devant, sur la case du portillon.
@@ -207,7 +207,7 @@ describe('route du village d’une ferme agrandie', () => {
 });
 
 describe('sol, chemin et placement d’une ferme agrandie', () => {
-  it('sans bande : chemin de la cabane dans la ferme, route tout autour (île carrée)', () => {
+  it('sans bande : chemin de la cabane dans la ferme, herbe tout autour (plus de route)', () => {
     for (const t of TAILLES) {
       const p = planDe(t);
       const chemin = cheminEnScene(placementDepart(undefined, t), null, t);
@@ -217,7 +217,7 @@ describe('sol, chemin et placement d’une ferme agrandie', () => {
         for (let b = 0; b < ile.profondeur; b++) {
           const x = ile.xMin + a + 0.5;
           const z = ile.zMin + b + 0.5;
-          const genre = genreSurIle(ile, cles, x, z);
+          const genre = genreSurIle(cles, x, z);
           const dansFerme =
             x > p.rect.xMin && x < p.rect.xMax && z > p.rect.zMin && z < p.rect.zMax;
           const dansRoute =
@@ -230,7 +230,7 @@ describe('sol, chemin et placement d’une ferme agrandie', () => {
           if (dansFerme) {
             const cle = `${Math.floor(x + 4)},${Math.floor(z + 4)}`;
             expect(genre).toBe(cles.has(cle) ? 'chemin' : 'herbe');
-          } else if (dansRoute && !dansDedans) expect(genre).toBe('chemin');
+          } else if (dansRoute && !dansDedans) expect(genre).toBe('herbe');
         }
       }
     }

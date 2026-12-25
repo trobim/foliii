@@ -136,7 +136,7 @@ export function Sol({
       for (let j = 0; j < ile.profondeur; j++) {
         const x = ile.xMin + i + 0.5;
         const z = ile.zMin + j + 0.5;
-        const genre = genreSurIle(ile, chemin, x, z);
+        const genre = genreSurIle(chemin, x, z);
         tuiles.setColorAt(n, couleur.set(couleurTuile(palette, genre, x, z)));
         n++;
       }

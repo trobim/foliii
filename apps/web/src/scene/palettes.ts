@@ -456,13 +456,13 @@ const PRAIRIE: Palette = {
     soleil: '#ffd2ae',
     ombre: '#4a4030',
     // Fond (retours de Fabio du 12 décembre 2026) : bleu pastel en haut, pêche claire à
-    // l'horizon, puis un sol vert tendre loin sous l'île.
+    // l'horizon ; en dessous, la brume pastel où s'efface le pré sans fin (25 décembre 2026).
     cielHaut: '#9ccbf0',
     cielMilieu: '#cfe4f4',
     cielBas: '#fbe6d4',
     horizon: '#f1ecd6',
-    solLoin: '#d3e5b8',
-    solLoinFonce: '#bcd89c',
+    solLoin: '#f6e3cf',
+    solLoinFonce: '#ecdff0',
   },
   sol: {
     herbe: ['#b6de7c', '#a7d36b'],

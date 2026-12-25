@@ -1,4 +1,4 @@
-import { RECUL_PORTAIL } from './nuagesPlan';
+import { portailSur } from './horizonPlan';
 import { describe, expect, it } from 'vitest';
 import {
   ECART_ECRAN_VILLAGEOIS,
@@ -72,8 +72,7 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
     it('un seul portail, dans la bande d’herbe à gauche, au bout de l’allée, tourné vers la ferme', () => {
       // Clairière dans les nuages : on entre et on sort par le même portail.
       expect(PORTE_DEPART).toBe(PORTE_ARRIVEE);
-      expect(PORTE_ARRIVEE.z).toBe(ALLEE);
-      expect(PORTE_ARRIVEE.x).toBe(ILE.xMin - RECUL_PORTAIL);
+      expect(PORTE_ARRIVEE).toEqual(portailSur(ILE, 'gauche'));
       expect(PORTE_ARRIVEE.x + PORTE.cases / 2).toBeLessThanOrEqual(ILE.xMin);
       expect(distancePlan(PORTE_ARRIVEE, 0, ALLEE)).toBeGreaterThan(0);
     });
@@ -222,15 +221,15 @@ describe.each(TAILLES)('ferme de %i cases', (t) => {
         expect(distancePlan(PORTE_ARRIVEE, debut[0], debut[1])).toBeLessThan(
           -PORTE.cache.profondeur / 2,
         );
-        expect(debut[1]).toBe(PORTE_ARRIVEE.z);
+        expect(debut[1]).toBeCloseTo(PORTE_ARRIVEE.z);
         expect(arrivee.at(-1)).toEqual(place);
         const fin = depart.at(-1)!;
         expect(distancePlan(PORTE_DEPART, fin[0], fin[1])).toBeLessThan(
           -PORTE.cache.profondeur / 2,
         );
-        expect(fin[1]).toBe(PORTE_DEPART.z);
+        expect(fin[1]).toBeCloseTo(PORTE_DEPART.z);
         expect(depart[0]).toEqual(place);
-        // Entre le portail et la ferme : la bande d'herbe, puis l'allée.
+        // Du portail, dans l'herbe jusqu'à la route, puis l'allée.
         for (const [x, z] of [...arrivee.slice(1), ...depart.slice(0, -1)]) {
           expect(x).toBeGreaterThanOrEqual(PORTE_ARRIVEE.x);
           expect(z).toBeGreaterThanOrEqual(ILE.zMin);

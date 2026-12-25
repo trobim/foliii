@@ -1,12 +1,13 @@
 /**
- * La clairière dans les nuages (choix de Fabio, 19-20 décembre 2026) : une bande d'herbe autour de
- * la ferme, puis un massif de gros nuages en feutre (un seul maillage instancié) qui monte en
- * cuvette au fond et cache l'horizon. Contre les nuages, les portails en pierre (l'arche des
- * villageois) : un par monde et un pour la course (nuagesPlan.ts). Tout passe par eux. Un portail
- * ouvert tourbillonne dans la couleur de son monde et laisse filer des étincelles ; un portail pas
- * encore atteint est éteint (gris, immobile), avec la pancarte du niveau s'il est connu.
+ * Le pré sans fin (choix de Fabio, 25 décembre 2026, rendu BRUME-A4) : plus d'île qui flotte ni de
+ * nuages autour. Le sol en cases continue dans toutes les directions jusqu'à l'horizon ; le bas de
+ * l'écran est toujours plein de cases, et le loin (le haut de l'écran, de quelque côté qu'on
+ * tourne) s'efface très lentement dans une brume pastel, jusqu'à rien. Au milieu des quatre côtés
+ * de la ferme, les portails en pierre (l'arche des villageois, horizonPlan.ts) : tout passe par
+ * eux. Un portail ouvert tourbillonne dans la couleur de son monde et laisse filer des étincelles ;
+ * un portail pas encore atteint est éteint (arche vide), avec la pancarte du niveau s'il est connu.
  */
-import { useLayoutEffect, useMemo, useRef, type JSX } from 'react';
+import { useMemo, useRef, type JSX } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import {
   AdditiveBlending,
@@ -16,24 +17,27 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
-  MeshPhysicalMaterial,
   Object3D,
   PlaneGeometry,
   SphereGeometry,
+  Vector3,
+  Vector4,
 } from 'three';
 import { ArcheCourse } from './ArcheCourse';
 import { SEUIL_GLISSE } from './CochonPromeneur';
-import { GEO, MAT_INVISIBLE, melange, textureFibres } from './partage';
+import { GEO, MAT_INVISIBLE, melange } from './partage';
 import { Pancarte, textureBrume } from './PorteGlace';
 import type { Palette } from './palettes';
 import type { Ile } from './plan';
-import { nuagesDe, type IdPortail, type PortailNuages } from './nuagesPlan';
+import { FONDU, portailsDe, type IdPortail, type PortailMonde as Pose } from './horizonPlan';
 import { GEO_HALO, OUVERTURE, PorteSecours, textureTourbillon } from './Porte';
 import { Modele } from './Modele';
 import { PORTE } from './portePlan';
 
-const GEO_BOULE = new SphereGeometry(1, 18, 12);
-const GEO_PLAN = new PlaneGeometry(1, 1);
+/** Le pré : un très grand carré, assez grand pour que son bord soit toujours dans la brume. */
+const GEO_PRE = new PlaneGeometry(1, 1);
+const COTE_PRE = 2400;
+const GEO_ETINCELLE = new SphereGeometry(1, 8, 6);
 
 /** Couleur du tourbillon de chaque portail ouvert. */
 const LUEUR: Readonly<Record<IdPortail, string>> = {
@@ -43,64 +47,6 @@ const LUEUR: Readonly<Record<IdPortail, string>> = {
   espace: '#b99bff',
   jungle: '#97dc7c',
 };
-
-let matPre: MeshLambertMaterial | null = null;
-const GEO_ETINCELLE = new SphereGeometry(1, 8, 6);
-
-const nuages = new Map<string, MeshPhysicalMaterial>();
-/**
- * Feutre de nuage : très mat, velours clair sur les bords, et une lumière propre (émissive) pour
- * rester blanc crème même à l'ombre : un nuage gris ferait sale (rendu NUAGES-J).
- */
-export function matNuage(couleur: string): MeshPhysicalMaterial {
-  let m = nuages.get(couleur);
-  if (!m) {
-    m = new MeshPhysicalMaterial({
-      color: couleur,
-      emissive: couleur,
-      emissiveIntensity: 0.5,
-      roughness: 0.92,
-      metalness: 0,
-      sheen: 0.5,
-      sheenColor: '#ffffff',
-      sheenRoughness: 0.8,
-      bumpMap: textureFibres(),
-      bumpScale: 0.35,
-    });
-    // Dégradé du feutre : dessous rosé pêche, dessus crème (rendu NUAGES-J). La hauteur du point
-    // dans le monde (instances comprises) choisit la teinte.
-    const bas = new Color(BAS_NUAGE);
-    m.onBeforeCompile = (sh) => {
-      sh.uniforms.uBas = { value: bas };
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vHaut;')
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          vec4 mondeH = vec4(transformed, 1.0);
-          #ifdef USE_INSTANCING
-            mondeH = instanceMatrix * mondeH;
-          #endif
-          vHaut = (modelMatrix * mondeH).y;`,
-        );
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vHaut;\nuniform vec3 uBas;')
-        .replace(
-          '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>
-          float kHaut = smoothstep(0.2, 3.5, vHaut);
-          diffuseColor.rgb *= mix(uBas, vec3(1.0), kHaut);
-          totalEmissiveRadiance *= mix(uBas, vec3(1.0), kHaut);`,
-        );
-    };
-    m.customProgramCacheKey = () => 'nuage-degrade';
-    nuages.set(couleur, m);
-  }
-  return m;
-}
-
-/** Dessous des nuages : rose pêche (multiplié à la couleur du feutre). */
-const BAS_NUAGE = '#ffc9cf';
 
 const brillances = new Map<string, MeshBasicMaterial>();
 /** Lumière qui s'ajoute (passages, flaques de lumière, étincelles) : jamais d'ombre ni de gris. */
@@ -129,7 +75,119 @@ function appuyer(ev: ThreeEvent<MouseEvent>, faire?: () => void, autre?: () => v
   else autre?.();
 }
 
-export interface NuagesProps {
+/**
+ * Matériau du pré sans fin : le même feutre mat que les tuiles (Lambert), un damier calé sur les
+ * cases du monde (mêmes deux teintes d'herbe que la ferme, tuiles.ts `teinteDamier`), puis, selon
+ * la profondeur vue de la caméra, la couleur glisse vers la brume et le sol devient transparent :
+ * le fond peint (Ciel.tsx) prend le relais. `uRef` : profondeur du point du sol au centre de
+ * l'écran ; tout ce qui est plus près que lui (le bas de l'écran) reste plein.
+ */
+interface UniformesPre {
+  uA: { value: Color };
+  uB: { value: Color };
+  uBrume: { value: Color };
+  uRef: { value: number };
+  uIle: { value: Vector4 };
+}
+let matPre: MeshLambertMaterial | null = null;
+let uniformesPre: UniformesPre | null = null;
+function materiauPre(): { m: MeshLambertMaterial; u: UniformesPre } {
+  if (!matPre || !uniformesPre) {
+    const u: UniformesPre = {
+      uA: { value: new Color() },
+      uB: { value: new Color() },
+      uBrume: { value: new Color() },
+      uRef: { value: 30 },
+      uIle: { value: new Vector4() },
+    };
+    const m = new MeshLambertMaterial({
+      transparent: true,
+      depthWrite: true,
+    });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vMonde;\nvarying float vProf;',
+        )
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          vMonde = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          vProf = -mvPosition.z;`,
+        );
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vMonde;
+          varying float vProf;
+          uniform vec3 uA;
+          uniform vec3 uB;
+          uniform vec3 uBrume;
+          uniform float uRef;
+          uniform vec4 uIle;`,
+        )
+        .replace(
+          'vec4 diffuseColor = vec4( diffuse, opacity );',
+          `// Sur l'île, ce sont ses propres tuiles (chemins, terrains) : le pré s'arrête au bord.
+          if (vMonde.x > uIle.x && vMonde.x < uIle.y && vMonde.z > uIle.z && vMonde.z < uIle.w) discard;
+          float pair = mod(floor(vMonde.x) + floor(vMonde.z), 2.0);
+          vec4 diffuseColor = vec4(mix(uA, uB, pair), opacity);`,
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          `#include <dithering_fragment>
+          // Profondeur relative au point visé au centre de l'écran : le bas de l'écran reste plein,
+          // le haut (le loin, de quelque côté qu'on tourne) s'efface, très lentement (Fabio).
+          float k = clamp((vProf / uRef - ${(1 + FONDU.debut).toFixed(3)}) / ${FONDU.longueur.toFixed(3)}, 0.0, 1.0);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uBrume, smoothstep(0.0, 0.6, k));
+          gl_FragColor.a *= 1.0 - smoothstep(0.2, 1.0, k);`,
+        );
+    };
+    m.customProgramCacheKey = () => 'pre-sans-fin';
+    matPre = m;
+    uniformesPre = u;
+  }
+  return { m: matPre, u: uniformesPre };
+}
+
+const centre = new Vector3();
+const visee = new Vector3();
+
+/** Le pré sans fin, tout autour de la ferme, au ras du dessus de ses tuiles (sans marche ni joint). */
+function PreSansFin({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Element {
+  const { m, u } = materiauPre();
+  u.uA.value.set(palette.sol.tuiles.herbe[0]);
+  u.uB.value.set(palette.sol.tuiles.herbe[1]);
+  u.uBrume.value.set(palette.ambiance.brume);
+  u.uIle.value.set(ile.xMin + 0.03, ile.xMax - 0.03, ile.zMin + 0.03, ile.zMax - 0.03);
+  useFrame(({ camera }) => {
+    // Profondeur du point du sol visé au centre de l'écran (ou de la ferme si on vise le ciel).
+    camera.getWorldDirection(visee);
+    const p = camera.position;
+    if (visee.y < -0.02) {
+      const t = -p.y / visee.y;
+      centre.set(p.x + visee.x * t, 0, p.z + visee.z * t);
+    } else centre.set(ile.centreX, 0, ile.centreZ);
+    materiauPre().u.uRef.value = centre.sub(p).dot(visee);
+  });
+  return (
+    <mesh
+      name="pre-sans-fin"
+      geometry={GEO_PRE}
+      material={m}
+      rotation={[-Math.PI / 2, 0, 0]}
+      position={[ile.centreX, 0.0005, ile.centreZ]}
+      scale={[COTE_PRE, COTE_PRE, 1]}
+      renderOrder={-1}
+      receiveShadow
+    />
+  );
+}
+
+export interface HorizonProps {
   palette: Palette;
   ile: Ile;
   /** Le monde Neige est ouvert (niveau atteint) : son portail tourbillonne. */
@@ -144,7 +202,7 @@ export interface NuagesProps {
   mouvementReduit?: boolean | undefined;
 }
 
-export function Nuages({
+export function Horizon({
   palette,
   ile,
   neigeOuverte,
@@ -154,46 +212,12 @@ export function Nuages({
   onAutre,
   course = true,
   mouvementReduit = false,
-}: NuagesProps): JSX.Element {
-  const plan = useMemo(() => nuagesDe(ile), [ile]);
-  const feutre = matNuage(palette.ambiance.nuage);
-  const ref = useRef<InstancedMesh>(null);
-
-  useLayoutEffect(() => {
-    const m = ref.current;
-    if (!m) return;
-    const o = new Object3D();
-    plan.bouffees.forEach((b, n) => {
-      o.position.set(b.x, b.y, b.z);
-      o.scale.set(b.r, b.r * b.h, b.r);
-      o.updateMatrix();
-      m.setMatrixAt(n, o.matrix);
-    });
-    m.instanceMatrix.needsUpdate = true;
-    m.computeBoundingSphere();
-  }, [plan]);
-
-  matPre ??= new MeshLambertMaterial();
-  matPre.color.set(palette.sol.tuiles.herbe[0]);
-
+}: HorizonProps): JSX.Element {
+  const portails = useMemo(() => portailsDe(ile), [ile]);
   return (
-    <group name="clairiere-nuages">
-      {/* L'herbe continue jusque sous les nuages : plus de bord d'île. */}
-      <mesh
-        geometry={GEO_PLAN}
-        material={matPre}
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[ile.centreX, -0.035, ile.centreZ]}
-        scale={[300, 300, 1]}
-        receiveShadow
-      />
-      <instancedMesh
-        key={plan.bouffees.length}
-        ref={ref}
-        args={[GEO_BOULE, feutre, plan.bouffees.length]}
-        name="massif-de-nuages"
-      />
-      {plan.portails.map((p) => {
+    <group name="pre-et-portails">
+      <PreSansFin palette={palette} ile={ile} />
+      {portails.map((p) => {
         const ouvert = p.id === 'course' ? course : p.id === 'neige' ? neigeOuverte : false;
         const toucher =
           p.id === 'course' ? onToucherCourse : p.id === 'neige' ? onToucherNeige : undefined;
@@ -215,7 +239,7 @@ export function Nuages({
 }
 
 /**
- * Un portail en pierre contre les nuages (le modèle de la porte des villageois). Ouvert : son
+ * Un portail en pierre au bord du pré (le modèle de la porte des villageois). Ouvert : son
  * tourbillon tourne dans la couleur de son monde, des étincelles s'en échappent ; la course a en
  * plus sa banderole à damier devant. Éteint : tourbillon gris et immobile.
  */
@@ -229,7 +253,7 @@ function PortailMonde({
   mouvementReduit,
 }: {
   palette: Palette;
-  p: PortailNuages;
+  p: Pose;
   ouvert: boolean;
   niveau: number | null;
   onToucher?: (() => void) | undefined;
@@ -287,7 +311,7 @@ function PortailMonde({
       {ouvert && (
         <>
           <mesh
-            geometry={GEO_PLAN}
+            geometry={GEO_PRE}
             material={matBrille(couleur, 0.55)}
             rotation={[-Math.PI / 2, 0, 0]}
             position={[0, 0.03, 1.3]}

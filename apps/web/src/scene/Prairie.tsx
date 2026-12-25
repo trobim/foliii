@@ -93,7 +93,7 @@ import {
 } from './plan';
 import { ContexteForme } from './planContexte';
 import { Marche } from './Marche';
-import { Nuages } from './Nuages';
+import { Horizon } from './Horizon';
 import type { ColonnesScene } from './aventurePlan';
 import { BoiteAuxLettres, OmbresBoite } from './BoiteAuxLettres';
 import { cabaneLocale, tailleDeNiveau, zoneCabane } from './cabaneScene';
@@ -992,7 +992,7 @@ export function Prairie({
             placement={placement}
             deplacement={deplacement}
           />
-          <Nuages
+          <Horizon
             palette={palette}
             ile={plan.ile}
             neigeOuverte={porteGlace?.ouverte ?? false}

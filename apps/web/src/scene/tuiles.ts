@@ -9,8 +9,7 @@
  * reliefs sont des objets posés par-dessus, jamais dans la tuile.
  */
 import type { Palette } from './palettes';
-import { BANDE_VILLAGE, type Ile } from './plan';
-import { dans } from './aventurePlan';
+import { BANDE_VILLAGE } from './plan';
 
 /** Les genres de tuiles, du monde de départ (prairie, ferme) aux mondes à venir. */
 export const GENRES_TUILE = [
@@ -53,18 +52,12 @@ export function genreDeCase(
 }
 
 /**
- * Genre de la tuile de centre (x, z) sur l'île carrée (19 décembre 2026) : la route des
- * villageois (l'anneau entre `ile.interieur` et `ile.route`) et les pavés du chemin intérieur
- * (`chemin`, clés « i,j » du repère des poses : la case (i, j) est centrée en x = i − 3,5) sont en
- * chemin ; le reste en herbe (la course et les mondes sont derrière les nuages, Nuages.tsx).
+ * Genre de la tuile de centre (x, z) sur l'île carrée : les pavés du chemin intérieur (`chemin`,
+ * clés « i,j » du repère des poses : la case (i, j) est centrée en x = i − 3,5) sont en chemin ;
+ * tout le reste en herbe. Plus de route pavée autour de l'enclos (Fabio, 25 décembre 2026) : les
+ * villageois marchent dans l'herbe jusqu'à leur portail (Horizon.tsx).
  */
-export function genreSurIle(
-  ile: Ile,
-  chemin: ReadonlySet<string>,
-  x: number,
-  z: number,
-): GenreTuile {
-  if (dans(ile.route, x, z) && !dans(ile.interieur, x, z)) return 'chemin';
+export function genreSurIle(chemin: ReadonlySet<string>, x: number, z: number): GenreTuile {
   return chemin.has(`${Math.floor(x + 4)},${Math.floor(z + 4)}`) ? 'chemin' : 'herbe';
 }
 

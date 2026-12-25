@@ -12,7 +12,7 @@
  */
 import type { BandesScene } from './formeScene';
 import { BANDE_VILLAGE, planDe, type PlanFerme } from './plan';
-import { RECUL_PORTAIL } from './nuagesPlan';
+import { portailSur } from './horizonPlan';
 import { entreeDans, sortieDe, type PosePorte } from './portePlan';
 
 type Point = readonly [number, number];
@@ -99,14 +99,9 @@ function construireMarche(f: PlanFerme): PlanMarche {
   };
   const allee = dedans.zMax + BANDE_VILLAGE / 2;
   const alleeCote = dedans.xMax + BANDE_VILLAGE / 2;
-  // Clairière dans les nuages (Fabio, 20 décembre 2026) : UN seul portail en pierre pour les
-  // villageois, dans la bande d'herbe, dos aux nuages, sur le bord gauche au bout de l'allée. Ils
-  // en sortent et y rentrent.
-  const porteArrivee: PosePorte = {
-    x: ile.xMin - RECUL_PORTAIL,
-    z: allee,
-    angle: Math.PI / 2,
-  };
+  // Monde en cercle (Fabio, 25 décembre 2026) : UN seul portail en pierre pour les villageois,
+  // au milieu du côté gauche, au bord du pré. Ils en sortent et y rentrent.
+  const porteArrivee: PosePorte = portailSur(ile, 'gauche');
   const porteDepart: PosePorte = porteArrivee;
   // Les places suivent la clôture de devant (z) ; elles restent autour du portillon (x).
   const recul = rect.zMax - TAILLE_DEPART_DEMI;
@@ -198,11 +193,23 @@ export function pointSur(
 }
 
 /**
- * Arrivée d'un villageois : il sort de la porte du coin gauche (de derrière elle, caché), suit
+ * Du devant du portail des villageois à l'allée : tout droit jusqu'à la route du côté gauche, puis
+ * le long de cette route jusqu'à l'allée de devant.
+ */
+function versAllee(m: PlanMarche): Point[] {
+  const x = m.ferme.ile.route.xMin + BANDE_VILLAGE / 2;
+  return [
+    [x, m.porteArrivee.z],
+    [x, m.allee],
+  ];
+}
+
+/**
+ * Arrivée d'un villageois : il sort du portail (de derrière lui, caché), rejoint la route, suit
  * l'allée, puis rejoint sa place.
  */
 export function trajetArrivee(place: Point, m: PlanMarche): Point[] {
-  return [...sortieDe(m.porteArrivee), [place[0], m.allee], place];
+  return [...sortieDe(m.porteArrivee), ...versAllee(m), [place[0], m.allee], place];
 }
 
 /**
@@ -210,7 +217,7 @@ export function trajetArrivee(place: Point, m: PlanMarche): Point[] {
  * lequel il est arrivé, dans lequel il rentre (et disparaît derrière).
  */
 export function trajetDepart(place: Point, m: PlanMarche): Point[] {
-  return [place, [place[0], m.allee], ...entreeDans(m.porteDepart)];
+  return [place, [place[0], m.allee], ...versAllee(m).reverse(), ...entreeDans(m.porteDepart)];
 }
 
 /**
