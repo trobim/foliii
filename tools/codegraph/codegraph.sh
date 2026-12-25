@@ -8,30 +8,43 @@ racine="$(cd "$ici/../.." && pwd)"
 
 # Aucune statistique envoyée, aucun téléchargement en dehors de npm.
 export DO_NOT_TRACK=1 CODEGRAPH_TELEMETRY=0 CODEGRAPH_NO_DOWNLOAD=1
+# Pas de hooks git posés par `init`, pas de module natif venu d'ailleurs.
+export CODEGRAPH_FORCE_WATCH=1
+unset CODEGRAPH_NO_WATCH CODEGRAPH_KERNEL_PATH
 
 # Version et empreintes figées par package-lock.json ; aucun script d'installation n'est lancé.
 version="$(sha256sum "$ici/package-lock.json" | cut -c1-12)"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/foliii-codegraph"
 outil="$cache/$version"
+cg="$outil/node_modules/.bin/codegraph"
+mkdir -p "$cache"
+
+# Un seul appel à la fois installe et indexe : un index à moitié construit répondrait « introuvable ».
+exec 9>"$cache/verrou"
+if command -v flock >/dev/null; then
+  flock -w 120 9 || { echo "codegraph.sh : un autre appel bloque l'index depuis 2 minutes." >&2; exit 1; }
+fi
+
 if [ ! -d "$outil" ]; then
-  mkdir -p "$cache"
   tmp="$(mktemp -d "$cache/.install-XXXXXX")"
   trap 'rm -rf "$tmp"' EXIT
   cp "$ici/package.json" "$ici/package-lock.json" "$tmp/"
-  npm ci --prefix "$tmp" --ignore-scripts --no-audit --no-fund >&2
-  # Deux appels en même temps : le premier arrivé gagne, l'autre jette sa copie.
-  mv -T "$tmp" "$outil" 2>/dev/null || [ -d "$outil" ]
-  # `exec` plus bas ne déclenche pas le trap : on nettoie ici.
-  rm -rf "$tmp"
+  npm ci --prefix "$tmp" --ignore-scripts --no-audit --no-fund >&2 9>&-
+  # npm réussit même si le paquet de la plateforme (optionnel) manque.
+  ls -d "$tmp"/node_modules/@colbymchenry/codegraph-* >/dev/null
+  mv "$tmp" "$outil"
 fi
-cg="$outil/node_modules/.bin/codegraph"
 
 cd "$racine"
-if [ ! -f .codegraph/codegraph.db ]; then
-  "$cg" init . --yes --local-only >&2
-else
-  "$cg" sync . >/dev/null 2>&1 || echo "codegraph : index non mis à jour, réponse peut-être ancienne." >&2
+# `.codegraph/complet` n'existe qu'après une indexation allée au bout.
+if [ ! -f .codegraph/complet ]; then
+  rm -rf .codegraph
+  "$cg" init . --yes --local-only >&2 9>&-
+  touch .codegraph/complet
+elif ! "$cg" sync . >/dev/null 2>&1 9>&-; then
+  echo "codegraph.sh : index non mis à jour, réponse peut-être ancienne." >&2
 fi
+exec 9>&-
 
 [ $# -gt 0 ] || set -- status
 # `install` et `upgrade` modifieraient la configuration des agents ou la version figée.
