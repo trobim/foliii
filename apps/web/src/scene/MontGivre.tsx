@@ -2,7 +2,7 @@
  * Le Mont Givre (J7, rendu NEIGE-B1 choisi par Fabio) : l'île de la Neige, une scène à part (une
  * seule île affichée à la fois), même caméra et même look feutrine que la ferme. Tuiles de neige
  * et de glace sans joint, mare gelée, petit bois de sapins, igloo, rochers, grotte de glace
- * (Poupi y dépasse le nez quand elle est ouverte), la petite place au cristal rose pour rentrer, les Givre
+ * (Poupi attend devant quand elle est ouverte), la petite place au cristal rose pour rentrer, les Givre
  * sauvages qui se promènent timidement, quelques flocons qui tombent, ciel lavande et rose.
  *
  * À poser dans le même `<Canvas>` que la Prairie (caméra en perspective, `Cadrage` de
@@ -713,7 +713,7 @@ function PoupiGrotte({
       vise = pose.angle + Math.sin(t * 0.5) * 0.45;
     }
     angle.current += ecartAngle(angle.current, vise) * (mouvementReduit ? 1 : Math.min(1, dt * 3));
-    // Il avance le nez un peu, puis recule dans la grotte.
+    // Il avance le nez un peu, puis recule vers sa grotte.
     const avance = mouvementReduit ? 0 : Math.max(0, Math.sin(t * 0.35)) * 0.14;
     const respire = mouvementReduit ? 1 : 1 + Math.sin(t * 2.6) * 0.025;
     const ex = echelleVolume(respire);
@@ -730,14 +730,15 @@ function PoupiGrotte({
         geometry={GEO.cylindre}
         material={MAT_INVISIBLE}
         scale={[RAYON_APPUI * 2, HAUT_COCHON + 0.3, RAYON_APPUI * 2]}
-        position={[0, (HAUT_COCHON + 0.3) / 2, 0.35]}
+        position={[0, (HAUT_COCHON + 0.3) / 2, 0]}
       />
       {selectionne && (
-        <mesh geometry={GEO.anneau} material={mat(palette.selection)} position={[0, 0.04, 0.5]} />
+        <mesh geometry={GEO.anneau} material={mat(palette.selection)} position={[0, 0.04, 0]} />
       )}
       <group ref={modele}>
         <CochonModele graine="poupi" type="poupi" nom="poupi" palette={palette} />
       </group>
+      <OmbreDouce c={palette.lumiere.ombre} s={[1.5, 1.6]} opacite={0.4} />
       {(poupi.confiance ?? 0) > 0 && (
         <Jauge palette={palette} n={poupi.confiance ?? 0} max={poupi.flocons ?? 7} />
       )}

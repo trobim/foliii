@@ -4,6 +4,7 @@ import {
   CACHETTES,
   CASES_GIVRE,
   CASES_PRISES,
+  DEVANT_GROTTE,
   GROTTE,
   HAUT_FLOCONS,
   IGLOO,
@@ -72,6 +73,7 @@ describe('Mont Givre : le plan de l’île', () => {
     casesBrique(PORTE_GIVRE).forEach((c) => poser(c, 'porte'));
     casesBrique(IGLOO).forEach((c) => poser(c, 'igloo'));
     casesBrique(GROTTE).forEach((c) => poser(c, 'grotte'));
+    casesBrique(DEVANT_GROTTE).forEach((c) => poser(c, 'poupi'));
     SAPINS.forEach((s) => poser(`${s.i},${s.j}`, 'sapin'));
     ROCHERS.forEach((r) => poser(`${r.i},${r.j}`, 'rocher'));
     expect(CASES_PRISES.size).toBe(vues.size - casesBrique(MARE).length);
@@ -94,10 +96,10 @@ describe('Mont Givre : le plan de l’île', () => {
     const poupi = posePoupi();
     const [gx, gz] = centreBrique(GROTTE);
     expect(poupi.x).toBe(gx);
-    // Le nez dehors, le corps dans la grotte (le cochon d'Inde fait 1,6 de long).
-    expect(poupi.z).toBeGreaterThan(gz);
-    expect(poupi.z + 0.8).toBeGreaterThan(gz + GROTTE.profondeur / 2);
-    expect(poupi.z - 0.8).toBeLessThan(gz + GROTTE.profondeur / 2);
+    // Devant l'entrée, sans toucher le rebord (1 devant le centre) : il tourne sur lui-même et
+    // fait 1,6 de long.
+    expect(poupi.z - 0.8).toBeGreaterThan(gz + 1);
+    expect(DEVANT_GROTTE.j).toBe(GROTTE.j + GROTTE.profondeur);
   });
 
   it('les places des Givre et les cachettes des timides sont libres', () => {

@@ -101,6 +101,9 @@ export const IGLOO: BriqueGivre = { i: 1, j: 6, largeur: 2, profondeur: 2, angle
 /** La grotte de glace, au bord de devant, son entrée vers +z (face à la caméra). */
 export const GROTTE: BriqueGivre = { i: 4, j: 7, largeur: 2, profondeur: 2, angle: 0 };
 
+/** La place de Poupi, juste devant l'entrée de sa grotte : personne d'autre ne s'y promène. */
+export const DEVANT_GROTTE: BriqueGivre = { i: 4, j: 9, largeur: 2, profondeur: 1, angle: 0 };
+
 /** Sapins (rendu B1 : un petit bois le long des deux bords du fond). */
 export const SAPINS: readonly SapinGivre[] = [
   { i: 0, j: 0, taille: 1.1, tour: 0.3 },
@@ -138,6 +141,7 @@ export const CASES_PRISES: ReadonlySet<string> = new Set([
   ...ROCHERS.map((r) => `${r.i},${r.j}`),
   ...casesBrique(IGLOO),
   ...casesBrique(GROTTE),
+  ...casesBrique(DEVANT_GROTTE),
   ...casesBrique(PORTE_GIVRE),
 ]);
 
@@ -264,12 +268,12 @@ export function prochaineCible(
 }
 
 /**
- * Poupi dans la grotte (grotte ouverte) : juste à l'entrée, le nez dehors, tourné vers la caméra
- * (`angle`). L'arrière de son corps reste dans le creux de la grotte.
+ * Poupi (grotte ouverte) : assis juste devant l'entrée, tourné vers la caméra (`angle`). Il est
+ * plus large que l'entrée : dedans, son corps traversait le rebord de glace dès qu'il tournait.
  */
 export function posePoupi(): { x: number; z: number; angle: number } {
   const [x, z] = centreBrique(GROTTE);
-  return { x, z: z + 0.45, angle: GROTTE.angle };
+  return { x, z: z + 1.85, angle: GROTTE.angle };
 }
 
 /** La pose de la porte de glace de l'île (même convention que les portes magiques). */
