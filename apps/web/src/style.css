@@ -134,6 +134,15 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* Aucune barre de défilement visible (Fabio, 25 décembre 2026) : on fait glisser le contenu. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 @supports (animation-timing-function: linear(0, 1)) {
   :root {
     --ressort: linear(
@@ -2403,7 +2412,6 @@ body,
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .progression-piquou {
@@ -4167,7 +4175,6 @@ body,
   padding: 0 var(--droite-ecran) 0 var(--gauche-ecran);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .courrier-contenu {
@@ -4220,7 +4227,6 @@ body,
   padding: 4px var(--espace-2) var(--espace-2);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
   list-style: none;
 }
 

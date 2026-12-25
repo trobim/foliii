@@ -450,6 +450,10 @@ test.describe('Éventail « + »', () => {
       );
       await expect(catalogue.getByTestId(`construction-${achat}`)).toBeVisible();
       await expect.poll(() => petitsBoutons(page)).toEqual([]);
+      // Ça défile sans barre visible (règle de Fabio, 25/12/2026).
+      expect(
+        await catalogue.getByRole('tabpanel').evaluate((e) => getComputedStyle(e).scrollbarWidth),
+      ).toBe('none');
       // Rien ne déborde en largeur.
       expect(
         await catalogue.evaluate((e) =>
