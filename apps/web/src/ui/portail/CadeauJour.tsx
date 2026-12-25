@@ -52,7 +52,7 @@ function Contenu({ numero }: { numero: number }) {
     },
     pop: {
       dessins: pop.map((s, i) => <img key={i} src={image(`pop-${s}`)} alt="" />),
-      texte: pop.map((s) => NOMS_SPECIAUX[s]).join(', '),
+      texte: pop.map((s, i) => (i ? NOMS_SPECIAUX[s].toLowerCase() : NOMS_SPECIAUX[s])).join(', '),
     },
   };
   return (

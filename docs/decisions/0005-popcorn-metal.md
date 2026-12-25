@@ -27,6 +27,8 @@ Date : 25 décembre 2026.
 - Table `metal_records`, un record par joueur et par niveau, mise à jour par la fonction qui enregistre une partie. Effacer une partie ne fait pas perdre un record.
 - Un enfant malin peut envoyer un faux score : entre amis, on l'accepte. `RECORD_METAL_MAX` évite seulement les nombres absurdes. Pour un classement ouvert à tous, il faudrait que le serveur rejoue la partie.
 
+**Revenir chaque jour** (« Yes » de Fabio, 25 décembre 2026) : la part de Metal dans le cadeau du jour (décision 0007) et une mission par jour, tirée parmi les niveaux déjà finis (zéro chute, assez de légumes, garder la moitié de sa vie, refaire 90 % de son record). Les deux donnent une arme pour le début du prochain niveau, six en attente au plus. Cette arme survit à une chute et reprend après une arme ramassée. Rangé dans le champ facultatif `jour` de la partie.
+
 ## Ajouter un niveau
 
 1. Règles : un `Niveau` (voir `regles/serre.ts`), ses légumes dans `reglages.ts` et `ennemis.ts`, son boss dans `boss.ts` ; l'inscrire dans `NIVEAUX` (`progression.ts`). Les tests font finir chaque niveau par le robot, avec les deux héros et trois tailles d'écran.

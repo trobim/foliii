@@ -19,7 +19,7 @@ export function htmlMission(p: PartieMetal): string {
   const { niveau, faite } = mission;
   return `<button class="plaque mission ${faite ? 'faite' : ''}" type="button" data-niveau="${niveau}">
     <img src="${image(faite ? 'citrouille' : 'drapeau')}" alt="" />
-    <span>${faite ? 'Mission réussie ! À demain.' : `MISSION ${LIEUX[niveau]} : ${phraseDefi(mission)}`}</span>
+    <span>${faite ? 'Mission réussie\u00a0! À demain.' : `MISSION ${LIEUX[niveau]} : ${phraseDefi(mission)}`}</span>
   </button>`;
 }
 
@@ -34,4 +34,4 @@ export function htmlArme(p: PartieMetal): string {
 }
 
 /** Écran de victoire : la mission vient d'être réussie. */
-export const MISSION_REUSSIE = 'Mission du jour réussie ! Une arme t’attend au prochain départ.';
+export const MISSION_REUSSIE = 'Mission réussie\u00a0! Une arme pour toi.';

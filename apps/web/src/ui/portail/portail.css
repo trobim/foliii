@@ -305,7 +305,7 @@
 .cadeau-paquet {
   align-self: center;
   width: auto;
-  height: clamp(84px, 20dvh, 150px);
+  height: clamp(64px, 26dvh - 90px, 150px);
 }
 
 .cadeau-paquet-ruban {
@@ -327,7 +327,7 @@
 
 .cadeau-part {
   display: grid;
-  grid-template-columns: 108px 1fr;
+  grid-template-columns: 92px 1fr;
   align-items: center;
   gap: var(--espace-3);
   min-height: 60px;
@@ -390,6 +390,46 @@
 }
 
 /* Téléphone couché : trois scènes larges côte à côte. */
+/* Téléphone debout : le paquet passe à droite du titre, le logo garde sa place. */
+@media (max-aspect-ratio: 1/1) and (max-width: 600px) {
+  .portail-haut {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--espace-2);
+  }
+
+  .portail-logo {
+    height: 46px;
+  }
+
+  .portail-droite {
+    display: contents;
+  }
+
+  .portail-compte {
+    grid-area: compte;
+    justify-self: end;
+    max-width: 100%;
+  }
+
+  .portail-joueur {
+    gap: var(--espace-1);
+    max-width: 100%;
+    padding-right: var(--espace-3);
+  }
+
+  .cadeau-bouton {
+    grid-area: titre;
+    justify-self: end;
+    width: 60px;
+    height: 60px;
+    margin-block: -6px;
+  }
+
+  .portail-haut:has(.cadeau-bouton) .portail-titre {
+    text-align: left;
+  }
+}
+
 @media (min-aspect-ratio: 1/1) {
   .portail {
     --largeur-portail: min(1200px, max(600px, calc((100dvh - 110px) * 3.6)));
@@ -432,11 +472,15 @@
 
 /* Téléphone couché : le paquet à côté de ce qu'il donne, tout tient sans défiler. */
 @media (min-aspect-ratio: 1/1) and (max-height: 559px) {
+  .portail-haut {
+    grid-template-columns: auto 1fr auto;
+  }
+
   .cadeau-fenetre {
     display: grid;
     grid-template-columns: 150px 1fr;
     gap: var(--espace-2) var(--espace-4);
-    width: min(100%, 640px);
+    width: min(100%, 800px);
   }
 
   .cadeau-fenetre > * {
@@ -444,14 +488,38 @@
   }
 
   .cadeau-fenetre > .cadeau-paquet {
-    grid-row: 1 / span 5;
+    grid-row: 1 / span 2;
     grid-column: 1;
     width: 100%;
     height: auto;
   }
 
+  /* Toujours à portée, sous le paquet. */
+  .cadeau-fenetre > .dialogue-boutons {
+    grid-row: 3 / span 2;
+    grid-column: 1;
+    align-self: end;
+  }
+
   .cadeau-part {
     min-height: 0;
+  }
+
+  .cadeau-dessins > * {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Petit téléphone debout : tout tient sans défiler. */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .cadeau-fenetre {
+    gap: var(--espace-2);
+  }
+
+  .cadeau-part {
+    min-height: 0;
+    font-size: var(--texte-petit);
   }
 
   .cadeau-dessins > * {

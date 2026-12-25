@@ -90,10 +90,10 @@ export const TEXTES_CADEAU_JOUR = {
   pieces: '{n} pièces',
   champignon: '+ 1 champignon',
   /** Popcorn Metal : {n} = secondes. */
-  duree: 'pendant {n} s',
+  duree: 'pendant {n}\u00a0s',
   /** Sous la semaine. */
   demain: 'Demain, il sera plus gros.',
-  recommence: 'C’était le plus gros ! Demain, une nouvelle série commence.',
+  recommence: 'Demain, une nouvelle série commence.',
   semaine: 'Cadeau {n} sur {total}',
   /** Piquou, dans la ferme. {n} = pièces. */
   ferme: 'Ton cadeau du jour : {n} pièces !',
