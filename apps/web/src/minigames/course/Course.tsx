@@ -10,6 +10,7 @@ import {
   type TypeId,
 } from '@foliii/content';
 import { CochonModele } from '../../scene/CochonModele';
+import { estRenduLogiciel } from '../../scene/Qualite';
 import { GEO, OmbreDouce, boite, mat, matPelage } from '../../scene/partage';
 import { PALETTES, type Palette } from '../../scene/palettes';
 import {
@@ -94,6 +95,8 @@ export function Course({
     heurts: number;
     texte?: string | undefined;
   } | null>(null);
+  /** Densité de pixels ; 1 sans carte graphique (CI, vieux ordinateurs), comme dans la ferme. */
+  const [dpr, setDpr] = useState<number | [number, number]>([1, 1.5]);
   /** Vrai dès que l'arrivée est envoyée : jamais deux prix pour une course. */
   const arrivee = useRef(false);
   const appui = useRef<{ id: number; x: number; y: number; glisse: boolean } | null>(null);
@@ -210,7 +213,10 @@ export function Course({
     >
       <Canvas
         className="course-scene"
-        dpr={[1, 1.5]}
+        dpr={dpr}
+        onCreated={({ gl }) => {
+          if (estRenduLogiciel(gl)) setDpr(1);
+        }}
         gl={{ antialias: true }}
         camera={{ position: [0, 3.6, -5.2], fov: 50, near: 0.3, far: 90 }}
         frameloop={phase === 'fin' || phase === 'accueil' ? 'demand' : 'always'}

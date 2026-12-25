@@ -13,7 +13,7 @@ async function appuyer(loc: Locator) {
 }
 
 test('course : courir jusqu’à l’arrivée, gagner un prix, revenir à la ferme', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(270_000);
   await page.goto('/farm/');
   const arche = page.locator('.jeton-course button');
   await expect(arche).toHaveCount(1, { timeout: 30_000 });
@@ -44,7 +44,9 @@ test('course : courir jusqu’à l’arrivée, gagner un prix, revenir à la fer
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Space');
 
-  await expect(course).toHaveAttribute('data-phase', 'fin', { timeout: 150_000 });
+  // Une image rattrape au plus 0,4 s de course : la CI, à moins d'une image par seconde, met
+  // plusieurs fois la durée de la course (moins d'une minute) à la finir.
+  await expect(course).toHaveAttribute('data-phase', 'fin', { timeout: 220_000 });
   await expect(course.getByText(/^\+\d+ pièces, \+\d+ XP$/)).toBeVisible();
   // Presque sans sauter, Popcorn a heurté des bottes de foin : la carte de fin les compte.
   await expect(course.getByText(/bottes? heurtées?/)).toBeVisible();
