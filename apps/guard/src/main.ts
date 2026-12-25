@@ -321,9 +321,12 @@ document.addEventListener('click', (e) => {
 /**
  * Au doigt, le premier toucher cache les barres du navigateur et couche l'écran pour de bon. Un
  * navigateur qui refuse (Safari sur iPhone) garde la page couchée par le style : tout reste jouable.
+ * Une seule demande : qui quitte le plein écran n'y est pas ramené.
  */
+let demande = false;
 async function pleinEcran(e: PointerEvent): Promise<void> {
-  if (e.pointerType !== 'touch' || document.fullscreenElement) return;
+  if (e.pointerType !== 'touch' || demande) return;
+  demande = true;
   try {
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     // Une tablette se tient comme on veut.
@@ -334,7 +337,8 @@ async function pleinEcran(e: PointerEvent): Promise<void> {
     // Refusé : tant pis.
   }
 }
-window.addEventListener('pointerup', (e) => void pleinEcran(e), { capture: true });
+// Au clic, pas au lever du doigt : l'écran changerait avant le clic, qui tomberait à côté.
+window.addEventListener('click', (e) => void pleinEcran(e as PointerEvent), { capture: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && niveau && !fenetre.open && !scene.partie?.fin) menu();
 });

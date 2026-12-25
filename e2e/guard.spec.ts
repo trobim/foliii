@@ -28,7 +28,8 @@ test('Popcorn Guard : la carte, poser un garde, la pause @fumee', async ({ page 
   await expect(bouton(page, 'Niveau 1')).toBeVisible();
   await expect(bouton(page, 'Niveau 2')).toBeDisabled();
   await page.screenshot({ path: 'test-results/guard-carte.png' });
-  await bouton(page, 'Jouer').click();
+  // Au doigt : le tout premier toucher lance le niveau, même s'il passe aussi en plein écran.
+  await bouton(page, 'Jouer').tap();
   await expect(page.getByRole('heading', { name: 'On veut ton foin !' })).toBeVisible();
 
   await page.goto('/guard/?niveau=1');
