@@ -183,7 +183,7 @@ export const TEXTES_VOLCAN: TextesMonde = {
   },
 };
 
-/** Les textes des trois jeux (consignes : 45 caractères au plus). */
+/** Les textes des trois jeux (consignes : 50 caractères au plus). */
 export const TEXTES_JEUX_VOLCAN = {
   nom: 'L’aventure du Mont Braise',
   quitter: 'Quitter',
@@ -192,7 +192,7 @@ export const TEXTES_JEUX_VOLCAN = {
     aide: 'Les orange coulent vite.',
     aidePlongeuse: 'Des bulles ? La pierre va plonger.',
     presque: 'Plus qu’un saut !',
-    plouf: 'Plouf ! La lave te fait rebondir jusqu’à la rive.',
+    plouf: 'Plouf ! Tu rebondis jusqu’à la rive.',
     rive: 'La rive',
     noms: ['À gauche', 'Au milieu', 'À droite'],
   },

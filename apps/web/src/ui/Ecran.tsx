@@ -2833,10 +2833,9 @@ export function Ecran({ stockage }: { stockage: Stockage }) {
     suiteAventure.current = r;
     return encoreLa?.confiance ?? MONDES[monde].confiance;
   };
+  /** Le héros est battu : compté tout de suite, annoncé quand son défi se ferme. */
   const gagnerHeros = (monde: MondeAventureId) => {
-    setAventure(null);
-    suiteAventure.current = null;
-    apresNeige(faire({ type: 'herosMonde', monde }));
+    suiteAventure.current = faire({ type: 'herosMonde', monde });
   };
   const jeuMonde =
     aventure?.genre === 'sauvage' || aventure?.genre === 'heros'

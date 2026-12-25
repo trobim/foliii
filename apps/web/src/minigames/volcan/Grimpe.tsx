@@ -10,14 +10,18 @@ import './volcan.css';
 
 const TG = TEXTES_JEUX_VOLCAN.grimpe;
 
-const vue = (e: EtatGrimpe) => ({
-  compte: Math.ceil(e.depart),
-  cibles: prises(e).map((c) => c.col),
-  etage: e.etage,
-  devant: e.etage >= e.mimou,
-  debut: e.t < 1.4,
-  fin: e.fin,
-});
+/** Ce que l'écran montre ; `cle` change avec lui. */
+const vue = (e: EtatGrimpe) => {
+  const n = {
+    compte: Math.ceil(e.depart),
+    cibles: prises(e).map((c) => c.col),
+    etage: e.etage,
+    devant: e.etage >= e.mimou,
+    debut: e.t < 1.4,
+    fin: e.fin,
+  };
+  return { ...n, cle: Object.values(n).join() };
+};
 
 export function GrimpeMimou({
   graine,
@@ -40,24 +44,29 @@ export function GrimpeMimou({
     setEnJeu(true);
   };
   const pas = (dt: number) => {
-    if (!enJeu) return;
+    // `fin` : une image peut encore passer avant que React redessine, la victoire ne compte qu'une fois.
+    if (!enJeu || etat.current.fin) return;
     const e = avancerGrimpe(etat.current, dt);
     etat.current = e;
     mimou.current?.style.setProperty('--p', `${Math.min(1, e.mimou / GRIMPE.etages)}`);
     const n = vue(e);
     // Redessiné seulement quand ce que l'écran montre a changé.
-    if (JSON.stringify(n) !== JSON.stringify(v)) setV(n);
-    if (e.fin) setEnJeu(false);
+    if (n.cle !== v.cle) setV(n);
+    if (e.fin) {
+      setEnJeu(false);
+      // Compté tout de suite : quitter pendant la fête ne fait rien perdre.
+      if (e.fin === 'gagne') onGagne();
+    }
   };
   const grimper = (col: number) => {
     if (enJeu) etat.current = grimperVers(etat.current, col);
   };
 
   const gagne = v.fin === 'gagne';
-  const fini = useRef(onGagne);
+  const fini = useRef(onFermer);
   useEffect(() => {
-    fini.current = onGagne;
-  }, [onGagne]);
+    fini.current = onFermer;
+  }, [onFermer]);
   useEffect(() => {
     if (!gagne) return;
     const id = window.setTimeout(() => fini.current(), DUREE_FETE);

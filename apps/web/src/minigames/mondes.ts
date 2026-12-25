@@ -26,7 +26,9 @@ export interface PropsAventureMonde {
 
 export interface PropsDefiHeros {
   graine: number;
+  /** Battu : appelé tout de suite, avant la petite fête. */
   onGagne: () => void;
+  /** L'écran se ferme (fin de la fête, ou « Quitter »). */
   onFermer: () => void;
   mouvementReduit?: boolean | undefined;
 }

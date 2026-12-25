@@ -4,7 +4,7 @@
  * arbres de braise, rochers de basalte, petit cratère de Mimou, étincelles. Tout en code, sans
  * modèle à télécharger. Couleurs : TEINTES_VOLCAN (palettes.ts).
  */
-import { useMemo, useRef, type JSX } from 'react';
+import { useEffect, useMemo, useRef, type JSX } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   CircleGeometry,
@@ -171,6 +171,13 @@ export function MareLave({
     }).rotateX(-Math.PI / 2);
     return { creme, bord };
   }, [largeur, profondeur, rayon]);
+  useEffect(
+    () => () => {
+      creme.dispose();
+      bord.dispose();
+    },
+    [creme, bord],
+  );
   return (
     <group>
       <mesh

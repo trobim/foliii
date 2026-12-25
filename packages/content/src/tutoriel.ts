@@ -614,7 +614,14 @@ export const GUIDE: readonly TuileGuide[] = [
     niveau: niveauNouveau('neige'),
     cartes: [
       depuisNouveau('neige', 'Le Mont Givre'),
-      depuisNouveau('volcan', 'Le Mont Braise'),
+      {
+        titre: 'Le Mont Braise',
+        lignes: [
+          `Le portail du Volcan s’ouvre au niveau ${VOLCAN.niveauDeblocage}.`,
+          'Suis les Braise de pierre en pierre.',
+          'Mimou t’attend dans son petit cratère.',
+        ],
+      },
       {
         titre: 'Les mondes',
         lignes: [

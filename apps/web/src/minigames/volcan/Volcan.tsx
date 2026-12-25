@@ -69,6 +69,8 @@ export function AventureVolcan({
   const [vueS, setVueS] = useState(() => vueSouffle(depart.souffle));
   /** Le bouton est tenu. */
   const tenu = useRef(false);
+  /** Le doigt posé sur « Souffler » (les autres doigts ne l'arrêtent pas). */
+  const doigt = useRef<number | null>(null);
   const flamme = useRef<HTMLDivElement>(null);
 
   const fini = useRef(onGagne);
@@ -83,7 +85,8 @@ export function AventureVolcan({
 
   // Le doigt levé n'importe où (ou la fenêtre quittée) arrête de souffler.
   useEffect(() => {
-    const lacher = () => {
+    const lacher = (ev: Event) => {
+      if (ev instanceof PointerEvent && ev.pointerId !== doigt.current) return;
       tenu.current = false;
     };
     const noms = ['pointerup', 'pointercancel', 'blur'] as const;
@@ -152,9 +155,12 @@ export function AventureVolcan({
   let consigne: string;
   let aide: string | null = null;
   if (tableau === 'pierres') {
-    consigne = vueP.plouf ? TV.pierres.plouf : TV.pierres.consigne;
-    if (vueP.derniere) consigne = TV.pierres.presque;
-    else if (!vueP.plouf) aide = vueP.plongeuses ? TV.pierres.aidePlongeuse : TV.pierres.aide;
+    if (vueP.plouf) consigne = TV.pierres.plouf;
+    else if (vueP.derniere) consigne = TV.pierres.presque;
+    else {
+      consigne = TV.pierres.consigne;
+      aide = vueP.plongeuses ? TV.pierres.aidePlongeuse : TV.pierres.aide;
+    }
   } else if (gagne) consigne = TV.souffle.gagne;
   else if (vueS.dernier) consigne = TV.souffle[vueS.dernier];
   else if (vueS.dedans) consigne = TV.souffle.tiens;
@@ -265,7 +271,8 @@ export function AventureVolcan({
               <button
                 type="button"
                 className="aventure-rond"
-                onPointerDown={() => {
+                onPointerDown={(ev) => {
+                  doigt.current = ev.pointerId;
                   tenu.current = true;
                 }}
                 onContextMenu={(ev) => ev.preventDefault()}
@@ -273,6 +280,10 @@ export function AventureVolcan({
                   if (ev.key !== ' ' && ev.key !== 'Enter') return;
                   ev.preventDefault();
                   tenu.current = true;
+                }}
+                onClick={(ev) => {
+                  // Lecteur d'écran : un appui commence le souffle, le suivant l'arrête.
+                  if (ev.detail === 0) tenu.current = !tenu.current;
                 }}
                 onKeyUp={() => {
                   tenu.current = false;
