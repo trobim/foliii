@@ -1,5 +1,6 @@
 import type { Evenement, Joueur, TypeEnnemi } from '../regles';
 import { ENNEMIS, SOL } from '../regles';
+import { dessinerBulle } from './fondMarin';
 import type { NomSprite, Planches } from './sprites';
 import { poser } from './sprites';
 
@@ -12,6 +13,7 @@ interface Grain {
   taille: number;
   couleur: string;
   reste: number;
+  bulle?: boolean;
 }
 interface Anim {
   x: number;
@@ -69,6 +71,15 @@ const PUREE: Record<TypeEnnemi, string[]> = {
   soucoupe: ['#ff8ac0', '#ffd0e4', '#8be04a', '#fff6dc'],
   robot: ['#ffd75e', '#ffe9a0', '#ffb02e', '#fff6dc'],
   empereur: ['#d878e8', '#f0b8f6', '#8af4ff', '#fff6dc'],
+  requin: ['#8be04a', '#4fae2c', '#d3f58a', '#fff6dc'],
+  plongeur: ['#ff8a2e', '#ffc23e', '#ffe08a', '#8be04a'],
+  meduse: ['#fff6dc', '#ffe9b8', '#ffd84a', '#e2f0a0'],
+  crabe: ['#ff8a2e', '#ffc23e', '#ffe08a', '#fff6dc'],
+  ballon: ['#ff8ab4', '#fff6dc', '#ffc2d6', '#8be04a'],
+  mine: ['#8be04a', '#4fae2c', '#d3f58a', '#9aa6b4'],
+  pince: ['#e05ac0', '#ff8ae0', '#ffc2ee', '#ffd84a'],
+  commandant: ['#4fae2c', '#8be04a', '#d3f58a', '#ffb84d'],
+  kraken: ['#d3f58a', '#8be04a', '#fff6dc', '#4fae2c'],
 };
 const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   patate: 'patate-aie',
@@ -113,6 +124,14 @@ const RESTES: Partial<Record<TypeEnnemi, NomSprite>> = {
   soucoupe: 'soucoupe-aie',
   robot: 'robot-aie',
   empereur: 'empereur-epave',
+  requin: 'requin-aie',
+  plongeur: 'plongeur-aie',
+  meduse: 'meduse-aie',
+  crabe: 'crabe-aie',
+  ballon: 'ballon-aie',
+  pince: 'pince-epave',
+  commandant: 'commandant-epave',
+  kraken: 'kraken-epave',
 };
 const MAX = 420;
 
@@ -164,6 +183,25 @@ export class Particules {
     });
   }
 
+  /** Des bulles qui montent du fond. */
+  bulle(camera: number, largeur: number): void {
+    this.bulles(camera + Math.random() * largeur, SOL - Math.random() * 60, 1);
+  }
+  private bulles(x: number, y: number, n: number, force = 0): void {
+    for (let i = 0; i < n; i++)
+      this.grains.push({
+        x: x + (Math.random() - 0.5) * force * 6,
+        y: y + (Math.random() - 0.5) * force * 3,
+        vx: (Math.random() - 0.5) * (0.3 + force),
+        vy: -0.6 - Math.random() * (0.8 + force * 0.4),
+        g: -0.004,
+        taille: 1 + Math.floor(Math.random() * 4),
+        couleur: '#c8f2ff',
+        reste: 90 + Math.random() * 130,
+        bulle: true,
+      });
+  }
+
   /** Le sable et les étincelles que le train laisse filer. */
   poussiere(camera: number, largeur: number): void {
     this.grains.push({
@@ -212,7 +250,8 @@ export class Particules {
       this.jet(j.x - j.sensElan * 20, j.y - 3, 3, 2, ['#ffffff', '#bfe9fb', '#8fd0ee'], 0.12);
   }
 
-  evenement(e: Evenement): void {
+  /** `eau` : on est au fond de la mer, chaque brasse fait des bulles. */
+  evenement(e: Evenement, eau = false): void {
     switch (e.type) {
       case 'gele':
         this.jet(e.x, e.y, 14, 3, ['#ffffff', '#bfe9fb', '#8fd0ee']);
@@ -285,7 +324,14 @@ export class Particules {
       case 'champ':
         this.jet(e.x, e.y, 22, 4, ['#38e6f7', '#f4ffff', '#b8a8f0'], 0.03);
         break;
+      case 'bulles':
+        this.bulles(e.x, e.y, 26, 3);
+        break;
       case 'decolle':
+        if (eau) {
+          this.bulles(e.x, e.y, 34, 4);
+          break;
+        }
         this.jet(e.x, e.y, 24, 4, ['#fff6dc', '#c6d6de', '#ffd35e'], 0.02);
         break;
       case 'tampon':
@@ -298,6 +344,11 @@ export class Particules {
         this.jet(e.x, e.y, 16, 4, ['#8ae8ff', '#e8ffff', '#4f8af0'], 0.08);
         break;
       case 'saut':
+        if (eau) {
+          this.bulles(e.x, e.y - 4, 5, 1);
+          break;
+        }
+      // falls through
       case 'atterrit':
         this.jet(e.x, e.y, 5, 1.4, ['#b89a6a', '#8a7048'], 0.05);
         break;
@@ -353,6 +404,10 @@ export class Particules {
       } else this.onde(ctx, a);
     }
     for (const g of this.grains) {
+      if (g.bulle) {
+        dessinerBulle(ctx, g.x, g.y, g.taille, Math.min(0.7, g.reste / 40));
+        continue;
+      }
       ctx.fillStyle = g.couleur;
       const t = g.reste < 8 ? Math.max(1, g.taille - 1) : g.taille;
       ctx.fillRect(Math.round(g.x), Math.round(g.y), t, t);

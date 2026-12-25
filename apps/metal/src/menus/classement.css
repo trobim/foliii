@@ -2,13 +2,17 @@
 .records {
   justify-content: flex-start;
 }
-.onglets {
+.onglets,
+.onglets div {
   display: grid;
-  /* Le total et onze niveaux : deux rangées de six. */
-  grid-template-columns: repeat(6, minmax(0, 150px));
-  justify-content: center;
-  gap: 6px clamp(6px, 1.2vw, 12px);
+  gap: 6px clamp(5px, 1vw, 12px);
   width: 100%;
+}
+/* Le total et les mondes, puis les niveaux du monde choisi : une rangée chacun. */
+.onglets div {
+  grid-auto-columns: minmax(0, 150px);
+  grid-auto-flow: column;
+  justify-content: center;
 }
 .onglets .plaque {
   min-width: 0;
@@ -19,9 +23,17 @@
 }
 /* Écran étroit : la première plaque ne passe pas sous la croix. */
 @media (max-width: 1000px) {
-  .onglets {
+  .onglets div:first-child {
     padding-right: 56px;
   }
+}
+/* Huit niveaux : deux rangées de quatre, pour que chaque nom tienne en entier. */
+.onglets div:has(:nth-child(7)) {
+  grid-template-columns: repeat(4, minmax(0, 150px));
+  grid-auto-flow: row;
+}
+.onglets div:has(:nth-child(7)) .plaque {
+  min-height: 40px;
 }
 #classement {
   flex: 0 1 auto;

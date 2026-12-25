@@ -1,7 +1,7 @@
 import { trouverBoss } from './boss';
 import { avantFlamme, avantPresse, sousPresse, tapisSous } from './pieges';
 import { enBoule, rayon } from './legumesEspace';
-import { ENNEMIS, PRESSE, SOL } from './reglages';
+import { COMMANDANT, ENNEMIS, PINCE, PRESSE, SOL } from './reglages';
 import { enVol } from './vol';
 import type { Commande, Monde } from './types';
 import { RIEN } from './types';
@@ -91,6 +91,33 @@ export function robot(m: Monde): Commande {
       c.gauche = !c.droite;
     }
   }
+  const boss = trouverBoss(m);
+  // Le Roi Crabe va retomber sur nous : on file.
+  if (boss?.type === 'pince' && boss.etat === 'bond') {
+    const la = boss.x + boss.vx * (PINCE.vol - boss.t);
+    if (Math.abs(la - j.x) < 100) {
+      c.droite = j.x < m.camera + 120 || (j.x > la && j.x < m.camera + m.largeurVue - 60);
+      c.gauche = !c.droite;
+    }
+  }
+  // Le Commandant s'aligne : on nage au-dessus, ou on se laisse couler dessous.
+  if (boss?.type === 'commandant' && boss.etat === 'charge' && boss.t > COMMANDANT.suit) {
+    c.bas = false;
+    if (boss.y > SOL - 90) c.saut = m.t % 6 === 0;
+    else c.saut = false;
+  }
+  // Le sable bouillonne autour de nous : on va au coin tranquille le plus proche.
+  const bouillons = m.tirs.filter((t) => t.type === 'tentacule').map((t) => t.x);
+  if (bouillons.some((x) => Math.abs(x - j.x) < 40)) {
+    const fin = (boss?.x ?? m.camera + m.largeurVue) - 90;
+    let calme = j.x;
+    for (let d = 0; d < 300 && calme === j.x; d += 10)
+      for (const x of [j.x - d, j.x + d])
+        if (x > m.camera + 24 && x < fin && bouillons.every((b) => Math.abs(b - x) >= 42))
+          calme = x;
+    c.droite = calme > j.x;
+    c.gauche = calme < j.x;
+  }
   for (const t of m.tirs) {
     if (t.ami) continue;
     const dans = (t.x - j.x) / -t.vx;
@@ -159,6 +186,14 @@ export function robot(m: Monde): Commande {
       const v = tapisSous(m, j.x);
       if (v * (p.x - j.x) > 0) c[v > 0 ? 'gauche' : 'droite'] = true;
     }
+  }
+  // Une méduse s'allume, un chou-mine rougit : on s'écarte.
+  for (const e of m.ennemis) {
+    const pres =
+      (e.type === 'meduse' && e.etat === 'elan') || (e.type === 'mine' && e.etat === 'gonfle');
+    if (!pres || Math.abs(e.x - j.x) > 90) continue;
+    c.gauche = j.x < e.x && j.x > m.camera + 50;
+    c.droite = !c.gauche;
   }
   for (const t of m.tirs) {
     if (t.type !== 'presse' || t.reste < PRESSE.pose + PRESSE.monte) continue;

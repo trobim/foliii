@@ -8,6 +8,8 @@ import cielForteresseUrl from './images/ciel-forteresse.png';
 import cielFrigoUrl from './images/ciel-frigo.png';
 import cielGrotteUrl from './images/ciel-grotte.png';
 import cielMaraisUrl from './images/ciel-marais.png';
+import cielAbyssesUrl from './images/ciel-abysses.png';
+import cielMerUrl from './images/ciel-mer.png';
 import cielPiratesUrl from './images/ciel-pirates.png';
 import cielSerreUrl from './images/ciel-serre.png';
 import cielTrainUrl from './images/ciel-train.png';
@@ -18,6 +20,7 @@ import forteresseUrl from './images/forteresse.png';
 import frigoUrl from './images/frigo.png';
 import grotteUrl from './images/grotte.png';
 import maraisUrl from './images/marais.png';
+import merUrl from './images/mer.png';
 import piratesUrl from './images/pirates.png';
 import serreUrl from './images/serre.png';
 import trainUrl from './images/train.png';
@@ -29,6 +32,7 @@ import ficheForteresse from './forteresse.json';
 import ficheFrigo from './frigo.json';
 import ficheGrotte from './grotte.json';
 import ficheMarais from './marais.json';
+import ficheMer from './mer.json';
 import fichePirates from './pirates.json';
 import ficheSerre from './serre.json';
 import ficheTrain from './train.json';
@@ -46,7 +50,8 @@ export type NomSprite =
   | keyof typeof ficheMarais
   | keyof typeof ficheUsine
   | keyof typeof ficheForteresse
-  | keyof typeof ficheEspace;
+  | keyof typeof ficheEspace
+  | keyof typeof ficheMer;
 export type Teinte = 'normal' | 'blanc' | 'pale' | 'loin' | 'proche' | 'eteint';
 
 type Atlas = (teinte: Teinte) => CanvasImageSource;
@@ -61,7 +66,8 @@ type Feuille =
   | 'marais'
   | 'usine'
   | 'forteresse'
-  | 'espace';
+  | 'espace'
+  | 'mer';
 
 /** x, y, largeur, hauteur dans l'atlas, puis l'ancre (pieds, ou milieu pour les effets). */
 type Fiche = [number, number, number, number, number, number];
@@ -78,6 +84,7 @@ for (const [feuille, fiches] of [
   ['usine', ficheUsine],
   ['forteresse', ficheForteresse],
   ['espace', ficheEspace],
+  ['mer', ficheMer],
 ] as const)
   for (const [nom, f] of Object.entries(fiches)) FICHES.set(nom, { feuille, f: f as Fiche });
 export const feuilleDe = (nom: NomSprite): Feuille => FICHES.get(nom)!.feuille;
@@ -149,6 +156,7 @@ const ATLAS: Record<Exclude<Feuille, 'commune'>, string> = {
   usine: usineUrl,
   forteresse: forteresseUrl,
   espace: espaceUrl,
+  mer: merUrl,
 };
 const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: string }>> = {
   serre: { feuille: 'serre', ciel: cielSerreUrl },
@@ -161,6 +169,14 @@ const EN_PLUS: Partial<Record<NiveauMetal, { feuille: keyof typeof ATLAS; ciel: 
   usine: { feuille: 'usine', ciel: cielUsineUrl },
   ciel: { feuille: 'forteresse', ciel: cielForteresseUrl },
   espace: { feuille: 'espace', ciel: cielEspaceUrl },
+  recif: { feuille: 'mer', ciel: cielMerUrl },
+  algues: { feuille: 'mer', ciel: cielMerUrl },
+  crique: { feuille: 'mer', ciel: cielMerUrl },
+  epave: { feuille: 'mer', ciel: cielAbyssesUrl },
+  courants: { feuille: 'mer', ciel: cielMerUrl },
+  port: { feuille: 'mer', ciel: cielMerUrl },
+  abysses: { feuille: 'mer', ciel: cielAbyssesUrl },
+  palais: { feuille: 'mer', ciel: cielAbyssesUrl },
 };
 /** Les armes dont les tirs sont dessinés avec un sprite. */
 const TIRS: Partial<Record<Fusil, NomSprite>> = {
@@ -169,6 +185,7 @@ const TIRS: Partial<Record<Fusil, NomSprite>> = {
   canon: 'boulet-fer',
   follets: 'flammeche',
   conserve: 'soldat-ferme',
+  harpon: 'harpon',
 };
 
 /** La sienne, plus celles des légumes venus d'autres niveaux et des armes qu'ils lâchent. */

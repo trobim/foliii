@@ -57,6 +57,14 @@ export const LIEUX: Record<NiveauMetal, string> = traduire({
   usine: 'USINE',
   ciel: 'CIEL',
   espace: 'ESPACE',
+  recif: 'RECIF',
+  algues: 'ALGUES',
+  crique: 'CRIQUE',
+  epave: 'EPAVE',
+  courants: 'COURANTS',
+  port: 'PORT',
+  abysses: 'ABYSSES',
+  palais: 'PALAIS',
 });
 /** Ce qui attend dans chaque niveau, et la citrouille de celui qui bat son boss. */
 const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = traduire({
@@ -104,6 +112,38 @@ const NIVEAU: Partial<Record<NiveauMetal, { phrase: string; fini: string }>> = t
   espace: {
     phrase: 'Ici tu pèses deux fois moins lourd. Saute très haut : l’Empereur Chou attend au bout.',
     fini: 'Chou en salade',
+  },
+  recif: {
+    phrase: 'Tout le monde à l’eau ! Tape sur SAUT pour nager, autant que tu veux.',
+    fini: 'Copain libéré',
+  },
+  algues: {
+    phrase: 'Une forêt toute verte. Les petits choux endormis, on ne les réveille pas.',
+    fini: 'Copain libéré',
+  },
+  crique: {
+    phrase: 'Des perles partout ! Leur roi a une couronne, dix pattes et très mauvais caractère.',
+    fini: 'Crabe à la vapeur',
+  },
+  epave: {
+    phrase: 'Un bateau de concert coulé en plein rappel. Il fait noir, et le plafond tombe.',
+    fini: 'Copain libéré',
+  },
+  courants: {
+    phrase: 'L’eau pousse, l’eau tire. Heureusement, un petit sous-marin jaune t’attend.',
+    fini: 'Copain libéré',
+  },
+  port: {
+    phrase: 'Les grenades pleuvent. Le Commandant Courgette ne laisse passer personne.',
+    fini: 'Courgette farcie',
+  },
+  abysses: {
+    phrase: 'Tout au fond, plus de soleil. Suis les lueurs, sauf celles qui ont des dents.',
+    fini: 'Copain libéré',
+  },
+  palais: {
+    phrase: 'Le Kraken-Fenouil a huit bras et une seule envie : te goûter.',
+    fini: 'Fenouil braisé',
   },
 });
 
@@ -211,14 +251,17 @@ export const htmlNote = (note: Note | null, classe = ''): string =>
     ? `<b class="note note-${note} ${classe}" role="img" aria-label="${t('Note {note}', { note })}">${note}</b>`
     : '';
 
-/** Une page de la carte par monde : ce qui y est fini, puis sa note. */
-export const htmlMondes = (partie: PartieMetal, vu: number): string =>
-  MONDES.map((_, i) => {
-    const { finis, total, note } = bilanMonde(partie, i);
-    return `<button class="plaque ${i === vu ? 'feu' : ''}" type="button" data-monde="${i}"
-      aria-current="${i === vu}">${t('MONDE {n}', { n: i + 1 })}
-      ${htmlNote(note) || `<small>${finis}/${total}</small>`}</button>`;
-  }).join('');
+/** Une page de la carte par monde, avec ce qui y est fini puis sa note ; après le dernier, le premier. */
+export function htmlMondes(partie: PartieMetal, vu: number): string {
+  const { finis, total, note } = bilanMonde(partie, vu);
+  const fleche = (vers: number, dessin: string, nom: string): string =>
+    `<button class="plaque" type="button" data-monde="${(vers + MONDES.length) % MONDES.length}"
+      aria-label="${nom}">${dessin}</button>`;
+  return `${fleche(vu - 1, '&#9664;', t('Monde d’avant'))}
+    <strong aria-live="polite">${t('MONDE {n}', { n: vu + 1 })}
+      ${htmlNote(note) || `<small>${finis}/${total}</small>`}</strong>
+    ${fleche(vu + 1, '&#9654;', t('Monde d’après'))}`;
+}
 
 /** `neuf` : le niveau qui vient d'être fini, sa note se tamponne sous les yeux du joueur. */
 export function htmlNiveaux(
@@ -278,6 +321,7 @@ export const FINS: Partial<Record<NiveauMetal, string>> = traduire({
   volcan: 'Le Roi est cuit, et Mimou rejoint tes héros ! Au loin, un train siffle…',
   ciel: 'Le ciel est à nous ! Mais tout là-haut, une base spatiale clignote…',
   espace: 'Le foin est sauvé, et Poupi rejoint tes héros ! Toute la galaxie chante du metal.',
+  palais: 'La mer est calme, et tous les copains sont libres ! Sur la plage, un œuf géant craque…',
 });
 
 const GROS_COUPS: Record<Heros, string> = traduire({

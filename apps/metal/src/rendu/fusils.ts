@@ -177,6 +177,9 @@ export function dessinerFusil(
       echelleY: 0.75,
       teinte: 'blanc',
     });
+  else if (fusil === 'harpon')
+    for (const dy of [-5, 4])
+      poser(ctx, p, 'harpon', cx, cy + dy, { echelleX: 0.36, echelleY: 0.8 });
   else if (fusil === 'givre') dessinerFlocon(ctx, cx, cy, 7);
   else if (fusil === 'guitare') dessinerAccord(ctx, cx - 7, cy, 11, 0);
   else if (fusil === 'vapeur') dessinerVapeur(ctx, cx, cy, 6);

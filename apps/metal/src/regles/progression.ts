@@ -7,7 +7,7 @@ import {
   type NiveauMetal,
   type PartieMetal,
 } from '@foliii/protocol';
-import type { Heros } from './reglages';
+import { ENNEMIS, type Heros } from './reglages';
 import type { Niveau } from './niveau';
 import { JARDIN } from './niveau';
 import { SURGELES } from './frigo';
@@ -15,6 +15,7 @@ import { GROTTE } from './grotte';
 import { SERRE } from './serre';
 import { CIEL } from './ciel';
 import { ESPACE } from './espace';
+import * as mer from './mer';
 import { MARAIS } from './marais';
 import { PIRATES } from './pirates';
 import { TRAIN } from './train';
@@ -37,11 +38,20 @@ export const NIVEAUX: Partial<Record<NiveauMetal, Niveau>> = {
   usine: USINE,
   ciel: CIEL,
   espace: ESPACE,
+  recif: mer.RECIF,
+  algues: mer.ALGUES,
+  crique: mer.CRIQUE,
+  epave: mer.EPAVE,
+  courants: mer.COURANTS,
+  port: mer.PORT,
+  abysses: mer.ABYSSES,
+  palais: mer.PALAIS,
 };
 /** Les niveaux de chaque monde, une page de la carte par monde. */
 export const MONDES: readonly (readonly NiveauMetal[])[] = [
   NIVEAUX_METAL.slice(0, 5),
-  NIVEAUX_METAL.slice(5),
+  NIVEAUX_METAL.slice(5, 11),
+  NIVEAUX_METAL.slice(11),
 ];
 export const mondeDe = (niveau: NiveauMetal): number => MONDES.findIndex((m) => m.includes(niveau));
 
@@ -53,11 +63,23 @@ export const nouvellePartie = (id: string, heros: Heros): PartieMetal => ({
   enCours: null,
 });
 
-/** Un niveau s'ouvre quand il existe et que le précédent est fini. */
+/**
+ * Un niveau s'ouvre quand il existe et que le précédent est fini, ou un plus loin : un niveau
+ * ajouté au milieu d'un vieux monde ne ferme rien à ceux qui l'avaient déjà passé.
+ */
 export function estOuvert(partie: PartieMetal, niveau: NiveauMetal): boolean {
-  const avant = NIVEAUX_METAL[NIVEAUX_METAL.indexOf(niveau) - 1];
-  return niveau in NIVEAUX && (!avant || avant in partie.niveaux);
+  const i = NIVEAUX_METAL.indexOf(niveau);
+  return (
+    niveau in NIVEAUX && (i === 0 || NIVEAUX_METAL.slice(i - 1).some((n) => n in partie.niveaux))
+  );
 }
+
+/** Ce niveau finit-il par un boss ? Sinon, par une cage à ouvrir. */
+export const aUnBoss = (niveau: NiveauMetal): boolean =>
+  NIVEAUX[niveau]?.arenes
+    .at(-1)
+    ?.vagues.flat()
+    .some((r) => ENNEMIS[r.type].boss) ?? false;
 
 /** Où en est la partie : le niveau commencé, sinon le premier pas fini, sinon le dernier ouvert. */
 export function niveauActuel(partie: PartieMetal): NiveauMetal {
@@ -97,7 +119,8 @@ export function scoreTotal(partie: PartieMetal): number {
 }
 
 /** L'arme grandit d'un cran par boss battu, et le garde partout, même dans les anciens niveaux. */
-export const forceArme = (partie: PartieMetal): number => Object.keys(partie.niveaux).length;
+export const forceArme = (partie: PartieMetal): number =>
+  NIVEAUX_METAL.filter((n) => n in partie.niveaux && aUnBoss(n)).length;
 
 /** La difficulté choisie ; une partie d'avant ce choix se joue en moyen, comme toujours. */
 export const difficulteDe = (partie: {

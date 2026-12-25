@@ -107,6 +107,21 @@ for nom, source, cadre in (
 ):
     vue = rendu(f"monde2/{source}").crop(cadre)
     sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
+# Le monde 3 : chaque lieu est découpé dans sa carte.
+mer = planche("W7-carte")
+sauver(mer.resize((1200, 670), Image.Resampling.LANCZOS).point(lambda v: round(v * 0.8)), "fond-carte3", 72)
+for nom, x, y in (
+    ("recif", 200, 262),
+    ("algues", 316, 180),
+    ("crique", 462, 262),
+    ("epave", 660, 200),
+    ("courants", 800, 222),
+    ("port", 950, 244),
+    ("abysses", 1088, 232),
+    ("palais", 1192, 190),
+):
+    vue = mer.crop((x - 184, y - 83, x + 184, y + 83))
+    sauver(vue.resize((276, 124), Image.Resampling.LANCZOS), f"vue-{nom}")
 fiches = rendu("PM-8b-heros")
 # Mimou et Poupi : portrait, ombre sous cadenas tant qu'ils sont à gagner, petite tête, victoire.
 serrure = Image.open(SORTIE / "cadenas.webp").convert("RGBA").resize((66, 88))

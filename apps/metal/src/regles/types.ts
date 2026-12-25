@@ -180,7 +180,14 @@ export type TypeTir =
   | 'fusees'
   | 'laser'
   | 'orbe'
-  | 'meteorite';
+  | 'meteorite'
+  | 'harpon'
+  | 'torpille'
+  | 'piquant'
+  | 'encre'
+  | 'tentacule'
+  | 'grenade'
+  | 'perle';
 export interface Tir {
   id: number;
   type: TypeTir;
@@ -256,7 +263,8 @@ export type Evenement =
   | { type: 'presse'; x: number; y: number }
   | { type: 'nuage'; x: number; y: number }
   | { type: 'champ'; x: number; y: number }
-  | { type: 'decolle'; x: number; y: number }
+  | { type: 'bulles'; x: number; y: number }
+  | { type: 'decolle'; engin: 'avion' | 'sous-marin'; x: number; y: number }
   | { type: 'tampon'; x: number; y: number }
   | { type: 'plouf'; x: number; y: number }
   | { type: 'ressort'; x: number; y: number }

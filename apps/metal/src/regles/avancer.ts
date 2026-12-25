@@ -26,6 +26,11 @@ import {
   FUSILS,
   FLAMMECHE,
   FOLLETS,
+  EAU,
+  FAILLE,
+  KRAKEN,
+  TENTACULE,
+  TORPILLE,
   ELAN,
   FONCE,
   FRIGO,
@@ -81,6 +86,7 @@ import {
   tenue,
 } from './monde';
 import { enBoule } from './legumesEspace';
+import { sauterMine } from './legumesMer';
 import { enVol, piloter } from './vol';
 import { avancerPieges, ecraser, porte, tapisSous } from './pieges';
 import type { Renfort } from './niveau';
@@ -183,9 +189,11 @@ function avancerJoueur(m: Monde, c: Commande): void {
       ? NUAGE
       : m.niveau.trou === 'espace'
         ? CHAMP
-        : m.niveau.trou
-          ? TAMPON
-          : null;
+        : m.niveau.trou === 'faille'
+          ? FAILLE
+          : m.niveau.trou
+            ? TAMPON
+            : null;
   if (dansLaBoue && ressort) {
     blesser(m, 1, 0);
     j.elan = 0;
@@ -198,7 +206,15 @@ function avancerJoueur(m: Monde, c: Commande): void {
       ? lave === 'soupe'
         ? 'soupe'
         : 'lave'
-      : ({ mer: 'plouf', ciel: 'nuage', espace: 'champ', wagons: 'tampon' } as const)[trou!];
+      : (
+          {
+            mer: 'plouf',
+            ciel: 'nuage',
+            espace: 'champ',
+            faille: 'bulles',
+            wagons: 'tampon',
+          } as const
+        )[trou!];
     m.evenements.push({ type, x: j.x, y: SOL });
   }
   // La boue pique un peu quand on y traîne ; en ressortir remet le compteur à zéro.
@@ -229,7 +245,9 @@ function avancerJoueur(m: Monde, c: Commande): void {
   const passe =
     !boss ||
     enBoule(boss) ||
-    (boss.y !== SOL && boss.type !== 'empereur') ||
+    (boss.y !== SOL && !['empereur', 'commandant'].includes(boss.type)) ||
+    // Le Commandant passe au-dessus, ou fonce : on file dessous ou dessus.
+    (boss.type === 'commandant' && ['lance', 'charge', 'recule'].includes(boss.etat)) ||
     ['perce', 'pose', 'saute', 'tombe', 'remonte'].includes(boss.etat);
   const limite = passe ? Infinity : boss.x - ENNEMIS[boss.type].boss!.garde;
   // Il le repousse sans jamais le téléporter.
@@ -282,6 +300,7 @@ function sauter(m: Monde, c: Commande): void {
   if (glisse(j) && j.auSol) j.elan = 0;
   const duSol = j.auSol || (j.enLair <= TOLERANCE_BORD && j.sautsFaits === 0);
   if (!duSol && !m.avant.saut && sElancer(m, c)) return;
+  if (!duSol && m.niveau.nage) return brasser(m);
   if (!duSol && j.sautsFaits >= reglage.sauts) return;
   if (!duSol && j.sautsFaits === 0) j.sautsFaits = 1; // tombé d'un bord : le premier saut est perdu
   if (!duSol && j.sautsFaits >= reglage.sauts) return;
@@ -290,6 +309,16 @@ function sauter(m: Monde, c: Commande): void {
   j.memoireSaut = 0;
   j.sautsFaits++;
   m.evenements.push({ type: 'saut', x: j.x, y: j.y, double: !duSol });
+}
+
+/** Une brasse : on remonte un peu, autant de fois qu'on veut. */
+function brasser(m: Monde): void {
+  const j = m.joueur;
+  // Poupi plonge encore : sa brasse le relève.
+  j.elan = 0;
+  j.vy = Math.min(j.vy, -EAU.brasse);
+  j.memoireSaut = 0;
+  m.evenements.push({ type: 'saut', x: j.x, y: j.y, double: true });
 }
 
 /**
@@ -392,13 +421,15 @@ function solSous(m: Monde, avantY: number): number {
 function tomber(m: Monde): void {
   const j = m.joueur;
   const avantY = j.y;
-  const { gravite } = m.niveau;
+  const { gravite, nage } = m.niveau;
   // Lancée, Mimou ne tombe pas.
   const file = fonce(j) && j.elan >= FONCE.reste;
-  if (!file) j.vy = Math.min(CHUTE_MAX, j.vy + GRAVITE * (gravite ?? 1));
+  if (!file) j.vy = Math.min(nage ? EAU.chute : CHUTE_MAX, j.vy + GRAVITE * (gravite ?? 1));
   j.y += j.vy;
-  if (gravite && j.y < PLAFOND) {
-    j.y = PLAFOND;
+  // Un nageur monte sans fin : il s'arrête sous la guitare et le score.
+  const plafond = nage ? EAU.plafond : PLAFOND;
+  if (gravite && j.y < plafond) {
+    j.y = plafond;
     j.vy = 0;
   }
   const sol = j.vy >= 0 ? solSous(m, avantY) : SOL;
@@ -569,7 +600,8 @@ const traverse = (type: Tir['type'] | Fusil): boolean =>
   type === 'vapeur' ||
   type === 'canon' ||
   type === 'conserve' ||
-  type === 'laser';
+  type === 'laser' ||
+  type === 'harpon';
 
 function soloDeGuitare(m: Monde): void {
   const j = m.joueur;
@@ -680,6 +712,20 @@ function avancerNiveau(m: Monde): void {
   m.arene = null;
   m.arenesFaites++;
   if (m.arenesFaites < niveau.arenes.length) m.evenements.push({ type: 'avance' });
+  // Pas de boss au bout : la cage s'ouvre, et le niveau est gagné.
+  else finirNiveau(m);
+}
+
+/** Tout ce qui reste éclate, et le héros fête ça. */
+function finirNiveau(m: Monde): void {
+  m.fin = 1;
+  m.tirs = [];
+  for (const autre of m.ennemis) {
+    // Même ceux qui attendaient sous la terre.
+    if (autre.etat === 'enterre') autre.etat = 'marche';
+    frapper(m, autre, 999, false);
+  }
+  m.evenements.push({ type: 'victoire' });
 }
 
 /**
@@ -687,10 +733,15 @@ function avancerNiveau(m: Monde): void {
  * ne doit pas bloquer l'arène. Les autres légumes viennent toujours au contact.
  */
 function aBattre(m: Monde, e: Ennemi): boolean {
-  if (e.vie <= 0) return false;
+  // Une mine se contourne : elle ne bloque jamais personne.
+  if (e.vie <= 0 || e.type === 'mine') return false;
   const immobile = e.type === 'pois' || e.type === 'oignon' || e.etat === 'dort';
   return !immobile || (e.x > m.camera - 8 && e.x < m.camera + m.largeurVue);
 }
+
+/** Ceux qui nagent arrivent à mi-hauteur. */
+const NAGEURS: readonly TypeEnnemi[] = ['requin', 'meduse', 'ballon', 'mine'];
+const ALTITUDE_NAGE = 70;
 
 /** La vague du niveau, et en difficile quelques légumes venus en plus. */
 function renforts(m: Monde, vague: readonly Renfort[]): Renfort[] {
@@ -713,7 +764,9 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
           ? SOUCOUPE.altitude
           : pend
             ? AIL.altitude
-            : 0;
+            : NAGEURS.includes(type)
+              ? ALTITUDE_NAGE
+              : 0;
   const y = hauteur ?? (type === 'para' ? -20 : SOL - altitude);
   // Accroché au plafond, l'ail dort ; envoyé en renfort, il est bien réveillé.
   const dort = pend && hauteur !== undefined && hauteur > 0;
@@ -739,9 +792,11 @@ export function ajouterEnnemi(m: Monde, type: TypeEnnemi, x: number, hauteur?: n
             ? 'parachute'
             : dort
               ? 'dort'
-              : type === 'pois' || type === 'oignon'
-                ? 'attente'
-                : 'marche',
+              : type === 'mine'
+                ? 'dort'
+                : type === 'pois' || type === 'oignon'
+                  ? 'attente'
+                  : 'marche',
     t: 0,
     tour: 0,
     coups: 0,
@@ -762,6 +817,7 @@ function ouvert(e: Ennemi): number {
   if (e.type === 'empereur') return e.etat === 'pose' ? EMPEREUR.tournisMal : 1;
   if (e.etat !== 'aspire' && e.etat !== 'lance') return 1;
   if (e.type === 'frigo') return FRIGO.porteOuverte;
+  if (e.type === 'kraken') return e.etat === 'aspire' ? KRAKEN.boucheOuverte : 1;
   return e.type === 'mixeur' ? MIXEUR.couvercleOuvert : 1;
 }
 
@@ -786,17 +842,9 @@ export function frapper(m: Monde, e: Ennemi, degats: number, rage = true): void 
   m.legumes++;
   m.evenements.push({ type: 'ecrase', quoi: e.type, x: e.x, y: e.y - ENNEMIS[e.type].h / 2 });
   if (ENNEMIS[e.type].boss) {
-    m.fin = 1;
-    m.tirs = [];
-    for (const autre of m.ennemis) {
-      if (autre === e) continue;
-      // Même ceux qui attendaient sous la terre.
-      if (autre.etat === 'enterre') autre.etat = 'marche';
-      frapper(m, autre, 999, false);
-    }
-    m.evenements.push({ type: 'victoire' });
-    return;
+    return finirNiveau(m);
   }
+  if (e.type === 'mine') sauterMine(m, e);
   if (e.type === 'tomate') souffler(m, e.x, e.y - 16, TOMATE.rayon * 0.8, TOMATE.degatsLegumes, e);
   lacherEcrous(m, e.x, e.y - 20, ENNEMIS[e.type].ecrous ?? 1);
   const { fusil } = ENNEMIS[e.type];
@@ -903,7 +951,7 @@ function avancerBonus(m: Monde): void {
 // --- Les tirs -----------------------------------------------------------------------------------
 
 /** Ceux dont la durée est réglée au pas près : ils gardent leur allure. */
-const REGLES: readonly Tir['type'][] = ['geyser', 'presse', 'poutre', 'stalactite'];
+const REGLES: readonly Tir['type'][] = ['geyser', 'tentacule', 'presse', 'poutre', 'stalactite'];
 
 export function ajouterTir(m: Monde, tir: Omit<Tir, 'id'>): void {
   const t: Tir = { id: m.prochainId++, ...tir };
@@ -935,14 +983,11 @@ function avancerTir(m: Monde, t: Tir): boolean {
     t.vx *= k;
     t.vy *= k;
   }
-  if (t.type === 'geyser') {
+  if (t.type === 'geyser' || t.type === 'tentacule') {
+    const { duree, l, h } = t.type === 'geyser' ? GEYSER : TENTACULE;
     t.reste--;
-    if (t.reste === GEYSER.duree)
-      m.evenements.push({ type: 'tirEnnemi', quoi: 'geyser', x: t.x, y: SOL });
-    if (
-      t.reste <= GEYSER.duree &&
-      toucheHeros(m, t.x, SOL - GEYSER.h / 2, GEYSER.l / 2 - 3, GEYSER.h / 2)
-    )
+    if (t.reste === duree) m.evenements.push({ type: 'tirEnnemi', quoi: t.type, x: t.x, y: SOL });
+    if (t.reste <= duree && toucheHeros(m, t.x, SOL - h / 2, l / 2 - 3, h / 2))
       blesser(m, 1, Math.sign(t.x - m.joueur.x) || 1);
     return t.reste > 0;
   }
@@ -967,6 +1012,7 @@ function avancerTir(m: Monde, t: Tir): boolean {
   if (t.rappel) t.vx += t.rappel;
   if (t.type === 'flammeche') tourner(t, m.joueur.x, m.joueur.y - 24, FLAMMECHE.virage);
   if (t.type === 'orbe') tourner(t, m.joueur.x, m.joueur.y - 24, ORBE.virage);
+  if (t.type === 'torpille') tourner(t, m.joueur.x, m.joueur.y - 24, TORPILLE.virage);
   if (t.type === 'follets') {
     const cible = plusProche(m, t);
     if (cible) tourner(t, cible.x, cible.y - ENNEMIS[cible.type].h / 2, FOLLETS.virage);
@@ -1189,6 +1235,10 @@ const estBombe = (t: Tir): boolean =>
     'boulet-fer',
     'gousse',
     'bombe',
+    'encre',
+    'grenade',
+    'perle',
+    'torpille',
   ].includes(t.type);
 
 /** La chourave en boule et l'oignon dans sa conserve renvoient tout ; le couvercle de l'aubergine arrête un tir venu de face, sauf pendant qu'elle cogne. */
