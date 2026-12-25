@@ -42,6 +42,7 @@ import { PanneauNom } from './PanneauNom';
 const LIEU: Readonly<Record<IdPortail | 'village', { nom: string; emoji: string }>> = {
   village: { nom: 'Village', emoji: '🏠' },
   course: { nom: 'La course', emoji: '🏁' },
+  ferme: { nom: 'Ferme', emoji: '🏡' },
   neige: ORIGINES.neige,
   volcan: ORIGINES.volcan,
   espace: ORIGINES.espace,
@@ -57,6 +58,7 @@ const GEO_ETINCELLE = new SphereGeometry(1, 8, 6);
 
 /** Couleur du tourbillon de chaque portail ouvert. */
 const LUEUR: Readonly<Record<IdPortail, string>> = {
+  ferme: '#ff9fbb',
   course: '#ffd27a',
   neige: '#9fdcff',
   volcan: '#ffa56b',
@@ -169,11 +171,20 @@ const centre = new Vector3();
 const visee = new Vector3();
 
 /** Le pré sans fin, tout autour de la ferme, au ras du dessus de ses tuiles (sans marche ni joint). */
-function PreSansFin({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Element {
+export function PreSansFin({
+  ile,
+  teintes,
+  brume,
+}: {
+  ile: Ile;
+  /** Les deux teintes du damier (herbe, neige…). */
+  teintes: readonly [string, string];
+  brume: string;
+}): JSX.Element {
   const { m, u } = materiauPre();
-  u.uA.value.set(palette.sol.tuiles.herbe[0]);
-  u.uB.value.set(palette.sol.tuiles.herbe[1]);
-  u.uBrume.value.set(palette.ambiance.brume);
+  u.uA.value.set(teintes[0]);
+  u.uB.value.set(teintes[1]);
+  u.uBrume.value.set(brume);
   u.uIle.value.set(ile.xMin + 0.03, ile.xMax - 0.03, ile.zMin + 0.03, ile.zMax - 0.03);
   useFrame(({ camera }) => {
     // Profondeur du point du sol visé au centre de l'écran (ou de la ferme si on vise le ciel).
@@ -229,7 +240,7 @@ export function Horizon({
   const village = portailSur(ile, 'gauche');
   return (
     <group name="pre-et-portails">
-      <PreSansFin palette={palette} ile={ile} />
+      <PreSansFin ile={ile} teintes={palette.sol.tuiles.herbe} brume={palette.ambiance.brume} />
       <Foret palette={palette} ile={ile} />
       {/* Le portail des villageois est posé par Marche.tsx ; son panneau, ici. */}
       <group position={[village.x, 0, village.z]} rotation={[0, village.angle, 0]}>
@@ -261,7 +272,7 @@ export function Horizon({
  * tourbillon tourne dans la couleur de son monde, des étincelles s'en échappent ; la course a en
  * plus sa banderole à damier devant. Éteint : tourbillon gris et immobile.
  */
-function PortailMonde({
+export function PortailMonde({
   palette,
   p,
   ouvert,
@@ -277,7 +288,7 @@ function PortailMonde({
   onToucher?: (() => void) | undefined;
   onAutre?: (() => void) | undefined;
   mouvementReduit: boolean;
-}) {
+}): JSX.Element {
   const halo = useRef<Mesh>(null);
   const etincelles = useRef<InstancedMesh>(null);
   const N = 12;

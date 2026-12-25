@@ -12,8 +12,11 @@ import type { Ile } from './plan';
 /** Un côté de la ferme : `gauche` (−x) et `fond` (−z) au fond de l'écran de départ. */
 export type BordIle = 'gauche' | 'fond' | 'droite' | 'devant';
 
-/** Un portail de monde ou de jeu (celui des villageois est dans marchePlan.ts). */
-export type IdPortail = 'course' | MondeId;
+/**
+ * Un portail de monde ou de jeu (celui des villageois est dans marchePlan.ts) ; `ferme` : le
+ * portail de retour, dans les mondes.
+ */
+export type IdPortail = 'course' | 'ferme' | MondeId;
 
 export interface PortailMonde extends PosePorte {
   id: IdPortail;

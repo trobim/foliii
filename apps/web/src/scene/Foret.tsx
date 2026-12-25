@@ -49,6 +49,83 @@ const TRONC = new CylinderGeometry(0.15, 0.21, 0.8, 10).translate(0, 0.4, 0);
 /** Teintes des houppiers : des verts tendres et feutrés, du plus clair au plus profond. */
 const VERTS = ['#a9d27c', '#8fc36b', '#77b265', '#9ccf8a', '#6aa86a', '#b7d98a', '#5f9c68'];
 
+/** Un étage de sapin : une boule écrasée en feutre (jamais pointue). */
+function etage(r: number, h: number, y: number): BufferGeometry {
+  return new SphereGeometry(1, 14, 10).scale(r, h, r).translate(0, y, 0);
+}
+/** Sapins (monde Neige) : 3 étages ronds et leur neige, en trois silhouettes. */
+function sapin(l: number, haut: number): { vert: BufferGeometry; neige: BufferGeometry } {
+  const etages = [
+    [0.85 * l, 0.42 * haut, 0.75 * haut],
+    [0.64 * l, 0.38 * haut, 1.25 * haut],
+    [0.42 * l, 0.34 * haut, 1.7 * haut],
+  ] as const;
+  return {
+    vert: mergeGeometries(etages.map(([r, h, y]) => etage(r, h, y))),
+    neige: mergeGeometries([
+      ...etages.map(([r, h, y]) => etage(r * 0.9, h * 0.55, y + h * 0.32)),
+      etage(0.2 * l, 0.2 * l, 2.02 * haut),
+    ]),
+  };
+}
+const SAPINS = [sapin(1, 1), sapin(0.85, 1.2), sapin(1.15, 0.9)];
+
+/**
+ * L'essence de la forêt et les teintes de sa clairière : feuillus ronds à la ferme, sapins
+ * enneigés à la Neige. Chaque nouveau monde ajoute la sienne (décision de Fabio : tous les mondes
+ * suivent ce modèle).
+ */
+export interface Essence {
+  nom: string;
+  houppiers: readonly BufferGeometry[];
+  verts: readonly string[];
+  /** Neige posée sur les houppiers (même pose), et sa couleur. */
+  neige?: readonly BufferGeometry[];
+  neigeCouleur?: string;
+  tronc: string;
+  /** Buissons, boutons des massifs, coussin sous les massifs, cailloux. */
+  buissons: readonly string[];
+  boutons: readonly string[];
+  coussin: string;
+  cailloux: readonly string[];
+  champignons: boolean;
+}
+
+export function essenceDe(palette: Palette, monde: 'prairie' | 'neige'): Essence {
+  if (monde === 'neige') {
+    const n = palette.neige;
+    return {
+      nom: 'sapins',
+      houppiers: SAPINS.map((g) => g.vert),
+      verts: [
+        n.sapin,
+        n.sapinClair,
+        melange(n.sapin, n.sapinClair, 0.5),
+        melange(n.sapin, '#4f8a86', 0.4),
+      ],
+      neige: SAPINS.map((g) => g.neige),
+      neigeCouleur: n.neige,
+      tronc: n.tronc,
+      buissons: [n.neige, n.neigeOmbre, n.givre],
+      boutons: [n.glaceClair, n.glace, '#ffffff', n.givre],
+      coussin: n.neigeOmbre,
+      cailloux: [n.rocher, n.rocherClair],
+      champignons: false,
+    };
+  }
+  return {
+    nom: 'feuillus',
+    houppiers: HOUPPIERS,
+    verts: VERTS,
+    tronc: '#9a6b4a',
+    buissons: VERTS.slice(1, 5),
+    boutons: [...palette.marche.fleurs, '#ffffff', '#ffffff', '#9fc8ff'],
+    coussin: VERTS[2]!,
+    cailloux: palette.ambiance.caillou,
+    champignons: true,
+  };
+}
+
 /** Rayon (en profondeur) où les arbres devant la clairière redeviennent grands. */
 interface UniformesArbre {
   uCoupe: { value: number };
@@ -106,8 +183,16 @@ function matArbre(cle: string, couleur?: string): { m: MeshLambertMaterial; u: U
   return e;
 }
 
-/** Pose les arbres `a` dans le maillage instancié `m` (houppiers colorés, ou troncs). */
-function poserArbres(m: InstancedMesh | null, a: readonly Arbre[], troncs: boolean): void {
+/**
+ * Pose les arbres `a` dans le maillage instancié `m` : houppiers (étirés en hauteur, colorés si
+ * `verts`), neige posée dessus, ou troncs (`troncs`).
+ */
+function poserArbres(
+  m: InstancedMesh | null,
+  a: readonly Arbre[],
+  troncs: boolean,
+  verts: readonly string[] | null,
+): void {
   if (!m) return;
   const o = new Object3D();
   const c = new Color();
@@ -117,39 +202,52 @@ function poserArbres(m: InstancedMesh | null, a: readonly Arbre[], troncs: boole
     o.scale.set(t.taille, t.taille * (troncs ? 1 : t.haut), t.taille);
     o.updateMatrix();
     m.setMatrixAt(n, o.matrix);
-    if (!troncs) m.setColorAt(n, c.set(VERTS[Math.floor(t.teinte * VERTS.length)]!));
+    if (verts) m.setColorAt(n, c.set(verts[Math.floor(t.teinte * verts.length)]!));
   });
   m.instanceMatrix.needsUpdate = true;
   if (m.instanceColor) m.instanceColor.needsUpdate = true;
   m.computeBoundingSphere();
 }
 
-function Arbres({ ile }: { ile: Ile }): JSX.Element {
+function Arbres({ ile, essence }: { ile: Ile; essence: Essence }): JSX.Element {
   const liste = useMemo(() => arbresDe(ile), [ile]);
   const parForme = useMemo(() => [0, 1, 2].map((f) => liste.filter((a) => a.forme === f)), [liste]);
   const coupe = bordForet(ile);
   const houppier = matArbre('houppier');
-  const tronc = matArbre('tronc', '#9a6b4a');
-  houppier.u.uCoupe.value = coupe;
-  tronc.u.uCoupe.value = coupe;
+  const neige = matArbre('neige', essence.neigeCouleur ?? '#ffffff');
+  const tronc = matArbre(`tronc-${essence.tronc}`, essence.tronc);
+  for (const m of [houppier, neige, tronc]) m.u.uCoupe.value = coupe;
   const refs = useRef<Array<InstancedMesh | null>>([]);
+  const refsNeige = useRef<Array<InstancedMesh | null>>([]);
   const refTronc = useRef<InstancedMesh>(null);
 
   useLayoutEffect(() => {
-    parForme.forEach((a, f) => poserArbres(refs.current[f] ?? null, a, false));
-    poserArbres(refTronc.current, liste, true);
-  }, [liste, parForme]);
+    parForme.forEach((a, f) => {
+      poserArbres(refs.current[f] ?? null, a, false, essence.verts);
+      poserArbres(refsNeige.current[f] ?? null, a, false, null);
+    });
+    poserArbres(refTronc.current, liste, true, null);
+  }, [liste, parForme, essence]);
 
   return (
     <group name="foret">
       {parForme.map((a, f) => (
         <instancedMesh
-          key={`${f}-${a.length}`}
+          key={`${f}-${a.length}-${essence.nom}`}
           ref={(m) => {
             refs.current[f] = m;
           }}
-          args={[HOUPPIERS[f], houppier.m, a.length]}
+          args={[essence.houppiers[f], houppier.m, a.length]}
           castShadow
+        />
+      ))}
+      {essence.neige?.map((geo, f) => (
+        <instancedMesh
+          key={`n${f}-${parForme[f]!.length}`}
+          ref={(m) => {
+            refsNeige.current[f] = m;
+          }}
+          args={[geo, neige.m, parForme[f]!.length]}
         />
       ))}
       <instancedMesh key={liste.length} ref={refTronc} args={[TRONC, tronc.m, liste.length]} />
@@ -182,22 +280,30 @@ function matLambert(cle: string): MeshLambertMaterial {
 /** Les fleurs d'un massif : 7 boutons autour de son centre. */
 const BOUTONS = 7;
 
-function Clairiere({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Element {
+function Clairiere({
+  palette,
+  ile,
+  essence,
+}: {
+  palette: Palette;
+  ile: Ile;
+  essence: Essence;
+}): JSX.Element {
   const decor = useMemo(() => clairiereDe(ile), [ile]);
   const de = (g: DecorClairiere['genre']) => decor.filter((d) => d.genre === g);
   const buissons = useMemo(() => decor.filter((d) => d.genre === 'buisson'), [decor]);
   const fleurs = useMemo(() => decor.filter((d) => d.genre === 'fleurs'), [decor]);
   const cailloux = useMemo(() => decor.filter((d) => d.genre === 'caillou'), [decor]);
-  const champignons = useMemo(() => decor.filter((d) => d.genre === 'champignon'), [decor]);
+  const champignons = useMemo(
+    () => (essence.champignons ? decor.filter((d) => d.genre === 'champignon') : []),
+    [decor, essence],
+  );
   const rB = useRef<InstancedMesh>(null);
   const rF = useRef<InstancedMesh>(null);
   const rC = useRef<InstancedMesh>(null);
   const rP = useRef<InstancedMesh>(null);
   const rH = useRef<InstancedMesh>(null);
-  const couleursFleurs = useMemo(
-    () => [...palette.marche.fleurs, '#ffffff', '#ffffff', '#9fc8ff'],
-    [palette],
-  );
+  const couleursFleurs = essence.boutons;
 
   useLayoutEffect(() => {
     const o = new Object3D();
@@ -235,7 +341,7 @@ function Clairiere({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Elemen
         d.z,
         d.angle,
         d.taille * 1.3,
-        VERTS[Math.floor(d.teinte * 4) + 1],
+        essence.buissons[Math.floor(d.teinte * essence.buissons.length)],
       ),
     );
     fleurs.forEach((d, n) => {
@@ -257,7 +363,7 @@ function Clairiere({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Elemen
         );
       }
     });
-    const gris = palette.ambiance.caillou;
+    const gris = essence.cailloux;
     cailloux.forEach((d, n) =>
       poser(
         rC.current,
@@ -276,7 +382,7 @@ function Clairiere({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Elemen
       poser(rH.current, n, d.x, 0, d.z, 0, d.taille, chap[Math.floor(d.teinte * chap.length)]);
     });
     [rB.current, rF.current, rC.current, rP.current, rH.current].forEach(fin);
-  }, [buissons, fleurs, cailloux, champignons, couleursFleurs, palette]);
+  }, [buissons, fleurs, cailloux, champignons, couleursFleurs, palette, essence]);
 
   const bois = palette.marche.panneau;
   const pied = matLambert('pied');
@@ -316,7 +422,7 @@ function Clairiere({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Elemen
         <Bloc
           key={`fb${n}`}
           g="boule"
-          c={VERTS[2]!}
+          c={essence.coussin}
           p={[d.x, 0.06, d.z]}
           s={[0.7 * d.taille, 0.28 * d.taille, 0.7 * d.taille]}
         />
@@ -359,11 +465,20 @@ function Clairiere({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Elemen
 }
 
 /** La forêt sans fin et la clairière autour de la ferme. */
-export function Foret({ palette, ile }: { palette: Palette; ile: Ile }): JSX.Element {
+export function Foret({
+  palette,
+  ile,
+  monde = 'prairie',
+}: {
+  palette: Palette;
+  ile: Ile;
+  monde?: 'prairie' | 'neige';
+}): JSX.Element {
+  const essence = useMemo(() => essenceDe(palette, monde), [palette, monde]);
   return (
     <group name="foret-et-clairiere">
-      <Arbres ile={ile} />
-      <Clairiere palette={palette} ile={ile} />
+      <Arbres ile={ile} essence={essence} />
+      <Clairiere palette={palette} ile={ile} essence={essence} />
     </group>
   );
 }

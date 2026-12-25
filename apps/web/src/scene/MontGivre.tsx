@@ -41,14 +41,7 @@ import {
   type PositionEcran,
 } from './CochonPromeneur';
 import { EPAISSEUR_TUILE, GEO_TUILE, materiauDesTuiles } from './Decor';
-import {
-  GrotteNeige,
-  IglooNeige,
-  MareGelee,
-  RocherNeige,
-  SapinNeige,
-  SocleGlace,
-} from './DecorNeige';
+import { GrotteNeige, IglooNeige, MareGelee, RocherNeige, SapinNeige } from './DecorNeige';
 import { echelleVolume } from './etirement';
 import { Fige } from './Fige';
 import {
@@ -64,17 +57,17 @@ import {
   centreCase,
   flocons,
   genreGivre,
-  glaconsIle,
   hauteurFlocon,
   maisonGivre,
-  porteDeLIle,
   posePoupi,
   prochaineCible,
   PROMENADE,
 } from './montGivrePlan';
 import { GEO, MAT_INVISIBLE, OmbreDouce, mat, matLumineux } from './partage';
 import { PALETTES, type Palette } from './palettes';
-import { PlaceRetour } from './CoinAventures';
+import { Foret } from './Foret';
+import { PortailMonde, PreSansFin } from './Horizon';
+import { portailSur } from './horizonPlan';
 import { Soleil } from './Prairie';
 import { GestionQualite } from './Qualite';
 import { RenduMaquette } from './RenduMaquette';
@@ -211,14 +204,22 @@ export function MontGivre({
           position={[0, 0.9, 0]}
         />
       </group>
-      <PlaceRetour
+      {/* Comme à la ferme (25 décembre 2026) : un sol de neige sans fin, une forêt de sapins qui
+          se perd dans la brume, et le portail en pierre du retour, avec son panneau. */}
+      <PreSansFin
+        ile={ILE_GIVRE}
+        teintes={palette.sol.tuiles.neige}
+        brume={palette.ambiance.brume}
+      />
+      <Foret palette={palette} ile={ILE_GIVRE} monde="neige" />
+      <PortailMonde
         palette={palette}
-        x={porteDeLIle().x}
-        z={porteDeLIle().z}
+        p={{ id: 'ferme', bord: 'fond', ...portailSur(ILE_GIVRE, 'fond') }}
+        ouvert
+        niveau={null}
         onToucher={onToucherPorte ?? onAutre}
         onAutre={onAutre}
         mouvementReduit={mouvementReduit}
-        nom="place-retour"
       />
       {givres.map((g, k) => (
         <GivreSauvage
@@ -280,20 +281,10 @@ function SolGivre({ palette }: { palette: Palette }) {
 
 /** Tout le décor qui ne bouge jamais (fusionné par `Fige`). */
 function DecorFixe({ palette }: { palette: Palette }) {
-  const ile = ILE_GIVRE;
-  const glacons = useMemo(() => glaconsIle(), []);
   const mare = centreBrique(MARE);
   const igloo = centreBrique(IGLOO);
   return (
     <group>
-      <group position={[ile.centreX, 0, ile.centreZ]}>
-        <SocleGlace
-          palette={palette}
-          largeur={ile.largeur}
-          profondeur={ile.profondeur}
-          glacons={glacons.map(([x, z, l]) => [x - ile.centreX, z - ile.centreZ, l] as const)}
-        />
-      </group>
       <group position={[mare[0], 0, mare[1]]}>
         <MareGelee
           palette={palette}
